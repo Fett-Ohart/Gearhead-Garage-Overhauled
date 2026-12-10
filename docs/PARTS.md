@@ -4,6 +4,7 @@ Each part is one checkpoint (Git tag `part-X.Y`). Newest first.
 
 | Part | Date | What | Status |
 | --- | --- | --- | --- |
+| 0.4 | 2026-12-10 | Gfx24.dat + Gfx8.dat unpacked (tools/unpack_gfxdat.py, cLib!317 format) and converted to PNG, 91 images each. See docs/formats.md, docs/gfx24-preview.png | done |
 | 0.3 | 2026-12-10 | Installer-type updates: Patch1 + WinXP unpacked (tools/unpack_installer_upd.py, newer launcher + updater). Service Pack 1 decoding deferred (Fett's choice; SP1 looks already applied in gearhead.zip) | done |
 | 0.2 | 2026-12-10 | Zip-type updates unpacked (tools/unpack_zip_upd.py) and compared; Santa car missing from gearhead.zip, the other two already superseded. See docs/updates.md | done |
 | 0.1 | 2026-12-10 | Project folder, Git history, 7 of 8 update files copied in (GHGWinXPUpdate.exe not needed: it only bundles Patch1 + WinXP) | done |
