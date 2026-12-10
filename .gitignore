@@ -1,0 +1,4 @@
+# Generated output is rebuilt by tools/ from reference/ and the game copy
+assets/out/
+build/
+*.tmp
