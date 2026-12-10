@@ -34,3 +34,17 @@ Mesh name prefixes seen: `$` body panels, `#` engine parts, `^` chassis/running 
 Meanings marked "probably" still need checking against the game code.
 
 Result 2026-12-10: 167 of 167 car files converted (all from gearhead.zip plus the Santa car), 693 textures, 0 errors.
+
+## .dpk / .jpk / .mek (decals, jobs, mechanics)
+Same tagged tree as .car. Converter: `tools/convert_tagged.py` dumps any tree to JSON; any container holding
+1000/1001/1002/1003 (width, height, bits, pixels) is saved as `imgNNN.png` beside it.
+- `.dpk` decal packs (Data/Decals): root tag 2; each decal is tag 101: 1100 id, 1101 name, 1102 float,
+  1103/1104 ints (meaning unknown), 1105 image. 75 decals in 5 packs (flags, neck, numbers, shapes, standard).
+- `.jpk` job packs (Data/Jobs): root tag 4; 104 = customer images, 103 = job: 1700-1710 fields,
+  1707 text lines (1800-1802), 1708/1709 requirements (1900-1902). 8 packs, 62 images.
+- `.mek` mechanics (Data/0.mek): root tag 3; 102 records with strings such as "Chemical". mek.tmp is a same-size copy.
+- `random.dat` (jobs): cLib!317 archive like Gfx24.dat, 58 JPG customer faces + 1 text file.
+
+## Sounds and scenes
+- Sound16.dat / Sound8.dat: cLib!317 archives, 83 WAV files each (16-bit and 8-bit versions), kept as WAV.
+- Scenes.dat: cLib!317 archive, 23 files: 5 .3ds models (garage scenes, kept as .3ds for now), 11 BMP, 7 JPG.
