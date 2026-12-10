@@ -1,0 +1,24 @@
+"""Convert every .car in a folder (plus extra files) into assets. Usage: python3 -I convert_all_cars.py <out_dir> <car files or folders...>"""
+import json, os, sys, traceback
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from convert_car import convert
+out = sys.argv[1]; srcs = []
+for a in sys.argv[2:]:
+    if os.path.isdir(a):
+        srcs += [os.path.join(a, f) for f in sorted(os.listdir(a)) if os.path.isfile(os.path.join(a, f))
+                 and open(os.path.join(a, f), 'rb').read(4) == b'\x01\x00\x00\x80']
+    else:
+        srcs.append(a)
+report = []
+for s in srcs:
+    base = os.path.splitext(os.path.basename(s))[0]
+    try:
+        name, nt, nm, nmesh, np_ = convert(s, os.path.join(out, base))
+        report.append({'file': os.path.basename(s), 'name': name, 'textures': nt, 'materials': nm, 'meshes': nmesh, 'parts': np_})
+    except Exception as ex:
+        report.append({'file': os.path.basename(s), 'error': f'{type(ex).__name__}: {ex}'})
+json.dump(report, open(os.path.join(out, 'report.json'), 'w'), indent=1)
+ok = sum('error' not in r for r in report)
+print(f'{ok} of {len(report)} cars converted')
+for r in report:
+    if 'error' in r: print('FAILED', r['file'], r['error'])
