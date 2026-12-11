@@ -138,3 +138,29 @@ TEST(workshop_bolts_and_prices) {
     CHECK(taken && taken->id == id && w.bin.empty() && !w.take_from_bin(0));
     CHECK(gh::Workshop::condition_color(0)[0] > 0.5f && gh::Workshop::condition_color(3)[1] > 0.5f);
 }
+
+#include "catalog.h"
+
+TEST(catalog_pages) {
+    gh::CarDef d;
+    if (!load_def("Mustang", d)) { CHECK(false); return; }
+    gh::Catalog c;
+    auto engine = c.entries(d);
+    CHECK(!engine.empty());
+    for (auto* p : engine) CHECK(p->region == gh::Region::engine);
+    CHECK(engine[0]->name == "V8 Block" && gh::Catalog::price(*engine[0]) == engine[0]->cost_max);
+    SDL_FRect r = gh::Catalog::row_rect(0);
+    CHECK(c.at(d, r.x + 5, r.y + 5) == engine[0]);
+    CHECK(c.at(d, 5, 5) == nullptr);
+    c.set_tab(2);
+    size_t body = c.entries(d).size();
+    CHECK(body > 0 && c.entries(d)[0]->region == gh::Region::body);
+    int n = c.spreads(d);
+    CHECK(n == int((body + 15) / 16));
+    c.turn(d, 99);
+    CHECK(c.spread == n - 1);
+    c.turn(d, -99);
+    CHECK(c.spread == 0);
+    c.set_tab(4);  // decals: no parts
+    CHECK(c.entries(d).empty() && c.spreads(d) == 1);
+}

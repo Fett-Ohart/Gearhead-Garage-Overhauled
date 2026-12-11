@@ -22,6 +22,7 @@
 #include "model.h"
 #include "options.h"
 #include "autocar.h"
+#include "catalog.h"
 #include "dialog.h"
 #include "mechanic.h"
 #include "signin.h"
@@ -491,6 +492,18 @@ int main(int argc, char** argv) {
         save_mech();
         check_skill();
     };
+    gh::Catalog catalog;
+    // The answer to a Buy Part box: pay, then the new part goes into the parts bin.
+    auto catalog_answer = [&](const std::string& purpose, const std::string& button) {
+        if (purpose.rfind("buy:", 0) != 0 || button != "yes" || !car_state) return;
+        const gh::PartDef* d = car_def.part(std::atoi(purpose.c_str() + 4));
+        if (!d || !spend(gh::Catalog::price(*d))) return;
+        shop.bin.push_back({d->id, 3, true, SDL_randf() * 0.2f - 0.1f, 0});
+        shop.scroll(int(shop.bin.size()));
+        sounds.play("sound/Sound16/misc/cashreg.wav");
+        shop.status = "Bought " + d->name;
+        save_mech();
+    };
     int drag_row = -1;  // bin row being dragged
     SDL_FPoint drag_from{};
     auto click_bin = [&](SDL_FPoint p) {
@@ -506,6 +519,9 @@ int main(int argc, char** argv) {
         if (signin.act(action, dlg)) return;
         if (action == "quit") {
             running = false;
+        } else if (action == "goto:catalog" && !car_state) {
+            dlg = gh::Dialog::message(gh::Dialog::Style::game, "Catalog",
+                                      "Your Workshop is empty. Get a car from the Car Lot or buy one from the Auction.");
         } else if (action.rfind("goto:", 0) == 0) {
             if (action == "goto:signin") sign_out();
             else save_mech();
@@ -521,6 +537,10 @@ int main(int argc, char** argv) {
             refresh_hidden();
         } else if (action == "bin_up" || action == "bin_down") {
             shop.scroll(action == "bin_up" ? -1 : 1);
+        } else if (action == "tab_engine" || action == "tab_body" || action == "tab_running_gear" || action == "tab_decals") {
+            catalog.set_tab(action == "tab_engine" ? 1 : action == "tab_body" ? 2 : action == "tab_running_gear" ? 3 : 4);
+        } else if ((action == "page_next" || action == "page_back") && car_state) {
+            catalog.turn(car_def, action == "page_next" ? 1 : -1);
         } else if (action == "impact_wrench") {
             shop.wrench = !shop.wrench;
             paint_picker = false;
@@ -549,6 +569,7 @@ int main(int argc, char** argv) {
         sounds.play(ui.click_sound());
         std::string purpose = dlg.purpose();
         workshop_answer(purpose, button);
+        catalog_answer(purpose, button);
         int slot = signin.answer(dlg, button);
         signin.update_buttons(ui);
         if (slot >= 0) sign_in(slot);
@@ -596,6 +617,12 @@ int main(int argc, char** argv) {
             else if (in_rect(scrap_rect, p))
                 dlg = gh::Dialog::message(gh::Dialog::Style::game, "Scrap Square",
                                           "Drag parts from the Parts Bin onto the Scrap Square to scrap them.");
+        }
+        if (a.empty() && ui.current_name() == "catalog" && car_state) {
+            if (const gh::PartDef* d = catalog.at(car_def, p.x, p.y))
+                dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Buy Part", "This " + d->name + " will cost you $" +
+                                          money(gh::Catalog::price(*d)) + ". Do you want to buy it?",
+                                          "buy:" + std::to_string(d->id));
         }
         if (a.empty()) {
             click_3d(p);
@@ -801,7 +828,23 @@ int main(int argc, char** argv) {
                 }
             }
         }
-        if (ui.current_name() == "workshop") {
+        if (ui.current_name() == "catalog" && car_state) {
+            auto list = catalog.entries(car_def);
+            for (int s = 0; s < 2 * gh::Catalog::kRowsPerPage; ++s) {
+                size_t i = size_t(catalog.spread * 2 * gh::Catalog::kRowsPerPage + s);
+                if (i >= list.size()) break;
+                SDL_FRect r = gh::Catalog::row_rect(s);
+                const gh::PartDef& d = *list[i];
+                fonts.dialog.draw(draw, fonts.dialog.fit(d.name, int(r.w)), r.x, r.y);
+                std::string price = "$" + money(gh::Catalog::price(d));
+                bool have = car_state->is_fitted(d.id);
+                fonts.tiny_black.draw(draw, have ? "on the car" : (d.custom ? "aftermarket" : "stock"), r.x, r.y + 19);
+                fonts.dialog.draw(draw, price, r.x + r.w - float(fonts.dialog.width(price)), r.y + 17);
+            }
+            std::string pg = std::to_string(catalog.spread + 1) + " / " + std::to_string(catalog.spreads(car_def));
+            fonts.tiny_black.draw(draw, pg, 320 - float(fonts.tiny_black.width(pg)) / 2, 440);
+        }
+        if (ui.current_name() != "signin" && ui.current_name() != "credits") {
             if (gh::Mechanic* m = mech()) {
                 font_std.draw(draw, font_std.fit(m->name, 140), 392, 7);
                 std::string cash = gh::format_cash(m->cash);
