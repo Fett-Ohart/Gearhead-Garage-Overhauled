@@ -50,6 +50,10 @@ std::vector<Job> load_jobs(const AssetPack& pack);
 void setup_job_car(const Job& job, Auto& car);
 // Every stock part (or an alternative to it) fitted, in the region (0 = whole car).
 bool car_complete(const Auto& car, int region);
+// Start Engine (0x443f2b): no starter motor (PD_SPECIAL 2) fitted = only a click; the engine incomplete or
+// worn (its parts' average grade below 2) = cranks but won't catch; otherwise it starts.
+enum class EngineStart { no_starter, false_start, runs };
+EngineStart engine_start(const Auto& car);
 // The requirement met on the car right now.
 bool req_met(const JobReq& r, const Auto& car);
 bool job_done(const Job& job, const Auto& car);

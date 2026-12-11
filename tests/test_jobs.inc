@@ -134,3 +134,32 @@ TEST(random_jobs) {
     }
     CHECK(made > 190);
 }
+
+TEST(start_engine) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::CarDef d;
+    std::string err;
+    CHECK(gh::load_cardef(p, "Mustang", d, err));
+    gh::Auto a(d);
+    a.fill_stock(3);
+    CHECK(gh::engine_start(a) == gh::EngineStart::runs);
+    a.find(1)->condition = 1;  // a worn block alone doesn't stop it (average still 2 or more)
+    CHECK(gh::engine_start(a) == gh::EngineStart::runs);
+    for (const auto& f : a.fitted())
+        if (d.part(f.id)->region == gh::Region::engine) a.find(f.id)->condition = 1;
+    CHECK(gh::engine_start(a) == gh::EngineStart::false_start);
+    a.fill_stock(3);
+    int starter = -1;
+    for (const auto& pd : d.parts) if (pd.special == 2) starter = pd.id;
+    CHECK(starter >= 0);
+    std::vector<gh::FittedPart> parts;
+    for (const auto& f : a.fitted()) if (f.id != starter) parts.push_back(f);
+    a.set_fitted(parts);
+    CHECK(gh::engine_start(a) == gh::EngineStart::no_starter);
+    a.fill_stock(3);
+    parts.clear();
+    for (const auto& f : a.fitted()) if (d.part(f.id)->name != "Carb") parts.push_back(f);
+    a.set_fitted(parts);
+    CHECK(gh::engine_start(a) == gh::EngineStart::false_start);  // engine not complete
+}

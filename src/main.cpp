@@ -66,22 +66,25 @@ public:
         if (stream_) SDL_DestroyAudioStream(stream_);
         stream_ = nullptr;
     }
-    void play(const std::string& rel) {
-        if (rel.empty()) return;
+    // Plays a sound (cutting off the last one); returns its length in seconds (0 if it can't play).
+    float play(const std::string& rel) {
+        if (rel.empty()) return 0;
         auto it = cache_.find(rel);
         if (it == cache_.end()) it = cache_.emplace(rel, pack_.load_sound(rel)).first;  // failures cached too
         const auto& s = it->second;
-        if (!s) return;
+        if (!s) return 0;
         SDL_AudioSpec spec{SDL_AudioFormat(s->format), s->channels, s->freq};
+        const float secs = float(s->data.size()) / float(std::max(1, s->freq * s->channels * int(SDL_AUDIO_BYTESIZE(spec.format))));
         if (!stream_) {
             stream_ = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, nullptr, nullptr);
-            if (!stream_) { SDL_Log("no sound: %s", SDL_GetError()); return; }
+            if (!stream_) { SDL_Log("no sound: %s", SDL_GetError()); return secs; }
             SDL_ResumeAudioStreamDevice(stream_);
         } else {
             SDL_SetAudioStreamFormat(stream_, &spec, nullptr);
         }
         SDL_ClearAudioStream(stream_);
         SDL_PutAudioStreamData(stream_, s->data.data(), int(s->data.size()));
+        return secs;
     }
 private:
     const gh::AssetPack& pack_;
@@ -932,6 +935,7 @@ int main(int argc, char** argv) {
              "Congratulations! You've fixed this baby up to Top Condition. And it only took you " +
              gh::format_time(c->repair_time) + ". You spent a total of $" + money(c->repair_cost) + "."));
     };
+    Uint64 engine_until = 0;  // the engine is running (shaking) until then
     const SDL_FRect job_tab{267, 88, 118, 118};  // Job Help, top right of the 3D view
     int drag_row = -1;  // bin row being dragged
     SDL_FPoint drag_from{};
@@ -1008,6 +1012,14 @@ int main(int argc, char** argv) {
             if (!lot.empty()) lot_pos = (lot_pos + (action == "next_car" ? 1 : lot.size() - 1)) % lot.size();
             lot_show();
             if (car_gpu) place_car();
+        } else if (action == "start_engine" && car_state && car_is_workshop) {
+            // 0x443f2b: a click with no starter, a crank that won't catch, or it fires up and the engine shakes.
+            gh::EngineStart r = gh::engine_start(*car_state);
+            float secs = sounds.play(r == gh::EngineStart::runs ? "sound/Sound16/misc/carstart.wav"
+                                     : r == gh::EngineStart::false_start ? "sound/Sound16/engine/false1.wav"
+                                                                         : "sound/Sound16/engine/false2.wav");
+            engine_until = r == gh::EngineStart::runs ? SDL_GetTicks() + Uint64(std::max(secs, 1.5f) * 1000) : 0;
+            SDL_Log("start engine: %s", r == gh::EngineStart::runs ? "runs" : r == gh::EngineStart::false_start ? "won't catch" : "no starter");
         } else if (action == "get_a_job") {
             get_job();
         } else if (action == "impact_wrench") {
@@ -1286,6 +1298,26 @@ int main(int argc, char** argv) {
                         cond_tints[d->mesh] = {c[0], c[1], c[2], c[3]};
                     }
                 items[0].tints = &cond_tints;
+            }
+            // Engine running: its parts shake (0x44409c), drawn as a second copy of the car showing only them.
+            std::vector<std::string> engine_hidden, others_hidden;
+            if (SDL_GetTicks() < engine_until && car_state && ui.current_name() == "workshop") {
+                std::vector<std::string> engine_nodes;
+                for (const auto& f : car_state->fitted())
+                    if (const gh::PartDef* d = car_def.part(f.id); d && d->region == gh::Region::engine) engine_nodes.push_back(d->mesh);
+                others_hidden = car_hidden;
+                for (const auto& dp : car.parts) {
+                    bool eng = std::find(engine_nodes.begin(), engine_nodes.end(), dp.node) != engine_nodes.end();
+                    if (eng) others_hidden.push_back(dp.node);
+                    else engine_hidden.push_back(dp.node);
+                }
+                for (const auto& h : car_hidden) engine_hidden.push_back(h);
+                gh::Renderer3D::Item shake = items[0];
+                items[0].hidden_nodes = &others_hidden;
+                float a = car.radius() * 0.006f;
+                shake.transform = car_place * gh::translate({(SDL_randf() - 0.5f) * a, (SDL_randf() - 0.5f) * a, (SDL_randf() - 0.5f) * a});
+                shake.hidden_nodes = &engine_hidden;
+                items.push_back(shake);
             }
             if (scene_gpu) {
                 items.emplace_back();

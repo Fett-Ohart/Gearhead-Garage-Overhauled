@@ -131,6 +131,20 @@ void setup_job_car(const Job& job, Auto& car) {
     car.set_fitted(parts);
 }
 
+EngineStart engine_start(const Auto& car) {
+    bool starter = false;
+    int sum = 0, n = 0;
+    for (const auto& f : car.fitted()) {
+        const PartDef* d = car.def().part(f.id);
+        if (!d) continue;
+        if (d->special == 2) starter = true;
+        if (d->region == Region::engine) { sum += f.condition; ++n; }
+    }
+    if (!starter) return EngineStart::no_starter;
+    if (!car_complete(car, 1) || n == 0 || sum / n < 2) return EngineStart::false_start;
+    return EngineStart::runs;
+}
+
 bool car_complete(const Auto& car, int region) {
     const CarDef& def = car.def();
     for (const auto& p : def.parts) {
