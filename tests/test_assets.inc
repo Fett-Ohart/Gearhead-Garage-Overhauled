@@ -14,12 +14,15 @@ static std::string assets_dir() {
     return gh::find_assets("");
 }
 
+// The game's portable folder carries a trimmed pack (no 8-bit art, no original saves); a few checks need the full one.
+static bool full_pack(const gh::AssetPack& p) { return p.exists("mechanics/0.mek.json"); }
+
 TEST(assets_open_and_manifest) {
     gh::AssetPack p;
     CHECK(!p.open("/nonexistent"));
     CHECK(!p.error().empty());
     CHECK(p.open(assets_dir()));
-    CHECK(p.manifest_size() > 1000);
+    CHECK(p.manifest_size() > (full_pack(p) ? 1000u : 500u));
     CHECK(p.missing_files().empty());
 }
 
@@ -28,8 +31,10 @@ TEST(assets_images) {
     if (!p.open(assets_dir())) { CHECK(false); return; }
     auto a = p.load_image("gfx/Gfx24/auction.png");      // 24-bit screen
     CHECK(a && a->width == 640 && a->height == 480 && a->rgba.size() == 640u * 480 * 4);
-    auto b = p.load_image("gfx/Gfx8/auction.png");       // 8-bit paletted version of the same screen
-    CHECK(b && b->width == 640 && b->height == 480);
+    if (full_pack(p)) {
+        auto b = p.load_image("gfx/Gfx8/auction.png");   // 8-bit paletted version of the same screen
+        CHECK(b && b->width == 640 && b->height == 480);
+    }
     auto c = p.load_image("jobs/random/annie-h.jpg");     // JPG customer face
     CHECK(c && c->width == 195 && c->height == 197);
     auto d = p.load_image("decals/flags/img000.png");

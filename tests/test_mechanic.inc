@@ -63,6 +63,7 @@ TEST(mechanic_json_round_trip) {
 TEST(mechanic_reads_original_save) {
     gh::AssetPack p;
     if (!p.open(assets_dir())) { CHECK(false); return; }
+    if (!full_pack(p)) return;
     auto tree = p.load_json("mechanics/0.mek.json");
     CHECK(tree.has_value());
     if (!tree) return;

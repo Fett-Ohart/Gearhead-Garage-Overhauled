@@ -3,6 +3,8 @@
 # and mechanics), so it can live on a USB stick and be played on either system. Not a release.
 # Usage: sh tools/package_portable.sh <name> <linux binary> <windows gearhead.exe or -> <asset pack> <out dir>
 # If <out dir>/GearheadGarage-x86_64.AppImage exists (tools/make_appimage.sh), it goes in as well.
+# GH_TESTS_EXE=<gh_tests.exe> adds the Windows unit tests (run-tests.bat, TESTING-WINDOWS.txt).
+# GH_ZIP=1 also makes <name>.zip (Windows opens zip files itself; .tar.gz needs Windows 10 or newer).
 set -e
 name=$1; bin=$2; exe=$3; pack=$4; out=$5
 [ -n "$out" ] || { echo "usage: package_portable.sh name linux-binary windows-exe pack outdir"; exit 2; }
@@ -16,6 +18,12 @@ if [ "$exe" != "-" ]; then
     cp "$exe" "$dst/gearhead.exe"
     x86_64-w64-mingw32-strip "$dst/gearhead.exe" 2>/dev/null || true
 fi
+if [ -n "$GH_TESTS_EXE" ]; then
+    cp "$GH_TESTS_EXE" "$dst/gh_tests.exe"
+    x86_64-w64-mingw32-strip "$dst/gh_tests.exe" 2>/dev/null || true
+    printf '@echo off\r\ncd /d "%%~dp0"\r\necho Running the unit tests, this takes a minute...\r\ngh_tests.exe > gh_tests-result.txt 2>&1\r\ntype gh_tests-result.txt | findstr /c:"checks,"\r\necho The full result is in gh_tests-result.txt\r\npause\r\n' > "$dst/run-tests.bat"
+    sed 's/$/\r/' "$(dirname "$0")/windows-testing.txt" > "$dst/TESTING-WINDOWS.txt"
+fi
 [ -f "$out/GearheadGarage-x86_64.AppImage" ] && cp "$out/GearheadGarage-x86_64.AppImage" "$dst/" && chmod +x "$dst/GearheadGarage-x86_64.AppImage"
 ( cd "$pack" && find gfx/Gfx24 sound/Sound16 ui cars jobs decals scenes/*/ scenes/clouds.jpg hd/gfx hd/cars hd/scenes hd/jobs hd/decals -type f 2>/dev/null ) |
   while read -r f; do mkdir -p "$dst/assets/$(dirname "$f")"; cp "$pack/$f" "$dst/assets/$f"; done
@@ -25,7 +33,7 @@ cat > "$dst/README.txt" <<TXT
 Gearhead Garage rebuild - $name (not a release)
 
 Linux:    ./gearhead   (or the .AppImage, if there is one)
-Windows:  gearhead.exe (needs a graphics driver with Vulkan)
+Windows:  gearhead.exe (needs a graphics driver with Vulkan or Direct3D 12)
 Both use the same assets/ and userdata/ folders here, so mechanics and settings carry over between them.
 
 Mouse: right button + drag in a 3D view   turn around the car
@@ -43,5 +51,6 @@ On Linux you can also run it from a terminal and copy what it prints:
 TXT
 mkdir -p "$out"
 tar czf "$out/$name.tar.gz" -C "$work" "$name"
+if [ -n "$GH_ZIP" ]; then (cd "$work" && rm -f "$out/$name.zip" && zip -qr -9 "$out/$name.zip" "$name"); ls -la "$out/$name.zip"; fi
 rm -rf "$work"
 ls -la "$out/$name.tar.gz"
