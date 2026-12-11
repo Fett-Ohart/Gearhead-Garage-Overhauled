@@ -11,5 +11,6 @@
 #include "test_tags.inc"
 #include "test_paint.inc"
 #include "test_autocar.inc"
+#include "test_workshop.inc"
 
 int main() { return check::run_all(); }
