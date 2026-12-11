@@ -1,0 +1,78 @@
+#include "cardef.h"
+
+#include "tags.h"
+
+namespace gh {
+
+const PartDef* CarDef::part(int id) const {
+    for (const auto& p : parts)
+        if (p.id == id) return &p;
+    return nullptr;
+}
+
+namespace {
+
+std::vector<int> id_list(const nlohmann::json& v) {
+    // Lists are stored as {"ints": [...]} (converter output); -1 ends a list in the original.
+    std::vector<int> out;
+    if (!v.is_object() || !v.contains("ints") || !v["ints"].is_array()) return out;
+    for (const auto& i : v["ints"]) {
+        if (!i.is_number_integer() || i.get<int>() < 0) break;
+        out.push_back(i.get<int>());
+    }
+    return out;
+}
+
+}  // namespace
+
+bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, std::string& error) {
+    auto j = pack.load_json("cars/" + folder + "/car.json");
+    if (!j || !j->is_object() || !j->contains("parts") || !(*j)["parts"].is_array()) {
+        error = "no part list in cars/" + folder + "/car.json";
+        return false;
+    }
+    out = CarDef{};
+    out.folder = folder;
+    out.name = j->value("name", folder);
+    for (const auto& p : (*j)["parts"]) {
+        if (!p.is_object() || !p.contains("record") || !p["record"].is_array()) continue;
+        PartDef d;
+        for (const auto& f : p["record"]) {
+            if (!f.is_object() || !f.contains("tag") || !f.contains("value") || !f["tag"].is_number_integer()) continue;
+            const auto& v = f["value"];
+            switch (f["tag"].get<int>()) {
+                case tag::PD_ID: if (v.is_number_integer()) d.id = v.get<int>(); break;
+                case tag::PD_NAME: if (v.is_string()) d.name = v.get<std::string>(); break;
+                case tag::PD_CUSTOM: if (v.is_number_integer()) d.custom = v.get<int>() != 0; break;
+                case tag::PD_REGION:
+                    if (v.is_number_integer() && v.get<int>() >= 1 && v.get<int>() <= 3) d.region = Region(v.get<int>());
+                    break;
+                case tag::PD_MESHNAME: if (v.is_string()) d.mesh = v.get<std::string>(); break;
+                case tag::PD_COSTMIN: if (v.is_number()) d.cost_min = v.get<float>(); break;
+                case tag::PD_COSTMAX: if (v.is_number()) d.cost_max = v.get<float>(); break;
+                case tag::PD_ATTACHDEP: d.attach_dep = id_list(v); break;
+                case tag::PD_REMOVEDEP: d.remove_dep = id_list(v); break;
+                case tag::PD_MUTEXCSET: if (v.is_number_integer()) d.mutex = v.get<uint32_t>(); break;
+                case tag::PD_AMEA: if (v.is_number_integer()) d.amea = v.get<int>() != 0; break;
+                case tag::PD_VIC: if (v.is_number_integer()) d.vic = v.get<int>() != 0; break;
+                case tag::PD_SPECIAL: if (v.is_number_integer()) d.special = v.get<int>(); break;
+                case tag::PD_BOLT:
+                    if (v.is_object() && v.contains("floats") && v["floats"].is_array() && v["floats"].size() == 3) {
+                        std::array<float, 3> b{};
+                        for (size_t k = 0; k < 3; ++k) b[k] = v["floats"][k].is_number() ? v["floats"][k].get<float>() : 0.f;
+                        d.bolts.push_back(b);
+                    }
+                    break;
+                default: break;
+            }
+        }
+        if (d.id >= 0) out.parts.push_back(std::move(d));
+    }
+    if (out.parts.empty()) {
+        error = "car " + folder + " has no parts";
+        return false;
+    }
+    return true;
+}
+
+}  // namespace gh

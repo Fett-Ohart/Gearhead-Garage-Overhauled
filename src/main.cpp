@@ -18,6 +18,7 @@
 #include "draw2d.h"
 #include "model.h"
 #include "options.h"
+#include "autocar.h"
 #include "paint.h"
 #include "render3d.h"
 #include "scene.h"
@@ -208,6 +209,11 @@ int main(int argc, char** argv) {
         car_paint[0] = paint_colors[i][0]; car_paint[1] = paint_colors[i][1]; car_paint[2] = paint_colors[i][2];
         car_paint[3] = 1;
     };
+    // The car's part data and which parts are fitted (a full stock car for now).
+    gh::CarDef car_def;
+    std::unique_ptr<gh::Auto> car_state;
+    std::vector<std::string> car_hidden;
+    auto refresh_hidden = [&]() { car_hidden = car_state ? car_state->hidden_nodes() : std::vector<std::string>{}; };
     auto load_car = [&](const std::string& folder) {
         std::string err;
         if (!gh::load_model(pack, "cars/" + folder + "/" + folder + ".gltf", car, err, draw.upscaled())) {
@@ -216,6 +222,15 @@ int main(int argc, char** argv) {
         }
         car_gpu = r3d.upload(car);
         new_paint();
+        std::string derr;
+        car_state.reset();
+        if (gh::load_cardef(pack, folder, car_def, derr)) {
+            car_state = std::make_unique<gh::Auto>(car_def);
+            car_state->fill_stock();
+        } else {
+            SDL_Log("car parts: %s", derr.c_str());
+        }
+        refresh_hidden();
         auto it = std::find(car_list.begin(), car_list.end(), folder);
         if (it != car_list.end()) car_index = size_t(it - car_list.begin());
         place_car();
@@ -367,6 +382,7 @@ int main(int argc, char** argv) {
             items[0].transform = car_place;
             items[0].show_photo_model = show_photo_model;
             std::copy(std::begin(car_paint), std::end(car_paint), std::begin(items[0].paint));
+            if (car_state) items[0].hidden_nodes = &car_hidden;
             if (scene_gpu) {
                 items.emplace_back();
                 items.back().model = scene_gpu;

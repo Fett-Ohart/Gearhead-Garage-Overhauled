@@ -4,6 +4,7 @@ Each part is one checkpoint (Git tag `part-X.Y`). Newest first.
 
 | Part | Date | What | Status |
 | --- | --- | --- | --- |
+| 3.2 | 2026-12-11 | Car data: src/cardef.* reads every PD_ field (dependencies, mutex sets, bolts, prices); src/autocar.* is a car in play with the original's fit/remove checks (0x4431cc, 0x443344), its random car builder (0x443628/0x44345a) and the 5 skill levels (Learning, Novice, Handy, Expert, Mekada, src/skill.h). Cars now show exactly their fitted parts: stock cars look stock (no monster wheels or rocket boosters). docs/stock-cars.png | done |
 | 3.3 | 2026-12-11 | Paint: the game swaps each part's placeholder "Bug" materials for the ones in PD_MULTIMAT (polygon ranges), so convert_car.py now does that; MultiMatPaint polygons take the car's paint. A new car gets a random colour from Gfx24/PaintColors (27 colours, as paintcolors.cpp reads them). --paint N fixes it for checks. docs/paint.png | done |
 | 3.1 | 2026-12-11 | Code map: tools/codemap.py places the original's 5,659 functions in its 30 named source files or the stretches between them (data/codemap.json, docs/code-map.md). tools/tags.py reads all 153 tag names from the exe (data/tags.json, src/tags.h, docs/tags.md); PD_ fields of a part and the save format (MECH_) now have names | done |
 | 2.6c | 2026-12-11 | Car clean-up (Fett): cars show stock parts only (tag 302 = 1 = aftermarket part, hidden). 27 bonus cars left out via data/cars_removed.txt (14 broken, 13 not really cars); 140 remain. Review sheets in gearhead-rebuild-builds/car-review/ | done |

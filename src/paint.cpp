@@ -9,7 +9,7 @@ std::vector<Rgb> load_paint_colors(const AssetPack& pack) {
     auto img = pack.load_image("gfx/Gfx24/paintcolors.png");
     if (!img) return out;
     for (size_t i = 0; i + 3 < img->rgba.size(); i += 4)
-        out.push_back({img->rgba[i] / 255.0f, img->rgba[i + 1] / 255.0f, img->rgba[i + 2] / 255.0f});
+        out.push_back({img->rgba[i] / 256.0f, img->rgba[i + 1] / 256.0f, img->rgba[i + 2] / 256.0f});
     return out;
 }
 

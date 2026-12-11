@@ -245,7 +245,11 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
         SDL_BindGPUVertexBuffers(pass, 0, &vbind, 1);
         for (const auto& p : it.model->parts) {
             if (p.photo_model && !it.show_photo_model) continue;
-            if (p.open_state && !it.show_open) continue;
+            if (it.hidden_nodes) {
+                if (std::find(it.hidden_nodes->begin(), it.hidden_nodes->end(), p.node) != it.hidden_nodes->end()) continue;
+            } else if (p.open_state && !it.show_open) {
+                continue;
+            }
             SDL_GPUTexture* tex = (p.texture >= 0 && p.texture < int(it.model->textures.size()) && it.model->textures[p.texture])
                                       ? it.model->textures[p.texture] : white_;
             SDL_GPUTextureSamplerBinding sb{tex, sampler_};

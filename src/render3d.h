@@ -31,6 +31,8 @@ public:
         float paint[4] = {0, 0, 0, 0};  // player paint colour for "paint" parts; alpha 0 = the model's own
         bool show_photo_model = false;  // draw the "model" node (Model in Photo)
         bool show_open = false;         // draw opened panels instead of closed ones
+        // When set: the parts to leave out (nodes of parts not fitted), instead of the open/custom guess.
+        const std::vector<std::string>* hidden_nodes = nullptr;
     };
     // Draws the items into a w x h texture (made or resized as needed) and returns it as an SDL texture
     // for the 2D layer, or nullptr on failure.
