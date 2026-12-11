@@ -12,6 +12,8 @@
 
 #include <nlohmann/json.hpp>
 
+#include "decals.h"
+
 namespace gh {
 
 // A part the mechanic owns (PART_): on a car, in the parts bin or out in the junkyard.
@@ -67,7 +69,7 @@ struct Mechanic {
     std::array<uint32_t, 64> completed_jobs{};  // MECH_COMPLETEDJOBS: one bit per job number
     std::vector<PartsBank> banks; // MECH_PARTSBANK
     std::vector<OwnedCar> cars;   // MECH_AUTO
-    std::vector<int> decals;      // MECH_DECAL
+    std::vector<OwnedDecal> decals;  // MECH_DECAL: stickers left
 
     int completed_job_count() const;
     bool job_done(int n) const;

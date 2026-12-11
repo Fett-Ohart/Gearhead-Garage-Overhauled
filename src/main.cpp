@@ -27,6 +27,7 @@
 #include "jobs.h"
 #include "junkyard.h"
 #include "catalog.h"
+#include "decals.h"
 #include "dialog.h"
 #include "mechanic.h"
 #include "signin.h"
@@ -561,6 +562,31 @@ int main(int argc, char** argv) {
     };
     gh::Catalog catalog;
     // The answer to a Buy Part box: pay, then the new part goes into the parts bin.
+    // Decals: the packs on sale, and buying one (adds its copies to the mechanic's stickers).
+    const std::vector<gh::DecalDef> decal_defs = gh::load_decals(pack);
+    auto decal_spreads = [&]() { return std::max(1, int((decal_defs.size() + 2 * gh::Catalog::kRowsPerPage - 1) / (2 * gh::Catalog::kRowsPerPage))); };
+    auto decal_at = [&](float x, float y) -> const gh::DecalDef* {
+        for (int sl = 0; sl < 2 * gh::Catalog::kRowsPerPage; ++sl) {
+            size_t i = size_t(catalog.spread * 2 * gh::Catalog::kRowsPerPage + sl);
+            SDL_FRect r = gh::Catalog::row_rect(sl);
+            if (i < decal_defs.size() && x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h) return &decal_defs[i];
+        }
+        return nullptr;
+    };
+    auto decal_answer = [&](const std::string& purpose, const std::string& button) {
+        gh::Mechanic* m = mech();
+        if (purpose.rfind("buydecal:", 0) != 0 || button != "yes" || !m) return;
+        const gh::DecalDef* d = gh::find_decal(decal_defs, std::atoi(purpose.c_str() + 9));
+        if (!d) return;
+        if (m->cash < float(int(d->price))) {
+            dlg = gh::Dialog::message(gh::Dialog::Style::game, "* Bummer *", "You don't have the cash!");
+            return;
+        }
+        m->cash -= float(int(d->price));
+        gh::add_decals(m->decals, d->id, d->copies);
+        sounds.play("sound/Sound16/misc/cashreg.wav");
+        save_mech();
+    };
     auto catalog_answer = [&](const std::string& purpose, const std::string& button) {
         if (purpose.rfind("buy:", 0) != 0 || button != "yes" || !car_state) return;
         const gh::PartDef* d = car_def.part(std::atoi(purpose.c_str() + 4));
@@ -1022,6 +1048,8 @@ int main(int argc, char** argv) {
             shop.scroll(action == "bin_up" ? -1 : 1);
         } else if (action == "tab_engine" || action == "tab_body" || action == "tab_running_gear" || action == "tab_decals") {
             catalog.set_tab(action == "tab_engine" ? 1 : action == "tab_body" ? 2 : action == "tab_running_gear" ? 3 : 4);
+        } else if ((action == "page_next" || action == "page_back") && catalog.tab == 4) {
+            catalog.spread = std::clamp(catalog.spread + (action == "page_next" ? 1 : -1), 0, decal_spreads() - 1);
         } else if ((action == "page_next" || action == "page_back") && car_state) {
             catalog.turn(car_def, action == "page_next" ? 1 : -1);
         } else if (action == "area_engine" || action == "area_body" || action == "area_running_gear") {
@@ -1082,6 +1110,7 @@ int main(int argc, char** argv) {
         std::string purpose = dlg.purpose();
         workshop_answer(purpose, button);
         catalog_answer(purpose, button);
+        decal_answer(purpose, button);
         job_answer(purpose, button);
         yard_answer(purpose, button);
         lot_answer(purpose, button);
@@ -1128,12 +1157,81 @@ int main(int argc, char** argv) {
         paint_refresh();
         return true;
     };
+    // Decals in the workshop: the Decals button under Body Paint opens the browser (choose a sticker, then
+    // turn / flip it), then a click on a painted panel sticks it on and uses up one copy.
+    int decal_mode = 0;  // 0 off, 1 choosing, 2 turning and flipping, 3 placing on the car
+    int decal_pick = -1, decal_turns = 0, decal_scroll = 0;
+    bool decal_flip_h = false, decal_flip_v = false;
+    const SDL_FPoint db{120, 90};  // the browser box (400x300) on screen
+    auto decals_button = [&]() {
+        const SDL_Rect& v = ui.current().view3d;
+        return SDL_FRect{float(v.x) + 4, float(v.y + v.h) - 24, 80, 20};
+    };
+    auto db_rect = [&](float x, float y, float w, float h) { return SDL_FRect{db.x + x, db.y + y, w, h}; };
+    const int kDecalRows = 5;
+    auto decal_row_rect = [&](int r) { return db_rect(12, 52 + float(r) * 40, 352, 38); };
+    // Answers a click while the browser is open or a decal is being placed; true when it was used.
+    auto decal_click = [&](SDL_FPoint p) {
+        gh::Mechanic* m = mech();
+        if (decal_mode == 0 || !m) return false;
+        if (decal_mode == 1) {
+            int n = int(m->decals.size());
+            for (int r = 0; r < kDecalRows; ++r)
+                if (r + decal_scroll < n && in_rect(decal_row_rect(r), p)) {
+                    decal_pick = m->decals[size_t(r + decal_scroll)].id;
+                    decal_turns = 0; decal_flip_h = decal_flip_v = false;
+                    decal_mode = 2;
+                    sounds.play(ui.click_sound());
+                    return true;
+                }
+            if (in_rect(db_rect(367, 50, 20, 30), p)) decal_scroll = std::max(0, decal_scroll - 1);
+            else if (in_rect(db_rect(367, 215, 20, 32), p)) decal_scroll = std::clamp(decal_scroll + 1, 0, std::max(0, n - kDecalRows));
+            else if (in_rect(db_rect(302, 262, 86, 32), p)) decal_mode = 0;
+            return true;
+        }
+        if (decal_mode == 2) {
+            if (in_rect(db_rect(62, 65, 46, 38), p)) decal_turns = (decal_turns + 3) % 4;       // TURN left
+            else if (in_rect(db_rect(190, 65, 46, 38), p)) decal_turns = (decal_turns + 1) % 4;  // TURN right
+            else if (in_rect(db_rect(60, 155, 24, 62), p)) decal_flip_v = !decal_flip_v;         // FLIP up/down
+            else if (in_rect(db_rect(85, 220, 62, 24), p)) decal_flip_h = !decal_flip_h;         // FLIP left/right
+            else if (in_rect(db_rect(196, 262, 86, 32), p)) decal_mode = 3;                      // DONE
+            else if (in_rect(db_rect(302, 262, 86, 32), p)) decal_mode = 0;                      // CANCEL
+            else return true;
+            sounds.play(ui.click_sound());
+            return true;
+        }
+        // Placing.
+        if (!in_view3d(p)) { decal_mode = 0; return false; }
+        const gh::DecalDef* d = gh::find_decal(decal_defs, decal_pick);
+        auto img = d ? pack.load_image(d->image) : std::nullopt;
+        if (!img || !car_state) { decal_mode = 0; return true; }
+        const SDL_Rect& v = ui.current().view3d;
+        float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
+        float uv[2] = {0, 0};
+        int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny, [&](const gh::DrawPart& dp) {
+            if (dp.photo_model && !show_photo_model) return false;
+            return std::find(car_hidden.begin(), car_hidden.end(), dp.node) == car_hidden.end();
+        }, uv);
+        if (hit < 0 || !car.parts[size_t(hit)].paint) return true;  // only painted panels take a sticker
+        static const float scale[5] = {0.5f, 0.75f, 1.0f, 1.0f, 1.0f};
+        gh::Rgb tint{car_paint[0], car_paint[1], car_paint[2]};
+        paint_tex.stamp(uv[0], uv[1], *img, scale[std::clamp(brush, 0, 4)], decal_turns, decal_flip_h, decal_flip_v,
+                        d->recolor ? &tint : nullptr);
+        paint_refresh();
+        gh::use_decal(m->decals, decal_pick);
+        sounds.play("sound/Sound16/misc/zipper5.wav");
+        save_paint();
+        save_mech();
+        decal_mode = 0;
+        return true;
+    };
     auto press = [&](SDL_FPoint p) {
         if (dlg.open()) { dlg.mouse_down(p.x, p.y); return; }
         ui.mouse_down(p.x, p.y);
         drag_row = bin_row_at(p);
         drag_from = p;
-        if (paint_picker && brush != 4 && ui.current_name() == "workshop" && in_view3d(p) && !in_picker(p) && spray_at(p)) {
+        if (decal_mode == 0 && paint_picker && brush != 4 && ui.current_name() == "workshop" && in_view3d(p) && !in_picker(p) &&
+            !in_rect(decals_button(), p) && spray_at(p)) {
             spraying = true;
             sounds.play("sound/Sound16/air/spray.wav");
         }
@@ -1144,6 +1242,19 @@ int main(int argc, char** argv) {
             spraying = false;
             ui.mouse_up(p.x, p.y);
             save_paint();
+            return;
+        }
+        if (decal_mode != 0 && ui.current_name() == "workshop") {
+            bool keep = decal_mode != 3;
+            if (decal_click(p) || keep) { ui.mouse_up(-1, -1); return; }
+        }
+        if (paint_picker && ui.current_name() == "workshop" && in_rect(decals_button(), p) && mech()) {
+            ui.mouse_up(-1, -1);
+            sounds.play(ui.click_sound());
+            if (mech()->decals.empty())
+                dlg = gh::Dialog::message(gh::Dialog::Style::game, "Decals",
+                                          "You don't have any Decals! Go to the Decals section of the Catalog to purchase some.");
+            else { decal_mode = 1; decal_scroll = 0; }
             return;
         }
         std::string a = ui.mouse_up(p.x, p.y);
@@ -1200,7 +1311,12 @@ int main(int argc, char** argv) {
             dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Car Lot", "Do you want to move this " + car_def.name +
                                       " into your Workshop?", "lot:" + std::to_string(lot_pos));
         }
-        if (a.empty() && ui.current_name() == "catalog" && car_state) {
+        if (a.empty() && ui.current_name() == "catalog" && catalog.tab == 4) {
+            if (const gh::DecalDef* d = decal_at(p.x, p.y))
+                dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Buy Decal", std::to_string(d->copies) + " \"" + d->name +
+                                          "\" decals cost $" + money(d->price) + ". Do you want to buy them?",
+                                          "buydecal:" + std::to_string(d->id));
+        } else if (a.empty() && ui.current_name() == "catalog" && car_state) {
             if (const gh::PartDef* d = catalog.at(car_def, p.x, p.y))
                 dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Buy Part", "This " + d->name + " will cost you $" +
                                           money(gh::Catalog::price(*d)) + ". Do you want to buy it?",
@@ -1488,7 +1604,21 @@ int main(int argc, char** argv) {
                 }
             }
         }
-        if (ui.current_name() == "catalog" && car_state) {
+        if (ui.current_name() == "catalog" && catalog.tab == 4) {
+            for (int sl = 0; sl < 2 * gh::Catalog::kRowsPerPage; ++sl) {
+                size_t i = size_t(catalog.spread * 2 * gh::Catalog::kRowsPerPage + sl);
+                if (i >= decal_defs.size()) break;
+                SDL_FRect r = gh::Catalog::row_rect(sl);
+                const gh::DecalDef& d = decal_defs[i];
+                draw.draw_fit(d.image, r.x, r.y + 2, 28, 28);
+                fonts.dialog.draw(draw, fonts.dialog.fit(d.name, int(r.w) - 34), r.x + 34, r.y);
+                fonts.tiny_black.draw(draw, std::to_string(d.copies) + " in a pack", r.x + 34, r.y + 19);
+                std::string price = "$" + money(d.price);
+                fonts.dialog.draw(draw, price, r.x + r.w - float(fonts.dialog.width(price)), r.y + 17);
+            }
+            std::string pg = std::to_string(catalog.spread + 1) + " / " + std::to_string(decal_spreads());
+            fonts.tiny_black.draw(draw, pg, 320 - float(fonts.tiny_black.width(pg)) / 2, 440);
+        } else if (ui.current_name() == "catalog" && car_state) {
             auto list = catalog.entries(car_def);
             for (int s = 0; s < 2 * gh::Catalog::kRowsPerPage; ++s) {
                 size_t i = size_t(catalog.spread * 2 * gh::Catalog::kRowsPerPage + s);
@@ -1552,6 +1682,39 @@ int main(int argc, char** argv) {
                 fonts.cash.draw(draw, cash, 628 - float(fonts.cash.width(cash)), 58);
             }
         }
+        if (ui.current_name() == "workshop" && paint_picker && mech()) {
+            SDL_FRect r = decals_button();
+            draw.draw(decal_mode ? "gfx/Gfx24/overlays/decalsdn.png" : "gfx/Gfx24/overlays/decalsup.png", r.x, r.y);
+        }
+        if (ui.current_name() == "workshop" && decal_mode == 1 && mech()) {
+            draw.draw("gfx/Gfx24/dbrowser1.png", db.x, db.y);
+            const auto& have = mech()->decals;
+            for (int r = 0; r < kDecalRows && r + decal_scroll < int(have.size()); ++r) {
+                const gh::OwnedDecal& o = have[size_t(r + decal_scroll)];
+                const gh::DecalDef* d = gh::find_decal(decal_defs, o.id);
+                if (!d) continue;
+                SDL_FRect rr = decal_row_rect(r);
+                draw.draw_fit(d->image, rr.x + 2, rr.y + 2, 34, 34);
+                font_std.draw(draw, font_std.fit(d->name, int(rr.w) - 120), rr.x + 44, rr.y + 10);
+                std::string left = std::to_string(o.copies) + " left";
+                font_tiny.draw(draw, left, rr.x + rr.w - float(font_tiny.width(left)) - 6, rr.y + 14);
+            }
+        }
+        if (ui.current_name() == "workshop" && decal_mode == 2) {
+            draw.draw("gfx/Gfx24/dbrowser2.png", db.x, db.y);
+            if (const gh::DecalDef* d = gh::find_decal(decal_defs, decal_pick))
+                if (SDL_Texture* t = draw.image(d->image)) {
+                    float tw = 0, th = 0;
+                    SDL_GetTextureSize(t, &tw, &th);
+                    float k = std::min(110 / tw, 110 / th);
+                    SDL_FRect box = db_rect(85, 88, 128, 129);
+                    SDL_FRect dst{box.x + box.w / 2 - tw * k / 2, box.y + box.h / 2 - th * k / 2, tw * k, th * k};
+                    int flip = (decal_flip_h ? SDL_FLIP_HORIZONTAL : 0) | (decal_flip_v ? SDL_FLIP_VERTICAL : 0);
+                    SDL_RenderTextureRotated(ren, t, nullptr, &dst, 90.0 * decal_turns, nullptr, SDL_FlipMode(flip));
+                }
+        }
+        if (ui.current_name() == "workshop" && decal_mode == 3)
+            if (const gh::DecalDef* d = gh::find_decal(decal_defs, decal_pick)) draw.draw_fit(d->image, mouse.x + 10, mouse.y + 10, 24, 24);
         dlg.draw(draw, fonts);
         // The game's own pointer inside the 640x480 view; the system pointer over the side bars.
         bool in_view = mouse.x >= 0 && mouse.y >= 0 && mouse.x < gh::Draw2D::kWidth && mouse.y < gh::Draw2D::kHeight;

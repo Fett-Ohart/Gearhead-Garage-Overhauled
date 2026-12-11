@@ -142,7 +142,8 @@ json Mechanic::to_json() const {
                              {"repair_cost", c.repair_cost}, {"purchase_cost", c.purchase_cost},
                              {"career_num", c.career_num}, {"paint", c.paint}, {"job_car", c.job_car}, {"complete_shown", c.complete_shown},
                              {"parts", parts_json(c.parts)}});
-    j["decals"] = decals;
+    j["decals"] = nlohmann::json::array();
+    for (const auto& d : decals) j["decals"].push_back({d.id, d.copies});
     return j;
 }
 
@@ -188,7 +189,9 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 m.cars.push_back(std::move(o));
             }
         if (j.contains("decals") && j["decals"].is_array())
-            for (const auto& d : j["decals"]) if (d.is_number_integer()) m.decals.push_back(d.get<int>());
+            for (const auto& d : j["decals"])
+                if (d.is_array() && d.size() == 2 && d[0].is_number_integer() && d[1].is_number_integer() && d[1].get<int>() > 0)
+                    m.decals.push_back({d[0].get<int>(), d[1].get<int>()});
         return m;
     } catch (const json::exception&) {
         return std::nullopt;
@@ -265,8 +268,9 @@ std::optional<Mechanic> Mechanic::from_tagged(const json& tree) {
             for (const auto& e : v)
                 if (e.value("tag", -1) == tag::CAR_PART) c.parts.push_back(tagged_part(e["value"]));
             m.cars.push_back(std::move(c));
-        } else if (t == tag::MECH_DECAL && v.is_number_integer()) {
-            m.decals.push_back(v.get<int>());
+        } else if (t == tag::MECH_DECAL && v.is_array()) {
+            int copies = int_of(v, tag::DECAL_COPIES);
+            if (copies > 0) m.decals.push_back({int_of(v, tag::DECAL_ID, -1), copies});
         }
     }
     // The original keeps the car on the floor first; make sure one is marked when it owns any.

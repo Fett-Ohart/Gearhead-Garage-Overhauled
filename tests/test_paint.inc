@@ -65,3 +65,29 @@ TEST(paint_on_texture) {
     CHECK(u.load(path) && u.img.rgba == t.img.rgba);
     std::filesystem::remove(path);
 }
+
+#include "decals.h"
+#include "mechanic.h"
+
+TEST(decal_packs) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    auto all = gh::load_decals(p);
+    CHECK(all.size() > 20);
+    const gh::DecalDef* usa = gh::find_decal(all, 2000);
+    CHECK(usa && usa->name == "U.S.A." && usa->price == 5.0f && usa->copies == 10 && !usa->recolor && p.exists(usa->image));
+    const gh::DecalDef* skull = gh::find_decal(all, 0);
+    CHECK(skull && skull->name == "Skull" && skull->recolor && skull->copies == 5);
+    std::vector<gh::OwnedDecal> have;
+    gh::add_decals(have, 0, 5);
+    gh::add_decals(have, 0, 5);
+    CHECK(have.size() == 1 && have[0].copies == 10);
+    for (int i = 0; i < 10; ++i) CHECK(gh::use_decal(have, 0));
+    CHECK(have.empty() && !gh::use_decal(have, 0));
+    // Kept in the save.
+    gh::Mechanic m;
+    m.name = "Decal";
+    gh::add_decals(m.decals, 2000, 10);
+    auto back = gh::Mechanic::from_json(m.to_json());
+    CHECK(back && back->decals.size() == 1 && back->decals[0].id == 2000 && back->decals[0].copies == 10);
+}
