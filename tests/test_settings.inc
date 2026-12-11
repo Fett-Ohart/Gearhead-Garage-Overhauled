@@ -1,0 +1,50 @@
+#include "settings.h"
+#include <filesystem>
+
+TEST(settings_parse_and_defaults) {
+    std::vector<std::string> probs;
+    auto s = gh::Settings::parse("# comment\nwidth = 1920\nheight=1080 # trailing\nfullscreen = yes\nscale = smooth\n", &probs);
+    CHECK(probs.empty());
+    CHECK(s.width == 1920 && s.height == 1080 && s.fullscreen && s.scale == "smooth" && s.vsync);
+    auto d = gh::Settings::parse("");
+    CHECK(d.width == 1280 && d.height == 960 && !d.fullscreen && d.scale == "sharp");
+}
+
+TEST(settings_bad_lines_are_skipped) {
+    std::vector<std::string> probs;
+    auto s = gh::Settings::parse("width = huge\nheight = 100\nscale = blurry\ncolour = red\njunk\nfullscreen = maybe\nvsync = off\n", &probs);
+    CHECK(probs.size() == 6);
+    CHECK(s.width == 1280 && s.height == 960 && s.scale == "sharp" && !s.fullscreen && !s.vsync);
+}
+
+TEST(settings_round_trip_file) {
+    auto dir = std::filesystem::temp_directory_path() / "gh_settings_test";
+    std::filesystem::remove_all(dir);
+    std::string ud = gh::find_userdir(dir.string());
+    CHECK(!ud.empty() && std::filesystem::is_directory(dir));
+    std::string path = (dir / "settings.ini").string();
+    gh::Settings a;
+    CHECK(!a.load(path));              // no file yet
+    a.width = 2560; a.height = 1440; a.fullscreen = true; a.scale = "pixel";
+    CHECK(a.save(path));
+    gh::Settings b;
+    std::vector<std::string> probs;
+    CHECK(b.load(path, &probs) && probs.empty());
+    CHECK(b.width == 2560 && b.height == 1440 && b.fullscreen && b.scale == "pixel");
+    CHECK(!std::filesystem::exists(path + ".tmp"));
+    std::filesystem::remove_all(dir);
+}
+
+TEST(settings_command_line_wins) {
+    gh::Settings s = gh::Settings::parse("width = 800\nheight = 600\nfullscreen = true\nscale = smooth\n");
+    s.apply(gh::parse_options({"--window"}));
+    CHECK(!s.fullscreen && s.width == 800 && s.scale == "smooth");
+    s.apply(gh::parse_options({"--size", "1920x1080", "--scale", "pixel"}));
+    CHECK(s.width == 1920 && s.height == 1080 && s.scale == "pixel");
+    s.apply(gh::parse_options({}));    // nothing given: file values stay
+    CHECK(s.width == 1920 && !s.fullscreen);
+}
+
+TEST(settings_find_assets) {
+    CHECK(gh::find_assets(assets_dir()) == std::filesystem::path(assets_dir()).lexically_normal().string());
+}

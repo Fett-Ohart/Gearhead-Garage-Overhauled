@@ -10,7 +10,9 @@ struct Options {
     int height = 960;
     bool fullscreen = false;
     int frames = 0;           // stop after this many frames (0 = run until closed); used by tests
-    std::string assets = "assets/out";
+    std::string assets;       // asset pack folder (default: found next to the program, see settings.h)
+    std::string userdir;      // settings/saves folder override (default: see settings.h)
+    bool size_set = false, fullscreen_set = false, scale_set = false;  // given on the command line
     std::string screenshot;   // save the last frame here (PNG/BMP), for checks without a screen
     std::string screen;               // start on this screen instead of sign-in (test helper)
     std::string clicks;               // test helper: "x,y;x,y" clicks in 640x480 coordinates, one per frame

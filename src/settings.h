@@ -1,0 +1,32 @@
+// Player settings, kept in settings.ini in the player's folder.
+//
+// Player folder ("userdir"): if a folder named "userdata" sits next to the program, that is used, so a
+// portable folder (USB stick) keeps its settings and saves with it. Otherwise the normal per-user place:
+// ~/.local/share/gearhead-rebuild/Gearhead Garage on Linux, %APPDATA% on Windows.
+#pragma once
+#include <string>
+#include <vector>
+
+#include "options.h"
+
+namespace gh {
+
+struct Settings {
+    int width = 1280, height = 960;  // window size when not fullscreen
+    bool fullscreen = false;
+    std::string scale = "sharp";     // sharp | smooth | pixel
+    bool vsync = true;
+
+    // "key = value" lines; '#' starts a comment; unknown keys and bad values are skipped and reported.
+    static Settings parse(const std::string& text, std::vector<std::string>* problems = nullptr);
+    std::string to_text() const;
+    bool load(const std::string& path, std::vector<std::string>* problems = nullptr);  // false if no file
+    bool save(const std::string& path) const;
+
+    void apply(const Options& o);    // command-line options win over the file
+};
+
+std::string find_userdir(const std::string& override_dir);  // creates it if needed; "" on failure
+std::string find_assets(const std::string& override_dir);   // first folder holding a built asset pack
+
+}  // namespace gh

@@ -22,8 +22,10 @@ Options parse_options(const std::vector<std::string>& args) {
         std::string v;
         if (a == "--fullscreen") {
             o.fullscreen = true;
+            o.fullscreen_set = true;
         } else if (a == "--window") {
             o.fullscreen = false;
+            o.fullscreen_set = true;
         } else if (a == "--size") {
             if (!value(v)) break;
             auto x = v.find('x');
@@ -32,11 +34,14 @@ Options parse_options(const std::vector<std::string>& args) {
                 o.error = "bad --size '" + v + "' (use e.g. 1920x1080)";
                 break;
             }
+            o.size_set = true;
         } else if (a == "--frames") {
             if (!value(v)) break;
             if (!to_int(v, o.frames) || o.frames < 0) { o.error = "bad --frames '" + v + "'"; break; }
         } else if (a == "--assets") {
             if (!value(o.assets)) break;
+        } else if (a == "--userdir") {
+            if (!value(o.userdir)) break;
         } else if (a == "--screenshot") {
             if (!value(o.screenshot)) break;
         } else if (a == "--screen") {
@@ -59,6 +64,7 @@ Options parse_options(const std::vector<std::string>& args) {
                 o.error = "bad --scale '" + o.scale + "' (sharp, smooth or pixel)";
                 break;
             }
+            o.scale_set = true;
         } else if (a == "--help" || a == "-h") {
             o.error = "help";
             break;
@@ -71,7 +77,7 @@ Options parse_options(const std::vector<std::string>& args) {
 }
 
 const char* usage() {
-    return "gearhead [--size WxH] [--fullscreen|--window] [--assets DIR] [--screen NAME]\n"
+    return "gearhead [--size WxH] [--fullscreen|--window] [--assets DIR] [--userdir DIR] [--screen NAME]\n"
            "         [--scale sharp|smooth|pixel] [--frames N] [--screenshot FILE]\n"
            "Keys: F1/F2/F3 = sharp/smooth/pixel scaling, F11 = fullscreen, Esc = quit\n";
 }

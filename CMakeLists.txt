@@ -29,7 +29,7 @@ if(GH_SANITIZE AND NOT WIN32)
   add_link_options(-fsanitize=address,undefined)
 endif()
 
-set(GH_CORE_SOURCES src/options.cpp src/assets.cpp src/draw2d.cpp src/ui.cpp)
+set(GH_CORE_SOURCES src/options.cpp src/assets.cpp src/draw2d.cpp src/ui.cpp src/settings.cpp)
 
 add_executable(gearhead WIN32 src/main.cpp ${GH_CORE_SOURCES})
 target_include_directories(gearhead PRIVATE src third_party)

@@ -1,0 +1,140 @@
+#include "settings.h"
+
+#include <SDL3/SDL.h>
+
+#include <charconv>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+
+namespace fs = std::filesystem;
+
+namespace gh {
+
+namespace {
+std::string trim(const std::string& s) {
+    size_t a = s.find_first_not_of(" \t\r\n"), b = s.find_last_not_of(" \t\r\n");
+    return a == std::string::npos ? "" : s.substr(a, b - a + 1);
+}
+bool to_int(const std::string& s, int& out) {
+    auto [p, ec] = std::from_chars(s.data(), s.data() + s.size(), out);
+    return ec == std::errc() && p == s.data() + s.size();
+}
+bool to_bool(const std::string& s, bool& out) {
+    if (s == "1" || s == "true" || s == "yes" || s == "on") { out = true; return true; }
+    if (s == "0" || s == "false" || s == "no" || s == "off") { out = false; return true; }
+    return false;
+}
+std::string exe_dir() {
+    const char* b = SDL_GetBasePath();
+    return b ? b : "";
+}
+}  // namespace
+
+Settings Settings::parse(const std::string& text, std::vector<std::string>* problems) {
+    Settings s;
+    std::stringstream in(text);
+    std::string line;
+    int n = 0;
+    auto bad = [&](const std::string& what) {
+        if (problems) problems->push_back("line " + std::to_string(n) + ": " + what);
+    };
+    while (std::getline(in, line)) {
+        ++n;
+        if (auto h = line.find('#'); h != std::string::npos) line.resize(h);
+        line = trim(line);
+        if (line.empty()) continue;
+        auto eq = line.find('=');
+        if (eq == std::string::npos) { bad("no '='"); continue; }
+        std::string k = trim(line.substr(0, eq)), v = trim(line.substr(eq + 1));
+        int i = 0;
+        bool b = false;
+        if (k == "width" || k == "height") {
+            if (!to_int(v, i) || i < 320 || i > 16384) { bad("bad " + k); continue; }
+            (k == "width" ? s.width : s.height) = i;
+        } else if (k == "fullscreen") {
+            if (!to_bool(v, b)) { bad("bad fullscreen"); continue; }
+            s.fullscreen = b;
+        } else if (k == "vsync") {
+            if (!to_bool(v, b)) { bad("bad vsync"); continue; }
+            s.vsync = b;
+        } else if (k == "scale") {
+            if (v != "sharp" && v != "smooth" && v != "pixel") { bad("bad scale"); continue; }
+            s.scale = v;
+        } else {
+            bad("unknown setting '" + k + "'");
+        }
+    }
+    return s;
+}
+
+std::string Settings::to_text() const {
+    std::ostringstream o;
+    o << "# Gearhead Garage settings\n"
+      << "# Window size when not fullscreen (F11 switches)\n"
+      << "width = " << width << "\nheight = " << height << "\n"
+      << "fullscreen = " << (fullscreen ? "true" : "false") << "\n"
+      << "# sharp, smooth or pixel (F1, F2, F3)\n"
+      << "scale = " << scale << "\n"
+      << "vsync = " << (vsync ? "true" : "false") << "\n";
+    return o.str();
+}
+
+bool Settings::load(const std::string& path, std::vector<std::string>* problems) {
+    std::ifstream f(path);
+    if (!f) return false;
+    std::stringstream ss;
+    ss << f.rdbuf();
+    *this = parse(ss.str(), problems);
+    return true;
+}
+
+bool Settings::save(const std::string& path) const {
+    std::string tmp = path + ".tmp";
+    {
+        std::ofstream f(tmp, std::ios::trunc);
+        if (!f) return false;
+        f << to_text();
+        if (!f) return false;
+    }
+    std::error_code ec;
+    fs::rename(tmp, path, ec);  // replace in one step so a crash never leaves half a file
+    return !ec;
+}
+
+void Settings::apply(const Options& o) {
+    if (o.size_set) { width = o.width; height = o.height; }
+    if (o.fullscreen_set) fullscreen = o.fullscreen;
+    if (o.scale_set) scale = o.scale;
+}
+
+std::string find_userdir(const std::string& override_dir) {
+    std::error_code ec;
+    if (!override_dir.empty()) {
+        fs::create_directories(override_dir, ec);
+        return fs::is_directory(override_dir, ec) ? override_dir : "";
+    }
+    fs::path portable = fs::path(exe_dir()) / "userdata";
+    if (fs::is_directory(portable, ec)) return portable.string();
+    char* pref = SDL_GetPrefPath("gearhead-rebuild", "Gearhead Garage");
+    if (!pref) return "";
+    std::string out = pref;
+    SDL_free(pref);
+    return out;
+}
+
+std::string find_assets(const std::string& override_dir) {
+    std::error_code ec;
+    std::vector<fs::path> tries;
+    if (!override_dir.empty()) tries.push_back(override_dir);
+    fs::path exe = exe_dir();
+    tries.push_back(exe / "assets");
+    tries.push_back(exe / ".." / "assets");
+    tries.push_back("assets/out");
+    tries.push_back("assets");
+    for (auto& t : tries)
+        if (fs::is_regular_file(t / "MANIFEST.txt", ec)) return t.lexically_normal().string();
+    return override_dir.empty() ? "assets" : override_dir;
+}
+
+}  // namespace gh

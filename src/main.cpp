@@ -12,6 +12,7 @@
 #include "assets.h"
 #include "draw2d.h"
 #include "options.h"
+#include "settings.h"
 #include "ui.h"
 
 namespace {
@@ -83,41 +84,56 @@ int main(int argc, char** argv) {
         return opt.error == "help" ? 0 : 2;
     }
 
+    SDL_SetAppMetadata("Gearhead Garage", "0.1", "local.gearhead.rebuild");
+
+    // Settings: settings.ini in the player folder, then command-line options on top.
+    std::string userdir = gh::find_userdir(opt.userdir);
+    std::string settings_path = userdir.empty() ? "" : userdir + "/settings.ini";
+    gh::Settings settings;
+    std::vector<std::string> problems;
+    bool had_file = !settings_path.empty() && settings.load(settings_path, &problems);
+    for (auto& p : problems) SDL_Log("settings.ini %s (ignored)", p.c_str());
+    if (!had_file && !settings_path.empty()) settings.save(settings_path);
+    settings.apply(opt);
+    auto save_settings = [&] {
+        if (!settings_path.empty() && !settings.save(settings_path)) SDL_Log("could not save %s", settings_path.c_str());
+    };
+
     gh::AssetPack pack;
     gh::Ui ui;
     std::string problem;
-    if (!pack.open(opt.assets)) problem = pack.error();
+    if (!pack.open(gh::find_assets(opt.assets))) problem = pack.error();
     else if (!ui.load(pack)) problem = ui.error();
     if (!problem.empty()) {
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Gearhead Garage", problem.c_str(), nullptr);
         std::fprintf(stderr, "%s\n", problem.c_str());
         return 1;
     }
-    SDL_Log("asset pack %s: %zu files", pack.root().c_str(), pack.manifest_size());
+    SDL_Log("asset pack %s: %zu files; player folder %s", pack.root().c_str(), pack.manifest_size(),
+            userdir.empty() ? "(none)" : userdir.c_str());
     if (!opt.screen.empty() && !ui.show(opt.screen)) SDL_Log("no screen called '%s'", opt.screen.c_str());
 
-    SDL_SetAppMetadata("Gearhead Garage", "0.1", "local.gearhead.rebuild");
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) { log_error("SDL_Init"); return 1; }
 
     SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
-    if (opt.fullscreen) flags |= SDL_WINDOW_FULLSCREEN;
-    SDL_Window* win = SDL_CreateWindow("Gearhead Garage", opt.width, opt.height, flags);
+    if (settings.fullscreen) flags |= SDL_WINDOW_FULLSCREEN;
+    SDL_Window* win = SDL_CreateWindow("Gearhead Garage", settings.width, settings.height, flags);
     if (!win) { log_error("SDL_CreateWindow"); return 1; }
 
     // The renderer runs on an SDL GPU device (Vulkan on Linux); phase 2 reuses that device for 3D.
     SDL_Renderer* ren = SDL_CreateGPURenderer(nullptr, win);
     if (!ren) { log_error("SDL_CreateGPURenderer"); return 1; }
-    SDL_SetRenderVSync(ren, 1);
+    SDL_SetRenderVSync(ren, settings.vsync ? 1 : 0);
     SDL_GPUDevice* dev = SDL_GetGPURendererDevice(ren);
 
     int pw = 0, ph = 0;
     SDL_GetWindowSizeInPixels(win, &pw, &ph);
     SDL_Log("video driver %s, GPU driver %s, window %dx%d pixels%s", SDL_GetCurrentVideoDriver(),
-            dev ? SDL_GetGPUDeviceDriver(dev) : "?", pw, ph, opt.fullscreen ? " (fullscreen)" : "");
+            dev ? SDL_GetGPUDeviceDriver(dev) : "?", pw, ph, settings.fullscreen ? " (fullscreen)" : "");
 
     gh::Draw2D draw(ren, pack);
     gh::ScaleMode mode = gh::ScaleMode::Sharp;
-    gh::parse_scale_mode(opt.scale, mode);
+    gh::parse_scale_mode(settings.scale, mode);
     draw.set_scale_mode(mode);
     Sounds sounds(pack);
 
@@ -164,18 +180,36 @@ int main(int argc, char** argv) {
                         act(ui.mouse_up(p.x, p.y));
                     }
                     break;
-                case SDL_EVENT_KEY_DOWN:
+                case SDL_EVENT_WINDOW_RESIZED:
+                    // Remember the window size the player picks (only while windowed).
+                    if (!(SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN) && ev.window.data1 >= 320 && ev.window.data2 >= 240) {
+                        settings.width = ev.window.data1;
+                        settings.height = ev.window.data2;
+                        save_settings();
+                    }
+                    break;
+                case SDL_EVENT_KEY_DOWN: {
+                    const char* scale = nullptr;
                     switch (ev.key.key) {
                         case SDLK_ESCAPE: running = false; break;
-                        case SDLK_F1: draw.set_scale_mode(gh::ScaleMode::Sharp); break;
-                        case SDLK_F2: draw.set_scale_mode(gh::ScaleMode::Smooth); break;
-                        case SDLK_F3: draw.set_scale_mode(gh::ScaleMode::Pixel); break;
+                        case SDLK_F1: scale = "sharp"; break;
+                        case SDLK_F2: scale = "smooth"; break;
+                        case SDLK_F3: scale = "pixel"; break;
                         case SDLK_F11:
-                            SDL_SetWindowFullscreen(win, !(SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN));
+                            settings.fullscreen = !(SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN);
+                            SDL_SetWindowFullscreen(win, settings.fullscreen);
+                            save_settings();
                             break;
                         default: break;
                     }
+                    if (scale) {
+                        settings.scale = scale;
+                        gh::parse_scale_mode(settings.scale, mode);
+                        draw.set_scale_mode(mode);
+                        save_settings();
+                    }
                     break;
+                }
                 default: break;
             }
         }

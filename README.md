@@ -31,5 +31,8 @@ Windows build needs mingw-w64.
     sh tools/build.sh windows     # /tmp/gearhead-build-windows/gearhead.exe (64-bit, no extra DLLs)
     sh tools/build.sh sanitize    # AddressSanitizer + UBSan build; run with LSAN_OPTIONS=suppressions=tools/lsan.supp
 
-Run: `gearhead --size 1920x1080` (or `--fullscreen`). Checks without a screen use `--frames N --screenshot out.bmp`
+Run: `gearhead` (window size, fullscreen and scaling come from settings.ini; `--size 1920x1080`, `--fullscreen`,
+`--window`, `--scale` override them). Keys: F1/F2/F3 sharp/smooth/pixel scaling, F11 fullscreen, Esc quit; changes are saved.
+Player folder: `userdata/` next to the program if it exists (portable), else `~/.local/share/gearhead-rebuild/Gearhead Garage/`
+(Windows: %APPDATA%). The asset pack is found in `assets/` next to the program, or `assets/out` from the current folder. Checks without a screen use `--frames N --screenshot out.bmp`
 under `xvfb-run` (software Vulkan via Mesa lavapipe in the cloud).
