@@ -45,6 +45,17 @@ foreach(sh model.vert model.frag)
     VERBATIM)
   list(APPEND GH_SHADER_HEADERS ${out})
 endforeach()
+# The same shaders in HLSL for Direct3D 12 (Windows without Vulkan): built in as text, compiled when the game
+# starts. glslangValidator checks the HLSL at build time so a typo shows here rather than on a Windows PC.
+set(out ${CMAKE_BINARY_DIR}/shaders/model.hlsl.h)
+add_custom_command(OUTPUT ${out}
+  COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/shaders
+  COMMAND ${GLSLANG} -D --quiet -e VSMain -S vert -V -o ${out}.vs.check ${CMAKE_SOURCE_DIR}/shaders/model.hlsl
+  COMMAND ${GLSLANG} -D --quiet -e PSMain -S frag -V -o ${out}.ps.check ${CMAKE_SOURCE_DIR}/shaders/model.hlsl
+  COMMAND ${CMAKE_COMMAND} -DIN=${CMAKE_SOURCE_DIR}/shaders/model.hlsl -DOUT=${out} -DVAR=model_hlsl -DNAME=model.hlsl -P ${CMAKE_SOURCE_DIR}/cmake/wrap_text.cmake
+  DEPENDS ${CMAKE_SOURCE_DIR}/shaders/model.hlsl ${CMAKE_SOURCE_DIR}/cmake/wrap_text.cmake
+  VERBATIM)
+list(APPEND GH_SHADER_HEADERS ${out})
 add_custom_target(gh_shaders DEPENDS ${GH_SHADER_HEADERS})
 
 set(GH_WIN_RESOURCES)

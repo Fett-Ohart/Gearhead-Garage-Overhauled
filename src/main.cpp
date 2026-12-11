@@ -136,10 +136,19 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    // The renderer runs on an SDL GPU device (Vulkan on Linux); phase 2 reuses that device for 3D.
-    // Our 3D shaders are SPIR-V, so ask for Vulkan on every platform (Windows would otherwise pick D3D12).
-    if (!SDL_GetHint(SDL_HINT_GPU_DRIVER)) SDL_SetHint(SDL_HINT_GPU_DRIVER, "vulkan");
+    // The renderer runs on an SDL GPU device; the 3D view reuses that device. Vulkan first everywhere (it's what
+    // the Linux build is checked on); on Windows Direct3D 12 next, with the HLSL copy of the 3D shaders.
+    // SDL_GPU_DRIVER=vulkan|direct3d12 in the environment picks one (for testing).
+    const bool driver_forced = SDL_GetHint(SDL_HINT_GPU_DRIVER) != nullptr;
+    if (!driver_forced) SDL_SetHint(SDL_HINT_GPU_DRIVER, "vulkan");
     SDL_Renderer* ren = SDL_CreateGPURenderer(nullptr, win);
+#ifdef _WIN32
+    if (!ren && !driver_forced) {
+        log_error("SDL_CreateGPURenderer (vulkan)");
+        SDL_SetHint(SDL_HINT_GPU_DRIVER, "direct3d12");
+        ren = SDL_CreateGPURenderer(nullptr, win);
+    }
+#endif
     if (!ren) {
         // No usable Vulkan driver: fall back to SDL's other renderers (OpenGL, then software).
         log_error("SDL_CreateGPURenderer");
@@ -175,7 +184,7 @@ int main(int argc, char** argv) {
         SDL_Log("3D off: %s", r3d.error().c_str());
         if (opt.frames == 0)  // not in scripted checks
             gh::show_problem("The cars can't be shown: " + r3d.error() +
-                             "\n\nThe game needs Vulkan graphics. Updating the graphics driver usually fixes this.");
+                             "\n\nThe game needs Vulkan or Direct3D 12 graphics. Updating the graphics driver usually fixes this.");
     }
     std::shared_ptr<gh::GpuModel> car_gpu;
     gh::Model car;

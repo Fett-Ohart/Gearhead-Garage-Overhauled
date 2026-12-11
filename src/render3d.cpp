@@ -4,10 +4,48 @@
 #include <cmath>
 #include <cstring>
 
+#include <vector>
+
 #include "shaders/model.frag.h"
+#include "shaders/model.hlsl.h"
 #include "shaders/model.vert.h"
 
+#ifdef _WIN32
+#include <d3dcompiler.h>
+#endif
+
 namespace gh {
+
+#ifdef _WIN32
+namespace {
+// Direct3D 12 takes DXBC shader model 5.1. d3dcompiler_47.dll comes with Windows (8.1 and newer), so it is
+// loaded when needed rather than shipped; Wine has its own.
+using D3DCompileFn = HRESULT(WINAPI*)(LPCVOID, SIZE_T, LPCSTR, const D3D_SHADER_MACRO*, ID3DInclude*, LPCSTR, LPCSTR,
+                                      UINT, UINT, ID3DBlob**, ID3DBlob**);
+bool compile_hlsl(const char* entry, const char* target, std::vector<uint8_t>& out, std::string& err) {
+    static SDL_SharedObject* lib = SDL_LoadObject("d3dcompiler_47.dll");
+    if (!lib) { err = "d3dcompiler_47.dll not found"; return false; }
+    auto compile = reinterpret_cast<D3DCompileFn>(SDL_LoadFunction(lib, "D3DCompile"));
+    if (!compile) { err = "D3DCompile not found in d3dcompiler_47.dll"; return false; }
+    ID3DBlob* code = nullptr;
+    ID3DBlob* msgs = nullptr;
+    HRESULT hr = compile(model_hlsl, sizeof model_hlsl - 1, "model.hlsl", nullptr, nullptr, entry, target,
+                         D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &code, &msgs);
+    if (FAILED(hr) || !code) {
+        err = std::string("HLSL ") + entry + ": " +
+              (msgs ? std::string(static_cast<const char*>(msgs->GetBufferPointer()), msgs->GetBufferSize()) : "failed");
+        if (msgs) msgs->Release();
+        if (code) code->Release();
+        return false;
+    }
+    const auto* p = static_cast<const uint8_t*>(code->GetBufferPointer());
+    out.assign(p, p + code->GetBufferSize());
+    code->Release();
+    if (msgs) msgs->Release();
+    return true;
+}
+}  // namespace
+#endif
 
 class GpuModel {
 public:
@@ -62,21 +100,42 @@ SDL_GPUTexture* make_texture(SDL_GPUDevice* dev, int w, int h, const uint8_t* rg
 
 Renderer3D::Renderer3D(SDL_Renderer* r2d) : r2d_(r2d) {
     dev_ = SDL_GetGPURendererDevice(r2d);
-    if (!dev_) { error_ = "no GPU device (3D needs the Vulkan renderer)"; return; }
-    if (!(SDL_GetGPUShaderFormats(dev_) & SDL_GPU_SHADERFORMAT_SPIRV)) { error_ = "GPU driver does not take SPIR-V shaders"; return; }
+    if (!dev_) { error_ = "no GPU device (3D needs the Vulkan or Direct3D 12 renderer)"; return; }
+    const SDL_GPUShaderFormat formats = SDL_GetGPUShaderFormats(dev_);
 
     SDL_GPUShaderCreateInfo vs{};
-    vs.code = model_vert_spv_bytes();
-    vs.code_size = model_vert_spv_size();
-    vs.entrypoint = "main";
-    vs.format = SDL_GPU_SHADERFORMAT_SPIRV;
     vs.stage = SDL_GPU_SHADERSTAGE_VERTEX;
     vs.num_uniform_buffers = 1;
     SDL_GPUShaderCreateInfo fs = vs;
-    fs.code = model_frag_spv_bytes();
-    fs.code_size = model_frag_spv_size();
     fs.stage = SDL_GPU_SHADERSTAGE_FRAGMENT;
     fs.num_samplers = 1;
+    std::vector<uint8_t> vs_dxbc, fs_dxbc;  // must outlive SDL_CreateGPUShader
+    if (formats & SDL_GPU_SHADERFORMAT_SPIRV) {
+        vs.code = model_vert_spv_bytes();
+        vs.code_size = model_vert_spv_size();
+        fs.code = model_frag_spv_bytes();
+        fs.code_size = model_frag_spv_size();
+        vs.entrypoint = fs.entrypoint = "main";
+        vs.format = fs.format = SDL_GPU_SHADERFORMAT_SPIRV;
+    } else if (formats & SDL_GPU_SHADERFORMAT_DXBC) {
+#ifdef _WIN32
+        if (!compile_hlsl("VSMain", "vs_5_1", vs_dxbc, error_) || !compile_hlsl("PSMain", "ps_5_1", fs_dxbc, error_)) return;
+        vs.code = vs_dxbc.data();
+        vs.code_size = vs_dxbc.size();
+        fs.code = fs_dxbc.data();
+        fs.code_size = fs_dxbc.size();
+        vs.entrypoint = "VSMain";
+        fs.entrypoint = "PSMain";
+        vs.format = fs.format = SDL_GPU_SHADERFORMAT_DXBC;
+        SDL_Log("3D: Direct3D 12 shaders compiled (%zu + %zu bytes)", vs_dxbc.size(), fs_dxbc.size());
+#else
+        error_ = "Direct3D shaders are only built on Windows";
+        return;
+#endif
+    } else {
+        error_ = "the GPU driver takes neither SPIR-V nor DXBC shaders";
+        return;
+    }
     SDL_GPUShader* v = SDL_CreateGPUShader(dev_, &vs);
     SDL_GPUShader* f = SDL_CreateGPUShader(dev_, &fs);
     if (!v || !f) { error_ = std::string("shaders: ") + SDL_GetError(); return; }
