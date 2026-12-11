@@ -1,4 +1,5 @@
 #include "editor.h"
+#include "pick.h"
 
 TEST(editor_custom_ids_and_folders) {
     std::vector<gh::EditorCar> cars = {{"a", "A", 4, false}, {"b", "B", 1000, true}, {"c", "C", 1002, true}};
@@ -119,5 +120,48 @@ TEST(editor_changes_save_and_undo) {
     CHECK(back.name == "Test Car" && back.min_skill == 4 && back.parts[2].name == "Big Flywheel");
     CHECK(back.parts[2].region == gh::Region::body && back.parts[2].custom);
     CHECK(gh::list_cars(custom).front().name == "Test Car");
+    std::filesystem::remove_all(gh::u8path(root).parent_path());
+}
+
+TEST(editor_bolts_and_hit_point) {
+    gh::AssetPack official;
+    if (!official.open(assets_dir())) { CHECK(false); return; }
+    const std::string root = gh::u8str(std::filesystem::temp_directory_path() / "gh_editor_test3") + "/custom";
+    std::filesystem::remove_all(gh::u8path(root).parent_path());
+    gh::AssetPack custom;
+    gh::CarEditor ed;
+    ed.refresh(official, custom);
+    gh::EditorCar mustang;
+    for (const auto& c : ed.cars()) if (c.id == 4) mustang = c;
+    std::string err, folder;
+    CHECK(ed.open(official, mustang, err));
+    CHECK(!ed.add_bolt(0, {1, 2, 3}));  // official: no
+    CHECK(ed.save_copy(official, root, folder, err));
+    CHECK(custom.open(root));
+    ed.refresh(official, custom);
+    gh::EditorCar mine;
+    for (const auto& c : ed.cars()) if (c.custom) mine = c;
+    CHECK(ed.open(custom, mine, err));
+    const size_t before = ed.def().parts[1].bolts.size();
+    CHECK(ed.add_bolt(1, {1.5f, -2.25f, 3}));
+    CHECK(ed.def().parts[1].bolts.size() == before + 1);
+    CHECK(ed.def().parts[1].bolts.back()[1] == -2.25f);
+    ed.remove_bolt(1, 0);
+    CHECK(ed.def().parts[1].bolts.size() == before);
+    for (int i = 0; i < 40; ++i) ed.add_bolt(2, {float(i), 0, 0});
+    CHECK(ed.def().parts[2].bolts.size() == 32);
+    CHECK(ed.save(root, err));
+    gh::CarDef back;
+    CHECK(gh::load_cardef(custom, mine.folder, back, err));
+    CHECK(back.parts[2].bolts.size() == 32 && back.parts[1].bolts.size() == before);
+    // The pick's hit point lands on the model: a ray straight down the camera's middle at the car's centre.
+    gh::Model m;
+    CHECK(gh::load_model(official, "cars/Mustang/Mustang.gltf", m, err));
+    gh::Camera cam;
+    cam.frame(m.center(), m.radius());
+    gh::Vec3 at;
+    int hit = gh::pick_part(m, gh::Mat4{}, cam, 1.0f, 0, 0, nullptr, nullptr, &at);
+    CHECK(hit >= 0);
+    CHECK(at.x >= m.min.x - 0.01f && at.x <= m.max.x + 0.01f && at.y >= m.min.y - 0.01f && at.y <= m.max.y + 0.01f);
     std::filesystem::remove_all(gh::u8path(root).parent_path());
 }

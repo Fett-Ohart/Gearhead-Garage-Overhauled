@@ -509,6 +509,31 @@ int main(int argc, char** argv) {
                 editor_hidden.push_back(dp.node);
         std::erase(editor_hidden, sel.mesh);
     };
+    // The chosen part's bolts as points in the 3D view (like the Air Ratchet's), and the one under a point.
+    auto editor_bolts = [&]() {
+        std::vector<SDL_FPoint> out;
+        const SDL_Rect v = gh::CarEditor::kView;
+        if (editor.selected < 0 || !car_gpu) return out;
+        for (const auto& b : editor.def().parts[size_t(editor.selected)].bolts) {
+            float nx = 0, ny = 0;
+            if (!gh::project_point(car_place, cam, float(v.w) / float(v.h), {b[0], b[1], b[2]}, nx, ny)) {
+                out.push_back({-100, -100});
+                continue;
+            }
+            out.push_back({float(v.x) + (nx + 1) * 0.5f * float(v.w), float(v.y) + (1 - ny) * 0.5f * float(v.h)});
+        }
+        return out;
+    };
+    auto editor_bolt_at = [&](SDL_FPoint p) {
+        int best = -1;
+        float bd = 9 * 9;
+        auto spots = editor_bolts();
+        for (size_t i = 0; i < spots.size(); ++i) {
+            float dx = spots[i].x - p.x, dy = spots[i].y - p.y;
+            if (dx * dx + dy * dy <= bd) { bd = dx * dx + dy * dy; best = int(i); }
+        }
+        return best;
+    };
     auto editor_load = [&](const gh::EditorCar& ec) {
         const gh::AssetPack& from = ec.custom ? custom_pack : pack;
         std::string err;
@@ -1683,6 +1708,24 @@ int main(int argc, char** argv) {
                 editor_refresh_hidden();
                 return;
             }
+            if (in_view3d(p) && editor.bolt_mode && editor.selected >= 0) {  // add a bolt on the part, or take one off
+                if (int b = editor_bolt_at(p); b >= 0) {
+                    editor.remove_bolt(editor.selected, b);
+                    sounds.play("sound/Sound16/ratchet/ratchet24.wav");
+                    return;
+                }
+                const SDL_Rect& v = ui.current().view3d;
+                float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
+                const std::string mesh = editor.def().parts[size_t(editor.selected)].mesh;
+                gh::Vec3 at;
+                int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny,
+                                        [&](const gh::DrawPart& dp) { return dp.node == mesh; }, nullptr, &at);
+                if (hit >= 0 && editor.add_bolt(editor.selected, {at.x, at.y, at.z}))
+                    sounds.play("sound/Sound16/ratchet/ratchet23.wav");
+                else
+                    sounds.play("sound/Sound16/air/air7.wav");
+                return;
+            }
             if (in_view3d(p)) {
                 const SDL_Rect& v = ui.current().view3d;
                 float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
@@ -2253,6 +2296,15 @@ int main(int argc, char** argv) {
         }
         if (ui.current_name() == "editor") {  // its page around the 3D view, then its buttons again on top
             if (!car_gpu) draw.fill_rect({float(v3.x), float(v3.y), float(v3.w), float(v3.h)}, {77, 74, 77, 255});
+            for (const auto& s : editor_bolts()) {  // the chosen part's bolts, drawn like the Air Ratchet's
+                draw.fill_rect({s.x - 3, s.y - 3, 6, 6}, {120, 120, 120, 255});
+                draw.fill_rect({s.x - 2, s.y - 2, 4, 4}, {255, 255, 255, 255});
+            }
+            if (editor.bolt_mode && in_view3d(mouse))
+                if (int b = editor_bolt_at(mouse); b >= 0) {
+                    SDL_FPoint s = editor_bolts()[size_t(b)];
+                    draw.draw("gfx/Gfx24/overlays/boltarrow.png", s.x - 133, s.y - 121, true);
+                }
             editor.draw(draw, fonts);
             ui.draw(draw);
             editor.draw_picker(draw, fonts);
