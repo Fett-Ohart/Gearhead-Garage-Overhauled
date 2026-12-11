@@ -2096,6 +2096,7 @@ int main(int argc, char** argv) {
                     break;
                 case SDL_EVENT_MOUSE_WHEEL: {
                     SDL_FPoint p = draw.window_to_view(ev.wheel.mouse_x, ev.wheel.mouse_y);
+                    if (menu.open()) break;  // no zooming behind the Esc menu
                     if (ui.current_name() == "editor" && editor.picker_open) editor.picker_scroll_by(ev.wheel.y > 0 ? -3 : 3);
                     else if (ui.current_name() == "editor" && editor.row_at(p.x, p.y) >= -1 && p.x >= gh::CarEditor::kList.x &&
                              p.y >= gh::CarEditor::kList.y && p.y < gh::CarEditor::kList.y + gh::CarEditor::kList.h)
