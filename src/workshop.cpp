@@ -1,5 +1,7 @@
 #include "workshop.h"
 
+#include <cstring>
+
 #include <algorithm>
 
 namespace gh {
@@ -17,7 +19,24 @@ std::string Workshop::names(const Auto& car, const std::vector<int>& ids) {
     return out;
 }
 
+std::string Workshop::assembly_error(FitCheck::Code code, const std::string& part, bool worn_out) {
+    if (worn_out) return "That part's too messed up. It won't last ten minutes. You'll have to scrap it.";
+    const bool plural = !part.empty() && part.back() == 's';  // the original's "ends in s" test
+    const std::string is = plural ? " are " : " is ";
+    switch (code) {
+        case FitCheck::already_fitted:
+            if (plural) return "There's already some " + part + " on the car. Remove those first.";
+            return std::string("There's already a") + (!part.empty() && std::strchr("aeiouAEIOU", part[0]) ? "n" : "") + " " +
+                   part + " on the car. Remove that first.";
+        case FitCheck::needs_parts: return "You can't attach that part until the " + part + is + "attached.";
+        case FitCheck::blocked: return "You can't remove that part until the " + part + is + "taken off.";
+        case FitCheck::conflict: return "That part replaces the " + part + ", which" + is + "already attached.";
+        default: return "";
+    }
+}
+
 bool Workshop::click_part(Auto& car, int part_id) {
+    error.clear();
     const PartDef* d = car.def().part(part_id);
     const FittedPart* f = car.find(part_id);
     if (!d || !f) return false;
@@ -33,6 +52,8 @@ bool Workshop::click_part(Auto& car, int part_id) {
     FitCheck c = car.can_remove(part_id);
     if (!c) {
         status = "Remove first: " + names(car, c.parts);
+        const PartDef* first = c.parts.empty() ? nullptr : car.def().part(c.parts[0]);
+        error = assembly_error(c.code, first ? first->name : "");
         return false;
     }
     if (bolted_in(car, *f)) {
@@ -52,12 +73,18 @@ bool Workshop::click_bin(Auto& car, int row) {
     const FittedPart p = bin[size_t(i)];
     const PartDef* d = car.def().part(p.id);
     if (!d) return false;
+    error.clear();
     if (p.condition <= 0) {  // the original's Assembly Error for worn-out parts
         status = "That part's too messed up. It won't last ten minutes. You'll have to scrap it.";
+        error = assembly_error(FitCheck::ok, "", true);
         return false;
     }
     FitCheck c = car.can_attach(p.id);
     if (!c) {
+        // The original names the first part in the way (for "already on", the part itself).
+        int who = c.code == FitCheck::already_fitted || c.parts.empty() ? p.id : c.parts[0];
+        const PartDef* wd = car.def().part(who);
+        error = assembly_error(c.code, wd ? wd->name : d->name);
         if (c.code == FitCheck::needs_parts) status = "Fit first: " + names(car, c.parts);
         else if (c.code == FitCheck::conflict) status = "In the way: " + names(car, c.parts);
         else status = d->name + " is already on";

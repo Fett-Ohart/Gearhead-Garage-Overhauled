@@ -17,6 +17,7 @@ public:
     std::vector<FittedPart> bin;   // parts taken off, newest last
     int bin_scroll = 0;            // first bin row shown
     std::string status;            // one line of feedback under the 3D view
+    std::string error;             // set by a refused click: the original's "Assembly Error!" box text (0x460b74)
     bool wrench = false;           // Impact Wrench picked up: clicks take bolts out / put them in
     bool show_condition = false;   // parts drawn in their condition colour
 
@@ -34,6 +35,9 @@ public:
     FittedPart* bin_part(int row);
     // A part on the car whose bolts are (partly) in, so it can't come off yet.
     static bool bolted_in(const Auto& car, const FittedPart& f);
+    // The original's Assembly Error text for a refused attach / remove (0x460b74). `part` is the first part in the
+    // way or still needed; worn_out = the "too messed up" case.
+    static std::string assembly_error(FitCheck::Code code, const std::string& part, bool worn_out = false);
     // Condition colours for Show Condition: 0 grey, 1 red, 2 yellow, 3 green.
     static const float* condition_color(int condition);
     // Text of bin row `row` (empty when there is none).

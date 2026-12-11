@@ -182,3 +182,11 @@ TEST(car_index) {
     std::string err;
     CHECK(gh::load_cardef(p, "F350", d, err) && d.id == 60 && d.min_skill == 3);
 }
+
+TEST(time_in_words_like_the_original) {
+    CHECK(gh::format_time_words(0) == "0 second");
+    CHECK(gh::format_time_words(59) == "59 seconds");
+    CHECK(gh::format_time_words(61) == "1 minute and 1 second");
+    CHECK(gh::format_time_words(2 * 3600 + 5 * 60 + 9) == "2 hours and 5 minutes and 9 seconds");
+    CHECK(gh::format_time_words(3600 + 2) == "1 hour and 2 seconds");
+}

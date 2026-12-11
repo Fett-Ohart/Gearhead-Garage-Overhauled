@@ -164,3 +164,18 @@ TEST(catalog_pages) {
     c.set_tab(4);  // decals: no parts
     CHECK(c.entries(d).empty() && c.spreads(d) == 1);
 }
+
+TEST(assembly_error_texts_like_the_original) {
+    using W = gh::Workshop;
+    CHECK(W::assembly_error(gh::FitCheck::already_fitted, "Oil Filter") ==
+          "There's already an Oil Filter on the car. Remove that first.");
+    CHECK(W::assembly_error(gh::FitCheck::already_fitted, "Hood") == "There's already a Hood on the car. Remove that first.");
+    CHECK(W::assembly_error(gh::FitCheck::already_fitted, "Spark Plugs") ==
+          "There's already some Spark Plugs on the car. Remove those first.");
+    CHECK(W::assembly_error(gh::FitCheck::needs_parts, "Engine Block") ==
+          "You can't attach that part until the Engine Block is attached.");
+    CHECK(W::assembly_error(gh::FitCheck::blocked, "Headers") == "You can't remove that part until the Headers are taken off.");
+    CHECK(W::assembly_error(gh::FitCheck::conflict, "Stock Hood") ==
+          "That part replaces the Stock Hood, which is already attached.");
+    CHECK(W::assembly_error(gh::FitCheck::ok, "", true).rfind("That part's too messed up.", 0) == 0);
+}

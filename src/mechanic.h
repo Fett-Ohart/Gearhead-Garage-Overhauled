@@ -90,6 +90,8 @@ struct Mechanic {
 };
 
 // "1:02:03" style total time (the original's short format "%02i:%02i:%02i" from seconds).
+// "2 hours and 5 minutes and 1 second" (0x40ba61 in text mode; hours / minutes left out when 0).
+std::string format_time_words(int seconds);
 std::string format_time(int seconds);
 // "$3,674.99"
 std::string format_cash(float cash);

@@ -325,7 +325,12 @@ int main(int argc, char** argv) {
         gh::Mechanic* m = mech();
         if (!m) return;
         if (auto msg = m->check_skill_advance()) {
-            show(gh::Dialog::message(gh::Dialog::Style::game, "Skill Advance", *msg));
+            // Two boxes like the original (0x461536): Skill Advance, then Available Cars.
+            const std::string more = "\nYou'll have access to more cars";
+            size_t cut = msg->find(more);
+            show(gh::Dialog::message(gh::Dialog::Style::game, "Skill Advance", msg->substr(0, cut)));
+            if (cut != std::string::npos)
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Available Cars", msg->substr(cut + 1)));
             save_mech();
         }
     };
@@ -499,6 +504,7 @@ int main(int argc, char** argv) {
                 }
                 refresh_hidden();
                 SDL_Log("workshop: %s", shop.status.c_str());
+                if (!shop.error.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, "Assembly Error!", shop.error));
                 return;
             }
     };
@@ -690,6 +696,23 @@ int main(int argc, char** argv) {
         save_mech_raw();
         show_mech_car();
         check_skill();
+    };
+    // Leaving the workshop mid-job (0x44f141 with no reward): the customer takes the car back; the job is offered
+    // again from the start later. Parts taken off it leave the bin with it.
+    auto drop_job = [&]() {
+        gh::Mechanic* m = mech();
+        const gh::Job* j = m ? job_by_id(m->job) : nullptr;
+        if (!j) return;
+        m->bank(j->car_id).bin = m->job_start_bin;
+        m->job = -1;
+        m->cars.erase(std::remove_if(m->cars.begin(), m->cars.end(), [](const gh::OwnedCar& c) { return c.job_car; }),
+                      m->cars.end());
+        m->job_start_bin.clear();
+        shop.bin.clear();
+        m->random_job = nullptr;
+        random_job.reset();
+        save_mech_raw();
+        show_mech_car();
     };
     auto get_job = [&]() {
         gh::Mechanic* m = mech();
@@ -1052,7 +1075,6 @@ int main(int argc, char** argv) {
             show(gh::Dialog::message(gh::Dialog::Style::game, "Auction Car", "You can't sell your customer's car!"));
             return false;
         }
-        auction_selling = true;
         return true;
     };
     // A fixed-up car: every part on, perfect and bolted down.
@@ -1068,10 +1090,10 @@ int main(int argc, char** argv) {
         save_mech();
         show(gh::Dialog::message(gh::Dialog::Style::game, "Car Complete",
              "Congratulations! You've fixed this baby up to Top Condition. And it only took you " +
-             gh::format_time(c->repair_time) + ". You spent a total of $" + money(c->repair_cost) + "."));
+             gh::format_time_words(c->repair_time) + ". You spent a total of $" + money(c->repair_cost) + "."));
     };
     Uint64 engine_until = 0;  // the engine is running (shaking) until then
-    const SDL_FRect job_tab{267, 88, 118, 118};  // Job Help, top right of the 3D view
+    const SDL_FRect job_tab{522, 147, 118, 118};  // Job Help (0x44eccf): over Put Car In Lot / Get A Job / Auction Car, greyed in a job
     int drag_row = -1;  // bin row being dragged
     SDL_FPoint drag_from{};
     auto click_bin = [&](SDL_FPoint p) {
@@ -1079,6 +1101,7 @@ int main(int argc, char** argv) {
         if (p.x < bin_rect.x || p.y < bin_rect.y || p.x >= bin_rect.x + bin_rect.w || p.y >= bin_rect.y + bin_rect.h) return;
         int row = int((p.y - bin_rect.y - 4) / 17);
         if (shop.click_bin(*car_state, row)) { sounds.play("sound/Sound16/button/button2.wav"); refresh_hidden(); save_mech(); }
+        else if (!shop.error.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, "Assembly Error!", shop.error));
         SDL_Log("workshop: %s", shop.status.c_str());
     };
     // A button's click: its own sound (view tabs, Show Condition, catalog tabs...) or the default one.
@@ -1092,10 +1115,26 @@ int main(int argc, char** argv) {
     };
     auto act = [&](std::string action) {
         if (action.empty()) return;
-        sounds.play(click_sound_for(action));
-        if (action == "auction_car") {
-            if (!auction_own_car()) return;
+        if (!ends_with(action, "_go")) sounds.play(click_sound_for(action));  // "_go": a box's Yes, already clicked
+        if (action == "auction_car") {  // 0x41453b: asks first
+            if (auction_own_car())
+                show(gh::Dialog::confirm(gh::Dialog::Style::game, "Auction Car",
+                     "You are about to auction your car. Once it's on the block, the only way to get it back is to bid on it. "
+                     "Do you want to continue?", "auctioncar"));
+            return;
+        }
+        if (action == "auction_car_go") {
+            auction_selling = true;
             action = "goto:auction";
+        }
+        if (action == "goto:signin" && ui.current_name() == "workshop" && mech() && job_by_id(mech()->job)) {  // 0x414d34
+            show(gh::Dialog::confirm(gh::Dialog::Style::game, "Job Active",
+                 "If you leave now, you'll have to restart this job when you return!", "jobexit"));
+            return;
+        }
+        if (action == "jobexit_go") {
+            drop_job();
+            action = "goto:signin";
         }
         if (signin.act(action, dlg)) return;
         if (action == "quit") {
@@ -1211,6 +1250,8 @@ int main(int argc, char** argv) {
         job_answer(purpose, button);
         yard_answer(purpose, button);
         lot_answer(purpose, button);
+        if (purpose == "auctioncar" && button == "yes") act("auction_car_go");
+        if (purpose == "jobexit" && button == "yes") act("jobexit_go");
         int slot = signin.answer(dlg, button);
         signin.update_buttons(ui);
         if (slot >= 0) pending_signin = slot;  // after one frame of the loading screen
@@ -1366,6 +1407,8 @@ int main(int argc, char** argv) {
                 sounds.play("sound/Sound16/button/button2.wav");  // a part going back on (0x41fc1f)
                 refresh_hidden();
                 save_mech();
+            } else if (in_view3d(p) && !shop.error.empty()) {
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Assembly Error!", shop.error));
             }
             return;
         }
@@ -1504,18 +1547,35 @@ int main(int argc, char** argv) {
             bool has_model = std::any_of(car.parts.begin(), car.parts.end(), [](const gh::DrawPart& d) { return d.photo_model; });
             int t = shop.tab;
             auto show_tool = [&](const char* id, bool on) { if (gh::Button* b = ui.find(id)) b->hidden = !(has_car && on); };
+            // On a job only the wrench and Start Engine (Complete / Engine tabs).
+            const gh::Mechanic* tm = mech();
+            bool job_on = tm && job_by_id(tm->job);
             show_tool("impact_wrench", true);
-            show_tool("camera", t == 0);
-            show_tool("model_in_photo", t == 0 && has_model);
+            show_tool("camera", t == 0 && !job_on);
+            show_tool("model_in_photo", t == 0 && has_model && !job_on);
             show_tool("start_engine", t == 0 || t == 1);
-            show_tool("body_paint", t == 2);
+            show_tool("body_paint", t == 2 && !job_on);
             if (gh::Button* b = ui.find("model_in_photo")) b->selected = show_photo_model;
             if (gh::Button* b = ui.find("impact_wrench")) b->selected = shop.wrench;
             if (gh::Button* b = ui.find("body_paint")) b->selected = paint_picker;
             if (gh::Button* b = ui.find("camera")) b->selected = camera_mode;
+            // Side and travel buttons (0x4141a0, 0x414c41): no car greys Show Condition, Put Car In Lot, Catalog,
+            // Auction Car and Go To JunkYard; a job greys Put Car In Lot, Auction Car, Get A Job (Job Help is the
+            // tab on the view), Go To Car Lot and Go To Auction.
+            const gh::Mechanic* wm = mech();
+            bool on_job = wm && job_by_id(wm->job);
+            auto grey = [&](const char* id, bool off) { if (gh::Button* b = ui.find(id)) b->disabled = off; };
+            grey("show_condition", !has_car);
+            grey("catalog", !has_car);
+            grey("go_junkyard", !has_car);
+            grey("put_car_in_lot", !has_car || on_job);
+            grey("auction_car", !has_car || on_job);
+            grey("get_a_job", on_job);
+            grey("go_carlot", on_job);
+            grey("go_auction", on_job);
             // A tool whose button went away is put down.
-            if (!has_car || t != 0) camera_mode = false;
-            if (!has_car || t != 2) paint_picker = false;
+            if (!has_car || t != 0 || job_on) camera_mode = false;
+            if (!has_car || t != 2 || job_on) paint_picker = false;
             if (!has_car) shop.wrench = false;
         }
         // Typing only while a box asks for it.
@@ -1842,8 +1902,7 @@ int main(int argc, char** argv) {
             static const char* assem[3] = {"assemr", "assemy", "assemg"};
             const SDL_Rect& av = ui.current().view3d;
             float ax = float(av.x + av.w - 92);
-            if (mech() && job_by_id(mech()->job)) ax = job_tab.x - 96;  // beside the Job Help tab, not over it
-            draw.draw(std::string("gfx/Gfx24/overlays/") + assem[std::clamp(worst - 1, 0, 2)] + ".png", ax, float(av.y) + 4);
+            draw.draw(std::string("gfx/Gfx24/overlays/") + assem[std::clamp(worst - 1, 0, 2)] + ".png", ax, float(av.y));
         }
         if (ui.current_name() == "workshop" && car_state) {
             // "Use arrow keys to rotate view" in the view's top left corner, always on (0x410563, black see-through).

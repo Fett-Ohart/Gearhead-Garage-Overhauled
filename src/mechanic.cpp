@@ -285,6 +285,16 @@ std::string format_time(int seconds) {
     return buf;
 }
 
+std::string format_time_words(int seconds) {
+    seconds = std::max(0, seconds);
+    int h = seconds / 3600, m = seconds / 60 % 60, sec = seconds % 60;
+    std::string out;
+    if (h) out += std::to_string(h) + (h < 2 ? " hour and " : " hours and ");
+    if (m) out += std::to_string(m) + (m < 2 ? " minute and " : " minutes and ");
+    out += std::to_string(sec) + (sec < 2 ? " second" : " seconds");
+    return out;
+}
+
 std::string format_cash(float cash) {
     const bool neg = cash < 0;
     long long cents = std::llround(std::fabs(double(cash)) * 100.0);
