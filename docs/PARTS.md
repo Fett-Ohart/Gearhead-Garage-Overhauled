@@ -4,6 +4,7 @@ Each part is one checkpoint (Git tag `part-X.Y`). Newest first.
 
 | Part | Date | What | Status |
 | --- | --- | --- | --- |
+| 3.1 | 2026-12-11 | Code map: tools/codemap.py places the original's 5,659 functions in its 30 named source files or the stretches between them (data/codemap.json, docs/code-map.md). tools/tags.py reads all 153 tag names from the exe (data/tags.json, src/tags.h, docs/tags.md); PD_ fields of a part and the save format (MECH_) now have names | done |
 | 2.6c | 2026-12-11 | Car clean-up (Fett): cars show stock parts only (tag 302 = 1 = aftermarket part, hidden). 27 bonus cars left out via data/cars_removed.txt (14 broken, 13 not really cars); 140 remain. Review sheets in gearhead-rebuild-builds/car-review/ | done |
 | 2.6b | 2026-12-11 | Play-test fixes: cars no longer show Model in Photo props (button toggles them), opened/alternative panels hidden (swap groups in tag 309 + "open" parts), car texture UVs were upside down (convert_car.py). Car lot sky: the original's clouds picture behind the 3D view (upscaled too). Asset test counts updated for scenes + hd. docs/carlot-sky.png | done |
 | 2.2b | 2026-12-11 | Grainy textures fixed: the 46 images style B smoothed flat (tarmac, dirt, concrete, fabric, tread, mesh) now use blend "5" (half B, half photo model, plus the original grain), Fett's suggestion 2026-12-10 Scene textures upscaled too. docs/upscale-alternatives.png, docs/upscale-blend5.png | done |

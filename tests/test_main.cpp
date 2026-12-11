@@ -8,5 +8,6 @@
 #include "test_model.inc"
 #include "test_camera.inc"
 #include "test_scene.inc"
+#include "test_tags.inc"
 
 int main() { return check::run_all(); }
