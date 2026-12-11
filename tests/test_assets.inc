@@ -72,5 +72,5 @@ TEST(assets_load_everything) {
     }
     std::printf("  loaded %d images, %d JSON, %d sounds\n", images, json, sounds);
     CHECK(bad == 0);
-    CHECK(images == 1090 && json == 355 && sounds == 166);
+    CHECK(images == 1090 && json == 356 && sounds == 166);
 }

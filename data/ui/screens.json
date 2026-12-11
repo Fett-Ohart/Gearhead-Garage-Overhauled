@@ -1,0 +1,617 @@
+{
+ "start": "signin",
+ "click_sound": "sound/Sound16/button/button10.wav",
+ "screens": {
+  "signin": {
+   "background": "gfx/Gfx24/signin.png",
+   "buttons": [
+    {
+     "id": "credits",
+     "label": "Credits",
+     "action": "goto:credits",
+     "pos": [
+      449,
+      53
+     ],
+     "images": [
+      "gfx/Gfx24/overlays/signin/creditsup.png",
+      "gfx/Gfx24/overlays/signin/creditsdn.png",
+      "gfx/Gfx24/overlays/signin/creditsup.png"
+     ],
+     "source": "FUN_0043090c extraout_var+0x9c"
+    },
+    {
+     "id": "exit",
+     "label": "Exit",
+     "action": "quit",
+     "pos": [
+      468,
+      85
+     ],
+     "images": [
+      "gfx/Gfx24/overlays/signin/exitup.png",
+      "gfx/Gfx24/overlays/signin/exitdn.png",
+      "gfx/Gfx24/overlays/signin/exitup.png"
+     ],
+     "source": "FUN_0043090c iVar4+0x3c"
+    },
+    {
+     "id": "new_mechanic",
+     "label": "New",
+     "action": "goto:workshop",
+     "pos": [
+      86,
+      162
+     ],
+     "images": [
+      "gfx/Gfx24/overlays/signin/newup.png",
+      "gfx/Gfx24/overlays/signin/newdn.png",
+      "gfx/Gfx24/overlays/signin/newdis.png"
+     ],
+     "source": "FUN_004318d7 this+0x130"
+    },
+    {
+     "id": "delete_mechanic",
+     "label": "Delete",
+     "action": "delete_mechanic",
+     "pos": [
+      11,
+      162
+     ],
+     "disabled": true,
+     "images": [
+      "gfx/Gfx24/overlays/signin/deleteup.png",
+      "gfx/Gfx24/overlays/signin/deletedn.png",
+      "gfx/Gfx24/overlays/signin/deletedis.png"
+     ],
+     "source": "FUN_004318d7 this+0xd0"
+    }
+   ]
+  },
+  "credits": {
+   "background": "gfx/Gfx24/creditsup.png",
+   "up": "gfx/Gfx24/creditsup.png",
+   "dn": "gfx/Gfx24/creditsdn.png",
+   "buttons": [
+    {
+     "id": "back",
+     "label": "Go Back To Sign In",
+     "action": "goto:signin",
+     "rect": [
+      483,
+      445,
+      628,
+      475
+     ],
+     "source": "FUN_00459bb7 param_1+0x3c"
+    }
+   ]
+  },
+  "workshop": {
+   "background": "gfx/Gfx24/workshop.png",
+   "up": "gfx/Gfx24/workshopup.png",
+   "dn": "gfx/Gfx24/workshopdn.png",
+   "buttons": [
+    {
+     "id": "go_carlot",
+     "label": "Go To Car Lot",
+     "action": "goto:carlot",
+     "rect": [
+      522,
+      328,
+      640,
+      358
+     ],
+     "source": "FUN_00414b33 param_1+0x98"
+    },
+    {
+     "id": "go_junkyard",
+     "label": "Go To JunkYard",
+     "action": "goto:junkyard",
+     "rect": [
+      522,
+      372,
+      640,
+      402
+     ],
+     "source": "FUN_00414b33 param_1+0xf8"
+    },
+    {
+     "id": "go_auction",
+     "label": "Go To Auction",
+     "action": "goto:auction",
+     "rect": [
+      522,
+      416,
+      640,
+      446
+     ],
+     "source": "FUN_00414b33 param_1+0x38"
+    },
+    {
+     "id": "exit",
+     "label": "Exit",
+     "action": "goto:signin",
+     "rect": [
+      591,
+      456,
+      640,
+      477
+     ],
+     "source": "FUN_00414b33 param_1+0x158"
+    },
+    {
+     "id": "bin_up",
+     "label": "Parts Bin Up",
+     "action": "bin_up",
+     "rect": [
+      389,
+      370,
+      411,
+      403
+     ],
+     "source": "FUN_0041b4e1 param_1+0xf8"
+    },
+    {
+     "id": "bin_down",
+     "label": "Parts Bin Down",
+     "action": "bin_down",
+     "rect": [
+      389,
+      442,
+      411,
+      475
+     ],
+     "source": "FUN_0041b4e1 param_1+0x158"
+    },
+    {
+     "id": "show_condition",
+     "label": "Show Condition",
+     "action": "show_condition",
+     "rect": [
+      522,
+      103,
+      640,
+      133
+     ],
+     "source": "FUN_00414006 param_1+0x38"
+    },
+    {
+     "id": "put_car_in_lot",
+     "label": "Put Car In Lot",
+     "action": "put_car_in_lot",
+     "rect": [
+      522,
+      147,
+      640,
+      177
+     ],
+     "source": "FUN_00414006 param_1+0x98"
+    },
+    {
+     "id": "auction_car",
+     "label": "Auction Car",
+     "action": "auction_car",
+     "rect": [
+      522,
+      235,
+      640,
+      265
+     ],
+     "source": "FUN_00414006 param_1+0x158"
+    },
+    {
+     "id": "catalog",
+     "label": "Catalog",
+     "action": "goto:catalog",
+     "rect": [
+      522,
+      279,
+      640,
+      309
+     ],
+     "source": "FUN_00414006 param_1+0xf8"
+    },
+    {
+     "id": "get_a_job",
+     "label": "Get A Job",
+     "action": "get_a_job",
+     "rect": [
+      522,
+      191,
+      640,
+      221
+     ],
+     "source": "FUN_00414006 param_1+0x1b8"
+    },
+    {
+     "id": "view_complete",
+     "label": "Complete",
+     "action": "view_complete",
+     "group": "view",
+     "rect": [
+      3,
+      46,
+      124,
+      76
+     ],
+     "source": "FUN_004154d0 param_1+0x38"
+    },
+    {
+     "id": "view_engine",
+     "label": "Engine",
+     "action": "view_engine",
+     "group": "view",
+     "rect": [
+      139,
+      46,
+      229,
+      76
+     ],
+     "source": "FUN_004154d0 param_1+0x98"
+    },
+    {
+     "id": "view_body",
+     "label": "Body",
+     "action": "view_body",
+     "group": "view",
+     "rect": [
+      244,
+      46,
+      315,
+      76
+     ],
+     "source": "FUN_004154d0 param_1+0xf8"
+    },
+    {
+     "id": "view_running_gear",
+     "label": "Running Gear",
+     "action": "view_running_gear",
+     "group": "view",
+     "rect": [
+      330,
+      46,
+      504,
+      76
+     ],
+     "source": "FUN_004154d0 param_1+0x158"
+    },
+    {
+     "id": "impact_wrench",
+     "label": "Impact Wrench",
+     "action": "impact_wrench",
+     "rect": [
+      401,
+      97,
+      490,
+      161
+     ],
+     "source": "FUN_0041cb1f param_1+0x140"
+    },
+    {
+     "id": "body_paint",
+     "label": "Body Paint",
+     "action": "body_paint",
+     "rect": [
+      401,
+      165,
+      490,
+      229
+     ],
+     "source": "FUN_0041cb1f param_1+0x1a0"
+    },
+    {
+     "id": "start_engine",
+     "label": "Start Engine",
+     "action": "start_engine",
+     "rect": [
+      401,
+      290,
+      490,
+      354
+     ],
+     "source": "FUN_0041cb1f param_1+0x2c4"
+    },
+    {
+     "id": "model_in_photo",
+     "label": "Model in Photo",
+     "action": "model_in_photo",
+     "rect": [
+      400,
+      236,
+      496,
+      273
+     ],
+     "source": "FUN_0041cb1f param_1+0x264"
+    }
+   ]
+  },
+  "carlot": {
+   "background": "gfx/Gfx24/carlot.png",
+   "up": "gfx/Gfx24/carlot.png",
+   "dn": "gfx/Gfx24/carlotdn.png",
+   "buttons": [
+    {
+     "id": "back",
+     "label": "Go Back To WorkShop",
+     "action": "goto:workshop",
+     "rect": [
+      332,
+      48,
+      499,
+      81
+     ],
+     "source": "FUN_0042880b param_1+0x150"
+    },
+    {
+     "id": "next_car",
+     "label": "Next Car",
+     "action": "next_car",
+     "rect": [
+      566,
+      352,
+      600,
+      385
+     ],
+     "source": "FUN_0042880b param_1+0x210"
+    },
+    {
+     "id": "prev_car",
+     "label": "Previous Car",
+     "action": "prev_car",
+     "rect": [
+      31,
+      352,
+      65,
+      385
+     ],
+     "source": "FUN_0042880b param_1+0x1b0"
+    }
+   ]
+  },
+  "catalog": {
+   "background": "gfx/Gfx24/catalog.png",
+   "up": "gfx/Gfx24/catalogup.png",
+   "dn": "gfx/Gfx24/catalogdn.png",
+   "buttons": [
+    {
+     "id": "tab_engine",
+     "label": "Engine",
+     "action": "tab_engine",
+     "group": "tab",
+     "rect": [
+      575,
+      121,
+      624,
+      230
+     ],
+     "source": "FUN_00423713 param_1+0x38"
+    },
+    {
+     "id": "tab_body",
+     "label": "Body",
+     "action": "tab_body",
+     "group": "tab",
+     "rect": [
+      580,
+      239,
+      628,
+      314
+     ],
+     "source": "FUN_00423713 param_1+0x98"
+    },
+    {
+     "id": "tab_running_gear",
+     "label": "Running Gear",
+     "action": "tab_running_gear",
+     "group": "tab",
+     "rect": [
+      584,
+      322,
+      634,
+      425
+     ],
+     "source": "FUN_00423713 param_1+0xf8"
+    },
+    {
+     "id": "tab_decals",
+     "label": "Decals",
+     "action": "tab_decals",
+     "group": "tab",
+     "rect": [
+      14,
+      122,
+      64,
+      232
+     ],
+     "source": "FUN_00423713 param_1+0x158"
+    },
+    {
+     "id": "back",
+     "label": "Go Back To WorkShop",
+     "action": "goto:workshop",
+     "rect": [
+      332,
+      48,
+      499,
+      81
+     ],
+     "source": "FUN_0042230a param_1+0x40"
+    },
+    {
+     "id": "page_next",
+     "label": "Turn Page",
+     "action": "page_next",
+     "rect": [
+      512,
+      436,
+      597,
+      449
+     ],
+     "source": "FUN_0042230a param_1+0xa0"
+    },
+    {
+     "id": "page_back",
+     "label": "Turn Page Back",
+     "action": "page_back",
+     "rect": [
+      42,
+      436,
+      123,
+      449
+     ],
+     "source": "FUN_0042230a param_1+0x100"
+    }
+   ]
+  },
+  "junkyard": {
+   "background": "gfx/Gfx24/junkyardup.png",
+   "up": "gfx/Gfx24/junkyardup.png",
+   "dn": "gfx/Gfx24/junkyarddn.png",
+   "buttons": [
+    {
+     "id": "area_engine",
+     "label": "Engine",
+     "action": "area_engine",
+     "group": "area",
+     "rect": [
+      499,
+      141,
+      614,
+      172
+     ],
+     "source": "FUN_0042bac8 param_1+0x38"
+    },
+    {
+     "id": "area_body",
+     "label": "Body",
+     "action": "area_body",
+     "group": "area",
+     "rect": [
+      495,
+      172,
+      608,
+      204
+     ],
+     "source": "FUN_0042bac8 param_1+0x98"
+    },
+    {
+     "id": "area_running_gear",
+     "label": "Running Gear",
+     "action": "area_running_gear",
+     "group": "area",
+     "rect": [
+      490,
+      209,
+      619,
+      239
+     ],
+     "source": "FUN_0042bac8 param_1+0xf8"
+    },
+    {
+     "id": "back",
+     "label": "Go Back To WorkShop",
+     "action": "goto:workshop",
+     "rect": [
+      332,
+      48,
+      499,
+      81
+     ],
+     "source": "FUN_0042bfcb param_1+0x220"
+    },
+    {
+     "id": "next_part",
+     "label": "Next Part",
+     "action": "next_part",
+     "rect": [
+      472,
+      315,
+      506,
+      348
+     ],
+     "source": "FUN_0042bfcb param_1+0x2e0"
+    },
+    {
+     "id": "prev_part",
+     "label": "Previous Part",
+     "action": "prev_part",
+     "rect": [
+      12,
+      315,
+      46,
+      348
+     ],
+     "source": "FUN_0042bfcb param_1+0x280"
+    },
+    {
+     "id": "bin_up",
+     "label": "Purchase Bin Up",
+     "action": "bin_up",
+     "rect": [
+      606,
+      364,
+      628,
+      397
+     ],
+     "source": "FUN_0042bfcb param_1+0x340"
+    },
+    {
+     "id": "bin_down",
+     "label": "Purchase Bin Down",
+     "action": "bin_down",
+     "rect": [
+      606,
+      441,
+      628,
+      474
+     ],
+     "source": "FUN_0042bfcb param_1+0x3a0"
+    }
+   ]
+  },
+  "auction": {
+   "background": "gfx/Gfx24/auction.png",
+   "up": "gfx/Gfx24/auctionup.png",
+   "dn": "gfx/Gfx24/auctiondn.png",
+   "buttons": [
+    {
+     "id": "back",
+     "label": "Go Back To WorkShop",
+     "action": "goto:workshop",
+     "rect": [
+      332,
+      48,
+      499,
+      81
+     ],
+     "source": "FUN_00423b6d param_1+0x3c"
+    },
+    {
+     "id": "place_bid",
+     "label": "Place Bid at this Asking Price",
+     "action": "place_bid",
+     "rect": [
+      516,
+      330,
+      633,
+      382
+     ],
+     "source": "FUN_00423b6d param_1+0x9c"
+    },
+    {
+     "id": "skip_car",
+     "label": "Skip Car",
+     "action": "skip_car",
+     "rect": [
+      516,
+      403,
+      633,
+      434
+     ],
+     "source": "FUN_00423b6d param_1+0xfc"
+    }
+   ]
+  }
+ }
+}

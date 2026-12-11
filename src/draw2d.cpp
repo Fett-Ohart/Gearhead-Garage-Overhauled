@@ -20,8 +20,12 @@ bool parse_scale_mode(const std::string& s, ScaleMode& out) {
     return true;
 }
 
-Draw2D::~Draw2D() {
-    for (auto& [k, t] : cache_) SDL_DestroyTexture(t);
+Draw2D::~Draw2D() { release(); }
+
+void Draw2D::release() {
+    for (auto& [k, t] : cache_)
+        if (t) SDL_DestroyTexture(t);
+    cache_.clear();
 }
 
 void Draw2D::set_scale_mode(ScaleMode m) {

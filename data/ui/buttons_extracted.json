@@ -1,0 +1,706 @@
+[
+ {
+  "function": "FUN_0042880b",
+  "member": "param_1+0x150",
+  "kind": "hotspot",
+  "rect": [
+   332,
+   48,
+   499,
+   81
+  ],
+  "images": [
+   "CarLot.tga",
+   "CarLotDN.tga",
+   "CarLot.tga"
+  ]
+ },
+ {
+  "function": "FUN_0042880b",
+  "member": "param_1+0x210",
+  "kind": "hotspot",
+  "rect": [
+   566,
+   352,
+   600,
+   385
+  ],
+  "images": [
+   "CarLot.tga",
+   "CarLotDN.tga",
+   "CarLot.tga"
+  ]
+ },
+ {
+  "function": "FUN_0042880b",
+  "member": "param_1+0x1b0",
+  "kind": "hotspot",
+  "rect": [
+   31,
+   352,
+   65,
+   385
+  ],
+  "images": [
+   "CarLot.tga",
+   "CarLotDN.tga",
+   "CarLot.tga"
+  ]
+ },
+ {
+  "function": "FUN_00414b33",
+  "member": "param_1+0x98",
+  "kind": "hotspot",
+  "rect": [
+   522,
+   328,
+   640,
+   358
+  ],
+  "images": [
+   "WorkShopUP.tga",
+   "WorkShopDN.tga",
+   "WorkShop.tga"
+  ]
+ },
+ {
+  "function": "FUN_00414b33",
+  "member": "param_1+0xf8",
+  "kind": "hotspot",
+  "rect": [
+   522,
+   372,
+   640,
+   402
+  ],
+  "images": [
+   "WorkShopUP.tga",
+   "WorkShopDN.tga",
+   "WorkShop.tga"
+  ]
+ },
+ {
+  "function": "FUN_00414b33",
+  "member": "param_1+0x38",
+  "kind": "hotspot",
+  "rect": [
+   522,
+   416,
+   640,
+   446
+  ],
+  "images": [
+   "WorkShopUP.tga",
+   "WorkShopDN.tga",
+   "WorkShop.tga"
+  ]
+ },
+ {
+  "function": "FUN_00414b33",
+  "member": "param_1+0x158",
+  "kind": "hotspot",
+  "rect": [
+   591,
+   456,
+   640,
+   477
+  ],
+  "images": [
+   "WorkShopUP.tga",
+   "WorkShopDN.tga",
+   "WorkShop.tga"
+  ]
+ },
+ {
+  "function": "FUN_0043090c",
+  "member": "extraout_var+0x9c",
+  "kind": "image",
+  "images": [
+   "Overlays/SignIn/CreditsUP.tga",
+   "Overlays/SignIn/CreditsDN.tga",
+   "Overlays/SignIn/CreditsUP.tga"
+  ],
+  "pos": [
+   449,
+   53
+  ]
+ },
+ {
+  "function": "FUN_0043090c",
+  "member": "iVar4+0x3c",
+  "kind": "image",
+  "images": [
+   "Overlays/SignIn/ExitUP.tga",
+   "Overlays/SignIn/ExitDN.tga",
+   "Overlays/SignIn/ExitUP.tga"
+  ],
+  "pos": [
+   468,
+   85
+  ]
+ },
+ {
+  "function": "FUN_00423713",
+  "member": "param_1+0x38",
+  "kind": "hotspot",
+  "rect": [
+   575,
+   121,
+   624,
+   230
+  ],
+  "images": [
+   "CatalogUP.tga",
+   "CatalogDN.tga",
+   "Catalog.tga"
+  ]
+ },
+ {
+  "function": "FUN_00423713",
+  "member": "param_1+0x98",
+  "kind": "hotspot",
+  "rect": [
+   580,
+   239,
+   628,
+   314
+  ],
+  "images": [
+   "CatalogUP.tga",
+   "CatalogDN.tga",
+   "Catalog.tga"
+  ]
+ },
+ {
+  "function": "FUN_00423713",
+  "member": "param_1+0xf8",
+  "kind": "hotspot",
+  "rect": [
+   584,
+   322,
+   634,
+   425
+  ],
+  "images": [
+   "CatalogUP.tga",
+   "CatalogDN.tga",
+   "Catalog.tga"
+  ]
+ },
+ {
+  "function": "FUN_00423713",
+  "member": "param_1+0x158",
+  "kind": "hotspot",
+  "rect": [
+   14,
+   122,
+   64,
+   232
+  ],
+  "images": [
+   "CatalogUP.tga",
+   "CatalogDN.tga",
+   "Catalog.tga"
+  ]
+ },
+ {
+  "function": "FUN_0041b4e1",
+  "member": "param_1+0xf8",
+  "kind": "hotspot",
+  "rect": [
+   389,
+   370,
+   411,
+   403
+  ],
+  "images": [
+   "WorkShopUP.tga",
+   "WorkShopDN.tga",
+   "WorkShop.tga"
+  ]
+ },
+ {
+  "function": "FUN_0041b4e1",
+  "member": "param_1+0x158",
+  "kind": "hotspot",
+  "rect": [
+   389,
+   442,
+   411,
+   475
+  ],
+  "images": [
+   "WorkShopUP.tga",
+   "WorkShopDN.tga",
+   "WorkShop.tga"
+  ]
+ },
+ {
+  "function": "FUN_00459bb7",
+  "member": "param_1+0x3c",
+  "kind": "hotspot",
+  "rect": [
+   483,
+   445,
+   628,
+   475
+  ],
+  "images": [
+   "CreditsUP.tga",
+   "CreditsDN.tga",
+   "CreditsDN.tga"
+  ]
+ },
+ {
+  "function": "FUN_0042bac8",
+  "member": "param_1+0x38",
+  "kind": "hotspot",
+  "rect": [
+   499,
+   141,
+   614,
+   172
+  ],
+  "images": [
+   "JunkYardUP.tga",
+   "JunkYardDN.tga",
+   "JunkYardUP.tga"
+  ]
+ },
+ {
+  "function": "FUN_0042bac8",
+  "member": "param_1+0x98",
+  "kind": "hotspot",
+  "rect": [
+   495,
+   172,
+   608,
+   204
+  ],
+  "images": [
+   "JunkYardUP.tga",
+   "JunkYardDN.tga",
+   "JunkYardUP.tga"
+  ]
+ },
+ {
+  "function": "FUN_0042bac8",
+  "member": "param_1+0xf8",
+  "kind": "hotspot",
+  "rect": [
+   490,
+   209,
+   619,
+   239
+  ],
+  "images": [
+   "JunkYardUP.tga",
+   "JunkYardDN.tga",
+   "JunkYardUP.tga"
+  ]
+ },
+ {
+  "function": "FUN_00414006",
+  "member": "param_1+0x38",
+  "kind": "hotspot",
+  "rect": [
+   522,
+   103,
+   640,
+   133
+  ],
+  "images": [
+   "WorkShopUP.tga",
+   "WorkShopDN.tga",
+   "WorkShop.tga"
+  ]
+ },
+ {
+  "function": "FUN_00414006",
+  "member": "param_1+0x98",
+  "kind": "hotspot",
+  "rect": [
+   522,
+   147,
+   640,
+   177
+  ],
+  "images": [
+   "WorkShopUP.tga",
+   "WorkShopDN.tga",
+   "WorkShop.tga"
+  ]
+ },
+ {
+  "function": "FUN_00414006",
+  "member": "param_1+0x158",
+  "kind": "hotspot",
+  "rect": [
+   522,
+   235,
+   640,
+   265
+  ],
+  "images": [
+   "WorkShopUP.tga",
+   "WorkShopDN.tga",
+   "WorkShop.tga"
+  ]
+ },
+ {
+  "function": "FUN_00414006",
+  "member": "param_1+0xf8",
+  "kind": "hotspot",
+  "rect": [
+   522,
+   279,
+   640,
+   309
+  ],
+  "images": [
+   "WorkShopUP.tga",
+   "WorkShopDN.tga",
+   "WorkShop.tga"
+  ]
+ },
+ {
+  "function": "FUN_00414006",
+  "member": "param_1+0x1b8",
+  "kind": "hotspot",
+  "rect": [
+   522,
+   191,
+   640,
+   221
+  ],
+  "images": [
+   "WorkShopUP.tga",
+   "WorkShopDN.tga",
+   "WorkShop.tga"
+  ]
+ },
+ {
+  "function": "FUN_004154d0",
+  "member": "param_1+0x38",
+  "kind": "hotspot",
+  "rect": [
+   3,
+   46,
+   124,
+   76
+  ],
+  "images": [
+   "WorkShopUP.tga",
+   "WorkShopDN.tga",
+   "WorkShop.tga"
+  ]
+ },
+ {
+  "function": "FUN_004154d0",
+  "member": "param_1+0x98",
+  "kind": "hotspot",
+  "rect": [
+   139,
+   46,
+   229,
+   76
+  ],
+  "images": [
+   "WorkShopUP.tga",
+   "WorkShopDN.tga",
+   "WorkShop.tga"
+  ]
+ },
+ {
+  "function": "FUN_004154d0",
+  "member": "param_1+0xf8",
+  "kind": "hotspot",
+  "rect": [
+   244,
+   46,
+   315,
+   76
+  ],
+  "images": [
+   "WorkShopUP.tga",
+   "WorkShopDN.tga",
+   "WorkShop.tga"
+  ]
+ },
+ {
+  "function": "FUN_004154d0",
+  "member": "param_1+0x158",
+  "kind": "hotspot",
+  "rect": [
+   330,
+   46,
+   504,
+   76
+  ],
+  "images": [
+   "WorkShopUP.tga",
+   "WorkShopDN.tga",
+   "WorkShop.tga"
+  ]
+ },
+ {
+  "function": "FUN_00423b6d",
+  "member": "param_1+0x3c",
+  "kind": "hotspot",
+  "rect": [
+   332,
+   48,
+   499,
+   81
+  ],
+  "images": [
+   "AuctionUP.tga",
+   "AuctionDN.tga",
+   "Auction.tga"
+  ]
+ },
+ {
+  "function": "FUN_00423b6d",
+  "member": "param_1+0x9c",
+  "kind": "hotspot",
+  "rect": [
+   516,
+   330,
+   633,
+   382
+  ],
+  "images": [
+   "AuctionUP.tga",
+   "AuctionDN.tga",
+   "Auction.tga"
+  ]
+ },
+ {
+  "function": "FUN_00423b6d",
+  "member": "param_1+0xfc",
+  "kind": "hotspot",
+  "rect": [
+   516,
+   403,
+   633,
+   434
+  ],
+  "images": [
+   "AuctionUP.tga",
+   "AuctionDN.tga",
+   "Auction.tga"
+  ]
+ },
+ {
+  "function": "FUN_0041cb1f",
+  "member": "param_1+0x140",
+  "kind": "hotspot",
+  "rect": [
+   401,
+   97,
+   490,
+   161
+  ],
+  "images": [
+   "WorkShopUP.tga",
+   "WorkShopDN.tga",
+   "WorkShop.tga"
+  ]
+ },
+ {
+  "function": "FUN_0041cb1f",
+  "member": "param_1+0x1a0",
+  "kind": "hotspot",
+  "rect": [
+   401,
+   165,
+   490,
+   229
+  ],
+  "images": [
+   "WorkShopUP.tga",
+   "WorkShopDN.tga",
+   "WorkShop.tga"
+  ]
+ },
+ {
+  "function": "FUN_0041cb1f",
+  "member": "param_1+0x2c4",
+  "kind": "hotspot",
+  "rect": [
+   401,
+   290,
+   490,
+   354
+  ],
+  "images": [
+   "WorkShopUP.tga",
+   "WorkShopDN.tga",
+   "WorkShop.tga"
+  ]
+ },
+ {
+  "function": "FUN_0041cb1f",
+  "member": "param_1+0x264",
+  "kind": "hotspot",
+  "rect": [
+   400,
+   236,
+   496,
+   273
+  ],
+  "images": [
+   "WorkShopUP.tga",
+   "WorkShopDN.tga",
+   "WorkShop.tga"
+  ]
+ },
+ {
+  "function": "FUN_0041cb1f",
+  "member": "param_1+0x200",
+  "kind": "image",
+  "images": [
+   "Overlays/CameraUP.tga",
+   "Overlays/CameraDN.tga",
+   "Overlays/CameraUP.tga"
+  ]
+ },
+ {
+  "function": "FUN_00419579",
+  "member": "param_1+0x38",
+  "kind": "image",
+  "images": [
+   "Overlays/DecalsUP.tga",
+   "Overlays/DecalsDN.tga",
+   "Overlays/DecalsDN.tga"
+  ]
+ },
+ {
+  "function": "FUN_0042230a",
+  "member": "param_1+0x40",
+  "kind": "hotspot",
+  "rect": [
+   332,
+   48,
+   499,
+   81
+  ],
+  "images": [
+   "CatalogUP.tga",
+   "CatalogDN.tga",
+   "CatalogUP.tga"
+  ]
+ },
+ {
+  "function": "FUN_0042230a",
+  "member": "param_1+0xa0",
+  "kind": "hotspot",
+  "rect": [
+   512,
+   436,
+   597,
+   449
+  ],
+  "images": [
+   "CatalogUP.tga",
+   "CatalogDN.tga",
+   "Catalog.tga"
+  ]
+ },
+ {
+  "function": "FUN_0042230a",
+  "member": "param_1+0x100",
+  "kind": "hotspot",
+  "rect": [
+   42,
+   436,
+   123,
+   449
+  ],
+  "images": [
+   "CatalogUP.tga",
+   "CatalogDN.tga",
+   "Catalog.tga"
+  ]
+ },
+ {
+  "function": "FUN_0042bfcb",
+  "member": "param_1+0x220",
+  "kind": "hotspot",
+  "rect": [
+   332,
+   48,
+   499,
+   81
+  ],
+  "images": [
+   "JunkYardUP.tga",
+   "JunkYardDN.tga",
+   "JunkYardUP.tga"
+  ]
+ },
+ {
+  "function": "FUN_0042bfcb",
+  "member": "param_1+0x2e0",
+  "kind": "hotspot",
+  "rect": [
+   472,
+   315,
+   506,
+   348
+  ],
+  "images": [
+   "JunkYardUP.tga",
+   "JunkYardDN.tga",
+   "JunkYardUP.tga"
+  ]
+ },
+ {
+  "function": "FUN_0042bfcb",
+  "member": "param_1+0x280",
+  "kind": "hotspot",
+  "rect": [
+   12,
+   315,
+   46,
+   348
+  ],
+  "images": [
+   "JunkYardUP.tga",
+   "JunkYardDN.tga",
+   "JunkYardUP.tga"
+  ]
+ },
+ {
+  "function": "FUN_0042bfcb",
+  "member": "param_1+0x340",
+  "kind": "hotspot",
+  "rect": [
+   606,
+   364,
+   628,
+   397
+  ],
+  "images": [
+   "JunkYardUP.tga",
+   "JunkYardDN.tga",
+   "JunkYardUP.tga"
+  ]
+ },
+ {
+  "function": "FUN_0042bfcb",
+  "member": "param_1+0x3a0",
+  "kind": "hotspot",
+  "rect": [
+   606,
+   441,
+   628,
+   474
+  ],
+  "images": [
+   "JunkYardUP.tga",
+   "JunkYardDN.tga",
+   "JunkYardUP.tga"
+  ]
+ }
+]

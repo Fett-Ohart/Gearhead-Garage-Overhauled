@@ -1,18 +1,18 @@
 // Gearhead Garage native rebuild: program entry.
-// Phase 1 preview: opens a window at any resolution on SDL3 GPU (Vulkan on Linux) and shows the original
-// 640x480 screens from the asset pack, scaled to fit with their 4:3 shape kept. Left/Right flips through
-// the screens; the original glove pointer follows the mouse.
+// Phase 1: a native window at any resolution on SDL3 GPU (Vulkan on Linux) showing the original screens
+// from the asset pack, fitted 4:3, with working buttons laid out from the game code (data/ui/screens.json).
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
-#include <algorithm>
 #include <cstdio>
+#include <sstream>
 #include <string>
 #include <vector>
 
 #include "assets.h"
 #include "draw2d.h"
 #include "options.h"
+#include "ui.h"
 
 namespace {
 
@@ -20,20 +20,6 @@ void log_error(const char* what) { SDL_Log("%s failed: %s", what, SDL_GetError()
 
 bool ends_with(const std::string& s, const std::string& end) {
     return s.size() >= end.size() && s.compare(s.size() - end.size(), end.size(), end) == 0;
-}
-
-// The full-size screens in gfx/Gfx24 (640x480 images in the top folder and splash/), by name without ".png".
-std::vector<std::string> list_screens(const gh::AssetPack& pack) {
-    std::vector<std::string> out;
-    for (const char* dir : {"", "splash/"}) {
-        for (auto& f : pack.list(std::string("gfx/Gfx24/") + dir)) {
-            if (!ends_with(f, ".png")) continue;
-            std::string name = std::string(dir) + f.substr(0, f.size() - 4);
-            auto img = pack.load_image("gfx/Gfx24/" + name + ".png");
-            if (img && img->width == 640 && img->height == 480) out.push_back(name);
-        }
-    }
-    return out;
 }
 
 bool save_screenshot(SDL_Renderer* r, const std::string& path) {
@@ -44,6 +30,46 @@ bool save_screenshot(SDL_Renderer* r, const std::string& path) {
     else SDL_Log("saved %s (%dx%d)", path.c_str(), s->w, s->h);
     SDL_DestroySurface(s);
     return ok;
+}
+
+// Plays short sounds (button clicks) on the default output. Silent if there is no audio device.
+class Sounds {
+public:
+    explicit Sounds(const gh::AssetPack& pack) : pack_(pack) {}
+    ~Sounds() { close(); }
+    void close() {
+        if (stream_) SDL_DestroyAudioStream(stream_);
+        stream_ = nullptr;
+    }
+    void play(const std::string& rel) {
+        if (rel.empty()) return;
+        auto s = pack_.load_sound(rel);
+        if (!s) return;
+        SDL_AudioSpec spec{SDL_AudioFormat(s->format), s->channels, s->freq};
+        if (!stream_) {
+            stream_ = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, nullptr, nullptr);
+            if (!stream_) { SDL_Log("no sound: %s", SDL_GetError()); return; }
+            SDL_ResumeAudioStreamDevice(stream_);
+        } else {
+            SDL_SetAudioStreamFormat(stream_, &spec, nullptr);
+        }
+        SDL_ClearAudioStream(stream_);
+        SDL_PutAudioStreamData(stream_, s->data.data(), int(s->data.size()));
+    }
+private:
+    const gh::AssetPack& pack_;
+    SDL_AudioStream* stream_ = nullptr;
+};
+
+std::vector<SDL_FPoint> parse_clicks(const std::string& s) {
+    std::vector<SDL_FPoint> out;
+    std::stringstream ss(s);
+    std::string item;
+    while (std::getline(ss, item, ';')) {
+        float x = 0, y = 0;
+        if (std::sscanf(item.c_str(), "%f,%f", &x, &y) == 2) out.push_back({x, y});
+    }
+    return out;
 }
 
 }  // namespace
@@ -58,15 +84,20 @@ int main(int argc, char** argv) {
     }
 
     gh::AssetPack pack;
-    if (!pack.open(opt.assets)) {
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Gearhead Garage", pack.error().c_str(), nullptr);
-        std::fprintf(stderr, "%s\n", pack.error().c_str());
+    gh::Ui ui;
+    std::string problem;
+    if (!pack.open(opt.assets)) problem = pack.error();
+    else if (!ui.load(pack)) problem = ui.error();
+    if (!problem.empty()) {
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Gearhead Garage", problem.c_str(), nullptr);
+        std::fprintf(stderr, "%s\n", problem.c_str());
         return 1;
     }
     SDL_Log("asset pack %s: %zu files", pack.root().c_str(), pack.manifest_size());
+    if (!opt.screen.empty() && !ui.show(opt.screen)) SDL_Log("no screen called '%s'", opt.screen.c_str());
 
     SDL_SetAppMetadata("Gearhead Garage", "0.1", "local.gearhead.rebuild");
-    if (!SDL_Init(SDL_INIT_VIDEO)) { log_error("SDL_Init"); return 1; }
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) { log_error("SDL_Init"); return 1; }
 
     SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
     if (opt.fullscreen) flags |= SDL_WINDOW_FULLSCREEN;
@@ -88,45 +119,74 @@ int main(int argc, char** argv) {
     gh::ScaleMode mode = gh::ScaleMode::Sharp;
     gh::parse_scale_mode(opt.scale, mode);
     draw.set_scale_mode(mode);
-
-    std::vector<std::string> screens = list_screens(pack);
-    size_t cur = 0;
-    if (auto it = std::find(screens.begin(), screens.end(), opt.screen); it != screens.end())
-        cur = size_t(it - screens.begin());
-    else if (!screens.empty())
-        SDL_Log("screen '%s' not found, showing '%s'", opt.screen.c_str(), screens[0].c_str());
-    SDL_Log("%zu screens available", screens.size());
+    Sounds sounds(pack);
 
     SDL_HideCursor();
     SDL_FPoint mouse{320, 240};
     bool fixed_pointer = opt.pointer_x >= 0;
     if (fixed_pointer) mouse = SDL_FPoint{opt.pointer_x, opt.pointer_y};
-    bool running = !screens.empty();
+    std::vector<SDL_FPoint> clicks = parse_clicks(opt.clicks);
+    size_t next_click = 0;
+
+    bool running = true;
     int rc = 0;
+    auto act = [&](const std::string& action) {
+        if (action.empty()) return;
+        sounds.play(ui.click_sound());
+        if (action == "quit") {
+            running = false;
+        } else if (action.rfind("goto:", 0) == 0) {
+            ui.show(action.substr(5));
+            SDL_Log("screen: %s", ui.current_name().c_str());
+        } else {
+            SDL_Log("button '%s' (not built yet)", action.c_str());
+        }
+    };
+
     for (int n = 0; running; ++n) {
         SDL_Event ev;
         while (SDL_PollEvent(&ev)) {
-            if (ev.type == SDL_EVENT_QUIT) running = false;
-            if (ev.type == SDL_EVENT_MOUSE_MOTION && !fixed_pointer) mouse = draw.window_to_view(ev.motion.x, ev.motion.y);
-            if (ev.type == SDL_EVENT_KEY_DOWN) {
-                switch (ev.key.key) {
-                    case SDLK_ESCAPE: running = false; break;
-                    case SDLK_RIGHT: cur = (cur + 1) % screens.size(); break;
-                    case SDLK_LEFT: cur = (cur + screens.size() - 1) % screens.size(); break;
-                    case SDLK_F1: draw.set_scale_mode(gh::ScaleMode::Sharp); break;
-                    case SDLK_F2: draw.set_scale_mode(gh::ScaleMode::Smooth); break;
-                    case SDLK_F3: draw.set_scale_mode(gh::ScaleMode::Pixel); break;
-                    case SDLK_F11:
-                        SDL_SetWindowFullscreen(win, !(SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN));
-                        break;
-                    default: break;
-                }
-                SDL_SetWindowTitle(win, ("Gearhead Garage - " + screens[cur]).c_str());
+            switch (ev.type) {
+                case SDL_EVENT_QUIT: running = false; break;
+                case SDL_EVENT_MOUSE_MOTION:
+                    if (!fixed_pointer) mouse = draw.window_to_view(ev.motion.x, ev.motion.y);
+                    ui.mouse_move(mouse.x, mouse.y);
+                    break;
+                case SDL_EVENT_MOUSE_BUTTON_DOWN:
+                    if (ev.button.button == SDL_BUTTON_LEFT) {
+                        SDL_FPoint p = draw.window_to_view(ev.button.x, ev.button.y);
+                        ui.mouse_down(p.x, p.y);
+                    }
+                    break;
+                case SDL_EVENT_MOUSE_BUTTON_UP:
+                    if (ev.button.button == SDL_BUTTON_LEFT) {
+                        SDL_FPoint p = draw.window_to_view(ev.button.x, ev.button.y);
+                        act(ui.mouse_up(p.x, p.y));
+                    }
+                    break;
+                case SDL_EVENT_KEY_DOWN:
+                    switch (ev.key.key) {
+                        case SDLK_ESCAPE: running = false; break;
+                        case SDLK_F1: draw.set_scale_mode(gh::ScaleMode::Sharp); break;
+                        case SDLK_F2: draw.set_scale_mode(gh::ScaleMode::Smooth); break;
+                        case SDLK_F3: draw.set_scale_mode(gh::ScaleMode::Pixel); break;
+                        case SDLK_F11:
+                            SDL_SetWindowFullscreen(win, !(SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN));
+                            break;
+                        default: break;
+                    }
+                    break;
+                default: break;
             }
+        }
+        if (next_click < clicks.size()) {  // scripted clicks for checks without a mouse
+            SDL_FPoint c = clicks[next_click++];
+            ui.mouse_down(c.x, c.y);
+            act(ui.mouse_up(c.x, c.y));
         }
 
         draw.begin_frame();
-        if (!draw.draw("gfx/Gfx24/" + screens[cur] + ".png", 0, 0)) SDL_Log("%s", draw.error().c_str());
+        ui.draw(draw);
         draw.draw("gfx/Gfx24/pointers/glove.png", mouse.x, mouse.y, true);
 
         bool last = opt.frames && n + 1 >= opt.frames;
@@ -135,6 +195,8 @@ int main(int argc, char** argv) {
         if (last) running = false;
     }
 
+    sounds.close();
+    draw.release();
     SDL_DestroyRenderer(ren);
     SDL_DestroyWindow(win);
     SDL_Quit();

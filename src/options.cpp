@@ -41,6 +41,8 @@ Options parse_options(const std::vector<std::string>& args) {
             if (!value(o.screenshot)) break;
         } else if (a == "--screen") {
             if (!value(o.screen)) break;
+        } else if (a == "--clicks") {
+            if (!value(o.clicks)) break;
         } else if (a == "--pointer") {
             if (!value(v)) break;
             auto c = v.find(',');
@@ -71,7 +73,7 @@ Options parse_options(const std::vector<std::string>& args) {
 const char* usage() {
     return "gearhead [--size WxH] [--fullscreen|--window] [--assets DIR] [--screen NAME]\n"
            "         [--scale sharp|smooth|pixel] [--frames N] [--screenshot FILE]\n"
-           "Keys: Left/Right = previous/next screen, F1/F2/F3 = sharp/smooth/pixel scaling, Esc = quit\n";
+           "Keys: F1/F2/F3 = sharp/smooth/pixel scaling, F11 = fullscreen, Esc = quit\n";
 }
 
 }  // namespace gh

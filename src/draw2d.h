@@ -24,6 +24,7 @@ public:
     Draw2D& operator=(const Draw2D&) = delete;
 
     void set_scale_mode(ScaleMode m);
+    void release();  // frees all textures; call before destroying the renderer
     void begin_frame();
     // Draws an image from the pack with its top-left corner at (x, y) in 640x480 coordinates.
     // key_black: treat pure black as transparent (the original pointers and overlays use it).
