@@ -56,6 +56,7 @@ public:
     void draw(Draw2D& d) const;
 
     Button* find(const std::string& id);
+    Button* find_in(const std::string& screen, const std::string& id);  // nullptr if either is missing
     // Screens and buttons that aren't in screens.json (the car editor, the sign-in's Car Editor button).
     void add_screen(Screen s) { screens_[s.name] = std::move(s); }
     void add_button(const std::string& screen, Button b) { screens_.at(screen).buttons.push_back(std::move(b)); }

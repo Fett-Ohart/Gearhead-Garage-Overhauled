@@ -81,6 +81,14 @@ Button* Ui::find(const std::string& id) {
     return nullptr;
 }
 
+Button* Ui::find_in(const std::string& screen, const std::string& id) {
+    auto it = screens_.find(screen);
+    if (it == screens_.end()) return nullptr;
+    for (auto& b : it->second.buttons)
+        if (b.id == id) return &b;
+    return nullptr;
+}
+
 int Ui::hit(float x, float y) const {
     const auto& bs = current().buttons;
     for (int i = int(bs.size()) - 1; i >= 0; --i) {
