@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Upscale the game's art 4x with Real-ESRGAN (realesrgan-ncnn-vulkan) into the pack's hd/ folder.
 
-Fett's chosen style (2026-12-11): model realesrgan-x4plus-anime ("B").
+Fett's chosen style (2026-12-11): model realesrgan-x4plus-anime ("B"). First full run: 994 images on Fett's
+GTX 1650 in under 3 minutes (results kept as /mnt/project-files/upscaled-out-1.zip and -2.zip; `finish`
+rebuilds hd/ from them after unzipping into <work>/out with the matching map.json).
 
     upscale_art.py prepare <pack> <work>              copy every image to <work>/in/NNNNN.png + map.json
     upscale_art.py run <work> <realesrgan binary> [model]   upscale <work>/in -> <work>/out (any GPU machine)
@@ -36,8 +38,8 @@ def wanted(rel):
         return True
     if r.startswith(('cars/', 'decals/', 'jobs/', 'mechanics/')):
         return True
-    if r.startswith('scenes/') and r.count('/') == 2:   # converted scene textures, not the raw BMP/JPG
-        return True
+    # Scene textures (tarmac, dirt, concrete) are left out: the anime model smooths their photo grain into
+    # flat blotches (checked 2026-12-11), so the originals look better.
     return False
 
 
