@@ -2178,6 +2178,8 @@ int main(int argc, char** argv) {
     Uint64 last_tick = SDL_GetTicks(), time_ms = 0;
 
 
+    Uint64 next_frame_ns = 0, loop_start_ns = SDL_GetTicksNS();  // frame cap timing
+    int frames_drawn = 0;
     for (int n = 0; running; ++n) {
         sounds.update();
         if (pending_signin >= 0 && loading_shown) {
@@ -2938,7 +2940,18 @@ int main(int argc, char** argv) {
         bool last = opt.frames && n + 1 >= opt.frames;
         if (last && !opt.screenshot.empty()) rc = save_screenshot(ren, opt.screenshot) ? 0 : 1;
         SDL_RenderPresent(ren);
+        if (++frames_drawn == 60) loop_start_ns = SDL_GetTicksNS();  // speed is measured after start-up
         if (last) running = false;
+        if (settings.fps_cap > 0) {  // frame cap: wait out the rest of this frame's time
+            const Uint64 frame_ns = 1000000000ull / Uint64(settings.fps_cap);
+            Uint64 t = SDL_GetTicksNS();
+            if (next_frame_ns == 0) next_frame_ns = t;
+            next_frame_ns += frame_ns;
+            if (next_frame_ns > t) SDL_DelayPrecise(next_frame_ns - t);
+            else if (t - next_frame_ns > frame_ns) next_frame_ns = t;  // slower than the cap: no waiting, and no racing to catch up
+        } else {
+            next_frame_ns = 0;
+        }
     }
 
     save_mech();
@@ -2953,6 +2966,8 @@ int main(int argc, char** argv) {
     draw.release();
     SDL_DestroyRenderer(ren);
     SDL_DestroyWindow(win);
+    if (double secs = double(SDL_GetTicksNS() - loop_start_ns) / 1e9; secs > 0)
+        if (frames_drawn > 60) SDL_Log("%d frames in %.2f s after start-up (%.1f fps)", frames_drawn - 60, secs, double(frames_drawn - 60) / secs);
     SDL_Log("closed normally");
     gh::stop_log_file();
     SDL_Quit();
