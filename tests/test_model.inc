@@ -48,6 +48,6 @@ TEST(model_all_cars) {
             else SDL_Log("model fail: %s", err.c_str());
         }
     }
-    CHECK(total == 167);
+    CHECK(total == 140);  // 167 minus the 27 in data/cars_removed.txt
     CHECK(ok == total);
 }

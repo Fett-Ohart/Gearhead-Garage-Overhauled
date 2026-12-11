@@ -9,6 +9,11 @@ for a in sys.argv[2:]:
                  and open(os.path.join(a, f), 'rb').read(4) == b'\x01\x00\x00\x80']
     else:
         srcs.append(a)
+# Cars Fett chose to leave out (data/cars_removed.txt: one file name per line, # starts a comment).
+skip_list = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'cars_removed.txt')
+if os.path.exists(skip_list):
+    skip = {l.split('#', 1)[0].strip().lower() for l in open(skip_list, encoding='utf-8')} - {''}
+    srcs = [s for s in srcs if os.path.basename(s).lower() not in skip]
 report = []
 for s in srcs:
     base = os.path.splitext(os.path.basename(s))[0]

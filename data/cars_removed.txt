@@ -1,0 +1,31 @@
+# Bonus cars left out of the asset pack (Fett's choice 2026-12-11; see gearhead-rebuild-builds/car-review/).
+# One .car file name per line; the originals in gearhead.zip stay untouched. Delete a line to bring a car back.
+# Broken or very rough models
+s10.car          # about 8x too small
+ccab.car         # grey block covers the car
+57Chevy.car      # most of the body missing
+Bronco2.car      # back of the body missing
+Beetle.car       # tutorial sample, shell only
+bug.car          # panels don't line up
+YKart.car        # bare frame
+Ram.car          # very low detail
+Xa7.car          # very low detail
+Car01.car        # very low detail
+Exotic02.car     # very low detail
+Hummer.car       # very low detail
+Truck.car        # very low detail
+Xa7T.car         # very low detail
+# Not really cars
+cat-toy.car      # toy mouse
+barstool.car     # bar stool racer
+mrail.car        # monorail
+legocar.car      # lego car
+Cat.car          # bulldozer
+Tractor.car      # tractor
+sboat.car        # boat
+Speed Boat.car   # boat
+Kawasaki.car     # motorbike
+Honda200.car     # motorbike
+Semi.car         # truck cab only
+GMCSierra.car    # truck with trailer and a second car
+escexplorer.car  # comes with a trailer and a bike

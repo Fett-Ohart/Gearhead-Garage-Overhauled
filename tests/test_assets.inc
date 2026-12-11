@@ -38,7 +38,7 @@ TEST(assets_json) {
     gh::AssetPack p;
     if (!p.open(assets_dir())) { CHECK(false); return; }
     auto r = p.load_json("cars/report.json");
-    CHECK(r && r->is_array() && r->size() == 167);
+    CHECK(r && r->is_array() && r->size() == 140);  // 167 minus the 27 in data/cars_removed.txt
     auto car = p.load_json("cars/Mustang/car.json");
     CHECK(car && car->is_object());
 }
@@ -72,5 +72,5 @@ TEST(assets_load_everything) {
     }
     std::printf("  loaded %d images (+%d upscaled), %d JSON, %d sounds\n", images, hd, json, sounds);
     CHECK(bad == 0);
-    CHECK(images == 1104 && hd == 995 && json == 366 && sounds == 166);  // incl. 5 scenes (glTF + scene.json, 14 textures)
+    CHECK(images == 1052 && hd == 943 && json == 312 && sounds == 166);  // incl. 5 scenes; 27 cars left out (data/cars_removed.txt)
 }
