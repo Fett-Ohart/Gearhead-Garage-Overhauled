@@ -41,12 +41,14 @@ struct OwnedCar {
     int career_num = 0;           // CAR_CAREERNUM: the mechanic's nth car
     int paint = 0;                // CAR_PAINTONTEX: index into the paint chart
     bool job_car = false;         // a customer's car (not the mechanic's to sell)
+    bool complete_shown = false;  // the "Car Complete" message was shown for it
     std::vector<OwnedPart> parts; // CAR_PART: fitted parts
 };
 
 struct Mechanic {
     static constexpr float kStartCash = 5000.0f;  // a new mechanic's cash (0x430cd8)
     static constexpr int kMaxSlots = 10;          // rows on the sign-in screen
+    static constexpr int kLotSize = 12;           // parking places in the car lot
 
     int slot = 0;                 // MECH_ID: sign-in row, also the save file number
     std::string name;             // MECH_NAME
@@ -60,6 +62,7 @@ struct Mechanic {
     float job_start_cash = 0;     // cash and parts bin when the job began, for RESTART
     std::vector<OwnedPart> job_start_bin;
     int own_car_count() const;    // cars the mechanic owns (customers' cars left out)
+    std::vector<OwnedCar*> lot_cars();  // own cars waiting in the lot (not on the workshop floor)
     std::array<uint32_t, 64> completed_jobs{};  // MECH_COMPLETEDJOBS: one bit per job number
     std::vector<PartsBank> banks; // MECH_PARTSBANK
     std::vector<OwnedCar> cars;   // MECH_AUTO

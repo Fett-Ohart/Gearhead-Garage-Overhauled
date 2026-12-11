@@ -1,0 +1,48 @@
+// The auction (Auction/auction.cpp, bidpane.cpp in the original): one car at a time on the block.
+// Buying, the player bids against the floor; selling, the floor bids on the player's car. Prices go in
+// $5 steps (0x425619). Bids open at a fifth of the car's worth and rise by 4% of it (at least $25);
+// the original's own opening and step values weren't found, these keep a sale under half a minute. The floor's bidders each have a
+// limit around what the car's parts are worth; when nobody has bid for a while the hammer falls.
+#pragma once
+
+#include <functional>
+#include <vector>
+
+namespace gh {
+
+int round5(float dollars);  // to the nearest $5, like the original
+
+class Auction {
+public:
+    enum class Mode { buying, selling };
+    using Random = std::function<float()>;  // [0, 1)
+    static constexpr float kTick = 0.75f;      // the floor thinks every 750 ms (0x2ee)
+    static constexpr float kGoing = 6.0f;      // seconds without a new bid before it's sold
+
+    void start(Mode mode, float value, const Random& rnd, int bidders = 4);
+    void tick(float dt, const Random& rnd);
+    // The player bids the asking price. False when not allowed (selling, already highest, closed).
+    bool player_bid();
+
+    Mode mode() const { return mode_; }
+    int price() const { return price_; }     // current bid
+    int asking() const { return price_ + step(); }
+    int step() const;
+    bool open() const { return open_; }
+    bool player_high() const { return high_ == 0; }
+    bool has_bids() const { return high_ >= 0; }
+    float time_left() const { return time_left_; }
+    float value() const { return value_; }
+    int override_fee() const { return round5(float(price_) * 0.05f); }  // cancelling a sale (5%)
+
+private:
+    Mode mode_ = Mode::buying;
+    float value_ = 0;
+    int price_ = 100;
+    int high_ = -1;   // -1 nobody yet, 0 the player, 1.. a bidder on the floor
+    bool open_ = false;
+    float time_left_ = 0, think_ = 0;
+    std::vector<float> limits_;
+};
+
+}  // namespace gh

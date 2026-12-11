@@ -21,6 +21,7 @@
 #include "draw2d.h"
 #include "model.h"
 #include "options.h"
+#include "auction.h"
 #include "autocar.h"
 #include "jobs.h"
 #include "junkyard.h"
@@ -279,12 +280,13 @@ int main(int argc, char** argv) {
     signin.update_buttons(ui);
     gh::Dialog dlg;
     int mech_slot = -1;
+    bool car_is_workshop = false;  // the car loaded is the workshop car (not one in the lot or at the auction)
     auto mech = [&]() -> gh::Mechanic* { return mech_slot >= 0 && roster.at(mech_slot) ? &*roster.at(mech_slot) : nullptr; };
     // Copies the workshop car and parts bin back into the mechanic and writes the save.
     auto save_mech = [&]() {
         gh::Mechanic* m = mech();
         if (!m) return;
-        if (gh::OwnedCar* c = m->workshop_car(); c && car_state && car_def.id == c->car_id) {
+        if (gh::OwnedCar* c = m->workshop_car(); c && car_is_workshop && car_state && car_def.id == c->car_id) {
             c->parts.clear();
             for (const auto& f : car_state->fitted())
                 c->parts.push_back({f.id, c->car_id, f.condition, f.wiggle, f.bolted, f.bolts_out});
@@ -313,23 +315,25 @@ int main(int argc, char** argv) {
             save_mech();
         }
     };
-    // Puts the mechanic's workshop car (or nothing) on the floor.
-    auto show_mech_car = [&]() {
+    // Loads one of the mechanic's cars (or nothing): the workshop car with its parts bin, or a car in the lot.
+    auto show_owned = [&](gh::OwnedCar* c, bool workshop) {
         gh::Mechanic* m = mech();
-        gh::OwnedCar* c = m ? m->workshop_car() : nullptr;
+        car_is_workshop = false;
         const gh::CarInfo* info = c ? gh::find_car(car_infos, c->car_id) : nullptr;
-        if (!info || !r3d.ok() || !load_car(info->folder)) {
+        if (!m || !info || !r3d.ok() || !load_car(info->folder)) {
             car_gpu.reset();
             car_state.reset();
             car_hidden.clear();
             shop.bin.clear();
             return;
         }
+        car_is_workshop = workshop;
         std::vector<gh::FittedPart> parts;
         for (const auto& p : c->parts) parts.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out});
         car_state->set_fitted(parts);
         shop.bin.clear();
-        for (const auto& p : m->bank(c->car_id).bin) shop.bin.push_back({p.id, p.condition, true, p.wiggle});
+        if (workshop)
+            for (const auto& p : m->bank(c->car_id).bin) shop.bin.push_back({p.id, p.condition, true, p.wiggle});
         if (!paint_colors.empty()) {
             car_paint_index = c->paint % int(paint_colors.size());
             const auto& col = paint_colors[size_t(car_paint_index)];
@@ -339,6 +343,10 @@ int main(int argc, char** argv) {
             car_paint[0] = j->color[0]; car_paint[1] = j->color[1]; car_paint[2] = j->color[2]; car_paint[3] = 1;
         }
         refresh_hidden();
+    };
+    auto show_mech_car = [&]() {
+        gh::Mechanic* m = mech();
+        show_owned(m ? m->workshop_car() : nullptr, true);
     };
     auto sign_in = [&](int slot) {
         mech_slot = slot;
@@ -662,6 +670,236 @@ int main(int argc, char** argv) {
         save_mech();
         yard_show();
     };
+    // Car lot: the mechanic's cars waiting outside (the workshop holds one at a time).
+    size_t lot_pos = 0;
+    auto lot_full = [&]() {
+        gh::Mechanic* m = mech();
+        return m && int(m->lot_cars().size()) >= gh::Mechanic::kLotSize && m->workshop_car();
+    };
+    auto lot_full_msg = [&]() {
+        show(gh::Dialog::message(gh::Dialog::Style::game, "* Car Lot Full *",
+                                 "Your Car Lot is full. Auction some of your cars to make room."));
+    };
+    auto lot_show = [&]() {  // loads the lot car on show (or empties the view)
+        gh::Mechanic* m = mech();
+        auto lot = m ? m->lot_cars() : std::vector<gh::OwnedCar*>{};
+        if (lot.empty()) { show_owned(nullptr, false); return; }
+        lot_pos = std::min(lot_pos, lot.size() - 1);
+        show_owned(lot[lot_pos], false);
+    };
+    // Moves the own workshop car out to the lot (Put Car In Lot).
+    auto put_in_lot = [&]() {
+        gh::Mechanic* m = mech();
+        gh::OwnedCar* c = m ? m->workshop_car() : nullptr;
+        if (!c) {
+            show(gh::Dialog::message(gh::Dialog::Style::game, "Car Lot", "Your Workshop is empty."));
+            return;
+        }
+        if (c->job_car) {
+            show(gh::Dialog::message(gh::Dialog::Style::game, "Car Lot", "That's your customer's car. Finish the job first."));
+            return;
+        }
+        if (int(m->lot_cars().size()) >= gh::Mechanic::kLotSize) { lot_full_msg(); return; }
+        save_mech();
+        c->in_workshop = false;
+        save_mech_raw();
+        show_mech_car();
+        sounds.play("sound/Sound16/ambient/cardepart.wav");
+    };
+    auto lot_answer = [&](const std::string& purpose, const std::string& button) {
+        gh::Mechanic* m = mech();
+        if (purpose.rfind("lot:", 0) != 0 || button != "yes" || !m) return;
+        auto lot = m->lot_cars();
+        size_t k = size_t(std::atoi(purpose.c_str() + 4));
+        if (k >= lot.size()) return;
+        gh::OwnedCar* want = lot[k];
+        if (gh::OwnedCar* w = m->workshop_car()) {
+            if (w->job_car) {
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Car Lot",
+                                         "Your customer's car is in the Workshop. Finish the job first."));
+                return;
+            }
+            w->in_workshop = false;  // the two swap places
+        }
+        want->in_workshop = true;
+        save_mech_raw();
+        sounds.play("sound/Sound16/ambient/cardepart.wav");
+        lot_show();
+    };
+    // Auction.
+    gh::Auction auction;
+    bool auction_selling = false;
+    std::string auction_note;  // what happened to the last car, along the top of the view
+    int auction_last_price = 0;
+    int auction_my_bid = 0;  // the player's last bid on this car
+    auto rnd = [] { return SDL_randf(); };
+    auto auction_next = [&]() {  // a new car on the block for the mechanic to bid on
+        gh::Mechanic* m = mech();
+        if (!m || !r3d.ok()) return;
+        std::vector<const gh::CarInfo*> pool;
+        for (const auto& ci : car_infos)
+            if (ci.min_skill <= m->skill) pool.push_back(&ci);
+        for (size_t tries = 0; tries < 8 && !pool.empty(); ++tries) {
+            const gh::CarInfo* ci = pool[std::min(pool.size() - 1, size_t(SDL_randf() * float(pool.size())))];
+            car_is_workshop = false;
+            if (!load_car(ci->folder) || !car_state) continue;
+            car_state->random_fill(gh::skill_level(m->skill), rnd);
+            refresh_hidden();
+            cam.zoom(3);  // closer: the auction window is wide and short
+            auction.start(gh::Auction::Mode::buying, gh::car_value(*car_state), rnd);
+            auction_last_price = auction.price();
+            auction_my_bid = 0;
+            SDL_Log("auction: %s, worth about $%.0f", ci->folder.c_str(), double(auction.value()));
+            return;
+        }
+    };
+    auto auction_enter = [&]() {
+        auction_note.clear();
+        if (auction_selling) {
+            show_mech_car();
+            if (!car_state) { auction_selling = false; return; }
+            car_is_workshop = false;  // nothing is changed on it while it's on the block
+            auction.start(gh::Auction::Mode::selling, gh::car_value(*car_state), rnd);
+            auction_last_price = auction.price();
+            auction_my_bid = 0;
+        } else {
+            auction_next();
+        }
+    };
+    auto auction_leave = [&]() {  // walking out ends the sale or bidding with nothing changing hands
+        auction = gh::Auction{};
+        auction_selling = false;
+        show_mech_car();
+    };
+    auto profit_text = [&](float profit) {
+        std::string amount = "$" + money(std::fabs(profit));
+        if (profit > 5000) return "Man alive! You made " + amount + " on this one.";
+        if (profit > 1000) return "Wow! You made " + amount + " on this one.";
+        if (profit >= 0) return "You made " + amount + " on this one.";
+        if (profit < -5000) return "You lost " + amount + " on this one. Pick another hobby.";
+        if (profit < -1000) return "Ouch! You lost " + amount + " on this one.";
+        return "You lost " + amount + " on this one.";
+    };
+    // The hammer fell: settle up.
+    auto auction_closed = [&]() {
+        gh::Mechanic* m = mech();
+        if (!m) return;
+        if (auction.mode() == gh::Auction::Mode::buying) {
+            if (!auction.player_high() || !car_state) {
+                auction_note = auction.has_bids() ? "The last car sold for $" + std::to_string(auction.price()) + "."
+                                                  : "Nobody wanted the last car.";
+                auction_next();
+                return;
+            }
+            const int price = auction.price();
+            m->cash -= float(price);
+            gh::OwnedCar c;
+            c.car_id = car_def.id;
+            c.purchase_cost = float(price);
+            c.paint = car_paint_index;
+            c.career_num = ++m->last_car_num;
+            ++m->career_cars;
+            c.in_workshop = m->workshop_car() == nullptr;
+            for (const auto& f : car_state->fitted()) c.parts.push_back({f.id, c.car_id, f.condition, f.wiggle, f.bolted, f.bolts_out});
+            m->cars.push_back(c);
+            save_mech_raw();
+            sounds.play("sound/Sound16/misc/cashreg.wav");
+            show(gh::Dialog::message(gh::Dialog::Style::game, "Winning Bid!",
+                std::string("You've won the bid for this car! It's waiting for you in your ") +
+                (c.in_workshop ? "Workshop." : "Car Lot.")));
+            check_skill();
+            auction_note.clear();
+            auction_next();
+            return;
+        }
+        // Selling.
+        gh::OwnedCar* c = m->workshop_car();
+        if (!auction.has_bids() || !c) {
+            show(gh::Dialog::message(gh::Dialog::Style::game, "No Sale", "Nobody bid on your car."));
+            auction_selling = false;
+            show_mech_car();
+            ui.show("workshop");
+            set_scene(ui.current().scene);
+            if (car_gpu) place_car();
+            return;
+        }
+        const float price = float(auction.price());
+        const float profit = price - c->repair_cost - c->purchase_cost;
+        m->cash += price;
+        m->cars.erase(m->cars.begin() + (c - m->cars.data()));
+        save_mech_raw();
+        sounds.play("sound/Sound16/misc/cashreg.wav");
+        show(gh::Dialog::message(gh::Dialog::Style::game, "Sold!", "Congratulations. Somebody just shelled out $" +
+                                 money(price) + " for your car. " + profit_text(profit)));
+        check_skill();
+        auction_selling = false;
+        auction_next();  // keep the floor going: the next car comes up for the mechanic to bid on
+    };
+    auto place_bid = [&]() {
+        gh::Mechanic* m = mech();
+        if (!m || !auction.open()) return;
+        if (auction.mode() == gh::Auction::Mode::selling) {
+            show(gh::Dialog::message(gh::Dialog::Style::game, "Auction", "You can't bid on your own car."));
+            return;
+        }
+        if (auction.player_high()) return;
+        if (m->cash < float(auction.asking())) {
+            show(gh::Dialog::message(gh::Dialog::Style::game, "* Bummer *", "You don't have the cash!"));
+            return;
+        }
+        if (lot_full()) { lot_full_msg(); return; }
+        auction.player_bid();
+        auction_last_price = auction_my_bid = auction.price();
+        sounds.play("sound/Sound16/auction/tone1.wav");
+    };
+    auto skip_car = [&]() {
+        gh::Mechanic* m = mech();
+        if (!m) return;
+        if (auction.mode() == gh::Auction::Mode::buying || !auction.open()) {
+            auction_note.clear();
+            auction_next();
+            return;
+        }
+        // Selling: pull the car off the block, for a fee once someone has bid.
+        int fee = auction.has_bids() ? auction.override_fee() : 0;
+        m->cash -= float(fee);
+        save_mech_raw();
+        if (fee > 0)
+            show(gh::Dialog::message(gh::Dialog::Style::game, "Sale Cancelled",
+                 "You've overridden the auction. You were charged a service fee of $" + std::to_string(fee) + "."));
+        auction = gh::Auction{};
+        auction_selling = false;
+        auction_next();
+    };
+    // Sell the workshop car (Auction Car in the workshop).
+    auto auction_own_car = [&]() {
+        gh::Mechanic* m = mech();
+        gh::OwnedCar* c = m ? m->workshop_car() : nullptr;
+        if (!c) {
+            show(gh::Dialog::message(gh::Dialog::Style::game, "Auction Car", "Your Workshop is empty."));
+            return false;
+        }
+        if (c->job_car) {
+            show(gh::Dialog::message(gh::Dialog::Style::game, "Auction Car", "You can't sell your customer's car!"));
+            return false;
+        }
+        auction_selling = true;
+        return true;
+    };
+    // A fixed-up car: every part on, perfect and bolted down.
+    auto check_complete = [&]() {
+        gh::Mechanic* m = mech();
+        gh::OwnedCar* c = m ? m->workshop_car() : nullptr;
+        if (!c || c->job_car || c->complete_shown || !car_is_workshop || !car_state || car_def.id != c->car_id) return;
+        if (!gh::car_complete(*car_state, 0)) return;
+        for (const auto& f : car_state->fitted())
+            if (f.condition < 3 || (!gh::Workshop::bolted_in(*car_state, f) && !car_def.part(f.id)->bolts.empty())) return;
+        c->complete_shown = true;
+        save_mech();
+        show(gh::Dialog::message(gh::Dialog::Style::game, "Car Complete",
+             "Congratulations! You've fixed this baby up to Top Condition. And it only took you " +
+             gh::format_time(c->repair_time) + ". You spent a total of $" + money(c->repair_cost) + "."));
+    };
     const SDL_FRect job_tab{267, 88, 118, 118};  // Job Help, top right of the 3D view
     int drag_row = -1;  // bin row being dragged
     SDL_FPoint drag_from{};
@@ -672,8 +910,12 @@ int main(int argc, char** argv) {
         if (shop.click_bin(*car_state, row)) { refresh_hidden(); save_mech(); }
         SDL_Log("workshop: %s", shop.status.c_str());
     };
-    auto act = [&](const std::string& action) {
+    auto act = [&](std::string action) {
         if (action.empty()) return;
+        if (action == "auction_car") {
+            if (!auction_own_car()) return;
+            action = "goto:auction";
+        }
         sounds.play(ui.click_sound());
         if (signin.act(action, dlg)) return;
         if (action == "quit") {
@@ -685,9 +927,15 @@ int main(int argc, char** argv) {
             dlg = gh::Dialog::message(gh::Dialog::Style::game, "Catalog",
                                       "Your Workshop is empty. Get a car from the Car Lot or buy one from the Auction.");
         } else if (action.rfind("goto:", 0) == 0) {
+            const std::string from = ui.current_name();
             if (action == "goto:signin") sign_out();
             else save_mech();
+            if (from == "auction") auction_leave();
             ui.show(action.substr(5));
+            const std::string to = ui.current_name();
+            if (mech() && to == "carlot") { lot_pos = 0; lot_show(); }
+            if (mech() && to == "auction") auction_enter();
+            if (mech() && to != "carlot" && to != "auction" && !car_is_workshop) show_mech_car();
             SDL_Log("screen: %s", ui.current_name().c_str());
             set_scene(ui.current().scene);
             if (car_gpu) place_car();
@@ -717,6 +965,17 @@ int main(int argc, char** argv) {
             auto list = yard_list();
             if (!list.empty()) yard_pos = (yard_pos + (action == "next_part" ? 1 : list.size() - 1)) % list.size();
             yard_show();
+        } else if (action == "put_car_in_lot") {
+            put_in_lot();
+        } else if (action == "place_bid") {
+            place_bid();
+        } else if (action == "skip_car") {
+            skip_car();
+        } else if ((action == "next_car" || action == "prev_car") && mech()) {
+            auto lot = mech()->lot_cars();
+            if (!lot.empty()) lot_pos = (lot_pos + (action == "next_car" ? 1 : lot.size() - 1)) % lot.size();
+            lot_show();
+            if (car_gpu) place_car();
         } else if (action == "get_a_job") {
             get_job();
         } else if (action == "impact_wrench") {
@@ -750,6 +1009,7 @@ int main(int argc, char** argv) {
         catalog_answer(purpose, button);
         job_answer(purpose, button);
         yard_answer(purpose, button);
+        lot_answer(purpose, button);
         int slot = signin.answer(dlg, button);
         signin.update_buttons(ui);
         if (slot >= 0) sign_in(slot);
@@ -815,6 +1075,10 @@ int main(int argc, char** argv) {
                                               "yard:" + std::to_string(yard_pos));
             }
         }
+        if (a.empty() && ui.current_name() == "carlot" && mech() && car_state && in_view3d(p)) {
+            dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Car Lot", "Do you want to move this " + car_def.name +
+                                      " into your Workshop?", "lot:" + std::to_string(lot_pos));
+        }
         if (a.empty() && ui.current_name() == "catalog" && car_state) {
             if (const gh::PartDef* d = catalog.at(car_def, p.x, p.y))
                 dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Buy Part", "This " + d->name + " will cost you $" +
@@ -836,7 +1100,7 @@ int main(int argc, char** argv) {
     Uint64 last_tick = SDL_GetTicks(), time_ms = 0;
 
     for (int n = 0; running; ++n) {
-        if (!dlg.open() && ui.current_name() == "workshop") check_job();
+        if (!dlg.open() && ui.current_name() == "workshop") { check_job(); check_complete(); }
         {   // While on a job, only the customer's allowed tabs work; Get A Job opens Job Help.
             const gh::Mechanic* m = mech();
             const gh::Job* j = m ? gh::find_job(jobs, m->job) : nullptr;
@@ -859,6 +1123,16 @@ int main(int argc, char** argv) {
                 ++m->work_time;
                 if (gh::OwnedCar* c = m->workshop_car(); c && ui.current_name() == "workshop") ++c->repair_time;
             }
+        }
+        if (ui.current_name() == "auction" && auction.open() && !dlg.open()) {
+            auction.tick(float(now - last_tick) / 1000.0f, rnd);
+            if (auction.price() != auction_last_price) {  // someone on the floor bid
+                static const char* calls[] = {"bid1", "bid4", "bid6", "bid7", "bid8", "bid9", "bida", "bidd", "bide", "bidf"};
+                if (!auction.player_high())
+                    sounds.play(std::string("sound/Sound16/auction/") + calls[size_t(SDL_rand(10))] + ".wav");
+                auction_last_price = auction.price();
+            }
+            if (!auction.open()) auction_closed();
         }
         last_tick = now;
         SDL_Event ev;
@@ -964,7 +1238,7 @@ int main(int argc, char** argv) {
             SDL_GetCurrentRenderOutputSize(ren, &ow, &oh);
             float scale = std::min(ow / 640.0f, oh / 480.0f);
             const float grey[4] = {0.30f, 0.29f, 0.30f, 1}, black[4] = {0, 0, 0, 1};
-            const float* bg = in_yard ? black : grey;
+            const float* bg = in_yard || ui.current_name() == "auction" ? black : grey;
             std::vector<gh::Renderer3D::Item> items(1);
             items[0].model = car_gpu;
             items[0].transform = car_place;
@@ -1079,6 +1353,46 @@ int main(int argc, char** argv) {
             }
             std::string pg = std::to_string(catalog.spread + 1) + " / " + std::to_string(catalog.spreads(car_def));
             fonts.tiny_black.draw(draw, pg, 320 - float(fonts.tiny_black.width(pg)) / 2, 440);
+        }
+        if (ui.current_name() == "auction" && mech()) {
+            // Current Bid / Asking Price / Your Bid boxes, and the time left before the hammer falls.
+            auto box = [&](const std::string& t, float y) {
+                fonts.cash.draw(draw, t, 625 - float(fonts.cash.width(t)), y);
+            };
+            if (auction.open() || auction.has_bids()) {
+                box(std::to_string(auction.price()), 128);
+                if (auction.mode() == gh::Auction::Mode::buying) box(std::to_string(auction.asking()), 210);
+                if (auction_my_bid > 0) box(std::to_string(auction_my_bid), 287);
+            }
+            if (auction.open()) {
+                float left = std::clamp(auction.time_left() / gh::Auction::kGoing, 0.0f, 1.0f);
+                // The clock on the auctioneer's stand: 16 faces of 23x23, the hand going round as time runs out.
+                if (SDL_Texture* t = draw.image("gfx/Gfx24/overlays/timer.png")) {
+                    float tw = 0, th = 0;  // the upscaled art is bigger than 368x23
+                    SDL_GetTextureSize(t, &tw, &th);
+                    int face = std::clamp(int((1 - left) * 16), 0, 15);
+                    SDL_FRect src{tw * float(face) / 16, 0, tw / 16, th}, dst{266, 294, 23, 23};
+                    SDL_RenderTexture(ren, t, &src, &dst);
+                }
+            }
+            std::string line = auction.mode() == gh::Auction::Mode::selling ? "Your " + car_def.name + " is on the block."
+                                                                             : car_state ? car_def.name : std::string();
+            if (!line.empty()) font_std.draw(draw, font_std.fit(line, v3.w - 16), float(v3.x) + 8, float(v3.y) + 6);
+            if (!auction_note.empty()) font_tiny.draw(draw, font_tiny.fit(auction_note, v3.w - 16), float(v3.x) + 8, float(v3.y) + 26);
+        }
+        if (ui.current_name() == "carlot" && mech()) {
+            auto lot = mech()->lot_cars();
+            std::string line = lot.empty() ? "Your Car Lot is empty." : car_def.name + "   " + std::to_string(lot_pos + 1) +
+                               " of " + std::to_string(lot.size());
+            font_std.draw(draw, font_std.fit(line, v3.w - 16), float(v3.x) + 8, float(v3.y) + 6);
+            if (!lot.empty() && lot_pos < lot.size()) {  // Number, Orig Cost, Repair Time, Repair Cost boxes
+                const gh::OwnedCar& c = *lot[lot_pos];
+                const std::string cells[4] = {std::to_string(c.career_num), "$" + money(c.purchase_cost),
+                                              gh::format_time(c.repair_time), "$" + money(c.repair_cost)};
+                const float centers[4] = {108, 245, 383, 521};
+                for (int i = 0; i < 4; ++i)
+                    font_std.draw(draw, cells[i], centers[i] - float(font_std.width(cells[i])) / 2, 428);
+            }
         }
         if (ui.current_name() != "signin" && ui.current_name() != "credits") {
             if (gh::Mechanic* m = mech()) {

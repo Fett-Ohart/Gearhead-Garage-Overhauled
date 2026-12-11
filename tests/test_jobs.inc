@@ -68,3 +68,29 @@ TEST(junkyard_stock_and_prices) {
     }
     CHECK(total == n);
 }
+
+#include "auction.h"
+
+TEST(auction_bidding) {
+    CHECK(gh::round5(123.0f) == 120 && gh::round5(126.0f) == 125 && gh::round5(129.9f) == 125 && gh::round5(130) == 130);
+    gh::Auction a;
+    float r = 0.5f;
+    auto rnd = [&] { return r; };
+    a.start(gh::Auction::Mode::buying, 2000, rnd);
+    CHECK(a.open() && a.price() == 400 && a.asking() == 480 && !a.has_bids());
+    CHECK(a.player_bid() && a.player_high() && a.price() == 480);
+    CHECK(!a.player_bid());  // already highest
+    // The floor bids up to its limits (here 2000 * 0.725), then the hammer falls.
+    for (int i = 0; i < 2000 && a.open(); ++i) a.tick(0.25f, rnd);
+    CHECK(!a.open() && a.has_bids() && !a.player_high());
+    CHECK(a.price() <= 1450 && a.price() > 1200);
+    CHECK(a.price() % 5 == 0);
+    CHECK(!a.player_bid());  // closed
+    // Selling: the player can't bid, the floor pays more for a good car.
+    gh::Auction s;
+    s.start(gh::Auction::Mode::selling, 2000, rnd);
+    CHECK(!s.player_bid());
+    for (int i = 0; i < 2000 && s.open(); ++i) s.tick(0.25f, rnd);
+    CHECK(s.price() > 1600 && s.price() <= 1900);
+    CHECK(s.override_fee() == gh::round5(float(s.price()) * 0.05f));
+}

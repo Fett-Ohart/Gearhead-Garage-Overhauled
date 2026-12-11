@@ -37,6 +37,13 @@ int Mechanic::own_car_count() const {
     return n;
 }
 
+std::vector<OwnedCar*> Mechanic::lot_cars() {
+    std::vector<OwnedCar*> out;
+    for (auto& c : cars)
+        if (!c.job_car && !c.in_workshop) out.push_back(&c);
+    return out;
+}
+
 PartsBank& Mechanic::bank(int car_id) {
     for (auto& b : banks)
         if (b.car_id == car_id) return b;
@@ -132,7 +139,7 @@ json Mechanic::to_json() const {
     for (const auto& c : cars)
         j["cars"].push_back({{"car", c.car_id}, {"in_workshop", c.in_workshop}, {"repair_time", c.repair_time},
                              {"repair_cost", c.repair_cost}, {"purchase_cost", c.purchase_cost},
-                             {"career_num", c.career_num}, {"paint", c.paint}, {"job_car", c.job_car},
+                             {"career_num", c.career_num}, {"paint", c.paint}, {"job_car", c.job_car}, {"complete_shown", c.complete_shown},
                              {"parts", parts_json(c.parts)}});
     j["decals"] = decals;
     return j;
@@ -174,6 +181,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 o.career_num = c.value("career_num", 0);
                 o.paint = c.value("paint", 0);
                 o.job_car = c.value("job_car", false);
+                o.complete_shown = c.value("complete_shown", false);
                 o.parts = parts_from(c, "parts");
                 m.cars.push_back(std::move(o));
             }

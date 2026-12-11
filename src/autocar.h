@@ -24,6 +24,8 @@ struct FittedPart {
 float part_value(const PartDef& d, int condition, float wiggle);
 float repair_cost(const PartDef& d, int condition, float wiggle);  // half of what perfect would add
 float junk_value(const PartDef& d, int condition, float wiggle);   // what the junkyard pays
+class Auto;
+float car_value(const Auto& car);  // what its fitted parts are worth together (the auction's guide)
 inline uint32_t all_bolts(const PartDef& d) {
     size_t n = d.bolts.size() < 32 ? d.bolts.size() : 32;
     return n == 32 ? 0xffffffffu : (1u << n) - 1u;

@@ -153,4 +153,11 @@ float junk_value(const PartDef& d, int condition, float wiggle) {
     return v < 0 ? 0 : v;
 }
 
+float car_value(const Auto& car) {
+    float v = 0;
+    for (const auto& f : car.fitted())
+        if (const PartDef* d = car.def().part(f.id)) v += part_value(*d, f.condition, f.wiggle);
+    return v;
+}
+
 }  // namespace gh
