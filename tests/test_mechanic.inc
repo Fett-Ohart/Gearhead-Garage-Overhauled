@@ -190,3 +190,33 @@ TEST(time_in_words_like_the_original) {
     CHECK(gh::format_time_words(2 * 3600 + 5 * 60 + 9) == "2 hours and 5 minutes and 9 seconds");
     CHECK(gh::format_time_words(3600 + 2) == "1 hour and 2 seconds");
 }
+
+// A player folder whose name isn't plain ASCII (accents, a non-Latin user name) must work the same; on Windows
+// std::filesystem would read a plain std::string in the system code page, so the game goes through gh::u8path.
+TEST(non_ascii_folder_names) {
+    const std::string base = gh::u8str(std::filesystem::temp_directory_path()) + "/gh_u8_test_Jos\xC3\xA9_\xD0\x96";
+    std::filesystem::remove_all(gh::u8path(base));
+    const std::string user = gh::find_userdir(base + "/userdata");
+    CHECK(user == base + "/userdata");
+    CHECK(std::filesystem::is_directory(gh::u8path(user)));
+    gh::Settings s;
+    s.width = 1024;
+    CHECK(s.save(user + "/settings.ini"));
+    gh::Settings back;
+    CHECK(back.load(user + "/settings.ini"));
+    CHECK(back.width == 1024);
+    {
+        gh::Roster r(gh::u8path(user) / "mechanics");
+        CHECK(r.create(0, "Rene") != nullptr);
+    }
+    gh::Roster again(gh::u8path(user) / "mechanics");
+    again.load();
+    CHECK(again.at(0).has_value() && again.at(0)->name == "Rene");
+    const std::string shot_dir = user + "/SnapShots/Ren\xC3\xA9";
+    std::filesystem::create_directories(gh::u8path(shot_dir));
+    CHECK(gh::u8path(gh::free_snapshot_name(shot_dir)) == gh::u8path(shot_dir) / "000.png");
+    CHECK(gh::start_log_file(user + "/gearhead.log"));
+    gh::stop_log_file();
+    CHECK(std::filesystem::is_regular_file(gh::u8path(user + "/gearhead.log")));
+    std::filesystem::remove_all(gh::u8path(base));
+}

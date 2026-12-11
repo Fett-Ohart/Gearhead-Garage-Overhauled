@@ -1,4 +1,5 @@
 #include "settings.h"
+#include "u8path.h"
 
 #include <SDL3/SDL.h>
 
@@ -32,7 +33,7 @@ std::string exe_dir() {
 // The folder the player sees the game in: beside the .AppImage file when run as one (the program itself sits
 // in a read-only mount then), otherwise beside the program.
 std::string home_dir() {
-    if (const char* ai = SDL_getenv("APPIMAGE"); ai && *ai) return fs::path(ai).parent_path().string();
+    if (const char* ai = SDL_getenv("APPIMAGE"); ai && *ai) return u8str(u8path(ai).parent_path());
     return exe_dir();
 }
 }  // namespace
@@ -97,7 +98,7 @@ std::string Settings::to_text() const {
 }
 
 bool Settings::load(const std::string& path, std::vector<std::string>* problems) {
-    std::ifstream f(path);
+    std::ifstream f(u8path(path));
     if (!f) return false;
     std::stringstream ss;
     ss << f.rdbuf();
@@ -108,13 +109,13 @@ bool Settings::load(const std::string& path, std::vector<std::string>* problems)
 bool Settings::save(const std::string& path) const {
     std::string tmp = path + ".tmp";
     {
-        std::ofstream f(tmp, std::ios::trunc);
+        std::ofstream f(u8path(tmp), std::ios::trunc);
         if (!f) return false;
         f << to_text();
         if (!f) return false;
     }
     std::error_code ec;
-    fs::rename(tmp, path, ec);  // replace in one step so a crash never leaves half a file
+    fs::rename(u8path(tmp), u8path(path), ec);  // replace in one step so a crash never leaves half a file
     return !ec;
 }
 
@@ -127,11 +128,11 @@ void Settings::apply(const Options& o) {
 std::string find_userdir(const std::string& override_dir) {
     std::error_code ec;
     if (!override_dir.empty()) {
-        fs::create_directories(override_dir, ec);
-        return fs::is_directory(override_dir, ec) ? override_dir : "";
+        fs::create_directories(u8path(override_dir), ec);
+        return fs::is_directory(u8path(override_dir), ec) ? override_dir : "";
     }
-    fs::path portable = fs::path(home_dir()) / "userdata";
-    if (fs::is_directory(portable, ec)) return portable.string();
+    fs::path portable = u8path(home_dir()) / "userdata";
+    if (fs::is_directory(portable, ec)) return u8str(portable);
     char* pref = SDL_GetPrefPath("gearhead-rebuild", "Gearhead Garage");
     if (!pref) return "";
     std::string out = pref;
@@ -142,15 +143,15 @@ std::string find_userdir(const std::string& override_dir) {
 std::string find_assets(const std::string& override_dir) {
     std::error_code ec;
     std::vector<fs::path> tries;
-    if (!override_dir.empty()) tries.push_back(override_dir);
-    fs::path exe = exe_dir();
-    tries.push_back(fs::path(home_dir()) / "assets");
+    if (!override_dir.empty()) tries.push_back(u8path(override_dir));
+    fs::path exe = u8path(exe_dir());
+    tries.push_back(u8path(home_dir()) / "assets");
     tries.push_back(exe / "assets");
     tries.push_back(exe / ".." / "assets");
     tries.push_back("assets/out");
     tries.push_back("assets");
     for (auto& t : tries)
-        if (fs::is_regular_file(t / "MANIFEST.txt", ec)) return t.lexically_normal().string();
+        if (fs::is_regular_file(t / "MANIFEST.txt", ec)) return u8str(t.lexically_normal());
     return override_dir.empty() ? "assets" : override_dir;
 }
 
@@ -159,8 +160,8 @@ std::string free_snapshot_name(const std::string& dir) {
     for (int n = 0; n < 1000; ++n) {
         char name[16];
         SDL_snprintf(name, sizeof name, "%03d.png", n);
-        fs::path p = fs::path(dir) / name;
-        if (!fs::exists(p, ec)) return p.string();
+        fs::path p = u8path(dir) / name;
+        if (!fs::exists(p, ec)) return u8str(p);
     }
     return "";
 }

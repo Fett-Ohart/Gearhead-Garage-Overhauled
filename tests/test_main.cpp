@@ -1,4 +1,5 @@
 #include "check.h"
+#include "u8path.h"
 #include "test_options.inc"
 #include "test_assets.inc"
 #include "test_draw2d.inc"

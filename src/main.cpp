@@ -41,6 +41,7 @@
 #include "scene.h"
 #include "logfile.h"
 #include "settings.h"
+#include "u8path.h"
 #include "ui.h"
 
 namespace {
@@ -300,7 +301,7 @@ int main(int argc, char** argv) {
         if (id != gh::kRandomJobId) return gh::find_job(jobs, id);
         return random_job ? &*random_job : job_offer ? &*job_offer : nullptr;
     };
-    gh::Roster roster(std::filesystem::path(userdir.empty() ? "." : userdir) / "mechanics");
+    gh::Roster roster(gh::u8path(userdir.empty() ? "." : userdir) / "mechanics");
     roster.load();
     gh::SignIn signin(roster);
     signin.update_buttons(ui);
@@ -332,12 +333,12 @@ int main(int argc, char** argv) {
     // Each owned car's paint texture: mechanics/paint/<row>-<car number>.png (the customer's car: <row>-job.png).
     auto paint_path = [&](const gh::OwnedCar& c) {
         gh::Mechanic* m = mech();
-        auto dir = std::filesystem::path(userdir.empty() ? "." : userdir) / "mechanics" / "paint";
-        return (dir / (std::to_string(m ? m->slot : 0) + "-" + (c.job_car ? std::string("job") : std::to_string(c.career_num)) + ".png")).string();
+        auto dir = gh::u8path(userdir.empty() ? "." : userdir) / "mechanics" / "paint";
+        return gh::u8str(dir / (std::to_string(m ? m->slot : 0) + "-" + (c.job_car ? std::string("job") : std::to_string(c.career_num)) + ".png"));
     };
     auto save_paint_for = [&](const gh::OwnedCar& c) {
         std::error_code ec;
-        std::filesystem::create_directories(std::filesystem::path(paint_path(c)).parent_path(), ec);
+        std::filesystem::create_directories(gh::u8path(paint_path(c)).parent_path(), ec);
         if (!paint_tex.save(paint_path(c))) SDL_Log("paint: can't save %s", paint_path(c).c_str());
     };
     auto save_mech_raw = [&]() {  // writes the save as it stands (no copying from the workshop)
@@ -732,7 +733,7 @@ int main(int argc, char** argv) {
             random_job = std::move(copy);
             job_offer.reset();
         }
-        { std::error_code ec; std::filesystem::remove(paint_path(c), ec); }  // the customer's own paint, not the last one's
+        { std::error_code ec; std::filesystem::remove(gh::u8path(paint_path(c)), ec); }  // the customer's own paint, not the last one's
         m->job = j.id;
         job_hint = 0;
         save_mech_raw();
@@ -2013,10 +2014,10 @@ int main(int argc, char** argv) {
                     SDL_DestroyTexture(frame);
                     std::string who = mech() ? mech()->name : "Shots";
                     for (char& c : who) if (c == '/' || c == '\\' || c == ':' || c == '.') c = '_';
-                    std::filesystem::path dir = std::filesystem::path(userdir.empty() ? "." : userdir) / "SnapShots" / who;
+                    std::filesystem::path dir = gh::u8path(userdir.empty() ? "." : userdir) / "SnapShots" / gh::u8path(who);
                     std::error_code ec;
                     std::filesystem::create_directories(dir, ec);
-                    std::string file = gh::free_snapshot_name(dir.string());
+                    std::string file = gh::free_snapshot_name(gh::u8str(dir));
                     if (pix && !file.empty() && SDL_SavePNG(pix, file.c_str())) SDL_Log("photo saved: %s", file.c_str());
                     else SDL_Log("photo not saved: %s", SDL_GetError());
                     if (pix) SDL_DestroySurface(pix);

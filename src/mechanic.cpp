@@ -9,6 +9,7 @@
 
 #include "skill.h"
 #include "tags.h"
+#include "u8path.h"
 
 namespace gh {
 
@@ -345,15 +346,16 @@ bool Roster::save(const Mechanic& m) const {
     std::error_code ec;
     std::filesystem::create_directories(dir_, ec);
     const auto path = file(m.slot);
-    const auto tmp = path.string() + ".tmp";
+    auto tmp = path;
+    tmp += ".tmp";
     {
         std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
-        if (!f) { error_ = "can't write " + tmp; return false; }
+        if (!f) { error_ = "can't write " + u8str(tmp); return false; }
         f << m.to_json().dump(1);
-        if (!f) { error_ = "can't write " + tmp; return false; }
+        if (!f) { error_ = "can't write " + u8str(tmp); return false; }
     }
     std::filesystem::rename(tmp, path, ec);  // replace in one step, so a crash never leaves half a save
-    if (ec) { error_ = "can't save " + path.string() + ": " + ec.message(); return false; }
+    if (ec) { error_ = "can't save " + u8str(path) + ": " + ec.message(); return false; }
     return true;
 }
 

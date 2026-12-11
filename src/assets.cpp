@@ -1,4 +1,5 @@
 #include "assets.h"
+#include "u8path.h"
 
 #include <SDL3/SDL.h>
 
@@ -21,7 +22,7 @@ namespace gh {
 bool AssetPack::open(const std::string& root) {
     root_ = root;
     manifest_.clear();
-    std::ifstream m(fs::path(root) / "MANIFEST.txt");
+    std::ifstream m(u8path(root) / "MANIFEST.txt");
     if (!m) {
         error_ = "no MANIFEST.txt in '" + root + "' (build it with tools/build_assets.py)";
         return false;
@@ -36,15 +37,15 @@ bool AssetPack::open(const std::string& root) {
     return true;
 }
 
-std::string AssetPack::full(const std::string& rel) const { return (fs::path(root_) / fs::path(rel)).string(); }
+std::string AssetPack::full(const std::string& rel) const { return u8str(u8path(root_) / u8path(rel)); }
 
 bool AssetPack::exists(const std::string& rel) const {
     std::error_code ec;
-    return fs::is_regular_file(full(rel), ec);
+    return fs::is_regular_file(u8path(full(rel)), ec);
 }
 
 std::optional<std::vector<uint8_t>> AssetPack::read_bytes(const std::string& rel) const {
-    std::ifstream f(full(rel), std::ios::binary);
+    std::ifstream f(u8path(full(rel)), std::ios::binary);
     if (!f) { error_ = "cannot open " + rel; return std::nullopt; }
     std::vector<uint8_t> d((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
     return d;
@@ -103,7 +104,7 @@ std::optional<Sound> AssetPack::load_sound(const std::string& rel) const {
 std::vector<std::string> AssetPack::list(const std::string& rel_dir) const {
     std::vector<std::string> out;
     std::error_code ec;
-    for (auto& e : fs::directory_iterator(full(rel_dir), ec)) out.push_back(e.path().filename().string());
+    for (auto& e : fs::directory_iterator(u8path(full(rel_dir)), ec)) out.push_back(u8str(e.path().filename()));
     std::sort(out.begin(), out.end());
     return out;
 }
