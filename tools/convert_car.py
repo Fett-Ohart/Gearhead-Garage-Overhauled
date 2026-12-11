@@ -196,7 +196,11 @@ def convert(path, out):
             'images': images, 'textures': [{'source': i} for i in range(len(images))]}
     open(os.path.join(out, base + '.bin'), 'wb').write(binbuf)
     json.dump(_strict(gltf), allow_nan=False, fp=open(os.path.join(out, base + '.gltf'), 'w'))
-    info = {'name': name, 'source': os.path.basename(path), 'textures': textures, 'materials': materials,
+    head = {t: to_py(d, t, ty, pp, l) for t, ty, pp, l in items if t in (200, 207, 208, 209, 210)}
+    info = {'name': name, 'id': head.get(200, -1), 'min_skill': head.get(210, 0),
+            'sounds': {k: head[t] for k, t in (('no_starter', 207), ('false_start', 208), ('ignition', 209))
+                       if isinstance(head.get(t), str)},
+            'source': os.path.basename(path), 'textures': textures, 'materials': materials,
             'meshes': [{'name': m['name'], 'kind': m['kind'], 'node_index': m['node_index'],
                         'vertices': len(m['verts']), 'faces': len(m['faces'])} for m in meshes],
             'parts': parts}

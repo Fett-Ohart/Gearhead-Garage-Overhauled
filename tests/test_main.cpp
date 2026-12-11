@@ -12,5 +12,6 @@
 #include "test_paint.inc"
 #include "test_autocar.inc"
 #include "test_workshop.inc"
+#include "test_mechanic.inc"
 
 int main() { return check::run_all(); }

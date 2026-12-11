@@ -34,6 +34,8 @@ bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, 
     out = CarDef{};
     out.folder = folder;
     out.name = j->value("name", folder);
+    out.id = j->value("id", -1);
+    out.min_skill = j->value("min_skill", 0);
     for (const auto& p : (*j)["parts"]) {
         if (!p.is_object() || !p.contains("record") || !p["record"].is_array()) continue;
         PartDef d;
@@ -73,6 +75,28 @@ bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, 
         return false;
     }
     return true;
+}
+
+std::vector<CarInfo> list_cars(const AssetPack& pack) {
+    std::vector<CarInfo> out;
+    auto j = pack.load_json("cars/index.json");
+    if (!j || !j->is_array()) return out;
+    for (const auto& e : *j) {
+        if (!e.is_object()) continue;
+        CarInfo c;
+        c.folder = e.value("folder", std::string());
+        c.name = e.value("name", c.folder);
+        c.id = e.value("id", -1);
+        c.min_skill = e.value("min_skill", 0);
+        if (!c.folder.empty()) out.push_back(std::move(c));
+    }
+    return out;
+}
+
+const CarInfo* find_car(const std::vector<CarInfo>& cars, int id) {
+    for (const auto& c : cars)
+        if (c.id == id) return &c;
+    return nullptr;
 }
 
 }  // namespace gh

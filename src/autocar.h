@@ -14,6 +14,7 @@ struct FittedPart {
     int id = -1;
     int condition = 3;   // 0 worst .. 3 best (the original's grades)
     bool bolted = true;  // bolts still in (the Impact Wrench takes them out)
+    float wiggle = 0;    // price offset of this part, -0.1 .. 0.1 (0x43dde0)
 };
 
 // Answer of a fit or removal check, like the original's result codes.
@@ -39,7 +40,7 @@ public:
 
     FitCheck can_attach(int id) const;   // original 0x4431cc
     FitCheck can_remove(int id) const;   // original 0x443344
-    bool attach(int id, int condition);  // fits the part if can_attach allows it
+    bool attach(int id, int condition, float wiggle = 0);  // fits the part if can_attach allows it
     bool remove(int id);                 // takes it off if can_remove allows it
 
     // Builds a fresh car the way the original does for the car lot, auction and jobs (0x443628):
@@ -48,6 +49,9 @@ public:
     void random_fill(const SkillLevel& skill, const Random& rnd);
     // Every stock part fitted in its first-listed form, all in the given condition.
     void fill_stock(int condition = 3);
+
+    // Puts back a saved set of fitted parts as they were (no fit checks; unknown ids are dropped).
+    void set_fitted(std::vector<FittedPart> parts);
 
     // Mesh nodes of parts that are not fitted (to hide when drawing).
     std::vector<std::string> hidden_nodes() const;

@@ -31,9 +31,19 @@ struct PartDef {
 struct CarDef {
     std::string folder;             // folder in the pack, e.g. "Mustang"
     std::string name;               // CD_NAME
+    int id = -1;                    // CD_ID: the number saves use for this model
+    int min_skill = 0;              // CD_MINSKILL: skill level needed before it shows up for sale
     std::vector<PartDef> parts;     // in file order (the order the game shuffles from)
     const PartDef* part(int id) const;
 };
+
+// One line of cars/index.json: enough to list the cars without opening each one.
+struct CarInfo {
+    std::string folder, name;
+    int id = -1, min_skill = 0;
+};
+std::vector<CarInfo> list_cars(const AssetPack& pack);
+const CarInfo* find_car(const std::vector<CarInfo>& cars, int id);
 
 // Reads cars/<folder>/car.json. Returns false and sets error on failure.
 bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, std::string& error);

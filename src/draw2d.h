@@ -14,6 +14,10 @@ namespace gh {
 
 enum class ScaleMode { Sharp, Smooth, Pixel };  // Sharp = crisp pixel-art scaling (default)
 
+// Which colour of an image is see-through: none, pure black (pointers, overlays), or the colour of its
+// top-left pixel, faded by distance (fonts with dark letters on a light strip).
+enum class Key { none, black, corner };
+
 class Draw2D {
 public:
     static constexpr int kWidth = 640, kHeight = 480;  // the original game's screen size
@@ -32,11 +36,17 @@ public:
     void begin_frame();
     // Draws an image from the pack with its top-left corner at (x, y) in 640x480 coordinates.
     // key_black: treat pure black as transparent (the original pointers and overlays use it).
-    bool draw(const std::string& rel, float x, float y, bool key_black = false);
+    bool draw(const std::string& rel, float x, float y, bool key_black = false) {
+        return draw(rel, x, y, key_black ? Key::black : Key::none);
+    }
+    bool draw(const std::string& rel, float x, float y, Key key);
     // Draws part of an image: src rectangle in image pixels, placed at (x, y).
-    bool draw_part(const std::string& rel, SDL_FRect src, float x, float y, bool key_black = false);
+    bool draw_part(const std::string& rel, SDL_FRect src, float x, float y, bool key_black = false) {
+        return draw_part(rel, src, x, y, key_black ? Key::black : Key::none);
+    }
+    bool draw_part(const std::string& rel, SDL_FRect src, float x, float y, Key key);
     // The loaded texture of an image (upscaled one when that's on), or nullptr; owned by Draw2D.
-    SDL_Texture* image(const std::string& rel) { return texture(rel, false).t; }
+    SDL_Texture* image(const std::string& rel) { return texture(rel, Key::none).t; }
     void end_frame();
 
     // Converts a window pixel position to 640x480 coordinates (outside the view gives values outside 0..639/479).
@@ -48,7 +58,7 @@ private:
         SDL_Texture* t = nullptr;
         float scale = 1;  // texture pixels per original pixel
     };
-    Tex texture(const std::string& rel, bool key_black);
+    Tex texture(const std::string& rel, Key key);
     SDL_Renderer* r_;
     bool upscaled_ = false;
     const AssetPack& pack_;

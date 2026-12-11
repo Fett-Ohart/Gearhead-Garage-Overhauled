@@ -23,6 +23,17 @@ for s in srcs:
     except Exception as ex:
         report.append({'file': os.path.basename(s), 'error': f'{type(ex).__name__}: {ex}'})
 json.dump(report, open(os.path.join(out, 'report.json'), 'w'), indent=1)
+# A short list of every car (folder, name, CD_ID, minimum skill) so the game needn't open each car.json.
+index = []
+for r in report:
+    if 'error' in r: continue
+    folder = os.path.splitext(r['file'])[0]
+    j = json.load(open(os.path.join(out, folder, 'car.json')))
+    index.append({'folder': folder, 'name': j['name'], 'id': j.get('id', -1), 'min_skill': j.get('min_skill', 0)})
+if os.path.exists(os.path.join(out, 'index.json')) and len(srcs) < 2:
+    pass  # a single-car run doesn't replace the full list
+else:
+    json.dump(index, open(os.path.join(out, 'index.json'), 'w'), indent=1)
 ok = sum('error' not in r for r in report)
 print(f'{ok} of {len(report)} cars converted')
 for r in report:

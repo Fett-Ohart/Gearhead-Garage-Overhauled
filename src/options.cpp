@@ -50,6 +50,8 @@ Options parse_options(const std::vector<std::string>& args) {
             if (!value(o.car)) break;
         } else if (a == "--clicks") {
             if (!value(o.clicks)) break;
+        } else if (a == "--type") {
+            if (!value(o.type)) break;
         } else if (a == "--pointer") {
             if (!value(v)) break;
             auto c = v.find(',');

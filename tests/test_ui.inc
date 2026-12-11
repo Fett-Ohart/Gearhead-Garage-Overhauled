@@ -44,17 +44,18 @@ TEST(ui_release_outside_cancels) {
 TEST(ui_disabled_and_groups) {
     gh::Ui ui;
     if (!load_ui(ui)) { CHECK(false); return; }
-    // Sign-in: Delete is disabled, New enters the workshop.
-    gh::Button* del = ui.find("delete_mechanic");
+    // Sign-in: Delete starts disabled, New on the first row asks for a name.
+    gh::Button* del = ui.find("delete_mechanic_0");
     CHECK(del && del->disabled && ui.state(*del) == 2);
     if (!del) return;
     ui.mouse_down(float(del->rect.x + 2), float(del->rect.y + 2));
     CHECK(ui.mouse_up(float(del->rect.x + 2), float(del->rect.y + 2)).empty());
-    gh::Button* nw = ui.find("new_mechanic");
+    gh::Button* nw = ui.find("new_mechanic_0");
     CHECK(nw != nullptr);
     if (!nw) return;
     ui.mouse_down(float(nw->rect.x + 2), float(nw->rect.y + 2));
-    CHECK(ui.mouse_up(float(nw->rect.x + 2), float(nw->rect.y + 2)) == "goto:workshop");
+    CHECK(ui.mouse_up(float(nw->rect.x + 2), float(nw->rect.y + 2)) == "new_mechanic:0");
+    CHECK(ui.find("new_mechanic_9") && ui.find("new_mechanic_9")->rect.y == 162 + 9 * 24);
     // Workshop view tabs: first starts selected; clicking another moves the selection.
     ui.show("workshop");
     CHECK(ui.find("view_complete")->selected);

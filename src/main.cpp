@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
 #include <memory>
 #include <map>
 #include <optional>
@@ -19,6 +20,9 @@
 #include "model.h"
 #include "options.h"
 #include "autocar.h"
+#include "dialog.h"
+#include "mechanic.h"
+#include "signin.h"
 #include "font.h"
 #include "paint.h"
 #include "pick.h"
@@ -205,12 +209,14 @@ int main(int argc, char** argv) {
     // Paint: each car shown gets a random colour from the game's paint chart (--paint N fixes it for checks).
     const std::vector<gh::Rgb> paint_colors = gh::load_paint_colors(pack);
     float car_paint[4] = {0, 0, 0, 0};
+    int car_paint_index = 0;
     auto new_paint = [&]() {
         if (paint_colors.empty()) return;
         size_t i = opt.paint >= 0 ? size_t(opt.paint) % paint_colors.size()
                                   : gh::pick_paint(paint_colors.size(), SDL_randf());
         car_paint[0] = paint_colors[i][0]; car_paint[1] = paint_colors[i][1]; car_paint[2] = paint_colors[i][2];
         car_paint[3] = 1;
+        car_paint_index = int(i);
     };
     // Workshop: taking parts off and putting them back.
     gh::Workshop shop;
@@ -248,6 +254,80 @@ int main(int argc, char** argv) {
         SDL_Log("car: %s (%zu triangles)", car.name.c_str(), car.vertices.size() / 3);
         return true;
     };
+    // Mechanics: the sign-in roster, the one signed in, and pop-up boxes.
+    const std::vector<gh::CarInfo> car_infos = gh::list_cars(pack);
+    gh::Roster roster(std::filesystem::path(userdir.empty() ? "." : userdir) / "mechanics");
+    roster.load();
+    gh::SignIn signin(roster);
+    signin.update_buttons(ui);
+    gh::Dialog dlg;
+    int mech_slot = -1;
+    auto mech = [&]() -> gh::Mechanic* { return mech_slot >= 0 && roster.at(mech_slot) ? &*roster.at(mech_slot) : nullptr; };
+    // Copies the workshop car and parts bin back into the mechanic and writes the save.
+    auto save_mech = [&]() {
+        gh::Mechanic* m = mech();
+        if (!m) return;
+        if (gh::OwnedCar* c = m->workshop_car(); c && car_state && car_def.id == c->car_id) {
+            c->parts.clear();
+            for (const auto& f : car_state->fitted()) c->parts.push_back({f.id, c->car_id, f.condition, f.wiggle, f.bolted});
+            c->paint = car_paint_index;
+            auto& bank = m->bank(c->car_id);
+            bank.bin.clear();
+            for (const auto& f : shop.bin) bank.bin.push_back({f.id, c->car_id, f.condition, f.wiggle, true});
+        }
+        if (!roster.save(*m)) SDL_Log("save: %s", roster.error().c_str());
+    };
+    // Shows the skill-up message when the mechanic has just moved up a level.
+    auto check_skill = [&]() {
+        gh::Mechanic* m = mech();
+        if (!m) return;
+        if (auto msg = m->check_skill_advance()) {
+            dlg = gh::Dialog::message(gh::Dialog::Style::game, "Skill Advance", *msg);
+            save_mech();
+        }
+    };
+    // Puts the mechanic's workshop car (or nothing) on the floor.
+    auto show_mech_car = [&]() {
+        gh::Mechanic* m = mech();
+        gh::OwnedCar* c = m ? m->workshop_car() : nullptr;
+        const gh::CarInfo* info = c ? gh::find_car(car_infos, c->car_id) : nullptr;
+        if (!info || !r3d.ok() || !load_car(info->folder)) {
+            car_gpu.reset();
+            car_state.reset();
+            car_hidden.clear();
+            shop.bin.clear();
+            return;
+        }
+        std::vector<gh::FittedPart> parts;
+        for (const auto& p : c->parts) parts.push_back({p.id, p.condition, p.bolted, p.wiggle});
+        car_state->set_fitted(parts);
+        shop.bin.clear();
+        for (const auto& p : m->bank(c->car_id).bin) shop.bin.push_back({p.id, p.condition, true, p.wiggle});
+        if (!paint_colors.empty()) {
+            car_paint_index = c->paint % int(paint_colors.size());
+            const auto& col = paint_colors[size_t(car_paint_index)];
+            car_paint[0] = col[0]; car_paint[1] = col[1]; car_paint[2] = col[2]; car_paint[3] = 1;
+        }
+        refresh_hidden();
+    };
+    auto sign_in = [&](int slot) {
+        mech_slot = slot;
+        gh::Mechanic* m = mech();
+        if (!m) { mech_slot = -1; return; }
+        SDL_Log("mechanic: %s signed in (%s, %s)", m->name.c_str(), gh::skill_level(m->skill).name,
+                gh::format_cash(m->cash).c_str());
+        show_mech_car();
+        ui.show("workshop");
+        set_scene(ui.current().scene);
+        if (car_gpu) place_car();
+        check_skill();
+    };
+    auto sign_out = [&]() {
+        save_mech();
+        mech_slot = -1;
+        signin.update_buttons(ui);
+    };
+
     if (r3d.ok()) set_scene(ui.current().scene);
     if (r3d.ok() && load_car(opt.car)) {
         cam.drag(float(opt.cam_dx), float(opt.cam_dy));
@@ -271,9 +351,10 @@ int main(int argc, char** argv) {
         const SDL_Rect& v = ui.current().view3d;
         return car_gpu && v.w > 0 && p.x >= v.x && p.y >= v.y && p.x < v.x + v.w && p.y < v.y + v.h;
     };
-    gh::BitmapFont font_std, font_tiny;
-    font_std.load(pack, "gfx/Gfx24/fonts/standard.png", gh::BitmapFont::kAllChars);
-    font_tiny.load(pack, "gfx/Gfx24/fonts/tinywhite.png", gh::BitmapFont::kAllChars);
+    gh::Fonts fonts;
+    if (!fonts.load(pack)) SDL_Log("some fonts are missing");
+    const gh::BitmapFont& font_std = fonts.standard;
+    const gh::BitmapFont& font_tiny = fonts.tiny_white;
     const SDL_FRect bin_rect{5, 370, 380, 105};  // the black Parts Bin box of the workshop art
     auto click_3d = [&](SDL_FPoint p) {
         if (!car_state || ui.current_name() != "workshop" || !in_view3d(p)) return;
@@ -288,7 +369,7 @@ int main(int argc, char** argv) {
         const std::string& node = car.parts[size_t(hit)].node;
         for (const auto& pd : car_def.parts)
             if (pd.mesh == node && car_state->is_fitted(pd.id)) {
-                shop.click_part(*car_state, pd.id);
+                if (shop.click_part(*car_state, pd.id)) save_mech();
                 refresh_hidden();
                 SDL_Log("workshop: %s", shop.status.c_str());
                 return;
@@ -298,15 +379,18 @@ int main(int argc, char** argv) {
         if (!car_state || ui.current_name() != "workshop") return;
         if (p.x < bin_rect.x || p.y < bin_rect.y || p.x >= bin_rect.x + bin_rect.w || p.y >= bin_rect.y + bin_rect.h) return;
         int row = int((p.y - bin_rect.y - 4) / 17);
-        if (shop.click_bin(*car_state, row)) refresh_hidden();
+        if (shop.click_bin(*car_state, row)) { refresh_hidden(); save_mech(); }
         SDL_Log("workshop: %s", shop.status.c_str());
     };
     auto act = [&](const std::string& action) {
         if (action.empty()) return;
         sounds.play(ui.click_sound());
+        if (signin.act(action, dlg)) return;
         if (action == "quit") {
             running = false;
         } else if (action.rfind("goto:", 0) == 0) {
+            if (action == "goto:signin") sign_out();
+            else save_mech();
             ui.show(action.substr(5));
             SDL_Log("screen: %s", ui.current_name().c_str());
             set_scene(ui.current().scene);
@@ -330,7 +414,55 @@ int main(int argc, char** argv) {
         }
     };
 
+    // A finished pop-up box: act on its answer.
+    auto dialog_answer = [&](const std::string& button) {
+        if (button.empty()) return;
+        sounds.play(ui.click_sound());
+        std::string purpose = dlg.purpose();
+        int slot = signin.answer(dlg, button);
+        signin.update_buttons(ui);
+        if (slot >= 0) sign_in(slot);
+        (void)purpose;
+    };
+    auto press = [&](SDL_FPoint p) {
+        if (dlg.open()) dlg.mouse_down(p.x, p.y);
+        else ui.mouse_down(p.x, p.y);
+    };
+    auto release = [&](SDL_FPoint p) {
+        if (dlg.open()) { dialog_answer(dlg.mouse_up(p.x, p.y)); return; }
+        std::string a = ui.mouse_up(p.x, p.y);
+        if (a.empty()) {
+            click_3d(p);
+            click_bin(p);
+            if (ui.current_name() == "signin") {
+                int r = signin.row_at(p.x, p.y);
+                if (r >= 0) { sounds.play(ui.click_sound()); sign_in(r); }
+            }
+        }
+        act(a);
+    };
+    bool text_on = false;
+    std::string scripted_text = opt.type;
+    Uint64 last_tick = SDL_GetTicks(), time_ms = 0;
+
     for (int n = 0; running; ++n) {
+        // Typing only while a box asks for it.
+        bool want_text = dlg.open() && dlg.purpose().rfind("new:", 0) == 0;
+        if (want_text != text_on) {
+            text_on = want_text;
+            text_on ? SDL_StartTextInput(win) : SDL_StopTextInput(win);
+        }
+        // Time on the job: the mechanic's total and the workshop car's repair time, in whole seconds.
+        Uint64 now = SDL_GetTicks();
+        if (gh::Mechanic* m = mech()) {
+            time_ms += now - last_tick;
+            while (time_ms >= 1000) {
+                time_ms -= 1000;
+                ++m->work_time;
+                if (gh::OwnedCar* c = m->workshop_car(); c && ui.current_name() == "workshop") ++c->repair_time;
+            }
+        }
+        last_tick = now;
         SDL_Event ev;
         while (SDL_PollEvent(&ev)) {
             switch (ev.type) {
@@ -347,18 +479,14 @@ int main(int argc, char** argv) {
                 }
                 case SDL_EVENT_MOUSE_BUTTON_DOWN:
                     if (ev.button.button == SDL_BUTTON_LEFT) {
-                        SDL_FPoint p = draw.window_to_view(ev.button.x, ev.button.y);
-                        ui.mouse_down(p.x, p.y);
+                        press(draw.window_to_view(ev.button.x, ev.button.y));
                     } else if (ev.button.button == SDL_BUTTON_RIGHT) {
                         turning = in_view3d(draw.window_to_view(ev.button.x, ev.button.y));
                     }
                     break;
                 case SDL_EVENT_MOUSE_BUTTON_UP:
                     if (ev.button.button == SDL_BUTTON_LEFT) {
-                        SDL_FPoint p = draw.window_to_view(ev.button.x, ev.button.y);
-                        std::string a = ui.mouse_up(p.x, p.y);
-                        if (a.empty()) { click_3d(p); click_bin(p); }
-                        act(a);
+                        release(draw.window_to_view(ev.button.x, ev.button.y));
                     } else if (ev.button.button == SDL_BUTTON_RIGHT) {
                         turning = false;
                     }
@@ -373,7 +501,14 @@ int main(int argc, char** argv) {
                         size_changed = true;
                     }
                     break;
+                case SDL_EVENT_TEXT_INPUT:
+                    if (dlg.open()) dlg.type(ev.text.text);
+                    break;
                 case SDL_EVENT_KEY_DOWN: {
+                    if (dlg.open() && ev.key.key != SDLK_F11) {
+                        dialog_answer(dlg.key(ev.key.key));
+                        break;
+                    }
                     const char* scale = nullptr;
                     switch (ev.key.key) {
                         case SDLK_ESCAPE: running = false; break;
@@ -411,12 +546,14 @@ int main(int argc, char** argv) {
                 default: break;
             }
         }
-        if (next_click < clicks.size()) {  // scripted clicks for checks without a mouse
+        if (!scripted_text.empty() && dlg.open() && text_on) {  // scripted typing (--type), then Enter
+            dlg.type(scripted_text);
+            scripted_text.clear();
+            dialog_answer(dlg.key(SDLK_RETURN));
+        } else if (next_click < clicks.size()) {  // scripted clicks for checks without a mouse
             SDL_FPoint c = clicks[next_click++];
-            ui.mouse_down(c.x, c.y);
-            std::string a = ui.mouse_up(c.x, c.y);
-            if (a.empty()) { click_3d(c); click_bin(c); }
-            act(a);
+            press(c);
+            release(c);
         }
 
         draw.begin_frame();
@@ -457,6 +594,29 @@ int main(int argc, char** argv) {
             if (!shop.status.empty() && v3.w > 0)
                 font_tiny.draw(draw, font_tiny.fit(shop.status, v3.w - 8), float(v3.x) + 4, float(v3.y) + 4);
         }
+        if (ui.current_name() == "signin") {
+            for (int r = 0; r < gh::Mechanic::kMaxSlots; ++r) {
+                auto c = signin.cells(r);
+                if (!c) continue;
+                float y = gh::SignIn::kRowY0 + float(r) * gh::SignIn::kRowStep + 1;
+                const std::string* text[5] = {&c->name, &c->skill, &c->time, &c->cars, &c->cash};
+                for (int col = 0; col < 5; ++col) {
+                    float l = gh::SignIn::kCols[col][0], w = gh::SignIn::kCols[col][1] - l;
+                    std::string t = fonts.signin.fit(*text[col], int(w) - 6);
+                    float x = col == 0 ? l + 4 : l + (w - float(fonts.signin.width(t))) / 2;  // name left, numbers centred
+                    fonts.signin.draw(draw, t, x, y);
+                }
+            }
+        }
+        if (ui.current_name() == "workshop") {
+            if (gh::Mechanic* m = mech()) {
+                font_std.draw(draw, font_std.fit(m->name, 140), 392, 7);
+                std::string cash = gh::format_cash(m->cash);
+                cash.erase(std::remove(cash.begin(), cash.end(), ','), cash.end());
+                fonts.cash.draw(draw, cash, 628 - float(fonts.cash.width(cash)), 58);
+            }
+        }
+        dlg.draw(draw, fonts);
         // The game's own pointer inside the 640x480 view; the system pointer over the side bars.
         bool in_view = mouse.x >= 0 && mouse.y >= 0 && mouse.x < gh::Draw2D::kWidth && mouse.y < gh::Draw2D::kHeight;
         if (in_view) draw.draw("gfx/Gfx24/pointers/glove.png", mouse.x, mouse.y, true);
@@ -471,6 +631,7 @@ int main(int argc, char** argv) {
         if (last) running = false;
     }
 
+    save_mech();
     if (size_changed) save_settings();
     sounds.close();
     car_gpu.reset();

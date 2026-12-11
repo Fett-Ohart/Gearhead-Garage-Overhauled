@@ -107,15 +107,18 @@ for b in raw:
     e['source'] = f"{b['function']} {b['member']}"
     screens[scr]['buttons'].append(e)
 
-# Mechanic rows on the sign-in screen: New / Delete at x 86 / 11, rows from y 162 every 24 (FUN_004318d7,
-# called from FUN_0043090c). Only the first row is offered until mechanic profiles exist.
-screens['signin']['buttons'].append({'id': 'new_mechanic', 'label': 'New', 'action': 'goto:workshop', 'pos': [86, 162],
-    'images': [img('Overlays/SignIn/NewUP.tga'), img('Overlays/SignIn/NewDN.tga'), img('Overlays/SignIn/NewDIS.tga')],
-    'source': 'FUN_004318d7 this+0x130'})
-screens['signin']['buttons'].append({'id': 'delete_mechanic', 'label': 'Delete', 'action': 'delete_mechanic', 'pos': [11, 162],
-    'disabled': True,
-    'images': [img('Overlays/SignIn/DeleteUP.tga'), img('Overlays/SignIn/DeleteDN.tga'), img('Overlays/SignIn/DeleteDIS.tga')],
-    'source': 'FUN_004318d7 this+0xd0'})
+# Mechanic rows on the sign-in screen: New / Delete at x 86 / 11 on each of the 10 rows, from y 162 every
+# 24 (FUN_004318d7, called from FUN_0043090c). The engine enables them from the saved mechanics.
+for row in range(10):
+    y = 162 + row * 24
+    screens['signin']['buttons'].append({'id': f'new_mechanic_{row}', 'label': 'New', 'action': f'new_mechanic:{row}',
+        'pos': [86, y], 'disabled': row > 0,
+        'images': [img('Overlays/SignIn/NewUP.tga'), img('Overlays/SignIn/NewDN.tga'), img('Overlays/SignIn/NewDIS.tga')],
+        'source': 'FUN_004318d7 this+0x130'})
+    screens['signin']['buttons'].append({'id': f'delete_mechanic_{row}', 'label': 'Delete',
+        'action': f'delete_mechanic:{row}', 'pos': [11, y], 'disabled': True,
+        'images': [img('Overlays/SignIn/DeleteUP.tga'), img('Overlays/SignIn/DeleteDN.tga'), img('Overlays/SignIn/DeleteDIS.tga')],
+        'source': 'FUN_004318d7 this+0xd0'})
 
 missing = set(NAMES) - {(b['function'], b['member']) for b in raw}
 assert not missing, missing

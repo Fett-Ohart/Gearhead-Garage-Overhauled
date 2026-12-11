@@ -1,0 +1,130 @@
+#include "dialog.h"
+
+#include <cctype>
+
+#include "draw2d.h"
+#include "font.h"
+#include "mechanic.h"
+
+namespace gh {
+
+namespace {
+
+const char* dir(Dialog::Style s) {
+    return s == Dialog::Style::signin ? "gfx/Gfx24/overlays/signin/" : "gfx/Gfx24/overlays/dialog/";
+}
+SDL_FPoint frame_size(Dialog::Style s) { return s == Dialog::Style::signin ? SDL_FPoint{241, 180} : SDL_FPoint{247, 171}; }
+SDL_FPoint button_size(Dialog::Style s) { return s == Dialog::Style::signin ? SDL_FPoint{90, 26} : SDL_FPoint{108, 30}; }
+
+bool inside(const SDL_FRect& r, float x, float y) { return x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h; }
+
+}  // namespace
+
+Dialog Dialog::message(Style s, std::string title, std::string text, std::string purpose) {
+    Dialog d;
+    d.style_ = s;
+    d.title_ = std::move(title);
+    d.text_ = std::move(text);
+    d.purpose_ = std::move(purpose);
+    d.open_ = true;
+    d.buttons_ = {{"ok", {}}};
+    d.layout();
+    return d;
+}
+
+Dialog Dialog::confirm(Style s, std::string title, std::string text, std::string purpose, const char* yes, const char* no) {
+    Dialog d = message(s, std::move(title), std::move(text), std::move(purpose));
+    d.buttons_ = {{yes, {}}, {no, {}}};
+    d.layout();
+    return d;
+}
+
+Dialog Dialog::input(Style s, std::string title, std::string prompt, std::string purpose, size_t max_len) {
+    Dialog d = confirm(s, std::move(title), std::move(prompt), std::move(purpose), "ok", "cancel");
+    d.input_ = true;
+    d.max_len_ = max_len;
+    return d;
+}
+
+SDL_FRect Dialog::frame() const {
+    SDL_FPoint sz = frame_size(style_);
+    return {float(int((640 - sz.x) / 2)), float(int((480 - sz.y) / 2)), sz.x, sz.y};
+}
+
+void Dialog::layout() {
+    SDL_FRect f = frame();
+    SDL_FPoint b = button_size(style_);
+    float gap = 8, total = float(buttons_.size()) * b.x + float(buttons_.size() - 1) * gap;
+    float x = f.x + (f.w - total) / 2, y = f.y + f.h - b.y - 10;
+    for (auto& btn : buttons_) {
+        btn.rect = {float(int(x)), y, b.x, b.y};
+        x += b.x + gap;
+    }
+}
+
+std::string Dialog::finish(const std::string& id) {
+    if (input_ && (id == "ok") && clean_mechanic_name(typed_).empty()) return {};  // nothing typed yet
+    open_ = false;
+    pressed_ = -1;
+    return id;
+}
+
+void Dialog::mouse_down(float x, float y) {
+    pressed_ = -1;
+    for (size_t i = 0; i < buttons_.size(); ++i)
+        if (inside(buttons_[i].rect, x, y)) pressed_ = int(i);
+}
+
+std::string Dialog::mouse_up(float x, float y) {
+    int p = pressed_;
+    pressed_ = -1;
+    if (!open_ || p < 0 || !inside(buttons_[size_t(p)].rect, x, y)) return {};
+    return finish(buttons_[size_t(p)].id);
+}
+
+void Dialog::type(const std::string& utf8) {
+    if (!input_ || !open_) return;
+    for (unsigned char c : utf8) {
+        if (typed_.size() >= max_len_) break;
+        std::string one(1, char(c));
+        if (!clean_mechanic_name(one).empty() && !(typed_.empty() && c == ' ')) typed_ += char(c);
+    }
+}
+
+std::string Dialog::key(SDL_Keycode k) {
+    if (!open_) return {};
+    if (k == SDLK_RETURN || k == SDLK_KP_ENTER) return finish(buttons_.front().id);
+    if (k == SDLK_ESCAPE) return finish(buttons_.back().id);
+    if (k == SDLK_BACKSPACE && input_ && !typed_.empty()) typed_.pop_back();
+    return {};
+}
+
+void Dialog::draw(Draw2D& d, const Fonts& fonts) const {
+    if (!open_) return;
+    const std::string base = dir(style_);
+    SDL_FRect f = frame();
+    d.draw(base + "frame.png", f.x, f.y);
+    const bool signin = style_ == Style::signin;
+    const BitmapFont& title_font = signin ? fonts.signin : fonts.dialog_title;
+    const BitmapFont& body = signin ? fonts.signin : fonts.dialog;
+    // Title in the band along the top (after the "!" badge on the in-game frame).
+    float tx = signin ? f.x + 26 : f.x + 42, ty = signin ? f.y + 7 : f.y + 9;
+    float tw = signin ? 190 : 190;
+    title_font.draw(d, title_font.fit(title_, int(tw)), tx, ty);
+    float y = f.y + (signin ? 40 : 38);
+    for (const auto& line : Fonts::wrap(body, text_, int(f.w) - 28)) {
+        body.draw(d, line, f.x + 14, y);
+        y += float(body.height()) + 2;
+    }
+    if (input_) {
+        y += 6;
+        std::string shown = typed_ + ((SDL_GetTicks() / 400) % 2 ? "_" : " ");
+        body.draw(d, body.fit(shown, int(f.w) - 28), f.x + 14, y);
+    }
+    for (size_t i = 0; i < buttons_.size(); ++i) {
+        const Btn& b = buttons_[i];
+        d.draw(base + b.id + (int(i) == pressed_ ? "dn.png" : "up.png"), b.rect.x, b.rect.y);
+    }
+}
+
+}  // namespace gh

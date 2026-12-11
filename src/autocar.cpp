@@ -55,10 +55,19 @@ FitCheck Auto::can_remove(int id) const {
     return r;
 }
 
-bool Auto::attach(int id, int condition) {
+bool Auto::attach(int id, int condition, float wiggle) {
     if (!can_attach(id)) return false;
-    fitted_.push_back({id, std::clamp(condition, 0, 3), true});
+    fitted_.push_back({id, std::clamp(condition, 0, 3), true, wiggle});
     return true;
+}
+
+void Auto::set_fitted(std::vector<FittedPart> parts) {
+    fitted_.clear();
+    for (auto& p : parts)
+        if (def_->part(p.id) && !is_fitted(p.id)) {
+            p.condition = std::clamp(p.condition, 0, 3);
+            fitted_.push_back(p);
+        }
 }
 
 bool Auto::remove(int id) {
@@ -84,7 +93,9 @@ bool Auto::add_random(int id, float cond, float spread, int max_parts, bool allo
             if (!add_random(dep, cond, spread, max_parts, allow_custom, rnd)) return false;
         if (!can_attach(id)) return false;  // a dependency's alternative took the spot
     }
-    fitted_.push_back({id, std::clamp(int(lo + rnd() * (hi - lo)), 0, 3), true});
+    int condition = std::clamp(int(lo + rnd() * (hi - lo)), 0, 3);
+    if (d->special == 4) condition = 3;  // these parts never wear (0x43de31)
+    fitted_.push_back({id, condition, true, rnd() * 0.2f - 0.1f});
     return int(fitted_.size()) < max_parts;
 }
 

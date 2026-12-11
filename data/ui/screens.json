@@ -36,13 +36,14 @@
      "source": "FUN_0043090c iVar4+0x3c"
     },
     {
-     "id": "new_mechanic",
+     "id": "new_mechanic_0",
      "label": "New",
-     "action": "goto:workshop",
+     "action": "new_mechanic:0",
      "pos": [
       86,
       162
      ],
+     "disabled": false,
      "images": [
       "gfx/Gfx24/overlays/signin/newup.png",
       "gfx/Gfx24/overlays/signin/newdn.png",
@@ -51,12 +52,300 @@
      "source": "FUN_004318d7 this+0x130"
     },
     {
-     "id": "delete_mechanic",
+     "id": "delete_mechanic_0",
      "label": "Delete",
-     "action": "delete_mechanic",
+     "action": "delete_mechanic:0",
      "pos": [
       11,
       162
+     ],
+     "disabled": true,
+     "images": [
+      "gfx/Gfx24/overlays/signin/deleteup.png",
+      "gfx/Gfx24/overlays/signin/deletedn.png",
+      "gfx/Gfx24/overlays/signin/deletedis.png"
+     ],
+     "source": "FUN_004318d7 this+0xd0"
+    },
+    {
+     "id": "new_mechanic_1",
+     "label": "New",
+     "action": "new_mechanic:1",
+     "pos": [
+      86,
+      186
+     ],
+     "disabled": true,
+     "images": [
+      "gfx/Gfx24/overlays/signin/newup.png",
+      "gfx/Gfx24/overlays/signin/newdn.png",
+      "gfx/Gfx24/overlays/signin/newdis.png"
+     ],
+     "source": "FUN_004318d7 this+0x130"
+    },
+    {
+     "id": "delete_mechanic_1",
+     "label": "Delete",
+     "action": "delete_mechanic:1",
+     "pos": [
+      11,
+      186
+     ],
+     "disabled": true,
+     "images": [
+      "gfx/Gfx24/overlays/signin/deleteup.png",
+      "gfx/Gfx24/overlays/signin/deletedn.png",
+      "gfx/Gfx24/overlays/signin/deletedis.png"
+     ],
+     "source": "FUN_004318d7 this+0xd0"
+    },
+    {
+     "id": "new_mechanic_2",
+     "label": "New",
+     "action": "new_mechanic:2",
+     "pos": [
+      86,
+      210
+     ],
+     "disabled": true,
+     "images": [
+      "gfx/Gfx24/overlays/signin/newup.png",
+      "gfx/Gfx24/overlays/signin/newdn.png",
+      "gfx/Gfx24/overlays/signin/newdis.png"
+     ],
+     "source": "FUN_004318d7 this+0x130"
+    },
+    {
+     "id": "delete_mechanic_2",
+     "label": "Delete",
+     "action": "delete_mechanic:2",
+     "pos": [
+      11,
+      210
+     ],
+     "disabled": true,
+     "images": [
+      "gfx/Gfx24/overlays/signin/deleteup.png",
+      "gfx/Gfx24/overlays/signin/deletedn.png",
+      "gfx/Gfx24/overlays/signin/deletedis.png"
+     ],
+     "source": "FUN_004318d7 this+0xd0"
+    },
+    {
+     "id": "new_mechanic_3",
+     "label": "New",
+     "action": "new_mechanic:3",
+     "pos": [
+      86,
+      234
+     ],
+     "disabled": true,
+     "images": [
+      "gfx/Gfx24/overlays/signin/newup.png",
+      "gfx/Gfx24/overlays/signin/newdn.png",
+      "gfx/Gfx24/overlays/signin/newdis.png"
+     ],
+     "source": "FUN_004318d7 this+0x130"
+    },
+    {
+     "id": "delete_mechanic_3",
+     "label": "Delete",
+     "action": "delete_mechanic:3",
+     "pos": [
+      11,
+      234
+     ],
+     "disabled": true,
+     "images": [
+      "gfx/Gfx24/overlays/signin/deleteup.png",
+      "gfx/Gfx24/overlays/signin/deletedn.png",
+      "gfx/Gfx24/overlays/signin/deletedis.png"
+     ],
+     "source": "FUN_004318d7 this+0xd0"
+    },
+    {
+     "id": "new_mechanic_4",
+     "label": "New",
+     "action": "new_mechanic:4",
+     "pos": [
+      86,
+      258
+     ],
+     "disabled": true,
+     "images": [
+      "gfx/Gfx24/overlays/signin/newup.png",
+      "gfx/Gfx24/overlays/signin/newdn.png",
+      "gfx/Gfx24/overlays/signin/newdis.png"
+     ],
+     "source": "FUN_004318d7 this+0x130"
+    },
+    {
+     "id": "delete_mechanic_4",
+     "label": "Delete",
+     "action": "delete_mechanic:4",
+     "pos": [
+      11,
+      258
+     ],
+     "disabled": true,
+     "images": [
+      "gfx/Gfx24/overlays/signin/deleteup.png",
+      "gfx/Gfx24/overlays/signin/deletedn.png",
+      "gfx/Gfx24/overlays/signin/deletedis.png"
+     ],
+     "source": "FUN_004318d7 this+0xd0"
+    },
+    {
+     "id": "new_mechanic_5",
+     "label": "New",
+     "action": "new_mechanic:5",
+     "pos": [
+      86,
+      282
+     ],
+     "disabled": true,
+     "images": [
+      "gfx/Gfx24/overlays/signin/newup.png",
+      "gfx/Gfx24/overlays/signin/newdn.png",
+      "gfx/Gfx24/overlays/signin/newdis.png"
+     ],
+     "source": "FUN_004318d7 this+0x130"
+    },
+    {
+     "id": "delete_mechanic_5",
+     "label": "Delete",
+     "action": "delete_mechanic:5",
+     "pos": [
+      11,
+      282
+     ],
+     "disabled": true,
+     "images": [
+      "gfx/Gfx24/overlays/signin/deleteup.png",
+      "gfx/Gfx24/overlays/signin/deletedn.png",
+      "gfx/Gfx24/overlays/signin/deletedis.png"
+     ],
+     "source": "FUN_004318d7 this+0xd0"
+    },
+    {
+     "id": "new_mechanic_6",
+     "label": "New",
+     "action": "new_mechanic:6",
+     "pos": [
+      86,
+      306
+     ],
+     "disabled": true,
+     "images": [
+      "gfx/Gfx24/overlays/signin/newup.png",
+      "gfx/Gfx24/overlays/signin/newdn.png",
+      "gfx/Gfx24/overlays/signin/newdis.png"
+     ],
+     "source": "FUN_004318d7 this+0x130"
+    },
+    {
+     "id": "delete_mechanic_6",
+     "label": "Delete",
+     "action": "delete_mechanic:6",
+     "pos": [
+      11,
+      306
+     ],
+     "disabled": true,
+     "images": [
+      "gfx/Gfx24/overlays/signin/deleteup.png",
+      "gfx/Gfx24/overlays/signin/deletedn.png",
+      "gfx/Gfx24/overlays/signin/deletedis.png"
+     ],
+     "source": "FUN_004318d7 this+0xd0"
+    },
+    {
+     "id": "new_mechanic_7",
+     "label": "New",
+     "action": "new_mechanic:7",
+     "pos": [
+      86,
+      330
+     ],
+     "disabled": true,
+     "images": [
+      "gfx/Gfx24/overlays/signin/newup.png",
+      "gfx/Gfx24/overlays/signin/newdn.png",
+      "gfx/Gfx24/overlays/signin/newdis.png"
+     ],
+     "source": "FUN_004318d7 this+0x130"
+    },
+    {
+     "id": "delete_mechanic_7",
+     "label": "Delete",
+     "action": "delete_mechanic:7",
+     "pos": [
+      11,
+      330
+     ],
+     "disabled": true,
+     "images": [
+      "gfx/Gfx24/overlays/signin/deleteup.png",
+      "gfx/Gfx24/overlays/signin/deletedn.png",
+      "gfx/Gfx24/overlays/signin/deletedis.png"
+     ],
+     "source": "FUN_004318d7 this+0xd0"
+    },
+    {
+     "id": "new_mechanic_8",
+     "label": "New",
+     "action": "new_mechanic:8",
+     "pos": [
+      86,
+      354
+     ],
+     "disabled": true,
+     "images": [
+      "gfx/Gfx24/overlays/signin/newup.png",
+      "gfx/Gfx24/overlays/signin/newdn.png",
+      "gfx/Gfx24/overlays/signin/newdis.png"
+     ],
+     "source": "FUN_004318d7 this+0x130"
+    },
+    {
+     "id": "delete_mechanic_8",
+     "label": "Delete",
+     "action": "delete_mechanic:8",
+     "pos": [
+      11,
+      354
+     ],
+     "disabled": true,
+     "images": [
+      "gfx/Gfx24/overlays/signin/deleteup.png",
+      "gfx/Gfx24/overlays/signin/deletedn.png",
+      "gfx/Gfx24/overlays/signin/deletedis.png"
+     ],
+     "source": "FUN_004318d7 this+0xd0"
+    },
+    {
+     "id": "new_mechanic_9",
+     "label": "New",
+     "action": "new_mechanic:9",
+     "pos": [
+      86,
+      378
+     ],
+     "disabled": true,
+     "images": [
+      "gfx/Gfx24/overlays/signin/newup.png",
+      "gfx/Gfx24/overlays/signin/newdn.png",
+      "gfx/Gfx24/overlays/signin/newdis.png"
+     ],
+     "source": "FUN_004318d7 this+0x130"
+    },
+    {
+     "id": "delete_mechanic_9",
+     "label": "Delete",
+     "action": "delete_mechanic:9",
+     "pos": [
+      11,
+      378
      ],
      "disabled": true,
      "images": [

@@ -1,5 +1,8 @@
 #include "draw2d.h"
 
+#include <algorithm>
+#include <cstdlib>
+
 namespace gh {
 
 namespace {
@@ -40,8 +43,9 @@ void Draw2D::set_upscaled(bool on) {
     release();  // reload everything from the other set
 }
 
-Draw2D::Tex Draw2D::texture(const std::string& rel, bool key_black) {
-    std::string key = (key_black ? "k:" : "n:") + rel;
+Draw2D::Tex Draw2D::texture(const std::string& rel, Key keying) {
+    const bool key_black = keying == Key::black;
+    std::string key = (keying == Key::black ? "k:" : keying == Key::corner ? "c:" : "n:") + rel;
     if (auto it = cache_.find(key); it != cache_.end()) return it->second;
     Tex out;
     std::optional<Image> img;
@@ -75,6 +79,14 @@ Draw2D::Tex Draw2D::texture(const std::string& rel, bool key_black) {
         for (size_t i = 0; i < img->rgba.size(); i += 4)
             if (img->rgba[i] == 0 && img->rgba[i + 1] == 0 && img->rgba[i + 2] == 0) img->rgba[i + 3] = 0;
     }
+    if (keying == Key::corner && !img->rgba.empty()) {
+        // Fade out pixels near the strip's background colour (its top-left pixel).
+        const int br = img->rgba[0], bg = img->rgba[1], bb = img->rgba[2];
+        for (size_t i = 0; i < img->rgba.size(); i += 4) {
+            int d = std::abs(img->rgba[i] - br) + std::abs(img->rgba[i + 1] - bg) + std::abs(img->rgba[i + 2] - bb);
+            img->rgba[i + 3] = uint8_t(std::min(255, d * 255 / 240));
+        }
+    }
     SDL_Texture* t = SDL_CreateTexture(r_, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STATIC, img->width, img->height);
     if (!t || !SDL_UpdateTexture(t, nullptr, img->rgba.data(), img->width * 4)) {
         error_ = std::string("texture for ") + rel + ": " + SDL_GetError();
@@ -82,7 +94,7 @@ Draw2D::Tex Draw2D::texture(const std::string& rel, bool key_black) {
         cache_[key] = Tex{};
         return Tex{};
     }
-    SDL_SetTextureBlendMode(t, key_black ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
+    SDL_SetTextureBlendMode(t, keying != Key::none ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
     // Upscaled art is mostly shrunk to fit, where smooth filtering looks best.
     SDL_SetTextureScaleMode(t, sdl_mode(mode_));
     out.t = t;
@@ -96,15 +108,15 @@ void Draw2D::begin_frame() {
     SDL_RenderClear(r_);
 }
 
-bool Draw2D::draw(const std::string& rel, float x, float y, bool key_black) {
-    Tex t = texture(rel, key_black);
+bool Draw2D::draw(const std::string& rel, float x, float y, Key key) {
+    Tex t = texture(rel, key);
     if (!t.t) return false;
     SDL_FRect dst{x, y, float(t.t->w) / t.scale, float(t.t->h) / t.scale};
     return SDL_RenderTexture(r_, t.t, nullptr, &dst);
 }
 
-bool Draw2D::draw_part(const std::string& rel, SDL_FRect src, float x, float y, bool key_black) {
-    Tex t = texture(rel, key_black);
+bool Draw2D::draw_part(const std::string& rel, SDL_FRect src, float x, float y, Key key) {
+    Tex t = texture(rel, key);
     if (!t.t) return false;
     SDL_FRect dst{x, y, src.w, src.h};
     SDL_FRect s{src.x * t.scale, src.y * t.scale, src.w * t.scale, src.h * t.scale};

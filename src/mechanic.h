@@ -1,0 +1,108 @@
+// The player's mechanic (mechanic.cpp in the original): name, skill level, cash, the cars they own and
+// the parts they keep, plus the sign-in roster of up to 10 mechanics. Saved as JSON in the user folder
+// (mechanics/<slot>.json); the original's .mek saves (MECH_ tags) can be read in too.
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <filesystem>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include <nlohmann/json.hpp>
+
+namespace gh {
+
+// A part the mechanic owns (PART_): on a car, in the parts bin or out in the junkyard.
+struct OwnedPart {
+    int id = -1;          // PART_ID: the part's PD_ID in its car
+    int car_id = -1;      // PART_AUTOID: CD_ID of the car model it belongs to
+    int condition = 3;    // PART_CONDITION: 0 worst .. 3 best
+    float wiggle = 0;     // PART_VALUEWIGGLE: this part's price offset (about -0.1 .. 0.1)
+    bool bolted = true;   // bolts in (only for parts on a car)
+};
+
+// Spare parts kept for one car model (PBANK_).
+struct PartsBank {
+    int car_id = -1;
+    std::vector<OwnedPart> bin;   // PBANK_INBINPART: in the workshop's parts bin
+    std::vector<OwnedPart> yard;  // PBANK_INYARDPART: left at the junkyard
+};
+
+// A car the mechanic owns (CAR_).
+struct OwnedCar {
+    int car_id = -1;              // CAR_ID: CD_ID of the model
+    bool in_workshop = false;     // CAR_ISTOP: the car on the workshop floor (others wait in the lot)
+    int repair_time = 0;          // CAR_REPAIRTIME: seconds worked on it
+    float repair_cost = 0;        // CAR_REPAIRCOST: money spent on it
+    float purchase_cost = 0;      // CAR_PURCHASECOST
+    int career_num = 0;           // CAR_CAREERNUM: the mechanic's nth car
+    int paint = 0;                // CAR_PAINTONTEX: index into the paint chart
+    std::vector<OwnedPart> parts; // CAR_PART: fitted parts
+};
+
+struct Mechanic {
+    static constexpr float kStartCash = 5000.0f;  // a new mechanic's cash (0x430cd8)
+    static constexpr int kMaxSlots = 10;          // rows on the sign-in screen
+
+    int slot = 0;                 // MECH_ID: sign-in row, also the save file number
+    std::string name;             // MECH_NAME
+    int skill = 0;                // MECH_SKILLINDEX: 0 Learning .. 4 Mekada
+    float cash = kStartCash;      // MECH_CASH
+    int career_cars = 0;          // MECH_TOTALCAREERAUTOS
+    int work_time = 0;            // MECH_TOTALWORKTIME, seconds
+    int last_car_num = 0;         // MECH_LASTAUTONUM
+    int job_request = 0;          // MECH_AUTOJOBREQUEST
+    std::array<uint32_t, 64> completed_jobs{};  // MECH_COMPLETEDJOBS: one bit per job number
+    std::vector<PartsBank> banks; // MECH_PARTSBANK
+    std::vector<OwnedCar> cars;   // MECH_AUTO
+    std::vector<int> decals;      // MECH_DECAL
+
+    int completed_job_count() const;
+    bool job_done(int n) const;
+    void set_job_done(int n);
+
+    PartsBank& bank(int car_id);  // made when missing
+    OwnedCar* workshop_car();     // the car on the workshop floor, or nullptr
+
+    // The original's skill check (0x461467): moves up one level at a time when the mechanic reaches 9 or
+    // 20 completed jobs, $15,000 / $35,000 / $120,000 cash, or more than 4 / 10 cars. Returns the
+    // message to show ("Congratulations! ..."), or nothing when the level stays.
+    std::optional<std::string> check_skill_advance();
+
+    nlohmann::json to_json() const;
+    static std::optional<Mechanic> from_json(const nlohmann::json& j);
+    // Reads an original .mek save converted to the tagged tree (tools/convert_tagged.py).
+    static std::optional<Mechanic> from_tagged(const nlohmann::json& tree);
+};
+
+// "1:02:03" style total time (the original's short format "%02i:%02i:%02i" from seconds).
+std::string format_time(int seconds);
+// "$3,674.99"
+std::string format_cash(float cash);
+
+// The sign-in roster: one save file per slot in <userdir>/mechanics/.
+class Roster {
+public:
+    explicit Roster(std::filesystem::path dir) : dir_(std::move(dir)) {}
+    void load();                                   // reads every slot's save
+    const std::optional<Mechanic>& at(int slot) const { return slots_[size_t(slot)]; }
+    std::optional<Mechanic>& at(int slot) { return slots_[size_t(slot)]; }
+    // Makes a new mechanic in the slot (must be empty) and saves it.
+    Mechanic* create(int slot, const std::string& name);
+    bool save(const Mechanic& m) const;
+    void remove(int slot);                         // deletes the save
+    std::filesystem::path file(int slot) const { return dir_ / (std::to_string(slot) + ".json"); }
+    const std::string& error() const { return error_; }
+
+private:
+    std::filesystem::path dir_;
+    std::array<std::optional<Mechanic>, Mechanic::kMaxSlots> slots_;
+    mutable std::string error_;
+};
+
+// Keeps a typed name to what the sign-in font can draw (letters, digits, a few symbols), at most 20 long.
+std::string clean_mechanic_name(const std::string& s);
+
+}  // namespace gh
