@@ -10,6 +10,17 @@ from PIL import Image
 
 T_C, T_I, T_F, T_S = 0x8000, 0x2000, 0x4000, 0x6000
 
+
+def _strict(o):
+    """Make data valid strict JSON: NaN and infinite floats (seen in some car part fields) become null."""
+    if isinstance(o, float) and (o != o or o in (float('inf'), float('-inf'))):
+        return None
+    if isinstance(o, dict):
+        return {k: _strict(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_strict(v) for v in o]
+    return o
+
 def records(d, o, end):
     while o + 8 <= end:
         tag, typ, ln = struct.unpack_from('<HHI', d, o)
@@ -58,7 +69,7 @@ def convert(path, out):
                     'floats': [round(x, 6) for x in struct.unpack('<%df' % (ln // 4), raw)]}
         return {'bytes': ln}
     tree = [{'tag': t, 'value': node(t, ty, p, l)} for t, ty, p, l in records(d, 0, len(d))]
-    json.dump(tree, open(os.path.join(out, os.path.basename(path) + '.json'), 'w'), indent=1)
+    json.dump(_strict(tree), allow_nan=False, fp=open(os.path.join(out, os.path.basename(path) + '.json'), 'w'), indent=1)
     return count[0]
 
 if __name__ == '__main__':

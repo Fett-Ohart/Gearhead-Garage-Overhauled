@@ -1,0 +1,76 @@
+#include "assets.h"
+#include <cctype>
+#include <cstdlib>
+#include <fstream>
+
+// Tests run against the real asset pack. GH_ASSETS overrides the folder (default: the repo's assets/out).
+static std::string assets_dir() {
+    const char* e = std::getenv("GH_ASSETS");
+    return e ? e : GH_DEFAULT_ASSETS;
+}
+
+TEST(assets_open_and_manifest) {
+    gh::AssetPack p;
+    CHECK(!p.open("/nonexistent"));
+    CHECK(!p.error().empty());
+    CHECK(p.open(assets_dir()));
+    CHECK(p.manifest_size() > 1700);
+    CHECK(p.missing_files().empty());
+}
+
+TEST(assets_images) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    auto a = p.load_image("gfx/Gfx24/auction.png");      // 24-bit screen
+    CHECK(a && a->width == 640 && a->height == 480 && a->rgba.size() == 640u * 480 * 4);
+    auto b = p.load_image("gfx/Gfx8/auction.png");       // 8-bit paletted version of the same screen
+    CHECK(b && b->width == 640 && b->height == 480);
+    auto c = p.load_image("jobs/random/annie-h.jpg");     // JPG customer face
+    CHECK(c && c->width == 195 && c->height == 197);
+    auto d = p.load_image("decals/flags/img000.png");
+    CHECK(d && d->width == 32 && d->height == 32);
+    CHECK(a && a->rgba[3] == 255);                        // opaque
+    CHECK(!p.load_image("gfx/Gfx24/nope.png"));
+    CHECK(!p.load_image("decals/flags/flags.dpk.json"));  // not an image
+}
+
+TEST(assets_json) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    auto r = p.load_json("cars/report.json");
+    CHECK(r && r->is_array() && r->size() == 167);
+    auto car = p.load_json("cars/Mustang/car.json");
+    CHECK(car && car->is_object());
+}
+
+TEST(assets_sounds) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    auto s = p.load_sound("sound/Sound16/air/air7.wav");
+    CHECK(s && s->freq == 22050 && s->channels == 1 && s->data.size() == 14304);
+    CHECK(!p.load_sound("sound/Sound16/air/none.wav"));
+    auto names = p.list("sound/Sound16/air");
+    CHECK(names.size() == 2 && names[0] == "air7.wav");
+}
+
+// Loads every image, JSON file and sound in the pack. Slow, so it only runs with GH_FULL=1.
+TEST(assets_load_everything) {
+    if (!std::getenv("GH_FULL")) return;
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    std::ifstream m(assets_dir() + "/MANIFEST.txt");
+    std::string line;
+    int images = 0, json = 0, sounds = 0, bad = 0;
+    while (std::getline(m, line)) {
+        std::string f = line.substr(66), ext = f.substr(f.find_last_of('.') + 1);
+        for (auto& ch : ext) ch = char(std::tolower(ch));
+        bool ok = true;
+        if (ext == "png" || ext == "jpg" || ext == "bmp") { ok = bool(p.load_image(f)); ++images; }
+        else if (ext == "json" || ext == "gltf") { ok = bool(p.load_json(f)); ++json; }
+        else if (ext == "wav") { ok = bool(p.load_sound(f)); ++sounds; }
+        if (!ok) { ++bad; std::printf("  failed: %s (%s)\n", f.c_str(), p.error().c_str()); }
+    }
+    std::printf("  loaded %d images, %d JSON, %d sounds\n", images, json, sounds);
+    CHECK(bad == 0);
+    CHECK(images == 1090 && json == 355 && sounds == 166);
+}

@@ -17,6 +17,17 @@ from PIL import Image
 
 T_C, T_I, T_F, T_S, T_B = 0x8000, 0x2000, 0x4000, 0x6000, 0x0000
 
+
+def _strict(o):
+    """Make data valid strict JSON: NaN and infinite floats (seen in some car part fields) become null."""
+    if isinstance(o, float) and (o != o or o in (float('inf'), float('-inf'))):
+        return None
+    if isinstance(o, dict):
+        return {k: _strict(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_strict(v) for v in o]
+    return o
+
 def records(d, o, end):
     while o + 8 <= end:
         tag, typ, ln = struct.unpack_from('<HHI', d, o)
@@ -167,12 +178,12 @@ def convert(path, out):
             'buffers': [{'uri': base + '.bin', 'byteLength': len(binbuf)}],
             'images': images, 'textures': [{'source': i} for i in range(len(images))]}
     open(os.path.join(out, base + '.bin'), 'wb').write(binbuf)
-    json.dump(gltf, open(os.path.join(out, base + '.gltf'), 'w'))
+    json.dump(_strict(gltf), allow_nan=False, fp=open(os.path.join(out, base + '.gltf'), 'w'))
     info = {'name': name, 'source': os.path.basename(path), 'textures': textures, 'materials': materials,
             'meshes': [{'name': m['name'], 'kind': m['kind'], 'node_index': m['node_index'],
                         'vertices': len(m['verts']), 'faces': len(m['faces'])} for m in meshes],
             'parts': parts}
-    json.dump(info, open(os.path.join(out, 'car.json'), 'w'), indent=1)
+    json.dump(_strict(info), allow_nan=False, fp=open(os.path.join(out, 'car.json'), 'w'), indent=1)
     return name, len(textures), len(materials), len(meshes), len(parts)
 
 if __name__ == '__main__':

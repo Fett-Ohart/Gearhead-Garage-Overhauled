@@ -48,3 +48,7 @@ Same tagged tree as .car. Converter: `tools/convert_tagged.py` dumps any tree to
 ## Sounds and scenes
 - Sound16.dat / Sound8.dat: cLib!317 archives, 83 WAV files each (16-bit and 8-bit versions), kept as WAV.
 - Scenes.dat: cLib!317 archive, 23 files: 5 .3ds models (garage scenes, kept as .3ds for now), 11 BMP, 7 JPG.
+
+## Strict JSON
+All JSON written by the converters is strict JSON (`allow_nan=False`). Some car part records hold raw values
+that read as NaN when taken as floats; those are written as `null`.

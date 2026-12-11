@@ -4,6 +4,7 @@ Each part is one checkpoint (Git tag `part-X.Y`). Newest first.
 
 | Part | Date | What | Status |
 | --- | --- | --- | --- |
+| 1.2 | 2026-12-11 | Asset pack loader (src/assets.*: PNG/JPG/BMP via stb_image, JSON via nlohmann/json, WAV via SDL). Game refuses to start without a built pack. Converters fixed to write strict JSON (NaN -> null); assets/out rebuilt with MANIFEST.txt. Tests: 32 checks pass, full load of all 1,090 images, 355 JSON and 166 sounds clean under sanitizers | done |
 | 1.1 | 2026-12-11 | Code project (CMake, C++20, SDL3 3.4.8 built in statically). Window at any size on SDL3 GPU (Vulkan), tested at 640x480, 1920x1080, 3840x2160 and fullscreen; screenshots via --screenshot. Windows .exe cross-builds (system DLLs only). Unit tests pass; sanitizer run clean | done |
 | 0.7 | 2026-12-11 | One command (tools/build_assets.py) rebuilds the whole asset pack in about 1 minute: 1,795 files, 167/167 cars, 0 errors. Fresh build matched parts 0.2-0.6 (all differences were only storage-added C2PA tags) | done |
 | 0.6 | 2026-12-10 | Decals (5 packs), jobs (8 packs + random.dat), mechanics, sounds (83 WAV x2), scenes (23 files) converted (tools/convert_tagged.py). See docs/formats.md, docs/decals-jobs-preview.png | done |

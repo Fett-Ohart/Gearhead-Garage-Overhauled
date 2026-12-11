@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "assets.h"
 #include "options.h"
 
 namespace {
@@ -53,6 +54,14 @@ int main(int argc, char** argv) {
         std::fputs(gh::usage(), stderr);
         return opt.error == "help" ? 0 : 2;
     }
+
+    gh::AssetPack pack;
+    if (!pack.open(opt.assets)) {
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Gearhead Garage", pack.error().c_str(), nullptr);
+        std::fprintf(stderr, "%s\n", pack.error().c_str());
+        return 1;
+    }
+    SDL_Log("asset pack %s: %zu files", pack.root().c_str(), pack.manifest_size());
 
     SDL_SetAppMetadata("Gearhead Garage", "0.1", "local.gearhead.rebuild");
     if (!SDL_Init(SDL_INIT_VIDEO)) { log_error("SDL_Init"); return 1; }
