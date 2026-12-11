@@ -1,12 +1,17 @@
 #include "assets.h"
+#include "settings.h"
+#include <filesystem>
 #include <cctype>
 #include <cstdlib>
 #include <fstream>
 
-// Tests run against the real asset pack. GH_ASSETS overrides the folder (default: the repo's assets/out).
+// Tests run against the real asset pack. GH_ASSETS overrides the folder; otherwise the repo's assets/out, or
+// (Windows test kit, copied to another PC) the assets folder found beside gh_tests.exe like the game does.
 static std::string assets_dir() {
-    const char* e = std::getenv("GH_ASSETS");
-    return e ? e : GH_DEFAULT_ASSETS;
+    if (const char* e = std::getenv("GH_ASSETS")) return e;
+    std::error_code ec;
+    if (std::filesystem::is_regular_file(gh::u8path(GH_DEFAULT_ASSETS) / "MANIFEST.txt", ec)) return GH_DEFAULT_ASSETS;
+    return gh::find_assets("");
 }
 
 TEST(assets_open_and_manifest) {

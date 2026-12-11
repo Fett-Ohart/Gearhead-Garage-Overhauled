@@ -81,4 +81,7 @@ if(GH_TESTS)
   target_link_libraries(gh_tests PRIVATE SDL3::SDL3-static)
   target_compile_definitions(gh_tests PRIVATE GH_DEFAULT_ASSETS="${CMAKE_SOURCE_DIR}/assets/out")
   add_test(NAME unit COMMAND gh_tests)
+  if(MINGW)  # gh_tests.exe goes in the Windows test kit, so it needs no MinGW DLLs either
+    target_link_options(gh_tests PRIVATE -static -static-libgcc -static-libstdc++)
+  endif()
 endif()

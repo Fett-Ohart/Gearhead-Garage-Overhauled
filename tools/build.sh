@@ -10,7 +10,7 @@ extra=""
 case "$kind" in
   linux)    cmake -S . -B "$dir" -G Ninja $extra ;;
   sanitize) cmake -S . -B "$dir" -G Ninja -DGH_SANITIZE=ON -DCMAKE_BUILD_TYPE=Debug $extra ;;
-  windows)  cmake -S . -B "$dir" -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake -DGH_TESTS=OFF $extra ;;
+  windows)  cmake -S . -B "$dir" -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake -DGH_TESTS=ON $extra ;;
   *) echo "unknown build kind $kind"; exit 2 ;;
 esac
 cmake --build "$dir"
