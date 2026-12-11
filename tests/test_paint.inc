@@ -21,3 +21,47 @@ TEST(paint_on_body_panels) {
     for (const auto& part : m.parts) if (part.paint) ++painted;
     CHECK(painted >= 10);
 }
+
+#include "painttex.h"
+
+TEST(paint_on_texture) {
+    gh::PaintTex t;
+    t.fill({0, 0, 1});
+    auto px = [&](int x, int y) { const uint8_t* p = &t.img.rgba[(size_t(y) * 256 + size_t(x)) * 4]; return std::array<int, 3>{p[0], p[1], p[2]}; };
+    CHECK(t.img.width == 256 && px(10, 10) == (std::array<int, 3>{0, 0, 255}));
+    t.spray(0.5f, 0.5f, 6, {1, 0, 0});
+    CHECK(px(128, 128) == (std::array<int, 3>{255, 0, 0}));
+    CHECK(px(140, 128) == (std::array<int, 3>{0, 0, 255}));   // outside the spot
+    t.spray(0.0f, 0.0f, 4, {0, 1, 0});                           // wraps round the edges like the texture does
+    CHECK(px(255, 255)[1] > 0 && px(0, 0)[1] == 255);
+    // A part's square of the texture: two triangles covering u,v 0.25..0.5.
+    gh::Model m;
+    auto vtx = [](float u, float v) { gh::Vertex w{}; w.uv[0] = u; w.uv[1] = v; return w; };
+    m.vertices = {vtx(0.25f, 0.25f), vtx(0.5f, 0.25f), vtx(0.5f, 0.5f), vtx(0.25f, 0.25f), vtx(0.5f, 0.5f), vtx(0.25f, 0.5f)};
+    gh::DrawPart dp;
+    dp.first = 0;
+    dp.count = 6;
+    t.fill_part(m, dp, {1, 1, 0});
+    CHECK(px(80, 80) == (std::array<int, 3>{255, 255, 0}) && px(120, 120) == (std::array<int, 3>{255, 255, 0}));
+    CHECK(px(200, 80) == (std::array<int, 3>{0, 0, 255}));
+    // Decal: black is see-through, turned a quarter, tinted.
+    gh::Image d;
+    d.width = 4; d.height = 2;
+    d.rgba.assign(4 * 2 * 4, 0);
+    for (int i = 0; i < 4; ++i) { d.rgba[size_t(i) * 4] = d.rgba[size_t(i) * 4 + 1] = d.rgba[size_t(i) * 4 + 2] = 255; d.rgba[size_t(i) * 4 + 3] = 255; }
+    gh::PaintTex s;
+    s.fill({0, 0, 0});
+    gh::Rgb red{1, 0, 0};
+    s.stamp(0.5f, 0.5f, d, 1, 0, false, false, &red);  // top row white -> red, bottom row stays
+    auto spx = [&](int x, int y) { return int(s.img.rgba[(size_t(y) * 256 + size_t(x)) * 4]); };
+    CHECK(spx(127, 127) == 255 && spx(127, 128) == 0);
+    s.fill({0, 0, 0});
+    s.stamp(0.5f, 0.5f, d, 1, 1, false, false, nullptr);  // turned: 2 wide, 4 tall, the white column on the right
+    CHECK(spx(128, 126) == 255 && spx(127, 126) == 0);
+    // Saved and loaded as PNG.
+    std::string path = (std::filesystem::temp_directory_path() / "gh_painttex_test.png").string();
+    CHECK(t.save(path));
+    gh::PaintTex u;
+    CHECK(u.load(path) && u.img.rgba == t.img.rgba);
+    std::filesystem::remove(path);
+}

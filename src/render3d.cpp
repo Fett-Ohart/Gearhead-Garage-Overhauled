@@ -140,6 +140,14 @@ void Renderer3D::release() {
     ok_ = false;
 }
 
+std::shared_ptr<SDL_GPUTexture> Renderer3D::upload_texture(const Image& img) {
+    if (!ok_ || img.rgba.empty()) return nullptr;
+    SDL_GPUTexture* t = make_texture(dev_, img.width, img.height, img.rgba.data());
+    if (!t) return nullptr;
+    SDL_GPUDevice* dev = dev_;
+    return std::shared_ptr<SDL_GPUTexture>(t, [dev](SDL_GPUTexture* p) { SDL_ReleaseGPUTexture(dev, p); });
+}
+
 std::shared_ptr<GpuModel> Renderer3D::upload(const Model& m) {
     if (!ok_) return nullptr;
     auto g = std::make_shared<GpuModel>(dev_);
@@ -252,10 +260,13 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
             }
             SDL_GPUTexture* tex = (p.texture >= 0 && p.texture < int(it.model->textures.size()) && it.model->textures[p.texture])
                                       ? it.model->textures[p.texture] : white_;
+            static const float kWhite[4] = {1, 1, 1, 1};
+            const bool painted = p.paint && it.paint_tex;
+            if (painted) tex = it.paint_tex;
             SDL_GPUTextureSamplerBinding sb{tex, sampler_};
             SDL_BindGPUFragmentSamplers(pass, 0, &sb, 1);
             FragUniforms fu{};
-            const float* c = (p.paint && it.paint[3] > 0) ? it.paint : p.color;
+            const float* c = painted ? kWhite : (p.paint && it.paint[3] > 0) ? it.paint : p.color;
             bool use_tex = tex != white_;
             if (it.tints) {
                 auto t = it.tints->find(p.node);

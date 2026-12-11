@@ -32,6 +32,7 @@
 #include "signin.h"
 #include "font.h"
 #include "paint.h"
+#include "painttex.h"
 #include "pick.h"
 #include "workshop.h"
 #include "render3d.h"
@@ -231,6 +232,14 @@ int main(int argc, char** argv) {
         car_paint[3] = 1;
         car_paint_index = int(i);
     };
+    // The car's paint texture (PaintOnTex): Body Paint sprays into it, the painted panels show it.
+    gh::PaintTex paint_tex;
+    std::shared_ptr<SDL_GPUTexture> paint_gpu;
+    auto paint_refresh = [&]() { paint_gpu = r3d.ok() ? r3d.upload_texture(paint_tex.img) : nullptr; };
+    auto paint_reset = [&]() {  // the whole car in one colour (car_paint)
+        paint_tex.fill({car_paint[0], car_paint[1], car_paint[2]});
+        paint_refresh();
+    };
     // Workshop: taking parts off and putting them back.
     gh::Workshop shop;
     // The car's part data and which parts are fitted (a full stock car for now).
@@ -255,6 +264,7 @@ int main(int argc, char** argv) {
         car_gpu = r3d.upload(car);
         if (fresh || !car_state) {
             new_paint();
+            paint_reset();
             std::string derr;
             car_state.reset();
             shop.bin.clear();
@@ -315,6 +325,17 @@ int main(int argc, char** argv) {
         if (dlg.open()) later.push_back(std::move(d));
         else dlg = std::move(d);
     };
+    // Each owned car's paint texture: mechanics/paint/<row>-<car number>.png (the customer's car: <row>-job.png).
+    auto paint_path = [&](const gh::OwnedCar& c) {
+        gh::Mechanic* m = mech();
+        auto dir = std::filesystem::path(userdir.empty() ? "." : userdir) / "mechanics" / "paint";
+        return (dir / (std::to_string(m ? m->slot : 0) + "-" + (c.job_car ? std::string("job") : std::to_string(c.career_num)) + ".png")).string();
+    };
+    auto save_paint_for = [&](const gh::OwnedCar& c) {
+        std::error_code ec;
+        std::filesystem::create_directories(std::filesystem::path(paint_path(c)).parent_path(), ec);
+        if (!paint_tex.save(paint_path(c))) SDL_Log("paint: can't save %s", paint_path(c).c_str());
+    };
     auto save_mech_raw = [&]() {  // writes the save as it stands (no copying from the workshop)
         if (gh::Mechanic* m = mech(); m && !roster.save(*m)) SDL_Log("save: %s", roster.error().c_str());
     };
@@ -354,11 +375,17 @@ int main(int argc, char** argv) {
         if (const gh::Job* j = c->job_car ? job_by_id(m->job) : nullptr; j && j->has_color()) {
             car_paint[0] = j->color[0]; car_paint[1] = j->color[1]; car_paint[2] = j->color[2]; car_paint[3] = 1;
         }
+        if (paint_tex.load(paint_path(*c))) paint_refresh();
+        else paint_reset();
         refresh_hidden();
     };
     auto show_mech_car = [&]() {
         gh::Mechanic* m = mech();
         show_owned(m ? m->workshop_car() : nullptr, true);
+    };
+    auto save_paint = [&]() {  // the workshop car's paint texture
+        gh::Mechanic* m = mech();
+        if (gh::OwnedCar* c = m ? m->workshop_car() : nullptr; c && car_is_workshop) save_paint_for(*c);
     };
     auto sign_in = [&](int slot) {
         mech_slot = slot;
@@ -396,6 +423,8 @@ int main(int argc, char** argv) {
     bool running = true;
     bool show_photo_model = false;  // "Model in Photo" in the workshop
     bool paint_picker = false;      // Body Paint: the colour chart is open over the 3D view
+    int brush = 1;                  // 0 small, 1 medium, 2 large, 3 a whole part, 4 the whole car
+    bool spraying = false;          // left button held on the car with Body Paint open
     bool turning = false;  // right mouse button held down in a 3D view
     bool size_changed = false;
     bool cursor_shown = false;
@@ -585,6 +614,7 @@ int main(int argc, char** argv) {
             random_job = std::move(copy);
             job_offer.reset();
         }
+        { std::error_code ec; std::filesystem::remove(paint_path(c), ec); }  // the customer's own paint, not the last one's
         m->job = j.id;
         job_hint = 0;
         save_mech_raw();
@@ -837,6 +867,7 @@ int main(int argc, char** argv) {
             c.in_workshop = m->workshop_car() == nullptr;
             for (const auto& f : car_state->fitted()) c.parts.push_back({f.id, c.car_id, f.condition, f.wiggle, f.bolted, f.bolts_out});
             m->cars.push_back(c);
+            save_paint_for(c);
             save_mech_raw();
             sounds.play("sound/Sound16/misc/cashreg.wav");
             show(gh::Dialog::message(gh::Dialog::Style::game, "Winning Bid!",
@@ -1062,20 +1093,59 @@ int main(int argc, char** argv) {
             later.erase(later.begin());
         }
     };
-    auto press = [&](SDL_FPoint p) {
-        if (dlg.open()) { dlg.mouse_down(p.x, p.y); return; }
-        ui.mouse_down(p.x, p.y);
-        drag_row = bin_row_at(p);
-        drag_from = p;
-    };
     // The paint chart over the 3D view: 9 x 3 swatches.
     auto paint_swatch = [&](int i) {
         const SDL_Rect& v = ui.current().view3d;
         float x0 = float(v.x) + (float(v.w) - 9 * 24) / 2, y0 = float(v.y + v.h) - 3 * 24 - 8;
         return SDL_FRect{x0 + float(i % 9) * 24, y0 + float(i / 9) * 24, 20, 20};
     };
+    // Brush buttons above the chart: Small, Medium, Large, Part, Car.
+    auto brush_rect = [&](int i) {
+        const SDL_Rect& v = ui.current().view3d;
+        float x0 = float(v.x) + (float(v.w) - 9 * 24) / 2, y0 = float(v.y + v.h) - 3 * 24 - 8 - 22;
+        return SDL_FRect{x0 + float(i) * 44, y0, 40, 18};
+    };
+    auto in_picker = [&](SDL_FPoint p) {
+        for (int i = 0; i < 5; ++i) if (in_rect(brush_rect(i), p)) return true;
+        for (int i = 0; i < 27; ++i) if (in_rect(paint_swatch(i), p)) return true;
+        return false;
+    };
+    // A puff of paint where the pointer is on a painted panel.
+    auto spray_at = [&](SDL_FPoint p) {
+        if (!car_state || !in_view3d(p)) return false;
+        const SDL_Rect& v = ui.current().view3d;
+        float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
+        float uv[2] = {0, 0};
+        int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny, [&](const gh::DrawPart& dp) {
+            if (dp.photo_model && !show_photo_model) return false;
+            return std::find(car_hidden.begin(), car_hidden.end(), dp.node) == car_hidden.end();
+        }, uv);
+        if (hit < 0 || !car.parts[size_t(hit)].paint) return false;  // only the painted panels take paint
+        gh::Rgb c{car_paint[0], car_paint[1], car_paint[2]};
+        static const float radius[3] = {3, 6, 10};
+        if (brush <= 2) paint_tex.spray(uv[0], uv[1], radius[brush], c);
+        else paint_tex.fill_part(car, car.parts[size_t(hit)], c);
+        paint_refresh();
+        return true;
+    };
+    auto press = [&](SDL_FPoint p) {
+        if (dlg.open()) { dlg.mouse_down(p.x, p.y); return; }
+        ui.mouse_down(p.x, p.y);
+        drag_row = bin_row_at(p);
+        drag_from = p;
+        if (paint_picker && brush != 4 && ui.current_name() == "workshop" && in_view3d(p) && !in_picker(p) && spray_at(p)) {
+            spraying = true;
+            sounds.play("sound/Sound16/air/spray.wav");
+        }
+    };
     auto release = [&](SDL_FPoint p) {
         if (dlg.open()) { dialog_answer(dlg.mouse_up(p.x, p.y)); return; }
+        if (spraying) {
+            spraying = false;
+            ui.mouse_up(p.x, p.y);
+            save_paint();
+            return;
+        }
         std::string a = ui.mouse_up(p.x, p.y);
         int dragged = drag_row;
         drag_row = -1;
@@ -1086,13 +1156,20 @@ int main(int argc, char** argv) {
             return;
         }
         if (a.empty() && paint_picker && ui.current_name() == "workshop") {
+            for (int i = 0; i < 5; ++i)
+                if (in_rect(brush_rect(i), p)) { brush = i; sounds.play(ui.click_sound()); return; }
             for (int i = 0; i < int(paint_colors.size()) && i < 27; ++i)
                 if (in_rect(paint_swatch(i), p)) {
                     car_paint_index = i;
                     car_paint[0] = paint_colors[size_t(i)][0]; car_paint[1] = paint_colors[size_t(i)][1];
                     car_paint[2] = paint_colors[size_t(i)][2]; car_paint[3] = 1;
-                    sounds.play("sound/Sound16/air/spray.wav");
-                    paint_picker = false;
+                    if (brush == 4) {  // the whole car at once (the earlier simple Body Paint)
+                        paint_reset();
+                        sounds.play("sound/Sound16/air/spray.wav");
+                        save_paint();
+                    } else {
+                        sounds.play("sound/Sound16/misc/bead1.wav");
+                    }
                     save_mech();
                     return;
                 }
@@ -1187,6 +1264,7 @@ int main(int argc, char** argv) {
                     if (!fixed_pointer) mouse = draw.window_to_view(ev.motion.x, ev.motion.y);
                     ui.mouse_move(mouse.x, mouse.y);
                     if (turning) cam.drag(ev.motion.xrel, ev.motion.yrel);
+                    if (spraying) spray_at(mouse);
                     break;
                 case SDL_EVENT_MOUSE_WHEEL: {
                     SDL_FPoint p = draw.window_to_view(ev.wheel.mouse_x, ev.wheel.mouse_y);
@@ -1288,6 +1366,7 @@ int main(int argc, char** argv) {
             items[0].transform = car_place;
             items[0].show_photo_model = show_photo_model;
             std::copy(std::begin(car_paint), std::end(car_paint), std::begin(items[0].paint));
+            items[0].paint_tex = paint_gpu.get();
             if (car_state) items[0].hidden_nodes = &car_hidden;
             if (in_yard) { items[0].transform = gh::Mat4{}; items[0].hidden_nodes = &yard_hidden; }
             if (car_state && shop.show_condition && ui.current_name() == "workshop") {
@@ -1370,6 +1449,13 @@ int main(int argc, char** argv) {
             }
             if (auto b = bolt_under(mouse)) draw.draw("gfx/Gfx24/overlays/boltarrow.png", b->at.x - 133, b->at.y - 121, true);
             if (paint_picker) {
+                static const char* names[5] = {"Small", "Medium", "Large", "Part", "Car"};
+                for (int i = 0; i < 5; ++i) {
+                    SDL_FRect r = brush_rect(i);
+                    SDL_SetRenderDrawColor(ren, i == brush ? 200 : 30, i == brush ? 160 : 30, i == brush ? 40 : 30, 255);
+                    SDL_RenderFillRect(ren, &r);
+                    font_tiny.draw(draw, names[i], r.x + (r.w - float(font_tiny.width(names[i]))) / 2, r.y + 3);
+                }
                 for (int i = 0; i < int(paint_colors.size()) && i < 27; ++i) {
                     SDL_FRect r = paint_swatch(i), edge{r.x - 1, r.y - 1, r.w + 2, r.h + 2};
                     SDL_SetRenderDrawColor(ren, i == car_paint_index ? 255 : 0, i == car_paint_index ? 255 : 0, i == car_paint_index ? 255 : 0, 255);
@@ -1493,6 +1579,7 @@ int main(int argc, char** argv) {
     sounds.close();
     car_gpu.reset();
     scene_gpu.reset();
+    paint_gpu.reset();
     r3d.release();
     draw.release();
     SDL_DestroyRenderer(ren);

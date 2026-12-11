@@ -26,11 +26,14 @@ public:
     const std::string& error() const { return error_; }
 
     std::shared_ptr<GpuModel> upload(const Model& m);
+    // A picture as a GPU texture (the car's paint texture); freed when the last copy of the pointer goes.
+    std::shared_ptr<SDL_GPUTexture> upload_texture(const Image& img);
 
     struct Item {
         std::shared_ptr<GpuModel> model;
         Mat4 transform;
         float paint[4] = {0, 0, 0, 0};  // player paint colour for "paint" parts; alpha 0 = the model's own
+        SDL_GPUTexture* paint_tex = nullptr;  // when set, "paint" parts show this texture (PaintOnTex) instead
         bool show_photo_model = false;  // draw the "model" node (Model in Photo)
         bool show_open = false;         // draw opened panels instead of closed ones
         // When set: the parts to leave out (nodes of parts not fitted), instead of the open/custom guess.

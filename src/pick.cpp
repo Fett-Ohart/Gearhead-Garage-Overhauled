@@ -5,7 +5,7 @@
 namespace gh {
 
 int pick_part(const Model& model, const Mat4& place, const Camera& cam, float aspect, float ndc_x, float ndc_y,
-              const std::function<bool(const DrawPart&)>& usable) {
+              const std::function<bool(const DrawPart&)>& usable, float* hit_uv) {
     Vec3 eye = cam.eye();
     Vec3 f = normalize(cam.target - eye), s = normalize(cross(f, {0, 1, 0})), u = cross(s, f);
     float t = std::tan(cam.fov_y * 0.5f);
@@ -31,7 +31,15 @@ int pick_part(const Model& model, const Mat4& place, const Camera& cam, float as
             float vv = dot(dir, q) * inv;
             if (vv < 0 || uu + vv > 1) continue;
             float tt = dot(e2, q) * inv;
-            if (tt > 0 && tt < best_t) { best_t = tt; best = int(pi); }
+            if (tt > 0 && tt < best_t) {
+                best_t = tt;
+                best = int(pi);
+                if (hit_uv) {  // texture coordinates at the hit point
+                    float w = 1 - uu - vv;
+                    for (int k = 0; k < 2; ++k)
+                        hit_uv[k] = w * model.vertices[i].uv[k] + uu * model.vertices[i + 1].uv[k] + vv * model.vertices[i + 2].uv[k];
+                }
+            }
         }
     }
     return best;
