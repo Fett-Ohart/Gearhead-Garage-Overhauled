@@ -124,6 +124,29 @@ for row in range(10):
         'images': [img('Overlays/SignIn/DeleteUP.tga'), img('Overlays/SignIn/DeleteDN.tga'), img('Overlays/SignIn/DeleteDIS.tga')],
         'source': 'FUN_004318d7 this+0xd0'})
 
+# Buttons with their own click sound instead of the default button10 (the sound member, button + 0x28, set
+# in the screen's set-up function: FUN_004154d0 view tabs, FUN_00414006 / FUN_0041cb1f workshop, FUN_00423713 /
+# FUN_0042230a catalog).
+S = 'sound/Sound16/'
+BUTTON_SOUNDS = {
+    ('workshop', 'view_complete'): S + 'lock/lock10.wav',
+    ('workshop', 'view_engine'): S + 'klunk/klunk14.wav',
+    ('workshop', 'view_body'): S + 'button/button3.wav',
+    ('workshop', 'view_running_gear'): S + 'klunk/klunk13.wav',
+    ('workshop', 'show_condition'): S + 'misc/condition1.wav',
+    ('workshop', 'impact_wrench'): S + 'misc/condition2.wav',
+    ('workshop', 'catalog'): S + 'catalog/catalog13.wav',
+    ('catalog', 'tab_engine'): S + 'catalog/catalog9.wav',
+    ('catalog', 'tab_body'): S + 'catalog/catalog9.wav',
+    ('catalog', 'tab_running_gear'): S + 'catalog/catalog9.wav',
+    ('catalog', 'tab_decals'): S + 'catalog/catalog9.wav',
+    ('catalog', 'page_next'): S + 'catalog/catalog19.wav',
+}
+for (scr, bid), snd in BUTTON_SOUNDS.items():
+    hit = [b for b in screens[scr]['buttons'] if b['id'] == bid]
+    assert len(hit) == 1, (scr, bid)
+    hit[0]['sound'] = snd
+
 missing = set(NAMES) - {(b['function'], b['member']) for b in raw}
 assert not missing, missing
 doc = {'start': 'signin', 'click_sound': 'sound/Sound16/button/button10.wav', 'screens': screens}

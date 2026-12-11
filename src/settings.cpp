@@ -67,6 +67,9 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "art") {
             if (v != "upscaled" && v != "original") { bad("bad art"); continue; }
             s.art = v;
+        } else if (k == "sound_volume" || k == "music_volume") {
+            if (!to_int(v, i) || i < 0 || i > 100) { bad("bad " + k); continue; }
+            (k == "sound_volume" ? s.sound_volume : s.music_volume) = i;
         } else if (k == "scale") {
             if (v != "sharp" && v != "smooth" && v != "pixel") { bad("bad scale"); continue; }
             s.scale = v;
@@ -87,7 +90,9 @@ std::string Settings::to_text() const {
       << "scale = " << scale << "\n"
       << "vsync = " << (vsync ? "true" : "false") << "\n"
       << "# upscaled or original (F4)\n"
-      << "art = " << art << "\n";
+      << "art = " << art << "\n"
+      << "# 0 (off) to 100\n"
+      << "sound_volume = " << sound_volume << "\nmusic_volume = " << music_volume << "\n";
     return o.str();
 }
 

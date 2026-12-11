@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "assets.h"
+#include "audio.h"
 #include "draw2d.h"
 #include "model.h"
 #include "options.h"
@@ -60,39 +61,6 @@ bool save_screenshot(SDL_Renderer* r, const std::string& path) {
 }
 
 // Plays short sounds (button clicks) on the default output. Silent if there is no audio device.
-class Sounds {
-public:
-    explicit Sounds(const gh::AssetPack& pack) : pack_(pack) {}
-    ~Sounds() { close(); }
-    void close() {
-        if (stream_) SDL_DestroyAudioStream(stream_);
-        stream_ = nullptr;
-    }
-    // Plays a sound (cutting off the last one); returns its length in seconds (0 if it can't play).
-    float play(const std::string& rel) {
-        if (rel.empty()) return 0;
-        auto it = cache_.find(rel);
-        if (it == cache_.end()) it = cache_.emplace(rel, pack_.load_sound(rel)).first;  // failures cached too
-        const auto& s = it->second;
-        if (!s) return 0;
-        SDL_AudioSpec spec{SDL_AudioFormat(s->format), s->channels, s->freq};
-        const float secs = float(s->data.size()) / float(std::max(1, s->freq * s->channels * int(SDL_AUDIO_BYTESIZE(spec.format))));
-        if (!stream_) {
-            stream_ = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, nullptr, nullptr);
-            if (!stream_) { SDL_Log("no sound: %s", SDL_GetError()); return secs; }
-            SDL_ResumeAudioStreamDevice(stream_);
-        } else {
-            SDL_SetAudioStreamFormat(stream_, &spec, nullptr);
-        }
-        SDL_ClearAudioStream(stream_);
-        SDL_PutAudioStreamData(stream_, s->data.data(), int(s->data.size()));
-        return secs;
-    }
-private:
-    const gh::AssetPack& pack_;
-    SDL_AudioStream* stream_ = nullptr;
-    std::map<std::string, std::optional<gh::Sound>> cache_;
-};
 
 // Scripted mouse presses: "x,y" clicks, "x,y>x2,y2" drags (press at the first point, let go at the second).
 struct ScriptedClick { SDL_FPoint down, up; };
@@ -180,7 +148,8 @@ int main(int argc, char** argv) {
     gh::parse_scale_mode(settings.scale, mode);
     draw.set_scale_mode(mode);
     draw.set_upscaled(settings.art == "upscaled");
-    Sounds sounds(pack);
+    gh::Audio sounds(pack);
+    sounds.set_volumes(float(settings.sound_volume) / 100.0f, float(settings.music_volume) / 100.0f);
 
     // 3D: the car shown in the 3D view windows.
     gh::Renderer3D r3d(ren);
@@ -482,11 +451,17 @@ int main(int argc, char** argv) {
     auto click_3d = [&](SDL_FPoint p) {
         if (!car_state || ui.current_name() != "workshop" || !in_view3d(p)) return;
         if (shop.wrench) {
+            // Original 0x41f8dd: ratchet24 for a bolt coming out, ratchet23 going in, air7 when the wrench
+            // spins on nothing.
             if (auto b = bolt_under(p)) {
                 shop.click_bolt(*car_state, b->part, b->bolt);
-                sounds.play("sound/Sound16/rattle1.wav");
+                const gh::FittedPart* f = car_state->find(b->part);
+                bool out = f && b->bolt < 32 && ((f->bolts_out >> b->bolt) & 1u);
+                sounds.play(out ? "sound/Sound16/ratchet/ratchet24.wav" : "sound/Sound16/ratchet/ratchet23.wav");
                 save_mech();
                 SDL_Log("workshop: %s", shop.status.c_str());
+            } else {
+                sounds.play("sound/Sound16/air/air7.wav");
             }
             return;
         }
@@ -501,7 +476,10 @@ int main(int argc, char** argv) {
         const std::string& node = car.parts[size_t(hit)].node;
         for (const auto& pd : car_def.parts)
             if (pd.mesh == node && car_state->is_fitted(pd.id)) {
-                if (shop.click_part(*car_state, pd.id)) save_mech();
+                if (shop.click_part(*car_state, pd.id)) {
+                    sounds.play("sound/Sound16/rattle/rattle12.wav");  // the part comes off (0x4602c2)
+                    save_mech();
+                }
                 refresh_hidden();
                 SDL_Log("workshop: %s", shop.status.c_str());
                 return;
@@ -565,7 +543,7 @@ int main(int argc, char** argv) {
         } else {
             if (gh::Mechanic* m = mech()) m->cash += gh::junk_value(*d, f->condition, f->wiggle);
             shop.take_from_bin(row);
-            sounds.play("sound/Sound16/misc/cashreg.wav");
+            sounds.play("sound/Sound16/misc/toilet2.wav");  // the original flushes it (0x46020e)
             shop.status = "Scrapped " + d->name;
         }
         save_mech();
@@ -1073,16 +1051,25 @@ int main(int argc, char** argv) {
         if (!car_state || ui.current_name() != "workshop") return;
         if (p.x < bin_rect.x || p.y < bin_rect.y || p.x >= bin_rect.x + bin_rect.w || p.y >= bin_rect.y + bin_rect.h) return;
         int row = int((p.y - bin_rect.y - 4) / 17);
-        if (shop.click_bin(*car_state, row)) { refresh_hidden(); save_mech(); }
+        if (shop.click_bin(*car_state, row)) { sounds.play("sound/Sound16/button/button2.wav"); refresh_hidden(); save_mech(); }
         SDL_Log("workshop: %s", shop.status.c_str());
+    };
+    // A button's click: its own sound (view tabs, Show Condition, catalog tabs...) or the default one.
+    auto click_sound_for = [&](const std::string& action) -> std::string {
+        for (const auto& b : ui.current().buttons)
+            if (b.action == action && !b.sound.empty()) {
+                if (action == "show_condition" && shop.show_condition) return "sound/Sound16/misc/condition2.wav";  // turning it off
+                return b.sound;
+            }
+        return ui.click_sound();
     };
     auto act = [&](std::string action) {
         if (action.empty()) return;
+        sounds.play(click_sound_for(action));
         if (action == "auction_car") {
             if (!auction_own_car()) return;
             action = "goto:auction";
         }
-        sounds.play(ui.click_sound());
         if (signin.act(action, dlg)) return;
         if (action == "quit") {
             running = false;
@@ -1145,6 +1132,7 @@ int main(int argc, char** argv) {
         } else if ((action == "next_car" || action == "prev_car") && mech()) {
             auto lot = mech()->lot_cars();
             if (!lot.empty()) lot_pos = (lot_pos + (action == "next_car" ? 1 : lot.size() - 1)) % lot.size();
+            if (lot.size() > 1) sounds.play("sound/Sound16/misc/footstep1.wav");  // walking to the next car (0x46d1dd)
             lot_show();
             if (car_gpu) place_car();
         } else if (action == "start_engine" && car_state && car_is_workshop) {
@@ -1309,13 +1297,14 @@ int main(int argc, char** argv) {
         if (decal_mode == 0 && paint_picker && brush != 4 && ui.current_name() == "workshop" && in_view3d(p) && !in_picker(p) &&
             !in_rect(decals_button(), p) && spray_at(p)) {
             spraying = true;
-            sounds.play("sound/Sound16/air/spray.wav");
+            sounds.loop("sound/Sound16/air/spray.wav");  // hisses for as long as the button is held (0x416f10)
         }
     };
     auto release = [&](SDL_FPoint p) {
         if (dlg.open()) { dialog_answer(dlg.mouse_up(p.x, p.y)); return; }
         if (spraying) {
             spraying = false;
+            sounds.stop("sound/Sound16/air/spray.wav");
             ui.mouse_up(p.x, p.y);
             save_paint();
             return;
@@ -1339,7 +1328,11 @@ int main(int argc, char** argv) {
         if (a.empty() && dragged >= 0 && (std::fabs(p.x - drag_from.x) > 4 || std::fabs(p.y - drag_from.y) > 4)) {
             if (in_rect(repair_rect, p)) drop_on_square(dragged, true);
             else if (in_rect(scrap_rect, p)) drop_on_square(dragged, false);
-            else if (in_view3d(p) && shop.click_bin(*car_state, dragged)) { refresh_hidden(); save_mech(); }
+            else if (in_view3d(p) && shop.click_bin(*car_state, dragged)) {
+                sounds.play("sound/Sound16/button/button2.wav");  // a part going back on (0x41fc1f)
+                refresh_hidden();
+                save_mech();
+            }
             return;
         }
         if (a.empty() && paint_picker && ui.current_name() == "workshop") {
@@ -1410,9 +1403,49 @@ int main(int argc, char** argv) {
     };
     bool text_on = false;
     std::string scripted_text = opt.type;
+    std::string ambient_screen;
+    Uint64 crow_at = 0, depart_at = 0;
+    unsigned crow_count = 0;
+    bool dialog_was_open = false;
+    bool bead_down = false;
+    float bead_y = 0;
     Uint64 last_tick = SDL_GetTicks(), time_ms = 0;
 
     for (int n = 0; running; ++n) {
+        sounds.update();
+        {   // Screen sounds: the car lot's field with crows and passing cars (0x42880b / 0x428b94), the
+            // auction crowd (0x423b6d); a pop-up box opening and closing (dialog8 / dialog9, 0x45a04a).
+            static const char* kField = "sound/Sound16/ambient/field1.wav";
+            static const char* kChatter = "sound/Sound16/misc/chatter.wav";
+            const std::string& now_screen = ui.current_name();
+            if (now_screen != ambient_screen) {
+                sounds.stop(kField);
+                sounds.stop(kChatter);
+                if (now_screen == "carlot") {
+                    sounds.loop(kField);
+                    crow_at = SDL_GetTicks() + Uint64(SDL_randf() * 30000.0f);
+                    depart_at = SDL_GetTicks() + Uint64(SDL_randf() * 40000.0f);
+                } else if (now_screen == "auction") {
+                    sounds.loop(kChatter);
+                }
+                ambient_screen = now_screen;
+            }
+            if (now_screen == "carlot") {
+                Uint64 t = SDL_GetTicks();
+                if (t >= crow_at) {
+                    sounds.play((++crow_count & 1) ? "sound/Sound16/ambient/crow1.wav" : "sound/Sound16/ambient/crow2.wav");
+                    crow_at = t + Uint64(SDL_randf() * 30000.0f);
+                }
+                if (t >= depart_at) {
+                    sounds.play("sound/Sound16/ambient/cardepart.wav");
+                    depart_at = t + Uint64(SDL_randf() * 40000.0f);
+                }
+            }
+            if (dlg.open() != dialog_was_open) {
+                sounds.play(dlg.open() ? "sound/Sound16/dialog/dialog8.wav" : "sound/Sound16/dialog/dialog9.wav");
+                dialog_was_open = dlg.open();
+            }
+        }
         if (!dlg.open() && ui.current_name() == "workshop") { check_job(); check_complete(); }
         {   // While on a job, only the customer's allowed tabs work; Get A Job opens Job Help.
             const gh::Mechanic* m = mech();
@@ -1457,6 +1490,13 @@ int main(int argc, char** argv) {
                     ui.mouse_move(mouse.x, mouse.y);
                     if (turning) cam.drag(ev.motion.xrel, ev.motion.yrel);
                     if (spraying) spray_at(mouse);
+                    // Shaking the paint can (0x416ab7): moving the pointer down rattles the bead one way,
+                    // back up the other.
+                    if (paint_picker && !spraying && ui.current_name() == "workshop") {
+                        if (!bead_down && mouse.y - bead_y >= 12) { bead_down = true; sounds.play("sound/Sound16/misc/bead1.wav"); }
+                        else if (bead_down && bead_y - mouse.y >= 12) { bead_down = false; sounds.play("sound/Sound16/misc/bead2.wav"); }
+                        if ((bead_down && mouse.y > bead_y) || (!bead_down && mouse.y < bead_y)) bead_y = mouse.y;
+                    }
                     break;
                 case SDL_EVENT_MOUSE_WHEEL: {
                     SDL_FPoint p = draw.window_to_view(ev.wheel.mouse_x, ev.wheel.mouse_y);

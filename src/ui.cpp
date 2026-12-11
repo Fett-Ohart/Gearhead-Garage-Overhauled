@@ -27,6 +27,7 @@ bool Ui::load(const AssetPack& pack, const std::string& rel) {
                 bt.label = b.value("label", bt.id);
                 bt.action = b.value("action", "");
                 bt.group = b.value("group", "");
+                bt.sound = b.value("sound", "");
                 bt.disabled = b.value("disabled", false);
                 if (b.contains("rect")) {
                     const auto& r = b.at("rect");

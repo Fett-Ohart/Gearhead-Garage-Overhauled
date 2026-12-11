@@ -8,6 +8,7 @@
 #include "test_model.inc"
 #include "test_camera.inc"
 #include "test_scene.inc"
+#include "test_audio.inc"
 #include "test_tags.inc"
 #include "test_paint.inc"
 #include "test_autocar.inc"

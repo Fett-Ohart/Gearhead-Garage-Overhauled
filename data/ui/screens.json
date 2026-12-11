@@ -463,7 +463,8 @@
       640,
       133
      ],
-     "source": "FUN_00414006 param_1+0x38"
+     "source": "FUN_00414006 param_1+0x38",
+     "sound": "sound/Sound16/misc/condition1.wav"
     },
     {
      "id": "put_car_in_lot",
@@ -499,7 +500,8 @@
       640,
       309
      ],
-     "source": "FUN_00414006 param_1+0xf8"
+     "source": "FUN_00414006 param_1+0xf8",
+     "sound": "sound/Sound16/catalog/catalog13.wav"
     },
     {
      "id": "get_a_job",
@@ -524,7 +526,8 @@
       124,
       76
      ],
-     "source": "FUN_004154d0 param_1+0x38"
+     "source": "FUN_004154d0 param_1+0x38",
+     "sound": "sound/Sound16/lock/lock10.wav"
     },
     {
      "id": "view_engine",
@@ -537,7 +540,8 @@
       229,
       76
      ],
-     "source": "FUN_004154d0 param_1+0x98"
+     "source": "FUN_004154d0 param_1+0x98",
+     "sound": "sound/Sound16/klunk/klunk14.wav"
     },
     {
      "id": "view_body",
@@ -550,7 +554,8 @@
       315,
       76
      ],
-     "source": "FUN_004154d0 param_1+0xf8"
+     "source": "FUN_004154d0 param_1+0xf8",
+     "sound": "sound/Sound16/button/button3.wav"
     },
     {
      "id": "view_running_gear",
@@ -563,7 +568,8 @@
       504,
       76
      ],
-     "source": "FUN_004154d0 param_1+0x158"
+     "source": "FUN_004154d0 param_1+0x158",
+     "sound": "sound/Sound16/klunk/klunk13.wav"
     },
     {
      "id": "impact_wrench",
@@ -575,7 +581,8 @@
       490,
       161
      ],
-     "source": "FUN_0041cb1f param_1+0x140"
+     "source": "FUN_0041cb1f param_1+0x140",
+     "sound": "sound/Sound16/misc/condition2.wav"
     },
     {
      "id": "body_paint",
@@ -688,7 +695,8 @@
       624,
       230
      ],
-     "source": "FUN_00423713 param_1+0x38"
+     "source": "FUN_00423713 param_1+0x38",
+     "sound": "sound/Sound16/catalog/catalog9.wav"
     },
     {
      "id": "tab_body",
@@ -701,7 +709,8 @@
       628,
       314
      ],
-     "source": "FUN_00423713 param_1+0x98"
+     "source": "FUN_00423713 param_1+0x98",
+     "sound": "sound/Sound16/catalog/catalog9.wav"
     },
     {
      "id": "tab_running_gear",
@@ -714,7 +723,8 @@
       634,
       425
      ],
-     "source": "FUN_00423713 param_1+0xf8"
+     "source": "FUN_00423713 param_1+0xf8",
+     "sound": "sound/Sound16/catalog/catalog9.wav"
     },
     {
      "id": "tab_decals",
@@ -727,7 +737,8 @@
       64,
       232
      ],
-     "source": "FUN_00423713 param_1+0x158"
+     "source": "FUN_00423713 param_1+0x158",
+     "sound": "sound/Sound16/catalog/catalog9.wav"
     },
     {
      "id": "back",
@@ -751,7 +762,8 @@
       597,
       449
      ],
-     "source": "FUN_0042230a param_1+0xa0"
+     "source": "FUN_0042230a param_1+0xa0",
+     "sound": "sound/Sound16/catalog/catalog19.wav"
     },
     {
      "id": "page_back",

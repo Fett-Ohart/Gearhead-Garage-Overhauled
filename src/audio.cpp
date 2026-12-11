@@ -1,0 +1,142 @@
+#include "audio.h"
+
+#include <algorithm>
+
+namespace gh {
+
+bool Audio::open_device() {
+    if (dev_) return true;
+    if (failed_) return false;
+    dev_ = SDL_OpenAudioDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, nullptr);
+    if (!dev_) {
+        SDL_Log("no sound: %s", SDL_GetError());
+        failed_ = true;
+        return false;
+    }
+    return true;
+}
+
+const std::optional<Sound>& Audio::get(const std::string& rel) {
+    auto it = cache_.find(rel);
+    if (it == cache_.end()) {
+        it = cache_.emplace(rel, pack_.load_sound(rel)).first;  // failures cached too
+        if (!it->second) SDL_Log("missing sound: %s", rel.c_str());
+    }
+    return it->second;
+}
+
+float Audio::length(const std::string& rel) {
+    if (rel.empty()) return 0;
+    const auto& s = get(rel);
+    if (!s) return 0;
+    int bytes = int(SDL_AUDIO_BYTESIZE(SDL_AudioFormat(s->format)));
+    return float(s->data.size()) / float(std::max(1, s->freq * s->channels * bytes));
+}
+
+Audio::Voice* Audio::voice(const std::string& rel, const Sound& s) {
+    if (!open_device()) return nullptr;
+    Voice& v = voices_[rel];
+    if (!v.stream) {
+        SDL_AudioSpec spec{SDL_AudioFormat(s.format), s.channels, s.freq};
+        v.stream = SDL_CreateAudioStream(&spec, nullptr);
+        if (!v.stream || !SDL_BindAudioStream(dev_, v.stream)) {
+            SDL_Log("sound %s: %s", rel.c_str(), SDL_GetError());
+            if (v.stream) SDL_DestroyAudioStream(v.stream);
+            voices_.erase(rel);
+            return nullptr;
+        }
+    }
+    SDL_SetAudioStreamGain(v.stream, rel == music_ ? music_vol_ : fx_vol_);
+    return &v;
+}
+
+void Audio::feed(Voice& v, const Sound& s) {
+    SDL_PutAudioStreamData(v.stream, s.data.data(), int(s.data.size()));
+}
+
+float Audio::play(const std::string& rel) {
+    if (rel.empty()) return 0;
+    const auto& s = get(rel);
+    if (!s) return 0;
+    if (Voice* v = voice(rel, *s)) {
+        v->looping = false;
+        SDL_ClearAudioStream(v->stream);
+        feed(*v, *s);
+    }
+    return length(rel);
+}
+
+void Audio::loop(const std::string& rel) {
+    if (rel.empty()) return;
+    const auto& s = get(rel);
+    if (!s) return;
+    if (Voice* v = voice(rel, *s)) {
+        if (v->looping) return;  // already going
+        v->looping = true;
+        SDL_ClearAudioStream(v->stream);
+        feed(*v, *s);
+    }
+}
+
+void Audio::stop(const std::string& rel) {
+    auto it = voices_.find(rel);
+    if (it == voices_.end() || !it->second.stream) return;
+    it->second.looping = false;
+    SDL_ClearAudioStream(it->second.stream);
+}
+
+bool Audio::playing(const std::string& rel) const {
+    auto it = voices_.find(rel);
+    return it != voices_.end() && it->second.stream &&
+           (it->second.looping || SDL_GetAudioStreamQueued(it->second.stream) > 0);
+}
+
+void Audio::stop_all() {
+    for (auto& [rel, v] : voices_) {
+        if (rel == music_) continue;
+        v.looping = false;
+        if (v.stream) SDL_ClearAudioStream(v.stream);
+    }
+}
+
+void Audio::music(const std::string& rel, bool repeat) {
+    if (rel == music_ && repeat && music_loop_ && playing(rel)) return;
+    stop_music();
+    music_ = rel;
+    music_loop_ = repeat;
+    if (repeat) loop(rel);
+    else play(rel);
+}
+
+void Audio::stop_music() {
+    if (!music_.empty()) stop(music_);
+    music_.clear();
+    music_loop_ = false;
+}
+
+void Audio::update() {
+    for (auto& [rel, v] : voices_) {
+        if (!v.looping || !v.stream) continue;
+        const auto& s = get(rel);
+        if (!s || s->data.empty()) continue;
+        // Keep at least one more copy queued behind what is playing, so there's no gap.
+        if (SDL_GetAudioStreamQueued(v.stream) < int(s->data.size())) feed(v, *s);
+    }
+}
+
+void Audio::set_volumes(float effects, float music) {
+    fx_vol_ = std::clamp(effects, 0.0f, 1.0f);
+    music_vol_ = std::clamp(music, 0.0f, 1.0f);
+    for (auto& [rel, v] : voices_)
+        if (v.stream) SDL_SetAudioStreamGain(v.stream, rel == music_ ? music_vol_ : fx_vol_);
+}
+
+void Audio::close() {
+    for (auto& [rel, v] : voices_)
+        if (v.stream) SDL_DestroyAudioStream(v.stream);
+    voices_.clear();
+    if (dev_) SDL_CloseAudioDevice(dev_);
+    dev_ = 0;
+}
+
+}  // namespace gh

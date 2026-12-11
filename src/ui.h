@@ -19,6 +19,7 @@ struct Button {
     bool hotspot = true;            // true: rect cut from the screen's up/dn art; false: own images at pos
     SDL_Rect rect{};                // in 640x480 coordinates (x, y, w, h)
     std::vector<std::string> images;  // image buttons: up, down, disabled
+    std::string sound;              // its own click sound; empty = the screen set's click_sound
     bool disabled = false;
     bool selected = false;          // for buttons in a group (tabs): the chosen one stays down
 };
