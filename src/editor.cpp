@@ -1,5 +1,7 @@
 #include "editor.h"
 
+#include "import.h"
+
 #include <algorithm>
 #include <cctype>
 #include <cstring>
@@ -113,7 +115,7 @@ void CarEditor::refresh(const AssetPack& official, const AssetPack& custom) {
         if (a.custom != b.custom) return !a.custom;  // official cars first, then yours
         return lower(a.name) < lower(b.name);
     });
-    picker_scroll = std::clamp(picker_scroll, 0, std::max(0, int(cars_.size()) - picker_rows()));
+    picker_scroll = std::clamp(picker_scroll, 0, std::max(0, picker_count() - picker_rows()));
 }
 
 bool CarEditor::open(const AssetPack& from, const EditorCar& car, std::string& error) {
@@ -465,6 +467,24 @@ void CarEditor::commit_typing() {
     }
 }
 
+bool CarEditor::import_car(const std::string& file, const std::string& custom_root, std::string& out_folder,
+                           std::string& error) {
+    ImportedModel model;
+    SpecFile spec;
+    if (!load_import(file, model, spec, error)) return false;
+    std::error_code ec;
+    std::vector<std::string> taken;
+    for (const auto& c : cars_) taken.push_back(c.folder);
+    for (const auto& e : fs::directory_iterator(u8path(custom_root) / "cars", ec)) taken.push_back(u8str(e.path().filename()));
+    const int id = free_custom_id(cars_);
+    if (spec.name.empty()) spec.name = u8str(u8path(file).stem());
+    const std::string folder = custom_folder_name(spec.name, taken);
+    if (!write_imported_car(model, spec, id, custom_root, folder, error)) return false;
+    cars_.push_back({folder, spec.name, id, true});  // until the next refresh, so a second import gets a new id
+    out_folder = folder;
+    return true;
+}
+
 bool CarEditor::save_copy(const AssetPack& from, const std::string& custom_root, std::string& out_folder,
                           std::string& error) {
     if (!has_car_) { error = "no car open"; return false; }
@@ -541,11 +561,11 @@ int CarEditor::picker_at(float x, float y) const {
     int row = int((y - top) / kRowH);
     if (row >= picker_rows()) return -1;
     int i = picker_scroll + row;
-    return i < int(cars_.size()) ? i : -1;
+    return i < picker_count() ? i : -1;
 }
 
 void CarEditor::picker_scroll_by(int rows) {
-    picker_scroll = std::clamp(picker_scroll + rows, 0, std::max(0, int(cars_.size()) - picker_rows()));
+    picker_scroll = std::clamp(picker_scroll + rows, 0, std::max(0, picker_count() - picker_rows()));
 }
 
 void CarEditor::draw(Draw2D& d, const Fonts& f) const {
@@ -665,7 +685,7 @@ void CarEditor::draw(Draw2D& d, const Fonts& f) const {
                                  std::to_string(custom_parts) + " aftermarket)" + (dirty_ ? "   not saved" : ""),
                           float(x), row(6) + 4);
     }
-    if (!status.empty()) f.tiny_black.draw(d, f.tiny_black.fit(status, 252), 12, 452);
+    if (!status.empty()) f.tiny_black.draw(d, f.tiny_black.fit(status, 170), 12, 452);
 
 }
 
@@ -677,9 +697,26 @@ void CarEditor::draw_picker(Draw2D& d, const Fonts& f) const {
         d.fill_rect(fr(p), kWhite);
         d.fill_rect({float(p.x), float(p.y), float(p.w), float(kHeaderH)}, kHeader);
         d.frame_rect(fr(p), kBlue);
-        f.tiny_black.draw(d, "OPEN CAR", float(p.x + 6), float(p.y + (kHeaderH - f.tiny_black.height()) / 2));
+        f.tiny_black.draw(d, picker_import ? "IMPORT CAR" : "OPEN CAR", float(p.x + 6), float(p.y + (kHeaderH - f.tiny_black.height()) / 2));
         const float ptop = float(p.y + kHeaderH + 4);
-        for (int r = 0; r < picker_rows() && picker_scroll + r < int(cars_.size()); ++r) {
+        if (picker_import) {
+            if (import_files.empty()) {
+                f.tiny_black.draw(d, "No .spec, .3ds, .gltf, .glb or .obj files in", float(p.x + 8), ptop + 2);
+                f.tiny_black.draw(d, f.tiny_black.fit(import_dir, p.w - 16), float(p.x + 8), ptop + 2 + kRowH);
+            }
+            for (int r = 0; r < picker_rows() && picker_scroll + r < int(import_files.size()); ++r) {
+                const fs::path fp = u8path(import_files[size_t(picker_scroll + r)]);
+                std::error_code ec;
+                std::string shown = u8str(fs::relative(fp, u8path(import_dir), ec));
+                if (ec || shown.empty()) shown = u8str(fp.filename());
+                const std::string ext = lower(u8str(fp.extension()));
+                const char* kind = ext == ".spec" ? "SpecEd" : ext == ".3ds" ? "3D Studio" : ext == ".obj" ? "OBJ" : "glTF";
+                float y = ptop + float(r * kRowH);
+                f.tiny_black.draw(d, f.tiny_black.fit(shown, p.w - 120), float(p.x + 8), y + 2);
+                f.tiny_black.draw(d, kind, float(p.x + p.w - 100), y + 2);
+            }
+        }
+        for (int r = 0; !picker_import && r < picker_rows() && picker_scroll + r < int(cars_.size()); ++r) {
             const EditorCar& c = cars_[size_t(picker_scroll + r)];
             float y = ptop + float(r * kRowH);
             if (has_car_ && c.folder == car_.folder && c.custom == car_.custom)

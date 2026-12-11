@@ -31,6 +31,7 @@
 #include "decals.h"
 #include "dialog.h"
 #include "editor.h"
+#include "import.h"
 #include "mechanic.h"
 #include "signin.h"
 #include "font.h"
@@ -481,6 +482,7 @@ int main(int argc, char** argv) {
             b.hotspot = false; b.text = true;
             return b;
         };
+        es.buttons.push_back(text_button("editor_import", "IMPORT", "editor_import", {188, 446, 80, 24}));
         es.buttons.push_back(text_button("editor_open", "OPEN CAR", "editor_open", {272, 446, 104, 24}));
         es.buttons.push_back(text_button("editor_save_own", "SAVE", "editor_save_own", {380, 446, 64, 24}));
         es.buttons.push_back(text_button("editor_save", "SAVE COPY", "editor_save", {448, 446, 104, 24}));
@@ -557,6 +559,22 @@ int main(int argc, char** argv) {
         place_car();
         SDL_Log("editor: opened %s (%s, %zu parts)", ec.name.c_str(), ec.folder.c_str(), editor.def().parts.size());
         return true;
+    };
+    auto editor_import = [&](const std::string& file) {
+        editor.commit_typing();
+        std::string folder, err;
+        editor.refresh(pack, custom_pack);
+        if (editor.import_car(file, custom_root, folder, err)) {
+            custom_pack.open(custom_root);
+            editor.refresh(pack, custom_pack);
+            for (const auto& c : editor.cars())
+                if (c.custom && c.folder == folder) { gh::EditorCar pick = c; editor_load(pick); break; }
+            editor.status = "Imported " + editor.def().name + " (car id " + std::to_string(editor.def().id) + ").";
+            sounds.play("sound/Sound16/klunk/klunk13.wav");
+        } else {
+            editor.status = "Couldn't import: " + err;
+        }
+        SDL_Log("editor: %s", editor.status.c_str());
     };
     auto editor_enter = [&]() {
         editor.refresh(pack, custom_pack);
@@ -1399,6 +1417,11 @@ int main(int argc, char** argv) {
             return;
         }
         if (action == "editorleave_go") action = "goto:signin";
+        if (action.rfind("editorimport:", 0) == 0 && action.ends_with("_go")) {
+            size_t i = size_t(std::atoi(action.c_str() + 13));
+            if (i < editor.import_files.size()) editor_import(editor.import_files[i]);
+            return;
+        }
         if (action.rfind("editoropen:", 0) == 0 && action.size() > 14 && action.ends_with("_go")) {
             size_t i = size_t(std::atoi(action.c_str() + 11));
             if (i < editor.cars().size()) { gh::EditorCar pick = editor.cars()[i]; editor_load(pick); }
@@ -1424,7 +1447,17 @@ int main(int argc, char** argv) {
             editor_enter();
             SDL_Log("screen: editor");
         } else if (action == "editor_open") {
+            editor.picker_import = false;
             editor.refresh(pack, custom_pack);
+            editor.picker_open = true;
+        } else if (action == "editor_import") {
+            // Cars made elsewhere go in <userdata>/import; the list shows what's there now.
+            editor.import_dir = gh::u8str(gh::u8path(userdir.empty() ? "." : userdir) / "import");
+            std::error_code ec;
+            std::filesystem::create_directories(gh::u8path(editor.import_dir), ec);
+            editor.import_files = gh::importable_files(editor.import_dir);
+            editor.picker_import = true;
+            editor.picker_scroll = 0;
             editor.picker_open = true;
         } else if (action == "editor_save_own") {
             std::string err;
@@ -1554,7 +1587,8 @@ int main(int argc, char** argv) {
         lot_answer(purpose, button);
         if (purpose == "auctioncar" && button == "yes") act("auction_car_go");
         if (purpose == "jobexit" && button == "yes") act("jobexit_go");
-        if ((purpose == "editorleave" || purpose.rfind("editoropen:", 0) == 0) && button == "yes") act(purpose + "_go");
+        if ((purpose == "editorleave" || purpose.rfind("editoropen:", 0) == 0 ||
+             purpose.rfind("editorimport:", 0) == 0) && button == "yes") act(purpose + "_go");
         int slot = signin.answer(dlg, button);
         signin.update_buttons(ui);
         if (slot >= 0) pending_signin = slot;  // after one frame of the loading screen
@@ -1688,6 +1722,15 @@ int main(int argc, char** argv) {
             else if (i >= 0) {
                 sounds.play(ui.click_sound());
                 editor.picker_open = false;
+                if (editor.picker_import) {
+                    const std::string file = editor.import_files[size_t(i)];
+                    if (editor.dirty())
+                        dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Not Saved", "Your changes to " + editor.def().name +
+                                                  " aren't saved. Import " + gh::u8str(gh::u8path(file).filename()) + " anyway?",
+                                                  "editorimport:" + std::to_string(i));
+                    else editor_import(file);
+                    return;
+                }
                 if (editor.dirty())
                     dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Not Saved", "Your changes to " + editor.def().name +
                                               " aren't saved. Open " + editor.cars()[size_t(i)].name + " anyway?",
