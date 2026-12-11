@@ -71,6 +71,14 @@ public:
     int picker_rows() const { return (kPicker.h - kHeaderH - 30) / kRowH; }
     int picker_at(float x, float y) const;  // index into cars(), or -1; -2 = the list's Close button
     void picker_scroll_by(int rows);
+    // The same list in import mode: files in the import folder (<userdata>/import) instead of cars.
+    bool picker_import = false;
+    std::string import_dir;
+    std::vector<std::string> import_files;
+    int picker_count() const { return int(picker_import ? import_files.size() : cars_.size()); }
+    // Brings a SpecEd / 3ds / glTF / OBJ file in as a new car of the player's (id 1000+), then rewrites the
+    // custom index. out_folder: the new car's folder.
+    bool import_car(const std::string& file, const std::string& custom_root, std::string& out_folder, std::string& error);
 
     std::string status;  // last message (saved, couldn't open...)
 

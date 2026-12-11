@@ -2,3 +2,4 @@
 assets/out/
 build/
 *.tmp
+__pycache__/

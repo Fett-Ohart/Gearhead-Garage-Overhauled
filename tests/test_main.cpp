@@ -17,6 +17,7 @@
 #include "test_mechanic.inc"
 #include "test_jobs.inc"
 #include "test_editor.inc"
+#include "test_import.inc"
 #include "test_gamemenu.inc"
 
 int main() { return check::run_all(); }
