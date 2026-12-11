@@ -18,6 +18,7 @@
 #include "draw2d.h"
 #include "model.h"
 #include "options.h"
+#include "paint.h"
 #include "render3d.h"
 #include "scene.h"
 #include "settings.h"
@@ -197,6 +198,16 @@ int main(int argc, char** argv) {
     for (const auto& d : pack.list("cars"))
         if (pack.exists("cars/" + d + "/" + d + ".gltf")) car_list.push_back(d);
     size_t car_index = 0;
+    // Paint: each car shown gets a random colour from the game's paint chart (--paint N fixes it for checks).
+    const std::vector<gh::Rgb> paint_colors = gh::load_paint_colors(pack);
+    float car_paint[4] = {0, 0, 0, 0};
+    auto new_paint = [&]() {
+        if (paint_colors.empty()) return;
+        size_t i = opt.paint >= 0 ? size_t(opt.paint) % paint_colors.size()
+                                  : gh::pick_paint(paint_colors.size(), SDL_randf());
+        car_paint[0] = paint_colors[i][0]; car_paint[1] = paint_colors[i][1]; car_paint[2] = paint_colors[i][2];
+        car_paint[3] = 1;
+    };
     auto load_car = [&](const std::string& folder) {
         std::string err;
         if (!gh::load_model(pack, "cars/" + folder + "/" + folder + ".gltf", car, err, draw.upscaled())) {
@@ -204,6 +215,7 @@ int main(int argc, char** argv) {
             return false;
         }
         car_gpu = r3d.upload(car);
+        new_paint();
         auto it = std::find(car_list.begin(), car_list.end(), folder);
         if (it != car_list.end()) car_index = size_t(it - car_list.begin());
         place_car();
@@ -354,6 +366,7 @@ int main(int argc, char** argv) {
             items[0].model = car_gpu;
             items[0].transform = car_place;
             items[0].show_photo_model = show_photo_model;
+            std::copy(std::begin(car_paint), std::end(car_paint), std::begin(items[0].paint));
             if (scene_gpu) {
                 items.emplace_back();
                 items.back().model = scene_gpu;

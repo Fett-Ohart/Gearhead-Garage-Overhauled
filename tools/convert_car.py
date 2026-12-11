@@ -44,7 +44,7 @@ def to_py(d, tag, typ, p, ln):
         return round(struct.unpack('<f', raw)[0], 6)
     if typ == T_S:
         return raw.split(b'\0')[0].decode('latin1')
-    if ln and ln % 4 == 0 and ln <= 64:
+    if ln and ln % 4 == 0 and ln <= 4096:  # part lists (dependencies, bolts, material switches)
         return {'ints': list(struct.unpack('<%di' % (ln // 4), raw)),
                 'floats': [round(x, 6) for x in struct.unpack('<%df' % (ln // 4), raw)]}
     return {'bytes': ln}
@@ -136,11 +136,28 @@ def convert(path, out):
              'type': {2: 'VEC2', 3: 'VEC3'}[comps]}
         if mins: a['min'], a['max'] = mins, maxs
         accessors.append(a); return len(accessors) - 1
+    # PD_MULTIMAT (314): the materials a part's polygons really use. The mesh's own materials are mostly
+    # placeholders ("Bug"); the game swaps them at load: MMAT_MATERIALINDEX (500) entries in order, and
+    # MMAT_SWITCHPOLYLIST (501) = the polygon numbers where the next material starts (-1 ends the list).
+    multimat = {}
+    for part in parts:
+        rec = {e['tag']: e['value'] for e in part['record'] if isinstance(e, dict)}
+        mesh, mm = rec.get(304), rec.get(314)
+        if not isinstance(mesh, str) or not isinstance(mm, list):
+            continue
+        mats = [e['value'] for e in mm if e.get('tag') == 500 and isinstance(e.get('value'), int)]
+        sw = next((e['value'].get('ints', []) for e in mm if e.get('tag') == 501 and isinstance(e.get('value'), dict)), [])
+        starts = [0] + [i for i in sw if isinstance(i, int) and i >= 0]
+        if mats and len(starts) >= len(mats):
+            multimat[mesh] = list(zip(starts[:len(mats)], mats))
     for m in meshes:
         if m['kind'] != 'mesh' or not m['faces']:
             continue
         bymat = {}
-        for idx, uv, mat in m['faces']:
+        ranges = multimat.get(m['name'])
+        for fi, (idx, uv, mat) in enumerate(m['faces']):
+            if ranges:
+                mat = next(mt for st, mt in reversed(ranges) if fi >= st) if fi >= ranges[0][0] else mat
             if any(i < 0 or i >= len(m['verts']) for i in idx):
                 continue
             bymat.setdefault(mat, []).append((idx, uv))

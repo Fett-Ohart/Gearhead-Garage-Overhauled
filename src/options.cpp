@@ -74,6 +74,9 @@ Options parse_options(const std::vector<std::string>& args) {
             }
             if (!okc) { o.error = "bad --camera '" + v + "' (use e.g. 100,-20,2)"; break; }
             o.cam_dx = d[0]; o.cam_dy = d[1]; o.cam_wheel = d[2];
+        } else if (a == "--paint") {
+            if (!value(v)) break;
+            if (!to_int(v, o.paint) || o.paint < 0) { o.error = "bad --paint '" + v + "' (a colour number from 0)"; break; }
         } else if (a == "--scale") {
             if (!value(o.scale)) break;
             if (o.scale != "sharp" && o.scale != "smooth" && o.scale != "pixel") {
