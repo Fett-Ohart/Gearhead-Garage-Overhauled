@@ -41,3 +41,30 @@ TEST(jobs_load_and_flow) {
     for (const auto& j : jobs) m.set_job_done(j.id);
     CHECK(gh::next_job(jobs, m, cars) == nullptr);
 }
+
+#include "junkyard.h"
+
+TEST(junkyard_stock_and_prices) {
+    gh::CarDef d;
+    if (!load_def("Mustang", d)) { CHECK(false); return; }
+    gh::PartsBank bank;
+    bank.car_id = d.id;
+    int calls = 0;
+    gh::stock_yard(d, bank, [&] { return (calls++ % 2) ? 0.9f : 0.1f; });
+    CHECK(!bank.yard.empty());
+    for (const auto& p : bank.yard) {
+        const gh::PartDef* pd = d.part(p.id);
+        CHECK(pd && !pd->custom && p.condition >= 0 && p.condition <= 2 && p.car_id == d.id);
+        CHECK(gh::yard_price(*pd, p) >= gh::junk_value(*pd, p.condition, p.wiggle));
+    }
+    size_t n = bank.yard.size();
+    gh::stock_yard(d, bank, [] { return 0.0f; });  // a stocked yard is left alone
+    CHECK(bank.yard.size() == n);
+    size_t total = 0;
+    for (int r = 1; r <= 3; ++r) {
+        auto list = gh::yard_parts(d, bank, r);
+        for (size_t i : list) CHECK(int(d.part(bank.yard[i].id)->region) == r);
+        total += list.size();
+    }
+    CHECK(total == n);
+}

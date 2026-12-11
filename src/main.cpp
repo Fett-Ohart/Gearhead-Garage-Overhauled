@@ -23,6 +23,7 @@
 #include "options.h"
 #include "autocar.h"
 #include "jobs.h"
+#include "junkyard.h"
 #include "catalog.h"
 #include "dialog.h"
 #include "mechanic.h"
@@ -618,6 +619,49 @@ int main(int argc, char** argv) {
             if (const gh::Job* j = gh::find_job(jobs, std::atoi(purpose.c_str() + 10))) start_job(*j, true);
         }
     };
+    // Junkyard: used parts for the workshop car's model, one area (region) at a time.
+    int yard_area = 1;
+    size_t yard_pos = 0;
+    gh::Camera yard_cam;
+    std::vector<std::string> yard_hidden;  // every node except the part on show
+    auto yard_list = [&]() -> std::vector<size_t> {
+        gh::Mechanic* m = mech();
+        if (!m || !car_state) return {};
+        return gh::yard_parts(car_def, m->bank(car_def.id), yard_area);
+    };
+    auto yard_show = [&]() {  // points the junkyard camera at the current part
+        yard_hidden.clear();
+        auto list = yard_list();
+        if (list.empty()) return;
+        yard_pos = std::min(yard_pos, list.size() - 1);
+        const gh::OwnedPart& op = mech()->bank(car_def.id).yard[list[yard_pos]];
+        const gh::PartDef* d = car_def.part(op.id);
+        gh::Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+        for (const auto& dp : car.parts) {
+            if (!d || dp.node != d->mesh) { yard_hidden.push_back(dp.node); continue; }
+            for (uint32_t i = dp.first; i < dp.first + dp.count && i < car.vertices.size(); ++i) {
+                const float* v = car.vertices[i].pos;
+                lo = {std::min(lo.x, v[0]), std::min(lo.y, v[1]), std::min(lo.z, v[2])};
+                hi = {std::max(hi.x, v[0]), std::max(hi.y, v[1]), std::max(hi.z, v[2])};
+            }
+        }
+        if (lo.x <= hi.x) yard_cam.frame((lo + hi) * 0.5f, std::max(1.0f, gh::length(hi - lo) * 0.5f));
+    };
+    auto yard_answer = [&](const std::string& purpose, const std::string& button) {
+        if (purpose.rfind("yard:", 0) != 0 || button != "yes" || !car_state || !mech()) return;
+        auto list = yard_list();
+        size_t k = size_t(std::atoi(purpose.c_str() + 5));
+        auto& yard = mech()->bank(car_def.id).yard;
+        if (k >= list.size() || list[k] >= yard.size()) return;
+        gh::OwnedPart op = yard[list[k]];
+        const gh::PartDef* d = car_def.part(op.id);
+        if (!d || !spend(gh::yard_price(*d, op))) return;
+        yard.erase(yard.begin() + long(list[k]));
+        shop.bin.push_back({op.id, op.condition, true, op.wiggle, 0});
+        sounds.play("sound/Sound16/misc/cashreg.wav");
+        save_mech();
+        yard_show();
+    };
     const SDL_FRect job_tab{267, 88, 118, 118};  // Job Help, top right of the 3D view
     int drag_row = -1;  // bin row being dragged
     SDL_FPoint drag_from{};
@@ -634,6 +678,9 @@ int main(int argc, char** argv) {
         if (signin.act(action, dlg)) return;
         if (action == "quit") {
             running = false;
+        } else if (action == "goto:junkyard" && !car_state) {
+            dlg = gh::Dialog::message(gh::Dialog::Style::game, "JunkYard",
+                                      "Your Workshop is empty. Get a car from the Car Lot or buy one from the Auction.");
         } else if (action == "goto:catalog" && !car_state) {
             dlg = gh::Dialog::message(gh::Dialog::Style::game, "Catalog",
                                       "Your Workshop is empty. Get a car from the Car Lot or buy one from the Auction.");
@@ -645,6 +692,12 @@ int main(int argc, char** argv) {
             set_scene(ui.current().scene);
             if (car_gpu) place_car();
             refresh_hidden();
+            if (ui.current_name() == "junkyard" && mech() && car_state) {
+                gh::stock_yard(car_def, mech()->bank(car_def.id), [] { return SDL_randf(); });
+                save_mech();
+                yard_pos = 0;
+                yard_show();
+            }
         } else if (action == "view_complete" || action == "view_engine" || action == "view_body" ||
                    action == "view_running_gear") {
             shop.tab = action == "view_engine" ? 1 : action == "view_body" ? 2 : action == "view_running_gear" ? 3 : 0;
@@ -656,6 +709,14 @@ int main(int argc, char** argv) {
             catalog.set_tab(action == "tab_engine" ? 1 : action == "tab_body" ? 2 : action == "tab_running_gear" ? 3 : 4);
         } else if ((action == "page_next" || action == "page_back") && car_state) {
             catalog.turn(car_def, action == "page_next" ? 1 : -1);
+        } else if (action == "area_engine" || action == "area_body" || action == "area_running_gear") {
+            yard_area = action == "area_engine" ? 1 : action == "area_body" ? 2 : 3;
+            yard_pos = 0;
+            yard_show();
+        } else if (action == "next_part" || action == "prev_part") {
+            auto list = yard_list();
+            if (!list.empty()) yard_pos = (yard_pos + (action == "next_part" ? 1 : list.size() - 1)) % list.size();
+            yard_show();
         } else if (action == "get_a_job") {
             get_job();
         } else if (action == "impact_wrench") {
@@ -688,6 +749,7 @@ int main(int argc, char** argv) {
         workshop_answer(purpose, button);
         catalog_answer(purpose, button);
         job_answer(purpose, button);
+        yard_answer(purpose, button);
         int slot = signin.answer(dlg, button);
         signin.update_buttons(ui);
         if (slot >= 0) sign_in(slot);
@@ -742,6 +804,16 @@ int main(int argc, char** argv) {
             else if (in_rect(scrap_rect, p))
                 dlg = gh::Dialog::message(gh::Dialog::Style::game, "Scrap Square",
                                           "Drag parts from the Parts Bin onto the Scrap Square to scrap them.");
+        }
+        if (a.empty() && ui.current_name() == "junkyard" && car_state && mech() && in_view3d(p)) {
+            auto list = yard_list();
+            if (!list.empty()) {
+                const gh::OwnedPart& op = mech()->bank(car_def.id).yard[list[yard_pos]];
+                if (const gh::PartDef* d = car_def.part(op.id))
+                    dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Buy Part", "This " + d->name + " will cost you $" +
+                                              money(gh::yard_price(*d, op)) + ". Do you want to buy it?",
+                                              "yard:" + std::to_string(yard_pos));
+            }
         }
         if (a.empty() && ui.current_name() == "catalog" && car_state) {
             if (const gh::PartDef* d = catalog.at(car_def, p.x, p.y))
@@ -885,18 +957,21 @@ int main(int argc, char** argv) {
         draw.begin_frame();
         ui.draw(draw);
         const SDL_Rect& v3 = ui.current().view3d;
-        if (v3.w > 0 && car_gpu) {
+        const bool in_yard = ui.current_name() == "junkyard";
+        if (v3.w > 0 && car_gpu && (!in_yard || !yard_list().empty())) {
             // Draw at the real pixel size of the view window, then place it in 640x480 coordinates.
             int ow = 0, oh = 0;
             SDL_GetCurrentRenderOutputSize(ren, &ow, &oh);
             float scale = std::min(ow / 640.0f, oh / 480.0f);
-            const float bg[4] = {0.30f, 0.29f, 0.30f, 1};
+            const float grey[4] = {0.30f, 0.29f, 0.30f, 1}, black[4] = {0, 0, 0, 1};
+            const float* bg = in_yard ? black : grey;
             std::vector<gh::Renderer3D::Item> items(1);
             items[0].model = car_gpu;
             items[0].transform = car_place;
             items[0].show_photo_model = show_photo_model;
             std::copy(std::begin(car_paint), std::end(car_paint), std::begin(items[0].paint));
             if (car_state) items[0].hidden_nodes = &car_hidden;
+            if (in_yard) { items[0].transform = gh::Mat4{}; items[0].hidden_nodes = &yard_hidden; }
             if (car_state && shop.show_condition && ui.current_name() == "workshop") {
                 cond_tints.clear();
                 for (const auto& f : car_state->fitted())
@@ -914,9 +989,30 @@ int main(int argc, char** argv) {
             // Sky first, like the original: stretched over the view except its bottom 10 pixels, 3D drawn on top.
             const std::string& sky_img = ui.current().sky;
             SDL_Texture* sky = (scene_gpu && !sky_img.empty()) ? draw.image(sky_img) : nullptr;
-            if (SDL_Texture* t = r3d.draw(tw, th, cam, items, bg, sky, float(v3.h - 10) / float(v3.h))) {
+            if (SDL_Texture* t = r3d.draw(tw, th, in_yard ? yard_cam : cam, items, bg, sky, float(v3.h - 10) / float(v3.h))) {
                 SDL_FRect dst{float(v3.x), float(v3.y), float(v3.w), float(v3.h)};
                 SDL_RenderTexture(ren, t, nullptr, &dst);
+            }
+        }
+        if (in_yard && mech() && car_state) {
+            auto list = yard_list();
+            auto& yard = mech()->bank(car_def.id).yard;
+            if (list.empty()) {
+                font_std.draw(draw, "Nothing on these shelves.", float(v3.x) + 8, float(v3.y) + 8);
+            } else {
+                const gh::OwnedPart& op = yard[list[yard_pos]];
+                if (const gh::PartDef* d = car_def.part(op.id)) {
+                    static const char* grades[4] = {"worn out", "poor", "fair", "perfect"};
+                    std::string line = d->name + "  ($" + money(gh::yard_price(*d, op)) + ")";
+                    font_std.draw(draw, font_std.fit(line, v3.w - 16), float(v3.x) + 8, float(v3.y) + 6);
+                    std::string sub = std::string(grades[std::clamp(op.condition, 0, 3)]) + "   " +
+                                      std::to_string(yard_pos + 1) + " of " + std::to_string(list.size());
+                    font_tiny.draw(draw, sub, float(v3.x) + 8, float(v3.y) + 26);
+                }
+            }
+            for (int r = 0; r < gh::Workshop::kBinRows; ++r) {  // the Purchase Bin shows the parts bin
+                std::string label = shop.bin_label(*car_state, r);
+                if (!label.empty()) font_std.draw(draw, font_std.fit(label, 560), 16, 374 + float(r) * 17);
             }
         }
         if (ui.current_name() == "workshop" && mech()) {

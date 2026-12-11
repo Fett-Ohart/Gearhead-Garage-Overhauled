@@ -72,6 +72,7 @@ SCREENS = {
 VIEW3D = {
     'workshop': [5, 85, 380, 257],
     'carlot': [83, 97, 465, 288],
+    'junkyard': [51, 95, 418, 252],  # the black window above the Purchase Bin
 }
 # 3D backdrop scenes (scenes/<name>/, from Scenes.dat) shown behind the car.
 SCENE3D = {
