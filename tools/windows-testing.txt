@@ -3,22 +3,16 @@ Testing the Windows build (not a release)
 The Windows build has never been run yet, so this is its first test. Nothing here changes your Linux copy:
 both programs share this folder's assets and userdata, so mechanics made on one show up on the other.
 
-ON A WINDOWS PC
-1. Copy the whole folder somewhere (Desktop, USB stick).
-2. Double-click run-tests.bat. It ends with a line like "2174 checks, 0 failed".
-   The full result is saved in gh_tests-result.txt.
-3. Double-click gearhead.exe and play a little: sign in, turn the car, open a menu or two, take a photo.
-   Windows may warn about an unknown program the first time (More info > Run anyway).
-4. If it won't start or looks wrong, send userdata\gearhead.log (and a screenshot).
-   The log says which graphics it used: "renderer gpu on vulkan" or "on direct3d12".
-5. Optional, to try the Direct3D 12 path on a PC that has Vulkan: open a Command Prompt in this folder and run
-       set SDL_GPU_DRIVER=direct3d12
-       gearhead.exe
+ON LINUX WITH WINE (the laptop) - double-click these in order (if asked, choose "Run"):
+  Windows test 1 - run tests (Wine).sh          the unit tests; a window shows "... checks, 0 failed"
+  Windows test 2 - play (Wine, Vulkan).sh       play a little: sign in, turn the car, open menus, take a photo
+  Windows test 3 - play (Wine, Direct3D 12).sh  the same on Direct3D 12
+Wine has to be installed (Software Manager, search for wine).
 
-ON LINUX WITH WINE (the laptop)
-Open a terminal in this folder, then:
-       wine gh_tests.exe
-       wine gearhead.exe
-       SDL_GPU_DRIVER=direct3d12 wine gearhead.exe
-The first two check the tests and the Vulkan path (Wine passes Vulkan through to the real driver), the
-last one the Direct3D 12 path (Wine's vkd3d). Each run writes userdata/gearhead.log.
+ON A WINDOWS PC
+  run-tests.bat              the unit tests; ends with "... checks, 0 failed"
+  gearhead.exe               play a little (Windows may warn about an unknown program: More info > Run anyway)
+  Play (Direct3D 12).bat     the same on Direct3D 12
+
+After each run, userdata/gearhead.log says what happened, including "renderer gpu on vulkan" or
+"on direct3d12". Please send it, with a screenshot if something looked wrong.

@@ -23,7 +23,12 @@ if [ -n "$GH_TESTS_EXE" ]; then
     x86_64-w64-mingw32-strip "$dst/gh_tests.exe" 2>/dev/null || true
     printf '@echo off\r\ncd /d "%%~dp0"\r\necho Running the unit tests, this takes a minute...\r\ngh_tests.exe > gh_tests-result.txt 2>&1\r\ntype gh_tests-result.txt | findstr /c:"checks,"\r\necho The full result is in gh_tests-result.txt\r\npause\r\n' > "$dst/run-tests.bat"
     sed 's/$/\r/' "$(dirname "$0")/windows-testing.txt" > "$dst/TESTING-WINDOWS.txt"
+    L="$(dirname "$0")/launchers"
+    cp "$L/launchers.inc" "$dst/.launchers.inc"
+    cp "$L"/Windows\ test\ *.sh "$L/Play (Direct3D 12).bat" "$dst/"
+    chmod +x "$dst"/Windows\ test\ *.sh
 fi
+cp "$(dirname "$0")/launchers/Play.sh" "$dst/" && chmod +x "$dst/Play.sh"
 [ -f "$out/GearheadGarage-x86_64.AppImage" ] && cp "$out/GearheadGarage-x86_64.AppImage" "$dst/" && chmod +x "$dst/GearheadGarage-x86_64.AppImage"
 ( cd "$pack" && find gfx/Gfx24 sound/Sound16 ui cars jobs decals scenes/*/ scenes/clouds.jpg hd/gfx hd/cars hd/scenes hd/jobs hd/decals -type f 2>/dev/null ) |
   while read -r f; do mkdir -p "$dst/assets/$(dirname "$f")"; cp "$pack/$f" "$dst/assets/$f"; done
@@ -32,7 +37,7 @@ fi
 cat > "$dst/README.txt" <<TXT
 Gearhead Garage rebuild - $name (not a release)
 
-Linux:    ./gearhead   (or the .AppImage, if there is one)
+Linux:    double-click Play.sh (or gearhead, or the .AppImage if there is one)
 Windows:  gearhead.exe (needs a graphics driver with Vulkan or Direct3D 12)
 Both use the same assets/ and userdata/ folders here, so mechanics and settings carry over between them.
 
