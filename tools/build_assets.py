@@ -84,6 +84,9 @@ def main():
         for name in ('Sound16', 'Sound8'):
             run('unpack_gfxdat.py', exe, os.path.join(data, name + '.dat'), os.path.join(out, 'sound', name))
         run('unpack_gfxdat.py', exe, os.path.join(data, 'Scenes.dat'), os.path.join(out, 'scenes'))
+        for f in sorted(os.listdir(os.path.join(out, 'scenes'))):
+            if f.lower().endswith('.3ds'):
+                run('convert_3ds.py', os.path.join(out, 'scenes', f), os.path.join(out, 'scenes', f[:-4].lower()))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

@@ -26,6 +26,7 @@ struct Button {
 struct Screen {
     std::string name, background, up, dn;
     SDL_Rect view3d{};              // where the 3D scene shows (w = 0: none)
+    std::string scene;              // 3D backdrop shown there (scenes/<name>), empty = plain background
     std::vector<Button> buttons;
 };
 

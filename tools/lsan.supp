@@ -9,3 +9,4 @@ leak:libLLVM
 leak:libdbus
 leak:ALSA_guess_device_prefix
 leak:libasound
+leak:ALSA_OpenDevice

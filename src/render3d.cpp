@@ -195,7 +195,7 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
     if (!target) { error_ = "render target has no GPU texture"; return nullptr; }
 
     Vec3 eye = cam.eye();
-    float near_z = std::max(1.0f, cam.distance * 0.02f), far_z = cam.distance * 20 + 5000;
+    float near_z = std::max(1.0f, cam.distance * 0.02f), far_z = cam.distance * 20 + 40000;  // scenes reach far past the car
     Mat4 vp = perspective(cam.fov_y, float(w) / float(h), near_z, far_z) * look_at(eye, cam.target, {0, 1, 0});
 
     SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(dev_);

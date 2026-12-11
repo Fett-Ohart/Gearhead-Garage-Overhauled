@@ -73,6 +73,10 @@ VIEW3D = {
     'workshop': [5, 85, 380, 257],
     'carlot': [83, 97, 465, 288],
 }
+# 3D backdrop scenes (scenes/<name>/, from Scenes.dat) shown behind the car.
+SCENE3D = {
+    'carlot': 'carlot',
+}
 
 
 
@@ -84,6 +88,8 @@ def img(name):
 screens = {k: {kk: G + vv for kk, vv in v.items()} | {'buttons': []} for k, v in SCREENS.items()}
 for k, r in VIEW3D.items():
     screens[k]['view3d'] = r
+for k, s in SCENE3D.items():
+    screens[k]['scene'] = s
 for b in raw:
     key = (b['function'], b['member'])
     if key not in NAMES:

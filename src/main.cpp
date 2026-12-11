@@ -18,6 +18,7 @@
 #include "model.h"
 #include "options.h"
 #include "render3d.h"
+#include "scene.h"
 #include "settings.h"
 #include "ui.h"
 
@@ -161,6 +162,39 @@ int main(int argc, char** argv) {
     std::shared_ptr<gh::GpuModel> car_gpu;
     gh::Model car;
     gh::Camera cam;
+    // The 3D backdrop of the current screen, and where the car stands in it.
+    gh::Scene scene;
+    std::shared_ptr<gh::GpuModel> scene_gpu;
+    std::string scene_name;
+    gh::Mat4 car_place;
+    // Puts the car in the current screen's scene (first parking slot) and points the camera at it.
+    auto place_car = [&]() {
+        car_place = gh::Mat4{};
+        auto slots = scene_gpu ? scene.car_slots() : std::vector<const gh::SceneMarker*>{};
+        gh::Vec3 c = car.center();
+        if (!slots.empty()) {
+            const gh::SceneMarker& s = *slots[0];
+            float ground = scene.ground_height(s.center.x, s.center.z, s.max.y, s.min.y);
+            car_place = gh::translate({s.center.x - c.x, ground - car.min.y, s.center.z - c.z});
+        }
+        cam.frame(car_place.point(c), car.radius());
+    };
+    auto set_scene = [&](const std::string& name) {
+        if (name == scene_name) return;
+        scene_name = name;
+        scene_gpu.reset();
+        if (name.empty() || !r3d.ok()) return;
+        std::string err;
+        if (!gh::load_scene(pack, name, scene, err)) { SDL_Log("scene: %s", err.c_str()); return; }
+        scene_gpu = r3d.upload(scene.model);
+        SDL_Log("scene: %s (%zu triangles, %zu car slots)", name.c_str(), scene.model.vertices.size() / 3,
+                scene.car_slots().size());
+    };
+    // All cars in the pack, for paging through them in the car lot.
+    std::vector<std::string> car_list;
+    for (const auto& d : pack.list("cars"))
+        if (pack.exists("cars/" + d + "/" + d + ".gltf")) car_list.push_back(d);
+    size_t car_index = 0;
     auto load_car = [&](const std::string& folder) {
         std::string err;
         if (!gh::load_model(pack, "cars/" + folder + "/" + folder + ".gltf", car, err)) {
@@ -168,10 +202,13 @@ int main(int argc, char** argv) {
             return false;
         }
         car_gpu = r3d.upload(car);
-        cam.frame(car.center(), car.radius());
+        auto it = std::find(car_list.begin(), car_list.end(), folder);
+        if (it != car_list.end()) car_index = size_t(it - car_list.begin());
+        place_car();
         SDL_Log("car: %s (%zu triangles)", car.name.c_str(), car.vertices.size() / 3);
         return true;
     };
+    if (r3d.ok()) set_scene(ui.current().scene);
     if (r3d.ok() && load_car(opt.car)) {
         cam.drag(float(opt.cam_dx), float(opt.cam_dy));
         cam.zoom(float(opt.cam_wheel));
@@ -201,6 +238,14 @@ int main(int argc, char** argv) {
         } else if (action.rfind("goto:", 0) == 0) {
             ui.show(action.substr(5));
             SDL_Log("screen: %s", ui.current_name().c_str());
+            set_scene(ui.current().scene);
+            if (car_gpu) place_car();
+        } else if ((action == "next_car" || action == "prev_car") && r3d.ok() && !car_list.empty()) {
+            size_t n = car_list.size();
+            for (size_t tries = 0; tries < n; ++tries) {  // skip any car that fails to load
+                car_index = action == "next_car" ? (car_index + 1) % n : (car_index + n - 1) % n;
+                if (load_car(car_list[car_index])) break;
+            }
         } else {
             SDL_Log("button '%s' (not built yet)", action.c_str());
         }
@@ -289,6 +334,11 @@ int main(int argc, char** argv) {
             const float bg[4] = {0.30f, 0.29f, 0.30f, 1};
             std::vector<gh::Renderer3D::Item> items(1);
             items[0].model = car_gpu;
+            items[0].transform = car_place;
+            if (scene_gpu) {
+                items.emplace_back();
+                items.back().model = scene_gpu;
+            }
             if (SDL_Texture* t = r3d.draw(int(v3.w * scale + 0.5f), int(v3.h * scale + 0.5f), cam, items, bg)) {
                 SDL_FRect dst{float(v3.x), float(v3.y), float(v3.w), float(v3.h)};
                 SDL_RenderTexture(ren, t, nullptr, &dst);
@@ -311,6 +361,7 @@ int main(int argc, char** argv) {
     if (size_changed) save_settings();
     sounds.close();
     car_gpu.reset();
+    scene_gpu.reset();
     r3d.release();
     draw.release();
     SDL_DestroyRenderer(ren);

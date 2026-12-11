@@ -74,3 +74,11 @@ TEST(ui_every_screen_reachable_and_back) {
     }
     for (auto& n : ui.screen_names()) CHECK(reach[n] > 0);
 }
+
+TEST(ui_3d_views) {
+    gh::Ui ui;
+    if (!load_ui(ui)) { CHECK(false); return; }
+    CHECK(ui.show("workshop") && ui.current().view3d.w == 380 && ui.current().scene.empty());
+    CHECK(ui.show("carlot") && ui.current().view3d.w == 465 && ui.current().scene == "carlot");
+    CHECK(ui.show("signin") && ui.current().view3d.w == 0);
+}

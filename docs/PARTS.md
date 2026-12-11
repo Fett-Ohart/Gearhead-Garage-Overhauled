@@ -4,6 +4,7 @@ Each part is one checkpoint (Git tag `part-X.Y`). Newest first.
 
 | Part | Date | What | Status |
 | --- | --- | --- | --- |
+| 2.5 | 2026-12-11 | Scenes: tools/convert_3ds.py turns the 5 Scenes.dat .3ds scenes into glTF + scene.json (keyframer placement needed, see formats.md); build_assets runs it. Car lot screen shows the lot with the car parked in slot 1 on the tarmac (src/scene.*), arrows page through all 167 cars. Workshop keeps a plain background (the game has no workshop scene file). Junkyard and auction scenes converted for phase 3 | done |
 | 2.4 | 2026-12-11 | Camera: hold the right mouse button in a 3D view and drag to turn around the car, mouse wheel zooms (limits so it never goes inside or under the car). src/camera.h, test helper `--camera dx,dy,wheel`, tests for the limits | done |
 | 2.3 | 2026-12-11 | 3D cars: glTF loader (src/model.*), SDL GPU pipeline sharing the 2D device (src/render3d.*, SPIR-V shaders built at compile time), car drawn in the workshop and car lot views (`--car`). Vulkan asked for on all platforms. Tests: all 167 cars load. Body panels show grey primer; the paint rule is not worked out yet | done |
 | 2.1 | 2026-12-11 | Art upscale trial: 3 Real-ESRGAN models vs plain 4x (docs/upscale-trial.png). Fett chose B, realesrgan-x4plus-anime | done |

@@ -47,7 +47,12 @@ Same tagged tree as .car. Converter: `tools/convert_tagged.py` dumps any tree to
 
 ## Sounds and scenes
 - Sound16.dat / Sound8.dat: cLib!317 archives, 83 WAV files each (16-bit and 8-bit versions), kept as WAV.
-- Scenes.dat: cLib!317 archive, 23 files: 5 .3ds models (garage scenes, kept as .3ds for now), 11 BMP, 7 JPG.
+- Scenes.dat: cLib!317 archive, 23 files: 5 .3ds scenes (auction, carlot, jybody, jyengine, jyrgear), 11 BMP, 7 JPG.
+  `tools/convert_3ds.py` turns each into scenes/<name>/ (glTF + PNG + scene.json), Z-up -> Y-up.
+  Objects must be placed by the keyframer's frame-0 values (pivot, position, angle-axis rotation with the
+  angle negated, scale), not by the raw mesh data: the car lot's tarmac sits 330 units too high otherwise.
+  Helper boxes are not drawn but listed in scene.json as markers: car_01..car_12 (car lot parking slots,
+  rotated 180 degrees), CamFocus, play_01/02, BoundBox. Each scene also has one camera and usually one omni light.
 
 ## Strict JSON
 All JSON written by the converters is strict JSON (`allow_nan=False`). Some car part records hold raw values

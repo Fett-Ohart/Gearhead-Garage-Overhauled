@@ -40,6 +40,12 @@ struct Mat4 {
     }
 };
 
+inline Mat4 translate(Vec3 t) {
+    Mat4 r;
+    r.at(0, 3) = t.x; r.at(1, 3) = t.y; r.at(2, 3) = t.z;
+    return r;
+}
+
 // Right-handed look-at view matrix.
 inline Mat4 look_at(Vec3 eye, Vec3 target, Vec3 up) {
     Vec3 f = normalize(target - eye), s = normalize(cross(f, up)), u = cross(s, f);
