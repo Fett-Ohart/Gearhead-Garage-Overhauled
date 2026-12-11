@@ -47,5 +47,7 @@ const CarInfo* find_car(const std::vector<CarInfo>& cars, int id);
 
 // Reads cars/<folder>/car.json. Returns false and sets error on failure.
 bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, std::string& error);
+// The same from car.json already read (the car editor keeps it and edits it).
+bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarDef& out, std::string& error);
 
 }  // namespace gh

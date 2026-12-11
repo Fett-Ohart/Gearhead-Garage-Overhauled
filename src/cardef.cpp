@@ -27,7 +27,16 @@ std::vector<int> id_list(const nlohmann::json& v) {
 
 bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, std::string& error) {
     auto j = pack.load_json("cars/" + folder + "/car.json");
-    if (!j || !j->is_object() || !j->contains("parts") || !(*j)["parts"].is_array()) {
+    if (!j) {
+        error = "no part list in cars/" + folder + "/car.json";
+        return false;
+    }
+    return cardef_from_json(*j, folder, out, error);
+}
+
+bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarDef& out, std::string& error) {
+    const nlohmann::json* j = &doc;
+    if (!j->is_object() || !j->contains("parts") || !(*j)["parts"].is_array()) {
         error = "no part list in cars/" + folder + "/car.json";
         return false;
     }

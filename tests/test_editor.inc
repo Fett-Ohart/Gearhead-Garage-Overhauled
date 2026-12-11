@@ -54,3 +54,70 @@ TEST(editor_save_copy_makes_a_playable_folder) {
     CHECK(!m.parts.empty());
     std::filesystem::remove_all(gh::u8path(root).parent_path());
 }
+
+TEST(editor_changes_save_and_undo) {
+    gh::AssetPack official;
+    if (!official.open(assets_dir())) { CHECK(false); return; }
+    const std::string root = gh::u8str(std::filesystem::temp_directory_path() / "gh_editor_test2") + "/custom";
+    std::filesystem::remove_all(gh::u8path(root).parent_path());
+    gh::AssetPack custom;
+    gh::CarEditor ed;
+    ed.refresh(official, custom);
+    gh::EditorCar mustang;
+    for (const auto& c : ed.cars()) if (c.id == 4) mustang = c;
+    std::string err, folder;
+    CHECK(ed.open(official, mustang, err));
+    // Official cars don't change.
+    ed.set_part_name(0, "Nope");
+    CHECK(ed.def().parts[0].name != "Nope" && !ed.dirty());
+    CHECK(ed.save_copy(official, root, folder, err));
+    CHECK(custom.open(root));
+    ed.refresh(official, custom);
+    gh::EditorCar mine;
+    for (const auto& c : ed.cars()) if (c.custom) mine = c;
+    CHECK(ed.open(custom, mine, err));
+    CHECK(ed.editable());
+    const size_t n = ed.def().parts.size();
+    ed.set_car_name("Test Car");
+    ed.set_min_skill(9);
+    CHECK(ed.def().name == "Test Car" && ed.def().min_skill == 4);
+    ed.set_part_name(2, "Big Flywheel");
+    ed.set_cost(2, 50, 20);  // the top price can't be below the bottom one
+    CHECK(ed.def().parts[2].name == "Big Flywheel");
+    CHECK(ed.def().parts[2].cost_min == 50 && ed.def().parts[2].cost_max == 50);
+    ed.set_region(2, gh::Region::body);
+    ed.set_special(2, 3);
+    ed.set_custom(2, true);
+    CHECK(ed.def().parts[2].region == gh::Region::body && ed.def().parts[2].special == 3 && ed.def().parts[2].custom);
+    using R = gh::CarEditor::Relation;
+    const bool had = ed.related(2, R::needs_first, 0);
+    ed.toggle(2, R::needs_first, 0);
+    CHECK(ed.related(2, R::needs_first, 0) != had);
+    ed.toggle(2, R::off_first, 5);
+    CHECK(ed.related(2, R::off_first, 5));
+    ed.toggle(7, R::swaps_with, 8);
+    CHECK(ed.related(7, R::swaps_with, 8) && ed.related(8, R::swaps_with, 7));
+    ed.toggle(7, R::swaps_with, 8);
+    CHECK(!ed.related(7, R::swaps_with, 8));
+    CHECK(!ed.related(3, R::needs_first, 3));  // never with itself
+    // Typing into a box: the first key replaces the text, Enter keeps it.
+    ed.select(4);
+    CHECK(ed.click(float(gh::CarEditor::kInfo.x + 6 + 60), float(gh::CarEditor::kInfo.y + 5 + 19 + 5)));
+    CHECK(ed.typing());
+    ed.type("Pan");
+    ed.key(SDLK_RETURN);
+    CHECK(!ed.typing() && ed.def().parts[4].name == "Pan");
+    CHECK(ed.undo());
+    CHECK(ed.def().parts[4].name != "Pan");
+    CHECK(ed.def().parts.size() == n);
+    CHECK(ed.dirty());
+    CHECK(ed.save(root, err));
+    CHECK(!ed.dirty());
+    // Read back from disk.
+    gh::CarDef back;
+    CHECK(gh::load_cardef(custom, mine.folder, back, err));
+    CHECK(back.name == "Test Car" && back.min_skill == 4 && back.parts[2].name == "Big Flywheel");
+    CHECK(back.parts[2].region == gh::Region::body && back.parts[2].custom);
+    CHECK(gh::list_cars(custom).front().name == "Test Car");
+    std::filesystem::remove_all(gh::u8path(root).parent_path());
+}

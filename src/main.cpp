@@ -481,8 +481,9 @@ int main(int argc, char** argv) {
             b.hotspot = false; b.text = true;
             return b;
         };
-        es.buttons.push_back(text_button("editor_open", "OPEN CAR", "editor_open", {372, 446, 104, 24}));
-        es.buttons.push_back(text_button("editor_save", "SAVE COPY", "editor_save", {480, 446, 104, 24}));
+        es.buttons.push_back(text_button("editor_open", "OPEN CAR", "editor_open", {272, 446, 104, 24}));
+        es.buttons.push_back(text_button("editor_save_own", "SAVE", "editor_save_own", {380, 446, 64, 24}));
+        es.buttons.push_back(text_button("editor_save", "SAVE COPY", "editor_save", {448, 446, 104, 24}));
         es.buttons.push_back(text_button("editor_back", "BACK", "goto:signin", {588, 446, 46, 24}));
         ui.add_screen(es);
         if (ui.screen_names().size() > 1 && std::find(ui.screen_names().begin(), ui.screen_names().end(), "signin") != ui.screen_names().end())
@@ -1367,6 +1368,17 @@ int main(int argc, char** argv) {
                  "If you leave now, you'll have to restart this job when you return!", "jobexit"));
             return;
         }
+        if (action == "goto:signin" && ui.current_name() == "editor" && editor.dirty()) {
+            dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Not Saved",
+                                      "Your changes to " + editor.def().name + " aren't saved. Leave anyway?", "editorleave");
+            return;
+        }
+        if (action == "editorleave_go") action = "goto:signin";
+        if (action.rfind("editoropen:", 0) == 0 && action.size() > 14 && action.ends_with("_go")) {
+            size_t i = size_t(std::atoi(action.c_str() + 11));
+            if (i < editor.cars().size()) { gh::EditorCar pick = editor.cars()[i]; editor_load(pick); }
+            return;
+        }
         if (action == "jobexit_go") {
             drop_job();
             action = "goto:signin";
@@ -1389,7 +1401,17 @@ int main(int argc, char** argv) {
         } else if (action == "editor_open") {
             editor.refresh(pack, custom_pack);
             editor.picker_open = true;
+        } else if (action == "editor_save_own") {
+            std::string err;
+            if (editor.save(custom_root, err)) {
+                custom_pack.open(custom_root);
+                editor.status = "Saved " + editor.def().name + ".";
+            } else {
+                editor.status = "Couldn't save: " + err;
+            }
+            SDL_Log("editor: %s", editor.status.c_str());
         } else if (action == "editor_save") {
+            editor.commit_typing();
             std::string folder, err;
             const gh::AssetPack& from = editor.car().custom ? custom_pack : pack;
             if (editor.save_copy(from, custom_root, folder, err)) {
@@ -1507,6 +1529,7 @@ int main(int argc, char** argv) {
         lot_answer(purpose, button);
         if (purpose == "auctioncar" && button == "yes") act("auction_car_go");
         if (purpose == "jobexit" && button == "yes") act("jobexit_go");
+        if ((purpose == "editorleave" || purpose.rfind("editoropen:", 0) == 0) && button == "yes") act(purpose + "_go");
         int slot = signin.answer(dlg, button);
         signin.update_buttons(ui);
         if (slot >= 0) pending_signin = slot;  // after one frame of the loading screen
@@ -1639,17 +1662,24 @@ int main(int argc, char** argv) {
             if (i == -2) { editor.picker_open = false; sounds.play(ui.click_sound()); }
             else if (i >= 0) {
                 sounds.play(ui.click_sound());
-                gh::EditorCar pick = editor.cars()[size_t(i)];
                 editor.picker_open = false;
-                editor_load(pick);
+                if (editor.dirty())
+                    dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Not Saved", "Your changes to " + editor.def().name +
+                                              " aren't saved. Open " + editor.cars()[size_t(i)].name + " anyway?",
+                                              "editoropen:" + std::to_string(i));
+                else { gh::EditorCar pick = editor.cars()[size_t(i)]; editor_load(pick); }
             }
             return;
         }
         if (ui.current_name() == "editor") {
             std::string a = ui.mouse_up(p.x, p.y);
-            if (!a.empty()) { act(a); return; }
+            if (!a.empty()) { editor.commit_typing(); act(a); return; }
+            if (editor.click(p.x, p.y)) return;
+            editor.commit_typing();
+            using Rel = gh::CarEditor::Relation;
             if (int r = editor.row_at(p.x, p.y); r >= 0) {
-                editor.select(r == editor.selected ? -1 : r);
+                if (editor.rel_mode != Rel::none && r != editor.selected) editor.toggle(editor.selected, editor.rel_mode, r);
+                else if (editor.rel_mode == Rel::none) editor.select(r == editor.selected ? -1 : r);
                 editor_refresh_hidden();
                 return;
             }
@@ -1660,7 +1690,12 @@ int main(int argc, char** argv) {
                                         [&](const gh::DrawPart& dp) {
                     return !dp.photo_model && std::find(editor_hidden.begin(), editor_hidden.end(), dp.node) == editor_hidden.end();
                 });
-                if (hit >= 0) editor.select_mesh(car.parts[size_t(hit)].node);
+                if (editor.rel_mode != Rel::none) {
+                    if (hit >= 0)
+                        for (int k = 0; k < int(editor.def().parts.size()); ++k)
+                            if (editor.def().parts[size_t(k)].mesh == car.parts[size_t(hit)].node && k != editor.selected)
+                                editor.toggle(editor.selected, editor.rel_mode, k);
+                } else if (hit >= 0) editor.select_mesh(car.parts[size_t(hit)].node);
                 else editor.select(-1);
                 editor_refresh_hidden();
             }
@@ -1872,7 +1907,33 @@ int main(int argc, char** argv) {
             ratchet_done();
         }
         // Typing only while a box asks for it.
-        bool want_text = dlg.open() && dlg.purpose().rfind("new:", 0) == 0;
+        bool want_text = (dlg.open() && dlg.purpose().rfind("new:", 0) == 0) || (ui.current_name() == "editor" && editor.typing());
+        if (ui.current_name() == "editor") {  // the editor's SAVE button, and the 3D view after a change
+            if (gh::Button* b = ui.find("editor_save_own")) b->disabled = !(editor.editable() && editor.dirty());
+            static int seen_selected = -2;
+            if (editor.selected != seen_selected) {  // turn towards the chosen part, or back to the whole car
+                seen_selected = editor.selected;
+                gh::Vec3 lo, hi;
+                if (editor.selected >= 0 && part_box(editor.def().parts[size_t(editor.selected)].mesh, lo, hi)) {
+                    float r = std::max(car.radius() * 0.25f, gh::length(hi - lo) * 0.5f);
+                    cam.target = car_place.point((lo + hi) * 0.5f);
+                    cam.min_distance = std::min(cam.min_distance, r * 1.2f);
+                    cam.distance = std::clamp(r * 3.0f, cam.min_distance, cam.max_distance);
+                } else if (editor.selected < 0 && car_gpu) {
+                    float yaw = cam.yaw, pitch = cam.pitch;
+                    place_car();
+                    cam.yaw = yaw; cam.pitch = pitch;
+                }
+            }
+            static unsigned seen_version = 0;
+            if (editor.version() != seen_version) {
+                seen_version = editor.version();
+                gh::Auto stock(editor.def());
+                stock.fill_stock();
+                editor_hidden_stock = stock.hidden_nodes();
+                editor_refresh_hidden();
+            }
+        }
         if (want_text != text_on) {
             text_on = want_text;
             text_on ? SDL_StartTextInput(win) : SDL_StopTextInput(win);
@@ -1950,12 +2011,22 @@ int main(int argc, char** argv) {
                     break;
                 case SDL_EVENT_TEXT_INPUT:
                     if (dlg.open()) dlg.type(ev.text.text);
+                    else if (ui.current_name() == "editor") editor.type(ev.text.text);
                     break;
                 case SDL_EVENT_KEY_DOWN: {
                     if (SDL_GetTicks() < splash_until) { splash_until = 0; break; }
                     if (dlg.open() && ev.key.key != SDLK_F11) {
                         dialog_answer(dlg.key(ev.key.key));
                         break;
+                    }
+                    if (ui.current_name() == "editor") {  // typing into a box, Ctrl+Z, Esc leaves a list mode
+                        if (editor.typing()) { editor.key(ev.key.key); break; }
+                        if (ev.key.key == SDLK_Z && (ev.key.mod & SDL_KMOD_CTRL)) { editor.undo(); break; }
+                        if (ev.key.key == SDLK_ESCAPE && (editor.picker_open || editor.rel_mode != gh::CarEditor::Relation::none)) {
+                            editor.picker_open = false;
+                            editor.rel_mode = gh::CarEditor::Relation::none;
+                            break;
+                        }
                     }
                     const char* scale = nullptr;
                     switch (ev.key.key) {
@@ -2005,6 +2076,11 @@ int main(int argc, char** argv) {
                 }
                 default: break;
             }
+        }
+        if (!scripted_text.empty() && ui.current_name() == "editor" && editor.typing()) {  // --type into an editor box
+            editor.type(scripted_text.c_str());
+            editor.commit_typing();
+            scripted_text.clear();
         }
         if (!scripted_text.empty() && dlg.open() && text_on) {  // scripted typing (--type), then Enter
             dlg.type(scripted_text);

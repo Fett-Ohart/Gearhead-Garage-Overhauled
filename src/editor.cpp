@@ -8,6 +8,7 @@
 
 #include "draw2d.h"
 #include "font.h"
+#include "tags.h"
 #include "u8path.h"
 
 namespace gh {
@@ -128,7 +129,300 @@ bool CarEditor::open(const AssetPack& from, const EditorCar& car, std::string& e
     selected = -1;
     scroll = 0;
     status.clear();
+    undo_.clear();
+    dirty_ = false;
+    field_ = Field::none;
+    rel_mode = Relation::none;
+    reparse();
+    ++version_;
     return true;
+}
+
+// ---- changes ----
+
+void CarEditor::reparse() {
+    doc_index_.clear();
+    const auto& parts = doc_["parts"];
+    for (size_t k = 0; k < parts.size(); ++k) {
+        int id = -1;
+        if (parts[k].contains("record"))
+            for (const auto& f : parts[k]["record"])
+                if (f.value("tag", 0) == tag::PD_ID && f["value"].is_number_integer()) id = f["value"].get<int>();
+        if (id >= 0) doc_index_.push_back(k);
+    }
+    std::string err;
+    CarDef d;
+    if (cardef_from_json(doc_, car_.folder, d, err)) def_ = std::move(d);
+    if (selected >= int(def_.parts.size())) selected = -1;
+}
+
+void CarEditor::begin_edit() {
+    undo_.push_back(doc_);
+    if (undo_.size() > 200) undo_.erase(undo_.begin());
+}
+
+bool CarEditor::undo() {
+    if (undo_.empty() || !editable()) return false;
+    doc_ = std::move(undo_.back());
+    undo_.pop_back();
+    reparse();
+    dirty_ = true;
+    ++version_;
+    status = "Undone.";
+    return true;
+}
+
+void CarEditor::set_record(int part, int tag_id, const nlohmann::json& v) {
+    if (part < 0 || part >= int(doc_index_.size())) return;
+    auto& rec = doc_["parts"][doc_index_[size_t(part)]]["record"];
+    for (auto& f : rec)
+        if (f.value("tag", 0) == tag_id) { f["value"] = v; return; }
+    rec.push_back({{"tag", tag_id}, {"value", v}});
+}
+
+namespace {
+nlohmann::json id_list_json(const std::vector<int>& ids) {
+    if (ids.empty()) return {{"bytes", 0}};  // how the converter writes an empty list
+    return {{"ints", ids}, {"floats", std::vector<float>(ids.size(), 0.0f)}};
+}
+}  // namespace
+
+#define GH_EDIT_GUARD(part) if (!editable() || (part) < 0 || (part) >= int(def_.parts.size())) return
+#define GH_EDIT_DONE reparse(); dirty_ = true; ++version_
+
+void CarEditor::set_car_name(const std::string& name) {
+    if (!editable() || name.empty() || name == def_.name) return;
+    begin_edit();
+    doc_["name"] = name;
+    GH_EDIT_DONE;
+}
+
+void CarEditor::set_min_skill(int skill) {
+    skill = std::clamp(skill, 0, 4);
+    if (!editable() || skill == def_.min_skill) return;
+    begin_edit();
+    doc_["min_skill"] = skill;
+    GH_EDIT_DONE;
+}
+
+void CarEditor::set_part_name(int part, const std::string& name) {
+    GH_EDIT_GUARD(part);
+    if (name.empty() || name == def_.parts[size_t(part)].name) return;
+    begin_edit();
+    set_record(part, tag::PD_NAME, name);
+    GH_EDIT_DONE;
+}
+
+void CarEditor::set_region(int part, Region r) {
+    GH_EDIT_GUARD(part);
+    if (def_.parts[size_t(part)].region == r) return;
+    begin_edit();
+    set_record(part, tag::PD_REGION, int(r));
+    GH_EDIT_DONE;
+}
+
+void CarEditor::set_cost(int part, float lo, float hi) {
+    GH_EDIT_GUARD(part);
+    lo = std::clamp(lo, 0.0f, 999999.0f);
+    hi = std::clamp(hi, lo, 999999.0f);
+    const PartDef& p = def_.parts[size_t(part)];
+    if (p.cost_min == lo && p.cost_max == hi) return;
+    begin_edit();
+    set_record(part, tag::PD_COSTMIN, double(lo));
+    set_record(part, tag::PD_COSTMAX, double(hi));
+    GH_EDIT_DONE;
+}
+
+void CarEditor::set_special(int part, int special) {
+    GH_EDIT_GUARD(part);
+    special = std::clamp(special, 0, 4);
+    if (def_.parts[size_t(part)].special == special) return;
+    begin_edit();
+    set_record(part, tag::PD_SPECIAL, special);
+    GH_EDIT_DONE;
+}
+
+void CarEditor::set_custom(int part, bool aftermarket) {
+    GH_EDIT_GUARD(part);
+    if (def_.parts[size_t(part)].custom == aftermarket) return;
+    begin_edit();
+    set_record(part, tag::PD_CUSTOM, aftermarket ? 1 : 0);
+    GH_EDIT_DONE;
+}
+
+bool CarEditor::related(int part, Relation rel, int other) const {
+    if (part < 0 || other < 0 || part >= int(def_.parts.size()) || other >= int(def_.parts.size()) || part == other) return false;
+    const PartDef& a = def_.parts[size_t(part)];
+    const PartDef& b = def_.parts[size_t(other)];
+    switch (rel) {
+        case Relation::needs_first: return std::find(a.attach_dep.begin(), a.attach_dep.end(), b.id) != a.attach_dep.end();
+        case Relation::off_first: return std::find(a.remove_dep.begin(), a.remove_dep.end(), b.id) != a.remove_dep.end();
+        case Relation::swaps_with: return (a.mutex & b.mutex) != 0;
+        case Relation::none: break;
+    }
+    return false;
+}
+
+void CarEditor::toggle(int part, Relation rel, int other) {
+    GH_EDIT_GUARD(part);
+    if (other < 0 || other >= int(def_.parts.size()) || other == part || rel == Relation::none) return;
+    const PartDef& a = def_.parts[size_t(part)];
+    const PartDef& b = def_.parts[size_t(other)];
+    const bool on = related(part, rel, other);
+    begin_edit();
+    if (rel == Relation::needs_first || rel == Relation::off_first) {
+        std::vector<int> ids = rel == Relation::needs_first ? a.attach_dep : a.remove_dep;
+        if (on) std::erase(ids, b.id);
+        else ids.push_back(b.id);
+        set_record(part, rel == Relation::needs_first ? tag::PD_ATTACHDEP : tag::PD_REMOVEDEP, id_list_json(ids));
+    } else {
+        // Swap groups (PD_MUTEXCSET): parts sharing a bit replace each other. Joining: the other part takes
+        // this part's group (a new group if it has none); leaving: the other part drops this part's groups.
+        uint32_t am = a.mutex, bm = b.mutex;
+        if (on) {
+            bm &= ~am;
+        } else {
+            if (am == 0) {
+                uint32_t used = 0;
+                for (const auto& p : def_.parts) used |= p.mutex;
+                for (int bit = 0; bit < 32; ++bit)
+                    if (!(used & (1u << bit))) { am = 1u << bit; break; }
+                if (am == 0) { undo_.pop_back(); status = "No free swap groups left on this car."; return; }
+                set_record(part, tag::PD_MUTEXCSET, am);
+            }
+            bm |= am & (~am + 1);  // the lowest of this part's groups
+        }
+        set_record(other, tag::PD_MUTEXCSET, bm);
+    }
+    GH_EDIT_DONE;
+}
+
+bool CarEditor::save(const std::string& custom_root, std::string& error) {
+    if (!editable()) { error = "official cars can't be changed"; return false; }
+    commit_typing();
+    const fs::path file = u8path(custom_root) / "cars" / u8path(car_.folder) / "car.json";
+    const fs::path tmp = u8path(u8str(file) + ".tmp");
+    {
+        std::ofstream o(tmp, std::ios::trunc);
+        if (!o) { error = "can't write " + u8str(tmp); return false; }
+        o << doc_.dump(1);
+        if (!o) { error = "can't write " + u8str(tmp); return false; }
+    }
+    std::error_code ec;
+    fs::rename(tmp, file, ec);
+    if (ec) { error = "can't save " + u8str(file) + ": " + ec.message(); return false; }
+    if (!write_custom_index(custom_root, error)) return false;
+    for (auto& c : cars_)
+        if (c.custom && c.folder == car_.folder) c.name = def_.name;
+    car_.name = def_.name;
+    dirty_ = false;
+    return true;
+}
+
+// ---- the fields panel ----
+
+namespace {
+constexpr int kRowStep = 19;
+const char* special_name(int s) {
+    static const char* names[5] = {"Nothing special", "Engine block", "Starter", "Spins when running", "Accessory"};
+    return names[std::clamp(s, 0, 4)];
+}
+}  // namespace
+
+std::vector<CarEditor::Hot> CarEditor::hots() const {
+    std::vector<Hot> h;
+    if (!has_car_) return h;
+    const int x = kInfo.x + 6, y = kInfo.y + 5;
+    auto row = [&](int r) { return y + r * kRowStep; };
+    h.push_back({{x + 40, row(0), 200, 16}, "car_name"});
+    h.push_back({{x + 300, row(0), 14, 16}, "skill-"});
+    h.push_back({{x + 334, row(0), 14, 16}, "skill+"});
+    if (selected < 0) return h;
+    h.push_back({{x + 40, row(1), 250, 16}, "part_name"});
+    h.push_back({{x + 40, row(2), 110, 16}, "region"});
+    h.push_back({{x + 222, row(2), 56, 16}, "cost_min"});
+    h.push_back({{x + 316, row(2), 56, 16}, "cost_max"});
+    h.push_back({{x + 52, row(3), 150, 16}, "special"});
+    h.push_back({{x + 310, row(3), 16, 16}, "custom"});
+    h.push_back({{x + 112, row(4), 60, 16}, "rel_needs"});
+    h.push_back({{x + 316, row(4), 60, 16}, "rel_off"});
+    h.push_back({{x + 112, row(5), 60, 16}, "rel_swaps"});
+    return h;
+}
+
+bool CarEditor::click(float px, float py) {
+    if (!has_car_) return false;
+    for (const auto& hot : hots()) {
+        const SDL_Rect& r = hot.r;
+        if (px < r.x || py < r.y || px >= r.x + r.w || py >= r.y + r.h) continue;
+        commit_typing();
+        if (!editable()) { status = "Official cars can't be changed. SAVE COPY makes one of your own."; return true; }
+        const std::string& id = hot.id;
+        auto start = [&](Field f, std::string text) {
+            field_ = f;
+            buffer_ = std::move(text);
+            fresh_ = true;  // the first key typed replaces the old text
+            rel_mode = Relation::none;
+        };
+        const PartDef* p = selected >= 0 ? &def_.parts[size_t(selected)] : nullptr;
+        if (id == "car_name") start(Field::car_name, def_.name);
+        else if (id == "skill-") set_min_skill(def_.min_skill - 1);
+        else if (id == "skill+") set_min_skill(def_.min_skill + 1);
+        else if (!p) return true;
+        else if (id == "part_name") start(Field::part_name, p->name);
+        else if (id == "cost_min") start(Field::cost_min, std::to_string(int(std::lround(p->cost_min))));
+        else if (id == "cost_max") start(Field::cost_max, std::to_string(int(std::lround(p->cost_max))));
+        else if (id == "region") set_region(selected, Region(int(p->region) % 3 + 1));
+        else if (id == "special") set_special(selected, (p->special + 1) % 5);
+        else if (id == "custom") set_custom(selected, !p->custom);
+        else {
+            Relation r = id == "rel_needs" ? Relation::needs_first : id == "rel_off" ? Relation::off_first : Relation::swaps_with;
+            rel_mode = rel_mode == r ? Relation::none : r;
+        }
+        return true;
+    }
+    if (px >= kInfo.x && py >= kInfo.y && px < kInfo.x + kInfo.w && py < kInfo.y + kInfo.h) { commit_typing(); return true; }
+    return false;
+}
+
+void CarEditor::type(const char* utf8) {
+    if (field_ == Field::none) return;
+    const bool number = field_ == Field::cost_min || field_ == Field::cost_max;
+    if (fresh_ && *utf8) buffer_.clear();
+    fresh_ = false;
+    for (const char* c = utf8; *c; ++c) {
+        unsigned char u = static_cast<unsigned char>(*c);
+        if (number ? (u >= '0' && u <= '9' && buffer_.size() < 6) : (u >= 32 && u < 127 && buffer_.size() < 40))
+            buffer_ += char(u);
+    }
+}
+
+void CarEditor::key(SDL_Keycode k) {
+    if (field_ == Field::none) return;
+    if (k == SDLK_BACKSPACE && fresh_) buffer_.clear();
+    else if (k == SDLK_BACKSPACE && !buffer_.empty()) buffer_.pop_back();
+    else if (k == SDLK_RETURN || k == SDLK_KP_ENTER || k == SDLK_TAB) commit_typing();
+    else if (k == SDLK_ESCAPE) field_ = Field::none;
+    fresh_ = false;
+}
+
+void CarEditor::commit_typing() {
+    const Field f = field_;
+    field_ = Field::none;
+    if (f == Field::none) return;
+    std::string text = buffer_;
+    while (!text.empty() && text.back() == ' ') text.pop_back();
+    while (!text.empty() && text.front() == ' ') text.erase(text.begin());
+    if (f == Field::car_name) set_car_name(text);
+    else if (selected < 0) return;
+    else if (f == Field::part_name) set_part_name(selected, text);
+    else {
+        if (text.empty()) return;
+        float v = float(std::atoi(text.c_str()));
+        const PartDef& p = def_.parts[size_t(selected)];
+        if (f == Field::cost_min) set_cost(selected, v, std::max(v, p.cost_max));
+        else set_cost(selected, std::min(v, p.cost_min), v);
+    }
 }
 
 bool CarEditor::save_copy(const AssetPack& from, const std::string& custom_root, std::string& out_folder,
@@ -234,7 +528,11 @@ void CarEditor::draw(Draw2D& d, const Fonts& f) const {
     d.fill_rect({float(l.x), float(l.y), float(l.w), float(kHeaderH)}, kHeader);
     d.frame_rect(fr(l), kBlue);
     d.fill_rect({float(l.x), float(l.y + kHeaderH), float(l.w), 1}, kBlue);
-    f.tiny_black.draw(d, has_car_ ? "PARTS (" + std::to_string(def_.parts.size()) + ")" : "PARTS", float(l.x + 6),
+    std::string head = has_car_ ? "PARTS (" + std::to_string(def_.parts.size()) + ")" : "PARTS";
+    if (rel_mode == Relation::needs_first) head = "NEEDS THESE ON FIRST";
+    else if (rel_mode == Relation::off_first) head = "THESE COME OFF FIRST";
+    else if (rel_mode == Relation::swaps_with) head = "SWAPS WITH THESE";
+    f.tiny_black.draw(d, head, float(l.x + 6),
                       float(l.y + (kHeaderH - f.tiny_black.height()) / 2));
     const float top = float(l.y + kHeaderH + 2);
     for (int r = 0; r < rows_shown() && scroll + r < int(def_.parts.size()); ++r) {
@@ -243,7 +541,14 @@ void CarEditor::draw(Draw2D& d, const Fonts& f) const {
         float y = top + float(r * kRowH);
         if (i == selected) d.fill_rect({float(l.x + 1), y, float(l.w - 2), float(kRowH)}, kPick);
         const char tag = p.region == Region::engine ? 'E' : p.region == Region::body ? 'B' : 'R';
-        f.tiny_black.draw(d, std::string(1, tag), float(l.x + 5), y + 2);
+        if (rel_mode != Relation::none && i != selected) {  // tick boxes for the relation being changed
+            SDL_FRect b{float(l.x + 4), y + 2, 9, 9};
+            d.fill_rect(b, kWhite);
+            d.frame_rect(b, kInk);
+            if (related(selected, rel_mode, i)) d.fill_rect({b.x + 2, b.y + 2, 5, 5}, kInk);
+        } else {
+            f.tiny_black.draw(d, std::string(1, tag), float(l.x + 5), y + 2);
+        }
         std::string name = p.name + (p.custom ? " *" : "");
         f.tiny_black.draw(d, f.tiny_black.fit(name, l.w - 28), float(l.x + 18), y + 2);
     }
@@ -254,28 +559,72 @@ void CarEditor::draw(Draw2D& d, const Fonts& f) const {
         d.fill_rect({float(l.x + l.w - 5), y, 3, h}, kBlue);
     }
 
-    // Info strip: the car, then the chosen part.
+    // Fields panel: the car, then the chosen part. Own cars get boxes to click; official ones just show values.
     const SDL_Rect in = kInfo;
     d.fill_rect(fr(in), kWhite);
     d.frame_rect(fr(in), kBlue);
-    const float lh = float(f.dialog.height() + 2);
     if (has_car_) {
-        int custom_parts = int(std::count_if(def_.parts.begin(), def_.parts.end(), [](const PartDef& p) { return p.custom; }));
-        std::string line = "Car id " + std::to_string(def_.id) + "    for sale from skill level " +
-                           std::to_string(def_.min_skill) + "    " + std::to_string(def_.parts.size()) + " parts (" +
-                           std::to_string(custom_parts) + " aftermarket)";
-        f.dialog.draw(d, f.dialog.fit(line, in.w - 12), float(in.x + 6), float(in.y + 4));
+        const bool ed = editable();
+        const BitmapFont& t = f.dialog;
+        const int x = in.x + 6, y = in.y + 5;
+        auto row = [&](int r) { return float(y + r * kRowStep); };
+        const BitmapFont& lt = f.tiny_black;
+        auto label = [&](const std::string& s, int dx, int r) { lt.draw(d, s, float(x + dx), row(r) + 5); };
+        auto box = [&](const std::string& id, const std::string& value, bool active = false, bool small = false) {
+            for (const auto& hot : hots())
+                if (hot.id == id) {
+                    SDL_FRect b = fr(hot.r);
+                    if (ed) {
+                        d.fill_rect(b, active ? kPick : kWhite);
+                        d.frame_rect(b, active ? kInk : kBlue);
+                    }
+                    std::string v = value + (active && (SDL_GetTicks() / 400) % 2 ? "_" : "");
+                    if (small) lt.draw(d, v, b.x + (b.w - float(lt.width(v))) / 2, b.y + 4);
+                    else t.draw(d, t.fit(v, hot.r.w - 6), b.x + 3, b.y + 2);
+                }
+        };
+        auto typed = [&](Field fl, const std::string& v) { return field_ == fl ? buffer_ : v; };
+        label("Car", 0, 0);
+        box("car_name", typed(Field::car_name, def_.name), field_ == Field::car_name);
+        label("Skill", 254, 0);
+        box("skill-", "-", false, true);
+        label(std::to_string(def_.min_skill), 320, 0);
+        box("skill+", "+", false, true);
         if (selected >= 0) {
             const PartDef& p = def_.parts[size_t(selected)];
-            std::string a = p.name + "  -  " + region_name(p.region) + "  -  " + money(p.cost_min) + " to " +
-                            money(p.cost_max) + "  -  " + std::to_string(p.bolts.size()) + " bolts";
-            f.dialog.draw(d, f.dialog.fit(a, in.w - 12), float(in.x + 6), float(in.y + 4) + lh);
-            std::string b = "Part " + std::to_string(p.id) + "    model piece " + p.mesh;
-            if (!p.attach_dep.empty()) b += "    needs " + std::to_string(p.attach_dep.size()) + " parts on first";
-            f.dialog.draw(d, f.dialog.fit(b, in.w - 12), float(in.x + 6), float(in.y + 4) + 2 * lh);
+            label("Part", 0, 1);
+            box("part_name", typed(Field::part_name, p.name), field_ == Field::part_name);
+            label("Tab", 0, 2);
+            box("region", region_name(p.region));
+            label("Price  $", 160, 2);
+            box("cost_min", typed(Field::cost_min, std::to_string(int(std::lround(p.cost_min)))), field_ == Field::cost_min);
+            label("to $", 284, 2);
+            box("cost_max", typed(Field::cost_max, std::to_string(int(std::lround(p.cost_max)))), field_ == Field::cost_max);
+            label("Special", 0, 3);
+            box("special", special_name(p.special));
+            label("Aftermarket", 220, 3);
+            box("custom", p.custom ? "X" : "");
+            auto count = [&](Relation r) {
+                int n = 0;
+                for (int i = 0; i < int(def_.parts.size()); ++i) n += related(selected, r, i);
+                return std::to_string(n);
+            };
+            label("Needs first  " + count(Relation::needs_first), 0, 4);
+            box("rel_needs", rel_mode == Relation::needs_first ? "DONE" : "CHANGE", rel_mode == Relation::needs_first);
+            label("Off first  " + count(Relation::off_first), 200, 4);
+            box("rel_off", rel_mode == Relation::off_first ? "DONE" : "CHANGE", rel_mode == Relation::off_first);
+            label("Swaps with  " + count(Relation::swaps_with), 0, 5);
+            box("rel_swaps", rel_mode == Relation::swaps_with ? "DONE" : "CHANGE", rel_mode == Relation::swaps_with);
+            f.tiny_black.draw(d, "Part " + std::to_string(p.id) + "   piece " + p.mesh + "   " + std::to_string(p.bolts.size()) +
+                                     (p.bolts.size() == 1 ? " bolt" : " bolts"),
+                              float(x + 200), row(5) + 4);
         }
+        int custom_parts = int(std::count_if(def_.parts.begin(), def_.parts.end(), [](const PartDef& q) { return q.custom; }));
+        f.tiny_black.draw(d, "Car id " + std::to_string(def_.id) + "   " + std::to_string(def_.parts.size()) + " parts (" +
+                                 std::to_string(custom_parts) + " aftermarket)" + (dirty_ ? "   not saved" : ""),
+                          float(x), row(6) + 4);
     }
-    if (!status.empty()) f.tiny_black.draw(d, f.tiny_black.fit(status, 350), 12, 452);
+    if (!status.empty()) f.tiny_black.draw(d, f.tiny_black.fit(status, 252), 12, 452);
 
 }
 

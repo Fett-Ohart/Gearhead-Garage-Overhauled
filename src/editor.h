@@ -34,9 +34,9 @@ bool write_custom_index(const std::string& custom_root, std::string& error);
 class CarEditor {
 public:
     // Screen layout (640x480).
-    static constexpr SDL_Rect kView{10, 44, 400, 330};    // 3D view
-    static constexpr SDL_Rect kList{420, 44, 210, 330};   // the car's parts
-    static constexpr SDL_Rect kInfo{10, 380, 620, 58};    // the car and the chosen part
+    static constexpr SDL_Rect kView{10, 44, 400, 250};    // 3D view
+    static constexpr SDL_Rect kList{420, 44, 210, 394};   // the car's parts
+    static constexpr SDL_Rect kInfo{10, 300, 400, 138};   // the car and the chosen part (fields to change them)
     static constexpr SDL_Rect kPicker{120, 60, 400, 330}; // Open Car list
     static constexpr int kRowH = 13, kHeaderH = 16;
 
@@ -73,10 +73,49 @@ public:
 
     std::string status;  // last message (saved, couldn't open...)
 
+    // Changing a car (only the player's own; official cars are read only). Every change can be undone.
+    bool editable() const { return has_car_ && car_.custom; }
+    bool dirty() const { return dirty_; }
+    unsigned version() const { return version_; }  // goes up with every change (the game redraws hidden parts)
+    void set_car_name(const std::string& name);
+    void set_min_skill(int skill);  // 0..4
+    void set_part_name(int part, const std::string& name);
+    void set_region(int part, Region r);
+    void set_cost(int part, float lo, float hi);
+    void set_special(int part, int special);  // 0 none, 1 engine block, 2 starter, 3 spinner, 4 accessory
+    void set_custom(int part, bool aftermarket);
+    enum class Relation { none, needs_first, off_first, swaps_with };
+    bool related(int part, Relation rel, int other) const;
+    void toggle(int part, Relation rel, int other);
+    bool undo();
+    // Writes the open car's car.json back to its folder in custom_root (own cars only).
+    bool save(const std::string& custom_root, std::string& error);
+
+    // The fields panel (kInfo) and typing into its boxes.
+    Relation rel_mode = Relation::none;  // while set, clicks in the parts list tick that relation for the chosen part
+    bool click(float x, float y);        // true if the panel took the click
+    bool typing() const { return field_ != Field::none; }
+    void type(const char* utf8);
+    void key(SDL_Keycode k);             // Backspace, Enter (keep), Escape (drop)
+    void commit_typing();
+
     void draw(Draw2D& d, const Fonts& f) const;         // the page around the 3D view
     void draw_picker(Draw2D& d, const Fonts& f) const;  // the Open Car list, over the buttons
 
 private:
+    enum class Field { none, car_name, part_name, cost_min, cost_max };
+    struct Hot { SDL_Rect r; std::string id; };
+    std::vector<Hot> hots() const;
+    void begin_edit();
+    void reparse();
+    void set_record(int part, int tag, const nlohmann::json& v);
+    std::vector<size_t> doc_index_;  // def_.parts[i] is doc_["parts"][doc_index_[i]]
+    std::vector<nlohmann::json> undo_;
+    bool dirty_ = false;
+    unsigned version_ = 0;
+    Field field_ = Field::none;
+    std::string buffer_;
+    bool fresh_ = false;  // box just clicked: typing replaces its text
     std::vector<EditorCar> cars_;
     EditorCar car_;
     CarDef def_;
