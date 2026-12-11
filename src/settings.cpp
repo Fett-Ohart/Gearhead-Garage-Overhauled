@@ -29,6 +29,12 @@ std::string exe_dir() {
     const char* b = SDL_GetBasePath();
     return b ? b : "";
 }
+// The folder the player sees the game in: beside the .AppImage file when run as one (the program itself sits
+// in a read-only mount then), otherwise beside the program.
+std::string home_dir() {
+    if (const char* ai = SDL_getenv("APPIMAGE"); ai && *ai) return fs::path(ai).parent_path().string();
+    return exe_dir();
+}
 }  // namespace
 
 Settings Settings::parse(const std::string& text, std::vector<std::string>* problems) {
@@ -119,7 +125,7 @@ std::string find_userdir(const std::string& override_dir) {
         fs::create_directories(override_dir, ec);
         return fs::is_directory(override_dir, ec) ? override_dir : "";
     }
-    fs::path portable = fs::path(exe_dir()) / "userdata";
+    fs::path portable = fs::path(home_dir()) / "userdata";
     if (fs::is_directory(portable, ec)) return portable.string();
     char* pref = SDL_GetPrefPath("gearhead-rebuild", "Gearhead Garage");
     if (!pref) return "";
@@ -133,6 +139,7 @@ std::string find_assets(const std::string& override_dir) {
     std::vector<fs::path> tries;
     if (!override_dir.empty()) tries.push_back(override_dir);
     fs::path exe = exe_dir();
+    tries.push_back(fs::path(home_dir()) / "assets");
     tries.push_back(exe / "assets");
     tries.push_back(exe / ".." / "assets");
     tries.push_back("assets/out");
