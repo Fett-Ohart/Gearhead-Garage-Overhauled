@@ -637,6 +637,12 @@ int main(int argc, char** argv) {
         if (car_gpu) place_car();
     };
     // Done when every requirement is met and nothing on the car is left loose.
+    // Music (0x45c9a5): loop1 on the sign-in screen, loop4 in the credits, loop2 while loading; quiet in the
+    // workshop and everywhere reached from it. Victory jingles take turns (0x45c933).
+    int victory_count = 0;
+    auto victory_jingle = [&]() -> std::string {
+        return (victory_count++ & 1) ? "sound/Sound16/music/victory3.wav" : "sound/Sound16/music/victory2.wav";
+    };
     auto check_job = [&]() {
         gh::Mechanic* m = mech();
         const gh::Job* j = m ? job_by_id(m->job) : nullptr;
@@ -650,7 +656,9 @@ int main(int argc, char** argv) {
                       m->cars.end());
         m->job_start_bin.clear();
         const gh::JobPhase* thanks = j->thanks();
-        sounds.play("sound/Sound16/job/bepbeep.wav");
+        // Original 0x44f141: the next victory jingle (victory2 / victory3 in turn) and the cash register.
+        sounds.music(victory_jingle(), false);
+        sounds.play("sound/Sound16/misc/cashreg.wav");
         show(gh::Dialog::job("Job Complete!", thanks ? thanks->text : "", thanks ? job_image(*j, thanks->image) : "",
                              j->difficulty(), "$" + money(j->fee), "", {"ok"}));
         if (m->completed_job_count() == 1) {
@@ -670,6 +678,7 @@ int main(int argc, char** argv) {
         gh::Mechanic* m = mech();
         if (!m) return;
         if (const gh::Job* j = job_by_id(m->job)) {  // already on one: the Job Help box
+            sounds.play("sound/Sound16/job/com.wav");  // 0x44eff4
             auto hints = j->hints();
             std::string text = hints.empty() ? j->request() : hints[size_t(job_hint++) % hints.size()]->text;
             show(gh::Dialog::job("Job Update", text + "\n\nHit OK to continue or RESTART to restart this job.",
@@ -696,7 +705,7 @@ int main(int argc, char** argv) {
                  "There are no more jobs to complete right now. Try buying, fixing, and re-selling cars from the auction to make money."));
             return;
         }
-        sounds.play("sound/Sound16/job/com.wav");
+        sounds.play("sound/Sound16/job/bepbeep.wav");  // a new customer (0x44ee7c)
         show(gh::Dialog::job("Job Request", j->request() + "\n\nHit OK to begin the job.", request_image(*j), j->difficulty(),
                              "$" + money(j->fee), "job:" + std::to_string(j->id), {"ok", "cancel"}));
     };
@@ -1038,6 +1047,7 @@ int main(int argc, char** argv) {
         for (const auto& f : car_state->fitted())
             if (f.condition < 3 || (!gh::Workshop::bolted_in(*car_state, f) && !car_def.part(f.id)->bolts.empty())) return;
         c->complete_shown = true;
+        sounds.music(victory_jingle(), false);  // 0x4609f3
         save_mech();
         show(gh::Dialog::message(gh::Dialog::Style::game, "Car Complete",
              "Congratulations! You've fixed this baby up to Top Condition. And it only took you " +
@@ -1419,6 +1429,9 @@ int main(int argc, char** argv) {
             static const char* kChatter = "sound/Sound16/misc/chatter.wav";
             const std::string& now_screen = ui.current_name();
             if (now_screen != ambient_screen) {
+                if (now_screen == "signin") sounds.music("sound/Sound16/music/loop1.wav", true);
+                else if (now_screen == "credits") sounds.music("sound/Sound16/music/loop4.wav", true);
+                else if (now_screen == "workshop") sounds.stop_music();
                 sounds.stop(kField);
                 sounds.stop(kChatter);
                 if (now_screen == "carlot") {
