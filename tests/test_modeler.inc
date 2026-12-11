@@ -121,3 +121,96 @@ TEST(modeler_makes_a_car) {
     for (const auto& p : m.parts) paint |= p.paint;
     CHECK(paint && std::abs(m.min.y - gh::kGroundY) < 0.5f);
 }
+
+TEST(modeler_finishes_ready_parts_extrude_blueprints) {
+    CHECK(gh::finish_image(0).rgba.empty());
+    for (int f = 1; f < gh::kFinishes; ++f) CHECK(gh::finish_image(f).width == 64 && gh::finish_image(f).rgba.size() == 64 * 64 * 4);
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    const size_t before = mc.doc.pieces.size();
+    int wheels = -1;
+    for (int i = 0; i < int(gh::ready_parts().size()); ++i)
+        if (gh::ready_parts()[size_t(i)].name == "Four Wheels") wheels = i;
+    CHECK(wheels >= 0);
+    mc.add_ready(wheels);  // the starter already has these four: the new ones get numbers
+    CHECK(mc.doc.pieces.size() == before + 4 && mc.doc.pieces.back().name == "Right Rear Wheel 2");
+    mc.add_ready(0);       // the engine has an engine block, a starter and a spinning fan
+    int block = 0, starter = 0, spin = 0;
+    for (const auto& p : mc.doc.pieces) { block += p.special == 1; starter += p.special == 2; spin += p.special == 3; }
+    CHECK(block == 1 && starter == 1 && spin == 1);
+    // extrude: the - face stays
+    mc.add(gh::Shape::box);
+    const float lo = mc.doc.pieces.back().pos.x - mc.doc.pieces.back().size.x / 2;
+    mc.grow(0, 20, true);
+    CHECK(std::abs(mc.doc.pieces.back().pos.x - mc.doc.pieces.back().size.x / 2 - lo) < 0.01f);
+    mc.set_finish(1);
+    mc.set_special(4);
+    CHECK(mc.doc.pieces.back().finish == 1 && mc.doc.pieces.back().special == 4);
+    mc.set_blueprint("mustang side.png");
+    mc.set_blueprint("Mustang TOP.jpg");
+    CHECK(mc.doc.blueprint_side == "mustang side.png" && mc.doc.blueprint_top == "Mustang TOP.jpg");
+    gh::Image side;
+    side.width = 4; side.height = 2; side.rgba.assign(32, 200);
+    gh::Model m = gh::build_model(mc.doc, true, &side, nullptr);
+    int bp = 0, textured = 0;
+    for (const auto& dp : m.parts) { bp += dp.node == "~blueprint"; textured += dp.texture >= 0; }
+    CHECK(bp == 1 && textured > 4 && m.textures.size() >= 3);
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err) && back.blueprint_top == "Mustang TOP.jpg" &&
+          back.pieces.back().finish == 1 && back.pieces.back().special == 4);
+    nlohmann::json evil = gh::model_to_json(mc.doc);
+    evil["blueprint_side"] = "../../etc/passwd";
+    evil["car"] = "..";
+    CHECK(gh::model_from_json(evil, back, err) && back.blueprint_side.empty() && back.car_folder.empty());
+    mc.set_blueprint("");
+    CHECK(mc.doc.blueprint_side.empty() && mc.doc.blueprint_top.empty());
+}
+
+TEST(modeler_remaking_a_car_keeps_the_editor_setup) {
+    const auto dir = std::filesystem::temp_directory_path() / "gh_modeler_remake";
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir);
+    const std::string root = gh::u8str(dir);
+    gh::ModelDoc doc = gh::starter_model();
+    doc.name = "Remake";
+    std::string err;
+    CHECK(gh::write_model_car(doc, root, "remake", 1003, err));
+    // Set it up in the car editor: rename the car and the body, price it, a bolt, a rule.
+    gh::AssetPack pack;
+    pack.open(root);
+    gh::AssetPack none;
+    gh::CarEditor ed;
+    ed.refresh(none, pack);
+    CHECK(ed.cars().size() == 1 && ed.cars()[0].custom);
+    if (ed.cars().empty()) return;
+    CHECK(ed.open(pack, ed.cars()[0], err));
+    ed.set_car_name("Hot Box");
+    int body = -1, roof = -1;
+    for (int i = 0; i < int(ed.def().parts.size()); ++i) {
+        if (ed.def().parts[size_t(i)].mesh == "$Body") body = i;
+        if (ed.def().parts[size_t(i)].mesh == "$Roof") roof = i;
+    }
+    CHECK(body >= 0 && roof >= 0);
+    ed.set_part_name(body, "Shell");
+    ed.set_cost(body, 500, 900);
+    ed.add_bolt(body, {1, 2, 3});
+    ed.toggle(roof, gh::CarEditor::Relation::needs_first, body);
+    CHECK(ed.save(root, err));
+    const int body_id = ed.def().parts[size_t(body)].id;
+    // Change the model: drop a wheel, add a box, then make the car again in the same folder.
+    doc.pieces.erase(doc.pieces.begin() + 5);
+    doc.pieces.push_back(gh::new_piece(gh::Shape::box, doc));
+    CHECK(gh::write_model_car(doc, root, "remake", 2000, err));
+    pack.open(root);
+    gh::CarDef def;
+    CHECK(gh::load_cardef(pack, "remake", def, err));
+    CHECK(def.id == 1003 && def.name == "Hot Box" && def.parts.size() == doc.pieces.size());
+    const gh::PartDef* b = def.part(body_id);
+    CHECK(b && b->name == "Shell" && b->cost_min == 500 && b->cost_max == 900 && b->bolts.size() == 1 && b->mesh == "$Body");
+    std::set<int> ids;
+    const gh::PartDef* r = nullptr;
+    for (const auto& p : def.parts) { ids.insert(p.id); if (p.mesh == "$Roof") r = &p; }
+    CHECK(ids.size() == def.parts.size());  // no clashes
+    CHECK(r && r->attach_dep.size() == 1 && r->attach_dep[0] == body_id);
+}

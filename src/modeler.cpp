@@ -7,6 +7,8 @@
 
 #include "draw2d.h"
 #include "font.h"
+#include "cardef.h"
+#include "tags.h"
 #include "u8path.h"
 
 namespace gh {
@@ -150,6 +152,87 @@ const char* shape_name(Shape s) {
     return "?";
 }
 
+const char* finish_name(int f) {
+    static const char* n[kFinishes] = {"Plain", "Grille", "Light", "Tread", "Glass"};
+    return f >= 0 && f < kFinishes ? n[f] : "Plain";
+}
+
+const Image& finish_image(int f) {
+    static Image imgs[kFinishes];
+    static bool made = false;
+    if (!made) {
+        made = true;
+        for (int k = 1; k < kFinishes; ++k) {
+            Image& im = imgs[k];
+            im.width = im.height = 64;
+            im.rgba.assign(64 * 64 * 4, 255);
+            for (int y = 0; y < 64; ++y)
+                for (int x = 0; x < 64; ++x) {
+                    float v = 1;
+                    const float cx = float(x) - 31.5f, cy = float(y) - 31.5f, r = std::sqrt(cx * cx + cy * cy);
+                    switch (k) {
+                        case 1: v = (y % 8 < 4 || x < 3 || x > 60 || y < 3 || y > 60) ? 0.85f : 0.12f; break;  // bars
+                        case 2: v = r < 22 ? 1.0f - r / 80 : r < 27 ? 0.55f : 0.8f; break;                     // lens
+                        case 3: v = ((x + (y / 8 % 2) * 4) % 8 < 3) ? 0.25f : 0.6f; break;                      // tread
+                        case 4: v = (std::abs(float(x - y) - 10) < 5 || std::abs(float(x - y) + 18) < 2) ? 1.0f : 0.72f; break;  // glass
+                    }
+                    uint8_t c = uint8_t(std::clamp(v, 0.0f, 1.0f) * 255);
+                    uint8_t* px = &im.rgba[size_t(y * 64 + x) * 4];
+                    px[0] = px[1] = px[2] = c;
+                }
+        }
+    }
+    return imgs[f >= 0 && f < kFinishes ? f : 0];
+}
+
+const std::vector<ReadyPart>& ready_parts() {
+    static const std::vector<ReadyPart> parts = [] {
+        std::vector<ReadyPart> v;
+        const float g = kGroundY;
+        auto P = [](const char* name, Shape s, int region, Vec3 pos, Vec3 size, std::array<float, 3> col, int finish = 0,
+                    int special = 0, Vec3 rot = {0, 0, 0}) {
+            MPiece p;
+            p.name = name; p.shape = s; p.region = region; p.pos = pos; p.size = size; p.rot = rot;
+            std::copy(col.begin(), col.end(), p.color);
+            p.finish = finish; p.special = special;
+            return p;
+        };
+        const std::array<float, 3> dark{0.30f, 0.30f, 0.32f}, chrome{0.85f, 0.85f, 0.88f}, black{0.09f, 0.09f, 0.10f},
+            red{0.75f, 0.12f, 0.10f}, white{0.95f, 0.95f, 0.95f}, tan{0.55f, 0.38f, 0.22f}, glass{0.55f, 0.75f, 0.85f};
+        v.push_back({"Engine (block, heads, filter, fan, starter)", {
+            P("Block", Shape::box, 1, {100, g + 50, 0}, {70, 40, 46}, dark, 0, 1),
+            P("Left Head", Shape::box, 1, {100, g + 76, -18}, {66, 12, 18}, red),
+            P("Right Head", Shape::box, 1, {100, g + 76, 18}, {66, 12, 18}, red),
+            P("Air Filter", Shape::round, 1, {100, g + 90, 0}, {40, 10, 40}, chrome),
+            P("Fan", Shape::wheel, 1, {142, g + 52, 0}, {36, 36, 4}, dark, 0, 3, {0, 90, 0}),
+            P("Starter", Shape::round, 1, {78, g + 36, 30}, {12, 26, 12}, dark, 0, 2, {0, 0, 90})}});
+        v.push_back({"Radiator", {P("Radiator", Shape::box, 1, {150, g + 52, 0}, {6, 40, 70}, dark, 1)}});
+        v.push_back({"Battery", {P("Battery", Shape::box, 1, {120, g + 62, 46}, {20, 16, 16}, black)}});
+        v.push_back({"Exhaust", {P("Exhaust Pipe", Shape::round, 3, {-30, g + 18, 38}, {6, 200, 6}, chrome, 0, 0, {0, 0, 90}),
+                                 P("Muffler", Shape::round, 3, {-50, g + 18, 38}, {14, 60, 14}, dark, 0, 0, {0, 0, 90})}});
+        v.push_back({"Seats", {P("Left Seat", Shape::box, 2, {-20, g + 46, -26}, {36, 10, 34}, tan),
+                               P("Left Seat Back", Shape::box, 2, {-38, g + 64, -26}, {8, 34, 34}, tan, 0, 0, {0, 0, 10}),
+                               P("Right Seat", Shape::box, 2, {-20, g + 46, 26}, {36, 10, 34}, tan),
+                               P("Right Seat Back", Shape::box, 2, {-38, g + 64, 26}, {8, 34, 34}, tan, 0, 0, {0, 0, 10})}});
+        v.push_back({"Steering Wheel", {P("Steering Wheel", Shape::wheel, 2, {14, g + 74, -26}, {26, 26, 3}, black, 0, 0, {0, 90, -30})}});
+        v.push_back({"Bumpers", {P("Front Bumper", Shape::box, 2, {155, g + 34, 0}, {8, 10, 136}, chrome),
+                                 P("Rear Bumper", Shape::box, 2, {-155, g + 34, 0}, {8, 10, 136}, chrome)}});
+        v.push_back({"Headlights", {P("Left Headlight", Shape::round, 2, {150, g + 54, -48}, {16, 4, 16}, white, 2, 0, {0, 0, 90}),
+                                    P("Right Headlight", Shape::round, 2, {150, g + 54, 48}, {16, 4, 16}, white, 2, 0, {0, 0, 90})}});
+        v.push_back({"Tail Lights", {P("Left Tail Light", Shape::box, 2, {-151, g + 54, -50}, {3, 8, 18}, red, 2),
+                                     P("Right Tail Light", Shape::box, 2, {-151, g + 54, 50}, {3, 8, 18}, red, 2)}});
+        v.push_back({"Grille", {P("Grille", Shape::box, 2, {151, g + 50, 0}, {3, 16, 60}, chrome, 1)}});
+        v.push_back({"Windshield", {P("Windshield", Shape::box, 2, {48, g + 82, 0}, {3, 30, 112}, glass, 4, 0, {0, 0, 40})}});
+        v.push_back({"Spoiler", {P("Spoiler", Shape::wedge, 2, {-140, g + 76, 0}, {30, 10, 130}, black)}});
+        v.push_back({"Four Wheels", {P("Left Front Wheel", Shape::wheel, 3, {100, g + 24, 62}, {48, 48, 20}, {0.7f, 0.7f, 0.7f}),
+                                     P("Right Front Wheel", Shape::wheel, 3, {100, g + 24, -62}, {48, 48, 20}, {0.7f, 0.7f, 0.7f}),
+                                     P("Left Rear Wheel", Shape::wheel, 3, {-100, g + 24, 62}, {48, 48, 20}, {0.7f, 0.7f, 0.7f}),
+                                     P("Right Rear Wheel", Shape::wheel, 3, {-100, g + 24, -62}, {48, 48, 20}, {0.7f, 0.7f, 0.7f})}});
+        return v;
+    }();
+    return parts;
+}
+
 const std::vector<std::array<float, 3>>& ModelCreator::palette() {
     static const std::vector<std::array<float, 3>> p = {
         {0.70f, 0.70f, 0.70f}, {0.30f, 0.30f, 0.32f}, {0.09f, 0.09f, 0.10f}, {0.95f, 0.95f, 0.95f}, {0.85f, 0.85f, 0.88f},
@@ -225,12 +308,22 @@ std::vector<std::vector<Vertex>> piece_triangles(const MPiece& p) {
     return {};
 }
 
-Model build_model(const ModelDoc& doc, bool ground) {
+Model build_model(const ModelDoc& doc, bool ground, const Image* side, const Image* top) {
     Model m;
     m.name = doc.name;
+    int tex_of[kFinishes];
+    for (int k = 0; k < kFinishes; ++k) tex_of[k] = -1;
+    auto texture = [&](int f) {
+        if (f <= 0 || f >= kFinishes) return -1;
+        if (tex_of[f] < 0) { tex_of[f] = int(m.textures.size()); m.textures.push_back(finish_image(f)); }
+        return tex_of[f];
+    };
+    int next_tex = -1;  // the texture for the next add()
     auto add = [&](const std::string& node, const std::vector<Vertex>& v, const float* col, bool paint, const MPiece* p) {
         if (v.empty()) return;
         DrawPart dp;
+        dp.texture = next_tex;
+        next_tex = -1;
         dp.node = node;
         dp.first = uint32_t(m.vertices.size());
         dp.count = uint32_t(v.size());
@@ -246,10 +339,12 @@ Model build_model(const ModelDoc& doc, bool ground) {
     for (const auto& p : doc.pieces) {
         auto tris = piece_triangles(p);
         if (p.shape == Shape::wheel && tris.size() == 2) {
+            next_tex = texture(3);  // tyres always have tread
             add(piece_node(p), tris[0], kTyre, false, &p);
+            next_tex = texture(p.finish);
             add(piece_node(p), tris[1], p.paint ? p.color : (p.color[0] == 0.7f && p.color[1] == 0.7f ? kHub : p.color), p.paint, &p);
         } else {
-            for (const auto& t : tris) add(piece_node(p), t, p.color, p.paint, &p);
+            for (const auto& t : tris) { next_tex = texture(p.finish); add(piece_node(p), t, p.color, p.paint, &p); }
         }
     }
     for (const auto& v : m.vertices) {
@@ -271,6 +366,26 @@ Model build_model(const ModelDoc& doc, bool ground) {
         const float col[3] = {0.42f, 0.42f, 0.46f};
         add("~ground", g, col, false, nullptr);
     }
+    // Blueprints: the car's length (315 units) across, the picture's own shape.
+    const float white[3] = {1, 1, 1};
+    if (side && side->width > 0 && side->height > 0) {
+        const float hw = 157.5f, h = 315.0f * float(side->height) / float(side->width), z = -130, y0 = kGroundY;
+        std::vector<Vertex> q;
+        tri(q, {-hw, y0, z}, {hw, y0, z}, {hw, y0 + h, z}, {0, 1}, {1, 1}, {1, 0});
+        tri(q, {-hw, y0, z}, {hw, y0 + h, z}, {-hw, y0 + h, z}, {0, 1}, {1, 0}, {0, 0});
+        next_tex = int(m.textures.size());
+        m.textures.push_back(*side);
+        add("~blueprint", q, white, false, nullptr);
+    }
+    if (top && top->width > 0 && top->height > 0) {
+        const float hw = 157.5f, hd = 157.5f * float(top->height) / float(top->width), y = kGroundY - 0.1f;
+        std::vector<Vertex> q;
+        tri(q, {-hw, y, hd}, {hw, y, hd}, {hw, y, -hd}, {0, 1}, {1, 1}, {1, 0});
+        tri(q, {-hw, y, hd}, {hw, y, -hd}, {-hw, y, -hd}, {0, 1}, {1, 0}, {0, 0});
+        next_tex = int(m.textures.size());
+        m.textures.push_back(*top);
+        add("~blueprint", q, white, false, nullptr);
+    }
     return m;
 }
 
@@ -286,6 +401,8 @@ ImportedModel to_imported(const ModelDoc& doc) {
             mat.name = p.name + (tyre ? " tyre" : "");
             mat.color[0] = c[0]; mat.color[1] = c[1]; mat.color[2] = c[2];
             mat.paint = p.paint && !tyre;
+            const int f = tyre ? 3 : p.finish;
+            if (f > 0 && !mat.paint) { mat.image = finish_image(f); mat.name += std::string(" ") + finish_name(f); }
             ImportMesh mesh;
             mesh.name = piece_node(p);
             mesh.verts = std::move(tris[k]);
@@ -304,14 +421,20 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
         pieces.push_back({{"name", p.name}, {"shape", shape_name(p.shape)}, {"region", p.region},
                           {"pos", {p.pos.x, p.pos.y, p.pos.z}}, {"rot", {p.rot.x, p.rot.y, p.rot.z}},
                           {"size", {p.size.x, p.size.y, p.size.z}}, {"color", {p.color[0], p.color[1], p.color[2]}},
-                          {"paint", p.paint}});
-    return {{"format", 1}, {"name", doc.name}, {"pieces", pieces}};
+                          {"paint", p.paint}, {"finish", p.finish}, {"special", p.special}});
+    return {{"format", 1}, {"name", doc.name}, {"pieces", pieces}, {"car", doc.car_folder},
+            {"blueprint_side", doc.blueprint_side}, {"blueprint_top", doc.blueprint_top}};
 }
 
 bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error) {
     if (!j.is_object() || !j.contains("pieces") || !j["pieces"].is_array()) { error = "not a model file"; return false; }
     ModelDoc d;
     d.name = j.value("name", std::string("My Car"));
+    d.car_folder = j.value("car", std::string());
+    d.blueprint_side = j.value("blueprint_side", std::string());
+    d.blueprint_top = j.value("blueprint_top", std::string());
+    for (std::string* f : {&d.car_folder, &d.blueprint_side, &d.blueprint_top})  // plain names, never paths
+        if (f->find('/') != std::string::npos || f->find('\\') != std::string::npos || *f == "..") f->clear();
     auto vec = [](const nlohmann::json& a, Vec3 def) {
         if (!a.is_array() || a.size() != 3 || !a[0].is_number() || !a[1].is_number() || !a[2].is_number()) return def;
         return Vec3{a[0].get<float>(), a[1].get<float>(), a[2].get<float>()};
@@ -336,11 +459,63 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
         Vec3 c = vec(e.value("color", nlohmann::json()), {0.7f, 0.7f, 0.7f});
         p.color[0] = std::clamp(c.x, 0.0f, 1.0f); p.color[1] = std::clamp(c.y, 0.0f, 1.0f); p.color[2] = std::clamp(c.z, 0.0f, 1.0f);
         p.paint = e.value("paint", false);
+        p.finish = std::clamp(e.value("finish", 0), 0, kFinishes - 1);
+        p.special = std::clamp(e.value("special", 0), 0, 4);
         d.pieces.push_back(std::move(p));
         if (d.pieces.size() >= 400) break;
     }
     out = std::move(d);
     return true;
+}
+
+bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const std::string& folder, int id,
+                     std::string& error) {
+    ImportedModel im = to_imported(doc);
+    SpecFile spec = spec_from_model(im, doc.name);
+    std::map<std::string, const MPiece*> by_node;
+    for (const auto& p : doc.pieces) by_node[piece_node(p)] = &p;
+    for (auto& sp : spec.parts)
+        if (auto it = by_node.find(sp.mesh); it != by_node.end()) sp.special = it->second->special;
+    // Made before: keep what the car editor set up for the pieces that are still there.
+    AssetPack old_pack;
+    old_pack.open(custom_root);
+    CarDef old;
+    std::string err;
+    if (old_pack.exists("cars/" + folder + "/car.json") && load_cardef(old_pack, folder, old, err)) {
+        id = old.id;
+        spec.name = old.name;
+        spec.min_skill = old.min_skill;
+        std::set<int> used;
+        std::map<std::string, const PartDef*> old_by_mesh;
+        for (const auto& op : old.parts) old_by_mesh[op.mesh] = &op;
+        for (auto& sp : spec.parts)
+            if (auto it = old_by_mesh.find(sp.mesh); it != old_by_mesh.end()) used.insert(it->second->id);
+        std::set<int> kept_ids = used;
+        for (auto& sp : spec.parts) {
+            auto it = old_by_mesh.find(sp.mesh);
+            if (it == old_by_mesh.end()) {  // a new piece: a free number in its tab's range
+                int n = sp.region == 1 ? 1 : sp.region == 3 ? 1001 : 101;
+                while (used.count(n)) ++n;
+                used.insert(n);
+                sp.id = n;
+                continue;
+            }
+            const PartDef& op = *it->second;
+            sp.id = op.id;
+            sp.name = op.name;
+            sp.custom = op.custom;
+            sp.region = int(op.region);
+            sp.cost_min = op.cost_min;
+            sp.cost_max = op.cost_max;
+            sp.mutex = op.mutex;
+            sp.special = op.special;
+            sp.vic = op.vic;
+            for (int a : op.attach_dep) if (kept_ids.count(a)) sp.attach.push_back(a);  // rules on removed pieces go
+            for (int r : op.remove_dep) if (kept_ids.count(r)) sp.remove.push_back(r);
+            for (const auto& b : op.bolts) im.bolts.push_back({sp.mesh, Vec3{b[0], b[1], b[2]}});
+        }
+    }
+    return write_imported_car(im, spec, id, custom_root, folder, error);
 }
 
 std::vector<std::string> saved_models(const std::string& dir) {
@@ -450,11 +625,28 @@ void ModelCreator::turn(int axis, float deg) {
     if (v <= -180) v += 360;
     done();
 }
-void ModelCreator::grow(int axis, float by) {
+void ModelCreator::grow(int axis, float by, bool one_side) {
     GH_PIECE;
     begin_edit();
     float& v = axis == 0 ? p.size.x : axis == 1 ? p.size.y : p.size.z;
+    const float before = v;
     v = std::clamp(v + by, 1.0f, 2000.0f);
+    if (one_side) {  // the - face stays where it was, the + face moves out (or in)
+        const Vec3 dir = piece_rot(p) * Vec3{axis == 0 ? 1.0f : 0.0f, axis == 1 ? 1.0f : 0.0f, axis == 2 ? 1.0f : 0.0f};
+        p.pos = p.pos + dir * ((v - before) / 2);
+    }
+    done();
+}
+void ModelCreator::set_finish(int finish) {
+    GH_PIECE;
+    begin_edit();
+    p.finish = ((finish % kFinishes) + kFinishes) % kFinishes;
+    done();
+}
+void ModelCreator::set_special(int special) {
+    GH_PIECE;
+    begin_edit();
+    p.special = ((special % 5) + 5) % 5;
     done();
 }
 void ModelCreator::set_color(const float rgb[3]) {
@@ -486,6 +678,33 @@ void ModelCreator::set_name(const std::string& name) {
     done();
 }
 #undef GH_PIECE
+void ModelCreator::add_ready(int index) {
+    if (index < 0 || index >= int(ready_parts().size())) return;
+    const auto& rp = ready_parts()[size_t(index)];
+    if (doc.pieces.size() + rp.pieces.size() > 400) { status = "A model can have 400 pieces at most."; return; }
+    begin_edit();
+    std::set<std::string> taken;
+    for (const auto& q : doc.pieces) taken.insert(q.name);
+    for (MPiece p : rp.pieces) {
+        const std::string base = p.name;
+        for (int n = 2; taken.count(p.name); ++n) p.name = base + " " + std::to_string(n);
+        taken.insert(p.name);
+        doc.pieces.push_back(p);
+    }
+    select(int(doc.pieces.size()) - 1);
+    done();
+}
+
+void ModelCreator::set_blueprint(const std::string& f) {
+    std::string low = f;
+    for (auto& c : low) c = char(std::tolower(static_cast<unsigned char>(c)));
+    begin_edit();
+    if (f.empty()) { doc.blueprint_side.clear(); doc.blueprint_top.clear(); }
+    else if (low.find("top") != std::string::npos) doc.blueprint_top = f;
+    else doc.blueprint_side = f;
+    done();
+}
+
 void ModelCreator::set_model_name(const std::string& name) {
     if (name.empty() || name == doc.name) return;
     begin_edit();
@@ -518,6 +737,7 @@ std::vector<ModelCreator::Hot> ModelCreator::hots() const {
     auto row = [&](int r) { return y + r * kRowStep; };
     h.push_back({{x + 40, row(0), 200, 16}, "model_name"});
     // shape buttons and piece actions
+    h.push_back({{kShapes.x + 6 + 102, kShapes.y + kHeaderH + 6 + 2 * 22, 96, 18}, "ready"});
     const char* ids[8] = {"add:box", "add:round", "add:wheel", "add:wedge", "add:ball", "copy", "mirror", "delete"};
     for (int k = 0; k < 8; ++k) {  // shapes in rows of two, then the piece's own actions under a label
         const int slot = k < 5 ? k : k + 1;
@@ -536,6 +756,8 @@ std::vector<ModelCreator::Hot> ModelCreator::hots() const {
         }
     for (int k = 0; k < int(palette().size()); ++k) h.push_back({{x + 54 + k * 18, row(5), 14, 16}, "color:" + std::to_string(k)});
     h.push_back({{x + 330, row(5), 16, 16}, "paint"});
+    h.push_back({{x + 40, row(6), 70, 16}, "finish"});
+    h.push_back({{x + 170, row(6), 130, 16}, "special"});
     return h;
 }
 
@@ -558,6 +780,14 @@ bool ModelCreator::click(float px, float py) {
         else if (id == "delete") remove();
         else if (id == "region" && selected >= 0) set_region(doc.pieces[size_t(selected)].region % 3 + 1);
         else if (id == "paint" && selected >= 0) set_paint(!doc.pieces[size_t(selected)].paint);
+        else if (id == "finish" && selected >= 0) set_finish(doc.pieces[size_t(selected)].finish + 1);
+        else if (id == "special" && selected >= 0) set_special(doc.pieces[size_t(selected)].special + 1);
+        else if (id == "ready") {
+            pick = Pick::parts;
+            picker_files.clear();
+            for (const auto& rp : ready_parts()) picker_files.push_back(rp.name);
+            picker_open = true;
+        }
         else if (id.rfind("color:", 0) == 0) {
             size_t k = size_t(std::atoi(id.c_str() + 6));
             if (k < palette().size()) set_color(palette()[k].data());
@@ -566,7 +796,7 @@ bool ModelCreator::click(float px, float py) {
             const float sign = id[4] == '+' ? 1.0f : -1.0f;
             if (id.rfind("move", 0) == 0) move(axis, sign * (fine ? 1.0f : 5.0f));
             else if (id.rfind("turn", 0) == 0) turn(axis, sign * (fine ? 5.0f : 15.0f));
-            else grow(axis, sign * (fine ? 1.0f : 5.0f));
+            else grow(axis, sign * (fine ? 1.0f : 5.0f), (SDL_GetModState() & SDL_KMOD_CTRL) != 0);
         }
         return true;
     }
@@ -685,6 +915,7 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
     button("add:wheel", "WHEEL");
     button("add:wedge", "WEDGE");
     button("add:ball", "BALL");
+    button("ready", "READY PART");
     lt.draw(d, "THIS PIECE", float(s.x + 6), float(s.y + kHeaderH + 6 + 3 * 22 + 2));
     button("copy", "COPY", false, selected < 0);
     button("mirror", "MIRROR", false, selected < 0);
@@ -745,7 +976,12 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
                 }
         label("Paint", 296, 5);
         button("paint", p.paint ? "X" : "");
-        label(std::string(shape_name(p.shape)) + "   " + piece_node(p), 0, 6);
+        label("Finish", 0, 6);
+        box("finish", finish_name(p.finish));
+        label("Special", 124, 6);
+        static const char* specials[5] = {"Nothing", "Engine Block", "Starter", "Spins Running", "Accessory"};
+        box("special", specials[std::clamp(p.special, 0, 4)]);
+        label(shape_name(p.shape), 320, 6);
     }
     if (!status.empty()) lt.draw(d, lt.fit(status, 170), 12, 452);
 }
@@ -758,13 +994,18 @@ void ModelCreator::draw_picker(Draw2D& d, const Fonts& f) const {
     d.fill_rect(fr(p), kWhite);
     d.fill_rect({float(p.x), float(p.y), float(p.w), float(kHeaderH)}, kHeader);
     d.frame_rect(fr(p), kBlue);
-    lt.draw(d, "OPEN MODEL", float(p.x + 6), float(p.y + (kHeaderH - lt.height()) / 2));
+    const char* title = pick == Pick::models ? "OPEN MODEL" : pick == Pick::parts ? "READY PARTS" : "BLUEPRINT";
+    lt.draw(d, title, float(p.x + 6), float(p.y + (kHeaderH - lt.height()) / 2));
     const float top = float(p.y + kHeaderH + 4);
-    if (picker_files.empty()) lt.draw(d, "No saved models yet.", float(p.x + 8), top + 2);
+    if (pick == Pick::models && picker_files.empty()) lt.draw(d, "No saved models yet.", float(p.x + 8), top + 2);
+    if (pick == Pick::blueprints && picker_files.size() <= 1)
+        lt.draw(d, lt.fit("Pictures (.png, .jpg) go in " + blueprint_dir, p.w - 16), float(p.x + 8), top + 2 + 2 * kRowH);
     for (int r = 0; r < (p.h - kHeaderH - 30) / kRowH && r < int(picker_files.size()); ++r) {
         const float y = top + float(r * kRowH);
-        if (picker_files[size_t(r)] == file) d.fill_rect({float(p.x + 1), y, float(p.w - 2), float(kRowH)}, kPick);
-        lt.draw(d, lt.fit(picker_files[size_t(r)], p.w - 20), float(p.x + 8), y + 2);
+        const std::string& it = picker_files[size_t(r)];
+        const bool on = pick == Pick::models ? it == file : pick == Pick::blueprints && (it == doc.blueprint_side || it == doc.blueprint_top);
+        if (on) d.fill_rect({float(p.x + 1), y, float(p.w - 2), float(kRowH)}, kPick);
+        lt.draw(d, lt.fit(it.empty() ? "(none)" : it, p.w - 20), float(p.x + 8), y + 2);
     }
     SDL_FRect close{float(p.x + p.w - 80), float(p.y + p.h - 24), 70, 18};
     d.fill_rect(close, kWhite);

@@ -534,6 +534,7 @@ int main(int argc, char** argv) {
         ms.buttons.push_back(text_button("model_open", "OPEN", "model_open", {252, 446, 64, 24}));
         ms.buttons.push_back(text_button("model_save", "SAVE", "model_save", {320, 446, 64, 24}));
         ms.buttons.push_back(text_button("model_car", "MAKE CAR", "model_car", {388, 446, 100, 24}));
+        ms.buttons.push_back(text_button("model_blueprint", "BLUEPRINT", "model_blueprint", {492, 446, 92, 24}));
         ms.buttons.push_back(text_button("model_back", "BACK", "goto:editor", {588, 446, 46, 24}));
         ui.add_screen(ms);
         if (ui.screen_names().size() > 1 && std::find(ui.screen_names().begin(), ui.screen_names().end(), "signin") != ui.screen_names().end())
@@ -556,6 +557,9 @@ int main(int argc, char** argv) {
     const std::string models_dir = gh::u8str(gh::u8path(userdir.empty() ? "." : userdir) / "models");
     std::map<std::string, std::array<float, 4>> modeler_tints;
     unsigned modeler_built = ~0u;
+    const std::string blueprints_dir = gh::u8str(gh::u8path(userdir.empty() ? "." : userdir) / "blueprints");
+    std::string bp_side_name, bp_top_name;  // the blueprint pictures loaded now
+    gh::Image bp_side, bp_top;
     std::map<std::string, std::array<float, 4>> editor_tints;
     std::vector<std::string> editor_hidden_stock, editor_hidden;  // the stock car's unfitted parts; minus the chosen one
     auto editor_refresh_hidden = [&]() {
@@ -640,7 +644,14 @@ int main(int argc, char** argv) {
     // Model creator: the pieces are rebuilt into the 3D model after every change.
     auto modeler_build = [&](bool frame) {
         modeler_built = modeler.version();
-        car = gh::build_model(modeler.doc);
+        auto load_bp = [&](const std::string& name, std::string& loaded, gh::Image& img) {
+            if (name == loaded) return;
+            loaded = name;
+            img = name.empty() ? gh::Image{} : gh::read_image_file(gh::u8str(gh::u8path(blueprints_dir) / gh::u8path(name)));
+        };
+        load_bp(modeler.doc.blueprint_side, bp_side_name, bp_side);
+        load_bp(modeler.doc.blueprint_top, bp_top_name, bp_top);
+        car = gh::build_model(modeler.doc, true, &bp_side, &bp_top);
         car_gpu = r3d.ok() ? r3d.upload(car) : nullptr;
         car_state.reset();
         car_hidden.clear();
@@ -677,8 +688,6 @@ int main(int argc, char** argv) {
         modeler.commit_typing();
         if (modeler.doc.pieces.empty()) { modeler.status = "Add some shapes first."; return false; }
         if (!modeler_save()) return false;  // the model is kept too, to change it later
-        gh::ImportedModel im = gh::to_imported(modeler.doc);
-        gh::SpecFile spec = gh::spec_from_model(im, modeler.doc.name);
         editor.refresh(pack, custom_pack);
         std::vector<std::string> taken;
         for (const auto& c : editor.cars()) taken.push_back(c.folder);
@@ -686,13 +695,20 @@ int main(int argc, char** argv) {
         for (const auto& e : std::filesystem::directory_iterator(gh::u8path(custom_root) / "cars", ec))
             taken.push_back(gh::u8str(e.path().filename()));
         const int id = gh::free_custom_id(editor.cars());
-        const std::string folder = gh::custom_folder_name(modeler.doc.name, taken);
+        // Made before (and still there): made again in place, keeping what the car editor set up.
+        const std::string& was = modeler.doc.car_folder;
+        const bool again = !was.empty() && custom_pack.exists("cars/" + was + "/car.json");
+        const std::string folder = again ? was : gh::custom_folder_name(modeler.doc.name, taken);
         std::string err;
-        if (!gh::write_imported_car(im, spec, id, custom_root, folder, err)) { modeler.status = "Couldn't make the car: " + err; return false; }
+        if (!gh::write_model_car(modeler.doc, custom_root, folder, id, err)) { modeler.status = "Couldn't make the car: " + err; return false; }
+        if (!again) {  // remember the car with the model
+            modeler.doc.car_folder = folder;
+            modeler_save();
+        }
         custom_pack.open(custom_root);
         modeler_made_car = folder;
         sounds.play("sound/Sound16/klunk/klunk13.wav");
-        SDL_Log("modeler: made car %s (id %d, %zu parts)", folder.c_str(), id, spec.parts.size());
+        SDL_Log("modeler: %s car %s", again ? "remade" : "made", folder.c_str());
         return true;
     };
     auto editor_enter = [&]() {
@@ -1592,6 +1608,24 @@ int main(int argc, char** argv) {
         if (action == "model_open") {
             modeler.commit_typing();
             modeler.picker_files = gh::saved_models(models_dir);
+            modeler.pick = gh::ModelCreator::Pick::models;
+            modeler.picker_open = true;
+            return;
+        }
+        if (action == "model_blueprint") {  // pictures in <userdata>/blueprints
+            modeler.commit_typing();
+            std::error_code ec;
+            std::filesystem::create_directories(gh::u8path(blueprints_dir), ec);
+            modeler.picker_files = {""};
+            for (const auto& e : std::filesystem::directory_iterator(gh::u8path(blueprints_dir), ec)) {
+                std::string ext = gh::u8str(e.path().extension());
+                for (auto& c : ext) c = char(std::tolower(static_cast<unsigned char>(c)));
+                if (e.is_regular_file(ec) && (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp"))
+                    modeler.picker_files.push_back(gh::u8str(e.path().filename()));
+            }
+            std::sort(modeler.picker_files.begin() + 1, modeler.picker_files.end());
+            modeler.blueprint_dir = blueprints_dir;
+            modeler.pick = gh::ModelCreator::Pick::blueprints;
             modeler.picker_open = true;
             return;
         }
@@ -1972,6 +2006,8 @@ int main(int argc, char** argv) {
                 else if (i >= 0) {
                     sounds.play(ui.click_sound());
                     modeler.picker_open = false;
+                    if (modeler.pick == gh::ModelCreator::Pick::parts) { modeler.add_ready(i); return; }
+                    if (modeler.pick == gh::ModelCreator::Pick::blueprints) { modeler.set_blueprint(modeler.picker_files[size_t(i)]); return; }
                     if (modeler.dirty())
                         dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Not Saved", "Your model " + modeler.doc.name +
                                                   " isn't saved. Open " + modeler.picker_files[size_t(i)] + " anyway?",
@@ -1989,7 +2025,7 @@ int main(int argc, char** argv) {
                 const SDL_Rect& v = ui.current().view3d;
                 float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
                 int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny,
-                                        [&](const gh::DrawPart& dp) { return dp.node != "~ground"; });
+                                        [&](const gh::DrawPart& dp) { return dp.node.empty() || dp.node[0] != '~'; });
                 modeler.select(-1);
                 if (hit >= 0)
                     for (int k = 0; k < int(modeler.doc.pieces.size()); ++k)

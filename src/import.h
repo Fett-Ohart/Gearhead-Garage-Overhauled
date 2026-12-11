@@ -50,6 +50,9 @@ struct SpecFile {
     std::vector<SpecPart> parts;
 };
 
+// A .png / .jpg / .bmp / .tga file as an image (empty if it can't be read).
+Image read_image_file(const std::string& path);
+
 bool parse_spec(const std::string& text, SpecFile& out, std::string& error);
 bool import_3ds(const std::string& path, ImportedModel& out, std::string& error);
 bool import_gltf(const std::string& path, ImportedModel& out, std::string& error);  // .gltf or .glb

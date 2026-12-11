@@ -103,6 +103,8 @@ std::string quoted(const std::string& s, std::string* rest = nullptr) {
 
 }  // namespace
 
+Image read_image_file(const std::string& path) { return load_image_file(path); }
+
 // ---------------- SpecEd .spec ----------------
 
 bool parse_spec(const std::string& text, SpecFile& out, std::string& error) {

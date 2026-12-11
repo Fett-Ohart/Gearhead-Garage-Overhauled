@@ -31,11 +31,25 @@ struct MPiece {
     Vec3 size{60, 30, 40};    // full width (x), height (y), depth (z)
     float color[3] = {0.7f, 0.7f, 0.7f};
     bool paint = false;       // takes the car's paint colour
+    int finish = 0;           // 0 plain, 1 grille, 2 light, 3 tread, 4 glass (a texture the colour shades)
+    int special = 0;          // as in the car editor: 1 engine block, 2 starter, 3 spins when running, 4 accessory
 };
+const char* finish_name(int f);
+constexpr int kFinishes = 5;
+const Image& finish_image(int f);  // 64x64 grey texture, empty for plain
+
+// Ready-made groups of pieces (engine, seats, bumpers...), placed for a car of the starter model's size.
+struct ReadyPart {
+    std::string name;
+    std::vector<MPiece> pieces;
+};
+const std::vector<ReadyPart>& ready_parts();
 
 struct ModelDoc {
     std::string name = "My Car";
     std::vector<MPiece> pieces;
+    std::string car_folder;                     // the car MAKE CAR made from it last (made again in place)
+    std::string blueprint_side, blueprint_top;  // pictures in the blueprints folder shown behind / under the model
 };
 
 constexpr float kGroundY = -41.15f;
@@ -48,11 +62,17 @@ std::string piece_node(const MPiece& p);
 // Triangles of one piece in car space; wheels have two lists (tyre, hub).
 std::vector<std::vector<Vertex>> piece_triangles(const MPiece& p);
 // The pieces as a drawable model (one draw part per piece and colour) plus a ground grid ("model" node).
-Model build_model(const ModelDoc& doc, bool ground = true);
+// side / top: blueprint pictures (empty = none), drawn the car's length (315 units) behind it and on the ground.
+Model build_model(const ModelDoc& doc, bool ground = true, const Image* side = nullptr, const Image* top = nullptr);
 // The pieces as an import, for write_imported_car (already in game units).
 ImportedModel to_imported(const ModelDoc& doc);
 nlohmann::json model_to_json(const ModelDoc& doc);
 bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error);
+// Writes the model as a car in <custom_root>/cars/<folder>/ with the given id. If that folder already holds a car
+// (made from this model before), what was set up for it in the car editor is kept for every piece still there:
+// part numbers, names, prices, tabs, rules, specials and bolts, and the car's name and skill level.
+bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const std::string& folder, int id,
+                     std::string& error);
 // The models saved in dir (file stems), sorted.
 std::vector<std::string> saved_models(const std::string& dir);
 
@@ -83,7 +103,11 @@ public:
     void remove();
     void move(int axis, float by);
     void turn(int axis, float degrees);
-    void grow(int axis, float by);  // size, at least 1
+    void grow(int axis, float by, bool one_side = false);  // size, at least 1; one_side: the - face stays put (extrude)
+    void set_finish(int finish);
+    void set_special(int special);
+    void add_ready(int index);           // one of ready_parts()
+    void set_blueprint(const std::string& file);  // "top" in the name: under the model; otherwise behind it; "" clears both
     void set_color(const float rgb[3]);
     void set_paint(bool on);
     void set_region(int region);
@@ -103,9 +127,12 @@ public:
     void key(SDL_Keycode k, bool shift);  // typing keys, or (not typing) arrows / PgUp / PgDn move, Delete removes
     void commit_typing();
 
-    // Open Model list.
+    // The list over the screen: saved models, ready parts or blueprint pictures.
+    enum class Pick { models, parts, blueprints };
+    Pick pick = Pick::models;
     bool picker_open = false;
     std::vector<std::string> picker_files;
+    std::string blueprint_dir;  // shown when there are no pictures yet
     int picker_at(float x, float y) const;  // index, -1 none, -2 Close
 
     void draw(Draw2D& d, const Fonts& f) const;
