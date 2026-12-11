@@ -22,21 +22,23 @@ bool load_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, 
     std::string dir = dir_of(gltf_rel);
     // Car parts that are an alternative copy of a panel (Open Hood, opened doors, custom variants): the
     // game shows the normal copy unless the panel is opened or swapped. From car.json (tag 301 = part
-    // name, 304 = mesh name, 309 = swap groups).
+    // name, 302 = 1 for an aftermarket/custom part the stock car doesn't have, 304 = mesh name, 309 = swap groups).
     std::vector<std::string> open_nodes;
     if (pack.exists(dir + "car.json")) {
         if (auto info = pack.load_json(dir + "car.json"); info && info->contains("parts")) {
             // Tag 309 is a bit mask of swap groups: parts sharing a bit are alternatives for the same spot
-            // (hood / open hood, door / opened door, stock / custom spoiler). The first one listed is the
-            // normal one; later ones are hidden.
+            // (hood / open hood, door / opened door, stock / custom spoiler). Custom parts are hidden, and of the
+            // stock ones the first listed for a spot is the normal one; later ones are hidden.
             uint64_t used_groups = 0;
             for (const auto& part : (*info)["parts"]) {
                 std::string name, mesh;
                 uint64_t group = 0;
+                bool custom = false;
                 if (!part.contains("record") || !part["record"].is_array()) continue;
                 for (const auto& f : part["record"]) {
                     if (!f.is_object() || !f.contains("tag") || !f.contains("value")) continue;
                     if (f["tag"] == 309 && f["value"].is_number_integer()) group = f["value"].get<uint64_t>();
+                    if (f["tag"] == 302 && f["value"].is_number_integer()) custom = f["value"].get<int>() == 1;
                     if (!f["value"].is_string()) continue;
                     if (f["tag"] == 301) name = f["value"].get<std::string>();
                     if (f["tag"] == 304) mesh = f["value"].get<std::string>();
@@ -44,8 +46,8 @@ bool load_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, 
                 if (mesh.empty()) continue;
                 std::string low = name + " " + mesh;
                 for (auto& ch : low) ch = char(std::tolower(static_cast<unsigned char>(ch)));
-                bool alternative = group && (used_groups & group);
-                used_groups |= group;
+                bool alternative = custom || (group && (used_groups & group));
+                if (!custom) used_groups |= group;
                 if (alternative || low.find("open") != std::string::npos) open_nodes.push_back(mesh);
             }
         }
