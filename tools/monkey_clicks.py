@@ -1,7 +1,8 @@
 """Random clicks for bug scans: python3 -I tools/monkey_clicks.py SEED COUNT -> a --clicks list that signs in
-row 0, then mostly hits real buttons, pop-up box buttons, the 3D view and parts-bin drags."""
+row 0, then mostly hits real buttons, pop-up box buttons, the 3D view and parts-bin drags.
+Add "menu" as a third argument to also press Esc and hit the Esc menu and settings panel."""
 import json, random, sys
-seed = int(sys.argv[1]); n = int(sys.argv[2])
+seed = int(sys.argv[1]); n = int(sys.argv[2]); menu = len(sys.argv) > 3 and sys.argv[3] == 'menu'
 r = random.Random(seed)
 d = json.load(open(__import__('os').path.join(__import__('os').path.dirname(__file__), '..', 'data', 'ui', 'screens.json')))
 spots = []
@@ -13,7 +14,16 @@ for name, sc in d['screens'].items():
             spots.append((b['pos'][0] + 10, b['pos'][1] + 8))
 dialog = [(260, 300), (370, 300), (260, 365), (320, 365), (380, 365), (320, 300)]
 c = ['300,172', '1,1', '1,1']
+# Esc menu buttons (both looks) and settings panel arrows/values and OK.
+menu_spots = [(320, 211), (320, 247), (320, 245), (320, 249), (492, 77)]
+for row in range(10):
+    menu_spots += [(327, 139 + 19 * row), (410, 139 + 19 * row)]
+menu_spots += [(320, 365)]
 for i in range(n):
+    if menu and r.random() < 0.25:
+        if r.random() < 0.3: c.append('key:' + r.choice(['Escape', 'Escape', 'Up', 'Down', 'Left', 'Right', 'Return']))
+        else: c.append('%d,%d' % r.choice(menu_spots))
+        continue
     k = r.random()
     if k < 0.45: x, y = r.choice(spots)
     elif k < 0.65: x, y = r.choice(dialog)
