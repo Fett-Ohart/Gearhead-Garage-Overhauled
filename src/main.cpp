@@ -4,7 +4,9 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
+#include <algorithm>
 #include <cstdio>
+#include <memory>
 #include <map>
 #include <optional>
 #include <sstream>
@@ -13,7 +15,9 @@
 
 #include "assets.h"
 #include "draw2d.h"
+#include "model.h"
 #include "options.h"
+#include "render3d.h"
 #include "settings.h"
 #include "ui.h"
 
@@ -126,6 +130,8 @@ int main(int argc, char** argv) {
     if (!win) { log_error("SDL_CreateWindow"); return 1; }
 
     // The renderer runs on an SDL GPU device (Vulkan on Linux); phase 2 reuses that device for 3D.
+    // Our 3D shaders are SPIR-V, so ask for Vulkan on every platform (Windows would otherwise pick D3D12).
+    if (!SDL_GetHint(SDL_HINT_GPU_DRIVER)) SDL_SetHint(SDL_HINT_GPU_DRIVER, "vulkan");
     SDL_Renderer* ren = SDL_CreateGPURenderer(nullptr, win);
     if (!ren) {
         // No usable Vulkan driver: fall back to SDL's other renderers (OpenGL, then software).
@@ -148,6 +154,26 @@ int main(int argc, char** argv) {
     gh::parse_scale_mode(settings.scale, mode);
     draw.set_scale_mode(mode);
     Sounds sounds(pack);
+
+    // 3D: the car shown in the 3D view windows.
+    gh::Renderer3D r3d(ren);
+    if (!r3d.ok()) SDL_Log("3D off: %s", r3d.error().c_str());
+    std::shared_ptr<gh::GpuModel> car_gpu;
+    gh::Model car;
+    gh::Camera cam;
+    auto load_car = [&](const std::string& folder) {
+        std::string err;
+        if (!gh::load_model(pack, "cars/" + folder + "/" + folder + ".gltf", car, err)) {
+            SDL_Log("car: %s", err.c_str());
+            return false;
+        }
+        car_gpu = r3d.upload(car);
+        cam.target = car.center();
+        cam.distance = car.radius() * 2.6f;
+        SDL_Log("car: %s (%zu triangles)", car.name.c_str(), car.vertices.size() / 3);
+        return true;
+    };
+    if (r3d.ok()) load_car(opt.car);
 
     SDL_HideCursor();
     SDL_FPoint mouse{320, 240};
@@ -237,6 +263,20 @@ int main(int argc, char** argv) {
 
         draw.begin_frame();
         ui.draw(draw);
+        const SDL_Rect& v3 = ui.current().view3d;
+        if (v3.w > 0 && car_gpu) {
+            // Draw at the real pixel size of the view window, then place it in 640x480 coordinates.
+            int ow = 0, oh = 0;
+            SDL_GetCurrentRenderOutputSize(ren, &ow, &oh);
+            float scale = std::min(ow / 640.0f, oh / 480.0f);
+            const float bg[4] = {0.30f, 0.29f, 0.30f, 1};
+            std::vector<gh::Renderer3D::Item> items(1);
+            items[0].model = car_gpu;
+            if (SDL_Texture* t = r3d.draw(int(v3.w * scale + 0.5f), int(v3.h * scale + 0.5f), cam, items, bg)) {
+                SDL_FRect dst{float(v3.x), float(v3.y), float(v3.w), float(v3.h)};
+                SDL_RenderTexture(ren, t, nullptr, &dst);
+            }
+        }
         // The game's own pointer inside the 640x480 view; the system pointer over the side bars.
         bool in_view = mouse.x >= 0 && mouse.y >= 0 && mouse.x < gh::Draw2D::kWidth && mouse.y < gh::Draw2D::kHeight;
         if (in_view) draw.draw("gfx/Gfx24/pointers/glove.png", mouse.x, mouse.y, true);
@@ -253,6 +293,8 @@ int main(int argc, char** argv) {
 
     if (size_changed) save_settings();
     sounds.close();
+    car_gpu.reset();
+    r3d.release();
     draw.release();
     SDL_DestroyRenderer(ren);
     SDL_DestroyWindow(win);

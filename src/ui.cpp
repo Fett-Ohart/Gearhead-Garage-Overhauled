@@ -15,6 +15,10 @@ bool Ui::load(const AssetPack& pack, const std::string& rel) {
             sc.background = s.at("background").get<std::string>();
             sc.up = s.value("up", sc.background);
             sc.dn = s.value("dn", sc.up);
+            if (s.contains("view3d")) {
+                const auto& v = s["view3d"];
+                sc.view3d = SDL_Rect{v.at(0).get<int>(), v.at(1).get<int>(), v.at(2).get<int>(), v.at(3).get<int>()};
+            }
             for (auto& b : s.at("buttons")) {
                 Button bt;
                 bt.id = b.at("id").get<std::string>();

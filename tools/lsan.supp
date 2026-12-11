@@ -7,3 +7,5 @@ leak:libubsan
 leak:libvulkan_lvp
 leak:libLLVM
 leak:libdbus
+leak:ALSA_guess_device_prefix
+leak:libasound

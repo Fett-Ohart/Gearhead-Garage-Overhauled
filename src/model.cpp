@@ -1,0 +1,99 @@
+#include "model.h"
+
+#include <algorithm>
+#include <cstring>
+#include <stdexcept>
+
+namespace gh {
+
+namespace {
+std::string dir_of(const std::string& p) {
+    auto s = p.find_last_of('/');
+    return s == std::string::npos ? "" : p.substr(0, s + 1);
+}
+}  // namespace
+
+bool load_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, std::string& error) {
+    out = Model{};
+    auto j = pack.load_json(gltf_rel);
+    if (!j) { error = pack.error(); return false; }
+    std::string dir = dir_of(gltf_rel);
+    try {
+        const auto& g = *j;
+        auto bin = pack.read_bytes(dir + g.at("buffers").at(0).at("uri").get<std::string>());
+        if (!bin) { error = pack.error(); return false; }
+
+        // Reads a float accessor (VEC2/VEC3) into a flat array, with bounds checks.
+        auto accessor = [&](int idx, int comps) {
+            const auto& a = g.at("accessors").at(idx);
+            const auto& v = g.at("bufferViews").at(a.at("bufferView").get<int>());
+            if (a.at("componentType").get<int>() != 5126) throw std::runtime_error("accessor is not float");
+            size_t count = a.at("count").get<size_t>();
+            size_t off = v.value("byteOffset", size_t(0)) + a.value("byteOffset", size_t(0));
+            size_t bytes = count * comps * 4;
+            if (off + bytes > bin->size()) throw std::runtime_error("accessor past end of buffer");
+            std::vector<float> f(count * comps);
+            std::memcpy(f.data(), bin->data() + off, bytes);
+            return f;
+        };
+
+        out.name = g.value("scenes", nlohmann::json::array()).empty() ? gltf_rel
+                                                                       : g["scenes"][0].value("name", gltf_rel);
+        if (g.contains("images"))
+            for (const auto& im : g["images"]) {
+                auto img = pack.load_image(dir + im.at("uri").get<std::string>());
+                out.textures.push_back(img ? std::move(*img) : Image{});
+            }
+        std::vector<int> tex_of_texture;  // glTF texture -> image index
+        if (g.contains("textures"))
+            for (const auto& t : g["textures"]) tex_of_texture.push_back(t.value("source", -1));
+
+        for (const auto& node : g.at("nodes")) {
+            if (!node.contains("mesh")) continue;
+            Mat4 m;
+            if (node.contains("matrix"))
+                for (int i = 0; i < 16; ++i) m.m[i] = node["matrix"].at(i).get<float>();
+            const auto& mesh = g.at("meshes").at(node["mesh"].get<int>());
+            for (const auto& prim : mesh.at("primitives")) {
+                const auto& at = prim.at("attributes");
+                auto pos = accessor(at.at("POSITION").get<int>(), 3);
+                size_t n = pos.size() / 3;
+                std::vector<float> nrm = at.contains("NORMAL") ? accessor(at["NORMAL"].get<int>(), 3) : std::vector<float>(n * 3, 0.f);
+                std::vector<float> uv = at.contains("TEXCOORD_0") ? accessor(at["TEXCOORD_0"].get<int>(), 2) : std::vector<float>(n * 2, 0.f);
+                if (nrm.size() != n * 3 || uv.size() != n * 2) throw std::runtime_error("attribute counts differ");
+                DrawPart part;
+                part.node = node.value("name", "");
+                part.first = uint32_t(out.vertices.size());
+                part.count = uint32_t(n);
+                if (prim.contains("material")) {
+                    const auto& mat = g.at("materials").at(prim["material"].get<int>());
+                    const auto& pbr = mat.value("pbrMetallicRoughness", nlohmann::json::object());
+                    if (pbr.contains("baseColorFactor"))
+                        for (int i = 0; i < 4; ++i) part.color[i] = pbr["baseColorFactor"].at(i).get<float>();
+                    if (pbr.contains("baseColorTexture")) {
+                        int t = pbr["baseColorTexture"].at("index").get<int>();
+                        if (t >= 0 && t < int(tex_of_texture.size())) part.texture = tex_of_texture[t];
+                        if (part.texture >= int(out.textures.size()) || (part.texture >= 0 && out.textures[part.texture].rgba.empty()))
+                            part.texture = -1;
+                    }
+                    part.paint = mat.value("name", "") == "MultiMatPaint";
+                }
+                for (size_t i = 0; i < n; ++i) {
+                    Vec3 p = m.point({pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]});
+                    Vec3 q = normalize(m.direction({nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]}));
+                    out.vertices.push_back({{p.x, p.y, p.z}, {q.x, q.y, q.z}, {uv[i * 2], uv[i * 2 + 1]}});
+                    out.min = {std::min(out.min.x, p.x), std::min(out.min.y, p.y), std::min(out.min.z, p.z)};
+                    out.max = {std::max(out.max.x, p.x), std::max(out.max.y, p.y), std::max(out.max.z, p.z)};
+                }
+                out.parts.push_back(part);
+            }
+        }
+    } catch (const std::exception& e) {
+        error = gltf_rel + ": " + e.what();
+        return false;
+    }
+    if (out.vertices.empty()) { error = gltf_rel + ": no geometry"; return false; }
+    return true;
+}
+
+}  // namespace gh

@@ -1,0 +1,251 @@
+#include "render3d.h"
+
+#include <cstring>
+
+#include "shaders/model.frag.h"
+#include "shaders/model.vert.h"
+
+namespace gh {
+
+Vec3 Camera::eye() const {
+    float cp = std::cos(pitch);
+    return target + Vec3{std::cos(yaw) * cp, std::sin(pitch), std::sin(yaw) * cp} * distance;
+}
+
+class GpuModel {
+public:
+    GpuModel(SDL_GPUDevice* d) : dev(d) {}
+    ~GpuModel() {
+        if (vbuf) SDL_ReleaseGPUBuffer(dev, vbuf);
+        for (auto* t : textures)
+            if (t) SDL_ReleaseGPUTexture(dev, t);
+    }
+    SDL_GPUDevice* dev;
+    SDL_GPUBuffer* vbuf = nullptr;
+    std::vector<SDL_GPUTexture*> textures;
+    std::vector<DrawPart> parts;
+};
+
+namespace {
+
+struct VertUniforms { float view_proj[16]; float model[16]; };
+struct FragUniforms { float color[4]; float light_dir[4]; float camera_pos[4]; };
+
+SDL_GPUTexture* make_texture(SDL_GPUDevice* dev, int w, int h, const uint8_t* rgba) {
+    SDL_GPUTextureCreateInfo ti{};
+    ti.type = SDL_GPU_TEXTURETYPE_2D;
+    ti.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
+    ti.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER;
+    ti.width = Uint32(w);
+    ti.height = Uint32(h);
+    ti.layer_count_or_depth = 1;
+    ti.num_levels = 1;
+    SDL_GPUTexture* t = SDL_CreateGPUTexture(dev, &ti);
+    if (!t) return nullptr;
+    SDL_GPUTransferBufferCreateInfo tbi{};
+    tbi.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
+    tbi.size = Uint32(w * h * 4);
+    SDL_GPUTransferBuffer* tb = SDL_CreateGPUTransferBuffer(dev, &tbi);
+    std::memcpy(SDL_MapGPUTransferBuffer(dev, tb, false), rgba, size_t(w) * h * 4);
+    SDL_UnmapGPUTransferBuffer(dev, tb);
+    SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(dev);
+    SDL_GPUCopyPass* cp = SDL_BeginGPUCopyPass(cmd);
+    SDL_GPUTextureTransferInfo src{};
+    src.transfer_buffer = tb;
+    SDL_GPUTextureRegion dst{};
+    dst.texture = t; dst.w = Uint32(w); dst.h = Uint32(h); dst.d = 1;
+    SDL_UploadToGPUTexture(cp, &src, &dst, false);
+    SDL_EndGPUCopyPass(cp);
+    SDL_SubmitGPUCommandBuffer(cmd);
+    SDL_ReleaseGPUTransferBuffer(dev, tb);
+    return t;
+}
+
+}  // namespace
+
+Renderer3D::Renderer3D(SDL_Renderer* r2d) : r2d_(r2d) {
+    dev_ = SDL_GetGPURendererDevice(r2d);
+    if (!dev_) { error_ = "no GPU device (3D needs the Vulkan renderer)"; return; }
+    if (!(SDL_GetGPUShaderFormats(dev_) & SDL_GPU_SHADERFORMAT_SPIRV)) { error_ = "GPU driver does not take SPIR-V shaders"; return; }
+
+    SDL_GPUShaderCreateInfo vs{};
+    vs.code = model_vert_spv_bytes();
+    vs.code_size = model_vert_spv_size();
+    vs.entrypoint = "main";
+    vs.format = SDL_GPU_SHADERFORMAT_SPIRV;
+    vs.stage = SDL_GPU_SHADERSTAGE_VERTEX;
+    vs.num_uniform_buffers = 1;
+    SDL_GPUShaderCreateInfo fs = vs;
+    fs.code = model_frag_spv_bytes();
+    fs.code_size = model_frag_spv_size();
+    fs.stage = SDL_GPU_SHADERSTAGE_FRAGMENT;
+    fs.num_samplers = 1;
+    SDL_GPUShader* v = SDL_CreateGPUShader(dev_, &vs);
+    SDL_GPUShader* f = SDL_CreateGPUShader(dev_, &fs);
+    if (!v || !f) { error_ = std::string("shaders: ") + SDL_GetError(); return; }
+
+    SDL_GPUVertexBufferDescription vb{};
+    vb.slot = 0;
+    vb.pitch = sizeof(Vertex);
+    vb.input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX;
+    SDL_GPUVertexAttribute attrs[3] = {
+        {0, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, offsetof(Vertex, pos)},
+        {1, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, offsetof(Vertex, normal)},
+        {2, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(Vertex, uv)},
+    };
+    SDL_GPUColorTargetDescription ct{};
+    ct.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
+    SDL_GPUGraphicsPipelineCreateInfo pi{};
+    pi.vertex_shader = v;
+    pi.fragment_shader = f;
+    pi.vertex_input_state.vertex_buffer_descriptions = &vb;
+    pi.vertex_input_state.num_vertex_buffers = 1;
+    pi.vertex_input_state.vertex_attributes = attrs;
+    pi.vertex_input_state.num_vertex_attributes = 3;
+    pi.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
+    pi.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;  // the original's models are double-sided
+    pi.depth_stencil_state.enable_depth_test = true;
+    pi.depth_stencil_state.enable_depth_write = true;
+    pi.depth_stencil_state.compare_op = SDL_GPU_COMPAREOP_LESS_OR_EQUAL;
+    pi.target_info.color_target_descriptions = &ct;
+    pi.target_info.num_color_targets = 1;
+    pi.target_info.has_depth_stencil_target = true;
+    pi.target_info.depth_stencil_format = SDL_GPU_TEXTUREFORMAT_D16_UNORM;
+    pipe_ = SDL_CreateGPUGraphicsPipeline(dev_, &pi);
+    SDL_ReleaseGPUShader(dev_, v);
+    SDL_ReleaseGPUShader(dev_, f);
+    if (!pipe_) { error_ = std::string("pipeline: ") + SDL_GetError(); return; }
+
+    SDL_GPUSamplerCreateInfo si{};
+    si.min_filter = SDL_GPU_FILTER_LINEAR;
+    si.mag_filter = SDL_GPU_FILTER_LINEAR;
+    si.mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_NEAREST;
+    si.address_mode_u = si.address_mode_v = si.address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_REPEAT;
+    sampler_ = SDL_CreateGPUSampler(dev_, &si);
+    const uint8_t white[4] = {255, 255, 255, 255};
+    white_ = make_texture(dev_, 1, 1, white);
+    ok_ = sampler_ && white_;
+    if (!ok_) error_ = std::string("sampler: ") + SDL_GetError();
+}
+
+Renderer3D::~Renderer3D() { release(); }
+
+void Renderer3D::release() {
+    if (!dev_) return;
+    SDL_WaitForGPUIdle(dev_);
+    if (color_) SDL_DestroyTexture(color_);
+    if (depth_) SDL_ReleaseGPUTexture(dev_, depth_);
+    if (white_) SDL_ReleaseGPUTexture(dev_, white_);
+    if (sampler_) SDL_ReleaseGPUSampler(dev_, sampler_);
+    if (pipe_) SDL_ReleaseGPUGraphicsPipeline(dev_, pipe_);
+    color_ = nullptr; depth_ = nullptr; white_ = nullptr; sampler_ = nullptr; pipe_ = nullptr;
+    dev_ = nullptr;
+    ok_ = false;
+}
+
+std::shared_ptr<GpuModel> Renderer3D::upload(const Model& m) {
+    if (!ok_) return nullptr;
+    auto g = std::make_shared<GpuModel>(dev_);
+    g->parts = m.parts;
+    Uint32 bytes = Uint32(m.vertices.size() * sizeof(Vertex));
+    SDL_GPUBufferCreateInfo bi{};
+    bi.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
+    bi.size = bytes;
+    g->vbuf = SDL_CreateGPUBuffer(dev_, &bi);
+    SDL_GPUTransferBufferCreateInfo tbi{};
+    tbi.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
+    tbi.size = bytes;
+    SDL_GPUTransferBuffer* tb = SDL_CreateGPUTransferBuffer(dev_, &tbi);
+    if (!g->vbuf || !tb) { error_ = SDL_GetError(); return nullptr; }
+    std::memcpy(SDL_MapGPUTransferBuffer(dev_, tb, false), m.vertices.data(), bytes);
+    SDL_UnmapGPUTransferBuffer(dev_, tb);
+    SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(dev_);
+    SDL_GPUCopyPass* cp = SDL_BeginGPUCopyPass(cmd);
+    SDL_GPUTransferBufferLocation src{tb, 0};
+    SDL_GPUBufferRegion dst{g->vbuf, 0, bytes};
+    SDL_UploadToGPUBuffer(cp, &src, &dst, false);
+    SDL_EndGPUCopyPass(cp);
+    SDL_SubmitGPUCommandBuffer(cmd);
+    SDL_ReleaseGPUTransferBuffer(dev_, tb);
+    for (const auto& img : m.textures)
+        g->textures.push_back(img.rgba.empty() ? nullptr : make_texture(dev_, img.width, img.height, img.rgba.data()));
+    return g;
+}
+
+bool Renderer3D::make_targets(int w, int h) {
+    if (color_ && w == w_ && h == h_) return true;
+    if (color_) SDL_DestroyTexture(color_);
+    if (depth_) SDL_ReleaseGPUTexture(dev_, depth_);
+    color_ = SDL_CreateTexture(r2d_, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_TARGET, w, h);
+    SDL_GPUTextureCreateInfo ti{};
+    ti.type = SDL_GPU_TEXTURETYPE_2D;
+    ti.format = SDL_GPU_TEXTUREFORMAT_D16_UNORM;
+    ti.usage = SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
+    ti.width = Uint32(w);
+    ti.height = Uint32(h);
+    ti.layer_count_or_depth = 1;
+    ti.num_levels = 1;
+    depth_ = SDL_CreateGPUTexture(dev_, &ti);
+    w_ = w;
+    h_ = h;
+    if (!color_ || !depth_) { error_ = SDL_GetError(); return false; }
+    SDL_SetTextureScaleMode(color_, SDL_SCALEMODE_LINEAR);
+    return true;
+}
+
+SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector<Item>& items, const float clear[4]) {
+    if (!ok_ || w < 1 || h < 1 || !make_targets(w, h)) return nullptr;
+    auto* target = static_cast<SDL_GPUTexture*>(
+        SDL_GetPointerProperty(SDL_GetTextureProperties(color_), SDL_PROP_TEXTURE_GPU_TEXTURE_POINTER, nullptr));
+    if (!target) { error_ = "render target has no GPU texture"; return nullptr; }
+
+    Vec3 eye = cam.eye();
+    float near_z = std::max(1.0f, cam.distance * 0.02f), far_z = cam.distance * 20 + 5000;
+    Mat4 vp = perspective(cam.fov_y, float(w) / float(h), near_z, far_z) * look_at(eye, cam.target, {0, 1, 0});
+
+    SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(dev_);
+    SDL_GPUColorTargetInfo ct{};
+    ct.texture = target;
+    ct.clear_color = SDL_FColor{clear[0], clear[1], clear[2], clear[3]};
+    ct.load_op = SDL_GPU_LOADOP_CLEAR;
+    ct.store_op = SDL_GPU_STOREOP_STORE;
+    SDL_GPUDepthStencilTargetInfo dt{};
+    dt.texture = depth_;
+    dt.clear_depth = 1;
+    dt.load_op = SDL_GPU_LOADOP_CLEAR;
+    dt.store_op = SDL_GPU_STOREOP_DONT_CARE;
+    dt.stencil_load_op = SDL_GPU_LOADOP_DONT_CARE;
+    dt.stencil_store_op = SDL_GPU_STOREOP_DONT_CARE;
+    SDL_GPURenderPass* pass = SDL_BeginGPURenderPass(cmd, &ct, 1, &dt);
+    SDL_BindGPUGraphicsPipeline(pass, pipe_);
+
+    Vec3 light = normalize({0.4f, 0.9f, 0.5f});
+    for (const auto& it : items) {
+        if (!it.model) continue;
+        VertUniforms vu;
+        std::memcpy(vu.view_proj, vp.m, sizeof vu.view_proj);
+        std::memcpy(vu.model, it.transform.m, sizeof vu.model);
+        SDL_PushGPUVertexUniformData(cmd, 0, &vu, sizeof vu);
+        SDL_GPUBufferBinding vbind{it.model->vbuf, 0};
+        SDL_BindGPUVertexBuffers(pass, 0, &vbind, 1);
+        for (const auto& p : it.model->parts) {
+            SDL_GPUTexture* tex = (p.texture >= 0 && p.texture < int(it.model->textures.size()) && it.model->textures[p.texture])
+                                      ? it.model->textures[p.texture] : white_;
+            SDL_GPUTextureSamplerBinding sb{tex, sampler_};
+            SDL_BindGPUFragmentSamplers(pass, 0, &sb, 1);
+            FragUniforms fu{};
+            const float* c = (p.paint && it.paint[3] > 0) ? it.paint : p.color;
+            std::memcpy(fu.color, c, sizeof fu.color);
+            fu.light_dir[0] = light.x; fu.light_dir[1] = light.y; fu.light_dir[2] = light.z;
+            fu.light_dir[3] = tex == white_ ? 0.f : 1.f;
+            fu.camera_pos[0] = eye.x; fu.camera_pos[1] = eye.y; fu.camera_pos[2] = eye.z;
+            SDL_PushGPUFragmentUniformData(cmd, 0, &fu, sizeof fu);
+            SDL_DrawGPUPrimitives(pass, p.count, 1, p.first, 0);
+        }
+    }
+    SDL_EndGPURenderPass(pass);
+    SDL_SubmitGPUCommandBuffer(cmd);
+    return color_;
+}
+
+}  // namespace gh

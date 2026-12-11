@@ -46,6 +46,8 @@ Options parse_options(const std::vector<std::string>& args) {
             if (!value(o.screenshot)) break;
         } else if (a == "--screen") {
             if (!value(o.screen)) break;
+        } else if (a == "--car") {
+            if (!value(o.car)) break;
         } else if (a == "--clicks") {
             if (!value(o.clicks)) break;
         } else if (a == "--pointer") {

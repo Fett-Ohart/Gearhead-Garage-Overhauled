@@ -1,0 +1,37 @@
+// A 3D model loaded from the asset pack's glTF files (made by tools/convert_car.py), ready to draw.
+// Node transforms are applied at load time, so every vertex is in model space.
+#pragma once
+#include <string>
+#include <vector>
+
+#include "assets.h"
+#include "math3d.h"
+
+namespace gh {
+
+struct Vertex {
+    float pos[3], normal[3], uv[2];
+};
+
+struct DrawPart {
+    std::string node;            // mesh node name ($ body, # engine, ^ chassis ...)
+    uint32_t first = 0, count = 0;  // vertex range
+    int texture = -1;            // index into Model::textures, or -1
+    float color[4] = {0.7f, 0.7f, 0.7f, 1};
+    bool paint = false;          // "MultiMatPaint": the player's paint colour
+};
+
+struct Model {
+    std::string name;
+    std::vector<Vertex> vertices;
+    std::vector<DrawPart> parts;
+    std::vector<Image> textures;
+    Vec3 min{1e30f, 1e30f, 1e30f}, max{-1e30f, -1e30f, -1e30f};
+    Vec3 center() const { return (min + max) * 0.5f; }
+    float radius() const { return length(max - min) * 0.5f; }
+};
+
+// Loads e.g. "cars/Mustang/Mustang.gltf". Returns false and sets error on failure.
+bool load_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, std::string& error);
+
+}  // namespace gh

@@ -14,6 +14,7 @@ struct Options {
     std::string userdir;      // settings/saves folder override (default: see settings.h)
     bool size_set = false, fullscreen_set = false, scale_set = false;  // given on the command line
     std::string screenshot;   // save the last frame here (PNG/BMP), for checks without a screen
+    std::string car = "Mustang";      // car shown in the workshop until the game loop picks one (folder in cars/)
     std::string screen;               // start on this screen instead of sign-in (test helper)
     std::string clicks;               // test helper: "x,y;x,y" clicks in 640x480 coordinates, one per frame
     float pointer_x = -1, pointer_y = -1;  // test helper: fixed pointer position in 640x480 coordinates

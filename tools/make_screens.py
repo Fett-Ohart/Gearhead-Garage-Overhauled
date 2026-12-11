@@ -68,6 +68,12 @@ SCREENS = {
     'junkyard': {'background': 'junkyardup.png', 'up': 'junkyardup.png', 'dn': 'junkyarddn.png'},
     'auction': {'background': 'auction.png', 'up': 'auctionup.png', 'dn': 'auctiondn.png'},
 }
+# 3D view windows (x, y, w, h): the flat areas of each screen's art where the game draws its 3D scene.
+VIEW3D = {
+    'workshop': [5, 85, 380, 257],
+    'carlot': [83, 97, 465, 288],
+}
+
 
 
 def img(name):
@@ -76,6 +82,8 @@ def img(name):
 
 
 screens = {k: {kk: G + vv for kk, vv in v.items()} | {'buttons': []} for k, v in SCREENS.items()}
+for k, r in VIEW3D.items():
+    screens[k]['view3d'] = r
 for b in raw:
     key = (b['function'], b['member'])
     if key not in NAMES:

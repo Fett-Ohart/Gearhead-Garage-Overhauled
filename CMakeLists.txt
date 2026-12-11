@@ -29,10 +29,27 @@ if(GH_SANITIZE AND NOT WIN32)
   add_link_options(-fsanitize=address,undefined)
 endif()
 
-set(GH_CORE_SOURCES src/options.cpp src/assets.cpp src/draw2d.cpp src/ui.cpp src/settings.cpp)
+set(GH_CORE_SOURCES src/options.cpp src/assets.cpp src/draw2d.cpp src/ui.cpp src/settings.cpp src/model.cpp)
 
-add_executable(gearhead WIN32 src/main.cpp ${GH_CORE_SOURCES})
-target_include_directories(gearhead PRIVATE src third_party)
+# Shaders: GLSL compiled to SPIR-V at build time and built into the program (glslangValidator).
+find_program(GLSLANG glslangValidator REQUIRED)
+set(GH_SHADER_HEADERS)
+foreach(sh model.vert model.frag)
+  string(REPLACE "." "_" var ${sh})
+  set(out ${CMAKE_BINARY_DIR}/shaders/${sh}.h)
+  add_custom_command(OUTPUT ${out}
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/shaders
+    COMMAND ${GLSLANG} -V --quiet --vn ${var}_spv_words -o ${out}.raw ${CMAKE_SOURCE_DIR}/shaders/${sh}
+    COMMAND ${CMAKE_COMMAND} -DIN=${out}.raw -DOUT=${out} -DVAR=${var}_spv -P ${CMAKE_SOURCE_DIR}/cmake/wrap_spirv.cmake
+    DEPENDS ${CMAKE_SOURCE_DIR}/shaders/${sh} ${CMAKE_SOURCE_DIR}/cmake/wrap_spirv.cmake
+    VERBATIM)
+  list(APPEND GH_SHADER_HEADERS ${out})
+endforeach()
+add_custom_target(gh_shaders DEPENDS ${GH_SHADER_HEADERS})
+
+add_executable(gearhead WIN32 src/main.cpp src/render3d.cpp ${GH_CORE_SOURCES})
+target_include_directories(gearhead PRIVATE src third_party ${CMAKE_BINARY_DIR})
+add_dependencies(gearhead gh_shaders)
 target_link_libraries(gearhead PRIVATE SDL3::SDL3-static)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(gearhead PRIVATE -Wall -Wextra)
