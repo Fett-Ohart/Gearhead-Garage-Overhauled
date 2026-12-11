@@ -28,14 +28,14 @@ FrameArt frame_art(GameMenu::Look l) {
     return {"gfx/Gfx24/overlays/dialog/frame.png", {247, 171}, {36, 32, 12, 12}};
 }
 
-constexpr float kPanelW = 360, kPanelH = 300, kLine = 19;
+constexpr float kPanelW = 360, kPanelH = 320, kLine = 19;
 
 struct Line {
     const char* row;    // nullptr for a heading
     const char* label;
 };
 const Line kLines[] = {
-    {nullptr, "Display"}, {"size", "Window Size"}, {"screen", "Screen"}, {"scale", "Scaling"}, {"vsync", "VSync"},
+    {nullptr, "Display"}, {"size", "Window Size"}, {"screen", "Screen"}, {"scale", "Scaling"}, {"vsync", "VSync"}, {"fps", "Frame Cap"},
     {nullptr, "Sound"},   {"sound", "Sound Effects"}, {"music", "Music"},
     {nullptr, "Art"},     {"art", "Artwork"},
 };
@@ -141,6 +141,7 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "screen") return s.fullscreen ? "Fullscreen" : "Window";
     if (row == "scale") return cap(s.scale);
     if (row == "vsync") return s.vsync ? "On" : "Off";
+    if (row == "fps") return s.fps_cap > 0 ? std::to_string(s.fps_cap) + " fps" : "Off";
     if (row == "sound") return std::to_string(s.sound_volume);
     if (row == "music") return std::to_string(s.music_volume);
     if (row == "art") return s.art == "original" ? "Original" : "Upscaled";
@@ -174,6 +175,23 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
         s.scale = kScales[(at + (dir > 0 ? 1 : 2)) % 3];
     } else if (row == "vsync") {
         s.vsync = !s.vsync;
+    } else if (row == "fps") {
+        static const int caps[] = {0, 60, 75, 120, 144, 240};
+        const int n = 6;
+        int at = -1;
+        for (int i = 0; i < n; ++i)
+            if (caps[i] == s.fps_cap) at = i;
+        if (at < 0) {  // a value typed into settings.ini: go to the nearest step that way
+            at = dir > 0 ? 0 : n - 1;
+            for (int i = 1; i < n; ++i) {
+                if (dir > 0 && caps[i] > s.fps_cap) { at = i; break; }
+                if (dir < 0 && caps[i] < s.fps_cap) at = i;
+            }
+            if (dir < 0 && s.fps_cap < caps[1]) at = 0;
+        } else {
+            at = (at + (dir > 0 ? 1 : n - 1)) % n;
+        }
+        s.fps_cap = caps[at];
     } else if (row == "sound" || row == "music") {
         int& v = row == "sound" ? s.sound_volume : s.music_volume;
         int nv = std::clamp((v + 5) / 10 * 10 + (dir > 0 ? 10 : -10), 0, 100);

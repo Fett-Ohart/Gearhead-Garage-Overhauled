@@ -16,6 +16,7 @@ struct Settings {
     bool fullscreen = false;
     std::string scale = "sharp";     // sharp | smooth | pixel
     bool vsync = true;
+    int fps_cap = 0;                 // frames per second limit, 0 = none (the panel offers 60, 75, 120, 144, 240)
     std::string art = "upscaled";    // upscaled | original (F4); upscaled art is used where the pack has it
     int sound_volume = 100;          // 0..100, sound effects
     int music_volume = 100;          // 0..100, music

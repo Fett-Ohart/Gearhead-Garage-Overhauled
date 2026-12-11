@@ -10,6 +10,16 @@ TEST(settings_parse_and_defaults) {
     CHECK(d.width == 1280 && d.height == 960 && !d.fullscreen && d.scale == "sharp");
 }
 
+TEST(settings_fps_cap) {
+    std::vector<std::string> probs;
+    auto s = gh::Settings::parse("fps_cap = 144\n", &probs);
+    CHECK(probs.empty() && s.fps_cap == 144);
+    CHECK(gh::Settings::parse("").fps_cap == 0);
+    auto b = gh::Settings::parse("fps_cap = 5\nfps_cap = fast\nfps_cap = 99999\n", &probs);
+    CHECK(probs.size() == 3 && b.fps_cap == 0);
+    CHECK(gh::Settings::parse(s.to_text()).fps_cap == 144);
+}
+
 TEST(settings_bad_lines_are_skipped) {
     std::vector<std::string> probs;
     auto s = gh::Settings::parse("width = huge\nheight = 100\nscale = blurry\ncolour = red\njunk\nfullscreen = maybe\nvsync = off\n", &probs);

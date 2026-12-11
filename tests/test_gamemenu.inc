@@ -52,6 +52,17 @@ TEST(gamemenu_settings_rows_change_settings) {
     CHECK(click(m, "scale+", s) == "scale" && s.scale == "sharp");
     CHECK(click(m, "scale-", s) == "scale" && s.scale == "pixel");
     CHECK(click(m, "vsync+", s) == "vsync" && !s.vsync);
+    CHECK(m.value_text("fps", s) == "Off");
+    for (int want : {60, 75, 120, 144, 240, 0}) CHECK(click(m, "fps+", s) == "fps" && s.fps_cap == want);
+    CHECK(click(m, "fps-", s) == "fps" && s.fps_cap == 240);
+    CHECK(m.value_text("fps", s) == "240 fps");
+    s.fps_cap = 100;  // typed into settings.ini: steps to its neighbours
+    CHECK(click(m, "fps+", s) == "fps" && s.fps_cap == 120);
+    s.fps_cap = 100;
+    CHECK(click(m, "fps-", s) == "fps" && s.fps_cap == 75);
+    s.fps_cap = 30;
+    CHECK(click(m, "fps-", s) == "fps" && s.fps_cap == 0);
+    s.fps_cap = 0;
     CHECK(click(m, "art+", s) == "art" && s.art == "original");
     CHECK(m.value_text("art", s) == "Original");
     CHECK(click(m, "sound-", s) == "sound" && s.sound_volume == 90);

@@ -65,6 +65,9 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "vsync") {
             if (!to_bool(v, b)) { bad("bad vsync"); continue; }
             s.vsync = b;
+        } else if (k == "fps_cap") {
+            if (!to_int(v, i) || (i != 0 && (i < 20 || i > 1000))) { bad("bad fps_cap"); continue; }
+            s.fps_cap = i;
         } else if (k == "art") {
             if (v != "upscaled" && v != "original") { bad("bad art"); continue; }
             s.art = v;
@@ -90,6 +93,8 @@ std::string Settings::to_text() const {
       << "# sharp, smooth or pixel (F1, F2, F3)\n"
       << "scale = " << scale << "\n"
       << "vsync = " << (vsync ? "true" : "false") << "\n"
+      << "# frame rate limit, 0 = none\n"
+      << "fps_cap = " << fps_cap << "\n"
       << "# upscaled or original (F4)\n"
       << "art = " << art << "\n"
       << "# 0 (off) to 100\n"
