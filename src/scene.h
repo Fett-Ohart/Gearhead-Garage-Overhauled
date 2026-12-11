@@ -15,10 +15,17 @@ struct SceneMarker {
     Vec3 min, max, center;
 };
 
+// A camera saved in the scene (the view the original uses there).
+struct SceneCamera {
+    std::string name;
+    Vec3 position, target;
+};
+
 struct Scene {
     std::string name;
     Model model;
     std::vector<SceneMarker> markers;
+    std::vector<SceneCamera> cameras;
     const SceneMarker* marker(const std::string& name) const;
     // Parking slots car_01, car_02, ... in order.
     std::vector<const SceneMarker*> car_slots() const;

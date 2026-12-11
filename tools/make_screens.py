@@ -78,6 +78,8 @@ VIEW3D = {
 # 3D backdrop scenes (scenes/<name>/, from Scenes.dat) shown behind the car.
 SCENE3D = {
     'carlot': 'carlot',
+    'auction': 'auction',  # the stage behind the car (its seats are in the screen art)
+    'junkyard': 'jyengine',  # shelves; the engine shelf first, the area buttons switch to jybody / jyrgear
 }
 
 

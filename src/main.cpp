@@ -197,6 +197,8 @@ int main(int argc, char** argv) {
     auto place_car = [&]() {
         car_place = gh::Mat4{};
         auto slots = scene_gpu ? scene.car_slots() : std::vector<const gh::SceneMarker*>{};
+        if (slots.empty() && scene_gpu)  // the auction stage has no parking slots: the car stands in its bounding box
+            if (const gh::SceneMarker* bb = scene.marker("BoundBox")) slots.push_back(bb);
         gh::Vec3 c = car.center();
         if (!slots.empty()) {
             const gh::SceneMarker& s = *slots[0];
@@ -723,28 +725,83 @@ int main(int argc, char** argv) {
     size_t yard_pos = 0;
     gh::Camera yard_cam;
     std::vector<std::string> yard_hidden;  // every node except the part on show
+    auto yard_scene = [&]() { static const char* n[3] = {"jyengine", "jybody", "jyrgear"}; return std::string(n[std::clamp(yard_area, 1, 3) - 1]); };
     auto yard_list = [&]() -> std::vector<size_t> {
         gh::Mechanic* m = mech();
         if (!m || !car_state) return {};
         return gh::yard_parts(car_def, m->bank(car_def.id), yard_area);
     };
-    auto yard_show = [&]() {  // points the junkyard camera at the current part
-        yard_hidden.clear();
-        auto list = yard_list();
-        if (list.empty()) return;
-        yard_pos = std::min(yard_pos, list.size() - 1);
-        const gh::OwnedPart& op = mech()->bank(car_def.id).yard[list[yard_pos]];
-        const gh::PartDef* d = car_def.part(op.id);
-        gh::Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+    // The junkyard (Scenes JYEngine / JYBody / JYRGear): the area's used parts lie in a row on the ground from the
+    // CamFocus marker, along the camera's track (play_01 to play_02); the camera looks at the current one from
+    // where the scene's own camera does.
+    std::vector<std::vector<std::string>> shelf_hidden;  // per part on the shelf: every other node
+    std::vector<gh::Mat4> shelf_place;
+    auto part_box = [&](const std::string& node, gh::Vec3& lo, gh::Vec3& hi) {
+        lo = {1e30f, 1e30f, 1e30f};
+        hi = {-1e30f, -1e30f, -1e30f};
         for (const auto& dp : car.parts) {
-            if (!d || dp.node != d->mesh) { yard_hidden.push_back(dp.node); continue; }
+            if (dp.node != node) continue;
             for (uint32_t i = dp.first; i < dp.first + dp.count && i < car.vertices.size(); ++i) {
                 const float* v = car.vertices[i].pos;
                 lo = {std::min(lo.x, v[0]), std::min(lo.y, v[1]), std::min(lo.z, v[2])};
                 hi = {std::max(hi.x, v[0]), std::max(hi.y, v[1]), std::max(hi.z, v[2])};
             }
         }
-        if (lo.x <= hi.x) yard_cam.frame((lo + hi) * 0.5f, std::max(1.0f, gh::length(hi - lo) * 0.5f));
+        return lo.x <= hi.x;
+    };
+    auto yard_show = [&]() {  // lays out the shelf and points the junkyard camera at the current part
+        yard_hidden.clear();
+        shelf_hidden.clear();
+        shelf_place.clear();
+        auto list = yard_list();
+        if (list.empty()) return;
+        yard_pos = std::min(yard_pos, list.size() - 1);
+        const auto& yard = mech()->bank(car_def.id).yard;
+        const gh::SceneMarker* p1 = scene_gpu ? scene.marker("play_01") : nullptr;
+        const gh::SceneMarker* p2 = scene_gpu ? scene.marker("play_02") : nullptr;
+        if (!p1 || !p2) {  // no shelf: the part on its own on black
+            const gh::PartDef* d = car_def.part(yard[list[yard_pos]].id);
+            gh::Vec3 lo, hi;
+            for (const auto& dp : car.parts) if (!d || dp.node != d->mesh) yard_hidden.push_back(dp.node);
+            if (d && part_box(d->mesh, lo, hi)) yard_cam.frame((lo + hi) * 0.5f, std::max(1.0f, gh::length(hi - lo) * 0.5f));
+            return;
+        }
+        gh::Vec3 dir = p2->center - p1->center;
+        float shelf_len = gh::length(dir);
+        dir = shelf_len > 0 ? dir * (1.0f / shelf_len) : gh::Vec3{1, 0, 0};
+        float along = 0;
+        const gh::SceneMarker* start = scene.marker("CamFocus");
+        if (!start) start = p1;
+        gh::Vec3 focus = start->center;
+        float focus_r = 1;
+        for (size_t k = 0; k < list.size(); ++k) {
+            const gh::PartDef* d = car_def.part(yard[list[k]].id);
+            gh::Vec3 lo, hi;
+            if (!d || !part_box(d->mesh, lo, hi)) { lo = hi = {0, 0, 0}; }
+            float width = std::max(10.0f, std::fabs(dot(hi - lo, dir)));
+            along += (k ? width * 0.55f : 0);
+            gh::Vec3 at = start->center + dir * along;
+            along += width * 0.55f;
+            // CamFocus sits on the shelf's front edge: the part goes just behind it, on the shelf.
+            at.z -= std::fabs(hi.z - lo.z) * 0.5f + 4.0f;
+            float ground = scene.ground_height(at.x, at.z, start->max.y, start->min.y - 200.0f);
+            gh::Vec3 c = (lo + hi) * 0.5f;
+            shelf_place.push_back(gh::translate({at.x - c.x, ground - lo.y, at.z - c.z}));
+            std::vector<std::string> hide;
+            for (const auto& dp : car.parts) if (!d || dp.node != d->mesh) hide.push_back(dp.node);
+            shelf_hidden.push_back(std::move(hide));
+            if (k == yard_pos) { focus = {at.x, ground + (hi.y - lo.y) * 0.5f, at.z}; focus_r = std::max(1.0f, gh::length(hi - lo) * 0.5f); }
+        }
+        // The scene camera's angle (Camera01 relative to its target), distance enough to show the part.
+        gh::Vec3 off{-1, 1, 1};
+        if (!scene.cameras.empty()) off = scene.cameras[0].position - scene.cameras[0].target;
+        float dist = gh::length(off);
+        yard_cam.frame(focus, focus_r);
+        if (dist > 0) {
+            yard_cam.pitch = std::asin(std::clamp(off.y / dist, -1.0f, 1.0f));
+            yard_cam.yaw = std::atan2(off.z, off.x);
+            yard_cam.distance = std::max(dist, focus_r * 2.6f);
+        }
     };
     auto yard_answer = [&](const std::string& purpose, const std::string& button) {
         if (purpose.rfind("yard:", 0) != 0 || button != "yes" || !car_state || !mech()) return;
@@ -824,6 +881,13 @@ int main(int argc, char** argv) {
     int auction_last_price = 0;
     int auction_my_bid = 0;  // the player's last bid on this car
     auto rnd = [] { return SDL_randf(); };
+    // From the seats, like the stage's own camera (Camera02 looks down -z), the stage edge near the bottom.
+    auto auction_cam = [&]() {
+        cam.yaw = 1.5708f;
+        cam.pitch = 0.08f;
+        cam.zoom(2);
+        cam.target.y += car.radius() * 0.3f;
+    };
     auto auction_next = [&]() {  // a new car on the block for the mechanic to bid on
         gh::Mechanic* m = mech();
         if (!m || !r3d.ok()) return;
@@ -836,7 +900,7 @@ int main(int argc, char** argv) {
             if (!load_car(ci->folder) || !car_state) continue;
             car_state->random_fill(gh::skill_level(m->skill), rnd);
             refresh_hidden();
-            cam.zoom(3);  // closer: the auction window is wide and short
+            auction_cam();
             auction.start(gh::Auction::Mode::buying, gh::car_value(*car_state), rnd);
             auction_last_price = auction.price();
             auction_my_bid = 0;
@@ -1032,8 +1096,10 @@ int main(int argc, char** argv) {
             SDL_Log("screen: %s", ui.current_name().c_str());
             set_scene(ui.current().scene);
             if (car_gpu) place_car();
+            if (to == "auction") auction_cam();
             refresh_hidden();
             if (ui.current_name() == "junkyard" && mech() && car_state) {
+                set_scene(yard_scene());
                 gh::stock_yard(car_def, mech()->bank(car_def.id), [] { return SDL_randf(); });
                 save_mech();
                 yard_pos = 0;
@@ -1055,6 +1121,7 @@ int main(int argc, char** argv) {
         } else if (action == "area_engine" || action == "area_body" || action == "area_running_gear") {
             yard_area = action == "area_engine" ? 1 : action == "area_body" ? 2 : 3;
             yard_pos = 0;
+            set_scene(yard_scene());
             yard_show();
         } else if (action == "next_part" || action == "prev_part") {
             auto list = yard_list();
@@ -1438,6 +1505,13 @@ int main(int argc, char** argv) {
                             SDL_Log("art: %s", settings.art.c_str());
                             break;
                         }
+                        case SDLK_LEFT: case SDLK_RIGHT: case SDLK_UP: case SDLK_DOWN: {  // arrow keys turn the view
+                            gh::Camera& c = ui.current_name() == "junkyard" ? yard_cam : cam;
+                            float dx = ev.key.key == SDLK_LEFT ? -12.0f : ev.key.key == SDLK_RIGHT ? 12.0f : 0.0f;
+                            float dy = ev.key.key == SDLK_UP ? -8.0f : ev.key.key == SDLK_DOWN ? 8.0f : 0.0f;
+                            c.drag(dx, dy);
+                            break;
+                        }
                         case SDLK_F11:
                             settings.fullscreen = !(SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN);
                             SDL_SetWindowFullscreen(win, settings.fullscreen);
@@ -1484,7 +1558,18 @@ int main(int argc, char** argv) {
             std::copy(std::begin(car_paint), std::end(car_paint), std::begin(items[0].paint));
             items[0].paint_tex = paint_gpu.get();
             if (car_state) items[0].hidden_nodes = &car_hidden;
-            if (in_yard) { items[0].transform = gh::Mat4{}; items[0].hidden_nodes = &yard_hidden; }
+            if (in_yard && !shelf_place.empty()) {  // every part on the shelf, one copy of the car each
+                gh::Renderer3D::Item base = items[0];
+                items.clear();
+                for (size_t k = 0; k < shelf_place.size(); ++k) {
+                    items.push_back(base);
+                    items.back().transform = shelf_place[k];
+                    items.back().hidden_nodes = &shelf_hidden[k];
+                }
+            } else if (in_yard) {
+                items[0].transform = gh::Mat4{};
+                items[0].hidden_nodes = &yard_hidden;
+            }
             if (car_state && shop.show_condition && ui.current_name() == "workshop") {
                 cond_tints.clear();
                 for (const auto& f : car_state->fitted())
@@ -1554,6 +1639,19 @@ int main(int argc, char** argv) {
                 std::string img = request_image(*j);
                 if (!img.empty()) draw.draw_fit(img, job_tab.x + 21, job_tab.y + 33, 75, 75);
             }
+        }
+        if (ui.current_name() == "workshop" && car_state && gh::car_complete(*car_state, shop.tab)) {
+            // ASSEMBLED in the view's top right corner once the tab's region is all there; its colour is the
+            // worst fitted part's condition (red worn out / poor, yellow fair, green perfect).
+            int worst = 3;
+            for (const auto& f : car_state->fitted())
+                if (const gh::PartDef* d = car_def.part(f.id); d && !d->custom && (shop.tab == 0 || int(d->region) == shop.tab))
+                    worst = std::min(worst, f.condition);
+            static const char* assem[3] = {"assemr", "assemy", "assemg"};
+            const SDL_Rect& av = ui.current().view3d;
+            float ax = float(av.x + av.w - 92);
+            if (mech() && job_by_id(mech()->job)) ax = job_tab.x - 96;  // beside the Job Help tab, not over it
+            draw.draw(std::string("gfx/Gfx24/overlays/") + assem[std::clamp(worst - 1, 0, 2)] + ".png", ax, float(av.y) + 4);
         }
         if (ui.current_name() == "workshop" && car_state) {
             // Impact Wrench: a dot on every bolt (bright = in, dark = out), the "BOLT" pointer on the nearest.

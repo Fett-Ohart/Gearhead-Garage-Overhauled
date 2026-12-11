@@ -55,6 +55,10 @@ bool load_scene(const AssetPack& pack, const std::string& name, Scene& out, std:
     try {
         for (const auto& m : info->at("markers"))
             out.markers.push_back({m.at("name").get<std::string>(), vec(m.at("min")), vec(m.at("max")), vec(m.at("center"))});
+        out.cameras.clear();
+        if (info->contains("cameras"))
+            for (const auto& c : info->at("cameras"))
+                out.cameras.push_back({c.value("name", std::string()), vec(c.at("position")), vec(c.at("target"))});
     } catch (const std::exception& e) {
         error = dir + "scene.json: " + e.what();
         return false;

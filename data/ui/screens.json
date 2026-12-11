@@ -877,7 +877,9 @@
     95,
     418,
     252
-   ]
+   ],
+   "scene": "jyengine",
+   "sky": "scenes/clouds.jpg"
   },
   "auction": {
    "background": "gfx/Gfx24/auction.png",
@@ -926,7 +928,9 @@
     95,
     500,
     190
-   ]
+   ],
+   "scene": "auction",
+   "sky": "scenes/clouds.jpg"
   }
  }
 }
