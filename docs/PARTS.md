@@ -4,6 +4,7 @@ Each part is one checkpoint (Git tag `part-X.Y`). Newest first.
 
 | Part | Date | What | Status |
 | --- | --- | --- | --- |
+| 2.4 | 2026-12-11 | Camera: hold the right mouse button in a 3D view and drag to turn around the car, mouse wheel zooms (limits so it never goes inside or under the car). src/camera.h, test helper `--camera dx,dy,wheel`, tests for the limits | done |
 | 2.3 | 2026-12-11 | 3D cars: glTF loader (src/model.*), SDL GPU pipeline sharing the 2D device (src/render3d.*, SPIR-V shaders built at compile time), car drawn in the workshop and car lot views (`--car`). Vulkan asked for on all platforms. Tests: all 167 cars load. Body panels show grey primer; the paint rule is not worked out yet | done |
 | 2.1 | 2026-12-11 | Art upscale trial: 3 Real-ESRGAN models vs plain 4x (docs/upscale-trial.png). Fett chose B, realesrgan-x4plus-anime | done |
 | 1.6 | 2026-12-11 | Phase 1 bug scan: cppcheck + clang-tidy (no real issues), code review fixes (fallback to OpenGL when Vulkan is missing, settings saved on exit not on every resize, system pointer over the side bars, missing art logged once, sounds cached, stricter screen-data reading), new stress tests (random settings/options input, broken pack files), 1,500-click soak under sanitizers clean; 176 checks pass. Linux play-test build: gearhead-rebuild-builds/GearheadGarage-test-phase1-linux.tar.gz (23 MB, portable folder). Gate: Fett's play test | done; Fett play-tested 2026-12-11: "looks and runs great, better than in Wine" (art looks low quality, expected before upscaling) |

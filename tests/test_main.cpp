@@ -6,5 +6,6 @@
 #include "test_settings.inc"
 #include "test_robustness.inc"
 #include "test_model.inc"
+#include "test_camera.inc"
 
 int main() { return check::run_all(); }

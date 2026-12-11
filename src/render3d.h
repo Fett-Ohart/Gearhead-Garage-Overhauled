@@ -7,18 +7,11 @@
 #include <string>
 #include <vector>
 
+#include "camera.h"
 #include "math3d.h"
 #include "model.h"
 
 namespace gh {
-
-struct Camera {
-    // Orbit camera around `target`: yaw/pitch in radians, distance in model units.
-    Vec3 target;
-    float yaw = 0.6f, pitch = 0.3f, distance = 500;
-    float fov_y = 0.75f;
-    Vec3 eye() const;
-};
 
 class GpuModel;  // a Model uploaded to the GPU
 

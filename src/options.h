@@ -17,6 +17,7 @@ struct Options {
     std::string car = "Mustang";      // car shown in the workshop until the game loop picks one (folder in cars/)
     std::string screen;               // start on this screen instead of sign-in (test helper)
     std::string clicks;               // test helper: "x,y;x,y" clicks in 640x480 coordinates, one per frame
+    int cam_dx = 0, cam_dy = 0, cam_wheel = 0;  // test helper: starting camera drag/zoom (--camera)
     float pointer_x = -1, pointer_y = -1;  // test helper: fixed pointer position in 640x480 coordinates
     std::string scale = "sharp";      // sharp | smooth | pixel
     std::string error;        // set when parsing failed

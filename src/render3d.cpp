@@ -7,11 +7,6 @@
 
 namespace gh {
 
-Vec3 Camera::eye() const {
-    float cp = std::cos(pitch);
-    return target + Vec3{std::cos(yaw) * cp, std::sin(pitch), std::sin(yaw) * cp} * distance;
-}
-
 class GpuModel {
 public:
     GpuModel(SDL_GPUDevice* d) : dev(d) {}

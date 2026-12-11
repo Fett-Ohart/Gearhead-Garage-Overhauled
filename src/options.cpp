@@ -60,6 +60,20 @@ Options parse_options(const std::vector<std::string>& args) {
             }
             o.pointer_x = float(px);
             o.pointer_y = float(py);
+        } else if (a == "--camera") {
+            // test helper: "dx,dy,wheel" = a right-mouse drag in pixels plus wheel clicks, applied at start
+            if (!value(v)) break;
+            int d[3] = {0, 0, 0};
+            size_t start = 0;
+            bool okc = true;
+            for (int k = 0; k < 3 && okc; ++k) {
+                size_t c = k < 2 ? v.find(',', start) : std::string::npos;
+                if (k < 2 && c == std::string::npos) { okc = false; break; }
+                okc = to_int(v.substr(start, c == std::string::npos ? std::string::npos : c - start), d[k]);
+                start = c + 1;
+            }
+            if (!okc) { o.error = "bad --camera '" + v + "' (use e.g. 100,-20,2)"; break; }
+            o.cam_dx = d[0]; o.cam_dy = d[1]; o.cam_wheel = d[2];
         } else if (a == "--scale") {
             if (!value(o.scale)) break;
             if (o.scale != "sharp" && o.scale != "smooth" && o.scale != "pixel") {

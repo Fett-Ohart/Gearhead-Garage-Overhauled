@@ -168,12 +168,14 @@ int main(int argc, char** argv) {
             return false;
         }
         car_gpu = r3d.upload(car);
-        cam.target = car.center();
-        cam.distance = car.radius() * 2.6f;
+        cam.frame(car.center(), car.radius());
         SDL_Log("car: %s (%zu triangles)", car.name.c_str(), car.vertices.size() / 3);
         return true;
     };
-    if (r3d.ok()) load_car(opt.car);
+    if (r3d.ok() && load_car(opt.car)) {
+        cam.drag(float(opt.cam_dx), float(opt.cam_dy));
+        cam.zoom(float(opt.cam_wheel));
+    }
 
     SDL_HideCursor();
     SDL_FPoint mouse{320, 240};
@@ -183,9 +185,14 @@ int main(int argc, char** argv) {
     size_t next_click = 0;
 
     bool running = true;
+    bool turning = false;  // right mouse button held down in a 3D view
     bool size_changed = false;
     bool cursor_shown = false;
     int rc = 0;
+    auto in_view3d = [&](SDL_FPoint p) {
+        const SDL_Rect& v = ui.current().view3d;
+        return car_gpu && v.w > 0 && p.x >= v.x && p.y >= v.y && p.x < v.x + v.w && p.y < v.y + v.h;
+    };
     auto act = [&](const std::string& action) {
         if (action.empty()) return;
         sounds.play(ui.click_sound());
@@ -207,17 +214,27 @@ int main(int argc, char** argv) {
                 case SDL_EVENT_MOUSE_MOTION:
                     if (!fixed_pointer) mouse = draw.window_to_view(ev.motion.x, ev.motion.y);
                     ui.mouse_move(mouse.x, mouse.y);
+                    if (turning) cam.drag(ev.motion.xrel, ev.motion.yrel);
                     break;
+                case SDL_EVENT_MOUSE_WHEEL: {
+                    SDL_FPoint p = draw.window_to_view(ev.wheel.mouse_x, ev.wheel.mouse_y);
+                    if (in_view3d(p)) cam.zoom(ev.wheel.y);
+                    break;
+                }
                 case SDL_EVENT_MOUSE_BUTTON_DOWN:
                     if (ev.button.button == SDL_BUTTON_LEFT) {
                         SDL_FPoint p = draw.window_to_view(ev.button.x, ev.button.y);
                         ui.mouse_down(p.x, p.y);
+                    } else if (ev.button.button == SDL_BUTTON_RIGHT) {
+                        turning = in_view3d(draw.window_to_view(ev.button.x, ev.button.y));
                     }
                     break;
                 case SDL_EVENT_MOUSE_BUTTON_UP:
                     if (ev.button.button == SDL_BUTTON_LEFT) {
                         SDL_FPoint p = draw.window_to_view(ev.button.x, ev.button.y);
                         act(ui.mouse_up(p.x, p.y));
+                    } else if (ev.button.button == SDL_BUTTON_RIGHT) {
+                        turning = false;
                     }
                     break;
                 case SDL_EVENT_WINDOW_RESIZED:
