@@ -5,6 +5,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <array>
 #include <string>
 #include <vector>
 
@@ -84,6 +85,10 @@ public:
     void set_cost(int part, float lo, float hi);
     void set_special(int part, int special);  // 0 none, 1 engine block, 2 starter, 3 spinner, 4 accessory
     void set_custom(int part, bool aftermarket);
+    // Bolts (PD_BOLT, at most 32 a part): points on the model, in its own coordinates.
+    bool add_bolt(int part, const std::array<float, 3>& at);  // false when the part has 32 already
+    void remove_bolt(int part, int bolt);
+    bool bolt_mode = false;  // while set, clicks on the chosen part in the 3D view add bolts, clicks on a bolt remove it
     enum class Relation { none, needs_first, off_first, swaps_with };
     bool related(int part, Relation rel, int other) const;
     void toggle(int part, Relation rel, int other);

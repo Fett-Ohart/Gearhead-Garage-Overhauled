@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <set>
@@ -133,6 +134,7 @@ bool CarEditor::open(const AssetPack& from, const EditorCar& car, std::string& e
     dirty_ = false;
     field_ = Field::none;
     rel_mode = Relation::none;
+    bolt_mode = false;
     reparse();
     ++version_;
     return true;
@@ -250,6 +252,41 @@ void CarEditor::set_custom(int part, bool aftermarket) {
     GH_EDIT_DONE;
 }
 
+bool CarEditor::add_bolt(int part, const std::array<float, 3>& at) {
+    if (!editable() || part < 0 || part >= int(def_.parts.size())) return false;
+    if (def_.parts[size_t(part)].bolts.size() >= 32) { status = "A part can have 32 bolts at most."; return false; }
+    begin_edit();
+    // Like the converter: the floats, and the same bits as ints (the original stores raw 4-byte values).
+    nlohmann::json ints = nlohmann::json::array(), floats = nlohmann::json::array();
+    for (float v : at) {
+        int32_t bits = 0;
+        std::memcpy(&bits, &v, 4);
+        ints.push_back(bits);
+        floats.push_back(double(v));
+    }
+    doc_["parts"][doc_index_[size_t(part)]]["record"].push_back(
+        {{"tag", tag::PD_BOLT}, {"value", {{"ints", ints}, {"floats", floats}}}});
+    GH_EDIT_DONE;
+    return true;
+}
+
+void CarEditor::remove_bolt(int part, int bolt) {
+    GH_EDIT_GUARD(part);
+    auto& rec = doc_["parts"][doc_index_[size_t(part)]]["record"];
+    int n = 0;
+    for (size_t k = 0; k < rec.size(); ++k) {
+        if (rec[k].value("tag", 0) != tag::PD_BOLT) continue;
+        if (n++ == bolt) {
+            begin_edit();
+            // begin_edit copied doc_, so find the record again in the live document
+            auto& live = doc_["parts"][doc_index_[size_t(part)]]["record"];
+            live.erase(live.begin() + std::ptrdiff_t(k));
+            GH_EDIT_DONE;
+            return;
+        }
+    }
+}
+
 bool CarEditor::related(int part, Relation rel, int other) const {
     if (part < 0 || other < 0 || part >= int(def_.parts.size()) || other >= int(def_.parts.size()) || part == other) return false;
     const PartDef& a = def_.parts[size_t(part)];
@@ -347,6 +384,7 @@ std::vector<CarEditor::Hot> CarEditor::hots() const {
     h.push_back({{x + 112, row(4), 60, 16}, "rel_needs"});
     h.push_back({{x + 316, row(4), 60, 16}, "rel_off"});
     h.push_back({{x + 112, row(5), 60, 16}, "rel_swaps"});
+    h.push_back({{x + 316, row(5), 60, 16}, "bolts"});
     return h;
 }
 
@@ -375,9 +413,11 @@ bool CarEditor::click(float px, float py) {
         else if (id == "region") set_region(selected, Region(int(p->region) % 3 + 1));
         else if (id == "special") set_special(selected, (p->special + 1) % 5);
         else if (id == "custom") set_custom(selected, !p->custom);
+        else if (id == "bolts") { bolt_mode = !bolt_mode; rel_mode = Relation::none; }
         else {
             Relation r = id == "rel_needs" ? Relation::needs_first : id == "rel_off" ? Relation::off_first : Relation::swaps_with;
             rel_mode = rel_mode == r ? Relation::none : r;
+            bolt_mode = false;
         }
         return true;
     }
@@ -482,7 +522,7 @@ void CarEditor::scroll_by(int rows) {
 
 void CarEditor::select(int part) {
     selected = (part >= 0 && part < int(def_.parts.size())) ? part : -1;
-    if (selected < 0) return;
+    if (selected < 0) { rel_mode = Relation::none; bolt_mode = false; return; }
     if (selected < scroll) scroll = selected;
     if (selected >= scroll + rows_shown()) scroll = selected - rows_shown() + 1;
 }
@@ -578,7 +618,7 @@ void CarEditor::draw(Draw2D& d, const Fonts& f) const {
                         d.fill_rect(b, active ? kPick : kWhite);
                         d.frame_rect(b, active ? kInk : kBlue);
                     }
-                    std::string v = value + (active && (SDL_GetTicks() / 400) % 2 ? "_" : "");
+                    std::string v = value + (active && field_ != Field::none && (SDL_GetTicks() / 400) % 2 ? "_" : "");
                     if (small) lt.draw(d, v, b.x + (b.w - float(lt.width(v))) / 2, b.y + 4);
                     else t.draw(d, t.fit(v, hot.r.w - 6), b.x + 3, b.y + 2);
                 }
@@ -615,12 +655,13 @@ void CarEditor::draw(Draw2D& d, const Fonts& f) const {
             box("rel_off", rel_mode == Relation::off_first ? "DONE" : "CHANGE", rel_mode == Relation::off_first);
             label("Swaps with  " + count(Relation::swaps_with), 0, 5);
             box("rel_swaps", rel_mode == Relation::swaps_with ? "DONE" : "CHANGE", rel_mode == Relation::swaps_with);
-            f.tiny_black.draw(d, "Part " + std::to_string(p.id) + "   piece " + p.mesh + "   " + std::to_string(p.bolts.size()) +
-                                     (p.bolts.size() == 1 ? " bolt" : " bolts"),
-                              float(x + 200), row(5) + 4);
+            label("Bolts  " + std::to_string(p.bolts.size()), 200, 5);
+            box("bolts", bolt_mode ? "DONE" : "CHANGE", bolt_mode);
         }
         int custom_parts = int(std::count_if(def_.parts.begin(), def_.parts.end(), [](const PartDef& q) { return q.custom; }));
-        f.tiny_black.draw(d, "Car id " + std::to_string(def_.id) + "   " + std::to_string(def_.parts.size()) + " parts (" +
+        std::string piece = selected >= 0 ? "Part " + std::to_string(def_.parts[size_t(selected)].id) + ", piece " +
+                                                def_.parts[size_t(selected)].mesh + "     " : "";
+        f.tiny_black.draw(d, piece + "Car id " + std::to_string(def_.id) + "   " + std::to_string(def_.parts.size()) + " parts (" +
                                  std::to_string(custom_parts) + " aftermarket)" + (dirty_ ? "   not saved" : ""),
                           float(x), row(6) + 4);
     }
