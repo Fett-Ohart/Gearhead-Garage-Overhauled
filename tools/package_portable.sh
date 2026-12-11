@@ -40,7 +40,8 @@ python3 -I "$(dirname "$0")/make_icon.py" "$pack" "$dst/.gearhead.png"
 cat > "$dst/README.txt" <<TXT
 Gearhead Garage rebuild - $name (not a release)
 
-Linux:    double-click Play.sh (or gearhead, or the .AppImage if there is one)
+Linux:    double-click Play.sh (or gearhead, or the .AppImage if there is one);
+          Make AppImage.sh turns the Linux program into GearheadGarage-x86_64.AppImage
 Windows:  gearhead.exe (needs a graphics driver with Vulkan or Direct3D 12)
 Both use the same assets/ and userdata/ folders here, so mechanics and settings carry over between them.
 
@@ -50,8 +51,10 @@ Keys:  arrow keys    turn the view
        F1 / F2 / F3  sharp / smooth / pixel scaling
        F4            upscaled / original art
        F11           fullscreen on/off
-       Esc           put down the Air Ratchet (bolts back as they were), otherwise quit
+       Esc           put down the Air Ratchet (bolts back as they were), otherwise the menu (Settings, Quit)
 Photos from the Camera tool are saved in userdata/SnapShots/<mechanic>/.
+Car Editor (sign-in screen): your own cars are kept in userdata/custom/; cars to import (SpecEd .spec + .3ds,
+.3ds, .gltf / .glb, .obj) go in userdata/import/.
 
 If something goes wrong, userdata/gearhead.log says what happened (the run before is in gearhead.old.log).
 On Linux you can also run it from a terminal and copy what it prints:
