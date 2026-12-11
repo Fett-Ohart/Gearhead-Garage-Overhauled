@@ -149,7 +149,7 @@ def convert(path, out):
             pos, nor, tex = [], [], []
             for idx, uv in fl:
                 for i, (u, v) in zip(idx, uv):
-                    pos += m['verts'][i]; nor += m['norms'][i]; tex += (u, -v)
+                    pos += m["verts"][i]; nor += m["norms"][i]; tex += (u, v)  # stored v is already top-down (checked on texture atlases)
             mins = [min(pos[k::3]) for k in range(3)]; maxs = [max(pos[k::3]) for k in range(3)]
             prim = {'attributes': {'POSITION': add_acc(pos, 3, mins, maxs), 'NORMAL': add_acc(nor, 3),
                                    'TEXCOORD_0': add_acc(tex, 2)}}

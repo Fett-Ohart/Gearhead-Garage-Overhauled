@@ -60,17 +60,17 @@ TEST(assets_load_everything) {
     if (!p.open(assets_dir())) { CHECK(false); return; }
     std::ifstream m(assets_dir() + "/MANIFEST.txt");
     std::string line;
-    int images = 0, json = 0, sounds = 0, bad = 0;
+    int images = 0, hd = 0, json = 0, sounds = 0, bad = 0;
     while (std::getline(m, line)) {
         std::string f = line.substr(66), ext = f.substr(f.find_last_of('.') + 1);
         for (auto& ch : ext) ch = char(std::tolower(ch));
         bool ok = true;
-        if (ext == "png" || ext == "jpg" || ext == "bmp") { ok = bool(p.load_image(f)); ++images; }
+        if (ext == "png" || ext == "jpg" || ext == "bmp") { ok = bool(p.load_image(f)); ++(f.rfind("hd/", 0) == 0 ? hd : images); }
         else if (ext == "json" || ext == "gltf") { ok = bool(p.load_json(f)); ++json; }
         else if (ext == "wav") { ok = bool(p.load_sound(f)); ++sounds; }
         if (!ok) { ++bad; std::printf("  failed: %s (%s)\n", f.c_str(), p.error().c_str()); }
     }
-    std::printf("  loaded %d images, %d JSON, %d sounds\n", images, json, sounds);
+    std::printf("  loaded %d images (+%d upscaled), %d JSON, %d sounds\n", images, hd, json, sounds);
     CHECK(bad == 0);
-    CHECK(images == 1090 && json == 356 && sounds == 166);
+    CHECK(images == 1104 && hd == 995 && json == 366 && sounds == 166);  // incl. 5 scenes (glTF + scene.json, 14 textures)
 }

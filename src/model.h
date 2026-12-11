@@ -19,6 +19,8 @@ struct DrawPart {
     int texture = -1;            // index into Model::textures, or -1
     float color[4] = {0.7f, 0.7f, 0.7f, 1};
     bool paint = false;          // "MultiMatPaint": the player's paint colour
+    bool photo_model = false;    // node "model": the figure/backdrop shown only with "Model in Photo"
+    bool open_state = false;     // "Open Hood", "Open L Door"...: the opened copy of a panel, hidden normally
 };
 
 struct Model {

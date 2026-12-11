@@ -224,6 +224,7 @@ int main(int argc, char** argv) {
     size_t next_click = 0;
 
     bool running = true;
+    bool show_photo_model = false;  // "Model in Photo" in the workshop
     bool turning = false;  // right mouse button held down in a 3D view
     bool size_changed = false;
     bool cursor_shown = false;
@@ -242,6 +243,8 @@ int main(int argc, char** argv) {
             SDL_Log("screen: %s", ui.current_name().c_str());
             set_scene(ui.current().scene);
             if (car_gpu) place_car();
+        } else if (action == "model_in_photo") {
+            show_photo_model = !show_photo_model;
         } else if ((action == "next_car" || action == "prev_car") && r3d.ok() && !car_list.empty()) {
             size_t n = car_list.size();
             for (size_t tries = 0; tries < n; ++tries) {  // skip any car that fails to load
@@ -350,11 +353,16 @@ int main(int argc, char** argv) {
             std::vector<gh::Renderer3D::Item> items(1);
             items[0].model = car_gpu;
             items[0].transform = car_place;
+            items[0].show_photo_model = show_photo_model;
             if (scene_gpu) {
                 items.emplace_back();
                 items.back().model = scene_gpu;
             }
-            if (SDL_Texture* t = r3d.draw(int(std::lround(v3.w * scale)), int(std::lround(v3.h * scale)), cam, items, bg)) {
+            int tw = int(std::lround(v3.w * scale)), th = int(std::lround(v3.h * scale));
+            // Sky first, like the original: stretched over the view except its bottom 10 pixels, 3D drawn on top.
+            const std::string& sky_img = ui.current().sky;
+            SDL_Texture* sky = (scene_gpu && !sky_img.empty()) ? draw.image(sky_img) : nullptr;
+            if (SDL_Texture* t = r3d.draw(tw, th, cam, items, bg, sky, float(v3.h - 10) / float(v3.h))) {
                 SDL_FRect dst{float(v3.x), float(v3.y), float(v3.w), float(v3.h)};
                 SDL_RenderTexture(ren, t, nullptr, &dst);
             }

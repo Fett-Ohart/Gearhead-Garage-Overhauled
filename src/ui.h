@@ -27,6 +27,7 @@ struct Screen {
     std::string name, background, up, dn;
     SDL_Rect view3d{};              // where the 3D scene shows (w = 0: none)
     std::string scene;              // 3D backdrop shown there (scenes/<name>), empty = plain background
+    std::string sky;                // image drawn behind the 3D view (the original's Scenes\\Clouds.jpg), empty = none
     std::vector<Button> buttons;
 };
 

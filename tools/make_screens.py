@@ -90,6 +90,7 @@ for k, r in VIEW3D.items():
     screens[k]['view3d'] = r
 for k, s in SCENE3D.items():
     screens[k]['scene'] = s
+    screens[k]['sky'] = 'scenes/clouds.jpg'  # the original draws Scenes\\Clouds.jpg behind every 3D scene
 for b in raw:
     key = (b['function'], b['member'])
     if key not in NAMES:

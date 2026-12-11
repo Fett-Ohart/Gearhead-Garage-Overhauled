@@ -35,6 +35,8 @@ public:
     bool draw(const std::string& rel, float x, float y, bool key_black = false);
     // Draws part of an image: src rectangle in image pixels, placed at (x, y).
     bool draw_part(const std::string& rel, SDL_FRect src, float x, float y, bool key_black = false);
+    // The loaded texture of an image (upscaled one when that's on), or nullptr; owned by Draw2D.
+    SDL_Texture* image(const std::string& rel) { return texture(rel, false).t; }
     void end_frame();
 
     // Converts a window pixel position to 640x480 coordinates (outside the view gives values outside 0..639/479).

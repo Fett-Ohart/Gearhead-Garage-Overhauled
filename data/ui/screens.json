@@ -380,7 +380,8 @@
     465,
     288
    ],
-   "scene": "carlot"
+   "scene": "carlot",
+   "sky": "scenes/clouds.jpg"
   },
   "catalog": {
    "background": "gfx/Gfx24/catalog.png",

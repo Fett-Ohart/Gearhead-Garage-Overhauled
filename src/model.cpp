@@ -1,6 +1,8 @@
 #include "model.h"
 
 #include <algorithm>
+#include <cctype>
+#include <cstdint>
 #include <cstring>
 #include <stdexcept>
 
@@ -18,6 +20,36 @@ bool load_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, 
     auto j = pack.load_json(gltf_rel);
     if (!j) { error = pack.error(); return false; }
     std::string dir = dir_of(gltf_rel);
+    // Car parts that are an alternative copy of a panel (Open Hood, opened doors, custom variants): the
+    // game shows the normal copy unless the panel is opened or swapped. From car.json (tag 301 = part
+    // name, 304 = mesh name, 309 = swap groups).
+    std::vector<std::string> open_nodes;
+    if (pack.exists(dir + "car.json")) {
+        if (auto info = pack.load_json(dir + "car.json"); info && info->contains("parts")) {
+            // Tag 309 is a bit mask of swap groups: parts sharing a bit are alternatives for the same spot
+            // (hood / open hood, door / opened door, stock / custom spoiler). The first one listed is the
+            // normal one; later ones are hidden.
+            uint64_t used_groups = 0;
+            for (const auto& part : (*info)["parts"]) {
+                std::string name, mesh;
+                uint64_t group = 0;
+                if (!part.contains("record") || !part["record"].is_array()) continue;
+                for (const auto& f : part["record"]) {
+                    if (!f.is_object() || !f.contains("tag") || !f.contains("value")) continue;
+                    if (f["tag"] == 309 && f["value"].is_number_integer()) group = f["value"].get<uint64_t>();
+                    if (!f["value"].is_string()) continue;
+                    if (f["tag"] == 301) name = f["value"].get<std::string>();
+                    if (f["tag"] == 304) mesh = f["value"].get<std::string>();
+                }
+                if (mesh.empty()) continue;
+                std::string low = name + " " + mesh;
+                for (auto& ch : low) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+                bool alternative = group && (used_groups & group);
+                used_groups |= group;
+                if (alternative || low.find("open") != std::string::npos) open_nodes.push_back(mesh);
+            }
+        }
+    }
     try {
         const auto& g = *j;
         auto bin = pack.read_bytes(dir + g.at("buffers").at(0).at("uri").get<std::string>());
@@ -66,6 +98,8 @@ bool load_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, 
                 if (nrm.size() != n * 3 || uv.size() != n * 2) throw std::runtime_error("attribute counts differ");
                 DrawPart part;
                 part.node = node.value("name", "");
+                part.photo_model = part.node == "model";
+                part.open_state = std::find(open_nodes.begin(), open_nodes.end(), part.node) != open_nodes.end();
                 part.first = uint32_t(out.vertices.size());
                 part.count = uint32_t(n);
                 if (prim.contains("material")) {
@@ -85,8 +119,10 @@ bool load_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, 
                     Vec3 p = m.point({pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]});
                     Vec3 q = normalize(m.direction({nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]}));
                     out.vertices.push_back({{p.x, p.y, p.z}, {q.x, q.y, q.z}, {uv[i * 2], uv[i * 2 + 1]}});
-                    out.min = {std::min(out.min.x, p.x), std::min(out.min.y, p.y), std::min(out.min.z, p.z)};
-                    out.max = {std::max(out.max.x, p.x), std::max(out.max.y, p.y), std::max(out.max.z, p.z)};
+                    if (!part.photo_model && !part.open_state) {  // only the car as normally shown frames it
+                        out.min = {std::min(out.min.x, p.x), std::min(out.min.y, p.y), std::min(out.min.z, p.z)};
+                        out.max = {std::max(out.max.x, p.x), std::max(out.max.y, p.y), std::max(out.max.z, p.z)};
+                    }
                 }
                 out.parts.push_back(part);
             }
@@ -96,6 +132,12 @@ bool load_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, 
         return false;
     }
     if (out.vertices.empty()) { error = gltf_rel + ": no geometry"; return false; }
+    if (out.min.x > out.max.x) {  // only a photo model: frame that
+        for (const auto& v : out.vertices) {
+            out.min = {std::min(out.min.x, v.pos[0]), std::min(out.min.y, v.pos[1]), std::min(out.min.z, v.pos[2])};
+            out.max = {std::max(out.max.x, v.pos[0]), std::max(out.max.y, v.pos[1]), std::max(out.max.z, v.pos[2])};
+        }
+    }
     return true;
 }
 

@@ -29,10 +29,15 @@ public:
         std::shared_ptr<GpuModel> model;
         Mat4 transform;
         float paint[4] = {0, 0, 0, 0};  // player paint colour for "paint" parts; alpha 0 = the model's own
+        bool show_photo_model = false;  // draw the "model" node (Model in Photo)
+        bool show_open = false;         // draw opened panels instead of closed ones
     };
     // Draws the items into a w x h texture (made or resized as needed) and returns it as an SDL texture
     // for the 2D layer, or nullptr on failure.
-    SDL_Texture* draw(int w, int h, const Camera& cam, const std::vector<Item>& items, const float clear[4]);
+    // sky: optional 2D image stretched over the top sky_frac of the view before the 3D is drawn
+    // (the original game's clouds picture); the rest is filled with clear.
+    SDL_Texture* draw(int w, int h, const Camera& cam, const std::vector<Item>& items, const float clear[4],
+                      SDL_Texture* sky = nullptr, float sky_frac = 1);
 
 private:
     bool make_targets(int w, int h);

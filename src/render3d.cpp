@@ -1,5 +1,7 @@
 #include "render3d.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstring>
 
 #include "shaders/model.frag.h"
@@ -188,7 +190,8 @@ bool Renderer3D::make_targets(int w, int h) {
     return true;
 }
 
-SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector<Item>& items, const float clear[4]) {
+SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector<Item>& items, const float clear[4],
+                              SDL_Texture* sky, float sky_frac) {
     if (!ok_ || w < 1 || h < 1 || !make_targets(w, h)) return nullptr;
     auto* target = static_cast<SDL_GPUTexture*>(
         SDL_GetPointerProperty(SDL_GetTextureProperties(color_), SDL_PROP_TEXTURE_GPU_TEXTURE_POINTER, nullptr));
@@ -199,10 +202,27 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
     Mat4 vp = perspective(cam.fov_y, float(w) / float(h), near_z, far_z) * look_at(eye, cam.target, {0, 1, 0});
 
     SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(dev_);
+    SDL_FColor bg{clear[0], clear[1], clear[2], clear[3]};
+    auto* sky_tex = sky ? static_cast<SDL_GPUTexture*>(
+        SDL_GetPointerProperty(SDL_GetTextureProperties(sky), SDL_PROP_TEXTURE_GPU_TEXTURE_POINTER, nullptr)) : nullptr;
+    if (sky_tex) {
+        // Same command buffer as the 3D pass, so the sky is always underneath it.
+        SDL_GPUBlitInfo bi{};
+        bi.source.texture = sky_tex;
+        bi.source.w = Uint32(sky->w);
+        bi.source.h = Uint32(sky->h);
+        bi.destination.texture = target;
+        bi.destination.w = Uint32(w);
+        bi.destination.h = Uint32(std::clamp(int(std::lround(h * sky_frac)), 1, h));
+        bi.load_op = SDL_GPU_LOADOP_CLEAR;
+        bi.clear_color = bg;
+        bi.filter = SDL_GPU_FILTER_LINEAR;
+        SDL_BlitGPUTexture(cmd, &bi);
+    }
     SDL_GPUColorTargetInfo ct{};
     ct.texture = target;
-    ct.clear_color = SDL_FColor{clear[0], clear[1], clear[2], clear[3]};
-    ct.load_op = SDL_GPU_LOADOP_CLEAR;
+    ct.clear_color = bg;
+    ct.load_op = sky_tex ? SDL_GPU_LOADOP_LOAD : SDL_GPU_LOADOP_CLEAR;
     ct.store_op = SDL_GPU_STOREOP_STORE;
     SDL_GPUDepthStencilTargetInfo dt{};
     dt.texture = depth_;
@@ -224,6 +244,8 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
         SDL_GPUBufferBinding vbind{it.model->vbuf, 0};
         SDL_BindGPUVertexBuffers(pass, 0, &vbind, 1);
         for (const auto& p : it.model->parts) {
+            if (p.photo_model && !it.show_photo_model) continue;
+            if (p.open_state && !it.show_open) continue;
             SDL_GPUTexture* tex = (p.texture >= 0 && p.texture < int(it.model->textures.size()) && it.model->textures[p.texture])
                                       ? it.model->textures[p.texture] : white_;
             SDL_GPUTextureSamplerBinding sb{tex, sampler_};
