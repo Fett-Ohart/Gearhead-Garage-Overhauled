@@ -63,7 +63,7 @@ Draw2D::Tex Draw2D::texture(const std::string& rel, bool key_black) {
         auto orig = pack_.image_size(rel);
         if (orig && orig->first > 0 && img->width % orig->first == 0 && img->height % orig->second == 0 &&
             img->width / orig->first == img->height / orig->second) {
-            out.scale = float(img->width / orig->first);
+            out.scale = float(img->width / orig->first);  // NOLINT(bugprone-integer-division): exact multiple, checked above
         } else {
             SDL_Log("upscaled art %s has an odd size, using the original", rel.c_str());
             hd = false;

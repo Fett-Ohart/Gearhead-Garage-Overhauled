@@ -5,6 +5,7 @@
 #include <SDL3/SDL_main.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <memory>
 #include <map>
@@ -353,7 +354,7 @@ int main(int argc, char** argv) {
                 items.emplace_back();
                 items.back().model = scene_gpu;
             }
-            if (SDL_Texture* t = r3d.draw(int(v3.w * scale + 0.5f), int(v3.h * scale + 0.5f), cam, items, bg)) {
+            if (SDL_Texture* t = r3d.draw(int(std::lround(v3.w * scale)), int(std::lround(v3.h * scale)), cam, items, bg)) {
                 SDL_FRect dst{float(v3.x), float(v3.y), float(v3.w), float(v3.h)};
                 SDL_RenderTexture(ren, t, nullptr, &dst);
             }
