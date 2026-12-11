@@ -1,0 +1,329 @@
+#include "gamemenu.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+
+#include "draw2d.h"
+#include "font.h"
+#include "settings.h"
+
+namespace gh {
+
+namespace {
+
+bool inside(const SDL_FRect& r, float x, float y) { return x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h; }
+
+const char* kSignInDir = "gfx/Gfx24/overlays/signin/";
+const char* kDialogDir = "gfx/Gfx24/overlays/dialog/";
+
+// The two frames and where their borders are (title band on top).
+struct FrameArt {
+    const char* rel;
+    SDL_FPoint size;
+    SDL_FRect inset;  // left, top, right, bottom
+};
+FrameArt frame_art(GameMenu::Look l) {
+    if (l == GameMenu::Look::signin) return {"gfx/Gfx24/overlays/signin/frame.png", {241, 180}, {28, 34, 28, 8}};
+    return {"gfx/Gfx24/overlays/dialog/frame.png", {247, 171}, {36, 32, 12, 12}};
+}
+
+constexpr float kPanelW = 360, kPanelH = 300, kLine = 19;
+
+struct Line {
+    const char* row;    // nullptr for a heading
+    const char* label;
+};
+const Line kLines[] = {
+    {nullptr, "Display"}, {"size", "Window Size"}, {"screen", "Screen"}, {"scale", "Scaling"}, {"vsync", "VSync"},
+    {nullptr, "Sound"},   {"sound", "Sound Effects"}, {"music", "Music"},
+    {nullptr, "Art"},     {"art", "Artwork"},
+};
+
+const char* kScales[] = {"sharp", "smooth", "pixel"};
+
+std::string cap(std::string s) {
+    if (!s.empty()) s[0] = char(std::toupper(static_cast<unsigned char>(s[0])));
+    return s;
+}
+
+const char* kMenuLabels[] = {"Resume", "Settings", "Quit"};
+const char* kMenuIds[] = {"resume", "settings", "quit"};
+
+}  // namespace
+
+void draw_frame9(Draw2D& d, const std::string& rel, SDL_FPoint img, SDL_FRect in, SDL_FRect dst) {
+    // in.x = left, in.y = top, in.w = right, in.h = bottom
+    const float sx[4] = {0, in.x, img.x - in.w, img.x};
+    const float sy[4] = {0, in.y, img.y - in.h, img.y};
+    const float dx[4] = {dst.x, dst.x + in.x, dst.x + dst.w - in.w, dst.x + dst.w};
+    const float dy[4] = {dst.y, dst.y + in.y, dst.y + dst.h - in.h, dst.y + dst.h};
+    for (int j = 0; j < 3; ++j)
+        for (int i = 0; i < 3; ++i) {
+            SDL_FRect src{sx[i], sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j]};
+            SDL_FRect to{dx[i], dy[j], dx[i + 1] - dx[i], dy[j + 1] - dy[j]};
+            if (src.w > 0 && src.h > 0 && to.w > 0 && to.h > 0) d.draw_part_fit(rel, src, to);
+        }
+}
+
+std::vector<SDL_Point> window_sizes(int max_w, int max_h, int cur_w, int cur_h) {
+    static const SDL_Point common[] = {{640, 480},   {800, 600},   {1024, 768},  {1280, 720},  {1280, 960},
+                                       {1366, 768},  {1440, 1080}, {1600, 900},  {1600, 1200}, {1920, 1080},
+                                       {1920, 1440}, {2560, 1440}, {2560, 1920}, {3840, 2160}};
+    std::vector<SDL_Point> out;
+    for (auto p : common)
+        if (max_w <= 0 || (p.x <= max_w && p.y <= max_h)) out.push_back(p);
+    if (out.empty()) out.push_back({640, 480});
+    bool have = std::any_of(out.begin(), out.end(), [&](SDL_Point p) { return p.x == cur_w && p.y == cur_h; });
+    if (!have && cur_w > 0 && cur_h > 0) out.push_back({cur_w, cur_h});
+    std::sort(out.begin(), out.end(), [](SDL_Point a, SDL_Point b) { return a.x * a.y != b.x * b.y ? a.x * a.y < b.x * b.y : a.x < b.x; });
+    return out;
+}
+
+const std::vector<std::string>& GameMenu::rows() {
+    static const std::vector<std::string> r = [] {
+        std::vector<std::string> v;
+        for (const auto& l : kLines)
+            if (l.row) v.push_back(l.row);
+        return v;
+    }();
+    return r;
+}
+
+void GameMenu::open_menu(Look l) {
+    look_ = l;
+    page_ = Page::menu;
+    from_menu_ = false;
+    pressed_.clear();
+}
+
+void GameMenu::open_settings(Look l) {
+    look_ = l;
+    page_ = Page::settings;
+    from_menu_ = false;
+    cursor_ = 0;
+    pressed_.clear();
+}
+
+SDL_FRect GameMenu::frame() const {
+    SDL_FPoint sz = page_ == Page::settings ? SDL_FPoint{kPanelW, kPanelH} : frame_art(look_).size;
+    return {float(int((640 - sz.x) / 2)), float(int((480 - sz.y) / 2)), sz.x, sz.y};
+}
+
+std::vector<GameMenu::Spot> GameMenu::spots() const {
+    std::vector<Spot> out;
+    SDL_FRect f = frame();
+    if (page_ == Page::menu) {
+        const bool si = look_ == Look::signin;
+        float bw = si ? 140 : 108, bh = si ? 26 : 30, gap = si ? 10 : 8;
+        float y = f.y + (si ? 46 : 42);
+        for (int i = 0; i < 3; ++i) {
+            out.push_back({kMenuIds[i], {std::round(f.x + (f.w - bw) / 2), y, bw, bh}});
+            y += bh + gap;
+        }
+    } else if (page_ == Page::settings) {
+        float y = f.y + 40;
+        for (const auto& l : kLines) {
+            if (l.row) {
+                out.push_back({std::string(l.row) + "-", {f.x + 176, y, 22, kLine}});
+                out.push_back({std::string(l.row) + "+", {f.x + 200, y, 140, kLine}});  // the value and the right arrow
+            }
+            y += kLine;
+        }
+        SDL_FPoint b = look_ == Look::signin ? SDL_FPoint{90, 26} : SDL_FPoint{108, 30};
+        out.push_back({"ok", {std::round(f.x + (f.w - b.x) / 2), f.y + f.h - b.y - 10, b.x, b.y}});
+    }
+    return out;
+}
+
+std::string GameMenu::value_text(const std::string& row, const Settings& s) const {
+    if (row == "size") return std::to_string(s.width) + " x " + std::to_string(s.height);
+    if (row == "screen") return s.fullscreen ? "Fullscreen" : "Window";
+    if (row == "scale") return cap(s.scale);
+    if (row == "vsync") return s.vsync ? "On" : "Off";
+    if (row == "sound") return std::to_string(s.sound_volume);
+    if (row == "music") return std::to_string(s.music_volume);
+    if (row == "art") return s.art == "original" ? "Original" : "Upscaled";
+    return {};
+}
+
+std::string GameMenu::change(const std::string& row, int dir, Settings& s) const {
+    if (row == "size") {
+        if (sizes_.empty()) return {};
+        int n = int(sizes_.size()), at = -1;
+        for (int i = 0; i < n; ++i)
+            if (sizes_[size_t(i)].x == s.width && sizes_[size_t(i)].y == s.height) at = i;
+        if (at < 0) {  // not in the list: go to the nearest one in that direction
+            at = dir > 0 ? 0 : n - 1;
+            for (int i = 0; i < n; ++i) {
+                long a = long(sizes_[size_t(i)].x) * sizes_[size_t(i)].y, c = long(s.width) * s.height;
+                if (dir > 0 && a > c) { at = i; break; }
+                if (dir < 0 && a < c) at = i;
+            }
+        } else {
+            at = (at + (dir > 0 ? 1 : n - 1)) % n;
+        }
+        s.width = sizes_[size_t(at)].x;
+        s.height = sizes_[size_t(at)].y;
+    } else if (row == "screen") {
+        s.fullscreen = !s.fullscreen;
+    } else if (row == "scale") {
+        int at = 0;
+        for (int i = 0; i < 3; ++i)
+            if (s.scale == kScales[i]) at = i;
+        s.scale = kScales[(at + (dir > 0 ? 1 : 2)) % 3];
+    } else if (row == "vsync") {
+        s.vsync = !s.vsync;
+    } else if (row == "sound" || row == "music") {
+        int& v = row == "sound" ? s.sound_volume : s.music_volume;
+        int nv = std::clamp((v + 5) / 10 * 10 + (dir > 0 ? 10 : -10), 0, 100);
+        if (nv == v) return {};
+        v = nv;
+    } else if (row == "art") {
+        s.art = s.art == "original" ? "upscaled" : "original";
+    } else {
+        return {};
+    }
+    return row;
+}
+
+std::string GameMenu::choose(const std::string& id, Settings& s) {
+    if (page_ == Page::menu) {
+        if (id == "resume") { close(); return "resume"; }
+        if (id == "quit") { close(); return "quit"; }
+        if (id == "settings") {
+            page_ = Page::settings;
+            from_menu_ = true;
+            cursor_ = 0;
+            return "settings";
+        }
+        return {};
+    }
+    if (id == "ok") {
+        if (from_menu_) page_ = Page::menu;
+        else close();
+        return "back";
+    }
+    if (id.size() < 2) return {};
+    std::string row = id.substr(0, id.size() - 1);
+    const auto& r = rows();
+    auto it = std::find(r.begin(), r.end(), row);
+    if (it != r.end()) cursor_ = int(it - r.begin());
+    return change(row, id.back() == '+' ? 1 : -1, s);
+}
+
+void GameMenu::mouse_down(float x, float y) {
+    pressed_.clear();
+    for (const auto& sp : spots())
+        if (inside(sp.rect, x, y)) pressed_ = sp.id;
+}
+
+std::string GameMenu::mouse_up(float x, float y, Settings& s) {
+    std::string p = pressed_;
+    pressed_.clear();
+    if (!open() || p.empty()) return {};
+    for (const auto& sp : spots())
+        if (sp.id == p && inside(sp.rect, x, y)) return choose(p, s);
+    return {};
+}
+
+std::string GameMenu::key(SDL_Keycode k, Settings& s) {
+    if (!open()) return {};
+    if (k == SDLK_ESCAPE) return choose(page_ == Page::menu ? "resume" : "ok", s);
+    if (page_ == Page::menu) {
+        if (k == SDLK_RETURN || k == SDLK_KP_ENTER) return choose("resume", s);
+        return {};
+    }
+    const int n = int(rows().size());
+    switch (k) {
+        case SDLK_RETURN: case SDLK_KP_ENTER: return choose("ok", s);
+        case SDLK_UP: cursor_ = (cursor_ + n - 1) % n; return {};
+        case SDLK_DOWN: cursor_ = (cursor_ + 1) % n; return {};
+        case SDLK_LEFT: return change(rows()[size_t(cursor_)], -1, s);
+        case SDLK_RIGHT: return change(rows()[size_t(cursor_)], 1, s);
+        default: return {};
+    }
+}
+
+void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
+    if (!open()) return;
+    const bool si = look_ == Look::signin;
+    const FrameArt fa = frame_art(look_);
+    const SDL_FRect f = frame();
+    if (page_ == Page::settings) draw_frame9(d, fa.rel, fa.size, fa.inset, f);
+    else d.draw(fa.rel, f.x, f.y);
+    const BitmapFont& title_font = si ? fonts.signin : fonts.dialog_title;
+    const BitmapFont& body = si ? fonts.signin : fonts.dialog;
+    const std::string title = page_ == Page::menu ? "Menu" : "Settings";
+    title_font.draw(d, title, si ? f.x + 26 : f.x + 42, si ? f.y + 7 : f.y + 9);
+
+    // A plain button: the sign-in screen's framed plate, or a dialog button with its word painted over.
+    auto button = [&](const Spot& sp, const std::string& label) {
+        const bool down = pressed_ == sp.id;
+        const SDL_FRect r = sp.rect;
+        if (si) {
+            d.fill_rect(r, down ? SDL_Color{196, 202, 238, 255} : SDL_Color{255, 255, 255, 255});
+            d.frame_rect(r, {24, 24, 32, 255});
+            d.frame_rect({r.x + 2, r.y + 2, r.w - 4, r.h - 4}, {24, 24, 32, 255});
+            float o = down ? 1 : 0;
+            body.draw(d, label, std::round(r.x + (r.w - float(body.width(label))) / 2 + o),
+                      std::round(r.y + (r.h - float(body.height())) / 2 + o));
+            return;
+        }
+        const std::string art = std::string(kDialogDir) + (down ? "okdn.png" : "okup.png");
+        d.draw(art, r.x, r.y);
+        const float o = down ? 1 : 0;
+        // OK's letters sit in x 42..63; cover them with plain plate from further right.
+        d.draw_part(art, {70 + o, 5 + o, 30, 20}, r.x + 38 + o, r.y + 5 + o);
+        d.draw_part(art, {8 + o, 5 + o, 30, 20}, r.x + 8 + o, r.y + 5 + o);
+        const BitmapFont& bf = fonts.dialog_title;
+        bf.draw(d, label, std::round(r.x + (r.w - float(bf.width(label))) / 2 + o),
+                std::round(r.y + (r.h - float(bf.height())) / 2 + o));
+    };
+
+    if (page_ == Page::menu) {
+        auto sp = spots();
+        for (size_t i = 0; i < sp.size(); ++i) {
+            if (si && sp[i].id == "settings") {  // the game's own (unused) SETTINGS button art
+                d.draw(std::string(kSignInDir) + (pressed_ == sp[i].id ? "setdn.png" : "setup.png"),
+                       std::round(sp[i].rect.x + (sp[i].rect.w - 94) / 2), sp[i].rect.y + 3);
+                continue;
+            }
+            button(sp[i], kMenuLabels[i]);
+        }
+        return;
+    }
+
+    const SDL_Color ink = si ? SDL_Color{106, 112, 204, 255} : SDL_Color{40, 30, 10, 255};
+    const SDL_Color mark = si ? SDL_Color{196, 202, 238, 255} : SDL_Color{150, 110, 20, 120};
+    // Small arrow made of pixel rows (the sign-in font has no < or >).
+    auto arrow = [&](float cx, float cy, int dir, bool down) {
+        float o = down ? 1 : 0;
+        for (int i = 0; i < 5; ++i) {
+            float h = float(2 * i + 1);
+            float x = dir < 0 ? cx - 2 + float(i) : cx + 2 - float(i);
+            d.fill_rect({x + o, cy - h / 2 + o, 1, h}, ink);
+        }
+    };
+    float y = f.y + 40;
+    int row_i = 0;
+    for (const auto& l : kLines) {
+        if (!l.row) {
+            body.draw(d, l.label, f.x + 18, y + 2);
+            d.fill_rect({f.x + 18, y + kLine - 2, f.w - 36, 1}, ink);
+        } else {
+            if (row_i == cursor_) d.fill_rect({f.x + 24, y + 1, f.w - 44, kLine - 2}, mark);
+            body.draw(d, l.label, f.x + 30, std::round(y + (kLine - float(body.height())) / 2));
+            std::string v = value_text(l.row, s);
+            body.draw(d, v, std::round(f.x + 262 - float(body.width(v)) / 2), std::round(y + (kLine - float(body.height())) / 2));
+            arrow(f.x + 187, y + kLine / 2, -1, pressed_ == std::string(l.row) + "-");
+            arrow(f.x + 331, y + kLine / 2, 1, pressed_ == std::string(l.row) + "+");
+            ++row_i;
+        }
+        y += kLine;
+    }
+    const Spot ok = spots().back();
+    d.draw(std::string(si ? kSignInDir : kDialogDir) + (pressed_ == "ok" ? "okdn.png" : "okup.png"), ok.rect.x, ok.rect.y);
+}
+
+}  // namespace gh

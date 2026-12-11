@@ -34,6 +34,7 @@
 #include "mechanic.h"
 #include "signin.h"
 #include "font.h"
+#include "gamemenu.h"
 #include "paint.h"
 #include "painttex.h"
 #include "pick.h"
@@ -65,15 +66,19 @@ bool save_screenshot(SDL_Renderer* r, const std::string& path) {
 
 // Plays short sounds (button clicks) on the default output. Silent if there is no audio device.
 
-// Scripted mouse presses: "x,y" clicks, "x,y>x2,y2" drags (press at the first point, let go at the second).
-struct ScriptedClick { SDL_FPoint down, up; };
+// Scripted mouse presses: "x,y" clicks, "x,y>x2,y2" drags (press at the first point, let go at the second),
+// "key:Name" a key press (SDL key names: Escape, Return, Up, Down, Left, Right, F4...).
+struct ScriptedClick { SDL_FPoint down, up; SDL_Keycode key = SDLK_UNKNOWN; };
 std::vector<ScriptedClick> parse_clicks(const std::string& s) {
     std::vector<ScriptedClick> out;
     std::stringstream ss(s);
     std::string item;
     while (std::getline(ss, item, ';')) {
         float x = 0, y = 0, x2 = 0, y2 = 0;
-        if (std::sscanf(item.c_str(), "%f,%f>%f,%f", &x, &y, &x2, &y2) == 4) out.push_back({{x, y}, {x2, y2}});
+        if (item.rfind("key:", 0) == 0) {
+            SDL_Keycode k = SDL_GetKeyFromName(item.c_str() + 4);
+            if (k != SDLK_UNKNOWN) out.push_back({{}, {}, k});
+        } else if (std::sscanf(item.c_str(), "%f,%f>%f,%f", &x, &y, &x2, &y2) == 4) out.push_back({{x, y}, {x2, y2}});
         else if (std::sscanf(item.c_str(), "%f,%f", &x, &y) == 2) out.push_back({{x, y}, {x, y}});
     }
     return out;
@@ -316,6 +321,14 @@ int main(int argc, char** argv) {
     gh::SignIn signin(roster);
     signin.update_buttons(ui);
     gh::Dialog dlg;
+    gh::GameMenu menu;  // Esc menu and settings panel (not in the original)
+    // Window sizes offered: the ones that fit the screen the window is on.
+    auto menu_sizes = [&] {
+        SDL_Rect b{};
+        SDL_DisplayID dpy = SDL_GetDisplayForWindow(win);
+        if (!dpy || !SDL_GetDisplayBounds(dpy, &b)) b = {};
+        menu.set_window_sizes(gh::window_sizes(b.w, b.h, settings.width, settings.height));
+    };
     int mech_slot = -1;
     bool car_is_workshop = false;  // the car loaded is the workshop car (not one in the lot or at the auction)
     auto mech = [&]() -> gh::Mechanic* { return mech_slot >= 0 && roster.at(mech_slot) ? &*roster.at(mech_slot) : nullptr; };
@@ -488,6 +501,17 @@ int main(int argc, char** argv) {
         ui.add_screen(es);
         if (ui.screen_names().size() > 1 && std::find(ui.screen_names().begin(), ui.screen_names().end(), "signin") != ui.screen_names().end())
             ui.add_button("signin", text_button("car_editor", "CAR EDITOR", "goto:editor", {296, 428, 140, 26}));
+    }
+    // Settings (not in the original): the game's unused SETTINGS button art goes in the sign-in OPTIONS box,
+    // between Credits and Exit, which move up and down a little to make room.
+    if (gh::Button* c = ui.find_in("signin", "credits")) {
+        c->rect.y = 41;
+        if (gh::Button* e = ui.find_in("signin", "exit")) e->rect.y = 93;
+        gh::Button sb;
+        sb.id = "settings"; sb.label = "Settings"; sb.action = "settings"; sb.hotspot = false;
+        sb.images = {"gfx/Gfx24/overlays/signin/setup.png", "gfx/Gfx24/overlays/signin/setdn.png", "gfx/Gfx24/overlays/signin/setup.png"};
+        sb.rect = {445, 67, 94, 20};
+        ui.add_button("signin", sb);
     }
     const std::string custom_root = gh::u8str(gh::u8path(userdir.empty() ? "." : userdir) / "custom");
     gh::AssetPack custom_pack;
@@ -1384,6 +1408,11 @@ int main(int argc, char** argv) {
             action = "goto:signin";
         }
         if (signin.act(action, dlg)) return;
+        if (action == "settings") {
+            menu_sizes();
+            menu.open_settings(gh::GameMenu::Look::signin);
+            return;
+        }
         if (action == "quit") {
             running = false;
         } else if (action == "goto:junkyard" && !car_state) {
@@ -1641,8 +1670,52 @@ int main(int argc, char** argv) {
         decal_mode = 0;
         return true;
     };
+    // Upscaled or original art (F4 and the settings panel).
+    auto apply_art = [&] {
+        draw.set_upscaled(settings.art == "upscaled");
+        if (r3d.ok()) {
+            std::string s = scene_name;
+            scene_name = "-";
+            set_scene(s);
+            if (!car_list.empty()) load_car(car_list[car_index], false);
+            lot_models.clear();
+            if (ui.current_name() == "carlot" && mech()) lot_build_extra(mech()->lot_cars());
+        }
+        SDL_Log("art: %s", settings.art.c_str());
+    };
+    auto menu_look = [&] {
+        const std::string& sc = ui.current_name();
+        return sc == "signin" || sc == "credits" ? gh::GameMenu::Look::signin : gh::GameMenu::Look::game;
+    };
+    // What the Esc menu or the settings panel did.
+    auto menu_result = [&](const std::string& r) {
+        if (r.empty()) return;
+        if (r == "quit") { running = false; return; }
+        if (r == "resume" || r == "back") { sounds.play(menu.open() ? ui.click_sound() : "sound/Sound16/dialog/dialog9.wav"); return; }
+        if (r == "settings") { menu_sizes(); sounds.play(ui.click_sound()); return; }
+        if (r == "size") {
+            if (!settings.fullscreen) {
+                SDL_SetWindowSize(win, settings.width, settings.height);
+                SDL_SetWindowPosition(win, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+            }
+        } else if (r == "screen") {
+            SDL_SetWindowFullscreen(win, settings.fullscreen);
+        } else if (r == "scale") {
+            gh::parse_scale_mode(settings.scale, mode);
+            draw.set_scale_mode(mode);
+        } else if (r == "vsync") {
+            SDL_SetRenderVSync(ren, settings.vsync ? 1 : 0);
+        } else if (r == "sound" || r == "music") {
+            sounds.set_volumes(float(settings.sound_volume) / 100.0f, float(settings.music_volume) / 100.0f);
+        } else if (r == "art") {
+            apply_art();
+        }
+        sounds.play(ui.click_sound());  // after a volume change, at the new volume
+        save_settings();
+    };
     auto press = [&](SDL_FPoint p) {
         if (SDL_GetTicks() < splash_until) { splash_until = 0; return; }  // a click ends the loading screen
+        if (menu.open()) { menu.mouse_down(p.x, p.y); return; }
         if (dlg.open()) { dlg.mouse_down(p.x, p.y); return; }
         if (shop.ratchet_on()) return;  // the Air Ratchet holds the mouse until its bolts are done
         if (editor.picker_open && ui.current_name() == "editor") return;  // the Open Car list takes the click on release
@@ -1656,6 +1729,7 @@ int main(int argc, char** argv) {
         }
     };
     auto release = [&](SDL_FPoint p) {
+        if (menu.open()) { menu_result(menu.mouse_up(p.x, p.y, settings)); return; }
         if (dlg.open()) { dialog_answer(dlg.mouse_up(p.x, p.y)); return; }
         if (ui.current_name() == "editor" && editor.picker_open) {
             int i = editor.picker_at(p.x, p.y);
@@ -1810,6 +1884,7 @@ int main(int argc, char** argv) {
     float bead_y = 0;
     Uint64 last_tick = SDL_GetTicks(), time_ms = 0;
 
+
     for (int n = 0; running; ++n) {
         sounds.update();
         if (pending_signin >= 0 && loading_shown) {
@@ -1853,7 +1928,7 @@ int main(int argc, char** argv) {
                 dialog_was_open = dlg.open();
             }
         }
-        if (!dlg.open() && ui.current_name() == "workshop") { check_job(); check_complete(); }
+        if (!dlg.open() && !menu.open() && ui.current_name() == "workshop") { check_job(); check_complete(); }
         {   // While on a job, only the customer's allowed tabs work; Get A Job opens Job Help.
             const gh::Mechanic* m = mech();
             const gh::Job* j = m ? job_by_id(m->job) : nullptr;
@@ -1940,7 +2015,7 @@ int main(int argc, char** argv) {
         }
         // Time on the job: the mechanic's total and the workshop car's repair time, in whole seconds.
         Uint64 now = SDL_GetTicks();
-        if (gh::Mechanic* m = mech()) {
+        if (gh::Mechanic* m = mech(); m && !menu.open()) {  // the Esc menu pauses the clock
             time_ms += now - last_tick;
             while (time_ms >= 1000) {
                 time_ms -= 1000;
@@ -1948,7 +2023,7 @@ int main(int argc, char** argv) {
                 if (gh::OwnedCar* c = m->workshop_car(); c && ui.current_name() == "workshop") ++c->repair_time;
             }
         }
-        if (ui.current_name() == "auction" && auction.open() && !dlg.open()) {
+        if (ui.current_name() == "auction" && auction.open() && !dlg.open() && !menu.open()) {
             auction.tick(float(now - last_tick) / 1000.0f, rnd);
             if (auction.price() != auction_last_price) {  // someone on the floor bid
                 static const char* calls[] = {"bid1", "bid4", "bid6", "bid7", "bid8", "bid9", "bida", "bidd", "bide", "bidf"};
@@ -1989,7 +2064,7 @@ int main(int argc, char** argv) {
                     if (ev.button.button == SDL_BUTTON_LEFT) {
                         press(draw.window_to_view(ev.button.x, ev.button.y));
                     } else if (ev.button.button == SDL_BUTTON_RIGHT) {
-                        turning = in_view3d(draw.window_to_view(ev.button.x, ev.button.y));
+                        turning = !menu.open() && in_view3d(draw.window_to_view(ev.button.x, ev.button.y));
                     }
                     break;
                 case SDL_EVENT_MOUSE_BUTTON_UP:
@@ -2015,11 +2090,17 @@ int main(int argc, char** argv) {
                     break;
                 case SDL_EVENT_KEY_DOWN: {
                     if (SDL_GetTicks() < splash_until) { splash_until = 0; break; }
-                    if (dlg.open() && ev.key.key != SDLK_F11) {
+                    if (menu.open()) {  // the scaling, art and fullscreen keys still work over it
+                        SDL_Keycode k = ev.key.key;
+                        if (k != SDLK_F1 && k != SDLK_F2 && k != SDLK_F3 && k != SDLK_F4 && k != SDLK_F11) {
+                            menu_result(menu.key(k, settings));
+                            break;
+                        }
+                    } else if (dlg.open() && ev.key.key != SDLK_F11) {
                         dialog_answer(dlg.key(ev.key.key));
                         break;
                     }
-                    if (ui.current_name() == "editor") {  // typing into a box, Ctrl+Z, Esc leaves a list mode
+                    if (!menu.open() && ui.current_name() == "editor") {  // typing into a box, Ctrl+Z, Esc leaves a list mode
                         if (editor.typing()) { editor.key(ev.key.key); break; }
                         if (ev.key.key == SDLK_Z && (ev.key.mod & SDL_KMOD_CTRL)) { editor.undo(); break; }
                         if (ev.key.key == SDLK_ESCAPE && (editor.picker_open || editor.rel_mode != gh::CarEditor::Relation::none)) {
@@ -2032,24 +2113,18 @@ int main(int argc, char** argv) {
                     switch (ev.key.key) {
                         case SDLK_ESCAPE:  // first puts down an Air Ratchet job, else quits
                             if (shop.ratchet_on() && car_state) { shop.cancel_ratchet(*car_state); ratchet_done(); save_mech(); }
-                            else running = false;
+                            else {  // the Esc menu: Resume, Settings, Quit
+                                menu.open_menu(menu_look());
+                                sounds.play("sound/Sound16/dialog/dialog8.wav");
+                            }
                             break;
                         case SDLK_F1: scale = "sharp"; break;
                         case SDLK_F2: scale = "smooth"; break;
                         case SDLK_F3: scale = "pixel"; break;
                         case SDLK_F4: {  // upscaled or original art
                             settings.art = settings.art == "upscaled" ? "original" : "upscaled";
-                            draw.set_upscaled(settings.art == "upscaled");
-                            if (r3d.ok()) {
-                                std::string s = scene_name;
-                                scene_name = "-";
-                                set_scene(s);
-                                if (!car_list.empty()) load_car(car_list[car_index], false);
-                                lot_models.clear();
-                                if (ui.current_name() == "carlot" && mech()) lot_build_extra(mech()->lot_cars());
-                            }
+                            apply_art();
                             save_settings();
-                            SDL_Log("art: %s", settings.art.c_str());
                             break;
                         }
                         case SDLK_LEFT: case SDLK_RIGHT: case SDLK_UP: case SDLK_DOWN: {  // arrow keys turn the view
@@ -2088,8 +2163,17 @@ int main(int argc, char** argv) {
             dialog_answer(dlg.key(SDLK_RETURN));
         } else if (next_click < clicks.size()) {  // scripted clicks for checks without a mouse
             ScriptedClick c = clicks[next_click++];
-            press(c.down);
-            release(c.up);
+            if (c.key != SDLK_UNKNOWN) {
+                SDL_Event e{};
+                e.type = SDL_EVENT_KEY_DOWN;
+                e.key.key = c.key;
+                e.key.down = true;
+                e.key.windowID = SDL_GetWindowID(win);
+                SDL_PushEvent(&e);
+            } else {
+                press(c.down);
+                release(c.up);
+            }
         }
 
         draw.begin_frame();
@@ -2494,6 +2578,7 @@ int main(int argc, char** argv) {
         if (ui.current_name() == "workshop" && decal_mode == 3)
             if (const gh::DecalDef* d = gh::find_decal(decal_defs, decal_pick)) draw.draw_fit(d->image, mouse.x + 10, mouse.y + 10, 24, 24);
         dlg.draw(draw, fonts);
+        menu.draw(draw, fonts, settings);
         // The game's own pointer inside the 640x480 view; the system pointer over the side bars.
         bool in_view = mouse.x >= 0 && mouse.y >= 0 && mouse.x < gh::Draw2D::kWidth && mouse.y < gh::Draw2D::kHeight;
         if (drag_row >= 0 && car_state) {  // the part being dragged follows the pointer
@@ -2504,6 +2589,7 @@ int main(int argc, char** argv) {
         if (ui.current_name() == "workshop" && shop.wrench) pointer = "gfx/Gfx24/pointers/wrench.png";
         if (ui.current_name() == "workshop" && paint_picker) pointer = "gfx/Gfx24/pointers/paint.png";
         if (ui.current_name() == "workshop" && camera_mode) pointer = "gfx/Gfx24/pointers/camera.png";
+        if (menu.open()) pointer = "gfx/Gfx24/pointers/glove.png";
         if (in_view) draw.draw(pointer, mouse.x, mouse.y, true);
         if (in_view == cursor_shown) {
             cursor_shown = !in_view;

@@ -100,7 +100,7 @@ Options parse_options(const std::vector<std::string>& args) {
 const char* usage() {
     return "gearhead [--size WxH] [--fullscreen|--window] [--assets DIR] [--userdir DIR] [--screen NAME]\n"
            "         [--scale sharp|smooth|pixel] [--frames N] [--screenshot FILE]\n"
-           "Keys: F1/F2/F3 = sharp/smooth/pixel scaling, F11 = fullscreen, Esc = quit\n";
+           "Keys: F1/F2/F3 = sharp/smooth/pixel scaling, F11 = fullscreen, Esc = menu\n";
 }
 
 }  // namespace gh
