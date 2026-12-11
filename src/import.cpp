@@ -342,7 +342,9 @@ bool import_3ds(const std::string& path, ImportedModel& out, std::string& error)
         im.name = m.name;
         for (int k = 0; k < 3; ++k) im.color[k] = m.color[k];
         im.paint = m.name == "MultiMatPaint" || is_paint_name(m.name);
-        if (!m.map.empty()) {
+        // SpecEd's rule (3DSNotes.txt): paintable parts have the texture "tex.jpg" (its contents don't matter).
+        if (lower(u8str(u8path(m.map).filename())) == "tex.jpg") im.paint = true;
+        if (!m.map.empty() && !im.paint) {
             im.image = load_image_file(find_beside(dir, m.map));
             if (!im.image.rgba.empty()) im.color[0] = im.color[1] = im.color[2] = 1;
         }
