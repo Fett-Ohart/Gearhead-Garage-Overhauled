@@ -74,6 +74,7 @@ namespace {
 json part_json(const OwnedPart& p) {
     json j = {{"id", p.id}, {"car", p.car_id}, {"condition", p.condition}, {"wiggle", p.wiggle}};
     if (!p.bolted) j["bolted"] = false;
+    if (p.bolts_out) j["bolts_out"] = p.bolts_out;
     return j;
 }
 
@@ -84,6 +85,7 @@ OwnedPart part_from(const json& j) {
     p.condition = std::clamp(j.value("condition", 3), 0, 3);
     p.wiggle = j.value("wiggle", 0.0f);
     p.bolted = j.value("bolted", true);
+    p.bolts_out = j.value("bolts_out", uint32_t(0));
     return p;
 }
 

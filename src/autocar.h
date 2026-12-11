@@ -1,6 +1,7 @@
 // A car in play (auto.cpp in the original): which of its parts are fitted, and in what condition.
 #pragma once
 
+#include <cstdint>
 #include <functional>
 #include <string>
 #include <vector>
@@ -15,7 +16,18 @@ struct FittedPart {
     int condition = 3;   // 0 worst .. 3 best (the original's grades)
     bool bolted = true;  // bolts still in (the Impact Wrench takes them out)
     float wiggle = 0;    // price offset of this part, -0.1 .. 0.1 (0x43dde0)
+    uint32_t bolts_out = 0;  // one bit per PD_BOLT taken out with the Impact Wrench
 };
+
+// What a part is worth and what fixing it costs (0x43e03a, 0x43e151, 0x43e0bc). Prices run from the part's
+// COSTMIN (worn out) towards COSTMAX (perfect), nudged by its own wiggle.
+float part_value(const PartDef& d, int condition, float wiggle);
+float repair_cost(const PartDef& d, int condition, float wiggle);  // half of what perfect would add
+float junk_value(const PartDef& d, int condition, float wiggle);   // what the junkyard pays
+inline uint32_t all_bolts(const PartDef& d) {
+    size_t n = d.bolts.size() < 32 ? d.bolts.size() : 32;
+    return n == 32 ? 0xffffffffu : (1u << n) - 1u;
+}
 
 // Answer of a fit or removal check, like the original's result codes.
 struct FitCheck {
@@ -34,6 +46,7 @@ public:
     const std::vector<FittedPart>& fitted() const { return fitted_; }
 
     const FittedPart* find(int id) const;
+    FittedPart* find(int id) { return const_cast<FittedPart*>(static_cast<const Auto*>(this)->find(id)); }
     bool is_fitted(int id) const { return find(id) != nullptr; }
     // A fitted part sharing a mutex bit with part id (hood vs performance hood), or nullptr.
     const FittedPart* conflict(int id) const;

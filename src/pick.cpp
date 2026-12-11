@@ -37,4 +37,16 @@ int pick_part(const Model& model, const Mat4& place, const Camera& cam, float as
     return best;
 }
 
+bool project_point(const Mat4& place, const Camera& cam, float aspect, Vec3 p, float& ndc_x, float& ndc_y) {
+    Vec3 eye = cam.eye();
+    Vec3 f = normalize(cam.target - eye), s = normalize(cross(f, {0, 1, 0})), u = cross(s, f);
+    float t = std::tan(cam.fov_y * 0.5f);
+    Vec3 rel = place.point(p) - eye;
+    float z = dot(rel, f);
+    if (z <= 1e-4f) return false;
+    ndc_x = dot(rel, s) / (z * t * aspect);
+    ndc_y = dot(rel, u) / (z * t);
+    return true;
+}
+
 }  // namespace gh

@@ -29,9 +29,14 @@ bool Workshop::click_part(Auto& car, int part_id) {
         status = d->name;
         return false;
     }
+    if (wrench) return false;  // the wrench works on bolts (click_bolt)
     FitCheck c = car.can_remove(part_id);
     if (!c) {
         status = "Remove first: " + names(car, c.parts);
+        return false;
+    }
+    if (bolted_in(car, *f)) {
+        status = "Bolted on: " + d->name;
         return false;
     }
     FittedPart taken = *f;
@@ -54,7 +59,8 @@ bool Workshop::click_bin(Auto& car, int row) {
         else status = d->name + " is already on";
         return false;
     }
-    car.attach(p.id, p.condition);
+    car.attach(p.id, p.condition, p.wiggle);
+    if (FittedPart* on = car.find(p.id)) on->bolts_out = all_bolts(*d);  // goes on loose; the wrench bolts it in
     bin.erase(bin.begin() + i);
     scroll(0);
     status = "Fitted " + d->name;
@@ -64,6 +70,44 @@ bool Workshop::click_bin(Auto& car, int row) {
 void Workshop::scroll(int rows) {
     int max_scroll = std::max(0, int(bin.size()) - kBinRows);
     bin_scroll = std::clamp(bin_scroll + rows, 0, max_scroll);
+}
+
+bool Workshop::bolted_in(const Auto& car, const FittedPart& f) {
+    const PartDef* d = car.def().part(f.id);
+    return d && !d->bolts.empty() && (f.bolts_out & all_bolts(*d)) != all_bolts(*d);
+}
+
+bool Workshop::click_bolt(Auto& car, int part_id, int bolt) {
+    FittedPart* f = car.find(part_id);
+    const PartDef* d = car.def().part(part_id);
+    if (!f || !d || bolt < 0 || bolt >= int(d->bolts.size()) || bolt >= 32) return false;
+    f->bolts_out ^= 1u << bolt;
+    f->bolted = bolted_in(car, *f);
+    int left = 0;
+    for (size_t b = 0; b < d->bolts.size() && b < 32; ++b) left += (f->bolts_out >> b) & 1u ? 0 : 1;
+    status = d->name + ": " + std::to_string(left) + " of " + std::to_string(d->bolts.size()) + " bolts in";
+    return true;
+}
+
+std::optional<FittedPart> Workshop::take_from_bin(int row) {
+    int i = bin_scroll + row;
+    if (row < 0 || i < 0 || i >= int(bin.size())) return std::nullopt;
+    FittedPart p = bin[size_t(i)];
+    bin.erase(bin.begin() + i);
+    scroll(0);
+    return p;
+}
+
+FittedPart* Workshop::bin_part(int row) {
+    int i = bin_scroll + row;
+    if (row < 0 || i < 0 || i >= int(bin.size())) return nullptr;
+    return &bin[size_t(i)];
+}
+
+const float* Workshop::condition_color(int condition) {
+    static const float colors[4][4] = {{0.85f, 0.12f, 0.1f, 1}, {0.95f, 0.5f, 0.1f, 1}, {0.95f, 0.85f, 0.15f, 1},
+                                       {0.2f, 0.8f, 0.25f, 1}};
+    return colors[condition < 0 ? 0 : condition > 3 ? 3 : condition];
 }
 
 std::string Workshop::bin_label(const Auto& car, int row) const {

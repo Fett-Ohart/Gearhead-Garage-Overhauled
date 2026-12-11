@@ -15,4 +15,7 @@ namespace gh {
 int pick_part(const Model& model, const Mat4& place, const Camera& cam, float aspect, float ndc_x, float ndc_y,
               const std::function<bool(const DrawPart&)>& usable);
 
+// Where a point (car space) shows in the 3D view: ndc -1..1 like pick_part. False when behind the camera.
+bool project_point(const Mat4& place, const Camera& cam, float aspect, Vec3 p, float& ndc_x, float& ndc_y);
+
 }  // namespace gh

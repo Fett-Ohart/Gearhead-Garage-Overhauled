@@ -1,3 +1,4 @@
+#include <cmath>
 #include "font.h"
 #include "workshop.h"
 
@@ -62,7 +63,15 @@ TEST(workshop_engine_strip_and_rebuild) {
         bool any = false;
         std::vector<int> ids;
         for (const auto& f : a.fitted()) if (d.part(f.id)->region == gh::Region::engine) ids.push_back(f.id);
-        for (int id : ids) if (w.click_part(a, id)) any = true;
+        for (int id : ids) {
+            // Unbolt with the wrench first, then take it off.
+            const gh::PartDef* pd = d.part(id);
+            w.wrench = true;
+            for (size_t b = 0; b < pd->bolts.size(); ++b)
+                if (!((a.find(id)->bolts_out >> b) & 1u)) w.click_bolt(a, id, int(b));
+            w.wrench = false;
+            if (w.click_part(a, id)) any = true;
+        }
         if (!any) break;
     }
     size_t left = 0;
@@ -72,7 +81,60 @@ TEST(workshop_engine_strip_and_rebuild) {
     for (int pass = 0; pass < 50 && !w.bin.empty(); ++pass)
         for (int r = int(w.bin.size()) - 1; r >= 0; --r) { w.bin_scroll = 0; w.click_bin(a, r); }
     CHECK(w.bin.empty());
+    // Parts go back on loose: their bolts are out until the wrench puts them in.
+    int loose = 0;
+    for (const auto& f : a.fitted()) loose += gh::Workshop::bolted_in(a, f) ? 0 : (d.part(f.id)->bolts.empty() ? 0 : 1);
+    CHECK(loose > 0);
     // Scrolling stays inside the bin.
     w.scroll(5);
     CHECK(w.bin_scroll == 0);
+}
+
+TEST(workshop_bolts_and_prices) {
+    gh::CarDef d;
+    if (!load_def("Mustang", d)) { CHECK(false); return; }
+    gh::Auto a(d);
+    a.fill_stock();
+    gh::Workshop w;
+    const gh::PartDef* crank = d.part(4);
+    CHECK(crank && crank->bolts.size() == 3);
+    // Find a part with bolts that nothing sits on.
+    int id = -1;
+    for (const auto& f : a.fitted()) {
+        const gh::PartDef* pd = d.part(f.id);
+        if (pd->bolts.size() >= 2 && a.can_remove(f.id)) { id = f.id; break; }
+    }
+    CHECK(id >= 0);
+    if (id < 0) return;
+    const gh::PartDef* pd = d.part(id);
+    w.tab = int(pd->region);
+    CHECK(!w.click_part(a, id) && w.status.rfind("Bolted on: ", 0) == 0);
+    w.wrench = true;
+    CHECK(!w.click_part(a, id));              // the wrench doesn't pull parts
+    CHECK(w.click_bolt(a, id, 0));
+    CHECK(gh::Workshop::bolted_in(a, *a.find(id)));  // one bolt out is not enough
+    for (size_t b = 1; b < pd->bolts.size(); ++b) w.click_bolt(a, id, int(b));
+    CHECK(!gh::Workshop::bolted_in(a, *a.find(id)));
+    CHECK(w.click_bolt(a, id, 0));            // and back in again
+    CHECK(gh::Workshop::bolted_in(a, *a.find(id)));
+    w.click_bolt(a, id, 0);
+    CHECK(!w.click_bolt(a, id, 99));
+    w.wrench = false;
+    CHECK(w.click_part(a, id));
+    // Prices (0x43e03a / 0x43e151 / 0x43e0bc).
+    gh::PartDef p;
+    p.cost_min = 10;
+    p.cost_max = 100;
+    CHECK(gh::part_value(p, 0, 0) == 0);
+    CHECK(std::fabs(gh::part_value(p, 3, 0) - 100) < 0.01f);
+    CHECK(std::fabs(gh::part_value(p, 3, 0.1f) - 109) < 0.01f);
+    CHECK(std::fabs(gh::repair_cost(p, 1, 0) - 30) < 0.01f);   // value 40 -> (100-40)/2
+    CHECK(gh::repair_cost(p, 3, 0.1f) == 0);                 // never negative
+    CHECK(std::fabs(gh::junk_value(p, 3, 0) - 70) < 0.01f);    // two thirds of the way up
+    CHECK(std::fabs(gh::junk_value(p, 0, 0) - 10) < 0.01f);    // a wreck still fetches COSTMIN
+    // Taking from the bin.
+    CHECK(w.bin.size() == 1 && w.bin_part(0) && !w.bin_part(1));
+    auto taken = w.take_from_bin(0);
+    CHECK(taken && taken->id == id && w.bin.empty() && !w.take_from_bin(0));
+    CHECK(gh::Workshop::condition_color(0)[0] > 0.5f && gh::Workshop::condition_color(3)[1] > 0.5f);
 }

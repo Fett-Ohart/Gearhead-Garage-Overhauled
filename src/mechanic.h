@@ -21,6 +21,7 @@ struct OwnedPart {
     int condition = 3;    // PART_CONDITION: 0 worst .. 3 best
     float wiggle = 0;     // PART_VALUEWIGGLE: this part's price offset (about -0.1 .. 0.1)
     bool bolted = true;   // bolts in (only for parts on a car)
+    uint32_t bolts_out = 0;  // bolts taken out, one bit per PD_BOLT (only for parts on a car)
 };
 
 // Spare parts kept for one car model (PBANK_).

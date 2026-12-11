@@ -256,9 +256,14 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
             SDL_BindGPUFragmentSamplers(pass, 0, &sb, 1);
             FragUniforms fu{};
             const float* c = (p.paint && it.paint[3] > 0) ? it.paint : p.color;
+            bool use_tex = tex != white_;
+            if (it.tints) {
+                auto t = it.tints->find(p.node);
+                if (t != it.tints->end()) { c = t->second.data(); use_tex = false; }
+            }
             std::memcpy(fu.color, c, sizeof fu.color);
             fu.light_dir[0] = light.x; fu.light_dir[1] = light.y; fu.light_dir[2] = light.z;
-            fu.light_dir[3] = tex == white_ ? 0.f : 1.f;
+            fu.light_dir[3] = use_tex ? 1.f : 0.f;
             fu.camera_pos[0] = eye.x; fu.camera_pos[1] = eye.y; fu.camera_pos[2] = eye.z;
             SDL_PushGPUFragmentUniformData(cmd, 0, &fu, sizeof fu);
             SDL_DrawGPUPrimitives(pass, p.count, 1, p.first, 0);

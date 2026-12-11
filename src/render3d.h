@@ -3,6 +3,8 @@
 #pragma once
 #include <SDL3/SDL.h>
 
+#include <array>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -33,6 +35,8 @@ public:
         bool show_open = false;         // draw opened panels instead of closed ones
         // When set: the parts to leave out (nodes of parts not fitted), instead of the open/custom guess.
         const std::vector<std::string>* hidden_nodes = nullptr;
+        // When set: parts drawn in a flat colour instead of their own (Show Condition), by node name.
+        const std::map<std::string, std::array<float, 4>>* tints = nullptr;
     };
     // Draws the items into a w x h texture (made or resized as needed) and returns it as an SDL texture
     // for the 2D layer, or nullptr on failure.

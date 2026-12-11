@@ -136,4 +136,21 @@ std::vector<std::string> Auto::hidden_nodes() const {
     return out;
 }
 
+float part_value(const PartDef& d, int condition, float wiggle) {
+    if (condition <= 0) return 0;
+    float v = (float(condition) / 3.0f) * (d.cost_max - d.cost_min) * (1.0f + wiggle) + d.cost_min;
+    return v < 0 ? 0 : v;
+}
+
+float repair_cost(const PartDef& d, int condition, float wiggle) {
+    float c = (d.cost_max - part_value(d, condition, wiggle)) * 0.5f;
+    return c < 0 ? 0 : c;
+}
+
+float junk_value(const PartDef& d, int condition, float wiggle) {
+    float top = (d.cost_max - d.cost_min) * (2.0f / 3.0f) + d.cost_min;
+    float v = (float(condition) / 3.0f) * (top - d.cost_min) * (1.0f + wiggle) + d.cost_min;
+    return v < 0 ? 0 : v;
+}
+
 }  // namespace gh
