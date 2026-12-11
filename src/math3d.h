@@ -46,6 +46,16 @@ inline Mat4 translate(Vec3 t) {
     return r;
 }
 
+// Rotation by angle (radians) about a unit axis through the origin.
+inline Mat4 rotate(Vec3 a, float angle) {
+    float c = std::cos(angle), s = std::sin(angle), t = 1 - c;
+    Mat4 r;
+    r.at(0, 0) = t * a.x * a.x + c;       r.at(0, 1) = t * a.x * a.y - s * a.z; r.at(0, 2) = t * a.x * a.z + s * a.y;
+    r.at(1, 0) = t * a.x * a.y + s * a.z; r.at(1, 1) = t * a.y * a.y + c;       r.at(1, 2) = t * a.y * a.z - s * a.x;
+    r.at(2, 0) = t * a.x * a.z - s * a.y; r.at(2, 1) = t * a.y * a.z + s * a.x; r.at(2, 2) = t * a.z * a.z + c;
+    return r;
+}
+
 // Right-handed look-at view matrix.
 inline Mat4 look_at(Vec3 eye, Vec3 target, Vec3 up) {
     Vec3 f = normalize(target - eye), s = normalize(cross(f, up)), u = cross(s, f);

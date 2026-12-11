@@ -102,6 +102,8 @@ bool load_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, 
                 part.node = node.value("name", "");
                 part.photo_model = part.node == "model";
                 part.open_state = std::find(open_nodes.begin(), open_nodes.end(), part.node) != open_nodes.end();
+                part.pivot = m.point({0, 0, 0});
+                part.axis = normalize(m.direction({0, 0, 1}));
                 part.first = uint32_t(out.vertices.size());
                 part.count = uint32_t(n);
                 if (prim.contains("material")) {

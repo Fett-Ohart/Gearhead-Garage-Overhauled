@@ -116,7 +116,8 @@ void setup_job_car(const Job& job, Auto& car) {
         if (r.type == 1) {
             for (const auto& f : car.fitted()) {
                 const PartDef* d = car.def().part(f.id);
-                if (d && (r.subject == 0 || int(d->region) == r.subject)) car.find(f.id)->condition = std::clamp(r.condition, 0, 3);
+                // Accessories (PD_SPECIAL 4) and custom parts are left alone, like the original (0x40a5xx).
+                if (d && d->special != 4 && !d->custom && (r.subject == 0 || int(d->region) == r.subject)) car.find(f.id)->condition = std::clamp(r.condition, 0, 3);
             }
         }
     }
@@ -146,16 +147,14 @@ EngineStart engine_start(const Auto& car) {
 }
 
 bool car_complete(const Auto& car, int region) {
+    // Like the original (0x443dc7): complete unless some stock part of the region is missing AND could be
+    // fitted right now (can_attach, 0x4431cc). Parts that can't go on (an alternative is fitted, or they only
+    // fit on a custom part that isn't there, like monster wheels on monster axles) don't count.
     const CarDef& def = car.def();
     for (const auto& p : def.parts) {
         if (p.custom || (region != 0 && int(p.region) != region)) continue;
         if (car.is_fitted(p.id)) continue;
-        bool alt = false;
-        for (const auto& f : car.fitted()) {
-            const PartDef* d = def.part(f.id);
-            if (d && p.mutex && (d->mutex & p.mutex)) { alt = true; break; }
-        }
-        if (!alt) return false;
+        if (car.can_attach(p.id)) return false;
     }
     return true;
 }

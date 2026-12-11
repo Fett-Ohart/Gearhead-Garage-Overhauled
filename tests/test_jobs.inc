@@ -163,3 +163,37 @@ TEST(start_engine) {
     a.set_fitted(parts);
     CHECK(gh::engine_start(a) == gh::EngineStart::false_start);  // engine not complete
 }
+
+TEST(random_jobs_every_car_finishable) {
+    // Endless jobs after the story: every official car gets random jobs, and a car put back to perfect stock
+    // always finishes them.
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::CommentBook book;
+    CHECK(gh::load_comments(p, book));
+    uint32_t seed = 777;
+    auto rnd = [&] { seed = seed * 1664525u + 1013904223u; return float(seed >> 8) / 16777216.0f; };
+    for (const auto& info : gh::list_cars(p)) {
+        gh::CarDef d;
+        std::string err;
+        CHECK(gh::load_cardef(p, info.folder, d, err));
+        int made = 0, finished = 0;
+        for (int i = 0; i < 40; ++i) {
+            auto j = gh::make_random_job(book, d, rnd);
+            if (!j) continue;
+            ++made;
+            gh::Auto a(d);
+            gh::setup_job_car(*j, a);
+            a.fill_stock(3);
+            if (gh::job_done(*j, a)) ++finished;
+        }
+        if (made < 35 || finished != made) SDL_Log("random jobs on %s: %d made, %d finished", info.folder.c_str(), made, finished);
+        CHECK(made >= 35 && finished == made);
+    }
+}
+
+TEST(rotate_matrix) {
+    gh::Mat4 r = gh::rotate({0, 0, 1}, 1.5707963f);
+    gh::Vec3 v = r.point({1, 0, 0});
+    CHECK(std::fabs(v.x) < 1e-5f && std::fabs(v.y - 1) < 1e-5f && std::fabs(v.z) < 1e-5f);
+}

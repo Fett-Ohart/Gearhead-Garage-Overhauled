@@ -256,6 +256,15 @@ int main(int argc, char** argv) {
         if (car_state && shop.tab != 0 && ui.current_name() == "workshop")
             for (const auto& f : car_state->fitted())
                 if (const gh::PartDef* d = car_def.part(f.id); d && int(d->region) != shop.tab) car_hidden.push_back(d->mesh);
+        // Non-part meshes ("#0..", "$0..", "^0..": frames and bare bones) show only in their own region's mode
+        // (SpecEd's 3DSNotes.txt).
+        if (car_state && shop.tab != 0 && ui.current_name() == "workshop") {
+            static const char prefix[4] = {0, '#', '$', '^'};
+            for (const auto& dp : car.parts)
+                if (dp.node.size() >= 2 && dp.node[1] == '0' && (dp.node[0] == '#' || dp.node[0] == '$' || dp.node[0] == '^') &&
+                    dp.node[0] != prefix[std::clamp(shop.tab, 1, 3)])
+                    car_hidden.push_back(dp.node);
+        }
     };
     // fresh: a new car (new paint, all stock parts, empty bin); false keeps them (art reload).
     auto load_car = [&](const std::string& folder, bool fresh = true) {
@@ -1579,12 +1588,17 @@ int main(int argc, char** argv) {
                     }
                 items[0].tints = &cond_tints;
             }
-            // Engine running: its parts shake (0x44409c), drawn as a second copy of the car showing only them.
+            // Engine running: its parts shake (0x44409c), drawn as a second copy of the car showing only them;
+            // "spinner" parts (PD_SPECIAL 3: crankshaft, flywheel, fan...) also turn about their own z axis.
             std::vector<std::string> engine_hidden, others_hidden;
+            std::vector<std::vector<std::string>> spin_hidden;
             if (SDL_GetTicks() < engine_until && car_state && ui.current_name() == "workshop") {
-                std::vector<std::string> engine_nodes;
+                std::vector<std::string> engine_nodes, spinners;
                 for (const auto& f : car_state->fitted())
-                    if (const gh::PartDef* d = car_def.part(f.id); d && d->region == gh::Region::engine) engine_nodes.push_back(d->mesh);
+                    if (const gh::PartDef* d = car_def.part(f.id); d && d->region == gh::Region::engine) {
+                        engine_nodes.push_back(d->mesh);
+                        if (d->special == 3) spinners.push_back(d->mesh);
+                    }
                 others_hidden = car_hidden;
                 for (const auto& dp : car.parts) {
                     bool eng = std::find(engine_nodes.begin(), engine_nodes.end(), dp.node) != engine_nodes.end();
@@ -1596,8 +1610,23 @@ int main(int argc, char** argv) {
                 items[0].hidden_nodes = &others_hidden;
                 float a = car.radius() * 0.006f;
                 shake.transform = car_place * gh::translate({(SDL_randf() - 0.5f) * a, (SDL_randf() - 0.5f) * a, (SDL_randf() - 0.5f) * a});
+                for (const auto& s : spinners) engine_hidden.push_back(s);
                 shake.hidden_nodes = &engine_hidden;
                 items.push_back(shake);
+                float turn = float(SDL_GetTicks() % 100000) * 0.001f * 0.6283185f * 30.0f;  // 36 degrees a frame at 30 fps
+                spin_hidden.reserve(spinners.size());
+                for (const auto& s : spinners) {
+                    const gh::DrawPart* dp = nullptr;
+                    for (const auto& p : car.parts) if (p.node == s) { dp = &p; break; }
+                    if (!dp) continue;
+                    spin_hidden.emplace_back();
+                    for (const auto& p : car.parts) if (p.node != s) spin_hidden.back().push_back(p.node);
+                    gh::Renderer3D::Item spin = shake;
+                    spin.transform = shake.transform * gh::translate(dp->pivot) * gh::rotate(dp->axis, turn) *
+                                     gh::translate(dp->pivot * -1.0f);
+                    spin.hidden_nodes = &spin_hidden.back();
+                    items.push_back(spin);
+                }
             }
             if (scene_gpu) {
                 items.emplace_back();
