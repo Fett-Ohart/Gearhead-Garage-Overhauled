@@ -31,5 +31,7 @@ struct Settings {
 
 std::string find_userdir(const std::string& override_dir);  // creates it if needed; "" on failure
 std::string find_assets(const std::string& override_dir);   // first folder holding a built asset pack
+// Camera photos: dir/000.png, 001.png ... the first that doesn't exist yet (0x40d626 tries 0..999); "" if all taken.
+std::string free_snapshot_name(const std::string& dir);
 
 }  // namespace gh

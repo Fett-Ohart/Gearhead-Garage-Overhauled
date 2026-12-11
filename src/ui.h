@@ -21,6 +21,7 @@ struct Button {
     std::vector<std::string> images;  // image buttons: up, down, disabled
     std::string sound;              // its own click sound; empty = the screen set's click_sound
     bool disabled = false;
+    bool hidden = false;            // not drawn and not clickable (tools that don't apply to this tab)
     bool selected = false;          // for buttons in a group (tabs): the chosen one stays down
 };
 

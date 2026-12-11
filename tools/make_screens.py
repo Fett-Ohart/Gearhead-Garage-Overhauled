@@ -124,6 +124,12 @@ for row in range(10):
         'images': [img('Overlays/SignIn/DeleteUP.tga'), img('Overlays/SignIn/DeleteDN.tga'), img('Overlays/SignIn/DeleteDIS.tga')],
         'source': 'FUN_004318d7 this+0xd0'})
 
+# Camera (FUN_0041cb1f param_1+0x200): an image button in Body Paint's place (same rect), shown on the
+# Complete tab instead of Body Paint. The engine shows / hides the tool buttons per tab (FUN_0041cd57).
+screens['workshop']['buttons'].append({'id': 'camera', 'label': 'Camera', 'action': 'camera', 'pos': [401, 165],
+    'images': [img('Overlays/CameraUP.tga'), img('Overlays/CameraDN.tga'), img('Overlays/CameraUP.tga')],
+    'source': 'FUN_0041cb1f param_1+0x200'})
+
 # Buttons with their own click sound instead of the default button10 (the sound member, button + 0x28, set
 # in the screen's set-up function: FUN_004154d0 view tabs, FUN_00414006 / FUN_0041cb1f workshop, FUN_00423713 /
 # FUN_0042230a catalog).
@@ -135,6 +141,8 @@ BUTTON_SOUNDS = {
     ('workshop', 'view_running_gear'): S + 'klunk/klunk13.wav',
     ('workshop', 'show_condition'): S + 'misc/condition1.wav',
     ('workshop', 'impact_wrench'): S + 'misc/condition2.wav',
+    ('workshop', 'body_paint'): S + 'misc/condition2.wav',
+    ('workshop', 'camera'): S + 'misc/condition2.wav',
     ('workshop', 'catalog'): S + 'catalog/catalog13.wav',
     ('catalog', 'tab_engine'): S + 'catalog/catalog9.wav',
     ('catalog', 'tab_body'): S + 'catalog/catalog9.wav',

@@ -399,10 +399,22 @@ int main(int argc, char** argv) {
     bool fixed_pointer = opt.pointer_x >= 0;
     if (fixed_pointer) mouse = SDL_FPoint{opt.pointer_x, opt.pointer_y};
     std::vector<ScriptedClick> clicks = parse_clicks(opt.clicks);
+    // Loading screens (0x4696a1): Splash\Loading1 while the game starts, with gamego.wav and music loop2 (a
+    // click or key moves on; not in scripted runs); Splash\Loading2 while a mechanic's workshop loads.
+    // Before it, the Mekada logo centred on black as the display starts (0x46b10c "MVM Logo").
+    const bool startup = opt.screen.empty() && opt.clicks.empty();
+    Uint64 logo_until = startup ? SDL_GetTicks() + 1200 : 0;
+    Uint64 splash_until = startup ? SDL_GetTicks() + 1200 + 2500 : 0;
+    bool splash_sounds = false;
+    int pending_signin = -1;
+    bool loading_shown = false;
     size_t next_click = 0;
 
     bool running = true;
     bool show_photo_model = false;  // "Model in Photo" in the workshop
+    bool camera_mode = false;       // Camera tool: a click in the 3D view takes a photo (0x40d172)
+    bool photo_pending = false;     // take the photo at this frame's 3D draw
+    Uint64 flash_until = 0;         // white flash after a photo
     bool paint_picker = false;      // Body Paint: the colour chart is open over the 3D view
     int brush = 1;                  // 0 small, 1 medium, 2 large, 3 a whole part, 4 the whole car
     bool spraying = false;          // left button held on the car with Body Paint open
@@ -450,6 +462,11 @@ int main(int argc, char** argv) {
     };
     auto click_3d = [&](SDL_FPoint p) {
         if (!car_state || ui.current_name() != "workshop" || !in_view3d(p)) return;
+        if (camera_mode) {
+            sounds.play("sound/Sound16/misc/camera.wav");
+            photo_pending = true;
+            return;
+        }
         if (shop.wrench) {
             // Original 0x41f8dd: ratchet24 for a bolt coming out, ratchet23 going in, air7 when the wrench
             // spins on nothing.
@@ -1158,12 +1175,18 @@ int main(int argc, char** argv) {
         } else if (action == "impact_wrench") {
             shop.wrench = !shop.wrench;
             paint_picker = false;
+            camera_mode = false;
         } else if (action == "show_condition") {
             shop.show_condition = !shop.show_condition;
             sounds.play(shop.show_condition ? "sound/Sound16/misc/condition1.wav" : "sound/Sound16/misc/condition2.wav");
         } else if (action == "body_paint") {
             paint_picker = !paint_picker && car_state != nullptr;
             shop.wrench = false;
+            camera_mode = false;
+        } else if (action == "camera") {
+            camera_mode = !camera_mode && car_state != nullptr;
+            shop.wrench = false;
+            paint_picker = false;
         } else if (action == "model_in_photo") {
             show_photo_model = !show_photo_model;
         } else if ((action == "next_car" || action == "prev_car") && r3d.ok() && !car_list.empty()) {
@@ -1190,7 +1213,7 @@ int main(int argc, char** argv) {
         lot_answer(purpose, button);
         int slot = signin.answer(dlg, button);
         signin.update_buttons(ui);
-        if (slot >= 0) sign_in(slot);
+        if (slot >= 0) pending_signin = slot;  // after one frame of the loading screen
         if (!dlg.open() && !later.empty()) {
             dlg = std::move(later.front());
             later.erase(later.begin());
@@ -1300,6 +1323,7 @@ int main(int argc, char** argv) {
         return true;
     };
     auto press = [&](SDL_FPoint p) {
+        if (SDL_GetTicks() < splash_until) { splash_until = 0; return; }  // a click ends the loading screen
         if (dlg.open()) { dlg.mouse_down(p.x, p.y); return; }
         ui.mouse_down(p.x, p.y);
         drag_row = bin_row_at(p);
@@ -1406,7 +1430,7 @@ int main(int argc, char** argv) {
             click_bin(p);
             if (ui.current_name() == "signin") {
                 int r = signin.row_at(p.x, p.y);
-                if (r >= 0) { sounds.play(ui.click_sound()); sign_in(r); }
+                if (r >= 0) { sounds.play(ui.click_sound()); pending_signin = r; }
             }
         }
         act(a);
@@ -1423,12 +1447,17 @@ int main(int argc, char** argv) {
 
     for (int n = 0; running; ++n) {
         sounds.update();
+        if (pending_signin >= 0 && loading_shown) {
+            sign_in(pending_signin);
+            pending_signin = -1;
+            loading_shown = false;
+        }
         {   // Screen sounds: the car lot's field with crows and passing cars (0x42880b / 0x428b94), the
             // auction crowd (0x423b6d); a pop-up box opening and closing (dialog8 / dialog9, 0x45a04a).
             static const char* kField = "sound/Sound16/ambient/field1.wav";
             static const char* kChatter = "sound/Sound16/misc/chatter.wav";
             const std::string& now_screen = ui.current_name();
-            if (now_screen != ambient_screen) {
+            if (now_screen != ambient_screen && SDL_GetTicks() >= splash_until) {
                 if (now_screen == "signin") sounds.music("sound/Sound16/music/loop1.wav", true);
                 else if (now_screen == "credits") sounds.music("sound/Sound16/music/loop4.wav", true);
                 else if (now_screen == "workshop") sounds.stop_music();
@@ -1466,6 +1495,28 @@ int main(int argc, char** argv) {
             const char* tabs[4] = {"view_complete", "view_engine", "view_body", "view_running_gear"};
             for (int t = 0; t < 4; ++t)
                 if (gh::Button* b = ui.find(tabs[t])) b->disabled = j && !j->legal[size_t(t)];
+        }
+        if (ui.current_name() == "workshop") {
+            // Tool buttons per tab (0x41cd57): Complete has the wrench, Camera, Model in Photo (only for cars with
+            // a model) and Start Engine; Engine the wrench and Start Engine; Body the wrench and Body Paint;
+            // Running Gear the wrench. No car, no tools.
+            bool has_car = car_state != nullptr;
+            bool has_model = std::any_of(car.parts.begin(), car.parts.end(), [](const gh::DrawPart& d) { return d.photo_model; });
+            int t = shop.tab;
+            auto show_tool = [&](const char* id, bool on) { if (gh::Button* b = ui.find(id)) b->hidden = !(has_car && on); };
+            show_tool("impact_wrench", true);
+            show_tool("camera", t == 0);
+            show_tool("model_in_photo", t == 0 && has_model);
+            show_tool("start_engine", t == 0 || t == 1);
+            show_tool("body_paint", t == 2);
+            if (gh::Button* b = ui.find("model_in_photo")) b->selected = show_photo_model;
+            if (gh::Button* b = ui.find("impact_wrench")) b->selected = shop.wrench;
+            if (gh::Button* b = ui.find("body_paint")) b->selected = paint_picker;
+            if (gh::Button* b = ui.find("camera")) b->selected = camera_mode;
+            // A tool whose button went away is put down.
+            if (!has_car || t != 0) camera_mode = false;
+            if (!has_car || t != 2) paint_picker = false;
+            if (!has_car) shop.wrench = false;
         }
         // Typing only while a box asks for it.
         bool want_text = dlg.open() && dlg.purpose().rfind("new:", 0) == 0;
@@ -1544,6 +1595,7 @@ int main(int argc, char** argv) {
                     if (dlg.open()) dlg.type(ev.text.text);
                     break;
                 case SDL_EVENT_KEY_DOWN: {
+                    if (SDL_GetTicks() < splash_until) { splash_until = 0; break; }
                     if (dlg.open() && ev.key.key != SDLK_F11) {
                         dialog_answer(dlg.key(ev.key.key));
                         break;
@@ -1603,6 +1655,26 @@ int main(int argc, char** argv) {
         }
 
         draw.begin_frame();
+        if (SDL_GetTicks() < splash_until || pending_signin >= 0) {
+            if (SDL_GetTicks() < logo_until && pending_signin < 0) {
+                SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
+                SDL_RenderClear(ren);
+                draw.draw("gfx/Gfx24/splash/mekada.png", 320 - 77 / 2.0f, 240 - 128 / 2.0f);
+            } else {
+                if (SDL_GetTicks() < splash_until && !splash_sounds) {
+                    splash_sounds = true;
+                    sounds.play("sound/Sound16/misc/gamego.wav");
+                    sounds.music("sound/Sound16/music/loop2.wav", true);
+                }
+                draw.draw(SDL_GetTicks() < splash_until ? "gfx/Gfx24/splash/loading1.png" : "gfx/Gfx24/splash/loading2.png", 0, 0);
+            }
+            if (pending_signin >= 0) loading_shown = true;
+            bool last = opt.frames && n + 1 >= opt.frames;
+            if (last && !opt.screenshot.empty()) rc = save_screenshot(ren, opt.screenshot) ? 0 : 1;
+            SDL_RenderPresent(ren);
+            if (last) running = false;
+            continue;
+        }
         ui.draw(draw);
         const SDL_Rect& v3 = ui.current().view3d;
         const bool in_yard = ui.current_name() == "junkyard";
@@ -1693,6 +1765,44 @@ int main(int argc, char** argv) {
                 SDL_FRect dst{float(v3.x), float(v3.y), float(v3.w), float(v3.h)};
                 SDL_RenderTexture(ren, t, nullptr, &dst);
             }
+            // Camera (0x40d172): the car drawn over the whole 640x480 frame, the Mekada logo at 5,5, saved under
+            // SnapShots/<mechanic>/NNN (first free number below 1000), then a white flash.
+            if (photo_pending && ui.current_name() == "workshop") {
+                photo_pending = false;
+                flash_until = SDL_GetTicks() + 250;
+                float k = std::max(1.0f, scale);
+                int pw = int(std::lround(640 * k)), ph = int(std::lround(480 * k));
+                SDL_Texture* shot = r3d.draw(pw, ph, cam, items, bg, nullptr);
+                SDL_Texture* frame = shot ? SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET, pw, ph) : nullptr;
+                if (frame) {
+                    SDL_Texture* before = SDL_GetRenderTarget(ren);
+                    SDL_SetRenderTarget(ren, frame);
+                    SDL_RenderTexture(ren, shot, nullptr, nullptr);
+                    if (SDL_Texture* logo = draw.image("gfx/Gfx24/overlays/mekadalogo.png")) {
+                        SDL_FRect at{5 * k, 5 * k, 128 * k, 213 * k};
+                        SDL_RenderTexture(ren, logo, nullptr, &at);
+                    }
+                    SDL_Surface* pix = SDL_RenderReadPixels(ren, nullptr);
+                    SDL_SetRenderTarget(ren, before);
+                    SDL_DestroyTexture(frame);
+                    std::string who = mech() ? mech()->name : "Shots";
+                    for (char& c : who) if (c == '/' || c == '\\' || c == ':' || c == '.') c = '_';
+                    std::filesystem::path dir = std::filesystem::path(userdir.empty() ? "." : userdir) / "SnapShots" / who;
+                    std::error_code ec;
+                    std::filesystem::create_directories(dir, ec);
+                    std::string file = gh::free_snapshot_name(dir.string());
+                    if (pix && !file.empty() && SDL_SavePNG(pix, file.c_str())) SDL_Log("photo saved: %s", file.c_str());
+                    else SDL_Log("photo not saved: %s", SDL_GetError());
+                    if (pix) SDL_DestroySurface(pix);
+                }
+            }
+        }
+        if (SDL_GetTicks() < flash_until) {  // the camera's flash
+            float a = float(flash_until - SDL_GetTicks()) / 250.0f;
+            SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
+            SDL_SetRenderDrawColor(ren, 255, 255, 255, Uint8(std::clamp(a, 0.0f, 1.0f) * 255));
+            SDL_FRect all{0, 0, 640, 480};
+            SDL_RenderFillRect(ren, &all);
         }
         if (in_yard && mech() && car_state) {
             auto list = yard_list();
@@ -1734,6 +1844,11 @@ int main(int argc, char** argv) {
             float ax = float(av.x + av.w - 92);
             if (mech() && job_by_id(mech()->job)) ax = job_tab.x - 96;  // beside the Job Help tab, not over it
             draw.draw(std::string("gfx/Gfx24/overlays/") + assem[std::clamp(worst - 1, 0, 2)] + ".png", ax, float(av.y) + 4);
+        }
+        if (ui.current_name() == "workshop" && car_state) {
+            // "Use arrow keys to rotate view" in the view's top left corner, always on (0x410563, black see-through).
+            const SDL_Rect& uv = ui.current().view3d;
+            draw.draw("gfx/Gfx24/overlays/usekeys.png", float(uv.x), float(uv.y), true);
         }
         if (ui.current_name() == "workshop" && car_state) {
             // Impact Wrench: a dot on every bolt (bright = in, dark = out), the "BOLT" pointer on the nearest.
@@ -1845,6 +1960,13 @@ int main(int argc, char** argv) {
             std::string line = lot.empty() ? "Your Car Lot is empty." : car_def.name + "   " + std::to_string(lot_pos + 1) +
                                " of " + std::to_string(lot.size());
             font_std.draw(draw, font_std.fit(line, v3.w - 16), float(v3.x) + 8, float(v3.y) + 6);
+            // The car arrow along the view's bottom edge, under the car on show (0x42acc9).
+            float nx = 0, ny = 0;
+            if (!lot.empty() && car_gpu && v3.w > 0 &&
+                gh::project_point(car_place, cam, float(v3.w) / float(v3.h), car.center(), nx, ny)) {
+                float ax = std::clamp(float(v3.x) + (nx + 1) * 0.5f * float(v3.w), float(v3.x) + 16, float(v3.x + v3.w) - 16);
+                draw.draw("gfx/Gfx24/overlays/cararrow.png", ax - 16, float(v3.y + v3.h) - 32, true);
+            }
             if (!lot.empty() && lot_pos < lot.size()) {  // Number, Orig Cost, Repair Time, Repair Cost boxes
                 const gh::OwnedCar& c = *lot[lot_pos];
                 const std::string cells[4] = {std::to_string(c.career_num), "$" + money(c.purchase_cost),
@@ -1905,6 +2027,7 @@ int main(int argc, char** argv) {
         const char* pointer = "gfx/Gfx24/pointers/glove.png";
         if (ui.current_name() == "workshop" && shop.wrench) pointer = "gfx/Gfx24/pointers/wrench.png";
         if (ui.current_name() == "workshop" && paint_picker) pointer = "gfx/Gfx24/pointers/paint.png";
+        if (ui.current_name() == "workshop" && camera_mode) pointer = "gfx/Gfx24/pointers/camera.png";
         if (in_view) draw.draw(pointer, mouse.x, mouse.y, true);
         if (in_view == cursor_shown) {
             cursor_shown = !in_view;

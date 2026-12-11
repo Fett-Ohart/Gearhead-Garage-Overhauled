@@ -594,7 +594,8 @@
       490,
       229
      ],
-     "source": "FUN_0041cb1f param_1+0x1a0"
+     "source": "FUN_0041cb1f param_1+0x1a0",
+     "sound": "sound/Sound16/misc/condition2.wav"
     },
     {
      "id": "start_engine",
@@ -619,6 +620,22 @@
       273
      ],
      "source": "FUN_0041cb1f param_1+0x264"
+    },
+    {
+     "id": "camera",
+     "label": "Camera",
+     "action": "camera",
+     "pos": [
+      401,
+      165
+     ],
+     "images": [
+      "gfx/Gfx24/overlays/cameraup.png",
+      "gfx/Gfx24/overlays/cameradn.png",
+      "gfx/Gfx24/overlays/cameraup.png"
+     ],
+     "source": "FUN_0041cb1f param_1+0x200",
+     "sound": "sound/Sound16/misc/condition2.wav"
     }
    ],
    "view3d": [

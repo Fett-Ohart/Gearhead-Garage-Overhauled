@@ -80,6 +80,7 @@ Button* Ui::find(const std::string& id) {
 int Ui::hit(float x, float y) const {
     const auto& bs = current().buttons;
     for (int i = int(bs.size()) - 1; i >= 0; --i) {
+        if (bs[i].hidden) continue;
         const SDL_Rect& r = bs[i].rect;
         if (x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h) return i;
     }
@@ -124,6 +125,7 @@ void Ui::draw(Draw2D& d) const {
     const Screen& s = current();
     d.draw(s.background, 0, 0);
     for (const auto& b : s.buttons) {
+        if (b.hidden) continue;
         int st = state(b);
         if (b.hotspot) {
             const std::string& art = st == 1 ? s.dn : st == 2 ? s.background : s.up;

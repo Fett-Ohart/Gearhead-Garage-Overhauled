@@ -59,3 +59,14 @@ TEST(settings_art) {
     CHECK(t.art == "upscaled" && problems.size() == 1);
     CHECK(gh::Settings::parse(s.to_text()).art == "original");
 }
+
+TEST(snapshot_names_take_first_free_number) {
+    auto dir = std::filesystem::temp_directory_path() / "gh_snap_test";
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir);
+    CHECK(gh::free_snapshot_name(dir.string()) == (dir / "000.png").string());
+    std::ofstream((dir / "000.png").string()) << "x";
+    std::ofstream((dir / "002.png").string()) << "x";
+    CHECK(gh::free_snapshot_name(dir.string()) == (dir / "001.png").string());
+    std::filesystem::remove_all(dir);
+}
