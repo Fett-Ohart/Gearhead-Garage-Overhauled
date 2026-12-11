@@ -179,3 +179,57 @@ TEST(assembly_error_texts_like_the_original) {
           "That part replaces the Stock Hood, which is already attached.");
     CHECK(W::assembly_error(gh::FitCheck::ok, "", true).rfind("That part's too messed up.", 0) == 0);
 }
+
+TEST(air_ratchet_takes_off_and_puts_on_bolt_by_bolt) {
+    gh::CarDef d;
+    if (!load_def("Mustang", d)) { CHECK(false); return; }
+    gh::Auto a(d);
+    a.fill_stock();
+    gh::Workshop w;
+    int id = -1;
+    for (const auto& f : a.fitted()) {
+        const gh::PartDef* pd = d.part(f.id);
+        if (pd->bolts.size() >= 2 && a.can_remove(f.id)) { id = f.id; break; }
+    }
+    CHECK(id >= 0);
+    if (id < 0) return;
+    const gh::PartDef* pd = d.part(id);
+    w.tab = 0;
+    CHECK(w.start_remove(a, id) == gh::Workshop::Start::refused);  // the Complete tab is look only
+    w.tab = int(pd->region);
+    CHECK(w.start_remove(a, id) == gh::Workshop::Start::ratchet && w.ratchet.mode == 1);
+    CHECK(w.start_remove(a, id) == gh::Workshop::Start::refused);  // one job at a time
+    CHECK(w.ratchet_bolt(a, 99) == -1);
+    CHECK(w.ratchet_bolt(a, 0) == 0);
+    CHECK(w.ratchet_bolt(a, 0) == -1);                                // already out
+    for (size_t b = 1; b + 1 < pd->bolts.size(); ++b) CHECK(w.ratchet_bolt(a, int(b)) == 0);
+    CHECK(a.is_fitted(id));
+    CHECK(w.ratchet_bolt(a, int(pd->bolts.size()) - 1) == 1);         // last bolt: off it comes
+    CHECK(!a.is_fitted(id) && w.bin.size() == 1 && !w.ratchet_on());
+    // Back on: loose until every bolt is in; cancelling puts it back in the bin.
+    CHECK(w.start_attach(a, 0) == gh::Workshop::Start::ratchet && w.ratchet.mode == 2);
+    CHECK(a.is_fitted(id) && w.bin.empty());
+    w.cancel_ratchet(a);
+    CHECK(!a.is_fitted(id) && w.bin.size() == 1 && w.bin[0].id == id);
+    CHECK(w.start_attach(a, 0) == gh::Workshop::Start::ratchet);
+    for (size_t b = 0; b + 1 < pd->bolts.size(); ++b) CHECK(w.ratchet_bolt(a, int(b)) == 0);
+    CHECK(gh::Workshop::bolted_in(a, *a.find(id)));
+    CHECK(w.ratchet_bolt(a, int(pd->bolts.size()) - 1) == 1);
+    CHECK(a.find(id)->bolts_out == 0 && !w.ratchet_on());
+    // Cancelling a removal screws the bolts back in.
+    CHECK(w.start_remove(a, id) == gh::Workshop::Start::ratchet);
+    w.ratchet_bolt(a, 0);
+    w.cancel_ratchet(a);
+    CHECK(a.find(id)->bolts_out == 0 && a.is_fitted(id));
+    // A refused removal names the part in the way.
+    for (const auto& f : a.fitted()) {
+        const gh::PartDef* q = d.part(f.id);
+        gh::FitCheck c = a.can_remove(f.id);
+        if (!c && c.code == gh::FitCheck::blocked) {
+            w.tab = int(q->region);
+            CHECK(w.start_remove(a, f.id) == gh::Workshop::Start::refused);
+            CHECK(w.error.rfind("You can't remove that part until the ", 0) == 0);
+            break;
+        }
+    }
+}

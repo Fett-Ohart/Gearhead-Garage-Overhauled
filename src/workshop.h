@@ -35,6 +35,26 @@ public:
     FittedPart* bin_part(int row);
     // A part on the car whose bolts are (partly) in, so it can't come off yet.
     static bool bolted_in(const Auto& car, const FittedPart& f);
+    // The original's Air Ratchet (0x41fada / 0x41fc1f / 0x41f8dd): with the wrench, a click on a part starts
+    // taking its bolts out one by one; when the last is out the part comes off into the bin. A part put on from the
+    // bin goes on loose and every bolt has to go in. While a ratchet job runs, only its part's bolts count.
+    struct Ratchet {
+        int mode = 0;          // 0 none, 1 taking bolts out, 2 putting bolts in
+        int part = -1;         // the part being worked on
+        uint32_t todo = 0;     // bolts still to turn
+        FittedPart from_bin;   // mode 2: the part as it was in the bin (for cancelling)
+        int bin_index = -1;    // mode 2: where it was in the bin
+    };
+    Ratchet ratchet;
+    enum class Start { refused, done, ratchet };  // refused: `error` says why; done: no bolts, finished at once
+    Start start_remove(Auto& car, int part_id);
+    Start start_attach(Auto& car, int row);
+    // A bolt clicked during a ratchet job: -1 not one of the bolts to turn, 0 turned, 1 turned and the job is
+    // finished (the part is in the bin / fully on).
+    int ratchet_bolt(Auto& car, int bolt);
+    void cancel_ratchet(Auto& car);  // taking off: bolts back in; putting on: the part goes back into the bin
+    bool ratchet_on() const { return ratchet.mode != 0; }
+
     // The original's Assembly Error text for a refused attach / remove (0x460b74). `part` is the first part in the
     // way or still needed; worn_out = the "too messed up" case.
     static std::string assembly_error(FitCheck::Code code, const std::string& part, bool worn_out = false);

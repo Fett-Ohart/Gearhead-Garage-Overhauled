@@ -162,7 +162,8 @@ int main(int argc, char** argv) {
     std::shared_ptr<gh::GpuModel> scene_gpu;
     std::string scene_name;
     gh::Mat4 car_place;
-    // Puts the car in the current screen's scene (first parking slot) and points the camera at it.
+    int place_slot = 0;  // which parking slot the car on show stands in (the car lot: its place in the lot)
+    // Puts the car in the current screen's scene (its parking slot) and points the camera at it.
     auto place_car = [&]() {
         car_place = gh::Mat4{};
         auto slots = scene_gpu ? scene.car_slots() : std::vector<const gh::SceneMarker*>{};
@@ -170,7 +171,7 @@ int main(int argc, char** argv) {
             if (const gh::SceneMarker* bb = scene.marker("BoundBox")) slots.push_back(bb);
         gh::Vec3 c = car.center();
         if (!slots.empty()) {
-            const gh::SceneMarker& s = *slots[0];
+            const gh::SceneMarker& s = *slots[size_t(std::clamp(place_slot, 0, int(slots.size()) - 1))];
             float ground = scene.ground_height(s.center.x, s.center.z, s.max.y, s.min.y);
             car_place = gh::translate({s.center.x - c.x, ground - car.min.y, s.center.z - c.z});
         }
@@ -436,34 +437,72 @@ int main(int argc, char** argv) {
     const gh::BitmapFont& font_std = fonts.standard;
     const gh::BitmapFont& font_tiny = fonts.tiny_white;
     const SDL_FRect bin_rect{5, 370, 380, 105};  // the black Parts Bin box of the workshop art
-    // Impact Wrench: the bolts of the fitted parts on the current tab, where they show in the 3D view.
-    struct BoltSpot { int part, bolt; SDL_FPoint at; bool in; };
+    // Air Ratchet: the bolts of the part being worked on, where they show in the 3D view.
+    struct BoltSpot { int part, bolt; SDL_FPoint at; bool in; bool todo; };
     auto bolt_spots = [&]() {
         std::vector<BoltSpot> out;
         const SDL_Rect& v = ui.current().view3d;
-        if (!car_state || !shop.wrench || shop.tab == 0 || v.w <= 0) return out;
+        if (!car_state || !shop.ratchet_on() || v.w <= 0) return out;
         float aspect = float(v.w) / float(v.h);
         for (const auto& f : car_state->fitted()) {
             const gh::PartDef* d = car_def.part(f.id);
-            if (!d || int(d->region) != shop.tab) continue;
+            if (!d || f.id != shop.ratchet.part) continue;
             for (size_t b = 0; b < d->bolts.size() && b < 32; ++b) {
                 float nx = 0, ny = 0;
                 if (!gh::project_point(car_place, cam, aspect, {d->bolts[b][0], d->bolts[b][1], d->bolts[b][2]}, nx, ny)) continue;
                 SDL_FPoint at{float(v.x) + (nx + 1) * 0.5f * float(v.w), float(v.y) + (1 - ny) * 0.5f * float(v.h)};
                 if (at.x < v.x || at.y < v.y || at.x >= v.x + v.w || at.y >= v.y + v.h) continue;
-                out.push_back({f.id, int(b), at, !((f.bolts_out >> b) & 1u)});
+                out.push_back({f.id, int(b), at, !((f.bolts_out >> b) & 1u), ((shop.ratchet.todo >> b) & 1u) != 0});
             }
         }
         return out;
     };
     auto bolt_under = [&](SDL_FPoint p) -> std::optional<BoltSpot> {
         std::optional<BoltSpot> best;
-        float bd = 7 * 7;
+        float bd = 9 * 9;
         for (const auto& s : bolt_spots()) {
+            if (!s.todo) continue;
             float dx = s.at.x - p.x, dy = s.at.y - p.y;
             if (dx * dx + dy * dy <= bd) { bd = dx * dx + dy * dy; best = s; }
         }
         return best;
+    };
+    // Workshop tab change (the view tab buttons and the wrench on the Complete tab).
+    auto set_tab = [&](int t) {
+        shop.tab = t;
+        shop.status.clear();
+        refresh_hidden();
+    };
+    // The Air Ratchet's close-up (0x40fd2c, zoom1): the camera turns to the part and its bolts and comes back when
+    // the job ends (0x40f2b1). Not on the Engine tab, as in the original.
+    gh::Camera ratchet_saved_cam;
+    bool ratchet_zoomed = false;
+    auto ratchet_zoom = [&]() {
+        const gh::PartDef* d = car_def.part(shop.ratchet.part);
+        if (!d || shop.tab == 1) return;
+        gh::Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+        auto grow = [&](const float* v) {
+            lo = {std::min(lo.x, v[0]), std::min(lo.y, v[1]), std::min(lo.z, v[2])};
+            hi = {std::max(hi.x, v[0]), std::max(hi.y, v[1]), std::max(hi.z, v[2])};
+        };
+        for (const auto& dp : car.parts)
+            if (dp.node == d->mesh)
+                for (uint32_t i = dp.first; i < dp.first + dp.count && i < car.vertices.size(); ++i) grow(car.vertices[i].pos);
+        for (const auto& b : d->bolts) { float v[3] = {b[0], b[1], b[2]}; grow(v); }
+        if (lo.x > hi.x) return;
+        gh::Vec3 c{(lo.x + hi.x) / 2, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2};
+        float r = std::max(0.5f * std::sqrt((hi.x - lo.x) * (hi.x - lo.x) + (hi.y - lo.y) * (hi.y - lo.y) +
+                                            (hi.z - lo.z) * (hi.z - lo.z)), car.radius() * 0.12f);
+        ratchet_saved_cam = cam;
+        ratchet_zoomed = true;
+        cam.target = car_place.point(c);
+        cam.min_distance = std::min(cam.min_distance, r * 1.2f);
+        cam.distance = std::clamp(r * 2.6f, cam.min_distance, cam.max_distance);
+        sounds.play("sound/Sound16/misc/zoom1.wav");
+    };
+    auto ratchet_done = [&]() {  // the job ended (finished or cancelled): camera back, parts redrawn
+        if (ratchet_zoomed) { cam = ratchet_saved_cam; ratchet_zoomed = false; }
+        refresh_hidden();
     };
     auto click_3d = [&](SDL_FPoint p) {
         if (!car_state || ui.current_name() != "workshop" || !in_view3d(p)) return;
@@ -472,21 +511,22 @@ int main(int argc, char** argv) {
             photo_pending = true;
             return;
         }
-        if (shop.wrench) {
-            // Original 0x41f8dd: ratchet24 for a bolt coming out, ratchet23 going in, air7 when the wrench
-            // spins on nothing.
-            if (auto b = bolt_under(p)) {
-                shop.click_bolt(*car_state, b->part, b->bolt);
-                const gh::FittedPart* f = car_state->find(b->part);
-                bool out = f && b->bolt < 32 && ((f->bolts_out >> b->bolt) & 1u);
-                sounds.play(out ? "sound/Sound16/ratchet/ratchet24.wav" : "sound/Sound16/ratchet/ratchet23.wav");
-                save_mech();
-                SDL_Log("workshop: %s", shop.status.c_str());
-            } else {
-                sounds.play("sound/Sound16/air/air7.wav");
+        // The wrench (0x41f8dd). During an Air Ratchet job only that part's bolts count; air7 on a miss.
+        if (shop.ratchet_on()) {
+            auto b = bolt_under(p);
+            const int mode = shop.ratchet.mode;
+            int r = b ? shop.ratchet_bolt(*car_state, b->bolt) : -1;
+            if (r < 0) { sounds.play("sound/Sound16/air/air7.wav"); return; }
+            sounds.play(mode == 1 ? "sound/Sound16/ratchet/ratchet24.wav" : "sound/Sound16/ratchet/ratchet23.wav");
+            if (r == 1) {
+                if (mode == 1) sounds.play("sound/Sound16/rattle/rattle12.wav");  // off it comes (0x4602c2)
+                ratchet_done();
             }
+            save_mech();
+            SDL_Log("workshop: %s", shop.status.c_str());
             return;
         }
+        if (!shop.wrench) return;
         const SDL_Rect& v = ui.current().view3d;
         float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
         // Nearest drawn part under the pointer.
@@ -494,17 +534,35 @@ int main(int argc, char** argv) {
             if (dp.photo_model && !show_photo_model) return false;
             return std::find(car_hidden.begin(), car_hidden.end(), dp.node) == car_hidden.end();
         });
-        if (hit < 0) return;
+        if (hit < 0) { sounds.play("sound/Sound16/air/air7.wav"); return; }
         const std::string& node = car.parts[size_t(hit)].node;
         for (const auto& pd : car_def.parts)
             if (pd.mesh == node && car_state->is_fitted(pd.id)) {
-                if (shop.click_part(*car_state, pd.id)) {
+                if (shop.tab == 0) {  // Complete: the wrench on a part goes to that part's tab (0x41f883)
+                    static const char* tabs[4] = {"view_complete", "view_engine", "view_body", "view_running_gear"};
+                    int t = std::clamp(int(pd.region), 1, 3);
+                    gh::Button* tb = ui.find(tabs[t]);
+                    if (tb && !tb->disabled) {
+                        for (const char* id : tabs) if (gh::Button* o = ui.find(id)) o->selected = false;
+                        tb->selected = true;
+                        sounds.play(tb->sound.empty() ? ui.click_sound() : tb->sound);
+                        set_tab(t);
+                    }
+                    return;
+                }
+                auto r = shop.start_remove(*car_state, pd.id);
+                if (r == gh::Workshop::Start::done) {
                     sounds.play("sound/Sound16/rattle/rattle12.wav");  // the part comes off (0x4602c2)
                     save_mech();
+                } else if (r == gh::Workshop::Start::ratchet) {
+                    sounds.play("sound/Sound16/misc/magnet3.wav");
+                    ratchet_zoom();
+                    SDL_Log("air ratchet: %s, %zu bolts", shop.status.c_str(), car_def.part(pd.id)->bolts.size());
+                } else if (!shop.error.empty()) {
+                    show(gh::Dialog::message(gh::Dialog::Style::game, "Assembly Error!", shop.error));
                 }
                 refresh_hidden();
                 SDL_Log("workshop: %s", shop.status.c_str());
-                if (!shop.error.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, "Assembly Error!", shop.error));
                 return;
             }
     };
@@ -864,12 +922,69 @@ int main(int argc, char** argv) {
         show(gh::Dialog::message(gh::Dialog::Style::game, "* Car Lot Full *",
                                  "Your Car Lot is full. Auction some of your cars to make room."));
     };
+    // The other lot cars, each in its own slot like the original's lot (0x42acc9 walks the camera along them).
+    struct LotCar {
+        std::shared_ptr<gh::GpuModel> gpu;
+        std::vector<std::string> hidden;
+        gh::Mat4 place;
+        float paint[4] = {0, 0, 0, 0};
+        std::shared_ptr<SDL_GPUTexture> tex;
+    };
+    std::vector<LotCar> lot_extra;
+    struct LotModel { gh::Model model; std::shared_ptr<gh::GpuModel> gpu; gh::CarDef def; bool def_ok = false; };
+    std::map<std::string, std::unique_ptr<LotModel>> lot_models;  // by folder; cleared when the art changes
+    auto lot_build_extra = [&](const std::vector<gh::OwnedCar*>& lot) {
+        lot_extra.clear();
+        auto slots = scene_gpu ? scene.car_slots() : std::vector<const gh::SceneMarker*>{};
+        for (size_t k = 0; k < lot.size() && k < slots.size(); ++k) {
+            if (k == lot_pos) continue;
+            const gh::OwnedCar& c = *lot[k];
+            const gh::CarInfo* info = gh::find_car(car_infos, c.car_id);
+            if (!info) continue;
+            auto& lm = lot_models[info->folder];
+            if (!lm) {
+                lm = std::make_unique<LotModel>();
+                std::string err;
+                if (!gh::load_model(pack, "cars/" + info->folder + "/" + info->folder + ".gltf", lm->model, err, draw.upscaled())) {
+                    SDL_Log("lot car: %s", err.c_str());
+                    continue;
+                }
+                lm->gpu = r3d.upload(lm->model);
+                lm->def_ok = gh::load_cardef(pack, info->folder, lm->def, err);
+            }
+            if (!lm->gpu) continue;
+            LotCar lc;
+            lc.gpu = lm->gpu;
+            if (lm->def_ok) {
+                gh::Auto a(lm->def);
+                std::vector<gh::FittedPart> parts;
+                for (const auto& p : c.parts) parts.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out});
+                a.set_fitted(parts);
+                lc.hidden = a.hidden_nodes();
+            }
+            const gh::SceneMarker& sm = *slots[k];
+            float ground = scene.ground_height(sm.center.x, sm.center.z, sm.max.y, sm.min.y);
+            gh::Vec3 mc = lm->model.center();
+            lc.place = gh::translate({sm.center.x - mc.x, ground - lm->model.min.y, sm.center.z - mc.z});
+            if (!paint_colors.empty()) {
+                const auto& col = paint_colors[size_t(c.paint % int(paint_colors.size()))];
+                lc.paint[0] = col[0]; lc.paint[1] = col[1]; lc.paint[2] = col[2]; lc.paint[3] = 1;
+            }
+            gh::PaintTex pt;
+            if (!pt.load(paint_path(c))) pt.fill({lc.paint[0], lc.paint[1], lc.paint[2]});
+            lc.tex = r3d.upload_texture(pt.img);
+            lot_extra.push_back(std::move(lc));
+        }
+    };
     auto lot_show = [&]() {  // loads the lot car on show (or empties the view)
         gh::Mechanic* m = mech();
         auto lot = m ? m->lot_cars() : std::vector<gh::OwnedCar*>{};
-        if (lot.empty()) { show_owned(nullptr, false); return; }
+        lot_extra.clear();
+        if (lot.empty()) { place_slot = 0; show_owned(nullptr, false); return; }
         lot_pos = std::min(lot_pos, lot.size() - 1);
+        place_slot = int(lot_pos);
         show_owned(lot[lot_pos], false);
+        lot_build_extra(lot);
     };
     // Moves the own workshop car out to the lot (Put Car In Lot).
     auto put_in_lot = [&]() {
@@ -1096,13 +1211,25 @@ int main(int argc, char** argv) {
     const SDL_FRect job_tab{522, 147, 118, 118};  // Job Help (0x44eccf): over Put Car In Lot / Get A Job / Auction Car, greyed in a job
     int drag_row = -1;  // bin row being dragged
     SDL_FPoint drag_from{};
+    // A bin part going on the car (0x41fc1f): button2, then the Air Ratchet puts its bolts in.
+    auto put_on = [&](int row) {
+        if (!car_state || shop.ratchet_on()) return;
+        auto r = shop.start_attach(*car_state, row);
+        if (r == gh::Workshop::Start::refused) {
+            if (!shop.error.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, "Assembly Error!", shop.error));
+        } else {
+            sounds.play("sound/Sound16/button/button2.wav");
+            refresh_hidden();
+            if (r == gh::Workshop::Start::ratchet) ratchet_zoom();
+            save_mech();
+        }
+        SDL_Log("workshop: %s", shop.status.c_str());
+    };
     auto click_bin = [&](SDL_FPoint p) {
         if (!car_state || ui.current_name() != "workshop") return;
         if (p.x < bin_rect.x || p.y < bin_rect.y || p.x >= bin_rect.x + bin_rect.w || p.y >= bin_rect.y + bin_rect.h) return;
         int row = int((p.y - bin_rect.y - 4) / 17);
-        if (shop.click_bin(*car_state, row)) { sounds.play("sound/Sound16/button/button2.wav"); refresh_hidden(); save_mech(); }
-        else if (!shop.error.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, "Assembly Error!", shop.error));
-        SDL_Log("workshop: %s", shop.status.c_str());
+        put_on(row);
     };
     // A button's click: its own sound (view tabs, Show Condition, catalog tabs...) or the default one.
     auto click_sound_for = [&](const std::string& action) -> std::string {
@@ -1152,6 +1279,8 @@ int main(int argc, char** argv) {
             if (from == "auction") auction_leave();
             ui.show(action.substr(5));
             const std::string to = ui.current_name();
+            if (to == "carlot") set_scene(ui.current().scene);  // the lot's slots are needed to park the cars
+            else { place_slot = 0; lot_extra.clear(); }
             if (mech() && to == "carlot") { lot_pos = 0; lot_show(); }
             if (mech() && to == "auction") auction_enter();
             if (mech() && to != "carlot" && to != "auction" && !car_is_workshop) show_mech_car();
@@ -1169,9 +1298,7 @@ int main(int argc, char** argv) {
             }
         } else if (action == "view_complete" || action == "view_engine" || action == "view_body" ||
                    action == "view_running_gear") {
-            shop.tab = action == "view_engine" ? 1 : action == "view_body" ? 2 : action == "view_running_gear" ? 3 : 0;
-            shop.status.clear();
-            refresh_hidden();
+            set_tab(action == "view_engine" ? 1 : action == "view_body" ? 2 : action == "view_running_gear" ? 3 : 0);
         } else if (action == "bin_up" || action == "bin_down") {
             shop.scroll(action == "bin_up" ? -1 : 1);
         } else if (action == "tab_engine" || action == "tab_body" || action == "tab_running_gear" || action == "tab_decals") {
@@ -1211,8 +1338,7 @@ int main(int argc, char** argv) {
             SDL_Log("start engine: %s", r == gh::EngineStart::runs ? "runs" : r == gh::EngineStart::false_start ? "won't catch" : "no starter");
         } else if (action == "get_a_job") {
             get_job();
-        } else if (action == "impact_wrench") {
-            shop.wrench = !shop.wrench;
+        } else if (action == "impact_wrench") {  // the wrench is the workshop's own tool: this puts the others down
             paint_picker = false;
             camera_mode = false;
         } else if (action == "show_condition") {
@@ -1220,11 +1346,9 @@ int main(int argc, char** argv) {
             sounds.play(shop.show_condition ? "sound/Sound16/misc/condition1.wav" : "sound/Sound16/misc/condition2.wav");
         } else if (action == "body_paint") {
             paint_picker = !paint_picker && car_state != nullptr;
-            shop.wrench = false;
             camera_mode = false;
         } else if (action == "camera") {
             camera_mode = !camera_mode && car_state != nullptr;
-            shop.wrench = false;
             paint_picker = false;
         } else if (action == "model_in_photo") {
             show_photo_model = !show_photo_model;
@@ -1366,6 +1490,7 @@ int main(int argc, char** argv) {
     auto press = [&](SDL_FPoint p) {
         if (SDL_GetTicks() < splash_until) { splash_until = 0; return; }  // a click ends the loading screen
         if (dlg.open()) { dlg.mouse_down(p.x, p.y); return; }
+        if (shop.ratchet_on()) return;  // the Air Ratchet holds the mouse until its bolts are done
         ui.mouse_down(p.x, p.y);
         drag_row = bin_row_at(p);
         drag_from = p;
@@ -1377,6 +1502,10 @@ int main(int argc, char** argv) {
     };
     auto release = [&](SDL_FPoint p) {
         if (dlg.open()) { dialog_answer(dlg.mouse_up(p.x, p.y)); return; }
+        if (shop.ratchet_on()) {
+            if (ui.current_name() == "workshop" && in_view3d(p)) click_3d(p);
+            return;
+        }
         if (spraying) {
             spraying = false;
             sounds.stop("sound/Sound16/air/spray.wav");
@@ -1403,13 +1532,7 @@ int main(int argc, char** argv) {
         if (a.empty() && dragged >= 0 && (std::fabs(p.x - drag_from.x) > 4 || std::fabs(p.y - drag_from.y) > 4)) {
             if (in_rect(repair_rect, p)) drop_on_square(dragged, true);
             else if (in_rect(scrap_rect, p)) drop_on_square(dragged, false);
-            else if (in_view3d(p) && shop.click_bin(*car_state, dragged)) {
-                sounds.play("sound/Sound16/button/button2.wav");  // a part going back on (0x41fc1f)
-                refresh_hidden();
-                save_mech();
-            } else if (in_view3d(p) && !shop.error.empty()) {
-                show(gh::Dialog::message(gh::Dialog::Style::game, "Assembly Error!", shop.error));
-            }
+            else if (in_view3d(p)) put_on(dragged);
             return;
         }
         if (a.empty() && paint_picker && ui.current_name() == "workshop") {
@@ -1576,7 +1699,13 @@ int main(int argc, char** argv) {
             // A tool whose button went away is put down.
             if (!has_car || t != 0 || job_on) camera_mode = false;
             if (!has_car || t != 2 || job_on) paint_picker = false;
-            if (!has_car) shop.wrench = false;
+            // The wrench is in hand whenever no other tool is (0x41cd57 picks it on every tab).
+            shop.wrench = has_car && !camera_mode && !paint_picker && decal_mode == 0;
+            if (shop.ratchet_on() && (!has_car || !shop.wrench)) { shop.cancel_ratchet(*car_state); ratchet_done(); }
+        }
+        if (shop.ratchet_on() && (ui.current_name() != "workshop" || !car_state)) {
+            if (car_state) shop.cancel_ratchet(*car_state); else shop.ratchet = {};
+            ratchet_done();
         }
         // Typing only while a box asks for it.
         bool want_text = dlg.open() && dlg.purpose().rfind("new:", 0) == 0;
@@ -1662,7 +1791,10 @@ int main(int argc, char** argv) {
                     }
                     const char* scale = nullptr;
                     switch (ev.key.key) {
-                        case SDLK_ESCAPE: running = false; break;
+                        case SDLK_ESCAPE:  // first puts down an Air Ratchet job, else quits
+                            if (shop.ratchet_on() && car_state) { shop.cancel_ratchet(*car_state); ratchet_done(); save_mech(); }
+                            else running = false;
+                            break;
                         case SDLK_F1: scale = "sharp"; break;
                         case SDLK_F2: scale = "smooth"; break;
                         case SDLK_F3: scale = "pixel"; break;
@@ -1674,6 +1806,8 @@ int main(int argc, char** argv) {
                                 scene_name = "-";
                                 set_scene(s);
                                 if (!car_list.empty()) load_car(car_list[car_index], false);
+                                lot_models.clear();
+                                if (ui.current_name() == "carlot" && mech()) lot_build_extra(mech()->lot_cars());
                             }
                             save_settings();
                             SDL_Log("art: %s", settings.art.c_str());
@@ -1813,6 +1947,16 @@ int main(int argc, char** argv) {
                     items.push_back(spin);
                 }
             }
+            if (ui.current_name() == "carlot")
+                for (const auto& lc : lot_extra) {
+                    gh::Renderer3D::Item it;
+                    it.model = lc.gpu;
+                    it.transform = lc.place;
+                    std::copy(std::begin(lc.paint), std::end(lc.paint), std::begin(it.paint));
+                    it.paint_tex = lc.tex.get();
+                    it.hidden_nodes = &lc.hidden;
+                    items.push_back(it);
+                }
             if (scene_gpu) {
                 items.emplace_back();
                 items.back().model = scene_gpu;
@@ -1910,14 +2054,29 @@ int main(int argc, char** argv) {
             draw.draw("gfx/Gfx24/overlays/usekeys.png", float(uv.x), float(uv.y), true);
         }
         if (ui.current_name() == "workshop" && car_state) {
-            // Impact Wrench: a dot on every bolt (bright = in, dark = out), the "BOLT" pointer on the nearest.
+            // Air Ratchet: the part's bolts (white = in, black = out, as the original colours its bolt meshes), the
+            // "BOLT" arrow on the nearest one still to turn, and the Air Ratchet box with what to do.
             auto spots = bolt_spots();
             for (const auto& s : spots) {
-                SDL_FRect r{s.at.x - 2, s.at.y - 2, 4, 4};
-                SDL_SetRenderDrawColor(ren, s.in ? 255 : 70, s.in ? 220 : 70, s.in ? 40 : 70, 255);
+                SDL_FRect o{s.at.x - 3, s.at.y - 3, 6, 6}, r{s.at.x - 2, s.at.y - 2, 4, 4};
+                SDL_SetRenderDrawColor(ren, 120, 120, 120, 255);
+                SDL_RenderFillRect(ren, &o);
+                Uint8 c = s.in ? 255 : 0;
+                SDL_SetRenderDrawColor(ren, c, c, c, 255);
                 SDL_RenderFillRect(ren, &r);
             }
             if (auto b = bolt_under(mouse)) draw.draw("gfx/Gfx24/overlays/boltarrow.png", b->at.x - 133, b->at.y - 121, true);
+            if (shop.ratchet_on()) {
+                const SDL_Rect& rv = ui.current().view3d;
+                SDL_FRect box{float(rv.x) + 4, float(rv.y + rv.h) - 40, float(rv.w) - 8, 36};
+                SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
+                SDL_SetRenderDrawColor(ren, 0, 0, 0, 190);
+                SDL_RenderFillRect(ren, &box);
+                font_std.draw(draw, "Air Ratchet", box.x + 6, box.y + 2);
+                font_tiny.draw(draw, shop.ratchet.mode == 1 ? "Use the left mouse button to unscrew the bolts."
+                                                            : "Use the left mouse button to attach the bolts.",
+                               box.x + 6, box.y + 21);
+            }
             if (paint_picker) {
                 static const char* names[5] = {"Small", "Medium", "Large", "Part", "Car"};
                 for (int i = 0; i < 5; ++i) {
@@ -1942,7 +2101,7 @@ int main(int argc, char** argv) {
                     font_std.draw(draw, font_std.fit(label, int(bin_rect.w) - 12), bin_rect.x + 6, bin_rect.y + 4 + float(r) * 17);
             }
             if (!shop.status.empty() && v3.w > 0)
-                font_tiny.draw(draw, font_tiny.fit(shop.status, v3.w - 8), float(v3.x) + 4, float(v3.y) + 4);
+                font_tiny.draw(draw, font_tiny.fit(shop.status, v3.w - 8), float(v3.x) + 4, float(v3.y) + 32);  // under the arrow-key hint
         }
         if (ui.current_name() == "signin") {
             for (int r = 0; r < gh::Mechanic::kMaxSlots; ++r) {
@@ -1959,16 +2118,18 @@ int main(int argc, char** argv) {
             }
         }
         if (ui.current_name() == "catalog" && catalog.tab == 4) {
+            // The decal pages are the dark ones of CatalogDC (0x4221c5: pages 58,105-308,436 and 331,105-581,436).
+            for (float px : {58.0f, 331.0f}) draw.draw_part("gfx/Gfx24/catalogdc.png", SDL_FRect{px, 105, 250, 331}, px, 105);
             for (int sl = 0; sl < 2 * gh::Catalog::kRowsPerPage; ++sl) {
                 size_t i = size_t(catalog.spread * 2 * gh::Catalog::kRowsPerPage + sl);
                 if (i >= decal_defs.size()) break;
                 SDL_FRect r = gh::Catalog::row_rect(sl);
                 const gh::DecalDef& d = decal_defs[i];
                 draw.draw_fit(d.image, r.x, r.y + 2, 28, 28);
-                fonts.dialog.draw(draw, fonts.dialog.fit(d.name, int(r.w) - 34), r.x + 34, r.y);
-                fonts.tiny_black.draw(draw, std::to_string(d.copies) + " in a pack", r.x + 34, r.y + 19);
+                fonts.standard.draw(draw, fonts.standard.fit(d.name, int(r.w) - 34), r.x + 34, r.y);
+                fonts.tiny_white.draw(draw, std::to_string(d.copies) + " in a pack", r.x + 34, r.y + 19);
                 std::string price = "$" + money(d.price);
-                fonts.dialog.draw(draw, price, r.x + r.w - float(fonts.dialog.width(price)), r.y + 17);
+                fonts.standard.draw(draw, price, r.x + r.w - float(fonts.standard.width(price)), r.y + 17);
             }
             std::string pg = std::to_string(catalog.spread + 1) + " / " + std::to_string(decal_spreads());
             fonts.tiny_black.draw(draw, pg, 320 - float(fonts.tiny_black.width(pg)) / 2, 440);
@@ -2105,6 +2266,8 @@ int main(int argc, char** argv) {
     car_gpu.reset();
     scene_gpu.reset();
     paint_gpu.reset();
+    lot_extra.clear();   // GPU things must go before the renderer does
+    lot_models.clear();
     r3d.release();
     draw.release();
     SDL_DestroyRenderer(ren);

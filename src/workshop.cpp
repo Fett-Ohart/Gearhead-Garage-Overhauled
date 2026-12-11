@@ -149,4 +149,90 @@ std::string Workshop::bin_label(const Auto& car, int row) const {
     return d ? d->name : "?";
 }
 
+Workshop::Start Workshop::start_remove(Auto& car, int part_id) {
+    error.clear();
+    const PartDef* d = car.def().part(part_id);
+    FittedPart* f = car.find(part_id);
+    if (!d || !f || ratchet_on()) return Start::refused;
+    status = d->name;
+    if (tab == 0 || int(d->region) != tab) return Start::refused;
+    FitCheck c = car.can_remove(part_id);
+    if (!c) {
+        const PartDef* first = c.parts.empty() ? nullptr : car.def().part(c.parts[0]);
+        error = assembly_error(c.code, first ? first->name : "");
+        return Start::refused;
+    }
+    uint32_t todo = all_bolts(*d) & ~f->bolts_out;
+    if (todo == 0) {
+        FittedPart taken = *f;
+        taken.bolts_out = 0;
+        car.remove(part_id);
+        bin.push_back(taken);
+        status = "Removed " + d->name;
+        return Start::done;
+    }
+    ratchet = Ratchet{};
+    ratchet.mode = 1;
+    ratchet.part = part_id;
+    ratchet.todo = todo;
+    return Start::ratchet;
+}
+
+Workshop::Start Workshop::start_attach(Auto& car, int row) {
+    int i = bin_scroll + row;
+    if (ratchet_on() || row < 0 || i < 0 || i >= int(bin.size())) return Start::refused;
+    const FittedPart p = bin[size_t(i)];
+    if (!click_bin(car, row)) return Start::refused;  // checks, puts it on loose, takes it out of the bin
+    const PartDef* d = car.def().part(p.id);
+    FittedPart* on = car.find(p.id);
+    if (!d || !on || all_bolts(*d) == 0) {
+        if (on) { on->bolts_out = 0; on->bolted = true; }
+        return Start::done;
+    }
+    ratchet = Ratchet{};
+    ratchet.mode = 2;
+    ratchet.part = p.id;
+    ratchet.todo = all_bolts(*d);
+    ratchet.from_bin = p;
+    ratchet.bin_index = i;
+    return Start::ratchet;
+}
+
+int Workshop::ratchet_bolt(Auto& car, int bolt) {
+    if (!ratchet_on() || bolt < 0 || bolt >= 32 || !((ratchet.todo >> bolt) & 1u)) return -1;
+    FittedPart* f = car.find(ratchet.part);
+    const PartDef* d = car.def().part(ratchet.part);
+    if (!f || !d) { ratchet = Ratchet{}; return -1; }
+    ratchet.todo &= ~(1u << bolt);
+    if (ratchet.mode == 1) f->bolts_out |= 1u << bolt;
+    else f->bolts_out &= ~(1u << bolt);
+    f->bolted = bolted_in(car, *f);
+    if (ratchet.todo) return 0;
+    if (ratchet.mode == 1) {
+        FittedPart taken = *f;
+        taken.bolts_out = 0;
+        car.remove(ratchet.part);
+        bin.push_back(taken);
+        status = "Removed " + d->name;
+    } else {
+        f->bolts_out = 0;
+        f->bolted = true;
+        status = "Fitted " + d->name;
+    }
+    ratchet = Ratchet{};
+    return 1;
+}
+
+void Workshop::cancel_ratchet(Auto& car) {
+    if (!ratchet_on()) return;
+    if (ratchet.mode == 1) {
+        if (FittedPart* f = car.find(ratchet.part)) { f->bolts_out = 0; f->bolted = true; }
+    } else {
+        car.remove(ratchet.part);
+        int at = std::clamp(ratchet.bin_index, 0, int(bin.size()));
+        bin.insert(bin.begin() + at, ratchet.from_bin);
+    }
+    ratchet = Ratchet{};
+}
+
 }  // namespace gh
