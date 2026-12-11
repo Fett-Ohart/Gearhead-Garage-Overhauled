@@ -16,5 +16,6 @@
 #include "test_workshop.inc"
 #include "test_mechanic.inc"
 #include "test_jobs.inc"
+#include "test_editor.inc"
 
 int main() { return check::run_all(); }

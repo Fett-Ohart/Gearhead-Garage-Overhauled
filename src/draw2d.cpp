@@ -132,6 +132,20 @@ bool Draw2D::draw_fit(const std::string& rel, float x, float y, float w, float h
 
 void Draw2D::end_frame() {}
 
+void Draw2D::fill_rect(SDL_FRect r, SDL_Color c) {
+    SDL_SetRenderDrawBlendMode(r_, c.a < 255 ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
+    SDL_SetRenderDrawColor(r_, c.r, c.g, c.b, c.a);
+    SDL_RenderFillRect(r_, &r);
+}
+
+void Draw2D::frame_rect(SDL_FRect r, SDL_Color c) {
+    // Four 1-pixel bars rather than SDL_RenderRect, so the outline scales with the window like the art.
+    fill_rect({r.x, r.y, r.w, 1}, c);
+    fill_rect({r.x, r.y + r.h - 1, r.w, 1}, c);
+    fill_rect({r.x, r.y, 1, r.h}, c);
+    fill_rect({r.x + r.w - 1, r.y, 1, r.h}, c);
+}
+
 SDL_FPoint Draw2D::window_to_view(float wx, float wy) const {
     SDL_FPoint p{0, 0};
     SDL_RenderCoordinatesFromWindow(r_, wx, wy, &p.x, &p.y);

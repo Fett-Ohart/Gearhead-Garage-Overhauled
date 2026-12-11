@@ -13,6 +13,7 @@
 namespace gh {
 
 class Draw2D;
+class BitmapFont;
 
 struct Button {
     std::string id, label, action, group;
@@ -23,6 +24,7 @@ struct Button {
     bool disabled = false;
     bool hidden = false;            // not drawn and not clickable (tools that don't apply to this tab)
     bool selected = false;          // for buttons in a group (tabs): the chosen one stays down
+    bool text = false;              // our own screens: a framed plate with the label in the sign-in font (no art)
 };
 
 struct Screen {
@@ -54,12 +56,17 @@ public:
     void draw(Draw2D& d) const;
 
     Button* find(const std::string& id);
+    // Screens and buttons that aren't in screens.json (the car editor, the sign-in's Car Editor button).
+    void add_screen(Screen s) { screens_[s.name] = std::move(s); }
+    void add_button(const std::string& screen, Button b) { screens_.at(screen).buttons.push_back(std::move(b)); }
+    void set_text_font(const BitmapFont* f) { text_font_ = f; }
 
 private:
     int hit(float x, float y) const;  // index of the button under the point, or -1
     std::map<std::string, Screen> screens_;
     std::string current_, click_sound_, error_;
     int pressed_ = -1;   // button the mouse went down on
+    const BitmapFont* text_font_ = nullptr;
     bool inside_ = false;  // mouse still on the pressed button
 };
 

@@ -49,6 +49,9 @@ public:
     bool draw_fit(const std::string& rel, float x, float y, float w, float h);
     // The loaded texture of an image (upscaled one when that's on), or nullptr; owned by Draw2D.
     SDL_Texture* image(const std::string& rel) { return texture(rel, Key::none).t; }
+    // Plain shapes for our own screens (the car editor), in 640x480 coordinates.
+    void fill_rect(SDL_FRect r, SDL_Color c);
+    void frame_rect(SDL_FRect r, SDL_Color c);  // 1 pixel outline
     void end_frame();
 
     // Converts a window pixel position to 640x480 coordinates (outside the view gives values outside 0..639/479).

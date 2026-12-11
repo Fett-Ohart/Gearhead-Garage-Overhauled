@@ -30,6 +30,7 @@
 #include "catalog.h"
 #include "decals.h"
 #include "dialog.h"
+#include "editor.h"
 #include "mechanic.h"
 #include "signin.h"
 #include "font.h"
@@ -466,6 +467,81 @@ int main(int argc, char** argv) {
     };
     gh::Fonts fonts;
     if (!fonts.load(pack)) SDL_Log("some fonts are missing");
+
+    // Car editor (phase 7): its own screen, opened from the sign-in screen. The player's own cars live in
+    // <userdata>/custom/, laid out like the asset pack.
+    ui.set_text_font(&fonts.signin);
+    {
+        gh::Screen es;
+        es.name = "editor";
+        es.view3d = gh::CarEditor::kView;
+        auto text_button = [](const char* id, const char* label, const char* action, SDL_Rect r) {
+            gh::Button b;
+            b.id = id; b.label = label; b.action = action; b.rect = r;
+            b.hotspot = false; b.text = true;
+            return b;
+        };
+        es.buttons.push_back(text_button("editor_open", "OPEN CAR", "editor_open", {372, 446, 104, 24}));
+        es.buttons.push_back(text_button("editor_save", "SAVE COPY", "editor_save", {480, 446, 104, 24}));
+        es.buttons.push_back(text_button("editor_back", "BACK", "goto:signin", {588, 446, 46, 24}));
+        ui.add_screen(es);
+        if (ui.screen_names().size() > 1 && std::find(ui.screen_names().begin(), ui.screen_names().end(), "signin") != ui.screen_names().end())
+            ui.add_button("signin", text_button("car_editor", "CAR EDITOR", "goto:editor", {296, 428, 140, 26}));
+    }
+    const std::string custom_root = gh::u8str(gh::u8path(userdir.empty() ? "." : userdir) / "custom");
+    gh::AssetPack custom_pack;
+    custom_pack.open(custom_root);  // fine if there are none yet
+    gh::CarEditor editor;
+    std::map<std::string, std::array<float, 4>> editor_tints;
+    std::vector<std::string> editor_hidden_stock, editor_hidden;  // the stock car's unfitted parts; minus the chosen one
+    auto editor_refresh_hidden = [&]() {
+        editor_hidden = editor_hidden_stock;
+        if (editor.selected < 0) return;
+        // Like the workshop's tabs: only the chosen part's region shows, so an engine part isn't under the hood.
+        const gh::PartDef& sel = editor.def().parts[size_t(editor.selected)];
+        for (const auto& d : editor.def().parts)
+            if (d.region != sel.region && !d.mesh.empty()) editor_hidden.push_back(d.mesh);
+        static const char prefix[4] = {0, '#', '$', '^'};
+        for (const auto& dp : car.parts)
+            if (dp.node.size() >= 2 && dp.node[1] == '0' && (dp.node[0] == '#' || dp.node[0] == '$' || dp.node[0] == '^') &&
+                dp.node[0] != prefix[std::clamp(int(sel.region), 1, 3)])
+                editor_hidden.push_back(dp.node);
+        std::erase(editor_hidden, sel.mesh);
+    };
+    auto editor_load = [&](const gh::EditorCar& ec) {
+        const gh::AssetPack& from = ec.custom ? custom_pack : pack;
+        std::string err;
+        gh::Model m;
+        if (!editor.open(from, ec, err) ||
+            !gh::load_model(from, "cars/" + ec.folder + "/" + ec.folder + ".gltf", m, err, draw.upscaled())) {
+            editor.status = "Can't open " + ec.name + ": " + err;
+            SDL_Log("editor: %s", editor.status.c_str());
+            return false;
+        }
+        car = std::move(m);
+        car_gpu = r3d.ok() ? r3d.upload(car) : nullptr;
+        car_state.reset();
+        car_hidden.clear();
+        {
+            gh::Auto stock(editor.def());
+            stock.fill_stock();
+            editor_hidden_stock = stock.hidden_nodes();
+        }
+        editor_refresh_hidden();
+        place_car();
+        SDL_Log("editor: opened %s (%s, %zu parts)", ec.name.c_str(), ec.folder.c_str(), editor.def().parts.size());
+        return true;
+    };
+    auto editor_enter = [&]() {
+        editor.refresh(pack, custom_pack);
+        editor.picker_open = false;
+        if (editor.cars().empty()) { editor.status = "No cars found."; return; }
+        const gh::EditorCar* first = &editor.cars().front();
+        for (const auto& c : editor.cars())
+            if (editor.has_car() ? (c.folder == editor.car().folder && c.custom == editor.car().custom) : c.id == 4) { first = &c; break; }
+        gh::EditorCar pick = *first;  // the list is rebuilt by open, keep a copy
+        editor_load(pick);
+    };
     const gh::BitmapFont& font_std = fonts.standard;
     const gh::BitmapFont& font_tiny = fonts.tiny_white;
     const SDL_FRect bin_rect{5, 370, 380, 105};  // the black Parts Bin box of the workshop art
@@ -1304,8 +1380,31 @@ int main(int argc, char** argv) {
         } else if (action == "goto:catalog" && !car_state) {
             dlg = gh::Dialog::message(gh::Dialog::Style::game, "Catalog",
                                       "Your Workshop is empty. Get a car from the Car Lot or buy one from the Auction.");
+        } else if (action == "goto:editor") {
+            sign_out();
+            ui.show("editor");
+            set_scene("");
+            editor_enter();
+            SDL_Log("screen: editor");
+        } else if (action == "editor_open") {
+            editor.refresh(pack, custom_pack);
+            editor.picker_open = true;
+        } else if (action == "editor_save") {
+            std::string folder, err;
+            const gh::AssetPack& from = editor.car().custom ? custom_pack : pack;
+            if (editor.save_copy(from, custom_root, folder, err)) {
+                custom_pack.open(custom_root);
+                editor.refresh(pack, custom_pack);
+                for (const auto& c : editor.cars())
+                    if (c.custom && c.folder == folder) { gh::EditorCar pick = c; editor_load(pick); break; }
+                editor.status = "Saved as " + editor.def().name + " (car id " + std::to_string(editor.def().id) + ").";
+            } else {
+                editor.status = "Couldn't save: " + err;
+            }
+            SDL_Log("editor: %s", editor.status.c_str());
         } else if (action.rfind("goto:", 0) == 0) {
             const std::string from = ui.current_name();
+            if (from == "editor") { car_gpu.reset(); car_state.reset(); }
             if (action == "goto:signin") sign_out();
             else save_mech();
             if (from == "auction") auction_leave();
@@ -1523,6 +1622,7 @@ int main(int argc, char** argv) {
         if (SDL_GetTicks() < splash_until) { splash_until = 0; return; }  // a click ends the loading screen
         if (dlg.open()) { dlg.mouse_down(p.x, p.y); return; }
         if (shop.ratchet_on()) return;  // the Air Ratchet holds the mouse until its bolts are done
+        if (editor.picker_open && ui.current_name() == "editor") return;  // the Open Car list takes the click on release
         ui.mouse_down(p.x, p.y);
         drag_row = bin_row_at(p);
         drag_from = p;
@@ -1534,6 +1634,38 @@ int main(int argc, char** argv) {
     };
     auto release = [&](SDL_FPoint p) {
         if (dlg.open()) { dialog_answer(dlg.mouse_up(p.x, p.y)); return; }
+        if (ui.current_name() == "editor" && editor.picker_open) {
+            int i = editor.picker_at(p.x, p.y);
+            if (i == -2) { editor.picker_open = false; sounds.play(ui.click_sound()); }
+            else if (i >= 0) {
+                sounds.play(ui.click_sound());
+                gh::EditorCar pick = editor.cars()[size_t(i)];
+                editor.picker_open = false;
+                editor_load(pick);
+            }
+            return;
+        }
+        if (ui.current_name() == "editor") {
+            std::string a = ui.mouse_up(p.x, p.y);
+            if (!a.empty()) { act(a); return; }
+            if (int r = editor.row_at(p.x, p.y); r >= 0) {
+                editor.select(r == editor.selected ? -1 : r);
+                editor_refresh_hidden();
+                return;
+            }
+            if (in_view3d(p)) {
+                const SDL_Rect& v = ui.current().view3d;
+                float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
+                int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny,
+                                        [&](const gh::DrawPart& dp) {
+                    return !dp.photo_model && std::find(editor_hidden.begin(), editor_hidden.end(), dp.node) == editor_hidden.end();
+                });
+                if (hit >= 0) editor.select_mesh(car.parts[size_t(hit)].node);
+                else editor.select(-1);
+                editor_refresh_hidden();
+            }
+            return;
+        }
         if (shop.ratchet_on()) {
             if (ui.current_name() == "workshop" && in_view3d(p)) click_3d(p);
             return;
@@ -1785,7 +1917,11 @@ int main(int argc, char** argv) {
                     break;
                 case SDL_EVENT_MOUSE_WHEEL: {
                     SDL_FPoint p = draw.window_to_view(ev.wheel.mouse_x, ev.wheel.mouse_y);
-                    if (in_view3d(p)) cam.zoom(ev.wheel.y);
+                    if (ui.current_name() == "editor" && editor.picker_open) editor.picker_scroll_by(ev.wheel.y > 0 ? -3 : 3);
+                    else if (ui.current_name() == "editor" && editor.row_at(p.x, p.y) >= -1 && p.x >= gh::CarEditor::kList.x &&
+                             p.y >= gh::CarEditor::kList.y && p.y < gh::CarEditor::kList.y + gh::CarEditor::kList.h)
+                        editor.scroll_by(ev.wheel.y > 0 ? -3 : 3);
+                    else if (in_view3d(p)) cam.zoom(ev.wheel.y);
                     break;
                 }
                 case SDL_EVENT_MOUSE_BUTTON_DOWN:
@@ -1989,6 +2125,12 @@ int main(int argc, char** argv) {
                     it.hidden_nodes = &lc.hidden;
                     items.push_back(it);
                 }
+            if (ui.current_name() == "editor") {  // the chosen part stands out
+                editor_tints.clear();
+                if (editor.selected >= 0) editor_tints[editor.def().parts[size_t(editor.selected)].mesh] = {1.0f, 0.55f, 0.1f, 1};
+                items[0].tints = &editor_tints;
+                items[0].hidden_nodes = &editor_hidden;
+            }
             if (scene_gpu) {
                 items.emplace_back();
                 items.back().model = scene_gpu;
@@ -2032,6 +2174,12 @@ int main(int argc, char** argv) {
                     if (pix) SDL_DestroySurface(pix);
                 }
             }
+        }
+        if (ui.current_name() == "editor") {  // its page around the 3D view, then its buttons again on top
+            if (!car_gpu) draw.fill_rect({float(v3.x), float(v3.y), float(v3.w), float(v3.h)}, {77, 74, 77, 255});
+            editor.draw(draw, fonts);
+            ui.draw(draw);
+            editor.draw_picker(draw, fonts);
         }
         if (SDL_GetTicks() < flash_until) {  // the camera's flash
             float a = float(flash_until - SDL_GetTicks()) / 250.0f;
