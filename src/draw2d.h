@@ -45,6 +45,8 @@ public:
         return draw_part(rel, src, x, y, key_black ? Key::black : Key::none);
     }
     bool draw_part(const std::string& rel, SDL_FRect src, float x, float y, Key key);
+    // Draws a whole image stretched into the rectangle (x, y, w, h).
+    bool draw_fit(const std::string& rel, float x, float y, float w, float h);
     // The loaded texture of an image (upscaled one when that's on), or nullptr; owned by Draw2D.
     SDL_Texture* image(const std::string& rel) { return texture(rel, Key::none).t; }
     void end_frame();

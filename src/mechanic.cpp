@@ -131,6 +131,7 @@ json Mechanic::to_json() const {
     j["job"] = job;
     j["job_start_cash"] = job_start_cash;
     j["job_start_bin"] = parts_json(job_start_bin);
+    if (!random_job.is_null()) j["random_job"] = random_job;
     j["completed_jobs"] = completed_jobs;
     j["banks"] = json::array();
     for (const auto& b : banks)
@@ -161,6 +162,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         m.job = j.value("job", -1);
         m.job_start_cash = j.value("job_start_cash", 0.0f);
         m.job_start_bin = parts_from(j, "job_start_bin");
+        if (j.contains("random_job")) m.random_job = j["random_job"];
         if (j.contains("completed_jobs") && j["completed_jobs"].is_array()) {
             size_t i = 0;
             for (const auto& w : j["completed_jobs"])

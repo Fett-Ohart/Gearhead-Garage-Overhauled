@@ -61,6 +61,7 @@ struct Mechanic {
     int job = -1;                 // the job being worked on (its car is the one marked job_car), -1 = none
     float job_start_cash = 0;     // cash and parts bin when the job began, for RESTART
     std::vector<OwnedPart> job_start_bin;
+    nlohmann::json random_job;    // the random customer job being worked on (jobgen), null when none
     int own_car_count() const;    // cars the mechanic owns (customers' cars left out)
     std::vector<OwnedCar*> lot_cars();  // own cars waiting in the lot (not on the workshop floor)
     std::array<uint32_t, 64> completed_jobs{};  // MECH_COMPLETEDJOBS: one bit per job number

@@ -121,7 +121,7 @@ void Dialog::draw(Draw2D& d, const Fonts& fonts) const {
     if (style_ == Style::job) {
         d.draw("gfx/Gfx24/overlays/job/jobframe.png", f.x, f.y);
         fonts.dialog_title.draw(d, fonts.dialog_title.fit(title_, 240), f.x + 40, f.y + 6);
-        if (!image_.empty()) d.draw(image_, f.x + 12, f.y + 36);
+        if (!image_.empty()) d.draw_fit(image_, f.x + 12, f.y + 36, 75, 75);  // job pictures are 75x75; customers' faces bigger
         auto centre = [&](const std::string& s, float cx, float y) {
             std::string t = fonts.standard.fit(s, 70);
             fonts.standard.draw(d, t, cx - float(fonts.standard.width(t)) / 2, y);

@@ -94,3 +94,43 @@ TEST(auction_bidding) {
     CHECK(s.price() > 1600 && s.price() <= 1900);
     CHECK(s.override_fee() == gh::round5(float(s.price()) * 0.05f));
 }
+
+#include "jobgen.h"
+
+TEST(random_jobs) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::CommentBook book;
+    CHECK(gh::load_comments(p, book));
+    CHECK(book.customers.size() == 29 && book.vars.count("ThankYou") && book.vars.at("Somewhat1").kind == "CondRange");
+    CHECK(book.part_dam.size() == 4 && book.part_gone.size() == 4 && book.region_perc.size() == 6);
+    CHECK(book.symptom["Engine"].size() == 4);  // the "Sympton:" line is skipped like the original
+    CHECK(book.customers[0].happy == "fonz-h.jpg" && book.customers[0].thank == "Way to go, daddi-o!");
+    // Variables: CondRange by condition, PercRange by share, RegionName by region, %PartName.
+    auto r0 = [] { return 0.0f; };
+    CHECK(gh::expand_comment(book, "%Somewhat1 %Damaged", {"", 0, 0.0f, 0}, r0) == "Extremely damaged");
+    CHECK(gh::expand_comment(book, "%ANumberOf in the %Region. %PartName", {"Hood", 2, 3, 0.9f}, r0) ==
+          "Tons of in the body. Hood");
+    // Jobs on the Mustang: always something to do, a fee, faces, and a car that's not complete yet.
+    gh::CarDef d;
+    std::string err;
+    CHECK(gh::load_cardef(p, "Mustang", d, err));
+    uint32_t seed = 12345;
+    auto rnd = [&] { seed = seed * 1664525u + 1013904223u; return float(seed >> 8) / 16777216.0f; };
+    int made = 0;
+    for (int i = 0; i < 200; ++i) {
+        auto j = gh::make_random_job(book, d, rnd);
+        if (!j) continue;
+        ++made;
+        CHECK(j->id == gh::kRandomJobId && j->car_id == d.id && !j->start.empty() && j->fee > 0);
+        CHECK(j->images.size() == 2 && p.exists(j->images[0]) && p.exists(j->images[1]));
+        CHECK(!j->request().empty() && j->request().find('%') == std::string::npos && j->thanks());
+        gh::Auto a(d);
+        gh::setup_job_car(*j, a);
+        CHECK(!gh::job_done(*j, a));
+        auto back = gh::job_from_json(gh::job_to_json(*j));
+        CHECK(back && back->start.size() == j->start.size() && back->fee == j->fee && back->request() == j->request());
+        if (i == 0) std::printf("    sample: %s ($%.0f)\n", j->request().c_str(), double(j->fee));
+    }
+    CHECK(made > 190);
+}

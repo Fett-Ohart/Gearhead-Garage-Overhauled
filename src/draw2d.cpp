@@ -123,6 +123,13 @@ bool Draw2D::draw_part(const std::string& rel, SDL_FRect src, float x, float y, 
     return SDL_RenderTexture(r_, t.t, &s, &dst);
 }
 
+bool Draw2D::draw_fit(const std::string& rel, float x, float y, float w, float h) {
+    Tex t = texture(rel, Key::none);
+    if (!t.t) return false;
+    SDL_FRect dst{x, y, w, h};
+    return SDL_RenderTexture(r_, t.t, nullptr, &dst);
+}
+
 void Draw2D::end_frame() {}
 
 SDL_FPoint Draw2D::window_to_view(float wx, float wy) const {

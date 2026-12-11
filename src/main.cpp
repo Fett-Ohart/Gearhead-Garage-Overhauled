@@ -23,6 +23,7 @@
 #include "options.h"
 #include "auction.h"
 #include "autocar.h"
+#include "jobgen.h"
 #include "jobs.h"
 #include "junkyard.h"
 #include "catalog.h"
@@ -274,6 +275,14 @@ int main(int argc, char** argv) {
     const std::vector<gh::CarInfo> car_infos = gh::list_cars(pack);
     const std::vector<gh::Job> jobs = gh::load_jobs(pack);
     SDL_Log("jobs: %zu", jobs.size());
+    // Random customer jobs, once the scripted ones are done: the one running, and the one being offered.
+    gh::CommentBook comment_book;
+    if (!gh::load_comments(pack, comment_book)) SDL_Log("no random jobs (jobs/random/comments.txt)");
+    std::optional<gh::Job> random_job, job_offer;
+    auto job_by_id = [&](int id) -> const gh::Job* {
+        if (id != gh::kRandomJobId) return gh::find_job(jobs, id);
+        return random_job ? &*random_job : job_offer ? &*job_offer : nullptr;
+    };
     gh::Roster roster(std::filesystem::path(userdir.empty() ? "." : userdir) / "mechanics");
     roster.load();
     gh::SignIn signin(roster);
@@ -339,7 +348,7 @@ int main(int argc, char** argv) {
             const auto& col = paint_colors[size_t(car_paint_index)];
             car_paint[0] = col[0]; car_paint[1] = col[1]; car_paint[2] = col[2]; car_paint[3] = 1;
         }
-        if (const gh::Job* j = c->job_car ? gh::find_job(jobs, m->job) : nullptr; j && j->has_color()) {
+        if (const gh::Job* j = c->job_car ? job_by_id(m->job) : nullptr; j && j->has_color()) {
             car_paint[0] = j->color[0]; car_paint[1] = j->color[1]; car_paint[2] = j->color[2]; car_paint[3] = 1;
         }
         refresh_hidden();
@@ -352,6 +361,8 @@ int main(int argc, char** argv) {
         mech_slot = slot;
         gh::Mechanic* m = mech();
         if (!m) { mech_slot = -1; return; }
+        random_job = m->job == gh::kRandomJobId ? gh::job_from_json(m->random_job) : std::nullopt;
+        job_offer.reset();
         SDL_Log("mechanic: %s signed in (%s, %s)", m->name.c_str(), gh::skill_level(m->skill).name,
                 gh::format_cash(m->cash).c_str());
         show_mech_car();
@@ -565,6 +576,12 @@ int main(int argc, char** argv) {
         auto& bank = m->bank(j.car_id);
         if (restart) bank.bin = m->job_start_bin;
         else m->job_start_bin = bank.bin;
+        if (j.id == gh::kRandomJobId) {
+            gh::Job copy = j;  // j may be the offer itself
+            m->random_job = gh::job_to_json(copy);
+            random_job = std::move(copy);
+            job_offer.reset();
+        }
         m->job = j.id;
         job_hint = 0;
         save_mech_raw();
@@ -574,12 +591,12 @@ int main(int argc, char** argv) {
     // Done when every requirement is met and nothing on the car is left loose.
     auto check_job = [&]() {
         gh::Mechanic* m = mech();
-        const gh::Job* j = m ? gh::find_job(jobs, m->job) : nullptr;
+        const gh::Job* j = m ? job_by_id(m->job) : nullptr;
         if (!j || !car_state || car_def.id != j->car_id || !gh::job_done(*j, *car_state)) return;
         for (const auto& f : car_state->fitted())
             if (!gh::Workshop::bolted_in(*car_state, f) && !car_def.part(f.id)->bolts.empty()) return;
         m->cash += j->fee;
-        m->set_job_done(j->id);
+        if (j->id != gh::kRandomJobId) m->set_job_done(j->id);
         m->job = -1;
         m->cars.erase(std::remove_if(m->cars.begin(), m->cars.end(), [](const gh::OwnedCar& c) { return c.job_car; }),
                       m->cars.end());
@@ -595,6 +612,8 @@ int main(int argc, char** argv) {
                                      "With any luck, more jobs will roll in until you can afford to buy your own cars."));
         }
         shop.bin.clear();
+        m->random_job = nullptr;
+        random_job.reset();  // j is no longer used from here
         save_mech_raw();
         show_mech_car();
         check_skill();
@@ -602,7 +621,7 @@ int main(int argc, char** argv) {
     auto get_job = [&]() {
         gh::Mechanic* m = mech();
         if (!m) return;
-        if (const gh::Job* j = gh::find_job(jobs, m->job)) {  // already on one: the Job Help box
+        if (const gh::Job* j = job_by_id(m->job)) {  // already on one: the Job Help box
             auto hints = j->hints();
             std::string text = hints.empty() ? j->request() : hints[size_t(job_hint++) % hints.size()]->text;
             show(gh::Dialog::job("Job Update", text + "\n\nHit OK to continue or RESTART to restart this job.",
@@ -611,6 +630,19 @@ int main(int argc, char** argv) {
             return;
         }
         const gh::Job* j = gh::next_job(jobs, *m, car_infos);
+        if (!j) {  // the scripted jobs are all done: a random customer (0x44f98d), on a car the skill allows
+            std::vector<const gh::CarInfo*> pool;
+            for (const auto& ci : car_infos)
+                if (ci.min_skill <= m->skill) pool.push_back(&ci);
+            for (int tries = 0; tries < 10 && !pool.empty() && !j; ++tries) {
+                const gh::CarInfo* ci = pool[std::min(pool.size() - 1, size_t(SDL_randf() * float(pool.size())))];
+                gh::CarDef def;
+                std::string err;
+                if (!gh::load_cardef(pack, ci->folder, def, err)) continue;
+                job_offer = gh::make_random_job(comment_book, def, [] { return SDL_randf(); });
+                if (job_offer) j = &*job_offer;
+            }
+        }
         if (!j) {
             show(gh::Dialog::message(gh::Dialog::Style::game, "No More Jobs.",
                  "There are no more jobs to complete right now. Try buying, fixing, and re-selling cars from the auction to make money."));
@@ -622,9 +654,9 @@ int main(int argc, char** argv) {
     };
     auto job_answer = [&](const std::string& purpose, const std::string& button) {
         if (purpose.rfind("job:", 0) == 0 && button == "ok") {
-            if (const gh::Job* j = gh::find_job(jobs, std::atoi(purpose.c_str() + 4))) start_job(*j, false);
+            if (const gh::Job* j = job_by_id(std::atoi(purpose.c_str() + 4))) start_job(*j, false);
         } else if (purpose.rfind("jobupdate:", 0) == 0 && button == "restart") {
-            if (const gh::Job* j = gh::find_job(jobs, std::atoi(purpose.c_str() + 10))) start_job(*j, true);
+            if (const gh::Job* j = job_by_id(std::atoi(purpose.c_str() + 10))) start_job(*j, true);
         }
     };
     // Junkyard: used parts for the workshop car's model, one area (region) at a time.
@@ -1103,7 +1135,7 @@ int main(int argc, char** argv) {
         if (!dlg.open() && ui.current_name() == "workshop") { check_job(); check_complete(); }
         {   // While on a job, only the customer's allowed tabs work; Get A Job opens Job Help.
             const gh::Mechanic* m = mech();
-            const gh::Job* j = m ? gh::find_job(jobs, m->job) : nullptr;
+            const gh::Job* j = m ? job_by_id(m->job) : nullptr;
             const char* tabs[4] = {"view_complete", "view_engine", "view_body", "view_running_gear"};
             for (int t = 0; t < 4; ++t)
                 if (gh::Button* b = ui.find(tabs[t])) b->disabled = j && !j->legal[size_t(t)];
@@ -1290,10 +1322,10 @@ int main(int argc, char** argv) {
             }
         }
         if (ui.current_name() == "workshop" && mech()) {
-            if (const gh::Job* j = gh::find_job(jobs, mech()->job)) {
+            if (const gh::Job* j = job_by_id(mech()->job)) {
                 draw.draw("gfx/Gfx24/overlays/job/jobtab.png", job_tab.x, job_tab.y);
                 std::string img = request_image(*j);
-                if (!img.empty()) draw.draw(img, job_tab.x + 21, job_tab.y + 33);
+                if (!img.empty()) draw.draw_fit(img, job_tab.x + 21, job_tab.y + 33, 75, 75);
             }
         }
         if (ui.current_name() == "workshop" && car_state) {
