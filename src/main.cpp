@@ -5,6 +5,8 @@
 #include <SDL3/SDL_main.h>
 
 #include <cstdio>
+#include <map>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -44,7 +46,9 @@ public:
     }
     void play(const std::string& rel) {
         if (rel.empty()) return;
-        auto s = pack_.load_sound(rel);
+        auto it = cache_.find(rel);
+        if (it == cache_.end()) it = cache_.emplace(rel, pack_.load_sound(rel)).first;  // failures cached too
+        const auto& s = it->second;
         if (!s) return;
         SDL_AudioSpec spec{SDL_AudioFormat(s->format), s->channels, s->freq};
         if (!stream_) {
@@ -60,6 +64,7 @@ public:
 private:
     const gh::AssetPack& pack_;
     SDL_AudioStream* stream_ = nullptr;
+    std::map<std::string, std::optional<gh::Sound>> cache_;
 };
 
 std::vector<SDL_FPoint> parse_clicks(const std::string& s) {
@@ -122,14 +127,21 @@ int main(int argc, char** argv) {
 
     // The renderer runs on an SDL GPU device (Vulkan on Linux); phase 2 reuses that device for 3D.
     SDL_Renderer* ren = SDL_CreateGPURenderer(nullptr, win);
-    if (!ren) { log_error("SDL_CreateGPURenderer"); return 1; }
+    if (!ren) {
+        // No usable Vulkan driver: fall back to SDL's other renderers (OpenGL, then software).
+        log_error("SDL_CreateGPURenderer");
+        ren = SDL_CreateRenderer(win, nullptr);
+        if (!ren) { log_error("SDL_CreateRenderer"); return 1; }
+        SDL_Log("using fallback renderer %s", SDL_GetRendererName(ren));
+    }
     SDL_SetRenderVSync(ren, settings.vsync ? 1 : 0);
     SDL_GPUDevice* dev = SDL_GetGPURendererDevice(ren);
 
     int pw = 0, ph = 0;
     SDL_GetWindowSizeInPixels(win, &pw, &ph);
-    SDL_Log("video driver %s, GPU driver %s, window %dx%d pixels%s", SDL_GetCurrentVideoDriver(),
-            dev ? SDL_GetGPUDeviceDriver(dev) : "?", pw, ph, settings.fullscreen ? " (fullscreen)" : "");
+    SDL_Log("video driver %s, renderer %s%s%s, window %dx%d pixels%s", SDL_GetCurrentVideoDriver(),
+            SDL_GetRendererName(ren), dev ? " on " : "", dev ? SDL_GetGPUDeviceDriver(dev) : "", pw, ph,
+            settings.fullscreen ? " (fullscreen)" : "");
 
     gh::Draw2D draw(ren, pack);
     gh::ScaleMode mode = gh::ScaleMode::Sharp;
@@ -145,6 +157,8 @@ int main(int argc, char** argv) {
     size_t next_click = 0;
 
     bool running = true;
+    bool size_changed = false;
+    bool cursor_shown = false;
     int rc = 0;
     auto act = [&](const std::string& action) {
         if (action.empty()) return;
@@ -182,10 +196,12 @@ int main(int argc, char** argv) {
                     break;
                 case SDL_EVENT_WINDOW_RESIZED:
                     // Remember the window size the player picks (only while windowed).
-                    if (!(SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN) && ev.window.data1 >= 320 && ev.window.data2 >= 240) {
+                    // Saved on exit, so dragging the window edge doesn't write the file many times.
+                    if (!(SDL_GetWindowFlags(win) & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MAXIMIZED)) &&
+                        ev.window.data1 >= 320 && ev.window.data2 >= 240) {
                         settings.width = ev.window.data1;
                         settings.height = ev.window.data2;
-                        save_settings();
+                        size_changed = true;
                     }
                     break;
                 case SDL_EVENT_KEY_DOWN: {
@@ -221,7 +237,13 @@ int main(int argc, char** argv) {
 
         draw.begin_frame();
         ui.draw(draw);
-        draw.draw("gfx/Gfx24/pointers/glove.png", mouse.x, mouse.y, true);
+        // The game's own pointer inside the 640x480 view; the system pointer over the side bars.
+        bool in_view = mouse.x >= 0 && mouse.y >= 0 && mouse.x < gh::Draw2D::kWidth && mouse.y < gh::Draw2D::kHeight;
+        if (in_view) draw.draw("gfx/Gfx24/pointers/glove.png", mouse.x, mouse.y, true);
+        if (in_view == cursor_shown) {
+            cursor_shown = !in_view;
+            cursor_shown ? SDL_ShowCursor() : SDL_HideCursor();
+        }
 
         bool last = opt.frames && n + 1 >= opt.frames;
         if (last && !opt.screenshot.empty()) rc = save_screenshot(ren, opt.screenshot) ? 0 : 1;
@@ -229,6 +251,7 @@ int main(int argc, char** argv) {
         if (last) running = false;
     }
 
+    if (size_changed) save_settings();
     sounds.close();
     draw.release();
     SDL_DestroyRenderer(ren);

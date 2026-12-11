@@ -23,15 +23,15 @@ bool Ui::load(const AssetPack& pack, const std::string& rel) {
                 bt.group = b.value("group", "");
                 bt.disabled = b.value("disabled", false);
                 if (b.contains("rect")) {
-                    auto r = b["rect"];
-                    int x1 = r[0], y1 = r[1], x2 = r[2], y2 = r[3];
+                    const auto& r = b.at("rect");
+                    int x1 = r.at(0), y1 = r.at(1), x2 = r.at(2), y2 = r.at(3);
                     bt.rect = SDL_Rect{x1, y1, x2 - x1, y2 - y1};
                 } else {
                     bt.hotspot = false;
                     bt.images = b.at("images").get<std::vector<std::string>>();
                     auto img = pack.load_image(bt.images.at(0));
                     if (!img) { error_ = pack.error(); return false; }
-                    bt.rect = SDL_Rect{b["pos"][0].get<int>(), b["pos"][1].get<int>(), img->width, img->height};
+                    bt.rect = SDL_Rect{b.at("pos").at(0).get<int>(), b.at("pos").at(1).get<int>(), img->width, img->height};
                 }
                 sc.buttons.push_back(std::move(bt));
             }

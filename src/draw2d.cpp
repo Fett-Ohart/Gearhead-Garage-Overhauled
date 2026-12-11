@@ -37,7 +37,12 @@ SDL_Texture* Draw2D::texture(const std::string& rel, bool key_black) {
     std::string key = (key_black ? "k:" : "n:") + rel;
     if (auto it = cache_.find(key); it != cache_.end()) return it->second;
     auto img = pack_.load_image(rel);
-    if (!img) { error_ = pack_.error(); cache_[key] = nullptr; return nullptr; }
+    if (!img) {
+        error_ = pack_.error();
+        SDL_Log("missing art: %s", error_.c_str());  // logged once; the failure is cached
+        cache_[key] = nullptr;
+        return nullptr;
+    }
     if (key_black) {
         for (size_t i = 0; i < img->rgba.size(); i += 4)
             if (img->rgba[i] == 0 && img->rgba[i + 1] == 0 && img->rgba[i + 2] == 0) img->rgba[i + 3] = 0;
