@@ -11,7 +11,7 @@ mkdir -p "$dst/userdata" "$dst/assets"
 cp "$bin" "$dst/gearhead"
 strip "$dst/gearhead" 2>/dev/null || true
 # Parts of the pack in use: screens, sounds, screen layouts, cars, converted scenes, upscaled art for those.
-( cd "$pack" && find gfx/Gfx24 sound/Sound16 ui cars scenes/*/ scenes/clouds.jpg hd/gfx hd/cars hd/scenes -type f 2>/dev/null ) |
+( cd "$pack" && find gfx/Gfx24 sound/Sound16 ui cars jobs scenes/*/ scenes/clouds.jpg hd/gfx hd/cars hd/scenes hd/jobs -type f 2>/dev/null ) |
   while read -r f; do mkdir -p "$dst/assets/$(dirname "$f")"; cp "$pack/$f" "$dst/assets/$f"; done
 ( cd "$dst/assets" && find . -type f ! -name MANIFEST.txt | sed 's|^\./||' | sort | while read -r f; do
     printf '%s  %s\n' "$(sha256sum "$f" | cut -c1-64)" "$f"; done > MANIFEST.txt )
@@ -26,7 +26,7 @@ Keys:  F1 / F2 / F3  sharp / smooth / pixel scaling
        F11           fullscreen on/off
        Esc           quit
 
-Settings are kept in userdata/settings.ini (this folder is portable).
+Settings and mechanics are kept in userdata/ (this folder is portable).
 If something goes wrong, run it from a terminal and copy what it prints:
        cd $name && ./gearhead
 TXT
