@@ -27,6 +27,6 @@ struct Scene {
 };
 
 // Loads scenes/<name>/<name>.gltf and scene.json.
-bool load_scene(const AssetPack& pack, const std::string& name, Scene& out, std::string& error);
+bool load_scene(const AssetPack& pack, const std::string& name, Scene& out, std::string& error, bool upscaled = false);
 
 }  // namespace gh

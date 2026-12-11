@@ -24,26 +24,54 @@ Draw2D::~Draw2D() { release(); }
 
 void Draw2D::release() {
     for (auto& [k, t] : cache_)
-        if (t) SDL_DestroyTexture(t);
+        if (t.t) SDL_DestroyTexture(t.t);
     cache_.clear();
 }
 
 void Draw2D::set_scale_mode(ScaleMode m) {
     mode_ = m;
-    for (auto& [k, t] : cache_) SDL_SetTextureScaleMode(t, sdl_mode(m));
+    for (auto& [k, t] : cache_)
+        if (t.t) SDL_SetTextureScaleMode(t.t, sdl_mode(m));
 }
 
-SDL_Texture* Draw2D::texture(const std::string& rel, bool key_black) {
+void Draw2D::set_upscaled(bool on) {
+    if (on == upscaled_) return;
+    upscaled_ = on;
+    release();  // reload everything from the other set
+}
+
+Draw2D::Tex Draw2D::texture(const std::string& rel, bool key_black) {
     std::string key = (key_black ? "k:" : "n:") + rel;
     if (auto it = cache_.find(key); it != cache_.end()) return it->second;
-    auto img = pack_.load_image(rel);
+    Tex out;
+    std::optional<Image> img;
+    bool hd = false;
+    if (upscaled_ && pack_.exists("hd/" + rel)) {
+        img = pack_.load_image("hd/" + rel);
+        hd = img.has_value();
+    }
+    if (!img) img = pack_.load_image(rel);
     if (!img) {
         error_ = pack_.error();
         SDL_Log("missing art: %s", error_.c_str());  // logged once; the failure is cached
-        cache_[key] = nullptr;
-        return nullptr;
+        cache_[key] = out;
+        return out;
     }
-    if (key_black) {
+    if (hd) {
+        // Upscaled art: its size must be a whole multiple of the original's. Black-key art already
+        // carries its own soft alpha edge (made by tools/upscale_art.py), so it is not keyed again.
+        auto orig = pack_.image_size(rel);
+        if (orig && orig->first > 0 && img->width % orig->first == 0 && img->height % orig->second == 0 &&
+            img->width / orig->first == img->height / orig->second) {
+            out.scale = float(img->width / orig->first);
+        } else {
+            SDL_Log("upscaled art %s has an odd size, using the original", rel.c_str());
+            hd = false;
+            img = pack_.load_image(rel);
+            if (!img) { cache_[key] = out; return out; }
+        }
+    }
+    if (key_black && !hd) {
         for (size_t i = 0; i < img->rgba.size(); i += 4)
             if (img->rgba[i] == 0 && img->rgba[i + 1] == 0 && img->rgba[i + 2] == 0) img->rgba[i + 3] = 0;
     }
@@ -51,13 +79,15 @@ SDL_Texture* Draw2D::texture(const std::string& rel, bool key_black) {
     if (!t || !SDL_UpdateTexture(t, nullptr, img->rgba.data(), img->width * 4)) {
         error_ = std::string("texture for ") + rel + ": " + SDL_GetError();
         if (t) SDL_DestroyTexture(t);
-        cache_[key] = nullptr;
-        return nullptr;
+        cache_[key] = Tex{};
+        return Tex{};
     }
     SDL_SetTextureBlendMode(t, key_black ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
+    // Upscaled art is mostly shrunk to fit, where smooth filtering looks best.
     SDL_SetTextureScaleMode(t, sdl_mode(mode_));
-    cache_[key] = t;
-    return t;
+    out.t = t;
+    cache_[key] = out;
+    return out;
 }
 
 void Draw2D::begin_frame() {
@@ -67,17 +97,18 @@ void Draw2D::begin_frame() {
 }
 
 bool Draw2D::draw(const std::string& rel, float x, float y, bool key_black) {
-    SDL_Texture* t = texture(rel, key_black);
-    if (!t) return false;
-    SDL_FRect dst{x, y, float(t->w), float(t->h)};
-    return SDL_RenderTexture(r_, t, nullptr, &dst);
+    Tex t = texture(rel, key_black);
+    if (!t.t) return false;
+    SDL_FRect dst{x, y, float(t.t->w) / t.scale, float(t.t->h) / t.scale};
+    return SDL_RenderTexture(r_, t.t, nullptr, &dst);
 }
 
 bool Draw2D::draw_part(const std::string& rel, SDL_FRect src, float x, float y, bool key_black) {
-    SDL_Texture* t = texture(rel, key_black);
-    if (!t) return false;
+    Tex t = texture(rel, key_black);
+    if (!t.t) return false;
     SDL_FRect dst{x, y, src.w, src.h};
-    return SDL_RenderTexture(r_, t, &src, &dst);
+    SDL_FRect s{src.x * t.scale, src.y * t.scale, src.w * t.scale, src.h * t.scale};
+    return SDL_RenderTexture(r_, t.t, &s, &dst);
 }
 
 void Draw2D::end_frame() {}

@@ -45,11 +45,11 @@ float Scene::ground_height(float x, float z, float below, float fallback) const 
 
 static Vec3 vec(const nlohmann::json& j) { return {j.at(0).get<float>(), j.at(1).get<float>(), j.at(2).get<float>()}; }
 
-bool load_scene(const AssetPack& pack, const std::string& name, Scene& out, std::string& error) {
+bool load_scene(const AssetPack& pack, const std::string& name, Scene& out, std::string& error, bool upscaled) {
     out = Scene{};
     out.name = name;
     std::string dir = "scenes/" + name + "/";
-    if (!load_model(pack, dir + name + ".gltf", out.model, error)) return false;
+    if (!load_model(pack, dir + name + ".gltf", out.model, error, upscaled)) return false;
     auto info = pack.load_json(dir + "scene.json");
     if (!info) { error = dir + "scene.json: " + pack.error(); return false; }
     try {

@@ -58,6 +58,9 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "vsync") {
             if (!to_bool(v, b)) { bad("bad vsync"); continue; }
             s.vsync = b;
+        } else if (k == "art") {
+            if (v != "upscaled" && v != "original") { bad("bad art"); continue; }
+            s.art = v;
         } else if (k == "scale") {
             if (v != "sharp" && v != "smooth" && v != "pixel") { bad("bad scale"); continue; }
             s.scale = v;
@@ -76,7 +79,9 @@ std::string Settings::to_text() const {
       << "fullscreen = " << (fullscreen ? "true" : "false") << "\n"
       << "# sharp, smooth or pixel (F1, F2, F3)\n"
       << "scale = " << scale << "\n"
-      << "vsync = " << (vsync ? "true" : "false") << "\n";
+      << "vsync = " << (vsync ? "true" : "false") << "\n"
+      << "# upscaled or original (F4)\n"
+      << "art = " << art << "\n";
     return o.str();
 }
 

@@ -24,6 +24,10 @@ public:
     Draw2D& operator=(const Draw2D&) = delete;
 
     void set_scale_mode(ScaleMode m);
+    // Use upscaled art (hd/<path> in the pack, any whole-number size) where it exists. Drawing positions
+    // and sizes stay in the original image's pixels, so screens look the same, only sharper.
+    void set_upscaled(bool on);
+    bool upscaled() const { return upscaled_; }
     void release();  // frees all textures; call before destroying the renderer
     void begin_frame();
     // Draws an image from the pack with its top-left corner at (x, y) in 640x480 coordinates.
@@ -38,11 +42,16 @@ public:
     const std::string& error() const { return error_; }
 
 private:
-    SDL_Texture* texture(const std::string& rel, bool key_black);
+    struct Tex {
+        SDL_Texture* t = nullptr;
+        float scale = 1;  // texture pixels per original pixel
+    };
+    Tex texture(const std::string& rel, bool key_black);
     SDL_Renderer* r_;
+    bool upscaled_ = false;
     const AssetPack& pack_;
     ScaleMode mode_ = ScaleMode::Sharp;
-    std::unordered_map<std::string, SDL_Texture*> cache_;
+    std::unordered_map<std::string, Tex> cache_;
     std::string error_;
 };
 

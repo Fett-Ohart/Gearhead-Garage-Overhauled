@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <nlohmann/json.hpp>
@@ -31,6 +32,7 @@ public:
     bool exists(const std::string& rel) const;
     std::optional<std::vector<uint8_t>> read_bytes(const std::string& rel) const;
     std::optional<Image> load_image(const std::string& rel) const;       // PNG, JPG, BMP, TGA
+    std::optional<std::pair<int, int>> image_size(const std::string& rel) const;  // reads only the header
     std::optional<nlohmann::json> load_json(const std::string& rel) const;
     std::optional<Sound> load_sound(const std::string& rel) const;       // WAV
     std::vector<std::string> list(const std::string& rel_dir) const;    // file and folder names, sorted

@@ -64,6 +64,17 @@ std::optional<Image> AssetPack::load_image(const std::string& rel) const {
     return img;
 }
 
+std::optional<std::pair<int, int>> AssetPack::image_size(const std::string& rel) const {
+    auto bytes = read_bytes(rel);
+    if (!bytes) return std::nullopt;
+    int w = 0, h = 0, n = 0;
+    if (!stbi_info_from_memory(bytes->data(), int(bytes->size()), &w, &h, &n)) {
+        error_ = "cannot read size of " + rel;
+        return std::nullopt;
+    }
+    return std::make_pair(w, h);
+}
+
 std::optional<nlohmann::json> AssetPack::load_json(const std::string& rel) const {
     auto bytes = read_bytes(rel);
     if (!bytes) return std::nullopt;

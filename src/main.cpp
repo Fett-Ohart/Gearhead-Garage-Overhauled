@@ -154,6 +154,7 @@ int main(int argc, char** argv) {
     gh::ScaleMode mode = gh::ScaleMode::Sharp;
     gh::parse_scale_mode(settings.scale, mode);
     draw.set_scale_mode(mode);
+    draw.set_upscaled(settings.art == "upscaled");
     Sounds sounds(pack);
 
     // 3D: the car shown in the 3D view windows.
@@ -185,7 +186,7 @@ int main(int argc, char** argv) {
         scene_gpu.reset();
         if (name.empty() || !r3d.ok()) return;
         std::string err;
-        if (!gh::load_scene(pack, name, scene, err)) { SDL_Log("scene: %s", err.c_str()); return; }
+        if (!gh::load_scene(pack, name, scene, err, draw.upscaled())) { SDL_Log("scene: %s", err.c_str()); return; }
         scene_gpu = r3d.upload(scene.model);
         SDL_Log("scene: %s (%zu triangles, %zu car slots)", name.c_str(), scene.model.vertices.size() / 3,
                 scene.car_slots().size());
@@ -197,7 +198,7 @@ int main(int argc, char** argv) {
     size_t car_index = 0;
     auto load_car = [&](const std::string& folder) {
         std::string err;
-        if (!gh::load_model(pack, "cars/" + folder + "/" + folder + ".gltf", car, err)) {
+        if (!gh::load_model(pack, "cars/" + folder + "/" + folder + ".gltf", car, err, draw.upscaled())) {
             SDL_Log("car: %s", err.c_str());
             return false;
         }
@@ -299,6 +300,19 @@ int main(int argc, char** argv) {
                         case SDLK_F1: scale = "sharp"; break;
                         case SDLK_F2: scale = "smooth"; break;
                         case SDLK_F3: scale = "pixel"; break;
+                        case SDLK_F4: {  // upscaled or original art
+                            settings.art = settings.art == "upscaled" ? "original" : "upscaled";
+                            draw.set_upscaled(settings.art == "upscaled");
+                            if (r3d.ok()) {
+                                std::string s = scene_name;
+                                scene_name = "-";
+                                set_scene(s);
+                                if (!car_list.empty()) load_car(car_list[car_index]);
+                            }
+                            save_settings();
+                            SDL_Log("art: %s", settings.art.c_str());
+                            break;
+                        }
                         case SDLK_F11:
                             settings.fullscreen = !(SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN);
                             SDL_SetWindowFullscreen(win, settings.fullscreen);

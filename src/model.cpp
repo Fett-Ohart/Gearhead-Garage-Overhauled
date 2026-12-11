@@ -13,7 +13,7 @@ std::string dir_of(const std::string& p) {
 }
 }  // namespace
 
-bool load_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, std::string& error) {
+bool load_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, std::string& error, bool upscaled) {
     out = Model{};
     auto j = pack.load_json(gltf_rel);
     if (!j) { error = pack.error(); return false; }
@@ -41,7 +41,10 @@ bool load_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, 
                                                                        : g["scenes"][0].value("name", gltf_rel);
         if (g.contains("images"))
             for (const auto& im : g["images"]) {
-                auto img = pack.load_image(dir + im.at("uri").get<std::string>());
+                std::string rel = dir + im.at("uri").get<std::string>();
+                std::optional<Image> img;
+                if (upscaled && pack.exists("hd/" + rel)) img = pack.load_image("hd/" + rel);
+                if (!img) img = pack.load_image(rel);
                 out.textures.push_back(img ? std::move(*img) : Image{});
             }
         std::vector<int> tex_of_texture;  // glTF texture -> image index

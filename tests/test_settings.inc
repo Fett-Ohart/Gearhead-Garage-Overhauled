@@ -48,3 +48,14 @@ TEST(settings_command_line_wins) {
 TEST(settings_find_assets) {
     CHECK(gh::find_assets(assets_dir()) == std::filesystem::path(assets_dir()).lexically_normal().string());
 }
+
+TEST(settings_art) {
+    gh::Settings d;
+    CHECK(d.art == "upscaled");
+    std::vector<std::string> problems;
+    auto s = gh::Settings::parse("art = original\n", &problems);
+    CHECK(s.art == "original" && problems.empty());
+    auto t = gh::Settings::parse("art = blurry\n", &problems);
+    CHECK(t.art == "upscaled" && problems.size() == 1);
+    CHECK(gh::Settings::parse(s.to_text()).art == "original");
+}

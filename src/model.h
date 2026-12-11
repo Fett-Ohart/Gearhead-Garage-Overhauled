@@ -32,6 +32,8 @@ struct Model {
 };
 
 // Loads e.g. "cars/Mustang/Mustang.gltf". Returns false and sets error on failure.
-bool load_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, std::string& error);
+// upscaled: take each texture from hd/<path> when the pack has an upscaled copy.
+bool load_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, std::string& error,
+                bool upscaled = false);
 
 }  // namespace gh

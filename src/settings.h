@@ -16,6 +16,7 @@ struct Settings {
     bool fullscreen = false;
     std::string scale = "sharp";     // sharp | smooth | pixel
     bool vsync = true;
+    std::string art = "upscaled";    // upscaled | original (F4); upscaled art is used where the pack has it
 
     // "key = value" lines; '#' starts a comment; unknown keys and bad values are skipped and reported.
     static Settings parse(const std::string& text, std::vector<std::string>* problems = nullptr);
