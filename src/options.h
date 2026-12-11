@@ -1,0 +1,25 @@
+// Command-line options for the game.
+#pragma once
+#include <string>
+#include <vector>
+
+namespace gh {
+
+struct Options {
+    int width = 1280;         // window size in pixels (ignored when fullscreen uses the desktop size)
+    int height = 960;
+    bool fullscreen = false;
+    int frames = 0;           // stop after this many frames (0 = run until closed); used by tests
+    std::string assets = "assets/out";
+    std::string screenshot;   // save the last frame here (PNG/BMP), for checks without a screen
+    std::string screen = "MainMenu";  // which original screen to show (phase 1 preview)
+    std::string error;        // set when parsing failed
+};
+
+// Parses argv-style arguments (without the program name). Unknown options set `error`.
+Options parse_options(const std::vector<std::string>& args);
+
+// Help text shown for --help or a bad option.
+const char* usage();
+
+}  // namespace gh

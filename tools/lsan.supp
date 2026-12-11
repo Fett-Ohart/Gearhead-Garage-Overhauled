@@ -1,0 +1,9 @@
+# Leaks reported inside system libraries and SDL's X11 start-up, not in our code.
+# Use: LSAN_OPTIONS=suppressions=tools/lsan.supp
+leak:SDL_VideoInit
+leak:X11_
+leak:libX11
+leak:libubsan
+leak:libvulkan_lvp
+leak:libLLVM
+leak:libdbus

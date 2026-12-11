@@ -1,0 +1,60 @@
+#include "options.h"
+#include <charconv>
+
+namespace gh {
+
+namespace {
+bool to_int(const std::string& s, int& out) {
+    auto [p, ec] = std::from_chars(s.data(), s.data() + s.size(), out);
+    return ec == std::errc() && p == s.data() + s.size();
+}
+}  // namespace
+
+Options parse_options(const std::vector<std::string>& args) {
+    Options o;
+    for (size_t i = 0; i < args.size(); ++i) {
+        const std::string& a = args[i];
+        auto value = [&](std::string& out) {
+            if (i + 1 >= args.size()) { o.error = "missing value for " + a; return false; }
+            out = args[++i];
+            return true;
+        };
+        std::string v;
+        if (a == "--fullscreen") {
+            o.fullscreen = true;
+        } else if (a == "--window") {
+            o.fullscreen = false;
+        } else if (a == "--size") {
+            if (!value(v)) break;
+            auto x = v.find('x');
+            if (x == std::string::npos || !to_int(v.substr(0, x), o.width) || !to_int(v.substr(x + 1), o.height) ||
+                o.width < 320 || o.height < 240 || o.width > 16384 || o.height > 16384) {
+                o.error = "bad --size '" + v + "' (use e.g. 1920x1080)";
+                break;
+            }
+        } else if (a == "--frames") {
+            if (!value(v)) break;
+            if (!to_int(v, o.frames) || o.frames < 0) { o.error = "bad --frames '" + v + "'"; break; }
+        } else if (a == "--assets") {
+            if (!value(o.assets)) break;
+        } else if (a == "--screenshot") {
+            if (!value(o.screenshot)) break;
+        } else if (a == "--screen") {
+            if (!value(o.screen)) break;
+        } else if (a == "--help" || a == "-h") {
+            o.error = "help";
+            break;
+        } else {
+            o.error = "unknown option '" + a + "'";
+            break;
+        }
+    }
+    return o;
+}
+
+const char* usage() {
+    return "gearhead [--size WxH] [--fullscreen|--window] [--assets DIR] [--screen NAME]\n"
+           "         [--frames N] [--screenshot FILE]\n";
+}
+
+}  // namespace gh

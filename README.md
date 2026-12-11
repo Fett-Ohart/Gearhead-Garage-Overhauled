@@ -22,3 +22,14 @@ One command rebuilds everything in `assets/out/` from the clean game copy and `r
 It writes `MANIFEST.txt` (sha256 of every output file). Note: files written into the project-files
 storage get a C2PA provenance block added to JPG/PNG/WAV files afterwards, so their bytes (not their
 pictures or sound) differ from a build on local disk.
+
+## Building the game (phase 1 onward)
+C++20 + SDL3 (downloaded and built in, linked statically). Needs cmake, ninja and a C++ compiler; the
+Windows build needs mingw-w64.
+
+    sh tools/build.sh linux       # /tmp/gearhead-build-linux/gearhead, runs the tests
+    sh tools/build.sh windows     # /tmp/gearhead-build-windows/gearhead.exe (64-bit, no extra DLLs)
+    sh tools/build.sh sanitize    # AddressSanitizer + UBSan build; run with LSAN_OPTIONS=suppressions=tools/lsan.supp
+
+Run: `gearhead --size 1920x1080` (or `--fullscreen`). Checks without a screen use `--frames N --screenshot out.bmp`
+under `xvfb-run` (software Vulkan via Mesa lavapipe in the cloud).
