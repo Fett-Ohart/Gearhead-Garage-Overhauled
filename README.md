@@ -12,3 +12,13 @@ Plan: https://claude.ai/artifact/DERavTK4PtVTqPUYqNPiSx
 
 ## Checkpoints
 Every part ends with a Git commit tagged `part-<phase>.<n>`. To go back to any part: `git checkout part-0.1`.
+
+## Rebuilding the asset pack
+One command rebuilds everything in `assets/out/` from the clean game copy and `reference/updates/`
+(about 1 minute; needs Python 3 with pefile, unicorn and Pillow):
+
+    python3 -I tools/build_assets.py [--zip /mnt/project-files/gearhead.zip] [--out assets/out]
+
+It writes `MANIFEST.txt` (sha256 of every output file). Note: files written into the project-files
+storage get a C2PA provenance block added to JPG/PNG/WAV files afterwards, so their bytes (not their
+pictures or sound) differ from a build on local disk.

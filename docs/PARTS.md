@@ -4,6 +4,7 @@ Each part is one checkpoint (Git tag `part-X.Y`). Newest first.
 
 | Part | Date | What | Status |
 | --- | --- | --- | --- |
+| 0.7 | 2026-12-11 | One command (tools/build_assets.py) rebuilds the whole asset pack in about 1 minute: 1,795 files, 167/167 cars, 0 errors. Fresh build matched parts 0.2-0.6 (all differences were only storage-added C2PA tags) | done |
 | 0.6 | 2026-12-10 | Decals (5 packs), jobs (8 packs + random.dat), mechanics, sounds (83 WAV x2), scenes (23 files) converted (tools/convert_tagged.py). See docs/formats.md, docs/decals-jobs-preview.png | done |
 | 0.5 | 2026-12-10 | All 167 cars (incl. Santa) converted to glTF + PNG + car.json (tools/convert_car.py). See docs/formats.md, docs/cars-preview.png | done |
 | 0.4 | 2026-12-10 | Gfx24.dat + Gfx8.dat unpacked (tools/unpack_gfxdat.py, cLib!317 format) and converted to PNG, 91 images each. See docs/formats.md, docs/gfx24-preview.png | done |

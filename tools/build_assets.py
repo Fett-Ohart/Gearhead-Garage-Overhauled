@@ -1,0 +1,108 @@
+"""Rebuild the whole asset pack from the clean game copy and the official update files, in one command.
+
+Usage: python3 -I tools/build_assets.py [--zip /mnt/project-files/gearhead.zip] [--out assets/out]
+
+Steps: unzip the game into a temp folder (the zip is only read), unpack ghg.exe, unpack the update
+files, then convert graphics, cars, decals, jobs, mechanics, sounds and scenes. Finishes with
+MANIFEST.txt (sha256 of every output file) and a summary of counts.
+"""
+import argparse, hashlib, json, os, shutil, subprocess, sys, tempfile, time, zipfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+
+
+def run(tool, *args):
+    r = subprocess.run([sys.executable, '-I', os.path.join(HERE, tool), *args], capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(f'FAILED {tool} {args}\n{r.stdout}\n{r.stderr}')
+    return r.stdout.strip()
+
+
+def step(msg):
+    print(f'[{time.strftime("%H:%M:%S")}] {msg}', flush=True)
+
+
+def sha256(p):
+    h = hashlib.sha256()
+    with open(p, 'rb') as f:
+        for b in iter(lambda: f.read(1 << 20), b''):
+            h.update(b)
+    return h.hexdigest()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--zip', default='/mnt/project-files/gearhead.zip')
+    ap.add_argument('--out', default=os.path.join(ROOT, 'assets', 'out'))
+    a = ap.parse_args()
+    out = os.path.abspath(a.out)
+    if os.path.exists(out):
+        shutil.rmtree(out)
+    os.makedirs(out)
+    tmp = tempfile.mkdtemp(prefix='ghg-build-')
+    try:
+        step('unzip game copy')
+        with zipfile.ZipFile(a.zip) as z:
+            z.extractall(tmp)
+        game = os.path.join(tmp, 'gearhead')
+        data = os.path.join(game, 'Data')
+
+        step('unpack ghg.exe (ASPack, by emulation)')
+        run('unaspack.py', os.path.join(game, 'ghg.exe'), os.path.join(tmp, 'ghg.pkl'))
+        exe = os.path.join(tmp, 'ghg_unpacked.exe')
+        run('rebuild.py', os.path.join(tmp, 'ghg.pkl'), exe)
+
+        step('unpack official updates')
+        upd = os.path.join(ROOT, 'reference', 'updates')
+        for name in ('Patch3', 'PatchD3D', 'Santa'):
+            run('unpack_zip_upd.py', os.path.join(upd, name + '.upd'), os.path.join(out, 'updates', name))
+        for name in ('Patch1', 'WinXP', 'Patch2'):
+            run('unpack_installer_upd.py', os.path.join(upd, name + '.upd'), os.path.join(out, 'updates', name))
+
+        step('graphics')
+        for name in ('Gfx24', 'Gfx8'):
+            t = os.path.join(tmp, 'tga', name)
+            run('unpack_gfxdat.py', exe, os.path.join(data, name + '.dat'), t)
+            run('tga_to_png.py', t, os.path.join(out, 'gfx', name))
+        shutil.copy(os.path.join(data, 'Pal.bmp'), os.path.join(out, 'gfx', 'Pal.bmp'))
+
+        step('cars (slowest step)')
+        print('  ' + run('convert_all_cars.py', os.path.join(out, 'cars'), os.path.join(data, 'Cars'),
+                         os.path.join(out, 'updates', 'Santa', 'files', 'santa.car')))
+
+        step('decals, jobs, mechanics')
+        for sub, ext, dst in (('Decals', '.dpk', 'decals'), ('Jobs', '.jpk', 'jobs')):
+            d = os.path.join(data, sub)
+            for f in sorted(os.listdir(d)):
+                if f.lower().endswith(ext):
+                    run('convert_tagged.py', os.path.join(d, f), os.path.join(out, dst, f[:-4]))
+        run('convert_tagged.py', os.path.join(data, 'Mechanics', '0.mek'), os.path.join(out, 'mechanics'))
+        run('unpack_gfxdat.py', exe, os.path.join(data, 'Jobs', 'random.dat'), os.path.join(out, 'jobs', 'random'))
+
+        step('sounds and scenes')
+        for name in ('Sound16', 'Sound8'):
+            run('unpack_gfxdat.py', exe, os.path.join(data, name + '.dat'), os.path.join(out, 'sound', name))
+        run('unpack_gfxdat.py', exe, os.path.join(data, 'Scenes.dat'), os.path.join(out, 'scenes'))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    step('manifest')
+    files = sorted(os.path.relpath(os.path.join(r, f), out) for r, _, fs in os.walk(out) for f in fs)
+    with open(os.path.join(out, 'MANIFEST.txt'), 'w') as m:
+        for f in files:
+            m.write(f'{sha256(os.path.join(out, f))}  {f}\n')
+    counts = {}
+    for f in files:
+        top = f.split(os.sep)[0]
+        counts[top] = counts.get(top, 0) + 1
+    cars = json.load(open(os.path.join(out, 'cars', 'report.json')))
+    errs = [c for c in cars if 'error' in c]
+    print(json.dumps({'files': len(files), 'by_folder': counts, 'cars': len(cars), 'car_errors': len(errs)}, indent=1))
+    if errs:
+        sys.exit(1)
+    step('done')
+
+
+if __name__ == '__main__':
+    main()
