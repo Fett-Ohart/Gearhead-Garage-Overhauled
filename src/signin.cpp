@@ -61,7 +61,7 @@ int SignIn::row_at(float x, float y) const {
 std::optional<SignIn::Cells> SignIn::cells(int row) const {
     const auto& m = roster_.at(row);
     if (!m) return std::nullopt;
-    return Cells{m->name, skill_level(m->skill).name, format_time(m->work_time), std::to_string(m->cars.size()),
+    return Cells{m->name, skill_level(m->skill).name, format_time(m->work_time), std::to_string(m->own_car_count()),
                  format_cash(m->cash)};
 }
 

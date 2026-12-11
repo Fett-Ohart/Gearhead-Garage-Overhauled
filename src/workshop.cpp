@@ -52,6 +52,10 @@ bool Workshop::click_bin(Auto& car, int row) {
     const FittedPart p = bin[size_t(i)];
     const PartDef* d = car.def().part(p.id);
     if (!d) return false;
+    if (p.condition <= 0) {  // the original's Assembly Error for worn-out parts
+        status = "That part's too messed up. It won't last ten minutes. You'll have to scrap it.";
+        return false;
+    }
     FitCheck c = car.can_attach(p.id);
     if (!c) {
         if (c.code == FitCheck::needs_parts) status = "Fit first: " + names(car, c.parts);
@@ -105,7 +109,8 @@ FittedPart* Workshop::bin_part(int row) {
 }
 
 const float* Workshop::condition_color(int condition) {
-    static const float colors[4][4] = {{0.85f, 0.12f, 0.1f, 1}, {0.95f, 0.5f, 0.1f, 1}, {0.95f, 0.85f, 0.15f, 1},
+    // The tutorial jobs name them: GREY (worn out), RED, YELLOW, GREEN (excellent).
+    static const float colors[4][4] = {{0.45f, 0.45f, 0.45f, 1}, {0.85f, 0.12f, 0.1f, 1}, {0.95f, 0.85f, 0.15f, 1},
                                        {0.2f, 0.8f, 0.25f, 1}};
     return colors[condition < 0 ? 0 : condition > 3 ? 3 : condition];
 }

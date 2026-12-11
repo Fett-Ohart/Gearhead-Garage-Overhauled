@@ -13,7 +13,9 @@ namespace {
 const char* dir(Dialog::Style s) {
     return s == Dialog::Style::signin ? "gfx/Gfx24/overlays/signin/" : "gfx/Gfx24/overlays/dialog/";
 }
-SDL_FPoint frame_size(Dialog::Style s) { return s == Dialog::Style::signin ? SDL_FPoint{241, 180} : SDL_FPoint{247, 171}; }
+SDL_FPoint frame_size(Dialog::Style s) {
+    return s == Dialog::Style::signin ? SDL_FPoint{241, 180} : s == Dialog::Style::job ? SDL_FPoint{300, 300} : SDL_FPoint{247, 171};
+}
 SDL_FPoint button_size(Dialog::Style s) { return s == Dialog::Style::signin ? SDL_FPoint{90, 26} : SDL_FPoint{108, 30}; }
 
 bool inside(const SDL_FRect& r, float x, float y) { return x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h; }
@@ -43,6 +45,19 @@ Dialog Dialog::input(Style s, std::string title, std::string prompt, std::string
     Dialog d = confirm(s, std::move(title), std::move(prompt), std::move(purpose), "ok", "cancel");
     d.input_ = true;
     d.max_len_ = max_len;
+    return d;
+}
+
+Dialog Dialog::job(std::string title, std::string text, std::string image, std::string difficulty, std::string fee,
+                   std::string purpose, std::vector<std::string> buttons) {
+    Dialog d = message(Style::job, std::move(title), std::move(text), std::move(purpose));
+    d.image_ = std::move(image);
+    d.difficulty_ = std::move(difficulty);
+    d.fee_ = std::move(fee);
+    d.buttons_.clear();
+    for (auto& b : buttons) d.buttons_.push_back({std::move(b), {}});
+    if (d.buttons_.empty()) d.buttons_.push_back({"ok", {}});
+    d.layout();
     return d;
 }
 
@@ -103,6 +118,36 @@ void Dialog::draw(Draw2D& d, const Fonts& fonts) const {
     if (!open_) return;
     const std::string base = dir(style_);
     SDL_FRect f = frame();
+    if (style_ == Style::job) {
+        d.draw("gfx/Gfx24/overlays/job/jobframe.png", f.x, f.y);
+        fonts.dialog_title.draw(d, fonts.dialog_title.fit(title_, 240), f.x + 40, f.y + 6);
+        if (!image_.empty()) d.draw(image_, f.x + 12, f.y + 36);
+        auto centre = [&](const std::string& s, float cx, float y) {
+            std::string t = fonts.standard.fit(s, 70);
+            fonts.standard.draw(d, t, cx - float(fonts.standard.width(t)) / 2, y);
+        };
+        if (!difficulty_.empty()) centre(difficulty_, f.x + 51, f.y + 146);
+        if (!fee_.empty()) centre(fee_, f.x + 50, f.y + 202);
+        // The message fills the big box; smaller letters when it is long.
+        const float bx = f.x + 102, by = f.y + 54, bw = 182, bh = 164;
+        const BitmapFont* font = &fonts.standard;
+        auto lines = Fonts::wrap(*font, text_, int(bw));
+        if (float(lines.size()) * float(font->height() + 1) > bh) {
+            font = &fonts.tiny_white;
+            lines = Fonts::wrap(*font, text_, int(bw));
+        }
+        float y = by;
+        for (const auto& l : lines) {
+            if (y + float(font->height()) > by + bh) break;
+            font->draw(d, l, bx, y);
+            y += float(font->height()) + 1;
+        }
+        for (size_t i = 0; i < buttons_.size(); ++i) {
+            const Btn& b = buttons_[i];
+            d.draw(base + b.id + (int(i) == pressed_ ? "dn.png" : "up.png"), b.rect.x, b.rect.y);
+        }
+        return;
+    }
     d.draw(base + "frame.png", f.x, f.y);
     const bool signin = style_ == Style::signin;
     const BitmapFont& title_font = signin ? fonts.signin : fonts.dialog_title;

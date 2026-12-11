@@ -136,7 +136,7 @@ TEST(workshop_bolts_and_prices) {
     CHECK(w.bin.size() == 1 && w.bin_part(0) && !w.bin_part(1));
     auto taken = w.take_from_bin(0);
     CHECK(taken && taken->id == id && w.bin.empty() && !w.take_from_bin(0));
-    CHECK(gh::Workshop::condition_color(0)[0] > 0.5f && gh::Workshop::condition_color(3)[1] > 0.5f);
+    CHECK(gh::Workshop::condition_color(1)[0] > 0.5f && gh::Workshop::condition_color(3)[1] > 0.5f);
 }
 
 #include "catalog.h"

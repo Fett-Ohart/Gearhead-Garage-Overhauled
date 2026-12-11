@@ -40,6 +40,7 @@ struct OwnedCar {
     float purchase_cost = 0;      // CAR_PURCHASECOST
     int career_num = 0;           // CAR_CAREERNUM: the mechanic's nth car
     int paint = 0;                // CAR_PAINTONTEX: index into the paint chart
+    bool job_car = false;         // a customer's car (not the mechanic's to sell)
     std::vector<OwnedPart> parts; // CAR_PART: fitted parts
 };
 
@@ -55,6 +56,10 @@ struct Mechanic {
     int work_time = 0;            // MECH_TOTALWORKTIME, seconds
     int last_car_num = 0;         // MECH_LASTAUTONUM
     int job_request = 0;          // MECH_AUTOJOBREQUEST
+    int job = -1;                 // the job being worked on (its car is the one marked job_car), -1 = none
+    float job_start_cash = 0;     // cash and parts bin when the job began, for RESTART
+    std::vector<OwnedPart> job_start_bin;
+    int own_car_count() const;    // cars the mechanic owns (customers' cars left out)
     std::array<uint32_t, 64> completed_jobs{};  // MECH_COMPLETEDJOBS: one bit per job number
     std::vector<PartsBank> banks; // MECH_PARTSBANK
     std::vector<OwnedCar> cars;   // MECH_AUTO

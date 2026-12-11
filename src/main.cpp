@@ -22,6 +22,7 @@
 #include "model.h"
 #include "options.h"
 #include "autocar.h"
+#include "jobs.h"
 #include "catalog.h"
 #include "dialog.h"
 #include "mechanic.h"
@@ -269,6 +270,8 @@ int main(int argc, char** argv) {
     };
     // Mechanics: the sign-in roster, the one signed in, and pop-up boxes.
     const std::vector<gh::CarInfo> car_infos = gh::list_cars(pack);
+    const std::vector<gh::Job> jobs = gh::load_jobs(pack);
+    SDL_Log("jobs: %zu", jobs.size());
     gh::Roster roster(std::filesystem::path(userdir.empty() ? "." : userdir) / "mechanics");
     roster.load();
     gh::SignIn signin(roster);
@@ -291,12 +294,21 @@ int main(int argc, char** argv) {
         }
         if (!roster.save(*m)) SDL_Log("save: %s", roster.error().c_str());
     };
+    // Boxes waiting their turn behind the one showing.
+    std::vector<gh::Dialog> later;
+    auto show = [&](gh::Dialog d) {
+        if (dlg.open()) later.push_back(std::move(d));
+        else dlg = std::move(d);
+    };
+    auto save_mech_raw = [&]() {  // writes the save as it stands (no copying from the workshop)
+        if (gh::Mechanic* m = mech(); m && !roster.save(*m)) SDL_Log("save: %s", roster.error().c_str());
+    };
     // Shows the skill-up message when the mechanic has just moved up a level.
     auto check_skill = [&]() {
         gh::Mechanic* m = mech();
         if (!m) return;
         if (auto msg = m->check_skill_advance()) {
-            dlg = gh::Dialog::message(gh::Dialog::Style::game, "Skill Advance", *msg);
+            show(gh::Dialog::message(gh::Dialog::Style::game, "Skill Advance", *msg));
             save_mech();
         }
     };
@@ -321,6 +333,9 @@ int main(int argc, char** argv) {
             car_paint_index = c->paint % int(paint_colors.size());
             const auto& col = paint_colors[size_t(car_paint_index)];
             car_paint[0] = col[0]; car_paint[1] = col[1]; car_paint[2] = col[2]; car_paint[3] = 1;
+        }
+        if (const gh::Job* j = c->job_car ? gh::find_job(jobs, m->job) : nullptr; j && j->has_color()) {
+            car_paint[0] = j->color[0]; car_paint[1] = j->color[1]; car_paint[2] = j->color[2]; car_paint[3] = 1;
         }
         refresh_hidden();
     };
@@ -504,6 +519,106 @@ int main(int argc, char** argv) {
         shop.status = "Bought " + d->name;
         save_mech();
     };
+    // Jobs.
+    int job_hint = 0;  // next hint the Job Help tab shows
+    auto job_image = [&](const gh::Job& j, int phase_image) {
+        return phase_image >= 0 && phase_image < int(j.images.size()) ? j.images[size_t(phase_image)] : std::string();
+    };
+    auto request_image = [&](const gh::Job& j) {
+        for (const auto& p : j.phases) if (p.type == 0) return job_image(j, p.image);
+        return std::string();
+    };
+    // Puts the customer's car on the floor as they bring it in (own car, if any, goes to the lot).
+    auto start_job = [&](const gh::Job& j, bool restart) {
+        gh::Mechanic* m = mech();
+        if (!m) return;
+        if (restart) {
+            m->cash = m->job_start_cash;
+        } else {
+            m->job_start_cash = m->cash;
+        }
+        m->cars.erase(std::remove_if(m->cars.begin(), m->cars.end(), [](const gh::OwnedCar& c) { return c.job_car; }),
+                      m->cars.end());
+        for (auto& c : m->cars) c.in_workshop = false;
+        const gh::CarInfo* info = gh::find_car(car_infos, j.car_id);
+        gh::CarDef def;
+        std::string err;
+        if (!info || !gh::load_cardef(pack, info->folder, def, err)) return;
+        gh::Auto a(def);
+        gh::setup_job_car(j, a);
+        gh::OwnedCar c;
+        c.car_id = j.car_id;
+        c.in_workshop = true;
+        c.job_car = true;
+        c.paint = paint_colors.empty() ? 0 : int(gh::pick_paint(paint_colors.size(), SDL_randf()));
+        for (const auto& f : a.fitted()) c.parts.push_back({f.id, j.car_id, f.condition, f.wiggle, true, 0});
+        m->cars.push_back(c);
+        auto& bank = m->bank(j.car_id);
+        if (restart) bank.bin = m->job_start_bin;
+        else m->job_start_bin = bank.bin;
+        m->job = j.id;
+        job_hint = 0;
+        save_mech_raw();
+        show_mech_car();
+        if (car_gpu) place_car();
+    };
+    // Done when every requirement is met and nothing on the car is left loose.
+    auto check_job = [&]() {
+        gh::Mechanic* m = mech();
+        const gh::Job* j = m ? gh::find_job(jobs, m->job) : nullptr;
+        if (!j || !car_state || car_def.id != j->car_id || !gh::job_done(*j, *car_state)) return;
+        for (const auto& f : car_state->fitted())
+            if (!gh::Workshop::bolted_in(*car_state, f) && !car_def.part(f.id)->bolts.empty()) return;
+        m->cash += j->fee;
+        m->set_job_done(j->id);
+        m->job = -1;
+        m->cars.erase(std::remove_if(m->cars.begin(), m->cars.end(), [](const gh::OwnedCar& c) { return c.job_car; }),
+                      m->cars.end());
+        m->job_start_bin.clear();
+        const gh::JobPhase* thanks = j->thanks();
+        sounds.play("sound/Sound16/job/bepbeep.wav");
+        show(gh::Dialog::job("Job Complete!", thanks ? thanks->text : "", thanks ? job_image(*j, thanks->image) : "",
+                             j->difficulty(), "$" + money(j->fee), "", {"ok"}));
+        if (m->completed_job_count() == 1) {
+            show(gh::Dialog::message(gh::Dialog::Style::game, "Congratulations",
+                                     "Way to go. You've just completed your first job as a Virtual Mechanic."));
+            show(gh::Dialog::message(gh::Dialog::Style::game, "The Future",
+                                     "With any luck, more jobs will roll in until you can afford to buy your own cars."));
+        }
+        shop.bin.clear();
+        save_mech_raw();
+        show_mech_car();
+        check_skill();
+    };
+    auto get_job = [&]() {
+        gh::Mechanic* m = mech();
+        if (!m) return;
+        if (const gh::Job* j = gh::find_job(jobs, m->job)) {  // already on one: the Job Help box
+            auto hints = j->hints();
+            std::string text = hints.empty() ? j->request() : hints[size_t(job_hint++) % hints.size()]->text;
+            show(gh::Dialog::job("Job Update", text + "\n\nHit OK to continue or RESTART to restart this job.",
+                                 request_image(*j), j->difficulty(), "$" + money(j->fee), "jobupdate:" + std::to_string(j->id),
+                                 {"ok", "restart"}));
+            return;
+        }
+        const gh::Job* j = gh::next_job(jobs, *m, car_infos);
+        if (!j) {
+            show(gh::Dialog::message(gh::Dialog::Style::game, "No More Jobs.",
+                 "There are no more jobs to complete right now. Try buying, fixing, and re-selling cars from the auction to make money."));
+            return;
+        }
+        sounds.play("sound/Sound16/job/com.wav");
+        show(gh::Dialog::job("Job Request", j->request() + "\n\nHit OK to begin the job.", request_image(*j), j->difficulty(),
+                             "$" + money(j->fee), "job:" + std::to_string(j->id), {"ok", "cancel"}));
+    };
+    auto job_answer = [&](const std::string& purpose, const std::string& button) {
+        if (purpose.rfind("job:", 0) == 0 && button == "ok") {
+            if (const gh::Job* j = gh::find_job(jobs, std::atoi(purpose.c_str() + 4))) start_job(*j, false);
+        } else if (purpose.rfind("jobupdate:", 0) == 0 && button == "restart") {
+            if (const gh::Job* j = gh::find_job(jobs, std::atoi(purpose.c_str() + 10))) start_job(*j, true);
+        }
+    };
+    const SDL_FRect job_tab{267, 88, 118, 118};  // Job Help, top right of the 3D view
     int drag_row = -1;  // bin row being dragged
     SDL_FPoint drag_from{};
     auto click_bin = [&](SDL_FPoint p) {
@@ -541,6 +656,8 @@ int main(int argc, char** argv) {
             catalog.set_tab(action == "tab_engine" ? 1 : action == "tab_body" ? 2 : action == "tab_running_gear" ? 3 : 4);
         } else if ((action == "page_next" || action == "page_back") && car_state) {
             catalog.turn(car_def, action == "page_next" ? 1 : -1);
+        } else if (action == "get_a_job") {
+            get_job();
         } else if (action == "impact_wrench") {
             shop.wrench = !shop.wrench;
             paint_picker = false;
@@ -570,10 +687,14 @@ int main(int argc, char** argv) {
         std::string purpose = dlg.purpose();
         workshop_answer(purpose, button);
         catalog_answer(purpose, button);
+        job_answer(purpose, button);
         int slot = signin.answer(dlg, button);
         signin.update_buttons(ui);
         if (slot >= 0) sign_in(slot);
-        (void)purpose;
+        if (!dlg.open() && !later.empty()) {
+            dlg = std::move(later.front());
+            later.erase(later.begin());
+        }
     };
     auto press = [&](SDL_FPoint p) {
         if (dlg.open()) { dlg.mouse_down(p.x, p.y); return; }
@@ -610,6 +731,10 @@ int main(int argc, char** argv) {
                     return;
                 }
         }
+        if (a.empty() && ui.current_name() == "workshop" && mech() && mech()->job >= 0 && in_rect(job_tab, p)) {
+            get_job();
+            return;
+        }
         if (a.empty() && ui.current_name() == "workshop") {
             if (in_rect(repair_rect, p))
                 dlg = gh::Dialog::message(gh::Dialog::Style::game, "Repair Square",
@@ -639,6 +764,14 @@ int main(int argc, char** argv) {
     Uint64 last_tick = SDL_GetTicks(), time_ms = 0;
 
     for (int n = 0; running; ++n) {
+        if (!dlg.open() && ui.current_name() == "workshop") check_job();
+        {   // While on a job, only the customer's allowed tabs work; Get A Job opens Job Help.
+            const gh::Mechanic* m = mech();
+            const gh::Job* j = m ? gh::find_job(jobs, m->job) : nullptr;
+            const char* tabs[4] = {"view_complete", "view_engine", "view_body", "view_running_gear"};
+            for (int t = 0; t < 4; ++t)
+                if (gh::Button* b = ui.find(tabs[t])) b->disabled = j && !j->legal[size_t(t)];
+        }
         // Typing only while a box asks for it.
         bool want_text = dlg.open() && dlg.purpose().rfind("new:", 0) == 0;
         if (want_text != text_on) {
@@ -784,6 +917,13 @@ int main(int argc, char** argv) {
             if (SDL_Texture* t = r3d.draw(tw, th, cam, items, bg, sky, float(v3.h - 10) / float(v3.h))) {
                 SDL_FRect dst{float(v3.x), float(v3.y), float(v3.w), float(v3.h)};
                 SDL_RenderTexture(ren, t, nullptr, &dst);
+            }
+        }
+        if (ui.current_name() == "workshop" && mech()) {
+            if (const gh::Job* j = gh::find_job(jobs, mech()->job)) {
+                draw.draw("gfx/Gfx24/overlays/job/jobtab.png", job_tab.x, job_tab.y);
+                std::string img = request_image(*j);
+                if (!img.empty()) draw.draw(img, job_tab.x + 21, job_tab.y + 33);
             }
         }
         if (ui.current_name() == "workshop" && car_state) {

@@ -31,6 +31,12 @@ void Mechanic::set_job_done(int n) {
     completed_jobs[size_t(n / 32)] |= 1u << (n % 32);
 }
 
+int Mechanic::own_car_count() const {
+    int n = 0;
+    for (const auto& c : cars) n += c.job_car ? 0 : 1;
+    return n;
+}
+
 PartsBank& Mechanic::bank(int car_id) {
     for (auto& b : banks)
         if (b.car_id == car_id) return b;
@@ -56,7 +62,7 @@ std::optional<std::string> Mechanic::check_skill_advance() {
                skill_level(skill).name + " skill level!";
     };
     const int jobs = completed_job_count();
-    const int owned = int(cars.size());
+    const int owned = own_car_count();
     if (jobs == 9) advance(1);
     if (jobs == 20) advance(2);
     if (cash >= 15000.0f) advance(2);
@@ -115,6 +121,9 @@ json Mechanic::to_json() const {
     j["work_time"] = work_time;
     j["last_car_num"] = last_car_num;
     j["job_request"] = job_request;
+    j["job"] = job;
+    j["job_start_cash"] = job_start_cash;
+    j["job_start_bin"] = parts_json(job_start_bin);
     j["completed_jobs"] = completed_jobs;
     j["banks"] = json::array();
     for (const auto& b : banks)
@@ -123,7 +132,8 @@ json Mechanic::to_json() const {
     for (const auto& c : cars)
         j["cars"].push_back({{"car", c.car_id}, {"in_workshop", c.in_workshop}, {"repair_time", c.repair_time},
                              {"repair_cost", c.repair_cost}, {"purchase_cost", c.purchase_cost},
-                             {"career_num", c.career_num}, {"paint", c.paint}, {"parts", parts_json(c.parts)}});
+                             {"career_num", c.career_num}, {"paint", c.paint}, {"job_car", c.job_car},
+                             {"parts", parts_json(c.parts)}});
     j["decals"] = decals;
     return j;
 }
@@ -141,6 +151,9 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         m.work_time = std::max(0, j.value("work_time", 0));
         m.last_car_num = j.value("last_car_num", 0);
         m.job_request = j.value("job_request", 0);
+        m.job = j.value("job", -1);
+        m.job_start_cash = j.value("job_start_cash", 0.0f);
+        m.job_start_bin = parts_from(j, "job_start_bin");
         if (j.contains("completed_jobs") && j["completed_jobs"].is_array()) {
             size_t i = 0;
             for (const auto& w : j["completed_jobs"])
@@ -160,6 +173,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 o.purchase_cost = c.value("purchase_cost", 0.0f);
                 o.career_num = c.value("career_num", 0);
                 o.paint = c.value("paint", 0);
+                o.job_car = c.value("job_car", false);
                 o.parts = parts_from(c, "parts");
                 m.cars.push_back(std::move(o));
             }

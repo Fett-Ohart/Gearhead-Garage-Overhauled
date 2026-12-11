@@ -34,7 +34,7 @@ public:
     FittedPart* bin_part(int row);
     // A part on the car whose bolts are (partly) in, so it can't come off yet.
     static bool bolted_in(const Auto& car, const FittedPart& f);
-    // Condition colours for Show Condition: 0 red, 1 orange, 2 yellow, 3 green.
+    // Condition colours for Show Condition: 0 grey, 1 red, 2 yellow, 3 green.
     static const float* condition_color(int condition);
     // Text of bin row `row` (empty when there is none).
     std::string bin_label(const Auto& car, int row) const;

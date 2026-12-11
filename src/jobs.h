@@ -1,0 +1,60 @@
+// Jobs (Job/globjob.cpp in the original): customers bring a car in with something to fix and pay a fee
+// when it's done. Loaded from the .jpk job packs (converted to jobs/<pack>/<pack>.jpk.json).
+#pragma once
+
+#include <array>
+#include <string>
+#include <vector>
+
+#include "assets.h"
+#include "autocar.h"
+#include "cardef.h"
+
+namespace gh {
+
+struct Mechanic;
+
+// A requirement (JS_): type 0 = one part (subject = PD_ID), type 1 = a region (subject 0 whole car,
+// 1 engine, 2 body, 3 running gear). condition: the grade wanted; -1 at the start = the part is missing.
+struct JobReq { int type = 0, subject = 0, condition = 3; };
+
+struct JobPhase {
+    int type = 0;        // 0 = the request, 1 = a hint, 2 = the thank-you
+    std::string text;
+    int image = 0;       // index into the pack's pictures
+};
+
+struct Job {
+    int id = -1;                     // JOB_ID: also the mechanic's completed-jobs bit
+    int car_id = -1;                 // JOB_CARID
+    int anxiety = 0;                 // JOB_ANXIETY: shown as the difficulty
+    float fee = 0;                   // JOB_FEE
+    std::array<float, 3> color{};    // JOB_CARCOLOR (all 0 = the car's own random colour)
+    std::array<bool, 4> legal{{true, true, true, true}};  // JOB_LEGALMODES: tabs usable (complete, engine, body, rgear)
+    bool allow_custom = false;       // JOB_ALLOWCUSTOMPARTS
+    std::vector<JobPhase> phases;
+    std::vector<JobReq> start, complete;
+    std::vector<std::string> images;  // pack-relative paths of the phase pictures
+
+    std::string request() const;     // the first type-0 text
+    std::vector<const JobPhase*> hints() const;
+    const JobPhase* thanks() const;
+    std::string difficulty() const;  // Easy, Medium, Hard, Expert
+    bool has_color() const { return color[0] > 0 || color[1] > 0 || color[2] > 0; }
+};
+
+// Every job in every pack, by id.
+std::vector<Job> load_jobs(const AssetPack& pack);
+
+// The car as the customer brings it in: stock, then the start requirements applied.
+void setup_job_car(const Job& job, Auto& car);
+// Every stock part (or an alternative to it) fitted, in the region (0 = whole car).
+bool car_complete(const Auto& car, int region);
+// The requirement met on the car right now.
+bool req_met(const JobReq& r, const Auto& car);
+bool job_done(const Job& job, const Auto& car);
+// The next job for the mechanic: the lowest id not done yet whose car is in the game. nullptr: none left.
+const Job* next_job(const std::vector<Job>& jobs, const Mechanic& m, const std::vector<CarInfo>& cars);
+const Job* find_job(const std::vector<Job>& jobs, int id);
+
+}  // namespace gh
