@@ -34,7 +34,8 @@ Keys:  arrow keys    turn the view
        F1 / F2 / F3  sharp / smooth / pixel scaling
        F4            upscaled / original art
        F11           fullscreen on/off
-       Esc           quit
+       Esc           put down the Air Ratchet (bolts back as they were), otherwise quit
+Photos from the Camera tool are saved in userdata/SnapShots/<mechanic>/.
 
 If something goes wrong on Linux, run it from a terminal and copy what it prints:
        cd $name && ./gearhead
