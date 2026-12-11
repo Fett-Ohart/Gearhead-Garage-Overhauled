@@ -12,7 +12,9 @@ struct Options {
     int frames = 0;           // stop after this many frames (0 = run until closed); used by tests
     std::string assets = "assets/out";
     std::string screenshot;   // save the last frame here (PNG/BMP), for checks without a screen
-    std::string screen = "MainMenu";  // which original screen to show (phase 1 preview)
+    std::string screen = "workshop";  // which original screen to show first (a name in gfx/Gfx24)
+    float pointer_x = -1, pointer_y = -1;  // test helper: fixed pointer position in 640x480 coordinates
+    std::string scale = "sharp";      // sharp | smooth | pixel
     std::string error;        // set when parsing failed
 };
 

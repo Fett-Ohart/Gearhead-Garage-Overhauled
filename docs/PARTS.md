@@ -4,6 +4,7 @@ Each part is one checkpoint (Git tag `part-X.Y`). Newest first.
 
 | Part | Date | What | Status |
 | --- | --- | --- | --- |
+| 1.3 | 2026-12-11 | 2D drawing (src/draw2d.*) on SDL's GPU renderer (Vulkan): original screens placed in 640x480 coordinates, fitted 4:3 with side bars, drawn at full window resolution; sharp (default), smooth and pixel scaling (F1-F3); black-keyed pointers; mouse mapped to 640x480. Preview flips through the 20 full screens (Left/Right). Tests: exact pixel placement at 3x, transparency, coordinates; 51 checks pass, sanitizer clean, Windows .exe builds. See docs/scaling-preview.png, docs/workshop-4k-preview.png | done |
 | 1.2 | 2026-12-11 | Asset pack loader (src/assets.*: PNG/JPG/BMP via stb_image, JSON via nlohmann/json, WAV via SDL). Game refuses to start without a built pack. Converters fixed to write strict JSON (NaN -> null); assets/out rebuilt with MANIFEST.txt. Tests: 32 checks pass, full load of all 1,090 images, 355 JSON and 166 sounds clean under sanitizers | done |
 | 1.1 | 2026-12-11 | Code project (CMake, C++20, SDL3 3.4.8 built in statically). Window at any size on SDL3 GPU (Vulkan), tested at 640x480, 1920x1080, 3840x2160 and fullscreen; screenshots via --screenshot. Windows .exe cross-builds (system DLLs only). Unit tests pass; sanitizer run clean | done |
 | 0.7 | 2026-12-11 | One command (tools/build_assets.py) rebuilds the whole asset pack in about 1 minute: 1,795 files, 167/167 cars, 0 errors. Fresh build matched parts 0.2-0.6 (all differences were only storage-added C2PA tags) | done |

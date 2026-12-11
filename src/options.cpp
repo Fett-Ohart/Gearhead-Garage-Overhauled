@@ -41,6 +41,22 @@ Options parse_options(const std::vector<std::string>& args) {
             if (!value(o.screenshot)) break;
         } else if (a == "--screen") {
             if (!value(o.screen)) break;
+        } else if (a == "--pointer") {
+            if (!value(v)) break;
+            auto c = v.find(',');
+            int px = 0, py = 0;
+            if (c == std::string::npos || !to_int(v.substr(0, c), px) || !to_int(v.substr(c + 1), py)) {
+                o.error = "bad --pointer '" + v + "' (use e.g. 320,240)";
+                break;
+            }
+            o.pointer_x = float(px);
+            o.pointer_y = float(py);
+        } else if (a == "--scale") {
+            if (!value(o.scale)) break;
+            if (o.scale != "sharp" && o.scale != "smooth" && o.scale != "pixel") {
+                o.error = "bad --scale '" + o.scale + "' (sharp, smooth or pixel)";
+                break;
+            }
         } else if (a == "--help" || a == "-h") {
             o.error = "help";
             break;
@@ -54,7 +70,8 @@ Options parse_options(const std::vector<std::string>& args) {
 
 const char* usage() {
     return "gearhead [--size WxH] [--fullscreen|--window] [--assets DIR] [--screen NAME]\n"
-           "         [--frames N] [--screenshot FILE]\n";
+           "         [--scale sharp|smooth|pixel] [--frames N] [--screenshot FILE]\n"
+           "Keys: Left/Right = previous/next screen, F1/F2/F3 = sharp/smooth/pixel scaling, Esc = quit\n";
 }
 
 }  // namespace gh
