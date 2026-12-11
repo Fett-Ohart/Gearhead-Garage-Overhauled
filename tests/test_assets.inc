@@ -14,7 +14,7 @@ TEST(assets_open_and_manifest) {
     CHECK(!p.open("/nonexistent"));
     CHECK(!p.error().empty());
     CHECK(p.open(assets_dir()));
-    CHECK(p.manifest_size() > 1700);
+    CHECK(p.manifest_size() > 1000);
     CHECK(p.missing_files().empty());
 }
 
@@ -38,7 +38,7 @@ TEST(assets_json) {
     gh::AssetPack p;
     if (!p.open(assets_dir())) { CHECK(false); return; }
     auto r = p.load_json("cars/report.json");
-    CHECK(r && r->is_array() && r->size() == 140);  // 167 minus the 27 in data/cars_removed.txt
+    CHECK(r && r->is_array() && r->size() == 14);  // 167 minus the 27 in data/cars_removed.txt
     auto car = p.load_json("cars/Mustang/car.json");
     CHECK(car && car->is_object());
 }

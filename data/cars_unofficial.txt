@@ -1,0 +1,132 @@
+# Cars that weren't official releases (Fett, 2026-12-11): left out until the rebuild is complete, then
+# reviewed in batches (fix, keep or drop). Same format as cars_removed.txt; delete a line to bring a car back.
+# Official = the 10 cars on the 1999-10-26 disc, the 3 from the 1999-11-22 update (Doom Buggy, Indycar, '77
+# Ford Pickup; low Ratloop ids, the Pickup has its own scripted jobs) and Santa's Sleigh (official Santa.upd).
+# Probably community (less sure): June 2000 plain-named cars, big ids, no skill level set
+Car02.car                          # 2000-06-23 id 3399 Car01
+Suv01.car                          # 2000-06-23 id 2299 Suv01
+Car03.car                          # 2000-06-23 id 3546 Car03
+Car08.car                          # 2000-06-24 id 3332 car08
+# Community bonus cars (2001 onwards, author ids 390 and up)
+911                                # 2001-05-24 id 4497 1982 911 Porsche SC
+transit.car                        # 2001-03-06 id 38 transit cab
+spider.car                         # 2001-03-18 id 390 55 Model Spider 
+32Dodge.car                        # 2001-04-23 id 1927 Packard
+41ford.car                         # 2001-04-23 id 1950 '41 Ford Rod
+Jetta.car                          # 2001-05-01 id 2879 Volkswagen Jetta
+Subaru.car                         # 2001-05-04 id 1975 Subaru Lowrider
+Sprint.car                         # 2001-05-06 id 1919 Sprint Car
+Jaguar.car                         # 2001-05-16 id 4432 Jaguar
+dragster.car                       # 2001-06-05 id 9765 Top Fuel Dragster
+23ford.car                         # 2001-06-15 id 1923 '23 Ford T Hot Rod
+duaxle.car                         # 2001-07-01 id 9905 duaxle
+Custom.car                         # 2001-07-09 id 9909 Custom
+fordtruck.car                      # 2001-07-10 id 9903 fordtruck
+s-10.car                           # 2001-07-13 id 8895 95' Chevy S-10 Mini
+Merc.car                           # 2001-07-23 id 2004 Merc
+vanoman.car                        # 2001-07-26 id 6660 Cvan
+dually.car                         # 2001-07-27 id 9911 dually
+Mirage.car                         # 2001-07-31 id 8969 Mirage
+88mustang.car                      # 2001-08-06 id 9283 88 Mustang
+31ford.car                         # 2001-08-15 id 9912 31ford
+Mino.car                           # 2001-08-22 id 2202 Mino
+Mercedes.car                       # 2001-08-22 id 2201 Mercedes
+Golf.car                           # 2001-09-01 id 9292 Golf
+lowcab.car                         # 2001-09-03 id 6666 lowcab
+sestealth.car                      # 2001-09-09 id 9293 Snoopie Stealth
+Sevwbug.car                        # 2001-09-22 id 9531 73' Bug Lowrider
+Lowagen.car                        # 2001-09-30 id 6664 Lowagen
+semiata.car                        # 2001-10-05 id 9294 Snoopie's Miata
+oddrod.car                         # 2001-10-09 id 6669 Oddrod
+crx.car                            # 2001-10-13 id 6545 Snoopie CRX
+asco49Mercury.car                  # 2001-10-15 id 7885 '49 Mercury Coupe -Mild Custom-
+Galant.car                         # 2001-10-27 id 9874 Galant
+semontecarlo.car                   # 2001-10-27 id 6546 Snoopie's Monte Carlo
+Grand Vette.car                    # 2001-11-10 id 6672 63 Grand Vette 
+Lincoln.car                        # 2001-11-21 id 6675 1966 Lincoln Continental
+s2000.car                          # 2001-11-23 id 9299 Snoopie's S-2000
+seescort.car                       # 2001-11-24 id 9300 Snoopie's Escort
+seranger.car                       # 2001-12-03 id 9301 Snoopie's Ranger
+sechevymini.car                    # 2001-12-13 id 9302 Snoopie's Chevy Mini
+peugeot.car                        # 2002-01-10 id 9303 Snoopie's Peugeot
+garthe.car                         # 2002-01-16 id 5201 WildBunch
+xw_drag.car                        # 2002-01-16 id 5200 XW Falcon Dragster
+#11 Castrol Commodore.car          # 2002-01-26 id 5216 Castrol Racing
+mhrt-commodore-01.car              # 2002-01-26 id 5214 MOBIL RACING #01
+mhrt-commodore-02.car              # 2002-01-26 id 5215 MOBIL RACING #02
+#17 Shell Helix.car                # 2002-01-28 id 5202 #17 Shell Helix
+#18 Shell Helix.car                # 2002-01-28 id 5203 #18 Shell Helix
+Sony_Xplod.car                     # 2002-01-30 id 5222 Sony_Xplod
+Low Landau.car                     # 2002-01-30 id 5220 Low Landau
+Paintable Landau.car               # 2002-01-30 id 5221 Paintable Low Landau
+#7Wynns Commodore.car              # 2002-02-12 id 5219 Wynns Racing #7
+#19 Coca~Cola Commodore.car        # 2002-02-12 id 5217 #19 Coca~Cola Commodore
+Low XAGT.car                       # 2002-02-18 id 5229 Low XA GT
+Ford Falcon XY #64E.car            # 2002-02-21 id 5232 Moffat Racing
+HDT Holden Torana A9X 'Peter Brock' #05.car # 2002-02-22 id 5233 HDT Holden Torana A9X 'Peter Brock' #05
+Fury.car                           # 2002-02-23 id 6679 1958 Plymuth Fury 
+Mad Max Special Interceptor.car    # 2002-02-23 id 5223 Mad Max Special Interceptor
+tacoma.car                         # 2002-02-24 id 9901 tacoma
+2001 monaro.car                    # 2002-02-24 id 5235 2001 Monaro
+MFP 'Big Bopper' - Falcon XB.car   # 2002-03-01 id 5225 MFP 'Big Bopper' - Falcon XB
+MaxED57Belair.car                  # 2002-05-05 id 6671 1957 Belair MAXED OUT
+93 Mustang Cobra.car               # 2002-05-16 id 3331 93 Mustang Cobra
+f-350.car                          # 2002-07-26 id 9914 f-350
+cady79.car                         # 2002-07-29 id 9916 cady79
+1972CadillacDeVille.car            # 2002-09-09 id 6677 72 cadillac deville hardtop
+im2sexyformyrust.car               # 2002-10-03 id 10164 73firebird
+chevy truck.car                    # 2002-10-04 id 11000 chevy truck
+Low Landau MKII.car                # 2002-10-04 id 5224 Low Landau MK II
+lakes.car                          # 2002-10-05 id 10981 32 Ford  5  Window Coup
+beachbug.car                       # 2002-11-03 id 10980 Dune Buggy
+elchevy.car                        # 2002-11-07 id 10986 57  El Comino
+auston.car                         # 2002-11-11 id 10983 Auston Dragster
+FiatFC.car                         # 2002-11-14 id 10984 Fiat Funny Car
+Boss Commodore.car                 # 2002-11-16 id 5230 2002 Commodore
+vwtype8.car                        # 2002-11-27 id 19355 Volkswagen Type 8
+Karmann-Ghia.car                   # 2002-11-27 id 10990 Volkwagen Karmann Ghia
+VWtype2.car                        # 2002-11-29 id 10989 Volkwagen Type2
+MadMax Interceptor MKII.car        # 2002-12-06 id 5234 Mad Max Special Interceptor
+Castrol Racing.car                 # 2002-12-22 id 5227 Perkins Racing
+YoungLions.car                     # 2002-12-22 id 5205 YoungLions
+BigKev racing.car                  # 2002-12-26 id 5228 Big Kev Racing
+Team Brock.car                     # 2003-01-03 id 5226 Brock Racing
+Ford 450.car                       # 2003-01-17 id 6018 Ford 450
+deora.car                          # 2003-02-12 id 10803 Deora Truck
+plymouth.car                       # 2003-02-24 id 10814 41 Plymouth
+BigTruck.car                       # 2003-03-17 id 5942 BigTruck
+90S10.car                          # 2003-03-19 id 1504 1990 Chevy S-10
+allstate.car                       # 2003-03-24 id 10817 Allstate
+ChevyCustom.car                    # 2003-03-30 id 9712 ChevyCustomSS
+Ranger.car                         # 2003-04-09 id 1502 Ford Ranger
+Limo.car                           # 2003-04-12 id 5943 Limo
+GMC.car                            # 2003-04-23 id 7011 GMC
+drag-u-la.car                      # 2003-04-27 id 10822 Drag-u-la
+DodgeRam.car                       # 2003-04-29 id 5950 Dodge Ram
+blazer.car                         # 2003-04-30 id 1506 Chevy Blazer
+69Camaro.car                       # 2003-05-07 id 1509 69 Camaro
+Dodge.car                          # 2003-05-11 id 5044 Dodge
+Vette.car                          # 2003-05-11 id 1508 Vette
+Jeep.car                           # 2003-06-23 id 1545 Jeep
+Cheetah.car                        # 2003-06-27 id 10347 Cheetah Specal
+ChevyCamaro.car                    # 2003-07-05 id 1517 Chevy Camaro
+Superbee.car                       # 2003-07-23 id 1511 69 Superbee
+decorod.car                        # 2003-07-25 id 10341 Deco Rod
+monaro.car                         # 2003-08-11 id 5944 monaro
+Mud N MaMa.car                     # 2003-08-14 id 5949 Mud N MaMa
+My Toy.car                         # 2003-08-16 id 5947 My Toy
+vw.car                             # 2003-08-18 id 5945 vw
+imp.car                            # 2003-08-21 id 10798 Empi Imp
+69 Mustang Boss 302.car            # 2003-10-24 id 20001 69 Mustang Boss 302
+futbat.car                         # 2003-12-08 id 10351 Furtura\Batmobile
+Mad Max 2 Landau.car               # 2003-12-19 id 5240 Mad Max 2 Landau
+kustom40.car                       # 2003-12-24 id 10985 40 Kool Kustom 
+mix.car                            # 2004-01-01 id 5961 mix
+cooper.car                         # 2004-02-18 id 5955 cooper
+Cavi.car                           # 2004-02-27 id 2211 1990 Cavalier
+Daytona.car                        # 2004-02-27 id 20003 Daytona
+SuperC9.car                        # 2004-02-27 id 20005 SuperC9
+XE-3.car                           # 2004-02-27 id 20006 XE-3
+Viper.car                          # 2004-02-27 id 3400 Viper
+48fordpu.car                       # 2004-04-15 id 10220 1948 Ford Truck
+Stingray.car                       # 2004-06-14 id 1516 Corvette Stingray

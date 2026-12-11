@@ -172,7 +172,7 @@ TEST(car_index) {
     gh::AssetPack p;
     if (!p.open(assets_dir())) { CHECK(false); return; }
     auto cars = gh::list_cars(p);
-    CHECK(cars.size() == 140);
+    CHECK(cars.size() == 14);
     const gh::CarInfo* mustang = gh::find_car(cars, 4);
     CHECK(mustang && mustang->folder == "Mustang");
     std::set<int> ids;

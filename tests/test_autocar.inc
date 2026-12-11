@@ -106,5 +106,5 @@ TEST(autocar_all_cars_stock) {
         CHECK(!a.fitted().empty());
         ++cars;
     }
-    CHECK(cars == 140);
+    CHECK(cars == 14);
 }
