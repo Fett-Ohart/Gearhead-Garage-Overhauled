@@ -8,6 +8,11 @@ rebuilds hd/ from them after unzipping into <work>/out with the matching map.jso
     upscale_art.py prepare <pack> <work>              copy every image to <work>/in/NNNNN.png + map.json
     upscale_art.py run <work> <realesrgan binary> [model]   upscale <work>/in -> <work>/out (any GPU machine)
     upscale_art.py finish <pack> <work>               check sizes, write <pack>/hd/<same path>, update MANIFEST
+    upscale_art.py mix <in> <anime out> <photo out> <dst>   blend "5" for grainy textures (see below)
+
+Grainy textures (tarmac, dirt, concrete, fabric, tread, mesh: 46 images, the ones whose fine detail
+dropped below 55% after upscaling) use blend "5", half style B, half
+realesrgan-x4plus (photo model), plus the original's grain layered back on where the blend lost it.
 
 prepare/finish need Pillow; run only needs the realesrgan binary, so it can happen on another computer
 (copy <work>/in there, run the binary, bring <work>/out back).
@@ -38,8 +43,8 @@ def wanted(rel):
         return True
     if r.startswith(('cars/', 'decals/', 'jobs/', 'mechanics/')):
         return True
-    # Scene textures (tarmac, dirt, concrete) are left out: the anime model smooths their photo grain into
-    # flat blotches (checked 2026-12-11), so the originals look better.
+    if r.startswith('scenes/') and r.count('/') == 2:   # converted scene textures (they get blend "5")
+        return True
     return False
 
 
@@ -125,12 +130,38 @@ def finish(pack, work):
     return 0 if not missing and not bad else 1
 
 
+def mix(src_dir, anime_dir, photo_dir, dst_dir):
+    import numpy as np
+    from PIL import ImageFilter
+    os.makedirs(dst_dir, exist_ok=True)
+    n = 0
+    for name in sorted(os.listdir(photo_dir)):
+        o = Image.open(os.path.join(src_dir, name)).convert('RGB')
+        w, h = o.size[0] * SCALE, o.size[1] * SCALE
+        an = np.asarray(Image.open(os.path.join(anime_dir, name)).convert('RGB'), dtype=np.float32)
+        ph = np.asarray(Image.open(os.path.join(photo_dir, name)).convert('RGB'), dtype=np.float32)
+        base = 0.5 * an + 0.5 * ph
+        of = np.asarray(o, dtype=np.float32)
+        ob = np.asarray(o.filter(ImageFilter.GaussianBlur(1.2)), dtype=np.float32)
+        grain = Image.fromarray(np.clip(of - ob + 128, 0, 255).astype(np.uint8)).resize((w, h), Image.BICUBIC)
+        g = np.asarray(grain, dtype=np.float32) - 128
+        pb = np.asarray(Image.fromarray(base.astype(np.uint8)).filter(ImageFilter.GaussianBlur(4.8)), dtype=np.float32)
+        have = np.abs(base - pb).mean()
+        want = np.abs(g).mean() + 1e-3
+        amount = float(np.clip(1.0 - have / (want * 2.0), 0.35, 1.0))
+        Image.fromarray(np.clip(base + amount * g, 0, 255).astype(np.uint8)).save(os.path.join(dst_dir, name))
+        n += 1
+    print(f'{n} blended into {dst_dir}')
+
+
 if __name__ == '__main__':
     a = sys.argv[1:]
     if len(a) >= 3 and a[0] == 'prepare':
         prepare(a[1], a[2])
     elif len(a) >= 3 and a[0] == 'run':
         run(a[1], a[2], *(a[3:4]))
+    elif len(a) >= 5 and a[0] == 'mix':
+        mix(a[1], a[2], a[3], a[4])
     elif len(a) >= 3 and a[0] == 'finish':
         sys.exit(finish(a[1], a[2]))
     else:
