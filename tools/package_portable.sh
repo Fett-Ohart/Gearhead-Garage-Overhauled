@@ -37,7 +37,8 @@ Keys:  arrow keys    turn the view
        Esc           put down the Air Ratchet (bolts back as they were), otherwise quit
 Photos from the Camera tool are saved in userdata/SnapShots/<mechanic>/.
 
-If something goes wrong on Linux, run it from a terminal and copy what it prints:
+If something goes wrong, userdata/gearhead.log says what happened (the run before is in gearhead.old.log).
+On Linux you can also run it from a terminal and copy what it prints:
        cd $name && ./gearhead
 TXT
 mkdir -p "$out"

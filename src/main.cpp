@@ -39,6 +39,7 @@
 #include "workshop.h"
 #include "render3d.h"
 #include "scene.h"
+#include "logfile.h"
 #include "settings.h"
 #include "ui.h"
 
@@ -92,6 +93,9 @@ int main(int argc, char** argv) {
     // Settings: settings.ini in the player folder, then command-line options on top.
     std::string userdir = gh::find_userdir(opt.userdir);
     std::string settings_path = userdir.empty() ? "" : userdir + "/settings.ini";
+    if (!userdir.empty()) gh::start_log_file(userdir + "/gearhead.log");
+    SDL_Log("Gearhead Garage rebuild (%s, SDL %d.%d.%d)", SDL_GetPlatform(), SDL_VERSIONNUM_MAJOR(SDL_GetVersion()),
+            SDL_VERSIONNUM_MINOR(SDL_GetVersion()), SDL_VERSIONNUM_MICRO(SDL_GetVersion()));
     gh::Settings settings;
     std::vector<std::string> problems;
     bool had_file = !settings_path.empty() && settings.load(settings_path, &problems);
@@ -108,20 +112,28 @@ int main(int argc, char** argv) {
     if (!pack.open(gh::find_assets(opt.assets))) problem = pack.error();
     else if (!ui.load(pack)) problem = ui.error();
     if (!problem.empty()) {
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Gearhead Garage", problem.c_str(), nullptr);
         std::fprintf(stderr, "%s\n", problem.c_str());
+        gh::show_problem(problem + "\n\nThe assets folder should be next to the game program.");
         return 1;
     }
     SDL_Log("asset pack %s: %zu files; player folder %s", pack.root().c_str(), pack.manifest_size(),
             userdir.empty() ? "(none)" : userdir.c_str());
     if (!opt.screen.empty() && !ui.show(opt.screen)) SDL_Log("no screen called '%s'", opt.screen.c_str());
 
-    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) { log_error("SDL_Init"); return 1; }
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) {
+        log_error("SDL_Init");
+        gh::show_problem(std::string("The game could not start its window or sound: ") + SDL_GetError());
+        return 1;
+    }
 
     SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
     if (settings.fullscreen) flags |= SDL_WINDOW_FULLSCREEN;
     SDL_Window* win = SDL_CreateWindow("Gearhead Garage", settings.width, settings.height, flags);
-    if (!win) { log_error("SDL_CreateWindow"); return 1; }
+    if (!win) {
+        log_error("SDL_CreateWindow");
+        gh::show_problem(std::string("The game could not open its window: ") + SDL_GetError());
+        return 1;
+    }
 
     // The renderer runs on an SDL GPU device (Vulkan on Linux); phase 2 reuses that device for 3D.
     // Our 3D shaders are SPIR-V, so ask for Vulkan on every platform (Windows would otherwise pick D3D12).
@@ -131,7 +143,12 @@ int main(int argc, char** argv) {
         // No usable Vulkan driver: fall back to SDL's other renderers (OpenGL, then software).
         log_error("SDL_CreateGPURenderer");
         ren = SDL_CreateRenderer(win, nullptr);
-        if (!ren) { log_error("SDL_CreateRenderer"); return 1; }
+        if (!ren) {
+            log_error("SDL_CreateRenderer");
+            gh::show_problem(std::string("The game could not start drawing: ") + SDL_GetError() +
+                             "\n\nUpdating the graphics driver usually fixes this.");
+            return 1;
+        }
         SDL_Log("using fallback renderer %s", SDL_GetRendererName(ren));
     }
     SDL_SetRenderVSync(ren, settings.vsync ? 1 : 0);
@@ -153,7 +170,12 @@ int main(int argc, char** argv) {
 
     // 3D: the car shown in the 3D view windows.
     gh::Renderer3D r3d(ren);
-    if (!r3d.ok()) SDL_Log("3D off: %s", r3d.error().c_str());
+    if (!r3d.ok()) {
+        SDL_Log("3D off: %s", r3d.error().c_str());
+        if (opt.frames == 0)  // not in scripted checks
+            gh::show_problem("The cars can't be shown: " + r3d.error() +
+                             "\n\nThe game needs Vulkan graphics. Updating the graphics driver usually fixes this.");
+    }
     std::shared_ptr<gh::GpuModel> car_gpu;
     gh::Model car;
     gh::Camera cam;
@@ -2272,6 +2294,8 @@ int main(int argc, char** argv) {
     draw.release();
     SDL_DestroyRenderer(ren);
     SDL_DestroyWindow(win);
+    SDL_Log("closed normally");
+    gh::stop_log_file();
     SDL_Quit();
     return rc;
 }

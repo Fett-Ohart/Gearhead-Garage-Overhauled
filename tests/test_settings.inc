@@ -70,3 +70,23 @@ TEST(snapshot_names_take_first_free_number) {
     CHECK(gh::free_snapshot_name(dir.string()) == (dir / "001.png").string());
     std::filesystem::remove_all(dir);
 }
+
+#include "logfile.h"
+TEST(log_file_keeps_last_run) {
+    auto dir = std::filesystem::temp_directory_path() / "gh_log_test";
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir);
+    std::string path = (dir / "gearhead.log").string();
+    CHECK(gh::start_log_file(path));
+    SDL_Log("first run line");
+    gh::stop_log_file();
+    CHECK(gh::start_log_file(path));
+    SDL_Log("second run line");
+    CHECK(gh::log_file_path() == path);
+    gh::stop_log_file();
+    auto read = [](const std::filesystem::path& p) { std::ifstream f(p); return std::string((std::istreambuf_iterator<char>(f)), {}); };
+    CHECK(read(dir / "gearhead.log").find("second run line") != std::string::npos);
+    CHECK(read(dir / "gearhead.old.log").find("first run line") != std::string::npos);
+    CHECK(gh::log_file_path().empty());
+    std::filesystem::remove_all(dir);
+}
