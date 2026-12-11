@@ -32,6 +32,10 @@
 #include "dialog.h"
 #include "editor.h"
 #include "import.h"
+#include "modeler.h"
+
+#include <fstream>
+#include <nlohmann/json.hpp>
 #include "mechanic.h"
 #include "signin.h"
 #include "font.h"
@@ -521,7 +525,17 @@ int main(int argc, char** argv) {
         es.buttons.push_back(text_button("editor_save_own", "SAVE", "editor_save_own", {380, 446, 64, 24}));
         es.buttons.push_back(text_button("editor_save", "SAVE COPY", "editor_save", {448, 446, 104, 24}));
         es.buttons.push_back(text_button("editor_back", "BACK", "goto:signin", {588, 446, 46, 24}));
+        es.buttons.push_back(text_button("editor_modeler", "MODEL CREATOR", "goto:modeler", {490, 12, 140, 24}));
         ui.add_screen(es);
+        gh::Screen ms;  // the model creator, opened from the editor
+        ms.name = "modeler";
+        ms.view3d = gh::ModelCreator::kView;
+        ms.buttons.push_back(text_button("model_new", "NEW", "model_new", {188, 446, 60, 24}));
+        ms.buttons.push_back(text_button("model_open", "OPEN", "model_open", {252, 446, 64, 24}));
+        ms.buttons.push_back(text_button("model_save", "SAVE", "model_save", {320, 446, 64, 24}));
+        ms.buttons.push_back(text_button("model_car", "MAKE CAR", "model_car", {388, 446, 100, 24}));
+        ms.buttons.push_back(text_button("model_back", "BACK", "goto:editor", {588, 446, 46, 24}));
+        ui.add_screen(ms);
         if (ui.screen_names().size() > 1 && std::find(ui.screen_names().begin(), ui.screen_names().end(), "signin") != ui.screen_names().end())
             ui.add_button("signin", text_button("car_editor", "CAR EDITOR", "goto:editor", {296, 428, 140, 26}));
     }
@@ -537,6 +551,11 @@ int main(int argc, char** argv) {
         ui.add_button("signin", sb);
     }
     gh::CarEditor editor;
+    gh::ModelCreator modeler;
+    modeler.reset(gh::starter_model());
+    const std::string models_dir = gh::u8str(gh::u8path(userdir.empty() ? "." : userdir) / "models");
+    std::map<std::string, std::array<float, 4>> modeler_tints;
+    unsigned modeler_built = ~0u;
     std::map<std::string, std::array<float, 4>> editor_tints;
     std::vector<std::string> editor_hidden_stock, editor_hidden;  // the stock car's unfitted parts; minus the chosen one
     auto editor_refresh_hidden = [&]() {
@@ -618,11 +637,79 @@ int main(int argc, char** argv) {
         }
         SDL_Log("editor: %s", editor.status.c_str());
     };
+    // Model creator: the pieces are rebuilt into the 3D model after every change.
+    auto modeler_build = [&](bool frame) {
+        modeler_built = modeler.version();
+        car = gh::build_model(modeler.doc);
+        car_gpu = r3d.ok() ? r3d.upload(car) : nullptr;
+        car_state.reset();
+        car_hidden.clear();
+        if (frame) {
+            car_place = gh::Mat4{};
+            gh::Vec3 c{0, gh::kGroundY + 40, 0};
+            cam.frame(c, 190);
+        }
+    };
+    auto modeler_save = [&]() -> bool {
+        modeler.commit_typing();
+        std::error_code ec;
+        std::filesystem::create_directories(gh::u8path(models_dir), ec);
+        if (modeler.file.empty()) {
+            std::vector<std::string> taken = gh::saved_models(models_dir);
+            modeler.file = gh::custom_folder_name(modeler.doc.name, taken);
+        }
+        const auto path = gh::u8path(models_dir) / gh::u8path(modeler.file + ".json");
+        auto tmp = path;
+        tmp += ".tmp";
+        {
+            std::ofstream o(tmp, std::ios::trunc);
+            o << gh::model_to_json(modeler.doc).dump(1);
+            if (!o) { modeler.status = "Couldn't save " + gh::u8str(path) + "."; return false; }
+        }
+        std::filesystem::rename(tmp, path, ec);
+        if (ec) { modeler.status = "Couldn't save: " + ec.message(); return false; }
+        modeler.mark_saved();
+        modeler.status = "Saved " + modeler.doc.name + ".";
+        return true;
+    };
+    std::string modeler_made_car;  // folder of the car MAKE CAR just wrote, opened when the editor comes back
+    auto modeler_make_car = [&]() -> bool {
+        modeler.commit_typing();
+        if (modeler.doc.pieces.empty()) { modeler.status = "Add some shapes first."; return false; }
+        if (!modeler_save()) return false;  // the model is kept too, to change it later
+        gh::ImportedModel im = gh::to_imported(modeler.doc);
+        gh::SpecFile spec = gh::spec_from_model(im, modeler.doc.name);
+        editor.refresh(pack, custom_pack);
+        std::vector<std::string> taken;
+        for (const auto& c : editor.cars()) taken.push_back(c.folder);
+        std::error_code ec;
+        for (const auto& e : std::filesystem::directory_iterator(gh::u8path(custom_root) / "cars", ec))
+            taken.push_back(gh::u8str(e.path().filename()));
+        const int id = gh::free_custom_id(editor.cars());
+        const std::string folder = gh::custom_folder_name(modeler.doc.name, taken);
+        std::string err;
+        if (!gh::write_imported_car(im, spec, id, custom_root, folder, err)) { modeler.status = "Couldn't make the car: " + err; return false; }
+        custom_pack.open(custom_root);
+        modeler_made_car = folder;
+        sounds.play("sound/Sound16/klunk/klunk13.wav");
+        SDL_Log("modeler: made car %s (id %d, %zu parts)", folder.c_str(), id, spec.parts.size());
+        return true;
+    };
     auto editor_enter = [&]() {
         editor.refresh(pack, custom_pack);
         editor.picker_open = false;
         if (editor.cars().empty()) { editor.status = "No cars found."; return; }
         const gh::EditorCar* first = &editor.cars().front();
+        if (!modeler_made_car.empty())
+            for (const auto& c : editor.cars())
+                if (c.custom && c.folder == modeler_made_car) {
+                    gh::EditorCar pick = c;
+                    modeler_made_car.clear();
+                    editor_load(pick);
+                    editor.status = "Made " + editor.def().name + " (car id " + std::to_string(editor.def().id) + ").";
+                    return;
+                }
+        modeler_made_car.clear();
         for (const auto& c : editor.cars())
             if (editor.has_car() ? (c.folder == editor.car().folder && c.custom == editor.car().custom) : c.id == 4) { first = &c; break; }
         gh::EditorCar pick = *first;  // the list is rebuilt by open, keep a copy
@@ -1459,6 +1546,56 @@ int main(int argc, char** argv) {
             return;
         }
         if (action == "editorleave_go") action = "goto:signin";
+        if (action == "goto:modeler" && ui.current_name() == "editor" && editor.dirty()) {
+            dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Not Saved",
+                                      "Your changes to " + editor.def().name + " aren't saved. Leave anyway?", "editortomodeler");
+            return;
+        }
+        if (action == "editortomodeler_go") action = "goto:modeler";
+        if (action == "goto:editor" && ui.current_name() == "modeler" && modeler.dirty()) {
+            dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Not Saved",
+                                      "Your model " + modeler.doc.name + " isn't saved. Leave anyway?", "modelerleave");
+            return;
+        }
+        if (action == "modelerleave_go") action = "goto:editor";
+        if (action == "model_car") {
+            if (!modeler_make_car()) { SDL_Log("modeler: %s", modeler.status.c_str()); return; }
+            action = "goto:editor";
+        }
+        if (action == "model_new" && modeler.dirty()) {
+            dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Not Saved",
+                                      "Your model " + modeler.doc.name + " isn't saved. Start a new one anyway?", "modelernew");
+            return;
+        }
+        if (action == "modelernew_go") action = "model_new";
+        if (action.rfind("modelopen:", 0) == 0 && action.ends_with("_go")) {
+            size_t i = size_t(std::atoi(action.c_str() + 10));
+            if (i < modeler.picker_files.size()) action = "modelload:" + modeler.picker_files[i];
+            else return;
+        }
+        if (action.rfind("modelload:", 0) == 0) {
+            const std::string stem = action.substr(10);
+            std::ifstream in(gh::u8path(models_dir) / gh::u8path(stem + ".json"));
+            gh::ModelDoc d;
+            std::string err;
+            nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
+            if (j.is_discarded() || !gh::model_from_json(j, d, err)) modeler.status = "Can't open " + stem + ".";
+            else { modeler.reset(std::move(d), stem); modeler.status = "Opened " + modeler.doc.name + "."; }
+            SDL_Log("modeler: %s", modeler.status.c_str());
+            return;
+        }
+        if (action == "model_new") {
+            modeler.reset(gh::starter_model());
+            modeler.status.clear();
+            return;
+        }
+        if (action == "model_open") {
+            modeler.commit_typing();
+            modeler.picker_files = gh::saved_models(models_dir);
+            modeler.picker_open = true;
+            return;
+        }
+        if (action == "model_save") { modeler_save(); SDL_Log("modeler: %s", modeler.status.c_str()); return; }
         if (action.rfind("editorimport:", 0) == 0 && action.ends_with("_go")) {
             size_t i = size_t(std::atoi(action.c_str() + 13));
             if (i < editor.import_files.size()) editor_import(editor.import_files[i]);
@@ -1493,6 +1630,17 @@ int main(int argc, char** argv) {
             set_scene("");
             editor_enter();
             SDL_Log("screen: editor");
+        } else if (action == "goto:modeler") {
+            editor.commit_typing();
+            ui.show("modeler");
+            set_scene("");
+            if (!paint_colors.empty()) {  // the paint shown on painted pieces
+                const gh::Rgb& c = paint_colors[std::min<size_t>(3, paint_colors.size() - 1)];
+                car_paint[0] = c[0]; car_paint[1] = c[1]; car_paint[2] = c[2]; car_paint[3] = 1;
+            }
+            paint_reset();
+            modeler_build(true);
+            SDL_Log("screen: modeler");
         } else if (action == "editor_open") {
             editor.picker_import = false;
             editor.refresh(pack, custom_pack);
@@ -1642,7 +1790,8 @@ int main(int argc, char** argv) {
         if (purpose == "auctioncar" && button == "yes") act("auction_car_go");
         if (purpose == "jobexit" && button == "yes") act("jobexit_go");
         if ((purpose == "editorleave" || purpose.rfind("editoropen:", 0) == 0 ||
-             purpose.rfind("editorimport:", 0) == 0) && button == "yes") act(purpose + "_go");
+             purpose.rfind("editorimport:", 0) == 0 || purpose == "editortomodeler" || purpose == "modelerleave" ||
+             purpose == "modelernew" || purpose.rfind("modelopen:", 0) == 0) && button == "yes") act(purpose + "_go");
         int slot = signin.answer(dlg, button);
         signin.update_buttons(ui);
         if (slot >= 0) pending_signin = slot;  // after one frame of the loading screen
@@ -1803,6 +1952,7 @@ int main(int argc, char** argv) {
         if (dlg.open()) { dlg.mouse_down(p.x, p.y); return; }
         if (shop.ratchet_on()) return;  // the Air Ratchet holds the mouse until its bolts are done
         if (editor.picker_open && ui.current_name() == "editor") return;  // the Open Car list takes the click on release
+        if (modeler.picker_open && ui.current_name() == "modeler") return;
         ui.mouse_down(p.x, p.y);
         drag_row = bin_row_at(p);
         drag_from = p;
@@ -1815,6 +1965,38 @@ int main(int argc, char** argv) {
     auto release = [&](SDL_FPoint p) {
         if (menu.open()) { menu_result(menu.mouse_up(p.x, p.y, settings)); return; }
         if (dlg.open()) { dialog_answer(dlg.mouse_up(p.x, p.y)); return; }
+        if (ui.current_name() == "modeler") {
+            if (modeler.picker_open) {
+                int i = modeler.picker_at(p.x, p.y);
+                if (i == -2) { modeler.picker_open = false; sounds.play(ui.click_sound()); }
+                else if (i >= 0) {
+                    sounds.play(ui.click_sound());
+                    modeler.picker_open = false;
+                    if (modeler.dirty())
+                        dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Not Saved", "Your model " + modeler.doc.name +
+                                                  " isn't saved. Open " + modeler.picker_files[size_t(i)] + " anyway?",
+                                                  "modelopen:" + std::to_string(i));
+                    else act("modelload:" + modeler.picker_files[size_t(i)]);
+                }
+                return;
+            }
+            std::string a = ui.mouse_up(p.x, p.y);
+            if (!a.empty()) { modeler.commit_typing(); act(a); return; }
+            if (modeler.click(p.x, p.y)) { sounds.play(ui.click_sound()); return; }
+            modeler.commit_typing();
+            if (int r = modeler.row_at(p.x, p.y); r >= 0) { modeler.select(r == modeler.selected ? -1 : r); return; }
+            if (in_view3d(p)) {  // pick a piece in the view
+                const SDL_Rect& v = ui.current().view3d;
+                float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
+                int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny,
+                                        [&](const gh::DrawPart& dp) { return dp.node != "~ground"; });
+                modeler.select(-1);
+                if (hit >= 0)
+                    for (int k = 0; k < int(modeler.doc.pieces.size()); ++k)
+                        if (gh::piece_node(modeler.doc.pieces[size_t(k)]) == car.parts[size_t(hit)].node) { modeler.select(k); break; }
+            }
+            return;
+        }
         if (ui.current_name() == "editor" && editor.picker_open) {
             int i = editor.picker_at(p.x, p.y);
             if (i == -2) { editor.picker_open = false; sounds.play(ui.click_sound()); }
@@ -2093,7 +2275,9 @@ int main(int argc, char** argv) {
             ratchet_done();
         }
         // Typing only while a box asks for it.
-        bool want_text = (dlg.open() && dlg.purpose().rfind("new:", 0) == 0) || (ui.current_name() == "editor" && editor.typing());
+        bool want_text = (dlg.open() && dlg.purpose().rfind("new:", 0) == 0) || (ui.current_name() == "editor" && editor.typing()) ||
+                         (ui.current_name() == "modeler" && modeler.typing());
+        if (ui.current_name() == "modeler" && modeler_built != modeler.version()) modeler_build(false);
         if (ui.current_name() == "editor") {  // the editor's SAVE button, and the 3D view after a change
             if (gh::Button* b = ui.find("editor_save_own")) b->disabled = !(editor.editable() && editor.dirty());
             static int seen_selected = -2;
@@ -2165,6 +2349,11 @@ int main(int argc, char** argv) {
                 case SDL_EVENT_MOUSE_WHEEL: {
                     SDL_FPoint p = draw.window_to_view(ev.wheel.mouse_x, ev.wheel.mouse_y);
                     if (menu.open()) break;  // no zooming behind the Esc menu
+                    if (ui.current_name() == "modeler" && modeler.row_at(p.x, p.y) >= -1 && p.x >= gh::ModelCreator::kList.x &&
+                        p.y >= gh::ModelCreator::kList.y && p.y < gh::ModelCreator::kList.y + gh::ModelCreator::kList.h) {
+                        modeler.scroll_by(ev.wheel.y > 0 ? -3 : 3);
+                        break;
+                    }
                     if (ui.current_name() == "editor" && editor.picker_open) editor.picker_scroll_by(ev.wheel.y > 0 ? -3 : 3);
                     else if (ui.current_name() == "editor" && editor.row_at(p.x, p.y) >= -1 && p.x >= gh::CarEditor::kList.x &&
                              p.y >= gh::CarEditor::kList.y && p.y < gh::CarEditor::kList.y + gh::CarEditor::kList.h)
@@ -2199,6 +2388,7 @@ int main(int argc, char** argv) {
                 case SDL_EVENT_TEXT_INPUT:
                     if (dlg.open()) dlg.type(ev.text.text);
                     else if (ui.current_name() == "editor") editor.type(ev.text.text);
+                    else if (ui.current_name() == "modeler") modeler.type(ev.text.text);
                     break;
                 case SDL_EVENT_KEY_DOWN: {
                     if (SDL_GetTicks() < splash_until) { splash_until = 0; break; }
@@ -2211,6 +2401,17 @@ int main(int argc, char** argv) {
                     } else if (dlg.open() && ev.key.key != SDLK_F11) {
                         dialog_answer(dlg.key(ev.key.key));
                         break;
+                    }
+                    if (!menu.open() && ui.current_name() == "modeler") {  // typing, Ctrl+Z, arrows move the piece
+                        if (modeler.typing()) { modeler.key(ev.key.key, false); break; }
+                        if (ev.key.key == SDLK_Z && (ev.key.mod & SDL_KMOD_CTRL)) { modeler.undo(); break; }
+                        if (ev.key.key == SDLK_ESCAPE && modeler.picker_open) { modeler.picker_open = false; break; }
+                        const SDL_Keycode k = ev.key.key;
+                        if (k == SDLK_LEFT || k == SDLK_RIGHT || k == SDLK_UP || k == SDLK_DOWN || k == SDLK_PAGEUP ||
+                            k == SDLK_PAGEDOWN || k == SDLK_DELETE) {
+                            modeler.key(k, (ev.key.mod & SDL_KMOD_SHIFT) != 0);
+                            break;
+                        }
                     }
                     if (!menu.open() && ui.current_name() == "editor") {  // typing into a box, Ctrl+Z, Esc leaves a list mode
                         if (editor.typing()) { editor.key(ev.key.key); break; }
@@ -2263,6 +2464,11 @@ int main(int argc, char** argv) {
                 }
                 default: break;
             }
+        }
+        if (!scripted_text.empty() && ui.current_name() == "modeler" && modeler.typing()) {
+            modeler.type(scripted_text.c_str());
+            modeler.commit_typing();
+            scripted_text.clear();
         }
         if (!scripted_text.empty() && ui.current_name() == "editor" && editor.typing()) {  // --type into an editor box
             editor.type(scripted_text.c_str());
@@ -2397,6 +2603,12 @@ int main(int argc, char** argv) {
                     it.hidden_nodes = &lc.hidden;
                     items.push_back(it);
                 }
+            if (ui.current_name() == "modeler") {  // the chosen piece stands out
+                modeler_tints.clear();
+                if (modeler.selected >= 0) modeler_tints[gh::piece_node(modeler.doc.pieces[size_t(modeler.selected)])] = {1.0f, 0.55f, 0.1f, 1};
+                items[0].tints = &modeler_tints;
+                items[0].hidden_nodes = nullptr;
+            }
             if (ui.current_name() == "editor") {  // the chosen part stands out
                 editor_tints.clear();
                 if (editor.selected >= 0) editor_tints[editor.def().parts[size_t(editor.selected)].mesh] = {1.0f, 0.55f, 0.1f, 1};
@@ -2461,6 +2673,12 @@ int main(int argc, char** argv) {
             editor.draw(draw, fonts);
             ui.draw(draw);
             editor.draw_picker(draw, fonts);
+        }
+        if (ui.current_name() == "modeler") {
+            if (!car_gpu) draw.fill_rect({float(v3.x), float(v3.y), float(v3.w), float(v3.h)}, {77, 74, 77, 255});
+            modeler.draw(draw, fonts);
+            ui.draw(draw);
+            modeler.draw_picker(draw, fonts);
         }
         if (SDL_GetTicks() < flash_until) {  // the camera's flash
             float a = float(flash_until - SDL_GetTicks()) / 250.0f;

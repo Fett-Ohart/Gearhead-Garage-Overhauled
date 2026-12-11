@@ -19,5 +19,6 @@
 #include "test_editor.inc"
 #include "test_import.inc"
 #include "test_gamemenu.inc"
+#include "test_modeler.inc"
 
 int main() { return check::run_all(); }

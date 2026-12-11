@@ -1,0 +1,776 @@
+#include "modeler.h"
+
+#include <algorithm>
+#include <cmath>
+#include <filesystem>
+#include <set>
+
+#include "draw2d.h"
+#include "font.h"
+#include "u8path.h"
+
+namespace gh {
+
+namespace fs = std::filesystem;
+
+namespace {
+constexpr SDL_Color kPage{242, 244, 252, 255}, kWhite{255, 255, 255, 255}, kBlue{92, 104, 200, 255},
+    kHeader{214, 220, 246, 255}, kPick{196, 206, 246, 255}, kInk{24, 24, 32, 255};
+constexpr int kRowStep = 19;
+constexpr float kPi = 3.14159265f;
+struct Vec2 { float x, y; };
+
+SDL_FRect fr(const SDL_Rect& r) { return {float(r.x), float(r.y), float(r.w), float(r.h)}; }
+
+struct M3 {
+    float m[3][3];
+    Vec3 operator*(Vec3 v) const {
+        return {m[0][0] * v.x + m[0][1] * v.y + m[0][2] * v.z, m[1][0] * v.x + m[1][1] * v.y + m[1][2] * v.z,
+                m[2][0] * v.x + m[2][1] * v.y + m[2][2] * v.z};
+    }
+    M3 operator*(const M3& o) const {
+        M3 r{};
+        for (int i = 0; i < 3; ++i)
+            for (int j = 0; j < 3; ++j)
+                for (int k = 0; k < 3; ++k) r.m[i][j] += m[i][k] * o.m[k][j];
+        return r;
+    }
+};
+M3 rot_x(float a) { float c = std::cos(a), s = std::sin(a); return {{{1, 0, 0}, {0, c, -s}, {0, s, c}}}; }
+M3 rot_y(float a) { float c = std::cos(a), s = std::sin(a); return {{{c, 0, s}, {0, 1, 0}, {-s, 0, c}}}; }
+M3 rot_z(float a) { float c = std::cos(a), s = std::sin(a); return {{{c, -s, 0}, {s, c, 0}, {0, 0, 1}}}; }
+M3 piece_rot(const MPiece& p) {
+    const float k = kPi / 180;
+    return rot_y(p.rot.y * k) * rot_x(p.rot.x * k) * rot_z(p.rot.z * k);
+}
+
+// Unit shapes in [-0.5, 0.5]^3, as triangle corners with normals.
+void tri(std::vector<Vertex>& out, Vec3 a, Vec3 b, Vec3 c, Vec2 ua = {0, 0}, Vec2 ub = {1, 0}, Vec2 uc = {1, 1}) {
+    Vec3 n = normalize(cross(b - a, c - a));
+    for (auto [p, uv] : {std::pair{a, ua}, std::pair{b, ub}, std::pair{c, uc}})
+        out.push_back({{p.x, p.y, p.z}, {n.x, n.y, n.z}, {uv.x, uv.y}});
+}
+void quad(std::vector<Vertex>& out, Vec3 a, Vec3 b, Vec3 c, Vec3 d) {  // counter-clockwise seen from outside
+    tri(out, a, b, c, {0, 0}, {1, 0}, {1, 1});
+    tri(out, a, c, d, {0, 0}, {1, 1}, {0, 1});
+}
+std::vector<Vertex> unit_box() {
+    std::vector<Vertex> v;
+    const float h = 0.5f;
+    quad(v, {h, -h, -h}, {h, h, -h}, {h, h, h}, {h, -h, h});      // +x
+    quad(v, {-h, -h, h}, {-h, h, h}, {-h, h, -h}, {-h, -h, -h});  // -x
+    quad(v, {-h, h, -h}, {-h, h, h}, {h, h, h}, {h, h, -h});      // +y
+    quad(v, {-h, -h, h}, {-h, -h, -h}, {h, -h, -h}, {h, -h, h});  // -y
+    quad(v, {-h, -h, h}, {h, -h, h}, {h, h, h}, {-h, h, h});      // +z
+    quad(v, {h, -h, -h}, {-h, -h, -h}, {-h, h, -h}, {h, h, -h});  // -z
+    return v;
+}
+std::vector<Vertex> unit_wedge() {  // full height at -x, sloping down to nothing at +x
+    std::vector<Vertex> v;
+    const float h = 0.5f;
+    quad(v, {-h, -h, h}, {-h, h, h}, {-h, h, -h}, {-h, -h, -h});  // back (-x)
+    quad(v, {-h, -h, h}, {-h, -h, -h}, {h, -h, -h}, {h, -h, h});  // bottom
+    quad(v, {-h, h, -h}, {-h, h, h}, {h, -h, h}, {h, -h, -h});    // slope
+    tri(v, {-h, -h, h}, {h, -h, h}, {-h, h, h});                  // sides
+    tri(v, {-h, -h, -h}, {-h, h, -h}, {h, -h, -h});
+    return v;
+}
+// A round along the given axis (1 = y upright, 2 = z sideways like a wheel), radius r, length 1.
+std::vector<Vertex> unit_round(int axis, float r = 0.5f, float len = 1.0f, int seg = 20, bool side = true) {
+    std::vector<Vertex> v;
+    auto P = [&](float a, float t) -> Vec3 {
+        float c = std::cos(a) * r, s = std::sin(a) * r;
+        return axis == 1 ? Vec3{c, t, s} : Vec3{c, s, t};
+    };
+    const float h = len / 2;
+    const float flip = axis == 1 ? -1.0f : 1.0f;  // keep the winding outward for both axes
+    for (int i = 0; i < seg; ++i) {
+        float a0 = 2 * kPi * float(i) / float(seg), a1 = 2 * kPi * float(i + 1) / float(seg);
+        if (flip > 0) {
+            if (side) quad(v, P(a0, -h), P(a1, -h), P(a1, h), P(a0, h));
+            tri(v, axis == 1 ? Vec3{0, h, 0} : Vec3{0, 0, h}, P(a0, h), P(a1, h));
+            tri(v, axis == 1 ? Vec3{0, -h, 0} : Vec3{0, 0, -h}, P(a1, -h), P(a0, -h));
+        } else {
+            if (side) quad(v, P(a0, -h), P(a0, h), P(a1, h), P(a1, -h));
+            tri(v, Vec3{0, h, 0}, P(a1, h), P(a0, h));
+            tri(v, Vec3{0, -h, 0}, P(a0, -h), P(a1, -h));
+        }
+    }
+    return v;
+}
+std::vector<Vertex> unit_ball(int seg = 16, int rings = 10) {
+    std::vector<Vertex> v;
+    auto P = [&](int i, int j) -> Vec3 {
+        float th = kPi * float(j) / float(rings), ph = 2 * kPi * float(i) / float(seg);
+        return {0.5f * std::sin(th) * std::cos(ph), 0.5f * std::cos(th), 0.5f * std::sin(th) * std::sin(ph)};
+    };
+    for (int j = 0; j < rings; ++j)
+        for (int i = 0; i < seg; ++i) {
+            Vec3 a = P(i, j), b = P(i + 1, j), c = P(i + 1, j + 1), d = P(i, j + 1);
+            if (j > 0) tri(v, a, b, c);
+            if (j < rings - 1) tri(v, a, c, d);
+        }
+    // smooth normals for a ball
+    for (auto& x : v) {
+        Vec3 n = normalize(Vec3{x.pos[0], x.pos[1], x.pos[2]});
+        x.normal[0] = n.x; x.normal[1] = n.y; x.normal[2] = n.z;
+    }
+    return v;
+}
+
+std::vector<Vertex> place(std::vector<Vertex> v, const MPiece& p) {
+    const M3 r = piece_rot(p);
+    const Vec3 s{std::max(p.size.x, 0.01f), std::max(p.size.y, 0.01f), std::max(p.size.z, 0.01f)};
+    for (auto& x : v) {
+        Vec3 q = r * Vec3{x.pos[0] * s.x, x.pos[1] * s.y, x.pos[2] * s.z} + p.pos;
+        Vec3 n = normalize(r * Vec3{x.normal[0] / s.x, x.normal[1] / s.y, x.normal[2] / s.z});
+        x.pos[0] = q.x; x.pos[1] = q.y; x.pos[2] = q.z;
+        x.normal[0] = n.x; x.normal[1] = n.y; x.normal[2] = n.z;
+    }
+    return v;
+}
+
+constexpr float kTyre[3] = {0.09f, 0.09f, 0.10f}, kHub[3] = {0.78f, 0.78f, 0.80f};
+
+std::string swap_side(std::string n) {
+    for (auto [a, b] : {std::pair<std::string, std::string>{"Left", "Right"}, {"Right", "Left"}, {"left", "right"}, {"right", "left"}})
+        if (auto k = n.find(a); k != std::string::npos) return n.replace(k, a.size(), b);
+    return n;
+}
+}  // namespace
+
+const char* shape_name(Shape s) {
+    switch (s) {
+        case Shape::box: return "Box";
+        case Shape::round: return "Round";
+        case Shape::wheel: return "Wheel";
+        case Shape::wedge: return "Wedge";
+        case Shape::ball: return "Ball";
+    }
+    return "?";
+}
+
+const std::vector<std::array<float, 3>>& ModelCreator::palette() {
+    static const std::vector<std::array<float, 3>> p = {
+        {0.70f, 0.70f, 0.70f}, {0.30f, 0.30f, 0.32f}, {0.09f, 0.09f, 0.10f}, {0.95f, 0.95f, 0.95f}, {0.85f, 0.85f, 0.88f},
+        {0.75f, 0.12f, 0.10f}, {0.15f, 0.25f, 0.70f}, {0.95f, 0.80f, 0.15f}, {0.20f, 0.55f, 0.20f}, {0.55f, 0.38f, 0.22f},
+        {0.55f, 0.75f, 0.85f}, {0.95f, 0.50f, 0.10f}};
+    return p;
+}
+
+std::string piece_node(const MPiece& p) {
+    const char pre = p.region == 1 ? '#' : p.region == 3 ? '^' : '$';
+    return std::string(1, pre) + p.name;
+}
+
+ModelDoc starter_model() {
+    ModelDoc d;
+    MPiece body;
+    body.name = "Body";
+    body.size = {300, 40, 130};
+    body.pos = {0, kGroundY + 24 + 20, 0};
+    body.paint = true;
+    d.pieces.push_back(body);
+    MPiece cab;
+    cab.name = "Roof";
+    cab.size = {130, 34, 116};
+    cab.pos = {-20, kGroundY + 24 + 40 + 17, 0};
+    cab.paint = true;
+    d.pieces.push_back(cab);
+    const char* names[4] = {"Left Front Wheel", "Right Front Wheel", "Left Rear Wheel", "Right Rear Wheel"};
+    for (int i = 0; i < 4; ++i) {
+        MPiece w;
+        w.name = names[i];
+        w.shape = Shape::wheel;
+        w.region = 3;
+        w.size = {48, 48, 20};
+        w.pos = {i < 2 ? 100.0f : -100.0f, kGroundY + 24, (i % 2 == 0) ? 62.0f : -62.0f};
+        d.pieces.push_back(w);
+    }
+    return d;
+}
+
+MPiece new_piece(Shape s, const ModelDoc& doc) {
+    MPiece p;
+    p.shape = s;
+    std::set<std::string> taken;
+    for (const auto& q : doc.pieces) taken.insert(q.name);
+    for (int n = 1;; ++n) {
+        std::string nm = std::string(shape_name(s)) + " " + std::to_string(n);
+        if (!taken.count(nm)) { p.name = nm; break; }
+    }
+    switch (s) {
+        case Shape::box: p.size = {60, 30, 40}; break;
+        case Shape::round: p.size = {30, 40, 30}; break;
+        case Shape::wheel: p.size = {48, 48, 20}; p.region = 3; break;
+        case Shape::wedge: p.size = {60, 30, 100}; break;
+        case Shape::ball: p.size = {30, 30, 30}; break;
+    }
+    p.pos = {0, kGroundY + p.size.y / 2 + 40, 0};
+    return p;
+}
+
+std::vector<std::vector<Vertex>> piece_triangles(const MPiece& p) {
+    switch (p.shape) {
+        case Shape::box: return {place(unit_box(), p)};
+        case Shape::round: return {place(unit_round(1), p)};
+        case Shape::wedge: return {place(unit_wedge(), p)};
+        case Shape::ball: return {place(unit_ball(), p)};
+        case Shape::wheel: {
+            auto tyre = place(unit_round(2, 0.5f, 1.0f, 24), p);
+            auto hub = place(unit_round(2, 0.3f, 1.04f, 16, false), p);
+            return {tyre, hub};
+        }
+    }
+    return {};
+}
+
+Model build_model(const ModelDoc& doc, bool ground) {
+    Model m;
+    m.name = doc.name;
+    auto add = [&](const std::string& node, const std::vector<Vertex>& v, const float* col, bool paint, const MPiece* p) {
+        if (v.empty()) return;
+        DrawPart dp;
+        dp.node = node;
+        dp.first = uint32_t(m.vertices.size());
+        dp.count = uint32_t(v.size());
+        dp.color[0] = col[0]; dp.color[1] = col[1]; dp.color[2] = col[2]; dp.color[3] = 1;
+        dp.paint = paint;
+        if (p) {
+            dp.pivot = p->pos;
+            dp.axis = piece_rot(*p) * Vec3{0, 0, 1};
+        }
+        m.vertices.insert(m.vertices.end(), v.begin(), v.end());
+        m.parts.push_back(dp);
+    };
+    for (const auto& p : doc.pieces) {
+        auto tris = piece_triangles(p);
+        if (p.shape == Shape::wheel && tris.size() == 2) {
+            add(piece_node(p), tris[0], kTyre, false, &p);
+            add(piece_node(p), tris[1], p.paint ? p.color : (p.color[0] == 0.7f && p.color[1] == 0.7f ? kHub : p.color), p.paint, &p);
+        } else {
+            for (const auto& t : tris) add(piece_node(p), t, p.color, p.paint, &p);
+        }
+    }
+    for (const auto& v : m.vertices) {
+        m.min = {std::min(m.min.x, v.pos[0]), std::min(m.min.y, v.pos[1]), std::min(m.min.z, v.pos[2])};
+        m.max = {std::max(m.max.x, v.pos[0]), std::max(m.max.y, v.pos[1]), std::max(m.max.z, v.pos[2])};
+    }
+    if (m.vertices.empty()) { m.min = {-160, kGroundY, -70}; m.max = {160, 40, 70}; }
+    if (ground) {  // a grid on the ground to build on (left out of the car)
+        std::vector<Vertex> g;
+        const float y = kGroundY - 0.3f, half = 240, step = 20, w = 0.8f;
+        auto line = [&](Vec3 a, Vec3 b, Vec3 side) {
+            quad(g, a - side, a + side, b + side, b - side);
+        };
+        for (float t = -half; t <= half + 0.1f; t += step) {
+            line({-half, y, t}, {half, y, t}, {0, 0, w});
+            line({t, y, -half}, {t, y, half}, {w, 0, 0});
+        }
+        for (auto& v : g) { v.normal[0] = 0; v.normal[1] = 1; v.normal[2] = 0; }
+        const float col[3] = {0.42f, 0.42f, 0.46f};
+        add("~ground", g, col, false, nullptr);
+    }
+    return m;
+}
+
+ImportedModel to_imported(const ModelDoc& doc) {
+    ImportedModel im;
+    im.game_units = true;
+    for (const auto& p : doc.pieces) {
+        auto tris = piece_triangles(p);
+        for (size_t k = 0; k < tris.size(); ++k) {
+            ImportMaterial mat;
+            const bool tyre = p.shape == Shape::wheel && k == 0;
+            const float* c = tyre ? kTyre : (p.shape == Shape::wheel && !p.paint && p.color[0] == 0.7f && p.color[1] == 0.7f) ? kHub : p.color;
+            mat.name = p.name + (tyre ? " tyre" : "");
+            mat.color[0] = c[0]; mat.color[1] = c[1]; mat.color[2] = c[2];
+            mat.paint = p.paint && !tyre;
+            ImportMesh mesh;
+            mesh.name = piece_node(p);
+            mesh.verts = std::move(tris[k]);
+            mesh.material = int(im.materials.size());
+            im.materials.push_back(std::move(mat));
+            im.meshes.push_back(std::move(mesh));
+        }
+        im.axes[piece_node(p)] = piece_rot(p) * Vec3{0, 0, 1};
+    }
+    return im;
+}
+
+nlohmann::json model_to_json(const ModelDoc& doc) {
+    nlohmann::json pieces = nlohmann::json::array();
+    for (const auto& p : doc.pieces)
+        pieces.push_back({{"name", p.name}, {"shape", shape_name(p.shape)}, {"region", p.region},
+                          {"pos", {p.pos.x, p.pos.y, p.pos.z}}, {"rot", {p.rot.x, p.rot.y, p.rot.z}},
+                          {"size", {p.size.x, p.size.y, p.size.z}}, {"color", {p.color[0], p.color[1], p.color[2]}},
+                          {"paint", p.paint}});
+    return {{"format", 1}, {"name", doc.name}, {"pieces", pieces}};
+}
+
+bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error) {
+    if (!j.is_object() || !j.contains("pieces") || !j["pieces"].is_array()) { error = "not a model file"; return false; }
+    ModelDoc d;
+    d.name = j.value("name", std::string("My Car"));
+    auto vec = [](const nlohmann::json& a, Vec3 def) {
+        if (!a.is_array() || a.size() != 3 || !a[0].is_number() || !a[1].is_number() || !a[2].is_number()) return def;
+        return Vec3{a[0].get<float>(), a[1].get<float>(), a[2].get<float>()};
+    };
+    std::set<std::string> taken;
+    for (const auto& e : j["pieces"]) {
+        if (!e.is_object()) continue;
+        MPiece p;
+        p.name = e.value("name", std::string("Piece"));
+        if (p.name.empty()) p.name = "Piece";
+        std::string base = p.name;
+        for (int n = 2; taken.count(p.name); ++n) p.name = base + " " + std::to_string(n);
+        taken.insert(p.name);
+        const std::string s = e.value("shape", std::string("Box"));
+        for (Shape sh : {Shape::box, Shape::round, Shape::wheel, Shape::wedge, Shape::ball})
+            if (s == shape_name(sh)) p.shape = sh;
+        p.region = std::clamp(e.value("region", 2), 1, 3);
+        p.pos = vec(e.value("pos", nlohmann::json()), p.pos);
+        p.rot = vec(e.value("rot", nlohmann::json()), p.rot);
+        p.size = vec(e.value("size", nlohmann::json()), p.size);
+        p.size = {std::clamp(p.size.x, 1.0f, 2000.0f), std::clamp(p.size.y, 1.0f, 2000.0f), std::clamp(p.size.z, 1.0f, 2000.0f)};
+        Vec3 c = vec(e.value("color", nlohmann::json()), {0.7f, 0.7f, 0.7f});
+        p.color[0] = std::clamp(c.x, 0.0f, 1.0f); p.color[1] = std::clamp(c.y, 0.0f, 1.0f); p.color[2] = std::clamp(c.z, 0.0f, 1.0f);
+        p.paint = e.value("paint", false);
+        d.pieces.push_back(std::move(p));
+        if (d.pieces.size() >= 400) break;
+    }
+    out = std::move(d);
+    return true;
+}
+
+std::vector<std::string> saved_models(const std::string& dir) {
+    std::vector<std::string> out;
+    std::error_code ec;
+    for (const auto& e : fs::directory_iterator(u8path(dir), ec))
+        if (e.is_regular_file(ec) && e.path().extension() == ".json") out.push_back(u8str(e.path().stem()));
+    std::sort(out.begin(), out.end());
+    return out;
+}
+
+// ---- ModelCreator ----
+
+void ModelCreator::reset(ModelDoc d, std::string file_stem) {
+    doc = std::move(d);
+    file = std::move(file_stem);
+    selected = doc.pieces.empty() ? -1 : 0;
+    scroll = 0;
+    undo_.clear();
+    dirty_ = false;
+    field_ = Field::none;
+    ++version_;
+}
+
+void ModelCreator::begin_edit() {
+    undo_.push_back(doc);
+    if (undo_.size() > 200) undo_.erase(undo_.begin());
+}
+void ModelCreator::done() {
+    dirty_ = true;
+    ++version_;
+}
+
+bool ModelCreator::undo() {
+    if (undo_.empty()) return false;
+    doc = std::move(undo_.back());
+    undo_.pop_back();
+    if (selected >= int(doc.pieces.size())) selected = int(doc.pieces.size()) - 1;
+    done();
+    return true;
+}
+
+void ModelCreator::add(Shape s) {
+    if (doc.pieces.size() >= 400) { status = "A model can have 400 pieces at most."; return; }
+    begin_edit();
+    doc.pieces.push_back(new_piece(s, doc));
+    select(int(doc.pieces.size()) - 1);
+    done();
+}
+
+void ModelCreator::duplicate() {
+    if (selected < 0 || doc.pieces.size() >= 400) return;
+    begin_edit();
+    MPiece p = doc.pieces[size_t(selected)];
+    std::set<std::string> taken;
+    for (const auto& q : doc.pieces) taken.insert(q.name);
+    const std::string base = p.name;
+    for (int n = 2; taken.count(p.name); ++n) p.name = base + " " + std::to_string(n);
+    p.pos.x += 10;
+    p.pos.z += 10;
+    doc.pieces.push_back(p);
+    select(int(doc.pieces.size()) - 1);
+    done();
+}
+
+void ModelCreator::mirror() {
+    if (selected < 0 || doc.pieces.size() >= 400) return;
+    begin_edit();
+    MPiece p = doc.pieces[size_t(selected)];
+    p.pos.z = -p.pos.z;
+    p.rot.x = -p.rot.x;
+    p.rot.y = -p.rot.y;
+    std::set<std::string> taken;
+    for (const auto& q : doc.pieces) taken.insert(q.name);
+    std::string nm = swap_side(p.name);
+    if (nm == p.name) nm += " Mirror";
+    const std::string base = nm;
+    for (int n = 2; taken.count(nm); ++n) nm = base + " " + std::to_string(n);
+    p.name = nm;
+    doc.pieces.push_back(p);
+    select(int(doc.pieces.size()) - 1);
+    done();
+}
+
+void ModelCreator::remove() {
+    if (selected < 0) return;
+    begin_edit();
+    doc.pieces.erase(doc.pieces.begin() + selected);
+    if (selected >= int(doc.pieces.size())) selected = int(doc.pieces.size()) - 1;
+    done();
+}
+
+#define GH_PIECE if (selected < 0 || selected >= int(doc.pieces.size())) return; MPiece& p = doc.pieces[size_t(selected)]
+void ModelCreator::move(int axis, float by) {
+    GH_PIECE;
+    begin_edit();
+    float& v = axis == 0 ? p.pos.x : axis == 1 ? p.pos.y : p.pos.z;
+    v = std::clamp(v + by, -1000.0f, 1000.0f);
+    done();
+}
+void ModelCreator::turn(int axis, float deg) {
+    GH_PIECE;
+    begin_edit();
+    float& v = axis == 0 ? p.rot.x : axis == 1 ? p.rot.y : p.rot.z;
+    v = std::fmod(v + deg, 360.0f);
+    if (v > 180) v -= 360;
+    if (v <= -180) v += 360;
+    done();
+}
+void ModelCreator::grow(int axis, float by) {
+    GH_PIECE;
+    begin_edit();
+    float& v = axis == 0 ? p.size.x : axis == 1 ? p.size.y : p.size.z;
+    v = std::clamp(v + by, 1.0f, 2000.0f);
+    done();
+}
+void ModelCreator::set_color(const float rgb[3]) {
+    GH_PIECE;
+    begin_edit();
+    std::copy(rgb, rgb + 3, p.color);
+    p.paint = false;
+    done();
+}
+void ModelCreator::set_paint(bool on) {
+    GH_PIECE;
+    begin_edit();
+    p.paint = on;
+    done();
+}
+void ModelCreator::set_region(int region) {
+    GH_PIECE;
+    begin_edit();
+    p.region = std::clamp(region, 1, 3);
+    done();
+}
+void ModelCreator::set_name(const std::string& name) {
+    GH_PIECE;
+    if (name.empty() || name == p.name) return;
+    for (const auto& q : doc.pieces)
+        if (&q != &p && q.name == name) { status = "Another piece is called " + name + "."; return; }
+    begin_edit();
+    doc.pieces[size_t(selected)].name = name;
+    done();
+}
+#undef GH_PIECE
+void ModelCreator::set_model_name(const std::string& name) {
+    if (name.empty() || name == doc.name) return;
+    begin_edit();
+    doc.name = name;
+    done();
+}
+
+int ModelCreator::row_at(float x, float y) const {
+    const float top = float(kList.y + kHeaderH + 2);
+    if (x < kList.x || x >= kList.x + kList.w || y < top || y >= kList.y + kList.h) return -1;
+    int r = int((y - top) / kRowH);
+    if (r >= rows_shown()) return -1;
+    int i = scroll + r;
+    return i < int(doc.pieces.size()) ? i : -1;
+}
+void ModelCreator::scroll_by(int rows) {
+    scroll = std::clamp(scroll + rows, 0, std::max(0, int(doc.pieces.size()) - rows_shown()));
+}
+void ModelCreator::select(int i) {
+    selected = (i >= 0 && i < int(doc.pieces.size())) ? i : -1;
+    if (selected >= 0) {
+        if (selected < scroll) scroll = selected;
+        if (selected >= scroll + rows_shown()) scroll = selected - rows_shown() + 1;
+    }
+}
+
+std::vector<ModelCreator::Hot> ModelCreator::hots() const {
+    std::vector<Hot> h;
+    const int x = kInfo.x + 6, y = kInfo.y + 5;
+    auto row = [&](int r) { return y + r * kRowStep; };
+    h.push_back({{x + 40, row(0), 200, 16}, "model_name"});
+    // shape buttons and piece actions
+    const char* ids[8] = {"add:box", "add:round", "add:wheel", "add:wedge", "add:ball", "copy", "mirror", "delete"};
+    for (int k = 0; k < 8; ++k) {  // shapes in rows of two, then the piece's own actions under a label
+        const int slot = k < 5 ? k : k + 1;
+        const int y0 = kShapes.y + kHeaderH + 6 + (slot / 2) * 22 + (k < 5 ? 0 : 14);
+        h.push_back({{kShapes.x + 6 + (slot % 2) * 102, y0, 96, 18}, ids[k]});
+    }
+    if (selected < 0) return h;
+    h.push_back({{x + 40, row(1), 160, 16}, "piece_name"});
+    h.push_back({{x + 250, row(1), 110, 16}, "region"});
+    const char* rows[3] = {"move", "turn", "size"};
+    for (int r = 0; r < 3; ++r)
+        for (int a = 0; a < 3; ++a) {
+            const int bx = x + 54 + a * 112;
+            h.push_back({{bx + 12, row(2 + r), 14, 16}, std::string(rows[r]) + "-" + char('x' + a)});
+            h.push_back({{bx + 78, row(2 + r), 14, 16}, std::string(rows[r]) + "+" + char('x' + a)});
+        }
+    for (int k = 0; k < int(palette().size()); ++k) h.push_back({{x + 54 + k * 18, row(5), 14, 16}, "color:" + std::to_string(k)});
+    h.push_back({{x + 330, row(5), 16, 16}, "paint"});
+    return h;
+}
+
+bool ModelCreator::click(float px, float py) {
+    for (const auto& hot : hots()) {
+        const SDL_Rect& r = hot.r;
+        if (px < r.x || py < r.y || px >= r.x + r.w || py >= r.y + r.h) continue;
+        commit_typing();
+        const std::string& id = hot.id;
+        const bool fine = (SDL_GetModState() & SDL_KMOD_SHIFT) != 0;
+        if (id == "model_name") { field_ = Field::model_name; buffer_ = doc.name; fresh_ = true; }
+        else if (id == "piece_name" && selected >= 0) { field_ = Field::piece_name; buffer_ = doc.pieces[size_t(selected)].name; fresh_ = true; }
+        else if (id == "add:box") add(Shape::box);
+        else if (id == "add:round") add(Shape::round);
+        else if (id == "add:wheel") add(Shape::wheel);
+        else if (id == "add:wedge") add(Shape::wedge);
+        else if (id == "add:ball") add(Shape::ball);
+        else if (id == "copy") duplicate();
+        else if (id == "mirror") mirror();
+        else if (id == "delete") remove();
+        else if (id == "region" && selected >= 0) set_region(doc.pieces[size_t(selected)].region % 3 + 1);
+        else if (id == "paint" && selected >= 0) set_paint(!doc.pieces[size_t(selected)].paint);
+        else if (id.rfind("color:", 0) == 0) {
+            size_t k = size_t(std::atoi(id.c_str() + 6));
+            if (k < palette().size()) set_color(palette()[k].data());
+        } else if (id.size() == 6) {  // move-x, turn+y, size-z ...
+            const int axis = id[5] - 'x';
+            const float sign = id[4] == '+' ? 1.0f : -1.0f;
+            if (id.rfind("move", 0) == 0) move(axis, sign * (fine ? 1.0f : 5.0f));
+            else if (id.rfind("turn", 0) == 0) turn(axis, sign * (fine ? 5.0f : 15.0f));
+            else grow(axis, sign * (fine ? 1.0f : 5.0f));
+        }
+        return true;
+    }
+    for (const SDL_Rect& r : {kInfo, kShapes})
+        if (px >= r.x && py >= r.y && px < r.x + r.w && py < r.y + r.h) { commit_typing(); return true; }
+    return false;
+}
+
+void ModelCreator::type(const char* utf8) {
+    if (field_ == Field::none) return;
+    if (fresh_ && *utf8) buffer_.clear();
+    fresh_ = false;
+    for (const char* c = utf8; *c; ++c) {
+        unsigned char u = static_cast<unsigned char>(*c);
+        if (u >= 32 && u < 127 && buffer_.size() < 40) buffer_ += char(u);
+    }
+}
+
+void ModelCreator::key(SDL_Keycode k, bool shift) {
+    if (field_ != Field::none) {
+        if (k == SDLK_BACKSPACE && fresh_) buffer_.clear();
+        else if (k == SDLK_BACKSPACE && !buffer_.empty()) buffer_.pop_back();
+        else if (k == SDLK_RETURN || k == SDLK_KP_ENTER || k == SDLK_TAB) commit_typing();
+        else if (k == SDLK_ESCAPE) field_ = Field::none;
+        fresh_ = false;
+        return;
+    }
+    const float step = shift ? 1.0f : 5.0f;
+    switch (k) {
+        case SDLK_LEFT: move(0, -step); break;
+        case SDLK_RIGHT: move(0, step); break;
+        case SDLK_UP: move(2, -step); break;
+        case SDLK_DOWN: move(2, step); break;
+        case SDLK_PAGEUP: move(1, step); break;
+        case SDLK_PAGEDOWN: move(1, -step); break;
+        case SDLK_DELETE: remove(); break;
+        default: break;
+    }
+}
+
+void ModelCreator::commit_typing() {
+    const Field f = field_;
+    field_ = Field::none;
+    if (f == Field::none) return;
+    std::string text = buffer_;
+    while (!text.empty() && text.back() == ' ') text.pop_back();
+    while (!text.empty() && text.front() == ' ') text.erase(text.begin());
+    if (f == Field::model_name) set_model_name(text);
+    else set_name(text);
+}
+
+int ModelCreator::picker_at(float x, float y) const {
+    const SDL_Rect& p = kPicker;
+    if (x >= p.x + p.w - 80 && x < p.x + p.w - 10 && y >= p.y + p.h - 24 && y < p.y + p.h - 6) return -2;
+    const float top = float(p.y + kHeaderH + 4);
+    if (x < p.x || x >= p.x + p.w || y < top) return -1;
+    int row = int((y - top) / kRowH);
+    if (row >= (p.h - kHeaderH - 30) / kRowH) return -1;
+    return row < int(picker_files.size()) ? row : -1;
+}
+
+void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
+    const SDL_Rect v = kView;
+    d.fill_rect({0, 0, 640, float(v.y)}, kPage);
+    d.fill_rect({0, float(v.y), float(v.x), float(v.h)}, kPage);
+    d.fill_rect({float(v.x + v.w), float(v.y), float(640 - v.x - v.w), float(v.h)}, kPage);
+    d.fill_rect({0, float(v.y + v.h), 640, float(480 - v.y - v.h)}, kPage);
+    f.signin.draw(d, "MODEL CREATOR", 12, 14);
+    f.dialog.draw(d, f.dialog.fit(doc.name, 300), 300, 18);
+    d.frame_rect({float(v.x - 1), float(v.y - 1), float(v.w + 2), float(v.h + 2)}, kBlue);
+    const BitmapFont& lt = f.tiny_black;
+
+    // Pieces list.
+    const SDL_Rect l = kList;
+    d.fill_rect(fr(l), kWhite);
+    d.fill_rect({float(l.x), float(l.y), float(l.w), float(kHeaderH)}, kHeader);
+    d.frame_rect(fr(l), kBlue);
+    d.fill_rect({float(l.x), float(l.y + kHeaderH), float(l.w), 1}, kBlue);
+    lt.draw(d, "PIECES (" + std::to_string(doc.pieces.size()) + ")", float(l.x + 6), float(l.y + (kHeaderH - lt.height()) / 2));
+    const float top = float(l.y + kHeaderH + 2);
+    for (int r = 0; r < rows_shown() && scroll + r < int(doc.pieces.size()); ++r) {
+        const int i = scroll + r;
+        const MPiece& p = doc.pieces[size_t(i)];
+        const float y = top + float(r * kRowH);
+        if (i == selected) d.fill_rect({float(l.x + 1), y, float(l.w - 2), float(kRowH)}, kPick);
+        lt.draw(d, std::string(1, p.region == 1 ? 'E' : p.region == 3 ? 'R' : 'B'), float(l.x + 5), y + 2);
+        lt.draw(d, lt.fit(p.name, l.w - 70), float(l.x + 18), y + 2);
+        lt.draw(d, shape_name(p.shape), float(l.x + l.w - 46), y + 2);
+    }
+    if (int(doc.pieces.size()) > rows_shown()) {
+        float track = float(l.h - kHeaderH - 4);
+        float h = std::max(10.0f, track * float(rows_shown()) / float(doc.pieces.size()));
+        float y = top + (track - h) * float(scroll) / float(std::max(1, int(doc.pieces.size()) - rows_shown()));
+        d.fill_rect({float(l.x + l.w - 5), y, 3, h}, kBlue);
+    }
+
+    // Shapes and actions.
+    const SDL_Rect s = kShapes;
+    d.fill_rect(fr(s), kWhite);
+    d.fill_rect({float(s.x), float(s.y), float(s.w), float(kHeaderH)}, kHeader);
+    d.frame_rect(fr(s), kBlue);
+    d.fill_rect({float(s.x), float(s.y + kHeaderH), float(s.w), 1}, kBlue);
+    lt.draw(d, "ADD A SHAPE", float(s.x + 6), float(s.y + (kHeaderH - lt.height()) / 2));
+    const std::vector<Hot> hs = hots();
+    auto button = [&](const std::string& id, const std::string& label, bool on = false, bool grey = false) {
+        for (const auto& hot : hs)
+            if (hot.id == id) {
+                SDL_FRect b = fr(hot.r);
+                d.fill_rect(b, on ? kPick : kWhite);
+                d.frame_rect(b, grey ? kHeader : on ? kInk : kBlue);
+                lt.draw(d, label, b.x + (b.w - float(lt.width(label))) / 2, b.y + (b.h - float(lt.height())) / 2);
+            }
+    };
+    button("add:box", "BOX");
+    button("add:round", "ROUND");
+    button("add:wheel", "WHEEL");
+    button("add:wedge", "WEDGE");
+    button("add:ball", "BALL");
+    lt.draw(d, "THIS PIECE", float(s.x + 6), float(s.y + kHeaderH + 6 + 3 * 22 + 2));
+    button("copy", "COPY", false, selected < 0);
+    button("mirror", "MIRROR", false, selected < 0);
+    button("delete", "DELETE", false, selected < 0);
+
+    // Fields.
+    const SDL_Rect in = kInfo;
+    d.fill_rect(fr(in), kWhite);
+    d.frame_rect(fr(in), kBlue);
+    const BitmapFont& t = f.dialog;
+    const int x = in.x + 6, y = in.y + 5;
+    auto row = [&](int r) { return float(y + r * kRowStep); };
+    auto label = [&](const std::string& str, int dx, int r) { lt.draw(d, str, float(x + dx), row(r) + 5); };
+    auto box = [&](const std::string& id, const std::string& value, bool active = false) {
+        for (const auto& hot : hs)
+            if (hot.id == id) {
+                SDL_FRect b = fr(hot.r);
+                d.fill_rect(b, active ? kPick : kWhite);
+                d.frame_rect(b, active ? kInk : kBlue);
+                std::string val = value + (active && (SDL_GetTicks() / 400) % 2 ? "_" : "");
+                t.draw(d, t.fit(val, hot.r.w - 6), b.x + 3, b.y + 2);
+            }
+    };
+    label("Model", 0, 0);
+    box("model_name", field_ == Field::model_name ? buffer_ : doc.name, field_ == Field::model_name);
+    if (selected >= 0) {
+        const MPiece& p = doc.pieces[size_t(selected)];
+        label("Piece", 0, 1);
+        box("piece_name", field_ == Field::piece_name ? buffer_ : p.name, field_ == Field::piece_name);
+        label("Tab", 216, 1);
+        box("region", p.region == 1 ? "Engine" : p.region == 3 ? "Running Gear" : "Body");
+        const char* names[3] = {"Move", "Turn", "Size"};
+        const Vec3 vals[3] = {p.pos, p.rot, p.size};
+        for (int r = 0; r < 3; ++r) {
+            label(names[r], 0, 2 + r);
+            const float vv[3] = {vals[r].x, vals[r].y, vals[r].z};
+            for (int a = 0; a < 3; ++a) {
+                const int bx = 54 + a * 112;
+                label(std::string(1, char('X' + a)), bx, 2 + r);
+                const std::string base = std::string(r == 0 ? "move" : r == 1 ? "turn" : "size");
+                button(base + "-" + char('x' + a), "-");
+                button(base + "+" + char('x' + a), "+");
+                std::string num = std::to_string(int(std::lround(vv[a])));
+                lt.draw(d, num, float(x + bx + 52) - float(lt.width(num)) / 2, row(2 + r) + 5);
+            }
+        }
+        label("Colour", 0, 5);
+        for (int k = 0; k < int(palette().size()); ++k)
+            for (const auto& hot : hs)
+                if (hot.id == "color:" + std::to_string(k)) {
+                    const auto& c = palette()[size_t(k)];
+                    SDL_FRect b = fr(hot.r);
+                    d.fill_rect(b, {Uint8(c[0] * 255), Uint8(c[1] * 255), Uint8(c[2] * 255), 255});
+                    const bool on = !p.paint && std::abs(p.color[0] - c[0]) < 0.01f && std::abs(p.color[1] - c[1]) < 0.01f &&
+                                    std::abs(p.color[2] - c[2]) < 0.01f;
+                    d.frame_rect(b, on ? kInk : kBlue);
+                    if (on) d.frame_rect({b.x - 2, b.y - 2, b.w + 4, b.h + 4}, kInk);
+                }
+        label("Paint", 296, 5);
+        button("paint", p.paint ? "X" : "");
+        label(std::string(shape_name(p.shape)) + "   " + piece_node(p), 0, 6);
+    }
+    if (!status.empty()) lt.draw(d, lt.fit(status, 170), 12, 452);
+}
+
+void ModelCreator::draw_picker(Draw2D& d, const Fonts& f) const {
+    if (!picker_open) return;
+    const SDL_Rect p = kPicker;
+    const BitmapFont& lt = f.tiny_black;
+    d.fill_rect({0, 0, 640, 480}, {0, 0, 0, 90});
+    d.fill_rect(fr(p), kWhite);
+    d.fill_rect({float(p.x), float(p.y), float(p.w), float(kHeaderH)}, kHeader);
+    d.frame_rect(fr(p), kBlue);
+    lt.draw(d, "OPEN MODEL", float(p.x + 6), float(p.y + (kHeaderH - lt.height()) / 2));
+    const float top = float(p.y + kHeaderH + 4);
+    if (picker_files.empty()) lt.draw(d, "No saved models yet.", float(p.x + 8), top + 2);
+    for (int r = 0; r < (p.h - kHeaderH - 30) / kRowH && r < int(picker_files.size()); ++r) {
+        const float y = top + float(r * kRowH);
+        if (picker_files[size_t(r)] == file) d.fill_rect({float(p.x + 1), y, float(p.w - 2), float(kRowH)}, kPick);
+        lt.draw(d, lt.fit(picker_files[size_t(r)], p.w - 20), float(p.x + 8), y + 2);
+    }
+    SDL_FRect close{float(p.x + p.w - 80), float(p.y + p.h - 24), 70, 18};
+    d.fill_rect(close, kWhite);
+    d.frame_rect(close, kInk);
+    int w = lt.width("CLOSE");
+    lt.draw(d, "CLOSE", close.x + (close.w - float(w)) / 2, close.y + (close.h - float(lt.height())) / 2);
+}
+
+}  // namespace gh

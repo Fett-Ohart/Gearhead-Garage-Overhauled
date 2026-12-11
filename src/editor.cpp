@@ -578,7 +578,7 @@ void CarEditor::draw(Draw2D& d, const Fonts& f) const {
     f.signin.draw(d, "CAR EDITOR", 12, 14);
     if (has_car_) {
         std::string t = def_.name + (car_.custom ? "" : "  (official)");
-        f.dialog.draw(d, f.dialog.fit(t, 380), float(240), float(18));
+        f.dialog.draw(d, f.dialog.fit(t, 250), float(220), float(18));
     }
     d.frame_rect({float(v.x - 1), float(v.y - 1), float(v.w + 2), float(v.h + 2)}, kBlue);
 
