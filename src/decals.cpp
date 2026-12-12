@@ -23,7 +23,9 @@ std::vector<DecalDef> load_decals(const AssetPack& pack) {
                     else if (t == 1103 && v.is_number_integer()) d.recolor = v.get<int>() != 0;
                     else if (t == 1104 && v.is_number_integer()) d.copies = std::max(1, v.get<int>());
                     else if (t == 1105 && v.is_object() && v.contains("image")) d.image = "decals/" + group + "/" + v["image"].get<std::string>();
+                    else if (t == 1106 && v.is_string()) d.unlock = v.get<std::string>();
                 }
+                d.added = group == "extra";
                 if (d.id >= 0 && !d.image.empty()) out.push_back(d);
             }
         }
@@ -35,6 +37,16 @@ std::vector<DecalDef> load_decals(const AssetPack& pack) {
 const DecalDef* find_decal(const std::vector<DecalDef>& all, int id) {
     for (const auto& d : all) if (d.id == id) return &d;
     return nullptr;
+}
+
+std::vector<DecalDef> decals_on_sale(const std::vector<DecalDef>& all, const std::vector<std::string>& unlocks, bool enhanced) {
+    std::vector<DecalDef> out;
+    for (const auto& d : all) {
+        if (d.added && !enhanced) continue;
+        if (!d.unlock.empty() && std::find(unlocks.begin(), unlocks.end(), d.unlock) == unlocks.end()) continue;
+        out.push_back(d);
+    }
+    return out;
 }
 
 void add_decals(std::vector<OwnedDecal>& have, int id, int copies) {

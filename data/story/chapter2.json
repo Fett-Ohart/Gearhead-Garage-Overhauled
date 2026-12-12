@@ -237,7 +237,8 @@
    ],
    "reward": {
     "paint": "ranger_green",
-    "note": "Rita also left you a can of Ranger Green, the colour of the park trucks. It's on your Body Paint chart now."
+    "note": "Rita also left you a can of Ranger Green and a pack of Ranger Badge stickers. More badges are in the Catalog now.",
+    "unlock": "decal:ranger_badge"
    }
   },
   {
@@ -532,7 +533,8 @@
     "bonus": 1000,
     "car": true,
     "paint": "primer_grey",
-    "note": "Vinnie left his shop's Primer Grey behind when he skipped town. It's on your Body Paint chart now."
+    "note": "Vinnie left his Primer Grey and his Speed Shop stickers behind when he skipped town. They're yours now.",
+    "unlock": "decal:vinnies_speed_shop"
    }
   },
   {
@@ -641,7 +643,8 @@
     "bonus": 1500,
     "car": true,
     "paint": "barn_red",
-    "note": "Hank also gave you an old can of Barn Red from his barn. You won't find it anywhere else. It's on your Body Paint chart now."
+    "note": "Hank also gave you an old can of Barn Red and his Bar H brand. You won't find either anywhere else.",
+    "unlock": "decal:bar_h_brand"
    }
   },
   {
@@ -932,7 +935,8 @@
     "bonus": 5000,
     "car": true,
     "paint": "pit_crew_orange",
-    "note": "The team gave you a can of Pit Crew Orange to remember the season by. It's on your Body Paint chart now."
+    "note": "The team gave you a can of Pit Crew Orange and their Pit Crew stickers to remember the season by.",
+    "unlock": "decal:pit_crew"
    }
   },
   {

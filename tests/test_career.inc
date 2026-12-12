@@ -358,3 +358,39 @@ TEST(career_job_extras) {
     auto back = gh::Mechanic::from_json(sv.to_json());
     CHECK(back && back->job_decals.size() == 1 && back->job_decals[0][1] == 103 && back->job_start_time == 77);
 }
+
+TEST(decal_extra_pack) {
+    gh::AssetPack p;
+    if (!p.open(GH_DEFAULT_ASSETS)) return;
+    auto all = gh::load_decals(p);
+    int added = 0, locked = 0;
+    for (const auto& d : all) {
+        if (!d.added) continue;
+        ++added;
+        locked += !d.unlock.empty();
+        CHECK(d.id >= 6000 && d.recolor && p.exists(d.image));
+    }
+    CHECK(added >= 21 && locked >= 8);
+    const auto original = gh::decals_on_sale(all, {}, false);
+    for (const auto& d : original) CHECK(!d.added);
+    const auto start = gh::decals_on_sale(all, {}, true);
+    CHECK(start.size() == original.size() + size_t(added - locked));
+    const auto hank = gh::decals_on_sale(all, {"decal:bar_h_brand"}, true);
+    CHECK(hank.size() == start.size() + 1);
+    // Every story unlock names a decal that exists.
+    std::vector<gh::Job> story;
+    std::string err;
+    CHECK(gh::load_story(p, gh::list_cars(p), story, err));
+    int unlocks = 0;
+    for (const auto& j : story) {
+        if (j.reward_unlock.empty()) continue;
+        ++unlocks;
+        bool found = false;
+        for (const auto& d : all) found |= d.unlock == j.reward_unlock;
+        CHECK(found);
+    }
+    CHECK(unlocks == 4);
+    gh::Mechanic m; m.name = "U"; m.unlocks = {"decal:pit_crew"};
+    auto back = gh::Mechanic::from_json(m.to_json());
+    CHECK(back && back->unlocks.size() == 1 && back->unlocks[0] == "decal:pit_crew");
+}

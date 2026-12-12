@@ -485,6 +485,7 @@ bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::ve
                 job.reward_car = r.value("car", false);
                 job.reward_paint = r.value("paint", std::string());
                 job.reward_note = r.value("note", std::string());
+                job.reward_unlock = r.value("unlock", std::string());
                 if (!job.reward_paint.empty() && extra_paint_index(job.reward_paint) < 0) {
                     error = where + "unknown reward paint " + job.reward_paint;
                     return false;

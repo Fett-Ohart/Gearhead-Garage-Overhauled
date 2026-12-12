@@ -979,12 +979,19 @@ int main(int argc, char** argv) {
     // The answer to a Buy Part box: pay, then the new part goes into the parts bin.
     // Decals: the packs on sale, and buying one (adds its copies to the mechanic's stickers).
     const std::vector<gh::DecalDef> decal_defs = gh::load_decals(pack);
-    auto decal_spreads = [&]() { return std::max(1, int((decal_defs.size() + 2 * gh::Catalog::kRowsPerPage - 1) / (2 * gh::Catalog::kRowsPerPage))); };
+    std::vector<gh::DecalDef> decal_sale;  // what the catalog sells this mechanic (refreshed by sale_refresh)
+    auto sale_refresh = [&]() {
+        gh::Mechanic* m = mech();
+        decal_sale = gh::decals_on_sale(decal_defs, m ? m->unlocks : std::vector<std::string>{}, settings.updated());
+    };
+    auto decal_spreads = [&]() { sale_refresh(); return std::max(1, int((decal_sale.size() + 2 * gh::Catalog::kRowsPerPage - 1) / (2 * gh::Catalog::kRowsPerPage))); };
     auto decal_at = [&](float x, float y) -> const gh::DecalDef* {
+        sale_refresh();
         for (int sl = 0; sl < 2 * gh::Catalog::kRowsPerPage; ++sl) {
             size_t i = size_t(catalog.spread * 2 * gh::Catalog::kRowsPerPage + sl);
             SDL_FRect r = gh::Catalog::row_rect(sl);
-            if (i < decal_defs.size() && x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h) return &decal_defs[i];
+            if (i < decal_sale.size() && x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h)
+                return gh::find_decal(decal_defs, decal_sale[i].id);
         }
         return nullptr;
     };
@@ -1162,6 +1169,12 @@ int main(int argc, char** argv) {
                 car = id >= 0 ? give_reward_car(id) : std::string();
                 if (!car.empty()) ++m->story_cars;
             }
+            if (!j->reward_unlock.empty() &&
+                std::find(m->unlocks.begin(), m->unlocks.end(), j->reward_unlock) == m->unlocks.end()) {
+                m->unlocks.push_back(j->reward_unlock);
+                for (const auto& d : decal_defs)  // an unlocked decal comes with one free pack
+                    if (d.unlock == j->reward_unlock) gh::add_decals(m->decals, d.id, d.copies);
+            }
             if (!j->reward_paint.empty() &&
                 std::find(m->paints.begin(), m->paints.end(), j->reward_paint) == m->paints.end()) {
                 m->paints.push_back(j->reward_paint);
@@ -1276,7 +1289,10 @@ int main(int argc, char** argv) {
                 gh::JobTuning tune;
                 if (settings.updated()) tune = {m->skill, true, true, true};
                 job_offer = gh::make_random_job(comment_book, def, [] { return SDL_randf(); }, tune);
-                if (job_offer && settings.updated()) gh::add_extras(*job_offer, def, decal_defs, m->skill, [] { return SDL_randf(); });
+                if (job_offer && settings.updated()) {
+                    sale_refresh();  // customers only ask for stickers the catalog sells
+                    gh::add_extras(*job_offer, def, decal_sale, m->skill, [] { return SDL_randf(); });
+                }
                 if (job_offer && !rumour.empty())
                     for (auto& ph : job_offer->phases)
                         if (ph.type == 0) { ph.text += " " + rumour; break; }
@@ -3215,11 +3231,12 @@ int main(int argc, char** argv) {
         if (ui.current_name() == "catalog" && catalog.tab == 4) {
             // The decal pages are the dark ones of CatalogDC (0x4221c5: pages 58,105-308,436 and 331,105-581,436).
             for (float px : {58.0f, 331.0f}) draw.draw_part("gfx/Gfx24/catalogdc.png", SDL_FRect{px, 105, 250, 331}, px, 105);
+            sale_refresh();
             for (int sl = 0; sl < 2 * gh::Catalog::kRowsPerPage; ++sl) {
                 size_t i = size_t(catalog.spread * 2 * gh::Catalog::kRowsPerPage + sl);
-                if (i >= decal_defs.size()) break;
+                if (i >= decal_sale.size()) break;
                 SDL_FRect r = gh::Catalog::row_rect(sl);
-                const gh::DecalDef& d = decal_defs[i];
+                const gh::DecalDef& d = decal_sale[i];
                 draw.draw_fit(d.image, r.x, r.y + 2, 28, 28);
                 fonts.standard.draw(draw, fonts.standard.fit(d.name, int(r.w) - 34), r.x + 34, r.y);
                 fonts.tiny_white.draw(draw, std::to_string(d.copies) + " in a pack", r.x + 34, r.y + 19);

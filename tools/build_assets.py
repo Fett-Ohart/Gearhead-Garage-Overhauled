@@ -94,6 +94,9 @@ def main():
     os.makedirs(os.path.join(out, 'ui'), exist_ok=True)
     shutil.copy(os.path.join(ROOT, 'data', 'ui', 'screens.json'), os.path.join(out, 'ui', 'screens.json'))
 
+    step('extra decals')
+    run('make_decals.py', out)
+
     step('story')
     os.makedirs(os.path.join(out, 'story'), exist_ok=True)
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter2.json'), os.path.join(out, 'story', 'chapter2.json'))

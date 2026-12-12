@@ -16,10 +16,15 @@ struct DecalDef {
     bool recolor = false;   // 1103: white stickers take the chosen paint colour
     int copies = 1;         // 1104: how many come in a pack
     std::string image;      // pack-relative picture; black = see-through
+    std::string unlock;     // 1106 (ours): kept out of the catalog until the mechanic has this unlock key
+    bool added = false;     // from the Enhanced pack (decals/extra), not the original game
 };
 
 std::vector<DecalDef> load_decals(const AssetPack& pack);  // sorted by id
 const DecalDef* find_decal(const std::vector<DecalDef>& all, int id);
+// The packs the catalog sells to this mechanic: the original ones, plus (Enhanced) the added ones that need no
+// unlock or whose unlock key is in `unlocks`.
+std::vector<DecalDef> decals_on_sale(const std::vector<DecalDef>& all, const std::vector<std::string>& unlocks, bool enhanced);
 
 // A mechanic's stickers left (MECH_DECAL: DECAL_ID + DECAL_COPIES).
 struct OwnedDecal { int id = -1; int copies = 0; };
