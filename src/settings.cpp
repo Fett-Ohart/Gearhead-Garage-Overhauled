@@ -80,6 +80,20 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "scale") {
             if (v != "sharp" && v != "smooth" && v != "pixel") { bad("bad scale"); continue; }
             s.scale = v;
+        } else if (k == "pause_unfocused" || k == "large_text" || k == "colorblind") {
+            if (!to_bool(v, b)) { bad("bad " + k); continue; }
+            (k == "pause_unfocused" ? s.pause_unfocused : k == "large_text" ? s.large_text : s.colorblind) = b;
+        } else if (k == "no_ask") {
+            s.no_ask.clear();
+            std::string item;
+            for (size_t i = 0; i <= v.size(); ++i) {
+                if (i == v.size() || v[i] == ',') {
+                    if (item == "buy" || item == "repair" || item == "scrap") s.no_ask.push_back(item);
+                    item.clear();
+                } else if (v[i] != ' ') {
+                    item += v[i];
+                }
+            }
         } else if (k.rfind("key.", 0) == 0 && k.size() > 4) {
             const SDL_Keycode kc = SDL_GetKeyFromName(v.c_str());
             if (kc == SDLK_UNKNOWN) { bad("bad " + k); continue; }
@@ -108,6 +122,15 @@ std::string Settings::to_text() const {
       << "original_game = " << (original_game ? "true" : "false") << "\n"
       << "# 0 (off) to 100\n"
       << "sound_volume = " << sound_volume << "\nmusic_volume = " << music_volume << "\n";
+    o << "# comfort: pause while the window is in the background, bigger small text, colour-blind condition colours\n"
+      << "pause_unfocused = " << (pause_unfocused ? "true" : "false") << "\n"
+      << "large_text = " << (large_text ? "true" : "false") << "\n"
+      << "colorblind = " << (colorblind ? "true" : "false") << "\n";
+    if (!no_ask.empty()) {
+        o << "# boxes not asked any more (buy, repair, scrap)\nno_ask = ";
+        for (size_t i = 0; i < no_ask.size(); ++i) o << (i ? "," : "") << no_ask[i];
+        o << "\n";
+    }
     if (!keys.empty()) {
         o << "# shortcuts changed on the Keys page\n";
         for (const auto& [id, kc] : keys) o << "key." << id << " = " << SDL_GetKeyName(SDL_Keycode(kc)) << "\n";

@@ -31,7 +31,7 @@ FrameArt frame_art(GameMenu::Look l) {
     return {"gfx/Gfx24/overlays/dialog/frame.png", {247, 171}, {36, 32, 12, 12}};
 }
 
-constexpr float kPanelW = 360, kPanelH = 378, kLine = 19;
+constexpr float kPanelW = 360, kPanelH = 446, kLine = 19;
 constexpr int kListRows = 8;  // Changes list lines shown at once
 constexpr int kKeyRows = 13;  // Keys page lines shown at once
 
@@ -43,7 +43,8 @@ const Line kLines[] = {
     {nullptr, "Display"}, {"size", "Window Size"}, {"screen", "Screen"}, {"scale", "Scaling"}, {"vsync", "VSync"}, {"fps", "Frame Cap"},
     {nullptr, "Sound"},   {"sound", "Sound Effects"}, {"music", "Music"},
     {nullptr, "Art"},     {"art", "Artwork"},
-    {nullptr, "Game"},    {"game", "Game"}, {"changes", "Changes List"}, {"keys", "Keys"},
+    {nullptr, "Game"},    {"game", "Game"}, {"changes", "Changes List"}, {"keys", "Keys"}, {"away", "Pause When Away"},
+    {"text", "Small Text"}, {"colours", "Condition Colours"}, {"ask", "Ask Again"},
 };
 
 const char* kScales[] = {"sharp", "smooth", "pixel"};
@@ -186,6 +187,10 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "game") return s.original_game ? "Original" : "Enhanced";
     if (row == "changes") return "View";
     if (row == "keys") return "Change";
+    if (row == "away") return s.pause_unfocused ? "On" : "Off";
+    if (row == "text") return s.large_text ? "Large" : "Normal";
+    if (row == "colours") return s.colorblind ? "Colour Blind" : "Original";
+    if (row == "ask") return s.no_ask.empty() ? "Always" : "Reset";
     return {};
 }
 
@@ -242,6 +247,15 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
         s.art = s.art == "original" ? "upscaled" : "original";
     } else if (row == "game") {
         s.original_game = !s.original_game;
+    } else if (row == "away") {
+        s.pause_unfocused = !s.pause_unfocused;
+    } else if (row == "text") {
+        s.large_text = !s.large_text;
+    } else if (row == "colours") {
+        s.colorblind = !s.colorblind;
+    } else if (row == "ask") {
+        if (s.no_ask.empty()) return {};
+        s.no_ask.clear();
     } else {
         return {};
     }

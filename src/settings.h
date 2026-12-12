@@ -22,6 +22,10 @@ struct Settings {
     bool original_game = false;      // true: every switched change (src/changes.cpp) goes back to the original's way
     int sound_volume = 100;          // 0..100, sound effects
     int music_volume = 100;          // 0..100, music
+    bool pause_unfocused = true;     // the clock and auction stop while the window is in the background
+    bool large_text = false;         // the small white text (hints, status line, hover info) in the bigger font
+    bool colorblind = false;         // Show Condition colours that do not lean on red and green
+    std::vector<std::string> no_ask; // confirm boxes ticked "Don't ask again": buy, repair, scrap
     std::map<std::string, unsigned> keys;  // shortcut id -> SDL_Keycode, only those changed from the defaults (keys.h)
 
     // "key = value" lines; '#' starts a comment; unknown keys and bad values are skipped and reported.

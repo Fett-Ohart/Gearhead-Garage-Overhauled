@@ -65,6 +65,7 @@ public:
     static std::string assembly_error(FitCheck::Code code, const std::string& part, bool worn_out = false);
     // Condition colours for Show Condition: 0 grey, 1 red, 2 yellow, 3 green.
     static const float* condition_color(int condition);
+    static bool colorblind;  // Enhanced setting: blue / yellow / orange / grey instead of green / yellow / red / grey
     // Text of bin row `row` (empty when there is none).
     std::string bin_label(const Auto& car, int row) const;
 

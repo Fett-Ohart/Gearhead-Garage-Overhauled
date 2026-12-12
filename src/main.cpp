@@ -530,6 +530,8 @@ int main(int argc, char** argv) {
     bool camera_mode = false;       // Camera tool: a click in the 3D view takes a photo (0x40d172)
     bool photo_pending = false;     // take the photo at this frame's 3D draw
     Uint64 flash_until = 0;         // white flash after a photo
+    bool window_away = false;       // the window lost focus (Pause When Away)
+    bool auto_yes = false;          // a confirm box the player ticked "Don't ask again" for: answer it at once
     bool photo_mode = false;        // P in the workshop: the car over the whole screen, no buttons; Space takes a photo
     Uint64 photo_mode_since = 0;
     SDL_Texture* photo_view = nullptr;  // that full-screen view, drawn last
@@ -834,6 +836,8 @@ int main(int argc, char** argv) {
     };
     const gh::BitmapFont& font_std = fonts.standard;
     const gh::BitmapFont& font_tiny = fonts.tiny_white;
+    // Small Text setting: our small white text (hints, status line, hover info) in the bigger standard font.
+    auto small_font = [&]() -> const gh::BitmapFont& { return settings.large_text ? font_std : font_tiny; };
     const SDL_FRect bin_rect{5, 370, 380, 105};  // the black Parts Bin box of the workshop art
     // Air Ratchet: the bolts of the part being worked on, where they show in the 3D view.
     struct BoltSpot { int part, bolt; SDL_FPoint at; bool in; bool todo; };
@@ -1017,10 +1021,16 @@ int main(int argc, char** argv) {
         const gh::PartDef* d = f ? car_def.part(f->id) : nullptr;
         if (!d) return;
         std::string key = std::to_string(row);
+        auto skippable = [&](const char* kind) {  // Enhanced: tick box, or answered at once when ticked before
+            if (!settings.updated()) return;
+            if (std::find(settings.no_ask.begin(), settings.no_ask.end(), kind) != settings.no_ask.end()) auto_yes = true;
+            else dlg.allow_skip();
+        };
         if (!repair) {
             dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Scrap Part", "The JunkYard will pay $" +
                 money(gh::junk_value(*d, f->condition, f->wiggle)) + " for this " + d->name + ". Do you want to scrap it?",
                 "scrap:" + key);
+            skippable("scrap");
         } else if (f->condition >= 3) {
             dlg = gh::Dialog::message(gh::Dialog::Style::game, "Repair Part", "That part's in perfect condition!");
         } else if (f->condition <= 0) {
@@ -1030,6 +1040,7 @@ int main(int argc, char** argv) {
             dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Repair Part", "It will cost $" +
                 money(gh::repair_cost(*d, f->condition, f->wiggle)) + " to fix up this " + d->name + ". Do you want to repair it?",
                 "repair:" + key);
+            skippable("repair");
         }
     };
     // Spends money if the mechanic has it (0x46011d: whole dollars, added to the car's repair cost).
@@ -2250,6 +2261,14 @@ int main(int argc, char** argv) {
         if (button.empty()) return;
         sounds.play(ui.click_sound());
         std::string purpose = dlg.purpose();
+        if (dlg.skip() && button == "yes") {  // ticked "Don't ask again"
+            const std::string kind = purpose.substr(0, purpose.find(':'));
+            if ((kind == "buy" || kind == "repair" || kind == "scrap") &&
+                std::find(settings.no_ask.begin(), settings.no_ask.end(), kind) == settings.no_ask.end()) {
+                settings.no_ask.push_back(kind);
+                save_settings();
+            }
+        }
         workshop_answer(purpose, button);
         catalog_answer(purpose, button);
         order_answer(purpose, button);
@@ -2785,9 +2804,15 @@ int main(int argc, char** argv) {
             if (on_find) return;
             if (in_rect(order_rect, p) && !order_missing_list().empty()) { ask_order_missing(); return; }
             if (const gh::PartDef* d = catalog.at(car_def, p.x, p.y))
+            {
                 dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Buy Part", "This " + d->name + " will cost you $" +
                                           money(gh::Catalog::price(*d)) + ". Do you want to buy it?",
                                           "buy:" + std::to_string(d->id));
+                if (settings.updated()) {
+                    if (std::find(settings.no_ask.begin(), settings.no_ask.end(), "buy") != settings.no_ask.end()) auto_yes = true;
+                    else dlg.allow_skip();
+                }
+            }
         }
         if (a.empty()) {
             click_3d(p);
@@ -2856,8 +2881,8 @@ int main(int argc, char** argv) {
         if (hover_info.key < 0 || SDL_GetTicks() - hover_info.since < 350) return;
         static const char* words[4] = {"Worn Out", "Poor", "Good", "Excellent"};
         const std::string line2 = std::string(words[hover_info.condition]) + "   $" + std::to_string(int(std::lround(hover_info.value)));
-        const float w = float(std::max(font_tiny.width(hover_info.name), font_tiny.width(line2) + 10)) + 8;
-        const float h = float(font_tiny.height()) * 2 + 8;
+        const float w = float(std::max(small_font().width(hover_info.name), small_font().width(line2) + 10)) + 8;
+        const float h = float(small_font().height()) * 2 + 8;
         float x = mouse.x + 20, y = mouse.y + 18;
         if (x + w > 638) x = mouse.x - w - 4;
         if (y + h > 478) y = mouse.y - h - 4;
@@ -2866,24 +2891,24 @@ int main(int argc, char** argv) {
         SDL_RenderFillRect(ren, &edge);
         SDL_SetRenderDrawColor(ren, 0, 0, 0, 235);
         SDL_RenderFillRect(ren, &box);
-        font_tiny.draw(draw, hover_info.name, x + 4, y + 3);
+        small_font().draw(draw, hover_info.name, x + 4, y + 3);
         const float* c = gh::Workshop::condition_color(hover_info.condition);
-        SDL_FRect sw{x + 4, y + 5 + float(font_tiny.height()), 7, 7};
+        SDL_FRect sw{x + 4, y + 5 + float(small_font().height()), 7, 7};
         SDL_SetRenderDrawColor(ren, Uint8(c[0] * 255), Uint8(c[1] * 255), Uint8(c[2] * 255), 255);
         SDL_RenderFillRect(ren, &sw);
-        font_tiny.draw(draw, line2, x + 14, y + 4 + float(font_tiny.height()));
+        small_font().draw(draw, line2, x + 14, y + 4 + float(small_font().height()));
     };
     // Show Condition is on: a small key to the colours along the bottom of the 3D view.
     auto draw_condition_key = [&](const SDL_Rect& v3) {
         static const char* words[4] = {"Worn Out", "Poor", "Good", "Excellent"};
-        float x = float(v3.x) + 4, y = float(v3.y + v3.h) - float(font_tiny.height()) - 4;
+        float x = float(v3.x) + 4, y = float(v3.y + v3.h) - float(small_font().height()) - 4;
         for (int c = 3; c >= 0; --c) {
             const float* col = gh::Workshop::condition_color(c);
             SDL_FRect sw{x, y + 1, 7, 7};
             SDL_SetRenderDrawColor(ren, Uint8(col[0] * 255), Uint8(col[1] * 255), Uint8(col[2] * 255), 255);
             SDL_RenderFillRect(ren, &sw);
-            font_tiny.draw(draw, words[c], x + 10, y);
-            x += 10 + float(font_tiny.width(words[c])) + 10;
+            small_font().draw(draw, words[c], x + 10, y);
+            x += 10 + float(small_font().width(words[c])) + 10;
         }
     };
     auto draw_bin = [&]() {
@@ -3176,7 +3201,11 @@ int main(int argc, char** argv) {
         }
         // Time on the job: the mechanic's total and the workshop car's repair time, in whole seconds.
         Uint64 now = SDL_GetTicks();
-        if (gh::Mechanic* m = mech(); m && !menu.open()) {  // the Esc menu pauses the clock
+        const bool away = settings.pause_unfocused && window_away;  // Pause When Away
+        gh::Workshop::colorblind = settings.colorblind;
+        if (auto_yes && dlg.open()) { auto_yes = false; dialog_answer(dlg.key(SDLK_RETURN)); }
+        auto_yes = false;
+        if (gh::Mechanic* m = mech(); m && !menu.open() && !away) {  // the Esc menu (or the window in the background) pauses the clock
             time_ms += now - last_tick;
             while (time_ms >= 1000) {
                 time_ms -= 1000;
@@ -3184,7 +3213,7 @@ int main(int argc, char** argv) {
                 if (gh::OwnedCar* c = m->workshop_car(); c && ui.current_name() == "workshop") ++c->repair_time;
             }
         }
-        if (ui.current_name() == "auction" && auction.open() && !dlg.open() && !menu.open()) {
+        if (ui.current_name() == "auction" && auction.open() && !dlg.open() && !menu.open() && !away) {
             auction.tick(float(now - last_tick) / 1000.0f, rnd);
             if (auction.price() != auction_last_price) {  // someone on the floor bid
                 static const char* calls[] = {"bid1", "bid4", "bid6", "bid7", "bid8", "bid9", "bida", "bidd", "bide", "bidf"};
@@ -3257,6 +3286,8 @@ int main(int argc, char** argv) {
                         turning = false;
                     }
                     break;
+                case SDL_EVENT_WINDOW_FOCUS_LOST: window_away = true; break;
+                case SDL_EVENT_WINDOW_FOCUS_GAINED: window_away = false; break;
                 case SDL_EVENT_WINDOW_RESIZED:
                     // Remember the window size the player picks (only while windowed).
                     // Saved on exit, so dragging the window edge doesn't write the file many times.
@@ -3762,11 +3793,11 @@ int main(int argc, char** argv) {
                     }
                 if (!shop.bin.empty()) {
                     static const char* next[] = {"Sort: Name", "Sort: Condition", "Sort: Tab"};
-                    font_tiny.draw(draw, next[bin_sort], sort_rect.x, sort_rect.y + 1);
+                    small_font().draw(draw, next[bin_sort], sort_rect.x, sort_rect.y + (settings.large_text ? -4.0f : 1.0f));
                 }
             }
             if (!shop.status.empty() && v3.w > 0)
-                font_tiny.draw(draw, font_tiny.fit(shop.status, v3.w - 8), float(v3.x) + 4, float(v3.y) + 32);  // under the arrow-key hint
+                small_font().draw(draw, small_font().fit(shop.status, v3.w - 8), float(v3.x) + 4, float(v3.y) + 32);  // under the arrow-key hint
             if (shop.show_condition && car_state && v3.w > 0) draw_condition_key(v3);
             update_hover();
             draw_hover();
@@ -3864,7 +3895,7 @@ int main(int argc, char** argv) {
             SDL_RenderFillRect(ren, &fin);
             const bool blink = find_typing && (SDL_GetTicks() / 500) % 2 == 0;
             std::string ft = catalog.find.empty() && !find_typing ? "Find a part" : catalog.find + (blink ? "_" : "");
-            font_tiny.draw(draw, font_tiny.fit(ft, int(find_rect.w) - 8), find_rect.x + 4, find_rect.y + 5);
+            small_font().draw(draw, small_font().fit(ft, int(find_rect.w) - 8), find_rect.x + 4, find_rect.y + (settings.large_text ? 2.0f : 5.0f));
             if (!catalog.find.empty() && list.empty())
                 fonts.dialog.draw(draw, "No parts called that", 120, 120);
             if (!order_missing_list().empty()) {
@@ -3874,7 +3905,7 @@ int main(int argc, char** argv) {
                 SDL_FRect oin{order_rect.x + 1, order_rect.y + 1, order_rect.w - 2, order_rect.h - 2};
                 SDL_RenderFillRect(ren, &oin);
                 const std::string ot = "Order Missing";
-                font_tiny.draw(draw, ot, order_rect.x + (order_rect.w - float(font_tiny.width(ot))) / 2, order_rect.y + 5);
+                small_font().draw(draw, ot, order_rect.x + (order_rect.w - float(small_font().width(ot))) / 2, order_rect.y + (settings.large_text ? 2.0f : 5.0f));
             }
         }
         if (ui.current_name() == "auction" && mech()) {
@@ -3971,7 +4002,7 @@ int main(int argc, char** argv) {
             SDL_RenderTexture(ren, photo_view, nullptr, &all);
             if (SDL_GetTicks() - photo_mode_since < 3000) {
                 const std::string hint = "Space takes a photo     P goes back";
-                font_tiny.draw(draw, hint, (640 - float(font_tiny.width(hint))) / 2, 466);
+                small_font().draw(draw, hint, (640 - float(small_font().width(hint))) / 2, 480 - float(small_font().height()) - 4);
             }
             if (SDL_GetTicks() < flash_until) {  // the flash again, over the full-screen view
                 SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);

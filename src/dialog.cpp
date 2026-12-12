@@ -84,8 +84,15 @@ std::string Dialog::finish(const std::string& id) {
     return id;
 }
 
+SDL_FRect Dialog::skip_rect() const {
+    const SDL_FRect f = frame();
+    const float by = buttons_.empty() ? f.y + f.h - 10 : buttons_[0].rect.y;
+    return {f.x + 14, by - 13, 110, 11};
+}
+
 void Dialog::mouse_down(float x, float y) {
     pressed_ = -1;
+    skip_down_ = can_skip_ && inside(skip_rect(), x, y);
     for (size_t i = 0; i < buttons_.size(); ++i)
         if (inside(buttons_[i].rect, x, y)) pressed_ = int(i);
 }
@@ -93,6 +100,11 @@ void Dialog::mouse_down(float x, float y) {
 std::string Dialog::mouse_up(float x, float y) {
     int p = pressed_;
     pressed_ = -1;
+    if (skip_down_) {
+        skip_down_ = false;
+        if (inside(skip_rect(), x, y)) skip_ = !skip_;
+        return {};
+    }
     if (!open_ || p < 0 || !inside(buttons_[size_t(p)].rect, x, y)) return {};
     return finish(buttons_[size_t(p)].id);
 }
@@ -157,6 +169,13 @@ void Dialog::draw(Draw2D& d, const Fonts& fonts) const {
     float tw = signin ? 190 : 190;
     title_font.draw(d, title_font.fit(title_, int(tw)), tx, ty);
     float y = f.y + (signin ? 40 : 38);
+    if (can_skip_) {  // the tick line above the buttons
+        const SDL_FRect r = skip_rect();
+        const SDL_Color ink = signin ? SDL_Color{106, 112, 204, 255} : SDL_Color{40, 30, 10, 255};
+        d.frame_rect({r.x, r.y + 1, 9, 9}, ink);
+        if (skip_) d.fill_rect({r.x + 2, r.y + 3, 5, 5}, ink);
+        fonts.tiny_black.draw(d, "Don't ask again", r.x + 14, r.y + 2);
+    }
     for (const auto& line : Fonts::wrap(body, text_, int(f.w) - 28)) {
         body.draw(d, line, f.x + 14, y);
         y += float(body.height()) + 2;

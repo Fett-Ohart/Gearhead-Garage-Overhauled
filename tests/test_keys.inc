@@ -1,3 +1,5 @@
+#include "dialog.h"
+#include "workshop.h"
 #include "gamemenu.h"
 #include "keys.h"
 
@@ -47,4 +49,45 @@ TEST(keys_page_binds_the_next_key) {
     CHECK(m.key(SDLK_RETURN, s) == "scroll" && m.key(SDLK_ESCAPE, s) == "scroll");  // Esc cancels
     CHECK(gh::bound_key(s, "tab_complete") == SDLK_9);
     CHECK(m.key(SDLK_ESCAPE, s) == "back" && m.page() == gh::GameMenu::Page::settings);
+}
+
+TEST(comfort_settings_round_trip_and_panel_rows) {
+    gh::Settings s;
+    CHECK(s.pause_unfocused && !s.large_text && !s.colorblind && s.no_ask.empty());
+    s.pause_unfocused = false; s.large_text = true; s.colorblind = true; s.no_ask = {"buy", "scrap"};
+    auto b = gh::Settings::parse(s.to_text());
+    CHECK(!b.pause_unfocused && b.large_text && b.colorblind && b.no_ask == std::vector<std::string>({"buy", "scrap"}));
+    auto odd = gh::Settings::parse("no_ask = buy, nonsense ,repair\n");
+    CHECK(odd.no_ask == std::vector<std::string>({"buy", "repair"}));
+    gh::GameMenu m;
+    CHECK(m.change("away", 1, s) == "away" && s.pause_unfocused);
+    CHECK(m.change("text", 1, s) == "text" && !s.large_text);
+    CHECK(m.change("colours", 1, s) == "colours" && !s.colorblind);
+    CHECK(m.value_text("ask", s) == "Reset" && m.change("ask", 1, s) == "ask" && s.no_ask.empty());
+    CHECK(m.value_text("ask", s) == "Always" && m.change("ask", 1, s).empty());
+    // every settings row fits above the OK button
+    m.open_settings(gh::GameMenu::Look::game);
+    auto sp = m.spots();
+    float lowest = 0;
+    for (const auto& x : sp) if (x.id != "ok") lowest = std::max(lowest, x.rect.y + x.rect.h);
+    CHECK(lowest <= sp.back().rect.y && m.frame().y >= 0 && m.frame().y + m.frame().h <= 480);
+}
+
+TEST(condition_colours_colour_blind_and_dialog_tick) {
+    const float* g = gh::Workshop::condition_color(3);
+    CHECK(g[1] > g[2]);  // green
+    gh::Workshop::colorblind = true;
+    const float* b = gh::Workshop::condition_color(3);
+    CHECK(b[2] > b[1] && b[2] > b[0]);  // blue
+    gh::Workshop::colorblind = false;
+    gh::Dialog d = gh::Dialog::confirm(gh::Dialog::Style::game, "Buy Part", "Buy it?", "buy:3");
+    CHECK(!d.skip());
+    d.allow_skip();
+    SDL_FRect r = d.skip_rect();
+    d.mouse_down(r.x + 2, r.y + 2);
+    CHECK(d.mouse_up(r.x + 2, r.y + 2).empty() && d.skip() && d.open());
+    d.mouse_down(r.x + 2, r.y + 2);
+    d.mouse_up(r.x + 2, r.y + 2);
+    CHECK(!d.skip());
+    CHECK(d.buttons()[0].rect.y > r.y + r.h);  // the tick line sits above the buttons
 }

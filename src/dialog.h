@@ -30,6 +30,10 @@ public:
                       std::string purpose, std::vector<std::string> buttons);
 
     bool open() const { return open_; }
+    // Enhanced: a "Don't ask again" tick line on a confirm box. skip(): it was ticked.
+    void allow_skip() { can_skip_ = true; skip_ = false; }
+    bool skip() const { return can_skip_ && skip_; }
+    SDL_FRect skip_rect() const;
     const std::string& purpose() const { return purpose_; }
     const std::string& typed() const { return typed_; }
     const std::string& title() const { return title_; }
@@ -54,6 +58,7 @@ private:
     size_t max_len_ = 20;
     std::vector<Btn> buttons_;
     int pressed_ = -1;
+    bool can_skip_ = false, skip_ = false, skip_down_ = false;
 };
 
 }  // namespace gh
