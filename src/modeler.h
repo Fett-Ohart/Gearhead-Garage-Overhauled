@@ -109,6 +109,8 @@ struct ModelDoc {
     // Official library parts MAKE CAR fits onto the made car (the player's overlay of it), by library id: the code-made
     // cars offer the library's tyres and rims this way (tools/carmodels/kit.py). Needs the library (write_model_car).
     std::vector<std::string> library;
+    // Enhanced engine sound type (see engine_sound.h, e.g. "v8_modern"): MAKE CAR writes it into car.json "engine".
+    std::string engine;
 };
 bool in_trim(const MPiece& p, const ModelDoc& doc, int trim);  // trim -1: always
 // The model as one trim's car: only its pieces, named "<model> <trim>", made into that trim's car.
