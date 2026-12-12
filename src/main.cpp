@@ -149,17 +149,23 @@ int main(int argc, char** argv) {
 
     // The renderer runs on an SDL GPU device; the 3D view reuses that device. Vulkan first everywhere (it's what
     // the Linux build is checked on); on Windows Direct3D 12 next, with the HLSL copy of the 3D shaders.
-    // SDL_GPU_DRIVER=vulkan|direct3d12 in the environment picks one (for testing).
-    const bool driver_forced = SDL_GetHint(SDL_HINT_GPU_DRIVER) != nullptr;
-    if (!driver_forced) SDL_SetHint(SDL_HINT_GPU_DRIVER, "vulkan");
-    SDL_Renderer* ren = SDL_CreateGPURenderer(nullptr, win);
+    // SDL_GPU_DRIVER=vulkan|direct3d12 in the environment says which to try first (for testing); if that one
+    // can't start, the others are still tried before the plain 2D renderer.
+    std::vector<std::string> drivers = {"vulkan"};
 #ifdef _WIN32
-    if (!ren && !driver_forced) {
-        log_error("SDL_CreateGPURenderer (vulkan)");
-        SDL_SetHint(SDL_HINT_GPU_DRIVER, "direct3d12");
-        ren = SDL_CreateGPURenderer(nullptr, win);
-    }
+    drivers.push_back("direct3d12");
 #endif
+    if (const char* forced = SDL_GetHint(SDL_HINT_GPU_DRIVER); forced && *forced) {
+        std::erase(drivers, std::string(forced));
+        drivers.insert(drivers.begin(), forced);
+    }
+    SDL_Renderer* ren = nullptr;
+    for (const auto& d : drivers) {
+        SDL_SetHintWithPriority(SDL_HINT_GPU_DRIVER, d.c_str(), SDL_HINT_OVERRIDE);  // beats the environment's
+        ren = SDL_CreateGPURenderer(nullptr, win);
+        if (ren) break;
+        log_error(("SDL_CreateGPURenderer (" + d + ")").c_str());
+    }
     if (!ren) {
         // No usable Vulkan driver: fall back to SDL's other renderers (OpenGL, then software).
         log_error("SDL_CreateGPURenderer");
