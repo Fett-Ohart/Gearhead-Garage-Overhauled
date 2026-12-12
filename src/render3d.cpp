@@ -64,7 +64,7 @@ public:
 namespace {
 
 struct VertUniforms { float view_proj[16]; float model[16]; };
-struct FragUniforms { float color[4]; float light_dir[4]; float camera_pos[4]; };
+struct FragUniforms { float color[4]; float light_dir[4]; float camera_pos[4]; float finish[4]; };
 
 SDL_GPUTexture* make_texture(SDL_GPUDevice* dev, int w, int h, const uint8_t* rgba) {
     SDL_GPUTextureCreateInfo ti{};
@@ -339,6 +339,7 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
             fu.light_dir[0] = light.x; fu.light_dir[1] = light.y; fu.light_dir[2] = light.z;
             fu.light_dir[3] = use_tex ? 1.f : 0.f;
             fu.camera_pos[0] = eye.x; fu.camera_pos[1] = eye.y; fu.camera_pos[2] = eye.z;
+            fu.finish[0] = p.paint && c != p.color && !(it.tints && it.tints->count(p.node)) ? float(it.finish) : 0.f;
             SDL_PushGPUFragmentUniformData(cmd, 0, &fu, sizeof fu);
             SDL_DrawGPUPrimitives(pass, p.count, 1, p.first, 0);
         }

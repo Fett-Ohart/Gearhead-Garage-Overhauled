@@ -275,8 +275,10 @@ TEST(career_extra_paints) {
         CHECK(!gh::parse_story(bad, pack, gh::list_cars(pack), o, err) && err.find("gold") != std::string::npos);
     }
     gh::Mechanic s; s.name = "T"; s.paints = {"barn_red"};
+    gh::OwnedCar oc; oc.car_id = 5; oc.paint = 27; oc.finish = 2; s.cars.push_back(oc);
     auto back = gh::Mechanic::from_json(s.to_json());
     CHECK(back && back->paints.size() == 1 && back->paints[0] == "barn_red");
+    CHECK(back && back->cars.size() == 1 && back->cars[0].finish == 2 && back->cars[0].paint == 27);
 }
 
 TEST(career_job_extras) {

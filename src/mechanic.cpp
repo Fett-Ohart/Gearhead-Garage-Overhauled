@@ -156,7 +156,7 @@ json Mechanic::to_json() const {
     for (const auto& c : cars)
         j["cars"].push_back({{"car", c.car_id}, {"in_workshop", c.in_workshop}, {"repair_time", c.repair_time},
                              {"repair_cost", c.repair_cost}, {"purchase_cost", c.purchase_cost},
-                             {"career_num", c.career_num}, {"paint", c.paint}, {"job_car", c.job_car}, {"complete_shown", c.complete_shown},
+                             {"career_num", c.career_num}, {"paint", c.paint}, {"finish", c.finish}, {"job_car", c.job_car}, {"complete_shown", c.complete_shown},
                              {"parts", parts_json(c.parts)}});
     j["decals"] = nlohmann::json::array();
     for (const auto& d : decals) j["decals"].push_back({d.id, d.copies});
@@ -218,6 +218,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 o.purchase_cost = c.value("purchase_cost", 0.0f);
                 o.career_num = c.value("career_num", 0);
                 o.paint = c.value("paint", 0);
+                o.finish = std::clamp(c.value("finish", 0), 0, 3);
                 o.job_car = c.value("job_car", false);
                 o.complete_shown = c.value("complete_shown", false);
                 o.parts = parts_from(c, "parts");
