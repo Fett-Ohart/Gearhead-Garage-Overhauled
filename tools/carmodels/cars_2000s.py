@@ -14,7 +14,7 @@ def scion_xb():
     axf, axr, R, tw = 75, -82, 19.5, 12
     ys, yb, yr = G + 10, G + 63, G + 105
     z = lower_body(m, xf=xf, xr=xr, axf=axf, axr=axr, R=R, tw=tw, W=W, ys=ys, yb=yb,
-                   doors=[("Front Door", -8, axf - R - 2), ("Rear Door", axr + R + 2, -8)])
+                   doors=[("Front Door", -8, axf - R - ARCH), ("Rear Door", axr + R + ARCH, -8)])
     m.wheels(axf, axr, z, 2 * R, tw)
     xa = 72
     m.span("Hood", "Box", xa, xf, yb, yb + 2, -(W / 2 - 1), W / 2 - 1, paint=True)
@@ -31,6 +31,9 @@ def scion_xb():
     m.pair_at("Mirror", "Box", (xa - 6, yb + 8, W / 2 + 3), (8, 8, 6), color=BLACK)
     s = engine_scale(ys, yb)
     m.drivetrain(axf + 6, ys + 2, axr, 30, -10, ys + 22, 24, rwd=False, scale=s, x_tail=xr)
+    door_handles(m, [("Front Door", -8, axf - R - ARCH), ("Rear Door", axr + R + ARCH, -8)], yb - 8, W / 2)
+    wipers(m, xa, yb + 2, W / 2 - 6)
+    modernize(m)
     return m
 
 
@@ -41,7 +44,7 @@ def crown_victoria():
     axf, axr, R, tw = 109, -77, 22, 14
     ys, yb, yr = G + 12, G + 58, G + 92
     z = lower_body(m, xf=xf, xr=xr, axf=axf, axr=axr, R=R, tw=tw, W=W, ys=ys, yb=yb,
-                   doors=[("Front Door", -2, axf - R - 2), ("Rear Door", axr + R + 2, -2)])
+                   doors=[("Front Door", -2, axf - R - ARCH), ("Rear Door", axr + R + ARCH, -2)])
     m.wheels(axf, axr, z, 2 * R, tw)
     xa, xc = 70, -98
     m.span("Hood", "Box", xa, xf, yb, yb + 2, -(W / 2 - 1), W / 2 - 1, paint=True)
@@ -62,6 +65,20 @@ def crown_victoria():
     m.pair_at("Mirror", "Box", (xa - 8, yb + 8, W / 2 + 3), (8, 7, 6), color=BLACK)
     s = engine_scale(ys, yb)
     m.drivetrain(axf - 20, ys + 2, axr, 34, -10, ys + 20, 28, rwd=True, scale=s, x_tail=xr)
+    door_handles(m, [("Front Door", -2, axf - R - ARCH), ("Rear Door", axr + R + ARCH, -2)], yb - 8, W / 2)
+    wipers(m, xa, yb + 2, W / 2 - 8)
+    # trims: the same car as a sedan, a police car and a taxi
+    m.trims = ["Sedan", "Police", "Taxi"]
+    cop = {"only": ["Police"]}
+    m.span("Light Bar", "Box", -40, -24, yr, yr + 6, -40, 40, color=DARK, edge=2, smooth=True, part="Light Bar", **cop)
+    m.span("Light Bar Red", "Box", -39, -25, yr + 1, yr + 7, 4, 38, color=RED, finish=LIGHT, edge=1.5, smooth=True, part="Light Bar", **cop)
+    m.span("Light Bar Blue", "Box", -39, -25, yr + 1, yr + 7, -38, -4, color=(0.15, 0.25, 0.85), finish=LIGHT, edge=1.5, smooth=True, part="Light Bar", **cop)
+    m.span("Push Bar", "Box", xf + 7, xf + 11, ys - 2, yb - 6, -34, 34, color=BLACK, edge=1.5, smooth=True, part="Push Bar", **cop)
+    m.pair("Push Bar Upright", "Box", xf + 7, xf + 11, ys - 2, yb + 2, 18, 24, color=BLACK, edge=1.5, smooth=True, part="Push Bar", **cop)
+    m.add("Spotlight", "Round", (xa - 6, yb + 10, W / 2 + 2), (8, 10, 8), color=CHROME, rot=(0, 0, 90), smooth=True, **cop)
+    m.span("Taxi Sign", "Box", -30, -6, yr, yr + 12, -20, 20, color=(0.98, 0.85, 0.20), finish=LIGHT, edge=3, smooth=True,
+           part="Taxi Sign", only=["Taxi"])
+    modernize(m)
     return m
 
 
@@ -72,7 +89,7 @@ def jeep_wrangler():
     axf, axr, R, tw = 78, -77, 25.5, 17
     ys, yb, yr = G + 28, G + 72, G + 115
     z = lower_body(m, xf=xf, xr=xr, axf=axf, axr=axr, R=R, tw=tw, W=W, ys=ys, yb=yb, core_name="Tub",
-                   doors=[("Door", -12, axf - R - 2), ("Tub Side", axr + R + 2, -12)])
+                   doors=[("Door", -12, axf - R - ARCH), ("Tub Side", axr + R + ARCH, -12)])
     m.wheels(axf, axr, z, 2 * R, tw, hub=GREY)
     top = G + 2 * R
     for where, ax in (("Front", axf), ("Rear", axr)):
@@ -95,6 +112,9 @@ def jeep_wrangler():
     m.pair_at("Windshield Hinge", "Box", (xa - 1, yb + 2, W / 2 - 4), (5, 4, 4), color=BLACK)
     s = engine_scale(ys, yb)
     m.drivetrain(axf - 18, ys + 2, axr, 30, -26, ys + 18, 24, rwd=True, scale=s, x_tail=xr)
+    door_handles(m, [("Door", -12, axf - R - ARCH)], yb - 8, W / 2, color=BLACK)
+    wipers(m, xa, yb + 3, W / 2 - 8)
+    modernize(m)
     return m
 
 
@@ -109,10 +129,10 @@ def ford_f150():
     cab_back = -63
     bed_front = -65
     # cab and front end
-    m.span("Cab Floor", "Box", cab_back, axf + R + 2, ys, yb, -(hw - s), hw - s, paint=True)
-    m.span("Front End", "Box", axf + R + 2, xf, ys, yb, -hw, hw, paint=True)
-    m.pair("Front Fender", "Box", axf - R - 2, axf + R + 2, G + 2 * R + 2, yb, hw - s, hw, paint=True)
-    m.pair("Front Door", "Box", -14, axf - R - 2, ys, yb, hw - s, hw, paint=True)
+    m.span("Cab Floor", "Box", cab_back, axf + R + ARCH, ys, yb, -(hw - s), hw - s, paint=True)
+    m.span("Front End", "Box", axf + R + ARCH, xf, ys, yb, -hw, hw, paint=True, edge=6, smooth=True)
+    arch_panel(m, "Front Fender", axf - R - ARCH, axf + R + ARCH, ys, yb, axf, R, hw - s, hw)
+    m.pair("Front Door", "Box", -14, axf - R - ARCH, ys, yb, hw - s, hw, paint=True)
     m.pair("Rear Door", "Box", cab_back, -14, ys, yb, hw - s, hw, paint=True)
     xa = 89
     m.span("Hood", "Box", xa, xf, yb, yb + 3, -(hw - 1), hw - 1, paint=True)
@@ -121,9 +141,7 @@ def ford_f150():
     m.span("Bed Floor", "Box", xr + 4, bed_front, G + 54, G + 58, -(hw - s), hw - s, color=DARK)
     m.span("Frame", "Box", xr + 10, bed_front, ys, G + 54, -(hw - s - 6), hw - s - 6, color=BLACK)
     m.span("Bed Front Wall", "Box", bed_front - 3, bed_front, G + 58, yb, -(hw - s), hw - s, paint=True)
-    m.pair("Bed Side", "Box", xr, bed_front, G + 2 * R + 2, yb, hw - s, hw, paint=True)
-    m.pair("Bed Side Front", "Box", axr + R + 2, bed_front, ys, G + 2 * R + 2, hw - s, hw, paint=True)
-    m.pair("Bed Side Rear", "Box", xr, axr - R - 2, ys, G + 2 * R + 2, hw - s, hw, paint=True)
+    arch_panel(m, "Bed Side", xr, bed_front, ys, yb, axr, R, hw - s, hw)
     m.span("Tailgate", "Box", xr, xr + 4, ys + 4, yb, -(hw - s), hw - s, paint=True)
     m.pair("Bed Rail Cap", "Box", xr, bed_front, yb, yb + 2, hw - s, hw, color=BLACK)
     z = hw - s / 2
@@ -141,6 +159,9 @@ def ford_f150():
     m.pair("Running Board", "Box", cab_back + 4, axf - R - 6, ys - 6, ys - 2, hw - 4, hw + 6, color=BLACK)
     sc = engine_scale(ys, yb)
     m.drivetrain(axf - 18, ys + 4, axr, 36, 0, ys + 20, 30, rwd=True, scale=sc, x_tail=xr)
+    door_handles(m, [("Front Door", -14, axf - R - ARCH), ("Rear Door", cab_back, -14)], yb - 10, hw)
+    wipers(m, xa, yb + 3, hw - 8)
+    modernize(m)
     return m
 
 
@@ -152,16 +173,16 @@ def ford_econoline():
     ys, yh, yb, yr = G + 22, G + 74, G + 82, G + 133
     s = tw + 4
     hw = W / 2
-    xa = axf - R - 2          # windshield base / end of the short hood
-    xb = 38                   # B pillar: the cargo box starts here
-    m.span("Engine Bay", "Box", xa, axf + R + 2, ys, yh, -(hw - s), hw - s, paint=True)
+    xa = axf - R - ARCH       # windshield base / end of the short hood
+    xb = 30                   # B pillar: the cargo box starts here
+    m.span("Engine Bay", "Box", xa, axf + R + ARCH, ys, yh, -(hw - s), hw - s, paint=True)
     m.span("Body", "Box", axr - R - 2, xa, ys, yb, -(hw - s), hw - s, paint=True)
-    m.span("Front End", "Box", axf + R + 2, xf, ys, yh, -hw, hw, paint=True)
-    m.span("Rear End", "Box", xr, axr - R - 2, ys, yb, -hw, hw, paint=True)
-    m.pair("Front Fender", "Box", xa, axf + R + 2, G + 2 * R + 2, yh, hw - s, hw, paint=True)
-    m.pair("Rear Quarter Panel", "Box", axr - R - 2, axr + R + 2, G + 2 * R + 2, yb, hw - s, hw, paint=True)
+    m.span("Front End", "Box", axf + R + ARCH, xf, ys, yh, -hw, hw, paint=True, edge=6, smooth=True)
+    m.span("Rear End", "Box", xr, axr - R - ARCH, ys, yb, -hw, hw, paint=True, edge=4, smooth=True)
+    arch_panel(m, "Front Fender", xa, axf + R + ARCH, ys, yh, axf, R, hw - s, hw)
+    arch_panel(m, "Rear Quarter Panel", axr - R - ARCH, axr + R + ARCH, ys, yb, axr, R, hw - s, hw)
     m.pair("Front Door", "Box", xb, xa, ys, yb, hw - s, hw, paint=True)
-    m.pair("Side Panel", "Box", axr + R + 2, xb, ys, yb, hw - s, hw, paint=True)
+    m.pair("Side Panel", "Box", axr + R + ARCH, xb, ys, yb, hw - s, hw, paint=True)
     m.span("Hood", "Box", xa, xf, yh, yh + 3, -(hw - 2), hw - 2, paint=True)
     m.span("Cowl", "Box", xa - 4, xa + 6, yh, yb, -(hw - 2), hw - 2, color=BLACK, finish=GRILLE)
     z = hw - s / 2
@@ -190,6 +211,9 @@ def ford_econoline():
     m.pair_at("Mirror", "Box", (xa - 14, yb + 16, hw + 6), (5, 18, 10), color=BLACK)
     sc = engine_scale(ys, yh)
     m.drivetrain(axf - 10, ys + 2, axr, 40, 10, ys + 26, 30, rwd=True, scale=sc, x_tail=xr)
+    door_handles(m, [("Front Door", xb, xa)], yb - 8, hw, color=BLACK)
+    wipers(m, xa, yh + 3, hw - 8)
+    modernize(m)
     return m
 
 

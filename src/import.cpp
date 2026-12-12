@@ -845,18 +845,21 @@ SpecFile spec_from_model(const ImportedModel& m, const std::string& name) {
     return s;
 }
 
-bool write_imported_car(const ImportedModel& m, const SpecFile& spec, int id, const std::string& custom_root,
-                        const std::string& folder, std::string& error) {
+bool write_car_model(const ImportedModel& m, const std::string& dir_s, const std::string& folder,
+                     const std::string& scene_name, std::string& error) {
     std::error_code ec;
-    const fs::path dir = u8path(custom_root) / "cars" / u8path(folder);
+    const fs::path dir = u8path(dir_s);
     fs::create_directories(dir, ec);
     if (ec) { error = "can't make " + u8str(dir) + ": " + ec.message(); return false; }
     // Textures as texNN.png.
     json images = json::array(), textures = json::array(), materials = json::array();
+    std::map<std::string, int> texture_of_key;
     for (size_t i = 0; i < m.materials.size(); ++i) {
         const ImportMaterial& im = m.materials[i];
         json pbr = {{"baseColorFactor", {im.color[0], im.color[1], im.color[2], im.color[3]}}, {"metallicFactor", 0.0}, {"roughnessFactor", 0.9}};
-        if (!im.image.rgba.empty()) {
+        if (auto it = texture_of_key.find(im.image_key); !im.image_key.empty() && it != texture_of_key.end()) {
+            pbr["baseColorTexture"] = {{"index", it->second}};
+        } else if (!im.image.rgba.empty()) {
             char fn[16];
             SDL_snprintf(fn, sizeof fn, "tex%02d.png", int(images.size()));
             SDL_Surface* s = SDL_CreateSurfaceFrom(im.image.width, im.image.height, SDL_PIXELFORMAT_RGBA32,
@@ -864,6 +867,7 @@ bool write_imported_car(const ImportedModel& m, const SpecFile& spec, int id, co
             bool ok = s && SDL_SavePNG(s, u8str(dir / fn).c_str());
             if (s) SDL_DestroySurface(s);
             if (ok) {
+                if (!im.image_key.empty()) texture_of_key[im.image_key] = int(textures.size());
                 pbr["baseColorTexture"] = {{"index", int(textures.size())}};
                 textures.push_back({{"source", int(images.size())}});
                 images.push_back({{"uri", fn}});
@@ -902,7 +906,8 @@ bool write_imported_car(const ImportedModel& m, const SpecFile& spec, int id, co
                     lo = {std::min(lo.x, v.pos[0]), std::min(lo.y, v.pos[1]), std::min(lo.z, v.pos[2])};
                     hi = {std::max(hi.x, v.pos[0]), std::max(hi.y, v.pos[1]), std::max(hi.z, v.pos[2])};
                 }
-        const Vec3 c = (lo + hi) * 0.5f;
+        Vec3 c = (lo + hi) * 0.5f;
+        if (auto it = m.pivots.find(name); it != m.pivots.end()) c = it->second;
         // The node's axes: z along the piece's own z axis when known (from the 3ds or glTF), else the car's z.
         Vec3 z{0, 0, 1};
         if (auto it = m.axes.find(name); it != m.axes.end() && length(it->second) > 0.5f) z = normalize(it->second);
@@ -929,7 +934,7 @@ bool write_imported_car(const ImportedModel& m, const SpecFile& spec, int id, co
     json scene_nodes = json::array();
     for (size_t i = 0; i < nodes.size(); ++i) scene_nodes.push_back(int(i));
     json gl = {{"asset", {{"version", "2.0"}, {"generator", "gearhead-rebuild car editor import"}}},
-               {"scene", 0}, {"scenes", {{{"name", spec.name}, {"nodes", scene_nodes}}}},
+               {"scene", 0}, {"scenes", {{{"name", scene_name}, {"nodes", scene_nodes}}}},
                {"nodes", nodes}, {"meshes", meshes}, {"materials", materials}, {"accessors", accessors},
                {"bufferViews", views}, {"buffers", {{{"uri", folder + ".bin"}, {"byteLength", bin.size()}}}},
                {"images", images}, {"textures", textures}};
@@ -943,6 +948,16 @@ bool write_imported_car(const ImportedModel& m, const SpecFile& spec, int id, co
         o << gl.dump();
         if (!o) { error = "can't write the model"; return false; }
     }
+    return true;
+}
+
+bool write_imported_car(const ImportedModel& m, const SpecFile& spec, int id, const std::string& custom_root,
+                        const std::string& folder, std::string& error) {
+    const fs::path dir = u8path(custom_root) / "cars" / u8path(folder);
+    if (!write_car_model(m, u8str(dir), folder, spec.name, error)) return false;
+    std::vector<std::string> names;
+    for (const auto& im : m.meshes)
+        if (std::find(names.begin(), names.end(), im.name) == names.end()) names.push_back(im.name);
     // car.json in the converter's tag layout. Piece names from the spec are matched to the model's in any case.
     std::map<std::string, std::string> real_name;
     for (const auto& n : names) real_name[lower(n)] = n;

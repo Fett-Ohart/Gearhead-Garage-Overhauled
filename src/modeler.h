@@ -6,6 +6,7 @@
 #include <SDL3/SDL.h>
 
 #include <array>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -20,7 +21,7 @@ namespace gh {
 class Draw2D;
 struct Fonts;
 
-enum class Shape { box, round, wheel, wedge, ball, outline, shell };
+enum class Shape { box, round, wheel, wedge, ball, outline, shell, mesh };
 const char* shape_name(Shape s);
 
 struct MPiece {
@@ -44,6 +45,18 @@ struct MPiece {
     // Shells: cross-sections along the piece's own x, joined into one body. Each is
     // {x, bottom y, top y, half width at the bottom, half width at the top, corner roundness 0..1}.
     std::vector<std::array<float, 6>> sections;
+    // The mesh node in the car, exactly ("$hood", "#fan", "$ldoor&", "model"). Empty: tab prefix + part (or name).
+    // A new piece given the part of an official car's piece joins that piece's node and takes its look.
+    std::string node;
+    // Pieces of an official car opened to remodel (Shape::mesh): its own triangles around pos, at size `base`.
+    std::vector<Vertex> mesh;
+    Vec3 base{1, 1, 1};
+    Vec3 pivot{0, 0, 0}, axis{0, 0, 1};  // the node's own origin (from pos) and z axis, before turning
+    int texture = -1;                    // index into ModelDoc::texture_files
+    bool hidden = false;                 // left out of the car (new pieces took its place); still lends its look
+    bool spare = false;                  // an alternative copy (open hood, opened door, photo model): shown when chosen
+    int detail = 0;                      // 0-3: each step splits every triangle in 4, bent to the smooth surface
+    std::vector<std::string> only;       // the trims this piece is in (empty: all of them)
 };
 void fit_shell_size(MPiece& p);
 void stretch_shell(MPiece& p, int axis, float new_size);
@@ -69,7 +82,28 @@ struct ModelDoc {
     std::string car_folder;                     // the car MAKE CAR made from it last (made again in place)
     std::string blueprint_side, blueprint_top;  // pictures in the blueprints folder shown behind / under the model
     bool link_sides = true;                     // a change to a "Left ..." piece is copied, mirrored, to its "Right ..." piece
+    // Remodelling an official car: its folder, its picture files, and the pictures (loaded, not saved in the file).
+    std::string source_car;
+    std::vector<std::string> texture_files;
+    std::shared_ptr<const std::vector<Image>> images;
+    // Trims: versions of the car from one model (regular, police, taxi...). Each becomes its own car on MAKE CAR.
+    std::vector<std::string> trims;
+    std::vector<std::string> trim_cars;  // the car each trim made last (same order as trims)
+    int trim = -1;                       // the trim shown (-1: every piece)
 };
+bool in_trim(const MPiece& p, const ModelDoc& doc, int trim);  // trim -1: always
+// The model as one trim's car: only its pieces, named "<model> <trim>", made into that trim's car.
+ModelDoc doc_for_trim(const ModelDoc& doc, int trim);
+
+// An official car as pieces to remodel: one mesh piece per part of its model, with its own pictures.
+bool model_from_car(const AssetPack& pack, const std::string& folder, ModelDoc& out, std::string& error, bool upscaled);
+// The pictures of a remodel (after reading the model file).
+void load_model_images(const AssetPack& pack, ModelDoc& doc, bool upscaled);
+// Writes a remodel as the car's Enhanced model: <custom_root>/hd/cars/<car>/<car>.gltf (+ .bin, pictures, car.json
+// copied from the official car so its parts, rules and bolts stay the same). triangles: how many it has.
+bool write_remodel(const ModelDoc& doc, const AssetPack& pack, const std::string& custom_root, std::string& error,
+                   size_t* triangles = nullptr);
+size_t model_triangles(const ModelDoc& doc);  // what the car will have (hidden pieces left out)
 
 // Real-world sizes: the game's cars are built at about 64 units to the metre.
 constexpr float kUnitsPerMetre = 64.0f;
@@ -87,7 +121,9 @@ std::vector<std::vector<Vertex>> piece_triangles(const MPiece& p);
 std::vector<std::vector<Vertex>> shape_triangles(const MPiece& p);  // the same before smoothing
 // The pieces as a drawable model (one draw part per piece and colour) plus a ground grid ("model" node).
 // side / top: blueprint pictures (empty = none), drawn the car's length (315 units) behind it and on the ground.
-Model build_model(const ModelDoc& doc, bool ground = true, const Image* side = nullptr, const Image* top = nullptr);
+// show: a spare piece drawn anyway (the chosen one).
+Model build_model(const ModelDoc& doc, bool ground = true, const Image* side = nullptr, const Image* top = nullptr,
+                  int show = -1);
 // The pieces as an import, for write_imported_car (already in game units).
 ImportedModel to_imported(const ModelDoc& doc);
 nlohmann::json model_to_json(const ModelDoc& doc);
@@ -95,8 +131,22 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
 // Writes the model as a car in <custom_root>/cars/<folder>/ with the given id. If that folder already holds a car
 // (made from this model before), what was set up for it in the car editor is kept for every piece still there:
 // part numbers, names, prices, tabs, rules, specials and bolts, and the car's name and skill level.
+// What the official cars' parts are like, for MAKE CAR's suggestions.
+struct OfficialStats {
+    struct Part { std::vector<std::string> words; int region = 2; float cost_min = 0, cost_max = 0; int bolts = 0; };
+    std::vector<Part> parts;
+    int cars = 0, min_parts = 0, max_parts = 0, min_bolts = 0, max_bolts = 0, median_bolts = 0;
+};
+OfficialStats official_stats(const AssetPack& pack);
+std::vector<std::string> part_words(const std::string& name);  // "Left Front Wheels" -> {"wheel"}
+// Price and bolt count of the official parts most like this one (same words, same tab first).
+struct PartSuggestion { float cost_min = 10, cost_max = 100; int bolts = 0; bool matched = false; };
+PartSuggestion suggest_part(const OfficialStats& s, const std::string& name, int region);
+// n bolt spots on the piece's outward face (box lo..hi in car space; the car's box carlo..carhi), a ring for wheels.
+std::vector<Vec3> suggest_bolts(int n, Vec3 lo, Vec3 hi, Vec3 carlo, Vec3 carhi, int region, bool wheel);
+// stats: new pieces get prices and bolts like similar official parts; report: how the car compares (job length).
 bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const std::string& folder, int id,
-                     std::string& error);
+                     std::string& error, const OfficialStats* stats = nullptr, std::string* report = nullptr);
 // The models saved in dir (file stems), sorted.
 std::vector<std::string> saved_models(const std::string& dir);
 
@@ -136,6 +186,13 @@ public:
     void add_section();      // shells: a new cross-section in the middle of the longest gap
     void remove_section();   // the last one in the list (at least two stay)
     void set_edge(float radius);  // boxes only; kept under half the smallest side
+    void set_detail(int level);   // original pieces: 0-3
+    void set_hidden(bool on);     // original pieces: left out of the car
+    void add_trim();              // a new trim with every piece the shown one has, then shown (its name typed next)
+    void remove_trim();           // the shown one
+    void next_trim();             // shows the next trim (after the last: every piece)
+    void rename_trim(const std::string& name);
+    void set_in_trim(bool on);    // the chosen piece in the shown trim or not
     void add_ready(int index);           // one of ready_parts()
     // Your own ready parts: <parts_dir>/<name>.json, model files holding just those pieces.
     std::string parts_dir;
@@ -195,12 +252,12 @@ public:
     static const std::vector<std::array<float, 3>>& palette();
 
 private:
-    enum class Field { none, model_name, piece_name, number, part_name };
+    enum class Field { none, model_name, piece_name, number, part_name, trim_name };
     int num_row_ = 0, num_axis_ = 0;
     void sync_partner(int i);   // copies piece i, mirrored, onto its other-side piece when Link Sides is on
     void snap_piece(int i, int axis);
     mutable unsigned measured_ = ~0u;
-    mutable std::string size_text_;
+    mutable std::string size_text_, tris_text_;
     struct Hot { SDL_Rect r; std::string id; };
     std::vector<Hot> hots() const;
     void begin_edit();

@@ -14,6 +14,7 @@
 #include "cardef.h"
 #include "tags.h"
 #include "u8path.h"
+#include "model.h"
 
 namespace gh {
 
@@ -261,6 +262,7 @@ const char* shape_name(Shape s) {
         case Shape::ball: return "Ball";
         case Shape::outline: return "Outline";
         case Shape::shell: return "Shell";
+        case Shape::mesh: return "Original";
     }
     return "?";
 }
@@ -275,6 +277,11 @@ namespace {
 struct Box3 { Vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f}; };
 Box3 piece_bounds(const MPiece& p) {
     Box3 b;
+    if (p.shape == Shape::mesh && p.detail > 0) {  // the outline never moves with detail
+        MPiece q = p;
+        q.detail = 0;
+        return piece_bounds(q);
+    }
     for (const auto& t : piece_triangles(p))
         for (const auto& v : t) {
             b.lo = {std::min(b.lo.x, v.pos[0]), std::min(b.lo.y, v.pos[1]), std::min(b.lo.z, v.pos[2])};
@@ -357,6 +364,48 @@ const std::vector<ReadyPart>& ready_parts() {
         v.push_back({"Grille", {P("Grille", Shape::box, 2, {151, g + 50, 0}, {3, 16, 60}, chrome, 1)}});
         v.push_back({"Windshield", {P("Windshield", Shape::box, 2, {48, g + 82, 0}, {3, 30, 112}, glass, 4, 0, {0, 0, 40})}});
         v.push_back({"Spoiler", {P("Spoiler", Shape::wedge, 2, {-140, g + 76, 0}, {30, 10, 130}, black)}});
+        // Detail kit: small finishing touches, placed for the starter model's size.
+        auto R = [&](MPiece p, float edge, const char* part = "", bool smooth = false) { p.edge = edge; p.part = part; p.smooth = smooth; return p; };
+        const std::array<float, 3> blue{0.15f, 0.25f, 0.70f}, amber{0.95f, 0.50f, 0.10f};
+        v.push_back({"Door Handles", {R(P("Left Door Handle", Shape::box, 2, {10, g + 56, 65.5f}, {10, 2.5f, 2}, chrome), 1),
+                                      R(P("Right Door Handle", Shape::box, 2, {10, g + 56, -65.5f}, {10, 2.5f, 2}, chrome), 1)}});
+        v.push_back({"Side Mirrors", {R(P("Left Mirror", Shape::box, 2, {50, g + 74, 71}, {8, 7, 12}, black), 2.5f),
+                                      R(P("Left Mirror Glass", Shape::box, 2, {45.5f, g + 74, 71}, {1, 5, 9}, glass, 4), 0, "Left Mirror"),
+                                      R(P("Right Mirror", Shape::box, 2, {50, g + 74, -71}, {8, 7, 12}, black), 2.5f),
+                                      R(P("Right Mirror Glass", Shape::box, 2, {45.5f, g + 74, -71}, {1, 5, 9}, glass, 4), 0, "Right Mirror")}});
+        v.push_back({"Wipers", {R(P("Left Wiper", Shape::box, 2, {56, g + 66, 22}, {2, 1.5f, 40}, black, 0, 0, {0, 12, 0}), 0, "Wipers"),
+                                R(P("Right Wiper", Shape::box, 2, {56, g + 66, -22}, {2, 1.5f, 40}, black, 0, 0, {0, 12, 0}), 0, "Wipers")}});
+        v.push_back({"Exhaust Tips", {R(P("Exhaust Tip", Shape::round, 3, {-155, g + 20, -42}, {5, 14, 5}, chrome, 0, 0, {0, 0, 90}), 0, "Exhaust Tips", true),
+                                      R(P("Exhaust Tip 2", Shape::round, 3, {-155, g + 20, -51}, {5, 14, 5}, chrome, 0, 0, {0, 0, 90}), 0, "Exhaust Tips", true)}});
+        v.push_back({"Badge", {R(P("Badge", Shape::round, 2, {151, g + 52, 0}, {6, 1, 14}, chrome, 0, 0, {0, 0, 90}), 0, "", true)}});
+        v.push_back({"Fog Lights", {R(P("Left Fog Light", Shape::round, 2, {152, g + 32, 45}, {8, 2, 8}, white, 2, 0, {0, 0, 90}), 0, "", true),
+                                    R(P("Right Fog Light", Shape::round, 2, {152, g + 32, -45}, {8, 2, 8}, white, 2, 0, {0, 0, 90}), 0, "", true)}});
+        {
+            MPiece scoop = R(P("Hood Scoop", Shape::box, 2, {100, g + 68, 0}, {40, 8, 30}, chrome), 3);
+            scoop.paint = true;
+            v.push_back({"Hood Scoop", {scoop, R(P("Hood Scoop Grille", Shape::box, 2, {120.5f, g + 68, 0}, {1, 5, 24}, black, 1), 0, "Hood Scoop")}});
+        }
+        v.push_back({"Roof Rack", {R(P("Left Roof Rail", Shape::box, 2, {-20, g + 100, 50}, {110, 3, 3}, black), 1, "Roof Rack"),
+                                   R(P("Right Roof Rail", Shape::box, 2, {-20, g + 100, -50}, {110, 3, 3}, black), 1, "Roof Rack"),
+                                   R(P("Front Cross Bar", Shape::box, 2, {20, g + 102.5f, 0}, {3, 2, 104}, black), 0.5f, "Roof Rack"),
+                                   R(P("Rear Cross Bar", Shape::box, 2, {-60, g + 102.5f, 0}, {3, 2, 104}, black), 0.5f, "Roof Rack")}});
+        v.push_back({"Mud Flaps", {P("Left Mud Flap", Shape::box, 2, {-128, g + 14, 58}, {1, 18, 16}, black),
+                                   P("Right Mud Flap", Shape::box, 2, {-128, g + 14, -58}, {1, 18, 16}, black)}});
+        v.push_back({"Antenna", {P("Antenna", Shape::round, 2, {-130, g + 84, 55}, {1.2f, 40, 1.2f}, black, 0, 0, {0, 0, 8})}});
+        v.push_back({"Light Bar", {R(P("Light Bar", Shape::box, 2, {-10, g + 101, 0}, {16, 5, 100}, black), 1.5f),
+                                   R(P("Light Bar Red", Shape::box, 2, {-10, g + 104.5f, 26}, {14, 4, 44}, red, 2), 1, "Light Bar"),
+                                   R(P("Light Bar Blue", Shape::box, 2, {-10, g + 104.5f, -26}, {14, 4, 44}, blue, 2), 1, "Light Bar"),
+                                   R(P("Light Bar Amber", Shape::box, 2, {-10, g + 104.5f, 0}, {14, 4, 6}, amber, 2), 1, "Light Bar")}});
+        {
+            std::vector<MPiece> w{P("Left Front Wheel", Shape::wheel, 3, {100, g + 24, 62}, {48, 48, 20}, {0.7f, 0.7f, 0.7f})};
+            for (int k = 0; k < 5; ++k) {  // five spokes on the outer face, turning with the wheel
+                const float a = float(k) * 72.0f, ar = a * kPi / 180;
+                w.push_back(R(P(("Left Front Spoke " + std::to_string(k + 1)).c_str(), Shape::box, 3,
+                                {100 + 8 * std::sin(ar), g + 24 + 8 * std::cos(ar), 72.6f}, {3.5f, 15, 1.5f}, chrome, 0, 0, {0, 0, -a}),
+                              0.6f, "Left Front Wheel"));
+            }
+            v.push_back({"Spoked Wheel", w});
+        }
         v.push_back({"Four Wheels", {P("Left Front Wheel", Shape::wheel, 3, {100, g + 24, 62}, {48, 48, 20}, {0.7f, 0.7f, 0.7f}),
                                      P("Right Front Wheel", Shape::wheel, 3, {100, g + 24, -62}, {48, 48, 20}, {0.7f, 0.7f, 0.7f}),
                                      P("Left Rear Wheel", Shape::wheel, 3, {-100, g + 24, 62}, {48, 48, 20}, {0.7f, 0.7f, 0.7f}),
@@ -375,6 +424,7 @@ const std::vector<std::array<float, 3>>& ModelCreator::palette() {
 }
 
 std::string piece_node(const MPiece& p) {
+    if (!p.node.empty()) return p.node;
     const char pre = p.region == 1 ? '#' : p.region == 3 ? '^' : '$';
     return std::string(1, pre) + (p.part.empty() ? p.name : p.part);
 }
@@ -433,6 +483,7 @@ MPiece new_piece(Shape s, const ModelDoc& doc) {
             p.paint = true;
             p.smooth = true;
             break;
+        case Shape::mesh: break;  // only from an official car
     }
     p.pos = {0, kGroundY + p.size.y / 2 + 40, 0};
     return p;
@@ -687,8 +738,160 @@ std::vector<std::array<float, 2>> outline_shape(const MPiece& p) {
     return v;
 }
 
+namespace {
+// Splits every triangle in 4, `levels` times. New corners on an inside edge are bent out onto the smooth surface the
+// corner normals describe (Phong tessellation, 3/4 strength); edges on the piece's rim or along a crease (where the
+// two sides' normals differ) stay straight, so the piece's outline and its seams with other pieces never open.
+std::vector<Vertex> phong_split(std::vector<Vertex> v, int levels) {
+    using Key = std::array<int, 3>;
+    auto key = [](const float* p) { return Key{int(std::lround(p[0] * 256)), int(std::lround(p[1] * 256)), int(std::lround(p[2] * 256))}; };
+    for (int level = 0; level < levels; ++level) {
+        // Each edge's corner normals, as seen by every triangle that has it.
+        struct EdgeInfo { int uses = 0; bool crease = false; Vec3 na, nb; bool has = false; };
+        std::map<std::pair<Key, Key>, EdgeInfo> edges;
+        std::map<Key, Vec3> avg;
+        auto nrm = [](const Vertex& x) { return Vec3{x.normal[0], x.normal[1], x.normal[2]}; };
+        for (size_t t = 0; t + 2 < v.size(); t += 3)
+            for (int e = 0; e < 3; ++e) {
+                const Vertex& a = v[t + size_t(e)];
+                const Vertex& b = v[t + size_t((e + 1) % 3)];
+                Key ka = key(a.pos), kb = key(b.pos);
+                Vec3 na = nrm(a), nb = nrm(b);
+                if (kb < ka) { std::swap(ka, kb); std::swap(na, nb); }
+                EdgeInfo& ei = edges[{ka, kb}];
+                ++ei.uses;
+                if (!ei.has) { ei.na = na; ei.nb = nb; ei.has = true; }
+                else if (dot(ei.na, na) < 0.999f || dot(ei.nb, nb) < 0.999f) ei.crease = true;
+                avg[key(a.pos)] = avg[key(a.pos)] + na;
+            }
+        for (auto& [k, n] : avg) n = length(n) > 1e-6f ? normalize(n) : Vec3{0, 1, 0};
+        auto mid = [&](const Vertex& a, const Vertex& b) {
+            Vertex m;
+            for (int i = 0; i < 3; ++i) m.pos[i] = (a.pos[i] + b.pos[i]) / 2;
+            for (int i = 0; i < 2; ++i) m.uv[i] = (a.uv[i] + b.uv[i]) / 2;
+            Vec3 n = nrm(a) + nrm(b);
+            n = length(n) > 1e-6f ? normalize(n) : nrm(a);
+            m.normal[0] = n.x; m.normal[1] = n.y; m.normal[2] = n.z;
+            Key ka = key(a.pos), kb = key(b.pos);
+            if (kb < ka) std::swap(ka, kb);
+            const EdgeInfo& ei = edges[{ka, kb}];
+            if (ei.uses == 2 && !ei.crease) {
+                const Vec3 pa{a.pos[0], a.pos[1], a.pos[2]}, pb{b.pos[0], b.pos[1], b.pos[2]}, p{m.pos[0], m.pos[1], m.pos[2]};
+                const Vec3 na = avg[key(a.pos)], nb = avg[key(b.pos)];
+                const Vec3 qa = p - na * dot(p - pa, na), qb = p - nb * dot(p - pb, nb);
+                const Vec3 q = p * 0.25f + (qa + qb) * 0.375f;
+                m.pos[0] = q.x; m.pos[1] = q.y; m.pos[2] = q.z;
+            }
+            return m;
+        };
+        std::vector<Vertex> out;
+        out.reserve(v.size() * 4);
+        for (size_t t = 0; t + 2 < v.size(); t += 3) {
+            const Vertex &a = v[t], &b = v[t + 1], &c = v[t + 2];
+            const Vertex ab = mid(a, b), bc = mid(b, c), ca = mid(c, a);
+            for (const Vertex* q : {&a, &ab, &ca, &ab, &b, &bc, &ca, &bc, &c, &ab, &bc, &ca}) out.push_back(*q);
+        }
+        v = std::move(out);
+    }
+    return v;
+}
+
+Vec3 mesh_scale(const MPiece& p) {
+    auto f = [](float size, float base) { return base > 0.5f ? std::max(size, 0.01f) / base : 1.0f; };
+    return {f(p.size.x, p.base.x), f(p.size.y, p.base.y), f(p.size.z, p.base.z)};
+}
+
+// The closest point to p on triangle abc, as weights of a, b, c (Ericson, Real-Time Collision Detection 5.1.5).
+std::array<float, 3> closest_weights(Vec3 p, Vec3 a, Vec3 b, Vec3 c) {
+    const Vec3 ab = b - a, ac = c - a, ap = p - a;
+    const float d1 = dot(ab, ap), d2 = dot(ac, ap);
+    if (d1 <= 0 && d2 <= 0) return {1, 0, 0};
+    const Vec3 bp = p - b;
+    const float d3 = dot(ab, bp), d4 = dot(ac, bp);
+    if (d3 >= 0 && d4 <= d3) return {0, 1, 0};
+    const float vc = d1 * d4 - d3 * d2;
+    if (vc <= 0 && d1 >= 0 && d3 <= 0) { const float t = d1 / (d1 - d3); return {1 - t, t, 0}; }
+    const Vec3 cp = p - c;
+    const float d5 = dot(ab, cp), d6 = dot(ac, cp);
+    if (d6 >= 0 && d5 <= d6) return {0, 0, 1};
+    const float vb = d5 * d2 - d1 * d6;
+    if (vb <= 0 && d2 >= 0 && d6 <= 0) { const float t = d2 / (d2 - d6); return {1 - t, 0, t}; }
+    const float va = d3 * d6 - d5 * d4;
+    if (va <= 0 && (d4 - d3) >= 0 && (d5 - d6) >= 0) { const float t = (d4 - d3) / ((d4 - d3) + (d5 - d6)); return {0, 1 - t, t}; }
+    const float den = 1.0f / (va + vb + vc);
+    const float w1 = vb * den, w2 = vc * den;
+    return {1 - w1 - w2, w1, w2};
+}
+
+// A new piece that joined an original piece's node wears that piece's look: each triangle goes with the original
+// piece closest to it, and every corner takes the picture spot of the closest point on that piece.
+struct SkinSource { const MPiece* piece; std::vector<Vertex> tris; };
+std::vector<SkinSource> skin_sources(const ModelDoc& doc, const std::string& node) {
+    std::vector<SkinSource> out;
+    for (const auto& q : doc.pieces)
+        if (q.shape == Shape::mesh && piece_node(q) == node) {
+            SkinSource s{&q, {}};
+            for (auto& t : shape_triangles(q)) s.tris.insert(s.tris.end(), t.begin(), t.end());
+            if (!s.tris.empty()) out.push_back(std::move(s));
+        }
+    return out;
+}
+std::vector<std::pair<const MPiece*, std::vector<Vertex>>> apply_skin(const std::vector<Vertex>& tris,
+                                                                      const std::vector<SkinSource>& srcs) {
+    std::vector<std::pair<const MPiece*, std::vector<Vertex>>> out;
+    if (srcs.empty()) return out;
+    for (const auto& s : srcs) out.push_back({s.piece, {}});
+    auto P = [](const Vertex& x) { return Vec3{x.pos[0], x.pos[1], x.pos[2]}; };
+    auto nearest = [&](Vec3 p, size_t& si, size_t& ti, std::array<float, 3>& w) {
+        float best = 1e30f;
+        for (size_t k = 0; k < srcs.size(); ++k)
+            for (size_t t = 0; t + 2 < srcs[k].tris.size(); t += 3) {
+                const Vec3 a = P(srcs[k].tris[t]), b = P(srcs[k].tris[t + 1]), c = P(srcs[k].tris[t + 2]);
+                const auto ww = closest_weights(p, a, b, c);
+                const Vec3 q = a * ww[0] + b * ww[1] + c * ww[2];
+                const float d = dot(q - p, q - p);
+                if (d < best) { best = d; si = k; ti = t; w = ww; }
+            }
+    };
+    for (size_t t = 0; t + 2 < tris.size(); t += 3) {
+        size_t si = 0, ti = 0;
+        std::array<float, 3> w{};
+        nearest((P(tris[t]) + P(tris[t + 1]) + P(tris[t + 2])) * (1.0f / 3), si, ti, w);
+        const auto& src = srcs[si].tris;
+        for (int k = 0; k < 3; ++k) {
+            Vertex v = tris[t + size_t(k)];
+            // the corner's own closest point, on the triangles of the same original piece
+            size_t ck = si, ct = ti;
+            std::array<float, 3> cw{};
+            float best = 1e30f;
+            for (size_t u = 0; u + 2 < src.size(); u += 3) {
+                const Vec3 a = P(src[u]), b = P(src[u + 1]), c = P(src[u + 2]);
+                const auto ww = closest_weights(P(v), a, b, c);
+                const Vec3 q = a * ww[0] + b * ww[1] + c * ww[2];
+                const float d = dot(q - P(v), q - P(v));
+                if (d < best) { best = d; ct = u; cw = ww; }
+            }
+            (void)ck;
+            for (int i = 0; i < 2; ++i) v.uv[i] = src[ct].uv[i] * cw[0] + src[ct + 1].uv[i] * cw[1] + src[ct + 2].uv[i] * cw[2];
+            out[si].second.push_back(v);
+        }
+    }
+    return out;
+}
+}  // namespace
+
 std::vector<std::vector<Vertex>> shape_triangles(const MPiece& p) {
     switch (p.shape) {
+        case Shape::mesh: {
+            std::vector<Vertex> v = phong_split(p.mesh, std::clamp(p.detail, 0, 3));
+            const Vec3 k = mesh_scale(p);
+            for (auto& x : v) {
+                x.pos[0] *= k.x; x.pos[1] *= k.y; x.pos[2] *= k.z;
+                Vec3 n = normalize(Vec3{x.normal[0] / k.x, x.normal[1] / k.y, x.normal[2] / k.z});
+                x.normal[0] = n.x; x.normal[1] = n.y; x.normal[2] = n.z;
+            }
+            return {place_sized(std::move(v), p)};
+        }
         case Shape::shell: {
             const auto secs = shell_sections(p);
             if (secs.size() < 2) return {};
@@ -742,7 +945,7 @@ std::vector<std::vector<Vertex>> shape_triangles(const MPiece& p) {
     return {};
 }
 
-Model build_model(const ModelDoc& doc, bool ground, const Image* side, const Image* top) {
+Model build_model(const ModelDoc& doc, bool ground, const Image* side, const Image* top, int show) {
     Model m;
     m.name = doc.name;
     int tex_of[kFinishes];
@@ -770,8 +973,34 @@ Model build_model(const ModelDoc& doc, bool ground, const Image* side, const Ima
         m.vertices.insert(m.vertices.end(), v.begin(), v.end());
         m.parts.push_back(dp);
     };
-    for (const auto& p : doc.pieces) {
+    // The original car's pictures (remodelling): after the finish textures.
+    int first_image = -1;
+    if (doc.images && !doc.images->empty()) {
+        first_image = int(m.textures.size());
+        m.textures.insert(m.textures.end(), doc.images->begin(), doc.images->end());
+    }
+    auto image_of = [&](const MPiece& q) {
+        return first_image >= 0 && q.texture >= 0 && q.texture < int(doc.images->size()) ? first_image + q.texture : -1;
+    };
+    std::set<std::string> mesh_nodes;
+    for (const auto& p : doc.pieces) if (p.shape == Shape::mesh) mesh_nodes.insert(piece_node(p));
+    for (size_t i = 0; i < doc.pieces.size(); ++i) {
+        const MPiece& p = doc.pieces[i];
+        if (!in_trim(p, doc, doc.trim)) continue;
+        if (p.shape == Shape::mesh) {
+            if (p.hidden && int(i) != show) continue;
+            if (p.spare && int(i) != show) continue;
+            for (const auto& t : piece_triangles(p)) { next_tex = image_of(p); add(piece_node(p), t, p.color, p.paint, &p); }
+            continue;
+        }
         auto tris = piece_triangles(p);
+        if (mesh_nodes.count(piece_node(p))) {  // joined an original piece: wears its look
+            const auto srcs = skin_sources(doc, piece_node(p));
+            std::vector<Vertex> all;
+            for (auto& t : tris) all.insert(all.end(), t.begin(), t.end());
+            for (auto& [src, v] : apply_skin(all, srcs)) { next_tex = image_of(*src); add(piece_node(p), v, src->color, src->paint, &p); }
+            continue;
+        }
         if (p.shape == Shape::wheel && tris.size() == 2) {
             next_tex = texture(3);  // tyres always have tread
             add(piece_node(p), tris[0], kTyre, false, &p);
@@ -826,8 +1055,51 @@ Model build_model(const ModelDoc& doc, bool ground, const Image* side, const Ima
 ImportedModel to_imported(const ModelDoc& doc) {
     ImportedModel im;
     im.game_units = true;
+    std::set<std::string> mesh_nodes;
+    for (const auto& p : doc.pieces) if (p.shape == Shape::mesh) mesh_nodes.insert(piece_node(p));
+    auto original_material = [&](const MPiece& q) {
+        ImportMaterial mat;
+        mat.name = q.name;
+        mat.color[0] = q.color[0]; mat.color[1] = q.color[1]; mat.color[2] = q.color[2];
+        mat.paint = q.paint;
+        if (doc.images && q.texture >= 0 && q.texture < int(doc.images->size())) {
+            mat.image = (*doc.images)[size_t(q.texture)];
+            mat.image_key = "original " + std::to_string(q.texture);
+        }
+        return mat;
+    };
     for (const auto& p : doc.pieces) {
+        if (p.shape == Shape::mesh) {
+            const M3 r = piece_rot(p);
+            const Vec3 k = mesh_scale(p);
+            im.pivots[piece_node(p)] = p.pos + r * Vec3{p.pivot.x * k.x, p.pivot.y * k.y, p.pivot.z * k.z};
+            if (p.hidden) continue;
+            for (auto& t : piece_triangles(p)) {
+                if (t.empty()) continue;
+                ImportMesh mesh;
+                mesh.name = piece_node(p);
+                mesh.verts = std::move(t);
+                mesh.material = int(im.materials.size());
+                im.materials.push_back(original_material(p));
+                im.meshes.push_back(std::move(mesh));
+            }
+            continue;
+        }
         auto tris = piece_triangles(p);
+        if (mesh_nodes.count(piece_node(p))) {
+            std::vector<Vertex> all;
+            for (auto& t : tris) all.insert(all.end(), t.begin(), t.end());
+            for (auto& [src, v] : apply_skin(all, skin_sources(doc, piece_node(p)))) {
+                if (v.empty()) continue;
+                ImportMesh mesh;
+                mesh.name = piece_node(p);
+                mesh.verts = std::move(v);
+                mesh.material = int(im.materials.size());
+                im.materials.push_back(original_material(*src));
+                im.meshes.push_back(std::move(mesh));
+            }
+            continue;
+        }
         for (size_t k = 0; k < tris.size(); ++k) {
             ImportMaterial mat;
             const bool tyre = p.shape == Shape::wheel && k == 0;
@@ -844,21 +1116,65 @@ ImportedModel to_imported(const ModelDoc& doc) {
             im.materials.push_back(std::move(mat));
             im.meshes.push_back(std::move(mesh));
         }
-        im.axes[piece_node(p)] = piece_rot(p) * Vec3{0, 0, 1};
+        if (!im.axes.count(piece_node(p))) im.axes[piece_node(p)] = piece_rot(p) * Vec3{0, 0, 1};
     }
+    for (const auto& p : doc.pieces)  // original pieces keep their own spin axis
+        if (p.shape == Shape::mesh) im.axes[piece_node(p)] = piece_rot(p) * p.axis;
     return im;
+}
+
+bool in_trim(const MPiece& p, const ModelDoc& doc, int trim) {
+    if (trim < 0 || trim >= int(doc.trims.size()) || p.only.empty()) return true;
+    return std::find(p.only.begin(), p.only.end(), doc.trims[size_t(trim)]) != p.only.end();
+}
+
+ModelDoc doc_for_trim(const ModelDoc& doc, int trim) {
+    ModelDoc d = doc;
+    if (trim < 0 || trim >= int(doc.trims.size())) return d;
+    d.pieces.clear();
+    for (const auto& p : doc.pieces)
+        if (in_trim(p, doc, trim)) { d.pieces.push_back(p); d.pieces.back().only.clear(); }
+    d.name = doc.name + " " + doc.trims[size_t(trim)];
+    d.car_folder = trim < int(doc.trim_cars.size()) ? doc.trim_cars[size_t(trim)] : std::string();
+    d.trims.clear();
+    d.trim_cars.clear();
+    d.trim = -1;
+    return d;
 }
 
 nlohmann::json model_to_json(const ModelDoc& doc) {
     nlohmann::json pieces = nlohmann::json::array();
-    for (const auto& p : doc.pieces)
-        pieces.push_back({{"name", p.name}, {"shape", shape_name(p.shape)}, {"region", p.region},
+    for (const auto& p : doc.pieces) {
+        nlohmann::json e = {{"name", p.name}, {"shape", shape_name(p.shape)}, {"region", p.region},
                           {"pos", {p.pos.x, p.pos.y, p.pos.z}}, {"rot", {p.rot.x, p.rot.y, p.rot.z}},
                           {"size", {p.size.x, p.size.y, p.size.z}}, {"color", {p.color[0], p.color[1], p.color[2]}},
                           {"paint", p.paint}, {"finish", p.finish}, {"special", p.special}, {"part", p.part}, {"smooth", p.smooth},
-                          {"edge", p.edge}, {"points", p.points}, {"cuts", p.cuts}, {"sections", p.sections}});
-    return {{"format", 1}, {"name", doc.name}, {"pieces", pieces}, {"car", doc.car_folder},
+                          {"edge", p.edge}, {"points", p.points}, {"cuts", p.cuts}, {"sections", p.sections}};
+        if (!p.node.empty()) e["node"] = p.node;
+        if (!p.only.empty()) e["only"] = p.only;
+        if (p.shape == Shape::mesh) {
+            std::vector<float> pos, nrm, uv;
+            for (const auto& v : p.mesh) {
+                pos.insert(pos.end(), v.pos, v.pos + 3);
+                nrm.insert(nrm.end(), v.normal, v.normal + 3);
+                uv.insert(uv.end(), v.uv, v.uv + 2);
+            }
+            e["mesh"] = {{"pos", pos}, {"normal", nrm}, {"uv", uv}};
+            e["base"] = {p.base.x, p.base.y, p.base.z};
+            e["pivot"] = {p.pivot.x, p.pivot.y, p.pivot.z};
+            e["axis"] = {p.axis.x, p.axis.y, p.axis.z};
+            e["texture"] = p.texture;
+            e["hidden"] = p.hidden;
+            e["spare"] = p.spare;
+            e["detail"] = p.detail;
+        }
+        pieces.push_back(std::move(e));
+    }
+    nlohmann::json j = {{"format", 1}, {"name", doc.name}, {"pieces", pieces}, {"car", doc.car_folder},
             {"blueprint_side", doc.blueprint_side}, {"blueprint_top", doc.blueprint_top}, {"link_sides", doc.link_sides}};
+    if (!doc.source_car.empty()) { j["remodel"] = doc.source_car; j["textures"] = doc.texture_files; }
+    if (!doc.trims.empty()) { j["trims"] = doc.trims; j["trim_cars"] = doc.trim_cars; j["trim"] = doc.trim; }
+    return j;
 }
 
 bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error) {
@@ -869,8 +1185,23 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
     d.blueprint_side = j.value("blueprint_side", std::string());
     d.blueprint_top = j.value("blueprint_top", std::string());
     d.link_sides = j.value("link_sides", true);
-    for (std::string* f : {&d.car_folder, &d.blueprint_side, &d.blueprint_top})  // plain names, never paths
-        if (f->find('/') != std::string::npos || f->find('\\') != std::string::npos || *f == "..") f->clear();
+    d.source_car = j.value("remodel", std::string());
+    if (j.contains("textures") && j["textures"].is_array())
+        for (const auto& t : j["textures"]) d.texture_files.push_back(t.is_string() ? t.get<std::string>() : std::string());
+    if (d.texture_files.size() > 64) d.texture_files.resize(64);
+    auto plain = [](std::string& f) {  // plain names, never paths
+        if (f.find('/') != std::string::npos || f.find('\\') != std::string::npos || f == "..") f.clear();
+    };
+    for (std::string* f : {&d.car_folder, &d.blueprint_side, &d.blueprint_top, &d.source_car}) plain(*f);
+    for (auto& f : d.texture_files) plain(f);
+    if (j.contains("trims") && j["trims"].is_array())
+        for (const auto& t : j["trims"])
+            if (t.is_string() && !t.get<std::string>().empty() && d.trims.size() < 16) d.trims.push_back(t.get<std::string>().substr(0, 24));
+    if (j.contains("trim_cars") && j["trim_cars"].is_array())
+        for (const auto& t : j["trim_cars"]) d.trim_cars.push_back(t.is_string() ? t.get<std::string>() : std::string());
+    d.trim_cars.resize(d.trims.size());
+    for (auto& f : d.trim_cars) plain(f);
+    d.trim = std::clamp(j.value("trim", -1), -1, int(d.trims.size()) - 1);
     auto vec = [](const nlohmann::json& a, Vec3 def) {
         if (!a.is_array() || a.size() != 3 || !a[0].is_number() || !a[1].is_number() || !a[2].is_number()) return def;
         return Vec3{a[0].get<float>(), a[1].get<float>(), a[2].get<float>()};
@@ -885,13 +1216,41 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
         for (int n = 2; taken.count(p.name); ++n) p.name = base + " " + std::to_string(n);
         taken.insert(p.name);
         const std::string s = e.value("shape", std::string("Box"));
-        for (Shape sh : {Shape::box, Shape::round, Shape::wheel, Shape::wedge, Shape::ball, Shape::outline, Shape::shell})
+        for (Shape sh : {Shape::box, Shape::round, Shape::wheel, Shape::wedge, Shape::ball, Shape::outline, Shape::shell, Shape::mesh})
             if (s == shape_name(sh)) p.shape = sh;
         p.region = std::clamp(e.value("region", 2), 1, 3);
         p.pos = vec(e.value("pos", nlohmann::json()), p.pos);
         p.rot = vec(e.value("rot", nlohmann::json()), p.rot);
         p.size = vec(e.value("size", nlohmann::json()), p.size);
-        p.size = {std::clamp(p.size.x, 1.0f, 2000.0f), std::clamp(p.size.y, 1.0f, 2000.0f), std::clamp(p.size.z, 1.0f, 2000.0f)};
+        const float least = p.shape == Shape::mesh ? 0.01f : 1.0f;  // original pieces can be flat
+        p.size = {std::clamp(p.size.x, least, 2000.0f), std::clamp(p.size.y, least, 2000.0f), std::clamp(p.size.z, least, 2000.0f)};
+        if (e.contains("node") && e["node"].is_string()) p.node = e["node"].get<std::string>().substr(0, 40);
+        if (e.contains("only") && e["only"].is_array())
+            for (const auto& t : e["only"])
+                if (t.is_string() && std::find(d.trims.begin(), d.trims.end(), t.get<std::string>()) != d.trims.end()) p.only.push_back(t.get<std::string>());
+        if (p.shape == Shape::mesh) {
+            const auto& m = e.value("mesh", nlohmann::json::object());
+            auto floats = [&](const char* k) {
+                std::vector<float> f;
+                if (m.contains(k) && m[k].is_array())
+                    for (const auto& x : m[k]) f.push_back(x.is_number() ? std::clamp(x.get<float>(), -4000.0f, 4000.0f) : 0.0f);
+                return f;
+            };
+            const auto pos = floats("pos"), nrm = floats("normal"), uv = floats("uv");
+            const size_t n = std::min({pos.size() / 3, nrm.size() / 3, uv.size() / 2, size_t(300000)}) / 3 * 3;
+            for (size_t i = 0; i < n; ++i)
+                p.mesh.push_back({{pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]}, {nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]},
+                                  {uv[i * 2], uv[i * 2 + 1]}});
+            p.base = vec(e.value("base", nlohmann::json()), p.size);
+            p.pivot = vec(e.value("pivot", nlohmann::json()), {0, 0, 0});
+            p.axis = vec(e.value("axis", nlohmann::json()), {0, 0, 1});
+            p.texture = e.value("texture", -1);
+            if (p.texture >= int(d.texture_files.size())) p.texture = -1;
+            p.hidden = e.value("hidden", false);
+            p.spare = e.value("spare", false);
+            p.detail = std::clamp(e.value("detail", 0), 0, 3);
+            if (p.node.empty()) p.node = "$" + p.name;
+        }
         Vec3 c = vec(e.value("color", nlohmann::json()), {0.7f, 0.7f, 0.7f});
         p.color[0] = std::clamp(c.x, 0.0f, 1.0f); p.color[1] = std::clamp(c.y, 0.0f, 1.0f); p.color[2] = std::clamp(c.z, 0.0f, 1.0f);
         p.paint = e.value("paint", false);
@@ -940,10 +1299,266 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
     return true;
 }
 
+bool model_from_car(const AssetPack& pack, const std::string& folder, ModelDoc& out, std::string& error, bool upscaled) {
+    const std::string rel = "cars/" + folder + "/" + folder + ".gltf";
+    Model m;
+    if (!load_original_model(pack, rel, m, error, upscaled)) return false;
+    ModelDoc d;
+    d.name = folder;
+    d.source_car = folder;
+    d.link_sides = false;  // the original pieces aren't named Left / Right
+    if (auto g = pack.load_json(rel); g && g->contains("images"))
+        for (const auto& im : (*g)["images"]) d.texture_files.push_back(im.value("uri", std::string()));
+    std::set<std::string> taken;
+    for (const auto& dp : m.parts) {
+        if (dp.count < 3) continue;
+        MPiece p;
+        p.shape = Shape::mesh;
+        p.node = dp.node;
+        const bool prefixed = !dp.node.empty() && (dp.node[0] == '#' || dp.node[0] == '$' || dp.node[0] == '^');
+        p.region = !prefixed ? 2 : dp.node[0] == '#' ? 1 : dp.node[0] == '^' ? 3 : 2;
+        p.part = prefixed ? dp.node.substr(1) : dp.node;
+        p.name = p.part.empty() ? std::string("piece") : p.part;
+        const std::string base = p.name;
+        for (int n = 2; taken.count(p.name); ++n) p.name = base + " " + std::to_string(n);
+        taken.insert(p.name);
+        Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+        for (uint32_t i = dp.first; i < dp.first + dp.count; ++i) {
+            const auto& v = m.vertices[i];
+            lo = {std::min(lo.x, v.pos[0]), std::min(lo.y, v.pos[1]), std::min(lo.z, v.pos[2])};
+            hi = {std::max(hi.x, v.pos[0]), std::max(hi.y, v.pos[1]), std::max(hi.z, v.pos[2])};
+        }
+        const Vec3 c = (lo + hi) * 0.5f;
+        p.pos = c;
+        p.base = {std::max(hi.x - lo.x, 0.01f), std::max(hi.y - lo.y, 0.01f), std::max(hi.z - lo.z, 0.01f)};
+        p.size = p.base;
+        p.pivot = dp.pivot - c;
+        p.axis = dp.axis;
+        for (uint32_t i = dp.first; i < dp.first + dp.count / 3 * 3; ++i) {
+            Vertex v = m.vertices[i];
+            v.pos[0] -= c.x; v.pos[1] -= c.y; v.pos[2] -= c.z;
+            p.mesh.push_back(v);
+        }
+        p.texture = dp.texture < int(d.texture_files.size()) ? dp.texture : -1;
+        for (int k = 0; k < 3; ++k) p.color[k] = std::clamp(dp.color[k], 0.0f, 1.0f);
+        p.paint = dp.paint;
+        p.spare = dp.open_state || dp.photo_model;
+        d.pieces.push_back(std::move(p));
+        if (d.pieces.size() >= 400) break;
+    }
+    if (d.pieces.empty()) { error = "no pieces in " + rel; return false; }
+    auto images = std::make_shared<std::vector<Image>>(m.textures);
+    d.images = images;
+    out = std::move(d);
+    return true;
+}
+
+void load_model_images(const AssetPack& pack, ModelDoc& doc, bool upscaled) {
+    auto images = std::make_shared<std::vector<Image>>();
+    for (const auto& f : doc.texture_files) {
+        const std::string rel = "cars/" + doc.source_car + "/" + f;
+        std::optional<Image> img;
+        if (!f.empty() && !doc.source_car.empty()) {
+            if (upscaled && pack.exists("hd/" + rel)) img = pack.load_image("hd/" + rel);
+            if (!img) img = pack.load_image(rel);
+        }
+        images->push_back(img ? std::move(*img) : Image{});
+    }
+    doc.images = images;
+}
+
+size_t model_triangles(const ModelDoc& doc) {
+    size_t n = 0;
+    for (const auto& p : doc.pieces) {
+        if (p.shape == Shape::mesh && p.hidden) continue;
+        if (p.shape == Shape::mesh) { n += p.mesh.size() / 3 * (size_t(1) << (2 * std::clamp(p.detail, 0, 3))); continue; }
+        for (const auto& t : shape_triangles(p)) n += t.size() / 3;
+    }
+    return n;
+}
+
+bool write_remodel(const ModelDoc& doc, const AssetPack& pack, const std::string& custom_root, std::string& error,
+                   size_t* triangles) {
+    const std::string& car = doc.source_car;
+    if (car.empty() || !pack.exists("cars/" + car + "/car.json")) { error = "not a remodel of an official car"; return false; }
+    const ImportedModel im = to_imported(doc);
+    const fs::path dir = u8path(custom_root) / "hd" / "cars" / u8path(car);
+    Model original;
+    std::string err;
+    std::string scene = car;
+    if (load_original_model(pack, "cars/" + car + "/" + car + ".gltf", original, err)) scene = original.name;
+    if (!write_car_model(im, u8str(dir), car, scene, error)) return false;
+    auto info = pack.read_bytes("cars/" + car + "/car.json");  // the same parts, rules and bolts
+    if (!info) { error = "can't read the car's parts"; return false; }
+    std::ofstream o(dir / "car.json", std::ios::binary | std::ios::trunc);
+    o.write(reinterpret_cast<const char*>(info->data()), std::streamsize(info->size()));
+    if (!o) { error = "can't write car.json"; return false; }
+    if (triangles) {
+        *triangles = 0;
+        for (const auto& m : im.meshes) *triangles += m.verts.size() / 3;
+    }
+    return true;
+}
+
+std::vector<std::string> part_words(const std::string& name) {
+    static const std::set<std::string> skip = {"left", "right", "front", "back", "rear", "l", "r", "f", "b", "lf", "rf", "lr", "rr",
+                                               "fl", "fr", "bl", "br", "the", "of", "and", "performance", "custom", "stock", "new",
+                                               "old", "big", "small", "s", "t"};
+    std::vector<std::string> out;
+    std::string w;
+    auto flush = [&] {
+        if (w.size() > 3 && w.back() == 's' && w[w.size() - 2] != 's') w.pop_back();  // wheels -> wheel
+        if (w == "tyre") w = "tire";
+        if (w == "bonnet") w = "hood";
+        if (!w.empty() && !skip.count(w) && !std::isdigit(static_cast<unsigned char>(w[0])) &&
+            std::find(out.begin(), out.end(), w) == out.end())
+            out.push_back(w);
+        w.clear();
+    };
+    for (char c : name) {
+        const unsigned char u = static_cast<unsigned char>(c);
+        if (std::isalnum(u)) w += char(std::tolower(u));
+        else flush();
+    }
+    flush();
+    return out;
+}
+
+OfficialStats official_stats(const AssetPack& pack) {
+    OfficialStats s;
+    std::vector<int> part_counts, bolt_counts;
+    for (const auto& info : list_cars(pack)) {
+        CarDef def;
+        std::string err;
+        if (!load_cardef(pack, info.folder, def, err)) continue;
+        int stock = 0, bolts = 0;
+        for (const auto& p : def.parts) {
+            s.parts.push_back({part_words(p.name), int(p.region), p.cost_min, p.cost_max, int(p.bolts.size())});
+            if (!p.custom) { ++stock; bolts += int(p.bolts.size()); }
+        }
+        if (bolts == 0) continue;  // Santa's sleigh: nothing bolted on, not a car to measure jobs by
+        part_counts.push_back(stock);
+        bolt_counts.push_back(bolts);
+    }
+    s.cars = int(part_counts.size());
+    if (s.cars) {
+        std::sort(part_counts.begin(), part_counts.end());
+        std::sort(bolt_counts.begin(), bolt_counts.end());
+        s.min_parts = part_counts.front(); s.max_parts = part_counts.back();
+        s.min_bolts = bolt_counts.front(); s.max_bolts = bolt_counts.back();
+        s.median_bolts = bolt_counts[bolt_counts.size() / 2];
+    }
+    return s;
+}
+
+PartSuggestion suggest_part(const OfficialStats& s, const std::string& name, int region) {
+    PartSuggestion out;
+    const auto words = part_words(name);
+    int best = 0;
+    std::vector<const OfficialStats::Part*> like;
+    for (int pass = 0; pass < 2 && like.empty(); ++pass) {  // the same tab first, then any
+        best = 0;
+        for (const auto& p : s.parts) {
+            if (pass == 0 && p.region != region) continue;
+            int shared = 0;
+            for (const auto& w : words) shared += std::find(p.words.begin(), p.words.end(), w) != p.words.end();
+            if (shared == 0 || shared < best) continue;
+            if (shared > best) { best = shared; like.clear(); }
+            like.push_back(&p);
+        }
+    }
+    out.matched = !like.empty();
+    if (like.empty())  // nothing alike: the tab's usual part
+        for (const auto& p : s.parts) if (p.region == region) like.push_back(&p);
+    if (like.empty()) return out;
+    auto median = [&](auto get) {
+        std::vector<float> v;
+        for (const auto* p : like) v.push_back(get(*p));
+        std::sort(v.begin(), v.end());
+        return v[v.size() / 2];
+    };
+    out.cost_min = median([](const OfficialStats::Part& p) { return p.cost_min; });
+    out.cost_max = std::max(out.cost_min, median([](const OfficialStats::Part& p) { return p.cost_max; }));
+    out.bolts = int(std::lround(median([](const OfficialStats::Part& p) { return float(p.bolts); })));
+    return out;
+}
+
+std::vector<Vec3> suggest_bolts(int n, Vec3 lo, Vec3 hi, Vec3 carlo, Vec3 carhi, int region, bool wheel) {
+    std::vector<Vec3> out;
+    if (n <= 0) return out;
+    const Vec3 c = (lo + hi) * 0.5f, size = hi - lo, cc = (carlo + carhi) * 0.5f, ch = (carhi - carlo) * 0.5f;
+    if (wheel) {  // lug nuts in a ring on the outside of the wheel
+        const float side = c.z >= cc.z ? hi.z + 0.5f : lo.z - 0.5f, r = std::min(size.x, size.y) * 0.18f;
+        for (int k = 0; k < n; ++k) {
+            const float a = 2 * kPi * float(k) / float(n);
+            out.push_back({c.x + r * std::cos(a), c.y + r * std::sin(a), side});
+        }
+        return out;
+    }
+    // The face that looks out of the car (engine parts: their top, where the mechanic reaches them).
+    int axis = 1;
+    float sign = 1;
+    if (region != 1) {
+        float best = -1;
+        for (int a = 0; a < 3; ++a) {
+            const float d = (comp(c, a) - comp(cc, a)) / std::max(comp(ch, a), 1.0f);
+            if (std::abs(d) > best) { best = std::abs(d); axis = a; sign = d >= 0 ? 1.0f : -1.0f; }
+        }
+    }
+    const int ua = (axis + 1) % 3, va = (axis + 2) % 3;
+    const float face = sign > 0 ? comp(hi, axis) + 0.5f : comp(lo, axis) - 0.5f;
+    const float wu = comp(size, ua) * 0.76f, wv = comp(size, va) * 0.76f;
+    auto at = [&](float u, float v) {
+        float p[3];
+        p[axis] = face;
+        p[ua] = comp(c, ua) + u;
+        p[va] = comp(c, va) + v;
+        return Vec3{p[0], p[1], p[2]};
+    };
+    if (n == 1) { out.push_back(at(0, 0)); return out; }
+    const float per = 2 * (wu + wv);  // spread evenly round the face, a little in from its edge
+    for (int k = 0; k < n; ++k) {
+        float t = per * (float(k) + 0.5f) / float(n);
+        float u, v;
+        if (t < wu) { u = -wu / 2 + t; v = -wv / 2; }
+        else if ((t -= wu) < wv) { u = wu / 2; v = -wv / 2 + t; }
+        else if ((t -= wv) < wu) { u = wu / 2 - t; v = wv / 2; }
+        else { t -= wu; u = -wu / 2; v = wv / 2 - t; }
+        out.push_back(at(u, v));
+    }
+    return out;
+}
+
 bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const std::string& folder, int id,
-                     std::string& error) {
+                     std::string& error, const OfficialStats* stats, std::string* report) {
     ImportedModel im = to_imported(doc);
     SpecFile spec = spec_from_model(im, doc.name);
+    // Suggestions for every part: price and bolts like the official parts most like it (kept parts overwrite them).
+    if (stats && !stats->parts.empty()) {
+        Vec3 carlo{1e9f, 1e9f, 1e9f}, carhi{-1e9f, -1e9f, -1e9f};
+        std::map<std::string, std::pair<Vec3, Vec3>> box;
+        for (const auto& m : im.meshes) {
+            auto& b = box.try_emplace(m.name, Vec3{1e9f, 1e9f, 1e9f}, Vec3{-1e9f, -1e9f, -1e9f}).first->second;
+            for (const auto& v : m.verts) {
+                const Vec3 p{v.pos[0], v.pos[1], v.pos[2]};
+                b.first = {std::min(b.first.x, p.x), std::min(b.first.y, p.y), std::min(b.first.z, p.z)};
+                b.second = {std::max(b.second.x, p.x), std::max(b.second.y, p.y), std::max(b.second.z, p.z)};
+                carlo = {std::min(carlo.x, p.x), std::min(carlo.y, p.y), std::min(carlo.z, p.z)};
+                carhi = {std::max(carhi.x, p.x), std::max(carhi.y, p.y), std::max(carhi.z, p.z)};
+            }
+        }
+        for (auto& sp : spec.parts) {
+            const PartSuggestion sug = suggest_part(*stats, sp.name, sp.region);
+            sp.cost_min = sug.cost_min;
+            sp.cost_max = sug.cost_max;
+            const auto words = part_words(sp.name);
+            const bool wheel = std::find(words.begin(), words.end(), "wheel") != words.end() ||
+                               std::find(words.begin(), words.end(), "tire") != words.end();
+            if (auto it = box.find(sp.mesh); it != box.end())
+                for (const Vec3& b : suggest_bolts(std::min(sug.bolts, 32), it->second.first, it->second.second, carlo, carhi, sp.region, wheel))
+                    im.bolts.push_back({sp.mesh, b});
+        }
+    }
     std::map<std::string, const MPiece*> by_node;
     for (const auto& p : doc.pieces) by_node[piece_node(p)] = &p;
     for (auto& sp : spec.parts)
@@ -973,12 +1588,17 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
                 continue;
             }
             const PartDef& op = *it->second;
+            // set up in the car editor before: its own price and bolts replace the suggestions (untouched ones don't)
+            if (!op.bolts.empty())
+                im.bolts.erase(std::remove_if(im.bolts.begin(), im.bolts.end(), [&](const auto& b) { return b.first == sp.mesh; }), im.bolts.end());
+            const bool priced = !((op.cost_min == 10 && op.cost_max == 100) || (op.cost_min == 0 && op.cost_max == 0)) || !stats;
+            const float sug_min = sp.cost_min, sug_max = sp.cost_max;
             sp.id = op.id;
             sp.name = op.name;
             sp.custom = op.custom;
             sp.region = int(op.region);
-            sp.cost_min = op.cost_min;
-            sp.cost_max = op.cost_max;
+            sp.cost_min = priced ? op.cost_min : sug_min;
+            sp.cost_max = priced ? op.cost_max : sug_max;
             sp.mutex = op.mutex;
             sp.special = op.special;
             sp.vic = op.vic;
@@ -986,6 +1606,16 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
             for (int r : op.remove_dep) if (kept_ids.count(r)) sp.remove.push_back(r);
             for (const auto& b : op.bolts) im.bolts.push_back({sp.mesh, Vec3{b[0], b[1], b[2]}});
         }
+    }
+    if (report && stats && stats->cars > 0) {  // the job-length check: bolts are most of a job's work
+        int bolts = 0;
+        for (const auto& sp : spec.parts) for (const auto& b : im.bolts) bolts += b.first == sp.mesh;
+        const int parts = int(spec.parts.size());
+        char buf[200];
+        SDL_snprintf(buf, sizeof buf, "%d parts, %d bolts (official cars %d-%d parts, %d-%d bolts): %s.", parts, bolts,
+                     stats->min_parts, stats->max_parts, stats->min_bolts, stats->max_bolts,
+                     bolts > stats->max_bolts * 5 / 4 ? "jobs will run long" : bolts < stats->min_bolts * 3 / 4 ? "jobs will be quick" : "jobs about as long as theirs");
+        *report = buf;
     }
     return write_imported_car(im, spec, id, custom_root, folder, error);
 }
@@ -1014,8 +1644,10 @@ void ModelCreator::sync_partner(int i) {
     if (!doc.link_sides) return;
     const int j = partner_of(i);
     if (j < 0) return;
+    if (doc.pieces[size_t(i)].shape == Shape::mesh || doc.pieces[size_t(j)].shape == Shape::mesh) return;
     MPiece m = doc.pieces[size_t(i)];
     m.name = doc.pieces[size_t(j)].name;
+    m.node = doc.pieces[size_t(j)].node;
     m.part = swap_side(m.part);
     m.pos.z = -m.pos.z;
     m.rot.x = -m.rot.x;
@@ -1291,6 +1923,90 @@ void ModelCreator::set_smooth(bool on) {
     sync_partner(selected);
     done();
 }
+void ModelCreator::set_detail(int level) {
+    if (selected < 0 || selected >= int(doc.pieces.size()) || doc.pieces[size_t(selected)].shape != Shape::mesh) return;
+    begin_edit();
+    doc.pieces[size_t(selected)].detail = std::clamp(level, 0, 3);
+    done();
+}
+void ModelCreator::set_hidden(bool on) {
+    if (selected < 0 || selected >= int(doc.pieces.size()) || doc.pieces[size_t(selected)].shape != Shape::mesh) return;
+    begin_edit();
+    doc.pieces[size_t(selected)].hidden = on;
+    done();
+}
+void ModelCreator::add_trim() {
+    if (doc.trims.size() >= 16) return;
+    begin_edit();
+    std::string name;
+    for (int n = int(doc.trims.size()) + 1;; ++n) {
+        name = "Trim " + std::to_string(n);
+        if (std::find(doc.trims.begin(), doc.trims.end(), name) == doc.trims.end()) break;
+    }
+    const int from = doc.trim;
+    for (auto& p : doc.pieces) {  // the new trim starts as a copy of the shown one
+        if (from < 0) { if (!p.only.empty()) p.only.push_back(name); continue; }
+        if (in_trim(p, doc, from)) { if (!p.only.empty()) p.only.push_back(name); }
+        else if (p.only.empty()) {  // in every other trim, not the new one
+            p.only = doc.trims;
+        }
+    }
+    doc.trims.push_back(name);
+    doc.trim_cars.resize(doc.trims.size());
+    doc.trim = int(doc.trims.size()) - 1;
+    field_ = Field::trim_name;
+    buffer_ = name;
+    fresh_ = true;
+    done();
+}
+void ModelCreator::remove_trim() {
+    if (doc.trim < 0 || doc.trim >= int(doc.trims.size())) return;
+    begin_edit();
+    const std::string name = doc.trims[size_t(doc.trim)];
+    doc.trims.erase(doc.trims.begin() + doc.trim);
+    doc.trim_cars.resize(doc.trims.size() + 1);
+    doc.trim_cars.erase(doc.trim_cars.begin() + doc.trim);
+    for (auto& p : doc.pieces) {
+        if (p.only.empty()) continue;
+        p.only.erase(std::remove(p.only.begin(), p.only.end(), name), p.only.end());
+        if (p.only.empty() || p.only.size() == doc.trims.size()) p.only.clear();  // in none left, or in all: every trim
+    }
+    doc.trim = -1;
+    done();
+}
+void ModelCreator::next_trim() {
+    if (doc.trims.empty()) return;
+    doc.trim = doc.trim + 1 >= int(doc.trims.size()) ? -1 : doc.trim + 1;
+    ++version_;
+}
+void ModelCreator::rename_trim(const std::string& name) {
+    if (doc.trim < 0 || doc.trim >= int(doc.trims.size()) || name.empty()) return;
+    const std::string old = doc.trims[size_t(doc.trim)];
+    if (name == old) return;
+    if (std::find(doc.trims.begin(), doc.trims.end(), name) != doc.trims.end()) { status = "There is a trim called " + name + "."; return; }
+    begin_edit();
+    doc.trims[size_t(doc.trim)] = name.substr(0, 24);
+    for (auto& p : doc.pieces)
+        for (auto& t : p.only) if (t == old) t = doc.trims[size_t(doc.trim)];
+    done();
+}
+void ModelCreator::set_in_trim(bool on) {
+    if (selected < 0 || selected >= int(doc.pieces.size()) || doc.trim < 0 || doc.trim >= int(doc.trims.size())) return;
+    MPiece& p = doc.pieces[size_t(selected)];
+    if (in_trim(p, doc, doc.trim) == on) return;
+    begin_edit();
+    const std::string& t = doc.trims[size_t(doc.trim)];
+    if (on) {
+        p.only.push_back(t);
+        if (p.only.size() == doc.trims.size()) p.only.clear();
+    } else {
+        if (p.only.empty()) p.only = doc.trims;
+        p.only.erase(std::remove(p.only.begin(), p.only.end(), t), p.only.end());
+    }
+    const int partner = doc.link_sides ? partner_of(selected) : -1;  // the other side's piece goes along
+    if (partner >= 0) doc.pieces[size_t(partner)].only = p.only;
+    done();
+}
 void ModelCreator::set_edge(float radius) {
     GH_PIECE;
     begin_edit();
@@ -1383,16 +2099,20 @@ std::vector<std::string> ModelCreator::own_parts() const { return parts_dir.empt
 bool ModelCreator::save_part() {
     if (selected < 0 || selected >= int(doc.pieces.size()) || parts_dir.empty()) return false;
     const MPiece& sel = doc.pieces[size_t(selected)];
+    if (sel.shape == Shape::mesh) { status = "Original pieces stay with their car."; return false; }
     const std::string node = piece_node(sel);
     ModelDoc out;
     out.name = sel.part.empty() ? sel.name : sel.part;
     std::set<int> take;
     for (int i = 0; i < int(doc.pieces.size()); ++i)
-        if (piece_node(doc.pieces[size_t(i)]) == node) take.insert(i);
+        if (piece_node(doc.pieces[size_t(i)]) == node && doc.pieces[size_t(i)].shape != Shape::mesh) take.insert(i);
     if (doc.link_sides)
         for (int i : std::set<int>(take))
             if (int j = partner_of(i); j >= 0) take.insert(j);
-    for (int i : take) out.pieces.push_back(doc.pieces[size_t(i)]);
+    for (int i : take) {
+        out.pieces.push_back(doc.pieces[size_t(i)]);
+        out.pieces.back().node.clear();  // an original car's part means nothing in another model
+    }
     std::error_code ec;
     fs::create_directories(u8path(parts_dir), ec);
     std::string stem;
@@ -1429,8 +2149,24 @@ void ModelCreator::set_part(const std::string& part) {
     if (selected < 0 || selected >= int(doc.pieces.size())) return;
     MPiece& p = doc.pieces[size_t(selected)];
     if (part == p.part || part == "(own)") return;
+    if (p.shape == Shape::mesh) return;  // original pieces keep their part (the car's parts and bolts use it)
     begin_edit();
     p.part = part;
+    p.node.clear();
+    // The name of an original piece's part (with or without its tab sign): this piece joins it, wears its look,
+    // and the original pieces of that part are left out of the car.
+    auto low = [](std::string x) { for (auto& c : x) c = char(std::tolower(static_cast<unsigned char>(c))); return x; };
+    for (const auto& q : doc.pieces)
+        if (q.shape == Shape::mesh && !part.empty() &&
+            (low(q.node) == low(part) || (q.node.size() > 1 && low(q.node.substr(1)) == low(part)))) {
+            p.node = q.node;
+            p.part = q.part;
+            p.region = q.region;
+            break;
+        }
+    if (!p.node.empty())
+        for (auto& q : doc.pieces)
+            if (q.shape == Shape::mesh && q.node == p.node) q.hidden = true;
     sync_partner(selected);
     done();
 }
@@ -1483,6 +2219,11 @@ void ModelCreator::select(int i) {
     const int was = selected;
     selected = (i >= 0 && i < int(doc.pieces.size())) ? i : -1;
     if (selected != was) active_handle = -1;
+    auto shown_when_chosen = [&](int k) {
+        return k >= 0 && k < int(doc.pieces.size()) && doc.pieces[size_t(k)].shape == Shape::mesh &&
+               (doc.pieces[size_t(k)].spare || doc.pieces[size_t(k)].hidden);
+    };
+    if (selected != was && (shown_when_chosen(was) || shown_when_chosen(selected))) ++version_;  // drawn only while chosen
     if (selected >= 0) {
         if (selected < scroll) scroll = selected;
         if (selected >= scroll + rows_shown()) scroll = selected - rows_shown() + 1;
@@ -1493,7 +2234,11 @@ std::vector<ModelCreator::Hot> ModelCreator::hots() const {
     std::vector<Hot> h;
     const int x = kInfo.x + 6, y = kInfo.y + 5;
     auto row = [&](int r) { return y + r * kRowStep; };
-    h.push_back({{x + 40, row(0), 200, 16}, "model_name"});
+    h.push_back({{x + 40, row(0), 150, 16}, "model_name"});
+    h.push_back({{x + 228, row(0), 82, 16}, "trim"});
+    h.push_back({{x + 314, row(0), 14, 16}, "trim+"});
+    h.push_back({{x + 330, row(0), 14, 16}, "trim-"});
+    if (selected >= 0) h.push_back({{x + 370, row(0), 16, 16}, "intrim"});
     // Shape buttons in rows of three, then the piece's own actions under a label, then the tools.
     for (const auto& b : kShapeButtons) {
         const int r = b.slot / 3;
@@ -1517,7 +2262,7 @@ std::vector<ModelCreator::Hot> ModelCreator::hots() const {
     h.push_back({{x + 40, row(6), 70, 16}, "finish"});
     h.push_back({{x + 170, row(6), 100, 16}, "special"});
     if (doc.pieces[size_t(selected)].shape == Shape::box || doc.pieces[size_t(selected)].shape == Shape::outline ||
-        doc.pieces[size_t(selected)].shape == Shape::shell) {
+        doc.pieces[size_t(selected)].shape == Shape::shell || doc.pieces[size_t(selected)].shape == Shape::mesh) {
         h.push_back({{x + 304, row(6), 14, 16}, "edge-"});
         h.push_back({{x + 370, row(6), 14, 16}, "edge+"});
     }
@@ -1532,6 +2277,11 @@ bool ModelCreator::click(float px, float py) {
         const std::string& id = hot.id;
         const bool fine = (SDL_GetModState() & SDL_KMOD_SHIFT) != 0;
         if (id == "model_name") { field_ = Field::model_name; buffer_ = doc.name; fresh_ = true; }
+        else if (id == "trim" && fine && doc.trim >= 0) { field_ = Field::trim_name; buffer_ = doc.trims[size_t(doc.trim)]; fresh_ = true; }
+        else if (id == "trim") next_trim();
+        else if (id == "trim+") add_trim();
+        else if (id == "trim-") remove_trim();
+        else if (id == "intrim" && selected >= 0) set_in_trim(!in_trim(doc.pieces[size_t(selected)], doc, doc.trim));
         else if (id == "piece_name" && selected >= 0) { field_ = Field::piece_name; buffer_ = doc.pieces[size_t(selected)].name; fresh_ = true; }
         else if (id == "part_name" && selected >= 0) { field_ = Field::part_name; buffer_ = doc.pieces[size_t(selected)].part; fresh_ = true; }
         else if (id == "add:box") add(Shape::box);
@@ -1545,6 +2295,11 @@ bool ModelCreator::click(float px, float py) {
         else if (id == "snap") snap = !snap;
         else if (id == "savepart" && selected >= 0) save_part();
         else if (id == "smooth" && selected >= 0) set_smooth(!doc.pieces[size_t(selected)].smooth);
+        else if ((id == "edge-" || id == "edge+") && selected >= 0 && doc.pieces[size_t(selected)].shape == Shape::mesh)
+            set_detail(doc.pieces[size_t(selected)].detail + (id == "edge+" ? 1 : -1));
+        else if (id == "finish" && selected >= 0 && doc.pieces[size_t(selected)].shape == Shape::mesh)
+            set_hidden(!doc.pieces[size_t(selected)].hidden);
+        else if (id == "region" && selected >= 0 && !doc.pieces[size_t(selected)].node.empty()) {}  // the car's part decides
         else if ((id == "edge-" || id == "edge+") && selected >= 0 && doc.pieces[size_t(selected)].shape == Shape::shell) {
             if (id == "edge+") add_section();
             else remove_section();
@@ -1654,6 +2409,7 @@ void ModelCreator::commit_typing() {
         const float v = std::strtof(text.c_str(), &end);
         if (!text.empty() && end && *end == 0) set_value(num_row_, num_axis_, v);
     } else if (f == Field::part_name) set_part(text);
+    else if (f == Field::trim_name) rename_trim(text);
     else set_name(text);
 }
 
@@ -1694,14 +2450,22 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
         measured_ = version_;
         Box3 all;
         for (const auto& p : doc.pieces) {
+            if (p.shape == Shape::mesh && (p.spare || p.hidden)) continue;
             const Box3 b = piece_bounds(p);
             all.lo = {std::min(all.lo.x, b.lo.x), std::min(all.lo.y, b.lo.y), std::min(all.lo.z, b.lo.z)};
             all.hi = {std::max(all.hi.x, b.hi.x), std::max(all.hi.y, b.hi.y), std::max(all.hi.z, b.hi.z)};
         }
         size_text_ = doc.pieces.empty() ? std::string() : feet_inches(all.hi.x - all.lo.x) + " x " + feet_inches(all.hi.z - all.lo.z) +
                                                             " x " + feet_inches(all.hi.y - all.lo.y);
+        tris_text_.clear();
+        if (!doc.source_car.empty()) {  // remodels: the triangle count to stay within
+            const size_t n = model_triangles(doc);
+            tris_text_ = std::to_string(n) + " triangles";
+            if (n >= 1000) tris_text_ = std::to_string(n / 1000) + "," + std::string(3 - std::to_string(n % 1000).size(), '0') + std::to_string(n % 1000) + " triangles";
+        }
     }
-    lt.draw(d, size_text_, float(l.x + l.w - 6 - lt.width(size_text_)), float(l.y + (kHeaderH - lt.height()) / 2));
+    const std::string& head = tris_text_.empty() ? size_text_ : tris_text_;  // remodels: the triangle count to stay within
+    lt.draw(d, head, float(l.x + l.w - 6 - lt.width(head)), float(l.y + (kHeaderH - lt.height()) / 2));
     const float top = float(l.y + kHeaderH + 2);
     for (int r = 0; r < rows_shown() && scroll + r < int(doc.pieces.size()); ++r) {
         const int i = scroll + r;
@@ -1711,6 +2475,8 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
         lt.draw(d, std::string(1, p.region == 1 ? 'E' : p.region == 3 ? 'R' : 'B'), float(l.x + 5), y + 2);
         lt.draw(d, lt.fit(p.name, l.w - 70), float(l.x + 18), y + 2);
         lt.draw(d, shape_name(p.shape), float(l.x + l.w - 46), y + 2);
+        if (!in_trim(p, doc, doc.trim))  // not in the shown trim: crossed out
+            d.fill_rect({float(l.x + 16), y + float(kRowH) / 2, float(std::min(lt.width(lt.fit(p.name, l.w - 70)), l.w - 70) + 4), 1}, kInk);
     }
     if (int(doc.pieces.size()) > rows_shown()) {
         float track = float(l.h - kHeaderH - 4);
@@ -1765,6 +2531,15 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
     };
     label("Model", 0, 0);
     box("model_name", field_ == Field::model_name ? buffer_ : doc.name, field_ == Field::model_name);
+    label("Trim", 196, 0);
+    box("trim", field_ == Field::trim_name ? buffer_ : doc.trim >= 0 ? doc.trims[size_t(doc.trim)] : std::string(doc.trims.empty() ? "One" : "All"),
+        field_ == Field::trim_name);
+    button("trim+", "+");
+    button("trim-", "-", false, doc.trim < 0);
+    if (selected >= 0) {
+        label("In", 352, 0);
+        button("intrim", in_trim(doc.pieces[size_t(selected)], doc, doc.trim) ? "X" : "", false, doc.trim < 0);
+    }
     if (selected >= 0) {
         const MPiece& p = doc.pieces[size_t(selected)];
         label("Piece", 0, 1);
@@ -1804,12 +2579,23 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
                 }
         label("Paint", 296, 5);
         button("paint", p.paint ? "X" : "");
-        label("Finish", 0, 6);
-        box("finish", finish_name(p.finish));
+        if (p.shape == Shape::mesh) {
+            label("Keep", 0, 6);
+            box("finish", p.hidden ? "No" : "Yes");
+        } else {
+            label("Finish", 0, 6);
+            box("finish", finish_name(p.finish));
+        }
         label("Special", 124, 6);
         static const char* specials[5] = {"Nothing", "Engine Block", "Starter", "Spins Running", "Accessory"};
         box("special", specials[std::clamp(p.special, 0, 4)]);
-        if (p.shape == Shape::shell) {  // cross-sections along the body
+        if (p.shape == Shape::mesh) {  // splits each triangle in 4 per step, bent to the smooth surface
+            label("Detail", 276, 6);
+            button("edge-", "-");
+            button("edge+", "+");
+            const std::string e = std::to_string(p.detail);
+            lt.draw(d, e, float(x + 344) - float(lt.width(e)) / 2, row(6) + 5);
+        } else if (p.shape == Shape::shell) {  // cross-sections along the body
             label("Slices", 270, 6);
             button("edge-", "-");
             button("edge+", "+");

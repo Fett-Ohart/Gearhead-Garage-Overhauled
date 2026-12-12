@@ -545,3 +545,253 @@ TEST(modeler_own_ready_parts) {
     CHECK(mc.undo() && mc.doc.pieces.size() == 6);
     std::filesystem::remove_all(dir);
 }
+
+TEST(modeler_detail_kit) {
+    std::set<std::string> kit;
+    for (const auto& rp : gh::ready_parts()) {
+        kit.insert(rp.name);
+        std::set<std::string> names;
+        for (const auto& p : rp.pieces) {
+            CHECK(names.insert(p.name).second);  // names are free inside each ready part
+            for (const auto& t : gh::piece_triangles(p)) CHECK(!t.empty());
+        }
+    }
+    for (const char* n : {"Door Handles", "Side Mirrors", "Wipers", "Exhaust Tips", "Badge", "Fog Lights", "Hood Scoop", "Roof Rack",
+                          "Mud Flaps", "Antenna", "Light Bar", "Spoked Wheel"})
+        CHECK(kit.count(n) == 1);
+    // the spokes are part of their wheel
+    gh::ModelCreator mc;
+    mc.reset(gh::ModelDoc{});
+    for (int i = 0; i < int(gh::ready_parts().size()); ++i)
+        if (gh::ready_parts()[size_t(i)].name == "Spoked Wheel") mc.add_ready(i);
+    CHECK(mc.doc.pieces.size() == 6);
+    for (const auto& p : mc.doc.pieces) CHECK(gh::piece_node(p) == "^Left Front Wheel");
+    // the whole kit fits in one model and the picker scrolls to the end of the list
+    mc.reset(gh::starter_model());
+    for (int i = 0; i < int(gh::ready_parts().size()); ++i) mc.add_ready(i);
+    CHECK(mc.doc.pieces.size() < 400);
+}
+
+TEST(modeler_remodel_official_car) {
+    gh::AssetPack pack;
+    if (!pack.open(assets_dir()) || !pack.exists("cars/Mustang/Mustang.gltf")) { std::puts("skip: no assets"); return; }
+    gh::Model orig;
+    std::string err;
+    CHECK(gh::load_original_model(pack, "cars/Mustang/Mustang.gltf", orig, err));
+    gh::ModelDoc doc;
+    CHECK(gh::model_from_car(pack, "Mustang", doc, err, false));
+    CHECK(doc.source_car == "Mustang" && doc.images && doc.images->size() == doc.texture_files.size() && !doc.texture_files.empty());
+    // one piece per draw part, every node kept exactly (tab signs and & included), same triangles in the same places
+    CHECK(doc.pieces.size() == orig.parts.size());
+    std::set<std::string> nodes_before, nodes_doc;
+    for (const auto& p : orig.parts) nodes_before.insert(p.node);
+    for (const auto& p : doc.pieces) nodes_doc.insert(gh::piece_node(p));
+    CHECK(nodes_before == nodes_doc && nodes_doc.count("$ldoor&") && nodes_doc.count("model"));
+    CHECK(gh::model_triangles(doc) == orig.vertices.size() / 3 - [&] {  // spare pieces count, hidden ones don't
+        size_t n = 0;
+        for (const auto& p : doc.pieces) n += p.hidden ? p.mesh.size() / 3 : 0;
+        return n;
+    }());
+    const gh::ImportedModel im = gh::to_imported(doc);
+    size_t corners = 0;
+    for (const auto& m : im.meshes) corners += m.verts.size();
+    CHECK(corners == orig.vertices.size());
+    {   // the hood comes out where it was
+        const gh::MPiece* hood = nullptr;
+        for (const auto& p : doc.pieces) if (gh::piece_node(p) == "$hood") hood = &p;
+        CHECK(hood != nullptr);
+        if (hood) {
+            const auto t = gh::piece_triangles(*hood)[0];
+            const gh::DrawPart* dp = nullptr;
+            for (const auto& p : orig.parts) if (p.node == "$hood") dp = &p;
+            CHECK(dp && t.size() == dp->count);
+            float worst = 0;
+            for (size_t i = 0; dp && i < t.size(); ++i)
+                for (int k = 0; k < 3; ++k) worst = std::max(worst, std::abs(t[i].pos[k] - orig.vertices[dp->first + i].pos[k]));
+            CHECK(worst < 0.01f);
+        }
+    }
+    // the file keeps it all
+    gh::ModelDoc back;
+    CHECK(gh::model_from_json(gh::model_to_json(doc), back, err));
+    CHECK(back.pieces.size() == doc.pieces.size() && back.source_car == "Mustang" && back.texture_files == doc.texture_files);
+    CHECK(back.pieces[3].mesh.size() == doc.pieces[3].mesh.size() && gh::piece_node(back.pieces[3]) == gh::piece_node(doc.pieces[3]));
+    gh::load_model_images(pack, back, false);
+    CHECK(back.images && back.images->size() == doc.images->size() && !(*back.images)[0].rgba.empty());
+
+    gh::ModelCreator mc;
+    mc.reset(doc);
+    int hood = -1;
+    for (int i = 0; i < int(mc.doc.pieces.size()); ++i) if (gh::piece_node(mc.doc.pieces[size_t(i)]) == "$hood") hood = i;
+    CHECK(hood >= 0);
+    if (hood < 0) return;
+    // Detail: 4 triangles each step, the rim stays put (closed seams), the inside bends out
+    mc.select(hood);
+    const size_t before = gh::model_triangles(mc.doc);
+    const size_t hood_tris = mc.doc.pieces[size_t(hood)].mesh.size() / 3;
+    mc.set_detail(2);
+    CHECK(gh::model_triangles(mc.doc) == before + hood_tris * 15);
+    {
+        auto rim = [](const std::vector<gh::Vertex>& v) {
+            std::map<std::pair<std::array<int, 3>, std::array<int, 3>>, int> uses;
+            auto k = [](const gh::Vertex& x) { return std::array<int, 3>{int(std::lround(x.pos[0] * 16)), int(std::lround(x.pos[1] * 16)), int(std::lround(x.pos[2] * 16))}; };
+            for (size_t t = 0; t + 2 < v.size(); t += 3)
+                for (int e = 0; e < 3; ++e) {
+                    auto a = k(v[t + size_t(e)]), b = k(v[t + size_t((e + 1) % 3)]);
+                    if (b < a) std::swap(a, b);
+                    ++uses[{a, b}];
+                }
+            gh::Vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f};
+            for (const auto& x : v) {
+                lo = {std::min(lo.x, x.pos[0]), std::min(lo.y, x.pos[1]), std::min(lo.z, x.pos[2])};
+                hi = {std::max(hi.x, x.pos[0]), std::max(hi.y, x.pos[1]), std::max(hi.z, x.pos[2])};
+            }
+            return std::pair{lo, hi};
+        };
+        const auto a = rim(gh::piece_triangles(doc.pieces[size_t(hood)])[0]);
+        const auto b = rim(gh::piece_triangles(mc.doc.pieces[size_t(hood)])[0]);
+        CHECK(gh::length(a.first - b.first) < 1.5f && gh::length(a.second - b.second) < 1.5f);  // same outline
+    }
+    // A new shell given the hood's part joins it: same node, wears its picture, the original is left out
+    mc.add(gh::Shape::shell);
+    const int shell = mc.selected;
+    mc.set_part("hood");
+    CHECK(gh::piece_node(mc.doc.pieces[size_t(shell)]) == "$hood" && mc.doc.pieces[size_t(hood)].hidden);
+    const gh::ImportedModel im2 = gh::to_imported(mc.doc);
+    int hood_meshes = 0;
+    for (const auto& m : im2.meshes)
+        if (m.name == "$hood") {
+            ++hood_meshes;
+            const auto& mat = im2.materials[size_t(m.material)];
+            CHECK(mat.paint == mc.doc.pieces[size_t(hood)].paint);
+            for (const auto& v : m.verts) CHECK(std::isfinite(v.uv[0]) && std::isfinite(v.uv[1]));
+        }
+    CHECK(hood_meshes >= 1);
+    CHECK(im2.pivots.count("$hood") == 1);
+    // keep it again
+    mc.select(hood);
+    mc.set_hidden(false);
+    CHECK(!mc.doc.pieces[size_t(hood)].hidden);
+    // original pieces keep their part and can't be saved as ready parts
+    mc.set_part("bonnet");
+    CHECK(gh::piece_node(mc.doc.pieces[size_t(hood)]) == "$hood");
+
+    // Written as the Enhanced model: loads in place of the official one only while remodels are on
+    const auto dir = std::filesystem::temp_directory_path() / "gh_remodel";
+    std::filesystem::remove_all(dir);
+    size_t tris = 0;
+    CHECK(gh::write_remodel(mc.doc, pack, gh::u8str(dir), err, &tris));
+    CHECK(tris == gh::model_triangles(mc.doc));
+    gh::AssetPack custom;
+    custom.open(gh::u8str(dir));
+    CHECK(custom.exists("hd/cars/Mustang/Mustang.gltf") && custom.exists("hd/cars/Mustang/car.json"));
+    gh::Model shown;
+    CHECK(gh::load_model(pack, "cars/Mustang/Mustang.gltf", shown, err) && shown.vertices.size() == orig.vertices.size());
+    gh::set_remodel_pack(&custom);
+    CHECK(gh::load_model(pack, "cars/Mustang/Mustang.gltf", shown, err));
+    CHECK(shown.vertices.size() / 3 == tris);
+    std::set<std::string> nodes_after;
+    bool open_hidden = false;
+    for (const auto& p : shown.parts) { nodes_after.insert(p.node); open_hidden |= p.open_state; }
+    CHECK(nodes_after == nodes_before && open_hidden);
+    int images = 0;
+    for (const auto& t : shown.textures) images += !t.rgba.empty();
+    CHECK(images == int(doc.texture_files.size()));  // each picture written once
+    gh::set_remodel_pack(nullptr);
+    CHECK(gh::load_model(pack, "cars/Mustang/Mustang.gltf", shown, err) && shown.vertices.size() == orig.vertices.size());
+    std::filesystem::remove_all(dir);
+}
+
+TEST(modeler_price_and_bolt_suggestions) {
+    CHECK((gh::part_words("Left Front Wheels") == std::vector<std::string>{"wheel"}));
+    CHECK((gh::part_words("Front Right Fender") == std::vector<std::string>{"fender"}));
+    gh::AssetPack pack;
+    if (!pack.open(assets_dir()) || !pack.exists("cars/Mustang/car.json")) { std::puts("skip: no assets"); return; }
+    const gh::OfficialStats st = gh::official_stats(pack);
+    CHECK(st.cars == 13 && st.min_bolts > 0 && st.max_bolts >= st.median_bolts && st.median_bolts >= st.min_bolts);
+    const auto wheel = gh::suggest_part(st, "Left Front Wheel", 3);
+    CHECK(wheel.matched && wheel.bolts >= 3 && wheel.cost_max >= wheel.cost_min && wheel.cost_max > 0);
+    const auto hood = gh::suggest_part(st, "Hood", 2);
+    CHECK(hood.matched && hood.cost_max > 0);
+    const auto odd = gh::suggest_part(st, "Flux Capacitor", 1);
+    CHECK(!odd.matched && odd.cost_max > 0);  // the engine tab's usual part
+    // bolts sit on the outward face: a door on the left side gets them on its left face, a wheel a ring
+    const gh::Vec3 carlo{-160, -41, -60}, carhi{160, 40, 60};
+    for (const auto& b : gh::suggest_bolts(4, {-20, -10, 50}, {40, 20, 58}, carlo, carhi, 2, false)) CHECK(std::abs(b.z - 58.5f) < 0.01f);
+    const auto ring = gh::suggest_bolts(5, {-100, -41, 50}, {-52, 7, 60}, carlo, carhi, 3, true);
+    CHECK(ring.size() == 5);
+    for (const auto& b : ring) CHECK(std::abs(b.z - 60.5f) < 0.01f && std::abs(std::hypot(b.x + 76, b.y + 17) - 48 * 0.18f) < 0.01f);
+    for (const auto& b : gh::suggest_bolts(3, {-10, 0, -10}, {10, 10, 10}, carlo, carhi, 1, false)) CHECK(std::abs(b.y - 10.5f) < 0.01f);
+    // MAKE CAR with the suggestions: every part priced and bolted, the report compares with the official cars
+    const auto dir = std::filesystem::temp_directory_path() / "gh_suggest";
+    std::filesystem::remove_all(dir);
+    std::string err, report;
+    CHECK(gh::write_model_car(gh::starter_model(), gh::u8str(dir), "sug", 1004, err, &st, &report));
+    CHECK(report.find("bolts") != std::string::npos && report.find("official cars") != std::string::npos);
+    gh::AssetPack made;
+    made.open(gh::u8str(dir));
+    gh::CarDef def;
+    CHECK(gh::load_cardef(made, "sug", def, err));
+    int bolted = 0;
+    for (const auto& p : def.parts) { CHECK(p.cost_max > 0); bolted += !p.bolts.empty(); }
+    CHECK(bolted >= 4);  // the wheels at least (many official parts have no bolts of their own)
+    std::filesystem::remove_all(dir);
+}
+
+TEST(modeler_trims) {
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    const size_t all = mc.doc.pieces.size();
+    mc.add_trim();  // "Trim 1", shown, its name typed next
+    CHECK(mc.doc.trims.size() == 1 && mc.doc.trim == 0 && mc.typing());
+    mc.type("Regular");
+    mc.commit_typing();
+    CHECK(mc.doc.trims[0] == "Regular");
+    // a police version: the regular one plus a light bar
+    mc.add_trim();
+    mc.type("Police");
+    mc.commit_typing();
+    CHECK(mc.doc.trim == 1 && mc.doc.trims[1] == "Police");
+    mc.add(gh::Shape::box);
+    mc.set_name("Light Bar");
+    mc.select(int(mc.doc.pieces.size()) - 1);
+    mc.doc.trim = 0;  // in the regular one it doesn't belong
+    mc.set_in_trim(false);
+    CHECK(!gh::in_trim(mc.doc.pieces.back(), mc.doc, 0) && gh::in_trim(mc.doc.pieces.back(), mc.doc, 1));
+    CHECK(gh::doc_for_trim(mc.doc, 0).pieces.size() == all && gh::doc_for_trim(mc.doc, 1).pieces.size() == all + 1);
+    CHECK(gh::doc_for_trim(mc.doc, 1).name == mc.doc.name + " Police");
+    // the regular one shows without it
+    const gh::Model shown = gh::build_model(mc.doc, false);
+    bool bar = false;
+    for (const auto& p : shown.parts) bar |= p.node == "$Light Bar";
+    CHECK(!bar);
+    // renaming a trim follows into the pieces; the file keeps it all
+    mc.doc.trim = 1;
+    mc.rename_trim("Cop");
+    CHECK(mc.doc.pieces.back().only == std::vector<std::string>{"Cop"});
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err));
+    CHECK(back.trims == mc.doc.trims && back.pieces.back().only == mc.doc.pieces.back().only && back.trim_cars.size() == 2);
+    // each trim makes its own car
+    const auto dir = std::filesystem::temp_directory_path() / "gh_trims";
+    std::filesystem::remove_all(dir);
+    for (int t = 0; t < 2; ++t) {
+        gh::ModelDoc d = gh::doc_for_trim(mc.doc, t);
+        CHECK(gh::write_model_car(d, gh::u8str(dir), t ? "cop" : "regular", 1010 + t, err));
+    }
+    gh::AssetPack made;
+    made.open(gh::u8str(dir));
+    gh::CarDef reg, cop;
+    CHECK(gh::load_cardef(made, "regular", reg, err) && gh::load_cardef(made, "cop", cop, err));
+    CHECK(cop.parts.size() == reg.parts.size() + 1);
+    std::filesystem::remove_all(dir);
+    // taking the trim away puts the piece in every trim that's left; next_trim cycles back to every piece
+    mc.remove_trim();
+    CHECK(mc.doc.trims.size() == 1 && mc.doc.pieces.back().only.empty() && mc.doc.trim == -1);
+    mc.next_trim();
+    CHECK(mc.doc.trim == 0);
+    mc.next_trim();
+    CHECK(mc.doc.trim == -1);
+    CHECK(mc.undo() && mc.doc.trims.size() == 2);
+}

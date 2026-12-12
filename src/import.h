@@ -19,6 +19,7 @@ struct ImportMaterial {
     float color[4] = {0.7f, 0.7f, 0.7f, 1};
     Image image;          // empty = no texture
     bool paint = false;   // the player's paint colour (MultiMatPaint in the original)
+    std::string image_key;  // materials with the same key share one picture file (written once)
 };
 struct ImportMesh {       // one piece of the model with one material; several may share a name
     std::string name;
@@ -30,6 +31,7 @@ struct ImportedModel {
     std::vector<ImportMesh> meshes;
     std::vector<std::pair<std::string, Vec3>> bolts;  // "bolt..." objects: the piece they are linked to, and where
     std::map<std::string, Vec3> axes;                 // a piece's own z axis (spinning engine parts turn about it)
+    std::map<std::string, Vec3> pivots;               // a piece's own origin (default: the middle of its box)
     bool game_units = false;  // already in the game's size and axes (3ds from SpecEd); otherwise fitted to size
 };
 
@@ -69,6 +71,10 @@ SpecFile spec_from_model(const ImportedModel& m, const std::string& name);
 // Writes the car folder: <folder>.gltf + .bin, texNN.png, car.json. Bolts go to the parts whose piece they link to.
 bool write_imported_car(const ImportedModel& m, const SpecFile& spec, int id, const std::string& custom_root,
                         const std::string& folder, std::string& error);
+
+// Just the model: <dir>/<folder>.gltf + .bin and texNN.png (one node per piece name).
+bool write_car_model(const ImportedModel& m, const std::string& dir, const std::string& folder,
+                     const std::string& scene_name, std::string& error);
 
 // Files in dir that can be imported (.spec, .3ds, .gltf, .glb, .obj), sorted; a .3ds named by a .spec beside it
 // is left out (importing the .spec brings it in).
