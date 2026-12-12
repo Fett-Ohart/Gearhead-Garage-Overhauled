@@ -160,7 +160,7 @@ def toyota_prius():
     axf, axr, R = 86, -87, 19.5
     a1 = axf - R - ARCH
     m, g, d, shl, parts, prof = two_box(
-        "2004 Toyota Prius", L=L, W=W, axf=axf, axr=axr, R=R, tw=12, ys=ys, yb=yb, yr=yr, xa=86, xrf=8, xrr=-24,
+        "2004 Toyota Prius", L=L, W=W, axf=axf, axr=axr, R=R, tw=12, ys=ys, yb=yb, yr=yr, xa=86, xrf=8, xrr=-38,
         xc=-136, doors=[("Front Door", -12, a1), ("Rear Door", axr + R + ARCH, -12)], rwd=False, kind="car",
         eng_dx=6, cab_x=-6, hood_rise=1.6, hood_crown=6, pillar=BLACK, seat_dy=19, seat_z=24, body_line=(yb - 14, yb - 5),
         belt_rise=8, nose_drop=14, hood_curve=1.2, tail_drop=1.5, nose_r=18, nose_flat=0.32, tail_r=8, tail_flat=0.6,
@@ -179,9 +179,9 @@ def toyota_prius():
     m.span("Tail Spoiler Lip", "Box", x0 - 4, x0 + 6, ytr + 0.5, ytr + 2.5, -(hw - 10), hw - 10, paint=True, edge=0.9, steps=1,
            smooth=True)
     back(m, prof, "Tail Light", 30, 52, ytr - 10, ytr + 1, proud=1.0, color=RED, finish=LIGHT)
-    back(m, prof, "Lower Rear Glass", -26, 26, ytr - 9, ytr - 1, proud=0.9, depth=1.6, pair=False, color=GLASS, finish=GLASSF)
+    back(m, prof, "Lower Rear Glass", -30, 30, ytr - 15, ytr - 0.5, proud=1.1, depth=1.6, pair=False, color=GLASS, finish=GLASSF)
     bumper_shell(m, "Rear Bumper", prof, ys - 1, ys + 20, front=False, depth=4.5, wrap=8, paint=True)
-    g.update(rollbar=None, cb=(-24 + 10, surface_y(m, ["Roof"], -14, 0) - 0.3, 0))
+    g.update(rollbar=None, cb=(-38 + 10, surface_y(m, ["Roof"], -28, 0) - 0.3, 0))
     return finish_car(m, g, d, shell=shl,
                       parts={**parts, "Front Lower Grille": "Front Bumper", "Tail Spoiler Lip": "Liftgate",
                              "Lower Rear Glass": "Liftgate"})
