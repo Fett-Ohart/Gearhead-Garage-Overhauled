@@ -1,3 +1,4 @@
+#include "bay.h"
 #include "dialog.h"
 #include "workshop.h"
 #include "gamemenu.h"
@@ -90,4 +91,39 @@ TEST(condition_colours_colour_blind_and_dialog_tick) {
     d.mouse_up(r.x + 2, r.y + 2);
     CHECK(!d.skip());
     CHECK(d.buttons()[0].rect.y > r.y + r.h);  // the tick line sits above the buttons
+}
+
+TEST(workshop_bay_room_and_setting) {
+    auto s = gh::Settings::parse("workshop = grey\n");
+    CHECK(s.workshop == "grey" && !s.workshop_bay());
+    CHECK(gh::Settings::parse(s.to_text()).workshop == "grey");
+    s.workshop = "bay";
+    CHECK(s.workshop_bay());
+    s.original_game = true;
+    CHECK(!s.workshop_bay());
+    gh::GameMenu m;
+    CHECK(m.value_text("bay", s) == "Bay" && m.change("bay", 1, s) == "bay" && s.workshop == "grey");
+    gh::Model bay = gh::make_bay({-160, -36, -70}, {160, 60, 70}, -36);
+    CHECK(!bay.parts.empty() && bay.textures.size() == 4);
+    CHECK(std::fabs(bay.min.y + 36) < 0.01f && bay.max.x > 160 + 64 && bay.min.z < -70 - 64);
+    for (const auto& p : bay.parts) CHECK(p.first + p.count <= bay.vertices.size() && p.node.rfind("bay:", 0) == 0);
+    std::vector<std::string> hide;
+    gh::bay_hidden(bay, {0, 50, 0}, hide);
+    CHECK(hide.empty());  // inside the room: everything shows
+    gh::bay_hidden(bay, {bay.max.x + 100, 50, 0}, hide);
+    bool back = false, front = false;
+    for (const auto& h : hide) { back |= h.rfind("bay:back:", 0) == 0; front |= h.rfind("bay:front:", 0) == 0; }
+    CHECK(back && !front);
+    // the floor goes under the fitted wheels, not under taller spare wheels that are not on
+    gh::Model car;
+    auto tri = [&](const std::string& node, float y) {
+        gh::DrawPart p; p.node = node; p.first = uint32_t(car.vertices.size()); p.count = 3;
+        for (int i = 0; i < 3; ++i) { gh::Vertex v{}; v.pos[1] = y + i; car.vertices.push_back(v); }
+        car.parts.push_back(p);
+    };
+    tri("^flwheel", -30); tri("^flmwhl", -60); tri("#block", -10);
+    auto shown = [](const std::string& n) { return n != "^flmwhl"; };
+    CHECK(std::fabs(gh::bay_floor(car, shown, 0) + 30) < 0.01f);
+    auto none = [](const std::string& n) { return n == "#block"; };
+    CHECK(std::fabs(gh::bay_floor(car, none, 0) + 30) < 0.01f);
 }

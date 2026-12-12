@@ -52,6 +52,7 @@
 #include "render3d.h"
 #include "scene.h"
 #include "logfile.h"
+#include "bay.h"
 #include "settings.h"
 #include "u8path.h"
 #include "ui.h"
@@ -301,6 +302,12 @@ int main(int argc, char** argv) {
     gh::CarDef car_def;
     std::unique_ptr<gh::Auto> car_state;
     std::vector<std::string> car_hidden;
+    // Workshop bay (Enhanced, Workshop setting "bay"): rebuilt when the car or its floor height changes.
+    std::shared_ptr<gh::GpuModel> bay_gpu;
+    gh::Model bay_model;
+    const gh::GpuModel* bay_car = nullptr;
+    float bay_floor_y = 0;
+    std::vector<std::string> bay_hide, bay_car_hidden;
     std::map<std::string, std::array<float, 4>> cond_tints;  // Show Condition colours by mesh node
     // Parts not drawn: those not fitted, and on the Engine / Body / Running Gear tabs, the other regions' parts.
     auto refresh_hidden = [&]() {
@@ -3866,6 +3873,27 @@ int main(int argc, char** argv) {
                 if (editor.selected >= 0) editor_tints[editor.def().parts[size_t(editor.selected)].mesh] = {1.0f, 0.55f, 0.1f, 1};
                 items[0].tints = &editor_tints;
                 items[0].hidden_nodes = &editor_hidden;
+            }
+            if (ui.current_name() == "workshop" && settings.workshop_bay() && r3d.ok()) {
+                if (bay_car != car_gpu.get() || bay_car_hidden != car_hidden || !bay_gpu) {
+                    const bool have_state = car_state != nullptr;
+                    float fy = gh::bay_floor(car, [&](const std::string& node) {
+                        return !have_state || std::find(car_hidden.begin(), car_hidden.end(), node) == car_hidden.end();
+                    }, car.min.y);
+                    if (!bay_gpu || bay_car != car_gpu.get() || std::fabs(fy - bay_floor_y) > 0.5f) {
+                        bay_floor_y = fy;
+                        bay_model = gh::make_bay(car.min, car.max, fy);
+                        bay_gpu = r3d.upload(bay_model);
+                    }
+                    bay_car = car_gpu.get();
+                    bay_car_hidden = car_hidden;
+                }
+                if (bay_gpu) {
+                    gh::bay_hidden(bay_model, cam.eye(), bay_hide);
+                    items.emplace_back();
+                    items.back().model = bay_gpu;
+                    items.back().hidden_nodes = &bay_hide;
+                }
             }
             if (scene_gpu) {
                 items.emplace_back();

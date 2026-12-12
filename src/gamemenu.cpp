@@ -41,8 +41,8 @@ struct Line {
 };
 const Line kLines[] = {
     {nullptr, "Display"}, {"size", "Window Size"}, {"screen", "Screen"}, {"scale", "Scaling"}, {"vsync", "VSync"}, {"fps", "Frame Cap"},
+    {"art", "Artwork"},   {"bay", "Workshop"},
     {nullptr, "Sound"},   {"sound", "Sound Effects"}, {"music", "Music"},
-    {nullptr, "Art"},     {"art", "Artwork"},
     {nullptr, "Game"},    {"game", "Game"}, {"changes", "Changes List"}, {"keys", "Keys"}, {"away", "Pause When Away"},
     {"text", "Small Text"}, {"colours", "Condition Colours"}, {"ask", "Ask Again"},
 };
@@ -225,6 +225,7 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "sound") return std::to_string(s.sound_volume);
     if (row == "music") return std::to_string(s.music_volume);
     if (row == "art") return s.art == "original" ? "Original" : "Upscaled";
+    if (row == "bay") return s.workshop == "grey" ? "Classic Grey" : "Bay";
     if (row == "game") return s.original_game ? "Original" : "Enhanced";
     if (row == "changes") return "View";
     if (row == "keys") return "Change";
@@ -286,6 +287,8 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
         v = nv;
     } else if (row == "art") {
         s.art = s.art == "original" ? "upscaled" : "original";
+    } else if (row == "bay") {
+        s.workshop = s.workshop == "grey" ? "bay" : "grey";
     } else if (row == "game") {
         s.original_game = !s.original_game;
     } else if (row == "away") {
