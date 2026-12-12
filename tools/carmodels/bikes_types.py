@@ -795,3 +795,415 @@ def tourer(name, engine, s, *, motor="boxer", trunk=True, screen_h=18):
             ("Heated Grips", "attach", ["Handlebars"]), ("Sport Exhaust", "attach", ["Exhaust Headers"])]
     return finish_rules(m, swaps, deps, custom, bolts={"Saddlebags": 4, "Trunk": 4, "Side Fairings": 6, "Oil Pan": 8, "Lower Fairings": 4,
                                                                   "Rear Fender": 4, "Final Drive": 4})
+
+
+# ------------------------------------------------------------------------------------------------------------------
+# Scooters and step-throughs (Vespa, Ruckus, Super Cub)
+
+def _wheel_at(m, name, x, y, z, R, w, n, rim=ALLOY, tread_knobby=False, wheel_part=None, tyre_part=None):
+    from bikekit import TREAD, PLAIN
+    m.add(f"{name} Rim", "Wheel", (x, y, z), (2 * R, 2 * R, w), rim, region=GEAR, spokes=n, tyre=2, part=wheel_part)
+    m.add(f"{name} Rubber", "Wheel", (x, y, z), (2 * R, 2 * R, w), TYRE, region=GEAR, spokes=n, tyre=1,
+          finish=TREAD if tread_knobby else PLAIN, part=tyre_part)
+
+
+def _fender_at(m, name, x, y, r, w, a0, a1, z, thick=1.6, gap=1.6, paint=True, color=PAINT, part=None, n=16):
+    ro, ri = r + gap + thick, r + gap
+    pts = [(x + ro * math.cos(math.radians(a0 + (a1 - a0) * i / n)), y + ro * math.sin(math.radians(a0 + (a1 - a0) * i / n)))
+           for i in range(n + 1)]
+    pts += [(x + ri * math.cos(math.radians(a0 + (a1 - a0) * i / n)), y + ri * math.sin(math.radians(a0 + (a1 - a0) * i / n)))
+            for i in range(n, -1, -1)]
+    kw = dict(paint=paint, smooth=True, region=BODY, color=color)
+    if part:
+        kw["part"] = part
+    m.outline(name, pts[::-1], z - w / 2, z + w / 2, **kw)
+
+
+def _swing_engine(m, s, cowl_color=BLACK, cylinder_fins=False):
+    """A scooter's swing-arm engine: crankcase low in front of the rear wheel, the cylinder lying forward, the CVT
+    case on the left reaching back to the axle, carb and air box above, muffler on the right."""
+    ex, ey = s["crank"]
+    ax, ay = s["axr"], s["yr"]
+    m.add("Crankcase Body", "Ball", (ex, ey, -1), (16, 13, 13), SILVER, region=ENGINE, special=1, smooth=True, part="Crankcase")
+    m.add("CVT Case", "Ball", ((ex + ax) / 2 - 2, ay, 7), (ex - ax + 14, 12, 4.5), SILVER, region=ENGINE, smooth=True,
+          part="CVT Cover")
+    if cylinder_fins:
+        for k in range(6):
+            m.add(f"Barrel Fin {k + 1}", "Round", (ex + 9 + k * 1.8, ey - 2, 0), (11, 0.8, 11), SILVER, region=ENGINE,
+                  rot=(0, 0, 90), smooth=True, part="Cylinder")
+    m.add("Barrel Core", "Round", (ex + 13, ey - 2, 0), (8.5, 12, 8.5), DARK if cylinder_fins else SILVER, region=ENGINE,
+          rot=(0, 0, 90), smooth=True, part="Cylinder")
+    m.add("Head Core", "Box", (ex + 21, ey - 2, 0), (5, 10, 10), SILVER, region=ENGINE, edge=1.2, part="Cylinder Head")
+    m.add("Valve Cover", "Box", (ex + 24.5, ey - 2, 0), (2.4, 8, 8), DARK, region=ENGINE, edge=0.8)
+    m.add("Spark Plug", "Round", (ex + 21, ey + 4, 0), (1.5, 3, 1.5), WHITE, region=ENGINE, part="Spark Plugs")
+    m.add("Fan Shroud", "Ball", (ex + 10, ey + 1, -7.5), (18, 12, 4), cowl_color, region=ENGINE, smooth=True, part="Engine Cowl")
+    m.add("Carburetor Body", "Round", (ex + 6, ey + 9, 0), (4.5, 6, 4.5), ALLOY, region=ENGINE, rot=(0, 0, 70), smooth=True,
+          part="Carburetor")
+    m.add("Air Box", "Box", (ax + 12, ay + 12, 6), (18, 7, 6), BLACK, region=ENGINE, edge=1.5, part="Air Cleaner")
+    m.tube("Intake Boot", [(ex + 4, ey + 11, 0), (ax + 20, ay + 12, 4)], 2.6, BLACK, region=ENGINE, part="Air Cleaner")
+    m.add("Starter Motor", "Round", (ex - 2, ey + 8, -3), (4, 8, 4), DARK, region=ENGINE, special=2, rot=(90, 0, 0), smooth=True)
+    m.add("Oil Filter", "Round", (ex + 2, ey - 6, -6), (3.5, 4, 3.5), (0.25, 0.25, 0.27), region=ENGINE, rot=(90, 0, 0), smooth=True)
+    m.tube("Header Pipe", [(ex + 22, ey - 6, -1), (ex + 18, ey - 9, -4), (ex, ey - 8, -8), (ax + 12, ay - 3, -10)], 2.6, SILVER,
+           region=ENGINE, part="Exhaust Headers")
+    m.add("Muffler Can", "Round", (ax + 2, ay - 1, -11), (7, 22, 7), SILVER, region=ENGINE, rot=(0, 0, 82), smooth=True,
+          part="Muffler")
+    m.tube("Shock Body", [(ax + 2, ay + 4, -7), (ax + 10, ay + 22, -7)], 2.6, BLACK, region=GEAR, part="Rear Shocks")
+    m.tube("Shock Spring", [(ax + 4, ay + 8, -7), (ax + 8, ay + 18, -7)], 4.0, RED if s.get("red_spring") else CHROME, region=GEAR,
+           part="Rear Shocks")
+    m.add("Rear Axle", "Round", (ax, ay, 0), (2, s["wr"] + 6, 2), CHROME, region=GEAR, rot=(90, 0, 0), part="Rear Wheel")
+    m.add("Rear Brake Drum", "Round", (ax, ay, -(s["wr"] / 2 + 1)), (s["Rr"] * 0.9, 2.5, s["Rr"] * 0.9), ALLOY, region=GEAR,
+          rot=(90, 0, 0), smooth=True, part="Rear Brake")
+
+
+def scooter(name, engine, s, *, style="vespa"):
+    """style vespa: steel body panels hide the engine; ruckus: bare frame, fat tyres; cub: step-through underbone
+    with a horizontal single, chain and swingarm."""
+    m = BikeModel(name, engine)
+    hx, hy = s["head"]
+    sx, sy = s["seat"]
+    ex, ey = s["crank"]
+    ax, ay = s["axr"], s["yr"]
+    c = s["frame_color"]
+    first = len(m.pieces)
+    m.add("Steering Head", "Round", (hx - 2, hy - 6, 0), (6, 14, 6), c, region=GEAR, rot=(0, 0, -s["rake"]), smooth=True)
+    floor_y = s.get("floor", G + 18)
+    if style == "ruckus":  # bare tube frame: a loop down to the floor rails, up to the seat, out to the back
+        m.tube_pair("Floor Rail", [(hx - 3, hy - 10, 2), (hx - 10, floor_y + 2, 9), (sx + 14, floor_y, 10), (sx + 4, sy - 4, 8),
+                                   (ax - 6, sy - 2, 6)], 3.0, color=c)
+        m.tube("Front Loop", [(hx - 2, hy - 2, 0), (hx - 12, hy + 2, 0), (sx + 10, sy + 2, 0)], 3.0, c)
+        m.tube_pair("Seat Post", [(sx + 10, sy + 1, 0.5), (sx + 4, sy - 4, 8)], 2.4, color=c)
+    else:  # spine down through the step-through and back up under the seat (hidden by bodywork on a Vespa)
+        m.tube("Spine", [(hx - 2, hy - 10, 0), (hx - 10, floor_y + 6, 0), (sx + 18, floor_y + 2, 0), (sx + 4, sy - 10, 0),
+                         (ax - 4, sy - 6, 0)], 5.5 if style == "cub" else 4.0, c)
+        m.tube_pair("Seat Rail", [(sx + 8, sy - 8, 3), (ax - 4, sy - 4, 4)], 2.2, color=c)
+    fix(m, [p["name"] for p in m.pieces[first:]])
+    n_f, n_r = s["spokes"]
+    rim = s.get("rim", ALLOY if n_f <= 8 else CHROME)
+    wheel(m, s, "Front", color=rim)
+    wheel(m, s, "Rear", color=rim)
+    fork(m, s, color=s.get("fork_color", GREY))
+    if s["front_brake"] == "disc":
+        d = s["Rf"] * 1.2
+        m.add("Front Brake Disc", "Wheel", (s["axf"], s["yf"], s["wf"] / 2 + 1.2), (d, d, 0.8), SILVER, region=GEAR, spokes=6)
+        m.add("Front Brake Caliper", "Box", (s["axf"] - d * 0.36, s["yf"] + d * 0.32, s["wf"] / 2 + 2.8), (5, 7, 3), DARK,
+              region=GEAR, edge=1, rot=(0, 0, 40), part="Front Brake")
+    else:
+        m.add("Front Brake Drum", "Round", (s["axf"], s["yf"], s["wf"] / 2 + 1), (s["Rf"] * 0.75, 3, s["Rf"] * 0.75), ALLOY,
+              region=GEAR, rot=(90, 0, 0), smooth=True, part="Front Brake")
+    if style == "cub":  # horizontal single in the frame, chain in a case, swingarm, twin shocks
+        swingarm(m, s, color=BLACK)
+        twin_shocks(m, s, spring=BLACK)
+        chain(m, s, cover=True)
+        pegs(m, s)
+        kickstand(m, s)
+        m.add("Crankcase Body", "Ball", (ex, ey, 0), (20, 15, 13), SILVER, region=ENGINE, special=1, smooth=True, part="Crankcase")
+        m.add("Clutch Cover", "Round", (ex - 2, ey, -7), (12, 2, 12), SILVER, region=ENGINE, rot=(90, 0, 0), smooth=True)
+        m.add("Stator Cover", "Round", (ex + 2, ey, 7), (9, 2, 9), SILVER, region=ENGINE, rot=(90, 0, 0), smooth=True)
+        a = math.radians(12)
+        for k in range(6):
+            t = 8 + k * 1.8
+            m.add(f"Barrel Fin {k + 1}", "Round", (ex + math.cos(a) * t, ey + 2 + math.sin(a) * t, 0), (11, 0.8, 11), SILVER,
+                  region=ENGINE, rot=(0, 0, 78), smooth=True, part="Cylinder")
+        m.add("Barrel Core", "Round", (ex + math.cos(a) * 12, ey + 2 + math.sin(a) * 12, 0), (8, 12, 8), DARK, region=ENGINE,
+              rot=(0, 0, 78), smooth=True, part="Cylinder")
+        hdx, hdy = ex + math.cos(a) * 21, ey + 2 + math.sin(a) * 21
+        for k in range(3):
+            m.add(f"Head Fin {k + 1}", "Round", (hdx + k * 1.6, hdy + k * 0.35, 0), (12 - k, 0.8, 12 - k), SILVER, region=ENGINE,
+                  rot=(0, 0, 78), smooth=True, part="Cylinder Head")
+        m.add("Head Core", "Round", (hdx + 1.5, hdy + 0.3, 0), (8, 5, 8), SILVER, region=ENGINE, rot=(0, 0, 78), smooth=True,
+              part="Cylinder Head")
+        m.add("Valve Cover", "Round", (hdx + 1, hdy + 5, 0), (5, 2, 5), SILVER, region=ENGINE, smooth=True)
+        m.add("Spark Plug", "Round", (hdx, hdy - 4, -4), (1.4, 2.6, 1.4), WHITE, region=ENGINE, rot=(90, 0, 0), part="Spark Plugs")
+        m.add("Carburetor Body", "Round", (ex + 4, ey + 11, 0), (4, 5, 4), ALLOY, region=ENGINE, rot=(0, 0, 80), smooth=True,
+              part="Carburetor")
+        m.add("Air Box", "Box", (sx + 14, sy - 12, 0), (10, 9, 10), BLACK, region=ENGINE, edge=1.5, part="Air Cleaner")
+        m.tube("Intake Boot", [(ex + 1, ey + 12, 0), (sx + 18, sy - 14, 0)], 2.6, BLACK, region=ENGINE, part="Air Cleaner")
+        m.tube("Kick Lever", [(ex - 4, ey + 2, -8), (ex - 10, ey + 5, -10), (ex - 16, ey + 6, -10.5)], 1.4, CHROME, region=ENGINE,
+               special=2)
+        m.tube("Header Pipe", [(hdx + 2, hdy - 4, -1), (hdx, hdy - 8, -4), (ex, G + 8, -6), (ax + 10, G + 10, -8)], 2.6, CHROME,
+               region=ENGINE, part="Exhaust Headers")
+        m.add("Muffler Can", "Round", (ax + 2, G + 11, -8.5), (6, 22, 6), CHROME, region=ENGINE, rot=(0, 0, 86), smooth=True,
+              part="Muffler")
+        m.add("Oil Filter", "Round", (ex + 6, ey - 6, 5), (3, 3, 3), SILVER, region=ENGINE, smooth=True)
+    else:
+        _swing_engine(m, s, cowl_color=PAINT if style == "vespa" else BLACK, cylinder_fins=style == "ruckus")
+        m.tube("Center Stand Leg", [(ex - 4, G + 8, 7), (ex - 6, G + 1, 9), (ex - 6, G + 1, -9), (ex - 4, G + 8, -7)], 1.6, BLACK,
+               region=GEAR, part="Center Stand")
+    m.add("Ignition Coil", "Round", (sx + 18, sy - 14, 3), (3, 6, 3), BLACK, region=ENGINE, rot=(0, 0, 90), smooth=True)
+    m.add("Battery", "Box", (sx + 10, sy - 10, -3), (5, 6, 6), BLACK, region=ENGINE, edge=1)
+    m.add("Fuel Tank Body", "Box", (sx - 6, sy - 5, 0), (16, 5, 12), BLACK if style != "cub" else DARK, region=BODY, edge=1.5,
+          part="Fuel Tank")
+    # ---- body ----
+    if style == "vespa":
+        seat(m, s, style="dual")
+        for side, z in (("Left", 1), ("Right", -1)):
+            m.shell(f"{side} Side Cowl", (sx - 2, sy - 13, z * 9.5), [(-22, -10, 8, 3, 4, 0.85), (-10, -14, 11, 5.5, 6, 0.85),
+                                                                       (6, -14, 11, 6, 6.5, 0.85), (18, -10, 9, 4, 5, 0.85),
+                                                                       (22, -4, 6, 2, 3, 0.9)],
+                    paint=True, region=BODY, part="Body Panels")
+        m.shell("Tunnel Cover", ((hx - 10 + sx + 18) / 2, floor_y + 5, 0), [(-14, -3, 4, 5, 3, 0.8), (14, -3, 8, 5, 4, 0.8)],
+                paint=True, region=BODY, part="Body Panels")
+        m.shell("Leg Shield Panel", (hx - 8, (floor_y + hy - 6) / 2, 0), [(-4, -(hy - floor_y) / 2 + 2, (hy - floor_y) / 2 - 4, 16, 11, 0.55),
+                                                                         (0, -(hy - floor_y) / 2 + 1, (hy - floor_y) / 2 - 3, 17, 12, 0.55),
+                                                                         (3, -(hy - floor_y) / 2 + 2, (hy - floor_y) / 2 - 5, 15, 10, 0.6)],
+                paint=True, region=BODY, part="Leg Shield")
+        m.shell("Horn Grille Cover", (hx - 2, hy - 18, 0), [(-2, -5, 6, 4, 3, 0.8), (2, -4, 5, 3, 2, 0.8)], paint=True, region=BODY,
+                part="Horn Cover")
+        _fender_at(m, "Front Fender", s["axf"], s["yf"], s["Rf"], 9, 20, 165, 0, thick=1.6, gap=1.6)
+        m.add("Floor Mat", "Box", ((hx - 10 + sx + 18) / 2, floor_y, 0), (hx - sx - 28, 1.4, 24), BLACK, region=BODY, edge=0.6,
+              part="Floor Panel")
+        m.add("Radiator Core", "Box", (hx - 2, floor_y + 4, 0), (2, 8, 14), (0.15, 0.15, 0.16), region=ENGINE, edge=0.5, part="Radiator")
+        m.tube("Coolant Hose", [(hx - 3, floor_y + 2, -5), (ex + 22, ey + 2, -4)], 1.6, BLACK, region=ENGINE, part="Coolant Hoses")
+    elif style == "ruckus":
+        m.shell("Solo Pad", (sx + 2, sy + 1.5, 0), [(-10, -1.5, 2, 6, 6, 0.9), (0, -2, 2.5, 7, 7, 0.9), (10, -1.5, 2, 6, 5, 0.9)],
+                color=BLACK, region=BODY, part="Seat")
+        m.add("Floor Grate", "Box", (sx + 30, floor_y + 1, 0), (24, 1.2, 18), DARK, region=BODY, edge=0.4, part="Floor Panel")
+        m.shell("Nose Cowl", (hx - 4, hy - 12, 0), [(-6, -8, 6, 5, 4, 0.8), (2, -10, 7, 6, 5, 0.8), (6, -6, 4, 4, 3, 0.85)],
+                color=BLACK, region=BODY, part="Body Panels")
+        _fender_at(m, "Front Fender", s["axf"], s["yf"], s["Rf"], 10, 30, 150, 0, thick=1.4, gap=1.8, paint=False, color=BLACK)
+        _fender_at(m, "Rear Fender", ax, ay, s["Rr"], 10, 60, 150, 0, thick=1.4, gap=2.0, paint=False, color=BLACK)
+    else:  # cub
+        seat(m, s, style="solo")
+        m.shell("Leg Shield Panel", (hx - 9, (floor_y + hy - 8) / 2, 0), [(-3, -(hy - floor_y) / 2 + 4, (hy - floor_y) / 2 - 6, 14, 10, 0.6),
+                                                                         (2, -(hy - floor_y) / 2 + 4, (hy - floor_y) / 2 - 6, 15, 10, 0.6)],
+                color=WHITE, region=BODY, part="Leg Shield")
+        m.shell("Centre Cover", (sx + 16, sy - 10, 0), [(-12, -6, 6, 5, 4, 0.85), (0, -7, 6, 6, 5, 0.85), (12, -5, 6, 5, 4, 0.85)],
+                paint=True, region=BODY, part="Body Panels")
+        _fender_at(m, "Front Fender", s["axf"], s["yf"], s["Rf"], 7, 20, 160, 0, thick=1.4, gap=1.4)
+        _fender_at(m, "Rear Fender", ax, ay, s["Rr"], 8, 10, 175, 0, thick=1.4, gap=1.8)
+        m.add("Rack Plate", "Box", (ax + 2, sy + 1, 0), (20, 1.2, 12), BLACK, region=BODY, edge=0.4, part="Cargo Rack")
+        m.tube_pair("Rack Strut", [(ax + 8, sy, 6), (ax - 2, ay + 18, 6)], 1.2, color=BLACK, region=BODY, part="Cargo Rack")
+    # bars and headlight: a Vespa/Cub hides both in a painted headset; the Ruckus has a twin-lamp pod on the frame
+    ends = bars(m, s)
+    tx, ty = fork_point(s, 1.0)
+    if style == "ruckus":
+        m.add("Lamp Pod", "Box", (hx + 4, hy - 4, 0), (6, 6, 14), BLACK, region=BODY, edge=1, part="Headlight")
+        for side, z in (("Left", 1), ("Right", -1)):
+            m.add(f"{side} Lamp Lens", "Box", (hx + 7.2, hy - 4, z * 3.5), (0.6, 4, 5), WHITE, region=BODY, finish=LIGHT, edge=0.3,
+                  part="Headlight")
+            m.add(f"{side} Front Signal", "Ball", (hx + 4, hy - 9, z * 8), (3, 2.4, 2.4), AMBER, region=BODY, finish=LIGHT, smooth=True,
+                  part="Turn Signals")
+        m.add("Speedometer", "Round", (tx - 2, ty + 8, 0), (5, 2.5, 5), BLACK, region=BODY, rot=(0, 0, -25), smooth=True)
+    else:
+        m.shell("Headset Cover", (tx, ty + 6, 0), [(-6, -3, 3, 7, 5, 0.85), (0, -4, 4, 9, 6, 0.85), (6, -3, 2, 6, 4, 0.85)],
+                paint=True, region=BODY, part="Headset")
+        m.add("Headlight Lens", "Round", (tx + 6.5, ty + 6, 0), (6.5, 1, 6.5), WHITE, region=BODY, finish=LIGHT, rot=(0, 0, -90),
+              smooth=True, part="Headlight")
+        m.add("Speedometer", "Round", (tx - 3, ty + 9.5, 0), (5, 1.6, 5), BLACK, region=BODY, rot=(0, 0, -20), smooth=True)
+        for side, z in (("Left", 1), ("Right", -1)):
+            m.add(f"{side} Front Signal", "Ball", (tx + 4, ty + 6, z * 8), (3, 2.4, 2.4), AMBER, region=BODY, finish=LIGHT, smooth=True,
+                  part="Turn Signals")
+    grips = [(ends[0], ends[1], abs(ends[2])), (ends[0], ends[1], -abs(ends[2]))]
+    if s["front_brake"] == "disc":
+        master_cylinder(m, s, grips[1])
+    mirrors(m, s, grips)
+    tail(m, s, ax - 6 if style != "vespa" else sx - 26, sy - 2 if style != "cub" else sy + 2)
+    # ---- upgrades (scooter list) ----
+    m.add("Fly Screen Glass", "Box", (tx + 3, ty + 15, 0), (1, 14, 16), GLASS, region=BODY, finish=GLASSF, rot=(0, 0, 18), edge=0.6,
+          part="Windshield")
+    m.add("Sport Can", "Round", (ax + 2, (ay if style != "cub" else G + 11) + 1, -12), (6.5, 20, 6.5), (0.25, 0.25, 0.28),
+          region=ENGINE, rot=(0, 0, 80), smooth=True, part="Slip-on Exhaust")
+    m.add("Big Bore Barrel", "Round", (ex + (13 if style != "cub" else 11.7), ey + (-2 if style != "cub" else 4.5), 0),
+          (10, 12, 10), (0.80, 0.25, 0.20), region=ENGINE, rot=(0, 0, 90 if style != "cub" else 78), smooth=True, part="Big Bore Kit")
+    m.add("Pod Filter", "Round", (ex + 2, ey + 13, 4), (5, 6, 5), RED, region=ENGINE, rot=(0, 0, 60), smooth=True,
+          part="Performance Air Filter")
+    if style == "cub":
+        m.add("Basket Body", "Box", (tx + 9, ty - 6, 0), (10, 8, 14), (0.55, 0.56, 0.58), region=BODY, edge=0.6, part="Front Basket")
+        wheel(m, s, "Front", tyre_part="Knobby Front Tyre", tread="knobby", part="_k_f")
+        wheel(m, s, "Rear", tyre_part="Knobby Rear Tyre", tread="knobby", part="_k_r")
+        m.pieces = [p for p in m.pieces if p.get("part") not in ("_k_f", "_k_r")]
+        for p in m.pieces:
+            if p.get("part") in ("Knobby Front Tyre", "Knobby Rear Tyre"):
+                p["part"] = "Knobby Tyres"
+        extra = {"Front Basket", "Knobby Tyres"}
+    else:
+        for side, z in (("Left", 1), ("Right", -1)):
+            m.add(f"{side} Spotlight", "Round", (hx + 2, hy - 14, z * 14), (5, 3, 5), CHROME, region=BODY, rot=(0, 0, -90),
+                  smooth=True, part="Spotlights")
+            m.tube(f"{side} Crash Bar", [(sx + 14, sy - 22, z * 13), (sx + 2, sy - 20, z * 17), (sx - 16, sy - 18, z * 14)], 1.6,
+                   CHROME, region=BODY, part="Crash Bars")
+        m.add("Backrest Pad", "Box", (sx - 22, sy + 8, 0), (2.5, 9, 11), BLACK, region=BODY, rot=(0, 0, 10), edge=1, part="Backrest")
+        extra = {"Spotlights", "Crash Bars", "Backrest"}
+        if style == "ruckus":
+            mx_ = bars(m, s, style="ape", part="Ape Hangers")
+            m.add("Rack Plate", "Box", (ax + 2, sy + 4, 0), (18, 1.2, 12), BLACK, region=BODY, edge=0.4, part="Cargo Rack")
+            for p in m.pieces:
+                if p.get("part") == "Rear Shocks" and p["name"] == "Shock Body":
+                    pass
+            m.tube("Low Shock Body", [(ax + 2, ay + 4, -9.5), (ax + 12, ay + 18, -9.5)], 2.6, BLACK, region=GEAR, part="Lowered Shocks")
+            extra |= {"Ape Hangers", "Cargo Rack", "Lowered Shocks"}
+    custom = {"Windshield", "Slip-on Exhaust", "Big Bore Kit", "Performance Air Filter"} | extra
+    swaps = [("Muffler", ["Slip-on Exhaust"]), ("Cylinder", ["Big Bore Kit"]), ("Air Cleaner", ["Performance Air Filter"]),
+             ("Handlebars", ["Ape Hangers"]), ("Rear Shocks", ["Lowered Shocks"]), (["Front Tyre", "Rear Tyre"], ["Knobby Tyres"])]
+    deps = [("Crankcase", "remove", ["Body Panels", "CVT Cover", "Rear Shocks", "Lowered Shocks", "Center Stand", "Engine Cowl",
+                                     "Cylinder", "Big Bore Kit"]),
+            ("Big Bore Kit", "attach", ["Crankcase"]), ("Cylinder", "remove", ["Cylinder Head", "Engine Cowl"]),
+            ("Big Bore Kit", "remove", ["Cylinder Head", "Engine Cowl"]), ("Cylinder Head", "attach", ["Cylinder", "Big Bore Kit"]),
+            ("Air Cleaner", "remove", ["Body Panels"]), ("Fuel Tank", "remove", ["Seat", "Body Panels"]),
+            ("Rear Wheel", "remove", ["Muffler", "Slip-on Exhaust", "Rear Brake"]), ("Slip-on Exhaust", "attach", ["Exhaust Headers"]),
+            ("Leg Shield", "remove", ["Horn Cover", "Floor Panel", "Spotlights", "Front Basket"]), ("Horn Cover", "attach", ["Leg Shield"]),
+            ("Headlight", "attach", ["Headset"]), ("Headset", "remove", ["Headlight", "Speedometer", "Windshield"]),
+            ("Handlebars", "remove", ["Headset"]), ("Windshield", "attach", ["Headset", "Handlebars"]),
+            ("Crash Bars", "attach", ["Body Panels"]), ("Body Panels", "remove", ["Crash Bars"]), ("Backrest", "attach", ["Seat"]),
+            ("Lowered Shocks", "attach", ["Crankcase"]), ("Rear Shocks", "attach", ["Crankcase"]),
+            ("Radiator", "remove", ["Coolant Hoses", "Leg Shield"]), ("Front Basket", "attach", ["Leg Shield"]),
+            ("Cargo Rack", "attach", ["Rear Fender"]), ("Knobby Tyres", "attach", ["Front Wheel", "Rear Wheel"]),
+            ("Front Wheel", "remove", ["Knobby Tyres"]), ("Rear Wheel", "remove", ["Knobby Tyres"])]
+    return finish_rules(m, swaps, deps, custom)
+
+
+# ------------------------------------------------------------------------------------------------------------------
+# Three-wheelers: the sidecar rig and the trike (stand on their own: "upright")
+
+def sidecar_rig(name, engine, s):
+    """Ural-style rig: an old boxer twin with shaft drive, round light, valanced fenders, and the sidecar on the right
+    (body, frame, wheel, tyre, fender are parts)."""
+    from bikekit import engine_boxer
+    m = BikeModel(name, engine)
+    running_gear(m, s, shocks="twin")
+    m.pieces = [p for p in m.pieces if p.get("part") not in ("Chain", "Sprockets", "Kickstand")]
+    shaft_drive(m, s)
+    ex, ey = s["crank"]
+    sx, sy = s["seat"]
+    hx, hy = s["head"]
+    heads = engine_boxer(m, s)
+    for k, (x, y, z) in enumerate(heads):
+        side = "Left" if z > 0 else "Right"
+        m.tube(f"{side} Header", [(x, y, z), (x + 3, y - 7, z * 1.05), (ex - 4, G + 9, z * 0.6), (-26, G + 13, z * 0.62)], 2.8, CHROME,
+               region=ENGINE, part="Exhaust Headers")
+        m.add(f"{side} Muffler Can", "Round", (-34, G + 14, z * 0.62), (6, 20, 6), CHROME, region=ENGINE, rot=(0, 0, 84),
+              smooth=True, part="Mufflers")
+    tank(m, s)
+    seat(m, s)
+    fender(m, "Front Fender", s["axf"], s["yf"], s["Rf"], 9, 20, 160, thick=1.4, gap=1.4)
+    fender(m, "Rear Fender", s["axr"], s["yr"], s["Rr"], 10, 10, 175, thick=1.4, gap=1.8)
+    headlight(m, s)
+    ends = bars(m, s)
+    grips = [(ends[0], ends[1], abs(ends[2])), (ends[0], ends[1], -abs(ends[2]))]
+    master_cylinder(m, s, grips[1])
+    mirrors(m, s, grips)
+    tail(m, s, s["axr"] - 16, s["yr"] + 16)
+    # the sidecar, on the right (-z)
+    zc, zw = -50, -66
+    cx = s.get("car_x", -12)
+    R, w = s["Rr"], s["wr"]
+    m.tube("Sidecar Front Strut", [(ex + 14, G + 14, -6), (ex + 12, G + 16, -30), (cx + 34, G + 18, zc)], 3.0, BLACK, region=GEAR,
+           part="Sidecar Frame")
+    m.tube("Sidecar Rear Strut", [(s["pivot"][0] - 4, s["pivot"][1] + 6, -7), (cx - 20, G + 22, -30), (cx - 34, G + 20, zc)], 3.0,
+           BLACK, region=GEAR, part="Sidecar Frame")
+    m.tube("Sidecar Rail", [(cx + 38, G + 18, zc), (cx, G + 17, zc - 2), (cx - 40, G + 19, zc)], 3.2, BLACK, region=GEAR,
+           part="Sidecar Frame")
+    m.tube("Sidecar Axle Arm", [(cx - 10, G + 18, zc - 2), (cx, s["yr"], zw + w / 2 + 2)], 3.0, BLACK, region=GEAR, part="Sidecar Frame")
+    m.add("Sidecar Axle", "Round", (cx, s["yr"], zw), (2, w + 6, 2), CHROME, region=GEAR, rot=(90, 0, 0), part="Sidecar Wheel")
+    _wheel_at(m, "Sidecar Wheel", cx, s["yr"], zw, R, w, s["spokes"][1], rim=CHROME, wheel_part="Sidecar Wheel",
+              tyre_part="Sidecar Tyre")
+    _fender_at(m, "Sidecar Mudguard", cx, s["yr"], R, w + 3, 20, 165, zw, thick=1.4, gap=1.8, part="Sidecar Fender")
+    m.shell("Sidecar Tub", (cx - 2, G + 34, zc - 4), [(-40, -10, 8, 9, 11, 0.85), (-28, -12, 12, 12, 13, 0.85), (0, -13, 12, 13, 14, 0.85),
+                                                      (22, -12, 10, 11, 12, 0.85), (36, -7, 5, 6, 6, 0.9)],
+            paint=True, region=BODY, part="Sidecar Body")
+    m.add("Sidecar Cushion", "Box", (cx - 10, G + 45, zc - 4), (18, 2.5, 18), BLACK, region=BODY, edge=1.2, part="Sidecar Body")
+    m.add("Spare Wheel Tyre", "Wheel", (cx - 46, G + 38, zc - 4), (30, 30, 6), TYRE, region=BODY, spokes=3, tyre=1, rot=(0, 0, 0),
+          part="Sidecar Body")
+    # ---- upgrades (sidecar list) ----
+    m.add("Sidecar Screen Glass", "Box", (cx + 18, G + 52, zc - 4), (1, 10, 22), GLASS, region=BODY, finish=GLASSF, rot=(0, 0, 30),
+          edge=0.6, part="Sidecar Screen")
+    m.add("Windshield Glass", "Box", (fork_point(s, 0.9)[0] + 5, fork_point(s, 0.9)[1] + 16, 0), (1, 18, 20), GLASS, region=BODY,
+          finish=GLASSF, rot=(0, 0, 20), edge=0.6, part="Windshield")
+    for side, z in (("Left", 1), ("Right", -1)):
+        m.add(f"{side} Spotlight", "Round", (hx + 6, hy - 22, z * 9), (5, 3, 5), CHROME, region=BODY, rot=(0, 0, -90), smooth=True,
+              part="Spotlights")
+        m.tube(f"{side} Crash Bar", [(ex + 16, ey + 18, z * 10), (ex + 14, ey + 6, z * 27), (ex + 2, G + 12, z * 12)], 2.0, BLACK,
+               region=BODY, part="Crash Bars")
+        m.add(f"{side} Heated Grip", "Round", (ends[0] - 1.2, ends[1], z * (abs(ends[2]) + 2.8)), (3.2, 6.5, 3.2), DARK, region=GEAR,
+              rot=(90, 0, 0), smooth=True, part="Heated Grips")
+    wheel(m, s, "Front", tyre_part="Knobby Front Tyre", tread="knobby", part="_k_f")
+    wheel(m, s, "Rear", tyre_part="Knobby Rear Tyre", tread="knobby", part="_k_r")
+    m.pieces = [p for p in m.pieces if p.get("part") not in ("_k_f", "_k_r")]
+    for p in m.pieces:
+        if p.get("part") in ("Knobby Front Tyre", "Knobby Rear Tyre"):
+            p["part"] = "Knobby Tyres"
+    for k, (x, y, z) in enumerate(heads):
+        m.add(f"Big Bore Barrel {k + 1}", "Round", (x - 5, y + 1, z * 0.68), (11, 9, 11), (0.80, 0.25, 0.20), region=ENGINE,
+              rot=(90, 0, 0), smooth=True, part="Big Bore Kit")
+    custom = {"Sidecar Screen", "Windshield", "Spotlights", "Crash Bars", "Heated Grips", "Knobby Tyres", "Big Bore Kit"}
+    swaps = [(["Front Tyre", "Rear Tyre"], ["Knobby Tyres"]), ("Cylinders", ["Big Bore Kit"])]
+    deps = [("Sidecar Body", "attach", ["Sidecar Frame"]), ("Sidecar Frame", "remove", ["Sidecar Body", "Sidecar Wheel", "Sidecar Fender"]),
+            ("Sidecar Wheel", "attach", ["Sidecar Frame"]), ("Sidecar Tyre", "attach", ["Sidecar Wheel"]),
+            ("Sidecar Wheel", "remove", ["Sidecar Tyre", "Sidecar Fender"]), ("Sidecar Fender", "attach", ["Sidecar Frame"]),
+            ("Sidecar Screen", "attach", ["Sidecar Body"]), ("Sidecar Body", "remove", ["Sidecar Screen"]),
+            ("Final Drive", "attach", ["Rear Wheel"]), ("Rear Wheel", "remove", ["Final Drive"]),
+            ("Drive Shaft", "attach", ["Swingarm"]), ("Swingarm", "remove", ["Drive Shaft"]),
+            ("Knobby Tyres", "attach", ["Front Wheel", "Rear Wheel"]), ("Front Wheel", "remove", ["Knobby Tyres"]),
+            ("Rear Wheel", "remove", ["Knobby Tyres"]), ("Big Bore Kit", "attach", ["Crankcase"]),
+            ("Cylinder Head", "attach", ["Cylinders", "Big Bore Kit"]), ("Big Bore Kit", "remove", ["Cylinder Head"]),
+            ("Heated Grips", "attach", ["Handlebars"]), ("Windshield", "attach", ["Headlight"])]
+    return finish_rules(m, swaps, deps, custom, bolts={"Rear Fender": 4, "Sidecar Body": 6, "Valve Cover": 4, "Cylinder Head": 8,
+                                                       "Final Drive": 4})
+
+
+TRIKE_DROP = {"Rear Wheel", "Rear Tyre", "Rear Fender", "Swingarm", "Rear Shocks", "Chain", "Sprockets", "Rear Brake",
+              "Rear Brake Disc", "Saddlebags", "Kickstand", "Sissy Bar", "Rear Whitewall Tyre", "Tour Pack", "Backrest", "Mufflers",
+              "Muffler", "Drag Pipes", "Fishtail Mufflers", "Tail Light", "License Plate Bracket", "Turn Signals"}
+
+
+def trike(name, engine, s):
+    """Factory trike (Tri Glide style): an Electra Glide's front half, a car-like rear body with a trunk, a solid
+    rear axle with two car-size wheels and tyres."""
+    from bikekit import add_rules as _ar  # noqa: F401
+    base = cruiser(name, engine, s, exhaust="shotgun", fenders=((11, 5, 170), (14, 0, 180)), batwing=True, bags=False,
+                   tour_pack=False, guard=True)
+    m = base
+    m.pieces = [p for p in m.pieces if (p.get("part") or p["name"]) not in TRIKE_DROP]
+    ex, ey = s["crank"]
+    sx, sy = s["seat"]
+    ax, ay = s["axr"], s["yr"]
+    R, w, tz = s["Rr"], s["wr"], s["track"] / 2
+    m.add("Rear Axle Tube", "Round", (ax, ay, 0), (5, 2 * tz - w, 5), DARK, region=GEAR, rot=(90, 0, 0), smooth=True, part="Rear Axle")
+    m.add("Differential", "Ball", (ax, ay, 0), (12, 12, 12), SILVER, region=GEAR, smooth=True, part="Rear Axle")
+    m.tube("Drive Belt", [(ex - 14, ey, 6), (ax + 4, ay + 2, 6)], 1.6, (0.18, 0.18, 0.18), region=GEAR, part="Belt Drive")
+    for side, z in (("Left", 1), ("Right", -1)):
+        _wheel_at(m, f"{side} Rear Wheel", ax, ay, z * tz, R, w, 6, rim=CHROME, wheel_part=f"{side} Rear Wheel",
+                  tyre_part=f"{side} Rear Tyre")
+        m.add(f"{side} Rear Brake Disc", "Wheel", (ax, ay, z * (tz - w / 2 - 1.5)), (R * 1.1, R * 1.1, 0.8), SILVER, region=GEAR, spokes=6,
+              part="Rear Brake")
+        m.tube(f"{side} Trailing Arm", [(s["pivot"][0], s["pivot"][1], z * 7), (ax + 8, ay + 1, z * (tz - w / 2 - 4))], 3.2, BLACK,
+               region=GEAR, part="Rear Shocks")
+        m.tube(f"{side} Axle Shock", [(ax + 4, ay + 3, z * (tz - w / 2 - 5)), (ax + 14, ay + 20, z * 14)], 3.0, CHROME, region=GEAR,
+               part="Rear Shocks")
+        m.add(f"{side} Muffler Tip", "Round", (ax - 30, G + 15, z * 13), (5, 8, 5), CHROME, region=ENGINE, rot=(0, 0, 90), smooth=True,
+              part="Mufflers")
+        m.add(f"{side} Tail Lamp", "Box", (ax - 37.5, ay + 14, z * (tz - 6)), (1.2, 4, 8), RED, region=BODY, finish=LIGHT, edge=0.5,
+              part="Tail Light")
+        m.add(f"{side} Front Signal", "Ball", (s["head"][0] + 10, s["head"][1] - 8, z * 13), (3.5, 3, 3), AMBER, region=BODY,
+              finish=LIGHT, smooth=True, part="Turn Signals")
+    m.tube("Muffler Crossover", [(ex - 10, G + 10, -6), (ax - 20, G + 13, -13), (ax - 26, G + 15, -13)], 3.2, CHROME, region=ENGINE,
+           part="Mufflers")
+    m.tube("Muffler Crossover L", [(ex - 10, G + 10, 4), (ax - 20, G + 13, 13), (ax - 26, G + 15, 13)], 3.2, CHROME, region=ENGINE,
+           part="Mufflers")
+    # rear body: a wide tub over both wheels with fenders moulded in, the trunk lid on top
+    m.shell("Rear Tub", (ax - 6, ay + 10, 0), [(-32, -10, 6, tz - 2, tz - 4, 0.8), (-22, -14, 10, tz + 5, tz + 1, 0.8),
+                                               (0, -15, 12, tz + 7, tz + 3, 0.8), (18, -13, 9, tz + 5, tz, 0.8),
+                                               (30, -6, 4, 14, 12, 0.85)],
+            paint=True, region=BODY, part="Rear Body")
+    m.shell("Trunk Lid Shell", (ax - 14, ay + 23, 0), [(-14, -1, 2, 14, 13, 0.85), (0, -1, 3, 16, 15, 0.85), (12, -1, 2, 13, 12, 0.85)],
+            paint=True, region=BODY, part="Trunk Lid")
+    m.add("License Plate", "Box", (ax - 38, ay + 4, 0), (0.6, 7, 11), WHITE, region=BODY, part="License Plate Bracket")
+    m.add("Passenger Backrest", "Box", (sx - 24, sy + 14, 0), (3, 12, 14), BLACK, region=BODY, rot=(0, 0, 12), edge=1.5,
+          part="Backrest")
+    # rebuild the rules for the trike's parts (the cruiser's front-half upgrades stay)
+    custom = {"Ape Hangers", "Solo Seat", "Windshield", "Chrome Primary Cover", "Front Whitewall Tyre", "Performance Air Cleaner",
+              "Crash Bars", "Spotlights"}
+    swaps = [("Handlebars", ["Ape Hangers"]), ("Seat", ["Solo Seat"]), ("Primary Cover", ["Chrome Primary Cover"]),
+             ("Front Tyre", ["Front Whitewall Tyre"]), ("Air Cleaner", ["Performance Air Cleaner"]), ("Engine Guard", ["Crash Bars"])]
+    deps = [("Windshield", "attach", ["Batwing Fairing"]), ("Batwing Fairing", "remove", ["Windshield", "Headlight", "Mirrors"]),
+            ("Headlight", "attach", ["Batwing Fairing"]), ("Rear Body", "attach", ["Rear Axle"]),
+            ("Rear Body", "remove", ["Trunk Lid", "Tail Light", "License Plate Bracket"]), ("Trunk Lid", "attach", ["Rear Body"]),
+            ("Tail Light", "attach", ["Rear Body"]), ("Rear Axle", "remove", ["Rear Body", "Left Rear Wheel", "Right Rear Wheel",
+                                                                                "Rear Brake", "Belt Drive"]),
+            ("Left Rear Wheel", "attach", ["Rear Axle"]), ("Right Rear Wheel", "attach", ["Rear Axle"]),
+            ("Left Rear Tyre", "attach", ["Left Rear Wheel"]), ("Right Rear Tyre", "attach", ["Right Rear Wheel"]),
+            ("Left Rear Wheel", "remove", ["Left Rear Tyre"]), ("Right Rear Wheel", "remove", ["Right Rear Tyre"]),
+            ("Rear Brake", "attach", ["Rear Axle"]), ("Belt Drive", "attach", ["Rear Axle"]), ("Rear Shocks", "remove", ["Rear Axle"]),
+            ("Rear Axle", "attach", ["Rear Shocks"]), ("Mufflers", "attach", ["Exhaust Headers"]), ("Backrest", "attach", ["Seat"])]
+    light = {"Batwing Fairing": 6, "Floorboards": 2, "Rear Body": 8, "Trunk Lid": 4, "Rear Axle": 6, "Rear Shocks": 4}
+    return finish_rules(m, swaps, deps, custom, bolts=light)

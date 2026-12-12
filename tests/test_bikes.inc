@@ -172,7 +172,7 @@ TEST(shipped_bikes) {
             ++stock;
             stock_bolts += int(pd.bolts.size());
             front_tyre |= pd.name == "Front Tyre";
-            rear_tyre |= pd.name == "Rear Tyre";
+            rear_tyre |= pd.name == "Rear Tyre" || pd.name == "Left Rear Tyre";  // a trike has two
         }
         CHECK(front_tyre && rear_tyre);  // bike tyres are their own parts
         for (size_t a = 0; a < d.parts.size(); ++a)  // stock parts never swap with each other, or one of them is left off

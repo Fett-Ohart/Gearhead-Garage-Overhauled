@@ -760,6 +760,8 @@ PRICES = {
     "Spotlights": (20, 140), "Big Bore Kit": (90, 520), "Lowered Shocks": (40, 220), "Custom Paint Tank": (60, 320),
     "Knobby Tyres": (35, 200), "Supermoto Wheels": (90, 480), "Fork Brace": (20, 120), "Radiator Guards": (25, 140), "Steering Damper": (40, 260), "Belt Drive": (60, 320),
     "Drive Shaft": (40, 240), "Final Drive": (50, 300), "Radiator Shrouds": (12, 80), "Trunk": (60, 360),
+    "CVT Cover": (20, 120), "Engine Cowl": (15, 90), "Headset": (30, 180), "Horn Cover": (8, 50), "Center Stand": (10, 60),
+    "Sidecar Screen": (20, 120),
 }
 
 # A part's real bolt count; where they go is worked out from its pieces (n spots on its outward face) unless a
@@ -793,6 +795,7 @@ BOLTS = {
     "Heated Grips": 2, "Fog Lights": 4, "Chrome Package": 8, "Sport Exhaust": 4, "Velocity Stacks": 4, "Spotlights": 4,
     "Big Bore Kit": 8, "Lowered Shocks": 4, "Custom Paint Tank": 4, "Knobby Tyres": 0, "Supermoto Wheels": 2,
     "Fork Brace": 4, "Radiator Guards": 4, "Steering Damper": 2, "Belt Drive": 2, "Drive Shaft": 4, "Final Drive": ("ring", 6), "Radiator Shrouds": 4, "Trunk": 6,
+    "CVT Cover": 8, "Engine Cowl": 4, "Headset": 4, "Horn Cover": 2, "Center Stand": 2, "Sidecar Screen": 4,
 }
 
 
