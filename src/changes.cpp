@@ -20,6 +20,7 @@ const std::vector<Change>& changes() {
         {"Two tone paint", "Body Paint has Roof and Lower buttons that spray the chosen colour on the roof or the lower body in one go. Original: brushes, whole parts or the whole car.", true},
         {"More stickers", "The decal catalog sells about 200 more stickers: emblems, animals, letters, numbers, stripes, flames, flags and holiday designs, and some only unlock through story jobs or rare customers. Original: the original sticker packs only.", true},
         {"Catalog bookmarks", "The decal catalog is sorted into sections with bookmarks along the bottom, marks newly unlocked packs NEW and shows how many copies you have. Original: one long list.", true},
+        {"Special customers", "From Handy up, a rare customer now and then brings a one of a kind job, each only once, and leaves something for good: a sticker pack in the Catalog or the Pearl paint finish. Original: no such customers.", true},
         {"Titles", "Story payoffs give your mechanic a title, shown on the sign-in screen in place of the skill. Original: skill only.", true},
         {"Job extras", "From Handy up, customers sometimes ask for more than repairs: a sticker, a paint colour, a bolt-on part fitted or taken off, or a deadline with a tip. Original: repairs only.", true},
         {"Chapter 2", "New story jobs after the first 31: Ranger Rita, Mrs. Pickett, a rival garage, Old Hank, a restoration, a race season and December jobs on the Sleigh. Original: the story ends after job 31.", true},

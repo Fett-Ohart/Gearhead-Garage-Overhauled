@@ -1156,7 +1156,7 @@ int main(int argc, char** argv) {
         const float fee = job_fee(*j);
         const bool random = j->id == gh::kRandomJobId;
         if (j->id != gh::kRandomJobId) m->set_job_done(j->id);
-        gh::count_job(*m, random, SDL_randf());
+        gh::count_job(*m, random, SDL_randf(), j->special);
         // Enhanced rewards: a story payoff's title and bonus (or a car instead of the bonus), or a random
         // customer short on cash offering a car instead of the fee.
         std::string reward_note;
@@ -1172,18 +1172,21 @@ int main(int argc, char** argv) {
                 car = id >= 0 ? give_reward_car(id) : std::string();
                 if (!car.empty()) ++m->story_cars;
             }
+            bool gained = false;  // the note goes with the first time something is unlocked
             if (!j->reward_unlock.empty() &&
                 std::find(m->unlocks.begin(), m->unlocks.end(), j->reward_unlock) == m->unlocks.end()) {
                 m->unlocks.push_back(j->reward_unlock);
-                m->new_unlocks.push_back(j->reward_unlock);
+                if (j->reward_unlock.rfind("decal:", 0) == 0) m->new_unlocks.push_back(j->reward_unlock);
                 for (const auto& d : decal_defs)  // an unlocked decal comes with one free pack
                     if (d.unlock == j->reward_unlock) gh::add_decals(m->decals, d.id, d.copies);
+                gained = true;
             }
             if (!j->reward_paint.empty() &&
                 std::find(m->paints.begin(), m->paints.end(), j->reward_paint) == m->paints.end()) {
                 m->paints.push_back(j->reward_paint);
-                if (!j->reward_note.empty()) reward_note += std::string(reward_note.empty() ? "" : "\n") + j->reward_note;
+                gained = true;
             }
+            if (gained && !j->reward_note.empty()) reward_note += std::string(reward_note.empty() ? "" : "\n") + j->reward_note;
             if (!car.empty()) reward_note += std::string(reward_note.empty() ? "" : "\n") + "Instead of a bonus, they've left you a " + car + ". It's parked in your Car Lot.";
             else if (j->reward_bonus > 0) {
                 m->cash += j->reward_bonus;
@@ -1277,6 +1280,8 @@ int main(int argc, char** argv) {
             m->chapter2_opened = true;
             show(gh::Dialog::message(gh::Dialog::Style::game, gh::kChapter2Title, gh::kChapter2Note));
         }
+        if (!j && settings.updated() && rumour.empty() && gh::special_due(*m, SDL_randf()))  // Enhanced: now and then a special customer
+            j = gh::pick_special(jobs, *m, car_infos, SDL_randf());
         if (!j) {  // the scripted jobs are all done: a random customer (0x44f98d), on a car the skill allows
             std::vector<const gh::CarInfo*> pool;
             for (const auto& ci : car_infos) {
@@ -2420,6 +2425,10 @@ int main(int argc, char** argv) {
                 }
             if (settings.updated() && in_rect(finish_rect(), p)) {
                 paint_finish = (paint_finish + 1) % kFinishes;
+                if (paint_finish == 5) {  // Pearl waits for its special customer
+                    const gh::Mechanic* pm = mech();
+                    if (!pm || std::find(pm->unlocks.begin(), pm->unlocks.end(), "finish:pearl") == pm->unlocks.end()) paint_finish = 6;
+                }
                 if (paint_finish != 0) brush = 4;  // a finish goes on the whole car
                 sounds.play(ui.click_sound());
                 return;

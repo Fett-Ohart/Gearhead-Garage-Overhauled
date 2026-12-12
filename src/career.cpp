@@ -52,9 +52,14 @@ int story_gap(const Mechanic& m, const Job& next) {
 
 bool story_ready(const Mechanic& m, const Job& next) { return m.random_since_story >= story_gap(m, next); }
 
-void count_job(Mechanic& m, bool random_job, float roll) {
+void count_job(Mechanic& m, bool random_job, float roll, bool special) {
     ++m.jobs_since_car;
-    if (random_job) {
+    if (special) {  // takes a random customer's place: counts like one for the story gaps and skill goals
+        m.jobs_since_special = 0;
+        ++m.random_done;
+        ++m.random_since_story;
+    } else if (random_job) {
+        ++m.jobs_since_special;
         ++m.random_done;
         ++m.random_since_story;
     } else {
@@ -93,6 +98,18 @@ bool story_car_due(const Mechanic& m, const Job& j, float roll) {
     if (!j.reward_car) return false;
     if (j.id == kFinaleJob && m.reward_cars == 0) return true;  // everyone gets at least one
     return m.jobs_since_car >= kCarCooldown && m.story_cars < kStoryCarMax && roll < 0.25f;
+}
+
+bool special_due(const Mechanic& m, float roll) {
+    return m.skill >= 2 && m.jobs_since_special >= kSpecialGap && roll < 1.0f / float(kSpecialOdds);
+}
+
+const Job* pick_special(const std::vector<Job>& jobs, const Mechanic& m, const std::vector<CarInfo>& cars, float roll) {
+    std::vector<const Job*> left;
+    for (const auto& j : jobs)
+        if (j.special && !m.job_done(j.id) && find_car(cars, j.car_id)) left.push_back(&j);
+    if (left.empty()) return nullptr;
+    return left[std::min(left.size() - 1, size_t(roll * float(left.size())))];
 }
 
 bool random_car_due(const Mechanic& m, float roll) { return m.skill >= 2 && m.jobs_since_car >= kCarCooldown && roll < 1.0f / 150.0f; }
@@ -322,7 +339,7 @@ const char* gate_rumour(int act) {
 const Job* story_next(const std::vector<Job>& jobs, const Mechanic& m, const std::vector<CarInfo>& cars, bool enhanced,
                       bool december, int* gate_act) {
     if (gate_act) *gate_act = -1;
-    auto usable = [&](const Job& j) { return !m.job_done(j.id) && find_car(cars, j.car_id); };
+    auto usable = [&](const Job& j) { return !j.special && !m.job_done(j.id) && find_car(cars, j.car_id); };
     if (!enhanced) {
         for (const auto& j : jobs)
             if (j.id < kChapter2First && usable(j)) return &j;
@@ -477,6 +494,7 @@ bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::ve
                 job.extras.push_back(ex);
             }
             job.paint = e.value("paint", -1);
+            job.special = e.value("special", false);
             job.budget = e.value("budget", 0.0f);
             if (e.contains("reward")) {
                 const json& r = e["reward"];

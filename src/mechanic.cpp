@@ -141,6 +141,7 @@ json Mechanic::to_json() const {
     j["rumour_act"] = rumour_act;
     j["chapter2_opened"] = chapter2_opened;
     j["jobs_since_car"] = jobs_since_car;
+    j["jobs_since_special"] = jobs_since_special;
     j["story_cars"] = story_cars;
     j["reward_cars"] = reward_cars;
     j["titles"] = titles;
@@ -189,6 +190,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         m.rumour_act = std::clamp(j.value("rumour_act", -1), -1, 9);
         m.chapter2_opened = j.value("chapter2_opened", false);
         m.jobs_since_car = std::max(0, j.value("jobs_since_car", 0));
+        m.jobs_since_special = std::max(0, j.value("jobs_since_special", 10));
         m.story_cars = std::max(0, j.value("story_cars", 0));
         m.reward_cars = std::max(0, j.value("reward_cars", 0));
         m.job_paint = j.value("job_paint", -1);

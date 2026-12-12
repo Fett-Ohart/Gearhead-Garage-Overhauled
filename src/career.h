@@ -80,6 +80,13 @@ bool over_budget(const Job& j, float spent);
 inline constexpr int kCarCooldown = 15, kStoryCarMax = 2, kFinaleJob = 129;
 bool story_car_due(const Mechanic& m, const Job& j, float roll);
 bool random_car_due(const Mechanic& m, float roll);
+
+// Special customers (Enhanced): rare hand-written jobs ("special": true in the story file) that come in place of a
+// random customer, from Handy up, about 1 in 40, never within 10 random jobs of the last one, each only once. Each
+// unlocks something for good (a sticker in the catalog, the Pearl finish).
+inline constexpr int kSpecialOdds = 40, kSpecialGap = 10;
+bool special_due(const Mechanic& m, float roll);
+const Job* pick_special(const std::vector<Job>& jobs, const Mechanic& m, const std::vector<CarInfo>& cars, float roll);
 // Why a customer would hand over a car (picked by roll), and the question that follows.
 std::string car_offer_text(const std::string& car_name, float fee, float roll);
 // Which car: any installed car, the mechanic's unowned models first. -1 if there are none.
@@ -104,6 +111,7 @@ std::string extras_list(const Job& job, const CarDef& def, const std::vector<Dec
 std::string extras_status(const Job& job, const Auto* car, const Mechanic& m, const CarDef& def, const std::vector<DecalDef>& decals);
 
 // Bookkeeping when a job is paid (both modes; only Enhanced reads it). roll: [0, 1).
-void count_job(Mechanic& m, bool random_job, float roll);
+// A special customer counts like a random one (special = true).
+void count_job(Mechanic& m, bool random_job, float roll, bool special = false);
 
 }  // namespace gh

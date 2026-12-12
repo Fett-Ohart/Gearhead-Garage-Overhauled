@@ -1018,6 +1018,180 @@
     "bonus": 1225,
     "car": true
    }
+  },
+  {
+   "id": 140,
+   "special": true,
+   "car": "Mustang",
+   "face": "cap",
+   "difficulty": "Medium",
+   "fee": 1500,
+   "tabs": [
+    "rgear"
+   ],
+   "request": "I flew Mustangs at air shows for forty years. Now I drive one. Both Exhausts are shot and the Transmission slips in second.",
+   "hints": [
+    "In RUNNING GEAR mode, take off the Left Exhaust and the Right Exhaust and REPAIR them, or buy new ones.",
+    "The Transmission needs a REPAIR too. Everything has to be GREEN."
+   ],
+   "thanks": "Purrs like a Merlin engine. Take a sheet of my old Shark Teeth, son. Every fast machine should wear them.",
+   "start": [
+    {
+     "part": "Left Exhaust",
+     "cond": 0
+    },
+    {
+     "part": "Right Exhaust",
+     "cond": 0
+    },
+    {
+     "part": "Transmission",
+     "cond": 1
+    }
+   ],
+   "reward": {
+    "unlock": "decal:shark_teeth",
+    "note": "Gus left you a pack of Shark Teeth stickers, like the ones on his old plane. More are in the Catalog now."
+   }
+  },
+  {
+   "id": 141,
+   "special": true,
+   "car": "F350",
+   "face": "frizz",
+   "difficulty": "Medium",
+   "fee": 1100,
+   "tabs": [
+    "engine",
+    "body"
+   ],
+   "request": "I chase storms for a living. Last night the storm chased back. Lightning hit the truck: the Alternator and the Starter Motor are fried and the Service Light melted.",
+   "hints": [
+    "Take off the Alternator and the Starter Motor in ENGINE mode and REPAIR them.",
+    "The Service Light is on the BODY tab. It needs a REPAIR or a new one."
+   ],
+   "thanks": "Back on the road before the next front rolls in. Here, the lightning was the only thing on the truck that looked good.",
+   "start": [
+    {
+     "part": "Alternator",
+     "cond": 0
+    },
+    {
+     "part": "Starter Motor",
+     "cond": 0
+    },
+    {
+     "part": "Service Light",
+     "cond": 0
+    }
+   ],
+   "reward": {
+    "unlock": "decal:lightning",
+    "note": "The storm chaser left you a pack of Lightning Bolt stickers. More are in the Catalog now."
+   }
+  },
+  {
+   "id": 142,
+   "special": true,
+   "car": "cammod",
+   "face": "shaft",
+   "difficulty": "Medium",
+   "fee": 1300,
+   "tabs": [
+    "engine",
+    "body"
+   ],
+   "request": "Won this beauty in a card game last night. The other guy wasn't happy about it. He took a tire iron to the Hood, and I think he loosened something on the Carb and the Distributor.",
+   "hints": [
+    "REPAIR the Carb and the Distributor in ENGINE mode.",
+    "The Hood is on the BODY tab and needs a REPAIR too."
+   ],
+   "thanks": "Luck's on my side this week. Keep these dice, kid. They never let me down.",
+   "start": [
+    {
+     "part": "Carb",
+     "cond": 0
+    },
+    {
+     "part": "Distributor",
+     "cond": 0
+    },
+    {
+     "part": "Hood",
+     "cond": 1
+    }
+   ],
+   "reward": {
+    "unlock": "decal:dice",
+    "note": "The gambler left you a pack of Lucky Dice stickers. More are in the Catalog now."
+   }
+  },
+  {
+   "id": 143,
+   "special": true,
+   "car": "tbird",
+   "face": "annie",
+   "difficulty": "Medium",
+   "fee": 1200,
+   "tabs": [
+    "body"
+   ],
+   "request": "Rodeo season. My horse Biscuit doesn't like the Thunderbird. She kicked in the Trunk and both Back Fenders.",
+   "hints": [
+    "REPAIR the Trunk, the Back Left Fender and the Back Right Fender, or buy new ones.",
+    "All three have to be GREEN."
+   ],
+   "thanks": "Biscuit says sorry. Well, she doesn't, but I do. Here's a horseshoe for luck. One of hers.",
+   "start": [
+    {
+     "part": "Trunk",
+     "cond": 0
+    },
+    {
+     "part": "Back Left Fender",
+     "cond": 1
+    },
+    {
+     "part": "Back Right Fender",
+     "cond": 1
+    }
+   ],
+   "reward": {
+    "unlock": "decal:horseshoe",
+    "note": "The cowgirl left you a pack of Horseshoe stickers. More are in the Catalog now."
+   }
+  },
+  {
+   "id": 144,
+   "special": true,
+   "car": "escort",
+   "face": "julie",
+   "difficulty": "Hard",
+   "fee": 1600,
+   "paint": 26,
+   "tabs": [
+    "body"
+   ],
+   "request": "They call me Pearl. I sing at the Blue Moon on Fridays, and my car should shine like I do. Fix both Doors and paint the whole thing White.",
+   "hints": [
+    "REPAIR the Left Door and the Right Door.",
+    "Then use Body Paint and spray the whole car White with the big brush."
+   ],
+   "thanks": "Darling, it glows. Let me show you my little secret for a pearl shine. Don't tell a soul.",
+   "start": [
+    {
+     "part": "Left Door",
+     "cond": 0
+    },
+    {
+     "part": "Right Door",
+     "cond": 1
+    }
+   ],
+   "reward": {
+    "unlock": "finish:pearl",
+    "note": "Pearl showed you her trick for a pearl shine. Body Paint has a Pearl finish now."
+   }
   }
  ]
 }
