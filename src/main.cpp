@@ -72,8 +72,9 @@ bool save_screenshot(SDL_Renderer* r, const std::string& path) {
 // Plays short sounds (button clicks) on the default output. Silent if there is no audio device.
 
 // Scripted mouse presses: "x,y" clicks, "x,y>x2,y2" drags (press at the first point, let go at the second),
-// "key:Name" a key press (SDL key names: Escape, Return, Up, Down, Left, Right, F4...), "wait:ms" a pause.
-struct ScriptedClick { SDL_FPoint down, up; SDL_Keycode key = SDLK_UNKNOWN; int wait_ms = 0; };
+// "key:Name" a key press (SDL key names: Escape, Return, Up, Down, Left, Right, F4...), "wait:ms" a pause,
+// "wheel:x,y,dy" a mouse wheel turn at x,y (window pixels).
+struct ScriptedClick { SDL_FPoint down, up; SDL_Keycode key = SDLK_UNKNOWN; int wait_ms = 0; float wheel = 0; };
 std::vector<ScriptedClick> parse_clicks(const std::string& s) {
     std::vector<ScriptedClick> out;
     std::stringstream ss(s);
@@ -83,6 +84,10 @@ std::vector<ScriptedClick> parse_clicks(const std::string& s) {
         if (item.rfind("key:", 0) == 0) {
             SDL_Keycode k = SDL_GetKeyFromName(item.c_str() + 4);
             if (k != SDLK_UNKNOWN) out.push_back({{}, {}, k});
+        } else if (item.rfind("wheel:", 0) == 0 && std::sscanf(item.c_str() + 6, "%f,%f,%f", &x, &y, &x2) == 3) {
+            ScriptedClick c{{x, y}, {x, y}};
+            c.wheel = x2;
+            out.push_back(c);
         } else if (item.rfind("wait:", 0) == 0) {
             out.push_back({{}, {}, SDLK_UNKNOWN, std::max(0, std::atoi(item.c_str() + 5))});
         } else if (std::sscanf(item.c_str(), "%f,%f>%f,%f", &x, &y, &x2, &y2) == 4) out.push_back({{x, y}, {x2, y2}});
@@ -2523,6 +2528,10 @@ int main(int argc, char** argv) {
                         modeler.scroll_by(ev.wheel.y > 0 ? -3 : 3);
                         break;
                     }
+                    if ((ui.current_name() == "workshop" || ui.current_name() == "junkyard") && in_rect(bin_rect, p) && !dlg.open()) {
+                        shop.scroll(ev.wheel.y > 0 ? -1 : 1);  // the wheel steps the Parts Bin like its arrow buttons
+                        break;
+                    }
                     if (ui.current_name() == "editor" && editor.picker_open) editor.picker_scroll_by(ev.wheel.y > 0 ? -3 : 3);
                     else if (ui.current_name() == "editor" && editor.row_at(p.x, p.y) >= -1 && p.x >= gh::CarEditor::kList.x &&
                              p.y >= gh::CarEditor::kList.y && p.y < gh::CarEditor::kList.y + gh::CarEditor::kList.h)
@@ -2653,6 +2662,14 @@ int main(int argc, char** argv) {
             ScriptedClick c = clicks[next_click++];
             if (c.wait_ms) {
                 click_hold_until = SDL_GetTicks() + Uint64(c.wait_ms);
+            } else if (c.wheel != 0) {
+                SDL_Event e{};
+                e.type = SDL_EVENT_MOUSE_WHEEL;
+                e.wheel.y = c.wheel;
+                e.wheel.mouse_x = c.down.x;
+                e.wheel.mouse_y = c.down.y;
+                e.wheel.windowID = SDL_GetWindowID(win);
+                SDL_PushEvent(&e);
             } else if (c.key != SDLK_UNKNOWN) {
                 SDL_Event e{};
                 e.type = SDL_EVENT_KEY_DOWN;
