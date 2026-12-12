@@ -49,6 +49,9 @@ const AssetPack* remodel_pack();
 // Enhanced only: where the remodel of an official car file lives (cars/<car>/...), if there is one: the
 // player's own in the remodel pack's hd/ first, then the one shipped in <pack>/remodel/. {nullptr, ""} if none.
 std::pair<const AssetPack*, std::string> remodel_file(const AssetPack& pack, const std::string& rel);
+// Enhanced parts kit (set_parts_kit): appends the meshes of parts/cars/<car>/parts.gltf to a loaded car model.
+// load_model does this itself while the kit is on. False if the car has no kit.
+bool add_kit_meshes(const AssetPack& pack, const std::string& gltf_rel, Model& out, bool upscaled = false);
 // The car's own model, never a remodel (the Model Creator opens it to remodel).
 bool load_original_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, std::string& error,
                          bool upscaled = false);

@@ -50,6 +50,7 @@ struct OwnedCar {
     // Enhanced: the workshop view last used on this car (view_dist 0 = never looked at, start from the default view)
     float view_yaw = 0, view_pitch = 0, view_dist = 0;
     int view_tab = 0;
+    bool kit = false;             // Enhanced parts kit: made with the kit's parts, or given the missing stock ones
     std::vector<OwnedPart> parts; // CAR_PART: fitted parts
 };
 

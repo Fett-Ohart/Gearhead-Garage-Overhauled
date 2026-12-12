@@ -65,6 +65,10 @@ public:
     // Every stock part fitted in its first-listed form, all in the given condition.
     void fill_stock(int condition = 3);
 
+    // Enhanced parts kit: fits every stock kit part still missing that can go on, in the given condition
+    // (a car from an older save, or one made while the kit was off). Returns how many went on.
+    int fit_missing_kit(int condition = 3);
+
     // Puts back a saved set of fitted parts as they were (no fit checks; unknown ids are dropped).
     void set_fitted(std::vector<FittedPart> parts);
 
@@ -72,6 +76,7 @@ public:
     std::vector<std::string> hidden_nodes() const;
 
 private:
+    bool stood_in(int id) const;  // a fitted part lists id in its stands_for
     bool add_random(int id, float cond, float spread, int max_parts, bool allow_custom, const Random& rnd);  // 0x44345a
     const CarDef* def_;
     std::vector<FittedPart> fitted_;
