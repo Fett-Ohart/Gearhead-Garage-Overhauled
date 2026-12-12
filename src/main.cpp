@@ -527,6 +527,10 @@ int main(int argc, char** argv) {
     bool camera_mode = false;       // Camera tool: a click in the 3D view takes a photo (0x40d172)
     bool photo_pending = false;     // take the photo at this frame's 3D draw
     Uint64 flash_until = 0;         // white flash after a photo
+    bool photo_mode = false;        // P in the workshop: the car over the whole screen, no buttons; Space takes a photo
+    Uint64 photo_mode_since = 0;
+    SDL_Texture* photo_view = nullptr;  // that full-screen view, drawn last
+    int photo_view_w = 0, photo_view_h = 0;
     bool paint_picker = false;      // Body Paint: the colour chart is open over the 3D view
     int brush = 1;                  // 0 small, 1 medium, 2 large, 3 a whole part, 4 the whole car
     // Enhanced finish for the Car brush: 0 Gloss (the original's), 1 Worn, 2 Weathered, 3 Rusty (painted into the
@@ -1426,6 +1430,36 @@ int main(int argc, char** argv) {
             }
         }
         return lo.x <= hi.x;
+    };
+    // Camera presets (F5 front, F6 side, F7 top, F8 low, Home back to the start view) and the middle button on a part
+    // to zoom to it.
+    auto cam_preset = [&](int which) {
+        if (!car_gpu || shop.ratchet_on() || job_showcase_until) return;
+        place_car();
+        switch (which) {
+            case 1: cam.yaw = 3.14159f; cam.pitch = 0.12f; break;                   // front
+            case 2: cam.yaw = 1.5708f; cam.pitch = 0.12f; break;                   // side
+            case 3: cam.yaw = 1.5708f; cam.pitch = gh::Camera::kMaxPitch; break;    // top, the car lying across the view
+            case 4: cam.yaw = 0.6f; cam.pitch = gh::Camera::kMinPitch;             // low, from below the sills
+                cam.distance = std::clamp(cam.distance * 0.8f, cam.min_distance, cam.max_distance); break;
+            default: break;                                                         // the start view
+        }
+    };
+    auto zoom_to_part = [&](SDL_FPoint p) {
+        if (!car_gpu || !in_view3d(p) || shop.ratchet_on() || job_showcase_until) return;
+        const SDL_Rect& v = ui.current().view3d;
+        float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
+        int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny, [&](const gh::DrawPart& dp) {
+            if (dp.photo_model && !show_photo_model) return false;
+            return std::find(car_hidden.begin(), car_hidden.end(), dp.node) == car_hidden.end();
+        });
+        gh::Vec3 lo, hi;
+        if (hit < 0 || !part_box(car.parts[size_t(hit)].node, lo, hi)) return;
+        float r = std::max(car.radius() * 0.25f, gh::length(hi - lo) * 0.5f);
+        cam.target = car_place.point((lo + hi) * 0.5f);
+        cam.min_distance = std::min(cam.min_distance, r * 1.2f);
+        cam.distance = std::clamp(r * 3.0f, cam.min_distance, cam.max_distance);
+        sounds.play("sound/Sound16/misc/zoom1.wav");
     };
     auto yard_show = [&]() {  // lays out the shelf and points the junkyard camera at the current part
         yard_hidden.clear();
@@ -2998,14 +3032,20 @@ int main(int argc, char** argv) {
                     else if (ui.current_name() == "editor" && editor.row_at(p.x, p.y) >= -1 && p.x >= gh::CarEditor::kList.x &&
                              p.y >= gh::CarEditor::kList.y && p.y < gh::CarEditor::kList.y + gh::CarEditor::kList.h)
                         editor.scroll_by(ev.wheel.y > 0 ? -3 : 3);
-                    else if (in_view3d(p) && mouse_camera()) cam.zoom(ev.wheel.y);
+                    else if ((in_view3d(p) || photo_mode) && mouse_camera()) cam.zoom(ev.wheel.y);
                     break;
                 }
                 case SDL_EVENT_MOUSE_BUTTON_DOWN:
-                    if (ev.button.button == SDL_BUTTON_LEFT) {
+                    if (photo_mode && !menu.open()) {  // no buttons: left takes a photo, right turns, middle zooms in
+                        if (ev.button.button == SDL_BUTTON_LEFT) { sounds.play("sound/Sound16/misc/camera.wav"); photo_pending = true; }
+                        else if (ev.button.button == SDL_BUTTON_RIGHT) turning = true;
+                    } else if (ev.button.button == SDL_BUTTON_LEFT) {
                         press(draw.window_to_view(ev.button.x, ev.button.y));
                     } else if (ev.button.button == SDL_BUTTON_RIGHT) {
                         turning = !menu.open() && mouse_camera() && in_view3d(draw.window_to_view(ev.button.x, ev.button.y));
+                    } else if (ev.button.button == SDL_BUTTON_MIDDLE && !menu.open() && !dlg.open() &&
+                               (ui.current_name() == "workshop" || ui.current_name() == "carlot")) {
+                        zoom_to_part(draw.window_to_view(ev.button.x, ev.button.y));
                     }
                     break;
                 case SDL_EVENT_MOUSE_BUTTON_UP:
@@ -3073,13 +3113,40 @@ int main(int argc, char** argv) {
                     }
                     const char* scale = nullptr;
                     switch (ev.key.key) {
-                        case SDLK_ESCAPE:  // first puts down an Air Ratchet job, else quits
-                            if (shop.ratchet_on() && car_state) { shop.cancel_ratchet(*car_state); ratchet_done(); save_mech(); }
+                        case SDLK_ESCAPE:  // first leaves photo mode or puts down an Air Ratchet job, else quits
+                            if (photo_mode) photo_mode = false;
+                            else if (shop.ratchet_on() && car_state) { shop.cancel_ratchet(*car_state); ratchet_done(); save_mech(); }
                             else if (!settings.updated()) running = false;  // the original: Esc quits
                             else {  // the Esc menu: Resume, Settings, Quit
                                 menu.open_menu(menu_look());
                                 sounds.play("sound/Sound16/dialog/dialog8.wav");
                             }
+                            break;
+                        case SDLK_F5: cam_preset(1); break;
+                        case SDLK_F6: cam_preset(2); break;
+                        case SDLK_F7: cam_preset(3); break;
+                        case SDLK_F8: cam_preset(4); break;
+                        case SDLK_HOME: cam_preset(0); break;
+                        case SDLK_P:  // photo mode
+                            if (photo_mode) photo_mode = false;
+                            else if (ui.current_name() == "workshop" && car_state && !shop.ratchet_on() && !job_showcase_until) {
+                                photo_mode = true;
+                                photo_mode_since = SDL_GetTicks();
+                                // turn about the middle of what is drawn (the car's bounds also hold hidden pieces)
+                                gh::Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+                                for (const auto& dp : car.parts) {
+                                    if ((dp.photo_model && !show_photo_model) ||
+                                        std::find(car_hidden.begin(), car_hidden.end(), dp.node) != car_hidden.end()) continue;
+                                    gh::Vec3 plo, phi;
+                                    if (!part_box(dp.node, plo, phi)) continue;
+                                    lo = {std::min(lo.x, plo.x), std::min(lo.y, plo.y), std::min(lo.z, plo.z)};
+                                    hi = {std::max(hi.x, phi.x), std::max(hi.y, phi.y), std::max(hi.z, phi.z)};
+                                }
+                                if (lo.x <= hi.x) cam.target = car_place.point((lo + hi) * 0.5f);
+                            }
+                            break;
+                        case SDLK_SPACE:
+                            if (photo_mode) { sounds.play("sound/Sound16/misc/camera.wav"); photo_pending = true; }
                             break;
                         case SDLK_C:  // Show Condition on and off
                             if (ui.current_name() == "workshop" && car_state) act("show_condition");
@@ -3302,6 +3369,22 @@ int main(int argc, char** argv) {
                 SDL_FRect dst{float(v3.x), float(v3.y), float(v3.w), float(v3.h)};
                 SDL_RenderTexture(ren, t, nullptr, &dst);
             }
+            if (photo_mode && ui.current_name() == "workshop") {  // the whole screen, kept for the end of the frame
+                const float k = std::max(1.0f, scale);
+                const int pw = int(std::lround(640 * k)), ph = int(std::lround(480 * k));
+                if (!photo_view || photo_view_w != pw || photo_view_h != ph) {
+                    if (photo_view) SDL_DestroyTexture(photo_view);
+                    photo_view = SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET, pw, ph);
+                    photo_view_w = pw;
+                    photo_view_h = ph;
+                }
+                if (SDL_Texture* t = photo_view ? r3d.draw(pw, ph, cam, items, bg, nullptr) : nullptr) {
+                    SDL_Texture* before = SDL_GetRenderTarget(ren);
+                    SDL_SetRenderTarget(ren, photo_view);
+                    SDL_RenderTexture(ren, t, nullptr, nullptr);
+                    SDL_SetRenderTarget(ren, before);
+                }
+            }
             // Camera (0x40d172): the car drawn over the whole 640x480 frame, the Mekada logo at 5,5, saved under
             // SnapShots/<mechanic>/NNN (first free number below 1000; Enhanced keeps going), then a white flash.
             if (photo_pending && ui.current_name() == "workshop") {
@@ -3315,7 +3398,7 @@ int main(int argc, char** argv) {
                     SDL_Texture* before = SDL_GetRenderTarget(ren);
                     SDL_SetRenderTarget(ren, frame);
                     SDL_RenderTexture(ren, shot, nullptr, nullptr);
-                    if (SDL_Texture* logo = draw.image("gfx/Gfx24/overlays/mekadalogo.png")) {
+                    if (SDL_Texture* logo = photo_mode ? nullptr : draw.image("gfx/Gfx24/overlays/mekadalogo.png")) {  // photo mode: a clean shot
                         SDL_FRect at{5 * k, 5 * k, 128 * k, 213 * k};
                         SDL_RenderTexture(ren, logo, nullptr, &at);
                     }
@@ -3649,6 +3732,20 @@ int main(int argc, char** argv) {
         }
         if (ui.current_name() == "workshop" && decal_mode == 3)
             if (const gh::DecalDef* d = gh::find_decal(decal_defs, decal_pick)) draw.draw_fit(d->image, mouse.x + 10, mouse.y + 10, 24, 24);
+        if (photo_mode && (ui.current_name() != "workshop" || !car_state || dlg.open())) photo_mode = false;
+        if (photo_mode && photo_view) {
+            SDL_FRect all{0, 0, 640, 480};
+            SDL_RenderTexture(ren, photo_view, nullptr, &all);
+            if (SDL_GetTicks() - photo_mode_since < 3000) {
+                const std::string hint = "Space takes a photo     P goes back";
+                font_tiny.draw(draw, hint, (640 - float(font_tiny.width(hint))) / 2, 466);
+            }
+            if (SDL_GetTicks() < flash_until) {  // the flash again, over the full-screen view
+                SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
+                SDL_SetRenderDrawColor(ren, 255, 255, 255, Uint8(std::clamp(float(flash_until - SDL_GetTicks()) / 250.0f, 0.0f, 1.0f) * 255));
+                SDL_RenderFillRect(ren, &all);
+            }
+        }
         dlg.draw(draw, fonts);
         menu.draw(draw, fonts, settings);
         // The game's own pointer inside the 640x480 view; the system pointer over the side bars.
@@ -3687,6 +3784,7 @@ int main(int argc, char** argv) {
 
     save_mech();
     if (size_changed) save_settings();
+    if (photo_view) SDL_DestroyTexture(photo_view);
     sounds.close();
     car_gpu.reset();
     scene_gpu.reset();
