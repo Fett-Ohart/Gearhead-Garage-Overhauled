@@ -41,6 +41,7 @@
 #include "signin.h"
 #include "font.h"
 #include "gamemenu.h"
+#include "keys.h"
 #include "paint.h"
 #include "painttex.h"
 #include "pick.h"
@@ -2815,6 +2816,63 @@ int main(int argc, char** argv) {
 
     Uint64 next_frame_ns = 0, loop_start_ns = SDL_GetTicksNS();  // frame cap timing
     int frames_drawn = 0;
+    // Keyboard shortcuts (keys.h, changed on Settings > Keys): a shortcut for a button clicks that button, so it
+    // only works where the button shows and is not greyed out, with its own sound.
+    auto click_action = [&](const std::string& action) {
+        for (const auto& b : ui.current().buttons)
+            if (b.action == action && !b.hidden && !b.disabled) {
+                SDL_FPoint c{float(b.rect.x) + float(b.rect.w) / 2, float(b.rect.y) + float(b.rect.h) / 2};
+                press(c);
+                release(c);
+                return true;
+            }
+        return false;
+    };
+    auto run_shortcut = [&](const std::string& id) {
+        const bool ws = ui.current_name() == "workshop";
+        if (id == "photo") {
+            if (photo_mode) { photo_mode = false; return true; }
+            if (!ws || !car_state || shop.ratchet_on() || job_showcase_until) return false;
+            photo_mode = true;
+            photo_mode_since = SDL_GetTicks();
+            // turn about the middle of what is drawn (the car's bounds also hold hidden pieces)
+            gh::Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+            for (const auto& dp : car.parts) {
+                if ((dp.photo_model && !show_photo_model) ||
+                    std::find(car_hidden.begin(), car_hidden.end(), dp.node) != car_hidden.end()) continue;
+                gh::Vec3 plo, phi;
+                if (!part_box(dp.node, plo, phi)) continue;
+                lo = {std::min(lo.x, plo.x), std::min(lo.y, plo.y), std::min(lo.z, plo.z)};
+                hi = {std::max(hi.x, phi.x), std::max(hi.y, phi.y), std::max(hi.z, phi.z)};
+            }
+            if (lo.x <= hi.x) cam.target = car_place.point((lo + hi) * 0.5f);
+            return true;
+        }
+        if (id == "photo_take") {
+            if (!photo_mode) return false;
+            sounds.play("sound/Sound16/misc/camera.wav");
+            photo_pending = true;
+            return true;
+        }
+        static const char* views[] = {"view_reset", "view_front", "view_side", "view_top", "view_low"};
+        for (int v = 0; v < 5; ++v)
+            if (id == views[v]) {
+                if (ui.current().view3d.w <= 0 || ui.current_name() == "junkyard" || ui.current_name() == "editor" ||
+                    ui.current_name() == "modeler") return false;
+                cam_preset(v);
+                return true;
+            }
+        if (photo_mode) return false;  // no buttons in photo mode
+        if (id == "condition") return ws && car_state && click_action("show_condition");
+        if (id == "tab_complete") return ws && click_action("view_complete");
+        if (id == "tab_engine") return ws && click_action("view_engine");
+        if (id == "tab_body") return ws && click_action("view_body");
+        if (id == "tab_gear") return ws && click_action("view_running_gear");
+        if (id == "jobhelp") return ws && click_action("get_a_job");
+        if (id == "workshop" || id == "catalog" || id == "carlot" || id == "junkyard" || id == "auction")
+            return click_action("goto:" + id);
+        return false;
+    };
     for (int n = 0; running; ++n) {
         sounds.update();
         if (pending_signin >= 0 && loading_shown) {
@@ -3074,7 +3132,7 @@ int main(int argc, char** argv) {
                     if (SDL_GetTicks() < splash_until) { splash_until = 0; break; }
                     if (menu.open()) {  // the scaling, art and fullscreen keys still work over it
                         SDL_Keycode k = ev.key.key;
-                        if (k != SDLK_F1 && k != SDLK_F2 && k != SDLK_F3 && k != SDLK_F4 && k != SDLK_F11) {
+                        if (menu.waiting_for_key() || (k != SDLK_F1 && k != SDLK_F2 && k != SDLK_F3 && k != SDLK_F4 && k != SDLK_F11)) {
                             menu_result(menu.key(k, settings));
                             break;
                         }
@@ -3111,6 +3169,9 @@ int main(int argc, char** argv) {
                             break;
                         }
                     }
+                    if (!ev.key.repeat && !(ev.key.mod & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI)) &&
+                        ui.current_name() != "editor" && ui.current_name() != "modeler" && ui.current_name() != "signin")
+                        if (const std::string ka = gh::key_action(settings, ev.key.key); !ka.empty() && run_shortcut(ka)) break;
                     const char* scale = nullptr;
                     switch (ev.key.key) {
                         case SDLK_ESCAPE:  // first leaves photo mode or puts down an Air Ratchet job, else quits
@@ -3121,35 +3182,6 @@ int main(int argc, char** argv) {
                                 menu.open_menu(menu_look());
                                 sounds.play("sound/Sound16/dialog/dialog8.wav");
                             }
-                            break;
-                        case SDLK_F5: cam_preset(1); break;
-                        case SDLK_F6: cam_preset(2); break;
-                        case SDLK_F7: cam_preset(3); break;
-                        case SDLK_F8: cam_preset(4); break;
-                        case SDLK_HOME: cam_preset(0); break;
-                        case SDLK_P:  // photo mode
-                            if (photo_mode) photo_mode = false;
-                            else if (ui.current_name() == "workshop" && car_state && !shop.ratchet_on() && !job_showcase_until) {
-                                photo_mode = true;
-                                photo_mode_since = SDL_GetTicks();
-                                // turn about the middle of what is drawn (the car's bounds also hold hidden pieces)
-                                gh::Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
-                                for (const auto& dp : car.parts) {
-                                    if ((dp.photo_model && !show_photo_model) ||
-                                        std::find(car_hidden.begin(), car_hidden.end(), dp.node) != car_hidden.end()) continue;
-                                    gh::Vec3 plo, phi;
-                                    if (!part_box(dp.node, plo, phi)) continue;
-                                    lo = {std::min(lo.x, plo.x), std::min(lo.y, plo.y), std::min(lo.z, plo.z)};
-                                    hi = {std::max(hi.x, phi.x), std::max(hi.y, phi.y), std::max(hi.z, phi.z)};
-                                }
-                                if (lo.x <= hi.x) cam.target = car_place.point((lo + hi) * 0.5f);
-                            }
-                            break;
-                        case SDLK_SPACE:
-                            if (photo_mode) { sounds.play("sound/Sound16/misc/camera.wav"); photo_pending = true; }
-                            break;
-                        case SDLK_C:  // Show Condition on and off
-                            if (ui.current_name() == "workshop" && car_state) act("show_condition");
                             break;
                         case SDLK_PAGEUP: case SDLK_PAGEDOWN: {  // Page Up/Down step whatever list the screen shows
                             const bool up = ev.key.key == SDLK_PAGEUP;

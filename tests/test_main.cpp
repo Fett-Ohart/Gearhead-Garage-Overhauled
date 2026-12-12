@@ -5,6 +5,7 @@
 #include "test_draw2d.inc"
 #include "test_ui.inc"
 #include "test_settings.inc"
+#include "test_keys.inc"
 #include "test_robustness.inc"
 #include "test_model.inc"
 #include "test_camera.inc"

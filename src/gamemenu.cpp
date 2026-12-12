@@ -7,6 +7,7 @@
 #include "changes.h"
 #include "draw2d.h"
 #include "font.h"
+#include "keys.h"
 #include "settings.h"
 
 namespace gh {
@@ -29,8 +30,9 @@ FrameArt frame_art(GameMenu::Look l) {
     return {"gfx/Gfx24/overlays/dialog/frame.png", {247, 171}, {36, 32, 12, 12}};
 }
 
-constexpr float kPanelW = 360, kPanelH = 358, kLine = 19;
+constexpr float kPanelW = 360, kPanelH = 378, kLine = 19;
 constexpr int kListRows = 8;  // Changes list lines shown at once
+constexpr int kKeyRows = 13;  // Keys page lines shown at once
 
 struct Line {
     const char* row;    // nullptr for a heading
@@ -40,7 +42,7 @@ const Line kLines[] = {
     {nullptr, "Display"}, {"size", "Window Size"}, {"screen", "Screen"}, {"scale", "Scaling"}, {"vsync", "VSync"}, {"fps", "Frame Cap"},
     {nullptr, "Sound"},   {"sound", "Sound Effects"}, {"music", "Music"},
     {nullptr, "Art"},     {"art", "Artwork"},
-    {nullptr, "Game"},    {"game", "Game"}, {"changes", "Changes List"},
+    {nullptr, "Game"},    {"game", "Game"}, {"changes", "Changes List"}, {"keys", "Keys"},
 };
 
 const char* kScales[] = {"sharp", "smooth", "pixel"};
@@ -109,7 +111,7 @@ void GameMenu::open_settings(Look l) {
 }
 
 SDL_FRect GameMenu::frame() const {
-    SDL_FPoint sz = page_ == Page::settings || page_ == Page::changes ? SDL_FPoint{kPanelW, kPanelH} : frame_art(look_).size;
+    SDL_FPoint sz = page_ == Page::settings || page_ == Page::changes || page_ == Page::keys ? SDL_FPoint{kPanelW, kPanelH} : frame_art(look_).size;
     return {float(int((640 - sz.x) / 2)), float(int((480 - sz.y) / 2)), sz.x, sz.y};
 }
 
@@ -132,6 +134,15 @@ std::vector<GameMenu::Spot> GameMenu::spots() const {
         out.push_back({"down", {f.x + f.w - 36, f.y + 40 + kListRows * kLine - 18, 18, 18}});
         SDL_FPoint b = look_ == Look::signin ? SDL_FPoint{90, 26} : SDL_FPoint{108, 30};
         out.push_back({"ok", {std::round(f.x + (f.w - b.x) / 2), f.y + f.h - b.y - 10, b.x, b.y}});
+    } else if (page_ == Page::keys) {
+        const int n = int(key_actions().size());
+        for (int i = 0; i < kKeyRows && scroll_ + i < n; ++i)
+            out.push_back({"line" + std::to_string(scroll_ + i), {f.x + 18, f.y + 40 + float(i) * kLine, f.w - 58, kLine}});
+        out.push_back({"up", {f.x + f.w - 36, f.y + 40, 18, 18}});
+        out.push_back({"down", {f.x + f.w - 36, f.y + 40 + kKeyRows * kLine - 18, 18, 18}});
+        SDL_FPoint b = look_ == Look::signin ? SDL_FPoint{90, 26} : SDL_FPoint{108, 30};
+        out.push_back({"reset", {std::round(f.x + f.w / 2 - b.x - 8), f.y + f.h - b.y - 10, b.x, b.y}});
+        out.push_back({"ok", {std::round(f.x + f.w / 2 + 8), f.y + f.h - b.y - 10, b.x, b.y}});
     } else if (page_ == Page::settings) {
         float y = f.y + 40;
         for (const auto& l : kLines) {
@@ -158,6 +169,7 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "art") return s.art == "original" ? "Original" : "Upscaled";
     if (row == "game") return s.original_game ? "Original" : "Enhanced";
     if (row == "changes") return "View";
+    if (row == "keys") return "Change";
     return {};
 }
 
@@ -239,6 +251,21 @@ std::string GameMenu::choose(const std::string& id, Settings& s) {
         if (id.rfind("line", 0) == 0) { pick_ = std::atoi(id.c_str() + 4); return "scroll"; }
         return {};
     }
+    if (page_ == Page::keys) {
+        const int n = int(key_actions().size());
+        if (id == "ok") { page_ = Page::settings; waiting_key_ = false; return "back"; }
+        if (id == "reset") { reset_keys(s); waiting_key_ = false; return "keys"; }
+        if (id == "up") { scroll_ = std::max(0, scroll_ - 1); return "scroll"; }
+        if (id == "down") { scroll_ = std::clamp(scroll_ + 1, 0, std::max(0, n - kKeyRows)); return "scroll"; }
+        if (id.rfind("line", 0) == 0) { pick_ = std::atoi(id.c_str() + 4); waiting_key_ = true; return "scroll"; }
+        return {};
+    }
+    if (id == "keys+" || id == "keys-") {
+        page_ = Page::keys;
+        pick_ = scroll_ = 0;
+        waiting_key_ = false;
+        return "changes";
+    }
     if (id == "changes+" || id == "changes-") {
         page_ = Page::changes;
         pick_ = scroll_ = 0;
@@ -274,6 +301,25 @@ std::string GameMenu::mouse_up(float x, float y, Settings& s) {
 
 std::string GameMenu::key(SDL_Keycode k, Settings& s) {
     if (!open()) return {};
+    if (page_ == Page::keys) {
+        const int n = int(key_actions().size());
+        if (waiting_key_) {  // Esc cancels; keys the game keeps for itself are refused
+            waiting_key_ = false;
+            if (k == SDLK_ESCAPE || !bindable(k)) return "scroll";
+            bind_key(s, key_actions()[size_t(pick_)].id, k);
+            return "keys";
+        }
+        if (k == SDLK_ESCAPE) return choose("ok", s);
+        if (k == SDLK_RETURN || k == SDLK_KP_ENTER) { waiting_key_ = true; return "scroll"; }
+        if (k == SDLK_UP) pick_ = std::max(0, pick_ - 1);
+        else if (k == SDLK_DOWN) pick_ = std::min(n - 1, pick_ + 1);
+        else if (k == SDLK_PAGEUP) pick_ = std::max(0, pick_ - kKeyRows);
+        else if (k == SDLK_PAGEDOWN) pick_ = std::min(n - 1, pick_ + kKeyRows);
+        else return {};
+        if (pick_ < scroll_) scroll_ = pick_;
+        if (pick_ >= scroll_ + kKeyRows) scroll_ = pick_ - kKeyRows + 1;
+        return "scroll";
+    }
     if (k == SDLK_ESCAPE) return choose(page_ == Page::menu ? "resume" : "ok", s);
     if (page_ == Page::changes) {
         const int n = int(changes().size());
@@ -289,6 +335,8 @@ std::string GameMenu::key(SDL_Keycode k, Settings& s) {
     }
     if (page_ == Page::settings && (k == SDLK_RETURN || k == SDLK_KP_ENTER) && rows()[size_t(cursor_)] == "changes")
         return choose("changes+", s);
+    if (page_ == Page::settings && (k == SDLK_RETURN || k == SDLK_KP_ENTER) && rows()[size_t(cursor_)] == "keys")
+        return choose("keys+", s);
     if (page_ == Page::menu) {
         if (k == SDLK_RETURN || k == SDLK_KP_ENTER) return choose("resume", s);
         return {};
@@ -305,6 +353,11 @@ std::string GameMenu::key(SDL_Keycode k, Settings& s) {
 }
 
 void GameMenu::wheel(float dy) {
+    if (page_ == Page::keys) {
+        const int n = int(key_actions().size());
+        scroll_ = std::clamp(scroll_ + (dy > 0 ? -1 : dy < 0 ? 1 : 0), 0, std::max(0, n - kKeyRows));
+        return;
+    }
     if (page_ != Page::changes) return;
     const int n = int(changes().size());
     scroll_ = std::clamp(scroll_ + (dy > 0 ? -1 : dy < 0 ? 1 : 0), 0, std::max(0, n - kListRows));
@@ -315,11 +368,11 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
     const bool si = look_ == Look::signin;
     const FrameArt fa = frame_art(look_);
     const SDL_FRect f = frame();
-    if (page_ == Page::settings || page_ == Page::changes) draw_frame9(d, fa.rel, fa.size, fa.inset, f);
+    if (page_ == Page::settings || page_ == Page::changes || page_ == Page::keys) draw_frame9(d, fa.rel, fa.size, fa.inset, f);
     else d.draw(fa.rel, f.x, f.y);
     const BitmapFont& title_font = si ? fonts.signin : fonts.dialog_title;
     const BitmapFont& body = si ? fonts.signin : fonts.dialog;
-    const std::string title = page_ == Page::menu ? "Menu" : page_ == Page::changes ? "Changes" : "Settings";
+    const std::string title = page_ == Page::menu ? "Menu" : page_ == Page::changes ? "Changes" : page_ == Page::keys ? "Keys" : "Settings";
     title_font.draw(d, title, si ? f.x + 26 : f.x + 42, si ? f.y + 7 : f.y + 9);
 
     // A plain button: the sign-in screen's framed plate, or a dialog button with its word painted over.
@@ -377,6 +430,35 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
     };
     const std::string ok_art = std::string(si ? kSignInDir : kDialogDir) + (pressed_ == "ok" ? "okdn.png" : "okup.png");
 
+    if (page_ == Page::keys) {
+        const auto& list = key_actions();
+        const int n = int(list.size());
+        const SDL_FRect box{f.x + 16, f.y + 38, f.w - 32, kKeyRows * kLine + 4};
+        d.frame_rect(box, ink);
+        for (int i = 0; i < kKeyRows && scroll_ + i < n; ++i) {
+            const KeyAction& a = list[size_t(scroll_ + i)];
+            const float y = f.y + 40 + float(i) * kLine;
+            if (scroll_ + i == pick_) d.fill_rect({f.x + 18, y, f.w - 58, kLine}, mark);
+            const float ty = std::round(y + (kLine - float(body.height())) / 2);
+            body.draw(d, a.label, f.x + 24, ty);
+            const std::string kn = waiting_key_ && scroll_ + i == pick_ ? "Press a key" : key_name(bound_key(s, a.id));
+            body.draw(d, body.fit(kn, 110), std::round(f.x + f.w - 44 - float(std::min(110, body.width(kn)))), ty);
+        }
+        const float bx = f.x + f.w - 36, by = f.y + 40, bh = kKeyRows * kLine;
+        d.fill_rect({bx, by, 1, bh}, ink);
+        arrow(bx + 9, by + 9, -2, pressed_ == "up");
+        arrow(bx + 9, by + bh - 9, 2, pressed_ == "down");
+        if (n > kKeyRows) {
+            float track = bh - 40, th = std::max(10.0f, track * float(kKeyRows) / float(n));
+            float ty = by + 20 + (track - th) * float(scroll_) / float(n - kKeyRows);
+            d.fill_rect({bx + 5, ty, 9, th}, ink);
+        }
+        auto sp = spots();
+        button(sp[sp.size() - 2], "Reset");
+        const Spot ok = sp.back();
+        d.draw(ok_art, ok.rect.x, ok.rect.y);
+        return;
+    }
     if (page_ == Page::changes) {
         const auto& list = changes();
         const int n = int(list.size());

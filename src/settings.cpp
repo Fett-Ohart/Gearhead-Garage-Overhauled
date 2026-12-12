@@ -80,6 +80,10 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "scale") {
             if (v != "sharp" && v != "smooth" && v != "pixel") { bad("bad scale"); continue; }
             s.scale = v;
+        } else if (k.rfind("key.", 0) == 0 && k.size() > 4) {
+            const SDL_Keycode kc = SDL_GetKeyFromName(v.c_str());
+            if (kc == SDLK_UNKNOWN) { bad("bad " + k); continue; }
+            s.keys[k.substr(4)] = unsigned(kc);
         } else {
             bad("unknown setting '" + k + "'");
         }
@@ -104,6 +108,10 @@ std::string Settings::to_text() const {
       << "original_game = " << (original_game ? "true" : "false") << "\n"
       << "# 0 (off) to 100\n"
       << "sound_volume = " << sound_volume << "\nmusic_volume = " << music_volume << "\n";
+    if (!keys.empty()) {
+        o << "# shortcuts changed on the Keys page\n";
+        for (const auto& [id, kc] : keys) o << "key." << id << " = " << SDL_GetKeyName(SDL_Keycode(kc)) << "\n";
+    }
     return o.str();
 }
 

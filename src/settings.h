@@ -4,6 +4,7 @@
 // portable folder (USB stick) keeps its settings and saves with it. Otherwise the normal per-user place:
 // ~/.local/share/gearhead-rebuild/Gearhead Garage on Linux, %APPDATA% on Windows.
 #pragma once
+#include <map>
 #include <string>
 #include <vector>
 
@@ -21,6 +22,7 @@ struct Settings {
     bool original_game = false;      // true: every switched change (src/changes.cpp) goes back to the original's way
     int sound_volume = 100;          // 0..100, sound effects
     int music_volume = 100;          // 0..100, music
+    std::map<std::string, unsigned> keys;  // shortcut id -> SDL_Keycode, only those changed from the defaults (keys.h)
 
     // "key = value" lines; '#' starts a comment; unknown keys and bad values are skipped and reported.
     static Settings parse(const std::string& text, std::vector<std::string>* problems = nullptr);

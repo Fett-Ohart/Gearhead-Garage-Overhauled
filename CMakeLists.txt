@@ -29,7 +29,7 @@ if(GH_SANITIZE AND NOT WIN32)
   add_link_options(-fsanitize=address,undefined)
 endif()
 
-set(GH_CORE_SOURCES src/options.cpp src/assets.cpp src/draw2d.cpp src/ui.cpp src/settings.cpp src/model.cpp src/scene.cpp src/paint.cpp src/cardef.cpp src/autocar.cpp src/font.cpp src/pick.cpp src/workshop.cpp src/mechanic.cpp src/dialog.cpp src/signin.cpp src/catalog.cpp src/jobs.cpp src/junkyard.cpp src/auction.cpp src/jobgen.cpp src/painttex.cpp src/decals.cpp src/audio.cpp src/logfile.cpp src/editor.cpp src/import.cpp src/gamemenu.cpp src/changes.cpp src/career.cpp src/modeler.cpp)
+set(GH_CORE_SOURCES src/options.cpp src/assets.cpp src/draw2d.cpp src/ui.cpp src/settings.cpp src/model.cpp src/scene.cpp src/paint.cpp src/cardef.cpp src/autocar.cpp src/font.cpp src/pick.cpp src/workshop.cpp src/mechanic.cpp src/dialog.cpp src/signin.cpp src/catalog.cpp src/jobs.cpp src/junkyard.cpp src/auction.cpp src/jobgen.cpp src/painttex.cpp src/decals.cpp src/audio.cpp src/logfile.cpp src/editor.cpp src/import.cpp src/gamemenu.cpp src/changes.cpp src/career.cpp src/modeler.cpp src/keys.cpp)
 
 # Shaders: GLSL compiled to SPIR-V at build time and built into the program (glslangValidator).
 find_program(GLSLANG glslangValidator REQUIRED)
