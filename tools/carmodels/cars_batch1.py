@@ -22,6 +22,7 @@ def chrysler_300():
         bx=-12, rwd=True, eng_dx=-20, side_pipes=True, crown=4, body_line=(yb - 9, yb - 8),
         belt_rise=2, nose_drop=4, hood_curve=2.4, tail_drop=3, nose_r=8, nose_flat=0.62, tail_r=7, tail_flat=0.62, lean=2.0,
         glass=dict(tumble=7, roof_arc=1.2, ws_bow=0.1, rw_bow=0.12, inset=3.5, c_thick=10, roof_crown=4))
+    m.engine = "v6_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)
     # the upright egg-crate grille in a thick chrome frame, standing out of the nose; rectangular headlights wide of it
@@ -61,6 +62,7 @@ def chevrolet_impala():
         xc=-104, bx=-14, rwd=False, eng_dx=0, crown=6, body_line=(yb - 10, yb - 7),
         belt_rise=5, nose_drop=7, hood_curve=1.6, tail_drop=3, nose_r=14, nose_flat=0.42, tail_r=11, tail_flat=0.5, lean=3.0,
         glass=dict(tumble=9, roof_arc=3.5, ws_bow=0.2, rw_bow=0.22, inset=3, c_thick=7))
+    m.engine = "v6_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)
     # body-colour bar with the gold bowtie between an upper and a lower grille, wide headlights
@@ -90,6 +92,7 @@ def chevrolet_silverado():
     """2007 Chevrolet Silverado 1500 regular cab, standard bed: square-shouldered but softened, a broad crowned
     hood, pronounced round wheel flares, big chrome bowtie grille between stacked lamps, chrome bumpers."""
     m = Model("2007 Chevrolet Silverado")
+    m.engine = "v8_modern"
     L, W = 334, 130
     xf, xr = L / 2, -L / 2
     axf, axr, R, tw = 109, -84, 25, 16
@@ -153,6 +156,7 @@ def honda_civic():
         xc=-98, bx=-16, rwd=False, eng_dx=4, cab_x=-16, crown=6, body_line=(yb - 13, yb - 6),
         belt_rise=7, nose_drop=12, hood_curve=1.15, tail_drop=2, nose_r=17, nose_flat=0.32, tail_r=10, tail_flat=0.55,
         lean=2.5, glass=dict(tumble=9, roof_arc=2.5, ws_bow=0.04, rw_bow=0.25, inset=2.5, c_thick=8))
+    m.engine = "four_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)
     # thin black grille bar between headlights sweeping back into the fenders, big lower opening in the bumper
@@ -183,6 +187,7 @@ def chevrolet_cobalt():
         xrr=-40, xc=-98, bx=-20, four_doors=False, rwd=False, eng_dx=0, cab_x=-8, crown=5, body_line=(yb - 9, yb - 9),
         belt_rise=4, nose_drop=8, hood_curve=1.5, tail_drop=1, nose_r=12, nose_flat=0.45, tail_r=8, tail_flat=0.6, lean=3.0,
         glass=dict(tumble=8, roof_arc=2.0, ws_bow=0.12, rw_bow=0.08, inset=2.5, c_thick=13))
+    m.engine = "four_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)
     front(m, prof, "Grille", -22, 22, yt - 7, yt - 1.5, proud=0.8, pair=False, color=BLACK, finish=GRILLE)

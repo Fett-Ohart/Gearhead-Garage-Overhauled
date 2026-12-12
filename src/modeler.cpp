@@ -1176,6 +1176,7 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
             {"blueprint_side", doc.blueprint_side}, {"blueprint_top", doc.blueprint_top}, {"link_sides", doc.link_sides}};
     if (!doc.source_car.empty()) { j["remodel"] = doc.source_car; j["textures"] = doc.texture_files; }
     if (!doc.trims.empty()) { j["trims"] = doc.trims; j["trim_cars"] = doc.trim_cars; j["trim"] = doc.trim; }
+    if (!doc.engine.empty()) j["engine"] = doc.engine;
     if (!doc.rules.empty()) {
         nlohmann::json rules = nlohmann::json::object();
         for (const auto& [name, r] : doc.rules) {
@@ -1197,6 +1198,7 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
     ModelDoc d;
     d.name = j.value("name", std::string("My Car"));
     d.car_folder = j.value("car", std::string());
+    if (j.contains("engine") && j["engine"].is_string()) d.engine = j["engine"].get<std::string>().substr(0, 32);
     d.blueprint_side = j.value("blueprint_side", std::string());
     d.blueprint_top = j.value("blueprint_top", std::string());
     d.link_sides = j.value("link_sides", true);
@@ -1590,6 +1592,7 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
                      std::string& error, const OfficialStats* stats, std::string* report) {
     ImportedModel im = to_imported(doc);
     SpecFile spec = spec_from_model(im, doc.name);
+    spec.engine = doc.engine;
     // Suggestions for every part: price and bolts like the official parts most like it (kept parts overwrite them).
     if (stats && !stats->parts.empty()) {
         Vec3 carlo{1e9f, 1e9f, 1e9f}, carhi{-1e9f, -1e9f, -1e9f};

@@ -15,6 +15,7 @@ def scion_xb():
     """2004 Scion xB: the toaster box, kept upright and square but softened: rounded corners seen from above,
     crowned panels, a near-flat roof over upright glass with a little tumblehome, flat back."""
     m = Model("2004 Scion xB")
+    m.engine = "four_modern"
     L, W = 253, 108
     xf, xr = L / 2, -L / 2
     axf, axr, R, tw = 75, -82, 19.5, 12
@@ -65,6 +66,7 @@ def crown_victoria():
         xc=-98, bx=-2, rwd=True, eng_dx=-20, cab_x=-10, side_pipes=True, crown=5, exhaust_z=34, seat_dy=20, seat_z=28,
         belt_rise=1.5, nose_drop=4, hood_curve=2.0, tail_drop=2, nose_r=11, nose_flat=0.55, tail_r=9, tail_flat=0.6, lean=2.0,
         glass=dict(tumble=7, roof_arc=1.6, ws_bow=0.14, rw_bow=0.14, inset=3.5, c_thick=7))
+    m.engine = "v8_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)
     # front: chrome grille between square headlights, body-colour bumper with a rub strip
@@ -112,6 +114,7 @@ def jeep_wrangler():
     """2007 Jeep Wrangler: kept square on purpose (flat upright windshield, flat sides, black flares), with
     softened edges: a lightly crowned hood, rounded tub corners, a crowned hard top."""
     m = Model("2007 Jeep Wrangler")
+    m.engine = "v6_modern"
     L, W = 253, 110
     xf, xr = L / 2, -L / 2
     axf, axr, R, tw = 78, -77, 25.5, 17
@@ -168,6 +171,7 @@ def ford_f150():
     """2004 Ford F-150 SuperCrew: the tall truck, softened: a rounded nose shell, a crowned hood, leaning
     sides with round flared arches, a lofted crew cab greenhouse, big chrome three-bar grille."""
     m = Model("2004 Ford F-150")
+    m.engine = "v8_modern"
     L, W = 344, 128
     xf, xr = L / 2, -L / 2
     axf, axr, R, tw = 113, -123, 24.5, 16
@@ -221,6 +225,7 @@ def ford_econoline():
     """2003 Ford E-150 van: a short rounded nose and crowned hood ahead of a tall slab-sided box, the sides
     leaning in a little, the roof crowned with rounded edges, round wheel arches with lips."""
     m = Model("2003 Ford E-150 Van")
+    m.engine = "v8_modern"
     L, W = 344, 129
     xf, xr = L / 2, -L / 2
     axf, axr, R, tw = 111, -114, 23.5, 15

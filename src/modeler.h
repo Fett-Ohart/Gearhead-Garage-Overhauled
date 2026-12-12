@@ -106,6 +106,8 @@ struct ModelDoc {
     // Part rules written by the car-building code (tools/carmodels), keyed by part name (the mesh node without its
     // tab prefix). MAKE CAR uses them for new parts instead of the suggestions; the car editor's own setup still wins.
     std::map<std::string, PartRule> rules;
+    // Enhanced engine sound type (see engine_sound.h, e.g. "v8_modern"): MAKE CAR writes it into car.json "engine".
+    std::string engine;
 };
 bool in_trim(const MPiece& p, const ModelDoc& doc, int trim);  // trim -1: always
 // The model as one trim's car: only its pieces, named "<model> <trim>", made into that trim's car.
