@@ -20,6 +20,7 @@ StorySolve solve_story_job(const gh::Job& j, const gh::CarDef& def) {
     for (const auto& r : j.complete) if (r.type == 0) need.insert(r.subject);
     for (const auto& e : j.extras) {
         if (e.kind == gh::Job::Extra::upgrade) need.insert(e.a);
+        if (e.kind == gh::Job::Extra::wheels || e.kind == gh::Job::Extra::perf) need.insert(e.parts.begin(), e.parts.end());
         if (e.kind == gh::Job::Extra::remove) forbid.insert(e.a);
     }
     std::set<int> drop(forbid.begin(), forbid.end());

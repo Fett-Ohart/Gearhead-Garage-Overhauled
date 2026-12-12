@@ -64,26 +64,29 @@ bool take_off(Auto& a, int id, std::vector<int>& removed, int depth = 0) {
     return false;
 }
 
-std::optional<std::pair<Auto, std::vector<int>>> route(const CarDef& def, const std::vector<int>& want) {
-    Auto a(def);
-    a.fill_stock(3);
-    std::vector<int> removed;
+bool fit_route(Auto& a, const std::vector<int>& want, std::vector<int>& removed) {
+    const CarDef& def = a.def();
     for (int w : want) {
-        const PartDef* d = def.part(w);
-        if (!d) return std::nullopt;
+        if (!def.part(w)) return false;
         for (int tries = 0; tries < 8 && !a.is_fitted(w); ++tries) {
             const FitCheck c = a.can_attach(w);
             if (c) { a.attach(w, 3); break; }
-            if (c.code != FitCheck::conflict) return std::nullopt;
+            if (c.code != FitCheck::conflict) return false;
             for (int q : c.parts)
-                if (std::find(want.begin(), want.end(), q) != want.end() || !take_off(a, q, removed)) return std::nullopt;
+                if (std::find(want.begin(), want.end(), q) != want.end() || !take_off(a, q, removed)) return false;
         }
-        if (!a.is_fitted(w)) return std::nullopt;
+        if (!a.is_fitted(w)) return false;
     }
     for (int pass = 0; pass < 4; ++pass)  // what sat on a swapped part goes back on its replacement
         for (int id : removed)
             if (!a.is_fitted(id) && a.can_attach(id)) a.attach(id, 3);
-    if (!car_complete(a, 0)) return std::nullopt;
+    return true;
+}
+
+std::optional<std::pair<Auto, std::vector<int>>> route(const Auto& stock, const std::vector<int>& want) {
+    Auto a = stock;
+    std::vector<int> removed;
+    if (!fit_route(a, want, removed) || !car_complete(a, 0)) return std::nullopt;
     std::vector<int> off;
     for (int id : removed)
         if (!a.is_fitted(id) && std::find(off.begin(), off.end(), id) == off.end()) off.push_back(id);
@@ -226,16 +229,32 @@ std::string perf_line(const Perf& p) {
     return b;
 }
 
-std::optional<std::vector<int>> upgrade_route(const CarDef& def, const std::vector<int>& want) {
-    auto r = route(def, want);
+std::optional<std::vector<int>> upgrade_route(const Auto& stock, const std::vector<int>& want) {
+    auto r = route(stock, want);
     if (!r) return std::nullopt;
     return r->second;
 }
 
+std::optional<std::vector<int>> upgrade_route(const CarDef& def, const std::vector<int>& want) {
+    Auto a(def);
+    a.fill_stock(3);
+    return upgrade_route(a, want);
+}
+
 std::optional<Auto> upgraded_car(const CarDef& def, const std::vector<int>& want) {
-    auto r = route(def, want);
+    Auto a(def);
+    a.fill_stock(3);
+    auto r = route(a, want);
     if (!r) return std::nullopt;
     return std::move(r->first);
+}
+
+bool fit_upgrades(Auto& car, const std::vector<int>& want) {
+    Auto a = car;
+    std::vector<int> removed;
+    if (!fit_route(a, want, removed)) return false;
+    car = a;
+    return true;
 }
 
 std::string wheel_position(const std::string& name) {

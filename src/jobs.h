@@ -50,8 +50,15 @@ struct Job {
     bool special = false;      // a rare special customer (Enhanced): never a story step, comes in place of a random job
     // Job extras (Enhanced, career.h): asked for besides the repair. kind: decal (a = decal id, b = part id or -1
     // for anywhere), paint (a = chart colour, whole car), upgrade (a = part to fit), remove (a = part to take
-    // off), deadline (minutes of work; pay = the tip for making it). pay is what the extra adds to the fee.
-    struct Extra { enum Kind { decal, paint, upgrade, remove, deadline, rusty } kind = decal; int a = -1, b = -1, minutes = 0; float pay = 0; };
+    // off), deadline (minutes of work; pay = the tip for making it), wheels (parts: a rim and a tyre for every wheel, all
+    // to be fitted), perf (a = 0 horsepower or 1 handling, b = the score wanted at least; parts: an upgrade that gets
+    // there, for the hint). pay is what the extra adds to the fee.
+    struct Extra {
+        enum Kind { decal, paint, upgrade, remove, deadline, rusty, wheels, perf } kind = decal;
+        int a = -1, b = -1, minutes = 0;
+        float pay = 0;
+        std::vector<int> parts;
+    };
     std::vector<Extra> extras;
     std::vector<int> has;  // parts already on the car when it comes in, in place of the stock part they swap with
 

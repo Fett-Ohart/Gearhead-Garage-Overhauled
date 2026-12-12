@@ -15,6 +15,7 @@
 #include "jobs.h"
 #include "career.h"
 #include "autocar.h"
+#include "upgrades.h"
 using namespace gh;
 struct Res { double work_level[5]{}; double jobs_level[5]{}; double work_story=0, jobs_story=0, cash_story=0, random_story=0; };
 int main(int argc, char** argv) {
@@ -107,7 +108,12 @@ int main(int argc, char** argv) {
                         float xc = 0; int xw = 0;
                         for (auto& e : j->extras) {
                             const PartDef* d = defs[ci->id].part(e.a);
-                            if (e.kind == Job::Extra::upgrade && d) { xc += d->cost_max; xw += 1; }
+                            if ((e.kind == Job::Extra::upgrade && d) || e.kind == Job::Extra::wheels || e.kind == Job::Extra::perf) {
+                                // the parts asked for, and the stock parts they replace taken off
+                                std::vector<int> want = e.kind == Job::Extra::upgrade ? std::vector<int>{e.a} : e.parts;
+                                for (int id : want) if (const PartDef* w = defs[ci->id].part(id)) { xc += w->cost_max; xw += 1; }
+                                if (auto off = upgrade_route(defs[ci->id], want)) xw += int(off->size());
+                            }
                             else if (e.kind == Job::Extra::remove) xw += 1;
                             else if (e.kind == Job::Extra::paint || e.kind == Job::Extra::rusty) xw += 3;
                             else if (e.kind == Job::Extra::deadline) j->fee += e.pay * 0.5f;  // made in time about half the time

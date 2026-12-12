@@ -187,3 +187,98 @@ TEST(junkyard_kit_parts) {
     m2.banks.push_back(gh::PartsBank{plain.id, {}, {}, false});
     CHECK(!m2.to_json()["banks"][0].contains("kit"));
 }
+
+TEST(upgrades_job_extras_on_kit_cars) {
+    // Random customers on the kit cars ask for kit upgrades (bolt-ons and swaps), rims and tyres, and horsepower or
+    // handling; every such job can be finished, extras and all, and pays over the parts.
+    const std::string dir = kit_pack_dir();
+    gh::AssetPack real;
+    if (dir.empty() || !real.open(GH_DEFAULT_ASSETS)) return;
+    KitOff guard;
+    gh::AssetPack p;
+    CHECK(p.open(dir));
+    gh::set_parts_kit(true);
+    gh::CommentBook book;
+    CHECK(gh::load_comments(real, book));
+    const auto decals = gh::load_decals(real);
+    std::mt19937 g(21);
+    std::uniform_real_distribution<float> U(0, 1);
+    auto rnd = [&] { return U(g); };
+    int kinds[8] = {}, swaps = 0, kit_asks = 0, jobs = 0, solved = 0, novice = 0;
+    double fee_x = 0, fee_plain = 0;
+    int n_x = 0, n_plain = 0;
+    std::string err;
+    for (const auto& folder : kit_cars()) {
+        gh::CarDef d;
+        CHECK(gh::load_cardef(p, folder, d, err));
+        gh::Auto stock(d);
+        stock.fill_stock(3);
+        for (int skill = 1; skill <= 4; ++skill)
+            for (int i = 0; i < 60; ++i) {
+                auto j = gh::make_random_job(book, d, rnd, {skill, true, true, true});
+                if (!j) continue;
+                const float fee0 = j->fee;
+                gh::add_extras(*j, d, decals, skill, rnd);
+                ++jobs;
+                float pay = 0;
+                for (const auto& e : j->extras) {
+                    ++kinds[e.kind];
+                    if (e.kind != gh::Job::Extra::deadline) pay += e.pay;
+                    if (e.kind == gh::Job::Extra::upgrade) {
+                        swaps += !stock.can_attach(e.a);
+                        kit_asks += gh::kit_part_id(e.a);
+                        CHECK(!gh::wheel_part_id(e.a));
+                    }
+                    if (e.kind == gh::Job::Extra::wheels) {
+                        CHECK(e.parts.size() == 8);
+                        for (int id : e.parts) CHECK(gh::wheel_part_id(id) && d.part(id)->custom);
+                        CHECK(e.pay >= 8 * 25);
+                    }
+                    if (e.kind == gh::Job::Extra::perf) {
+                        CHECK(e.parts.size() == 1 && (e.a == 0 || e.a == 1));
+                        const gh::Perf s = gh::stock_perf(d);
+                        CHECK(e.b > (e.a == 0 ? s.hp : s.handling));
+                        auto up = gh::upgraded_car(d, e.parts);   // the hinted upgrade is enough
+                        CHECK(up && (e.a == 0 ? gh::perf_scores(*up).hp : gh::perf_scores(*up).handling) >= e.b);
+                    }
+                }
+                if (skill == 1) { novice += int(j->extras.size()); CHECK(j->extras.size() <= 1); }
+                CHECK(std::fabs(j->fee - fee0 - pay) < 0.01f);
+                CHECK(j->fee >= gh::kMinFee);
+                (j->extras.empty() ? fee_plain : fee_x) += j->fee;
+                (j->extras.empty() ? n_plain : n_x) += 1;
+                // kept in the save
+                auto back = gh::job_from_json(gh::job_to_json(*j));
+                CHECK(back && back->extras.size() == j->extras.size());
+                for (size_t k = 0; back && k < j->extras.size(); ++k)
+                    CHECK(back->extras[k].kind == j->extras[k].kind && back->extras[k].parts == j->extras[k].parts && back->extras[k].b == j->extras[k].b);
+                // labels and the Job Help lines read right
+                const std::string list = gh::extras_list(*j, d, decals);
+                CHECK(list.find("  ") == std::string::npos && list.find("New rims") == std::string::npos);
+                // the whole job, extras included, can be done
+                bool asks_parts = false;
+                for (const auto& e : j->extras)
+                    asks_parts = asks_parts || e.kind == gh::Job::Extra::upgrade || e.kind == gh::Job::Extra::wheels || e.kind == gh::Job::Extra::perf;
+                if (!asks_parts) continue;
+                gh::Job only = *j;  // decals and paint are not the solver's business
+                only.extras.erase(std::remove_if(only.extras.begin(), only.extras.end(), [](const gh::Job::Extra& e) {
+                    return e.kind == gh::Job::Extra::decal || e.kind == gh::Job::Extra::paint || e.kind == gh::Job::Extra::rusty; }), only.extras.end());
+                only.paint = -1;
+                const StorySolve s = solve_story_job(only, d);
+                if (!s.ok) std::printf("  %s job: %s\n", folder.c_str(), s.why.c_str());
+                CHECK(s.ok);
+                CHECK(j->fee > s.cost);   // pays over the parts
+                solved += s.ok;
+                gh::Auto in(d);
+                gh::setup_job_car(*j, in);
+                gh::extras_setup(*j, in);
+                gh::Mechanic m;
+                for (const auto& e : j->extras)
+                    if (e.kind == gh::Job::Extra::wheels || e.kind == gh::Job::Extra::perf) CHECK(!gh::extra_done(e, *j, in, m));
+            }
+    }
+    if (std::getenv("GH_PERF_REPORT"))
+        std::printf("  %d jobs: upgrade %d (swaps %d, kit %d), wheels %d, perf %d, remove %d, novice extras %d; fee with extras $%.0f, without $%.0f; %d solved\n",
+                    jobs, kinds[2], swaps, kit_asks, kinds[6], kinds[7], kinds[3], novice, fee_x / std::max(1, n_x), fee_plain / std::max(1, n_plain), solved);
+    CHECK(kinds[gh::Job::Extra::wheels] > 10 && kinds[gh::Job::Extra::perf] > 10 && swaps > 5 && kit_asks > 20 && novice > 5 && solved > 50);
+}

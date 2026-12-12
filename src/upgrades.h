@@ -50,6 +50,10 @@ std::string perf_line(const Perf& p);
 // a swap bit with them and what sits on that, put back where it still fits. nullopt when they can't all go on or the
 // car wouldn't be complete afterwards.
 std::optional<std::vector<int>> upgrade_route(const CarDef& def, const std::vector<int>& want);
+std::optional<std::vector<int>> upgrade_route(const Auto& stock, const std::vector<int>& want);  // stock: fill_stock(3) car
+// The same on any car as it is: the wanted parts fitted (Excellent), what's in their way taken off, what still fits put
+// back. False (car unchanged) when they can't all go on.
+bool fit_upgrades(Auto& car, const std::vector<int>& want);
 // A stock car with the route done and the wanted parts fitted, every part Excellent.
 std::optional<Auto> upgraded_car(const CarDef& def, const std::vector<int>& want);
 // Tyres and rims (kit ids 1100-1139) by structure: a rim is one with tyres sitting on it.
