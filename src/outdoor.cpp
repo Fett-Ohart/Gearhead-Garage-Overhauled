@@ -281,6 +281,43 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
         }
     }
 
+    // The field beyond the brick wall: a tiling grass picture in the colours of the scene's own grass, so it stays
+    // sharp close up (the original stretches one picture over the whole field)
+    for (const auto& p : lot.model.parts)
+        if (p.node == "yolo3" && p.texture >= 0 && p.texture < int(lot.model.textures.size())) {
+            const Image& src = lot.model.textures[size_t(p.texture)];
+            double green[3] = {0, 0, 0}, dry[3] = {0, 0, 0};
+            int ng = 0, nd = 0;
+            for (size_t i = 0; i + 3 < src.rgba.size(); i += 4) {
+                const int r = src.rgba[i], gg = src.rgba[i + 1], bb = src.rgba[i + 2];
+                double* acc = r > gg ? dry : green;
+                acc[0] += r, acc[1] += gg, acc[2] += bb;
+                ++(r > gg ? nd : ng);
+            }
+            for (int c = 0; c < 3; ++c) {
+                green[c] = ng ? green[c] / ng : (c == 1 ? 90 : 50);
+                dry[c] = nd ? dry[c] / nd : (c == 2 ? 70 : 150);
+            }
+            const int n = 256;
+            Image im = blank(n, n);
+            Noise patch(4, 901), mid(16, 902), fine(64, 903), blade(128, 904);
+            for (int y = 0; y < n; ++y)
+                for (int x = 0; x < n; ++x) {
+                    const float u = float(x) / n, v = float(y) / n;
+                    const float d = std::clamp((patch.at(u, v) * 0.6f + mid.at(u, v) * 0.4f - 0.52f) * 4.0f, 0.0f, 1.0f) * 0.8f;
+                    const float shade = 0.55f + mid.at(u, v) * 0.35f + fine.at(u, v) * 0.35f + (blade.at(u, v) - 0.5f) * 0.6f;
+                    uint8_t* px = &im.rgba[(size_t(y) * n + size_t(x)) * 4];
+                    for (int c = 0; c < 3; ++c)
+                        px[c] = uint8_t(std::clamp((green[c] + (dry[c] - green[c]) * d) * shade, 0.0, 255.0));
+                }
+            tex.push_back(std::move(im));
+            const int t = int(tex.size()) - 1;
+            b.begin("lot:field:grass", 1, 1, 1, t);
+            const float y = -67.0f, x0 = kLotX1 + 66, x1 = 6000, z0 = -6000, z1 = 6000, tile = 900;
+            b.quad({x0, y, z1}, {x1, y, z1}, {x1, y, z0}, {x0, y, z0}, x0 / tile, z1 / tile, x1 / tile, z0 / tile);
+            break;
+        }
+
     // The season: leaves blown against the fence and wall in autumn, snow banked along them in winter
     if (month == 10 || month == 11) {
         Rng r{uint32_t(500 + month)};

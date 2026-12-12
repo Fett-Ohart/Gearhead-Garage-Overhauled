@@ -232,6 +232,16 @@ int main(int argc, char** argv) {
     float stage_radius = 0, stage_turn = 0, stage_hold = 0;
     gh::Vec3 stage_centre;
     int stage_lot = 0;
+    // Enhanced car lot (Car Lot: Updated): the camera glides from car to car, and zooming all the way out
+    // rises to an overview of the whole lot where a click picks a car.
+    bool lot_overview = false;
+    gh::Camera lot_cam_saved, glide_from, glide_to;
+    float glide_t = 1;
+    auto start_glide = [&](const gh::Camera& to) {
+        glide_from = cam;
+        glide_to = to;
+        glide_t = 0;
+    };
     // Puts the car in the current screen's scene (its parking slot) and points the camera at it.
     auto place_car = [&]() {
         car_place = gh::Mat4{};
@@ -2530,6 +2540,8 @@ int main(int argc, char** argv) {
             if (from == "auction") auction_leave();
             ui.show(action.substr(5));
             const std::string to = ui.current_name();
+            lot_overview = false;
+            glide_t = 1;
             if (to == "carlot") set_scene(ui.current().scene);  // the lot's slots are needed to park the cars
             else { place_slot = 0; lot_extra.clear(); }
             if (mech() && to == "carlot") { lot_pos = 0; lot_show(); }
@@ -2577,8 +2589,15 @@ int main(int argc, char** argv) {
             auto lot = mech()->lot_cars();
             if (!lot.empty()) lot_pos = (lot_pos + (action == "next_car" ? 1 : lot.size() - 1)) % lot.size();
             if (lot.size() > 1) sounds.play("sound/Sound16/misc/footstep1.wav");  // walking to the next car (0x46d1dd)
+            const gh::Camera before = cam;
+            lot_overview = false;
             lot_show();
             if (car_gpu) place_car();
+            if (settings.lot_updated() && lot.size() > 1) {  // glide along the row instead of cutting
+                const gh::Camera after = cam;
+                cam = before;
+                start_glide(after);
+            }
         } else if (action == "start_engine" && car_state && car_is_workshop) {
             // 0x443f2b: a click with no starter, a crank that won't catch, or it fires up and the engine shakes.
             gh::EngineStart r = gh::engine_start(*car_state);
@@ -2609,6 +2628,7 @@ int main(int argc, char** argv) {
                 car_index = action == "next_car" ? (car_index + 1) % n : (car_index + n - 1) % n;
                 if (load_car(car_list[car_index])) break;
             }
+        } else if (action == "lot_overview_pick") {  // handled where the click landed
         } else {
             SDL_Log("button '%s' (not built yet)", action.c_str());
         }
@@ -3189,6 +3209,33 @@ int main(int argc, char** argv) {
                                               "yard:" + std::to_string(yard_pos));
             }
         }
+        if (a.empty() && ui.current_name() == "carlot" && mech() && lot_overview && in_view3d(p)) {
+            // overview: the car nearest the click comes up, the camera gliding down to it
+            auto lot = mech()->lot_cars();
+            auto slots = scene_gpu ? scene.car_slots() : std::vector<const gh::SceneMarker*>{};
+            const SDL_Rect v = ui.current().view3d;
+            int best = -1;
+            float bd = 60 * 60;
+            for (size_t k = 0; k < lot.size() && k < slots.size(); ++k) {
+                float nx = 0, ny = 0;
+                if (!gh::project_point(gh::Mat4{}, cam, float(v.w) / float(v.h), slots[k]->center, nx, ny)) continue;
+                const float sx = float(v.x) + (nx + 1) * 0.5f * float(v.w), sy = float(v.y) + (1 - ny) * 0.5f * float(v.h);
+                const float d = (sx - p.x) * (sx - p.x) + (sy - p.y) * (sy - p.y);
+                if (d < bd) { bd = d; best = int(k); }
+            }
+            if (best >= 0) {
+                const gh::Camera before = cam;
+                lot_pos = size_t(best);
+                lot_overview = false;
+                lot_show();
+                if (car_gpu) place_car();
+                const gh::Camera after = cam;
+                cam = before;
+                start_glide(after);
+                sounds.play("sound/Sound16/misc/footstep1.wav");
+            }
+            a = "lot_overview_pick";
+        }
         if (a.empty() && ui.current_name() == "carlot" && mech() && car_state && in_view3d(p)) {
             dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Car Lot", "Do you want to move this " + car_def.name +
                                       " into your Workshop?", "lot:" + std::to_string(lot_pos));
@@ -3636,6 +3683,16 @@ int main(int argc, char** argv) {
                 if (gh::OwnedCar* c = m->workshop_car(); c && ui.current_name() == "workshop") ++c->repair_time;
             }
         }
+        if (glide_t < 1) {  // the lot camera gliding to its next view
+            glide_t = std::min(1.0f, glide_t + std::min(float(now - last_tick) / 1000.0f, 0.1f) / 0.75f);
+            const float t = glide_t * glide_t * (3 - 2 * glide_t);
+            cam = glide_to;
+            cam.target = glide_from.target + (glide_to.target - glide_from.target) * t;
+            cam.distance = glide_from.distance + (glide_to.distance - glide_from.distance) * t;
+            cam.yaw = glide_from.yaw + std::remainder(glide_to.yaw - glide_from.yaw, 6.2831853f) * t;
+            cam.pitch = glide_from.pitch + (glide_to.pitch - glide_from.pitch) * t;
+            if (ui.current_name() != "carlot") glide_t = 1;
+        }
         if (ui.current_name() == "auction" && settings.auction_updated() && !menu.open() && !away) {  // the turntable
             const float dt = std::min(float(now - last_tick) / 1000.0f, 0.1f);
             if (turning) stage_hold = 6;  // the player is turning the view: hold still a while
@@ -3692,6 +3749,32 @@ int main(int argc, char** argv) {
                     else if (ui.current_name() == "editor" && editor.row_at(p.x, p.y) >= -1 && p.x >= gh::CarEditor::kList.x &&
                              p.y >= gh::CarEditor::kList.y && p.y < gh::CarEditor::kList.y + gh::CarEditor::kList.h)
                         editor.scroll_by(ev.wheel.y > 0 ? -3 : 3);
+                    else if (ui.current_name() == "carlot" && settings.lot_updated() && in_view3d(p) && scene_gpu &&
+                             mech() && !mech()->lot_cars().empty() &&
+                             ((!lot_overview && ev.wheel.y < 0 && cam.distance >= cam.max_distance * 0.999f) || (lot_overview && ev.wheel.y > 0))) {
+                        if (!lot_overview) {  // zoomed all the way out: rise over the whole lot
+                            lot_cam_saved = glide_t < 1 ? glide_to : cam;
+                            gh::Camera over = cam;
+                            auto slots = scene.car_slots();
+                            gh::Vec3 lo{1e30f, 0, 1e30f}, hi{-1e30f, 0, -1e30f};
+                            for (const auto* sm : slots) {
+                                lo = {std::min(lo.x, sm->center.x), 0, std::min(lo.z, sm->center.z)};
+                                hi = {std::max(hi.x, sm->center.x), 0, std::max(hi.z, sm->center.z)};
+                            }
+                            const float len = std::max(hi.z - lo.z, hi.x - lo.x) + 1500;
+                            over.target = {(lo.x + hi.x) * 0.5f - 350, -12, (lo.z + hi.z) * 0.5f + 150};
+                            over.yaw = 0;
+                            over.pitch = 0.9f;
+                            over.max_distance = std::max(cam.max_distance, len * 1.2f);
+                            over.distance = len * 0.74f;
+                            start_glide(over);
+                            lot_overview = true;
+                        } else {
+                            start_glide(lot_cam_saved);
+                            lot_overview = false;
+                        }
+                    }
+                    else if (ui.current_name() == "carlot" && lot_overview) {}  // no zooming in the overview
                     else if ((in_view3d(p) || photo_mode) && mouse_camera()) cam.zoom(ev.wheel.y);
                     break;
                 }
