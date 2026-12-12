@@ -1,0 +1,137 @@
+// The parts LIBRARY (Enhanced): parts made once and fitted to many vehicles.
+//
+//   official library  <pack>/parts/library/<id>/part.json + part.gltf   (tools/parts/make_library.py, read only)
+//   player's library  <userdata>/custom/partlib/<id>/part.json + part.gltf   (Model Creator part mode)
+//   mount spots       <pack>/parts/cars/<car>/mounts.json  (the player's own: <userdata>/custom/parts/cars/<car>/)
+//
+// A library part is built in its own space: origin = the middle of the mount spot it attaches to, axes like a car
+// (x to the back, y up, z to the right; 64 units = 1 m), sized for the spot's size reference. Its rules name ROLES
+// (part names such as "Radiator", "Engine Block", "Trunk|Flatbed"), never a car's ids. Fitting it to a vehicle
+// (fit_part) snaps it to that vehicle's spot, scales it to the spot's size, maps the roles to the vehicle's own
+// part ids, takes an id from the kit ranges and checks the kind (car / bike); the result goes into the player's
+// overlay of that vehicle (kit.h).
+#pragma once
+
+#include <array>
+#include <string>
+#include <vector>
+
+#include <nlohmann/json.hpp>
+
+#include "assets.h"
+#include "cardef.h"
+#include "import.h"
+#include "kit.h"
+#include "math3d.h"
+#include "model.h"
+
+namespace gh {
+
+enum class Fits { car, bike, both };
+const char* fits_name(Fits f);  // "car", "bike", "both"
+
+struct LibPart {
+    std::string id;                      // folder name ("radiator", "my_hood_scoop")
+    std::string name = "My Part";
+    int region = 2;                      // tab: 1 engine, 2 body, 3 running gear
+    float cost_min = 10, cost_max = 100;
+    bool aftermarket = true;             // PD_CUSTOM: bought and fitted, not on the stock car
+    Fits fits = Fits::car;
+    std::string spot = "hood_top";       // the mount spot it attaches to
+    Vec3 size{20, 10, 20};               // the spot size it was made for (scaled from this to each vehicle's spot)
+    bool uniform = true;                 // scale the same on every axis (false: stretch to the spot's box)
+    std::vector<std::string> swaps;      // stock parts it swaps with (mutex + counts as them for dependencies)
+    std::vector<std::string> needs;      // fitted first (attach dependencies)
+    std::vector<std::string> blocked_by; // can't be fitted together (mutex)
+    std::vector<std::string> off_first;  // must come off before this one (remove dependencies)
+    std::vector<std::string> covers;     // must come off before these (patched onto them)
+    std::vector<std::array<float, 3>> bolts;  // on the part, in part space
+    std::string mesh;                    // its node name in a car ("$hoodscoop"); empty: tab prefix + id
+    int id_hint = -1;                    // id to use when free (universal accessories keep 180-189 / 1080-1089)
+    bool universal = false;              // an any-car accessory (ids 180-189 / 1080-1089)
+    int special = 0;
+    std::string from;                    // where it came from ("Mustang kit")
+    nlohmann::json model;                // player's parts: the Model Creator pieces, to open it again
+    // Where it was read from (not saved): official (pack parts/library/<id>/) or the player's (custom partlib/<id>/).
+    bool official = false;
+    std::string folder;                  // pack-relative folder with a trailing '/'
+};
+
+nlohmann::json lib_part_to_json(const LibPart& p);
+bool lib_part_from_json(const nlohmann::json& j, LibPart& out, std::string& error);
+std::string lib_mesh_name(const LibPart& p);  // p.mesh, or the tab prefix + id
+// Every library part: the official ones (pack), then the player's (custom, may be nullptr), each sorted by name.
+std::vector<LibPart> list_library(const AssetPack& pack, const AssetPack* custom);
+// The part's mesh in part space.
+bool load_lib_mesh(const AssetPack& from, const LibPart& p, Model& out, std::string& error, bool upscaled = false);
+// "My Hood Scoop" -> "my_hood_scoop", made free against the folders in <custom_root>/partlib.
+std::string free_lib_id(const std::string& custom_root, const std::string& name);
+// Writes <custom_root>/partlib/<p.id>/part.json + part.gltf (+ .bin, pictures); mesh in part space. Sets p.folder.
+bool save_lib_part(const std::string& custom_root, LibPart& p, const ImportedModel& mesh, std::string& error);
+
+// ---- mount spots
+
+struct MountSpot {
+    std::string name;
+    Vec3 pos;                 // the middle of the spot, car space
+    Vec3 rot;                 // degrees about x, then y, then z (part space -> car space)
+    Vec3 size{1, 1, 1};       // the size reference: the box a part made for this spot fills
+    bool mirror = false;      // the part is mirrored left <-> right (z) before turning
+    std::string from;         // kit / node / guess
+};
+struct VehicleMounts {
+    std::string car;
+    std::string kind = "car"; // "car" or "bike" (the bike thread adds bike spots: wheel_f, wheel_r, tank, handlebars...)
+    std::vector<MountSpot> spots;
+    const MountSpot* spot(const std::string& name) const;
+};
+// Spot names the Model Creator offers (cars, then bikes).
+const std::vector<std::string>& known_spots();
+nlohmann::json mounts_to_json(const VehicleMounts& m);
+bool mounts_from_json(const nlohmann::json& j, VehicleMounts& out);
+// The vehicle's spots: the player's own mounts.json (custom), else the pack's, else a guess from its model and
+// parts (guess_mounts, with the pack's parts/library/spots.json). False only when there is nothing at all.
+bool load_mounts(const AssetPack& pack, const AssetPack* custom, const std::string& car, VehicleMounts& out);
+// Best-effort spots of a vehicle without a mounts.json: wheels, exhausts, hood, trunk and roof from its own nodes,
+// the rest carried over through an anchor (engine block, carb, hood, trunk, roof, windows or the whole car) by the
+// recipe in parts/library/spots.json.
+VehicleMounts guess_mounts(const Model& model, const CarDef& def, const nlohmann::json& recipe);
+// part space -> car space for a spot (scale: per axis). Normals: fit_normal.
+Vec3 fit_point(const MountSpot& s, Vec3 scale, Vec3 p);
+Vec3 fit_normal(const MountSpot& s, Vec3 scale, Vec3 n);
+Vec3 fit_scale(const LibPart& p, const MountSpot& s);  // spot size / part size (uniform: their geometric mean)
+
+// ---- roles and ids
+
+// "351 V8 block" -> {"block"}, "Rear Windshield" -> {"back", "windshield"}: the words a role is matched by.
+std::vector<std::string> role_words(const std::string& name);
+// The vehicle's part for a role: exact words first, then the part whose name has every word of the role with the
+// fewest others (stock before aftermarket). "A|B": the first alternative found. -1 if none.
+int find_role(const CarDef& def, const std::string& role, int skip_id = -1);
+// A free id for a new part on this vehicle: hint when free and fitting, else the region's kit range (engine 60-99,
+// body 160-199, running gear 1060-1099); 180-189 / 1080-1089 only for universal accessories. -1 if full.
+int alloc_kit_id(const CarDef& def, int region, bool universal, int hint = -1);
+uint32_t free_mutex_bit(const CarDef& def);  // 0 if all 32 are used
+bool fits_kind(Fits f, const std::string& kind);
+
+// ---- fitting
+
+struct FitResult {
+    bool ok = false;
+    std::string why;               // when not ok (no spot, wrong kind, missing needed part, no free id)
+    PartDef part;                  // the new part, car space (kit = true)
+    std::vector<KitPatch> patches; // changes to the vehicle's other parts (mutex bits, remove first)
+    ImportedModel meshes;          // car space, named part.mesh
+    bool replaces = false;         // takes the place of a kit / overlay part with the same name (its id)
+};
+// mesh: the library part's mesh (part space). def: the vehicle's merged parts (load_merged_cardef).
+FitResult fit_part(const LibPart& lp, const Model& mesh, const CarDef& def, const VehicleMounts& mounts);
+
+struct FitReport { std::string car; bool ok = false; int id = -1; std::string why; };
+// Fits one library part to each vehicle and saves their overlays. car_pack: the pack each vehicle's car.json is in
+// (the official pack, or custom for the player's own cars).
+std::vector<FitReport> fit_to_vehicles(const LibPart& lp, const AssetPack& lib_pack, const AssetPack& pack,
+                                       const AssetPack& custom, const std::string& custom_root,
+                                       const std::vector<std::string>& cars);
+
+}  // namespace gh
