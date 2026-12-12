@@ -4,11 +4,11 @@
  "about": "Mount spots (tools/parts/make_library.py): pos = middle, size = box, rot = degrees about x, y, z; kit = the box of the kit part there, node = a node of the car, guess = carried over from a kit car",
  "spots": [
   {
-   "name": "battery",
+   "name": "antenna",
    "pos": [
-    65.849,
-    -10.081,
-    -23.907
+    100.0,
+    59.606,
+    -36.0
    ],
    "rot": [
     0,
@@ -16,19 +16,39 @@
     0
    ],
    "size": [
-    13.074,
-    13.058,
-    16.188
+    3.8,
+    79.85,
+    3.8
    ],
    "mirror": false,
-   "from": "guess from Mustang by block"
+   "from": "kit CB Antenna"
+  },
+  {
+   "name": "battery",
+   "pos": [
+    -4.662,
+    -10.328,
+    -9.127
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    190.213,
+    21.032,
+    16.446
+   ],
+   "mirror": false,
+   "from": "kit Battery"
   },
   {
    "name": "bumper_f",
    "pos": [
-    -141.894,
-    -1.272,
-    0.243
+    -150.971,
+    -13.469,
+    0.0
    ],
    "rot": [
     0,
@@ -36,12 +56,12 @@
     0
    ],
    "size": [
-    29.851,
-    10.216,
-    146.727
+    9.25,
+    20.262,
+    65.868
    ],
    "mirror": false,
-   "from": "guess from Mustang by car"
+   "from": "kit Front Bumper"
   },
   {
    "name": "bumper_r",
@@ -86,9 +106,9 @@
   {
    "name": "dash",
    "pos": [
-    -68.931,
-    12.571,
-    -37.205
+    -84.988,
+    2.925,
+    15.5
    ],
    "rot": [
     0,
@@ -96,12 +116,12 @@
     0
    ],
    "size": [
-    77.014,
-    59.639,
-    35.777
+    105.024,
+    38.546,
+    28.0
    ],
    "mirror": false,
-   "from": "guess from Mustang by car"
+   "from": "kit Steering Wheel"
   },
   {
    "name": "engine",
@@ -126,9 +146,9 @@
   {
    "name": "fuel_pump",
    "pos": [
-    74.897,
-    -4.848,
-    -4.915
+    70.217,
+    1.797,
+    15.344
    ],
    "rot": [
     0,
@@ -136,12 +156,12 @@
     0
    ],
    "size": [
-    13.795,
-    23.172,
-    4.819
+    16.699,
+    18.393,
+    9.488
    ],
    "mirror": false,
-   "from": "guess from Mustang by block"
+   "from": "kit Fuel Pump"
   },
   {
    "name": "fuel_tank",
@@ -206,9 +226,9 @@
   {
    "name": "hitch",
    "pos": [
-    117.583,
-    -11.162,
-    0.044
+    111.9,
+    -18.543,
+    0.0
    ],
    "rot": [
     0,
@@ -216,12 +236,32 @@
     0
    ],
    "size": [
-    24.469,
-    11.982,
-    100.894
+    24.8,
+    8.9,
+    30.0
    ],
    "mirror": false,
-   "from": "guess from Mustang by car"
+   "from": "kit Tow Hitch"
+  },
+  {
+   "name": "mirror",
+   "pos": [
+    -43.0,
+    36.548,
+    12.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    5.353,
+    18.69,
+    10.0
+   ],
+   "mirror": false,
+   "from": "kit Fuzzy Dice"
   },
   {
    "name": "nitrous_lines",
@@ -246,9 +286,9 @@
   {
    "name": "plug_wires",
    "pos": [
-    82.462,
-    3.349,
-    0.042
+    75.682,
+    3.101,
+    0.14
    ],
    "rot": [
     0,
@@ -256,12 +296,12 @@
     0
    ],
    "size": [
-    17.393,
-    12.706,
-    36.624
+    27.076,
+    15.872,
+    69.567
    ],
    "mirror": false,
-   "from": "guess from Mustang by block"
+   "from": "kit Spark Plug Wires"
   },
   {
    "name": "radiator",
@@ -306,9 +346,9 @@
   {
    "name": "seats_front",
    "pos": [
-    -12.863,
-    0.385,
-    0.044
+    -3.105,
+    5.71,
+    0.125
    ],
    "rot": [
     0,
@@ -316,12 +356,12 @@
     0
    ],
    "size": [
-    29.99,
-    46.366,
-    92.678
+    41.789,
+    46.942,
+    68.775
    ],
    "mirror": false,
-   "from": "guess from Mustang by car"
+   "from": "kit Racing Seats"
   },
   {
    "name": "side_pipes",
