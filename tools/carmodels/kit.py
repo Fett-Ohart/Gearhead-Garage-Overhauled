@@ -1,0 +1,594 @@
+"""The parts set every new car carries (the list the owner approved for all cars, where each part fits), and how the
+parts work in the workshop, written into the model file's "rules" for MAKE CAR:
+
+- stock: radiator, battery, 4 brakes, fuel tank, fuel pump, water pump, spark plug wires, headlights, tail lights,
+  front/rear bumpers, seats, steering wheel (hidden ones sit behind other parts and need those off first)
+- upgrades that swap a stock part (mutex): headers, side pipes, performance radiator, hood scoop, sport wheels,
+  window tint, chrome bumpers, bucket seats, lift kit (trucks/SUVs); add-ons: rear spoiler, roll bar, light bar
+  (trucks/SUVs), fuzzy dice, CB antenna, tow hitch, roof rack
+- bolts at real spots (hinges, fender tops, lug nuts, engine tops...), counted so a job is as long as on the
+  official cars (their stock parts carry 30-73 bolts)
+"""
+from parts import *  # noqa: F401,F403
+from parts import ENGINE, GEAR, BODY, G, ARCH, GREY, DARK, BLACK, CHROME, RED, WHITE, AMBER, GLASS, GLASSF, LIGHT, GRILLE  # noqa
+
+TINT = (0.10, 0.12, 0.14)
+GUNMETAL = (0.24, 0.24, 0.27)
+ALLOY = (0.72, 0.74, 0.78)
+YELLOW = (0.95, 0.78, 0.10)
+WHEELS = [f"{s} {w} Wheel" for w in ("Front", "Rear") for s in ("Left", "Right")]
+
+# Prices (min, max) like the official parts of the same kind.
+PRICES = {
+    "Engine Block": (100, 420), "Left Cylinder Head": (25, 180), "Right Cylinder Head": (25, 180), "Air Filter": (1, 12),
+    "Fan": (8, 85), "Starter": (5, 45), "Alternator": (10, 65), "Radiator": (15, 150), "Battery": (10, 90),
+    "Water Pump": (8, 70), "Spark Plug Wires": (2, 30), "Exhaust Manifold": (15, 120), "Driveshaft": (15, 110),
+    "Rear Axle": (25, 160), "Exhaust Pipe": (10, 80), "Muffler": (10, 100), "Fuel Tank": (15, 160), "Fuel Pump": (8, 90),
+    "Front Shocks": (15, 80), "Rear Shocks": (15, 80), "Hood": (20, 160), "Trunk Lid": (15, 140), "Tailgate": (20, 180),
+    "Windshield": (1, 110), "Side Windows": (1, 120), "Rear Window": (1, 100), "Grille": (8, 75), "Headlights": (5, 90),
+    "Tail Lights": (5, 70), "Front Bumper": (15, 150), "Rear Bumper": (15, 150), "Seats": (15, 160),
+    "Steering Wheel": (5, 60), "Spare Tire": (10, 100),
+    # aftermarket
+    "Headers": (40, 375), "Side Pipes": (40, 260), "Performance Radiator": (40, 260), "Hood Scoop": (40, 240),
+    "Rear Spoiler": (8, 120), "Window Tint": (15, 150), "Front Chrome Bumper": (30, 220), "Rear Chrome Bumper": (30, 220),
+    "Bucket Seats": (40, 300), "Lift Kit": (60, 450), "Roll Bar": (25, 160), "Light Bar": (15, 120), "Fuzzy Dice": (1, 6),
+    "CB Antenna": (5, 45), "Tow Hitch": (10, 90), "Roof Rack": (5, 60),
+}
+for _w in WHEELS:
+    PRICES[_w] = (20, 180)
+    PRICES[_w.replace(" Wheel", " Sport Wheel")] = (25, 230)
+    PRICES[_w.replace(" Wheel", " Brake")] = (10, 90)
+for _k in ("Door", "Front Door", "Rear Door"):
+    PRICES["Left " + _k] = PRICES["Right " + _k] = (20, 150)
+for _k in ("Front Fender",):
+    PRICES["Left " + _k] = PRICES["Right " + _k] = (15, 140)
+for _k in ("Rear Quarter Panel", "Bed Side", "Tub Side", "Side Panel"):
+    PRICES["Left " + _k] = PRICES["Right " + _k] = (20, 200)
+
+
+def copy_piece(m, src, name, **changes):
+    p = dict(piece(m, src))
+    p = {k: (list(v) if isinstance(v, list) else v) for k, v in p.items()}
+    p["name"] = name
+    p.pop("node", None)
+    p.pop("part", None)
+    p.update(changes)
+    assert not has(m, name), name
+    m.pieces.append(p)
+    return p
+
+
+def top(p):
+    return p["pos"][1] + p["size"][1] / 2
+
+
+# ---- stock parts the official cars lack: brakes, fuel tank and pump, shocks ----
+
+def brakes(m, g):
+    R, wz, tw = g["R"], g["wz"], g["tw"]
+    for where, ax in (("Front", g["axf"]), ("Rear", g["axr"])):
+        for side, sz in (("Left", 1), ("Right", -1)):
+            zc = sz * (wz - tw * 0.2)
+            part = f"{side} {where} Brake"
+            m.add(f"{part} Disc", "Round", (ax, G + R, zc), (R * 1.2, 2, R * 1.2), GREY, region=GEAR, rot=(90, 0, 0), part=part)
+            m.add(f"{part} Caliper", "Box", (ax - R * 0.38, G + R * 1.22, zc), (7, 8, 5), RED, region=GEAR, part=part,
+                  edge=1, steps=1, smooth=True)
+            # the spindle it sits on, from inside the body out to the disc (stays on the car)
+            zi = g["core"] - 8
+            m.add(f"{side} {where} Spindle", "Round", (ax, G + R, sz * (abs(zc) + zi) / 2), (5, abs(zc) - zi, 5), DARK,
+                  region=GEAR, rot=(90, 0, 0), node=FRAME)
+
+
+def fuel_tank(m, g):
+    """Under the floor ahead of the rear axle, left side (the exhaust runs down the right), half hidden in the body."""
+    x0 = g["axr"] + g["R"] + 4
+    x1 = x0 + g.get("tank_len", 44)
+    y0 = g["ys"] - g.get("tank_drop", 5)
+    zin, zout = 6, min(g["core"] - 3, 40)
+    m.span("Fuel Tank", "Box", x0, x1, y0, y0 + 12, zin, zout, color=(0.20, 0.20, 0.22), region=GEAR, edge=2, steps=1, smooth=True)
+    # inline pump on the frame beside the tank, filter-style
+    m.add("Fuel Pump", "Round", ((x0 + x1) / 2, y0 + 4, zout + 3.5), (6, 14, 6), (0.55, 0.55, 0.58), region=GEAR,
+          rot=(0, 0, 90))
+
+
+def shocks(m, g):
+    R, wz, tw = g["R"], g["wz"], g["tw"]
+    zc = wz - tw / 2 - 3
+    for where, ax in (("Front", g["axf"]), ("Rear", g["axr"])):
+        for side, sz in (("Left", 1), ("Right", -1)):
+            m.add(f"{side} {where} Shock", "Round", (ax + R * 0.45, G + R * 1.45, sz * zc), (4, R * 1.1, 4), (0.85, 0.75, 0.10),
+                  region=GEAR, part=f"{where} Shocks")
+
+
+# ---- upgrades ----
+
+def headers(m, d):
+    e, b, s = d["e"], d["b"], d["s"]
+    for side, sz in (("Left", 1), ("Right", -1)):
+        z = sz * (22 * s + 3)
+        for i, xx in enumerate((-16, 0, 16)):
+            m.add(f"{side} Header Tube {i + 1}", "Round", (e + xx * s - 2 * s, b + 27 * s, z), (4, 9 * s, 4), CHROME, region=ENGINE,
+                  part="Headers")
+        m.add(f"{side} Header Collector", "Round", (e - 2 * s, b + 22.5 * s, z), (5.5, 42 * s, 5.5), CHROME, region=ENGINE,
+              rot=(0, 0, 90), part="Headers")
+
+
+def side_pipes(m, g):
+    x0, x1 = g["axr"] + g["R"] + ARCH + 3, g["axf"] - g["R"] - ARCH - 3
+    y = g.get("y_side_pipes", g["ys"] - 2)
+    for side, sz in (("Left", 1), ("Right", -1)):
+        m.add(f"{side} Side Pipe", "Round", ((x0 + x1) / 2, y, sz * (g["hw"] + 3)), (6, x1 - x0, 6), CHROME, region=GEAR,
+              rot=(0, 0, 90), part="Side Pipes")
+        m.add(f"{side} Side Pipe Bracket", "Box", (x1 - 6, y + 4.5, sz * (g["hw"] + 1)), (4, 4, 4), DARK, region=GEAR,
+              part="Side Pipes")
+
+
+def perf_radiator(m):
+    copy_piece(m, "Radiator", "Performance Radiator", color=list(ALLOY), region=ENGINE)
+
+
+def hood_scoop(m, g):
+    h = piece(m, "Hood")
+    copy_piece(m, "Hood", "Scoop Hood", part="Hood Scoop")
+    t = top(h)
+    cx = h["pos"][0] - h["size"][0] * 0.05
+    L = min(36, h["size"][0] * 0.42)
+    m.add("Scoop", "Box", (cx, t + 3, 0), (L, 6, min(34, h["size"][2] * 0.32)), paint=True, part="Hood Scoop",
+          edge=2.5, steps=2, smooth=True)
+    m.add("Scoop Mouth", "Box", (cx + L / 2 + 0.4, t + 3.2, 0), (1, 3.6, min(28, h["size"][2] * 0.26)), color=BLACK,
+          finish=GRILLE, part="Hood Scoop")
+
+
+def rear_spoiler(m, g):
+    where = g.get("spoiler")
+    hw = g["hw"]
+    if where == "trunk":
+        t = piece(m, g["trunk"])
+        y0 = top(t)
+        x = t["pos"][0] - t["size"][0] / 2 + 7
+        for side, sz in (("Left", 1), ("Right", -1)):
+            m.add(f"{side} Spoiler Post", "Box", (x, y0 + 4, sz * (hw - 18)), (6, 8, 3), paint=True, part="Rear Spoiler",
+                  edge=1, steps=1, smooth=True)
+        m.add("Spoiler Wing", "Box", (x - 1, y0 + 9, 0), (13, 2.5, 2 * hw - 16), paint=True, part="Rear Spoiler",
+              rot=(0, 0, -6), edge=1.1, steps=2, smooth=True)
+    elif where == "roof":
+        x0, x1, yt, half = g["roof"]
+        m.add("Spoiler Wing", "Box", (x0 + 2, yt - 1.5, 0), (14, 3, 2 * half - 4), paint=True, part="Rear Spoiler",
+              edge=1.2, steps=2, smooth=True)
+
+
+def sport_wheels(m):
+    for w in WHEELS:
+        copy_piece(m, w, w.replace(" Wheel", " Sport Wheel"), color=list(GUNMETAL))
+
+
+def window_tint(m):
+    names = []
+    for src in ("Side Windows", "Rear Window"):
+        if has(m, src):
+            copy_piece(m, src, src + " Tinted", color=list(TINT), part="Window Tint")
+            names.append(src)
+    return names
+
+
+def chrome_bumpers(m):
+    for where in ("Front", "Rear"):
+        b = piece(m, f"{where} Bumper")
+        if tuple(b["color"]) == CHROME and not b["paint"]:
+            continue  # chrome already: nothing to swap to
+        copy_piece(m, f"{where} Bumper", f"{where} Chrome Bumper", color=list(CHROME), paint=False, part=f"{where} Chrome Bumper")
+
+
+def bucket_seats(m):
+    for side in ("Left", "Right"):
+        s = piece(m, f"{side} Seat")
+        (x, y, z), (sx, sy, sz_) = s["pos"], s["size"]
+        m.add(f"{side} Bucket Cushion", "Box", (x, y, z), (sx, sy + 1, sz_ - 4), BLACK, part="Bucket Seats", edge=3, steps=2, smooth=True)
+        m.add(f"{side} Bucket Back", "Box", (x - 18, y + 20, z), (8, 38, sz_ - 4), BLACK, rot=(0, 0, 10), part="Bucket Seats",
+              edge=3, steps=2, smooth=True)
+        m.add(f"{side} Bucket Stripe", "Box", (x - 13.3, y + 20, z), (1.2, 30, 8), RED, rot=(0, 0, 10), part="Bucket Seats")
+
+
+def lift_kit(m, g):
+    R, wz, tw = g["R"], g["wz"], g["tw"]
+    zc = wz - tw / 2 - 4
+    for where, ax in (("Front", g["axf"]), ("Rear", g["axr"])):
+        for side, sz in (("Left", 1), ("Right", -1)):
+            m.add(f"{side} {where} Lift Spring", "Round", (ax + R * 0.45, G + R * 1.45, sz * zc), (7, R * 1.2, 7), YELLOW,
+                  region=GEAR, part="Lift Kit")
+
+
+def roll_bar(m, g):
+    x, y0, y1, half = g["rollbar"]
+    for side, sz in (("Left", 1), ("Right", -1)):
+        m.add(f"{side} Roll Bar Hoop", "Round", (x, (y0 + y1) / 2, sz * half), (4.5, y1 - y0, 4.5), BLACK, part="Roll Bar")
+    m.add("Roll Bar Top", "Round", (x, y1, 0), (4.5, 2 * half + 4.5, 4.5), BLACK, rot=(90, 0, 0), part="Roll Bar")
+
+
+def light_bar(m, g):
+    x0, x1, yt, half = g["roof"]
+    xl = x1 - 10
+    w = min(half - 8, 38)
+    for side, sz in (("Left", 1), ("Right", -1)):
+        m.add(f"{side} Light Bar Foot", "Box", (xl, yt + 1.5, sz * (w - 6)), (4, 3, 3), BLACK, part="Light Bar")
+    m.add("Light Bar Housing", "Box", (xl, yt + 5, 0), (6, 4, 2 * w), BLACK, part="Light Bar", edge=1.2, steps=1, smooth=True)
+    for i, zz in enumerate((-0.75, -0.25, 0.25, 0.75)):
+        m.add(f"Light Bar Lamp {i + 1}", "Round", (xl + 3.2, yt + 5, zz * w), (3.4, 1, 3.4), (1.0, 0.95, 0.75), finish=LIGHT,
+              rot=(0, 0, 90), part="Light Bar")
+
+
+def roof_rack(m, g):
+    x0, x1, yt, half = g["roof"]
+    a, b = x0 + 8, x1 - 16
+    zr = half - 6
+    for side, sz in (("Left", 1), ("Right", -1)):
+        m.add(f"{side} Roof Rail", "Box", ((a + b) / 2, yt + 1.2, sz * zr), (b - a, 2.4, 2.4), BLACK, part="Roof Rack")
+    for i, x in enumerate((a + 8, b - 8)):
+        m.add(f"Roof Crossbar {i + 1}", "Box", (x, yt + 3.4, 0), (3, 2, 2 * zr + 4), (0.25, 0.25, 0.27), part="Roof Rack")
+
+
+def fuzzy_dice(m, g):
+    x, y = g["dice"]  # just behind the windshield's top edge, y = the roof's underside
+    m.add("Dice String", "Box", (x, y - 3, 0), (1, 6, 1), WHITE, part="Fuzzy Dice", special=4)
+    for i, (zz, rr) in enumerate(((1.8, 12), (-1.8, -20))):
+        m.add(f"Fuzzy Die {i + 1}", "Box", (x, y - 8, zz), (3.6, 3.6, 3.6), (0.95, 0.35, 0.65), rot=(rr, rr * 0.6, 8),
+              part="Fuzzy Dice", edge=1.2, steps=1, smooth=True, special=4)
+
+
+def cb_antenna(m, g):
+    x, y, z = g["cb"]  # where its base sits on the body
+    m.add("CB Antenna Base", "Box", (x, y + 1, z), (4, 2, 4), BLACK, part="CB Antenna", special=4)
+    m.add("CB Antenna Whip", "Round", (x, y + 2 + 24, z), (1.2, 48, 1.2), BLACK, part="CB Antenna", special=4)
+    m.add("CB Antenna Coil", "Round", (x, y + 4.5, z), (2.4, 5, 2.4), (0.55, 0.55, 0.58), part="CB Antenna", special=4)
+
+
+def tow_hitch(m, g):
+    lo, hi = part_box(m, "Rear Bumper")
+    y = lo[1] + 2.5
+    xb = lo[0]
+    m.add("Hitch Receiver", "Box", (xb + 2, y, 0), (16, 5, 5), BLACK, region=GEAR, part="Tow Hitch")
+    m.add("Hitch Ball Mount", "Box", (xb - 8, y + 1.5, 0), (8, 2, 4), CHROME, region=GEAR, part="Tow Hitch")
+    m.add("Hitch Ball", "Ball", (xb - 10, y + 4.5, 0), (4.5, 4.5, 4.5), CHROME, region=GEAR, part="Tow Hitch")
+
+
+# ---- the whole set ----
+
+def add_kit(m, g, d):
+    """g: the car's shape (axles, wheel size, body sizes, roof, kind...), d: what drivetrain() returned."""
+    kind = g["kind"]
+    truck = kind in ("truck", "suv", "van")
+    brakes(m, g)
+    fuel_tank(m, g)
+    if truck:
+        shocks(m, g)
+    headers(m, d)
+    if g.get("side_pipes"):
+        side_pipes(m, g)
+    perf_radiator(m)
+    hood_scoop(m, g)
+    if g.get("spoiler"):
+        rear_spoiler(m, g)
+    sport_wheels(m)
+    window_tint(m)
+    chrome_bumpers(m)
+    bucket_seats(m)
+    if truck:
+        lift_kit(m, g)
+        if g.get("rollbar"):
+            roll_bar(m, g)
+        light_bar(m, g)
+    fuzzy_dice(m, g)
+    cb_antenna(m, g)
+    tow_hitch(m, g)
+    roof_rack(m, g)
+
+
+SWAPS = [("Radiator", ["Performance Radiator"]), ("Exhaust Manifold", ["Headers"]), ("Muffler", ["Side Pipes"]),
+         ("Hood", ["Hood Scoop"]), ("Front Bumper", ["Front Chrome Bumper"]), ("Rear Bumper", ["Rear Chrome Bumper"]),
+         ("Seats", ["Bucket Seats"]), ("Side Windows", ["Window Tint"]), ("Rear Window", ["Window Tint"]),
+         ("Front Shocks", ["Lift Kit"]), ("Rear Shocks", ["Lift Kit"])] + \
+        [(w, [w.replace(" Wheel", " Sport Wheel")]) for w in WHEELS]
+CUSTOM = {"Performance Radiator", "Headers", "Side Pipes", "Hood Scoop", "Front Chrome Bumper", "Rear Chrome Bumper",
+          "Bucket Seats", "Window Tint", "Lift Kit", "Rear Spoiler", "Roll Bar", "Light Bar", "Fuzzy Dice", "CB Antenna",
+          "Tow Hitch", "Roof Rack"} | {w.replace(" Wheel", " Sport Wheel") for w in WHEELS}
+
+
+def parts_of(m):
+    out = []
+    for p in m.pieces:
+        q = part_of(p)
+        if q and q not in out:
+            out.append(q)
+    return out
+
+
+# -- bolt spots --
+
+def face(lo, hi, axis, sign, fracs, inset=2.5):
+    """Points on one face of a box (0.5 out from it): fracs are (u, v) along the face's other two axes (0..1),
+    kept inset from the edges."""
+    ua, va = (axis + 1) % 3, (axis + 2) % 3
+    out = []
+    for fu, fv in fracs:
+        p = [0.0, 0.0, 0.0]
+        p[axis] = (hi[axis] + 0.5) if sign > 0 else (lo[axis] - 0.5)
+        for a, f in ((ua, fu), (va, fv)):
+            ins = min(inset, (hi[a] - lo[a]) * 0.3)
+            p[a] = lo[a] + ins + (hi[a] - lo[a] - 2 * ins) * f
+        out.append([round(v, 2) for v in p])
+    return out
+
+
+def outward(lo, hi):
+    return 1 if (lo[2] + hi[2]) / 2 >= 0 else -1
+
+
+def lug_ring(m, name, n=5):
+    p = piece(m, name)
+    (x, y, z), (dia, _, w) = p["pos"], p["size"]
+    if p["rot"][1] in (90, -90):  # a spare on the back: faces backwards
+        xo = x - w * 0.52 - 0.4
+        return [[round(xo, 2), round(y + dia * 0.15 * math.sin(2 * math.pi * k / n), 2), round(z + dia * 0.15 * math.cos(2 * math.pi * k / n), 2)]
+                for k in range(n)]
+    zo = z + (1 if z >= 0 else -1) * (w * 0.52 + 0.4)
+    return [[round(x + dia * 0.15 * math.cos(2 * math.pi * k / n + 0.3), 2), round(y + dia * 0.15 * math.sin(2 * math.pi * k / n + 0.3), 2),
+             round(zo, 2)] for k in range(n)]
+
+
+def bolts_for(m, g, part):
+    """Where the bolts of one part go (an empty list: none, like the official cars' glass and trim)."""
+    doors = g.get("doors", [])
+    fenders = g.get("bolted_panels", [])  # front fenders, bed sides...
+    n_override = g.get("bolt_counts", {})
+    if part in n_override and n_override[part] == 0:
+        return []
+    box = lambda names=None: part_box(m, part, names)
+    if part in WHEELS or part.endswith("Sport Wheel"):
+        return lug_ring(m, part)
+    if part == "Spare Tire":
+        return lug_ring(m, part, 3)
+    if part.endswith(" Brake"):
+        lo, hi = part_box(m, part, [part + " Caliper"])
+        return face(lo, hi, 2, outward(lo, hi), [(0.5, 0.5)])
+    if part in ("Left Cylinder Head", "Right Cylinder Head", "Alternator"):
+        lo, hi = box()
+        return face(lo, hi, 1, 1, [(0.5, 0.2), (0.5, 0.8)])  # y face: u = z, v = x
+    if part in ("Air Filter", "Battery", "Starter"):
+        lo, hi = box()
+        return face(lo, hi, 1, 1, [(0.5, 0.5)])
+    if part in ("Radiator", "Performance Radiator"):
+        lo, hi = box()
+        return face(lo, hi, 1, 1, [(0.12, 0.5), (0.88, 0.5)])
+    if part == "Fan":
+        lo, hi = box()
+        return face(lo, hi, 0, 1, [(0.5, 0.5)])
+    if part == "Water Pump":
+        lo, hi = box()
+        return face(lo, hi, 0, 1, [(0.25, 0.5), (0.75, 0.5)])
+    if part == "Exhaust Manifold":
+        out = []
+        for side in ("Left", "Right"):
+            lo, hi = box([f"{side} Exhaust Manifold"])
+            out += face(lo, hi, 2, outward(lo, hi), [(0.5, 0.5)])
+        return out
+    if part == "Headers":
+        out = []
+        for side in ("Left", "Right"):
+            lo, hi = box([f"{side} Header Collector"])
+            out += face(lo, hi, 2, outward(lo, hi), [(0.5, 0.25), (0.5, 0.75)])
+        return out
+    if part in doors:
+        lo, hi = box([part])
+        return face(lo, hi, 2, outward(lo, hi), [(0.95, 0.3), (0.95, 0.72)], inset=4)  # z face: u = x, v = y (front edge)
+    if part in fenders:
+        lo, hi = box([part])
+        return face(lo, hi, 1, 1, [(0.5, 0.35), (0.5, 0.65)])  # y face: u = z, v = x
+    if part in ("Hood", "Hood Scoop"):
+        nm = "Hood" if part == "Hood" else "Scoop Hood"
+        lo, hi = box([nm])
+        return face(lo, hi, 1, 1, [(0.1, 0.06), (0.9, 0.06)])  # rear corners (hinges)
+    if part == "Trunk Lid":
+        lo, hi = box([part])
+        return face(lo, hi, 1, 1, [(0.1, 0.94), (0.9, 0.94)])  # front corners (hinges)
+    if part == "Tailgate":
+        lo, hi = box([part])
+        return face(lo, hi, 0, -1, [(0.12, 0.1), (0.12, 0.9)])  # x face: u = y, v = z (bottom hinges)
+    if part in ("Front Bumper", "Rear Bumper", "Front Chrome Bumper", "Rear Chrome Bumper"):
+        lo, hi = box([part])
+        sign = 1 if "Front" in part else -1
+        return face(lo, hi, 0, sign, [(0.5, 0.22), (0.5, 0.78)])
+    if part in ("Seats", "Bucket Seats"):
+        out = []
+        for side in ("Left", "Right"):
+            nm = f"{side} Seat" if part == "Seats" else f"{side} Bucket Cushion"
+            lo, hi = box([nm])
+            out += face(lo, hi, 1, 1, [(0.5, 0.75)])
+        return out
+    if part == "Steering Wheel":
+        p = piece(m, part)
+        R = rotation(p["rot"])
+        ax = [R[i][2] for i in range(3)]
+        if ax[0] > 0:
+            ax = [-v for v in ax]
+        off = p["size"][2] * 0.52 + 0.4
+        return [[round(p["pos"][i] + ax[i] * off, 2) for i in range(3)]]
+    if part == "Fuel Tank":
+        lo, hi = box()
+        return face(lo, hi, 1, -1, [(0.5, 0.15), (0.5, 0.85)])  # under the car (strap bolts)
+    if part == "Fuel Pump":
+        lo, hi = box()
+        return face(lo, hi, 1, -1, [(0.5, 0.5)])
+    if part == "Muffler":
+        lo, hi = box(["Muffler"])
+        return face(lo, hi, 1, -1, [(0.5, 0.5)])
+    if part == "Driveshaft":
+        lo, hi = box()
+        return face(lo, hi, 1, -1, [(0.5, 0.04)])
+    if part in ("Front Shocks", "Rear Shocks"):
+        out = []
+        w = part.split()[0]
+        for side in ("Left", "Right"):
+            lo, hi = box([f"{side} {w} Shock"])
+            out += face(lo, hi, 2, outward(lo, hi), [(0.5, 0.8)], inset=0.5)
+        return out
+    if part == "Lift Kit":
+        out = []
+        for w in ("Front", "Rear"):
+            for side in ("Left", "Right"):
+                lo, hi = box([f"{side} {w} Lift Spring"])
+                out += face(lo, hi, 2, outward(lo, hi), [(0.5, 0.8)], inset=0.5)
+        return out
+    if part == "Side Pipes":
+        out = []
+        for side in ("Left", "Right"):
+            lo, hi = box([f"{side} Side Pipe Bracket"])
+            out += face(lo, hi, 2, outward(lo, hi), [(0.5, 0.5)], inset=0.5)
+        return out
+    if part == "Rear Spoiler":
+        if has(m, "Left Spoiler Post"):
+            out = []
+            for side in ("Left", "Right"):
+                lo, hi = box([f"{side} Spoiler Post"])
+                out += face(lo, hi, 2, outward(lo, hi), [(0.5, 0.3)], inset=1)
+            return out
+        lo, hi = box()
+        return face(lo, hi, 1, 1, [(0.15, 0.5), (0.85, 0.5)])
+    if part == "Roll Bar":
+        out = []
+        for side in ("Left", "Right"):
+            lo, hi = box([f"{side} Roll Bar Hoop"])
+            out += face(lo, hi, 0, -1, [(0.08, 0.5)], inset=0.5)
+        return out
+    if part == "Light Bar":
+        out = []
+        for side in ("Left", "Right"):
+            lo, hi = box([f"{side} Light Bar Foot"])
+            out += face(lo, hi, 0, -1, [(0.5, 0.5)], inset=0.5)
+        return out
+    if part == "Roof Rack":
+        out = []
+        for i in (1, 2):
+            lo, hi = box([f"Roof Crossbar {i}"])
+            out += face(lo, hi, 1, 1, [(0.04, 0.5), (0.96, 0.5)], inset=1)
+        return out
+    if part == "CB Antenna":
+        lo, hi = box(["CB Antenna Base"])
+        return face(lo, hi, 0, 1, [(0.5, 0.5)], inset=0.5)
+    if part == "Tow Hitch":
+        lo, hi = box(["Hitch Receiver"])
+        return face(lo, hi, 2, 1, [(0.75, 0.5)], inset=0.5) + face(lo, hi, 2, -1, [(0.75, 0.5)], inset=0.5)
+    extra = g.get("extra_bolts", {}).get(part)
+    if extra:
+        return extra(m, part)
+    n = n_override.get(part, 0)
+    if n:  # n spots spread on the face that looks out of the car
+        lo, hi = box()
+        clo, chi = car_box(m)
+        best, axis, sign = -1, 1, 1
+        for a in range(3):
+            c, cc, ch = (lo[a] + hi[a]) / 2, (clo[a] + chi[a]) / 2, max((chi[a] - clo[a]) / 2, 1)
+            if abs(c - cc) / ch > best:
+                best, axis, sign = abs(c - cc) / ch, a, (1 if c >= cc else -1)
+        ua = (axis + 1) % 3
+        long_u = (hi[ua] - lo[ua]) >= (hi[(axis + 2) % 3] - lo[(axis + 2) % 3])
+        fr = [((k + 0.5) / n, 0.5) if long_u else (0.5, (k + 0.5) / n) for k in range(n)]
+        return face(lo, hi, axis, sign, fr)
+    return []
+
+
+def car_box(m):
+    lo, hi = [1e9] * 3, [-1e9] * 3
+    for p in m.pieces:
+        a, b = piece_box(p)
+        lo = [min(x, y) for x, y in zip(lo, a)]
+        hi = [max(x, y) for x, y in zip(hi, b)]
+    return lo, hi
+
+
+def add_rules(m, g):
+    parts = parts_of(m)
+    present = set(parts)
+    rules = {}
+    for p in parts:
+        r = {"custom": p in CUSTOM or p in g.get("custom", ())}
+        if p in PRICES:
+            r["cost"] = list(PRICES[p])
+        r["bolts"] = bolts_for(m, g, p)
+        rules[p] = r
+    # mutex: one bit per swap that exists on this car
+    bit = 0
+    for stock, ups in SWAPS:
+        ups = [u for u in ups if u in present]
+        if stock not in present or not ups:
+            continue
+        rules[stock]["mutex"] = rules[stock].get("mutex", 0) | (1 << bit)
+        for u in ups:
+            rules[u]["mutex"] = rules[u].get("mutex", 0) | (1 << bit)
+        bit += 1
+    assert bit <= 32
+
+    def dep(part, kind, names):
+        names = [n for n in names if n in present and n != part]
+        if part in present and names:
+            rules[part].setdefault(kind, []).extend(n for n in names if n not in rules[part].get(kind, []))
+    heads = ["Left Cylinder Head", "Right Cylinder Head"]
+    dep("Engine Block", "remove", heads + ["Starter", "Alternator", "Water Pump", "Fan", "Exhaust Manifold", "Air Filter"])
+    for h in heads:
+        dep(h, "attach", ["Engine Block"])
+        dep(h, "remove", ["Spark Plug Wires"])
+    dep("Spark Plug Wires", "attach", heads)
+    for p in ("Air Filter", "Fan", "Starter", "Alternator", "Exhaust Manifold", "Headers", "Water Pump"):
+        dep(p, "attach", ["Engine Block"])
+    dep("Water Pump", "remove", ["Fan"])
+    cover = g.get("radiator_cover", ["Grille"])
+    for p in ("Radiator", "Performance Radiator"):
+        dep(p, "remove", cover)
+    for w in WHEELS:
+        b = w.replace(" Wheel", " Brake")
+        dep(w, "attach", [b])
+        dep(w.replace(" Wheel", " Sport Wheel"), "attach", [b])
+        dep(b, "remove", [w])
+    dep("Fuel Pump", "attach", ["Fuel Tank"])
+    dep("Fuel Tank", "remove", ["Fuel Pump"])
+    dep("Muffler", "attach", ["Exhaust Pipe"])
+    dep("Exhaust Pipe", "remove", ["Muffler"])
+    dep("Driveshaft", "attach", ["Rear Axle"])
+    dep("Rear Axle", "remove", ["Driveshaft"])
+    if g.get("spoiler") == "trunk":
+        dep("Rear Spoiler", "attach", [g["trunk"]])
+        dep(g["trunk"], "remove", ["Rear Spoiler"])
+    for part, kind, names in g.get("deps", []):
+        dep(part, kind, names)
+    m.rules = rules
+    return rules
+
+
+def tally(m):
+    """(stock parts, stock bolts, aftermarket parts, triangles estimate is left to gh_remodel)."""
+    stock = [p for p, r in m.rules.items() if not r["custom"]]
+    custom = [p for p, r in m.rules.items() if r["custom"]]
+    return len(stock), sum(len(m.rules[p]["bolts"]) for p in stock), len(custom), sum(len(m.rules[p]["bolts"]) for p in custom)
+
+
+def group(m, mapping):
+    """Pieces into parts: mapping of piece name (or a name ending, given as '*ending') to its part."""
+    for p in m.pieces:
+        for k, v in mapping.items():
+            if p["name"] == k or (k.startswith("*") and p["name"].endswith(k[1:])) or (k.endswith("*") and p["name"].startswith(k[:-1])):
+                p["part"] = v(p["name"]) if callable(v) else v
+                break
+
+
+def finish_car(m, g, d, shell=(), parts=None):
+    """The kit, the Model Creator 2 finish and the rules, on a car whose body is built: shell pieces join the fixed
+    body (no workshop part), parts groups pieces into parts."""
+    group(m, {"Left Headlight": "Headlights", "Right Headlight": "Headlights", "Left Turn Signal": "Headlights",
+              "Right Turn Signal": "Headlights", "Left Tail Light": "Tail Lights", "Right Tail Light": "Tail Lights",
+              "Front Rub Strip": "Front Bumper", "Rear Rub Strip": "Rear Bumper", "Wiper*": "Windshield"})
+    if parts:
+        group(m, parts)
+    frame(m, *shell)
+    add_kit(m, g, d)
+    modernize(m)
+    add_rules(m, g)
+    return m
