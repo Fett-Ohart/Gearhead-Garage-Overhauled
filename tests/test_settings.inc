@@ -78,6 +78,10 @@ TEST(snapshot_names_take_first_free_number) {
     std::ofstream((dir / "000.png").string()) << "x";
     std::ofstream((dir / "002.png").string()) << "x";
     CHECK(gh::free_snapshot_name(dir.string()) == (dir / "001.png").string());
+    std::ofstream((dir / "001.png").string()) << "x";
+    CHECK(gh::free_snapshot_name(dir.string(), 3).empty());  // full: the original's limit, made small
+    CHECK(gh::free_snapshot_name(dir.string(), 5) == (dir / "003.png").string());
+    CHECK(gh::kManyPhotos >= 1000000);  // Enhanced: no practical limit
     std::filesystem::remove_all(dir);
 }
 

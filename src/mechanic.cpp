@@ -157,11 +157,13 @@ json Mechanic::to_json() const {
     for (const auto& b : banks)
         j["banks"].push_back({{"car", b.car_id}, {"bin", parts_json(b.bin)}, {"yard", parts_json(b.yard)}});
     j["cars"] = json::array();
-    for (const auto& c : cars)
+    for (const auto& c : cars) {
         j["cars"].push_back({{"car", c.car_id}, {"in_workshop", c.in_workshop}, {"repair_time", c.repair_time},
                              {"repair_cost", c.repair_cost}, {"purchase_cost", c.purchase_cost},
                              {"career_num", c.career_num}, {"paint", c.paint}, {"finish", c.finish}, {"worn", c.worn}, {"job_car", c.job_car}, {"complete_shown", c.complete_shown},
                              {"parts", parts_json(c.parts)}});
+        if (c.view_dist > 0) j["cars"].back()["view"] = {c.view_yaw, c.view_pitch, c.view_dist, c.view_tab};
+    }
     j["decals"] = nlohmann::json::array();
     for (const auto& d : decals) j["decals"].push_back({d.id, d.copies});
     return j;
@@ -233,6 +235,13 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 o.job_car = c.value("job_car", false);
                 o.complete_shown = c.value("complete_shown", false);
                 o.parts = parts_from(c, "parts");
+                if (auto v = c.find("view"); v != c.end() && v->is_array() && v->size() == 4 && (*v)[2].is_number() &&
+                                             (*v)[2].get<float>() > 0) {
+                    o.view_yaw = (*v)[0].is_number() ? (*v)[0].get<float>() : 0;
+                    o.view_pitch = (*v)[1].is_number() ? (*v)[1].get<float>() : 0;
+                    o.view_dist = (*v)[2].get<float>();
+                    o.view_tab = (*v)[3].is_number_integer() ? std::clamp((*v)[3].get<int>(), 0, 3) : 0;
+                }
                 m.cars.push_back(std::move(o));
             }
         if (j.contains("decals") && j["decals"].is_array())

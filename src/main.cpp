@@ -1184,6 +1184,8 @@ int main(int argc, char** argv) {
     // Job done (0x44f141): the Complete tab, the victory jingle, then the finished car turns on its own for three
     // seconds (0x44f2fa: 1.2566 rad/s, input ignored) before the Job Complete box; the car leaves when that's closed.
     Uint64 job_showcase_until = 0, job_showcase_last = 0;
+    bool view_was_on = false;           // remember-the-view: the workshop car was showing last frame
+    const gh::OwnedCar* view_car = nullptr;
     bool job_car_leaving = false;
     auto check_job = [&]() {
         gh::Mechanic* m = mech();
@@ -2757,6 +2759,26 @@ int main(int argc, char** argv) {
             job_showcase_last = now;
             if (now >= job_showcase_until || ui.current_name() != "workshop") { job_showcase_until = 0; finish_job(); }
         }
+        {   // Enhanced: each car keeps its last workshop view and tab, and gets them back when it returns to the floor
+            gh::Mechanic* vm = settings.updated() && ui.current_name() == "workshop" && car_is_workshop && car_gpu ? mech() : nullptr;
+            gh::OwnedCar* wc = vm ? vm->workshop_car() : nullptr;
+            if (wc && (!view_was_on || wc != view_car)) {
+                if (wc->view_dist > 0 && !job_showcase_until && !ratchet_zoomed) {
+                    cam.yaw = wc->view_yaw;
+                    cam.pitch = std::clamp(wc->view_pitch, gh::Camera::kMinPitch, gh::Camera::kMaxPitch);
+                    cam.distance = std::clamp(wc->view_dist, cam.min_distance, cam.max_distance);
+                    const gh::Job* vj = job_by_id(vm->job);
+                    if (wc->view_tab != shop.tab && (!vj || vj->legal[size_t(wc->view_tab)])) set_tab(wc->view_tab);
+                }
+            } else if (wc && !job_showcase_until && !ratchet_zoomed) {
+                wc->view_yaw = cam.yaw;
+                wc->view_pitch = cam.pitch;
+                wc->view_dist = cam.distance;
+                wc->view_tab = shop.tab;
+            }
+            view_was_on = wc != nullptr;
+            view_car = wc;
+        }
         if (job_car_leaving && !dlg.open() && later.empty()) { job_car_leaving = false; show_mech_car(); }
         if (!dlg.open() && !menu.open() && ui.current_name() == "workshop" && !job_car_leaving) { check_job(); check_complete(); }
         {   // While on a job, only the customer's allowed tabs work; Get A Job opens Job Help.
@@ -2897,6 +2919,10 @@ int main(int argc, char** argv) {
                         shop.scroll(ev.wheel.y > 0 ? -1 : 1);  // the wheel steps the Parts Bin like its arrow buttons
                         break;
                     }
+                    if (ui.current_name() == "catalog" && !dlg.open() && ev.wheel.y != 0) {  // the wheel turns catalog pages
+                        act(ev.wheel.y > 0 ? "page_back" : "page_next");
+                        break;
+                    }
                     if (ui.current_name() == "editor" && editor.picker_open) editor.picker_scroll_by(ev.wheel.y > 0 ? -3 : 3);
                     else if (ui.current_name() == "editor" && editor.row_at(p.x, p.y) >= -1 && p.x >= gh::CarEditor::kList.x &&
                              p.y >= gh::CarEditor::kList.y && p.y < gh::CarEditor::kList.y + gh::CarEditor::kList.h)
@@ -2984,6 +3010,16 @@ int main(int argc, char** argv) {
                                 sounds.play("sound/Sound16/dialog/dialog8.wav");
                             }
                             break;
+                        case SDLK_PAGEUP: case SDLK_PAGEDOWN: {  // Page Up/Down step whatever list the screen shows
+                            const bool up = ev.key.key == SDLK_PAGEUP;
+                            const std::string sc = ui.current_name();
+                            if (sc == "catalog") act(up ? "page_back" : "page_next");
+                            else if (sc == "junkyard") act(up ? "prev_part" : "next_part");
+                            else if (sc == "carlot") act(up ? "prev_car" : "next_car");
+                            else if (sc == "workshop" && car_state) act(up ? "bin_up" : "bin_down");
+                            else if (sc == "editor") editor.scroll_by(up ? -10 : 10);
+                            break;
+                        }
                         case SDLK_F1: scale = "sharp"; break;
                         case SDLK_F2: scale = "smooth"; break;
                         case SDLK_F3: scale = "pixel"; break;
@@ -3193,7 +3229,7 @@ int main(int argc, char** argv) {
                 SDL_RenderTexture(ren, t, nullptr, &dst);
             }
             // Camera (0x40d172): the car drawn over the whole 640x480 frame, the Mekada logo at 5,5, saved under
-            // SnapShots/<mechanic>/NNN (first free number below 1000), then a white flash.
+            // SnapShots/<mechanic>/NNN (first free number below 1000; Enhanced keeps going), then a white flash.
             if (photo_pending && ui.current_name() == "workshop") {
                 photo_pending = false;
                 flash_until = SDL_GetTicks() + 250;
@@ -3217,7 +3253,7 @@ int main(int argc, char** argv) {
                     std::filesystem::path dir = gh::u8path(userdir.empty() ? "." : userdir) / "SnapShots" / gh::u8path(who);
                     std::error_code ec;
                     std::filesystem::create_directories(dir, ec);
-                    std::string file = gh::free_snapshot_name(gh::u8str(dir));
+                    std::string file = gh::free_snapshot_name(gh::u8str(dir), settings.updated() ? gh::kManyPhotos : 1000);
                     if (pix && !file.empty() && SDL_SavePNG(pix, file.c_str())) SDL_Log("photo saved: %s", file.c_str());
                     else SDL_Log("photo not saved: %s", SDL_GetError());
                     if (pix) SDL_DestroySurface(pix);

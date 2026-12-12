@@ -165,11 +165,11 @@ std::string find_assets(const std::string& override_dir) {
     return override_dir.empty() ? "assets" : override_dir;
 }
 
-std::string free_snapshot_name(const std::string& dir) {
+std::string free_snapshot_name(const std::string& dir, int limit) {
     std::error_code ec;
-    for (int n = 0; n < 1000; ++n) {
+    for (int n = 0; n < limit; ++n) {
         char name[16];
-        SDL_snprintf(name, sizeof name, "%03d.png", n);
+        SDL_snprintf(name, sizeof name, "%03d.png", n);  // 000-999 like the original, then 1000, 1001...
         fs::path p = u8path(dir) / name;
         if (!fs::exists(p, ec)) return u8str(p);
     }

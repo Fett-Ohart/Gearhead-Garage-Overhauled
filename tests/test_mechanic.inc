@@ -221,3 +221,27 @@ TEST(non_ascii_folder_names) {
     CHECK(std::filesystem::is_regular_file(gh::u8path(user + "/gearhead.log")));
     std::filesystem::remove_all(gh::u8path(base));
 }
+
+TEST(car_keeps_its_workshop_view) {
+    gh::Mechanic m;
+    m.name = "View";
+    gh::OwnedCar a, b;
+    a.car_id = 1; a.in_workshop = true;
+    a.view_yaw = 2.5f; a.view_pitch = 0.9f; a.view_dist = 321.0f; a.view_tab = 2;
+    b.car_id = 2;  // never looked at: no view saved
+    m.cars = {a, b};
+    auto j = m.to_json();
+    CHECK(j["cars"][0].contains("view") && !j["cars"][1].contains("view"));
+    auto back = gh::Mechanic::from_json(nlohmann::json::parse(j.dump()));
+    CHECK(back && back->cars.size() == 2);
+    if (!back || back->cars.size() != 2) return;
+    const auto& c = back->cars[0];
+    CHECK(c.view_yaw == 2.5f && c.view_pitch == 0.9f && c.view_dist == 321.0f && c.view_tab == 2);
+    CHECK(back->cars[1].view_dist == 0 && back->cars[1].view_tab == 0);
+    j["cars"][0]["view"] = {1, 1, -5, 9};  // a hand-edited bad view is ignored
+    auto bad = gh::Mechanic::from_json(j);
+    CHECK(bad && bad->cars[0].view_dist == 0);
+    j["cars"][0]["view"] = {1, 1, 50, 9};  // a bad tab is clamped
+    auto clamped = gh::Mechanic::from_json(j);
+    CHECK(clamped && clamped->cars[0].view_tab == 3);
+}

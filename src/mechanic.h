@@ -46,6 +46,9 @@ struct OwnedCar {
     int worn = 0;                 // Enhanced: how aged the paint is, 0 fresh, 1 worn, 2 weathered, 3 rusty
     bool job_car = false;         // a customer's car (not the mechanic's to sell)
     bool complete_shown = false;  // the "Car Complete" message was shown for it
+    // Enhanced: the workshop view last used on this car (view_dist 0 = never looked at, start from the default view)
+    float view_yaw = 0, view_pitch = 0, view_dist = 0;
+    int view_tab = 0;
     std::vector<OwnedPart> parts; // CAR_PART: fitted parts
 };
 

@@ -36,6 +36,8 @@ struct Settings {
 std::string find_userdir(const std::string& override_dir);  // creates it if needed; "" on failure
 std::string find_assets(const std::string& override_dir);   // first folder holding a built asset pack
 // Camera photos: dir/000.png, 001.png ... the first that doesn't exist yet (0x40d626 tries 0..999); "" if all taken.
-std::string free_snapshot_name(const std::string& dir);
+// First free NNN.png in dir: the original stops at 1000 photos; Enhanced passes kManyPhotos.
+constexpr int kManyPhotos = 1000000;
+std::string free_snapshot_name(const std::string& dir, int limit = 1000);
 
 }  // namespace gh
