@@ -122,6 +122,19 @@ void setup_job_car(const Job& job, Auto& car) {
         }
     }
     std::vector<FittedPart> parts = car.fitted();
+    for (int id : job.has) {  // Chapter 2: parts the customer already had put on (a Hemi, a convertible top)
+        const PartDef* d = car.def().part(id);
+        if (!d || std::any_of(parts.begin(), parts.end(), [&](const FittedPart& f) { return f.id == id; })) continue;
+        if (d->mutex)
+            parts.erase(std::remove_if(parts.begin(), parts.end(), [&](const FittedPart& f) {
+                const PartDef* o = car.def().part(f.id);
+                return o && (o->mutex & d->mutex);
+            }), parts.end());
+        FittedPart f;
+        f.id = id;
+        f.condition = 3;
+        parts.push_back(f);
+    }
     for (const auto& r : job.start) {
         if (r.type != 0) continue;
         auto it = std::find_if(parts.begin(), parts.end(), [&](const FittedPart& f) { return f.id == r.subject; });

@@ -48,6 +48,7 @@ struct Job {
     // off), deadline (minutes of work; pay = the tip for making it). pay is what the extra adds to the fee.
     struct Extra { enum Kind { decal, paint, upgrade, remove, deadline } kind = decal; int a = -1, b = -1, minutes = 0; float pay = 0; };
     std::vector<Extra> extras;
+    std::vector<int> has;  // parts already on the car when it comes in, in place of the stock part they swap with
 
     std::string request() const;     // the first type-0 text
     std::vector<const JobPhase*> hints() const;

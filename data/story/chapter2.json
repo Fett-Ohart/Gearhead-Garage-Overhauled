@@ -1,3 +1,264 @@
 {
-  "jobs": []
+ "jobs": [
+  {
+   "id": 100,
+   "car": "bronco",
+   "face": "foxy",
+   "difficulty": "Easy",
+   "fee": 350,
+   "tabs": [
+    "body"
+   ],
+   "request": "Ranger Rita, Pine Ridge Park. I patrol after dark, and I need Spotlights and a Spare Wheel on the back.",
+   "hints": [
+    "The Spotlights and the Spare Wheel are in the BODY pages of the catalog.",
+    "Buy them, then drag them from the PartsBin onto the Bronco.",
+    "I can't pay you until both are on and the Bronco is in GREEN condition."
+   ],
+   "thanks": "Now I can see the raccoons coming. Thanks, partner!",
+   "fit": [
+    "Spotlights",
+    "Spare Wheel"
+   ]
+  },
+  {
+   "id": 101,
+   "car": "torino",
+   "face": "granny2",
+   "difficulty": "Easy",
+   "fee": 300,
+   "tabs": [
+    "engine"
+   ],
+   "request": "Walter's car coughs like he used to. I think it's the Carb, dear. Please don't touch anything else.",
+   "hints": [
+    "In ENGINE mode, take off the Carb and the Air Filter and REPAIR them.",
+    "Walter always said the Air Filter has to come off before the Carb."
+   ],
+   "thanks": "She purrs again. Walter would be so pleased. Have a butterscotch, dear.",
+   "start": [
+    {
+     "part": "Carb",
+     "cond": 0
+    },
+    {
+     "part": "Air Filter",
+     "cond": 1
+    }
+   ]
+  },
+  {
+   "id": 102,
+   "car": "bronco",
+   "face": "foxy",
+   "difficulty": "Medium",
+   "fee": 600,
+   "budget": 400,
+   "request": "A bear sat on my hood. Don't laugh. The county only gives me $400 for repairs.",
+   "hints": [
+    "The Hood, both front fenders and the Front Windshield need fixing.",
+    "REPAIR is cheaper than buying new parts from the catalog. Keep it under $400."
+   ],
+   "thanks": "Good as new, and under budget. The county will be thrilled. The bear, less so.",
+   "start": [
+    {
+     "part": "Hood",
+     "cond": 0
+    },
+    {
+     "part": "Front Left Fender",
+     "cond": 1
+    },
+    {
+     "part": "Front Right Fender",
+     "cond": 1
+    },
+    {
+     "part": "Front Windshield",
+     "cond": 0
+    }
+   ]
+  },
+  {
+   "id": 103,
+   "car": "torino",
+   "face": "granny2",
+   "difficulty": "Easy",
+   "fee": 300,
+   "paint": 23,
+   "request": "Walter always kept Fuzzy Dice on the mirror, and he painted her Ice Blue for our anniversary. He called it Baby Blue.",
+   "hints": [
+    "Fuzzy Dice are in the BODY pages of the catalog.",
+    "Use Body Paint and spray the whole car Ice Blue with the big brush."
+   ],
+   "thanks": "Oh my. It's just like 1972. Thank you, sweetie.",
+   "fit": [
+    "Fuzzy Dice"
+   ]
+  },
+  {
+   "id": 104,
+   "car": "bronco",
+   "face": "foxy",
+   "difficulty": "Medium",
+   "fee": 300,
+   "tabs": [
+    "rgear"
+   ],
+   "request": "The new trail is all rocks. All four shocks are shot and the Front Drive Train is grinding. Leave the engine alone, she runs perfect.",
+   "hints": [
+    "REPAIR all four shocks and the Front Drive Train in RUNNING GEAR mode.",
+    "The wheels have to come off before you can get at the shocks."
+   ],
+   "thanks": "She climbs like a mountain goat now. See you on the trail!",
+   "start": [
+    {
+     "part": "Front Left Shock",
+     "cond": 0
+    },
+    {
+     "part": "Front Right Shock",
+     "cond": 1
+    },
+    {
+     "part": "Back Left Shock",
+     "cond": 0
+    },
+    {
+     "part": "Back Right Shock",
+     "cond": 1
+    },
+    {
+     "part": "Front Drive Train",
+     "cond": 1
+    }
+   ]
+  },
+  {
+   "id": 105,
+   "car": "torino",
+   "face": "granny2",
+   "difficulty": "Easy",
+   "fee": 450,
+   "budget": 250,
+   "request": "The cat got into the car. Both Front Seats and the Back Seats are shredded. I'm on a pension, sweetie.",
+   "hints": [
+    "REPAIR the Front Seats and the Back Seats instead of buying new ones.",
+    "Keep it under $250, dear."
+   ],
+   "thanks": "Mittens is banned from the garage. Thank you, sweetie.",
+   "start": [
+    {
+     "part": "Front Seats",
+     "cond": 0
+    },
+    {
+     "part": "Back Seats",
+     "cond": 0
+    }
+   ]
+  },
+  {
+   "id": 106,
+   "car": "bronco",
+   "face": "foxy",
+   "difficulty": "Medium",
+   "fee": 400,
+   "paint": 15,
+   "request": "The park's painting everything Forest Green this year. Rules are rules. And both doors got dinged on the gate.",
+   "hints": [
+    "REPAIR the Left Door and the Right Door.",
+    "Then use Body Paint and spray the whole Bronco Forest Green with the big brush."
+   ],
+   "thanks": "She blends right in with the trees. I'll never find her again. Thanks!",
+   "start": [
+    {
+     "part": "Left Door",
+     "cond": 1
+    },
+    {
+     "part": "Right Door",
+     "cond": 0
+    }
+   ]
+  },
+  {
+   "id": 107,
+   "car": "torino",
+   "face": "granny2",
+   "difficulty": "Hard",
+   "fee": 2400,
+   "tabs": [
+    "engine",
+    "body"
+   ],
+   "request": "Tyler says she needs a HotRod Blower and Dual Carbs and a HotRod Hood. I don't know what any of that means. He's paying.",
+   "hints": [
+    "The HotRod parts go on in order: HotRod Intake Manifold, then HotRod Dual Carbs, then the HotRod Blower.",
+    "The plain Intake Manifold and Carb have to come off first.",
+    "The HotRod Hood goes on in place of the Hood."
+   ],
+   "thanks": "Tyler says it's 'sick'. I hope that's good. Thank you, dear.",
+   "fit": [
+    "HotRod Intake Manifold",
+    "HotRod Dual Carbs",
+    "HotRod Blower",
+    "HotRod Hood"
+   ]
+  },
+  {
+   "id": 108,
+   "car": "bronco",
+   "face": "foxy",
+   "difficulty": "Expert",
+   "fee": 8500,
+   "request": "The rangers' charity monster truck show is Saturday. Make her a monster!",
+   "hints": [
+    "Monster parts need the Monster Struts and the Raised Axles underneath, in place of the Standard Axles.",
+    "Swap in the Monster Drive Train, Monster Transmission, all four Monster Wheels and Monster Shocks, the Monster Struts and the Monster Exhaust.",
+    "Take the regular parts off first. Work from the outside in."
+   ],
+   "thanks": "She crushed six cars and raised $2,000 for the park. You're a legend!",
+   "fit": [
+    "Monster Struts",
+    "Raised Axles",
+    "Monster Drive Train",
+    "Monster Transmission",
+    "F L MonsterWheel",
+    "F R MonsterWheel",
+    "B L MonsterWheel",
+    "B R MonsterWheel",
+    "F L Monster Shock",
+    "F R Monster Shock",
+    "B L Monster Shock",
+    "B R Monster Shock",
+    "Monster Struts",
+    "Monster Exhaust"
+   ]
+  },
+  {
+   "id": 109,
+   "car": "torino",
+   "face": "granny2",
+   "difficulty": "Hard",
+   "fee": 2800,
+   "request": "I'm turning 80! Walter promised me a Convertible someday. And those shiny Sport Wheels, please.",
+   "hints": [
+    "The Cab Roof comes off for the Convertible.",
+    "Fit all four Sport Wheels in place of the regular wheels."
+   ],
+   "thanks": "Wind in my hair at 80! Walter, you old dog, you kept your promise. You're a dear.",
+   "fit": [
+    "Convertible",
+    "Front Left Wheel Sport",
+    "Front Right Wheel Sport",
+    "Back Left Wheel Sport",
+    "Back Right Wheel Sport"
+   ],
+   "reward": {
+    "title": "Mrs. Pickett's Favourite",
+    "bonus": 500
+   }
+  }
+ ]
 }

@@ -307,8 +307,7 @@ bool is_december_job(int id) { return id >= kDecemberFirst && id <= kDecemberLas
 
 const char* const kChapter2Title = "Business Is Booming";
 const char* const kChapter2Note =
-    "Business is booming! Word about your shop is getting around town, and some new faces are starting to drop by. "
-    "Some of them have heard about you from old customers.";
+    "Business is booming! Word about your shop is getting around town, and new faces are dropping by.";
 
 const char* gate_rumour(int act) {
     switch (act) {
@@ -392,7 +391,8 @@ bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::ve
             job.fee = e.at("fee").get<float>();
             const std::string face = e.value("face", std::string("joe"));
             job.images = {"jobs/random/" + face + "-s.jpg", "jobs/random/" + face + "-h.jpg"};
-            if (!pack.exists(job.images[0]) || !pack.exists(job.images[1])) { error = where + "no face " + face; return false; }
+            if (e.contains("faces")) job.images = e["faces"].get<std::vector<std::string>>();  // e.g. a first-chapter customer's own
+            if (job.images.size() != 2 || !pack.exists(job.images[0]) || !pack.exists(job.images[1])) { error = where + "no face " + face; return false; }
             job.phases.push_back({0, e.at("request").get<std::string>(), 0});
             for (const auto& h : e.value("hints", json::array())) job.phases.push_back({1, h.get<std::string>(), 0});
             job.phases.push_back({2, e.value("thanks", std::string("Thanks!")), 1});
@@ -420,6 +420,21 @@ bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::ve
             if (!reqs(e.value("start", json::array()), job.start, true)) return false;
             if (e.contains("complete")) { if (!reqs(e["complete"], job.complete, false)) return false; }
             else job.complete.push_back({1, 0, 3});  // like the original's jobs: the whole car in green
+            auto part_named = [&](const std::string& n) -> int {
+                for (const auto& p : def.parts) if (lower(p.name) == lower(n)) return p.id;
+                return -1;
+            };
+            for (const auto& n : e.value("fit", json::array())) {  // parts that must be on the car at the end
+                int id = part_named(n.get<std::string>());
+                if (id < 0) { error = where + "no part " + n.get<std::string>() + " on " + info->folder; return false; }
+                job.complete.push_back({0, id, 3});
+                job.allow_custom = true;
+            }
+            for (const auto& n : e.value("has", json::array())) {  // parts already on it when it comes in
+                int id = part_named(n.get<std::string>());
+                if (id < 0) { error = where + "no part " + n.get<std::string>() + " on " + info->folder; return false; }
+                job.has.push_back(id);
+            }
             if (e.contains("tabs")) {  // the tabs the job may use besides Complete
                 job.legal = {{true, false, false, false}};
                 for (const auto& t : e["tabs"]) {
