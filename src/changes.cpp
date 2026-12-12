@@ -32,6 +32,7 @@ const std::vector<Change>& changes() {
         {"Upscaled art", "Menus, screens and car textures drawn in 4x detail (the Artwork setting can also pick the old art). Original: the 640x480 art.", true},
         {"Your own cars in the game", "Cars you make in the Car Editor show up at the auction and in random jobs. Original: only the official cars.", true},
         {"Parts bin parts turn", "The part under the pointer in the Parts Bin turns round so you can see it from all sides. Original: the parts stand still.", true},
+        {"Remodelled cars", "Open an official car in the Model Creator to remodel it: each of its pieces keeps its pictures, part and bolts, can be moved, sized and given more detail, and new shapes given one of its parts take that part and its look. Make Car saves it as that car in Enhanced. Original: the cars as they were.", true},
         {"Settings panel", "Window size, fullscreen, scaling, vsync, frame cap, volumes, artwork and this list, from the sign-in screen or the Esc menu.", false},
         {"Modern screens", "Any window size or fullscreen up to 4K, keeping the 4:3 shape, with sharp, smooth or pixel scaling.", false},
         {"Frame rate cap", "Limit the frame rate to 60, 75, 120, 144 or 240 fps.", false},
@@ -39,7 +40,6 @@ const std::vector<Change>& changes() {
         {"Car Editor", "From the sign-in screen: open any car, see its parts and save your own copy. Change names, prices, rules and bolts, with undo.", false},
         {"Import cars", "Bring in SpecEd, 3D Studio, Blender (glTF) and OBJ cars from the userdata/import folder.", false},
         {"Model Creator", "From the Car Editor: build cars from shapes and ready-made parts, with paint, finishes, mirror, extrude and blueprints. Linked sides change both sides at once, Snap lines pieces up, pieces can be smoothed and boxes rounded, outline shapes are drawn from points with round wheel arches cut out, and shell shapes blend cross sections into one smooth body. Their points can be dragged in the 3D view. Pieces that share a part name make one part of the car, any part can be saved as your own ready part, a detail kit adds handles, mirrors, wipers, lights and more, and sizes can be typed, with the car measured in feet and inches.", false},
-        {"Remodelled cars", "Open an official car in the Model Creator to remodel it: each of its pieces keeps its pictures, part and bolts, can be moved, sized and given more detail, and new shapes given one of its parts take that part and its look. Make Car saves it as that car in Enhanced. Original: the cars as they were.", true},
         {"Windows version", "Runs on Windows as well as Linux, from one portable folder with shared saves.", false},
     };
     return list;
