@@ -205,6 +205,7 @@ TEST(upgrades_job_extras_on_kit_cars) {
     std::uniform_real_distribution<float> U(0, 1);
     auto rnd = [&] { return U(g); };
     int kinds[8] = {}, swaps = 0, kit_asks = 0, jobs = 0, solved = 0, novice = 0;
+    std::vector<int> lengths;
     double fee_x = 0, fee_plain = 0;
     int n_x = 0, n_plain = 0;
     std::string err;
@@ -254,6 +255,7 @@ TEST(upgrades_job_extras_on_kit_cars) {
                     CHECK(back->extras[k].kind == j->extras[k].kind && back->extras[k].parts == j->extras[k].parts && back->extras[k].b == j->extras[k].b);
                 // labels and the Job Help lines read right
                 const std::string list = gh::extras_list(*j, d, decals);
+                lengths.push_back(int(j->request().size() + list.size()));
                 CHECK(list.find("  ") == std::string::npos && list.find("New rims") == std::string::npos);
                 // the whole job, extras included, can be done
                 bool asks_parts = false;
@@ -277,6 +279,10 @@ TEST(upgrades_job_extras_on_kit_cars) {
                     if (e.kind == gh::Job::Extra::wheels || e.kind == gh::Job::Extra::perf) CHECK(!gh::extra_done(e, *j, in, m));
             }
     }
+    std::sort(lengths.begin(), lengths.end());
+    if (std::getenv("GH_PERF_REPORT") && !lengths.empty())
+        std::printf("  request + extras list: median %d, 95%% %d, longest %d characters\n", lengths[lengths.size() / 2],
+                    lengths[lengths.size() * 95 / 100], lengths.back());
     if (std::getenv("GH_PERF_REPORT"))
         std::printf("  %d jobs: upgrade %d (swaps %d, kit %d), wheels %d, perf %d, remove %d, novice extras %d; fee with extras $%.0f, without $%.0f; %d solved\n",
                     jobs, kinds[2], swaps, kit_asks, kinds[6], kinds[7], kinds[3], novice, fee_x / std::max(1, n_x), fee_plain / std::max(1, n_plain), solved);

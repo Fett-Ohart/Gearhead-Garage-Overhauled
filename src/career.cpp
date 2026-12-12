@@ -265,6 +265,8 @@ std::string extra_label(const Job::Extra& e, const CarDef& def, const std::vecto
 
 }  // namespace
 
+namespace { constexpr size_t kMaxRequest = 320; }
+
 void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals, int skill, const std::function<float()>& rnd) {
     int n = 0;
     if (skill == 1) n = rnd() < 0.25f ? 1 : 0;  // Novice: now and then a customer wants one upgrade, nothing else
@@ -317,6 +319,12 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
     std::string said;
     std::vector<int> used_parts;
     auto used = [&](int id) { return std::find(used_parts.begin(), used_parts.end(), id) != used_parts.end(); };
+    auto adds_to_perf = [&](const PartDef* p) {  // with a performance wish asked: a part that raises its score
+        const PerfGain g = perf_gain(*p);
+        for (const auto& x : job.extras)
+            if (x.kind == Job::Extra::perf && (x.a == 0 ? g.hp > 0 : g.handling > 0)) return true;
+        return false;
+    };
     bool kinds[8] = {};
     // How often each kind comes up: upgrades (and the wheels and performance asks) more than the rest.
     static const float weight[8] = {1.0f, 1.0f, 1.5f, 0.75f, 1.0f, 0.5f, 0.75f, 0.75f};
@@ -347,6 +355,7 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             std::vector<const PartDef*> free;
             for (const auto* p : e.kind == Job::Extra::upgrade ? upgrades : bolt_on) {
                 if (used(p->id) || sits_on_missing(p)) continue;
+                if (e.kind == Job::Extra::remove && adds_to_perf(p)) continue;  // on the car as it comes in: would meet the target
                 if (upgrades_only && p->cost_max > 250) continue;  // a small one at Novice
                 bool clash = false;  // a swap whose stock part the repair wants back on can't be asked for
                 for (int q : off[p->id]) clash = clash || starts_missing(q);
@@ -384,11 +393,18 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             float cost = 0;
             for (int id : e.parts) { cost += def.part(id)->cost_max; used_parts.push_back(id); }
             e.pay = std::round(cost * 1.25f);
-            line = "And it needs new shoes: " + plural(rs, "rims") + " with " + plural(ts, "tyres") + ", all the way round.";
+            line = "And new shoes: " + plural(rs, "rims") + " with " + plural(ts, "tyres") + " all round.";
             job.allow_custom = true;
         } else if (e.kind == Job::Extra::perf) {
             // A score over the stock car's, reached by one upgrade from the list (the hint names it).
             e.a = rnd() < 0.6f ? 0 : 1;
+            bool clash = false;  // a part the customer wants off comes in fitted: it must not count towards the score
+            for (const auto& x : job.extras)
+                if (x.kind == Job::Extra::remove && def.part(x.a)) {
+                    const PerfGain g = perf_gain(*def.part(x.a));
+                    clash = clash || (e.a == 0 ? g.hp > 0 : g.handling > 0);
+                }
+            if (clash) continue;
             std::vector<std::pair<const PartDef*, float>> ways;  // upgrade, what it adds
             for (const auto* p : upgrades) {
                 if (used(p->id) || sits_on_missing(p)) continue;
@@ -405,10 +421,8 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             used_parts.push_back(p->id);
             e.pay = std::round(p->cost_max * 1.25f + 50.0f);
             char b[200];
-            if (e.a == 0)
-                std::snprintf(b, sizeof b, "And it's too slow. I want at least %d horsepower out of it. My buddy says %s would do it.", e.b, p->name.c_str());
-            else
-                std::snprintf(b, sizeof b, "And it leans like a boat in the corners. Get the handling up to %d or better. Maybe %s?", e.b, p->name.c_str());
+            if (e.a == 0) std::snprintf(b, sizeof b, "And I want %d horsepower or more. Maybe the %s?", e.b, p->name.c_str());
+            else std::snprintf(b, sizeof b, "And it corners like a boat. Handling %d or better. Maybe the %s?", e.b, p->name.c_str());
             line = b;
             job.allow_custom = true;
         } else {
@@ -418,6 +432,13 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             char b[160];
             std::snprintf(b, sizeof b, "I need it back in %d minutes. There's a tip in it for you.", e.minutes);
             line = b;
+        }
+        // The job box holds about 500 characters with the extras list and the OK line: a wish that would run over is
+        // left out (and its parts stay free for a shorter one).
+        if (job.request().size() + said.size() + 1 + line.size() > kMaxRequest) {
+            for (int id : e.parts) used_parts.erase(std::remove(used_parts.begin(), used_parts.end(), id), used_parts.end());
+            if (e.a >= 0) used_parts.erase(std::remove(used_parts.begin(), used_parts.end(), e.a), used_parts.end());
+            continue;
         }
         kinds[kind] = true;
         if (e.kind != Job::Extra::deadline) job.fee += e.pay;

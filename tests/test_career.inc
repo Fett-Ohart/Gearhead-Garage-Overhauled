@@ -310,8 +310,9 @@ TEST(career_job_extras) {
             CHECK(j->extras.empty() ? j->request() == req0 : j->request().size() > req0.size());
             if (skill == 0) CHECK(j->extras.empty());
             if (skill == 1) CHECK(j->extras.size() <= 1 && (j->extras.empty() || j->extras[0].kind == gh::Job::Extra::upgrade));
-            if (skill == 3) CHECK(j->extras.size() >= 1 && j->extras.size() <= 2);
-            if (skill == 4) CHECK(j->extras.size() >= 2 && j->extras.size() <= 3);
+            if (skill == 3) CHECK(j->extras.size() <= 2 && (j->extras.size() >= 1 || j->request().size() > 250));
+            if (skill == 4) CHECK(j->extras.size() <= 3 && (j->extras.size() >= 2 || j->request().size() > 250));  // long ones: fewer
+            CHECK(j->extras.empty() || j->request().size() <= 320);           // fits the job box
             // Kept in the save while the job runs.
             auto back = gh::job_from_json(gh::job_to_json(*j));
             CHECK(back && back->extras.size() == j->extras.size());
