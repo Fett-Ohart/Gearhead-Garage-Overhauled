@@ -8,6 +8,7 @@
 #include <fstream>
 #include <map>
 #include <set>
+#include <tuple>
 
 #include "draw2d.h"
 #include "font.h"
@@ -15,6 +16,7 @@
 #include "tags.h"
 #include "u8path.h"
 #include "model.h"
+#include "editor.h"
 
 namespace gh {
 
@@ -29,9 +31,12 @@ struct ShapeButton { int slot; const char* id; const char* label; };
 constexpr ShapeButton kShapeButtons[] = {
     {0, "add:box", "BOX"}, {1, "add:round", "ROUND"}, {2, "add:wheel", "WHEEL"},
     {3, "add:wedge", "WEDGE"}, {4, "add:ball", "BALL"}, {5, "add:outline", "OUTLINE"},
-    {6, "add:shell", "SHELL"}, {7, "ready", "READY PART"}, {8, "savepart", "SAVE PART"},
+    {6, "add:shell", "SHELL"}, {7, "add:tube", "TUBE"}, {8, "ready", "READY PART"},
     {9, "copy", "COPY"}, {10, "mirror", "MIRROR"}, {11, "delete", "DELETE"},
-    {12, "link", "LINK SIDES"}, {13, "snap", "SNAP"}, {14, "smooth", "SMOOTH"}};
+    {12, "link", "LINK SIDES"}, {13, "snap", "SNAP"}, {14, "smooth", "SMOOTH"},
+    {15, "savepart", "SAVE PART"}};
+// Row r of the shape panel, from the panel's top: rows 0-2 add, rows 3-5 (under the THIS PIECE label) act.
+constexpr int shape_row_y(int r) { return ModelCreator::kHeaderH + 4 + r * 20 + (r >= 3 ? 12 : 0); }
 constexpr float kPi = 3.14159265f;
 struct Vec2 { float x, y; };
 
@@ -112,6 +117,135 @@ std::vector<Vertex> unit_round(int axis, float r = 0.5f, float len = 1.0f, int s
         }
     }
     return v;
+}
+// A round pipe of radius r through the points (full size), with smooth (radial) normals and closed ends.
+// round_bends: Catmull-Rom points between each pair, so bends curve; otherwise the rings meet at a mitre.
+std::vector<Vertex> sweep_tube(std::vector<Vec3> pts, float r, int seg, bool round_bends, bool caps = true) {
+    std::vector<Vertex> v;
+    for (size_t i = 1; i < pts.size();)  // drop repeated points
+        if (length(pts[i] - pts[i - 1]) < 1e-4f) pts.erase(pts.begin() + long(i)); else ++i;
+    if (pts.size() < 2 || r <= 0) return v;
+    if (round_bends && pts.size() > 2) {
+        std::vector<Vec3> c;
+        for (size_t i = 0; i + 1 < pts.size(); ++i) {
+            const Vec3 p0 = pts[i ? i - 1 : 0], p1 = pts[i], p2 = pts[i + 1], p3 = pts[std::min(i + 2, pts.size() - 1)];
+            for (int k = 0; k < 6; ++k) {
+                const float t = float(k) / 6, t2 = t * t, t3 = t2 * t;
+                c.push_back((p1 * 2 + (p2 - p0) * t + (p0 * 2 - p1 * 5 + p2 * 4 - p3) * t2 + (p1 * 3 - p0 - p2 * 3 + p3) * t3) * 0.5f);
+            }
+        }
+        c.push_back(pts.back());
+        pts = std::move(c);
+    }
+    const size_t n = pts.size();
+    std::vector<Vec3> dir(n);  // the direction at each point (average of the two segments)
+    for (size_t i = 0; i < n; ++i) {
+        const Vec3 a = i > 0 ? normalize(pts[i] - pts[i - 1]) : Vec3{0, 0, 0};
+        const Vec3 b = i + 1 < n ? normalize(pts[i + 1] - pts[i]) : Vec3{0, 0, 0};
+        dir[i] = normalize(a + b);
+        if (length(dir[i]) < 0.5f) dir[i] = b.x || b.y || b.z ? b : a;
+    }
+    // A frame carried along the pipe without twisting (parallel transport).
+    Vec3 up = std::fabs(dir[0].y) < 0.9f ? Vec3{0, 1, 0} : Vec3{1, 0, 0};
+    Vec3 side = normalize(cross(dir[0], up));
+    up = cross(side, dir[0]);
+    std::vector<std::vector<Vec3>> rings(n), norms(n);
+    for (size_t i = 0; i < n; ++i) {
+        if (i > 0) {
+            side = side - dir[i] * dot(side, dir[i]);
+            if (length(side) < 1e-4f) side = normalize(cross(dir[i], up)); else side = normalize(side);
+            up = cross(side, dir[i]);
+        }
+        // a mitred joint stays round in the pipe's own thickness: stretch across the bend
+        float stretch = 1;
+        if (i > 0 && i + 1 < n) {
+            const float c = dot(normalize(pts[i] - pts[i - 1]), dir[i]);
+            stretch = 1.0f / std::max(0.35f, c);
+        }
+        for (int k = 0; k < seg; ++k) {
+            const float a = 2 * kPi * float(k) / float(seg);
+            const Vec3 nrm = side * std::cos(a) + up * std::sin(a);
+            Vec3 off = nrm * r;
+            if (stretch > 1.001f && i > 0) {  // lengthen the part of the offset that lies along the bend
+                const Vec3 bend = normalize(normalize(pts[i] - pts[i - 1]) - normalize(pts[i + 1] - pts[i]));
+                if (length(bend) > 0.5f) off = off + bend * (dot(off, bend) * (stretch - 1));
+            }
+            rings[i].push_back(pts[i] + off);
+            norms[i].push_back(nrm);
+        }
+    }
+    auto put = [&](Vec3 p, Vec3 nrm, float u, float w) { v.push_back({{p.x, p.y, p.z}, {nrm.x, nrm.y, nrm.z}, {u, w}}); };
+    for (size_t i = 0; i + 1 < n; ++i)
+        for (int k = 0; k < seg; ++k) {
+            const int k2 = (k + 1) % seg;
+            const float u0 = float(i) / float(n - 1), u1 = float(i + 1) / float(n - 1);
+            const float w0 = float(k) / float(seg), w1 = float(k + 1) / float(seg);
+            put(rings[i][k], norms[i][k], u0, w0); put(rings[i + 1][k2], norms[i + 1][k2], u1, w1); put(rings[i][k2], norms[i][k2], u0, w1);
+            put(rings[i][k], norms[i][k], u0, w0); put(rings[i + 1][k], norms[i + 1][k], u1, w0); put(rings[i + 1][k2], norms[i + 1][k2], u1, w1);
+        }
+    if (caps)
+        for (int end = 0; end < 2; ++end) {
+            const size_t i = end ? n - 1 : 0;
+            const Vec3 nrm = end ? dir[i] : dir[i] * -1.0f;
+            for (int k = 0; k < seg; ++k) {
+                const int k2 = (k + 1) % seg;
+                put(pts[i], nrm, 0.5f, 0.5f);
+                if (end) { put(rings[i][k], nrm, 0, 0); put(rings[i][k2], nrm, 1, 0); }
+                else { put(rings[i][k2], nrm, 1, 0); put(rings[i][k], nrm, 0, 0); }
+            }
+        }
+    return v;
+}
+// A ring around the z axis: centre radius R, tube radius r (a round tyre).
+std::vector<Vertex> torus_z(float R, float r, int seg = 40, int sides = 12) {
+    std::vector<Vertex> v;
+    auto P = [&](int i, int j, Vec3& nrm) {
+        const float a = 2 * kPi * float(i) / float(seg), b = 2 * kPi * float(j) / float(sides);
+        nrm = {std::cos(a) * std::cos(b), std::sin(a) * std::cos(b), std::sin(b)};
+        return Vec3{std::cos(a) * (R + r * std::cos(b)), std::sin(a) * (R + r * std::cos(b)), r * std::sin(b)};
+    };
+    for (int i = 0; i < seg; ++i)
+        for (int j = 0; j < sides; ++j) {
+            Vec3 na, nb, nc, nd;
+            const Vec3 a = P(i, j, na), b = P(i + 1, j, nb), c = P(i + 1, j + 1, nc), d = P(i, j + 1, nd);
+            const float u0 = float(i) / float(seg) * 8, u1 = float(i + 1) / float(seg) * 8;  // tread repeats round the tyre
+            const float w0 = float(j) / float(sides), w1 = float(j + 1) / float(sides);
+            for (auto [q, nq, u, w] : {std::tuple{a, na, u0, w0}, std::tuple{b, nb, u1, w0}, std::tuple{c, nc, u1, w1},
+                                      std::tuple{a, na, u0, w0}, std::tuple{c, nc, u1, w1}, std::tuple{d, nd, u0, w1}})
+                v.push_back({{q.x, q.y, q.z}, {nq.x, nq.y, nq.z}, {u, w}});
+        }
+    return v;
+}
+// A wire-spoked wheel at full size: {round tyre, rim + hub + spokes}. Diameter size.x (tyre outside), width size.z.
+std::vector<std::vector<Vertex>> spoked_wheel(Vec3 size, int spokes) {
+    const float R = std::max(size.x, size.y) / 2, W = std::max(size.z, 1.0f);
+    const float tr = std::min(W / 2, R * 0.25f);       // tyre section radius
+    const float rim_r = R - tr * 2;                     // where the rim sits, inside the tyre
+    std::vector<Vertex> tyre = torus_z(R - tr, tr);
+    std::vector<Vertex> metal;
+    auto add = [&](const std::vector<Vertex>& x) { metal.insert(metal.end(), x.begin(), x.end()); };
+    // rim: a short pipe ring hugging the inside of the tyre
+    std::vector<Vec3> ring;
+    for (int i = 0; i <= 40; ++i) { const float a = 2 * kPi * float(i) / 40; ring.push_back({std::cos(a) * rim_r, std::sin(a) * rim_r, 0}); }
+    for (float z : {-tr * 0.45f, tr * 0.45f}) {
+        std::vector<Vec3> r2 = ring;
+        for (auto& q : r2) q.z = z;
+        add(sweep_tube(r2, std::max(0.35f, tr * 0.28f), 8, false, false));
+    }
+    const float hub_r = std::max(1.0f, R * 0.11f), hub_w = W * 0.9f;
+    std::vector<Vec3> hub{{0, 0, -hub_w / 2}, {0, 0, hub_w / 2}};
+    add(sweep_tube(hub, hub_r, 16, false));
+    const float sd = std::max(kMinPieceSize, R * 0.018f);  // spoke radius
+    const int n = std::clamp(spokes, 3, 72);
+    for (int i = 0; i < n; ++i) {
+        // laced: alternate sides of the hub, each spoke leaving the hub a little off-centre (tangential)
+        const float side = (i % 2 ? 1.0f : -1.0f) * hub_w * 0.42f;
+        const float a = 2 * kPi * float(i) / float(n), lean = (i % 4 < 2 ? 1.0f : -1.0f) * 0.35f;
+        const Vec3 at_hub{std::cos(a + lean) * hub_r * 1.3f, std::sin(a + lean) * hub_r * 1.3f, side};
+        const Vec3 at_rim{std::cos(a) * rim_r, std::sin(a) * rim_r, side * 0.15f};
+        add(sweep_tube({at_hub, at_rim}, sd, 5, false, false));
+    }
+    return {tyre, metal};
 }
 std::vector<Vertex> unit_ball(int seg = 16, int rings = 10) {
     std::vector<Vertex> v;
@@ -263,6 +397,7 @@ const char* shape_name(Shape s) {
         case Shape::outline: return "Outline";
         case Shape::shell: return "Shell";
         case Shape::mesh: return "Original";
+        case Shape::tube: return "Tube";
     }
     return "?";
 }
@@ -323,6 +458,340 @@ const Image& finish_image(int f) {
         }
     }
     return imgs[f >= 0 && f < kFinishes ? f : 0];
+}
+
+// Bike ready parts, placed for the starter bike: axles at x 50 (front) / -46 (rear), steering head at x 30, about
+// 1.1 m up; the engine sits between the wheels. Tubes are given in bike space and centred on their own box.
+namespace {
+constexpr float kBXF = 50, kBXR = -46, kBRF = 21.5f, kBRR = 22;
+
+MPiece bike_piece(const char* name, Shape s, int region, Vec3 pos, Vec3 size, std::array<float, 3> col, Vec3 rot = {0, 0, 0},
+                  const char* part = "", bool smooth = true) {
+    MPiece p;
+    p.name = name; p.shape = s; p.region = region; p.pos = pos; p.size = size; p.rot = rot; p.part = part; p.smooth = smooth;
+    std::copy(col.begin(), col.end(), p.color);
+    return p;
+}
+
+MPiece bike_tube(const char* name, std::vector<std::array<float, 3>> pts, float thick, std::array<float, 3> col, int region = 3,
+                 const char* part = "") {
+    MPiece p;
+    p.name = name; p.shape = Shape::tube; p.region = region; p.thick = thick; p.part = part; p.smooth = true;
+    std::copy(col.begin(), col.end(), p.color);
+    float lo[3] = {1e9f, 1e9f, 1e9f}, hi[3] = {-1e9f, -1e9f, -1e9f};
+    for (const auto& q : pts)
+        for (int k = 0; k < 3; ++k) { lo[k] = std::min(lo[k], q[size_t(k)]); hi[k] = std::max(hi[k], q[size_t(k)]); }
+    const float c[3] = {(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2};
+    for (auto& q : pts)
+        for (int k = 0; k < 3; ++k) q[size_t(k)] -= c[k];
+    p.path = std::move(pts);
+    p.pos = {c[0], c[1], c[2]};
+    fit_tube_size(p);
+    return p;
+}
+
+// An arc of a fender over a wheel (outline in the piece's x/y plane).
+MPiece bike_fender(const char* name, float x, float y, float r, float w, float a0, float a1) {
+    MPiece p;
+    p.name = name; p.shape = Shape::outline; p.region = 2; p.paint = true; p.smooth = true;
+    const int n = 14;
+    const float ro = r + 3.5f, ri = r + 1.6f;
+    std::vector<std::array<float, 2>> pts;
+    for (int i = 0; i <= n; ++i) {
+        const float a = (a0 + (a1 - a0) * float(i) / n) * kPi / 180;
+        pts.push_back({ro * std::cos(a), ro * std::sin(a)});
+    }
+    for (int i = n; i >= 0; --i) {
+        const float a = (a0 + (a1 - a0) * float(i) / n) * kPi / 180;
+        pts.push_back({ri * std::cos(a), ri * std::sin(a)});
+    }
+    std::reverse(pts.begin(), pts.end());  // counter-clockwise
+    float lo[2] = {1e9f, 1e9f}, hi[2] = {-1e9f, -1e9f};
+    for (const auto& q : pts)
+        for (int k = 0; k < 2; ++k) { lo[k] = std::min(lo[k], q[size_t(k)]); hi[k] = std::max(hi[k], q[size_t(k)]); }
+    const float cx = (lo[0] + hi[0]) / 2, cy = (lo[1] + hi[1]) / 2;
+    for (auto& q : pts) { q[0] -= cx; q[1] -= cy; }
+    p.points = pts;
+    fit_outline_size(p);
+    p.size.z = w;
+    p.pos = {x + cx, y + cy, 0};
+    return p;
+}
+
+// Cooling fins up a cylinder leaning `ang` degrees (forward is negative), one part with the cylinder.
+void bike_cylinder(std::vector<MPiece>& v, const std::string& nm, float bx, float by, float ang, float bore, int fins,
+                   std::array<float, 3> fin, std::array<float, 3> head, std::array<float, 3> cover) {
+    const float a = ang * kPi / 180, ux = -std::sin(a), uy = std::cos(a);
+    v.push_back(bike_piece((nm).c_str(), Shape::round, 1, {bx + ux * 10, by + uy * 10, 0}, {bore * 0.75f, 18, bore * 0.75f}, fin,
+                           {0, 0, ang}));
+    for (int k = 0; k < fins; ++k) {
+        const float t = 3 + float(k) * 2.6f, s = bore - float(k) * 0.15f;
+        v.push_back(bike_piece((nm + " Fin " + std::to_string(k + 1)).c_str(), Shape::round, 1, {bx + ux * t, by + uy * t, 0},
+                               {s, 1, s}, fin, {0, 0, ang}, nm.c_str()));
+    }
+    const float h = 3 + float(fins) * 2.6f + 2;
+    v.push_back(bike_piece((nm + " Head").c_str(), Shape::box, 1, {bx + ux * h, by + uy * h, 0}, {bore + 0.5f, 6, bore + 0.5f}, head,
+                           {0, 0, ang}, "", false));
+    v.back().edge = 2;
+    v.push_back(bike_piece((nm + " Rocker Cover").c_str(), Shape::ball, 1, {bx + ux * (h + 4), by + uy * (h + 4), 0},
+                           {bore - 0.5f, 5, bore - 2.5f}, cover, {0, 0, ang}));
+}
+}  // namespace
+
+const std::vector<ReadyPart>& bike_ready_parts() {
+    static const std::vector<ReadyPart> parts = [] {
+        std::vector<ReadyPart> v;
+        const float g = kGroundY;
+        const std::array<float, 3> dark{0.30f, 0.30f, 0.32f}, chrome{0.85f, 0.85f, 0.88f}, black{0.09f, 0.09f, 0.10f},
+            grey{0.55f, 0.55f, 0.57f}, red{0.75f, 0.12f, 0.10f}, white{0.95f, 0.95f, 0.95f}, amber{0.95f, 0.50f, 0.10f},
+            tyre{0.22f, 0.22f, 0.24f};
+        const float yf = g + kBRF, yr = g + kBRR;
+        const float hx = 29, hy = g + 74;  // top of the fork
+        {  // frame: a double cradle with a backbone, seat rails, rear stays and a kickstand
+            std::vector<MPiece> f;
+            f.push_back(bike_tube("Backbone", {{30, g + 68, 0}, {8, g + 64, 0}, {-16, g + 60, 0}}, 4, black, 3, "Frame"));
+            f.push_back(bike_piece("Steering Head", Shape::round, 3, {30, g + 66, 0}, {6, 12, 6}, black, {0, 0, -30}, "Frame"));
+            for (const auto& [side, z] : {std::pair<const char*, float>{"Left", 5}, {"Right", -5}}) {
+                const std::string s = side;
+                f.push_back(bike_tube((s + " Down Tube").c_str(), {{29, g + 64, z * 0.4f}, {20, g + 30, z}, {14, g + 10, z},
+                                                                   {-14, g + 10, z}, {-16, g + 30, z}, {-16, g + 60, z * 0.6f}},
+                                      3.2f, black, 3, "Frame"));
+                f.push_back(bike_tube((s + " Seat Rail").c_str(), {{-16, g + 60, z * 0.8f}, {-40, g + 60, z * 1.2f}, {-62, g + 56, z * 1.2f}},
+                                      2.6f, black, 3, "Frame"));
+                f.push_back(bike_tube((s + " Rear Stay").c_str(), {{-24, g + 34, z * 1.2f}, {-46, yr + 3, z * 1.4f}, {-62, g + 56, z * 1.2f}},
+                                      2.6f, black, 3, "Frame"));
+            }
+            f.push_back(bike_tube("Kickstand", {{-4, g + 14, 8}, {-1, g + 1, 19}}, 1.6f, black, 3));
+            for (const auto& [side, z] : {std::pair<const char*, float>{"Left", 8}, {"Right", -8}})
+                f.push_back(bike_tube((std::string(side) + " Footpeg").c_str(), {{6, g + 16, z}, {6, g + 16, z * 2.2f}}, 2.2f, black, 3));
+            v.push_back({"Frame (cradle, rails, kickstand, footpegs)", f, true});
+        }
+        {  // wire wheels: a round tyre on a thin rim with laced spokes
+            MPiece fw = bike_piece("Front Wheel", Shape::wheel, 3, {kBXF, yf, 0}, {2 * kBRF, 2 * kBRF, 6}, tyre, {0, 0, 0}, "", false);
+            fw.spokes = 36;
+            MPiece rw = bike_piece("Rear Wheel", Shape::wheel, 3, {kBXR, yr, 0}, {2 * kBRR, 2 * kBRR, 8.5f}, tyre, {0, 0, 0}, "", false);
+            rw.spokes = 40;
+            v.push_back({"Wire Wheels (pair)", {fw, rw}, true});
+        }
+        {  // cast wheels for sport bikes: solid wheel, six chrome spokes each side
+            std::vector<MPiece> w;
+            for (const auto& [nm, x, y, r, wd] : {std::tuple<const char*, float, float, float, float>{"Front Wheel", kBXF, yf, kBRF, 7},
+                                                   {"Rear Wheel", kBXR, yr, kBRR, 10}}) {
+                w.push_back(bike_piece(nm, Shape::wheel, 3, {x, y, 0}, {2 * r, 2 * r, wd}, tyre, {0, 0, 0}, "", false));
+                for (int side = -1; side <= 1; side += 2)
+                    for (int i = 0; i < 6; ++i) {
+                        const float a = float(i) * 60, ar = a * kPi / 180, rr = r * 0.62f;
+                        w.push_back(bike_piece((std::string(nm) + " Spoke " + std::to_string(i + 1) + (side > 0 ? " L" : " R")).c_str(),
+                                               Shape::box, 3, {x + rr / 2 * std::sin(ar), y + rr / 2 * std::cos(ar), float(side) * (wd / 2 + 0.3f)},
+                                               {2.2f, rr, 0.6f}, chrome, {0, 0, -a}, nm, false));
+                    }
+            }
+            v.push_back({"Cast Wheels (pair)", w, true});
+        }
+        {  // telescopic fork raked 30 degrees, triple clamps and axle
+            std::vector<MPiece> f;
+            for (const auto& [side, z] : {std::pair<const char*, float>{"Left", 6}, {"Right", -6}}) {
+                const std::string leg = std::string(side) + " Fork Leg";
+                f.push_back(bike_tube(leg.c_str(), {{kBXF, yf, z}, {kBXF + (hx - kBXF) * 0.45f, yf + (hy - yf) * 0.45f, z}}, 4.6f, grey, 3));
+                f.push_back(bike_tube((std::string(side) + " Fork Tube").c_str(),
+                                      {{kBXF + (hx - kBXF) * 0.4f, yf + (hy - yf) * 0.4f, z}, {hx, hy, z}}, 3.4f, chrome, 3, leg.c_str()));
+            }
+            for (const auto& [nm, t] : {std::pair<const char*, float>{"Lower Triple Clamp", 0.8f}, {"Upper Triple Clamp", 0.97f}}) {
+                MPiece c = bike_piece(nm, Shape::box, 3, {kBXF + (hx - kBXF) * t, yf + (hy - yf) * t, 0}, {7, 2.5f, 16}, chrome, {0, 0, -30},
+                                      "Triple Clamps", false);
+                c.edge = 1;
+                f.push_back(c);
+            }
+            f.push_back(bike_piece("Front Axle", Shape::round, 3, {kBXF, yf, 0}, {2, 16, 2}, chrome, {90, 0, 0}, "Front Wheel"));
+            v.push_back({"Front Fork", f, true});
+        }
+        {
+            std::vector<MPiece> h;
+            for (const auto& [side, z] : {std::pair<const char*, float>{"Left", 1.0f}, {"Right", -1.0f}}) {
+                h.push_back(bike_tube((std::string(side) + " Handlebar").c_str(),
+                                      {{hx - 1, hy + 2, 0}, {hx - 2, hy + 7, z * 6}, {hx - 10, hy + 9, z * 14}, {hx - 14, hy + 8, z * 17}},
+                                      2.2f, chrome, 3, "Handlebars"));
+                h.push_back(bike_piece((std::string(side) + " Grip").c_str(), Shape::round, 3, {hx - 15.5f, hy + 8, z * 19.5f}, {2.8f, 6, 2.8f},
+                                       black, {90, 0, 0}, "Handlebars"));
+                h.push_back(bike_piece((std::string(side) + " Mirror").c_str(), Shape::round, 2, {hx - 9, hy + 18, z * 13}, {5, 1.2f, 4},
+                                       chrome, {0, 0, 80}));
+                h.push_back(bike_tube((std::string(side) + " Mirror Stem").c_str(), {{hx - 9, hy + 9.5f, z * 13}, {hx - 9, hy + 16.5f, z * 13}},
+                                      0.7f, chrome, 2, (std::string(side) + " Mirror").c_str()));
+            }
+            h.push_back(bike_piece("Speedometer", Shape::round, 2, {hx - 2, hy + 5, 0}, {6, 3, 6}, chrome, {0, 0, -30}));
+            v.push_back({"Handlebars, Grips, Mirrors", h, true});
+        }
+        {  // painted teardrop tank
+            MPiece t = bike_piece("Fuel Tank", Shape::shell, 2, {6, g + 70, 0}, {40, 16, 22}, {0.7f, 0.7f, 0.7f});
+            t.paint = true;
+            t.sections = {{-20, -6, 4, 6, 5, 0.9f}, {-10, -8, 7, 10, 8, 0.85f}, {6, -8, 8, 11, 9, 0.85f}, {18, -6, 6, 9, 7, 0.9f}, {22, -3, 3, 5, 4, 0.9f}};
+            fit_shell_size(t);
+            v.push_back({"Teardrop Tank", {t, bike_piece("Gas Cap", Shape::round, 2, {8, g + 78.5f, 0}, {5, 1.2f, 5}, chrome)}, true});
+        }
+        {  // sport tank: longer, flatter, wider at the knees
+            MPiece t = bike_piece("Fuel Tank", Shape::shell, 2, {4, g + 70, 0}, {46, 16, 26}, {0.7f, 0.7f, 0.7f});
+            t.paint = true;
+            t.sections = {{-23, -7, 3, 8, 6, 0.7f}, {-8, -8, 7, 12, 9, 0.7f}, {10, -8, 8, 13, 10, 0.7f}, {23, -4, 6, 9, 6, 0.8f}};
+            fit_shell_size(t);
+            v.push_back({"Sport Tank", {t, bike_piece("Gas Cap", Shape::round, 2, {2, g + 78.5f, 0}, {6, 1.2f, 6}, chrome)}, true});
+        }
+        {
+            MPiece s = bike_piece("Seat", Shape::shell, 2, {-30, g + 63, 0}, {36, 9, 22}, black);
+            s.sections = {{-16, -2, 6, 9, 9, 0.9f}, {-4, -3, 3, 11, 10, 0.9f}, {8, -3, 3, 8, 7, 0.9f}, {18, -3, 4, 4, 3, 0.9f}};
+            fit_shell_size(s);
+            v.push_back({"Dual Seat", {s}, true});
+            MPiece solo = bike_piece("Seat", Shape::shell, 2, {-24, g + 64, 0}, {24, 8, 20}, black);
+            solo.sections = {{-12, -2, 6, 10, 10, 0.9f}, {0, -3, 3, 10, 9, 0.9f}, {12, -3, 2, 5, 4, 0.9f}};
+            fit_shell_size(solo);
+            v.push_back({"Solo Seat", {solo, bike_tube("Seat Spring Left", {{-34, g + 58, 6}, {-34, g + 62, 6}}, 2, chrome, 2, "Seat"),
+                                       bike_tube("Seat Spring Right", {{-34, g + 58, -6}, {-34, g + 62, -6}}, 2, chrome, 2, "Seat")},
+                         true});
+        }
+        {
+            MPiece lens = bike_piece("Headlight Lens", Shape::round, 2, {hx + 12.6f, hy - 3, 0}, {10, 1.2f, 10}, white, {0, 0, -90}, "Headlight");
+            lens.finish = 2;
+            std::vector<MPiece> l{bike_piece("Headlight Bucket", Shape::ball, 2, {hx + 7, hy - 3, 0}, {13, 12, 12}, chrome, {0, 0, 0}, "Headlight"), lens};
+            for (const auto& [side, z] : {std::pair<const char*, float>{"Left", 1.0f}, {"Right", -1.0f}}) {
+                MPiece s = bike_piece((std::string(side) + " Front Turn Signal").c_str(), Shape::ball, 2, {hx + 3, hy - 6, z * 8}, {4, 3, 3}, amber);
+                s.finish = 2;
+                l.push_back(s);
+            }
+            v.push_back({"Headlight and Signals", l, true});
+            MPiece tl = bike_piece("Tail Light", Shape::box, 2, {-60, g + 56, 0}, {3, 3, 7}, red, {0, 0, 30}, "", false);
+            tl.finish = 2;
+            tl.edge = 1;
+            v.push_back({"Tail Light", {tl}, true});
+        }
+        v.push_back({"Fenders", {bike_fender("Front Fender", kBXF, yf, kBRF, 10, 25, 150), bike_fender("Rear Fender", kBXR, yr, kBRR, 13, 10, 175)}, true});
+        {  // engines sit with the crank at about (2, g + 26)
+            const float ex = 2, ey = g + 26;
+            std::vector<MPiece> e;
+            e.push_back(bike_piece("Crankcase", Shape::ball, 1, {ex, ey, 0}, {32, 20, 15}, grey));
+            e.back().special = 1;
+            e.push_back(bike_piece("Primary Cover", Shape::round, 1, {ex - 12, ey - 1, 9}, {28, 2.5f, 12}, chrome, {90, 0, 0}));
+            for (const auto& [nm, ang] : {std::pair<const char*, float>{"Front Cylinder", -22.5f}, {"Rear Cylinder", 22.5f}}) {
+                const float a = ang * kPi / 180;
+                bike_cylinder(e, nm, ex - std::sin(a) * 8, ey + std::cos(a) * 8, ang, 13.5f, 7, grey, grey, chrome);
+            }
+            MPiece carb = bike_piece("Carburetor", Shape::box, 1, {ex, ey + 22, -6}, {6, 6, 6}, grey, {0, 0, 0}, "", false);
+            carb.edge = 1;
+            e.push_back(carb);
+            e.push_back(bike_piece("Air Cleaner", Shape::round, 1, {ex, ey + 22, -11}, {14, 3, 14}, chrome, {90, 0, 0}));
+            e.push_back(bike_piece("Starter Motor", Shape::round, 1, {ex - 13, ey + 6, -6}, {6, 12, 6}, dark, {0, 0, 90}));
+            e.back().special = 2;
+            MPiece gb = bike_piece("Gearbox", Shape::box, 1, {ex - 16, ey + 1, 0}, {12, 13, 12}, grey, {0, 0, 0}, "", false);
+            gb.edge = 2;
+            e.push_back(gb);
+            v.push_back({"V-Twin Engine", e, true});
+
+            std::vector<MPiece> f;  // across-the-frame four, leaning forward
+            MPiece cc = bike_piece("Crankcase", Shape::box, 1, {ex, ey, 0}, {26, 16, 30}, grey, {0, 0, 0}, "", false);
+            cc.edge = 4; cc.special = 1;
+            f.push_back(cc);
+            MPiece blk = bike_piece("Cylinder Block", Shape::box, 1, {ex + 3, ey + 16, 0}, {16, 16, 28}, grey, {0, 0, -20}, "", false);
+            blk.edge = 2;
+            f.push_back(blk);
+            for (int k = 0; k < 5; ++k) {
+                MPiece fin = bike_piece(("Block Fin " + std::to_string(k + 1)).c_str(), Shape::box, 1,
+                                        {ex + 3 + 0.34f * (float(k) * 3 - 6), ey + 10 + float(k) * 3, 0}, {19, 0.8f, 30}, grey, {0, 0, -20},
+                                        "Cylinder Block", false);
+                f.push_back(fin);
+            }
+            MPiece hd = bike_piece("Cylinder Head", Shape::box, 1, {ex + 6.5f, ey + 26, 0}, {16, 6, 29}, grey, {0, 0, -20}, "", false);
+            hd.edge = 2;
+            f.push_back(hd);
+            MPiece cam = bike_piece("Cam Cover", Shape::box, 1, {ex + 8, ey + 30, 0}, {13, 3, 26}, chrome, {0, 0, -20}, "", false);
+            cam.edge = 1.2f;
+            f.push_back(cam);
+            for (int k = 0; k < 4; ++k) {
+                const float z = -10.5f + float(k) * 7;
+                f.push_back(bike_tube(("Header " + std::to_string(k + 1)).c_str(),
+                                      {{ex + 13, ey + 20, z}, {ex + 19, ey + 8, z * 0.9f}, {ex + 12, g + 8, z * 0.4f}, {ex - 14, g + 9, -8}},
+                                      2.6f, chrome, 1, "Exhaust Headers"));
+            }
+            f.push_back(bike_piece("Starter Motor", Shape::round, 1, {ex - 8, ey + 10, 10}, {6, 12, 6}, dark, {90, 0, 0}));
+            f.back().special = 2;
+            v.push_back({"Inline-Four Engine", f, true});
+
+            std::vector<MPiece> s;  // a big single (thumper or two-stroke)
+            s.push_back(bike_piece("Crankcase", Shape::ball, 1, {ex, ey, 0}, {26, 18, 13}, grey));
+            s.back().special = 1;
+            bike_cylinder(s, "Cylinder", ex + 3, ey + 7, -12, 14, 8, grey, grey, grey);
+            MPiece sc = bike_piece("Carburetor", Shape::box, 1, {ex - 10, ey + 18, 0}, {7, 6, 6}, grey, {0, 0, 0}, "", false);
+            sc.edge = 1;
+            s.push_back(sc);
+            s.push_back(bike_piece("Kick Starter", Shape::box, 1, {ex - 10, ey - 2, -9}, {16, 2, 2}, chrome, {0, 0, -30}, "", false));
+            s.back().special = 2;
+            v.push_back({"Single Engine (finned)", s, true});
+        }
+        {
+            std::vector<MPiece> x;
+            x.push_back(bike_tube("Exhaust Pipe", {{10, g + 44, -7}, {14, g + 30, -11}, {4, g + 14, -12}, {-40, g + 15, -12}}, 3.4f, chrome, 1));
+            x.push_back(bike_piece("Muffler", Shape::round, 1, {-44, g + 16, -13}, {5.5f, 26, 5.5f}, chrome, {0, 0, 92}));
+            v.push_back({"Exhaust and Muffler", x, true});
+            std::vector<MPiece> ec;  // two-stroke expansion chamber
+            ec.push_back(bike_tube("Expansion Chamber", {{12, g + 36, 0}, {18, g + 22, -2}, {6, g + 12, -8}, {-18, g + 14, -11}}, 5, black, 1));
+            ec.push_back(bike_piece("Chamber Belly", Shape::ball, 1, {-4, g + 13, -10}, {24, 9, 9}, black, {0, 0, -3}, "Expansion Chamber"));
+            ec.push_back(bike_piece("Silencer", Shape::round, 1, {-36, g + 20, -11}, {5, 24, 5}, grey, {0, 0, 80}));
+            v.push_back({"Expansion Chamber", ec, true});
+        }
+        {
+            std::vector<MPiece> c;
+            for (const auto& [side, z] : {std::pair<const char*, float>{"Left", 7}, {"Right", -7}})
+                c.push_back(bike_tube((std::string(side) + " Swingarm").c_str(), {{-12, g + 25, z * 0.9f}, {kBXR, yr, z * 1.3f}}, 3.2f, black, 3,
+                                      "Swingarm"));
+            v.push_back({"Swingarm", c, true});
+            std::vector<MPiece> sh;
+            for (const auto& [side, z] : {std::pair<const char*, float>{"Left", 7}, {"Right", -7}}) {
+                const std::string nm = std::string(side) + " Rear Shock";
+                sh.push_back(bike_tube(nm.c_str(), {{kBXR + 6, yr + 3, z * 1.6f}, {-24, g + 56, z * 1.3f}}, 3.2f, chrome, 3));
+                sh.push_back(bike_tube((nm + " Spring").c_str(), {{kBXR + 8, yr + 6, z * 1.6f}, {-25, g + 52, z * 1.35f}}, 4.4f, black, 3,
+                                       nm.c_str()));
+            }
+            v.push_back({"Coil Shocks (pair)", sh, true});
+            std::vector<MPiece> ch{bike_piece("Rear Sprocket", Shape::wheel, 3, {kBXR, yr, -6}, {17, 17, 0.8f}, grey, {0, 0, 0}, "", false),
+                                   bike_piece("Front Sprocket", Shape::wheel, 3, {-13, g + 24, -6}, {7, 7, 1}, grey, {0, 0, 0}, "Chain", false),
+                                   bike_tube("Chain Top", {{-13, g + 27.5f, -6}, {kBXR, yr + 8.5f, -6}}, 1.1f, dark, 3, "Chain"),
+                                   bike_tube("Chain Bottom", {{-13, g + 20.5f, -6}, {kBXR, yr - 8.5f, -6}}, 1.1f, dark, 3, "Chain")};
+            v.push_back({"Chain and Sprockets", ch, true});
+            MPiece disc = bike_piece("Front Brake Disc", Shape::wheel, 3, {kBXF, yf, 5}, {24, 24, 0.8f}, chrome, {0, 0, 0}, "", false);
+            MPiece cal = bike_piece("Front Brake Caliper", Shape::box, 3, {kBXF - 7, yf + 9, 6}, {7, 9, 3}, dark, {0, 0, 0}, "", false);
+            cal.edge = 1;
+            v.push_back({"Disc Brake", {disc, cal}, true});
+            v.push_back({"Drum Brake", {bike_piece("Rear Brake Drum", Shape::round, 3, {kBXR, yr, -5}, {14, 4, 14}, grey, {90, 0, 0}),
+                                        bike_tube("Brake Arm", {{kBXR, yr + 5, -7}, {kBXR + 18, yr + 2, -7}}, 1.2f, dark, 3, "Rear Brake Drum")},
+                         true});
+            MPiece batt = bike_piece("Battery", Shape::box, 1, {-20, g + 46, 1}, {7, 9, 8}, black, {0, 0, 0}, "", false);
+            batt.edge = 1;
+            MPiece cover = bike_piece("Left Side Cover", Shape::ball, 2, {-18, g + 44, 9}, {16, 13, 3}, {0.7f, 0.7f, 0.7f});
+            cover.paint = true;
+            v.push_back({"Battery and Side Cover", {batt, cover, bike_piece("Oil Tank", Shape::round, 1, {-18, g + 44, -8}, {11, 16, 11}, chrome)}, true});
+        }
+        {  // sport fairing: a painted shell nose with a screen
+            MPiece fr = bike_piece("Fairing", Shape::shell, 2, {hx + 8, hy - 8, 0}, {30, 34, 28}, {0.7f, 0.7f, 0.7f});
+            fr.paint = true;
+            fr.sections = {{-15, -17, 12, 14, 12, 0.6f}, {0, -16, 15, 14, 11, 0.6f}, {12, -10, 8, 9, 6, 0.7f}, {15, -4, 2, 4, 3, 0.8f}};
+            fit_shell_size(fr);
+            MPiece scr = bike_piece("Windscreen", Shape::box, 2, {hx + 6, hy + 12, 0}, {2, 14, 20}, {0.55f, 0.75f, 0.85f}, {0, 0, 35}, "", false);
+            scr.finish = 4;
+            scr.edge = 0.8f;
+            v.push_back({"Sport Fairing", {fr, scr}, true});
+        }
+        return v;
+    }();
+    return parts;
+}
+
+ModelDoc starter_bike() {
+    ModelDoc d;
+    d.name = "My Bike";
+    d.kind = "bike";
+    for (const char* want : {"Frame (cradle, rails, kickstand, footpegs)", "Wire Wheels (pair)", "Front Fork", "Handlebars, Grips, Mirrors",
+                             "Teardrop Tank", "Dual Seat", "Headlight and Signals", "Tail Light", "Fenders", "V-Twin Engine",
+                             "Exhaust and Muffler", "Swingarm", "Coil Shocks (pair)", "Chain and Sprockets", "Battery and Side Cover"})
+        for (const auto& rp : bike_ready_parts())
+            if (rp.name == want) d.pieces.insert(d.pieces.end(), rp.pieces.begin(), rp.pieces.end());
+    return d;
 }
 
 const std::vector<ReadyPart>& ready_parts() {
@@ -406,6 +875,7 @@ const std::vector<ReadyPart>& ready_parts() {
             }
             v.push_back({"Spoked Wheel", w});
         }
+        for (const auto& bp : bike_ready_parts()) v.push_back(bp);
         v.push_back({"Four Wheels", {P("Left Front Wheel", Shape::wheel, 3, {100, g + 24, 62}, {48, 48, 20}, {0.7f, 0.7f, 0.7f}),
                                      P("Right Front Wheel", Shape::wheel, 3, {100, g + 24, -62}, {48, 48, 20}, {0.7f, 0.7f, 0.7f}),
                                      P("Left Rear Wheel", Shape::wheel, 3, {-100, g + 24, 62}, {48, 48, 20}, {0.7f, 0.7f, 0.7f}),
@@ -484,6 +954,13 @@ MPiece new_piece(Shape s, const ModelDoc& doc) {
             p.smooth = true;
             break;
         case Shape::mesh: break;  // only from an official car
+        case Shape::tube:  // a bent bar to start from: up, along, down
+            p.path = {{-30, -12, 0}, {-22, 10, 0}, {22, 10, 0}, {30, -12, 0}};
+            p.thick = 4;
+            p.smooth = true;
+            p.color[0] = p.color[1] = p.color[2] = 0.85f;
+            fit_tube_size(p);
+            break;
     }
     p.pos = {0, kGroundY + p.size.y / 2 + 40, 0};
     return p;
@@ -645,6 +1122,27 @@ void fit_outline_size(MPiece& p) {
     for (const auto& q : p.points) { lx = std::min(lx, q[0]); hx = std::max(hx, q[0]); ly = std::min(ly, q[1]); hy = std::max(hy, q[1]); }
     p.size.x = std::max(1.0f, hx - lx);
     p.size.y = std::max(1.0f, hy - ly);
+}
+
+void fit_tube_size(MPiece& p) {
+    if (p.path.empty()) return;
+    float lo[3] = {1e9f, 1e9f, 1e9f}, hi[3] = {-1e9f, -1e9f, -1e9f};
+    for (const auto& q : p.path)
+        for (int k = 0; k < 3; ++k) { lo[k] = std::min(lo[k], q[size_t(k)]); hi[k] = std::max(hi[k], q[size_t(k)]); }
+    const float t = std::max(p.thick, kMinPieceSize);
+    p.size = {hi[0] - lo[0] + t, hi[1] - lo[1] + t, hi[2] - lo[2] + t};
+}
+
+void stretch_tube(MPiece& p, int axis, float new_size) {
+    if (axis < 0 || axis > 2 || p.path.empty()) return;
+    fit_tube_size(p);
+    const float t = std::max(p.thick, kMinPieceSize);
+    const float old = (axis == 0 ? p.size.x : axis == 1 ? p.size.y : p.size.z) - t;
+    const float want = std::max(0.0f, new_size - t);
+    if (old < 1e-3f) return;  // a flat path can't be stretched across its flat side
+    const float k = want / old;
+    for (auto& q : p.path) q[size_t(axis)] *= k;
+    fit_tube_size(p);
 }
 
 void stretch_outline(MPiece& p, int axis, float new_size) {
@@ -936,7 +1434,16 @@ std::vector<std::vector<Vertex>> shape_triangles(const MPiece& p) {
         case Shape::round: return {place(unit_round(1), p)};
         case Shape::wedge: return {place(unit_wedge(), p)};
         case Shape::ball: return {place(unit_ball(), p)};
+        case Shape::tube: {
+            std::vector<Vec3> pts;
+            for (const auto& q : p.path) pts.push_back({q[0], q[1], q[2]});
+            return {place_sized(sweep_tube(pts, std::max(p.thick, kMinPieceSize) / 2, p.thick < 3 ? 8 : 14, p.smooth), p)};
+        }
         case Shape::wheel: {
+            if (p.spokes > 0) {
+                auto parts = spoked_wheel(p.size, p.spokes);
+                return {place_sized(std::move(parts[0]), p), place_sized(std::move(parts[1]), p)};
+            }
             auto tyre = place(unit_round(2, 0.5f, 1.0f, 24), p);
             auto hub = place(unit_round(2, 0.3f, 1.04f, 16, false), p);
             return {tyre, hub};
@@ -1152,6 +1659,8 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
                           {"edge", p.edge}, {"points", p.points}, {"cuts", p.cuts}, {"sections", p.sections}};
         if (!p.node.empty()) e["node"] = p.node;
         if (!p.only.empty()) e["only"] = p.only;
+        if (p.shape == Shape::tube) { e["path"] = p.path; e["thick"] = p.thick; }
+        if (p.spokes > 0) e["spokes"] = p.spokes;
         if (p.shape == Shape::mesh) {
             std::vector<float> pos, nrm, uv;
             for (const auto& v : p.mesh) {
@@ -1173,6 +1682,7 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
     nlohmann::json j = {{"format", 1}, {"name", doc.name}, {"pieces", pieces}, {"car", doc.car_folder},
             {"blueprint_side", doc.blueprint_side}, {"blueprint_top", doc.blueprint_top}, {"link_sides", doc.link_sides}};
     if (!doc.source_car.empty()) { j["remodel"] = doc.source_car; j["textures"] = doc.texture_files; }
+    if (doc.kind == "bike") j["kind"] = "bike";
     if (!doc.trims.empty()) { j["trims"] = doc.trims; j["trim_cars"] = doc.trim_cars; j["trim"] = doc.trim; }
     return j;
 }
@@ -1185,6 +1695,7 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
     d.blueprint_side = j.value("blueprint_side", std::string());
     d.blueprint_top = j.value("blueprint_top", std::string());
     d.link_sides = j.value("link_sides", true);
+    d.kind = j.value("kind", std::string()) == "bike" ? "bike" : "car";
     d.source_car = j.value("remodel", std::string());
     if (j.contains("textures") && j["textures"].is_array())
         for (const auto& t : j["textures"]) d.texture_files.push_back(t.is_string() ? t.get<std::string>() : std::string());
@@ -1216,13 +1727,14 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
         for (int n = 2; taken.count(p.name); ++n) p.name = base + " " + std::to_string(n);
         taken.insert(p.name);
         const std::string s = e.value("shape", std::string("Box"));
-        for (Shape sh : {Shape::box, Shape::round, Shape::wheel, Shape::wedge, Shape::ball, Shape::outline, Shape::shell, Shape::mesh})
+        for (Shape sh : {Shape::box, Shape::round, Shape::wheel, Shape::wedge, Shape::ball, Shape::outline, Shape::shell, Shape::mesh,
+                         Shape::tube})
             if (s == shape_name(sh)) p.shape = sh;
         p.region = std::clamp(e.value("region", 2), 1, 3);
         p.pos = vec(e.value("pos", nlohmann::json()), p.pos);
         p.rot = vec(e.value("rot", nlohmann::json()), p.rot);
         p.size = vec(e.value("size", nlohmann::json()), p.size);
-        const float least = p.shape == Shape::mesh ? 0.01f : 1.0f;  // original pieces can be flat
+        const float least = p.shape == Shape::mesh ? 0.01f : kMinPieceSize;  // original pieces can be flat
         p.size = {std::clamp(p.size.x, least, 2000.0f), std::clamp(p.size.y, least, 2000.0f), std::clamp(p.size.z, least, 2000.0f)};
         if (e.contains("node") && e["node"].is_string()) p.node = e["node"].get<std::string>().substr(0, 40);
         if (e.contains("only") && e["only"].is_array())
@@ -1291,6 +1803,18 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
             if (p.sections.size() < 2) p.sections = {{-30, -15, 15, 20, 20, 0.3f}, {30, -15, 15, 20, 20, 0.3f}};
             fit_shell_size(p);
         }
+        if (p.shape == Shape::tube) {
+            if (e.contains("path") && e["path"].is_array())
+                for (const auto& q : e["path"])
+                    if (q.is_array() && q.size() == 3 && q[0].is_number() && q[1].is_number() && q[2].is_number() && p.path.size() < 128)
+                        p.path.push_back({std::clamp(q[0].get<float>(), -2000.0f, 2000.0f), std::clamp(q[1].get<float>(), -2000.0f, 2000.0f),
+                                          std::clamp(q[2].get<float>(), -2000.0f, 2000.0f)});
+            if (p.path.size() < 2) p.path = {{-20, 0, 0}, {20, 0, 0}};
+            p.thick = e.contains("thick") && e["thick"].is_number() ? std::clamp(e["thick"].get<float>(), kMinPieceSize, 200.0f) : 4.0f;
+            fit_tube_size(p);
+        }
+        if (p.shape == Shape::wheel && e.contains("spokes") && e["spokes"].is_number_integer())
+            p.spokes = std::clamp(e["spokes"].get<int>(), 0, 72);
         p.edge = e.contains("edge") && e["edge"].is_number() ? std::clamp(e["edge"].get<float>(), 0.0f, 1000.0f) : 0.0f;
         d.pieces.push_back(std::move(p));
         if (d.pieces.size() >= 400) break;
@@ -1424,6 +1948,38 @@ std::vector<std::string> part_words(const std::string& name) {
     return out;
 }
 
+// Bikes: typical prices and real bolt counts of motorcycle parts (1970s-2000s), by a word in the part's name. The
+// first entry whose word the name holds wins, so more specific words come first.
+PartSuggestion suggest_bike_part(const std::string& name, int region) {
+    struct Row { const char* word; float lo, hi; int bolts; };
+    static const Row rows[] = {
+        {"crankcase", 80, 350, 0}, {"case", 80, 350, 0}, {"gearbox", 60, 400, 4}, {"transmission", 60, 400, 4},
+        {"head", 30, 160, 4}, {"cylinder", 30, 150, 4}, {"fin", 30, 150, 4}, {"rocker", 10, 60, 6}, {"valve", 10, 60, 6},
+        {"carburetor", 25, 180, 2}, {"carb", 25, 180, 2}, {"throttle", 25, 180, 2}, {"cleaner", 5, 40, 2}, {"filter", 2, 40, 1},
+        {"header", 15, 120, 2}, {"exhaust", 15, 120, 2}, {"pipe", 15, 120, 2}, {"chamber", 20, 140, 2}, {"muffler", 15, 110, 2},
+        {"primary", 15, 90, 12}, {"clutch", 10, 60, 10}, {"cam", 10, 60, 9}, {"stator", 10, 60, 8}, {"pan", 15, 80, 12},
+        {"oil", 15, 90, 3}, {"starter", 10, 60, 2}, {"kick", 5, 30, 1}, {"plug", 1, 6, 1}, {"coil", 5, 40, 2},
+        {"battery", 10, 50, 2}, {"radiator", 30, 150, 3}, {"tank", 25, 200, 2}, {"seat", 10, 90, 2}, {"fender", 10, 80, 4},
+        {"cover", 5, 35, 1}, {"headlight", 10, 60, 2}, {"light", 5, 35, 2}, {"signal", 3, 15, 1}, {"mirror", 3, 20, 1},
+        {"speedometer", 10, 60, 2}, {"gauge", 10, 60, 2}, {"plate", 2, 12, 2}, {"fairing", 40, 300, 12}, {"cowl", 20, 120, 4},
+        {"windshield", 15, 90, 4}, {"screen", 15, 90, 4}, {"saddlebag", 30, 160, 4}, {"bag", 30, 160, 4}, {"trunk", 40, 200, 4},
+        {"tire", 15, 90, 0}, {"tyre", 15, 90, 0}, {"wheel", 25, 180, 1}, {"fork", 30, 150, 2}, {"clamp", 15, 80, 1}, {"handlebar", 10, 80, 4},
+        {"bar", 10, 80, 4}, {"grip", 2, 10, 0}, {"caliper", 15, 90, 2}, {"disc", 15, 80, 6}, {"master", 10, 60, 2},
+        {"brake", 10, 60, 1}, {"swingarm", 30, 160, 1}, {"shock", 15, 110, 2}, {"chain", 10, 60, 1}, {"belt", 20, 90, 1},
+        {"sprocket", 8, 45, 4}, {"footpeg", 3, 20, 1}, {"peg", 3, 20, 1}, {"floorboard", 10, 50, 2}, {"kickstand", 5, 25, 1},
+        {"stand", 5, 40, 2}, {"frame", 50, 300, 0}, {"stay", 10, 60, 2}, {"guard", 5, 40, 2}, {"rack", 10, 60, 4},
+        {"sidecar", 150, 900, 6}};
+    const auto words = part_words(name);
+    for (const auto& r : rows)
+        if (std::find(words.begin(), words.end(), r.word) != words.end()) return {r.lo, r.hi, r.bolts, true};
+    // a word that starts with one of ours ("headlights" -> headlight, "handlebars" -> handlebar)
+    for (const auto& r : rows)
+        for (const auto& w : words)
+            if (w.rfind(r.word, 0) == 0) return {r.lo, r.hi, r.bolts, true};
+    static const PartSuggestion by_tab[4] = {{10, 60, 2}, {15, 90, 3}, {10, 60, 2}, {10, 60, 2}};
+    return by_tab[std::clamp(region, 1, 3)];
+}
+
 OfficialStats official_stats(const AssetPack& pack) {
     OfficialStats s;
     std::vector<int> part_counts, bolt_counts;
@@ -1547,13 +2103,15 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
                 carhi = {std::max(carhi.x, p.x), std::max(carhi.y, p.y), std::max(carhi.z, p.z)};
             }
         }
+        const bool bike = doc.kind == "bike";
         for (auto& sp : spec.parts) {
-            const PartSuggestion sug = suggest_part(*stats, sp.name, sp.region);
+            // bikes price and bolt their parts from motorcycle parts, never from the cars' (and the other way round)
+            const PartSuggestion sug = bike ? suggest_bike_part(sp.name, sp.region) : suggest_part(*stats, sp.name, sp.region);
             sp.cost_min = sug.cost_min;
             sp.cost_max = sug.cost_max;
             const auto words = part_words(sp.name);
-            const bool wheel = std::find(words.begin(), words.end(), "wheel") != words.end() ||
-                               std::find(words.begin(), words.end(), "tire") != words.end();
+            const bool wheel = !bike && (std::find(words.begin(), words.end(), "wheel") != words.end() ||
+                                         std::find(words.begin(), words.end(), "tire") != words.end());  // a car's lug nuts
             if (auto it = box.find(sp.mesh); it != box.end())
                 for (const Vec3& b : suggest_bolts(std::min(sug.bolts, 32), it->second.first, it->second.second, carlo, carhi, sp.region, wheel))
                     im.bolts.push_back({sp.mesh, b});
@@ -1607,7 +2165,15 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
             for (const auto& b : op.bolts) im.bolts.push_back({sp.mesh, Vec3{b[0], b[1], b[2]}});
         }
     }
-    if (report && stats && stats->cars > 0) {  // the job-length check: bolts are most of a job's work
+    if (report && doc.kind == "bike") {  // bikes: against a typical real bike (about 45 parts, 100-160 bolts)
+        int bolts = 0;
+        for (const auto& sp : spec.parts) for (const auto& b : im.bolts) bolts += b.first == sp.mesh;
+        char buf[200];
+        SDL_snprintf(buf, sizeof buf, "Bike: %d parts, %d bolts (a typical bike %d-%d parts, %d-%d bolts): %s.", int(spec.parts.size()),
+                     bolts, kBikeParts[0], kBikeParts[1], kBikeBolts[0], kBikeBolts[1],
+                     bolts > kBikeBolts[1] ? "jobs will run long" : bolts < kBikeBolts[0] * 3 / 4 ? "jobs will be quick" : "jobs about as long as a real bike's");
+        *report = buf;
+    } else if (report && stats && stats->cars > 0) {  // the job-length check: bolts are most of a job's work
         int bolts = 0;
         for (const auto& sp : spec.parts) for (const auto& b : im.bolts) bolts += b.first == sp.mesh;
         const int parts = int(spec.parts.size());
@@ -1617,7 +2183,18 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
                      bolts > stats->max_bolts * 5 / 4 ? "jobs will run long" : bolts < stats->min_bolts * 3 / 4 ? "jobs will be quick" : "jobs about as long as theirs");
         *report = buf;
     }
-    return write_imported_car(im, spec, id, custom_root, folder, error);
+    if (!write_imported_car(im, spec, id, custom_root, folder, error)) return false;
+    if (doc.kind == "bike") {  // mark it a bike in its car.json and the custom list
+        const fs::path cj = u8path(custom_root) / "cars" / u8path(folder) / "car.json";
+        std::ifstream in(cj);
+        nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
+        in.close();
+        if (!j.is_object()) { error = "can't read " + u8str(cj); return false; }
+        j["kind"] = "bike";
+        std::ofstream(cj, std::ios::trunc) << j.dump(1);
+        if (!write_custom_index(custom_root, error)) return false;
+    }
+    return true;
 }
 
 std::vector<std::string> saved_models(const std::string& dir) {
@@ -1652,6 +2229,7 @@ void ModelCreator::sync_partner(int i) {
     m.pos.z = -m.pos.z;
     m.rot.x = -m.rot.x;
     m.rot.y = -m.rot.y;
+    for (auto& q : m.path) q[2] = -q[2];  // a tube's own depth flips too
     doc.pieces[size_t(j)] = m;
 }
 
@@ -1690,7 +2268,8 @@ void ModelCreator::set_value(int row, int axis, float val) {
     else if (row == 1) { f = std::fmod(val, 360.0f); if (f > 180) f -= 360; if (f <= -180) f += 360; }
     else if (p.shape == Shape::outline && axis < 2) stretch_outline(p, axis, std::clamp(val, 1.0f, 2000.0f));
     else if (p.shape == Shape::shell) stretch_shell(p, axis, std::clamp(val, 1.0f, 2000.0f));
-    else f = std::clamp(val, 1.0f, 2000.0f);
+    else if (p.shape == Shape::tube) stretch_tube(p, axis, std::clamp(val, kMinPieceSize, 2000.0f));
+    else f = std::clamp(val, kMinPieceSize, 2000.0f);
     sync_partner(selected);
     done();
 }
@@ -1716,6 +2295,9 @@ std::vector<ModelCreator::Handle> ModelCreator::handles() const {
             out.push_back({HandleKind::side_top, int(i), W(s[0], s[2], s[4]), Z, Y});
             out.push_back({HandleKind::side_bottom, int(i), W(s[0], s[1], s[3]), Z, Y});
         }
+    } else if (p.shape == Shape::tube) {  // drags move a point in the piece's x/y; with Ctrl, up/down is its depth (z)
+        for (size_t i = 0; i < p.path.size(); ++i)
+            out.push_back({HandleKind::tube_point, int(i), W(p.path[i][0], p.path[i][1], p.path[i][2]), X, Y});
     }
     return out;
 }
@@ -1740,6 +2322,21 @@ void ModelCreator::drag_handle(int hi, float du, float dv, bool record) {
         case HandleKind::bottom: p.sections[i][0] += du; p.sections[i][1] = std::min(p.sections[i][1] + dv, p.sections[i][2] - 0.5f); break;
         case HandleKind::side_top: p.sections[i][4] = std::max(0.5f, p.sections[i][4] + du); p.sections[i][2] = std::max(p.sections[i][2] + dv, p.sections[i][1] + 0.5f); break;
         case HandleKind::side_bottom: p.sections[i][3] = std::max(0.5f, p.sections[i][3] + du); p.sections[i][1] = std::min(p.sections[i][1] + dv, p.sections[i][2] - 0.5f); break;
+        case HandleKind::tube_point:
+            if (SDL_GetModState() & SDL_KMOD_CTRL) p.path[i][2] += dv;
+            else { p.path[i][0] += du; p.path[i][1] += dv; }
+            break;
+    }
+    if (p.shape == Shape::tube) {  // keep the piece's centre in the middle of its points
+        Vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f};
+        for (const auto& q : p.path) {
+            lo = {std::min(lo.x, q[0]), std::min(lo.y, q[1]), std::min(lo.z, q[2])};
+            hi = {std::max(hi.x, q[0]), std::max(hi.y, q[1]), std::max(hi.z, q[2])};
+        }
+        const Vec3 c = (lo + hi) * 0.5f;
+        for (auto& q : p.path) { q[0] -= c.x; q[1] -= c.y; q[2] -= c.z; }
+        p.pos = p.pos + piece_rot(p) * c;
+        fit_tube_size(p);
     }
     if (p.shape == Shape::outline) fit_outline_size(p);
     if (p.shape == Shape::shell) fit_shell_size(p);
@@ -1751,6 +2348,22 @@ void ModelCreator::end_drag() {}
 
 void ModelCreator::add_point() {
     const auto hs = handles();
+    if (active_handle >= 0 && active_handle < int(hs.size()) && hs[size_t(active_handle)].kind == HandleKind::tube_point) {
+        MPiece& p = doc.pieces[size_t(selected)];
+        if (p.path.size() >= 128) return;
+        begin_edit();
+        const size_t i = size_t(hs[size_t(active_handle)].index);
+        const size_t j = i + 1 < p.path.size() ? i + 1 : i;  // after the last point: a step on in the same direction
+        std::array<float, 3> q;
+        for (size_t k = 0; k < 3; ++k)
+            q[k] = j != i ? (p.path[i][k] + p.path[j][k]) / 2 : p.path[i][k] * 2 - p.path[i ? i - 1 : 0][k];
+        p.path.insert(p.path.begin() + std::ptrdiff_t(i + 1), q);
+        active_handle += 1;
+        fit_tube_size(p);
+        sync_partner(selected);
+        done();
+        return;
+    }
     if (active_handle < 0 || active_handle >= int(hs.size()) || hs[size_t(active_handle)].kind != HandleKind::point) return;
     MPiece& p = doc.pieces[size_t(selected)];
     if (p.points.size() >= 256) return;
@@ -1767,7 +2380,11 @@ void ModelCreator::remove_point() {
     if (active_handle < 0 || active_handle >= int(hs.size())) return;
     MPiece& p = doc.pieces[size_t(selected)];
     const Handle& h = hs[size_t(active_handle)];
-    if (h.kind == HandleKind::point && p.points.size() > 3) {
+    if (h.kind == HandleKind::tube_point && p.path.size() > 2) {
+        begin_edit();
+        p.path.erase(p.path.begin() + h.index);
+        fit_tube_size(p);
+    } else if (h.kind == HandleKind::point && p.points.size() > 3) {
         begin_edit();
         p.points.erase(p.points.begin() + h.index);
         fit_outline_size(p);
@@ -1844,6 +2461,7 @@ void ModelCreator::mirror() {
     p.pos.z = -p.pos.z;
     p.rot.x = -p.rot.x;
     p.rot.y = -p.rot.y;
+    for (auto& q : p.path) q[2] = -q[2];
     std::set<std::string> taken;
     for (const auto& q : doc.pieces) taken.insert(q.name);
     std::string nm = swap_side(p.name);
@@ -1894,7 +2512,8 @@ void ModelCreator::grow(int axis, float by, bool one_side) {
     const float before = v;
     if (p.shape == Shape::outline && axis < 2) stretch_outline(p, axis, std::clamp(v + by, 1.0f, 2000.0f));
     else if (p.shape == Shape::shell) stretch_shell(p, axis, std::clamp(v + by, 1.0f, 2000.0f));
-    else v = std::clamp(v + by, 1.0f, 2000.0f);
+    else if (p.shape == Shape::tube) stretch_tube(p, axis, std::clamp(v + by, kMinPieceSize, 2000.0f));
+    else v = std::clamp(v + by, v + by < 1.0f ? kMinPieceSize : 1.0f, 2000.0f);
     if (one_side) {  // the - face stays where it was, the + face moves out (or in)
         const Vec3 dir = piece_rot(p) * Vec3{axis == 0 ? 1.0f : 0.0f, axis == 1 ? 1.0f : 0.0f, axis == 2 ? 1.0f : 0.0f};
         p.pos = p.pos + dir * ((v - before) / 2);
@@ -2005,6 +2624,23 @@ void ModelCreator::set_in_trim(bool on) {
     }
     const int partner = doc.link_sides ? partner_of(selected) : -1;  // the other side's piece goes along
     if (partner >= 0) doc.pieces[size_t(partner)].only = p.only;
+    done();
+}
+void ModelCreator::set_thick(float t) {
+    GH_PIECE;
+    if (p.shape != Shape::tube) return;
+    begin_edit();
+    p.thick = std::clamp(t, kMinPieceSize, 200.0f);
+    fit_tube_size(p);
+    sync_partner(selected);
+    done();
+}
+void ModelCreator::set_spokes(int n) {
+    GH_PIECE;
+    if (p.shape != Shape::wheel) return;
+    begin_edit();
+    p.spokes = std::clamp(n, 0, 72);
+    sync_partner(selected);
     done();
 }
 void ModelCreator::set_edge(float radius) {
@@ -2170,6 +2806,19 @@ void ModelCreator::set_part(const std::string& part) {
     sync_partner(selected);
     done();
 }
+void ModelCreator::list_ready() {
+    pick = Pick::parts;
+    picker_files.clear();
+    ready_shown.clear();
+    const bool bike = doc.kind == "bike";
+    for (size_t i = 0; i < ready_parts().size(); ++i)
+        if (ready_parts()[i].bike == bike) {
+            picker_files.push_back(ready_parts()[i].name);
+            ready_shown.push_back(int(i));
+        }
+    for (const auto& own : own_parts()) picker_files.push_back("Yours: " + own);
+}
+
 void ModelCreator::add_ready(int index) {
     if (index < 0 || index >= int(ready_parts().size())) return;
     const auto& rp = ready_parts()[size_t(index)];
@@ -2242,7 +2891,7 @@ std::vector<ModelCreator::Hot> ModelCreator::hots() const {
     // Shape buttons in rows of three, then the piece's own actions under a label, then the tools.
     for (const auto& b : kShapeButtons) {
         const int r = b.slot / 3;
-        const int y0 = kShapes.y + kHeaderH + 6 + r * 22 + (r >= 3 ? 14 : 0);
+        const int y0 = kShapes.y + shape_row_y(r);
         h.push_back({{kShapes.x + 6 + (b.slot % 3) * 67, y0, 63, 18}, b.id});
     }
     if (selected < 0) return h;
@@ -2261,8 +2910,9 @@ std::vector<ModelCreator::Hot> ModelCreator::hots() const {
     h.push_back({{x + 330, row(5), 16, 16}, "paint"});
     h.push_back({{x + 40, row(6), 70, 16}, "finish"});
     h.push_back({{x + 170, row(6), 100, 16}, "special"});
-    if (doc.pieces[size_t(selected)].shape == Shape::box || doc.pieces[size_t(selected)].shape == Shape::outline ||
-        doc.pieces[size_t(selected)].shape == Shape::shell || doc.pieces[size_t(selected)].shape == Shape::mesh) {
+    const Shape sel_shape = doc.pieces[size_t(selected)].shape;
+    if (sel_shape == Shape::box || sel_shape == Shape::outline || sel_shape == Shape::shell || sel_shape == Shape::mesh ||
+        sel_shape == Shape::tube || sel_shape == Shape::wheel) {
         h.push_back({{x + 304, row(6), 14, 16}, "edge-"});
         h.push_back({{x + 370, row(6), 14, 16}, "edge+"});
     }
@@ -2291,6 +2941,7 @@ bool ModelCreator::click(float px, float py) {
         else if (id == "add:ball") add(Shape::ball);
         else if (id == "add:outline") add(Shape::outline);
         else if (id == "add:shell") add(Shape::shell);
+        else if (id == "add:tube") add(Shape::tube);
         else if (id == "link") { begin_edit(); doc.link_sides = !doc.link_sides; done(); }
         else if (id == "snap") snap = !snap;
         else if (id == "savepart" && selected >= 0) save_part();
@@ -2307,6 +2958,15 @@ bool ModelCreator::click(float px, float py) {
         else if ((id == "edge-" || id == "edge+") && selected >= 0 && doc.pieces[size_t(selected)].shape == Shape::outline) {
             if (id == "edge+") add_cut();
             else remove_cut();
+        }
+        else if ((id == "edge-" || id == "edge+") && selected >= 0 && doc.pieces[size_t(selected)].shape == Shape::tube) {
+            const float t = doc.pieces[size_t(selected)].thick;
+            const float step = t <= 2 ? 0.25f : fine ? 0.5f : 1.0f;
+            set_thick(t + (id == "edge+" ? step : -step));
+        }
+        else if ((id == "edge-" || id == "edge+") && selected >= 0 && doc.pieces[size_t(selected)].shape == Shape::wheel) {
+            const int n = doc.pieces[size_t(selected)].spokes;  // 0, then 12, 16 ... 48 wire spokes
+            set_spokes(id == "edge+" ? (n == 0 ? 12 : n + 4) : (n <= 12 ? 0 : n - 4));
         }
         else if ((id == "edge-" || id == "edge+") && selected >= 0)
             set_edge(doc.pieces[size_t(selected)].edge + (id == "edge+" ? 1.0f : -1.0f) * (fine ? 0.5f : 2.0f));
@@ -2328,10 +2988,7 @@ bool ModelCreator::click(float px, float py) {
         else if (id == "finish" && selected >= 0) set_finish(doc.pieces[size_t(selected)].finish + 1);
         else if (id == "special" && selected >= 0) set_special(doc.pieces[size_t(selected)].special + 1);
         else if (id == "ready") {
-            pick = Pick::parts;
-            picker_files.clear();
-            for (const auto& rp : ready_parts()) picker_files.push_back(rp.name);
-            for (const auto& own : own_parts()) picker_files.push_back("Yours: " + own);
+            list_ready();
             picker_scroll = 0;
             picker_open = true;
         }
@@ -2509,7 +3166,7 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
                         (id == "smooth" && selected >= 0 && doc.pieces[size_t(selected)].smooth);
         button(id, b.label, on, piece_action && selected < 0);
     }
-    lt.draw(d, "THIS PIECE", float(s.x + 6), float(s.y + kHeaderH + 6 + 3 * 22 + 2));
+    lt.draw(d, "THIS PIECE", float(s.x + 6), float(s.y + shape_row_y(3) - 11));
 
     // Fields.
     const SDL_Rect in = kInfo;
@@ -2607,6 +3264,19 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
             button("edge+", "+");
             const std::string e = std::to_string(p.cuts.size());
             lt.draw(d, e, float(x + 344) - float(lt.width(e)) / 2, row(6) + 5);
+        } else if (p.shape == Shape::tube) {  // how thick the pipe is
+            label("Thick", 270, 6);
+            button("edge-", "-");
+            button("edge+", "+");
+            char e[16];
+            std::snprintf(e, sizeof e, p.thick < 2 ? "%.2f" : "%.0f", double(p.thick));
+            lt.draw(d, e, float(x + 344) - float(lt.width(e)) / 2, row(6) + 5);
+        } else if (p.shape == Shape::wheel) {  // 0 = solid car wheel, more = wire spokes
+            label("Spokes", 264, 6);
+            button("edge-", "-");
+            button("edge+", "+");
+            const std::string e = std::to_string(p.spokes);
+            lt.draw(d, e, float(x + 344) - float(lt.width(e)) / 2, row(6) + 5);
         } else if (p.shape == Shape::box) {
             label("Edge", 276, 6);
             button("edge-", "-");
@@ -2626,7 +3296,7 @@ void ModelCreator::draw_picker(Draw2D& d, const Fonts& f) const {
     d.fill_rect(fr(p), kWhite);
     d.fill_rect({float(p.x), float(p.y), float(p.w), float(kHeaderH)}, kHeader);
     d.frame_rect(fr(p), kBlue);
-    const char* title = pick == Pick::models ? "OPEN MODEL" : pick == Pick::parts ? "READY PARTS" : "BLUEPRINT";
+    const char* title = pick == Pick::models ? "OPEN MODEL" : pick == Pick::parts ? "READY PARTS" : pick == Pick::kinds ? "NEW MODEL" : "BLUEPRINT";
     lt.draw(d, title, float(p.x + 6), float(p.y + (kHeaderH - lt.height()) / 2));
     const float top = float(p.y + kHeaderH + 4);
     if (pick == Pick::models && picker_files.empty()) lt.draw(d, "No saved models yet.", float(p.x + 8), top + 2);

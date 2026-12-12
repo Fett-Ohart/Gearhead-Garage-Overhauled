@@ -47,8 +47,8 @@ TEST(modeler_edits_undo_and_files) {
     CHECK(mc.doc.pieces.size() == 7 && mc.selected == 6 && mc.doc.pieces[6].name == "Box 1" && mc.dirty() && mc.version() != v0);
     mc.move(0, 5);
     mc.turn(1, 200);   // wraps to -160
-    mc.grow(2, -1000); // never below 1
-    CHECK(mc.doc.pieces[6].pos.x == 5 && std::abs(mc.doc.pieces[6].rot.y + 160) < 0.01f && mc.doc.pieces[6].size.z == 1);
+    mc.grow(2, -1000); // never below kMinPieceSize
+    CHECK(mc.doc.pieces[6].pos.x == 5 && std::abs(mc.doc.pieces[6].rot.y + 160) < 0.01f && mc.doc.pieces[6].size.z == gh::kMinPieceSize);
     mc.set_region(1);
     CHECK(gh::piece_node(mc.doc.pieces[6]) == "#Box 1");
     mc.select(2);  // Left Front Wheel
@@ -274,8 +274,8 @@ TEST(modeler_link_sides_snap_numbers) {
     mc.type("42.5");
     mc.key(SDLK_RETURN, false);
     CHECK(mc.doc.pieces.back().size.y == 42.5f);
-    mc.set_value(2, 0, -9);  // sizes stay at least 1
-    CHECK(mc.doc.pieces.back().size.x == 1);
+    mc.set_value(2, 0, -9);  // sizes stay at least kMinPieceSize
+    CHECK(mc.doc.pieces.back().size.x == gh::kMinPieceSize);
     CHECK(gh::feet_inches(315) == "16'2\"" && gh::feet_inches(0) == "0'0\"");
     // the switch is saved with the model
     mc.doc.link_sides = false;

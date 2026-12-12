@@ -874,8 +874,10 @@ int main(int argc, char** argv) {
         car_hidden.clear();
         if (frame) {
             car_place = gh::Mat4{};
-            gh::Vec3 c{0, gh::kGroundY + 40, 0};
-            cam.frame(c, 190);
+            const bool bike = modeler.doc.kind == "bike";  // bikes are about half a car: frame closer, from the side
+            gh::Vec3 c{0, gh::kGroundY + (bike ? 36.0f : 40.0f), 0};
+            cam.frame(c, bike ? 100.0f : 190.0f);
+            if (bike) { cam.yaw = 1.5708f - 0.5f; cam.pitch = 0.2f; }
         }
     };
     auto modeler_save = [&]() -> bool {
@@ -2229,12 +2231,23 @@ int main(int argc, char** argv) {
             action = "goto:editor";
             if (!modeler_report.empty()) dlg = gh::Dialog::message(gh::Dialog::Style::game, "Car Made", modeler_report);
         }
-        if (action == "model_new" && modeler.dirty()) {
-            dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Not Saved",
-                                      "Your model " + modeler.doc.name + " isn't saved. Start a new one anyway?", "modelernew");
+        if (action == "model_new" && settings.updated()) {  // Enhanced: a car or a bike (bikes are Enhanced only)
+            modeler.commit_typing();
+            modeler.picker_files = {"Car", "Bike"};
+            modeler.pick = gh::ModelCreator::Pick::kinds;
+            modeler.picker_scroll = 0;
+            modeler.picker_open = true;
             return;
         }
-        if (action == "modelernew_go") action = "model_new";
+        if (action == "model_new") action = "model_new:car";
+        if ((action == "model_new:car" || action == "model_new:bike") && modeler.dirty()) {
+            dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Not Saved",
+                                      "Your model " + modeler.doc.name + " isn't saved. Start a new one anyway?",
+                                      action == "model_new:bike" ? "modelernewbike" : "modelernew");
+            return;
+        }
+        if (action == "modelernew_go") action = "model_new:car";
+        if (action == "modelernewbike_go") action = "model_new:bike";
         if (action.rfind("modelopen:", 0) == 0 && action.ends_with("_go")) {
             size_t i = size_t(std::atoi(action.c_str() + 10));
             if (i < modeler.picker_files.size()) action = "modelload:" + modeler.picker_files[i];
@@ -2265,12 +2278,14 @@ int main(int argc, char** argv) {
                 if (!d.source_car.empty()) gh::load_model_images(pack, d, draw.upscaled());
                 modeler.reset(std::move(d), stem);
                 modeler.status = "Opened " + modeler.doc.name + ".";
+                modeler_build(true);
             }
             SDL_Log("modeler: %s", modeler.status.c_str());
             return;
         }
-        if (action == "model_new") {
-            modeler.reset(gh::starter_model());
+        if (action == "model_new:car" || action == "model_new:bike") {
+            modeler.reset(action == "model_new:bike" ? gh::starter_bike() : gh::starter_model());
+            modeler_build(true);
             modeler.status.clear();
             return;
         }
@@ -2523,7 +2538,7 @@ int main(int argc, char** argv) {
         if (purpose == "jobexit" && button == "yes") act("jobexit_go");
         if ((purpose == "editorleave" || purpose.rfind("editoropen:", 0) == 0 ||
              purpose.rfind("editorimport:", 0) == 0 || purpose == "editortomodeler" || purpose == "modelerleave" ||
-             purpose == "modelernew" || purpose.rfind("modelopen:", 0) == 0) && button == "yes") act(purpose + "_go");
+             purpose == "modelernew" || purpose == "modelernewbike" || purpose.rfind("modelopen:", 0) == 0) && button == "yes") act(purpose + "_go");
         int slot = signin.answer(dlg, button);
         signin.update_buttons(ui);
         if (slot >= 0) { in_sandbox = false; pending_signin = slot; }  // after one frame of the loading screen
@@ -2831,8 +2846,8 @@ int main(int argc, char** argv) {
                     sounds.play(ui.click_sound());
                     modeler.picker_open = false;
                     if (modeler.pick == gh::ModelCreator::Pick::parts) {
-                        const int built_in = int(gh::ready_parts().size());
-                        if (i < built_in) { modeler.add_ready(i); return; }
+                        const int built_in = int(modeler.ready_shown.size());
+                        if (i < built_in) { modeler.add_ready(modeler.ready_shown[size_t(i)]); return; }
                         const auto own = modeler.own_parts();  // one of yours
                         if (size_t(i - built_in) < own.size()) {
                             std::ifstream f(gh::u8path(modeler.parts_dir) / gh::u8path(own[size_t(i - built_in)] + ".json"));
@@ -2845,6 +2860,7 @@ int main(int argc, char** argv) {
                         return;
                     }
                     if (modeler.pick == gh::ModelCreator::Pick::blueprints) { modeler.set_blueprint(modeler.picker_files[size_t(i)]); return; }
+                    if (modeler.pick == gh::ModelCreator::Pick::kinds) { act(i == 1 ? "model_new:bike" : "model_new:car"); return; }
                     if (modeler.dirty())
                         dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Not Saved", "Your model " + modeler.doc.name +
                                                   " isn't saved. Open " + modeler.picker_files[size_t(i)] + " anyway?",

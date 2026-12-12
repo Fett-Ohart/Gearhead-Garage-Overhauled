@@ -53,3 +53,74 @@ TEST(bike_parts_stay_with_their_model) {
     CHECK(m.bank(1).bin.size() == 1 && m.bank(1).bin[0].car_id == 1);
     CHECK(&m.bank(500) != &m.bank(1));
 }
+
+TEST(bike_kit_tube_and_spoked_wheel) {
+    gh::ModelDoc d;
+    gh::MPiece t = gh::new_piece(gh::Shape::tube, d);
+    CHECK(t.path.size() >= 2);
+    auto tris = gh::piece_triangles(t);
+    size_t n = 0;
+    for (const auto& l : tris) n += l.size();
+    CHECK(n > 0 && n % 3 == 0);
+    gh::MPiece w = gh::new_piece(gh::Shape::wheel, d);
+    size_t solid = 0, spoked = 0;
+    for (const auto& l : gh::piece_triangles(w)) solid += l.size();
+    w.spokes = 36;
+    for (const auto& l : gh::piece_triangles(w)) spoked += l.size();
+    CHECK(spoked > solid);  // a round tyre, rim and laced spokes
+    // a 4 mm cable is allowed
+    t.thick = gh::kMinPieceSize;
+    n = 0;
+    for (const auto& l : gh::piece_triangles(t)) n += l.size();
+    CHECK(n > 0);
+}
+
+TEST(bike_kit_saves_and_loads) {
+    gh::ModelDoc d = gh::starter_bike();
+    CHECK(d.kind == "bike");
+    CHECK(d.pieces.size() > 60 && d.pieces.size() <= 400);
+    bool tube = false, spoked = false;
+    for (const auto& p : d.pieces) { tube |= p.shape == gh::Shape::tube; spoked |= p.spokes > 0; }
+    CHECK(tube && spoked);
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(gh::model_to_json(d), back, err));
+    CHECK(back.kind == "bike");
+    CHECK(back.pieces.size() == d.pieces.size());
+    for (size_t i = 0; i < d.pieces.size() && i < back.pieces.size(); ++i) {
+        CHECK(back.pieces[i].path.size() == d.pieces[i].path.size());
+        CHECK(back.pieces[i].spokes == d.pieces[i].spokes);
+        CHECK(std::abs(back.pieces[i].thick - d.pieces[i].thick) < 1e-3f);
+    }
+    // stands on the ground: the lowest point of the wheels is the ground
+    float lo = 1e9f;
+    for (const auto& p : d.pieces)
+        if (p.shape == gh::Shape::wheel && p.spokes > 0) lo = std::min(lo, p.pos.y - p.size.y / 2);
+    CHECK(std::abs(lo - gh::kGroundY) < 0.5f);
+}
+
+TEST(bike_ready_parts_listed_by_kind) {
+    int bikes = 0, cars = 0;
+    for (const auto& rp : gh::ready_parts()) (rp.bike ? bikes : cars)++;
+    CHECK(bikes == int(gh::bike_ready_parts().size()));
+    CHECK(bikes >= 15 && cars >= 15);
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_bike());
+    mc.list_ready();
+    CHECK(!mc.ready_shown.empty());
+    for (int i : mc.ready_shown) CHECK(gh::ready_parts()[size_t(i)].bike);
+    mc.reset(gh::starter_model());
+    mc.list_ready();
+    for (int i : mc.ready_shown) CHECK(!gh::ready_parts()[size_t(i)].bike);
+}
+
+TEST(bike_part_prices_and_bolts) {
+    auto tyre = gh::suggest_bike_part("Front Tyre", 3);
+    CHECK(tyre.matched && tyre.cost_max > tyre.cost_min);
+    auto wheel = gh::suggest_bike_part("Front Wheel", 3);
+    CHECK(wheel.matched && wheel.bolts >= 1);
+    auto primary = gh::suggest_bike_part("Primary Cover", 1);
+    CHECK(primary.matched && primary.bolts > wheel.bolts);  // covers have many small screws
+    auto odd = gh::suggest_bike_part("Thingamajig", 2);
+    CHECK(!odd.matched);
+}
