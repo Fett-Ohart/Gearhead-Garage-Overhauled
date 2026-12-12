@@ -140,6 +140,11 @@ json Mechanic::to_json() const {
     j["story_roll"] = story_roll;
     j["rumour_act"] = rumour_act;
     j["chapter2_opened"] = chapter2_opened;
+    j["jobs_since_car"] = jobs_since_car;
+    j["story_cars"] = story_cars;
+    j["reward_cars"] = reward_cars;
+    j["titles"] = titles;
+    j["job_paint"] = job_paint;
     j["completed_jobs"] = completed_jobs;
     j["banks"] = json::array();
     for (const auto& b : banks)
@@ -178,6 +183,12 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         if (!std::isfinite(m.story_roll)) m.story_roll = 0;
         m.rumour_act = std::clamp(j.value("rumour_act", -1), -1, 9);
         m.chapter2_opened = j.value("chapter2_opened", false);
+        m.jobs_since_car = std::max(0, j.value("jobs_since_car", 0));
+        m.story_cars = std::max(0, j.value("story_cars", 0));
+        m.reward_cars = std::max(0, j.value("reward_cars", 0));
+        m.job_paint = j.value("job_paint", -1);
+        if (j.contains("titles") && j["titles"].is_array())
+            for (const auto& t : j["titles"]) if (t.is_string()) m.titles.push_back(t.get<std::string>());
         if (j.contains("completed_jobs") && j["completed_jobs"].is_array()) {
             size_t i = 0;
             for (const auto& w : j["completed_jobs"])

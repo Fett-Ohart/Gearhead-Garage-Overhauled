@@ -3,11 +3,13 @@
 #pragma once
 
 #include <array>
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
 
 #include "assets.h"
+#include "autocar.h"
 #include "cardef.h"
 #include "jobs.h"
 #include "mechanic.h"
@@ -62,6 +64,27 @@ const char* gate_rumour(int act);
 // The note before the first Chapter 2 job.
 extern const char* const kChapter2Title;
 extern const char* const kChapter2Note;
+
+// The paint chart's 27 colours by name, as customers ask for them ("Forest Green"); "" out of range.
+const char* paint_name(int index);
+// The extra rules under a job's request ("Paint: the whole car Forest Green. Budget: $400. Engine only."), or "".
+std::string job_rules(const Job& j);
+// Money spent on the job's car since it came in, against the budget (0 = none).
+bool over_budget(const Job& j, float spent);
+
+// Reward cars (Enhanced). Never within 15 jobs of the last one. A story payoff (reward_car) has a 1 in 4 chance,
+// two at most in Chapter 2, and the finale (job 129) always gives one if none came yet. A random job, from
+// Handy up, about 1 in 150: the customer offers a car instead of the fee.
+inline constexpr int kCarCooldown = 15, kStoryCarMax = 2, kFinaleJob = 129;
+bool story_car_due(const Mechanic& m, const Job& j, float roll);
+bool random_car_due(const Mechanic& m, float roll);
+// Why a customer would hand over a car (picked by roll), and the question that follows.
+std::string car_offer_text(const std::string& car_name, float fee, float roll);
+// Which car: any installed car, the mechanic's unowned models first. -1 if there are none.
+int pick_reward_car(const std::vector<CarInfo>& cars, const Mechanic& m, float roll);
+// The car as it arrives: every stock part, factory parts only, each part's wear rolled between rough and decent
+// (never a total wreck); about 1 in 200 arrive fully repaired.
+void reward_condition(Auto& car, const std::function<float()>& rnd);
 
 // Bookkeeping when a job is paid (both modes; only Enhanced reads it). roll: [0, 1).
 void count_job(Mechanic& m, bool random_job, float roll);

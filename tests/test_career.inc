@@ -170,3 +170,71 @@ TEST(career_story_order) {
     auto back = gh::Mechanic::from_json(s.to_json());
     CHECK(back && back->rumour_act == 2 && back->chapter2_opened);
 }
+
+TEST(career_job_rules) {
+    CHECK(std::string(gh::paint_name(15)) == "Forest Green" && std::string(gh::paint_name(0)) == "Black" && std::string(gh::paint_name(27)).empty());
+    gh::Job j;
+    CHECK(gh::job_rules(j).empty());
+    j.paint = 15; j.budget = 400; j.legal = {{true, true, false, false}};
+    CHECK(gh::job_rules(j) == "Paint: the whole car Forest Green. Budget: $400. Engine only.");
+    j.paint = -1; j.budget = 0; j.legal = {{true, false, true, true}};
+    CHECK(gh::job_rules(j) == "Body and Running Gear only.");
+    j.budget = 400;
+    CHECK(!gh::over_budget(j, 400) && gh::over_budget(j, 401) && !gh::over_budget(gh::Job{}, 99999));
+}
+
+TEST(career_reward_cars) {
+    gh::Job pay; pay.id = 116; pay.reward_car = true;
+    gh::Job plain; plain.id = 115;
+    gh::Mechanic m;
+    CHECK(!gh::story_car_due(m, pay, 0.0f));  // too soon
+    m.jobs_since_car = 15;
+    CHECK(gh::story_car_due(m, pay, 0.2f) && !gh::story_car_due(m, pay, 0.3f) && !gh::story_car_due(m, plain, 0.0f));
+    m.story_cars = 2;
+    CHECK(!gh::story_car_due(m, pay, 0.0f));  // two at most
+    gh::Job fin; fin.id = gh::kFinaleJob; fin.reward_car = true;
+    gh::Mechanic none; none.jobs_since_car = 1;
+    CHECK(gh::story_car_due(none, fin, 0.99f));  // nobody leaves without one
+    none.reward_cars = 1;
+    CHECK(!gh::story_car_due(none, fin, 0.99f));
+    gh::Mechanic r; r.jobs_since_car = 30; r.skill = 1;
+    CHECK(!gh::random_car_due(r, 0.0f));  // Handy and up
+    r.skill = 2;
+    CHECK(gh::random_car_due(r, 0.005f) && !gh::random_car_due(r, 0.01f));
+    gh::count_job(r, true, 0);
+    CHECK(r.jobs_since_car == 31);
+    const std::string t = gh::car_offer_text("Bronco", 250, 0.0f);
+    CHECK(t.find("old Bronco") != std::string::npos && t.find("$250?") != std::string::npos);
+    for (float f : {0.0f, 0.3f, 0.5f, 0.7f, 0.99f}) CHECK(gh::car_offer_text("Torino", 10, f).find("Torino") != std::string::npos);
+    std::vector<gh::CarInfo> cars = {{"a", "A", 1, 0}, {"b", "B", 2, 0}, {"c", "C", 3, 0}};
+    gh::Mechanic own;
+    own.cars.push_back({}); own.cars.back().car_id = 1;
+    own.cars.push_back({}); own.cars.back().car_id = 3;
+    for (float f : {0.0f, 0.5f, 0.99f}) CHECK(gh::pick_reward_car(cars, own, f) == 2);  // the one not owned yet
+    own.cars.push_back({}); own.cars.back().car_id = 2;
+    CHECK(gh::pick_reward_car(cars, own, 0.99f) == 3 && gh::pick_reward_car({}, own, 0.5f) == -1);
+    // Condition: every stock part, never a wreck, now and then perfect.
+    gh::AssetPack pack;
+    if (!pack.open(GH_DEFAULT_ASSETS)) return;
+    gh::CarDef def;
+    std::string err;
+    if (!gh::load_cardef(pack, "bronco", def, err)) { CHECK(false); return; }
+    std::mt19937 g(5);
+    std::uniform_real_distribution<float> U(0, 1);
+    int perfect = 0, worst_sum = 1000;
+    gh::Auto stock(def); stock.fill_stock(3);
+    for (int n = 0; n < 2000; ++n) {
+        gh::Auto a(def);
+        gh::reward_condition(a, [&] { return U(g); });
+        int sum = 0, all3 = 1;
+        for (const auto& f : a.fitted()) { sum += f.condition; all3 &= f.condition == 3; if (def.part(f.id)->custom) CHECK(false); }
+        CHECK(a.fitted().size() == stock.fitted().size());
+        worst_sum = std::min(worst_sum, sum);
+        perfect += all3;
+    }
+    CHECK(worst_sum >= int(stock.fitted().size()));  // averages at least 1 (worn)
+    CHECK(perfect >= 3 && perfect <= 25);              // about 1 in 200
+    gh::Mechanic s; s.name = "T"; s.jobs_since_car = 4; s.story_cars = 1; s.reward_cars = 2; s.titles = {"Rival Beaten"}; s.job_paint = 6;
+    auto back = gh::Mechanic::from_json(s.to_json());
+    CHECK(back && back->jobs_since_car == 4 && back->story_cars == 1 && back->reward_cars == 2 && back->titles.size() == 1 && back->job_paint == 6);
+}

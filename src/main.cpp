@@ -1007,6 +1007,35 @@ int main(int argc, char** argv) {
         return std::string();
     };
     auto job_fee = [&](const gh::Job& j) { return gh::story_fee(j, settings.updated()); };
+    // Enhanced: the job's extra rules (paint, budget, tabs) on a line under the request.
+    auto with_rules = [&](const gh::Job& j, const std::string& text) {
+        const std::string r = settings.updated() ? gh::job_rules(j) : std::string();
+        return r.empty() ? text : text + "\n\n" + r;
+    };
+    bool budget_warned = false;
+    // Reward cars (Enhanced): a car for the lot, in random condition and always stock. Returns its name, or ""
+    // when the lot is full or the car can't be read.
+    auto give_reward_car = [&](int car_id) -> std::string {
+        gh::Mechanic* m = mech();
+        const gh::CarInfo* info = gh::find_car(car_infos, car_id);
+        if (!m || !info || m->own_car_count() >= gh::Mechanic::kLotSize) return {};
+        gh::CarDef def;
+        std::string err;
+        if (!gh::load_cardef(pack_for(info->folder), info->folder, def, err) || def.parts.empty()) return {};
+        gh::Auto a(def);
+        gh::reward_condition(a, [] { return SDL_randf(); });
+        gh::OwnedCar c;
+        c.car_id = car_id;
+        c.paint = paint_colors.empty() ? 0 : int(gh::pick_paint(paint_colors.size(), SDL_randf()));
+        c.career_num = ++m->last_car_num;
+        ++m->career_cars;
+        for (const auto& f : a.fitted()) c.parts.push_back({f.id, car_id, f.condition, f.wiggle, true, 0});
+        m->cars.push_back(c);
+        m->jobs_since_car = 0;
+        ++m->reward_cars;
+        return def.name.empty() ? info->name : def.name;
+    };
+    float pending_fee = 0;  // a random customer's fee while they offer a car instead
     // Puts the customer's car on the floor as they bring it in (own car, if any, goes to the lot).
     auto start_job = [&](const gh::Job& j, bool restart) {
         gh::Mechanic* m = mech();
@@ -1043,6 +1072,8 @@ int main(int argc, char** argv) {
         }
         { std::error_code ec; std::filesystem::remove(gh::u8path(paint_path(c)), ec); }  // the customer's own paint, not the last one's
         m->job = j.id;
+        m->job_paint = -1;
+        budget_warned = false;
         job_hint = 0;
         save_mech_raw();
         show_mech_car();
@@ -1066,6 +1097,16 @@ int main(int argc, char** argv) {
         if (!j || !car_state || car_def.id != j->car_id || !gh::job_done(*j, *car_state)) return;
         for (const auto& f : car_state->fitted())
             if (!gh::Workshop::bolted_in(*car_state, f) && !car_def.part(f.id)->bolts.empty()) return;
+        if (settings.updated() && j->paint >= 0 && m->job_paint != j->paint) return;  // paint job: not yet
+        if (settings.updated() && gh::over_budget(*j, m->job_start_cash - m->cash)) {
+            if (!budget_warned) {
+                budget_warned = true;
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Over Budget",
+                     "The car looks great, but I said $" + money(j->budget) + " and you've gone over. I'm not paying for that. "
+                     "You'll have to RESTART the job from the Job Help box."));
+            }
+            return;
+        }
         set_tab(0);
         sounds.music(victory_jingle(), false);
         job_showcase_until = SDL_GetTicks() + 3000;
@@ -1076,9 +1117,34 @@ int main(int argc, char** argv) {
         const gh::Job* j = m ? job_by_id(m->job) : nullptr;
         if (!j) return;
         const float fee = job_fee(*j);
-        m->cash += fee;
+        const bool random = j->id == gh::kRandomJobId;
         if (j->id != gh::kRandomJobId) m->set_job_done(j->id);
-        gh::count_job(*m, j->id == gh::kRandomJobId, SDL_randf());
+        gh::count_job(*m, random, SDL_randf());
+        // Enhanced rewards: a story payoff's title and bonus (or a car instead of the bonus), or a random
+        // customer short on cash offering a car instead of the fee.
+        std::string reward_note;
+        int offer_car = -1;
+        if (settings.updated() && !random) {
+            if (!j->reward_title.empty()) {
+                m->titles.push_back(j->reward_title);
+                reward_note = "You've earned the title \"" + j->reward_title + "\".";
+            }
+            std::string car;
+            if (gh::story_car_due(*m, *j, SDL_randf())) {
+                int id = gh::pick_reward_car(car_infos, *m, SDL_randf());
+                car = id >= 0 ? give_reward_car(id) : std::string();
+                if (!car.empty()) ++m->story_cars;
+            }
+            if (!car.empty()) reward_note += std::string(reward_note.empty() ? "" : "\n") + "Instead of a bonus, they've left you a " + car + ". It's parked in your Car Lot.";
+            else if (j->reward_bonus > 0) {
+                m->cash += j->reward_bonus;
+                reward_note += std::string(reward_note.empty() ? "" : "\n") + "Bonus: $" + money(j->reward_bonus) + ".";
+            }
+        }
+        if (settings.updated() && random && m->own_car_count() < gh::Mechanic::kLotSize && gh::random_car_due(*m, SDL_randf()))
+            offer_car = gh::pick_reward_car(car_infos, *m, SDL_randf());
+        if (offer_car >= 0) pending_fee = fee;
+        else m->cash += fee;
         m->job = -1;
         m->cars.erase(std::remove_if(m->cars.begin(), m->cars.end(), [](const gh::OwnedCar& c) { return c.job_car; }),
                       m->cars.end());
@@ -1087,6 +1153,12 @@ int main(int argc, char** argv) {
         sounds.play("sound/Sound16/misc/cashreg.wav");
         show(gh::Dialog::job("Job Complete!", thanks ? thanks->text : "", thanks ? job_image(*j, thanks->image) : "",
                              j->difficulty(), "$" + money(fee), "", {"ok"}));
+        if (!reward_note.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, "Reward", reward_note));
+        if (offer_car >= 0) {
+            const gh::CarInfo* ci = gh::find_car(car_infos, offer_car);
+            show(gh::Dialog::confirm(gh::Dialog::Style::game, "A Car Instead?", gh::car_offer_text(ci ? ci->name : "car", fee, SDL_randf()),
+                                     "carreward:" + std::to_string(offer_car)));
+        }
         if (m->completed_job_count() == 1) {
             show(gh::Dialog::message(gh::Dialog::Style::game, "Congratulations",
                                      "Way to go. You've just completed your first job as a Virtual Mechanic."));
@@ -1124,7 +1196,7 @@ int main(int argc, char** argv) {
             sounds.play("sound/Sound16/job/com.wav");  // 0x44eff4
             auto hints = j->hints();
             std::string text = hints.empty() ? j->request() : hints[size_t(job_hint++) % hints.size()]->text;
-            show(gh::Dialog::job("Job Update", text + "\n\nHit OK to continue or RESTART to restart this job.",
+            show(gh::Dialog::job("Job Update", with_rules(*j, text) + "\n\nHit OK to continue or RESTART to restart this job.",
                                  request_image(*j), j->difficulty(), "$" + money(job_fee(*j)), "jobupdate:" + std::to_string(j->id),
                                  {"ok", "restart"}));
             return;
@@ -1174,10 +1246,22 @@ int main(int argc, char** argv) {
             return;
         }
         sounds.play("sound/Sound16/job/bepbeep.wav");  // a new customer (0x44ee7c)
-        show(gh::Dialog::job("Job Request", j->request() + "\n\nHit OK to begin the job.", request_image(*j), j->difficulty(),
+        show(gh::Dialog::job("Job Request", with_rules(*j, j->request()) + "\n\nHit OK to begin the job.", request_image(*j), j->difficulty(),
                              "$" + money(job_fee(*j)), "job:" + std::to_string(j->id), {"ok", "cancel"}));
     };
     auto job_answer = [&](const std::string& purpose, const std::string& button) {
+        if (purpose.rfind("carreward:", 0) == 0) {  // a random customer's car instead of the fee
+            gh::Mechanic* m = mech();
+            if (!m) return;
+            std::string car = button == "yes" ? give_reward_car(std::atoi(purpose.c_str() + 10)) : std::string();
+            if (car.empty()) m->cash += pending_fee;
+            else show(gh::Dialog::message(gh::Dialog::Style::game, "Reward", "The " + car + " is yours. It's parked in your Car Lot."));
+            pending_fee = 0;
+            sounds.play("sound/Sound16/misc/cashreg.wav");
+            save_mech_raw();
+            check_skill();
+            return;
+        }
         if (purpose.rfind("job:", 0) == 0 && button == "ok") {
             if (const gh::Job* j = job_by_id(std::atoi(purpose.c_str() + 4))) start_job(*j, false);
         } else if (purpose.rfind("jobupdate:", 0) == 0 && button == "restart") {
@@ -2222,6 +2306,7 @@ int main(int argc, char** argv) {
                     car_paint[0] = paint_colors[size_t(i)][0]; car_paint[1] = paint_colors[size_t(i)][1];
                     car_paint[2] = paint_colors[size_t(i)][2]; car_paint[3] = 1;
                     if (brush == 4) {  // the whole car at once (the earlier simple Body Paint)
+                        if (gh::Mechanic* pm = mech()) pm->job_paint = i;  // paint jobs check this colour
                         paint_reset();
                         sounds.play("sound/Sound16/air/spray.wav");
                         save_paint();
@@ -2991,6 +3076,11 @@ int main(int argc, char** argv) {
                 auto c = signin.cells(r);
                 if (!c) continue;
                 float y = gh::SignIn::kRowY0 + float(r) * gh::SignIn::kRowStep + 1;
+                // Enhanced: a Chapter 2 title takes the skill's place when it fits (the sign-in font has no apostrophes).
+                std::string title = c->title;
+                title.erase(std::remove(title.begin(), title.end(), '\''), title.end());
+                if (settings.updated() && !title.empty() &&
+                    fonts.signin.width(title) <= int(gh::SignIn::kCols[1][1] - gh::SignIn::kCols[1][0]) - 6) c->skill = title;
                 const std::string* text[5] = {&c->name, &c->skill, &c->time, &c->cars, &c->cash};
                 for (int col = 0; col < 5; ++col) {
                     float l = gh::SignIn::kCols[col][0], w = gh::SignIn::kCols[col][1] - l;

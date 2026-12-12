@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstdio>
 #include <map>
 
 namespace gh {
@@ -52,6 +53,7 @@ int story_gap(const Mechanic& m, const Job& next) {
 bool story_ready(const Mechanic& m, const Job& next) { return m.random_since_story >= story_gap(m, next); }
 
 void count_job(Mechanic& m, bool random_job, float roll) {
+    ++m.jobs_since_car;
     if (random_job) {
         ++m.random_done;
         ++m.random_since_story;
@@ -59,6 +61,85 @@ void count_job(Mechanic& m, bool random_job, float roll) {
         m.random_since_story = 0;
         m.story_roll = roll;
     }
+}
+
+const char* paint_name(int index) {
+    static const char* names[27] = {"Black", "Midnight Blue", "Royal Blue", "Rust Brown", "Plum", "Violet", "Brick Red",
+        "Raspberry", "Orchid", "Orange", "Dusty Rose", "Lilac", "Olive", "Grey", "Periwinkle", "Forest Green", "Teal",
+        "Sky Blue", "Green", "Sea Green", "Aqua", "Lime", "Mint", "Ice Blue", "Yellow", "Cream", "White"};
+    return index >= 0 && index < 27 ? names[index] : "";
+}
+
+std::string job_rules(const Job& j) {
+    std::string out;
+    auto add = [&](const std::string& s) { out += (out.empty() ? "" : " ") + s; };
+    if (*paint_name(j.paint)) add(std::string("Paint: the whole car ") + paint_name(j.paint) + ".");
+    if (j.budget > 0) {
+        char b[64];
+        std::snprintf(b, sizeof b, "Budget: $%.0f.", double(j.budget));
+        add(b);
+    }
+    static const char* tabs[4] = {"", "Engine", "Body", "Running Gear"};
+    std::vector<std::string> open;
+    for (int t = 1; t <= 3; ++t) if (j.legal[size_t(t)]) open.push_back(tabs[t]);
+    if (!open.empty() && open.size() < 3) add(open.size() == 1 ? open[0] + " only." : open[0] + " and " + open[1] + " only.");
+    return out;
+}
+
+bool over_budget(const Job& j, float spent) { return j.budget > 0 && spent > j.budget + 0.5f; }
+
+bool story_car_due(const Mechanic& m, const Job& j, float roll) {
+    if (!j.reward_car) return false;
+    if (j.id == kFinaleJob && m.reward_cars == 0) return true;  // everyone gets at least one
+    return m.jobs_since_car >= kCarCooldown && m.story_cars < kStoryCarMax && roll < 0.25f;
+}
+
+bool random_car_due(const Mechanic& m, float roll) { return m.skill >= 2 && m.jobs_since_car >= kCarCooldown && roll < 1.0f / 150.0f; }
+
+std::string car_offer_text(const std::string& car_name, float fee, float roll) {
+    static const char* why[5] = {
+        "Money's tight this month. My old %s has been sitting behind the barn for years.",
+        "We're moving across the country and can't take both cars. There's my old %s.",
+        "I'm clearing out my late uncle's garage. His %s would get a better home with you than at the scrapyard.",
+        "My wife says it's the car or me. The %s has to go.",
+        "You fixed this one so well I'm keeping it. That leaves my old %s with nowhere to go.",
+    };
+    char b[512];
+    std::snprintf(b, sizeof b, why[std::clamp(int(roll * 5.0f), 0, 4)], car_name.c_str());
+    char q[160];
+    std::snprintf(q, sizeof q, " Would you take it instead of the $%.0f? Yes for the car, No for the cash.", double(fee));
+    return std::string(b) + q;
+}
+
+int pick_reward_car(const std::vector<CarInfo>& cars, const Mechanic& m, float roll) {
+    std::vector<const CarInfo*> fresh, all;
+    for (const auto& c : cars) {
+        all.push_back(&c);
+        bool owned = false;
+        for (const auto& o : m.cars) owned |= !o.job_car && o.car_id == c.id;
+        if (!owned) fresh.push_back(&c);
+    }
+    const auto& pool = fresh.empty() ? all : fresh;
+    if (pool.empty()) return -1;
+    return pool[std::min(pool.size() - 1, size_t(std::clamp(roll, 0.0f, 0.999f) * float(pool.size())))]->id;
+}
+
+void reward_condition(Auto& car, const std::function<float()>& rnd) {
+    car.fill_stock(3);
+    if (rnd() < 1.0f / 200.0f) return;  // a lucky one: fully repaired
+    std::vector<FittedPart> parts = car.fitted();
+    int sum = 0;
+    for (auto& f : parts) {
+        const float r = rnd();
+        f.condition = r < 0.1f ? 0 : r < 0.5f ? 1 : r < 0.9f ? 2 : 3;
+        sum += f.condition;
+    }
+    // Never a total wreck: lift the worst parts until the car averages at least "worn".
+    for (size_t i = 0; !parts.empty() && sum < int(parts.size()) && i < parts.size() * 3; ++i) {
+        auto& f = parts[i % parts.size()];
+        if (f.condition < 2) { ++f.condition; ++sum; }
+    }
+    car.set_fitted(parts);
 }
 
 bool is_december_job(int id) { return id >= kDecemberFirst && id <= kDecemberLast; }

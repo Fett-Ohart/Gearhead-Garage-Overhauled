@@ -71,6 +71,11 @@ struct Mechanic {
     float story_roll = 0;
     int rumour_act = -1;          // the last Chapter 2 act whose "who's hiring" line was told (once per act)
     bool chapter2_opened = false; // the Chapter 2 opening note was shown
+    int jobs_since_car = 0;       // jobs paid since the last reward car (they never come close together)
+    int story_cars = 0;           // reward cars from Chapter 2 payoffs (two at most)
+    int reward_cars = 0;          // reward cars of any kind
+    int job_paint = -1;           // the colour last sprayed over the whole job car (Body Paint, whole-car brush)
+    std::vector<std::string> titles;  // titles earned in Chapter 2, newest last (shown on the sign-in screen)
     int own_car_count() const;    // cars the mechanic owns (customers' cars left out)
     std::vector<OwnedCar*> lot_cars();  // own cars waiting in the lot (not on the workshop floor)
     std::array<uint32_t, 64> completed_jobs{};  // MECH_COMPLETEDJOBS: one bit per job number
