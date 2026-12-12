@@ -1,0 +1,58 @@
+{
+ "format": 1,
+ "id": "water_pump",
+ "name": "Water Pump",
+ "tab": "engine",
+ "price": [
+  12.0,
+  90.0
+ ],
+ "aftermarket": false,
+ "fits": "car",
+ "spot": "water_pump",
+ "size": [
+  6.6,
+  10.487,
+  10.4
+ ],
+ "scale": "uniform",
+ "mesh": "#waterpump",
+ "id_hint": 63,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [
+  "Engine Block"
+ ],
+ "off_first": [
+  "Cooling Fan",
+  "Radiator"
+ ],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [
+  "Engine Block"
+ ],
+ "bolts": [
+  [
+   1.9,
+   3.5624,
+   2.3718
+  ],
+  [
+   1.9,
+   -2.3757,
+   3.396
+  ],
+  [
+   1.9,
+   -3.2261,
+   -2.5695
+  ],
+  [
+   1.9,
+   2.7617,
+   -3.2453
+  ]
+ ]
+}

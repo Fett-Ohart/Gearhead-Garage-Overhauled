@@ -1,0 +1,284 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Fuel Tank",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "^fueltank",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "^fueltank",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 900,
+"type": "VEC3",
+"min": [
+-23.868999481201172,
+-20.2890567779541,
+-24.75005531311035
+],
+"max": [
+9.130999565124512,
+-11.789056777954102,
+24.74994468688965
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 900,
+"type": "VEC3",
+"min": [
+-0.999029278755188,
+-0.9999640583992004,
+-0.9989791512489319
+],
+"max": [
+0.999029278755188,
+0.9999640583992004,
+0.9989791512489319
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 900,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 2580,
+"type": "VEC3",
+"min": [
+-18.06899642944336,
+-20.7890567779541,
+-25.25005531311035
+],
+"max": [
+22.814273834228516,
+19.425086975097656,
+25.24994468688965
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 2580,
+"type": "VEC3",
+"min": [
+-0.9999898672103882,
+-0.9997687339782715,
+-0.9999986886978149
+],
+"max": [
+0.9999898672103882,
+0.9997687339782715,
+0.9999986886978149
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 2580,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 1200,
+"type": "VEC3",
+"min": [
+22.469532012939453,
+14.788999557495117,
+-3.2500555515289307
+],
+"max": [
+23.869525909423828,
+20.788999557495117,
+2.7499444484710693
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 1200,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.9977700114250183,
+-0.9977700114250183
+],
+"max": [
+1.0,
+0.9977700114250183,
+0.9977700114250183
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 1200,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 10800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 10800,
+"byteLength": 10800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 21600,
+"byteLength": 7200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 28800,
+"byteLength": 30960,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 59760,
+"byteLength": 30960,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 90720,
+"byteLength": 20640,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 111360,
+"byteLength": 14400,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 125760,
+"byteLength": 14400,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 140160,
+"byteLength": 9600,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Dark",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.17,
+0.18,
+0.19,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 149760
+}
+]
+}

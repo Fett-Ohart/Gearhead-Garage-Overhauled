@@ -34,6 +34,7 @@
 #include "editor.h"
 #include "import.h"
 #include "modeler.h"
+#include "partlib.h"
 
 #include <fstream>
 #include <nlohmann/json.hpp>
@@ -261,6 +262,7 @@ int main(int argc, char** argv) {
     gh::set_remodel_pack(settings.updated() ? &custom_pack : nullptr);
     gh::set_enhanced_3d(settings.updated());
     gh::set_parts_kit(settings.updated());  // Enhanced parts kit (pack parts/cars/<car>/), Original hides it
+    gh::set_overlay_pack(settings.updated() ? &custom_pack : nullptr);  // the player's own parts (custom/parts/cars/<car>/)
     auto pack_for = [&](const std::string& folder) -> const gh::AssetPack& {
         return !pack.exists("cars/" + folder + "/" + folder + ".gltf") &&
                custom_pack.exists("cars/" + folder + "/" + folder + ".gltf") ? custom_pack : pack;
@@ -759,6 +761,8 @@ int main(int argc, char** argv) {
         ms.buttons.push_back(text_button("model_car", "MAKE CAR", "model_car", {388, 446, 100, 24}));
         ms.buttons.push_back(text_button("model_blueprint", "BLUEPRINT", "model_blueprint", {492, 446, 92, 24}));
         ms.buttons.push_back(text_button("model_back", "BACK", "goto:editor", {588, 446, 46, 24}));
+        // Part mode (Enhanced parts library): make a part, save it to your library, fit it to many vehicles.
+        ms.buttons.push_back(text_button("model_partmode", "MAKE A PART", "model_partmode", {490, 12, 140, 24}));
         ui.add_screen(ms);
         if (ui.screen_names().size() > 1 && std::find(ui.screen_names().begin(), ui.screen_names().end(), "signin") != ui.screen_names().end())
             ui.add_button("signin", text_button("car_editor", "CAR EDITOR", "goto:editor", {296, 428, 140, 26}));
@@ -926,15 +930,138 @@ int main(int argc, char** argv) {
         };
         load_bp(modeler.doc.blueprint_side, bp_side_name, bp_side);
         load_bp(modeler.doc.blueprint_top, bp_top_name, bp_top);
-        car = gh::build_model(modeler.doc, true, &bp_side, &bp_top, modeler.selected);
+        car = gh::build_model(modeler.doc, !modeler.part_mode, &bp_side, &bp_top, modeler.selected);
+        if (modeler.part_mode) {  // the spot's size box around the origin (its middle): build the part to fill it
+            const gh::Vec3 h = modeler.spot_size() * 0.5f;
+            const float w = std::max(0.15f, std::max({h.x, h.y, h.z}) * 0.012f);
+            std::vector<gh::Vertex> lines;
+            auto edge = [&](gh::Vec3 a, gh::Vec3 b) {  // a thin square rod from a to b
+                const gh::Vec3 d = gh::normalize(b - a);
+                const gh::Vec3 u = std::fabs(d.y) < 0.9f ? gh::normalize(gh::cross(d, {0, 1, 0})) : gh::Vec3{1, 0, 0};
+                const gh::Vec3 v = gh::cross(d, u);
+                const gh::Vec3 c[4] = {u * w + v * w, u * -w + v * w, u * -w + v * -w, u * w + v * -w};
+                for (int k = 0; k < 4; ++k) {
+                    const gh::Vec3 q[4] = {a + c[k], b + c[k], b + c[(k + 1) % 4], a + c[(k + 1) % 4]};
+                    for (int t : {0, 1, 2, 0, 2, 3}) {
+                        gh::Vertex vx{};
+                        vx.pos[0] = q[t].x; vx.pos[1] = q[t].y; vx.pos[2] = q[t].z;
+                        vx.normal[1] = 1;
+                        lines.push_back(vx);
+                    }
+                }
+            };
+            for (int a = 0; a < 3; ++a)
+                for (int i = 0; i < 4; ++i) {
+                    gh::Vec3 p0 = {(i & 1) ? h.x : -h.x, (i & 2) ? h.y : -h.y, h.z};
+                    gh::Vec3 p1 = p0;
+                    if (a == 0) { p0 = {-h.x, p0.y, (i & 1) ? h.z : -h.z}; p1 = {h.x, p0.y, p0.z}; }
+                    else if (a == 1) { p0 = {(i & 1) ? h.x : -h.x, -h.y, (i & 2) ? h.z : -h.z}; p1 = {p0.x, h.y, p0.z}; }
+                    else { p0 = {(i & 1) ? h.x : -h.x, (i & 2) ? h.y : -h.y, -h.z}; p1 = {p0.x, p0.y, h.z}; }
+                    edge(p0, p1);
+                }
+            gh::DrawPart dp;
+            dp.node = "~spotbox";
+            dp.first = uint32_t(car.vertices.size());
+            dp.count = uint32_t(lines.size());
+            dp.color[0] = 0.95f; dp.color[1] = 0.7f; dp.color[2] = 0.15f;
+            car.vertices.insert(car.vertices.end(), lines.begin(), lines.end());
+            car.parts.push_back(dp);
+        }
         car_gpu = r3d.ok() ? r3d.upload(car) : nullptr;
         car_state.reset();
         car_hidden.clear();
         if (frame) {
             car_place = gh::Mat4{};
-            gh::Vec3 c{0, gh::kGroundY + 40, 0};
-            cam.frame(c, 190);
+            if (modeler.part_mode) {
+                const gh::Vec3 sz = modeler.spot_size();
+                cam.frame({0, 0, 0}, std::clamp(std::max({sz.x, sz.y, sz.z}) * 1.6f, 25.0f, 400.0f));
+            } else {
+                gh::Vec3 c{0, gh::kGroundY + 40, 0};
+                cam.frame(c, 190);
+            }
         }
+    };
+    // Part mode: the library picker's parts, the Fit picker's vehicles, and the buttons' labels.
+    std::vector<gh::LibPart> lib_list;
+    std::vector<std::string> fit_cars;
+    auto modeler_part_labels = [&]() {
+        if (gh::Button* b = ui.find_in("modeler", "model_partmode")) b->label = modeler.part_mode ? "MAKE A CAR" : "MAKE A PART";
+        if (gh::Button* b = ui.find_in("modeler", "model_car")) b->label = modeler.part_mode ? "FIT CARS" : "MAKE CAR";
+    };
+    auto fill_spot_sizes = [&]() {  // a size reference per spot: the Mustang's first, then the other cars'
+        if (!modeler.spot_sizes.empty()) return;
+        std::vector<std::string> order{"Mustang"};
+        for (const auto& c : car_list) if (c != "Mustang" && pack.exists("cars/" + c + "/car.json")) order.push_back(c);
+        for (const auto& c : order) {
+            gh::VehicleMounts m;
+            if (!gh::load_mounts(pack, nullptr, c, m)) continue;
+            for (const auto& sp : m.spots) modeler.spot_sizes.emplace(sp.name, sp.size);
+        }
+    };
+    auto modeler_bolt_at = [&](SDL_FPoint p) {  // the part's bolt under the pointer (part mode)
+        int best = -1;
+        float bd = 6 * 6;
+        for (size_t i = 0; i < modeler.part.bolts.size(); ++i) {
+            SDL_FPoint s;
+            const auto& b = modeler.part.bolts[i];
+            if (!modeler_spot({b[0], b[1], b[2]}, s)) continue;
+            const float dx = s.x - p.x, dy = s.y - p.y;
+            if (dx * dx + dy * dy <= bd) { bd = dx * dx + dy * dy; best = int(i); }
+        }
+        return best;
+    };
+    auto modeler_fit_open = [&]() {  // the Fit picker: every vehicle, ticked ones get the part
+        modeler.commit_typing();
+        if (modeler.dirty() || modeler.part.folder.empty()) {  // the library part as saved is what gets fitted
+            std::string err;
+            if (!modeler.save_to_library(custom_root, err)) { modeler.status = "Couldn't save the part: " + err; return; }
+            custom_pack.open(custom_root);
+        }
+        std::map<std::string, std::string> names;
+        for (const auto& c : gh::list_cars(pack)) names[c.folder] = c.name;
+        for (const auto& c : gh::list_cars(custom_pack)) names.emplace(c.folder, c.name);
+        fit_cars.clear();
+        modeler.picker_files.clear();
+        modeler.picker_notes.clear();
+        for (const auto& folder : car_list) {
+            gh::VehicleMounts m;
+            const bool spots = gh::load_mounts(pack_for(folder), &custom_pack, folder, m);
+            std::string note;
+            if (!spots) note = "no mount spots";
+            else if (!gh::fits_kind(modeler.part.fits, m.kind)) note = m.kind == "bike" ? "a bike" : "not a bike";
+            else if (!m.spot(modeler.part.spot)) note = "no " + modeler.part.spot + " spot";
+            fit_cars.push_back(folder);
+            modeler.picker_files.push_back(names.count(folder) ? names[folder] : folder);
+            modeler.picker_notes.push_back(note);
+        }
+        modeler.picker_ticked.assign(fit_cars.size(), false);
+        modeler.pick = gh::ModelCreator::Pick::vehicles;
+        modeler.picker_scroll = 0;
+        modeler.picker_open = true;
+    };
+    auto modeler_fit_go = [&]() {
+        std::vector<std::string> cars;
+        for (size_t i = 0; i < fit_cars.size() && i < modeler.picker_ticked.size(); ++i)
+            if (modeler.picker_ticked[i]) cars.push_back(fit_cars[i]);
+        if (cars.empty()) { modeler.status = "Tick the vehicles to fit it to."; return; }
+        modeler.picker_open = false;
+        const gh::AssetPack& from = modeler.part.official ? pack : custom_pack;
+        const auto reps = gh::fit_to_vehicles(modeler.part, from, pack, custom_pack, custom_root, cars);
+        custom_pack.open(custom_root);
+        std::string ok, bad;
+        int fitted = 0;
+        for (const auto& r : reps) {
+            const auto it = std::find(fit_cars.begin(), fit_cars.end(), r.car);
+            const std::string name = it == fit_cars.end() ? r.car : modeler.picker_files[size_t(it - fit_cars.begin())];
+            if (r.ok) { ok += (ok.empty() ? "" : ", ") + name; ++fitted; }
+            else bad += (bad.empty() ? "" : ", ") + name + " (" + r.why + ")";
+            SDL_Log("modeler: fit %s to %s: %s", modeler.part.id.c_str(), r.car.c_str(), r.ok ? ("id " + std::to_string(r.id)).c_str() : r.why.c_str());
+        }
+        std::string text = fitted ? modeler.part.name + " now fits " + ok + "." : modeler.part.name + " wasn't fitted.";
+        if (!bad.empty()) text += " Not fitted: " + bad + ".";
+        modeler.status = fitted ? "Fitted to " + std::to_string(fitted) + " vehicles." : "Not fitted.";
+        dlg = gh::Dialog::message(gh::Dialog::Style::game, "Part Fitted", text);
+        sounds.play("sound/Sound16/ratchet/ratchet23.wav");
     };
     auto modeler_save = [&]() -> bool {
         modeler.commit_typing();
@@ -2282,6 +2409,23 @@ int main(int argc, char** argv) {
             return;
         }
         if (action == "modelerleave_go") action = "goto:editor";
+        if (action == "modelerpartmode_go") action = "model_partmode!";
+        if (action == "model_partmode" || action == "model_partmode!") {
+            if (action == "model_partmode" && modeler.dirty()) {
+                dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Not Saved",
+                                          (modeler.part_mode ? "Your part " : "Your model ") + modeler.doc.name + " isn't saved. Leave anyway?",
+                                          "modelerpartmode");
+                return;
+            }
+            if (modeler.part_mode) modeler.leave_part_mode();
+            else { fill_spot_sizes(); modeler.new_part(); }
+            modeler_part_labels();
+            modeler_build(true);
+            modeler.status = modeler.part_mode ? "Build the part inside the box: the middle of its spot." : "";
+            SDL_Log("modeler: part mode %s", modeler.part_mode ? "on" : "off");
+            return;
+        }
+        if (action == "model_car" && modeler.part_mode) { modeler_fit_open(); return; }
         if (action == "model_car") {
             const bool remodel = !modeler.doc.source_car.empty();
             if (!modeler_make_car()) { SDL_Log("modeler: %s", modeler.status.c_str()); return; }
@@ -2326,6 +2470,51 @@ int main(int argc, char** argv) {
                 modeler.reset(std::move(d), stem);
                 modeler.status = "Opened " + modeler.doc.name + ".";
             }
+            SDL_Log("modeler: %s", modeler.status.c_str());
+            return;
+        }
+        if (action == "model_new" && modeler.part_mode) {
+            modeler.new_part();
+            modeler_build(true);
+            modeler.status.clear();
+            return;
+        }
+        if (action == "model_open" && modeler.part_mode) {  // the parts library: official parts, then yours
+            modeler.commit_typing();
+            lib_list = gh::list_library(pack, &custom_pack);
+            modeler.picker_files.clear();
+            for (const auto& lp : lib_list) modeler.picker_files.push_back((lp.official ? "Official: " : "Yours: ") + lp.name);
+            modeler.pick = gh::ModelCreator::Pick::library;
+            modeler.picker_scroll = 0;
+            modeler.picker_open = true;
+            return;
+        }
+        if (action.rfind("partopen:", 0) == 0) {  // partopen:<row>[_go]
+            const size_t i = size_t(std::atoi(action.c_str() + 9));
+            if (i >= lib_list.size()) return;
+            const gh::LibPart lp = lib_list[i];
+            const gh::AssetPack& from = lp.official ? pack : custom_pack;
+            gh::ModelDoc d;
+            std::string err;
+            bool ok = false;
+            if (!lp.official && lp.model.is_object()) ok = gh::model_from_json(lp.model, d, err);
+            if (!ok) {
+                gh::Model m;
+                if (gh::load_lib_mesh(from, lp, m, err, false)) { d = gh::doc_from_mesh(m, lp.name); ok = true; }
+            }
+            if (!ok) { modeler.status = "Can't open " + lp.name + "."; return; }
+            d.name = lp.name;
+            fill_spot_sizes();
+            modeler.start_part(lp, std::move(d));
+            modeler_build(true);
+            modeler.status = "Opened " + lp.name + (lp.official ? " (official: SAVE keeps your own copy)." : ".");
+            SDL_Log("modeler: %s", modeler.status.c_str());
+            return;
+        }
+        if (action == "model_save" && modeler.part_mode) {
+            std::string err;
+            if (!modeler.save_to_library(custom_root, err)) modeler.status = "Couldn't save the part: " + err;
+            custom_pack.open(custom_root);
             SDL_Log("modeler: %s", modeler.status.c_str());
             return;
         }
@@ -2592,7 +2781,8 @@ int main(int argc, char** argv) {
         if (purpose == "jobexit" && button == "yes") act("jobexit_go");
         if ((purpose == "editorleave" || purpose.rfind("editoropen:", 0) == 0 ||
              purpose.rfind("editorimport:", 0) == 0 || purpose == "editortomodeler" || purpose == "modelerleave" ||
-             purpose == "modelernew" || purpose.rfind("modelopen:", 0) == 0) && button == "yes") act(purpose + "_go");
+             purpose == "modelernew" || purpose.rfind("modelopen:", 0) == 0 || purpose == "modelerpartmode" ||
+             purpose.rfind("partopen:", 0) == 0) && button == "yes") act(purpose + "_go");
         int slot = signin.answer(dlg, button);
         signin.update_buttons(ui);
         if (slot >= 0) { in_sandbox = false; pending_signin = slot; }  // after one frame of the loading screen
@@ -2754,6 +2944,7 @@ int main(int argc, char** argv) {
     auto apply_art = [&] {
         draw.set_upscaled(settings.upscaled_art());
         gh::set_remodel_pack(settings.updated() ? &custom_pack : nullptr);
+        gh::set_overlay_pack(settings.updated() ? &custom_pack : nullptr);
         gh::set_enhanced_3d(settings.updated());
         const bool kit_changed = gh::parts_kit() != settings.updated();
         if (kit_changed && car_is_workshop && mech()) save_mech();  // with the part list it was shown with
@@ -2913,6 +3104,20 @@ int main(int argc, char** argv) {
             if (modeler.picker_open) {
                 int i = modeler.picker_at(p.x, p.y);
                 if (i == -2) { modeler.picker_open = false; sounds.play(ui.click_sound()); }
+                else if (i == -3 && modeler.pick == gh::ModelCreator::Pick::vehicles) modeler_fit_go();
+                else if (i >= 0 && modeler.pick == gh::ModelCreator::Pick::vehicles) {  // tick or untick
+                    if (size_t(i) < modeler.picker_ticked.size()) modeler.picker_ticked[size_t(i)] = !modeler.picker_ticked[size_t(i)];
+                    sounds.play(ui.click_sound());
+                }
+                else if (i >= 0 && modeler.pick == gh::ModelCreator::Pick::library) {
+                    sounds.play(ui.click_sound());
+                    modeler.picker_open = false;
+                    if (modeler.dirty())
+                        dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Not Saved", "Your part " + modeler.doc.name +
+                                                  " isn't saved. Open " + modeler.picker_files[size_t(i)] + " anyway?",
+                                                  "partopen:" + std::to_string(i));
+                    else act("partopen:" + std::to_string(i));
+                }
                 else if (i >= 0) {
                     sounds.play(ui.click_sound());
                     modeler.picker_open = false;
@@ -2944,6 +3149,21 @@ int main(int argc, char** argv) {
             if (modeler.click(p.x, p.y)) { sounds.play(ui.click_sound()); return; }
             modeler.commit_typing();
             if (int r = modeler.row_at(p.x, p.y); r >= 0) { modeler.select(r == modeler.selected ? -1 : r); return; }
+            if (in_view3d(p) && modeler.part_mode && modeler.bolt_mode) {  // a bolt on the part, or one taken off
+                if (int b = modeler_bolt_at(p); b >= 0) {
+                    modeler.remove_part_bolt(b);
+                    sounds.play("sound/Sound16/ratchet/ratchet24.wav");
+                    return;
+                }
+                const SDL_Rect& v = ui.current().view3d;
+                float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
+                gh::Vec3 at;
+                int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny,
+                                        [&](const gh::DrawPart& dp) { return dp.node.empty() || dp.node[0] != '~'; }, nullptr, &at);
+                if (hit >= 0 && modeler.add_part_bolt(at)) sounds.play("sound/Sound16/ratchet/ratchet23.wav");
+                else sounds.play("sound/Sound16/air/air7.wav");
+                return;
+            }
             if (in_view3d(p)) {  // pick a piece in the view
                 const SDL_Rect& v = ui.current().view3d;
                 float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
@@ -4092,6 +4312,13 @@ int main(int argc, char** argv) {
                 draw.fill_rect({s.x - 3, s.y - 3, 6, 6}, on ? SDL_Color{255, 220, 40, 255} : SDL_Color{60, 60, 70, 255});
                 draw.fill_rect({s.x - 2, s.y - 2, 4, 4}, cut ? SDL_Color{240, 120, 40, 255} : SDL_Color{255, 255, 255, 255});
             }
+            if (modeler.part_mode)  // the part's bolts, drawn like the Air Ratchet's
+                for (const auto& b : modeler.part.bolts) {
+                    SDL_FPoint s;
+                    if (!modeler_spot({b[0], b[1], b[2]}, s) || !in_view3d(s)) continue;
+                    draw.fill_rect({s.x - 3, s.y - 3, 6, 6}, {120, 120, 120, 255});
+                    draw.fill_rect({s.x - 2, s.y - 2, 4, 4}, {255, 255, 255, 255});
+                }
             modeler.draw(draw, fonts);
             ui.draw(draw);
             modeler.draw_picker(draw, fonts);

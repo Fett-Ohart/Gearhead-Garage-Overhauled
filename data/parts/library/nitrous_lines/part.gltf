@@ -1,0 +1,117 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Nitrous Lines",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "#nitrolines",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "#nitrolines",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 1392,
+"type": "VEC3",
+"min": [
+-120.26227569580078,
+-20.238933563232422,
+-20.215791702270508
+],
+"max": [
+120.26215362548828,
+20.238079071044922,
+20.214994430541992
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 1392,
+"type": "VEC3",
+"min": [
+-0.9553794264793396,
+-0.9967771172523499,
+-0.9934947490692139
+],
+"max": [
+0.9551529288291931,
+0.9979054927825928,
+0.990928053855896
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 1392,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 16704,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 16704,
+"byteLength": 16704,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 33408,
+"byteLength": 11136,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Rubber",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.62,
+0.09,
+0.07,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 44544
+}
+]
+}

@@ -1,0 +1,51 @@
+{
+ "format": 1,
+ "id": "rear_bumper",
+ "name": "Rear Bumper",
+ "tab": "body",
+ "price": [
+  10.0,
+  58.0
+ ],
+ "aftermarket": false,
+ "fits": "car",
+ "spot": "bumper_r",
+ "size": [
+  3.432,
+  4.8,
+  112.906
+ ],
+ "scale": "fit",
+ "mesh": "$rbumper",
+ "id_hint": 163,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   1.7675,
+   -0.4,
+   -39.8941
+  ],
+  [
+   1.7675,
+   -0.4,
+   -13.8941
+  ],
+  [
+   1.7675,
+   -0.4,
+   14.1059
+  ],
+  [
+   1.7675,
+   -0.4,
+   40.1059
+  ]
+ ]
+}

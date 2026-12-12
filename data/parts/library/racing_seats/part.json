@@ -1,0 +1,55 @@
+{
+ "format": 1,
+ "id": "racing_seats",
+ "name": "Racing Seats",
+ "tab": "body",
+ "price": [
+  24.0,
+  252.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "seats_front",
+ "size": [
+  34.681,
+  34.421,
+  79.0
+ ],
+ "scale": "fit",
+ "mesh": "$rseats",
+ "id_hint": 172,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [
+  "Left Door"
+ ],
+ "swaps": [
+  "Front Seats"
+ ],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -14.84,
+   -15.611,
+   -36.5001
+  ],
+  [
+   10.16,
+   -15.611,
+   -21.5001
+  ],
+  [
+   -14.84,
+   -15.611,
+   21.4999
+  ],
+  [
+   10.16,
+   -15.611,
+   36.4999
+  ]
+ ]
+}

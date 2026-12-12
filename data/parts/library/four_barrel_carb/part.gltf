@@ -1,0 +1,271 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "4-Barrel Carb",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "#carb4",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "#carb4",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC3",
+"min": [
+-9.900699615478516,
+-2.06524658203125,
+-6.75151252746582
+],
+"max": [
+8.599895477294922,
+1.4656206369400024,
+6.75248908996582
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC3",
+"min": [
+-0.9983623027801514,
+-0.9999962449073792,
+-0.9983716607093811
+],
+"max": [
+0.9983623027801514,
+0.9999962449073792,
+0.9983716607093811
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 960,
+"type": "VEC3",
+"min": [
+-5.750400543212891,
+1.4656206369400024,
+-4.49951171875
+],
+"max": [
+4.449596405029297,
+2.0656208992004395,
+4.50048828125
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 960,
+"type": "VEC3",
+"min": [
+-0.8925612568855286,
+-0.8316060304641724,
+-0.8925612568855286
+],
+"max": [
+0.8925612568855286,
+1.0,
+0.8925612568855286
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 960,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 540,
+"type": "VEC3",
+"min": [
+8.32094955444336,
+0.1494365781545639,
+-3.109926700592041
+],
+"max": [
+9.899890899658203,
+0.720070481300354,
+3.110902786254883
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 540,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.9788587689399719,
+-0.9298065900802612
+],
+"max": [
+1.0,
+0.9788587689399719,
+0.9298065900802612
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 540,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 43200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 43200,
+"byteLength": 43200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 86400,
+"byteLength": 28800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 115200,
+"byteLength": 11520,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 126720,
+"byteLength": 11520,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 138240,
+"byteLength": 7680,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 145920,
+"byteLength": 6480,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 152400,
+"byteLength": 6480,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 158880,
+"byteLength": 4320,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Alu",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.78,
+0.8,
+0.82,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Dark",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.17,
+0.18,
+0.19,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 163200
+}
+]
+}

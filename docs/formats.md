@@ -72,3 +72,62 @@ in the repo by tools/parts/make_kit.py (one spec_<car>.py per car); build_assets
   Material "Rubber" is drawn matte. Kit records may also name the car's own unused meshes (Mustang: $nitro, $Nithose).
 - Used only while settings.updated() (set_parts_kit). The Car Editor and Model Creator always load without it.
   Saved cars carry "kit": true once the stock kit parts were fitted, so old saves get them once, at condition 3.
+
+## Player overlay (custom/parts/cars/<car>/, Enhanced only)
+
+The player's own parts for any vehicle (official or their own), in `<userdata>/custom/parts/cars/<car>/`, same files
+and format as a kit (`parts.json` + `parts.gltf`/`.bin` + `texNN.png`), plus `"removed": [ids]`. Merged AFTER the
+shipped kit (load_cardef / load_model while the kit switch and the overlay pack are on): an overlay part with the id
+of a shipped kit part replaces it (record and mesh, by node name); `removed` hides shipped kit parts (and their
+meshes); patches are OR'd in like the kit's; official car.json parts are never replaced or hidden. The overlay holds
+only the player's additions and changes. Written by the Model Creator's Fit to Cars; the Car Editor's kit-part
+editing writes the same file. One API in `src/kit.h`:
+
+| Call | What |
+| --- | --- |
+| `load_shipped_kit(pack, car, KitDoc&)` / `load_overlay(custom, car, KitDoc&)` | read one kit file |
+| `merge_kit(def, kit)` / `merge_overlay(def, overlay)` | merge into a CarDef (kit first, then overlay) |
+| `load_merged_cardef(pack, custom*, car, def, err)` | official + kit + overlay whatever the switches say |
+| `set_overlay_pack(&custom)` / `overlay_pack()` | the game's Enhanced switch (nullptr in Original) |
+| `apply_overlay(custom, car, def)`, `add_overlay_meshes(pack, custom, gltf_rel, model, kit_first)` | used by load_cardef / load_model |
+| `open_overlay(custom_root, car, PlayerOverlay&)` | the overlay to edit: KitDoc + every mesh (car space) |
+| `overlay_put(o, part, meshes, patches)` | add, or replace by id (a shipped kit id replaces the kit part) |
+| `overlay_remove(o, id)` / `overlay_restore(o, id)` | drop an overlay part / hide or un-hide a shipped kit part |
+| `save_overlay(custom_root, o, err)` | write it (empty overlay: files deleted), refresh the custom MANIFEST |
+
+## Parts library (parts/library/<id>/, custom/partlib/<id>/, Enhanced only)
+
+Parts made once and fitted to many vehicles. Official: `<pack>/parts/library/<id>/` (built from data/parts/library by
+build_assets.py; tools/parts/make_library.py makes it from the 5 kits, one entry per part type). The player's:
+`<userdata>/custom/partlib/<id>/` (Model Creator part mode). Each holds `part.gltf`/`.bin` (+ pictures), the mesh in
+PART SPACE: origin = the middle of its mount spot, car axes (x to the back, y up, z to the right, 64 units = 1 m), and
+`part.json`:
+`{"format": 1, "id", "name", "tab": "engine|body|running_gear", "price": [min, max], "aftermarket", "fits":
+"car|bike|both", "spot", "size": [x, y, z] (the spot size it was made for), "scale": "uniform|fit", "mesh" (node
+name), "id_hint", "universal", "special", "swaps", "needs", "blocked_by", "off_first", "covers", "bolts": [[x, y, z]]
+(part space), "from", "model" (player parts: the Model Creator pieces)}`.
+Rules name ROLES (part names; `"A|B"` = the first found): `needs` -> attach deps (missing = can't fit), `off_first`
+-> remove deps, `covers` -> patches making those parts wait for this one, `swaps` -> a shared mutex bit + stands_for,
+`blocked_by` -> a shared mutex bit. Roles match by words (`role_words`: case, plurals, rear = back, muffler = exhaust,
+flatbed = trunk, any "... block" = Engine Block).
+
+Fitting (`fit_part` in src/partlib.h): kind check (`fits` against the vehicle's kind), the spot must exist, mesh and
+bolts are moved by the spot (mirror z, scale = spot size / part size per axis or their geometric mean, turn by `rot`,
+move to `pos`), roles -> the vehicle's ids, id = `id_hint` if free else the region's kit range (engine 60-99, body
+160-199, running gear 1060-1099; 180-189 / 1080-1089 only for universal accessories), new mutex bits where a swapped
+part has none. A part with the same name as a kit or overlay part takes its id and node (replaces it); an official
+part of the same name stops it. `fit_to_vehicles` fits one part to many vehicles and saves each overlay.
+
+## Mount spots (parts/cars/<car>/mounts.json)
+
+`{"car", "kind": "car|bike", "spots": [{"name", "pos": [x, y, z] (middle, car space), "rot": [x, y, z] (degrees,
+applied x then y then z), "size": [x, y, z] (size reference), "mirror", "from"}]}`. Official ones for all 14 cars
+from make_library.py: kit cars take the box of the kit part on each spot (exact) and wheels/exhausts/hood/trunk/roof
+from their nodes; other cars a guess carried over from a kit car through an anchor (`parts/library/spots.json`:
+anchor + place inside it). The player's own (any vehicle) in `<userdata>/custom/parts/cars/<car>/mounts.json` win.
+A vehicle without one gets the same guess at load (`guess_mounts`). No spot = it can't take a part needing it.
+Car spot names: radiator, battery, engine, carb, fuel_pump, water_pump, plug_wires, headers, hood, hood_top, roof,
+cab_roof, mirror, dash, seats_front, seats_back, trunk, trunk_lid, trunk_floor, antenna, windshield_f/r, headlights,
+taillights, bumper_f/r, hitch, bed, light_bar, fuel_tank, side_pipes, nitrous_lines, suspension, exhaust_l/r,
+wheel_fl/fr/bl/br. Bikes (kind "bike", their own spots, filled in by the bike work): wheel_f, wheel_r, tank,
+handlebars, seat, fork, swingarm, exhaust.

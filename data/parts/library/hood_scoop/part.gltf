@@ -1,0 +1,284 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Hood Scoop",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$hoodscoop",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$hoodscoop",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 420,
+"type": "VEC3",
+"min": [
+-13.824999809265137,
+-4.114582538604736,
+-9.364055633544922
+],
+"max": [
+14.175000190734863,
+4.448411464691162,
+9.635944366455078
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 420,
+"type": "VEC3",
+"min": [
+-0.5091650485992432,
+-0.9879782795906067,
+-0.9905661940574646
+],
+"max": [
+0.3505222201347351,
+-0.12953132390975952,
+0.9905863404273987
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 420,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 15,
+"type": "VEC3",
+"min": [
+-13.824999809265137,
+-4.114582538604736,
+-9.364055633544922
+],
+"max": [
+-13.824999809265137,
+-2.425693988800049,
+9.635944366455078
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 15,
+"type": "VEC3",
+"min": [
+1.0,
+0.0,
+0.0
+],
+"max": [
+1.0,
+0.0,
+0.0
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 15,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 360,
+"type": "VEC3",
+"min": [
+-14.17499828338623,
+-4.447453022003174,
+-9.65560245513916
+],
+"max": [
+-13.475001335144043,
+-2.0930428504943848,
+9.655972480773926
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 360,
+"type": "VEC3",
+"min": [
+-0.9986865520477295,
+-0.9788720607757568,
+-0.8412142992019653
+],
+"max": [
+0.9982090592384338,
+0.9788722991943359,
+0.9659385681152344
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 360,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 5040,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 5040,
+"byteLength": 5040,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 10080,
+"byteLength": 3360,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 13440,
+"byteLength": 180,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 13620,
+"byteLength": 180,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 13800,
+"byteLength": 120,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 13920,
+"byteLength": 4320,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 18240,
+"byteLength": 4320,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 22560,
+"byteLength": 2880,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "MultiMatPaint",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+0.99,
+0.17,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 25440
+}
+]
+}

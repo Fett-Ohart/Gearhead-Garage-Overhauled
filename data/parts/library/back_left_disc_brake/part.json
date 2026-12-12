@@ -1,0 +1,45 @@
+{
+ "format": 1,
+ "id": "back_left_disc_brake",
+ "name": "Back Left Disc Brake",
+ "tab": "running_gear",
+ "price": [
+  20.0,
+  215.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "wheel_bl",
+ "size": [
+  49.017,
+  49.017,
+  19.395
+ ],
+ "scale": "uniform",
+ "mesh": "^bldisc",
+ "id_hint": 1070,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [
+  "Back Left Wheel"
+ ],
+ "swaps": [
+  "Back Left Brake"
+ ],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   10.5599,
+   0.2348,
+   -0.5972
+  ],
+  [
+   8.2282,
+   6.6225,
+   -0.5972
+  ]
+ ]
+}

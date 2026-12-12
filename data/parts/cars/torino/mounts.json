@@ -1,0 +1,787 @@
+{
+ "car": "torino",
+ "kind": "car",
+ "about": "Mount spots (tools/parts/make_library.py): pos = middle, size = box, rot = degrees about x, y, z; kit = the box of the kit part there, node = a node of the car, guess = carried over from a kit car",
+ "spots": [
+  {
+   "name": "antenna",
+   "pos": [
+    172.0,
+    57.299,
+    33.386
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    3.8,
+    65.85,
+    3.8
+   ],
+   "mirror": false,
+   "from": "kit CB Antenna"
+  },
+  {
+   "name": "battery",
+   "pos": [
+    -115.293,
+    -11.507,
+    -31.319
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    47.014,
+    17.204,
+    37.015
+   ],
+   "mirror": false,
+   "from": "kit Battery"
+  },
+  {
+   "name": "bed",
+   "pos": [
+    159.382,
+    33.981,
+    -0.666
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.151,
+    15.768,
+    126.916
+   ],
+   "mirror": false,
+   "from": "guess from f150 by trunk"
+  },
+  {
+   "name": "bumper_f",
+   "pos": [
+    -142.079,
+    -12.843,
+    -0.499
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    31.09,
+    16.186,
+    134.898
+   ],
+   "mirror": false,
+   "from": "kit Front Bumper"
+  },
+  {
+   "name": "bumper_r",
+   "pos": [
+    205.79,
+    -3.6,
+    -0.721
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    6.665,
+    4.8,
+    130.305
+   ],
+   "mirror": false,
+   "from": "kit Rear Bumper"
+  },
+  {
+   "name": "cab_roof",
+   "pos": [
+    69.431,
+    38.076,
+    -0.499
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    178.134,
+    31.6,
+    119.019
+   ],
+   "mirror": false,
+   "from": "node"
+  },
+  {
+   "name": "carb",
+   "pos": [
+    -72.93,
+    13.571,
+    -0.518
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    18.998,
+    4.434,
+    12.93
+   ],
+   "mirror": false,
+   "from": "kit 4-Barrel Carb"
+  },
+  {
+   "name": "dash",
+   "pos": [
+    -48.485,
+    4.737,
+    33.636
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    69.031,
+    37.068,
+    34.5
+   ],
+   "mirror": false,
+   "from": "kit Steering Wheel"
+  },
+  {
+   "name": "engine",
+   "pos": [
+    -74.248,
+    -0.932,
+    -0.306
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    39.25,
+    23.618,
+    53.304
+   ],
+   "mirror": false,
+   "from": "node"
+  },
+  {
+   "name": "exhaust_l",
+   "pos": [
+    57.375,
+    -14.471,
+    -28.884
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    292.528,
+    30.696,
+    22.058
+   ],
+   "mirror": false,
+   "from": "node"
+  },
+  {
+   "name": "exhaust_r",
+   "pos": [
+    57.375,
+    -14.687,
+    28.616
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    292.528,
+    30.264,
+    22.856
+   ],
+   "mirror": false,
+   "from": "node"
+  },
+  {
+   "name": "fuel_pump",
+   "pos": [
+    -80.13,
+    1.966,
+    -15.028
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    7.06,
+    24.215,
+    19.985
+   ],
+   "mirror": false,
+   "from": "kit Fuel Pump"
+  },
+  {
+   "name": "fuel_tank",
+   "pos": [
+    183.971,
+    -11.322,
+    -0.614
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    47.139,
+    35.844,
+    53.0
+   ],
+   "mirror": false,
+   "from": "kit Fuel Tank"
+  },
+  {
+   "name": "headers",
+   "pos": [
+    -59.46,
+    -16.101,
+    -0.614
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    56.127,
+    34.592,
+    109.207
+   ],
+   "mirror": false,
+   "from": "kit Headers"
+  },
+  {
+   "name": "headlights",
+   "pos": [
+    -146.018,
+    4.5,
+    -0.6
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    4.461,
+    13.454,
+    118.454
+   ],
+   "mirror": false,
+   "from": "kit Headlights"
+  },
+  {
+   "name": "hitch",
+   "pos": [
+    203.4,
+    -18.646,
+    -0.614
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    27.8,
+    8.9,
+    66.0
+   ],
+   "mirror": false,
+   "from": "kit Tow Hitch"
+  },
+  {
+   "name": "hood",
+   "pos": [
+    -86.23,
+    20.819,
+    -0.499
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    112.33,
+    10.847,
+    82.776
+   ],
+   "mirror": false,
+   "from": "node"
+  },
+  {
+   "name": "hood_top",
+   "pos": [
+    -91.175,
+    26.864,
+    -0.749
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    30.35,
+    8.786,
+    19.311
+   ],
+   "mirror": false,
+   "from": "kit Hood Scoop"
+  },
+  {
+   "name": "light_bar",
+   "pos": [
+    159.185,
+    43.314,
+    -0.653
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.545,
+    3.701,
+    69.51
+   ],
+   "mirror": false,
+   "from": "guess from f150 by trunk"
+  },
+  {
+   "name": "mirror",
+   "pos": [
+    16.241,
+    40.658,
+    -0.69
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    6.751,
+    17.377,
+    10.712
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by roof"
+  },
+  {
+   "name": "nitrous_lines",
+   "pos": [
+    51.885,
+    -5.727,
+    21.316
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    240.524,
+    40.477,
+    40.431
+   ],
+   "mirror": false,
+   "from": "kit Nitrous Lines"
+  },
+  {
+   "name": "plug_wires",
+   "pos": [
+    -68.865,
+    7.991,
+    -0.39
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    37.647,
+    14.57,
+    62.278
+   ],
+   "mirror": false,
+   "from": "kit Spark Plug Wires"
+  },
+  {
+   "name": "radiator",
+   "pos": [
+    -104.95,
+    -2.157,
+    -0.614
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    30.099,
+    39.188,
+    58.4
+   ],
+   "mirror": false,
+   "from": "kit Radiator"
+  },
+  {
+   "name": "roof",
+   "pos": [
+    60.0,
+    53.205,
+    -0.614
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    85.253,
+    7.602,
+    71.6
+   ],
+   "mirror": false,
+   "from": "kit Roof Rack"
+  },
+  {
+   "name": "seats_back",
+   "pos": [
+    89.477,
+    -7.635,
+    -0.661
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    42.594,
+    34.081,
+    91.934
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "seats_front",
+   "pos": [
+    20.395,
+    3.209,
+    -0.614
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    34.789,
+    49.581,
+    80.0
+   ],
+   "mirror": false,
+   "from": "kit Racing Seats"
+  },
+  {
+   "name": "side_pipes",
+   "pos": [
+    26.74,
+    -31.627,
+    -0.614
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    128.519,
+    6.863,
+    121.2
+   ],
+   "mirror": false,
+   "from": "kit Side Pipes"
+  },
+  {
+   "name": "suspension",
+   "pos": [
+    117.155,
+    -14.367,
+    -0.997
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    9.591,
+    28.645,
+    95.698
+   ],
+   "mirror": false,
+   "from": "guess from f150 by car"
+  },
+  {
+   "name": "taillights",
+   "pos": [
+    206.036,
+    5.0,
+    -0.5
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    1.64,
+    10.0,
+    130.6
+   ],
+   "mirror": false,
+   "from": "kit Tail Lights"
+  },
+  {
+   "name": "trunk",
+   "pos": [
+    181.125,
+    18.973,
+    -0.499
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    51.842,
+    17.119,
+    127.94
+   ],
+   "mirror": false,
+   "from": "node"
+  },
+  {
+   "name": "trunk_floor",
+   "pos": [
+    172.0,
+    -15.2,
+    28.086
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    8.7,
+    9.15,
+    25.4
+   ],
+   "mirror": false,
+   "from": "kit Nitrous Bottle"
+  },
+  {
+   "name": "trunk_lid",
+   "pos": [
+    192.75,
+    25.27,
+    -0.614
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    12.5,
+    10.46,
+    104.8
+   ],
+   "mirror": false,
+   "from": "kit Rear Spoiler"
+  },
+  {
+   "name": "water_pump",
+   "pos": [
+    -94.184,
+    -4.338,
+    -18.306
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    6.6,
+    10.487,
+    10.4
+   ],
+   "mirror": false,
+   "from": "kit Water Pump"
+  },
+  {
+   "name": "wheel_bl",
+   "pos": [
+    122.204,
+    -22.273,
+    -56.53
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    48.651,
+    48.651,
+    13.922
+   ],
+   "mirror": false,
+   "from": "node"
+  },
+  {
+   "name": "wheel_br",
+   "pos": [
+    122.204,
+    -22.273,
+    55.506
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    48.651,
+    48.651,
+    13.922
+   ],
+   "mirror": false,
+   "from": "node"
+  },
+  {
+   "name": "wheel_fl",
+   "pos": [
+    -80.575,
+    -22.273,
+    -56.536
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    48.651,
+    48.651,
+    13.922
+   ],
+   "mirror": false,
+   "from": "node"
+  },
+  {
+   "name": "wheel_fr",
+   "pos": [
+    -80.575,
+    -22.273,
+    55.309
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    48.651,
+    48.651,
+    13.922
+   ],
+   "mirror": false,
+   "from": "node"
+  },
+  {
+   "name": "windshield_f",
+   "pos": [
+    -12.167,
+    36.145,
+    -0.499
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    55.135,
+    25.766,
+    113.397
+   ],
+   "mirror": false,
+   "from": "kit Front Windshield Tinted"
+  },
+  {
+   "name": "windshield_r",
+   "pos": [
+    128.366,
+    38.843,
+    -0.499
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    31.648,
+    17.812,
+    98.224
+   ],
+   "mirror": false,
+   "from": "kit Back Windshield Tinted"
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+{
+ "format": 1,
+ "id": "front_right_brake",
+ "name": "Front Right Brake",
+ "tab": "running_gear",
+ "price": [
+  15.0,
+  68.0
+ ],
+ "aftermarket": false,
+ "fits": "car",
+ "spot": "wheel_fr",
+ "size": [
+  47.642,
+  47.642,
+  18.856
+ ],
+ "scale": "uniform",
+ "mesh": "^frbrake",
+ "id_hint": 1061,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [
+  "Front Right Wheel"
+ ],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   10.4269,
+   0.235,
+   0.3275
+  ],
+  [
+   8.0952,
+   6.6227,
+   0.3275
+  ]
+ ]
+}

@@ -1,0 +1,53 @@
+{
+ "format": 1,
+ "id": "chrome_front_bumper",
+ "name": "Chrome Front Bumper",
+ "tab": "body",
+ "price": [
+  16.0,
+  92.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "bumper_f",
+ "size": [
+  34.521,
+  7.585,
+  125.066
+ ],
+ "scale": "fit",
+ "mesh": "$cbumperf",
+ "id_hint": 173,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [],
+ "swaps": [
+  "Front Bumper"
+ ],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -14.6791,
+   0.135,
+   -36.1791
+  ],
+  [
+   -16.9524,
+   0.135,
+   -12.1791
+  ],
+  [
+   -16.9863,
+   0.135,
+   11.8209
+  ],
+  [
+   -14.7131,
+   0.135,
+   35.8209
+  ]
+ ]
+}

@@ -138,7 +138,8 @@ def main():
     out = sys.argv[3] if len(sys.argv) > 3 else os.path.join(HERE, '..', '..', 'data', 'parts', 'cars', car)
     out = os.path.abspath(out)
     os.makedirs(out, exist_ok=True)
-    for f in os.listdir(out): os.remove(os.path.join(out, f))
+    for f in os.listdir(out):
+        if f != 'mounts.json': os.remove(os.path.join(out, f))   # mount spots: tools/parts/make_library.py
     ctx = Ctx(assets, car, out)
     spec_path = os.path.join(HERE, f'spec_{car}.py')
     spec = importlib.util.spec_from_file_location('spec', spec_path); mod = importlib.util.module_from_spec(spec)

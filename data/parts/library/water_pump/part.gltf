@@ -1,0 +1,207 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Water Pump",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "#waterpump",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "#waterpump",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 900,
+"type": "VEC3",
+"min": [
+-2.9000473022460938,
+-5.2437615394592285,
+-5.1996870040893555
+],
+"max": [
+3.299957275390625,
+5.243071556091309,
+5.200313568115234
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 900,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.9954994320869446,
+-0.9988535046577454
+],
+"max": [
+1.0,
+0.9954994320869446,
+0.9988535046577454
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 900,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 1200,
+"type": "VEC3",
+"min": [
+-3.300048828125,
+-4.303999423980713,
+-4.399685859680176
+],
+"max": [
+-2.300048828125,
+4.495999813079834,
+4.400313377380371
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 1200,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.998591959476471,
+-0.998591959476471
+],
+"max": [
+1.0,
+0.998591959476471,
+0.998591959476471
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 1200,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 10800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 10800,
+"byteLength": 10800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 21600,
+"byteLength": 7200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 28800,
+"byteLength": 14400,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 43200,
+"byteLength": 14400,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 57600,
+"byteLength": 9600,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Iron",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_iron.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 67200
+}
+]
+}

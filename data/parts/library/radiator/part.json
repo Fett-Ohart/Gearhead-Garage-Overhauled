@@ -1,0 +1,53 @@
+{
+ "format": 1,
+ "id": "radiator",
+ "name": "Radiator",
+ "tab": "engine",
+ "price": [
+  13.0,
+  128.0
+ ],
+ "aftermarket": false,
+ "fits": "car",
+ "spot": "radiator",
+ "size": [
+  22.092,
+  32.476,
+  58.9
+ ],
+ "scale": "fit",
+ "mesh": "#radiator",
+ "id_hint": 60,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [
+  "Cooling Fan"
+ ],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -8.246,
+   14.238,
+   -28.4501
+  ],
+  [
+   -8.246,
+   14.238,
+   28.4499
+  ],
+  [
+   -8.246,
+   -14.6381,
+   -28.4501
+  ],
+  [
+   -8.246,
+   -14.6381,
+   28.4499
+  ]
+ ]
+}

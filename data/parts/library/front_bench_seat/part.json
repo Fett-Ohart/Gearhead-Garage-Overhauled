@@ -1,0 +1,53 @@
+{
+ "format": 1,
+ "id": "front_bench_seat",
+ "name": "Front Seat",
+ "tab": "body",
+ "price": [
+  15.0,
+  158.0
+ ],
+ "aftermarket": false,
+ "fits": "car",
+ "spot": "seats_front",
+ "size": [
+  29.973,
+  35.773,
+  84.0
+ ],
+ "scale": "fit",
+ "mesh": "$fseats",
+ "id_hint": 164,
+ "universal": false,
+ "special": 0,
+ "from": "f150 kit",
+ "needs": [],
+ "off_first": [
+  "Left Door"
+ ],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -13.387,
+   -16.3869,
+   -38.0004
+  ],
+  [
+   -13.387,
+   -16.3869,
+   37.9996
+  ],
+  [
+   8.413,
+   -16.3869,
+   -38.0004
+  ],
+  [
+   8.413,
+   -16.3869,
+   37.9996
+  ]
+ ]
+}

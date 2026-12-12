@@ -132,6 +132,10 @@ def main():
     if os.path.isdir(kits):
         shutil.copytree(kits, os.path.join(out, 'parts', 'cars'))
         print('  ' + ', '.join(sorted(os.listdir(kits))))
+    lib = os.path.join(ROOT, 'data', 'parts', 'library')   # the official parts library (tools/parts/make_library.py)
+    if os.path.isdir(lib):
+        shutil.copytree(lib, os.path.join(out, 'parts', 'library'))
+        print(f'  library: {len([d for d in os.listdir(lib) if os.path.isdir(os.path.join(lib, d))])} parts')
 
     step('Enhanced look of the official cars')
     if a.gh_remodel:

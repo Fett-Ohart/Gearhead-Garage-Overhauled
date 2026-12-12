@@ -16,6 +16,7 @@
 #include "import.h"
 #include "math3d.h"
 #include "model.h"
+#include "partlib.h"
 
 namespace gh {
 
@@ -112,6 +113,8 @@ ModelDoc doc_for_trim(const ModelDoc& doc, int trim);
 
 // An official car as pieces to remodel: one mesh piece per part of its model, with its own pictures.
 bool model_from_car(const AssetPack& pack, const std::string& folder, ModelDoc& out, std::string& error, bool upscaled);
+// A library part's mesh (part space) as original pieces to change (part mode).
+ModelDoc doc_from_mesh(const Model& m, const std::string& name);
 // The pictures of a remodel (after reading the model file).
 void load_model_images(const AssetPack& pack, ModelDoc& doc, bool upscaled);
 // Writes a remodel as the car's Enhanced model: <custom_root>/hd/cars/<car>/<car>.gltf (+ .bin, pictures, car.json
@@ -251,12 +254,12 @@ public:
     void commit_typing();
 
     // The list over the screen: saved models, ready parts or blueprint pictures.
-    enum class Pick { models, parts, blueprints };
+    enum class Pick { models, parts, blueprints, library, vehicles };
     Pick pick = Pick::models;
     bool picker_open = false;
     std::vector<std::string> picker_files;
     std::string blueprint_dir;  // shown when there are no pictures yet
-    int picker_at(float x, float y) const;  // index, -1 none, -2 Close
+    int picker_at(float x, float y) const;  // index, -1 none, -2 Close, -3 Fit (vehicles)
     int picker_scroll = 0;  // first row shown
     int picker_rows() const { return (kPicker.h - kHeaderH - 30) / kRowH; }
     void picker_scroll_by(int rows);
@@ -264,10 +267,32 @@ public:
     void draw(Draw2D& d, const Fonts& f) const;
     void draw_picker(Draw2D& d, const Fonts& f) const;
 
+    // Part mode (Enhanced parts library): the pieces make ONE part for the library, built around the middle of the
+    // mount spot it attaches to (the origin), inside the spot's size box. The fields panel shows the part's setup
+    // (SETUP) or the chosen piece (PIECE). Saved to the player's library (<userdata>/custom/partlib/<id>/), fitted to
+    // many vehicles from the Fit picker (main.cpp: fit_to_vehicles into each vehicle's overlay).
+    bool part_mode = false;
+    bool part_setup = true;                   // the panel shows the part's setup, not the chosen piece
+    LibPart part;                             // name = doc.name; official: opened from the pack (saved as a copy)
+    std::map<std::string, Vec3> spot_sizes;   // a size reference for each spot (an official car's), drawn as a box
+    bool bolt_mode = false;                   // clicks on the part in the 3D view add bolts, on a bolt take it off
+    void start_part(const LibPart& p, ModelDoc d);  // into part mode with this part (d: its pieces, part space)
+    void new_part();                          // a fresh part: one box at the spot's middle
+    void leave_part_mode();
+    void set_spot(const std::string& spot);   // also takes the spot's size reference
+    bool add_part_bolt(Vec3 at);              // false at 32
+    void remove_part_bolt(int i);
+    Vec3 spot_size() const;                   // the size box shown (part.size)
+    // Saves the part to <custom_root>/partlib/<id>/ (an official part or a new one gets a new id). error: why not.
+    bool save_to_library(const std::string& custom_root, std::string& error);
+    // The Fit picker (pick == vehicles): ticked rows, a note per row, FIT button (picker_at -3).
+    std::vector<bool> picker_ticked;
+    std::vector<std::string> picker_notes;
+
     static const std::vector<std::array<float, 3>>& palette();
 
 private:
-    enum class Field { none, model_name, piece_name, number, part_name, trim_name };
+    enum class Field { none, model_name, piece_name, number, part_name, trim_name, cost_min, cost_max, swaps, needs, blocked, off_first, covers };
     int num_row_ = 0, num_axis_ = 0;
     void sync_partner(int i);   // copies piece i, mirrored, onto its other-side piece when Link Sides is on
     void snap_piece(int i, int axis);
