@@ -980,11 +980,14 @@ int main(int argc, char** argv) {
     // Decals: the packs on sale, and buying one (adds its copies to the mechanic's stickers).
     const std::vector<gh::DecalDef> decal_defs = gh::load_decals(pack);
     std::vector<gh::DecalDef> decal_sale;  // what the catalog sells this mechanic (refreshed by sale_refresh)
+    std::vector<std::string> seen_unlocks;  // NEW-tagged stickers shown on the open catalog pages
     auto sale_refresh = [&]() {
         gh::Mechanic* m = mech();
         decal_sale = gh::decals_on_sale(decal_defs, m ? m->unlocks : std::vector<std::string>{}, settings.updated());
     };
     auto decal_spreads = [&]() { sale_refresh(); return std::max(1, int((decal_sale.size() + 2 * gh::Catalog::kRowsPerPage - 1) / (2 * gh::Catalog::kRowsPerPage))); };
+    // Enhanced: section bookmarks hanging from the bottom of the decal pages.
+    auto bookmark_rect = [&](int i) { return SDL_FRect{41 + float(i) * 62, 451, 60, 20}; };
     auto decal_at = [&](float x, float y) -> const gh::DecalDef* {
         sale_refresh();
         for (int sl = 0; sl < 2 * gh::Catalog::kRowsPerPage; ++sl) {
@@ -1172,6 +1175,7 @@ int main(int argc, char** argv) {
             if (!j->reward_unlock.empty() &&
                 std::find(m->unlocks.begin(), m->unlocks.end(), j->reward_unlock) == m->unlocks.end()) {
                 m->unlocks.push_back(j->reward_unlock);
+                m->new_unlocks.push_back(j->reward_unlock);
                 for (const auto& d : decal_defs)  // an unlocked decal comes with one free pack
                     if (d.unlock == j->reward_unlock) gh::add_decals(m->decals, d.id, d.copies);
             }
@@ -1757,6 +1761,11 @@ int main(int argc, char** argv) {
     };
     auto act = [&](std::string action) {
         if (action.empty()) return;
+        if (ui.current_name() == "catalog" && !seen_unlocks.empty()) {  // NEW tags go once their page was looked at
+            if (gh::Mechanic* sm = mech())
+                for (const auto& k : seen_unlocks) sm->new_unlocks.erase(std::remove(sm->new_unlocks.begin(), sm->new_unlocks.end(), k), sm->new_unlocks.end());
+            seen_unlocks.clear();
+        }
         if (!ends_with(action, "_go")) sounds.play(click_sound_for(action));  // "_go": a box's Yes, already clicked
         if (action == "auction_car") {  // 0x41453b: asks first
             if (auction_own_car())
@@ -2464,6 +2473,16 @@ int main(int argc, char** argv) {
         if (a.empty() && ui.current_name() == "carlot" && mech() && car_state && in_view3d(p)) {
             dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Car Lot", "Do you want to move this " + car_def.name +
                                       " into your Workshop?", "lot:" + std::to_string(lot_pos));
+        }
+        if (a.empty() && ui.current_name() == "catalog" && catalog.tab == 4 && settings.updated()) {
+            sale_refresh();
+            const auto starts = gh::section_starts(decal_sale);
+            for (int i = 0; i < int(starts.size()); ++i)
+                if (in_rect(bookmark_rect(i), p) && starts[size_t(i)] >= 0) {
+                    catalog.spread = starts[size_t(i)] / (2 * gh::Catalog::kRowsPerPage);
+                    sounds.play("sound/Sound16/catalog/catalog19.wav");
+                    return;
+                }
         }
         if (a.empty() && ui.current_name() == "catalog" && catalog.tab == 4) {
             if (const gh::DecalDef* d = decal_at(p.x, p.y))
@@ -3239,9 +3258,43 @@ int main(int argc, char** argv) {
                 const gh::DecalDef& d = decal_sale[i];
                 draw.draw_fit(d.image, r.x, r.y + 2, 28, 28);
                 fonts.standard.draw(draw, fonts.standard.fit(d.name, int(r.w) - 34), r.x + 34, r.y);
-                fonts.tiny_white.draw(draw, std::to_string(d.copies) + " in a pack", r.x + 34, r.y + 19);
+                std::string pack_line = std::to_string(d.copies) + " in a pack";
+                if (settings.updated()) {  // Enhanced: how many are left, and a NEW tag on fresh unlocks
+                    if (const gh::Mechanic* hm = mech()) {
+                        int have = 0;
+                        for (const auto& o : hm->decals) if (o.id == d.id) have = o.copies;
+                        if (have > 0) pack_line += ", you have " + std::to_string(have);
+                        if (!d.unlock.empty() && std::find(hm->new_unlocks.begin(), hm->new_unlocks.end(), d.unlock) != hm->new_unlocks.end()) {
+                            fonts.tiny_white.draw(draw, "NEW", r.x + 2, r.y + 30);
+                            if (std::find(seen_unlocks.begin(), seen_unlocks.end(), d.unlock) == seen_unlocks.end())
+                                seen_unlocks.push_back(d.unlock);
+                        }
+                    }
+                }
+                fonts.tiny_white.draw(draw, fonts.tiny_white.fit(pack_line, int(r.w) - 34 - 50), r.x + 34, r.y + 19);
                 std::string price = "$" + money(d.price);
                 fonts.standard.draw(draw, price, r.x + r.w - float(fonts.standard.width(price)), r.y + 17);
+            }
+            if (settings.updated()) {
+                const auto starts = gh::section_starts(decal_sale);
+                const int first = catalog.spread * 2 * gh::Catalog::kRowsPerPage;
+                int cur = -1;  // the last section that starts on or before the open pages (the one a bookmark jumps to)
+                for (int i = 0; i < int(starts.size()); ++i)
+                    if (starts[size_t(i)] >= 0 && starts[size_t(i)] < first + 2 * gh::Catalog::kRowsPerPage) cur = i;
+                static const Uint8 tint[4][3] = {{150, 190, 140}, {220, 150, 140}, {225, 210, 140}, {150, 170, 210}};  // the side tabs' pastels
+                for (int i = 0; i < int(starts.size()); ++i) {
+                    SDL_FRect r = bookmark_rect(i);
+                    const bool on = i == cur, empty = starts[size_t(i)] < 0;
+                    if (on) r.h += 4;
+                    const Uint8* c = tint[i % 4];
+                    const float k = empty ? 0.45f : on ? 1.0f : 0.8f;
+                    SDL_SetRenderDrawColor(ren, Uint8(c[0] * k), Uint8(c[1] * k), Uint8(c[2] * k), 255);
+                    SDL_RenderFillRect(ren, &r);
+                    SDL_SetRenderDrawColor(ren, 40, 40, 40, 255);
+                    SDL_RenderRect(ren, &r);
+                    const char* t = gh::decal_sections()[size_t(i)].label;
+                    fonts.tiny_black.draw(draw, t, r.x + (r.w - float(fonts.tiny_black.width(t))) / 2, r.y + 5);
+                }
             }
             std::string pg = std::to_string(catalog.spread + 1) + " / " + std::to_string(decal_spreads());
             fonts.tiny_black.draw(draw, pg, 320 - float(fonts.tiny_black.width(pg)) / 2, 440);

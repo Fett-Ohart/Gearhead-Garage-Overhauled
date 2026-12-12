@@ -2,7 +2,8 @@
 # The Enhanced decal pack (decals/extra): new stickers drawn in the original style, white shapes on black
 # (black = see-through, white takes the chosen paint colour). Writes the pictures, their 4x copies for the
 # upscaled art (hd/), and extra.dpk.json in the converted tagged format (1100 id .. 1105 image; 1106 = unlock
-# key, our own tag: the decal stays out of the catalog until a story job or special customer unlocks it).
+# key, our own tag: the decal stays out of the catalog until a story job or special customer unlocks it;
+# 1107 = catalog section, also ours).
 # Usage: python3 tools/make_decals.py <out dir>   (writes <out>/decals/extra and <out>/hd/decals/extra)
 import json, math, sys, os
 from PIL import Image, ImageDraw, ImageFont
@@ -560,6 +561,213 @@ for img, title, fn in [('snowflake', 'Snowflake', lambda p: p.glyph('❄', DJ, 9
                        ('gift', 'Gift Box', gift), ('holly', 'Holly', holly), ('snowman', 'Snowman', snowman), ('bell', 'Bell', bell), ('ornament', 'Ornament', ornament)]:
     pen = Pen(); fn(pen); pen.save(img); EXTRA2.append((img, title, 'holiday', 1))
 
+
+# ---- More holidays (Halloween, Valentine's, St. Patrick's, Fourth of July, Easter, Thanksgiving, New Year).
+def H(img, title, fn):
+    pen = Pen(); fn(pen); pen.save(img); EXTRA2.append((img, title, 'holiday', 1))
+def star_pts(cx, cy, r1, r2, n=5, rot=-90):
+    return [(cx + (r1 if k % 2 == 0 else r2) * math.cos(math.radians(rot + k * 180 / n)), cy + (r1 if k % 2 == 0 else r2) * math.sin(math.radians(rot + k * 180 / n))) for k in range(2 * n)]
+def heart(p, cx, cy, r, fill=255):
+    p.ell(cx - r * 0.5, cy - r * 0.2, r * 0.55, fill=fill); p.ell(cx + r * 0.5, cy - r * 0.2, r * 0.55, fill=fill)
+    p.poly([(cx - r * 1.03, cy - r * 0.05), (cx + r * 1.03, cy - r * 0.05), (cx, cy + r * 1.05)], fill=fill)
+def heart_leaf(p, cx, cy, size, ang, fill=255):
+    # a heart whose point sits at (cx,cy) and whose lobes face angle ang (degrees): one clover leaf
+    pts = []
+    for i in range(80):
+        t = 2 * math.pi * i / 80
+        hx = 16 * math.sin(t) ** 3; hy = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+        hx, hy = hx / 17, (hy + 17) / 17  # point at 0,0, lobes towards +y
+        a = math.radians(ang - 90); c, s_ = math.cos(a), math.sin(a)
+        pts.append((cx + size * (hx * c - hy * s_), cy + size * (hx * s_ + hy * c)))
+    p.poly(pts, fill=fill)
+def shamrock(p, cx, cy, size, leaves=3, stem=True, fill=255):
+    angs = (-90, 30, 150) if leaves == 3 else (-45, 45, 135, 225)
+    for a in angs: heart_leaf(p, cx, cy, size, a, fill=fill)
+    if stem: p.curve((cx, cy), (cx + size * 0.2, cy + size * 0.8), (cx + size * 0.5, cy + size * 1.2), (cx + size * 0.8, cy + size * 1.6), max(2, size * 0.18), fill=fill)
+# Halloween
+def pumpkin(p):
+    for dx, rx in ((-22, 22), (22, 22), (0, 24)): p.ell(50 + dx, 58, rx, 34)
+    p.rect(45, 14, 55, 28, r=2); p.line([(55, 18), (66, 10)], 4)
+    for sgn in (1, -1): p.poly([(50 + sgn * 8, 50), (50 + sgn * 24, 50), (50 + sgn * 16, 38)], fill=0)
+    p.poly([(28, 66), (36, 72), (42, 66), (50, 74), (58, 66), (64, 72), (72, 66), (66, 80), (34, 80)], fill=0)
+H('pumpkin', 'Pumpkin', pumpkin)
+def witch_hat(p):
+    p.ell(50, 80, 46, 10); p.poly([(28, 78), (44, 8), (58, 2), (52, 16), (72, 78)]); p.rect(28, 64, 72, 72, fill=0); p.rect(44, 63, 56, 73); p.rect(47, 66, 53, 70, fill=0)
+H('witch_hat', 'Witch Hat', witch_hat)
+def web(p):
+    for a in range(0, 360, 45): p.line([(50, 50), (50 + 48 * math.cos(math.radians(a)), 50 + 48 * math.sin(math.radians(a)))], 2.2)
+    for r in (12, 22, 32, 42):
+        pts = [(50 + r * math.cos(math.radians(a)), 50 + r * math.sin(math.radians(a))) for a in range(0, 361, 45)]
+        for i in range(len(pts) - 1):
+            mx, my = (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2
+            mx, my = 50 + (mx - 50) * 0.86, 50 + (my - 50) * 0.86
+            p.line(bezier(pts[i], (mx, my), (mx, my), pts[i + 1], 12), 1.8)
+H('spider_web', 'Spider Web', web)
+def tombstone(p):
+    p.blob([(16, 92), (16, 30), (30, 8), (50, 8), (70, 8), (84, 30), (84, 92)]); p.rect(16, 50, 84, 92); p.rect(6, 88, 94, 98)
+    f = ImageFont.truetype(DJ, int(20 * p.k)); x, y = p.p(50, 44); bb = p.d.textbbox((0, 0), 'RIP', font=f); p.d.text((x - (bb[2] + bb[0]) / 2, y - (bb[3] + bb[1]) / 2), 'RIP', font=f, fill=0)
+H('tombstone', 'Tombstone', tombstone)
+def candy_corn(p):
+    p.blob([(50, 4), (66, 4), (84, 70), (82, 90), (50, 96), (18, 90), (16, 70), (34, 4), (50, 4)])
+    p.rect(10, 34, 90, 40, fill=0); p.rect(10, 64, 90, 70, fill=0)
+H('candy_corn', 'Candy Corn', candy_corn)
+# Valentine's
+def heart_arrow(p):
+    heart(p, 50, 50, 34); p.line([(6, 86), (94, 14)], 4); p.line([(6, 86), (94, 14)], 1.5, fill=0) if False else None
+    p.poly([(94, 14), (80, 16), (90, 26)]); p.poly([(6, 86), (4, 74), (12, 80)]); p.poly([(6, 86), (18, 88), (12, 80)])
+H('heart_arrow', 'Heart and Arrow', heart_arrow)
+def lips(p):
+    p.blob([(4, 50), (20, 26), (38, 24), (50, 34), (62, 24), (80, 26), (96, 50)]); p.blob([(4, 50), (24, 84), (76, 84), (96, 50)])
+    p.rect(4, 48, 96, 52, fill=0) if False else p.line([(10, 51), (50, 56), (90, 51)], 3, fill=0)
+H('lips', 'Lips', lips)
+def love_letter(p):
+    p.rect(6, 22, 94, 82, r=3); p.line([(8, 24), (50, 58), (92, 24)], 4, fill=0); heart(p, 50, 60, 12, fill=0); heart(p, 50, 60, 8)
+H('love_letter', 'Love Letter', love_letter)
+def two_hearts(p): heart(p, 38, 46, 30); heart(p, 64, 58, 26, fill=0); heart(p, 64, 58, 21)
+H('two_hearts', 'Two Hearts', two_hearts)
+def cupid_bow(p):
+    p.arc(70, 50, 44, 120, 240, 6); p.line([(48, 12), (48, 88)], 1.8); p.line([(6, 50), (92, 50)], 3); p.poly([(98, 50), (84, 42), (84, 58)])
+    heart(p, 92, 50, 7)
+    for dy in (-6, 6): p.line([(6, 50), (0, 50 + dy)], 2)
+H('cupid_bow', "Cupid's Bow", cupid_bow)
+# St. Patrick's
+def pot_of_gold(p):
+    p.blob([(16, 44), (8, 70), (24, 96), (50, 96), (76, 96), (92, 70), (84, 44)]); p.rect(10, 38, 90, 48, r=4)
+    for x, y in ((28, 30), (42, 26), (56, 28), (70, 32), (36, 18), (52, 16), (64, 22)): p.ell(x, y, 8, 5); p.ell(x, y, 5, 2.5, fill=0)
+H('pot_of_gold', 'Pot of Gold', pot_of_gold)
+def rainbow(p):
+    for i, r in enumerate((46, 38, 30, 22)): p.arc(50, 76, r, 180, 360, 6)
+    for x in (8, 92): p.ell(x, 80, 12, 8); p.ell(x - 8, 84, 8, 6); p.ell(x + 8, 84, 8, 6)
+H('rainbow', 'Rainbow', rainbow)
+def lep_hat(p):
+    p.ell(50, 84, 46, 10); p.poly([(26, 82), (30, 14), (70, 14), (74, 82)]); p.rect(28, 58, 72, 70, fill=0); p.rect(42, 57, 58, 71); p.rect(46, 60, 54, 68, fill=0)
+    shamrock(p, 50, 38, 7, stem=False, fill=0)
+H('leprechaun_hat', 'Leprechaun Hat', lep_hat)
+def shoe_clover(p): shamrock(p, 50, 42, 22, leaves=4, stem=False); p.curve((50, 42), (50, 70), (56, 84), (64, 96), 4)
+H('lucky_clover', 'Lucky Clover', shoe_clover)
+# Fourth of July
+def firework(p):
+    for a in range(0, 360, 20):
+        r0, r1 = 12, 44 if (a // 20) % 2 == 0 else 34
+        p.line([(50 + r0 * math.cos(math.radians(a)), 50 + r0 * math.sin(math.radians(a))), (50 + r1 * math.cos(math.radians(a)), 50 + r1 * math.sin(math.radians(a)))], 3)
+        p.ell(50 + (r1 + 4) * math.cos(math.radians(a)), 50 + (r1 + 4) * math.sin(math.radians(a)), 2.5)
+    p.ell(50, 50, 6)
+H('firework', 'Firework', firework)
+def uncle_hat(p):
+    p.ell(50, 86, 46, 10); p.poly([(30, 84), (24, 6), (76, 6), (70, 84)]); p.rect(28, 64, 72, 74, fill=0)
+    for x in (34, 50, 66): p.poly(star_pts(x, 69, 5, 2), fill=255)
+    for x in (34, 46, 58): p.rect(x, 10, x + 6, 60, fill=0)
+H('uncle_sam_hat', 'Uncle Sam Hat', uncle_hat)
+def ribbon(p):
+    p.poly([(4, 30), (96, 30), (88, 50), (96, 70), (4, 70), (12, 50)])
+    for i in range(3): p.rect(14, 36 + i * 12, 86, 40 + i * 12, fill=0)
+    p.rect(30, 30, 52, 52); [p.poly(star_pts(x, y, 3.5, 1.4), fill=0) for x in (35, 41, 47) for y in (36, 46)]
+H('stars_stripes', 'Stars and Stripes', ribbon)
+def rocket(p):
+    p.blob([(50, 2), (66, 18), (64, 60), (60, 72), (40, 72), (36, 60), (34, 18), (50, 2)]); p.ell(50, 34, 7, fill=0)
+    for sgn in (1, -1): p.poly([(50 + sgn * 14, 50), (50 + sgn * 28, 78), (50 + sgn * 12, 72)])
+    p.poly([(42, 74), (58, 74), (54, 90), (50, 98), (46, 90)])
+H('rocket', 'Rocket', rocket)
+def torch(p):
+    p.poly([(36, 40), (64, 40), (56, 60), (44, 60)]); p.rect(44, 60, 56, 98); p.rect(32, 36, 68, 42)
+    p.blob([(50, 34), (34, 30), (36, 14), (46, 2), (44, 14), (56, 10), (58, 0), (68, 16), (66, 30), (50, 34)])
+H('liberty_torch', 'Liberty Torch', torch)
+# Easter
+def egg(p):
+    p.blob([(50, 4), (74, 4), (88, 50), (84, 74), (50, 98), (16, 74), (12, 50), (26, 4), (50, 4)])
+    p.line([(14, 50), (26, 42), (38, 50), (50, 42), (62, 50), (74, 42), (86, 50)], 4, fill=0)
+    for x in (30, 50, 70): p.ell(x, 72, 4, fill=0)
+    p.rect(20, 30, 80, 34, fill=0)
+H('painted_egg', 'Painted Egg', egg)
+def basket(p):
+    p.arc(50, 52, 36, 180, 360, 6)
+    for x, rx in ((30, 10), (70, 10), (50, 11)): p.ell(x, 46, rx + 2, 15, fill=0); p.ell(x, 46, rx, 13)
+    p.blob([(8, 54), (14, 92), (50, 96), (86, 92), (92, 54)]); p.rect(6, 52, 94, 60, r=3)
+    for y in (68, 80): p.line([(12, y), (88, y)], 2.5, fill=0)
+    for x in (30, 50, 70): p.line([(x, 62), (x, 92)], 2.5, fill=0)
+H('egg_basket', 'Egg Basket', basket)
+def chick(p):
+    p.ell(50, 64, 30, 28); p.ell(50, 30, 18); p.poly([(64, 28), (80, 32), (64, 36)]); p.ell(54, 26, 3, fill=0)
+    p.poly([(26, 70), (12, 60), (24, 54)]); p.line([(42, 92), (40, 99)], 3); p.line([(58, 92), (60, 99)], 3)
+    p.poly([(28, 50), (36, 40), (44, 48), (52, 40), (60, 48), (68, 40), (74, 50)], fill=0)
+H('chick', 'Chick', chick)
+def tulip(p):
+    p.line([(50, 98), (50, 50)], 4); p.blob([(28, 50), (24, 20), (36, 10), (42, 26), (50, 8), (58, 26), (64, 10), (76, 20), (72, 50), (50, 58), (28, 50)])
+    p.blob([(50, 90), (30, 84), (22, 66), (24, 60), (36, 66), (46, 76), (50, 90)]); p.blob([(50, 82), (66, 70), (78, 58), (76, 64), (72, 80), (60, 86), (50, 82)])
+H('tulip', 'Tulip', tulip)
+def bunny_ears(p):
+    p.rect(14, 76, 86, 86, r=5)
+    for sgn in (1, -1): p.ell(50 + sgn * 16, 42, 11, 34); p.ell(50 + sgn * 16, 44, 5, 26, fill=0)
+H('bunny_ears', 'Bunny Ears', bunny_ears)
+# Thanksgiving
+def turkey(p):
+    for i, a in enumerate(range(200, 341, 20)):
+        r = 46; p.ell(50 + r * 0.8 * math.cos(math.radians(a)), 56 + r * 0.8 * math.sin(math.radians(a)), 10, 14)
+    p.ell(50, 64, 22, 26); p.ell(50, 36, 11); p.ell(54, 34, 2.5, fill=0); p.poly([(58, 38), (66, 40), (58, 42)]); p.ell(60, 46, 3, 5)
+    p.line([(42, 88), (40, 99)], 3); p.line([(58, 88), (60, 99)], 3)
+H('turkey', 'Turkey', turkey)
+def pie(p):
+    p.poly([(4, 60), (96, 60), (84, 86), (16, 86)]); p.blob([(4, 60), (14, 34), (86, 34), (96, 60)])
+    for x in range(16, 90, 14): p.line([(x, 40), (x + 6, 56)], 2.5, fill=0)
+    for x in range(10, 96, 10): p.ell(x, 60, 5)
+H('pie', 'Pie', pie)
+def leaf(p):
+    p.poly([(50, 4), (58, 22), (72, 14), (70, 32), (92, 28), (82, 46), (96, 54), (74, 62), (80, 76), (58, 70), (54, 86), (46, 86), (42, 70), (20, 76), (26, 62), (4, 54), (18, 46), (8, 28), (30, 32), (28, 14), (42, 22)])
+    p.line([(50, 84), (50, 99)], 3); p.line([(50, 84), (50, 18)], 2, fill=0); p.line([(50, 60), (76, 40)], 1.6, fill=0); p.line([(50, 60), (24, 40)], 1.6, fill=0)
+H('autumn_leaf', 'Autumn Leaf', leaf)
+def cornucopia(p):
+    # a curled horn opening to the right, fruit spilling out
+    top = bezier((94, 30), (60, 18), (30, 24), (18, 44), 30) + bezier((18, 44), (12, 54), (4, 58), (2, 52), 10)
+    bot = bezier((4, 58), (14, 66), (24, 64), (32, 60), 10) + bezier((32, 60), (48, 76), (70, 82), (94, 78), 30)
+    p.poly(top + bot)
+    p.ell(94, 54, 10, 26, fill=0); p.ell(92, 54, 7, 22)
+    for k in range(3): p.curve((40 + k * 16, 26 - k * 0 + 2), (36 + k * 16, 40), (40 + k * 16, 60), (46 + k * 16, 72), 2, fill=0)
+    p.ell(84, 82, 9); p.ell(70, 90, 8); p.ell(94, 88, 6); p.line([(84, 73), (87, 66)], 2.5)
+H('cornucopia', 'Cornucopia', cornucopia)
+def acorn(p):
+    p.blob([(50, 96), (26, 80), (22, 50), (26, 44), (50, 44), (74, 44), (78, 50), (74, 80), (50, 96)])
+    p.blob([(14, 46), (16, 24), (50, 16), (84, 24), (86, 46)]); p.rect(14, 40, 86, 48); p.line([(50, 18), (56, 4)], 4)
+    for x in range(22, 82, 10): p.line([(x, 24), (x + 4, 44)], 1.5, fill=0)
+H('acorn', 'Acorn', acorn)
+# New Year
+def party_hat(p):
+    p.poly([(50, 8), (82, 92), (18, 92)]); p.ell(50, 8, 7)
+    for t in (0.4, 0.65): p.line([(50 - 32 * t, 8 + 84 * t + 2), (50 + 32 * t, 8 + 84 * t - 6)], 3, fill=0)
+    p.rect(14, 88, 86, 96, r=3)
+H('party_hat', 'Party Hat', party_hat)
+def glasses(p):
+    for sgn, ang in ((1, 14), (-1, -14)):
+        c, s_ = math.cos(math.radians(ang)), math.sin(math.radians(ang)); cx = 50 + sgn * 18
+        R = lambda x, y: (cx + x * c - y * s_, 50 + x * s_ + y * c)
+        p.poly([R(-12, -40), R(12, -40), R(8, -6), R(-8, -6)]); p.poly([R(-1.5, -6), R(1.5, -6), R(1.5, 30), R(-1.5, 30)]); p.poly([R(-12, 30), R(12, 30), R(12, 34), R(-12, 34)])
+    for x, y in ((50, 8), (44, 2), (57, 3)): p.ell(x, y, 2.4)
+H('champagne', 'Champagne', glasses)
+def clock(p):
+    p.ell(50, 50, 46); p.ell(50, 50, 39, fill=0)
+    for a in range(0, 360, 30): r0 = 32 if a % 90 else 28; p.line([(50 + r0 * math.cos(math.radians(a)), 50 + r0 * math.sin(math.radians(a))), (50 + 36 * math.cos(math.radians(a)), 50 + 36 * math.sin(math.radians(a)))], 3 if a % 90 == 0 else 2)
+    p.line([(50, 50), (50, 16)], 4); p.line([(50, 50), (50, 24)], 6); p.ell(50, 50, 5)
+H('midnight_clock', 'Midnight Clock', clock)
+def confetti(p):
+    import random
+    rnd = random.Random(3)
+    for i in range(34):
+        a = rnd.uniform(0, 2 * math.pi); r = rnd.uniform(6, 46); x, y = 50 + r * math.cos(a), 50 + r * math.sin(a)
+        k = i % 3
+        if k == 0: p.ell(x, y, 3)
+        elif k == 1: p.poly([(x - 4, y - 2), (x + 4, y - 4), (x + 4, y + 2), (x - 4, y + 4)])
+        else: p.poly(star_pts(x, y, 5, 2))
+H('confetti', 'Confetti', confetti)
+def bubbly(p):
+    # champagne bottle with the cork popping
+    c, s_ = math.cos(math.radians(30)), math.sin(math.radians(30))
+    R = lambda x, y: (40 + x * c - y * s_, 62 + x * s_ + y * c)
+    p.poly([R(-13, 36), R(13, 36), R(13, -4), R(5, -18), R(5, -36), R(-5, -36), R(-5, -18), R(-13, -4)])
+    p.poly([R(-13, 6), R(13, 6), R(13, 20), R(-13, 20)], fill=0); p.poly([R(-10, 9), R(10, 9), R(10, 17), R(-10, 17)])
+    p.ell(*R(0, -52), 6, 5)
+    for a in (-60, -30, 0, 30): x, y = R(0, -44); p.line([(x + 12 * math.cos(math.radians(a - 90 + 30)), y + 12 * math.sin(math.radians(a - 90 + 30))), (x + 22 * math.cos(math.radians(a - 90 + 30)), y + 22 * math.sin(math.radians(a - 90 + 30)))], 2.5)
+    for x, y in ((80, 12), (88, 24), (72, 6)): p.ell(x, y, 2.5)
+H('champagne_bottle', 'Champagne Bottle', bubbly)
+
 # The pack: id, name, price, copies, unlock key ("" = on sale from the start).
 PACK = [
     ('pinstripe_scroll', 'Pinstripe Scroll', 15, 4, ''),
@@ -577,12 +785,20 @@ PACK = [
 ] + [(img, name, 10, 5, '') for img, name, section in EMBLEMS] + [
     (img, name, 15 if sec == 'flags' else 10, 10 if sec == 'flags' else 5, '') for img, name, sec, rc in EXTRA2]
 RECOLOUR = {img: rc for img, name, sec, rc in EXTRA2}
+SECTION = {img: ('flags' if sec == 'shapes' else sec) for img, name, sec, rc in EXTRA2}
+SECTION.update({img: sec for img, name, sec in EMBLEMS})
+def section_of(img, unlock):
+    if unlock: return 'unlocked'
+    if img.startswith('speedway_'): return 'numbers'
+    if img in ('pinstripe_scroll', 'pinstripe_double', 'racing_stripes'): return 'stripes'
+    return SECTION[img]
 recs = []
 for k, (img, name, price, copies, unlock) in enumerate(PACK):
     assert img in made, img
     f = [{'tag': 1100, 'value': 6000 + k}, {'tag': 1101, 'value': name}, {'tag': 1102, 'value': float(price)},
          {'tag': 1104, 'value': copies}, {'tag': 1103, 'value': RECOLOUR.get(img, 1)}, {'tag': 1105, 'value': {'image': img + '.png'}}]
     if unlock: f.append({'tag': 1106, 'value': unlock})
+    f.append({'tag': 1107, 'value': section_of(img, unlock)})
     recs.append({'tag': 101, 'value': f})
 json.dump([{'tag': 2, 'value': [{'tag': 0, 'value': 1}] + recs}], open(os.path.join(out, 'extra.dpk.json'), 'w'), indent=1)
 print(len(recs), 'decals')

@@ -80,6 +80,7 @@ struct Mechanic {
     int job_start_time = 0;       // work_time when the job came in (deadline extras)           // the colour last sprayed over the whole job car (Body Paint, whole-car brush)
     std::vector<std::string> paints;  // extra paint colours unlocked by story rewards (ExtraPaint keys)
     std::vector<std::string> unlocks; // other unlocks ("decal:pit_crew", "finish:pearl"), kept for good
+    std::vector<std::string> new_unlocks;  // unlocks not yet seen in the catalog (NEW tag)
     std::vector<std::string> titles;  // titles earned in Chapter 2, newest last (shown on the sign-in screen)
     int own_car_count() const;    // cars the mechanic owns (customers' cars left out)
     std::vector<OwnedCar*> lot_cars();  // own cars waiting in the lot (not on the workshop floor)

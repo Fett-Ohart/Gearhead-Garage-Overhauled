@@ -395,3 +395,38 @@ TEST(decal_extra_pack) {
     auto back = gh::Mechanic::from_json(m.to_json());
     CHECK(back && back->unlocks.size() == 1 && back->unlocks[0] == "decal:pit_crew");
 }
+
+TEST(decal_catalog_sections) {
+    gh::AssetPack p;
+    if (!p.open(GH_DEFAULT_ASSETS)) return;
+    auto all = gh::load_decals(p);
+    auto sale = gh::decals_on_sale(all, {}, true);
+    // sorted by section, then id
+    for (size_t i = 1; i < sale.size(); ++i) {
+        int a = gh::decal_section_index(sale[i - 1].section), b = gh::decal_section_index(sale[i].section);
+        CHECK(a < b || (a == b && sale[i - 1].id < sale[i].id));
+    }
+    auto starts = gh::section_starts(sale);
+    CHECK(starts.size() == gh::decal_sections().size());
+    int last = -1;
+    for (size_t k = 0; k < starts.size(); ++k) {
+        if (starts[k] < 0) continue;
+        CHECK(starts[k] > last);
+        CHECK(gh::decal_section_index(sale[size_t(starts[k])].section) == int(k));
+        last = starts[k];
+    }
+    // every section a player can see without unlocks has a good amount
+    for (size_t k = 0; k < starts.size(); ++k) {
+        if (std::string(gh::decal_sections()[k].key) == "unlocked") continue;
+        int n = 0;
+        for (const auto& d : sale) n += d.section == gh::decal_sections()[k].key;
+        CHECK(n >= 12);
+    }
+    // holiday stickers have no date limit: all on sale
+    int hol = 0;
+    for (const auto& d : sale) hol += d.section == "holiday";
+    CHECK(hol >= 40);
+    // original mode keeps the original packs only, in id order
+    auto orig = gh::decals_on_sale(all, {}, false);
+    for (size_t i = 1; i < orig.size(); ++i) CHECK(orig[i - 1].id < orig[i].id && !orig[i].added);
+}

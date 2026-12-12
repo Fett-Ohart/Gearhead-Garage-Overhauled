@@ -4,6 +4,47 @@
 
 namespace gh {
 
+namespace {
+
+// Where the original game's stickers go in the Enhanced catalog.
+std::string original_section(const std::string& group, const DecalDef& d) {
+    if (group == "flags" || group == "shapes") return "flags";
+    if (group == "numbers") return "numbers";
+    const std::string& n = d.name;
+    auto has = [&](const char* w) { return n.find(w) != std::string::npos; };
+    if (has("Flame") || has("Fire") || has("Burn") || has("Flamish") || has("Flamelets")) {
+        if (n != "Fireskull") return "flames";
+    }
+    if (has("Skull") || has("Fireskull") || has("Reaper") || has("Eagle") || has("Cobra") || has("Banshee") || has("Scorpion") ||
+        has("Cow girl") || has("Spider") || has("Smiley") || has("Phoenix"))
+        return "animals";
+    return "symbols";
+}
+
+}  // namespace
+
+const std::vector<DecalSection>& decal_sections() {
+    static const std::vector<DecalSection> list = {
+        {"animals", "Animals"}, {"symbols", "Symbols"}, {"letters", "Letters"}, {"numbers", "Numbers"}, {"stripes", "Stripes"},
+        {"flames", "Flames"}, {"flags", "Flags"}, {"holiday", "Holiday"}, {"unlocked", "Unlocked"}};
+    return list;
+}
+
+int decal_section_index(const std::string& key) {
+    const auto& l = decal_sections();
+    for (size_t i = 0; i < l.size(); ++i) if (key == l[i].key) return int(i);
+    return int(l.size()) - 1;
+}
+
+std::vector<int> section_starts(const std::vector<DecalDef>& sale) {
+    std::vector<int> out(decal_sections().size(), -1);
+    for (size_t i = 0; i < sale.size(); ++i) {
+        int s = decal_section_index(sale[i].section);
+        if (out[size_t(s)] < 0) out[size_t(s)] = int(i);
+    }
+    return out;
+}
+
 std::vector<DecalDef> load_decals(const AssetPack& pack) {
     std::vector<DecalDef> out;
     for (const auto& group : pack.list("decals")) {
@@ -24,8 +65,10 @@ std::vector<DecalDef> load_decals(const AssetPack& pack) {
                     else if (t == 1104 && v.is_number_integer()) d.copies = std::max(1, v.get<int>());
                     else if (t == 1105 && v.is_object() && v.contains("image")) d.image = "decals/" + group + "/" + v["image"].get<std::string>();
                     else if (t == 1106 && v.is_string()) d.unlock = v.get<std::string>();
+                    else if (t == 1107 && v.is_string()) d.section = v.get<std::string>();
                 }
                 d.added = group == "extra";
+                if (d.section.empty()) d.section = original_section(group, d);
                 if (d.id >= 0 && !d.image.empty()) out.push_back(d);
             }
         }
@@ -46,6 +89,11 @@ std::vector<DecalDef> decals_on_sale(const std::vector<DecalDef>& all, const std
         if (!d.unlock.empty() && std::find(unlocks.begin(), unlocks.end(), d.unlock) == unlocks.end()) continue;
         out.push_back(d);
     }
+    if (enhanced)
+        std::stable_sort(out.begin(), out.end(), [](const DecalDef& a, const DecalDef& b) {
+            int sa = decal_section_index(a.section), sb = decal_section_index(b.section);
+            return sa != sb ? sa < sb : a.id < b.id;
+        });
     return out;
 }
 
