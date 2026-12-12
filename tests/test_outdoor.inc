@@ -165,6 +165,18 @@ TEST(buyers_changes_and_saves) {
     const std::string t = gh::buyer_text(ch, "1967 Ford Mustang", "Carb");
     CHECK(t.find("1967 Ford Mustang") != std::string::npos && t.find("Carb") != std::string::npos &&
           t.find("$" + std::to_string(int(std::lround(ch.amount)))) != std::string::npos);
+    CHECK(std::string(gh::buyer_work(ch)) != "None" && std::string(gh::buyer_work(paint)) == "Easy");
+    {  // every change offer fits the card's box in the big letters: the longest words, a long car and part name
+        gh::BuyerOffer lng = ch;
+        for (int k = 0; k < 4; ++k)
+            for (int w = 0; w < 3; ++w) {
+                lng.kind = gh::BuyerKind(k);
+                lng.words = w;
+                lng.amount = 12345;
+                const size_t n = gh::buyer_text(lng, "1970 Plymouth Road Runner", "Front Right Wheel").size() + 14;
+                CHECK(n <= 175);
+            }
+    }
     // a deal survives the save
     gh::BuyerOffer back = gh::BuyerOffer::from_json(ch.to_json());
     CHECK(back.kind == ch.kind && back.change == ch.change && back.part == ch.part && back.car_num == 7 &&

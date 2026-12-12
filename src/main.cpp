@@ -2157,6 +2157,9 @@ int main(int argc, char** argv) {
                 for (const auto* c : pool)
                     if (c->folder == f) ci = c;
             }
+            if (const char* f = std::getenv("GH_AUCTION_CAR"))  // tests: always this car on the block
+                for (const auto* c : pool)
+                    if (c->folder == f) ci = c;
             car_is_workshop = false;
             if (!load_car(ci->folder) || !car_state || car_def.parts.empty()) continue;
             const gh::SkillLevel& lvl = gh::skill_level(m->skill);
@@ -2164,6 +2167,7 @@ int main(int argc, char** argv) {
                 const size_t i = std::min(size_t(&lvl - gh::kSkillLevels.data()) + 1, gh::kSkillLevels.size() - 1);
                 car_state->random_fill(gh::kSkillLevels[i], rnd);
             } else car_state->random_fill(lvl, rnd);
+            if (std::getenv("GH_AUCTION_FULL")) car_state->fill_stock(3);  // tests: every part on
             car_worn = settings.updated() ? gh::worn_for_condition(*car_state) : 0;  // Enhanced: tired cars look it
             if (sale_day == gh::SaleDay::barn) car_worn = 3;
             if (car_worn > 0) {
@@ -2390,6 +2394,8 @@ int main(int argc, char** argv) {
         std::string car_name, part_name;
         bool ok = car_auto(*c, [&](const gh::Auto& a, const gh::CarDef& def) {
             buyer_offer = gh::make_buyer_offer(a, *c, [] { return SDL_randf(); });
+            if (const char* b = std::getenv("GH_BUYER"); b && std::string(b) == "change")  // tests: one who wants a change
+                buyer_offer = gh::make_buyer_offer_with(a, *c, 0.995f, 1, 0, SDL_randf(), 0);
             car_name = def.name;
             if (const gh::PartDef* d = def.part(buyer_offer.part)) part_name = d->name;
         });
@@ -2406,8 +2412,8 @@ int main(int argc, char** argv) {
         const bool change = buyer_offer.change != gh::BuyerChange::none;
         sounds.play("sound/Sound16/job/bepbeep.wav");
         show(gh::Dialog::job("Buyer", gh::buyer_text(buyer_offer, car_name, part_name) +
-                                          (change ? "\n\nDo the work for this offer?" : "\n\nSell it?"),
-                             buyer_offer.face, "", "$" + money(buyer_offer.amount), change ? "buyerchange" : "buyer", {"yes", "no"}));
+                                          (change ? "\n\nDo the work?" : "\n\nSell it?"),
+                             buyer_offer.face, gh::buyer_work(buyer_offer), "$" + money(buyer_offer.amount), change ? "buyerchange" : "buyer", {"yes", "no"}));
     };
     auto buyer_answer = [&](const std::string& purpose, const std::string& button) {
         gh::Mechanic* m = mech();
@@ -3606,9 +3612,16 @@ int main(int argc, char** argv) {
         small_font().draw(draw, line2, x + 14, y + 4 + float(small_font().height()));
     };
     // Show Condition is on: a small key to the colours along the bottom of the 3D view.
-    auto draw_condition_key = [&](const SDL_Rect& v3) {
+    auto draw_condition_key = [&](const SDL_Rect& v3, bool backed = false) {
         static const char* words[4] = {"Worn Out", "Poor", "Good", "Excellent"};
         float x = float(v3.x) + 4, y = float(v3.y + v3.h) - float(small_font().height()) - 4;
+        if (backed) {  // over a busy scene (the auction): on a black strip
+            float w = 4;
+            for (int c = 3; c >= 0; --c) w += 20 + float(small_font().width(words[c]));
+            SDL_SetRenderDrawColor(ren, 0, 0, 0, 200);
+            SDL_FRect strip{float(v3.x), y - 3, w, float(small_font().height()) + 6};
+            SDL_RenderFillRect(ren, &strip);
+        }
         for (int c = 3; c >= 0; --c) {
             const float* col = gh::Workshop::condition_color(c);
             SDL_FRect sw{x, y + 1, 7, 7};
@@ -4493,32 +4506,11 @@ int main(int argc, char** argv) {
                     stage_model = gh::make_stage_dressing(stage_centre, stage_radius, car.max.y - car.min.y, std::max(1, stage_lot), plank, banner);
                     stage_gpu = r3d.upload(stage_model);
                     turntable_gpu = r3d.upload(gh::make_turntable(stage_radius, gh::kTurntableHeight, plank));
-                    // the crowd: heads and shoulders along the bottom of the home view, in front of the stage
+                    // the crowd sits in the painted chairs below the view: one figure per chair, side by side in a row
+                    // drawn on its own and laid over the chairs (gh::kAuctionChairs)
                     std::vector<gh::BidderSpot> spots;
-                    {
-                        const gh::Camera& hc = auction_home_cam;
-                        const gh::Vec3 eye = hc.eye(), f = gh::normalize(hc.target - eye);
-                        const gh::Vec3 sd = gh::normalize(gh::cross(f, {0, 1, 0})), up = gh::cross(sd, f);
-                        const float t = std::tan(hc.fov_y * 0.5f), aspect = float(v3.w) / float(std::max(1, v3.h));
-                        uint32_t h = uint32_t(stage_lot) * 747796405u + 2891336453u;
-                        auto jitter = [&]() { h = h * 1664525u + 1013904223u; return float(h >> 8) / float(1u << 24) - 0.5f; };
-                        const int total = 7;
-                        for (int k = 0; k < total; ++k) {
-                            const bool back = k < 4;  // the four bidders sit at the back, the watchers in front
-                            const int n = back ? 4 : 3, i = back ? k : k - 4;
-                            const float sx = -0.86f + 1.72f * (float(i) + 0.5f) / float(n) + jitter() * (back ? 0.16f : 0.2f);
-                            const float sy = (back ? -0.55f : -0.80f) + jitter() * 0.06f;
-                            const gh::Vec3 ray = f + sd * (sx * t * aspect) + up * (sy * t);  // per unit of depth
-                            float depth = hc.distance * (back ? 0.80f : 0.68f);
-                            if (ray.z < -1e-3f) depth = std::min(depth, (gh::kStageFrontZ + 25 - eye.z) / ray.z);
-                            if (!back) depth -= 40;
-                            const float scale = 0.66f + jitter() * 0.08f;
-                            gh::Vec3 headtop = eye + ray * depth;
-                            gh::Vec3 base{headtop.x, headtop.y - 124 * scale, headtop.z};
-                            const float dx = hc.target.x - base.x, dz = hc.target.z - base.z;
-                            spots.push_back({base, std::atan2(dx, -dz), scale});
-                        }
-                    }
+                    for (size_t k = 0; k < gh::kAuctionChairs.size(); ++k)
+                        spots.push_back({{float(k) * gh::kCrowdCell, 0, 0}, 0, 1});
                     bidders_gpu = r3d.upload(gh::make_bidders(spots, 4, uint32_t(stage_lot)));
                     stage_for = key;
                 }
@@ -4539,14 +4531,6 @@ int main(int argc, char** argv) {
                     items.emplace_back();
                     items.back().model = stage_gpu;
                     items.back().hidden_nodes = &stage_hide;
-                }
-                if (bidders_gpu) {
-                    std::vector<bool> up;
-                    for (float t : bid_raise) up.push_back(t > 0);
-                    bidders_hide = gh::bidders_hidden(4, up);
-                    items.emplace_back();
-                    items.back().model = bidders_gpu;
-                    items.back().hidden_nodes = &bidders_hide;
                 }
             }
             if (outdoor) {  // cars with wheels off stand on cinder blocks
@@ -4592,6 +4576,41 @@ int main(int argc, char** argv) {
                         SDL_FRect below{float(v3.x), float(v3.y + v3.h), float(v3.w), 470.0f - float(v3.y + v3.h)};
                         SDL_RenderFillRect(ren, &below);
                         SDL_SetRenderDrawBlendMode(ren, old_mode);
+                    }
+                    if (bidders_gpu && stage_placed_updated) {  // the crowd in the chairs, backs to us
+                        std::vector<bool> up;
+                        for (float t : bid_raise) up.push_back(t > 0);
+                        bidders_hide = gh::bidders_hidden(4, up);
+                        for (size_t k = 0; k < gh::kAuctionChairs.size(); ++k)
+                            bidders_hide.push_back("bidder:" + std::to_string(k + 1) + ":chair");
+                        std::vector<gh::Renderer3D::Item> crowd(1);
+                        crowd[0].model = bidders_gpu;
+                        crowd[0].hidden_nodes = &bidders_hide;
+                        const int n = int(gh::kAuctionChairs.size());
+                        const float ppu = 1.7f * std::max(1.0f, scale);  // pixels per unit, about the front row's size
+                        const int cw = int(std::lround(gh::kCrowdCell * ppu)), ch = int(std::lround(gh::kCrowdHeight * ppu));
+                        gh::Camera cc;
+                        cc.yaw = 1.5708f;  // from behind them, a little above, near-flat (far away, narrow)
+                        cc.pitch = gh::kCrowdPitch;
+                        cc.distance = 20000;
+                        cc.fov_y = 2 * std::atan(gh::kCrowdHeight * 0.5f * std::cos(cc.pitch) / cc.distance);
+                        cc.target = {float(n - 1) * gh::kCrowdCell * 0.5f, gh::kCrowdBottom + gh::kCrowdHeight * 0.5f, 0};
+                        const float clear0[4] = {0, 0, 0, 0};
+                        if (SDL_Texture* ct = r3d.draw(cw * n, ch, cc, crowd, clear0, nullptr, 1, 1)) {
+                            SDL_SetTextureBlendMode(ct, SDL_BLENDMODE_BLEND_PREMULTIPLIED);
+                            SDL_Rect clip{v3.x, 0, v3.w, 470};
+                            SDL_SetRenderClipRect(ren, &clip);
+                            for (int k = 0; k < n; ++k) {
+                                const gh::CrowdChair& c = gh::kAuctionChairs[size_t(k)];
+                                const float g = c.width / gh::kChairBackUnits;  // screen units per figure unit
+                                const float vis = gh::kCrowdBottom + gh::kCrowdHeight - gh::kChairBackTop;  // above the chair back
+                                SDL_FRect src{float(k * cw), 0, float(cw), vis * ppu};
+                                SDL_FRect dst{c.x + c.width * 0.5f - gh::kCrowdCell * 0.5f * g, c.top - vis * g,
+                                              gh::kCrowdCell * g, vis * g};
+                                SDL_RenderTexture(ren, ct, &src, &dst);
+                            }
+                            SDL_SetRenderClipRect(ren, nullptr);
+                        }
                     }
                 }
             }
@@ -4934,18 +4953,28 @@ int main(int argc, char** argv) {
             if (!line.empty()) font_std.draw(draw, font_std.fit(line, v3.w - 16), float(v3.x) + 8, float(v3.y) + 6);
             if (!auction_note.empty()) font_tiny.draw(draw, font_tiny.fit(auction_note, v3.w - 16), float(v3.x) + 8, float(v3.y) + 26);
             if (settings.auction_updated() && auction_queue.size() >= 3 && auction.mode() == gh::Auction::Mode::buying) {
-                // Coming Up: the next three cars, in the view's top right
-                float y = float(v3.y) + 6;
-                const std::string head = "Coming Up";
-                font_tiny.draw(draw, head, float(v3.x + v3.w) - 8 - float(font_tiny.width(head)), y);
+                // Coming Up: the next three cars on a card in the view's top right, like the car lot's hover card
+                std::string names[3];
+                float w = float(font_tiny.width("Coming Up"));
                 for (size_t i = 0; i < 3; ++i) {
-                    std::string name = auction_queue[i];
+                    names[i] = auction_queue[i];
                     for (const auto& ci : car_infos)
-                        if (ci.folder == auction_queue[i]) name = ci.name;
-                    name = font_tiny.fit(name, 150);
-                    y += float(font_tiny.height()) + 1;
-                    font_tiny.draw(draw, name, float(v3.x + v3.w) - 8 - float(font_tiny.width(name)), y);
+                        if (ci.folder == auction_queue[i]) names[i] = ci.name;
+                    names[i] = font_tiny.fit(names[i], 130);
+                    w = std::max(w, float(font_tiny.width(names[i])));
                 }
+                const float lh = float(font_tiny.height()) + 2, cw = w + 10, chh = lh * 4 + 7;
+                const float cx = float(v3.x + v3.w) - 5 - cw, cy = float(v3.y) + 5;
+                SDL_FRect edge{cx, cy, cw, chh}, box{cx + 1, cy + 1, cw - 2, chh - 2};
+                SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
+                SDL_RenderFillRect(ren, &edge);
+                SDL_SetRenderDrawColor(ren, 0, 0, 0, 235);
+                SDL_RenderFillRect(ren, &box);
+                font_tiny.draw(draw, "Coming Up", cx + 5, cy + 4);
+                SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
+                SDL_FRect rule{cx + 5, cy + 4 + lh - 1, cw - 10, 1};
+                SDL_RenderFillRect(ren, &rule);
+                for (int i = 0; i < 3; ++i) font_tiny.draw(draw, names[i], cx + 5, cy + 4 + lh * float(i + 1) + 1);
             }
             if (inspect_shown()) {
                 const bool on = SDL_GetTicks() < inspect_until;
@@ -4956,9 +4985,10 @@ int main(int argc, char** argv) {
                 SDL_RenderFillRect(ren, &in);
                 const std::string t = on ? "Inspecting " + std::to_string(int((inspect_until - SDL_GetTicks()) / 1000) + 1)
                                          : inspect_used ? "Inspected" : "Inspect";
-                small_font().draw(draw, t, inspect_rect.x + (inspect_rect.w - float(small_font().width(t))) / 2,
-                                  inspect_rect.y + (settings.large_text ? 4.0f : 7.0f));
-                if (on && car_state) draw_condition_key(v3);
+                const std::string tf = font_std.fit(t, int(inspect_rect.w) - 6);
+                font_std.draw(draw, tf, inspect_rect.x + (inspect_rect.w - float(font_std.width(tf))) / 2,
+                              inspect_rect.y + std::floor((inspect_rect.h - float(font_std.height())) / 2));
+                if (on && car_state) draw_condition_key(v3, true);
             }
         }
         if (ui.current_name() == "carlot" && mech()) {
@@ -4988,9 +5018,10 @@ int main(int argc, char** argv) {
                 SDL_SetRenderDrawColor(ren, 0, 0, 0, 220);
                 SDL_FRect in{forsale_rect.x + 1, forsale_rect.y + 1, forsale_rect.w - 2, forsale_rect.h - 2};
                 SDL_RenderFillRect(ren, &in);
-                const std::string t = deal_for(c) ? "Sold, Buyer Waiting" : c.for_sale ? "For Sale" : "Put Up For Sale";
-                small_font().draw(draw, t, forsale_rect.x + (forsale_rect.w - float(small_font().width(t))) / 2,
-                                  forsale_rect.y + (settings.large_text ? 2.0f : 5.0f));
+                const std::string t = font_std.fit(deal_for(c) ? "Buyer Waiting" : c.for_sale ? "For Sale" : "Put Up For Sale",
+                                                   int(forsale_rect.w) - 6);
+                font_std.draw(draw, t, forsale_rect.x + (forsale_rect.w - float(font_std.width(t))) / 2,
+                              forsale_rect.y + std::floor((forsale_rect.h - float(font_std.height())) / 2));
             }
             if (settings.lot_updated() && !lot.empty() && car_state && v3.w > 0) {
                 // Updated lot: the car's condition in the view's corner, and a card with more when the pointer
@@ -5016,9 +5047,9 @@ int main(int argc, char** argv) {
                         missing == 0 ? std::string("Nothing missing") : std::to_string(missing) + (missing == 1 ? " part missing" : " parts missing"),
                         std::string("Paint: ") + paints[std::clamp(car_worn, 0, 3)]};
                     float w = 0;
-                    for (const auto& l : lines) w = std::max(w, float(small_font().width(l)));
+                    for (const auto& l : lines) w = std::max(w, float(font_std.width(l)));
                     w += 8;
-                    const float lh = float(small_font().height()), h = lh * 3 + 8;
+                    const float lh = float(font_std.height()), h = (lh + 1) * 3 + 7;
                     float x = mouse.x + 20, y = mouse.y + 18;
                     if (x + w > 638) x = mouse.x - w - 4;
                     if (y + h > 478) y = mouse.y - h - 4;
@@ -5027,7 +5058,7 @@ int main(int argc, char** argv) {
                     SDL_RenderFillRect(ren, &edge);
                     SDL_SetRenderDrawColor(ren, 0, 0, 0, 235);
                     SDL_RenderFillRect(ren, &box);
-                    for (int i = 0; i < 3; ++i) small_font().draw(draw, lines[i], x + 4, y + 3 + lh * float(i));
+                    for (int i = 0; i < 3; ++i) font_std.draw(draw, lines[i], x + 4, y + 4 + (lh + 1) * float(i));
                 }
             }
         }

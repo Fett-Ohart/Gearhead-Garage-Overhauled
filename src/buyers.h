@@ -45,6 +45,8 @@ BuyerOffer make_buyer_offer_with(const Auto& car, const OwnedCar& c, float r_kin
                                  float r_pick, float r_words);
 // The buyer's words: the offer, and what they want done first. part_name: the part's name for the change.
 std::string buyer_text(const BuyerOffer& o, const std::string& car_name, const std::string& part_name);
+// The Difficulty box of the buyer's card: how much work their change is (None for a straight offer).
+const char* buyer_work(const BuyerOffer& o);
 // The change is done on the car (worn: its paint age).
 bool buyer_change_done(const BuyerOffer& o, const Auto& car, int worn);
 

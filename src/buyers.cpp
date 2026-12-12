@@ -120,13 +120,22 @@ std::string buyer_text(const BuyerOffer& o, const std::string& car_name, const s
     put("%car", car_name);
     put("%amount", money(o.amount));
     switch (o.change) {
-    case BuyerChange::fix_part: t += " But I'd want the " + part_name + " fixed up like new first."; break;
+    case BuyerChange::fix_part: t += " But I'd want the " + part_name + " fixed up like new."; break;
     case BuyerChange::add_part: t += " But it needs a " + part_name + " on it first."; break;
-    case BuyerChange::fresh_paint: t += " But I'd want a fresh coat of paint on it first."; break;
+    case BuyerChange::fresh_paint: t += " But I'd want a fresh coat of paint on it."; break;
     case BuyerChange::none: break;
     }
-    if (o.change != BuyerChange::none) t += " As it is, I'd pay " + money(o.as_is) + ".";
-    return t;
+    return t;  // the as-is price comes up if the player says no (it does not fit in the box with the rest)
+}
+
+const char* buyer_work(const BuyerOffer& o) {
+    switch (o.change) {
+    case BuyerChange::none: return "None";
+    case BuyerChange::fix_part:
+    case BuyerChange::fresh_paint: return "Easy";
+    case BuyerChange::add_part: return "Medium";
+    }
+    return "";
 }
 
 bool buyer_change_done(const BuyerOffer& o, const Auto& car, int worn) {

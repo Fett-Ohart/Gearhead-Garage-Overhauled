@@ -642,8 +642,8 @@ Model make_bidders(const std::vector<BidderSpot>& spots, int bidders, uint32_t s
         box(18, 146, -3, 21, 162, 0);
         tex.push_back(paddle_image(100 + int(r.next() * 899)));
         b.begin(id + ":up:paddle", 1, 1, 1, int(tex.size()) - 1);
-        b.quad(P(9, 160, -1), P(30, 160, -1), P(30, 181, -1), P(9, 181, -1), 0, 1, 1, 0);  // the side the camera sees
-        b.quad(P(30, 160, -2), P(9, 160, -2), P(9, 181, -2), P(30, 181, -2), 0, 1, 1, 0);
+        b.quad(P(9, 160, -1), P(30, 160, -1), P(30, 181, -1), P(9, 181, -1), 1, 1, 0, 0);  // the side the camera sees
+        b.quad(P(30, 160, -2), P(9, 160, -2), P(9, 181, -2), P(30, 181, -2), 1, 1, 0, 0);
     }
     Model m = b.finish("bidders");
     m.textures = std::move(tex);

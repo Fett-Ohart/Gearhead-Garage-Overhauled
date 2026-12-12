@@ -15,6 +15,7 @@ void add_car_shadow(Renderer3D::Env& env, Vec3 mn, Vec3 mx, const Mat4& place, f
 }  // namespace gh
 
 #include <string>
+#include <array>
 #include <vector>
 
 #include "scene.h"
@@ -58,6 +59,20 @@ std::vector<std::string> stage_hidden_calls(int call);
 // (yaw 0 = towards -z) and its size (1 = full grown). Nodes "bidder:<n>:...".
 struct BidderSpot { Vec3 base; float yaw = 0, scale = 0.75f; };
 Model make_bidders(const std::vector<BidderSpot>& spots, int bidders, uint32_t seed);
+// The auction crowd sits in the director's chairs painted under the stage view (gfx/Gfx24/auction.png), backs to
+// us: one figure per chair, drawn side by side kCrowdCell apart and laid over each chair so only what is above the
+// chair back shows. Chair backs in 640x480 screen units: left edge, top edge, width.
+struct CrowdChair { float x, top, width; };
+inline constexpr std::array<CrowdChair, 4> kAuctionChairs = {{
+    {102, 290, 70}, {365, 290, 67},   // back row
+    {46, 344, 94}, {404, 344, 94},    // front row, drawn last (in front)
+}};
+inline constexpr float kCrowdCell = 120;      // figure units between figures in the row
+inline constexpr float kCrowdBottom = 78;     // the row picture covers figure heights kCrowdBottom..+kCrowdHeight
+inline constexpr float kCrowdHeight = 110;    // (the paddle reaches 181)
+inline constexpr float kCrowdPitch = 0.12f;   // seen from a little above, like the painted chairs
+inline constexpr float kChairBackTop = 85;    // figure height the chair back reaches
+inline constexpr float kChairBackUnits = 58;  // chair back width in figure units (shoulders are 38)
 // The nodes to leave out so that bidder n (raised[n-1]) has the paddle up or the arm in the lap.
 std::vector<std::string> bidders_hidden(int bidders, const std::vector<bool>& raised);
 
