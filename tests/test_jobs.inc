@@ -102,7 +102,7 @@ TEST(random_jobs) {
     if (!p.open(assets_dir())) { CHECK(false); return; }
     gh::CommentBook book;
     CHECK(gh::load_comments(p, book));
-    CHECK(book.customers.size() == 29 && book.vars.count("ThankYou") && book.vars.at("Somewhat1").kind == "CondRange");
+    CHECK(std::count_if(book.customers.begin(), book.customers.end(), [](const auto& c) { return !c.added; }) == 29 && book.vars.count("ThankYou") && book.vars.at("Somewhat1").kind == "CondRange");
     CHECK(book.part_dam.size() == 4 && book.part_gone.size() == 4 && book.region_perc.size() == 6);
     CHECK(book.symptom["Engine"].size() == 4);  // the "Sympton:" line is skipped like the original
     CHECK(book.customers[0].happy == "fonz-h.jpg" && book.customers[0].thank == "Way to go, daddi-o!");
@@ -248,4 +248,36 @@ TEST(tidy_request_words) {
           "I need your help right away! There are a lot of damaged parts.");
     CHECK(gh::tidy_request("And there's one or two damaged parts.") == "And there are one or two damaged parts.");
     CHECK(gh::tidy_request("Fine as it is.") == "Fine as it is.");
+}
+
+TEST(new_customer_faces) {
+    gh::AssetPack p;
+    if (!p.open(GH_DEFAULT_ASSETS)) return;
+    gh::CommentBook book;
+    CHECK(gh::load_comments(p, book));
+    int added = 0, original = 0;
+    for (const auto& c : book.customers) {
+        (c.added ? added : original) += 1;
+        if (c.added) CHECK(p.exists("jobs/random/" + c.happy) && p.exists("jobs/random/" + c.sad));
+    }
+    CHECK(original == 29);
+    // the story's own new faces are in the pack, with upscaled copies
+    for (const char* f : {"hank-s.jpg", "hank-h.jpg", "pickett-s.jpg", "pickett-h.jpg"}) {
+        CHECK(p.exists(std::string("jobs/random/") + f));
+        CHECK(p.exists(std::string("hd/jobs/random/") + f));
+    }
+    // original-mode jobs never pick an added customer
+    gh::CarDef def;
+    std::string err;
+    const auto cars = gh::list_cars(p);
+    if (cars.empty() || !gh::load_cardef(p, cars[0].folder, def, err)) return;
+    std::mt19937 g(5);
+    std::uniform_real_distribution<float> U(0, 1);
+    auto rnd = [&] { return U(g); };
+    for (int n = 0; n < 300; ++n) {
+        auto j = gh::make_random_job(book, def, rnd, {});
+        if (!j) continue;
+        for (const auto& c : book.customers)
+            if (c.added) CHECK(j->images.empty() || j->images[0].find(c.sad) == std::string::npos);
+    }
 }

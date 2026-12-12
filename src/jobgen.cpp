@@ -86,7 +86,17 @@ bool parse_comments(const std::string& text, CommentBook& book) {
 bool load_comments(const AssetPack& pack, CommentBook& book) {
     auto bytes = pack.read_bytes("jobs/random/comments.txt");
     if (!bytes) return false;
-    return parse_comments(std::string(bytes->begin(), bytes->end()), book);
+    if (!parse_comments(std::string(bytes->begin(), bytes->end()), book)) return false;
+    if (auto extra = pack.read_bytes("jobs/random/comments_extra.txt")) {
+        CommentBook more;
+        parse_comments(std::string(extra->begin(), extra->end()), more);  // customers only; needs no PartDam lines
+        for (auto& c : more.customers)
+            if (pack.exists("jobs/random/" + c.happy) && pack.exists("jobs/random/" + c.sad)) {
+                c.added = true;
+                book.customers.push_back(c);
+            }
+    }
+    return true;
 }
 
 std::string expand_comment(const CommentBook& book, const std::string& text, const CommentContext& ctx, const JobRandom& rnd) {
@@ -305,7 +315,10 @@ std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const J
         comment += (comment.empty() ? "" : " ") + s;
     }
 
-    const CommentBook::Customer& who = book.customers[pick(book.customers.size(), rnd)];
+    std::vector<const CommentBook::Customer*> people;  // the original's customers, plus ours when allowed
+    for (const auto& c : book.customers)
+        if (!c.added || t.new_customers) people.push_back(&c);
+    const CommentBook::Customer& who = *people[pick(people.size(), rnd)];
     std::string request;
     if (rnd() > 0.5f && !who.pre.empty()) request = expand_comment(book, who.pre, {}, rnd) + " ";
     request += comment;

@@ -1311,7 +1311,7 @@ int main(int argc, char** argv) {
                 std::string err;
                 if (!gh::load_cardef(pack_for(ci->folder), ci->folder, def, err) || def.parts.empty()) continue;
                 gh::JobTuning tune;
-                if (settings.updated()) tune = {m->skill, true, true, true};
+                if (settings.updated()) tune = {m->skill, true, true, true, true};
                 job_offer = gh::make_random_job(comment_book, def, [] { return SDL_randf(); }, tune);
                 if (job_offer && settings.updated()) {
                     sale_refresh();  // customers only ask for stickers the catalog sells
