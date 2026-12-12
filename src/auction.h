@@ -19,7 +19,8 @@ public:
     static constexpr float kTick = 0.75f;      // the floor thinks every 750 ms (0x2ee)
     static constexpr float kGoing = 6.0f;      // seconds without a new bid before it's sold
 
-    void start(Mode mode, float value, const Random& rnd, int bidders = 4);
+    // tight (Enhanced): fewer bargains and a little less for a car you sell, so flipping cars earns about half.
+    void start(Mode mode, float value, const Random& rnd, int bidders = 4, bool tight = false);
     void tick(float dt, const Random& rnd);
     // The player bids the asking price. False when not allowed (selling, already highest, closed).
     bool player_bid();

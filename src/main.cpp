@@ -27,6 +27,7 @@
 #include "jobgen.h"
 #include "jobs.h"
 #include "junkyard.h"
+#include "career.h"
 #include "catalog.h"
 #include "decals.h"
 #include "dialog.h"
@@ -410,7 +411,7 @@ int main(int argc, char** argv) {
     auto check_skill = [&]() {
         gh::Mechanic* m = mech();
         if (!m) return;
-        if (auto msg = m->check_skill_advance()) {
+        if (auto msg = settings.updated() ? gh::check_skill_enhanced(*m, jobs) : m->check_skill_advance()) {
             // Two boxes like the original (0x461536): Skill Advance, then Available Cars.
             const std::string more = "\nYou'll have access to more cars";
             size_t cut = msg->find(more);
@@ -1001,6 +1002,7 @@ int main(int argc, char** argv) {
         for (const auto& p : j.phases) if (p.type == 0) return job_image(j, p.image);
         return std::string();
     };
+    auto job_fee = [&](const gh::Job& j) { return gh::story_fee(j, settings.updated()); };
     // Puts the customer's car on the floor as they bring it in (own car, if any, goes to the lot).
     auto start_job = [&](const gh::Job& j, bool restart) {
         gh::Mechanic* m = mech();
@@ -1069,8 +1071,10 @@ int main(int argc, char** argv) {
         gh::Mechanic* m = mech();
         const gh::Job* j = m ? job_by_id(m->job) : nullptr;
         if (!j) return;
-        m->cash += j->fee;
+        const float fee = job_fee(*j);
+        m->cash += fee;
         if (j->id != gh::kRandomJobId) m->set_job_done(j->id);
+        gh::count_job(*m, j->id == gh::kRandomJobId, SDL_randf());
         m->job = -1;
         m->cars.erase(std::remove_if(m->cars.begin(), m->cars.end(), [](const gh::OwnedCar& c) { return c.job_car; }),
                       m->cars.end());
@@ -1078,7 +1082,7 @@ int main(int argc, char** argv) {
         const gh::JobPhase* thanks = j->thanks();
         sounds.play("sound/Sound16/misc/cashreg.wav");
         show(gh::Dialog::job("Job Complete!", thanks ? thanks->text : "", thanks ? job_image(*j, thanks->image) : "",
-                             j->difficulty(), "$" + money(j->fee), "", {"ok"}));
+                             j->difficulty(), "$" + money(fee), "", {"ok"}));
         if (m->completed_job_count() == 1) {
             show(gh::Dialog::message(gh::Dialog::Style::game, "Congratulations",
                                      "Way to go. You've just completed your first job as a Virtual Mechanic."));
@@ -1117,11 +1121,12 @@ int main(int argc, char** argv) {
             auto hints = j->hints();
             std::string text = hints.empty() ? j->request() : hints[size_t(job_hint++) % hints.size()]->text;
             show(gh::Dialog::job("Job Update", text + "\n\nHit OK to continue or RESTART to restart this job.",
-                                 request_image(*j), j->difficulty(), "$" + money(j->fee), "jobupdate:" + std::to_string(j->id),
+                                 request_image(*j), j->difficulty(), "$" + money(job_fee(*j)), "jobupdate:" + std::to_string(j->id),
                                  {"ok", "restart"}));
             return;
         }
         const gh::Job* j = gh::next_job(jobs, *m, car_infos);
+        if (j && settings.updated() && !gh::story_ready(*m, *j)) j = nullptr;  // Enhanced: random jobs in between
         if (!j) {  // the scripted jobs are all done: a random customer (0x44f98d), on a car the skill allows
             std::vector<const gh::CarInfo*> pool;
             const bool december = [] {
@@ -1153,7 +1158,7 @@ int main(int argc, char** argv) {
         }
         sounds.play("sound/Sound16/job/bepbeep.wav");  // a new customer (0x44ee7c)
         show(gh::Dialog::job("Job Request", j->request() + "\n\nHit OK to begin the job.", request_image(*j), j->difficulty(),
-                             "$" + money(j->fee), "job:" + std::to_string(j->id), {"ok", "cancel"}));
+                             "$" + money(job_fee(*j)), "job:" + std::to_string(j->id), {"ok", "cancel"}));
     };
     auto job_answer = [&](const std::string& purpose, const std::string& button) {
         if (purpose.rfind("job:", 0) == 0 && button == "ok") {
@@ -1400,7 +1405,7 @@ int main(int argc, char** argv) {
             car_state->random_fill(gh::skill_level(m->skill), rnd);
             refresh_hidden();
             auction_cam();
-            auction.start(gh::Auction::Mode::buying, gh::car_value(*car_state), rnd);
+            auction.start(gh::Auction::Mode::buying, gh::car_value(*car_state), rnd, 4, settings.updated());
             auction_last_price = auction.price();
             auction_my_bid = 0;
             SDL_Log("auction: %s, worth about $%.0f", ci->folder.c_str(), double(auction.value()));
@@ -1413,7 +1418,7 @@ int main(int argc, char** argv) {
             show_mech_car();
             if (!car_state) { auction_selling = false; return; }
             car_is_workshop = false;  // nothing is changed on it while it's on the block
-            auction.start(gh::Auction::Mode::selling, gh::car_value(*car_state), rnd);
+            auction.start(gh::Auction::Mode::selling, gh::car_value(*car_state), rnd, 4, settings.updated());
             auction_last_price = auction.price();
             auction_my_bid = 0;
         } else {

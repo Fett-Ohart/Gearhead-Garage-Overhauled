@@ -10,7 +10,7 @@ int round5(float dollars) {
     return tens * 10 + (dollars / 10.0f - float(tens) < 0.5f ? 0 : 5);
 }
 
-void Auction::start(Mode mode, float value, const Random& rnd, int bidders) {
+void Auction::start(Mode mode, float value, const Random& rnd, int bidders, bool tight) {
     mode_ = mode;
     value_ = std::max(value, 200.0f);
     // Opening bid and bid step scale with the car, so a sale takes seconds rather than minutes.
@@ -23,6 +23,7 @@ void Auction::start(Mode mode, float value, const Random& rnd, int bidders) {
     // Buying: the floor stops somewhere around the parts' worth, so bargains happen. Selling: a fixed-up
     // car can fetch a bit more than its parts.
     float lo = mode == Mode::buying ? 0.45f : 0.7f, hi = mode == Mode::buying ? 1.0f : 1.2f;
+    if (tight) { lo = mode == Mode::buying ? 0.55f : 0.68f; hi = mode == Mode::buying ? 1.0f : 1.08f; }  // flips earn about half
     for (int i = 0; i < bidders; ++i) limits_.push_back(value_ * (lo + (hi - lo) * rnd()));
 }
 

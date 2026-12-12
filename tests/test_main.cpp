@@ -16,6 +16,7 @@
 #include "test_workshop.inc"
 #include "test_mechanic.inc"
 #include "test_jobs.inc"
+#include "test_career.inc"
 #include "test_editor.inc"
 #include "test_import.inc"
 #include "test_gamemenu.inc"

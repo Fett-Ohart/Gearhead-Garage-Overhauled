@@ -46,7 +46,7 @@ struct JobTuning {
     bool text = false;   // tidier wording, missing parts named in one sentence
 };
 constexpr float kMinFee = 25;
-float pay_factor(int skill);    // 1, 1.25, 1.5, 2, 2.5
+float pay_factor(int skill);    // 1, 1.2, 1.4, 1.6, 1.8
 float big_job_chance(int skill);  // 0, 0.1, 0.2, 0.3, 0.4
 // The tidy-up of a customer's words: odd wording from comments.txt, doubled spaces, a capital after "says".
 std::string tidy_request(std::string s);  // never a scripted job number; not ticked off in the completed-jobs bits

@@ -64,6 +64,11 @@ struct Mechanic {
     float job_start_cash = 0;     // cash and parts bin when the job began, for RESTART
     std::vector<OwnedPart> job_start_bin;
     nlohmann::json random_job;    // the random customer job being worked on (jobgen), null when none
+    // Enhanced career (career.h; not in the original's saves): random jobs paid in all, since the last story
+    // job, and the roll that sets how many random jobs come before the next story customer.
+    int random_done = 0;
+    int random_since_story = 0;
+    float story_roll = 0;
     int own_car_count() const;    // cars the mechanic owns (customers' cars left out)
     std::vector<OwnedCar*> lot_cars();  // own cars waiting in the lot (not on the workshop floor)
     std::array<uint32_t, 64> completed_jobs{};  // MECH_COMPLETEDJOBS: one bit per job number
@@ -82,6 +87,8 @@ struct Mechanic {
     // 20 completed jobs, $15,000 / $35,000 / $120,000 cash, or more than 4 / 10 cars. Returns the
     // message to show ("Congratulations! ..."), or nothing when the level stays.
     std::optional<std::string> check_skill_advance();
+    // Moves up through the levels reached (index 1..4), one step at a time like the original, with its message.
+    std::optional<std::string> advance_skill(const std::array<bool, 5>& reached);
 
     nlohmann::json to_json() const;
     static std::optional<Mechanic> from_json(const nlohmann::json& j);

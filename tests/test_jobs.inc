@@ -234,7 +234,7 @@ TEST(random_jobs_enhanced) {
     }
     CHECK(fee_sum[4] > fee_sum[0] * 2 && fee_sum[2] > fee_sum[0]);
     CHECK(parts_sum[4] > parts_sum[0] * 1.2f);
-    CHECK(gh::pay_factor(0) == 1.0f && gh::pay_factor(4) == 2.5f && gh::pay_factor(9) == 2.5f && gh::big_job_chance(0) == 0.0f);
+    CHECK(gh::pay_factor(0) == 1.0f && gh::pay_factor(4) == 1.8f && gh::pay_factor(9) == 1.8f && gh::big_job_chance(0) == 0.0f);
 }
 
 TEST(tidy_request_words) {

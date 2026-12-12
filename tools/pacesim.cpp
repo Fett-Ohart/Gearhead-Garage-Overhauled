@@ -1,0 +1,77 @@
+// Career pacing (part 10.0): how much work (parts handled) each skill level and the end of the story take, original
+// vs Enhanced, averaged over 40 careers. The player only takes jobs (no car flips). Chapter 2 stand-ins until 10.3-10.6.
+#include <cstdio>
+#include <cstdlib>
+#include <random>
+#include <map>
+#include "assets.h"
+#include "cardef.h"
+#include "jobgen.h"
+#include "jobs.h"
+#include "career.h"
+#include "autocar.h"
+using namespace gh;
+struct Res { double work_level[5]{}; double jobs_level[5]{}; double work_story=0, jobs_story=0, cash_story=0, random_story=0; };
+int main(int argc, char** argv) {
+    AssetPack pack; pack.open(argv[1]);
+    bool ch2 = argc > 2 && std::atoi(argv[2]);
+    CommentBook book; load_comments(pack, book);
+    auto cars = list_cars(pack);
+    std::map<int, CarDef> defs;
+    for (auto& c : cars) { CarDef d; std::string e; if (load_cardef(pack, c.folder, d, e)) defs[c.id] = std::move(d); }
+    auto jobs = load_jobs(pack);
+    if (ch2) {  // Chapter 2 stand-ins: 30 jobs in acts 1-5, fees $300 -> $6,000, about 6 parts each, parts 40% of fee
+        int n = 0;
+        for (int a = 0; a < 5; ++a) for (int id = kActs[a].first; id <= kActs[a].last; ++id, ++n) {
+            Job j; j.id = id; j.car_id = 4; j.fee = 300.0f + 5700.0f * float(n) / 29.0f; jobs.push_back(j); }
+    }
+    for (int mode = 0; mode < 2; ++mode) {
+        const bool enh = mode == 1;
+        Res avg; const int runs = 40;
+        for (int run = 0; run < runs; ++run) {
+            std::mt19937 g(run * 31 + 7); std::uniform_real_distribution<float> U(0, 1); JobRandom rnd = [&] { return U(g); };
+            Mechanic m; double work = 0; int njobs = 0; Res r; bool story_over = false;
+            for (int l = 0; l < 5; ++l) r.work_level[l] = -1;
+            r.work_level[0] = 0;
+            for (int step = 0; step < 3000 && m.skill < 4 + 1; ++step) {
+                // next story job, honouring act skill gates (Enhanced) and gaps
+                const Job* sj = nullptr;
+                for (auto& j : jobs) {
+                    if (m.job_done(j.id)) continue;
+                    if (j.id >= kChapter2First) { if (!enh) continue; int a = 0; for (; a < 5; ++a) if (j.id <= kActs[a].last) break; if (a < 5 && m.skill < kActs[a].min_skill) continue; }
+                    sj = &j; break;
+                }
+                bool all = true; for (auto& j : jobs) if (!m.job_done(j.id) && (enh || j.id < kChapter2First)) all = false;
+                if (all && !story_over) { story_over = true; r.work_story = work; r.jobs_story = njobs; r.cash_story = m.cash; r.random_story = m.random_done; }
+                if (sj && enh && !story_ready(m, *sj)) sj = nullptr;
+                if (story_over && m.skill >= 4) break;
+                if (sj) {
+                    float cost = 0; int parts = 0;
+                    auto dit = defs.find(sj->car_id);
+                    if (sj->id < kChapter2First && dit != defs.end()) {
+                        for (auto& q : sj->start) { if (q.type == 0) { const PartDef* d = dit->second.part(q.subject); if (!d) continue; ++parts; cost += q.condition < 0 ? d->cost_max : repair_cost(*d, q.condition, 0); } else parts += 5; }
+                    } else { parts = 6; cost = sj->fee * 0.4f; }
+                    if (parts == 0) parts = 1;
+                    m.cash += story_fee(*sj, enh) - cost; work += parts; ++njobs;
+                    m.set_job_done(sj->id); count_job(m, false, U(g));
+                } else {
+                    std::vector<const CarInfo*> pool; for (auto& c : cars) if (c.min_skill <= m.skill && c.id != kSantaCarId) pool.push_back(&c);
+                    const CarInfo* ci = pool[size_t(U(g) * pool.size()) % pool.size()];
+                    JobTuning t; if (enh) t = {m.skill, true, true, true};
+                    auto j = make_random_job(book, defs[ci->id], rnd, t);
+                    if (!j) continue;
+                    float cost = 0; int parts = 0;
+                    for (auto& q : j->start) { const PartDef* d = defs[ci->id].part(q.subject); if (!d) continue; ++parts; cost += q.condition < 0 ? d->cost_max : repair_cost(*d, q.condition, 0); }
+                    m.cash += j->fee - cost; work += parts; ++njobs; count_job(m, true, U(g));
+                }
+                int before = m.skill;
+                if (enh) check_skill_enhanced(m, jobs); else m.check_skill_advance();
+                for (int l = before + 1; l <= m.skill; ++l) { r.work_level[l] = work; r.jobs_level[l] = njobs; }
+            }
+            for (int l = 0; l < 5; ++l) { avg.work_level[l] += r.work_level[l] / runs; avg.jobs_level[l] += r.jobs_level[l] / runs; }
+            avg.work_story += r.work_story / runs; avg.jobs_story += r.jobs_story / runs; avg.cash_story += r.cash_story / runs; avg.random_story += r.random_story / runs;
+        }
+        std::printf("%s: story done after %.0f jobs (%.0f random), work %.0f parts, cash $%.0f\n", enh ? "Enhanced" : "Original", avg.jobs_story, avg.random_story, avg.work_story, avg.cash_story);
+        for (int l = 1; l < 5; ++l) std::printf("   level %d at job %.0f, work %.0f\n", l, avg.jobs_level[l], avg.work_level[l]);
+    }
+}

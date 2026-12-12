@@ -325,7 +325,7 @@ std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const J
 }  // namespace
 
 float pay_factor(int skill) {
-    static const float f[] = {1.0f, 1.25f, 1.5f, 2.0f, 2.5f};
+    static const float f[] = {1.0f, 1.2f, 1.4f, 1.6f, 1.8f};  // gentle: the career is meant to take a while
     return f[std::clamp(skill, 0, 4)];
 }
 

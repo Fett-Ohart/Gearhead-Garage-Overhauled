@@ -29,7 +29,7 @@ if(GH_SANITIZE AND NOT WIN32)
   add_link_options(-fsanitize=address,undefined)
 endif()
 
-set(GH_CORE_SOURCES src/options.cpp src/assets.cpp src/draw2d.cpp src/ui.cpp src/settings.cpp src/model.cpp src/scene.cpp src/paint.cpp src/cardef.cpp src/autocar.cpp src/font.cpp src/pick.cpp src/workshop.cpp src/mechanic.cpp src/dialog.cpp src/signin.cpp src/catalog.cpp src/jobs.cpp src/junkyard.cpp src/auction.cpp src/jobgen.cpp src/painttex.cpp src/decals.cpp src/audio.cpp src/logfile.cpp src/editor.cpp src/import.cpp src/gamemenu.cpp src/changes.cpp src/modeler.cpp)
+set(GH_CORE_SOURCES src/options.cpp src/assets.cpp src/draw2d.cpp src/ui.cpp src/settings.cpp src/model.cpp src/scene.cpp src/paint.cpp src/cardef.cpp src/autocar.cpp src/font.cpp src/pick.cpp src/workshop.cpp src/mechanic.cpp src/dialog.cpp src/signin.cpp src/catalog.cpp src/jobs.cpp src/junkyard.cpp src/auction.cpp src/jobgen.cpp src/painttex.cpp src/decals.cpp src/audio.cpp src/logfile.cpp src/editor.cpp src/import.cpp src/gamemenu.cpp src/changes.cpp src/career.cpp src/modeler.cpp)
 
 # Shaders: GLSL compiled to SPIR-V at build time and built into the program (glslangValidator).
 find_program(GLSLANG glslangValidator REQUIRED)
@@ -84,5 +84,10 @@ if(GH_TESTS)
   add_test(NAME unit COMMAND gh_tests)
   if(MINGW)  # gh_tests.exe goes in the Windows test kit, so it needs no MinGW DLLs either
     target_link_options(gh_tests PRIVATE -static -static-libgcc -static-libstdc++)
+  endif()
+  if(NOT MINGW)  # career pacing check: gh_pacesim <assets> [1 = add Chapter 2 stand-ins]
+    add_executable(gh_pacesim tools/pacesim.cpp ${GH_CORE_SOURCES})
+    target_include_directories(gh_pacesim PRIVATE src third_party)
+    target_link_libraries(gh_pacesim PRIVATE SDL3::SDL3-static)
   endif()
 endif()

@@ -58,29 +58,31 @@ OwnedCar* Mechanic::workshop_car() {
     return nullptr;
 }
 
-std::optional<std::string> Mechanic::check_skill_advance() {
+std::optional<std::string> Mechanic::advance_skill(const std::array<bool, 5>& reached) {
     const int start = skill;
     std::string msg;
-    auto advance = [&](int level) {  // 0x461536: only ever one step up
-        if (!(skill < level && level <= skill + 1) || level > 4) return;
+    for (int level = 1; level <= 4; ++level) {  // 0x461536: only ever one step up
+        if (!reached[size_t(level)] || !(skill < level && level <= skill + 1)) continue;
         const char* from = skill_level(skill).name;
         skill = level;
         if (!msg.empty()) msg += "\n";
         msg += std::string("Congratulations! You just moved up from ") + from + " skill to the " +
                skill_level(skill).name + " skill level!";
-    };
-    const int jobs = completed_job_count();
-    const int owned = own_car_count();
-    if (jobs == 9) advance(1);
-    if (jobs == 20) advance(2);
-    if (cash >= 15000.0f) advance(2);
-    if (owned > 4) advance(2);
-    if (cash >= 35000.0f) advance(3);
-    if (owned > 10) advance(3);
-    if (cash >= 120000.0f) advance(4);
+    }
     if (skill == start) return std::nullopt;
     if (skill > 1) msg += "\nYou'll have access to more cars in the Auction, and there may be new jobs to complete.";
     return msg;
+}
+
+std::optional<std::string> Mechanic::check_skill_advance() {
+    const int jobs = completed_job_count();
+    const int owned = own_car_count();
+    std::array<bool, 5> r{};
+    r[1] = jobs == 9;  // the original checks these two for exactly 9 and 20
+    r[2] = jobs == 20 || cash >= 15000.0f || owned > 4;
+    r[3] = cash >= 35000.0f || owned > 10;
+    r[4] = cash >= 120000.0f;
+    return advance_skill(r);
 }
 
 namespace {
@@ -133,6 +135,9 @@ json Mechanic::to_json() const {
     j["job_start_cash"] = job_start_cash;
     j["job_start_bin"] = parts_json(job_start_bin);
     if (!random_job.is_null()) j["random_job"] = random_job;
+    j["random_done"] = random_done;
+    j["random_since_story"] = random_since_story;
+    j["story_roll"] = story_roll;
     j["completed_jobs"] = completed_jobs;
     j["banks"] = json::array();
     for (const auto& b : banks)
@@ -165,6 +170,10 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         m.job_start_cash = j.value("job_start_cash", 0.0f);
         m.job_start_bin = parts_from(j, "job_start_bin");
         if (j.contains("random_job")) m.random_job = j["random_job"];
+        m.random_done = std::max(0, j.value("random_done", 0));
+        m.random_since_story = std::max(0, j.value("random_since_story", 0));
+        m.story_roll = j.value("story_roll", 0.0f);
+        if (!std::isfinite(m.story_roll)) m.story_roll = 0;
         if (j.contains("completed_jobs") && j["completed_jobs"].is_array()) {
             size_t i = 0;
             for (const auto& w : j["completed_jobs"])
