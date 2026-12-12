@@ -1,0 +1,55 @@
+{
+ "format": 1,
+ "id": "roof_rack",
+ "name": "Roof Rack",
+ "tab": "body",
+ "price": [
+  5.0,
+  40.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "roof",
+ "size": [
+  80.864,
+  7.289,
+  79.6
+ ],
+ "scale": "fit",
+ "mesh": "$roofrack",
+ "id_hint": 182,
+ "universal": true,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [
+  "Cab Roof"
+ ],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [
+  "Cab Roof"
+ ],
+ "bolts": [
+  [
+   -32.8,
+   0.0889,
+   -39.9001
+  ],
+  [
+   35.2,
+   -0.345,
+   -39.9001
+  ],
+  [
+   -32.8,
+   0.1932,
+   39.8999
+  ],
+  [
+   35.2,
+   -0.2621,
+   39.8999
+  ]
+ ]
+}

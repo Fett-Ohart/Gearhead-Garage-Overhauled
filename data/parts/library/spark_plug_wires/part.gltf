@@ -1,0 +1,117 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Spark Plug Wires",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "#plugwires",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "#plugwires",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 17664,
+"type": "VEC3",
+"min": [
+-15.02694320678711,
+-8.126147270202637,
+-27.109106063842773
+],
+"max": [
+15.026546478271484,
+8.127128601074219,
+27.109142303466797
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 17664,
+"type": "VEC3",
+"min": [
+-0.9994897842407227,
+-0.996063768863678,
+-0.9948355555534363
+],
+"max": [
+0.9998573064804077,
+0.9993025064468384,
+0.9987777471542358
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 17664,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 211968,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 211968,
+"byteLength": 211968,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 423936,
+"byteLength": 141312,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Rubber",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.13,
+0.12,
+0.12,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 565248
+}
+]
+}

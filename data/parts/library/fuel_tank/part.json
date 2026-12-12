@@ -1,0 +1,41 @@
+{
+ "format": 1,
+ "id": "fuel_tank",
+ "name": "Fuel Tank",
+ "tab": "running_gear",
+ "price": [
+  20.0,
+  150.0
+ ],
+ "aftermarket": false,
+ "fits": "car",
+ "spot": "fuel_tank",
+ "size": [
+  47.739,
+  41.578,
+  50.5
+ ],
+ "scale": "fit",
+ "mesh": "^fueltank",
+ "id_hint": 1064,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -16.869,
+   -21.1891,
+   -22.7501
+  ],
+  [
+   2.131,
+   -21.1891,
+   22.7499
+  ]
+ ]
+}

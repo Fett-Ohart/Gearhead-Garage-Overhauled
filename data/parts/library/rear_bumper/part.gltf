@@ -1,0 +1,117 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Rear Bumper",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$rbumper",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$rbumper",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 2052,
+"type": "VEC3",
+"min": [
+-1.7154258489608765,
+-2.4000000953674316,
+-56.45316696166992
+],
+"max": [
+1.716413140296936,
+2.4000000953674316,
+56.45332336425781
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 2052,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.993889570236206,
+-0.9766045808792114
+],
+"max": [
+0.9750670790672302,
+0.9938895106315613,
+0.9910345077514648
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 2052,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 24624,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 24624,
+"byteLength": 24624,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 49248,
+"byteLength": 16416,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 65664
+}
+]
+}

@@ -1,0 +1,55 @@
+{
+ "format": 1,
+ "id": "bucket_seats",
+ "name": "Bucket Seats",
+ "tab": "body",
+ "price": [
+  24.0,
+  252.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "seats_front",
+ "size": [
+  29.973,
+  35.773,
+  84.0
+ ],
+ "scale": "fit",
+ "mesh": "$rseats",
+ "id_hint": 172,
+ "universal": false,
+ "special": 0,
+ "from": "f150 kit",
+ "needs": [],
+ "off_first": [
+  "Left Door"
+ ],
+ "swaps": [
+  "Front Seats"
+ ],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -10.487,
+   -16.2869,
+   -29.5004
+  ],
+  [
+   7.513,
+   -16.2869,
+   -14.5004
+  ],
+  [
+   -10.487,
+   -16.2869,
+   14.4996
+  ],
+  [
+   7.513,
+   -16.2869,
+   29.4996
+  ]
+ ]
+}

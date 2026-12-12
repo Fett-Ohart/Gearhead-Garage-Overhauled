@@ -1,0 +1,35 @@
+{
+ "format": 1,
+ "id": "nitrous_lines",
+ "name": "Nitrous Lines",
+ "tab": "engine",
+ "price": [
+  5.0,
+  45.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "nitrous_lines",
+ "size": [
+  240.524,
+  40.477,
+  40.431
+ ],
+ "scale": "fit",
+ "mesh": "#nitrolines",
+ "id_hint": 74,
+ "universal": false,
+ "special": 0,
+ "from": "torino kit",
+ "needs": [
+  "Carb",
+  "Nitrous Bottle"
+ ],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [
+  "Carb"
+ ],
+ "bolts": []
+}

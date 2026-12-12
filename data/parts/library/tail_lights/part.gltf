@@ -1,0 +1,216 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Tail Lights",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$taillights",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$taillights",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 1800,
+"type": "VEC3",
+"min": [
+-0.9055685997009277,
+-6.300000190734863,
+-52.80005645751953
+],
+"max": [
+0.30573511123657227,
+6.299999237060547,
+52.79994201660156
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 1800,
+"type": "VEC3",
+"min": [
+-0.9999924898147583,
+-0.9974113702774048,
+-0.9973844885826111
+],
+"max": [
+0.9999924898147583,
+0.9974113702774048,
+0.9973844885826111
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 1800,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 5400,
+"type": "VEC3",
+"min": [
+-0.10556555539369583,
+-5.5,
+-51.40005874633789
+],
+"max": [
+0.9057412147521973,
+5.5,
+51.39994430541992
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 5400,
+"type": "VEC3",
+"min": [
+-0.9999024868011475,
+-0.9829385876655579,
+-0.9839078783988953
+],
+"max": [
+0.9999024868011475,
+0.9829385876655579,
+0.9839078783988953
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 5400,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 21600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 21600,
+"byteLength": 21600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 43200,
+"byteLength": 14400,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 57600,
+"byteLength": 64800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 122400,
+"byteLength": 64800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 187200,
+"byteLength": 43200,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "TailLens",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 1
+}
+}
+}
+],
+"textures": [
+{
+"source": 0
+},
+{
+"source": 1
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+},
+{
+"uri": "kit_taillens.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 230400
+}
+]
+}

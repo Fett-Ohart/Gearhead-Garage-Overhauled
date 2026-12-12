@@ -1,0 +1,36 @@
+{
+ "format": 1,
+ "id": "back_windshield_tinted",
+ "name": "Back Windshield Tinted",
+ "tab": "body",
+ "price": [
+  1.0,
+  125.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "windshield_r",
+ "size": [
+  31.648,
+  17.812,
+  98.224
+ ],
+ "scale": "fit",
+ "mesh": "$rwindowt",
+ "id_hint": 176,
+ "universal": false,
+ "special": 0,
+ "from": "torino kit",
+ "needs": [
+  "Cab Roof"
+ ],
+ "off_first": [],
+ "swaps": [
+  "Back Windshield"
+ ],
+ "blocked_by": [],
+ "covers": [
+  "Cab Roof"
+ ],
+ "bolts": []
+}

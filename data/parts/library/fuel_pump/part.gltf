@@ -1,0 +1,284 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Fuel Pump",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "#fuelpump",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "#fuelpump",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 1620,
+"type": "VEC3",
+"min": [
+-11.917407989501953,
+-14.818999290466309,
+-3.566685676574707
+],
+"max": [
+-5.917407989501953,
+-8.019000053405762,
+3.233314037322998
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 1620,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.9986092448234558,
+-0.9986092448234558
+],
+"max": [
+1.0,
+0.9986092448234558,
+0.9986092448234558
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 1620,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 240,
+"type": "VEC3",
+"min": [
+-10.217403411865234,
+-8.818999290466309,
+1.8333139419555664
+],
+"max": [
+-9.017406463623047,
+-7.219000339508057,
+3.033313751220703
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 240,
+"type": "VEC3",
+"min": [
+-0.9986092448234558,
+-1.0,
+-0.9986092448234558
+],
+"max": [
+0.9986092448234558,
+1.0,
+0.9986092448234558
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 240,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 1260,
+"type": "VEC3",
+"min": [
+-10.49344253540039,
+-7.663377285003662,
+-1.1904420852661133
+],
+"max": [
+11.916881561279297,
+14.818755149841309,
+3.5674400329589844
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 1260,
+"type": "VEC3",
+"min": [
+-0.9782290458679199,
+-0.9971877336502075,
+-0.9993539452552795
+],
+"max": [
+0.9782586097717285,
+0.9961278438568115,
+0.999366819858551
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 1260,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 19440,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 19440,
+"byteLength": 19440,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 38880,
+"byteLength": 12960,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 51840,
+"byteLength": 2880,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 54720,
+"byteLength": 2880,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 57600,
+"byteLength": 1920,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 59520,
+"byteLength": 15120,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 74640,
+"byteLength": 15120,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 89760,
+"byteLength": 10080,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Iron",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Rubber",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.1,
+0.1,
+0.1,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_iron.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 99840
+}
+]
+}

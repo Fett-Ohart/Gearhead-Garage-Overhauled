@@ -1,0 +1,55 @@
+{
+ "format": 1,
+ "id": "rear_spoiler",
+ "name": "Rear Spoiler",
+ "tab": "body",
+ "price": [
+  10.0,
+  131.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "trunk_lid",
+ "size": [
+  12.5,
+  15.337,
+  100.8
+ ],
+ "scale": "fit",
+ "mesh": "$spoiler",
+ "id_hint": 171,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [
+  "Trunk"
+ ],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [
+  "Trunk"
+ ],
+ "bolts": [
+  [
+   -1.45,
+   -6.2862,
+   -34.4001
+  ],
+  [
+   3.95,
+   -6.8485,
+   -37.6001
+  ],
+  [
+   -1.45,
+   -6.2744,
+   37.5999
+  ],
+  [
+   3.95,
+   -6.8359,
+   34.3999
+  ]
+ ]
+}

@@ -1,0 +1,45 @@
+{
+ "format": 1,
+ "id": "front_right_disc_brake",
+ "name": "Front Right Disc Brake",
+ "tab": "running_gear",
+ "price": [
+  20.0,
+  215.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "wheel_fr",
+ "size": [
+  48.651,
+  48.651,
+  13.922
+ ],
+ "scale": "uniform",
+ "mesh": "^frdisc",
+ "id_hint": 1066,
+ "universal": false,
+ "special": 0,
+ "from": "tbird kit",
+ "needs": [],
+ "off_first": [
+  "Front Right Wheel"
+ ],
+ "swaps": [
+  "Front Right Brake"
+ ],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   10.5592,
+   0.235,
+   5.9195
+  ],
+  [
+   8.2275,
+   6.6227,
+   5.9195
+  ]
+ ]
+}

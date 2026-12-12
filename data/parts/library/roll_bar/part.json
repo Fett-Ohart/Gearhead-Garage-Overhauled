@@ -1,0 +1,57 @@
+{
+ "format": 1,
+ "id": "roll_bar",
+ "name": "Roll Bar",
+ "tab": "body",
+ "price": [
+  18.0,
+  122.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "bed",
+ "size": [
+  6.0,
+  35.362,
+  124.152
+ ],
+ "scale": "fit",
+ "mesh": "$rollbar",
+ "id_hint": 177,
+ "universal": false,
+ "special": 0,
+ "from": "f150 kit",
+ "needs": [
+  "Trunk"
+ ],
+ "off_first": [
+  "Light Bar"
+ ],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [
+  "Trunk"
+ ],
+ "bolts": [
+  [
+   -2.0,
+   -16.3739,
+   -58.9994
+  ],
+  [
+   2.0,
+   -16.3739,
+   -54.9994
+  ],
+  [
+   -2.0,
+   -16.3812,
+   55.0006
+  ],
+  [
+   2.0,
+   -16.3812,
+   59.0006
+  ]
+ ]
+}

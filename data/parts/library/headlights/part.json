@@ -1,0 +1,30 @@
+{
+ "format": 1,
+ "id": "headlights",
+ "name": "Headlights",
+ "tab": "body",
+ "price": [
+  10.0,
+  75.0
+ ],
+ "aftermarket": false,
+ "fits": "car",
+ "spot": "headlights",
+ "size": [
+  1.626,
+  13.2,
+  114.4
+ ],
+ "scale": "fit",
+ "mesh": "$headlights",
+ "id_hint": 160,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": []
+}
