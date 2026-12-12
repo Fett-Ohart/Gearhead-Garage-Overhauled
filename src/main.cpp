@@ -1866,6 +1866,7 @@ int main(int argc, char** argv) {
             modeler.commit_typing();
             modeler.picker_files = gh::saved_models(models_dir);
             modeler.pick = gh::ModelCreator::Pick::models;
+            modeler.picker_scroll = 0;
             modeler.picker_open = true;
             return;
         }
@@ -1883,6 +1884,7 @@ int main(int argc, char** argv) {
             std::sort(modeler.picker_files.begin() + 1, modeler.picker_files.end());
             modeler.blueprint_dir = blueprints_dir;
             modeler.pick = gh::ModelCreator::Pick::blueprints;
+            modeler.picker_scroll = 0;
             modeler.picker_open = true;
             return;
         }
@@ -2811,6 +2813,7 @@ int main(int argc, char** argv) {
                 case SDL_EVENT_MOUSE_WHEEL: {
                     SDL_FPoint p = draw.window_to_view(ev.wheel.mouse_x, ev.wheel.mouse_y);
                     if (menu.open()) { menu.wheel(ev.wheel.y); break; }  // scrolls the Changes list; no zooming behind it
+                    if (ui.current_name() == "modeler" && modeler.picker_open) { modeler.picker_scroll_by(ev.wheel.y > 0 ? -3 : 3); break; }
                     if (ui.current_name() == "modeler" && modeler.row_at(p.x, p.y) >= -1 && p.x >= gh::ModelCreator::kList.x &&
                         p.y >= gh::ModelCreator::kList.y && p.y < gh::ModelCreator::kList.y + gh::ModelCreator::kList.h) {
                         modeler.scroll_by(ev.wheel.y > 0 ? -3 : 3);
@@ -2873,6 +2876,11 @@ int main(int argc, char** argv) {
                         if (ev.key.key == SDLK_Z && (ev.key.mod & SDL_KMOD_CTRL)) { modeler.undo(); break; }
                         if (ev.key.key == SDLK_ESCAPE && modeler.picker_open) { modeler.picker_open = false; break; }
                         const SDL_Keycode k = ev.key.key;
+                        if (modeler.picker_open && (k == SDLK_UP || k == SDLK_DOWN || k == SDLK_PAGEUP || k == SDLK_PAGEDOWN)) {
+                            modeler.picker_scroll_by(k == SDLK_UP ? -1 : k == SDLK_DOWN ? 1 : k == SDLK_PAGEUP ? -10 : 10);
+                            break;
+                        }
+                        if (modeler.picker_open && (k == SDLK_LEFT || k == SDLK_RIGHT || k == SDLK_DELETE)) break;  // not behind the list
                         if (k == SDLK_LEFT || k == SDLK_RIGHT || k == SDLK_UP || k == SDLK_DOWN || k == SDLK_PAGEUP ||
                             k == SDLK_PAGEDOWN || k == SDLK_DELETE) {
                             modeler.key(k, (ev.key.mod & SDL_KMOD_SHIFT) != 0);

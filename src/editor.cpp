@@ -7,6 +7,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <set>
 
 #include "draw2d.h"
@@ -308,6 +309,25 @@ void CarEditor::toggle(int part, Relation rel, int other) {
     const PartDef& a = def_.parts[size_t(part)];
     const PartDef& b = def_.parts[size_t(other)];
     const bool on = related(part, rel, other);
+    if (!on && (rel == Relation::needs_first || rel == Relation::off_first)) {
+        // Refuse a loop (A needs B first while B, maybe through others, needs A first): neither part could ever go
+        // on (or come off) and the car could never be finished.
+        std::map<int, const PartDef*> by_id;
+        for (const auto& q : def_.parts) by_id[q.id] = &q;
+        std::set<int> seen;
+        std::vector<int> todo{b.id};
+        while (!todo.empty()) {
+            const int id = todo.back();
+            todo.pop_back();
+            if (id == a.id) {
+                status = b.name + " already waits on " + a.name + ", so this would make a loop.";
+                return;
+            }
+            if (!seen.insert(id).second) continue;
+            if (auto it = by_id.find(id); it != by_id.end())
+                for (int n : rel == Relation::needs_first ? it->second->attach_dep : it->second->remove_dep) todo.push_back(n);
+        }
+    }
     begin_edit();
     if (rel == Relation::needs_first || rel == Relation::off_first) {
         std::vector<int> ids = rel == Relation::needs_first ? a.attach_dep : a.remove_dep;

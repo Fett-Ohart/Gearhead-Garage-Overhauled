@@ -134,6 +134,9 @@ public:
     std::vector<std::string> picker_files;
     std::string blueprint_dir;  // shown when there are no pictures yet
     int picker_at(float x, float y) const;  // index, -1 none, -2 Close
+    int picker_scroll = 0;  // first row shown
+    int picker_rows() const { return (kPicker.h - kHeaderH - 30) / kRowH; }
+    void picker_scroll_by(int rows);
 
     void draw(Draw2D& d, const Fonts& f) const;
     void draw_picker(Draw2D& d, const Fonts& f) const;

@@ -786,6 +786,7 @@ bool ModelCreator::click(float px, float py) {
             pick = Pick::parts;
             picker_files.clear();
             for (const auto& rp : ready_parts()) picker_files.push_back(rp.name);
+            picker_scroll = 0;
             picker_open = true;
         }
         else if (id.rfind("color:", 0) == 0) {
@@ -854,8 +855,13 @@ int ModelCreator::picker_at(float x, float y) const {
     const float top = float(p.y + kHeaderH + 4);
     if (x < p.x || x >= p.x + p.w || y < top) return -1;
     int row = int((y - top) / kRowH);
-    if (row >= (p.h - kHeaderH - 30) / kRowH) return -1;
-    return row < int(picker_files.size()) ? row : -1;
+    if (row >= picker_rows()) return -1;
+    const int i = picker_scroll + row;
+    return i < int(picker_files.size()) ? i : -1;
+}
+
+void ModelCreator::picker_scroll_by(int rows) {
+    picker_scroll = std::clamp(picker_scroll + rows, 0, std::max(0, int(picker_files.size()) - picker_rows()));
 }
 
 void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
@@ -1000,12 +1006,18 @@ void ModelCreator::draw_picker(Draw2D& d, const Fonts& f) const {
     if (pick == Pick::models && picker_files.empty()) lt.draw(d, "No saved models yet.", float(p.x + 8), top + 2);
     if (pick == Pick::blueprints && picker_files.size() <= 1)
         lt.draw(d, lt.fit("Pictures (.png, .jpg) go in " + blueprint_dir, p.w - 16), float(p.x + 8), top + 2 + 2 * kRowH);
-    for (int r = 0; r < (p.h - kHeaderH - 30) / kRowH && r < int(picker_files.size()); ++r) {
+    for (int r = 0; r < picker_rows() && picker_scroll + r < int(picker_files.size()); ++r) {
         const float y = top + float(r * kRowH);
-        const std::string& it = picker_files[size_t(r)];
+        const std::string& it = picker_files[size_t(picker_scroll + r)];
         const bool on = pick == Pick::models ? it == file : pick == Pick::blueprints && (it == doc.blueprint_side || it == doc.blueprint_top);
         if (on) d.fill_rect({float(p.x + 1), y, float(p.w - 2), float(kRowH)}, kPick);
         lt.draw(d, lt.fit(it.empty() ? "(none)" : it, p.w - 20), float(p.x + 8), y + 2);
+    }
+    if (int(picker_files.size()) > picker_rows()) {  // a scroll bar when the list is longer than the box
+        const float track = float(picker_rows() * kRowH);
+        const float h = std::max(10.0f, track * float(picker_rows()) / float(picker_files.size()));
+        const float y = top + (track - h) * float(picker_scroll) / float(std::max(1, int(picker_files.size()) - picker_rows()));
+        d.fill_rect({float(p.x + p.w - 6), y, 3, h}, kBlue);
     }
     SDL_FRect close{float(p.x + p.w - 80), float(p.y + p.h - 24), 70, 18};
     d.fill_rect(close, kWhite);

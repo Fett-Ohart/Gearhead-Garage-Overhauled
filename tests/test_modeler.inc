@@ -214,3 +214,19 @@ TEST(modeler_remaking_a_car_keeps_the_editor_setup) {
     CHECK(ids.size() == def.parts.size());  // no clashes
     CHECK(r && r->attach_dep.size() == 1 && r->attach_dep[0] == body_id);
 }
+
+TEST(modeler_picker_scrolls) {
+    gh::ModelCreator mc;
+    for (int i = 0; i < 40; ++i) mc.picker_files.push_back("model" + std::to_string(i));
+    mc.picker_open = true;
+    const auto& p = gh::ModelCreator::kPicker;
+    const float x = float(p.x + 20), y = float(p.y + gh::ModelCreator::kHeaderH + 4 + 2);
+    CHECK(mc.picker_at(x, y) == 0);
+    mc.picker_scroll_by(5);
+    CHECK(mc.picker_at(x, y) == 5);
+    mc.picker_scroll_by(1000);  // stops with the last row at the bottom
+    CHECK(mc.picker_scroll == 40 - mc.picker_rows());
+    CHECK(mc.picker_at(x, y + float((mc.picker_rows() - 1) * gh::ModelCreator::kRowH)) == 39);
+    mc.picker_scroll_by(-1000);
+    CHECK(mc.picker_scroll == 0);
+}

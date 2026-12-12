@@ -101,6 +101,13 @@ TEST(editor_changes_save_and_undo) {
     ed.toggle(7, R::swaps_with, 8);
     CHECK(!ed.related(7, R::swaps_with, 8));
     CHECK(!ed.related(3, R::needs_first, 3));  // never with itself
+    // No loops: 10 needs 11 first, 11 needs 12 first, so 12 can't need 10 first.
+    if (!ed.related(10, R::needs_first, 11)) ed.toggle(10, R::needs_first, 11);
+    if (!ed.related(11, R::needs_first, 12)) ed.toggle(11, R::needs_first, 12);
+    if (!ed.related(12, R::needs_first, 10)) ed.toggle(12, R::needs_first, 10);
+    CHECK(ed.related(10, R::needs_first, 11) && ed.related(11, R::needs_first, 12));
+    CHECK(!ed.related(12, R::needs_first, 10));
+    CHECK(ed.status.find("loop") != std::string::npos);
     // Typing into a box: the first key replaces the text, Enter keeps it.
     ed.select(4);
     CHECK(ed.click(float(gh::CarEditor::kInfo.x + 6 + 60), float(gh::CarEditor::kInfo.y + 5 + 19 + 5)));
