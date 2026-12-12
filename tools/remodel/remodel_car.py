@@ -14,6 +14,7 @@ byname = {p['name']: p for p in pieces}
 CAR = sys.argv[3] if len(sys.argv) > 3 else doc.get('remodel', '')
 CONFIG = {   # per-car extras on top of the generic rules
     'Mustang': {'bodyline': 12.0, 'scoop': True, 'louvers': True, 'trunk_lip': True},
+    'cab': {'crease': 50.0},   # wavy old hood facets read as dents at 35
 }
 CFG = dict(CONFIG.get(CAR, {}))
 import os as _os
@@ -137,9 +138,13 @@ def tyre_and_rim(ps):
     if not tyres: return None, None
     tyre = max(tyres, key=lambda p: ext(p)[0])
     te = ext(tyre)
-    # a textured piece as big as the tyre is its tread: then the tyre is left as it is
-    if any(p is not tyre and p.get('texture', -1) >= 0 and abs(ext(p)[0] - te[0]) < 0.1 * te[0] for p in ps):
-        return None, None
+    # a textured piece as big as the tyre: its lettered sidewalls (flat faces both sides); the dark piece is the tread
+    big = [p for p in ps if p is not tyre and p.get('texture', -1) >= 0 and abs(ext(p)[0] - te[0]) < 0.1 * te[0]]
+    if big:
+        P3 = world(big[0]).reshape(-1, 3, 3); fn = np.cross(P3[:, 1] - P3[:, 0], P3[:, 2] - P3[:, 0])
+        flat = np.abs(fn[:, 2]).sum() / (np.linalg.norm(fn, axis=1).sum() + 1e-9)
+        if flat > 0.85: return tyre, ('walls', big[0])   # lettered sidewalls (flat faces both sides)
+        return None, None                                 # a textured tread: left as it is
     rims = [p for p in ps if p is not tyre and p.get('texture', -1) >= 0 and round_xy(ext(p)) and ext(p)[2] < 0.45 * ext(p)[0]]
     return tyre, (max(rims, key=lambda p: ext(p)[0]) if rims else None)
 
@@ -190,7 +195,39 @@ def build_tyre(p, rim):
     Pn, Nn, Un = unindex(V, UV, F, 0.5)
     set_mesh(p, Pn, Nn, Un)
 
-def build_rim(p, tyre_p):
+def build_band(p):
+    P = world(p); lo, hi = P.min(0), P.max(0); c = (lo + hi) / 2
+    R = (hi[0] - lo[0] + hi[1] - lo[1]) / 4; z0, z1 = lo[2], hi[2]; e = min(1.5, (z1 - z0) * 0.1)
+    prof = [(R - e, z0), (R - e * 0.3, z0 + e * 0.3), (R, z0 + e), (R, z1 - e), (R - e * 0.3, z1 - e * 0.3), (R - e, z1)]
+    SEG = 48; V = []; F = []
+    for i in range(SEG):
+        a = 2 * math.pi * i / SEG
+        for (r, z) in prof: V.append([c[0] + r * math.cos(a), c[1] + r * math.sin(a), z])
+    m = len(prof)
+    for i in range(SEG):
+        j = (i + 1) % SEG
+        for k in range(m - 1):
+            a_, b_, cc, d = i * m + k, j * m + k, j * m + k + 1, i * m + k + 1
+            F += [[a_, b_, cc], [a_, cc, d]]
+    V = np.array(V); F = np.array(F)
+    radial = V[2] - np.array([c[0], c[1], V[2][2]])
+    if vnormals(V, F)[2] @ radial < 0: F = F[:, ::-1]
+    Pn, Nn, Un = unindex(V, np.zeros((len(V), 2)), F, 0.5)
+    set_mesh(p, Pn, Nn, Un)
+
+def build_rim(p, tyre_p, split=False):
+    if split:   # two flat faces (one each side): rebuild each with its own picture mapping
+        P = world(p); U = uvs(p); mid = (P[:, 2].min() + P[:, 2].max()) / 2
+        cz = P.reshape(-1, 3, 3)[:, :, 2].mean(1)
+        out = []
+        for sel in (cz > mid, cz <= mid):
+            idx = np.repeat(sel, 3)
+            if idx.sum() < 9: continue
+            q = dict(p); q['mesh'] = {'pos': (P[idx] - np.array(p['pos'])).ravel().tolist(), 'normal': [0.0] * (idx.sum() * 3),
+                                      'uv': U[idx].ravel().tolist()}
+            build_rim(q, tyre_p); out.append(q['mesh'])
+        p['mesh'] = {k: sum((m[k] for m in out), []) for k in ('pos', 'normal', 'uv')}
+        return
     P = world(p); U = uvs(p)
     tyre = world(tyre_p); c2 = (tyre.min(0) + tyre.max(0)) / 2
     # UV is a flat projection of the face: fit u, v = A [x, y, 1]
@@ -202,6 +239,7 @@ def build_rim(p, tyre_p):
     for ri, zi in zip(np.round(r, 1), P[:, 2]): rings.setdefault(ri, []).append(zi)
     rs = sorted(rings)
     prof = [(ri, float(np.median(rings[ri]))) for ri in rs]
+    if prof[0][0] > 0.05: prof.insert(0, (0.0, prof[0][1]))   # a flat face with no centre point: close it
     SEG = 48; V = []; F = []
     for i in range(SEG):
         a = 2 * math.pi * i / SEG
@@ -234,6 +272,16 @@ other_pts = np.concatenate([world(p) for p in pieces if p['name'] not in remodel
 
 _tris = np.concatenate([world(p).reshape(-1, 3, 3) for p in pieces if p['name'] not in remodelled and not p.get('spare') and p['name'] != 'model'])
 OTHER_SEG = (np.concatenate([_tris[:, 0], _tris[:, 1], _tris[:, 2]]), np.concatenate([_tris[:, 1], _tris[:, 2], _tris[:, 0]]))
+def touching(O):
+    d = np.full(len(O), 1e9)
+    A, Bv = OTHER_SEG
+    for k in range(0, len(A), 3000):
+        a = A[k:k + 3000]; ab = Bv[k:k + 3000] - a
+        t = np.clip(np.einsum('osd,sd->os', O[:, None] - a[None], ab) / (np.einsum('sd,sd->s', ab, ab) + 1e-9), 0, 1)
+        q = a[None] + t[..., None] * ab[None]
+        d = np.minimum(d, np.linalg.norm(O[:, None] - q, axis=2).min(1))
+    return d < 0.6
+
 def pinned_weight(V, outline_ids):
     if not len(outline_ids): return np.ones(len(V))
     O = V[outline_ids]
@@ -259,7 +307,7 @@ def kind_of(node):
     if 'roof' in n or n in ('$top', '$ftop', '$btop'): return 'roof'
     return 'side'
 
-def sculpt(group, V, N):
+def sculpt(group, V, N, edge_dist=None):
     """Displacement (vector) for each vertex, in car space; the same rules on every panel so seams line up."""
     x, y, z = V[:, 0], V[:, 1], V[:, 2]
     side = np.sign(z - ZC)
@@ -293,11 +341,13 @@ def sculpt(group, V, N):
         D += out_n * (sidew * 1.0 * gauss(np.maximum(dist - 1.5, 0), 3.0))[:, None]
     k = kind_of(group)
     W = max(np.abs(z - ZC).max(), 1.0)
+    inset = smoothstep(0.0, 14.0, edge_dist) if edge_dist is not None else 1.0   # tops rise away from every edge
     if k == 'hood':
         xmin, xmax = x.min(), x.max()
         front_lo = xmin if abs(xmin - XMIN) < abs(xmax - XMAX) else xmax   # the hood edge at the car's end
         up = 1.4 * np.clip(1 - ((z - ZC) / W) ** 2, 0, 1) * smoothstep(0, 8, np.abs(x - front_lo))
-        up += -1.2 * gauss(x - front_lo, 4.5)
+        up *= inset
+        up += -0.8 * gauss(x - front_lo, 4.5)
         if CFG.get('louvers'):
             up += 0.45 * gauss(z - ZC, 2.5) * smoothstep(xmin, xmin + 10, x)
             for sgn in (-1, 1):   # twin louver pods by the windscreen, 4 slats each
@@ -310,10 +360,11 @@ def sculpt(group, V, N):
     elif k == 'trunk':
         xmin, xmax = x.min(), x.max()
         up = 0.9 * np.clip(1 - ((z - ZC) / W) ** 2, 0, 1)
+        up *= inset
         if CFG.get('trunk_lip'): up += 0.9 * smoothstep(xmax - 10, xmax, x)
         D[:, 1] += up * topw
     elif k == 'roof':
-        D[:, 1] += 1.2 * np.clip(1 - ((z - ZC) / W) ** 2, 0, 1) * topw
+        D[:, 1] += 1.2 * np.clip(1 - ((z - ZC) / W) ** 2, 0, 1) * topw * inset
     return D
 
 # one shared normal per corner position over every remodelled panel, so curved seams between them line up
@@ -329,7 +380,7 @@ def _gnorm():
 GNORM = _gnorm()
 OTHER_KEYS = set(tuple(np.round(q, 2)) for q in other_pts)
 
-def tessellate(P, U, L, alpha=0.55):
+def tessellate(P, U, L, alpha=0.55, crease_keys=frozenset()):
     pts = [(i, j) for i in range(L + 1) for j in range(L + 1 - i)]
     idx = {q: k for k, q in enumerate(pts)}
     B = np.array([[(L - i - j) / L, i / L, j / L] for i, j in pts])
@@ -344,7 +395,7 @@ def tessellate(P, U, L, alpha=0.55):
     for t in range(T):
         for c in range(3):
             k = tuple(np.round(P3[t, c], 2)); g = GNORM[k]; N3[t, c] = g / (np.linalg.norm(g) + 1e-12)
-            if k in OTHER_KEYS: W[t, c] = 0.0          # meets a piece we don't rebuild: keep that edge straight
+            if k in OTHER_KEYS or k in crease_keys: W[t, c] = 0.0   # meets a piece we don't rebuild, or a sharp crease: straight
     flat = np.einsum('sk,tkd->tsd', B, P3)
     proj = np.zeros_like(flat)
     for c in range(3):
@@ -364,6 +415,17 @@ def weld_indexed(V, UV, F):
     F = remap[F]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
     return np.array(NV), np.array(NU), F
 
+def crease_segments(P):
+    """Edges of the original panel where its faces meet at a sharp angle (kept sharp: trucks, boxy cars)."""
+    V, UV, F = weld(P, np.zeros((len(P), 2)))
+    fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); fn /= np.linalg.norm(fn, axis=1, keepdims=True) + 1e-12
+    E = edge_faces(F); segs = []; keys = set()
+    lim = math.cos(math.radians(CFG.get('crease', 35)))
+    for (a, b), fs in E.items():
+        if len(fs) == 2 and fn[fs[0]] @ fn[fs[1]] < lim:
+            segs.append((V[a], V[b])); keys.add(tuple(np.round(V[a], 2))); keys.add(tuple(np.round(V[b], 2)))
+    return segs, keys
+
 TARGET_EDGE = 2.2
 CAP = 14
 CLAMP = CFG.get('clamp', 2.0)
@@ -374,7 +436,12 @@ def remodel_group(names):
     hoodish = CFG.get('louvers') and kind_of(names[0]) == 'hood'
     L = int(np.clip(math.ceil(longest / (1.4 if hoodish else TARGET_EDGE)), 2, 24 if hoodish else CAP))
     # long thin triangles don't need L everywhere; one L per panel keeps it simple and seam-safe
-    V, UV, F = tessellate(P, U, min(L, 40))
+    segs, ckeys = crease_segments(P)
+    V, UV, F = tessellate(P, U, min(L, 40), crease_keys=ckeys)
+    on_crease = np.zeros(len(V), bool)
+    for a, b in segs:
+        ab = b - a; t = np.clip((V - a) @ ab / (ab @ ab + 1e-12), 0, 1)
+        on_crease |= np.linalg.norm(V - (a + t[:, None] * ab), axis=1) < 0.05
     loops = boundary_loops(F); outline = sorted(set(v for l in loops for v in l))
     # round wheel arch: outline points near a wheel go onto a circle around it
     import os
@@ -397,7 +464,7 @@ def remodel_group(names):
         for f in F:
             for c in range(3): nb[f[c]] += [f[(c + 1) % 3], f[(c + 2) % 3]]
         nb = [list(set(n)) for n in nb]
-        fixed = np.zeros(len(V), bool); fixed[outline] = True
+        fixed = on_crease.copy(); fixed[outline] = True
         V0 = V.copy()
         for _ in range(it):
             for lam in ((0.5,) if os.environ.get('PLAIN', '1') == '1' else (0.5, -0.53)):
@@ -408,10 +475,13 @@ def remodel_group(names):
         N = vnormals(V, F)
     w = pinned_weight(V, outline) if os.environ.get('NOPIN') != '1' else np.ones(len(V))
     if os.environ.get('NOSCULPT') == '1': w = w * 0
-    V = V + sculpt(names[0], V, N) * w[:, None]
+    O = V[outline]; ed = np.full(len(V), 1e9)
+    for k0 in range(0, len(O), 400): ed = np.minimum(ed, np.linalg.norm(V[:, None] - O[None, k0:k0 + 400], axis=2).min(1))
+    V = V + sculpt(names[0], V, N, ed) * w[:, None]
     # turned-in edges, except along outlines that meet another panel we rebuilt (doors, quarters, fenders)
     N = vnormals(V, F); cen = V.mean(0)
     NV = list(V); NU = list(UV); NF = list(F)
+    touch = dict(zip(outline, touching(V[outline]))) if len(outline) else {}
     for loop in loops:
         base = len(NV)
         for v in loop:
@@ -419,6 +489,7 @@ def remodel_group(names):
             NV.append(V[v] - N[v] * 1.6 + to_c * 0.6); NU.append(UV[v])
         for i in range(len(loop)):
             a, b = loop[i], loop[(i + 1) % len(loop)]
+            if touch.get(a) and touch.get(b): continue   # meets glass, trim or a part we keep: no turned-in edge
             NF += [[b, a, base + i], [b, base + i, base + (i + 1) % len(loop)]]
     V, UV, F = np.array(NV), np.array(NU), np.array(NF)
     Pn, Nn, Un = unindex(V, UV, F, 0.8)
@@ -435,12 +506,15 @@ rebuilt = set()
 for n, ps in WHEEL_NODES.items():
     tyre, rim = tyre_and_rim(ps)
     if tyre is None: print(f'{n}: wheel kept (not a plain round tyre)'); continue
+    if isinstance(rim, tuple):   # tread band + lettered sidewalls
+        build_band(tyre); build_rim(rim[1], tyre, split=True); rebuilt.update((tyre['name'], rim[1]['name']))
+        continue
     build_tyre(tyre, rim); rebuilt.add(tyre['name'])
     if rim is not None: build_rim(rim, tyre); rebuilt.add(rim['name'])
 # everything else: Model Creator detail 1 (engine bits 0); outlines and creases stay straight
 for p in pieces:
     if p['name'] in remodelled or p['name'] in rebuilt or p.get('hidden') or p.get('node') == 'model': continue
-    p['detail'] = 0 if p.get('node', '').startswith('#') else 1
+    p['detail'] = CFG.get('detail_rest', 0)
 doc['name'] = (CAR or 'Car') + ' remodel'
 json.dump(doc, open(dst, 'w'))
 print('remodelled panels:', total, 'triangles')
