@@ -46,7 +46,7 @@ public:
     // sky: optional 2D image stretched over the top sky_frac of the view before the 3D is drawn
     // (the original game's clouds picture); the rest is filled with clear.
     SDL_Texture* draw(int w, int h, const Camera& cam, const std::vector<Item>& items, const float clear[4],
-                      SDL_Texture* sky = nullptr, float sky_frac = 1);
+                      SDL_Texture* sky = nullptr, float sky_frac = 1, int target = 0);
 
 private:
     bool make_targets(int w, int h);
@@ -55,9 +55,13 @@ private:
     SDL_GPUGraphicsPipeline* pipe_ = nullptr;
     SDL_GPUSampler* sampler_ = nullptr;
     SDL_GPUTexture* white_ = nullptr;   // 1x1 texture for untextured parts
-    SDL_Texture* color_ = nullptr;      // render target, owned by the 2D renderer
-    SDL_GPUTexture* depth_ = nullptr;
-    int w_ = 0, h_ = 0;
+    struct Target {
+        SDL_Texture* color = nullptr;   // render target, owned by the 2D renderer
+        SDL_GPUTexture* depth = nullptr;
+        int w = 0, h = 0;
+    };
+    Target targets_[2];  // 0: the main 3D view; 1: the parts bin's little views (drawn in the same frame)
+    int cur_ = 0;
     bool ok_ = false;
     std::string error_;
     friend class GpuModel;

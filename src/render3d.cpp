@@ -189,12 +189,15 @@ Renderer3D::~Renderer3D() { release(); }
 void Renderer3D::release() {
     if (!dev_) return;
     SDL_WaitForGPUIdle(dev_);
-    if (color_) SDL_DestroyTexture(color_);
-    if (depth_) SDL_ReleaseGPUTexture(dev_, depth_);
+    for (auto& t : targets_) {
+        if (t.color) SDL_DestroyTexture(t.color);
+        if (t.depth) SDL_ReleaseGPUTexture(dev_, t.depth);
+        t = Target{};
+    }
     if (white_) SDL_ReleaseGPUTexture(dev_, white_);
     if (sampler_) SDL_ReleaseGPUSampler(dev_, sampler_);
     if (pipe_) SDL_ReleaseGPUGraphicsPipeline(dev_, pipe_);
-    color_ = nullptr; depth_ = nullptr; white_ = nullptr; sampler_ = nullptr; pipe_ = nullptr;
+    white_ = nullptr; sampler_ = nullptr; pipe_ = nullptr;
     dev_ = nullptr;
     ok_ = false;
 }
@@ -237,10 +240,10 @@ std::shared_ptr<GpuModel> Renderer3D::upload(const Model& m) {
 }
 
 bool Renderer3D::make_targets(int w, int h) {
-    if (color_ && w == w_ && h == h_) return true;
-    if (color_) SDL_DestroyTexture(color_);
-    if (depth_) SDL_ReleaseGPUTexture(dev_, depth_);
-    color_ = SDL_CreateTexture(r2d_, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_TARGET, w, h);
+    if (targets_[cur_].color && w == targets_[cur_].w && h == targets_[cur_].h) return true;
+    if (targets_[cur_].color) SDL_DestroyTexture(targets_[cur_].color);
+    if (targets_[cur_].depth) SDL_ReleaseGPUTexture(dev_, targets_[cur_].depth);
+    targets_[cur_].color = SDL_CreateTexture(r2d_, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_TARGET, w, h);
     SDL_GPUTextureCreateInfo ti{};
     ti.type = SDL_GPU_TEXTURETYPE_2D;
     ti.format = SDL_GPU_TEXTUREFORMAT_D16_UNORM;
@@ -249,19 +252,20 @@ bool Renderer3D::make_targets(int w, int h) {
     ti.height = Uint32(h);
     ti.layer_count_or_depth = 1;
     ti.num_levels = 1;
-    depth_ = SDL_CreateGPUTexture(dev_, &ti);
-    w_ = w;
-    h_ = h;
-    if (!color_ || !depth_) { error_ = SDL_GetError(); return false; }
-    SDL_SetTextureScaleMode(color_, SDL_SCALEMODE_LINEAR);
+    targets_[cur_].depth = SDL_CreateGPUTexture(dev_, &ti);
+    targets_[cur_].w = w;
+    targets_[cur_].h = h;
+    if (!targets_[cur_].color || !targets_[cur_].depth) { error_ = SDL_GetError(); return false; }
+    SDL_SetTextureScaleMode(targets_[cur_].color, SDL_SCALEMODE_LINEAR);
     return true;
 }
 
 SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector<Item>& items, const float clear[4],
-                              SDL_Texture* sky, float sky_frac) {
+                              SDL_Texture* sky, float sky_frac, int target_index) {
+    cur_ = target_index == 1 ? 1 : 0;
     if (!ok_ || w < 1 || h < 1 || !make_targets(w, h)) return nullptr;
     auto* target = static_cast<SDL_GPUTexture*>(
-        SDL_GetPointerProperty(SDL_GetTextureProperties(color_), SDL_PROP_TEXTURE_GPU_TEXTURE_POINTER, nullptr));
+        SDL_GetPointerProperty(SDL_GetTextureProperties(targets_[cur_].color), SDL_PROP_TEXTURE_GPU_TEXTURE_POINTER, nullptr));
     if (!target) { error_ = "render target has no GPU texture"; return nullptr; }
 
     Vec3 eye = cam.eye();
@@ -292,7 +296,7 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
     ct.load_op = sky_tex ? SDL_GPU_LOADOP_LOAD : SDL_GPU_LOADOP_CLEAR;
     ct.store_op = SDL_GPU_STOREOP_STORE;
     SDL_GPUDepthStencilTargetInfo dt{};
-    dt.texture = depth_;
+    dt.texture = targets_[cur_].depth;
     dt.clear_depth = 1;
     dt.load_op = SDL_GPU_LOADOP_CLEAR;
     dt.store_op = SDL_GPU_STOREOP_DONT_CARE;
@@ -341,7 +345,7 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
     }
     SDL_EndGPURenderPass(pass);
     SDL_SubmitGPUCommandBuffer(cmd);
-    return color_;
+    return targets_[cur_].color;
 }
 
 }  // namespace gh

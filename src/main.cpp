@@ -72,8 +72,8 @@ bool save_screenshot(SDL_Renderer* r, const std::string& path) {
 // Plays short sounds (button clicks) on the default output. Silent if there is no audio device.
 
 // Scripted mouse presses: "x,y" clicks, "x,y>x2,y2" drags (press at the first point, let go at the second),
-// "key:Name" a key press (SDL key names: Escape, Return, Up, Down, Left, Right, F4...).
-struct ScriptedClick { SDL_FPoint down, up; SDL_Keycode key = SDLK_UNKNOWN; };
+// "key:Name" a key press (SDL key names: Escape, Return, Up, Down, Left, Right, F4...), "wait:ms" a pause.
+struct ScriptedClick { SDL_FPoint down, up; SDL_Keycode key = SDLK_UNKNOWN; int wait_ms = 0; };
 std::vector<ScriptedClick> parse_clicks(const std::string& s) {
     std::vector<ScriptedClick> out;
     std::stringstream ss(s);
@@ -83,6 +83,8 @@ std::vector<ScriptedClick> parse_clicks(const std::string& s) {
         if (item.rfind("key:", 0) == 0) {
             SDL_Keycode k = SDL_GetKeyFromName(item.c_str() + 4);
             if (k != SDLK_UNKNOWN) out.push_back({{}, {}, k});
+        } else if (item.rfind("wait:", 0) == 0) {
+            out.push_back({{}, {}, SDLK_UNKNOWN, std::max(0, std::atoi(item.c_str() + 5))});
         } else if (std::sscanf(item.c_str(), "%f,%f>%f,%f", &x, &y, &x2, &y2) == 4) out.push_back({{x, y}, {x2, y2}});
         else if (std::sscanf(item.c_str(), "%f,%f", &x, &y) == 2) out.push_back({{x, y}, {x, y}});
     }
@@ -493,6 +495,7 @@ int main(int argc, char** argv) {
     int pending_signin = -1;
     bool loading_shown = false;
     size_t next_click = 0;
+    Uint64 click_hold_until = 0;  // a scripted wait:ms
 
     bool running = true;
     bool show_photo_model = false;  // "Model in Photo" in the workshop
@@ -875,9 +878,19 @@ int main(int argc, char** argv) {
     };
     const SDL_FRect repair_rect{412, 370, 93, 50}, scrap_rect{412, 425, 93, 50};  // the Repair and Scrap squares
     auto in_rect = [](const SDL_FRect& r, SDL_FPoint p) { return p.x >= r.x && p.y >= r.y && p.x < r.x + r.w && p.y < r.y + r.h; };
+    // The bin's slots (0x41b43e: the box split 4 x 2 with 2-pixel gaps).
+    auto bin_slot_rect = [&](int k) {
+        const float gap = 2, w = (bin_rect.w - gap * 5) / 4, h = (bin_rect.h - gap * 3) / 2;
+        return SDL_FRect{bin_rect.x + gap + float(k % 4) * (w + gap), bin_rect.y + gap + float(k / 4) * (h + gap), w, h};
+    };
+    auto bin_slot_at = [&](SDL_FPoint p) {
+        for (int k = 0; k < gh::Workshop::kBinRows; ++k)
+            if (in_rect(bin_slot_rect(k), p)) return k;
+        return -1;
+    };
     auto bin_row_at = [&](SDL_FPoint p) {
         if (!car_state || ui.current_name() != "workshop" || !in_rect(bin_rect, p)) return -1;
-        int row = int((p.y - bin_rect.y - 4) / 17);
+        int row = bin_slot_at(p);
         return shop.bin_part(row) ? row : -1;
     };
     auto money = [](float v) { char b[32]; std::snprintf(b, sizeof b, "%4.2f", double(v)); return std::string(b); };
@@ -1031,12 +1044,26 @@ int main(int argc, char** argv) {
     auto victory_jingle = [&]() -> std::string {
         return (victory_count++ & 1) ? "sound/Sound16/music/victory3.wav" : "sound/Sound16/music/victory2.wav";
     };
+    // Job done (0x44f141): the Complete tab, the victory jingle, then the finished car turns on its own for three
+    // seconds (0x44f2fa: 1.2566 rad/s, input ignored) before the Job Complete box; the car leaves when that's closed.
+    Uint64 job_showcase_until = 0, job_showcase_last = 0;
+    bool job_car_leaving = false;
     auto check_job = [&]() {
         gh::Mechanic* m = mech();
         const gh::Job* j = m ? job_by_id(m->job) : nullptr;
+        if (job_showcase_until || job_car_leaving) return;
         if (!j || !car_state || car_def.id != j->car_id || !gh::job_done(*j, *car_state)) return;
         for (const auto& f : car_state->fitted())
             if (!gh::Workshop::bolted_in(*car_state, f) && !car_def.part(f.id)->bolts.empty()) return;
+        set_tab(0);
+        sounds.music(victory_jingle(), false);
+        job_showcase_until = SDL_GetTicks() + 3000;
+        job_showcase_last = SDL_GetTicks();
+    };
+    auto finish_job = [&]() {
+        gh::Mechanic* m = mech();
+        const gh::Job* j = m ? job_by_id(m->job) : nullptr;
+        if (!j) return;
         m->cash += j->fee;
         if (j->id != gh::kRandomJobId) m->set_job_done(j->id);
         m->job = -1;
@@ -1044,8 +1071,6 @@ int main(int argc, char** argv) {
                       m->cars.end());
         m->job_start_bin.clear();
         const gh::JobPhase* thanks = j->thanks();
-        // Original 0x44f141: the next victory jingle (victory2 / victory3 in turn) and the cash register.
-        sounds.music(victory_jingle(), false);
         sounds.play("sound/Sound16/misc/cashreg.wav");
         show(gh::Dialog::job("Job Complete!", thanks ? thanks->text : "", thanks ? job_image(*j, thanks->image) : "",
                              j->difficulty(), "$" + money(j->fee), "", {"ok"}));
@@ -1059,7 +1084,7 @@ int main(int argc, char** argv) {
         m->random_job = nullptr;
         random_job.reset();  // j is no longer used from here
         save_mech_raw();
-        show_mech_car();
+        job_car_leaving = true;  // the car stays in view until the boxes are closed
         check_skill();
     };
     // Leaving the workshop mid-job (0x44f141 with no reward): the customer takes the car back; the job is offered
@@ -1545,8 +1570,8 @@ int main(int argc, char** argv) {
     };
     auto click_bin = [&](SDL_FPoint p) {
         if (!car_state || ui.current_name() != "workshop") return;
-        if (p.x < bin_rect.x || p.y < bin_rect.y || p.x >= bin_rect.x + bin_rect.w || p.y >= bin_rect.y + bin_rect.h) return;
-        int row = int((p.y - bin_rect.y - 4) / 17);
+        int row = bin_slot_at(p);
+        if (row < 0) return;
         put_on(row);
     };
     // A button's click: its own sound (view tabs, Show Condition, catalog tabs...) or the default one.
@@ -2004,6 +2029,7 @@ int main(int argc, char** argv) {
     };
     auto press = [&](SDL_FPoint p) {
         if (SDL_GetTicks() < splash_until) { splash_until = 0; return; }  // a click ends the loading screen
+        if (job_showcase_until) return;  // the finished car is on show
         if (menu.open()) { menu.mouse_down(p.x, p.y); return; }
         if (dlg.open()) { dlg.mouse_down(p.x, p.y); return; }
         if (shop.ratchet_on()) return;  // the Air Ratchet holds the mouse until its bolts are done
@@ -2019,6 +2045,7 @@ int main(int argc, char** argv) {
         }
     };
     auto release = [&](SDL_FPoint p) {
+        if (job_showcase_until) return;
         if (menu.open()) { menu_result(menu.mouse_up(p.x, p.y, settings)); return; }
         if (dlg.open()) { dialog_answer(dlg.mouse_up(p.x, p.y)); return; }
         if (ui.current_name() == "modeler") {
@@ -2233,6 +2260,81 @@ int main(int argc, char** argv) {
     bool dialog_was_open = false;
     bool bead_down = false;
     float bead_y = 0;
+    // The parts bin as the original draws it (0x43ec78): every slot a little 3D view of its part, worn parts in
+    // their condition colour (perfect ones in their own), the name along the bottom; the part under the pointer
+    // turns (0x43eb1f).
+    float bin_spin = 0;
+    int bin_spin_slot = -1;
+    Uint64 bin_spin_last = SDL_GetTicks();
+    std::vector<std::vector<std::string>> bin_hidden(gh::Workshop::kBinRows);
+    std::vector<std::map<std::string, std::array<float, 4>>> bin_tints(gh::Workshop::kBinRows);
+    auto draw_bin = [&]() {
+        SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
+        SDL_RenderFillRect(ren, &bin_rect);
+        if (!car_state) return;
+        int ow = 0, oh = 0;
+        SDL_GetCurrentRenderOutputSize(ren, &ow, &oh);
+        const float scale = std::min(ow / 640.0f, oh / 480.0f);
+        const int hover = drag_row < 0 && settings.updated() ? bin_slot_at(mouse) : -1;  // Enhanced: the pointed-at part turns
+        const Uint64 now = SDL_GetTicks();
+        if (hover != bin_spin_slot) { bin_spin_slot = hover; bin_spin = 0; }
+        else bin_spin += 1.5f * float(now - bin_spin_last) / 1000.0f;
+        bin_spin_last = now;
+        gh::Camera bc;  // looks along -x at the origin; slots are laid out on the x = 0 plane
+        bc.target = {0, 0, 0};
+        bc.yaw = 0;
+        bc.pitch = 0;
+        bc.fov_y = 0.25f;
+        bc.distance = 3000;
+        const float units_per_px = 2 * bc.distance * std::tan(bc.fov_y / 2) / bin_rect.h;
+        std::vector<gh::Renderer3D::Item> items;
+        if (car_gpu && r3d.ok())
+            for (int k = 0; k < gh::Workshop::kBinRows; ++k) {
+                const gh::FittedPart* f = shop.bin_part(k);
+                const gh::PartDef* d = f ? car_def.part(f->id) : nullptr;
+                gh::Vec3 lo, hi;
+                if (!d || !part_box(d->mesh, lo, hi)) continue;
+                const SDL_FRect r = bin_slot_rect(k);
+                const float cx = r.x + r.w / 2 - (bin_rect.x + bin_rect.w / 2), cy = r.y + (r.h - 10) / 2 - (bin_rect.y + bin_rect.h / 2);
+                const gh::Vec3 at{0, -cy * units_per_px, -cx * units_per_px};
+                const float radius = std::max(0.5f, gh::length(hi - lo) / 2);
+                const float fit = std::min(r.w, r.h - 10) * 0.5f * units_per_px / radius;
+                gh::Mat4 sc;
+                sc.at(0, 0) = sc.at(1, 1) = sc.at(2, 2) = fit;
+                const float turn = 0.7f + (k == bin_spin_slot ? bin_spin : 0);
+                gh::Renderer3D::Item it;
+                it.model = car_gpu;
+                it.transform = gh::translate(at) * gh::rotate({0, 1, 0}, turn) * gh::rotate({0, 0, 1}, -0.35f) * sc *
+                               gh::translate((lo + hi) * -0.5f);
+                std::copy(std::begin(car_paint), std::end(car_paint), std::begin(it.paint));
+                it.paint_tex = paint_gpu.get();
+                it.show_open = true;
+                auto& hid = bin_hidden[size_t(k)];
+                hid.clear();
+                for (const auto& dp : car.parts) if (dp.node != d->mesh) hid.push_back(dp.node);
+                it.hidden_nodes = &hid;
+                auto& tint = bin_tints[size_t(k)];
+                tint.clear();
+                if (f->condition < 3) {
+                    const float* c = gh::Workshop::condition_color(f->condition);
+                    tint[d->mesh] = {c[0], c[1], c[2], c[3]};
+                }
+                it.tints = &tint;
+                items.push_back(it);
+            }
+        if (!items.empty()) {
+            const float black[4] = {0, 0, 0, 1};
+            int tw = int(std::lround(bin_rect.w * scale)), th = int(std::lround(bin_rect.h * scale));
+            if (SDL_Texture* t = r3d.draw(tw, th, bc, items, black, nullptr, 1, 1)) SDL_RenderTexture(ren, t, nullptr, &bin_rect);
+        }
+        for (int k = 0; k < gh::Workshop::kBinRows; ++k) {
+            const std::string label = shop.bin_label(*car_state, k);
+            if (label.empty()) continue;
+            const SDL_FRect r = bin_slot_rect(k);
+            const std::string t = font_tiny.fit(label, int(r.w) - 4);
+            font_tiny.draw(draw, t, r.x + (r.w - float(font_tiny.width(t))) / 2, r.y + r.h - float(font_tiny.height()) - 1);
+        }
+    };
     Uint64 last_tick = SDL_GetTicks(), time_ms = 0;
 
 
@@ -2281,7 +2383,14 @@ int main(int argc, char** argv) {
                 dialog_was_open = dlg.open();
             }
         }
-        if (!dlg.open() && !menu.open() && ui.current_name() == "workshop") { check_job(); check_complete(); }
+        if (job_showcase_until) {  // the finished car turns on its own
+            const Uint64 now = SDL_GetTicks();
+            cam.yaw += 1.2566f * float(now - job_showcase_last) / 1000.0f;
+            job_showcase_last = now;
+            if (now >= job_showcase_until || ui.current_name() != "workshop") { job_showcase_until = 0; finish_job(); }
+        }
+        if (job_car_leaving && !dlg.open() && later.empty()) { job_car_leaving = false; show_mech_car(); }
+        if (!dlg.open() && !menu.open() && ui.current_name() == "workshop" && !job_car_leaving) { check_job(); check_complete(); }
         {   // While on a job, only the customer's allowed tabs work; Get A Job opens Job Help.
             const gh::Mechanic* m = mech();
             const gh::Job* j = m ? job_by_id(m->job) : nullptr;
@@ -2540,9 +2649,11 @@ int main(int argc, char** argv) {
             dlg.type(scripted_text);
             scripted_text.clear();
             dialog_answer(dlg.key(SDLK_RETURN));
-        } else if (next_click < clicks.size()) {  // scripted clicks for checks without a mouse
+        } else if (next_click < clicks.size() && SDL_GetTicks() >= click_hold_until) {  // scripted clicks
             ScriptedClick c = clicks[next_click++];
-            if (c.key != SDLK_UNKNOWN) {
+            if (c.wait_ms) {
+                click_hold_until = SDL_GetTicks() + Uint64(c.wait_ms);
+            } else if (c.key != SDLK_UNKNOWN) {
                 SDL_Event e{};
                 e.type = SDL_EVENT_KEY_DOWN;
                 e.key.key = c.key;
@@ -2764,10 +2875,7 @@ int main(int argc, char** argv) {
                     font_tiny.draw(draw, sub, float(v3.x) + 8, float(v3.y) + 26);
                 }
             }
-            for (int r = 0; r < gh::Workshop::kBinRows; ++r) {  // the Purchase Bin shows the parts bin
-                std::string label = shop.bin_label(*car_state, r);
-                if (!label.empty()) font_std.draw(draw, font_std.fit(label, 560), 16, 374 + float(r) * 17);
-            }
+            draw_bin();  // the Purchase Bin shows the parts bin
         }
         if (ui.current_name() == "workshop" && mech()) {
             if (const gh::Job* j = job_by_id(mech()->job)) {
@@ -2835,11 +2943,7 @@ int main(int argc, char** argv) {
                 }
             }
             // Parts bin rows, and the last message along the top of the 3D view.
-            for (int r = 0; r < gh::Workshop::kBinRows; ++r) {
-                std::string label = shop.bin_label(*car_state, r);
-                if (!label.empty())
-                    font_std.draw(draw, font_std.fit(label, int(bin_rect.w) - 12), bin_rect.x + 6, bin_rect.y + 4 + float(r) * 17);
-            }
+            draw_bin();
             if (!shop.status.empty() && v3.w > 0)
                 font_tiny.draw(draw, font_tiny.fit(shop.status, v3.w - 8), float(v3.x) + 4, float(v3.y) + 32);  // under the arrow-key hint
         }

@@ -13,6 +13,7 @@ const std::vector<Change>& changes() {
         {"Turn the camera with the mouse", "Drag with the right mouse button to turn the view, and use the wheel to zoom. Original: arrow keys only.", true},
         {"Upscaled art", "Menus, screens and car textures drawn in 4x detail (the Artwork setting can also pick the old art). Original: the 640x480 art.", true},
         {"Your own cars in the game", "Cars you make in the Car Editor show up at the auction and in random jobs. Original: only the official cars.", true},
+        {"Parts bin parts turn", "The part under the pointer in the Parts Bin turns round so you can see it from all sides. Original: the parts stand still.", true},
         {"Settings panel", "Window size, fullscreen, scaling, vsync, frame cap, volumes, artwork and this list, from the sign-in screen or the Esc menu.", false},
         {"Modern screens", "Any window size or fullscreen up to 4K, keeping the 4:3 shape, with sharp, smooth or pixel scaling.", false},
         {"Frame rate cap", "Limit the frame rate to 60, 75, 120, 144 or 240 fps.", false},

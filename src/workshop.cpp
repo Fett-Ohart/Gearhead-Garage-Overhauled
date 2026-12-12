@@ -99,8 +99,9 @@ bool Workshop::click_bin(Auto& car, int row) {
 }
 
 void Workshop::scroll(int rows) {
-    int max_scroll = std::max(0, int(bin.size()) - kBinRows);
-    bin_scroll = std::clamp(bin_scroll + rows, 0, max_scroll);
+    const int over = int(bin.size()) - kBinRows;
+    const int max_scroll = over > 0 ? (over + kBinColumns - 1) / kBinColumns * kBinColumns : 0;
+    bin_scroll = std::clamp(bin_scroll + rows * kBinColumns, 0, max_scroll);
 }
 
 bool Workshop::bolted_in(const Auto& car, const FittedPart& f) {
