@@ -361,21 +361,21 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y) {
 
 void bay_hidden(const Model& bay, Vec3 eye, std::vector<std::string>& out) {
     out.clear();
-    const float pad = 12;  // leave a wall out a little before the eye reaches it
-    std::vector<std::string> walls;
-    if (eye.x < bay.min.x + pad) walls.push_back("front");
-    if (eye.x > bay.max.x - pad) walls.push_back("back");
-    if (eye.z < bay.min.z + pad) walls.push_back("left");
-    if (eye.z > bay.max.z - pad) walls.push_back("right");
-    if (eye.y > bay.max.y - pad) walls.push_back("ceiling");
-    if (eye.y < bay.min.y + 2) walls.push_back("floor");
-    if (walls.empty()) return;
+    const float pad = 12;     // leave a wall out a little before the eye reaches it
+    const float near = 110;   // and the things standing against it when the eye is this close
+    struct Side { const char* id; float inside; };  // how far the eye is inside that wall
+    const Side sides[] = {{"front", eye.x - bay.min.x}, {"back", bay.max.x - eye.x}, {"left", eye.z - bay.min.z},
+                          {"right", bay.max.z - eye.z}, {"ceiling", bay.max.y - eye.y}, {"floor", eye.y - bay.min.y - 2 + pad}};
     for (const auto& p : bay.parts)
-        for (const auto& w : walls)
-            if (p.node.compare(0, 5 + w.size(), "bay:" + w + ":") == 0) {
-                out.push_back(p.node);
-                break;
-            }
+        for (const auto& sd : sides) {
+            const std::string pre = std::string("bay:") + sd.id + ":";
+            if (p.node.compare(0, pre.size(), pre) != 0) continue;
+            const std::string thing = p.node.substr(pre.size());
+            const bool structure = thing == "lower" || thing == "upper" || thing == "trim" || thing == "door" ||
+                                   thing == "doorframe" || thing == "slab" || thing == "panel";
+            if (sd.inside < pad || (!structure && sd.inside < near)) out.push_back(p.node);
+            break;
+        }
 }
 
 }  // namespace gh
