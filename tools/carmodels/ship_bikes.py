@@ -14,6 +14,7 @@ import bikes_batch1  # noqa: E402
 import bikes_batch2  # noqa: E402
 import bikes_batch3  # noqa: E402
 import bikes_batch4  # noqa: E402
+import bikes_batch5  # noqa: E402
 
 # (folder, save id, min skill (1 = Handy), builder). Ids never change once shipped: saves refer to them.
 SHIPPED = [
@@ -21,7 +22,7 @@ SHIPPED = [
     ("honda_cb750", 501, 1, bikes_batch1.cb750),
     ("kawasaki_ninja_250r", 502, 1, bikes_batch1.ninja250r),
     ("yamaha_dt250", 503, 1, bikes_batch1.dt250),
-] + bikes_batch2.BIKES + bikes_batch3.BIKES + bikes_batch4.BIKES
+] + bikes_batch2.BIKES + bikes_batch3.BIKES + bikes_batch4.BIKES + bikes_batch5.BIKES
 UPRIGHT = set()  # three-wheelers stand on their own wheels: no kickstand lean ("upright" in car.json)
 
 

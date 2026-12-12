@@ -175,6 +175,9 @@ TEST(shipped_bikes) {
             rear_tyre |= pd.name == "Rear Tyre";
         }
         CHECK(front_tyre && rear_tyre);  // bike tyres are their own parts
+        for (size_t a = 0; a < d.parts.size(); ++a)  // stock parts never swap with each other, or one of them is left off
+            for (size_t b = a + 1; b < d.parts.size(); ++b)
+                if (!d.parts[a].custom && !d.parts[b].custom) CHECK((d.parts[a].mutex & d.parts[b].mutex) == 0);
         CHECK(stock >= gh::kBikeParts[0] && stock <= gh::kBikeParts[1] + 5);
         CHECK(stock_bolts >= gh::kBikeBolts[0] && stock_bolts <= gh::kBikeBolts[1] + (stock > 50 ? 20 : 0));  // dressers and police bikes run long
         CHECK(custom >= 6);  // the approved upgrades

@@ -596,6 +596,86 @@ def engine_ptwin(m, s, lean=-12, color=SILVER):
     return (hx_, hy_), (ux, uy)
 
 
+def engine_single4t(m, s, liquid=False):
+    """Four-stroke single (thumper: XR650L, KLR650, DR-Z400): crankcase, finned (or smooth, liquid-cooled) barrel,
+    head with a valve cover, carb behind, header out of the front, electric start and kick."""
+    ex, ey = s["crank"]
+    m.add("Crankcase Body", "Ball", (ex, ey, 0), (25, 17, 13), SILVER, region=ENGINE, special=1, smooth=True, part="Crankcase")
+    m.add("Clutch Cover", "Round", (ex - 4, ey, -7.5), (14, 2.2, 14), SILVER, region=ENGINE, rot=(90, 0, 0), smooth=True)
+    m.add("Stator Cover", "Round", (ex + 3, ey, 7.5), (10, 2.2, 10), SILVER, region=ENGINE, rot=(90, 0, 0), smooth=True)
+    ang = -12
+    a = math.radians(ang)
+    ux, uy = -math.sin(a), math.cos(a)
+    base = (ex + 3, ey + 6, 0)
+    if liquid:
+        m.add("Barrel Core", "Round", (base[0] + ux * 9, base[1] + uy * 9, 0), (12, 18, 12), SILVER, region=ENGINE,
+              rot=(0, 0, ang), smooth=True, part="Cylinder")
+    else:
+        for k in range(8):
+            t = 2 + k * 2.2
+            m.add(f"Barrel Fin {k + 1}", "Round", (base[0] + ux * t, base[1] + uy * t, 0), (14 - k * 0.1, 0.9, 14 - k * 0.1),
+                  SILVER, region=ENGINE, rot=(0, 0, ang), smooth=True, part="Cylinder")
+        m.add("Barrel Core", "Round", (base[0] + ux * 10, base[1] + uy * 10, 0), (9.5, 19, 9.5), DARK, region=ENGINE,
+              rot=(0, 0, ang), smooth=True, part="Cylinder")
+    h = 20
+    hd = (base[0] + ux * h, base[1] + uy * h)
+    m.add("Head Core", "Box", (hd[0], hd[1], 0), (14, 6, 13), SILVER, region=ENGINE, rot=(0, 0, ang), edge=1.5,
+          part="Cylinder Head")
+    m.add("Valve Cover", "Box", (hd[0] + ux * 4, hd[1] + uy * 4, 0), (11, 2.6, 10), DARK if liquid else SILVER, region=ENGINE,
+          rot=(0, 0, ang), edge=1)
+    m.add("Spark Plug", "Round", (hd[0] + 4, hd[1] + 1, -6.5), (1.6, 3, 1.6), WHITE, region=ENGINE, rot=(90, 0, 0),
+          part="Spark Plugs")
+    m.add("Carburetor Body", "Round", (base[0] - 12, base[1] + 17, 0), (5, 7, 5), ALLOY, region=ENGINE, rot=(0, 0, 80),
+          smooth=True, part="Carburetor")
+    sx, sy = s["seat"]
+    m.add("Air Box", "Box", (sx + 12, sy - 9, 0), (12, 11, 14), BLACK, region=ENGINE, edge=2, part="Air Cleaner")
+    m.tube("Intake Boot", [(base[0] - 15, base[1] + 17, 0), (sx + 18, sy - 9, 0)], 3.5, BLACK, region=ENGINE, part="Air Cleaner")
+    if s["starter"]:
+        m.add("Starter Motor", "Round", (ex - 8, ey + 9, 6), (5, 10, 5), DARK, region=ENGINE, special=2, rot=(90, 0, 0), smooth=True)
+    if s.get("kick"):
+        m.tube("Kick Lever", [(ex - 6, ey + 2, -9), (ex - 13, ey + 6, -11), (ex - 20, ey + 7, -11.5)], 1.6, CHROME,
+               region=ENGINE, special=2 if not s["starter"] else 0)
+    m.add("Ignition Coil", "Round", (s["head"][0] - 14, s["head"][1] - 10, 0), (3.5, 7, 3.5), BLACK, region=ENGINE,
+          rot=(0, 0, 90), smooth=True)
+    m.add("Oil Filter", "Round", (ex + 10, ey - 4, 7), (4, 5, 4), (0.25, 0.25, 0.27), region=ENGINE, rot=(90, 0, 0), smooth=True)
+    m.add("Battery", "Box", (sx + 12, sy - 18, 5), (5, 7, 6), BLACK, region=ENGINE, edge=1)
+    if liquid:
+        hx, hy = s["head"]
+        for side, z in (("Left", 1), ("Right", -1)):
+            m.add(f"{side} Radiator", "Box", (hx - 10, hy - 22, z * 7), (3, 14, 6), DARK, region=ENGINE, rot=(0, 20 * z, -10),
+                  finish=GRILLE, part="Radiator")
+        m.tube("Coolant Hose", [(hx - 11, hy - 28, 4), (hd[0] + 2, hd[1] - 2, 4)], 1.8, BLACK, region=ENGINE, part="Coolant Hoses")
+    port = (hd[0] + ux * -2 + 7, hd[1] - 2)
+    return hd, port
+
+
+def engine_boxer(m, s, cylinders="out"):
+    """Flat twin sticking out of both sides (BMW R1200GS / RT): crankcase, two horizontal cylinders with heads and
+    valve covers, shaft drive housing on the right, throttle bodies, header pipes from the front of each head."""
+    ex, ey = s["crank"]
+    m.add("Crankcase Body", "Box", (ex, ey + 2, 0), (24, 18, 16), SILVER, region=ENGINE, special=1, edge=4, part="Crankcase")
+    m.add("Gearbox Case", "Box", (ex - 16, ey + 2, 0), (12, 14, 13), SILVER, region=ENGINE, edge=2, part="Crankcase")
+    heads = []
+    for side, z in (("Left", 1), ("Right", -1)):
+        m.add(f"{side} Cylinder Barrel", "Round", (ex + 4, ey + 2, z * 13), (10, 9, 10), SILVER, region=ENGINE, rot=(90, 0, 0),
+              smooth=True, part="Cylinders")
+        m.add(f"{side} Cylinder Head Block", "Box", (ex + 4, ey + 2, z * 19.5), (12, 11, 5), SILVER, region=ENGINE, edge=2,
+              part="Cylinder Head")
+        m.add(f"{side} Valve Cover", "Box", (ex + 4, ey + 2, z * 23), (10, 9, 2.5), BLACK, region=ENGINE, edge=1, part="Valve Cover")
+        m.add(f"{side} Spark Plug", "Round", (ex + 4, ey - 3, z * 21), (1.5, 2.6, 1.5), WHITE, region=ENGINE, part="Spark Plugs")
+        m.add(f"{side} Throttle Body", "Round", (ex - 4, ey + 8, z * 15), (4.5, 7, 4.5), ALLOY, region=ENGINE, rot=(0, 0, 70),
+              smooth=True, part="Carburetor")
+        heads.append((ex + 9, ey + 1, z * 19))
+    sx, sy = s["seat"]
+    m.add("Air Box", "Box", (ex - 6, ey + 18, 0), (14, 9, 14), BLACK, region=ENGINE, edge=2, part="Air Cleaner")
+    m.add("Starter Motor", "Round", (ex - 8, ey + 12, -6), (5, 10, 5), DARK, region=ENGINE, special=2, rot=(90, 0, 0), smooth=True)
+    m.add("Ignition Coil", "Box", (s["head"][0] - 14, s["head"][1] - 14, 0), (4, 5, 8), BLACK, region=ENGINE, edge=1)
+    m.add("Oil Filter", "Round", (ex + 12, ey - 6, 0), (6, 5, 6), SILVER, region=ENGINE, rot=(0, 0, 90), smooth=True)
+    m.add("Oil Pan", "Box", (ex + 1, ey - 8, 0), (18, 4, 14), SILVER, region=ENGINE, edge=1.5)
+    m.add("Battery", "Box", (sx + 8, sy - 10, 0), (6, 8, 8), BLACK, region=ENGINE, edge=1)
+    return heads
+
+
 def engine_single2t(m, s):
     """Air-cooled two-stroke single: crankcase, tall finned barrel and head (no valve cover), reed valve and carb
     behind, kick lever only, expansion chamber in front."""
@@ -678,7 +758,8 @@ PRICES = {
     "Aluminium Cases": (80, 460), "Crash Bars": (25, 160), "Adventure Screen": (20, 120), "Heated Grips": (15, 90),
     "Fog Lights": (20, 140), "Chrome Package": (60, 340), "Sport Exhaust": (80, 460), "Velocity Stacks": (20, 140),
     "Spotlights": (20, 140), "Big Bore Kit": (90, 520), "Lowered Shocks": (40, 220), "Custom Paint Tank": (60, 320),
-    "Knobby Tyres": (35, 200), "Supermoto Wheels": (90, 480), "Fork Brace": (20, 120), "Belt Drive": (60, 320),
+    "Knobby Tyres": (35, 200), "Supermoto Wheels": (90, 480), "Fork Brace": (20, 120), "Radiator Guards": (25, 140), "Steering Damper": (40, 260), "Belt Drive": (60, 320),
+    "Drive Shaft": (40, 240), "Final Drive": (50, 300), "Radiator Shrouds": (12, 80), "Trunk": (60, 360),
 }
 
 # A part's real bolt count; where they go is worked out from its pieces (n spots on its outward face) unless a
@@ -711,7 +792,7 @@ BOLTS = {
     "Left Rear Tyre": 0, "Right Rear Tyre": 0, "Trunk Lid": 4, "Aluminium Cases": 6, "Crash Bars": 4, "Adventure Screen": 4,
     "Heated Grips": 2, "Fog Lights": 4, "Chrome Package": 8, "Sport Exhaust": 4, "Velocity Stacks": 4, "Spotlights": 4,
     "Big Bore Kit": 8, "Lowered Shocks": 4, "Custom Paint Tank": 4, "Knobby Tyres": 0, "Supermoto Wheels": 2,
-    "Fork Brace": 4, "Belt Drive": 2,
+    "Fork Brace": 4, "Radiator Guards": 4, "Steering Damper": 2, "Belt Drive": 2, "Drive Shaft": 4, "Final Drive": ("ring", 6), "Radiator Shrouds": 4, "Trunk": 6,
 }
 
 
@@ -781,9 +862,11 @@ def add_rules(m, swaps, deps, custom, bolts=None):
         stocks = [x for x in stocks if x in present]
         if not stocks or not ups:
             continue
-        for x in stocks + ups:
+        for x in stocks:  # one bit per stock part, so stock parts of a group never swap with each other
+            for u in ups:
+                rules[u]["mutex"] = rules[u].get("mutex", 0) | (1 << bit)
             rules[x]["mutex"] = rules[x].get("mutex", 0) | (1 << bit)
-        bit += 1
+            bit += 1
     assert bit <= 32
     for part, kind, names in deps:
         names = [n for n in names if n in present and n != part]
