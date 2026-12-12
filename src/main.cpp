@@ -4443,6 +4443,7 @@ int main(int argc, char** argv) {
     car_gpu.reset();
     scene_gpu.reset();
     paint_gpu.reset();
+    bay_gpu.reset();
     lot_extra.clear();   // GPU things must go before the renderer does
     lot_models.clear();
     r3d.release();

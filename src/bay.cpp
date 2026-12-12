@@ -364,8 +364,19 @@ void bay_hidden(const Model& bay, Vec3 eye, std::vector<std::string>& out) {
     const float pad = 12;     // leave a wall out a little before the eye reaches it
     const float near = 110;   // and the things standing against it when the eye is this close
     struct Side { const char* id; float inside; };  // how far the eye is inside that wall
-    const Side sides[] = {{"front", eye.x - bay.min.x}, {"back", bay.max.x - eye.x}, {"left", eye.z - bay.min.z},
-                          {"right", bay.max.z - eye.z}, {"ceiling", bay.max.y - eye.y}, {"floor", eye.y - bay.min.y - 2 + pad}};
+    // The room's own box: everything but the floor, which reaches past the walls.
+    Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+    for (const auto& p : bay.parts) {
+        if (p.node.rfind("bay:floor:", 0) == 0) continue;
+        for (uint32_t i = p.first; i < p.first + p.count && i < bay.vertices.size(); ++i) {
+            const float* v = bay.vertices[i].pos;
+            lo = {std::min(lo.x, v[0]), std::min(lo.y, v[1]), std::min(lo.z, v[2])};
+            hi = {std::max(hi.x, v[0]), std::max(hi.y, v[1]), std::max(hi.z, v[2])};
+        }
+    }
+    if (lo.x > hi.x) { lo = bay.min; hi = bay.max; }
+    const Side sides[] = {{"front", eye.x - lo.x}, {"back", hi.x - eye.x}, {"left", eye.z - lo.z},
+                          {"right", hi.z - eye.z}, {"ceiling", hi.y - eye.y}, {"floor", eye.y - bay.min.y - 2 + pad}};
     for (const auto& p : bay.parts)
         for (const auto& sd : sides) {
             const std::string pre = std::string("bay:") + sd.id + ":";

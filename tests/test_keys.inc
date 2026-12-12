@@ -114,6 +114,11 @@ TEST(workshop_bay_room_and_setting) {
     bool back = false, front = false;
     for (const auto& h : hide) { back |= h.rfind("bay:back:", 0) == 0; front |= h.rfind("bay:front:", 0) == 0; }
     CHECK(back && !front);
+    // just past a wall (inside the floor apron) still leaves that wall out
+    gh::bay_hidden(bay, {0, 50, -70 - 3.0f * 64 - 30}, hide);
+    bool left = false;
+    for (const auto& h : hide) left |= h == "bay:left:upper";
+    CHECK(left);
     // the floor goes under the fitted wheels, not under taller spare wheels that are not on
     gh::Model car;
     auto tri = [&](const std::string& node, float y) {
