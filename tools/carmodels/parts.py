@@ -1029,10 +1029,10 @@ def two_box(name, *, L, W, axf, axr, R, tw, ys, yb, yr, xa, xrf, xrr, xc, doors,
               color=BLACK if pillar == BLACK else GREY, paint=pillar != BLACK)
     s = engine_scale(ys, yb)
     d = m.drivetrain(axf + eng_dx, ys + 2, axr, exhaust_z, cab_x, ys + seat_dy, seat_z, rwd=rwd, scale=s, x_tail=xr)
-    door_handles(m, [q for q in doors if q[0] != "Sliding Door"], yb - 7, prof.side_z(yb - 7) - 0.3,
+    door_handles(m, [q for q in doors if q[0].endswith("Door") and q[0] != "Sliding Door"], yb - 7, prof.side_z(yb - 7) - 0.3,
                  color=BLACK if pillar == BLACK else CHROME)
     wipers(m, xa, prof.top(xa) + hood_rise, hw - 10)
-    door_parts = [f"{sd} {n}" for n, _, _ in doors for sd in ("Left", "Right")]
+    door_parts = [f"{sd} {n}" for n, _, _ in doors for sd in ("Left", "Right") if n.endswith("Door")]
     x0r, x1r, yrt, half = gh["roof"]
     xb_ = cab_x - 30
     g = dict(kind=kind, axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=hw, core=hw - tw - 4,
@@ -1047,7 +1047,7 @@ def two_box(name, *, L, W, axf, axr, R, tw, ys, yb, yr, xa, xrf, xrr, xc, doors,
 
 
 def pod_fender(m, name, ax, R, prof, *, z_in, z_out, x_back=None, x_front=None, y_low=None, thick=4.0, rnd=0.9,
-               part=None, **kw):
+               part=None, n=9, **kw):
     """A retro pontoon fender (pair): a rounded pod arching over the wheel at ax from x_back to x_front, standing out
     from z_in to z_out (left side), its underside following the wheel opening, its ends dropping to y_low."""
     cy = G + R
@@ -1056,7 +1056,6 @@ def pod_fender(m, name, ax, R, prof, *, z_in, z_out, x_back=None, x_front=None, 
     x_front = ax + R + 12 if x_front is None else x_front
     y_low = prof.ys + 4 if y_low is None else y_low
     secs = []
-    n = 9
     for k in range(n + 1):
         x = x_back + (x_front - x_back) * k / n
         dx = x - ax
