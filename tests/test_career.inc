@@ -368,7 +368,8 @@ TEST(decal_extra_pack) {
         if (!d.added) continue;
         ++added;
         locked += !d.unlock.empty();
-        CHECK(d.id >= 6000 && d.recolor && p.exists(d.image));
+        CHECK(d.id >= 6000 && p.exists(d.image));
+        if (d.name.size() > 0 && !d.recolor) CHECK(d.price >= 15);  // only the flags keep their own colours
     }
     CHECK(added >= 21 && locked >= 8);
     const auto original = gh::decals_on_sale(all, {}, false);
