@@ -142,6 +142,167 @@ void reward_condition(Auto& car, const std::function<float()>& rnd) {
     car.set_fitted(parts);
 }
 
+namespace {
+
+std::string part_name(const CarDef& def, int id) {
+    const PartDef* d = def.part(id);
+    return d ? d->name : std::string("part");
+}
+
+std::string decal_name(const std::vector<DecalDef>& decals, int id) {
+    const DecalDef* d = find_decal(decals, id);
+    return d ? d->name : std::string("sticker");
+}
+
+std::string extra_label(const Job::Extra& e, const CarDef& def, const std::vector<DecalDef>& decals) {
+    char b[160];
+    switch (e.kind) {
+        case Job::Extra::decal:
+            return decal_name(decals, e.a) + " sticker" + (e.b >= 0 ? " on the " + part_name(def, e.b) : std::string());
+        case Job::Extra::paint: return std::string("Paint the whole car ") + paint_name(e.a);
+        case Job::Extra::upgrade: return "Fit the " + part_name(def, e.a);
+        case Job::Extra::remove: return "Take off the " + part_name(def, e.a);
+        case Job::Extra::deadline:
+            std::snprintf(b, sizeof b, "Back within %d minutes for a $%.0f tip", e.minutes, double(e.pay));
+            return b;
+    }
+    return {};
+}
+
+}  // namespace
+
+void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals, int skill, const std::function<float()>& rnd) {
+    int n = 0;
+    if (skill == 2) n = rnd() < 0.4f ? 1 : 0;
+    else if (skill == 3) n = 1 + (rnd() < 0.5f ? 1 : 0);
+    else if (skill >= 4) n = 2 + (rnd() < 0.5f ? 1 : 0);
+    if (n == 0) return;
+    // Bolt-on extras: aftermarket parts that go straight onto the stock car.
+    Auto stock(def);
+    stock.fill_stock(3);
+    std::vector<const PartDef*> bolt_on, body;
+    for (const auto& p : def.parts) {
+        if (p.custom && !stock.is_fitted(p.id) && stock.can_attach(p.id)) bolt_on.push_back(&p);
+        if (p.region == Region::body && !p.custom && stock.is_fitted(p.id)) body.push_back(&p);
+    }
+    auto pick = [&](size_t size) { return std::min(size - 1, size_t(rnd() * float(size))); };
+    std::string said;
+    std::vector<int> used_parts;
+    bool kinds[5] = {};
+    for (int tries = 0; tries < 20 && n > 0; ++tries) {
+        const int kind = std::min(4, int(rnd() * 5.0f));
+        if (kinds[kind]) continue;
+        Job::Extra e;
+        e.kind = Job::Extra::Kind(kind);
+        std::string line;
+        if (e.kind == Job::Extra::decal) {
+            if (decals.empty()) continue;
+            const DecalDef& d = decals[pick(decals.size())];
+            e.a = d.id;
+            if (!body.empty() && rnd() < 0.6f) e.b = body[pick(body.size())]->id;
+            e.pay = std::round(d.price * 1.5f) + 50.0f;
+            line = "Oh, and my kid wants the " + d.name + " sticker " + (e.b >= 0 ? "on the " + part_name(def, e.b) : std::string("on it somewhere")) + ".";
+        } else if (e.kind == Job::Extra::paint) {
+            if (job.paint >= 0) continue;
+            e.a = int(rnd() * 26.999f);
+            e.pay = 150;
+            line = std::string("While you're at it, paint the whole thing ") + paint_name(e.a) + ".";
+        } else if (e.kind == Job::Extra::upgrade || e.kind == Job::Extra::remove) {
+            std::vector<const PartDef*> free;
+            auto sits_on_missing = [&](const PartDef* p) {  // it couldn't go on (or come in) while that part is gone
+                for (int d : p->attach_dep)
+                    for (const auto& r : job.start) if (r.type == 0 && r.subject == d && r.condition < 0) return true;
+                return false;
+            };
+            for (const auto* p : bolt_on)
+                if (std::find(used_parts.begin(), used_parts.end(), p->id) == used_parts.end() && !sits_on_missing(p)) free.push_back(p);
+            if (free.empty()) continue;
+            const PartDef* p = free[pick(free.size())];
+            e.a = p->id;
+            used_parts.push_back(p->id);
+            if (e.kind == Job::Extra::upgrade) {
+                e.pay = std::round(p->cost_max * 1.25f);
+                line = "And put a set of " + p->name + " on it. I've always wanted some.";
+                if (p->name.empty() || p->name.back() != 's') line = "And put a " + p->name + " on it. I've always wanted one.";
+                job.allow_custom = true;
+            } else {
+                e.pay = 40;
+                line = "Take that " + p->name + " off too. I hate it.";
+            }
+        } else {
+            e.minutes = 15 + 5 * int(rnd() * 4.999f);
+            e.pay = std::round(job.fee * 0.25f);
+            if (e.pay < 25) e.pay = 25;
+            char b[160];
+            std::snprintf(b, sizeof b, "I need it back in %d minutes. There's a tip in it for you.", e.minutes);
+            line = b;
+        }
+        kinds[kind] = true;
+        if (e.kind != Job::Extra::deadline) job.fee += e.pay;
+        job.extras.push_back(e);
+        said += " " + line;
+        --n;
+    }
+    for (auto& ph : job.phases)
+        if (ph.type == 0) { ph.text += said; break; }
+}
+
+void extras_setup(const Job& job, Auto& car) {
+    for (const auto& e : job.extras)
+        if (e.kind == Job::Extra::remove) car.attach(e.a, 2);
+}
+
+bool extra_done(const Job::Extra& e, const Job&, const Auto& car, const Mechanic& m) {
+    switch (e.kind) {
+        case Job::Extra::decal:
+            for (const auto& d : m.job_decals)
+                if (d[0] == e.a && (e.b < 0 || d[1] == e.b)) return true;
+            return false;
+        case Job::Extra::paint: return m.job_paint == e.a;
+        case Job::Extra::upgrade: return car.is_fitted(e.a);
+        case Job::Extra::remove: return !car.is_fitted(e.a);
+        case Job::Extra::deadline: return true;  // a tip, not a must
+    }
+    return true;
+}
+
+bool extras_done(const Job& job, const Auto& car, const Mechanic& m) {
+    for (const auto& e : job.extras)
+        if (!extra_done(e, job, car, m)) return false;
+    return true;
+}
+
+float extras_tip(const Job& job, int seconds_on_job) {
+    float tip = 0;
+    for (const auto& e : job.extras)
+        if (e.kind == Job::Extra::deadline && seconds_on_job <= e.minutes * 60) tip += e.pay;
+    return tip;
+}
+
+std::string extras_list(const Job& job, const CarDef& def, const std::vector<DecalDef>& decals) {
+    std::string out;
+    for (const auto& e : job.extras) out += (out.empty() ? "Extras: " : "; ") + extra_label(e, def, decals);
+    return out.empty() ? out : out + ".";
+}
+
+std::string extras_status(const Job& job, const Auto* car, const Mechanic& m, const CarDef& def, const std::vector<DecalDef>& decals) {
+    std::string out;
+    for (const auto& e : job.extras) {
+        std::string state;
+        if (e.kind == Job::Extra::deadline) {
+            const int left = e.minutes * 60 - (m.work_time - m.job_start_time);
+            char b[64];
+            if (left > 0) std::snprintf(b, sizeof b, "%d:%02d left", left / 60, left % 60);
+            else std::snprintf(b, sizeof b, "too late");
+            state = b;
+        } else {
+            state = car && extra_done(e, job, *car, m) ? "done" : "still to do";
+        }
+        out += (out.empty() ? "" : "\n") + extra_label(e, def, decals) + ": " + state;
+    }
+    return out;
+}
+
 bool is_december_job(int id) { return id >= kDecemberFirst && id <= kDecemberLast; }
 
 const char* const kChapter2Title = "Business Is Booming";
@@ -266,6 +427,38 @@ bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::ve
                     if (r < 1) { error = where + "tabs must be engine, body or rgear"; return false; }
                     job.legal[size_t(r)] = true;
                 }
+            }
+            for (const auto& x : e.value("extras", json::array())) {
+                Job::Extra ex;
+                auto part_id = [&](const std::string& n) {
+                    for (const auto& p : def.parts) if (lower(p.name) == lower(n)) return p.id;
+                    return -1;
+                };
+                if (x.contains("decal")) {
+                    static thread_local std::vector<DecalDef> decals;
+                    if (decals.empty()) decals = load_decals(pack);
+                    ex.kind = Job::Extra::decal;
+                    for (const auto& d : decals) if (lower(d.name) == lower(x["decal"].get<std::string>())) ex.a = d.id;
+                    if (ex.a < 0) { error = where + "no decal " + x["decal"].get<std::string>(); return false; }
+                    if (x.contains("part") && (ex.b = part_id(x["part"].get<std::string>())) < 0) { error = where + "no part " + x["part"].get<std::string>(); return false; }
+                } else if (x.contains("paint")) {
+                    ex.kind = Job::Extra::paint;
+                    ex.a = x["paint"].get<int>();
+                    if (ex.a < 0 || ex.a > 26) { error = where + "paint must be 0 to 26"; return false; }
+                } else if (x.contains("upgrade") || x.contains("remove")) {
+                    ex.kind = x.contains("upgrade") ? Job::Extra::upgrade : Job::Extra::remove;
+                    const std::string n = x[x.contains("upgrade") ? "upgrade" : "remove"].get<std::string>();
+                    if ((ex.a = part_id(n)) < 0) { error = where + "no part " + n; return false; }
+                    if (ex.kind == Job::Extra::upgrade) job.allow_custom = true;
+                } else if (x.contains("minutes")) {
+                    ex.kind = Job::Extra::deadline;
+                    ex.minutes = x["minutes"].get<int>();
+                } else {
+                    error = where + "extras need decal, paint, upgrade, remove or minutes";
+                    return false;
+                }
+                ex.pay = x.value("pay", 0.0f);
+                job.extras.push_back(ex);
             }
             job.paint = e.value("paint", -1);
             job.budget = e.value("budget", 0.0f);

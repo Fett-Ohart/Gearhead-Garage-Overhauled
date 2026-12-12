@@ -1009,7 +1009,15 @@ int main(int argc, char** argv) {
     auto job_fee = [&](const gh::Job& j) { return gh::story_fee(j, settings.updated()); };
     // Enhanced: the job's extra rules (paint, budget, tabs) on a line under the request.
     auto with_rules = [&](const gh::Job& j, const std::string& text) {
-        const std::string r = settings.updated() ? gh::job_rules(j) : std::string();
+        if (!settings.updated()) return text;
+        std::string r = gh::job_rules(j);
+        if (!j.extras.empty()) {
+            const gh::CarInfo* info = gh::find_car(car_infos, j.car_id);
+            gh::CarDef def;
+            std::string err;
+            if (info && gh::load_cardef(pack_for(info->folder), info->folder, def, err))
+                r += (r.empty() ? "" : " ") + gh::extras_list(j, def, decal_defs);
+        }
         return r.empty() ? text : text + "\n\n" + r;
     };
     bool budget_warned = false;
@@ -1054,6 +1062,7 @@ int main(int argc, char** argv) {
         if (!info || !gh::load_cardef(pack_for(info->folder), info->folder, def, err)) return;
         gh::Auto a(def);
         gh::setup_job_car(j, a);
+        if (settings.updated()) gh::extras_setup(j, a);  // parts the customer wants taken off
         gh::OwnedCar c;
         c.car_id = j.car_id;
         c.in_workshop = true;
@@ -1073,6 +1082,8 @@ int main(int argc, char** argv) {
         { std::error_code ec; std::filesystem::remove(gh::u8path(paint_path(c)), ec); }  // the customer's own paint, not the last one's
         m->job = j.id;
         m->job_paint = -1;
+        m->job_decals.clear();
+        m->job_start_time = m->work_time;
         budget_warned = false;
         job_hint = 0;
         save_mech_raw();
@@ -1098,6 +1109,7 @@ int main(int argc, char** argv) {
         for (const auto& f : car_state->fitted())
             if (!gh::Workshop::bolted_in(*car_state, f) && !car_def.part(f.id)->bolts.empty()) return;
         if (settings.updated() && j->paint >= 0 && m->job_paint != j->paint) return;  // paint job: not yet
+        if (settings.updated() && !gh::extras_done(*j, *car_state, *m)) return;      // extras still to do
         if (settings.updated() && gh::over_budget(*j, m->job_start_cash - m->cash)) {
             if (!budget_warned) {
                 budget_warned = true;
@@ -1143,6 +1155,14 @@ int main(int argc, char** argv) {
         }
         if (settings.updated() && random && m->own_car_count() < gh::Mechanic::kLotSize && gh::random_car_due(*m, SDL_randf()))
             offer_car = gh::pick_reward_car(car_infos, *m, SDL_randf());
+        if (settings.updated()) {  // a deadline extra met: the tip
+            const float tip = gh::extras_tip(*j, m->work_time - m->job_start_time);
+            if (tip > 0) {
+                m->cash += tip;
+                reward_note += std::string(reward_note.empty() ? "" : "\n") + "Tip: $" + money(tip) + " for getting it done so fast.";
+            }
+        }
+        m->job_decals.clear();
         if (offer_car >= 0) pending_fee = fee;
         else m->cash += fee;
         m->job = -1;
@@ -1196,6 +1216,8 @@ int main(int argc, char** argv) {
             sounds.play("sound/Sound16/job/com.wav");  // 0x44eff4
             auto hints = j->hints();
             std::string text = hints.empty() ? j->request() : hints[size_t(job_hint++) % hints.size()]->text;
+            if (settings.updated() && !j->extras.empty() && car_state && car_def.id == j->car_id)
+                text += "\n\n" + gh::extras_status(*j, &*car_state, *m, car_def, decal_defs);
             show(gh::Dialog::job("Job Update", with_rules(*j, text) + "\n\nHit OK to continue or RESTART to restart this job.",
                                  request_image(*j), j->difficulty(), "$" + money(job_fee(*j)), "jobupdate:" + std::to_string(j->id),
                                  {"ok", "restart"}));
@@ -1234,6 +1256,7 @@ int main(int argc, char** argv) {
                 gh::JobTuning tune;
                 if (settings.updated()) tune = {m->skill, true, true, true};
                 job_offer = gh::make_random_job(comment_book, def, [] { return SDL_randf(); }, tune);
+                if (job_offer && settings.updated()) gh::add_extras(*job_offer, def, decal_defs, m->skill, [] { return SDL_randf(); });
                 if (job_offer && !rumour.empty())
                     for (auto& ph : job_offer->phases)
                         if (ph.type == 0) { ph.text += " " + rumour; break; }
@@ -2088,6 +2111,11 @@ int main(int argc, char** argv) {
                         d->recolor ? &tint : nullptr);
         paint_refresh();
         gh::use_decal(m->decals, decal_pick);
+        if (m->job >= 0) {  // which part it went on, for decal extras
+            int part = -1;
+            for (const auto& pd : car_def.parts) if (pd.mesh == car.parts[size_t(hit)].node) { part = pd.id; break; }
+            m->job_decals.push_back({decal_pick, part});
+        }
         sounds.play("sound/Sound16/misc/zipper5.wav");
         save_paint();
         save_mech();

@@ -145,6 +145,8 @@ json Mechanic::to_json() const {
     j["reward_cars"] = reward_cars;
     j["titles"] = titles;
     j["job_paint"] = job_paint;
+    j["job_decals"] = job_decals;
+    j["job_start_time"] = job_start_time;
     j["completed_jobs"] = completed_jobs;
     j["banks"] = json::array();
     for (const auto& b : banks)
@@ -187,6 +189,11 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         m.story_cars = std::max(0, j.value("story_cars", 0));
         m.reward_cars = std::max(0, j.value("reward_cars", 0));
         m.job_paint = j.value("job_paint", -1);
+        if (j.contains("job_decals") && j["job_decals"].is_array())
+            for (const auto& d : j["job_decals"])
+                if (d.is_array() && d.size() == 2 && d[0].is_number_integer() && d[1].is_number_integer())
+                    m.job_decals.push_back({d[0].get<int>(), d[1].get<int>()});
+        m.job_start_time = std::max(0, j.value("job_start_time", 0));
         if (j.contains("titles") && j["titles"].is_array())
             for (const auto& t : j["titles"]) if (t.is_string()) m.titles.push_back(t.get<std::string>());
         if (j.contains("completed_jobs") && j["completed_jobs"].is_array()) {

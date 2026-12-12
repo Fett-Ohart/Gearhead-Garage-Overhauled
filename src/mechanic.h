@@ -74,7 +74,9 @@ struct Mechanic {
     int jobs_since_car = 0;       // jobs paid since the last reward car (they never come close together)
     int story_cars = 0;           // reward cars from Chapter 2 payoffs (two at most)
     int reward_cars = 0;          // reward cars of any kind
-    int job_paint = -1;           // the colour last sprayed over the whole job car (Body Paint, whole-car brush)
+    int job_paint = -1;
+    std::vector<std::array<int, 2>> job_decals;  // stickers put on the job car: decal id, part id (-1 unknown)
+    int job_start_time = 0;       // work_time when the job came in (deadline extras)           // the colour last sprayed over the whole job car (Body Paint, whole-car brush)
     std::vector<std::string> titles;  // titles earned in Chapter 2, newest last (shown on the sign-in screen)
     int own_car_count() const;    // cars the mechanic owns (customers' cars left out)
     std::vector<OwnedCar*> lot_cars();  // own cars waiting in the lot (not on the workshop floor)

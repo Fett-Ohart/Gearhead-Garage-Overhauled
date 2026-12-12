@@ -238,3 +238,81 @@ TEST(career_reward_cars) {
     auto back = gh::Mechanic::from_json(s.to_json());
     CHECK(back && back->jobs_since_car == 4 && back->story_cars == 1 && back->reward_cars == 2 && back->titles.size() == 1 && back->job_paint == 6);
 }
+
+TEST(career_job_extras) {
+    gh::AssetPack pack;
+    if (!pack.open(GH_DEFAULT_ASSETS)) return;
+    gh::CarDef def;
+    std::string err;
+    if (!gh::load_cardef(pack, "bronco", def, err)) { CHECK(false); return; }
+    const auto decals = gh::load_decals(pack);
+    CHECK(!decals.empty());
+    std::mt19937 g(9);
+    std::uniform_real_distribution<float> U(0, 1);
+    auto rnd = [&] { return U(g); };
+    gh::CommentBook book;
+    CHECK(gh::load_comments(pack, book));
+    int counts[5] = {}, by_skill[5] = {};
+    for (int skill = 0; skill <= 4; ++skill)
+        for (int n = 0; n < 300; ++n) {
+            auto j = gh::make_random_job(book, def, rnd, {skill, true, true, true});
+            if (!j) continue;
+            const float fee0 = j->fee;
+            const std::string req0 = j->request();
+            gh::add_extras(*j, def, decals, skill, rnd);
+            float pay = 0;
+            for (const auto& e : j->extras) { ++counts[e.kind]; if (e.kind != gh::Job::Extra::deadline) pay += e.pay; }
+            by_skill[skill] += int(j->extras.size());
+            CHECK(std::fabs(j->fee - fee0 - pay) < 0.01f);
+            CHECK(j->extras.empty() ? j->request() == req0 : j->request().size() > req0.size());
+            if (skill <= 1) CHECK(j->extras.empty());
+            if (skill == 3) CHECK(j->extras.size() >= 1 && j->extras.size() <= 2);
+            if (skill == 4) CHECK(j->extras.size() >= 2 && j->extras.size() <= 3);
+            // Kept in the save while the job runs.
+            auto back = gh::job_from_json(gh::job_to_json(*j));
+            CHECK(back && back->extras.size() == j->extras.size());
+            for (size_t i = 0; back && i < j->extras.size(); ++i)
+                CHECK(back->extras[i].kind == j->extras[i].kind && back->extras[i].a == j->extras[i].a && back->extras[i].b == j->extras[i].b);
+            if (skill == 4 && n < 60) {  // every extra can be done on the car
+                gh::Auto car(def);
+                gh::setup_job_car(*j, car);
+                gh::extras_setup(*j, car);
+                gh::Mechanic m;
+                for (const auto& e : j->extras) if (e.kind == gh::Job::Extra::remove) CHECK(car.is_fitted(e.a));
+                CHECK(j->extras.empty() || !gh::extras_done(*j, car, m) || std::all_of(j->extras.begin(), j->extras.end(),
+                      [](const gh::Job::Extra& e) { return e.kind == gh::Job::Extra::deadline; }));
+                for (const auto& e : j->extras) {
+                    if (e.kind == gh::Job::Extra::decal) m.job_decals.push_back({e.a, e.b});
+                    if (e.kind == gh::Job::Extra::paint) m.job_paint = e.a;
+                    if (e.kind == gh::Job::Extra::upgrade) CHECK(car.attach(e.a, 3));
+                    if (e.kind == gh::Job::Extra::remove) CHECK(car.remove(e.a));
+                }
+                CHECK(gh::extras_done(*j, car, m));
+                const std::string st = gh::extras_status(*j, &car, m, def, decals);
+                CHECK(st.find("still to do") == std::string::npos);
+            }
+        }
+    CHECK(by_skill[0] == 0 && by_skill[1] == 0 && by_skill[2] > 50 && by_skill[4] > by_skill[3]);
+    for (int k = 0; k < 5; ++k) CHECK(counts[k] > 10);  // every kind comes up
+    // Tips and labels.
+    gh::Job j;
+    j.extras.push_back({gh::Job::Extra::deadline, -1, -1, 20, 60});
+    CHECK(gh::extras_tip(j, 20 * 60) == 60 && gh::extras_tip(j, 20 * 60 + 1) == 0);
+    j.extras.push_back({gh::Job::Extra::paint, 15, -1, 0, 150});
+    CHECK(gh::extras_list(j, def, decals) == "Extras: Back within 20 minutes for a $60 tip; Paint the whole car Forest Green.");
+    gh::Mechanic m;
+    m.work_time = 100; m.job_start_time = 40;
+    CHECK(gh::extras_status(j, nullptr, m, def, decals) == "Back within 20 minutes for a $60 tip: 19:00 left\nPaint the whole car Forest Green: still to do");
+    // Story extras by name.
+    const auto cars = gh::list_cars(pack);
+    std::vector<gh::Job> out;
+    auto doc = nlohmann::json::parse(std::string(R"({"jobs": [{"id": 121, "car": "bronco", "fee": 900, "request": "Restore it.",
+        "extras": [{"decal": ")") + decals[0].name + R"(", "part": "Hood", "pay": 20}, {"paint": 15}, {"upgrade": "Spotlights"}, {"minutes": 30, "pay": 100}]}]})");
+    CHECK(gh::parse_story(doc, pack, cars, out, err));
+    CHECK(out.size() == 1 && out[0].extras.size() == 4 && out[0].extras[0].a == decals[0].id && out[0].extras[0].pay == 20 && out[0].allow_custom);
+    std::vector<gh::Job> o2;
+    CHECK(!gh::parse_story(nlohmann::json::parse(R"({"jobs": [{"id": 121, "car": "bronco", "fee": 9, "request": "x", "extras": [{"decal": "Nope"}]}]})"), pack, cars, o2, err) && err.find("no decal") != std::string::npos);
+    gh::Mechanic sv; sv.name = "D"; sv.job_decals = {{3, 103}}; sv.job_start_time = 77;
+    auto back = gh::Mechanic::from_json(sv.to_json());
+    CHECK(back && back->job_decals.size() == 1 && back->job_decals[0][1] == 103 && back->job_start_time == 77);
+}

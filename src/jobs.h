@@ -43,6 +43,11 @@ struct Job {
     std::string reward_title;
     float reward_bonus = 0;
     bool reward_car = false;
+    // Job extras (Enhanced, career.h): asked for besides the repair. kind: decal (a = decal id, b = part id or -1
+    // for anywhere), paint (a = chart colour, whole car), upgrade (a = part to fit), remove (a = part to take
+    // off), deadline (minutes of work; pay = the tip for making it). pay is what the extra adds to the fee.
+    struct Extra { enum Kind { decal, paint, upgrade, remove, deadline } kind = decal; int a = -1, b = -1, minutes = 0; float pay = 0; };
+    std::vector<Extra> extras;
 
     std::string request() const;     // the first type-0 text
     std::vector<const JobPhase*> hints() const;

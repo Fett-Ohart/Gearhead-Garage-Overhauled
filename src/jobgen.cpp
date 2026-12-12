@@ -386,6 +386,9 @@ nlohmann::json job_to_json(const Job& j) {
     for (const auto& p : j.phases) o["phases"].push_back({{"type", p.type}, {"text", p.text}, {"image", p.image}});
     for (const auto& r : j.start) o["start"].push_back({r.type, r.subject, r.condition});
     for (const auto& r : j.complete) o["complete"].push_back({r.type, r.subject, r.condition});
+    for (const auto& e : j.extras) o["extras"].push_back({int(e.kind), e.a, e.b, e.minutes, e.pay});
+    if (j.paint >= 0) o["paint"] = j.paint;
+    if (j.budget > 0) o["budget"] = j.budget;
     return o;
 }
 
@@ -409,6 +412,15 @@ std::optional<Job> job_from_json(const nlohmann::json& o) {
         };
         reqs("start", j.start);
         reqs("complete", j.complete);
+        if (o.contains("extras"))
+            for (const auto& e : o["extras"]) {
+                Job::Extra x;
+                x.kind = Job::Extra::Kind(std::clamp(e.at(0).get<int>(), 0, int(Job::Extra::deadline)));
+                x.a = e.at(1).get<int>(); x.b = e.at(2).get<int>(); x.minutes = e.at(3).get<int>(); x.pay = e.at(4).get<float>();
+                j.extras.push_back(x);
+            }
+        j.paint = o.value("paint", -1);
+        j.budget = o.value("budget", 0.0f);
         return j;
     } catch (const std::exception&) {
         return std::nullopt;

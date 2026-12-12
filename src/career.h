@@ -11,6 +11,7 @@
 #include "assets.h"
 #include "autocar.h"
 #include "cardef.h"
+#include "decals.h"
 #include "jobs.h"
 #include "mechanic.h"
 
@@ -85,6 +86,21 @@ int pick_reward_car(const std::vector<CarInfo>& cars, const Mechanic& m, float r
 // The car as it arrives: every stock part, factory parts only, each part's wear rolled between rough and decent
 // (never a total wreck); about 1 in 200 arrive fully repaired.
 void reward_condition(Auto& car, const std::function<float()>& rnd);
+
+// Job extras (Enhanced): none at Learning and Novice, sometimes one at Handy, one or two at Expert, two or three at
+// Mekada. Each adds to the fee and a sentence to the request ("Oh, and my kid wants the Flames sticker on the
+// Hood."). Deadlines pay a tip instead of being required.
+void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals, int skill, const std::function<float()>& rnd);
+// Parts to put on the car before it comes in (the ones a "take it off" extra asks about).
+void extras_setup(const Job& job, Auto& car);
+bool extra_done(const Job::Extra& e, const Job& job, const Auto& car, const Mechanic& m);
+bool extras_done(const Job& job, const Auto& car, const Mechanic& m);
+// The tip earned on time (0 when late or none asked).
+float extras_tip(const Job& job, int seconds_on_job);
+// The extras in short, for the job box ("Extras: Flames sticker on the Hood; Fit the Spotlights."), or "".
+std::string extras_list(const Job& job, const CarDef& def, const std::vector<DecalDef>& decals);
+// One line per extra for the Job Help box, each with "done" or "still to do"; "" when there are none.
+std::string extras_status(const Job& job, const Auto* car, const Mechanic& m, const CarDef& def, const std::vector<DecalDef>& decals);
 
 // Bookkeeping when a job is paid (both modes; only Enhanced reads it). roll: [0, 1).
 void count_job(Mechanic& m, bool random_job, float roll);

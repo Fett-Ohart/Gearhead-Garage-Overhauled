@@ -16,6 +16,7 @@ const std::vector<Change>& changes() {
         {"Job rules line", "The job box lists the extra rules of a job under the request: paint colour, budget and which tabs you may use. Original: no rules line.", true},
         {"Reward cars", "Now and then a story payoff, or a random customer short on cash, gives you a car in random condition. Original: no reward cars.", true},
         {"Titles", "Story payoffs give your mechanic a title, shown on the sign-in screen in place of the skill. Original: skill only.", true},
+        {"Job extras", "From Handy up, customers sometimes ask for more than repairs: a sticker, a paint colour, a bolt-on part fitted or taken off, or a deadline with a tip. Original: repairs only.", true},
         {"Esc opens the menu", "Esc opens a menu with Resume, Settings and Quit, and pauses the clock. Original: Esc quits the game.", true},
         {"Turn the camera with the mouse", "Drag with the right mouse button to turn the view, and use the wheel to zoom. Original: arrow keys only.", true},
         {"Upscaled art", "Menus, screens and car textures drawn in 4x detail (the Artwork setting can also pick the old art). Original: the 640x480 art.", true},
