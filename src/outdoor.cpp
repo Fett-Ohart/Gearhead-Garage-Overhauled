@@ -115,7 +115,7 @@ Image sign_image(const std::string& text) {  // cream sign board with dark red l
         }
     int px = 9;
     while (px > 3 && text_width(text, px) > w - 40) --px;
-    paint_text(im, text, (w - text_width(text, px)) / 2, (h - 7 * px) / 2, px, 0.55f, 0.12f, 0.09f, 7);
+    paint_text_soft(im, text, (w - text_width(text, px)) / 2, (h - 7 * px) / 2, px, 0.55f, 0.12f, 0.09f);
     return im;
 }
 
@@ -126,7 +126,7 @@ Image numbers_image(int count) {  // white painted slot numbers 1..count, one 96
     for (int k = 0; k < count; ++k) {
         std::string t = std::to_string(k + 1);
         const int px = 7;
-        paint_text(im, t, k * cw + (cw - text_width(t, px)) / 2, (ch - 7 * px) / 2, px, 0.92f, 0.92f, 0.88f, uint32_t(11 + k));
+        paint_text_soft(im, t, k * cw + (cw - text_width(t, px)) / 2, (ch - 7 * px) / 2, px, 0.92f, 0.92f, 0.88f);
     }
     for (int j = 0; j < ch; ++j)  // scuffed paint: a few holes where tyres wore it away
         for (int i = 0; i < im.width; ++i) {
@@ -295,6 +295,162 @@ void lot_dressing_hidden(const Model& dressing, Vec3 eye, std::vector<std::strin
     if (eye.z > kGarageZ0 - 20) hide_group("garage");
     if (eye.x < kLotX0 + 20) hide_group("fence");
     if (eye.x > kBoothX0 - 30 && eye.x < kBoothX1 + 30 && eye.z > kBoothZ0 - 30 && eye.z < kBoothZ1 + 30) hide_group("booth");
+}
+
+}  // namespace gh
+
+// ---------------------------------------------------------------------------------------------------------
+// Auction stage dressing
+
+namespace gh {
+namespace {
+
+using namespace outdoor;
+
+Image plank_image() {  // used when the stage's own texture isn't there
+    const int n = 128;
+    Image im = blank(n, n);
+    Noise grain(32, 61);
+    for (int j = 0; j < n; ++j)
+        for (int i = 0; i < n; ++i) {
+            float k = 0.85f + 0.15f * grain.at(i / float(n) * 4, j / float(n) * 0.5f);
+            if (j % 32 < 2) k *= 0.6f;
+            put(im, i, j, 0.78f * k, 0.66f * k, 0.48f * k);
+        }
+    return im;
+}
+
+Image banner_image(const std::string& text) {  // deep red cloth, cream letters, a cream hem top and bottom
+    const int w = 512, h = 96;
+    Image im = blank(w, h);
+    Noise weave(128, 71), fold(6, 73);
+    for (int j = 0; j < h; ++j)
+        for (int i = 0; i < w; ++i) {
+            float k = 0.9f + 0.06f * weave.at((i + 0.5f) / w, (j + 0.5f) / h) + 0.08f * (fold.at(i / float(w), 0.3f) - 0.5f);
+            bool hem = j < 7 || j >= h - 7;
+            if (hem) put(im, i, j, 0.88f * k, 0.82f * k, 0.66f * k);
+            else put(im, i, j, 0.52f * k, 0.10f * k, 0.08f * k);
+        }
+    int px = 10;
+    while (px > 3 && text_width(text, px) > w - 60) --px;
+    paint_text_soft(im, text, (w - text_width(text, px)) / 2, (h - 7 * px) / 2, px, 0.92f, 0.86f, 0.68f);
+    return im;
+}
+
+Image placard_image(int lot) {  // chalkboard on an easel: LOT and the number in chalk
+    const int w = 128, h = 128;
+    Image im = blank(w, h);
+    Noise smudge(16, 83);
+    for (int j = 0; j < h; ++j)
+        for (int i = 0; i < w; ++i) {
+            float k = 0.9f + 0.2f * smudge.at(i / float(w), j / float(h));
+            bool frame = i < 8 || j < 8 || i >= w - 8 || j >= h - 8;
+            if (frame) put(im, i, j, 0.46f, 0.33f, 0.20f);
+            else put(im, i, j, 0.13f * k, 0.16f * k, 0.14f * k);
+        }
+    paint_text_soft(im, "LOT", (w - text_width("LOT", 5)) / 2, 20, 5, 0.85f, 0.85f, 0.80f);
+    std::string n = std::to_string(std::clamp(lot, 1, 999));
+    int px = n.size() > 2 ? 5 : 7;
+    paint_text_soft(im, n, (w - text_width(n, px)) / 2, 68, px, 0.92f, 0.90f, 0.82f);
+    return im;
+}
+
+}  // namespace
+
+Model make_turntable(float radius, float height, const Image* plank) {
+    Builder b;
+    b.begin("stage:turntable:top", 1, 1, 1, 0);
+    const int segs = 48;
+    for (int i = 0; i < segs; ++i) {  // the top, planks running across it (uv in world units / 64)
+        float a0 = 6.2831853f * i / segs, a1 = 6.2831853f * (i + 1) / segs;
+        Vec3 c{0, height, 0}, p0{radius * std::cos(a0), height, radius * std::sin(a0)}, p1{radius * std::cos(a1), height, radius * std::sin(a1)};
+        b.vert(c, {0, 1, 0}, 0.5f, 0.5f);
+        b.vert(p1, {0, 1, 0}, 0.5f + p1.x / 128.0f, 0.5f + p1.z / 128.0f);
+        b.vert(p0, {0, 1, 0}, 0.5f + p0.x / 128.0f, 0.5f + p0.z / 128.0f);
+    }
+    b.begin("stage:turntable:rim", 0.30f, 0.22f, 0.15f);
+    for (int i = 0; i < segs; ++i) {
+        float a0 = 6.2831853f * i / segs, a1 = 6.2831853f * (i + 1) / segs;
+        Vec3 d0{std::cos(a0), 0, std::sin(a0)}, d1{std::cos(a1), 0, std::sin(a1)};
+        Vec3 b0 = d0 * radius, b1 = d1 * radius, t0 = b0 + Vec3{0, height, 0}, t1 = b1 + Vec3{0, height, 0};
+        b.vert(b0, d0, 0, 1); b.vert(b1, d1, 0, 1); b.vert(t1, d1, 0, 0);
+        b.vert(b0, d0, 0, 1); b.vert(t1, d1, 0, 0); b.vert(t0, d0, 0, 0);
+    }
+    b.begin("stage:turntable:ring", 0.70f, 0.62f, 0.38f);  // a brass strip round the top edge
+    b.shiny();
+    b.cylinder({0, height, 0}, radius, 0.8f, segs, radius - 3);
+    Model m = b.finish("turntable");
+    m.textures.push_back(plank && plank->width > 0 ? *plank : plank_image());
+    return m;
+}
+
+Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_number, const Image* plank) {
+    Builder b;
+    std::vector<Image> tex;
+    tex.push_back(plank && plank->width > 0 ? *plank : plank_image());  // 0
+    tex.push_back(banner_image("AUCTION"));                              // 1
+    tex.push_back(placard_image(lot_number));                           // 2
+    const float y = centre.y, cx = centre.x, cz = centre.z;
+
+    // The stage goes on back behind the original's (same planks, same height), wide enough for any view
+    b.begin("stage:floor", 1, 1, 1, 0);
+    {
+        const float x0 = -1400, x1 = 1400, z0 = cz - radius - 900, z1 = -337.5f;  // the original floor starts at -337
+        b.quad({x0, y - 0.3f, z1}, {x1, y - 0.3f, z1}, {x1, y - 0.3f, z0}, {x0, y - 0.3f, z0}, x0 / 64, z1 / 64, x1 / 64, z0 / 64);
+        b.quad({-1400, y - 0.3f, -137}, {-499.5f, y - 0.3f, -137}, {-499.5f, y - 0.3f, -337.5f}, {-1400, y - 0.3f, -337.5f}, -1400 / 64.0f, -137 / 64.0f, -499.5f / 64, -337.5f / 64);
+        b.quad({501.5f, y - 0.3f, -137}, {1400, y - 0.3f, -137}, {1400, y - 0.3f, -337.5f}, {501.5f, y - 0.3f, -337.5f}, 501.5f / 64, -137 / 64.0f, 1400 / 64.0f, -337.5f / 64);
+    }
+
+    // Banner on two poles behind the car, a spotlight on each pole turned to the car
+    const float bz = cz - radius - 40, half = radius + 150, btop = y + std::max(car_height + 150, 230.0f), bh = 70;
+    b.begin("stage:poles", 0.28f, 0.28f, 0.30f);
+    for (float px : {cx - half - 8, cx + half + 8}) b.cylinder({px, y, bz}, 5, btop - y + 50, 10);
+    b.box({cx - half - 8, btop + 2, bz - 1.5f}, {cx + half + 8, btop + 5, bz + 1.5f});  // the rope it hangs from
+    b.begin("stage:banner", 1, 1, 1, 1);
+    b.quad({cx - half, btop - bh, bz}, {cx + half, btop - bh, bz}, {cx + half, btop, bz}, {cx - half, btop, bz}, 0, 1, 1, 0);
+    b.begin("stage:lamps", 0.20f, 0.20f, 0.22f);
+    for (float side : {-1.0f, 1.0f}) {
+        const float px = cx + side * (half + 8), ly = btop + 40;
+        b.box({px - 14, ly - 12, bz + 4}, {px + 14, ly + 12, bz + 34});        // can
+        b.box({px - 3, ly - 3, bz}, {px + 3, ly + 3, bz + 6});                 // bracket
+    }
+    b.begin("stage:lamplens", 1.3f, 1.25f, 1.05f);
+    for (float side : {-1.0f, 1.0f}) {
+        const float px = cx + side * (half + 8), ly = btop + 40;
+        b.box({px - 11, ly - 9, bz + 34}, {px + 11, ly + 9, bz + 35});
+    }
+
+    // Auctioneer's podium and gavel, stage left, a little in front of the car
+    {
+        const float px = cx - radius - 80, pz = cz - radius * 0.15f, w = 26, d = 20, h = 104;
+        b.begin("stage:podium", 0.42f, 0.27f, 0.16f);
+        b.box({px - w, y, pz - d}, {px + w, y + h - 12, pz + d});
+        b.box({px - w - 4, y, pz - d - 4}, {px + w + 4, y + 6, pz + d + 4});  // plinth
+        // the slanted top, high at the back
+        b.quad({px - w - 3, y + h - 12, pz + d + 3}, {px + w + 3, y + h - 12, pz + d + 3}, {px + w + 3, y + h, pz - d - 3}, {px - w - 3, y + h, pz - d - 3});
+        b.begin("stage:podiumfront", 0.55f, 0.36f, 0.20f);
+        b.box({px - w + 6, y + 18, pz + d}, {px + w - 6, y + h - 22, pz + d + 1.5f});  // inset panel
+        b.begin("stage:gavel", 0.30f, 0.18f, 0.10f);
+        b.shiny();
+        b.box({px - 4, y + h - 2, pz - 9}, {px + 18, y + h + 2, pz - 5});            // handle
+        b.box({px - 12, y + h - 4, pz - 13}, {px - 2, y + h + 6, pz - 1});           // head
+    }
+
+    // LOT placard on an easel, stage right
+    {
+        const float px = cx + radius + 80, pz = cz + radius * 0.3f, w = 34, h0 = y + 60, h1 = h0 + 68;
+        b.begin("stage:easel", 0.46f, 0.33f, 0.20f);
+        b.box({px - w + 2, y, pz + 2}, {px - w + 6, h1 + 8, pz + 6});
+        b.box({px + w - 6, y, pz + 2}, {px + w - 2, h1 + 8, pz + 6});
+        b.box({px - 2, y, pz - 26}, {px + 2, h1, pz - 22});
+        b.box({px - w, h0 - 6, pz + 4}, {px + w, h0, pz + 10});  // ledge
+        b.begin("stage:placard", 1, 1, 1, 2);
+        b.quad({px - w, h0, pz + 8}, {px + w, h0, pz + 8}, {px + w, h1, pz + 8}, {px - w, h1, pz + 8}, 0, 1, 1, 0);
+    }
+
+    Model m = b.finish("stage");
+    m.textures = std::move(tex);
+    return m;
 }
 
 }  // namespace gh

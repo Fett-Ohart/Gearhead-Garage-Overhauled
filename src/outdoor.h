@@ -2,6 +2,7 @@
 // scenes add around the original's — soft shadows under the cars, light that follows the game clock,
 // lamp light at night. Classic and Original draw the scenes exactly as before.
 #pragma once
+#include <algorithm>
 #include "math3d.h"
 #include "render3d.h"
 
@@ -29,5 +30,21 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic);
 std::vector<Renderer3D::Env::Lamp> lot_lamps(const Scene& lot);
 // Groups to leave out for a camera at eye (it is inside or right behind them).
 void lot_dressing_hidden(const Model& dressing, Vec3 eye, std::vector<std::string>& out);
+
+}  // namespace gh
+
+namespace gh {
+
+// Auction stage dressing (Enhanced, Updated). The car stands on a round turntable whose front edge stays on
+// the original stage; the stage is extended backwards with the same planks, with an AUCTION banner on two
+// poles carrying spotlights behind it, the auctioneer's podium and gavel on the left and a LOT placard on the
+// right. centre: the car's centre at stage height (world); radius: the turntable's. plank: the stage's own
+// texture (nullptr: plain wood colour). Nodes "stage:<thing>".
+Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_number, const Image* plank);
+Model make_turntable(float radius, float height, const Image* plank);  // centred on 0, standing on y = 0
+constexpr float kTurntableHeight = 7;
+constexpr float kStageFrontZ = -137;  // the original stage's front edge (scenes/auction floor)
+// Where the turntable's centre goes so its front stays on the stage: z of the car's centre, moved back if needed.
+inline float stage_centre_z(float car_z, float radius) { return std::min(car_z, kStageFrontZ - 4 - radius); }
 
 }  // namespace gh

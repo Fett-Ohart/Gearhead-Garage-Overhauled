@@ -102,6 +102,51 @@ inline void paint_text(Image& im, const std::string& text, int x, int y, int px,
     }
 }
 
+// Like paint_text but with soft, rounded edges (brush paint rather than pixels): the letters are drawn into a
+// mask, blurred, and the colour laid on by the mask (transparent images get the mask as their alpha).
+inline void paint_text_soft(Image& im, const std::string& text, int x, int y, int px, float r, float g, float b, int blur = 0) {
+    const int w = im.width, h = im.height;
+    std::vector<float> mask(size_t(w) * size_t(h), 0.0f), tmp(mask.size());
+    int cx = x;
+    for (char ch : text) {
+        if (const uint8_t* rows = glyph(ch))
+            for (int j = 0; j < 7; ++j)
+                for (int i = 0; i < 5; ++i)
+                    if (rows[j] & (16 >> i))
+                        for (int yy = 0; yy < px; ++yy)
+                            for (int xx = 0; xx < px; ++xx) {
+                                int X = cx + i * px + xx, Y = y + j * px + yy;
+                                if (X >= 0 && Y >= 0 && X < w && Y < h) mask[size_t(Y) * w + X] = 1;
+                            }
+        cx += 6 * px;
+    }
+    if (blur <= 0) blur = std::max(1, px / 3);
+    for (int pass = 0; pass < 2; ++pass) {  // box blur, twice, across then down
+        for (int j = 0; j < h; ++j)
+            for (int i = 0; i < w; ++i) {
+                float s = 0; int n = 0;
+                for (int k = -blur; k <= blur; ++k) { int X = i + k; if (X >= 0 && X < w) { s += mask[size_t(j) * w + X]; ++n; } }
+                tmp[size_t(j) * w + i] = s / float(n);
+            }
+        for (int j = 0; j < h; ++j)
+            for (int i = 0; i < w; ++i) {
+                float s = 0; int n = 0;
+                for (int k = -blur; k <= blur; ++k) { int Y = j + k; if (Y >= 0 && Y < h) { s += tmp[size_t(Y) * w + i]; ++n; } }
+                mask[size_t(j) * w + i] = s / float(n);
+            }
+    }
+    for (int j = 0; j < h; ++j)
+        for (int i = 0; i < w; ++i) {
+            float m = std::clamp((mask[size_t(j) * w + i] - 0.25f) * 2.0f, 0.0f, 1.0f);  // firm the edge back up
+            if (m <= 0) continue;
+            uint8_t* p = &im.rgba[(size_t(j) * size_t(w) + size_t(i)) * 4];
+            float a = p[3] / 255.0f;
+            float nr = p[0] / 255.0f * (1 - m) + r * m, ng = p[1] / 255.0f * (1 - m) + g * m, nb = p[2] / 255.0f * (1 - m) + b * m;
+            if (a < 0.5f) { nr = r; ng = g; nb = b; }  // transparent: take the paint colour, alpha from the mask
+            put(im, i, j, nr, ng, nb, std::max(a, m > 0.5f ? 1.0f : 0.0f));
+        }
+}
+
 inline int text_width(const std::string& text, int px) { return int(text.size()) * 6 * px - px; }
 
 struct Builder {

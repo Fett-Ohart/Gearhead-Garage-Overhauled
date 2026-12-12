@@ -227,6 +227,11 @@ int main(int argc, char** argv) {
     std::string scene_name;
     gh::Mat4 car_place;
     int place_slot = 0;  // which parking slot the car on show stands in (the car lot: its place in the lot)
+    // Enhanced auction stage (Auction: Updated): the car on a turntable, moved back so the turntable fits the stage
+    bool stage_placed_updated = false;
+    float stage_radius = 0, stage_turn = 0, stage_hold = 0;
+    gh::Vec3 stage_centre;
+    int stage_lot = 0;
     // Puts the car in the current screen's scene (its parking slot) and points the camera at it.
     auto place_car = [&]() {
         car_place = gh::Mat4{};
@@ -238,6 +243,14 @@ int main(int argc, char** argv) {
             const gh::SceneMarker& s = *slots[size_t(std::clamp(place_slot, 0, int(slots.size()) - 1))];
             float ground = scene.ground_height(s.center.x, s.center.z, s.max.y, s.min.y);
             car_place = gh::translate({s.center.x - c.x, ground - car.min.y, s.center.z - c.z});
+        }
+        stage_placed_updated = scene_name == "auction" && settings.auction_updated() && scene_gpu;
+        if (stage_placed_updated) {
+            stage_radius = std::max(car.max.x - car.min.x, car.max.z - car.min.z) * 0.53f + 6;
+            gh::Vec3 w = car_place.point({c.x, car.min.y, c.z});
+            float dz = gh::stage_centre_z(w.z, stage_radius) - w.z;
+            car_place = gh::translate({0, gh::kTurntableHeight, dz}) * car_place;
+            stage_centre = {w.x, w.y, w.z + dz};
         }
         cam.frame(car_place.point(c), car.radius());
     };
@@ -312,6 +325,9 @@ int main(int argc, char** argv) {
     std::shared_ptr<gh::GpuModel> lotdress_gpu;
     std::string lotdress_for;  // mechanic name it was built for
     std::vector<std::string> lotdress_hide;
+    gh::Model stage_model;
+    std::shared_ptr<gh::GpuModel> stage_gpu, turntable_gpu;
+    std::string stage_for;  // what the stage dressing was built for (car, size, lot number)
     const gh::GpuModel* bay_car = nullptr;
     float bay_floor_y = 0;
     std::vector<std::string> bay_hide, bay_car_hidden;
@@ -2024,6 +2040,8 @@ int main(int argc, char** argv) {
     auto rnd = [] { return SDL_randf(); };
     // From the seats, like the stage's own camera (Camera02 looks down -z), the stage edge near the bottom.
     auto auction_cam = [&]() {
+        stage_turn = 0;     // Enhanced turntable: side on like the original, then it starts to turn
+        stage_hold = 2.5f;
         cam.yaw = 1.5708f;
         cam.pitch = 0.08f;
         cam.zoom(2);
@@ -2049,6 +2067,7 @@ int main(int argc, char** argv) {
             refresh_hidden();
             auction_cam();
             auction.start(gh::Auction::Mode::buying, gh::car_value(*car_state), rnd, 4, settings.updated());
+            stage_lot = stage_lot ? stage_lot + 1 : 1 + int(SDL_rand(40));
             auction_last_price = auction.price();
             auction_my_bid = 0;
             SDL_Log("auction: %s, worth about $%.0f", ci->folder.c_str(), double(auction.value()));
@@ -2065,6 +2084,7 @@ int main(int argc, char** argv) {
             // Enhanced: buyers pay less for tired paint, so a fresh coat earns its keep
             const float paint_factor = settings.updated() ? gh::paint_value_factor(car_worn) : 1.0f;
             auction.start(gh::Auction::Mode::selling, gh::car_value(*car_state) * paint_factor, rnd, 4, settings.updated());
+            stage_lot = stage_lot ? stage_lot + 1 : 1 + int(SDL_rand(40));
             auction_last_price = auction.price();
             auction_my_bid = 0;
         } else {
@@ -3587,6 +3607,12 @@ int main(int argc, char** argv) {
                 if (gh::OwnedCar* c = m->workshop_car(); c && ui.current_name() == "workshop") ++c->repair_time;
             }
         }
+        if (ui.current_name() == "auction" && settings.auction_updated() && !menu.open() && !away) {  // the turntable
+            const float dt = std::min(float(now - last_tick) / 1000.0f, 0.1f);
+            if (turning) stage_hold = 6;  // the player is turning the view: hold still a while
+            else if (stage_hold > 0) stage_hold -= dt;
+            else stage_turn = std::fmod(stage_turn + 0.22f * dt, 6.2831853f);
+        }
         if (ui.current_name() == "auction" && auction.open() && !dlg.open() && !menu.open() && !away) {
             auction.tick(float(now - last_tick) / 1000.0f, rnd);
             if (auction.price() != auction_last_price) {  // someone on the floor bid
@@ -4006,6 +4032,36 @@ int main(int argc, char** argv) {
                     items.back().hidden_nodes = &lotdress_hide;
                 }
                 env.lamps = gh::lot_lamps(scene);
+            }
+            if (ui.current_name() == "auction" && stage_placed_updated != (settings.auction_updated() && scene_gpu != nullptr)) {
+                place_car();  // the Auction setting changed: move the car on or off the turntable
+                auction_cam();
+                items[0].transform = car_place;
+            }
+            if (outdoor && ui.current_name() == "auction" && stage_placed_updated && car_gpu) {
+                const std::string key = std::to_string(reinterpret_cast<uintptr_t>(car_gpu.get())) + ":" +
+                                        std::to_string(int(stage_radius)) + ":" + std::to_string(stage_lot);
+                if (!stage_gpu || stage_for != key) {
+                    const gh::Image* plank = scene.model.textures.empty() ? nullptr : &scene.model.textures[0];
+                    stage_model = gh::make_stage_dressing(stage_centre, stage_radius, car.max.y - car.min.y, std::max(1, stage_lot), plank);
+                    stage_gpu = r3d.upload(stage_model);
+                    turntable_gpu = r3d.upload(gh::make_turntable(stage_radius, gh::kTurntableHeight, plank));
+                    stage_for = key;
+                }
+                const gh::Mat4 spin = gh::translate(stage_centre) * gh::rotate({0, 1, 0}, stage_turn) * gh::translate(stage_centre * -1.0f);
+                items[0].transform = spin * car_place;
+                env.shadows.clear();
+                gh::add_car_shadow(env, car.min, car.max, car_place, stage_turn);
+                if (turntable_gpu) {
+                    items.emplace_back();
+                    items.back().model = turntable_gpu;
+                    items.back().transform = gh::translate(stage_centre) * gh::rotate({0, 1, 0}, stage_turn);
+                    items.back().ground = true;
+                }
+                if (stage_gpu) {
+                    items.emplace_back();
+                    items.back().model = stage_gpu;
+                }
             }
             r3d.set_env(env);
             if (scene_gpu) {
@@ -4481,6 +4537,8 @@ int main(int argc, char** argv) {
     paint_gpu.reset();
     bay_gpu.reset();
     lotdress_gpu.reset();
+    stage_gpu.reset();
+    turntable_gpu.reset();
     lot_extra.clear();   // GPU things must go before the renderer does
     lot_models.clear();
     r3d.release();
