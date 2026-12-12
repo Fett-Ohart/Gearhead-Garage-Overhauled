@@ -60,7 +60,11 @@ public:
         float sun[3] = {1, 1, 1};
         float lamp_color[3] = {1.0f, 0.85f, 0.55f};
         float lamp_strength = 0;
+        float snow = 0;  // snow on the ground items, 0..1
     };
+    // A sky picture already on the GPU to use instead of the one passed to draw (the Enhanced lot's sky tinted
+    // for the time of day). nullptr: off.
+    void set_sky_override(SDL_GPUTexture* t, int w, int h) { sky_override_ = t; sky_w_ = w; sky_h_ = h; }
     void set_env(const Env& e) { env_ = e; }
     const Env& env() const { return env_; }
     // Draws the items into a w x h texture (made or resized as needed) and returns it as an SDL texture
@@ -74,6 +78,8 @@ private:
     bool make_targets(int w, int h, int ss);
     SDL_Renderer* r2d_;
     Env env_;
+    SDL_GPUTexture* sky_override_ = nullptr;
+    int sky_w_ = 0, sky_h_ = 0;
     SDL_GPUDevice* dev_ = nullptr;
     SDL_GPUGraphicsPipeline* pipe_ = nullptr;
     SDL_GPUSampler* sampler_ = nullptr;

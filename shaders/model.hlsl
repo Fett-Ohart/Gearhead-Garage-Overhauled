@@ -46,10 +46,18 @@ cbuffer Env : register(b1, space3) {
     float4 shadow[16];     // xy: centre (x, z); zw: half size (x, z)
     float4 shadow_b[16];   // x: ground height; y: turn (radians); z: strength; w: softness (units)
     float4 lamp[8];        // xyz: lamp position; w: reach
-    float4 env_counts;     // x: shadows; y: lamps; z: 1 = on
+    float4 env_counts;     // x: shadows; y: lamps; z: 1 = on; w: snow on the ground (0..1)
     float4 env_sun;        // rgb: light colour over everything
     float4 env_lamp;       // rgb: lamp colour; w: lamp strength
 };
+
+float env_hash(float2 p) { return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }
+float env_noise(float2 p) {
+    float2 i = floor(p), f = frac(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = env_hash(i), b = env_hash(i + float2(1.0, 0.0)), c = env_hash(i + float2(0.0, 1.0)), d = env_hash(i + float2(1.0, 1.0));
+    return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
+}
 
 float4 PSMain(VsOut i) : SV_Target0 {
     float3 n = normalize(i.normal);
@@ -107,6 +115,11 @@ float4 PSMain(VsOut i) : SV_Target0 {
                 float d = length(max(q, float2(0.0, 0.0))) + min(max(q.x, q.y), 0.0);
                 sh *= 1.0 - shadow_b[k].z * (1.0 - smoothstep(-shadow_b[k].w * 0.4, shadow_b[k].w, d));
             }
+        }
+        if (env_counts.w > 0.0 && finish.w > 0.5 && n.y > 0.6) {  // patchy snow on the ground, thin in the tyre tracks
+            float nz = env_noise(i.world.xz / 90.0) * 0.65 + env_noise(i.world.xz / 23.0) * 0.35;
+            float m = smoothstep(0.50, 0.68, nz + (env_counts.w - 0.5) * 0.6) * min(1.0, env_counts.w * 1.2);
+            rgb = lerp(rgb, float3(0.86, 0.88, 0.92) * (0.62 + 0.45 * diffuse), m);
         }
         rgb = rgb * env_sun.rgb * sh;
         for (int k = 0; k < int(env_counts.y); ++k) {

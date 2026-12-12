@@ -25,7 +25,9 @@ namespace gh {
 // and three more lamp posts by the fence, painted slot numbers, an attendant booth and the garage building
 // at the end of the row (its sign painted with the mechanic's name). Built for the original's carlot scene.
 // Nodes: "lot:<group>:<thing>", groups garage, fence, booth, lamps, numbers.
-Model make_lot_dressing(const Scene& lot, const std::string& mechanic);
+// month 1..12 adds the season: fallen leaves in October and November, snow banked along the fence and wall
+// from December to February (0 = none).
+Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month = 0);
 // Where the lamps' light comes from (lamp heads), for the night light.
 std::vector<Renderer3D::Env::Lamp> lot_lamps(const Scene& lot);
 // Groups to leave out for a camera at eye (it is inside or right behind them).
@@ -55,5 +57,22 @@ namespace gh {
 // of cinder blocks there (in the car's own model space, drawn with the car's transform). Empty model when
 // every wheel is on. hidden: the car's nodes not drawn (parts not fitted).
 Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidden);
+
+}  // namespace gh
+
+namespace gh {
+
+// Outdoor light for the Enhanced lot and stage, from the player's own clock: morning, day, an orange sunset,
+// night with the lamps lit, blending smoothly between them. hour: 0..24 local time.
+struct OutdoorLight {
+    float sun[3] = {1, 1, 1};  // light colour over the 3D
+    float sky[3] = {1, 1, 1};  // multiplies the clouds picture
+    float lamps = 0;           // lamp light strength
+    float stars = 0;           // stars in the sky, 0..1
+};
+OutdoorLight outdoor_light(float hour);
+float season_snow(int month);  // snow on the lot's ground for a month 1..12 (0 none .. 1)
+// The clouds picture tinted for the light, with a few stars when it is dark.
+Image tint_sky(const Image& clouds, const OutdoorLight& light);
 
 }  // namespace gh

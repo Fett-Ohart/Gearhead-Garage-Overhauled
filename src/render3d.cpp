@@ -296,12 +296,14 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
     SDL_FColor bg{clear[0], clear[1], clear[2], clear[3]};
     auto* sky_tex = sky ? static_cast<SDL_GPUTexture*>(
         SDL_GetPointerProperty(SDL_GetTextureProperties(sky), SDL_PROP_TEXTURE_GPU_TEXTURE_POINTER, nullptr)) : nullptr;
+    int sky_w = sky ? sky->w : 0, sky_h = sky ? sky->h : 0;
+    if (sky && sky_override_) { sky_tex = sky_override_; sky_w = sky_w_; sky_h = sky_h_; }
     if (sky_tex) {
         // Same command buffer as the 3D pass, so the sky is always underneath it.
         SDL_GPUBlitInfo bi{};
         bi.source.texture = sky_tex;
-        bi.source.w = Uint32(sky->w);
-        bi.source.h = Uint32(sky->h);
+        bi.source.w = Uint32(sky_w);
+        bi.source.h = Uint32(sky_h);
         bi.destination.texture = target;
         bi.destination.w = Uint32(fw);
         bi.destination.h = Uint32(std::clamp(int(std::lround(fh * sky_frac)), 1, fh));
@@ -339,7 +341,7 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
                 const auto& l = env_.lamps[size_t(i)];
                 eu.lamp[i][0] = l.x; eu.lamp[i][1] = l.y; eu.lamp[i][2] = l.z; eu.lamp[i][3] = l.reach;
             }
-            eu.counts[0] = float(ns); eu.counts[1] = float(nl); eu.counts[2] = 1;
+            eu.counts[0] = float(ns); eu.counts[1] = float(nl); eu.counts[2] = 1; eu.counts[3] = env_.snow;
             for (int k = 0; k < 3; ++k) { eu.sun[k] = env_.sun[k]; eu.lamp_color[k] = env_.lamp_color[k]; }
             eu.lamp_color[3] = env_.lamp_strength;
         }

@@ -155,7 +155,7 @@ std::vector<Renderer3D::Env::Lamp> lot_lamps(const Scene&) {
     return out;
 }
 
-Model make_lot_dressing(const Scene& lot, const std::string& mechanic) {
+Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month) {
     Builder b;
     std::vector<Image> tex;
     tex.push_back(brick_image());       // 0
@@ -279,6 +279,42 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic) {
             const float u0 = float(k) / float(n), u1 = float(k + 1) / float(n);
             b.quad({x1, y, cz - 46}, {x1, y, cz + 46}, {x0, y, cz + 46}, {x0, y, cz - 46}, u0, 0, u1, 1);
         }
+    }
+
+    // The season: leaves blown against the fence and wall in autumn, snow banked along them in winter
+    if (month == 10 || month == 11) {
+        Rng r{uint32_t(500 + month)};
+        const float cols[4][3] = {{0.62f, 0.30f, 0.10f}, {0.55f, 0.42f, 0.12f}, {0.45f, 0.20f, 0.08f}, {0.66f, 0.50f, 0.18f}};
+        for (int c = 0; c < 4; ++c) {
+            b.begin("lot:leaves:" + std::to_string(c), cols[c][0], cols[c][1], cols[c][2]);
+            for (int k = 0; k < 260; ++k) {
+                const bool fence = r.next() < 0.55f;  // against the fence, else the brick wall, a few out in the lot
+                const bool loose = r.next() < 0.18f;
+                float x = fence ? kLotX0 + 4 + std::pow(r.next(), 2.0f) * 160 : kLotX1 - 4 - std::pow(r.next(), 2.0f) * 140;
+                if (loose) x = kLotX0 + r.next() * (kLotX1 - kLotX0);
+                const float z = kLotZ0 + r.next() * (kGarageZ0 - kLotZ0), a = r.next() * 6.283f, sz = 5 + r.next() * 4;
+                const float y = g + 0.4f + r.next() * 0.3f;
+                const Vec3 u{std::cos(a) * sz, 0, std::sin(a) * sz}, v{-std::sin(a) * sz * 0.6f, 0, std::cos(a) * sz * 0.6f};
+                const Vec3 c0{x, y, z};
+                b.quad(c0 - u - v, c0 + u - v, c0 + u + v, c0 - u + v);
+            }
+        }
+    }
+    if (season_snow(month) > 0) {
+        Rng r{uint32_t(900 + month)};
+        b.begin("lot:snow:banks", 0.88f, 0.90f, 0.94f);
+        auto bank = [&](float x0, float x1, float za, float zb) {  // lumpy drifts along a line
+            for (float z = za; z < zb; z += 60 + r.next() * 40) {
+                const float h = 8 + r.next() * 14, w = 25 + r.next() * 35, len = 50 + r.next() * 50;
+                const float x = x0 + (x1 - x0) * r.next() * 0.3f;
+                b.box({std::min(x, x + (x1 - x0) * 0.2f) - w * 0.2f, g, z}, {std::max(x, x + (x1 - x0) * 0.2f) + w * 0.6f, g + h, z + len});
+            }
+        };
+        bank(kLotX0 + 2, kLotX0 + 60, kLotZ0, kGarageZ0 - 20);
+        bank(kLotX1 - 50, kLotX1 - 2, kLotZ0, kGarageZ0 - 20);
+        b.begin("lot:snow:roofs", 0.90f, 0.92f, 0.96f);  // snow on the garage roof and the booth
+        b.box({kLotX0 - 4, g + kGarageH + 0.5f, kGarageZ0 + 10}, {kLotX1 + 61, g + kGarageH + 9, kGarageZ1});
+        b.box({kBoothX0 - 14, g + kBoothH + 12, kBoothZ0 - 14}, {kBoothX1 + 14, g + kBoothH + 20, kBoothZ1 + 14});
     }
 
     Model m = b.finish("lotdress");
@@ -542,6 +578,86 @@ Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidde
     Model m = b.finish("blocks");
     if (!m.vertices.empty()) m.textures.push_back(block_face_image());
     return m;
+}
+
+}  // namespace gh
+
+// ---------------------------------------------------------------------------------------------------------
+// Time of day
+
+namespace gh {
+
+namespace {
+struct Key { float hour; OutdoorLight l; };
+OutdoorLight mix(const OutdoorLight& a, const OutdoorLight& b, float t) {
+    OutdoorLight o;
+    for (int k = 0; k < 3; ++k) { o.sun[k] = a.sun[k] + (b.sun[k] - a.sun[k]) * t; o.sky[k] = a.sky[k] + (b.sky[k] - a.sky[k]) * t; }
+    o.lamps = a.lamps + (b.lamps - a.lamps) * t;
+    o.stars = a.stars + (b.stars - a.stars) * t;
+    return o;
+}
+}  // namespace
+
+OutdoorLight outdoor_light(float hour) {
+    const OutdoorLight night{{0.34f, 0.38f, 0.56f}, {0.20f, 0.24f, 0.40f}, 1.0f, 1.0f};
+    const OutdoorLight dawn{{0.85f, 0.72f, 0.70f}, {0.80f, 0.66f, 0.66f}, 0.3f, 0.1f};
+    const OutdoorLight morning{{1.04f, 0.97f, 0.86f}, {1.02f, 0.94f, 0.84f}, 0, 0};
+    const OutdoorLight day{{1, 1, 1}, {1, 1, 1}, 0, 0};
+    const OutdoorLight sunset{{1.12f, 0.80f, 0.58f}, {1.10f, 0.72f, 0.52f}, 0.2f, 0};
+    const OutdoorLight dusk{{0.62f, 0.52f, 0.66f}, {0.55f, 0.42f, 0.58f}, 0.8f, 0.4f};
+    static const Key keys[] = {{0, night}, {5.0f, night}, {6.2f, dawn}, {7.5f, morning}, {10, day}, {16.5f, day},
+                               {18.3f, sunset}, {19.6f, dusk}, {21, night}, {24, night}};
+    hour = std::fmod(std::fmod(hour, 24.0f) + 24.0f, 24.0f);
+    for (size_t i = 0; i + 1 < sizeof keys / sizeof keys[0]; ++i)
+        if (hour >= keys[i].hour && hour <= keys[i + 1].hour) {
+            float t = (hour - keys[i].hour) / std::max(0.001f, keys[i + 1].hour - keys[i].hour);
+            t = t * t * (3 - 2 * t);
+            return mix(keys[i].l, keys[i + 1].l, t);
+        }
+    return day;
+}
+
+float season_snow(int month) {
+    switch (month) {
+        case 12: return 0.5f;
+        case 1: return 0.65f;
+        case 2: return 0.45f;
+        default: return 0;
+    }
+}
+
+Image tint_sky(const Image& clouds, const OutdoorLight& light) {
+    Image out = clouds;
+    outdoor::Rng r{4242};
+    const int w = out.width, h = out.height;
+    for (int j = 0; j < h; ++j)
+        for (int i = 0; i < w; ++i) {
+            uint8_t* p = &out.rgba[(size_t(j) * size_t(w) + size_t(i)) * 4];
+            float c[3] = {p[0] / 255.0f, p[1] / 255.0f, p[2] / 255.0f};
+            // the sunset glow is strongest near the horizon (the bottom of the picture)
+            const float low = float(j) / float(std::max(1, h - 1));
+            for (int k = 0; k < 3; ++k) {
+                float m = light.sky[k] + (light.sky[k] - 1.0f) * 0.35f * (low - 0.5f) * 2.0f;
+                p[k] = uint8_t(std::clamp(c[k] * m, 0.0f, 1.0f) * 255.0f + 0.5f);
+            }
+        }
+    if (light.stars > 0.05f) {  // stars in the clear patches of the upper sky
+        const int count = int(float(w) * float(h) / 900.0f * light.stars);
+        for (int s = 0; s < count; ++s) {
+            const int x = int(r.next() * float(w)), y = int(std::pow(r.next(), 1.6f) * float(h) * 0.7f);
+            uint8_t* p = &out.rgba[(size_t(y) * size_t(w) + size_t(x)) * 4];
+            const float lum = (p[0] + p[1] + p[2]) / 765.0f;
+            if (lum > 0.32f) continue;  // a cloud is in front of it
+            const float b = (0.55f + 0.45f * r.next()) * light.stars;
+            const int big = r.next() < 0.15f && x + 1 < w && y + 1 < h ? 2 : 1;
+            for (int yy = 0; yy < big; ++yy)
+                for (int xx = 0; xx < big; ++xx) {
+                    uint8_t* q = &out.rgba[(size_t(y + yy) * size_t(w) + size_t(x + xx)) * 4];
+                    for (int k = 0; k < 3; ++k) q[k] = uint8_t(std::max(float(q[k]), 255.0f * b * (k == 2 ? 1.0f : 0.94f)));
+                }
+        }
+    }
+    return out;
 }
 
 }  // namespace gh

@@ -328,6 +328,23 @@ int main(int argc, char** argv) {
     gh::Model stage_model;
     std::shared_ptr<gh::GpuModel> stage_gpu, turntable_gpu;
     std::string stage_for;  // what the stage dressing was built for (car, size, lot number)
+    // Enhanced outdoor light from the player's clock (GH_CLOCK=HH:MM and GH_MONTH=N override it, for tests)
+    std::shared_ptr<SDL_GPUTexture> sky_tinted;
+    int sky_w_tinted = 0, sky_h_tinted = 0;
+    std::string sky_tinted_key;
+    Uint64 clock_checked = 0;
+    float clock_hour = 12;
+    int clock_month = 6;
+    auto read_clock = [&]() {
+        SDL_Time t;
+        SDL_DateTime dt;
+        if (SDL_GetCurrentTime(&t) && SDL_TimeToDateTime(t, &dt, true)) {
+            clock_hour = float(dt.hour) + float(dt.minute) / 60.0f;
+            clock_month = dt.month;
+        }
+        if (const char* c = getenv("GH_CLOCK")) { int hh = 0, mm = 0; if (sscanf(c, "%d:%d", &hh, &mm) >= 1) clock_hour = float(hh) + float(mm) / 60.0f; }
+        if (const char* c = getenv("GH_MONTH")) clock_month = std::clamp(atoi(c), 1, 12);
+    };
     std::map<std::string, std::shared_ptr<gh::GpuModel>> blocks_cache;  // cinder blocks per car and wheels off
     auto blocks_for = [&](const std::shared_ptr<gh::GpuModel>& gpu, const gh::Model& model, const std::vector<std::string>& hidden) {
         std::string key = std::to_string(reinterpret_cast<uintptr_t>(gpu.get()));
@@ -4024,19 +4041,39 @@ int main(int argc, char** argv) {
             const bool outdoor = scene_gpu && ((ui.current_name() == "carlot" && settings.lot_updated()) ||
                                                (ui.current_name() == "auction" && settings.auction_updated()));
             gh::Renderer3D::Env env;
+            r3d.set_sky_override(nullptr, 0, 0);
             if (outdoor) {
                 env.on = true;
+                if (SDL_GetTicks() >= clock_checked) { read_clock(); clock_checked = SDL_GetTicks() + 5000; }
+                const gh::OutdoorLight light = gh::outdoor_light(clock_hour);
+                std::copy(std::begin(light.sun), std::end(light.sun), std::begin(env.sun));
+                env.lamp_strength = light.lamps * 0.85f;
+                // the clouds picture tinted to match, made again when the light has moved on a little
+                char kb[64];
+                snprintf(kb, sizeof kb, "%s|%d|%.2f", ui.current().sky.c_str(), int(draw.upscaled()), std::round(clock_hour * 4) / 4);
+                if (sky_tinted_key != kb && !ui.current().sky.empty()) {
+                    sky_tinted_key = kb;
+                    sky_tinted.reset();
+                    const std::string rel = ui.current().sky;
+                    auto img = draw.upscaled() && pack.exists("hd/" + rel) ? pack.load_image("hd/" + rel) : pack.load_image(rel);
+                    if (img) sky_tinted = r3d.upload_texture(gh::tint_sky(*img, light));
+                    sky_w_tinted = img ? img->width : 0;
+                    sky_h_tinted = img ? img->height : 0;
+                }
+                if (sky_tinted) r3d.set_sky_override(sky_tinted.get(), sky_w_tinted, sky_h_tinted);
                 if (car_gpu) gh::add_car_shadow(env, car.min, car.max, car_place);
                 if (ui.current_name() == "carlot")
                     for (const auto& lc : lot_extra) gh::add_car_shadow(env, lc.mn, lc.mx, lc.place);
             }
             if (outdoor && ui.current_name() == "carlot") {
                 const std::string who = mech() ? mech()->name : std::string();
-                if (!lotdress_gpu || lotdress_for != who) {
-                    lotdress_model = gh::make_lot_dressing(scene, who);
+                const std::string key = who + "|" + std::to_string(clock_month);
+                if (!lotdress_gpu || lotdress_for != key) {
+                    lotdress_model = gh::make_lot_dressing(scene, who, clock_month);
                     lotdress_gpu = r3d.upload(lotdress_model);
-                    lotdress_for = who;
+                    lotdress_for = key;
                 }
+                env.snow = gh::season_snow(clock_month);
                 if (lotdress_gpu) {
                     gh::lot_dressing_hidden(lotdress_model, cam.eye(), lotdress_hide);
                     items.emplace_back();
@@ -4064,6 +4101,8 @@ int main(int argc, char** argv) {
                 items[0].transform = spin * car_place;
                 env.shadows.clear();
                 gh::add_car_shadow(env, car.min, car.max, car_place, stage_turn);
+                for (float side : {-0.5f, 0.5f})  // the two spotlights, aimed at the car
+                    env.lamps.push_back({stage_centre.x + side * stage_radius, stage_centre.y + 200, stage_centre.z, stage_radius * 2.4f});
                 if (turntable_gpu) {
                     items.emplace_back();
                     items.back().model = turntable_gpu;
@@ -4107,6 +4146,19 @@ int main(int argc, char** argv) {
             if (SDL_Texture* t = r3d.draw(tw, th, in_yard ? yard_cam : cam, items, bg, sky, float(v3.h - 10) / float(v3.h))) {
                 SDL_FRect dst{float(v3.x), float(v3.y), float(v3.w), float(v3.h)};
                 SDL_RenderTexture(ren, t, nullptr, &dst);
+                if (outdoor && ui.current_name() == "auction") {  // the painted chairs below the stage take the same light
+                    const float* sn = env.sun;
+                    auto c8 = [](float f) { return Uint8(std::clamp(f, 0.0f, 1.0f) * 255.0f + 0.5f); };
+                    if (sn[0] < 0.99f || sn[1] < 0.99f || sn[2] < 0.99f) {
+                        SDL_BlendMode old_mode;
+                        SDL_GetRenderDrawBlendMode(ren, &old_mode);
+                        SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_MOD);
+                        SDL_SetRenderDrawColor(ren, c8(sn[0]), c8(sn[1]), c8(sn[2]), 255);
+                        SDL_FRect below{float(v3.x), float(v3.y + v3.h), float(v3.w), 470.0f - float(v3.y + v3.h)};
+                        SDL_RenderFillRect(ren, &below);
+                        SDL_SetRenderDrawBlendMode(ren, old_mode);
+                    }
+                }
             }
             if (photo_mode && ui.current_name() == "workshop") {  // the whole screen, kept for the end of the frame
                 const float k = std::max(1.0f, scale);
@@ -4570,6 +4622,7 @@ int main(int argc, char** argv) {
     lotdress_gpu.reset();
     stage_gpu.reset();
     blocks_cache.clear();
+    sky_tinted.reset();
     turntable_gpu.reset();
     lot_extra.clear();   // GPU things must go before the renderer does
     lot_models.clear();
