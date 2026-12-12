@@ -4,6 +4,7 @@ Each part is one checkpoint (Git tag `part-X.Y`). Newest first.
 
 | Part | Date | What | Status |
 | --- | --- | --- | --- |
+| 12.10 | 2026-12-12 | Model Creator detail kit: 12 more READY PART entries (Door Handles, Side Mirrors, Wipers, Exhaust Tips, Badge, Fog Lights, Hood Scoop, Roof Rack, Mud Flaps, Antenna, Light Bar red/blue/amber, Spoked Wheel grouped as one wheel part), sized to the car and placed on it, Left/Right pairs linked | done |
 | 12.9 | 2026-12-12 | Model Creator: SAVE PART writes the chosen piece with the rest of its part (and the other side, when linked) to userdata/parts/<name>.json; READY PART lists them after the built-in ones as "Yours: ..." and adds them where they were saved | done |
 | 12.8 | 2026-12-12 | Model Creator: Part box on each piece; pieces with the same part name share one mesh node (prefix + part name), so they make one workshop part (spec_from_model already merges same-named meshes). Link Sides swaps Left/Right in the part name too. Saved as "part" | done |
 | 12.7 | 2026-12-12 | Model Creator point editing: the chosen outline shows its points, cut centres and cut radii, the chosen shell 4 handles a section (top, bottom, side top/bottom), as marks in the 3D view. Drag a mark (moves in its plane, screen move solved against the projected plane axes, in 3-pixel steps; one undo per drag), or pick one and use arrows (Shift = 1 unit), Insert adds a point after it, Delete removes it, Esc lets go | done |

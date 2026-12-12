@@ -357,6 +357,48 @@ const std::vector<ReadyPart>& ready_parts() {
         v.push_back({"Grille", {P("Grille", Shape::box, 2, {151, g + 50, 0}, {3, 16, 60}, chrome, 1)}});
         v.push_back({"Windshield", {P("Windshield", Shape::box, 2, {48, g + 82, 0}, {3, 30, 112}, glass, 4, 0, {0, 0, 40})}});
         v.push_back({"Spoiler", {P("Spoiler", Shape::wedge, 2, {-140, g + 76, 0}, {30, 10, 130}, black)}});
+        // Detail kit: small finishing touches, placed for the starter model's size.
+        auto R = [&](MPiece p, float edge, const char* part = "", bool smooth = false) { p.edge = edge; p.part = part; p.smooth = smooth; return p; };
+        const std::array<float, 3> blue{0.15f, 0.25f, 0.70f}, amber{0.95f, 0.50f, 0.10f};
+        v.push_back({"Door Handles", {R(P("Left Door Handle", Shape::box, 2, {10, g + 56, 65.5f}, {10, 2.5f, 2}, chrome), 1),
+                                      R(P("Right Door Handle", Shape::box, 2, {10, g + 56, -65.5f}, {10, 2.5f, 2}, chrome), 1)}});
+        v.push_back({"Side Mirrors", {R(P("Left Mirror", Shape::box, 2, {50, g + 74, 71}, {8, 7, 12}, black), 2.5f),
+                                      R(P("Left Mirror Glass", Shape::box, 2, {45.5f, g + 74, 71}, {1, 5, 9}, glass, 4), 0, "Left Mirror"),
+                                      R(P("Right Mirror", Shape::box, 2, {50, g + 74, -71}, {8, 7, 12}, black), 2.5f),
+                                      R(P("Right Mirror Glass", Shape::box, 2, {45.5f, g + 74, -71}, {1, 5, 9}, glass, 4), 0, "Right Mirror")}});
+        v.push_back({"Wipers", {R(P("Left Wiper", Shape::box, 2, {56, g + 66, 22}, {2, 1.5f, 40}, black, 0, 0, {0, 12, 0}), 0, "Wipers"),
+                                R(P("Right Wiper", Shape::box, 2, {56, g + 66, -22}, {2, 1.5f, 40}, black, 0, 0, {0, 12, 0}), 0, "Wipers")}});
+        v.push_back({"Exhaust Tips", {R(P("Exhaust Tip", Shape::round, 3, {-155, g + 20, -42}, {5, 14, 5}, chrome, 0, 0, {0, 0, 90}), 0, "Exhaust Tips", true),
+                                      R(P("Exhaust Tip 2", Shape::round, 3, {-155, g + 20, -51}, {5, 14, 5}, chrome, 0, 0, {0, 0, 90}), 0, "Exhaust Tips", true)}});
+        v.push_back({"Badge", {R(P("Badge", Shape::round, 2, {151, g + 52, 0}, {6, 1, 14}, chrome, 0, 0, {0, 0, 90}), 0, "", true)}});
+        v.push_back({"Fog Lights", {R(P("Left Fog Light", Shape::round, 2, {152, g + 32, 45}, {8, 2, 8}, white, 2, 0, {0, 0, 90}), 0, "", true),
+                                    R(P("Right Fog Light", Shape::round, 2, {152, g + 32, -45}, {8, 2, 8}, white, 2, 0, {0, 0, 90}), 0, "", true)}});
+        {
+            MPiece scoop = R(P("Hood Scoop", Shape::box, 2, {100, g + 68, 0}, {40, 8, 30}, chrome), 3);
+            scoop.paint = true;
+            v.push_back({"Hood Scoop", {scoop, R(P("Hood Scoop Grille", Shape::box, 2, {120.5f, g + 68, 0}, {1, 5, 24}, black, 1), 0, "Hood Scoop")}});
+        }
+        v.push_back({"Roof Rack", {R(P("Left Roof Rail", Shape::box, 2, {-20, g + 100, 50}, {110, 3, 3}, black), 1, "Roof Rack"),
+                                   R(P("Right Roof Rail", Shape::box, 2, {-20, g + 100, -50}, {110, 3, 3}, black), 1, "Roof Rack"),
+                                   R(P("Front Cross Bar", Shape::box, 2, {20, g + 102.5f, 0}, {3, 2, 104}, black), 0.5f, "Roof Rack"),
+                                   R(P("Rear Cross Bar", Shape::box, 2, {-60, g + 102.5f, 0}, {3, 2, 104}, black), 0.5f, "Roof Rack")}});
+        v.push_back({"Mud Flaps", {P("Left Mud Flap", Shape::box, 2, {-128, g + 14, 58}, {1, 18, 16}, black),
+                                   P("Right Mud Flap", Shape::box, 2, {-128, g + 14, -58}, {1, 18, 16}, black)}});
+        v.push_back({"Antenna", {P("Antenna", Shape::round, 2, {-130, g + 84, 55}, {1.2f, 40, 1.2f}, black, 0, 0, {0, 0, 8})}});
+        v.push_back({"Light Bar", {R(P("Light Bar", Shape::box, 2, {-10, g + 101, 0}, {16, 5, 100}, black), 1.5f),
+                                   R(P("Light Bar Red", Shape::box, 2, {-10, g + 104.5f, 26}, {14, 4, 44}, red, 2), 1, "Light Bar"),
+                                   R(P("Light Bar Blue", Shape::box, 2, {-10, g + 104.5f, -26}, {14, 4, 44}, blue, 2), 1, "Light Bar"),
+                                   R(P("Light Bar Amber", Shape::box, 2, {-10, g + 104.5f, 0}, {14, 4, 6}, amber, 2), 1, "Light Bar")}});
+        {
+            std::vector<MPiece> w{P("Left Front Wheel", Shape::wheel, 3, {100, g + 24, 62}, {48, 48, 20}, {0.7f, 0.7f, 0.7f})};
+            for (int k = 0; k < 5; ++k) {  // five spokes on the outer face, turning with the wheel
+                const float a = float(k) * 72.0f, ar = a * kPi / 180;
+                w.push_back(R(P(("Left Front Spoke " + std::to_string(k + 1)).c_str(), Shape::box, 3,
+                                {100 + 8 * std::sin(ar), g + 24 + 8 * std::cos(ar), 72.6f}, {3.5f, 15, 1.5f}, chrome, 0, 0, {0, 0, -a}),
+                              0.6f, "Left Front Wheel"));
+            }
+            v.push_back({"Spoked Wheel", w});
+        }
         v.push_back({"Four Wheels", {P("Left Front Wheel", Shape::wheel, 3, {100, g + 24, 62}, {48, 48, 20}, {0.7f, 0.7f, 0.7f}),
                                      P("Right Front Wheel", Shape::wheel, 3, {100, g + 24, -62}, {48, 48, 20}, {0.7f, 0.7f, 0.7f}),
                                      P("Left Rear Wheel", Shape::wheel, 3, {-100, g + 24, 62}, {48, 48, 20}, {0.7f, 0.7f, 0.7f}),

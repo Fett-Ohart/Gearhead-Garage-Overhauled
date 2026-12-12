@@ -545,3 +545,29 @@ TEST(modeler_own_ready_parts) {
     CHECK(mc.undo() && mc.doc.pieces.size() == 6);
     std::filesystem::remove_all(dir);
 }
+
+TEST(modeler_detail_kit) {
+    std::set<std::string> kit;
+    for (const auto& rp : gh::ready_parts()) {
+        kit.insert(rp.name);
+        std::set<std::string> names;
+        for (const auto& p : rp.pieces) {
+            CHECK(names.insert(p.name).second);  // names are free inside each ready part
+            for (const auto& t : gh::piece_triangles(p)) CHECK(!t.empty());
+        }
+    }
+    for (const char* n : {"Door Handles", "Side Mirrors", "Wipers", "Exhaust Tips", "Badge", "Fog Lights", "Hood Scoop", "Roof Rack",
+                          "Mud Flaps", "Antenna", "Light Bar", "Spoked Wheel"})
+        CHECK(kit.count(n) == 1);
+    // the spokes are part of their wheel
+    gh::ModelCreator mc;
+    mc.reset(gh::ModelDoc{});
+    for (int i = 0; i < int(gh::ready_parts().size()); ++i)
+        if (gh::ready_parts()[size_t(i)].name == "Spoked Wheel") mc.add_ready(i);
+    CHECK(mc.doc.pieces.size() == 6);
+    for (const auto& p : mc.doc.pieces) CHECK(gh::piece_node(p) == "^Left Front Wheel");
+    // the whole kit fits in one model and the picker scrolls to the end of the list
+    mc.reset(gh::starter_model());
+    for (int i = 0; i < int(gh::ready_parts().size()); ++i) mc.add_ready(i);
+    CHECK(mc.doc.pieces.size() < 400);
+}
