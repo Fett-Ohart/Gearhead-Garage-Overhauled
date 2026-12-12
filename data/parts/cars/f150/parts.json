@@ -1,0 +1,3629 @@
+{
+ "car": "f150",
+ "about": "Enhanced parts kit, made by tools/parts/make_kit.py; merged by load_cardef while Enhanced is on",
+ "parts": [
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 60
+    },
+    {
+     "tag": 301,
+     "value": "Radiator"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 1
+    },
+    {
+     "tag": 304,
+     "value": "#radiator"
+    },
+    {
+     "tag": 305,
+     "value": 13.0
+    },
+    {
+     "tag": 306,
+     "value": 128.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       10
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 1024
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -116.6,
+       25.6,
+       -29.3214
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -116.6,
+       25.6,
+       27.0786
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 61
+    },
+    {
+     "tag": 301,
+     "value": "Battery"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 1
+    },
+    {
+     "tag": 304,
+     "value": "#battery"
+    },
+    {
+     "tag": 305,
+     "value": 10.0
+    },
+    {
+     "tag": 306,
+     "value": 45.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -113.5,
+       -2.9456,
+       -57.1214
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 62
+    },
+    {
+     "tag": 301,
+     "value": "Fuel Pump"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 1
+    },
+    {
+     "tag": 304,
+     "value": "#fuelpump"
+    },
+    {
+     "tag": 305,
+     "value": 5.0
+    },
+    {
+     "tag": 306,
+     "value": 50.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       0
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -73.4,
+       -13.1407,
+       -16.0762
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -78.6,
+       -7.9407,
+       -16.0762
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 63
+    },
+    {
+     "tag": 301,
+     "value": "Water Pump"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 1
+    },
+    {
+     "tag": 304,
+     "value": "#waterpump"
+    },
+    {
+     "tag": 305,
+     "value": 12.0
+    },
+    {
+     "tag": 306,
+     "value": 90.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       0
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       10,
+       60
+      ],
+      "floats": [
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -91.511,
+       5.4664,
+       -14.3287
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -91.511,
+       -1.3221,
+       -19.27
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 64
+    },
+    {
+     "tag": 301,
+     "value": "Spark Plug Wires"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 1
+    },
+    {
+     "tag": 304,
+     "value": "#plugwires"
+    },
+    {
+     "tag": 305,
+     "value": 4.0
+    },
+    {
+     "tag": 306,
+     "value": 32.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       7
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 70
+    },
+    {
+     "tag": 301,
+     "value": "Performance Radiator"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 1
+    },
+    {
+     "tag": 304,
+     "value": "#pradiator"
+    },
+    {
+     "tag": 305,
+     "value": 19.0
+    },
+    {
+     "tag": 306,
+     "value": 204.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       10
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 1024
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -116.6,
+       25.6,
+       -29.3214
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -116.6,
+       25.6,
+       27.0786
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    60
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 71
+    },
+    {
+     "tag": 301,
+     "value": "4-Barrel Carb"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 1
+    },
+    {
+     "tag": 304,
+     "value": "#carb4"
+    },
+    {
+     "tag": 305,
+     "value": 40.0
+    },
+    {
+     "tag": 306,
+     "value": 440.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       4
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       8
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 2048
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -81.8614,
+       18.7751,
+       -10.5133
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -61.0454,
+       18.7751,
+       -10.5133
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -81.8614,
+       18.7751,
+       5.7607
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -61.0454,
+       18.7751,
+       5.7607
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    5
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 72
+    },
+    {
+     "tag": 301,
+     "value": "Headers"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 1
+    },
+    {
+     "tag": 304,
+     "value": "#headers"
+    },
+    {
+     "tag": 305,
+     "value": 22.0
+    },
+    {
+     "tag": 306,
+     "value": 188.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       0
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1072
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 266240
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -81.8924,
+       -0.3674,
+       -24.2116
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -72.9584,
+       -0.3674,
+       -24.2116
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -64.0244,
+       -0.3674,
+       -24.2116
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -55.0905,
+       -0.3674,
+       -24.2116
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -81.8924,
+       -0.3674,
+       20.846
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -72.9584,
+       -0.3674,
+       20.846
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -64.0244,
+       -0.3674,
+       20.846
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -55.0905,
+       -0.3674,
+       20.846
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 160
+    },
+    {
+     "tag": 301,
+     "value": "Headlights"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$headlights"
+    },
+    {
+     "tag": 305,
+     "value": 10.0
+    },
+    {
+     "tag": 306,
+     "value": 75.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 161
+    },
+    {
+     "tag": 301,
+     "value": "Tail Lights"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$taillights"
+    },
+    {
+     "tag": 305,
+     "value": 10.0
+    },
+    {
+     "tag": 306,
+     "value": 102.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       105
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 162
+    },
+    {
+     "tag": 301,
+     "value": "Front Bumper"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$fbumper"
+    },
+    {
+     "tag": 305,
+     "value": 10.0
+    },
+    {
+     "tag": 306,
+     "value": 58.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 65536
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -126.1684,
+       -9.0,
+       -45.1214
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -127.9127,
+       -9.0,
+       -17.1214
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -127.9322,
+       -9.0,
+       14.8786
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -126.1878,
+       -9.0,
+       42.8786
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 163
+    },
+    {
+     "tag": 301,
+     "value": "Rear Bumper"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$rbumper"
+    },
+    {
+     "tag": 305,
+     "value": 10.0
+    },
+    {
+     "tag": 306,
+     "value": 58.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 131072
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       196.2353,
+       -9.0,
+       -51.1214
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       196.2183,
+       -9.0,
+       -27.1214
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       196.2171,
+       -9.0,
+       24.8786
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       196.2354,
+       -9.0,
+       48.8786
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 164
+    },
+    {
+     "tag": 301,
+     "value": "Front Seat"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$fseats"
+    },
+    {
+     "tag": 305,
+     "value": 15.0
+    },
+    {
+     "tag": 306,
+     "value": 158.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       106
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 32768
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       11.6,
+       -17.9679,
+       -39.1214
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       11.6,
+       -17.9679,
+       36.8786
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       33.4,
+       -17.9679,
+       -39.1214
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       33.4,
+       -17.9679,
+       36.8786
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 166
+    },
+    {
+     "tag": 301,
+     "value": "Steering Wheel"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$steering"
+    },
+    {
+     "tag": 305,
+     "value": 10.0
+    },
+    {
+     "tag": 306,
+     "value": 65.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -10.4383,
+       17.2494,
+       20.8786
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 170
+    },
+    {
+     "tag": 301,
+     "value": "Hood Scoop"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$hoodscoop"
+    },
+    {
+     "tag": 305,
+     "value": 8.0
+    },
+    {
+     "tag": 306,
+     "value": 85.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       104
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -97.5,
+       33.4401,
+       -8.1214
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -97.5,
+       33.4485,
+       5.8786
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -78.0,
+       35.0101,
+       -8.1214
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -78.0,
+       35.0242,
+       5.8786
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 172
+    },
+    {
+     "tag": 301,
+     "value": "Bucket Seats"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$rseats"
+    },
+    {
+     "tag": 305,
+     "value": 24.0
+    },
+    {
+     "tag": 306,
+     "value": 252.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       106
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 32768
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       14.5,
+       -17.8679,
+       -30.6214
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       32.5,
+       -17.8679,
+       -15.6214
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       14.5,
+       -17.8679,
+       13.3786
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       32.5,
+       -17.8679,
+       28.3786
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    164
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 173
+    },
+    {
+     "tag": 301,
+     "value": "Chrome Front Bumper"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$cbumperf"
+    },
+    {
+     "tag": 305,
+     "value": 16.0
+    },
+    {
+     "tag": 306,
+     "value": 92.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 65536
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -126.5684,
+       -9.0,
+       -45.1214
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -128.3127,
+       -9.0,
+       -17.1214
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -128.3322,
+       -9.0,
+       14.8786
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -126.5878,
+       -9.0,
+       42.8786
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    162
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 174
+    },
+    {
+     "tag": 301,
+     "value": "Chrome Rear Bumper"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$cbumperr"
+    },
+    {
+     "tag": 305,
+     "value": 16.0
+    },
+    {
+     "tag": 306,
+     "value": 92.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 131072
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       196.6353,
+       -9.0,
+       -51.1214
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       196.6183,
+       -9.0,
+       -27.1214
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       196.6171,
+       -9.0,
+       24.8786
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       196.6354,
+       -9.0,
+       48.8786
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    163
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 175
+    },
+    {
+     "tag": 301,
+     "value": "Front Windshield Tinted"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$fwindowt"
+    },
+    {
+     "tag": 305,
+     "value": 1.0
+    },
+    {
+     "tag": 306,
+     "value": 125.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       108
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 524288
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ],
+   "stands_for": [
+    109
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 176
+    },
+    {
+     "tag": 301,
+     "value": "Back Windshield Tinted"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$rwindowt"
+    },
+    {
+     "tag": 305,
+     "value": 1.0
+    },
+    {
+     "tag": 306,
+     "value": 125.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       108
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 1048576
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ],
+   "stands_for": [
+    110
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 177
+    },
+    {
+     "tag": 301,
+     "value": "Roll Bar"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$rollbar"
+    },
+    {
+     "tag": 305,
+     "value": 18.0
+    },
+    {
+     "tag": 306,
+     "value": 122.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       105
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       178
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       56.0,
+       31.0451,
+       -60.1214
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       60.0,
+       31.0451,
+       -56.1214
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       56.0,
+       31.0378,
+       53.8786
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       60.0,
+       31.0378,
+       57.8786
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 178
+    },
+    {
+     "tag": 301,
+     "value": "Light Bar"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$lightbar"
+    },
+    {
+     "tag": 305,
+     "value": 10.0
+    },
+    {
+     "tag": 306,
+     "value": 75.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       177
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       58.0,
+       68.1,
+       -31.1214
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       58.0,
+       68.1,
+       28.8786
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 180
+    },
+    {
+     "tag": 301,
+     "value": "Fuzzy Dice"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$dice"
+    },
+    {
+     "tag": 305,
+     "value": 1.0
+    },
+    {
+     "tag": 306,
+     "value": 6.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       108
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 181
+    },
+    {
+     "tag": 301,
+     "value": "CB Antenna"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$cbantenna"
+    },
+    {
+     "tag": 305,
+     "value": 10.0
+    },
+    {
+     "tag": 306,
+     "value": 40.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       105
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       71.6,
+       31.4135,
+       55.8786
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 182
+    },
+    {
+     "tag": 301,
+     "value": "Roof Rack"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$roofrack"
+    },
+    {
+     "tag": 305,
+     "value": 5.0
+    },
+    {
+     "tag": 306,
+     "value": 40.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       108
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -10.8,
+       70.2798,
+       -33.0214
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       35.2,
+       72.0056,
+       -33.0214
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -10.8,
+       70.2961,
+       30.7786
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       35.2,
+       72.0257,
+       30.7786
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1060
+    },
+    {
+     "tag": 301,
+     "value": "Front Left Brake"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^flbrake"
+    },
+    {
+     "tag": 305,
+     "value": 15.0
+    },
+    {
+     "tag": 306,
+     "value": 68.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1004
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -66.0797,
+       -27.8811,
+       -57.7242
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -68.4114,
+       -21.4934,
+       -57.7242
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1061
+    },
+    {
+     "tag": 301,
+     "value": "Front Right Brake"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^frbrake"
+    },
+    {
+     "tag": 305,
+     "value": 15.0
+    },
+    {
+     "tag": 306,
+     "value": 68.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1005
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -66.0797,
+       -27.8811,
+       54.8693
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -68.4114,
+       -21.4934,
+       54.8693
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1062
+    },
+    {
+     "tag": 301,
+     "value": "Back Left Brake"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^blbrake"
+    },
+    {
+     "tag": 305,
+     "value": 10.0
+    },
+    {
+     "tag": 306,
+     "value": 42.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1006
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 8192
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1063
+    },
+    {
+     "tag": 301,
+     "value": "Back Right Brake"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^brbrake"
+    },
+    {
+     "tag": 305,
+     "value": 10.0
+    },
+    {
+     "tag": 306,
+     "value": 42.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1007
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 16384
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1064
+    },
+    {
+     "tag": 301,
+     "value": "Fuel Tank"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^fueltank"
+    },
+    {
+     "tag": 305,
+     "value": 20.0
+    },
+    {
+     "tag": 306,
+     "value": 150.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       61.0,
+       -28.5779,
+       -21.1214
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       73.0,
+       -28.5779,
+       18.8786
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1070
+    },
+    {
+     "tag": 301,
+     "value": "Back Left Disc Brake"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^bldisc"
+    },
+    {
+     "tag": 305,
+     "value": 20.0
+    },
+    {
+     "tag": 306,
+     "value": 215.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1006
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 8192
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       126.5388,
+       -25.6464,
+       -57.723
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       124.207,
+       -19.2587,
+       -57.723
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1062
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1071
+    },
+    {
+     "tag": 301,
+     "value": "Back Right Disc Brake"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^brdisc"
+    },
+    {
+     "tag": 305,
+     "value": 20.0
+    },
+    {
+     "tag": 306,
+     "value": 215.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1007
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 16384
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       126.5388,
+       -25.6464,
+       54.6017
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       124.207,
+       -19.2587,
+       54.6017
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1063
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1072
+    },
+    {
+     "tag": 301,
+     "value": "Side Pipes"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^sidepipes"
+    },
+    {
+     "tag": 305,
+     "value": 32.0
+    },
+    {
+     "tag": 306,
+     "value": 244.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       72
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -14.0,
+       -21.0247,
+       -52.1214
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       26.0,
+       -20.2262,
+       -52.1214
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -14.0,
+       -21.0248,
+       49.8786
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       26.0,
+       -20.2263,
+       49.8786
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1075
+    },
+    {
+     "tag": 301,
+     "value": "Front Left Wheel Sport"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^flwheelS"
+    },
+    {
+     "tag": 305,
+     "value": 25.0
+    },
+    {
+     "tag": 306,
+     "value": 220.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 2097152
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -74.7785,
+       -26.7643,
+       -60.7297
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -77.35,
+       -25.9288,
+       -60.7297
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -78.9393,
+       -28.1162,
+       -60.7297
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -77.35,
+       -30.3037,
+       -60.7297
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -74.7785,
+       -29.4681,
+       -60.7297
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1004
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1076
+    },
+    {
+     "tag": 301,
+     "value": "Front Right Wheel Sport"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^frwheelS"
+    },
+    {
+     "tag": 305,
+     "value": 25.0
+    },
+    {
+     "tag": 306,
+     "value": 220.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 4194304
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -74.7785,
+       -26.7643,
+       58.4869
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -77.35,
+       -25.9288,
+       58.4869
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -78.9392,
+       -28.1162,
+       58.4869
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -77.35,
+       -30.3037,
+       58.4869
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -74.7785,
+       -29.4681,
+       58.4869
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1005
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1077
+    },
+    {
+     "tag": 301,
+     "value": "Back Left Wheel Sport"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^blwheelS"
+    },
+    {
+     "tag": 305,
+     "value": 25.0
+    },
+    {
+     "tag": 306,
+     "value": 220.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 8388608
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       117.8399,
+       -24.5296,
+       -60.3249
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       115.2684,
+       -23.6941,
+       -60.3249
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       113.6792,
+       -25.8815,
+       -60.3249
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       115.2684,
+       -28.069,
+       -60.3249
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       117.8399,
+       -27.2334,
+       -60.3249
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1006
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1078
+    },
+    {
+     "tag": 301,
+     "value": "Back Right Wheel Sport"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^brwheelS"
+    },
+    {
+     "tag": 305,
+     "value": 25.0
+    },
+    {
+     "tag": 306,
+     "value": 220.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 16777216
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       117.8399,
+       -24.5296,
+       58.5977
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       115.2684,
+       -23.6941,
+       58.5977
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       113.6792,
+       -25.8815,
+       58.5977
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       115.2684,
+       -28.069,
+       58.5977
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       117.8399,
+       -27.2334,
+       58.5977
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1007
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1079
+    },
+    {
+     "tag": 301,
+     "value": "Lift Kit"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^liftkit"
+    },
+    {
+     "tag": 305,
+     "value": 15.0
+    },
+    {
+     "tag": 306,
+     "value": 160.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 100663296
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       119.5507,
+       -28.4857,
+       -42.8833
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       119.5506,
+       -28.4857,
+       40.0603
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1009,
+    1008
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1080
+    },
+    {
+     "tag": 301,
+     "value": "Tow Hitch"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^towhitch"
+    },
+    {
+     "tag": 305,
+     "value": 10.0
+    },
+    {
+     "tag": 306,
+     "value": 100.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       188.0,
+       -19.8568,
+       -29.1214
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       191.0,
+       -19.8568,
+       -29.1214
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       188.0,
+       -19.8568,
+       26.8786
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       191.0,
+       -19.8568,
+       26.8786
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "patch": [
+  {
+   "id": 1004,
+   "mutex": 2097152
+  },
+  {
+   "id": 1005,
+   "mutex": 4194304
+  },
+  {
+   "id": 1006,
+   "mutex": 8388608
+  },
+  {
+   "id": 1007,
+   "mutex": 16777216
+  },
+  {
+   "id": 5,
+   "mutex": 2048
+  },
+  {
+   "id": 1003,
+   "mutex": 4096
+  },
+  {
+   "id": 1002,
+   "mutex": 262144
+  },
+  {
+   "id": 1009,
+   "mutex": 33554432
+  },
+  {
+   "id": 1008,
+   "mutex": 67108864
+  },
+  {
+   "id": 7,
+   "remove_dep": [
+    64
+   ]
+  },
+  {
+   "id": 109,
+   "mutex": 524288
+  },
+  {
+   "id": 110,
+   "mutex": 1048576
+  },
+  {
+   "id": 104,
+   "remove_dep": [
+    170
+   ]
+  },
+  {
+   "id": 105,
+   "remove_dep": [
+    161,
+    177,
+    181
+   ]
+  },
+  {
+   "id": 108,
+   "remove_dep": [
+    180,
+    182,
+    175,
+    176
+   ]
+  },
+  {
+   "id": 0,
+   "remove_dep": [
+    62,
+    63,
+    72
+   ]
+  }
+ ]
+}

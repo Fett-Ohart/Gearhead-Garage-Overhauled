@@ -7,21 +7,40 @@
 
 namespace {
 
-// A small pack: the official Mustang car.json and model plus the repo's kit (data/parts/cars/Mustang).
-// Empty string when the repo has no kit or the asset pack is missing.
+// A small pack: the official car.json and model of every car with a kit in the repo (data/parts/cars/<car>, the
+// Mustang first) plus the kits. Empty string when the repo has no Mustang kit or the asset pack is missing.
+std::vector<std::string> kit_cars() {
+    namespace fs = std::filesystem;
+    std::vector<std::string> out;
+    const fs::path dir = gh::u8path(GH_SOURCE_DIR) / "data" / "parts" / "cars";
+    std::error_code ec;
+    for (const auto& e : fs::directory_iterator(dir, ec))
+        if (fs::exists(e.path() / "parts.json") && fs::exists(gh::u8path(assets_dir()) / "cars" / e.path().filename() / "car.json"))
+            out.push_back(gh::u8str(e.path().filename()));
+    std::sort(out.begin(), out.end(), [](const std::string& a, const std::string& b) {
+        return (a == "Mustang") != (b == "Mustang") ? a == "Mustang" : a < b;
+    });
+    return out;
+}
+
 std::string kit_pack_dir() {
     namespace fs = std::filesystem;
-    const fs::path kit = gh::u8path(GH_SOURCE_DIR) / "data" / "parts" / "cars" / "Mustang";
-    const fs::path src = gh::u8path(assets_dir()) / "cars" / "Mustang";
-    if (!fs::exists(kit / "parts.json") || !fs::exists(src / "car.json")) return {};
+    const auto cars = kit_cars();
+    if (cars.empty() || cars[0] != "Mustang") return {};
     const fs::path root = fs::temp_directory_path() / "gh_kit_test";
     std::error_code ec;
     fs::remove_all(root, ec);
-    fs::create_directories(root / "cars" / "Mustang");
-    fs::create_directories(root / "parts" / "cars" / "Mustang");
-    for (const auto& e : fs::directory_iterator(src)) fs::copy_file(e.path(), root / "cars" / "Mustang" / e.path().filename());
-    for (const auto& e : fs::directory_iterator(kit)) fs::copy_file(e.path(), root / "parts" / "cars" / "Mustang" / e.path().filename());
-    std::ofstream(root / "MANIFEST.txt") << std::string(64, '0') << "  cars/Mustang/car.json\n";
+    std::string lines;
+    for (const auto& car : cars) {
+        const fs::path kit = gh::u8path(GH_SOURCE_DIR) / "data" / "parts" / "cars" / car;
+        const fs::path src = gh::u8path(assets_dir()) / "cars" / car;
+        fs::create_directories(root / "cars" / car);
+        fs::create_directories(root / "parts" / "cars" / car);
+        for (const auto& e : fs::directory_iterator(src)) fs::copy_file(e.path(), root / "cars" / car / e.path().filename());
+        for (const auto& e : fs::directory_iterator(kit)) fs::copy_file(e.path(), root / "parts" / "cars" / car / e.path().filename());
+        lines += std::string(64, '0') + "  cars/" + car + "/car.json\n";
+    }
+    std::ofstream(root / "MANIFEST.txt") << lines;
     return gh::u8str(root);
 }
 
@@ -269,7 +288,11 @@ TEST(kit_story_jobs_still_pay) {
         const gh::CarInfo* info = gh::find_car(cars, j.car_id);
         gh::CarDef def;
         if (!info || !gh::load_cardef(pack, info->folder, def, err)) continue;
+        const gh::CarDef plain = def;
         if (!gh::apply_parts_kit(kitp, info->folder, def)) continue;   // cars with a kit
+        // original-chapter jobs the plain take-off/put-on solver can't finish without the kit either (they need
+        // a custom chain the solver doesn't pick, like the T-bird's HotRod Blower job 51) are left out
+        if (j.id < gh::kChapter2First && !solve_story_job(j, plain).ok) continue;
         const StorySolve s = solve_story_job(j, def);
         const float ratio = s.cost > 0 ? j.fee / s.cost : 99;
         if (std::getenv("GH_STORY_REPORT")) std::printf("  kit: job %d %s fee %.0f cost %.0f (x%.1f)%s\n", j.id, info->folder.c_str(),
@@ -280,4 +303,98 @@ TEST(kit_story_jobs_still_pay) {
         ++checked;
     }
     CHECK(checked > 0);
+}
+
+TEST(kit_every_car) {
+    // the same rules for every car with a kit (batch 2: torino, tbird, cammod, f150), checked generically
+    const std::string dir = kit_pack_dir();
+    if (dir.empty()) return;
+    KitOff guard;
+    gh::AssetPack p;
+    CHECK(p.open(dir));
+    int cars = 0;
+    for (const auto& folder : kit_cars()) {
+        gh::set_parts_kit(false);
+        gh::CarDef off, on;
+        std::string err;
+        CHECK(gh::load_cardef(p, folder, off, err) && !gh::has_kit(off));
+        gh::set_parts_kit(true);
+        CHECK(gh::load_cardef(p, folder, on, err) && gh::has_kit(on) && on.parts.size() > off.parts.size());
+        ++cars;
+        for (size_t i = 0; i < off.parts.size(); ++i) {   // official parts keep their place and data
+            CHECK(on.parts[i].id == off.parts[i].id && on.parts[i].name == off.parts[i].name && !on.parts[i].kit);
+            CHECK(on.parts[i].cost_max == off.parts[i].cost_max && on.parts[i].bolts.size() == off.parts[i].bolts.size());
+        }
+        std::set<int> ids;
+        int stock = 0, bolts = 0;
+        for (const auto& d : on.parts) {
+            CHECK(ids.insert(d.id).second);
+            if (!d.custom) { ++stock; bolts += int(d.bolts.size()); }
+            if (!d.kit) continue;
+            CHECK(gh::kit_part_id(d.id));
+            CHECK(d.cost_max > 0 && d.cost_min <= d.cost_max && !d.mesh.empty() && !d.name.empty());
+            for (int dep : d.attach_dep) CHECK(on.part(dep) != nullptr);
+            for (int dep : d.remove_dep) CHECK(on.part(dep) != nullptr);
+            for (int sf : d.stands_for) CHECK(on.part(sf) != nullptr);
+        }
+        // job length near the official cars: stock bolts within 30-73 (the pilot Mustang ended at 77)
+        CHECK(bolts <= (folder == "Mustang" ? 80 : 73));
+        CHECK(stock <= 53);
+        // every kit part has its mesh, upgrades start hidden
+        gh::Model model;
+        CHECK(gh::load_model(p, "cars/" + folder + "/" + folder + ".gltf", model, err));
+        for (const auto& pd : on.parts) {
+            if (!pd.kit) continue;
+            const gh::DrawPart* dp = nullptr;
+            for (const auto& q : model.parts) if (q.node == pd.mesh) dp = &q;
+            CHECK(dp != nullptr);
+            if (dp && pd.custom) CHECK(dp->open_state);
+        }
+        // every stock part goes on, the car is complete, upgrades that swap a stock part are blocked by it
+        gh::Auto car(on);
+        car.fill_stock(3);
+        gh::Auto plain_car(off);
+        plain_car.fill_stock(3);
+        int kit_stock = 0;
+        for (const auto& pd : on.parts) kit_stock += pd.kit && !pd.custom;
+        // official stock parts that hang off a custom part (HotRod Dual Carbs) don't go on by themselves
+        CHECK(car.fitted().size() == plain_car.fitted().size() + size_t(kit_stock));
+        if (car.fitted().size() != plain_car.fitted().size() + size_t(kit_stock))
+            for (const auto& pd : on.parts)
+                if (!pd.custom && !car.is_fitted(pd.id) && plain_car.is_fitted(pd.id)) std::printf("  %s: stock part %d %s did not go on\n", folder.c_str(), pd.id, pd.name.c_str());
+        CHECK(gh::car_complete(car, 0));
+        for (const auto& pd : on.parts) {
+            if (!pd.kit || !pd.custom || pd.stands_for.empty() || !pd.mutex) continue;
+            CHECK(car.can_attach(pd.id).code == gh::FitCheck::conflict);
+        }
+        // kit brakes come off only with their wheel off
+        for (int id : {1060, 1061, 1062, 1063})
+            if (on.part(id)) CHECK(car.can_remove(id).code == gh::FitCheck::blocked);
+        // an old save of this car (no "kit" key) gets the stock kit parts once; Original leaves them out
+        gh::Mechanic m;
+        gh::Auto a(off);
+        a.fill_stock(2);
+        gh::OwnedCar oc;
+        oc.car_id = off.id;
+        for (const auto& f : a.fitted()) oc.parts.push_back({f.id, off.id, f.condition, f.wiggle, true, 0});
+        m.cars.push_back(oc);
+        auto back = gh::Mechanic::from_json(m.to_json());
+        CHECK(back && !back->cars[0].kit);
+        const size_t before = back->cars[0].parts.size();
+        auto def_of = [&](int id) { return id == on.id ? &on : nullptr; };
+        CHECK(gh::give_kit_parts(*back, def_of) == 1 && back->cars[0].kit && back->cars[0].parts.size() > before);
+        CHECK(gh::give_kit_parts(*back, def_of) == 0);
+        gh::Auto orig(off);
+        std::vector<gh::FittedPart> fp;
+        for (const auto& q : back->cars[0].parts) fp.push_back({q.id, q.condition, q.bolted, q.wiggle, q.bolts_out});
+        orig.set_fitted(fp);
+        CHECK(orig.fitted().size() == before);
+        // random cars only use stock parts
+        std::mt19937 g{7};
+        std::uniform_real_distribution<float> u(0, 1);
+        gh::Auto r(on);
+        r.random_fill(gh::skill_level(3), [&] { return u(g); });
+        for (const auto& f : r.fitted()) CHECK(on.part(f.id) && !on.part(f.id)->custom);
+    }
+    CHECK(cars >= 5);
 }
