@@ -18,7 +18,7 @@ namespace gh {
 
 struct CommentBook {
     struct Var { std::string kind; std::vector<std::string> options; };  // Random, CondRange, PercRange, RegionName
-    struct Customer { std::string happy, sad, pre, post, thank; };
+    struct Customer { std::string happy, sad, pre, post, thank; bool added = false; };  // added: ours, Enhanced only
     std::map<std::string, Var> vars;
     std::map<std::string, std::vector<std::string>> symptom, cause;  // by "Complete", "Engine", "Body", "RGear"
     std::vector<std::string> region_perc, part_dam, part_gone;
@@ -26,6 +26,7 @@ struct CommentBook {
 };
 
 bool parse_comments(const std::string& text, CommentBook& book);
+// comments.txt, plus (marked added) the customers in our comments_extra.txt whose face pictures are in the pack.
 bool load_comments(const AssetPack& pack, CommentBook& book);
 
 using JobRandom = std::function<float()>;  // [0, 1)
@@ -44,6 +45,7 @@ struct JobTuning {
     bool pay = false;    // pay grows with skill, at least kMinFee
     bool size = false;   // bigger jobs more often at higher skill
     bool text = false;   // tidier wording, missing parts named in one sentence
+    bool new_customers = false;  // the rebuild's added customers (comments_extra.txt) may turn up
 };
 constexpr float kMinFee = 25;
 float pay_factor(int skill);    // 1, 1.2, 1.4, 1.6, 1.8

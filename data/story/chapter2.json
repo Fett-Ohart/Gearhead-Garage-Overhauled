@@ -24,7 +24,7 @@
   {
    "id": 101,
    "car": "torino",
-   "face": "granny2",
+   "face": "pickett",
    "difficulty": "Easy",
    "fee": 300,
    "tabs": [
@@ -82,7 +82,7 @@
   {
    "id": 103,
    "car": "torino",
-   "face": "granny2",
+   "face": "pickett",
    "difficulty": "Easy",
    "fee": 300,
    "paint": 23,
@@ -137,7 +137,7 @@
   {
    "id": 105,
    "car": "torino",
-   "face": "granny2",
+   "face": "pickett",
    "difficulty": "Easy",
    "fee": 450,
    "budget": 250,
@@ -185,7 +185,7 @@
   {
    "id": 107,
    "car": "torino",
-   "face": "granny2",
+   "face": "pickett",
    "difficulty": "Hard",
    "fee": 2400,
    "tabs": [
@@ -244,7 +244,7 @@
   {
    "id": 109,
    "car": "torino",
-   "face": "granny2",
+   "face": "pickett",
    "difficulty": "Hard",
    "fee": 2800,
    "request": "I'm turning 80! Walter promised me a Convertible someday. And those shiny Sport Wheels, please.",
@@ -540,7 +540,7 @@
   {
    "id": 117,
    "car": "F350",
-   "face": "cowboy",
+   "face": "hank",
    "difficulty": "Medium",
    "worn": "worn",
    "fee": 1900,
@@ -561,7 +561,7 @@
   {
    "id": 118,
    "car": "F350",
-   "face": "cowboy",
+   "face": "hank",
    "difficulty": "Medium",
    "worn": "weathered",
    "fee": 900,
@@ -593,7 +593,7 @@
   {
    "id": 119,
    "car": "F350",
-   "face": "cowboy",
+   "face": "hank",
    "difficulty": "Medium",
    "worn": "rusty",
    "fee": 700,
@@ -618,7 +618,7 @@
   {
    "id": 120,
    "car": "F350",
-   "face": "cowboy",
+   "face": "hank",
    "difficulty": "Expert",
    "worn": "weathered",
    "fee": 8000,

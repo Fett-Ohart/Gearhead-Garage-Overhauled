@@ -1,0 +1,8 @@
+; Random customers added by the rebuild (Enhanced only), same format as comments.txt.
+; Face pictures: data/faces, installed by tools/install_faces.py.
+
+Face: Happy: "teen-h.jpg"
+Face: Sad: "teen-s.jpg"
+PreReq: "um, hi. this is my first car."
+PostReq: "my dad says you're the best. please don't tell him I did this."
+Thank: "Whoa, sweet! %ThankYou"

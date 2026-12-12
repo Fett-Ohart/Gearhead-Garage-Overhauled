@@ -98,6 +98,8 @@ def main():
 
     step('extra decals')
     run('make_decals.py', out)
+    step('new customer faces')
+    run('install_faces.py', out)
 
     step('improved sounds')
     if os.path.exists(a.sounds):
