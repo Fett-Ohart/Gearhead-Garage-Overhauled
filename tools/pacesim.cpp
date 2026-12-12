@@ -59,7 +59,13 @@ int main(int argc, char** argv) {
         std::string err;
         std::vector<Job> story;
         if (!load_story(pack, cars, story, err)) { std::printf("chapter 2: %s\n", err.c_str()); return 1; }
-        for (auto& j : story) if (!is_december_job(j.id)) jobs.push_back(j);
+        for (auto& j : story) if (!is_december_job(j.id)) jobs.push_back(j);  // (special customers counted as story jobs, as before)
+        // story order: a job placed "after" another comes right after it (career.h story_slot)
+        std::stable_sort(jobs.begin(), jobs.end(), [](const Job& a, const Job& b) {
+            if (story_slot(a) != story_slot(b)) return story_slot(a) < story_slot(b);
+            return (a.after >= 0) != (b.after >= 0) ? a.after < 0 : a.id < b.id;
+        });
+        std::printf("story jobs: %zu\n", jobs.size());
     }
     for (int mode = 0; mode < 2; ++mode) {
         const bool enh = mode == 1;
@@ -74,7 +80,7 @@ int main(int argc, char** argv) {
                 const Job* sj = nullptr;
                 for (auto& j : jobs) {
                     if (m.job_done(j.id)) continue;
-                    if (j.id >= kChapter2First) { if (!enh) continue; int a = 0; for (; a < 5; ++a) if (j.id <= kActs[a].last) break; if (a < 5 && m.skill < kActs[a].min_skill) continue; }
+                    if (j.id >= kChapter2First) { if (!enh) continue; int a = 0; for (; a < 5; ++a) if (story_slot(j) <= kActs[a].last) break; if (a < 5 && m.skill < kActs[a].min_skill) continue; }
                     sj = &j; break;
                 }
                 bool all = true; for (auto& j : jobs) if (!m.job_done(j.id) && (enh || j.id < kChapter2First)) all = false;

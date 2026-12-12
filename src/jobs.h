@@ -48,6 +48,7 @@ struct Job {
     std::string reward_note;   // what the customer says about it
     int arrive_worn = 0;       // Enhanced: how aged the paint is when the car comes in (OwnedCar.worn)
     bool special = false;      // a rare special customer (Enhanced): never a story step, comes in place of a random job
+    int after = -1;            // Chapter 2: offered right after this story job, as part of its act (career.h story_slot)
     // Job extras (Enhanced, career.h): asked for besides the repair. kind: decal (a = decal id, b = part id or -1
     // for anywhere), paint (a = chart colour, whole car), upgrade (a = part to fit), remove (a = part to take
     // off), deadline (minutes of work; pay = the tip for making it), wheels (parts: a rim and a tyre for every wheel, all

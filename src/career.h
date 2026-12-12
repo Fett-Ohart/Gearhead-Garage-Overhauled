@@ -31,6 +31,9 @@ inline constexpr std::array<Act, 5> kActs{{
 }};
 inline constexpr int kDecemberFirst = 130, kDecemberLast = 132;
 
+// Where a story job sits in the story: its own number, or for a job placed with "after" the number it follows (so it
+// belongs to that job's act and comes right after it).
+int story_slot(const Job& j);
 // Every story job in the list with a number below the act (or chapter) done. Jobs not in the list count as done.
 bool chapter1_done(const Mechanic& m, const std::vector<Job>& jobs);
 bool act_done(const Mechanic& m, const std::vector<Job>& jobs, int act);
@@ -45,15 +48,20 @@ std::optional<std::string> check_skill_enhanced(Mechanic& m, const std::vector<J
 float story_fee(const Job& j, bool enhanced);
 
 // Random jobs needed before the next story customer turns up (Enhanced): none for the first three story
-// jobs, then 1-2 in Chapter 1 and 2-4 in Chapter 2. The roll is kept on the mechanic so it stays put.
+// jobs, then 1-2 in Chapter 1 and 2-4 in Chapter 2 (1 before a job placed "after" another). The roll is kept on the
+// mechanic so it stays put.
 int story_gap(const Mechanic& m, const Job& next);
 bool story_ready(const Mechanic& m, const Job& next);
 
 // Chapter 2 jobs from story/chapter2.json: a readable list (car by folder, parts by name, faces from the random
 // customers' pictures) turned into ordinary jobs. Fails with a message on any unknown car, part or field.
+// Cars are read with their Enhanced parts kit merged whatever the switch says (from kits, else from pack), so a job may
+// name kit parts. A job marked "kit": true that names a part its car doesn't have (no kit for it) is left out quietly.
+// "after": <job number> places a job in the story right after that one (story_slot).
 bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::vector<CarInfo>& cars, std::vector<Job>& out,
-                 std::string& error);
-bool load_story(const AssetPack& pack, const std::vector<CarInfo>& cars, std::vector<Job>& out, std::string& error);
+                 std::string& error, const AssetPack* kits = nullptr);
+bool load_story(const AssetPack& pack, const std::vector<CarInfo>& cars, std::vector<Job>& out, std::string& error,
+                const AssetPack* kits = nullptr);
 
 // The next story job. Original: the lowest undone job below 100, like the original. Enhanced: the December jobs
 // first in December (once Chapter 1 is done), then Chapter 1, then Chapter 2 act by act; when the next act

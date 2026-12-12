@@ -282,3 +282,90 @@ TEST(upgrades_job_extras_on_kit_cars) {
                     jobs, kinds[2], swaps, kit_asks, kinds[6], kinds[7], kinds[3], novice, fee_x / std::max(1, n_x), fee_plain / std::max(1, n_plain), solved);
     CHECK(kinds[gh::Job::Extra::wheels] > 10 && kinds[gh::Job::Extra::perf] > 10 && swaps > 5 && kit_asks > 20 && novice > 5 && solved > 50);
 }
+
+TEST(story_kit_jobs) {
+    // The handful of Chapter 2 customers who ask for the new parts (data/story/chapter2.json, "kit": true, placed with
+    // "after"): finishable with the kit, paying well, in the story right after the job they follow, left out quietly
+    // when the car has no kit.
+    const std::string dir = kit_pack_dir();
+    gh::AssetPack pack, kits;
+    if (dir.empty() || !pack.open(GH_DEFAULT_ASSETS) || !kits.open(dir)) return;
+    std::ifstream f(gh::u8path(GH_SOURCE_DIR) / "data" / "story" / "chapter2.json");
+    const auto doc = nlohmann::json::parse(f, nullptr, false);
+    CHECK(!doc.is_discarded());
+    const auto cars = gh::list_cars(pack);
+    std::vector<gh::Job> story, without;
+    std::string err;
+    CHECK(gh::parse_story(doc, pack, cars, story, err, &kits));
+    CHECK(gh::parse_story(doc, pack, cars, without, err));          // the plain pack has no kits: those jobs left out
+    int placed = 0;
+    for (const auto& j : story) {
+        if (j.after < 0) continue;
+        ++placed;
+        CHECK(std::none_of(without.begin(), without.end(), [&](const gh::Job& k) { return k.id == j.id; }));
+        CHECK(!j.special && j.id > gh::kDecemberLast && j.id < 140);
+        const gh::CarInfo* info = gh::find_car(cars, j.car_id);
+        gh::CarDef def;
+        CHECK(info && gh::load_cardef(pack, info->folder, def, err, false) && gh::apply_parts_kit(kits, info->folder, def));
+        bool kit_part = false;
+        for (const auto& r : j.complete) kit_part = kit_part || (r.type == 0 && gh::kit_part_id(r.subject));
+        CHECK(kit_part);
+        gh::Auto in(def);
+        gh::setup_job_car(j, in);
+        gh::Mechanic fresh;
+        CHECK(!gh::job_done(j, in));
+        const StorySolve s = solve_story_job(j, def);
+        if (!s.ok) std::printf("  job %d: %s\n", j.id, s.why.c_str());
+        CHECK(s.ok);
+        CHECK(j.fee >= 1.4f * s.cost);
+        if (std::getenv("GH_PERF_REPORT"))
+            std::printf("  story job %d (after %d) %s: fee %.0f parts %.0f (x%.1f) %s\n", j.id, j.after, info->folder.c_str(), double(j.fee),
+                        double(s.cost), double(j.fee / s.cost), j.request().c_str());
+        for (const auto& p : j.phases) CHECK(p.text.find("  ") == std::string::npos);
+    }
+    CHECK(placed >= 3 && placed <= 5 && story.size() == without.size() + size_t(placed));
+    // the story order: each placed job comes right after the one it follows, gated with that job's act
+    gh::Mechanic m;
+    m.skill = 2;
+    for (const auto& j : story) if (j.id < gh::kChapter2First) m.set_job_done(j.id);
+    std::vector<gh::Job> all = gh::load_jobs(pack);
+    all.insert(all.end(), story.begin(), story.end());
+    for (const auto& j : all) if (j.id < gh::kChapter2First) m.set_job_done(j.id);
+    std::vector<int> seen;
+    for (int step = 0; step < 60; ++step) {
+        int gate = -1;
+        const gh::Job* next = gh::story_next(all, m, cars, true, false, &gate);
+        if (!next) {
+            if (gate < 0 || m.skill >= 4) break;
+            ++m.skill;
+            continue;
+        }
+        seen.push_back(next->id);
+        m.set_job_done(next->id);
+    }
+    for (const auto& j : story) {
+        if (j.after < 0) continue;
+        auto at = std::find(seen.begin(), seen.end(), j.id), prev = std::find(seen.begin(), seen.end(), j.after);
+        CHECK(at != seen.end() && prev != seen.end() && at == prev + 1);
+    }
+    CHECK(gh::act_done(m, all, 0) && gh::act_done(m, all, 4));
+    // a placed job counts in its act: not done, the act isn't
+    gh::Mechanic part = m;
+    for (const auto& j : story)
+        if (j.after >= 100 && j.after <= 109) {
+            part.completed_jobs = {};
+            for (const auto& k : all) if (k.id != j.id) part.set_job_done(k.id);
+            CHECK(!gh::act_done(part, all, 0));
+        }
+    // bad placements are refused
+    std::vector<gh::Job> o;
+    auto bad = nlohmann::json::parse(R"({"jobs": [{"id": 150, "after": 999, "car": "bronco", "fee": 9, "request": "x"}]})");
+    CHECK(!gh::parse_story(bad, pack, cars, o, err) && err.find("after") != std::string::npos);
+    o.clear();
+    auto dangling = nlohmann::json::parse(R"({"jobs": [{"id": 150, "after": 101, "car": "bronco", "fee": 9, "request": "x"}]})");
+    CHECK(!gh::parse_story(dangling, pack, cars, o, err) && err.find("not a story job") != std::string::npos);
+    o.clear();
+    auto perf = nlohmann::json::parse(R"({"jobs": [{"id": 101, "car": "bronco", "fee": 9, "request": "x", "extras": [{"horsepower": 160}, {"handling": 52}]}]})");
+    CHECK(gh::parse_story(perf, pack, cars, o, err) && o.size() == 1 && o[0].extras.size() == 2 && o[0].extras[1].kind == gh::Job::Extra::perf &&
+          o[0].extras[1].a == 1 && o[0].extras[1].b == 52 && o[0].allow_custom);
+}

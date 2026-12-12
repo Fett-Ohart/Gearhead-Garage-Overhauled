@@ -15,11 +15,13 @@ namespace {
 
 bool range_done(const Mechanic& m, const std::vector<Job>& jobs, int first, int last) {
     for (const auto& j : jobs)
-        if (j.id >= first && j.id <= last && !m.job_done(j.id)) return false;
+        if (story_slot(j) >= first && story_slot(j) <= last && !j.special && !m.job_done(j.id)) return false;
     return true;
 }
 
 }  // namespace
+
+int story_slot(const Job& j) { return j.after >= 0 ? j.after : j.id; }
 
 bool chapter1_done(const Mechanic& m, const std::vector<Job>& jobs) { return range_done(m, jobs, 0, kChapter2First - 1); }
 
@@ -49,6 +51,7 @@ float story_fee(const Job& j, bool enhanced) {
 
 int story_gap(const Mechanic& m, const Job& next) {
     if (m.completed_job_count() < 3) return 0;
+    if (next.after >= 0) return 1;  // a customer sent over by the last one: comes after one random job
     const float r = std::clamp(m.story_roll, 0.0f, 0.999f);
     return next.id < kChapter2First ? 1 + int(r * 2.0f) : 2 + int(r * 3.0f);
 }
@@ -525,12 +528,23 @@ const Job* story_next(const std::vector<Job>& jobs, const Mechanic& m, const std
     if (december && ch1)
         for (const auto& j : jobs)
             if (is_december_job(j.id) && usable(j)) return &j;
-    for (const auto& j : jobs) {
+    // Story order: by place in the story (a job placed "after" another comes right after it), then by number.
+    std::vector<const Job*> order;
+    for (const auto& j : jobs) order.push_back(&j);
+    std::stable_sort(order.begin(), order.end(), [](const Job* a, const Job* b) {
+        const int sa = story_slot(*a), sb = story_slot(*b);
+        if (sa != sb) return sa < sb;
+        if ((a->after >= 0) != (b->after >= 0)) return a->after < 0;
+        return a->id < b->id;
+    });
+    for (const Job* jp : order) {
+        const Job& j = *jp;
         if (is_december_job(j.id) || !usable(j)) continue;
-        if (j.id >= kChapter2First) {
+        const int slot = story_slot(j);
+        if (slot >= kChapter2First) {
             if (!ch1) return nullptr;
             for (size_t a = 0; a < kActs.size(); ++a)
-                if (j.id >= kActs[a].first && j.id <= kActs[a].last && m.skill < kActs[a].min_skill) {
+                if (slot >= kActs[a].first && slot <= kActs[a].last && m.skill < kActs[a].min_skill) {
                     if (gate_act) *gate_act = int(a);
                     return nullptr;
                 }
@@ -556,7 +570,7 @@ int region_of(const std::string& name) {
 }  // namespace
 
 bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::vector<CarInfo>& cars, std::vector<Job>& out,
-                 std::string& error) {
+                 std::string& error, const AssetPack* kits) {
     using nlohmann::json;
     if (!doc.is_object() || !doc.contains("jobs") || !doc["jobs"].is_array()) { error = "no jobs list"; return false; }
     std::map<std::string, CarDef> defs;
@@ -573,10 +587,27 @@ bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::ve
             if (!defs.count(info->folder)) {
                 CarDef d;
                 std::string err;
-                if (!load_cardef(pack, info->folder, d, err)) { error = where + err; return false; }
+                if (!load_cardef(pack, info->folder, d, err, false)) { error = where + err; return false; }
+                apply_parts_kit(kits ? *kits : pack, info->folder, d);  // a car with no kit stays as it is
                 defs[info->folder] = std::move(d);
             }
             const CarDef& def = defs[info->folder];
+            if (e.value("kit", false)) {  // a job for the parts kit: left out when its car has no kit (or not these parts)
+                std::vector<std::string> names;
+                for (const char* key : {"start", "complete"})
+                    for (const auto& q : e.value(key, json::array())) if (q.contains("part")) names.push_back(q["part"].get<std::string>());
+                for (const char* key : {"fit", "has"})
+                    for (const auto& n : e.value(key, json::array())) names.push_back(n.get<std::string>());
+                for (const auto& x : e.value("extras", json::array()))
+                    for (const char* key : {"upgrade", "remove", "part"}) if (x.contains(key)) names.push_back(x[key].get<std::string>());
+                bool all = true;
+                for (const auto& n : names) {
+                    bool found = false;
+                    for (const auto& p : def.parts) found = found || lower(p.name) == lower(n);
+                    all = all && found;
+                }
+                if (!all) continue;
+            }
             job.car_id = info->id;
             static const std::map<std::string, int> diff = {{"easy", 0}, {"medium", 1}, {"hard", 2}, {"expert", 3}};
             auto d = diff.find(lower(e.value("difficulty", std::string("easy"))));
@@ -662,8 +693,14 @@ bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::ve
                 } else if (x.contains("minutes")) {
                     ex.kind = Job::Extra::deadline;
                     ex.minutes = x["minutes"].get<int>();
+                } else if (x.contains("horsepower") || x.contains("handling")) {  // a performance score at least this
+                    ex.kind = Job::Extra::perf;
+                    ex.a = x.contains("horsepower") ? 0 : 1;
+                    ex.b = x[ex.a == 0 ? "horsepower" : "handling"].get<int>();
+                    if (ex.b <= 0) { error = where + "horsepower and handling must be over 0"; return false; }
+                    job.allow_custom = true;
                 } else {
-                    error = where + "extras need decal, paint, upgrade, remove or minutes";
+                    error = where + "extras need decal, paint, upgrade, remove, minutes, horsepower or handling";
                     return false;
                 }
                 ex.pay = x.value("pay", 0.0f);
@@ -671,6 +708,11 @@ bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::ve
             }
             job.paint = e.value("paint", -1);
             job.special = e.value("special", false);
+            job.after = e.value("after", -1);
+            if (job.after >= 0 && (job.after < kChapter2First || job.after >= 5000 || is_december_job(job.after) || job.special)) {
+                error = where + "after must be a Chapter 2 story job number (not December, not a special customer)";
+                return false;
+            }
             if (e.contains("worn")) {  // "worn", "weathered" or "rusty": how the car's paint looks as it comes in
                 static const std::map<std::string, int> w = {{"fresh", 0}, {"worn", 1}, {"weathered", 2}, {"rusty", 3}};
                 auto it = w.find(lower(e["worn"].get<std::string>()));
@@ -694,6 +736,12 @@ bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::ve
             for (const auto& j : out) if (j.id == job.id) { error = where + "number used twice"; return false; }
             out.push_back(std::move(job));
         }
+        for (const auto& j : out) {  // a placed job follows a job that is in the list
+            if (j.after < 0) continue;
+            bool found = false;
+            for (const auto& k : out) found = found || (k.id == j.after && k.after < 0 && !k.special);
+            if (!found) { error = "job " + std::to_string(j.id) + ": after " + std::to_string(j.after) + " is not a story job in the list"; return false; }
+        }
     } catch (const json::exception& ex) {
         error = std::string("bad story file: ") + ex.what();
         return false;
@@ -702,11 +750,12 @@ bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::ve
     return true;
 }
 
-bool load_story(const AssetPack& pack, const std::vector<CarInfo>& cars, std::vector<Job>& out, std::string& error) {
+bool load_story(const AssetPack& pack, const std::vector<CarInfo>& cars, std::vector<Job>& out, std::string& error,
+                const AssetPack* kits) {
     if (!pack.exists("story/chapter2.json")) { error = "no story/chapter2.json"; return false; }
     auto doc = pack.load_json("story/chapter2.json");
     if (!doc) { error = "story/chapter2.json won't parse"; return false; }
-    return parse_story(*doc, pack, cars, out, error);
+    return parse_story(*doc, pack, cars, out, error, kits);
 }
 
 }  // namespace gh
