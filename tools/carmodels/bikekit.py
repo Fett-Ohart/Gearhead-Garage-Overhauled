@@ -158,7 +158,7 @@ def wheel(m, s, where, *, part=None, tyre_part=None, spokes=None, color=None, tr
     n = spokes if spokes is not None else (s["spokes"][0] if where == "Front" else s["spokes"][1])
     part = part or f"{where} Wheel"
     tyre_part = tyre_part or f"{where} Tyre"
-    rim = color or (CHROME if n > 8 else ALLOY)
+    rim = color or s.get("rim") or (CHROME if n > 8 else ALLOY)
     m.add(f"{part} Rim", "Wheel", (ax, y, 0), (2 * R, 2 * R, w), rim, region=GEAR, spokes=n, tyre=2, part=part)
     tr = tread or s["tread"]
     m.add(f"{tyre_part} Rubber", "Wheel", (ax, y, 0), (2 * R, 2 * R, w), (0.42, 0.42, 0.42) if white else TYRE,
@@ -619,6 +619,17 @@ PRICES = {
     "Steering Damper": (40, 260), "Front Sport Tyre": (35, 180), "Rear Sport Tyre": (40, 220), "Performance Air Filter": (20, 140),
     "Performance Expansion Chamber": (60, 340), "Hand Guards": (15, 90), "Big Tank": (60, 320), "Rack and Panniers": (40, 260),
     "High Front Fender": (15, 90), "Motocross Bars": (25, 140),
+    # batches 2-6: touring, police, scooter, sidecar and trike parts, more upgrades
+    "Batwing Fairing": (60, 380), "Tour Pack": (50, 320), "Police Lights": (30, 180), "Siren": (20, 120),
+    "Radio Box": (25, 150), "Engine Guard": (20, 120), "Lower Fairings": (30, 180), "Backrest": (20, 120),
+    "Body Panels": (60, 360), "Floor Panel": (15, 90), "Leg Shield": (20, 140), "Front Basket": (8, 50), "Cargo Rack": (10, 70),
+    "Sidecar Body": (120, 700), "Sidecar Frame": (60, 300), "Sidecar Wheel": (30, 200), "Sidecar Tyre": (15, 90),
+    "Sidecar Fender": (10, 70), "Rear Body": (120, 650), "Rear Axle": (60, 320), "Left Rear Wheel": (35, 220),
+    "Right Rear Wheel": (35, 220), "Left Rear Tyre": (18, 110), "Right Rear Tyre": (18, 110), "Trunk Lid": (30, 180),
+    "Aluminium Cases": (80, 460), "Crash Bars": (25, 160), "Adventure Screen": (20, 120), "Heated Grips": (15, 90),
+    "Fog Lights": (20, 140), "Chrome Package": (60, 340), "Sport Exhaust": (80, 460), "Velocity Stacks": (20, 140),
+    "Spotlights": (20, 140), "Big Bore Kit": (90, 520), "Lowered Shocks": (40, 220), "Custom Paint Tank": (60, 320),
+    "Knobby Tyres": (35, 200), "Supermoto Wheels": (90, 480), "Fork Brace": (20, 120), "Belt Drive": (60, 320),
 }
 
 # A part's real bolt count; where they go is worked out from its pieces (n spots on its outward face) unless a
@@ -644,6 +655,14 @@ BOLTS = {
     "Frame Sliders": 2, "Steering Damper": 2, "Front Sport Tyre": 0, "Rear Sport Tyre": 0, "Performance Air Filter": 1,
     "Performance Expansion Chamber": 3, "Hand Guards": 4, "Big Tank": 4, "Rack and Panniers": 6, "High Front Fender": 4,
     "Motocross Bars": 4,
+    "Batwing Fairing": 8, "Tour Pack": 6, "Police Lights": 4, "Siren": 2, "Radio Box": 4, "Engine Guard": 4,
+    "Lower Fairings": 6, "Backrest": 2, "Body Panels": 12, "Floor Panel": 6, "Leg Shield": 6, "Front Basket": 2,
+    "Cargo Rack": 4, "Sidecar Body": 8, "Sidecar Frame": 6, "Sidecar Wheel": ("axle", 1), "Sidecar Tyre": 0,
+    "Sidecar Fender": 3, "Rear Body": 10, "Rear Axle": 6, "Left Rear Wheel": ("axle", 1), "Right Rear Wheel": ("axle", 1),
+    "Left Rear Tyre": 0, "Right Rear Tyre": 0, "Trunk Lid": 4, "Aluminium Cases": 6, "Crash Bars": 4, "Adventure Screen": 4,
+    "Heated Grips": 2, "Fog Lights": 4, "Chrome Package": 8, "Sport Exhaust": 4, "Velocity Stacks": 4, "Spotlights": 4,
+    "Big Bore Kit": 8, "Lowered Shocks": 4, "Custom Paint Tank": 4, "Knobby Tyres": 0, "Supermoto Wheels": 2,
+    "Fork Brace": 4, "Belt Drive": 2,
 }
 
 

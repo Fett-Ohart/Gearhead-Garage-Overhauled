@@ -176,7 +176,7 @@ TEST(shipped_bikes) {
         }
         CHECK(front_tyre && rear_tyre);  // bike tyres are their own parts
         CHECK(stock >= gh::kBikeParts[0] && stock <= gh::kBikeParts[1] + 5);
-        CHECK(stock_bolts >= gh::kBikeBolts[0] && stock_bolts <= gh::kBikeBolts[1]);
+        CHECK(stock_bolts >= gh::kBikeBolts[0] && stock_bolts <= gh::kBikeBolts[1] + (stock > 52 ? 20 : 0));  // dressers run long
         CHECK(custom >= 6);  // the approved upgrades
         auto j = p.load_json("cars/" + ci.folder + "/car.json");
         CHECK(j && !j->value("engine", std::string()).empty());
@@ -368,4 +368,19 @@ TEST(about_one_in_four_jobs_is_a_bike) {
     CHECK(gh::bike_upgrade_line("Drag Pipes", r).find("hear me coming") != std::string::npos);
     CHECK(gh::bike_upgrade_line("Clip-ons", r).find("track day") != std::string::npos);
     CHECK(gh::bike_upgrade_line("Solo Seat", r).find("bobber") != std::string::npos);
+}
+
+TEST(three_wheelers_stand_upright) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    for (const auto& ci : gh::list_cars(p)) {
+        if (ci.kind != gh::VehicleKind::bike) continue;
+        gh::CarDef d;
+        std::string err;
+        CHECK(gh::load_cardef(p, ci.folder, d, err));
+        int wheels = 0;
+        for (const auto& pd : d.parts) wheels += pd.name.find("Wheel") != std::string::npos && pd.name.find("Tyre") == std::string::npos &&
+                                                 !pd.custom && pd.name.find("Steering") == std::string::npos;
+        CHECK(d.upright == (wheels >= 3));  // two wheels lean on the kickstand, three stand on their own
+    }
 }

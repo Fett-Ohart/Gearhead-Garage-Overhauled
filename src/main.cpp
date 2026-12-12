@@ -228,6 +228,7 @@ int main(int argc, char** argv) {
     gh::Mat4 car_place;
     int place_slot = 0;  // which parking slot the car on show stands in (the car lot: its place in the lot)
     bool show_bike = false;  // the vehicle on show is a motorcycle (car.json "kind": "bike", Enhanced only)
+    bool show_upright = false;  // ...and stands on three wheels (car.json "upright"): no kickstand lean
     // Puts the car in the current screen's scene (its parking slot) and points the camera at it.
     auto place_car = [&]() {
         car_place = gh::Mat4{};
@@ -241,7 +242,7 @@ int main(int argc, char** argv) {
             car_place = gh::translate({s.center.x - c.x, ground - car.min.y, s.center.z - c.z});
             // A parked bike leans over onto its kickstand (left side, +z), turning about the line where the tyres
             // touch the ground. In the workshop it stands upright on its stand.
-            if (show_bike)
+            if (show_bike && !show_upright)
                 car_place = car_place * gh::translate({0, car.min.y, c.z}) * gh::rotate({1, 0, 0}, gh::kBikeLean) *
                             gh::translate({0, -car.min.y, -c.z});
         }
@@ -363,6 +364,7 @@ int main(int argc, char** argv) {
             }
         }
         show_bike = car_state && car_def.kind == gh::VehicleKind::bike;
+        show_upright = show_bike && car_def.upright;
         refresh_hidden();
         auto it = std::find(car_list.begin(), car_list.end(), folder);
         if (it != car_list.end()) car_index = size_t(it - car_list.begin());
@@ -1972,7 +1974,7 @@ int main(int argc, char** argv) {
             float ground = scene.ground_height(sm.center.x, sm.center.z, sm.max.y, sm.min.y);
             gh::Vec3 mc = lm->model.center();
             lc.place = gh::translate({sm.center.x - mc.x, ground - lm->model.min.y, sm.center.z - mc.z});
-            if (lm->def_ok && lm->def.kind == gh::VehicleKind::bike) {  // parked bikes lean on the kickstand, as in place_car
+            if (lm->def_ok && lm->def.kind == gh::VehicleKind::bike && !lm->def.upright) {  // parked bikes lean on the kickstand, as in place_car
                 lc.place = lc.place * gh::translate({0, lm->model.min.y, mc.z}) * gh::rotate({1, 0, 0}, gh::kBikeLean) *
                            gh::translate({0, -lm->model.min.y, -mc.z});
                 if (c.frame >= 0 && !paint_colors.empty()) {

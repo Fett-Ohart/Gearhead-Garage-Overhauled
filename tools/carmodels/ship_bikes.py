@@ -1,7 +1,7 @@
 """Builds the shipped bikes into an asset pack: each bike's model (bikes_batch*.py) goes through MAKE CAR (gh_remodel
 car), then into <assets>/cars/<folder>/ with its fixed save id (500-599) and a "kind": "bike" row in cars/index.json.
 Bikes are Enhanced only: the game hides them in Original mode.
-Run: python3 -I ship_bikes.py <assets out> <gh_remodel>"""
+Run: python3 -I ship_bikes.py <assets out> <gh_remodel> [folder ...]  (folders: rebuild only those, keep the rest)"""
 import json
 import os
 import shutil
@@ -11,6 +11,7 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bikes_batch1  # noqa: E402
+import bikes_batch2  # noqa: E402
 
 # (folder, save id, min skill (1 = Handy), builder). Ids never change once shipped: saves refer to them.
 SHIPPED = [
@@ -18,17 +19,20 @@ SHIPPED = [
     ("honda_cb750", 501, 1, bikes_batch1.cb750),
     ("kawasaki_ninja_250r", 502, 1, bikes_batch1.ninja250r),
     ("yamaha_dt250", 503, 1, bikes_batch1.dt250),
-]
+] + bikes_batch2.BIKES
+UPRIGHT = set()  # three-wheelers stand on their own wheels: no kickstand lean ("upright" in car.json)
 
 
-def main(out, gh_remodel):
+def main(out, gh_remodel, only=()):
     index_path = os.path.join(out, "cars", "index.json")
     index = json.load(open(index_path))
-    index = [r for r in index if not (500 <= r.get("id", -1) <= 599)]  # built again from scratch
+    rebuilt = {b for b in SHIPPED if not only or b[0] in only}
+    index = [r for r in index if not (500 <= r.get("id", -1) <= 599 and (not only or r.get("folder") in only))]
     ids = {r["id"] for r in index}
+    assert len({b[1] for b in SHIPPED}) == len(SHIPPED) and len({b[0] for b in SHIPPED}) == len(SHIPPED)
     with tempfile.TemporaryDirectory() as tmp:
         custom = os.path.join(tmp, "custom")
-        for folder, bid, skill, fn in SHIPPED:
+        for folder, bid, skill, fn in [b for b in SHIPPED if b in rebuilt]:
             assert 500 <= bid <= 599 and bid not in ids, (folder, bid)
             m = fn()
             real_name = m.name
@@ -42,6 +46,8 @@ def main(out, gh_remodel):
             cj = json.load(open(os.path.join(src, "car.json")))
             assert cj.get("kind") == "bike", folder
             cj.update({"id": bid, "name": real_name, "min_skill": skill})
+            if folder in UPRIGHT:
+                cj["upright"] = True
             json.dump(cj, open(os.path.join(src, "car.json"), "w"), indent=1)
             dst = os.path.join(out, "cars", folder)
             shutil.rmtree(dst, ignore_errors=True)
@@ -53,4 +59,4 @@ def main(out, gh_remodel):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], set(sys.argv[3:]))
