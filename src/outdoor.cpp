@@ -454,3 +454,94 @@ Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_n
 }
 
 }  // namespace gh
+
+// ---------------------------------------------------------------------------------------------------------
+// Cinder blocks under a car with wheels off
+
+namespace gh {
+namespace {
+
+bool wheel_node(const std::string& node) {
+    std::string n;
+    for (char c : node) n += char(c >= 'A' && c <= 'Z' ? c + 32 : c);
+    return !n.empty() && n[0] == '^' && (n.find("wheel") != std::string::npos || n.find("whl") != std::string::npos ||
+                                         n.find("tire") != std::string::npos || n.find("tyre") != std::string::npos);
+}
+
+Image block_face_image() {  // grey cast concrete, two hollow cores showing on the end
+    const int n = 64;
+    Image im = outdoor::blank(n, n);
+    outdoor::Noise fine(32, 101);
+    for (int j = 0; j < n; ++j)
+        for (int i = 0; i < n; ++i) {
+            float g = 0.58f + 0.10f * fine.at((i + 0.5f) / n, (j + 0.5f) / n);
+            if (i < 2 || j < 2 || i >= n - 2 || j >= n - 2) g *= 0.8f;
+            outdoor::put(im, i, j, g, g * 0.99f, g * 0.96f);
+        }
+    return im;
+}
+
+}  // namespace
+
+Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidden) {
+    struct Spot { Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f}; };
+    auto bounds = [&](const DrawPart& p) {
+        Spot s;
+        for (uint32_t i = p.first; i < p.first + p.count && i < car.vertices.size(); ++i) {
+            const float* v = car.vertices[i].pos;
+            s.lo = {std::min(s.lo.x, v[0]), std::min(s.lo.y, v[1]), std::min(s.lo.z, v[2])};
+            s.hi = {std::max(s.hi.x, v[0]), std::max(s.hi.y, v[1]), std::max(s.hi.z, v[2])};
+        }
+        return s;
+    };
+    std::vector<Spot> off, on;
+    for (const auto& p : car.parts) {
+        if (p.open_state || p.photo_model || !wheel_node(p.node)) continue;
+        const bool gone = std::find(hidden.begin(), hidden.end(), p.node) != hidden.end();
+        Spot s = bounds(p);
+        if (s.lo.x > s.hi.x) continue;
+        auto& list = gone ? off : on;
+        Vec3 c = (s.lo + s.hi) * 0.5f;
+        bool merged = false;
+        for (auto& o : list) {  // tyre, rim and hub of one wheel are separate parts: one spot for them
+            Vec3 oc = (o.lo + o.hi) * 0.5f;
+            if (std::fabs(oc.x - c.x) < 40 && std::fabs(oc.z - c.z) < 40) {
+                o.lo = {std::min(o.lo.x, s.lo.x), std::min(o.lo.y, s.lo.y), std::min(o.lo.z, s.lo.z)};
+                o.hi = {std::max(o.hi.x, s.hi.x), std::max(o.hi.y, s.hi.y), std::max(o.hi.z, s.hi.z)};
+                merged = true;
+                break;
+            }
+        }
+        if (!merged) list.push_back(s);
+    }
+    outdoor::Builder b;
+    b.begin("blocks:concrete", 1, 1, 1, 0);
+    const float ground = car.min.y;
+    for (const auto& s : off) {
+        Vec3 c = (s.lo + s.hi) * 0.5f;
+        bool covered = false;  // another wheel (an upgrade) stands where this one was
+        for (const auto& o : on) {
+            Vec3 oc = (o.lo + o.hi) * 0.5f;
+            if (std::fabs(oc.x - c.x) < 40 && std::fabs(oc.z - c.z) < 40) covered = true;
+        }
+        if (covered) continue;
+        const float radius = (s.hi.y - s.lo.y) * 0.5f;
+        const float top = c.y - radius * 0.3f;  // up to the hub, where the axle rests
+        const float bl = 26, bw = 12.4f, bh = 12.5f;   // a block: 16 x 8 x 8 inches at the cars' 64 units per metre
+        int k = 0;
+        for (float y = ground; y < top - 1; y += bh, ++k) {
+            const float h = std::min(bh, top - y);
+            const bool across = k % 2 == 1;  // two blocks a layer, each layer crosswise like a real jack-up
+            for (float side : {-0.5f, 0.5f}) {
+                const float ox = across ? side * (bw + 0.6f) : 0, oz = across ? 0 : side * (bw + 0.6f);
+                const float hx = across ? bw : bl, hz = across ? bl : bw;
+                b.box({c.x + ox - hx * 0.5f, y, c.z + oz - hz * 0.5f}, {c.x + ox + hx * 0.5f, y + h - 0.4f, c.z + oz + hz * 0.5f});
+            }
+        }
+    }
+    Model m = b.finish("blocks");
+    if (!m.vertices.empty()) m.textures.push_back(block_face_image());
+    return m;
+}
+
+}  // namespace gh

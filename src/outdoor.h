@@ -48,3 +48,12 @@ constexpr float kStageFrontZ = -137;  // the original stage's front edge (scenes
 inline float stage_centre_z(float car_z, float radius) { return std::min(car_z, kStageFrontZ - 4 - radius); }
 
 }  // namespace gh
+
+namespace gh {
+
+// Cars on the Enhanced lot and auction stage look like their state: a car with a wheel off stands on a stack
+// of cinder blocks there (in the car's own model space, drawn with the car's transform). Empty model when
+// every wheel is on. hidden: the car's nodes not drawn (parts not fitted).
+Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidden);
+
+}  // namespace gh

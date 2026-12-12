@@ -328,6 +328,18 @@ int main(int argc, char** argv) {
     gh::Model stage_model;
     std::shared_ptr<gh::GpuModel> stage_gpu, turntable_gpu;
     std::string stage_for;  // what the stage dressing was built for (car, size, lot number)
+    std::map<std::string, std::shared_ptr<gh::GpuModel>> blocks_cache;  // cinder blocks per car and wheels off
+    auto blocks_for = [&](const std::shared_ptr<gh::GpuModel>& gpu, const gh::Model& model, const std::vector<std::string>& hidden) {
+        std::string key = std::to_string(reinterpret_cast<uintptr_t>(gpu.get()));
+        for (const auto& h : hidden) key += "|" + h;
+        auto it = blocks_cache.find(key);
+        if (it != blocks_cache.end()) return it->second;
+        if (blocks_cache.size() > 64) blocks_cache.clear();
+        gh::Model m = gh::make_cinder_blocks(model, hidden);
+        auto g = m.vertices.empty() ? nullptr : r3d.upload(m);
+        blocks_cache[key] = g;
+        return g;
+    };
     const gh::GpuModel* bay_car = nullptr;
     float bay_floor_y = 0;
     std::vector<std::string> bay_hide, bay_car_hidden;
@@ -4063,6 +4075,25 @@ int main(int argc, char** argv) {
                     items.back().model = stage_gpu;
                 }
             }
+            if (outdoor) {  // cars with wheels off stand on cinder blocks
+                const size_t n = items.size();
+                for (size_t i = 0; i < n; ++i) {
+                    const auto& it = items[i];
+                    if (!it.model || !it.hidden_nodes || it.hidden_nodes->empty()) continue;
+                    const gh::Model* model = nullptr;
+                    if (it.model == car_gpu) model = &car;
+                    else
+                        for (const auto& [folder, lm] : lot_models)
+                            if (lm && lm->gpu == it.model) model = &lm->model;
+                    if (!model) continue;
+                    if (auto blocks = blocks_for(it.model, *model, *it.hidden_nodes)) {
+                        gh::Renderer3D::Item bi;
+                        bi.model = blocks;
+                        bi.transform = it.transform;
+                        items.push_back(bi);
+                    }
+                }
+            }
             r3d.set_env(env);
             if (scene_gpu) {
                 items.emplace_back();
@@ -4538,6 +4569,7 @@ int main(int argc, char** argv) {
     bay_gpu.reset();
     lotdress_gpu.reset();
     stage_gpu.reset();
+    blocks_cache.clear();
     turntable_gpu.reset();
     lot_extra.clear();   // GPU things must go before the renderer does
     lot_models.clear();
