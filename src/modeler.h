@@ -5,6 +5,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <array>
 #include <string>
 #include <vector>
 
@@ -19,7 +20,7 @@ namespace gh {
 class Draw2D;
 struct Fonts;
 
-enum class Shape { box, round, wheel, wedge, ball };
+enum class Shape { box, round, wheel, wedge, ball, outline };
 const char* shape_name(Shape s);
 
 struct MPiece {
@@ -35,7 +36,15 @@ struct MPiece {
     int special = 0;          // as in the car editor: 1 engine block, 2 starter, 3 spins when running, 4 accessory
     bool smooth = false;      // smooth shading where faces meet at a gentle angle (sharp creases stay sharp)
     float edge = 0;           // boxes: rounded edges of this radius (0 = sharp)
+    // Outlines: a flat drawing in the piece's own x (along) / y (up) plane, in units around its centre, pushed out
+    // size.z deep. size.x / size.y are the drawing's width and height (changing them stretches the drawing).
+    std::vector<std::array<float, 2>> points;
+    std::vector<std::array<float, 3>> cuts;  // round cut-outs from the outline's edge: centre x, y and radius
 };
+// The outline as drawn (smoothed when the piece is smooth) with its cut-outs taken out, counter-clockwise.
+std::vector<std::array<float, 2>> outline_shape(const MPiece& p);
+void fit_outline_size(MPiece& p);                  // size.x / size.y from the points
+void stretch_outline(MPiece& p, int axis, float new_size);  // scales points and cuts to a new width / height
 const char* finish_name(int f);
 constexpr int kFinishes = 5;
 const Image& finish_image(int f);  // 64x64 grey texture, empty for plain
@@ -115,6 +124,8 @@ public:
     void set_finish(int finish);
     void set_special(int special);
     void set_smooth(bool on);
+    void add_cut();      // outlines: a round cut-out (wheel arch) in the bottom edge
+    void remove_cut();   // the last one added
     void set_edge(float radius);  // boxes only; kept under half the smallest side
     void add_ready(int index);           // one of ready_parts()
     void set_blueprint(const std::string& file);  // "top" in the name: under the model; otherwise behind it; "" clears both

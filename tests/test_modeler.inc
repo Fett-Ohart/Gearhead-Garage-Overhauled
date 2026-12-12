@@ -334,3 +334,68 @@ TEST(modeler_rounded_edges_and_smooth) {
     std::string err;
     CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err) && back.pieces[0].edge == 20 && back.pieces[0].smooth);
 }
+
+TEST(modeler_outline_and_cutouts) {
+    auto area = [](const std::vector<std::array<float, 2>>& v) {
+        float a = 0;
+        for (size_t i = 0; i < v.size(); ++i) a += v[i][0] * v[(i + 1) % v.size()][1] - v[(i + 1) % v.size()][0] * v[i][1];
+        return a / 2;
+    };
+    gh::MPiece p;
+    p.shape = gh::Shape::outline;
+    p.points = {{-50, 15}, {50, 15}, {50, -15}, {-50, -15}};  // drawn clockwise: turned round
+    gh::fit_outline_size(p);
+    p.size.z = 10;
+    CHECK(p.size.x == 100 && p.size.y == 30);
+    CHECK(std::abs(area(gh::outline_shape(p)) - 3000) < 0.5f);
+    // a wheel arch: half a circle of radius 10 out of the bottom edge
+    p.cuts = {{0, -15, 10}};
+    auto cut = gh::outline_shape(p);
+    CHECK(std::abs(area(cut) - (3000 - 3.14159f * 100 / 2)) < 6);
+    bool up = false;
+    for (const auto& q : cut) up |= std::abs(q[0]) < 1 && q[1] > -6;  // the arch reaches up to y -5
+    CHECK(up);
+    // a closed solid: front and back caps plus sides, all facing out
+    auto tris = gh::piece_triangles(p);
+    CHECK(tris.size() == 1 && tris[0].size() % 3 == 0);
+    float lo_y = 1e9f, hi_z = -1e9f;
+    for (const auto& v : tris[0]) { lo_y = std::min(lo_y, v.pos[1]); hi_z = std::max(hi_z, v.pos[2]); }
+    CHECK(std::abs(lo_y + 15) < 0.01f && std::abs(hi_z - 5) < 0.01f);
+    float vol = 0;  // signed volume from the triangles: positive when they face out
+    for (size_t k = 0; k + 2 < tris[0].size(); k += 3) {
+        gh::Vec3 a{tris[0][k].pos[0], tris[0][k].pos[1], tris[0][k].pos[2]}, b{tris[0][k + 1].pos[0], tris[0][k + 1].pos[1], tris[0][k + 1].pos[2]},
+            c{tris[0][k + 2].pos[0], tris[0][k + 2].pos[1], tris[0][k + 2].pos[2]};
+        vol += gh::dot(a, gh::cross(b, c)) / 6;
+    }
+    CHECK(std::abs(vol - area(cut) * 10) < 1);
+    // a concave drawing (an L) still fills only its own area
+    gh::MPiece l = p;
+    l.cuts.clear();
+    l.points = {{0, 0}, {40, 0}, {40, 10}, {10, 10}, {10, 40}, {0, 40}};
+    float lv = 0;
+    auto lt = gh::piece_triangles(l);
+    for (size_t k = 0; k + 2 < lt[0].size(); k += 3) {
+        gh::Vec3 a{lt[0][k].pos[0], lt[0][k].pos[1], lt[0][k].pos[2]}, b{lt[0][k + 1].pos[0], lt[0][k + 1].pos[1], lt[0][k + 1].pos[2]},
+            c{lt[0][k + 2].pos[0], lt[0][k + 2].pos[1], lt[0][k + 2].pos[2]};
+        lv += gh::dot(a, gh::cross(b, c)) / 6;
+    }
+    CHECK(std::abs(lv - 700 * 10) < 1);
+    // smooth rounds the corners off (more points, a little less area)
+    l.smooth = true;
+    auto sm = gh::outline_shape(l);
+    CHECK(sm.size() > 6 && area(sm) < 700 && area(sm) > 600);
+    // stretching scales the drawing; the creator adds one and saves it
+    gh::stretch_outline(p, 0, 200);
+    CHECK(p.size.x == 200 && p.points[1][0] == 100 && p.cuts[0][0] == 0 && p.cuts[0][2] == 10);
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    mc.add(gh::Shape::outline);
+    CHECK(mc.doc.pieces.back().shape == gh::Shape::outline && mc.doc.pieces.back().points.size() == 5);
+    mc.grow(1, 10);
+    CHECK(std::abs(mc.doc.pieces.back().size.y - 40) < 0.01f);
+    mc.doc.pieces.back().cuts = {{0, -20, 12}};
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err));
+    CHECK(back.pieces.back().shape == gh::Shape::outline && back.pieces.back().points.size() == 5 && back.pieces.back().cuts.size() == 1);
+}
