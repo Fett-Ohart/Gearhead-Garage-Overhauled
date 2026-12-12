@@ -2444,7 +2444,10 @@ int main(int argc, char** argv) {
             save_mech_raw();
             return;
         }
-        if (c->in_workshop) return;
+        static int checked = -1;  // the car was checked since it came back to the lot (it can't change there)
+        if (c->in_workshop) { checked = -1; return; }
+        if (checked == o.car_num) return;
+        checked = o.car_num;
         bool done = false;
         car_auto(*c, [&](const gh::Auto& a, const gh::CarDef&) { done = gh::buyer_change_done(o, a, c->worn); });
         if (done) sell_private(o.car_num, o.amount);
