@@ -54,6 +54,7 @@
 #include "scene.h"
 #include "logfile.h"
 #include "bay.h"
+#include "bikestand.h"
 #include "settings.h"
 #include "u8path.h"
 #include "ui.h"
@@ -318,6 +319,10 @@ int main(int argc, char** argv) {
     std::vector<std::string> car_hidden;
     // Workshop bay (Enhanced, Workshop setting "bay"): rebuilt when the car or its floor height changes.
     std::shared_ptr<gh::GpuModel> bay_gpu;
+    std::shared_ptr<gh::GpuModel> stand_gpu;  // the Workshop bike stand (Enhanced), for this car and floor
+    const void* stand_car = nullptr;
+    float stand_floor_y = 0;
+    bool stand_paddock = false;
     gh::Model bay_model;
     const gh::GpuModel* bay_car = nullptr;
     float bay_floor_y = 0;
@@ -1460,6 +1465,8 @@ int main(int argc, char** argv) {
             if (info && gh::load_cardef(pack_for(info->folder), info->folder, def, err))
                 r += (r.empty() ? "" : " ") + gh::extras_list(j, def, decal_defs);
         }
+        if (const gh::CarInfo* info = gh::find_car(car_infos, j.car_id); info && info->kind == gh::VehicleKind::bike)
+            for (size_t at; (at = r.find("the whole car")) != std::string::npos;) r.replace(at, 13, "the whole bike");
         return r.empty() ? text : text + "\n\n" + r;
     };
     bool budget_warned = false;
@@ -1596,7 +1603,10 @@ int main(int argc, char** argv) {
                 reward_note = "You've earned the title \"" + j->reward_title + "\".";
             }
             std::string car;
-            if (gh::story_car_due(*m, *j, SDL_randf())) {
+            if (!j->reward_vehicle.empty()) {  // Chapter 3: this bike, always (when the lot has room)
+                for (const auto& ci : car_infos)
+                    if (ci.folder == j->reward_vehicle) car = give_reward_car(ci.id);
+            } else if (gh::story_car_due(*m, *j, SDL_randf())) {
                 int id = gh::pick_reward_car(car_infos, *m, SDL_randf());
                 car = id >= 0 ? give_reward_car(id) : std::string();
                 if (!car.empty()) ++m->story_cars;
@@ -1616,8 +1626,10 @@ int main(int argc, char** argv) {
                 gained = true;
             }
             if (gained && !j->reward_note.empty()) reward_note += std::string(reward_note.empty() ? "" : "\n") + j->reward_note;
-            if (!car.empty()) reward_note += std::string(reward_note.empty() ? "" : "\n") + "Instead of a bonus, they've left you a " + car + ". It's parked in your Car Lot.";
-            else if (j->reward_bonus > 0) {
+            if (!car.empty() && !j->reward_vehicle.empty())  // Chapter 3: the bike comes on top of the bonus
+                reward_note += std::string(reward_note.empty() ? "" : "\n") + "They've also left you a " + car + ". It's parked in your Car Lot.";
+            else if (!car.empty()) reward_note += std::string(reward_note.empty() ? "" : "\n") + "Instead of a bonus, they've left you a " + car + ". It's parked in your Car Lot.";
+            if ((car.empty() || !j->reward_vehicle.empty()) && j->reward_bonus > 0) {
                 m->cash += j->reward_bonus;
                 gh::add_stat(*m, "earned", j->reward_bonus);
                 reward_note += std::string(reward_note.empty() ? "" : "\n") + "Bonus: $" + money(j->reward_bonus) + ".";
@@ -1712,9 +1724,13 @@ int main(int argc, char** argv) {
             rumour = gh::gate_rumour(gate_act);
             m->rumour_act = gate_act;
         }
-        if (j && j->id >= gh::kChapter2First && !gh::is_december_job(j->id) && !m->chapter2_opened) {
+        if (j && j->id >= gh::kChapter2First && !gh::is_december_job(j->id) && !gh::chapter3_job(j->id) && !m->chapter2_opened) {
             m->chapter2_opened = true;
             show(gh::Dialog::message(gh::Dialog::Style::game, gh::kChapter2Title, gh::kChapter2Note));
+        }
+        if (j && gh::chapter3_job(j->id) && !m->chapter3_opened) {
+            m->chapter3_opened = true;
+            show(gh::Dialog::message(gh::Dialog::Style::game, gh::kChapter3Title, gh::kChapter3Note));
         }
         if (!j && settings.updated() && rumour.empty() && gh::special_due(*m, SDL_randf()))  // Enhanced: now and then a special customer
             j = gh::pick_special(jobs, *m, car_infos, SDL_randf());
@@ -4074,6 +4090,26 @@ int main(int argc, char** argv) {
                     items.back().hidden_nodes = &bay_hide;
                 }
             }
+            // Enhanced: a two-wheeler stands on a stand under its engine in the Workshop (red paddock stand once
+            // the first Chapter 3 act is done)
+            if (ui.current_name() == "workshop" && settings.updated() && r3d.ok() && show_bike && !show_upright) {
+                const gh::Mechanic* sm = mech();
+                const bool paddock = sm && sm->job_done(202);
+                const bool have_state = car_state != nullptr;
+                const float fy = gh::bay_floor(car, [&](const std::string& node) {
+                    return !have_state || std::find(car_hidden.begin(), car_hidden.end(), node) == car_hidden.end();
+                }, car.min.y);
+                if (!stand_gpu || stand_car != car_gpu.get() || std::fabs(fy - stand_floor_y) > 0.5f || paddock != stand_paddock) {
+                    stand_gpu = r3d.upload(gh::make_bike_stand(car.min, car.max, fy, paddock));
+                    stand_car = car_gpu.get();
+                    stand_floor_y = fy;
+                    stand_paddock = paddock;
+                }
+                if (stand_gpu) {
+                    items.emplace_back();
+                    items.back().model = stand_gpu;
+                }
+            }
             if (scene_gpu) {
                 items.emplace_back();
                 items.back().model = scene_gpu;
@@ -4546,6 +4582,7 @@ int main(int argc, char** argv) {
     scene_gpu.reset();
     paint_gpu.reset();
     bay_gpu.reset();
+    stand_gpu.reset();
     lot_extra.clear();   // GPU things must go before the renderer does
     lot_models.clear();
     r3d.release();

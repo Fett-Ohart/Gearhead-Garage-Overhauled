@@ -270,7 +270,7 @@ TEST(bike_decals_have_their_own_bookmark) {
     }
     if (bike == 0) return;  // an older pack without the bike decals
     CHECK(bike >= 36);
-    CHECK(rewards == 4);
+    CHECK(rewards == 9);  // Chapter 3 (4) and the bike special customers (5)
     CHECK(gh::decal_section_index("bikes") == int(gh::decal_sections().size()) - 2);  // just before Unlocked
 }
 
@@ -386,4 +386,50 @@ TEST(three_wheelers_stand_upright) {
                                                  !pd.custom && pd.name.find("Steering") == std::string::npos;
         CHECK(d.upright == (wheels >= 3));  // two wheels lean on the kickstand, three stand on their own
     }
+}
+
+// Chapter 3 "Two Wheels": every job is on a bike, it opens only after Chapter 2, and its rewards all exist.
+TEST(chapter_three_two_wheels) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    const auto cars = gh::list_cars(p);
+    std::vector<gh::Job> story;
+    std::string err;
+    CHECK(gh::load_story(p, cars, story, err));
+    int ch3 = 0, specials = 0;
+    std::set<std::string> unlocks;
+    for (const auto& d : gh::load_decals(p)) if (!d.unlock.empty()) unlocks.insert(d.unlock);
+    for (const auto& j : story) {
+        const bool bike_story = gh::chapter3_job(j.id) || (j.special && j.id >= 220 && j.id < 230);
+        if (!bike_story) continue;
+        ch3 += gh::chapter3_job(j.id);
+        specials += j.special;
+        const gh::CarInfo* ci = gh::find_car(cars, j.car_id);
+        CHECK(ci && ci->kind == gh::VehicleKind::bike);
+        if (!j.reward_unlock.empty()) CHECK(unlocks.count(j.reward_unlock) == 1);
+        if (!j.reward_paint.empty()) CHECK(gh::extra_paint_index(j.reward_paint) >= 0);
+        if (!j.reward_vehicle.empty()) {
+            bool found = false;
+            for (const auto& c : cars) found |= c.folder == j.reward_vehicle && c.kind == gh::VehicleKind::bike;
+            CHECK(found);
+        }
+    }
+    if (!p.exists("story/chapter3.json")) return;  // an older pack
+    CHECK(ch3 == gh::kChapter3Last - gh::kChapter3First + 1);
+    CHECK(specials == 5);
+    // Chapter 3 waits for every Chapter 2 job; then it comes up in order
+    gh::Mechanic m;
+    m.skill = 4;
+    for (const auto& j : story) if (j.id < gh::kChapter2First) m.set_job_done(j.id);
+    const gh::Job* next = gh::story_next(story, m, cars, true, false);
+    CHECK(next && next->id == gh::kChapter2First);
+    for (const auto& j : story) if (j.id < gh::kChapter3First && !j.special) m.set_job_done(j.id);
+    next = gh::story_next(story, m, cars, true, false);
+    CHECK(next && next->id == gh::kChapter3First);
+    next = gh::story_next(story, m, cars, false, false);  // Original: no Chapter 3
+    CHECK(!next);
+    // the opening note is kept in the save
+    m.chapter3_opened = true;
+    auto back = gh::Mechanic::from_json(m.to_json());
+    CHECK(back && back->chapter3_opened);
 }

@@ -1015,6 +1015,37 @@ def _(p, W):
             p.ell(x, y, 5, 9)
     p.poly(star_pts(50, 46, 22, 9)); p.rect(26, 72, 74, 84, r=3); text_at(p, 50, 78, 'LEGEND', DJ, 10, fill=0)
 
+# Bike special customers' rewards (rare 1-in-40 jobs, story/chapter3.json): out of the catalog until earned
+@bk('reward_wheelie', 'Wheelie King', 100, 100, 10, 5, 'decal:reward_wheelie')
+def _(p, W):
+    p.poly([(14, 30), (22, 18), (30, 30), (38, 18), (46, 30), (54, 18), (62, 30), (70, 18), (78, 30), (86, 18), (86, 36), (14, 36)])
+    p.ell(30, 70, 16); p.ell(30, 70, 12, fill=0); p.ell(30, 70, 3)
+    p.ell(70, 56, 16); p.ell(70, 56, 12, fill=0); p.ell(70, 56, 3)
+    p.line([(30, 70), (46, 58), (60, 50), (70, 56)], 3); p.line([(60, 50), (64, 40)], 3)
+    text_at(p, 50, 92, 'WHEELIE KING', DJ, 9)
+@bk('reward_courier', 'Rush Delivery', 128, 64, 10, 5, 'decal:reward_courier')
+def _(p, W):
+    for i in range(3): p.rect(8, 30 + i * 14, 48 - i * 10, 37 + i * 14)
+    p.poly([(60, 18), (192, 18), (174, 82), (42, 82)]); p.poly([(70, 27), (180, 27), (166, 73), (56, 73)], fill=0)
+    text_at(p, 117, 44, 'RUSH', DJ, 24)
+    text_at(p, 117, 92, 'DELIVERY', DJ, 12)
+@bk('reward_scooter_club', 'Scooter Club', 100, 100, 10, 5, 'decal:reward_scooter_club')
+def _(p, W):
+    p.ell(50, 50, 46); p.ell(50, 50, 41, fill=0); p.ell(50, 50, 30); p.ell(50, 50, 20, fill=0); p.ell(50, 50, 10)
+    arc_text(p, 50, 50, 35, 'SCOOTER CLUB', DJ, 9, -90)
+    arc_text(p, 50, 50, 35, 'EST 1966', DJ, 8, 90, inside=True)
+@bk('reward_holeshot', 'Holeshot', 100, 100, 10, 5, 'decal:reward_holeshot')
+def _(p, W):
+    p.rect(14, 14, 86, 72, r=8); p.rect(20, 20, 80, 66, r=6, fill=0)
+    text_at(p, 50, 43, '1', DJ, 36)
+    p.line([(10, 84), (30, 78), (50, 86), (70, 78), (90, 84)], 4)
+    text_at(p, 50, 95, 'HOLESHOT', DJ, 8)
+@bk('reward_old_number', 'Old Number 7', 100, 100, 10, 5, 'decal:reward_old_number')
+def _(p, W):
+    p.ell(50, 50, 46); p.ell(50, 50, 41, fill=0)
+    p.poly(star_pts(50, 50, 38, 30, n=12)); p.ell(50, 50, 27, fill=0)
+    text_at(p, 50, 50, '7', DJ, 34)
+
 # The pack: id, name, price, copies, unlock key ("" = on sale from the start).
 PACK = [
     ('pinstripe_scroll', 'Pinstripe Scroll', 15, 4, ''),

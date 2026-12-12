@@ -26,6 +26,10 @@ const std::vector<ExtraPaint>& extra_paints() {
         {"primer_grey", "Primer Grey", {152 / 256.0f, 150 / 256.0f, 140 / 256.0f}},
         {"harvest_gold", "Harvest Gold", {218 / 256.0f, 148 / 256.0f, 16 / 256.0f}},
         {"pit_crew_orange", "Pit Crew Orange", {255 / 256.0f, 80 / 256.0f, 0 / 256.0f}},
+        // Chapter 3 "Two Wheels" payoffs: the Bike Bay, Track Day and Ride Out acts
+        {"candy_tangerine", "Candy Tangerine", {250 / 256.0f, 96 / 256.0f, 20 / 256.0f}},
+        {"racing_green", "Racing Green", {0 / 256.0f, 66 / 256.0f, 37 / 256.0f}},
+        {"bobber_black", "Bobber Black", {22 / 256.0f, 20 / 256.0f, 24 / 256.0f}},
     };
     return list;
 }

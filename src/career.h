@@ -30,6 +30,9 @@ inline constexpr std::array<Act, 5> kActs{{
     {125, 129, 4},  // Act 5: race season
 }};
 inline constexpr int kDecemberFirst = 130, kDecemberLast = 132;
+// Chapter 3 "Two Wheels" (story/chapter3.json, Enhanced): opens once Chapter 2 is done. Four acts of three.
+inline constexpr int kChapter3First = 200, kChapter3Last = 211;
+bool chapter3_job(int id);
 
 // Every story job in the list with a number below the act (or chapter) done. Jobs not in the list count as done.
 bool chapter1_done(const Mechanic& m, const std::vector<Job>& jobs);
@@ -66,6 +69,8 @@ const char* gate_rumour(int act);
 // The note before the first Chapter 2 job.
 extern const char* const kChapter2Title;
 extern const char* const kChapter2Note;
+extern const char* const kChapter3Title;
+extern const char* const kChapter3Note;
 
 // The paint chart's 27 colours by name, as customers ask for them ("Forest Green"); "" out of range.
 const char* paint_name(int index);

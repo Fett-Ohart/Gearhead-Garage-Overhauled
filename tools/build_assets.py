@@ -126,6 +126,7 @@ def main():
     step('story')
     os.makedirs(os.path.join(out, 'story'), exist_ok=True)
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter2.json'), os.path.join(out, 'story', 'chapter2.json'))
+    shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter3.json'), os.path.join(out, 'story', 'chapter3.json'))
 
     step('parts kits')   # Enhanced new parts per official car (tools/parts/make_kit.py writes data/parts/cars/<car>/)
     kits = os.path.join(ROOT, 'data', 'parts', 'cars')

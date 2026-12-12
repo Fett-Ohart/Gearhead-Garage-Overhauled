@@ -79,6 +79,7 @@ struct Mechanic {
     float story_roll = 0;
     int rumour_act = -1;          // the last Chapter 2 act whose "who's hiring" line was told (once per act)
     bool chapter2_opened = false; // the Chapter 2 opening note was shown
+    bool chapter3_opened = false; // the Chapter 3 ("Two Wheels") opening note was shown
     int jobs_since_special = 10;  // random jobs since the last special customer (they never come close together)
     int jobs_since_car = 0;       // jobs paid since the last reward car (they never come close together)
     int story_cars = 0;           // reward cars from Chapter 2 payoffs (two at most)

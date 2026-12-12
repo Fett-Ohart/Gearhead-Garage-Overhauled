@@ -384,10 +384,14 @@ std::string extras_status(const Job& job, const Auto* car, const Mechanic& m, co
 }
 
 bool is_december_job(int id) { return id >= kDecemberFirst && id <= kDecemberLast; }
+bool chapter3_job(int id) { return id >= kChapter3First && id <= kChapter3Last; }
 
 const char* const kChapter2Title = "Business Is Booming";
 const char* const kChapter2Note =
     "Business is booming! Word about your shop is getting around town, and new faces are dropping by.";
+const char* const kChapter3Title = "Two Wheels";
+const char* const kChapter3Note =
+    "A rumble outside. Word is out that you fix motorcycles too, and the bikers are lining up at your door.";
 
 const char* gate_rumour(int act) {
     switch (act) {
@@ -413,6 +417,7 @@ const Job* story_next(const std::vector<Job>& jobs, const Mechanic& m, const std
             if (is_december_job(j.id) && usable(j)) return &j;
     for (const auto& j : jobs) {
         if (is_december_job(j.id) || !usable(j)) continue;
+        if (chapter3_job(j.id) && !range_done(m, jobs, kChapter2First, kActs.back().last)) return nullptr;
         if (j.id >= kChapter2First) {
             if (!ch1) return nullptr;
             for (size_t a = 0; a < kActs.size(); ++a)
@@ -572,6 +577,12 @@ bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::ve
                 job.reward_paint = r.value("paint", std::string());
                 job.reward_note = r.value("note", std::string());
                 job.reward_unlock = r.value("unlock", std::string());
+                job.reward_vehicle = r.value("vehicle", std::string());  // a given car or bike for the lot, always
+                if (!job.reward_vehicle.empty() &&
+                    std::none_of(cars.begin(), cars.end(), [&](const CarInfo& c) { return lower(c.folder) == lower(job.reward_vehicle); })) {
+                    error = where + "unknown reward vehicle " + job.reward_vehicle;
+                    return false;
+                }
                 if (!job.reward_paint.empty() && extra_paint_index(job.reward_paint) < 0) {
                     error = where + "unknown reward paint " + job.reward_paint;
                     return false;
@@ -592,7 +603,20 @@ bool load_story(const AssetPack& pack, const std::vector<CarInfo>& cars, std::ve
     if (!pack.exists("story/chapter2.json")) { error = "no story/chapter2.json"; return false; }
     auto doc = pack.load_json("story/chapter2.json");
     if (!doc) { error = "story/chapter2.json won't parse"; return false; }
-    return parse_story(*doc, pack, cars, out, error);
+    if (!parse_story(*doc, pack, cars, out, error)) return false;
+    // Chapter 3 needs the shipped bikes; a pack without them (or without the file) just has no Chapter 3
+    if (!pack.exists("story/chapter3.json")) return true;
+    auto doc3 = pack.load_json("story/chapter3.json");
+    if (!doc3) { error = "story/chapter3.json won't parse"; return false; }
+    std::vector<Job> more = out;
+    std::string err3;
+    if (!parse_story(*doc3, pack, cars, more, err3)) {
+        if (err3.find("unknown car") != std::string::npos) return true;
+        error = "chapter 3: " + err3;
+        return false;
+    }
+    out = std::move(more);
+    return true;
 }
 
 }  // namespace gh
