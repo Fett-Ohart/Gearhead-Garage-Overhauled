@@ -389,6 +389,7 @@ nlohmann::json job_to_json(const Job& j) {
     for (const auto& e : j.extras) o["extras"].push_back({int(e.kind), e.a, e.b, e.minutes, e.pay});
     if (j.paint >= 0) o["paint"] = j.paint;
     if (j.budget > 0) o["budget"] = j.budget;
+    if (j.arrive_worn > 0) o["worn"] = j.arrive_worn;
     return o;
 }
 
@@ -415,12 +416,13 @@ std::optional<Job> job_from_json(const nlohmann::json& o) {
         if (o.contains("extras"))
             for (const auto& e : o["extras"]) {
                 Job::Extra x;
-                x.kind = Job::Extra::Kind(std::clamp(e.at(0).get<int>(), 0, int(Job::Extra::deadline)));
+                x.kind = Job::Extra::Kind(std::clamp(e.at(0).get<int>(), 0, int(Job::Extra::rusty)));
                 x.a = e.at(1).get<int>(); x.b = e.at(2).get<int>(); x.minutes = e.at(3).get<int>(); x.pay = e.at(4).get<float>();
                 j.extras.push_back(x);
             }
         j.paint = o.value("paint", -1);
         j.budget = o.value("budget", 0.0f);
+        j.arrive_worn = std::clamp(o.value("worn", 0), 0, 3);
         return j;
     } catch (const std::exception&) {
         return std::nullopt;

@@ -46,11 +46,12 @@ struct Job {
     std::string reward_paint;  // an extra paint colour unlocked (ExtraPaint key)
     std::string reward_unlock; // another unlock key ("decal:bar_h_brand"); a decal also comes with one free pack
     std::string reward_note;   // what the customer says about it
+    int arrive_worn = 0;       // Enhanced: how aged the paint is when the car comes in (OwnedCar.worn)
     bool special = false;      // a rare special customer (Enhanced): never a story step, comes in place of a random job
     // Job extras (Enhanced, career.h): asked for besides the repair. kind: decal (a = decal id, b = part id or -1
     // for anywhere), paint (a = chart colour, whole car), upgrade (a = part to fit), remove (a = part to take
     // off), deadline (minutes of work; pay = the tip for making it). pay is what the extra adds to the fee.
-    struct Extra { enum Kind { decal, paint, upgrade, remove, deadline } kind = decal; int a = -1, b = -1, minutes = 0; float pay = 0; };
+    struct Extra { enum Kind { decal, paint, upgrade, remove, deadline, rusty } kind = decal; int a = -1, b = -1, minutes = 0; float pay = 0; };
     std::vector<Extra> extras;
     std::vector<int> has;  // parts already on the car when it comes in, in place of the stock part they swap with
 

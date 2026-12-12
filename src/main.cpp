@@ -269,6 +269,7 @@ int main(int argc, char** argv) {
     const std::vector<gh::Rgb> paint_colors = gh::load_paint_colors(pack);
     float car_paint[4] = {0, 0, 0, 0};
     int car_finish = 0;  // the shown car's paint finish (OwnedCar.finish; drawn in Enhanced only)
+    int car_worn = 0;    // the shown car's paint age (OwnedCar.worn): 0 fresh .. 3 rusty
     int car_paint_index = 0;
     auto new_paint = [&]() {
         if (paint_colors.empty()) return;
@@ -387,6 +388,7 @@ int main(int argc, char** argv) {
                 c->parts.push_back({f.id, c->car_id, f.condition, f.wiggle, f.bolted, f.bolts_out});
             c->paint = car_paint_index;
             c->finish = car_finish;
+            c->worn = car_worn;
             auto& bank = m->bank(c->car_id);
             bank.bin.clear();
             for (const auto& f : shop.bin) bank.bin.push_back({f.id, c->car_id, f.condition, f.wiggle, true, 0});
@@ -455,8 +457,17 @@ int main(int argc, char** argv) {
             car_paint[0] = j->color[0]; car_paint[1] = j->color[1]; car_paint[2] = j->color[2]; car_paint[3] = 1;
         }
         car_finish = c->finish;
-        if (paint_tex.load(paint_path(*c))) paint_refresh();
-        else paint_reset();
+        car_worn = c->worn;
+        if (paint_tex.load(paint_path(*c))) {
+            paint_refresh();
+        } else if (settings.updated() && c->worn > 0 && car_gpu) {  // aged paint, first time shown: weather it once
+            static const float age[4] = {0, 0.35f, 0.6f, 0.9f};
+            paint_tex.weather(car, {car_paint[0], car_paint[1], car_paint[2]}, age[c->worn], uint32_t(c->career_num * 7919 + c->car_id));
+            paint_refresh();
+            save_paint_for(*c);
+        } else {
+            paint_reset();
+        }
         refresh_hidden();
     };
     auto show_mech_car = [&]() {
@@ -1063,6 +1074,7 @@ int main(int argc, char** argv) {
         c.career_num = ++m->last_car_num;
         ++m->career_cars;
         for (const auto& f : a.fitted()) c.parts.push_back({f.id, car_id, f.condition, f.wiggle, true, 0});
+        c.worn = gh::worn_for_condition(a);  // the paint looks as tired as the car
         m->cars.push_back(c);
         m->jobs_since_car = 0;
         ++m->reward_cars;
@@ -1093,6 +1105,7 @@ int main(int argc, char** argv) {
         c.in_workshop = true;
         c.job_car = true;
         c.paint = paint_colors.empty() ? 0 : int(gh::pick_paint(std::min(paint_colors.size(), gh::kChartColors), SDL_randf()));
+        if (settings.updated()) c.worn = j.arrive_worn;  // barn finds come in weathered or rusty
         for (const auto& f : a.fitted()) c.parts.push_back({f.id, j.car_id, f.condition, f.wiggle, true, 0});
         m->cars.push_back(c);
         auto& bank = m->bank(j.car_id);
@@ -1107,6 +1120,7 @@ int main(int argc, char** argv) {
         { std::error_code ec; std::filesystem::remove(gh::u8path(paint_path(c)), ec); }  // the customer's own paint, not the last one's
         m->job = j.id;
         m->job_paint = -1;
+        m->job_worn = -1;
         m->job_decals.clear();
         m->job_start_time = m->work_time;
         budget_warned = false;
@@ -1301,6 +1315,7 @@ int main(int argc, char** argv) {
                 if (job_offer && settings.updated()) {
                     sale_refresh();  // customers only ask for stickers the catalog sells
                     gh::add_extras(*job_offer, def, decal_sale, m->skill, [] { return SDL_randf(); });
+                    job_offer->arrive_worn = gh::random_arrival_worn(SDL_randf());
                 }
                 if (job_offer && !rumour.empty())
                     for (auto& ph : job_offer->phases)
@@ -2447,7 +2462,11 @@ int main(int argc, char** argv) {
                         } else {
                             paint_reset();
                         }
-                        if (settings.updated()) car_finish = paint_finish >= 4 ? paint_finish - 3 : 0;
+                        if (settings.updated()) {
+                            car_finish = paint_finish >= 4 ? paint_finish - 3 : 0;
+                            car_worn = paint_finish <= 3 ? paint_finish : 0;
+                            if (gh::Mechanic* pm = mech()) pm->job_worn = car_worn;
+                        }
                         sounds.play("sound/Sound16/air/spray.wav");
                         save_paint();
                     } else {

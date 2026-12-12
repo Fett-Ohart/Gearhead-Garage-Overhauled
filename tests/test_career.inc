@@ -294,7 +294,7 @@ TEST(career_job_extras) {
     auto rnd = [&] { return U(g); };
     gh::CommentBook book;
     CHECK(gh::load_comments(pack, book));
-    int counts[5] = {}, by_skill[5] = {};
+    int counts[6] = {}, by_skill[5] = {};
     for (int skill = 0; skill <= 4; ++skill)
         for (int n = 0; n < 300; ++n) {
             auto j = gh::make_random_job(book, def, rnd, {skill, true, true, true});
@@ -326,6 +326,7 @@ TEST(career_job_extras) {
                 for (const auto& e : j->extras) {
                     if (e.kind == gh::Job::Extra::decal) m.job_decals.push_back({e.a, e.b});
                     if (e.kind == gh::Job::Extra::paint) m.job_paint = e.a;
+                    if (e.kind == gh::Job::Extra::rusty) m.job_worn = 3;
                     if (e.kind == gh::Job::Extra::upgrade) CHECK(car.attach(e.a, 3));
                     if (e.kind == gh::Job::Extra::remove) CHECK(car.remove(e.a));
                 }
@@ -335,7 +336,7 @@ TEST(career_job_extras) {
             }
         }
     CHECK(by_skill[0] == 0 && by_skill[1] == 0 && by_skill[2] > 50 && by_skill[4] > by_skill[3]);
-    for (int k = 0; k < 5; ++k) CHECK(counts[k] > 10);  // every kind comes up
+    for (int k = 0; k < 6; ++k) CHECK(counts[k] > 10);  // every kind comes up
     // Tips and labels.
     gh::Job j;
     j.extras.push_back({gh::Job::Extra::deadline, -1, -1, 20, 60});
@@ -467,4 +468,61 @@ TEST(special_customers) {
     CHECK(gh::pick_special(story, m, cars, 0.0f) == nullptr);
     auto back = gh::Mechanic::from_json(m.to_json());
     CHECK(back && back->jobs_since_special == m.jobs_since_special);
+}
+
+TEST(aged_cars) {
+    gh::AssetPack p;
+    if (!p.open(GH_DEFAULT_ASSETS)) return;
+    const auto cars = gh::list_cars(p);
+    std::vector<gh::Job> story;
+    std::string err;
+    CHECK(gh::load_story(p, cars, story, err));
+    int barn = 0;
+    for (const auto& j : story) barn += j.arrive_worn >= 2;
+    CHECK(barn >= 6);
+    // a bad worn value is an error
+    nlohmann::json doc = {{"jobs", {{{"id", 150}, {"car", "bronco"}, {"fee", 500}, {"worn", "mouldy"}, {"request", "x"},
+                                     {"hints", {"y"}}, {"thanks", "z"}}}}};
+    std::vector<gh::Job> one;
+    CHECK(!gh::parse_story(doc, p, cars, one, err) && err.find("worn") != std::string::npos);
+    // the paint matches the parts
+    const gh::CarInfo* bronco = nullptr;
+    for (const auto& c : cars) if (c.folder == "bronco") bronco = &c;
+    gh::CarDef def;
+    if (!bronco || !gh::load_cardef(p, bronco->folder, def, err)) { CHECK(false); return; }
+    gh::Auto a(def);
+    a.fill_stock(3);
+    CHECK(gh::worn_for_condition(a) == 0);
+    auto parts = a.fitted();
+    for (auto& f : parts) f.condition = 0;
+    a.set_fitted(parts);
+    CHECK(gh::worn_for_condition(a) == 3);
+    for (auto& f : parts) f.condition = 2;
+    a.set_fitted(parts);
+    CHECK(gh::worn_for_condition(a) == 2);
+    // random arrivals: mostly fresh
+    int aged = 0;
+    for (int i = 0; i < 1000; ++i) aged += gh::random_arrival_worn(float(i) / 1000.0f) > 0;
+    CHECK(aged == 150);
+    // the rat rod extra needs Rusty paint sprayed during the job
+    gh::Job job;
+    gh::Job::Extra e;
+    e.kind = gh::Job::Extra::rusty;
+    job.extras.push_back(e);
+    gh::Mechanic m;
+    CHECK(!gh::extras_done(job, a, m));
+    m.job_worn = 2;
+    CHECK(!gh::extras_done(job, a, m));
+    m.job_worn = 3;
+    CHECK(gh::extras_done(job, a, m));
+    // saved
+    m.name = "R";
+    gh::OwnedCar c; c.car_id = bronco->id; c.worn = 3;
+    m.cars.push_back(c);
+    auto back = gh::Mechanic::from_json(m.to_json());
+    CHECK(back && back->job_worn == 3 && back->cars.size() == 1 && back->cars[0].worn == 3);
+    job.arrive_worn = 2;
+    job.id = gh::kRandomJobId;
+    auto jj = gh::job_from_json(gh::job_to_json(job));
+    CHECK(jj && jj->arrive_worn == 2 && jj->extras.size() == 1 && jj->extras[0].kind == gh::Job::Extra::rusty);
 }

@@ -142,6 +142,17 @@ int pick_reward_car(const std::vector<CarInfo>& cars, const Mechanic& m, float r
     return pool[std::min(pool.size() - 1, size_t(std::clamp(roll, 0.0f, 0.999f) * float(pool.size())))]->id;
 }
 
+int worn_for_condition(const Auto& car) {
+    const auto parts = car.fitted();
+    if (parts.empty()) return 0;
+    float sum = 0;
+    for (const auto& f : parts) sum += float(std::max(0, f.condition));
+    const float avg = sum / float(parts.size());
+    return avg >= 2.95f ? 0 : avg >= 2.2f ? 1 : avg >= 1.6f ? 2 : 3;
+}
+
+int random_arrival_worn(float roll) { return roll < 0.02f ? 3 : roll < 0.07f ? 2 : roll < 0.15f ? 1 : 0; }
+
 void reward_condition(Auto& car, const std::function<float()>& rnd) {
     car.fill_stock(3);
     if (rnd() < 1.0f / 200.0f) return;  // a lucky one: fully repaired
@@ -183,6 +194,7 @@ std::string extra_label(const Job::Extra& e, const CarDef& def, const std::vecto
         case Job::Extra::deadline:
             std::snprintf(b, sizeof b, "Back within %d minutes for a $%.0f tip", e.minutes, double(e.pay));
             return b;
+        case Job::Extra::rusty: return "Rusty paint for the rat rod look";
     }
     return {};
 }
@@ -206,9 +218,9 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
     auto pick = [&](size_t size) { return std::min(size - 1, size_t(rnd() * float(size))); };
     std::string said;
     std::vector<int> used_parts;
-    bool kinds[5] = {};
+    bool kinds[6] = {};
     for (int tries = 0; tries < 20 && n > 0; ++tries) {
-        const int kind = std::min(4, int(rnd() * 5.0f));
+        const int kind = std::min(5, int(rnd() * 5.5f));  // the rat rod look (5) half as often as the others
         if (kinds[kind]) continue;
         Job::Extra e;
         e.kind = Job::Extra::Kind(kind);
@@ -221,7 +233,7 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             e.pay = std::round(d.price * 1.5f) + 50.0f;
             line = "Oh, and my kid wants the " + d.name + " sticker " + (e.b >= 0 ? "on the " + part_name(def, e.b) : std::string("on it somewhere")) + ".";
         } else if (e.kind == Job::Extra::paint) {
-            if (job.paint >= 0) continue;
+            if (job.paint >= 0 || kinds[Job::Extra::rusty]) continue;
             e.a = int(rnd() * 26.999f);
             e.pay = 150;
             line = std::string("While you're at it, paint the whole thing ") + paint_name(e.a) + ".";
@@ -247,6 +259,10 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
                 e.pay = 40;
                 line = "Take that " + p->name + " off too. I hate it.";
             }
+        } else if (e.kind == Job::Extra::rusty) {
+            if (job.paint >= 0 || kinds[Job::Extra::paint]) continue;  // one paint wish at a time
+            e.pay = 150;
+            line = "And I'm going for the rat rod look. Make the paint Rusty, the more the better.";
         } else {
             e.minutes = 15 + 5 * int(rnd() * 4.999f);
             e.pay = std::round(job.fee * 0.25f);
@@ -280,6 +296,7 @@ bool extra_done(const Job::Extra& e, const Job&, const Auto& car, const Mechanic
         case Job::Extra::upgrade: return car.is_fitted(e.a);
         case Job::Extra::remove: return !car.is_fitted(e.a);
         case Job::Extra::deadline: return true;  // a tip, not a must
+        case Job::Extra::rusty: return m.job_worn == 3;
     }
     return true;
 }
@@ -495,6 +512,12 @@ bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::ve
             }
             job.paint = e.value("paint", -1);
             job.special = e.value("special", false);
+            if (e.contains("worn")) {  // "worn", "weathered" or "rusty": how the car's paint looks as it comes in
+                static const std::map<std::string, int> w = {{"fresh", 0}, {"worn", 1}, {"weathered", 2}, {"rusty", 3}};
+                auto it = w.find(lower(e["worn"].get<std::string>()));
+                if (it == w.end()) { error = where + "worn must be fresh, worn, weathered or rusty"; return false; }
+                job.arrive_worn = it->second;
+            }
             job.budget = e.value("budget", 0.0f);
             if (e.contains("reward")) {
                 const json& r = e["reward"];

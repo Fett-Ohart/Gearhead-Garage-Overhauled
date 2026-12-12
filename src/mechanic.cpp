@@ -149,6 +149,7 @@ json Mechanic::to_json() const {
     j["unlocks"] = unlocks;
     j["new_unlocks"] = new_unlocks;
     j["job_paint"] = job_paint;
+    j["job_worn"] = job_worn;
     j["job_decals"] = job_decals;
     j["job_start_time"] = job_start_time;
     j["completed_jobs"] = completed_jobs;
@@ -159,7 +160,7 @@ json Mechanic::to_json() const {
     for (const auto& c : cars)
         j["cars"].push_back({{"car", c.car_id}, {"in_workshop", c.in_workshop}, {"repair_time", c.repair_time},
                              {"repair_cost", c.repair_cost}, {"purchase_cost", c.purchase_cost},
-                             {"career_num", c.career_num}, {"paint", c.paint}, {"finish", c.finish}, {"job_car", c.job_car}, {"complete_shown", c.complete_shown},
+                             {"career_num", c.career_num}, {"paint", c.paint}, {"finish", c.finish}, {"worn", c.worn}, {"job_car", c.job_car}, {"complete_shown", c.complete_shown},
                              {"parts", parts_json(c.parts)}});
     j["decals"] = nlohmann::json::array();
     for (const auto& d : decals) j["decals"].push_back({d.id, d.copies});
@@ -194,6 +195,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         m.story_cars = std::max(0, j.value("story_cars", 0));
         m.reward_cars = std::max(0, j.value("reward_cars", 0));
         m.job_paint = j.value("job_paint", -1);
+        m.job_worn = std::clamp(j.value("job_worn", -1), -1, 3);
         if (j.contains("job_decals") && j["job_decals"].is_array())
             for (const auto& d : j["job_decals"])
                 if (d.is_array() && d.size() == 2 && d[0].is_number_integer() && d[1].is_number_integer())
@@ -227,6 +229,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 o.career_num = c.value("career_num", 0);
                 o.paint = c.value("paint", 0);
                 o.finish = std::clamp(c.value("finish", 0), 0, 3);
+                o.worn = std::clamp(c.value("worn", 0), 0, 3);
                 o.job_car = c.value("job_car", false);
                 o.complete_shown = c.value("complete_shown", false);
                 o.parts = parts_from(c, "parts");

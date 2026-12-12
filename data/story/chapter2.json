@@ -542,6 +542,7 @@
    "car": "F350",
    "face": "cowboy",
    "difficulty": "Medium",
+   "worn": "worn",
    "fee": 1900,
    "tabs": [
     "body"
@@ -562,6 +563,7 @@
    "car": "F350",
    "face": "cowboy",
    "difficulty": "Medium",
+   "worn": "weathered",
    "fee": 900,
    "budget": 500,
    "tabs": [
@@ -593,6 +595,7 @@
    "car": "F350",
    "face": "cowboy",
    "difficulty": "Medium",
+   "worn": "rusty",
    "fee": 700,
    "paint": 6,
    "request": "Brick Red. Same as the barn. Payload's rusted out too. And the Top.",
@@ -617,6 +620,7 @@
    "car": "F350",
    "face": "cowboy",
    "difficulty": "Expert",
+   "worn": "weathered",
    "fee": 8000,
    "request": "County fair truck pull. My grandson says monster. Fine. Monster.",
    "hints": [
@@ -655,6 +659,7 @@
     "jobs/tbird/img001.png"
    ],
    "difficulty": "Hard",
+   "worn": "rusty",
    "fee": 2000,
    "tabs": [
     "engine"
@@ -688,6 +693,7 @@
     "jobs/tbird/img001.png"
    ],
    "difficulty": "Hard",
+   "worn": "rusty",
    "fee": 2500,
    "budget": 1500,
    "tabs": [
@@ -722,6 +728,7 @@
     "jobs/tbird/img001.png"
    ],
    "difficulty": "Hard",
+   "worn": "weathered",
    "fee": 2200,
    "tabs": [
     "rgear"
@@ -755,6 +762,7 @@
     "jobs/tbird/img001.png"
    ],
    "difficulty": "Expert",
+   "worn": "weathered",
    "fee": 3500,
    "paint": 6,
    "request": "The finish. Brick Red, a Convertible Top, Fender Skirts and those Classic Wheels. Like the day I bought her.",

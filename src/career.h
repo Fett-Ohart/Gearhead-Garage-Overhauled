@@ -94,6 +94,11 @@ int pick_reward_car(const std::vector<CarInfo>& cars, const Mechanic& m, float r
 // The car as it arrives: every stock part, factory parts only, each part's wear rolled between rough and decent
 // (never a total wreck); about 1 in 200 arrive fully repaired.
 void reward_condition(Auto& car, const std::function<float()>& rnd);
+// Aged paint (Enhanced, OwnedCar.worn): a car's paint looks like its parts. Fully repaired = fresh, then worn,
+// weathered, and rusty below an average of yellow-ish.
+int worn_for_condition(const Auto& car);
+// A random customer's car as it comes in: mostly fresh, 8% worn, 5% weathered, 2% rusty (barn finds).
+int random_arrival_worn(float roll);
 
 // Job extras (Enhanced): none at Learning and Novice, sometimes one at Handy, one or two at Expert, two or three at
 // Mekada. Each adds to the fee and a sentence to the request ("Oh, and my kid wants the Flames sticker on the

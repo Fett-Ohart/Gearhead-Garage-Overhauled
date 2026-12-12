@@ -43,6 +43,7 @@ struct OwnedCar {
     int career_num = 0;           // CAR_CAREERNUM: the mechanic's nth car
     int paint = 0;                // CAR_PAINTONTEX: index into the paint chart
     int finish = 0;               // Enhanced paint finish: 0 the original's gloss, 1 metallic, 2 pearl, 3 matte
+    int worn = 0;                 // Enhanced: how aged the paint is, 0 fresh, 1 worn, 2 weathered, 3 rusty
     bool job_car = false;         // a customer's car (not the mechanic's to sell)
     bool complete_shown = false;  // the "Car Complete" message was shown for it
     std::vector<OwnedPart> parts; // CAR_PART: fitted parts
@@ -76,6 +77,7 @@ struct Mechanic {
     int jobs_since_car = 0;       // jobs paid since the last reward car (they never come close together)
     int story_cars = 0;           // reward cars from Chapter 2 payoffs (two at most)
     int reward_cars = 0;          // reward cars of any kind
+    int job_worn = -1;            // the finish the job car was last sprayed with this job (0 fresh .. 3 rusty; -1 none)
     int job_paint = -1;
     std::vector<std::array<int, 2>> job_decals;  // stickers put on the job car: decal id, part id (-1 unknown)
     int job_start_time = 0;       // work_time when the job came in (deadline extras)           // the colour last sprayed over the whole job car (Body Paint, whole-car brush)
