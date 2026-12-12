@@ -63,7 +63,8 @@ struct MPiece {
     // full size), `thick` across. Smooth rounds the bends. size is the points' box plus the thickness.
     std::vector<std::array<float, 3>> path;
     float thick = 4;
-    int spokes = 0;  // wheels: 0 = a solid car wheel; more = a round tyre on a thin rim with this many wire spokes
+    int spokes = 0;  // wheels: 0 = a solid car wheel; more = a round tyre on a thin rim with this many wire spokes (8 or fewer: cast)
+    int tyre = 0;    // spoked wheels: 0 tyre and rim, 1 the tyre alone, 2 the rim alone (bike tyres are their own part)
 };
 constexpr float kMinPieceSize = 0.25f;  // thinnest piece (spokes, cables): about 4 mm
 void fit_tube_size(MPiece& p);
@@ -101,6 +102,7 @@ struct PartRule {
 struct ModelDoc {
     std::string name = "My Car";
     std::string kind = "car";  // "car" or "bike": written to the car.json MAKE CAR makes (bikes: Enhanced only)
+    std::string engine;        // engine sound type (vtwin, inline4, twostroke...): car.json "engine" (empty: the original sounds)
     std::vector<MPiece> pieces;
     std::string car_folder;                     // the car MAKE CAR made from it last (made again in place)
     std::string blueprint_side, blueprint_top;  // pictures in the blueprints folder shown behind / under the model

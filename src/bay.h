@@ -21,7 +21,7 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y);
 void bay_hidden(const Model& bay, Vec3 eye, std::vector<std::string>& out);
 
 // Where the floor goes for a car: the lowest point of its fitted wheels or skis ('^' nodes named *wheel*,
-// *whl*, *ski*). With none fitted, the bottom of the smallest set of wheels (so the stock wheels touch the
+// *whl*, *ski*, *tyre*, *tire*). With none fitted, the bottom of the smallest set of wheels (so the stock wheels touch the
 // floor once they go back on), else the lowest point drawn. visible(node) says whether a node is drawn now.
 template <class Visible>
 float bay_floor(const Model& car, Visible visible, float fallback) {
@@ -32,7 +32,8 @@ float bay_floor(const Model& car, Visible visible, float fallback) {
         for (char c : p.node) n += char(c >= 'A' && c <= 'Z' ? c + 32 : c);
         const bool wheel = !n.empty() && n[0] == '^' &&
                            (n.find("wheel") != std::string::npos || n.find("whl") != std::string::npos ||
-                            n.find("ski") != std::string::npos);
+                            n.find("ski") != std::string::npos || n.find("tyre") != std::string::npos ||
+                            n.find("tire") != std::string::npos);  // bike tyres are their own parts
         const bool shown = visible(p.node);
         if (!wheel && !shown) continue;
         float lo = 1e30f;

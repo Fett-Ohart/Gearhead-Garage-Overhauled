@@ -217,7 +217,7 @@ std::vector<Vertex> torus_z(float R, float r, int seg = 40, int sides = 12) {
     return v;
 }
 // A wire-spoked wheel at full size: {round tyre, rim + hub + spokes}. Diameter size.x (tyre outside), width size.z.
-std::vector<std::vector<Vertex>> spoked_wheel(Vec3 size, int spokes) {
+std::vector<std::vector<Vertex>> spoked_wheel(Vec3 size, int spokes, int only = 0) {
     const float R = std::max(size.x, size.y) / 2, W = std::max(size.z, 1.0f);
     const float tr = std::min(W / 2, R * 0.25f);       // tyre section radius
     const float rim_r = R - tr * 2;                     // where the rim sits, inside the tyre
@@ -235,8 +235,20 @@ std::vector<std::vector<Vertex>> spoked_wheel(Vec3 size, int spokes) {
     const float hub_r = std::max(1.0f, R * 0.11f), hub_w = W * 0.9f;
     std::vector<Vec3> hub{{0, 0, -hub_w / 2}, {0, 0, hub_w / 2}};
     add(sweep_tube(hub, hub_r, 16, false));
-    const float sd = std::max(kMinPieceSize, R * 0.018f);  // spoke radius
     const int n = std::clamp(spokes, 3, 72);
+    if (n <= 8) {  // a cast wheel: a few flat spokes straight out from the hub, a wider rim band
+        std::vector<Vec3> band = ring;
+        add(sweep_tube(band, std::max(0.5f, tr * 0.5f), 8, false, false));
+        for (int i = 0; i < n; ++i) {
+            const float a = 2 * kPi * float(i) / float(n);
+            add(sweep_tube({{std::cos(a) * hub_r, std::sin(a) * hub_r, 0}, {std::cos(a) * rim_r, std::sin(a) * rim_r, 0}},
+                           std::max(0.6f, R * 0.055f), 6, false, false));
+        }
+        if (only == 1) return {tyre, {}};
+        if (only == 2) return {{}, metal};
+        return {tyre, metal};
+    }
+    const float sd = std::max(kMinPieceSize, R * 0.018f);  // spoke radius
     for (int i = 0; i < n; ++i) {
         // laced: alternate sides of the hub, each spoke leaving the hub a little off-centre (tangential)
         const float side = (i % 2 ? 1.0f : -1.0f) * hub_w * 0.42f;
@@ -245,6 +257,8 @@ std::vector<std::vector<Vertex>> spoked_wheel(Vec3 size, int spokes) {
         const Vec3 at_rim{std::cos(a) * rim_r, std::sin(a) * rim_r, side * 0.15f};
         add(sweep_tube({at_hub, at_rim}, sd, 5, false, false));
     }
+    if (only == 1) return {tyre, {}};
+    if (only == 2) return {{}, metal};
     return {tyre, metal};
 }
 std::vector<Vertex> unit_ball(int seg = 16, int rings = 10) {
@@ -1442,7 +1456,7 @@ std::vector<std::vector<Vertex>> shape_triangles(const MPiece& p) {
         }
         case Shape::wheel: {
             if (p.spokes > 0) {
-                auto parts = spoked_wheel(p.size, p.spokes);
+                auto parts = spoked_wheel(p.size, p.spokes, p.tyre);
                 return {place_sized(std::move(parts[0]), p), place_sized(std::move(parts[1]), p)};
             }
             auto tyre = place(unit_round(2, 0.5f, 1.0f, 24), p);
@@ -1663,6 +1677,7 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
         if (p.steps > 0) e["steps"] = p.steps;
         if (p.shape == Shape::tube) { e["path"] = p.path; e["thick"] = p.thick; }
         if (p.spokes > 0) e["spokes"] = p.spokes;
+        if (p.tyre > 0) e["tyre"] = p.tyre;
         if (p.shape == Shape::mesh) {
             std::vector<float> pos, nrm, uv;
             for (const auto& v : p.mesh) {
@@ -1685,6 +1700,7 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
             {"blueprint_side", doc.blueprint_side}, {"blueprint_top", doc.blueprint_top}, {"link_sides", doc.link_sides}};
     if (!doc.source_car.empty()) { j["remodel"] = doc.source_car; j["textures"] = doc.texture_files; }
     if (doc.kind == "bike") j["kind"] = "bike";
+    if (!doc.engine.empty()) j["engine"] = doc.engine;
     if (!doc.trims.empty()) { j["trims"] = doc.trims; j["trim_cars"] = doc.trim_cars; j["trim"] = doc.trim; }
     if (!doc.rules.empty()) {
         nlohmann::json rules = nlohmann::json::object();
@@ -1711,6 +1727,7 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
     d.blueprint_top = j.value("blueprint_top", std::string());
     d.link_sides = j.value("link_sides", true);
     d.kind = j.value("kind", std::string()) == "bike" ? "bike" : "car";
+    d.engine = j.value("engine", std::string());
     d.source_car = j.value("remodel", std::string());
     if (j.contains("textures") && j["textures"].is_array())
         for (const auto& t : j["textures"]) d.texture_files.push_back(t.is_string() ? t.get<std::string>() : std::string());
@@ -1830,6 +1847,8 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
         }
         if (p.shape == Shape::wheel && e.contains("spokes") && e["spokes"].is_number_integer())
             p.spokes = std::clamp(e["spokes"].get<int>(), 0, 72);
+        if (p.shape == Shape::wheel && e.contains("tyre") && e["tyre"].is_number_integer())
+            p.tyre = std::clamp(e["tyre"].get<int>(), 0, 2);
         p.edge = e.contains("edge") && e["edge"].is_number() ? std::clamp(e["edge"].get<float>(), 0.0f, 1000.0f) : 0.0f;
         p.steps = std::clamp(e.value("steps", 0), 0, 8);
         d.pieces.push_back(std::move(p));
@@ -2023,6 +2042,7 @@ OfficialStats official_stats(const AssetPack& pack) {
     OfficialStats s;
     std::vector<int> part_counts, bolt_counts;
     for (const auto& info : list_cars(pack)) {
+        if (info.kind != VehicleKind::car) continue;  // cars are guessed from cars only (bikes: suggest_bike_part)
         CarDef def;
         std::string err;
         if (!load_cardef(pack, info.folder, def, err, false)) continue;  // the official cars as shipped
@@ -2257,15 +2277,16 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
         *report = buf;
     }
     if (!write_imported_car(im, spec, id, custom_root, folder, error)) return false;
-    if (doc.kind == "bike") {  // mark it a bike in its car.json and the custom list
+    if (doc.kind == "bike" || !doc.engine.empty()) {  // kind and engine sound type into its car.json (and the custom list)
         const fs::path cj = u8path(custom_root) / "cars" / u8path(folder) / "car.json";
         std::ifstream in(cj);
         nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
         in.close();
         if (!j.is_object()) { error = "can't read " + u8str(cj); return false; }
-        j["kind"] = "bike";
+        if (doc.kind == "bike") j["kind"] = "bike";
+        if (!doc.engine.empty()) j["engine"] = doc.engine;
         std::ofstream(cj, std::ios::trunc) << j.dump(1);
-        if (!write_custom_index(custom_root, error)) return false;
+        if (doc.kind == "bike" && !write_custom_index(custom_root, error)) return false;
     }
     return true;
 }

@@ -127,6 +127,12 @@ def main():
     else:
         print('  no --gh-remodel given, skipped (tools/remodel/remodel_all.sh adds it later)')
 
+    step('motorcycles')  # Enhanced only: the shipped bikes (tools/carmodels/bikes_batch*.py) made with MAKE CAR, ids 500-599
+    if a.gh_remodel:
+        subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'tools', 'carmodels', 'ship_bikes.py'), out, a.gh_remodel], check=True)
+    else:
+        print('  no --gh-remodel given, skipped (tools/carmodels/ship_bikes.py adds them later)')
+
     step('manifest')
     files = sorted(os.path.relpath(os.path.join(r, f), out) for r, _, fs in os.walk(out) for f in fs)
     with open(os.path.join(out, 'MANIFEST.txt'), 'w') as m:

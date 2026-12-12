@@ -246,7 +246,8 @@ int main(int argc, char** argv) {
         }
         cam.frame(car_place.point(c), car.radius());
         // Bikes are narrow: start from the left side, a little toward the front, so both wheels and the engine show.
-        if (show_bike && slots.empty()) { cam.yaw = 1.5708f - 0.45f; cam.pitch = 0.18f; }
+        // Closer than a car (a bike is narrow, so it would look small), which also keeps the eye inside the bay.
+        if (show_bike && slots.empty()) { cam.yaw = 1.5708f - 0.45f; cam.pitch = 0.18f; cam.distance = car.radius() * 2.0f; }
     };
     auto set_scene = [&](const std::string& name) {
         if (name == scene_name) return;
@@ -614,7 +615,8 @@ int main(int argc, char** argv) {
             namespace fs = std::filesystem;
             badge_facts = {};
             badge_facts.photos = gh::list_photos(gh::photo_dir(userdir, m->name)).size();
-            for (const auto& ci : car_infos) if (ci.id < 1000) badge_facts.official_cars.push_back(ci.id);
+            for (const auto& ci : car_infos)  // the 14 official cars (bikes have badges of their own)
+                if (ci.id < 1000 && ci.kind == gh::VehicleKind::car) badge_facts.official_cars.push_back(ci.id);
             std::error_code ec;
             const fs::path cars_dir = gh::u8path(custom_root) / "cars";
             for (fs::directory_iterator it(cars_dir, ec), end; !ec && it != end; it.increment(ec))
@@ -4470,6 +4472,7 @@ int main(int argc, char** argv) {
     car_gpu.reset();
     scene_gpu.reset();
     paint_gpu.reset();
+    bay_gpu.reset();
     lot_extra.clear();   // GPU things must go before the renderer does
     lot_models.clear();
     r3d.release();

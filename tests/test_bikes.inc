@@ -124,3 +124,57 @@ TEST(bike_part_prices_and_bolts) {
     auto odd = gh::suggest_bike_part("Thingamajig", 2);
     CHECK(!odd.matched);
 }
+
+TEST(bike_tyre_split_and_engine_saved) {
+    gh::ModelDoc d = gh::starter_bike();
+    d.engine = "vtwin";
+    gh::MPiece w = gh::new_piece(gh::Shape::wheel, d);
+    w.spokes = 36;
+    size_t both = 0, tyre = 0, rim = 0;
+    for (const auto& l : gh::piece_triangles(w)) both += l.size();
+    w.tyre = 1;
+    for (const auto& l : gh::piece_triangles(w)) tyre += l.size();
+    w.tyre = 2;
+    for (const auto& l : gh::piece_triangles(w)) rim += l.size();
+    CHECK(tyre > 0 && rim > 0 && tyre + rim == both);
+    w.spokes = 5;  // cast
+    size_t cast = 0;
+    for (const auto& l : gh::piece_triangles(w)) cast += l.size();
+    CHECK(cast > 0 && cast != rim);
+    d.pieces.push_back(w);
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(gh::model_to_json(d), back, err));
+    CHECK(back.engine == "vtwin" && back.pieces.back().tyre == 2 && back.pieces.back().spokes == 5);
+}
+
+TEST(shipped_bikes) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    int bikes = 0;
+    for (const auto& ci : gh::list_cars(p)) {
+        if (ci.kind != gh::VehicleKind::bike || !gh::shipped_bike_id(ci.id)) continue;
+        ++bikes;
+        gh::CarDef d;
+        std::string err;
+        CHECK(gh::load_cardef(p, ci.folder, d, err));
+        CHECK(d.kind == gh::VehicleKind::bike && d.id == ci.id);
+        int stock_bolts = 0, stock = 0, custom = 0;
+        bool front_tyre = false, rear_tyre = false;
+        for (const auto& pd : d.parts) {
+            CHECK(pd.cost_max >= pd.cost_min && pd.cost_min > 0);
+            if (pd.custom) { ++custom; continue; }
+            ++stock;
+            stock_bolts += int(pd.bolts.size());
+            front_tyre |= pd.name == "Front Tyre";
+            rear_tyre |= pd.name == "Rear Tyre";
+        }
+        CHECK(front_tyre && rear_tyre);  // bike tyres are their own parts
+        CHECK(stock >= gh::kBikeParts[0] && stock <= gh::kBikeParts[1] + 5);
+        CHECK(stock_bolts >= gh::kBikeBolts[0] && stock_bolts <= gh::kBikeBolts[1]);
+        CHECK(custom >= 6);  // the approved upgrades
+        auto j = p.load_json("cars/" + ci.folder + "/car.json");
+        CHECK(j && !j->value("engine", std::string()).empty());
+    }
+    CHECK(bikes == 0 || bikes >= 4);
+}
