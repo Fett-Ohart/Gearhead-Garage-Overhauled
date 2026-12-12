@@ -877,6 +877,7 @@ int main(int argc, char** argv) {
             modeler_drag_step({from.x + (p.x - from.x) * float(k) / float(steps), from.y + (p.y - from.y) * float(k) / float(steps)});
     };
     std::string editor_geo_key;  // add-on parts moved / copied: the shown model is rebuilt when this changes
+    int editor_seen_selected = -2;  // the part the camera last turned to (-2: turn again)
     auto editor_stock_hidden = [&]() {  // the stock car as the game will have it; add-ons taken out stay hidden
         const gh::CarDef live = editor.live_def();
         gh::Auto stock(live);
@@ -907,6 +908,7 @@ int main(int argc, char** argv) {
         editor.set_base_model(m);
         editor.build_model(car);
         editor_geo_key = editor.geometry_key();
+        editor_seen_selected = -2;
         car_gpu = r3d.ok() ? r3d.upload(car) : nullptr;
         car_state.reset();
         car_hidden.clear();
@@ -2464,8 +2466,7 @@ int main(int argc, char** argv) {
                 editor.select(sel);
                 editor_refresh_hidden();
                 editor.status = "Saved the add-on parts of " + editor.def().name + ".";
-                dlg = gh::Dialog::message(gh::Dialog::Style::game, "Add-ons Saved",
-                                          "The add-on parts of " + editor.def().name + " are saved. " + report);
+                dlg = gh::Dialog::message(gh::Dialog::Style::game, "Add-ons Saved", report);
                 SDL_Log("editor: add-ons of %s saved: %s", editor.car().folder.c_str(), report.c_str());
             } else {
                 editor.status = "Couldn't save: " + err;
@@ -3602,9 +3603,8 @@ int main(int argc, char** argv) {
         if (ui.current_name() == "modeler" && modeler_built != modeler.version()) modeler_build(false);
         if (ui.current_name() == "editor") {  // the editor's SAVE button, and the 3D view after a change
             if (gh::Button* b = ui.find("editor_save_own")) b->disabled = !((editor.editable() || editor.addons()) && editor.dirty());
-            static int seen_selected = -2;
-            if (editor.selected != seen_selected) {  // turn towards the chosen part, or back to the whole car
-                seen_selected = editor.selected;
+            if (editor.selected != editor_seen_selected) {  // turn towards the chosen part, or back to the whole car
+                editor_seen_selected = editor.selected;
                 gh::Vec3 lo, hi;
                 if (editor.selected >= 0 && part_box(editor.def().parts[size_t(editor.selected)].mesh, lo, hi)) {
                     float r = std::max(car.radius() * 0.25f, gh::length(hi - lo) * 0.5f);

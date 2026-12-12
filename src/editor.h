@@ -45,7 +45,7 @@ struct PartPlace {
     Mat4 matrix(Vec3 pivot) const;
     Mat4 inverse(Vec3 pivot) const;
 };
-// "9 parts, 77 bolts (official cars 26-60 parts, 40-120 bolts): jobs about as long as theirs." (stock parts only)
+// "Stock car 49 parts, 77 bolts (official 32-49 parts, 30-73 bolts): jobs as long as theirs." (stock parts only)
 std::string job_length_report(const CarDef& def, const OfficialStats& s);
 
 class CarEditor {
@@ -124,7 +124,7 @@ public:
 
     // ---- Add-on parts of an official car (Enhanced parts kit + the player's overlay) ----
     bool addons() const { return has_car_ && addons_; }
-    bool is_addon(int part) const;      // a kit part (shipped or the player's), marked in the list
+    bool is_addon(int part) const;      // a kit part (shipped or the player's), green in the list
     bool is_removed(int part) const;    // a shipped kit part the player took out (shown to restore)
     bool is_shipped(int part) const;    // in the shipped kit (removing hides it; the player's own are deleted)
     bool can_edit(int part) const;      // own car's part, or an add-on part still in

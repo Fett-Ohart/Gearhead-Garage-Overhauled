@@ -454,10 +454,10 @@ std::string job_length_report(const CarDef& def, const OfficialStats& s) {
         bolts += int(p.bolts.size());
     }
     char buf[220];
-    SDL_snprintf(buf, sizeof buf, "Stock car: %d parts, %d bolts (official cars %d-%d parts, %d-%d bolts): %s.", parts, bolts,
+    SDL_snprintf(buf, sizeof buf, "Stock car %d parts, %d bolts (official %d-%d parts, %d-%d bolts): %s.", parts, bolts,
                  s.min_parts, s.max_parts, s.min_bolts, s.max_bolts,
                  bolts > s.max_bolts * 5 / 4 ? "jobs will run long" : bolts < s.min_bolts * 3 / 4 ? "jobs will be quick"
-                                                                                       : "jobs about as long as theirs");
+                                                                                       : "jobs as long as theirs");
     return buf;
 }
 
@@ -863,7 +863,7 @@ bool CarEditor::click(float px, float py) {
         const std::string& id = hot.id;
         if (id == "reset_addons") { pending = "reset_addons"; return true; }  // the game asks first
         if (!editable() && !(selected >= 0 && is_addon(selected) && id != "car_name" && id.rfind("skill", 0) != 0)) {
-            status = addons() ? "Official parts can't be changed; add-on parts (marked +) can. SAVE COPY makes a car of your own."
+            status = addons() ? "Official parts can't be changed; add-on parts (green in the list) can. SAVE COPY makes a car of your own."
                               : "Official cars can't be changed. SAVE COPY makes one of your own.";
             return true;
         }
@@ -1074,7 +1074,7 @@ void CarEditor::draw(Draw2D& d, const Fonts& f) const {
     if (addons()) {
         int n = 0;
         for (int i = 0; i < int(def_.parts.size()); ++i) n += is_addon(i) && !is_removed(i);
-        head = "PARTS (" + std::to_string(def_.parts.size()) + ", " + std::to_string(n) + " add-on +)";
+        head = "PARTS " + std::to_string(def_.parts.size()) + "   ADD-ONS " + std::to_string(n) + " (GREEN)";
     }
     if (rel_mode == Relation::needs_first) head = "NEEDS THESE ON FIRST";
     else if (rel_mode == Relation::off_first) head = "THESE COME OFF FIRST";
@@ -1098,7 +1098,7 @@ void CarEditor::draw(Draw2D& d, const Fonts& f) const {
         } else {
             f.tiny_black.draw(d, std::string(1, tag), float(l.x + 5), y + 2);
         }
-        std::string name = (addon ? "+ " : "") + p.name + (p.custom ? " *" : "") + (gone ? " (out)" : "");
+        std::string name = p.name + (p.custom ? " *" : "") + (gone ? " (out)" : "");
         f.tiny_black.draw(d, f.tiny_black.fit(name, l.w - 28), float(l.x + 18), y + 2);
         if (gone) d.fill_rect({float(l.x + 18), y + 7, float(std::min(l.w - 28, f.tiny_black.width(name))), 1}, kInk);
     }
@@ -1129,7 +1129,10 @@ void CarEditor::draw(Draw2D& d, const Fonts& f) const {
                         d.frame_rect(b, active ? kInk : kBlue);
                     }
                     std::string v = value + (active && field_ != Field::none && (SDL_GetTicks() / 400) % 2 ? "_" : "");
-                    if (small) lt.draw(d, v, b.x + (b.w - float(lt.width(v))) / 2, b.y + 4);
+                    if (v == "-" || v == "+") {  // the small font's - and + are dots: the dialog font's read better
+                        if (v == "-") d.fill_rect({b.x + 3, b.y + 7, b.w - 6, 2}, kInk);
+                        else { d.fill_rect({b.x + 3, b.y + 7, b.w - 6, 2}, kInk); d.fill_rect({b.x + b.w / 2 - 1, b.y + 4, 2, 8}, kInk); }
+                    } else if (small) lt.draw(d, v, b.x + (b.w - float(lt.width(v))) / 2, b.y + 4);
                     else t.draw(d, t.fit(v, hot.r.w - 6), b.x + 3, b.y + 2);
                 }
         };
