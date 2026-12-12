@@ -91,6 +91,7 @@ struct Mechanic {
     // Garage Records (Enhanced, records.h): running counts ("earned", "cars_sold", ...) and dates ("since").
     std::map<std::string, double> stats;
     std::map<std::string, std::string> dates;
+    bool sandbox = false;  // a Legend's free-build garage (separate save in mechanics/sandbox): money never runs out
     std::vector<std::string> titles;  // titles earned in Chapter 2, newest last (shown on the sign-in screen)
     int own_car_count() const;    // cars the mechanic owns (customers' cars left out)
     std::vector<OwnedCar*> lot_cars();  // own cars waiting in the lot (not on the workshop floor)

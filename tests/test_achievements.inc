@@ -107,3 +107,23 @@ TEST(achievements_legend_needs_everything) {
     auto got = gh::award_badges(m, f, "d");
     CHECK(gh::badge_earned(m, "legend") && !got.empty() && got.back() == 55);
 }
+
+TEST(sandbox_mechanic_saves_its_flag) {
+    gh::Mechanic m;
+    CHECK(!m.to_json().contains("sandbox"));
+    m.sandbox = true;
+    auto back = gh::Mechanic::from_json(m.to_json());
+    CHECK(back && back->sandbox);
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / "gh_sandbox_test";
+    fs::remove_all(dir);
+    gh::Roster career(dir), sandbox(dir / "sandbox");
+    CHECK(career.create(0, "Ann") && sandbox.create(0, "Ann Sandbox"));
+    career.load();
+    sandbox.load();
+    CHECK(career.at(0)->name == "Ann" && sandbox.at(0)->name == "Ann Sandbox");  // apart: one never reads the other
+    sandbox.remove(0);
+    career.load();
+    CHECK(career.at(0).has_value() && !sandbox.at(0));
+    fs::remove_all(dir);
+}

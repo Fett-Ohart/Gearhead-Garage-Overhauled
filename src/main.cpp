@@ -383,7 +383,16 @@ int main(int argc, char** argv) {
     };
     int mech_slot = -1;
     bool car_is_workshop = false;  // the car loaded is the workshop car (not one in the lot or at the auction)
-    auto mech = [&]() -> gh::Mechanic* { return mech_slot >= 0 && roster.at(mech_slot) ? &*roster.at(mech_slot) : nullptr; };
+    // Sandbox (Enhanced, unlocked by the Legend badge): a free-build copy of the garage per sign-in row, kept apart in
+    // mechanics/sandbox (its own save and paint), so the career is never touched.
+    gh::Roster sandbox_roster(gh::u8path(userdir.empty() ? "." : userdir) / "mechanics" / "sandbox");
+    sandbox_roster.load();
+    bool in_sandbox = false;
+    auto active_roster = [&]() -> gh::Roster& { return in_sandbox ? sandbox_roster : roster; };
+    auto mech = [&]() -> gh::Mechanic* {
+        gh::Roster& r = active_roster();
+        return mech_slot >= 0 && r.at(mech_slot) ? &*r.at(mech_slot) : nullptr;
+    };
     // Copies the workshop car and parts bin back into the mechanic and writes the save.
     std::function<void()> badge_hook;  // Enhanced achievements, checked after each save (set up further on)
     auto save_mech = [&]() {
@@ -400,7 +409,7 @@ int main(int argc, char** argv) {
             bank.bin.clear();
             for (const auto& f : shop.bin) bank.bin.push_back({f.id, c->car_id, f.condition, f.wiggle, true, 0});
         }
-        if (!roster.save(*m)) SDL_Log("save: %s", roster.error().c_str());
+        if (!active_roster().save(*m)) SDL_Log("save: %s", active_roster().error().c_str());
         if (badge_hook) badge_hook();
     };
     // Boxes waiting their turn behind the one showing.
@@ -412,9 +421,14 @@ int main(int argc, char** argv) {
     // Achievements (Enhanced): what the save can't tell is gathered at sign-in (photos on disk, the player's own
     // cars); each check adds the workshop car's state, then any badge newly earned gets a box (one box for many).
     gh::BadgeFacts badge_facts;
+    constexpr float kSandboxCash = 1000000.0f;
     badge_hook = [&]() {
         gh::Mechanic* m = mech();
         if (!m || !settings.updated()) return;
+        if (m->sandbox) {  // money never runs out; no badges here
+            if (m->cash < kSandboxCash / 2) { m->cash = kSandboxCash; active_roster().save(*m); }
+            return;
+        }
         if (gh::OwnedCar* c = m->workshop_car(); c && car_is_workshop && car_state && car_def.id == c->car_id) {
             gh::note_workshop_car(*m, *c, *car_state);
             gh::best_stat(*m, "bin_most", double(shop.bin.size()));
@@ -426,14 +440,14 @@ int main(int argc, char** argv) {
         badge_facts.jobs = &jobs;
         const std::vector<int> got = gh::award_badges(*m, badge_facts, gh::date_today());
         if (got.empty()) return;
-        if (!roster.save(*m)) SDL_Log("save: %s", roster.error().c_str());
+        if (!active_roster().save(*m)) SDL_Log("save: %s", active_roster().error().c_str());
         const auto& list = gh::badges();
         for (int i : got) SDL_Log("achievement: %s", list[size_t(i)].name);
         std::vector<int> plain;
         for (int i : got) {
             if (std::string(list[size_t(i)].id) == "legend") {
                 show(gh::Dialog::message(gh::Dialog::Style::game, "* Legend *",
-                     "You've earned the Legend badge. There's nothing left this garage can teach you."));
+                     "You've earned the Legend badge. There's nothing left this garage can teach you.\nYour Sandbox garage is open on the sign-in screen: every car, colour and sticker, and money that never runs out."));
             } else {
                 plain.push_back(i);
             }
@@ -454,7 +468,7 @@ int main(int argc, char** argv) {
     // Each owned car's paint texture: mechanics/paint/<row>-<car number>.png (the customer's car: <row>-job.png).
     auto paint_path = [&](const gh::OwnedCar& c) {
         gh::Mechanic* m = mech();
-        auto dir = gh::u8path(userdir.empty() ? "." : userdir) / "mechanics" / "paint";
+        auto dir = gh::u8path(userdir.empty() ? "." : userdir) / "mechanics" / (in_sandbox ? "sandbox/paint" : "paint");
         return gh::u8str(dir / (std::to_string(m ? m->slot : 0) + "-" + (c.job_car ? std::string("job") : std::to_string(c.career_num)) + ".png"));
     };
     auto save_paint_for = [&](const gh::OwnedCar& c) {
@@ -463,7 +477,7 @@ int main(int argc, char** argv) {
         if (!paint_tex.save(paint_path(c))) SDL_Log("paint: can't save %s", paint_path(c).c_str());
     };
     auto save_mech_raw = [&]() {  // writes the save as it stands (no copying from the workshop)
-        if (gh::Mechanic* m = mech(); m && !roster.save(*m)) SDL_Log("save: %s", roster.error().c_str());
+        if (gh::Mechanic* m = mech(); m && !active_roster().save(*m)) SDL_Log("save: %s", active_roster().error().c_str());
         if (badge_hook) badge_hook();
     };
     // Shows the skill-up message when the mechanic has just moved up a level.
@@ -535,6 +549,17 @@ int main(int argc, char** argv) {
         gh::Mechanic* m = mech();
         if (!m) { mech_slot = -1; return; }
         gh::first_date(*m, "since", gh::date_today());  // Garage Records start counting today
+        if (m->sandbox) {  // every car, colour, finish and sticker; a million dollars that tops itself up
+            m->skill = 4;
+            m->cash = std::max(m->cash, kSandboxCash);
+            for (const char* p : {"ranger_green", "candy_apple_red", "primer_grey", "barn_red", "harvest_gold", "pit_crew_orange"})
+                if (std::find(m->paints.begin(), m->paints.end(), p) == m->paints.end()) m->paints.push_back(p);
+            for (const auto& d : gh::load_decals(pack))
+                if (!d.unlock.empty() && std::find(m->unlocks.begin(), m->unlocks.end(), d.unlock) == m->unlocks.end())
+                    m->unlocks.push_back(d.unlock);
+            if (std::find(m->unlocks.begin(), m->unlocks.end(), "finish:pearl") == m->unlocks.end()) m->unlocks.push_back("finish:pearl");
+            active_roster().save(*m);
+        }
         {   // achievements: what the save can't tell
             namespace fs = std::filesystem;
             badge_facts = {};
@@ -567,6 +592,7 @@ int main(int argc, char** argv) {
     auto sign_out = [&]() {
         save_mech();
         mech_slot = -1;
+        in_sandbox = false;
         signin.update_buttons(ui);
     };
 
@@ -666,6 +692,14 @@ int main(int argc, char** argv) {
         ui.add_screen(ms);
         if (ui.screen_names().size() > 1 && std::find(ui.screen_names().begin(), ui.screen_names().end(), "signin") != ui.screen_names().end())
             ui.add_button("signin", text_button("car_editor", "CAR EDITOR", "goto:editor", {296, 428, 140, 26}));
+        for (int r = 0; r < gh::Mechanic::kMaxSlots; ++r) {  // Sandbox, on the rows of mechanics with the Legend badge
+            const std::string id = "sandbox_" + std::to_string(r), action = "sandbox:" + std::to_string(r);
+            gh::Button b = text_button("", "SANDBOX", "", {226, int(gh::SignIn::kRowY0) + 24 * r, 74, 19});
+            b.id = id;
+            b.action = action;
+            b.hidden = true;
+            ui.add_button("signin", b);
+        }
     }
     // Settings (not in the original): the game's unused SETTINGS button art goes in the sign-in OPTIONS box,
     // between Credits and Exit, which move up and down a little to make room.
@@ -1501,7 +1535,7 @@ int main(int argc, char** argv) {
         m->random_job = nullptr;
         random_job.reset();  // j is no longer used from here
         save_mech_raw();
-        if (settings.updated() && !gh::autosave(mech_dir, m->slot, gh::save_time_now())) SDL_Log("autosave failed");
+        if (settings.updated() && !m->sandbox && !gh::autosave(mech_dir, m->slot, gh::save_time_now())) SDL_Log("autosave failed");
         job_car_leaving = true;  // the car stays in view until the boxes are closed
         check_skill();
     };
@@ -2213,6 +2247,21 @@ int main(int argc, char** argv) {
             action = "goto:signin";
         }
         if (signin.act(action, dlg)) return;
+        if (action.rfind("sandbox:", 0) == 0) {  // the Legend's free-build garage, made the first time
+            const int r = std::atoi(action.c_str() + 8);
+            const gh::Mechanic* real = r >= 0 && r < gh::Mechanic::kMaxSlots && roster.at(r) ? &*roster.at(r) : nullptr;
+            if (!real || !settings.updated() || !gh::badge_earned(*real, "legend")) return;
+            if (!sandbox_roster.at(r)) {
+                gh::Mechanic* sm = sandbox_roster.create(r, gh::clean_mechanic_name(real->name.substr(0, 12) + " Sandbox"));
+                if (!sm) { SDL_Log("sandbox: %s", sandbox_roster.error().c_str()); return; }
+                sm->sandbox = true;
+                sandbox_roster.save(*sm);
+            }
+            sounds.play(ui.click_sound());
+            in_sandbox = true;
+            pending_signin = r;
+            return;
+        }
         if (action == "settings") {
             menu_sizes();
             menu.open_settings(gh::GameMenu::Look::signin);
@@ -2405,7 +2454,15 @@ int main(int argc, char** argv) {
              purpose == "modelernew" || purpose.rfind("modelopen:", 0) == 0) && button == "yes") act(purpose + "_go");
         int slot = signin.answer(dlg, button);
         signin.update_buttons(ui);
-        if (slot >= 0) pending_signin = slot;  // after one frame of the loading screen
+        if (slot >= 0) { in_sandbox = false; pending_signin = slot; }  // after one frame of the loading screen
+        for (int r = 0; r < gh::Mechanic::kMaxSlots; ++r)  // a deleted mechanic takes its sandbox with it
+            if (!roster.at(r) && sandbox_roster.at(r)) {
+                sandbox_roster.remove(r);
+                std::error_code ec;
+                const auto pdir = gh::u8path(userdir.empty() ? "." : userdir) / "mechanics" / "sandbox" / "paint";
+                for (std::filesystem::directory_iterator it(pdir, ec), end; !ec && it != end; it.increment(ec))
+                    if (gh::u8str(it->path().filename()).rfind(std::to_string(r) + "-", 0) == 0) std::filesystem::remove(it->path(), ec);
+            }
         if (!dlg.open() && !later.empty()) {
             dlg = std::move(later.front());
             later.erase(later.begin());
@@ -2967,7 +3024,7 @@ int main(int argc, char** argv) {
             click_bin(p);
             if (ui.current_name() == "signin") {
                 int r = signin.row_at(p.x, p.y);
-                if (r >= 0) { sounds.play(ui.click_sound()); pending_signin = r; }
+                if (r >= 0) { sounds.play(ui.click_sound()); in_sandbox = false; pending_signin = r; }
             }
         }
         act(a);
@@ -3149,7 +3206,7 @@ int main(int argc, char** argv) {
         if (id == "records") {
             if (!settings.updated() || !mech() || photo_mode || shop.ratchet_on() || job_showcase_until) return false;
             records_refresh();
-            menu.set_saves(gh::list_saves(mech_dir, mech()->slot));
+            menu.set_saves(in_sandbox ? std::vector<gh::SaveInfo>{} : gh::list_saves(mech_dir, mech()->slot));
             menu.open_records(menu_look());
             sounds.play("sound/Sound16/dialog/dialog8.wav");
             return true;
@@ -3199,6 +3256,10 @@ int main(int argc, char** argv) {
     };
     for (int n = 0; running; ++n) {
         sounds.update();
+        if (ui.current_name() == "signin")  // Sandbox buttons follow the badge (and the game mode)
+            for (int r = 0; r < gh::Mechanic::kMaxSlots; ++r)
+                if (gh::Button* b = ui.find_in("signin", "sandbox_" + std::to_string(r)))
+                    b->hidden = !(settings.updated() && roster.at(r) && gh::badge_earned(*roster.at(r), "legend"));
         if (pending_signin >= 0 && loading_shown) {
             sign_in(pending_signin);
             pending_signin = -1;
@@ -3526,7 +3587,7 @@ int main(int argc, char** argv) {
                             else if (shop.ratchet_on() && car_state) { shop.cancel_ratchet(*car_state); ratchet_done(); save_mech(); }
                             else if (!settings.updated()) running = false;  // the original: Esc quits
                             else {  // the Esc menu: Resume, Settings, Quit
-                                menu.set_saves(settings.updated() && mech() ? gh::list_saves(mech_dir, mech()->slot) : std::vector<gh::SaveInfo>{});
+                                menu.set_saves(settings.updated() && mech() && !in_sandbox ? gh::list_saves(mech_dir, mech()->slot) : std::vector<gh::SaveInfo>{});
                                 records_refresh();
                                 menu.open_menu(menu_look());
                                 sounds.play("sound/Sound16/dialog/dialog8.wav");
@@ -3973,6 +4034,8 @@ int main(int argc, char** argv) {
                 const std::string* text[5] = {&c->name, &c->skill, &c->time, &c->cars, &c->cash};
                 for (int col = 0; col < 5; ++col) {
                     float l = gh::SignIn::kCols[col][0], w = gh::SignIn::kCols[col][1] - l;
+                    if (col == 0)  // room for the Sandbox button
+                        if (const gh::Button* sb = ui.find_in("signin", "sandbox_" + std::to_string(r)); sb && !sb->hidden) w = float(sb->rect.x) - l - 2;
                     std::string t = fonts.signin.fit(*text[col], int(w) - 6);
                     float x = col == 0 ? l + 4 : l + (w - float(fonts.signin.width(t))) / 2;  // name left, numbers centred
                     fonts.signin.draw(draw, t, x, y);

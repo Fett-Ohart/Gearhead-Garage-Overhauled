@@ -147,6 +147,7 @@ json Mechanic::to_json() const {
     j["titles"] = titles;
     if (!stats.empty()) j["stats"] = stats;
     if (!dates.empty()) j["dates"] = dates;
+    if (sandbox) j["sandbox"] = true;
     j["paints"] = paints;
     j["unlocks"] = unlocks;
     j["new_unlocks"] = new_unlocks;
@@ -214,6 +215,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         if (j.contains("stats") && j["stats"].is_object())
             for (const auto& [k, v] : j["stats"].items())
                 if (v.is_number() && std::isfinite(v.get<double>())) m.stats[k] = v.get<double>();
+        m.sandbox = j.value("sandbox", false);
         if (j.contains("dates") && j["dates"].is_object())
             for (const auto& [k, v] : j["dates"].items())
                 if (v.is_string()) m.dates[k] = v.get<std::string>();
