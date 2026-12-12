@@ -430,6 +430,136 @@ def snail(p):
     p.line(pts, 3.5, fill=0)
     for sgn in (0, 8): p.line([(10 + sgn, 76), (6 + sgn * 1.5, 56)], 3); p.ell(6 + sgn * 1.5, 54, 3.5)
 
+
+# ---- Batch 2: letters, a stencil number set, stripes, flames, flags, shapes and December stickers.
+SERIF_BI = '/usr/share/fonts/truetype/freefont/FreeSerifBoldItalic.ttf'
+EXTRA2 = []  # (image, name, section, recolour)
+def letter_set(style, path, size):
+    for ch in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ':
+        pen = Pen(64, 80); pen.glyph(ch, path, size); name = f'{style.lower()}_{ch.lower()}'; pen.save(name)
+        EXTRA2.append((name, f'{style} {ch}', 'letters', 1))
+letter_set('Block', DJ, 96)
+letter_set('Classic', SERIF_BI, 100)
+for n in '0123456789':  # stencil: bold digits with the bridges cut out
+    pen = Pen(64, 80); pen.glyph(n, DJ, 96)
+    pen.rect(0, 46, 100, 54, fill=0) if n not in '17' else pen.rect(0, 40, 100, 46, fill=0)
+    if n in '0689': pen.rect(46, 0, 54, 14, fill=0)
+    pen.save(f'stencil_{n}'); EXTRA2.append((f'stencil_{n}', f'Stencil {n}', 'numbers', 1))
+
+def wide(name, title, section, w, h, fn, recolour=1):
+    pen = Pen(w, h); pen.k = S * h / 100.0; pen.ox, pen.oy = 0, 0
+    fn(pen, w * 100.0 / h); pen.save(name); EXTRA2.append((name, title, section, recolour))
+# Stripes (x runs 0..W where W = 100 * w / h)
+wide('rally_stripe', 'Rally Stripe', 'stripes', 64, 128, lambda p, W: (p.rect(W * 0.08, 0, W * 0.92, 100), p.rect(W * 0.2, 0, W * 0.8, 100, fill=0), p.rect(W * 0.26, 0, W * 0.74, 100)))
+wide('hood_spear', 'Hood Spear', 'stripes', 64, 128, lambda p, W: p.poly([(W * 0.5, 0), (W * 0.9, 30), (W * 0.62, 100), (W * 0.38, 100), (W * 0.1, 30)]))
+wide('side_spear', 'Side Spear', 'stripes', 128, 32, lambda p, W: p.poly([(0, 30), (W * 0.7, 20), (W, 50), (W * 0.7, 80), (0, 70)]))
+wide('chevron_stripes', 'Chevron Stripes', 'stripes', 128, 48, lambda p, W: [p.poly([(x, 0), (x + 16, 0), (x + 46, 50), (x + 16, 100), (x, 100), (x + 30, 50)]) for x in range(0, int(W) - 40, 34)])
+wide('hockey_stick', 'Hockey Stick', 'stripes', 128, 48, lambda p, W: (p.rect(0, 30, W * 0.78, 52), p.blob([(W * 0.78, 30), (W * 0.9, 30), (W * 0.96, 10), (W, 0), (W, 20), (W * 0.96, 52), (W * 0.78, 52)])))
+wide('speed_lines', 'Speed Lines', 'stripes', 128, 48, lambda p, W: [p.rect(i * 16, 8 + i * 0, W - i * 22, 8 + 14 - i * 1.6) if False else p.rect(i * 14, 10 + i * 17, W - i * 18, 10 + i * 17 + 11 - i * 2) for i in range(5)])
+wide('tri_stripe', 'Tri Stripe', 'stripes', 128, 40, lambda p, W: [p.rect(0, y, W, y + h) for y, h in ((6, 26), (40, 18), (66, 10))])
+wide('zigzag_stripe', 'Zigzag Stripe', 'stripes', 128, 32, lambda p, W: p.line([(x, 30 if (x // 20) % 2 == 0 else 70) for x in range(0, int(W) + 1, 20)], 16))
+wide('corner_scroll', 'Corner Scroll', 'stripes', 80, 80, lambda p, W: (p.curve((6, 94), (6, 30), (30, 6), (94, 6), 4), p.curve((18, 94), (18, 46), (46, 18), (94, 18), 2.5), p.curve((6, 94), (30, 70), (48, 70), (46, 56), 2), p.ell(46, 54, 3.5)))
+# Flames: white, recolourable, in looks the original packs don't have
+def flame_tongues(p, W, n, tall, outline=False, tribal=False):
+    for i in range(n):
+        x0 = 4 + i * (W - 8) / n; w = (W - 8) / n; h = tall * (0.7 + 0.3 * math.sin(i * 1.7) ** 2)
+        pts = bezier((x0, 100), (x0 - w * 0.2, 100 - h * 0.5), (x0 + w * 0.9, 100 - h * 0.7), (x0 + w * 0.5, 100 - h), 20) + \
+              bezier((x0 + w * 0.5, 100 - h), (x0 + w * 1.2, 100 - h * 0.6), (x0 + w * 1.1, 100 - h * 0.2), (x0 + w, 100), 20)
+        if outline: p.line(pts, 3.2)
+        else: p.poly(pts + [(x0, 100)])
+        if tribal: p.poly([(x0 + w * 0.35, 96), (x0 + w * 0.5, 100 - h * 0.55), (x0 + w * 0.65, 96)], fill=0)
+wide('ghost_flames', 'Ghost Flames', 'flames', 128, 64, lambda p, W: flame_tongues(p, W, 5, 92, outline=True))
+wide('tribal_flames', 'Tribal Flames', 'flames', 128, 64, lambda p, W: flame_tongues(p, W, 4, 96, tribal=True))
+wide('flame_row', 'Flame Row', 'flames', 128, 40, lambda p, W: flame_tongues(p, W, 8, 90))
+def lick(p, W):
+    for i, y in enumerate((20, 50, 80)):
+        p.blob([(0, y - 8), (W * 0.4, y - 10), (W * 0.75, y - 4 - i * 2), (W, y - 14 + i * 6), (W * 0.8, y + 2), (W * 0.4, y + 8), (0, y + 8)])
+wide('flame_licks', 'Flame Licks', 'flames', 128, 48, lick)
+def teardrop(p, W):
+    for i in range(4):
+        cx = 14 + i * (W - 28) / 3; h = 60 + 30 * (i % 2)
+        p.blob([(cx, 98), (cx - 14, 98), (cx - 12, 98 - h * 0.6), (cx, 98 - h), (cx + 12, 98 - h * 0.6), (cx + 14, 98), (cx, 98)])
+        p.ell(cx, 86, 5, 7, fill=0)
+wide('teardrop_flames', 'Teardrop Flames', 'flames', 128, 64, teardrop)
+def swirl(p, W):
+    pts = [(50 + (40 * (1 - t / 760)) * math.cos(math.radians(t)), 52 + (40 * (1 - t / 760)) * math.sin(math.radians(t))) for t in range(0, 700, 6)]
+    for i in range(len(pts) - 1): p.line([pts[i], pts[i + 1]], 12 * (1 - i / len(pts)) + 1.5)
+    flame_tongues(p, 100, 3, 40)
+wide('flame_swirl', 'Flame Swirl', 'flames', 80, 80, swirl)
+def flame_wave(p, W):
+    for i in range(6):
+        x0 = 2 + i * (W - 30) / 6; w = (W - 30) / 6; h = 70 + 20 * (i % 2)
+        pts = bezier((x0, 98), (x0 + w * 0.2, 98 - h * 0.5), (x0 + w * 1.6, 98 - h * 0.6), (x0 + w * 2.6, 98 - h), 20) + \
+              bezier((x0 + w * 2.6, 98 - h), (x0 + w * 1.8, 98 - h * 0.45), (x0 + w * 1.6, 98 - h * 0.2), (x0 + w * 1.2, 98), 20)
+        p.poly(pts + [(x0, 98)])
+wide('flame_wave', 'Flame Wave', 'flames', 128, 48, flame_wave)
+def flame_arrow(p, W):
+    p.poly([(W - 4, 50), (W - 30, 22), (W - 30, 38), (40, 38), (40, 62), (W - 30, 62), (W - 30, 78)])
+    for i, y in enumerate((38, 50, 62)): p.blob([(44, y - 6), (24, y - 10), (10, y - 4 - 6 * (i % 2)), (0, y), (10, y + 6), (24, y + 8), (44, y + 6)])
+wide('flame_arrow', 'Flame Arrow', 'flames', 128, 48, flame_arrow)
+# Flags (own colours)
+def flag(name, title, draw):
+    im = Image.new('RGB', (75 * S, 50 * S), 'black'); d = ImageDraw.Draw(im); draw(d, 75 * S, 50 * S)
+    im.resize((75, 50), Image.LANCZOS).save(f'{out}/{name}.png'); im.resize((300, 200), Image.LANCZOS).save(f'{hd}/{name}.png')
+    made.append(name); EXTRA2.append((name, title, 'flags', 0))
+def bands(cols, vertical=True):
+    def f(d, W, H):
+        n = len(cols)
+        for i, c in enumerate(cols):
+            if vertical: d.rectangle([W * i / n, 0, W * (i + 1) / n, H], fill=c)
+            else: d.rectangle([0, H * i / n, W, H * (i + 1) / n], fill=c)
+    return f
+flag('flag_germany', 'Germany', bands(['#2a2a2a', '#dd0000', '#ffce00'], False))
+flag('flag_italy', 'Italy', bands(['#009246', '#f1f2f1', '#ce2b37']))
+flag('flag_france', 'France', bands(['#0055a4', '#f1f2f1', '#ef4135']))
+flag('flag_ireland', 'Ireland', bands(['#169b62', '#f1f2f1', '#ff883e']))
+def japan(d, W, H): d.rectangle([0, 0, W, H], fill='#f1f2f1'); r = H * 0.3; d.ellipse([W / 2 - r, H / 2 - r, W / 2 + r, H / 2 + r], fill='#bc002d')
+flag('flag_japan', 'Japan', japan)
+def canada(d, W, H):
+    d.rectangle([0, 0, W, H], fill='#f1f2f1'); d.rectangle([0, 0, W / 4, H], fill='#d52b1e'); d.rectangle([W * 3 / 4, 0, W, H], fill='#d52b1e')
+    cx, cy, k = W / 2, H / 2, H / 100
+    leaf = [(0, -40), (6, -28), (14, -32), (12, -10), (26, -22), (30, -14), (40, -16), (34, 0), (40, 4), (20, 18), (22, 26), (4, 22), (3, 40), (-3, 40), (-4, 22), (-22, 26), (-20, 18), (-40, 4), (-34, 0), (-40, -16), (-30, -14), (-26, -22), (-12, -10), (-14, -32), (-6, -28)]
+    d.polygon([(cx + x * k, cy + y * k) for x, y in leaf], fill='#d52b1e')
+flag('flag_canada', 'Canada', canada)
+def mexico(d, W, H): bands(['#006847', '#f1f2f1', '#ce1126'])(d, W, H); r = H * 0.16; d.ellipse([W / 2 - r, H / 2 - r, W / 2 + r, H / 2 + r], fill='#8c5a2b')
+flag('flag_mexico', 'Mexico', mexico)
+def sweden(d, W, H): d.rectangle([0, 0, W, H], fill='#006aa7'); d.rectangle([W * 0.3, 0, W * 0.42, H], fill='#fecc00'); d.rectangle([0, H * 0.4, W, H * 0.6], fill='#fecc00')
+flag('flag_sweden', 'Sweden', sweden)
+def uk(d, W, H):
+    d.rectangle([0, 0, W, H], fill='#012169')
+    for wd, c in ((H * 0.2, '#f1f2f1'), (H * 0.08, '#c8102e')): d.line([(0, 0), (W, H)], fill=c, width=int(wd)); d.line([(0, H), (W, 0)], fill=c, width=int(wd))
+    for wd, c in ((H * 0.34, '#f1f2f1'), (H * 0.2, '#c8102e')): d.rectangle([W / 2 - wd / 2, 0, W / 2 + wd / 2, H], fill=c); d.rectangle([0, H / 2 - wd / 2, W, H / 2 + wd / 2], fill=c)
+flag('flag_uk', 'United Kingdom', uk)
+def brazil(d, W, H):
+    d.rectangle([0, 0, W, H], fill='#009c3b'); d.polygon([(W * 0.08, H / 2), (W / 2, H * 0.1), (W * 0.92, H / 2), (W / 2, H * 0.9)], fill='#ffdf00')
+    r = H * 0.22; d.ellipse([W / 2 - r, H / 2 - r, W / 2 + r, H / 2 + r], fill='#002776')
+flag('flag_brazil', 'Brazil', brazil)
+# Shapes
+for img, title, fn in [
+        ('hexagon', 'Hexagon', lambda p: p.poly([(50 + 46 * math.cos(math.radians(a)), 50 + 46 * math.sin(math.radians(a))) for a in range(0, 360, 60)])),
+        ('octagon', 'Octagon', lambda p: p.poly([(50 + 46 * math.cos(math.radians(a + 22.5)), 50 + 46 * math.sin(math.radians(a + 22.5))) for a in range(0, 360, 45)])),
+        ('ring', 'Ring', lambda p: (p.ell(50, 50, 46), p.ell(50, 50, 32, fill=0))),
+        ('arrow', 'Arrow', lambda p: p.poly([(98, 50), (60, 14), (60, 36), (2, 36), (2, 64), (60, 64), (60, 86)])),
+        ('chevron', 'Chevron', lambda p: p.poly([(4, 20), (50, 60), (96, 20), (96, 50), (50, 90), (4, 50)])),
+        ('plus', 'Plus', lambda p: (p.rect(36, 4, 64, 96), p.rect(4, 36, 96, 64)))]:
+    pen = Pen(); fn(pen); pen.save(img); EXTRA2.append((img, title, 'shapes', 1))
+# December
+def tree(p): p.poly([(50, 2), (78, 36), (64, 36), (88, 66), (70, 66), (94, 90), (6, 90), (30, 66), (12, 66), (36, 36), (22, 36)]); p.rect(42, 90, 58, 100)
+def cane(p): p.line([(62, 98), (62, 30)], 14); p.arc(44, 30, 18, 180, 360, 14); [p.line([(55, y), (69, y - 8)], 4, fill=0) for y in range(44, 96, 14)]
+def gift(p): p.rect(10, 36, 90, 96); p.rect(6, 24, 94, 40); p.rect(44, 24, 56, 96, fill=0); p.rect(47, 24, 53, 96); [p.ell(50 + s * 14, 16, 14, 9) for s in (1, -1)]; [p.ell(50 + s * 14, 16, 6, 4, fill=0) for s in (1, -1)]
+def holly(p):
+    for sgn in (1, -1):
+        m = lambda x, y: (50 + sgn * x, y)
+        p.poly([m(2, 50), m(12, 36), m(20, 42), m(28, 30), m(36, 38), m(46, 28), m(50, 38), m(46, 46), m(50, 58), m(40, 56), m(34, 66), m(26, 58), m(18, 66), m(12, 56)])
+        p.line([m(4, 50), m(44, 38)], 1.8, fill=0)
+    for x, y in ((42, 62), (58, 62), (50, 74)): p.ell(x, y, 9)
+def snowman(p): p.ell(50, 74, 26); p.ell(50, 36, 18); p.rect(32, 10, 68, 14); p.rect(38, 0, 62, 12); [p.ell(50 + s * 7, 32, 2.5, fill=0) for s in (1, -1)]; [p.ell(50, y, 3, fill=0) for y in (62, 74, 86)]
+def bell(p): p.blob([(50, 8), (74, 8), (76, 50), (90, 80), (50, 80), (10, 80), (24, 50), (26, 8), (50, 8)]); p.rect(6, 76, 94, 84, r=3); p.ell(50, 90, 8); p.ell(50, 6, 6)
+def ornament(p): p.ell(50, 58, 38); p.rect(40, 8, 60, 22); p.arc(50, 6, 6, 180, 360, 3); [p.line([(14, y), (86, y)], 4, fill=0) for y in (48, 68)]; [p.ell(28 + i * 15, 58, 3.5, fill=0) for i in range(4)]
+for img, title, fn in [('snowflake', 'Snowflake', lambda p: p.glyph('❄', DJ, 96)), ('xmas_tree', 'Christmas Tree', tree), ('candy_cane', 'Candy Cane', cane),
+                       ('gift', 'Gift Box', gift), ('holly', 'Holly', holly), ('snowman', 'Snowman', snowman), ('bell', 'Bell', bell), ('ornament', 'Ornament', ornament)]:
+    pen = Pen(); fn(pen); pen.save(img); EXTRA2.append((img, title, 'holiday', 1))
+
 # The pack: id, name, price, copies, unlock key ("" = on sale from the start).
 PACK = [
     ('pinstripe_scroll', 'Pinstripe Scroll', 15, 4, ''),
@@ -444,12 +574,14 @@ PACK = [
     ('lightning', 'Lightning Bolt', 10, 5, 'decal:lightning'),
     ('dice', 'Lucky Dice', 10, 5, 'decal:dice'),
     ('horseshoe', 'Horseshoe', 10, 5, 'decal:horseshoe'),
-] + [(img, name, 10, 5, '') for img, name, section in EMBLEMS]
+] + [(img, name, 10, 5, '') for img, name, section in EMBLEMS] + [
+    (img, name, 15 if sec == 'flags' else 10, 10 if sec == 'flags' else 5, '') for img, name, sec, rc in EXTRA2]
+RECOLOUR = {img: rc for img, name, sec, rc in EXTRA2}
 recs = []
 for k, (img, name, price, copies, unlock) in enumerate(PACK):
     assert img in made, img
     f = [{'tag': 1100, 'value': 6000 + k}, {'tag': 1101, 'value': name}, {'tag': 1102, 'value': float(price)},
-         {'tag': 1104, 'value': copies}, {'tag': 1103, 'value': 1}, {'tag': 1105, 'value': {'image': img + '.png'}}]
+         {'tag': 1104, 'value': copies}, {'tag': 1103, 'value': RECOLOUR.get(img, 1)}, {'tag': 1105, 'value': {'image': img + '.png'}}]
     if unlock: f.append({'tag': 1106, 'value': unlock})
     recs.append({'tag': 101, 'value': f})
 json.dump([{'tag': 2, 'value': [{'tag': 0, 'value': 1}] + recs}], open(os.path.join(out, 'extra.dpk.json'), 'w'), indent=1)
