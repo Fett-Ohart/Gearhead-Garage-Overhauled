@@ -54,7 +54,8 @@ Image blank(int w, int h) {
 
 // Concrete covering the whole floor (u along x, v along z), with saw-cut joints, faint stains, a soft
 // shadow under the car and darker corners along the walls.
-Image floor_image(float x0, float z0, float x1, float z1, Vec3 car_min, Vec3 car_max) {
+// The floor reaches e past the walls, so a wall left out (the camera outside it) shows no edge.
+Image floor_image(float x0, float z0, float x1, float z1, float e, Vec3 car_min, Vec3 car_max) {
     const int n = 1024;
     Image im = blank(n, n);
     Noise big(8, 11), mid(32, 23), fine(128, 37), stain(6, 51);
@@ -64,21 +65,21 @@ Image floor_image(float x0, float z0, float x1, float z1, Vec3 car_min, Vec3 car
     for (int j = 0; j < n; ++j)
         for (int i = 0; i < n; ++i) {
             const float u = (i + 0.5f) / n, v = (j + 0.5f) / n;
-            const float x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * v;
+            const float x = x0 - e + (x1 - x0 + 2 * e) * u, z = z0 - e + (z1 - z0 + 2 * e) * v;
             float g = 0.80f + 0.08f * big.at(u, v) + 0.06f * mid.at(u, v) + 0.06f * fine.at(u, v);
             // saw-cut joints on a 3 m grid, centred on the car
             float jx = std::fabs(std::remainder(x - cx, joint)), jz = std::fabs(std::remainder(z - cz, joint));
             if (jx < 0.9f || jz < 0.9f) g *= 0.82f;
             // old oil stains, mostly under the engine end
             float s = stain.at(u * 1.3f, v * 1.3f);
-            if (s > 0.72f) g *= 1.0f - (s - 0.72f) * 0.9f;
+            if (s > 0.78f) g *= 1.0f - (s - 0.78f) * 0.5f;
             // soft shadow: distance outside the car's footprint, rounded
             float dx = std::max(std::fabs(x - cx) - hx * 0.92f, 0.0f), dz = std::max(std::fabs(z - cz) - hz * 0.85f, 0.0f);
             float d = std::sqrt(dx * dx + dz * dz);
             float shade = 0.55f + 0.45f * std::clamp(d / 55.0f, 0.0f, 1.0f);
             shade = shade * shade * (3 - 2 * shade);
             // darker along the walls
-            float w = std::min(std::min(x - x0, x1 - x), std::min(z - z0, z1 - z));
+            float w = std::min(std::min(std::fabs(x - x0), std::fabs(x1 - x)), std::min(std::fabs(z - z0), std::fabs(z1 - z)));
             float ao = 0.80f + 0.20f * std::clamp(w / 40.0f, 0.0f, 1.0f);
             g *= shade * ao;
             put(im, i, j, g * 1.00f, g * 0.985f, g * 0.95f);
@@ -229,7 +230,8 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y) {
 
     Model tex_holder;
     std::vector<Image> textures;
-    textures.push_back(floor_image(x0, z0, x1, z1, car_min, car_max));  // 0
+    const float apron = 4.0f * M;
+    textures.push_back(floor_image(x0, z0, x1, z1, apron, car_min, car_max));  // 0
     textures.push_back(block_image());                                  // 1
     textures.push_back(door_image());                                   // 2
     textures.push_back(peg_image());                                    // 3
@@ -240,7 +242,7 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y) {
 
     // Floor
     b.begin("bay:floor:slab", 0.66f, 0.65f, 0.63f, 0);
-    b.quad({x0, y0, z0}, {x1, y0, z0}, {x1, y0, z1}, {x0, y0, z1}, 0, 0, 1, 1);
+    b.quad({x0 - apron, y0, z0 - apron}, {x1 + apron, y0, z0 - apron}, {x1 + apron, y0, z1 + apron}, {x0 - apron, y0, z1 + apron}, 0, 0, 1, 1);
 
     // Walls: lower band darker, upper lighter. Each wall's quads face into the room.
     auto wall = [&](const std::string& id, Vec3 a, Vec3 c) {  // a = bottom-left corner, c = far end at the floor
