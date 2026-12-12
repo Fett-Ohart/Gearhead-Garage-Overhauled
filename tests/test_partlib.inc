@@ -6,7 +6,8 @@
 
 namespace {
 
-// The kit test pack plus the official library and one car without a kit (escort, mounts.json only).
+// The kit test pack plus the official library and one car without a kit (escort, mounts.json only: all 14 official
+// cars have a kit since batch 3, so the escort's kit is left out of this pack; the kit tests use kit_pack_dir()).
 std::string lib_pack_dir() {
     namespace fs = std::filesystem;
     const std::string dir = kit_pack_dir();
@@ -16,11 +17,14 @@ std::string lib_pack_dir() {
     fs::copy(lib, root / "parts" / "library", fs::copy_options::recursive);
     const fs::path src = gh::u8path(assets_dir()) / "cars" / "escort";
     if (fs::exists(src / "car.json")) {
+        const fs::path kit = root / "parts" / "cars" / "escort";
+        std::error_code ec;
+        fs::remove_all(kit, ec);
         fs::create_directories(root / "cars" / "escort");
-        for (const auto& e : fs::directory_iterator(src)) fs::copy_file(e.path(), root / "cars" / "escort" / e.path().filename());
-        fs::create_directories(root / "parts" / "cars" / "escort");
-        fs::copy_file(gh::u8path(GH_SOURCE_DIR) / "data" / "parts" / "cars" / "escort" / "mounts.json",
-                      root / "parts" / "cars" / "escort" / "mounts.json");
+        for (const auto& e : fs::directory_iterator(src))
+            fs::copy_file(e.path(), root / "cars" / "escort" / e.path().filename(), fs::copy_options::overwrite_existing);
+        fs::create_directories(kit);
+        fs::copy_file(gh::u8path(GH_SOURCE_DIR) / "data" / "parts" / "cars" / "escort" / "mounts.json", kit / "mounts.json");
     }
     return dir;
 }

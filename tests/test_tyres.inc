@@ -103,7 +103,9 @@ TEST(tyres_in_the_kits_swap_with_the_wheel) {
     gh::AssetPack pack;
     CHECK(pack.open(dir));
     std::string err;
+    int cars = 0;
     for (const auto& car : kit_cars()) {
+        if (!pack.exists("parts/cars/" + car + "/parts.json")) continue;   // the escort: kept without a kit in this pack
         gh::set_parts_kit(false);
         gh::CarDef off;
         CHECK(gh::load_cardef(pack, car, off, err));
@@ -114,7 +116,11 @@ TEST(tyres_in_the_kits_swap_with_the_wheel) {
         int n = 0;
         for (const auto& p : d.parts)
             if (wheel_range(p.id)) { ++n; CHECK(p.custom && p.kit && p.region == gh::Region::running_gear); }
-        CHECK(n == 40);
+        // every car with 4 wheels has all 40; the sleigh (skis) has none
+        const bool wheels = part_named(off, "Front Left Wheel") >= 0;
+        CHECK(n == (wheels ? 40 : 0));
+        if (!wheels) { CHECK(car == "santa"); continue; }
+        ++cars;
         // every position: the stock wheel / rims / tyres
         for (int w = 0; w < 4; ++w) {
             const std::string pre = kWheelPos[w];
@@ -156,6 +162,7 @@ TEST(tyres_in_the_kits_swap_with_the_wheel) {
         r.random_fill(gh::skill_level(3), [&] { return u(g); });
         for (const auto& f : r.fitted()) CHECK(!wheel_range(f.id));
     }
+    CHECK(cars >= 12);   // all official cars but the sleigh (the escort is checked in kit_pack_dir tests)
     // meshes: in the Enhanced model (hidden until fitted), none in the Original one
     gh::Model on, off;
     CHECK(gh::load_model(pack, "cars/Mustang/Mustang.gltf", on, err));
@@ -176,9 +183,13 @@ TEST(tyres_fit_like_the_kit) {
     CHECK(pack.open(dir));
     const auto lib = gh::list_library(pack, nullptr);
     std::string err;
-    for (const char* car : {"Mustang", "cammod"}) {
+    int cars = 0;
+    for (const auto& car : kit_cars()) {   // every kit car with wheels in this pack (all but the sleigh and the escort)
+        if (!pack.exists("parts/cars/" + car + "/parts.json")) continue;
         gh::CarDef full;
         CHECK(gh::load_merged_cardef(pack, nullptr, car, full, err));
+        if (part_named(full, "Front Left Wheel") < 0) continue;   // the sleigh
+        ++cars;
         gh::CarDef d = full;  // the car with its kit, before the tyres and rims went in
         d.parts.erase(std::remove_if(d.parts.begin(), d.parts.end(), [](const gh::PartDef& p) { return wheel_range(p.id); }), d.parts.end());
         for (auto& p : d.parts) {  // and the bits the tyres were given
@@ -200,7 +211,7 @@ TEST(tyres_fit_like_the_kit) {
                 CHECK(gh::load_lib_mesh(pack, *lp, mesh, err));
                 const gh::FitResult r = gh::fit_part(*lp, mesh, d, mu);
                 CHECK(r.ok);
-                if (!r.ok) { std::printf("  %s %s: %s\n", car, name.c_str(), r.why.c_str()); continue; }
+                if (!r.ok) { std::printf("  %s %s: %s\n", car.c_str(), name.c_str(), r.why.c_str()); continue; }
                 const gh::PartDef* kp = full.part(r.part.id);
                 CHECK(kp && kp->name == name);
                 if (!kp || kp->name != name) continue;
@@ -231,6 +242,7 @@ TEST(tyres_fit_like_the_kit) {
             CHECK(a == b);
         }
     }
+    CHECK(cars >= 12);
 }
 
 TEST(tyres_wheel_spots_on_code_made_cars) {
