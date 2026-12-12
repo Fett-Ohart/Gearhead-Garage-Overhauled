@@ -20,6 +20,10 @@ struct PaintTex {
     void spray(float u, float v, float radius, const Rgb& c);
     // Paints everything the part's triangles cover (the "Part" brush).
     void fill_part(const Model& m, const DrawPart& p, const Rgb& c);
+    // The whole car in colour c, worn (Enhanced "Worn" finish): sun-faded where panels face up, road grime low
+    // down, a few rust spots ringed with primer, fine grain. Worked out from each texel's place on the car, so it
+    // runs on across panel seams. amount 0..1 (0 = plain fill); seed picks where the spots land.
+    void weather(const Model& m, const Rgb& c, float amount, uint32_t seed);
     // A decal centred at (u, v): black pixels are see-through; scale 1 = its own size in texels.
     // turns: quarter turns clockwise. tint: colours the decal's white (decals marked recolourable), or null.
     void stamp(float u, float v, const Image& decal, float scale, int turns, bool flip_h, bool flip_v, const Rgb* tint);

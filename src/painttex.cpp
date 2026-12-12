@@ -69,6 +69,104 @@ void PaintTex::fill_part(const Model& m, const DrawPart& p, const Rgb& c) {
     }
 }
 
+namespace {
+
+float hash3(int x, int y, int z, uint32_t seed) {
+    uint32_t h = uint32_t(x) * 374761393u + uint32_t(y) * 668265263u + uint32_t(z) * 2147483647u + seed * 144665u;
+    h = (h ^ (h >> 13)) * 1274126177u;
+    return float((h ^ (h >> 16)) & 0xffffff) / float(0xffffff);
+}
+
+// Smooth value noise 0..1 at a point in space.
+float noise3(float x, float y, float z, uint32_t seed) {
+    const int xi = int(std::floor(x)), yi = int(std::floor(y)), zi = int(std::floor(z));
+    float fx = x - float(xi), fy = y - float(yi), fz = z - float(zi);
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); fz = fz * fz * (3 - 2 * fz);
+    auto L = [](float a, float b, float t) { return a + (b - a) * t; };
+    float c[2][2];
+    for (int dz = 0; dz < 2; ++dz)
+        for (int dy = 0; dy < 2; ++dy)
+            c[dz][dy] = L(hash3(xi, yi + dy, zi + dz, seed), hash3(xi + 1, yi + dy, zi + dz, seed), fx);
+    return L(L(c[0][0], c[0][1], fy), L(c[1][0], c[1][1], fy), fz);
+}
+
+}  // namespace
+
+void PaintTex::weather(const Model& m, const Rgb& c, float amount, uint32_t seed) {
+    fill(c);
+    amount = std::clamp(amount, 0.0f, 1.0f);
+    if (amount <= 0 || m.vertices.empty()) return;
+    const float W = float(img.width), H = float(img.height);
+    // Height measured over the painted panels only (wheels and chassis hang far lower).
+    float lo = 1e30f, hi = -1e30f;
+    for (const DrawPart& p : m.parts)
+        if (p.paint)
+            for (uint32_t i = p.first; i < p.first + p.count && i < m.vertices.size(); ++i) {
+                lo = std::min(lo, m.vertices[i].pos[1]);
+                hi = std::max(hi, m.vertices[i].pos[1]);
+            }
+    if (lo > hi) return;
+    const float span = std::max(1e-4f, hi - lo);
+    const float R = std::max(1e-3f, m.radius());
+    const float lum = 0.3f * c[0] + 0.59f * c[1] + 0.11f * c[2];
+    for (const DrawPart& p : m.parts) {
+        if (!p.paint) continue;
+        for (uint32_t i = p.first; i + 2 < p.first + p.count && i + 2 < m.vertices.size(); i += 3) {
+            const Vertex* v[3] = {&m.vertices[i], &m.vertices[i + 1], &m.vertices[i + 2]};
+            float ax = v[0]->uv[0] * W, ay = v[0]->uv[1] * H, bx = v[1]->uv[0] * W, by = v[1]->uv[1] * H;
+            float cx = v[2]->uv[0] * W, cy = v[2]->uv[1] * H;
+            int x0 = int(std::floor(std::min({ax, bx, cx}))) - 1, x1 = int(std::ceil(std::max({ax, bx, cx}))) + 1;
+            int y0 = int(std::floor(std::min({ay, by, cy}))) - 1, y1 = int(std::ceil(std::max({ay, by, cy}))) + 1;
+            float area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+            if (std::fabs(area) < 1e-6f || x1 - x0 > 4 * img.width || y1 - y0 > 4 * img.height) continue;
+            const float m0 = 1.0f / std::max(1.0f, std::sqrt(std::fabs(area)));
+            for (int y = y0; y <= y1; ++y)
+                for (int x = x0; x <= x1; ++x) {
+                    float px = float(x) + 0.5f, py = float(y) + 0.5f;
+                    float w0 = ((bx - px) * (cy - py) - (by - py) * (cx - px)) / area;
+                    float w1 = ((cx - px) * (ay - py) - (cy - py) * (ax - px)) / area;
+                    float w2 = 1 - w0 - w1;
+                    if (w0 < -m0 || w1 < -m0 || w2 < -m0) continue;
+                    float pos[3], up = 0;
+                    for (int k = 0; k < 3; ++k) pos[k] = v[0]->pos[k] * w0 + v[1]->pos[k] * w1 + v[2]->pos[k] * w2;
+                    up = v[0]->normal[1] * w0 + v[1]->normal[1] * w1 + v[2]->normal[1] * w2;
+                    const float h = std::clamp((pos[1] - lo) / span, 0.0f, 1.0f);
+                    const float sx = pos[0] / R, sy = pos[1] / R, sz = pos[2] / R;
+                    const float n1 = noise3(sx * 3, sy * 3, sz * 3, seed);
+                    const float n2 = noise3(sx * 7 + 11, sy * 7, sz * 7, seed + 1);
+                    const float n3 = 0.75f * noise3(sx * 3.5f + 23, sy * 3.5f, sz * 3.5f, seed + 2) + 0.25f * noise3(sx * 13, sy * 13 + 5, sz * 13, seed + 3);
+                    float col[3] = {c[0], c[1], c[2]};
+                    // Sun fade: chalky and paler on surfaces facing up.
+                    const float fade = amount * (0.15f + 0.35f * std::max(0.0f, up)) * (0.55f + 0.45f * n1);
+                    for (int k = 0; k < 3; ++k) {
+                        const float chalk = (lum * 0.6f + col[k] * 0.4f) * 0.8f + 0.28f;
+                        col[k] += (chalk - col[k]) * fade;
+                    }
+                    // Road grime low down.
+                    const float grime = amount * 0.75f * std::pow(1 - h, 2.0f) * (0.4f + 0.6f * n2);
+                    const float dirt[3] = {0.24f, 0.19f, 0.13f};
+                    for (int k = 0; k < 3; ++k) col[k] += (dirt[k] - col[k]) * grime;
+                    // Rust spots ringed with primer, more of them low down.
+                    const float t = 0.98f - 0.2f * amount - 0.12f * amount * (1 - h);
+                    if (n3 > t) {
+                        const float rust[3] = {0.45f, 0.21f, 0.09f};
+                        const float speck = 0.8f + 0.4f * hash3(x, y, 7, seed);
+                        for (int k = 0; k < 3; ++k) col[k] = rust[k] * speck;
+                    } else if (n3 > t - 0.05f) {
+                        const float primer[3] = {0.56f, 0.54f, 0.5f};
+                        for (int k = 0; k < 3; ++k) col[k] += (primer[k] - col[k]) * 0.85f;
+                    }
+                    // Fine grain.
+                    const float g = (hash3(x, y, 3, seed) - 0.5f) * 0.07f * amount;
+                    uint8_t* q = &img.rgba[(size_t(((y % img.height) + img.height) % img.height) * size_t(img.width) +
+                                            size_t(((x % img.width) + img.width) % img.width)) * 4];
+                    for (int k = 0; k < 3; ++k) q[k] = byte(col[k] + g);
+                    q[3] = 255;
+                }
+        }
+    }
+}
+
 void PaintTex::stamp(float u, float v, const Image& decal, float scale, int turns, bool flip_h, bool flip_v, const Rgb* tint) {
     if (img.rgba.empty()) fill({1, 1, 1});
     if (decal.width <= 0 || decal.height <= 0 || scale <= 0) return;

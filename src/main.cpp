@@ -514,6 +514,15 @@ int main(int argc, char** argv) {
     Uint64 flash_until = 0;         // white flash after a photo
     bool paint_picker = false;      // Body Paint: the colour chart is open over the 3D view
     int brush = 1;                  // 0 small, 1 medium, 2 large, 3 a whole part, 4 the whole car
+    int paint_finish = 0;           // Enhanced finish for the Car brush: 0 Gloss (the original's), 1 Worn, 2 Weathered, 3 Rusty
+    const float worn_override = [] {  // tester override GH_WORN (0..1) for comparison sheets; -1 = none
+        const char* e = SDL_getenv("GH_WORN");
+        return e ? std::clamp(float(std::atof(e)), 0.0f, 1.0f) : -1.0f;
+    }();
+    auto worn_amount = [&](int finish) {
+        static const float amounts[4] = {0, 0.35f, 0.6f, 0.9f};  // Fett's sheet: A light, B medium, C heavy
+        return worn_override >= 0 ? worn_override : amounts[std::clamp(finish, 0, 3)];
+    };
     bool spraying = false;          // left button held on the car with Body Paint open
     bool turning = false;  // right mouse button held down in a 3D view
     // Mouse turning and zooming: an Enhanced change in the game; always in the editors.
@@ -2049,7 +2058,14 @@ int main(int argc, char** argv) {
         float x0 = float(v.x) + (float(v.w) - 9 * 24) / 2, y0 = float(v.y + v.h) - 3 * 24 - 8 - 22;
         return SDL_FRect{x0 + float(i) * 44, y0, 40, 18};
     };
+    // Enhanced: the finish button left of the brushes cycles Gloss / Worn / Weathered / Rusty.
+    auto finish_rect = [&]() {
+        const SDL_Rect& v = ui.current().view3d;
+        return SDL_FRect{float(v.x) + 6, brush_rect(0).y, 62, 18};
+    };
+    static const char* kFinishNames[4] = {"Gloss", "Worn", "Weathered", "Rusty"};
     auto in_picker = [&](SDL_FPoint p) {
+        if (settings.updated() && in_rect(finish_rect(), p)) return true;
         for (int i = 0; i < 5; ++i) if (in_rect(brush_rect(i), p)) return true;
         for (int i : chart_colors()) if (in_rect(paint_swatch(i), p)) return true;
         return false;
@@ -2351,6 +2367,12 @@ int main(int argc, char** argv) {
         if (a.empty() && paint_picker && ui.current_name() == "workshop") {
             for (int i = 0; i < 5; ++i)
                 if (in_rect(brush_rect(i), p)) { brush = i; sounds.play(ui.click_sound()); return; }
+            if (settings.updated() && in_rect(finish_rect(), p)) {
+                paint_finish = (paint_finish + 1) % 4;
+                if (paint_finish != 0) brush = 4;  // a finish goes on the whole car
+                sounds.play(ui.click_sound());
+                return;
+            }
             for (int i : chart_colors())
                 if (in_rect(paint_swatch(i), p)) {
                     car_paint_index = i;
@@ -2358,7 +2380,13 @@ int main(int argc, char** argv) {
                     car_paint[2] = paint_colors[size_t(i)][2]; car_paint[3] = 1;
                     if (brush == 4) {  // the whole car at once (the earlier simple Body Paint)
                         if (gh::Mechanic* pm = mech()) pm->job_paint = i;  // paint jobs check this colour
-                        paint_reset();
+                        if (settings.updated() && paint_finish != 0) {
+                            paint_tex.weather(car, {car_paint[0], car_paint[1], car_paint[2]}, worn_amount(paint_finish),
+                                              uint32_t(SDL_rand(1 << 30)));
+                            paint_refresh();
+                        } else {
+                            paint_reset();
+                        }
                         sounds.play("sound/Sound16/air/spray.wav");
                         save_paint();
                     } else {
@@ -3102,6 +3130,13 @@ int main(int argc, char** argv) {
             }
             if (paint_picker) {
                 static const char* names[5] = {"Small", "Medium", "Large", "Part", "Car"};
+                if (settings.updated()) {
+                    SDL_FRect r = finish_rect();
+                    SDL_SetRenderDrawColor(ren, paint_finish ? 200 : 30, paint_finish ? 160 : 30, paint_finish ? 40 : 30, 255);
+                    SDL_RenderFillRect(ren, &r);
+                    const char* t = kFinishNames[paint_finish];
+                    font_tiny.draw(draw, t, r.x + (r.w - float(font_tiny.width(t))) / 2, r.y + 3);
+                }
                 for (int i = 0; i < 5; ++i) {
                     SDL_FRect r = brush_rect(i);
                     SDL_SetRenderDrawColor(ren, i == brush ? 200 : 30, i == brush ? 160 : 30, i == brush ? 40 : 30, 255);

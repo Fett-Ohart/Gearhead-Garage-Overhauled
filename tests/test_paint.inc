@@ -91,3 +91,29 @@ TEST(decal_packs) {
     auto back = gh::Mechanic::from_json(m.to_json());
     CHECK(back && back->decals.size() == 1 && back->decals[0].id == 2000 && back->decals[0].copies == 10);
 }
+
+TEST(paint_worn_finish) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::Model m; std::string err;
+    CHECK(gh::load_model(p, "cars/bronco/bronco.gltf", m, err));
+    const gh::Rgb red{124 / 256.0f, 18 / 256.0f, 12 / 256.0f};
+    gh::PaintTex plain, a, b, c;
+    plain.fill(red);
+    a.weather(m, red, 0, 7);
+    CHECK(a.img.rgba == plain.img.rgba);  // no wear = the plain colour
+    auto changed = [&](const gh::PaintTex& t) {
+        int n = 0;
+        for (size_t i = 0; i < t.img.rgba.size(); i += 4)
+            n += std::abs(int(t.img.rgba[i]) - int(plain.img.rgba[i])) + std::abs(int(t.img.rgba[i + 1]) - int(plain.img.rgba[i + 1])) > 12;
+        return n;
+    };
+    a.weather(m, red, 0.35f, 7);
+    b.weather(m, red, 0.9f, 7);
+    c.weather(m, red, 0.9f, 7);
+    CHECK(b.img.rgba == c.img.rgba);  // same seed, same car: same wear
+    const int light = changed(a), heavy = changed(b);
+    CHECK(light > 200 && heavy > light);
+    c.weather(m, red, 0.9f, 8);
+    CHECK(c.img.rgba != b.img.rgba);  // another seed puts the rust somewhere else
+}
