@@ -1142,7 +1142,7 @@ int main(int argc, char** argv) {
             const bool again = !was.empty() && custom_pack.exists("cars/" + was + "/car.json");
             const std::string folder = again ? was : gh::custom_folder_name(d.name, taken);
             std::string err, report;
-            if (!gh::write_model_car(d, custom_root, folder, id, err, &*official_stats, &report)) {
+            if (!gh::write_model_car(d, custom_root, folder, id, err, &*official_stats, &report, &pack)) {
                 modeler.status = "Couldn't make the car: " + err;
                 return false;
             }
