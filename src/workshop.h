@@ -33,6 +33,10 @@ public:
     bool click_bolt(Auto& car, int part_id, int bolt);
     // Takes bin row `row` out of the bin (repaired, scrapped or sold elsewhere). Returns the part.
     std::optional<FittedPart> take_from_bin(int row);
+    // Enhanced Parts Bin sorting: 0 by name, 1 best condition first, 2 by tab (Engine, Body, Running Gear) then name.
+    // Returns what it sorted by, for the status line.
+    static constexpr int kSortModes = 3;
+    const char* sort_bin(const Auto& car, int mode);
     FittedPart* bin_part(int row);
     // A part on the car whose bolts are (partly) in, so it can't come off yet.
     static bool bolted_in(const Auto& car, const FittedPart& f);

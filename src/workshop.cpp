@@ -130,6 +130,17 @@ std::optional<FittedPart> Workshop::take_from_bin(int row) {
     return p;
 }
 
+const char* Workshop::sort_bin(const Auto& car, int mode) {
+    auto name = [&](const FittedPart& f) { const PartDef* d = car.def().part(f.id); return d ? d->name : std::string(); };
+    auto region = [&](const FittedPart& f) { const PartDef* d = car.def().part(f.id); return d ? int(d->region) : 9; };
+    std::stable_sort(bin.begin(), bin.end(), [&](const FittedPart& a, const FittedPart& b) {
+        if (mode == 1 && a.condition != b.condition) return a.condition > b.condition;
+        if (mode == 2 && region(a) != region(b)) return region(a) < region(b);
+        return name(a) < name(b);
+    });
+    return mode == 1 ? "condition" : mode == 2 ? "tab" : "name";
+}
+
 FittedPart* Workshop::bin_part(int row) {
     int i = bin_scroll + row;
     if (row < 0 || i < 0 || i >= int(bin.size())) return nullptr;

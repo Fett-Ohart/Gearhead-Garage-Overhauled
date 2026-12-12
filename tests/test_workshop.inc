@@ -233,3 +233,24 @@ TEST(air_ratchet_takes_off_and_puts_on_bolt_by_bolt) {
         }
     }
 }
+
+TEST(parts_bin_sorts_by_name_condition_and_tab) {
+    gh::CarDef d;
+    if (!load_def("Mustang", d)) { CHECK(false); return; }
+    gh::Auto a(d);
+    gh::Workshop w;
+    int cond = 0;
+    for (const auto& p : d.parts) {  // a few parts from different tabs
+        if (w.bin.size() >= 9) break;
+        if (w.bin.empty() || d.part(w.bin.back().id)->region != p.region || w.bin.size() % 3 != 0)
+            w.bin.push_back({p.id, cond++ % 4, true, 0});
+    }
+    CHECK(w.bin.size() >= 6);
+    auto name = [&](const gh::FittedPart& f) { return d.part(f.id)->name; };
+    CHECK(std::string(w.sort_bin(a, 0)) == "name");
+    for (size_t i = 1; i < w.bin.size(); ++i) CHECK(name(w.bin[i - 1]) <= name(w.bin[i]));
+    CHECK(std::string(w.sort_bin(a, 1)) == "condition");
+    for (size_t i = 1; i < w.bin.size(); ++i) CHECK(w.bin[i - 1].condition >= w.bin[i].condition);
+    CHECK(std::string(w.sort_bin(a, 2)) == "tab");
+    for (size_t i = 1; i < w.bin.size(); ++i) CHECK(int(d.part(w.bin[i - 1].id)->region) <= int(d.part(w.bin[i].id)->region));
+}

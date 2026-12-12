@@ -41,6 +41,7 @@ const std::vector<Change>& changes() {
         {"Keyboard shortcuts", "1 to 4 pick the workshop tabs, W Workshop, B Catalog, L Car Lot, J Junkyard, A Auction, H Get A Job or Job Help, C Show Condition, P Photo Mode. Change any of them on the Settings Keys page.", false},
         {"Camera views", "F5 front, F6 side, F7 top, F8 low, Home back to the start view (keys can be changed). Click the middle mouse button on a part to zoom to it.", false},
         {"Photo mode", "P in the workshop shows the car over the whole screen with no buttons. Turn and zoom it, then Space or a click takes a clean photo with no logo. P or Esc goes back.", false},
+        {"Parts Bin sorting", "Click Sort above the Parts Bin to sort it by name, condition or tab. Ctrl+click parts to pick several, then drag one of them onto Repair or Scrap to do them all at once.", false},
         {"Hover info", "Rest the pointer on a part, on the car or in the Parts Bin, to see its name, condition and what it is worth.", false},
         {"Condition colours key", "With Show Condition on, a key to the four colours sits under the car. The C key turns Show Condition on and off.", false},
         {"Scroll everywhere", "The mouse wheel scrolls the Parts Bin and turns catalog pages. Page Up and Page Down step the Parts Bin, catalog, junkyard, car lot and lists.", false},

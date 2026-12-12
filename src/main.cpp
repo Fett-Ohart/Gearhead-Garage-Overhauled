@@ -983,6 +983,35 @@ int main(int argc, char** argv) {
     };
     auto money = [](float v) { char b[32]; std::snprintf(b, sizeof b, "%4.2f", double(v)); return std::string(b); };
     // A bin part dropped on the Repair or Scrap square: say what it costs or pays, and ask.
+    // Enhanced Parts Bin: Ctrl+click picks several parts (bin indexes), dragging one of them onto Repair or Scrap
+    // does them all; the Sort label above the bin cycles name / condition / tab.
+    std::vector<int> bin_sel;
+    size_t bin_sel_size = 0;  // the bin's size when the picks were made (any change clears them)
+    int bin_sort = 0;
+    const SDL_FRect sort_rect{bin_rect.x + 200, bin_rect.y - 12, 100, 11};
+    auto drop_many = [&](bool repair) {
+        float total = 0;
+        int n = 0;
+        for (int i : bin_sel) {
+            if (i < 0 || i >= int(shop.bin.size())) continue;
+            const gh::FittedPart& f = shop.bin[size_t(i)];
+            const gh::PartDef* d = car_def.part(f.id);
+            if (!d) continue;
+            if (repair && (f.condition >= 3 || f.condition <= 0)) continue;
+            total += repair ? float(int(gh::repair_cost(*d, f.condition, f.wiggle))) : gh::junk_value(*d, f.condition, f.wiggle);
+            ++n;
+        }
+        if (n == 0) {
+            dlg = gh::Dialog::message(gh::Dialog::Style::game, "Repair Parts", "None of those parts can be repaired.");
+            return;
+        }
+        if (repair)
+            dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Repair Parts", "It will cost $" + money(total) + " to fix up these " +
+                                      std::to_string(n) + " parts. Do you want to repair them?", "repairmany");
+        else
+            dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Scrap Parts", "The JunkYard will pay $" + money(total) + " for these " +
+                                      std::to_string(n) + " parts. Do you want to scrap them?", "scrapmany");
+    };
     auto drop_on_square = [&](int row, bool repair) {
         gh::FittedPart* f = shop.bin_part(row);
         const gh::PartDef* d = f ? car_def.part(f->id) : nullptr;
@@ -1018,6 +1047,35 @@ int main(int argc, char** argv) {
     };
     // The answer to a Repair or Scrap box.
     auto workshop_answer = [&](const std::string& purpose, const std::string& button) {
+        if ((purpose == "repairmany" || purpose == "scrapmany") && button == "yes" && car_state) {
+            const bool fix = purpose == "repairmany";
+            std::vector<int> idx = bin_sel;
+            std::sort(idx.begin(), idx.end(), std::greater<int>());  // from the back, so earlier indexes stay put
+            idx.erase(std::unique(idx.begin(), idx.end()), idx.end());
+            int done = 0;
+            for (int i : idx) {
+                if (i < 0 || i >= int(shop.bin.size())) continue;
+                gh::FittedPart& f = shop.bin[size_t(i)];
+                const gh::PartDef* d = car_def.part(f.id);
+                if (!d) continue;
+                if (fix) {
+                    if (f.condition >= 3 || f.condition <= 0) continue;
+                    if (!spend(gh::repair_cost(*d, f.condition, f.wiggle))) break;
+                    f.condition = 3;
+                } else {
+                    if (gh::Mechanic* m = mech()) m->cash += gh::junk_value(*d, f.condition, f.wiggle);
+                    shop.bin.erase(shop.bin.begin() + i);
+                }
+                ++done;
+            }
+            shop.scroll(0);
+            bin_sel.clear();
+            if (done) sounds.play(fix ? "sound/Sound16/misc/repair.wav" : "sound/Sound16/misc/toilet2.wav");
+            shop.status = (fix ? "Repaired " : "Scrapped ") + std::to_string(done) + " parts";
+            save_mech();
+            check_skill();
+            return;
+        }
         bool repair = purpose.rfind("repair:", 0) == 0, scrap = purpose.rfind("scrap:", 0) == 0;
         if ((!repair && !scrap) || button != "yes" || !car_state) return;
         int row = std::atoi(purpose.c_str() + (repair ? 7 : 6));
@@ -2400,6 +2458,25 @@ int main(int argc, char** argv) {
                 return;
             }
         }
+        if (ui.current_name() == "workshop" && car_state && in_rect(sort_rect, p) && !shop.bin.empty()) {
+            const char* by = shop.sort_bin(*car_state, bin_sort);
+            bin_sort = (bin_sort + 1) % gh::Workshop::kSortModes;
+            bin_sel.clear();
+            shop.status = std::string("Parts Bin sorted by ") + by;
+            sounds.play(ui.click_sound());
+            save_mech();
+            return;
+        }
+        if ((SDL_GetModState() & SDL_KMOD_CTRL) && bin_row_at(p) >= 0) {  // pick or unpick one of several
+            const int i = shop.bin_scroll + bin_row_at(p);
+            if (shop.bin.size() != bin_sel_size) bin_sel.clear();
+            bin_sel_size = shop.bin.size();
+            auto it = std::find(bin_sel.begin(), bin_sel.end(), i);
+            if (it != bin_sel.end()) bin_sel.erase(it);
+            else bin_sel.push_back(i);
+            sounds.play(ui.click_sound());
+            return;
+        }
         ui.mouse_down(p.x, p.y);
         drag_row = bin_row_at(p);
         drag_from = p;
@@ -2565,7 +2642,10 @@ int main(int argc, char** argv) {
         int dragged = drag_row;
         drag_row = -1;
         if (a.empty() && dragged >= 0 && (std::fabs(p.x - drag_from.x) > 4 || std::fabs(p.y - drag_from.y) > 4)) {
-            if (in_rect(repair_rect, p)) drop_on_square(dragged, true);
+            const bool many = bin_sel.size() > 1 && shop.bin.size() == bin_sel_size &&
+                              std::find(bin_sel.begin(), bin_sel.end(), shop.bin_scroll + dragged) != bin_sel.end();
+            if (many && (in_rect(repair_rect, p) || in_rect(scrap_rect, p))) drop_many(in_rect(repair_rect, p));
+            else if (in_rect(repair_rect, p)) drop_on_square(dragged, true);
             else if (in_rect(scrap_rect, p)) drop_on_square(dragged, false);
             else if (in_view3d(p)) put_on(dragged);
             return;
@@ -3608,6 +3688,21 @@ int main(int argc, char** argv) {
             }
             // Parts bin rows, and the last message along the top of the 3D view.
             draw_bin();
+            if (car_state && ui.current_name() == "workshop") {  // Parts Bin picks and the Sort label
+                if (shop.bin.size() != bin_sel_size) bin_sel.clear();
+                for (int k = 0; k < gh::Workshop::kBinRows; ++k)
+                    if (std::find(bin_sel.begin(), bin_sel.end(), shop.bin_scroll + k) != bin_sel.end()) {
+                        SDL_FRect r = bin_slot_rect(k);
+                        SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
+                        SDL_RenderRect(ren, &r);
+                        SDL_FRect r2{r.x + 1, r.y + 1, r.w - 2, r.h - 2};
+                        SDL_RenderRect(ren, &r2);
+                    }
+                if (!shop.bin.empty()) {
+                    static const char* next[] = {"Sort: Name", "Sort: Condition", "Sort: Tab"};
+                    font_tiny.draw(draw, next[bin_sort], sort_rect.x, sort_rect.y + 1);
+                }
+            }
             if (!shop.status.empty() && v3.w > 0)
                 font_tiny.draw(draw, font_tiny.fit(shop.status, v3.w - 8), float(v3.x) + 4, float(v3.y) + 32);  // under the arrow-key hint
             if (shop.show_condition && car_state && v3.w > 0) draw_condition_key(v3);
