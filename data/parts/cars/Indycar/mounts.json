@@ -6,9 +6,9 @@
   {
    "name": "battery",
    "pos": [
-    11.564,
-    -4.36,
-    -38.042
+    25.522,
+    -12.628,
+    23.601
    ],
    "rot": [
     0,
@@ -16,12 +16,12 @@
     0
    ],
    "size": [
-    19.39,
-    9.916,
-    25.581
+    64.643,
+    17.361,
+    33.459
    ],
    "mirror": false,
-   "from": "guess from Mustang by block"
+   "from": "kit Battery"
   },
   {
    "name": "bumper_f",
@@ -86,9 +86,9 @@
   {
    "name": "dash",
    "pos": [
-    -95.967,
-    18.441,
-    -37.449
+    -57.567,
+    -0.069,
+    0.0
    ],
    "rot": [
     0,
@@ -96,12 +96,12 @@
     0
    ],
    "size": [
-    96.399,
-    40.981,
-    35.25
+    30.867,
+    40.862,
+    16.0
    ],
    "mirror": false,
-   "from": "guess from Mustang by car"
+   "from": "kit Steering Wheel"
   },
   {
    "name": "engine",
@@ -166,9 +166,9 @@
   {
    "name": "fuel_pump",
    "pos": [
-    24.982,
-    -0.386,
-    -8.03
+    21.827,
+    3.633,
+    -9.056
    ],
    "rot": [
     0,
@@ -176,19 +176,19 @@
     0
    ],
    "size": [
-    20.458,
-    17.595,
-    7.614
+    24.715,
+    24.067,
+    16.688
    ],
    "mirror": false,
-   "from": "guess from Mustang by block"
+   "from": "kit Fuel Pump"
   },
   {
    "name": "fuel_tank",
    "pos": [
-    110.095,
-    11.104,
-    -0.462
+    3.064,
+    -9.224,
+    0.0
    ],
    "rot": [
     0,
@@ -196,12 +196,12 @@
     0
    ],
    "size": [
-    51.672,
-    38.488,
-    58.372
+    22.128,
+    22.752,
+    35.0
    ],
    "mirror": false,
-   "from": "guess from Mustang by car"
+   "from": "kit Fuel Tank"
   },
   {
    "name": "headers",
@@ -286,9 +286,9 @@
   {
    "name": "plug_wires",
    "pos": [
-    36.201,
-    5.838,
-    -0.198
+    43.437,
+    6.396,
+    0.005
    ],
    "rot": [
     0,
@@ -296,19 +296,19 @@
     0
    ],
    "size": [
-    25.794,
-    9.649,
-    57.874
+    46.094,
+    13.652,
+    53.768
    ],
    "mirror": false,
-   "from": "guess from Mustang by block"
+   "from": "kit Spark Plug Wires"
   },
   {
    "name": "radiator",
    "pos": [
-    10.661,
-    -0.718,
-    -1.151
+    5.082,
+    -6.999,
+    -19.432
    ],
    "rot": [
     0,
@@ -316,12 +316,12 @@
     0
    ],
    "size": [
-    18.962,
-    19.281,
-    62.875
+    24.164,
+    26.198,
+    65.535
    ],
    "mirror": false,
-   "from": "guess from Mustang by block"
+   "from": "kit Radiator"
   },
   {
    "name": "seats_back",
@@ -446,9 +446,9 @@
   {
    "name": "water_pump",
    "pos": [
-    17.035,
-    -1.582,
-    -12.48
+    11.383,
+    -2.096,
+    12.0
    ],
    "rot": [
     0,
@@ -456,12 +456,12 @@
     0
    ],
    "size": [
-    5.666,
-    6.225,
-    11.101
+    6.6,
+    10.487,
+    10.4
    ],
    "mirror": false,
-   "from": "guess from Mustang by block"
+   "from": "kit Water Pump"
   },
   {
    "name": "wheel_bl",
