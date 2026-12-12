@@ -277,6 +277,8 @@ Box anchor_box(const Model& m, const CarDef& def, const std::string& a) {
         const std::string side = std::string(s[0] == 'f' ? "front" : "back") + (s[1] == 'l' ? " left" : " right");
         const std::string w = side + " wheel", ws = side + " wheels";
         mesh = part_mesh(def, {w.c_str(), ws.c_str()});
+        if (mesh.empty())  // named the other way round ("Left Front Wheel", "Right Rear Wheel": the code-made cars)
+            if (const PartDef* p = def.part(find_role(def, w)); p && !p->custom) mesh = p->mesh;
         if (mesh.empty()) mesh = "^" + s + "wheel";
     } else if (a == "exhaust_l" || a == "exhaust_r") {
         const bool l = a.back() == 'l';
@@ -444,12 +446,16 @@ int find_role(const CarDef& def, const std::string& role, int skip_id) {
 int alloc_kit_id(const CarDef& def, int region, bool universal, int hint) {
     const int lo = region == 1 ? 60 : region == 3 ? 1060 : 160;
     auto in_universal = [](int id) { return (id >= 180 && id < 190) || (id >= 1080 && id < 1090); };
-    auto ok = [&](int id) { return id >= lo && id < lo + 40 && !def.part(id) && (universal || !in_universal(id)); };
+    constexpr int wheels_lo = 1100, wheels_hi = 1140;  // running gear: tyres and rims (40 a car: 5 + 5 a wheel)
+    auto in_range = [&](int id) { return (id >= lo && id < lo + 40) || (region == 3 && id >= wheels_lo && id < wheels_hi); };
+    auto ok = [&](int id) { return in_range(id) && !def.part(id) && (universal || !in_universal(id)); };
     if (hint >= 0 && ok(hint)) return hint;
     if (universal && region != 1)
         for (int id = lo + 20; id < lo + 30; ++id) if (ok(id)) return id;
     for (int id = lo; id < lo + 40; ++id)
         if (ok(id) && !in_universal(id)) return id;
+    if (region == 3)
+        for (int id = wheels_lo; id < wheels_hi; ++id) if (ok(id)) return id;
     if (universal)
         for (int id = lo; id < lo + 40; ++id) if (ok(id)) return id;
     return -1;
