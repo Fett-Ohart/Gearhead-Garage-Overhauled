@@ -1,6 +1,7 @@
 #include "model.h"
 
 #include "cardef.h"
+#include "kit_overlay.h"
 
 #include <algorithm>
 #include <cctype>
@@ -38,7 +39,10 @@ bool load_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, 
         ok = true;
     }
     if (!ok && !load_original_model(pack, gltf_rel, out, error, upscaled)) return false;
-    if (parts_kit()) add_kit_meshes(pack, gltf_rel, out, upscaled);
+    if (parts_kit()) {
+        add_kit_meshes(pack, gltf_rel, out, upscaled);
+        add_overlay_meshes(pack, gltf_rel, out, upscaled);  // the player's overlay (Car Editor)
+    }
     return true;
 }
 

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <map>
 
+#include "kit_overlay.h"
 #include "model.h"
 #include "tags.h"
 
@@ -108,7 +109,10 @@ bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, 
             for (auto& d : out.parts)
                 if (const PartDef* r = re.part(d.id); r && r->bolts.size() == d.bolts.size()) d.bolts = r->bolts;
     }
-    if (kit && g_parts_kit) apply_parts_kit(pack, folder, out);
+    if (kit && g_parts_kit) {
+        apply_parts_kit(pack, folder, out);
+        apply_kit_overlay(pack, folder, out);  // the player's own changes (Car Editor), after the shipped kit
+    }
     return true;
 }
 
