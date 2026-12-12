@@ -48,6 +48,7 @@ struct CarDef {
     int id = -1;                    // CD_ID: the number saves use for this model
     int min_skill = 0;              // CD_MINSKILL: skill level needed before it shows up for sale
     VehicleKind kind = VehicleKind::car;  // Enhanced: "kind" in car.json
+    std::string engine;             // Enhanced engine sound type (car.json "engine", e.g. "v8_modern"); "" = none set
     std::vector<PartDef> parts;     // in file order (the order the game shuffles from)
     const PartDef* part(int id) const;
 };

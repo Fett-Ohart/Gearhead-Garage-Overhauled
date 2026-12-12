@@ -111,6 +111,18 @@ def main():
     else:
         print('  no improved sounds zip, skipped')
 
+    step('sound refresh')   # Enhanced engine starts, variety takes, new-feature and ambience sounds (tools/sound/)
+    snd = os.path.join(ROOT, 'data', 'sound')
+    n = 0
+    for r, _, fs in os.walk(snd):
+        for f in fs:
+            if f.endswith('.wav'):
+                dst = os.path.join(out, 'hd', 'sound', os.path.relpath(os.path.join(r, f), snd))
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                shutil.copy(os.path.join(r, f), dst)
+                n += 1
+    print(f'  {n} sounds')
+
     step('story')
     os.makedirs(os.path.join(out, 'story'), exist_ok=True)
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter2.json'), os.path.join(out, 'story', 'chapter2.json'))
