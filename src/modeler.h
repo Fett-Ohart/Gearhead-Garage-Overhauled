@@ -20,7 +20,7 @@ namespace gh {
 class Draw2D;
 struct Fonts;
 
-enum class Shape { box, round, wheel, wedge, ball, outline };
+enum class Shape { box, round, wheel, wedge, ball, outline, shell };
 const char* shape_name(Shape s);
 
 struct MPiece {
@@ -40,7 +40,13 @@ struct MPiece {
     // size.z deep. size.x / size.y are the drawing's width and height (changing them stretches the drawing).
     std::vector<std::array<float, 2>> points;
     std::vector<std::array<float, 3>> cuts;  // round cut-outs from the outline's edge: centre x, y and radius
+    // Shells: cross-sections along the piece's own x, joined into one body. Each is
+    // {x, bottom y, top y, half width at the bottom, half width at the top, corner roundness 0..1}.
+    std::vector<std::array<float, 6>> sections;
 };
+void fit_shell_size(MPiece& p);
+void stretch_shell(MPiece& p, int axis, float new_size);
+std::vector<std::array<float, 6>> shell_sections(const MPiece& p);  // as built (smooth: extra blended sections)
 // The outline as drawn (smoothed when the piece is smooth) with its cut-outs taken out, counter-clockwise.
 std::vector<std::array<float, 2>> outline_shape(const MPiece& p);
 void fit_outline_size(MPiece& p);                  // size.x / size.y from the points
@@ -126,6 +132,8 @@ public:
     void set_smooth(bool on);
     void add_cut();      // outlines: a round cut-out (wheel arch) in the bottom edge
     void remove_cut();   // the last one added
+    void add_section();      // shells: a new cross-section in the middle of the longest gap
+    void remove_section();   // the last one in the list (at least two stay)
     void set_edge(float radius);  // boxes only; kept under half the smallest side
     void add_ready(int index);           // one of ready_parts()
     void set_blueprint(const std::string& file);  // "top" in the name: under the model; otherwise behind it; "" clears both

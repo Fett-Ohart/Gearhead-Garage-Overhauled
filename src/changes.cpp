@@ -37,7 +37,7 @@ const std::vector<Change>& changes() {
         {"Scroll the Parts Bin", "Turn the mouse wheel over the Parts Bin to scroll through your parts.", false},
         {"Car Editor", "From the sign-in screen: open any car, see its parts and save your own copy. Change names, prices, rules and bolts, with undo.", false},
         {"Import cars", "Bring in SpecEd, 3D Studio, Blender (glTF) and OBJ cars from the userdata/import folder.", false},
-        {"Model Creator", "From the Car Editor: build cars from shapes and ready-made parts, with paint, finishes, mirror, extrude and blueprints. Linked sides change both sides at once, Snap lines pieces up, pieces can be smoothed and boxes rounded, outline shapes are drawn from points with round wheel arches cut out, and sizes can be typed, with the car measured in feet and inches.", false},
+        {"Model Creator", "From the Car Editor: build cars from shapes and ready-made parts, with paint, finishes, mirror, extrude and blueprints. Linked sides change both sides at once, Snap lines pieces up, pieces can be smoothed and boxes rounded, outline shapes are drawn from points with round wheel arches cut out, and shell shapes blend cross sections into one smooth body, and sizes can be typed, with the car measured in feet and inches.", false},
         {"Windows version", "Runs on Windows as well as Linux, from one portable folder with shared saves.", false},
     };
     return list;

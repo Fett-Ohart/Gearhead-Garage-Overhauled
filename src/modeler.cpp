@@ -26,7 +26,7 @@ struct ShapeButton { int slot; const char* id; const char* label; };
 constexpr ShapeButton kShapeButtons[] = {
     {0, "add:box", "BOX"}, {1, "add:round", "ROUND"}, {2, "add:wheel", "WHEEL"},
     {3, "add:wedge", "WEDGE"}, {4, "add:ball", "BALL"}, {5, "add:outline", "OUTLINE"},
-    {7, "ready", "READY PART"},
+    {6, "add:shell", "SHELL"}, {7, "ready", "READY PART"},
     {9, "copy", "COPY"}, {10, "mirror", "MIRROR"}, {11, "delete", "DELETE"},
     {12, "link", "LINK SIDES"}, {13, "snap", "SNAP"}, {14, "smooth", "SMOOTH"}};
 constexpr float kPi = 3.14159265f;
@@ -258,6 +258,7 @@ const char* shape_name(Shape s) {
         case Shape::wedge: return "Wedge";
         case Shape::ball: return "Ball";
         case Shape::outline: return "Outline";
+        case Shape::shell: return "Shell";
     }
     return "?";
 }
@@ -423,6 +424,12 @@ MPiece new_piece(Shape s, const ModelDoc& doc) {
             fit_outline_size(p);
             p.size.z = 20;
             p.paint = true;
+            break;
+        case Shape::shell:  // a small car body to start from
+            p.sections = {{-100, -20, 8, 50, 44, 0.4f}, {-40, -20, 30, 52, 40, 0.4f}, {60, -20, 12, 52, 48, 0.4f}, {110, -18, 2, 48, 44, 0.5f}};
+            fit_shell_size(p);
+            p.paint = true;
+            p.smooth = true;
             break;
     }
     p.pos = {0, kGroundY + p.size.y / 2 + 40, 0};
@@ -597,6 +604,78 @@ void stretch_outline(MPiece& p, int axis, float new_size) {
     fit_outline_size(p);
 }
 
+namespace {
+using Sec = std::array<float, 6>;
+Sec lerp_sec(const Sec& a, const Sec& b, float t) {
+    Sec s{};
+    for (size_t k = 0; k < 6; ++k) s[k] = a[k] + (b[k] - a[k]) * t;
+    return s;
+}
+// One cross-section as a ring of (z, y) points: a trapezoid with rounded corners, the same count for every section.
+constexpr int kCornerSteps = 4;
+std::vector<P2> section_ring(const Sec& s) {
+    const float y0 = s[1], y1 = s[2], w0 = s[3], w1 = s[4];
+    const float h = y1 - y0;
+    const float r = std::max(0.01f, std::clamp(s[5], 0.0f, 1.0f) * 0.5f * std::min({h, 2 * w0, 2 * w1}));
+    // corners going round: bottom right (+z), top right, top left, bottom left; each a quarter (roughly) round
+    struct C { float z, y, a0; };
+    const C cs[4] = {{w0 - r, y0 + r, -kPi / 2}, {w1 - r, y1 - r, 0}, {-(w1 - r), y1 - r, kPi / 2}, {-(w0 - r), y0 + r, kPi}};
+    std::vector<P2> ring;
+    for (const auto& c : cs)
+        for (int k = 0; k <= kCornerSteps; ++k) {
+            const float a = c.a0 + (kPi / 2) * float(k) / float(kCornerSteps);
+            ring.push_back({c.z + r * std::cos(a), c.y + r * std::sin(a)});
+        }
+    return ring;
+}
+}  // namespace
+
+std::vector<std::array<float, 6>> shell_sections(const MPiece& p) {
+    std::vector<Sec> s = p.sections;
+    std::sort(s.begin(), s.end(), [](const Sec& a, const Sec& b) { return a[0] < b[0]; });
+    if (!p.smooth || s.size() < 3) return s;
+    // Smooth: 3 extra sections between each pair, on a Catmull-Rom curve through the sections.
+    std::vector<Sec> out;
+    for (size_t i = 0; i + 1 < s.size(); ++i) {
+        const Sec& p0 = s[i == 0 ? 0 : i - 1]; const Sec& p1 = s[i]; const Sec& p2 = s[i + 1]; const Sec& p3 = s[std::min(i + 2, s.size() - 1)];
+        for (int k = 0; k < 4; ++k) {
+            const float t = float(k) / 4, t2 = t * t, t3 = t2 * t;
+            Sec q{};
+            for (size_t m = 0; m < 6; ++m)
+                q[m] = 0.5f * ((2 * p1[m]) + (-p0[m] + p2[m]) * t + (2 * p0[m] - 5 * p1[m] + 4 * p2[m] - p3[m]) * t2 +
+                               (-p0[m] + 3 * p1[m] - 3 * p2[m] + p3[m]) * t3);
+            if (k > 0) q[0] = p1[0] + (p2[0] - p1[0]) * t;  // keep the spacing even along the car
+            q[2] = std::max(q[2], q[1] + 0.5f); q[3] = std::max(q[3], 0.5f); q[4] = std::max(q[4], 0.5f); q[5] = std::clamp(q[5], 0.0f, 1.0f);
+            out.push_back(q);
+        }
+    }
+    out.push_back(s.back());
+    return out;
+}
+
+void fit_shell_size(MPiece& p) {
+    if (p.sections.empty()) return;
+    float lx = 1e9f, hx = -1e9f, ly = 1e9f, hy = -1e9f, hz = 0;
+    for (const auto& s : p.sections) {
+        lx = std::min(lx, s[0]); hx = std::max(hx, s[0]); ly = std::min(ly, s[1]); hy = std::max(hy, s[2]);
+        hz = std::max({hz, s[3], s[4]});
+    }
+    p.size = {std::max(1.0f, hx - lx), std::max(1.0f, hy - ly), std::max(1.0f, 2 * hz)};
+}
+
+void stretch_shell(MPiece& p, int axis, float new_size) {
+    if (p.sections.empty()) return;
+    fit_shell_size(p);
+    const float old = axis == 0 ? p.size.x : axis == 1 ? p.size.y : p.size.z;
+    const float k = std::max(1.0f, new_size) / std::max(old, 1e-3f);
+    for (auto& s : p.sections) {
+        if (axis == 0) s[0] *= k;
+        else if (axis == 1) { s[1] *= k; s[2] *= k; }
+        else { s[3] *= k; s[4] *= k; }
+    }
+    fit_shell_size(p);
+}
+
 std::vector<std::array<float, 2>> outline_shape(const MPiece& p) {
     std::vector<P2> v = p.points;
     if (v.size() < 3) return v;
@@ -608,6 +687,38 @@ std::vector<std::array<float, 2>> outline_shape(const MPiece& p) {
 
 std::vector<std::vector<Vertex>> shape_triangles(const MPiece& p) {
     switch (p.shape) {
+        case Shape::shell: {
+            const auto secs = shell_sections(p);
+            if (secs.size() < 2) return {};
+            std::vector<std::vector<P2>> rings;
+            for (const auto& s : secs) rings.push_back(section_ring(s));
+            std::vector<Vertex> out;
+            const size_t n = rings[0].size();
+            auto V = [&](size_t i, size_t k) { return Vec3{secs[i][0], rings[i][k][1], rings[i][k][0]}; };
+            const float len = std::max(1.0f, secs.back()[0] - secs.front()[0]);
+            for (size_t i = 0; i + 1 < secs.size(); ++i)
+                for (size_t k = 0; k < n; ++k) {
+                    const size_t k2 = (k + 1) % n;
+                    const Vec3 a = V(i, k), b = V(i, k2), c = V(i + 1, k2), d = V(i + 1, k);
+                    const float u0 = (secs[i][0] - secs.front()[0]) / len, u1 = (secs[i + 1][0] - secs.front()[0]) / len;
+                    const float v0 = float(k) / float(n), v1 = float(k + 1) / float(n);
+                    auto ok = [](Vec3 p, Vec3 q, Vec3 r) { Vec3 x = cross(q - p, r - p); return dot(x, x) > 1e-10f; };
+                    if (ok(a, b, c)) tri(out, a, c, b, {u0, v0}, {u1, v1}, {u0, v1});
+                    if (ok(a, c, d)) tri(out, a, d, c, {u0, v0}, {u1, v0}, {u1, v1});
+                }
+            // end caps: a fan from each end section's middle
+            for (int end = 0; end < 2; ++end) {
+                const size_t i = end == 0 ? 0 : secs.size() - 1;
+                const Vec3 mid{secs[i][0], (secs[i][1] + secs[i][2]) / 2, 0};
+                for (size_t k = 0; k < n; ++k) {
+                    const Vec3 a = V(i, k), b = V(i, (k + 1) % n);
+                    Vec3 x = cross(a - mid, b - mid);
+                    if (dot(x, x) < 1e-10f) continue;
+                    if (end == 0) tri(out, mid, a, b); else tri(out, mid, b, a);
+                }
+            }
+            return {place_sized(out, p)};
+        }
         case Shape::outline: {
             const auto v = outline_shape(p);
             if (v.size() < 3) return {};
@@ -743,7 +854,7 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
                           {"pos", {p.pos.x, p.pos.y, p.pos.z}}, {"rot", {p.rot.x, p.rot.y, p.rot.z}},
                           {"size", {p.size.x, p.size.y, p.size.z}}, {"color", {p.color[0], p.color[1], p.color[2]}},
                           {"paint", p.paint}, {"finish", p.finish}, {"special", p.special}, {"smooth", p.smooth},
-                          {"edge", p.edge}, {"points", p.points}, {"cuts", p.cuts}});
+                          {"edge", p.edge}, {"points", p.points}, {"cuts", p.cuts}, {"sections", p.sections}});
     return {{"format", 1}, {"name", doc.name}, {"pieces", pieces}, {"car", doc.car_folder},
             {"blueprint_side", doc.blueprint_side}, {"blueprint_top", doc.blueprint_top}, {"link_sides", doc.link_sides}};
 }
@@ -772,7 +883,7 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
         for (int n = 2; taken.count(p.name); ++n) p.name = base + " " + std::to_string(n);
         taken.insert(p.name);
         const std::string s = e.value("shape", std::string("Box"));
-        for (Shape sh : {Shape::box, Shape::round, Shape::wheel, Shape::wedge, Shape::ball, Shape::outline})
+        for (Shape sh : {Shape::box, Shape::round, Shape::wheel, Shape::wedge, Shape::ball, Shape::outline, Shape::shell})
             if (s == shape_name(sh)) p.shape = sh;
         p.region = std::clamp(e.value("region", 2), 1, 3);
         p.pos = vec(e.value("pos", nlohmann::json()), p.pos);
@@ -796,9 +907,27 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
                     p.cuts.push_back({std::clamp(q[0].get<float>(), -2000.0f, 2000.0f), std::clamp(q[1].get<float>(), -2000.0f, 2000.0f),
                                       std::clamp(q[2].get<float>(), 0.5f, 1000.0f)});
             }
+        if (e.contains("sections") && e["sections"].is_array())
+            for (const auto& q : e["sections"]) {
+                if (!q.is_array() || q.size() != 6 || p.sections.size() >= 64) continue;
+                std::array<float, 6> s{};
+                bool ok = true;
+                for (size_t k = 0; k < 6; ++k) {
+                    if (!q[k].is_number()) { ok = false; break; }
+                    s[k] = std::clamp(q[k].get<float>(), -2000.0f, 2000.0f);
+                }
+                if (!ok) continue;
+                if (s[2] < s[1] + 0.5f) s[2] = s[1] + 0.5f;
+                s[3] = std::max(s[3], 0.5f); s[4] = std::max(s[4], 0.5f); s[5] = std::clamp(s[5], 0.0f, 1.0f);
+                p.sections.push_back(s);
+            }
         if (p.shape == Shape::outline) {
             if (p.points.size() < 3) p.points = {{-30, -15}, {30, -15}, {30, 15}, {-30, 15}};
             fit_outline_size(p);
+        }
+        if (p.shape == Shape::shell) {
+            if (p.sections.size() < 2) p.sections = {{-30, -15, 15, 20, 20, 0.3f}, {30, -15, 15, 20, 20, 0.3f}};
+            fit_shell_size(p);
         }
         p.edge = e.contains("edge") && e["edge"].is_number() ? std::clamp(e["edge"].get<float>(), 0.0f, 1000.0f) : 0.0f;
         d.pieces.push_back(std::move(p));
@@ -924,6 +1053,7 @@ void ModelCreator::set_value(int row, int axis, float val) {
     if (row == 0) f = std::clamp(val, -1000.0f, 1000.0f);
     else if (row == 1) { f = std::fmod(val, 360.0f); if (f > 180) f -= 360; if (f <= -180) f += 360; }
     else if (p.shape == Shape::outline && axis < 2) stretch_outline(p, axis, std::clamp(val, 1.0f, 2000.0f));
+    else if (p.shape == Shape::shell) stretch_shell(p, axis, std::clamp(val, 1.0f, 2000.0f));
     else f = std::clamp(val, 1.0f, 2000.0f);
     sync_partner(selected);
     done();
@@ -1037,6 +1167,7 @@ void ModelCreator::grow(int axis, float by, bool one_side) {
     float& v = axis == 0 ? p.size.x : axis == 1 ? p.size.y : p.size.z;
     const float before = v;
     if (p.shape == Shape::outline && axis < 2) stretch_outline(p, axis, std::clamp(v + by, 1.0f, 2000.0f));
+    else if (p.shape == Shape::shell) stretch_shell(p, axis, std::clamp(v + by, 1.0f, 2000.0f));
     else v = std::clamp(v + by, 1.0f, 2000.0f);
     if (one_side) {  // the - face stays where it was, the + face moves out (or in)
         const Vec3 dir = piece_rot(p) * Vec3{axis == 0 ? 1.0f : 0.0f, axis == 1 ? 1.0f : 0.0f, axis == 2 ? 1.0f : 0.0f};
@@ -1082,6 +1213,27 @@ void ModelCreator::add_cut() {
     for (const auto& q : p.points) lo = std::min(lo, q[1]);
     const float r = std::max(2.0f, p.size.y * 0.4f);
     p.cuts.push_back({0.0f, lo, r});
+    sync_partner(selected);
+    done();
+}
+void ModelCreator::add_section() {
+    GH_PIECE;
+    if (p.shape != Shape::shell || p.sections.size() < 2 || p.sections.size() >= 64) return;
+    begin_edit();
+    std::sort(p.sections.begin(), p.sections.end(), [](const auto& a, const auto& b) { return a[0] < b[0]; });
+    size_t gap = 0;
+    for (size_t i = 0; i + 1 < p.sections.size(); ++i)
+        if (p.sections[i + 1][0] - p.sections[i][0] > p.sections[gap + 1][0] - p.sections[gap][0]) gap = i;
+    p.sections.insert(p.sections.begin() + std::ptrdiff_t(gap + 1), lerp_sec(p.sections[gap], p.sections[gap + 1], 0.5f));
+    sync_partner(selected);
+    done();
+}
+void ModelCreator::remove_section() {
+    GH_PIECE;
+    if (p.shape != Shape::shell || p.sections.size() <= 2) return;
+    begin_edit();
+    p.sections.pop_back();
+    fit_shell_size(p);
     sync_partner(selected);
     done();
 }
@@ -1211,7 +1363,8 @@ std::vector<ModelCreator::Hot> ModelCreator::hots() const {
     h.push_back({{x + 330, row(5), 16, 16}, "paint"});
     h.push_back({{x + 40, row(6), 70, 16}, "finish"});
     h.push_back({{x + 170, row(6), 100, 16}, "special"});
-    if (doc.pieces[size_t(selected)].shape == Shape::box || doc.pieces[size_t(selected)].shape == Shape::outline) {
+    if (doc.pieces[size_t(selected)].shape == Shape::box || doc.pieces[size_t(selected)].shape == Shape::outline ||
+        doc.pieces[size_t(selected)].shape == Shape::shell) {
         h.push_back({{x + 304, row(6), 14, 16}, "edge-"});
         h.push_back({{x + 370, row(6), 14, 16}, "edge+"});
     }
@@ -1233,9 +1386,14 @@ bool ModelCreator::click(float px, float py) {
         else if (id == "add:wedge") add(Shape::wedge);
         else if (id == "add:ball") add(Shape::ball);
         else if (id == "add:outline") add(Shape::outline);
+        else if (id == "add:shell") add(Shape::shell);
         else if (id == "link") { begin_edit(); doc.link_sides = !doc.link_sides; done(); }
         else if (id == "snap") snap = !snap;
         else if (id == "smooth" && selected >= 0) set_smooth(!doc.pieces[size_t(selected)].smooth);
+        else if ((id == "edge-" || id == "edge+") && selected >= 0 && doc.pieces[size_t(selected)].shape == Shape::shell) {
+            if (id == "edge+") add_section();
+            else remove_section();
+        }
         else if ((id == "edge-" || id == "edge+") && selected >= 0 && doc.pieces[size_t(selected)].shape == Shape::outline) {
             if (id == "edge+") add_cut();
             else remove_cut();
@@ -1480,7 +1638,13 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
         label("Special", 124, 6);
         static const char* specials[5] = {"Nothing", "Engine Block", "Starter", "Spins Running", "Accessory"};
         box("special", specials[std::clamp(p.special, 0, 4)]);
-        if (p.shape == Shape::outline) {  // round cut-outs (wheel arches) from the drawing's edge
+        if (p.shape == Shape::shell) {  // cross-sections along the body
+            label("Slices", 270, 6);
+            button("edge-", "-");
+            button("edge+", "+");
+            const std::string e = std::to_string(p.sections.size());
+            lt.draw(d, e, float(x + 344) - float(lt.width(e)) / 2, row(6) + 5);
+        } else if (p.shape == Shape::outline) {  // round cut-outs (wheel arches) from the drawing's edge
             label("Cuts", 276, 6);
             button("edge-", "-");
             button("edge+", "+");

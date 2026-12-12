@@ -399,3 +399,51 @@ TEST(modeler_outline_and_cutouts) {
     CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err));
     CHECK(back.pieces.back().shape == gh::Shape::outline && back.pieces.back().points.size() == 5 && back.pieces.back().cuts.size() == 1);
 }
+
+TEST(modeler_shell) {
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    mc.add(gh::Shape::shell);
+    gh::MPiece p = mc.doc.pieces.back();
+    CHECK(p.shape == gh::Shape::shell && p.sections.size() == 4 && p.smooth);
+    auto signed_volume = [](const std::vector<gh::Vertex>& t) {
+        float vol = 0;
+        for (size_t k = 0; k + 2 < t.size(); k += 3) {
+            gh::Vec3 a{t[k].pos[0], t[k].pos[1], t[k].pos[2]}, b{t[k + 1].pos[0], t[k + 1].pos[1], t[k + 1].pos[2]},
+                c{t[k + 2].pos[0], t[k + 2].pos[1], t[k + 2].pos[2]};
+            vol += gh::dot(a, gh::cross(b, c)) / 6;
+        }
+        return vol;
+    };
+    // a plain box-like shell: two equal square sections 100 apart, sharp corners -> close to a 100 x 40 x 60 box
+    gh::MPiece b;
+    b.shape = gh::Shape::shell;
+    b.sections = {{-50, -20, 20, 30, 30, 0}, {50, -20, 20, 30, 30, 0}};
+    gh::fit_shell_size(b);
+    CHECK(b.size.x == 100 && b.size.y == 40 && b.size.z == 60);
+    auto t = gh::piece_triangles(b);
+    CHECK(t.size() == 1 && std::abs(signed_volume(t[0]) - 100 * 40 * 60) < 50);  // closed and facing out
+    for (const auto& v : t[0]) CHECK(std::isfinite(v.normal[0]) && std::isfinite(v.normal[1]) && std::isfinite(v.normal[2]));
+    // rounded corners take a little off; smooth adds blended sections between them
+    b.sections[0][5] = b.sections[1][5] = 1;
+    float rounded = signed_volume(gh::piece_triangles(b)[0]);
+    CHECK(rounded < 100 * 40 * 60 && rounded > 100 * 40 * 60 * 0.8f);
+    auto built = gh::shell_sections(p);
+    CHECK(built.size() == (p.sections.size() - 1) * 4 + 1);
+    CHECK(signed_volume(gh::piece_triangles(p)[0]) > 0);
+    // more sections, fewer, stretching, saving
+    mc.add_section();
+    CHECK(mc.doc.pieces.back().sections.size() == 5);
+    mc.remove_section();
+    mc.remove_section();
+    mc.remove_section();
+    mc.remove_section();  // two always stay
+    CHECK(mc.doc.pieces.back().sections.size() == 2);
+    mc.undo(); mc.undo(); mc.undo();
+    mc.set_value(2, 0, 420);
+    CHECK(std::abs(mc.doc.pieces.back().size.x - 420) < 0.01f);
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err));
+    CHECK(back.pieces.back().shape == gh::Shape::shell && back.pieces.back().sections.size() == mc.doc.pieces.back().sections.size());
+}
