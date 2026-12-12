@@ -1,0 +1,38 @@
+{
+ "format": 1,
+ "id": "back_left_tyre_whitewall",
+ "name": "Back Left Whitewall Tyre",
+ "tab": "running_gear",
+ "price": [
+  11,
+  102
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "wheel_bl",
+ "size": [
+  48.0,
+  48.0,
+  18.0
+ ],
+ "scale": "fit",
+ "mesh": "^bltyre_whitewall",
+ "id_hint": 1125,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_wheels.py",
+ "needs": [
+  "Back Left Steel Hubcap Rim"
+ ],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [
+  "Back Left Steel Hubcap Rim",
+  "Back Left Chrome 5-Spoke",
+  "Back Left Wire Rim",
+  "Back Left Slotted Mag Rim",
+  "Back Left Alloy Rim"
+ ],
+ "bolts": []
+}

@@ -1,0 +1,60 @@
+{
+ "format": 1,
+ "id": "back_left_rim_steel",
+ "name": "Back Left Steel Hubcap Rim",
+ "tab": "running_gear",
+ "price": [
+  11,
+  100
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "wheel_bl",
+ "size": [
+  48.0,
+  48.0,
+  18.0
+ ],
+ "scale": "fit",
+ "mesh": "^blrim_steel",
+ "id_hint": 1120,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_wheels.py",
+ "needs": [
+  "Back Left Brake"
+ ],
+ "off_first": [],
+ "swaps": [
+  "Back Left Wheel"
+ ],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   0.0,
+   3.8,
+   -11.0
+  ],
+  [
+   -3.614,
+   1.1743,
+   -11.0
+  ],
+  [
+   -2.2336,
+   -3.0743,
+   -11.0
+  ],
+  [
+   2.2336,
+   -3.0743,
+   -11.0
+  ],
+  [
+   3.614,
+   1.1743,
+   -11.0
+  ]
+ ]
+}

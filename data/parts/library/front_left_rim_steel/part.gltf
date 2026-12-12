@@ -1,0 +1,361 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_wheels.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Front Left Steel Hubcap Rim parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "^flrim_steel",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "^flrim_steel",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 2
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 9,
+"NORMAL": 10,
+"TEXCOORD_0": 11
+},
+"material": 3
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 720,
+"type": "VEC3",
+"min": [
+-14.899999618530273,
+-14.899999618530273,
+-9.199999809265137
+],
+"max": [
+14.899999618530273,
+14.899999618530273,
+9.300000190734863
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 720,
+"type": "VEC3",
+"min": [
+-0.9994174838066101,
+-0.9994174838066101,
+-1.0
+],
+"max": [
+0.9994174838066101,
+0.9994174838066101,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 720,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 1248,
+"type": "VEC3",
+"min": [
+-15.350000381469727,
+-15.350000381469727,
+-10.050000190734863
+],
+"max": [
+15.350000381469727,
+15.350000381469727,
+-8.399999618530273
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 1248,
+"type": "VEC3",
+"min": [
+-0.953129231929779,
+-0.953129231929779,
+-1.0
+],
+"max": [
+0.953129231929779,
+0.953129231929779,
+0.35096412897109985
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 1248,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 1404,
+"type": "VEC3",
+"min": [
+-11.800000190734863,
+-11.800000190734863,
+-11.199999809265137
+],
+"max": [
+11.800000190734863,
+11.800000190734863,
+-8.800000190734863
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 1404,
+"type": "VEC3",
+"min": [
+-0.9611504077911377,
+-0.9611504077911377,
+-1.0
+],
+"max": [
+0.9611504077911377,
+0.9611504077911377,
+0.2746143937110901
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 1404,
+"type": "VEC2"
+},
+{
+"bufferView": 9,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-10.290611267089844,
+-10.290611267089844,
+-9.800000190734863
+],
+"max": [
+10.290611267089844,
+10.290611267089844,
+-9.300000190734863
+]
+},
+{
+"bufferView": 10,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-0.9238795042037964,
+-0.9238795042037964,
+-1.0
+],
+"max": [
+0.9238795042037964,
+0.9238795042037964,
+1.0
+]
+},
+{
+"bufferView": 11,
+"componentType": 5126,
+"count": 288,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 8640,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 8640,
+"byteLength": 8640,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 17280,
+"byteLength": 5760,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 23040,
+"byteLength": 14976,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 38016,
+"byteLength": 14976,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 52992,
+"byteLength": 9984,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 62976,
+"byteLength": 16848,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 79824,
+"byteLength": 16848,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 96672,
+"byteLength": 11232,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 107904,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 111360,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 114816,
+"byteLength": 2304,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "SteelWheel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.1,
+0.1,
+0.11,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "RimBarrel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.2,
+0.2,
+0.22,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Dark",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.06,
+0.06,
+0.07,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 117120
+}
+]
+}

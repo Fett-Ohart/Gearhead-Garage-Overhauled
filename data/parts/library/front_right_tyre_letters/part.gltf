@@ -1,0 +1,293 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_wheels.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Front Right Raised Letter Tyre parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "^frtyre_letters",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "^frtyre_letters",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 864,
+"type": "VEC3",
+"min": [
+-23.299999237060547,
+-23.299999237060547,
+-9.600000381469727
+],
+"max": [
+23.299999237060547,
+23.299999237060547,
+-8.100000381469727
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 864,
+"type": "VEC3",
+"min": [
+-0.6781573295593262,
+-0.6781573295593262,
+-0.9993205666542053
+],
+"max": [
+0.6781573295593262,
+0.6781573295593262,
+-0.7346704006195068
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 864,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 2376,
+"type": "VEC3",
+"min": [
+-24.0,
+-24.0,
+-8.100000381469727
+],
+"max": [
+24.0,
+24.0,
+8.100000381469727
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 2376,
+"type": "VEC3",
+"min": [
+-0.9995750188827515,
+-0.9995750188827515,
+-0.8943549394607544
+],
+"max": [
+0.9995750188827515,
+0.9995750188827515,
+0.8943549394607544
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 2376,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 864,
+"type": "VEC3",
+"min": [
+-23.299999237060547,
+-23.299999237060547,
+8.100000381469727
+],
+"max": [
+23.299999237060547,
+23.299999237060547,
+9.600000381469727
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 864,
+"type": "VEC3",
+"min": [
+-0.6781573295593262,
+-0.6781573295593262,
+0.7346704006195068
+],
+"max": [
+0.6781573295593262,
+0.6781573295593262,
+0.9993205666542053
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 864,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 10368,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 10368,
+"byteLength": 10368,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 20736,
+"byteLength": 6912,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 27648,
+"byteLength": 28512,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 56160,
+"byteLength": 28512,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 84672,
+"byteLength": 19008,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 103680,
+"byteLength": 10368,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 114048,
+"byteLength": 10368,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 124416,
+"byteLength": 6912,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Rubber",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.09,
+0.09,
+0.095,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Rubber",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Rubber",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 1
+}
+}
+}
+],
+"textures": [
+{
+"source": 0
+},
+{
+"source": 1
+}
+],
+"images": [
+{
+"uri": "wheel_tr_letters.png"
+},
+{
+"uri": "wheel_sw_letters.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 131328
+}
+]
+}
