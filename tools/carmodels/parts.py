@@ -156,23 +156,41 @@ def arch_panel(m, name, x0, x1, y0, y1, ax, R, za, zb, gap=3, **kw):
     m.outline_pair(name, corner_box(x0, x1, y0, y1), za, zb, cuts=[(ax, G + R, R + gap)], paint=True, smooth=True, **kw)
 
 
-def lower_body(m, *, xf, xr, axf, axr, R, tw, W, ys, yb, doors, front_top=None, rear_top=None, core_name="Body"):
-    """Body below the belt line: a narrow core between the wheels, full-width front and rear ends, and side panels:
-    fenders and rear quarters with round wheel arches, doors between them. Returns the wheels' z.
+def lower_body(m, *, xf, xr, axf, axr, R, tw, W, ys, yb, doors, core_name="Body", prof=None, lips=True,
+               body_line=None, rocker=True, nose_tuck=4.0, tail_tuck=3.0, front_name="Front End", rear_name="Rear End",
+               end_rnd=0.15):
+    """Body below the belt line, shaped: a core between the wheels following the top line, nose and tail shells
+    (rounded seen from above, tucking under), leaning side panels (fenders and rear quarters with round wheel
+    arches, doors between them), black arch liners and wells, painted arch lips, a rounded rocker under the doors
+    and an optional body line (y, or (y at the front, y at the back)). Returns the wheels' z.
     The doors should run from axr + R + ARCH to axf - R - ARCH."""
     s = tw + 4
-    ft = yb if front_top is None else front_top
-    rt = yb if rear_top is None else rear_top
     hw = W / 2
+    if prof is None:
+        prof = Profile(xf=xf, xr=xr, hw=hw, ys=ys, yb=yb, xa=xf, xc=xr, nose_r=6, tail_r=6, lean=1.5)
     arch_f0, arch_f1 = axf - R - ARCH, axf + R + ARCH
     arch_r0, arch_r1 = axr - R - ARCH, axr + R + ARCH
-    m.span(core_name, "Box", arch_r0, arch_f1, ys, yb, -(hw - s), hw - s, paint=True, edge=2, smooth=True)
-    m.span("Front End", "Box", arch_f1, xf, ys, ft, -hw, hw, paint=True, edge=6, smooth=True)
-    m.span("Rear End", "Box", xr, arch_r0, ys, rt, -hw, hw, paint=True, edge=6, smooth=True)
-    arch_panel(m, "Front Fender", arch_f0, arch_f1, ys, ft, axf, R, hw - s, hw)
-    arch_panel(m, "Rear Quarter Panel", arch_r0, arch_r1, ys, rt, axr, R, hw - s, hw)
+    core = [(x, ys, prof.top(x) - 0.6, hw - s, hw - s, 0.0) for x in prof.xs(arch_r0, arch_f1, 40)]
+    shell(m, core_name, core, paint=True, smooth=False)
+    end_shell(m, front_name, prof, arch_f1, front=True, tuck=nose_tuck, rnd=end_rnd, paint=True)
+    end_shell(m, rear_name, prof, arch_r0, front=False, tuck=tail_tuck, rnd=end_rnd, paint=True)
+    side_panel(m, "Front Fender", arch_f0, arch_f1, prof, depth=s, cuts=[(axf, G + R, R + 3)], paint=True)
+    side_panel(m, "Rear Quarter Panel", arch_r0, arch_r1, prof, depth=s, cuts=[(axr, G + R, R + 3)], paint=True)
     for name, x0, x1 in doors:
-        m.pair(name, "Box", x0, x1, ys, yb, hw - s, hw, paint=True, edge=2, smooth=True)
+        side_panel(m, name, x0, x1, prof, depth=s, paint=True, c=2.5)
+    wheel_arch(m, "Front Wheel", axf, R, prof, hw - s, part="Front Fender" if lips else None)
+    wheel_arch(m, "Rear Wheel", axr, R, prof, hw - s, part="Rear Quarter Panel" if lips else None)
+    if rocker:
+        zr = prof.side_z(ys)
+        m.pair("Rocker", "Box", arch_r1 - 2, arch_f0 + 2, ys - 3.5, ys + 3, zr - 6, zr - 1.4, paint=True, edge=2.4, steps=2,
+               smooth=True, node=FRAME)
+    if body_line is not None:
+        ya, yb_ = (body_line, body_line) if isinstance(body_line, (int, float)) else body_line
+        yl = lambda x: yb_ + (ya - yb_) * (x - xr) / (xf - xr)
+        segs = [("Front Fender", arch_f0, arch_f1 - 3)] + [(n, x0, x1) for n, x0, x1 in doors] + \
+               [("Rear Quarter Panel", arch_r0 + 6, arch_r1)]
+        for n, x0, x1 in segs:
+            belt_band(m, n + " Line", x0 + 0.3, x1 - 0.3, prof, yl(x0), yl(x1), paint=True, part_pair=n)
     return hw - s / 2
 
 
@@ -231,7 +249,94 @@ def slope_bar(m, name, xa, ya, xb, yb, z, thick=4, depth=3, **kw):
     m.pair_at(name, "Box", ((xa + xb) / 2, (ya + yb) / 2, z), (length, thick, depth), rot=(0, 0, ang), **kw)
 
 
-def greenhouse(m, *, xa, xrf, xrr, xc, yb, yr, Wc, b_pillars=(), pillar_color=None, roof_color=None, roof_t=4):
+def greenhouse(m, *, xa, xrf, xrr, xc, yb, yr, Wc, b_pillars=(), pillar_color=None, roof_color=None, roof_t=4,
+               prof=None, tumble=0.0, roof_arc=0.0, ws_bow=0.12, rw_bow=0.12, inset=None, a_thick=3.5, c_thick=4.0,
+               roof_crown=3.0, roof_over=1.0, b_color=BLACK):
+    """Glass cabin over the belt line: windshield (sloping from xrf back at the roof to xa at the belt), side
+    windows, rear window (xrr at the roof down to xc at the belt), roof and pillars.
+    With a Profile: lofted shells standing on the belt line (prof.top), the glass `inset` in from the body side
+    (else Wc / 2 from the middle) and `tumble` narrower at the roof, the windshield and rear window bowed out
+    (ws_bow / rw_bow), the roof arched along the car (roof_arc) and crowned across it (roof_crown), pillars
+    lying on the glass (A and C pillars in pillar_color, else paint; B pillars and posts in b_color, None: paint).
+    Returns dict(under=roof underside line, hz=glass half width at the roof, roof=(x0, x1,
+    top, half))."""
+    if prof is None:
+        _greenhouse_boxes(m, xa=xa, xrf=xrf, xrr=xrr, xc=xc, yb=yb, yr=yr, Wc=Wc, b_pillars=b_pillars,
+                          pillar_color=pillar_color, roof_color=roof_color, roof_t=roof_t)
+        return dict(under=lambda x: yr - roof_t, hz=Wc / 2, roof=(xrr - 1, xrf + 1, yr, Wc / 2 + 1))
+    pk = {"paint": True} if pillar_color is None else {"color": pillar_color}
+    bk = {"paint": True} if b_color is None else {"color": b_color}
+    rk = {"paint": True} if roof_color is None else {"color": roof_color}
+    gk = dict(color=GLASS, finish=GLASSF)
+    belt = prof.top
+    L, xm = max(1.0, xrf - xrr), (xrf + xrr) / 2
+    under = lambda x: yr - roof_t - roof_arc * min(1.0, (2 * (x - xm) / L) ** 2)
+    hzb = (lambda x: Wc / 2) if inset is None else (lambda x: prof.side_z(belt(x)) - inset)
+
+    def hz(x, y):
+        h = max(1.0, under(x) - belt(x))
+        return hzb(x) - tumble * (y - belt(x)) / h
+
+    def sloped(name, x0, x1, bow, ytop_end):
+        """Windshield / rear window: from the belt at x0 up to the roof at x1."""
+        secs = []
+        for u in (0.0, 0.34, 0.67, 1.0):
+            x = x0 + (x1 - x0) * u
+            b = belt(x)
+            f = u + bow * u * (1 - u) * 2
+            t = b + 0.6 + (ytop_end - b - 0.6) * min(1.0, f)
+            secs.append((x, b - 2, t, hz(x, b - 2), hz(x, t), 0.06))
+        shell(m, name, secs, **gk)
+
+    sloped("Windshield", xa, xrf, ws_bow, under(xrf) + 0.8)
+    xs = prof.xs(xrr, xrf, 30)
+    shell(m, "Side Windows", [(x, belt(x) - 2, under(x) + 1, hz(x, belt(x) - 2), hz(x, under(x) + 1), 0.06) for x in xs],
+          smooth=len(xs) > 2, **gk)
+    flat_back = xrr - xc <= 1
+    if not flat_back:
+        sloped("Rear Window", xc, xrr, rw_bow, under(xrr) + 0.8)
+    # roof: overhangs the glass a little, crowned, its ends rolled over
+    rx = [xrr - 1.5] + prof.xs(xrr + 1.5, xrf - 1.0, 25) + [xrf + 2.0]
+    secs = []
+    for i, x in enumerate(rx):
+        end = i in (0, len(rx) - 1)
+        u = under(min(max(x, xrr), xrf))
+        w0 = hz(min(max(x, xrr), xrf), u) + roof_over - (1.5 if end else 0)
+        t = u + roof_t - (roof_t * 0.6 if end else 0)
+        secs.append((x, u - 0.6, t, w0, max(2.0, w0 - roof_crown), 1.0))
+    shell(m, "Roof", secs, **rk)
+    # pillars on the glass
+    def edge_bar(name, a, b, thick, depth, toward):
+        """A pillar along the glass edge a-b, its outer edge on that line: shifted thick/2 towards `toward`
+        (a point on the side-window side) and stopped short of the roof by the same."""
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        ln = math.hypot(dx, dy)
+        nx, ny = -dy / ln, dx / ln
+        if (toward[0] - a[0]) * nx + (toward[1] - a[1]) * ny < 0:
+            nx, ny = -nx, -ny
+        k = thick / 2 - 0.6
+        tx, ty = dx / ln, dy / ln
+        cut = k * abs(ty) / max(abs(tx), 0.3)  # keep the shifted top corner under the roof line
+        a2 = (a[0] + nx * k, a[1] + ny * k, a[2])
+        b2 = (b[0] + nx * k - tx * cut, b[1] + ny * k - ty * cut, b[2])
+        bar3d_pair(m, name, a2, b2, thick, depth, **pk)
+
+    za, zt = hz(xa, belt(xa)) + 0.5, hz(xrf, under(xrf)) + 0.5
+    mid = ((xrr + xrf) / 2, (belt(xm) + under(xm)) / 2)
+    edge_bar("A Pillar", (xa - 1, belt(xa) + 0.3, za), (xrf + 0.5, under(xrf) + 0.8, zt), a_thick, 2.0, mid)
+    if not flat_back:
+        edge_bar("C Pillar", (xc + 1, belt(xc) + 0.3, hz(xc, belt(xc)) + 0.5),
+                 (xrr - 0.5, under(xrr) + 0.8, hz(xrr, under(xrr)) + 0.5), c_thick, 2.4, mid)
+    else:
+        x = xrr + 2.5
+        bar3d_pair(m, "C Pillar", (x, belt(x) - 0.5, hz(x, belt(x)) + 0.5), (x, under(x) + 0.8, hz(x, under(x)) + 0.5), 5, 2.4, **pk)
+    for i, x in enumerate(b_pillars):
+        nm = "B Pillar" if i == 0 else f"{'CDEF'[i - 1]} Post"
+        bar3d_pair(m, nm, (x, belt(x) - 0.5, hz(x, belt(x)) + 0.5), (x, under(x) + 0.8, hz(x, under(x)) + 0.5), 5, 2.4, **bk)
+    return dict(under=under, hz=hz(xm, under(xm)), roof=(xrr - 1, xrf + 1, under(xm) + roof_t, hz(xm, under(xm)) + roof_over))
+
+
+def _greenhouse_boxes(m, *, xa, xrf, xrr, xc, yb, yr, Wc, b_pillars=(), pillar_color=None, roof_color=None, roof_t=4):
     """Glass cabin over the belt line: windshield (sloping from xrf back at the roof to xa at the belt),
     side windows, rear window (xrr at the roof down to xc at the belt), roof and pillars."""
     top = yr - roof_t
@@ -334,3 +439,546 @@ def part_box(m, part, names=None):
     if lo[0] > hi[0]:
         raise KeyError(part)
     return lo, hi
+
+
+# ---- the game's own shapes, rebuilt here (same maths as src/modeler.cpp) for placing things on curved surfaces ----
+
+def _catmull(secs):
+    """shell_sections(): 3 extra sections between each pair on a Catmull-Rom curve (smooth shells)."""
+    s = sorted(secs, key=lambda q: q[0])
+    if len(s) < 3:
+        return s
+    out = []
+    for i in range(len(s) - 1):
+        p0, p1, p2, p3 = s[max(i - 1, 0)], s[i], s[i + 1], s[min(i + 2, len(s) - 1)]
+        for k in range(4):
+            t = k / 4
+            t2, t3 = t * t, t * t * t
+            q = [0.5 * (2 * p1[m] + (-p0[m] + p2[m]) * t + (2 * p0[m] - 5 * p1[m] + 4 * p2[m] - p3[m]) * t2 +
+                        (-p0[m] + 3 * p1[m] - 3 * p2[m] + p3[m]) * t3) for m in range(6)]
+            if k > 0:
+                q[0] = p1[0] + (p2[0] - p1[0]) * t
+            q[2] = max(q[2], q[1] + 0.5)
+            q[3] = max(q[3], 0.5)
+            q[4] = max(q[4], 0.5)
+            q[5] = min(max(q[5], 0.0), 1.0)
+            out.append(q)
+    out.append(list(s[-1]))
+    return out
+
+
+def _ring(s):
+    """section_ring(): a rounded trapezoid as (z, y) points, 4 corners x 5 points."""
+    y0, y1, w0, w1 = s[1], s[2], s[3], s[4]
+    h = y1 - y0
+    r = max(0.01, min(max(s[5], 0.0), 1.0) * 0.5 * min(h, 2 * w0, 2 * w1))
+    cs = ((w0 - r, y0 + r, -math.pi / 2), (w1 - r, y1 - r, 0), (-(w1 - r), y1 - r, math.pi / 2), (-(w0 - r), y0 + r, math.pi))
+    return [(cz + r * math.cos(a0 + math.pi / 2 * k / 4), cy + r * math.sin(a0 + math.pi / 2 * k / 4)) for cz, cy, a0 in cs
+            for k in range(5)]
+
+
+def _chaikin(v, rounds):
+    for _ in range(rounds):
+        nxt = []
+        for i in range(len(v)):
+            a, b = v[i], v[(i + 1) % len(v)]
+            nxt += [(0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]), (0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1])]
+        v = nxt
+    return v
+
+
+def _cut_circle(v, cx, cy, r):
+    n = len(v)
+    inside = lambda p: (p[0] - cx) ** 2 + (p[1] - cy) ** 2 < r * r
+    xs = []
+    for i in range(n):
+        a, b = v[i], v[(i + 1) % n]
+        dx, dy, fx, fy = b[0] - a[0], b[1] - a[1], a[0] - cx, a[1] - cy
+        A, B, C = dx * dx + dy * dy, 2 * (fx * dx + fy * dy), fx * fx + fy * fy - r * r
+        disc = B * B - 4 * A * C
+        if A < 1e-9 or disc <= 0:
+            continue
+        sq = math.sqrt(disc)
+        ts = ((-B - sq) / (2 * A), (-B + sq) / (2 * A))
+        for t in ts:
+            if 1e-5 < t < 1 - 1e-5:
+                xs.append((i, t, t == ts[0]))
+    if len(xs) < 2 or all(inside(p) for p in v):
+        return v
+    start = next(i for i in range(n) if not inside(v[i]))
+    by_edge = [sorted([x for x in xs if x[0] == i], key=lambda x: x[1]) for i in range(n)]
+    out, inn, entry = [], False, (0, 0)
+    for k in range(n):
+        i = (start + k) % n
+        if not inn:
+            out.append(v[i])
+        for e, t, entering in by_edge[i]:
+            a, b = v[e], v[(e + 1) % n]
+            p = (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+            if not inn and entering:
+                out.append(p)
+                entry, inn = p, True
+            elif inn and not entering:
+                a0, a1 = math.atan2(entry[1] - cy, entry[0] - cx), math.atan2(p[1] - cy, p[0] - cx)
+                while a1 >= a0:
+                    a1 -= 2 * math.pi
+                steps = max(2, int((a0 - a1) / (math.pi / 16)))
+                for s in range(1, steps):
+                    a = a0 + (a1 - a0) * s / steps
+                    out.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+                out.append(p)
+                inn = False
+    return out if len(out) >= 3 else v
+
+
+def _area2(v):
+    return sum(v[i][0] * v[(i + 1) % len(v)][1] - v[(i + 1) % len(v)][0] * v[i][1] for i in range(len(v)))
+
+
+def outline_shape(p):
+    """outline_shape(): the drawing (smoothed when the piece is smooth) with its cut-outs taken out, counter-clockwise."""
+    v = [tuple(q) for q in p["points"]]
+    if _area2(v) < 0:
+        v.reverse()
+    if p.get("smooth"):
+        v = _chaikin(v, 2)
+    for c in p.get("cuts", []):
+        v = _cut_circle(v, *c)
+    return v
+
+
+def _triangulate(v):
+    idx = list(range(len(v)))
+    cr = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    tris, guard = [], 0
+    while len(idx) > 3 and guard < 100000:
+        guard += 1
+        for k in range(len(idx)):
+            ia, ib, ic = idx[k - 1], idx[k], idx[(k + 1) % len(idx)]
+            a, b, c = v[ia], v[ib], v[ic]
+            if cr(a, b, c) <= 1e-7:
+                continue
+            if any(cr(a, b, v[q]) >= 0 and cr(b, c, v[q]) >= 0 and cr(c, a, v[q]) >= 0 for q in idx if q not in (ia, ib, ic)):
+                continue
+            tris.append((ia, ib, ic))
+            idx.pop(k)
+            break
+        else:
+            tris.append((idx[-1], idx[0], idx[1]))
+            idx.pop(0)
+    if len(idx) == 3:
+        tris.append(tuple(idx))
+    return tris
+
+
+def piece_tris(p):
+    """The piece's triangles in car space (numpy, n x 3 x 3). Boxes are drawn with sharp edges (rounded edges sit
+    at most edge * 0.3 inside); wheels, rounds and balls as their boxes."""
+    import numpy as np
+    shape = p["shape"]
+    T = []
+    if shape == "Shell":
+        secs = _catmull(p["sections"]) if p.get("smooth") else sorted(p["sections"], key=lambda q: q[0])
+        rings = [[(s[0], y, z) for z, y in _ring(s)] for s in secs]
+        n = len(rings[0])
+        for i in range(len(rings) - 1):
+            for k in range(n):
+                a, b, c, d = rings[i][k], rings[i][(k + 1) % n], rings[i + 1][(k + 1) % n], rings[i + 1][k]
+                T += [(a, c, b), (a, d, c)]
+        for i in (0, len(rings) - 1):
+            s = secs[i]
+            mid = (s[0], (s[1] + s[2]) / 2, 0)
+            for k in range(n):
+                T.append((mid, rings[i][k], rings[i][(k + 1) % n]))
+    elif shape == "Outline":
+        v = outline_shape(p)
+        h = max(p["size"][2], 1) / 2
+        for a, b, c in _triangulate(v):
+            T += [((*v[a], h), (*v[b], h), (*v[c], h)), ((*v[a], -h), (*v[c], -h), (*v[b], -h))]
+        for i in range(len(v)):
+            a, b = v[i], v[(i + 1) % len(v)]
+            T += [((*a, -h), (*b, -h), (*b, h)), ((*a, -h), (*b, h), (*a, h))]
+    else:
+        hx, hy, hz = (s / 2 for s in p["size"])
+        c = [(sx * hx, sy * hy, sz * hz) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
+        for q in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)):
+            T += [(c[q[0]], c[q[1]], c[q[2]]), (c[q[0]], c[q[2]], c[q[3]])]
+    A = np.array(T, dtype=float).reshape(-1, 3)
+    R = np.array(rotation(p["rot"]))
+    A = (A @ R.T + np.array(p["pos"])).reshape(-1, 3, 3)
+    area = np.linalg.norm(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]), axis=1)
+    return A[area > 1e-6]
+
+
+def raycast(T, origin, direction):
+    """Distance along the ray to the first triangle it hits (None: misses)."""
+    import numpy as np
+    o, d = np.array(origin, float), np.array(direction, float)
+    a, b, c = T[:, 0], T[:, 1], T[:, 2]
+    e1, e2 = b - a, c - a
+    pv = np.cross(d, e2)
+    det = np.einsum("td,td->t", e1, pv)
+    ok = np.abs(det) > 1e-9
+    inv = np.where(ok, 1 / np.where(ok, det, 1), 0)
+    tv = o - a
+    u = np.einsum("td,td->t", tv, pv) * inv
+    qv = np.cross(tv, e1)
+    v = (qv @ d) * inv
+    t = np.einsum("td,td->t", e2, qv) * inv
+    hit = ok & (u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6) & (t > 1e-6)
+    return float(t[hit].min()) if hit.any() else None
+
+
+def tris_of(m, names):
+    import numpy as np
+    return np.concatenate([piece_tris(p) for p in m.pieces if p["name"] in names])
+
+
+def surface_y(m, names, x, z, y_from=500.0):
+    """Height of the top surface of the named pieces at (x, z) (None: nothing there)."""
+    t = raycast(tris_of(m, names), (x, y_from, z), (0, -1, 0))
+    return None if t is None else y_from - t
+
+
+def surface_x(m, names, y, z, front=True, far=2000.0):
+    """The front (or back) surface of the named pieces along x at height y, side z."""
+    x0 = far if front else -far
+    t = raycast(tris_of(m, names), (x0, y, z), (-1 if front else 1, 0, 0))
+    return None if t is None else (x0 - t if front else x0 + t)
+
+
+# ---- body shaping (Model Creator 2 shells and outlines): rounded noses and tails, crowned panels, tumblehome ----
+
+class Profile:
+    """A car body's shape for the shaping helpers: the top line along x (hood falling to the nose, belt rising to
+    the back, deck falling to the tail), the half width along x (nose and tail rounded seen from above: the middle
+    `flat` part of the end is straight, the corners a quarter ellipse `r` deep), and the lean of the body sides
+    (tumblehome: the side is widest at y_wide and leans in above it by `lean` degrees)."""
+
+    def __init__(self, *, xf, xr, hw, ys, yb, xa, xc, belt_rise=0.0, nose_drop=0.0, tail_drop=0.0, nose_r=10.0,
+                 nose_flat=0.5, tail_r=8.0, tail_flat=0.55, lean=3.0, y_wide=None, hood_curve=1.7, deck_curve=1.7):
+        self.xf, self.xr, self.hw, self.ys, self.yb, self.xa, self.xc = xf, xr, hw, ys, yb, xa, xc
+        self.belt_rise, self.nose_drop, self.tail_drop = belt_rise, nose_drop, tail_drop
+        self.nose_r, self.nose_flat, self.tail_r, self.tail_flat = nose_r, nose_flat, tail_r, tail_flat
+        self.lean = lean
+        self.y_wide = ys + 0.3 * (yb - ys) if y_wide is None else y_wide
+        self.hood_curve, self.deck_curve = hood_curve, deck_curve
+
+    def top(self, x):
+        """The body's top line: hood at the front, belt along the cabin, deck at the back."""
+        if x >= self.xa:
+            f = min(1.0, (x - self.xa) / max(1.0, self.xf - self.xa))
+            return self.yb - self.nose_drop * f ** self.hood_curve
+        if x >= self.xc:
+            return self.yb + self.belt_rise * (self.xa - x) / max(1.0, self.xa - self.xc)
+        f = min(1.0, (self.xc - x) / max(1.0, self.xc - self.xr))
+        return self.yb + self.belt_rise - self.tail_drop * f ** self.deck_curve
+
+    def half(self, x):
+        """Half width seen from above."""
+        for end, r, flat in ((self.xf, self.nose_r, self.nose_flat), (self.xr, self.tail_r, self.tail_flat)):
+            d = (end - x) if end > 0 else (x - end)  # distance in from that end
+            if d < r and r > 0:
+                u = 1 - max(d, 0) / r
+                return self.hw * flat + self.hw * (1 - flat) * math.sqrt(max(0.0, 1 - u * u))
+        return self.hw
+
+    def end_x(self, z, front=True):
+        """Where the nose (or tail) surface is at side z, seen from above, and its slope dx/dz there."""
+        end, r, flat = (self.xf, self.nose_r, self.nose_flat) if front else (self.xr, self.tail_r, self.tail_flat)
+        sgn = 1 if front else -1
+        a = self.hw * (1 - flat)
+        t = (abs(z) - self.hw * flat) / max(a, 1e-6)
+        if t <= 0 or r <= 0:
+            return end, 0.0
+        t = min(t, 0.999)
+        back = r * (1 - math.sqrt(1 - t * t))
+        slope = r * t / math.sqrt(1 - t * t) / a  # d(back)/d|z|
+        return end - sgn * back, -sgn * slope * (1 if z >= 0 else -1)
+
+    def side_z(self, y):
+        """The body side's outer z (left side) at height y."""
+        return self.hw - math.tan(math.radians(self.lean)) * (y - self.y_wide)
+
+    def xs(self, x0, x1, step=10.0):
+        """Sample points from x0 to x1, closer near the rounded ends."""
+        n = max(1, int(math.ceil(abs(x1 - x0) / step)))
+        return [x0 + (x1 - x0) * k / n for k in range(n + 1)]
+
+
+def bar3d(m, name, a, b, thick=4, depth=3, **kw):
+    """A box from point a to point b (car space), thick x depth across: depth runs roughly along z."""
+    d = [b[i] - a[i] for i in range(3)]
+    ln = math.sqrt(sum(v * v for v in d))
+    az = math.degrees(math.asin(max(-1.0, min(1.0, d[1] / ln))))
+    ay = math.degrees(math.atan2(-d[2], d[0]))
+    return m.add(name, "Box", tuple((a[i] + b[i]) / 2 for i in range(3)), (ln, thick, depth), rot=(0, ay, az), **kw)
+
+
+def bar3d_pair(m, name, a, b, thick=4, depth=3, **kw):
+    bar3d(m, "Left " + name, a, b, thick, depth, **kw)
+    bar3d(m, "Right " + name, (a[0], a[1], -a[2]), (b[0], b[1], -b[2]), thick, depth, **kw)
+
+
+def shell(m, name, secs, z=0.0, smooth=True, **kw):
+    """A SHELL piece from cross-sections given in car space: (x, bottom y, top y, half width bottom, half width top,
+    roundness 0..1). The piece is centred on the sections, so its box is the box round them."""
+    x0, x1 = min(s[0] for s in secs), max(s[0] for s in secs)
+    y0, y1 = min(s[1] for s in secs), max(s[2] for s in secs)
+    hz = max(max(s[3], s[4]) for s in secs)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    local = [[round(s[0] - cx, 2), round(s[1] - cy, 2), round(s[2] - cy, 2), round(s[3], 2), round(s[4], 2), round(s[5], 3)]
+             for s in secs]
+    return m.add(name, "Shell", (cx, cy, z), (max(1, x1 - x0), max(1, y1 - y0), max(1, 2 * hz)), sections=local, smooth=smooth, **kw)
+
+
+def lean_pos(prof, cy, h):
+    """Outline centre z for a left side panel leaning by prof.lean whose outer face passes through
+    (y_wide, hw): see Model.outline (the piece turns about its own centre)."""
+    a = -math.radians(prof.lean)
+    yl = (prof.y_wide - cy + math.sin(a) * h) / math.cos(a)
+    return prof.hw - math.cos(a) * h - math.sin(a) * yl
+
+
+def side_panel(m, name, x0, x1, prof, *, y0=None, top=None, depth=None, cuts=(), c=4.0, step=14.0, out=0.0, **kw):
+    """A pair of body side panels from x0 to x1 (x0 < x1): bottom y0 (prof.ys), top following top(x) (prof.top),
+    leaning with the body, `depth` thick inwards from the body side (`out` further out), round cut-outs as in
+    Model.outline. kw goes to both pieces (paint, part...)."""
+    y0 = prof.ys if y0 is None else y0
+    top = prof.top if top is None else top
+    xs = prof.xs(x1, x0, step)
+    c = min(c, (x1 - x0) / 4)
+    pts = [(x0 + c, y0), (x1 - c, y0), (x1, y0), (x1, y0 + c)]
+    pts += [(x1, top(x1) - c)] + [(x, top(x)) for x in xs] + [(x0, top(x0) - c)]
+    pts += [(x0, y0 + c), (x0, y0)]
+    ys_ = [q[1] for q in pts]
+    cy = (min(ys_) + max(ys_)) / 2
+    depth = depth if depth is not None else 4.0
+    zc = lean_pos(prof, cy, depth / 2) + out
+    for side, sz in (("Left", 1), ("Right", -1)):
+        m.outline(f"{side} {name}", pts, sz * (zc - depth / 2), sz * (zc + depth / 2), cuts,
+                  rot=(-sz * prof.lean, 0, 0), smooth=True, **kw)
+
+
+def arc_pts(cx, cy, r0, r1, a0, a1, n=14):
+    """A curved band (counter-clockwise): radius r0..r1 round (cx, cy) from angle a0 to a1 (degrees)."""
+    outer = [(cx + r1 * math.cos(math.radians(a0 + (a1 - a0) * k / n)), cy + r1 * math.sin(math.radians(a0 + (a1 - a0) * k / n)))
+             for k in range(n + 1)]
+    inner = [(cx + r0 * math.cos(math.radians(a1 - (a1 - a0) * k / n)), cy + r0 * math.sin(math.radians(a1 - (a1 - a0) * k / n)))
+             for k in range(n + 1)]
+    return outer + inner
+
+
+def wheel_arch(m, name, ax, R, prof, z_in, part=None, gap=3.0, lip=2.2, y_cut=None):
+    """Round wheel arch dressing on both sides: a black liner round the arch and a back wall behind the wheel
+    (fixed body), and a painted lip round the opening standing out of the panel (part of `part`, None: no lip)."""
+    cy = G + R
+    rr = R + gap
+    yc = prof.ys if y_cut is None else y_cut
+    s = max(-0.95, min(0.95, (yc - cy) / rr))
+    a0 = math.degrees(math.asin(s))
+    a1 = 180 - a0
+    zo = prof.side_z(cy + rr * 0.7)
+    # liner: covers the cut-out's walls from the inner side of the panels to just under the panel face
+    m.outline_pair(name + " Liner", arc_pts(ax, cy, rr - 0.7, rr + 0.3, a0, a1, 16), z_in, zo - 0.8, color=BLACK, node=FRAME)
+    pts = arc_pts(ax, cy, 0, rr, a0, a1, 16)[:17] + [(ax, cy + rr * s)]
+    m.outline_pair(name + " Well", pts, z_in - 0.6, z_in + 0.4, color=BLACK, node=FRAME)
+    if part and lip > 0:
+        lp = arc_pts(ax, cy, rr - 0.6, rr + lip, a0, a1, 18)
+        ys_ = [q[1] for q in lp]
+        ycen = (min(ys_) + max(ys_)) / 2
+        zc = lean_pos(prof, ycen, 0.9) + 0.9
+        for side, sz in (("Left", 1), ("Right", -1)):
+            m.outline(f"{side} {name} Lip", lp, sz * (zc - 0.9), sz * (zc + 0.9), rot=(-sz * prof.lean, 0, 0), paint=True,
+                      smooth=True, part=f"{side} {part}")
+
+
+def plan_band(m, name, pts, y0, y1, **kw):
+    """An outline drawn seen from above: pts are (x, z) in car space (any order round), pushed up from y0 to y1."""
+    xs, zs = [q[0] for q in pts], [q[1] for q in pts]
+    cx, cz = (min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2
+    local = [[round(x - cx, 2), round(z - cz, 2)] for x, z in pts]
+    return m.add(name, "Outline", (cx, (y0 + y1) / 2, cz), (max(xs) - min(xs), max(zs) - min(zs), y1 - y0), points=local,
+                 cuts=[], rot=(90, 0, 0), **kw)
+
+
+def nose_piece(m, name, prof, z0, z1, y0, y1, depth=2.0, proud=1.0, front=True, pair=True, n=None, **kw):
+    """A lamp, grille or strip on the nose (or tail) from z0 to z1 (left side, z0 < z1), following the rounded end
+    seen from above, its face `proud` out of the body and `depth` deep. pair: Left/Right copies, else one piece."""
+    sgn = 1 if front else -1
+    n = n or max(2, int(abs(z1 - z0) / 4))
+    zs = [z0 + (z1 - z0) * k / n for k in range(n + 1)]
+    outer = [(prof.end_x(z, front)[0] + sgn * proud, z) for z in zs]
+    inner = [(prof.end_x(z, front)[0] + sgn * (proud - depth), z) for z in reversed(zs)]
+    pts = outer + inner
+    if not pair:
+        return plan_band(m, name, pts, y0, y1, **kw)
+    plan_band(m, "Left " + name, pts, y0, y1, **kw)
+    plan_band(m, "Right " + name, [(x, -z) for x, z in pts], y0, y1, **kw)
+
+
+def end_shell(m, name, prof, x_in, *, front=True, y0=None, top=None, rnd=0.15, tuck=0.0, step=16.0, **kw):
+    """The body's nose (front=True) or tail as one shell from x_in to the end: full width at x_in, rounded corners
+    seen from above, top following prof.top, sides leaning with the body, the bottom tucking up by `tuck` at the end."""
+    end = prof.xf if front else prof.xr
+    r = prof.nose_r if front else prof.tail_r
+    y0 = prof.ys if y0 is None else y0
+    top = prof.top if top is None else top
+    xs = prof.xs(x_in, end - (r if front else -r), step)[:-1]
+    xs += [end - (r if front else -r) * (1 - u) for u in (0.0, 0.5, 0.8, 0.95, 1.0)]
+    secs = []
+    for x in xs:
+        f = abs(x - x_in) / max(1.0, abs(end - x_in))
+        b = y0 + tuck * f ** 3
+        t = top(x)
+        k = prof.half(x) - prof.hw
+        secs.append((x, b, t, prof.side_z(b) + k, prof.side_z(t) + k, rnd))
+    return shell(m, name, secs, **kw)
+
+
+def lid_shell(m, name, prof, x0, x1, *, rise=2.5, inset=1.5, crown=5.0, sink=8.0, rnd=1.0, end_drop=1.0, step=15.0, **kw):
+    """A crowned hood or deck lid from x0 to x1 on top of the body: follows prof.top and the rounded ends, its top
+    `crown` narrower than its bottom (rounded shoulders), `sink` deep into the body. The end nearer the car's end
+    drops by end_drop so its edge rolls over."""
+    lo, hi = min(x0, x1), max(x0, x1)
+    xs = prof.xs(lo, hi, step)
+    outer = hi if abs(hi - prof.xf) < abs(lo - prof.xr) else lo  # the end at the nose / tail
+    secs = []
+    for x in xs:
+        e = end_drop if abs(x - outer) < 1e-6 else 0.0
+        t = prof.top(x)
+        w = prof.half(x) - inset
+        secs.append((x, t - sink, t + rise - e, w - 0.6 * e, max(2.0, w - crown - e), rnd))
+    return shell(m, name, secs, paint=True, **kw)
+
+
+def bumper_shell(m, name, prof, y0, y1, *, front=True, depth=5.0, wrap=8.0, rnd=0.6, out=1.2, **kw):
+    """A wrap-round bumper: the nose (or tail) curve pushed out by `depth`, reaching `wrap` past the corner along
+    the sides, standing `out` from the body side."""
+    sgn = 1 if front else -1
+    end = prof.xf if front else prof.xr
+    r = prof.nose_r if front else prof.tail_r
+    x_start = end - sgn * (r + wrap)
+    zs = prof.side_z((y0 + y1) / 2) - prof.hw + out
+    xs = [x_start, x_start + sgn * 2.5] + [end - sgn * r * (1 - u) + sgn * depth for u in (0.0, 0.5, 0.8, 0.95, 1.0)]
+    secs = []
+    for i, x in enumerate(xs):
+        w = prof.half(x - sgn * depth) + zs - (out + 0.6 if i == 0 else 0)
+        secs.append((x, y0, y1, w, w, rnd))
+    return shell(m, name, secs, **kw)
+
+
+def belt_band(m, name, x0, x1, prof, y0, y1=None, height=2.4, part_pair=None, **kw):
+    """A body line along the side (pair): a thin band from (x0, y0) to (x1, y1) standing out of the leaning panel.
+    part_pair: the band belongs to "<side> <part_pair>"."""
+    y1 = y0 if y1 is None else y1
+    pts = [(x0, y0 - height / 2), (x1, y1 - height / 2), (x1, y1 + height / 2), (x0, y0 + height / 2)]
+    zc = lean_pos(prof, (y0 + y1) / 2, 0.6) + 0.75
+    for side, sz in (("Left", 1), ("Right", -1)):
+        k = dict(kw)
+        if part_pair:
+            k["part"] = f"{side} {part_pair}"
+        m.outline(f"{side} {name}", pts, sz * (zc - 0.6), sz * (zc + 0.6), rot=(-sz * prof.lean, 0, 0), smooth=True, **k)
+
+
+# ---- whole bodies: the shared sedan / coupe and pickup builders ----
+
+SHELL = ["Body", "Front End", "Rear End", "Roof", "Left A Pillar", "Right A Pillar", "Left B Pillar", "Right B Pillar",
+         "Left C Pillar", "Right C Pillar"]
+
+
+def sedan(name, *, L, W, axf, axr, R, tw, ys, yb, yr, xa, xrf, xrr, xc, bx, four_doors=True, rwd=True, eng_dx=-20,
+          cab_x=-10, hood_rise=2.5, deck_rise=2.0, pillar=BLACK, side_pipes=False, spoiler="trunk", body_line=None,
+          crown=5.0, glass=None, exhaust_z=32, seat_dy=18, seat_z=26, **shape):
+    """The shared sedan / coupe body, shaped: a Profile (shape: belt_rise, nose_drop, tail_drop, nose_r, nose_flat,
+    tail_r, tail_flat, lean...) gives the lower body (rounded nose and tail, leaning sides, round arches with lips,
+    rocker, body line), crowned hood and trunk lid, and a lofted greenhouse (glass: tumble, roof_arc, ws_bow,
+    rw_bow, inset, c_thick...). Drivetrain, mirrors, handles, wipers. Front and back details are each car's own.
+    Returns (model, g, d, shell, parts, prof)."""
+    m = Model(name)
+    xf, xr = L / 2, -L / 2
+    hw = W / 2
+    prof = Profile(xf=xf, xr=xr, hw=hw, ys=ys, yb=yb, xa=xa, xc=xc, **shape)
+    a0, a1 = axr + R + ARCH, axf - R - ARCH
+    if four_doors:
+        doors = [("Front Door", bx, a1), ("Rear Door", a0, bx)]
+    else:
+        doors = [("Door", bx, a1)]
+    z = lower_body(m, xf=xf, xr=xr, axf=axf, axr=axr, R=R, tw=tw, W=W, ys=ys, yb=yb, doors=doors, prof=prof,
+                   body_line=body_line)
+    shell = list(SHELL)
+    if not four_doors:  # the side behind a long coupe door, up to the rear arch
+        side_panel(m, "Quarter Skin", a0, bx, prof, depth=tw + 4, paint=True, c=2.5)
+        shell += ["Left Quarter Skin", "Right Quarter Skin"]
+    m.wheels(axf, axr, z, 2 * R, tw)
+    lid_shell(m, "Hood", prof, xa, xf - 0.8, rise=hood_rise, crown=crown)
+    lid_shell(m, "Trunk Lid", prof, xr + 0.8, xc, rise=deck_rise, crown=crown * 0.8, end_drop=deck_rise)
+    gh = greenhouse(m, xa=xa, xrf=xrf, xrr=xrr, xc=xc, yb=yb, yr=yr, Wc=W - 12, b_pillars=[bx] if four_doors else [],
+                    b_color=pillar, prof=prof, **(glass or {}))
+    xm_ = xa - 8
+    zt = prof.side_z(prof.top(xm_))
+    m.pair_at("Mirror", "Box", (xm_, prof.top(xm_) + 3.6, zt + 2.2), (9, 7, 6.4), color=BLACK if pillar == BLACK else GREY,
+              paint=pillar != BLACK)
+    s = engine_scale(ys, yb)
+    d = m.drivetrain(axf + eng_dx, ys + 2, axr, exhaust_z, cab_x, ys + seat_dy, seat_z, rwd=rwd, scale=s, x_tail=xr)
+    door_handles(m, doors, yb - 7, prof.side_z(yb - 7) - 0.3)
+    wipers(m, xa, prof.top(xa) + hood_rise, hw - 10)
+    door_parts = [f"{sd} {n}" for n, _, _ in doors for sd in ("Left", "Right")]
+    front_door = "Front Door" if four_doors else "Door"
+    xcb, zcb = xr + 14, hw - 16
+    g = dict(kind="car", axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=hw, core=hw - tw - 4,
+             roof=gh["roof"], dice=(xrf - 7, gh["under"](xrf - 7) - 0.6),
+             cb=(xcb, surface_y(m, ["Trunk Lid"], xcb, zcb) - 0.3, zcb),
+             spoiler=spoiler, trunk="Trunk Lid", side_pipes=side_pipes, doors=door_parts,
+             bolted_panels=["Left Front Fender", "Right Front Fender"])
+    parts = {"Left Mirror": f"Left {front_door}", "Right Mirror": f"Right {front_door}"}
+    return m, g, d, shell, parts, prof
+
+
+def front(m, prof, name, z0, z1, y0, y1, proud=1.0, depth=3.0, pair=True, **kw):
+    """A detail on the nose (lamps, grille...): see nose_piece."""
+    return nose_piece(m, name, prof, z0, z1, y0, y1, depth=depth, proud=proud, front=True, pair=pair, **kw)
+
+
+def back(m, prof, name, z0, z1, y0, y1, proud=1.0, depth=3.0, pair=True, **kw):
+    return nose_piece(m, name, prof, z0, z1, y0, y1, depth=depth, proud=proud, front=False, pair=pair, **kw)
+
+
+def truck_cab(m, *, prof, axf, axr, R, tw, cab_back, bed_front, xa, xrf, yr, b_pillar=None, rear_door=None, lip=3.0,
+              tumble=5.0, roof_arc=0.6, crown=6.0, hood_rise=3.0, bed_floor=None, tailgate_bottom=None):
+    """The shared pickup body, shaped: a cab on a frame with a rounded nose shell, leaning fenders, doors and bed
+    sides with round arches and lips, a crowned hood, a lofted cab greenhouse with tumblehome and a flat back
+    window, the bed (floor, front wall, frame, tailgate, rail caps). rear_door: x where a crew cab's rear door
+    starts (doors are then "Front Door" / "Rear Door", else one "Door"). Returns (wheels z, door list, greenhouse)."""
+    xf, xr, hw, ys, yb = prof.xf, prof.xr, prof.hw, prof.ys, prof.yb
+    s = tw + 4
+    a1 = axf - R - ARCH
+    m.span("Cab Floor", "Box", cab_back, axf + R + ARCH, ys, yb - 1, -(hw - s), hw - s, paint=True)
+    end_shell(m, "Front End", prof, axf + R + ARCH, front=True, tuck=2.0, rnd=0.12, paint=True)
+    side_panel(m, "Front Fender", axf - R - ARCH, axf + R + ARCH, prof, depth=s, cuts=[(axf, G + R, R + 3)], paint=True)
+    if rear_door is None:
+        doors = [("Door", cab_back + 2, a1)]
+    else:
+        doors = [("Front Door", rear_door, a1), ("Rear Door", cab_back + 2, rear_door)]
+    for n, x0, x1 in doors:
+        side_panel(m, n, x0, x1, prof, depth=s, paint=True, c=2.5)
+    side_panel(m, "Cab Corner", cab_back, cab_back + 2, prof, depth=s, paint=True, c=0.5)
+    wheel_arch(m, "Front Wheel", axf, R, prof, hw - s, part="Front Fender", lip=lip)
+    lid_shell(m, "Hood", prof, xa, xf - 0.8, rise=hood_rise, crown=crown, inset=1.0)
+    gh = greenhouse(m, xa=xa, xrf=xrf, xrr=cab_back, xc=cab_back - 1, yb=yb, yr=yr, Wc=2 * hw - 10,
+                    b_pillars=[b_pillar] if b_pillar is not None else [], prof=prof, tumble=tumble, roof_arc=roof_arc,
+                    ws_bow=0.08, inset=3.0, pillar_color=BLACK, roof_crown=4.0)
+    # the bed
+    fl = G + 56 if bed_floor is None else bed_floor
+    m.span("Bed Floor", "Box", xr + 4, bed_front, fl, fl + 4, -(hw - s), hw - s, color=DARK)
+    m.span("Frame", "Box", xr + 10, bed_front, ys, fl, -(hw - s - 6), hw - s - 6, color=BLACK)
+    m.span("Bed Front Wall", "Box", bed_front - 3, bed_front, fl + 4, yb, -(hw - s), hw - s, paint=True)
+    side_panel(m, "Bed Side", xr, bed_front, prof, depth=s, cuts=[(axr, G + R, R + 3)], paint=True, c=2.5)
+    wheel_arch(m, "Rear Wheel", axr, R, prof, hw - s, part="Bed Side", lip=lip)
+    tb = ys + 6 if tailgate_bottom is None else tailgate_bottom
+    m.span("Tailgate", "Box", xr, xr + 4, tb, yb, -(hw - s), hw - s, paint=True, edge=1.2, steps=1, smooth=True)
+    zr = prof.side_z(yb)
+    m.pair("Bed Rail Cap", "Box", xr, bed_front, yb - 0.5, yb + 2, hw - s, zr + 0.6, color=BLACK, edge=0.9, steps=1, smooth=True)
+    z = hw - s / 2
+    m.wheels(axf, axr, z, 2 * R, tw)
+    return z, doors, gh

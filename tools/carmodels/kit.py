@@ -130,8 +130,8 @@ def perf_radiator(m):
 def hood_scoop(m, g):
     h = piece(m, "Hood")
     copy_piece(m, "Hood", "Scoop Hood", part="Hood Scoop")
-    t = top(h)
     cx = h["pos"][0] - h["size"][0] * 0.05
+    t = top(h) if h["shape"] != "Shell" else surface_y(m, ["Hood"], cx, 0) - 0.4
     L = min(36, h["size"][0] * 0.42)
     m.add("Scoop", "Box", (cx, t + 3, 0), (L, 6, min(34, h["size"][2] * 0.32)), paint=True, part="Hood Scoop",
           edge=2.5, steps=2, smooth=True)
@@ -146,6 +146,9 @@ def rear_spoiler(m, g):
         t = piece(m, g["trunk"])
         y0 = top(t)
         x = t["pos"][0] - t["size"][0] / 2 + 7
+        if t["shape"] == "Shell":  # posts stand on the lid's surface, the wing level above the higher one
+            ys_ = [surface_y(m, [g["trunk"]], x, hw - 18) - 0.5, surface_y(m, [g["trunk"]], x, hw - 18 + 0) - 0.5]
+            y0 = max(ys_)
         for side, sz in (("Left", 1), ("Right", -1)):
             m.add(f"{side} Spoiler Post", "Box", (x, y0 + 4, sz * (hw - 18)), (6, 8, 3), paint=True, part="Rear Spoiler",
                   edge=1, steps=1, smooth=True)
@@ -496,6 +499,47 @@ def bolts_for(m, g, part):
     return []
 
 
+def _nearest(q, T):
+    """The point of the triangles T nearest to q."""
+    import numpy as np
+    a, b, c = T[:, 0], T[:, 1], T[:, 2]
+    n = np.cross(b - a, c - a)
+    n = n / (np.linalg.norm(n, axis=1)[:, None] + 1e-12)
+    d = np.einsum("td,td->t", q - a, n)
+    p = q - d[:, None] * n
+    ins = (np.einsum("td,td->t", np.cross(b - a, p - a), n) >= 0) & (np.einsum("td,td->t", np.cross(c - b, p - b), n) >= 0) & \
+          (np.einsum("td,td->t", np.cross(a - c, p - c), n) >= 0)
+    best = np.where(ins[:, None], p, np.inf)
+    for u, v in ((a, b), (b, c), (c, a)):
+        uv = v - u
+        t = np.clip(np.einsum("td,td->t", q - u, uv) / (np.einsum("td,td->t", uv, uv) + 1e-12), 0, 1)
+        s = u + t[:, None] * uv
+        cur = np.linalg.norm(q - np.where(np.isfinite(best), best, 1e9), axis=1)
+        use = ~ins & (np.linalg.norm(q - s, axis=1) < cur)
+        best[use] = s[use]
+    i = int(np.linalg.norm(q - best, axis=1).argmin())
+    return best[i], n[i]
+
+
+def snap_bolts(m, part, bolts, gap=0.5):
+    """Bolts placed on a part's box faces, moved onto its real surface when the part has curved or turned pieces
+    (shells, outlines, turned boxes): to the nearest surface point, `gap` out from it."""
+    import numpy as np
+    pcs = [p for p in m.pieces if part_of(p) == part and p["shape"] in ("Box", "Shell", "Outline")]
+    if not bolts or not any(p["shape"] != "Box" or any(abs(r) > 1e-6 for r in p["rot"]) for p in pcs):
+        return bolts
+    T = np.concatenate([piece_tris(p) for p in pcs])
+    out = []
+    for b in bolts:
+        q = np.array(b, float)
+        s, n = _nearest(q, T)
+        d = q - s
+        ln = float(np.linalg.norm(d))
+        dirn = d / ln if ln > 0.05 else n
+        out.append([round(float(v), 2) for v in s + gap * dirn])
+    return out
+
+
 def car_box(m):
     lo, hi = [1e9] * 3, [-1e9] * 3
     for p in m.pieces:
@@ -513,7 +557,7 @@ def add_rules(m, g):
         r = {"custom": p in CUSTOM or p in g.get("custom", ())}
         if p in PRICES:
             r["cost"] = list(PRICES[p])
-        r["bolts"] = bolts_for(m, g, p)
+        r["bolts"] = snap_bolts(m, p, bolts_for(m, g, p))
         rules[p] = r
     # mutex: one bit per swap that exists on this car
     bit = 0
