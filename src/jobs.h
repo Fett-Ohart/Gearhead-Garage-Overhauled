@@ -35,6 +35,14 @@ struct Job {
     std::vector<JobPhase> phases;
     std::vector<JobReq> start, complete;
     std::vector<std::string> images;  // pack-relative paths of the phase pictures
+    // Chapter 2 rules (not in the original's job format; story/chapter2.json, career.h). paint: the paint chart
+    // colour the car must be handed back in (-1 none); budget: the most of the player's money the job may use
+    // (0 none); reward: a title, a cash bonus, and whether this payoff may include a reward car.
+    int paint = -1;
+    float budget = 0;
+    std::string reward_title;
+    float reward_bonus = 0;
+    bool reward_car = false;
 
     std::string request() const;     // the first type-0 text
     std::vector<const JobPhase*> hints() const;

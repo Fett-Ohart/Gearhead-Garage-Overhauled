@@ -94,3 +94,79 @@ TEST(career_fees_and_gaps) {
     back = gh::Mechanic::from_json(bad);
     CHECK(back && back->random_done == 0);
 }
+
+TEST(career_story_file) {
+    gh::AssetPack pack;
+    if (!pack.open(GH_DEFAULT_ASSETS)) { std::puts("skip: no assets"); return; }
+    const auto cars = gh::list_cars(pack);
+    auto doc = nlohmann::json::parse(R"({"jobs": [
+        {"id": 101, "car": "torino", "face": "granny", "fee": 500, "difficulty": "Medium",
+         "request": "My Torino needs a new hood.", "hints": ["Body tab."], "thanks": "Lovely, dear.",
+         "start": [{"part": "Hood", "cond": -1}, {"region": "engine", "cond": 1}], "tabs": ["body"],
+         "paint": 4, "budget": 400, "reward": {"title": "Favourite", "bonus": 500}},
+        {"id": 100, "car": "Bronco", "fee": 300, "request": "Fix my Bronco.", "start": [{"part": "front left wheel"}],
+         "complete": [{"region": "rgear", "cond": 2}], "reward": {"car": true}}
+    ]})");
+    std::vector<gh::Job> out;
+    std::string err;
+    CHECK(gh::parse_story(doc, pack, cars, out, err));
+    if (out.size() != 2) { CHECK(false); return; }
+    CHECK(out[0].id == 100 && out[1].id == 101);  // sorted
+    const gh::Job& t = out[1];
+    CHECK(t.anxiety == 1 && t.fee == 500 && t.request() == "My Torino needs a new hood." && t.hints().size() == 1 && t.thanks()->text == "Lovely, dear.");
+    CHECK(t.images.size() == 2 && t.images[0] == "jobs/random/granny-s.jpg" && t.thanks()->image == 1);
+    CHECK(t.start.size() == 2 && t.start[0].type == 0 && t.start[0].condition == -1 && t.start[1].type == 1 && t.start[1].subject == 1);
+    CHECK(t.complete.size() == 1 && t.complete[0].type == 1 && t.complete[0].subject == 0 && t.complete[0].condition == 3);
+    CHECK(t.legal[0] && !t.legal[1] && t.legal[2] && !t.legal[3]);
+    CHECK(t.paint == 4 && t.budget == 400 && t.reward_title == "Favourite" && t.reward_bonus == 500 && !t.reward_car);
+    CHECK(out[0].reward_car && out[0].start[0].condition == 0 && out[0].complete[0].subject == 3 && out[0].complete[0].condition == 2);
+    CHECK(out[0].legal[1] && out[0].legal[3]);  // no tabs given: all allowed
+    // Mistakes are named.
+    auto bad = [&](const char* text, const char* want) {
+        std::vector<gh::Job> o;
+        std::string e;
+        bool ok = gh::parse_story(nlohmann::json::parse(text), pack, cars, o, e);
+        CHECK(!ok && e.find(want) != std::string::npos);
+    };
+    bad(R"({"jobs": [{"id": 100, "car": "nope", "fee": 1, "request": "x"}]})", "unknown car");
+    bad(R"({"jobs": [{"id": 100, "car": "bronco", "fee": 1, "request": "x", "start": [{"part": "Warp Drive"}]}]})", "no part Warp Drive");
+    bad(R"({"jobs": [{"id": 50, "car": "bronco", "fee": 1, "request": "x"}]})", "100 to 4999");
+    bad(R"({"jobs": [{"id": 100, "car": "bronco", "fee": 1, "request": "x", "face": "nobody"}]})", "no face");
+    bad(R"({"jobs": [{"id": 100, "car": "bronco", "request": "x"}]})", "bad story file");
+    bad(R"({"jobs": [{"id": 100, "car": "bronco", "fee": 1, "request": "x", "difficulty": "Silly"}]})", "difficulty");
+    bad(R"({"jobs": [{"id": 100, "car": "bronco", "fee": 1, "request": "x"}, {"id": 100, "car": "bronco", "fee": 1, "request": "y"}]})", "twice");
+    // The shipped file loads.
+    std::vector<gh::Job> shipped;
+    CHECK(gh::load_story(pack, cars, shipped, err) || err == "no story/chapter2.json");
+}
+
+TEST(career_story_order) {
+    std::vector<gh::CarInfo> cars = {{"a", "A", 1, 0}};
+    std::vector<gh::Job> jobs;
+    for (int id : {0, 1, 2, 100, 101, 110, 117, 125, 130, 131}) { gh::Job j; j.id = id; j.car_id = 1; jobs.push_back(j); }
+    gh::Mechanic m;
+    int gate = 0;
+    CHECK(gh::story_next(jobs, m, cars, false, false)->id == 0);
+    CHECK(gh::story_next(jobs, m, cars, true, true, &gate)->id == 0 && gate == -1);  // no December jobs before Chapter 2
+    done_range(m, 0, 2);
+    CHECK(!gh::story_next(jobs, m, cars, false, false));  // Original: Chapter 2 is skipped
+    CHECK(!gh::story_next(jobs, m, cars, true, false, &gate) && gate == 0);  // Act 1 waits for Handy
+    m.skill = 2;
+    CHECK(gh::story_next(jobs, m, cars, true, false, &gate)->id == 100 && gate == -1);
+    CHECK(gh::story_next(jobs, m, cars, true, true)->id == 130);  // December jobs first
+    m.set_job_done(130); m.set_job_done(131);
+    CHECK(gh::story_next(jobs, m, cars, true, true)->id == 100);
+    done_range(m, 100, 110);
+    CHECK(!gh::story_next(jobs, m, cars, true, false, &gate) && gate == 2);  // Act 3 waits for Expert
+    m.skill = 3;
+    CHECK(gh::story_next(jobs, m, cars, true, false)->id == 117);
+    m.set_job_done(117);
+    CHECK(!gh::story_next(jobs, m, cars, true, false, &gate) && gate == 4);
+    CHECK(std::string(gh::gate_rumour(2)).find("Old Hank") != std::string::npos && std::string(gh::gate_rumour(9)).empty());
+    m.skill = 4;
+    CHECK(gh::story_next(jobs, m, cars, true, false)->id == 125);
+    gh::Mechanic s;  // saved flags
+    s.name = "X"; s.rumour_act = 2; s.chapter2_opened = true;
+    auto back = gh::Mechanic::from_json(s.to_json());
+    CHECK(back && back->rumour_act == 2 && back->chapter2_opened);
+}

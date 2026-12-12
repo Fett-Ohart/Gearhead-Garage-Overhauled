@@ -346,7 +346,11 @@ int main(int argc, char** argv) {
             if (c.id >= 1000 && !gh::find_car(car_infos, c.id)) car_infos.push_back(std::move(c));
     };
     list_car_infos();
-    const std::vector<gh::Job> jobs = gh::load_jobs(pack);
+    std::vector<gh::Job> jobs = gh::load_jobs(pack);
+    {  // Chapter 2 (Enhanced only; career.h): numbers 100 and up, skipped in Original
+        std::string err;
+        if (!gh::load_story(pack, car_infos, jobs, err)) SDL_Log("chapter 2: %s", err.c_str());
+    }
     SDL_Log("jobs: %zu", jobs.size());
     // Random customer jobs, once the scripted ones are done: the one running, and the one being offered.
     gh::CommentBook comment_book;
@@ -1125,15 +1129,25 @@ int main(int argc, char** argv) {
                                  {"ok", "restart"}));
             return;
         }
-        const gh::Job* j = gh::next_job(jobs, *m, car_infos);
+        const bool december = [] {
+            SDL_Time t = 0;
+            SDL_DateTime dt{};
+            return SDL_GetCurrentTime(&t) && SDL_TimeToDateTime(t, &dt, true) && dt.month == 12;
+        }();
+        int gate_act = -1;
+        const gh::Job* j = gh::story_next(jobs, *m, car_infos, settings.updated(), december, &gate_act);
         if (j && settings.updated() && !gh::story_ready(*m, *j)) j = nullptr;  // Enhanced: random jobs in between
+        std::string rumour;  // Enhanced: the first random customer after an act's gate closes says who's hiring
+        if (gate_act >= 0 && m->rumour_act != gate_act) {
+            rumour = gh::gate_rumour(gate_act);
+            m->rumour_act = gate_act;
+        }
+        if (j && j->id >= gh::kChapter2First && !gh::is_december_job(j->id) && !m->chapter2_opened) {
+            m->chapter2_opened = true;
+            show(gh::Dialog::message(gh::Dialog::Style::game, gh::kChapter2Title, gh::kChapter2Note));
+        }
         if (!j) {  // the scripted jobs are all done: a random customer (0x44f98d), on a car the skill allows
             std::vector<const gh::CarInfo*> pool;
-            const bool december = [] {
-                SDL_Time t = 0;
-                SDL_DateTime dt{};
-                return SDL_GetCurrentTime(&t) && SDL_TimeToDateTime(t, &dt, true) && dt.month == 12;
-            }();
             for (const auto& ci : car_infos) {
                 if (ci.min_skill > m->skill) continue;
                 if (!settings.updated() && ci.id >= 1000) continue;  // own cars: Enhanced only
@@ -1148,6 +1162,9 @@ int main(int argc, char** argv) {
                 gh::JobTuning tune;
                 if (settings.updated()) tune = {m->skill, true, true, true};
                 job_offer = gh::make_random_job(comment_book, def, [] { return SDL_randf(); }, tune);
+                if (job_offer && !rumour.empty())
+                    for (auto& ph : job_offer->phases)
+                        if (ph.type == 0) { ph.text += " " + rumour; break; }
                 if (job_offer) j = &*job_offer;
             }
         }

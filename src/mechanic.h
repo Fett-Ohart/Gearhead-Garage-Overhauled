@@ -69,6 +69,8 @@ struct Mechanic {
     int random_done = 0;
     int random_since_story = 0;
     float story_roll = 0;
+    int rumour_act = -1;          // the last Chapter 2 act whose "who's hiring" line was told (once per act)
+    bool chapter2_opened = false; // the Chapter 2 opening note was shown
     int own_car_count() const;    // cars the mechanic owns (customers' cars left out)
     std::vector<OwnedCar*> lot_cars();  // own cars waiting in the lot (not on the workshop floor)
     std::array<uint32_t, 64> completed_jobs{};  // MECH_COMPLETEDJOBS: one bit per job number

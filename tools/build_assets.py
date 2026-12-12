@@ -94,6 +94,10 @@ def main():
     os.makedirs(os.path.join(out, 'ui'), exist_ok=True)
     shutil.copy(os.path.join(ROOT, 'data', 'ui', 'screens.json'), os.path.join(out, 'ui', 'screens.json'))
 
+    step('story')
+    os.makedirs(os.path.join(out, 'story'), exist_ok=True)
+    shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter2.json'), os.path.join(out, 'story', 'chapter2.json'))
+
     step('manifest')
     files = sorted(os.path.relpath(os.path.join(r, f), out) for r, _, fs in os.walk(out) for f in fs)
     with open(os.path.join(out, 'MANIFEST.txt'), 'w') as m:

@@ -138,6 +138,8 @@ json Mechanic::to_json() const {
     j["random_done"] = random_done;
     j["random_since_story"] = random_since_story;
     j["story_roll"] = story_roll;
+    j["rumour_act"] = rumour_act;
+    j["chapter2_opened"] = chapter2_opened;
     j["completed_jobs"] = completed_jobs;
     j["banks"] = json::array();
     for (const auto& b : banks)
@@ -174,6 +176,8 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         m.random_since_story = std::max(0, j.value("random_since_story", 0));
         m.story_roll = j.value("story_roll", 0.0f);
         if (!std::isfinite(m.story_roll)) m.story_roll = 0;
+        m.rumour_act = std::clamp(j.value("rumour_act", -1), -1, 9);
+        m.chapter2_opened = j.value("chapter2_opened", false);
         if (j.contains("completed_jobs") && j["completed_jobs"].is_array()) {
             size_t i = 0;
             for (const auto& w : j["completed_jobs"])
