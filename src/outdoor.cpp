@@ -410,7 +410,7 @@ Image banner_image(const std::string& text) {  // deep red cloth, cream letters,
     return im;
 }
 
-Image placard_image(int lot) {  // chalkboard on an easel: LOT and the number in chalk
+Image chalkboard(const std::string& top, const std::string& bottom, int top_px, int bottom_px) {
     const int w = 128, h = 128;
     Image im = blank(w, h);
     Noise smudge(16, 83);
@@ -421,10 +421,36 @@ Image placard_image(int lot) {  // chalkboard on an easel: LOT and the number in
             if (frame) put(im, i, j, 0.46f, 0.33f, 0.20f);
             else put(im, i, j, 0.13f * k, 0.16f * k, 0.14f * k);
         }
-    paint_text_soft(im, "LOT", (w - text_width("LOT", 5)) / 2, 20, 5, 0.85f, 0.85f, 0.80f);
+    while (top_px > 2 && text_width(top, top_px) > w - 24) --top_px;
+    while (bottom_px > 2 && text_width(bottom, bottom_px) > w - 24) --bottom_px;
+    if (bottom.empty()) {
+        paint_text_soft(im, top, (w - text_width(top, top_px)) / 2, (h - 7 * top_px) / 2, top_px, 0.92f, 0.90f, 0.82f);
+        return im;
+    }
+    paint_text_soft(im, top, (w - text_width(top, top_px)) / 2, 20, top_px, 0.85f, 0.85f, 0.80f);
+    paint_text_soft(im, bottom, (w - text_width(bottom, bottom_px)) / 2, 68, bottom_px, 0.92f, 0.90f, 0.82f);
+    return im;
+}
+
+Image placard_image(int lot) {  // chalkboard on an easel: LOT and the number in chalk
     std::string n = std::to_string(std::clamp(lot, 1, 999));
-    int px = n.size() > 2 ? 5 : 7;
-    paint_text_soft(im, n, (w - text_width(n, px)) / 2, 68, px, 0.92f, 0.90f, 0.82f);
+    return chalkboard("LOT", n, 5, n.size() > 2 ? 5 : 7);
+}
+
+Image paddle_image(int number) {  // a bidder's paddle: cream card, black number, round, transparent corners
+    const int n = 64;
+    Image im = blank(n, n, 0);
+    for (int j = 0; j < n; ++j)
+        for (int i = 0; i < n; ++i) {
+            const float dx = (i + 0.5f) / n - 0.5f, dy = (j + 0.5f) / n - 0.5f, r = std::sqrt(dx * dx + dy * dy);
+            if (r > 0.49f) continue;
+            if (r > 0.44f) put(im, i, j, 0.55f, 0.10f, 0.08f);
+            else put(im, i, j, 0.92f, 0.88f, 0.76f);
+        }
+    const std::string t = std::to_string(number);
+    int px = 3;
+    while (px > 1 && text_width(t, px) > n - 16) --px;
+    paint_text(im, t, (n - text_width(t, px)) / 2, (n - 7 * px) / 2, px, 0.08f, 0.08f, 0.08f);
     return im;
 }
 
@@ -463,6 +489,10 @@ Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_n
     tex.push_back(plank && plank->width > 0 ? *plank : plank_image());  // 0
     tex.push_back(banner_image("AUCTION"));                              // 1
     tex.push_back(placard_image(lot_number));                           // 2
+    tex.push_back(chalkboard("GOING", "ONCE", 5, 5));                   // 3.. the calls, in kStageCalls order
+    tex.push_back(chalkboard("GOING", "TWICE", 5, 5));
+    tex.push_back(chalkboard("SOLD!", "", 7, 0));
+    tex.push_back(chalkboard("NO", "SALE", 5, 5));
     const float y = centre.y, cx = centre.x, cz = centre.z;
 
     // The stage goes on back behind the original's (same planks, same height), wide enough for any view
@@ -519,11 +549,115 @@ Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_n
         b.box({px - w, h0 - 6, pz + 4}, {px + w, h0, pz + 10});  // ledge
         b.begin("stage:placard", 1, 1, 1, 2);
         b.quad({px - w, h0, pz + 8}, {px + w, h0, pz + 8}, {px + w, h1, pz + 8}, {px - w, h1, pz + 8}, 0, 1, 1, 0);
+        // the auctioneer's calls chalked on a board hung over it (drawn one at a time, see stage_call_node)
+        for (int k = 0; k < 4; ++k) {
+            b.begin(std::string("stage:call:") + kStageCalls[k], 1, 1, 1, 3 + k);
+            b.quad({px - w, h0, pz + 9}, {px + w, h0, pz + 9}, {px + w, h1, pz + 9}, {px - w, h1, pz + 9}, 0, 1, 1, 0);
+        }
     }
 
     Model m = b.finish("stage");
     m.textures = std::move(tex);
     return m;
+}
+
+std::vector<std::string> stage_hidden_calls(int call) {
+    std::vector<std::string> out;
+    for (int k = 0; k < 4; ++k)
+        if (k + 1 != call) out.push_back(std::string("stage:call:") + kStageCalls[k]);
+    return out;
+}
+
+Model make_bidders(const std::vector<BidderSpot>& spots, int bidders, uint32_t seed) {
+    Builder b;
+    std::vector<Image> tex;
+    Rng r{seed * 2654435761u + 17};
+    const float shirts[][3] = {{0.22f, 0.30f, 0.45f}, {0.50f, 0.16f, 0.13f}, {0.55f, 0.48f, 0.32f}, {0.30f, 0.34f, 0.20f},
+                               {0.40f, 0.40f, 0.42f}, {0.36f, 0.24f, 0.16f}, {0.18f, 0.18f, 0.20f}, {0.62f, 0.60f, 0.55f}};
+    const float hairs[][3] = {{0.20f, 0.13f, 0.08f}, {0.08f, 0.07f, 0.06f}, {0.55f, 0.53f, 0.50f}, {0.62f, 0.50f, 0.28f},
+                              {0.75f, 0.56f, 0.44f}};  // the last is a bald head
+    const float caps[][3] = {{0.55f, 0.12f, 0.10f}, {0.15f, 0.22f, 0.40f}, {0.85f, 0.82f, 0.75f}, {0.25f, 0.32f, 0.18f}};
+    const int shirt0 = int(r.next() * 8);
+    for (size_t k = 0; k < spots.size(); ++k) {
+        const BidderSpot& sp = spots[k];
+        const float s = sp.scale, cy = std::cos(sp.yaw), sy = std::sin(sp.yaw);
+        // local: x to the figure's right, y up, -z the way it faces
+        auto P = [&](float px, float py, float pz) {
+            const float lx = px * s, lz = pz * s;
+            return Vec3{sp.base.x + lx * cy - lz * sy, sp.base.y + py * s, sp.base.z + lx * sy + lz * cy};
+        };
+        auto box = [&](float x0, float y0, float z0, float x1, float y1, float z1) {
+            Vec3 q[8] = {P(x0, y0, z0), P(x1, y0, z0), P(x1, y1, z0), P(x0, y1, z0),
+                         P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)};
+            b.quad(q[0], q[1], q[2], q[3]); b.quad(q[5], q[4], q[7], q[6]);
+            b.quad(q[4], q[0], q[3], q[7]); b.quad(q[1], q[5], q[6], q[2]);
+            b.quad(q[3], q[2], q[6], q[7]); b.quad(q[4], q[5], q[1], q[0]);
+        };
+        auto ball = [&](float px, float py, float pz, float rx, float ry, float rz) {  // a low-poly ellipsoid
+            const int segs = 10, rings = 6;
+            auto at = [&](int i, int j) {
+                const float a = 6.2831853f * float(i) / segs, e = 3.1415927f * (float(j) / rings - 0.5f);
+                return P(px + rx * std::cos(e) * std::cos(a), py + ry * std::sin(e), pz + rz * std::cos(e) * std::sin(a));
+            };
+            for (int j = 0; j < rings; ++j)
+                for (int i = 0; i < segs; ++i) {
+                    const Vec3 a = at(i, j), bb = at(i + 1, j), c = at(i + 1, j + 1), d = at(i, j + 1);
+                    const Vec3 mid = (a + c) * 0.5f, ctr = P(px, py, pz);
+                    const Vec3 n = normalize(mid - ctr);
+                    b.vert(a, n, 0, 0); b.vert(c, n, 1, 1); b.vert(bb, n, 1, 0);
+                    b.vert(a, n, 0, 0); b.vert(d, n, 0, 1); b.vert(c, n, 1, 1);
+                }
+        };
+        const std::string id = "bidder:" + std::to_string(k + 1);
+        b.begin(id + ":chair", 0.24f, 0.24f, 0.26f);  // folding chair
+        box(-19, 40, -18, 19, 44, 18);
+        box(-19, 44, 16, 19, 82, 19);
+        for (float lx : {-17.0f, 15.0f})
+            for (float lz : {-16.0f, 14.0f}) box(lx, 0, lz, lx + 2, 40, lz + 2);
+        const float* sh = shirts[(shirt0 + int(k) * 3) % 8];
+        b.begin(id + ":body", sh[0], sh[1], sh[2]);
+        box(-15, 44, -9, 15, 90, 7);
+        ball(0, 92, -1, 19, 9, 8.5f);   // rounded shoulders
+        ball(-17, 78, -5, 4.5f, 18, 5); // left arm, hand in the lap
+        const float* hc = hairs[int(r.next() * 5)];
+        b.begin(id + ":neck", 0.75f, 0.56f, 0.44f);
+        b.cylinder(P(0, 97, 0), 4.5f * s, 9 * s, 8);
+        ball(-8.5f, 112, 0, 1.6f, 3, 2.2f);  // ears
+        ball(8.5f, 112, 0, 1.6f, 3, 2.2f);
+        b.begin(id + ":head", hc[0], hc[1], hc[2]);
+        ball(0, 113, 0.5f, 8.5f, 10.5f, 9.5f);
+        if (r.next() < 0.35f) {  // a cap, peak to the front
+            const float* cc = caps[int(r.next() * 4)];
+            b.begin(id + ":cap", cc[0], cc[1], cc[2]);
+            ball(0, 117, 0.5f, 9.2f, 7.5f, 10);
+            box(-7, 116, -18, 7, 117.5f, -8);
+        }
+        if (int(k) >= bidders) continue;  // only came to watch
+        b.begin(id + ":down", sh[0], sh[1], sh[2]);  // right arm in the lap, or up with the paddle
+        ball(17, 78, -5, 4.5f, 18, 5);
+        b.begin(id + ":up", sh[0], sh[1], sh[2]);
+        ball(19, 120, -1.5f, 4.5f, 27, 4.5f);
+        b.begin(id + ":up:handle", 0.42f, 0.28f, 0.16f);
+        box(18, 146, -3, 21, 162, 0);
+        tex.push_back(paddle_image(100 + int(r.next() * 899)));
+        b.begin(id + ":up:paddle", 1, 1, 1, int(tex.size()) - 1);
+        b.quad(P(9, 160, -1), P(30, 160, -1), P(30, 181, -1), P(9, 181, -1), 0, 1, 1, 0);  // the side the camera sees
+        b.quad(P(30, 160, -2), P(9, 160, -2), P(9, 181, -2), P(30, 181, -2), 0, 1, 1, 0);
+    }
+    Model m = b.finish("bidders");
+    m.textures = std::move(tex);
+    return m;
+}
+
+std::vector<std::string> bidders_hidden(int bidders, const std::vector<bool>& raised) {
+    std::vector<std::string> out;
+    for (int k = 0; k < bidders; ++k) {
+        const std::string id = "bidder:" + std::to_string(k + 1);
+        const bool up = size_t(k) < raised.size() && raised[size_t(k)];
+        if (up) out.push_back(id + ":down");
+        else for (const char* n : {":up", ":up:handle", ":up:paddle"}) out.push_back(id + n);
+    }
+    return out;
 }
 
 }  // namespace gh

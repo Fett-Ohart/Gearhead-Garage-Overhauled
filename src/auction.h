@@ -32,6 +32,7 @@ public:
     bool open() const { return open_; }
     bool player_high() const { return high_ == 0; }
     bool has_bids() const { return high_ >= 0; }
+    int high_bidder() const { return high_; }  // -1 nobody yet, 0 the player, 1.. a bidder on the floor
     float time_left() const { return time_left_; }
     float value() const { return value_; }
     int override_fee() const { return round5(float(price_) * 0.05f); }  // cancelling a sale (5%)

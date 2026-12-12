@@ -48,6 +48,17 @@ constexpr float kTurntableHeight = 7;
 constexpr float kStageFrontZ = -137;  // the original stage's front edge (scenes/auction floor)
 // Where the turntable's centre goes so its front stays on the stage: z of the car's centre, moved back if needed.
 inline float stage_centre_z(float car_z, float radius) { return std::min(car_z, kStageFrontZ - 4 - radius); }
+// The auctioneer's calls chalked on the board by the LOT placard: 0 none, 1 going once, 2 going twice, 3 sold,
+// 4 no sale. The nodes to leave out of the stage dressing for a call.
+inline constexpr const char* kStageCalls[4] = {"once", "twice", "sold", "nosale"};
+std::vector<std::string> stage_hidden_calls(int call);
+// The floor in front of the stage: bidders (the first `bidders` spots, each with a numbered paddle) and the
+// rest who came to watch, seated on folding chairs. A spot: where the chair stands, the way the figure faces
+// (yaw 0 = towards -z) and its size (1 = full grown). Nodes "bidder:<n>:...".
+struct BidderSpot { Vec3 base; float yaw = 0, scale = 0.75f; };
+Model make_bidders(const std::vector<BidderSpot>& spots, int bidders, uint32_t seed);
+// The nodes to leave out so that bidder n (raised[n-1]) has the paddle up or the arm in the lap.
+std::vector<std::string> bidders_hidden(int bidders, const std::vector<bool>& raised);
 
 }  // namespace gh
 

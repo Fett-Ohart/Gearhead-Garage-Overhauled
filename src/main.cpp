@@ -339,6 +339,12 @@ int main(int argc, char** argv) {
     gh::Model stage_model;
     std::shared_ptr<gh::GpuModel> stage_gpu, turntable_gpu;
     std::string stage_for;  // what the stage dressing was built for (car, size, lot number)
+    std::shared_ptr<gh::GpuModel> bidders_gpu;  // the floor in front of the stage
+    std::vector<std::string> stage_hide, bidders_hide;
+    float bid_raise[4] = {0, 0, 0, 0};  // seconds each floor bidder keeps the paddle up
+    int stage_call = 0;                 // the call on the board (gh::kStageCalls, 0 none)
+    Uint64 auction_hold_until = 0;      // after the hammer: the SOLD board stays up a moment before the next car
+    gh::Camera auction_home_cam;        // the stage view a new car comes up in (the crowd is placed for it)
     // Enhanced outdoor light from the player's clock (GH_CLOCK=HH:MM and GH_MONTH=N override it, for tests)
     std::shared_ptr<SDL_GPUTexture> sky_tinted;
     int sky_w_tinted = 0, sky_h_tinted = 0;
@@ -2087,8 +2093,12 @@ int main(int argc, char** argv) {
         cam.pitch = 0.08f;
         cam.zoom(2);
         cam.target.y += car.radius() * 0.3f;
+        auction_home_cam = cam;
     };
     auto auction_next = [&]() {  // a new car on the block for the mechanic to bid on
+        auction_hold_until = 0;
+        stage_call = 0;
+        for (float& t : bid_raise) t = 0;
         gh::Mechanic* m = mech();
         if (!m || !r3d.ok()) return;
         std::vector<const gh::CarInfo*> pool;
@@ -2146,15 +2156,24 @@ int main(int argc, char** argv) {
         if (profit < -1000) return "Ouch! You lost " + amount + " on this one.";
         return "You lost " + amount + " on this one.";
     };
+    // Enhanced stage: the board shows SOLD (or NO SALE) a moment, then the next car comes up.
+    auto auction_after_hammer = [&]() {
+        if (settings.auction_updated() && scene_gpu && ui.current_name() == "auction") auction_hold_until = SDL_GetTicks() + 1600;
+        else auction_next();
+    };
     // The hammer fell: settle up.
     auto auction_closed = [&]() {
         gh::Mechanic* m = mech();
         if (!m) return;
+        if (settings.auction_updated() && scene_gpu) {
+            stage_call = auction.has_bids() ? 3 : 4;
+            if (auction.has_bids()) sounds.play(SDL_rand(2) ? "sound/extra/gavel_a.wav" : "sound/extra/gavel_b.wav");
+        }
         if (auction.mode() == gh::Auction::Mode::buying) {
             if (!auction.player_high() || !car_state) {
                 auction_note = auction.has_bids() ? "The last car sold for $" + std::to_string(auction.price()) + "."
                                                   : "Nobody wanted the last car.";
-                auction_next();
+                auction_after_hammer();
                 return;
             }
             const int price = auction.price();
@@ -2180,7 +2199,7 @@ int main(int argc, char** argv) {
                 (c.in_workshop ? "Workshop." : "Car Lot.")));
             check_skill();
             auction_note.clear();
-            auction_next();
+            auction_after_hammer();
             return;
         }
         // Selling.
@@ -2206,7 +2225,7 @@ int main(int argc, char** argv) {
                                  money(price) + " for your car. " + profit_text(profit)));
         check_skill();
         auction_selling = false;
-        auction_next();  // keep the floor going: the next car comes up for the mechanic to bid on
+        auction_after_hammer();  // keep the floor going: the next car comes up for the mechanic to bid on
     };
     auto place_bid = [&]() {
         gh::Mechanic* m = mech();
@@ -3735,12 +3754,25 @@ int main(int argc, char** argv) {
             auction.tick(float(now - last_tick) / 1000.0f, rnd);
             if (auction.price() != auction_last_price) {  // someone on the floor bid
                 static const char* calls[] = {"bid1", "bid4", "bid6", "bid7", "bid8", "bid9", "bida", "bidd", "bide", "bidf"};
-                if (!auction.player_high())
+                if (!auction.player_high()) {
                     sounds.play(std::string("sound/Sound16/auction/") + calls[size_t(SDL_rand(10))] + ".wav");
+                    const int who = auction.high_bidder();
+                    if (settings.auction_updated() && scene_gpu && who >= 1 && who <= 4) {  // that bidder's paddle goes up
+                        bid_raise[who - 1] = 1.4f;
+                        sounds.play("sound/extra/bid_paddle.wav");
+                    }
+                }
                 auction_last_price = auction.price();
+            }
+            if (auction.open() && auction.has_bids()) {  // going once, going twice
+                const float left = auction.time_left() / gh::Auction::kGoing;
+                stage_call = left < 1.0f / 3 ? 2 : left < 2.0f / 3 ? 1 : 0;
             }
             if (!auction.open()) auction_closed();
         }
+        for (float& t : bid_raise) t = std::max(0.0f, t - float(now - last_tick) / 1000.0f);
+        if (auction_hold_until && ui.current_name() != "auction") auction_hold_until = 0;
+        else if (auction_hold_until && now >= auction_hold_until && !dlg.open()) auction_next();
         last_tick = now;
         SDL_Event ev;
         while (SDL_PollEvent(&ev)) {
@@ -4210,6 +4242,33 @@ int main(int argc, char** argv) {
                     stage_model = gh::make_stage_dressing(stage_centre, stage_radius, car.max.y - car.min.y, std::max(1, stage_lot), plank);
                     stage_gpu = r3d.upload(stage_model);
                     turntable_gpu = r3d.upload(gh::make_turntable(stage_radius, gh::kTurntableHeight, plank));
+                    // the crowd: heads and shoulders along the bottom of the home view, in front of the stage
+                    std::vector<gh::BidderSpot> spots;
+                    {
+                        const gh::Camera& hc = auction_home_cam;
+                        const gh::Vec3 eye = hc.eye(), f = gh::normalize(hc.target - eye);
+                        const gh::Vec3 sd = gh::normalize(gh::cross(f, {0, 1, 0})), up = gh::cross(sd, f);
+                        const float t = std::tan(hc.fov_y * 0.5f), aspect = float(v3.w) / float(std::max(1, v3.h));
+                        uint32_t h = uint32_t(stage_lot) * 747796405u + 2891336453u;
+                        auto jitter = [&]() { h = h * 1664525u + 1013904223u; return float(h >> 8) / float(1u << 24) - 0.5f; };
+                        const int total = 7;
+                        for (int k = 0; k < total; ++k) {
+                            const bool back = k < 4;  // the four bidders sit at the back, the watchers in front
+                            const int n = back ? 4 : 3, i = back ? k : k - 4;
+                            const float sx = -0.86f + 1.72f * (float(i) + 0.5f) / float(n) + jitter() * (back ? 0.16f : 0.2f);
+                            const float sy = (back ? -0.55f : -0.80f) + jitter() * 0.06f;
+                            const gh::Vec3 ray = f + sd * (sx * t * aspect) + up * (sy * t);  // per unit of depth
+                            float depth = hc.distance * (back ? 0.80f : 0.68f);
+                            if (ray.z < -1e-3f) depth = std::min(depth, (gh::kStageFrontZ + 25 - eye.z) / ray.z);
+                            if (!back) depth -= 40;
+                            const float scale = 0.66f + jitter() * 0.08f;
+                            gh::Vec3 headtop = eye + ray * depth;
+                            gh::Vec3 base{headtop.x, headtop.y - 124 * scale, headtop.z};
+                            const float dx = hc.target.x - base.x, dz = hc.target.z - base.z;
+                            spots.push_back({base, std::atan2(dx, -dz), scale});
+                        }
+                    }
+                    bidders_gpu = r3d.upload(gh::make_bidders(spots, 4, uint32_t(stage_lot)));
                     stage_for = key;
                 }
                 const gh::Mat4 spin = gh::translate(stage_centre) * gh::rotate({0, 1, 0}, stage_turn) * gh::translate(stage_centre * -1.0f);
@@ -4225,8 +4284,18 @@ int main(int argc, char** argv) {
                     items.back().ground = true;
                 }
                 if (stage_gpu) {
+                    stage_hide = gh::stage_hidden_calls(stage_call);
                     items.emplace_back();
                     items.back().model = stage_gpu;
+                    items.back().hidden_nodes = &stage_hide;
+                }
+                if (bidders_gpu) {
+                    std::vector<bool> up;
+                    for (float t : bid_raise) up.push_back(t > 0);
+                    bidders_hide = gh::bidders_hidden(4, up);
+                    items.emplace_back();
+                    items.back().model = bidders_gpu;
+                    items.back().hidden_nodes = &bidders_hide;
                 }
             }
             if (outdoor) {  // cars with wheels off stand on cinder blocks
@@ -4736,6 +4805,7 @@ int main(int argc, char** argv) {
     bay_gpu.reset();
     lotdress_gpu.reset();
     stage_gpu.reset();
+    bidders_gpu.reset();
     blocks_cache.clear();
     sky_tinted.reset();
     turntable_gpu.reset();
