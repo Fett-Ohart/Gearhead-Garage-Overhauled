@@ -3,6 +3,7 @@
 #include "mechanic.h"
 #include "painttex.h"
 #include "model.h"
+#include "decals.h"
 
 TEST(vehicle_kind_defaults_to_car) {
     gh::AssetPack p;
@@ -251,4 +252,61 @@ TEST(made_vehicle_paint_patches_do_not_overlap) {
         ++idx;
     }
     CHECK(clash == 0);
+}
+
+TEST(bike_decals_have_their_own_bookmark) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    const auto all = gh::load_decals(p);
+    int bike = 0, rewards = 0;
+    for (const auto& d : all) {
+        if (d.section == "bikes") { ++bike; CHECK(d.added && d.unlock.empty()); }
+        if (d.unlock.rfind("decal:reward_", 0) == 0) { ++rewards; CHECK(d.section == "unlocked"); }
+    }
+    if (bike == 0) return;  // an older pack without the bike decals
+    CHECK(bike >= 36);
+    CHECK(rewards == 4);
+    CHECK(gh::decal_section_index("bikes") == int(gh::decal_sections().size()) - 2);  // just before Unlocked
+}
+
+TEST(bike_sticker_stays_on_its_panel) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    if (!p.exists("cars/hd_super_glide/hd_super_glide.gltf")) return;
+    gh::Model m;
+    std::string err;
+    CHECK(gh::load_model(p, "cars/hd_super_glide/hd_super_glide.gltf", m, err, false));
+    const gh::DrawPart* tank = nullptr;
+    for (const auto& d : m.parts) if (d.paint && d.node.find("Tank") != std::string::npos) tank = &d;
+    CHECK(tank != nullptr);
+    if (!tank) return;
+    // A bike tank has 3-4x the texels per unit of a car door: stickers are drawn at 0.6 size there.
+    CHECK(gh::PaintTex::texels_per_unit(m, *tank) > 1.0f);
+    gh::PaintTex t;
+    t.fill({1, 1, 1});
+    const auto mask = t.part_mask(m, tank->node);
+    const auto fender = t.part_mask(m, "$Front Fender");
+    int covered = 0;
+    for (auto b : mask) covered += b;
+    CHECK(covered > 100);
+    // the middle of the tank's first triangle, then a sticker far bigger than the tank
+    const gh::Vertex* v = &m.vertices[tank->first];
+    const float u = (v[0].uv[0] + v[1].uv[0] + v[2].uv[0]) / 3, w = (v[0].uv[1] + v[1].uv[1] + v[2].uv[1]) / 3;
+    gh::Image big;
+    big.width = big.height = 256;
+    big.rgba.assign(size_t(256) * 256 * 4, 255);
+    int on = 0, off = 0, on_fender = 0;
+    gh::PaintTex t2;
+    t2.fill({0, 0, 0});
+    const gh::Rgb red{1, 0, 0};
+    t2.stamp(u, w, big, 1.0f, 0, false, false, &red, &mask);
+    for (size_t i = 0; i < mask.size(); ++i) {
+        const bool hit = t2.img.rgba[i * 4] > 128;
+        if (hit && mask[i]) ++on;
+        if (hit && !mask[i]) ++off;
+        if (hit && i < fender.size() && fender[i] && !mask[i]) ++on_fender;
+    }
+    CHECK(on > 100);
+    CHECK(off == 0);
+    CHECK(on_fender == 0);
 }

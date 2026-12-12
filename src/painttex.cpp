@@ -264,7 +264,29 @@ void PaintTex::weather(const Model& m, const Rgb& c, float amount, uint32_t seed
     }
 }
 
-void PaintTex::stamp(float u, float v, const Image& decal, float scale, int turns, bool flip_h, bool flip_v, const Rgb* tint) {
+float PaintTex::texels_per_unit(const Model& m, const DrawPart& part) {
+    double uv_area = 0, area = 0;
+    for (uint32_t i = part.first; i + 2 < part.first + part.count && i + 2 < m.vertices.size(); i += 3) {
+        const Vertex &a = m.vertices[i], &b = m.vertices[i + 1], &c = m.vertices[i + 2];
+        const Vec3 e1{b.pos[0] - a.pos[0], b.pos[1] - a.pos[1], b.pos[2] - a.pos[2]};
+        const Vec3 e2{c.pos[0] - a.pos[0], c.pos[1] - a.pos[1], c.pos[2] - a.pos[2]};
+        area += 0.5 * double(length(cross(e1, e2)));
+        uv_area += 0.5 * std::abs(double((b.uv[0] - a.uv[0]) * (c.uv[1] - a.uv[1]) - (c.uv[0] - a.uv[0]) * (b.uv[1] - a.uv[1])));
+    }
+    if (area <= 0 || uv_area <= 0) return 0;
+    return float(std::sqrt(uv_area / area) * kSize);
+}
+
+std::vector<uint8_t> PaintTex::part_mask(const Model& m, const std::string& node) const {
+    std::vector<uint8_t> mask(size_t(kSize) * kSize, 0);
+    float lo = 0, hi = 0;
+    for_painted_texels(m, kSize, kSize, lo, hi, [&](int x, int y, const float*, float) { mask[size_t(y) * kSize + size_t(x)] = 1; },
+                       [&](const DrawPart& p) { return p.node == node; });
+    return mask;
+}
+
+void PaintTex::stamp(float u, float v, const Image& decal, float scale, int turns, bool flip_h, bool flip_v, const Rgb* tint,
+                     const std::vector<uint8_t>* mask) {
     if (img.rgba.empty()) fill({1, 1, 1});
     if (decal.width <= 0 || decal.height <= 0 || scale <= 0) return;
     turns = ((turns % 4) + 4) % 4;
@@ -276,6 +298,9 @@ void PaintTex::stamp(float u, float v, const Image& decal, float scale, int turn
             // Position in the turned box, 0..1, then back to the decal's own pixels.
             float tx = (float(x) + 0.5f - (cx - ow / 2)) / ow, ty = (float(y) + 0.5f - (cy - oh / 2)) / oh;
             if (tx < 0 || ty < 0 || tx >= 1 || ty >= 1) continue;
+            if (mask && (x < 0 || y < 0 || x >= img.width || y >= img.height ||
+                         size_t(y) * size_t(img.width) + size_t(x) >= mask->size() || !(*mask)[size_t(y) * size_t(img.width) + size_t(x)]))
+                continue;
             float sx = tx, sy = ty;
             switch (turns) {  // undo the clockwise quarter turns
                 case 1: sx = ty; sy = 1 - tx; break;

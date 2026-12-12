@@ -768,6 +768,253 @@ def bubbly(p):
     for x, y in ((80, 12), (88, 24), (72, 6)): p.ell(x, y, 2.5)
 H('champagne_bottle', 'Champagne Bottle', bubbly)
 
+# ---- Bike decals (part bike-5): tank wings, tank scripts, pinstripes, flames, scallop outlines, made-up club
+# patches, number plates, checkers, made-up oil and plug stickers, stars, and 4 story rewards (Chapter 3).
+# All made up: no real maker's wings, names or logos. They fit cars too; they get their own "Bike" bookmark.
+BIKE = []  # (image, name, price, copies, unlock)
+def bk(name, title, w=96, h=96, price=10, copies=5, unlock=''):
+    def wrap(fn):
+        assert name not in made, name  # never reuse a picture name: it would draw over another decal
+        pen = Pen(w, h)
+        if w != h: pen.k = S * h / 100.0; pen.ox, pen.oy = 0, 0
+        fn(pen, w * 100.0 / h); pen.save(name); BIKE.append((name, title, price, copies, unlock)); return fn
+    return wrap
+def arc_text(p, cx, cy, r, text, path, size, a_mid=-90, spread=None, inside=False, fill=255):
+    # letters standing on a circle around (cx, cy); a_mid = the middle letter's angle (-90 = top, 90 = bottom)
+    f = ImageFont.truetype(path, int(size * p.k))
+    widths = [p.d.textlength(ch, font=f) / p.k for ch in text]
+    total = sum(widths); step = 1.0 if spread is None else spread
+    ang = a_mid - math.degrees(total * step / r) / 2 * (1 if not inside else -1)
+    for ch, wd in zip(text, widths):
+        half = math.degrees(wd * step / 2 / r) * (1 if not inside else -1)
+        a = ang + half; ang += 2 * half
+        tile = Image.new('L', (int(size * p.k * 1.6), int(size * p.k * 1.6)), 0); td = ImageDraw.Draw(tile)
+        bb = td.textbbox((0, 0), ch, font=f)
+        td.text(((tile.width - (bb[2] - bb[0])) / 2 - bb[0], (tile.height - (bb[3] - bb[1])) / 2 - bb[1]), ch, font=f, fill=fill)
+        tile = tile.rotate(-(a + 90) if not inside else -(a - 90), resample=Image.BICUBIC)
+        x, y = p.p(cx + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a)))
+        p.im.paste(255 if fill else 0, (int(x - tile.width / 2), int(y - tile.height / 2)), tile)
+def text_at(p, cx, cy, text, path, size, fill=255):
+    f = ImageFont.truetype(path, int(size * p.k)); bb = p.d.textbbox((0, 0), text, font=f)
+    x, y = p.p(cx, cy); p.d.text((x - (bb[2] + bb[0]) / 2, y - (bb[3] + bb[1]) / 2), text, font=f, fill=fill)
+def feather_wing(p, cx, cy, sgn, span, rows=4, drop=7):
+    for i in range(rows):
+        y = cy - 8 + i * drop; x1 = cx + sgn * (span - i * span * 0.16)
+        p.poly([(cx + sgn * 8, y), (x1, y - 6 + i * 1.5), (x1 - sgn * span * 0.1, y + drop * 0.9), (cx + sgn * 8, y + drop)])
+
+# Tank wings
+@bk('wing_classic', 'Tank Wings', 128, 64, 15, 4)
+def _(p, W):
+    for sgn in (1, -1): feather_wing(p, W / 2, 44, sgn, W / 2 - 4, 5, 9)
+    p.ell(W / 2, 46, 18); p.ell(W / 2, 46, 13, fill=0); p.ell(W / 2, 46, 9)
+@bk('wing_deco', 'Art Deco Wings', 128, 48, 15, 4)
+def _(p, W):
+    for sgn in (1, -1):
+        for i in range(4):
+            y = 18 + i * 18; x0 = W / 2 + sgn * 14; x1 = W / 2 + sgn * (W / 2 - 4 - i * 22)
+            p.poly([(x0, y), (x1, y), (x1 - sgn * 10, y + 11), (x0, y + 11)])
+    p.poly([(W / 2, 4), (W / 2 + 14, 50), (W / 2, 96), (W / 2 - 14, 50)])
+@bk('wing_heart', 'Winged Heart', 128, 64, 15, 4)
+def _(p, W):
+    for sgn in (1, -1): feather_wing(p, W / 2, 34, sgn, W / 2 - 6, 4, 10)
+    heart(p, W / 2, 46, 20)
+@bk('wing_wheel_bar', 'Wheel and Wings', 128, 64, 15, 4)
+def _(p, W):
+    for sgn in (1, -1): feather_wing(p, W / 2, 40, sgn, W / 2 - 4, 4, 9)
+    p.rect(W / 2 - 40, 70, W / 2 + 40, 80, r=4)
+    p.ell(W / 2, 44, 22); p.ell(W / 2, 44, 16, fill=0); p.ell(W / 2, 44, 5)
+    for a in range(0, 360, 30): p.line([(W / 2, 44), (W / 2 + 16 * math.cos(math.radians(a)), 44 + 16 * math.sin(math.radians(a)))], 1.6)
+@bk('wing_piston', 'Winged Piston', 128, 64, 15, 4)
+def _(p, W):
+    for sgn in (1, -1): feather_wing(p, W / 2, 40, sgn, W / 2 - 4, 4, 9)
+    p.rect(W / 2 - 13, 14, W / 2 + 13, 52, r=3)
+    for y in (20, 26): p.rect(W / 2 - 13, y, W / 2 + 13, y + 2.5, fill=0)
+    p.rect(W / 2 - 4, 52, W / 2 + 4, 84); p.ell(W / 2, 88, 9); p.ell(W / 2, 88, 4, fill=0)
+
+# Tank scripts (made-up words)
+for img, title, text in [('script_iron_horse', 'Iron Horse Script', 'Iron Horse'), ('script_free_wheeler', 'Free Wheeler Script', 'Free Wheeler'),
+                         ('script_road_hog', 'Road Hog Script', 'Road Hog'), ('script_ridge_runner', 'Ridge Runner Script', 'Ridge Runner'),
+                         ('script_born_to_ride', 'Born to Ride Script', 'Born to Ride')]:
+    def fn(p, W, text=text):
+        f = ImageFont.truetype(SERIF_BI, int(62 * p.k)); bb = p.d.textbbox((0, 0), text, font=f)
+        sc = min(1.0, (W - 8) * p.k / (bb[2] - bb[0]))
+        f = ImageFont.truetype(SERIF_BI, int(62 * p.k * sc)); bb = p.d.textbbox((0, 0), text, font=f)
+        x = (W * p.k - (bb[2] - bb[0])) / 2 - bb[0]; y = (46 * p.k - (bb[3] - bb[1]) / 2) - bb[1]
+        p.d.text((x, y), text, font=f, fill=255)
+        p.curve((W * 0.1, 84), (W * 0.35, 96), (W * 0.65, 72), (W * 0.92, 82), 3.5)  # the swash underline
+    bk(img, title, 128, 40, 12, 5)(fn)
+
+# Pinstripes
+@bk('pin_teardrop', 'Teardrop Pinstripe', 128, 64, 12, 5)
+def _(p, W):
+    pts = bezier((6, 50), (6, 8), (W * 0.6, 4), (W - 4, 40), 40) + bezier((W - 4, 40), (W * 0.6, 80), (20, 96), (6, 50), 40)
+    p.line(pts, 2.4)
+    p.curve((W - 4, 40), (W - 18, 50), (W - 26, 44), (W - 22, 36), 1.6)
+@bk('pin_spear', 'Spear Pinstripe', 128, 32, 10, 6)
+def _(p, W):
+    p.line([(2, 50), (W * 0.75, 20), (W - 2, 50), (W * 0.75, 80), (2, 50)], 4)
+    p.line([(W * 0.18, 50), (W * 0.7, 50)], 3)
+@bk('pin_fender_tip', 'Fender Tip Pinstripe', 96, 64, 10, 6)
+def _(p, W):
+    for sgn in (1, -1):
+        m = lambda x, y: (W / 2 + sgn * x, y)
+        p.curve(m(0, 10), m(10, 40), m(40, 30), m(56, 56), 3); p.curve(m(56, 56), m(64, 70), m(50, 78), m(46, 66), 1.8)
+        p.curve(m(0, 10), m(4, 60), m(20, 80), m(30, 92), 2.4)
+    p.poly([(W / 2, 0), (W / 2 + 5, 10), (W / 2, 22), (W / 2 - 5, 10)])
+@bk('pin_flourish', 'Flourish Pinstripe', 96, 48, 10, 6)
+def _(p, W):
+    for sgn in (1, -1):
+        m = lambda x, y: (W / 2 + sgn * x, y)
+        p.curve(m(4, 50), m(30, 10), m(70, 20), m(70, 50), 3); p.curve(m(70, 50), m(70, 70), m(50, 72), m(52, 58), 1.8)
+        p.curve(m(4, 50), m(30, 90), m(80, 96), m(92, 60), 2.4)
+    p.ell(W / 2, 50, 4)
+
+# Flames
+@bk('tank_flames', 'Tank Flames', 128, 64, 15, 4)
+def _(p, W):
+    for i, (y, ln) in enumerate(((22, 1.0), (44, 0.82), (66, 0.92), (86, 0.66))):
+        x1 = W * ln; t = 9 + 3 * (i % 2)
+        pts = bezier((0, y - t), (x1 * 0.4, y - t - 6), (x1 * 0.75, y - 18), (x1, y - 4), 24) + \
+              bezier((x1, y - 4), (x1 * 0.8, y + 2), (x1 * 0.5, y + t), (0, y + t), 24)
+        p.poly(pts)
+@bk('tank_licks', 'Tank Licks', 128, 48, 15, 4)
+def _(p, W):
+    p.rect(0, 70, W * 0.3, 100)
+    for i in range(7):
+        x0 = i * W / 7.5; h = 55 + 25 * math.sin(i * 1.3) ** 2
+        p.poly(bezier((x0, 100), (x0 + W * 0.02, 70), (x0 + W * 0.1, 100 - h), (x0 + W * 0.2, 100 - h - 10), 16) +
+               bezier((x0 + W * 0.2, 100 - h - 10), (x0 + W * 0.14, 100 - h + 20), (x0 + W * 0.16, 80), (x0 + W * 0.13, 100), 16))
+@bk('tank_panel', 'Tank Panel', 128, 64, 12, 5)
+def _(p, W):
+    p.blob([(8, 50), (8, 14), (W * 0.5, 6), (W * 0.9, 24), (W, 38), (W, 62), (W * 0.9, 76), (W * 0.5, 94), (8, 86), (8, 50)])
+@bk('flame_spear', 'Flame Spear', 128, 32, 12, 5)
+def _(p, W):
+    p.poly([(0, 40), (W * 0.6, 34), (W * 0.72, 10), (W * 0.8, 36), (W, 50), (W * 0.8, 64), (W * 0.72, 90), (W * 0.6, 66), (0, 60)])
+
+# Scallops
+@bk('scallop_outline', 'Scallop Outline', 128, 64, 12, 5)
+def _(p, W):
+    for y, ln, t in ((30, 0.95, 14), (66, 0.7, 11)):
+        p.line([(0, y - t), (W * ln, y), (0, y + t)], 2.8)
+@bk('scallop_triple', 'Triple Scallops', 128, 64, 12, 5)
+def _(p, W):
+    for y, ln, t in ((20, 1.0, 9), (50, 0.82, 9), (80, 0.64, 9)):
+        p.poly([(0, y - t), (W * ln, y), (0, y + t)])
+
+# Club patches (made-up clubs)
+def patch_round(top, bottom, centre):
+    def fn(p, W):
+        p.ell(50, 50, 48); p.ell(50, 50, 44, fill=0); p.ell(50, 50, 30); p.ell(50, 50, 27, fill=0)
+        arc_text(p, 50, 50, 37, top, DJ, 11, -90); arc_text(p, 50, 50, 37, bottom, DJ, 11, 90, inside=True)
+        centre(p)
+    return fn
+bk('patch_rusty_spokes', 'Rusty Spokes Patch', 100, 100)(patch_round('RUSTY SPOKES', 'MC', lambda p: (p.ell(50, 50, 18), p.ell(50, 50, 14, fill=0), p.ell(50, 50, 4), [p.line([(50, 50), (50 + 14 * math.cos(math.radians(a)), 50 + 14 * math.sin(math.radians(a)))], 1.5) for a in range(0, 360, 36)])))
+bk('patch_pine_ridge', 'Pine Ridge Riders Patch', 100, 100)(patch_round('PINE RIDGE', 'RIDERS', lambda p: (p.poly([(50, 28), (64, 54), (56, 54), (68, 70), (32, 70), (44, 54), (36, 54)]), p.rect(47, 70, 53, 76))))
+bk('patch_gravel_rats', 'Gravel Rats Patch', 100, 100)(patch_round('GRAVEL RATS', 'DIRT CLUB', lambda p: (p.ell(46, 54, 14, 9), p.ell(60, 46, 7), p.ell(56, 39, 3.5), p.ell(64, 39, 3.5), p.curve((32, 56), (24, 70), (36, 74), (40, 66), 2))))
+bk('patch_iron_saints', 'Iron Saints Patch', 100, 100)(patch_round('IRON SAINTS', 'MC', lambda p: (p.ell(50, 36, 12, 3.5), p.ell(50, 36, 9, 2, fill=0), p.poly(star_pts(50, 54, 16, 7)))))
+@bk('patch_sunday_wrenchers', 'Sunday Wrenchers Rocker', 128, 48)
+def _(p, W):
+    p.blob([(2, 96), (2, 40), (W * 0.2, 4), (W / 2, 4), (W * 0.8, 4), (W - 2, 40), (W - 2, 96)]); p.rect(2, 60, W - 2, 96)
+    p.blob([(8, 88), (8, 44), (W * 0.22, 12), (W / 2, 12), (W * 0.78, 12), (W - 8, 44), (W - 8, 88)], fill=0); p.rect(8, 60, W - 8, 88, fill=0)
+    text_at(p, W / 2, 60, 'SUNDAY WRENCHERS', DJ, 17)
+
+# Number plates (pair them with the Numbers)
+@bk('plate_oval', 'Number Plate Oval', 80, 64, 10, 6)
+def _(p, W): p.ell(W / 2, 50, W / 2 - 2, 48); p.ell(W / 2, 50, W / 2 - 8, 42, fill=0); p.ell(W / 2, 50, W / 2 - 11, 39)
+@bk('plate_square', 'Number Plate', 80, 64, 10, 6)
+def _(p, W): p.rect(2, 2, W - 2, 98, r=14); p.rect(8, 8, W - 8, 92, r=10, fill=0); p.rect(11, 11, W - 11, 89, r=8)
+@bk('plate_1', 'Number Plate 1', 80, 64, 10, 6)
+def _(p, W): p.ell(W / 2, 50, W / 2 - 2, 48); p.ell(W / 2, 50, W / 2 - 8, 42, fill=0); text_at(p, W / 2, 50, '1', OBL, 70)
+@bk('plate_99', 'Number Plate 99', 80, 64, 10, 6)
+def _(p, W): p.rect(2, 2, W - 2, 98, r=14); p.rect(8, 8, W - 8, 92, r=10, fill=0); text_at(p, W / 2, 50, '99', OBL, 64)
+
+# Checkers
+@bk('checker_band', 'Checker Band', 128, 32, 10, 6)
+def _(p, W):
+    n = int(W / 25)
+    for i in range(n):
+        for j in range(4): (i + j) % 2 == 0 and p.rect(i * W / n, j * 25, (i + 1) * W / n, (j + 1) * 25)
+@bk('checker_wedge', 'Checker Wedge', 128, 64, 12, 5)
+def _(p, W):
+    for i in range(12):
+        for j in range(8):
+            x, y = i * W / 12, j * 12.5
+            if (i + j) % 2 == 0 and y + 6 > 50 - 50 * (1 - x / W) and y + 6 < 50 + 50 * (1 - x / W): p.rect(x, y, x + W / 12, y + 12.5)
+
+# Made-up oil, plug and tyre stickers
+@bk('sticker_hot_spark', 'Hot Spark Plugs', 128, 48)
+def _(p, W):
+    p.rect(2, 2, W - 2, 98, r=10); p.rect(6, 6, W - 6, 94, r=8, fill=0)
+    p.poly([(20, 14), (8, 54), (18, 54), (12, 88), (34, 42), (24, 42), (32, 14)])
+    text_at(p, W * 0.58, 36, 'HOT SPARK', DJ, 28); text_at(p, W * 0.58, 72, 'SPARK PLUGS', DJ, 18)
+@bk('sticker_thumper_oil', 'Thumper Oil', 128, 48)
+def _(p, W):
+    p.ell(26, 50, 24); p.ell(26, 50, 19, fill=0)
+    p.blob([(26, 30), (36, 48), (36, 58), (26, 68), (16, 58), (16, 48), (26, 30)])
+    text_at(p, W * 0.62, 38, 'THUMPER', OBL, 32); text_at(p, W * 0.62, 72, 'MOTOR OIL', DJ, 18)
+@bk('sticker_gravel_grip', 'Gravel Grip Tyres', 128, 48)
+def _(p, W):
+    p.ell(24, 50, 22); p.ell(24, 50, 12, fill=0)
+    for a in range(0, 360, 30):
+        x, y = 24 + 20 * math.cos(math.radians(a)), 50 + 20 * math.sin(math.radians(a)); p.ell(x, y, 3.5, fill=0)
+    text_at(p, W * 0.62, 38, 'GRAVEL GRIP', DJ, 24); text_at(p, W * 0.62, 72, 'TYRES', DJ, 20)
+@bk('sticker_big_bore', 'Big Bore Kit', 128, 48)
+def _(p, W):
+    p.poly([(2, 2), (W - 14, 2), (W - 2, 50), (W - 14, 98), (2, 98)]); p.poly([(7, 8), (W - 18, 8), (W - 8, 50), (W - 18, 92), (7, 92)], fill=0)
+    text_at(p, W * 0.47, 50, 'BIG BORE', OBL, 44)
+
+# Stars and the rest
+@bk('star_ring', 'Star in a Ring', 96, 96)
+def _(p, W): p.ell(50, 50, 46); p.ell(50, 50, 40, fill=0); p.poly(star_pts(50, 52, 38, 15))
+@bk('star_trio', 'Three Stars', 128, 48)
+def _(p, W):
+    for i, (x, r) in enumerate(((W * 0.2, 28), (W * 0.5, 42), (W * 0.8, 28))): p.poly(star_pts(x, 54, r, r * 0.4))
+@bk('skull_pistons', 'Skull and Pistons', 96, 96, 12, 5)
+def _(p, W):
+    crossed_pistons(p)
+    p.ell(50, 44, 22, 20, fill=0); p.ell(50, 44, 19, 17); p.rect(40, 54, 60, 68, r=3)
+    for x in (42, 50, 58): p.rect(x - 1.2, 60, x + 1.2, 68, fill=0)
+    p.ell(43, 44, 5.5, 6, fill=0); p.ell(57, 44, 5.5, 6, fill=0); p.poly([(50, 50), (47, 56), (53, 56)], fill=0)
+@bk('twin_bolts', 'Twin Lightning', 96, 96)
+def _(p, W):
+    for dx in (-18, 18): p.poly([(50 + dx + 8, 2), (50 + dx - 16, 52), (50 + dx - 2, 52), (50 + dx - 10, 98), (50 + dx + 18, 40), (50 + dx + 4, 40), (50 + dx + 16, 2)])
+@bk('chopper_side', 'Chopper', 128, 64, 12, 5)
+def _(p, W):
+    for x in (22, W - 20):
+        p.ell(x, 74, 20); p.ell(x, 74, 15, fill=0); p.ell(x, 74, 3)
+    p.line([(22, 74), (52, 54), (W * 0.62, 54), (W - 20, 74)], 4); p.line([(W * 0.62, 54), (W - 34, 14), (W - 44, 4)], 4)
+    p.blob([(52, 48), (60, 34), (W * 0.55, 34), (W * 0.62, 48), (52, 48)]); p.rect(54, 52, 78, 70, r=4)
+    p.line([(30, 46), (56, 44)], 5); p.line([(W - 44, 4), (W - 52, 0)], 3)
+
+# Story rewards (Chapter 3 "Two Wheels"): stay out of the catalog until earned
+@bk('reward_two_wheels', 'Two Wheels', 100, 100, 10, 5, 'decal:reward_two_wheels')
+def _(p, W):
+    p.ell(50, 50, 48); p.ell(50, 50, 43, fill=0)
+    for x in (30, 70): p.ell(x, 58, 15); p.ell(x, 58, 11, fill=0); p.ell(x, 58, 2.5)
+    p.line([(30, 58), (46, 44), (62, 44), (70, 58)], 3); p.line([(62, 44), (66, 32)], 3)
+    arc_text(p, 50, 50, 36, 'TWO WHEELS', DJ, 11, -90)
+@bk('reward_track_day', 'Track Day Winner', 100, 100, 10, 5, 'decal:reward_track_day')
+def _(p, W):
+    for i in range(5):
+        for j in range(3): (i + j) % 2 == 0 and p.rect(18 + i * 8, 10 + j * 8, 26 + i * 8, 18 + j * 8)
+    p.rect(14, 10, 17, 64)
+    p.poly([(30, 50), (70, 50), (64, 74), (36, 74)]); p.rect(44, 74, 56, 84); p.rect(34, 84, 66, 92, r=2)
+    for sgn in (1, -1): p.arc(50 + sgn * 22, 58, 8, 90 if sgn > 0 else 270, 270 if sgn > 0 else 90, 3)
+    text_at(p, 50, 61, '1', DJ, 18, fill=0)
+@bk('reward_sidecar', 'Sidecar Sweethearts', 100, 100, 10, 5, 'decal:reward_sidecar')
+def _(p, W):
+    heart(p, 50, 44, 40); heart(p, 50, 44, 34, fill=0)
+    for x in (32, 66): p.ell(x, 62, 9); p.ell(x, 62, 6, fill=0)
+    p.line([(32, 62), (44, 50), (56, 50), (66, 62)], 2.5); p.blob([(54, 46), (60, 34), (78, 36), (80, 52), (54, 46)])
+@bk('reward_legend', 'Two-Wheel Legend', 100, 100, 10, 5, 'decal:reward_legend')
+def _(p, W):
+    for sgn in (1, -1):
+        for i in range(7):
+            a = math.radians(110 + i * 22) if sgn < 0 else math.radians(70 - i * 22)
+            x, y = 50 + 40 * math.cos(a), 54 + 40 * math.sin(a)
+            p.ell(x, y, 5, 9)
+    p.poly(star_pts(50, 46, 22, 9)); p.rect(26, 72, 74, 84, r=3); text_at(p, 50, 78, 'LEGEND', DJ, 10, fill=0)
+
 # The pack: id, name, price, copies, unlock key ("" = on sale from the start).
 PACK = [
     ('pinstripe_scroll', 'Pinstripe Scroll', 15, 4, ''),
@@ -783,10 +1030,11 @@ PACK = [
     ('dice', 'Lucky Dice', 10, 5, 'decal:dice'),
     ('horseshoe', 'Horseshoe', 10, 5, 'decal:horseshoe'),
 ] + [(img, name, 10, 5, '') for img, name, section in EMBLEMS] + [
-    (img, name, 15 if sec == 'flags' else 10, 10 if sec == 'flags' else 5, '') for img, name, sec, rc in EXTRA2]
+    (img, name, 15 if sec == 'flags' else 10, 10 if sec == 'flags' else 5, '') for img, name, sec, rc in EXTRA2] + BIKE
 RECOLOUR = {img: rc for img, name, sec, rc in EXTRA2}
 SECTION = {img: ('flags' if sec == 'shapes' else sec) for img, name, sec, rc in EXTRA2}
 SECTION.update({img: sec for img, name, sec in EMBLEMS})
+SECTION.update({img: 'bikes' for img, *_ in BIKE})
 def section_of(img, unlock):
     if unlock: return 'unlocked'
     if img.startswith('speedway_'): return 'numbers'

@@ -1356,7 +1356,10 @@ int main(int argc, char** argv) {
     };
     auto decal_spreads = [&]() { sale_refresh(); return std::max(1, int((decal_sale.size() + 2 * gh::Catalog::kRowsPerPage - 1) / (2 * gh::Catalog::kRowsPerPage))); };
     // Enhanced: section bookmarks hanging from the bottom of the decal pages.
-    auto bookmark_rect = [&](int i) { return SDL_FRect{41 + float(i) * 62, 451, 60, 20}; };
+    auto bookmark_rect = [&](int i) {  // the decal sections' bookmarks share the width under the book
+        const float step = 558.0f / float(gh::decal_sections().size());
+        return SDL_FRect{41 + float(i) * step, 451, step - 2, 20};
+    };
     auto decal_at = [&](float x, float y) -> const gh::DecalDef* {
         sale_refresh();
         for (int sl = 0; sl < 2 * gh::Catalog::kRowsPerPage; ++sl) {
@@ -2782,8 +2785,11 @@ int main(int argc, char** argv) {
         if (hit < 0 || !car.parts[size_t(hit)].paint) return true;  // only painted panels take a sticker
         static const float scale[5] = {0.5f, 0.75f, 1.0f, 1.0f, 1.0f};
         gh::Rgb tint{car_paint[0], car_paint[1], car_paint[2]};
-        paint_tex.stamp(uv[0], uv[1], *img, scale[std::clamp(brush, 0, 4)], decal_turns, decal_flip_h, decal_flip_v,
-                        d->recolor ? &tint : nullptr);
+        // Bikes: smaller stickers (a tank is a third of a door) that stay on the panel they were put on.
+        const bool bike = is_bike();
+        const std::vector<uint8_t> mask = bike ? paint_tex.part_mask(car, car.parts[size_t(hit)].node) : std::vector<uint8_t>();
+        paint_tex.stamp(uv[0], uv[1], *img, scale[std::clamp(brush, 0, 4)] * (bike ? 0.6f : 1.0f), decal_turns, decal_flip_h,
+                        decal_flip_v, d->recolor ? &tint : nullptr, bike ? &mask : nullptr);
         paint_refresh();
         gh::use_decal(m->decals, decal_pick);
         gh::add_stat(*m, "decal:" + std::to_string(decal_pick));
