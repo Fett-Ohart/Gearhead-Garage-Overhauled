@@ -802,26 +802,43 @@ int main(int argc, char** argv) {
         std::error_code ec;
         for (const auto& e : std::filesystem::directory_iterator(gh::u8path(custom_root) / "cars", ec))
             taken.push_back(gh::u8str(e.path().filename()));
-        const int id = gh::free_custom_id(editor.cars());
-        // Made before (and still there): made again in place, keeping what the car editor set up.
-        const std::string& was = modeler.doc.car_folder;
-        const bool again = !was.empty() && custom_pack.exists("cars/" + was + "/car.json");
-        const std::string folder = again ? was : gh::custom_folder_name(modeler.doc.name, taken);
-        std::string err;
         if (!official_stats) official_stats = gh::official_stats(pack);
-        if (!gh::write_model_car(modeler.doc, custom_root, folder, id, err, &*official_stats, &modeler_report)) {
-            modeler.status = "Couldn't make the car: " + err;
-            return false;
+        // One car, or one per trim (each made again in place when it was made before).
+        const int trims = int(modeler.doc.trims.size());
+        bool remember = false;
+        std::vector<gh::EditorCar> cars = editor.cars();
+        std::string made_names;
+        for (int t = trims ? 0 : -1; t < trims; ++t) {
+            const gh::ModelDoc d = gh::doc_for_trim(modeler.doc, t);
+            const int id = gh::free_custom_id(cars);
+            // Made before (and still there): made again in place, keeping what the car editor set up.
+            const std::string& was = d.car_folder;
+            const bool again = !was.empty() && custom_pack.exists("cars/" + was + "/car.json");
+            const std::string folder = again ? was : gh::custom_folder_name(d.name, taken);
+            std::string err, report;
+            if (!gh::write_model_car(d, custom_root, folder, id, err, &*official_stats, &report)) {
+                modeler.status = "Couldn't make the car: " + err;
+                return false;
+            }
+            SDL_Log("modeler: %s car %s: %s", again ? "remade" : "made", folder.c_str(), report.c_str());
+            taken.push_back(folder);
+            gh::EditorCar ec;
+            ec.id = id;
+            ec.folder = folder;
+            ec.custom = true;
+            cars.push_back(ec);  // its id is taken now
+            if (!again) {  // remember the car with the model
+                if (t < 0) modeler.doc.car_folder = folder;
+                else modeler.doc.trim_cars[size_t(t)] = folder;
+                remember = true;
+            }
+            if (t < 0 || t == std::max(modeler.doc.trim, 0)) { modeler_made_car = folder; modeler_report = report; }
+            if (t >= 0) made_names += (made_names.empty() ? "" : ", ") + modeler.doc.trims[size_t(t)];
         }
-        SDL_Log("modeler: %s", modeler_report.c_str());
-        if (!again) {  // remember the car with the model
-            modeler.doc.car_folder = folder;
-            modeler_save();
-        }
+        if (trims) modeler_report = std::to_string(trims) + " cars made (" + made_names + "). " + modeler_report;
+        if (remember) modeler_save();
         custom_pack.open(custom_root);
-        modeler_made_car = folder;
         sounds.play("sound/Sound16/klunk/klunk13.wav");
-        SDL_Log("modeler: %s car %s", again ? "remade" : "made", folder.c_str());
         return true;
     };
     auto editor_enter = [&]() {

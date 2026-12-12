@@ -737,3 +737,61 @@ TEST(modeler_price_and_bolt_suggestions) {
     CHECK(bolted >= 4);  // the wheels at least (many official parts have no bolts of their own)
     std::filesystem::remove_all(dir);
 }
+
+TEST(modeler_trims) {
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    const size_t all = mc.doc.pieces.size();
+    mc.add_trim();  // "Trim 1", shown, its name typed next
+    CHECK(mc.doc.trims.size() == 1 && mc.doc.trim == 0 && mc.typing());
+    mc.type("Regular");
+    mc.commit_typing();
+    CHECK(mc.doc.trims[0] == "Regular");
+    // a police version: the regular one plus a light bar
+    mc.add_trim();
+    mc.type("Police");
+    mc.commit_typing();
+    CHECK(mc.doc.trim == 1 && mc.doc.trims[1] == "Police");
+    mc.add(gh::Shape::box);
+    mc.set_name("Light Bar");
+    mc.select(int(mc.doc.pieces.size()) - 1);
+    mc.doc.trim = 0;  // in the regular one it doesn't belong
+    mc.set_in_trim(false);
+    CHECK(!gh::in_trim(mc.doc.pieces.back(), mc.doc, 0) && gh::in_trim(mc.doc.pieces.back(), mc.doc, 1));
+    CHECK(gh::doc_for_trim(mc.doc, 0).pieces.size() == all && gh::doc_for_trim(mc.doc, 1).pieces.size() == all + 1);
+    CHECK(gh::doc_for_trim(mc.doc, 1).name == mc.doc.name + " Police");
+    // the regular one shows without it
+    const gh::Model shown = gh::build_model(mc.doc, false);
+    bool bar = false;
+    for (const auto& p : shown.parts) bar |= p.node == "$Light Bar";
+    CHECK(!bar);
+    // renaming a trim follows into the pieces; the file keeps it all
+    mc.doc.trim = 1;
+    mc.rename_trim("Cop");
+    CHECK(mc.doc.pieces.back().only == std::vector<std::string>{"Cop"});
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err));
+    CHECK(back.trims == mc.doc.trims && back.pieces.back().only == mc.doc.pieces.back().only && back.trim_cars.size() == 2);
+    // each trim makes its own car
+    const auto dir = std::filesystem::temp_directory_path() / "gh_trims";
+    std::filesystem::remove_all(dir);
+    for (int t = 0; t < 2; ++t) {
+        gh::ModelDoc d = gh::doc_for_trim(mc.doc, t);
+        CHECK(gh::write_model_car(d, gh::u8str(dir), t ? "cop" : "regular", 1010 + t, err));
+    }
+    gh::AssetPack made;
+    made.open(gh::u8str(dir));
+    gh::CarDef reg, cop;
+    CHECK(gh::load_cardef(made, "regular", reg, err) && gh::load_cardef(made, "cop", cop, err));
+    CHECK(cop.parts.size() == reg.parts.size() + 1);
+    std::filesystem::remove_all(dir);
+    // taking the trim away puts the piece in every trim that's left; next_trim cycles back to every piece
+    mc.remove_trim();
+    CHECK(mc.doc.trims.size() == 1 && mc.doc.pieces.back().only.empty() && mc.doc.trim == -1);
+    mc.next_trim();
+    CHECK(mc.doc.trim == 0);
+    mc.next_trim();
+    CHECK(mc.doc.trim == -1);
+    CHECK(mc.undo() && mc.doc.trims.size() == 2);
+}

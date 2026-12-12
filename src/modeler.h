@@ -56,6 +56,7 @@ struct MPiece {
     bool hidden = false;                 // left out of the car (new pieces took its place); still lends its look
     bool spare = false;                  // an alternative copy (open hood, opened door, photo model): shown when chosen
     int detail = 0;                      // 0-3: each step splits every triangle in 4, bent to the smooth surface
+    std::vector<std::string> only;       // the trims this piece is in (empty: all of them)
 };
 void fit_shell_size(MPiece& p);
 void stretch_shell(MPiece& p, int axis, float new_size);
@@ -85,7 +86,14 @@ struct ModelDoc {
     std::string source_car;
     std::vector<std::string> texture_files;
     std::shared_ptr<const std::vector<Image>> images;
+    // Trims: versions of the car from one model (regular, police, taxi...). Each becomes its own car on MAKE CAR.
+    std::vector<std::string> trims;
+    std::vector<std::string> trim_cars;  // the car each trim made last (same order as trims)
+    int trim = -1;                       // the trim shown (-1: every piece)
 };
+bool in_trim(const MPiece& p, const ModelDoc& doc, int trim);  // trim -1: always
+// The model as one trim's car: only its pieces, named "<model> <trim>", made into that trim's car.
+ModelDoc doc_for_trim(const ModelDoc& doc, int trim);
 
 // An official car as pieces to remodel: one mesh piece per part of its model, with its own pictures.
 bool model_from_car(const AssetPack& pack, const std::string& folder, ModelDoc& out, std::string& error, bool upscaled);
@@ -180,6 +188,11 @@ public:
     void set_edge(float radius);  // boxes only; kept under half the smallest side
     void set_detail(int level);   // original pieces: 0-3
     void set_hidden(bool on);     // original pieces: left out of the car
+    void add_trim();              // a new trim with every piece the shown one has, then shown (its name typed next)
+    void remove_trim();           // the shown one
+    void next_trim();             // shows the next trim (after the last: every piece)
+    void rename_trim(const std::string& name);
+    void set_in_trim(bool on);    // the chosen piece in the shown trim or not
     void add_ready(int index);           // one of ready_parts()
     // Your own ready parts: <parts_dir>/<name>.json, model files holding just those pieces.
     std::string parts_dir;
@@ -239,7 +252,7 @@ public:
     static const std::vector<std::array<float, 3>>& palette();
 
 private:
-    enum class Field { none, model_name, piece_name, number, part_name };
+    enum class Field { none, model_name, piece_name, number, part_name, trim_name };
     int num_row_ = 0, num_axis_ = 0;
     void sync_partner(int i);   // copies piece i, mirrored, onto its other-side piece when Link Sides is on
     void snap_piece(int i, int axis);

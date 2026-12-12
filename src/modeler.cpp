@@ -986,6 +986,7 @@ Model build_model(const ModelDoc& doc, bool ground, const Image* side, const Ima
     for (const auto& p : doc.pieces) if (p.shape == Shape::mesh) mesh_nodes.insert(piece_node(p));
     for (size_t i = 0; i < doc.pieces.size(); ++i) {
         const MPiece& p = doc.pieces[i];
+        if (!in_trim(p, doc, doc.trim)) continue;
         if (p.shape == Shape::mesh) {
             if (p.hidden && int(i) != show) continue;
             if (p.spare && int(i) != show) continue;
@@ -1122,6 +1123,25 @@ ImportedModel to_imported(const ModelDoc& doc) {
     return im;
 }
 
+bool in_trim(const MPiece& p, const ModelDoc& doc, int trim) {
+    if (trim < 0 || trim >= int(doc.trims.size()) || p.only.empty()) return true;
+    return std::find(p.only.begin(), p.only.end(), doc.trims[size_t(trim)]) != p.only.end();
+}
+
+ModelDoc doc_for_trim(const ModelDoc& doc, int trim) {
+    ModelDoc d = doc;
+    if (trim < 0 || trim >= int(doc.trims.size())) return d;
+    d.pieces.clear();
+    for (const auto& p : doc.pieces)
+        if (in_trim(p, doc, trim)) { d.pieces.push_back(p); d.pieces.back().only.clear(); }
+    d.name = doc.name + " " + doc.trims[size_t(trim)];
+    d.car_folder = trim < int(doc.trim_cars.size()) ? doc.trim_cars[size_t(trim)] : std::string();
+    d.trims.clear();
+    d.trim_cars.clear();
+    d.trim = -1;
+    return d;
+}
+
 nlohmann::json model_to_json(const ModelDoc& doc) {
     nlohmann::json pieces = nlohmann::json::array();
     for (const auto& p : doc.pieces) {
@@ -1131,6 +1151,7 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
                           {"paint", p.paint}, {"finish", p.finish}, {"special", p.special}, {"part", p.part}, {"smooth", p.smooth},
                           {"edge", p.edge}, {"points", p.points}, {"cuts", p.cuts}, {"sections", p.sections}};
         if (!p.node.empty()) e["node"] = p.node;
+        if (!p.only.empty()) e["only"] = p.only;
         if (p.shape == Shape::mesh) {
             std::vector<float> pos, nrm, uv;
             for (const auto& v : p.mesh) {
@@ -1152,6 +1173,7 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
     nlohmann::json j = {{"format", 1}, {"name", doc.name}, {"pieces", pieces}, {"car", doc.car_folder},
             {"blueprint_side", doc.blueprint_side}, {"blueprint_top", doc.blueprint_top}, {"link_sides", doc.link_sides}};
     if (!doc.source_car.empty()) { j["remodel"] = doc.source_car; j["textures"] = doc.texture_files; }
+    if (!doc.trims.empty()) { j["trims"] = doc.trims; j["trim_cars"] = doc.trim_cars; j["trim"] = doc.trim; }
     return j;
 }
 
@@ -1172,6 +1194,14 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
     };
     for (std::string* f : {&d.car_folder, &d.blueprint_side, &d.blueprint_top, &d.source_car}) plain(*f);
     for (auto& f : d.texture_files) plain(f);
+    if (j.contains("trims") && j["trims"].is_array())
+        for (const auto& t : j["trims"])
+            if (t.is_string() && !t.get<std::string>().empty() && d.trims.size() < 16) d.trims.push_back(t.get<std::string>().substr(0, 24));
+    if (j.contains("trim_cars") && j["trim_cars"].is_array())
+        for (const auto& t : j["trim_cars"]) d.trim_cars.push_back(t.is_string() ? t.get<std::string>() : std::string());
+    d.trim_cars.resize(d.trims.size());
+    for (auto& f : d.trim_cars) plain(f);
+    d.trim = std::clamp(j.value("trim", -1), -1, int(d.trims.size()) - 1);
     auto vec = [](const nlohmann::json& a, Vec3 def) {
         if (!a.is_array() || a.size() != 3 || !a[0].is_number() || !a[1].is_number() || !a[2].is_number()) return def;
         return Vec3{a[0].get<float>(), a[1].get<float>(), a[2].get<float>()};
@@ -1195,6 +1225,9 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
         const float least = p.shape == Shape::mesh ? 0.01f : 1.0f;  // original pieces can be flat
         p.size = {std::clamp(p.size.x, least, 2000.0f), std::clamp(p.size.y, least, 2000.0f), std::clamp(p.size.z, least, 2000.0f)};
         if (e.contains("node") && e["node"].is_string()) p.node = e["node"].get<std::string>().substr(0, 40);
+        if (e.contains("only") && e["only"].is_array())
+            for (const auto& t : e["only"])
+                if (t.is_string() && std::find(d.trims.begin(), d.trims.end(), t.get<std::string>()) != d.trims.end()) p.only.push_back(t.get<std::string>());
         if (p.shape == Shape::mesh) {
             const auto& m = e.value("mesh", nlohmann::json::object());
             auto floats = [&](const char* k) {
@@ -1902,6 +1935,78 @@ void ModelCreator::set_hidden(bool on) {
     doc.pieces[size_t(selected)].hidden = on;
     done();
 }
+void ModelCreator::add_trim() {
+    if (doc.trims.size() >= 16) return;
+    begin_edit();
+    std::string name;
+    for (int n = int(doc.trims.size()) + 1;; ++n) {
+        name = "Trim " + std::to_string(n);
+        if (std::find(doc.trims.begin(), doc.trims.end(), name) == doc.trims.end()) break;
+    }
+    const int from = doc.trim;
+    for (auto& p : doc.pieces) {  // the new trim starts as a copy of the shown one
+        if (from < 0) { if (!p.only.empty()) p.only.push_back(name); continue; }
+        if (in_trim(p, doc, from)) { if (!p.only.empty()) p.only.push_back(name); }
+        else if (p.only.empty()) {  // in every other trim, not the new one
+            p.only = doc.trims;
+        }
+    }
+    doc.trims.push_back(name);
+    doc.trim_cars.resize(doc.trims.size());
+    doc.trim = int(doc.trims.size()) - 1;
+    field_ = Field::trim_name;
+    buffer_ = name;
+    fresh_ = true;
+    done();
+}
+void ModelCreator::remove_trim() {
+    if (doc.trim < 0 || doc.trim >= int(doc.trims.size())) return;
+    begin_edit();
+    const std::string name = doc.trims[size_t(doc.trim)];
+    doc.trims.erase(doc.trims.begin() + doc.trim);
+    doc.trim_cars.resize(doc.trims.size() + 1);
+    doc.trim_cars.erase(doc.trim_cars.begin() + doc.trim);
+    for (auto& p : doc.pieces) {
+        if (p.only.empty()) continue;
+        p.only.erase(std::remove(p.only.begin(), p.only.end(), name), p.only.end());
+        if (p.only.empty() || p.only.size() == doc.trims.size()) p.only.clear();  // in none left, or in all: every trim
+    }
+    doc.trim = -1;
+    done();
+}
+void ModelCreator::next_trim() {
+    if (doc.trims.empty()) return;
+    doc.trim = doc.trim + 1 >= int(doc.trims.size()) ? -1 : doc.trim + 1;
+    ++version_;
+}
+void ModelCreator::rename_trim(const std::string& name) {
+    if (doc.trim < 0 || doc.trim >= int(doc.trims.size()) || name.empty()) return;
+    const std::string old = doc.trims[size_t(doc.trim)];
+    if (name == old) return;
+    if (std::find(doc.trims.begin(), doc.trims.end(), name) != doc.trims.end()) { status = "There is a trim called " + name + "."; return; }
+    begin_edit();
+    doc.trims[size_t(doc.trim)] = name.substr(0, 24);
+    for (auto& p : doc.pieces)
+        for (auto& t : p.only) if (t == old) t = doc.trims[size_t(doc.trim)];
+    done();
+}
+void ModelCreator::set_in_trim(bool on) {
+    if (selected < 0 || selected >= int(doc.pieces.size()) || doc.trim < 0 || doc.trim >= int(doc.trims.size())) return;
+    MPiece& p = doc.pieces[size_t(selected)];
+    if (in_trim(p, doc, doc.trim) == on) return;
+    begin_edit();
+    const std::string& t = doc.trims[size_t(doc.trim)];
+    if (on) {
+        p.only.push_back(t);
+        if (p.only.size() == doc.trims.size()) p.only.clear();
+    } else {
+        if (p.only.empty()) p.only = doc.trims;
+        p.only.erase(std::remove(p.only.begin(), p.only.end(), t), p.only.end());
+    }
+    const int partner = doc.link_sides ? partner_of(selected) : -1;  // the other side's piece goes along
+    if (partner >= 0) doc.pieces[size_t(partner)].only = p.only;
+    done();
+}
 void ModelCreator::set_edge(float radius) {
     GH_PIECE;
     begin_edit();
@@ -2129,7 +2234,11 @@ std::vector<ModelCreator::Hot> ModelCreator::hots() const {
     std::vector<Hot> h;
     const int x = kInfo.x + 6, y = kInfo.y + 5;
     auto row = [&](int r) { return y + r * kRowStep; };
-    h.push_back({{x + 40, row(0), 200, 16}, "model_name"});
+    h.push_back({{x + 40, row(0), 150, 16}, "model_name"});
+    h.push_back({{x + 228, row(0), 82, 16}, "trim"});
+    h.push_back({{x + 314, row(0), 14, 16}, "trim+"});
+    h.push_back({{x + 330, row(0), 14, 16}, "trim-"});
+    if (selected >= 0) h.push_back({{x + 370, row(0), 16, 16}, "intrim"});
     // Shape buttons in rows of three, then the piece's own actions under a label, then the tools.
     for (const auto& b : kShapeButtons) {
         const int r = b.slot / 3;
@@ -2168,6 +2277,11 @@ bool ModelCreator::click(float px, float py) {
         const std::string& id = hot.id;
         const bool fine = (SDL_GetModState() & SDL_KMOD_SHIFT) != 0;
         if (id == "model_name") { field_ = Field::model_name; buffer_ = doc.name; fresh_ = true; }
+        else if (id == "trim" && fine && doc.trim >= 0) { field_ = Field::trim_name; buffer_ = doc.trims[size_t(doc.trim)]; fresh_ = true; }
+        else if (id == "trim") next_trim();
+        else if (id == "trim+") add_trim();
+        else if (id == "trim-") remove_trim();
+        else if (id == "intrim" && selected >= 0) set_in_trim(!in_trim(doc.pieces[size_t(selected)], doc, doc.trim));
         else if (id == "piece_name" && selected >= 0) { field_ = Field::piece_name; buffer_ = doc.pieces[size_t(selected)].name; fresh_ = true; }
         else if (id == "part_name" && selected >= 0) { field_ = Field::part_name; buffer_ = doc.pieces[size_t(selected)].part; fresh_ = true; }
         else if (id == "add:box") add(Shape::box);
@@ -2295,6 +2409,7 @@ void ModelCreator::commit_typing() {
         const float v = std::strtof(text.c_str(), &end);
         if (!text.empty() && end && *end == 0) set_value(num_row_, num_axis_, v);
     } else if (f == Field::part_name) set_part(text);
+    else if (f == Field::trim_name) rename_trim(text);
     else set_name(text);
 }
 
@@ -2349,7 +2464,8 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
             if (n >= 1000) tris_text_ = std::to_string(n / 1000) + "," + std::string(3 - std::to_string(n % 1000).size(), '0') + std::to_string(n % 1000) + " triangles";
         }
     }
-    lt.draw(d, size_text_, float(l.x + l.w - 6 - lt.width(size_text_)), float(l.y + (kHeaderH - lt.height()) / 2));
+    const std::string& head = tris_text_.empty() ? size_text_ : tris_text_;  // remodels: the triangle count to stay within
+    lt.draw(d, head, float(l.x + l.w - 6 - lt.width(head)), float(l.y + (kHeaderH - lt.height()) / 2));
     const float top = float(l.y + kHeaderH + 2);
     for (int r = 0; r < rows_shown() && scroll + r < int(doc.pieces.size()); ++r) {
         const int i = scroll + r;
@@ -2359,6 +2475,8 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
         lt.draw(d, std::string(1, p.region == 1 ? 'E' : p.region == 3 ? 'R' : 'B'), float(l.x + 5), y + 2);
         lt.draw(d, lt.fit(p.name, l.w - 70), float(l.x + 18), y + 2);
         lt.draw(d, shape_name(p.shape), float(l.x + l.w - 46), y + 2);
+        if (!in_trim(p, doc, doc.trim))  // not in the shown trim: crossed out
+            d.fill_rect({float(l.x + 16), y + float(kRowH) / 2, float(std::min(lt.width(lt.fit(p.name, l.w - 70)), l.w - 70) + 4), 1}, kInk);
     }
     if (int(doc.pieces.size()) > rows_shown()) {
         float track = float(l.h - kHeaderH - 4);
@@ -2413,7 +2531,15 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
     };
     label("Model", 0, 0);
     box("model_name", field_ == Field::model_name ? buffer_ : doc.name, field_ == Field::model_name);
-    if (!tris_text_.empty()) label(tris_text_, 250, 0);
+    label("Trim", 196, 0);
+    box("trim", field_ == Field::trim_name ? buffer_ : doc.trim >= 0 ? doc.trims[size_t(doc.trim)] : std::string(doc.trims.empty() ? "One" : "All"),
+        field_ == Field::trim_name);
+    button("trim+", "+");
+    button("trim-", "-", false, doc.trim < 0);
+    if (selected >= 0) {
+        label("In", 352, 0);
+        button("intrim", in_trim(doc.pieces[size_t(selected)], doc, doc.trim) ? "X" : "", false, doc.trim < 0);
+    }
     if (selected >= 0) {
         const MPiece& p = doc.pieces[size_t(selected)];
         label("Piece", 0, 1);
