@@ -26,14 +26,35 @@ class Model:
     def __init__(self, name):
         self.name = name
         self.pieces = []
+        self.trims = []  # Model Creator 2 trims: names; pieces with only=[...] are in those trims alone
 
-    def add(self, name, shape, pos, size, color=GREY, paint=False, finish=PLAIN, region=BODY, special=0, rot=(0, 0, 0)):
+    def add(self, name, shape, pos, size, color=GREY, paint=False, finish=PLAIN, region=BODY, special=0, rot=(0, 0, 0),
+            **extra):
+        """extra: Model Creator 2 fields: edge (rounded box edges), smooth, part (group into one car part),
+        points/cuts (outline), sections (shell), only (trims)."""
         assert name not in {p["name"] for p in self.pieces}, name
         assert all(s >= 1 for s in size), (name, size)
-        self.pieces.append({"name": name, "shape": shape, "region": region,
-                            "pos": [round(v, 2) for v in pos], "rot": [round(v, 2) for v in rot],
-                            "size": [round(v, 2) for v in size], "color": list(color), "paint": paint,
-                            "finish": finish, "special": special})
+        p = {"name": name, "shape": shape, "region": region,
+             "pos": [round(v, 2) for v in pos], "rot": [round(v, 2) for v in rot],
+             "size": [round(v, 2) for v in size], "color": list(color), "paint": paint,
+             "finish": finish, "special": special}
+        p.update(extra)
+        self.pieces.append(p)
+        return p
+
+    def outline(self, name, pts, z0, z1, cuts=(), **kw):
+        """An outline piece: pts are (x, y) in the car's side view (counter-clockwise), pushed out from z0 to z1;
+        cuts are round cut-outs (x, y, radius) in the same view, e.g. wheel arches."""
+        xs, ys_ = [q[0] for q in pts], [q[1] for q in pts]
+        cx, cy = (min(xs) + max(xs)) / 2, (min(ys_) + max(ys_)) / 2
+        local = [[round(x - cx, 2), round(y - cy, 2)] for x, y in pts]
+        lc = [[round(x - cx, 2), round(y - cy, 2), round(r, 2)] for x, y, r in cuts]
+        return self.add(name, "Outline", (cx, cy, (z0 + z1) / 2), (max(xs) - min(xs), max(ys_) - min(ys_), abs(z1 - z0)),
+                        points=local, cuts=lc, **kw)
+
+    def outline_pair(self, name, pts, za, zb, cuts=(), **kw):
+        self.outline("Left " + name, pts, za, zb, cuts, **kw)
+        self.outline("Right " + name, pts, -zb, -za, cuts, **kw)
 
     def span(self, name, shape, x0, x1, y0, y1, z0, z1, **kw):
         """A piece filling the box x0..x1, y0..y1, z0..z1 (shape's own axes)."""
@@ -87,6 +108,8 @@ class Model:
 
     def save(self, path):
         doc = {"format": 1, "name": self.name, "pieces": self.pieces, "car": "", "blueprint_side": "", "blueprint_top": ""}
+        if self.trims:
+            doc.update({"trims": self.trims, "trim_cars": [""] * len(self.trims), "trim": -1})
         with open(path, "w") as f:
             json.dump(doc, f, indent=1)
         return doc
@@ -95,24 +118,70 @@ class Model:
 import math
 
 
+ARCH = 10  # Model Creator 2 cars: fenders reach this far past the wheel on each side, with a round arch cut out
+
+
+def arch_panel(m, name, x0, x1, y0, y1, ax, R, za, zb, gap=3, **kw):
+    """A side panel (pair) from x0..x1, y0..y1 with a wheel arch round the wheel at ax."""
+    m.outline_pair(name, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], za, zb, cuts=[(ax, G + R, R + gap)], paint=True,
+                   smooth=True, **kw)
+
+
 def lower_body(m, *, xf, xr, axf, axr, R, tw, W, ys, yb, doors, front_top=None, rear_top=None, core_name="Body"):
-    """Body below the belt line, cut around the wheels: a narrow core, full-width front and rear ends,
-    fender strips over the wheels and door strips between them. Returns the wheels' z."""
+    """Body below the belt line: a narrow core between the wheels, full-width front and rear ends, and side panels:
+    fenders and rear quarters with round wheel arches, doors between them. Returns the wheels' z.
+    The doors should run from axr + R + ARCH to axf - R - ARCH."""
     s = tw + 4
     ft = yb if front_top is None else front_top
     rt = yb if rear_top is None else rear_top
     hw = W / 2
-    arch_f0, arch_f1 = axf - R - 2, axf + R + 2
-    arch_r0, arch_r1 = axr - R - 2, axr + R + 2
-    m.span(core_name, "Box", arch_r0, arch_f1, ys, yb, -(hw - s), hw - s, paint=True)
-    m.span("Front End", "Box", arch_f1, xf, ys, ft, -hw, hw, paint=True)
-    m.span("Rear End", "Box", xr, arch_r0, ys, rt, -hw, hw, paint=True)
-    top = G + 2 * R + 2
-    m.pair("Front Fender", "Box", arch_f0, arch_f1, top, ft, hw - s, hw, paint=True)
-    m.pair("Rear Quarter Panel", "Box", arch_r0, arch_r1, top, rt, hw - s, hw, paint=True)
+    arch_f0, arch_f1 = axf - R - ARCH, axf + R + ARCH
+    arch_r0, arch_r1 = axr - R - ARCH, axr + R + ARCH
+    m.span(core_name, "Box", arch_r0, arch_f1, ys, yb, -(hw - s), hw - s, paint=True, edge=2, smooth=True)
+    m.span("Front End", "Box", arch_f1, xf, ys, ft, -hw, hw, paint=True, edge=6, smooth=True)
+    m.span("Rear End", "Box", xr, arch_r0, ys, rt, -hw, hw, paint=True, edge=6, smooth=True)
+    arch_panel(m, "Front Fender", arch_f0, arch_f1, ys, ft, axf, R, hw - s, hw)
+    arch_panel(m, "Rear Quarter Panel", arch_r0, arch_r1, ys, rt, axr, R, hw - s, hw)
     for name, x0, x1 in doors:
-        m.pair(name, "Box", x0, x1, ys, yb, hw - s, hw, paint=True)
+        m.pair(name, "Box", x0, x1, ys, yb, hw - s, hw, paint=True, edge=2, smooth=True)
     return hw - s / 2
+
+
+def modernize(m):
+    """Model Creator 2 finish on a whole model: rounded edges on boxes (bigger on paint), smooth shading, wheels
+    smooth, and the usual groups made one part (grille bars with their grille, seat backs with their seats)."""
+    for p in m.pieces:
+        if p["shape"] == "Box" and "edge" not in p:
+            least = min(p["size"])
+            want = 3.0 if p["paint"] else 1.0
+            e = min(want, least / 2 - 0.05)
+            if e >= 0.4:
+                p["edge"] = round(e, 2)
+                p["smooth"] = True
+        if p["shape"] in ("Wheel", "Round", "Ball"):
+            p["smooth"] = True
+        n = p["name"]
+        if n.startswith("Grille ") and "part" not in p and n != "Grille Badge":
+            p["part"] = "Grille"
+        if n.endswith("Seat Back"):
+            p["part"] = n[: -len(" Back")]
+    if any(p["name"] == "Grille" for p in m.pieces):
+        for p in m.pieces:
+            if p["name"] == "Grille":
+                p["part"] = "Grille"
+
+
+def door_handles(m, doors, y, z, color=CHROME):
+    """Small handles near the back edge of each door (pairs)."""
+    for name, x0, x1 in doors:
+        for side, sz in (("Left", 1), ("Right", -1)):
+            m.add(f"{side} {name} Handle", "Box", (x0 + 9, y, sz * (z + 0.8)), (9, 2.5, 1.6), color=color, edge=0.7,
+                  smooth=True, part=f"{side} {name}")
+
+
+def wipers(m, xa, y, hz):
+    for i, zz in enumerate((hz * 0.45, -hz * 0.15)):
+        m.add(f"Wiper {i + 1}", "Box", (xa - 6, y + 1.2, zz), (3, 1.2, hz * 0.8), color=BLACK, rot=(0, 12, 0), part="Wipers")
 
 
 def slope_bar(m, name, xa, ya, xb, yb, z, thick=4, depth=3, **kw):
