@@ -259,6 +259,273 @@
     "title": "Mrs. Pickett's Favourite",
     "bonus": 500
    }
+  },
+  {
+   "id": 110,
+   "car": "cammod",
+   "face": "raul",
+   "difficulty": "Medium",
+   "fee": 500,
+   "tabs": [
+    "rgear"
+   ],
+   "request": "Vinnie's Speed Shop put my mufflers on with zip ties. They fell off at the lights. Everyone laughed. Can you do it properly?",
+   "hints": [
+    "Both mufflers are missing. Buy them in the RUNNING GEAR pages of the catalog.",
+    "The Drive Train is worn too. REPAIR it while you're under there."
+   ],
+   "thanks": "Bolted on for real this time. Vinnie can keep his zip ties.",
+   "start": [
+    {
+     "part": "Left Muffler",
+     "cond": -1
+    },
+    {
+     "part": "Right Muffler",
+     "cond": -1
+    },
+    {
+     "part": "Drive Train",
+     "cond": 1
+    }
+   ]
+  },
+  {
+   "id": 111,
+   "car": "cab",
+   "faces": [
+    "jobs/cab/img000.png",
+    "jobs/cab/img001.png"
+   ],
+   "difficulty": "Medium",
+   "fee": 650,
+   "budget": 350,
+   "tabs": [
+    "rgear"
+   ],
+   "request": "Remember me? Taxi's still running, barely. I went to Slick Vinnie's to save a buck and he charged me $900 for shocks that fell off! I've got $350 left.",
+   "hints": [
+    "Both shocks are missing. Buy them from the catalog.",
+    "The Transmission is worn. REPAIR it instead of buying a new one, or you'll go over $350."
+   ],
+   "thanks": "You're the only honest mechanic in this town. Next ride's on me.",
+   "start": [
+    {
+     "part": "Left Shock",
+     "cond": -1
+    },
+    {
+     "part": "Right Shock",
+     "cond": -1
+    },
+    {
+     "part": "Transmission",
+     "cond": 1
+    }
+   ]
+  },
+  {
+   "id": 112,
+   "car": "escort",
+   "faces": [
+    "jobs/escort/img000.png",
+    "jobs/escort/img001.png"
+   ],
+   "difficulty": "Medium",
+   "fee": 800,
+   "paint": 20,
+   "request": "Dude! Some guy at Vinnie's fixed my Convertible and now it leaks like a sieve. Plus my SurfBoard's gone. And paint her Aqua, like the waves. Bummer, man.",
+   "hints": [
+    "REPAIR the Convertible top.",
+    "A new SurfBoard is in the BODY pages of the catalog.",
+    "Spray the whole car Aqua with Body Paint and the big brush."
+   ],
+   "thanks": "Totally tubular, dude. Surf's up!",
+   "has": [
+    "Convertible"
+   ],
+   "start": [
+    {
+     "part": "Convertible",
+     "cond": 0
+    }
+   ],
+   "fit": [
+    "SurfBoard"
+   ]
+  },
+  {
+   "id": 113,
+   "car": "fairmont",
+   "faces": [
+    "jobs/fairmont/img000.png",
+    "jobs/fairmont/img001.png"
+   ],
+   "difficulty": "Hard",
+   "fee": 6500,
+   "request": "Houston, we have a problem. Vinnie said he could service my Boosters. He used duct tape. And now the Crankshaft knocks.",
+   "hints": [
+    "REPAIR both Boosters and the Booster Support.",
+    "The Crankshaft is worn. It's deep in the engine, so a lot has to come off first."
+   ],
+   "thanks": "All systems go. One small step for my wagon, one giant leap for your garage.",
+   "has": [
+    "Booster Support",
+    "Right Booster",
+    "Left Booster"
+   ],
+   "start": [
+    {
+     "part": "Booster Support",
+     "cond": 1
+    },
+    {
+     "part": "Right Booster",
+     "cond": 1
+    },
+    {
+     "part": "Left Booster",
+     "cond": 2
+    },
+    {
+     "part": "Crankshaft",
+     "cond": 1
+    }
+   ]
+  },
+  {
+   "id": 114,
+   "car": "ecoline",
+   "faces": [
+    "jobs/ecoline/img006.png",
+    "jobs/ecoline/img007.png"
+   ],
+   "difficulty": "Medium",
+   "fee": 900,
+   "tabs": [
+    "body"
+   ],
+   "request": "It's my birthday again! And Vinnie broke my Heart Window putting in a radio. Who does that? He dented the side panels too.",
+   "hints": [
+    "A new Heart Window is in the BODY pages of the catalog.",
+    "REPAIR both closed side panels."
+   ],
+   "thanks": "Best birthday present ever! Have some cake.",
+   "has": [
+    "Left Side Panels Closed",
+    "Right Side Panels Closed"
+   ],
+   "start": [
+    {
+     "part": "Left Side Panels Closed",
+     "cond": 0
+    },
+    {
+     "part": "Right Side Panels Closed",
+     "cond": 1
+    }
+   ],
+   "fit": [
+    "Heart Window"
+   ]
+  },
+  {
+   "id": 115,
+   "car": "cab",
+   "faces": [
+    "jobs/cab/img002.png",
+    "jobs/cab/img003.png"
+   ],
+   "difficulty": "Expert",
+   "fee": 2800,
+   "tabs": [
+    "engine"
+   ],
+   "request": "Vinnie said he'd tune my Hemi. Now it sounds like a blender full of rocks. And my Dual Carbs and the Blower went missing.",
+   "hints": [
+    "REPAIR the Hemi V-8 Block, Hemi Crankshaft, Hemi Flywheel and Hemi Intake Manifold.",
+    "New Hemi Dual Carbs are in the ENGINE pages of the catalog. The Hemi Turbocharger & Blower went missing with them."
+   ],
+   "thanks": "Listen to that! That's the sound of a real Hemi.",
+   "has": [
+    "Hemi V-8 Block",
+    "Hemi Crankshaft",
+    "Hemi Flywheel",
+    "Hemi Cooling Fan",
+    "Hemi Oilpan",
+    "Hemi Starter Motor",
+    "Hemi Alternator",
+    "Hemi Intake Manifold",
+    "Hemi Dual Carbs",
+    "Hemi Turbocharger & Blower",
+    "Hemi Exhaust",
+    "Hot-Rod Hood"
+   ],
+   "start": [
+    {
+     "part": "Hemi V-8 Block",
+     "cond": 1
+    },
+    {
+     "part": "Hemi Crankshaft",
+     "cond": 0
+    },
+    {
+     "part": "Hemi Flywheel",
+     "cond": 1
+    },
+    {
+     "part": "Hemi Intake Manifold",
+     "cond": 1
+    },
+    {
+     "part": "Hemi Dual Carbs",
+     "cond": -1
+    }
+   ]
+  },
+  {
+   "id": 116,
+   "car": "cammod",
+   "face": "fonz",
+   "difficulty": "Expert",
+   "fee": 1200,
+   "tabs": [
+    "engine"
+   ],
+   "request": "Look, pal, this stays between us. My own engine blew up. You fix it, and I'll make it worth your while.",
+   "hints": [
+    "The V8 Block, Crankshaft and Flywheel need repairs.",
+    "The Oil Pan and Distributor are gone. Buy new ones."
+   ],
+   "thanks": "Fine. You're better than me. I'm closing up shop and leaving town. No hard feelings, pal.",
+   "start": [
+    {
+     "part": "V8 Block",
+     "cond": 0
+    },
+    {
+     "part": "Crankshaft",
+     "cond": 1
+    },
+    {
+     "part": "Flywheel",
+     "cond": 1
+    },
+    {
+     "part": "Oil Pan",
+     "cond": -1
+    },
+    {
+     "part": "Distributor",
+     "cond": -1
+    }
+   ],
+   "reward": {
+    "title": "Rival Beaten",
+    "bonus": 1000,
+    "car": true
+   }
   }
  ]
 }

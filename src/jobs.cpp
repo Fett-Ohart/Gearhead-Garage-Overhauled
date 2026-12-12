@@ -142,6 +142,19 @@ void setup_job_car(const Job& job, Auto& car) {
         if (r.condition < 0) parts.erase(it);
         else it->condition = std::clamp(r.condition, 0, 3);
     }
+    // Chapter 2 jobs: parts that sat on a part swapped out or missing go with it (the old crankshaft doesn't
+    // float on a Hemi). The original's own jobs list every missing part themselves.
+    for (bool gone = job.id >= 100 && job.id < 5000; gone;) {
+        gone = false;
+        for (auto it = parts.begin(); it != parts.end(); ++it) {
+            const PartDef* d = car.def().part(it->id);
+            if (!d) continue;
+            bool ok = true;
+            for (int dep : d->attach_dep)
+                ok = ok && std::any_of(parts.begin(), parts.end(), [&](const FittedPart& p) { return p.id == dep; });
+            if (!ok) { parts.erase(it); gone = true; break; }
+        }
+    }
     car.set_fitted(parts);
 }
 

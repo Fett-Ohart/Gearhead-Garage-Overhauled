@@ -52,6 +52,9 @@ StorySolve solve_story_job(const gh::Job& j, const gh::CarDef& def) {
         if (any) continue;
         for (const auto& f : stock.fitted())
             if (!car.is_fitted(f.id) && !forbid.count(f.id) && !clashes_with_need(f.id) && car.can_attach(f.id)) { car.attach(f.id, 3); any = true; }
+        if (any) continue;
+        for (const auto& p : def.parts)  // then any other regular part that still goes on (whole car complete)
+            if (!p.custom && !car.is_fitted(p.id) && !forbid.count(p.id) && !clashes_with_need(p.id) && car.can_attach(p.id)) { car.attach(p.id, 3); any = true; break; }
         if (!any) break;
     }
     for (const auto& f : std::vector<gh::FittedPart>(car.fitted())) {
