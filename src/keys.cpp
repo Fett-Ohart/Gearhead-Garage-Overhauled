@@ -26,6 +26,7 @@ const std::vector<KeyAction>& key_actions() {
         {"view_top", "Top View", SDLK_F7},
         {"view_low", "Low View", SDLK_F8},
         {"view_reset", "Start View", SDLK_HOME},
+        {"records", "Garage Records", SDLK_R},
     };
     return a;
 }

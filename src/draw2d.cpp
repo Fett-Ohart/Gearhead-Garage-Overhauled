@@ -29,6 +29,30 @@ void Draw2D::release() {
     for (auto& [k, t] : cache_)
         if (t.t) SDL_DestroyTexture(t.t);
     cache_.clear();
+    for (auto& [k, t] : files_)
+        if (t) SDL_DestroyTexture(t);
+    files_.clear();
+}
+
+bool Draw2D::draw_file(const std::string& path, SDL_FRect dst) {
+    SDL_Texture* t = nullptr;
+    auto it = std::find_if(files_.begin(), files_.end(), [&](const auto& e) { return e.first == path; });
+    if (it != files_.end()) {
+        t = it->second;
+    } else {
+        if (SDL_Surface* s = SDL_LoadPNG(path.c_str())) {
+            t = SDL_CreateTextureFromSurface(r_, s);
+            SDL_DestroySurface(s);
+            if (t) SDL_SetTextureScaleMode(t, SDL_SCALEMODE_LINEAR);
+        }
+        constexpr size_t kKeep = 16;
+        if (files_.size() >= kKeep) {
+            if (files_.front().second) SDL_DestroyTexture(files_.front().second);
+            files_.erase(files_.begin());
+        }
+        files_.emplace_back(path, t);
+    }
+    return t && SDL_RenderTexture(r_, t, nullptr, &dst);
 }
 
 void Draw2D::set_scale_mode(ScaleMode m) {

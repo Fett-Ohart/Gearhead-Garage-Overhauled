@@ -6,6 +6,7 @@
 #include <SDL3/SDL.h>
 
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "saves.h"
@@ -26,7 +27,7 @@ std::vector<SDL_Point> window_sizes(int max_w, int max_h, int cur_w, int cur_h);
 class GameMenu {
 public:
     enum class Look { signin, game };
-    enum class Page { closed, menu, settings, changes, keys, saves };
+    enum class Page { closed, menu, settings, changes, keys, saves, records };
     struct Spot {
         std::string id;  // menu: resume, settings, quit; settings: <row>- / <row>+ / ok
         SDL_FRect rect{};
@@ -41,6 +42,23 @@ public:
     void set_window_sizes(std::vector<SDL_Point> s) { sizes_ = std::move(s); }
     // Saves page (Esc menu, a mechanic signed in, Enhanced): the copies to show. Empty = no Saves button.
     void set_saves(std::vector<SaveInfo> s) { saves_ = std::move(s); }
+
+    // Garage Records (Esc menu, a mechanic signed in, Enhanced): the Stats lines and the photo files.
+    struct Records {
+        std::vector<std::pair<std::string, std::string>> stats;
+        std::vector<std::string> photos;  // full paths, oldest first
+    };
+    void set_records(Records r, bool on) {
+        records_ = std::move(r);
+        records_on_ = on;
+        const int pages = (int(records_.photos.size()) + kPhotosPerPage - 1) / kPhotosPerPage;
+        if (photo_page_ >= pages) photo_page_ = pages > 0 ? pages - 1 : 0;
+        if (photo_big_ >= int(records_.photos.size())) photo_big_ = -1;
+    }
+    void open_records(Look l);  // straight to the Records page (its key)
+    int records_tab() const { return rtab_; }
+    int photo_shown() const { return photo_big_; }
+    static constexpr int kPhotosPerPage = 6;
 
     // Saves page results: "save:<id>", "load:<id>" (the caller does it, then calls set_saves again).
     // Input in 640x480 coordinates. Each returns what happened: "" nothing; "resume", "quit"; "settings"
@@ -69,6 +87,11 @@ private:
     int pick_ = 0, scroll_ = 0;  // Changes and Keys lists: the chosen line and the first one shown
     bool waiting_key_ = false;   // Keys page: the next key pressed goes on the chosen line
     std::vector<SaveInfo> saves_;
+    Records records_;
+    bool records_on_ = false;
+    int rtab_ = 0;            // Records: 0 Stats, 1 Photos
+    int photo_page_ = 0, photo_big_ = -1;  // Photos: the page shown, the photo shown large (-1 none)
+    std::vector<std::string> menu_ids() const;  // the Esc menu's buttons, top to bottom
     std::string confirm_;        // Saves page: the button asking "Sure?" (a load, or a save over a used slot)
     std::string pressed_;     // spot the mouse went down on
     std::vector<SDL_Point> sizes_;

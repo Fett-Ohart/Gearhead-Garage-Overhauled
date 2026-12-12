@@ -54,8 +54,9 @@ std::string cap(std::string s) {
     return s;
 }
 
-const char* kMenuLabels[] = {"Resume", "Settings", "Saves", "Quit"};
-const char* kMenuIds[] = {"resume", "settings", "saves", "quit"};
+std::string menu_label(const std::string& id) { return id == "records" ? "Records" : cap(id); }
+constexpr float kRecW = 520;  // the Records page is wider, for three photos side by side
+constexpr float kThumbW = 144, kThumbH = 108, kThumbGap = 12;
 constexpr float kSaveRow = 36;
 std::string save_label(const std::string& id) {
     return (id.rfind("auto", 0) == 0 ? "Autosave " : "Slot ") + id.substr(4);
@@ -108,6 +109,22 @@ void GameMenu::open_menu(Look l) {
     pressed_.clear();
 }
 
+std::vector<std::string> GameMenu::menu_ids() const {
+    std::vector<std::string> v{"resume", "settings"};
+    if (!saves_.empty()) v.push_back("saves");
+    if (records_on_) v.push_back("records");
+    v.push_back("quit");
+    return v;
+}
+
+void GameMenu::open_records(Look l) {
+    look_ = l;
+    page_ = Page::records;
+    from_menu_ = false;
+    photo_big_ = -1;
+    pressed_.clear();
+}
+
 void GameMenu::open_settings(Look l) {
     look_ = l;
     page_ = Page::settings;
@@ -119,7 +136,8 @@ void GameMenu::open_settings(Look l) {
 SDL_FRect GameMenu::frame() const {
     SDL_FPoint sz = page_ == Page::settings || page_ == Page::changes || page_ == Page::keys || page_ == Page::saves
                         ? SDL_FPoint{kPanelW, kPanelH} : frame_art(look_).size;
-    if (page_ == Page::menu && !saves_.empty()) sz.y += look_ == Look::signin ? 36 : 38;  // room for Saves
+    if (page_ == Page::records) sz = {kRecW, kPanelH};
+    if (page_ == Page::menu) sz.y += float(menu_ids().size() - 3) * (look_ == Look::signin ? 36 : 38);  // room for Saves, Records
     return {float(int((640 - sz.x) / 2)), float(int((480 - sz.y) / 2)), sz.x, sz.y};
 }
 
@@ -130,11 +148,30 @@ std::vector<GameMenu::Spot> GameMenu::spots() const {
         const bool si = look_ == Look::signin;
         float bw = si ? 140 : 108, bh = si ? 26 : 30, gap = si ? 10 : 8;
         float y = f.y + (si ? 46 : 42);
-        for (int i = 0; i < 4; ++i) {
-            if (i == 2 && saves_.empty()) continue;
-            out.push_back({kMenuIds[i], {std::round(f.x + (f.w - bw) / 2), y, bw, bh}});
+        for (const auto& id : menu_ids()) {
+            out.push_back({id, {std::round(f.x + (f.w - bw) / 2), y, bw, bh}});
             y += bh + gap;
         }
+    } else if (page_ == Page::records) {
+        for (int t = 0; t < 2; ++t) out.push_back({"tab" + std::to_string(t), {f.x + 40 + float(t) * 104, f.y + 36, 100, 20}});
+        if (rtab_ == 1) {
+            const int n = int(records_.photos.size());
+            if (photo_big_ >= 0) {
+                out.push_back({"big", {std::round(f.x + (f.w - 400) / 2), f.y + 66, 400, 300}});
+            } else {
+                const float x0 = std::round(f.x + (f.w - 3 * kThumbW - 2 * kThumbGap) / 2);
+                for (int i = 0; i < kPhotosPerPage; ++i) {
+                    const int at = photo_page_ * kPhotosPerPage + i;
+                    if (at >= n) break;
+                    out.push_back({"photo" + std::to_string(at), {x0 + float(i % 3) * (kThumbW + kThumbGap),
+                                   f.y + 66 + float(i / 3) * (kThumbH + 26), kThumbW, kThumbH}});
+                }
+                out.push_back({"prev", {f.x + f.w / 2 - 110, f.y + 330, 22, 20}});
+                out.push_back({"next", {f.x + f.w / 2 + 88, f.y + 330, 22, 20}});
+            }
+        }
+        SDL_FPoint b = look_ == Look::signin ? SDL_FPoint{90, 26} : SDL_FPoint{108, 30};
+        out.push_back({"ok", {std::round(f.x + (f.w - b.x) / 2), f.y + f.h - b.y - 10, b.x, b.y}});
     } else if (page_ == Page::saves) {
         for (size_t i = 0; i < saves_.size(); ++i) {
             const float y = f.y + 44 + float(i) * kSaveRow + (i >= size_t(kAutoSaves) ? 10 : 0);
@@ -263,6 +300,21 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
 }
 
 std::string GameMenu::choose(const std::string& id, Settings& s) {
+    if (page_ == Page::records) {
+        const int n = int(records_.photos.size()), pages = std::max(1, (n + kPhotosPerPage - 1) / kPhotosPerPage);
+        if (id == "ok") {
+            if (photo_big_ >= 0) { photo_big_ = -1; return "scroll"; }
+            if (from_menu_) { page_ = Page::menu; return "back"; }
+            close();
+            return "back";
+        }
+        if (id.rfind("tab", 0) == 0) { rtab_ = std::clamp(std::atoi(id.c_str() + 3), 0, 1); photo_big_ = -1; return "scroll"; }
+        if (id == "prev") { photo_page_ = (photo_page_ + pages - 1) % pages; return "scroll"; }
+        if (id == "next") { photo_page_ = (photo_page_ + 1) % pages; return "scroll"; }
+        if (id == "big") { photo_big_ = -1; return "scroll"; }
+        if (id.rfind("photo", 0) == 0) { photo_big_ = std::clamp(std::atoi(id.c_str() + 5), 0, std::max(0, n - 1)); return "scroll"; }
+        return {};
+    }
     if (page_ == Page::saves) {
         if (id == "ok") { page_ = Page::menu; confirm_.clear(); return "back"; }
         const bool load = id.rfind("load:", 0) == 0;
@@ -277,6 +329,12 @@ std::string GameMenu::choose(const std::string& id, Settings& s) {
         if (id == "resume") { close(); return "resume"; }
         if (id == "saves" && !saves_.empty()) { page_ = Page::saves; confirm_.clear(); return "changes"; }
         if (id == "quit") { close(); return "quit"; }
+        if (id == "records" && records_on_) {
+            page_ = Page::records;
+            from_menu_ = true;
+            photo_big_ = -1;
+            return "changes";
+        }
         if (id == "settings") {
             page_ = Page::settings;
             from_menu_ = true;
@@ -346,6 +404,20 @@ std::string GameMenu::key(SDL_Keycode k, Settings& s) {
         if (k == SDLK_ESCAPE || k == SDLK_RETURN || k == SDLK_KP_ENTER) return choose("ok", s);
         return {};
     }
+    if (page_ == Page::records) {
+        const int n = int(records_.photos.size());
+        if (k == SDLK_ESCAPE || k == SDLK_RETURN || k == SDLK_KP_ENTER) return choose("ok", s);
+        if (k == SDLK_TAB) return choose(rtab_ == 0 ? "tab1" : "tab0", s);
+        if (rtab_ != 1) return {};
+        if (photo_big_ >= 0 && (k == SDLK_LEFT || k == SDLK_RIGHT) && n > 0) {  // step through the photos
+            photo_big_ = (photo_big_ + (k == SDLK_RIGHT ? 1 : n - 1)) % n;
+            photo_page_ = photo_big_ / kPhotosPerPage;
+            return "scroll";
+        }
+        if (k == SDLK_LEFT || k == SDLK_PAGEUP) return choose("prev", s);
+        if (k == SDLK_RIGHT || k == SDLK_PAGEDOWN) return choose("next", s);
+        return {};
+    }
     if (page_ == Page::keys) {
         const int n = int(key_actions().size());
         if (waiting_key_) {  // Esc cancels; keys the game keeps for itself are refused
@@ -398,6 +470,11 @@ std::string GameMenu::key(SDL_Keycode k, Settings& s) {
 }
 
 void GameMenu::wheel(float dy) {
+    if (page_ == Page::records && rtab_ == 1 && photo_big_ < 0 && dy != 0) {
+        Settings unused;
+        choose(dy > 0 ? "prev" : "next", unused);
+        return;
+    }
     if (page_ == Page::keys) {
         const int n = int(key_actions().size());
         scroll_ = std::clamp(scroll_ + (dy > 0 ? -1 : dy < 0 ? 1 : 0), 0, std::max(0, n - kKeyRows));
@@ -414,12 +491,12 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
     const FrameArt fa = frame_art(look_);
     const SDL_FRect f = frame();
     if (page_ == Page::settings || page_ == Page::changes || page_ == Page::keys || page_ == Page::saves ||
-        (page_ == Page::menu && !saves_.empty()))
+        page_ == Page::records || (page_ == Page::menu && menu_ids().size() > 3))
         draw_frame9(d, fa.rel, fa.size, fa.inset, f);
     else d.draw(fa.rel, f.x, f.y);
     const BitmapFont& title_font = si ? fonts.signin : fonts.dialog_title;
     const BitmapFont& body = si ? fonts.signin : fonts.dialog;
-    const std::string title = page_ == Page::menu ? "Menu" : page_ == Page::changes ? "Changes" : page_ == Page::keys ? "Keys" : page_ == Page::saves ? "Saves" : "Settings";
+    const std::string title = page_ == Page::menu ? "Menu" : page_ == Page::changes ? "Changes" : page_ == Page::keys ? "Keys" : page_ == Page::saves ? "Saves" : page_ == Page::records ? "Garage Records" : "Settings";
     title_font.draw(d, title, si ? f.x + 26 : f.x + 42, si ? f.y + 7 : f.y + 9);
 
     // A plain button: the sign-in screen's framed plate, or a dialog button with its word painted over.
@@ -454,9 +531,7 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
                        std::round(sp[i].rect.x + (sp[i].rect.w - 94) / 2), sp[i].rect.y + 3);
                 continue;
             }
-            int li = 0;
-            for (int k = 0; k < 4; ++k) if (sp[i].id == kMenuIds[k]) li = k;
-            button(sp[i], kMenuLabels[li]);
+            button(sp[i], menu_label(sp[i].id));
         }
         return;
     }
@@ -504,6 +579,66 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
             for (const auto& b : sp) {
                 if (b.id == "load:" + sv.id) small(b, confirm_ == b.id ? "Sure" : "Load");
                 if (b.id == "save:" + sv.id) small(b, confirm_ == b.id ? "Sure" : "Save");
+            }
+        }
+        const Spot ok = sp.back();
+        d.draw(ok_art, ok.rect.x, ok.rect.y);
+        return;
+    }
+    if (page_ == Page::records) {
+        const auto sp = spots();
+        static const char* kTabs[] = {"Stats", "Photos"};
+        for (const auto& b : sp) {  // bookmarks: the chosen one filled in
+            if (b.id.rfind("tab", 0) != 0) continue;
+            const int t = std::atoi(b.id.c_str() + 3);
+            if (t == rtab_ || pressed_ == b.id) d.fill_rect({b.rect.x + 1, b.rect.y + 1, b.rect.w - 2, b.rect.h - 2}, mark);
+            d.frame_rect(b.rect, ink);
+            body.draw(d, kTabs[t], std::round(b.rect.x + (b.rect.w - float(body.width(kTabs[t]))) / 2),
+                      std::round(b.rect.y + (b.rect.h - float(body.height())) / 2));
+        }
+        d.fill_rect({f.x + 18, f.y + 56, f.w - 36, 1}, ink);
+        if (rtab_ == 0) {  // two columns of label ... value
+            const auto& st = records_.stats;
+            const size_t half = (st.size() + 1) / 2;
+            const float colw = (f.w - 60) / 2;
+            for (size_t i = 0; i < st.size(); ++i) {
+                const float x = f.x + 22 + (i < half ? 0 : colw + 16);
+                const float y = f.y + 70 + float(i < half ? i : i - half) * (kLine + 9);
+                if ((i < half ? i : i - half) % 2 == 1) d.fill_rect({x - 4, y, colw + 8, kLine}, mark);
+                const float ty = std::round(y + (kLine - float(body.height())) / 2);
+                const std::string v = body.fit(st[i].second, int(colw / 2));
+                body.draw(d, body.fit(st[i].first, int(colw) - body.width(v) - 8), x, ty);
+                body.draw(d, v, std::round(x + colw - float(body.width(v))), ty);
+            }
+        } else {
+            const int n = int(records_.photos.size());
+            if (n == 0) {
+                const std::string t = "No photos yet";
+                body.draw(d, t, std::round(f.x + (f.w - float(body.width(t))) / 2), f.y + 180);
+            }
+            for (const auto& b : sp) {
+                if (b.id == "big") {
+                    d.fill_rect(b.rect, {0, 0, 0, 255});
+                    d.draw_file(records_.photos[size_t(photo_big_)], b.rect);
+                    d.frame_rect(b.rect, ink);
+                    const std::string cap = "Photo " + std::to_string(photo_big_ + 1) + " of " + std::to_string(n);
+                    body.draw(d, cap, std::round(f.x + (f.w - float(body.width(cap))) / 2), b.rect.y + b.rect.h + 6);
+                } else if (b.id.rfind("photo", 0) == 0) {
+                    const int at = std::atoi(b.id.c_str() + 5);
+                    d.fill_rect(b.rect, {0, 0, 0, 255});
+                    if (!d.draw_file(records_.photos[size_t(at)], b.rect)) d.fill_rect(b.rect, {77, 74, 77, 255});
+                    d.frame_rect(b.rect, ink);
+                    if (pressed_ == b.id) d.frame_rect({b.rect.x + 1, b.rect.y + 1, b.rect.w - 2, b.rect.h - 2}, ink);
+                    const std::string cap = "Photo " + std::to_string(at + 1);
+                    body.draw(d, cap, std::round(b.rect.x + (b.rect.w - float(body.width(cap))) / 2), b.rect.y + b.rect.h + 4);
+                } else if (b.id == "prev" || b.id == "next") {
+                    arrow(b.rect.x + 11, b.rect.y + 10, b.id == "prev" ? -1 : 1, pressed_ == b.id);
+                }
+            }
+            if (photo_big_ < 0 && n > 0) {
+                const int pages = std::max(1, (n + kPhotosPerPage - 1) / kPhotosPerPage);
+                const std::string pg = "Page " + std::to_string(photo_page_ + 1) + " of " + std::to_string(pages);
+                body.draw(d, pg, std::round(f.x + (f.w - float(body.width(pg))) / 2), f.y + 333);
             }
         }
         const Spot ok = sp.back();

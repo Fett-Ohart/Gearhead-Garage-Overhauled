@@ -6,6 +6,8 @@
 #include <SDL3/SDL.h>
 
 #include <string>
+#include <utility>
+#include <vector>
 #include <unordered_map>
 
 #include "assets.h"
@@ -53,6 +55,9 @@ public:
     SDL_Texture* image(const std::string& rel) { return texture(rel, Key::none).t; }
     // Plain shapes for our own screens (the car editor), in 640x480 coordinates.
     void fill_rect(SDL_FRect r, SDL_Color c);
+    // Draws a PNG from disk (not the pack: the player's own photos) stretched into dst. A few recent
+    // pictures are kept loaded; a file that can't be read draws nothing and returns false.
+    bool draw_file(const std::string& path, SDL_FRect dst);
     void frame_rect(SDL_FRect r, SDL_Color c);  // 1 pixel outline
     void end_frame();
 
@@ -71,6 +76,7 @@ private:
     const AssetPack& pack_;
     ScaleMode mode_ = ScaleMode::Sharp;
     std::unordered_map<std::string, Tex> cache_;
+    std::vector<std::pair<std::string, SDL_Texture*>> files_;  // draw_file pictures, newest last (nullptr = unreadable)
     std::string error_;
 };
 

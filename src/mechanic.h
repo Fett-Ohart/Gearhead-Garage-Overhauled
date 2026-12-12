@@ -4,6 +4,7 @@
 #pragma once
 
 #include <array>
+#include <map>
 #include <cstdint>
 #include <filesystem>
 #include <optional>
@@ -87,6 +88,9 @@ struct Mechanic {
     std::vector<std::string> paints;  // extra paint colours unlocked by story rewards (ExtraPaint keys)
     std::vector<std::string> unlocks; // other unlocks ("decal:pit_crew", "finish:pearl"), kept for good
     std::vector<std::string> new_unlocks;  // unlocks not yet seen in the catalog (NEW tag)
+    // Garage Records (Enhanced, records.h): running counts ("earned", "cars_sold", ...) and dates ("since").
+    std::map<std::string, double> stats;
+    std::map<std::string, std::string> dates;
     std::vector<std::string> titles;  // titles earned in Chapter 2, newest last (shown on the sign-in screen)
     int own_car_count() const;    // cars the mechanic owns (customers' cars left out)
     std::vector<OwnedCar*> lot_cars();  // own cars waiting in the lot (not on the workshop floor)

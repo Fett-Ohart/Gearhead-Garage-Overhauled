@@ -145,6 +145,8 @@ json Mechanic::to_json() const {
     j["story_cars"] = story_cars;
     j["reward_cars"] = reward_cars;
     j["titles"] = titles;
+    if (!stats.empty()) j["stats"] = stats;
+    if (!dates.empty()) j["dates"] = dates;
     j["paints"] = paints;
     j["unlocks"] = unlocks;
     j["new_unlocks"] = new_unlocks;
@@ -209,6 +211,12 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
             for (const auto& t : j["unlocks"]) if (t.is_string()) m.unlocks.push_back(t.get<std::string>());
         if (j.contains("paints") && j["paints"].is_array())
             for (const auto& t : j["paints"]) if (t.is_string()) m.paints.push_back(t.get<std::string>());
+        if (j.contains("stats") && j["stats"].is_object())
+            for (const auto& [k, v] : j["stats"].items())
+                if (v.is_number() && std::isfinite(v.get<double>())) m.stats[k] = v.get<double>();
+        if (j.contains("dates") && j["dates"].is_object())
+            for (const auto& [k, v] : j["dates"].items())
+                if (v.is_string()) m.dates[k] = v.get<std::string>();
         if (j.contains("titles") && j["titles"].is_array())
             for (const auto& t : j["titles"]) if (t.is_string()) m.titles.push_back(t.get<std::string>());
         if (j.contains("completed_jobs") && j["completed_jobs"].is_array()) {

@@ -43,6 +43,7 @@
 #include "gamemenu.h"
 #include "keys.h"
 #include "saves.h"
+#include "records.h"
 #include "paint.h"
 #include "painttex.h"
 #include "pick.h"
@@ -428,6 +429,7 @@ int main(int argc, char** argv) {
             const std::string more = "\nYou'll have access to more cars";
             size_t cut = msg->find(more);
             show(gh::Dialog::message(gh::Dialog::Style::game, "Skill Advance", msg->substr(0, cut)));
+            gh::first_date(*m, "skill" + std::to_string(m->skill), gh::date_today());  // for Garage Records
             if (cut != std::string::npos)
                 show(gh::Dialog::message(gh::Dialog::Style::game, "Available Cars", msg->substr(cut + 1)));
             save_mech();
@@ -486,6 +488,7 @@ int main(int argc, char** argv) {
         mech_slot = slot;
         gh::Mechanic* m = mech();
         if (!m) { mech_slot = -1; return; }
+        gh::first_date(*m, "since", gh::date_today());  // Garage Records start counting today
         random_job = m->job == gh::kRandomJobId ? gh::job_from_json(m->random_job) : std::nullopt;
         job_offer.reset();
         SDL_Log("mechanic: %s signed in (%s, %s)", m->name.c_str(), gh::skill_level(m->skill).name,
@@ -922,6 +925,7 @@ int main(int argc, char** argv) {
             sounds.play(mode == 1 ? "sound/Sound16/ratchet/ratchet24.wav" : "sound/Sound16/ratchet/ratchet23.wav");
             if (r == 1) {
                 if (mode == 1) sounds.play("sound/Sound16/rattle/rattle12.wav");  // off it comes (0x4602c2)
+                if (gh::Mechanic* m = mech()) gh::add_stat(*m, mode == 1 ? "parts_off" : "parts_on");
                 ratchet_done();
             }
             save_mech();
@@ -1053,6 +1057,7 @@ int main(int argc, char** argv) {
             return false;
         }
         m->cash -= float(price);
+        gh::add_stat(*m, "spent", price);
         if (gh::OwnedCar* c = m->workshop_car()) c->repair_cost += float(price);
         return true;
     };
@@ -1073,8 +1078,13 @@ int main(int argc, char** argv) {
                     if (f.condition >= 3 || f.condition <= 0) continue;
                     if (!spend(gh::repair_cost(*d, f.condition, f.wiggle))) break;
                     f.condition = 3;
+                    if (gh::Mechanic* m = mech()) gh::add_stat(*m, "parts_repaired");
                 } else {
-                    if (gh::Mechanic* m = mech()) m->cash += gh::junk_value(*d, f.condition, f.wiggle);
+                    if (gh::Mechanic* m = mech()) {
+                        m->cash += gh::junk_value(*d, f.condition, f.wiggle);
+                        gh::add_stat(*m, "earned", gh::junk_value(*d, f.condition, f.wiggle));
+                        gh::add_stat(*m, "parts_scrapped");
+                    }
                     shop.bin.erase(shop.bin.begin() + i);
                 }
                 ++done;
@@ -1096,10 +1106,15 @@ int main(int argc, char** argv) {
         if (repair) {
             if (!spend(gh::repair_cost(*d, f->condition, f->wiggle))) return;
             f->condition = 3;
+            if (gh::Mechanic* m = mech()) gh::add_stat(*m, "parts_repaired");
             sounds.play("sound/Sound16/misc/repair.wav");
             shop.status = "Repaired " + d->name;
         } else {
-            if (gh::Mechanic* m = mech()) m->cash += gh::junk_value(*d, f->condition, f->wiggle);
+            if (gh::Mechanic* m = mech()) {
+                m->cash += gh::junk_value(*d, f->condition, f->wiggle);
+                gh::add_stat(*m, "earned", gh::junk_value(*d, f->condition, f->wiggle));
+                gh::add_stat(*m, "parts_scrapped");
+            }
             shop.take_from_bin(row);
             sounds.play("sound/Sound16/misc/toilet2.wav");  // the original flushes it (0x46020e)
             shop.status = "Scrapped " + d->name;
@@ -1140,6 +1155,7 @@ int main(int argc, char** argv) {
             return;
         }
         m->cash -= float(int(d->price));
+        gh::add_stat(*m, "spent", int(d->price));
         gh::add_decals(m->decals, d->id, d->copies);
         sounds.play("sound/Sound16/misc/cashreg.wav");
         save_mech();
@@ -1149,6 +1165,7 @@ int main(int argc, char** argv) {
         const gh::PartDef* d = car_def.part(std::atoi(purpose.c_str() + 4));
         if (!d || !spend(gh::Catalog::price(*d))) return;
         shop.bin.push_back({d->id, 3, true, SDL_randf() * 0.2f - 0.1f, 0});
+        if (gh::Mechanic* m = mech()) gh::add_stat(*m, "parts_bought");
         shop.scroll(int(shop.bin.size()));
         sounds.play("sound/Sound16/misc/cashreg.wav");
         shop.status = "Bought " + d->name;
@@ -1182,6 +1199,7 @@ int main(int argc, char** argv) {
         for (int id : order_list) if (const gh::PartDef* d = car_def.part(id)) total += float(int(gh::Catalog::price(*d)));
         if (!spend(total)) return;
         for (int id : order_list) shop.bin.push_back({id, 3, true, SDL_randf() * 0.2f - 0.1f, 0});
+        if (gh::Mechanic* m = mech()) gh::add_stat(*m, "parts_bought", double(order_list.size()));
         shop.scroll(int(shop.bin.size()));
         sounds.play("sound/Sound16/misc/cashreg.wav");
         shop.status = "Bought " + std::to_string(order_list.size()) + " parts";
@@ -1361,6 +1379,7 @@ int main(int argc, char** argv) {
             if (!car.empty()) reward_note += std::string(reward_note.empty() ? "" : "\n") + "Instead of a bonus, they've left you a " + car + ". It's parked in your Car Lot.";
             else if (j->reward_bonus > 0) {
                 m->cash += j->reward_bonus;
+                gh::add_stat(*m, "earned", j->reward_bonus);
                 reward_note += std::string(reward_note.empty() ? "" : "\n") + "Bonus: $" + money(j->reward_bonus) + ".";
             }
         }
@@ -1370,12 +1389,17 @@ int main(int argc, char** argv) {
             const float tip = gh::extras_tip(*j, m->work_time - m->job_start_time);
             if (tip > 0) {
                 m->cash += tip;
+                gh::add_stat(*m, "earned", tip);
                 reward_note += std::string(reward_note.empty() ? "" : "\n") + "Tip: $" + money(tip) + " for getting it done so fast.";
             }
         }
         m->job_decals.clear();
         if (offer_car >= 0) pending_fee = fee;
-        else m->cash += fee;
+        else {
+            m->cash += fee;
+            gh::add_stat(*m, "earned", fee);
+            gh::best_stat(*m, "best_job", fee);
+        }
         m->job = -1;
         m->cars.erase(std::remove_if(m->cars.begin(), m->cars.end(), [](const gh::OwnedCar& c) { return c.job_car; }),
                       m->cars.end());
@@ -1495,7 +1519,11 @@ int main(int argc, char** argv) {
             gh::Mechanic* m = mech();
             if (!m) return;
             std::string car = button == "yes" ? give_reward_car(std::atoi(purpose.c_str() + 10)) : std::string();
-            if (car.empty()) m->cash += pending_fee;
+            if (car.empty()) {
+                m->cash += pending_fee;
+                gh::add_stat(*m, "earned", pending_fee);
+                gh::best_stat(*m, "best_job", pending_fee);
+            }
             else show(gh::Dialog::message(gh::Dialog::Style::game, "Reward", "The " + car + " is yours. It's parked in your Car Lot."));
             pending_fee = 0;
             sounds.play("sound/Sound16/misc/cashreg.wav");
@@ -1633,6 +1661,7 @@ int main(int argc, char** argv) {
         if (!d || !spend(gh::yard_price(*d, op))) return;
         yard.erase(yard.begin() + long(list[k]));
         shop.bin.push_back({op.id, op.condition, true, op.wiggle, 0});
+        gh::add_stat(*mech(), "parts_bought");
         sounds.play("sound/Sound16/misc/cashreg.wav");
         save_mech();
         yard_show();
@@ -1834,6 +1863,8 @@ int main(int argc, char** argv) {
             }
             const int price = auction.price();
             m->cash -= float(price);
+            gh::add_stat(*m, "spent", price);
+            gh::add_stat(*m, "cars_bought");
             gh::OwnedCar c;
             c.car_id = car_def.id;
             c.purchase_cost = float(price);
@@ -1869,6 +1900,9 @@ int main(int argc, char** argv) {
         const float price = float(auction.price());
         const float profit = price - c->repair_cost - c->purchase_cost;
         m->cash += price;
+        gh::add_stat(*m, "earned", price);
+        gh::add_stat(*m, "cars_sold");
+        gh::best_stat(*m, "best_sale", price);
         m->cars.erase(m->cars.begin() + (c - m->cars.data()));
         save_mech_raw();
         sounds.play("sound/Sound16/misc/cashreg.wav");
@@ -1906,6 +1940,7 @@ int main(int argc, char** argv) {
         // Selling: pull the car off the block, for a fee once someone has bid.
         int fee = auction.has_bids() ? auction.override_fee() : 0;
         m->cash -= float(fee);
+        gh::add_stat(*m, "spent", fee);
         save_mech_raw();
         if (fee > 0)
             show(gh::Dialog::message(gh::Dialog::Style::game, "Sale Cancelled",
@@ -2445,6 +2480,15 @@ int main(int argc, char** argv) {
     auto menu_look = [&] {
         const std::string& sc = ui.current_name();
         return sc == "signin" || sc == "credits" ? gh::GameMenu::Look::signin : gh::GameMenu::Look::game;
+    };
+    // Garage Records for the Esc menu (Enhanced, a mechanic signed in): stats and the mechanic's photos.
+    auto records_refresh = [&]() {
+        gh::Mechanic* m = mech();
+        if (!settings.updated() || !m) { menu.set_records({}, false); return; }
+        gh::GameMenu::Records r;
+        r.photos = gh::list_photos(gh::photo_dir(userdir, m->name));
+        r.stats = gh::stat_lines(*m, r.photos.size());
+        menu.set_records(std::move(r), true);
     };
     // What the Esc menu or the settings panel did.
     auto menu_result = [&](const std::string& r) {
@@ -2998,6 +3042,14 @@ int main(int argc, char** argv) {
     };
     auto run_shortcut = [&](const std::string& id) {
         const bool ws = ui.current_name() == "workshop";
+        if (id == "records") {
+            if (!settings.updated() || !mech() || photo_mode || shop.ratchet_on() || job_showcase_until) return false;
+            records_refresh();
+            menu.set_saves(gh::list_saves(mech_dir, mech()->slot));
+            menu.open_records(menu_look());
+            sounds.play("sound/Sound16/dialog/dialog8.wav");
+            return true;
+        }
         if (id == "photo") {
             if (photo_mode) { photo_mode = false; return true; }
             if (!ws || !car_state || shop.ratchet_on() || job_showcase_until) return false;
@@ -3371,6 +3423,7 @@ int main(int argc, char** argv) {
                             else if (!settings.updated()) running = false;  // the original: Esc quits
                             else {  // the Esc menu: Resume, Settings, Quit
                                 menu.set_saves(settings.updated() && mech() ? gh::list_saves(mech_dir, mech()->slot) : std::vector<gh::SaveInfo>{});
+                                records_refresh();
                                 menu.open_menu(menu_look());
                                 sounds.play("sound/Sound16/dialog/dialog8.wav");
                             }
@@ -3634,9 +3687,7 @@ int main(int argc, char** argv) {
                     SDL_Surface* pix = SDL_RenderReadPixels(ren, nullptr);
                     SDL_SetRenderTarget(ren, before);
                     SDL_DestroyTexture(frame);
-                    std::string who = mech() ? mech()->name : "Shots";
-                    for (char& c : who) if (c == '/' || c == '\\' || c == ':' || c == '.') c = '_';
-                    std::filesystem::path dir = gh::u8path(userdir.empty() ? "." : userdir) / "SnapShots" / gh::u8path(who);
+                    std::filesystem::path dir = gh::u8path(gh::photo_dir(userdir, mech() ? mech()->name : ""));
                     std::error_code ec;
                     std::filesystem::create_directories(dir, ec);
                     std::string file = gh::free_snapshot_name(gh::u8str(dir), settings.updated() ? gh::kManyPhotos : 1000);
