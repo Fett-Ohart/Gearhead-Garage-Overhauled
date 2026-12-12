@@ -57,3 +57,18 @@ Same tagged tree as .car. Converter: `tools/convert_tagged.py` dumps any tree to
 ## Strict JSON
 All JSON written by the converters is strict JSON (`allow_nan=False`). Some car part records hold raw values
 that read as NaN when taken as floats; those are written as `null`.
+
+## Parts kits (parts/cars/<car>/, Enhanced only)
+
+Extra parts for an official car, kept beside it so its car.json stays untouched. Built from data/parts/cars/<car>/
+in the repo by tools/parts/make_kit.py (one spec_<car>.py per car); build_assets.py copies them into the pack.
+
+- parts.json: `{"car", "about", "parts": [{"record": [...], "stands_for": [ids]}], "patch": [...]}`. Each record
+  uses the car.json part tags (300-314). Ids must be new to the car and in 60-99 (engine), 160-199 (body) or
+  1060-1099 (running gear); others are skipped. `stands_for`: a fitted part counts as these parts for attach
+  dependencies (a performance radiator meets "needs the radiator"). Patches change official parts:
+  `{"id", "mutex" (OR'd in), "remove_dep" (appended, known ids only), "amea"}`.
+- parts.gltf/.bin: one node per kit mesh, named like the record's mesh, in car space. Custom parts start hidden.
+  Material "Rubber" is drawn matte. Kit records may also name the car's own unused meshes (Mustang: $nitro, $Nithose).
+- Used only while settings.updated() (set_parts_kit). The Car Editor and Model Creator always load without it.
+  Saved cars carry "kit": true once the stock kit parts were fitted, so old saves get them once, at condition 3.

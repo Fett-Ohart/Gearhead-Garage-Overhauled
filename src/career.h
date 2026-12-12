@@ -122,4 +122,10 @@ std::string extras_status(const Job& job, const Auto* car, const Mechanic& m, co
 // A special customer counts like a random one (special = true).
 void count_job(Mechanic& m, bool random_job, float roll, bool special = false);
 
+// Enhanced parts kit: cars from an older save (or made while the kit was off) lack the kit's stock parts
+// (radiator, brakes ...); each such car gets the missing ones fitted in perfect condition, once (OwnedCar.kit).
+// def_of gives the car model's part list as the game loads it now (nullptr if unknown); cars whose model has
+// no kit are left alone. Returns the number of cars changed.
+int give_kit_parts(Mechanic& m, const std::function<const CarDef*(int car_id)>& def_of);
+
 }  // namespace gh

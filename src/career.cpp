@@ -158,6 +158,25 @@ float paint_value_factor(int worn) {
 
 int random_arrival_worn(float roll) { return roll < 0.02f ? 3 : roll < 0.07f ? 2 : roll < 0.15f ? 1 : 0; }
 
+int give_kit_parts(Mechanic& m, const std::function<const CarDef*(int car_id)>& def_of) {
+    int changed = 0;
+    for (auto& c : m.cars) {
+        if (c.kit) continue;
+        const CarDef* def = def_of(c.car_id);
+        if (!def || !has_kit(*def)) continue;
+        Auto a(*def);
+        std::vector<FittedPart> fitted;
+        for (const auto& p : c.parts) fitted.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out});
+        a.set_fitted(fitted);
+        if (a.fit_missing_kit(3) > 0) ++changed;
+        for (const auto& f : a.fitted())
+            if (std::none_of(c.parts.begin(), c.parts.end(), [&](const OwnedPart& p) { return p.id == f.id; }))
+                c.parts.push_back({f.id, c.car_id, f.condition, f.wiggle, true, 0});
+        c.kit = true;
+    }
+    return changed;
+}
+
 void reward_condition(Auto& car, const std::function<float()>& rnd) {
     car.fill_stock(3);
     if (rnd() < 1.0f / 200.0f) return;  // a lucky one: fully repaired

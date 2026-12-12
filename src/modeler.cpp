@@ -1430,7 +1430,7 @@ OfficialStats official_stats(const AssetPack& pack) {
     for (const auto& info : list_cars(pack)) {
         CarDef def;
         std::string err;
-        if (!load_cardef(pack, info.folder, def, err)) continue;
+        if (!load_cardef(pack, info.folder, def, err, false)) continue;  // the official cars as shipped
         int stock = 0, bolts = 0;
         for (const auto& p : def.parts) {
             s.parts.push_back({part_words(p.name), int(p.region), p.cost_min, p.cost_max, int(p.bolts.size())});
