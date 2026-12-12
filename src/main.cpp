@@ -642,6 +642,32 @@ int main(int argc, char** argv) {
     if (r3d.ok() && load_car(opt.car)) {
         cam.drag(float(opt.cam_dx), float(opt.cam_dy));
         cam.zoom(float(opt.cam_wheel));
+        if (!opt.parts.empty() && car_state) {  // test helper: "-id" takes a part off, "+id" fits one (and drops what it swaps with)
+            std::vector<gh::FittedPart> f = car_state->fitted();
+            std::stringstream ss(opt.parts);
+            std::string item;
+            while (std::getline(ss, item, ',')) {
+                if (item.size() < 2) continue;
+                const int id = std::atoi(item.c_str() + 1);
+                f.erase(std::remove_if(f.begin(), f.end(), [&](const gh::FittedPart& p) { return p.id == id; }), f.end());
+                const gh::PartDef* d = car_def.part(id);
+                if (item[0] != '+' || !d) continue;
+                f.erase(std::remove_if(f.begin(), f.end(), [&](const gh::FittedPart& p) {
+                    const gh::PartDef* o = car_def.part(p.id);
+                    return d->mutex && o && (o->mutex & d->mutex);
+                }), f.end());
+                gh::FittedPart np;
+                np.id = id;
+                f.push_back(np);
+            }
+            car_state->set_fitted(f);
+            refresh_hidden();
+        }
+        if (opt.look_set) {  // test helper: look at a spot on the car from the given distance
+            cam.target = car_place.point({opt.look[0], opt.look[1], opt.look[2]});
+            cam.min_distance = std::min(cam.min_distance, opt.look[3]);
+            cam.distance = opt.look[3];
+        }
     }
 
     SDL_HideCursor();

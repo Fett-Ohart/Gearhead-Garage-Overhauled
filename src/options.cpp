@@ -1,3 +1,4 @@
+#include <cstdio>
 #include "options.h"
 #include <charconv>
 
@@ -76,6 +77,16 @@ Options parse_options(const std::vector<std::string>& args) {
             }
             if (!okc) { o.error = "bad --camera '" + v + "' (use e.g. 100,-20,2)"; break; }
             o.cam_dx = d[0]; o.cam_dy = d[1]; o.cam_wheel = d[2];
+        } else if (a == "--parts") {
+            if (!value(o.parts)) break;
+        } else if (a == "--look") {
+            // test helper: "x,y,z,distance" in car space (x front negative, y up, z left negative)
+            if (!value(v)) break;
+            if (std::sscanf(v.c_str(), "%f,%f,%f,%f", &o.look[0], &o.look[1], &o.look[2], &o.look[3]) != 4 || o.look[3] <= 0) {
+                o.error = "bad --look '" + v + "' (use e.g. -100,0,-4,120)";
+                break;
+            }
+            o.look_set = true;
         } else if (a == "--paint") {
             if (!value(v)) break;
             if (!to_int(v, o.paint) || o.paint < 0) { o.error = "bad --paint '" + v + "' (a colour number from 0)"; break; }
