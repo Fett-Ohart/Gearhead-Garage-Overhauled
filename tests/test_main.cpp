@@ -26,5 +26,6 @@
 #include "test_import.inc"
 #include "test_gamemenu.inc"
 #include "test_modeler.inc"
+#include "test_bikes.inc"
 
 int main() { return check::run_all(); }

@@ -225,6 +225,7 @@ int main(int argc, char** argv) {
     std::string scene_name;
     gh::Mat4 car_place;
     int place_slot = 0;  // which parking slot the car on show stands in (the car lot: its place in the lot)
+    bool show_bike = false;  // the vehicle on show is a motorcycle (car.json "kind": "bike", Enhanced only)
     // Puts the car in the current screen's scene (its parking slot) and points the camera at it.
     auto place_car = [&]() {
         car_place = gh::Mat4{};
@@ -236,8 +237,15 @@ int main(int argc, char** argv) {
             const gh::SceneMarker& s = *slots[size_t(std::clamp(place_slot, 0, int(slots.size()) - 1))];
             float ground = scene.ground_height(s.center.x, s.center.z, s.max.y, s.min.y);
             car_place = gh::translate({s.center.x - c.x, ground - car.min.y, s.center.z - c.z});
+            // A parked bike leans over onto its kickstand (left side, +z), turning about the line where the tyres
+            // touch the ground. In the workshop it stands upright on its stand.
+            if (show_bike)
+                car_place = car_place * gh::translate({0, car.min.y, c.z}) * gh::rotate({1, 0, 0}, gh::kBikeLean) *
+                            gh::translate({0, -car.min.y, -c.z});
         }
         cam.frame(car_place.point(c), car.radius());
+        // Bikes are narrow: start from the left side, a little toward the front, so both wheels and the engine show.
+        if (show_bike && slots.empty()) { cam.yaw = 1.5708f - 0.45f; cam.pitch = 0.18f; }
     };
     auto set_scene = [&](const std::string& name) {
         if (name == scene_name) return;
@@ -341,6 +349,7 @@ int main(int argc, char** argv) {
                 SDL_Log("car parts: %s", derr.c_str());
             }
         }
+        show_bike = car_state && car_def.kind == gh::VehicleKind::bike;
         refresh_hidden();
         auto it = std::find(car_list.begin(), car_list.end(), folder);
         if (it != car_list.end()) car_index = size_t(it - car_list.begin());
@@ -1631,6 +1640,7 @@ int main(int argc, char** argv) {
             for (const auto& ci : car_infos) {
                 if (ci.min_skill > m->skill) continue;
                 if (!settings.updated() && ci.id >= 1000) continue;  // own cars: Enhanced only
+                if (!settings.updated() && ci.kind == gh::VehicleKind::bike) continue;  // motorcycles: Enhanced only
                 if (settings.updated() && ci.id == gh::kSantaCarId && !december) continue;  // Santa's Sleigh: December only
                 pool.push_back(&ci);
             }
@@ -1958,7 +1968,8 @@ int main(int argc, char** argv) {
         if (!m || !r3d.ok()) return;
         std::vector<const gh::CarInfo*> pool;
         for (const auto& ci : car_infos)
-            if (ci.min_skill <= m->skill && (settings.updated() || ci.id < 1000)) pool.push_back(&ci);  // own cars: Enhanced only
+            if (ci.min_skill <= m->skill && (settings.updated() || (ci.id < 1000 && ci.kind == gh::VehicleKind::car)))
+                pool.push_back(&ci);  // own cars and motorcycles: Enhanced only
         for (size_t tries = 0; tries < 8 && !pool.empty(); ++tries) {
             const gh::CarInfo* ci = pool[std::min(pool.size() - 1, size_t(SDL_randf() * float(pool.size())))];
             car_is_workshop = false;

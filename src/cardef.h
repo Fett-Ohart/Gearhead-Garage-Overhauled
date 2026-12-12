@@ -12,6 +12,16 @@ namespace gh {
 
 enum class Region { engine = 1, body = 2, running_gear = 3 };
 
+// What sort of vehicle a car.json describes ("kind": "car" | "bike"; missing = car, so the original cars and
+// old saves read as before). Parts never cross kinds: a part belongs to one model (OwnedPart.car_id).
+enum class VehicleKind { car = 0, bike = 1 };
+VehicleKind vehicle_kind_from(const std::string& s);
+const char* vehicle_kind_name(VehicleKind k);
+// Save ids: shipped cars below 500, shipped bikes 500-599, the player's own vehicles 1000 and up.
+constexpr int kFirstBikeId = 500, kLastBikeId = 599;
+inline bool shipped_bike_id(int id) { return id >= kFirstBikeId && id <= kLastBikeId; }
+constexpr float kBikeLean = 0.14f;  // radians (about 8 degrees) a parked bike leans onto its kickstand
+
 struct PartDef {
     int id = -1;                    // PD_ID; engine parts 0.., body 100.., running gear 1000..
     std::string name;               // PD_NAME
@@ -33,6 +43,7 @@ struct CarDef {
     std::string name;               // CD_NAME
     int id = -1;                    // CD_ID: the number saves use for this model
     int min_skill = 0;              // CD_MINSKILL: skill level needed before it shows up for sale
+    VehicleKind kind = VehicleKind::car;  // Enhanced: "kind" in car.json
     std::vector<PartDef> parts;     // in file order (the order the game shuffles from)
     const PartDef* part(int id) const;
 };
@@ -41,6 +52,7 @@ struct CarDef {
 struct CarInfo {
     std::string folder, name;
     int id = -1, min_skill = 0;
+    VehicleKind kind = VehicleKind::car;
 };
 std::vector<CarInfo> list_cars(const AssetPack& pack);
 const CarInfo* find_car(const std::vector<CarInfo>& cars, int id);
