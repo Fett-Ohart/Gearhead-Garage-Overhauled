@@ -424,3 +424,102 @@ def standard(name, engine, s, *, motor="i4", exhaust="four", fenders="chrome", c
             if p.get("node") == FRAME:
                 p["color"] = list(RED)
     return finish_rules(m, swaps, deps, custom, bolts=bolts)
+
+
+# ------------------------------------------------------------------------------------------------------------------
+# Sport bikes (the Ninja 250R's builder, grown up to the 600s and litre bikes)
+
+def sport(name, engine, s, *, nose="sharp", underseat=False, twin_can=False, ram_air=False):
+    """nose: sharp (2000s), round (Hayabusa, 90s), boxy (1980s). underseat: the can sits under the tail."""
+    m = BikeModel(name, engine)
+    running_gear(m, s, shocks="mono", rear_pegs=True, upside_down=s.get("usd", False))
+    (hx_, hy_), _ = engine_inline4(m, s, liquid=True)
+    ex, ey = s["crank"]
+    sx, sy = s["seat"]
+    hx, hy = s["head"]
+    m.tube("Header Pipes", [(hx_ + 6, hy_ - 4, 0), (hx_ + 10, hy_ - 14, 0), (ex + 8, G + 7, -2), (ex - 14, G + 8, -4)], 3.6, SILVER,
+           region=ENGINE, part="Exhaust Headers")
+    if underseat:
+        m.tube("Mid Pipe", [(ex - 14, G + 8, -4), (-14, G + 14, 0), (s["axr"] + 6, sy - 2, 0)], 3.6, SILVER, region=ENGINE,
+               part="Exhaust Headers")
+        for side, z in (("Left", 1), ("Right", -1)) if twin_can else (("Center", 0),):
+            m.add(f"{side} Underseat Can", "Box", (s["axr"] - 4, sy + 3, z * 4.5), (16, 6, 4 if twin_can else 9), SILVER,
+                  region=ENGINE, rot=(0, 0, 14), edge=2, part="Muffler")
+    else:
+        m.tube("Link Pipe", [(ex - 14, G + 8, -4), (-20, G + 14, -10)], 3.6, SILVER, region=ENGINE, part="Exhaust Headers")
+        m.add("Muffler Can", "Round", (-34, G + 22, -11), (7.5, 28, 7.5), SILVER, region=ENGINE, rot=(0, 0, 65), smooth=True,
+              part="Muffler")
+    tank(m, s)
+    seat(m, s)
+    m.shell("Seat Cowl Shell", (sx - 16, sy + 6, 0), [(-14, -3, 3, 4, 3, 0.8), (-2, -5, 3, 7, 6, 0.8), (10, -6, 2, 8, 7, 0.8)],
+            paint=True, region=BODY, part="Seat Cowl")
+    if nose == "round":
+        secs = [(-12, -16, 9, 13, 10, 0.5), (0, -15, 9, 12, 9, 0.5), (10, -11, 7, 9, 7, 0.55), (16, -6, 3, 5, 3.5, 0.6)]
+    elif nose == "boxy":
+        secs = [(-10, -14, 9, 13, 10, 0.85), (2, -13, 9, 12, 9, 0.85), (10, -9, 7, 10, 7, 0.9), (13, -5, 3, 7, 4, 0.95)]
+    else:
+        secs = [(-10, -13, 8, 12, 9, 0.6), (2, -12, 9, 11, 8, 0.6), (10, -8, 6, 8, 5, 0.7), (15, -4, 2, 4, 2.5, 0.8)]
+    m.shell("Upper Fairing Nose", (hx + 9, hy - 4, 0), secs, paint=True, region=BODY, part="Upper Fairing")
+    nx = hx + (22 if nose == "round" else 19 if nose == "boxy" else 21)
+    if nose == "round":  # stacked headlights in a pointed nose
+        m.add("Upper Headlight", "Box", (nx, hy - 3, 0), (2, 4, 6), WHITE, region=BODY, finish=LIGHT, rot=(0, 0, -40), edge=0.8,
+              part="Headlight")
+        m.add("Lower Headlight", "Box", (nx - 1, hy - 8, 0), (2, 4, 7), WHITE, region=BODY, finish=LIGHT, rot=(0, 0, -40), edge=0.8,
+              part="Headlight")
+    elif nose == "boxy":
+        m.add("Square Headlight", "Box", (nx, hy - 5, 0), (1.6, 6, 12), WHITE, region=BODY, finish=LIGHT, rot=(0, 0, -12), edge=0.6,
+              part="Headlight")
+    else:
+        for side, z in (("Left", 1), ("Right", -1)):
+            m.add(f"{side} Headlight", "Box", (nx, hy - 5, z * 4.5), (2, 4, 6), WHITE, region=BODY, finish=LIGHT, rot=(0, 0, -30),
+                  edge=0.8, part="Headlight")
+    if ram_air:
+        m.add("Ram Air Duct", "Box", (nx + 1, hy - 11, 0), (2, 3, 5), BLACK, region=BODY, rot=(0, 0, -30), edge=0.8,
+              part="Upper Fairing")
+    for side, z in (("Left", 1), ("Right", -1)):
+        m.shell(f"{side} Side Fairing", (hx - 12, hy - 24, z * 13.5), [(-14, -4, 6, 1.2, 1.2, 0.8), (-4, -14, 10, 2, 1.6, 0.7),
+                                                                     (6, -16, 12, 2.4, 2, 0.7), (14, -9, 13, 2, 1.6, 0.8)],
+                paint=True, region=BODY, part="Side Fairings")
+    m.shell("Belly Pan Shell", (ex + 2, G + 8, 0), [(-12, -2, 3, 6, 9, 0.6), (8, -3, 4, 8, 11, 0.6), (14, 0, 6, 6, 10, 0.7)],
+            color=BLACK, region=BODY, part="Belly Pan")
+    m.add("Windscreen Glass", "Box", (hx + 8, hy + 9, 0), (1, 12, 16), SMOKE, region=BODY, finish=GLASSF, rot=(0, 0, 50),
+          edge=0.8, part="Windscreen")
+    m.add("Instrument Pod", "Box", (hx + 1, hy + 4, 0), (4, 4, 9), BLACK, region=BODY, rot=(0, 0, -30), edge=1, part="Speedometer")
+    for side, z in (("Left", 1), ("Right", -1)):
+        m.add(f"{side} Front Signal", "Ball", (hx + 12, hy - 6, z * 12), (4, 2.5, 2.5), AMBER, region=BODY, finish=LIGHT,
+              smooth=True, part="Turn Signals")
+        m.tube(f"{side} Mirror Stem", [(hx + 6, hy + 2, z * 13), (hx + 4, hy + 6, z * 15)], 0.9, BLACK, region=BODY, part="Mirrors")
+        m.add(f"{side} Mirror Head", "Ball", (hx + 4, hy + 7, z * 16.5), (4, 3, 6), BLACK, region=BODY, smooth=True, part="Mirrors")
+    fender(m, "Front Fender", s["axf"], s["yf"], s["Rf"], 9, 40, 140, thick=1.4, gap=1.0)
+    fender(m, "Rear Fender", s["axr"], s["yr"], s["Rr"], 8, 70, 150, thick=1.2, gap=1.6, paint=False, color=BLACK)
+    clip = bars(m, s)
+    master_cylinder(m, s, (clip[0], clip[1], -abs(clip[2])))
+    tail(m, s, s["axr"] - 12, sy + 8)
+    # ---- upgrades (sport list) ----
+    if underseat:
+        m.add("Slip-on Can", "Box", (s["axr"] - 6, sy + 4, 0), (17, 6.5, 10), (0.25, 0.25, 0.28), region=ENGINE, rot=(0, 0, 14),
+              edge=2.5, part="Slip-on Exhaust")
+    else:
+        m.add("Slip-on Can", "Round", (-36, G + 24, -11.5), (6, 22, 7.5), (0.25, 0.25, 0.28), region=ENGINE, rot=(0, 0, 70),
+              smooth=True, part="Slip-on Exhaust")
+        m.add("Slip-on Tip", "Round", (-46, G + 28, -11.5), (5, 2, 5), CHROME, region=ENGINE, rot=(0, 0, 70), smooth=True,
+              part="Slip-on Exhaust")
+    m.shell("Double-Bubble Glass", (hx + 7, hy + 11, 0), [(-6, -3, 3, 7, 7, 0.9), (0, -4, 6, 8, 8, 0.9), (6, -4, 1, 8, 7, 0.9)],
+            color=SMOKE, finish=GLASSF, region=BODY, part="Double-Bubble Screen")
+    m.add("Tail Tidy Plate", "Box", (s["axr"] - 6, sy + 1, 0), (0.6, 6, 10), WHITE, region=BODY, rot=(0, 0, 30), part="Tail Tidy")
+    m.add("Tail Tidy Bracket", "Box", (s["axr"] - 4, sy + 4, 0), (6, 1, 8), BLACK, region=BODY, part="Tail Tidy")
+    for side, z in (("Left", 1), ("Right", -1)):
+        m.tube(f"{side} Frame Slider", [(ex + 4, ey + 16, z * 14), (ex + 4, ey + 16, z * 19)], 2.6, BLACK, region=BODY,
+               part="Frame Sliders")
+    tx, ty = fork_point(s, 1.0)
+    m.tube("Steering Damper Body", [(tx - 3, ty + 1, 3), (tx - 14, ty, 6)], 1.6, GOLDEN, part="Steering Damper")
+    sport_tyres(m, s)
+    m.add("Performance Filter", "Round", (hx_ - 16, hy_ + 3, 0), (7, 9, 7), RED, region=ENGINE, rot=(0, 0, 80), smooth=True,
+          part="Performance Air Filter")
+    custom = {"Slip-on Exhaust", "Double-Bubble Screen", "Tail Tidy", "Frame Sliders", "Steering Damper", "Front Sport Tyre",
+              "Rear Sport Tyre", "Performance Air Filter"}
+    swaps = [("Muffler", ["Slip-on Exhaust"]), ("Windscreen", ["Double-Bubble Screen"]), ("License Plate Bracket", ["Tail Tidy"]),
+             ("Front Tyre", ["Front Sport Tyre"]), ("Rear Tyre", ["Rear Sport Tyre"]), ("Air Cleaner", ["Performance Air Filter"])]
+    deps = [("Frame Sliders", "remove", []), ("Side Fairings", "remove", ["Frame Sliders"]), ("Frame Sliders", "attach", ["Side Fairings"])]
+    return finish_rules(m, swaps, deps, custom,
+                        bolts={"Oil Pan": 8, "Valve Cover": 6, "Rear Fender": 3, "Side Fairings": 8, "Clutch Cover": ("ring", 8)})

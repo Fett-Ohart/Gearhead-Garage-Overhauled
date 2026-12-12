@@ -288,7 +288,7 @@ def bars(m, s, style=None, part="Handlebars"):
         elif style == "mx":
             pts = [(tx - 1, ty + 3, 0), (tx - 1, ty + 7, z * 6), (tx - 5, ty + 9, z * 15), (tx - 7, ty + 9, z * 19)]
         else:  # clip-ons under the top clamp
-            pts = [(tx - 2, ty - 3, z * (s["wf"] / 2 + 2.6)), (tx - 8, ty - 4, z * 11), (tx - 13, ty - 5, z * 14)]
+            pts = [(tx - 2, ty - 3, z * (s["wf"] / 2 + 2.6)), (tx - 5, ty - 4, z * 11), (tx - 8, ty - 5, z * 14.5)]
         m.tube(f"{side} Bar" if part == "Handlebars" else f"{side} {part}", pts, 2.2, CHROME if style != "clipon" else BLACK, part=part)
         e = pts[-1]
         m.add(f"{side} Grip" if part == "Handlebars" else f"{side} {part} Grip", "Round", (e[0] - 1.2, e[1], e[2] + z * 2.8),
