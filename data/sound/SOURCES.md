@@ -28,7 +28,6 @@ All CC0 (public domain) recordings from Freesound, HQ previews downloaded 2026-1
 | 213729 | PITFACTORY | car start (mercedes diesel) outside | https://freesound.org/s/213729/ |
 | 216531 | Moondogg | Car Not Starting | https://freesound.org/s/216531/ |
 | 237337 | Donmann | Car by slow DonFX.wav | https://freesound.org/s/237337/ |
-| 237339 | Donmann | Car by slow Acura DonFX.wav | https://freesound.org/s/237339/ |
 | 241756 | ElGeorgia | diesel engine start.wav | https://freesound.org/s/241756/ |
 | 250009 | launemax | old car engine start and stop | https://freesound.org/s/250009/ |
 | 261006 | Zott820 | Sleigh Bells | https://freesound.org/s/261006/ |
@@ -54,6 +53,7 @@ All CC0 (public domain) recordings from Freesound, HQ previews downloaded 2026-1
 | 481663 | craigsmith | R03-12-Antique Auto Sputter and Backfire.wav | https://freesound.org/s/481663/ |
 | 481674 | craigsmith | R03-31-Get In Large Auto, Start, Drive Off.wav | https://freesound.org/s/481674/ |
 | 481705 | craigsmith | R04-11-Old Car Won't Start.wav | https://freesound.org/s/481705/ |
+| 486090 | Fredrickm | Gas station Bell.wav | https://freesound.org/s/486090/ |
 | 487553 | thepodcastdoctor | Honda Engine Start and Rev.wav | https://freesound.org/s/487553/ |
 | 505820 | jedg | Car sputter and car start vintage MG convertable.wav | https://freesound.org/s/505820/ |
 | 511685 | jerry.berumen | failed_car_start.wav | https://freesound.org/s/511685/ |
@@ -62,11 +62,13 @@ All CC0 (public domain) recordings from Freesound, HQ previews downloaded 2026-1
 | 521857 | D.jones | Ford Stake Bed Truck Ext Crank Start Idle Revs Off | https://freesound.org/s/521857/ |
 | 531692 | junioraragaki | PASSOS GARAGEM 001.aif | https://freesound.org/s/531692/ |
 | 553150 | Brett+Butter | Car Horn Honk 01- Single, Distant - EXT Day Brooklyn Street corner ambience.wav | https://freesound.org/s/553150/ |
+| 566188 | scholzi982 | Pickup_Note_02.wav | https://freesound.org/s/566188/ |
 | 579211 | bowlingballout | 1970 VW Bug Engine Starting Sputtering.wav | https://freesound.org/s/579211/ |
 | 579213 | bowlingballout | 1970 VW Bug Engine Cranking 2.wav | https://freesound.org/s/579213/ |
 | 581478 | rvandemark | Dogs Barking in Distance_Rural.wav | https://freesound.org/s/581478/ |
 | 584168 | clubmydia+ | old cash register open and close with a bing | https://freesound.org/s/584168/ |
 | 610776 | Therancher01 | Silverado 1500 5.3 startup and idle.m4a | https://freesound.org/s/610776/ |
+| 618138 | Aerny | Gavel on wooden desk | https://freesound.org/s/618138/ |
 | 618541 | Jarebear1223 | Peeling and Ripping Off Tape | https://freesound.org/s/618541/ |
 | 622829 | Mullumbimby | Cold start of old diesel car | https://freesound.org/s/622829/ |
 | 644986 | jfmc | Impact_Wrench.wav | https://freesound.org/s/644986/ |

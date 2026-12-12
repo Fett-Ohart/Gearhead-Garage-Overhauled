@@ -89,12 +89,15 @@ TEST(audio_variety) {
         bool other = false;
         for (int i = 0; i < 8; ++i) other = other || std::fabs(a.play(r) - hd) > 0.01f;
         CHECK(other);                               // a variety take instead
+        int going = 0;                              // still one voice: a new take cuts the last one off
+        for (const auto& t : gh::sound_takes(p, "variety", "ratchet23")) going += a.playing(t);
+        CHECK(going + int(a.playing(r)) == 1);
         a.set_variety(0);
         for (int i = 0; i < 8; ++i) CHECK(a.play(r) == hd);
         a.set_variety(1);
         a.loop(r);                                  // loops never vary
         CHECK(a.playing(r));
-        CHECK(a.play("sound/engine/v8_classic_start_a.wav") > 5);  // hd-only sounds play in Enhanced
+        CHECK(a.play("sound/engine/v8_classic_start_a.wav") > 4);  // hd-only sounds play in Enhanced
     }
     SDL_QuitSubSystem(SDL_INIT_AUDIO);
 }

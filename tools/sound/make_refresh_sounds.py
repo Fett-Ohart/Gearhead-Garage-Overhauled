@@ -192,6 +192,10 @@ add("ambient/workshop_d", W, lambda: lowpass(cut(553150, 1.3, 4.4), 3500), 0.8, 
 # --- E: sounds for new features ---
 add("extra/achievement", -20.0, lambda: onset(465381, 2.2), 0.6, 0.003)                  # the old gas station bell: ding-ding
 add("extra/modeler_add", -24.0, lambda: onset(94130, 0.3), 0.08, 0.002)                  # a piece clunks into place
+add("extra/gavel_a", -18.0, lambda: onset(618138, 0.7), 0.3, 0.002)                     # auction: the hammer falls
+add("extra/gavel_b", -18.0, lambda: onset(618138, 0.7, start=0.6), 0.3, 0.002)
+add("extra/sold_bell", -22.0, lambda: onset(486090, 1.5, start=6.9), 0.6, 0.003)        # auction: a bell for "sold"
+add("extra/bid_paddle", -28.0, lambda: onset(566188, 0.45), 0.1, 0.003)                  # auction: a bidder lifts a card
 add("extra/modeler_remove", -26.0, lambda: onset(706840, 0.5), 0.15, 0.002)              # a piece comes off
 add("variety/zipper5_a", -20.6, lambda: onset(618541, 1.1), 0.25, 0.01)                   # sticker peeled and pressed on (beside zipper5)
 

@@ -82,6 +82,11 @@ std::string Audio::variant(const std::string& rel) {
 float Audio::play(const std::string& in) {
     if (in.empty()) return 0;
     const std::string rel = variant(in);
+    if (auto t = takes_.find(in); t != takes_.end() && !t->second.empty()) {  // one voice for a sound and its takes:
+        if (rel != in) stop(in);                                            // playing it again still cuts itself off
+        for (const auto& other : t->second)
+            if (other != rel) stop(other);
+    }
     const auto& s = get(rel);
     if (!s) return 0;
     if (Voice* v = voice(rel, *s)) {

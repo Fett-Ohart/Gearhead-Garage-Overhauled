@@ -2207,6 +2207,7 @@ int main(int argc, char** argv) {
              gh::format_time_words(c->repair_time) + ". You spent a total of $" + money(c->repair_cost) + "."));
     };
     Uint64 engine_until = 0;  // the engine is running (shaking) until then
+    std::string engine_sound_now;  // the Enhanced start take playing (each take is its own voice)
     const SDL_FRect job_tab{522, 147, 118, 118};  // Job Help (0x44eccf): over Put Car In Lot / Get A Job / Auction Car, greyed in a job
     int drag_row = -1;  // bin row being dragged
     SDL_FPoint drag_from{};
@@ -2531,6 +2532,8 @@ int main(int argc, char** argv) {
                 ? gh::engine_start_sound(pack, gh::engine_type(car_state->def()), r, gh::engine_condition(*car_state),
                                          unsigned(SDL_rand(1 << 20)))
                 : std::string();
+            if (!engine_sound_now.empty()) sounds.stop(engine_sound_now);  // a new try cuts the last one off, as before
+            engine_sound_now = own;
             float secs = sounds.play(!own.empty() ? own
                                      : r == gh::EngineStart::runs ? "sound/Sound16/misc/carstart.wav"
                                      : r == gh::EngineStart::false_start ? "sound/Sound16/engine/false1.wav"
