@@ -197,3 +197,55 @@ TEST(rotate_matrix) {
     gh::Vec3 v = r.point({1, 0, 0});
     CHECK(std::fabs(v.x) < 1e-5f && std::fabs(v.y - 1) < 1e-5f && std::fabs(v.z) < 1e-5f);
 }
+
+TEST(random_jobs_enhanced) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::CommentBook book;
+    CHECK(gh::load_comments(p, book));
+    gh::CarDef d;
+    std::string err;
+    CHECK(gh::load_cardef(p, "Mustang", d, err));
+    // All switches off = the very same jobs as the original's way (same dice, same results).
+    uint32_t s1 = 99, s2 = 99;
+    auto r1 = [&] { s1 = s1 * 1664525u + 1013904223u; return float(s1 >> 8) / 16777216.0f; };
+    auto r2 = [&] { s2 = s2 * 1664525u + 1013904223u; return float(s2 >> 8) / 16777216.0f; };
+    for (int i = 0; i < 50; ++i) {
+        auto a = gh::make_random_job(book, d, r1), b = gh::make_random_job(book, d, r2, gh::JobTuning{4, false, false, false});
+        CHECK(a && b && a->fee == b->fee && a->request() == b->request() && a->start.size() == b->start.size());
+    }
+    // Enhanced at each skill level: pay and job size grow, never under the minimum, always finishable.
+    float fee_sum[5] = {}, parts_sum[5] = {};
+    for (int skill = 0; skill <= 4; ++skill) {
+        uint32_t seed = 7;
+        auto rnd = [&] { seed = seed * 1664525u + 1013904223u; return float(seed >> 8) / 16777216.0f; };
+        for (int i = 0; i < 300; ++i) {
+            auto j = gh::make_random_job(book, d, rnd, gh::JobTuning{skill, true, true, true});
+            if (!j) { CHECK(false); continue; }
+            CHECK(j->fee >= gh::kMinFee);
+            CHECK(j->request().find("  ") == std::string::npos && j->request().find('%') == std::string::npos);
+            CHECK(j->request().find("one or two my") == std::string::npos && j->request().find("a few my") == std::string::npos);
+            gh::Auto a(d);
+            gh::setup_job_car(*j, a);
+            CHECK(!gh::job_done(*j, a));
+            fee_sum[skill] += j->fee;
+            parts_sum[skill] += float(j->start.size());
+        }
+    }
+    CHECK(fee_sum[4] > fee_sum[0] * 2 && fee_sum[2] > fee_sum[0]);
+    CHECK(parts_sum[4] > parts_sum[0] * 1.2f);
+    CHECK(gh::pay_factor(0) == 1.0f && gh::pay_factor(4) == 2.5f && gh::pay_factor(9) == 2.5f && gh::big_job_chance(0) == 0.0f);
+}
+
+TEST(tidy_request_words) {
+    CHECK(gh::tidy_request("I'm not sure, but my son says  You'll have to fix it.") ==
+          "I'm not sure, but my son says you'll have to fix it.");
+    CHECK(gh::tidy_request("Listen here sonny,  I need it.") == "Listen here sonny, I need it.");
+    CHECK(gh::tidy_request("Hey there!  The hood is gone.") == "Hey there! The hood is gone.");
+    CHECK(gh::tidy_request("One or two my body parts are hosed, and a few the wheels.") ==
+          "One or two of my body parts are hosed, and a few of the wheels.");
+    CHECK(gh::tidy_request("I need you're help right away! There's a lot of damaged parts.") ==
+          "I need your help right away! There are a lot of damaged parts.");
+    CHECK(gh::tidy_request("And there's one or two damaged parts.") == "And there are one or two damaged parts.");
+    CHECK(gh::tidy_request("Fine as it is.") == "Fine as it is.");
+}

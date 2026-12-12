@@ -1,4 +1,6 @@
 #include "gamemenu.h"
+#include "changes.h"
+#include "settings.h"
 
 namespace {
 SDL_FPoint centre_of(const gh::GameMenu& m, const std::string& id) {
@@ -91,4 +93,36 @@ TEST(gamemenu_window_sizes) {
     CHECK(u.size() == 14);
     auto t = gh::window_sizes(500, 400, 0, 0);  // tiny display: still one
     CHECK(t.size() == 1);
+}
+
+TEST(gamemenu_game_switch_and_changes_list) {
+    gh::GameMenu m;
+    gh::Settings s;
+    CHECK(s.updated() && s.upscaled_art());
+    m.open_settings(gh::GameMenu::Look::game);
+    CHECK(m.value_text("game", s) == "Enhanced");
+    CHECK(click(m, "game+", s) == "game" && s.original_game && !s.upscaled_art() && s.art == "upscaled");
+    CHECK(m.value_text("game", s) == "Original");
+    CHECK(gh::Settings::parse(s.to_text()).original_game);
+    CHECK(click(m, "game-", s) == "game" && !s.original_game);
+    CHECK(click(m, "changes+", s) == "changes" && m.page() == gh::GameMenu::Page::changes);
+    for (const auto& sp : m.spots()) {
+        SDL_FRect f = m.frame();
+        CHECK(sp.rect.x >= f.x && sp.rect.y >= f.y && sp.rect.x + sp.rect.w <= f.x + f.w && sp.rect.y + sp.rect.h <= f.y + f.h);
+    }
+    CHECK(click(m, "line2", s) == "scroll");
+    for (int i = 0; i < 40; ++i) m.wheel(-1);  // scrolled to the end: the last line shows
+    bool last_shown = false;
+    for (const auto& sp : m.spots()) last_shown |= sp.id == "line" + std::to_string(gh::changes().size() - 1);
+    CHECK(last_shown);
+    for (int i = 0; i < 40; ++i) m.key(SDLK_UP, s);  // the picked line pulls the list back to the top
+    CHECK(m.spots().front().id == "line0");
+    CHECK(m.key(SDLK_ESCAPE, s) == "back" && m.page() == gh::GameMenu::Page::settings);
+    // The list itself: names short enough, nothing the sign-in font can't draw, switched ones first.
+    bool added_seen = false;
+    for (const auto& c : gh::changes()) {
+        CHECK(std::string(c.name).find('\'') == std::string::npos && std::string(c.about).find('\'') == std::string::npos);
+        CHECK(!(added_seen && c.switched));
+        added_seen |= !c.switched;
+    }
 }

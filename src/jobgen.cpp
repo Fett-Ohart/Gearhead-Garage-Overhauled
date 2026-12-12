@@ -135,7 +135,13 @@ std::string expand_comment(const CommentBook& book, const std::string& text, con
 
 namespace {
 
-std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const JobRandom& rnd) {
+std::string join_names(const std::vector<std::string>& n) {  // "A, B and C"
+    std::string s;
+    for (size_t i = 0; i < n.size(); ++i) s += (i == 0 ? "" : i + 1 == n.size() ? " and " : ", ") + n[i];
+    return s;
+}
+
+std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const JobRandom& rnd, const JobTuning& t) {
     Auto car(def);
     car.fill_stock(3);
     const auto& fitted = car.fitted();
@@ -146,7 +152,8 @@ std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const J
     // a few parts per region, each with some of the parts it's connected to.
     std::vector<int> chosen;
     for (int attempt = 0; attempt < 20 && chosen.empty(); ++attempt) {
-        bool want[4] = {rnd() > 0.8f, false, false, false};
+        const bool big = t.size && rnd() < big_job_chance(t.skill);  // (no extra dice in the original's way)
+        bool want[4] = {rnd() > 0.8f || big, false, false, false};
         want[2] = rnd() > 0.5f;
         want[1] = rnd() > 0.5f;
         want[3] = rnd() > 0.5f;
@@ -155,6 +162,7 @@ std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const J
             if (!want[r]) continue;
             int groups = int(rnd() * 2.999f), extra = int(rnd() * 4.999f);
             if (r == 0) { groups *= 3; extra *= 3; }
+            if (r == 0 && big) { groups = std::max(groups, 3); extra = std::max(extra, 3); }
             auto taken = [&](int id) { return std::find(chosen.begin(), chosen.end(), id) != chosen.end(); };
             for (int g = 0; g < groups; ++g) {
                 int seed = -1;
@@ -230,6 +238,7 @@ std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const J
     }
     if (job.start.empty()) return std::nullopt;
     job.fee = std::round(fee * 1.25f);
+    if (t.pay) job.fee = std::max(kMinFee, std::round(fee * 1.25f * pay_factor(t.skill)));
     job.complete.push_back({1, 0, 3});
     int n_parts = int(job.start.size());
     job.anxiety = n_parts <= 2 ? 0 : n_parts <= 5 ? 1 : n_parts <= 10 ? 2 : 3;
@@ -249,7 +258,20 @@ std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const J
     for (int r = 1; r < 4; ++r) if (damaged[r]) { ++regions; region = r; }
     if (dam_total < 3) {
         for (const auto& [name, c] : dam_parts) line(book.part_dam, {name, 0, float(c), 0.5f});
-        for (const auto& name : gone_parts) line(book.part_gone, {name, 0, 0, 0.5f});
+        if (t.text && gone_parts.size() > 2) {  // one sentence for them all, in one of a few ways
+            static const char* ways[] = {"the %s are gone.", "there's no %s on the car.", "I'm missing the %s.",
+                                         "somebody took the %s.", "the %s are missing, so they'll have to be replaced."};
+            std::string w = ways[pick(5, rnd)];
+            std::string names = join_names(gone_parts);
+            if (w.find("there's no") != std::string::npos) {  // "no A, B or C"
+                size_t k = names.rfind(" and ");
+                if (k != std::string::npos) names.replace(k, 5, " or ");
+            }
+            w.replace(w.find("%s"), 2, names);
+            said.push_back(expand_comment(book, w, {}, rnd));
+        } else {
+            for (const auto& name : gone_parts) line(book.part_gone, {name, 0, 0, 0.5f});
+        }
     } else if (regions == 1) {
         line(book.region_perc, {"", region, cond_sum[region] / float(damaged[region]),
                                 float(damaged[region]) / float(std::max(1, total[region]))});
@@ -288,6 +310,10 @@ std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const J
     if (rnd() > 0.5f && !who.pre.empty()) request = expand_comment(book, who.pre, {}, rnd) + " ";
     request += comment;
     if (rnd() > 0.5f && !who.post.empty()) request += " " + expand_comment(book, who.post, {}, rnd);
+    if (t.text) {
+        request = tidy_request(request);
+        comment = tidy_request(comment);
+    }
     auto lower = [](std::string f) { for (char& c : f) c = char(std::tolower(static_cast<unsigned char>(c))); return f; };
     job.images = {"jobs/random/" + lower(who.sad), "jobs/random/" + lower(who.happy)};
     job.phases.push_back({0, request, 0});
@@ -298,10 +324,52 @@ std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const J
 
 }  // namespace
 
-std::optional<Job> make_random_job(const CommentBook& book, const CarDef& def, const JobRandom& rnd) {
+float pay_factor(int skill) {
+    static const float f[] = {1.0f, 1.25f, 1.5f, 2.0f, 2.5f};
+    return f[std::clamp(skill, 0, 4)];
+}
+
+float big_job_chance(int skill) {
+    static const float c[] = {0.0f, 0.1f, 0.2f, 0.3f, 0.4f};
+    return c[std::clamp(skill, 0, 4)];
+}
+
+std::string tidy_request(std::string s) {
+    auto replace_all = [&](const std::string& a, const std::string& b) {
+        for (size_t p = 0; (p = s.find(a, p)) != std::string::npos; p += b.size()) s.replace(p, a.size(), b);
+    };
+    // Words the original's comments.txt gets wrong.
+    for (const char* n : {"one or two", "a few", "One or two", "A few"}) {
+        replace_all(std::string(n) + " my ", std::string(n) + " of my ");
+        replace_all(std::string(n) + " the ", std::string(n) + " of the ");
+    }
+    replace_all("you're help", "your help");
+    replace_all("I having", "I'm having");
+    replace_all("there's a lot of", "there are a lot of");
+    replace_all("there's tons of", "there are tons of");
+    replace_all("there's a few", "there are a few");
+    replace_all("there's one or two", "there are one or two");
+    replace_all("There's one or two", "There are one or two");
+    replace_all("There's a lot of", "There are a lot of");
+    replace_all("There's tons of", "There are tons of");
+    replace_all("There's a few", "There are a few");
+    // A greeting that runs into the sentence ("my son says You'll..."): no capital, one space.
+    for (size_t p = 0; p + 2 < s.size(); ++p) {
+        if (s[p] != ' ' || s[p + 1] != ' ') continue;
+        size_t q = p;
+        while (q < s.size() && s[q] == ' ') ++q;
+        bool runs_on = p > 0 && s[p - 1] != '.' && s[p - 1] != '!' && s[p - 1] != '?';
+        bool is_i = q + 1 < s.size() && s[q] == 'I' && (s[q + 1] == ' ' || s[q + 1] == '\'');
+        if (runs_on && q < s.size() && !is_i) s[q] = char(std::tolower(static_cast<unsigned char>(s[q])));
+        s.erase(p + 1, q - p - 1);
+    }
+    return s;
+}
+
+std::optional<Job> make_random_job(const CommentBook& book, const CarDef& def, const JobRandom& rnd, const JobTuning& t) {
     if (book.customers.empty()) return std::nullopt;
     for (int tries = 0; tries < 20; ++tries)  // now and then every part picked comes up fine: ask again
-        if (auto j = make_once(book, def, rnd)) return j;
+        if (auto j = make_once(book, def, rnd, t)) return j;
     return std::nullopt;
 }
 

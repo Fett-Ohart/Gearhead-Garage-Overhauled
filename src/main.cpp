@@ -185,7 +185,7 @@ int main(int argc, char** argv) {
     gh::ScaleMode mode = gh::ScaleMode::Sharp;
     gh::parse_scale_mode(settings.scale, mode);
     draw.set_scale_mode(mode);
-    draw.set_upscaled(settings.art == "upscaled");
+    draw.set_upscaled(settings.upscaled_art());
     gh::Audio sounds(pack);
     sounds.set_volumes(float(settings.sound_volume) / 100.0f, float(settings.music_volume) / 100.0f);
 
@@ -497,6 +497,10 @@ int main(int argc, char** argv) {
     int brush = 1;                  // 0 small, 1 medium, 2 large, 3 a whole part, 4 the whole car
     bool spraying = false;          // left button held on the car with Body Paint open
     bool turning = false;  // right mouse button held down in a 3D view
+    // Mouse turning and zooming: an Enhanced change in the game; always in the editors.
+    auto mouse_camera = [&] {
+        return settings.updated() || ui.current_name() == "editor" || ui.current_name() == "modeler";
+    };
     bool size_changed = false;
     bool cursor_shown = false;
     int rc = 0;
@@ -1084,14 +1088,25 @@ int main(int argc, char** argv) {
         const gh::Job* j = gh::next_job(jobs, *m, car_infos);
         if (!j) {  // the scripted jobs are all done: a random customer (0x44f98d), on a car the skill allows
             std::vector<const gh::CarInfo*> pool;
-            for (const auto& ci : car_infos)
-                if (ci.min_skill <= m->skill) pool.push_back(&ci);
+            const bool december = [] {
+                SDL_Time t = 0;
+                SDL_DateTime dt{};
+                return SDL_GetCurrentTime(&t) && SDL_TimeToDateTime(t, &dt, true) && dt.month == 12;
+            }();
+            for (const auto& ci : car_infos) {
+                if (ci.min_skill > m->skill) continue;
+                if (!settings.updated() && ci.id >= 1000) continue;  // own cars: Enhanced only
+                if (settings.updated() && ci.id == gh::kSantaCarId && !december) continue;  // Santa's Sleigh: December only
+                pool.push_back(&ci);
+            }
             for (int tries = 0; tries < 10 && !pool.empty() && !j; ++tries) {
                 const gh::CarInfo* ci = pool[std::min(pool.size() - 1, size_t(SDL_randf() * float(pool.size())))];
                 gh::CarDef def;
                 std::string err;
                 if (!gh::load_cardef(pack_for(ci->folder), ci->folder, def, err) || def.parts.empty()) continue;
-                job_offer = gh::make_random_job(comment_book, def, [] { return SDL_randf(); });
+                gh::JobTuning tune;
+                if (settings.updated()) tune = {m->skill, true, true, true};
+                job_offer = gh::make_random_job(comment_book, def, [] { return SDL_randf(); }, tune);
                 if (job_offer) j = &*job_offer;
             }
         }
@@ -1341,7 +1356,7 @@ int main(int argc, char** argv) {
         if (!m || !r3d.ok()) return;
         std::vector<const gh::CarInfo*> pool;
         for (const auto& ci : car_infos)
-            if (ci.min_skill <= m->skill) pool.push_back(&ci);
+            if (ci.min_skill <= m->skill && (settings.updated() || ci.id < 1000)) pool.push_back(&ci);  // own cars: Enhanced only
         for (size_t tries = 0; tries < 8 && !pool.empty(); ++tries) {
             const gh::CarInfo* ci = pool[std::min(pool.size() - 1, size_t(SDL_randf() * float(pool.size())))];
             car_is_workshop = false;
@@ -1939,7 +1954,7 @@ int main(int argc, char** argv) {
     };
     // Upscaled or original art (F4 and the settings panel).
     auto apply_art = [&] {
-        draw.set_upscaled(settings.art == "upscaled");
+        draw.set_upscaled(settings.upscaled_art());
         if (r3d.ok()) {
             std::string s = scene_name;
             scene_name = "-";
@@ -1960,6 +1975,7 @@ int main(int argc, char** argv) {
         if (r == "quit") { running = false; return; }
         if (r == "resume" || r == "back") { sounds.play(menu.open() ? ui.click_sound() : "sound/Sound16/dialog/dialog9.wav"); return; }
         if (r == "settings") { menu_sizes(); sounds.play(ui.click_sound()); return; }
+        if (r == "changes" || r == "scroll") { sounds.play(ui.click_sound()); return; }
         if (r == "size") {
             if (!settings.fullscreen) {
                 SDL_SetWindowSize(win, settings.width, settings.height);
@@ -1974,7 +1990,7 @@ int main(int argc, char** argv) {
             SDL_SetRenderVSync(ren, settings.vsync ? 1 : 0);
         } else if (r == "sound" || r == "music") {
             sounds.set_volumes(float(settings.sound_volume) / 100.0f, float(settings.music_volume) / 100.0f);
-        } else if (r == "art") {
+        } else if (r == "art" || r == "game") {
             apply_art();
         }
         sounds.play(ui.click_sound());  // after a volume change, at the new volume
@@ -2386,7 +2402,7 @@ int main(int argc, char** argv) {
                     break;
                 case SDL_EVENT_MOUSE_WHEEL: {
                     SDL_FPoint p = draw.window_to_view(ev.wheel.mouse_x, ev.wheel.mouse_y);
-                    if (menu.open()) break;  // no zooming behind the Esc menu
+                    if (menu.open()) { menu.wheel(ev.wheel.y); break; }  // scrolls the Changes list; no zooming behind it
                     if (ui.current_name() == "modeler" && modeler.row_at(p.x, p.y) >= -1 && p.x >= gh::ModelCreator::kList.x &&
                         p.y >= gh::ModelCreator::kList.y && p.y < gh::ModelCreator::kList.y + gh::ModelCreator::kList.h) {
                         modeler.scroll_by(ev.wheel.y > 0 ? -3 : 3);
@@ -2396,14 +2412,14 @@ int main(int argc, char** argv) {
                     else if (ui.current_name() == "editor" && editor.row_at(p.x, p.y) >= -1 && p.x >= gh::CarEditor::kList.x &&
                              p.y >= gh::CarEditor::kList.y && p.y < gh::CarEditor::kList.y + gh::CarEditor::kList.h)
                         editor.scroll_by(ev.wheel.y > 0 ? -3 : 3);
-                    else if (in_view3d(p)) cam.zoom(ev.wheel.y);
+                    else if (in_view3d(p) && mouse_camera()) cam.zoom(ev.wheel.y);
                     break;
                 }
                 case SDL_EVENT_MOUSE_BUTTON_DOWN:
                     if (ev.button.button == SDL_BUTTON_LEFT) {
                         press(draw.window_to_view(ev.button.x, ev.button.y));
                     } else if (ev.button.button == SDL_BUTTON_RIGHT) {
-                        turning = !menu.open() && in_view3d(draw.window_to_view(ev.button.x, ev.button.y));
+                        turning = !menu.open() && mouse_camera() && in_view3d(draw.window_to_view(ev.button.x, ev.button.y));
                     }
                     break;
                 case SDL_EVENT_MOUSE_BUTTON_UP:
@@ -2464,6 +2480,7 @@ int main(int argc, char** argv) {
                     switch (ev.key.key) {
                         case SDLK_ESCAPE:  // first puts down an Air Ratchet job, else quits
                             if (shop.ratchet_on() && car_state) { shop.cancel_ratchet(*car_state); ratchet_done(); save_mech(); }
+                            else if (!settings.updated()) running = false;  // the original: Esc quits
                             else {  // the Esc menu: Resume, Settings, Quit
                                 menu.open_menu(menu_look());
                                 sounds.play("sound/Sound16/dialog/dialog8.wav");

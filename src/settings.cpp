@@ -68,6 +68,9 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "fps_cap") {
             if (!to_int(v, i) || (i != 0 && (i < 20 || i > 1000))) { bad("bad fps_cap"); continue; }
             s.fps_cap = i;
+        } else if (k == "original_game") {
+            if (!to_bool(v, b)) { bad("bad original_game"); continue; }
+            s.original_game = b;
         } else if (k == "art") {
             if (v != "upscaled" && v != "original") { bad("bad art"); continue; }
             s.art = v;
@@ -97,6 +100,8 @@ std::string Settings::to_text() const {
       << "fps_cap = " << fps_cap << "\n"
       << "# upscaled or original (F4)\n"
       << "art = " << art << "\n"
+      << "# true: play it the way the original game did (see the Changes list in the settings panel)\n"
+      << "original_game = " << (original_game ? "true" : "false") << "\n"
       << "# 0 (off) to 100\n"
       << "sound_volume = " << sound_volume << "\nmusic_volume = " << music_volume << "\n";
     return o.str();

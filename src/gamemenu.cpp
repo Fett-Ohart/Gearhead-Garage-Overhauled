@@ -4,6 +4,7 @@
 #include <cctype>
 #include <cmath>
 
+#include "changes.h"
 #include "draw2d.h"
 #include "font.h"
 #include "settings.h"
@@ -28,7 +29,8 @@ FrameArt frame_art(GameMenu::Look l) {
     return {"gfx/Gfx24/overlays/dialog/frame.png", {247, 171}, {36, 32, 12, 12}};
 }
 
-constexpr float kPanelW = 360, kPanelH = 320, kLine = 19;
+constexpr float kPanelW = 360, kPanelH = 358, kLine = 19;
+constexpr int kListRows = 8;  // Changes list lines shown at once
 
 struct Line {
     const char* row;    // nullptr for a heading
@@ -38,6 +40,7 @@ const Line kLines[] = {
     {nullptr, "Display"}, {"size", "Window Size"}, {"screen", "Screen"}, {"scale", "Scaling"}, {"vsync", "VSync"}, {"fps", "Frame Cap"},
     {nullptr, "Sound"},   {"sound", "Sound Effects"}, {"music", "Music"},
     {nullptr, "Art"},     {"art", "Artwork"},
+    {nullptr, "Game"},    {"game", "Game"}, {"changes", "Changes List"},
 };
 
 const char* kScales[] = {"sharp", "smooth", "pixel"};
@@ -106,7 +109,7 @@ void GameMenu::open_settings(Look l) {
 }
 
 SDL_FRect GameMenu::frame() const {
-    SDL_FPoint sz = page_ == Page::settings ? SDL_FPoint{kPanelW, kPanelH} : frame_art(look_).size;
+    SDL_FPoint sz = page_ == Page::settings || page_ == Page::changes ? SDL_FPoint{kPanelW, kPanelH} : frame_art(look_).size;
     return {float(int((640 - sz.x) / 2)), float(int((480 - sz.y) / 2)), sz.x, sz.y};
 }
 
@@ -121,6 +124,14 @@ std::vector<GameMenu::Spot> GameMenu::spots() const {
             out.push_back({kMenuIds[i], {std::round(f.x + (f.w - bw) / 2), y, bw, bh}});
             y += bh + gap;
         }
+    } else if (page_ == Page::changes) {
+        const int n = int(changes().size());
+        for (int i = 0; i < kListRows && scroll_ + i < n; ++i)
+            out.push_back({"line" + std::to_string(scroll_ + i), {f.x + 18, f.y + 40 + float(i) * kLine, f.w - 58, kLine}});
+        out.push_back({"up", {f.x + f.w - 36, f.y + 40, 18, 18}});
+        out.push_back({"down", {f.x + f.w - 36, f.y + 40 + kListRows * kLine - 18, 18, 18}});
+        SDL_FPoint b = look_ == Look::signin ? SDL_FPoint{90, 26} : SDL_FPoint{108, 30};
+        out.push_back({"ok", {std::round(f.x + (f.w - b.x) / 2), f.y + f.h - b.y - 10, b.x, b.y}});
     } else if (page_ == Page::settings) {
         float y = f.y + 40;
         for (const auto& l : kLines) {
@@ -145,6 +156,8 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "sound") return std::to_string(s.sound_volume);
     if (row == "music") return std::to_string(s.music_volume);
     if (row == "art") return s.art == "original" ? "Original" : "Upscaled";
+    if (row == "game") return s.original_game ? "Original" : "Enhanced";
+    if (row == "changes") return "View";
     return {};
 }
 
@@ -199,6 +212,8 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
         v = nv;
     } else if (row == "art") {
         s.art = s.art == "original" ? "upscaled" : "original";
+    } else if (row == "game") {
+        s.original_game = !s.original_game;
     } else {
         return {};
     }
@@ -216,6 +231,18 @@ std::string GameMenu::choose(const std::string& id, Settings& s) {
             return "settings";
         }
         return {};
+    }
+    if (page_ == Page::changes) {
+        if (id == "ok") { page_ = Page::settings; return "back"; }
+        if (id == "up") { wheel(1); return "scroll"; }
+        if (id == "down") { wheel(-1); return "scroll"; }
+        if (id.rfind("line", 0) == 0) { pick_ = std::atoi(id.c_str() + 4); return "scroll"; }
+        return {};
+    }
+    if (id == "changes+" || id == "changes-") {
+        page_ = Page::changes;
+        pick_ = scroll_ = 0;
+        return "changes";
     }
     if (id == "ok") {
         if (from_menu_) page_ = Page::menu;
@@ -248,6 +275,20 @@ std::string GameMenu::mouse_up(float x, float y, Settings& s) {
 std::string GameMenu::key(SDL_Keycode k, Settings& s) {
     if (!open()) return {};
     if (k == SDLK_ESCAPE) return choose(page_ == Page::menu ? "resume" : "ok", s);
+    if (page_ == Page::changes) {
+        const int n = int(changes().size());
+        if (k == SDLK_RETURN || k == SDLK_KP_ENTER) return choose("ok", s);
+        if (k == SDLK_UP) pick_ = std::max(0, pick_ - 1);
+        else if (k == SDLK_DOWN) pick_ = std::min(n - 1, pick_ + 1);
+        else if (k == SDLK_PAGEUP) pick_ = std::max(0, pick_ - kListRows);
+        else if (k == SDLK_PAGEDOWN) pick_ = std::min(n - 1, pick_ + kListRows);
+        else return {};
+        if (pick_ < scroll_) scroll_ = pick_;
+        if (pick_ >= scroll_ + kListRows) scroll_ = pick_ - kListRows + 1;
+        return "scroll";
+    }
+    if (page_ == Page::settings && (k == SDLK_RETURN || k == SDLK_KP_ENTER) && rows()[size_t(cursor_)] == "changes")
+        return choose("changes+", s);
     if (page_ == Page::menu) {
         if (k == SDLK_RETURN || k == SDLK_KP_ENTER) return choose("resume", s);
         return {};
@@ -263,16 +304,22 @@ std::string GameMenu::key(SDL_Keycode k, Settings& s) {
     }
 }
 
+void GameMenu::wheel(float dy) {
+    if (page_ != Page::changes) return;
+    const int n = int(changes().size());
+    scroll_ = std::clamp(scroll_ + (dy > 0 ? -1 : dy < 0 ? 1 : 0), 0, std::max(0, n - kListRows));
+}
+
 void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
     if (!open()) return;
     const bool si = look_ == Look::signin;
     const FrameArt fa = frame_art(look_);
     const SDL_FRect f = frame();
-    if (page_ == Page::settings) draw_frame9(d, fa.rel, fa.size, fa.inset, f);
+    if (page_ == Page::settings || page_ == Page::changes) draw_frame9(d, fa.rel, fa.size, fa.inset, f);
     else d.draw(fa.rel, f.x, f.y);
     const BitmapFont& title_font = si ? fonts.signin : fonts.dialog_title;
     const BitmapFont& body = si ? fonts.signin : fonts.dialog;
-    const std::string title = page_ == Page::menu ? "Menu" : "Settings";
+    const std::string title = page_ == Page::menu ? "Menu" : page_ == Page::changes ? "Changes" : "Settings";
     title_font.draw(d, title, si ? f.x + 26 : f.x + 42, si ? f.y + 7 : f.y + 9);
 
     // A plain button: the sign-in screen's framed plate, or a dialog button with its word painted over.
@@ -314,15 +361,58 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
 
     const SDL_Color ink = si ? SDL_Color{106, 112, 204, 255} : SDL_Color{40, 30, 10, 255};
     const SDL_Color mark = si ? SDL_Color{196, 202, 238, 255} : SDL_Color{150, 110, 20, 120};
-    // Small arrow made of pixel rows (the sign-in font has no < or >).
+    // Small arrow made of pixel rows (the sign-in font has no < or >). dir: -1 left, 1 right, -2 up, 2 down.
     auto arrow = [&](float cx, float cy, int dir, bool down) {
         float o = down ? 1 : 0;
         for (int i = 0; i < 5; ++i) {
             float h = float(2 * i + 1);
+            if (dir == -2 || dir == 2) {
+                float y = dir == -2 ? cy - 2 + float(i) : cy + 2 - float(i);
+                d.fill_rect({cx - h / 2 + o, y + o, h, 1}, ink);
+                continue;
+            }
             float x = dir < 0 ? cx - 2 + float(i) : cx + 2 - float(i);
             d.fill_rect({x + o, cy - h / 2 + o, 1, h}, ink);
         }
     };
+    const std::string ok_art = std::string(si ? kSignInDir : kDialogDir) + (pressed_ == "ok" ? "okdn.png" : "okup.png");
+
+    if (page_ == Page::changes) {
+        const auto& list = changes();
+        const int n = int(list.size());
+        const SDL_FRect box{f.x + 16, f.y + 38, f.w - 32, kListRows * kLine + 4};
+        d.frame_rect(box, ink);
+        for (int i = 0; i < kListRows && scroll_ + i < n; ++i) {
+            const Change& c = list[size_t(scroll_ + i)];
+            const float y = f.y + 40 + float(i) * kLine;
+            if (scroll_ + i == pick_) d.fill_rect({f.x + 18, y, f.w - 58, kLine}, mark);
+            const float ty = std::round(y + (kLine - float(body.height())) / 2);
+            const char* tag = c.switched ? "Enhanced" : "Added";
+            body.draw(d, body.fit(c.name, int(f.w) - 82 - body.width("Enhanced")), f.x + 24, ty);
+            body.draw(d, tag, std::round(f.x + f.w - 44 - float(body.width(tag))), ty);
+        }
+        // Scroll bar: arrows at the ends, a thumb for the part shown.
+        const float bx = f.x + f.w - 36, by = f.y + 40, bh = kListRows * kLine;
+        d.fill_rect({bx, by, 1, bh}, ink);
+        arrow(bx + 9, by + 9, -2, pressed_ == "up");
+        arrow(bx + 9, by + bh - 9, 2, pressed_ == "down");
+        if (n > kListRows) {
+            float track = bh - 40, th = std::max(10.0f, track * float(kListRows) / float(n));
+            float ty = by + 20 + (track - th) * float(scroll_) / float(n - kListRows);
+            d.fill_rect({bx + 5, ty, 9, th}, ink);
+        }
+        // The chosen line, explained.
+        float y = box.y + box.h + 8;
+        if (pick_ >= 0 && pick_ < n)
+            for (const auto& l : Fonts::wrap(body, list[size_t(pick_)].about, int(f.w) - 40)) {
+                if (y + float(body.height()) > f.y + f.h - 46) break;
+                body.draw(d, l, f.x + 20, y);
+                y += float(body.height()) + 2;
+            }
+        const Spot ok = spots().back();
+        d.draw(ok_art, ok.rect.x, ok.rect.y);
+        return;
+    }
     float y = f.y + 40;
     int row_i = 0;
     for (const auto& l : kLines) {

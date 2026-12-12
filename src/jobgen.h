@@ -35,10 +35,24 @@ struct CommentContext { std::string part; int region = 0; float cond = 1.5f; flo
 // Fills in %Variables (and %PartName); sentences start with a capital letter.
 std::string expand_comment(const CommentBook& book, const std::string& text, const CommentContext& ctx, const JobRandom& rnd);
 
-constexpr int kRandomJobId = 5000;  // never a scripted job number; not ticked off in the completed-jobs bits
+constexpr int kRandomJobId = 5000;
+constexpr int kSantaCarId = 1225;   // Santa's Sleigh (the Santa update's car)
+
+// Enhanced changes to random jobs (src/changes.cpp); all off = exactly the original's jobs.
+struct JobTuning {
+    int skill = 0;       // the mechanic's skill level, 0..4
+    bool pay = false;    // pay grows with skill, at least kMinFee
+    bool size = false;   // bigger jobs more often at higher skill
+    bool text = false;   // tidier wording, missing parts named in one sentence
+};
+constexpr float kMinFee = 25;
+float pay_factor(int skill);    // 1, 1.25, 1.5, 2, 2.5
+float big_job_chance(int skill);  // 0, 0.1, 0.2, 0.3, 0.4
+// The tidy-up of a customer's words: odd wording from comments.txt, doubled spaces, a capital after "says".
+std::string tidy_request(std::string s);  // never a scripted job number; not ticked off in the completed-jobs bits
 
 // A random job on this car model, or nothing if the book is empty or no damage came up.
-std::optional<Job> make_random_job(const CommentBook& book, const CarDef& def, const JobRandom& rnd);
+std::optional<Job> make_random_job(const CommentBook& book, const CarDef& def, const JobRandom& rnd, const JobTuning& t = {});
 
 // Jobs are kept in the save while they run (random ones can't be looked up again).
 nlohmann::json job_to_json(const Job& j);

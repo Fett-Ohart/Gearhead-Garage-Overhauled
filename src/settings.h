@@ -18,6 +18,7 @@ struct Settings {
     bool vsync = true;
     int fps_cap = 0;                 // frames per second limit, 0 = none (the panel offers 60, 75, 120, 144, 240)
     std::string art = "upscaled";    // upscaled | original (F4); upscaled art is used where the pack has it
+    bool original_game = false;      // true: every switched change (src/changes.cpp) goes back to the original's way
     int sound_volume = 100;          // 0..100, sound effects
     int music_volume = 100;          // 0..100, music
 
@@ -27,6 +28,8 @@ struct Settings {
     bool load(const std::string& path, std::vector<std::string>* problems = nullptr);  // false if no file
     bool save(const std::string& path) const;
 
+    bool updated() const { return !original_game; }  // the rebuild's changes are on
+    bool upscaled_art() const { return art == "upscaled" && !original_game; }
     void apply(const Options& o);    // command-line options win over the file
 };
 

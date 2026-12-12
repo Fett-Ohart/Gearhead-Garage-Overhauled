@@ -1,0 +1,27 @@
+#include "changes.h"
+
+namespace gh {
+
+const std::vector<Change>& changes() {
+    // Switched changes first, then additions. Keep both groups up to date.
+    static const std::vector<Change> list = {
+        {"Pay grows with skill", "Random jobs pay more as your skill level goes up, and never less than $25. Original: always the price of the parts plus 25%, as low as $2.", true},
+        {"Bigger jobs at higher skill", "Random jobs with more broken and missing parts come along more often as your skill level goes up. Original: the same mix of jobs at every level.", true},
+        {"Tidier customer requests", "Fixes the odd words in what random customers say, and names missing parts in one sentence instead of one line each. Original: the old wording.", true},
+        {"Santa Sleigh in December", "The Santa Sleigh only comes in for random jobs in December. Original: all year round.", true},
+        {"Esc opens the menu", "Esc opens a menu with Resume, Settings and Quit, and pauses the clock. Original: Esc quits the game.", true},
+        {"Turn the camera with the mouse", "Drag with the right mouse button to turn the view, and use the wheel to zoom. Original: arrow keys only.", true},
+        {"Upscaled art", "Menus, screens and car textures drawn in 4x detail (the Artwork setting can also pick the old art). Original: the 640x480 art.", true},
+        {"Your own cars in the game", "Cars you make in the Car Editor show up at the auction and in random jobs. Original: only the official cars.", true},
+        {"Settings panel", "Window size, fullscreen, scaling, vsync, frame cap, volumes, artwork and this list, from the sign-in screen or the Esc menu.", false},
+        {"Modern screens", "Any window size or fullscreen up to 4K, keeping the 4:3 shape, with sharp, smooth or pixel scaling.", false},
+        {"Frame rate cap", "Limit the frame rate to 60, 75, 120, 144 or 240 fps.", false},
+        {"Car Editor", "From the sign-in screen: open any car, see its parts and save your own copy. Change names, prices, rules and bolts, with undo.", false},
+        {"Import cars", "Bring in SpecEd, 3D Studio, Blender (glTF) and OBJ cars from the userdata/import folder.", false},
+        {"Model Creator", "From the Car Editor: build cars from shapes and ready-made parts, with paint, finishes, mirror, extrude and blueprints.", false},
+        {"Windows version", "Runs on Windows as well as Linux, from one portable folder with shared saves.", false},
+    };
+    return list;
+}
+
+}  // namespace gh

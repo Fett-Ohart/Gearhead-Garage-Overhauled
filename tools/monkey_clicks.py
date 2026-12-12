@@ -16,9 +16,12 @@ dialog = [(260, 300), (370, 300), (260, 365), (320, 365), (380, 365), (320, 300)
 c = ['300,172', '1,1', '1,1']
 # Esc menu buttons (both looks) and settings panel arrows/values and OK.
 menu_spots = [(320, 211), (320, 247), (320, 245), (320, 249), (492, 77)]
-for row in range(11):
-    menu_spots += [(327, 129 + 19 * row), (410, 129 + 19 * row)]
-menu_spots += [(320, 375)]
+for row in range(14):  # settings panel rows (panel at y 61)
+    menu_spots += [(327, 110 + 19 * row), (410, 110 + 19 * row)]
+menu_spots += [(320, 394)]
+for row in range(8):   # Changes list lines, its scroll arrows
+    menu_spots += [(250, 110 + 19 * row)]
+menu_spots += [(473, 110), (473, 243)]
 for i in range(n):
     if menu and r.random() < 0.25:
         if r.random() < 0.3: c.append('key:' + r.choice(['Escape', 'Escape', 'Up', 'Down', 'Left', 'Right', 'Return']))

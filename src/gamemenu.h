@@ -24,7 +24,7 @@ std::vector<SDL_Point> window_sizes(int max_w, int max_h, int cur_w, int cur_h);
 class GameMenu {
 public:
     enum class Look { signin, game };
-    enum class Page { closed, menu, settings };
+    enum class Page { closed, menu, settings, changes };
     struct Spot {
         std::string id;  // menu: resume, settings, quit; settings: <row>- / <row>+ / ok
         SDL_FRect rect{};
@@ -44,6 +44,7 @@ public:
     void mouse_down(float x, float y);
     std::string mouse_up(float x, float y, Settings& s);
     std::string key(SDL_Keycode k, Settings& s);  // Esc = back / resume, Enter = OK, arrows step the chosen row
+    void wheel(float dy);                         // scrolls the Changes list
 
     void draw(Draw2D& d, const Fonts& f, const Settings& s) const;
 
@@ -59,6 +60,7 @@ private:
     Look look_ = Look::game;
     bool from_menu_ = false;
     int cursor_ = 0;          // row the arrow keys change
+    int pick_ = 0, scroll_ = 0;  // Changes list: the chosen line and the first one shown
     std::string pressed_;     // spot the mouse went down on
     std::vector<SDL_Point> sizes_;
 };
