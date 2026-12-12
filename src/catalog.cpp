@@ -1,5 +1,7 @@
 #include "catalog.h"
 
+#include <cctype>
+
 #include <algorithm>
 
 namespace gh {
@@ -7,8 +9,13 @@ namespace gh {
 std::vector<const PartDef*> Catalog::entries(const CarDef& car) const {
     std::vector<const PartDef*> out;
     if (tab < 1 || tab > 3) return out;
+    auto lower = [](std::string t) {
+        for (char& c : t) c = char(std::tolower(static_cast<unsigned char>(c)));
+        return t;
+    };
+    const std::string f = lower(find);
     for (const auto& p : car.parts)
-        if (int(p.region) == tab && !p.name.empty()) out.push_back(&p);
+        if (!p.name.empty() && (f.empty() ? int(p.region) == tab : lower(p.name).find(f) != std::string::npos)) out.push_back(&p);
     return out;
 }
 

@@ -1143,6 +1143,40 @@ int main(int argc, char** argv) {
         shop.status = "Bought " + d->name;
         save_mech();
     };
+    // Enhanced Catalog helpers: a Find box under the book (type to list matching parts from every tab) and
+    // Order Missing, which buys every part the current job still needs that isn't on the car or in the bin.
+    bool find_typing = false;
+    const SDL_FRect find_rect{210, 452, 150, 18}, order_rect{372, 452, 120, 18};
+    std::vector<int> order_list;
+    auto order_missing_list = [&]() -> std::vector<int> {
+        gh::Mechanic* m = mech();
+        const gh::Job* j = m ? job_by_id(m->job) : nullptr;
+        if (!j || !car_state || !car_is_workshop) return {};
+        return gh::parts_to_order(*j, *car_state, shop.bin);
+    };
+    auto ask_order_missing = [&]() {
+        order_list = order_missing_list();
+        if (order_list.empty()) {
+            dlg = gh::Dialog::message(gh::Dialog::Style::game, "Order Missing", "You have every part this job needs.");
+            return;
+        }
+        float total = 0;
+        for (int id : order_list) if (const gh::PartDef* d = car_def.part(id)) total += float(int(gh::Catalog::price(*d)));
+        dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Order Missing", "The " + std::to_string(order_list.size()) +
+                                  " parts this job still needs cost $" + money(total) + ". Do you want to buy them?", "ordermissing");
+    };
+    auto order_answer = [&](const std::string& purpose, const std::string& button) {
+        if (purpose != "ordermissing" || button != "yes" || !car_state) return;
+        float total = 0;
+        for (int id : order_list) if (const gh::PartDef* d = car_def.part(id)) total += float(int(gh::Catalog::price(*d)));
+        if (!spend(total)) return;
+        for (int id : order_list) shop.bin.push_back({id, 3, true, SDL_randf() * 0.2f - 0.1f, 0});
+        shop.scroll(int(shop.bin.size()));
+        sounds.play("sound/Sound16/misc/cashreg.wav");
+        shop.status = "Bought " + std::to_string(order_list.size()) + " parts";
+        order_list.clear();
+        save_mech();
+    };
     // Jobs.
     int job_hint = 0;  // next hint the Job Help tab shows
     auto job_image = [&](const gh::Job& j, int phase_image) {
@@ -2218,6 +2252,7 @@ int main(int argc, char** argv) {
         std::string purpose = dlg.purpose();
         workshop_answer(purpose, button);
         catalog_answer(purpose, button);
+        order_answer(purpose, button);
         decal_answer(purpose, button);
         job_answer(purpose, button);
         yard_answer(purpose, button);
@@ -2744,6 +2779,11 @@ int main(int argc, char** argv) {
                                           "\" decals cost $" + money(d->price) + ". Do you want to buy them?",
                                           "buydecal:" + std::to_string(d->id));
         } else if (a.empty() && ui.current_name() == "catalog" && car_state) {
+            const bool on_find = in_rect(find_rect, p);
+            if (on_find != find_typing) sounds.play(ui.click_sound());
+            find_typing = on_find;
+            if (on_find) return;
+            if (in_rect(order_rect, p) && !order_missing_list().empty()) { ask_order_missing(); return; }
             if (const gh::PartDef* d = catalog.at(car_def, p.x, p.y))
                 dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Buy Part", "This " + d->name + " will cost you $" +
                                           money(gh::Catalog::price(*d)) + ". Do you want to buy it?",
@@ -3101,7 +3141,8 @@ int main(int argc, char** argv) {
         }
         // Typing only while a box asks for it.
         bool want_text = (dlg.open() && dlg.purpose().rfind("new:", 0) == 0) || (ui.current_name() == "editor" && editor.typing()) ||
-                         (ui.current_name() == "modeler" && modeler.typing());
+                         (ui.current_name() == "modeler" && modeler.typing()) || (ui.current_name() == "catalog" && find_typing);
+        if (ui.current_name() != "catalog" && (find_typing || !catalog.find.empty())) { find_typing = false; catalog.find.clear(); }
         if (ui.current_name() == "modeler" && modeler_built != modeler.version()) modeler_build(false);
         if (ui.current_name() == "editor") {  // the editor's SAVE button, and the 3D view after a change
             if (gh::Button* b = ui.find("editor_save_own")) b->disabled = !(editor.editable() && editor.dirty());
@@ -3227,6 +3268,12 @@ int main(int argc, char** argv) {
                     }
                     break;
                 case SDL_EVENT_TEXT_INPUT:
+                    if (find_typing && ui.current_name() == "catalog" && !dlg.open() && !menu.open()) {
+                        for (const char* c = ev.text.text; *c; ++c)
+                            if (*c >= 32 && *c < 127 && catalog.find.size() < 20) catalog.find += *c;
+                        catalog.spread = 0;
+                        break;
+                    }
                     if (dlg.open()) dlg.type(ev.text.text);
                     else if (ui.current_name() == "editor") editor.type(ev.text.text);
                     else if (ui.current_name() == "modeler") modeler.type(ev.text.text);
@@ -3270,6 +3317,16 @@ int main(int argc, char** argv) {
                             editor.picker_open = false;
                             editor.rel_mode = gh::CarEditor::Relation::none;
                             break;
+                        }
+                    }
+                    if (ui.current_name() == "catalog" && catalog.tab >= 1 && catalog.tab <= 3 && car_state) {  // the Find box
+                        const SDL_Keycode k = ev.key.key;
+                        if (!find_typing && (k == SDLK_SLASH || (k == SDLK_F && (ev.key.mod & SDL_KMOD_CTRL)))) { find_typing = true; break; }
+                        if (find_typing) {
+                            if (k == SDLK_BACKSPACE && !catalog.find.empty()) { catalog.find.pop_back(); catalog.spread = 0; }
+                            else if (k == SDLK_ESCAPE) { catalog.find.clear(); catalog.spread = 0; find_typing = false; }
+                            else if (k == SDLK_RETURN || k == SDLK_KP_ENTER) find_typing = false;
+                            if (k != SDLK_PAGEUP && k != SDLK_PAGEDOWN && k != SDLK_F11) break;  // letters go into the box
                         }
                     }
                     if (!ev.key.repeat && !(ev.key.mod & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI)) &&
@@ -3334,6 +3391,11 @@ int main(int argc, char** argv) {
         if (!scripted_text.empty() && ui.current_name() == "modeler" && modeler.typing()) {
             modeler.type(scripted_text.c_str());
             modeler.commit_typing();
+            scripted_text.clear();
+        }
+        if (!scripted_text.empty() && ui.current_name() == "catalog" && find_typing) {  // --type into the Find box
+            catalog.find = scripted_text.substr(0, 20);
+            catalog.spread = 0;
             scripted_text.clear();
         }
         if (!scripted_text.empty() && ui.current_name() == "editor" && editor.typing()) {  // --type into an editor box
@@ -3794,6 +3856,26 @@ int main(int argc, char** argv) {
             }
             std::string pg = std::to_string(catalog.spread + 1) + " / " + std::to_string(catalog.spreads(car_def));
             fonts.tiny_black.draw(draw, pg, 320 - float(fonts.tiny_black.width(pg)) / 2, 440);
+            // the Find box and Order Missing, on the strip under the book
+            SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
+            SDL_RenderRect(ren, &find_rect);
+            SDL_FRect fin{find_rect.x + 1, find_rect.y + 1, find_rect.w - 2, find_rect.h - 2};
+            SDL_SetRenderDrawColor(ren, 0, 0, 0, 220);
+            SDL_RenderFillRect(ren, &fin);
+            const bool blink = find_typing && (SDL_GetTicks() / 500) % 2 == 0;
+            std::string ft = catalog.find.empty() && !find_typing ? "Find a part" : catalog.find + (blink ? "_" : "");
+            font_tiny.draw(draw, font_tiny.fit(ft, int(find_rect.w) - 8), find_rect.x + 4, find_rect.y + 5);
+            if (!catalog.find.empty() && list.empty())
+                fonts.dialog.draw(draw, "No parts called that", 120, 120);
+            if (!order_missing_list().empty()) {
+                SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
+                SDL_RenderRect(ren, &order_rect);
+                SDL_SetRenderDrawColor(ren, 0, 0, 0, 220);
+                SDL_FRect oin{order_rect.x + 1, order_rect.y + 1, order_rect.w - 2, order_rect.h - 2};
+                SDL_RenderFillRect(ren, &oin);
+                const std::string ot = "Order Missing";
+                font_tiny.draw(draw, ot, order_rect.x + (order_rect.w - float(font_tiny.width(ot))) / 2, order_rect.y + 5);
+            }
         }
         if (ui.current_name() == "auction" && mech()) {
             // Current Bid / Asking Price / Your Bid boxes, and the time left before the hammer falls.

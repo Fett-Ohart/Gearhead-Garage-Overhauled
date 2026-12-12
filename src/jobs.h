@@ -76,6 +76,10 @@ EngineStart engine_start(const Auto& car);
 // The requirement met on the car right now.
 bool req_met(const JobReq& r, const Auto& car);
 bool job_done(const Job& job, const Auto& car);
+// Enhanced Catalog "Order Missing": the stock parts a job still needs that are neither on the car in good enough
+// shape nor waiting in the Parts Bin (bin). Parts that sit on other missing parts are included; alternatives to
+// a fitted part (a mutex clash) are not. Each id once, in the car's own order.
+std::vector<int> parts_to_order(const Job& job, const Auto& car, const std::vector<FittedPart>& bin);
 // The next job for the mechanic: the lowest id not done yet whose car is in the game. nullptr: none left.
 const Job* next_job(const std::vector<Job>& jobs, const Mechanic& m, const std::vector<CarInfo>& cars);
 const Job* find_job(const std::vector<Job>& jobs, int id);

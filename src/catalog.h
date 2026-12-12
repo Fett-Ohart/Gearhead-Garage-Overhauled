@@ -5,6 +5,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <string>
 #include <vector>
 
 #include "cardef.h"
@@ -16,12 +17,13 @@ public:
     static constexpr int kRowsPerPage = 8;
     int tab = 1;   // Region (1 engine, 2 body, 3 running gear); 4 = decals
     int spread = 0;  // which pair of pages is open (0 = first)
+    std::string find;  // Enhanced search: when set, the pages list every part whose name holds it, from all tabs
 
     // Parts on the current tab, in the car's own order.
     std::vector<const PartDef*> entries(const CarDef& car) const;
     int spreads(const CarDef& car) const;  // number of page pairs (at least 1)
     void turn(const CarDef& car, int by);  // next / previous pair of pages, kept in range
-    void set_tab(int t) { tab = t; spread = 0; }
+    void set_tab(int t) { tab = t; spread = 0; find.clear(); }
     // Where entry `slot` (0 .. 2*kRowsPerPage-1 on the open pages) is drawn: left page first.
     static SDL_FRect row_rect(int slot);
     // The part under the point on the open pages, or nullptr.

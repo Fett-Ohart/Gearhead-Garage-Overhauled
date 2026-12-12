@@ -1,6 +1,7 @@
 #include <cmath>
 #include "font.h"
 #include "workshop.h"
+#include "jobs.h"
 
 TEST(font_standard_glyphs) {
     gh::AssetPack p;
@@ -253,4 +254,33 @@ TEST(parts_bin_sorts_by_name_condition_and_tab) {
     for (size_t i = 1; i < w.bin.size(); ++i) CHECK(w.bin[i - 1].condition >= w.bin[i].condition);
     CHECK(std::string(w.sort_bin(a, 2)) == "tab");
     for (size_t i = 1; i < w.bin.size(); ++i) CHECK(int(d.part(w.bin[i - 1].id)->region) <= int(d.part(w.bin[i].id)->region));
+}
+
+TEST(order_missing_lists_what_a_job_still_needs) {
+    gh::CarDef d;
+    if (!load_def("Mustang", d)) { CHECK(false); return; }
+    gh::Auto a(d);
+    a.fill_stock();
+    gh::Job job;
+    job.complete.push_back({1, 2, 2});  // the Body tab complete, everything Fair or better
+    CHECK(gh::parts_to_order(job, a, {}).empty());
+    // take off a body part with nothing on it, and wear another
+    int off = -1, worn = -1;
+    for (const auto& p : d.parts)
+        if (!p.custom && int(p.region) == 2 && a.is_fitted(p.id) && a.can_remove(p.id)) {
+            if (off < 0) off = p.id;
+            else if (worn < 0) { worn = p.id; break; }
+        }
+    CHECK(off >= 0 && worn >= 0);
+    CHECK(a.remove(off));
+    a.find(worn)->condition = 1;
+    auto want = gh::parts_to_order(job, a, {});
+    CHECK(want.size() == 2 && std::count(want.begin(), want.end(), off) == 1 && std::count(want.begin(), want.end(), worn) == 1);
+    std::vector<gh::FittedPart> bin = {{off, 3, true, 0}, {worn, 1, true, 0}};  // one good spare, one as bad as fitted
+    want = gh::parts_to_order(job, a, bin);
+    CHECK(want.size() == 1 && want[0] == worn);
+    gh::Job single;
+    single.complete.push_back({0, off, 3});  // just that part, perfect
+    CHECK(gh::parts_to_order(single, a, {}) == std::vector<int>{off});
+    CHECK(gh::parts_to_order(single, a, {{off, 3, true, 0}}).empty());
 }

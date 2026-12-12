@@ -204,6 +204,42 @@ bool job_done(const Job& job, const Auto& car) {
     return true;
 }
 
+std::vector<int> parts_to_order(const Job& job, const Auto& car, const std::vector<FittedPart>& bin) {
+    const CarDef& def = car.def();
+    std::vector<int> want;  // ids, may repeat
+    auto in_bin = [&](int id, int cond) {
+        for (const auto& b : bin) if (b.id == id && b.condition >= cond) return true;
+        return false;
+    };
+    for (const auto& r : job.complete) {
+        if (r.type == 0) {
+            const FittedPart* f = car.find(r.subject);
+            if ((!f || f->condition < r.condition) && !in_bin(r.subject, r.condition) && def.part(r.subject)) want.push_back(r.subject);
+            continue;
+        }
+        // Worn fitted parts of the region, then what is missing: fit stock parts on a copy until nothing more goes on.
+        for (const auto& f : car.fitted()) {
+            const PartDef* d = def.part(f.id);
+            if (d && (r.subject == 0 || int(d->region) == r.subject) && f.condition < r.condition && !in_bin(f.id, r.condition))
+                want.push_back(f.id);
+        }
+        Auto sim = car;
+        for (bool more = true; more;) {
+            more = false;
+            for (const auto& p : def.parts) {
+                if (p.custom || (r.subject != 0 && int(p.region) != r.subject) || sim.is_fitted(p.id)) continue;
+                if (!sim.attach(p.id, 3)) continue;
+                more = true;
+                if (!in_bin(p.id, r.condition)) want.push_back(p.id);
+            }
+        }
+    }
+    std::vector<int> out;
+    for (const auto& p : def.parts)
+        if (std::find(want.begin(), want.end(), p.id) != want.end()) out.push_back(p.id);
+    return out;
+}
+
 const Job* next_job(const std::vector<Job>& jobs, const Mechanic& m, const std::vector<CarInfo>& cars) {
     for (const auto& j : jobs)
         if (!m.job_done(j.id) && find_car(cars, j.car_id)) return &j;
