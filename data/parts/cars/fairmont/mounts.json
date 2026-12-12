@@ -4,11 +4,11 @@
  "about": "Mount spots (tools/parts/make_library.py): pos = middle, size = box, rot = degrees about x, y, z; kit = the box of the kit part there, node = a node of the car, guess = carried over from a kit car",
  "spots": [
   {
-   "name": "battery",
+   "name": "antenna",
    "pos": [
-    -127.734,
-    -14.82,
-    -36.745
+    -78.0,
+    22.866,
+    49.422
    ],
    "rot": [
     0,
@@ -16,19 +16,39 @@
     0
    ],
    "size": [
-    22.512,
-    16.119,
-    23.964
+    3.8,
+    65.85,
+    3.8
    ],
    "mirror": false,
-   "from": "guess from Mustang by block"
+   "from": "kit CB Antenna"
+  },
+  {
+   "name": "battery",
+   "pos": [
+    -118.358,
+    -18.151,
+    -22.756
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    68.885,
+    17.811,
+    66.07
+   ],
+   "mirror": false,
+   "from": "kit Battery"
   },
   {
    "name": "bumper_f",
    "pos": [
-    -148.779,
-    -7.305,
-    0.495
+    -163.184,
+    -16.568,
+    -0.337
    ],
    "rot": [
     0,
@@ -36,19 +56,19 @@
     0
    ],
    "size": [
-    43.346,
-    9.512,
-    425.781
+    17.817,
+    20.252,
+    121.438
    ],
    "mirror": false,
-   "from": "guess from Mustang by car"
+   "from": "kit Chrome Front Bumper"
   },
   {
    "name": "bumper_r",
    "pos": [
-    231.143,
-    5.282,
-    -0.439
+    188.639,
+    -20.292,
+    -0.337
    ],
    "rot": [
     0,
@@ -56,12 +76,12 @@
     0
    ],
    "size": [
-    4.31,
-    6.021,
-    384.369
+    15.953,
+    19.701,
+    126.972
    ],
    "mirror": false,
-   "from": "guess from Mustang by car"
+   "from": "kit Chrome Rear Bumper"
   },
   {
    "name": "cab_roof",
@@ -86,7 +106,7 @@
   {
    "name": "carb",
    "pos": [
-    -91.734,
+    -91.731,
     4.814,
     -1.42
    ],
@@ -96,19 +116,19 @@
     0
    ],
    "size": [
-    19.716,
+    19.736,
     3.94,
-    13.505
+    13.504
    ],
    "mirror": false,
-   "from": "guess from Mustang by carb"
+   "from": "kit 4-Barrel Carb"
   },
   {
    "name": "dash",
    "pos": [
-    -42.831,
-    5.585,
-    -108.174
+    -31.922,
+    2.725,
+    21.422
    ],
    "rot": [
     0,
@@ -116,12 +136,12 @@
     0
    ],
    "size": [
-    111.83,
-    55.531,
-    103.821
+    28.156,
+    33.75,
+    26.0
    ],
    "mirror": false,
-   "from": "guess from Mustang by car"
+   "from": "kit Steering Wheel"
   },
   {
    "name": "engine",
@@ -146,9 +166,9 @@
   {
    "name": "fuel_pump",
    "pos": [
-    -112.156,
-    -8.36,
-    -8.63
+    -103.283,
+    -6.199,
+    -12.532
    ],
    "rot": [
     0,
@@ -156,19 +176,19 @@
     0
    ],
    "size": [
-    23.752,
-    28.602,
-    7.133
+    22.887,
+    24.671,
+    14.03
    ],
    "mirror": false,
-   "from": "guess from Mustang by block"
+   "from": "kit Fuel Pump"
   },
   {
    "name": "fuel_tank",
    "pos": [
-    196.217,
-    -4.357,
-    0.762
+    144.0,
+    -34.371,
+    -12.578
    ],
    "rot": [
     0,
@@ -176,19 +196,19 @@
     0
    ],
    "size": [
-    59.943,
-    52.154,
-    171.923
+    28.0,
+    8.5,
+    49.0
    ],
    "mirror": false,
-   "from": "guess from Mustang by car"
+   "from": "kit Fuel Tank"
   },
   {
    "name": "headers",
    "pos": [
-    -82.74,
-    -20.684,
-    -1.946
+    -78.388,
+    -24.401,
+    -0.578
    ],
    "rot": [
     0,
@@ -196,19 +216,19 @@
     0
    ],
    "size": [
-    60.09,
-    25.961,
-    97.697
+    74.353,
+    31.879,
+    115.368
    ],
    "mirror": false,
-   "from": "guess from Mustang by block"
+   "from": "kit Headers"
   },
   {
    "name": "headlights",
    "pos": [
-    -149.625,
-    4.788,
-    -0.083
+    -94.509,
+    13.0,
+    -0.577
    ],
    "rot": [
     0,
@@ -216,19 +236,19 @@
     0
    ],
    "size": [
-    2.055,
-    16.558,
-    389.484
+    82.814,
+    7.9,
+    108.898
    ],
    "mirror": false,
-   "from": "guess from Mustang by car"
+   "from": "kit Headlights"
   },
   {
    "name": "hitch",
    "pos": [
-    228.001,
-    -16.513,
-    -0.083
+    188.4,
+    -32.515,
+    -0.578
    ],
    "rot": [
     0,
@@ -236,12 +256,12 @@
     0
    ],
    "size": [
-    35.531,
-    11.157,
-    292.78
+    27.8,
+    8.9,
+    62.0
    ],
    "mirror": false,
-   "from": "guess from Mustang by car"
+   "from": "kit Tow Hitch"
   },
   {
    "name": "hood",
@@ -266,9 +286,9 @@
   {
    "name": "hood_top",
    "pos": [
-    -117.066,
-    16.616,
-    -0.639
+    -113.175,
+    17.159,
+    -0.713
    ],
    "rot": [
     0,
@@ -276,19 +296,19 @@
     0
    ],
    "size": [
-    25.231,
-    6.948,
-    18.486
+    30.35,
+    8.808,
+    19.311
    ],
    "mirror": false,
-   "from": "guess from Mustang by hood"
+   "from": "kit Hood Scoop"
   },
   {
    "name": "mirror",
    "pos": [
-    -5.449,
-    35.272,
-    -0.521
+    -17.0,
+    37.208,
+    -0.578
    ],
    "rot": [
     0,
@@ -296,12 +316,12 @@
     0
    ],
    "size": [
-    8.664,
-    22.04,
-    10.356
+    5.353,
+    18.69,
+    10.0
    ],
    "mirror": false,
-   "from": "guess from Mustang by roof"
+   "from": "kit Fuzzy Dice"
   },
   {
    "name": "nitrous_lines",
@@ -326,9 +346,9 @@
   {
    "name": "plug_wires",
    "pos": [
-    -99.131,
-    1.758,
-    -1.292
+    -101.128,
+    1.329,
+    -1.294
    ],
    "rot": [
     0,
@@ -336,19 +356,19 @@
     0
    ],
    "size": [
-    29.947,
-    15.684,
-    54.217
+    27.977,
+    18.616,
+    50.094
    ],
    "mirror": false,
-   "from": "guess from Mustang by block"
+   "from": "kit Spark Plug Wires"
   },
   {
    "name": "radiator",
    "pos": [
-    -128.783,
-    -8.899,
-    -2.186
+    -127.442,
+    -7.136,
+    -0.578
    ],
    "rot": [
     0,
@@ -356,12 +376,12 @@
     0
    ],
    "size": [
-    22.015,
-    31.342,
-    58.902
+    21.115,
+    39.472,
+    58.4
    ],
    "mirror": false,
-   "from": "guess from Mustang by block"
+   "from": "kit Radiator"
   },
   {
    "name": "roof",
@@ -406,9 +426,9 @@
   {
    "name": "seats_front",
    "pos": [
-    38.584,
-    -5.761,
-    -0.083
+    13.91,
+    -3.783,
+    -0.578
    ],
    "rot": [
     0,
@@ -416,19 +436,19 @@
     0
    ],
    "size": [
-    43.547,
-    43.173,
-    268.938
+    31.821,
+    33.621,
+    88.0
    ],
    "mirror": false,
-   "from": "guess from Mustang by car"
+   "from": "kit Front Seat"
   },
   {
    "name": "side_pipes",
    "pos": [
-    19.368,
-    -30.807,
-    -0.083
+    10.88,
+    -37.855,
+    -0.578
    ],
    "rot": [
     0,
@@ -436,12 +456,12 @@
     0
    ],
    "size": [
-    140.552,
-    12.055,
-    422.845
+    116.24,
+    7.422,
+    119.2
    ],
    "mirror": false,
-   "from": "guess from Mustang by car"
+   "from": "kit Side Pipes"
   },
   {
    "name": "suspension",
@@ -466,9 +486,9 @@
   {
    "name": "taillights",
    "pos": [
-    226.027,
-    16.072,
-    -0.083
+    14.117,
+    -2.0,
+    -0.579
    ],
    "rot": [
     0,
@@ -476,12 +496,12 @@
     0
    ],
    "size": [
-    2.256,
-    15.799,
-    359.503
+    344.79,
+    16.9,
+    114.899
    ],
    "mirror": false,
-   "from": "guess from Mustang by car"
+   "from": "kit Tail Lights"
   },
   {
    "name": "trunk_floor",
@@ -506,9 +526,9 @@
   {
    "name": "water_pump",
    "pos": [
-    -121.382,
-    -10.305,
-    -12.799
+    -121.402,
+    -12.096,
+    6.203
    ],
    "rot": [
     0,
@@ -516,12 +536,12 @@
     0
    ],
    "size": [
-    6.579,
-    10.12,
+    6.6,
+    10.487,
     10.4
    ],
    "mirror": false,
-   "from": "guess from Mustang by block"
+   "from": "kit Water Pump"
   },
   {
    "name": "wheel_bl",
@@ -606,8 +626,8 @@
   {
    "name": "windshield_f",
    "pos": [
-    -36.685,
-    30.017,
+    -36.746,
+    29.962,
     -0.337
    ],
    "rot": [
@@ -616,18 +636,18 @@
     0
    ],
    "size": [
-    40.888,
-    30.798,
-    105.624
+    40.882,
+    30.782,
+    105.551
    ],
    "mirror": false,
-   "from": "guess from torino by fwindow"
+   "from": "kit Front Windshield Tinted"
   },
   {
    "name": "windshield_r",
    "pos": [
-    164.2,
-    28.37,
+    164.298,
+    28.162,
     -0.337
    ],
    "rot": [
@@ -638,10 +658,10 @@
    "size": [
     24.924,
     29.964,
-    95.668
+    95.62
    ],
    "mirror": false,
-   "from": "guess from torino by bwindow"
+   "from": "kit Back Windshield Tinted"
   }
  ]
 }
