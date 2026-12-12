@@ -1,5 +1,7 @@
 // Upgrades worth buying (Enhanced): resale markup on fitted aftermarket parts, performance scores (horsepower,
 // handling, looks), upgrade routes on a stock car. GH_PERF_REPORT=1 prints each kit car's numbers.
+#include <chrono>
+
 #include "catalog.h"
 #include "upgrades.h"
 
@@ -129,6 +131,10 @@ TEST(upgrades_perf_scores_and_routes) {
         CHECK(v1 - v0 > spent);                                          // the upgrades pay off when sold
         CHECK(gh::car_resale_value(all, false) == gh::car_value(all));
         if (std::getenv("GH_PERF_REPORT")) {
+            const auto t0 = std::chrono::steady_clock::now();
+            for (int k = 0; k < 200; ++k) { (void)gh::perf_scores(all); (void)gh::stock_perf(d); }
+            const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() / 200;
+            std::printf("  %-8s scores + stock scores: %.3f ms a frame\n", folder.c_str(), ms);
             std::printf("  %-8s stock %s value $%.0f | %zu upgrades $%.0f: %s x%.3f value $%.0f (+$%.0f, %.2fx the parts)\n", folder.c_str(),
                         gh::perf_line(s).c_str(), double(v0), fitted.size(), double(spent), gh::perf_line(u).c_str(), double(f), double(v1),
                         double(v1 - v0), double((v1 - v0) / spent));
