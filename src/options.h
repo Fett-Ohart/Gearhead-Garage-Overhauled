@@ -19,6 +19,9 @@ struct Options {
     std::string type;                 // test helper: text typed into the next box that asks for it, then Enter
     std::string clicks;               // test helper: "x,y;x,y" clicks in 640x480 coordinates, one per frame
     int cam_dx = 0, cam_dy = 0, cam_wheel = 0;  // test helper: starting camera drag/zoom (--camera)
+    std::string parts;                           // test helper: --parts -1002,+1070 takes parts off / fits them (free workshop)
+    bool look_set = false;                       // test helper: --look x,y,z,dist points the camera at a car-space spot
+    float look[4] = {0, 0, 0, 0};
     int paint = -1;                              // test helper: paint colour number for the car (--paint), -1 = random
     float pointer_x = -1, pointer_y = -1;  // test helper: fixed pointer position in 640x480 coordinates
     std::string scale = "sharp";      // sharp | smooth | pixel

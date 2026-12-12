@@ -52,6 +52,7 @@
 #include "render3d.h"
 #include "scene.h"
 #include "logfile.h"
+#include "bay.h"
 #include "settings.h"
 #include "u8path.h"
 #include "ui.h"
@@ -266,6 +267,7 @@ int main(int argc, char** argv) {
     // Remodelled official cars (Model Creator) are in <userdata>/custom/hd/cars and only show in Enhanced.
     gh::set_remodel_pack(settings.updated() ? &custom_pack : nullptr);
     gh::set_enhanced_3d(settings.updated());
+    gh::set_parts_kit(settings.updated());  // Enhanced parts kit (pack parts/cars/<car>/), Original hides it
     auto pack_for = [&](const std::string& folder) -> const gh::AssetPack& {
         return !pack.exists("cars/" + folder + "/" + folder + ".gltf") &&
                custom_pack.exists("cars/" + folder + "/" + folder + ".gltf") ? custom_pack : pack;
@@ -309,6 +311,12 @@ int main(int argc, char** argv) {
     gh::CarDef car_def;
     std::unique_ptr<gh::Auto> car_state;
     std::vector<std::string> car_hidden;
+    // Workshop bay (Enhanced, Workshop setting "bay"): rebuilt when the car or its floor height changes.
+    std::shared_ptr<gh::GpuModel> bay_gpu;
+    gh::Model bay_model;
+    const gh::GpuModel* bay_car = nullptr;
+    float bay_floor_y = 0;
+    std::vector<std::string> bay_hide, bay_car_hidden;
     std::map<std::string, std::array<float, 4>> cond_tints;  // Show Condition colours by mesh node
     // Parts not drawn: those not fitted, and on the Engine / Body / Running Gear tabs, the other regions' parts.
     auto refresh_hidden = [&]() {
@@ -411,14 +419,21 @@ int main(int argc, char** argv) {
         gh::Mechanic* m = mech();
         if (!m) return;
         if (gh::OwnedCar* c = m->workshop_car(); c && car_is_workshop && car_state && car_def.id == c->car_id) {
-            c->parts.clear();
+            // Parts this car's part list doesn't know right now (the Enhanced parts kit while playing in
+            // Original) stay in the save as they were.
+            auto unknown = [&](const gh::OwnedPart& p) { return car_def.part(p.id) == nullptr; };
+            std::vector<gh::OwnedPart> kept;
+            std::copy_if(c->parts.begin(), c->parts.end(), std::back_inserter(kept), unknown);
+            c->parts = kept;
             for (const auto& f : car_state->fitted())
                 c->parts.push_back({f.id, c->car_id, f.condition, f.wiggle, f.bolted, f.bolts_out});
             c->paint = car_paint_index;
             c->finish = car_finish;
             c->worn = car_worn;
             auto& bank = m->bank(c->car_id);
-            bank.bin.clear();
+            kept.clear();
+            std::copy_if(bank.bin.begin(), bank.bin.end(), std::back_inserter(kept), unknown);
+            bank.bin = kept;
             for (const auto& f : shop.bin) bank.bin.push_back({f.id, c->car_id, f.condition, f.wiggle, true, 0});
         }
         if (!active_roster().save(*m)) SDL_Log("save: %s", active_roster().error().c_str());
@@ -525,7 +540,8 @@ int main(int argc, char** argv) {
         car_state->set_fitted(parts);
         shop.bin.clear();
         if (workshop)
-            for (const auto& p : m->bank(c->car_id).bin) shop.bin.push_back({p.id, p.condition, true, p.wiggle});
+            for (const auto& p : m->bank(c->car_id).bin)
+                if (car_def.part(p.id)) shop.bin.push_back({p.id, p.condition, true, p.wiggle});
         if (!paint_colors.empty()) {
             car_paint_index = c->paint % int(paint_colors.size());
             const auto& col = paint_colors[size_t(car_paint_index)];
@@ -555,6 +571,28 @@ int main(int argc, char** argv) {
     auto save_paint = [&]() {  // the workshop car's paint texture
         gh::Mechanic* m = mech();
         if (gh::OwnedCar* c = m ? m->workshop_car() : nullptr; c && car_is_workshop) save_paint_for(*c);
+    };
+    // Enhanced parts kit: the signed-in mechanic's cars from before the kit (or from Original play) get its
+    // missing stock parts once.
+    auto give_kit = [&]() {
+        gh::Mechanic* m = mech();
+        if (!m || !gh::parts_kit()) return;
+        std::map<int, gh::CarDef> defs;
+        const int n = gh::give_kit_parts(*m, [&](int id) -> const gh::CarDef* {
+            auto it = defs.find(id);
+            if (it == defs.end()) {
+                const gh::CarInfo* info = gh::find_car(car_infos, id);
+                gh::CarDef d;
+                std::string err;
+                if (!info || !gh::load_cardef(pack_for(info->folder), info->folder, d, err)) return nullptr;
+                it = defs.emplace(id, std::move(d)).first;
+            }
+            return &it->second;
+        });
+        if (n > 0) {
+            SDL_Log("parts kit: %d car(s) given the new stock parts", n);
+            active_roster().save(*m);
+        }
     };
     auto sign_in = [&](int slot) {
         mech_slot = slot;
@@ -594,6 +632,7 @@ int main(int argc, char** argv) {
         job_offer.reset();
         SDL_Log("mechanic: %s signed in (%s, %s)", m->name.c_str(), gh::skill_level(m->skill).name,
                 gh::format_cash(m->cash).c_str());
+        give_kit();
         show_mech_car();
         ui.show("workshop");
         set_scene(ui.current().scene);
@@ -612,6 +651,32 @@ int main(int argc, char** argv) {
     if (r3d.ok() && load_car(opt.car)) {
         cam.drag(float(opt.cam_dx), float(opt.cam_dy));
         cam.zoom(float(opt.cam_wheel));
+        if (!opt.parts.empty() && car_state) {  // test helper: "-id" takes a part off, "+id" fits one (and drops what it swaps with)
+            std::vector<gh::FittedPart> f = car_state->fitted();
+            std::stringstream ss(opt.parts);
+            std::string item;
+            while (std::getline(ss, item, ',')) {
+                if (item.size() < 2) continue;
+                const int id = std::atoi(item.c_str() + 1);
+                f.erase(std::remove_if(f.begin(), f.end(), [&](const gh::FittedPart& p) { return p.id == id; }), f.end());
+                const gh::PartDef* d = car_def.part(id);
+                if (item[0] != '+' || !d) continue;
+                f.erase(std::remove_if(f.begin(), f.end(), [&](const gh::FittedPart& p) {
+                    const gh::PartDef* o = car_def.part(p.id);
+                    return d->mutex && o && (o->mutex & d->mutex);
+                }), f.end());
+                gh::FittedPart np;
+                np.id = id;
+                f.push_back(np);
+            }
+            car_state->set_fitted(f);
+            refresh_hidden();
+        }
+        if (opt.look_set) {  // test helper: look at a spot on the car from the given distance
+            cam.target = car_place.point({opt.look[0], opt.look[1], opt.look[2]});
+            cam.min_distance = std::min(cam.min_distance, opt.look[3]);
+            cam.distance = opt.look[3];
+        }
     }
 
     SDL_HideCursor();
@@ -1401,6 +1466,7 @@ int main(int argc, char** argv) {
         c.career_num = ++m->last_car_num;
         ++m->career_cars;
         for (const auto& f : a.fitted()) c.parts.push_back({f.id, car_id, f.condition, f.wiggle, true, 0});
+        c.kit = gh::has_kit(def);
         c.worn = gh::worn_for_condition(a);  // the paint looks as tired as the car
         m->cars.push_back(c);
         m->jobs_since_car = 0;
@@ -1434,6 +1500,7 @@ int main(int argc, char** argv) {
         c.paint = paint_colors.empty() ? 0 : int(gh::pick_paint(std::min(paint_colors.size(), gh::kChartColors), SDL_randf()));
         if (settings.updated()) c.worn = j.arrive_worn;  // barn finds come in weathered or rusty
         for (const auto& f : a.fitted()) c.parts.push_back({f.id, j.car_id, f.condition, f.wiggle, true, 0});
+        c.kit = gh::has_kit(def);
         m->cars.push_back(c);
         auto& bank = m->bank(j.car_id);
         if (restart) bank.bin = m->job_start_bin;
@@ -2045,6 +2112,7 @@ int main(int argc, char** argv) {
             ++m->career_cars;
             c.in_workshop = m->workshop_car() == nullptr;
             for (const auto& f : car_state->fitted()) c.parts.push_back({f.id, c.car_id, f.condition, f.wiggle, f.bolted, f.bolts_out});
+            c.kit = gh::has_kit(car_def);
             m->cars.push_back(c);
             gh::note_car_bought(*m, c, float(price));
             save_paint_for(c);
@@ -2701,11 +2769,28 @@ int main(int argc, char** argv) {
         draw.set_upscaled(settings.upscaled_art());
         gh::set_remodel_pack(settings.updated() ? &custom_pack : nullptr);
         gh::set_enhanced_3d(settings.updated());
+        const bool kit_changed = gh::parts_kit() != settings.updated();
+        if (kit_changed && car_is_workshop && mech()) save_mech();  // with the part list it was shown with
+        gh::set_parts_kit(settings.updated());
         if (r3d.ok()) {
             std::string s = scene_name;
             scene_name = "-";
             set_scene(s);
-            if (!car_list.empty()) load_car(car_list[car_index], false);
+            if (kit_changed && car_is_workshop && mech()) {  // the parts kit came or went: reload the car from the save
+                give_kit();
+                show_mech_car();
+            } else if (!car_list.empty()) {
+                load_car(car_list[car_index], false);
+                if (kit_changed && car_state && !car_def.folder.empty()) {  // other screens: same parts, new list
+                    std::vector<gh::FittedPart> keep = car_state->fitted();
+                    std::string err;
+                    if (gh::load_cardef(pack_for(car_def.folder), car_def.folder, car_def, err)) {
+                        car_state = std::make_unique<gh::Auto>(car_def);
+                        car_state->set_fitted(keep);
+                        refresh_hidden();
+                    }
+                }
+            }
             lot_models.clear();
             if (ui.current_name() == "carlot" && mech()) lot_build_extra(mech()->lot_cars());
         }
@@ -3893,6 +3978,27 @@ int main(int argc, char** argv) {
                 if (editor.selected >= 0) editor_tints[editor.def().parts[size_t(editor.selected)].mesh] = {1.0f, 0.55f, 0.1f, 1};
                 items[0].tints = &editor_tints;
                 items[0].hidden_nodes = &editor_hidden;
+            }
+            if (ui.current_name() == "workshop" && settings.workshop_bay() && r3d.ok()) {
+                if (bay_car != car_gpu.get() || bay_car_hidden != car_hidden || !bay_gpu) {
+                    const bool have_state = car_state != nullptr;
+                    float fy = gh::bay_floor(car, [&](const std::string& node) {
+                        return !have_state || std::find(car_hidden.begin(), car_hidden.end(), node) == car_hidden.end();
+                    }, car.min.y);
+                    if (!bay_gpu || bay_car != car_gpu.get() || std::fabs(fy - bay_floor_y) > 0.5f) {
+                        bay_floor_y = fy;
+                        bay_model = gh::make_bay(car.min, car.max, fy);
+                        bay_gpu = r3d.upload(bay_model);
+                    }
+                    bay_car = car_gpu.get();
+                    bay_car_hidden = car_hidden;
+                }
+                if (bay_gpu) {
+                    gh::bay_hidden(bay_model, cam.eye(), bay_hide);
+                    items.emplace_back();
+                    items.back().model = bay_gpu;
+                    items.back().hidden_nodes = &bay_hide;
+                }
             }
             if (scene_gpu) {
                 items.emplace_back();

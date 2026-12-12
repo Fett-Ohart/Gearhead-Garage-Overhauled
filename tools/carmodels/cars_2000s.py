@@ -5,6 +5,10 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from parts import *  # noqa: E402,F401,F403
+from kit import finish_car, face, tally  # noqa: E402
+
+SHELL = ["Body", "Front End", "Rear End", "Roof", "Left A Pillar", "Right A Pillar", "Left B Pillar", "Right B Pillar",
+         "Left C Pillar", "Right C Pillar"]
 
 
 def scion_xb():
@@ -30,11 +34,16 @@ def scion_xb():
     m.span("Rear Bumper", "Box", xr - 4, xr, ys, ys + 16, -(W / 2 - 1), W / 2 - 1, paint=True)
     m.pair_at("Mirror", "Box", (xa - 6, yb + 8, W / 2 + 3), (8, 8, 6), color=BLACK)
     s = engine_scale(ys, yb)
-    m.drivetrain(axf + 6, ys + 2, axr, 30, -10, ys + 22, 24, rwd=False, scale=s, x_tail=xr)
+    d = m.drivetrain(axf + 6, ys + 2, axr, 30, -10, ys + 22, 24, rwd=False, scale=s, x_tail=xr)
     door_handles(m, [("Front Door", -8, axf - R - ARCH), ("Rear Door", axr + R + ARCH, -8)], yb - 8, W / 2)
     wipers(m, xa, yb + 2, W / 2 - 6)
-    modernize(m)
-    return m
+    hz = (W - 6) / 2
+    g = dict(kind="car", axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=W / 2, core=W / 2 - tw - 4,
+             roof=(xr + 3, 39, yr, hz + 1), dice=(38 - 7, yr - 4), cb=(xr + 14, yr, -(hz - 8)), spoiler="roof",
+             doors=["Left Front Door", "Right Front Door", "Left Rear Door", "Right Rear Door"],
+             bolted_panels=["Left Front Fender", "Right Front Fender"])
+    return finish_car(m, g, d, shell=SHELL + ["Rear Hatch Handle"],
+                      parts={"Left Mirror": "Left Front Door", "Right Mirror": "Right Front Door", "Lower Grille": "Front Bumper"})
 
 
 def crown_victoria():
@@ -64,22 +73,29 @@ def crown_victoria():
     m.pair("Side Molding", "Box", axr + R + 4, axf - R - 4, ys + 16, ys + 20, W / 2, W / 2 + 1, color=BLACK)
     m.pair_at("Mirror", "Box", (xa - 8, yb + 8, W / 2 + 3), (8, 7, 6), color=BLACK)
     s = engine_scale(ys, yb)
-    m.drivetrain(axf - 20, ys + 2, axr, 34, -10, ys + 20, 28, rwd=True, scale=s, x_tail=xr)
+    d = m.drivetrain(axf - 20, ys + 2, axr, 34, -10, ys + 20, 28, rwd=True, scale=s, x_tail=xr)
     door_handles(m, [("Front Door", -2, axf - R - ARCH), ("Rear Door", axr + R + ARCH, -2)], yb - 8, W / 2)
     wipers(m, xa, yb + 2, W / 2 - 8)
     # trims: the same car as a sedan, a police car and a taxi
     m.trims = ["Sedan", "Police", "Taxi"]
     cop = {"only": ["Police"]}
-    m.span("Light Bar", "Box", -40, -24, yr, yr + 6, -40, 40, color=DARK, edge=2, smooth=True, part="Light Bar", **cop)
-    m.span("Light Bar Red", "Box", -39, -25, yr + 1, yr + 7, 4, 38, color=RED, finish=LIGHT, edge=1.5, smooth=True, part="Light Bar", **cop)
-    m.span("Light Bar Blue", "Box", -39, -25, yr + 1, yr + 7, -38, -4, color=(0.15, 0.25, 0.85), finish=LIGHT, edge=1.5, smooth=True, part="Light Bar", **cop)
+    m.span("Police Light Bar", "Box", -40, -24, yr, yr + 6, -40, 40, color=DARK, edge=2, smooth=True, part="Police Light Bar", **cop)
+    m.span("Police Light Bar Red", "Box", -39, -25, yr + 1, yr + 7, 4, 38, color=RED, finish=LIGHT, edge=1.5, smooth=True, part="Police Light Bar", **cop)
+    m.span("Police Light Bar Blue", "Box", -39, -25, yr + 1, yr + 7, -38, -4, color=(0.15, 0.25, 0.85), finish=LIGHT, edge=1.5, smooth=True, part="Police Light Bar", **cop)
     m.span("Push Bar", "Box", xf + 7, xf + 11, ys - 2, yb - 6, -34, 34, color=BLACK, edge=1.5, smooth=True, part="Push Bar", **cop)
     m.pair("Push Bar Upright", "Box", xf + 7, xf + 11, ys - 2, yb + 2, 18, 24, color=BLACK, edge=1.5, smooth=True, part="Push Bar", **cop)
     m.add("Spotlight", "Round", (xa - 6, yb + 10, W / 2 + 2), (8, 10, 8), color=CHROME, rot=(0, 0, 90), smooth=True, **cop)
     m.span("Taxi Sign", "Box", -30, -6, yr, yr + 12, -20, 20, color=(0.98, 0.85, 0.20), finish=LIGHT, edge=3, smooth=True,
            part="Taxi Sign", only=["Taxi"])
-    modernize(m)
-    return m
+    hz = (W - 12) / 2
+    g = dict(kind="car", axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=W / 2, core=W / 2 - tw - 4,
+             roof=(-63, 33, yr, hz + 1), dice=(32 - 7, yr - 4), cb=(xr + 12, yb + 2, W / 2 - 14), spoiler="trunk",
+             trunk="Trunk Lid", side_pipes=True,
+             doors=["Left Front Door", "Right Front Door", "Left Rear Door", "Right Rear Door"],
+             bolted_panels=["Left Front Fender", "Right Front Fender"],
+             bolt_counts={"Police Light Bar": 2, "Push Bar": 2, "Taxi Sign": 1})
+    return finish_car(m, g, d, shell=SHELL + ["Left Side Molding", "Right Side Molding"],
+                      parts={"Left Mirror": "Left Front Door", "Right Mirror": "Right Front Door", "Rear Panel": "Tail Lights"})
 
 
 def jeep_wrangler():
@@ -111,11 +127,20 @@ def jeep_wrangler():
     m.pair_at("Mirror", "Box", (xa - 14, yb + 6, W / 2 + 4), (6, 10, 7), color=BLACK)
     m.pair_at("Windshield Hinge", "Box", (xa - 1, yb + 2, W / 2 - 4), (5, 4, 4), color=BLACK)
     s = engine_scale(ys, yb)
-    m.drivetrain(axf - 18, ys + 2, axr, 30, -26, ys + 18, 24, rwd=True, scale=s, x_tail=xr)
+    d = m.drivetrain(axf - 18, ys + 2, axr, 30, -26, ys + 18, 24, rwd=True, scale=s, x_tail=xr)
     door_handles(m, [("Door", -12, axf - R - ARCH)], yb - 8, W / 2, color=BLACK)
     wipers(m, xa, yb + 3, W / 2 - 8)
-    modernize(m)
-    return m
+    hz = (W - 4) / 2
+    g = dict(kind="suv", axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=W / 2, core=W / 2 - tw - 4,
+             roof=(xr + 2, xa - 11, yr, hz + 1), dice=(xa - 12 - 7, yr - 4), cb=(xr + 8, yb, W / 2 - 8), side_pipes=True,
+             y_side_pipes=ys - 4, rollbar=(-26 - 30, yb, yr - 4 - 2.5, hz - 6),
+             doors=["Left Door", "Right Door"], bolted_panels=["Left Front Fender", "Right Front Fender"])
+    return finish_car(m, g, d, shell=["Tub", "Front End", "Rear End", "Roof", "Left A Pillar", "Right A Pillar", "Left B Pillar",
+                                      "Right B Pillar", "Left C Pillar", "Right C Pillar", "Left Tub Side", "Right Tub Side"],
+                      parts={"Left Mirror": "Left Door", "Right Mirror": "Right Door", "*Windshield Hinge": "Windshield",
+                             "Left Front Fender Flare*": "Left Front Fender", "Right Front Fender Flare*": "Right Front Fender",
+                             "Left Rear Fender Flare*": "Left Rear Quarter Panel", "Right Rear Fender Flare*": "Right Rear Quarter Panel",
+                             "Left Turn Signal": "Left Front Fender", "Right Turn Signal": "Right Front Fender"})
 
 
 def ford_f150():
@@ -158,11 +183,20 @@ def ford_f150():
     m.pair_at("Mirror", "Box", (xa - 10, yb + 12, hw + 5), (6, 14, 10), color=BLACK)
     m.pair("Running Board", "Box", cab_back + 4, axf - R - 6, ys - 6, ys - 2, hw - 4, hw + 6, color=BLACK)
     sc = engine_scale(ys, yb)
-    m.drivetrain(axf - 18, ys + 4, axr, 36, 0, ys + 20, 30, rwd=True, scale=sc, x_tail=xr)
+    d = m.drivetrain(axf - 18, ys + 4, axr, 36, 0, ys + 20, 30, rwd=True, scale=sc, x_tail=xr)
     door_handles(m, [("Front Door", -14, axf - R - ARCH), ("Rear Door", cab_back, -14)], yb - 10, hw)
     wipers(m, xa, yb + 3, hw - 8)
-    modernize(m)
-    return m
+    hz = (W - 10) / 2
+    g = dict(kind="truck", axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=hw, core=hw - s,
+             roof=(cab_back - 1, 59, yr, hz + 1), dice=(58 - 7, yr - 4), cb=(bed_front - 10, yb + 2, hw - s / 2), side_pipes=True,
+             y_side_pipes=ys - 10, rollbar=(bed_front - 12, yb + 2, yb + 30, hw - s / 2),
+             doors=["Left Front Door", "Right Front Door", "Left Rear Door", "Right Rear Door"],
+             bolted_panels=["Left Front Fender", "Right Front Fender"], radiator_cover=["Grille"])
+    return finish_car(m, g, d, shell=["Cab Floor", "Front End", "Roof", "Left A Pillar", "Right A Pillar", "Left B Pillar",
+                                      "Right B Pillar", "Left C Pillar", "Right C Pillar", "Bed Floor", "Frame", "Bed Front Wall",
+                                      "Left Running Board", "Right Running Board"],
+                      parts={"Left Mirror": "Left Front Door", "Right Mirror": "Right Front Door",
+                             "Left Bed Rail Cap": "Left Bed Side", "Right Bed Rail Cap": "Right Bed Side"})
 
 
 def ford_econoline():
@@ -210,11 +244,24 @@ def ford_econoline():
     m.pair("Tail Light", "Box", xr - 1.5, xr, yb - 26, yb + 10, hw - 7, hw - 1, color=RED, finish=LIGHT)
     m.pair_at("Mirror", "Box", (xa - 14, yb + 16, hw + 6), (5, 18, 10), color=BLACK)
     sc = engine_scale(ys, yh)
-    m.drivetrain(axf - 10, ys + 2, axr, 40, 10, ys + 26, 30, rwd=True, scale=sc, x_tail=xr)
+    d = m.drivetrain(axf - 10, ys + 2, axr, 40, 10, ys + 26, 30, rwd=True, scale=sc, x_tail=xr)
     door_handles(m, [("Front Door", xb, xa)], yb - 8, hw, color=BLACK)
     wipers(m, xa, yh + 3, hw - 8)
-    modernize(m)
-    return m
+
+    def rear_door_bolts(mm, part):
+        lo, hi = part_box(mm, part, [part])
+        v = 0.92 if (lo[2] + hi[2]) > 0 else 0.08
+        return face(lo, hi, 0, -1, [(0.2, v), (0.8, v)])
+    g = dict(kind="van", axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=hw, core=hw - s,
+             roof=(xr, xa - 41, yr, hw - 1), dice=(xa - 42 - 7, yr - 4), cb=(xa - 40 - 10, yr, hw - 10), side_pipes=True,
+             doors=["Left Front Door", "Right Front Door", "Right Cargo Door"],
+             bolted_panels=["Left Front Fender", "Right Front Fender"],
+             extra_bolts={"Left Rear Door": rear_door_bolts, "Right Rear Door": rear_door_bolts})
+    return finish_car(m, g, d, shell=["Engine Bay", "Body", "Front End", "Rear End", "Cowl", "Cargo Box", "Roof", "A Pillar",
+                                      "Left A Pillar", "Right A Pillar", "Left B Pillar", "Right B Pillar"],
+                      parts={"Left Mirror": "Left Front Door", "Right Mirror": "Right Front Door",
+                             "Right Cargo Door Handle": "Right Cargo Door", "Left Rear Door Window": "Left Rear Door",
+                             "Right Rear Door Window": "Right Rear Door", "Grille Badge": "Grille"})
 
 
 CARS = [("scion_xb", scion_xb), ("crown_victoria", crown_victoria), ("jeep_wrangler", jeep_wrangler),
@@ -226,4 +273,4 @@ if __name__ == "__main__":
     for stem, fn in CARS:
         m = fn()
         m.save(os.path.join(out, stem + ".json"))
-        print(f"{stem}: {len(m.pieces)} pieces")
+        print(f"{stem}: {len(m.pieces)} pieces, stock parts / bolts, aftermarket parts / bolts: {tally(m)}")

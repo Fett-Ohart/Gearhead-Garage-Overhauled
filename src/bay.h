@@ -1,0 +1,51 @@
+// Workshop bay (Enhanced): a small low-poly garage room drawn around the car in the Workshop instead of
+// the original's plain grey, built from code like the car lot's props: concrete floor with a soft shadow
+// under the car, block walls, a roll-up door, a workbench with a pegboard, a tool chest, a tyre stack, an
+// oil drum and two shop lights. Calm mid-greys so Show Condition colours and small parts stay easy to see.
+// Walls the camera has moved past are left out (with the props on them), so the car is never hidden.
+#pragma once
+#include <algorithm>
+#include <string>
+#include <vector>
+
+#include "model.h"
+
+namespace gh {
+
+// Builds the room around a car whose model spans car_min..car_max, standing on floor_y.
+// Node names: "bay:<wall>:<thing>" where <wall> is floor, ceiling, front (-x), back (+x), left (-z), right (+z).
+Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y);
+
+// The bay's nodes to leave out for a camera at eye: every wall (and its props) the eye is outside of,
+// and the ceiling when the eye is above it.
+void bay_hidden(const Model& bay, Vec3 eye, std::vector<std::string>& out);
+
+// Where the floor goes for a car: the lowest point of its fitted wheels or skis ('^' nodes named *wheel*,
+// *whl*, *ski*). With none fitted, the bottom of the smallest set of wheels (so the stock wheels touch the
+// floor once they go back on), else the lowest point drawn. visible(node) says whether a node is drawn now.
+template <class Visible>
+float bay_floor(const Model& car, Visible visible, float fallback) {
+    float fitted = 1e30f, smallest = -1e30f, any = 1e30f;
+    for (const auto& p : car.parts) {
+        if (p.open_state || p.photo_model) continue;
+        std::string n;
+        for (char c : p.node) n += char(c >= 'A' && c <= 'Z' ? c + 32 : c);
+        const bool wheel = !n.empty() && n[0] == '^' &&
+                           (n.find("wheel") != std::string::npos || n.find("whl") != std::string::npos ||
+                            n.find("ski") != std::string::npos);
+        const bool shown = visible(p.node);
+        if (!wheel && !shown) continue;
+        float lo = 1e30f;
+        for (uint32_t i = p.first; i < p.first + p.count && i < car.vertices.size(); ++i)
+            lo = std::min(lo, car.vertices[i].pos[1]);
+        if (lo > 1e29f) continue;
+        if (wheel && shown) fitted = std::min(fitted, lo);
+        if (wheel) smallest = std::max(smallest, lo);
+        if (shown) any = std::min(any, lo);
+    }
+    if (fitted < 1e29f) return fitted;
+    if (smallest > -1e29f) return smallest;
+    return any < 1e29f ? any : fallback;
+}
+
+}  // namespace gh

@@ -123,7 +123,7 @@ void CarEditor::refresh(const AssetPack& official, const AssetPack& custom) {
 bool CarEditor::open(const AssetPack& from, const EditorCar& car, std::string& error) {
     auto j = from.load_json("cars/" + car.folder + "/car.json");
     CarDef d;
-    if (!j || !load_cardef(from, car.folder, d, error)) {
+    if (!j || !load_cardef(from, car.folder, d, error, false)) {  // as car.json has it (no parts kit)
         if (error.empty()) error = "can't read cars/" + car.folder + "/car.json";
         return false;
     }

@@ -166,6 +166,7 @@ json Mechanic::to_json() const {
                              {"career_num", c.career_num}, {"paint", c.paint}, {"finish", c.finish}, {"worn", c.worn}, {"job_car", c.job_car}, {"complete_shown", c.complete_shown},
                              {"parts", parts_json(c.parts)}});
         if (c.view_dist > 0) j["cars"].back()["view"] = {c.view_yaw, c.view_pitch, c.view_dist, c.view_tab};
+        if (c.kit) j["cars"].back()["kit"] = true;
     }
     j["decals"] = nlohmann::json::array();
     for (const auto& d : decals) j["decals"].push_back({d.id, d.copies});
@@ -244,6 +245,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 o.worn = std::clamp(c.value("worn", 0), 0, 3);
                 o.job_car = c.value("job_car", false);
                 o.complete_shown = c.value("complete_shown", false);
+                o.kit = c.value("kit", false);
                 o.parts = parts_from(c, "parts");
                 if (auto v = c.find("view"); v != c.end() && v->is_array() && v->size() == 4 && (*v)[2].is_number() &&
                                              (*v)[2].get<float>() > 0) {

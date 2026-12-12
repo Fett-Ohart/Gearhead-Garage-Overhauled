@@ -6,6 +6,7 @@
 #include <SDL3/SDL.h>
 
 #include <array>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -38,6 +39,7 @@ struct MPiece {
     std::string part;         // pieces with the same part name make one part of the car (empty: its own part)
     bool smooth = false;      // smooth shading where faces meet at a gentle angle (sharp creases stay sharp)
     float edge = 0;           // boxes: rounded edges of this radius (0 = sharp)
+    int steps = 0;            // boxes: steps per quarter round of the rounded edges (0 = the usual 4; 1 = a chamfer)
     // Outlines: a flat drawing in the piece's own x (along) / y (up) plane, in units around its centre, pushed out
     // size.z deep. size.x / size.y are the drawing's width and height (changing them stretches the drawing).
     std::vector<std::array<float, 2>> points;
@@ -86,6 +88,16 @@ struct ReadyPart {
 const std::vector<ReadyPart>& ready_parts();       // car parts and bike parts (ReadyPart::bike)
 const std::vector<ReadyPart>& bike_ready_parts();  // the bike ones
 
+// How a part of a made car works in the workshop, set in the model file ("rules").
+struct PartRule {
+    bool custom = false;                          // aftermarket: not on the stock car, bought and swapped in
+    float cost_min = -1, cost_max = -1;           // -1: the suggestion
+    bool has_bolts = false;                       // bolts given (an empty list means none)
+    std::vector<std::array<float, 3>> bolts;      // in car space, on the part
+    std::vector<std::string> attach, remove;      // part names: fitted first / taken off first
+    uint32_t mutex = 0;                           // parts sharing a bit can't be fitted together (stock vs upgrade)
+};
+
 struct ModelDoc {
     std::string name = "My Car";
     std::string kind = "car";  // "car" or "bike": written to the car.json MAKE CAR makes (bikes: Enhanced only)
@@ -101,6 +113,9 @@ struct ModelDoc {
     std::vector<std::string> trims;
     std::vector<std::string> trim_cars;  // the car each trim made last (same order as trims)
     int trim = -1;                       // the trim shown (-1: every piece)
+    // Part rules written by the car-building code (tools/carmodels), keyed by part name (the mesh node without its
+    // tab prefix). MAKE CAR uses them for new parts instead of the suggestions; the car editor's own setup still wins.
+    std::map<std::string, PartRule> rules;
 };
 bool in_trim(const MPiece& p, const ModelDoc& doc, int trim);  // trim -1: always
 // The model as one trim's car: only its pieces, named "<model> <trim>", made into that trim's car.

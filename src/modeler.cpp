@@ -1429,7 +1429,8 @@ std::vector<std::vector<Vertex>> shape_triangles(const MPiece& p) {
         }
         case Shape::box:
             if (p.edge > 0.01f)
-                return {place_sized(rounded_box({std::max(p.size.x, 1.0f), std::max(p.size.y, 1.0f), std::max(p.size.z, 1.0f)}, p.edge), p)};
+                return {place_sized(rounded_box({std::max(p.size.x, 1.0f), std::max(p.size.y, 1.0f), std::max(p.size.z, 1.0f)}, p.edge,
+                                                 p.steps > 0 ? p.steps : 4), p)};
             return {place(unit_box(), p)};
         case Shape::round: return {place(unit_round(1), p)};
         case Shape::wedge: return {place(unit_wedge(), p)};
@@ -1659,6 +1660,7 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
                           {"edge", p.edge}, {"points", p.points}, {"cuts", p.cuts}, {"sections", p.sections}};
         if (!p.node.empty()) e["node"] = p.node;
         if (!p.only.empty()) e["only"] = p.only;
+        if (p.steps > 0) e["steps"] = p.steps;
         if (p.shape == Shape::tube) { e["path"] = p.path; e["thick"] = p.thick; }
         if (p.spokes > 0) e["spokes"] = p.spokes;
         if (p.shape == Shape::mesh) {
@@ -1684,6 +1686,19 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
     if (!doc.source_car.empty()) { j["remodel"] = doc.source_car; j["textures"] = doc.texture_files; }
     if (doc.kind == "bike") j["kind"] = "bike";
     if (!doc.trims.empty()) { j["trims"] = doc.trims; j["trim_cars"] = doc.trim_cars; j["trim"] = doc.trim; }
+    if (!doc.rules.empty()) {
+        nlohmann::json rules = nlohmann::json::object();
+        for (const auto& [name, r] : doc.rules) {
+            nlohmann::json e = {{"custom", r.custom}};
+            if (r.cost_min >= 0) e["cost"] = {r.cost_min, r.cost_max};
+            if (r.has_bolts) e["bolts"] = r.bolts;
+            if (!r.attach.empty()) e["attach"] = r.attach;
+            if (!r.remove.empty()) e["remove"] = r.remove;
+            if (r.mutex) e["mutex"] = r.mutex;
+            rules[name] = std::move(e);
+        }
+        j["rules"] = std::move(rules);
+    }
     return j;
 }
 
@@ -1816,9 +1831,33 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
         if (p.shape == Shape::wheel && e.contains("spokes") && e["spokes"].is_number_integer())
             p.spokes = std::clamp(e["spokes"].get<int>(), 0, 72);
         p.edge = e.contains("edge") && e["edge"].is_number() ? std::clamp(e["edge"].get<float>(), 0.0f, 1000.0f) : 0.0f;
+        p.steps = std::clamp(e.value("steps", 0), 0, 8);
         d.pieces.push_back(std::move(p));
         if (d.pieces.size() >= 400) break;
     }
+    if (j.contains("rules") && j["rules"].is_object())
+        for (const auto& [name, e] : j["rules"].items()) {
+            if (!e.is_object() || name.empty() || d.rules.size() >= 400) continue;
+            PartRule r;
+            r.custom = e.value("custom", false);
+            if (e.contains("cost") && e["cost"].is_array() && e["cost"].size() == 2 && e["cost"][0].is_number() && e["cost"][1].is_number()) {
+                r.cost_min = std::clamp(e["cost"][0].get<float>(), 0.0f, 100000.0f);
+                r.cost_max = std::clamp(e["cost"][1].get<float>(), r.cost_min, 100000.0f);
+            }
+            if (e.contains("bolts") && e["bolts"].is_array()) {
+                r.has_bolts = true;
+                for (const auto& b : e["bolts"])
+                    if (b.is_array() && b.size() == 3 && b[0].is_number() && b[1].is_number() && b[2].is_number() && r.bolts.size() < 32)
+                        r.bolts.push_back({std::clamp(b[0].get<float>(), -2000.0f, 2000.0f), std::clamp(b[1].get<float>(), -2000.0f, 2000.0f),
+                                           std::clamp(b[2].get<float>(), -2000.0f, 2000.0f)});
+            }
+            for (const char* k : {"attach", "remove"})
+                if (e.contains(k) && e[k].is_array())
+                    for (const auto& n : e[k])
+                        if (n.is_string()) (k[0] == 'a' ? r.attach : r.remove).push_back(n.get<std::string>().substr(0, 40));
+            r.mutex = e.contains("mutex") && e["mutex"].is_number_unsigned() ? e["mutex"].get<uint32_t>() : 0u;
+            d.rules[name.substr(0, 40)] = std::move(r);
+        }
     out = std::move(d);
     return true;
 }
@@ -1986,7 +2025,7 @@ OfficialStats official_stats(const AssetPack& pack) {
     for (const auto& info : list_cars(pack)) {
         CarDef def;
         std::string err;
-        if (!load_cardef(pack, info.folder, def, err)) continue;
+        if (!load_cardef(pack, info.folder, def, err, false)) continue;  // the official cars as shipped
         int stock = 0, bolts = 0;
         for (const auto& p : def.parts) {
             s.parts.push_back({part_words(p.name), int(p.region), p.cost_min, p.cost_max, int(p.bolts.size())});
@@ -2117,6 +2156,23 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
                     im.bolts.push_back({sp.mesh, b});
         }
     }
+    // The model's own rules: aftermarket flag, price, bolts and mutex now; the dependencies once ids are final.
+    auto rule_of = [&](const SpecPart& sp) -> const PartRule* {
+        if (sp.mesh.size() < 2) return nullptr;
+        auto it = doc.rules.find(sp.mesh.substr(1));
+        return it == doc.rules.end() ? nullptr : &it->second;
+    };
+    for (auto& sp : spec.parts) {
+        const PartRule* r = rule_of(sp);
+        if (!r) continue;
+        sp.custom = r->custom;
+        sp.mutex = r->mutex;
+        if (r->cost_min >= 0) { sp.cost_min = r->cost_min; sp.cost_max = r->cost_max; }
+        if (r->has_bolts) {
+            im.bolts.erase(std::remove_if(im.bolts.begin(), im.bolts.end(), [&](const auto& b) { return b.first == sp.mesh; }), im.bolts.end());
+            for (const auto& b : r->bolts) im.bolts.push_back({sp.mesh, Vec3{b[0], b[1], b[2]}});
+        }
+    }
     std::map<std::string, const MPiece*> by_node;
     for (const auto& p : doc.pieces) by_node[piece_node(p)] = &p;
     for (auto& sp : spec.parts)
@@ -2165,18 +2221,35 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
             for (const auto& b : op.bolts) im.bolts.push_back({sp.mesh, Vec3{b[0], b[1], b[2]}});
         }
     }
+    {  // the rules' dependencies, by part name, for parts the car editor hasn't set up (they have none yet)
+        std::map<std::string, int> id_of;
+        for (const auto& sp : spec.parts) if (sp.mesh.size() > 1) id_of[sp.mesh.substr(1)] = sp.id;
+        for (auto& sp : spec.parts) {
+            const PartRule* r = rule_of(sp);
+            if (!r || !sp.attach.empty() || !sp.remove.empty()) continue;
+            for (const auto& n : r->attach) if (auto it = id_of.find(n); it != id_of.end() && it->second != sp.id) sp.attach.push_back(it->second);
+            for (const auto& n : r->remove) if (auto it = id_of.find(n); it != id_of.end() && it->second != sp.id) sp.remove.push_back(it->second);
+        }
+    }
     if (report && doc.kind == "bike") {  // bikes: against a typical real bike (about 45 parts, 100-160 bolts)
-        int bolts = 0;
-        for (const auto& sp : spec.parts) for (const auto& b : im.bolts) bolts += b.first == sp.mesh;
+        int bolts = 0, parts = 0;
+        for (const auto& sp : spec.parts) {
+            if (sp.custom) continue;
+            ++parts;
+            for (const auto& b : im.bolts) bolts += b.first == sp.mesh;
+        }
         char buf[200];
-        SDL_snprintf(buf, sizeof buf, "Bike: %d parts, %d bolts (a typical bike %d-%d parts, %d-%d bolts): %s.", int(spec.parts.size()),
+        SDL_snprintf(buf, sizeof buf, "Bike: %d parts, %d bolts (a typical bike %d-%d parts, %d-%d bolts): %s.", parts,
                      bolts, kBikeParts[0], kBikeParts[1], kBikeBolts[0], kBikeBolts[1],
                      bolts > kBikeBolts[1] ? "jobs will run long" : bolts < kBikeBolts[0] * 3 / 4 ? "jobs will be quick" : "jobs about as long as a real bike's");
         *report = buf;
     } else if (report && stats && stats->cars > 0) {  // the job-length check: bolts are most of a job's work
-        int bolts = 0;
-        for (const auto& sp : spec.parts) for (const auto& b : im.bolts) bolts += b.first == sp.mesh;
-        const int parts = int(spec.parts.size());
+        int bolts = 0, parts = 0;
+        for (const auto& sp : spec.parts) {  // the stock car, as the official cars are counted
+            if (sp.custom) continue;
+            ++parts;
+            for (const auto& b : im.bolts) bolts += b.first == sp.mesh;
+        }
         char buf[200];
         SDL_snprintf(buf, sizeof buf, "%d parts, %d bolts (official cars %d-%d parts, %d-%d bolts): %s.", parts, bolts,
                      stats->min_parts, stats->max_parts, stats->min_bolts, stats->max_bolts,

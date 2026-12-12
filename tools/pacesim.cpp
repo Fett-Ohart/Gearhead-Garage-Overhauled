@@ -1,9 +1,12 @@
 // Career pacing (part 10.0): how much work (parts handled) each skill level and the end of the story take, original
 // vs Enhanced, averaged over 40 careers. The player only takes jobs (no car flips). Argument 1 adds Chapter 2.
+// Argument 3 = 1 switches the Enhanced parts kit on (parts/cars/<car>/parts.json) for both runs and first lists each
+// car's stock parts and bolts with and without it against the official cars' range.
 #include <cstdio>
 #include <cstdlib>
 #include <random>
 #include <map>
+#include <algorithm>
 #include "assets.h"
 #include "cardef.h"
 #include "jobgen.h"
@@ -15,8 +18,35 @@ struct Res { double work_level[5]{}; double jobs_level[5]{}; double work_story=0
 int main(int argc, char** argv) {
     AssetPack pack; pack.open(argv[1]);
     bool ch2 = argc > 2 && std::atoi(argv[2]);
+    bool kit = argc > 3 && std::atoi(argv[3]);
     CommentBook book; load_comments(pack, book);
     auto cars = list_cars(pack);
+    if (kit) {
+        int lo_p = 1 << 30, hi_p = 0, lo_b = 1 << 30, hi_b = 0;
+        auto count = [](const CarDef& d, int& parts, int& bolts) {
+            parts = bolts = 0;
+            for (auto& p : d.parts) if (!p.custom) { ++parts; bolts += int(p.bolts.size()); }
+        };
+        for (auto& c : cars) {
+            CarDef d; std::string e; int p = 0, b = 0;
+            if (!load_cardef(pack, c.folder, d, e, false)) continue;
+            count(d, p, b);
+            if (b == 0) continue;  // Santa's sleigh
+            lo_p = std::min(lo_p, p); hi_p = std::max(hi_p, p); lo_b = std::min(lo_b, b); hi_b = std::max(hi_b, b);
+        }
+        std::printf("official stock cars: %d-%d parts, %d-%d bolts\n", lo_p, hi_p, lo_b, hi_b);
+        for (auto& c : cars) {
+            CarDef d; std::string e; int p0 = 0, b0 = 0, p1 = 0, b1 = 0, up = 0, upb = 0;
+            if (!load_cardef(pack, c.folder, d, e, false)) continue;
+            count(d, p0, b0);
+            if (!apply_parts_kit(pack, c.folder, d)) continue;
+            count(d, p1, b1);
+            for (auto& q : d.parts) if (q.kit && q.custom) { ++up; upb += int(q.bolts.size()); }
+            std::printf("  %-10s stock %d -> %d parts, %d -> %d bolts%s; %d kit upgrades (%d bolts)\n", c.folder.c_str(), p0, p1, b0, b1,
+                        (p1 > hi_p || b1 > hi_b) ? "  OVER the official range" : "", up, upb);
+        }
+        set_parts_kit(true);
+    }
     std::map<int, CarDef> defs;
     for (auto& c : cars) { CarDef d; std::string e; if (load_cardef(pack, c.folder, d, e)) defs[c.id] = std::move(d); }
     auto jobs = load_jobs(pack);

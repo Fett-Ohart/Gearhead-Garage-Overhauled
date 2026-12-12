@@ -24,7 +24,8 @@ struct Settings {
     int music_volume = 100;          // 0..100, music
     bool pause_unfocused = true;     // the clock and auction stop while the window is in the background
     bool large_text = false;         // the small white text (hints, status line, hover info) in the bigger font
-    bool colorblind = false;         // Show Condition colours that do not lean on red and green
+    bool colorblind = false;
+    std::string workshop = "bay";    // bay | grey: the Workshop background in Enhanced (grey = the original plain grey)         // Show Condition colours that do not lean on red and green
     std::vector<std::string> no_ask; // confirm boxes ticked "Don't ask again": buy, repair, scrap
     std::map<std::string, unsigned> keys;  // shortcut id -> SDL_Keycode, only those changed from the defaults (keys.h)
 
@@ -35,6 +36,7 @@ struct Settings {
     bool save(const std::string& path) const;
 
     bool updated() const { return !original_game; }  // the rebuild's changes are on
+    bool workshop_bay() const { return workshop == "bay" && !original_game; }
     bool upscaled_art() const { return art == "upscaled" && !original_game; }
     void apply(const Options& o);    // command-line options win over the file
 };

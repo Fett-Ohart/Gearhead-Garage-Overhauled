@@ -27,6 +27,7 @@ class Model:
         self.name = name
         self.pieces = []
         self.trims = []  # Model Creator 2 trims: names; pieces with only=[...] are in those trims alone
+        self.rules = {}  # part name -> {custom, cost, bolts, attach, remove, mutex} (MAKE CAR's part setup)
 
     def add(self, name, shape, pos, size, color=GREY, paint=False, finish=PLAIN, region=BODY, special=0, rot=(0, 0, 0),
             **extra):
@@ -80,7 +81,8 @@ class Model:
                 self.add(f"{side} {where} Wheel", "Wheel", (x, y, sz * z), (dia, dia, width), color=hub, region=GEAR)
 
     def drivetrain(self, x_engine, y_floor, x_rear_axle, z_exhaust, x_cab, y_seat, z_seat, rwd=True, scale=1.0, x_tail=None):
-        """Engine bay, exhaust and interior, the same parts the official cars have."""
+        """Engine bay, exhaust and interior, the same parts the official cars have, plus the water pump, spark plug
+        wires and exhaust manifolds. Returns where things went (for the parts kit)."""
         s = scale
         e = x_engine
         b = y_floor
@@ -91,25 +93,45 @@ class Model:
         self.add("Starter", "Round", (e - 20 * s, b + 6 * s, 28 * s), (11 * s, 24 * s, 11 * s), DARK, region=ENGINE, special=2, rot=(0, 0, 90))
         self.add("Alternator", "Round", (e + 30 * s, b + 38 * s, -24 * s), (14 * s, 12 * s, 14 * s), GREY, region=ENGINE, rot=(0, 0, 90))
         self.add("Radiator", "Box", (e + 52 * s, b + 24 * s, 0), (5, 40 * s, 66 * s), DARK, finish=GRILLE, region=ENGINE)
-        self.add("Battery", "Box", (e + 30 * s, b + 40 * s, 36 * s), (18 * s, 15 * s, 15 * s), BLACK, region=ENGINE)
+        # on the radiator support, behind the radiator on the left (clear of the fan)
+        self.add("Battery", "Box", (e + 43 * s - 2.5, b + 36 * s, 27.5 * s), (18 * s, 15 * s, 15 * s), BLACK, region=ENGINE)
+        # behind the fan on the front of the block
+        lp = max(1.5, min(5.0, 8 * s - 2.6))
+        self.add("Water Pump", "Round", (e + 32 * s + lp / 2, b + 15 * s, 0), (12 * s, lp, 12 * s), GREY, region=ENGINE, rot=(0, 0, 90))
+        # down the outside of each head, joined by a loom along the top
+        for side, sz in (("Left", 1), ("Right", -1)):
+            zo = sz * (25 * s + 0.8)
+            for i, xx in enumerate((-18, 0, 18)):
+                self.add(f"{side} Plug Wire {i + 1}", "Box", (e + xx * s, b + 44 * s, zo), (1.6, 8 * s, 1.6), (0.15, 0.30, 0.85),
+                         region=ENGINE, part="Spark Plug Wires")
+            self.add(f"{side} Plug Wire Loom", "Box", (e, b + 48 * s + 0.8, zo), (40 * s, 1.6, 1.6), (0.15, 0.30, 0.85),
+                     region=ENGINE, part="Spark Plug Wires")
+            self.add(f"{side} Exhaust Manifold", "Box", (e - 2 * s, b + 30 * s, sz * (22 * s + 3)), (42 * s, 8 * s, 6), (0.40, 0.30, 0.25),
+                     region=ENGINE, part="Exhaust Manifold")
+        rear_axle = None
         if rwd:
-            length = e - 36 * s - x_rear_axle
-            self.add("Driveshaft", "Round", ((e - 36 * s + x_rear_axle) / 2, b + 4, 0), (6, length, 6), DARK, region=GEAR, rot=(0, 0, 90))
+            length = e - 32 * s - x_rear_axle
+            self.add("Driveshaft", "Round", ((e - 32 * s + x_rear_axle) / 2, b + 4, 0), (6, length, 6), DARK, region=GEAR, rot=(0, 0, 90))
             self.add("Rear Axle", "Round", (x_rear_axle, b + 4, 0), (12, 2 * z_exhaust + 20, 12), DARK, region=GEAR, rot=(90, 0, 0))
         # pipe from the engine to the muffler (ahead of the rear axle), tail pipe to just past the back of the car
         xm = x_rear_axle + 38
         tail = (x_rear_axle - 60) if x_tail is None else x_tail - 3
         self.add("Exhaust Pipe", "Round", ((e - 30 * s + xm + 22) / 2, b - 2, -z_exhaust), (5, e - 30 * s - xm - 22, 5), DARK, region=GEAR, rot=(0, 0, 90))
         self.add("Muffler", "Round", (xm, b - 2, -z_exhaust), (13, 44, 13), DARK, region=GEAR, rot=(0, 0, 90))
-        self.add("Tail Pipe", "Round", ((xm - 22 + tail) / 2, b - 2, -z_exhaust), (5, xm - 22 - tail, 5), CHROME, region=GEAR, rot=(0, 0, 90))
-        self.pair_at("Seat", "Box", (x_cab, y_seat, z_seat), (34, 9, 32), color=TAN)
-        self.pair_at("Seat Back", "Box", (x_cab - 18, y_seat + 18, z_seat), (7, 32, 32), color=TAN, rot=(0, 0, 10))
+        self.add("Tail Pipe", "Round", ((xm - 22 + tail) / 2, b - 2, -z_exhaust), (5, xm - 22 - tail, 5), CHROME, region=GEAR,
+                 rot=(0, 0, 90), part="Muffler")
+        self.pair_at("Seat", "Box", (x_cab, y_seat, z_seat), (34, 9, 32), color=TAN, part="Seats")
+        self.pair_at("Seat Back", "Box", (x_cab - 18, y_seat + 18, z_seat), (7, 32, 32), color=TAN, rot=(0, 0, 10), part="Seats")
         self.add("Steering Wheel", "Wheel", (x_cab + 34, y_seat + 26, z_seat), (24, 24, 3), BLACK, rot=(0, 90, -30))
+        return dict(e=e, b=b, s=s, xm=xm, tail=tail, z_exhaust=z_exhaust, x_cab=x_cab, y_seat=y_seat, z_seat=z_seat, rwd=rwd,
+                    x_rear_axle=x_rear_axle)
 
     def save(self, path):
         doc = {"format": 1, "name": self.name, "pieces": self.pieces, "car": "", "blueprint_side": "", "blueprint_top": ""}
         if self.trims:
             doc.update({"trims": self.trims, "trim_cars": [""] * len(self.trims), "trim": -1})
+        if self.rules:
+            doc["rules"] = self.rules
         with open(path, "w") as f:
             json.dump(doc, f, indent=1)
         return doc
@@ -121,10 +143,17 @@ import math
 ARCH = 10  # Model Creator 2 cars: fenders reach this far past the wheel on each side, with a round arch cut out
 
 
+def corner_box(x0, x1, y0, y1, c=4.0):
+    """A rectangle outline with extra points c from each corner, so smoothing rounds only the corners (a small
+    radius) instead of turning the whole panel into a bubble."""
+    c = min(c, (x1 - x0) / 4, (y1 - y0) / 4)
+    return [(x0 + c, y0), (x1 - c, y0), (x1, y0), (x1, y0 + c), (x1, y1 - c), (x1, y1), (x1 - c, y1), (x0 + c, y1), (x0, y1),
+            (x0, y1 - c), (x0, y0 + c), (x0, y0)]
+
+
 def arch_panel(m, name, x0, x1, y0, y1, ax, R, za, zb, gap=3, **kw):
     """A side panel (pair) from x0..x1, y0..y1 with a wheel arch round the wheel at ax."""
-    m.outline_pair(name, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], za, zb, cuts=[(ax, G + R, R + gap)], paint=True,
-                   smooth=True, **kw)
+    m.outline_pair(name, corner_box(x0, x1, y0, y1), za, zb, cuts=[(ax, G + R, R + gap)], paint=True, smooth=True, **kw)
 
 
 def lower_body(m, *, xf, xr, axf, axr, R, tw, W, ys, yb, doors, front_top=None, rear_top=None, core_name="Body"):
@@ -158,12 +187,22 @@ def modernize(m):
             if e >= 0.4:
                 p["edge"] = round(e, 2)
                 p["smooth"] = True
+        if p["shape"] == "Box" and p.get("edge", 0) > 0 and "steps" not in p:
+            # rounding steps where they are seen: small or hidden pieces get a chamfer (smooth shading rounds it),
+            # body panels 2 steps, only big curves 3 (each step costs triangles on every edge and corner)
+            e, least = p["edge"], min(p["size"])
+            if p["region"] != BODY or least < 5 or e < 1.6:
+                p["steps"] = 1
+            elif p["paint"] and e >= 2.5:
+                p["steps"] = 3
+            else:
+                p["steps"] = 2
         if p["shape"] in ("Wheel", "Round", "Ball"):
             p["smooth"] = True
         n = p["name"]
         if n.startswith("Grille ") and "part" not in p and n != "Grille Badge":
             p["part"] = "Grille"
-        if n.endswith("Seat Back"):
+        if n.endswith("Seat Back") and "part" not in p:
             p["part"] = n[: -len(" Back")]
     if any(p["name"] == "Grille" for p in m.pieces):
         for p in m.pieces:
@@ -225,3 +264,73 @@ def flare(m, name, ax, R, y_top, z0, z1, color=BLACK):
 
 def engine_scale(ys, ytop):
     return max(0.5, min(1.0, (ytop - ys - 4) / 60))
+
+
+FRAME = "$0Body"  # mesh node drawn with the car but not a part (the body shell, pillars, roof: never taken off)
+
+
+def frame(m, *names):
+    """Make these pieces part of the car's fixed shell instead of workshop parts."""
+    for p in m.pieces:
+        if p["name"] in names:
+            p["node"] = FRAME
+            p.pop("part", None)
+
+
+def piece(m, name):
+    for p in m.pieces:
+        if p["name"] == name:
+            return p
+    raise KeyError(name)
+
+
+def has(m, name):
+    return any(p["name"] == name for p in m.pieces)
+
+
+def part_of(p):
+    """The workshop part a piece belongs to (None for the fixed shell)."""
+    if p.get("node", "").startswith("$0"):
+        return None
+    return p.get("part") or p["name"]
+
+
+def rotation(rot):
+    ax, ay, az = (math.radians(a) for a in rot)
+    cx, sx, cy, sy, cz, sz = math.cos(ax), math.sin(ax), math.cos(ay), math.sin(ay), math.cos(az), math.sin(az)
+    Rx = [[1, 0, 0], [0, cx, -sx], [0, sx, cx]]
+    Ry = [[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]]
+    Rz = [[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]]
+    mul = lambda A, B: [[sum(A[i][k] * B[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+    return mul(mul(Ry, Rx), Rz)
+
+
+def piece_box(p):
+    """Axis-aligned box (lo, hi) round a piece, turned as the model creator turns it."""
+    hx, hy, hz = (v / 2 for v in p["size"])
+    if p["shape"] == "Wheel":
+        hz *= 1.04
+    R = rotation(p["rot"])
+    lo, hi = [1e9] * 3, [-1e9] * 3
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            for sz in (-1, 1):
+                c = (sx * hx, sy * hy, sz * hz)
+                w = [sum(R[i][k] * c[k] for k in range(3)) + p["pos"][i] for i in range(3)]
+                lo = [min(a, b) for a, b in zip(lo, w)]
+                hi = [max(a, b) for a, b in zip(hi, w)]
+    return lo, hi
+
+
+def part_box(m, part, names=None):
+    """Box round every piece of a part (or only the named pieces of it)."""
+    lo, hi = [1e9] * 3, [-1e9] * 3
+    for p in m.pieces:
+        if part_of(p) != part or (names and p["name"] not in names):
+            continue
+        a, b = piece_box(p)
+        lo = [min(x, y) for x, y in zip(lo, a)]
+        hi = [max(x, y) for x, y in zip(hi, b)]
+    if lo[0] > hi[0]:
+        raise KeyError(part)
+    return lo, hi

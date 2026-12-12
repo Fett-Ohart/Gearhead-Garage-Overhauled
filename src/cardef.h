@@ -36,6 +36,10 @@ struct PartDef {
     bool vic = false;               // PD_VIC
     int special = 0;                // PD_SPECIAL
     std::vector<std::array<float, 3>> bolts;  // PD_BOLT: one record per bolt, its position on the model
+    // Enhanced parts kit (parts/cars/<car>/parts.json) only:
+    bool kit = false;               // added by the kit, not in the official car.json
+    std::vector<int> stands_for;    // fitted, this part also meets attach dependencies on these parts (a 4-barrel
+                                    // carb carries the air filter like the stock carb it swaps with)
 };
 
 struct CarDef {
@@ -57,8 +61,22 @@ struct CarInfo {
 std::vector<CarInfo> list_cars(const AssetPack& pack);
 const CarInfo* find_car(const std::vector<CarInfo>& cars, int id);
 
-// Reads cars/<folder>/car.json. Returns false and sets error on failure.
-bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, std::string& error);
+// Reads cars/<folder>/car.json. Returns false and sets error on failure. With the parts kit switched on
+// (set_parts_kit) and kit true, the car's kit (parts/cars/<folder>/parts.json in the pack) is merged in.
+bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, std::string& error, bool kit = true);
+
+// Enhanced parts kit: new parts for the official cars kept beside them in the pack (parts/cars/<car>/:
+// parts.json with part records in car.json form plus patches to official parts, parts.gltf with their meshes).
+// Official car.json files stay untouched. Off by default; the game switches it with settings.updated().
+void set_parts_kit(bool on);
+bool parts_kit();
+// Part ids the kits use (engine 60-99, body 160-199, running gear 1060-1099); official cars stay below them.
+bool kit_part_id(int id);
+// Merges parts/cars/<folder>/parts.json into def (whatever set_parts_kit says). False if there is none or
+// it can't be read; parts whose id the car already has are skipped.
+bool apply_parts_kit(const AssetPack& pack, const std::string& folder, CarDef& def, std::string* error = nullptr);
+// True if def has parts from a kit.
+bool has_kit(const CarDef& def);
 // The same from car.json already read (the car editor keeps it and edits it).
 bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarDef& out, std::string& error);
 

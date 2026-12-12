@@ -77,6 +77,9 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "sound_volume" || k == "music_volume") {
             if (!to_int(v, i) || i < 0 || i > 100) { bad("bad " + k); continue; }
             (k == "sound_volume" ? s.sound_volume : s.music_volume) = i;
+        } else if (k == "workshop") {
+            if (v != "bay" && v != "grey") { bad("bad workshop"); continue; }
+            s.workshop = v;
         } else if (k == "scale") {
             if (v != "sharp" && v != "smooth" && v != "pixel") { bad("bad scale"); continue; }
             s.scale = v;
@@ -125,7 +128,9 @@ std::string Settings::to_text() const {
     o << "# comfort: pause while the window is in the background, bigger small text, colour-blind condition colours\n"
       << "pause_unfocused = " << (pause_unfocused ? "true" : "false") << "\n"
       << "large_text = " << (large_text ? "true" : "false") << "\n"
-      << "colorblind = " << (colorblind ? "true" : "false") << "\n";
+      << "colorblind = " << (colorblind ? "true" : "false") << "\n"
+      << "# Workshop background: bay (a small garage) or grey (the original plain grey)\n"
+      << "workshop = " << workshop << "\n";
     if (!no_ask.empty()) {
         o << "# boxes not asked any more (buy, repair, scrap)\nno_ask = ";
         for (size_t i = 0; i < no_ask.size(); ++i) o << (i ? "," : "") << no_ask[i];

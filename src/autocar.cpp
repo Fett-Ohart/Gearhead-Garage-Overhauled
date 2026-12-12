@@ -35,11 +35,30 @@ FitCheck Auto::can_attach(int id) const {
     const PartDef* d = def_->part(id);
     if (!d) { r.code = FitCheck::needs_parts; return r; }
     for (int dep : d->attach_dep) {
-        // With AMEA, a part that shares the dependency's mutex bits stands in for it.
-        if (!is_fitted(dep) && (!d->amea || !conflict(dep))) r.parts.push_back(dep);
+        // With AMEA, a part that shares the dependency's mutex bits stands in for it; so does a fitted kit
+        // part that names it in stands_for (Enhanced parts kit).
+        if (!is_fitted(dep) && (!d->amea || !conflict(dep)) && !stood_in(dep)) r.parts.push_back(dep);
     }
     if (!r.parts.empty()) r.code = FitCheck::needs_parts;
     return r;
+}
+
+bool Auto::stood_in(int id) const {
+    for (const auto& f : fitted_)
+        if (const PartDef* o = def_->part(f.id); o && !o->stands_for.empty() &&
+            std::find(o->stands_for.begin(), o->stands_for.end(), id) != o->stands_for.end())
+            return true;
+    return false;
+}
+
+int Auto::fit_missing_kit(int condition) {
+    int added = 0;
+    for (bool more = true; more;) {
+        more = false;
+        for (const auto& p : def_->parts)
+            if (p.kit && !p.custom && attach(p.id, condition)) { ++added; more = true; }
+    }
+    return added;
 }
 
 FitCheck Auto::can_remove(int id) const {

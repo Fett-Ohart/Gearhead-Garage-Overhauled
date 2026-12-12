@@ -1,5 +1,8 @@
 #include "cardef.h"
 
+#include <algorithm>
+#include <map>
+
 #include "model.h"
 #include "tags.h"
 
@@ -29,7 +32,70 @@ std::vector<int> id_list(const nlohmann::json& v) {
 
 }  // namespace
 
-bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, std::string& error) {
+namespace {
+bool g_parts_kit = false;
+}  // namespace
+
+void set_parts_kit(bool on) { g_parts_kit = on; }
+bool parts_kit() { return g_parts_kit; }
+
+bool kit_part_id(int id) {
+    return (id >= 60 && id < 100) || (id >= 160 && id < 200) || (id >= 1060 && id < 1100);
+}
+
+bool has_kit(const CarDef& def) {
+    return std::any_of(def.parts.begin(), def.parts.end(), [](const PartDef& p) { return p.kit; });
+}
+
+bool apply_parts_kit(const AssetPack& pack, const std::string& folder, CarDef& def, std::string* error) {
+    const std::string rel = "parts/cars/" + folder + "/parts.json";
+    if (!pack.exists(rel)) return false;
+    auto j = pack.load_json(rel);
+    if (!j || !j->is_object() || !j->contains("parts") || !(*j)["parts"].is_array()) {
+        if (error) *error = rel + ": no part list";
+        return false;
+    }
+    CarDef add;
+    std::string err;
+    if (!cardef_from_json(*j, folder, add, err)) {
+        if (error) *error = rel + ": " + err;
+        return false;
+    }
+    // stands_for sits beside each record (same order as the records with an id)
+    std::map<int, std::vector<int>> stands;
+    for (const auto& p : (*j)["parts"]) {
+        if (!p.is_object() || !p.contains("stands_for") || !p["stands_for"].is_array() || !p.contains("record")) continue;
+        int id = -1;
+        for (const auto& f : p["record"])
+            if (f.is_object() && f.value("tag", -1) == tag::PD_ID && f["value"].is_number_integer()) id = f["value"].get<int>();
+        for (const auto& s : p["stands_for"])
+            if (s.is_number_integer()) stands[id].push_back(s.get<int>());
+    }
+    for (auto& p : add.parts) {
+        if (def.part(p.id) || !kit_part_id(p.id)) continue;  // never replaces an official part
+        p.kit = true;
+        if (auto it = stands.find(p.id); it != stands.end()) p.stands_for = it->second;
+        def.parts.push_back(std::move(p));
+    }
+    // Patches to official parts: extra mutex bits (a stock part that now swaps with an upgrade) and parts that
+    // must come off first (the roof rack before the roof).
+    if (j->contains("patch") && (*j)["patch"].is_array())
+        for (const auto& pt : (*j)["patch"]) {
+            if (!pt.is_object() || !pt.contains("id") || !pt["id"].is_number_integer()) continue;
+            auto it = std::find_if(def.parts.begin(), def.parts.end(), [&](const PartDef& d) { return d.id == pt["id"].get<int>(); });
+            if (it == def.parts.end()) continue;
+            if (pt.contains("mutex") && pt["mutex"].is_number_unsigned()) it->mutex |= pt["mutex"].get<uint32_t>();
+            if (pt.contains("remove_dep") && pt["remove_dep"].is_array())
+                for (const auto& r : pt["remove_dep"])
+                    if (r.is_number_integer() && def.part(r.get<int>()) &&
+                        std::find(it->remove_dep.begin(), it->remove_dep.end(), r.get<int>()) == it->remove_dep.end())
+                        it->remove_dep.push_back(r.get<int>());
+            if (pt.contains("amea") && pt["amea"].is_boolean()) it->amea = pt["amea"].get<bool>();
+        }
+    return true;
+}
+
+bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, std::string& error, bool kit) {
     auto j = pack.load_json("cars/" + folder + "/car.json");
     if (!j) {
         error = "no part list in cars/" + folder + "/car.json";
@@ -45,6 +111,7 @@ bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, 
             for (auto& d : out.parts)
                 if (const PartDef* r = re.part(d.id); r && r->bolts.size() == d.bolts.size()) d.bolts = r->bolts;
     }
+    if (kit && g_parts_kit) apply_parts_kit(pack, folder, out);
     return true;
 }
 

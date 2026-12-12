@@ -1,5 +1,7 @@
 #include "model.h"
 
+#include "cardef.h"
+
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
@@ -27,14 +29,54 @@ std::pair<const AssetPack*, std::string> remodel_file(const AssetPack& pack, con
 }
 
 bool load_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, std::string& error, bool upscaled) {
+    bool ok = false;
     if (auto [rp, path] = remodel_file(pack, gltf_rel); rp && load_original_model(*rp, path, out, error, upscaled)) {
         // remodels (Enhanced only) draw their tyres as rubber: dark plain parts of the wheel nodes
         for (auto& p : out.parts)
             p.rubber = p.node.find("wheel") != std::string::npos && p.texture < 0 && !p.paint &&
                        std::max({p.color[0], p.color[1], p.color[2]}) < 0.3f;
-        return true;
+        ok = true;
     }
-    return load_original_model(pack, gltf_rel, out, error, upscaled);
+    if (!ok && !load_original_model(pack, gltf_rel, out, error, upscaled)) return false;
+    if (parts_kit()) add_kit_meshes(pack, gltf_rel, out, upscaled);
+    return true;
+}
+
+bool add_kit_meshes(const AssetPack& pack, const std::string& gltf_rel, Model& out, bool upscaled) {
+    // cars/<car>/<car>.gltf -> parts/cars/<car>/parts.gltf (+ parts.json naming which meshes are upgrades)
+    if (gltf_rel.rfind("cars/", 0) != 0) return false;
+    const std::string dir = "parts/" + dir_of(gltf_rel);
+    if (!pack.exists(dir + "parts.gltf")) return false;
+    Model kit;
+    std::string err;
+    if (!load_original_model(pack, dir + "parts.gltf", kit, err, upscaled)) return false;
+    // Upgrades (PD_CUSTOM) are hidden unless fitted, like the car's own custom parts; this also covers
+    // upgrades made of the car's own unused meshes (the Mustang's nitrous kit).
+    std::vector<std::string> custom;
+    if (auto j = pack.load_json(dir + "parts.json"); j && j->contains("parts") && (*j)["parts"].is_array())
+        for (const auto& p : (*j)["parts"]) {
+            if (!p.is_object() || !p.contains("record") || !p["record"].is_array()) continue;
+            std::string mesh;
+            bool cust = false;
+            for (const auto& f : p["record"]) {
+                if (!f.is_object() || !f.contains("value")) continue;
+                if (f.value("tag", -1) == 304 && f["value"].is_string()) mesh = f["value"].get<std::string>();
+                if (f.value("tag", -1) == 302 && f["value"].is_number_integer()) cust = f["value"].get<int>() != 0;
+            }
+            if (cust && !mesh.empty()) custom.push_back(mesh);
+        }
+    const uint32_t vbase = uint32_t(out.vertices.size());
+    const int tbase = int(out.textures.size());
+    out.vertices.insert(out.vertices.end(), kit.vertices.begin(), kit.vertices.end());
+    for (auto& t : kit.textures) out.textures.push_back(std::move(t));
+    for (auto p : kit.parts) {  // keeps rubber: hoses, wires and tyres use a material named "Rubber"
+        p.first += vbase;
+        if (p.texture >= 0) p.texture += tbase;
+        out.parts.push_back(p);
+    }
+    for (auto& p : out.parts)
+        if (std::find(custom.begin(), custom.end(), p.node) != custom.end()) p.open_state = true;
+    return true;
 }
 
 bool load_original_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, std::string& error, bool upscaled) {
@@ -140,6 +182,7 @@ bool load_original_model(const AssetPack& pack, const std::string& gltf_rel, Mod
                             part.texture = -1;
                     }
                     part.paint = mat.value("name", "") == "MultiMatPaint";
+                    part.rubber = mat.value("name", "") == "Rubber";  // parts kit: matte, no highlight
                 }
                 for (size_t i = 0; i < n; ++i) {
                     Vec3 p = m.point({pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]});

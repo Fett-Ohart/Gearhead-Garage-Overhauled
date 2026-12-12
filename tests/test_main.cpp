@@ -22,6 +22,7 @@
 #include "test_jobs.inc"
 #include "test_career.inc"
 #include "test_story.inc"
+#include "test_kit.inc"
 #include "test_editor.inc"
 #include "test_import.inc"
 #include "test_gamemenu.inc"
