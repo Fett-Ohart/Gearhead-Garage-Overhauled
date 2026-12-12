@@ -254,7 +254,7 @@ def slope_bar(m, name, xa, ya, xb, yb, z, thick=4, depth=3, **kw):
 
 def greenhouse(m, *, xa, xrf, xrr, xc, yb, yr, Wc, b_pillars=(), pillar_color=None, roof_color=None, roof_t=4,
                prof=None, tumble=0.0, roof_arc=0.0, ws_bow=0.12, rw_bow=0.12, inset=None, a_thick=3.5, c_thick=4.0,
-               roof_crown=3.0, roof_over=1.0, b_color=BLACK):
+               roof_crown=3.0, roof_over=1.0, b_color=BLACK, quarter=False):
     """Glass cabin over the belt line: windshield (sloping from xrf back at the roof to xa at the belt), side
     windows, rear window (xrr at the roof down to xc at the belt), roof and pillars.
     With a Profile: lofted shells standing on the belt line (prof.top), the glass `inset` in from the body side
@@ -298,6 +298,17 @@ def greenhouse(m, *, xa, xrf, xrr, xc, yb, yr, Wc, b_pillars=(), pillar_color=No
     flat_back = xrr - xc <= 1
     if not flat_back:
         sloped("Rear Window", xc, xrr, rw_bow, under(xrr) + 0.8)
+    if quarter and not flat_back:  # hatchbacks: side glass under a long rear window, its top just under that glass
+        secs = []
+        for u in (0.12, 0.4, 0.7, 1.0):
+            x = xc + (xrr - xc) * u
+            b = belt(x)
+            f = u + rw_bow * u * (1 - u) * 2
+            t = b + 0.6 + (under(xrr) + 0.8 - b - 0.6) * min(1.0, f) - 1.6
+            if t > b + 1.5:
+                secs.append((x, b - 2, t, hz(x, b - 2) - 0.4, hz(x, t) - 0.4, 0.06))
+        if len(secs) >= 2:
+            shell(m, "Quarter Windows", secs, smooth=False, node=FRAME, **gk)
     # roof: overhangs the glass a little, crowned, its ends rolled over
     rx = [xrr - 1.5] + prof.xs(xrr + 1.5, xrf - 1.0, 25) + [xrf + 2.0]
     secs = []
