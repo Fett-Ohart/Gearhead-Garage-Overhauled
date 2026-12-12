@@ -248,18 +248,28 @@ TEST(career_extra_paints) {
     if (pack.open(GH_DEFAULT_ASSETS)) {
         const auto colors = gh::load_paint_colors(pack);
         CHECK(colors.size() == gh::kChartColors + gh::extra_paints().size());
-        // Barn Red is its own colour, clearly apart from every chart colour.
-        for (size_t i = 0; i < gh::kChartColors; ++i) {
-            float d = 0;
-            for (int k = 0; k < 3; ++k) d += std::abs(colors[i][size_t(k)] - colors[27][size_t(k)]);
-            CHECK(d > 0.12f);
-        }
+        // Every extra colour is its own, clearly apart from the chart and from each other.
+        for (size_t e = gh::kChartColors; e < colors.size(); ++e)
+            for (size_t i = 0; i < e; ++i) {
+                float d = 0;
+                for (int k = 0; k < 3; ++k) d += std::abs(colors[i][size_t(k)] - colors[e][size_t(k)]);
+                if (d <= 0.12f) std::printf("  paint %zu too close to %zu\n", e, i);
+                CHECK(d > 0.12f);
+            }
         std::vector<gh::Job> story;
         std::string err;
         CHECK(gh::load_story(pack, gh::list_cars(pack), story, err));
         bool hank = false;
-        for (const auto& j : story) if (j.id == 120) hank = j.reward_paint == "barn_red" && !j.reward_note.empty() && j.reward_note.size() < 160;
+        for (const auto& j : story) if (j.id == 120) hank = j.reward_paint == "barn_red";
         CHECK(hank);
+        // Each extra colour is unlocked by exactly one story job, with a short note.
+        for (const auto& e : gh::extra_paints()) {
+            int n = 0;
+            for (const auto& j : story)
+                if (j.reward_paint == e.key) { ++n; CHECK(!j.reward_note.empty() && j.reward_note.size() < 160); }
+            if (n != 1) std::printf("  paint %s unlocked by %d jobs\n", e.key, n);
+            CHECK(n == 1);
+        }
         auto bad = nlohmann::json::parse(R"({"jobs": [{"id": 100, "car": "Bronco", "fee": 1, "request": "x", "reward": {"paint": "gold"}}]})");
         std::vector<gh::Job> o;
         CHECK(!gh::parse_story(bad, pack, gh::list_cars(pack), o, err) && err.find("gold") != std::string::npos);

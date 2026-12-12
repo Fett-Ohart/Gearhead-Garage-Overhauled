@@ -2030,7 +2030,7 @@ int main(int argc, char** argv) {
             }
         return out;
     };
-    // The paint chart over the 3D view: 9 x 3 swatches; extra colours in a tenth column on the right, top down.
+    // The paint chart over the 3D view: 9 x 3 swatches; extra colours in more columns on the right, top down.
     auto paint_swatch = [&](int i) {
         const SDL_Rect& v = ui.current().view3d;
         float x0 = float(v.x) + (float(v.w) - 9 * 24) / 2, y0 = float(v.y + v.h) - 3 * 24 - 8;
@@ -2039,7 +2039,7 @@ int main(int argc, char** argv) {
             const auto shown = chart_colors();
             pos = 0;
             for (size_t k = gh::kChartColors; k < shown.size(); ++k) if (shown[k] == i) pos = int(k - gh::kChartColors);
-            return SDL_FRect{x0 + 9 * 24, y0 + float(pos % 3) * 24, 20, 20};
+            return SDL_FRect{x0 + float(9 + pos / 3) * 24, y0 + float(pos % 3) * 24, 20, 20};
         }
         return SDL_FRect{x0 + float(pos % 9) * 24, y0 + float(pos / 9) * 24, 20, 20};
     };

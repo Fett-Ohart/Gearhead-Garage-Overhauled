@@ -17,7 +17,16 @@ std::vector<Rgb> load_paint_colors(const AssetPack& pack) {
 
 const std::vector<ExtraPaint>& extra_paints() {
     // Barn Red: Old Hank's barn (Chapter 2, job 120), deeper and darker than the chart's Brick Red.
-    static const std::vector<ExtraPaint> list = {{"barn_red", "Barn Red", {124 / 256.0f, 18 / 256.0f, 12 / 256.0f}}};
+    // The others: Chapter 2 payoffs (Rita, Mrs. Pickett, Vinnie, the Thunderbird, the race team). Keep the order:
+    // saves store a car's colour by index.
+    static const std::vector<ExtraPaint> list = {
+        {"barn_red", "Barn Red", {124 / 256.0f, 18 / 256.0f, 12 / 256.0f}},
+        {"ranger_green", "Ranger Green", {74 / 256.0f, 84 / 256.0f, 34 / 256.0f}},
+        {"candy_apple_red", "Candy Apple Red", {236 / 256.0f, 8 / 256.0f, 16 / 256.0f}},
+        {"primer_grey", "Primer Grey", {152 / 256.0f, 150 / 256.0f, 140 / 256.0f}},
+        {"harvest_gold", "Harvest Gold", {218 / 256.0f, 148 / 256.0f, 16 / 256.0f}},
+        {"pit_crew_orange", "Pit Crew Orange", {255 / 256.0f, 80 / 256.0f, 0 / 256.0f}},
+    };
     return list;
 }
 

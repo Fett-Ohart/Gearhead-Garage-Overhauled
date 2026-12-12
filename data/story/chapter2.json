@@ -234,7 +234,11 @@
     "B R Monster Shock",
     "Monster Struts",
     "Monster Exhaust"
-   ]
+   ],
+   "reward": {
+    "paint": "ranger_green",
+    "note": "Rita also left you a can of Ranger Green, the colour of the park trucks. It's on your Body Paint chart now."
+   }
   },
   {
    "id": 109,
@@ -257,7 +261,9 @@
    ],
    "reward": {
     "title": "Mrs. Pickett's Favourite",
-    "bonus": 500
+    "bonus": 500,
+    "paint": "candy_apple_red",
+    "note": "Mrs. Pickett also gave you Walter's old can of Candy Apple Red. It's on your Body Paint chart now."
    }
   },
   {
@@ -524,7 +530,9 @@
    "reward": {
     "title": "Rival Beaten",
     "bonus": 1000,
-    "car": true
+    "car": true,
+    "paint": "primer_grey",
+    "note": "Vinnie left his shop's Primer Grey behind when he skipped town. It's on your Body Paint chart now."
    }
   },
   {
@@ -772,7 +780,9 @@
    "reward": {
     "title": "Master Restorer",
     "bonus": 2000,
-    "car": true
+    "car": true,
+    "paint": "harvest_gold",
+    "note": "He also handed over the Thunderbird's last can of Harvest Gold from 1964. It's on your Body Paint chart now."
    }
   },
   {
@@ -920,7 +930,9 @@
    "reward": {
     "title": "Pit Crew Legend",
     "bonus": 5000,
-    "car": true
+    "car": true,
+    "paint": "pit_crew_orange",
+    "note": "The team gave you a can of Pit Crew Orange to remember the season by. It's on your Body Paint chart now."
    }
   },
   {
