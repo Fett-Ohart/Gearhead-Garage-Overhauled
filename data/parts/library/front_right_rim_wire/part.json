@@ -1,0 +1,61 @@
+{
+ "format": 1,
+ "id": "front_right_rim_wire",
+ "name": "Front Right Wire Rim",
+ "tab": "running_gear",
+ "price": [
+  26,
+  238
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "wheel_fr",
+ "size": [
+  48.0,
+  48.0,
+  18.0
+ ],
+ "scale": "fit",
+ "mesh": "^frrim_wire",
+ "id_hint": 1112,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_wheels.py",
+ "needs": [
+  "Front Right Brake"
+ ],
+ "off_first": [],
+ "swaps": [
+  "Front Right Wheel",
+  "Front Right Steel Hubcap Rim"
+ ],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   0.0,
+   3.8,
+   9.3
+  ],
+  [
+   -3.614,
+   1.1743,
+   9.3
+  ],
+  [
+   -2.2336,
+   -3.0743,
+   9.3
+  ],
+  [
+   2.2336,
+   -3.0743,
+   9.3
+  ],
+  [
+   3.614,
+   1.1743,
+   9.3
+  ]
+ ]
+}

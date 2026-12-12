@@ -1,0 +1,38 @@
+{
+ "format": 1,
+ "id": "front_right_tyre_whitewall",
+ "name": "Front Right Whitewall Tyre",
+ "tab": "running_gear",
+ "price": [
+  11,
+  102
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "wheel_fr",
+ "size": [
+  48.0,
+  48.0,
+  18.0
+ ],
+ "scale": "fit",
+ "mesh": "^frtyre_whitewall",
+ "id_hint": 1115,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_wheels.py",
+ "needs": [
+  "Front Right Steel Hubcap Rim"
+ ],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [
+  "Front Right Steel Hubcap Rim",
+  "Front Right Chrome 5-Spoke",
+  "Front Right Wire Rim",
+  "Front Right Slotted Mag Rim",
+  "Front Right Alloy Rim"
+ ],
+ "bolts": []
+}

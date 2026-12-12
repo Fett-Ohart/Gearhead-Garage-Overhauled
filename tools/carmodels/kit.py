@@ -8,7 +8,12 @@ parts work in the workshop, written into the model file's "rules" for MAKE CAR:
   (trucks/SUVs), fuzzy dice, CB antenna, tow hitch, roof rack
 - bolts at real spots (hinges, fender tops, lug nuts, engine tops...), counted so a job is as long as on the
   official cars (their stock parts carry 30-73 bolts)
+- the parts library's tyres and rims (tools/parts/wheels.py: 5 tyre types and 5 rim styles a wheel, any tyre on any
+  rim, the pair swapping with the car's own wheel), listed in the model's "library" so MAKE CAR (gh_remodel car)
+  fits the same parts the official kit cars carry; g["tyres_rims"] = False leaves them out
 """
+import os
+import sys
 from parts import *  # noqa: F401,F403
 from parts import ENGINE, GEAR, BODY, G, ARCH, GREY, DARK, BLACK, CHROME, RED, WHITE, AMBER, GLASS, GLASSF, LIGHT, GRILLE  # noqa
 
@@ -623,6 +628,23 @@ def group(m, mapping):
                 break
 
 
+def tyres_rims(m, tyres=None, rims=None):
+    """Offer the library's tyres and rims on this car: their ids go in the model's "library" list (fitted by MAKE
+    CAR). tyres / rims: the type / style keys to offer (default: all of them, as on the official kit cars). The car's
+    wheels and brakes ("Left Front Wheel", "Left Front Brake"...) are the roles they swap with and bolt to."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'parts'))
+    import wheels
+    want_t = set(tyres or [k for k, _, _ in wheels.TYRES])
+    want_r = set(rims or [k for k, _, _ in wheels.RIMS]) | {wheels.RIMS[0][0]}   # the anchor rim tyres need
+    ids = [p['id'] for p in wheels.all_parts() if p['key'] in (want_t if p['kind'] == 'tyre' else want_r)]
+    used = 0
+    for r in m.rules.values():
+        used |= r.get("mutex", 0)
+    assert bin(used).count("1") + 4 <= 32, "no swap bits left for the tyres"
+    m.library = ids
+    return ids
+
+
 def finish_car(m, g, d, shell=(), parts=None):
     """The kit, the Model Creator 2 finish and the rules, on a car whose body is built: shell pieces join the fixed
     body (no workshop part), parts groups pieces into parts."""
@@ -635,4 +657,6 @@ def finish_car(m, g, d, shell=(), parts=None):
     add_kit(m, g, d)
     modernize(m)
     add_rules(m, g)
+    if g.get("tyres_rims", True):
+        tyres_rims(m)
     return m

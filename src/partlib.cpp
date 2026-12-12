@@ -277,6 +277,8 @@ Box anchor_box(const Model& m, const CarDef& def, const std::string& a) {
         const std::string side = std::string(s[0] == 'f' ? "front" : "back") + (s[1] == 'l' ? " left" : " right");
         const std::string w = side + " wheel", ws = side + " wheels";
         mesh = part_mesh(def, {w.c_str(), ws.c_str()});
+        if (mesh.empty())  // named the other way round ("Left Front Wheel", "Right Rear Wheel": the code-made cars)
+            if (const PartDef* p = def.part(find_role(def, w)); p && !p->custom) mesh = p->mesh;
         if (mesh.empty()) mesh = "^" + s + "wheel";
     } else if (a == "exhaust_l" || a == "exhaust_r") {
         const bool l = a.back() == 'l';
@@ -307,12 +309,20 @@ VehicleMounts guess_mounts(const Model& model, const CarDef& def, const nlohmann
         {"engine", "block"}, {"cab_roof", "roof"}};
     for (const auto& [spot, anchor] : node_spots)
         if (Box b = anchor_box(model, def, anchor); b.ok()) m.spots.push_back(spot_from_box(spot, b, "node"));
+    // A car built facing +x (front wheels at +x, left at +z: the Model Creator's and the code-made cars) is an
+    // official car turned half round: its spots turn with it (a left tyre's outer face still faces out) and the
+    // recipe's places inside an anchor are turned too.
+    const MountSpot* fl = m.spot("wheel_fl");
+    const MountSpot* bl = m.spot("wheel_bl");
+    const bool turned = fl && bl && fl->pos.x > bl->pos.x;
     if (recipe.is_object() && recipe.contains("spots") && recipe["spots"].is_object())
         for (const auto& [name, r] : recipe["spots"].items()) {
             if (!r.is_object() || m.spot(name)) continue;
             const Box a = anchor_box(model, def, r.value("anchor", std::string("car")));
             if (!a.ok()) continue;
-            const Vec3 rp = vec3(r, "rel_pos", {0.5f, 0.5f, 0.5f}), rs = vec3(r, "rel_size", {0.1f, 0.1f, 0.1f});
+            Vec3 rp = vec3(r, "rel_pos", {0.5f, 0.5f, 0.5f});
+            const Vec3 rs = vec3(r, "rel_size", {0.1f, 0.1f, 0.1f});
+            if (turned) rp = {1 - rp.x, rp.y, 1 - rp.z};
             const Vec3 sz = a.hi - a.lo;
             MountSpot s;
             s.name = name;
@@ -321,6 +331,8 @@ VehicleMounts guess_mounts(const Model& model, const CarDef& def, const nlohmann
             s.from = "guess by " + r.value("anchor", std::string("car"));
             m.spots.push_back(std::move(s));
         }
+    if (turned)
+        for (auto& s : m.spots) s.rot = {0, 180, 0};
     return m;
 }
 
@@ -444,12 +456,16 @@ int find_role(const CarDef& def, const std::string& role, int skip_id) {
 int alloc_kit_id(const CarDef& def, int region, bool universal, int hint) {
     const int lo = region == 1 ? 60 : region == 3 ? 1060 : 160;
     auto in_universal = [](int id) { return (id >= 180 && id < 190) || (id >= 1080 && id < 1090); };
-    auto ok = [&](int id) { return id >= lo && id < lo + 40 && !def.part(id) && (universal || !in_universal(id)); };
+    constexpr int wheels_lo = 1100, wheels_hi = 1140;  // running gear: tyres and rims (40 a car: 5 + 5 a wheel)
+    auto in_range = [&](int id) { return (id >= lo && id < lo + 40) || (region == 3 && id >= wheels_lo && id < wheels_hi); };
+    auto ok = [&](int id) { return in_range(id) && !def.part(id) && (universal || !in_universal(id)); };
     if (hint >= 0 && ok(hint)) return hint;
     if (universal && region != 1)
         for (int id = lo + 20; id < lo + 30; ++id) if (ok(id)) return id;
     for (int id = lo; id < lo + 40; ++id)
         if (ok(id) && !in_universal(id)) return id;
+    if (region == 3)
+        for (int id = wheels_lo; id < wheels_hi; ++id) if (ok(id)) return id;
     if (universal)
         for (int id = lo; id < lo + 40; ++id) if (ok(id)) return id;
     return -1;

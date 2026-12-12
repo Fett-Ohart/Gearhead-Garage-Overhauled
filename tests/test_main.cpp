@@ -25,6 +25,7 @@
 #include "test_story.inc"
 #include "test_kit.inc"
 #include "test_partlib.inc"
+#include "test_tyres.inc"
 #include "test_editor.inc"
 #include "test_kit_overlay.inc"
 #include "test_import.inc"

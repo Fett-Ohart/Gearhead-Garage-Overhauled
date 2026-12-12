@@ -1,0 +1,61 @@
+{
+ "format": 1,
+ "id": "back_left_rim_mag",
+ "name": "Back Left Slotted Mag Rim",
+ "tab": "running_gear",
+ "price": [
+  17,
+  156
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "wheel_bl",
+ "size": [
+  48.0,
+  48.0,
+  18.0
+ ],
+ "scale": "fit",
+ "mesh": "^blrim_mag",
+ "id_hint": 1123,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_wheels.py",
+ "needs": [
+  "Back Left Brake"
+ ],
+ "off_first": [],
+ "swaps": [
+  "Back Left Wheel",
+  "Back Left Steel Hubcap Rim"
+ ],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   0.0,
+   3.8,
+   -10.9
+  ],
+  [
+   -3.614,
+   1.1743,
+   -10.9
+  ],
+  [
+   -2.2336,
+   -3.0743,
+   -10.9
+  ],
+  [
+   2.2336,
+   -3.0743,
+   -10.9
+  ],
+  [
+   3.614,
+   1.1743,
+   -10.9
+  ]
+ ]
+}

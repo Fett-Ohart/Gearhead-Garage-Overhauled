@@ -13,6 +13,7 @@ Writes
       an anchor (engine block, hood, trunk, roof, windows or the whole car) scaled to this car's anchor.
   data/parts/library/spots.json: the guesses' recipe (anchor + place inside it), so the game can guess spots for
       cars that have no mounts.json (the player's own).
+The tyre and rim parts in the same folder are made by make_wheels.py and left as they are.
 Fitting a library part back onto the car it came from gives the kit part again (same mesh, bolts, rules)."""
 import json, os, shutil, sys
 import numpy as np
@@ -369,8 +370,9 @@ def main():
         json.dump(doc, open(os.path.join(d, 'mounts.json'), 'w'), indent=1)
     # library
     lib = os.path.join(data, 'library')
-    shutil.rmtree(lib, ignore_errors=True)
-    os.makedirs(lib)
+    os.makedirs(lib, exist_ok=True)
+    for lid, *_ in TYPES.values():   # only its own parts: the tyres and rims are make_wheels.py's
+        shutil.rmtree(os.path.join(lib, lid), ignore_errors=True)
     json.dump({'about': 'How make_library.py guesses a spot on a car without a kit: the box of the anchor (engine block, '
                         'carb, hood, trunk, roof, fwindow, bwindow or the whole car), rel_pos / rel_size inside it',
                'spots': rec}, open(os.path.join(lib, 'spots.json'), 'w'), indent=1)

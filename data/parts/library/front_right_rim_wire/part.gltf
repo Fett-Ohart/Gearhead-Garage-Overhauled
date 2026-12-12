@@ -1,0 +1,207 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_wheels.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Front Right Wire Rim parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "^frrim_wire",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "^frrim_wire",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 0
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 720,
+"type": "VEC3",
+"min": [
+-14.899999618530273,
+-14.899999618530273,
+-9.300000190734863
+],
+"max": [
+14.899999618530273,
+14.899999618530273,
+9.199999809265137
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 720,
+"type": "VEC3",
+"min": [
+-0.9994174838066101,
+-0.9994174838066101,
+-1.0
+],
+"max": [
+0.9994174838066101,
+0.9994174838066101,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 720,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 2796,
+"type": "VEC3",
+"min": [
+-15.350000381469727,
+-15.350000381469727,
+5.800000190734863
+],
+"max": [
+15.350000381469727,
+15.350000381469727,
+10.899999618530273
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 2796,
+"type": "VEC3",
+"min": [
+-0.997809112071991,
+-0.997809112071991,
+-1.0
+],
+"max": [
+0.997809112071991,
+0.997809112071991,
+1.0
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 2796,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 8640,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 8640,
+"byteLength": 8640,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 17280,
+"byteLength": 5760,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 23040,
+"byteLength": 33552,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 56592,
+"byteLength": 33552,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 90144,
+"byteLength": 22368,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "RimBarrel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.2,
+0.2,
+0.22,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 112512
+}
+]
+}

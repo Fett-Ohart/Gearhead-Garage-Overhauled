@@ -1,0 +1,293 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_wheels.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Back Right Low-Profile Tyre parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "^brtyre_lowpro",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "^brtyre_lowpro",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 1512,
+"type": "VEC3",
+"min": [
+-23.700000762939453,
+-23.700000762939453,
+-9.5
+],
+"max": [
+23.700000762939453,
+23.700000762939453,
+9.949999809265137
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 1512,
+"type": "VEC3",
+"min": [
+-0.7590749263763428,
+-0.7590749263763428,
+-0.9981973767280579
+],
+"max": [
+0.7590749263763428,
+0.7590749263763428,
+-0.6506356596946716
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 1512,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 648,
+"type": "VEC3",
+"min": [
+-24.0,
+-24.0,
+-8.75
+],
+"max": [
+24.0,
+24.0,
+8.75
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 648,
+"type": "VEC3",
+"min": [
+-0.9994805455207825,
+-0.9994805455207825,
+-0.41890886425971985
+],
+"max": [
+0.9994805455207825,
+0.9994805455207825,
+0.41890886425971985
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 648,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 864,
+"type": "VEC3",
+"min": [
+-23.700000762939453,
+-23.700000762939453,
+8.75
+],
+"max": [
+23.700000762939453,
+23.700000762939453,
+9.5
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 864,
+"type": "VEC3",
+"min": [
+-0.5733747482299805,
+-0.5733747482299805,
+0.8191067576408386
+],
+"max": [
+0.5733747482299805,
+0.5733747482299805,
+0.9981973767280579
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 864,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 18144,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 18144,
+"byteLength": 18144,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 36288,
+"byteLength": 12096,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 48384,
+"byteLength": 7776,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 56160,
+"byteLength": 7776,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 63936,
+"byteLength": 5184,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 69120,
+"byteLength": 10368,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 79488,
+"byteLength": 10368,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 89856,
+"byteLength": 6912,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Rubber",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.09,
+0.09,
+0.095,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Rubber",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Rubber",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 1
+}
+}
+}
+],
+"textures": [
+{
+"source": 0
+},
+{
+"source": 1
+}
+],
+"images": [
+{
+"uri": "wheel_tr_lowpro.png"
+},
+{
+"uri": "wheel_sw_lowpro.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 96768
+}
+]
+}

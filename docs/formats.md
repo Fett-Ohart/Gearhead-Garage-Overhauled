@@ -64,8 +64,8 @@ Extra parts for an official car, kept beside it so its car.json stays untouched.
 in the repo by tools/parts/make_kit.py (one spec_<car>.py per car); build_assets.py copies them into the pack.
 
 - parts.json: `{"car", "about", "parts": [{"record": [...], "stands_for": [ids]}], "patch": [...]}`. Each record
-  uses the car.json part tags (300-314). Ids must be new to the car and in 60-99 (engine), 160-199 (body) or
-  1060-1099 (running gear); others are skipped. `stands_for`: a fitted part counts as these parts for attach
+  uses the car.json part tags (300-314). Ids must be new to the car and in 60-99 (engine), 160-199 (body),
+  1060-1099 (running gear) or 1100-1139 (running gear: tyres and rims); others are skipped. `stands_for`: a fitted part counts as these parts for attach
   dependencies (a performance radiator meets "needs the radiator"). Patches change official parts:
   `{"id", "mutex" (OR'd in), "remove_dep" (appended, known ids only), "amea"}`.
 - parts.gltf/.bin: one node per kit mesh, named like the record's mesh, in car space. Custom parts start hidden.
@@ -146,7 +146,18 @@ bolts are moved by the spot (mirror z, scale = spot size / part size per axis or
 move to `pos`), roles -> the vehicle's ids, id = `id_hint` if free else the region's kit range (engine 60-99, body
 160-199, running gear 1060-1099; 180-189 / 1080-1089 only for universal accessories), new mutex bits where a swapped
 part has none. A part with the same name as a kit or overlay part takes its id and node (replaces it); an official
-part of the same name stops it. `fit_to_vehicles` fits one part to many vehicles and saves each overlay.
+part of the same name stops it. `fit_to_vehicles` fits one part to many vehicles and saves each overlay. The kit
+pipeline does the same fitting in Python (tools/parts/fitlib.py, called by make_kit.py after the car's spec), so
+library parts can ship inside the kits.
+
+Tyres and rims (tools/parts/wheels.py + make_wheels.py, 40 library parts `<front|back>_<left|right>_<tyre|rim>_<key>`):
+per wheel position 5 tyres (whitewall, letters, allterrain, slick, lowpro) and 5 rims (steel, chrome5, wire, mag, alloy),
+spot wheel_fl/fr/bl/br, made for a 48 x 48 x 18 spot (outer face at -z on the left, +z on the right) and scaled per
+axis ("fit"). Rules: a rim swaps with "<Pos> Wheel" (its mutex bit; the car's stock, custom and sport wheels all
+share it), needs "<Pos> Brake", has 5 lug-nut bolts; the other rims also swap with "<Pos> Steel Hubcap Rim" (stand in
+for it). A tyre needs "<Pos> Steel Hubcap Rim" (so any rim), covers the 5 rims (they wait for it), shares one new
+mutex bit with the other tyres of its position (blocked_by the whitewall), no bolts. All aftermarket. id_hint 1100 +
+10 * position (fl, fr, bl, br) + style (rims 0-4, tyres 5-9). make_library.py leaves them in place.
 
 ## Mount spots (parts/cars/<car>/mounts.json)
 
@@ -155,9 +166,18 @@ applied x then y then z), "size": [x, y, z] (size reference), "mirror", "from"}]
 from make_library.py: kit cars take the box of the kit part on each spot (exact) and wheels/exhausts/hood/trunk/roof
 from their nodes; other cars a guess carried over from a kit car through an anchor (`parts/library/spots.json`:
 anchor + place inside it). The player's own (any vehicle) in `<userdata>/custom/parts/cars/<car>/mounts.json` win.
-A vehicle without one gets the same guess at load (`guess_mounts`). No spot = it can't take a part needing it.
+A vehicle without one gets the same guess at load (`guess_mounts`; wheels found by role too, "Left Front Wheel"; a car
+built facing +x, front wheels at +x like the Model Creator's, gets every spot turned 180 degrees about y and the
+recipe's places turned with it). No spot = it can't take a part needing it.
 Car spot names: radiator, battery, engine, carb, fuel_pump, water_pump, plug_wires, headers, hood, hood_top, roof,
 cab_roof, mirror, dash, seats_front, seats_back, trunk, trunk_lid, trunk_floor, antenna, windshield_f/r, headlights,
 taillights, bumper_f/r, hitch, bed, light_bar, fuel_tank, side_pipes, nitrous_lines, suspension, exhaust_l/r,
 wheel_fl/fr/bl/br. Bikes (kind "bike", their own spots, filled in by the bike work): wheel_f, wheel_r, tank,
 handlebars, seat, fork, swingarm, exhaust.
+
+## Model files: library parts (Enhanced)
+
+A Model Creator model file may list `"library": [ids]`: official library parts that MAKE CAR fits onto each car it
+makes (`write_model_car` with the library pack; `gh_remodel car` passes the asset pack), into the player's overlay of
+that car (custom/parts/cars/<car>/). tools/carmodels/kit.py lists the 40 tyres and rims (`tyres_rims`), so the
+code-made 2002-2010 cars get the same choices as the kit cars.

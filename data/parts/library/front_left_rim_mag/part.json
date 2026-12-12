@@ -1,0 +1,61 @@
+{
+ "format": 1,
+ "id": "front_left_rim_mag",
+ "name": "Front Left Slotted Mag Rim",
+ "tab": "running_gear",
+ "price": [
+  17,
+  156
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "wheel_fl",
+ "size": [
+  48.0,
+  48.0,
+  18.0
+ ],
+ "scale": "fit",
+ "mesh": "^flrim_mag",
+ "id_hint": 1103,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_wheels.py",
+ "needs": [
+  "Front Left Brake"
+ ],
+ "off_first": [],
+ "swaps": [
+  "Front Left Wheel",
+  "Front Left Steel Hubcap Rim"
+ ],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   0.0,
+   3.8,
+   -10.9
+  ],
+  [
+   -3.614,
+   1.1743,
+   -10.9
+  ],
+  [
+   -2.2336,
+   -3.0743,
+   -10.9
+  ],
+  [
+   2.2336,
+   -3.0743,
+   -10.9
+  ],
+  [
+   3.614,
+   1.1743,
+   -10.9
+  ]
+ ]
+}

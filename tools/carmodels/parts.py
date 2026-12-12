@@ -28,6 +28,7 @@ class Model:
         self.pieces = []
         self.trims = []  # Model Creator 2 trims: names; pieces with only=[...] are in those trims alone
         self.rules = {}  # part name -> {custom, cost, bolts, attach, remove, mutex} (MAKE CAR's part setup)
+        self.library = []  # official library part ids MAKE CAR fits onto the car (tyres and rims, kit.tyres_rims)
 
     def add(self, name, shape, pos, size, color=GREY, paint=False, finish=PLAIN, region=BODY, special=0, rot=(0, 0, 0),
             **extra):
@@ -132,6 +133,8 @@ class Model:
             doc.update({"trims": self.trims, "trim_cars": [""] * len(self.trims), "trim": -1})
         if self.rules:
             doc["rules"] = self.rules
+        if self.library:
+            doc["library"] = self.library
         with open(path, "w") as f:
             json.dump(doc, f, indent=1)
         return doc
