@@ -4,6 +4,17 @@
 
 namespace gh {
 
+std::vector<std::string> sound_takes(const AssetPack& pack, const std::string& dir, const std::string& stem) {
+    std::vector<std::string> out;
+    for (char c = 'a'; c <= 'h'; ++c) {
+        std::string rel = "sound/" + dir + "/" + stem + "_" + c + ".wav";
+        if (pack.exists("hd/" + rel)) out.push_back(rel);
+        else break;
+    }
+    return out;
+}
+
+
 bool Audio::open_device() {
     if (dev_) return true;
     if (failed_) return false;
@@ -55,8 +66,22 @@ void Audio::feed(Voice& v, const Sound& s) {
     SDL_PutAudioStreamData(v.stream, s.data.data(), int(s.data.size()));
 }
 
-float Audio::play(const std::string& rel) {
-    if (rel.empty()) return 0;
+std::string Audio::variant(const std::string& rel) {
+    if (!improved_ || variety_ <= 0) return rel;
+    auto it = takes_.find(rel);
+    if (it == takes_.end()) {
+        std::string stem = rel.substr(rel.rfind('/') + 1);
+        stem = stem.substr(0, stem.rfind('.'));
+        it = takes_.emplace(rel, rel.rfind("sound/Sound16/", 0) == 0 ? sound_takes(pack_, "variety", stem)
+                                                                     : std::vector<std::string>()).first;
+    }
+    if (it->second.empty() || SDL_randf() >= variety_) return rel;
+    return it->second[size_t(SDL_rand(Sint32(it->second.size())))];
+}
+
+float Audio::play(const std::string& in) {
+    if (in.empty()) return 0;
+    const std::string rel = variant(in);
     const auto& s = get(rel);
     if (!s) return 0;
     if (Voice* v = voice(rel, *s)) {
@@ -134,6 +159,7 @@ void Audio::set_improved(bool on) {
         if (v.stream) SDL_DestroyAudioStream(v.stream);
     voices_.clear();
     cache_.clear();
+    takes_.clear();
     music_.clear();
     music_loop_ = false;
     if (!tune.empty() && tune_loop) music(tune, true);  // the background music carries on in the new version

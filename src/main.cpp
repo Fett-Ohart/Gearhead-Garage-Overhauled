@@ -45,6 +45,7 @@
 #include "saves.h"
 #include "records.h"
 #include "achievements.h"
+#include "engine_sound.h"
 #include "paint.h"
 #include "painttex.h"
 #include "pick.h"
@@ -461,6 +462,7 @@ int main(int argc, char** argv) {
         if (!active_roster().save(*m)) SDL_Log("save: %s", active_roster().error().c_str());
         const auto& list = gh::badges();
         for (int i : got) SDL_Log("achievement: %s", list[size_t(i)].name);
+        sounds.play("sound/extra/achievement.wav");  // the old gas station bell (achievements are Enhanced only)
         std::vector<int> plain;
         for (int i : got) {
             if (std::string(list[size_t(i)].id) == "legend") {
@@ -2524,11 +2526,18 @@ int main(int argc, char** argv) {
         } else if (action == "start_engine" && car_state && car_is_workshop) {
             // 0x443f2b: a click with no starter, a crank that won't catch, or it fires up and the engine shakes.
             gh::EngineStart r = gh::engine_start(*car_state);
-            float secs = sounds.play(r == gh::EngineStart::runs ? "sound/Sound16/misc/carstart.wav"
+            // Enhanced: a start recorded from this car's kind of engine, rough if the engine is worn.
+            std::string own = settings.updated()
+                ? gh::engine_start_sound(pack, gh::engine_type(car_state->def()), r, gh::engine_condition(*car_state),
+                                         unsigned(SDL_rand(1 << 20)))
+                : std::string();
+            float secs = sounds.play(!own.empty() ? own
+                                     : r == gh::EngineStart::runs ? "sound/Sound16/misc/carstart.wav"
                                      : r == gh::EngineStart::false_start ? "sound/Sound16/engine/false1.wav"
                                                                          : "sound/Sound16/engine/false2.wav");
             engine_until = r == gh::EngineStart::runs ? SDL_GetTicks() + Uint64(std::max(secs, 1.5f) * 1000) : 0;
-            SDL_Log("start engine: %s", r == gh::EngineStart::runs ? "runs" : r == gh::EngineStart::false_start ? "won't catch" : "no starter");
+            SDL_Log("start engine: %s%s%s", r == gh::EngineStart::runs ? "runs" : r == gh::EngineStart::false_start ? "won't catch" : "no starter",
+                    own.empty() ? "" : ", ", own.c_str());
         } else if (action == "get_a_job") {
             get_job();
         } else if (action == "impact_wrench") {  // the wrench is the workshop's own tool: this puts the others down
@@ -3180,7 +3189,9 @@ int main(int argc, char** argv) {
     bool text_on = false;
     std::string scripted_text = opt.type;
     std::string ambient_screen;
-    Uint64 crow_at = 0, depart_at = 0;
+    Uint64 crow_at = 0, depart_at = 0, shop_life_at = 0;
+    std::string modeler_seen_name = "\x01";
+    size_t modeler_seen_pieces = 0;
     unsigned crow_count = 0;
     bool dialog_was_open = false;
     bool bead_down = false;
@@ -3430,8 +3441,26 @@ int main(int argc, char** argv) {
                     depart_at = SDL_GetTicks() + Uint64(SDL_randf() * 40000.0f);
                 } else if (now_screen == "auction") {
                     sounds.loop(kChatter);
+                } else if (now_screen == "workshop") {
+                    shop_life_at = SDL_GetTicks() + 120000 + Uint64(SDL_randf() * 120000.0f);  // sparse: the original workshop is silent
                 }
                 ambient_screen = now_screen;
+            }
+            if (now_screen == "workshop" && settings.updated() && SDL_GetTicks() >= shop_life_at) {
+                // Enhanced: once in a while a short far-off sound from outside the garage (a dog, birds, a horn).
+                static const std::vector<std::string> life = gh::sound_takes(pack, "ambient", "workshop");
+                if (!life.empty()) sounds.play(life[size_t(SDL_rand(Sint32(life.size())))]);
+                shop_life_at = SDL_GetTicks() + 180000 + Uint64(SDL_randf() * 180000.0f);
+            }
+            if (now_screen == "modeler" && settings.updated()) {
+                // Enhanced: a piece clunks into place when one is added, and comes off with a clink.
+                const size_t n = modeler.doc.pieces.size();
+                if (modeler.doc.name == modeler_seen_name && n != modeler_seen_pieces)
+                    sounds.play(n > modeler_seen_pieces ? "sound/extra/modeler_add.wav" : "sound/extra/modeler_remove.wav");
+                modeler_seen_name = modeler.doc.name;
+                modeler_seen_pieces = n;
+            } else {
+                modeler_seen_name = "\x01";  // re-synced on the next modeler frame
             }
             if (now_screen == "carlot") {
                 Uint64 t = SDL_GetTicks();

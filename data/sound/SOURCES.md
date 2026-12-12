@@ -1,0 +1,76 @@
+# Sources for the sound refresh
+
+All CC0 (public domain) recordings from Freesound, HQ previews downloaded 2026-12-12 and cut by tools/sound/make_refresh_sounds.py. No credit is required; listed so every clip can be traced. The starter clicks (engine/any_click_*) are synthesized.
+
+| Freesound id | Author | Name | URL |
+|---|---|---|---|
+| 32416 | KRAFTWERK2K1 | car_engine_won't start.wav | https://freesound.org/s/32416/ |
+| 50898 | RutgerMuller | Car Ignition Key - Engine Starting Running Idle 2.wav | https://freesound.org/s/50898/ |
+| 54545 | Heigh-hoo | distant_dog.wav | https://freesound.org/s/54545/ |
+| 56234 | Q.K. | Crows_02.wav | https://freesound.org/s/56234/ |
+| 57939 | joanfelipsound | engine start BMW 320 VG91.wav | https://freesound.org/s/57939/ |
+| 59323 | vibe_crc | wrenches_thrown_or_dropped.wav | https://freesound.org/s/59323/ |
+| 66763 | Bidone | Raven.mp3 | https://freesound.org/s/66763/ |
+| 75162 | nigelcoop | crow.wav | https://freesound.org/s/75162/ |
+| 94129 | BMacZero | LightClunk1.wav | https://freesound.org/s/94129/ |
+| 94130 | BMacZero | LightClunk2.wav | https://freesound.org/s/94130/ |
+| 96137 | BMacZero | Thud2.wav | https://freesound.org/s/96137/ |
+| 126036 | mhtaylor67 | Car Starting And Idling | https://freesound.org/s/126036/ |
+| 138099 | snakebarney | Car Start | https://freesound.org/s/138099/ |
+| 141530 | escortmarius | starting.wav | https://freesound.org/s/141530/ |
+| 141534 | escortmarius | starting2.wav | https://freesound.org/s/141534/ |
+| 146832 | Ears68 | Hot-Rod-V8-start-roughIdle-rev-DriveAway-xDR020.wav | https://freesound.org/s/146832/ |
+| 171447 | hinzebeat | Car passing by.wav | https://freesound.org/s/171447/ |
+| 182502 | swiftoid | Birds Chirping 02 | https://freesound.org/s/182502/ |
+| 185150 | Ears68 | 6-cyl-VintageRaceCarStart-up.wav | https://freesound.org/s/185150/ |
+| 205501 | VacekH | mustang 2.wav | https://freesound.org/s/205501/ |
+| 205510 | VacekH | mustang 7.wav | https://freesound.org/s/205510/ |
+| 213729 | PITFACTORY | car start (mercedes diesel) outside | https://freesound.org/s/213729/ |
+| 216531 | Moondogg | Car Not Starting | https://freesound.org/s/216531/ |
+| 237337 | Donmann | Car by slow DonFX.wav | https://freesound.org/s/237337/ |
+| 237339 | Donmann | Car by slow Acura DonFX.wav | https://freesound.org/s/237339/ |
+| 241756 | ElGeorgia | diesel engine start.wav | https://freesound.org/s/241756/ |
+| 250009 | launemax | old car engine start and stop | https://freesound.org/s/250009/ |
+| 261006 | Zott820 | Sleigh Bells | https://freesound.org/s/261006/ |
+| 321673 | vacuumfan7072 | Toyota Camry starting up | https://freesound.org/s/321673/ |
+| 327708 | buddhafish | Interior Prius On Start w beeps and Off.wav | https://freesound.org/s/327708/ |
+| 361470 | Jofae | Crow Caw | https://freesound.org/s/361470/ |
+| 369506 | Selector | Sleigh bells hit | https://freesound.org/s/369506/ |
+| 386315 | ldezem | Impact wrench - Chicago Pneumatic model A - Start on bench 1 | https://freesound.org/s/386315/ |
+| 386319 | ldezem | Impact wrench - Start 1 | https://freesound.org/s/386319/ |
+| 386327 | ldezem | Impact wrench - Ingersoll Rand 5040t - Start against metal 1 | https://freesound.org/s/386327/ |
+| 404430 | Duesenbert | Car_Start_Drive_1.wav | https://freesound.org/s/404430/ |
+| 418487 | dersinnsspace | Nuts and bolts falling down.wav | https://freesound.org/s/418487/ |
+| 425158 | sound_catcher99 | Car engine start up running and turning off.wav | https://freesound.org/s/425158/ |
+| 435656 | YellowJacketStudios | FORD LTL 9000_engine start and idle.wav | https://freesound.org/s/435656/ |
+| 437995 | craigsmith | G13-13-Rattling Car Won_t Start.wav | https://freesound.org/s/437995/ |
+| 438083 | craigsmith | G14-14-Old Truck Start and Out.wav | https://freesound.org/s/438083/ |
+| 438085 | craigsmith | G14-16-Old Truck with Sputtering Idle.wav | https://freesound.org/s/438085/ |
+| 443319 | DAVESTALKER | Diesel Start-Idle-Revs MZ000004.wav | https://freesound.org/s/443319/ |
+| 465381 | HootOwl | gas station bell | https://freesound.org/s/465381/ |
+| 465397 | JPBILLINGSLEYJR | One car passing by | https://freesound.org/s/465397/ |
+| 472610 | timothyd4y | Ignition Starting and Engine Rev on a Vintage Race Car | https://freesound.org/s/472610/ |
+| 478601 | se2001 | Sleigh Bells Shaking | https://freesound.org/s/478601/ |
+| 481663 | craigsmith | R03-12-Antique Auto Sputter and Backfire.wav | https://freesound.org/s/481663/ |
+| 481674 | craigsmith | R03-31-Get In Large Auto, Start, Drive Off.wav | https://freesound.org/s/481674/ |
+| 481705 | craigsmith | R04-11-Old Car Won't Start.wav | https://freesound.org/s/481705/ |
+| 487553 | thepodcastdoctor | Honda Engine Start and Rev.wav | https://freesound.org/s/487553/ |
+| 505820 | jedg | Car sputter and car start vintage MG convertable.wav | https://freesound.org/s/505820/ |
+| 511685 | jerry.berumen | failed_car_start.wav | https://freesound.org/s/511685/ |
+| 511766 | jerry.berumen | old_car_start_stop.wav | https://freesound.org/s/511766/ |
+| 512475 | michael_grinnell | Metallic clunk.wav | https://freesound.org/s/512475/ |
+| 521857 | D.jones | Ford Stake Bed Truck Ext Crank Start Idle Revs Off | https://freesound.org/s/521857/ |
+| 531692 | junioraragaki | PASSOS GARAGEM 001.aif | https://freesound.org/s/531692/ |
+| 553150 | Brett+Butter | Car Horn Honk 01- Single, Distant - EXT Day Brooklyn Street corner ambience.wav | https://freesound.org/s/553150/ |
+| 579211 | bowlingballout | 1970 VW Bug Engine Starting Sputtering.wav | https://freesound.org/s/579211/ |
+| 579213 | bowlingballout | 1970 VW Bug Engine Cranking 2.wav | https://freesound.org/s/579213/ |
+| 581478 | rvandemark | Dogs Barking in Distance_Rural.wav | https://freesound.org/s/581478/ |
+| 584168 | clubmydia+ | old cash register open and close with a bing | https://freesound.org/s/584168/ |
+| 610776 | Therancher01 | Silverado 1500 5.3 startup and idle.m4a | https://freesound.org/s/610776/ |
+| 618541 | Jarebear1223 | Peeling and Ripping Off Tape | https://freesound.org/s/618541/ |
+| 622829 | Mullumbimby | Cold start of old diesel car | https://freesound.org/s/622829/ |
+| 644986 | jfmc | Impact_Wrench.wav | https://freesound.org/s/644986/ |
+| 652336 | Urkki69 | Carburetor problems | https://freesound.org/s/652336/ |
+| 691326 | Wastefield | Single jingle bells shaking 044 - Weak - Short 8 | https://freesound.org/s/691326/ |
+| 706840 | Pancakebees | Metal Trinket Fall 1.mp3 | https://freesound.org/s/706840/ |
+| 873856 | inspire153 | 1978 Cadillac Eldorado Biarritz – Engine Start, Exhaust Idle, Revving and Shutdown | https://freesound.org/s/873856/ |
