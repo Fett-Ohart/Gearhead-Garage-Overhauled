@@ -23,6 +23,7 @@
 #include "model.h"
 #include "options.h"
 #include "auction.h"
+#include "buyers.h"
 #include "outdoor.h"
 #include "autocar.h"
 #include "jobgen.h"
@@ -338,6 +339,8 @@ int main(int argc, char** argv) {
     // Enhanced car lot dressing (Car Lot: Updated), built for the mechanic signed in (their name on the sign)
     gh::Model lotdress_model;
     std::shared_ptr<gh::GpuModel> lotdress_gpu;
+    std::shared_ptr<gh::GpuModel> salesign_gpu;  // FOR SALE / SOLD board by the car on show in the lot
+    std::string salesign_for;
     std::string lotdress_for;  // mechanic name it was built for
     std::vector<std::string> lotdress_hide;
     gh::Model stage_model;
@@ -353,6 +356,7 @@ int main(int argc, char** argv) {
     Uint64 inspect_until = 0;           // Enhanced: the car on the block shows its condition colours until then
     bool inspect_used = false;          // once per car
     gh::SaleDay sale_day = gh::SaleDay::none;  // Enhanced: today's theme at the auction (rolled each visit)
+    bool buyer_moment = false;  // a calm moment came (walked into the Workshop, a job paid): a buyer may come by
     // Enhanced outdoor light from the player's clock (GH_CLOCK=HH:MM and GH_MONTH=N override it, for tests)
     std::shared_ptr<SDL_GPUTexture> sky_tinted;
     int sky_w_tinted = 0, sky_h_tinted = 0;
@@ -1458,6 +1462,7 @@ int main(int argc, char** argv) {
     bool find_typing = false;
     const SDL_FRect find_rect{210, 452, 150, 18}, order_rect{372, 452, 120, 18};
     const SDL_FRect inspect_rect{516, 442, 117, 24};  // Enhanced auction: under Skip Car
+    const SDL_FRect forsale_rect{262, 452, 116, 20};  // Enhanced car lot: under the four boxes
     std::vector<int> order_list;
     auto order_missing_list = [&]() -> std::vector<int> {
         gh::Mechanic* m = mech();
@@ -1694,6 +1699,8 @@ int main(int argc, char** argv) {
             gh::best_stat(*m, "best_job", fee);
         }
         m->job = -1;
+        ++m->jobs_since_buyer;
+        buyer_moment = true;
         m->cars.erase(std::remove_if(m->cars.begin(), m->cars.end(), [](const gh::OwnedCar& c) { return c.job_car; }),
                       m->cars.end());
         m->job_start_bin.clear();
@@ -2318,6 +2325,130 @@ int main(int argc, char** argv) {
         auction_selling = false;
         auction_next();
     };
+    // Private buyers (Enhanced, buyers.h): cars marked For Sale in the lot draw a buyer now and then at a calm
+    // moment. A buyer who wants a change first waits until it is done and the car is back in the lot.
+    gh::BuyerOffer buyer_offer;  // the buyer whose box is up
+    auto car_auto = [&](const gh::OwnedCar& c, const std::function<void(const gh::Auto&, const gh::CarDef&)>& fn) {
+        const gh::CarInfo* info = gh::find_car(car_infos, c.car_id);
+        if (!info) return false;
+        gh::CarDef def;
+        std::string err;
+        if (!gh::load_cardef(pack_for(info->folder), info->folder, def, err)) return false;
+        gh::Auto a(def);
+        std::vector<gh::FittedPart> parts;
+        for (const auto& p : c.parts) parts.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out});
+        a.set_fitted(parts);
+        fn(a, def);
+        return true;
+    };
+    auto owned_by_num = [&](int num) -> gh::OwnedCar* {
+        gh::Mechanic* m = mech();
+        if (!m || num <= 0) return nullptr;
+        for (auto& c : m->cars)
+            if (!c.job_car && c.career_num == num) return &c;
+        return nullptr;
+    };
+    auto deal_for = [&](const gh::OwnedCar& c) {
+        gh::Mechanic* m = mech();
+        return m && m->buyer_deal.is_object() && gh::BuyerOffer::from_json(m->buyer_deal).car_num == c.career_num;
+    };
+    auto sell_private = [&](int num, float price) {  // the buyer pays and drives off
+        gh::Mechanic* m = mech();
+        gh::OwnedCar* c = owned_by_num(num);
+        if (!m || !c) return;
+        const bool was_workshop = c->in_workshop;
+        const float profit = price - c->repair_cost - c->purchase_cost;
+        m->cash += price;
+        gh::add_stat(*m, "earned", price);
+        gh::note_car_sold(*m, *c, price);
+        gh::add_stat(*m, "private_sales", 1);
+        m->cars.erase(m->cars.begin() + (c - m->cars.data()));
+        m->buyer_deal = nullptr;
+        save_mech_raw();
+        sounds.play("sound/Sound16/misc/cashreg.wav");
+        show(gh::Dialog::message(gh::Dialog::Style::game, "Sold!", "Your buyer paid $" + money(price) + " for the car. " + profit_text(profit)));
+        check_skill();
+        if (ui.current_name() == "carlot") {
+            auto lot = m->lot_cars();
+            lot_pos = lot.empty() ? 0 : std::min(lot_pos, lot.size() - 1);
+            lot_show();
+        } else if (was_workshop && ui.current_name() == "workshop") {
+            show_mech_car();
+            if (car_gpu) place_car();
+            refresh_hidden();
+        }
+    };
+    auto buyer_check = [&]() {  // at a calm moment: maybe a buyer comes by
+        gh::Mechanic* m = mech();
+        if (!m || !settings.updated() || m->sandbox || m->job >= 0 || !m->random_job.is_null() || m->buyer_deal.is_object()) return;
+        std::vector<gh::OwnedCar*> listed;
+        for (auto* c : m->lot_cars())
+            if (c->for_sale) listed.push_back(c);
+        const bool force = std::getenv("GH_BUYER") != nullptr;  // tests: a buyer at every calm moment
+        if (listed.empty() || (!force && !gh::buyer_comes(m->jobs_since_buyer, SDL_randf()))) return;
+        gh::OwnedCar* c = listed[std::min(listed.size() - 1, size_t(SDL_randf() * float(listed.size())))];
+        std::string car_name, part_name;
+        bool ok = car_auto(*c, [&](const gh::Auto& a, const gh::CarDef& def) {
+            buyer_offer = gh::make_buyer_offer(a, *c, [] { return SDL_randf(); });
+            car_name = def.name;
+            if (const gh::PartDef* d = def.part(buyer_offer.part)) part_name = d->name;
+        });
+        if (!ok) return;
+        m->jobs_since_buyer = 0;
+        save_mech_raw();
+        if (!comment_book.customers.empty()) {  // one of the customers (the generous ones look happy)
+            const auto& who = comment_book.customers[std::min(comment_book.customers.size() - 1,
+                                                              size_t(SDL_randf() * float(comment_book.customers.size())))];
+            std::string f = buyer_offer.kind == gh::BuyerKind::lowball ? who.sad : who.happy;
+            std::transform(f.begin(), f.end(), f.begin(), [](unsigned char ch) { return char(std::tolower(ch)); });
+            buyer_offer.face = "jobs/random/" + f;
+        }
+        const bool change = buyer_offer.change != gh::BuyerChange::none;
+        sounds.play("sound/Sound16/job/bepbeep.wav");
+        show(gh::Dialog::job("Buyer", gh::buyer_text(buyer_offer, car_name, part_name) +
+                                          (change ? "\n\nDo the work for this offer?" : "\n\nSell it?"),
+                             buyer_offer.face, "", "$" + money(buyer_offer.amount), change ? "buyerchange" : "buyer", {"yes", "no"}));
+    };
+    auto buyer_answer = [&](const std::string& purpose, const std::string& button) {
+        gh::Mechanic* m = mech();
+        if (!m) return;
+        if (purpose == "buyer") {
+            if (button == "yes") sell_private(buyer_offer.car_num, buyer_offer.amount);
+        } else if (purpose == "buyerchange") {
+            if (button == "yes") {  // a deal: the change first, then they come for it
+                m->buyer_deal = buyer_offer.to_json();
+                save_mech_raw();
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Deal",
+                     "It's a deal. Do the work and park the car back in your lot, and they'll come by for it."));
+            } else {
+                show(gh::Dialog::confirm(gh::Dialog::Style::game, "Buyer", "Sell it as it is for $" + money(buyer_offer.as_is) + " instead?",
+                                         "buyerasis"));
+            }
+        } else if (purpose == "buyerasis") {
+            if (button == "yes") sell_private(buyer_offer.car_num, buyer_offer.as_is);
+        } else if (purpose == "buyercancel") {
+            if (button == "yes") {
+                m->buyer_deal = nullptr;
+                save_mech_raw();
+            }
+        }
+    };
+    auto deal_check = [&]() {  // a waiting buyer: is their change done, with the car back in the lot?
+        gh::Mechanic* m = mech();
+        if (!m || !m->buyer_deal.is_object() || dlg.open()) return;
+        if (!settings.updated()) return;  // waits while playing Original
+        const gh::BuyerOffer o = gh::BuyerOffer::from_json(m->buyer_deal);
+        gh::OwnedCar* c = owned_by_num(o.car_num);
+        if (!c) {  // sold or scrapped some other way: the buyer goes elsewhere
+            m->buyer_deal = nullptr;
+            save_mech_raw();
+            return;
+        }
+        if (c->in_workshop) return;
+        bool done = false;
+        car_auto(*c, [&](const gh::Auto& a, const gh::CarDef&) { done = gh::buyer_change_done(o, a, c->worn); });
+        if (done) sell_private(o.car_num, o.amount);
+    };
     // Sell the workshop car (Auction Car in the workshop).
     auto auction_own_car = [&]() {
         gh::Mechanic* m = mech();
@@ -2622,6 +2753,7 @@ int main(int argc, char** argv) {
             else { place_slot = 0; lot_extra.clear(); }
             if (mech() && to == "carlot") { lot_pos = 0; lot_show(); }
             if (mech() && to == "auction") auction_enter();
+            if (to == "workshop" && from != "workshop") buyer_moment = true;
             if (mech() && to != "carlot" && to != "auction" && !car_is_workshop) show_mech_car();
             SDL_Log("screen: %s", ui.current_name().c_str());
             set_scene(ui.current().scene);
@@ -2739,6 +2871,7 @@ int main(int argc, char** argv) {
         job_answer(purpose, button);
         yard_answer(purpose, button);
         lot_answer(purpose, button);
+        buyer_answer(purpose, button);
         if (purpose == "auctioncar" && button == "yes") act("auction_car_go");
         if (purpose == "jobexit" && button == "yes") act("jobexit_go");
         if ((purpose == "editorleave" || purpose.rfind("editoropen:", 0) == 0 ||
@@ -3192,6 +3325,21 @@ int main(int argc, char** argv) {
         if (decal_mode != 0 && ui.current_name() == "workshop") {
             bool keep = decal_mode != 3;
             if (decal_click(p) || keep) { ui.mouse_up(-1, -1); return; }
+        }
+        if (ui.current_name() == "carlot" && settings.updated() && in_rect(forsale_rect, p) && mech() && !lot_overview) {
+            ui.mouse_up(-1, -1);
+            auto lot = mech()->lot_cars();
+            if (lot_pos < lot.size()) {
+                gh::OwnedCar* c = lot[lot_pos];
+                sounds.play(ui.click_sound());
+                if (deal_for(*c))
+                    show(gh::Dialog::confirm(gh::Dialog::Style::game, "Car Lot", "A buyer is waiting on this car. Back out of the deal?", "buyercancel"));
+                else {
+                    c->for_sale = !c->for_sale;
+                    save_mech_raw();
+                }
+            }
+            return;
         }
         if (inspect_shown() && in_rect(inspect_rect, p)) {  // Enhanced: a quick look at the car's condition, once per car
             ui.mouse_up(-1, -1);
@@ -3836,6 +3984,14 @@ int main(int argc, char** argv) {
             if (!auction.open()) auction_closed();
         }
         for (float& t : bid_raise) t = std::max(0.0f, t - float(now - last_tick) / 1000.0f);
+        if (!dlg.open() && !menu.open() && mech() && (ui.current_name() == "workshop" || ui.current_name() == "carlot")) {
+            if (buyer_moment && ui.current_name() == "workshop" && !job_showcase_until) {
+                buyer_moment = false;
+                buyer_check();
+            }
+            static Uint64 deal_last = 0;  // a waiting buyer comes for the car once its change is done
+            if (now - deal_last > 1000) { deal_last = now; deal_check(); }
+        }
         if (inspect_until && now >= inspect_until) {  // the quick look is over
             inspect_until = 0;
             if (ui.current_name() == "auction") sounds.play("sound/Sound16/misc/condition2.wav");
@@ -4305,6 +4461,20 @@ int main(int argc, char** argv) {
                     items.back().hidden_nodes = &lotdress_hide;
                 }
                 env.lamps = gh::lot_lamps(scene);
+                if (gh::Mechanic* m = mech(); m && settings.updated() && car_gpu) {  // the car on show is For Sale
+                    auto lot = m->lot_cars();
+                    if (lot_pos < lot.size() && (lot[lot_pos]->for_sale || deal_for(*lot[lot_pos]))) {
+                        const bool sold = deal_for(*lot[lot_pos]);
+                        const std::string key = std::to_string(reinterpret_cast<uintptr_t>(car_gpu.get())) + (sold ? ":sold" : ":sale");
+                        if (!salesign_gpu || salesign_for != key) {
+                            salesign_gpu = r3d.upload(gh::make_sale_sign(car, sold));
+                            salesign_for = key;
+                        }
+                        items.emplace_back();
+                        items.back().model = salesign_gpu;
+                        items.back().transform = car_place;
+                    }
+                }
             }
             if (ui.current_name() == "auction" && stage_placed_updated != (settings.auction_updated() && scene_gpu != nullptr)) {
                 place_car();  // the Auction setting changed: move the car on or off the turntable
@@ -4808,6 +4978,17 @@ int main(int argc, char** argv) {
                 for (int i = 0; i < 4; ++i)
                     font_std.draw(draw, cells[i], centers[i] - float(font_std.width(cells[i])) / 2, 428);
             }
+            if (settings.updated() && !lot.empty() && lot_pos < lot.size() && !lot_overview) {  // For Sale
+                const gh::OwnedCar& c = *lot[lot_pos];
+                SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
+                SDL_RenderRect(ren, &forsale_rect);
+                SDL_SetRenderDrawColor(ren, 0, 0, 0, 220);
+                SDL_FRect in{forsale_rect.x + 1, forsale_rect.y + 1, forsale_rect.w - 2, forsale_rect.h - 2};
+                SDL_RenderFillRect(ren, &in);
+                const std::string t = deal_for(c) ? "Sold, Buyer Waiting" : c.for_sale ? "For Sale" : "Put Up For Sale";
+                small_font().draw(draw, t, forsale_rect.x + (forsale_rect.w - float(small_font().width(t))) / 2,
+                                  forsale_rect.y + (settings.large_text ? 2.0f : 5.0f));
+            }
             if (settings.lot_updated() && !lot.empty() && car_state && v3.w > 0) {
                 // Updated lot: the car's condition in the view's corner, and a card with more when the pointer
                 // rests on the car
@@ -4948,6 +5129,7 @@ int main(int argc, char** argv) {
     bay_gpu.reset();
     lotdress_gpu.reset();
     stage_gpu.reset();
+    salesign_gpu.reset();
     bidders_gpu.reset();
     blocks_cache.clear();
     sky_tinted.reset();

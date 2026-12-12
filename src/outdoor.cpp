@@ -833,3 +833,50 @@ Image tint_sky(const Image& clouds, const OutdoorLight& light) {
 }
 
 }  // namespace gh
+
+namespace gh {
+
+namespace {
+Image sale_card_image(bool sold) {  // white card, red border, hand-painted letters
+    const int w = 128, h = 64;
+    Image im = outdoor::blank(w, h);
+    for (int j = 0; j < h; ++j)
+        for (int i = 0; i < w; ++i) {
+            const bool edge = i < 5 || j < 5 || i >= w - 5 || j >= h - 5;
+            if (edge) outdoor::put(im, i, j, 0.70f, 0.10f, 0.08f);
+            else outdoor::put(im, i, j, 0.94f, 0.92f, 0.86f);
+        }
+    if (sold) {
+        outdoor::paint_text_soft(im, "SOLD", (w - outdoor::text_width("SOLD", 5)) / 2, (h - 35) / 2, 5, 0.70f, 0.10f, 0.08f);
+    } else {
+        outdoor::paint_text_soft(im, "FOR", (w - outdoor::text_width("FOR", 3)) / 2, 10, 3, 0.70f, 0.10f, 0.08f);
+        outdoor::paint_text_soft(im, "SALE", (w - outdoor::text_width("SALE", 4)) / 2, 33, 4, 0.70f, 0.10f, 0.08f);
+    }
+    return im;
+}
+}  // namespace
+
+Model make_sale_sign(const Model& car, bool sold) {
+    outdoor::Builder b;
+    // an A-frame board standing off the front corner of the car, its faces along the car's length
+    const bool along_z = car.max.z - car.min.z >= car.max.x - car.min.x;
+    const float g = car.min.y, w = 26, h = 40, lean = 7;
+    auto P = [&](float side, float y, float off) {  // side: across the car, off: along it, beyond the end
+        return along_z ? Vec3{car.max.x - (car.max.x - car.min.x) * 0.25f + side, g + y, car.max.z + 30 + off}
+                       : Vec3{car.max.x + 30 + off, g + y, car.max.z - (car.max.z - car.min.z) * 0.25f + side};
+    };
+    b.begin("sign:legs", 0.30f, 0.22f, 0.15f);
+    for (float side : {-w, w - 2}) {
+        b.quad(P(side, 0, lean), P(side + 2, 0, lean), P(side + 2, h, 0.5f), P(side, h, 0.5f));
+        b.quad(P(side + 2, 0, -lean), P(side, 0, -lean), P(side, h, -0.5f), P(side + 2, h, -0.5f));
+    }
+    b.begin("sign:card", 1, 1, 1, 0);
+    // the two boards, each facing outward (u runs left to right as seen from its side)
+    b.quad(P(-w + 2, 4, lean - 0.6f), P(w - 2, 4, lean - 0.6f), P(w - 2, h - 2, 1.0f), P(-w + 2, h - 2, 1.0f), along_z ? 0 : 1, 1, along_z ? 1 : 0, 0);
+    b.quad(P(w - 2, 4, -lean + 0.6f), P(-w + 2, 4, -lean + 0.6f), P(-w + 2, h - 2, -1.0f), P(w - 2, h - 2, -1.0f), along_z ? 0 : 1, 1, along_z ? 1 : 0, 0);
+    Model m = b.finish("salesign");
+    m.textures.push_back(sale_card_image(sold));
+    return m;
+}
+
+}  // namespace gh

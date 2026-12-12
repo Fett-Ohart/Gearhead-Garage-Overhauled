@@ -141,6 +141,8 @@ json Mechanic::to_json() const {
     j["rumour_act"] = rumour_act;
     j["chapter2_opened"] = chapter2_opened;
     j["jobs_since_car"] = jobs_since_car;
+    j["jobs_since_buyer"] = jobs_since_buyer;
+    if (buyer_deal.is_object()) j["buyer_deal"] = buyer_deal;
     j["jobs_since_special"] = jobs_since_special;
     j["story_cars"] = story_cars;
     j["reward_cars"] = reward_cars;
@@ -167,6 +169,7 @@ json Mechanic::to_json() const {
                              {"parts", parts_json(c.parts)}});
         if (c.view_dist > 0) j["cars"].back()["view"] = {c.view_yaw, c.view_pitch, c.view_dist, c.view_tab};
         if (c.kit) j["cars"].back()["kit"] = true;
+        if (c.for_sale) j["cars"].back()["for_sale"] = true;
     }
     j["decals"] = nlohmann::json::array();
     for (const auto& d : decals) j["decals"].push_back({d.id, d.copies});
@@ -197,6 +200,9 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         m.rumour_act = std::clamp(j.value("rumour_act", -1), -1, 9);
         m.chapter2_opened = j.value("chapter2_opened", false);
         m.jobs_since_car = std::max(0, j.value("jobs_since_car", 0));
+        if (j.contains("jobs_since_buyer") && j["jobs_since_buyer"].is_number_integer())
+            m.jobs_since_buyer = std::max(0, j["jobs_since_buyer"].get<int>());
+        if (j.contains("buyer_deal") && j["buyer_deal"].is_object()) m.buyer_deal = j["buyer_deal"];
         m.jobs_since_special = std::max(0, j.value("jobs_since_special", 10));
         m.story_cars = std::max(0, j.value("story_cars", 0));
         m.reward_cars = std::max(0, j.value("reward_cars", 0));
@@ -246,6 +252,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 o.job_car = c.value("job_car", false);
                 o.complete_shown = c.value("complete_shown", false);
                 o.kit = c.value("kit", false);
+                o.for_sale = c.contains("for_sale") && c["for_sale"].is_boolean() && c["for_sale"].get<bool>();
                 o.parts = parts_from(c, "parts");
                 if (auto v = c.find("view"); v != c.end() && v->is_array() && v->size() == 4 && (*v)[2].is_number() &&
                                              (*v)[2].get<float>() > 0) {

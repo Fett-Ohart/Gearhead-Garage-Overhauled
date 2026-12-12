@@ -115,3 +115,67 @@ TEST(auction_sale_days) {
         for (char c : b) CHECK(gh::outdoor::has_glyph(c));  // the banner can paint every letter
     }
 }
+
+#include "buyers.h"
+
+TEST(buyers_offers_are_a_gamble) {
+    // odds 35 / 40 / 20 / 5 and the price ranges Fett set
+    int n[4] = {0, 0, 0, 0};
+    for (int i = 0; i < 1000; ++i) ++n[int(gh::roll_buyer_kind((float(i) + 0.5f) / 1000))];
+    CHECK(n[0] == 350 && n[1] == 400 && n[2] == 200 && n[3] == 50);
+    auto near = [](float a, float b) { return std::fabs(a - b) < 1e-4f; };
+    CHECK(near(gh::buyer_factor(gh::BuyerKind::lowball, 0), 0.30f) && near(gh::buyer_factor(gh::BuyerKind::lowball, 1), 0.65f));
+    CHECK(near(gh::buyer_factor(gh::BuyerKind::fair, 0), 0.80f) && near(gh::buyer_factor(gh::BuyerKind::fair, 1), 1.10f));
+    CHECK(near(gh::buyer_factor(gh::BuyerKind::generous, 0), 1.20f) && near(gh::buyer_factor(gh::BuyerKind::generous, 1), 1.60f));
+    CHECK(gh::buyer_factor(gh::BuyerKind::bonehead, 1) <= 2.0f + 1e-4f && gh::buyer_factor(gh::BuyerKind::bonehead, 0) > 1.5f);
+    // rare: never two jobs running, then about one calm moment in eight
+    CHECK(!gh::buyer_comes(0, 0) && !gh::buyer_comes(1, 0) && gh::buyer_comes(2, 0.1f) && !gh::buyer_comes(5, 0.2f));
+}
+
+TEST(buyers_changes_and_saves) {
+    gh::CarDef d;
+    gh::AssetPack p;
+    std::string err;
+    CHECK(p.open(assets_dir()) && gh::load_cardef(p, "Mustang", d, err));
+    gh::Auto car(d);
+    car.fill_stock(2);  // every part a bit worn: a fix-up can be asked for
+    gh::OwnedCar c;
+    c.career_num = 7;
+    c.worn = 1;
+    const float est = gh::auction_estimate(car, c.worn);
+    CHECK(est > 0);
+    // a straight fair offer: within 80-110% (rounded to $5)
+    gh::BuyerOffer o = gh::make_buyer_offer_with(car, c, 0.5f, 0.5f, 0.9f, 0, 0);
+    CHECK(o.kind == gh::BuyerKind::fair && o.change == gh::BuyerChange::none && o.car_num == 7);
+    CHECK(o.amount >= est * 0.8f - 5 && o.amount <= est * 1.1f + 5 && o.as_is == o.amount);
+    // a change: pays more for the car as it will be, less as it is
+    gh::BuyerOffer ch = gh::make_buyer_offer_with(car, c, 0.5f, 0.5f, 0.1f, 0, 0);
+    CHECK(ch.change == gh::BuyerChange::fix_part && ch.part >= 0);
+    CHECK(ch.amount > ch.as_is);
+    CHECK(!gh::buyer_change_done(ch, car, c.worn));
+    gh::Auto fixed(d);
+    fixed.fill_stock(2);
+    std::vector<gh::FittedPart> parts = fixed.fitted();
+    for (auto& f : parts) if (f.id == ch.part) f.condition = 3;
+    fixed.set_fitted(parts);
+    CHECK(gh::buyer_change_done(ch, fixed, c.worn));
+    gh::BuyerOffer paint = gh::make_buyer_offer_with(car, c, 0.5f, 0.5f, 0.1f, 0.999f, 0);  // the last ask: fresh paint
+    CHECK(paint.change == gh::BuyerChange::fresh_paint && !gh::buyer_change_done(paint, car, 1) && gh::buyer_change_done(paint, car, 0));
+    // the words name the car, the price and the change
+    const std::string t = gh::buyer_text(ch, "1967 Ford Mustang", "Carb");
+    CHECK(t.find("1967 Ford Mustang") != std::string::npos && t.find("Carb") != std::string::npos &&
+          t.find("$" + std::to_string(int(std::lround(ch.amount)))) != std::string::npos);
+    // a deal survives the save
+    gh::BuyerOffer back = gh::BuyerOffer::from_json(ch.to_json());
+    CHECK(back.kind == ch.kind && back.change == ch.change && back.part == ch.part && back.car_num == 7 &&
+          std::fabs(back.amount - ch.amount) < 0.01f);
+    CHECK(gh::BuyerOffer::from_json(nlohmann::json("junk")).car_num == 0);
+    gh::Mechanic m;
+    m.jobs_since_buyer = 3;
+    m.buyer_deal = ch.to_json();
+    gh::OwnedCar oc;
+    oc.for_sale = true;
+    m.cars.push_back(oc);
+    auto m2 = gh::Mechanic::from_json(m.to_json());
+    CHECK(m2 && m2->jobs_since_buyer == 3 && m2->buyer_deal.is_object() && !m2->cars.empty() && m2->cars[0].for_sale);
+}

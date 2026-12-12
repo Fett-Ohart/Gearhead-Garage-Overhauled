@@ -69,6 +69,8 @@ namespace gh {
 // of cinder blocks there (in the car's own model space, drawn with the car's transform). Empty model when
 // every wheel is on. hidden: the car's nodes not drawn (parts not fitted).
 Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidden);
+// A FOR SALE (or SOLD) A-frame sign standing off the front corner of a car in the lot, in the car's model space.
+Model make_sale_sign(const Model& car, bool sold);
 
 }  // namespace gh
 
