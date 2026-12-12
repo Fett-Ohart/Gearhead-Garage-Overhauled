@@ -1,6 +1,7 @@
 // Parts library (Enhanced): library parts saved and read back, mount spots, fitting one part to many vehicles (ids,
 // rules by role, kind), and the player's overlay merged after the shipped kit (src/kit.*, src/partlib.*).
 #include "kit.h"
+#include "modeler.h"
 #include "partlib.h"
 
 namespace {
@@ -439,4 +440,45 @@ TEST(partlib_overlay_merge) {
     gh::CarDef again;
     CHECK(gh::load_cardef(pack, "Mustang", again, err) && again.parts.size() == kit_only.parts.size());
     CHECK(again.part(60)->name == "Radiator");
+}
+
+TEST(partlib_model_creator_part_mode) {
+    gh::ModelCreator mc;
+    mc.spot_sizes["hood_top"] = {24, 8, 20};
+    mc.spot_sizes["roof"] = {100, 6, 60};
+    mc.new_part();
+    CHECK(mc.part_mode && mc.part_setup && mc.doc.pieces.size() == 1 && mc.part.spot == "hood_top");
+    CHECK(mc.part.size.x == 24 && mc.doc.pieces[0].size.x <= 24);             // the box fills the spot's size box
+    mc.set_spot("roof");
+    CHECK(mc.part.spot == "roof" && mc.part.size.x == 100);
+    mc.add(gh::Shape::round);                                                  // new shapes go in the box, at its middle
+    const gh::MPiece& r = mc.doc.pieces.back();
+    CHECK(r.pos.x == 0 && r.pos.y == 0 && r.size.y <= 6 * 0.6f + 0.01f);
+    CHECK(!mc.part_setup);                                                     // the new piece is shown
+    CHECK(mc.add_part_bolt({1, 2, 3}) && mc.part.bolts.size() == 1);
+    mc.remove_part_bolt(0);
+    CHECK(mc.part.bolts.empty());
+    mc.add_part_bolt({0, 3, 0});
+    mc.set_model_name("Roof Pod");
+    mc.part.needs = {"Cab Roof"};
+    const std::string custom = temp_custom("gh_partmode_custom");
+    std::string err;
+    CHECK(mc.save_to_library(custom, err) && !mc.dirty());
+    CHECK(mc.part.id == "roof_pod" && mc.part.folder == "partlib/roof_pod/" && mc.part.model.is_object());
+    gh::AssetPack cp;
+    CHECK(cp.open(custom));
+    gh::AssetPack none;
+    const auto lib = gh::list_library(none, &cp);
+    CHECK(lib.size() == 1 && lib[0].name == "Roof Pod" && lib[0].needs == mc.part.needs && lib[0].bolts.size() == 1);
+    // opened again: the shapes come back as shapes
+    gh::ModelDoc d;
+    CHECK(lib.size() == 1 && gh::model_from_json(lib[0].model, d, err) && d.pieces.size() == 2 && d.pieces[1].shape == gh::Shape::round);
+    // an official part opened is saved as your own copy, never over the official one
+    gh::LibPart off = lib[0];
+    off.official = true;
+    off.id = "roof_pod";
+    mc.start_part(off, d);
+    CHECK(mc.save_to_library(custom, err) && mc.part.id == "roof_pod_2" && !mc.part.official);
+    mc.leave_part_mode();
+    CHECK(!mc.part_mode && mc.doc.pieces.size() == 6);                        // the starter car again
 }

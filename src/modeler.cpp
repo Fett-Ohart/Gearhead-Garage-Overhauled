@@ -1338,16 +1338,9 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
     return true;
 }
 
-bool model_from_car(const AssetPack& pack, const std::string& folder, ModelDoc& out, std::string& error, bool upscaled) {
-    const std::string rel = "cars/" + folder + "/" + folder + ".gltf";
-    Model m;
-    if (!load_original_model(pack, rel, m, error, upscaled)) return false;
-    ModelDoc d;
-    d.name = folder;
-    d.source_car = folder;
-    d.link_sides = false;  // the original pieces aren't named Left / Right
-    if (auto g = pack.load_json(rel); g && g->contains("images"))
-        for (const auto& im : (*g)["images"]) d.texture_files.push_back(im.value("uri", std::string()));
+namespace {
+// One original (mesh) piece per draw part of a loaded model, each around its own middle.
+void mesh_pieces(const Model& m, ModelDoc& d) {
     std::set<std::string> taken;
     for (const auto& dp : m.parts) {
         if (dp.count < 3) continue;
@@ -1378,18 +1371,43 @@ bool model_from_car(const AssetPack& pack, const std::string& folder, ModelDoc& 
             v.pos[0] -= c.x; v.pos[1] -= c.y; v.pos[2] -= c.z;
             p.mesh.push_back(v);
         }
-        p.texture = dp.texture < int(d.texture_files.size()) ? dp.texture : -1;
+        p.texture = dp.texture;  // the caller checks it against its picture list
         for (int k = 0; k < 3; ++k) p.color[k] = std::clamp(dp.color[k], 0.0f, 1.0f);
         p.paint = dp.paint;
         p.spare = dp.open_state || dp.photo_model;
         d.pieces.push_back(std::move(p));
         if (d.pieces.size() >= 400) break;
     }
+}
+}  // namespace
+
+bool model_from_car(const AssetPack& pack, const std::string& folder, ModelDoc& out, std::string& error, bool upscaled) {
+    const std::string rel = "cars/" + folder + "/" + folder + ".gltf";
+    Model m;
+    if (!load_original_model(pack, rel, m, error, upscaled)) return false;
+    ModelDoc d;
+    d.name = folder;
+    d.source_car = folder;
+    d.link_sides = false;  // the original pieces aren't named Left / Right
+    if (auto g = pack.load_json(rel); g && g->contains("images"))
+        for (const auto& im : (*g)["images"]) d.texture_files.push_back(im.value("uri", std::string()));
+    mesh_pieces(m, d);
+    for (auto& p : d.pieces) p.texture = p.texture < int(d.texture_files.size()) ? p.texture : -1;
     if (d.pieces.empty()) { error = "no pieces in " + rel; return false; }
     auto images = std::make_shared<std::vector<Image>>(m.textures);
     d.images = images;
     out = std::move(d);
     return true;
+}
+
+ModelDoc doc_from_mesh(const Model& m, const std::string& name) {
+    ModelDoc d;
+    d.name = name;
+    d.link_sides = false;
+    mesh_pieces(m, d);
+    for (auto& p : d.pieces) p.texture = p.texture < int(m.textures.size()) ? p.texture : -1;
+    d.images = std::make_shared<std::vector<Image>>(m.textures);
+    return d;
 }
 
 void load_model_images(const AssetPack& pack, ModelDoc& doc, bool upscaled) {
@@ -1887,6 +1905,15 @@ void ModelCreator::add(Shape s) {
     if (doc.pieces.size() >= 400) { status = "A model can have 400 pieces at most."; return; }
     begin_edit();
     doc.pieces.push_back(new_piece(s, doc));
+    if (part_mode) {  // part mode: in the spot's box, around its middle
+        MPiece& p = doc.pieces.back();
+        const float k = std::min({1.0f, part.size.x * 0.6f / p.size.x, part.size.y * 0.6f / p.size.y, part.size.z * 0.6f / p.size.z});
+        p.size = p.size * std::max(k, 0.02f);
+        if (p.shape == Shape::outline) fit_outline_size(p), stretch_outline(p, 0, p.size.x), stretch_outline(p, 1, p.size.y);
+        if (p.shape == Shape::shell) stretch_shell(p, 0, p.size.x), stretch_shell(p, 1, p.size.y), stretch_shell(p, 2, p.size.z);
+        p.pos = {0, 0, 0};
+        p.smooth = true;
+    }
     select(int(doc.pieces.size()) - 1);
     done();
 }
@@ -2288,6 +2315,7 @@ void ModelCreator::select(int i) {
     const int was = selected;
     selected = (i >= 0 && i < int(doc.pieces.size())) ? i : -1;
     if (selected != was) active_handle = -1;
+    if (part_mode && selected >= 0 && selected != was) part_setup = false;
     auto shown_when_chosen = [&](int k) {
         return k >= 0 && k < int(doc.pieces.size()) && doc.pieces[size_t(k)].shape == Shape::mesh &&
                (doc.pieces[size_t(k)].spare || doc.pieces[size_t(k)].hidden);
@@ -2304,15 +2332,38 @@ std::vector<ModelCreator::Hot> ModelCreator::hots() const {
     const int x = kInfo.x + 6, y = kInfo.y + 5;
     auto row = [&](int r) { return y + r * kRowStep; };
     h.push_back({{x + 40, row(0), 150, 16}, "model_name"});
-    h.push_back({{x + 228, row(0), 82, 16}, "trim"});
-    h.push_back({{x + 314, row(0), 14, 16}, "trim+"});
-    h.push_back({{x + 330, row(0), 14, 16}, "trim-"});
-    if (selected >= 0) h.push_back({{x + 370, row(0), 16, 16}, "intrim"});
+    if (part_mode) {  // the part's name, SETUP / PIECE, bolts
+        h.push_back({{x + 200, row(0), 90, 16}, "p_setup"});
+        h.push_back({{x + 296, row(0), 92, 16}, "p_bolts"});
+    } else {
+        h.push_back({{x + 228, row(0), 82, 16}, "trim"});
+        h.push_back({{x + 314, row(0), 14, 16}, "trim+"});
+        h.push_back({{x + 330, row(0), 14, 16}, "trim-"});
+        if (selected >= 0) h.push_back({{x + 370, row(0), 16, 16}, "intrim"});
+    }
     // Shape buttons in rows of three, then the piece's own actions under a label, then the tools.
     for (const auto& b : kShapeButtons) {
         const int r = b.slot / 3;
         const int y0 = kShapes.y + kHeaderH + 6 + r * 22 + (r >= 3 ? 14 : 0);
         h.push_back({{kShapes.x + 6 + (b.slot % 3) * 67, y0, 63, 18}, b.id});
+    }
+    if (part_mode && part_setup) {
+        h.push_back({{x + 40, row(1), 70, 16}, "p_tab"});
+        h.push_back({{x + 150, row(1), 50, 16}, "p_fits"});
+        h.push_back({{x + 280, row(1), 16, 16}, "p_after"});
+        h.push_back({{x + 334, row(1), 56, 16}, "p_scale"});
+        h.push_back({{x + 40, row(2), 44, 16}, "p_min"});
+        h.push_back({{x + 104, row(2), 44, 16}, "p_max"});
+        h.push_back({{x + 186, row(2), 14, 16}, "p_spot-"});
+        h.push_back({{x + 202, row(2), 104, 16}, "p_spot"});
+        h.push_back({{x + 308, row(2), 14, 16}, "p_spot+"});
+        h.push_back({{x + 330, row(2), 58, 16}, "p_clear"});
+        h.push_back({{x + 70, row(3), 318, 16}, "p_swaps"});
+        h.push_back({{x + 70, row(4), 318, 16}, "p_needs"});
+        h.push_back({{x + 70, row(5), 318, 16}, "p_blocked"});
+        h.push_back({{x + 70, row(6), 140, 16}, "p_off"});
+        h.push_back({{x + 258, row(6), 130, 16}, "p_covers"});
+        return h;
     }
     if (selected < 0) return h;
     h.push_back({{x + 40, row(1), 120, 16}, "piece_name"});
@@ -2345,7 +2396,35 @@ bool ModelCreator::click(float px, float py) {
         commit_typing();
         const std::string& id = hot.id;
         const bool fine = (SDL_GetModState() & SDL_KMOD_SHIFT) != 0;
+        auto join = [](const std::vector<std::string>& v) {
+            std::string o;
+            for (const auto& e : v) o += (o.empty() ? "" : ", ") + e;
+            return o;
+        };
+        auto spot_step = [&](int dir) {
+            const auto& names = known_spots();
+            auto it = std::find(names.begin(), names.end(), part.spot);
+            int i = it == names.end() ? 0 : int(it - names.begin()) + dir;
+            i = (i + int(names.size())) % int(names.size());
+            set_spot(names[size_t(i)]);
+        };
         if (id == "model_name") { field_ = Field::model_name; buffer_ = doc.name; fresh_ = true; }
+        else if (id == "p_setup") part_setup = !part_setup || selected < 0;
+        else if (id == "p_bolts") bolt_mode = !bolt_mode;
+        else if (id == "p_tab") { part.region = part.region % 3 + 1; dirty_ = true; }
+        else if (id == "p_fits") { part.fits = part.fits == Fits::car ? Fits::bike : part.fits == Fits::bike ? Fits::both : Fits::car; dirty_ = true; }
+        else if (id == "p_after") { part.aftermarket = !part.aftermarket; dirty_ = true; }
+        else if (id == "p_scale") { part.uniform = !part.uniform; dirty_ = true; }
+        else if (id == "p_spot-" || id == "p_spot") spot_step(-1 + 2 * (id == "p_spot"));
+        else if (id == "p_spot+") spot_step(1);
+        else if (id == "p_clear") { part.bolts.clear(); dirty_ = true; ++version_; }
+        else if (id == "p_min") { field_ = Field::cost_min; buffer_ = std::to_string(int(std::lround(part.cost_min))); fresh_ = true; }
+        else if (id == "p_max") { field_ = Field::cost_max; buffer_ = std::to_string(int(std::lround(part.cost_max))); fresh_ = true; }
+        else if (id == "p_swaps") { field_ = Field::swaps; buffer_ = join(part.swaps); fresh_ = false; }
+        else if (id == "p_needs") { field_ = Field::needs; buffer_ = join(part.needs); fresh_ = false; }
+        else if (id == "p_blocked") { field_ = Field::blocked; buffer_ = join(part.blocked_by); fresh_ = false; }
+        else if (id == "p_off") { field_ = Field::off_first; buffer_ = join(part.off_first); fresh_ = false; }
+        else if (id == "p_covers") { field_ = Field::covers; buffer_ = join(part.covers); fresh_ = false; }
         else if (id == "trim" && fine && doc.trim >= 0) { field_ = Field::trim_name; buffer_ = doc.trims[size_t(doc.trim)]; fresh_ = true; }
         else if (id == "trim") next_trim();
         else if (id == "trim+") add_trim();
@@ -2427,7 +2506,8 @@ void ModelCreator::type(const char* utf8) {
     fresh_ = false;
     for (const char* c = utf8; *c; ++c) {
         unsigned char u = static_cast<unsigned char>(*c);
-        if (u >= 32 && u < 127 && buffer_.size() < 40) buffer_ += char(u);
+        const size_t most = field_ >= Field::swaps ? 120 : 40;  // role lists are longer
+        if (u >= 32 && u < 127 && buffer_.size() < most) buffer_ += char(u);
     }
 }
 
@@ -2477,6 +2557,28 @@ void ModelCreator::commit_typing() {
         char* end = nullptr;
         const float v = std::strtof(text.c_str(), &end);
         if (!text.empty() && end && *end == 0) set_value(num_row_, num_axis_, v);
+    } else if (f == Field::cost_min || f == Field::cost_max) {
+        char* end = nullptr;
+        const float v = std::strtof(text.c_str(), &end);
+        if (!text.empty() && end && *end == 0 && v >= 0) {
+            if (f == Field::cost_min) { part.cost_min = v; part.cost_max = std::max(part.cost_max, v); }
+            else { part.cost_max = v; part.cost_min = std::min(part.cost_min, v); }
+            dirty_ = true;
+        }
+    } else if (f >= Field::swaps) {  // a list of roles: part names, comma separated ("Trunk|Flatbed" = either)
+        std::vector<std::string> roles;
+        std::string cur;
+        auto flush = [&]() {
+            while (!cur.empty() && cur.back() == ' ') cur.pop_back();
+            while (!cur.empty() && cur.front() == ' ') cur.erase(cur.begin());
+            if (!cur.empty()) roles.push_back(cur);
+            cur.clear();
+        };
+        for (char c : text) { if (c == ',') flush(); else cur += c; }
+        flush();
+        (f == Field::swaps ? part.swaps : f == Field::needs ? part.needs : f == Field::blocked ? part.blocked_by
+                           : f == Field::off_first ? part.off_first : part.covers) = roles;
+        dirty_ = true;
     } else if (f == Field::part_name) set_part(text);
     else if (f == Field::trim_name) rename_trim(text);
     else set_name(text);
@@ -2485,6 +2587,7 @@ void ModelCreator::commit_typing() {
 int ModelCreator::picker_at(float x, float y) const {
     const SDL_Rect& p = kPicker;
     if (x >= p.x + p.w - 80 && x < p.x + p.w - 10 && y >= p.y + p.h - 24 && y < p.y + p.h - 6) return -2;
+    if (pick == Pick::vehicles && x >= p.x + p.w - 160 && x < p.x + p.w - 90 && y >= p.y + p.h - 24 && y < p.y + p.h - 6) return -3;
     const float top = float(p.y + kHeaderH + 4);
     if (x < p.x || x >= p.x + p.w || y < top) return -1;
     int row = int((y - top) / kRowH);
@@ -2503,7 +2606,7 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
     d.fill_rect({0, float(v.y), float(v.x), float(v.h)}, kPage);
     d.fill_rect({float(v.x + v.w), float(v.y), float(640 - v.x - v.w), float(v.h)}, kPage);
     d.fill_rect({0, float(v.y + v.h), 640, float(480 - v.y - v.h)}, kPage);
-    f.signin.draw(d, "MODEL CREATOR", 12, 14);
+    f.signin.draw(d, part_mode ? "MAKE A PART" : "MODEL CREATOR", 12, 14);
     f.dialog.draw(d, f.dialog.fit(doc.name, 300), 300, 18);
     d.frame_rect({float(v.x - 1), float(v.y - 1), float(v.w + 2), float(v.h + 2)}, kBlue);
     const BitmapFont& lt = f.tiny_black;
@@ -2598,6 +2701,50 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
                 t.draw(d, t.fit(val, hot.r.w - 6), b.x + 3, b.y + 2);
             }
     };
+    if (part_mode) {
+        label("Part", 0, 0);
+        box("model_name", field_ == Field::model_name ? buffer_ : doc.name, field_ == Field::model_name);
+        button("p_setup", part_setup || selected < 0 ? "SETUP" : "PIECE", part_setup);
+        button("p_bolts", "BOLTS " + std::to_string(part.bolts.size()), bolt_mode);
+    }
+    if (part_mode && part_setup) {
+        auto join = [](const std::vector<std::string>& v) {
+            std::string o;
+            for (const auto& e : v) o += (o.empty() ? "" : ", ") + e;
+            return o;
+        };
+        auto list_box = [&](const char* id, Field fld, const std::vector<std::string>& v) {
+            box(id, field_ == fld ? buffer_ : join(v), field_ == fld);
+        };
+        label("Tab", 0, 1);
+        box("p_tab", part.region == 1 ? "Engine" : part.region == 3 ? "Gear" : "Body");
+        label("Fits", 120, 1);
+        box("p_fits", part.fits == Fits::bike ? "Bike" : part.fits == Fits::both ? "Both" : "Car");
+        label("Aftermarket", 212, 1);
+        button("p_after", part.aftermarket ? "X" : "");
+        label("Size", 300, 1);
+        box("p_scale", part.uniform ? "Same" : "Stretch");
+        label("Price", 0, 2);
+        box("p_min", field_ == Field::cost_min ? buffer_ : std::to_string(int(std::lround(part.cost_min))), field_ == Field::cost_min);
+        label("to", 88, 2);
+        box("p_max", field_ == Field::cost_max ? buffer_ : std::to_string(int(std::lround(part.cost_max))), field_ == Field::cost_max);
+        label("Spot", 156, 2);
+        button("p_spot-", "<");
+        box("p_spot", part.spot);
+        button("p_spot+", ">");
+        button("p_clear", "NO BOLTS", false, part.bolts.empty());
+        label("Swaps with", 0, 3);
+        list_box("p_swaps", Field::swaps, part.swaps);
+        label("Needs", 0, 4);
+        list_box("p_needs", Field::needs, part.needs);
+        label("Blocked by", 0, 5);
+        list_box("p_blocked", Field::blocked, part.blocked_by);
+        label("Off first", 0, 6);
+        list_box("p_off", Field::off_first, part.off_first);
+        label("Covers", 214, 6);
+        list_box("p_covers", Field::covers, part.covers);
+    }
+    if (!part_mode) {
     label("Model", 0, 0);
     box("model_name", field_ == Field::model_name ? buffer_ : doc.name, field_ == Field::model_name);
     label("Trim", 196, 0);
@@ -2609,7 +2756,8 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
         label("In", 352, 0);
         button("intrim", in_trim(doc.pieces[size_t(selected)], doc, doc.trim) ? "X" : "", false, doc.trim < 0);
     }
-    if (selected >= 0) {
+    }
+    if (selected >= 0 && !(part_mode && part_setup)) {
         const MPiece& p = doc.pieces[size_t(selected)];
         label("Piece", 0, 1);
         box("piece_name", field_ == Field::piece_name ? buffer_ : p.name, field_ == Field::piece_name);
@@ -2695,7 +2843,8 @@ void ModelCreator::draw_picker(Draw2D& d, const Fonts& f) const {
     d.fill_rect(fr(p), kWhite);
     d.fill_rect({float(p.x), float(p.y), float(p.w), float(kHeaderH)}, kHeader);
     d.frame_rect(fr(p), kBlue);
-    const char* title = pick == Pick::models ? "OPEN MODEL" : pick == Pick::parts ? "READY PARTS" : "BLUEPRINT";
+    const char* title = pick == Pick::models ? "OPEN MODEL" : pick == Pick::parts ? "READY PARTS" : pick == Pick::library ? "PARTS LIBRARY"
+                      : pick == Pick::vehicles ? "FIT TO VEHICLES" : "BLUEPRINT";
     lt.draw(d, title, float(p.x + 6), float(p.y + (kHeaderH - lt.height()) / 2));
     const float top = float(p.y + kHeaderH + 4);
     if (pick == Pick::models && picker_files.empty()) lt.draw(d, "No saved models yet.", float(p.x + 8), top + 2);
@@ -2705,6 +2854,16 @@ void ModelCreator::draw_picker(Draw2D& d, const Fonts& f) const {
         const float y = top + float(r * kRowH);
         const std::string& it = picker_files[size_t(picker_scroll + r)];
         const bool on = pick == Pick::models ? it == file : pick == Pick::blueprints && (it == doc.blueprint_side || it == doc.blueprint_top);
+        if (pick == Pick::vehicles) {  // a tick box, the vehicle, and why it can't take the part
+            const size_t i = size_t(picker_scroll + r);
+            const bool ticked = i < picker_ticked.size() && picker_ticked[i];
+            if (ticked) d.fill_rect({float(p.x + 1), y, float(p.w - 2), float(kRowH)}, kPick);
+            d.frame_rect({float(p.x + 6), y + 2, 9, 9}, kInk);
+            if (ticked) d.fill_rect({float(p.x + 8), y + 4, 5, 5}, kInk);
+            lt.draw(d, lt.fit(it, 200), float(p.x + 20), y + 2);
+            if (i < picker_notes.size()) lt.draw(d, lt.fit(picker_notes[i], p.w - 240), float(p.x + 228), y + 2);
+            continue;
+        }
         if (on) d.fill_rect({float(p.x + 1), y, float(p.w - 2), float(kRowH)}, kPick);
         lt.draw(d, lt.fit(it.empty() ? "(none)" : it, p.w - 20), float(p.x + 8), y + 2);
     }
@@ -2714,11 +2873,110 @@ void ModelCreator::draw_picker(Draw2D& d, const Fonts& f) const {
         const float y = top + (track - h) * float(picker_scroll) / float(std::max(1, int(picker_files.size()) - picker_rows()));
         d.fill_rect({float(p.x + p.w - 6), y, 3, h}, kBlue);
     }
+    if (pick == Pick::vehicles) {
+        SDL_FRect fit{float(p.x + p.w - 160), float(p.y + p.h - 24), 70, 18};
+        d.fill_rect(fit, kWhite);
+        d.frame_rect(fit, kInk);
+        const int fw = lt.width("FIT");
+        lt.draw(d, "FIT", fit.x + (fit.w - float(fw)) / 2, fit.y + (fit.h - float(lt.height())) / 2);
+        int n = 0;
+        for (bool b : picker_ticked) n += b;
+        lt.draw(d, std::to_string(n) + " ticked", float(p.x + 8), float(p.y + p.h - 19));
+    }
     SDL_FRect close{float(p.x + p.w - 80), float(p.y + p.h - 24), 70, 18};
     d.fill_rect(close, kWhite);
     d.frame_rect(close, kInk);
     int w = lt.width("CLOSE");
     lt.draw(d, "CLOSE", close.x + (close.w - float(w)) / 2, close.y + (close.h - float(lt.height())) / 2);
+}
+
+// ---- part mode
+
+void ModelCreator::start_part(const LibPart& p, ModelDoc d) {
+    if (d.name.empty() || d.name == "My Car") d.name = p.name;
+    d.trims.clear();
+    d.trim_cars.clear();
+    d.trim = -1;
+    d.source_car.clear();
+    d.car_folder.clear();
+    reset(std::move(d), {});
+    part_mode = true;
+    part_setup = true;
+    bolt_mode = false;
+    part = p;
+    part.name = doc.name;
+    if (part.spot.empty()) part.spot = "hood_top";
+    selected = -1;
+    ++version_;
+}
+
+void ModelCreator::new_part() {
+    LibPart p;
+    p.name = "My Part";
+    p.spot = "hood_top";
+    if (auto it = spot_sizes.find(p.spot); it != spot_sizes.end()) p.size = it->second;
+    ModelDoc d;
+    d.name = p.name;
+    d.link_sides = false;
+    MPiece b = new_piece(Shape::box, d);
+    b.name = "Body";
+    b.pos = {0, 0, 0};
+    b.size = {std::max(p.size.x * 0.8f, 2.0f), std::max(p.size.y * 0.8f, 2.0f), std::max(p.size.z * 0.8f, 2.0f)};
+    b.smooth = true;
+    b.edge = std::min({b.size.x, b.size.y, b.size.z}) * 0.15f;
+    d.pieces.push_back(b);
+    start_part(p, std::move(d));
+}
+
+void ModelCreator::leave_part_mode() {
+    part_mode = false;
+    bolt_mode = false;
+    reset(starter_model());
+}
+
+void ModelCreator::set_spot(const std::string& spot) {
+    part.spot = spot;
+    if (auto it = spot_sizes.find(spot); it != spot_sizes.end()) part.size = it->second;
+    dirty_ = true;
+    ++version_;
+}
+
+Vec3 ModelCreator::spot_size() const { return part.size; }
+
+bool ModelCreator::add_part_bolt(Vec3 at) {
+    if (part.bolts.size() >= 32) return false;
+    part.bolts.push_back({at.x, at.y, at.z});
+    dirty_ = true;
+    ++version_;
+    return true;
+}
+
+void ModelCreator::remove_part_bolt(int i) {
+    if (i < 0 || i >= int(part.bolts.size())) return;
+    part.bolts.erase(part.bolts.begin() + i);
+    dirty_ = true;
+    ++version_;
+}
+
+bool ModelCreator::save_to_library(const std::string& custom_root, std::string& error) {
+    commit_typing();
+    if (doc.pieces.empty()) { error = "Add some shapes first."; return false; }
+    part.name = doc.name;
+    if (part.official || part.id.empty()) {  // official parts stay as they are: yours is a copy
+        if (part.official) part.from = "Official library: " + part.id;
+        part.id = free_lib_id(custom_root, part.name);
+        part.official = false;
+        part.mesh.clear();
+    }
+    bool shapes_only = true;
+    for (const auto& p : doc.pieces) shapes_only &= p.shape != Shape::mesh;
+    part.model = shapes_only ? model_to_json(doc) : nlohmann::json();  // shapes can be opened again as shapes
+    ModelDoc out = doc;
+    for (auto& p : out.pieces) { p.only.clear(); p.hidden = false; p.spare = false; }
+    if (!save_lib_part(custom_root, part, to_imported(out), error)) return false;
+    dirty_ = false;
+    status = "Saved " + part.name + " to your parts library.";
+    return true;
 }
 
 }  // namespace gh
