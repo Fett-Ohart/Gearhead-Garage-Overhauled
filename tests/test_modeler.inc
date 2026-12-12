@@ -524,3 +524,24 @@ TEST(modeler_grouped_parts) {
     CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err) && back.pieces[6].part == "Hood");
     std::filesystem::remove_all(dir);
 }
+
+TEST(modeler_own_ready_parts) {
+    const auto dir = std::filesystem::temp_directory_path() / "gh_modeler_parts";
+    std::filesystem::remove_all(dir);
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    mc.parts_dir = gh::u8str(dir);
+    CHECK(mc.own_parts().empty());
+    mc.select(2);  // Left Front Wheel, linked: the right one comes along
+    CHECK(mc.save_part());
+    CHECK(mc.own_parts().size() == 1 && mc.own_parts()[0] == "left_front_wheel");
+    std::ifstream f(dir / "left_front_wheel.json");
+    nlohmann::json j = nlohmann::json::parse(f, nullptr, false);
+    gh::ModelDoc d;
+    std::string err;
+    CHECK(gh::model_from_json(j, d, err) && d.pieces.size() == 2);
+    mc.add_pieces(d.pieces);
+    CHECK(mc.doc.pieces.size() == 8 && mc.doc.pieces[6].name == "Left Front Wheel 2" && mc.doc.pieces[6].pos.z == 62);
+    CHECK(mc.undo() && mc.doc.pieces.size() == 6);
+    std::filesystem::remove_all(dir);
+}

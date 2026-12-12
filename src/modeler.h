@@ -137,6 +137,11 @@ public:
     void remove_section();   // the last one in the list (at least two stay)
     void set_edge(float radius);  // boxes only; kept under half the smallest side
     void add_ready(int index);           // one of ready_parts()
+    // Your own ready parts: <parts_dir>/<name>.json, model files holding just those pieces.
+    std::string parts_dir;
+    bool save_part();                    // the chosen piece with the rest of its part (and the other side's, when linked)
+    void add_pieces(const std::vector<MPiece>& pieces);  // added where they were saved, names kept free
+    std::vector<std::string> own_parts() const;          // file stems in parts_dir, sorted
     void set_blueprint(const std::string& file);  // "top" in the name: under the model; otherwise behind it; "" clears both
     void set_color(const float rgb[3]);
     void set_paint(bool on);

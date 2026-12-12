@@ -2,8 +2,10 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cmath>
 #include <filesystem>
+#include <fstream>
 #include <map>
 #include <set>
 
@@ -26,7 +28,7 @@ struct ShapeButton { int slot; const char* id; const char* label; };
 constexpr ShapeButton kShapeButtons[] = {
     {0, "add:box", "BOX"}, {1, "add:round", "ROUND"}, {2, "add:wheel", "WHEEL"},
     {3, "add:wedge", "WEDGE"}, {4, "add:ball", "BALL"}, {5, "add:outline", "OUTLINE"},
-    {6, "add:shell", "SHELL"}, {7, "ready", "READY PART"},
+    {6, "add:shell", "SHELL"}, {7, "ready", "READY PART"}, {8, "savepart", "SAVE PART"},
     {9, "copy", "COPY"}, {10, "mirror", "MIRROR"}, {11, "delete", "DELETE"},
     {12, "link", "LINK SIDES"}, {13, "snap", "SNAP"}, {14, "smooth", "SMOOTH"}};
 constexpr float kPi = 3.14159265f;
@@ -1376,6 +1378,53 @@ void ModelCreator::set_name(const std::string& name) {
     done();
 }
 #undef GH_PIECE
+std::vector<std::string> ModelCreator::own_parts() const { return parts_dir.empty() ? std::vector<std::string>{} : saved_models(parts_dir); }
+
+bool ModelCreator::save_part() {
+    if (selected < 0 || selected >= int(doc.pieces.size()) || parts_dir.empty()) return false;
+    const MPiece& sel = doc.pieces[size_t(selected)];
+    const std::string node = piece_node(sel);
+    ModelDoc out;
+    out.name = sel.part.empty() ? sel.name : sel.part;
+    std::set<int> take;
+    for (int i = 0; i < int(doc.pieces.size()); ++i)
+        if (piece_node(doc.pieces[size_t(i)]) == node) take.insert(i);
+    if (doc.link_sides)
+        for (int i : std::set<int>(take))
+            if (int j = partner_of(i); j >= 0) take.insert(j);
+    for (int i : take) out.pieces.push_back(doc.pieces[size_t(i)]);
+    std::error_code ec;
+    fs::create_directories(u8path(parts_dir), ec);
+    std::string stem;
+    for (char ch : out.name) {
+        unsigned char u = static_cast<unsigned char>(ch);
+        stem += (std::isalnum(u) && u < 128) ? char(std::tolower(u)) : '_';
+    }
+    if (stem.empty()) stem = "part";
+    const fs::path path = u8path(parts_dir) / u8path(stem + ".json");
+    std::ofstream o(path, std::ios::trunc);
+    o << model_to_json(out).dump(1);
+    if (!o) { status = "Couldn't save the part."; return false; }
+    status = "Saved " + out.name + " as a ready part (" + std::to_string(out.pieces.size()) + " pieces).";
+    return true;
+}
+
+void ModelCreator::add_pieces(const std::vector<MPiece>& pieces) {
+    if (pieces.empty()) return;
+    if (doc.pieces.size() + pieces.size() > 400) { status = "A model can have 400 pieces at most."; return; }
+    begin_edit();
+    std::set<std::string> taken;
+    for (const auto& q : doc.pieces) taken.insert(q.name);
+    for (MPiece p : pieces) {
+        const std::string base = p.name;
+        for (int n = 2; taken.count(p.name); ++n) p.name = base + " " + std::to_string(n);
+        taken.insert(p.name);
+        doc.pieces.push_back(p);
+    }
+    select(int(doc.pieces.size()) - 1);
+    done();
+}
+
 void ModelCreator::set_part(const std::string& part) {
     if (selected < 0 || selected >= int(doc.pieces.size())) return;
     MPiece& p = doc.pieces[size_t(selected)];
@@ -1494,6 +1543,7 @@ bool ModelCreator::click(float px, float py) {
         else if (id == "add:shell") add(Shape::shell);
         else if (id == "link") { begin_edit(); doc.link_sides = !doc.link_sides; done(); }
         else if (id == "snap") snap = !snap;
+        else if (id == "savepart" && selected >= 0) save_part();
         else if (id == "smooth" && selected >= 0) set_smooth(!doc.pieces[size_t(selected)].smooth);
         else if ((id == "edge-" || id == "edge+") && selected >= 0 && doc.pieces[size_t(selected)].shape == Shape::shell) {
             if (id == "edge+") add_section();
@@ -1526,6 +1576,7 @@ bool ModelCreator::click(float px, float py) {
             pick = Pick::parts;
             picker_files.clear();
             for (const auto& rp : ready_parts()) picker_files.push_back(rp.name);
+            for (const auto& own : own_parts()) picker_files.push_back("Yours: " + own);
             picker_scroll = 0;
             picker_open = true;
         }
@@ -1687,7 +1738,7 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
     };
     for (const auto& b : kShapeButtons) {
         const std::string id = b.id;
-        const bool piece_action = id == "copy" || id == "mirror" || id == "delete" || id == "smooth";
+        const bool piece_action = id == "copy" || id == "mirror" || id == "delete" || id == "smooth" || id == "savepart";
         const bool on = (id == "link" && doc.link_sides) || (id == "snap" && snap) ||
                         (id == "smooth" && selected >= 0 && doc.pieces[size_t(selected)].smooth);
         button(id, b.label, on, piece_action && selected < 0);

@@ -608,6 +608,8 @@ int main(int argc, char** argv) {
     std::map<std::string, std::array<float, 4>> modeler_tints;
     unsigned modeler_built = ~0u;
     const std::string blueprints_dir = gh::u8str(gh::u8path(userdir.empty() ? "." : userdir) / "blueprints");
+    const std::string parts_dir = gh::u8str(gh::u8path(userdir.empty() ? "." : userdir) / "parts");
+    modeler.parts_dir = parts_dir;
     std::string bp_side_name, bp_top_name;  // the blueprint pictures loaded now
     gh::Image bp_side, bp_top;
     std::map<std::string, std::array<float, 4>> editor_tints;
@@ -2364,7 +2366,20 @@ int main(int argc, char** argv) {
                 else if (i >= 0) {
                     sounds.play(ui.click_sound());
                     modeler.picker_open = false;
-                    if (modeler.pick == gh::ModelCreator::Pick::parts) { modeler.add_ready(i); return; }
+                    if (modeler.pick == gh::ModelCreator::Pick::parts) {
+                        const int built_in = int(gh::ready_parts().size());
+                        if (i < built_in) { modeler.add_ready(i); return; }
+                        const auto own = modeler.own_parts();  // one of yours
+                        if (size_t(i - built_in) < own.size()) {
+                            std::ifstream f(gh::u8path(modeler.parts_dir) / gh::u8path(own[size_t(i - built_in)] + ".json"));
+                            nlohmann::json j = nlohmann::json::parse(f, nullptr, false);
+                            gh::ModelDoc d;
+                            std::string err;
+                            if (!j.is_discarded() && gh::model_from_json(j, d, err)) modeler.add_pieces(d.pieces);
+                            else modeler.status = "Can't open that part.";
+                        }
+                        return;
+                    }
                     if (modeler.pick == gh::ModelCreator::Pick::blueprints) { modeler.set_blueprint(modeler.picker_files[size_t(i)]); return; }
                     if (modeler.dirty())
                         dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Not Saved", "Your model " + modeler.doc.name +
