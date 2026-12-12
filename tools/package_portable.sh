@@ -51,7 +51,7 @@ Keys:  arrow keys    turn the view
        F1 / F2 / F3  sharp / smooth / pixel scaling
        F4            upscaled / original art
        F11           fullscreen on/off
-       Esc           put down the Air Ratchet (bolts back as they were), otherwise the menu (Settings, Quit)
+       Esc           put down the Air Ratchet (bolts back as they were), otherwise the menu (Settings, Saves, Records, Quit)
 Photos from the Camera tool are saved in userdata/SnapShots/<mechanic>/.
 Car Editor (sign-in screen): your own cars are kept in userdata/custom/; cars to import (SpecEd .spec + .3ds,
 .3ds, .gltf / .glb, .obj) go in userdata/import/.
