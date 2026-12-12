@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+# Achievement badges (Enhanced): round medals in the game's dialog colours, a rim by tier (bronze, silver, gold,
+# Legend) and a dark mark in the middle. Writes gfx/badges/<id>.png (40x40, earned), <id>_off.png (grey, not yet
+# earned), secret.png (??? for secret ones), and 4x copies under hd/ for the upscaled art.
+# Usage: python3 tools/make_badges.py <out dir>
+import os, sys
+from PIL import Image, ImageDraw, ImageFont
+S = 16; W = 40
+BOLD = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+COND = BOLD
+root = sys.argv[1]
+out = os.path.join(root, 'gfx', 'badges'); hd = os.path.join(root, 'hd', 'gfx', 'badges')
+os.makedirs(out, exist_ok=True); os.makedirs(hd, exist_ok=True)
+INK = (40, 30, 10)
+RIMS = [((176, 106, 42), (226, 160, 92)), ((150, 150, 160), (226, 226, 234)), ((214, 160, 24), (255, 226, 110)),
+        ((178, 34, 20), (255, 196, 60))]
+# id: mark (text, or a drawing name), tier. Order and ids match src/achievements.cpp.
+BADGES = [
+    ('first_wrench', 'wrench', 0), ('open_for_business', '10', 0), ('regulars', '50', 1), ('lifer', '250', 2),
+    ('grease_monkey', '⚙', 1), ('bolt_counter', 'bolt', 2), ('say_cheese', 'camera', 0), ('photo_wall', 'photos', 1),
+    ('handy_now', '★', 0), ('expert_hands', '★★', 1), ('mekada', '♛', 2), ('chapter_one', 'I', 1),
+    ('back_for_more', 'II', 0), ('barn_red', 'barn', 1), ('picketts_favourite', '♥', 1), ('pit_crew_legend', '⚑', 2),
+    ('santas_helper', '❄', 1), ('every_last_job', '✔', 2), ('first_flip', '⇅', 0), ('five_figures', '10K', 0),
+    ('six_figures', '100K', 2), ('big_spender', '$', 1), ('top_dollar', '♦', 1), ('auction_hawk', 'gavel', 1),
+    ('bargain_hunter', '½', 0), ('full_lot', '12', 2), ('collector', '5', 1), ('one_of_each', '14', 2),
+    ('junkyard_dog', '⚒', 1), ('barn_find', '♻', 1), ('like_new', '✦', 1), ('ground_up', '▲', 2),
+    ('hoarder', '▦', 1), ('fresh_coat', 'drop', 0), ('two_tone', '◐', 0), ('finishing_school', '✺', 1),
+    ('rainbow', 'rainbow', 1), ('rare_colours', '◆', 2), ('sticker_book', '✿', 1), ('rat_rod', '☠', 0),
+    ('special_guest', '☆', 0), ('all_the_specials', '✪', 2), ('above_and_beyond', '✓', 0), ('clean_sheet', '✓10', 2),
+    ('ahead_of_schedule', '»', 1), ('reward_car', 'key', 0), ('lucky_break', '☘', 1), ('designer', '✎', 0),
+    ('model_maker', '✂', 1), ('road_test', '⚐', 1), ('new_kid', '☺', 0), ('read_the_manual', '⚠', 0),
+    ('night_owl', '☾', 0), ('doom_driver', '☢', 1), ('open_wheel', '◎', 1), ('legend', '♛', 3),
+]
+
+def k(v): return v * S * W / 100.0  # 100-unit box -> canvas pixels
+
+def medal(rim, disc, ink):
+    im = Image.new('RGBA', (W * S, W * S), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    def circ(r, fill): d.ellipse([k(50 - r), k(50 - r), k(50 + r), k(50 + r)], fill=fill)
+    circ(49, INK)
+    dark, light = rim
+    for i in range(24):  # rim shading: light top-left to dark bottom-right
+        t = i / 23; c = tuple(int(light[j] * (1 - t) + dark[j] * t) for j in range(3))
+        r = 46 - i * 0.12; off = (t - 0.5) * 3
+        d.ellipse([k(50 - r + off), k(50 - r + off), k(50 + r + off), k(50 + r + off)], fill=c)
+    circ(38, INK)
+    dd, dl = disc
+    for i in range(16):
+        t = i / 15; c = tuple(int(dl[j] * (1 - t) + dd[j] * t) for j in range(3)); r = 36.5 - i * 0.9
+        d.ellipse([k(50 - r - 2 + t * 2), k(50 - r - 2 + t * 2), k(50 + r - 2 + t * 2), k(50 + r - 2 + t * 2)], fill=c)
+    return im, d
+
+def text_mark(d, s, ink):
+    size = {1: 46, 2: 34, 3: 26}.get(len(s), 21)
+    f = ImageFont.truetype(COND if len(s) > 2 else BOLD, int(k(size)))
+    bb = d.textbbox((0, 0), s, font=f)
+    x = (W * S - (bb[2] - bb[0])) / 2 - bb[0]; y = (W * S - (bb[3] - bb[1])) / 2 - bb[1]
+    d.text((x, y), s, font=f, fill=ink)
+
+def draw_mark(d, m, ink):
+    P = lambda pts: [(k(x), k(y)) for x, y in pts]
+    if m == 'wrench':
+        d.line(P([(34, 66), (62, 38)]), fill=ink, width=int(k(9)))
+        d.ellipse([k(55), k(25), k(75), k(45)], fill=ink); d.polygon(P([(62, 26), (70, 34), (78, 26), (70, 22)]), fill=(0, 0, 0, 0))
+        d.ellipse([k(27), k(59), k(39), k(71)], fill=ink)
+    elif m == 'bolt':
+        d.polygon(P([(50, 26), (70, 38), (70, 62), (50, 74), (30, 62), (30, 38)]), fill=ink)
+        d.ellipse([k(42), k(42), k(58), k(58)], fill=(0, 0, 0, 0))
+    elif m == 'camera':
+        d.rounded_rectangle([k(28), k(38), k(72), k(68)], radius=k(4), fill=ink); d.rectangle([k(40), k(32), k(56), k(40)], fill=ink)
+        return 'lens'
+    elif m == 'photos':
+        d.rectangle([k(34), k(30), k(70), k(58)], outline=ink, width=int(k(5)))
+        d.rectangle([k(28), k(40), k(64), k(70)], fill=ink)
+    elif m == 'barn':
+        d.polygon(P([(28, 46), (50, 28), (72, 46), (72, 72), (28, 72)]), fill=ink)
+        d.rectangle([k(42), k(52), k(58), k(72)], fill=(0, 0, 0, 0))
+    elif m == 'gavel':
+        d.line(P([(32, 68), (56, 44)]), fill=ink, width=int(k(7)))
+        d.polygon(P([(48, 28), (70, 50), (62, 58), (40, 36)]), fill=ink); d.rectangle([k(28), k(70), k(56), k(75)], fill=ink)
+    elif m == 'drop':
+        d.polygon(P([(50, 24), (66, 52), (34, 52)]), fill=ink); d.ellipse([k(33), k(40), k(67), k(74)], fill=ink)
+    elif m == 'rainbow':
+        for r, w in ((24, 5), (16, 5), (8, 5)):
+            d.arc([k(50 - r), k(58 - r), k(50 + r), k(58 + r)], 180, 360, fill=ink, width=int(k(w)))
+    elif m == 'key':
+        d.ellipse([k(26), k(36), k(48), k(58)], fill=ink); d.ellipse([k(32), k(42), k(42), k(52)], fill=(0, 0, 0, 0))
+        d.rectangle([k(46), k(44), k(74), k(50)], fill=ink); d.rectangle([k(64), k(50), k(68), k(58)], fill=ink)
+        d.rectangle([k(70), k(50), k(74), k(56)], fill=ink)
+    else:
+        text_mark(d, m, ink)
+
+def make(mark, tier, earned):
+    if earned:
+        im, d = medal(RIMS[tier], ((214, 150, 30), (246, 196, 64)), INK); ink = INK
+    else:
+        im, d = medal(((96, 96, 96), (150, 150, 150)), ((112, 108, 100), (140, 136, 128)), INK); ink = (70, 66, 60)
+    # marks are drawn on their own layer, so cut-outs (bolt hole, barn door) show the disc beneath
+    layer = Image.new('RGBA', im.size, (0, 0, 0, 0)); ld = ImageDraw.Draw(layer)
+    extra = draw_mark(ld, mark, ink + (255,))
+    if extra == 'lens':
+        ld.ellipse([k(39), k(42), k(61), k(64)], fill=(0, 0, 0, 0)); ld.ellipse([k(44), k(47), k(56), k(59)], fill=ink + (255,))
+    im.alpha_composite(layer)
+    return im
+
+def save(im, name):
+    im.resize((W, W), Image.LANCZOS).save(f'{out}/{name}.png')
+    im.resize((W * 4, W * 4), Image.LANCZOS).save(f'{hd}/{name}.png')
+
+for bid, mark, tier in BADGES:
+    save(make(mark, tier, True), bid)
+    save(make(mark, tier, False), bid + '_off')
+save(make('?', 0, False), 'secret')
+print(f'{len(BADGES)} badges')

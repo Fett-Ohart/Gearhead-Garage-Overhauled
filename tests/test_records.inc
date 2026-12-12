@@ -88,7 +88,7 @@ TEST(records_page_in_esc_menu) {
     CHECK(click("records") == "changes" && m.page() == gh::GameMenu::Page::records && m.records_tab() == 0);
     CHECK(m.frame().w == 520 && m.frame().x >= 0);
     CHECK(!has("photo0"));  // Stats first
-    CHECK(click("tab1") == "scroll" && m.records_tab() == 1);
+    CHECK(click("tab2") == "scroll" && m.records_tab() == 2);
     CHECK(has("photo0") && has("photo5") && !has("photo6"));  // six a page
     CHECK(click("next") == "scroll" && has("photo6") && has("photo7") && !has("photo0"));
     CHECK(click("next") == "scroll" && has("photo0"));  // wraps round
@@ -103,8 +103,9 @@ TEST(records_page_in_esc_menu) {
     CHECK(m.key(SDLK_ESCAPE, s) == "back" && m.page() == gh::GameMenu::Page::menu);
     // fewer photos after a load: the page and the big photo stay in range
     m.open_records(gh::GameMenu::Look::game);
-    CHECK(m.records_tab() == 1);  // the tab last looked at
+    CHECK(m.records_tab() == 2);  // the tab last looked at
     CHECK(m.key(SDLK_TAB, s) == "scroll" && m.records_tab() == 0 && m.key(SDLK_TAB, s) == "scroll" && m.records_tab() == 1);
+    CHECK(m.key(SDLK_TAB, s) == "scroll" && m.records_tab() == 2);
     m.key(SDLK_RIGHT, s);  // page 2 of 2
     r.photos.resize(2);
     m.set_records(r, true);

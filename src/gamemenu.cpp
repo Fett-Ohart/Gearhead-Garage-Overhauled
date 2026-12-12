@@ -153,8 +153,12 @@ std::vector<GameMenu::Spot> GameMenu::spots() const {
             y += bh + gap;
         }
     } else if (page_ == Page::records) {
-        for (int t = 0; t < 2; ++t) out.push_back({"tab" + std::to_string(t), {f.x + 40 + float(t) * 104, f.y + 36, 100, 20}});
-        if (rtab_ == 1) {
+        for (int t = 0; t < kRecordTabs; ++t) out.push_back({"tab" + std::to_string(t), {f.x + 30 + float(t) * 124, f.y + 36, 120, 20}});
+        if (rtab_ == kBadgesTab) {
+            out.push_back({"bprev", {f.x + f.w / 2 - 110, f.y + 350, 22, 20}});
+            out.push_back({"bnext", {f.x + f.w / 2 + 88, f.y + 350, 22, 20}});
+        }
+        if (rtab_ == kPhotosTab) {
             const int n = int(records_.photos.size());
             if (photo_big_ >= 0) {
                 out.push_back({"big", {std::round(f.x + (f.w - 400) / 2), f.y + 66, 400, 300}});
@@ -308,7 +312,10 @@ std::string GameMenu::choose(const std::string& id, Settings& s) {
             close();
             return "back";
         }
-        if (id.rfind("tab", 0) == 0) { rtab_ = std::clamp(std::atoi(id.c_str() + 3), 0, 1); photo_big_ = -1; return "scroll"; }
+        if (id.rfind("tab", 0) == 0) { rtab_ = std::clamp(std::atoi(id.c_str() + 3), 0, kRecordTabs - 1); photo_big_ = -1; return "scroll"; }
+        const int bpages = std::max(1, (int(records_.badges.size()) + kBadgesPerPage - 1) / kBadgesPerPage);
+        if (id == "bprev") { badge_page_ = (badge_page_ + bpages - 1) % bpages; return "scroll"; }
+        if (id == "bnext") { badge_page_ = (badge_page_ + 1) % bpages; return "scroll"; }
         if (id == "prev") { photo_page_ = (photo_page_ + pages - 1) % pages; return "scroll"; }
         if (id == "next") { photo_page_ = (photo_page_ + 1) % pages; return "scroll"; }
         if (id == "big") { photo_big_ = -1; return "scroll"; }
@@ -407,8 +414,13 @@ std::string GameMenu::key(SDL_Keycode k, Settings& s) {
     if (page_ == Page::records) {
         const int n = int(records_.photos.size());
         if (k == SDLK_ESCAPE || k == SDLK_RETURN || k == SDLK_KP_ENTER) return choose("ok", s);
-        if (k == SDLK_TAB) return choose(rtab_ == 0 ? "tab1" : "tab0", s);
-        if (rtab_ != 1) return {};
+        if (k == SDLK_TAB) return choose("tab" + std::to_string((rtab_ + 1) % kRecordTabs), s);
+        if (rtab_ == kBadgesTab) {
+            if (k == SDLK_LEFT || k == SDLK_PAGEUP) return choose("bprev", s);
+            if (k == SDLK_RIGHT || k == SDLK_PAGEDOWN) return choose("bnext", s);
+            return {};
+        }
+        if (rtab_ != kPhotosTab) return {};
         if (photo_big_ >= 0 && (k == SDLK_LEFT || k == SDLK_RIGHT) && n > 0) {  // step through the photos
             photo_big_ = (photo_big_ + (k == SDLK_RIGHT ? 1 : n - 1)) % n;
             photo_page_ = photo_big_ / kPhotosPerPage;
@@ -470,7 +482,12 @@ std::string GameMenu::key(SDL_Keycode k, Settings& s) {
 }
 
 void GameMenu::wheel(float dy) {
-    if (page_ == Page::records && rtab_ == 1 && photo_big_ < 0 && dy != 0) {
+    if (page_ == Page::records && rtab_ == kBadgesTab && dy != 0) {
+        Settings unused;
+        choose(dy > 0 ? "bprev" : "bnext", unused);
+        return;
+    }
+    if (page_ == Page::records && rtab_ == kPhotosTab && photo_big_ < 0 && dy != 0) {
         Settings unused;
         choose(dy > 0 ? "prev" : "next", unused);
         return;
@@ -587,7 +604,7 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
     }
     if (page_ == Page::records) {
         const auto sp = spots();
-        static const char* kTabs[] = {"Stats", "Photos"};
+        static const char* kTabs[] = {"Stats", "Achievements", "Photos"};
         for (const auto& b : sp) {  // bookmarks: the chosen one filled in
             if (b.id.rfind("tab", 0) != 0) continue;
             const int t = std::atoi(b.id.c_str() + 3);
@@ -597,7 +614,36 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
                       std::round(b.rect.y + (b.rect.h - float(body.height())) / 2));
         }
         d.fill_rect({f.x + 18, f.y + 56, f.w - 36, 1}, ink);
-        if (rtab_ == 0) {  // two columns of label ... value
+        if (rtab_ == kBadgesTab) {  // ten a page: the medal, its name, its goal (or ???), the date earned
+            const auto& bl = records_.badges;
+            int got = 0;
+            for (const auto& b : bl) got += b.earned ? 1 : 0;
+            const std::string count = std::to_string(got) + " of " + std::to_string(bl.size());
+            body.draw(d, count, std::round(f.x + f.w - 22 - float(body.width(count))), f.y + 40);
+            const float colw = (f.w - 60) / 2;
+            for (int i = 0; i < kBadgesPerPage; ++i) {
+                const size_t at = size_t(badge_page_ * kBadgesPerPage + i);
+                if (at >= bl.size()) break;
+                const auto& b = bl[at];
+                const float x = f.x + 22 + (i % 2) * (colw + 16), y = f.y + 64 + float(i / 2) * 70;
+                d.draw(b.image, x, y + 6, true);
+                const float tx = x + 46, tw = colw - 46, lh = float(body.height()) + 1;
+                body.draw(d, body.fit(b.name, int(tw)), tx, y + 2);
+                float ly = y + 2 + lh;
+                int lines = 0;
+                for (const auto& l : Fonts::wrap(body, b.goal, int(tw))) {
+                    if (++lines > (b.earned ? 2 : 3)) break;
+                    body.draw(d, l, tx, ly);
+                    ly += lh;
+                }
+                if (b.earned) body.draw(d, body.fit("Earned " + b.date, int(tw)), tx, ly);  // right under its goal
+            }
+            for (const auto& b : sp)
+                if (b.id == "bprev" || b.id == "bnext") arrow(b.rect.x + 11, b.rect.y + 10, b.id == "bprev" ? -1 : 1, pressed_ == b.id);
+            const int bpages = std::max(1, (int(bl.size()) + kBadgesPerPage - 1) / kBadgesPerPage);
+            const std::string pg = "Page " + std::to_string(badge_page_ + 1) + " of " + std::to_string(bpages);
+            body.draw(d, pg, std::round(f.x + (f.w - float(body.width(pg))) / 2), f.y + 353);
+        } else if (rtab_ == kStatsTab) {  // two columns of label ... value
             const auto& st = records_.stats;
             const size_t half = (st.size() + 1) / 2;
             const float colw = (f.w - 60) / 2;

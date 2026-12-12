@@ -47,6 +47,11 @@ public:
     struct Records {
         std::vector<std::pair<std::string, std::string>> stats;
         std::vector<std::string> photos;  // full paths, oldest first
+        struct BadgeRow {
+            std::string name, goal, date, image;  // image: pack path; secret ones not earned show ??? and no goal
+            bool earned = false;
+        };
+        std::vector<BadgeRow> badges;
     };
     void set_records(Records r, bool on) {
         records_ = std::move(r);
@@ -54,11 +59,14 @@ public:
         const int pages = (int(records_.photos.size()) + kPhotosPerPage - 1) / kPhotosPerPage;
         if (photo_page_ >= pages) photo_page_ = pages > 0 ? pages - 1 : 0;
         if (photo_big_ >= int(records_.photos.size())) photo_big_ = -1;
+        const int bpages = (int(records_.badges.size()) + kBadgesPerPage - 1) / kBadgesPerPage;
+        if (badge_page_ >= bpages) badge_page_ = bpages > 0 ? bpages - 1 : 0;
     }
     void open_records(Look l);  // straight to the Records page (its key)
     int records_tab() const { return rtab_; }
     int photo_shown() const { return photo_big_; }
-    static constexpr int kPhotosPerPage = 6;
+    static constexpr int kPhotosPerPage = 6, kBadgesPerPage = 8;
+    enum RecordsTab { kStatsTab, kBadgesTab, kPhotosTab, kRecordTabs };
 
     // Saves page results: "save:<id>", "load:<id>" (the caller does it, then calls set_saves again).
     // Input in 640x480 coordinates. Each returns what happened: "" nothing; "resume", "quit"; "settings"
@@ -89,7 +97,8 @@ private:
     std::vector<SaveInfo> saves_;
     Records records_;
     bool records_on_ = false;
-    int rtab_ = 0;            // Records: 0 Stats, 1 Photos
+    int rtab_ = 0;            // Records: RecordsTab
+    int badge_page_ = 0;      // Achievements: the page shown
     int photo_page_ = 0, photo_big_ = -1;  // Photos: the page shown, the photo shown large (-1 none)
     std::vector<std::string> menu_ids() const;  // the Esc menu's buttons, top to bottom
     std::string confirm_;        // Saves page: the button asking "Sure?" (a load, or a save over a used slot)

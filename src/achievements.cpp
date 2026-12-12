@@ -1,0 +1,245 @@
+#include "achievements.h"
+
+#include <algorithm>
+#include <cctype>
+
+#include "autocar.h"
+#include "career.h"
+#include "jobs.h"
+#include "mechanic.h"
+#include "records.h"
+
+namespace gh {
+
+const std::vector<Badge>& badges() {
+    static const std::vector<Badge> b = {
+        {"first_wrench", "First Wrench", "Finish your first job", false, 0},
+        {"open_for_business", "Open for Business", "Finish 10 jobs", false, 0},
+        {"regulars", "Regulars", "Finish 50 jobs", false, 1},
+        {"lifer", "Lifer", "Finish 250 jobs", false, 2},
+        {"grease_monkey", "Grease Monkey", "Bolt on 1,000 parts", false, 1},
+        {"bolt_counter", "Bolt Counter", "Turn 10,000 bolts with the Air Ratchet", false, 2},
+        {"say_cheese", "Say Cheese", "Take your first Camera photo", false, 0},
+        {"photo_wall", "Photo Wall", "Take 50 Camera photos", false, 1},
+        {"handy_now", "Handy Now", "Reach Handy", false, 0},
+        {"expert_hands", "Expert Hands", "Reach Expert", false, 1},
+        {"mekada", "Mekada", "Reach Mekada", false, 2},
+        {"chapter_one", "Chapter One", "Finish the original story", false, 1},
+        {"back_for_more", "Back for More", "Open Chapter 2", false, 0},
+        {"barn_red", "Barn Red", "Finish Old Hanks barn job", false, 1},
+        {"picketts_favourite", "Picketts Favourite", "Finish all of Mrs. Picketts jobs", false, 1},
+        {"pit_crew_legend", "Pit Crew Legend", "Earn the Pit Crew Legend title", false, 2},
+        {"santas_helper", "Santas Helper", "Finish the Santa job in December", false, 1},
+        {"every_last_job", "Every Last Job", "Finish all 33 Chapter 2 jobs", false, 2},
+        {"first_flip", "First Flip", "Sell a car for more than you paid for it and its parts", false, 0},
+        {"five_figures", "Five Figures", "Have $10,000 in cash", false, 0},
+        {"six_figures", "Six Figures", "Have $100,000 in cash", false, 2},
+        {"big_spender", "Big Spender", "Spend $10,000 on parts", false, 1},
+        {"top_dollar", "Top Dollar", "Sell one car for $10,000 or more", false, 1},
+        {"auction_hawk", "Auction Hawk", "Win 10 auctions", false, 1},
+        {"bargain_hunter", "Bargain Hunter", "Win an auction for under $500", false, 0},
+        {"full_lot", "Full Lot", "Fill all 12 car lot places", false, 2},
+        {"collector", "Collector", "Own 5 cars at once", false, 1},
+        {"one_of_each", "One of Each", "Own each of the 14 official cars at some point", false, 2},
+        {"junkyard_dog", "Junkyard Dog", "Buy 50 parts at the junkyard", false, 1},
+        {"barn_find", "Barn Find", "Buy a rusty car and sell it repainted", false, 1},
+        {"like_new", "Like New", "Get any car to 100% on every part", false, 1},
+        {"ground_up", "Ground Up", "Fit every part of a car yourself, starting from a bare frame", false, 2},
+        {"hoarder", "Hoarder", "Hold 200 parts in the Parts Bin", false, 1},
+        {"fresh_coat", "Fresh Coat", "Do your first full repaint", false, 0},
+        {"two_tone", "Two-Tone", "Paint a two-tone car", false, 0},
+        {"finishing_school", "Finishing School", "Use Metallic, Pearl and Matte", false, 1},
+        {"rainbow", "Rainbow", "Use 20 different colours", false, 1},
+        {"rare_colours", "Rare Colours", "Unlock all 6 story colours", false, 2},
+        {"sticker_book", "Sticker Book", "Put 25 different decals on cars", false, 1},
+        {"rat_rod", "Rat Rod", "Finish a rat rod job with Rusty paint", false, 0},
+        {"special_guest", "Special Guest", "Serve a special customer", false, 0},
+        {"all_the_specials", "All the Specials", "Serve all 5 special customers", false, 2},
+        {"above_and_beyond", "Above and Beyond", "Finish a job with every extra done", false, 0},
+        {"clean_sheet", "Clean Sheet", "Finish 10 jobs in a row with every extra done", false, 2},
+        {"ahead_of_schedule", "Ahead of Schedule", "Finish a deadline job in half the time", false, 1},
+        {"reward_car", "Reward Car", "Get a reward car", false, 0},
+        {"lucky_break", "Lucky Break", "Get two reward cars in one career", false, 1},
+        {"designer", "Designer", "Save your own car in the Car Editor", false, 0},
+        {"model_maker", "Model Maker", "Make a car in the Model Creator", false, 1},
+        {"road_test", "Road Test", "See your own car in a job or at auction", false, 1},
+        {"new_kid", "New Kid", "Meet the new teen customer", true, 0},
+        {"read_the_manual", "Read the Manual", "Get 25 Assembly Error boxes", true, 0},
+        {"night_owl", "Night Owl", "Play past 2 AM on your clock", true, 0},
+        {"doom_driver", "Doom Driver", "Finish a job on the Doom Buggy", true, 1},
+        {"open_wheel", "Open Wheel", "Finish a job on the Indycar", true, 1},
+        {"legend", "Legend", "Finish Chapter 2, reach Mekada, take a car bought as Junk to 100% on every part, and earn badges 1-50",
+         true, 3},
+    };
+    return b;
+}
+
+namespace {
+const char* kStoryPaints[] = {"ranger_green", "candy_apple_red", "primer_grey", "barn_red", "harvest_gold", "pit_crew_orange"};
+int with_prefix(const Mechanic& m, const std::string& prefix) {
+    int n = 0;
+    for (auto it = m.stats.lower_bound(prefix); it != m.stats.end() && it->first.compare(0, prefix.size(), prefix) == 0; ++it) ++n;
+    return n;
+}
+bool all_done(const Mechanic& m, int first, int last) {
+    for (int i = first; i <= last; ++i)
+        if (!m.job_done(i)) return false;
+    return true;
+}
+bool has(const std::vector<std::string>& v, const std::string& s) { return std::find(v.begin(), v.end(), s) != v.end(); }
+std::string num(int n) { return std::to_string(n); }
+
+bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
+    const double jobs = m.completed_job_count() + m.random_done;
+    const double photos = std::max(stat(m, "photos"), double(f.photos));
+    if (id == "first_wrench") return jobs >= 1;
+    if (id == "open_for_business") return jobs >= 10;
+    if (id == "regulars") return jobs >= 50;
+    if (id == "lifer") return jobs >= 250;
+    if (id == "grease_monkey") return stat(m, "parts_on") >= 1000;
+    if (id == "bolt_counter") return stat(m, "bolts") >= 10000;
+    if (id == "say_cheese") return photos >= 1;
+    if (id == "photo_wall") return photos >= 50;
+    if (id == "handy_now") return m.skill >= 2;
+    if (id == "expert_hands") return m.skill >= 3;
+    if (id == "mekada") return m.skill >= 4;
+    if (id == "chapter_one") return f.jobs && !f.jobs->empty() && m.completed_job_count() > 0 && chapter1_done(m, *f.jobs);
+    if (id == "back_for_more") return m.chapter2_opened || m.job_done(kChapter2First);
+    if (id == "barn_red") return m.job_done(120);
+    if (id == "picketts_favourite") return m.job_done(101) && m.job_done(103) && m.job_done(105) && m.job_done(107) && m.job_done(109);
+    if (id == "pit_crew_legend") return has(m.titles, "Pit Crew Legend") || m.job_done(kFinaleJob);
+    if (id == "santas_helper") return m.job_done(kDecemberLast);
+    if (id == "every_last_job") return all_done(m, kChapter2First, kDecemberLast);
+    if (id == "first_flip") return stat(m, "flips") >= 1;
+    if (id == "five_figures") return m.cash >= 10000.0f;
+    if (id == "six_figures") return m.cash >= 100000.0f;
+    if (id == "big_spender") return stat(m, "spent_parts") >= 10000;
+    if (id == "top_dollar") return stat(m, "best_sale") >= 10000;
+    if (id == "auction_hawk") return stat(m, "cars_bought") >= 10;
+    if (id == "bargain_hunter") return stat(m, "cheap_wins") >= 1;
+    if (id == "full_lot") return m.own_car_count() >= Mechanic::kLotSize;
+    if (id == "collector") return m.own_car_count() >= 5;
+    if (id == "one_of_each") {
+        if (f.official_cars.empty()) return false;
+        for (int c : f.official_cars)
+            if (stat(m, "car:" + num(c)) < 1) return false;
+        return true;
+    }
+    if (id == "junkyard_dog") return stat(m, "yard_parts") >= 50;
+    if (id == "barn_find") return stat(m, "barn_finds") >= 1;
+    if (id == "like_new") return stat(m, "like_new") >= 1;
+    if (id == "ground_up") return stat(m, "ground_up") >= 1;
+    if (id == "hoarder") return stat(m, "bin_most") >= 200;
+    if (id == "fresh_coat") return stat(m, "repaints") >= 1;
+    if (id == "two_tone") return stat(m, "two_tone") >= 1;
+    if (id == "finishing_school") return stat(m, "finish:1") >= 1 && stat(m, "finish:2") >= 1 && stat(m, "finish:3") >= 1;
+    if (id == "rainbow") return with_prefix(m, "colour:") >= 20;
+    if (id == "rare_colours") {
+        for (const char* p : kStoryPaints) if (!has(m.paints, p)) return false;
+        return true;
+    }
+    if (id == "sticker_book") return with_prefix(m, "decal:") >= 25;
+    if (id == "rat_rod") return stat(m, "rat_rods") >= 1;
+    if (id == "special_guest") { for (int i = 140; i <= 144; ++i) if (m.job_done(i)) return true; return false; }
+    if (id == "all_the_specials") return all_done(m, 140, 144);
+    if (id == "above_and_beyond") return stat(m, "extras_jobs") >= 1;
+    if (id == "clean_sheet") return stat(m, "extras_streak_best") >= 10;
+    if (id == "ahead_of_schedule") return stat(m, "half_time") >= 1;
+    if (id == "reward_car") return m.reward_cars >= 1;
+    if (id == "lucky_break") return m.reward_cars >= 2;
+    if (id == "designer") return f.made_custom;
+    if (id == "model_maker") return f.made_model;
+    if (id == "road_test") return stat(m, "road_test") >= 1;
+    if (id == "new_kid") return stat(m, "new_kid") >= 1;
+    if (id == "read_the_manual") return stat(m, "assembly_errors") >= 25;
+    if (id == "night_owl") return stat(m, "night_owl") >= 1;
+    if (id == "doom_driver") return stat(m, "job_car:dbuggy") >= 1;
+    if (id == "open_wheel") return stat(m, "job_car:indycar") >= 1;
+    if (id == "legend") {
+        if (!all_done(m, kChapter2First, kActs.back().last) || m.skill < 4 || stat(m, "junk_restored") < 1) return false;
+        for (int i = 0; i < kLegendNeeds; ++i)
+            if (!badge_earned(m, badges()[size_t(i)].id)) return false;
+        return true;
+    }
+    return false;
+}
+}  // namespace
+
+bool badge_earned(const Mechanic& m, const std::string& id) { return m.dates.count("badge:" + id) > 0; }
+
+std::string badge_date(const Mechanic& m, const std::string& id) {
+    auto it = m.dates.find("badge:" + id);
+    return it == m.dates.end() ? std::string() : it->second;
+}
+
+int badges_earned(const Mechanic& m) {
+    int n = 0;
+    for (const auto& b : badges()) n += badge_earned(m, b.id) ? 1 : 0;
+    return n;
+}
+
+std::vector<int> award_badges(Mechanic& m, const BadgeFacts& f, const std::string& date) {
+    // the cars owned now count toward One of Each; the fullest Parts Bin seen toward Hoarder is kept by the caller
+    for (const auto& c : m.cars)
+        if (!c.job_car && c.car_id >= 0) m.stats["car:" + num(c.car_id)] = 1;
+    std::vector<int> out;
+    const auto& list = badges();
+    for (size_t i = 0; i < list.size(); ++i) {  // in order, so Legend sees badges earned this same check
+        if (badge_earned(m, list[i].id) || !goal_met(list[i].id, m, f)) continue;
+        m.dates["badge:" + std::string(list[i].id)] = date.empty() ? "Today" : date;
+        out.push_back(int(i));
+    }
+    return out;
+}
+
+void note_workshop_car(Mechanic& m, const OwnedCar& c, const Auto& car) {
+    const std::string n = num(c.career_num);
+    if (car.fitted().size() <= 1) {  // the frame alone (or nothing)
+        m.stats["bare:" + n] = 1;
+        return;
+    }
+    if (!car_complete(car, 0)) return;
+    if (m.stats.count("bare:" + n)) m.stats["ground_up"] = 1;
+    for (const auto& p : car.fitted())
+        if (p.condition < 3) return;
+    m.stats["like_new"] = 1;
+    if (m.stats.count("rusty:" + n)) m.stats["junk_restored"] = 1;
+}
+
+void note_job_paid(Mechanic& m, const Job& j, const Auto* car, int seconds_on_job, const std::string& car_folder) {
+    std::string folder = car_folder;
+    for (char& ch : folder) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+    if (!folder.empty()) m.stats["job_car:" + folder] += 1;
+    if (j.extras.empty() || !car) return;
+    bool all = extras_done(j, *car, m), rusty = false;
+    for (const auto& e : j.extras) {
+        if (e.kind == Job::Extra::deadline) {
+            if (seconds_on_job > e.minutes * 60) all = false;
+            else if (seconds_on_job * 2 <= e.minutes * 60) m.stats["half_time"] += 1;
+        }
+        if (e.kind == Job::Extra::rusty && extra_done(e, j, *car, m)) rusty = true;
+    }
+    if (rusty) m.stats["rat_rods"] += 1;
+    if (all) {
+        m.stats["extras_jobs"] += 1;
+        m.stats["extras_streak"] += 1;
+        best_stat(m, "extras_streak_best", m.stats["extras_streak"]);
+    } else {
+        m.stats["extras_streak"] = 0;
+    }
+}
+
+void note_car_bought(Mechanic& m, const OwnedCar& c, float price) {
+    m.stats["cars_bought"] += 1;
+    if (price < 500) m.stats["cheap_wins"] += 1;
+    if (c.worn >= 3) m.stats["rusty:" + num(c.career_num)] = 1;
+}
+
+void note_car_sold(Mechanic& m, const OwnedCar& c, float price) {
+    m.stats["cars_sold"] += 1;
+    best_stat(m, "best_sale", price);
+    if (price > c.purchase_cost + c.repair_cost) m.stats["flips"] += 1;
+    if (m.stats.count("rusty:" + num(c.career_num)) && c.worn < 3) m.stats["barn_finds"] += 1;
+}
+
+}  // namespace gh

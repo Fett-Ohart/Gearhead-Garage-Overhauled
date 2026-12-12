@@ -23,7 +23,7 @@ for row in range(8):   # Changes list lines, its scroll arrows
     menu_spots += [(250, 110 + 19 * row)]
 menu_spots += [(473, 110), (473, 243)]
 # Garage Records page: its bookmarks, photos, page arrows (and the Records menu button).
-menu_spots += [(150, 63), (254, 63), (150, 140), (320, 140), (490, 140), (320, 280), (220, 357), (420, 357), (320, 287)]
+menu_spots += [(150, 63), (274, 63), (398, 63), (150, 140), (320, 140), (490, 140), (320, 280), (220, 357), (420, 357), (320, 287)]
 for i in range(n):
     if menu and r.random() < 0.25:
         if r.random() < 0.3: c.append('key:' + r.choice(['Escape', 'Escape', 'Up', 'Down', 'Left', 'Right', 'Return', 'R', 'Tab']))

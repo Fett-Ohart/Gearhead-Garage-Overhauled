@@ -98,6 +98,8 @@ def main():
 
     step('extra decals')
     run('make_decals.py', out)
+    step('achievement badges')
+    run('make_badges.py', out)
     step('new customer faces')
     run('install_faces.py', out)
 

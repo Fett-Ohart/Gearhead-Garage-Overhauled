@@ -111,11 +111,11 @@ TEST(gamemenu_game_switch_and_changes_list) {
         CHECK(sp.rect.x >= f.x && sp.rect.y >= f.y && sp.rect.x + sp.rect.w <= f.x + f.w && sp.rect.y + sp.rect.h <= f.y + f.h);
     }
     CHECK(click(m, "line2", s) == "scroll");
-    for (int i = 0; i < 40; ++i) m.wheel(-1);  // scrolled to the end: the last line shows
+    for (int i = 0; i < 200; ++i) m.wheel(-1);  // scrolled to the end: the last line shows
     bool last_shown = false;
     for (const auto& sp : m.spots()) last_shown |= sp.id == "line" + std::to_string(gh::changes().size() - 1);
     CHECK(last_shown);
-    for (int i = 0; i < 40; ++i) m.key(SDLK_UP, s);  // the picked line pulls the list back to the top
+    for (int i = 0; i < 200; ++i) m.key(SDLK_UP, s);  // the picked line pulls the list back to the top
     CHECK(m.spots().front().id == "line0");
     CHECK(m.key(SDLK_ESCAPE, s) == "back" && m.page() == gh::GameMenu::Page::settings);
     // The list itself: names short enough, nothing the sign-in font can't draw, switched ones first.

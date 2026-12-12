@@ -44,6 +44,7 @@
 #include "keys.h"
 #include "saves.h"
 #include "records.h"
+#include "achievements.h"
 #include "paint.h"
 #include "painttex.h"
 #include "pick.h"
@@ -384,6 +385,7 @@ int main(int argc, char** argv) {
     bool car_is_workshop = false;  // the car loaded is the workshop car (not one in the lot or at the auction)
     auto mech = [&]() -> gh::Mechanic* { return mech_slot >= 0 && roster.at(mech_slot) ? &*roster.at(mech_slot) : nullptr; };
     // Copies the workshop car and parts bin back into the mechanic and writes the save.
+    std::function<void()> badge_hook;  // Enhanced achievements, checked after each save (set up further on)
     auto save_mech = [&]() {
         gh::Mechanic* m = mech();
         if (!m) return;
@@ -399,12 +401,55 @@ int main(int argc, char** argv) {
             for (const auto& f : shop.bin) bank.bin.push_back({f.id, c->car_id, f.condition, f.wiggle, true, 0});
         }
         if (!roster.save(*m)) SDL_Log("save: %s", roster.error().c_str());
+        if (badge_hook) badge_hook();
     };
     // Boxes waiting their turn behind the one showing.
     std::vector<gh::Dialog> later;
     auto show = [&](gh::Dialog d) {
         if (dlg.open()) later.push_back(std::move(d));
         else dlg = std::move(d);
+    };
+    // Achievements (Enhanced): what the save can't tell is gathered at sign-in (photos on disk, the player's own
+    // cars); each check adds the workshop car's state, then any badge newly earned gets a box (one box for many).
+    gh::BadgeFacts badge_facts;
+    badge_hook = [&]() {
+        gh::Mechanic* m = mech();
+        if (!m || !settings.updated()) return;
+        if (gh::OwnedCar* c = m->workshop_car(); c && car_is_workshop && car_state && car_def.id == c->car_id) {
+            gh::note_workshop_car(*m, *c, *car_state);
+            gh::best_stat(*m, "bin_most", double(shop.bin.size()));
+        }
+        {
+            std::time_t t = std::time(nullptr);
+            if (const std::tm* lt = std::localtime(&t); lt && lt->tm_hour >= 2 && lt->tm_hour < 5) m->stats["night_owl"] = 1;
+        }
+        badge_facts.jobs = &jobs;
+        const std::vector<int> got = gh::award_badges(*m, badge_facts, gh::date_today());
+        if (got.empty()) return;
+        if (!roster.save(*m)) SDL_Log("save: %s", roster.error().c_str());
+        const auto& list = gh::badges();
+        for (int i : got) SDL_Log("achievement: %s", list[size_t(i)].name);
+        std::vector<int> plain;
+        for (int i : got) {
+            if (std::string(list[size_t(i)].id) == "legend") {
+                show(gh::Dialog::message(gh::Dialog::Style::game, "* Legend *",
+                     "You've earned the Legend badge. There's nothing left this garage can teach you."));
+            } else {
+                plain.push_back(i);
+            }
+        }
+        if (plain.size() <= 2) {
+            for (int i : plain)
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Achievement!",
+                     std::string(list[size_t(i)].name) + "\n" + list[size_t(i)].goal + "."));
+        } else {
+            std::string names;
+            for (size_t k = 0; k < plain.size() && k < 6; ++k) names += std::string(k ? ", " : "") + list[size_t(plain[k])].name;
+            if (plain.size() > 6) names += " and " + std::to_string(plain.size() - 6) + " more";
+            show(gh::Dialog::message(gh::Dialog::Style::game, "Achievements!",
+                 "You've earned " + std::to_string(plain.size()) + " achievements: " + names + "."));
+        }
+        sounds.play("sound/Sound16/misc/gamego.wav");
     };
     // Each owned car's paint texture: mechanics/paint/<row>-<car number>.png (the customer's car: <row>-job.png).
     auto paint_path = [&](const gh::OwnedCar& c) {
@@ -419,6 +464,7 @@ int main(int argc, char** argv) {
     };
     auto save_mech_raw = [&]() {  // writes the save as it stands (no copying from the workshop)
         if (gh::Mechanic* m = mech(); m && !roster.save(*m)) SDL_Log("save: %s", roster.error().c_str());
+        if (badge_hook) badge_hook();
     };
     // Shows the skill-up message when the mechanic has just moved up a level.
     auto check_skill = [&]() {
@@ -489,6 +535,24 @@ int main(int argc, char** argv) {
         gh::Mechanic* m = mech();
         if (!m) { mech_slot = -1; return; }
         gh::first_date(*m, "since", gh::date_today());  // Garage Records start counting today
+        {   // achievements: what the save can't tell
+            namespace fs = std::filesystem;
+            badge_facts = {};
+            badge_facts.photos = gh::list_photos(gh::photo_dir(userdir, m->name)).size();
+            for (const auto& ci : car_infos) if (ci.id < 1000) badge_facts.official_cars.push_back(ci.id);
+            std::error_code ec;
+            const fs::path cars_dir = gh::u8path(custom_root) / "cars";
+            for (fs::directory_iterator it(cars_dir, ec), end; !ec && it != end; it.increment(ec))
+                if (fs::exists(it->path() / "car.json", ec)) badge_facts.made_custom = true;
+            const fs::path mdir = gh::u8path(userdir.empty() ? "." : userdir) / "models";
+            for (fs::directory_iterator it(mdir, ec), end; !ec && it != end; it.increment(ec)) {
+                if (it->path().extension() != ".json") continue;
+                std::ifstream in(it->path());
+                nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
+                if (j.is_object() && j.value("car", std::string()).size() && fs::exists(cars_dir / gh::u8path(j.value("car", std::string())) / "car.json", ec))
+                    badge_facts.made_model = true;
+            }
+        }
         random_job = m->job == gh::kRandomJobId ? gh::job_from_json(m->random_job) : std::nullopt;
         job_offer.reset();
         SDL_Log("mechanic: %s signed in (%s, %s)", m->name.c_str(), gh::skill_level(m->skill).name,
@@ -498,6 +562,7 @@ int main(int argc, char** argv) {
         set_scene(ui.current().scene);
         if (car_gpu) place_car();
         check_skill();
+        if (badge_hook) badge_hook();  // an old save earns what it already proves
     };
     auto sign_out = [&]() {
         save_mech();
@@ -922,6 +987,7 @@ int main(int argc, char** argv) {
             const int mode = shop.ratchet.mode;
             int r = b ? shop.ratchet_bolt(*car_state, b->bolt) : -1;
             if (r < 0) { sounds.play("sound/Sound16/air/air7.wav"); return; }
+            if (gh::Mechanic* m = mech()) gh::add_stat(*m, "bolts");
             sounds.play(mode == 1 ? "sound/Sound16/ratchet/ratchet24.wav" : "sound/Sound16/ratchet/ratchet23.wav");
             if (r == 1) {
                 if (mode == 1) sounds.play("sound/Sound16/rattle/rattle12.wav");  // off it comes (0x4602c2)
@@ -965,7 +1031,7 @@ int main(int argc, char** argv) {
                     ratchet_zoom();
                     SDL_Log("air ratchet: %s, %zu bolts", shop.status.c_str(), car_def.part(pd.id)->bolts.size());
                 } else if (!shop.error.empty()) {
-                    show(gh::Dialog::message(gh::Dialog::Style::game, "Assembly Error!", shop.error));
+                    { show(gh::Dialog::message(gh::Dialog::Style::game, "Assembly Error!", shop.error)); if (mech()) gh::add_stat(*mech(), "assembly_errors"); }
                 }
                 refresh_hidden();
                 SDL_Log("workshop: %s", shop.status.c_str());
@@ -1165,7 +1231,10 @@ int main(int argc, char** argv) {
         const gh::PartDef* d = car_def.part(std::atoi(purpose.c_str() + 4));
         if (!d || !spend(gh::Catalog::price(*d))) return;
         shop.bin.push_back({d->id, 3, true, SDL_randf() * 0.2f - 0.1f, 0});
-        if (gh::Mechanic* m = mech()) gh::add_stat(*m, "parts_bought");
+        if (gh::Mechanic* m = mech()) {
+            gh::add_stat(*m, "parts_bought");
+            gh::add_stat(*m, "spent_parts", int(gh::Catalog::price(*d)));
+        }
         shop.scroll(int(shop.bin.size()));
         sounds.play("sound/Sound16/misc/cashreg.wav");
         shop.status = "Bought " + d->name;
@@ -1199,7 +1268,10 @@ int main(int argc, char** argv) {
         for (int id : order_list) if (const gh::PartDef* d = car_def.part(id)) total += float(int(gh::Catalog::price(*d)));
         if (!spend(total)) return;
         for (int id : order_list) shop.bin.push_back({id, 3, true, SDL_randf() * 0.2f - 0.1f, 0});
-        if (gh::Mechanic* m = mech()) gh::add_stat(*m, "parts_bought", double(order_list.size()));
+        if (gh::Mechanic* m = mech()) {
+            gh::add_stat(*m, "parts_bought", double(order_list.size()));
+            gh::add_stat(*m, "spent_parts", int(total));
+        }
         shop.scroll(int(shop.bin.size()));
         sounds.play("sound/Sound16/misc/cashreg.wav");
         shop.status = "Bought " + std::to_string(order_list.size()) + " parts";
@@ -1346,6 +1418,11 @@ int main(int argc, char** argv) {
         const bool random = j->id == gh::kRandomJobId;
         if (j->id != gh::kRandomJobId) m->set_job_done(j->id);
         gh::count_job(*m, random, SDL_randf(), j->special);
+        if (settings.updated()) {  // achievements: extras, deadline, the car it was
+            const gh::CarInfo* ji = gh::find_car(car_infos, j->car_id);
+            gh::note_job_paid(*m, *j, car_is_workshop && car_state ? car_state.get() : nullptr, m->work_time - m->job_start_time,
+                              ji ? ji->folder : std::string());
+        }
         // Enhanced rewards: a story payoff's title and bonus (or a car instead of the bonus), or a random
         // customer short on cash offering a car instead of the fee.
         std::string reward_note;
@@ -1494,6 +1571,14 @@ int main(int argc, char** argv) {
                 gh::JobTuning tune;
                 if (settings.updated()) tune = {m->skill, true, true, true, true};
                 job_offer = gh::make_random_job(comment_book, def, [] { return SDL_randf(); }, tune);
+                if (job_offer && settings.updated()) {
+                    if (ci->id >= 1000) gh::add_stat(*m, "road_test");
+                    for (const auto& who : comment_book.customers) {  // one of our added customers (the teen)
+                        std::string sad = who.sad;
+                        for (char& ch : sad) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+                        if (who.added && !job_offer->images.empty() && job_offer->images[0] == "jobs/random/" + sad) gh::add_stat(*m, "new_kid");
+                    }
+                }
                 if (job_offer && settings.updated()) {
                     sale_refresh();  // customers only ask for stickers the catalog sells
                     gh::add_extras(*job_offer, def, decal_sale, m->skill, [] { return SDL_randf(); });
@@ -1662,6 +1747,8 @@ int main(int argc, char** argv) {
         yard.erase(yard.begin() + long(list[k]));
         shop.bin.push_back({op.id, op.condition, true, op.wiggle, 0});
         gh::add_stat(*mech(), "parts_bought");
+        gh::add_stat(*mech(), "yard_parts");
+        gh::add_stat(*mech(), "spent_parts", int(gh::yard_price(*d, op)));
         sounds.play("sound/Sound16/misc/cashreg.wav");
         save_mech();
         yard_show();
@@ -1818,6 +1905,7 @@ int main(int argc, char** argv) {
             auction_last_price = auction.price();
             auction_my_bid = 0;
             SDL_Log("auction: %s, worth about $%.0f", ci->folder.c_str(), double(auction.value()));
+            if (ci->id >= 1000) gh::add_stat(*m, "road_test");  // the player's own car on the block
             return;
         }
     };
@@ -1864,7 +1952,6 @@ int main(int argc, char** argv) {
             const int price = auction.price();
             m->cash -= float(price);
             gh::add_stat(*m, "spent", price);
-            gh::add_stat(*m, "cars_bought");
             gh::OwnedCar c;
             c.car_id = car_def.id;
             c.purchase_cost = float(price);
@@ -1875,6 +1962,7 @@ int main(int argc, char** argv) {
             c.in_workshop = m->workshop_car() == nullptr;
             for (const auto& f : car_state->fitted()) c.parts.push_back({f.id, c.car_id, f.condition, f.wiggle, f.bolted, f.bolts_out});
             m->cars.push_back(c);
+            gh::note_car_bought(*m, c, float(price));
             save_paint_for(c);
             save_mech_raw();
             sounds.play("sound/Sound16/misc/cashreg.wav");
@@ -1901,8 +1989,7 @@ int main(int argc, char** argv) {
         const float profit = price - c->repair_cost - c->purchase_cost;
         m->cash += price;
         gh::add_stat(*m, "earned", price);
-        gh::add_stat(*m, "cars_sold");
-        gh::best_stat(*m, "best_sale", price);
+        gh::note_car_sold(*m, *c, price);
         m->cars.erase(m->cars.begin() + (c - m->cars.data()));
         save_mech_raw();
         sounds.play("sound/Sound16/misc/cashreg.wav");
@@ -1987,7 +2074,7 @@ int main(int argc, char** argv) {
         if (!car_state || shop.ratchet_on()) return;
         auto r = shop.start_attach(*car_state, row);
         if (r == gh::Workshop::Start::refused) {
-            if (!shop.error.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, "Assembly Error!", shop.error));
+            if (!shop.error.empty()) { show(gh::Dialog::message(gh::Dialog::Style::game, "Assembly Error!", shop.error)); if (mech()) gh::add_stat(*mech(), "assembly_errors"); }
         } else {
             sounds.play("sound/Sound16/button/button2.wav");
             refresh_hidden();
@@ -2453,6 +2540,7 @@ int main(int argc, char** argv) {
                         d->recolor ? &tint : nullptr);
         paint_refresh();
         gh::use_decal(m->decals, decal_pick);
+        gh::add_stat(*m, "decal:" + std::to_string(decal_pick));
         if (m->job >= 0) {  // which part it went on, for decal extras
             int part = -1;
             for (const auto& pd : car_def.parts) if (pd.mesh == car.parts[size_t(hit)].node) { part = pd.id; break; }
@@ -2488,6 +2576,16 @@ int main(int argc, char** argv) {
         gh::GameMenu::Records r;
         r.photos = gh::list_photos(gh::photo_dir(userdir, m->name));
         r.stats = gh::stat_lines(*m, r.photos.size());
+        for (const auto& b : gh::badges()) {
+            gh::GameMenu::Records::BadgeRow row;
+            row.earned = gh::badge_earned(*m, b.id);
+            const bool hidden = b.secret && !row.earned;
+            row.name = hidden ? "???" : b.name;
+            row.goal = hidden ? std::string() : std::string(b.goal);
+            row.date = gh::badge_date(*m, b.id);
+            row.image = std::string("gfx/badges/") + (hidden ? "secret" : std::string(b.id) + (row.earned ? "" : "_off")) + ".png";
+            r.badges.push_back(std::move(row));
+        }
         menu.set_records(std::move(r), true);
     };
     // What the Esc menu or the settings panel did.
@@ -2754,6 +2852,7 @@ int main(int argc, char** argv) {
             for (int t = 0; t < 2 && settings.updated(); ++t)
                 if (in_rect(tone_rect(t), p) && car_state) {
                     const gh::Rgb c{car_paint[0], car_paint[1], car_paint[2]};
+                    if (gh::Mechanic* pm = mech()) { gh::add_stat(*pm, "two_tone"); gh::add_stat(*pm, "colour:" + std::to_string(car_paint_index)); }
                     if (t == 0) paint_tex.fill_band(car, c, 0.62f, 1.01f);   // above the waist line
                     else paint_tex.fill_band(car, c, -0.01f, 0.25f);        // the lower body
                     paint_refresh();
@@ -2777,6 +2876,7 @@ int main(int argc, char** argv) {
                     car_paint_index = i;
                     car_paint[0] = paint_colors[size_t(i)][0]; car_paint[1] = paint_colors[size_t(i)][1];
                     car_paint[2] = paint_colors[size_t(i)][2]; car_paint[3] = 1;
+                    if (gh::Mechanic* pm = mech()) gh::add_stat(*pm, "colour:" + std::to_string(i));
                     if (brush == 4) {  // the whole car at once (the earlier simple Body Paint)
                         if (gh::Mechanic* pm = mech()) pm->job_paint = i;  // paint jobs check this colour
                         if (settings.updated() && worn_amount(paint_finish) > 0) {
@@ -2790,6 +2890,10 @@ int main(int argc, char** argv) {
                             car_finish = paint_finish >= 4 ? paint_finish - 3 : 0;
                             car_worn = paint_finish <= 3 ? paint_finish : 0;
                             if (gh::Mechanic* pm = mech()) pm->job_worn = car_worn;
+                        }
+                        if (gh::Mechanic* pm = mech()) {
+                            gh::add_stat(*pm, "repaints");
+                            if (car_finish > 0) gh::add_stat(*pm, "finish:" + std::to_string(car_finish));
                         }
                         sounds.play("sound/Sound16/air/spray.wav");
                         save_paint();
@@ -3691,7 +3795,10 @@ int main(int argc, char** argv) {
                     std::error_code ec;
                     std::filesystem::create_directories(dir, ec);
                     std::string file = gh::free_snapshot_name(gh::u8str(dir), settings.updated() ? gh::kManyPhotos : 1000);
-                    if (pix && !file.empty() && SDL_SavePNG(pix, file.c_str())) SDL_Log("photo saved: %s", file.c_str());
+                    if (pix && !file.empty() && SDL_SavePNG(pix, file.c_str())) {
+                        SDL_Log("photo saved: %s", file.c_str());
+                        if (mech()) { gh::add_stat(*mech(), "photos"); ++badge_facts.photos; save_mech_raw(); }
+                    }
                     else SDL_Log("photo not saved: %s", SDL_GetError());
                     if (pix) SDL_DestroySurface(pix);
                 }

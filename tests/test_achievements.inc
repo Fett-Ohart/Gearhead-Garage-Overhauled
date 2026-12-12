@@ -1,0 +1,109 @@
+#include <set>
+#include "autocar.h"
+#include "jobs.h"
+#include "achievements.h"
+
+TEST(achievements_list_and_awards) {
+    const auto& list = gh::badges();
+    CHECK(list.size() == 56 && std::string(list.back().id) == "legend" && list.back().secret);
+    int secret = 0;
+    std::set<std::string> ids;
+    for (const auto& b : list) {
+        secret += b.secret ? 1 : 0;
+        ids.insert(b.id);
+        CHECK(std::string(b.name).find('\'') == std::string::npos);  // the fonts have no apostrophe
+    }
+    CHECK(secret == 6 && ids.size() == 56);  // 5 secret badges plus Legend
+    gh::Mechanic m;
+    gh::BadgeFacts f;
+    CHECK(gh::award_badges(m, f, "Dec 12 2026").empty());  // a new mechanic has earned nothing
+    m.random_done = 10;
+    m.cash = 12000;
+    m.skill = 2;
+    f.photos = 1;
+    auto got = gh::award_badges(m, f, "Dec 12 2026");
+    std::set<std::string> names;
+    for (int i : got) names.insert(list[size_t(i)].id);
+    CHECK((names == std::set<std::string>{"first_wrench", "open_for_business", "say_cheese", "handy_now", "five_figures"}));
+    CHECK(gh::badge_date(m, "handy_now") == "Dec 12 2026" && gh::badges_earned(m) == 5);
+    CHECK(gh::award_badges(m, f, "Jan 1 2027").empty() && gh::badge_date(m, "handy_now") == "Dec 12 2026");  // once
+    auto back = gh::Mechanic::from_json(m.to_json());  // kept in the save
+    CHECK(back && gh::badges_earned(*back) == 5);
+    // story jobs by number; specials; the six story colours
+    for (int j : {101, 103, 105, 107, 109, 120, 141}) m.set_job_done(j);
+    m.paints = {"ranger_green", "candy_apple_red", "primer_grey", "barn_red", "harvest_gold", "pit_crew_orange"};
+    got = gh::award_badges(m, f, "d");
+    names.clear();
+    for (int i : got) names.insert(list[size_t(i)].id);
+    CHECK(names.count("picketts_favourite") && names.count("barn_red") && names.count("special_guest") &&
+          names.count("rare_colours") && !names.count("all_the_specials") && !names.count("chapter_one"));
+    // One of Each: every official car owned at some point (a car sold still counts)
+    f.official_cars = {1, 2};
+    gh::OwnedCar c1;
+    c1.car_id = 1;
+    m.cars.push_back(c1);
+    gh::award_badges(m, f, "d");
+    CHECK(!gh::badge_earned(m, "one_of_each") && gh::stat(m, "car:1") == 1);
+    m.cars.clear();
+    gh::OwnedCar c2;
+    c2.car_id = 2;
+    m.cars.push_back(c2);
+    gh::award_badges(m, f, "d");
+    CHECK(gh::badge_earned(m, "one_of_each"));
+    // counts with prefixes: 20 colours, 25 stickers
+    for (int i = 0; i < 19; ++i) m.stats["colour:" + std::to_string(i)] = 1;
+    gh::award_badges(m, f, "d");
+    CHECK(!gh::badge_earned(m, "rainbow"));
+    m.stats["colour:19"] = 1;
+    gh::award_badges(m, f, "d");
+    CHECK(gh::badge_earned(m, "rainbow"));
+}
+
+TEST(achievements_car_and_job_bookkeeping) {
+    gh::Mechanic m;
+    gh::OwnedCar c;
+    c.career_num = 7;
+    c.worn = 3;  // rusty when bought
+    gh::note_car_bought(m, c, 450);
+    CHECK(gh::stat(m, "cars_bought") == 1 && gh::stat(m, "cheap_wins") == 1 && m.stats.count("rusty:7"));
+    c.purchase_cost = 450;
+    c.repair_cost = 1000;
+    gh::note_car_sold(m, c, 1200);  // still rusty, and a loss
+    CHECK(gh::stat(m, "flips") == 0 && gh::stat(m, "barn_finds") == 0 && gh::stat(m, "cars_sold") == 1);
+    c.worn = 0;  // repainted
+    gh::note_car_sold(m, c, 9000);
+    CHECK(gh::stat(m, "flips") == 1 && gh::stat(m, "barn_finds") == 1 && gh::stat(m, "best_sale") == 9000);
+    // a job with a deadline and a rat rod extra, done in under half the time
+    gh::Job j;
+    j.extras.push_back({gh::Job::Extra::deadline, -1, -1, 60, 50});
+    gh::CarDef def;
+    gh::Auto car(def);
+    gh::note_job_paid(m, j, &car, 25 * 60, "dbuggy");
+    CHECK(gh::stat(m, "job_car:dbuggy") == 1 && gh::stat(m, "half_time") == 1 && gh::stat(m, "extras_jobs") == 1 &&
+          gh::stat(m, "extras_streak") == 1);
+    gh::note_job_paid(m, j, &car, 70 * 60, "Indycar");  // late: the streak ends
+    CHECK(gh::stat(m, "extras_streak") == 0 && gh::stat(m, "extras_streak_best") == 1 && gh::stat(m, "job_car:indycar") == 1);
+    gh::note_job_paid(m, gh::Job{}, nullptr, 10, "");  // no extras, no car: only counted when there is one
+    CHECK(gh::stat(m, "extras_jobs") == 1);
+    // the workshop car: a bare frame first
+    gh::note_workshop_car(m, c, car);
+    CHECK(m.stats.count("bare:7") == 1 && !m.stats.count("like_new"));
+}
+
+TEST(achievements_legend_needs_everything) {
+    gh::Mechanic m;
+    gh::BadgeFacts f;
+    for (int j = 100; j <= 129; ++j) m.set_job_done(j);
+    m.skill = 4;
+    m.stats["junk_restored"] = 1;
+    for (int i = 0; i < gh::kLegendNeeds - 1; ++i) m.dates["badge:" + std::string(gh::badges()[size_t(i)].id)] = "d";
+    gh::award_badges(m, f, "d");
+    CHECK(!gh::badge_earned(m, "legend"));  // badge 50 still missing
+    m.dates["badge:" + std::string(gh::badges()[size_t(gh::kLegendNeeds - 1)].id)] = "d";
+    m.stats.erase("junk_restored");
+    gh::award_badges(m, f, "d");
+    CHECK(!gh::badge_earned(m, "legend"));  // no junk car restored
+    m.stats["junk_restored"] = 1;
+    auto got = gh::award_badges(m, f, "d");
+    CHECK(gh::badge_earned(m, "legend") && !got.empty() && got.back() == 55);
+}
