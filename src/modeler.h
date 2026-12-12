@@ -33,6 +33,8 @@ struct MPiece {
     bool paint = false;       // takes the car's paint colour
     int finish = 0;           // 0 plain, 1 grille, 2 light, 3 tread, 4 glass (a texture the colour shades)
     int special = 0;          // as in the car editor: 1 engine block, 2 starter, 3 spins when running, 4 accessory
+    bool smooth = false;      // smooth shading where faces meet at a gentle angle (sharp creases stay sharp)
+    float edge = 0;           // boxes: rounded edges of this radius (0 = sharp)
 };
 const char* finish_name(int f);
 constexpr int kFinishes = 5;
@@ -66,6 +68,7 @@ MPiece new_piece(Shape s, const ModelDoc& doc);  // a fresh piece with a free na
 std::string piece_node(const MPiece& p);
 // Triangles of one piece in car space; wheels have two lists (tyre, hub).
 std::vector<std::vector<Vertex>> piece_triangles(const MPiece& p);
+std::vector<std::vector<Vertex>> shape_triangles(const MPiece& p);  // the same before smoothing
 // The pieces as a drawable model (one draw part per piece and colour) plus a ground grid ("model" node).
 // side / top: blueprint pictures (empty = none), drawn the car's length (315 units) behind it and on the ground.
 Model build_model(const ModelDoc& doc, bool ground = true, const Image* side = nullptr, const Image* top = nullptr);
@@ -111,6 +114,8 @@ public:
     void grow(int axis, float by, bool one_side = false);  // size, at least 1; one_side: the - face stays put (extrude)
     void set_finish(int finish);
     void set_special(int special);
+    void set_smooth(bool on);
+    void set_edge(float radius);  // boxes only; kept under half the smallest side
     void add_ready(int index);           // one of ready_parts()
     void set_blueprint(const std::string& file);  // "top" in the name: under the model; otherwise behind it; "" clears both
     void set_color(const float rgb[3]);

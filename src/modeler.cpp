@@ -1,8 +1,10 @@
 #include "modeler.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <filesystem>
+#include <map>
 #include <set>
 
 #include "draw2d.h"
@@ -19,12 +21,14 @@ namespace {
 constexpr SDL_Color kPage{242, 244, 252, 255}, kWhite{255, 255, 255, 255}, kBlue{92, 104, 200, 255},
     kHeader{214, 220, 246, 255}, kPick{196, 206, 246, 255}, kInk{24, 24, 32, 255};
 constexpr int kRowStep = 19;
-struct ShapeButton { const char* id; const char* label; };
+// The shape panel: 3 buttons a row; slot = row * 3 + column. Rows 0-2 add things, rows 3-4 act on the chosen piece.
+struct ShapeButton { int slot; const char* id; const char* label; };
 constexpr ShapeButton kShapeButtons[] = {
-    {"add:box", "BOX"}, {"add:round", "ROUND"}, {"add:wheel", "WHEEL"},
-    {"add:wedge", "WEDGE"}, {"add:ball", "BALL"}, {"ready", "READY PART"},
-    {"copy", "COPY"}, {"mirror", "MIRROR"}, {"delete", "DELETE"},
-    {"link", "LINK SIDES"}, {"snap", "SNAP"}};
+    {0, "add:box", "BOX"}, {1, "add:round", "ROUND"}, {2, "add:wheel", "WHEEL"},
+    {3, "add:wedge", "WEDGE"}, {4, "add:ball", "BALL"},
+    {7, "ready", "READY PART"},
+    {9, "copy", "COPY"}, {10, "mirror", "MIRROR"}, {11, "delete", "DELETE"},
+    {12, "link", "LINK SIDES"}, {13, "snap", "SNAP"}, {14, "smooth", "SMOOTH"}};
 constexpr float kPi = 3.14159265f;
 struct Vec2 { float x, y; };
 
@@ -121,6 +125,105 @@ std::vector<Vertex> unit_ball(int seg = 16, int rings = 10) {
     // smooth normals for a ball
     for (auto& x : v) {
         Vec3 n = normalize(Vec3{x.pos[0], x.pos[1], x.pos[2]});
+        x.normal[0] = n.x; x.normal[1] = n.y; x.normal[2] = n.z;
+    }
+    return v;
+}
+
+// A box of the given full size with edges rounded to radius r (seg steps per quarter round), centred at 0, in
+// real units (not scaled afterwards, so the rounding stays round).
+std::vector<Vertex> rounded_box(Vec3 size, float r, int seg = 4) {
+    const Vec3 h = size * 0.5f;
+    r = std::clamp(r, 0.0f, std::min({h.x, h.y, h.z}));
+    auto coords = [&](float half) {
+        std::vector<float> t;
+        for (int k = 0; k <= seg; ++k) t.push_back(-half + r * float(k) / float(seg));
+        for (int k = 0; k <= seg; ++k) t.push_back(half - r + r * float(k) / float(seg));
+        return t;
+    };
+    const std::vector<float> cx = coords(h.x), cy = coords(h.y), cz = coords(h.z);
+    auto bend = [&](Vec3 v, Vec3& n) {
+        const Vec3 in{std::clamp(v.x, -(h.x - r), h.x - r), std::clamp(v.y, -(h.y - r), h.y - r), std::clamp(v.z, -(h.z - r), h.z - r)};
+        Vec3 d = v - in;
+        const float len = std::sqrt(dot(d, d));
+        if (len < 1e-6f) return v;
+        n = d * (1.0f / len);
+        return in + n * r;
+    };
+    std::vector<Vertex> out;
+    // each face: a grid over the two other axes; u, w index the grid, the face sits at +-half on its axis
+    for (int axis = 0; axis < 3; ++axis)
+        for (int sgn : {-1, 1}) {
+            const int a1 = (axis + 1) % 3, a2 = (axis + 2) % 3;
+            const std::vector<float>& c1 = a1 == 0 ? cx : a1 == 1 ? cy : cz;
+            const std::vector<float>& c2 = a2 == 0 ? cx : a2 == 1 ? cy : cz;
+            const float face = float(sgn) * (axis == 0 ? h.x : axis == 1 ? h.y : h.z);
+            auto P = [&](size_t i, size_t j, Vec3& n) {
+                float v[3];
+                v[axis] = face; v[a1] = c1[i]; v[a2] = c2[j];
+                float fn[3] = {0, 0, 0};
+                fn[axis] = float(sgn);
+                n = {fn[0], fn[1], fn[2]};
+                return bend({v[0], v[1], v[2]}, n);
+            };
+            for (size_t i = 0; i + 1 < c1.size(); ++i)
+                for (size_t j = 0; j + 1 < c2.size(); ++j) {
+                    if (c1[i + 1] - c1[i] < 1e-6f || c2[j + 1] - c2[j] < 1e-6f) continue;  // r = 0: zero-width strips
+                    Vec3 n[4];
+                    Vec3 q[4] = {P(i, j, n[0]), P(i + 1, j, n[1]), P(i + 1, j + 1, n[2]), P(i, j + 1, n[3])};
+                    int order[6] = {0, 1, 2, 0, 2, 3};
+                    if (sgn < 0) { order[1] = 2; order[2] = 1; order[4] = 3; order[5] = 2; }
+                    for (int k : order) out.push_back({{q[k].x, q[k].y, q[k].z}, {n[k].x, n[k].y, n[k].z}, {0, 0}});
+                }
+        }
+    // texture coordinates: projected on the face's own plane, one texture across the piece
+    for (auto& v : out) {
+        const float ax = std::abs(v.normal[0]), ay = std::abs(v.normal[1]), az = std::abs(v.normal[2]);
+        float u, w;
+        if (ax >= ay && ax >= az) { u = v.pos[2] / size.z; w = v.pos[1] / size.y; }
+        else if (ay >= az) { u = v.pos[0] / size.x; w = v.pos[2] / size.z; }
+        else { u = v.pos[0] / size.x; w = v.pos[1] / size.y; }
+        v.uv[0] = u + 0.5f; v.uv[1] = 0.5f - w;
+    }
+    return out;
+}
+
+// Smooth shading: each corner gets the average normal of the faces around its position that bend less than
+// crease degrees away from its own face; sharper bends keep their own normal.
+void smooth_normals(std::vector<Vertex>& v, float crease_deg = 50.0f) {
+    const float cos_limit = std::cos(crease_deg * kPi / 180.0f);
+    std::vector<Vec3> face(v.size() / 3);
+    for (size_t t = 0; t + 2 < v.size(); t += 3) {
+        const Vec3 a{v[t].pos[0], v[t].pos[1], v[t].pos[2]}, b{v[t + 1].pos[0], v[t + 1].pos[1], v[t + 1].pos[2]},
+            c{v[t + 2].pos[0], v[t + 2].pos[1], v[t + 2].pos[2]};
+        Vec3 n = cross(b - a, c - a);
+        const float len = std::sqrt(dot(n, n));
+        face[t / 3] = len > 1e-9f ? n * (1.0f / len) : Vec3{0, 1, 0};
+    }
+    std::map<std::array<int, 3>, std::vector<size_t>> at;
+    auto key = [&](const Vertex& x) {
+        return std::array<int, 3>{int(std::lround(x.pos[0] * 64)), int(std::lround(x.pos[1] * 64)), int(std::lround(x.pos[2] * 64))};
+    };
+    for (size_t i = 0; i < v.size(); ++i) at[key(v[i])].push_back(i);
+    std::vector<Vec3> out(v.size());
+    for (size_t i = 0; i < v.size(); ++i) {
+        const Vec3 fi = face[i / 3];
+        Vec3 sum{0, 0, 0};
+        for (size_t j : at[key(v[i])])
+            if (dot(face[j / 3], fi) >= cos_limit) sum = sum + face[j / 3];
+        const float len = std::sqrt(dot(sum, sum));
+        out[i] = len > 1e-9f ? sum * (1.0f / len) : fi;
+    }
+    for (size_t i = 0; i < v.size(); ++i) { v[i].normal[0] = out[i].x; v[i].normal[1] = out[i].y; v[i].normal[2] = out[i].z; }
+}
+
+// Turns and moves corners that are already at full size (rounded boxes, outlines).
+std::vector<Vertex> place_sized(std::vector<Vertex> v, const MPiece& p) {
+    const M3 r = piece_rot(p);
+    for (auto& x : v) {
+        Vec3 q = r * Vec3{x.pos[0], x.pos[1], x.pos[2]} + p.pos;
+        Vec3 n = r * Vec3{x.normal[0], x.normal[1], x.normal[2]};
+        x.pos[0] = q.x; x.pos[1] = q.y; x.pos[2] = q.z;
         x.normal[0] = n.x; x.normal[1] = n.y; x.normal[2] = n.z;
     }
     return v;
@@ -320,8 +423,18 @@ MPiece new_piece(Shape s, const ModelDoc& doc) {
 }
 
 std::vector<std::vector<Vertex>> piece_triangles(const MPiece& p) {
+    std::vector<std::vector<Vertex>> out = shape_triangles(p);
+    if (p.smooth)
+        for (auto& t : out) smooth_normals(t);
+    return out;
+}
+
+std::vector<std::vector<Vertex>> shape_triangles(const MPiece& p) {
     switch (p.shape) {
-        case Shape::box: return {place(unit_box(), p)};
+        case Shape::box:
+            if (p.edge > 0.01f)
+                return {place_sized(rounded_box({std::max(p.size.x, 1.0f), std::max(p.size.y, 1.0f), std::max(p.size.z, 1.0f)}, p.edge), p)};
+            return {place(unit_box(), p)};
         case Shape::round: return {place(unit_round(1), p)};
         case Shape::wedge: return {place(unit_wedge(), p)};
         case Shape::ball: return {place(unit_ball(), p)};
@@ -447,7 +560,8 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
         pieces.push_back({{"name", p.name}, {"shape", shape_name(p.shape)}, {"region", p.region},
                           {"pos", {p.pos.x, p.pos.y, p.pos.z}}, {"rot", {p.rot.x, p.rot.y, p.rot.z}},
                           {"size", {p.size.x, p.size.y, p.size.z}}, {"color", {p.color[0], p.color[1], p.color[2]}},
-                          {"paint", p.paint}, {"finish", p.finish}, {"special", p.special}});
+                          {"paint", p.paint}, {"finish", p.finish}, {"special", p.special}, {"smooth", p.smooth},
+                          {"edge", p.edge}});
     return {{"format", 1}, {"name", doc.name}, {"pieces", pieces}, {"car", doc.car_folder},
             {"blueprint_side", doc.blueprint_side}, {"blueprint_top", doc.blueprint_top}, {"link_sides", doc.link_sides}};
 }
@@ -488,6 +602,8 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
         p.paint = e.value("paint", false);
         p.finish = std::clamp(e.value("finish", 0), 0, kFinishes - 1);
         p.special = std::clamp(e.value("special", 0), 0, 4);
+        p.smooth = e.value("smooth", false);
+        p.edge = e.contains("edge") && e["edge"].is_number() ? std::clamp(e["edge"].get<float>(), 0.0f, 1000.0f) : 0.0f;
         d.pieces.push_back(std::move(p));
         if (d.pieces.size() >= 400) break;
     }
@@ -744,6 +860,20 @@ void ModelCreator::set_special(int special) {
     sync_partner(selected);
     done();
 }
+void ModelCreator::set_smooth(bool on) {
+    GH_PIECE;
+    begin_edit();
+    p.smooth = on;
+    sync_partner(selected);
+    done();
+}
+void ModelCreator::set_edge(float radius) {
+    GH_PIECE;
+    begin_edit();
+    p.edge = std::clamp(radius, 0.0f, std::min({p.size.x, p.size.y, p.size.z}) / 2);
+    sync_partner(selected);
+    done();
+}
 void ModelCreator::set_color(const float rgb[3]) {
     GH_PIECE;
     begin_edit();
@@ -842,10 +972,10 @@ std::vector<ModelCreator::Hot> ModelCreator::hots() const {
     auto row = [&](int r) { return y + r * kRowStep; };
     h.push_back({{x + 40, row(0), 200, 16}, "model_name"});
     // Shape buttons in rows of three, then the piece's own actions under a label, then the tools.
-    for (int k = 0; k < int(std::size(kShapeButtons)); ++k) {
-        const int r = k / 3;
-        const int y0 = kShapes.y + kHeaderH + 6 + r * 22 + (r >= 2 ? 14 : 0);
-        h.push_back({{kShapes.x + 6 + (k % 3) * 67, y0, 63, 18}, kShapeButtons[k].id});
+    for (const auto& b : kShapeButtons) {
+        const int r = b.slot / 3;
+        const int y0 = kShapes.y + kHeaderH + 6 + r * 22 + (r >= 3 ? 14 : 0);
+        h.push_back({{kShapes.x + 6 + (b.slot % 3) * 67, y0, 63, 18}, b.id});
     }
     if (selected < 0) return h;
     h.push_back({{x + 40, row(1), 160, 16}, "piece_name"});
@@ -861,7 +991,11 @@ std::vector<ModelCreator::Hot> ModelCreator::hots() const {
     for (int k = 0; k < int(palette().size()); ++k) h.push_back({{x + 54 + k * 18, row(5), 14, 16}, "color:" + std::to_string(k)});
     h.push_back({{x + 330, row(5), 16, 16}, "paint"});
     h.push_back({{x + 40, row(6), 70, 16}, "finish"});
-    h.push_back({{x + 170, row(6), 130, 16}, "special"});
+    h.push_back({{x + 170, row(6), 100, 16}, "special"});
+    if (doc.pieces[size_t(selected)].shape == Shape::box) {
+        h.push_back({{x + 304, row(6), 14, 16}, "edge-"});
+        h.push_back({{x + 370, row(6), 14, 16}, "edge+"});
+    }
     return h;
 }
 
@@ -881,6 +1015,9 @@ bool ModelCreator::click(float px, float py) {
         else if (id == "add:ball") add(Shape::ball);
         else if (id == "link") { begin_edit(); doc.link_sides = !doc.link_sides; done(); }
         else if (id == "snap") snap = !snap;
+        else if (id == "smooth" && selected >= 0) set_smooth(!doc.pieces[size_t(selected)].smooth);
+        else if ((id == "edge-" || id == "edge+") && selected >= 0)
+            set_edge(doc.pieces[size_t(selected)].edge + (id == "edge+" ? 1.0f : -1.0f) * (fine ? 0.5f : 2.0f));
         else if (id.size() == 5 && id.rfind("num", 0) == 0 && selected >= 0) {
             num_row_ = id[3] - '0';
             num_axis_ = id[4] - 'x';
@@ -1050,11 +1187,12 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
     };
     for (const auto& b : kShapeButtons) {
         const std::string id = b.id;
-        const bool piece_action = id == "copy" || id == "mirror" || id == "delete";
-        const bool on = (id == "link" && doc.link_sides) || (id == "snap" && snap);
+        const bool piece_action = id == "copy" || id == "mirror" || id == "delete" || id == "smooth";
+        const bool on = (id == "link" && doc.link_sides) || (id == "snap" && snap) ||
+                        (id == "smooth" && selected >= 0 && doc.pieces[size_t(selected)].smooth);
         button(id, b.label, on, piece_action && selected < 0);
     }
-    lt.draw(d, "THIS PIECE", float(s.x + 6), float(s.y + kHeaderH + 6 + 2 * 22 + 2));
+    lt.draw(d, "THIS PIECE", float(s.x + 6), float(s.y + kHeaderH + 6 + 3 * 22 + 2));
 
     // Fields.
     const SDL_Rect in = kInfo;
@@ -1118,7 +1256,13 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
         label("Special", 124, 6);
         static const char* specials[5] = {"Nothing", "Engine Block", "Starter", "Spins Running", "Accessory"};
         box("special", specials[std::clamp(p.special, 0, 4)]);
-        label(shape_name(p.shape), 320, 6);
+        if (p.shape == Shape::box) {
+            label("Edge", 276, 6);
+            button("edge-", "-");
+            button("edge+", "+");
+            const std::string e = std::to_string(int(std::lround(p.edge)));
+            lt.draw(d, e, float(x + 344) - float(lt.width(e)) / 2, row(6) + 5);
+        } else label(shape_name(p.shape), 320, 6);
     }
     if (!status.empty()) lt.draw(d, lt.fit(status, 170), 12, 452);
 }

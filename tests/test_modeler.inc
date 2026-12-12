@@ -283,3 +283,54 @@ TEST(modeler_link_sides_snap_numbers) {
     std::string err;
     CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err) && !back.link_sides);
 }
+
+TEST(modeler_rounded_edges_and_smooth) {
+    gh::MPiece p;
+    p.shape = gh::Shape::box;
+    p.pos = {10, 0, 0};
+    p.size = {80, 30, 50};
+    p.edge = 8;
+    auto tris = gh::piece_triangles(p);
+    CHECK(tris.size() == 1 && tris[0].size() % 3 == 0 && tris[0].size() > 36);
+    gh::Vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f};
+    bool outward = true, unit = true;
+    for (size_t k = 0; k < tris[0].size(); ++k) {
+        const auto& v = tris[0][k];
+        lo = {std::min(lo.x, v.pos[0]), std::min(lo.y, v.pos[1]), std::min(lo.z, v.pos[2])};
+        hi = {std::max(hi.x, v.pos[0]), std::max(hi.y, v.pos[1]), std::max(hi.z, v.pos[2])};
+        gh::Vec3 n{v.normal[0], v.normal[1], v.normal[2]};
+        if (std::abs(gh::dot(n, n) - 1) > 0.01f) unit = false;
+        if (gh::dot(n, gh::Vec3{v.pos[0], v.pos[1], v.pos[2]} - p.pos) < -0.01f) outward = false;
+    }
+    CHECK(outward && unit);
+    CHECK(std::abs((hi.x - lo.x) - 80) < 0.01f && std::abs((hi.y - lo.y) - 30) < 0.01f && std::abs((hi.z - lo.z) - 50) < 0.01f);
+    // a corner is cut off: no point near the box's sharp corner
+    bool corner = false;
+    for (const auto& v : tris[0]) corner |= v.pos[0] > 49.9f && v.pos[1] > 14.9f && v.pos[2] > 24.9f;
+    CHECK(!corner);
+    // Smooth: a round's side gets one normal per position instead of flat facets.
+    gh::MPiece r;
+    r.shape = gh::Shape::round;
+    r.size = {30, 40, 30};
+    auto flat = gh::piece_triangles(r);
+    r.smooth = true;
+    auto soft = gh::piece_triangles(r);
+    CHECK(flat[0].size() == soft[0].size());
+    int changed = 0;
+    for (size_t k = 0; k < flat[0].size(); ++k) changed += std::abs(flat[0][k].normal[0] - soft[0][k].normal[0]) > 0.01f;
+    CHECK(changed > 0);
+    // caps stay flat (the bend to the side is a sharp crease)
+    bool caps_flat = true;
+    for (const auto& v : soft[0]) if (std::abs(v.pos[1] - 20) < 0.01f && std::abs(v.pos[0]) < 0.01f && std::abs(v.pos[2]) < 0.01f) caps_flat &= v.normal[1] > 0.99f;
+    CHECK(caps_flat);
+    // the creator: edge is kept under half the smallest side, both settings are saved
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    mc.select(0);  // body 300 x 40 x 130
+    mc.set_edge(100);
+    CHECK(mc.doc.pieces[0].edge == 20);
+    mc.set_smooth(true);
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err) && back.pieces[0].edge == 20 && back.pieces[0].smooth);
+}
