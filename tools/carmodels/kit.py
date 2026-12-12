@@ -39,7 +39,7 @@ PRICES = {
     "Bucket Seats": (40, 300), "Lift Kit": (60, 450), "Roll Bar": (25, 160), "Light Bar": (15, 120), "Fuzzy Dice": (1, 6),
     "CB Antenna": (5, 45), "Tow Hitch": (10, 90), "Roof Rack": (5, 60),
     "Nitrous Bottle": (28, 215), "Nitrous Lines": (5, 45),  # the official library's nitrous kit (torino)
-    "Liftgate": (25, 180), "Sliding Door": (25, 180), "Spare Tire Carrier": (10, 70),
+    "Liftgate": (25, 180), "Back Door": (25, 180), "Sliding Door": (25, 180), "Spare Tire Carrier": (10, 70),
 }
 for _w in WHEELS:
     PRICES[_w] = (20, 180)
