@@ -50,7 +50,12 @@ struct ModelDoc {
     std::vector<MPiece> pieces;
     std::string car_folder;                     // the car MAKE CAR made from it last (made again in place)
     std::string blueprint_side, blueprint_top;  // pictures in the blueprints folder shown behind / under the model
+    bool link_sides = true;                     // a change to a "Left ..." piece is copied, mirrored, to its "Right ..." piece
 };
+
+// Real-world sizes: the game's cars are built at about 64 units to the metre.
+constexpr float kUnitsPerMetre = 64.0f;
+std::string feet_inches(float units);  // 315 -> 16'2"
 
 constexpr float kGroundY = -41.15f;
 
@@ -101,7 +106,7 @@ public:
     void duplicate();
     void mirror();       // a copy on the other side (z flipped), "Left" <-> "Right" in the name
     void remove();
-    void move(int axis, float by);
+    void move(int axis, float by, bool snap_ok = false);  // snap_ok: with Snap on, faces close to another piece's line up
     void turn(int axis, float degrees);
     void grow(int axis, float by, bool one_side = false);  // size, at least 1; one_side: the - face stays put (extrude)
     void set_finish(int finish);
@@ -114,6 +119,9 @@ public:
     void set_name(const std::string& name);
     void set_model_name(const std::string& name);
     bool undo();
+    void set_value(int row, int axis, float v);  // row 0 move, 1 turn, 2 size: a typed number
+    bool snap = true;                             // Snap: moved pieces line up with faces they come close to
+    int partner_of(int i) const;                  // the other side's piece ("Left Door" <-> "Right Door"), or -1
 
     int row_at(float x, float y) const;  // piece under the point in the list, or -1
     void scroll_by(int rows);
@@ -144,7 +152,12 @@ public:
     static const std::vector<std::array<float, 3>>& palette();
 
 private:
-    enum class Field { none, model_name, piece_name };
+    enum class Field { none, model_name, piece_name, number };
+    int num_row_ = 0, num_axis_ = 0;
+    void sync_partner(int i);   // copies piece i, mirrored, onto its other-side piece when Link Sides is on
+    void snap_piece(int i, int axis);
+    mutable unsigned measured_ = ~0u;
+    mutable std::string size_text_;
     struct Hot { SDL_Rect r; std::string id; };
     std::vector<Hot> hots() const;
     void begin_edit();

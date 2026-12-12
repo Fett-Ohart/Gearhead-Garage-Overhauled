@@ -19,6 +19,12 @@ namespace {
 constexpr SDL_Color kPage{242, 244, 252, 255}, kWhite{255, 255, 255, 255}, kBlue{92, 104, 200, 255},
     kHeader{214, 220, 246, 255}, kPick{196, 206, 246, 255}, kInk{24, 24, 32, 255};
 constexpr int kRowStep = 19;
+struct ShapeButton { const char* id; const char* label; };
+constexpr ShapeButton kShapeButtons[] = {
+    {"add:box", "BOX"}, {"add:round", "ROUND"}, {"add:wheel", "WHEEL"},
+    {"add:wedge", "WEDGE"}, {"add:ball", "BALL"}, {"ready", "READY PART"},
+    {"copy", "COPY"}, {"mirror", "MIRROR"}, {"delete", "DELETE"},
+    {"link", "LINK SIDES"}, {"snap", "SNAP"}};
 constexpr float kPi = 3.14159265f;
 struct Vec2 { float x, y; };
 
@@ -151,6 +157,26 @@ const char* shape_name(Shape s) {
     }
     return "?";
 }
+
+std::string feet_inches(float units) {
+    const float inches = std::max(0.0f, units) / kUnitsPerMetre * 39.3701f;
+    int total = int(std::lround(inches));
+    return std::to_string(total / 12) + "'" + std::to_string(total % 12) + "\"";
+}
+
+namespace {
+struct Box3 { Vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f}; };
+Box3 piece_bounds(const MPiece& p) {
+    Box3 b;
+    for (const auto& t : piece_triangles(p))
+        for (const auto& v : t) {
+            b.lo = {std::min(b.lo.x, v.pos[0]), std::min(b.lo.y, v.pos[1]), std::min(b.lo.z, v.pos[2])};
+            b.hi = {std::max(b.hi.x, v.pos[0]), std::max(b.hi.y, v.pos[1]), std::max(b.hi.z, v.pos[2])};
+        }
+    return b;
+}
+float comp(const Vec3& v, int a) { return a == 0 ? v.x : a == 1 ? v.y : v.z; }
+}  // namespace
 
 const char* finish_name(int f) {
     static const char* n[kFinishes] = {"Plain", "Grille", "Light", "Tread", "Glass"};
@@ -423,7 +449,7 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
                           {"size", {p.size.x, p.size.y, p.size.z}}, {"color", {p.color[0], p.color[1], p.color[2]}},
                           {"paint", p.paint}, {"finish", p.finish}, {"special", p.special}});
     return {{"format", 1}, {"name", doc.name}, {"pieces", pieces}, {"car", doc.car_folder},
-            {"blueprint_side", doc.blueprint_side}, {"blueprint_top", doc.blueprint_top}};
+            {"blueprint_side", doc.blueprint_side}, {"blueprint_top", doc.blueprint_top}, {"link_sides", doc.link_sides}};
 }
 
 bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error) {
@@ -433,6 +459,7 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
     d.car_folder = j.value("car", std::string());
     d.blueprint_side = j.value("blueprint_side", std::string());
     d.blueprint_top = j.value("blueprint_top", std::string());
+    d.link_sides = j.value("link_sides", true);
     for (std::string* f : {&d.car_folder, &d.blueprint_side, &d.blueprint_top})  // plain names, never paths
         if (f->find('/') != std::string::npos || f->find('\\') != std::string::npos || *f == "..") f->clear();
     auto vec = [](const nlohmann::json& a, Vec3 def) {
@@ -529,6 +556,65 @@ std::vector<std::string> saved_models(const std::string& dir) {
 
 // ---- ModelCreator ----
 
+int ModelCreator::partner_of(int i) const {
+    if (i < 0 || i >= int(doc.pieces.size())) return -1;
+    const std::string other = swap_side(doc.pieces[size_t(i)].name);
+    if (other == doc.pieces[size_t(i)].name) return -1;
+    for (int k = 0; k < int(doc.pieces.size()); ++k)
+        if (k != i && doc.pieces[size_t(k)].name == other) return k;
+    return -1;
+}
+
+void ModelCreator::sync_partner(int i) {
+    if (!doc.link_sides) return;
+    const int j = partner_of(i);
+    if (j < 0) return;
+    MPiece m = doc.pieces[size_t(i)];
+    m.name = doc.pieces[size_t(j)].name;
+    m.pos.z = -m.pos.z;
+    m.rot.x = -m.rot.x;
+    m.rot.y = -m.rot.y;
+    doc.pieces[size_t(j)] = m;
+}
+
+void ModelCreator::snap_piece(int i, int axis) {
+    // Faces within a few units of another piece's face (where the two overlap on the other axes) line up exactly.
+    constexpr float kReach = 3.0f;
+    MPiece& p = doc.pieces[size_t(i)];
+    const Box3 me = piece_bounds(p);
+    const int partner = partner_of(i);
+    float best = kReach + 1;
+    for (int k = 0; k < int(doc.pieces.size()); ++k) {
+        if (k == i || k == partner) continue;
+        const Box3 o = piece_bounds(doc.pieces[size_t(k)]);
+        bool overlap = true;
+        for (int a = 0; a < 3; ++a)
+            if (a != axis && (comp(me.hi, a) < comp(o.lo, a) - 0.5f || comp(me.lo, a) > comp(o.hi, a) + 0.5f)) overlap = false;
+        if (!overlap) continue;
+        for (float d : {comp(o.lo, axis) - comp(me.hi, axis), comp(o.hi, axis) - comp(me.lo, axis),
+                        comp(o.lo, axis) - comp(me.lo, axis), comp(o.hi, axis) - comp(me.hi, axis)})
+            if (std::abs(d) <= kReach && std::abs(d) < std::abs(best)) best = d;
+    }
+    if (std::abs(best) <= kReach && std::abs(best) > 1e-4f) {
+        float& v = axis == 0 ? p.pos.x : axis == 1 ? p.pos.y : p.pos.z;
+        v += best;
+    }
+}
+
+void ModelCreator::set_value(int row, int axis, float val) {
+    if (selected < 0 || selected >= int(doc.pieces.size()) || row < 0 || row > 2 || axis < 0 || axis > 2) return;
+    if (!std::isfinite(val)) return;
+    begin_edit();
+    MPiece& p = doc.pieces[size_t(selected)];
+    Vec3& v = row == 0 ? p.pos : row == 1 ? p.rot : p.size;
+    float& f = axis == 0 ? v.x : axis == 1 ? v.y : v.z;
+    if (row == 0) f = std::clamp(val, -1000.0f, 1000.0f);
+    else if (row == 1) { f = std::fmod(val, 360.0f); if (f > 180) f -= 360; if (f <= -180) f += 360; }
+    else f = std::clamp(val, 1.0f, 2000.0f);
+    sync_partner(selected);
+    done();
+}
+
 void ModelCreator::reset(ModelDoc d, std::string file_stem) {
     doc = std::move(d);
     file = std::move(file_stem);
@@ -603,17 +689,22 @@ void ModelCreator::mirror() {
 void ModelCreator::remove() {
     if (selected < 0) return;
     begin_edit();
+    const int partner = doc.link_sides ? partner_of(selected) : -1;
+    if (partner > selected) doc.pieces.erase(doc.pieces.begin() + partner);
     doc.pieces.erase(doc.pieces.begin() + selected);
+    if (partner >= 0 && partner < selected) { doc.pieces.erase(doc.pieces.begin() + partner); --selected; }
     if (selected >= int(doc.pieces.size())) selected = int(doc.pieces.size()) - 1;
     done();
 }
 
 #define GH_PIECE if (selected < 0 || selected >= int(doc.pieces.size())) return; MPiece& p = doc.pieces[size_t(selected)]
-void ModelCreator::move(int axis, float by) {
+void ModelCreator::move(int axis, float by, bool snap_ok) {
     GH_PIECE;
     begin_edit();
     float& v = axis == 0 ? p.pos.x : axis == 1 ? p.pos.y : p.pos.z;
     v = std::clamp(v + by, -1000.0f, 1000.0f);
+    if (snap && snap_ok) snap_piece(selected, axis);
+    sync_partner(selected);
     done();
 }
 void ModelCreator::turn(int axis, float deg) {
@@ -623,6 +714,7 @@ void ModelCreator::turn(int axis, float deg) {
     v = std::fmod(v + deg, 360.0f);
     if (v > 180) v -= 360;
     if (v <= -180) v += 360;
+    sync_partner(selected);
     done();
 }
 void ModelCreator::grow(int axis, float by, bool one_side) {
@@ -635,18 +727,21 @@ void ModelCreator::grow(int axis, float by, bool one_side) {
         const Vec3 dir = piece_rot(p) * Vec3{axis == 0 ? 1.0f : 0.0f, axis == 1 ? 1.0f : 0.0f, axis == 2 ? 1.0f : 0.0f};
         p.pos = p.pos + dir * ((v - before) / 2);
     }
+    sync_partner(selected);
     done();
 }
 void ModelCreator::set_finish(int finish) {
     GH_PIECE;
     begin_edit();
     p.finish = ((finish % kFinishes) + kFinishes) % kFinishes;
+    sync_partner(selected);
     done();
 }
 void ModelCreator::set_special(int special) {
     GH_PIECE;
     begin_edit();
     p.special = ((special % 5) + 5) % 5;
+    sync_partner(selected);
     done();
 }
 void ModelCreator::set_color(const float rgb[3]) {
@@ -654,18 +749,21 @@ void ModelCreator::set_color(const float rgb[3]) {
     begin_edit();
     std::copy(rgb, rgb + 3, p.color);
     p.paint = false;
+    sync_partner(selected);
     done();
 }
 void ModelCreator::set_paint(bool on) {
     GH_PIECE;
     begin_edit();
     p.paint = on;
+    sync_partner(selected);
     done();
 }
 void ModelCreator::set_region(int region) {
     GH_PIECE;
     begin_edit();
     p.region = std::clamp(region, 1, 3);
+    sync_partner(selected);
     done();
 }
 void ModelCreator::set_name(const std::string& name) {
@@ -673,8 +771,15 @@ void ModelCreator::set_name(const std::string& name) {
     if (name.empty() || name == p.name) return;
     for (const auto& q : doc.pieces)
         if (&q != &p && q.name == name) { status = "Another piece is called " + name + "."; return; }
+    const int partner = doc.link_sides ? partner_of(selected) : -1;
     begin_edit();
     doc.pieces[size_t(selected)].name = name;
+    if (partner >= 0) {  // the other side follows when the new name still says which side
+        const std::string other = swap_side(name);
+        bool free = other != name;
+        for (const auto& q : doc.pieces) if (q.name == other) free = false;
+        if (free) doc.pieces[size_t(partner)].name = other;
+    }
     done();
 }
 #undef GH_PIECE
@@ -736,13 +841,11 @@ std::vector<ModelCreator::Hot> ModelCreator::hots() const {
     const int x = kInfo.x + 6, y = kInfo.y + 5;
     auto row = [&](int r) { return y + r * kRowStep; };
     h.push_back({{x + 40, row(0), 200, 16}, "model_name"});
-    // shape buttons and piece actions
-    h.push_back({{kShapes.x + 6 + 102, kShapes.y + kHeaderH + 6 + 2 * 22, 96, 18}, "ready"});
-    const char* ids[8] = {"add:box", "add:round", "add:wheel", "add:wedge", "add:ball", "copy", "mirror", "delete"};
-    for (int k = 0; k < 8; ++k) {  // shapes in rows of two, then the piece's own actions under a label
-        const int slot = k < 5 ? k : k + 1;
-        const int y0 = kShapes.y + kHeaderH + 6 + (slot / 2) * 22 + (k < 5 ? 0 : 14);
-        h.push_back({{kShapes.x + 6 + (slot % 2) * 102, y0, 96, 18}, ids[k]});
+    // Shape buttons in rows of three, then the piece's own actions under a label, then the tools.
+    for (int k = 0; k < int(std::size(kShapeButtons)); ++k) {
+        const int r = k / 3;
+        const int y0 = kShapes.y + kHeaderH + 6 + r * 22 + (r >= 2 ? 14 : 0);
+        h.push_back({{kShapes.x + 6 + (k % 3) * 67, y0, 63, 18}, kShapeButtons[k].id});
     }
     if (selected < 0) return h;
     h.push_back({{x + 40, row(1), 160, 16}, "piece_name"});
@@ -752,6 +855,7 @@ std::vector<ModelCreator::Hot> ModelCreator::hots() const {
         for (int a = 0; a < 3; ++a) {
             const int bx = x + 54 + a * 112;
             h.push_back({{bx + 12, row(2 + r), 14, 16}, std::string(rows[r]) + "-" + char('x' + a)});
+            h.push_back({{bx + 30, row(2 + r), 44, 16}, std::string("num") + char('0' + r) + char('x' + a)});
             h.push_back({{bx + 78, row(2 + r), 14, 16}, std::string(rows[r]) + "+" + char('x' + a)});
         }
     for (int k = 0; k < int(palette().size()); ++k) h.push_back({{x + 54 + k * 18, row(5), 14, 16}, "color:" + std::to_string(k)});
@@ -775,6 +879,18 @@ bool ModelCreator::click(float px, float py) {
         else if (id == "add:wheel") add(Shape::wheel);
         else if (id == "add:wedge") add(Shape::wedge);
         else if (id == "add:ball") add(Shape::ball);
+        else if (id == "link") { begin_edit(); doc.link_sides = !doc.link_sides; done(); }
+        else if (id == "snap") snap = !snap;
+        else if (id.size() == 5 && id.rfind("num", 0) == 0 && selected >= 0) {
+            num_row_ = id[3] - '0';
+            num_axis_ = id[4] - 'x';
+            const MPiece& p = doc.pieces[size_t(selected)];
+            const Vec3 v = num_row_ == 0 ? p.pos : num_row_ == 1 ? p.rot : p.size;
+            const float f = num_axis_ == 0 ? v.x : num_axis_ == 1 ? v.y : v.z;
+            field_ = Field::number;
+            buffer_ = std::to_string(int(std::lround(f)));
+            fresh_ = true;
+        }
         else if (id == "copy") duplicate();
         else if (id == "mirror") mirror();
         else if (id == "delete") remove();
@@ -795,7 +911,7 @@ bool ModelCreator::click(float px, float py) {
         } else if (id.size() == 6) {  // move-x, turn+y, size-z ...
             const int axis = id[5] - 'x';
             const float sign = id[4] == '+' ? 1.0f : -1.0f;
-            if (id.rfind("move", 0) == 0) move(axis, sign * (fine ? 1.0f : 5.0f));
+            if (id.rfind("move", 0) == 0) move(axis, sign * (fine ? 1.0f : 5.0f), !fine);
             else if (id.rfind("turn", 0) == 0) turn(axis, sign * (fine ? 5.0f : 15.0f));
             else grow(axis, sign * (fine ? 1.0f : 5.0f), (SDL_GetModState() & SDL_KMOD_CTRL) != 0);
         }
@@ -827,12 +943,12 @@ void ModelCreator::key(SDL_Keycode k, bool shift) {
     }
     const float step = shift ? 1.0f : 5.0f;
     switch (k) {
-        case SDLK_LEFT: move(0, -step); break;
-        case SDLK_RIGHT: move(0, step); break;
-        case SDLK_UP: move(2, -step); break;
-        case SDLK_DOWN: move(2, step); break;
-        case SDLK_PAGEUP: move(1, step); break;
-        case SDLK_PAGEDOWN: move(1, -step); break;
+        case SDLK_LEFT: move(0, -step, !shift); break;
+        case SDLK_RIGHT: move(0, step, !shift); break;
+        case SDLK_UP: move(2, -step, !shift); break;
+        case SDLK_DOWN: move(2, step, !shift); break;
+        case SDLK_PAGEUP: move(1, step, !shift); break;
+        case SDLK_PAGEDOWN: move(1, -step, !shift); break;
         case SDLK_DELETE: remove(); break;
         default: break;
     }
@@ -846,7 +962,11 @@ void ModelCreator::commit_typing() {
     while (!text.empty() && text.back() == ' ') text.pop_back();
     while (!text.empty() && text.front() == ' ') text.erase(text.begin());
     if (f == Field::model_name) set_model_name(text);
-    else set_name(text);
+    else if (f == Field::number) {
+        char* end = nullptr;
+        const float v = std::strtof(text.c_str(), &end);
+        if (!text.empty() && end && *end == 0) set_value(num_row_, num_axis_, v);
+    } else set_name(text);
 }
 
 int ModelCreator::picker_at(float x, float y) const {
@@ -882,6 +1002,18 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
     d.frame_rect(fr(l), kBlue);
     d.fill_rect({float(l.x), float(l.y + kHeaderH), float(l.w), 1}, kBlue);
     lt.draw(d, "PIECES (" + std::to_string(doc.pieces.size()) + ")", float(l.x + 6), float(l.y + (kHeaderH - lt.height()) / 2));
+    if (measured_ != version_) {  // the whole model's length x width x height in feet and inches
+        measured_ = version_;
+        Box3 all;
+        for (const auto& p : doc.pieces) {
+            const Box3 b = piece_bounds(p);
+            all.lo = {std::min(all.lo.x, b.lo.x), std::min(all.lo.y, b.lo.y), std::min(all.lo.z, b.lo.z)};
+            all.hi = {std::max(all.hi.x, b.hi.x), std::max(all.hi.y, b.hi.y), std::max(all.hi.z, b.hi.z)};
+        }
+        size_text_ = doc.pieces.empty() ? std::string() : feet_inches(all.hi.x - all.lo.x) + " x " + feet_inches(all.hi.z - all.lo.z) +
+                                                            " x " + feet_inches(all.hi.y - all.lo.y);
+    }
+    lt.draw(d, size_text_, float(l.x + l.w - 6 - lt.width(size_text_)), float(l.y + (kHeaderH - lt.height()) / 2));
     const float top = float(l.y + kHeaderH + 2);
     for (int r = 0; r < rows_shown() && scroll + r < int(doc.pieces.size()); ++r) {
         const int i = scroll + r;
@@ -916,16 +1048,13 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
                 lt.draw(d, label, b.x + (b.w - float(lt.width(label))) / 2, b.y + (b.h - float(lt.height())) / 2);
             }
     };
-    button("add:box", "BOX");
-    button("add:round", "ROUND");
-    button("add:wheel", "WHEEL");
-    button("add:wedge", "WEDGE");
-    button("add:ball", "BALL");
-    button("ready", "READY PART");
-    lt.draw(d, "THIS PIECE", float(s.x + 6), float(s.y + kHeaderH + 6 + 3 * 22 + 2));
-    button("copy", "COPY", false, selected < 0);
-    button("mirror", "MIRROR", false, selected < 0);
-    button("delete", "DELETE", false, selected < 0);
+    for (const auto& b : kShapeButtons) {
+        const std::string id = b.id;
+        const bool piece_action = id == "copy" || id == "mirror" || id == "delete";
+        const bool on = (id == "link" && doc.link_sides) || (id == "snap" && snap);
+        button(id, b.label, on, piece_action && selected < 0);
+    }
+    lt.draw(d, "THIS PIECE", float(s.x + 6), float(s.y + kHeaderH + 6 + 2 * 22 + 2));
 
     // Fields.
     const SDL_Rect in = kInfo;
@@ -964,7 +1093,9 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
                 const std::string base = std::string(r == 0 ? "move" : r == 1 ? "turn" : "size");
                 button(base + "-" + char('x' + a), "-");
                 button(base + "+" + char('x' + a), "+");
-                std::string num = std::to_string(int(std::lround(vv[a])));
+                const bool typing_here = field_ == Field::number && num_row_ == r && num_axis_ == a;
+                std::string num = typing_here ? buffer_ + ((SDL_GetTicks() / 400) % 2 ? "_" : "") : std::to_string(int(std::lround(vv[a])));
+                if (typing_here) d.fill_rect({float(x + bx + 30), row(2 + r), 44, 16}, kPick);
                 lt.draw(d, num, float(x + bx + 52) - float(lt.width(num)) / 2, row(2 + r) + 5);
             }
         }

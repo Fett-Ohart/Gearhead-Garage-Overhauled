@@ -230,3 +230,56 @@ TEST(modeler_picker_scrolls) {
     mc.picker_scroll_by(-1000);
     CHECK(mc.picker_scroll == 0);
 }
+
+TEST(modeler_link_sides_snap_numbers) {
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    CHECK(mc.doc.link_sides && mc.snap);
+    // Left Front Wheel (2) and Right Front Wheel (3) are a pair: changes copy over, mirrored.
+    CHECK(mc.partner_of(2) == 3 && mc.partner_of(0) == -1);
+    mc.select(2);
+    mc.move(2, 5);
+    mc.turn(1, 15);
+    mc.grow(0, 10);
+    const auto& l = mc.doc.pieces[2];
+    const auto& r = mc.doc.pieces[3];
+    CHECK(r.pos.z == -l.pos.z && r.rot.y == -l.rot.y && r.size.x == l.size.x && r.pos.x == l.pos.x);
+    CHECK(mc.undo() && mc.undo() && mc.undo());  // each change was one step, both sides together
+    CHECK(mc.doc.pieces[3].pos.z == -62 && mc.doc.pieces[2].pos.z == 62);
+    mc.set_name("Left Front Tire");  // the other side is renamed too
+    CHECK(mc.doc.pieces[3].name == "Right Front Tire");
+    mc.remove();  // both go
+    CHECK(mc.doc.pieces.size() == 4);
+    mc.undo();
+    mc.doc.link_sides = false;
+    mc.select(2);
+    mc.move(2, 5);
+    CHECK(mc.doc.pieces[3].pos.z == -62);
+    // Snap: a box moved to within 3 units of the body's front face lines up with it.
+    mc.reset(gh::starter_model());  // body: x -150..150
+    mc.add(gh::Shape::box);         // 60 long, at x 0
+    mc.set_value(0, 0, 150 + 30 + 2);   // 2 units off the front face
+    mc.set_value(0, 1, mc.doc.pieces[0].pos.y);
+    mc.move(0, -1, true);
+    CHECK(std::abs(mc.doc.pieces.back().pos.x - 180) < 0.01f);  // its back face sits on the body's front face
+    mc.move(0, 5, true);   // moving away leaves it
+    CHECK(std::abs(mc.doc.pieces.back().pos.x - 185) < 0.01f);
+    mc.snap = false;
+    mc.move(0, -4, true);
+    CHECK(std::abs(mc.doc.pieces.back().pos.x - 181) < 0.01f);
+    // Typing a number: click the value, type, Enter.
+    const int x = gh::ModelCreator::kInfo.x + 6, y = gh::ModelCreator::kInfo.y + 5;
+    CHECK(mc.click(float(x + 54 + 112 + 40), float(y + 4 * 19 + 5)));  // Size Y
+    CHECK(mc.typing());
+    mc.type("42.5");
+    mc.key(SDLK_RETURN, false);
+    CHECK(mc.doc.pieces.back().size.y == 42.5f);
+    mc.set_value(2, 0, -9);  // sizes stay at least 1
+    CHECK(mc.doc.pieces.back().size.x == 1);
+    CHECK(gh::feet_inches(315) == "16'2\"" && gh::feet_inches(0) == "0'0\"");
+    // the switch is saved with the model
+    mc.doc.link_sides = false;
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err) && !back.link_sides);
+}
