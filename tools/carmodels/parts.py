@@ -382,11 +382,13 @@ def _greenhouse_boxes(m, *, xa, xrf, xrr, xc, yb, yr, Wc, b_pillars=(), pillar_c
         m.pair(nm, "Box", x - 2.5, x + 2.5, yb, top, hz - 1, hz + 1, **pk)
 
 
-def flare(m, name, ax, R, y_top, z0, z1, color=BLACK, edge=None):
+def flare(m, name, ax, R, y_top, z0, z1, color=BLACK, edge=None, paint=False):
     """A boxy fender flare over a wheel: flat top and two slanted ends (pairs). edge: rounding of the boxes (None:
-    modernize() picks; 0: sharp, the cheapest in triangles)."""
+    modernize() picks; 0: sharp, the cheapest in triangles); paint: body colour (a painted wheel-arch bulge)."""
     a = R * 0.55
     kw = {} if edge is None else {"edge": edge}
+    if paint:
+        kw["paint"] = True
     m.pair(name, "Box", ax - a, ax + a, y_top, y_top + 5, z0, z1, color=color, **kw)
     zc = (z0 + z1) / 2
     slope_bar(m, name + " Front", ax + a, y_top + 2.5, ax + R + 7, y_top - R * 0.55, zc, thick=5, depth=z1 - z0, color=color,
