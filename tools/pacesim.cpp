@@ -1,7 +1,9 @@
 // Career pacing (part 10.0): how much work (parts handled) each skill level and the end of the story take, original
 // vs Enhanced, averaged over 40 careers. The player only takes jobs (no car flips). Argument 1 adds Chapter 2.
 // Argument 3 = 1 switches the Enhanced parts kit on (parts/cars/<car>/parts.json) for both runs and first lists each
-// car's stock parts and bolts with and without it against the official cars' range.
+// car's stock parts and bolts with and without it against the official cars' range. Argument 4 = 1 adds the Enhanced
+// job extras to random jobs (their pay, the parts they need, and the work: a part fitted or taken off counts 1, a paint
+// job 3); decal extras are left out (no catalog here).
 #include <cstdio>
 #include <cstdlib>
 #include <random>
@@ -19,6 +21,8 @@ int main(int argc, char** argv) {
     AssetPack pack; pack.open(argv[1]);
     bool ch2 = argc > 2 && std::atoi(argv[2]);
     bool kit = argc > 3 && std::atoi(argv[3]);
+    bool extras = argc > 4 && std::atoi(argv[4]);
+    double extra_jobs = 0, extra_pay = 0, extra_cost = 0, extra_work = 0, random_jobs = 0, random_fee = 0, random_work = 0;
     CommentBook book; load_comments(pack, book);
     auto cars = list_cars(pack);
     if (kit) {
@@ -97,6 +101,21 @@ int main(int argc, char** argv) {
                     if (!j) continue;
                     float cost = 0; int parts = 0;
                     for (auto& q : j->start) { const PartDef* d = defs[ci->id].part(q.subject); if (!d) continue; ++parts; cost += q.condition < 0 ? d->cost_max : repair_cost(*d, q.condition, 0); }
+                    if (enh && extras) {
+                        const float before_fee = j->fee;
+                        add_extras(*j, defs[ci->id], {}, m.skill, rnd);
+                        float xc = 0; int xw = 0;
+                        for (auto& e : j->extras) {
+                            const PartDef* d = defs[ci->id].part(e.a);
+                            if (e.kind == Job::Extra::upgrade && d) { xc += d->cost_max; xw += 1; }
+                            else if (e.kind == Job::Extra::remove) xw += 1;
+                            else if (e.kind == Job::Extra::paint || e.kind == Job::Extra::rusty) xw += 3;
+                            else if (e.kind == Job::Extra::deadline) j->fee += e.pay * 0.5f;  // made in time about half the time
+                        }
+                        if (!j->extras.empty()) { ++extra_jobs; extra_pay += j->fee - before_fee; extra_cost += xc; extra_work += xw; }
+                        cost += xc; parts += xw;
+                    }
+                    if (enh) { ++random_jobs; random_fee += j->fee; random_work += parts; }
                     m.cash += j->fee - cost; work += parts; ++njobs; count_job(m, true, U(g));
                 }
                 int before = m.skill;
@@ -106,6 +125,11 @@ int main(int argc, char** argv) {
             for (int l = 0; l < 5; ++l) { avg.work_level[l] += r.work_level[l] / runs; avg.jobs_level[l] += r.jobs_level[l] / runs; }
             avg.work_story += r.work_story / runs; avg.jobs_story += r.jobs_story / runs; avg.cash_story += r.cash_story / runs; avg.random_story += r.random_story / runs;
         }
+        if (enh && random_jobs > 0)
+            std::printf("random jobs: average fee $%.0f, %.1f parts handled\n", random_fee / random_jobs, random_work / random_jobs);
+        if (enh && extras && extra_jobs > 0)
+            std::printf("job extras: on %.0f%% of random jobs, adding $%.0f pay, $%.0f parts, %.1f parts of work on average\n",
+                        100.0 * extra_jobs / random_jobs, extra_pay / extra_jobs, extra_cost / extra_jobs, extra_work / extra_jobs);
         std::printf("%s: story done after %.0f jobs (%.0f random), work %.0f parts, cash $%.0f\n", enh ? "Enhanced" : "Original", avg.jobs_story, avg.random_story, avg.work_story, avg.cash_story);
         for (int l = 1; l < 5; ++l) std::printf("   level %d at job %.0f, work %.0f\n", l, avg.jobs_level[l], avg.work_level[l]);
     }
