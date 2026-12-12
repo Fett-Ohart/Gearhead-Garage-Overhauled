@@ -63,6 +63,7 @@ public:
 
 namespace {
 
+bool g_enhanced3d = false;
 struct VertUniforms { float view_proj[16]; float model[16]; };
 struct FragUniforms { float color[4]; float light_dir[4]; float camera_pos[4]; float finish[4]; };
 
@@ -97,6 +98,9 @@ SDL_GPUTexture* make_texture(SDL_GPUDevice* dev, int w, int h, const uint8_t* rg
 }
 
 }  // namespace
+
+void set_enhanced_3d(bool on) { g_enhanced3d = on; }
+bool enhanced_3d() { return g_enhanced3d; }
 
 Renderer3D::Renderer3D(SDL_Renderer* r2d) : r2d_(r2d) {
     dev_ = SDL_GetGPURendererDevice(r2d);
@@ -192,6 +196,7 @@ void Renderer3D::release() {
     for (auto& t : targets_) {
         if (t.color) SDL_DestroyTexture(t.color);
         if (t.depth) SDL_ReleaseGPUTexture(dev_, t.depth);
+        if (t.big) SDL_ReleaseGPUTexture(dev_, t.big);
         t = Target{};
     }
     if (white_) SDL_ReleaseGPUTexture(dev_, white_);
@@ -239,34 +244,47 @@ std::shared_ptr<GpuModel> Renderer3D::upload(const Model& m) {
     return g;
 }
 
-bool Renderer3D::make_targets(int w, int h) {
-    if (targets_[cur_].color && w == targets_[cur_].w && h == targets_[cur_].h) return true;
-    if (targets_[cur_].color) SDL_DestroyTexture(targets_[cur_].color);
-    if (targets_[cur_].depth) SDL_ReleaseGPUTexture(dev_, targets_[cur_].depth);
-    targets_[cur_].color = SDL_CreateTexture(r2d_, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_TARGET, w, h);
+bool Renderer3D::make_targets(int w, int h, int ss) {
+    Target& t = targets_[cur_];
+    if (t.color && w == t.w && h == t.h && ss == t.ss) return true;
+    if (t.color && (w != t.w || h != t.h)) { SDL_DestroyTexture(t.color); t.color = nullptr; }
+    if (t.depth) SDL_ReleaseGPUTexture(dev_, t.depth);
+    if (t.big) SDL_ReleaseGPUTexture(dev_, t.big);
+    t.depth = t.big = nullptr;
+    if (!t.color) t.color = SDL_CreateTexture(r2d_, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_TARGET, w, h);
     SDL_GPUTextureCreateInfo ti{};
     ti.type = SDL_GPU_TEXTURETYPE_2D;
     ti.format = SDL_GPU_TEXTUREFORMAT_D16_UNORM;
     ti.usage = SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
-    ti.width = Uint32(w);
-    ti.height = Uint32(h);
+    ti.width = Uint32(w * ss);
+    ti.height = Uint32(h * ss);
     ti.layer_count_or_depth = 1;
     ti.num_levels = 1;
-    targets_[cur_].depth = SDL_CreateGPUTexture(dev_, &ti);
-    targets_[cur_].w = w;
-    targets_[cur_].h = h;
-    if (!targets_[cur_].color || !targets_[cur_].depth) { error_ = SDL_GetError(); return false; }
-    SDL_SetTextureScaleMode(targets_[cur_].color, SDL_SCALEMODE_LINEAR);
+    t.depth = SDL_CreateGPUTexture(dev_, &ti);
+    if (ss > 1) {
+        ti.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
+        ti.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER;
+        t.big = SDL_CreateGPUTexture(dev_, &ti);
+    }
+    t.w = w;
+    t.h = h;
+    t.ss = ss;
+    if (!t.color || !t.depth || (ss > 1 && !t.big)) { error_ = SDL_GetError(); return false; }
+    SDL_SetTextureScaleMode(t.color, SDL_SCALEMODE_LINEAR);
     return true;
 }
 
 SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector<Item>& items, const float clear[4],
                               SDL_Texture* sky, float sky_frac, int target_index) {
     cur_ = target_index == 1 ? 1 : 0;
-    if (!ok_ || w < 1 || h < 1 || !make_targets(w, h)) return nullptr;
-    auto* target = static_cast<SDL_GPUTexture*>(
+    // Enhanced smooth edges: draw at twice the size, then a linear blit halves it (each pixel = 4 samples).
+    const int ss = g_enhanced3d && w * 2 <= 8192 && h * 2 <= 8192 ? 2 : 1;
+    if (!ok_ || w < 1 || h < 1 || !make_targets(w, h, ss)) return nullptr;
+    auto* out_tex = static_cast<SDL_GPUTexture*>(
         SDL_GetPointerProperty(SDL_GetTextureProperties(targets_[cur_].color), SDL_PROP_TEXTURE_GPU_TEXTURE_POINTER, nullptr));
-    if (!target) { error_ = "render target has no GPU texture"; return nullptr; }
+    if (!out_tex) { error_ = "render target has no GPU texture"; return nullptr; }
+    SDL_GPUTexture* target = ss > 1 ? targets_[cur_].big : out_tex;
+    const int fw = w * ss, fh = h * ss;  // size of the drawn frame
 
     Vec3 eye = cam.eye();
     float near_z = std::max(1.0f, cam.distance * 0.02f), far_z = cam.distance * 20 + 40000;  // scenes reach far past the car
@@ -283,8 +301,8 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
         bi.source.w = Uint32(sky->w);
         bi.source.h = Uint32(sky->h);
         bi.destination.texture = target;
-        bi.destination.w = Uint32(w);
-        bi.destination.h = Uint32(std::clamp(int(std::lround(h * sky_frac)), 1, h));
+        bi.destination.w = Uint32(fw);
+        bi.destination.h = Uint32(std::clamp(int(std::lround(fh * sky_frac)), 1, fh));
         bi.load_op = SDL_GPU_LOADOP_CLEAR;
         bi.clear_color = bg;
         bi.filter = SDL_GPU_FILTER_LINEAR;
@@ -341,11 +359,24 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
             fu.camera_pos[0] = eye.x; fu.camera_pos[1] = eye.y; fu.camera_pos[2] = eye.z;
             fu.finish[0] = p.paint && c != p.color && !(it.tints && it.tints->count(p.node)) ? float(it.finish) : 0.f;
             fu.finish[1] = p.rubber ? 1.f : 0.f;
+            fu.finish[2] = g_enhanced3d ? 1.f : 0.f;
             SDL_PushGPUFragmentUniformData(cmd, 0, &fu, sizeof fu);
             SDL_DrawGPUPrimitives(pass, p.count, 1, p.first, 0);
         }
     }
     SDL_EndGPURenderPass(pass);
+    if (ss > 1) {
+        SDL_GPUBlitInfo bi{};
+        bi.source.texture = target;
+        bi.source.w = Uint32(fw);
+        bi.source.h = Uint32(fh);
+        bi.destination.texture = out_tex;
+        bi.destination.w = Uint32(w);
+        bi.destination.h = Uint32(h);
+        bi.load_op = SDL_GPU_LOADOP_DONT_CARE;
+        bi.filter = SDL_GPU_FILTER_LINEAR;
+        SDL_BlitGPUTexture(cmd, &bi);
+    }
     SDL_SubmitGPUCommandBuffer(cmd);
     return targets_[cur_].color;
 }

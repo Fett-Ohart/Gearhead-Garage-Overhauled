@@ -17,6 +17,11 @@ namespace gh {
 
 class GpuModel;  // a Model uploaded to the GPU
 
+// Enhanced 3D look (on unless the master Original switch is set): softer sky/ground light, a fill light, a
+// crisper highlight with a faint sky sheen, and smooth edges (the view is drawn at twice the size and scaled down).
+void set_enhanced_3d(bool on);
+bool enhanced_3d();
+
 class Renderer3D {
 public:
     Renderer3D(SDL_Renderer* r2d);  // uses the GPU device behind the 2D renderer
@@ -50,7 +55,7 @@ public:
                       SDL_Texture* sky = nullptr, float sky_frac = 1, int target = 0);
 
 private:
-    bool make_targets(int w, int h);
+    bool make_targets(int w, int h, int ss);
     SDL_Renderer* r2d_;
     SDL_GPUDevice* dev_ = nullptr;
     SDL_GPUGraphicsPipeline* pipe_ = nullptr;
@@ -59,7 +64,8 @@ private:
     struct Target {
         SDL_Texture* color = nullptr;   // render target, owned by the 2D renderer
         SDL_GPUTexture* depth = nullptr;
-        int w = 0, h = 0;
+        SDL_GPUTexture* big = nullptr;  // Enhanced smooth edges: the scene at ss x the size, scaled down into color
+        int w = 0, h = 0, ss = 1;
     };
     Target targets_[2];  // 0: the main 3D view; 1: the parts bin's little views (drawn in the same frame)
     int cur_ = 0;

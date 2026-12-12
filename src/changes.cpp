@@ -36,6 +36,7 @@ const std::vector<Change>& changes() {
         {"Upscaled art", "Menus, screens and car textures drawn in 4x detail (the Artwork setting can also pick the old art). Original: the 640x480 art.", true},
         {"Your own cars in the game", "Cars you make in the Car Editor show up at the auction and in random jobs. Original: only the official cars.", true},
         {"Parts bin parts turn", "The part under the pointer in the Parts Bin turns round so you can see it from all sides. Original: the parts stand still.", true},
+        {"Enhanced look", "All 14 official cars are remodelled with rounder panels, wheel arches and round tyres, keeping sharp creases where the car has them, and bolts that floated off their parts now sit on them. The 3D is lit with soft sky and ground light, a fill light and a faint sheen, and drawn with smooth edges. Original: the blocky cars, plain light and jagged edges.", true},
         {"Remodelled cars", "Open an official car in the Model Creator to remodel it: each of its pieces keeps its pictures, part and bolts, can be moved, sized and given more detail, and new shapes given one of its parts take that part and its look. Make Car saves it as that car in Enhanced. Original: the cars as they were.", true},
         {"Settings panel", "Window size, fullscreen, scaling, vsync, frame cap, volumes, artwork and this list, from the sign-in screen or the Esc menu.", false},
         {"Modern screens", "Any window size or fullscreen up to 4K, keeping the 4:3 shape, with sharp, smooth or pixel scaling.", false},

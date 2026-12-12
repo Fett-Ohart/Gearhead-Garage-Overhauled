@@ -257,6 +257,7 @@ int main(int argc, char** argv) {
     custom_pack.open(custom_root);  // fine if there are none yet
     // Remodelled official cars (Model Creator) are in <userdata>/custom/hd/cars and only show in Enhanced.
     gh::set_remodel_pack(settings.updated() ? &custom_pack : nullptr);
+    gh::set_enhanced_3d(settings.updated());
     auto pack_for = [&](const std::string& folder) -> const gh::AssetPack& {
         return !pack.exists("cars/" + folder + "/" + folder + ".gltf") &&
                custom_pack.exists("cars/" + folder + "/" + folder + ".gltf") ? custom_pack : pack;
@@ -2673,6 +2674,7 @@ int main(int argc, char** argv) {
     auto apply_art = [&] {
         draw.set_upscaled(settings.upscaled_art());
         gh::set_remodel_pack(settings.updated() ? &custom_pack : nullptr);
+        gh::set_enhanced_3d(settings.updated());
         if (r3d.ok()) {
             std::string s = scene_name;
             scene_name = "-";

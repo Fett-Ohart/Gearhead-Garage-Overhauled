@@ -19,9 +19,15 @@ const AssetPack* g_remodels = nullptr;
 void set_remodel_pack(const AssetPack* pack) { g_remodels = pack; }
 const AssetPack* remodel_pack() { return g_remodels; }
 
+std::pair<const AssetPack*, std::string> remodel_file(const AssetPack& pack, const std::string& rel) {
+    if (!g_remodels || g_remodels == &pack || rel.rfind("cars/", 0) != 0) return {nullptr, {}};
+    if (g_remodels->exists("hd/" + rel)) return {g_remodels, "hd/" + rel};   // the player's own (Model Creator)
+    if (pack.exists("remodel/" + rel)) return {&pack, "remodel/" + rel};      // shipped Enhanced look
+    return {nullptr, {}};
+}
+
 bool load_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, std::string& error, bool upscaled) {
-    if (g_remodels && g_remodels != &pack && gltf_rel.rfind("cars/", 0) == 0 && g_remodels->exists("hd/" + gltf_rel) &&
-        load_original_model(*g_remodels, "hd/" + gltf_rel, out, error, upscaled)) {
+    if (auto [rp, path] = remodel_file(pack, gltf_rel); rp && load_original_model(*rp, path, out, error, upscaled)) {
         // remodels (Enhanced only) draw their tyres as rubber: dark plain parts of the wheel nodes
         for (auto& p : out.parts)
             p.rubber = p.node.find("wheel") != std::string::npos && p.texture < 0 && !p.paint &&

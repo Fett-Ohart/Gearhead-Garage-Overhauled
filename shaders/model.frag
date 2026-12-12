@@ -11,7 +11,7 @@ layout(set = 3, binding = 0) uniform Material {
     vec4 color;         // base colour (multiplies the texture)
     vec4 light_dir;     // xyz: direction the light shines from; w: 1 = use texture
     vec4 camera_pos;    // xyz: camera position, for a small highlight
-    vec4 finish;        // x: paint finish of a painted panel (0 the original's, 1 metallic, 2 pearl, 3 matte); y: 1 = rubber (no highlight)
+    vec4 finish;        // x: paint finish of a painted panel (0 the original's, 1 metallic, 2 pearl, 3 matte); y: 1 = rubber (no highlight); z: 1 = Enhanced light
 };
 
 layout(location = 0) out vec4 out_color;
@@ -27,6 +27,18 @@ void main() {
     if (light_dir.w > 0.5) base *= texture(tex, v_uv);
     if (base.a < 0.05) discard;
     vec3 rgb = base.rgb * (0.35 + 0.75 * diffuse) + vec3(spec);
+    if (finish.z > 0.5) {   // Enhanced light: sky/ground ambient, a soft fill, crisper highlight, faint sky sheen
+        float up = n.y * 0.5 + 0.5;
+        vec3 ambient = mix(vec3(0.24, 0.22, 0.20), vec3(0.40, 0.42, 0.46), up);
+        vec3 fl = normalize(vec3(-l.x, 0.35, -l.z));
+        float fill = max(dot(n, fl), 0.0) * 0.18;
+        float shine = 1.0 - finish.y;   // rubber stays dull
+        float fres = pow(1.0 - max(dot(n, to_cam), 0.0), 3.0) * shine;
+        vec3 r0 = reflect(-to_cam, n);
+        vec3 skyc = mix(vec3(0.30, 0.28, 0.26), vec3(0.85, 0.90, 0.98), smoothstep(-0.2, 0.6, r0.y));
+        float spec2 = pow(max(dot(reflect(-l, n), to_cam), 0.0), 40.0) * 0.35 * shine + spec * 0.4;
+        rgb = base.rgb * (ambient + 0.72 * diffuse + fill) + vec3(spec2) + skyc * fres * 0.22;
+    }
     float ndv = max(dot(n, to_cam), 0.0);
     if (finish.x > 2.5) {          // matte: almost no shading, darker and greyer, no highlight
         float lum = dot(base.rgb, vec3(0.3, 0.59, 0.11));

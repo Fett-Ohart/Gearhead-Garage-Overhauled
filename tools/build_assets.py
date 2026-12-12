@@ -36,6 +36,8 @@ def main():
     ap.add_argument('--zip', default='/mnt/project-files/gearhead.zip')
     ap.add_argument('--sounds', default='/mnt/project-files/gearhead-sounds-ai.zip',
                     help='improved sounds zip (part 5.8); skipped if missing')
+    ap.add_argument('--gh-remodel', default='',
+                    help='gh_remodel binary: builds the Enhanced look of the official cars (remodel/cars); skipped if not given')
     ap.add_argument('--out', default=os.path.join(ROOT, 'assets', 'out'))
     a = ap.parse_args()
     out = os.path.abspath(a.out)
@@ -112,6 +114,12 @@ def main():
     step('story')
     os.makedirs(os.path.join(out, 'story'), exist_ok=True)
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter2.json'), os.path.join(out, 'story', 'chapter2.json'))
+
+    step('Enhanced look of the official cars')
+    if a.gh_remodel:
+        subprocess.run(['sh', os.path.join(ROOT, 'tools', 'remodel', 'remodel_all.sh'), out, a.gh_remodel], check=True)
+    else:
+        print('  no --gh-remodel given, skipped (tools/remodel/remodel_all.sh adds it later)')
 
     step('manifest')
     files = sorted(os.path.relpath(os.path.join(r, f), out) for r, _, fs in os.walk(out) for f in fs)

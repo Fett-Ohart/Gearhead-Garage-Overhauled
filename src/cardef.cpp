@@ -1,5 +1,6 @@
 #include "cardef.h"
 
+#include "model.h"
 #include "tags.h"
 
 namespace gh {
@@ -31,7 +32,17 @@ bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, 
         error = "no part list in cars/" + folder + "/car.json";
         return false;
     }
-    return cardef_from_json(*j, folder, out, error);
+    if (!cardef_from_json(*j, folder, out, error)) return false;
+    // Enhanced: a remodelled car (car.json beside its remodel, see remodel_file) brings its own bolt spots,
+    // moved onto the new panels. Only bolt positions change, and only where the bolt count matches.
+    if (auto [rp, path] = remodel_file(pack, "cars/" + folder + "/car.json"); rp) {
+        CarDef re;
+        std::string rerr;
+        if (auto rj = rp->load_json(path); rj && cardef_from_json(*rj, folder, re, rerr))
+            for (auto& d : out.parts)
+                if (const PartDef* r = re.part(d.id); r && r->bolts.size() == d.bolts.size()) d.bolts = r->bolts;
+    }
+    return true;
 }
 
 bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarDef& out, std::string& error) {
