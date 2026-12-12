@@ -81,8 +81,8 @@ bool save_screenshot(SDL_Renderer* r, const std::string& path) {
 
 // Scripted mouse presses: "x,y" clicks, "x,y>x2,y2" drags (press at the first point, let go at the second),
 // "key:Name" a key press (SDL key names: Escape, Return, Up, Down, Left, Right, F4...), "wait:ms" a pause,
-// "wheel:x,y,dy" a mouse wheel turn at x,y (window pixels).
-struct ScriptedClick { SDL_FPoint down, up; SDL_Keycode key = SDLK_UNKNOWN; int wait_ms = 0; float wheel = 0; };
+// "wheel:x,y,dy" a mouse wheel turn at x,y (window pixels), "move:x,y" the pointer moved there (window pixels).
+struct ScriptedClick { SDL_FPoint down, up; SDL_Keycode key = SDLK_UNKNOWN; int wait_ms = 0; float wheel = 0; bool move = false; };
 std::vector<ScriptedClick> parse_clicks(const std::string& s) {
     std::vector<ScriptedClick> out;
     std::stringstream ss(s);
@@ -95,6 +95,10 @@ std::vector<ScriptedClick> parse_clicks(const std::string& s) {
         } else if (item.rfind("wheel:", 0) == 0 && std::sscanf(item.c_str() + 6, "%f,%f,%f", &x, &y, &x2) == 3) {
             ScriptedClick c{{x, y}, {x, y}};
             c.wheel = x2;
+            out.push_back(c);
+        } else if (item.rfind("move:", 0) == 0 && std::sscanf(item.c_str() + 5, "%f,%f", &x, &y) == 2) {
+            ScriptedClick c{{x, y}, {x, y}};
+            c.move = true;
             out.push_back(c);
         } else if (item.rfind("wait:", 0) == 0) {
             out.push_back({{}, {}, SDLK_UNKNOWN, std::max(0, std::atoi(item.c_str() + 5))});
@@ -345,6 +349,9 @@ int main(int argc, char** argv) {
     int stage_call = 0;                 // the call on the board (gh::kStageCalls, 0 none)
     Uint64 auction_hold_until = 0;      // after the hammer: the SOLD board stays up a moment before the next car
     gh::Camera auction_home_cam;        // the stage view a new car comes up in (the crowd is placed for it)
+    std::vector<std::string> auction_queue;  // Updated auction: the next cars on the block (folders), shown as Coming Up
+    Uint64 inspect_until = 0;           // Enhanced: the car on the block shows its condition colours until then
+    bool inspect_used = false;          // once per car
     // Enhanced outdoor light from the player's clock (GH_CLOCK=HH:MM and GH_MONTH=N override it, for tests)
     std::shared_ptr<SDL_GPUTexture> sky_tinted;
     int sky_w_tinted = 0, sky_h_tinted = 0;
@@ -1449,6 +1456,7 @@ int main(int argc, char** argv) {
     // Order Missing, which buys every part the current job still needs that isn't on the car or in the bin.
     bool find_typing = false;
     const SDL_FRect find_rect{210, 452, 150, 18}, order_rect{372, 452, 120, 18};
+    const SDL_FRect inspect_rect{516, 442, 117, 24};  // Enhanced auction: under Skip Car
     std::vector<int> order_list;
     auto order_missing_list = [&]() -> std::vector<int> {
         gh::Mechanic* m = mech();
@@ -2095,17 +2103,46 @@ int main(int argc, char** argv) {
         cam.target.y += car.radius() * 0.3f;
         auction_home_cam = cam;
     };
+    // Enhanced (a gameplay change, so the Original switch turns it off): Inspect under Skip Car while bidding
+    auto inspect_shown = [&]() {
+        return settings.updated() && ui.current_name() == "auction" && mech() && car_state &&
+               auction.mode() == gh::Auction::Mode::buying && (auction.open() || inspect_used);
+    };
     auto auction_next = [&]() {  // a new car on the block for the mechanic to bid on
         auction_hold_until = 0;
         stage_call = 0;
         for (float& t : bid_raise) t = 0;
         gh::Mechanic* m = mech();
         if (!m || !r3d.ok()) return;
+        inspect_until = 0;
+        inspect_used = false;
         std::vector<const gh::CarInfo*> pool;
         for (const auto& ci : car_infos)
             if (ci.min_skill <= m->skill && (settings.updated() || ci.id < 1000)) pool.push_back(&ci);  // own cars: Enhanced only
+        auto random_pick = [&]() { return pool[std::min(pool.size() - 1, size_t(SDL_randf() * float(pool.size())))]; };
+        auto fresh_pick = [&]() {  // for the Coming Up list: a car not already on it, when there are enough
+            const gh::CarInfo* c = random_pick();
+            for (int i = 0; i < 8 && std::find(auction_queue.begin(), auction_queue.end(), c->folder) != auction_queue.end(); ++i)
+                c = random_pick();
+            return c->folder;
+        };
+        // Updated auction: the cars come up in the order the Coming Up list shows (dropping any no longer offered)
+        const bool queued = settings.auction_updated() && !pool.empty();
+        if (queued) {
+            auction_queue.erase(std::remove_if(auction_queue.begin(), auction_queue.end(), [&](const std::string& f) {
+                return std::none_of(pool.begin(), pool.end(), [&](const gh::CarInfo* c) { return c->folder == f; });
+            }), auction_queue.end());
+            while (auction_queue.size() < 4) auction_queue.push_back(fresh_pick());
+        } else auction_queue.clear();
         for (size_t tries = 0; tries < 8 && !pool.empty(); ++tries) {
-            const gh::CarInfo* ci = pool[std::min(pool.size() - 1, size_t(SDL_randf() * float(pool.size())))];
+            const gh::CarInfo* ci = random_pick();
+            if (queued && !auction_queue.empty()) {
+                const std::string f = auction_queue.front();
+                auction_queue.erase(auction_queue.begin());
+                auction_queue.push_back(fresh_pick());
+                for (const auto* c : pool)
+                    if (c->folder == f) ci = c;
+            }
             car_is_workshop = false;
             if (!load_car(ci->folder) || !car_state || car_def.parts.empty()) continue;
             car_state->random_fill(gh::skill_level(m->skill), rnd);
@@ -3139,6 +3176,15 @@ int main(int argc, char** argv) {
             bool keep = decal_mode != 3;
             if (decal_click(p) || keep) { ui.mouse_up(-1, -1); return; }
         }
+        if (inspect_shown() && in_rect(inspect_rect, p)) {  // Enhanced: a quick look at the car's condition, once per car
+            ui.mouse_up(-1, -1);
+            if (!inspect_used && auction.open()) {
+                inspect_used = true;
+                inspect_until = SDL_GetTicks() + 10000;
+                sounds.play("sound/Sound16/misc/condition1.wav");
+            }
+            return;
+        }
         if (paint_picker && ui.current_name() == "workshop" && in_rect(decals_button(), p) && mech()) {
             ui.mouse_up(-1, -1);
             sounds.play(ui.click_sound());
@@ -3335,6 +3381,8 @@ int main(int argc, char** argv) {
     // Shows once the pointer rests on the same part for a moment.
     struct HoverInfo { int key = -1; Uint64 since = 0; std::string name; int condition = 0; float value = 0; };
     HoverInfo hover_info;
+    int lot_card_key = -1;  // Updated car lot: the car card under the pointer
+    Uint64 lot_card_since = 0;
     auto update_hover = [&]() {
         int key = -1;
         const gh::PartDef* hd = nullptr;
@@ -3771,6 +3819,10 @@ int main(int argc, char** argv) {
             if (!auction.open()) auction_closed();
         }
         for (float& t : bid_raise) t = std::max(0.0f, t - float(now - last_tick) / 1000.0f);
+        if (inspect_until && now >= inspect_until) {  // the quick look is over
+            inspect_until = 0;
+            if (ui.current_name() == "auction") sounds.play("sound/Sound16/misc/condition2.wav");
+        }
         if (auction_hold_until && ui.current_name() != "auction") auction_hold_until = 0;
         else if (auction_hold_until && now >= auction_hold_until && !dlg.open()) auction_next();
         last_tick = now;
@@ -4019,6 +4071,13 @@ int main(int argc, char** argv) {
             ScriptedClick c = clicks[next_click++];
             if (c.wait_ms) {
                 click_hold_until = SDL_GetTicks() + Uint64(c.wait_ms);
+            } else if (c.move) {
+                SDL_Event e{};
+                e.type = SDL_EVENT_MOUSE_MOTION;
+                e.motion.x = c.down.x;
+                e.motion.y = c.down.y;
+                e.motion.windowID = SDL_GetWindowID(win);
+                SDL_PushEvent(&e);
             } else if (c.wheel != 0) {
                 SDL_Event e{};
                 e.type = SDL_EVENT_MOUSE_WHEEL;
@@ -4091,7 +4150,8 @@ int main(int argc, char** argv) {
                 items[0].transform = gh::Mat4{};
                 items[0].hidden_nodes = &yard_hidden;
             }
-            if (car_state && shop.show_condition && ui.current_name() == "workshop") {
+            if (car_state && ((shop.show_condition && ui.current_name() == "workshop") ||
+                              (ui.current_name() == "auction" && SDL_GetTicks() < inspect_until))) {
                 cond_tints.clear();
                 for (const auto& f : car_state->fitted())
                     if (const gh::PartDef* d = car_def.part(f.id)) {
@@ -4682,6 +4742,33 @@ int main(int argc, char** argv) {
                                                                              : car_state ? car_def.name : std::string();
             if (!line.empty()) font_std.draw(draw, font_std.fit(line, v3.w - 16), float(v3.x) + 8, float(v3.y) + 6);
             if (!auction_note.empty()) font_tiny.draw(draw, font_tiny.fit(auction_note, v3.w - 16), float(v3.x) + 8, float(v3.y) + 26);
+            if (settings.auction_updated() && auction_queue.size() >= 3 && auction.mode() == gh::Auction::Mode::buying) {
+                // Coming Up: the next three cars, in the view's top right
+                float y = float(v3.y) + 6;
+                const std::string head = "Coming Up";
+                font_tiny.draw(draw, head, float(v3.x + v3.w) - 8 - float(font_tiny.width(head)), y);
+                for (size_t i = 0; i < 3; ++i) {
+                    std::string name = auction_queue[i];
+                    for (const auto& ci : car_infos)
+                        if (ci.folder == auction_queue[i]) name = ci.name;
+                    name = font_tiny.fit(name, 150);
+                    y += float(font_tiny.height()) + 1;
+                    font_tiny.draw(draw, name, float(v3.x + v3.w) - 8 - float(font_tiny.width(name)), y);
+                }
+            }
+            if (inspect_shown()) {
+                const bool on = SDL_GetTicks() < inspect_until;
+                SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
+                SDL_RenderRect(ren, &inspect_rect);
+                SDL_SetRenderDrawColor(ren, 0, 0, 0, 220);
+                SDL_FRect in{inspect_rect.x + 1, inspect_rect.y + 1, inspect_rect.w - 2, inspect_rect.h - 2};
+                SDL_RenderFillRect(ren, &in);
+                const std::string t = on ? "Inspecting " + std::to_string(int((inspect_until - SDL_GetTicks()) / 1000) + 1)
+                                         : inspect_used ? "Inspected" : "Inspect";
+                small_font().draw(draw, t, inspect_rect.x + (inspect_rect.w - float(small_font().width(t))) / 2,
+                                  inspect_rect.y + (settings.large_text ? 4.0f : 7.0f));
+                if (on && car_state) draw_condition_key(v3);
+            }
         }
         if (ui.current_name() == "carlot" && mech()) {
             auto lot = mech()->lot_cars();
@@ -4702,6 +4789,44 @@ int main(int argc, char** argv) {
                 const float centers[4] = {108, 245, 383, 521};
                 for (int i = 0; i < 4; ++i)
                     font_std.draw(draw, cells[i], centers[i] - float(font_std.width(cells[i])) / 2, 428);
+            }
+            if (settings.lot_updated() && !lot.empty() && car_state && v3.w > 0) {
+                // Updated lot: the car's condition in the view's corner, and a card with more when the pointer
+                // rests on the car
+                const int pct = gh::condition_percent(*car_state);
+                const std::string cond = "Condition " + std::to_string(pct) + "%";
+                font_std.draw(draw, cond, float(v3.x + v3.w) - 8 - float(font_std.width(cond)), float(v3.y) + 6);
+                bool on_car = false;
+                if (!lot_overview && glide_t >= 1 && !dlg.open() && !menu.open() && !turning && in_view3d(mouse)) {
+                    const float mx = (mouse.x - float(v3.x)) / float(v3.w) * 2 - 1, my = 1 - (mouse.y - float(v3.y)) / float(v3.h) * 2;
+                    on_car = gh::pick_part(car, car_place, cam, float(v3.w) / float(v3.h), mx, my, [&](const gh::DrawPart& dp) {
+                        return !dp.photo_model && std::find(car_hidden.begin(), car_hidden.end(), dp.node) == car_hidden.end();
+                    }) >= 0;
+                }
+                const int key = on_car ? int(lot_pos) : -1;
+                if (key != lot_card_key) { lot_card_key = key; lot_card_since = SDL_GetTicks(); }
+                if (key >= 0 && SDL_GetTicks() - lot_card_since >= 350) {
+                    static const char* paints[4] = {"Fresh", "Worn", "Weathered", "Rusty"};
+                    const float worth = gh::car_value(*car_state) * gh::paint_value_factor(car_worn);
+                    const int missing = gh::missing_stock_parts(*car_state);
+                    const std::string lines[3] = {
+                        "Worth about $" + std::to_string(int(std::lround(worth))),
+                        missing == 0 ? std::string("Nothing missing") : std::to_string(missing) + (missing == 1 ? " part missing" : " parts missing"),
+                        std::string("Paint: ") + paints[std::clamp(car_worn, 0, 3)]};
+                    float w = 0;
+                    for (const auto& l : lines) w = std::max(w, float(small_font().width(l)));
+                    w += 8;
+                    const float lh = float(small_font().height()), h = lh * 3 + 8;
+                    float x = mouse.x + 20, y = mouse.y + 18;
+                    if (x + w > 638) x = mouse.x - w - 4;
+                    if (y + h > 478) y = mouse.y - h - 4;
+                    SDL_FRect edge{x, y, w, h}, box{x + 1, y + 1, w - 2, h - 2};
+                    SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);  // like the parts hover card
+                    SDL_RenderFillRect(ren, &edge);
+                    SDL_SetRenderDrawColor(ren, 0, 0, 0, 235);
+                    SDL_RenderFillRect(ren, &box);
+                    for (int i = 0; i < 3; ++i) small_font().draw(draw, lines[i], x + 4, y + 3 + lh * float(i));
+                }
             }
         }
         if (ui.current_name() != "signin" && ui.current_name() != "credits") {
