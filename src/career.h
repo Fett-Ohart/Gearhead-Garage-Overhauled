@@ -99,6 +99,9 @@ void reward_condition(Auto& car, const std::function<float()>& rnd);
 int worn_for_condition(const Auto& car);
 // A random customer's car as it comes in: mostly fresh, 8% worn, 5% weathered, 2% rusty (barn finds).
 int random_arrival_worn(float roll);
+// What selling with aged paint does to the price (Enhanced): fresh 1, worn 0.96, weathered 0.92, rusty 0.88. Tuned with
+// the flip sim so a repainted flip earns what it did before and an unpainted one about half.
+float paint_value_factor(int worn);
 
 // Job extras (Enhanced): none at Learning and Novice, sometimes one at Handy, one or two at Expert, two or three at
 // Mekada. Each adds to the fee and a sentence to the request ("Oh, and my kid wants the Flames sticker on the

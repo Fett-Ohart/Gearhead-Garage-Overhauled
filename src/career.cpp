@@ -151,6 +151,11 @@ int worn_for_condition(const Auto& car) {
     return avg >= 2.95f ? 0 : avg >= 2.2f ? 1 : avg >= 1.6f ? 2 : 3;
 }
 
+float paint_value_factor(int worn) {
+    static const float f[4] = {1.0f, 0.96f, 0.92f, 0.88f};
+    return f[std::clamp(worn, 0, 3)];
+}
+
 int random_arrival_worn(float roll) { return roll < 0.02f ? 3 : roll < 0.07f ? 2 : roll < 0.15f ? 1 : 0; }
 
 void reward_condition(Auto& car, const std::function<float()>& rnd) {

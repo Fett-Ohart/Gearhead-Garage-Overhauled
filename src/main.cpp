@@ -1589,6 +1589,12 @@ int main(int argc, char** argv) {
             car_is_workshop = false;
             if (!load_car(ci->folder) || !car_state || car_def.parts.empty()) continue;
             car_state->random_fill(gh::skill_level(m->skill), rnd);
+            car_worn = settings.updated() ? gh::worn_for_condition(*car_state) : 0;  // Enhanced: tired cars look it
+            if (car_worn > 0) {
+                static const float age[4] = {0, 0.35f, 0.6f, 0.9f};
+                paint_tex.weather(car, {car_paint[0], car_paint[1], car_paint[2]}, age[car_worn], uint32_t(SDL_rand(1 << 30)));
+                paint_refresh();
+            }
             refresh_hidden();
             auction_cam();
             auction.start(gh::Auction::Mode::buying, gh::car_value(*car_state), rnd, 4, settings.updated());
@@ -1604,7 +1610,9 @@ int main(int argc, char** argv) {
             show_mech_car();
             if (!car_state) { auction_selling = false; return; }
             car_is_workshop = false;  // nothing is changed on it while it's on the block
-            auction.start(gh::Auction::Mode::selling, gh::car_value(*car_state), rnd, 4, settings.updated());
+            // Enhanced: buyers pay less for tired paint, so a fresh coat earns its keep
+            const float paint_factor = settings.updated() ? gh::paint_value_factor(car_worn) : 1.0f;
+            auction.start(gh::Auction::Mode::selling, gh::car_value(*car_state) * paint_factor, rnd, 4, settings.updated());
             auction_last_price = auction.price();
             auction_my_bid = 0;
         } else {
@@ -1642,6 +1650,7 @@ int main(int argc, char** argv) {
             c.car_id = car_def.id;
             c.purchase_cost = float(price);
             c.paint = car_paint_index;
+            c.worn = car_worn;
             c.career_num = ++m->last_car_num;
             ++m->career_cars;
             c.in_workshop = m->workshop_car() == nullptr;

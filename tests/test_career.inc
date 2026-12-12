@@ -526,3 +526,9 @@ TEST(aged_cars) {
     auto jj = gh::job_from_json(gh::job_to_json(job));
     CHECK(jj && jj->arrive_worn == 2 && jj->extras.size() == 1 && jj->extras[0].kind == gh::Job::Extra::rusty);
 }
+
+TEST(paint_value) {
+    CHECK(gh::paint_value_factor(0) == 1.0f);
+    for (int w = 1; w <= 3; ++w) CHECK(gh::paint_value_factor(w) < gh::paint_value_factor(w - 1) && gh::paint_value_factor(w) >= 0.85f);
+    CHECK(gh::paint_value_factor(9) == gh::paint_value_factor(3));
+}
