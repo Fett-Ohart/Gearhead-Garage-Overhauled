@@ -53,9 +53,9 @@ float4 PSMain(VsOut i) : SV_Target0 {
     if (base.a < 0.05) discard;
     float3 rgb = base.rgb * (0.35 + 0.75 * diffuse) + float3(spec, spec, spec);
     float ndv = max(dot(n, to_cam), 0.0);
-    if (finish.x > 2.5) {          // matte: flat, a little darker and greyer, no shine at all
+    if (finish.x > 2.5) {          // matte: almost no shading, darker and greyer, no highlight
         float lum = dot(base.rgb, float3(0.3, 0.59, 0.11));
-        rgb = lerp(base.rgb, float3(lum, lum, lum), 0.25) * (0.45 + 0.45 * diffuse);
+        rgb = lerp(base.rgb, float3(lum, lum, lum), 0.3) * (0.5 + 0.18 * diffuse);
     } else if (finish.x > 1.5) {   // pearl: keeps its colour, the hue drifts at glancing angles, soft glow
         float edge = pow(1.0 - ndv, 1.5);
         float3 shifted = base.gbr * 0.85 + base.rgb * 0.15 + 0.08;
@@ -63,13 +63,15 @@ float4 PSMain(VsOut i) : SV_Target0 {
         float soft = pow(max(dot(reflect(-l, n), to_cam), 0.0), 10.0) * 0.18;
         float s = pow(max(dot(reflect(-l, n), to_cam), 0.0), 60.0) * 0.45;
         rgb = b * (0.38 + 0.72 * diffuse) + b * soft + float3(s, s, s);
-    } else if (finish.x > 0.5) {   // metallic: dark edges, a sharp bright highlight, sky reflection, flakes
+    } else if (finish.x > 0.5) {   // metallic: shiny like chrome paint, a sky and horizon reflection and a broad highlight
         float3 r = reflect(-to_cam, n);
-        float3 env = lerp(float3(0.2, 0.18, 0.16), float3(0.8, 0.86, 0.95), saturate(r.y * 0.5 + 0.5));
-        float s = pow(max(dot(reflect(-l, n), to_cam), 0.0), 80.0) * 1.4;
-        float flake = frac(sin(dot(floor(i.world * 2.0), float3(12.9898, 78.233, 37.719))) * 43758.5453);
-        rgb = base.rgb * (0.25 + 0.85 * diffuse) * (0.35 + 0.65 * ndv) + env * base.rgb * 0.6 + float3(s, s, s)
-            + step(0.85, flake) * 0.2 * diffuse;
+        float h = clamp(r.y * 3.0, -1.0, 1.0);
+        float3 sky = lerp(float3(0.55, 0.62, 0.72), float3(0.95, 0.97, 1.0), smoothstep(0.0, 1.0, h));
+        float3 ground = lerp(float3(0.12, 0.1, 0.09), float3(0.35, 0.3, 0.26), smoothstep(-1.0, 0.0, h));
+        float3 env = h > 0.0 ? sky : ground;
+        float broad = pow(max(dot(reflect(-l, n), to_cam), 0.0), 12.0) * 0.5;
+        float s = pow(max(dot(reflect(-l, n), to_cam), 0.0), 50.0) * 1.2;
+        rgb = base.rgb * (0.2 + 0.6 * diffuse) + env * base.rgb * 0.75 + env * 0.12 + float3(broad + s, broad + s, broad + s);
     }
     return float4(rgb, 1.0);
 }
