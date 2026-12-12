@@ -272,7 +272,7 @@ int main(int argc, char** argv) {
     auto new_paint = [&]() {
         if (paint_colors.empty()) return;
         size_t i = opt.paint >= 0 ? size_t(opt.paint) % paint_colors.size()
-                                  : gh::pick_paint(paint_colors.size(), SDL_randf());
+                                  : gh::pick_paint(std::min(paint_colors.size(), gh::kChartColors), SDL_randf());
         car_paint[0] = paint_colors[i][0]; car_paint[1] = paint_colors[i][1]; car_paint[2] = paint_colors[i][2];
         car_paint[3] = 1;
         car_paint_index = int(i);
@@ -1034,7 +1034,7 @@ int main(int argc, char** argv) {
         gh::reward_condition(a, [] { return SDL_randf(); });
         gh::OwnedCar c;
         c.car_id = car_id;
-        c.paint = paint_colors.empty() ? 0 : int(gh::pick_paint(paint_colors.size(), SDL_randf()));
+        c.paint = paint_colors.empty() ? 0 : int(gh::pick_paint(std::min(paint_colors.size(), gh::kChartColors), SDL_randf()));
         c.career_num = ++m->last_car_num;
         ++m->career_cars;
         for (const auto& f : a.fitted()) c.parts.push_back({f.id, car_id, f.condition, f.wiggle, true, 0});
@@ -1067,7 +1067,7 @@ int main(int argc, char** argv) {
         c.car_id = j.car_id;
         c.in_workshop = true;
         c.job_car = true;
-        c.paint = paint_colors.empty() ? 0 : int(gh::pick_paint(paint_colors.size(), SDL_randf()));
+        c.paint = paint_colors.empty() ? 0 : int(gh::pick_paint(std::min(paint_colors.size(), gh::kChartColors), SDL_randf()));
         for (const auto& f : a.fitted()) c.parts.push_back({f.id, j.car_id, f.condition, f.wiggle, true, 0});
         m->cars.push_back(c);
         auto& bank = m->bank(j.car_id);
@@ -1146,6 +1146,11 @@ int main(int argc, char** argv) {
                 int id = gh::pick_reward_car(car_infos, *m, SDL_randf());
                 car = id >= 0 ? give_reward_car(id) : std::string();
                 if (!car.empty()) ++m->story_cars;
+            }
+            if (!j->reward_paint.empty() &&
+                std::find(m->paints.begin(), m->paints.end(), j->reward_paint) == m->paints.end()) {
+                m->paints.push_back(j->reward_paint);
+                if (!j->reward_note.empty()) reward_note += std::string(reward_note.empty() ? "" : "\n") + j->reward_note;
             }
             if (!car.empty()) reward_note += std::string(reward_note.empty() ? "" : "\n") + "Instead of a bonus, they've left you a " + car + ". It's parked in your Car Lot.";
             else if (j->reward_bonus > 0) {
@@ -2014,11 +2019,29 @@ int main(int argc, char** argv) {
             later.erase(later.begin());
         }
     };
-    // The paint chart over the 3D view: 9 x 3 swatches.
+    // Colours on the chart: the 27 of the original, then (Enhanced) any extra colours this mechanic unlocked.
+    auto chart_colors = [&]() {
+        std::vector<int> out;
+        for (int i = 0; i < int(paint_colors.size()) && i < int(gh::kChartColors); ++i) out.push_back(i);
+        if (gh::Mechanic* m = mech(); m && settings.updated() && paint_colors.size() > gh::kChartColors)
+            for (const auto& key : m->paints) {
+                const int i = gh::extra_paint_index(key);
+                if (i >= 0 && i < int(paint_colors.size()) && std::find(out.begin(), out.end(), i) == out.end()) out.push_back(i);
+            }
+        return out;
+    };
+    // The paint chart over the 3D view: 9 x 3 swatches; extra colours in a tenth column on the right, top down.
     auto paint_swatch = [&](int i) {
         const SDL_Rect& v = ui.current().view3d;
         float x0 = float(v.x) + (float(v.w) - 9 * 24) / 2, y0 = float(v.y + v.h) - 3 * 24 - 8;
-        return SDL_FRect{x0 + float(i % 9) * 24, y0 + float(i / 9) * 24, 20, 20};
+        int pos = i;
+        if (i >= int(gh::kChartColors)) {
+            const auto shown = chart_colors();
+            pos = 0;
+            for (size_t k = gh::kChartColors; k < shown.size(); ++k) if (shown[k] == i) pos = int(k - gh::kChartColors);
+            return SDL_FRect{x0 + 9 * 24, y0 + float(pos % 3) * 24, 20, 20};
+        }
+        return SDL_FRect{x0 + float(pos % 9) * 24, y0 + float(pos / 9) * 24, 20, 20};
     };
     // Brush buttons above the chart: Small, Medium, Large, Part, Car.
     auto brush_rect = [&](int i) {
@@ -2028,7 +2051,7 @@ int main(int argc, char** argv) {
     };
     auto in_picker = [&](SDL_FPoint p) {
         for (int i = 0; i < 5; ++i) if (in_rect(brush_rect(i), p)) return true;
-        for (int i = 0; i < 27; ++i) if (in_rect(paint_swatch(i), p)) return true;
+        for (int i : chart_colors()) if (in_rect(paint_swatch(i), p)) return true;
         return false;
     };
     // A puff of paint where the pointer is on a painted panel.
@@ -2328,7 +2351,7 @@ int main(int argc, char** argv) {
         if (a.empty() && paint_picker && ui.current_name() == "workshop") {
             for (int i = 0; i < 5; ++i)
                 if (in_rect(brush_rect(i), p)) { brush = i; sounds.play(ui.click_sound()); return; }
-            for (int i = 0; i < int(paint_colors.size()) && i < 27; ++i)
+            for (int i : chart_colors())
                 if (in_rect(paint_swatch(i), p)) {
                     car_paint_index = i;
                     car_paint[0] = paint_colors[size_t(i)][0]; car_paint[1] = paint_colors[size_t(i)][1];
@@ -3085,7 +3108,7 @@ int main(int argc, char** argv) {
                     SDL_RenderFillRect(ren, &r);
                     font_tiny.draw(draw, names[i], r.x + (r.w - float(font_tiny.width(names[i]))) / 2, r.y + 3);
                 }
-                for (int i = 0; i < int(paint_colors.size()) && i < 27; ++i) {
+                for (int i : chart_colors()) {
                     SDL_FRect r = paint_swatch(i), edge{r.x - 1, r.y - 1, r.w + 2, r.h + 2};
                     SDL_SetRenderDrawColor(ren, i == car_paint_index ? 255 : 0, i == car_paint_index ? 255 : 0, i == car_paint_index ? 255 : 0, 255);
                     SDL_RenderFillRect(ren, &edge);

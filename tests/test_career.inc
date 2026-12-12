@@ -172,7 +172,7 @@ TEST(career_story_order) {
 }
 
 TEST(career_job_rules) {
-    CHECK(std::string(gh::paint_name(15)) == "Forest Green" && std::string(gh::paint_name(0)) == "Black" && std::string(gh::paint_name(27)).empty());
+    CHECK(std::string(gh::paint_name(15)) == "Forest Green" && std::string(gh::paint_name(0)) == "Black" && std::string(gh::paint_name(27)) == "Barn Red" && std::string(gh::paint_name(99)).empty());
     gh::Job j;
     CHECK(gh::job_rules(j).empty());
     j.paint = 15; j.budget = 400; j.legal = {{true, true, false, false}};
@@ -237,6 +237,36 @@ TEST(career_reward_cars) {
     gh::Mechanic s; s.name = "T"; s.jobs_since_car = 4; s.story_cars = 1; s.reward_cars = 2; s.titles = {"Rival Beaten"}; s.job_paint = 6;
     auto back = gh::Mechanic::from_json(s.to_json());
     CHECK(back && back->jobs_since_car == 4 && back->story_cars == 1 && back->reward_cars == 2 && back->titles.size() == 1 && back->job_paint == 6);
+}
+
+TEST(career_extra_paints) {
+    CHECK(gh::extra_paint_index("barn_red") == 27);
+    CHECK(gh::extra_paint_index("nope") == -1);
+    CHECK(std::string(gh::paint_name(27)) == "Barn Red");
+    CHECK(std::string(gh::paint_name(6)) == "Brick Red");
+    gh::AssetPack pack;
+    if (pack.open(GH_DEFAULT_ASSETS)) {
+        const auto colors = gh::load_paint_colors(pack);
+        CHECK(colors.size() == gh::kChartColors + gh::extra_paints().size());
+        // Barn Red is its own colour, clearly apart from every chart colour.
+        for (size_t i = 0; i < gh::kChartColors; ++i) {
+            float d = 0;
+            for (int k = 0; k < 3; ++k) d += std::abs(colors[i][size_t(k)] - colors[27][size_t(k)]);
+            CHECK(d > 0.12f);
+        }
+        std::vector<gh::Job> story;
+        std::string err;
+        CHECK(gh::load_story(pack, gh::list_cars(pack), story, err));
+        bool hank = false;
+        for (const auto& j : story) if (j.id == 120) hank = j.reward_paint == "barn_red" && !j.reward_note.empty() && j.reward_note.size() < 160;
+        CHECK(hank);
+        auto bad = nlohmann::json::parse(R"({"jobs": [{"id": 100, "car": "Bronco", "fee": 1, "request": "x", "reward": {"paint": "gold"}}]})");
+        std::vector<gh::Job> o;
+        CHECK(!gh::parse_story(bad, pack, gh::list_cars(pack), o, err) && err.find("gold") != std::string::npos);
+    }
+    gh::Mechanic s; s.name = "T"; s.paints = {"barn_red"};
+    auto back = gh::Mechanic::from_json(s.to_json());
+    CHECK(back && back->paints.size() == 1 && back->paints[0] == "barn_red");
 }
 
 TEST(career_job_extras) {

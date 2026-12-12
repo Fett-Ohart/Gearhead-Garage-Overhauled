@@ -13,6 +13,7 @@
 #include "cardef.h"
 #include "decals.h"
 #include "jobs.h"
+#include "paint.h"
 #include "mechanic.h"
 
 namespace gh {

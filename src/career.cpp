@@ -67,6 +67,7 @@ const char* paint_name(int index) {
     static const char* names[27] = {"Black", "Midnight Blue", "Royal Blue", "Rust Brown", "Plum", "Violet", "Brick Red",
         "Raspberry", "Orchid", "Orange", "Dusty Rose", "Lilac", "Olive", "Grey", "Periwinkle", "Forest Green", "Teal",
         "Sky Blue", "Green", "Sea Green", "Aqua", "Lime", "Mint", "Ice Blue", "Yellow", "Cream", "White"};
+    if (index >= 27 && size_t(index - 27) < extra_paints().size()) return extra_paints()[size_t(index - 27)].name;
     return index >= 0 && index < 27 ? names[index] : "";
 }
 
@@ -482,6 +483,12 @@ bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::ve
                 job.reward_title = r.value("title", std::string());
                 job.reward_bonus = r.value("bonus", 0.0f);
                 job.reward_car = r.value("car", false);
+                job.reward_paint = r.value("paint", std::string());
+                job.reward_note = r.value("note", std::string());
+                if (!job.reward_paint.empty() && extra_paint_index(job.reward_paint) < 0) {
+                    error = where + "unknown reward paint " + job.reward_paint;
+                    return false;
+                }
             }
             for (const auto& j : out) if (j.id == job.id) { error = where + "number used twice"; return false; }
             out.push_back(std::move(job));

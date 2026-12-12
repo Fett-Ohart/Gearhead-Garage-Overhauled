@@ -2,6 +2,7 @@
 #pragma once
 
 #include <array>
+#include <string>
 #include <vector>
 
 #include "assets.h"
@@ -11,7 +12,18 @@ namespace gh {
 using Rgb = std::array<float, 3>;
 
 // The paint chart, Gfx24/PaintColors: 27 colours, read pixel by pixel from the top row (byte / 256, as the original).
+// The extra colours (extra_paints) follow at 27 and up, so saved cars painted in them keep their colour.
 std::vector<Rgb> load_paint_colors(const AssetPack& pack);
+constexpr size_t kChartColors = 27;
+
+// Colours the original never had, unlocked by story rewards (Enhanced; Mechanic.paints holds the keys).
+struct ExtraPaint {
+    const char* key;   // as the story file and saves name it
+    const char* name;  // as the player sees it
+    Rgb rgb;
+};
+const std::vector<ExtraPaint>& extra_paints();
+int extra_paint_index(const std::string& key);  // its colour index (27 and up), or -1
 
 // A new car gets a random colour from the chart (the original rolls 0..26 with an equal chance each).
 // roll: a number in [0, 1).

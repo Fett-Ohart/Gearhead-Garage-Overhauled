@@ -10,7 +10,21 @@ std::vector<Rgb> load_paint_colors(const AssetPack& pack) {
     if (!img) return out;
     for (size_t i = 0; i + 3 < img->rgba.size(); i += 4)
         out.push_back({img->rgba[i] / 256.0f, img->rgba[i + 1] / 256.0f, img->rgba[i + 2] / 256.0f});
+    if (out.size() != kChartColors) return out;  // a chart we don't know: no extras after it
+    for (const auto& e : extra_paints()) out.push_back(e.rgb);
     return out;
+}
+
+const std::vector<ExtraPaint>& extra_paints() {
+    // Barn Red: Old Hank's barn (Chapter 2, job 120), deeper and darker than the chart's Brick Red.
+    static const std::vector<ExtraPaint> list = {{"barn_red", "Barn Red", {124 / 256.0f, 18 / 256.0f, 12 / 256.0f}}};
+    return list;
+}
+
+int extra_paint_index(const std::string& key) {
+    const auto& l = extra_paints();
+    for (size_t i = 0; i < l.size(); ++i) if (key == l[i].key) return int(kChartColors + i);
+    return -1;
 }
 
 size_t pick_paint(size_t count, float roll) {

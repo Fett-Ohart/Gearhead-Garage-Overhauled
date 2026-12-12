@@ -15,6 +15,7 @@ const std::vector<Change>& changes() {
         {"Fairmont job pays less", "The Fairmont story job pays $4,000. Original: $12,555, a third of the whole story.", true},
         {"Job rules line", "The job box lists the extra rules of a job under the request: paint colour, budget and which tabs you may use. Original: no rules line.", true},
         {"Reward cars", "Now and then a story payoff, or a random customer short on cash, gives you a car in random condition. Original: no reward cars.", true},
+        {"Extra paint colours", "Story rewards can unlock paint colours the original never had, like Barn Red from Old Hank, shown in an extra column on the Body Paint chart. Original: the 27 chart colours.", true},
         {"Titles", "Story payoffs give your mechanic a title, shown on the sign-in screen in place of the skill. Original: skill only.", true},
         {"Job extras", "From Handy up, customers sometimes ask for more than repairs: a sticker, a paint colour, a bolt-on part fitted or taken off, or a deadline with a tip. Original: repairs only.", true},
         {"Chapter 2", "New story jobs after the first 31: Ranger Rita, Mrs. Pickett, a rival garage, Old Hank, a restoration, a race season and December jobs on the Sleigh. Original: the story ends after job 31.", true},

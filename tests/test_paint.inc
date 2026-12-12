@@ -4,7 +4,7 @@ TEST(paint_chart) {
     gh::AssetPack p;
     if (!p.open(assets_dir())) { CHECK(false); return; }
     auto c = gh::load_paint_colors(p);
-    CHECK(c.size() == 27);  // the original reads 27 colours (0x1b)
+    CHECK(c.size() == gh::kChartColors + gh::extra_paints().size());  // the original reads 27 colours (0x1b); extras follow
     CHECK(gh::pick_paint(27, 0.0f) == 0);
     CHECK(gh::pick_paint(27, 0.999f) == 26);
     CHECK(gh::pick_paint(27, 1.5f) == 26);

@@ -43,6 +43,8 @@ struct Job {
     std::string reward_title;
     float reward_bonus = 0;
     bool reward_car = false;
+    std::string reward_paint;  // an extra paint colour unlocked (ExtraPaint key)
+    std::string reward_note;   // what the customer says about it
     // Job extras (Enhanced, career.h): asked for besides the repair. kind: decal (a = decal id, b = part id or -1
     // for anywhere), paint (a = chart colour, whole car), upgrade (a = part to fit), remove (a = part to take
     // off), deadline (minutes of work; pay = the tip for making it). pay is what the extra adds to the fee.

@@ -631,7 +631,9 @@
    "reward": {
     "title": "Hank's Pick",
     "bonus": 1500,
-    "car": true
+    "car": true,
+    "paint": "barn_red",
+    "note": "Hank also gave you an old can of Barn Red from his barn. You won't find it anywhere else. It's on your Body Paint chart now."
    }
   },
   {
