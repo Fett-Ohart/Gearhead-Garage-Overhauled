@@ -447,3 +447,45 @@ TEST(modeler_shell) {
     CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err));
     CHECK(back.pieces.back().shape == gh::Shape::shell && back.pieces.back().sections.size() == mc.doc.pieces.back().sections.size());
 }
+
+TEST(modeler_point_editing) {
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    mc.select(0);
+    CHECK(mc.handles().empty());  // boxes have none
+    mc.add(gh::Shape::outline);   // 5 points
+    mc.add_cut();
+    using K = gh::ModelCreator::HandleKind;
+    auto hs = mc.handles();
+    CHECK(hs.size() == 5 + 2 && hs[0].kind == K::point && hs[5].kind == K::cut_centre && hs[6].kind == K::cut_radius);
+    // a drag is one undo step however many moves it has
+    const auto before = mc.doc.pieces.back().points[1];
+    mc.begin_drag();
+    mc.drag_handle(1, 3, 0);
+    mc.drag_handle(1, 2, 4);
+    mc.end_drag();
+    CHECK(mc.doc.pieces.back().points[1][0] == before[0] + 5 && mc.doc.pieces.back().points[1][1] == before[1] + 4);
+    CHECK(mc.undo());
+    CHECK(mc.doc.pieces.back().points[1] == before);
+    // keys move the active handle; Insert adds a point after it, Delete takes it away
+    mc.active_handle = 0;
+    mc.key(SDLK_RIGHT, false);
+    CHECK(mc.doc.pieces.back().points[0][0] == -40);
+    mc.key(SDLK_INSERT, false);
+    CHECK(mc.doc.pieces.back().points.size() == 6 && mc.active_handle == 1);
+    mc.key(SDLK_DELETE, false);
+    CHECK(mc.doc.pieces.back().points.size() == 5 && mc.doc.pieces.size() == 7);  // the piece itself stays
+    mc.active_handle = 6;  // the cut's radius
+    mc.key(SDLK_RIGHT, true);
+    CHECK(mc.doc.pieces.back().cuts[0][2] == 13);
+    mc.key(SDLK_DELETE, false);
+    CHECK(mc.doc.pieces.back().cuts.empty());
+    // shells: 4 handles a section; the side handle changes the width
+    mc.add(gh::Shape::shell);
+    CHECK(mc.active_handle == -1 && mc.handles().size() == 4 * 4);
+    const float w = mc.doc.pieces.back().sections[0][4];
+    mc.drag_handle(2, 6, 0, true);  // section 0, top side
+    CHECK(mc.doc.pieces.back().sections[0][4] == w + 6);
+    mc.drag_handle(0, 0, -1000, true);  // the top never goes under the bottom
+    CHECK(mc.doc.pieces.back().sections[0][2] > mc.doc.pieces.back().sections[0][1]);
+}

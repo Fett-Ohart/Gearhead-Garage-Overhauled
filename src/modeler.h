@@ -147,6 +147,18 @@ public:
     bool snap = true;                             // Snap: moved pieces line up with faces they come close to
     int partner_of(int i) const;                  // the other side's piece ("Left Door" <-> "Right Door"), or -1
 
+    // Point editing: the chosen outline's points and cut-outs, or the chosen shell's sections, as handles in the
+    // 3D view. A handle moves in a plane given by two directions (car space, one unit each).
+    enum class HandleKind { point, cut_centre, cut_radius, top, bottom, side_top, side_bottom };
+    struct Handle { HandleKind kind; int index; Vec3 at, u, v; };
+    std::vector<Handle> handles() const;
+    int active_handle = -1;                   // index into handles(), kept while the same piece stays chosen
+    void begin_drag();                        // one undo step for a whole drag
+    void drag_handle(int h, float du, float dv, bool record = false);  // moves it du along u and dv along v
+    void end_drag();
+    void add_point();                         // outlines: a new point halfway to the next one after the active point
+    void remove_point();                      // the active point (an outline keeps at least 3) or cut-out
+
     int row_at(float x, float y) const;  // piece under the point in the list, or -1
     void scroll_by(int rows);
     int rows_shown() const { return (kList.h - kHeaderH - 4) / kRowH; }

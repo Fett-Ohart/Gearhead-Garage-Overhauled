@@ -1059,6 +1059,96 @@ void ModelCreator::set_value(int row, int axis, float val) {
     done();
 }
 
+std::vector<ModelCreator::Handle> ModelCreator::handles() const {
+    std::vector<Handle> out;
+    if (selected < 0 || selected >= int(doc.pieces.size())) return out;
+    const MPiece& p = doc.pieces[size_t(selected)];
+    const M3 r = piece_rot(p);
+    const Vec3 X = r * Vec3{1, 0, 0}, Y = r * Vec3{0, 1, 0}, Z = r * Vec3{0, 0, 1};
+    auto W = [&](float x, float y, float z) { return r * Vec3{x, y, z} + p.pos; };
+    if (p.shape == Shape::outline) {
+        for (size_t i = 0; i < p.points.size(); ++i) out.push_back({HandleKind::point, int(i), W(p.points[i][0], p.points[i][1], 0), X, Y});
+        for (size_t i = 0; i < p.cuts.size(); ++i) {
+            out.push_back({HandleKind::cut_centre, int(i), W(p.cuts[i][0], p.cuts[i][1], 0), X, Y});
+            out.push_back({HandleKind::cut_radius, int(i), W(p.cuts[i][0] + p.cuts[i][2], p.cuts[i][1], 0), X, Y});
+        }
+    } else if (p.shape == Shape::shell) {
+        for (size_t i = 0; i < p.sections.size(); ++i) {
+            const auto& s = p.sections[i];
+            out.push_back({HandleKind::top, int(i), W(s[0], s[2], 0), X, Y});
+            out.push_back({HandleKind::bottom, int(i), W(s[0], s[1], 0), X, Y});
+            out.push_back({HandleKind::side_top, int(i), W(s[0], s[2], s[4]), Z, Y});
+            out.push_back({HandleKind::side_bottom, int(i), W(s[0], s[1], s[3]), Z, Y});
+        }
+    }
+    return out;
+}
+
+void ModelCreator::begin_drag() {
+    if (selected < 0) return;
+    begin_edit();
+}
+
+void ModelCreator::drag_handle(int hi, float du, float dv, bool record) {
+    const auto hs = handles();
+    if (hi < 0 || hi >= int(hs.size())) return;
+    if (record) begin_edit();
+    MPiece& p = doc.pieces[size_t(selected)];
+    const Handle& h = hs[size_t(hi)];
+    const size_t i = size_t(h.index);
+    switch (h.kind) {
+        case HandleKind::point: p.points[i][0] += du; p.points[i][1] += dv; break;
+        case HandleKind::cut_centre: p.cuts[i][0] += du; p.cuts[i][1] += dv; break;
+        case HandleKind::cut_radius: p.cuts[i][2] = std::clamp(p.cuts[i][2] + du, 0.5f, 1000.0f); break;
+        case HandleKind::top: p.sections[i][0] += du; p.sections[i][2] = std::max(p.sections[i][2] + dv, p.sections[i][1] + 0.5f); break;
+        case HandleKind::bottom: p.sections[i][0] += du; p.sections[i][1] = std::min(p.sections[i][1] + dv, p.sections[i][2] - 0.5f); break;
+        case HandleKind::side_top: p.sections[i][4] = std::max(0.5f, p.sections[i][4] + du); p.sections[i][2] = std::max(p.sections[i][2] + dv, p.sections[i][1] + 0.5f); break;
+        case HandleKind::side_bottom: p.sections[i][3] = std::max(0.5f, p.sections[i][3] + du); p.sections[i][1] = std::min(p.sections[i][1] + dv, p.sections[i][2] - 0.5f); break;
+    }
+    if (p.shape == Shape::outline) fit_outline_size(p);
+    if (p.shape == Shape::shell) fit_shell_size(p);
+    sync_partner(selected);
+    done();
+}
+
+void ModelCreator::end_drag() {}
+
+void ModelCreator::add_point() {
+    const auto hs = handles();
+    if (active_handle < 0 || active_handle >= int(hs.size()) || hs[size_t(active_handle)].kind != HandleKind::point) return;
+    MPiece& p = doc.pieces[size_t(selected)];
+    if (p.points.size() >= 256) return;
+    begin_edit();
+    const size_t i = size_t(hs[size_t(active_handle)].index), j = (i + 1) % p.points.size();
+    p.points.insert(p.points.begin() + std::ptrdiff_t(i + 1), {(p.points[i][0] + p.points[j][0]) / 2, (p.points[i][1] + p.points[j][1]) / 2});
+    active_handle += 1;  // the new point (points come first in the handle list)
+    sync_partner(selected);
+    done();
+}
+
+void ModelCreator::remove_point() {
+    const auto hs = handles();
+    if (active_handle < 0 || active_handle >= int(hs.size())) return;
+    MPiece& p = doc.pieces[size_t(selected)];
+    const Handle& h = hs[size_t(active_handle)];
+    if (h.kind == HandleKind::point && p.points.size() > 3) {
+        begin_edit();
+        p.points.erase(p.points.begin() + h.index);
+        fit_outline_size(p);
+    } else if (h.kind == HandleKind::cut_centre || h.kind == HandleKind::cut_radius) {
+        begin_edit();
+        p.cuts.erase(p.cuts.begin() + h.index);
+    } else if ((h.kind == HandleKind::top || h.kind == HandleKind::bottom || h.kind == HandleKind::side_top ||
+                h.kind == HandleKind::side_bottom) && p.sections.size() > 2) {
+        begin_edit();
+        p.sections.erase(p.sections.begin() + h.index);
+        fit_shell_size(p);
+    } else return;
+    active_handle = -1;
+    sync_partner(selected);
+    done();
+}
+
 void ModelCreator::reset(ModelDoc d, std::string file_stem) {
     doc = std::move(d);
     file = std::move(file_stem);
@@ -1330,7 +1420,9 @@ void ModelCreator::scroll_by(int rows) {
     scroll = std::clamp(scroll + rows, 0, std::max(0, int(doc.pieces.size()) - rows_shown()));
 }
 void ModelCreator::select(int i) {
+    const int was = selected;
     selected = (i >= 0 && i < int(doc.pieces.size())) ? i : -1;
+    if (selected != was) active_handle = -1;
     if (selected >= 0) {
         if (selected < scroll) scroll = selected;
         if (selected >= scroll + rows_shown()) scroll = selected - rows_shown() + 1;
@@ -1461,6 +1553,18 @@ void ModelCreator::key(SDL_Keycode k, bool shift) {
         return;
     }
     const float step = shift ? 1.0f : 5.0f;
+    if (active_handle >= 0 && active_handle < int(handles().size())) {
+        switch (k) {
+            case SDLK_LEFT: drag_handle(active_handle, -step, 0, true); return;
+            case SDLK_RIGHT: drag_handle(active_handle, step, 0, true); return;
+            case SDLK_UP: drag_handle(active_handle, 0, step, true); return;
+            case SDLK_DOWN: drag_handle(active_handle, 0, -step, true); return;
+            case SDLK_DELETE: remove_point(); return;
+            case SDLK_INSERT: add_point(); return;
+            case SDLK_ESCAPE: active_handle = -1; return;
+            default: break;
+        }
+    }
     switch (k) {
         case SDLK_LEFT: move(0, -step, !shift); break;
         case SDLK_RIGHT: move(0, step, !shift); break;

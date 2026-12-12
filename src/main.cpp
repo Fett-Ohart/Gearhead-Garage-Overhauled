@@ -651,6 +651,48 @@ int main(int argc, char** argv) {
         }
         return best;
     };
+    // Model creator point handles: where they show in the 3D view, and the one under a point.
+    auto modeler_spot = [&](gh::Vec3 w, SDL_FPoint& out) {
+        const SDL_Rect v = gh::ModelCreator::kView;
+        float nx = 0, ny = 0;
+        if (!gh::project_point(car_place, cam, float(v.w) / float(v.h), w, nx, ny)) return false;
+        out = {float(v.x) + (nx + 1) * 0.5f * float(v.w), float(v.y) + (1 - ny) * 0.5f * float(v.h)};
+        return true;
+    };
+    auto modeler_handle_at = [&](SDL_FPoint p) {
+        int best = -1;
+        float bd = 7 * 7;
+        const auto hs = modeler.handles();
+        for (size_t i = 0; i < hs.size(); ++i) {
+            SDL_FPoint s;
+            if (!modeler_spot(hs[i].at, s)) continue;
+            const float dx = s.x - p.x, dy = s.y - p.y;
+            if (dx * dx + dy * dy <= bd) { bd = dx * dx + dy * dy; best = int(i); }
+        }
+        return best;
+    };
+    int modeler_drag = -1;          // the handle being dragged
+    SDL_FPoint modeler_drag_last{};
+    auto modeler_drag_step = [&](SDL_FPoint p) {  // a small mouse move: turned into a move in the handle's plane
+        const auto hs = modeler.handles();
+        if (modeler_drag < 0 || modeler_drag >= int(hs.size())) return;
+        const auto& h = hs[size_t(modeler_drag)];
+        SDL_FPoint o, a, b;
+        if (!modeler_spot(h.at, o) || !modeler_spot(h.at + h.u * 10.0f, a) || !modeler_spot(h.at + h.v * 10.0f, b)) return;
+        const float ux = (a.x - o.x) / 10, uy = (a.y - o.y) / 10, vx = (b.x - o.x) / 10, vy = (b.y - o.y) / 10;
+        const float det = ux * vy - vx * uy;
+        if (std::abs(det) < 1e-4f) return;  // the plane is edge-on to the camera
+        const float dx = p.x - modeler_drag_last.x, dy = p.y - modeler_drag_last.y;
+        const float du = (dx * vy - vx * dy) / det, dv = (ux * dy - dx * uy) / det;
+        modeler_drag_last = p;
+        modeler.drag_handle(modeler_drag, du, dv);
+    };
+    auto modeler_drag_to = [&](SDL_FPoint p) {  // big jumps in small steps, so the handle stays under the pointer
+        const SDL_FPoint from = modeler_drag_last;
+        const int steps = std::clamp(int(std::max(std::abs(p.x - from.x), std::abs(p.y - from.y)) / 3) + 1, 1, 200);
+        for (int k = 1; k <= steps; ++k)
+            modeler_drag_step({from.x + (p.x - from.x) * float(k) / float(steps), from.y + (p.y - from.y) * float(k) / float(steps)});
+    };
     auto editor_load = [&](const gh::EditorCar& ec) {
         const gh::AssetPack& from = ec.custom ? custom_pack : pack;
         std::string err;
@@ -2286,6 +2328,16 @@ int main(int argc, char** argv) {
         if (shop.ratchet_on()) return;  // the Air Ratchet holds the mouse until its bolts are done
         if (editor.picker_open && ui.current_name() == "editor") return;  // the Open Car list takes the click on release
         if (modeler.picker_open && ui.current_name() == "modeler") return;
+        if (ui.current_name() == "modeler" && in_view3d(p)) {  // grab a point handle of the chosen piece
+            if (int h = modeler_handle_at(p); h >= 0) {
+                modeler.commit_typing();
+                modeler.active_handle = h;
+                modeler.begin_drag();
+                modeler_drag = h;
+                modeler_drag_last = p;
+                return;
+            }
+        }
         ui.mouse_down(p.x, p.y);
         drag_row = bin_row_at(p);
         drag_from = p;
@@ -2297,6 +2349,12 @@ int main(int argc, char** argv) {
     };
     auto release = [&](SDL_FPoint p) {
         if (job_showcase_until) return;
+        if (modeler_drag >= 0) {  // a handle drag ends; the piece stays chosen
+            modeler_drag_to(p);
+            modeler.end_drag();
+            modeler_drag = -1;
+            return;
+        }
         if (menu.open()) { menu_result(menu.mouse_up(p.x, p.y, settings)); return; }
         if (dlg.open()) { dialog_answer(dlg.mouse_up(p.x, p.y)); return; }
         if (ui.current_name() == "modeler") {
@@ -2801,6 +2859,7 @@ int main(int argc, char** argv) {
                     if (!fixed_pointer) mouse = draw.window_to_view(ev.motion.x, ev.motion.y);
                     ui.mouse_move(mouse.x, mouse.y);
                     if (turning) cam.drag(ev.motion.xrel, ev.motion.yrel);
+                    if (modeler_drag >= 0) modeler_drag_to(mouse);
                     if (spraying) spray_at(mouse);
                     // Shaking the paint can (0x416ab7): moving the pointer down rattles the bead one way,
                     // back up the other.
@@ -2875,6 +2934,10 @@ int main(int argc, char** argv) {
                         if (modeler.typing()) { modeler.key(ev.key.key, false); break; }
                         if (ev.key.key == SDLK_Z && (ev.key.mod & SDL_KMOD_CTRL)) { modeler.undo(); break; }
                         if (ev.key.key == SDLK_ESCAPE && modeler.picker_open) { modeler.picker_open = false; break; }
+                        if ((ev.key.key == SDLK_ESCAPE || ev.key.key == SDLK_INSERT) && modeler.active_handle >= 0) {
+                            modeler.key(ev.key.key, false);
+                            break;
+                        }
                         const SDL_Keycode k = ev.key.key;
                         if (modeler.picker_open && (k == SDLK_UP || k == SDLK_DOWN || k == SDLK_PAGEUP || k == SDLK_PAGEDOWN)) {
                             modeler.picker_scroll_by(k == SDLK_UP ? -1 : k == SDLK_DOWN ? 1 : k == SDLK_PAGEUP ? -10 : 10);
@@ -3163,6 +3226,15 @@ int main(int argc, char** argv) {
         }
         if (ui.current_name() == "modeler") {
             if (!car_gpu) draw.fill_rect({float(v3.x), float(v3.y), float(v3.w), float(v3.h)}, {77, 74, 77, 255});
+            const auto hs = modeler.handles();  // the chosen piece's point handles, like the bolt marks
+            for (size_t i = 0; i < hs.size(); ++i) {
+                SDL_FPoint s;
+                if (!modeler_spot(hs[i].at, s) || !in_view3d(s)) continue;
+                const bool on = int(i) == modeler.active_handle;
+                const bool cut = hs[i].kind == gh::ModelCreator::HandleKind::cut_radius;
+                draw.fill_rect({s.x - 3, s.y - 3, 6, 6}, on ? SDL_Color{255, 220, 40, 255} : SDL_Color{60, 60, 70, 255});
+                draw.fill_rect({s.x - 2, s.y - 2, 4, 4}, cut ? SDL_Color{240, 120, 40, 255} : SDL_Color{255, 255, 255, 255});
+            }
             modeler.draw(draw, fonts);
             ui.draw(draw);
             modeler.draw_picker(draw, fonts);
