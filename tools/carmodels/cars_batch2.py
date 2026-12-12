@@ -19,11 +19,11 @@ def ford_mustang():
     xf, xr = L / 2, -L / 2
     ys, yb, yr = G + 12, G + 60, G + 88
     m, g, d, shl, parts, prof = sedan(
-        "2005 Ford Mustang GT", L=L, W=W, axf=97, axr=-77, R=21.5, tw=15, ys=ys, yb=yb, yr=yr, xa=56, xrf=8, xrr=-42,
+        "2005 Ford Mustang GT", L=L, W=W, axf=97, axr=-77, R=21.5, tw=15, ys=ys, yb=yb, yr=yr, xa=56, xrf=8, xrr=-30,
         xc=-106, bx=-22, four_doors=False, rwd=True, eng_dx=-22, cab_x=-8, crown=4, side_pipes=True,
         body_line=(yb - 8, yb - 6), hood_rise=2.0, seat_z=27,
         belt_rise=3, nose_drop=5, hood_curve=2.4, tail_drop=2, nose_r=8, nose_flat=0.62, tail_r=6, tail_flat=0.72,
-        lean=2.5, glass=dict(tumble=8, roof_arc=1.4, ws_bow=0.06, rw_bow=0.03, inset=3, c_thick=14))
+        lean=2.5, glass=dict(tumble=8, roof_arc=1.4, ws_bow=0.06, rw_bow=0.05, inset=3, c_thick=14, roof_fall=4.0))
     m.engine = "v8_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)
@@ -118,8 +118,8 @@ def pt_cruiser():
           paint=True, part="Hood")
     yg = hood_top(xf - 4)
     # the pontoon fenders bulging out over the front wheels, headlights at their front
-    pod_fender(m, "Fender Pod", axf, R, prof, z_in=hw - 14, z_out=hw + 6, x_back=axf - R - 18, x_front=xf - 5,
-               y_low=ys + 9, thick=7, paint=True, part="Front Fender")
+    pod_fender(m, "Fender Pod", axf, R, prof, z_in=hw - 14, z_out=hw + 8, x_back=axf - R - 18, x_front=xf - 5,
+               y_low=ys + 9, thick=9, flat=0.5, fall=0.0036, paint=True, part="Front Fender")
     for side, sz in (("Left", 1), ("Right", -1)):
         m.add(f"{side} Headlight", "Round", (xf - 7.5, G + 2 * R + 5.5, sz * (hw - 4)), (12.5, 2.4, 12.5), color=WHITE,
               finish=LIGHT, rot=(0, 0, 90))

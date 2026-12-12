@@ -72,16 +72,22 @@ def chevrolet_hhr():
     m.engine = "four_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)
-    pod_fender(m, "Fender Pod", axf, R, prof, z_in=hw - 12, z_out=hw + 4.5, x_back=axf - R - 14, x_front=axf + R + 16,
-               y_low=ys + 8, thick=8, n=6, paint=True, part="Front Fender")
-    pod_fender(m, "Rear Fender Pod", axr, R, prof, z_in=hw - 12, z_out=hw + 4.5, x_back=axr - R - 16, x_front=axr + R + 12,
-               y_low=ys + 8, thick=8, n=6, paint=True, part="Rear Quarter Panel")
-    front(m, prof, "Grille", -24, 24, yt - 17, yt - 2, proud=1.0, pair=False, color=BLACK, finish=GRILLE)
-    front(m, prof, "Grille Bar", -30, 30, yt - 12, yt - 7, proud=2.2, depth=2.6, pair=False, color=CHROME)
-    front(m, prof, "Grille Bowtie", -5, 5, yt - 11.5, yt - 7.5, proud=3.0, depth=1.2, pair=False, color=GOLD, part="Grille")
+    # the pontoon fenders: standing well out over the wheels, the front ones running on to the nose with the big round
+    # headlamps in their fronts
+    x_front = xf - 4
+    pod = dict(z_in=hw - 12, z_out=hw + 7, y_low=ys + 8, thick=11, n=6, flat=0.5, fall=0.0012, paint=True)
+    pod_fender(m, "Fender Pod", axf, R, prof, x_back=axf - R - 14, x_front=x_front, part="Front Fender", **pod)
+    pod_fender(m, "Rear Fender Pod", axr, R, prof, x_back=axr - R - 16, x_front=axr + R + 12, part="Rear Quarter Panel",
+               **pod)
+    dx = x_front - axf  # the pod's front end (as pod_fender makes it)
+    y_end_top = max(pod["y_low"] + pod["thick"], G + R + R + 3.5 + pod["thick"] - pod["fall"] * dx * dx) - pod["thick"] * 0.5
+    zc = (pod["z_in"] + pod["z_out"]) / 2
     for side, sz in (("Left", 1), ("Right", -1)):
-        m.add(f"{side} Headlight", "Round", (axf + R + 16.6, G + 2 * R + 4, sz * (hw - 4)), (11, 2.4, 11), color=WHITE,
-              finish=LIGHT, rot=(0, 0, 90))
+        m.add(f"{side} Headlight", "Round", (x_front + 0.6, y_end_top - 6.5, sz * zc), (12, 2.4, 12),
+              color=WHITE, finish=LIGHT, rot=(0, 0, 90))
+    front(m, prof, "Grille", -24, 24, yt - 17, yt - 2, proud=1.0, pair=False, color=BLACK, finish=GRILLE)
+    front(m, prof, "Grille Bar", -30, 30, yt - 12, yt - 7, proud=2.2, depth=2.6, pair=False, color=CHROME, n=8)
+    front(m, prof, "Grille Bowtie", -5, 5, yt - 11.5, yt - 7.5, proud=3.0, depth=1.2, pair=False, color=GOLD, part="Grille")
     bumper_shell(m, "Front Bumper", prof, ys - 1, ys + 17, depth=5, wrap=7, rnd=0.6, paint=True)
     front(m, prof, "Front Lower Grille", -24, 24, ys + 3, ys + 11, proud=5.6, depth=2, pair=False, color=BLACK, finish=GRILLE)
     back(m, prof, "Tail Light", 36, 48, ytr - 20, ytr - 2, proud=1.0, n=2, color=RED, finish=LIGHT)
