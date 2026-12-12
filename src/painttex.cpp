@@ -202,12 +202,14 @@ void PaintTex::weather(const Model& m, const Rgb& c, float amount, uint32_t seed
                     const float dirt[3] = {0.24f, 0.19f, 0.13f};
                     for (int k = 0; k < 3; ++k) col[k] += (dirt[k] - col[k]) * grime;
                     // Rust spots ringed with primer, more of them low down.
-                    const float t = 0.98f - 0.2f * amount - 0.12f * amount * (1 - h);
+                    const float t = 0.81f - 0.24f * amount - 0.08f * amount * (1 - h);
                     if (n3 > t) {
-                        const float rust[3] = {0.45f, 0.21f, 0.09f};
-                        const float speck = 0.8f + 0.4f * hash3(x, y, 7, seed);
-                        for (int k = 0; k < 3; ++k) col[k] = rust[k] * speck;
-                    } else if (n3 > t - 0.05f) {
+                        // Bright orange rust at a patch's edge, dark brown scale in its middle, speckled.
+                        const float depth = std::clamp((n3 - t) / 0.08f, 0.0f, 1.0f);
+                        const float edge[3] = {0.66f, 0.31f, 0.09f}, core[3] = {0.30f, 0.12f, 0.05f};
+                        const float speck = 0.75f + 0.5f * hash3(x, y, 7, seed);
+                        for (int k = 0; k < 3; ++k) col[k] = (edge[k] + (core[k] - edge[k]) * depth) * speck;
+                    } else if (n3 > t - 0.035f) {
                         const float primer[3] = {0.56f, 0.54f, 0.5f};
                         for (int k = 0; k < 3; ++k) col[k] += (primer[k] - col[k]) * 0.85f;
                     }

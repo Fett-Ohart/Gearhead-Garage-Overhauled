@@ -53,21 +53,23 @@ float4 PSMain(VsOut i) : SV_Target0 {
     if (base.a < 0.05) discard;
     float3 rgb = base.rgb * (0.35 + 0.75 * diffuse) + float3(spec, spec, spec);
     float ndv = max(dot(n, to_cam), 0.0);
-    if (finish.x > 2.5) {          // matte: soft light, no shine
+    if (finish.x > 2.5) {          // matte: flat, a little darker and greyer, no shine at all
         float lum = dot(base.rgb, float3(0.3, 0.59, 0.11));
-        rgb = lerp(base.rgb, float3(lum, lum, lum), 0.15) * (0.5 + 0.45 * diffuse);
-    } else if (finish.x > 1.5) {   // pearl: the colour drifts toward a cool sheen at glancing angles
-        float3 sheen = float3(0.78, 0.84, 1.0) * 0.85 + base.rgb * 0.3;  // a cool, pale sheen over any colour
-        float3 b = lerp(base.rgb, sheen, pow(1.0 - ndv, 1.5) * 0.8);
-        float s = pow(max(dot(reflect(-l, n), to_cam), 0.0), 40.0) * 0.45;
-        rgb = b * (0.38 + 0.72 * diffuse) + float3(s, s, s);
-    } else if (finish.x > 0.5) {   // metallic: deeper at the edges, a tight bright highlight, a hint of sky
+        rgb = lerp(base.rgb, float3(lum, lum, lum), 0.25) * (0.45 + 0.45 * diffuse);
+    } else if (finish.x > 1.5) {   // pearl: keeps its colour, the hue drifts at glancing angles, soft glow
+        float edge = pow(1.0 - ndv, 1.5);
+        float3 shifted = base.gbr * 0.85 + base.rgb * 0.15 + 0.08;
+        float3 b = lerp(base.rgb, shifted, edge * 0.45);
+        float soft = pow(max(dot(reflect(-l, n), to_cam), 0.0), 10.0) * 0.18;
+        float s = pow(max(dot(reflect(-l, n), to_cam), 0.0), 60.0) * 0.45;
+        rgb = b * (0.38 + 0.72 * diffuse) + b * soft + float3(s, s, s);
+    } else if (finish.x > 0.5) {   // metallic: dark edges, a sharp bright highlight, sky reflection, flakes
         float3 r = reflect(-to_cam, n);
-        float3 env = lerp(float3(0.25, 0.22, 0.2), float3(0.75, 0.82, 0.9), saturate(r.y * 0.5 + 0.5));
-        float s = pow(max(dot(reflect(-l, n), to_cam), 0.0), 40.0);
-        float flake = frac(sin(dot(floor(i.world * 1.5), float3(12.9898, 78.233, 37.719))) * 43758.5453);
-        rgb = base.rgb * (0.25 + 0.85 * diffuse) * (0.45 + 0.55 * ndv) + env * base.rgb * 0.5 + float3(s, s, s)
-            + step(0.9, flake) * 0.12 * diffuse;
+        float3 env = lerp(float3(0.2, 0.18, 0.16), float3(0.8, 0.86, 0.95), saturate(r.y * 0.5 + 0.5));
+        float s = pow(max(dot(reflect(-l, n), to_cam), 0.0), 80.0) * 1.4;
+        float flake = frac(sin(dot(floor(i.world * 2.0), float3(12.9898, 78.233, 37.719))) * 43758.5453);
+        rgb = base.rgb * (0.25 + 0.85 * diffuse) * (0.35 + 0.65 * ndv) + env * base.rgb * 0.6 + float3(s, s, s)
+            + step(0.85, flake) * 0.2 * diffuse;
     }
     return float4(rgb, 1.0);
 }
