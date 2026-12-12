@@ -4,7 +4,10 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <map>
+
+#include "upgrades.h"
 
 namespace gh {
 
@@ -12,11 +15,13 @@ namespace {
 
 bool range_done(const Mechanic& m, const std::vector<Job>& jobs, int first, int last) {
     for (const auto& j : jobs)
-        if (j.id >= first && j.id <= last && !m.job_done(j.id)) return false;
+        if (story_slot(j) >= first && story_slot(j) <= last && !j.special && !m.job_done(j.id)) return false;
     return true;
 }
 
 }  // namespace
+
+int story_slot(const Job& j) { return j.after >= 0 ? j.after : j.id; }
 
 bool chapter1_done(const Mechanic& m, const std::vector<Job>& jobs) { return range_done(m, jobs, 0, kChapter2First - 1); }
 
@@ -46,6 +51,7 @@ float story_fee(const Job& j, bool enhanced) {
 
 int story_gap(const Mechanic& m, const Job& next) {
     if (m.completed_job_count() < 3) return 0;
+    if (next.after >= 0) return 1;  // a customer sent over by the last one: comes after one random job
     const float r = std::clamp(m.story_roll, 0.0f, 0.999f);
     return next.id < kChapter2First ? 1 + int(r * 2.0f) : 2 + int(r * 3.0f);
 }
@@ -207,6 +213,35 @@ std::string decal_name(const std::vector<DecalDef>& decals, int id) {
     return d ? d->name : std::string("sticker");
 }
 
+// "Chrome 5-Spoke" -> "Chrome 5-Spoke rims", "Wire Rim" -> "Wire rims", "Whitewall Tyre" -> "Whitewall tyres".
+std::string plural(std::string name, const char* noun) {
+    for (const char* end : {" Rim", " Tyre", " Tire"})
+        if (name.size() > std::strlen(end) && name.compare(name.size() - std::strlen(end), std::strlen(end), end) == 0) {
+            name.resize(name.size() - std::strlen(end));
+            break;
+        }
+    return name + " " + noun;
+}
+
+// The rim and tyre styles of a wheels extra (the first wheel's), "" when there are none.
+std::pair<std::string, std::string> wheel_styles(const Job::Extra& e, const CarDef& def) {
+    std::string rim, tyre;
+    for (int id : e.parts) {
+        const PartDef* d = def.part(id);
+        if (!d) continue;
+        const bool is_tyre = !d->attach_dep.empty() && def.part(d->attach_dep[0]) && def.part(d->attach_dep[0])->custom;
+        (is_tyre ? tyre : rim) = without_position(d->name);
+        if (!rim.empty() && !tyre.empty()) break;
+    }
+    return {rim, tyre};
+}
+
+std::string wheels_label(const Job::Extra& e, const CarDef& def) {
+    const auto [rim, tyre] = wheel_styles(e, def);
+    if (rim.empty() || tyre.empty()) return "New rims and tyres all round";
+    return plural(rim, "rims") + " with " + plural(tyre, "tyres") + " all round";
+}
+
 std::string extra_label(const Job::Extra& e, const CarDef& def, const std::vector<DecalDef>& decals) {
     char b[160];
     switch (e.kind) {
@@ -219,33 +254,88 @@ std::string extra_label(const Job::Extra& e, const CarDef& def, const std::vecto
             std::snprintf(b, sizeof b, "Back within %d minutes for a $%.0f tip", e.minutes, double(e.pay));
             return b;
         case Job::Extra::rusty: return "Rusty paint for the rat rod look";
+        case Job::Extra::wheels: return wheels_label(e, def);
+        case Job::Extra::perf:
+            if (e.a == 1) std::snprintf(b, sizeof b, "Handling %d or better", e.b);
+            else std::snprintf(b, sizeof b, "At least %d horsepower", e.b);
+            return b;
     }
     return {};
 }
 
 }  // namespace
 
+namespace { constexpr size_t kMaxRequest = 320; }
+
 void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals, int skill, const std::function<float()>& rnd) {
     int n = 0;
-    if (skill == 2) n = rnd() < 0.4f ? 1 : 0;
+    if (skill == 1) n = rnd() < 0.25f ? 1 : 0;  // Novice: now and then a customer wants one upgrade, nothing else
+    else if (skill == 2) n = rnd() < 0.4f ? 1 : 0;
     else if (skill == 3) n = 1 + (rnd() < 0.5f ? 1 : 0);
     else if (skill >= 4) n = 2 + (rnd() < 0.5f ? 1 : 0);
     if (n == 0) return;
-    // Bolt-on extras: aftermarket parts that go straight onto the stock car.
+    const bool upgrades_only = skill <= 1;
+    // Upgrades: aftermarket parts that go straight onto the stock car (bolt-ons), or that take a stock part's place
+    // (swaps: headers for the exhausts, a performance radiator), at most four stock parts coming off for it. Single
+    // wheels and the rims and tyres are left to the wheels extra.
     Auto stock(def);
     stock.fill_stock(3);
-    std::vector<const PartDef*> bolt_on, body;
+    std::vector<const PartDef*> bolt_on, upgrades, body;
+    std::map<int, std::vector<int>> off;  // upgrade -> stock parts it replaces
     for (const auto& p : def.parts) {
-        if (p.custom && !stock.is_fitted(p.id) && stock.can_attach(p.id)) bolt_on.push_back(&p);
         if (p.region == Region::body && !p.custom && stock.is_fitted(p.id)) body.push_back(&p);
+        if (!p.custom || p.cost_max <= 0 || stock.is_fitted(p.id) || wheel_part_id(p.id)) continue;
+        if (stock.can_attach(p.id)) {
+            bolt_on.push_back(&p);
+            upgrades.push_back(&p);
+            off[p.id] = {};
+        } else if (stock.can_attach(p.id).code == FitCheck::conflict && wheel_position(p.name).empty()) {
+            if (auto r = upgrade_route(stock, {p.id}); r && !r->empty() && r->size() <= 4) {
+                upgrades.push_back(&p);
+                off[p.id] = *r;
+            }
+        }
     }
+    // Wheels: rim styles and tyre types found on every wheel position (parts kit ids 1100-1139).
+    std::map<std::string, std::map<std::string, int>> rims, tyres;  // style -> position -> part
+    for (const auto& p : def.parts) {
+        if (!p.custom || !wheel_part_id(p.id)) continue;
+        const std::string pos = wheel_position(p.name);
+        if (pos.empty()) continue;
+        const bool is_tyre = !p.attach_dep.empty() && def.part(p.attach_dep[0]) && def.part(p.attach_dep[0])->custom;
+        (is_tyre ? tyres : rims)[without_position(p.name)][pos] = p.id;
+    }
+    const Perf stock_scores = perf_scores(stock);
+    const float stock_hp = float(stock_horsepower(def));
     auto pick = [&](size_t size) { return std::min(size - 1, size_t(rnd() * float(size))); };
+    auto starts_missing = [&](int id) {
+        for (const auto& r : job.start) if (r.type == 0 && r.subject == id && r.condition < 0) return true;
+        return false;
+    };
+    auto sits_on_missing = [&](const PartDef* p) {  // it couldn't go on (or come in) while that part is gone
+        for (int d : p->attach_dep) if (starts_missing(d)) return true;
+        return false;
+    };
     std::string said;
     std::vector<int> used_parts;
-    bool kinds[6] = {};
-    for (int tries = 0; tries < 20 && n > 0; ++tries) {
-        const int kind = std::min(5, int(rnd() * 5.5f));  // the rat rod look (5) half as often as the others
+    auto used = [&](int id) { return std::find(used_parts.begin(), used_parts.end(), id) != used_parts.end(); };
+    auto adds_to_perf = [&](const PartDef* p) {  // with a performance wish asked: a part that raises its score
+        const PerfGain g = perf_gain(*p);
+        for (const auto& x : job.extras)
+            if (x.kind == Job::Extra::perf && (x.a == 0 ? g.hp > 0 : g.handling > 0)) return true;
+        return false;
+    };
+    bool kinds[8] = {};
+    // How often each kind comes up: upgrades (and the wheels and performance asks) more than the rest.
+    static const float weight[8] = {1.0f, 1.0f, 1.5f, 0.75f, 1.0f, 0.5f, 0.75f, 0.75f};
+    float total = 0;
+    for (float w : weight) total += w;
+    for (int tries = 0; tries < 30 && n > 0; ++tries) {
+        float r = rnd() * total;
+        int kind = 0;
+        while (kind < 7 && r >= weight[kind]) r -= weight[kind++];
         if (kinds[kind]) continue;
+        if (upgrades_only && kind != Job::Extra::upgrade) continue;
         Job::Extra e;
         e.kind = Job::Extra::Kind(kind);
         std::string line;
@@ -263,19 +353,20 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             line = std::string("While you're at it, paint the whole thing ") + paint_name(e.a) + ".";
         } else if (e.kind == Job::Extra::upgrade || e.kind == Job::Extra::remove) {
             std::vector<const PartDef*> free;
-            auto sits_on_missing = [&](const PartDef* p) {  // it couldn't go on (or come in) while that part is gone
-                for (int d : p->attach_dep)
-                    for (const auto& r : job.start) if (r.type == 0 && r.subject == d && r.condition < 0) return true;
-                return false;
-            };
-            for (const auto* p : bolt_on)
-                if (std::find(used_parts.begin(), used_parts.end(), p->id) == used_parts.end() && !sits_on_missing(p)) free.push_back(p);
+            for (const auto* p : e.kind == Job::Extra::upgrade ? upgrades : bolt_on) {
+                if (used(p->id) || sits_on_missing(p)) continue;
+                if (e.kind == Job::Extra::remove && adds_to_perf(p)) continue;  // on the car as it comes in: would meet the target
+                if (upgrades_only && p->cost_max > 250) continue;  // a small one at Novice
+                bool clash = false;  // a swap whose stock part the repair wants back on can't be asked for
+                for (int q : off[p->id]) clash = clash || starts_missing(q);
+                if (!clash) free.push_back(p);
+            }
             if (free.empty()) continue;
             const PartDef* p = free[pick(free.size())];
             e.a = p->id;
             used_parts.push_back(p->id);
             if (e.kind == Job::Extra::upgrade) {
-                e.pay = std::round(p->cost_max * 1.25f);
+                e.pay = std::round(p->cost_max * 1.25f + 20.0f * float(off[p->id].size()));
                 line = "And put a set of " + p->name + " on it. I've always wanted some.";
                 if (p->name.empty() || p->name.back() != 's') line = "And put a " + p->name + " on it. I've always wanted one.";
                 job.allow_custom = true;
@@ -287,6 +378,53 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             if (job.paint >= 0 || kinds[Job::Extra::paint]) continue;  // one paint wish at a time
             e.pay = 150;
             line = "And I'm going for the rat rod look. Make the paint Rusty, the more the better.";
+        } else if (e.kind == Job::Extra::wheels) {
+            std::vector<std::pair<std::string, std::string>> sets;  // rim style, tyre type, on every position
+            for (const auto& [rs, rpos] : rims)
+                for (const auto& [ts, tpos] : tyres) {
+                    bool all = rpos.size() >= 2 && rpos.size() == tpos.size();
+                    for (const auto& [pos, id] : rpos) all = all && tpos.count(pos) && !used(id) && !sits_on_missing(def.part(id));
+                    if (all) sets.push_back({rs, ts});
+                }
+            if (sets.empty()) continue;
+            const auto [rs, ts] = sets[pick(sets.size())];
+            for (const auto& [pos, id] : rims[rs]) { e.parts.push_back(id); e.parts.push_back(tyres[ts][pos]); }
+            if (!upgrade_route(stock, e.parts)) continue;
+            float cost = 0;
+            for (int id : e.parts) { cost += def.part(id)->cost_max; used_parts.push_back(id); }
+            e.pay = std::round(cost * 1.25f);
+            line = "And new shoes: " + plural(rs, "rims") + " with " + plural(ts, "tyres") + " all round.";
+            job.allow_custom = true;
+        } else if (e.kind == Job::Extra::perf) {
+            // A score over the stock car's, reached by one upgrade from the list (the hint names it).
+            e.a = rnd() < 0.6f ? 0 : 1;
+            bool clash = false;  // a part the customer wants off comes in fitted: it must not count towards the score
+            for (const auto& x : job.extras)
+                if (x.kind == Job::Extra::remove && def.part(x.a)) {
+                    const PerfGain g = perf_gain(*def.part(x.a));
+                    clash = clash || (e.a == 0 ? g.hp > 0 : g.handling > 0);
+                }
+            if (clash) continue;
+            std::vector<std::pair<const PartDef*, float>> ways;  // upgrade, what it adds
+            for (const auto* p : upgrades) {
+                if (used(p->id) || sits_on_missing(p)) continue;
+                const PerfGain g = perf_gain(*p);
+                const float add = e.a == 0 ? stock_hp * g.hp : float(g.handling);
+                if (e.a == 0 ? g.hp >= 0.04f : g.handling >= 3) ways.push_back({p, add});
+            }
+            if (ways.empty()) continue;
+            const auto [p, add] = ways[pick(ways.size())];
+            if (e.a == 0) e.b = int(std::floor((float(stock_scores.hp) + add * 0.8f) / 5.0f)) * 5;
+            else e.b = stock_scores.handling + std::max(2, int(add * 0.75f));
+            if (e.b <= (e.a == 0 ? stock_scores.hp : stock_scores.handling)) continue;
+            e.parts = {p->id};
+            used_parts.push_back(p->id);
+            e.pay = std::round(p->cost_max * 1.25f + 50.0f);
+            char b[200];
+            if (e.a == 0) std::snprintf(b, sizeof b, "And I want %d horsepower or more. Maybe the %s?", e.b, p->name.c_str());
+            else std::snprintf(b, sizeof b, "And it corners like a boat. Handling %d or better. Maybe the %s?", e.b, p->name.c_str());
+            line = b;
+            job.allow_custom = true;
         } else {
             e.minutes = 15 + 5 * int(rnd() * 4.999f);
             e.pay = std::round(job.fee * 0.25f);
@@ -294,6 +432,13 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             char b[160];
             std::snprintf(b, sizeof b, "I need it back in %d minutes. There's a tip in it for you.", e.minutes);
             line = b;
+        }
+        // The job box holds about 500 characters with the extras list and the OK line: a wish that would run over is
+        // left out (and its parts stay free for a shorter one).
+        if (job.request().size() + said.size() + 1 + line.size() > kMaxRequest) {
+            for (int id : e.parts) used_parts.erase(std::remove(used_parts.begin(), used_parts.end(), id), used_parts.end());
+            if (e.a >= 0) used_parts.erase(std::remove(used_parts.begin(), used_parts.end(), e.a), used_parts.end());
+            continue;
         }
         kinds[kind] = true;
         if (e.kind != Job::Extra::deadline) job.fee += e.pay;
@@ -321,6 +466,13 @@ bool extra_done(const Job::Extra& e, const Job&, const Auto& car, const Mechanic
         case Job::Extra::remove: return !car.is_fitted(e.a);
         case Job::Extra::deadline: return true;  // a tip, not a must
         case Job::Extra::rusty: return m.job_worn == 3;
+        case Job::Extra::wheels:
+            for (int id : e.parts) if (!car.is_fitted(id)) return false;
+            return !e.parts.empty();
+        case Job::Extra::perf: {
+            const Perf p = perf_scores(car);
+            return (e.a == 1 ? p.handling : p.hp) >= e.b;
+        }
     }
     return true;
 }
@@ -356,6 +508,13 @@ std::string extras_status(const Job& job, const Auto* car, const Mechanic& m, co
             state = b;
         } else {
             state = car && extra_done(e, job, *car, m) ? "done" : "still to do";
+            if (e.kind == Job::Extra::perf && car) {  // where the car is now, and the upgrade that would do it
+                const Perf p = perf_scores(*car);
+                const bool done = extra_done(e, job, *car, m);
+                state += " (now " + std::to_string(e.a == 1 ? p.handling : p.hp);
+                if (!e.parts.empty() && !done) state += "; try the " + part_name(def, e.parts[0]);
+                state += ")";
+            }
         }
         out += (out.empty() ? "" : "\n") + extra_label(e, def, decals) + ": " + state;
     }
@@ -390,12 +549,23 @@ const Job* story_next(const std::vector<Job>& jobs, const Mechanic& m, const std
     if (december && ch1)
         for (const auto& j : jobs)
             if (is_december_job(j.id) && usable(j)) return &j;
-    for (const auto& j : jobs) {
+    // Story order: by place in the story (a job placed "after" another comes right after it), then by number.
+    std::vector<const Job*> order;
+    for (const auto& j : jobs) order.push_back(&j);
+    std::stable_sort(order.begin(), order.end(), [](const Job* a, const Job* b) {
+        const int sa = story_slot(*a), sb = story_slot(*b);
+        if (sa != sb) return sa < sb;
+        if ((a->after >= 0) != (b->after >= 0)) return a->after < 0;
+        return a->id < b->id;
+    });
+    for (const Job* jp : order) {
+        const Job& j = *jp;
         if (is_december_job(j.id) || !usable(j)) continue;
-        if (j.id >= kChapter2First) {
+        const int slot = story_slot(j);
+        if (slot >= kChapter2First) {
             if (!ch1) return nullptr;
             for (size_t a = 0; a < kActs.size(); ++a)
-                if (j.id >= kActs[a].first && j.id <= kActs[a].last && m.skill < kActs[a].min_skill) {
+                if (slot >= kActs[a].first && slot <= kActs[a].last && m.skill < kActs[a].min_skill) {
                     if (gate_act) *gate_act = int(a);
                     return nullptr;
                 }
@@ -421,7 +591,7 @@ int region_of(const std::string& name) {
 }  // namespace
 
 bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::vector<CarInfo>& cars, std::vector<Job>& out,
-                 std::string& error) {
+                 std::string& error, const AssetPack* kits) {
     using nlohmann::json;
     if (!doc.is_object() || !doc.contains("jobs") || !doc["jobs"].is_array()) { error = "no jobs list"; return false; }
     std::map<std::string, CarDef> defs;
@@ -438,10 +608,27 @@ bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::ve
             if (!defs.count(info->folder)) {
                 CarDef d;
                 std::string err;
-                if (!load_cardef(pack, info->folder, d, err)) { error = where + err; return false; }
+                if (!load_cardef(pack, info->folder, d, err, false)) { error = where + err; return false; }
+                apply_parts_kit(kits ? *kits : pack, info->folder, d);  // a car with no kit stays as it is
                 defs[info->folder] = std::move(d);
             }
             const CarDef& def = defs[info->folder];
+            if (e.value("kit", false)) {  // a job for the parts kit: left out when its car has no kit (or not these parts)
+                std::vector<std::string> names;
+                for (const char* key : {"start", "complete"})
+                    for (const auto& q : e.value(key, json::array())) if (q.contains("part")) names.push_back(q["part"].get<std::string>());
+                for (const char* key : {"fit", "has"})
+                    for (const auto& n : e.value(key, json::array())) names.push_back(n.get<std::string>());
+                for (const auto& x : e.value("extras", json::array()))
+                    for (const char* key : {"upgrade", "remove", "part"}) if (x.contains(key)) names.push_back(x[key].get<std::string>());
+                bool all = true;
+                for (const auto& n : names) {
+                    bool found = false;
+                    for (const auto& p : def.parts) found = found || lower(p.name) == lower(n);
+                    all = all && found;
+                }
+                if (!all) continue;
+            }
             job.car_id = info->id;
             static const std::map<std::string, int> diff = {{"easy", 0}, {"medium", 1}, {"hard", 2}, {"expert", 3}};
             auto d = diff.find(lower(e.value("difficulty", std::string("easy"))));
@@ -527,8 +714,14 @@ bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::ve
                 } else if (x.contains("minutes")) {
                     ex.kind = Job::Extra::deadline;
                     ex.minutes = x["minutes"].get<int>();
+                } else if (x.contains("horsepower") || x.contains("handling")) {  // a performance score at least this
+                    ex.kind = Job::Extra::perf;
+                    ex.a = x.contains("horsepower") ? 0 : 1;
+                    ex.b = x[ex.a == 0 ? "horsepower" : "handling"].get<int>();
+                    if (ex.b <= 0) { error = where + "horsepower and handling must be over 0"; return false; }
+                    job.allow_custom = true;
                 } else {
-                    error = where + "extras need decal, paint, upgrade, remove or minutes";
+                    error = where + "extras need decal, paint, upgrade, remove, minutes, horsepower or handling";
                     return false;
                 }
                 ex.pay = x.value("pay", 0.0f);
@@ -536,6 +729,11 @@ bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::ve
             }
             job.paint = e.value("paint", -1);
             job.special = e.value("special", false);
+            job.after = e.value("after", -1);
+            if (job.after >= 0 && (job.after < kChapter2First || job.after >= 5000 || is_december_job(job.after) || job.special)) {
+                error = where + "after must be a Chapter 2 story job number (not December, not a special customer)";
+                return false;
+            }
             if (e.contains("worn")) {  // "worn", "weathered" or "rusty": how the car's paint looks as it comes in
                 static const std::map<std::string, int> w = {{"fresh", 0}, {"worn", 1}, {"weathered", 2}, {"rusty", 3}};
                 auto it = w.find(lower(e["worn"].get<std::string>()));
@@ -559,6 +757,12 @@ bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::ve
             for (const auto& j : out) if (j.id == job.id) { error = where + "number used twice"; return false; }
             out.push_back(std::move(job));
         }
+        for (const auto& j : out) {  // a placed job follows a job that is in the list
+            if (j.after < 0) continue;
+            bool found = false;
+            for (const auto& k : out) found = found || (k.id == j.after && k.after < 0 && !k.special);
+            if (!found) { error = "job " + std::to_string(j.id) + ": after " + std::to_string(j.after) + " is not a story job in the list"; return false; }
+        }
     } catch (const json::exception& ex) {
         error = std::string("bad story file: ") + ex.what();
         return false;
@@ -567,11 +771,12 @@ bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::ve
     return true;
 }
 
-bool load_story(const AssetPack& pack, const std::vector<CarInfo>& cars, std::vector<Job>& out, std::string& error) {
+bool load_story(const AssetPack& pack, const std::vector<CarInfo>& cars, std::vector<Job>& out, std::string& error,
+                const AssetPack* kits) {
     if (!pack.exists("story/chapter2.json")) { error = "no story/chapter2.json"; return false; }
     auto doc = pack.load_json("story/chapter2.json");
     if (!doc) { error = "story/chapter2.json won't parse"; return false; }
-    return parse_story(*doc, pack, cars, out, error);
+    return parse_story(*doc, pack, cars, out, error, kits);
 }
 
 }  // namespace gh

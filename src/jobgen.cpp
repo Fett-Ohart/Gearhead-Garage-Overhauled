@@ -399,7 +399,10 @@ nlohmann::json job_to_json(const Job& j) {
     for (const auto& p : j.phases) o["phases"].push_back({{"type", p.type}, {"text", p.text}, {"image", p.image}});
     for (const auto& r : j.start) o["start"].push_back({r.type, r.subject, r.condition});
     for (const auto& r : j.complete) o["complete"].push_back({r.type, r.subject, r.condition});
-    for (const auto& e : j.extras) o["extras"].push_back({int(e.kind), e.a, e.b, e.minutes, e.pay});
+    for (const auto& e : j.extras) {
+        o["extras"].push_back({int(e.kind), e.a, e.b, e.minutes, e.pay});
+        if (!e.parts.empty()) o["extras"].back().push_back(e.parts);
+    }
     if (j.paint >= 0) o["paint"] = j.paint;
     if (j.budget > 0) o["budget"] = j.budget;
     if (j.arrive_worn > 0) o["worn"] = j.arrive_worn;
@@ -429,8 +432,9 @@ std::optional<Job> job_from_json(const nlohmann::json& o) {
         if (o.contains("extras"))
             for (const auto& e : o["extras"]) {
                 Job::Extra x;
-                x.kind = Job::Extra::Kind(std::clamp(e.at(0).get<int>(), 0, int(Job::Extra::rusty)));
+                x.kind = Job::Extra::Kind(std::clamp(e.at(0).get<int>(), 0, int(Job::Extra::perf)));
                 x.a = e.at(1).get<int>(); x.b = e.at(2).get<int>(); x.minutes = e.at(3).get<int>(); x.pay = e.at(4).get<float>();
+                if (e.size() > 5) x.parts = e.at(5).get<std::vector<int>>();
                 j.extras.push_back(x);
             }
         j.paint = o.value("paint", -1);

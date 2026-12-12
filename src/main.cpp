@@ -33,6 +33,7 @@
 #include "dialog.h"
 #include "editor.h"
 #include "kit.h"
+#include "upgrades.h"
 #include "import.h"
 #include "modeler.h"
 #include "partlib.h"
@@ -2169,6 +2170,14 @@ int main(int argc, char** argv) {
         cam.zoom(2);
         cam.target.y += car.radius() * 0.3f;
     };
+    // What the floor thinks the car on the block is worth: its parts (Enhanced: fitted upgrades in good shape above their
+    // cost) and, Enhanced, a little more when it beats the factory's horsepower, handling and looks (upgrades.h).
+    auto auction_worth = [&]() -> float {
+        if (!car_state) return 0;
+        if (!settings.updated()) return gh::car_value(*car_state);
+        const gh::Perf now = gh::perf_scores(*car_state, {car_worn, car_finish});
+        return gh::car_resale_value(*car_state, true) * gh::perf_price_factor(now, gh::stock_perf(car_def));
+    };
     auto auction_next = [&]() {  // a new car on the block for the mechanic to bid on
         gh::Mechanic* m = mech();
         if (!m || !r3d.ok()) return;
@@ -2188,7 +2197,7 @@ int main(int argc, char** argv) {
             }
             refresh_hidden();
             auction_cam();
-            auction.start(gh::Auction::Mode::buying, gh::car_value(*car_state), rnd, 4, settings.updated());
+            auction.start(gh::Auction::Mode::buying, auction_worth(), rnd, 4, settings.updated());
             auction_last_price = auction.price();
             auction_my_bid = 0;
             SDL_Log("auction: %s, worth about $%.0f", ci->folder.c_str(), double(auction.value()));
@@ -2204,7 +2213,7 @@ int main(int argc, char** argv) {
             car_is_workshop = false;  // nothing is changed on it while it's on the block
             // Enhanced: buyers pay less for tired paint, so a fresh coat earns its keep
             const float paint_factor = settings.updated() ? gh::paint_value_factor(car_worn) : 1.0f;
-            auction.start(gh::Auction::Mode::selling, gh::car_value(*car_state) * paint_factor, rnd, 4, settings.updated());
+            auction.start(gh::Auction::Mode::selling, auction_worth() * paint_factor, rnd, 4, settings.updated());
             auction_last_price = auction.price();
             auction_my_bid = 0;
         } else {
@@ -3528,7 +3537,7 @@ int main(int argc, char** argv) {
         if (key != hover_info.key) { hover_info.key = key; hover_info.since = SDL_GetTicks(); }
         hover_info.name = hd->name;
         hover_info.condition = std::clamp(hf->condition, 0, 3);
-        hover_info.value = gh::part_value(*hd, hf->condition, hf->wiggle);
+        hover_info.value = gh::resale_value(*hd, hf->condition, hf->wiggle, settings.updated());  // Enhanced: upgrades sell above cost
     };
     auto draw_hover = [&]() {
         if (hover_info.key < 0 || SDL_GetTicks() - hover_info.since < 350) return;
@@ -3562,6 +3571,16 @@ int main(int argc, char** argv) {
             SDL_RenderFillRect(ren, &sw);
             small_font().draw(draw, words[c], x + 10, y);
             x += 10 + float(small_font().width(words[c])) + 10;
+        }
+        // Enhanced: the car's performance scores (upgrades.h) on the line above, the factory figures after them
+        if (settings.updated() && car_state) {
+            const gh::Perf now = gh::perf_scores(*car_state, {car_worn, car_finish}), stock = gh::stock_perf(car_def);
+            const std::string line = gh::perf_line(now);
+            const float ly = y - float(small_font().height()) - 2;
+            small_font().draw(draw, line, float(v3.x) + 4, ly);
+            char b[64];
+            std::snprintf(b, sizeof b, "(stock %d / %d / %d)", stock.hp, stock.handling, stock.looks);
+            small_font().draw(draw, b, float(v3.x) + 4 + float(small_font().width(line)) + 10, ly);
         }
     };
     auto draw_bin = [&]() {

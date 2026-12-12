@@ -11,8 +11,10 @@
 
 namespace gh {
 
-// Fills an empty yard: each stock part has a 1 in 2 chance of being there, worn (grade 0..2).
-void stock_yard(const CarDef& car, PartsBank& bank, const std::function<float()>& rnd);
+// Fills an empty yard: each stock part has a 1 in 2 chance of being there, worn (grade 0..2). Enhanced parts kit: the
+// kit's stock parts (radiator, brakes ...) are stock parts like any other; a yard stocked before the model had its kit
+// (or while it was off) gets them put out once, the same way (PartsBank.kit). Returns how many parts were put out.
+int stock_yard(const CarDef& car, PartsBank& bank, const std::function<float()>& rnd);
 // Indexes into bank.yard of the parts in a region, in the car's part order.
 std::vector<size_t> yard_parts(const CarDef& car, const PartsBank& bank, int region);
 // A used part sells for what it is worth in its condition (never less than a dollar).
