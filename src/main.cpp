@@ -2071,10 +2071,16 @@ int main(int argc, char** argv) {
         const SDL_Rect& v = ui.current().view3d;
         return SDL_FRect{float(v.x) + 6, brush_rect(0).y, 62, 18};
     };
+    // Enhanced two-tone presets under the finish button: paint the chosen colour on the roof or the lower body.
+    auto tone_rect = [&](int i) {  // 0 Roof, 1 Lower
+        const SDL_Rect& v = ui.current().view3d;
+        return SDL_FRect{float(v.x) + 6, paint_swatch(0).y + float(i) * 24, 62, 20};
+    };
+    static const char* kToneNames[2] = {"Roof", "Lower"};
     static constexpr int kFinishes = 7;
     static const char* kFinishNames[kFinishes] = {"Gloss", "Worn", "Weathered", "Rusty", "Metallic", "Pearl", "Matte"};
     auto in_picker = [&](SDL_FPoint p) {
-        if (settings.updated() && in_rect(finish_rect(), p)) return true;
+        if (settings.updated() && (in_rect(finish_rect(), p) || in_rect(tone_rect(0), p) || in_rect(tone_rect(1), p))) return true;
         for (int i = 0; i < 5; ++i) if (in_rect(brush_rect(i), p)) return true;
         for (int i : chart_colors()) if (in_rect(paint_swatch(i), p)) return true;
         return false;
@@ -2376,6 +2382,17 @@ int main(int argc, char** argv) {
         if (a.empty() && paint_picker && ui.current_name() == "workshop") {
             for (int i = 0; i < 5; ++i)
                 if (in_rect(brush_rect(i), p)) { brush = i; sounds.play(ui.click_sound()); return; }
+            for (int t = 0; t < 2 && settings.updated(); ++t)
+                if (in_rect(tone_rect(t), p) && car_state) {
+                    const gh::Rgb c{car_paint[0], car_paint[1], car_paint[2]};
+                    if (t == 0) paint_tex.fill_band(car, c, 0.62f, 1.01f);   // above the waist line
+                    else paint_tex.fill_band(car, c, -0.01f, 0.25f);        // the lower body
+                    paint_refresh();
+                    save_paint();
+                    save_mech();
+                    sounds.play("sound/Sound16/air/spray.wav");
+                    return;
+                }
             if (settings.updated() && in_rect(finish_rect(), p)) {
                 paint_finish = (paint_finish + 1) % kFinishes;
                 if (paint_finish != 0) brush = 4;  // a finish goes on the whole car
@@ -3149,6 +3166,12 @@ int main(int argc, char** argv) {
                     SDL_RenderFillRect(ren, &r);
                     const char* t = kFinishNames[paint_finish];
                     font_tiny.draw(draw, t, r.x + (r.w - float(font_tiny.width(t))) / 2, r.y + 3);
+                    for (int k = 0; k < 2; ++k) {
+                        SDL_FRect tr = tone_rect(k);
+                        SDL_SetRenderDrawColor(ren, 30, 30, 30, 255);
+                        SDL_RenderFillRect(ren, &tr);
+                        font_tiny.draw(draw, kToneNames[k], tr.x + (tr.w - float(font_tiny.width(kToneNames[k]))) / 2, tr.y + 4);
+                    }
                 }
                 for (int i = 0; i < 5; ++i) {
                     SDL_FRect r = brush_rect(i);

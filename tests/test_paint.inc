@@ -117,3 +117,25 @@ TEST(paint_worn_finish) {
     c.weather(m, red, 0.9f, 8);
     CHECK(c.img.rgba != b.img.rgba);  // another seed puts the rust somewhere else
 }
+
+TEST(paint_two_tone) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::Model m; std::string err;
+    CHECK(gh::load_model(p, "cars/bronco/bronco.gltf", m, err));
+    gh::PaintTex t;
+    t.fill({0.5f, 0.5f, 0.5f});
+    t.fill_band(m, {1, 0, 0}, 0.62f, 1.01f);
+    int red = 0, grey = 0;
+    for (size_t i = 0; i < t.img.rgba.size(); i += 4) {
+        red += t.img.rgba[i] == 255 && t.img.rgba[i + 1] == 0;
+        grey += t.img.rgba[i] == 128;
+    }
+    CHECK(red > 300 && grey > red);  // the roof only: most of the texture keeps its colour
+    gh::PaintTex all;
+    all.fill({0.5f, 0.5f, 0.5f});
+    all.fill_band(m, {1, 0, 0}, -0.01f, 1.01f);
+    int all_red = 0;
+    for (size_t i = 0; i < all.img.rgba.size(); i += 4) all_red += all.img.rgba[i] == 255 && all.img.rgba[i + 1] == 0;
+    CHECK(all_red > red * 2);
+}

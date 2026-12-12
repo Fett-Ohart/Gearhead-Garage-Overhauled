@@ -24,6 +24,9 @@ struct PaintTex {
     // down, a few rust spots ringed with primer, fine grain. Worked out from each texel's place on the car, so it
     // runs on across panel seams. amount 0..1 (0 = plain fill); seed picks where the spots land.
     void weather(const Model& m, const Rgb& c, float amount, uint32_t seed);
+    // Two-tone: paints colour c where the painted panels sit between heights h0 and h1 (0 = their lowest point,
+    // 1 = their highest), e.g. the roof (0.62..1) or the lower body (0..0.3), texel by texel across panel seams.
+    void fill_band(const Model& m, const Rgb& c, float h0, float h1);
     // A decal centred at (u, v): black pixels are see-through; scale 1 = its own size in texels.
     // turns: quarter turns clockwise. tint: colours the decal's white (decals marked recolourable), or null.
     void stamp(float u, float v, const Image& decal, float scale, int turns, bool flip_h, bool flip_v, const Rgb* tint);

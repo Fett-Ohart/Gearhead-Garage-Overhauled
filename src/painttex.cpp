@@ -92,6 +92,61 @@ float noise3(float x, float y, float z, uint32_t seed) {
 
 }  // namespace
 
+namespace {
+
+// Calls fn(x, y, pos, up) for every texel the painted panels cover, with the car-space position and the normal's
+// y there; lo/hi = the panels' lowest and highest y. Returns false when nothing is painted.
+template <class Fn>
+bool for_painted_texels(const Model& m, int width, int height, float& lo, float& hi, Fn fn) {
+    lo = 1e30f; hi = -1e30f;
+    for (const DrawPart& p : m.parts)
+        if (p.paint)
+            for (uint32_t i = p.first; i < p.first + p.count && i < m.vertices.size(); ++i) {
+                lo = std::min(lo, m.vertices[i].pos[1]);
+                hi = std::max(hi, m.vertices[i].pos[1]);
+            }
+    if (lo > hi) return false;
+    const float W = float(width), H = float(height);
+    for (const DrawPart& p : m.parts) {
+        if (!p.paint) continue;
+        for (uint32_t i = p.first; i + 2 < p.first + p.count && i + 2 < m.vertices.size(); i += 3) {
+            const Vertex* v[3] = {&m.vertices[i], &m.vertices[i + 1], &m.vertices[i + 2]};
+            float ax = v[0]->uv[0] * W, ay = v[0]->uv[1] * H, bx = v[1]->uv[0] * W, by = v[1]->uv[1] * H;
+            float cx = v[2]->uv[0] * W, cy = v[2]->uv[1] * H;
+            int x0 = int(std::floor(std::min({ax, bx, cx}))) - 1, x1 = int(std::ceil(std::max({ax, bx, cx}))) + 1;
+            int y0 = int(std::floor(std::min({ay, by, cy}))) - 1, y1 = int(std::ceil(std::max({ay, by, cy}))) + 1;
+            float area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+            if (std::fabs(area) < 1e-6f || x1 - x0 > 4 * width || y1 - y0 > 4 * height) continue;
+            const float m0 = 1.0f / std::max(1.0f, std::sqrt(std::fabs(area)));
+            for (int y = y0; y <= y1; ++y)
+                for (int x = x0; x <= x1; ++x) {
+                    float px = float(x) + 0.5f, py = float(y) + 0.5f;
+                    float w0 = ((bx - px) * (cy - py) - (by - py) * (cx - px)) / area;
+                    float w1 = ((cx - px) * (ay - py) - (cy - py) * (ax - px)) / area;
+                    float w2 = 1 - w0 - w1;
+                    if (w0 < -m0 || w1 < -m0 || w2 < -m0) continue;
+                    float pos[3];
+                    for (int k = 0; k < 3; ++k) pos[k] = v[0]->pos[k] * w0 + v[1]->pos[k] * w1 + v[2]->pos[k] * w2;
+                    const float up = v[0]->normal[1] * w0 + v[1]->normal[1] * w1 + v[2]->normal[1] * w2;
+                    fn(((x % width) + width) % width, ((y % height) + height) % height, pos, up);
+                }
+        }
+    }
+    return true;
+}
+
+}  // namespace
+
+void PaintTex::fill_band(const Model& m, const Rgb& c, float h0, float h1) {
+    if (img.rgba.empty()) fill({1, 1, 1});
+    const uint8_t rgb[3] = {byte(c[0]), byte(c[1]), byte(c[2])};
+    float lo = 0, hi = 0;  // set by for_painted_texels before the first texel
+    for_painted_texels(m, img.width, img.height, lo, hi, [&](int x, int y, const float* pos, float) {
+        const float h = (pos[1] - lo) / std::max(1e-4f, hi - lo);
+        if (h >= h0 && h <= h1) blend(img, x, y, rgb, 1);
+    });
+}
+
 void PaintTex::weather(const Model& m, const Rgb& c, float amount, uint32_t seed) {
     fill(c);
     amount = std::clamp(amount, 0.0f, 1.0f);

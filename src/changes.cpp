@@ -17,6 +17,7 @@ const std::vector<Change>& changes() {
         {"Reward cars", "Now and then a story payoff, or a random customer short on cash, gives you a car in random condition. Original: no reward cars.", true},
         {"Extra paint colours", "Story rewards can unlock paint colours the original never had, like Barn Red from Old Hank, shown in an extra column on the Body Paint chart. Original: the 27 chart colours.", true},
         {"Paint finishes", "Body Paint has a finish button next to the brushes: Worn, Weathered and Rusty fade, dirty and rust the whole car; Metallic, Pearl and Matte change how the paint catches the light. Original: plain gloss paint only.", true},
+        {"Two tone paint", "Body Paint has Roof and Lower buttons that spray the chosen colour on the roof or the lower body in one go. Original: brushes, whole parts or the whole car.", true},
         {"Titles", "Story payoffs give your mechanic a title, shown on the sign-in screen in place of the skill. Original: skill only.", true},
         {"Job extras", "From Handy up, customers sometimes ask for more than repairs: a sticker, a paint colour, a bolt-on part fitted or taken off, or a deadline with a tip. Original: repairs only.", true},
         {"Chapter 2", "New story jobs after the first 31: Ranger Rita, Mrs. Pickett, a rival garage, Old Hank, a restoration, a race season and December jobs on the Sleigh. Original: the story ends after job 31.", true},
