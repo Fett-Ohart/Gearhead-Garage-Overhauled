@@ -701,3 +701,39 @@ TEST(modeler_remodel_official_car) {
     CHECK(gh::load_model(pack, "cars/Mustang/Mustang.gltf", shown, err) && shown.vertices.size() == orig.vertices.size());
     std::filesystem::remove_all(dir);
 }
+
+TEST(modeler_price_and_bolt_suggestions) {
+    CHECK((gh::part_words("Left Front Wheels") == std::vector<std::string>{"wheel"}));
+    CHECK((gh::part_words("Front Right Fender") == std::vector<std::string>{"fender"}));
+    gh::AssetPack pack;
+    if (!pack.open(assets_dir()) || !pack.exists("cars/Mustang/car.json")) { std::puts("skip: no assets"); return; }
+    const gh::OfficialStats st = gh::official_stats(pack);
+    CHECK(st.cars == 13 && st.min_bolts > 0 && st.max_bolts >= st.median_bolts && st.median_bolts >= st.min_bolts);
+    const auto wheel = gh::suggest_part(st, "Left Front Wheel", 3);
+    CHECK(wheel.matched && wheel.bolts >= 3 && wheel.cost_max >= wheel.cost_min && wheel.cost_max > 0);
+    const auto hood = gh::suggest_part(st, "Hood", 2);
+    CHECK(hood.matched && hood.cost_max > 0);
+    const auto odd = gh::suggest_part(st, "Flux Capacitor", 1);
+    CHECK(!odd.matched && odd.cost_max > 0);  // the engine tab's usual part
+    // bolts sit on the outward face: a door on the left side gets them on its left face, a wheel a ring
+    const gh::Vec3 carlo{-160, -41, -60}, carhi{160, 40, 60};
+    for (const auto& b : gh::suggest_bolts(4, {-20, -10, 50}, {40, 20, 58}, carlo, carhi, 2, false)) CHECK(std::abs(b.z - 58.5f) < 0.01f);
+    const auto ring = gh::suggest_bolts(5, {-100, -41, 50}, {-52, 7, 60}, carlo, carhi, 3, true);
+    CHECK(ring.size() == 5);
+    for (const auto& b : ring) CHECK(std::abs(b.z - 60.5f) < 0.01f && std::abs(std::hypot(b.x + 76, b.y + 17) - 48 * 0.18f) < 0.01f);
+    for (const auto& b : gh::suggest_bolts(3, {-10, 0, -10}, {10, 10, 10}, carlo, carhi, 1, false)) CHECK(std::abs(b.y - 10.5f) < 0.01f);
+    // MAKE CAR with the suggestions: every part priced and bolted, the report compares with the official cars
+    const auto dir = std::filesystem::temp_directory_path() / "gh_suggest";
+    std::filesystem::remove_all(dir);
+    std::string err, report;
+    CHECK(gh::write_model_car(gh::starter_model(), gh::u8str(dir), "sug", 1004, err, &st, &report));
+    CHECK(report.find("bolts") != std::string::npos && report.find("official cars") != std::string::npos);
+    gh::AssetPack made;
+    made.open(gh::u8str(dir));
+    gh::CarDef def;
+    CHECK(gh::load_cardef(made, "sug", def, err));
+    int bolted = 0;
+    for (const auto& p : def.parts) { CHECK(p.cost_max > 0); bolted += !p.bolts.empty(); }
+    CHECK(bolted >= 4);  // the wheels at least (many official parts have no bolts of their own)
+    std::filesystem::remove_all(dir);
+}

@@ -123,8 +123,22 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
 // Writes the model as a car in <custom_root>/cars/<folder>/ with the given id. If that folder already holds a car
 // (made from this model before), what was set up for it in the car editor is kept for every piece still there:
 // part numbers, names, prices, tabs, rules, specials and bolts, and the car's name and skill level.
+// What the official cars' parts are like, for MAKE CAR's suggestions.
+struct OfficialStats {
+    struct Part { std::vector<std::string> words; int region = 2; float cost_min = 0, cost_max = 0; int bolts = 0; };
+    std::vector<Part> parts;
+    int cars = 0, min_parts = 0, max_parts = 0, min_bolts = 0, max_bolts = 0, median_bolts = 0;
+};
+OfficialStats official_stats(const AssetPack& pack);
+std::vector<std::string> part_words(const std::string& name);  // "Left Front Wheels" -> {"wheel"}
+// Price and bolt count of the official parts most like this one (same words, same tab first).
+struct PartSuggestion { float cost_min = 10, cost_max = 100; int bolts = 0; bool matched = false; };
+PartSuggestion suggest_part(const OfficialStats& s, const std::string& name, int region);
+// n bolt spots on the piece's outward face (box lo..hi in car space; the car's box carlo..carhi), a ring for wheels.
+std::vector<Vec3> suggest_bolts(int n, Vec3 lo, Vec3 hi, Vec3 carlo, Vec3 carhi, int region, bool wheel);
+// stats: new pieces get prices and bolts like similar official parts; report: how the car compares (job length).
 bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const std::string& folder, int id,
-                     std::string& error);
+                     std::string& error, const OfficialStats* stats = nullptr, std::string* report = nullptr);
 // The models saved in dir (file stems), sorted.
 std::vector<std::string> saved_models(const std::string& dir);
 

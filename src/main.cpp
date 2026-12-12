@@ -780,6 +780,8 @@ int main(int argc, char** argv) {
         return true;
     };
     std::string modeler_made_car;  // folder of the car MAKE CAR just wrote, opened when the editor comes back
+    std::string modeler_report;    // how the made car compares with the official ones
+    std::optional<gh::OfficialStats> official_stats;  // read the first time a car is made
     auto modeler_make_car = [&]() -> bool {
         modeler.commit_typing();
         if (modeler.doc.pieces.empty()) { modeler.status = "Add some shapes first."; return false; }
@@ -806,7 +808,12 @@ int main(int argc, char** argv) {
         const bool again = !was.empty() && custom_pack.exists("cars/" + was + "/car.json");
         const std::string folder = again ? was : gh::custom_folder_name(modeler.doc.name, taken);
         std::string err;
-        if (!gh::write_model_car(modeler.doc, custom_root, folder, id, err)) { modeler.status = "Couldn't make the car: " + err; return false; }
+        if (!official_stats) official_stats = gh::official_stats(pack);
+        if (!gh::write_model_car(modeler.doc, custom_root, folder, id, err, &*official_stats, &modeler_report)) {
+            modeler.status = "Couldn't make the car: " + err;
+            return false;
+        }
+        SDL_Log("modeler: %s", modeler_report.c_str());
         if (!again) {  // remember the car with the model
             modeler.doc.car_folder = folder;
             modeler_save();
@@ -1892,6 +1899,7 @@ int main(int argc, char** argv) {
             if (!modeler_make_car()) { SDL_Log("modeler: %s", modeler.status.c_str()); return; }
             if (remodel) return;  // the official car keeps its parts: nothing to set up in the car editor
             action = "goto:editor";
+            if (!modeler_report.empty()) dlg = gh::Dialog::message(gh::Dialog::Style::game, "Car Made", modeler_report);
         }
         if (action == "model_new" && modeler.dirty()) {
             dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Not Saved",

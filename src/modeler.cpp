@@ -1367,10 +1367,165 @@ bool write_remodel(const ModelDoc& doc, const AssetPack& pack, const std::string
     return true;
 }
 
+std::vector<std::string> part_words(const std::string& name) {
+    static const std::set<std::string> skip = {"left", "right", "front", "back", "rear", "l", "r", "f", "b", "lf", "rf", "lr", "rr",
+                                               "fl", "fr", "bl", "br", "the", "of", "and", "performance", "custom", "stock", "new",
+                                               "old", "big", "small", "s", "t"};
+    std::vector<std::string> out;
+    std::string w;
+    auto flush = [&] {
+        if (w.size() > 3 && w.back() == 's' && w[w.size() - 2] != 's') w.pop_back();  // wheels -> wheel
+        if (w == "tyre") w = "tire";
+        if (w == "bonnet") w = "hood";
+        if (!w.empty() && !skip.count(w) && !std::isdigit(static_cast<unsigned char>(w[0])) &&
+            std::find(out.begin(), out.end(), w) == out.end())
+            out.push_back(w);
+        w.clear();
+    };
+    for (char c : name) {
+        const unsigned char u = static_cast<unsigned char>(c);
+        if (std::isalnum(u)) w += char(std::tolower(u));
+        else flush();
+    }
+    flush();
+    return out;
+}
+
+OfficialStats official_stats(const AssetPack& pack) {
+    OfficialStats s;
+    std::vector<int> part_counts, bolt_counts;
+    for (const auto& info : list_cars(pack)) {
+        CarDef def;
+        std::string err;
+        if (!load_cardef(pack, info.folder, def, err)) continue;
+        int stock = 0, bolts = 0;
+        for (const auto& p : def.parts) {
+            s.parts.push_back({part_words(p.name), int(p.region), p.cost_min, p.cost_max, int(p.bolts.size())});
+            if (!p.custom) { ++stock; bolts += int(p.bolts.size()); }
+        }
+        if (bolts == 0) continue;  // Santa's sleigh: nothing bolted on, not a car to measure jobs by
+        part_counts.push_back(stock);
+        bolt_counts.push_back(bolts);
+    }
+    s.cars = int(part_counts.size());
+    if (s.cars) {
+        std::sort(part_counts.begin(), part_counts.end());
+        std::sort(bolt_counts.begin(), bolt_counts.end());
+        s.min_parts = part_counts.front(); s.max_parts = part_counts.back();
+        s.min_bolts = bolt_counts.front(); s.max_bolts = bolt_counts.back();
+        s.median_bolts = bolt_counts[bolt_counts.size() / 2];
+    }
+    return s;
+}
+
+PartSuggestion suggest_part(const OfficialStats& s, const std::string& name, int region) {
+    PartSuggestion out;
+    const auto words = part_words(name);
+    int best = 0;
+    std::vector<const OfficialStats::Part*> like;
+    for (int pass = 0; pass < 2 && like.empty(); ++pass) {  // the same tab first, then any
+        best = 0;
+        for (const auto& p : s.parts) {
+            if (pass == 0 && p.region != region) continue;
+            int shared = 0;
+            for (const auto& w : words) shared += std::find(p.words.begin(), p.words.end(), w) != p.words.end();
+            if (shared == 0 || shared < best) continue;
+            if (shared > best) { best = shared; like.clear(); }
+            like.push_back(&p);
+        }
+    }
+    out.matched = !like.empty();
+    if (like.empty())  // nothing alike: the tab's usual part
+        for (const auto& p : s.parts) if (p.region == region) like.push_back(&p);
+    if (like.empty()) return out;
+    auto median = [&](auto get) {
+        std::vector<float> v;
+        for (const auto* p : like) v.push_back(get(*p));
+        std::sort(v.begin(), v.end());
+        return v[v.size() / 2];
+    };
+    out.cost_min = median([](const OfficialStats::Part& p) { return p.cost_min; });
+    out.cost_max = std::max(out.cost_min, median([](const OfficialStats::Part& p) { return p.cost_max; }));
+    out.bolts = int(std::lround(median([](const OfficialStats::Part& p) { return float(p.bolts); })));
+    return out;
+}
+
+std::vector<Vec3> suggest_bolts(int n, Vec3 lo, Vec3 hi, Vec3 carlo, Vec3 carhi, int region, bool wheel) {
+    std::vector<Vec3> out;
+    if (n <= 0) return out;
+    const Vec3 c = (lo + hi) * 0.5f, size = hi - lo, cc = (carlo + carhi) * 0.5f, ch = (carhi - carlo) * 0.5f;
+    if (wheel) {  // lug nuts in a ring on the outside of the wheel
+        const float side = c.z >= cc.z ? hi.z + 0.5f : lo.z - 0.5f, r = std::min(size.x, size.y) * 0.18f;
+        for (int k = 0; k < n; ++k) {
+            const float a = 2 * kPi * float(k) / float(n);
+            out.push_back({c.x + r * std::cos(a), c.y + r * std::sin(a), side});
+        }
+        return out;
+    }
+    // The face that looks out of the car (engine parts: their top, where the mechanic reaches them).
+    int axis = 1;
+    float sign = 1;
+    if (region != 1) {
+        float best = -1;
+        for (int a = 0; a < 3; ++a) {
+            const float d = (comp(c, a) - comp(cc, a)) / std::max(comp(ch, a), 1.0f);
+            if (std::abs(d) > best) { best = std::abs(d); axis = a; sign = d >= 0 ? 1.0f : -1.0f; }
+        }
+    }
+    const int ua = (axis + 1) % 3, va = (axis + 2) % 3;
+    const float face = sign > 0 ? comp(hi, axis) + 0.5f : comp(lo, axis) - 0.5f;
+    const float wu = comp(size, ua) * 0.76f, wv = comp(size, va) * 0.76f;
+    auto at = [&](float u, float v) {
+        float p[3];
+        p[axis] = face;
+        p[ua] = comp(c, ua) + u;
+        p[va] = comp(c, va) + v;
+        return Vec3{p[0], p[1], p[2]};
+    };
+    if (n == 1) { out.push_back(at(0, 0)); return out; }
+    const float per = 2 * (wu + wv);  // spread evenly round the face, a little in from its edge
+    for (int k = 0; k < n; ++k) {
+        float t = per * (float(k) + 0.5f) / float(n);
+        float u, v;
+        if (t < wu) { u = -wu / 2 + t; v = -wv / 2; }
+        else if ((t -= wu) < wv) { u = wu / 2; v = -wv / 2 + t; }
+        else if ((t -= wv) < wu) { u = wu / 2 - t; v = wv / 2; }
+        else { t -= wu; u = -wu / 2; v = wv / 2 - t; }
+        out.push_back(at(u, v));
+    }
+    return out;
+}
+
 bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const std::string& folder, int id,
-                     std::string& error) {
+                     std::string& error, const OfficialStats* stats, std::string* report) {
     ImportedModel im = to_imported(doc);
     SpecFile spec = spec_from_model(im, doc.name);
+    // Suggestions for every part: price and bolts like the official parts most like it (kept parts overwrite them).
+    if (stats && !stats->parts.empty()) {
+        Vec3 carlo{1e9f, 1e9f, 1e9f}, carhi{-1e9f, -1e9f, -1e9f};
+        std::map<std::string, std::pair<Vec3, Vec3>> box;
+        for (const auto& m : im.meshes) {
+            auto& b = box.try_emplace(m.name, Vec3{1e9f, 1e9f, 1e9f}, Vec3{-1e9f, -1e9f, -1e9f}).first->second;
+            for (const auto& v : m.verts) {
+                const Vec3 p{v.pos[0], v.pos[1], v.pos[2]};
+                b.first = {std::min(b.first.x, p.x), std::min(b.first.y, p.y), std::min(b.first.z, p.z)};
+                b.second = {std::max(b.second.x, p.x), std::max(b.second.y, p.y), std::max(b.second.z, p.z)};
+                carlo = {std::min(carlo.x, p.x), std::min(carlo.y, p.y), std::min(carlo.z, p.z)};
+                carhi = {std::max(carhi.x, p.x), std::max(carhi.y, p.y), std::max(carhi.z, p.z)};
+            }
+        }
+        for (auto& sp : spec.parts) {
+            const PartSuggestion sug = suggest_part(*stats, sp.name, sp.region);
+            sp.cost_min = sug.cost_min;
+            sp.cost_max = sug.cost_max;
+            const auto words = part_words(sp.name);
+            const bool wheel = std::find(words.begin(), words.end(), "wheel") != words.end() ||
+                               std::find(words.begin(), words.end(), "tire") != words.end();
+            if (auto it = box.find(sp.mesh); it != box.end())
+                for (const Vec3& b : suggest_bolts(std::min(sug.bolts, 32), it->second.first, it->second.second, carlo, carhi, sp.region, wheel))
+                    im.bolts.push_back({sp.mesh, b});
+        }
+    }
     std::map<std::string, const MPiece*> by_node;
     for (const auto& p : doc.pieces) by_node[piece_node(p)] = &p;
     for (auto& sp : spec.parts)
@@ -1400,12 +1555,17 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
                 continue;
             }
             const PartDef& op = *it->second;
+            // set up in the car editor before: its own price and bolts replace the suggestions (untouched ones don't)
+            if (!op.bolts.empty())
+                im.bolts.erase(std::remove_if(im.bolts.begin(), im.bolts.end(), [&](const auto& b) { return b.first == sp.mesh; }), im.bolts.end());
+            const bool priced = !((op.cost_min == 10 && op.cost_max == 100) || (op.cost_min == 0 && op.cost_max == 0)) || !stats;
+            const float sug_min = sp.cost_min, sug_max = sp.cost_max;
             sp.id = op.id;
             sp.name = op.name;
             sp.custom = op.custom;
             sp.region = int(op.region);
-            sp.cost_min = op.cost_min;
-            sp.cost_max = op.cost_max;
+            sp.cost_min = priced ? op.cost_min : sug_min;
+            sp.cost_max = priced ? op.cost_max : sug_max;
             sp.mutex = op.mutex;
             sp.special = op.special;
             sp.vic = op.vic;
@@ -1413,6 +1573,16 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
             for (int r : op.remove_dep) if (kept_ids.count(r)) sp.remove.push_back(r);
             for (const auto& b : op.bolts) im.bolts.push_back({sp.mesh, Vec3{b[0], b[1], b[2]}});
         }
+    }
+    if (report && stats && stats->cars > 0) {  // the job-length check: bolts are most of a job's work
+        int bolts = 0;
+        for (const auto& sp : spec.parts) for (const auto& b : im.bolts) bolts += b.first == sp.mesh;
+        const int parts = int(spec.parts.size());
+        char buf[200];
+        SDL_snprintf(buf, sizeof buf, "%d parts, %d bolts (official cars %d-%d parts, %d-%d bolts): %s.", parts, bolts,
+                     stats->min_parts, stats->max_parts, stats->min_bolts, stats->max_bolts,
+                     bolts > stats->max_bolts * 5 / 4 ? "jobs will run long" : bolts < stats->min_bolts * 3 / 4 ? "jobs will be quick" : "jobs about as long as theirs");
+        *report = buf;
     }
     return write_imported_car(im, spec, id, custom_root, folder, error);
 }
