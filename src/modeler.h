@@ -34,6 +34,7 @@ struct MPiece {
     bool paint = false;       // takes the car's paint colour
     int finish = 0;           // 0 plain, 1 grille, 2 light, 3 tread, 4 glass (a texture the colour shades)
     int special = 0;          // as in the car editor: 1 engine block, 2 starter, 3 spins when running, 4 accessory
+    std::string part;         // pieces with the same part name make one part of the car (empty: its own part)
     bool smooth = false;      // smooth shading where faces meet at a gentle angle (sharp creases stay sharp)
     float edge = 0;           // boxes: rounded edges of this radius (0 = sharp)
     // Outlines: a flat drawing in the piece's own x (along) / y (up) plane, in units around its centre, pushed out
@@ -79,7 +80,7 @@ constexpr float kGroundY = -41.15f;
 // A new model: a body and four wheels standing on the ground.
 ModelDoc starter_model();
 MPiece new_piece(Shape s, const ModelDoc& doc);  // a fresh piece with a free name, near the middle
-// The piece's mesh name in the car: tab prefix (# engine, $ body, ^ running gear) and its name.
+// The piece's mesh name in the car: tab prefix (# engine, $ body, ^ running gear) and its part name (or its own).
 std::string piece_node(const MPiece& p);
 // Triangles of one piece in car space; wheels have two lists (tyre, hub).
 std::vector<std::vector<Vertex>> piece_triangles(const MPiece& p);
@@ -141,6 +142,7 @@ public:
     void set_paint(bool on);
     void set_region(int region);
     void set_name(const std::string& name);
+    void set_part(const std::string& part);  // "" = its own part
     void set_model_name(const std::string& name);
     bool undo();
     void set_value(int row, int axis, float v);  // row 0 move, 1 turn, 2 size: a typed number
@@ -188,7 +190,7 @@ public:
     static const std::vector<std::array<float, 3>>& palette();
 
 private:
-    enum class Field { none, model_name, piece_name, number };
+    enum class Field { none, model_name, piece_name, number, part_name };
     int num_row_ = 0, num_axis_ = 0;
     void sync_partner(int i);   // copies piece i, mirrored, onto its other-side piece when Link Sides is on
     void snap_piece(int i, int axis);

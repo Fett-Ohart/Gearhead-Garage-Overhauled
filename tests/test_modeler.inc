@@ -489,3 +489,38 @@ TEST(modeler_point_editing) {
     mc.drag_handle(0, 0, -1000, true);  // the top never goes under the bottom
     CHECK(mc.doc.pieces.back().sections[0][2] > mc.doc.pieces.back().sections[0][1]);
 }
+
+TEST(modeler_grouped_parts) {
+    const auto dir = std::filesystem::temp_directory_path() / "gh_modeler_group";
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir);
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    mc.doc.name = "Group Test";
+    mc.add(gh::Shape::box);
+    mc.set_name("Hood Scoop");
+    mc.set_part("Hood");
+    mc.add(gh::Shape::box);
+    mc.set_name("Hood Panel");
+    mc.set_part("Hood");
+    CHECK(gh::piece_node(mc.doc.pieces[6]) == "$Hood" && gh::piece_node(mc.doc.pieces[7]) == "$Hood");
+    // the Left/Right partner gets the other side's part name
+    mc.select(2);
+    mc.set_part("Left Front Corner");
+    CHECK(mc.doc.pieces[3].part == "Right Front Corner");
+    gh::ImportedModel im = gh::to_imported(mc.doc);
+    gh::SpecFile spec = gh::spec_from_model(im, mc.doc.name);
+    CHECK(spec.parts.size() == mc.doc.pieces.size() - 1);  // two pieces, one part
+    std::string err;
+    CHECK(gh::write_model_car(mc.doc, gh::u8str(dir), "group_test", 1000, err));
+    gh::AssetPack pack;
+    pack.open(gh::u8str(dir));
+    gh::CarDef def;
+    CHECK(gh::load_cardef(pack, "group_test", def, err));
+    int hoods = 0;
+    for (const auto& p : def.parts) hoods += p.name == "Hood";
+    CHECK(hoods == 1 && def.parts.size() == mc.doc.pieces.size() - 1);
+    gh::ModelDoc back;
+    CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err) && back.pieces[6].part == "Hood");
+    std::filesystem::remove_all(dir);
+}

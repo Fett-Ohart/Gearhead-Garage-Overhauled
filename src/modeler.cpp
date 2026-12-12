@@ -374,7 +374,7 @@ const std::vector<std::array<float, 3>>& ModelCreator::palette() {
 
 std::string piece_node(const MPiece& p) {
     const char pre = p.region == 1 ? '#' : p.region == 3 ? '^' : '$';
-    return std::string(1, pre) + p.name;
+    return std::string(1, pre) + (p.part.empty() ? p.name : p.part);
 }
 
 ModelDoc starter_model() {
@@ -853,7 +853,7 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
         pieces.push_back({{"name", p.name}, {"shape", shape_name(p.shape)}, {"region", p.region},
                           {"pos", {p.pos.x, p.pos.y, p.pos.z}}, {"rot", {p.rot.x, p.rot.y, p.rot.z}},
                           {"size", {p.size.x, p.size.y, p.size.z}}, {"color", {p.color[0], p.color[1], p.color[2]}},
-                          {"paint", p.paint}, {"finish", p.finish}, {"special", p.special}, {"smooth", p.smooth},
+                          {"paint", p.paint}, {"finish", p.finish}, {"special", p.special}, {"part", p.part}, {"smooth", p.smooth},
                           {"edge", p.edge}, {"points", p.points}, {"cuts", p.cuts}, {"sections", p.sections}});
     return {{"format", 1}, {"name", doc.name}, {"pieces", pieces}, {"car", doc.car_folder},
             {"blueprint_side", doc.blueprint_side}, {"blueprint_top", doc.blueprint_top}, {"link_sides", doc.link_sides}};
@@ -896,6 +896,7 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
         p.finish = std::clamp(e.value("finish", 0), 0, kFinishes - 1);
         p.special = std::clamp(e.value("special", 0), 0, 4);
         p.smooth = e.value("smooth", false);
+        if (e.contains("part") && e["part"].is_string()) p.part = e["part"].get<std::string>().substr(0, 40);
         if (e.contains("points") && e["points"].is_array())
             for (const auto& q : e["points"]) {
                 if (q.is_array() && q.size() == 2 && q[0].is_number() && q[1].is_number() && p.points.size() < 256)
@@ -1013,6 +1014,7 @@ void ModelCreator::sync_partner(int i) {
     if (j < 0) return;
     MPiece m = doc.pieces[size_t(i)];
     m.name = doc.pieces[size_t(j)].name;
+    m.part = swap_side(m.part);
     m.pos.z = -m.pos.z;
     m.rot.x = -m.rot.x;
     m.rot.y = -m.rot.y;
@@ -1374,6 +1376,15 @@ void ModelCreator::set_name(const std::string& name) {
     done();
 }
 #undef GH_PIECE
+void ModelCreator::set_part(const std::string& part) {
+    if (selected < 0 || selected >= int(doc.pieces.size())) return;
+    MPiece& p = doc.pieces[size_t(selected)];
+    if (part == p.part || part == "(own)") return;
+    begin_edit();
+    p.part = part;
+    sync_partner(selected);
+    done();
+}
 void ModelCreator::add_ready(int index) {
     if (index < 0 || index >= int(ready_parts().size())) return;
     const auto& rp = ready_parts()[size_t(index)];
@@ -1441,8 +1452,9 @@ std::vector<ModelCreator::Hot> ModelCreator::hots() const {
         h.push_back({{kShapes.x + 6 + (b.slot % 3) * 67, y0, 63, 18}, b.id});
     }
     if (selected < 0) return h;
-    h.push_back({{x + 40, row(1), 160, 16}, "piece_name"});
-    h.push_back({{x + 250, row(1), 110, 16}, "region"});
+    h.push_back({{x + 40, row(1), 120, 16}, "piece_name"});
+    h.push_back({{x + 192, row(1), 100, 16}, "part_name"});
+    h.push_back({{x + 316, row(1), 72, 16}, "region"});
     const char* rows[3] = {"move", "turn", "size"};
     for (int r = 0; r < 3; ++r)
         for (int a = 0; a < 3; ++a) {
@@ -1472,6 +1484,7 @@ bool ModelCreator::click(float px, float py) {
         const bool fine = (SDL_GetModState() & SDL_KMOD_SHIFT) != 0;
         if (id == "model_name") { field_ = Field::model_name; buffer_ = doc.name; fresh_ = true; }
         else if (id == "piece_name" && selected >= 0) { field_ = Field::piece_name; buffer_ = doc.pieces[size_t(selected)].name; fresh_ = true; }
+        else if (id == "part_name" && selected >= 0) { field_ = Field::part_name; buffer_ = doc.pieces[size_t(selected)].part; fresh_ = true; }
         else if (id == "add:box") add(Shape::box);
         else if (id == "add:round") add(Shape::round);
         else if (id == "add:wheel") add(Shape::wheel);
@@ -1589,7 +1602,8 @@ void ModelCreator::commit_typing() {
         char* end = nullptr;
         const float v = std::strtof(text.c_str(), &end);
         if (!text.empty() && end && *end == 0) set_value(num_row_, num_axis_, v);
-    } else set_name(text);
+    } else if (f == Field::part_name) set_part(text);
+    else set_name(text);
 }
 
 int ModelCreator::picker_at(float x, float y) const {
@@ -1704,8 +1718,10 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
         const MPiece& p = doc.pieces[size_t(selected)];
         label("Piece", 0, 1);
         box("piece_name", field_ == Field::piece_name ? buffer_ : p.name, field_ == Field::piece_name);
-        label("Tab", 216, 1);
-        box("region", p.region == 1 ? "Engine" : p.region == 3 ? "Running Gear" : "Body");
+        label("Part", 166, 1);
+        box("part_name", field_ == Field::part_name ? buffer_ : (p.part.empty() ? std::string("(own)") : p.part), field_ == Field::part_name);
+        label("Tab", 296, 1);
+        box("region", p.region == 1 ? "Engine" : p.region == 3 ? "Gear" : "Body");
         const char* names[3] = {"Move", "Turn", "Size"};
         const Vec3 vals[3] = {p.pos, p.rot, p.size};
         for (int r = 0; r < 3; ++r) {
