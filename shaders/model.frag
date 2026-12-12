@@ -11,7 +11,17 @@ layout(set = 3, binding = 0) uniform Material {
     vec4 color;         // base colour (multiplies the texture)
     vec4 light_dir;     // xyz: direction the light shines from; w: 1 = use texture
     vec4 camera_pos;    // xyz: camera position, for a small highlight
-    vec4 finish;        // x: paint finish of a painted panel (0 the original's, 1 metallic, 2 pearl, 3 matte); y: 1 = rubber (no highlight); z: 1 = Enhanced light
+    vec4 finish;        // x: paint finish of a painted panel (0 the original's, 1 metallic, 2 pearl, 3 matte); y: 1 = rubber (no highlight); z: 1 = Enhanced light; w: 1 = ground (takes car shadows and lamp pools)
+};
+
+// Outdoor scenes (Enhanced car lot / auction): soft car shadows on the ground, time-of-day light, lamp pools.
+layout(set = 3, binding = 1) uniform Env {
+    vec4 shadow[16];     // xy: centre (x, z); zw: half size (x, z)
+    vec4 shadow_b[16];   // x: ground height; y: turn (radians); z: strength; w: softness (units)
+    vec4 lamp[8];        // xyz: lamp position; w: reach
+    vec4 env_counts;     // x: shadows; y: lamps; z: 1 = on
+    vec4 env_sun;        // rgb: light colour over everything
+    vec4 env_lamp;       // rgb: lamp colour; w: lamp strength
 };
 
 layout(location = 0) out vec4 out_color;
@@ -59,6 +69,26 @@ void main() {
         float broad = pow(max(dot(reflect(-l, n), to_cam), 0.0), 12.0) * 0.5;
         float s = pow(max(dot(reflect(-l, n), to_cam), 0.0), 50.0) * 1.2;
         rgb = base.rgb * (0.2 + 0.6 * diffuse) + env * base.rgb * 0.75 + env * 0.12 + vec3(broad + s, broad + s, broad + s);
+    }
+    if (env_counts.z > 0.5) {
+        float sh = 1.0;
+        if (finish.w > 0.5 && n.y > 0.6) {
+            for (int i = 0; i < int(env_counts.x); ++i) {
+                if (abs(v_world.y - shadow_b[i].x) > 40.0) continue;
+                vec2 p = v_world.xz - shadow[i].xy;
+                float c = cos(shadow_b[i].y), s = sin(shadow_b[i].y);
+                p = vec2(c * p.x + s * p.y, -s * p.x + c * p.y);
+                vec2 q = abs(p) - shadow[i].zw;
+                float d = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0);
+                sh *= 1.0 - shadow_b[i].z * (1.0 - smoothstep(-shadow_b[i].w * 0.4, shadow_b[i].w, d));
+            }
+        }
+        rgb = rgb * env_sun.rgb * sh;
+        for (int i = 0; i < int(env_counts.y); ++i) {
+            float d = length(v_world.xz - lamp[i].xz);
+            float g = clamp(1.0 - d / lamp[i].w, 0.0, 1.0);
+            rgb += base.rgb * env_lamp.rgb * (g * g * env_lamp.w);
+        }
     }
     out_color = vec4(rgb, 1.0);
 }

@@ -38,7 +38,17 @@ cbuffer Material : register(b0, space3) {
     float4 color;       // base colour (multiplies the texture)
     float4 light_dir;   // xyz: direction the light shines from; w: 1 = use texture
     float4 camera_pos;  // xyz: camera position, for a small highlight
-    float4 finish;      // x: paint finish of a painted panel (0 the original's, 1 metallic, 2 pearl, 3 matte); y: 1 = rubber (no highlight); z: 1 = Enhanced light
+    float4 finish;      // x: paint finish of a painted panel (0 the original's, 1 metallic, 2 pearl, 3 matte); y: 1 = rubber (no highlight); z: 1 = Enhanced light; w: 1 = ground (takes car shadows and lamp pools)
+};
+
+// Outdoor scenes (Enhanced car lot / auction): soft car shadows on the ground, time-of-day light, lamp pools.
+cbuffer Env : register(b1, space3) {
+    float4 shadow[16];     // xy: centre (x, z); zw: half size (x, z)
+    float4 shadow_b[16];   // x: ground height; y: turn (radians); z: strength; w: softness (units)
+    float4 lamp[8];        // xyz: lamp position; w: reach
+    float4 env_counts;     // x: shadows; y: lamps; z: 1 = on
+    float4 env_sun;        // rgb: light colour over everything
+    float4 env_lamp;       // rgb: lamp colour; w: lamp strength
 };
 
 float4 PSMain(VsOut i) : SV_Target0 {
@@ -84,6 +94,26 @@ float4 PSMain(VsOut i) : SV_Target0 {
         float broad = pow(max(dot(reflect(-l, n), to_cam), 0.0), 12.0) * 0.5;
         float s = pow(max(dot(reflect(-l, n), to_cam), 0.0), 50.0) * 1.2;
         rgb = base.rgb * (0.2 + 0.6 * diffuse) + env * base.rgb * 0.75 + env * 0.12 + float3(broad + s, broad + s, broad + s);
+    }
+    if (env_counts.z > 0.5) {
+        float sh = 1.0;
+        if (finish.w > 0.5 && n.y > 0.6) {
+            for (int k = 0; k < int(env_counts.x); ++k) {
+                if (abs(i.world.y - shadow_b[k].x) > 40.0) continue;
+                float2 p = i.world.xz - shadow[k].xy;
+                float c = cos(shadow_b[k].y), s = sin(shadow_b[k].y);
+                p = float2(c * p.x + s * p.y, -s * p.x + c * p.y);
+                float2 q = abs(p) - shadow[k].zw;
+                float d = length(max(q, float2(0.0, 0.0))) + min(max(q.x, q.y), 0.0);
+                sh *= 1.0 - shadow_b[k].z * (1.0 - smoothstep(-shadow_b[k].w * 0.4, shadow_b[k].w, d));
+            }
+        }
+        rgb = rgb * env_sun.rgb * sh;
+        for (int k = 0; k < int(env_counts.y); ++k) {
+            float d = length(i.world.xz - lamp[k].xz);
+            float g = clamp(1.0 - d / lamp[k].w, 0.0, 1.0);
+            rgb += base.rgb * env_lamp.rgb * (g * g * env_lamp.w);
+        }
     }
     return float4(rgb, 1.0);
 }

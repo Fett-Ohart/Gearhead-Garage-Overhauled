@@ -23,6 +23,7 @@
 #include "model.h"
 #include "options.h"
 #include "auction.h"
+#include "outdoor.h"
 #include "autocar.h"
 #include "jobgen.h"
 #include "jobs.h"
@@ -1909,6 +1910,7 @@ int main(int argc, char** argv) {
         float paint[4] = {0, 0, 0, 0};
         std::shared_ptr<SDL_GPUTexture> tex;
         int finish = 0;
+        gh::Vec3 mn, mx;  // the model's bounds, for its shadow
     };
     std::vector<LotCar> lot_extra;
     struct LotModel { gh::Model model; std::shared_ptr<gh::GpuModel> gpu; gh::CarDef def; bool def_ok = false; };
@@ -1946,6 +1948,8 @@ int main(int argc, char** argv) {
             float ground = scene.ground_height(sm.center.x, sm.center.z, sm.max.y, sm.min.y);
             gh::Vec3 mc = lm->model.center();
             lc.place = gh::translate({sm.center.x - mc.x, ground - lm->model.min.y, sm.center.z - mc.z});
+            lc.mn = lm->model.min;
+            lc.mx = lm->model.max;
             if (!paint_colors.empty()) {
                 const auto& col = paint_colors[size_t(c.paint % int(paint_colors.size()))];
                 lc.paint[0] = col[0]; lc.paint[1] = col[1]; lc.paint[2] = col[2]; lc.paint[3] = 1;
@@ -3973,9 +3977,21 @@ int main(int argc, char** argv) {
                     items.back().hidden_nodes = &bay_hide;
                 }
             }
+            // Enhanced car lot / auction (Updated): car shadows on the ground and outdoor light.
+            const bool outdoor = scene_gpu && ((ui.current_name() == "carlot" && settings.lot_updated()) ||
+                                               (ui.current_name() == "auction" && settings.auction_updated()));
+            gh::Renderer3D::Env env;
+            if (outdoor) {
+                env.on = true;
+                if (car_gpu) gh::add_car_shadow(env, car.min, car.max, car_place);
+                if (ui.current_name() == "carlot")
+                    for (const auto& lc : lot_extra) gh::add_car_shadow(env, lc.mn, lc.mx, lc.place);
+            }
+            r3d.set_env(env);
             if (scene_gpu) {
                 items.emplace_back();
                 items.back().model = scene_gpu;
+                items.back().ground = outdoor;
             }
             int tw = int(std::lround(v3.w * scale)), th = int(std::lround(v3.h * scale));
             // Sky first, like the original: stretched over the view except its bottom 10 pixels, 3D drawn on top.
