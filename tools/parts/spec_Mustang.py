@@ -41,7 +41,8 @@ FWIN, BWIN, HOOD, TRUNK, LDOOR, RDOOR, ROOF, PHOOD, FWINT = 101, 102, 109, 110, 
 FLW, FRW, BLW, BRW, LEXH, REXH = 1002, 1001, 1004, 1003, 1008, 1009
 
 # kit mutex bits (the Mustang uses bits 0-9)
-MX_RAD, MX_CARB, MX_EXH, MX_BLB, MX_BRB, MX_SEAT, MX_FBUMP, MX_RBUMP = (1 << b for b in range(10, 18))
+MX_RAD, MX_CARB, MX_EXH, MX_BLB, MX_BRB, MX_SEAT, MX_FBUMP, MX_RBUMP, MX_EXH2 = (1 << b for b in range(10, 19))
+# the two stock exhausts get one bit each (they must not clash with each other); the headers take both
 
 
 def build(k, c):
@@ -584,7 +585,7 @@ def build(k, c):
            mutex=MX_RAD, remove=[FAN], bolts=rad_bolts, stands_for=[60])
     k.part(71, '4-Barrel Carb', 1, '#carb4', P('Twin Carbs', 'HotRod Dual Carbs', 'Hemi Dual Carbs'), custom=True, mutex=MX_CARB,
            attach=[INTAKE], remove=[FILTER, PFILTER, 74], bolts=carb_bolts, stands_for=[CARB])
-    k.part(72, 'Headers', 1, '#headers', P('Headers', 'Hemi Exhaust', 'Sports Exhaust', 'Dual Muffler'), custom=True, mutex=MX_EXH,
+    k.part(72, 'Headers', 1, '#headers', P('Headers', 'Hemi Exhaust', 'Sports Exhaust', 'Dual Muffler'), custom=True, mutex=MX_EXH | MX_EXH2,
            attach=[BLOCK], remove=[1072], bolts=hdr_bolts)
     # C: nitrous (the car's own meshes)
     k.part(73, 'Nitrous Bottle', 1, '$nitro', P('HotRod Blower', 'Hemi Turbocharger & Blower', 'Intake Tubing'), custom=True,
@@ -630,7 +631,7 @@ def build(k, c):
 
     # patches to the official parts
     k.patch(CARB, mutex=MX_CARB, remove_dep=[74])
-    k.patch(LEXH, mutex=MX_EXH); k.patch(REXH, mutex=MX_EXH)
+    k.patch(LEXH, mutex=MX_EXH); k.patch(REXH, mutex=MX_EXH2)
     k.patch(DIST, remove_dep=[64])
     k.patch(HOOD, remove_dep=[170])
     k.patch(TRUNK, remove_dep=[171, 181])
