@@ -1574,6 +1574,77 @@ Model build_model(const ModelDoc& doc, bool ground, const Image* side, const Ima
     return m;
 }
 
+// Painted pieces share one paint texture. Each side of each painted piece (left, right, top, bottom, front, back,
+// picked by the triangle's own facing) gets its own patch of it, sized by the piece's real size, so a tank stripe,
+// a spray or a decal lands only where it was put and never shows up on another piece or the other side.
+void layout_paint(ImportedModel& im, const std::vector<size_t>& painted) {
+    struct Patch { size_t mesh; int dir; float w, h, x = 0, y = 0; Vec3 lo; };
+    static constexpr int kU[3] = {2, 0, 0}, kV[3] = {1, 2, 1};  // facing x: (z, y); y: (x, z); z: (x, y)
+    auto at = [](const Vertex& v, int i) { return v.pos[i]; };
+    auto facing = [](const Vertex* t) {
+        const Vec3 a{t[0].pos[0], t[0].pos[1], t[0].pos[2]}, b{t[1].pos[0], t[1].pos[1], t[1].pos[2]},
+                   c{t[2].pos[0], t[2].pos[1], t[2].pos[2]};
+        const Vec3 n = cross(b - a, c - a);
+        const float ax = std::abs(n.x), ay = std::abs(n.y), az = std::abs(n.z);
+        const int axis = ax >= ay && ax >= az ? 0 : ay >= az ? 1 : 2;
+        const float sgn = axis == 0 ? n.x : axis == 1 ? n.y : n.z;
+        return axis * 2 + (sgn < 0 ? 1 : 0);
+    };
+    std::vector<Patch> patches;
+    for (size_t mi : painted) {
+        const auto& v = im.meshes[mi].verts;
+        if (v.size() < 3) continue;
+        Vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f};
+        for (const auto& q : v) {
+            lo = {std::min(lo.x, q.pos[0]), std::min(lo.y, q.pos[1]), std::min(lo.z, q.pos[2])};
+            hi = {std::max(hi.x, q.pos[0]), std::max(hi.y, q.pos[1]), std::max(hi.z, q.pos[2])};
+        }
+        bool used[6] = {};
+        for (size_t i = 0; i + 2 < v.size(); i += 3) used[facing(&v[i])] = true;
+        const float ext[3] = {std::max(hi.x - lo.x, 0.5f), std::max(hi.y - lo.y, 0.5f), std::max(hi.z - lo.z, 0.5f)};
+        for (int d = 0; d < 6; ++d)
+            if (used[d]) patches.push_back({mi, d, ext[kU[d / 2]], ext[kV[d / 2]], 0, 0, lo});
+    }
+    if (patches.empty()) return;
+    std::vector<size_t> order(patches.size());
+    for (size_t i = 0; i < order.size(); ++i) order[i] = i;
+    std::sort(order.begin(), order.end(), [&](size_t a, size_t b) { return patches[a].h > patches[b].h; });
+    const float gap = 2.0f / 256.0f;  // two texels apart, so filtering never bleeds one patch into the next
+    auto pack = [&](float scale) {  // shelf packing; false when it runs off the texture
+        float x = gap, y = gap, shelf = 0;
+        for (size_t i : order) {
+            Patch& p = patches[i];
+            const float w = p.w * scale, h = p.h * scale;
+            if (w + 2 * gap > 1.0f) return false;
+            if (x + w + gap > 1.0f) { x = gap; y += shelf + gap; shelf = 0; }
+            if (y + h + gap > 1.0f) return false;
+            p.x = x; p.y = y;
+            x += w + gap;
+            shelf = std::max(shelf, h);
+        }
+        return true;
+    };
+    float lo = 0, hi = 1;
+    while (pack(hi)) hi *= 2;
+    for (int it = 0; it < 30; ++it) { const float mid = (lo + hi) / 2; (pack(mid) ? lo : hi) = mid; }
+    pack(lo);
+    std::map<std::pair<size_t, int>, const Patch*> find;
+    for (const auto& p : patches) find[{p.mesh, p.dir}] = &p;
+    for (size_t mi : painted) {
+        auto& v = im.meshes[mi].verts;
+        for (size_t i = 0; i + 2 < v.size(); i += 3) {
+            const int d = facing(&v[i]);
+            const Patch* p = find.at({mi, d});
+            const float lo3[3] = {p->lo.x, p->lo.y, p->lo.z};
+            const int u = kU[d / 2], w = kV[d / 2];
+            for (size_t k = i; k < i + 3; ++k) {
+                v[k].uv[0] = p->x + (at(v[k], u) - lo3[u]) * lo;
+                v[k].uv[1] = p->y + (at(v[k], w) - lo3[w]) * lo;
+            }
+        }
+    }
+}
+
 ImportedModel to_imported(const ModelDoc& doc) {
     ImportedModel im;
     im.game_units = true;
@@ -1590,6 +1661,7 @@ ImportedModel to_imported(const ModelDoc& doc) {
         }
         return mat;
     };
+    std::vector<size_t> painted;  // meshes that wear the paint texture; laid out on it at the end
     for (const auto& p : doc.pieces) {
         if (p.shape == Shape::mesh) {
             const M3 r = piece_rot(p);
@@ -1634,6 +1706,7 @@ ImportedModel to_imported(const ModelDoc& doc) {
             ImportMesh mesh;
             mesh.name = piece_node(p);
             mesh.verts = std::move(tris[k]);
+            if (mat.paint) painted.push_back(im.meshes.size());
             mesh.material = int(im.materials.size());
             im.materials.push_back(std::move(mat));
             im.meshes.push_back(std::move(mesh));
@@ -1642,6 +1715,7 @@ ImportedModel to_imported(const ModelDoc& doc) {
     }
     for (const auto& p : doc.pieces)  // original pieces keep their own spin axis
         if (p.shape == Shape::mesh) im.axes[piece_node(p)] = piece_rot(p) * p.axis;
+    layout_paint(im, painted);
     return im;
 }
 

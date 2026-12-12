@@ -39,7 +39,7 @@ public:
         Mat4 transform;
         float paint[4] = {0, 0, 0, 0};  // player paint colour for "paint" parts; alpha 0 = the model's own
         SDL_GPUTexture* paint_tex = nullptr;  // when set, "paint" parts show this texture (PaintOnTex) instead
-        int finish = 0;  // Enhanced paint finish on the "paint" parts: 0 the original's, 1 metallic, 2 pearl, 3 matte
+        int finish = 0;  // Enhanced paint finish on the "paint" parts: 0 the original's, 1 metallic, 2 pearl, 3 matte, 4 metalflake
         bool show_photo_model = false;  // draw the "model" node (Model in Photo)
         bool show_open = false;         // draw opened panels instead of closed ones
         // When set: the parts to leave out (nodes of parts not fitted), instead of the open/custom guess.

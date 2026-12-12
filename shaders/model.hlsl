@@ -38,7 +38,7 @@ cbuffer Material : register(b0, space3) {
     float4 color;       // base colour (multiplies the texture)
     float4 light_dir;   // xyz: direction the light shines from; w: 1 = use texture
     float4 camera_pos;  // xyz: camera position, for a small highlight
-    float4 finish;      // x: paint finish of a painted panel (0 the original's, 1 metallic, 2 pearl, 3 matte); y: 1 = rubber (no highlight); z: 1 = Enhanced light
+    float4 finish;      // x: paint finish of a painted panel (0 the original's, 1 metallic, 2 pearl, 3 matte, 4 metalflake); y: 1 = rubber (no highlight); z: 1 = Enhanced light
 };
 
 float4 PSMain(VsOut i) : SV_Target0 {
@@ -65,7 +65,16 @@ float4 PSMain(VsOut i) : SV_Target0 {
         rgb = base.rgb * (ambient + 0.72 * diffuse + fill) + float3(spec2, spec2, spec2) + skyc * fres * 0.22;
     }
     float ndv = max(dot(n, to_cam), 0.0);
-    if (finish.x > 2.5) {          // matte: almost no shading, darker and greyer, no highlight
+    if (finish.x > 3.5) {          // metalflake: big chopper flakes, each catching the light on its own, over a deep gloss
+        float3 cell = floor(i.world * 2.6);
+        float3 rnd = frac(sin(float3(dot(cell, float3(127.1, 311.7, 74.7)), dot(cell, float3(269.5, 183.3, 246.1)),
+                                     dot(cell, float3(113.5, 271.9, 124.6)))) * 43758.5453) * 2.0 - 1.0;
+        float3 fn = normalize(n + rnd * 0.55);
+        float flake = pow(max(dot(reflect(-l, fn), to_cam), 0.0), 40.0) * 0.85;
+        float gloss = pow(max(dot(reflect(-l, n), to_cam), 0.0), 60.0) * 0.9;
+        float3 deep = base.rgb * (0.28 + 0.62 * diffuse);
+        rgb = deep + lerp(base.rgb, float3(1.0, 1.0, 1.0), 0.3) * flake + float3(gloss, gloss, gloss);
+    } else if (finish.x > 2.5) {          // matte: almost no shading, darker and greyer, no highlight
         float lum = dot(base.rgb, float3(0.3, 0.59, 0.11));
         rgb = lerp(base.rgb, float3(lum, lum, lum), 0.3) * (0.5 + 0.18 * diffuse);
     } else if (finish.x > 1.5) {   // pearl: keeps its colour, the hue drifts at glancing angles, soft glow

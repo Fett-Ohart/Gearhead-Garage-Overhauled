@@ -1,6 +1,8 @@
 // Motorcycles (Enhanced): car.json "kind", bike save ids, and parts never crossing between models or kinds.
 #include "cardef.h"
 #include "mechanic.h"
+#include "painttex.h"
+#include "model.h"
 
 TEST(vehicle_kind_defaults_to_car) {
     gh::AssetPack p;
@@ -177,4 +179,76 @@ TEST(shipped_bikes) {
         CHECK(j && !j->value("engine", std::string()).empty());
     }
     CHECK(bikes == 0 || bikes >= 4);
+}
+
+TEST(bike_tank_two_tone_and_frame_saved) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    if (!p.exists("cars/hd_super_glide/hd_super_glide.gltf")) return;  // a pack without the shipped bikes
+    gh::Model m;
+    std::string err;
+    CHECK(gh::load_model(p, "cars/hd_super_glide/hd_super_glide.gltf", m, err, false));
+    auto count = [](const gh::PaintTex& t, uint8_t r) {
+        int n = 0;
+        for (size_t i = 0; i + 3 < t.img.rgba.size(); i += 4) n += t.img.rgba[i] == r && t.img.rgba[i + 1] == 0;
+        return n;
+    };
+    int last = -1;
+    for (auto st : {gh::PaintTex::TankStyle::stripe, gh::PaintTex::TankStyle::scallops, gh::PaintTex::TankStyle::top}) {
+        gh::PaintTex t;
+        t.fill({1, 1, 1});
+        CHECK(t.fill_tank(m, {1, 0, 0}, st));
+        const int red = count(t, 255);
+        CHECK(red > 20 && red < gh::PaintTex::kSize * gh::PaintTex::kSize / 5);  // the tank only, not every panel
+        CHECK(red != last);
+        last = red;
+    }
+    gh::Mechanic mech;
+    mech.name = "Frame";
+    gh::OwnedCar c;
+    c.car_id = 500;
+    c.frame = 7;
+    c.finish = 4;  // metalflake
+    mech.cars.push_back(c);
+    auto back = gh::Mechanic::from_json(mech.to_json());
+    CHECK(back && back->cars.size() == 1 && back->cars[0].frame == 7 && back->cars[0].finish == 4);
+    gh::OwnedCar plain;
+    mech.cars = {plain};
+    back = gh::Mechanic::from_json(mech.to_json());
+    CHECK(back && back->cars[0].frame == -1);
+}
+
+TEST(made_vehicle_paint_patches_do_not_overlap) {
+    // Every painted piece of a made vehicle gets its own patches of the paint texture, so a stripe, a spray or a
+    // decal on one piece never shows up on another.
+    const gh::ImportedModel im = gh::to_imported(gh::starter_bike());
+    struct Box { float x0 = 2, y0 = 2, x1 = -1, y1 = -1; };
+    std::vector<Box> boxes;
+    for (const auto& m : im.meshes) {
+        if (m.material < 0 || !im.materials[size_t(m.material)].paint) continue;
+        Box b;
+        for (const auto& v : m.verts) {
+            b.x0 = std::min(b.x0, v.uv[0]); b.x1 = std::max(b.x1, v.uv[0]);
+            b.y0 = std::min(b.y0, v.uv[1]); b.y1 = std::max(b.y1, v.uv[1]);
+        }
+        CHECK(b.x0 >= 0 && b.y0 >= 0 && b.x1 <= 1 && b.y1 <= 1);
+        boxes.push_back(b);
+    }
+    CHECK(boxes.size() >= 3);
+    // Patches are packed in rows, so a piece's whole box can overlap another's; check triangle centres instead:
+    // no two painted pieces may own the same texel.
+    std::vector<int> owner(256 * 256, -1);
+    int clash = 0, idx = 0;
+    for (const auto& m : im.meshes) {
+        if (m.material < 0 || !im.materials[size_t(m.material)].paint) continue;
+        for (size_t i = 0; i + 2 < m.verts.size(); i += 3) {
+            const float u = (m.verts[i].uv[0] + m.verts[i + 1].uv[0] + m.verts[i + 2].uv[0]) / 3;
+            const float v = (m.verts[i].uv[1] + m.verts[i + 1].uv[1] + m.verts[i + 2].uv[1]) / 3;
+            int& o = owner[size_t(std::clamp(int(v * 256), 0, 255) * 256 + std::clamp(int(u * 256), 0, 255))];
+            if (o >= 0 && o != idx) ++clash;
+            o = idx;
+        }
+        ++idx;
+    }
+    CHECK(clash == 0);
 }

@@ -27,6 +27,10 @@ struct PaintTex {
     // Two-tone: paints colour c where the painted panels sit between heights h0 and h1 (0 = their lowest point,
     // 1 = their highest), e.g. the roof (0.62..1) or the lower body (0..0.3), texel by texel across panel seams.
     void fill_band(const Model& m, const Rgb& c, float h0, float h1);
+    // Bikes' two-tone: colour c on the fuel tank only (painted nodes named *tank*, not the oil tank): a stripe
+    // round its middle, scallops from its front, or its top half. false when the vehicle has no painted tank.
+    enum class TankStyle { stripe, scallops, top };
+    bool fill_tank(const Model& m, const Rgb& c, TankStyle style);
     // A decal centred at (u, v): black pixels are see-through; scale 1 = its own size in texels.
     // turns: quarter turns clockwise. tint: colours the decal's white (decals marked recolourable), or null.
     void stamp(float u, float v, const Image& decal, float scale, int turns, bool flip_h, bool flip_v, const Rgb* tint);

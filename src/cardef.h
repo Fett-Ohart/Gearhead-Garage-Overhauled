@@ -20,7 +20,8 @@ const char* vehicle_kind_name(VehicleKind k);
 // Save ids: shipped cars below 500, shipped bikes 500-599, the player's own vehicles 1000 and up.
 constexpr int kFirstBikeId = 500, kLastBikeId = 599;
 inline bool shipped_bike_id(int id) { return id >= kFirstBikeId && id <= kLastBikeId; }
-constexpr float kBikeLean = 0.14f;  // radians (about 8 degrees) a parked bike leans onto its kickstand
+constexpr float kBikeLean = 0.14f;
+inline constexpr const char* kFrameNode = "$0Body";  // a made vehicle's fixed body (a bike's frame): not a part  // radians (about 8 degrees) a parked bike leans onto its kickstand
 
 struct PartDef {
     int id = -1;                    // PD_ID; engine parts 0.., body 100.., running gear 1000..

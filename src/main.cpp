@@ -289,6 +289,8 @@ int main(int argc, char** argv) {
     const std::vector<gh::Rgb> paint_colors = gh::load_paint_colors(pack);
     float car_paint[4] = {0, 0, 0, 0};
     int car_finish = 0;  // the shown car's paint finish (OwnedCar.finish; drawn in Enhanced only)
+    int car_frame = -1;  // a bike's frame colour (OwnedCar.frame: paint chart index, -1 = as built)
+    std::map<std::string, std::array<float, 4>> frame_tints;
     int car_worn = 0;    // the shown car's paint age (OwnedCar.worn): 0 fresh .. 3 rusty
     int car_paint_index = 0;
     auto new_paint = [&]() {
@@ -344,6 +346,7 @@ int main(int argc, char** argv) {
             return false;
         }
         car_gpu = r3d.upload(car);
+        car_frame = -1;  // an owned bike's frame colour is set again by whoever loads it
         if (fresh || !car_state) {
             new_paint();
             paint_reset();
@@ -432,6 +435,7 @@ int main(int argc, char** argv) {
             c->paint = car_paint_index;
             c->finish = car_finish;
             c->worn = car_worn;
+            c->frame = car_frame;
             auto& bank = m->bank(c->car_id);
             kept.clear();
             std::copy_if(bank.bin.begin(), bank.bin.end(), std::back_inserter(kept), unknown);
@@ -555,6 +559,7 @@ int main(int argc, char** argv) {
         }
         car_finish = c->finish;
         car_worn = c->worn;
+        car_frame = c->frame;
         if (paint_tex.load(paint_path(*c))) {
             paint_refresh();
         } else if (settings.updated() && c->worn > 0 && car_gpu) {  // aged paint, first time shown: weather it once
@@ -1925,6 +1930,7 @@ int main(int argc, char** argv) {
         float paint[4] = {0, 0, 0, 0};
         std::shared_ptr<SDL_GPUTexture> tex;
         int finish = 0;
+        std::map<std::string, std::array<float, 4>> tints;  // a bike's painted frame
     };
     std::vector<LotCar> lot_extra;
     struct LotModel { gh::Model model; std::shared_ptr<gh::GpuModel> gpu; gh::CarDef def; bool def_ok = false; };
@@ -1962,6 +1968,14 @@ int main(int argc, char** argv) {
             float ground = scene.ground_height(sm.center.x, sm.center.z, sm.max.y, sm.min.y);
             gh::Vec3 mc = lm->model.center();
             lc.place = gh::translate({sm.center.x - mc.x, ground - lm->model.min.y, sm.center.z - mc.z});
+            if (lm->def_ok && lm->def.kind == gh::VehicleKind::bike) {  // parked bikes lean on the kickstand, as in place_car
+                lc.place = lc.place * gh::translate({0, lm->model.min.y, mc.z}) * gh::rotate({1, 0, 0}, gh::kBikeLean) *
+                           gh::translate({0, -lm->model.min.y, -mc.z});
+                if (c.frame >= 0 && !paint_colors.empty()) {
+                    const auto& fc = paint_colors[size_t(c.frame % int(paint_colors.size()))];
+                    lc.tints[gh::kFrameNode] = {fc[0], fc[1], fc[2], 1};
+                }
+            }
             if (!paint_colors.empty()) {
                 const auto& col = paint_colors[size_t(c.paint % int(paint_colors.size()))];
                 lc.paint[0] = col[0]; lc.paint[1] = col[1]; lc.paint[2] = col[2]; lc.paint[3] = 1;
@@ -2673,15 +2687,21 @@ int main(int argc, char** argv) {
         return SDL_FRect{float(v.x) + 6, brush_rect(0).y, 62, 18};
     };
     // Enhanced two-tone presets under the finish button: paint the chosen colour on the roof or the lower body.
-    auto tone_rect = [&](int i) {  // 0 Roof, 1 Lower
+    // Bikes: Stripe, Scallops and Tank Top on the fuel tank, and Frame (powder-coats the frame the chosen colour).
+    auto is_bike = [&]() { return car_def.kind == gh::VehicleKind::bike; };
+    auto tone_count = [&]() { return is_bike() ? 4 : 2; };
+    auto tone_rect = [&](int i) {  // 0 Roof, 1 Lower (bikes: 0 Stripe, 1 Scallops, 2 Tank Top, 3 Frame)
         const SDL_Rect& v = ui.current().view3d;
+        if (is_bike()) return SDL_FRect{float(v.x) + 6, paint_swatch(0).y - 4 + float(i) * 18, 62, 16};
         return SDL_FRect{float(v.x) + 6, paint_swatch(0).y + float(i) * 24, 62, 20};
     };
     static const char* kToneNames[2] = {"Roof", "Lower"};
-    static constexpr int kFinishes = 7;
-    static const char* kFinishNames[kFinishes] = {"Gloss", "Worn", "Weathered", "Rusty", "Metallic", "Pearl", "Matte"};
+    static const char* kBikeToneNames[4] = {"Stripe", "Scallops", "Tank Top", "Frame"};
+    static constexpr int kFinishes = 8;
+    static const char* kFinishNames[kFinishes] = {"Gloss", "Worn", "Weathered", "Rusty", "Metallic", "Pearl", "Matte", "Metalflake"};
     auto in_picker = [&](SDL_FPoint p) {
-        if (settings.updated() && (in_rect(finish_rect(), p) || in_rect(tone_rect(0), p) || in_rect(tone_rect(1), p))) return true;
+        if (settings.updated() && in_rect(finish_rect(), p)) return true;
+        for (int t = 0; t < tone_count() && settings.updated(); ++t) if (in_rect(tone_rect(t), p)) return true;
         for (int i = 0; i < 5; ++i) if (in_rect(brush_rect(i), p)) return true;
         for (int i : chart_colors()) if (in_rect(paint_swatch(i), p)) return true;
         return false;
@@ -3095,11 +3115,14 @@ int main(int argc, char** argv) {
         if (a.empty() && paint_picker && ui.current_name() == "workshop") {
             for (int i = 0; i < 5; ++i)
                 if (in_rect(brush_rect(i), p)) { brush = i; sounds.play(ui.click_sound()); return; }
-            for (int t = 0; t < 2 && settings.updated(); ++t)
+            for (int t = 0; t < tone_count() && settings.updated(); ++t)
                 if (in_rect(tone_rect(t), p) && car_state) {
                     const gh::Rgb c{car_paint[0], car_paint[1], car_paint[2]};
-                    if (gh::Mechanic* pm = mech()) { gh::add_stat(*pm, "two_tone"); gh::add_stat(*pm, "colour:" + std::to_string(car_paint_index)); }
-                    if (t == 0) paint_tex.fill_band(car, c, 0.62f, 1.01f);   // above the waist line
+                    if (gh::Mechanic* pm = mech()) { gh::add_stat(*pm, is_bike() && t == 3 ? "frame_paint" : "two_tone"); gh::add_stat(*pm, "colour:" + std::to_string(car_paint_index)); }
+                    if (is_bike() && t == 3) car_frame = car_paint_index;
+                    else if (is_bike()) paint_tex.fill_tank(car, c, t == 0 ? gh::PaintTex::TankStyle::stripe
+                                                                  : t == 1 ? gh::PaintTex::TankStyle::scallops : gh::PaintTex::TankStyle::top);
+                    else if (t == 0) paint_tex.fill_band(car, c, 0.62f, 1.01f);   // above the waist line
                     else paint_tex.fill_band(car, c, -0.01f, 0.25f);        // the lower body
                     paint_refresh();
                     save_paint();
@@ -3941,8 +3964,14 @@ int main(int argc, char** argv) {
                 items[0].transform = gh::Mat4{};
                 items[0].hidden_nodes = &yard_hidden;
             }
+            frame_tints.clear();
+            if (settings.updated() && car_frame >= 0 && car_def.kind == gh::VehicleKind::bike && !paint_colors.empty()) {
+                const auto& fc = paint_colors[size_t(car_frame % int(paint_colors.size()))];
+                frame_tints[gh::kFrameNode] = {fc[0], fc[1], fc[2], 1};
+                items[0].tints = &frame_tints;
+            }
             if (car_state && shop.show_condition && ui.current_name() == "workshop") {
-                cond_tints.clear();
+                cond_tints = frame_tints;
                 for (const auto& f : car_state->fitted())
                     if (const gh::PartDef* d = car_def.part(f.id)) {
                         const float* c = gh::Workshop::condition_color(f.condition);
@@ -3999,6 +4028,7 @@ int main(int argc, char** argv) {
                     it.paint_tex = lc.tex.get();
                     it.finish = settings.updated() ? lc.finish : 0;
                     it.hidden_nodes = &lc.hidden;
+                    if (settings.updated() && !lc.tints.empty()) it.tints = &lc.tints;
                     items.push_back(it);
                 }
             if (ui.current_name() == "modeler") {  // the chosen piece stands out
@@ -4206,11 +4236,12 @@ int main(int argc, char** argv) {
                     SDL_RenderFillRect(ren, &r);
                     const char* t = kFinishNames[paint_finish];
                     font_tiny.draw(draw, t, r.x + (r.w - float(font_tiny.width(t))) / 2, r.y + 3);
-                    for (int k = 0; k < 2; ++k) {
+                    for (int k = 0; k < tone_count(); ++k) {
                         SDL_FRect tr = tone_rect(k);
                         SDL_SetRenderDrawColor(ren, 30, 30, 30, 255);
                         SDL_RenderFillRect(ren, &tr);
-                        font_tiny.draw(draw, kToneNames[k], tr.x + (tr.w - float(font_tiny.width(kToneNames[k]))) / 2, tr.y + 4);
+                        const char* tn = is_bike() ? kBikeToneNames[k] : kToneNames[k];
+                        font_tiny.draw(draw, tn, tr.x + (tr.w - float(font_tiny.width(tn))) / 2, tr.y + (is_bike() ? 2 : 4));
                     }
                 }
                 for (int i = 0; i < 5; ++i) {

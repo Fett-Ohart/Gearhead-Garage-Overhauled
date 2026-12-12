@@ -1,5 +1,7 @@
 #include "painttex.h"
 
+#include <cctype>
+
 #include <SDL3/SDL.h>
 
 #include <algorithm>
@@ -96,11 +98,11 @@ namespace {
 
 // Calls fn(x, y, pos, up) for every texel the painted panels cover, with the car-space position and the normal's
 // y there; lo/hi = the panels' lowest and highest y. Returns false when nothing is painted.
-template <class Fn>
-bool for_painted_texels(const Model& m, int width, int height, float& lo, float& hi, Fn fn) {
+template <class Fn, class Keep>
+bool for_painted_texels(const Model& m, int width, int height, float& lo, float& hi, Fn fn, Keep keep) {
     lo = 1e30f; hi = -1e30f;
     for (const DrawPart& p : m.parts)
-        if (p.paint)
+        if (p.paint && keep(p))
             for (uint32_t i = p.first; i < p.first + p.count && i < m.vertices.size(); ++i) {
                 lo = std::min(lo, m.vertices[i].pos[1]);
                 hi = std::max(hi, m.vertices[i].pos[1]);
@@ -108,7 +110,7 @@ bool for_painted_texels(const Model& m, int width, int height, float& lo, float&
     if (lo > hi) return false;
     const float W = float(width), H = float(height);
     for (const DrawPart& p : m.parts) {
-        if (!p.paint) continue;
+        if (!p.paint || !keep(p)) continue;
         for (uint32_t i = p.first; i + 2 < p.first + p.count && i + 2 < m.vertices.size(); i += 3) {
             const Vertex* v[3] = {&m.vertices[i], &m.vertices[i + 1], &m.vertices[i + 2]};
             float ax = v[0]->uv[0] * W, ay = v[0]->uv[1] * H, bx = v[1]->uv[0] * W, by = v[1]->uv[1] * H;
@@ -134,6 +136,16 @@ bool for_painted_texels(const Model& m, int width, int height, float& lo, float&
     }
     return true;
 }
+template <class Fn>
+bool for_painted_texels(const Model& m, int width, int height, float& lo, float& hi, Fn fn) {
+    return for_painted_texels(m, width, height, lo, hi, fn, [](const DrawPart&) { return true; });
+}
+
+bool is_tank(const DrawPart& p) {
+    std::string n;
+    for (char ch : p.node) n += char(std::tolower(static_cast<unsigned char>(ch)));
+    return n.find("tank") != std::string::npos && n.find("oil") == std::string::npos;
+}
 
 }  // namespace
 
@@ -145,6 +157,34 @@ void PaintTex::fill_band(const Model& m, const Rgb& c, float h0, float h1) {
         const float h = (pos[1] - lo) / std::max(1e-4f, hi - lo);
         if (h >= h0 && h <= h1) blend(img, x, y, rgb, 1);
     });
+}
+
+bool PaintTex::fill_tank(const Model& m, const Rgb& c, TankStyle style) {
+    if (img.rgba.empty()) fill({1, 1, 1});
+    float x0 = 1e30f, x1 = -1e30f;  // the tank's length (front = +x)
+    for (const DrawPart& p : m.parts)
+        if (p.paint && is_tank(p))
+            for (uint32_t i = p.first; i < p.first + p.count && i < m.vertices.size(); ++i) {
+                x0 = std::min(x0, m.vertices[i].pos[0]);
+                x1 = std::max(x1, m.vertices[i].pos[0]);
+            }
+    if (x0 > x1) return false;
+    const uint8_t rgb[3] = {byte(c[0]), byte(c[1]), byte(c[2])};
+    float lo = 0, hi = 0;
+    return for_painted_texels(m, img.width, img.height, lo, hi, [&](int x, int y, const float* pos, float) {
+        const float h = (pos[1] - lo) / std::max(1e-4f, hi - lo);       // 0 bottom .. 1 top of the tank
+        const float t = (x1 - pos[0]) / std::max(1e-4f, x1 - x0);       // 0 front .. 1 back
+        bool on = false;
+        switch (style) {
+            case TankStyle::stripe: on = h >= 0.40f && h <= 0.62f; break;
+            case TankStyle::scallops:  // two points running back from the front, the classic hot-rod scallop
+                on = (t < 0.78f && std::fabs(h - 0.60f) < 0.20f * (1 - t / 0.78f)) ||
+                     (t < 0.55f && std::fabs(h - 0.30f) < 0.13f * (1 - t / 0.55f));
+                break;
+            case TankStyle::top: on = h >= 0.56f; break;
+        }
+        if (on) blend(img, x, y, rgb, 1);
+    }, is_tank);
 }
 
 void PaintTex::weather(const Model& m, const Rgb& c, float amount, uint32_t seed) {

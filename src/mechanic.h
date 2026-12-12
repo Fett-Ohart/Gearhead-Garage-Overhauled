@@ -43,8 +43,9 @@ struct OwnedCar {
     float purchase_cost = 0;      // CAR_PURCHASECOST
     int career_num = 0;           // CAR_CAREERNUM: the mechanic's nth car
     int paint = 0;                // CAR_PAINTONTEX: index into the paint chart
-    int finish = 0;               // Enhanced paint finish: 0 the original's gloss, 1 metallic, 2 pearl, 3 matte
+    int finish = 0;               // Enhanced paint finish: 0 the original's gloss, 1 metallic, 2 pearl, 3 matte, 4 metalflake
     int worn = 0;                 // Enhanced: how aged the paint is, 0 fresh, 1 worn, 2 weathered, 3 rusty
+    int frame = -1;               // Enhanced, bikes: the frame's powder-coat colour (paint chart index), -1 = as built
     bool job_car = false;         // a customer's car (not the mechanic's to sell)
     bool complete_shown = false;  // the "Car Complete" message was shown for it
     // Enhanced: the workshop view last used on this car (view_dist 0 = never looked at, start from the default view)
