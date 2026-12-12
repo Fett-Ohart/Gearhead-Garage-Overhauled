@@ -1,5 +1,5 @@
 // Career pacing (part 10.0): how much work (parts handled) each skill level and the end of the story take, original
-// vs Enhanced, averaged over 40 careers. The player only takes jobs (no car flips). Chapter 2 stand-ins until 10.3-10.6.
+// vs Enhanced, averaged over 40 careers. The player only takes jobs (no car flips). Argument 1 adds Chapter 2.
 #include <cstdio>
 #include <cstdlib>
 #include <random>
@@ -20,10 +20,11 @@ int main(int argc, char** argv) {
     std::map<int, CarDef> defs;
     for (auto& c : cars) { CarDef d; std::string e; if (load_cardef(pack, c.folder, d, e)) defs[c.id] = std::move(d); }
     auto jobs = load_jobs(pack);
-    if (ch2) {  // Chapter 2 stand-ins: 30 jobs in acts 1-5, fees $300 -> $6,000, about 6 parts each, parts 40% of fee
-        int n = 0;
-        for (int a = 0; a < 5; ++a) for (int id = kActs[a].first; id <= kActs[a].last; ++id, ++n) {
-            Job j; j.id = id; j.car_id = 4; j.fee = 300.0f + 5700.0f * float(n) / 29.0f; jobs.push_back(j); }
+    if (ch2) {  // the real Chapter 2 (story/chapter2.json); December jobs left out
+        std::string err;
+        std::vector<Job> story;
+        if (!load_story(pack, cars, story, err)) { std::printf("chapter 2: %s\n", err.c_str()); return 1; }
+        for (auto& j : story) if (!is_december_job(j.id)) jobs.push_back(j);
     }
     for (int mode = 0; mode < 2; ++mode) {
         const bool enh = mode == 1;
@@ -50,7 +51,11 @@ int main(int argc, char** argv) {
                     auto dit = defs.find(sj->car_id);
                     if (sj->id < kChapter2First && dit != defs.end()) {
                         for (auto& q : sj->start) { if (q.type == 0) { const PartDef* d = dit->second.part(q.subject); if (!d) continue; ++parts; cost += q.condition < 0 ? d->cost_max : repair_cost(*d, q.condition, 0); } else parts += 5; }
-                    } else { parts = 6; cost = sj->fee * 0.4f; }
+                    } else {  // Chapter 2: parts to fix or fit; the fees are set at about twice the parts
+                        for (auto& q : sj->start) parts += q.type == 0 ? 1 : 8;
+                        for (auto& q : sj->complete) parts += q.type == 0 ? 1 : 0;
+                        cost = sj->fee / 2.2f;
+                    }
                     if (parts == 0) parts = 1;
                     m.cash += story_fee(*sj, enh) - cost; work += parts; ++njobs;
                     m.set_job_done(sj->id); count_job(m, false, U(g));

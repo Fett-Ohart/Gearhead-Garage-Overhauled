@@ -772,6 +772,234 @@
     "bonus": 2000,
     "car": true
    }
+  },
+  {
+   "id": 125,
+   "car": "Indycar",
+   "face": "cigar",
+   "difficulty": "Hard",
+   "fee": 5000,
+   "tabs": [
+    "body",
+    "rgear"
+   ],
+   "request": "Max Throttle, team boss. Our last mechanic quit after the crash at turn four. Nose Cone's gone, Front Wing's gone, the arms are bent. Qualifying is Friday.",
+   "hints": [
+    "The Nose Cone and the Front Wing are in the BODY pages of the catalog.",
+    "REPAIR all four Arms in RUNNING GEAR mode. The wheels come off first."
+   ],
+   "thanks": "Pole position! You're hired for the season, kid.",
+   "start": [
+    {
+     "part": "Nose Cone",
+     "cond": -1
+    },
+    {
+     "part": "Front Wing",
+     "cond": -1
+    },
+    {
+     "part": "Front Left Arm",
+     "cond": 0
+    },
+    {
+     "part": "Front Right Arm",
+     "cond": 1
+    },
+    {
+     "part": "Back Left Arm",
+     "cond": 1
+    },
+    {
+     "part": "Back Right Arm",
+     "cond": 0
+    }
+   ]
+  },
+  {
+   "id": 126,
+   "car": "dbuggy",
+   "face": "damage",
+   "difficulty": "Hard",
+   "fee": 3800,
+   "request": "Crash Corrigan here. I jumped a canyon. Mostly. Need the Dune Wheels, Dual Shocks and a new Undercarraige for the desert leg.",
+   "hints": [
+    "The Dune Wheels, Dual Shocks and Undercarraige are in the RUNNING GEAR pages of the catalog.",
+    "Take the regular wheels and shocks off first."
+   ],
+   "thanks": "Look out, desert! Crash Corrigan is coming through!",
+   "fit": [
+    "Left Dune Wheel",
+    "Right Dune Wheel",
+    "Left Dual Shock",
+    "Right Dual Shock",
+    "Undercarraige"
+   ]
+  },
+  {
+   "id": 127,
+   "car": "Indycar",
+   "face": "cigar",
+   "difficulty": "Expert",
+   "fee": 11000,
+   "budget": 6500,
+   "request": "Aero package for the big oval. Four Aero Arms, the Rear Wing 2000 and the Cockpit 2000. Budget's tight, the sponsors are watching. $6,500, not a cent more.",
+   "hints": [
+    "All four Arms come off for the Aero Arms. The wheels come off first.",
+    "The Rear Wing 2000 and the Cockpit 2000 go on in place of the Rear Wing and the Cockpit."
+   ],
+   "thanks": "Two hundred and forty miles an hour. The sponsors are thrilled.",
+   "fit": [
+    "Front Left Arm [AERO]",
+    "Front Right Arm [AERO]",
+    "Back Left Arm [AERO]",
+    "Back Right Arm [AERO]",
+    "Rear Wing 2000",
+    "Cockpit 2000"
+   ]
+  },
+  {
+   "id": 128,
+   "car": "dbuggy",
+   "face": "damage",
+   "difficulty": "Hard",
+   "fee": 1200,
+   "tabs": [
+    "body"
+   ],
+   "request": "Night stage! Front Spots, Roof Spots, Front Lights and Tail Lights. The Front Spots need a Hood Panel to sit on. And don't touch the engine, it's perfect.",
+   "hints": [
+    "All the lights are in the BODY pages of the catalog.",
+    "Fit the Hood Panel first, then the Front Spots go on top of it."
+   ],
+   "thanks": "I can see the cliffs now. Mostly.",
+   "fit": [
+    "Hood Panel",
+    "Front Spots",
+    "Roof Spots",
+    "Front Lights",
+    "Tail Lights"
+   ]
+  },
+  {
+   "id": 129,
+   "car": "Indycar",
+   "face": "cigar",
+   "difficulty": "Expert",
+   "fee": 18000,
+   "request": "Race day. The engine blew in practice, and the Tire Covers and Pit Network are missing. Everything has to be perfect. Everything.",
+   "hints": [
+    "The Block, Crankshaft and Flywheel are gone, and everything that sat on them came off too.",
+    "Fit all four Tire Covers and the Pit Network.",
+    "The whole car has to be GREEN."
+   ],
+   "thanks": "We won! The whole town is talking about your garage. You're a legend, kid.",
+   "start": [
+    {
+     "part": "Block",
+     "cond": -1
+    },
+    {
+     "part": "Crankshaft",
+     "cond": -1
+    },
+    {
+     "part": "Flywheel",
+     "cond": -1
+    }
+   ],
+   "fit": [
+    "Front Left Tire Cover",
+    "Front Right Tire Cover",
+    "Back Left Tire Cover",
+    "Back Right Tire Cover",
+    "Pit Network"
+   ],
+   "reward": {
+    "title": "Pit Crew Legend",
+    "bonus": 5000,
+    "car": true
+   }
+  },
+  {
+   "id": 130,
+   "car": "santa",
+   "face": "pat",
+   "difficulty": "Medium",
+   "fee": 400,
+   "tabs": [
+    "engine"
+   ],
+   "request": "Jingles the elf here. Code red at the North Pole! Rudolf has the sniffles and Comet pulled a hamstring. Santa can't know. Please hurry!",
+   "hints": [
+    "REPAIR Rudolf and Comet in ENGINE mode. On the Sleigh, the reindeer are the engine.",
+    "The Reins are missing. Buy new ones."
+   ],
+   "thanks": "Rudolf's nose is glowing again! You saved Christmas!",
+   "start": [
+    {
+     "part": "Rudolf",
+     "cond": 1
+    },
+    {
+     "part": "Comet",
+     "cond": 0
+    },
+    {
+     "part": "Reins",
+     "cond": -1
+    }
+   ]
+  },
+  {
+   "id": 131,
+   "car": "santa",
+   "face": "granny",
+   "difficulty": "Hard",
+   "fee": 8000,
+   "budget": 5500,
+   "request": "Mrs. Claus here. Santa insists on doing the whole world in one night again, at his age. Give him the Super Sled 2000 and both Boosters, would you, dear? Not over $5,500.",
+   "hints": [
+    "The Super Sled 2000 and the Boosters are in the BODY pages of the catalog.",
+    "Some of the sleigh has to come off for the Super Sled 2000."
+   ],
+   "thanks": "He'll be home by midnight for once. Have a cookie, dear.",
+   "fit": [
+    "Super Sled 2000",
+    "Left Booster",
+    "Right Booster"
+   ]
+  },
+  {
+   "id": 132,
+   "car": "santa",
+   "face": "joe",
+   "difficulty": "Medium",
+   "fee": 2500,
+   "paint": 6,
+   "request": "Ho ho ho! The Sleigh needs to look its best. Brick Red, a fresh Bag O Toys, my Hat and Goggles, and a Helper Elf for the long night.",
+   "hints": [
+    "The old Bag O Toys is gone. Buy a fresh one.",
+    "Fit Santa's Hat, Santa's Goggles and a Helper Elf.",
+    "Spray the whole sleigh Brick Red with Body Paint and the big brush."
+   ],
+   "thanks": "Ho ho ho! You've been very good this year.",
+   "start": [
+    {
+     "part": "Bag O Toys",
+     "cond": -1
+    }
+   ],
+   "fit": [
+    "Santa's Hat",
+    "Santa's Goggles",
+    "Helper Elf"
+   ],
+   "reward": {
+    "title": "Santa's Helper",
+    "bonus": 1225,
+    "car": true
+   }
   }
  ]
 }
