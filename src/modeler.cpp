@@ -1189,6 +1189,7 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
         }
         j["rules"] = std::move(rules);
     }
+    if (!doc.library.empty()) j["library"] = doc.library;
     return j;
 }
 
@@ -1311,6 +1312,9 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
         d.pieces.push_back(std::move(p));
         if (d.pieces.size() >= 400) break;
     }
+    if (j.contains("library") && j["library"].is_array())
+        for (const auto& id : j["library"])
+            if (id.is_string() && d.library.size() < 100) d.library.push_back(id.get<std::string>().substr(0, 60));
     if (j.contains("rules") && j["rules"].is_object())
         for (const auto& [name, e] : j["rules"].items()) {
             if (!e.is_object() || name.empty() || d.rules.size() >= 400) continue;
@@ -1587,7 +1591,7 @@ std::vector<Vec3> suggest_bolts(int n, Vec3 lo, Vec3 hi, Vec3 carlo, Vec3 carhi,
 }
 
 bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const std::string& folder, int id,
-                     std::string& error, const OfficialStats* stats, std::string* report) {
+                     std::string& error, const OfficialStats* stats, std::string* report, const AssetPack* library) {
     ImportedModel im = to_imported(doc);
     SpecFile spec = spec_from_model(im, doc.name);
     // Suggestions for every part: price and bolts like the official parts most like it (kept parts overwrite them).
@@ -1704,7 +1708,25 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
                      bolts > stats->max_bolts * 5 / 4 ? "jobs will run long" : bolts < stats->min_bolts * 3 / 4 ? "jobs will be quick" : "jobs about as long as theirs");
         *report = buf;
     }
-    return write_imported_car(im, spec, id, custom_root, folder, error);
+    if (!write_imported_car(im, spec, id, custom_root, folder, error)) return false;
+    if (library && !doc.library.empty()) {  // library parts offered on this car (the player's overlay of it)
+        AssetPack custom;
+        custom.open(custom_root);  // the car just written is read from here (exists() looks at the files)
+        const auto lib = list_library(*library, nullptr);
+        int fitted = 0;
+        std::string why;
+        for (const auto& id : doc.library) {
+            const auto it = std::find_if(lib.begin(), lib.end(), [&](const LibPart& p) { return p.id == id; });
+            if (it == lib.end()) { if (why.empty()) why = "no library part " + id; continue; }
+            for (const auto& r : fit_to_vehicles(*it, *library, *library, custom, custom_root, {folder})) {
+                if (r.ok) ++fitted;
+                else if (why.empty()) why = it->name + ": " + r.why;
+            }
+        }
+        if (report) *report += " Library parts: " + std::to_string(fitted) + " of " + std::to_string(doc.library.size()) +
+                               (why.empty() ? std::string(".") : " (" + why + ").");
+    }
+    return true;
 }
 
 std::vector<std::string> saved_models(const std::string& dir) {

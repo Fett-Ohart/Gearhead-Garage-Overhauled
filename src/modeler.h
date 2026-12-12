@@ -106,6 +106,9 @@ struct ModelDoc {
     // Part rules written by the car-building code (tools/carmodels), keyed by part name (the mesh node without its
     // tab prefix). MAKE CAR uses them for new parts instead of the suggestions; the car editor's own setup still wins.
     std::map<std::string, PartRule> rules;
+    // Official library parts MAKE CAR fits onto the made car (the player's overlay of it), by library id: the code-made
+    // cars offer the library's tyres and rims this way (tools/carmodels/kit.py). Needs the library (write_model_car).
+    std::vector<std::string> library;
 };
 bool in_trim(const MPiece& p, const ModelDoc& doc, int trim);  // trim -1: always
 // The model as one trim's car: only its pieces, named "<model> <trim>", made into that trim's car.
@@ -163,8 +166,11 @@ PartSuggestion suggest_part(const OfficialStats& s, const std::string& name, int
 // n bolt spots on the piece's outward face (box lo..hi in car space; the car's box carlo..carhi), a ring for wheels.
 std::vector<Vec3> suggest_bolts(int n, Vec3 lo, Vec3 hi, Vec3 carlo, Vec3 carhi, int region, bool wheel);
 // stats: new pieces get prices and bolts like similar official parts; report: how the car compares (job length).
+// library: the pack holding the official parts library; doc.library's parts are then fitted to the new car (Enhanced
+// overlay, fit_to_vehicles), and the report says how many went on.
 bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const std::string& folder, int id,
-                     std::string& error, const OfficialStats* stats = nullptr, std::string* report = nullptr);
+                     std::string& error, const OfficialStats* stats = nullptr, std::string* report = nullptr,
+                     const AssetPack* library = nullptr);
 // The models saved in dir (file stems), sorted.
 std::vector<std::string> saved_models(const std::string& dir);
 

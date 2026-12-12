@@ -309,12 +309,20 @@ VehicleMounts guess_mounts(const Model& model, const CarDef& def, const nlohmann
         {"engine", "block"}, {"cab_roof", "roof"}};
     for (const auto& [spot, anchor] : node_spots)
         if (Box b = anchor_box(model, def, anchor); b.ok()) m.spots.push_back(spot_from_box(spot, b, "node"));
+    // A car built facing +x (front wheels at +x, left at +z: the Model Creator's and the code-made cars) is an
+    // official car turned half round: its spots turn with it (a left tyre's outer face still faces out) and the
+    // recipe's places inside an anchor are turned too.
+    const MountSpot* fl = m.spot("wheel_fl");
+    const MountSpot* bl = m.spot("wheel_bl");
+    const bool turned = fl && bl && fl->pos.x > bl->pos.x;
     if (recipe.is_object() && recipe.contains("spots") && recipe["spots"].is_object())
         for (const auto& [name, r] : recipe["spots"].items()) {
             if (!r.is_object() || m.spot(name)) continue;
             const Box a = anchor_box(model, def, r.value("anchor", std::string("car")));
             if (!a.ok()) continue;
-            const Vec3 rp = vec3(r, "rel_pos", {0.5f, 0.5f, 0.5f}), rs = vec3(r, "rel_size", {0.1f, 0.1f, 0.1f});
+            Vec3 rp = vec3(r, "rel_pos", {0.5f, 0.5f, 0.5f});
+            const Vec3 rs = vec3(r, "rel_size", {0.1f, 0.1f, 0.1f});
+            if (turned) rp = {1 - rp.x, rp.y, 1 - rp.z};
             const Vec3 sz = a.hi - a.lo;
             MountSpot s;
             s.name = name;
@@ -323,6 +331,8 @@ VehicleMounts guess_mounts(const Model& model, const CarDef& def, const nlohmann
             s.from = "guess by " + r.value("anchor", std::string("car"));
             m.spots.push_back(std::move(s));
         }
+    if (turned)
+        for (auto& s : m.spots) s.rot = {0, 180, 0};
     return m;
 }
 
