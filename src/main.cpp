@@ -1726,7 +1726,8 @@ int main(int argc, char** argv) {
                 pool.push_back(&ci);
             }
             for (int tries = 0; tries < 10 && !pool.empty() && !j; ++tries) {
-                const gh::CarInfo* ci = pool[std::min(pool.size() - 1, size_t(SDL_randf() * float(pool.size())))];
+                const gh::CarInfo* ci = settings.updated() ? gh::pick_vehicle(pool, SDL_randf(), SDL_randf())
+                                                           : pool[std::min(pool.size() - 1, size_t(SDL_randf() * float(pool.size())))];
                 gh::CarDef def;
                 std::string err;
                 if (!gh::load_cardef(pack_for(ci->folder), ci->folder, def, err) || def.parts.empty()) continue;
@@ -2061,7 +2062,8 @@ int main(int argc, char** argv) {
             if (ci.min_skill <= m->skill && (settings.updated() || (ci.id < 1000 && ci.kind == gh::VehicleKind::car)))
                 pool.push_back(&ci);  // own cars and motorcycles: Enhanced only
         for (size_t tries = 0; tries < 8 && !pool.empty(); ++tries) {
-            const gh::CarInfo* ci = pool[std::min(pool.size() - 1, size_t(SDL_randf() * float(pool.size())))];
+            const gh::CarInfo* ci = settings.updated() ? gh::pick_vehicle(pool, SDL_randf(), SDL_randf())  // ~1 in 4 a bike
+                                                       : pool[std::min(pool.size() - 1, size_t(SDL_randf() * float(pool.size())))];
             car_is_workshop = false;
             if (!load_car(ci->folder) || !car_state || car_def.parts.empty()) continue;
             car_state->random_fill(gh::skill_level(m->skill), rnd);

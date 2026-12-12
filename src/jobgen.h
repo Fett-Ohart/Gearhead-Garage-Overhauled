@@ -23,6 +23,7 @@ struct CommentBook {
     std::map<std::string, std::vector<std::string>> symptom, cause;  // by "Complete", "Engine", "Body", "RGear"
     std::vector<std::string> region_perc, part_dam, part_gone;
     std::vector<Customer> customers;
+    std::map<std::string, std::vector<std::string>> bike_symptom, bike_cause;  // comments_bike.txt (Enhanced)
 };
 
 bool parse_comments(const std::string& text, CommentBook& book);
@@ -30,6 +31,12 @@ bool parse_comments(const std::string& text, CommentBook& book);
 bool load_comments(const AssetPack& pack, CommentBook& book);
 
 using JobRandom = std::function<float()>;  // [0, 1)
+
+// Motorcycle jobs: the customers' words with bike words ("car" -> "bike" or "motorcycle", "drove" -> "rode",
+// "fender bender" -> "spill"), whole words only, keeping a leading capital.
+std::string bike_words(const std::string& text, const JobRandom& rnd);
+// Bike customers (faces that fit a motorcycle): most bike jobs come from them, the rest from anyone.
+bool bike_face(const std::string& happy_picture);
 
 // What a sentence talks about: the part, its region, how bad (condition 0..3) and how much (0..1).
 struct CommentContext { std::string part; int region = 0; float cond = 1.5f; float perc = 0.5f; };
@@ -48,6 +55,7 @@ struct JobTuning {
     bool new_customers = false;  // the rebuild's added customers (comments_extra.txt) may turn up
 };
 constexpr float kMinFee = 25;
+constexpr float kBikeLabour = 1.5f;  // bike job fees (Enhanced pay): see make_random_job
 float pay_factor(int skill);    // 1, 1.2, 1.4, 1.6, 1.8
 float big_job_chance(int skill);  // 0, 0.1, 0.2, 0.3, 0.4
 // The tidy-up of a customer's words: odd wording from comments.txt, doubled spaces, a capital after "says".

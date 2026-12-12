@@ -61,6 +61,10 @@ struct CarInfo {
     VehicleKind kind = VehicleKind::car;
 };
 std::vector<CarInfo> list_cars(const AssetPack& pack);
+// A random job's or auction's vehicle (Enhanced): about 1 in 4 a motorcycle when the pool has both kinds, however many
+// of each are installed; otherwise any. nullptr for an empty pool.
+inline constexpr float kBikeShare = 0.25f;
+const CarInfo* pick_vehicle(const std::vector<const CarInfo*>& pool, float kind_roll, float roll);
 const CarInfo* find_car(const std::vector<CarInfo>& cars, int id);
 
 // Reads cars/<folder>/car.json. Returns false and sets error on failure. With the parts kit switched on

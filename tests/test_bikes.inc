@@ -4,6 +4,8 @@
 #include "painttex.h"
 #include "model.h"
 #include "decals.h"
+#include "jobgen.h"
+#include "career.h"
 
 TEST(vehicle_kind_defaults_to_car) {
     gh::AssetPack p;
@@ -309,4 +311,61 @@ TEST(bike_sticker_stays_on_its_panel) {
     CHECK(on > 100);
     CHECK(off == 0);
     CHECK(on_fender == 0);
+}
+
+TEST(bike_jobs_use_bike_words) {
+    auto never = [] { return 0.9f; };
+    CHECK(gh::bike_words("My car was in a slight fender bender.", never) == "My bike was in a slight spill.");
+    CHECK(gh::bike_words("Car trouble. The previous driver drove it hard.", never) == "Bike trouble. The previous rider rode it hard.");
+    CHECK(gh::bike_words("scary cars, a carb and a vehicle", never) == "scary bikes, a carb and a motorcycle");
+    CHECK(gh::bike_words("my car", [] { return 0.1f; }) == "my motorcycle");
+    CHECK(gh::bike_face("biker-h.jpg") && gh::bike_face("Fonz-h.jpg") && !gh::bike_face("granny-h.jpg"));
+
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::CommentBook book;
+    CHECK(gh::load_comments(p, book));
+    gh::CarDef def;
+    std::string err;
+    if (!gh::load_cardef(p, "hd_super_glide", def, err)) return;  // a pack without the shipped bikes
+    CHECK(!book.bike_symptom.empty() && !book.bike_cause.empty());
+    uint32_t seed = 7;
+    auto rnd = [&] { seed = seed * 1664525u + 1013904223u; return float(seed >> 8) / float(1 << 24); };
+    int jobs = 0, bike_people = 0;
+    for (int i = 0; i < 200; ++i) {
+        auto job = gh::make_random_job(book, def, rnd, {2, true, true, true, true});
+        if (!job) continue;
+        ++jobs;
+        for (const auto& ph : job->phases) {
+            const std::string& t = ph.text;
+            for (size_t k = t.find("car"); k != std::string::npos; k = t.find("car", k + 1)) {
+                const bool start = k == 0 || !std::isalpha(static_cast<unsigned char>(t[k - 1]));
+                const bool end = k + 3 >= t.size() || !std::isalpha(static_cast<unsigned char>(t[k + 3]));
+                CHECK(!(start && end));  // never "car" on a bike job
+            }
+        }
+        if (job->images.size() > 1 && gh::bike_face(job->images[1].substr(job->images[1].rfind('/') + 1))) ++bike_people;
+    }
+    CHECK(jobs > 150);
+    CHECK(bike_people > jobs / 2);  // most bike jobs come from bike people
+}
+
+TEST(about_one_in_four_jobs_is_a_bike) {
+    std::vector<gh::CarInfo> infos;
+    for (int i = 0; i < 14; ++i) infos.push_back({"c" + std::to_string(i), "", i, 0, gh::VehicleKind::car});
+    for (int i = 0; i < 40; ++i) infos.push_back({"b" + std::to_string(i), "", 500 + i, 0, gh::VehicleKind::bike});
+    std::vector<const gh::CarInfo*> pool;
+    for (const auto& c : infos) pool.push_back(&c);
+    uint32_t seed = 3;
+    auto rnd = [&] { seed = seed * 1664525u + 1013904223u; return float(seed >> 8) / float(1 << 24); };
+    int bikes = 0;
+    for (int i = 0; i < 4000; ++i) bikes += gh::pick_vehicle(pool, rnd(), rnd())->kind == gh::VehicleKind::bike;
+    CHECK(bikes > 850 && bikes < 1150);
+    pool.resize(14);  // cars only
+    CHECK(gh::pick_vehicle(pool, 0.0f, 0.5f)->kind == gh::VehicleKind::car);
+    CHECK(gh::pick_vehicle({}, 0.5f, 0.5f) == nullptr);
+    auto r = [] { return 0.2f; };
+    CHECK(gh::bike_upgrade_line("Drag Pipes", r).find("hear me coming") != std::string::npos);
+    CHECK(gh::bike_upgrade_line("Clip-ons", r).find("track day") != std::string::npos);
+    CHECK(gh::bike_upgrade_line("Solo Seat", r).find("bobber") != std::string::npos);
 }

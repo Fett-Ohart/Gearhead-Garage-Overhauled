@@ -186,6 +186,14 @@ std::vector<CarInfo> list_cars(const AssetPack& pack) {
     return out;
 }
 
+const CarInfo* pick_vehicle(const std::vector<const CarInfo*>& pool, float kind_roll, float roll) {
+    std::vector<const CarInfo*> bikes, cars;
+    for (const CarInfo* c : pool) (c->kind == VehicleKind::bike ? bikes : cars).push_back(c);
+    const auto& from = bikes.empty() ? cars : cars.empty() ? bikes : kind_roll < kBikeShare ? bikes : cars;
+    if (from.empty()) return nullptr;
+    return from[std::min(from.size() - 1, size_t(std::max(0.0f, roll) * float(from.size())))];
+}
+
 const CarInfo* find_car(const std::vector<CarInfo>& cars, int id) {
     for (const auto& c : cars)
         if (c.id == id) return &c;

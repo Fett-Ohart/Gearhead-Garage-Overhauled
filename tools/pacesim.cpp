@@ -21,6 +21,8 @@ int main(int argc, char** argv) {
     bool kit = argc > 3 && std::atoi(argv[3]);
     CommentBook book; load_comments(pack, book);
     auto cars = list_cars(pack);
+    if (std::getenv("GH_NO_BIKES"))  // the pace without motorcycles, to compare
+        cars.erase(std::remove_if(cars.begin(), cars.end(), [](const CarInfo& c) { return c.kind == VehicleKind::bike; }), cars.end());
     if (kit) {
         int lo_p = 1 << 30, hi_p = 0, lo_b = 1 << 30, hi_b = 0;
         auto count = [](const CarDef& d, int& parts, int& bolts) {
@@ -56,6 +58,34 @@ int main(int argc, char** argv) {
         if (!load_story(pack, cars, story, err)) { std::printf("chapter 2: %s\n", err.c_str()); return 1; }
         for (auto& j : story) if (!is_december_job(j.id)) jobs.push_back(j);
     }
+    {  // Bikes vs cars (Enhanced random jobs at each skill): parts, bolts, fee and fee per bolt (a bolt ~ the work)
+        bool any_bike = false;
+        for (auto& c : cars) any_bike |= c.kind == VehicleKind::bike;
+        if (any_bike) {
+            std::printf("random jobs, cars vs bikes (Enhanced, 300 each per skill):\n");
+            for (int skill = 1; skill < 5; ++skill)
+                for (int kind = 0; kind < 2; ++kind) {
+                    std::mt19937 g(skill * 101 + kind); std::uniform_real_distribution<float> U(0, 1); JobRandom rnd = [&] { return U(g); };
+                    double parts = 0, bolts = 0, fee = 0; int n = 0;
+                    std::vector<const CarInfo*> pool;
+                    for (auto& c : cars)
+                        if (c.min_skill <= skill && c.id != kSantaCarId && int(c.kind == VehicleKind::bike) == kind) pool.push_back(&c);
+                    if (pool.empty()) continue;
+                    for (int i = 0; i < 300; ++i) {
+                        const CarInfo* ci = pool[size_t(U(g) * pool.size()) % pool.size()];
+                        auto j = make_random_job(book, defs[ci->id], rnd, {skill, true, true, true});
+                        if (!j) continue;
+                        for (auto& q : j->start) {
+                            const PartDef* d = defs[ci->id].part(q.subject); if (!d) continue;
+                            parts += 1; bolts += double(d->bolts.size());
+                        }
+                        fee += j->fee; ++n;
+                    }
+                    if (n) std::printf("  skill %d %s: %.1f parts, %.1f bolts, fee $%.0f, $%.1f per bolt\n", skill, kind ? "bikes" : "cars ",
+                                       parts / n, bolts / n, fee / n, bolts > 0 ? fee / bolts : 0.0);
+                }
+        }
+    }
     for (int mode = 0; mode < 2; ++mode) {
         const bool enh = mode == 1;
         Res avg; const int runs = 40;
@@ -90,8 +120,10 @@ int main(int argc, char** argv) {
                     m.cash += story_fee(*sj, enh) - cost; work += parts; ++njobs;
                     m.set_job_done(sj->id); count_job(m, false, U(g));
                 } else {
-                    std::vector<const CarInfo*> pool; for (auto& c : cars) if (c.min_skill <= m.skill && c.id != kSantaCarId) pool.push_back(&c);
-                    const CarInfo* ci = pool[size_t(U(g) * pool.size()) % pool.size()];
+                    std::vector<const CarInfo*> pool;
+                    for (auto& c : cars)
+                        if (c.min_skill <= m.skill && c.id != kSantaCarId && (enh || c.kind == VehicleKind::car)) pool.push_back(&c);
+                    const CarInfo* ci = enh ? pick_vehicle(pool, U(g), U(g)) : pool[size_t(U(g) * pool.size()) % pool.size()];
                     JobTuning t; if (enh) t = {m.skill, true, true, true};
                     auto j = make_random_job(book, defs[ci->id], rnd, t);
                     if (!j) continue;
