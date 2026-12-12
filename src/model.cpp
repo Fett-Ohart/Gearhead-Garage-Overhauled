@@ -21,8 +21,13 @@ const AssetPack* remodel_pack() { return g_remodels; }
 
 bool load_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, std::string& error, bool upscaled) {
     if (g_remodels && g_remodels != &pack && gltf_rel.rfind("cars/", 0) == 0 && g_remodels->exists("hd/" + gltf_rel) &&
-        load_original_model(*g_remodels, "hd/" + gltf_rel, out, error, upscaled))
+        load_original_model(*g_remodels, "hd/" + gltf_rel, out, error, upscaled)) {
+        // remodels (Enhanced only) draw their tyres as rubber: dark plain parts of the wheel nodes
+        for (auto& p : out.parts)
+            p.rubber = p.node.find("wheel") != std::string::npos && p.texture < 0 && !p.paint &&
+                       std::max({p.color[0], p.color[1], p.color[2]}) < 0.3f;
         return true;
+    }
     return load_original_model(pack, gltf_rel, out, error, upscaled);
 }
 

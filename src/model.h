@@ -21,6 +21,7 @@ struct DrawPart {
     bool paint = false;          // "MultiMatPaint": the player's paint colour
     bool photo_model = false;    // node "model": the figure/backdrop shown only with "Model in Photo"
     bool open_state = false;     // "Open Hood", "Open L Door"...: the opened copy of a panel, hidden normally
+    bool rubber = false;         // a remodel's tyre (dark, plain, on a wheel node): drawn matte, no highlight
     Vec3 pivot;                  // the node's own origin and z axis in car space (spinning engine parts turn
     Vec3 axis{0, 0, 1};          // around them, like the original's 0.628 rad steps about the part's z)
 };

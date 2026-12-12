@@ -216,26 +216,32 @@ def sculpt(group, V, N):
     x, y, z = V[:, 0], V[:, 1], V[:, 2]
     side = np.sign(z - ZC)
     D = np.zeros_like(V)
-    sidew = smoothstep(50.0, 56.0, np.abs(z - ZC))             # the car's sides (by place, not by facet)
+    sidew = smoothstep(0.55, 0.85, np.abs(N[:, 2])) * smoothstep(40.0, 50.0, np.abs(z - ZC))  # sides (smoothed surface)
     topw = np.ones(len(V))                                    # tops: hood, roof and trunk rules only
     along = smoothstep(-142, -125, x) * (1 - smoothstep(158, 172, x))
     # body line the whole length of the car, with a soft shadow under it
-    bl = 0.9 * gauss(y - 8.0, 1.6) - 0.45 * gauss(y - 5.0, 1.9)
+    bl = 0.8 * gauss(y - 12.0, 1.6) - 0.4 * gauss(y - 9.0, 1.9)
     # lower body rolls under
     roll = -1.2 * (1 - smoothstep(-24, -12, y))
     # 1967 side scoop on the rear quarter, in front of the rear wheel: a cove that opens towards the front
     sx = (x - 52) / 30; sy = (y - (-3.5)) / 7.5
     cove = np.clip(1 - np.maximum(np.abs(sx - 0.5) * 2, np.abs(sy)), 0, 1)
     cove = np.clip(cove * 4, 0, 1) * smoothstep(0.0, 0.35, sx) * (group in ('blfender&', 'brfender&'))
-    s_out = (bl * along + roll - 1.5 * cove) * sidew
-    D[:, 2] += side * s_out
+    near_arch = np.zeros(len(V))
+    for key in ('fl', 'fr', 'bl', 'br'):
+        c, R, z0, z1 = WHEELS[key]
+        near_arch = np.maximum(near_arch, 1 - smoothstep(R + 4, R + 14, np.hypot(x - c[0], y - c[1])))
+    sidel = smoothstep(0.3, 0.6, np.abs(N[:, 2])) * smoothstep(40.0, 50.0, np.abs(z - ZC))
+    s_out = bl * along * sidel + (roll * (1 - near_arch) - 1.5 * cove) * sidew
+    out_n = N * np.sign(N[:, 2:3] * side[:, None] + 1e-9)          # surface normal, facing out of the car
+    D += out_n * s_out[:, None]
     # wheel arch lips
     for key in ('fl', 'fr', 'bl', 'br'):
         c, R, z0, z1 = WHEELS[key]
         if np.sign(c[2] - ZC) == 0: continue
         near = (np.sign(z - ZC) == np.sign(c[2] - ZC))
         rr = np.hypot(x - c[0], y - c[1])
-        D[:, 2] += side * near * sidew * 1.2 * gauss(rr - (R + 4.5), 3.6) * (y < c[1] + R + 8)
+        D += out_n * (near * sidew * 1.0 * gauss(rr - (R + 4.5), 3.6) * (1 - smoothstep(c[1] + R - 2, c[1] + R + 4, y)))[:, None]
     # tops: crowned hood, roof and trunk
     if group == 'hood':
         xmin, xmax = x.min(), x.max(); W = 44

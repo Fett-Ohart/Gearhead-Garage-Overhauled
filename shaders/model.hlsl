@@ -38,7 +38,7 @@ cbuffer Material : register(b0, space3) {
     float4 color;       // base colour (multiplies the texture)
     float4 light_dir;   // xyz: direction the light shines from; w: 1 = use texture
     float4 camera_pos;  // xyz: camera position, for a small highlight
-    float4 finish;      // x: paint finish of a painted panel (0 the original's, 1 metallic, 2 pearl, 3 matte)
+    float4 finish;      // x: paint finish of a painted panel (0 the original's, 1 metallic, 2 pearl, 3 matte); y: 1 = rubber (no highlight)
 };
 
 float4 PSMain(VsOut i) : SV_Target0 {
@@ -47,7 +47,7 @@ float4 PSMain(VsOut i) : SV_Target0 {
     if (dot(n, to_cam) < 0.0) n = -n;  // double-sided: light the side facing the camera
     float3 l = normalize(light_dir.xyz);
     float diffuse = max(dot(n, l), 0.0);
-    float spec = pow(max(dot(reflect(-l, n), to_cam), 0.0), 24.0) * 0.25;
+    float spec = pow(max(dot(reflect(-l, n), to_cam), 0.0), 24.0) * 0.25 * (1.0 - finish.y);
     float4 base = color;
     if (light_dir.w > 0.5) base *= tex.Sample(tex_sampler, i.uv);
     if (base.a < 0.05) discard;
