@@ -452,19 +452,21 @@ def finned_cylinder(m, prefix, base, ang, bore, fins, color=GREY, head=GREY, par
     return (base[0] + ux * h, base[1] + uy * h)
 
 
-def engine_vtwin(m, s):
+def engine_vtwin(m, s, angles=(-22.5, 22.5), pushrods=True, oil_tank=True):
     """Shovelhead-style 45-degree big twin: crankcase, two finned cylinders with heads and rocker boxes, pushrod
-    tubes, primary and cam covers, carb on the right, oil tank under the seat, kick and electric start."""
+    tubes, primary and cam covers, carb on the right, oil tank under the seat, kick and electric start. angles:
+    the cylinders' lean from upright (front, rear); (-70, 20) makes a 90-degree L-twin (Ducati, SV650)."""
     ex, ey = s["crank"]
     m.add("Crankcase Body", "Ball", (ex, ey, 0), (30, 20, 14), SILVER, region=ENGINE, special=1, smooth=True, part="Crankcase")
     m.add("Gearbox Case", "Box", (ex - 18, ey + 1, 0), (13, 13, 12), SILVER, region=ENGINE, edge=2, part="Crankcase")
     heads = {}
-    for nm, ang in (("Front ", -22.5), ("Rear ", 22.5)):
+    for nm, ang in (("Front ", angles[0]), ("Rear ", angles[1])):
         a = math.radians(ang)
         heads[nm] = finned_cylinder(m, nm, (ex - math.sin(a) * 8, ey + math.cos(a) * 8, 0), ang, 14, 8)
         # pushrod tubes up the right side of each cylinder
         b = (ex - math.sin(a) * 6, ey + math.cos(a) * 6)
-        m.tube(f"{nm}Pushrod Tube", [(b[0], b[1], -6.5), (heads[nm][0] - math.sin(a) * -1, heads[nm][1] - 2, -6.5)], 1.6,
+        if pushrods:
+          m.tube(f"{nm}Pushrod Tube", [(b[0], b[1], -6.5), (heads[nm][0] - math.sin(a) * -1, heads[nm][1] - 2, -6.5)], 1.6,
                CHROME, region=ENGINE, part="Pushrod Tubes")
         m.add(f"{nm}Spark Plug", "Round", (heads[nm][0], heads[nm][1], 8.2), (1.6, 3, 1.6), WHITE, region=ENGINE,
               rot=(90, 0, 0), part="Spark Plugs")
@@ -480,8 +482,9 @@ def engine_vtwin(m, s):
     m.add("Ignition Coil", "Round", (s["head"][0] - 16, s["head"][1] - 14, 0), (4, 8, 4), BLACK, region=ENGINE,
           rot=(0, 0, 90), smooth=True)
     sx, sy = s["seat"]
-    m.add("Oil Tank", "Round", (sx + 10, sy - 16, -7.5), (10, 15, 10), CHROME if s.get("chrome_oil") else BLACK,
-          region=ENGINE, smooth=True)
+    if oil_tank:
+        m.add("Oil Tank", "Round", (sx + 10, sy - 16, -7.5), (10, 15, 10), CHROME if s.get("chrome_oil") else BLACK,
+              region=ENGINE, smooth=True)
     m.add("Oil Filter", "Round", (ex + 14, ey - 6, -6.5), (4, 6, 4), (0.20, 0.25, 0.60), region=ENGINE, rot=(0, 0, 70),
           smooth=True)
     m.add("Battery", "Box", (sx + 10, sy - 14, 4), (7, 9, 8), BLACK, region=ENGINE, edge=1)
@@ -544,6 +547,52 @@ def engine_inline4(m, s, liquid=False):
         m.tube("Upper Hose", [(hx - 5, hy - 18, -9), (hx - 14, hy - 20, -9), (hx_ + 2, hy_ + 2, -9)], 2.0, COOLANT,
                region=ENGINE, part="Coolant Hoses")
         m.tube("Lower Hose", [(hx - 5, hy - 34, 9), (ex + 12, ey - 2, 9)], 2.0, COOLANT, region=ENGINE, part="Coolant Hoses")
+    return (hx_, hy_), (ux, uy)
+
+
+def engine_ptwin(m, s, lean=-12, color=SILVER):
+    """British-style upright parallel twin (Bonneville, Commando, Thruxton): crankcase, one finned block with two
+    bores, head with two rocker boxes, two carbs behind, timing and primary covers, kick and/or electric start."""
+    ex, ey = s["crank"]
+    a = math.radians(lean)
+    ux, uy = -math.sin(a), math.cos(a)
+    m.add("Crankcase Body", "Ball", (ex, ey, 0), (26, 16, 15), color, region=ENGINE, special=1, smooth=True, part="Crankcase")
+    m.add("Gearbox Case", "Box", (ex - 16, ey, 0), (11, 12, 12), color, region=ENGINE, edge=2, part="Crankcase")
+    m.add("Primary Cover", "Ball", (ex - 9, ey - 1, 8.5), (28, 12, 3), CHROME if s.get("chrome_primary", True) else color,
+          region=ENGINE, smooth=True)
+    m.add("Timing Cover", "Ball", (ex + 4, ey + 1, -8.5), (12, 10, 2.6), CHROME, region=ENGINE, smooth=True, part="Cam Cover")
+    bx, by = ex + 2 + ux * 9, ey + 6 + uy * 9
+    m.add("Cylinder Block Core", "Box", (bx, by, 0), (12, 15, 18), DARK, region=ENGINE, rot=(0, 0, lean), part="Cylinders")
+    for k in range(7):
+        t = -6 + k * 2.2
+        m.add(f"Block Fin {k + 1}", "Box", (bx + ux * t, by + uy * t, 0), (16, 0.8, 21), color, region=ENGINE,
+              rot=(0, 0, lean), edge=0.3, part="Cylinders")
+    hx_, hy_ = bx + ux * 10, by + uy * 10
+    m.add("Head Block", "Box", (hx_, hy_, 0), (15, 5.5, 21), color, region=ENGINE, rot=(0, 0, lean), edge=1.5,
+          part="Cylinder Head")
+    for k in range(3):
+        m.add(f"Head Fin {k + 1}", "Box", (hx_ + ux * (k * 1.6 - 1.6), hy_ + uy * (k * 1.6 - 1.6), 0), (18, 0.7, 23), color,
+              region=ENGINE, rot=(0, 0, lean), part="Cylinder Head")
+    for k, z in enumerate((5, -5)):
+        m.add(f"Rocker Box {k + 1}", "Ball", (hx_ + ux * 4, hy_ + uy * 4, z), (11, 4, 8), CHROME, region=ENGINE,
+              rot=(0, 0, lean), smooth=True, part="Valve Cover")
+        m.add(f"Spark Plug {k + 1}", "Round", (hx_ + ux * 2 + 3, hy_ + uy * 2, z), (1.5, 2.6, 1.5), WHITE, region=ENGINE,
+              rot=(0, 0, lean - 60), part="Spark Plugs")
+        m.add(f"Carb {k + 1}", "Round", (hx_ - 11, hy_ - 2, z), (5, 7, 5), ALLOY, region=ENGINE, rot=(0, 0, 80), smooth=True,
+              part="Carburetor")
+    sx, sy = s["seat"]
+    m.add("Air Box", "Box", (sx + 10, sy - 10, 0), (9, 10, 14), BLACK, region=ENGINE, edge=2, part="Air Cleaner")
+    if s["starter"]:
+        m.add("Starter Motor", "Round", (ex - 10, ey + 9, 7), (5.5, 11, 5.5), DARK, region=ENGINE, special=2, rot=(90, 0, 0),
+              smooth=True)
+    m.tube("Kick Lever", [(ex - 18, ey + 3, -8), (ex - 24, ey + 7, -10), (ex - 31, ey + 8, -10.5)], 1.6, CHROME,
+           region=ENGINE, special=2 if not s["starter"] else 0)
+    m.add("Ignition Coil", "Round", (s["head"][0] - 14, s["head"][1] - 12, 0), (3.5, 7, 3.5), BLACK, region=ENGINE,
+          rot=(0, 0, 90), smooth=True)
+    m.add("Oil Tank", "Round", (sx + 10, sy - 18, -7), (9, 13, 9), BLACK, region=ENGINE, smooth=True)
+    m.add("Oil Filter", "Round", (ex + 12, ey - 6, -5), (4, 6, 4), (0.20, 0.25, 0.60), region=ENGINE, rot=(0, 0, 70),
+          smooth=True)
+    m.add("Battery", "Box", (sx + 10, sy - 16, 5), (6, 8, 7), BLACK, region=ENGINE, edge=1)
     return (hx_, hy_), (ux, uy)
 
 

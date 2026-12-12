@@ -258,3 +258,169 @@ def cruiser(name, engine, s, *, exhaust="shorty", fenders=((10, 20, 150), (13, 5
     light = {"Saddlebags": 4, "Tour Pack": 4, "Batwing Fairing": 6, "Floorboards": 2, "Radio Box": 2, "Police Lights": 2} \
         if batwing else None
     return finish_rules(m, swaps, deps, custom, bolts=light)
+
+
+# ------------------------------------------------------------------------------------------------------------------
+# Standards, nakeds, cafe racers and British twins (the CB750's builder)
+
+def standard(name, engine, s, *, motor="i4", exhaust="four", fenders="chrome", covers=True, cafe=False, trellis=False,
+             half_fairing=False, police=False, peashooter=False):
+    """motor: i4 (air-cooled four), i4liquid, ltwin (90-degree L-twin), ptwin (upright British-style twin).
+    exhaust: four (4 pipes, 4 mufflers), 4into2, 4into1, twin (two pipes, two mufflers), 2into1."""
+    from bikekit import engine_ptwin
+    m = BikeModel(name, engine)
+    running_gear(m, s, shocks=s.get("shocks", "twin"), chain_cover=motor in ("i4", "ptwin"), rear_pegs=cafe,
+                 upside_down=s.get("usd", False))
+    ex, ey = s["crank"]
+    if motor in ("i4", "i4liquid"):
+        (hx_, hy_), _ = engine_inline4(m, s, liquid=motor == "i4liquid")
+        ports = [(hx_ + 6, hy_ - 2, z) for z in (-10.5, -4, 4, 10.5)]
+    elif motor == "ltwin":
+        heads = engine_vtwin(m, s, angles=(-68, 18), pushrods=False, oil_tank=False)
+        f, r = heads["Front "], heads["Rear "]
+        ports = [(f[0] + 3, f[1] - 4, -3), (r[0] - 2, r[1] - 3, -6)]
+        if s.get("liquid"):
+            hx, hy = s["head"]
+            m.add("Radiator Core", "Box", (hx - 3, hy - 22, 0), (2.5, 14, 18), DARK, region=ENGINE, rot=(0, 0, -16), part="Radiator")
+            m.tube("Radiator Hose", [(hx - 4, hy - 28, -7), (f[0] + 1, f[1] - 3, -7)], 1.8, BLACK, region=ENGINE, part="Coolant Hoses")
+    else:
+        (hx_, hy_), _ = engine_ptwin(m, s)
+        ports = [(hx_ + 6, hy_ - 2, 6), (hx_ + 6, hy_ - 2, -6)]
+    # ---- exhaust ----
+    def header(i, p, end, thick=2.6):
+        side = 1 if p[2] > 0 else -1
+        m.tube(f"Header {i + 1}", [p, (p[0] + 5, p[1] - 10, p[2] * 1.05), (ex + 14, G + 10, side * (9 + abs(p[2]) * 0.2)), end], thick,
+               CHROME, region=ENGINE, part="Exhaust Headers")
+    if exhaust == "four":
+        for i, p in enumerate(ports):
+            side = 1 if p[2] > 0 else -1
+            lift = 6 if abs(p[2]) < 6 else 0
+            header(i, p, (ex - 8, G + 10 + lift, side * 12.5))
+            m.add(f"Muffler {i + 1}", "Round", (-30, G + 14 + lift, side * 13), (5, 34, 5), CHROME, region=ENGINE, rot=(0, 0, 84),
+                  smooth=True, part="Mufflers")
+    elif exhaust in ("4into2", "twin"):
+        for i, p in enumerate(ports):
+            side = 1 if p[2] > 0 else -1
+            if motor == "ltwin":
+                side = -1 if i == 0 else 1
+            header(i, p, (ex - 8, G + 12, side * 12.5), 3.0)
+        for side in (1, -1):
+            up = 8 if peashooter else 0
+            m.add(f"{'Left' if side > 0 else 'Right'} Muffler", "Round", (-32, G + 14 + up, side * 13), (5.6 if not peashooter else 5,
+                  34, 5.6 if not peashooter else 5), CHROME, region=ENGINE, rot=(0, 0, 84 - up), smooth=True, part="Mufflers")
+    else:  # 4into1 / 2into1: one can on the right
+        for i, p in enumerate(ports):
+            m.tube(f"Header {i + 1}", [p, (p[0] + 5, p[1] - 10, p[2] * 0.7), (ex + 12, G + 9, p[2] * 0.2), (ex - 6, G + 9, -6)], 2.6,
+                   CHROME if motor != "i4liquid" else SILVER, region=ENGINE, part="Exhaust Headers")
+        m.tube("Collector", [(ex - 6, G + 9, -6), (-18, G + 14, -12)], 3.8, CHROME if motor != "i4liquid" else SILVER,
+               region=ENGINE, part="Exhaust Headers")
+        m.add("Muffler Can", "Round", (-34, G + 20, -12.5), (6.5, 26, 6.5), SILVER, region=ENGINE, rot=(0, 0, 72), smooth=True,
+              part="Muffler")
+    tank(m, s)
+    seat(m, s)
+    if covers:
+        side_covers(m, s)
+    chrome = fenders == "chrome"
+    fender(m, "Front Fender", s["axf"], s["yf"], s["Rf"], 8.5, 30, 140, paint=not chrome, color=CHROME if chrome else PAINT)
+    if fenders == "hugger":  # modern naked: short painted front, plastic hugger at the back
+        fender(m, "Rear Fender", s["axr"], s["yr"], s["Rr"], 9, 70, 140, thick=1.2, gap=1.6, paint=False, color=BLACK)
+    else:
+        fender(m, "Rear Fender", s["axr"], s["yr"], s["Rr"], 11, 15, 172, paint=not chrome, color=CHROME if chrome else PAINT)
+    ends = bars(m, s)
+    grips = [(ends[0], ends[1], abs(ends[2])), (ends[0], ends[1], -abs(ends[2]))]
+    master_cylinder(m, s, grips[1])
+    hx, hy = s["head"]
+    if half_fairing or police:
+        x, y = fork_point(s, 0.86)
+        m.shell("Half Fairing Shell", (x + 9, y + 2, 0), [(-6, -11, 9, 13, 10, 0.7), (4, -11, 9, 13, 9, 0.7), (9, -7, 6, 8, 6, 0.8)],
+                paint=True, region=BODY, part="Upper Fairing")
+        m.add("Fairing Headlight", "Round", (x + 17, y + 1, 0), (8, 1.2, 8), WHITE, region=BODY, finish=LIGHT, rot=(0, 0, -90),
+              smooth=True, part="Headlight")
+        m.add("Windscreen Glass", "Box", (x + 6, y + 14, 0), (1, 10 if not police else 16, 18), SMOKE if not police else GLASS,
+              region=BODY, finish=GLASSF, rot=(0, 0, 28), edge=0.6, part="Windscreen")
+        m.add("Speedometer", "Round", (x + 1, y + 8, 0), (6, 3, 6), CHROME, region=BODY, rot=(0, 0, -25), smooth=True)
+        for side, z in (("Left", 1), ("Right", -1)):
+            m.add(f"{side} Front Signal", "Ball", (x + 12, y - 4, z * 11), (4, 3, 3), AMBER, region=BODY, finish=LIGHT, smooth=True,
+                  part="Turn Signals")
+    else:
+        headlight(m, s)
+    mirrors(m, s, grips)
+    sx, sy = s["seat"]
+    tail(m, s, s["axr"] - 18, s["yr"] + 17)
+    if police:  # California highway patrol: fairing, bags, lights, siren, radio box
+        for side, z in (("Left", 1), ("Right", -1)):
+            m.shell(f"{side} Saddlebag", (s["axr"] + 2, s["yr"] + 10, z * 13), [(-13, -9, 7, 4, 4, 0.8), (0, -10, 8, 4.5, 4.5, 0.8),
+                                                                                (13, -9, 7, 4, 4, 0.8)], color=WHITE,
+                    region=BODY, part="Saddlebags")
+        x, y = fork_point(s, 0.86)
+        for side, z, c in (("Left", 1, RED), ("Right", -1, BLUE)):
+            m.add(f"{side} Pursuit Light", "Round", (x + 12, y + 6, z * 12), (4, 4, 4), c, region=BODY, finish=LIGHT, smooth=True,
+                  part="Police Lights")
+        m.add("Siren Horn", "Round", (ex + 16, ey + 2, 14), (6, 6, 5), CHROME, region=BODY, rot=(90, 0, 0), smooth=True,
+              part="Siren")
+        m.add("Radio Box Case", "Box", (s["axr"] - 2, sy + 8, 0), (10, 9, 9), WHITE, region=BODY, edge=1.2, part="Radio Box")
+        for side, z in (("Left", 1), ("Right", -1)):
+            m.tube(f"{side} Engine Guard", [(hx - 8, hy - 24, z * 3), (ex + 18, ey + 6, z * 18), (ex + 14, G + 10, z * 6)], 2.2,
+                   CHROME, region=BODY, part="Engine Guard")
+    # ---- upgrades (naked, standard and cafe list) ----
+    x, y = fork_point(s, 0.86)
+    if not (half_fairing or police):
+        m.shell("Cafe Fairing Shell", (x + 9, y + 2, 0), [(-6, -9, 9, 11, 9, 0.7), (4, -9, 9, 11, 8, 0.7), (9, -6, 6, 7, 5, 0.8)],
+                paint=True, region=BODY, part="Cafe Fairing")
+        m.add("Cafe Fairing Screen", "Box", (x + 5, y + 13, 0), (1, 6, 16), GLASS, region=BODY, finish=GLASSF, rot=(0, 0, 30),
+              edge=0.6, part="Cafe Fairing")
+    if s["bars"] != "clipon":
+        clip = bars(m, s, style="clipon", part="Clip-ons")
+    else:
+        clip = ends
+    if s["seat_style"] != "cafe":
+        seat(m, s, style="cafe", name="Bum-Stop Seat Pad", part="Bum-Stop Seat")
+    if not cafe:
+        for side, z in (("Left", 1), ("Right", -1)):
+            m.tube(f"{side} Rearset", [(ex - 16, ey + 2, z * 9), (ex - 16, ey + 2, z * 16)], 2.0, ALLOY, part="Rearsets")
+            m.add(f"{side} Rearset Bracket", "Box", (ex - 14, ey + 6, z * 9), (8, 10, 1), ALLOY, region=GEAR, edge=0.8,
+                  part="Rearsets")
+    for side in (1, -1):
+        m.add(f"{'Left' if side > 0 else 'Right'} Megaphone", "Round", (-32, G + 16, side * 13), (6, 36, 4.6), CHROME,
+              region=ENGINE, rot=(0, 0, 86), smooth=True, part="Megaphone Mufflers")
+    if exhaust != "4into1" and exhaust != "2into1":
+        for i, p in enumerate(ports):
+            m.tube(f"Race Pipe {i + 1}", [p, (p[0] + 5, p[1] - 10, p[2] * 0.7), (ex + 14, G + 12, p[2] * 0.2)], 2.4, CHROME,
+                   region=ENGINE, part="4-into-1 Exhaust")
+        m.tube("Race Collector", [(ex + 12, G + 9, 0), (ex - 6, G + 9, -6), (-18, G + 12, -12)], 3.8, CHROME, region=ENGINE,
+               part="4-into-1 Exhaust")
+        m.add("Race Muffler", "Round", (-36, G + 16, -12.5), (6.5, 30, 6.5), CHROME, region=ENGINE, rot=(0, 0, 80), smooth=True,
+              part="4-into-1 Exhaust")
+    else:
+        m.add("Sport Can", "Round", (-35, G + 21, -12.5), (7, 24, 7), (0.25, 0.25, 0.28), region=ENGINE, rot=(0, 0, 72),
+              smooth=True, part="Slip-on Exhaust")
+    for side in (1, -1):
+        z = abs(clip[2]) * side
+        m.add(f"{'Left' if side > 0 else 'Right'} Bar-End Mirror", "Round", (clip[0] - 2, clip[1] + 1, z + 4 * side), (4.5, 1.2, 4.5),
+              CHROME, region=BODY, rot=(0, 90, 0), smooth=True, part="Bar-End Mirrors")
+        a, b = fork_point(s, 0.32), fork_point(s, 0.55)
+        m.tube(f"{'Left' if side > 0 else 'Right'} Fork Gaiter", [(a[0], a[1], side * (s["wf"] / 2 + 2.6)), (b[0], b[1], side * (s["wf"] / 2 + 2.6))],
+               4.6, BLACK, part="Fork Gaiters")
+    if motor in ("i4", "ptwin"):
+        for i, p in enumerate(ports):
+            m.add(f"Velocity Stack {i + 1}", "Round", (p[0] - 24, p[1] - 1, p[2]), (4.5, 4, 4.5), CHROME, region=ENGINE,
+                  rot=(0, 0, 80), smooth=True, part="Velocity Stacks")
+    custom = {"Cafe Fairing", "Clip-ons", "Bum-Stop Seat", "Rearsets", "Megaphone Mufflers", "4-into-1 Exhaust", "Slip-on Exhaust",
+              "Bar-End Mirrors", "Fork Gaiters", "Velocity Stacks"}
+    swaps = [("Handlebars", ["Clip-ons"]), ("Seat", ["Bum-Stop Seat"]), ("Footpegs", ["Rearsets"]),
+             (["Mufflers", "Muffler"], ["Megaphone Mufflers"]), (["Exhaust Headers", "Mufflers"], ["4-into-1 Exhaust"]),
+             ("Megaphone Mufflers", ["4-into-1 Exhaust"]), ("Muffler", ["Slip-on Exhaust"]), ("Mirrors", ["Bar-End Mirrors"]),
+             ("Air Cleaner", ["Velocity Stacks"])]
+    deps = [("Bar-End Mirrors", "attach", ["Clip-ons"]), ("Cafe Fairing", "attach", ["Headlight"]),
+            ("Velocity Stacks", "attach", ["Carburetor"]), ("Police Lights", "attach", ["Upper Fairing"]),
+            ("Upper Fairing", "remove", ["Police Lights"]), ("Radio Box", "attach", ["Rear Fender"])]
+    bolts = {"Cylinder Head": 8, "Valve Cover": 4, "Cylinders": 4} if motor == "ptwin" else {}
+    if motor == "i4liquid":
+        bolts.update({"Oil Pan": 8, "Valve Cover": 6})
+    if police:  # quick-release bags and accessory mounts
+        bolts.update({"Saddlebags": 4, "Radio Box": 2, "Police Lights": 2, "Engine Guard": 2})
+    if trellis:
+        for p in m.pieces:
+            if p.get("node") == FRAME:
+                p["color"] = list(RED)
+    return finish_rules(m, swaps, deps, custom, bolts=bolts)

@@ -176,7 +176,7 @@ TEST(shipped_bikes) {
         }
         CHECK(front_tyre && rear_tyre);  // bike tyres are their own parts
         CHECK(stock >= gh::kBikeParts[0] && stock <= gh::kBikeParts[1] + 5);
-        CHECK(stock_bolts >= gh::kBikeBolts[0] && stock_bolts <= gh::kBikeBolts[1] + (stock > 52 ? 20 : 0));  // dressers run long
+        CHECK(stock_bolts >= gh::kBikeBolts[0] && stock_bolts <= gh::kBikeBolts[1] + (stock > 50 ? 20 : 0));  // dressers and police bikes run long
         CHECK(custom >= 6);  // the approved upgrades
         auto j = p.load_json("cars/" + ci.folder + "/car.json");
         CHECK(j && !j->value("engine", std::string()).empty());
