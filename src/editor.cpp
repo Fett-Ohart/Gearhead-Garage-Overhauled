@@ -1,6 +1,7 @@
 #include "editor.h"
 
 #include "import.h"
+#include "modeler.h"
 
 #include <algorithm>
 #include <cctype>
@@ -22,7 +23,7 @@ namespace fs = std::filesystem;
 namespace {
 // The sign-in screen's colours: white page, blue rules, dark ink.
 constexpr SDL_Color kPage{242, 244, 252, 255}, kWhite{255, 255, 255, 255}, kBlue{92, 104, 200, 255},
-    kHeader{214, 220, 246, 255}, kPick{196, 206, 246, 255}, kInk{24, 24, 32, 255};
+    kHeader{214, 220, 246, 255}, kPick{196, 206, 246, 255}, kInk{24, 24, 32, 255}, kAddon{226, 244, 226, 255};
 
 SDL_FRect fr(const SDL_Rect& r) { return {float(r.x), float(r.y), float(r.w), float(r.h)}; }
 
@@ -127,9 +128,28 @@ bool CarEditor::open(const AssetPack& from, const EditorCar& car, std::string& e
         return false;
     }
     doc_ = std::move(*j);
+    plain_doc_ = doc_;
     def_ = std::move(d);
     car_ = car;
     has_car_ = true;
+    // Enhanced: an official car's add-on parts. The shipped kit first, then the player's overlay.
+    addons_ = !car.custom && parts_kit();
+    base_doc_ = nlohmann::json();
+    base_ = Model{};
+    if (addons_) {
+        if (auto kit = from.load_json("parts/cars/" + car.folder + "/parts.json"); kit && from.exists("parts/cars/" + car.folder + "/parts.json"))
+            merge_shipped_kit(doc_, *kit);
+        base_doc_ = doc_;
+        std::set<int> removed;
+        KitOverlay ov;
+        nlohmann::json meshes = nlohmann::json::array();
+        if (const AssetPack* user = overlay_pack(); user && user->root() != from.root() && load_overlay(*user, car.folder, ov)) {
+            merge_kit_overlay(doc_, ov, &removed);
+            meshes = ov.meshes;
+        }
+        doc_["_addons"] = {{"removed", removed}, {"meshes", meshes}, {"place", nlohmann::json::object()},
+                           {"copies", nlohmann::json::object()}};
+    }
     selected = -1;
     scroll = 0;
     status.clear();
@@ -138,6 +158,8 @@ bool CarEditor::open(const AssetPack& from, const EditorCar& car, std::string& e
     field_ = Field::none;
     rel_mode = Relation::none;
     bolt_mode = false;
+    place_mode = false;
+    held_bolt = -1;
     reparse();
     ++version_;
     return true;
@@ -158,7 +180,17 @@ void CarEditor::reparse() {
     std::string err;
     CarDef d;
     if (cardef_from_json(doc_, car_.folder, d, err)) def_ = std::move(d);
+    for (size_t i = 0; i < def_.parts.size() && i < doc_index_.size(); ++i) {
+        PartDef& p = def_.parts[i];
+        p.kit = addons_ && kit_part_id(p.id);
+        p.stands_for.clear();
+        const auto& e = doc_["parts"][doc_index_[i]];
+        if (e.contains("stands_for") && e["stands_for"].is_array())
+            for (const auto& v : e["stands_for"]) if (v.is_number_integer()) p.stands_for.push_back(v.get<int>());
+    }
     if (selected >= int(def_.parts.size())) selected = -1;
+    if (selected < 0 || !is_addon(selected)) place_mode = false;
+    held_bolt = -1;
 }
 
 void CarEditor::begin_edit() {
@@ -167,7 +199,7 @@ void CarEditor::begin_edit() {
 }
 
 bool CarEditor::undo() {
-    if (undo_.empty() || !editable()) return false;
+    if (undo_.empty() || !(editable() || addons())) return false;
     doc_ = std::move(undo_.back());
     undo_.pop_back();
     reparse();
@@ -186,13 +218,24 @@ void CarEditor::set_record(int part, int tag_id, const nlohmann::json& v) {
 }
 
 namespace {
+nlohmann::json bolt_json(const std::array<float, 3>& at) {
+    // Like the converter: the floats, and the same bits as ints (the original stores raw 4-byte values).
+    nlohmann::json ints = nlohmann::json::array(), floats = nlohmann::json::array();
+    for (float v : at) {
+        int32_t bits = 0;
+        std::memcpy(&bits, &v, 4);
+        ints.push_back(bits);
+        floats.push_back(double(v));
+    }
+    return {{"ints", ints}, {"floats", floats}};
+}
 nlohmann::json id_list_json(const std::vector<int>& ids) {
     if (ids.empty()) return {{"bytes", 0}};  // how the converter writes an empty list
     return {{"ints", ids}, {"floats", std::vector<float>(ids.size(), 0.0f)}};
 }
 }  // namespace
 
-#define GH_EDIT_GUARD(part) if (!editable() || (part) < 0 || (part) >= int(def_.parts.size())) return
+#define GH_EDIT_GUARD(part) if (!can_edit(part)) return
 #define GH_EDIT_DONE reparse(); dirty_ = true; ++version_
 
 void CarEditor::set_car_name(const std::string& name) {
@@ -256,19 +299,10 @@ void CarEditor::set_custom(int part, bool aftermarket) {
 }
 
 bool CarEditor::add_bolt(int part, const std::array<float, 3>& at) {
-    if (!editable() || part < 0 || part >= int(def_.parts.size())) return false;
+    if (!can_edit(part)) return false;
     if (def_.parts[size_t(part)].bolts.size() >= 32) { status = "A part can have 32 bolts at most."; return false; }
     begin_edit();
-    // Like the converter: the floats, and the same bits as ints (the original stores raw 4-byte values).
-    nlohmann::json ints = nlohmann::json::array(), floats = nlohmann::json::array();
-    for (float v : at) {
-        int32_t bits = 0;
-        std::memcpy(&bits, &v, 4);
-        ints.push_back(bits);
-        floats.push_back(double(v));
-    }
-    doc_["parts"][doc_index_[size_t(part)]]["record"].push_back(
-        {{"tag", tag::PD_BOLT}, {"value", {{"ints", ints}, {"floats", floats}}}});
+    doc_["parts"][doc_index_[size_t(part)]]["record"].push_back({{"tag", tag::PD_BOLT}, {"value", bolt_json(at)}});
     GH_EDIT_DONE;
     return true;
 }
@@ -306,6 +340,7 @@ bool CarEditor::related(int part, Relation rel, int other) const {
 void CarEditor::toggle(int part, Relation rel, int other) {
     GH_EDIT_GUARD(part);
     if (other < 0 || other >= int(def_.parts.size()) || other == part || rel == Relation::none) return;
+    if (is_removed(other)) { status = def_.parts[size_t(other)].name + " is taken out. Restore it first."; return; }
     const PartDef& a = def_.parts[size_t(part)];
     const PartDef& b = def_.parts[size_t(other)];
     const bool on = related(part, rel, other);
@@ -378,6 +413,387 @@ bool CarEditor::save(const std::string& custom_root, std::string& error) {
     return true;
 }
 
+// ---- add-on parts of an official car ----
+
+bool PartPlace::identity() const {
+    for (int k = 0; k < 3; ++k)
+        if (move[k] != 0 || turn[k] != 0 || size[k] != 1) return false;
+    return true;
+}
+
+namespace {
+constexpr float kDeg = 3.14159265358979f / 180.0f;
+Mat4 scale_m(Vec3 s) {
+    Mat4 r;
+    r.at(0, 0) = s.x; r.at(1, 1) = s.y; r.at(2, 2) = s.z;
+    return r;
+}
+Mat4 turn_m(const std::array<float, 3>& t, float sign) {  // z first, then y, then x (sign -1: the way back)
+    const Mat4 x = rotate({1, 0, 0}, sign * t[0] * kDeg), y = rotate({0, 1, 0}, sign * t[1] * kDeg),
+               z = rotate({0, 0, 1}, sign * t[2] * kDeg);
+    return sign > 0 ? x * y * z : z * y * x;
+}
+}  // namespace
+
+Mat4 PartPlace::matrix(Vec3 pivot) const {
+    return translate(pivot + Vec3{move[0], move[1], move[2]}) * turn_m(turn, 1) * scale_m({size[0], size[1], size[2]}) *
+           translate(pivot * -1.0f);
+}
+
+Mat4 PartPlace::inverse(Vec3 pivot) const {
+    auto inv = [](float v) { return std::fabs(v) > 1e-6f ? 1.0f / v : 1.0f; };
+    return translate(pivot) * scale_m({inv(size[0]), inv(size[1]), inv(size[2])}) * turn_m(turn, -1) *
+           translate((pivot + Vec3{move[0], move[1], move[2]}) * -1.0f);
+}
+
+std::string job_length_report(const CarDef& def, const OfficialStats& s) {
+    int parts = 0, bolts = 0;
+    for (const auto& p : def.parts) {  // the stock car, as the official cars are counted
+        if (p.custom) continue;
+        ++parts;
+        bolts += int(p.bolts.size());
+    }
+    char buf[220];
+    SDL_snprintf(buf, sizeof buf, "Stock car: %d parts, %d bolts (official cars %d-%d parts, %d-%d bolts): %s.", parts, bolts,
+                 s.min_parts, s.max_parts, s.min_bolts, s.max_bolts,
+                 bolts > s.max_bolts * 5 / 4 ? "jobs will run long" : bolts < s.min_bolts * 3 / 4 ? "jobs will be quick"
+                                                                                       : "jobs about as long as theirs");
+    return buf;
+}
+
+std::set<int> CarEditor::removed_ids() const {
+    std::set<int> out;
+    if (addons_ && doc_.contains("_addons"))
+        for (const auto& v : doc_["_addons"]["removed"]) if (v.is_number_integer()) out.insert(v.get<int>());
+    return out;
+}
+
+bool CarEditor::is_addon(int part) const {
+    return addons() && part >= 0 && part < int(def_.parts.size()) && kit_part_id(def_.parts[size_t(part)].id);
+}
+
+bool CarEditor::is_removed(int part) const {
+    return is_addon(part) && removed_ids().count(def_.parts[size_t(part)].id) != 0;
+}
+
+bool CarEditor::is_shipped(int part) const {
+    if (!is_addon(part) || !base_doc_.contains("parts")) return false;
+    const int id = def_.parts[size_t(part)].id;
+    for (const auto& e : base_doc_["parts"])
+        if (e.contains("record"))
+            for (const auto& f : e["record"])
+                if (f.value("tag", 0) == tag::PD_ID && f["value"] == id) return true;
+    return false;
+}
+
+bool CarEditor::can_edit(int part) const {
+    if (!has_car_ || part < 0 || part >= int(def_.parts.size())) return false;
+    if (car_.custom) return true;
+    return is_addon(part) && !is_removed(part);
+}
+
+std::string CarEditor::source_mesh(const std::string& mesh) const {
+    if (addons_ && doc_.contains("_addons") && doc_["_addons"]["copies"].contains(mesh))
+        return doc_["_addons"]["copies"][mesh].get<std::string>();
+    return mesh;
+}
+
+namespace {
+bool mesh_box(const Model& m, const std::string& node, Vec3& lo, Vec3& hi) {
+    lo = {1e30f, 1e30f, 1e30f};
+    hi = {-1e30f, -1e30f, -1e30f};
+    for (const auto& p : m.parts) {
+        if (p.node != node) continue;
+        for (uint32_t i = p.first; i < p.first + p.count && i < m.vertices.size(); ++i) {
+            const float* v = m.vertices[i].pos;
+            lo = {std::min(lo.x, v[0]), std::min(lo.y, v[1]), std::min(lo.z, v[2])};
+            hi = {std::max(hi.x, v[0]), std::max(hi.y, v[1]), std::max(hi.z, v[2])};
+        }
+    }
+    return lo.x <= hi.x;
+}
+}  // namespace
+
+Vec3 CarEditor::pivot_of(const std::string& mesh) const {
+    Vec3 lo, hi;
+    return mesh_box(base_, source_mesh(mesh), lo, hi) ? (lo + hi) * 0.5f : Vec3{0, 0, 0};
+}
+
+Vec3 CarEditor::extent_of(const std::string& mesh) const {
+    Vec3 lo, hi;
+    return mesh_box(base_, source_mesh(mesh), lo, hi) ? hi - lo : Vec3{0, 0, 0};
+}
+
+PartPlace CarEditor::place(int part) const {
+    PartPlace p;
+    if (!is_addon(part) || !doc_.contains("_addons")) return p;
+    const auto& pl = doc_["_addons"]["place"];
+    const std::string& mesh = def_.parts[size_t(part)].mesh;
+    if (!pl.contains(mesh) || !pl[mesh].is_array() || pl[mesh].size() != 9) return p;
+    for (int k = 0; k < 3; ++k) {
+        p.move[size_t(k)] = pl[mesh][size_t(k)].get<float>();
+        p.turn[size_t(k)] = pl[mesh][size_t(3 + k)].get<float>();
+        p.size[size_t(k)] = pl[mesh][size_t(6 + k)].get<float>();
+    }
+    return p;
+}
+
+void CarEditor::set_place(int part, const PartPlace& np) {
+    GH_EDIT_GUARD(part);
+    if (!is_addon(part)) return;
+    const PartPlace old = place(part);
+    const std::string mesh = def_.parts[size_t(part)].mesh;
+    if (mesh.empty()) { status = "This part has no piece to move."; return; }
+    const Vec3 pivot = pivot_of(mesh);
+    const Mat4 step = np.matrix(pivot) * old.inverse(pivot);  // where the bolts go: back to the loaded spot, then out
+    begin_edit();
+    auto& rec = doc_["parts"][doc_index_[size_t(part)]]["record"];
+    for (auto& f : rec) {
+        if (f.value("tag", 0) != tag::PD_BOLT || !f["value"].contains("floats")) continue;
+        const auto& fl = f["value"]["floats"];
+        if (!fl.is_array() || fl.size() != 3) continue;
+        const Vec3 b = step.point({fl[0].get<float>(), fl[1].get<float>(), fl[2].get<float>()});
+        f["value"] = bolt_json({b.x, b.y, b.z});
+    }
+    auto& pl = doc_["_addons"]["place"];
+    if (np.identity()) pl.erase(mesh);
+    else pl[mesh] = {np.move[0], np.move[1], np.move[2], np.turn[0], np.turn[1], np.turn[2], np.size[0], np.size[1], np.size[2]};
+    GH_EDIT_DONE;
+}
+
+void CarEditor::nudge(int part, int what, int axis, float amount) {
+    if (!can_edit(part) || !is_addon(part) || axis < 0 || axis > 2) return;
+    PartPlace p = place(part);
+    const size_t a = size_t(axis);
+    if (what == 0) p.move[a] = std::round((p.move[a] + amount) * 100) / 100;
+    else if (what == 1) {
+        float t = std::fmod(p.turn[a] + amount, 360.0f);
+        if (t > 180) t -= 360;
+        if (t <= -180) t += 360;
+        p.turn[a] = std::round(t * 100) / 100;
+    } else {
+        const Vec3 e = extent_of(def_.parts[size_t(part)].mesh);
+        const float ext = axis == 0 ? e.x : axis == 1 ? e.y : e.z;
+        if (ext > 0.01f) p.size[a] = std::max(1.0f, ext * p.size[a] + amount) / ext;  // in units, at least 1 unit
+        else p.size[a] = std::max(0.05f, p.size[a] + amount * 0.01f);
+        p.size[a] = std::clamp(p.size[a], 0.05f, 20.0f);
+    }
+    set_place(part, p);
+}
+
+bool CarEditor::move_bolt(int part, int bolt, const std::array<float, 3>& at) {
+    if (!can_edit(part)) return false;
+    auto& rec = doc_["parts"][doc_index_[size_t(part)]]["record"];
+    int n = 0;
+    for (size_t k = 0; k < rec.size(); ++k) {
+        if (rec[k].value("tag", 0) != tag::PD_BOLT) continue;
+        if (n++ == bolt) {
+            begin_edit();
+            doc_["parts"][doc_index_[size_t(part)]]["record"][k]["value"] = bolt_json(at);
+            GH_EDIT_DONE;
+            return true;
+        }
+    }
+    return false;
+}
+
+void CarEditor::remove_addon(int part) {
+    if (!can_edit(part) || !is_addon(part)) return;
+    const PartDef& p = def_.parts[size_t(part)];
+    const std::string name = p.name;
+    begin_edit();
+    if (is_shipped(part)) {
+        doc_["_addons"]["removed"].push_back(p.id);
+        status = name + " taken out of this car. RESTORE brings it back.";
+    } else {  // the player's own: gone, with every rule naming it
+        const int id = p.id;
+        const std::string mesh = p.mesh;
+        doc_["parts"].erase(doc_["parts"].begin() + std::ptrdiff_t(doc_index_[size_t(part)]));
+        for (auto& e : doc_["parts"]) {
+            if (!e.contains("record")) continue;
+            for (auto& f : e["record"]) {
+                const int t = f.value("tag", 0);
+                if ((t == tag::PD_ATTACHDEP || t == tag::PD_REMOVEDEP) && f["value"].contains("ints")) {
+                    std::vector<int> ids;
+                    for (const auto& v : f["value"]["ints"]) if (v.is_number_integer() && v.get<int>() >= 0 && v.get<int>() != id) ids.push_back(v.get<int>());
+                    f["value"] = id_list_json(ids);
+                }
+            }
+            if (e.contains("stands_for") && e["stands_for"].is_array()) {
+                nlohmann::json keep = nlohmann::json::array();
+                for (const auto& v : e["stands_for"]) if (v != id) keep.push_back(v);
+                e["stands_for"] = keep;
+            }
+        }
+        doc_["_addons"]["place"].erase(mesh);
+        doc_["_addons"]["copies"].erase(mesh);
+        selected = -1;
+        status = name + " deleted.";
+    }
+    GH_EDIT_DONE;
+}
+
+void CarEditor::restore_addon(int part) {
+    if (!is_removed(part)) return;
+    begin_edit();
+    auto& r = doc_["_addons"]["removed"];
+    const int id = def_.parts[size_t(part)].id;
+    nlohmann::json keep = nlohmann::json::array();
+    for (const auto& v : r) if (v != id) keep.push_back(v);
+    r = keep;
+    status = def_.parts[size_t(part)].name + " is back.";
+    GH_EDIT_DONE;
+}
+
+int CarEditor::copy_addon(int part) {
+    if (!can_edit(part) || !is_addon(part)) return -1;
+    const PartDef& p = def_.parts[size_t(part)];
+    // A free id in the kit range of its tab.
+    const int lo = p.region == Region::engine ? 60 : p.region == Region::body ? 160 : 1060;
+    int id = -1;
+    for (int k = lo; k < lo + 40 && id < 0; ++k)
+        if (!def_.part(k)) id = k;
+    if (id < 0) { status = "No free part numbers left on this tab (40 add-ons at most)."; return -1; }
+    // A new mesh name: the same piece, numbered.
+    std::set<std::string> used;
+    for (const auto& q : def_.parts) used.insert(q.mesh);
+    for (const auto& dp : base_.parts) used.insert(dp.node);
+    std::string mesh;
+    for (int n = 2; mesh.empty() || used.count(mesh); ++n) mesh = p.mesh + "_" + std::to_string(n);
+    const std::string src = source_mesh(p.mesh);
+    const PartPlace pl = place(part);
+    const std::string name = p.name.size() > 33 ? p.name.substr(0, 33) + " Copy" : p.name + " Copy";
+    begin_edit();
+    nlohmann::json e = doc_["parts"][doc_index_[size_t(part)]];
+    auto& rec = e["record"];
+    for (auto& f : rec) {
+        const int t = f.value("tag", 0);
+        if (t == tag::PD_ID) f["value"] = id;
+        else if (t == tag::PD_MESHNAME) f["value"] = mesh;
+        else if (t == tag::PD_NAME) f["value"] = name;
+    }
+    doc_["parts"].push_back(e);
+    doc_["_addons"]["copies"][mesh] = src;
+    if (!pl.identity())
+        doc_["_addons"]["place"][mesh] = {pl.move[0], pl.move[1], pl.move[2], pl.turn[0], pl.turn[1], pl.turn[2], pl.size[0], pl.size[1], pl.size[2]};
+    GH_EDIT_DONE;
+    const int idx = int(def_.parts.size()) - 1;
+    select(idx);
+    status = "Made " + name + " (part " + std::to_string(id) + "). PLACE moves it.";
+    return idx;
+}
+
+void CarEditor::set_base_model(const Model& m) { base_ = m; }
+
+void CarEditor::build_model(Model& out) const {
+    out = base_;
+    if (!addons_ || !doc_.contains("_addons")) return;
+    for (const auto& [mesh, src] : doc_["_addons"]["copies"].items()) {
+        const size_t n = out.parts.size();
+        for (size_t k = 0; k < n; ++k) {
+            if (out.parts[k].node != src.get<std::string>()) continue;
+            DrawPart dp = out.parts[k];
+            const uint32_t first = uint32_t(out.vertices.size());
+            for (uint32_t i = dp.first; i < dp.first + dp.count && i < base_.vertices.size(); ++i) out.vertices.push_back(base_.vertices[i]);
+            dp.first = first;
+            dp.node = mesh;
+            out.parts.push_back(dp);
+        }
+    }
+    for (const auto& [mesh, v] : doc_["_addons"]["place"].items()) {
+        if (!v.is_array() || v.size() != 9) continue;
+        PartPlace p;
+        for (size_t k = 0; k < 3; ++k) { p.move[k] = v[k].get<float>(); p.turn[k] = v[3 + k].get<float>(); p.size[k] = v[6 + k].get<float>(); }
+        const Mat4 m = p.matrix(pivot_of(mesh));
+        PartPlace nrm;  // normals: turned, and sized by the inverse
+        nrm.turn = p.turn;
+        for (size_t k = 0; k < 3; ++k) nrm.size[k] = std::fabs(p.size[k]) > 1e-6f ? 1.0f / p.size[k] : 1.0f;
+        const Mat4 nm = nrm.matrix({0, 0, 0});
+        for (auto& dp : out.parts) {
+            if (dp.node != mesh) continue;
+            for (uint32_t i = dp.first; i < dp.first + dp.count && i < out.vertices.size(); ++i) {
+                Vertex& vx = out.vertices[i];
+                const Vec3 q = m.point({vx.pos[0], vx.pos[1], vx.pos[2]});
+                const Vec3 n = normalize(nm.direction({vx.normal[0], vx.normal[1], vx.normal[2]}));
+                vx.pos[0] = q.x; vx.pos[1] = q.y; vx.pos[2] = q.z;
+                vx.normal[0] = n.x; vx.normal[1] = n.y; vx.normal[2] = n.z;
+            }
+            dp.pivot = m.point(dp.pivot);
+            dp.axis = normalize(m.direction(dp.axis));
+        }
+    }
+}
+
+std::string CarEditor::geometry_key() const {
+    if (!addons_ || !doc_.contains("_addons")) return {};
+    return doc_["_addons"]["place"].dump() + doc_["_addons"]["copies"].dump();
+}
+
+CarDef CarEditor::live_def() const {
+    CarDef d = def_;
+    drop_parts(d, removed_ids());
+    return d;
+}
+
+KitOverlay CarEditor::overlay() const {
+    KitOverlay ov;
+    ov.car = car_.folder;
+    if (!addons_) return ov;
+    const std::set<int> removed = removed_ids();
+    auto base_entry = [&](int id) -> const nlohmann::json* {
+        for (const auto& e : base_doc_["parts"])
+            if (e.contains("record"))
+                for (const auto& f : e["record"])
+                    if (f.value("tag", 0) == tag::PD_ID && f["value"] == id) return &e;
+        return nullptr;
+    };
+    // Meshes the overlay must carry: those it had, moved ones and copies.
+    std::set<std::string> geo;
+    for (const auto& m : doc_["_addons"]["meshes"]) geo.insert(m.get<std::string>());
+    for (const auto& [mesh, v] : doc_["_addons"]["place"].items()) geo.insert(mesh);
+    for (const auto& [mesh, v] : doc_["_addons"]["copies"].items()) geo.insert(mesh);
+    std::set<std::string> written;
+    for (size_t i = 0; i < def_.parts.size(); ++i) {
+        const PartDef& p = def_.parts[i];
+        const nlohmann::json& e = doc_["parts"][doc_index_[i]];
+        const nlohmann::json* b = base_entry(p.id);
+        if (kit_part_id(p.id)) {
+            if (removed.count(p.id)) {
+                if (b) ov.removed.push_back(p.id);
+                continue;
+            }
+            const bool moved = geo.count(p.mesh) != 0;
+            if (b && *b == e && !moved) continue;  // as shipped
+            nlohmann::json out = {{"record", e["record"]}};
+            if (e.contains("stands_for")) out["stands_for"] = e["stands_for"];
+            ov.parts.push_back(std::move(out));
+            if (moved && written.insert(p.mesh).second) ov.meshes.push_back(p.mesh);
+        } else if (b) {  // an official part: its swap groups / off-first list changed by an add-on's rules
+            const PartDef* was = nullptr;
+            CarDef bd;
+            std::string err;
+            nlohmann::json one = {{"parts", nlohmann::json::array({*b})}};
+            if (cardef_from_json(one, car_.folder, bd, err) && !bd.parts.empty()) was = &bd.parts[0];
+            if (!was) continue;
+            nlohmann::json pt = {{"id", p.id}};
+            if (was->mutex != p.mutex) pt["mutex"] = p.mutex;
+            if (was->remove_dep != p.remove_dep) pt["remove_dep"] = p.remove_dep;
+            if (pt.size() > 1) ov.patch.push_back(std::move(pt));
+        }
+    }
+    return ov;
+}
+
+bool CarEditor::save_addons(const std::string& custom_root, const Model& shown, std::string& error) {
+    if (!addons()) { error = "no add-on parts here"; return false; }
+    commit_typing();
+    const KitOverlay ov = overlay();
+    if (!save_overlay(custom_root, ov, &shown, error)) return false;
+    if (!write_custom_index(custom_root, error)) return false;
+    dirty_ = false;
+    return true;
+}
+
 // ---- the fields panel ----
 
 namespace {
@@ -388,16 +804,44 @@ const char* special_name(int s) {
 }
 }  // namespace
 
+namespace {
+const char* kPlaceRow[3] = {"Move", "Turn", "Size"};
+}  // namespace
+
 std::vector<CarEditor::Hot> CarEditor::hots() const {
     std::vector<Hot> h;
     if (!has_car_) return h;
     const int x = kInfo.x + 6, y = kInfo.y + 5;
     auto row = [&](int r) { return y + r * kRowStep; };
-    h.push_back({{x + 40, row(0), 200, 16}, "car_name"});
-    h.push_back({{x + 300, row(0), 14, 16}, "skill-"});
-    h.push_back({{x + 334, row(0), 14, 16}, "skill+"});
+    if (addons()) {  // an official car: its name is fixed; its add-ons can go back to the shipped kit
+        h.push_back({{x + 270, row(0), 116, 16}, "reset_addons"});
+    } else {
+        h.push_back({{x + 40, row(0), 200, 16}, "car_name"});
+        h.push_back({{x + 300, row(0), 14, 16}, "skill-"});
+        h.push_back({{x + 334, row(0), 14, 16}, "skill+"});
+    }
     if (selected < 0) return h;
-    h.push_back({{x + 40, row(1), 250, 16}, "part_name"});
+    const bool addon = is_addon(selected);
+    if (addon && place_mode) {
+        h.push_back({{x + 316, row(1), 60, 16}, "place"});
+        for (int w = 0; w < 3; ++w)
+            for (int a = 0; a < 3; ++a) {
+                const int c = x + 44 + a * 112;
+                const std::string id = std::string("p") + "mts"[w] + char('0' + a);
+                h.push_back({{c + 10, row(2 + w), 14, 16}, id + "-"});
+                h.push_back({{c + 82, row(2 + w), 14, 16}, id + "+"});
+            }
+        h.push_back({{x + 40, row(5), 96, 16}, "place_reset"});
+        return h;
+    }
+    if (addon) {
+        h.push_back({{x + 40, row(1), 196, 16}, "part_name"});
+        h.push_back({{x + 242, row(1), 46, 16}, "copy"});
+        h.push_back({{x + 294, row(1), 62, 16}, "remove"});
+        h.push_back({{x + 334, row(3), 56, 16}, "place"});
+    } else {
+        h.push_back({{x + 40, row(1), 250, 16}, "part_name"});
+    }
     h.push_back({{x + 40, row(2), 110, 16}, "region"});
     h.push_back({{x + 222, row(2), 56, 16}, "cost_min"});
     h.push_back({{x + 316, row(2), 56, 16}, "cost_max"});
@@ -416,14 +860,24 @@ bool CarEditor::click(float px, float py) {
         const SDL_Rect& r = hot.r;
         if (px < r.x || py < r.y || px >= r.x + r.w || py >= r.y + r.h) continue;
         commit_typing();
-        if (!editable()) { status = "Official cars can't be changed. SAVE COPY makes one of your own."; return true; }
         const std::string& id = hot.id;
+        if (id == "reset_addons") { pending = "reset_addons"; return true; }  // the game asks first
+        if (!editable() && !(selected >= 0 && is_addon(selected) && id != "car_name" && id.rfind("skill", 0) != 0)) {
+            status = addons() ? "Official parts can't be changed; add-on parts (marked +) can. SAVE COPY makes a car of your own."
+                              : "Official cars can't be changed. SAVE COPY makes one of your own.";
+            return true;
+        }
+        if (selected >= 0 && is_removed(selected) && id != "remove") {
+            status = def_.parts[size_t(selected)].name + " is taken out. RESTORE brings it back.";
+            return true;
+        }
         auto start = [&](Field f, std::string text) {
             field_ = f;
             buffer_ = std::move(text);
             fresh_ = true;  // the first key typed replaces the old text
             rel_mode = Relation::none;
         };
+        const bool shift = (SDL_GetModState() & SDL_KMOD_SHIFT) != 0;
         const PartDef* p = selected >= 0 ? &def_.parts[size_t(selected)] : nullptr;
         if (id == "car_name") start(Field::car_name, def_.name);
         else if (id == "skill-") set_min_skill(def_.min_skill - 1);
@@ -435,8 +889,16 @@ bool CarEditor::click(float px, float py) {
         else if (id == "region") set_region(selected, Region(int(p->region) % 3 + 1));
         else if (id == "special") set_special(selected, (p->special + 1) % 5);
         else if (id == "custom") set_custom(selected, !p->custom);
-        else if (id == "bolts") { bolt_mode = !bolt_mode; rel_mode = Relation::none; }
-        else {
+        else if (id == "bolts") { bolt_mode = !bolt_mode; held_bolt = -1; rel_mode = Relation::none; }
+        else if (id == "copy") copy_addon(selected);
+        else if (id == "remove") { if (is_removed(selected)) restore_addon(selected); else remove_addon(selected); }
+        else if (id == "place") { place_mode = !place_mode; rel_mode = Relation::none; bolt_mode = false; held_bolt = -1; }
+        else if (id == "place_reset") set_place(selected, PartPlace{});
+        else if (id.size() == 4 && id[0] == 'p') {  // pm0- .. ps2+: Move / Turn / Size, X Y Z, - or +
+            const int what = id[1] == 'm' ? 0 : id[1] == 't' ? 1 : 2;
+            const float step = what == 1 ? (shift ? 5.0f : 15.0f) : (shift ? 1.0f : 5.0f);
+            nudge(selected, what, id[2] - '0', id[3] == '+' ? step : -step);
+        } else {
             Relation r = id == "rel_needs" ? Relation::needs_first : id == "rel_off" ? Relation::off_first : Relation::swaps_with;
             rel_mode = rel_mode == r ? Relation::none : r;
             bolt_mode = false;
@@ -532,7 +994,7 @@ bool CarEditor::save_copy(const AssetPack& from, const std::string& custom_root,
             if (ec) { error = "can't copy " + u8str(e.path()) + ": " + ec.message(); return false; }
         }
     }
-    nlohmann::json j = doc_;
+    nlohmann::json j = addons_ ? plain_doc_ : doc_;  // an official car's copy: car.json as shipped, no add-ons
     j["name"] = name;
     j["id"] = id;
     {
@@ -609,6 +1071,11 @@ void CarEditor::draw(Draw2D& d, const Fonts& f) const {
     d.frame_rect(fr(l), kBlue);
     d.fill_rect({float(l.x), float(l.y + kHeaderH), float(l.w), 1}, kBlue);
     std::string head = has_car_ ? "PARTS (" + std::to_string(def_.parts.size()) + ")" : "PARTS";
+    if (addons()) {
+        int n = 0;
+        for (int i = 0; i < int(def_.parts.size()); ++i) n += is_addon(i) && !is_removed(i);
+        head = "PARTS (" + std::to_string(def_.parts.size()) + ", " + std::to_string(n) + " add-on +)";
+    }
     if (rel_mode == Relation::needs_first) head = "NEEDS THESE ON FIRST";
     else if (rel_mode == Relation::off_first) head = "THESE COME OFF FIRST";
     else if (rel_mode == Relation::swaps_with) head = "SWAPS WITH THESE";
@@ -619,6 +1086,8 @@ void CarEditor::draw(Draw2D& d, const Fonts& f) const {
         int i = scroll + r;
         const PartDef& p = def_.parts[size_t(i)];
         float y = top + float(r * kRowH);
+        const bool addon = is_addon(i), gone = addon && is_removed(i);
+        if (addon) d.fill_rect({float(l.x + 1), y, float(l.w - 2), float(kRowH)}, kAddon);
         if (i == selected) d.fill_rect({float(l.x + 1), y, float(l.w - 2), float(kRowH)}, kPick);
         const char tag = p.region == Region::engine ? 'E' : p.region == Region::body ? 'B' : 'R';
         if (rel_mode != Relation::none && i != selected) {  // tick boxes for the relation being changed
@@ -629,8 +1098,9 @@ void CarEditor::draw(Draw2D& d, const Fonts& f) const {
         } else {
             f.tiny_black.draw(d, std::string(1, tag), float(l.x + 5), y + 2);
         }
-        std::string name = p.name + (p.custom ? " *" : "");
+        std::string name = (addon ? "+ " : "") + p.name + (p.custom ? " *" : "") + (gone ? " (out)" : "");
         f.tiny_black.draw(d, f.tiny_black.fit(name, l.w - 28), float(l.x + 18), y + 2);
+        if (gone) d.fill_rect({float(l.x + 18), y + 7, float(std::min(l.w - 28, f.tiny_black.width(name))), 1}, kInk);
     }
     if (int(def_.parts.size()) > rows_shown()) {  // scroll bar
         float track = float(l.h - kHeaderH - 4);
@@ -644,17 +1114,17 @@ void CarEditor::draw(Draw2D& d, const Fonts& f) const {
     d.fill_rect(fr(in), kWhite);
     d.frame_rect(fr(in), kBlue);
     if (has_car_) {
-        const bool ed = editable();
         const BitmapFont& t = f.dialog;
         const int x = in.x + 6, y = in.y + 5;
         auto row = [&](int r) { return float(y + r * kRowStep); };
         const BitmapFont& lt = f.tiny_black;
         auto label = [&](const std::string& s, int dx, int r) { lt.draw(d, s, float(x + dx), row(r) + 5); };
-        auto box = [&](const std::string& id, const std::string& value, bool active = false, bool small = false) {
+        bool ed = editable();
+        auto box = [&](const std::string& id, const std::string& value, bool active = false, bool small = false, bool on = false) {
             for (const auto& hot : hots())
                 if (hot.id == id) {
                     SDL_FRect b = fr(hot.r);
-                    if (ed) {
+                    if (ed || on) {
                         d.fill_rect(b, active ? kPick : kWhite);
                         d.frame_rect(b, active ? kInk : kBlue);
                     }
@@ -665,45 +1135,94 @@ void CarEditor::draw(Draw2D& d, const Fonts& f) const {
         };
         auto typed = [&](Field fl, const std::string& v) { return field_ == fl ? buffer_ : v; };
         label("Car", 0, 0);
-        box("car_name", typed(Field::car_name, def_.name), field_ == Field::car_name);
-        label("Skill", 254, 0);
-        box("skill-", "-", false, true);
-        label(std::to_string(def_.min_skill), 320, 0);
-        box("skill+", "+", false, true);
+        if (addons()) {
+            t.draw(d, t.fit(def_.name, 220), float(x + 40), row(0) + 2);
+            box("reset_addons", "RESET ADD-ONS", false, true, true);
+        } else {
+            box("car_name", typed(Field::car_name, def_.name), field_ == Field::car_name);
+            label("Skill", 254, 0);
+            box("skill-", "-", false, true);
+            label(std::to_string(def_.min_skill), 320, 0);
+            box("skill+", "+", false, true);
+        }
         if (selected >= 0) {
             const PartDef& p = def_.parts[size_t(selected)];
-            label("Part", 0, 1);
-            box("part_name", typed(Field::part_name, p.name), field_ == Field::part_name);
-            label("Tab", 0, 2);
-            box("region", region_name(p.region));
-            label("Price  $", 160, 2);
-            box("cost_min", typed(Field::cost_min, std::to_string(int(std::lround(p.cost_min)))), field_ == Field::cost_min);
-            label("to $", 284, 2);
-            box("cost_max", typed(Field::cost_max, std::to_string(int(std::lround(p.cost_max)))), field_ == Field::cost_max);
-            label("Special", 0, 3);
-            box("special", special_name(p.special));
-            label("Aftermarket", 220, 3);
-            box("custom", p.custom ? "X" : "");
-            auto count = [&](Relation r) {
-                int n = 0;
-                for (int i = 0; i < int(def_.parts.size()); ++i) n += related(selected, r, i);
-                return std::to_string(n);
-            };
-            label("Needs first  " + count(Relation::needs_first), 0, 4);
-            box("rel_needs", rel_mode == Relation::needs_first ? "DONE" : "CHANGE", rel_mode == Relation::needs_first);
-            label("Off first  " + count(Relation::off_first), 200, 4);
-            box("rel_off", rel_mode == Relation::off_first ? "DONE" : "CHANGE", rel_mode == Relation::off_first);
-            label("Swaps with  " + count(Relation::swaps_with), 0, 5);
-            box("rel_swaps", rel_mode == Relation::swaps_with ? "DONE" : "CHANGE", rel_mode == Relation::swaps_with);
-            label("Bolts  " + std::to_string(p.bolts.size()), 200, 5);
-            box("bolts", bolt_mode ? "DONE" : "CHANGE", bolt_mode);
+            const bool addon = is_addon(selected), gone = is_removed(selected);
+            ed = can_edit(selected);
+            if (addon && place_mode && !gone) {
+                label("Place " + p.name, 0, 1);
+                box("place", "DONE", true, true);
+                const PartPlace pl = place(selected);
+                const Vec3 e = extent_of(p.mesh);
+                const float ext[3] = {e.x, e.y, e.z};
+                for (int w = 0; w < 3; ++w) {
+                    label(kPlaceRow[w], 0, 2 + w);
+                    for (int a = 0; a < 3; ++a) {
+                        const int c = 44 + a * 112;
+                        const std::string id = std::string("p") + "mts"[w] + char('0' + a);
+                        label(std::string(1, "XYZ"[a]), c, 2 + w);
+                        box(id + "-", "-", false, true);
+                        const float v = w == 0 ? pl.move[size_t(a)] : w == 1 ? pl.turn[size_t(a)] : ext[a] * pl.size[size_t(a)];
+                        const std::string vs = std::to_string(int(std::lround(v)));
+                        lt.draw(d, vs, float(x + c + 53) - float(lt.width(vs)) / 2, row(2 + w) + 5);
+                        box(id + "+", "+", false, true);
+                    }
+                }
+                box("place_reset", "AS LOADED", false, true);
+                label("Shift: small steps.  Arrows, PgUp/PgDn move it", 146, 5);
+            } else {
+                label("Part", 0, 1);
+                box("part_name", typed(Field::part_name, p.name), field_ == Field::part_name);
+                if (addon) {
+                    const bool was = ed;
+                    ed = true;
+                    box("copy", "COPY", false, true);
+                    box("remove", gone ? "RESTORE" : is_shipped(selected) ? "TAKE OUT" : "DELETE", gone, true);
+                    ed = was;
+                    if (!gone) box("place", "PLACE", false, true, true);
+                }
+                label("Tab", 0, 2);
+                box("region", region_name(p.region));
+                label("Price  $", 160, 2);
+                box("cost_min", typed(Field::cost_min, std::to_string(int(std::lround(p.cost_min)))), field_ == Field::cost_min);
+                label("to $", 284, 2);
+                box("cost_max", typed(Field::cost_max, std::to_string(int(std::lround(p.cost_max)))), field_ == Field::cost_max);
+                label("Special", 0, 3);
+                box("special", special_name(p.special));
+                label("Aftermarket", 220, 3);
+                box("custom", p.custom ? "X" : "");
+                auto count = [&](Relation r) {
+                    int n = 0;
+                    for (int i = 0; i < int(def_.parts.size()); ++i) n += related(selected, r, i);
+                    return std::to_string(n);
+                };
+                label("Needs first  " + count(Relation::needs_first), 0, 4);
+                box("rel_needs", rel_mode == Relation::needs_first ? "DONE" : "CHANGE", rel_mode == Relation::needs_first);
+                label("Off first  " + count(Relation::off_first), 200, 4);
+                box("rel_off", rel_mode == Relation::off_first ? "DONE" : "CHANGE", rel_mode == Relation::off_first);
+                label("Swaps with  " + count(Relation::swaps_with), 0, 5);
+                box("rel_swaps", rel_mode == Relation::swaps_with ? "DONE" : "CHANGE", rel_mode == Relation::swaps_with);
+                label("Bolts  " + std::to_string(p.bolts.size()), 200, 5);
+                box("bolts", bolt_mode ? "DONE" : "CHANGE", bolt_mode);
+            }
         }
-        int custom_parts = int(std::count_if(def_.parts.begin(), def_.parts.end(), [](const PartDef& q) { return q.custom; }));
-        std::string piece = selected >= 0 ? "Part " + std::to_string(def_.parts[size_t(selected)].id) + ", piece " +
-                                                def_.parts[size_t(selected)].mesh + "     " : "";
-        f.tiny_black.draw(d, piece + "Car id " + std::to_string(def_.id) + "   " + std::to_string(def_.parts.size()) + " parts (" +
-                                 std::to_string(custom_parts) + " aftermarket)" + (dirty_ ? "   not saved" : ""),
-                          float(x), row(6) + 4);
+        std::string line;
+        if (addons()) {  // the stock car as the game will have it: what job lengths go by
+            const CarDef live = live_def();
+            int stock = 0, bolts = 0;
+            for (const auto& q : live.parts)
+                if (!q.custom) { ++stock; bolts += int(q.bolts.size()); }
+            line = (selected >= 0 ? "Part " + std::to_string(def_.parts[size_t(selected)].id) + "   " : std::string()) + "Stock car " +
+                   std::to_string(stock) + " parts, " + std::to_string(bolts) + " bolts   skill " + std::to_string(def_.min_skill) +
+                   (dirty_ ? "   not saved" : "");
+        } else {
+            int custom_parts = int(std::count_if(def_.parts.begin(), def_.parts.end(), [](const PartDef& q) { return q.custom; }));
+            std::string piece = selected >= 0 ? "Part " + std::to_string(def_.parts[size_t(selected)].id) + ", piece " +
+                                                    def_.parts[size_t(selected)].mesh + "     " : "";
+            line = piece + "Car id " + std::to_string(def_.id) + "   " + std::to_string(def_.parts.size()) + " parts (" +
+                   std::to_string(custom_parts) + " aftermarket)" + (dirty_ ? "   not saved" : "");
+        }
+        f.tiny_black.draw(d, f.tiny_black.fit(line, in.w - 12), float(x), row(6) + 4);
     }
     if (!status.empty()) f.tiny_black.draw(d, f.tiny_black.fit(status, 170), 12, 452);
 

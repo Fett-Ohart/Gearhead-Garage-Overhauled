@@ -32,6 +32,7 @@
 #include "decals.h"
 #include "dialog.h"
 #include "editor.h"
+#include "kit_overlay.h"
 #include "import.h"
 #include "modeler.h"
 
@@ -260,6 +261,7 @@ int main(int argc, char** argv) {
     gh::set_remodel_pack(settings.updated() ? &custom_pack : nullptr);
     gh::set_enhanced_3d(settings.updated());
     gh::set_parts_kit(settings.updated());  // Enhanced parts kit (pack parts/cars/<car>/), Original hides it
+    gh::set_overlay_pack(&custom_pack);     // the player's add-on overlays (<userdata>/custom/parts/cars/<car>/), with the kit
     auto pack_for = [&](const std::string& folder) -> const gh::AssetPack& {
         return !pack.exists("cars/" + folder + "/" + folder + ".gltf") &&
                custom_pack.exists("cars/" + folder + "/" + folder + ".gltf") ? custom_pack : pack;
@@ -874,25 +876,41 @@ int main(int argc, char** argv) {
         for (int k = 1; k <= steps; ++k)
             modeler_drag_step({from.x + (p.x - from.x) * float(k) / float(steps), from.y + (p.y - from.y) * float(k) / float(steps)});
     };
+    std::string editor_geo_key;  // add-on parts moved / copied: the shown model is rebuilt when this changes
+    auto editor_stock_hidden = [&]() {  // the stock car as the game will have it; add-ons taken out stay hidden
+        const gh::CarDef live = editor.live_def();
+        gh::Auto stock(live);
+        stock.fill_stock();
+        editor_hidden_stock = stock.hidden_nodes();
+        for (int i = 0; i < int(editor.def().parts.size()); ++i)
+            if (editor.is_removed(i)) editor_hidden_stock.push_back(editor.def().parts[size_t(i)].mesh);
+    };
     auto editor_load = [&](const gh::EditorCar& ec) {
         const gh::AssetPack& from = ec.custom ? custom_pack : pack;
+        const std::string rel = "cars/" + ec.folder + "/" + ec.folder + ".gltf";
         std::string err;
         gh::Model m;
-        if (!editor.open(from, ec, err) ||
-            !gh::load_model(from, "cars/" + ec.folder + "/" + ec.folder + ".gltf", m, err, draw.upscaled())) {
+        bool ok = editor.open(from, ec, err);
+        if (ok && editor.addons()) {  // the overlay with its taken-out parts' meshes kept, to show and restore
+            gh::set_overlay_pack(nullptr);
+            ok = gh::load_model(from, rel, m, err, draw.upscaled());
+            gh::set_overlay_pack(&custom_pack);
+            if (ok) gh::add_overlay_meshes(from, rel, m, draw.upscaled(), true);
+        } else if (ok) {
+            ok = gh::load_model(from, rel, m, err, draw.upscaled());
+        }
+        if (!ok) {
             editor.status = "Can't open " + ec.name + ": " + err;
             SDL_Log("editor: %s", editor.status.c_str());
             return false;
         }
-        car = std::move(m);
+        editor.set_base_model(m);
+        editor.build_model(car);
+        editor_geo_key = editor.geometry_key();
         car_gpu = r3d.ok() ? r3d.upload(car) : nullptr;
         car_state.reset();
         car_hidden.clear();
-        {
-            gh::Auto stock(editor.def());
-            stock.fill_stock();
-            editor_hidden_stock = stock.hidden_nodes();
-        }
+        editor_stock_hidden();
         editor_refresh_hidden();
         place_car();
         SDL_Log("editor: opened %s (%s, %zu parts)", ec.name.c_str(), ec.folder.c_str(), editor.def().parts.size());
@@ -2434,6 +2452,36 @@ int main(int argc, char** argv) {
             editor.picker_import = true;
             editor.picker_scroll = 0;
             editor.picker_open = true;
+        } else if (action == "editor_save_own" && editor.addons()) {  // an official car: the add-on overlay
+            std::string err;
+            if (editor.save_addons(custom_root, car, err)) {
+                custom_pack.open(custom_root);
+                if (!official_stats) official_stats = gh::official_stats(pack);
+                const std::string report = gh::job_length_report(editor.live_def(), *official_stats);
+                const int sel = editor.selected;
+                gh::EditorCar again = editor.car();
+                editor_load(again);  // the saved overlay is the new starting point
+                editor.select(sel);
+                editor_refresh_hidden();
+                editor.status = "Saved the add-on parts of " + editor.def().name + ".";
+                dlg = gh::Dialog::message(gh::Dialog::Style::game, "Add-ons Saved",
+                                          "The add-on parts of " + editor.def().name + " are saved. " + report);
+                SDL_Log("editor: add-ons of %s saved: %s", editor.car().folder.c_str(), report.c_str());
+            } else {
+                editor.status = "Couldn't save: " + err;
+            }
+            SDL_Log("editor: %s", editor.status.c_str());
+        } else if (action == "editorresetaddons_go") {
+            std::string err;
+            if (gh::reset_overlay(custom_root, editor.car().folder, err) && gh::write_custom_index(custom_root, err)) {
+                custom_pack.open(custom_root);
+                gh::EditorCar again = editor.car();
+                editor_load(again);
+                editor.status = "Add-on parts of " + editor.def().name + " are back as shipped.";
+            } else {
+                editor.status = "Couldn't reset: " + err;
+            }
+            SDL_Log("editor: %s", editor.status.c_str());
         } else if (action == "editor_save_own") {
             std::string err;
             if (editor.save(custom_root, err)) {
@@ -2580,7 +2628,8 @@ int main(int argc, char** argv) {
         if (purpose == "jobexit" && button == "yes") act("jobexit_go");
         if ((purpose == "editorleave" || purpose.rfind("editoropen:", 0) == 0 ||
              purpose.rfind("editorimport:", 0) == 0 || purpose == "editortomodeler" || purpose == "modelerleave" ||
-             purpose == "modelernew" || purpose.rfind("modelopen:", 0) == 0) && button == "yes") act(purpose + "_go");
+             purpose == "modelernew" || purpose.rfind("modelopen:", 0) == 0 || purpose == "editorresetaddons") && button == "yes")
+            act(purpose + "_go");
         int slot = signin.answer(dlg, button);
         signin.update_buttons(ui);
         if (slot >= 0) { in_sandbox = false; pending_signin = slot; }  // after one frame of the loading screen
@@ -2970,7 +3019,15 @@ int main(int argc, char** argv) {
         if (ui.current_name() == "editor") {
             std::string a = ui.mouse_up(p.x, p.y);
             if (!a.empty()) { editor.commit_typing(); act(a); return; }
-            if (editor.click(p.x, p.y)) return;
+            if (editor.click(p.x, p.y)) {
+                if (editor.pending == "reset_addons")
+                    dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Reset Add-ons",
+                                              "Put every add-on part of " + editor.def().name +
+                                                  " back as shipped? Your changes to them are lost.", "editorresetaddons");
+                editor.pending.clear();
+                editor_refresh_hidden();  // a part may have been taken out, restored or copied
+                return;
+            }
             editor.commit_typing();
             using Rel = gh::CarEditor::Relation;
             if (int r = editor.row_at(p.x, p.y); r >= 0) {
@@ -2980,9 +3037,15 @@ int main(int argc, char** argv) {
                 return;
             }
             if (in_view3d(p) && editor.bolt_mode && editor.selected >= 0) {  // add a bolt on the part, or take one off
-                if (int b = editor_bolt_at(p); b >= 0) {
-                    editor.remove_bolt(editor.selected, b);
-                    sounds.play("sound/Sound16/ratchet/ratchet24.wav");
+                if (int b = editor_bolt_at(p); b >= 0) {  // pick a bolt up (to move it); the held one again takes it off
+                    if (b == editor.held_bolt) {
+                        editor.remove_bolt(editor.selected, b);
+                        sounds.play("sound/Sound16/ratchet/ratchet24.wav");
+                    } else {
+                        editor.held_bolt = b;
+                        editor.status = "Bolt picked up: click the part to put it there, click it again to take it off.";
+                        sounds.play(ui.click_sound());
+                    }
                     return;
                 }
                 const SDL_Rect& v = ui.current().view3d;
@@ -2991,7 +3054,10 @@ int main(int argc, char** argv) {
                 gh::Vec3 at;
                 int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny,
                                         [&](const gh::DrawPart& dp) { return dp.node == mesh; }, nullptr, &at);
-                if (hit >= 0 && editor.add_bolt(editor.selected, {at.x, at.y, at.z}))
+                if (hit >= 0 && editor.held_bolt >= 0) {
+                    editor.move_bolt(editor.selected, editor.held_bolt, {at.x, at.y, at.z});
+                    sounds.play("sound/Sound16/ratchet/ratchet23.wav");
+                } else if (hit >= 0 && editor.add_bolt(editor.selected, {at.x, at.y, at.z}))
                     sounds.play("sound/Sound16/ratchet/ratchet23.wav");
                 else
                     sounds.play("sound/Sound16/air/air7.wav");
@@ -3535,7 +3601,7 @@ int main(int argc, char** argv) {
         if (ui.current_name() != "catalog" && (find_typing || !catalog.find.empty())) { find_typing = false; catalog.find.clear(); }
         if (ui.current_name() == "modeler" && modeler_built != modeler.version()) modeler_build(false);
         if (ui.current_name() == "editor") {  // the editor's SAVE button, and the 3D view after a change
-            if (gh::Button* b = ui.find("editor_save_own")) b->disabled = !(editor.editable() && editor.dirty());
+            if (gh::Button* b = ui.find("editor_save_own")) b->disabled = !((editor.editable() || editor.addons()) && editor.dirty());
             static int seen_selected = -2;
             if (editor.selected != seen_selected) {  // turn towards the chosen part, or back to the whole car
                 seen_selected = editor.selected;
@@ -3554,9 +3620,12 @@ int main(int argc, char** argv) {
             static unsigned seen_version = 0;
             if (editor.version() != seen_version) {
                 seen_version = editor.version();
-                gh::Auto stock(editor.def());
-                stock.fill_stock();
-                editor_hidden_stock = stock.hidden_nodes();
+                if (editor.geometry_key() != editor_geo_key) {  // an add-on part moved, turned, sized or copied
+                    editor_geo_key = editor.geometry_key();
+                    editor.build_model(car);
+                    car_gpu = r3d.ok() ? r3d.upload(car) : nullptr;
+                }
+                editor_stock_hidden();
                 editor_refresh_hidden();
             }
         }
@@ -3709,6 +3778,25 @@ int main(int argc, char** argv) {
                     if (!menu.open() && ui.current_name() == "editor") {  // typing into a box, Ctrl+Z, Esc leaves a list mode
                         if (editor.typing()) { editor.key(ev.key.key); break; }
                         if (ev.key.key == SDLK_Z && (ev.key.mod & SDL_KMOD_CTRL)) { editor.undo(); break; }
+                        if (editor.bolt_mode && editor.held_bolt >= 0 && (ev.key.key == SDLK_DELETE || ev.key.key == SDLK_ESCAPE)) {
+                            if (ev.key.key == SDLK_DELETE) editor.remove_bolt(editor.selected, editor.held_bolt);
+                            editor.held_bolt = -1;
+                            break;
+                        }
+                        if (editor.place_mode && editor.selected >= 0) {  // arrows move the add-on part, like the model creator
+                            const float st = (ev.key.mod & SDL_KMOD_SHIFT) ? 1.0f : 5.0f;
+                            const SDL_Keycode k = ev.key.key;
+                            int axis = -1;
+                            float amount = 0;
+                            if (k == SDLK_LEFT) { axis = 0; amount = -st; }
+                            else if (k == SDLK_RIGHT) { axis = 0; amount = st; }
+                            else if (k == SDLK_UP) { axis = 2; amount = -st; }
+                            else if (k == SDLK_DOWN) { axis = 2; amount = st; }
+                            else if (k == SDLK_PAGEUP) { axis = 1; amount = st; }
+                            else if (k == SDLK_PAGEDOWN) { axis = 1; amount = -st; }
+                            if (axis >= 0) { editor.nudge(editor.selected, 0, axis, amount); break; }
+                            if (k == SDLK_ESCAPE) { editor.place_mode = false; break; }
+                        }
                         if (ev.key.key == SDLK_ESCAPE && (editor.picker_open || editor.rel_mode != gh::CarEditor::Relation::none)) {
                             editor.picker_open = false;
                             editor.rel_mode = gh::CarEditor::Relation::none;
@@ -4036,9 +4124,14 @@ int main(int argc, char** argv) {
         }
         if (ui.current_name() == "editor") {  // its page around the 3D view, then its buttons again on top
             if (!car_gpu) draw.fill_rect({float(v3.x), float(v3.y), float(v3.w), float(v3.h)}, {77, 74, 77, 255});
-            for (const auto& s : editor_bolts()) {  // the chosen part's bolts, drawn like the Air Ratchet's
-                draw.fill_rect({s.x - 3, s.y - 3, 6, 6}, {120, 120, 120, 255});
-                draw.fill_rect({s.x - 2, s.y - 2, 4, 4}, {255, 255, 255, 255});
+            {
+                const auto spots = editor_bolts();
+                for (size_t k = 0; k < spots.size(); ++k) {  // the chosen part's bolts, drawn like the Air Ratchet's
+                    const SDL_FPoint s = spots[k];
+                    const bool held = editor.bolt_mode && int(k) == editor.held_bolt;  // picked up to move: orange
+                    draw.fill_rect({s.x - 3, s.y - 3, 6, 6}, held ? SDL_Color{200, 90, 0, 255} : SDL_Color{120, 120, 120, 255});
+                    draw.fill_rect({s.x - 2, s.y - 2, 4, 4}, held ? SDL_Color{255, 160, 40, 255} : SDL_Color{255, 255, 255, 255});
+                }
             }
             if (editor.bolt_mode && in_view3d(mouse))
                 if (int b = editor_bolt_at(mouse); b >= 0) {
