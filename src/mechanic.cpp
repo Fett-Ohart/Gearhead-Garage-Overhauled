@@ -418,6 +418,7 @@ void Roster::remove(int slot) {
     if (slot < 0 || slot >= Mechanic::kMaxSlots) return;
     std::error_code ec;
     std::filesystem::remove(file(slot), ec);
+    std::filesystem::remove_all(dir_ / "saves" / std::to_string(slot), ec);  // its autosaves and save slots (saves.h)
     slots_[size_t(slot)].reset();
 }
 

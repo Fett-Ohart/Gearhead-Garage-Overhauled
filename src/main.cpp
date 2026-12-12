@@ -42,6 +42,7 @@
 #include "font.h"
 #include "gamemenu.h"
 #include "keys.h"
+#include "saves.h"
 #include "paint.h"
 #include "painttex.h"
 #include "pick.h"
@@ -365,6 +366,7 @@ int main(int argc, char** argv) {
         return random_job ? &*random_job : job_offer ? &*job_offer : nullptr;
     };
     gh::Roster roster(gh::u8path(userdir.empty() ? "." : userdir) / "mechanics");
+    const std::string mech_dir = gh::u8str(gh::u8path(userdir.empty() ? "." : userdir) / "mechanics");
     roster.load();
     gh::SignIn signin(roster);
     signin.update_buttons(ui);
@@ -1295,6 +1297,7 @@ int main(int argc, char** argv) {
         m->random_job = nullptr;
         random_job.reset();  // j is no longer used from here
         save_mech_raw();
+        if (settings.updated() && !gh::autosave(mech_dir, m->slot, gh::save_time_now())) SDL_Log("autosave failed");
         job_car_leaving = true;  // the car stays in view until the boxes are closed
         check_skill();
     };
@@ -2338,6 +2341,26 @@ int main(int argc, char** argv) {
         if (r == "resume" || r == "back") { sounds.play(menu.open() ? ui.click_sound() : "sound/Sound16/dialog/dialog9.wav"); return; }
         if (r == "settings") { menu_sizes(); sounds.play(ui.click_sound()); return; }
         if (r == "changes" || r == "scroll") { sounds.play(ui.click_sound()); return; }
+        if ((r.rfind("save:", 0) == 0 || r.rfind("load:", 0) == 0) && mech()) {  // the Saves page
+            const int row = mech()->slot;
+            const std::string id = r.substr(5);
+            if (r[0] == 's') {
+                save_mech();
+                if (!gh::save_copy(mech_dir, row, id, gh::save_time_now())) SDL_Log("save to %s failed", id.c_str());
+                menu.set_saves(gh::list_saves(mech_dir, row));
+                sounds.play("sound/Sound16/klunk/klunk13.wav");
+                return;
+            }
+            if (shop.ratchet_on() && car_state) { shop.cancel_ratchet(*car_state); ratchet_done(); }
+            if (!gh::load_copy(mech_dir, row, id)) { SDL_Log("load of %s failed", id.c_str()); return; }
+            menu.close();
+            photo_mode = false;
+            roster.load();
+            sign_in(row);
+            sounds.play("sound/Sound16/dialog/dialog9.wav");
+            SDL_Log("loaded %s", id.c_str());
+            return;
+        }
         if (r == "size") {
             if (!settings.fullscreen) {
                 SDL_SetWindowSize(win, settings.width, settings.height);
@@ -3179,6 +3202,7 @@ int main(int argc, char** argv) {
                             else if (shop.ratchet_on() && car_state) { shop.cancel_ratchet(*car_state); ratchet_done(); save_mech(); }
                             else if (!settings.updated()) running = false;  // the original: Esc quits
                             else {  // the Esc menu: Resume, Settings, Quit
+                                menu.set_saves(settings.updated() && mech() ? gh::list_saves(mech_dir, mech()->slot) : std::vector<gh::SaveInfo>{});
                                 menu.open_menu(menu_look());
                                 sounds.play("sound/Sound16/dialog/dialog8.wav");
                             }

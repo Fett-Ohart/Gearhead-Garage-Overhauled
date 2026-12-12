@@ -8,6 +8,8 @@
 #include <string>
 #include <vector>
 
+#include "saves.h"
+
 namespace gh {
 
 class Draw2D;
@@ -24,7 +26,7 @@ std::vector<SDL_Point> window_sizes(int max_w, int max_h, int cur_w, int cur_h);
 class GameMenu {
 public:
     enum class Look { signin, game };
-    enum class Page { closed, menu, settings, changes, keys };
+    enum class Page { closed, menu, settings, changes, keys, saves };
     struct Spot {
         std::string id;  // menu: resume, settings, quit; settings: <row>- / <row>+ / ok
         SDL_FRect rect{};
@@ -37,7 +39,10 @@ public:
     Page page() const { return page_; }
     Look look() const { return look_; }
     void set_window_sizes(std::vector<SDL_Point> s) { sizes_ = std::move(s); }
+    // Saves page (Esc menu, a mechanic signed in, Enhanced): the copies to show. Empty = no Saves button.
+    void set_saves(std::vector<SaveInfo> s) { saves_ = std::move(s); }
 
+    // Saves page results: "save:<id>", "load:<id>" (the caller does it, then calls set_saves again).
     // Input in 640x480 coordinates. Each returns what happened: "" nothing; "resume", "quit"; "settings"
     // (panel opened), "back" (panel closed); or the setting that changed: size, screen, scale, vsync,
     // sound, music, art. Settings are changed in s; the caller applies and saves them.
@@ -63,6 +68,8 @@ private:
     int cursor_ = 0;          // row the arrow keys change
     int pick_ = 0, scroll_ = 0;  // Changes and Keys lists: the chosen line and the first one shown
     bool waiting_key_ = false;   // Keys page: the next key pressed goes on the chosen line
+    std::vector<SaveInfo> saves_;
+    std::string confirm_;        // Saves page: the button asking "Sure?" (a load, or a save over a used slot)
     std::string pressed_;     // spot the mouse went down on
     std::vector<SDL_Point> sizes_;
 };

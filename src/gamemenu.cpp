@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstdio>
 
 #include "changes.h"
 #include "draw2d.h"
@@ -52,8 +53,12 @@ std::string cap(std::string s) {
     return s;
 }
 
-const char* kMenuLabels[] = {"Resume", "Settings", "Quit"};
-const char* kMenuIds[] = {"resume", "settings", "quit"};
+const char* kMenuLabels[] = {"Resume", "Settings", "Saves", "Quit"};
+const char* kMenuIds[] = {"resume", "settings", "saves", "quit"};
+constexpr float kSaveRow = 36;
+std::string save_label(const std::string& id) {
+    return (id.rfind("auto", 0) == 0 ? "Autosave " : "Slot ") + id.substr(4);
+}
 
 }  // namespace
 
@@ -111,7 +116,9 @@ void GameMenu::open_settings(Look l) {
 }
 
 SDL_FRect GameMenu::frame() const {
-    SDL_FPoint sz = page_ == Page::settings || page_ == Page::changes || page_ == Page::keys ? SDL_FPoint{kPanelW, kPanelH} : frame_art(look_).size;
+    SDL_FPoint sz = page_ == Page::settings || page_ == Page::changes || page_ == Page::keys || page_ == Page::saves
+                        ? SDL_FPoint{kPanelW, kPanelH} : frame_art(look_).size;
+    if (page_ == Page::menu && !saves_.empty()) sz.y += look_ == Look::signin ? 36 : 38;  // room for Saves
     return {float(int((640 - sz.x) / 2)), float(int((480 - sz.y) / 2)), sz.x, sz.y};
 }
 
@@ -122,10 +129,19 @@ std::vector<GameMenu::Spot> GameMenu::spots() const {
         const bool si = look_ == Look::signin;
         float bw = si ? 140 : 108, bh = si ? 26 : 30, gap = si ? 10 : 8;
         float y = f.y + (si ? 46 : 42);
-        for (int i = 0; i < 3; ++i) {
+        for (int i = 0; i < 4; ++i) {
+            if (i == 2 && saves_.empty()) continue;
             out.push_back({kMenuIds[i], {std::round(f.x + (f.w - bw) / 2), y, bw, bh}});
             y += bh + gap;
         }
+    } else if (page_ == Page::saves) {
+        for (size_t i = 0; i < saves_.size(); ++i) {
+            const float y = f.y + 44 + float(i) * kSaveRow + (i >= size_t(kAutoSaves) ? 10 : 0);
+            if (saves_[i].exists) out.push_back({"load:" + saves_[i].id, {f.x + f.w - 112, y + 6, 44, 22}});
+            if (saves_[i].id.rfind("slot", 0) == 0) out.push_back({"save:" + saves_[i].id, {f.x + f.w - 62, y + 6, 44, 22}});
+        }
+        SDL_FPoint b = look_ == Look::signin ? SDL_FPoint{90, 26} : SDL_FPoint{108, 30};
+        out.push_back({"ok", {std::round(f.x + (f.w - b.x) / 2), f.y + f.h - b.y - 10, b.x, b.y}});
     } else if (page_ == Page::changes) {
         const int n = int(changes().size());
         for (int i = 0; i < kListRows && scroll_ + i < n; ++i)
@@ -233,8 +249,19 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
 }
 
 std::string GameMenu::choose(const std::string& id, Settings& s) {
+    if (page_ == Page::saves) {
+        if (id == "ok") { page_ = Page::menu; confirm_.clear(); return "back"; }
+        const bool load = id.rfind("load:", 0) == 0;
+        const std::string sid = id.substr(5);
+        bool used = false;
+        for (const auto& sv : saves_) if (sv.id == sid) used = sv.exists;
+        if ((load || used) && confirm_ != id) { confirm_ = id; return "scroll"; }  // ask once: "Sure?"
+        confirm_.clear();
+        return id;
+    }
     if (page_ == Page::menu) {
         if (id == "resume") { close(); return "resume"; }
+        if (id == "saves" && !saves_.empty()) { page_ = Page::saves; confirm_.clear(); return "changes"; }
         if (id == "quit") { close(); return "quit"; }
         if (id == "settings") {
             page_ = Page::settings;
@@ -301,6 +328,10 @@ std::string GameMenu::mouse_up(float x, float y, Settings& s) {
 
 std::string GameMenu::key(SDL_Keycode k, Settings& s) {
     if (!open()) return {};
+    if (page_ == Page::saves) {
+        if (k == SDLK_ESCAPE || k == SDLK_RETURN || k == SDLK_KP_ENTER) return choose("ok", s);
+        return {};
+    }
     if (page_ == Page::keys) {
         const int n = int(key_actions().size());
         if (waiting_key_) {  // Esc cancels; keys the game keeps for itself are refused
@@ -368,11 +399,13 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
     const bool si = look_ == Look::signin;
     const FrameArt fa = frame_art(look_);
     const SDL_FRect f = frame();
-    if (page_ == Page::settings || page_ == Page::changes || page_ == Page::keys) draw_frame9(d, fa.rel, fa.size, fa.inset, f);
+    if (page_ == Page::settings || page_ == Page::changes || page_ == Page::keys || page_ == Page::saves ||
+        (page_ == Page::menu && !saves_.empty()))
+        draw_frame9(d, fa.rel, fa.size, fa.inset, f);
     else d.draw(fa.rel, f.x, f.y);
     const BitmapFont& title_font = si ? fonts.signin : fonts.dialog_title;
     const BitmapFont& body = si ? fonts.signin : fonts.dialog;
-    const std::string title = page_ == Page::menu ? "Menu" : page_ == Page::changes ? "Changes" : page_ == Page::keys ? "Keys" : "Settings";
+    const std::string title = page_ == Page::menu ? "Menu" : page_ == Page::changes ? "Changes" : page_ == Page::keys ? "Keys" : page_ == Page::saves ? "Saves" : "Settings";
     title_font.draw(d, title, si ? f.x + 26 : f.x + 42, si ? f.y + 7 : f.y + 9);
 
     // A plain button: the sign-in screen's framed plate, or a dialog button with its word painted over.
@@ -407,7 +440,9 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
                        std::round(sp[i].rect.x + (sp[i].rect.w - 94) / 2), sp[i].rect.y + 3);
                 continue;
             }
-            button(sp[i], kMenuLabels[i]);
+            int li = 0;
+            for (int k = 0; k < 4; ++k) if (sp[i].id == kMenuIds[k]) li = k;
+            button(sp[i], kMenuLabels[li]);
         }
         return;
     }
@@ -430,6 +465,37 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
     };
     const std::string ok_art = std::string(si ? kSignInDir : kDialogDir) + (pressed_ == "ok" ? "okdn.png" : "okup.png");
 
+    if (page_ == Page::saves) {
+        const auto sp = spots();
+        auto small = [&](const Spot& b, const std::string& label) {  // a small framed plate
+            const bool down = pressed_ == b.id;
+            d.frame_rect(b.rect, ink);
+            if (down) d.fill_rect({b.rect.x + 1, b.rect.y + 1, b.rect.w - 2, b.rect.h - 2}, mark);
+            body.draw(d, label, std::round(b.rect.x + (b.rect.w - float(body.width(label))) / 2),
+                      std::round(b.rect.y + (b.rect.h - float(body.height())) / 2));
+        };
+        for (size_t i = 0; i < saves_.size(); ++i) {
+            const SaveInfo& sv = saves_[i];
+            const float y = f.y + 44 + float(i) * kSaveRow + (i >= size_t(kAutoSaves) ? 10 : 0);
+            if (i == size_t(kAutoSaves)) d.fill_rect({f.x + 18, y - 6, f.w - 36, 1}, ink);
+            body.draw(d, save_label(sv.id), f.x + 22, y + 2);
+            if (sv.exists) {
+                char cash[32];
+                std::snprintf(cash, sizeof cash, "$%d", int(std::lround(sv.cash)));
+                body.draw(d, body.fit(sv.when.empty() ? "Saved" : sv.when, 120), f.x + 126, y + 2);
+                body.draw(d, cash, f.x + 126, y + 3 + float(body.height()));
+            } else {
+                body.draw(d, "Empty", f.x + 126, y + 2);
+            }
+            for (const auto& b : sp) {
+                if (b.id == "load:" + sv.id) small(b, confirm_ == b.id ? "Sure" : "Load");
+                if (b.id == "save:" + sv.id) small(b, confirm_ == b.id ? "Sure" : "Save");
+            }
+        }
+        const Spot ok = sp.back();
+        d.draw(ok_art, ok.rect.x, ok.rect.y);
+        return;
+    }
     if (page_ == Page::keys) {
         const auto& list = key_actions();
         const int n = int(list.size());

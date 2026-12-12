@@ -22,6 +22,7 @@ const std::vector<Change>& changes() {
         {"Catalog bookmarks", "The decal catalog is sorted into sections with bookmarks along the bottom, marks newly unlocked packs NEW and shows how many copies you have. Original: one long list.", true},
         {"Special customers", "From Handy up, a rare customer now and then brings a one of a kind job, each only once, and leaves something for good: a sticker pack in the Catalog or the Pearl paint finish. Original: no such customers.", true},
         {"Aged cars", "Barn finds and some random customers bring cars in with worn, weathered or rusty paint, reward cars look as tired as their parts, auction cars look as tired as their parts and sell for less until repainted, and some customers want the Rusty rat rod look. Original: every car arrives in clean paint.", true},
+        {"Autosaves and save slots", "The game keeps your last three finished jobs as autosaves, and the Esc menu has a Saves page with three slots of your own to save to and load from. Original: one save that always moves on.", true},
         {"Remember the view", "Each car keeps its last camera angle, zoom and tab, and gets them back when it returns to the workshop. Original: the view starts over every time.", true},
         {"More photos", "The Camera keeps taking photos past 1000 per mechanic. Original: it stops at 1000.", true},
         {"New faces", "Old Hank and Mrs. Pickett have faces of their own in the game style, and a new random customer turns up now and then. Original: the original 29 customer faces only.", true},
