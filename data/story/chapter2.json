@@ -526,6 +526,252 @@
     "bonus": 1000,
     "car": true
    }
+  },
+  {
+   "id": 117,
+   "car": "F350",
+   "face": "cowboy",
+   "difficulty": "Medium",
+   "fee": 1900,
+   "tabs": [
+    "body"
+   ],
+   "request": "Snow's coming. Need the Plow Set and a Service Light. That's all.",
+   "hints": [
+    "The Plow Set and the Service Light are in the BODY pages of the catalog.",
+    "Drag them from the PartsBin onto the truck."
+   ],
+   "thanks": "Good.",
+   "fit": [
+    "Plow Set",
+    "Service Light"
+   ]
+  },
+  {
+   "id": 118,
+   "car": "F350",
+   "face": "cowboy",
+   "difficulty": "Medium",
+   "fee": 900,
+   "budget": 500,
+   "tabs": [
+    "engine"
+   ],
+   "request": "Harvest. Truck won't start. Can't pay much. $500.",
+   "hints": [
+    "The Starter Motor's gone. Buy one.",
+    "REPAIR the Alternator and the Carb. Don't buy new, it'll go over $500."
+   ],
+   "thanks": "Runs. Obliged.",
+   "start": [
+    {
+     "part": "Starter Motor",
+     "cond": -1
+    },
+    {
+     "part": "Alternator",
+     "cond": 0
+    },
+    {
+     "part": "Carb",
+     "cond": 1
+    }
+   ]
+  },
+  {
+   "id": 119,
+   "car": "F350",
+   "face": "cowboy",
+   "difficulty": "Medium",
+   "fee": 700,
+   "paint": 6,
+   "request": "Brick Red. Same as the barn. Payload's rusted out too. And the Top.",
+   "hints": [
+    "REPAIR the Payload and the Top.",
+    "Spray the whole truck Brick Red with Body Paint and the big brush."
+   ],
+   "thanks": "Matches the barn. Good work.",
+   "start": [
+    {
+     "part": "Payload",
+     "cond": 0
+    },
+    {
+     "part": "Top",
+     "cond": 1
+    }
+   ]
+  },
+  {
+   "id": 120,
+   "car": "F350",
+   "face": "cowboy",
+   "difficulty": "Expert",
+   "fee": 8000,
+   "request": "County fair truck pull. My grandson says monster. Fine. Monster.",
+   "hints": [
+    "The Monster Struts go on in place of the Axles, then the Monster Axles on top.",
+    "Then the Monster Drive Train, all four Monster Wheels and all four Monster Shocks.",
+    "Take the regular wheels, shocks and drive train off first."
+   ],
+   "thanks": "Won the pull. Grandson's happy. Here. You earned it.",
+   "fit": [
+    "Monster Struts",
+    "Monster Axles",
+    "Monster Drive Train",
+    "F L Monster Wheel",
+    "F R Monster Wheel",
+    "B L Monster Wheel",
+    "B R Monster Wheel",
+    "F L Monster Shock",
+    "F R Monster Shock",
+    "B L Monster Shock",
+    "B R Monster Shock"
+   ],
+   "reward": {
+    "title": "Hank's Pick",
+    "bonus": 1500,
+    "car": true
+   }
+  },
+  {
+   "id": 121,
+   "car": "tbird",
+   "faces": [
+    "jobs/tbird/img000.png",
+    "jobs/tbird/img001.png"
+   ],
+   "difficulty": "Hard",
+   "fee": 2000,
+   "tabs": [
+    "engine"
+   ],
+   "request": "Found my first car in a barn. The same '64 Thunderbird I had in high school! She's a wreck. Let's start with the heart. Make that engine purr like it's 1964.",
+   "hints": [
+    "Every engine part is worn. REPAIR them all to GREEN.",
+    "The Carb and the Distributor are missing. Buy new ones."
+   ],
+   "thanks": "Listen to her purr. Just like 1964. Next time, the body.",
+   "start": [
+    {
+     "region": "engine",
+     "cond": 1
+    },
+    {
+     "part": "Carb",
+     "cond": -1
+    },
+    {
+     "part": "Distributor",
+     "cond": -1
+    }
+   ]
+  },
+  {
+   "id": 122,
+   "car": "tbird",
+   "faces": [
+    "jobs/tbird/img000.png",
+    "jobs/tbird/img001.png"
+   ],
+   "difficulty": "Hard",
+   "fee": 2500,
+   "budget": 1500,
+   "tabs": [
+    "body"
+   ],
+   "request": "Now the body. Rust everywhere, the Trunk's gone and the roof is somewhere in that barn. I've got $1,500 for this part.",
+   "hints": [
+    "Every body part is worn. REPAIR them all.",
+    "The Trunk and the Cab Roof are missing. Buy new ones, and REPAIR the rest to stay under $1,500."
+   ],
+   "thanks": "She's shining again. Next time, the running gear.",
+   "start": [
+    {
+     "region": "body",
+     "cond": 1
+    },
+    {
+     "part": "Trunk",
+     "cond": -1
+    },
+    {
+     "part": "Cab Roof",
+     "cond": -1
+    }
+   ]
+  },
+  {
+   "id": 123,
+   "car": "tbird",
+   "faces": [
+    "jobs/tbird/img000.png",
+    "jobs/tbird/img001.png"
+   ],
+   "difficulty": "Hard",
+   "fee": 2200,
+   "tabs": [
+    "rgear"
+   ],
+   "request": "She needs to roll right. Wheels, shocks, the works. One muffler fell off on the way over.",
+   "hints": [
+    "Every running gear part is worn. REPAIR them all.",
+    "The Left Muffler and the Right Shock are missing. Buy new ones."
+   ],
+   "thanks": "Smooth as silk. One more visit and she's done.",
+   "start": [
+    {
+     "region": "rgear",
+     "cond": 1
+    },
+    {
+     "part": "Left Muffler",
+     "cond": -1
+    },
+    {
+     "part": "Right Shock",
+     "cond": -1
+    }
+   ]
+  },
+  {
+   "id": 124,
+   "car": "tbird",
+   "faces": [
+    "jobs/tbird/img000.png",
+    "jobs/tbird/img001.png"
+   ],
+   "difficulty": "Expert",
+   "fee": 3500,
+   "paint": 6,
+   "request": "The finish. Brick Red, a Convertible Top, Fender Skirts and those Classic Wheels. Like the day I bought her.",
+   "hints": [
+    "The Cab Roof comes off for the Convertible Top.",
+    "Fit both Fender Skirts and all four Classic Wheels.",
+    "Spray the whole car Brick Red with Body Paint and the big brush."
+   ],
+   "thanks": "It's 1964 again. I don't know what to say. You're a true restorer.",
+   "fit": [
+    "Convertible Top",
+    "Left Fender Skirt",
+    "Right Fender Skirt",
+    "Front Left Wheel Classic",
+    "Front Right Wheel Classic",
+    "Back Left Wheel Classic",
+    "Back Right Wheel Classic"
+   ],
+   "extras": [
+    {
+     "decal": "Phoenix",
+     "part": "Hood",
+     "pay": 60
+    }
+   ],
+   "reward": {
+    "title": "Master Restorer",
+    "bonus": 2000,
+    "car": true
+   }
   }
  ]
 }
