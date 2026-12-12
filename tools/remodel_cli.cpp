@@ -1,13 +1,20 @@
 // Remodel helper (no window): the same steps as Model Creator > OPEN "Official: <car>" and MAKE CAR.
 //   gh_remodel export <assets> <car folder> <model.json>   official car -> Model Creator model file
 //   gh_remodel make <assets> <model.json> <custom root>    model file -> <custom root>/hd/cars/<car>/ (Enhanced model)
+//   gh_remodel car <assets> <model.json> <custom root>     MAKE CAR for a new model (one car per trim) into
+//                                                          <custom root>/cars/, with the job-length check; GH_TRIS=1
+//                                                          also lists the triangles of each part
 // The custom root is <userdata>/custom. Model files can be opened and changed in the Model Creator as usual.
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <string>
 
 #include "assets.h"
 #include "modeler.h"
+#include "editor.h"
+#include <functional>
+#include <map>
 
 int main(int argc, char** argv) {
     if (argc != 5) { std::fprintf(stderr, "usage: gh_remodel export|make <assets> <a> <b>\n"); return 2; }
@@ -30,6 +37,32 @@ int main(int argc, char** argv) {
         size_t tris = 0;
         if (!gh::write_remodel(doc, pack, argv[4], err, &tris)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
         std::printf("wrote remodel of %s: %zu triangles\n", doc.source_car.c_str(), tris);
+        return 0;
+    }
+    if (mode == "car") {
+        std::ifstream in(argv[3]);
+        nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
+        if (j.is_discarded() || !gh::model_from_json(j, doc, err)) { std::fprintf(stderr, "bad model: %s\n", err.c_str()); return 1; }
+        const gh::OfficialStats stats = gh::official_stats(pack);
+        const int trims = int(doc.trims.size());
+        std::vector<std::string> taken;
+        for (int t = trims ? 0 : -1; t < trims; ++t) {
+            const gh::ModelDoc d = gh::doc_for_trim(doc, t);
+            const std::string folder = gh::custom_folder_name(d.name, taken);
+            taken.push_back(folder);
+            std::string report;
+            if (!gh::write_model_car(d, argv[4], folder, 1000 + int(std::hash<std::string>{}(folder) % 8000), err, &stats, &report)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
+            std::printf("%s: %zu triangles, %s\n", folder.c_str(), gh::model_triangles(d), report.c_str());
+            if (std::getenv("GH_TRIS")) {
+                std::map<std::string, size_t> per;
+                for (const auto& p : d.pieces) {
+                    size_t n = 0;
+                    for (const auto& l : gh::piece_triangles(p)) n += l.size() / 3;
+                    per[gh::piece_node(p)] += n;
+                }
+                for (const auto& [k, n] : per) std::printf("  %6zu %s\n", n, k.c_str());
+            }
+        }
         return 0;
     }
     std::fprintf(stderr, "unknown mode %s\n", mode.c_str());

@@ -738,6 +738,58 @@ TEST(modeler_price_and_bolt_suggestions) {
     std::filesystem::remove_all(dir);
 }
 
+TEST(modeler_part_rules) {
+    // rules and rounding steps in the model file survive a round trip
+    gh::ModelDoc doc = gh::starter_model();
+    doc.pieces[0].edge = 3;
+    doc.pieces[0].steps = 1;
+    gh::MPiece scoop = doc.pieces[1];
+    scoop.name = "Hood Scoop";
+    doc.pieces.push_back(scoop);
+    gh::PartRule roof;
+    roof.mutex = 1;
+    roof.bolts = {{0, 10, 0}};
+    roof.has_bolts = true;
+    roof.cost_min = 20; roof.cost_max = 200;
+    roof.remove = {"Body"};
+    gh::PartRule up;
+    up.custom = true;
+    up.mutex = 1;
+    up.has_bolts = true;  // none
+    up.attach = {"Body", "Nothing Like It"};
+    doc.rules["Roof"] = roof;
+    doc.rules["Hood Scoop"] = up;
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(gh::model_to_json(doc), back, err));
+    CHECK(back.pieces[0].steps == 1 && back.rules.size() == 2 && back.rules["Hood Scoop"].custom && back.rules["Roof"].bolts.size() == 1);
+    CHECK(back.rules["Roof"].cost_max == 200 && back.rules["Roof"].remove == std::vector<std::string>{"Body"});
+    // fewer steps, fewer triangles
+    gh::MPiece a = doc.pieces[0];
+    a.steps = 4;
+    CHECK(gh::piece_triangles(doc.pieces[0])[0].size() < gh::piece_triangles(a)[0].size());
+    // MAKE CAR uses them: aftermarket flag, mutex, price, bolts, dependencies by name (unknown names dropped)
+    const auto dir = std::filesystem::temp_directory_path() / "gh_rules";
+    std::filesystem::remove_all(dir);
+    CHECK(gh::write_model_car(back, gh::u8str(dir), "rules", 1005, err));
+    gh::AssetPack made;
+    made.open(gh::u8str(dir));
+    gh::CarDef def;
+    CHECK(gh::load_cardef(made, "rules", def, err));
+    const gh::PartDef *r = nullptr, *h = nullptr, *b = nullptr;
+    for (const auto& p : def.parts) {
+        if (p.name == "Roof") r = &p;
+        if (p.name == "Hood Scoop") h = &p;
+        if (p.name == "Body") b = &p;
+    }
+    CHECK(r && h && b);
+    if (r && h && b) {
+        CHECK(!r->custom && r->mutex == 1 && r->cost_min == 20 && r->bolts.size() == 1 && r->remove_dep == std::vector<int>{b->id});
+        CHECK(h->custom && h->mutex == 1 && h->bolts.empty() && h->attach_dep == std::vector<int>{b->id});
+    }
+    std::filesystem::remove_all(dir);
+}
+
 TEST(modeler_trims) {
     gh::ModelCreator mc;
     mc.reset(gh::starter_model());
