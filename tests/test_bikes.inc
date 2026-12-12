@@ -433,3 +433,49 @@ TEST(chapter_three_two_wheels) {
     auto back = gh::Mechanic::from_json(m.to_json());
     CHECK(back && back->chapter3_opened);
 }
+
+// The 8 bike badges: after badge 50 (Legend still means 1-50), each earned the way its goal says.
+TEST(bike_badges) {
+    const auto& list = gh::badges();
+    int first = -1;
+    for (size_t i = 0; i < list.size(); ++i) if (std::string(list[i].id) == "first_bike_job") first = int(i);
+    CHECK(first > gh::kLegendNeeds);
+    gh::Mechanic m;
+    gh::BadgeFacts f;
+    gh::award_badges(m, f, "x");
+    CHECK(!gh::badge_earned(m, "first_bike_job") && !gh::badge_earned(m, "two_wheel_legend"));
+    gh::AssetPack p;
+    if (!p.open(assets_dir()) || !p.exists("cars/hd_super_glide/car.json")) return;
+    gh::CarDef def;
+    std::string err;
+    CHECK(gh::load_cardef(p, "hd_super_glide", def, err));
+    gh::Auto bike(def);
+    bike.fill_stock(3);
+    gh::Job j;
+    gh::note_job_paid(m, j, &bike, 60, "hd_super_glide");
+    CHECK(gh::stat(m, "bike_jobs") == 1 && gh::stat(m, "loud_pipes") == 0);
+    for (const auto& pd : def.parts)  // drag pipes on: louder pipes
+        if (pd.name == "Drag Pipes") {
+            std::vector<gh::FittedPart> fit;
+            for (const auto& fp : bike.fitted()) {
+                const gh::PartDef* d = def.part(fp.id);
+                if (d && !(d->mutex & pd.mutex)) fit.push_back(fp);
+            }
+            gh::FittedPart dp;
+            dp.id = pd.id;
+            dp.condition = 3;
+            fit.push_back(dp);
+            bike.set_fitted(fit);
+        }
+    gh::note_job_paid(m, j, &bike, 60, "hd_super_glide");
+    CHECK(gh::stat(m, "loud_pipes") == 1);
+    for (int i = 0; i < 5; ++i) { gh::OwnedCar c; c.car_id = 500 + i; m.cars.push_back(c); }
+    m.set_job_done(208);
+    m.set_job_done(210);
+    for (int i = gh::kChapter3First; i <= gh::kChapter3Last; ++i) m.set_job_done(i);
+    m.stats["kick_start"] = 1;
+    gh::award_badges(m, f, "x");
+    for (const char* id : {"first_bike_job", "loud_pipes", "two_wheel_collector", "track_day", "kick_start", "sidecar_sweethearts",
+                           "two_wheel_legend", "bare_frame_bike"})
+        CHECK(gh::badge_earned(m, id));
+}

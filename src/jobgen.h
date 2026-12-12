@@ -55,7 +55,9 @@ struct JobTuning {
     bool new_customers = false;  // the rebuild's added customers (comments_extra.txt) may turn up
 };
 constexpr float kMinFee = 25;
-constexpr float kBikeLabour = 1.5f;  // bike job fees (Enhanced pay): see make_random_job
+// Bike job fees (Enhanced pay) times this, by skill: a bike has cheaper parts but about twice the bolts per part, and
+// the top skill's cars (Indycar, big jobs) pay much more. Pace sim: bikes near cars in pay per bolt at every level.
+float bike_labour(int skill);  // 1.9, 1.9, 1.9, 2.0, 2.8
 float pay_factor(int skill);    // 1, 1.2, 1.4, 1.6, 1.8
 float big_job_chance(int skill);  // 0, 0.1, 0.2, 0.3, 0.4
 // The tidy-up of a customer's words: odd wording from comments.txt, doubled spaces, a capital after "says".

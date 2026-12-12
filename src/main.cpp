@@ -2604,6 +2604,11 @@ int main(int argc, char** argv) {
                                      : r == gh::EngineStart::false_start ? "sound/Sound16/engine/false1.wav"
                                                                          : "sound/Sound16/engine/false2.wav");
             engine_until = r == gh::EngineStart::runs ? SDL_GetTicks() + Uint64(std::max(secs, 1.5f) * 1000) : 0;
+            if (r == gh::EngineStart::runs && settings.updated() && car_state->def().kind == gh::VehicleKind::bike) {  // Kick Start badge
+                bool starter = false;
+                for (const auto& p : car_state->def().parts) starter |= p.name == "Starter Motor";
+                if (gh::Mechanic* km = mech(); km && !starter) km->stats["kick_start"] = 1;
+            }
             SDL_Log("start engine: %s%s%s", r == gh::EngineStart::runs ? "runs" : r == gh::EngineStart::false_start ? "won't catch" : "no starter",
                     own.empty() ? "" : ", ", own.c_str());
         } else if (action == "get_a_job") {

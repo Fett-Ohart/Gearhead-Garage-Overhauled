@@ -5,7 +5,7 @@
 
 TEST(achievements_list_and_awards) {
     const auto& list = gh::badges();
-    CHECK(list.size() == 56 && std::string(list.back().id) == "legend" && list.back().secret);
+    CHECK(list.size() == 64 && std::string(list.back().id) == "legend" && list.back().secret);
     int secret = 0;
     std::set<std::string> ids;
     for (const auto& b : list) {
@@ -13,7 +13,7 @@ TEST(achievements_list_and_awards) {
         ids.insert(b.id);
         CHECK(std::string(b.name).find('\'') == std::string::npos);  // the fonts have no apostrophe
     }
-    CHECK(secret == 6 && ids.size() == 56);  // 5 secret badges plus Legend
+    CHECK(secret == 7 && ids.size() == 64);  // 6 secret badges plus Legend (8 bike badges after the first 56)
     gh::Mechanic m;
     gh::BadgeFacts f;
     CHECK(gh::award_badges(m, f, "Dec 12 2026").empty());  // a new mechanic has earned nothing
@@ -105,7 +105,7 @@ TEST(achievements_legend_needs_everything) {
     CHECK(!gh::badge_earned(m, "legend"));  // no junk car restored
     m.stats["junk_restored"] = 1;
     auto got = gh::award_badges(m, f, "d");
-    CHECK(gh::badge_earned(m, "legend") && !got.empty() && got.back() == 55);
+    CHECK(gh::badge_earned(m, "legend") && !got.empty() && got.back() == int(gh::badges().size()) - 1);
 }
 
 TEST(sandbox_mechanic_saves_its_flag) {

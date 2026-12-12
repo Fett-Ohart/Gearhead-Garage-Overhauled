@@ -294,7 +294,7 @@ std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const J
     job.fee = std::round(fee * 1.25f);
     if (t.pay) job.fee = std::max(kMinFee, std::round(fee * 1.25f * pay_factor(t.skill)));
     // Bikes: cheaper parts but about twice the bolts per part (pace sim: half the pay per bolt), so the labour pays more.
-    if (t.pay && def.kind == VehicleKind::bike) job.fee = std::round(job.fee * kBikeLabour);
+    if (t.pay && def.kind == VehicleKind::bike) job.fee = std::round(job.fee * bike_labour(t.skill));
     job.complete.push_back({1, 0, 3});
     int n_parts = int(job.start.size());
     job.anxiety = n_parts <= 2 ? 0 : n_parts <= 5 ? 1 : n_parts <= 10 ? 2 : 3;
@@ -397,6 +397,11 @@ std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const J
 
 float pay_factor(int skill) {
     static const float f[] = {1.0f, 1.2f, 1.4f, 1.6f, 1.8f};  // gentle: the career is meant to take a while
+    return f[std::clamp(skill, 0, 4)];
+}
+
+float bike_labour(int skill) {
+    static const float f[5] = {1.9f, 1.9f, 1.9f, 2.0f, 2.8f};
     return f[std::clamp(skill, 0, 4)];
 }
 

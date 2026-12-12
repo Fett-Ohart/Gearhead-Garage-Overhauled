@@ -29,7 +29,10 @@ BADGES = [
     ('special_guest', '☆', 0), ('all_the_specials', '✪', 2), ('above_and_beyond', '✓', 0), ('clean_sheet', '✓10', 2),
     ('ahead_of_schedule', '»', 1), ('reward_car', 'key', 0), ('lucky_break', '☘', 1), ('designer', '✎', 0),
     ('model_maker', '✂', 1), ('road_test', '⚐', 1), ('new_kid', '☺', 0), ('read_the_manual', '⚠', 0),
-    ('night_owl', '☾', 0), ('doom_driver', '☢', 1), ('open_wheel', '◎', 1), ('legend', '♛', 3),
+    ('night_owl', '☾', 0), ('doom_driver', '☢', 1), ('open_wheel', '◎', 1),
+    ('first_bike_job', 'bike', 0), ('bare_frame_bike', 'frame', 2), ('loud_pipes', 'pipes', 0), ('two_wheel_collector', '5B', 1),
+    ('track_day', 'flag', 1), ('kick_start', 'kick', 0), ('sidecar_sweethearts', '♥♥', 1), ('two_wheel_legend', 'III', 2),
+    ('legend', '♛', 3),
 ]
 
 def k(v): return v * S * W / 100.0  # 100-unit box -> canvas pixels
@@ -87,6 +90,25 @@ def draw_mark(d, m, ink):
         d.ellipse([k(26), k(36), k(48), k(58)], fill=ink); d.ellipse([k(32), k(42), k(42), k(52)], fill=(0, 0, 0, 0))
         d.rectangle([k(46), k(44), k(74), k(50)], fill=ink); d.rectangle([k(64), k(50), k(68), k(58)], fill=ink)
         d.rectangle([k(70), k(50), k(74), k(56)], fill=ink)
+    elif m == 'bike':
+        for x in (34, 66):
+            d.ellipse([k(x - 13), k(46), k(x + 13), k(72)], outline=ink, width=int(k(5)))
+        d.line(P([(34, 59), (46, 46), (60, 46), (66, 59)]), fill=ink, width=int(k(5))); d.line(P([(60, 46), (63, 34)]), fill=ink, width=int(k(5)))
+    elif m == 'frame':
+        d.line(P([(32, 66), (44, 40), (66, 40), (70, 66), (50, 66), (44, 40)]), fill=ink, width=int(k(5)))
+        d.line(P([(66, 40), (70, 30)]), fill=ink, width=int(k(5)))
+    elif m == 'pipes':
+        for y in (40, 56):
+            d.line(P([(28, y), (64, y - 6)]), fill=ink, width=int(k(7))); d.polygon(P([(62, y - 11), (74, y - 13), (74, y + 1), (62, y - 1)]), fill=ink)
+    elif m == 'flag':
+        d.rectangle([k(32), k(28), k(36), k(74)], fill=ink)
+        for i in range(4):
+            for j in range(3):
+                if (i + j) % 2 == 0: d.rectangle([k(36 + i * 8), k(28 + j * 8), k(44 + i * 8), k(36 + j * 8)], fill=ink)
+        d.rectangle([k(36), k(28), k(68), k(52)], outline=ink, width=int(k(2)))
+    elif m == 'kick':
+        d.line(P([(40, 30), (40, 54), (64, 70)]), fill=ink, width=int(k(7))); d.rectangle([k(60), k(66), k(74), k(74)], fill=ink)
+        d.ellipse([k(32), k(24), k(48), k(40)], fill=ink)
     else:
         text_mark(d, m, ink)
 

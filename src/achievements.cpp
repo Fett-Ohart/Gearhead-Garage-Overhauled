@@ -4,6 +4,7 @@
 #include <cctype>
 
 #include "autocar.h"
+#include "cardef.h"
 #include "career.h"
 #include "jobs.h"
 #include "mechanic.h"
@@ -68,6 +69,15 @@ const std::vector<Badge>& badges() {
         {"night_owl", "Night Owl", "Play past 2 AM on your clock", true, 0},
         {"doom_driver", "Doom Driver", "Finish a job on the Doom Buggy", true, 1},
         {"open_wheel", "Open Wheel", "Finish a job on the Indycar", true, 1},
+        // motorcycles (Enhanced): after the secret ones, so Legend still means badges 1-50
+        {"first_bike_job", "First Bike Job", "Finish a job on a motorcycle", false, 0},
+        {"bare_frame_bike", "Bare Frame Bike", "Build a bike up from a bare frame", false, 2},
+        {"loud_pipes", "Loud Pipes", "Send a bike home with louder pipes", false, 0},
+        {"two_wheel_collector", "Two-Wheel Collector", "Own 5 bikes", false, 1},
+        {"track_day", "Track Day", "Win the track day", false, 1},
+        {"kick_start", "Kick Start", "Start a bike that only has a kick lever", false, 0},
+        {"sidecar_sweethearts", "Sidecar Sweethearts", "Get the anniversary sidecar ready", true, 1},
+        {"two_wheel_legend", "Two-Wheel Legend", "Finish Chapter 3", false, 2},
         {"legend", "Legend", "Finish Chapter 2, reach Mekada, take a car bought as Junk to 100% on every part, and earn badges 1-50",
          true, 3},
     };
@@ -155,6 +165,18 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "night_owl") return stat(m, "night_owl") >= 1;
     if (id == "doom_driver") return stat(m, "job_car:dbuggy") >= 1;
     if (id == "open_wheel") return stat(m, "job_car:indycar") >= 1;
+    if (id == "first_bike_job") return stat(m, "bike_jobs") >= 1;
+    if (id == "bare_frame_bike") return stat(m, "bike_ground_up") >= 1 || m.job_done(kChapter3Last);
+    if (id == "loud_pipes") return stat(m, "loud_pipes") >= 1;
+    if (id == "two_wheel_collector") {
+        int n = 0;
+        for (const auto& c : m.cars) n += !c.job_car && shipped_bike_id(c.car_id);
+        return n >= 5;
+    }
+    if (id == "track_day") return m.job_done(208);
+    if (id == "kick_start") return stat(m, "kick_start") >= 1;
+    if (id == "sidecar_sweethearts") return m.job_done(210);
+    if (id == "two_wheel_legend") return all_done(m, kChapter3First, kChapter3Last);
     if (id == "legend") {
         if (!all_done(m, kChapter2First, kActs.back().last) || m.skill < 4 || stat(m, "junk_restored") < 1) return false;
         for (int i = 0; i < kLegendNeeds; ++i)
@@ -199,7 +221,10 @@ void note_workshop_car(Mechanic& m, const OwnedCar& c, const Auto& car) {
         return;
     }
     if (!car_complete(car, 0)) return;
-    if (m.stats.count("bare:" + n)) m.stats["ground_up"] = 1;
+    if (m.stats.count("bare:" + n)) {
+        m.stats["ground_up"] = 1;
+        if (car.def().kind == VehicleKind::bike) m.stats["bike_ground_up"] = 1;
+    }
     for (const auto& p : car.fitted())
         if (p.condition < 3) return;
     m.stats["like_new"] = 1;
@@ -210,6 +235,19 @@ void note_job_paid(Mechanic& m, const Job& j, const Auto* car, int seconds_on_jo
     std::string folder = car_folder;
     for (char& ch : folder) ch = char(std::tolower(static_cast<unsigned char>(ch)));
     if (!folder.empty()) m.stats["job_car:" + folder] += 1;
+    if (car && car->def().kind == VehicleKind::bike) {  // a bike job; louder pipes = any exhaust upgrade on it
+        m.stats["bike_jobs"] += 1;
+        for (const auto& f : car->fitted()) {
+            const PartDef* d = car->def().part(f.id);
+            if (!d || !d->custom) continue;
+            for (const char* w : {"Pipe", "Exhaust", "Muffler", "Chamber"})
+                if (d->name.find(w) != std::string::npos) { m.stats["loud_pipes"] += 1; return note_job_extras(m, j, car, seconds_on_job); }
+        }
+    }
+    note_job_extras(m, j, car, seconds_on_job);
+}
+
+void note_job_extras(Mechanic& m, const Job& j, const Auto* car, int seconds_on_job) {
     if (j.extras.empty() || !car) return;
     bool all = extras_done(j, *car, m), rusty = false;
     for (const auto& e : j.extras) {
