@@ -37,6 +37,8 @@ const std::vector<Change>& changes() {
         {"Settings panel", "Window size, fullscreen, scaling, vsync, frame cap, volumes, artwork and this list, from the sign-in screen or the Esc menu.", false},
         {"Modern screens", "Any window size or fullscreen up to 4K, keeping the 4:3 shape, with sharp, smooth or pixel scaling.", false},
         {"Frame rate cap", "Limit the frame rate to 60, 75, 120, 144 or 240 fps.", false},
+        {"Hover info", "Rest the pointer on a part, on the car or in the Parts Bin, to see its name, condition and what it is worth.", false},
+        {"Condition colours key", "With Show Condition on, a key to the four colours sits under the car. The C key turns Show Condition on and off.", false},
         {"Scroll everywhere", "The mouse wheel scrolls the Parts Bin and turns catalog pages. Page Up and Page Down step the Parts Bin, catalog, junkyard, car lot and lists.", false},
         {"Car Editor", "From the sign-in screen: open any car, see its parts and save your own copy. Change names, prices, rules and bolts, with undo.", false},
         {"Import cars", "Bring in SpecEd, 3D Studio, Blender (glTF) and OBJ cars from the userdata/import folder.", false},

@@ -2637,6 +2637,77 @@ int main(int argc, char** argv) {
     Uint64 bin_spin_last = SDL_GetTicks();
     std::vector<std::vector<std::string>> bin_hidden(gh::Workshop::kBinRows);
     std::vector<std::map<std::string, std::array<float, 4>>> bin_tints(gh::Workshop::kBinRows);
+    // Hover info: the part under the pointer (on the car or in the Parts Bin), its condition and what it is worth.
+    // Shows once the pointer rests on the same part for a moment.
+    struct HoverInfo { int key = -1; Uint64 since = 0; std::string name; int condition = 0; float value = 0; };
+    HoverInfo hover_info;
+    auto update_hover = [&]() {
+        int key = -1;
+        const gh::PartDef* hd = nullptr;
+        const gh::FittedPart* hf = nullptr;
+        if (ui.current_name() == "workshop" && car_state && !dlg.open() && !menu.open() && !turning && drag_row < 0 &&
+            !shop.ratchet_on() && !paint_picker && !spraying && !job_showcase_until) {
+            if (int row = bin_row_at(mouse); row >= 0) {
+                hf = shop.bin_part(row);
+                hd = hf ? car_def.part(hf->id) : nullptr;
+                key = 100000 + shop.bin_scroll + row;
+            } else if (in_view3d(mouse)) {
+                const SDL_Rect& v = ui.current().view3d;
+                float nx = (mouse.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (mouse.y - float(v.y)) / float(v.h) * 2;
+                int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny, [&](const gh::DrawPart& dp) {
+                    if (dp.photo_model && !show_photo_model) return false;
+                    return std::find(car_hidden.begin(), car_hidden.end(), dp.node) == car_hidden.end();
+                });
+                if (hit >= 0)
+                    for (const auto& pd : car_def.parts)
+                        if (pd.mesh == car.parts[size_t(hit)].node && car_state->is_fitted(pd.id)) {
+                            hd = &pd;
+                            hf = car_state->find(pd.id);
+                            key = pd.id;
+                            break;
+                        }
+            }
+        }
+        if (!hd || !hf) { hover_info.key = -1; return; }
+        if (key != hover_info.key) { hover_info.key = key; hover_info.since = SDL_GetTicks(); }
+        hover_info.name = hd->name;
+        hover_info.condition = std::clamp(hf->condition, 0, 3);
+        hover_info.value = gh::part_value(*hd, hf->condition, hf->wiggle);
+    };
+    auto draw_hover = [&]() {
+        if (hover_info.key < 0 || SDL_GetTicks() - hover_info.since < 350) return;
+        static const char* words[4] = {"Worn Out", "Poor", "Good", "Excellent"};
+        const std::string line2 = std::string(words[hover_info.condition]) + "   $" + std::to_string(int(std::lround(hover_info.value)));
+        const float w = float(std::max(font_tiny.width(hover_info.name), font_tiny.width(line2) + 10)) + 8;
+        const float h = float(font_tiny.height()) * 2 + 8;
+        float x = mouse.x + 20, y = mouse.y + 18;
+        if (x + w > 638) x = mouse.x - w - 4;
+        if (y + h > 478) y = mouse.y - h - 4;
+        SDL_FRect edge{x, y, w, h}, box{x + 1, y + 1, w - 2, h - 2};
+        SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);  // the game's button yellow
+        SDL_RenderFillRect(ren, &edge);
+        SDL_SetRenderDrawColor(ren, 0, 0, 0, 235);
+        SDL_RenderFillRect(ren, &box);
+        font_tiny.draw(draw, hover_info.name, x + 4, y + 3);
+        const float* c = gh::Workshop::condition_color(hover_info.condition);
+        SDL_FRect sw{x + 4, y + 5 + float(font_tiny.height()), 7, 7};
+        SDL_SetRenderDrawColor(ren, Uint8(c[0] * 255), Uint8(c[1] * 255), Uint8(c[2] * 255), 255);
+        SDL_RenderFillRect(ren, &sw);
+        font_tiny.draw(draw, line2, x + 14, y + 4 + float(font_tiny.height()));
+    };
+    // Show Condition is on: a small key to the colours along the bottom of the 3D view.
+    auto draw_condition_key = [&](const SDL_Rect& v3) {
+        static const char* words[4] = {"Worn Out", "Poor", "Good", "Excellent"};
+        float x = float(v3.x) + 4, y = float(v3.y + v3.h) - float(font_tiny.height()) - 4;
+        for (int c = 3; c >= 0; --c) {
+            const float* col = gh::Workshop::condition_color(c);
+            SDL_FRect sw{x, y + 1, 7, 7};
+            SDL_SetRenderDrawColor(ren, Uint8(col[0] * 255), Uint8(col[1] * 255), Uint8(col[2] * 255), 255);
+            SDL_RenderFillRect(ren, &sw);
+            font_tiny.draw(draw, words[c], x + 10, y);
+            x += 10 + float(font_tiny.width(words[c])) + 10;
+        }
+    };
     auto draw_bin = [&]() {
         SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
         SDL_RenderFillRect(ren, &bin_rect);
@@ -3009,6 +3080,9 @@ int main(int argc, char** argv) {
                                 menu.open_menu(menu_look());
                                 sounds.play("sound/Sound16/dialog/dialog8.wav");
                             }
+                            break;
+                        case SDLK_C:  // Show Condition on and off
+                            if (ui.current_name() == "workshop" && car_state) act("show_condition");
                             break;
                         case SDLK_PAGEUP: case SDLK_PAGEDOWN: {  // Page Up/Down step whatever list the screen shows
                             const bool up = ev.key.key == SDLK_PAGEUP;
@@ -3397,6 +3471,9 @@ int main(int argc, char** argv) {
             draw_bin();
             if (!shop.status.empty() && v3.w > 0)
                 font_tiny.draw(draw, font_tiny.fit(shop.status, v3.w - 8), float(v3.x) + 4, float(v3.y) + 32);  // under the arrow-key hint
+            if (shop.show_condition && car_state && v3.w > 0) draw_condition_key(v3);
+            update_hover();
+            draw_hover();
         }
         if (ui.current_name() == "signin") {
             for (int r = 0; r < gh::Mechanic::kMaxSlots; ++r) {
