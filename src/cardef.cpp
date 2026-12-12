@@ -123,6 +123,7 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
     out.name = j->value("name", folder);
     out.id = j->value("id", -1);
     out.min_skill = j->value("min_skill", 0);
+    if (j->contains("engine") && (*j)["engine"].is_string()) out.engine = (*j)["engine"].get<std::string>();
     for (const auto& p : (*j)["parts"]) {
         if (!p.is_object() || !p.contains("record") || !p["record"].is_array()) continue;
         PartDef d;

@@ -7,10 +7,14 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "assets.h"
 
 namespace gh {
+
+// Takes of one sound that the pack has: hd/sound/<dir>/<stem>_a.wav, _b ... up to _h (paths without "hd/").
+std::vector<std::string> sound_takes(const AssetPack& pack, const std::string& dir, const std::string& stem);
 
 class Audio {
 public:
@@ -38,6 +42,9 @@ public:
     // Improved sounds (part 5.8): play hd/<path> instead of <path> when the pack has it (Enhanced mode).
     void set_improved(bool on);
     bool improved() const { return improved_; }
+    // Variety (sound refresh, Enhanced only): an original sound with extra takes in hd/sound/variety/<stem>_a.wav..
+    // plays one of them instead this often (0..1); the original the rest of the time. Loops and music never vary.
+    void set_variety(float chance) { variety_ = chance; }
 
 private:
     struct Voice {
@@ -47,6 +54,7 @@ private:
     const std::optional<Sound>& get(const std::string& rel);
     Voice* voice(const std::string& rel, const Sound& s);
     void feed(Voice& v, const Sound& s);
+    std::string variant(const std::string& rel);
     bool open_device();
 
     const AssetPack& pack_;
@@ -58,6 +66,8 @@ private:
     bool music_loop_ = false;
     float fx_vol_ = 1, music_vol_ = 1;
     bool improved_ = false;
+    float variety_ = 0.35f;
+    std::map<std::string, std::vector<std::string>> takes_;
 };
 
 }  // namespace gh
