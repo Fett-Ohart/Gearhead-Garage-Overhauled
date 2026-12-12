@@ -732,7 +732,7 @@ def shell(m, name, secs, z=0.0, smooth=True, **kw):
     return m.add(name, "Shell", (cx, cy, z), (max(1, x1 - x0), max(1, y1 - y0), max(1, 2 * hz)), sections=local, smooth=smooth, **kw)
 
 
-def _lean_pos(prof, cy, h):
+def lean_pos(prof, cy, h):
     """Outline centre z for a left side panel leaning by prof.lean whose outer face passes through
     (y_wide, hw): see Model.outline (the piece turns about its own centre)."""
     a = -math.radians(prof.lean)
@@ -754,7 +754,7 @@ def side_panel(m, name, x0, x1, prof, *, y0=None, top=None, depth=None, cuts=(),
     ys_ = [q[1] for q in pts]
     cy = (min(ys_) + max(ys_)) / 2
     depth = depth if depth is not None else 4.0
-    zc = _lean_pos(prof, cy, depth / 2) + out
+    zc = lean_pos(prof, cy, depth / 2) + out
     for side, sz in (("Left", 1), ("Right", -1)):
         m.outline(f"{side} {name}", pts, sz * (zc - depth / 2), sz * (zc + depth / 2), cuts,
                   rot=(-sz * prof.lean, 0, 0), smooth=True, **kw)
@@ -787,7 +787,7 @@ def wheel_arch(m, name, ax, R, prof, z_in, part=None, gap=3.0, lip=2.2, y_cut=No
         lp = arc_pts(ax, cy, rr - 0.6, rr + lip, a0, a1, 18)
         ys_ = [q[1] for q in lp]
         ycen = (min(ys_) + max(ys_)) / 2
-        zc = _lean_pos(prof, ycen, 0.9) + 0.9
+        zc = lean_pos(prof, ycen, 0.9) + 0.9
         for side, sz in (("Left", 1), ("Right", -1)):
             m.outline(f"{side} {name} Lip", lp, sz * (zc - 0.9), sz * (zc + 0.9), rot=(-sz * prof.lean, 0, 0), paint=True,
                       smooth=True, part=f"{side} {part}")
@@ -873,9 +873,112 @@ def belt_band(m, name, x0, x1, prof, y0, y1=None, height=2.4, part_pair=None, **
     part_pair: the band belongs to "<side> <part_pair>"."""
     y1 = y0 if y1 is None else y1
     pts = [(x0, y0 - height / 2), (x1, y1 - height / 2), (x1, y1 + height / 2), (x0, y0 + height / 2)]
-    zc = _lean_pos(prof, (y0 + y1) / 2, 0.6) + 0.75
+    zc = lean_pos(prof, (y0 + y1) / 2, 0.6) + 0.75
     for side, sz in (("Left", 1), ("Right", -1)):
         k = dict(kw)
         if part_pair:
             k["part"] = f"{side} {part_pair}"
         m.outline(f"{side} {name}", pts, sz * (zc - 0.6), sz * (zc + 0.6), rot=(-sz * prof.lean, 0, 0), smooth=True, **k)
+
+
+# ---- whole bodies: the shared sedan / coupe and pickup builders ----
+
+SHELL = ["Body", "Front End", "Rear End", "Roof", "Left A Pillar", "Right A Pillar", "Left B Pillar", "Right B Pillar",
+         "Left C Pillar", "Right C Pillar"]
+
+
+def sedan(name, *, L, W, axf, axr, R, tw, ys, yb, yr, xa, xrf, xrr, xc, bx, four_doors=True, rwd=True, eng_dx=-20,
+          cab_x=-10, hood_rise=2.5, deck_rise=2.0, pillar=BLACK, side_pipes=False, spoiler="trunk", body_line=None,
+          crown=5.0, glass=None, exhaust_z=32, seat_dy=18, seat_z=26, **shape):
+    """The shared sedan / coupe body, shaped: a Profile (shape: belt_rise, nose_drop, tail_drop, nose_r, nose_flat,
+    tail_r, tail_flat, lean...) gives the lower body (rounded nose and tail, leaning sides, round arches with lips,
+    rocker, body line), crowned hood and trunk lid, and a lofted greenhouse (glass: tumble, roof_arc, ws_bow,
+    rw_bow, inset, c_thick...). Drivetrain, mirrors, handles, wipers. Front and back details are each car's own.
+    Returns (model, g, d, shell, parts, prof)."""
+    m = Model(name)
+    xf, xr = L / 2, -L / 2
+    hw = W / 2
+    prof = Profile(xf=xf, xr=xr, hw=hw, ys=ys, yb=yb, xa=xa, xc=xc, **shape)
+    a0, a1 = axr + R + ARCH, axf - R - ARCH
+    if four_doors:
+        doors = [("Front Door", bx, a1), ("Rear Door", a0, bx)]
+    else:
+        doors = [("Door", bx, a1)]
+    z = lower_body(m, xf=xf, xr=xr, axf=axf, axr=axr, R=R, tw=tw, W=W, ys=ys, yb=yb, doors=doors, prof=prof,
+                   body_line=body_line)
+    shell = list(SHELL)
+    if not four_doors:  # the side behind a long coupe door, up to the rear arch
+        side_panel(m, "Quarter Skin", a0, bx, prof, depth=tw + 4, paint=True, c=2.5)
+        shell += ["Left Quarter Skin", "Right Quarter Skin"]
+    m.wheels(axf, axr, z, 2 * R, tw)
+    lid_shell(m, "Hood", prof, xa, xf - 0.8, rise=hood_rise, crown=crown)
+    lid_shell(m, "Trunk Lid", prof, xr + 0.8, xc, rise=deck_rise, crown=crown * 0.8, end_drop=deck_rise)
+    gh = greenhouse(m, xa=xa, xrf=xrf, xrr=xrr, xc=xc, yb=yb, yr=yr, Wc=W - 12, b_pillars=[bx] if four_doors else [],
+                    b_color=pillar, prof=prof, **(glass or {}))
+    xm_ = xa - 8
+    zt = prof.side_z(prof.top(xm_))
+    m.pair_at("Mirror", "Box", (xm_, prof.top(xm_) + 3.6, zt + 2.2), (9, 7, 6.4), color=BLACK if pillar == BLACK else GREY,
+              paint=pillar != BLACK)
+    s = engine_scale(ys, yb)
+    d = m.drivetrain(axf + eng_dx, ys + 2, axr, exhaust_z, cab_x, ys + seat_dy, seat_z, rwd=rwd, scale=s, x_tail=xr)
+    door_handles(m, doors, yb - 7, prof.side_z(yb - 7) - 0.3)
+    wipers(m, xa, prof.top(xa) + hood_rise, hw - 10)
+    door_parts = [f"{sd} {n}" for n, _, _ in doors for sd in ("Left", "Right")]
+    front_door = "Front Door" if four_doors else "Door"
+    xcb, zcb = xr + 14, hw - 16
+    g = dict(kind="car", axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=hw, core=hw - tw - 4,
+             roof=gh["roof"], dice=(xrf - 7, gh["under"](xrf - 7) - 0.6),
+             cb=(xcb, surface_y(m, ["Trunk Lid"], xcb, zcb) - 0.3, zcb),
+             spoiler=spoiler, trunk="Trunk Lid", side_pipes=side_pipes, doors=door_parts,
+             bolted_panels=["Left Front Fender", "Right Front Fender"])
+    parts = {"Left Mirror": f"Left {front_door}", "Right Mirror": f"Right {front_door}"}
+    return m, g, d, shell, parts, prof
+
+
+def front(m, prof, name, z0, z1, y0, y1, proud=1.0, depth=3.0, pair=True, **kw):
+    """A detail on the nose (lamps, grille...): see nose_piece."""
+    return nose_piece(m, name, prof, z0, z1, y0, y1, depth=depth, proud=proud, front=True, pair=pair, **kw)
+
+
+def back(m, prof, name, z0, z1, y0, y1, proud=1.0, depth=3.0, pair=True, **kw):
+    return nose_piece(m, name, prof, z0, z1, y0, y1, depth=depth, proud=proud, front=False, pair=pair, **kw)
+
+
+def truck_cab(m, *, prof, axf, axr, R, tw, cab_back, bed_front, xa, xrf, yr, b_pillar=None, rear_door=None, lip=3.0,
+              tumble=5.0, roof_arc=0.6, crown=6.0, hood_rise=3.0, bed_floor=None, tailgate_bottom=None):
+    """The shared pickup body, shaped: a cab on a frame with a rounded nose shell, leaning fenders, doors and bed
+    sides with round arches and lips, a crowned hood, a lofted cab greenhouse with tumblehome and a flat back
+    window, the bed (floor, front wall, frame, tailgate, rail caps). rear_door: x where a crew cab's rear door
+    starts (doors are then "Front Door" / "Rear Door", else one "Door"). Returns (wheels z, door list, greenhouse)."""
+    xf, xr, hw, ys, yb = prof.xf, prof.xr, prof.hw, prof.ys, prof.yb
+    s = tw + 4
+    a1 = axf - R - ARCH
+    m.span("Cab Floor", "Box", cab_back, axf + R + ARCH, ys, yb - 1, -(hw - s), hw - s, paint=True)
+    end_shell(m, "Front End", prof, axf + R + ARCH, front=True, tuck=2.0, rnd=0.12, paint=True)
+    side_panel(m, "Front Fender", axf - R - ARCH, axf + R + ARCH, prof, depth=s, cuts=[(axf, G + R, R + 3)], paint=True)
+    if rear_door is None:
+        doors = [("Door", cab_back + 2, a1)]
+    else:
+        doors = [("Front Door", rear_door, a1), ("Rear Door", cab_back + 2, rear_door)]
+    for n, x0, x1 in doors:
+        side_panel(m, n, x0, x1, prof, depth=s, paint=True, c=2.5)
+    side_panel(m, "Cab Corner", cab_back, cab_back + 2, prof, depth=s, paint=True, c=0.5)
+    wheel_arch(m, "Front Wheel", axf, R, prof, hw - s, part="Front Fender", lip=lip)
+    lid_shell(m, "Hood", prof, xa, xf - 0.8, rise=hood_rise, crown=crown, inset=1.0)
+    gh = greenhouse(m, xa=xa, xrf=xrf, xrr=cab_back, xc=cab_back - 1, yb=yb, yr=yr, Wc=2 * hw - 10,
+                    b_pillars=[b_pillar] if b_pillar is not None else [], prof=prof, tumble=tumble, roof_arc=roof_arc,
+                    ws_bow=0.08, inset=3.0, pillar_color=BLACK, roof_crown=4.0)
+    # the bed
+    fl = G + 56 if bed_floor is None else bed_floor
+    m.span("Bed Floor", "Box", xr + 4, bed_front, fl, fl + 4, -(hw - s), hw - s, color=DARK)
+    m.span("Frame", "Box", xr + 10, bed_front, ys, fl, -(hw - s - 6), hw - s - 6, color=BLACK)
+    m.span("Bed Front Wall", "Box", bed_front - 3, bed_front, fl + 4, yb, -(hw - s), hw - s, paint=True)
+    side_panel(m, "Bed Side", xr, bed_front, prof, depth=s, cuts=[(axr, G + R, R + 3)], paint=True, c=2.5)
+    wheel_arch(m, "Rear Wheel", axr, R, prof, hw - s, part="Bed Side", lip=lip)
+    tb = ys + 6 if tailgate_bottom is None else tailgate_bottom
+    m.span("Tailgate", "Box", xr, xr + 4, tb, yb, -(hw - s), hw - s, paint=True, edge=1.2, steps=1, smooth=True)
+    zr = prof.side_z(yb)
+    m.pair("Bed Rail Cap", "Box", xr, bed_front, yb - 0.5, yb + 2, hw - s, zr + 0.6, color=BLACK, edge=0.9, steps=1, smooth=True)
+    z = hw - s / 2
+    m.wheels(axf, axr, z, 2 * R, tw)
+    return z, doors, gh
