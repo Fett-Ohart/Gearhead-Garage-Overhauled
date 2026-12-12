@@ -307,6 +307,11 @@ int main(int argc, char** argv) {
     // Workshop bay (Enhanced, Workshop setting "bay"): rebuilt when the car or its floor height changes.
     std::shared_ptr<gh::GpuModel> bay_gpu;
     gh::Model bay_model;
+    // Enhanced car lot dressing (Car Lot: Updated), built for the mechanic signed in (their name on the sign)
+    gh::Model lotdress_model;
+    std::shared_ptr<gh::GpuModel> lotdress_gpu;
+    std::string lotdress_for;  // mechanic name it was built for
+    std::vector<std::string> lotdress_hide;
     const gh::GpuModel* bay_car = nullptr;
     float bay_floor_y = 0;
     std::vector<std::string> bay_hide, bay_car_hidden;
@@ -3987,6 +3992,21 @@ int main(int argc, char** argv) {
                 if (ui.current_name() == "carlot")
                     for (const auto& lc : lot_extra) gh::add_car_shadow(env, lc.mn, lc.mx, lc.place);
             }
+            if (outdoor && ui.current_name() == "carlot") {
+                const std::string who = mech() ? mech()->name : std::string();
+                if (!lotdress_gpu || lotdress_for != who) {
+                    lotdress_model = gh::make_lot_dressing(scene, who);
+                    lotdress_gpu = r3d.upload(lotdress_model);
+                    lotdress_for = who;
+                }
+                if (lotdress_gpu) {
+                    gh::lot_dressing_hidden(lotdress_model, cam.eye(), lotdress_hide);
+                    items.emplace_back();
+                    items.back().model = lotdress_gpu;
+                    items.back().hidden_nodes = &lotdress_hide;
+                }
+                env.lamps = gh::lot_lamps(scene);
+            }
             r3d.set_env(env);
             if (scene_gpu) {
                 items.emplace_back();
@@ -4460,6 +4480,7 @@ int main(int argc, char** argv) {
     scene_gpu.reset();
     paint_gpu.reset();
     bay_gpu.reset();
+    lotdress_gpu.reset();
     lot_extra.clear();   // GPU things must go before the renderer does
     lot_models.clear();
     r3d.release();
