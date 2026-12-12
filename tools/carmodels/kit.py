@@ -696,6 +696,28 @@ def tyres_rims(m, tyres=None, rims=None):
     return ids
 
 
+def hood_clear(m, gap=0.3):
+    """Engine parts that stand up through the hood (a low nose over a tall engine) are a modelling mistake: say so
+    (fix with the builder's eng_scale or eng_dx)."""
+    if not has(m, "Hood"):
+        return []
+    bad = []
+    hood = [p["name"] for p in m.pieces if part_of(p) == "Hood"]
+    for p in m.pieces:
+        if p["region"] != ENGINE or p.get("node", "").startswith("$0"):
+            continue
+        lo, hi = piece_box(p)
+        for fx, fz in ((0.5, 0.5), (0.2, 0.5), (0.8, 0.5), (0.5, 0.2), (0.5, 0.8)):
+            x, z = lo[0] + (hi[0] - lo[0]) * fx, lo[2] + (hi[2] - lo[2]) * fz
+            yh = surface_y(m, hood, x, z)
+            if yh is not None and hi[1] > yh - gap:
+                bad.append(p["name"])
+                break
+    if bad:
+        print(f"WARNING {m.name}: through the hood: {', '.join(bad)}", file=sys.stderr)
+    return bad
+
+
 def finish_car(m, g, d, shell=(), parts=None):
     """The kit, the Model Creator 2 finish and the rules, on a car whose body is built: shell pieces join the fixed
     body (no workshop part), parts groups pieces into parts."""
@@ -705,6 +727,7 @@ def finish_car(m, g, d, shell=(), parts=None):
     if parts:
         group(m, parts)
     frame(m, *shell)
+    hood_clear(m)
     add_kit(m, g, d)
     modernize(m)
     add_rules(m, g)

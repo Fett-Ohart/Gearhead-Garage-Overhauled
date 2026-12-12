@@ -176,6 +176,12 @@ def lower_body(m, *, xf, xr, axf, axr, R, tw, W, ys, yb, doors, core_name="Body"
         prof = Profile(xf=xf, xr=xr, hw=hw, ys=ys, yb=yb, xa=xf, xc=xr, nose_r=6, tail_r=6, lean=1.5)
     arch_f0, arch_f1 = axf - R - ARCH, axf + R + ARCH
     arch_r0, arch_r1 = axr - R - ARCH, axr + R + ARCH
+    for ax in (axf, axr):  # an arch cut reaching the panel's top leaves the panel whole over the wheel: say so
+        low = min(prof.top(ax + dx) for dx in (-(R + 3) * 0.6, 0, (R + 3) * 0.6))
+        if low < G + 2 * R + 3 + 1.5:
+            import sys
+            print(f"WARNING {m.name}: the body top ({low - G:.1f} up) is too low over the wheel at x={ax} "
+                  f"(arch top {2 * R + 3:.1f} up): raise yb or ease nose_drop / tail_drop", file=sys.stderr)
     core = [(x, ys, prof.top(x) - 0.6, hw - s, hw - s, 0.0) for x in prof.xs(arch_r0, arch_f1, 40)]
     shell(m, core_name, core, paint=True, smooth=False)
     end_shell(m, front_name, prof, arch_f1, front=True, tuck=nose_tuck, rnd=end_rnd, paint=True)
@@ -376,13 +382,17 @@ def _greenhouse_boxes(m, *, xa, xrf, xrr, xc, yb, yr, Wc, b_pillars=(), pillar_c
         m.pair(nm, "Box", x - 2.5, x + 2.5, yb, top, hz - 1, hz + 1, **pk)
 
 
-def flare(m, name, ax, R, y_top, z0, z1, color=BLACK):
-    """A boxy fender flare over a wheel: flat top and two slanted ends (pairs)."""
+def flare(m, name, ax, R, y_top, z0, z1, color=BLACK, edge=None):
+    """A boxy fender flare over a wheel: flat top and two slanted ends (pairs). edge: rounding of the boxes (None:
+    modernize() picks; 0: sharp, the cheapest in triangles)."""
     a = R * 0.55
-    m.pair(name, "Box", ax - a, ax + a, y_top, y_top + 5, z0, z1, color=color)
+    kw = {} if edge is None else {"edge": edge}
+    m.pair(name, "Box", ax - a, ax + a, y_top, y_top + 5, z0, z1, color=color, **kw)
     zc = (z0 + z1) / 2
-    slope_bar(m, name + " Front", ax + a, y_top + 2.5, ax + R + 7, y_top - R * 0.55, zc, thick=5, depth=z1 - z0, color=color)
-    slope_bar(m, name + " Rear", ax - R - 7, y_top - R * 0.55, ax - a, y_top + 2.5, zc, thick=5, depth=z1 - z0, color=color)
+    slope_bar(m, name + " Front", ax + a, y_top + 2.5, ax + R + 7, y_top - R * 0.55, zc, thick=5, depth=z1 - z0, color=color,
+              **kw)
+    slope_bar(m, name + " Rear", ax - R - 7, y_top - R * 0.55, ax - a, y_top + 2.5, zc, thick=5, depth=z1 - z0, color=color,
+              **kw)
 
 
 def engine_scale(ys, ytop):
@@ -907,7 +917,7 @@ SHELL = ["Body", "Front End", "Rear End", "Roof", "Left A Pillar", "Right A Pill
 
 def sedan(name, *, L, W, axf, axr, R, tw, ys, yb, yr, xa, xrf, xrr, xc, bx, four_doors=True, rwd=True, eng_dx=-20,
           cab_x=-10, hood_rise=2.5, deck_rise=2.0, pillar=BLACK, side_pipes=False, spoiler="trunk", body_line=None,
-          crown=5.0, glass=None, exhaust_z=32, seat_dy=18, seat_z=26, **shape):
+          crown=5.0, glass=None, exhaust_z=32, seat_dy=18, seat_z=26, eng_scale=None, **shape):
     """The shared sedan / coupe body, shaped: a Profile (shape: belt_rise, nose_drop, tail_drop, nose_r, nose_flat,
     tail_r, tail_flat, lean...) gives the lower body (rounded nose and tail, leaning sides, round arches with lips,
     rocker, body line), crowned hood and trunk lid, and a lofted greenhouse (glass: tumble, roof_arc, ws_bow,
@@ -937,7 +947,7 @@ def sedan(name, *, L, W, axf, axr, R, tw, ys, yb, yr, xa, xrf, xrr, xc, bx, four
     zt = prof.side_z(prof.top(xm_))
     m.pair_at("Mirror", "Box", (xm_, prof.top(xm_) + 3.6, zt + 2.2), (9, 7, 6.4), color=BLACK if pillar == BLACK else GREY,
               paint=pillar != BLACK)
-    s = engine_scale(ys, yb)
+    s = engine_scale(ys, yb) if eng_scale is None else eng_scale  # smaller: a lower engine under a low hood
     d = m.drivetrain(axf + eng_dx, ys + 2, axr, exhaust_z, cab_x, ys + seat_dy, seat_z, rwd=rwd, scale=s, x_tail=xr)
     door_handles(m, doors, yb - 7, prof.side_z(yb - 7) - 0.3)
     wipers(m, xa, prof.top(xa) + hood_rise, hw - 10)
@@ -1004,7 +1014,8 @@ def truck_cab(m, *, prof, axf, axr, R, tw, cab_back, bed_front, xa, xrf, yr, b_p
 
 def two_box(name, *, L, W, axf, axr, R, tw, ys, yb, yr, xa, xrf, xrr, xc, doors, rwd=True, kind="suv", eng_dx=-18,
             cab_x=-10, hood_rise=2.5, hood_crown=5.0, hood_inset=1.5, pillar=BLACK, glass=None, exhaust_z=32, seat_dy=18,
-            seat_z=26, body_line=None, b_pillars=None, liftgate=True, mirror=(9, 7, 6.4), lips=True, **shape):
+            seat_z=26, body_line=None, b_pillars=None, liftgate=True, mirror=(9, 7, 6.4), lips=True, eng_scale=None,
+            **shape):
     """The shared two-box body (SUVs, wagons, hatchbacks, minivans), shaped like sedan(): a Profile (shape: belt_rise,
     nose_drop, tail_drop, nose_r, nose_flat, tail_r, tail_flat, lean...) gives the lower body, a crowned hood and a
     lofted greenhouse running back to an upright (xc close to xrr) or raked (xc well behind xrr) rear window; the
@@ -1031,7 +1042,7 @@ def two_box(name, *, L, W, axf, axr, R, tw, ys, yb, yr, xa, xrf, xrr, xc, doors,
     zt = prof.side_z(prof.top(xm_))
     m.pair_at("Mirror", "Box", (xm_, prof.top(xm_) + mirror[1] / 2, zt + mirror[2] / 2 - 1), mirror,
               color=BLACK if pillar == BLACK else GREY, paint=pillar != BLACK)
-    s = engine_scale(ys, yb)
+    s = engine_scale(ys, yb) if eng_scale is None else eng_scale  # smaller: a lower engine under a low hood
     d = m.drivetrain(axf + eng_dx, ys + 2, axr, exhaust_z, cab_x, ys + seat_dy, seat_z, rwd=rwd, scale=s, x_tail=xr)
     door_handles(m, [q for q in doors if q[0].endswith("Door") and q[0] != "Sliding Door"], yb - 7, prof.side_z(yb - 7) - 0.3,
                  color=BLACK if pillar == BLACK else CHROME)
@@ -1133,7 +1144,7 @@ def side_slots(m, prof, name, x0, y0, y1, *, n=3, pitch=5.0, width=3.0, slant=-1
 def pickup(name, *, L, W, axf, axr, R, tw, ys, yb, yr, xa, xrf, cab_back, b_pillar=None, rear_door=None, lip=3.0,
            tumble=5.0, roof_arc=0.6, crown=6.0, hood_rise=3.0, bed_floor=None, tailgate_bottom=None, eng_dx=-18, cab_x=0,
            seat_dy=18, seat_z=28, exhaust_z=34, mirror=(6, 12, 9), mirror_color=BLACK, handle_color=BLACK,
-           rear_bumper=CHROME, tail=(32, 2), y_side_pipes=None, **shape):
+           rear_bumper=CHROME, tail=(32, 2), y_side_pipes=None, eng_scale=None, **shape):
     """The shared pickup, whole: truck_cab() on a Profile (shape: nose_drop, hood_curve, nose_r, nose_flat, lean...;
     xc is the cab back), a box rear bumper (rear_bumper: its colour, None: none), tail lamps up the bed corners
     (tail = (height, from the top)), tailgate handle, mirrors on the doors, drivetrain, handles, wipers and the kit
@@ -1159,7 +1170,7 @@ def pickup(name, *, L, W, axf, axr, R, tw, ys, yb, yr, xa, xrf, cab_back, b_pill
     m.span("Tailgate Handle", "Box", xr - 1, xr, yb - 6, yb - 3, -8, 8, color=BLACK, part="Tailgate")
     zm = prof.side_z(yb)
     m.pair_at("Mirror", "Box", (xa - 10, yb + mirror[1] * 0.6, zm + mirror[2] / 2 - 0.5), mirror, color=mirror_color)
-    sc = engine_scale(ys, yb)
+    sc = engine_scale(ys, yb) if eng_scale is None else eng_scale
     d = m.drivetrain(axf + eng_dx, ys + 4, axr, exhaust_z, cab_x, ys + seat_dy, seat_z, rwd=True, scale=sc, x_tail=xr)
     door_handles(m, doors, yb - 10, prof.side_z(yb - 10) - 0.3, color=handle_color)
     wipers(m, xa, prof.top(xa) + hood_rise, hw - 8)
@@ -1180,7 +1191,8 @@ def pickup(name, *, L, W, axf, axr, R, tw, ys, yb, yr, xa, xrf, cab_back, b_pill
 
 def cargo_van(name, *, L, W, axf, axr, R, tw, ys, yh, yb, yg, yr, xa, xw, xb, nose_drop=4.0, nose_r=10.0, nose_flat=0.6,
               hood_curve=1.5, hood_rise=3.0, lean=1.0, slide=None, rear_glass=True, cab_x=10, seat_dy=26, seat_z=30,
-              eng_dx=-10, exhaust_z=40, rwd=True, mirror=(5, 18, 10), roof_over=0.8, roof_crown=4.0, cowl=True):
+              eng_dx=-10, exhaust_z=40, rwd=True, mirror=(5, 18, 10), roof_over=0.8, roof_crown=4.0, cowl=True,
+              eng_scale=None):
     """The shared full-size van (E-Series style, also high-roof Sprinter style): a short crowned hood (cowl top yh)
     ahead of a tall box. The windshield rises from xa at the belt yb to xw at the glass top yg; the box and its roof go
     up to yr (yr well above yg: a high roof whose front overhangs the windshield). Cab side glass from xb back to the
@@ -1256,7 +1268,7 @@ def cargo_van(name, *, L, W, axf, axr, R, tw, ys, yh, yb, yg, yr, xa, xw, xb, no
             parts[f"{side} Rear Door Window"] = f"{side} Rear Door"
     zm = prof.side_z(yb + mirror[1] / 2)
     m.pair_at("Mirror", "Box", (xa - 14, yb + mirror[1] / 2 + 2, zm + mirror[2] / 2 + 0.5), mirror, color=BLACK)
-    sc = engine_scale(ys, yh)
+    sc = engine_scale(ys, yh) if eng_scale is None else eng_scale
     d = m.drivetrain(axf + eng_dx, ys + 2, axr, exhaust_z, cab_x, ys + seat_dy, seat_z, rwd=rwd, scale=sc, x_tail=xr)
     door_handles(m, [("Front Door", xb, xa)], yb - 8, prof.side_z(yb - 8) - 0.3, color=BLACK)
     wipers(m, xa, yh + 3, hw - 8)

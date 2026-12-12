@@ -212,7 +212,7 @@ def chevrolet_ssr():
         cab_back=cab_back, lip=0.0, tumble=8, roof_arc=1.4, crown=6, hood_rise=2.0, bed_floor=G + 50,
         tailgate_bottom=ys + 4, eng_dx=-20, cab_x=-12, seat_dy=18, seat_z=26, exhaust_z=30, mirror=(7, 7, 7),
         mirror_color=CHROME, handle_color=CHROME, rear_bumper=CHROME, tail=(14, 6), y_side_pipes=ys - 8,
-        nose_drop=14, hood_curve=1.6, nose_r=20, nose_flat=0.35, lean=2.5)
+        nose_drop=14, hood_curve=1.6, nose_r=20, nose_flat=0.35, lean=2.5, eng_scale=0.72)
     m.engine = "v8_modern"
     hw = W / 2
     s = tw + 4
