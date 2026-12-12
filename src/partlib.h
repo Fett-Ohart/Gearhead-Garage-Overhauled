@@ -9,7 +9,7 @@
 // (part names such as "Radiator", "Engine Block", "Trunk|Flatbed"), never a car's ids. Fitting it to a vehicle
 // (fit_part) snaps it to that vehicle's spot, scales it to the spot's size, maps the roles to the vehicle's own
 // part ids, takes an id from the kit ranges and checks the kind (car / bike); the result goes into the player's
-// overlay of that vehicle (kit.h).
+// overlay of that vehicle (kit.h; for the player's own cars the same file is their own kit).
 #pragma once
 
 #include <array>

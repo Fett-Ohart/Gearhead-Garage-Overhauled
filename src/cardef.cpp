@@ -70,7 +70,8 @@ bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, 
     }
     if (kit && g_parts_kit) {
         apply_parts_kit(pack, folder, out);
-        if (const AssetPack* o = overlay_pack()) apply_overlay(*o, folder, out);  // the player's own parts (kit.h)
+        // the player's own parts and changes (kit.h); never on the player's own cars (read from that pack)
+        if (const AssetPack* o = overlay_pack(); o && takes_overlay(pack, *o)) apply_overlay(*o, folder, out);
     }
     return true;
 }
@@ -119,6 +120,9 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
                 default: break;
             }
         }
+        if (p.contains("stands_for") && p["stands_for"].is_array())  // kits and the player's cars (Enhanced)
+            for (const auto& v : p["stands_for"])
+                if (v.is_number_integer()) d.stands_for.push_back(v.get<int>());
         if (d.id >= 0) out.parts.push_back(std::move(d));
     }
     if (out.parts.empty()) {

@@ -58,6 +58,7 @@ nlohmann::json kit_to_json(const KitDoc& doc) {
         if (pt.mutex) e["mutex"] = pt.mutex;
         if (!pt.remove_dep.empty()) e["remove_dep"] = pt.remove_dep;
         if (pt.amea >= 0) e["amea"] = pt.amea != 0;
+        if (pt.set) e["set"] = true;
         patch.push_back(std::move(e));
     }
     nlohmann::json j = {{"car", doc.car}, {"about", doc.about}, {"parts", parts}, {"patch", patch}};
@@ -68,10 +69,15 @@ nlohmann::json kit_to_json(const KitDoc& doc) {
 void add_patch(std::vector<KitPatch>& patches, const KitPatch& p) {
     auto it = std::find_if(patches.begin(), patches.end(), [&](const KitPatch& q) { return q.id == p.id; });
     if (it == patches.end()) { patches.push_back(p); return; }
+    if (p.set) { *it = p; return; }
     it->mutex |= p.mutex;
     for (int r : p.remove_dep)
         if (std::find(it->remove_dep.begin(), it->remove_dep.end(), r) == it->remove_dep.end()) it->remove_dep.push_back(r);
     if (p.amea >= 0) it->amea = p.amea;
+}
+
+bool same_part(const PartDef& a, const PartDef& b) {
+    return a.stands_for == b.stands_for && part_record(a) == part_record(b);
 }
 
 bool kit_from_json(const nlohmann::json& j, const std::string& car, KitDoc& out, std::string& error) {
@@ -82,22 +88,10 @@ bool kit_from_json(const nlohmann::json& j, const std::string& car, KitDoc& out,
     bool any = false;
     for (const auto& p : j["parts"]) any |= p.is_object() && p.contains("record");
     if (any) {
-        CarDef add;
+        CarDef add;  // stands_for beside each record is read by cardef_from_json
         if (!cardef_from_json(j, car, add, error)) return false;
-        // stands_for sits beside each record
-        std::map<int, std::vector<int>> stands;
-        for (const auto& p : j["parts"]) {
-            if (!p.is_object() || !p.contains("stands_for") || !p["stands_for"].is_array() || !p.contains("record")) continue;
-            int id = -1;
-            for (const auto& f : p["record"])
-                if (f.is_object() && f.value("tag", -1) == tag::PD_ID && f.contains("value") && f["value"].is_number_integer())
-                    id = f["value"].get<int>();
-            for (const auto& s : p["stands_for"])
-                if (s.is_number_integer()) stands[id].push_back(s.get<int>());
-        }
         for (auto& p : add.parts) {
             p.kit = true;
-            if (auto it = stands.find(p.id); it != stands.end()) p.stands_for = it->second;
             d.parts.push_back(std::move(p));
         }
     }
@@ -106,11 +100,13 @@ bool kit_from_json(const nlohmann::json& j, const std::string& car, KitDoc& out,
             if (!pt.is_object() || !pt.contains("id") || !pt["id"].is_number_integer()) continue;
             KitPatch k;
             k.id = pt["id"].get<int>();
-            if (pt.contains("mutex") && pt["mutex"].is_number_unsigned()) k.mutex = pt["mutex"].get<uint32_t>();
+            if (pt.contains("mutex") && pt["mutex"].is_number_integer() && pt["mutex"].get<int64_t>() >= 0)
+                k.mutex = uint32_t(pt["mutex"].get<int64_t>());
             if (pt.contains("remove_dep") && pt["remove_dep"].is_array())
                 for (const auto& r : pt["remove_dep"])
                     if (r.is_number_integer()) k.remove_dep.push_back(r.get<int>());
             if (pt.contains("amea") && pt["amea"].is_boolean()) k.amea = pt["amea"].get<bool>() ? 1 : 0;
+            k.set = pt.value("set", false) == true;
             add_patch(d.patches, k);
         }
     if (j.contains("removed") && j["removed"].is_array())
@@ -138,6 +134,10 @@ void apply_patches(CarDef& def, const std::vector<KitPatch>& patches) {
     for (const auto& pt : patches) {
         auto it = std::find_if(def.parts.begin(), def.parts.end(), [&](const PartDef& d) { return d.id == pt.id; });
         if (it == def.parts.end()) continue;
+        if (pt.set) {
+            it->mutex = 0;
+            it->remove_dep.clear();
+        }
         it->mutex |= pt.mutex;
         for (int r : pt.remove_dep)
             if (def.part(r) && std::find(it->remove_dep.begin(), it->remove_dep.end(), r) == it->remove_dep.end())
@@ -167,11 +167,21 @@ void merge_kit(CarDef& def, const KitDoc& kit) {
     apply_patches(def, kit.patches);
 }
 
-void merge_overlay(CarDef& def, const KitDoc& overlay) {
-    // shipped kit parts the player took out
-    def.parts.erase(std::remove_if(def.parts.begin(), def.parts.end(), [&](const PartDef& d) {
-        return d.kit && std::find(overlay.removed.begin(), overlay.removed.end(), d.id) != overlay.removed.end();
-    }), def.parts.end());
+void drop_kit_parts(CarDef& def, const std::set<int>& ids) {
+    if (ids.empty()) return;
+    std::erase_if(def.parts, [&](const PartDef& p) { return p.kit && ids.count(p.id) != 0; });
+    auto scrub = [&](std::vector<int>& v) { std::erase_if(v, [&](int id) { return ids.count(id) != 0 && !def.part(id); }); };
+    for (auto& p : def.parts) {
+        scrub(p.attach_dep);
+        scrub(p.remove_dep);
+        scrub(p.stands_for);
+    }
+}
+
+void merge_overlay(CarDef& def, const KitDoc& overlay, bool keep_removed) {
+    std::set<int> removed;  // shipped kit parts the player took out (and doesn't give again)
+    for (int id : overlay.removed)
+        if (const PartDef* p = def.part(id); p && p->kit && !overlay.part(id)) removed.insert(id);
     for (auto p : overlay.parts) {
         if (!kit_part_id(p.id)) continue;
         p.kit = true;
@@ -180,6 +190,7 @@ void merge_overlay(CarDef& def, const KitDoc& overlay) {
         else if (it->kit) *it = std::move(p);  // replaces the shipped kit part, in its place
         // an official part with this id stays as it is
     }
+    if (!keep_removed) drop_kit_parts(def, removed);
     // dependencies on parts that are gone
     for (auto& d : def.parts) {
         auto gone = [&](int id) { return def.part(id) == nullptr; };
@@ -196,6 +207,10 @@ void merge_overlay(CarDef& def, const KitDoc& overlay) {
 void set_overlay_pack(const AssetPack* custom) { g_overlay = custom; }
 const AssetPack* overlay_pack() { return g_overlay; }
 
+bool takes_overlay(const AssetPack& car_pack, const AssetPack& custom) {
+    return &car_pack != &custom && car_pack.root() != custom.root();
+}
+
 bool apply_overlay(const AssetPack& custom, const std::string& car, CarDef& def) {
     KitDoc o;
     if (!load_overlay(custom, car, o)) return false;
@@ -208,16 +223,16 @@ bool load_merged_cardef(const AssetPack& pack, const AssetPack* custom, const st
     if (!load_cardef(pack, car, out, error, false)) return false;
     KitDoc k;
     if (load_shipped_kit(pack, car, k)) merge_kit(out, k);
-    if (custom) apply_overlay(*custom, car, out);
+    if (custom && takes_overlay(pack, *custom)) apply_overlay(*custom, car, out);
     return true;
 }
 
-ImportedModel model_to_meshes(const Model& m) {
+ImportedModel model_to_meshes(const Model& m, const std::set<std::string>* only) {
     ImportedModel im;
     im.game_units = true;
-    std::map<int, std::string> keys;
     for (const auto& dp : m.parts) {
-        if (dp.count < 3) continue;
+        if (dp.count < 3 || size_t(dp.first) + dp.count > m.vertices.size()) continue;
+        if (only && !only->count(dp.node)) continue;
         ImportMaterial mat;
         mat.name = dp.rubber ? "Rubber" : dp.node;
         for (int k = 0; k < 4; ++k) mat.color[k] = dp.color[k];
@@ -238,9 +253,9 @@ ImportedModel model_to_meshes(const Model& m) {
     return im;
 }
 
-bool add_overlay_meshes(const AssetPack& pack, const AssetPack& custom, const std::string& gltf_rel, Model& out, size_t kit_first,
-                        bool upscaled) {
-    if (gltf_rel.rfind("cars/", 0) != 0) return false;
+bool add_overlay_meshes(const AssetPack& pack, const AssetPack& custom, const std::string& gltf_rel, Model& out,
+                        bool upscaled, bool keep_removed) {
+    if (gltf_rel.rfind("cars/", 0) != 0 || !takes_overlay(pack, custom)) return false;
     const size_t slash = gltf_rel.find('/', 5);
     if (slash == std::string::npos) return false;
     const std::string car = gltf_rel.substr(5, slash - 5);
@@ -250,32 +265,49 @@ bool add_overlay_meshes(const AssetPack& pack, const AssetPack& custom, const st
     std::string err;
     const std::string rel = kit_folder(car) + "parts.gltf";
     const bool has_mesh = custom.exists(rel) && load_original_model(custom, rel, add, err, upscaled);
-    // Kit nodes to take out: replaced by an overlay node of the same name, or their part was removed.
+    // Official parts' meshes are never taken out.
+    std::set<std::string> official;
+    {
+        CarDef def;
+        if (load_cardef(pack, car, def, err, false))
+            for (const auto& p : def.parts) official.insert(p.mesh);
+    }
+    // Nodes to take out: replaced by an overlay node of the same name, or their part was removed (the shipped kit's
+    // records name those meshes) and no overlay or other kit part still uses the mesh.
     std::set<std::string> drop;
     for (const auto& p : add.parts) drop.insert(p.node);
-    if (!o.removed.empty()) {  // the shipped kit's records name the meshes of the parts the player took out
+    if (!keep_removed && !o.removed.empty()) {
         KitDoc k;
-        if (load_shipped_kit(pack, car, k))
+        if (load_shipped_kit(pack, car, k)) {
+            std::set<std::string> gone, used;
             for (int id : o.removed)
-                if (const PartDef* kp = k.part(id); kp && !o.part(id)) drop.insert(kp->mesh);
+                if (const PartDef* kp = k.part(id); kp && !o.part(id)) gone.insert(kp->mesh);
+            for (const auto& kp : k.parts)
+                if (std::find(o.removed.begin(), o.removed.end(), kp.id) == o.removed.end()) used.insert(kp.mesh);
+            for (const auto& op : o.parts) used.insert(op.mesh);
+            for (const auto& g : gone)
+                if (!used.count(g)) drop.insert(g);
+        }
     }
-    for (size_t i = kit_first; i < out.parts.size();) {
-        if (drop.count(out.parts[i].node)) out.parts.erase(out.parts.begin() + long(i));
-        else ++i;
+    for (const auto& n : official) drop.erase(n);
+    std::erase_if(out.parts, [&](const DrawPart& p) { return drop.count(p.node) != 0; });
+    if (has_mesh) {
+        const uint32_t vbase = uint32_t(out.vertices.size());
+        const int tbase = int(out.textures.size());
+        out.vertices.insert(out.vertices.end(), add.vertices.begin(), add.vertices.end());
+        for (auto& t : add.textures) out.textures.push_back(std::move(t));
+        for (auto p : add.parts) {
+            if (official.count(p.node)) continue;  // never in place of an official part's mesh
+            p.first += vbase;
+            if (p.texture >= 0) p.texture += tbase;
+            out.parts.push_back(p);
+        }
     }
-    if (!has_mesh) return true;
-    const uint32_t vbase = uint32_t(out.vertices.size());
-    const int tbase = int(out.textures.size());
-    out.vertices.insert(out.vertices.end(), add.vertices.begin(), add.vertices.end());
-    for (auto& t : add.textures) out.textures.push_back(std::move(t));
-    std::set<std::string> custom_nodes;
-    for (const auto& p : o.parts)
-        if (p.custom && !p.mesh.empty()) custom_nodes.insert(p.mesh);
-    for (auto p : add.parts) {
-        p.first += vbase;
-        if (p.texture >= 0) p.texture += tbase;
-        p.open_state = custom_nodes.count(p.node) > 0;  // aftermarket: hidden until fitted
-        out.parts.push_back(p);
+    // Aftermarket parts stay hidden unless fitted (as add_kit_meshes does), now with the overlay's own flags.
+    for (const auto& op : o.parts) {
+        if (op.mesh.empty() || official.count(op.mesh)) continue;
+        for (auto& p : out.parts)
+            if (p.node == op.mesh) p.open_state = op.custom;
     }
     return true;
 }
@@ -357,6 +389,19 @@ void overlay_remove(PlayerOverlay& o, int id) {
         o.doc.removed.push_back(id);
 }
 
+void overlay_take_out(PlayerOverlay& o, int id) {
+    if (!kit_part_id(id)) return;
+    auto it = std::find_if(o.doc.parts.begin(), o.doc.parts.end(), [&](const PartDef& d) { return d.id == id; });
+    if (it != o.doc.parts.end()) {  // the player's version goes (its meshes too, unless another part uses them)
+        const std::string mesh = it->mesh;
+        o.doc.parts.erase(it);
+        if (std::none_of(o.doc.parts.begin(), o.doc.parts.end(), [&](const PartDef& d) { return d.mesh == mesh; }))
+            std::erase_if(o.meshes.meshes, [&](const ImportMesh& m) { return m.name == mesh; });
+    }
+    std::erase_if(o.doc.patches, [&](const KitPatch& p) { return p.id == id; });
+    if (std::find(o.doc.removed.begin(), o.doc.removed.end(), id) == o.doc.removed.end()) o.doc.removed.push_back(id);
+}
+
 void overlay_restore(PlayerOverlay& o, int id) {
     o.doc.removed.erase(std::remove(o.doc.removed.begin(), o.doc.removed.end(), id), o.doc.removed.end());
 }
@@ -364,7 +409,10 @@ void overlay_restore(PlayerOverlay& o, int id) {
 bool save_overlay(const std::string& custom_root, const PlayerOverlay& o, std::string& error) {
     std::error_code ec;
     const fs::path dir = u8path(custom_root) / "parts" / "cars" / u8path(o.doc.car);
-    if (o.doc.car.empty()) { error = "no car"; return false; }
+    if (o.doc.car.empty() || o.doc.car.find_first_of("/\\") != std::string::npos || o.doc.car == "." || o.doc.car == "..") {
+        error = "no car named for the overlay";
+        return false;
+    }
     // old files out (pictures are numbered afresh)
     if (fs::exists(dir, ec))
         for (const auto& e : fs::directory_iterator(dir, ec)) {
@@ -387,6 +435,16 @@ bool save_overlay(const std::string& custom_root, const PlayerOverlay& o, std::s
         fs::remove(dir, ec);
     }
     return write_custom_index(custom_root, error);
+}
+
+bool reset_overlay(const std::string& custom_root, const std::string& car, std::string& error) {
+    if (car.empty() || car.find_first_of("/\\") != std::string::npos || car == "." || car == "..") {
+        error = "no car named";
+        return false;
+    }
+    PlayerOverlay empty;
+    empty.doc.car = car;
+    return save_overlay(custom_root, empty, error);
 }
 
 }  // namespace gh

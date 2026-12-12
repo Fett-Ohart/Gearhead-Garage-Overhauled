@@ -26,6 +26,7 @@
 #include "test_kit.inc"
 #include "test_partlib.inc"
 #include "test_editor.inc"
+#include "test_kit_overlay.inc"
 #include "test_import.inc"
 #include "test_gamemenu.inc"
 #include "test_modeler.inc"

@@ -70,30 +70,60 @@ in the repo by tools/parts/make_kit.py (one spec_<car>.py per car); build_assets
   `{"id", "mutex" (OR'd in), "remove_dep" (appended, known ids only), "amea"}`.
 - parts.gltf/.bin: one node per kit mesh, named like the record's mesh, in car space. Custom parts start hidden.
   Material "Rubber" is drawn matte. Kit records may also name the car's own unused meshes (Mustang: $nitro, $Nithose).
-- Used only while settings.updated() (set_parts_kit). The Car Editor and Model Creator always load without it.
+- Used only while settings.updated() (set_parts_kit). The Model Creator always loads without it; the Car Editor shows
+  an official car's kit (and the player's overlay, below) as add-on parts while it is on.
   Saved cars carry "kit": true once the stock kit parts were fitted, so old saves get them once, at condition 3.
 
 ## Player overlay (custom/parts/cars/<car>/, Enhanced only)
 
-The player's own parts for any vehicle (official or their own), in `<userdata>/custom/parts/cars/<car>/`, same files
-and format as a kit (`parts.json` + `parts.gltf`/`.bin` + `texNN.png`), plus `"removed": [ids]`. Merged AFTER the
-shipped kit (load_cardef / load_model while the kit switch and the overlay pack are on): an overlay part with the id
-of a shipped kit part replaces it (record and mesh, by node name); `removed` hides shipped kit parts (and their
-meshes); patches are OR'd in like the kit's; official car.json parts are never replaced or hidden. The overlay holds
-only the player's additions and changes. Written by the Model Creator's Fit to Cars; the Car Editor's kit-part
-editing writes the same file. One API in `src/kit.h`:
+The player's own parts and changes for an OFFICIAL car, in `<userdata>/custom/parts/cars/<car>/` (the user pack, the
+same pack as the player's cars and remodels): same files and format as a kit (`parts.json` + `parts.gltf`/`.bin` +
+`texNN.png`), plus `"removed": [ids]`. Written by the Model Creator's FIT CARS and the Car Editor's add-on parts, both
+through the same calls (open, change, save), so neither wipes the other's entries. Merged AFTER the shipped kit, once,
+by load_cardef (apply_overlay) and load_model (add_overlay_meshes) while the kit switch and the overlay pack are on;
+Original hides kit and overlay alike. The overlay holds only the player's additions and changes.
+
+- parts: full car.json part records (tags 300-314) + `stands_for`. An id the car already has as a kit part replaces
+  it (record, and its mesh by node name); a new id in the kit ranges (60-99 / 160-199 / 1060-1099) adds a part;
+  official ids and others are skipped (official car.json parts are never replaced or hidden).
+- removed: shipped kit part ids hidden from the car, with their meshes, and their ids taken out of every other part's
+  attach / remove dependencies and stands_for. Official ids are ignored. An id both removed and given as a part is
+  the part (overlay_put takes it out of removed).
+- patch: `{"id", "mutex", "remove_dep", "amea"}` OR'd / appended like the kit's (FIT CARS: a swap group, "covers");
+  with `"set": true` mutex and remove_dep REPLACE the part's own (the Car Editor's changes to an official part's
+  rules, which may take a swap away). remove_dep keeps only ids the car has.
+- parts.gltf: one node per mesh, car space, the node's origin at the part's pivot. A node replaces a kit mesh of the
+  same name (also the car's own unused art a kit part uses), never an official part's mesh, or adds one (a fitted
+  part, a copied part "<mesh>_2"). Aftermarket parts start hidden. Parts only changed in their fields keep the
+  shipped meshes.
+- The player's own cars (read from the user pack itself) never take an overlay: for them parts/cars/<car>/ in the
+  same pack is the car's own kit (what FIT CARS gives them), merged once by the kit path. The Car Editor changes their
+  car.json directly.
+- Old saves: a part the overlay hides drops out of the car on load (Auto::set_fitted skips unknown ids); the save
+  keeps naming it, so restoring the part brings it back. Stock parts added by an overlay are not fitted to cars
+  already given their kit (OwnedCar.kit).
+
+One API in `src/kit.h`:
 
 | Call | What |
 | --- | --- |
 | `load_shipped_kit(pack, car, KitDoc&)` / `load_overlay(custom, car, KitDoc&)` | read one kit file |
-| `merge_kit(def, kit)` / `merge_overlay(def, overlay)` | merge into a CarDef (kit first, then overlay) |
+| `merge_kit(def, kit)` / `merge_overlay(def, overlay, keep_removed)` | merge into a CarDef (kit first, then overlay); keep_removed: the Car Editor's view |
+| `drop_kit_parts(def, ids)` | kit parts out, with every rule naming them |
 | `load_merged_cardef(pack, custom*, car, def, err)` | official + kit + overlay whatever the switches say |
-| `set_overlay_pack(&custom)` / `overlay_pack()` | the game's Enhanced switch (nullptr in Original) |
-| `apply_overlay(custom, car, def)`, `add_overlay_meshes(pack, custom, gltf_rel, model, kit_first)` | used by load_cardef / load_model |
+| `set_overlay_pack(&custom)` / `overlay_pack()` / `takes_overlay(car_pack, custom)` | the game's Enhanced switch (nullptr in Original); own cars never |
+| `apply_overlay(custom, car, def)`, `add_overlay_meshes(pack, custom, gltf_rel, model, upscaled, keep_removed)` | the hooks load_cardef / load_model call (the Car Editor: keep_removed, to show taken-out parts) |
 | `open_overlay(custom_root, car, PlayerOverlay&)` | the overlay to edit: KitDoc + every mesh (car space) |
-| `overlay_put(o, part, meshes, patches)` | add, or replace by id (a shipped kit id replaces the kit part) |
-| `overlay_remove(o, id)` / `overlay_restore(o, id)` | drop an overlay part / hide or un-hide a shipped kit part |
-| `save_overlay(custom_root, o, err)` | write it (empty overlay: files deleted), refresh the custom MANIFEST |
+| `overlay_put(o, part, meshes, patches)` | add, or replace by id (a shipped kit id replaces the kit part); empty meshes keep the old ones |
+| `overlay_remove(o, id)` | drop the player's part (its meshes and rules naming it); a shipped kit id goes into removed |
+| `overlay_take_out(o, id)` / `overlay_restore(o, id)` | hide a shipped kit part (the player's version of it dropped) / un-hide it |
+| `save_overlay(custom_root, o, err)` / `reset_overlay(custom_root, car, err)` | write it (empty: files deleted) / back to the shipped kit; both refresh the custom MANIFEST and keep the player's mounts.json |
+| `same_part(a, b)`, `model_to_meshes(model, only)`, `add_patch(patches, p)` | helpers |
+
+The Car Editor (editor.h) opens an official car with merge_kit + merge_overlay(keep_removed) and on SAVE does
+open_overlay + `CarEditor::apply_changes` (only what changed since it was opened: overlay_put for changed / copied
+add-ons, moved ones with their meshes from the shown model; overlay_remove for deleted ones; overlay_take_out /
+overlay_restore; "set" patches for official parts) + save_overlay. RESET ADD-ONS is reset_overlay.
 
 ## Parts library (parts/library/<id>/, custom/partlib/<id>/, Enhanced only)
 
