@@ -202,6 +202,7 @@ int main(int argc, char** argv) {
     draw.set_upscaled(settings.upscaled_art());
     gh::Audio sounds(pack);
     sounds.set_volumes(float(settings.sound_volume) / 100.0f, float(settings.music_volume) / 100.0f);
+    sounds.set_improved(settings.updated());  // Enhanced: the AudioSR sounds (part 5.8)
 
     // 3D: the car shown in the 3D view windows.
     gh::Renderer3D r3d(ren);
@@ -2270,6 +2271,7 @@ int main(int argc, char** argv) {
             sounds.set_volumes(float(settings.sound_volume) / 100.0f, float(settings.music_volume) / 100.0f);
         } else if (r == "art" || r == "game") {
             apply_art();
+            sounds.set_improved(settings.updated());
         }
         sounds.play(ui.click_sound());  // after a volume change, at the new volume
         save_settings();

@@ -63,6 +63,19 @@ TEST(assets_sounds) {
     CHECK(names.size() == 2 && names[0] == "air7.wav");
 }
 
+// Improved sounds (part 5.8, tools/import_sounds.py): 48 kHz copies beside the originals in hd/, same length.
+TEST(assets_improved_sounds) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir()) || !p.exists("hd/sound/Sound16/music/loop1.wav")) return;  // pack built without the zip
+    for (const char* rel : {"sound/Sound16/music/loop1.wav", "sound/Sound16/air/air7.wav"}) {
+        auto o = p.load_sound(rel), h = p.load_sound(std::string("hd/") + rel);
+        CHECK(o && h && h->freq == 48000 && h->channels == o->channels);
+        if (!o || !h) continue;
+        const double lo = double(o->data.size()) / (o->freq * o->channels), lh = double(h->data.size()) / (h->freq * h->channels);
+        CHECK(std::abs(lo - lh) < 0.05 * 2);  // both 16-bit: seconds x2 bytes
+    }
+}
+
 // Loads every image, JSON file and sound in the pack. Slow, so it only runs with GH_FULL=1.
 TEST(assets_load_everything) {
     if (!std::getenv("GH_FULL")) return;
@@ -82,5 +95,5 @@ TEST(assets_load_everything) {
     }
     std::printf("  loaded %d images (+%d upscaled), %d JSON, %d sounds\n", images, hd, json, sounds);
     CHECK(bad == 0);
-    CHECK(images == 1052 && hd == 943 && json == 312 && sounds == 166);  // incl. 5 scenes; 27 cars left out (data/cars_removed.txt)
+    CHECK(images == 1052 && hd == 943 && json == 312 && (sounds == 166 || sounds == 166 + 83));  // + improved sounds (5.8)  // incl. 5 scenes; 27 cars left out (data/cars_removed.txt)
 }

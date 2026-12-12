@@ -34,6 +34,8 @@ def sha256(p):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--zip', default='/mnt/project-files/gearhead.zip')
+    ap.add_argument('--sounds', default='/mnt/project-files/gearhead-sounds-ai.zip',
+                    help='improved sounds zip (part 5.8); skipped if missing')
     ap.add_argument('--out', default=os.path.join(ROOT, 'assets', 'out'))
     a = ap.parse_args()
     out = os.path.abspath(a.out)
@@ -96,6 +98,12 @@ def main():
 
     step('extra decals')
     run('make_decals.py', out)
+
+    step('improved sounds')
+    if os.path.exists(a.sounds):
+        print("  " + run("import_sounds.py", a.sounds, out).splitlines()[-1])
+    else:
+        print('  no improved sounds zip, skipped')
 
     step('story')
     os.makedirs(os.path.join(out, 'story'), exist_ok=True)

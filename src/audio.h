@@ -35,6 +35,9 @@ public:
     // Volume 0..1 for effects and for music (settings.ini).
     void set_volumes(float effects, float music);
     float length(const std::string& rel);   // seconds, 0 if missing
+    // Improved sounds (part 5.8): play hd/<path> instead of <path> when the pack has it (Enhanced mode).
+    void set_improved(bool on);
+    bool improved() const { return improved_; }
 
 private:
     struct Voice {
@@ -54,6 +57,7 @@ private:
     std::string music_;
     bool music_loop_ = false;
     float fx_vol_ = 1, music_vol_ = 1;
+    bool improved_ = false;
 };
 
 }  // namespace gh

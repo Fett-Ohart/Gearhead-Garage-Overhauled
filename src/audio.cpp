@@ -19,7 +19,8 @@ bool Audio::open_device() {
 const std::optional<Sound>& Audio::get(const std::string& rel) {
     auto it = cache_.find(rel);
     if (it == cache_.end()) {
-        it = cache_.emplace(rel, pack_.load_sound(rel)).first;  // failures cached too
+        const bool hd = improved_ && pack_.exists("hd/" + rel);
+        it = cache_.emplace(rel, pack_.load_sound(hd ? "hd/" + rel : rel)).first;  // failures cached too
         if (!it->second) SDL_Log("missing sound: %s", rel.c_str());
     }
     return it->second;
@@ -122,6 +123,20 @@ void Audio::update() {
         // Keep at least one more copy queued behind what is playing, so there's no gap.
         if (SDL_GetAudioStreamQueued(v.stream) < int(s->data.size())) feed(v, *s);
     }
+}
+
+void Audio::set_improved(bool on) {
+    if (on == improved_) return;
+    improved_ = on;
+    const std::string tune = music_;
+    const bool tune_loop = music_loop_;
+    for (auto& [rel, v] : voices_)  // voices are made for one sound's format; start fresh
+        if (v.stream) SDL_DestroyAudioStream(v.stream);
+    voices_.clear();
+    cache_.clear();
+    music_.clear();
+    music_loop_ = false;
+    if (!tune.empty() && tune_loop) music(tune, true);  // the background music carries on in the new version
 }
 
 void Audio::set_volumes(float effects, float music) {

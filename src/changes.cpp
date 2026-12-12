@@ -25,6 +25,7 @@ const std::vector<Change>& changes() {
         {"Titles", "Story payoffs give your mechanic a title, shown on the sign-in screen in place of the skill. Original: skill only.", true},
         {"Job extras", "From Handy up, customers sometimes ask for more than repairs: a sticker, a paint colour, a bolt-on part fitted or taken off, or a deadline with a tip. Original: repairs only.", true},
         {"Chapter 2", "New story jobs after the first 31: Ranger Rita, Mrs. Pickett, a rival garage, Old Hank, a restoration, a race season and December jobs on the Sleigh. Original: the story ends after job 31.", true},
+        {"Clearer sound", "Every sound and music track cleaned of hiss and rebuilt in full 48 kHz detail with AI (AudioSR). Original: the 22 kHz sounds.", true},
         {"Esc opens the menu", "Esc opens a menu with Resume, Settings and Quit, and pauses the clock. Original: Esc quits the game.", true},
         {"Turn the camera with the mouse", "Drag with the right mouse button to turn the view, and use the wheel to zoom. Original: arrow keys only.", true},
         {"Upscaled art", "Menus, screens and car textures drawn in 4x detail (the Artwork setting can also pick the old art). Original: the 640x480 art.", true},
