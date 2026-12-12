@@ -1,4 +1,6 @@
 #include "outdoor.h"
+#include "outdoor_build.h"
+#include "auction.h"
 
 namespace {
 bool has_node(const gh::Model& m, const std::string& n) {
@@ -95,4 +97,21 @@ TEST(outdoor_turntable_and_cinder_blocks) {
     gh::Model blocks = gh::make_cinder_blocks(car, {"^wheel_fl"});
     CHECK(vertices_finite(blocks));
     for (const auto& v : blocks.vertices) CHECK(v.pos[0] < 0 && v.pos[2] > 0);  // only under the front left
+}
+
+TEST(auction_sale_days) {
+    CHECK(gh::roll_sale_day(0.5f, 0.1f) == gh::SaleDay::none);  // most visits are ordinary
+    CHECK(gh::roll_sale_day(0.1f, 0.1f) == gh::SaleDay::trucks);
+    CHECK(gh::roll_sale_day(0.1f, 0.5f) == gh::SaleDay::muscle);
+    CHECK(gh::roll_sale_day(0.1f, 0.9f) == gh::SaleDay::barn);
+    CHECK(gh::sale_day_fits(gh::SaleDay::trucks, "f150", "Ford F150") && !gh::sale_day_fits(gh::SaleDay::trucks, "Mustang", "1967 Ford Mustang"));
+    CHECK(gh::sale_day_fits(gh::SaleDay::trucks, "my_truck", "2005 Chevrolet Silverado"));
+    CHECK(gh::sale_day_fits(gh::SaleDay::muscle, "cammod", "CamMod") && gh::sale_day_fits(gh::SaleDay::muscle, "x", "2008 Dodge Challenger"));
+    CHECK(!gh::sale_day_fits(gh::SaleDay::muscle, "escort", "Ford Escort"));
+    CHECK(gh::sale_day_fits(gh::SaleDay::barn, "escort", "Ford Escort") && gh::sale_day_fits(gh::SaleDay::none, "escort", "Ford Escort"));
+    CHECK(std::string(gh::sale_day_banner(gh::SaleDay::none)) == "AUCTION");
+    for (gh::SaleDay d : {gh::SaleDay::none, gh::SaleDay::trucks, gh::SaleDay::muscle, gh::SaleDay::barn}) {
+        const std::string b = gh::sale_day_banner(d);
+        for (char c : b) CHECK(gh::outdoor::has_glyph(c));  // the banner can paint every letter
+    }
 }

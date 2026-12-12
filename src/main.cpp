@@ -352,6 +352,7 @@ int main(int argc, char** argv) {
     std::vector<std::string> auction_queue;  // Updated auction: the next cars on the block (folders), shown as Coming Up
     Uint64 inspect_until = 0;           // Enhanced: the car on the block shows its condition colours until then
     bool inspect_used = false;          // once per car
+    gh::SaleDay sale_day = gh::SaleDay::none;  // Enhanced: today's theme at the auction (rolled each visit)
     // Enhanced outdoor light from the player's clock (GH_CLOCK=HH:MM and GH_MONTH=N override it, for tests)
     std::shared_ptr<SDL_GPUTexture> sky_tinted;
     int sky_w_tinted = 0, sky_h_tinted = 0;
@@ -2117,8 +2118,14 @@ int main(int argc, char** argv) {
         inspect_until = 0;
         inspect_used = false;
         std::vector<const gh::CarInfo*> pool;
-        for (const auto& ci : car_infos)
-            if (ci.min_skill <= m->skill && (settings.updated() || ci.id < 1000)) pool.push_back(&ci);  // own cars: Enhanced only
+        if (!settings.updated()) sale_day = gh::SaleDay::none;
+        for (int pass = 0; pass < 2 && pool.empty(); ++pass) {
+            if (pass == 1) sale_day = gh::SaleDay::none;  // nothing on offer fits the theme: an ordinary day
+            for (const auto& ci : car_infos)
+                if (ci.min_skill <= m->skill && (settings.updated() || ci.id < 1000) &&  // own cars: Enhanced only
+                    gh::sale_day_fits(sale_day, ci.folder, ci.name))
+                    pool.push_back(&ci);
+        }
         auto random_pick = [&]() { return pool[std::min(pool.size() - 1, size_t(SDL_randf() * float(pool.size())))]; };
         auto fresh_pick = [&]() {  // for the Coming Up list: a car not already on it, when there are enough
             const gh::CarInfo* c = random_pick();
@@ -2145,8 +2152,13 @@ int main(int argc, char** argv) {
             }
             car_is_workshop = false;
             if (!load_car(ci->folder) || !car_state || car_def.parts.empty()) continue;
-            car_state->random_fill(gh::skill_level(m->skill), rnd);
+            const gh::SkillLevel& lvl = gh::skill_level(m->skill);
+            if (sale_day == gh::SaleDay::barn) {  // barn finds: a level harder than usual, and rusty
+                const size_t i = std::min(size_t(&lvl - gh::kSkillLevels.data()) + 1, gh::kSkillLevels.size() - 1);
+                car_state->random_fill(gh::kSkillLevels[i], rnd);
+            } else car_state->random_fill(lvl, rnd);
             car_worn = settings.updated() ? gh::worn_for_condition(*car_state) : 0;  // Enhanced: tired cars look it
+            if (sale_day == gh::SaleDay::barn) car_worn = 3;
             if (car_worn > 0) {
                 static const float age[4] = {0, 0.35f, 0.6f, 0.9f};
                 paint_tex.weather(car, {car_paint[0], car_paint[1], car_paint[2]}, age[car_worn], uint32_t(SDL_rand(1 << 30)));
@@ -2176,6 +2188,11 @@ int main(int argc, char** argv) {
             auction_last_price = auction.price();
             auction_my_bid = 0;
         } else {
+            const gh::SaleDay was = sale_day;
+            sale_day = settings.updated() ? gh::roll_sale_day(SDL_randf(), SDL_randf()) : gh::SaleDay::none;
+            if (const char* t = std::getenv("GH_SALE_DAY"); t && settings.updated())  // tests: 0 none, 1 trucks, 2 muscle, 3 barn
+                sale_day = gh::SaleDay(std::clamp(std::atoi(t), 0, 3));
+            if (sale_day != was) auction_queue.clear();  // a new day, a new line-up
             auction_next();
         }
     };
@@ -4295,11 +4312,12 @@ int main(int argc, char** argv) {
                 items[0].transform = car_place;
             }
             if (outdoor && ui.current_name() == "auction" && stage_placed_updated && car_gpu) {
+                const char* banner = auction.mode() == gh::Auction::Mode::selling ? "AUCTION" : gh::sale_day_banner(sale_day);
                 const std::string key = std::to_string(reinterpret_cast<uintptr_t>(car_gpu.get())) + ":" +
-                                        std::to_string(int(stage_radius)) + ":" + std::to_string(stage_lot);
+                                        std::to_string(int(stage_radius)) + ":" + std::to_string(stage_lot) + ":" + banner;
                 if (!stage_gpu || stage_for != key) {
                     const gh::Image* plank = scene.model.textures.empty() ? nullptr : &scene.model.textures[0];
-                    stage_model = gh::make_stage_dressing(stage_centre, stage_radius, car.max.y - car.min.y, std::max(1, stage_lot), plank);
+                    stage_model = gh::make_stage_dressing(stage_centre, stage_radius, car.max.y - car.min.y, std::max(1, stage_lot), plank, banner);
                     stage_gpu = r3d.upload(stage_model);
                     turntable_gpu = r3d.upload(gh::make_turntable(stage_radius, gh::kTurntableHeight, plank));
                     // the crowd: heads and shoulders along the bottom of the home view, in front of the stage

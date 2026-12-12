@@ -56,4 +56,46 @@ bool Auction::player_bid() {
     return true;
 }
 
+SaleDay roll_sale_day(float roll, float theme) {
+    if (roll >= 0.2f) return SaleDay::none;
+    return theme < 0.4f ? SaleDay::trucks : theme < 0.75f ? SaleDay::muscle : SaleDay::barn;
+}
+
+namespace {
+bool name_has(const std::string& name, std::initializer_list<const char*> words) {
+    std::string n;
+    for (char c : name) n += char(c >= 'A' && c <= 'Z' ? c + 32 : c);
+    n = " " + n + " ";
+    for (const char* w : words)
+        if (n.find(w) != std::string::npos) return true;
+    return false;
+}
+}  // namespace
+
+bool sale_day_fits(SaleDay day, const std::string& folder, const std::string& name) {
+    switch (day) {
+    case SaleDay::none:
+    case SaleDay::barn: return true;
+    case SaleDay::trucks:
+        if (folder == "F350" || folder == "bronco" || folder == "ecoline" || folder == "f150") return true;
+        return name_has(name, {"truck", "pickup", " van", "f-150", "f150", "f-250", "f-350", "silverado", "sierra", " ram ",
+                               "tacoma", "tundra", "titan", "ranger", "colorado", "frontier", "bronco", "blazer",
+                               "explorer", "tahoe", "suburban", "jeep", "wrangler", "4runner", "durango", "dakota"});
+    case SaleDay::muscle:
+        if (folder == "Mustang" || folder == "cammod" || folder == "torino" || folder == "tbird") return true;
+        return name_has(name, {"mustang", "camaro", "charger", "challenger", "gto", "corvette", "firebird", "chevelle",
+                               "torino", "thunderbird", "cuda", "barracuda", "nova", "cutlass", "trans am", "shelby"});
+    }
+    return true;
+}
+
+const char* sale_day_banner(SaleDay day) {
+    switch (day) {
+    case SaleDay::trucks: return "TRUCK DAY";
+    case SaleDay::muscle: return "MUSCLE CAR DAY";
+    case SaleDay::barn: return "BARN FINDS";
+    default: return "AUCTION";
+    }
+}
+
 }  // namespace gh

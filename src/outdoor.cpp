@@ -483,11 +483,12 @@ Model make_turntable(float radius, float height, const Image* plank) {
     return m;
 }
 
-Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_number, const Image* plank) {
+Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_number, const Image* plank,
+                          const std::string& banner) {
     Builder b;
     std::vector<Image> tex;
     tex.push_back(plank && plank->width > 0 ? *plank : plank_image());  // 0
-    tex.push_back(banner_image("AUCTION"));                              // 1
+    tex.push_back(banner_image(banner));                              // 1
     tex.push_back(placard_image(lot_number));                           // 2
     tex.push_back(chalkboard("GOING", "ONCE", 5, 5));                   // 3.. the calls, in kStageCalls order
     tex.push_back(chalkboard("GOING", "TWICE", 5, 5));

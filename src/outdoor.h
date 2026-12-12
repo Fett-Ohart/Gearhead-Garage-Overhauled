@@ -42,7 +42,8 @@ namespace gh {
 // poles carrying spotlights behind it, the auctioneer's podium and gavel on the left and a LOT placard on the
 // right. centre: the car's centre at stage height (world); radius: the turntable's. plank: the stage's own
 // texture (nullptr: plain wood colour). Nodes "stage:<thing>".
-Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_number, const Image* plank);
+Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_number, const Image* plank,
+                          const std::string& banner = "AUCTION");
 Model make_turntable(float radius, float height, const Image* plank);  // centred on 0, standing on y = 0
 constexpr float kTurntableHeight = 7;
 constexpr float kStageFrontZ = -137;  // the original stage's front edge (scenes/auction floor)
