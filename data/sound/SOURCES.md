@@ -76,3 +76,21 @@ All CC0 (public domain) recordings from Freesound, HQ previews downloaded 2026-1
 | 691326 | Wastefield | Single jingle bells shaking 044 - Weak - Short 8 | https://freesound.org/s/691326/ |
 | 706840 | Pancakebees | Metal Trinket Fall 1.mp3 | https://freesound.org/s/706840/ |
 | 873856 | inspire153 | 1978 Cadillac Eldorado Biarritz – Engine Start, Exhaust Idle, Revving and Shutdown | https://freesound.org/s/873856/ |
+
+## Bike starts (placeholder takes until Fett picks, from the bike listening page)
+
+engine/vtwin_*, inline4_*, ptwin_* (reuses two inline-four takes for now) and twostroke_*: cut 5.0 s starts and 1.6 s no-starts by bike-explore/sound-test/make_bike_recordings.py ("short"). All CC0.
+
+| Engine | Freesound id | Author | Name | URL |
+|---|---|---|---|---|
+| vtwin | 737775 | Vrymaa | Motorcycle - Harley Davidson vintage | https://freesound.org/people/Vrymaa/sounds/737775/ |
+| vtwin | 850565 | Mariayolanda511 | Moto Harley Davidson Arrancando | https://freesound.org/people/Mariayolanda511/sounds/850565/ |
+| vtwin | 436532 | KikeVilaplana | Harley Davidson Engine Start | https://freesound.org/people/KikeVilaplana/sounds/436532/ |
+| vtwin | 81068 | allencote | Harley_01.wav | https://freesound.org/people/allencote/sounds/81068/ |
+| vtwin | 675217 | craigsmith | S22-21 Harley Davidson tries to start; fails.wav | https://freesound.org/people/craigsmith/sounds/675217/ |
+| inline4 | 211668 | Sclolex | KawasakiZX6RStart.wav | https://freesound.org/people/Sclolex/sounds/211668/ |
+| inline4 | 211667 | Sclolex | Suzuki1250BanditStart.wav | https://freesound.org/people/Sclolex/sounds/211667/ |
+| twostroke | 378341 | 13FPanska_Mikova_Adela | 13FMikovaA_jawa startování.wav | https://freesound.org/people/13FPanska_Mikova_Adela/sounds/378341/ |
+| twostroke | 448131 | derjuli | Vespa | https://freesound.org/people/derjuli/sounds/448131/ |
+| twostroke | 591372 | dif1891 | Aprilla SR-50 ( scooter sound ) | https://freesound.org/people/dif1891/sounds/591372/ |
+| twostroke | 378350 | 13FPanska_Mikova_Adela | 13FMikovaA_simson nechce chytnout.wav | https://freesound.org/people/13FPanska_Mikova_Adela/sounds/378350/ |
