@@ -6,6 +6,7 @@
 #include <SDL3/SDL.h>
 
 #include <array>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -20,7 +21,7 @@ namespace gh {
 class Draw2D;
 struct Fonts;
 
-enum class Shape { box, round, wheel, wedge, ball, outline, shell };
+enum class Shape { box, round, wheel, wedge, ball, outline, shell, mesh };
 const char* shape_name(Shape s);
 
 struct MPiece {
@@ -44,6 +45,17 @@ struct MPiece {
     // Shells: cross-sections along the piece's own x, joined into one body. Each is
     // {x, bottom y, top y, half width at the bottom, half width at the top, corner roundness 0..1}.
     std::vector<std::array<float, 6>> sections;
+    // The mesh node in the car, exactly ("$hood", "#fan", "$ldoor&", "model"). Empty: tab prefix + part (or name).
+    // A new piece given the part of an official car's piece joins that piece's node and takes its look.
+    std::string node;
+    // Pieces of an official car opened to remodel (Shape::mesh): its own triangles around pos, at size `base`.
+    std::vector<Vertex> mesh;
+    Vec3 base{1, 1, 1};
+    Vec3 pivot{0, 0, 0}, axis{0, 0, 1};  // the node's own origin (from pos) and z axis, before turning
+    int texture = -1;                    // index into ModelDoc::texture_files
+    bool hidden = false;                 // left out of the car (new pieces took its place); still lends its look
+    bool spare = false;                  // an alternative copy (open hood, opened door, photo model): shown when chosen
+    int detail = 0;                      // 0-3: each step splits every triangle in 4, bent to the smooth surface
 };
 void fit_shell_size(MPiece& p);
 void stretch_shell(MPiece& p, int axis, float new_size);
@@ -69,7 +81,21 @@ struct ModelDoc {
     std::string car_folder;                     // the car MAKE CAR made from it last (made again in place)
     std::string blueprint_side, blueprint_top;  // pictures in the blueprints folder shown behind / under the model
     bool link_sides = true;                     // a change to a "Left ..." piece is copied, mirrored, to its "Right ..." piece
+    // Remodelling an official car: its folder, its picture files, and the pictures (loaded, not saved in the file).
+    std::string source_car;
+    std::vector<std::string> texture_files;
+    std::shared_ptr<const std::vector<Image>> images;
 };
+
+// An official car as pieces to remodel: one mesh piece per part of its model, with its own pictures.
+bool model_from_car(const AssetPack& pack, const std::string& folder, ModelDoc& out, std::string& error, bool upscaled);
+// The pictures of a remodel (after reading the model file).
+void load_model_images(const AssetPack& pack, ModelDoc& doc, bool upscaled);
+// Writes a remodel as the car's Enhanced model: <custom_root>/hd/cars/<car>/<car>.gltf (+ .bin, pictures, car.json
+// copied from the official car so its parts, rules and bolts stay the same). triangles: how many it has.
+bool write_remodel(const ModelDoc& doc, const AssetPack& pack, const std::string& custom_root, std::string& error,
+                   size_t* triangles = nullptr);
+size_t model_triangles(const ModelDoc& doc);  // what the car will have (hidden pieces left out)
 
 // Real-world sizes: the game's cars are built at about 64 units to the metre.
 constexpr float kUnitsPerMetre = 64.0f;
@@ -87,7 +113,9 @@ std::vector<std::vector<Vertex>> piece_triangles(const MPiece& p);
 std::vector<std::vector<Vertex>> shape_triangles(const MPiece& p);  // the same before smoothing
 // The pieces as a drawable model (one draw part per piece and colour) plus a ground grid ("model" node).
 // side / top: blueprint pictures (empty = none), drawn the car's length (315 units) behind it and on the ground.
-Model build_model(const ModelDoc& doc, bool ground = true, const Image* side = nullptr, const Image* top = nullptr);
+// show: a spare piece drawn anyway (the chosen one).
+Model build_model(const ModelDoc& doc, bool ground = true, const Image* side = nullptr, const Image* top = nullptr,
+                  int show = -1);
 // The pieces as an import, for write_imported_car (already in game units).
 ImportedModel to_imported(const ModelDoc& doc);
 nlohmann::json model_to_json(const ModelDoc& doc);
@@ -136,6 +164,8 @@ public:
     void add_section();      // shells: a new cross-section in the middle of the longest gap
     void remove_section();   // the last one in the list (at least two stay)
     void set_edge(float radius);  // boxes only; kept under half the smallest side
+    void set_detail(int level);   // original pieces: 0-3
+    void set_hidden(bool on);     // original pieces: left out of the car
     void add_ready(int index);           // one of ready_parts()
     // Your own ready parts: <parts_dir>/<name>.json, model files holding just those pieces.
     std::string parts_dir;
@@ -200,7 +230,7 @@ private:
     void sync_partner(int i);   // copies piece i, mirrored, onto its other-side piece when Link Sides is on
     void snap_piece(int i, int axis);
     mutable unsigned measured_ = ~0u;
-    mutable std::string size_text_;
+    mutable std::string size_text_, tris_text_;
     struct Hot { SDL_Rect r; std::string id; };
     std::vector<Hot> hots() const;
     void begin_edit();

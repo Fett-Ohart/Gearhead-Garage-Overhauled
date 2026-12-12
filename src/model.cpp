@@ -13,9 +13,20 @@ std::string dir_of(const std::string& p) {
     auto s = p.find_last_of('/');
     return s == std::string::npos ? "" : p.substr(0, s + 1);
 }
+const AssetPack* g_remodels = nullptr;
 }  // namespace
 
+void set_remodel_pack(const AssetPack* pack) { g_remodels = pack; }
+const AssetPack* remodel_pack() { return g_remodels; }
+
 bool load_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, std::string& error, bool upscaled) {
+    if (g_remodels && g_remodels != &pack && gltf_rel.rfind("cars/", 0) == 0 && g_remodels->exists("hd/" + gltf_rel) &&
+        load_original_model(*g_remodels, "hd/" + gltf_rel, out, error, upscaled))
+        return true;
+    return load_original_model(pack, gltf_rel, out, error, upscaled);
+}
+
+bool load_original_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, std::string& error, bool upscaled) {
     out = Model{};
     auto j = pack.load_json(gltf_rel);
     if (!j) { error = pack.error(); return false; }

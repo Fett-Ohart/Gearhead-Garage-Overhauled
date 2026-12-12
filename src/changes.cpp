@@ -39,6 +39,7 @@ const std::vector<Change>& changes() {
         {"Car Editor", "From the sign-in screen: open any car, see its parts and save your own copy. Change names, prices, rules and bolts, with undo.", false},
         {"Import cars", "Bring in SpecEd, 3D Studio, Blender (glTF) and OBJ cars from the userdata/import folder.", false},
         {"Model Creator", "From the Car Editor: build cars from shapes and ready-made parts, with paint, finishes, mirror, extrude and blueprints. Linked sides change both sides at once, Snap lines pieces up, pieces can be smoothed and boxes rounded, outline shapes are drawn from points with round wheel arches cut out, and shell shapes blend cross sections into one smooth body. Their points can be dragged in the 3D view. Pieces that share a part name make one part of the car, any part can be saved as your own ready part, a detail kit adds handles, mirrors, wipers, lights and more, and sizes can be typed, with the car measured in feet and inches.", false},
+        {"Remodelled cars", "Open an official car in the Model Creator to remodel it: each of its pieces keeps its pictures, part and bolts, can be moved, sized and given more detail, and new shapes given one of its parts take that part and its look. Make Car saves it as that car in Enhanced. Original: the cars as they were.", true},
         {"Windows version", "Runs on Windows as well as Linux, from one portable folder with shared saves.", false},
     };
     return list;

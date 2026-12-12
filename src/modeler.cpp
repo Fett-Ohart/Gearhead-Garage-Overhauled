@@ -14,6 +14,7 @@
 #include "cardef.h"
 #include "tags.h"
 #include "u8path.h"
+#include "model.h"
 
 namespace gh {
 
@@ -261,6 +262,7 @@ const char* shape_name(Shape s) {
         case Shape::ball: return "Ball";
         case Shape::outline: return "Outline";
         case Shape::shell: return "Shell";
+        case Shape::mesh: return "Original";
     }
     return "?";
 }
@@ -275,6 +277,11 @@ namespace {
 struct Box3 { Vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f}; };
 Box3 piece_bounds(const MPiece& p) {
     Box3 b;
+    if (p.shape == Shape::mesh && p.detail > 0) {  // the outline never moves with detail
+        MPiece q = p;
+        q.detail = 0;
+        return piece_bounds(q);
+    }
     for (const auto& t : piece_triangles(p))
         for (const auto& v : t) {
             b.lo = {std::min(b.lo.x, v.pos[0]), std::min(b.lo.y, v.pos[1]), std::min(b.lo.z, v.pos[2])};
@@ -417,6 +424,7 @@ const std::vector<std::array<float, 3>>& ModelCreator::palette() {
 }
 
 std::string piece_node(const MPiece& p) {
+    if (!p.node.empty()) return p.node;
     const char pre = p.region == 1 ? '#' : p.region == 3 ? '^' : '$';
     return std::string(1, pre) + (p.part.empty() ? p.name : p.part);
 }
@@ -475,6 +483,7 @@ MPiece new_piece(Shape s, const ModelDoc& doc) {
             p.paint = true;
             p.smooth = true;
             break;
+        case Shape::mesh: break;  // only from an official car
     }
     p.pos = {0, kGroundY + p.size.y / 2 + 40, 0};
     return p;
@@ -729,8 +738,160 @@ std::vector<std::array<float, 2>> outline_shape(const MPiece& p) {
     return v;
 }
 
+namespace {
+// Splits every triangle in 4, `levels` times. New corners on an inside edge are bent out onto the smooth surface the
+// corner normals describe (Phong tessellation, 3/4 strength); edges on the piece's rim or along a crease (where the
+// two sides' normals differ) stay straight, so the piece's outline and its seams with other pieces never open.
+std::vector<Vertex> phong_split(std::vector<Vertex> v, int levels) {
+    using Key = std::array<int, 3>;
+    auto key = [](const float* p) { return Key{int(std::lround(p[0] * 256)), int(std::lround(p[1] * 256)), int(std::lround(p[2] * 256))}; };
+    for (int level = 0; level < levels; ++level) {
+        // Each edge's corner normals, as seen by every triangle that has it.
+        struct EdgeInfo { int uses = 0; bool crease = false; Vec3 na, nb; bool has = false; };
+        std::map<std::pair<Key, Key>, EdgeInfo> edges;
+        std::map<Key, Vec3> avg;
+        auto nrm = [](const Vertex& x) { return Vec3{x.normal[0], x.normal[1], x.normal[2]}; };
+        for (size_t t = 0; t + 2 < v.size(); t += 3)
+            for (int e = 0; e < 3; ++e) {
+                const Vertex& a = v[t + size_t(e)];
+                const Vertex& b = v[t + size_t((e + 1) % 3)];
+                Key ka = key(a.pos), kb = key(b.pos);
+                Vec3 na = nrm(a), nb = nrm(b);
+                if (kb < ka) { std::swap(ka, kb); std::swap(na, nb); }
+                EdgeInfo& ei = edges[{ka, kb}];
+                ++ei.uses;
+                if (!ei.has) { ei.na = na; ei.nb = nb; ei.has = true; }
+                else if (dot(ei.na, na) < 0.999f || dot(ei.nb, nb) < 0.999f) ei.crease = true;
+                avg[key(a.pos)] = avg[key(a.pos)] + na;
+            }
+        for (auto& [k, n] : avg) n = length(n) > 1e-6f ? normalize(n) : Vec3{0, 1, 0};
+        auto mid = [&](const Vertex& a, const Vertex& b) {
+            Vertex m;
+            for (int i = 0; i < 3; ++i) m.pos[i] = (a.pos[i] + b.pos[i]) / 2;
+            for (int i = 0; i < 2; ++i) m.uv[i] = (a.uv[i] + b.uv[i]) / 2;
+            Vec3 n = nrm(a) + nrm(b);
+            n = length(n) > 1e-6f ? normalize(n) : nrm(a);
+            m.normal[0] = n.x; m.normal[1] = n.y; m.normal[2] = n.z;
+            Key ka = key(a.pos), kb = key(b.pos);
+            if (kb < ka) std::swap(ka, kb);
+            const EdgeInfo& ei = edges[{ka, kb}];
+            if (ei.uses == 2 && !ei.crease) {
+                const Vec3 pa{a.pos[0], a.pos[1], a.pos[2]}, pb{b.pos[0], b.pos[1], b.pos[2]}, p{m.pos[0], m.pos[1], m.pos[2]};
+                const Vec3 na = avg[key(a.pos)], nb = avg[key(b.pos)];
+                const Vec3 qa = p - na * dot(p - pa, na), qb = p - nb * dot(p - pb, nb);
+                const Vec3 q = p * 0.25f + (qa + qb) * 0.375f;
+                m.pos[0] = q.x; m.pos[1] = q.y; m.pos[2] = q.z;
+            }
+            return m;
+        };
+        std::vector<Vertex> out;
+        out.reserve(v.size() * 4);
+        for (size_t t = 0; t + 2 < v.size(); t += 3) {
+            const Vertex &a = v[t], &b = v[t + 1], &c = v[t + 2];
+            const Vertex ab = mid(a, b), bc = mid(b, c), ca = mid(c, a);
+            for (const Vertex* q : {&a, &ab, &ca, &ab, &b, &bc, &ca, &bc, &c, &ab, &bc, &ca}) out.push_back(*q);
+        }
+        v = std::move(out);
+    }
+    return v;
+}
+
+Vec3 mesh_scale(const MPiece& p) {
+    auto f = [](float size, float base) { return base > 0.5f ? std::max(size, 0.01f) / base : 1.0f; };
+    return {f(p.size.x, p.base.x), f(p.size.y, p.base.y), f(p.size.z, p.base.z)};
+}
+
+// The closest point to p on triangle abc, as weights of a, b, c (Ericson, Real-Time Collision Detection 5.1.5).
+std::array<float, 3> closest_weights(Vec3 p, Vec3 a, Vec3 b, Vec3 c) {
+    const Vec3 ab = b - a, ac = c - a, ap = p - a;
+    const float d1 = dot(ab, ap), d2 = dot(ac, ap);
+    if (d1 <= 0 && d2 <= 0) return {1, 0, 0};
+    const Vec3 bp = p - b;
+    const float d3 = dot(ab, bp), d4 = dot(ac, bp);
+    if (d3 >= 0 && d4 <= d3) return {0, 1, 0};
+    const float vc = d1 * d4 - d3 * d2;
+    if (vc <= 0 && d1 >= 0 && d3 <= 0) { const float t = d1 / (d1 - d3); return {1 - t, t, 0}; }
+    const Vec3 cp = p - c;
+    const float d5 = dot(ab, cp), d6 = dot(ac, cp);
+    if (d6 >= 0 && d5 <= d6) return {0, 0, 1};
+    const float vb = d5 * d2 - d1 * d6;
+    if (vb <= 0 && d2 >= 0 && d6 <= 0) { const float t = d2 / (d2 - d6); return {1 - t, 0, t}; }
+    const float va = d3 * d6 - d5 * d4;
+    if (va <= 0 && (d4 - d3) >= 0 && (d5 - d6) >= 0) { const float t = (d4 - d3) / ((d4 - d3) + (d5 - d6)); return {0, 1 - t, t}; }
+    const float den = 1.0f / (va + vb + vc);
+    const float w1 = vb * den, w2 = vc * den;
+    return {1 - w1 - w2, w1, w2};
+}
+
+// A new piece that joined an original piece's node wears that piece's look: each triangle goes with the original
+// piece closest to it, and every corner takes the picture spot of the closest point on that piece.
+struct SkinSource { const MPiece* piece; std::vector<Vertex> tris; };
+std::vector<SkinSource> skin_sources(const ModelDoc& doc, const std::string& node) {
+    std::vector<SkinSource> out;
+    for (const auto& q : doc.pieces)
+        if (q.shape == Shape::mesh && piece_node(q) == node) {
+            SkinSource s{&q, {}};
+            for (auto& t : shape_triangles(q)) s.tris.insert(s.tris.end(), t.begin(), t.end());
+            if (!s.tris.empty()) out.push_back(std::move(s));
+        }
+    return out;
+}
+std::vector<std::pair<const MPiece*, std::vector<Vertex>>> apply_skin(const std::vector<Vertex>& tris,
+                                                                      const std::vector<SkinSource>& srcs) {
+    std::vector<std::pair<const MPiece*, std::vector<Vertex>>> out;
+    if (srcs.empty()) return out;
+    for (const auto& s : srcs) out.push_back({s.piece, {}});
+    auto P = [](const Vertex& x) { return Vec3{x.pos[0], x.pos[1], x.pos[2]}; };
+    auto nearest = [&](Vec3 p, size_t& si, size_t& ti, std::array<float, 3>& w) {
+        float best = 1e30f;
+        for (size_t k = 0; k < srcs.size(); ++k)
+            for (size_t t = 0; t + 2 < srcs[k].tris.size(); t += 3) {
+                const Vec3 a = P(srcs[k].tris[t]), b = P(srcs[k].tris[t + 1]), c = P(srcs[k].tris[t + 2]);
+                const auto ww = closest_weights(p, a, b, c);
+                const Vec3 q = a * ww[0] + b * ww[1] + c * ww[2];
+                const float d = dot(q - p, q - p);
+                if (d < best) { best = d; si = k; ti = t; w = ww; }
+            }
+    };
+    for (size_t t = 0; t + 2 < tris.size(); t += 3) {
+        size_t si = 0, ti = 0;
+        std::array<float, 3> w{};
+        nearest((P(tris[t]) + P(tris[t + 1]) + P(tris[t + 2])) * (1.0f / 3), si, ti, w);
+        const auto& src = srcs[si].tris;
+        for (int k = 0; k < 3; ++k) {
+            Vertex v = tris[t + size_t(k)];
+            // the corner's own closest point, on the triangles of the same original piece
+            size_t ck = si, ct = ti;
+            std::array<float, 3> cw{};
+            float best = 1e30f;
+            for (size_t u = 0; u + 2 < src.size(); u += 3) {
+                const Vec3 a = P(src[u]), b = P(src[u + 1]), c = P(src[u + 2]);
+                const auto ww = closest_weights(P(v), a, b, c);
+                const Vec3 q = a * ww[0] + b * ww[1] + c * ww[2];
+                const float d = dot(q - P(v), q - P(v));
+                if (d < best) { best = d; ct = u; cw = ww; }
+            }
+            (void)ck;
+            for (int i = 0; i < 2; ++i) v.uv[i] = src[ct].uv[i] * cw[0] + src[ct + 1].uv[i] * cw[1] + src[ct + 2].uv[i] * cw[2];
+            out[si].second.push_back(v);
+        }
+    }
+    return out;
+}
+}  // namespace
+
 std::vector<std::vector<Vertex>> shape_triangles(const MPiece& p) {
     switch (p.shape) {
+        case Shape::mesh: {
+            std::vector<Vertex> v = phong_split(p.mesh, std::clamp(p.detail, 0, 3));
+            const Vec3 k = mesh_scale(p);
+            for (auto& x : v) {
+                x.pos[0] *= k.x; x.pos[1] *= k.y; x.pos[2] *= k.z;
+                Vec3 n = normalize(Vec3{x.normal[0] / k.x, x.normal[1] / k.y, x.normal[2] / k.z});
+                x.normal[0] = n.x; x.normal[1] = n.y; x.normal[2] = n.z;
+            }
+            return {place_sized(std::move(v), p)};
+        }
         case Shape::shell: {
             const auto secs = shell_sections(p);
             if (secs.size() < 2) return {};
@@ -784,7 +945,7 @@ std::vector<std::vector<Vertex>> shape_triangles(const MPiece& p) {
     return {};
 }
 
-Model build_model(const ModelDoc& doc, bool ground, const Image* side, const Image* top) {
+Model build_model(const ModelDoc& doc, bool ground, const Image* side, const Image* top, int show) {
     Model m;
     m.name = doc.name;
     int tex_of[kFinishes];
@@ -812,8 +973,33 @@ Model build_model(const ModelDoc& doc, bool ground, const Image* side, const Ima
         m.vertices.insert(m.vertices.end(), v.begin(), v.end());
         m.parts.push_back(dp);
     };
-    for (const auto& p : doc.pieces) {
+    // The original car's pictures (remodelling): after the finish textures.
+    int first_image = -1;
+    if (doc.images && !doc.images->empty()) {
+        first_image = int(m.textures.size());
+        m.textures.insert(m.textures.end(), doc.images->begin(), doc.images->end());
+    }
+    auto image_of = [&](const MPiece& q) {
+        return first_image >= 0 && q.texture >= 0 && q.texture < int(doc.images->size()) ? first_image + q.texture : -1;
+    };
+    std::set<std::string> mesh_nodes;
+    for (const auto& p : doc.pieces) if (p.shape == Shape::mesh) mesh_nodes.insert(piece_node(p));
+    for (size_t i = 0; i < doc.pieces.size(); ++i) {
+        const MPiece& p = doc.pieces[i];
+        if (p.shape == Shape::mesh) {
+            if (p.hidden && int(i) != show) continue;
+            if (p.spare && int(i) != show) continue;
+            for (const auto& t : piece_triangles(p)) { next_tex = image_of(p); add(piece_node(p), t, p.color, p.paint, &p); }
+            continue;
+        }
         auto tris = piece_triangles(p);
+        if (mesh_nodes.count(piece_node(p))) {  // joined an original piece: wears its look
+            const auto srcs = skin_sources(doc, piece_node(p));
+            std::vector<Vertex> all;
+            for (auto& t : tris) all.insert(all.end(), t.begin(), t.end());
+            for (auto& [src, v] : apply_skin(all, srcs)) { next_tex = image_of(*src); add(piece_node(p), v, src->color, src->paint, &p); }
+            continue;
+        }
         if (p.shape == Shape::wheel && tris.size() == 2) {
             next_tex = texture(3);  // tyres always have tread
             add(piece_node(p), tris[0], kTyre, false, &p);
@@ -868,8 +1054,51 @@ Model build_model(const ModelDoc& doc, bool ground, const Image* side, const Ima
 ImportedModel to_imported(const ModelDoc& doc) {
     ImportedModel im;
     im.game_units = true;
+    std::set<std::string> mesh_nodes;
+    for (const auto& p : doc.pieces) if (p.shape == Shape::mesh) mesh_nodes.insert(piece_node(p));
+    auto original_material = [&](const MPiece& q) {
+        ImportMaterial mat;
+        mat.name = q.name;
+        mat.color[0] = q.color[0]; mat.color[1] = q.color[1]; mat.color[2] = q.color[2];
+        mat.paint = q.paint;
+        if (doc.images && q.texture >= 0 && q.texture < int(doc.images->size())) {
+            mat.image = (*doc.images)[size_t(q.texture)];
+            mat.image_key = "original " + std::to_string(q.texture);
+        }
+        return mat;
+    };
     for (const auto& p : doc.pieces) {
+        if (p.shape == Shape::mesh) {
+            const M3 r = piece_rot(p);
+            const Vec3 k = mesh_scale(p);
+            im.pivots[piece_node(p)] = p.pos + r * Vec3{p.pivot.x * k.x, p.pivot.y * k.y, p.pivot.z * k.z};
+            if (p.hidden) continue;
+            for (auto& t : piece_triangles(p)) {
+                if (t.empty()) continue;
+                ImportMesh mesh;
+                mesh.name = piece_node(p);
+                mesh.verts = std::move(t);
+                mesh.material = int(im.materials.size());
+                im.materials.push_back(original_material(p));
+                im.meshes.push_back(std::move(mesh));
+            }
+            continue;
+        }
         auto tris = piece_triangles(p);
+        if (mesh_nodes.count(piece_node(p))) {
+            std::vector<Vertex> all;
+            for (auto& t : tris) all.insert(all.end(), t.begin(), t.end());
+            for (auto& [src, v] : apply_skin(all, skin_sources(doc, piece_node(p)))) {
+                if (v.empty()) continue;
+                ImportMesh mesh;
+                mesh.name = piece_node(p);
+                mesh.verts = std::move(v);
+                mesh.material = int(im.materials.size());
+                im.materials.push_back(original_material(*src));
+                im.meshes.push_back(std::move(mesh));
+            }
+            continue;
+        }
         for (size_t k = 0; k < tris.size(); ++k) {
             ImportMaterial mat;
             const bool tyre = p.shape == Shape::wheel && k == 0;
@@ -886,21 +1115,44 @@ ImportedModel to_imported(const ModelDoc& doc) {
             im.materials.push_back(std::move(mat));
             im.meshes.push_back(std::move(mesh));
         }
-        im.axes[piece_node(p)] = piece_rot(p) * Vec3{0, 0, 1};
+        if (!im.axes.count(piece_node(p))) im.axes[piece_node(p)] = piece_rot(p) * Vec3{0, 0, 1};
     }
+    for (const auto& p : doc.pieces)  // original pieces keep their own spin axis
+        if (p.shape == Shape::mesh) im.axes[piece_node(p)] = piece_rot(p) * p.axis;
     return im;
 }
 
 nlohmann::json model_to_json(const ModelDoc& doc) {
     nlohmann::json pieces = nlohmann::json::array();
-    for (const auto& p : doc.pieces)
-        pieces.push_back({{"name", p.name}, {"shape", shape_name(p.shape)}, {"region", p.region},
+    for (const auto& p : doc.pieces) {
+        nlohmann::json e = {{"name", p.name}, {"shape", shape_name(p.shape)}, {"region", p.region},
                           {"pos", {p.pos.x, p.pos.y, p.pos.z}}, {"rot", {p.rot.x, p.rot.y, p.rot.z}},
                           {"size", {p.size.x, p.size.y, p.size.z}}, {"color", {p.color[0], p.color[1], p.color[2]}},
                           {"paint", p.paint}, {"finish", p.finish}, {"special", p.special}, {"part", p.part}, {"smooth", p.smooth},
-                          {"edge", p.edge}, {"points", p.points}, {"cuts", p.cuts}, {"sections", p.sections}});
-    return {{"format", 1}, {"name", doc.name}, {"pieces", pieces}, {"car", doc.car_folder},
+                          {"edge", p.edge}, {"points", p.points}, {"cuts", p.cuts}, {"sections", p.sections}};
+        if (!p.node.empty()) e["node"] = p.node;
+        if (p.shape == Shape::mesh) {
+            std::vector<float> pos, nrm, uv;
+            for (const auto& v : p.mesh) {
+                pos.insert(pos.end(), v.pos, v.pos + 3);
+                nrm.insert(nrm.end(), v.normal, v.normal + 3);
+                uv.insert(uv.end(), v.uv, v.uv + 2);
+            }
+            e["mesh"] = {{"pos", pos}, {"normal", nrm}, {"uv", uv}};
+            e["base"] = {p.base.x, p.base.y, p.base.z};
+            e["pivot"] = {p.pivot.x, p.pivot.y, p.pivot.z};
+            e["axis"] = {p.axis.x, p.axis.y, p.axis.z};
+            e["texture"] = p.texture;
+            e["hidden"] = p.hidden;
+            e["spare"] = p.spare;
+            e["detail"] = p.detail;
+        }
+        pieces.push_back(std::move(e));
+    }
+    nlohmann::json j = {{"format", 1}, {"name", doc.name}, {"pieces", pieces}, {"car", doc.car_folder},
             {"blueprint_side", doc.blueprint_side}, {"blueprint_top", doc.blueprint_top}, {"link_sides", doc.link_sides}};
+    if (!doc.source_car.empty()) { j["remodel"] = doc.source_car; j["textures"] = doc.texture_files; }
+    return j;
 }
 
 bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error) {
@@ -911,8 +1163,15 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
     d.blueprint_side = j.value("blueprint_side", std::string());
     d.blueprint_top = j.value("blueprint_top", std::string());
     d.link_sides = j.value("link_sides", true);
-    for (std::string* f : {&d.car_folder, &d.blueprint_side, &d.blueprint_top})  // plain names, never paths
-        if (f->find('/') != std::string::npos || f->find('\\') != std::string::npos || *f == "..") f->clear();
+    d.source_car = j.value("remodel", std::string());
+    if (j.contains("textures") && j["textures"].is_array())
+        for (const auto& t : j["textures"]) d.texture_files.push_back(t.is_string() ? t.get<std::string>() : std::string());
+    if (d.texture_files.size() > 64) d.texture_files.resize(64);
+    auto plain = [](std::string& f) {  // plain names, never paths
+        if (f.find('/') != std::string::npos || f.find('\\') != std::string::npos || f == "..") f.clear();
+    };
+    for (std::string* f : {&d.car_folder, &d.blueprint_side, &d.blueprint_top, &d.source_car}) plain(*f);
+    for (auto& f : d.texture_files) plain(f);
     auto vec = [](const nlohmann::json& a, Vec3 def) {
         if (!a.is_array() || a.size() != 3 || !a[0].is_number() || !a[1].is_number() || !a[2].is_number()) return def;
         return Vec3{a[0].get<float>(), a[1].get<float>(), a[2].get<float>()};
@@ -927,13 +1186,38 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
         for (int n = 2; taken.count(p.name); ++n) p.name = base + " " + std::to_string(n);
         taken.insert(p.name);
         const std::string s = e.value("shape", std::string("Box"));
-        for (Shape sh : {Shape::box, Shape::round, Shape::wheel, Shape::wedge, Shape::ball, Shape::outline, Shape::shell})
+        for (Shape sh : {Shape::box, Shape::round, Shape::wheel, Shape::wedge, Shape::ball, Shape::outline, Shape::shell, Shape::mesh})
             if (s == shape_name(sh)) p.shape = sh;
         p.region = std::clamp(e.value("region", 2), 1, 3);
         p.pos = vec(e.value("pos", nlohmann::json()), p.pos);
         p.rot = vec(e.value("rot", nlohmann::json()), p.rot);
         p.size = vec(e.value("size", nlohmann::json()), p.size);
-        p.size = {std::clamp(p.size.x, 1.0f, 2000.0f), std::clamp(p.size.y, 1.0f, 2000.0f), std::clamp(p.size.z, 1.0f, 2000.0f)};
+        const float least = p.shape == Shape::mesh ? 0.01f : 1.0f;  // original pieces can be flat
+        p.size = {std::clamp(p.size.x, least, 2000.0f), std::clamp(p.size.y, least, 2000.0f), std::clamp(p.size.z, least, 2000.0f)};
+        if (e.contains("node") && e["node"].is_string()) p.node = e["node"].get<std::string>().substr(0, 40);
+        if (p.shape == Shape::mesh) {
+            const auto& m = e.value("mesh", nlohmann::json::object());
+            auto floats = [&](const char* k) {
+                std::vector<float> f;
+                if (m.contains(k) && m[k].is_array())
+                    for (const auto& x : m[k]) f.push_back(x.is_number() ? std::clamp(x.get<float>(), -4000.0f, 4000.0f) : 0.0f);
+                return f;
+            };
+            const auto pos = floats("pos"), nrm = floats("normal"), uv = floats("uv");
+            const size_t n = std::min({pos.size() / 3, nrm.size() / 3, uv.size() / 2, size_t(300000)}) / 3 * 3;
+            for (size_t i = 0; i < n; ++i)
+                p.mesh.push_back({{pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]}, {nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]},
+                                  {uv[i * 2], uv[i * 2 + 1]}});
+            p.base = vec(e.value("base", nlohmann::json()), p.size);
+            p.pivot = vec(e.value("pivot", nlohmann::json()), {0, 0, 0});
+            p.axis = vec(e.value("axis", nlohmann::json()), {0, 0, 1});
+            p.texture = e.value("texture", -1);
+            if (p.texture >= int(d.texture_files.size())) p.texture = -1;
+            p.hidden = e.value("hidden", false);
+            p.spare = e.value("spare", false);
+            p.detail = std::clamp(e.value("detail", 0), 0, 3);
+            if (p.node.empty()) p.node = "$" + p.name;
+        }
         Vec3 c = vec(e.value("color", nlohmann::json()), {0.7f, 0.7f, 0.7f});
         p.color[0] = std::clamp(c.x, 0.0f, 1.0f); p.color[1] = std::clamp(c.y, 0.0f, 1.0f); p.color[2] = std::clamp(c.z, 0.0f, 1.0f);
         p.paint = e.value("paint", false);
@@ -979,6 +1263,107 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
         if (d.pieces.size() >= 400) break;
     }
     out = std::move(d);
+    return true;
+}
+
+bool model_from_car(const AssetPack& pack, const std::string& folder, ModelDoc& out, std::string& error, bool upscaled) {
+    const std::string rel = "cars/" + folder + "/" + folder + ".gltf";
+    Model m;
+    if (!load_original_model(pack, rel, m, error, upscaled)) return false;
+    ModelDoc d;
+    d.name = folder;
+    d.source_car = folder;
+    d.link_sides = false;  // the original pieces aren't named Left / Right
+    if (auto g = pack.load_json(rel); g && g->contains("images"))
+        for (const auto& im : (*g)["images"]) d.texture_files.push_back(im.value("uri", std::string()));
+    std::set<std::string> taken;
+    for (const auto& dp : m.parts) {
+        if (dp.count < 3) continue;
+        MPiece p;
+        p.shape = Shape::mesh;
+        p.node = dp.node;
+        const bool prefixed = !dp.node.empty() && (dp.node[0] == '#' || dp.node[0] == '$' || dp.node[0] == '^');
+        p.region = !prefixed ? 2 : dp.node[0] == '#' ? 1 : dp.node[0] == '^' ? 3 : 2;
+        p.part = prefixed ? dp.node.substr(1) : dp.node;
+        p.name = p.part.empty() ? std::string("piece") : p.part;
+        const std::string base = p.name;
+        for (int n = 2; taken.count(p.name); ++n) p.name = base + " " + std::to_string(n);
+        taken.insert(p.name);
+        Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+        for (uint32_t i = dp.first; i < dp.first + dp.count; ++i) {
+            const auto& v = m.vertices[i];
+            lo = {std::min(lo.x, v.pos[0]), std::min(lo.y, v.pos[1]), std::min(lo.z, v.pos[2])};
+            hi = {std::max(hi.x, v.pos[0]), std::max(hi.y, v.pos[1]), std::max(hi.z, v.pos[2])};
+        }
+        const Vec3 c = (lo + hi) * 0.5f;
+        p.pos = c;
+        p.base = {std::max(hi.x - lo.x, 0.01f), std::max(hi.y - lo.y, 0.01f), std::max(hi.z - lo.z, 0.01f)};
+        p.size = p.base;
+        p.pivot = dp.pivot - c;
+        p.axis = dp.axis;
+        for (uint32_t i = dp.first; i < dp.first + dp.count / 3 * 3; ++i) {
+            Vertex v = m.vertices[i];
+            v.pos[0] -= c.x; v.pos[1] -= c.y; v.pos[2] -= c.z;
+            p.mesh.push_back(v);
+        }
+        p.texture = dp.texture < int(d.texture_files.size()) ? dp.texture : -1;
+        for (int k = 0; k < 3; ++k) p.color[k] = std::clamp(dp.color[k], 0.0f, 1.0f);
+        p.paint = dp.paint;
+        p.spare = dp.open_state || dp.photo_model;
+        d.pieces.push_back(std::move(p));
+        if (d.pieces.size() >= 400) break;
+    }
+    if (d.pieces.empty()) { error = "no pieces in " + rel; return false; }
+    auto images = std::make_shared<std::vector<Image>>(m.textures);
+    d.images = images;
+    out = std::move(d);
+    return true;
+}
+
+void load_model_images(const AssetPack& pack, ModelDoc& doc, bool upscaled) {
+    auto images = std::make_shared<std::vector<Image>>();
+    for (const auto& f : doc.texture_files) {
+        const std::string rel = "cars/" + doc.source_car + "/" + f;
+        std::optional<Image> img;
+        if (!f.empty() && !doc.source_car.empty()) {
+            if (upscaled && pack.exists("hd/" + rel)) img = pack.load_image("hd/" + rel);
+            if (!img) img = pack.load_image(rel);
+        }
+        images->push_back(img ? std::move(*img) : Image{});
+    }
+    doc.images = images;
+}
+
+size_t model_triangles(const ModelDoc& doc) {
+    size_t n = 0;
+    for (const auto& p : doc.pieces) {
+        if (p.shape == Shape::mesh && p.hidden) continue;
+        if (p.shape == Shape::mesh) { n += p.mesh.size() / 3 * (size_t(1) << (2 * std::clamp(p.detail, 0, 3))); continue; }
+        for (const auto& t : shape_triangles(p)) n += t.size() / 3;
+    }
+    return n;
+}
+
+bool write_remodel(const ModelDoc& doc, const AssetPack& pack, const std::string& custom_root, std::string& error,
+                   size_t* triangles) {
+    const std::string& car = doc.source_car;
+    if (car.empty() || !pack.exists("cars/" + car + "/car.json")) { error = "not a remodel of an official car"; return false; }
+    const ImportedModel im = to_imported(doc);
+    const fs::path dir = u8path(custom_root) / "hd" / "cars" / u8path(car);
+    Model original;
+    std::string err;
+    std::string scene = car;
+    if (load_original_model(pack, "cars/" + car + "/" + car + ".gltf", original, err)) scene = original.name;
+    if (!write_car_model(im, u8str(dir), car, scene, error)) return false;
+    auto info = pack.read_bytes("cars/" + car + "/car.json");  // the same parts, rules and bolts
+    if (!info) { error = "can't read the car's parts"; return false; }
+    std::ofstream o(dir / "car.json", std::ios::binary | std::ios::trunc);
+    o.write(reinterpret_cast<const char*>(info->data()), std::streamsize(info->size()));
+    if (!o) { error = "can't write car.json"; return false; }
+    if (triangles) {
+        *triangles = 0;
+        for (const auto& m : im.meshes) *triangles += m.verts.size() / 3;
+    }
     return true;
 }
 
@@ -1056,8 +1441,10 @@ void ModelCreator::sync_partner(int i) {
     if (!doc.link_sides) return;
     const int j = partner_of(i);
     if (j < 0) return;
+    if (doc.pieces[size_t(i)].shape == Shape::mesh || doc.pieces[size_t(j)].shape == Shape::mesh) return;
     MPiece m = doc.pieces[size_t(i)];
     m.name = doc.pieces[size_t(j)].name;
+    m.node = doc.pieces[size_t(j)].node;
     m.part = swap_side(m.part);
     m.pos.z = -m.pos.z;
     m.rot.x = -m.rot.x;
@@ -1333,6 +1720,18 @@ void ModelCreator::set_smooth(bool on) {
     sync_partner(selected);
     done();
 }
+void ModelCreator::set_detail(int level) {
+    if (selected < 0 || selected >= int(doc.pieces.size()) || doc.pieces[size_t(selected)].shape != Shape::mesh) return;
+    begin_edit();
+    doc.pieces[size_t(selected)].detail = std::clamp(level, 0, 3);
+    done();
+}
+void ModelCreator::set_hidden(bool on) {
+    if (selected < 0 || selected >= int(doc.pieces.size()) || doc.pieces[size_t(selected)].shape != Shape::mesh) return;
+    begin_edit();
+    doc.pieces[size_t(selected)].hidden = on;
+    done();
+}
 void ModelCreator::set_edge(float radius) {
     GH_PIECE;
     begin_edit();
@@ -1425,16 +1824,20 @@ std::vector<std::string> ModelCreator::own_parts() const { return parts_dir.empt
 bool ModelCreator::save_part() {
     if (selected < 0 || selected >= int(doc.pieces.size()) || parts_dir.empty()) return false;
     const MPiece& sel = doc.pieces[size_t(selected)];
+    if (sel.shape == Shape::mesh) { status = "Original pieces stay with their car."; return false; }
     const std::string node = piece_node(sel);
     ModelDoc out;
     out.name = sel.part.empty() ? sel.name : sel.part;
     std::set<int> take;
     for (int i = 0; i < int(doc.pieces.size()); ++i)
-        if (piece_node(doc.pieces[size_t(i)]) == node) take.insert(i);
+        if (piece_node(doc.pieces[size_t(i)]) == node && doc.pieces[size_t(i)].shape != Shape::mesh) take.insert(i);
     if (doc.link_sides)
         for (int i : std::set<int>(take))
             if (int j = partner_of(i); j >= 0) take.insert(j);
-    for (int i : take) out.pieces.push_back(doc.pieces[size_t(i)]);
+    for (int i : take) {
+        out.pieces.push_back(doc.pieces[size_t(i)]);
+        out.pieces.back().node.clear();  // an original car's part means nothing in another model
+    }
     std::error_code ec;
     fs::create_directories(u8path(parts_dir), ec);
     std::string stem;
@@ -1471,8 +1874,24 @@ void ModelCreator::set_part(const std::string& part) {
     if (selected < 0 || selected >= int(doc.pieces.size())) return;
     MPiece& p = doc.pieces[size_t(selected)];
     if (part == p.part || part == "(own)") return;
+    if (p.shape == Shape::mesh) return;  // original pieces keep their part (the car's parts and bolts use it)
     begin_edit();
     p.part = part;
+    p.node.clear();
+    // The name of an original piece's part (with or without its tab sign): this piece joins it, wears its look,
+    // and the original pieces of that part are left out of the car.
+    auto low = [](std::string x) { for (auto& c : x) c = char(std::tolower(static_cast<unsigned char>(c))); return x; };
+    for (const auto& q : doc.pieces)
+        if (q.shape == Shape::mesh && !part.empty() &&
+            (low(q.node) == low(part) || (q.node.size() > 1 && low(q.node.substr(1)) == low(part)))) {
+            p.node = q.node;
+            p.part = q.part;
+            p.region = q.region;
+            break;
+        }
+    if (!p.node.empty())
+        for (auto& q : doc.pieces)
+            if (q.shape == Shape::mesh && q.node == p.node) q.hidden = true;
     sync_partner(selected);
     done();
 }
@@ -1525,6 +1944,11 @@ void ModelCreator::select(int i) {
     const int was = selected;
     selected = (i >= 0 && i < int(doc.pieces.size())) ? i : -1;
     if (selected != was) active_handle = -1;
+    auto shown_when_chosen = [&](int k) {
+        return k >= 0 && k < int(doc.pieces.size()) && doc.pieces[size_t(k)].shape == Shape::mesh &&
+               (doc.pieces[size_t(k)].spare || doc.pieces[size_t(k)].hidden);
+    };
+    if (selected != was && (shown_when_chosen(was) || shown_when_chosen(selected))) ++version_;  // drawn only while chosen
     if (selected >= 0) {
         if (selected < scroll) scroll = selected;
         if (selected >= scroll + rows_shown()) scroll = selected - rows_shown() + 1;
@@ -1559,7 +1983,7 @@ std::vector<ModelCreator::Hot> ModelCreator::hots() const {
     h.push_back({{x + 40, row(6), 70, 16}, "finish"});
     h.push_back({{x + 170, row(6), 100, 16}, "special"});
     if (doc.pieces[size_t(selected)].shape == Shape::box || doc.pieces[size_t(selected)].shape == Shape::outline ||
-        doc.pieces[size_t(selected)].shape == Shape::shell) {
+        doc.pieces[size_t(selected)].shape == Shape::shell || doc.pieces[size_t(selected)].shape == Shape::mesh) {
         h.push_back({{x + 304, row(6), 14, 16}, "edge-"});
         h.push_back({{x + 370, row(6), 14, 16}, "edge+"});
     }
@@ -1587,6 +2011,11 @@ bool ModelCreator::click(float px, float py) {
         else if (id == "snap") snap = !snap;
         else if (id == "savepart" && selected >= 0) save_part();
         else if (id == "smooth" && selected >= 0) set_smooth(!doc.pieces[size_t(selected)].smooth);
+        else if ((id == "edge-" || id == "edge+") && selected >= 0 && doc.pieces[size_t(selected)].shape == Shape::mesh)
+            set_detail(doc.pieces[size_t(selected)].detail + (id == "edge+" ? 1 : -1));
+        else if (id == "finish" && selected >= 0 && doc.pieces[size_t(selected)].shape == Shape::mesh)
+            set_hidden(!doc.pieces[size_t(selected)].hidden);
+        else if (id == "region" && selected >= 0 && !doc.pieces[size_t(selected)].node.empty()) {}  // the car's part decides
         else if ((id == "edge-" || id == "edge+") && selected >= 0 && doc.pieces[size_t(selected)].shape == Shape::shell) {
             if (id == "edge+") add_section();
             else remove_section();
@@ -1736,12 +2165,19 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
         measured_ = version_;
         Box3 all;
         for (const auto& p : doc.pieces) {
+            if (p.shape == Shape::mesh && (p.spare || p.hidden)) continue;
             const Box3 b = piece_bounds(p);
             all.lo = {std::min(all.lo.x, b.lo.x), std::min(all.lo.y, b.lo.y), std::min(all.lo.z, b.lo.z)};
             all.hi = {std::max(all.hi.x, b.hi.x), std::max(all.hi.y, b.hi.y), std::max(all.hi.z, b.hi.z)};
         }
         size_text_ = doc.pieces.empty() ? std::string() : feet_inches(all.hi.x - all.lo.x) + " x " + feet_inches(all.hi.z - all.lo.z) +
                                                             " x " + feet_inches(all.hi.y - all.lo.y);
+        tris_text_.clear();
+        if (!doc.source_car.empty()) {  // remodels: the triangle count to stay within
+            const size_t n = model_triangles(doc);
+            tris_text_ = std::to_string(n) + " triangles";
+            if (n >= 1000) tris_text_ = std::to_string(n / 1000) + "," + std::string(3 - std::to_string(n % 1000).size(), '0') + std::to_string(n % 1000) + " triangles";
+        }
     }
     lt.draw(d, size_text_, float(l.x + l.w - 6 - lt.width(size_text_)), float(l.y + (kHeaderH - lt.height()) / 2));
     const float top = float(l.y + kHeaderH + 2);
@@ -1807,6 +2243,7 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
     };
     label("Model", 0, 0);
     box("model_name", field_ == Field::model_name ? buffer_ : doc.name, field_ == Field::model_name);
+    if (!tris_text_.empty()) label(tris_text_, 250, 0);
     if (selected >= 0) {
         const MPiece& p = doc.pieces[size_t(selected)];
         label("Piece", 0, 1);
@@ -1846,12 +2283,23 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
                 }
         label("Paint", 296, 5);
         button("paint", p.paint ? "X" : "");
-        label("Finish", 0, 6);
-        box("finish", finish_name(p.finish));
+        if (p.shape == Shape::mesh) {
+            label("Keep", 0, 6);
+            box("finish", p.hidden ? "No" : "Yes");
+        } else {
+            label("Finish", 0, 6);
+            box("finish", finish_name(p.finish));
+        }
         label("Special", 124, 6);
         static const char* specials[5] = {"Nothing", "Engine Block", "Starter", "Spins Running", "Accessory"};
         box("special", specials[std::clamp(p.special, 0, 4)]);
-        if (p.shape == Shape::shell) {  // cross-sections along the body
+        if (p.shape == Shape::mesh) {  // splits each triangle in 4 per step, bent to the smooth surface
+            label("Detail", 276, 6);
+            button("edge-", "-");
+            button("edge+", "+");
+            const std::string e = std::to_string(p.detail);
+            lt.draw(d, e, float(x + 344) - float(lt.width(e)) / 2, row(6) + 5);
+        } else if (p.shape == Shape::shell) {  // cross-sections along the body
             label("Slices", 270, 6);
             button("edge-", "-");
             button("edge+", "+");

@@ -251,6 +251,8 @@ int main(int argc, char** argv) {
     const std::string custom_root = gh::u8str(gh::u8path(userdir.empty() ? "." : userdir) / "custom");
     gh::AssetPack custom_pack;
     custom_pack.open(custom_root);  // fine if there are none yet
+    // Remodelled official cars (Model Creator) are in <userdata>/custom/hd/cars and only show in Enhanced.
+    gh::set_remodel_pack(settings.updated() ? &custom_pack : nullptr);
     auto pack_for = [&](const std::string& folder) -> const gh::AssetPack& {
         return !pack.exists("cars/" + folder + "/" + folder + ".gltf") &&
                custom_pack.exists("cars/" + folder + "/" + folder + ".gltf") ? custom_pack : pack;
@@ -745,7 +747,7 @@ int main(int argc, char** argv) {
         };
         load_bp(modeler.doc.blueprint_side, bp_side_name, bp_side);
         load_bp(modeler.doc.blueprint_top, bp_top_name, bp_top);
-        car = gh::build_model(modeler.doc, true, &bp_side, &bp_top);
+        car = gh::build_model(modeler.doc, true, &bp_side, &bp_top, modeler.selected);
         car_gpu = r3d.ok() ? r3d.upload(car) : nullptr;
         car_state.reset();
         car_hidden.clear();
@@ -782,6 +784,16 @@ int main(int argc, char** argv) {
         modeler.commit_typing();
         if (modeler.doc.pieces.empty()) { modeler.status = "Add some shapes first."; return false; }
         if (!modeler_save()) return false;  // the model is kept too, to change it later
+        if (!modeler.doc.source_car.empty()) {  // a remodel: the official car's Enhanced model
+            std::string err;
+            size_t tris = 0;
+            if (!gh::write_remodel(modeler.doc, pack, custom_root, err, &tris)) { modeler.status = "Couldn't make the car: " + err; return false; }
+            custom_pack.open(custom_root);
+            sounds.play("sound/Sound16/klunk/klunk13.wav");
+            modeler.status = "Remodelled " + modeler.doc.source_car + " (" + std::to_string(tris) + " triangles).";
+            SDL_Log("modeler: remodel %s, %zu triangles", modeler.doc.source_car.c_str(), tris);
+            return true;
+        }
         editor.refresh(pack, custom_pack);
         std::vector<std::string> taken;
         for (const auto& c : editor.cars()) taken.push_back(c.folder);
@@ -1876,7 +1888,9 @@ int main(int argc, char** argv) {
         }
         if (action == "modelerleave_go") action = "goto:editor";
         if (action == "model_car") {
+            const bool remodel = !modeler.doc.source_car.empty();
             if (!modeler_make_car()) { SDL_Log("modeler: %s", modeler.status.c_str()); return; }
+            if (remodel) return;  // the official car keeps its parts: nothing to set up in the car editor
             action = "goto:editor";
         }
         if (action == "model_new" && modeler.dirty()) {
@@ -1890,6 +1904,20 @@ int main(int argc, char** argv) {
             if (i < modeler.picker_files.size()) action = "modelload:" + modeler.picker_files[i];
             else return;
         }
+        if (action.rfind("modelload:Official: ", 0) == 0) {  // an official car's pieces, to remodel
+            const std::string folder = action.substr(20);
+            gh::ModelDoc d;
+            std::string err;
+            if (!gh::model_from_car(pack, folder, d, err, draw.upscaled())) modeler.status = "Can't open " + folder + ".";
+            else {
+                std::vector<std::string> taken = gh::saved_models(models_dir);
+                d.name = folder + " Remodel";
+                modeler.reset(std::move(d), gh::custom_folder_name(folder + " Remodel", taken));
+                modeler.status = "Opened " + folder + ".";
+            }
+            SDL_Log("modeler: %s", modeler.status.c_str());
+            return;
+        }
         if (action.rfind("modelload:", 0) == 0) {
             const std::string stem = action.substr(10);
             std::ifstream in(gh::u8path(models_dir) / gh::u8path(stem + ".json"));
@@ -1897,7 +1925,11 @@ int main(int argc, char** argv) {
             std::string err;
             nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
             if (j.is_discarded() || !gh::model_from_json(j, d, err)) modeler.status = "Can't open " + stem + ".";
-            else { modeler.reset(std::move(d), stem); modeler.status = "Opened " + modeler.doc.name + "."; }
+            else {
+                if (!d.source_car.empty()) gh::load_model_images(pack, d, draw.upscaled());
+                modeler.reset(std::move(d), stem);
+                modeler.status = "Opened " + modeler.doc.name + ".";
+            }
             SDL_Log("modeler: %s", modeler.status.c_str());
             return;
         }
@@ -1909,6 +1941,9 @@ int main(int argc, char** argv) {
         if (action == "model_open") {
             modeler.commit_typing();
             modeler.picker_files = gh::saved_models(models_dir);
+            for (const auto& d : pack.list("cars"))  // official cars, opened as pieces to remodel (Enhanced model)
+                if (pack.exists("cars/" + d + "/" + d + ".gltf") && pack.exists("cars/" + d + "/car.json"))
+                    modeler.picker_files.push_back("Official: " + d);
             modeler.pick = gh::ModelCreator::Pick::models;
             modeler.picker_scroll = 0;
             modeler.picker_open = true;
@@ -2280,6 +2315,7 @@ int main(int argc, char** argv) {
     // Upscaled or original art (F4 and the settings panel).
     auto apply_art = [&] {
         draw.set_upscaled(settings.upscaled_art());
+        gh::set_remodel_pack(settings.updated() ? &custom_pack : nullptr);
         if (r3d.ok()) {
             std::string s = scene_name;
             scene_name = "-";

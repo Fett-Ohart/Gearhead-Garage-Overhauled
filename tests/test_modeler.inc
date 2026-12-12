@@ -571,3 +571,133 @@ TEST(modeler_detail_kit) {
     for (int i = 0; i < int(gh::ready_parts().size()); ++i) mc.add_ready(i);
     CHECK(mc.doc.pieces.size() < 400);
 }
+
+TEST(modeler_remodel_official_car) {
+    gh::AssetPack pack;
+    if (!pack.open(assets_dir()) || !pack.exists("cars/Mustang/Mustang.gltf")) { std::puts("skip: no assets"); return; }
+    gh::Model orig;
+    std::string err;
+    CHECK(gh::load_original_model(pack, "cars/Mustang/Mustang.gltf", orig, err));
+    gh::ModelDoc doc;
+    CHECK(gh::model_from_car(pack, "Mustang", doc, err, false));
+    CHECK(doc.source_car == "Mustang" && doc.images && doc.images->size() == doc.texture_files.size() && !doc.texture_files.empty());
+    // one piece per draw part, every node kept exactly (tab signs and & included), same triangles in the same places
+    CHECK(doc.pieces.size() == orig.parts.size());
+    std::set<std::string> nodes_before, nodes_doc;
+    for (const auto& p : orig.parts) nodes_before.insert(p.node);
+    for (const auto& p : doc.pieces) nodes_doc.insert(gh::piece_node(p));
+    CHECK(nodes_before == nodes_doc && nodes_doc.count("$ldoor&") && nodes_doc.count("model"));
+    CHECK(gh::model_triangles(doc) == orig.vertices.size() / 3 - [&] {  // spare pieces count, hidden ones don't
+        size_t n = 0;
+        for (const auto& p : doc.pieces) n += p.hidden ? p.mesh.size() / 3 : 0;
+        return n;
+    }());
+    const gh::ImportedModel im = gh::to_imported(doc);
+    size_t corners = 0;
+    for (const auto& m : im.meshes) corners += m.verts.size();
+    CHECK(corners == orig.vertices.size());
+    {   // the hood comes out where it was
+        const gh::MPiece* hood = nullptr;
+        for (const auto& p : doc.pieces) if (gh::piece_node(p) == "$hood") hood = &p;
+        CHECK(hood != nullptr);
+        if (hood) {
+            const auto t = gh::piece_triangles(*hood)[0];
+            const gh::DrawPart* dp = nullptr;
+            for (const auto& p : orig.parts) if (p.node == "$hood") dp = &p;
+            CHECK(dp && t.size() == dp->count);
+            float worst = 0;
+            for (size_t i = 0; dp && i < t.size(); ++i)
+                for (int k = 0; k < 3; ++k) worst = std::max(worst, std::abs(t[i].pos[k] - orig.vertices[dp->first + i].pos[k]));
+            CHECK(worst < 0.01f);
+        }
+    }
+    // the file keeps it all
+    gh::ModelDoc back;
+    CHECK(gh::model_from_json(gh::model_to_json(doc), back, err));
+    CHECK(back.pieces.size() == doc.pieces.size() && back.source_car == "Mustang" && back.texture_files == doc.texture_files);
+    CHECK(back.pieces[3].mesh.size() == doc.pieces[3].mesh.size() && gh::piece_node(back.pieces[3]) == gh::piece_node(doc.pieces[3]));
+    gh::load_model_images(pack, back, false);
+    CHECK(back.images && back.images->size() == doc.images->size() && !(*back.images)[0].rgba.empty());
+
+    gh::ModelCreator mc;
+    mc.reset(doc);
+    int hood = -1;
+    for (int i = 0; i < int(mc.doc.pieces.size()); ++i) if (gh::piece_node(mc.doc.pieces[size_t(i)]) == "$hood") hood = i;
+    CHECK(hood >= 0);
+    if (hood < 0) return;
+    // Detail: 4 triangles each step, the rim stays put (closed seams), the inside bends out
+    mc.select(hood);
+    const size_t before = gh::model_triangles(mc.doc);
+    const size_t hood_tris = mc.doc.pieces[size_t(hood)].mesh.size() / 3;
+    mc.set_detail(2);
+    CHECK(gh::model_triangles(mc.doc) == before + hood_tris * 15);
+    {
+        auto rim = [](const std::vector<gh::Vertex>& v) {
+            std::map<std::pair<std::array<int, 3>, std::array<int, 3>>, int> uses;
+            auto k = [](const gh::Vertex& x) { return std::array<int, 3>{int(std::lround(x.pos[0] * 16)), int(std::lround(x.pos[1] * 16)), int(std::lround(x.pos[2] * 16))}; };
+            for (size_t t = 0; t + 2 < v.size(); t += 3)
+                for (int e = 0; e < 3; ++e) {
+                    auto a = k(v[t + size_t(e)]), b = k(v[t + size_t((e + 1) % 3)]);
+                    if (b < a) std::swap(a, b);
+                    ++uses[{a, b}];
+                }
+            gh::Vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f};
+            for (const auto& x : v) {
+                lo = {std::min(lo.x, x.pos[0]), std::min(lo.y, x.pos[1]), std::min(lo.z, x.pos[2])};
+                hi = {std::max(hi.x, x.pos[0]), std::max(hi.y, x.pos[1]), std::max(hi.z, x.pos[2])};
+            }
+            return std::pair{lo, hi};
+        };
+        const auto a = rim(gh::piece_triangles(doc.pieces[size_t(hood)])[0]);
+        const auto b = rim(gh::piece_triangles(mc.doc.pieces[size_t(hood)])[0]);
+        CHECK(gh::length(a.first - b.first) < 1.5f && gh::length(a.second - b.second) < 1.5f);  // same outline
+    }
+    // A new shell given the hood's part joins it: same node, wears its picture, the original is left out
+    mc.add(gh::Shape::shell);
+    const int shell = mc.selected;
+    mc.set_part("hood");
+    CHECK(gh::piece_node(mc.doc.pieces[size_t(shell)]) == "$hood" && mc.doc.pieces[size_t(hood)].hidden);
+    const gh::ImportedModel im2 = gh::to_imported(mc.doc);
+    int hood_meshes = 0;
+    for (const auto& m : im2.meshes)
+        if (m.name == "$hood") {
+            ++hood_meshes;
+            const auto& mat = im2.materials[size_t(m.material)];
+            CHECK(mat.paint == mc.doc.pieces[size_t(hood)].paint);
+            for (const auto& v : m.verts) CHECK(std::isfinite(v.uv[0]) && std::isfinite(v.uv[1]));
+        }
+    CHECK(hood_meshes >= 1);
+    CHECK(im2.pivots.count("$hood") == 1);
+    // keep it again
+    mc.select(hood);
+    mc.set_hidden(false);
+    CHECK(!mc.doc.pieces[size_t(hood)].hidden);
+    // original pieces keep their part and can't be saved as ready parts
+    mc.set_part("bonnet");
+    CHECK(gh::piece_node(mc.doc.pieces[size_t(hood)]) == "$hood");
+
+    // Written as the Enhanced model: loads in place of the official one only while remodels are on
+    const auto dir = std::filesystem::temp_directory_path() / "gh_remodel";
+    std::filesystem::remove_all(dir);
+    size_t tris = 0;
+    CHECK(gh::write_remodel(mc.doc, pack, gh::u8str(dir), err, &tris));
+    CHECK(tris == gh::model_triangles(mc.doc));
+    gh::AssetPack custom;
+    custom.open(gh::u8str(dir));
+    CHECK(custom.exists("hd/cars/Mustang/Mustang.gltf") && custom.exists("hd/cars/Mustang/car.json"));
+    gh::Model shown;
+    CHECK(gh::load_model(pack, "cars/Mustang/Mustang.gltf", shown, err) && shown.vertices.size() == orig.vertices.size());
+    gh::set_remodel_pack(&custom);
+    CHECK(gh::load_model(pack, "cars/Mustang/Mustang.gltf", shown, err));
+    CHECK(shown.vertices.size() / 3 == tris);
+    std::set<std::string> nodes_after;
+    bool open_hidden = false;
+    for (const auto& p : shown.parts) { nodes_after.insert(p.node); open_hidden |= p.open_state; }
+    CHECK(nodes_after == nodes_before && open_hidden);
+    int images = 0;
+    for (const auto& t : shown.textures) images += !t.rgba.empty();
+    CHECK(images == int(doc.texture_files.size()));  // each picture written once
+    gh::set_remodel_pack(nullptr);
+    CHECK(gh::load_model(pack, "cars/Mustang/Mustang.gltf", shown, err) && shown.vertices.size() == orig.vertices.size());
+    std::filesystem::remove_all(dir);
+}

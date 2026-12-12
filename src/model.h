@@ -40,4 +40,12 @@ struct Model {
 bool load_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, std::string& error,
                 bool upscaled = false);
 
+// Remodelled official cars (Model Creator, Enhanced only): while a pack is set, load_model takes
+// "cars/<car>/<car>.gltf" from that pack's "hd/cars/<car>/<car>.gltf" when it has one. nullptr = off.
+void set_remodel_pack(const AssetPack* pack);
+const AssetPack* remodel_pack();
+// The car's own model, never a remodel (the Model Creator opens it to remodel).
+bool load_original_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, std::string& error,
+                         bool upscaled = false);
+
 }  // namespace gh
