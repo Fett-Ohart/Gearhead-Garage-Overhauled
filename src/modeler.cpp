@@ -3057,6 +3057,7 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
         if (p.bend != 0) e["bend"] = p.bend;
         if (p.fastback > 0) e["fastback"] = p.fastback;
         if (p.roof) e["roof"] = true;
+        if (!p.zone.empty()) e["zone"] = p.zone;
         if (p.decal) e["decal"] = true;
         if (p.interior) e["interior"] = true;
         if (p.moves > 0) { e["moves"] = p.moves; e["move_amount"] = p.move_amount; }
@@ -3094,6 +3095,7 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
     if (!doc.kind.empty() && doc.kind != "car" && doc.upright) j["upright"] = true;
     if (!doc.engine.empty()) j["engine"] = doc.engine;
     if (doc.prop) j["prop"] = {{"place", doc.place}, {"spot", doc.spot}, {"turn", doc.turn}};
+    if (doc.stripe_set) j["stripe_guide"] = {{"centre_z", doc.stripe_z}, {"body_line_y", doc.stripe_y}};
     if (!doc.trims.empty()) { j["trims"] = doc.trims; j["trim_cars"] = doc.trim_cars; j["trim"] = doc.trim; }
     if (!doc.rules.empty()) {
         nlohmann::json rules = nlohmann::json::object();
@@ -3141,6 +3143,11 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
         d.spot = std::clamp(pj.value("spot", 0), 0, 99);
         d.turn = std::fmod(pj.value("turn", 0.0f), 360.0f);
         d.kind = "car";
+    }
+    if (auto sg = j.find("stripe_guide"); sg != j.end() && sg->is_object()) {
+        d.stripe_set = true;
+        d.stripe_z = std::clamp(sg->value("centre_z", 0.0f), -2000.0f, 2000.0f);
+        d.stripe_y = std::clamp(sg->value("body_line_y", 0.0f), -2000.0f, 2000.0f);
     }
     d.source_car = j.value("remodel", std::string());
     if (j.contains("textures") && j["textures"].is_array())
@@ -3218,6 +3225,10 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
         p.decal = e.value("decal", false);
         p.interior = e.value("interior", false);
         p.roof = e.value("roof", false);
+        p.zone.clear();
+        if (e.contains("zone") && e["zone"].is_string())
+            for (const char* z : kPaintZones)
+                if (*z && e["zone"].get<std::string>() == z) p.zone = z;
         p.fastback = std::clamp(e.value("fastback", 0.0f), 0.0f, 1.0f);
         p.hitch = e.value("hitch", false);
         p.moves = std::clamp(e.value("moves", 0), 0, kMoveKinds - 1);
@@ -3756,6 +3767,14 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
                 if (std::find(roof.begin(), roof.end(), n) == roof.end()) roof.push_back(n);
             }
         if (!roof.empty()) spec.extra["roof"] = roof;
+        nlohmann::json zones = nlohmann::json::object();  // M1/M4: Body Paint's zones, by mesh (first piece wins)
+        for (const auto& p : doc.pieces)
+            if (!p.zone.empty() && !p.hidden) {
+                const std::string n = piece_node(p);
+                if (!zones.contains(n)) zones[n] = p.zone;
+            }
+        if (!zones.empty()) spec.extra["paint_zones"] = zones;
+        if (doc.stripe_set && !doc.prop) spec.extra["stripe_guide"] = {{"centre_z", doc.stripe_z}, {"body_line_y", doc.stripe_y}};
     }
     for (auto& sp : spec.parts)
         if (auto it = by_node.find(sp.mesh); it != by_node.end()) sp.special = it->second->special;
@@ -3777,6 +3796,8 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
         if (auto it = spec.extra.find("wheels"); it != spec.extra.end() && it->is_array())
             for (auto& w : *it) if (w.is_object() && w.contains("at")) turn_json(w["at"]);
         if (auto it = spec.extra.find("hitch"); it != spec.extra.end() && it->is_object() && it->contains("at")) turn_json((*it)["at"]);
+        if (auto it = spec.extra.find("stripe_guide"); it != spec.extra.end() && it->is_object())  // turned: across flips
+            (*it)["centre_z"] = -(*it)["centre_z"].get<float>();
         if (auto it = spec.extra.find("moves"); it != spec.extra.end() && it->is_array())
             for (auto& m : *it)
                 for (const char* k : {"pivot", "axis", "slide"})
@@ -3792,7 +3813,8 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
         if (auto oj = old_pack.load_json("cars/" + folder + "/car.json"); oj && oj->is_object())  // the editor's own fields
             for (const auto& [k, v] : oj->items())
                 if (k != "name" && k != "id" && k != "min_skill" && k != "sounds" && k != "source" && k != "parts" &&
-                    k != "engine" && k != "kind" && k != "upright" && k != "wheels" && k != "decal_spots" && k != "interior" && k != "moves" && k != "hitch" && k != "roof")
+                    k != "engine" && k != "kind" && k != "upright" && k != "wheels" && k != "decal_spots" && k != "interior" && k != "moves" && k != "hitch" && k != "roof" &&
+                    k != "paint_zones" && k != "stripe_guide")
                     spec.extra[k] = v;
         id = old.id;
         spec.name = old.name;
@@ -4438,6 +4460,62 @@ void ModelCreator::set_engine(const std::string& type) {
     done();
 }
 
+const char* paint_zone_name(const std::string& zone) {
+    if (zone == "roof") return "roof";
+    if (zone == "upper") return "upper body";
+    if (zone == "lower") return "lower body";
+    if (zone == "stripe") return "stripe";
+    if (zone == "trim") return "trim";
+    if (zone == "wood") return "wood panel";
+    if (zone == "rim") return "rim";
+    if (zone == "glass") return "glass";
+    return "none";
+}
+
+void ModelCreator::set_zone(const std::string& zone) {
+    if (group_run([&] { set_zone(zone); })) return;
+    if (selected < 0 || selected >= int(doc.pieces.size())) return;
+    begin_edit();
+    doc.pieces[size_t(selected)].zone = zone;
+    sync_partner(selected);
+    status = zone.empty() ? std::string("No paint zone.") : std::string("Paint zone: ") + paint_zone_name(zone) + ".";
+    done();
+}
+
+void ModelCreator::stripe_guide(int what) {
+    if (what == 2) {
+        if (!doc.stripe_set) return;
+        begin_edit();
+        doc.stripe_set = false;
+        status = "Stripe guide: automatic.";
+        done();
+        return;
+    }
+    if (selected < 0 || selected >= int(doc.pieces.size())) { status = "Pick a piece first."; return; }
+    Vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f};
+    for (const auto& t : piece_triangles(doc.pieces[size_t(selected)]))
+        for (const auto& v : t) {
+            lo = {std::min(lo.x, v.pos[0]), std::min(lo.y, v.pos[1]), std::min(lo.z, v.pos[2])};
+            hi = {std::max(hi.x, v.pos[0]), std::max(hi.y, v.pos[1]), std::max(hi.z, v.pos[2])};
+        }
+    if (lo.x > hi.x) { status = "That piece has no shape."; return; }
+    begin_edit();
+    if (!doc.stripe_set) {  // the other half starts at its automatic place: the middle line, half way up the model
+        float ylo = 1e9f, yhi = -1e9f;
+        for (const auto& q : doc.pieces)
+            if (!q.hidden)
+                for (const auto& t : piece_triangles(q))
+                    for (const auto& v : t) { ylo = std::min(ylo, v.pos[1]); yhi = std::max(yhi, v.pos[1]); }
+        doc.stripe_z = 0;
+        doc.stripe_y = ylo <= yhi ? (ylo + yhi) * 0.5f : 0;
+    }
+    doc.stripe_set = true;
+    if (what == 0) doc.stripe_y = (lo.y + hi.y) * 0.5f;
+    else doc.stripe_z = (lo.z + hi.z) * 0.5f;
+    status = what == 0 ? "Side stripes run at this height." : "Racing stripes run down this piece's middle.";
+    done();
+}
+
 void ModelCreator::set_roof(bool on) {
     if (group_run([&] { set_roof(on); })) return;
     if (selected < 0 || selected >= int(doc.pieces.size())) return;
@@ -4771,6 +4849,11 @@ std::vector<ModelCreator::ToolRow> ModelCreator::tool_rows() const {
         v.push_back({"interior", doc.pieces[size_t(selected)].interior ? "Inside (INTERIOR tab): on" : "Inside (INTERIOR tab): off"});
     if (sel && !doc.prop && doc.pieces[size_t(selected)].paint)
         v.push_back({"roof", doc.pieces[size_t(selected)].roof ? "Roof colour: on (Body Paint's Roof repaints just these)" : "Roof colour: off"});
+    if (sel && !doc.prop)
+        v.push_back({"zone", std::string("Paint zone: ") + paint_zone_name(doc.pieces[size_t(selected)].zone) + " (click for the next)"});
+    if (sel && !doc.prop) v.push_back({"stripe_line", "Stripe guide: side stripes at this piece's middle height"});
+    if (sel && !doc.prop) v.push_back({"stripe_centre", "Stripe guide: racing stripes centred on this piece"});
+    if (!doc.prop && doc.stripe_set) v.push_back({"stripe_auto", "Stripe guide: back to automatic"});
     if (sel && !doc.prop) v.push_back({"sit_on_body", "Sit it on the body (lamps, badges: onto the nose or tail, following its curve)"});
     if (sel && !doc.prop && doc.pieces[size_t(selected)].shape != Shape::wheel)
         v.push_back({"chrome_shell", "Chrome shell over it (an upgrade part that swaps with this one)"});
@@ -4835,6 +4918,15 @@ std::string ModelCreator::run_tool(const std::string& id) {
     }
     if (id == "axle_add") { add_axle(); return {}; }
     if (id == "roof" && p) { set_roof(!p->roof); return {}; }
+    if (id == "zone" && p) {
+        int k = 0;
+        for (int i = 0; i < kPaintZoneCount; ++i) if (p->zone == kPaintZones[i]) k = i;
+        set_zone(kPaintZones[(k + 1) % kPaintZoneCount]);
+        return {};
+    }
+    if (id == "stripe_line") { stripe_guide(0); return {}; }
+    if (id == "stripe_centre") { stripe_guide(1); return {}; }
+    if (id == "stripe_auto") { stripe_guide(2); return {}; }
     if (id == "sit_on_body") { sit_on_body(); return {}; }
     if (id == "chrome_shell") { chrome_shell(); return {}; }
     if (id == "brakes") { add_brakes(); return {}; }

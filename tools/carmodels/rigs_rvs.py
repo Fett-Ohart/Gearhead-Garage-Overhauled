@@ -33,12 +33,16 @@ INSIDE = ["Dinette", "Kitchen", "Bathroom", "Bunk", "Rear Bed", "Seats", "Steeri
 
 
 def class_c(name, *, L=468, W=152, cab_w=129, axf=173, wb=256, R=25, tw=16, yr=211, engine="v8_modern",
-            coach=COACH_WHITE, stripe=SILVER_GREY):
+            coach=COACH_WHITE, stripe=SILVER_GREY, stripe2=(0.20, 0.35, 0.55), coach_round=0.12, rear_r=0,
+            cabover=True, duals=True, stripes="sweep", grille_col=CHROME, ladder=True, roof_air=True,
+            lamps="square", badge=(0.15, 0.25, 0.70), nose_drop=4, wood=None, cushion=None, mattress=(0.70, 0.62, 0.48)):
     """A modern Class C on a cutaway van: the van's nose, hood, doors and windshield, a square coach box behind and
     over the cab (the cab-over bunk with its window, rounded nose cap), a curb-side entry door with a step and an
     awning, coach windows, a rear ladder, roof vents and a roof air conditioner, dual rear wheels."""
     m = Model(name)
     m.engine = engine
+    _wood = wood or BIRCH
+    _cush = cushion or CUSHION
     xf, xr = L / 2, -L / 2
     axr = axf - wb
     s = tw + 4
@@ -50,7 +54,7 @@ def class_c(name, *, L=468, W=152, cab_w=129, axf=173, wb=256, R=25, tw=16, yr=2
     xw = xa - 40                              # windshield top
     ycb = G + 62                              # coach floor (over the rear tyres)
     yt = G + yr
-    prof = Profile(xf=xf, xr=xb, hw=hw, ys=ys, yb=yh, xa=xa, xc=xb, nose_drop=4, hood_curve=1.5, nose_r=10,
+    prof = Profile(xf=xf, xr=xb, hw=hw, ys=ys, yb=yh, xa=xa, xc=xb, nose_drop=nose_drop, hood_curve=1.5, nose_r=10,
                    nose_flat=0.6, tail_r=3, tail_flat=0.9, lean=1.0, y_wide=ys + 0.3 * (yb - ys))
     belt = lambda x: yb
     # ---------------- the van cab (cutaway) ----------------
@@ -78,12 +82,32 @@ def class_c(name, *, L=468, W=152, cab_w=129, axf=173, wb=256, R=25, tw=16, yr=2
     bar3d_pair(m, "A Pillar", (xa - 1, yb + 0.3, gz(yb) + 0.5), (xw + 0.5, yg + 0.8, gz(yg) + 0.5), 4, 2.2, paint=True,
                color=coach)
     yt_n = prof.top(xf)
-    front(m, prof, "Grille", -30, 30, yt_n - 19, yt_n - 2, proud=0.8, pair=False, color=CHROME, finish=GRILLE)
+    gw_ = {"square": 30, "round": 24, "wide": 18, "small": 22}[lamps]
+    front(m, prof, "Grille", -gw_, gw_, yt_n - 19, yt_n - 2, proud=0.8, pair=False, color=grille_col, finish=GRILLE)
     x0, _ = prof.end_x(0)
-    m.add("Grille Badge", "Round", (x0 + 1.4, yt_n - 10.5, 0), (4, 1, 16), color=(0.15, 0.25, 0.70), rot=(0, 0, 90),
-          part="Grille")
-    front(m, prof, "Headlight", 32, 52, yt_n - 17, yt_n - 4, proud=0.9, color=WHITE, finish=LIGHT)
-    front(m, prof, "Turn Signal", 52, 61, yt_n - 17, yt_n - 4, proud=0.7, depth=2.5, color=AMBER, finish=LIGHT)
+    if badge:
+        m.add("Grille Badge", "Round", (x0 + 1.4, yt_n - 10.5, 0), (4, 1, 16), color=badge, rot=(0, 0, 90),
+              part="Grille")
+    if lamps == "round":
+        # 1970s: big round lamps in chrome bezels
+        for side, sz in (("Left", 1), ("Right", -1)):
+            zc = sz * 40
+            xl, _ = prof.end_x(abs(zc))
+            m.add(f"{side} Headlight", "Round", (xl + 0.9, yt_n - 10, zc), (13, 1.6, 13), WHITE, finish=LIGHT,
+                  rot=(0, 0, 90))
+            m.add(f"{side} Headlight Bezel", "Round", (xl + 0.4, yt_n - 10, zc), (16, 1.2, 16), CHROME,
+                  rot=(0, 0, 90), part="Headlights")
+        front(m, prof, "Turn Signal", 50, 60, yt_n - 15, yt_n - 6, proud=0.7, depth=2.5, color=AMBER, finish=LIGHT)
+    elif lamps == "wide":
+        # sloped European nose: long thin lamps, a slot grille
+        front(m, prof, "Headlight", 20, 50, yt_n - 10, yt_n - 3, proud=0.9, color=WHITE, finish=LIGHT)
+        front(m, prof, "Turn Signal", 50, 60, yt_n - 10, yt_n - 3, proud=0.7, depth=2.5, color=AMBER, finish=LIGHT)
+    elif lamps == "small":
+        front(m, prof, "Headlight", 24, 40, yt_n - 16, yt_n - 5, proud=0.9, color=WHITE, finish=LIGHT)
+        front(m, prof, "Turn Signal", 24, 40, yt_n - 21, yt_n - 17, proud=0.7, depth=2.5, color=AMBER, finish=LIGHT)
+    else:
+        front(m, prof, "Headlight", 32, 52, yt_n - 17, yt_n - 4, proud=0.9, color=WHITE, finish=LIGHT)
+        front(m, prof, "Turn Signal", 52, 61, yt_n - 17, yt_n - 4, proud=0.7, depth=2.5, color=AMBER, finish=LIGHT)
     bumper_shell(m, "Front Bumper", prof, ys - 4, ys + 10, depth=7, wrap=5, rnd=0.3, out=1.5, color=CHROME)
     zm = prof.side_z(yb + 16)
     m.pair_at("Mirror", "Box", (xa - 14, yb + 16, zm + 9), (5, 22, 14), color=BLACK, part=None)
@@ -102,17 +126,36 @@ def class_c(name, *, L=468, W=152, cab_w=129, axf=173, wb=256, R=25, tw=16, yr=2
     xn = xw + 14                                  # cab-over nose
     ybo = yg + 8                                  # cab-over bottom
     box = []
-    for x, r in ((xr, 0.0), (xr + 2, 0.0), (xb - 3, 0.0)):
-        box.append((x, ycb, yt - (3 if r else 0), cw, cw - 3, 0.12))
-    shell(m, "Coach Box", box, smooth=False, paint=True, color=coach, part="Coach Shell")
+    if rear_r:
+        for k in range(7):
+            a = math.radians(90 * k / 6)
+            x = xr + rear_r * (1 - math.sin(a))
+            dy = rear_r * (1 - math.cos(a))
+            box.append((x if k else xr + 0.01, ycb + dy * 0.3, yt - dy * 0.8, cw - dy * 0.15, cw - 3 - dy * 0.2,
+                        coach_round))
+        box.append((xb - 3, ycb, yt, cw, cw - 3, coach_round))
+        shell(m, "Coach Box", box, smooth=True, paint=True, color=coach, part="Coach Shell")
+    else:
+        for x, r in ((xr, 0.0), (xr + 2, 0.0), (xb - 3, 0.0)):
+            box.append((x, ycb, yt - (3 if r else 0), cw, cw - 3, coach_round))
+        shell(m, "Coach Box", box, smooth=False, paint=True, color=coach, part="Coach Shell")
     over = []
-    for u in (0.0, 0.3, 0.55, 0.75, 0.9, 1.0):
-        x = xb - 3 + (xn - xb + 3) * u
-        k = u ** 2.2
-        over.append((x, ybo + 10 * k, yt - 14 * k ** 1.5, cw - 8 * k, cw - 3 - 10 * k, 0.12 + 0.5 * k))
-    shell(m, "Cab-Over Shell", over, paint=True, color=coach, part="Cab-Over")
-    m.add("Bunk Window", "Box", (xn - 3, (ybo + yt) / 2 + 2, 0), (2, 18, 60), GLASS, finish=GLASSF, region=BODY,
-          rot=(0, 0, 70), edge=0.8, steps=2, smooth=True)
+    if cabover:
+        for u in (0.0, 0.3, 0.55, 0.75, 0.9, 1.0):
+            x = xb - 3 + (xn - xb + 3) * u
+            k = u ** 2.2
+            over.append((x, ybo + 10 * k, yt - 14 * k ** 1.5, cw - 8 * k, cw - 3 - 10 * k,
+                         max(coach_round, 0.12) + 0.5 * k))
+        shell(m, "Cab-Over Shell", over, paint=True, color=coach, part="Cab-Over")
+        m.add("Bunk Window", "Box", (xn - 3, (ybo + yt) / 2 + 2, 0), (2, 18, 60), GLASS, finish=GLASSF, region=BODY,
+              rot=(0, 0, 70), edge=0.8, steps=2, smooth=True)
+    else:
+        # no bunk over the cab: a sloped fibreglass fairing from the cab roof up to the coach roof
+        for u in (0.0, 0.5, 1.0):
+            x = xb - 3 + (xw - 4 - xb + 3) * u
+            over.append((x, yg - 2 + (0 if u < 1 else 0), yt - (yt - yg - 6) * u ** 1.4, cw - 10 * u, cw - 3 - 14 * u,
+                         0.3 + 0.3 * u))
+        shell(m, "Cab Fairing", over, paint=True, color=coach, part="Cab-Over")
     # lower skirt with the rear wheel well
     yk = G + 30
     pts = [(xr + 2, yk), (axr - R - 8, yk)]
@@ -122,6 +165,22 @@ def class_c(name, *, L=468, W=152, cab_w=129, axf=173, wb=256, R=25, tw=16, yr=2
     for side, sz in (("Left", 1), ("Right", -1)):
         m.outline(f"{side} Coach Skirt", pts, sz * (cw - 3) if sz > 0 else -cw, sz * cw if sz > 0 else -(cw - 3),
                   paint=True, color=coach, region=BODY, part="Coach Shell")
+        zs0 = sz * (cw - 0.2) if sz > 0 else -(cw + 0.8)
+        zs1 = sz * (cw + 0.8) if sz > 0 else -(cw - 0.2)
+        if stripes == "wave":
+            # our own wave: a band that dips over the rear wheel and climbs to the cab-over
+            pts = [(xr + 6 + (xb - xr - 12) * k / 12, G + 92 + 10 * math.sin(k / 12 * math.pi * 1.5) + 18 * (k / 12) ** 2)
+                   for k in range(13)]
+            pts += [(x, y + 9) for x, y in reversed(pts)]
+            m.outline(f"{side} Stripe", pts, zs0, zs1, color=stripe, region=BODY, part="Side Stripes")
+            pts2 = [(x, y - 5) for x, y in pts[:13]] + [(x, y - 11) for x, y in reversed(pts[:13])]
+            m.outline(f"{side} Stripe Thin", pts2, zs0, zs1, color=stripe2, region=BODY, part="Side Stripes")
+            continue
+        if stripes == "bands":
+            for k, (yy, col) in enumerate(((G + 74, stripe), (G + 80, stripe2), (G + 86, (0.90, 0.55, 0.15)))):
+                m.outline(f"{side} Stripe {k + 1}", [(xr + 6, yy), (xb - 6, yy), (xb - 6, yy + 4), (xr + 6, yy + 4)],
+                          zs0, zs1, color=col, region=BODY, part="Side Stripes")
+            continue
         # the sweeping side stripes (our own simple design: two bands rising toward the front)
         m.outline(f"{side} Stripe", [(xr + 6, G + 70), (xb - 40, G + 70), (xb - 6, G + 98), (xb - 6, G + 108),
                                      (xb - 46, G + 78), (xr + 6, G + 78)],
@@ -130,7 +189,7 @@ def class_c(name, *, L=468, W=152, cab_w=129, axf=173, wb=256, R=25, tw=16, yr=2
         m.outline(f"{side} Stripe Thin", [(xr + 6, G + 82), (xb - 50, G + 82), (xb - 6, G + 116), (xb - 6, G + 120),
                                           (xb - 54, G + 85), (xr + 6, G + 85)],
                   sz * (cw - 0.2) if sz > 0 else -(cw + 0.8), sz * (cw + 0.8) if sz > 0 else -(cw - 0.2),
-                  color=(0.20, 0.35, 0.55), region=BODY, part="Side Stripes")
+                  color=stripe2, region=BODY, part="Side Stripes")
     # coach windows: left side two, right side one plus the entry door
     for side, sz, wins in (("Left", 1, ((xr + 50, xr + 96), (xb - 120, xb - 64))),
                            ("Right", -1, ((xr + 50, xr + 96),))):
@@ -162,14 +221,16 @@ def class_c(name, *, L=468, W=152, cab_w=129, axf=173, wb=256, R=25, tw=16, yr=2
     for k, x in enumerate((xr + 60, xb - 60)):
         m.add(f"Roof Vent {k + 1}", "Box", (x, yt + 2, 18 * (1 if k else -1)), (22, 4, 22), (0.88, 0.88, 0.85),
               region=BODY, part="Roof Vents", edge=1, steps=1)
-    m.add("Roof Air Shroud", "Box", ((xr + xb) / 2, yt + 9, 0), (54, 18, 44), (0.92, 0.92, 0.90), region=BODY,
-          part="Roof Air", edge=6, steps=3, smooth=True)
-    for side, sz in (("Left", 1), ("Right", -1)):
-        m.add(f"{side} Ladder Rail", "Box", (xr - 3, (ycb + yt) / 2 + 6, sz * (cw - 26)), (2, yt - ycb + 10, 2), ALU,
-              region=BODY, part="Ladder")
-    for k in range(9):
-        m.add(f"Ladder Rung {k + 1}", "Round", (xr - 3, ycb + 8 + k * 16, cw - 34), (2, 18, 2), ALU, region=BODY,
-              rot=(90, 0, 0), part="Ladder")
+    if roof_air:
+        m.add("Roof Air Shroud", "Box", ((xr + xb) / 2, yt + 9, 0), (54, 18, 44), (0.92, 0.92, 0.90), region=BODY,
+              part="Roof Air", edge=6, steps=3, smooth=True)
+    if ladder:
+        for side, sz in (("Left", 1), ("Right", -1)):
+            m.add(f"{side} Ladder Rail", "Box", (xr - 3, (ycb + yt) / 2 + 6, sz * (cw - 26)), (2, yt - ycb + 10, 2), ALU,
+                  region=BODY, part="Ladder")
+        for k in range(9):
+            m.add(f"Ladder Rung {k + 1}", "Round", (xr - 3, ycb + 8 + k * 16, cw - 34), (2, 18, 2), ALU, region=BODY,
+                  rot=(90, 0, 0), part="Ladder")
     # lights: coach clearance lamps up top front and back, big tail lamps
     for side, sz in (("Left", 1), ("Right", -1)):
         for k, x in enumerate((xn + 2, xr + 1)):
@@ -188,8 +249,12 @@ def class_c(name, *, L=468, W=152, cab_w=129, axf=173, wb=256, R=25, tw=16, yr=2
     zf = hw - s / 2
     lug_wheel(m, "Left Front Wheel", axf, zf, 2 * R, tw)
     lug_wheel(m, "Right Front Wheel", axf, -zf, 2 * R, tw)
-    lug_wheel(m, "Left Rear Wheels", axr, cw - 12, 2 * R, tw, inner=cw - 12 - tw - 1)
-    lug_wheel(m, "Right Rear Wheels", axr, -(cw - 12), 2 * R, tw, inner=-(cw - 12 - tw - 1))
+    if duals:
+        lug_wheel(m, "Left Rear Wheels", axr, cw - 12, 2 * R, tw, inner=cw - 12 - tw - 1)
+        lug_wheel(m, "Right Rear Wheels", axr, -(cw - 12), 2 * R, tw, inner=-(cw - 12 - tw - 1))
+    else:
+        lug_wheel(m, "Left Rear Wheels", axr, cw - 6 - tw / 2, 2 * R, tw)
+        lug_wheel(m, "Right Rear Wheels", axr, -(cw - 6 - tw / 2), 2 * R, tw)
     for side, sz in (("Left", 1), ("Right", -1)):
         m.add(f"{side} Mud Flap", "Box", (axr - R - 8, G + 20, sz * (cw - 18)), (1.5, 28, 30), RUBBER, region=GEAR,
               part="Mud Flaps")
@@ -222,23 +287,24 @@ def class_c(name, *, L=468, W=152, cab_w=129, axf=173, wb=256, R=25, tw=16, yr=2
     yf = ycb + 2
     m.span("Coach Floor", "Box", xr + 4, xb - 4, ycb - 1, yf, -(cw - 4), cw - 4, color=LINO, region=BODY, part="Floor")
     # cab-over bunk mattress
-    m.span("Bunk Base", "Box", xn - 20, xb - 6, ybo + 1, ybo + 5, -(cw - 8), cw - 8, color=BIRCH, region=BODY, part="Bunk")
-    m.span("Bunk Mattress", "Box", xn - 18, xb - 8, ybo + 5, ybo + 12, -(cw - 10), cw - 10, color=(0.35, 0.45, 0.65),
-           region=BODY, part="Bunk", edge=2, steps=1)
+    if cabover:
+        m.span("Bunk Base", "Box", xn - 20, xb - 6, ybo + 1, ybo + 5, -(cw - 8), cw - 8, color=_wood, region=BODY, part="Bunk")
+        m.span("Bunk Mattress", "Box", xn - 18, xb - 8, ybo + 5, ybo + 12, -(cw - 10), cw - 10, color=(0.35, 0.45, 0.65),
+               region=BODY, part="Bunk", edge=2, steps=1)
     # dinette on the left behind the cab
-    m.span("Dinette Bench Front", "Box", xb - 30, xb - 8, yf, yf + 20, 8, cw - 6, color=CUSHION, region=BODY,
+    m.span("Dinette Bench Front", "Box", xb - 30, xb - 8, yf, yf + 20, 8, cw - 6, color=_cush, region=BODY,
            part="Dinette", edge=1.5, steps=1)
-    m.span("Dinette Bench Rear", "Box", xb - 92, xb - 70, yf, yf + 20, 8, cw - 6, color=CUSHION, region=BODY,
+    m.span("Dinette Bench Rear", "Box", xb - 92, xb - 70, yf, yf + 20, 8, cw - 6, color=_cush, region=BODY,
            part="Dinette", edge=1.5, steps=1)
-    m.span("Dinette Back Front", "Box", xb - 12, xb - 8, yf + 20, yf + 44, 8, cw - 6, color=CUSHION, region=BODY,
+    m.span("Dinette Back Front", "Box", xb - 12, xb - 8, yf + 20, yf + 44, 8, cw - 6, color=_cush, region=BODY,
            part="Dinette", edge=1.5, steps=1)
-    m.span("Dinette Back Rear", "Box", xb - 92, xb - 88, yf + 20, yf + 44, 8, cw - 6, color=CUSHION, region=BODY,
+    m.span("Dinette Back Rear", "Box", xb - 92, xb - 88, yf + 20, yf + 44, 8, cw - 6, color=_cush, region=BODY,
            part="Dinette", edge=1.5, steps=1)
     m.span("Dinette Table", "Box", xb - 66, xb - 34, yf + 30, yf + 32, 12, cw - 8, color=FORMICA, region=BODY,
            part="Dinette", edge=0.6, steps=1)
     # kitchen on the right behind the entry door: counter, sink, stove, fridge
     kx0, kx1 = xr + 110, xr + 176
-    m.span("Kitchen Counter", "Box", kx0, kx1, yf, yf + 38, -(cw - 4), -(cw - 30), color=BIRCH, region=BODY,
+    m.span("Kitchen Counter", "Box", kx0, kx1, yf, yf + 38, -(cw - 4), -(cw - 30), color=_wood, region=BODY,
            part="Kitchen")
     m.span("Kitchen Top", "Box", kx0 - 1, kx1 + 1, yf + 38, yf + 40, -(cw - 3), -(cw - 31), color=FORMICA, region=BODY,
            part="Kitchen")
@@ -246,7 +312,7 @@ def class_c(name, *, L=468, W=152, cab_w=129, axf=173, wb=256, R=25, tw=16, yr=2
     m.add("Kitchen Stove", "Box", (kx1 - 16, yf + 40.6, -(cw - 16)), (18, 1.4, 16), BLACK, region=BODY, part="Kitchen")
     m.span("Fridge Body", "Box", kx1 + 2, kx1 + 28, yf, yf + 80, -(cw - 4), -(cw - 30), color=(0.88, 0.88, 0.86),
            region=BODY, part="Fridge", edge=1.5, steps=1)
-    m.span("Overhead Lockers", "Box", xr + 100, xb - 10, yt - 34, yt - 12, cw - 22, cw - 4, color=BIRCH, region=BODY,
+    m.span("Overhead Lockers", "Box", xr + 100, xb - 10, yt - 34, yt - 12, cw - 22, cw - 4, color=_wood, region=BODY,
            part="Kitchen")
     # bathroom at the back right: walls, toilet, shower
     m.span("Bath Wall", "Box", xr + 96, xr + 100, yf, yt - 6, -(cw - 4), -6, color=CREAM, region=BODY, part="Bathroom")
@@ -255,8 +321,8 @@ def class_c(name, *, L=468, W=152, cab_w=129, axf=173, wb=256, R=25, tw=16, yr=2
     m.span("Shower Pan", "Box", xr + 50, xr + 70, yf, yf + 4, -(cw - 4), -(cw - 34), color=WHITE, region=BODY,
            part="Bathroom")
     # rear bed across the back left
-    m.span("Rear Bed Base", "Box", xr + 4, xr + 74, yf, yf + 22, 4, cw - 4, color=BIRCH, region=BODY, part="Rear Bed")
-    m.span("Rear Mattress", "Box", xr + 5, xr + 73, yf + 22, yf + 30, 5, cw - 5, color=(0.70, 0.62, 0.48),
+    m.span("Rear Bed Base", "Box", xr + 4, xr + 74, yf, yf + 22, 4, cw - 4, color=_wood, region=BODY, part="Rear Bed")
+    m.span("Rear Mattress", "Box", xr + 5, xr + 73, yf + 22, yf + 30, 5, cw - 5, color=mattress,
            region=BODY, part="Rear Bed", edge=2, steps=1)
     m.add("Coach Ceiling Lamp 1", "Round", (xb - 50, yt - 5, 0), (12, 3, 12), (1.0, 0.95, 0.75), finish=LIGHT,
           region=BODY, part="Inside Lights")
@@ -305,7 +371,11 @@ def ford_e350_class_c():
     return class_c("2005 Ford E-350 Class C", engine="v8_modern")
 
 
-RVS = [("ford_e350_class_c", ford_e350_class_c)]
+INSIDE = sorted(set(INSIDE) | set(__import__("rvkit").INSIDE))
+from rv_specs import RV_BUILDERS  # noqa: E402
+
+# ids 850+k in this order: never reorder, only append (saves refer to the ids)
+RVS = [("ford_e350_class_c", ford_e350_class_c)] + RV_BUILDERS
 
 
 if __name__ == "__main__":
