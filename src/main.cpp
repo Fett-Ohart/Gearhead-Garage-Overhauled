@@ -2330,8 +2330,8 @@ int main(int argc, char** argv) {
         cam.zoom(2);
         cam.target.y += car.radius() * 0.3f;
         if (show_bike && stage_placed_updated) {  // a bike is small: back off so the stage and its banner show round it
-            cam.distance = car.radius() * 3.0f;
-            cam.target.y += car.radius() * 0.25f;
+            cam.distance = car.radius() * 3.8f;
+            cam.target.y += car.radius() * 0.4f;
         }
         auction_home_cam = cam;
     };
