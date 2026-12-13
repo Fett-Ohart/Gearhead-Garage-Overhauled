@@ -95,7 +95,7 @@ The {part}? Gone. Please.
 Lose the {part}, would you? It rattles.
 And off with the {part}. It's not my style.
 I want the {part} off. It's a long story.
-Get that {part} off. My {sibling} put it on as a joke.
+Get the {part} off. My {sibling} put it on as a joke.
 And the {part} goes. I'm a minimalist now.
 Please remove the {part}. It's been bugging me for years.
 Oh, and pull the {part} off. You can keep it.
@@ -105,7 +105,7 @@ And yank the {part}. It squeaks when I think about it.
 I'd like the {part} removed. Don't ask why. Okay, it's ugly.
 Off with the {part}! Sorry. I've always wanted to say that.
 And unbolt the {part}. It's had its day.
-Take that {part} off too. I hate it.
+Take the {part} off too. I hate it.
 And lose the {part}. It's not me.
 Oh, and get rid of the {part}. It came with it. It's leaving with you.
 The {part} has to go. Bad memories.

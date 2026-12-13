@@ -87,7 +87,7 @@ std::optional<Age> age_from(const std::string& s) {
 }
 
 const std::vector<std::string>& moods() {
-    static const std::vector<std::string> m = {"neutral", "happy", "angry", "worried", "embarrassed", "excited", "sad", "smug",
+    static const std::vector<std::string> m = {"neutral", "happy", "angry", "worried", "embarrassed", "excited", "sad", "crying", "smug",
                                                "panicked", "shocked", "shifty", "tears", "starstruck", "exhausted", "unimpressed"};
     return m;
 }
@@ -97,6 +97,7 @@ bool positive_mood(const std::string& m) {
 
 std::string mood_words(const std::string& m) {
     if (m == "tears") return "in happy tears";
+    if (m == "crying") return "in tears";
     if (m == "exhausted") return "worn out";
     if (m == "panicked") return "in a panic";
     return m.empty() ? std::string("happy") : m;
@@ -707,18 +708,18 @@ void save_slots(Job& j, const Ctx& c) {
 std::string pick_mood(const Person& p, const Ctx& c, const Rng& rnd) {
     // neutral (the old way) stays common; every other mood gets its turn. Roles lean a little.
     std::vector<std::pair<std::string, float>> w = {
-        {"neutral", 2.2f}, {"worried", 1.3f}, {"angry", 0.9f}, {"embarrassed", 0.9f}, {"excited", 1.0f}, {"sad", 0.6f},
+        {"neutral", 2.2f}, {"worried", 1.3f}, {"angry", 0.9f}, {"embarrassed", 0.9f}, {"excited", 1.0f}, {"sad", 0.6f}, {"crying", 0.3f},
         {"smug", 0.7f}, {"panicked", 0.5f}, {"shifty", 0.35f}, {"exhausted", 0.5f}, {"unimpressed", 0.45f}, {"happy", 0.8f}};
     auto bump = [&](const std::string& m, float f) { for (auto& [k, v] : w) if (k == m) v *= f; };
     if (p.has_role("shady")) { bump("shifty", 6); bump("smug", 1.5f); }
-    if (p.has_role("cop")) { bump("shifty", 0); bump("exhausted", 2); bump("unimpressed", 2); }
+    if (p.has_role("cop")) { bump("shifty", 0); bump("crying", 0.3f); bump("exhausted", 2); bump("unimpressed", 2); }
     if (p.has_role("granny")) { bump("worried", 1.6f); bump("happy", 1.6f); bump("shifty", 0.2f); }
     if (p.has_role("cranky")) { bump("angry", 2.5f); bump("unimpressed", 3); bump("excited", 0.3f); }
     if (p.has_role("jock") || p.has_role("greaser")) { bump("smug", 2); bump("excited", 1.5f); }
     if (p.has_role("nerd") || p.has_role("meek")) { bump("embarrassed", 2); bump("worried", 1.5f); bump("angry", 0.4f); }
     if (p.has_role("racer")) { bump("excited", 1.6f); bump("smug", 1.5f); }
     if (p.has_role("worker") || p.has_role("office")) { bump("exhausted", 2); }
-    if (c.age == Age::teen) { bump("embarrassed", 2); bump("panicked", 1.5f); bump("excited", 1.5f); }
+    if (c.age == Age::teen) { bump("embarrassed", 2); bump("panicked", 1.5f); bump("excited", 1.5f); bump("crying", 1.5f); }
     if (c.age == Age::senior) { bump("panicked", 0.5f); bump("exhausted", 0.6f); }
     float total = 0;
     for (auto& [k, v] : w) total += v;
@@ -782,7 +783,8 @@ bool job_flag(const Job& j, const char* flag) { return j.talk.is_object() && j.t
 
 std::string portrait(const Person& p, const std::string& mood, const AssetPack& pack) {
     if (!p.portraits.empty()) {
-        for (const std::string& m : {mood, std::string(positive_mood(mood) ? "happy" : "neutral"), std::string("neutral"), std::string("happy")}) {
+        const std::string near = positive_mood(mood) ? "happy" : mood == "crying" ? "sad" : "neutral";
+        for (const std::string& m : {mood, near, std::string("neutral"), std::string("happy")}) {
             const std::string f = p.portraits + "/" + m + ".jpg";
             if (pack.exists(f)) return f;
         }
@@ -1152,18 +1154,21 @@ PickupResult pickup(const Library& lib, State& st, const Job& j, const Pickup& p
     out.result = result;
     // The face at pickup.
     std::string mood = "happy";
+    const bool weepy = was == "sad" || was == "crying" || c.slots.count("_follow_sad");  // a job that meant a lot to them
     if (result == "great") {
-        if (was == "sad" || c.slots.count("_follow_sad")) mood = "tears";
+        if (weepy) mood = "tears";
         else if (notice == "paint_fav" || was == "smug") mood = "starstruck";
         else mood = rnd() < 0.5f ? "excited" : "happy";
         if (was == "sad" && rnd() < 0.3f) mood = "tears";
     } else if (result == "good") {
         mood = was == "smug" ? "smug" : was == "excited" ? "excited" : was == "exhausted" ? "happy" : (rnd() < 0.15f ? "excited" : "happy");
-        if (was == "sad" && rnd() < 0.5f) mood = "tears";
+        if (weepy && rnd() < 0.5f) mood = "tears";
     } else if (result == "slow") {
         mood = was == "angry" ? "angry" : was == "panicked" ? "angry" : rnd() < 0.6f ? "unimpressed" : "exhausted";
+        if (weepy && rnd() < 0.6f) mood = "crying";  // a sentimental job left far too long
     } else {
         mood = rnd() < 0.6f ? "unimpressed" : "sad";
+        if (weepy && rnd() < 0.7f) mood = "crying";  // a sentimental job botched
     }
     if (job_flag(j, "plain") && result != "slow" && result != "sloppy") mood = "happy";
     out.turned_around = was == "angry" && positive_mood(mood);

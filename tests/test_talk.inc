@@ -287,7 +287,9 @@ TEST(talk_jobs_fit_the_customer) {
         }
         if (v->car && v->car->kind == gh::VehicleKind::bike) {  // bike customers talk about bikes
             ++bikes;
-            CHECK(!has_phrase(req, "car") || req.find("car wash") != std::string::npos || req.find("car show") != std::string::npos);
+            std::string bq = req;  // a regular's last car may be the Indycar
+            for (size_t at; (at = bq.find("Indy car")) != std::string::npos;) bq.erase(at, 8);
+            CHECK(!has_phrase(bq, "car") || bq.find("car wash") != std::string::npos || bq.find("car show") != std::string::npos);
         }
         if (gh::talk::job_flag(j, "haggle")) CHECK(gh::talk::haggle_price(j) < j.fee);
         if (gh::talk::job_flag(j, "rush")) {
@@ -379,6 +381,13 @@ TEST(talk_pickup_matches_the_work) {
     p.seconds = gh::talk::expected_seconds(j) * 3;  // very slow
     r = gh::talk::pickup(w.lib, st, j, p, in, rnd);
     CHECK(r.result == "slow" && !gh::talk::positive_mood(r.mood));
+    // A job that meant a lot, left far too long, ends in tears now and then (never happy ones).
+    bool cried = false;
+    for (int i = 0; i < 30; ++i) {
+        r = gh::talk::pickup(w.lib, st, j, p, in, rnd);
+        if (r.mood == "crying") { cried = true; CHECK(!r.text.empty() && r.text.find('{') == std::string::npos); }
+    }
+    CHECK(cried && !gh::talk::positive_mood("crying"));
     p.seconds = 60;
     p.paint_in = 3;
     p.paint_out = 11;  // Lilac: Grandma Rose's favourite (cast.txt)

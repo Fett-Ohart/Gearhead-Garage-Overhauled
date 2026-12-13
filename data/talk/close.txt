@@ -57,7 +57,7 @@ Go wild! Within the budget.
 Make it the best {vehicle} in town!
 I'm so excited I could honk!
 
-@close mood=sad
+@close mood=sad,crying
 Take good care of it. Please.
 I'd really like it back the way it was.
 It means a lot to me.
@@ -214,3 +214,16 @@ The judges love {color}. Make it {color}.
 Paint it {color}. It's the only color with class.
 I'll need it in {color}, naturally.
 It must be {color}. I've already told everyone.
+
+@close mood=crying
+Please save it. *sniff* Please.
+I'll wait as long as it takes. Just not too long.
+Be gentle with it. It's had a rough day too.
+Whatever it costs. I mean it. Mostly.
+Thank you for not laughing at me.
+I'll be okay. Will it be okay?
+@close mood=crying age=teen
+And if anyone calls asking, I was never here.
+I'll pay you back. I'll mow lawns. I'll mow ALL the lawns.
+@close mood=crying age=senior
+You're a kind soul for helping an old crybaby.

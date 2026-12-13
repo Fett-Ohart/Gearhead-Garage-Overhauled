@@ -345,3 +345,46 @@ In my day, a {vehicle} lasted forty years.
 I've been driving since before power steering. I know when I'm being had.
 @story mood=unimpressed role=cranky,grumpy
 I'll be watching. Closely.
+
+; ---------------- crying ----------------
+@story mood=crying
+It's the last thing I have of my grandpa. And now look at it. then=same:memory
+Somebody hit it in the parking lot and just drove off. Who DOES that?
+I swerved for a deer. The deer is fine. The {vehicle} is not.
+It's been with me through everything. Everything! And now it won't start.
+I was so careful with it. So careful. And then the tree fell.
+I scraped it on the way to {place}. I heard the noise. I'll hear that noise forever.
+I said goodbye to it at the junkyard and then I ran back and said no.
+*sob* It flooded in the storm. It sounded like it was gurgling at me.
+My dog chewed the seats and then I backed into the fence. Worst week ever.
+I'm sorry. It's just that it's the only thing in my life that ever worked.
+@story mood=crying age=teen
+My {parent} is going to ground me until I'm forty. Please help. then=parent:hidden
+*sob* I just got my license LAST WEEK. then=parent:hidden
+I only took it around the block! The block had a pole! then=parent:hidden
+My {parent} saved for two years for this {vehicle}. Two years! And I wrecked it in two days.
+I was supposed to drive my {sibling} to school in it tomorrow. They'll never let me forget this.
+My {parents} trusted me with it. That was a mistake. Their mistake. My fault.
+@story mood=crying age=young
+I just made the last payment on it. THE LAST ONE. And then this happened.
+*sob* It's the first thing I ever bought with my own money. It's ruined.
+I'm supposed to drive it to my new job on Monday. My new job! Monday!
+@story mood=crying age=adult
+This is the family {vehicle}. We brought the {kid} home from the hospital in it.
+My {kid} learned to drive in this. Now look at it. Crumpled like a soda can.
+I have to get to work, the {kid} to school, and the dog to the vet. All in this. Tomorrow.
+@story mood=crying age=senior
+My late {spouse} picked it out. Forty years, and it never let me down until today. then=same:memory
+I don't drive much anymore. But I drive this. On Sundays. It's all I've got left of the old days.
+My {grandkid} says I should just get a new one. A new one! I couldn't.
+@story mood=crying age=adult,senior
+We drove it to every family vacation. Every one. The kids carved their names in the dash.
+@story mood=crying vehicle=bike
+*sob* I laid it down on gravel. I'm okay. The bike is not okay.
+I've had this bike longer than I've had my apartment.
+@story mood=crying vehicle=offroad
+I flipped it in the creek. My pride drowned. So did the engine.
+@story mood=crying weather=rain
+I sat in it in the rain for an hour, crying. It still won't start.
+@story mood=crying holiday=christmas
+It broke down on the way to Grandma's. On Christmas Eve. In the snow.

@@ -151,3 +151,26 @@ Take a little extra. I'm feeling generous.
 And here's a little something for you, dear.
 @tip age=teen
 I put in a tip. It's mostly quarters.
+
+; ---------------- crying: a job that meant a lot, done badly or far too late ----------------
+@thank result=sloppy mood=crying
+*sob* This isn't how it looked. This isn't how it looked at ALL.
+It meant everything to me, and it came back worse.
+I trusted you with it. *sniff* I really did.
+Those scratches weren't there before. I'd remember. I remember every inch of it.
+I can't. I just can't talk right now.
+I wanted it back the way it was. Not like this.
+@thank result=sloppy mood=crying age=teen
+*sob* Now my {parent} will DEFINITELY notice.
+@thank result=sloppy mood=crying age=senior
+My {spouse} would have cried too. Not happy tears, either.
+@thank result=slow mood=crying
+*sniff* I waited and waited. I came by every day.
+Do you know how long I've been without it? Too long. Way too long.
+I missed the thing I needed it for. It's fine. It's not fine.
+It took forever. I cried every night. Okay, most nights.
+I thought you'd forgotten about it. About me.
+@thank result=slow mood=crying age=teen
+My {parent} already found out. You were my only hope, and you were SLOW.
+@thank result=slow mood=crying age=senior,adult
+I had to take the bus all week. In the rain. With groceries.

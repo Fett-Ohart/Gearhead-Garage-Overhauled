@@ -40,7 +40,7 @@ Yo, what's up?
 Hey! First time here.
 Hi. My buddy {friend} says you're the guy. Or the girl. The mechanic.
 
-@greet mood=worried,panicked,sad,embarrassed,exhausted
+@greet mood=worried,panicked,sad,crying,embarrassed,exhausted
 Oh good, you're open.
 Thank goodness. You're here.
 Hi. Please be a good mechanic.
@@ -51,11 +51,11 @@ I didn't know where else to go.
 Sorry, is this a bad time? It's a bad time for me.
 Hello. Brace yourself.
 
-@greet mood=worried,panicked,sad,embarrassed,exhausted age=senior
+@greet mood=worried,panicked,sad,crying,embarrassed,exhausted age=senior
 Oh my. Hello. I hope you can help an old timer.
 Hello, dear. I'm afraid I'm in a pickle.
 
-@greet mood=worried,panicked,sad,embarrassed age=teen
+@greet mood=worried,panicked,sad,crying,embarrassed age=teen
 Okay, don't freak out. I'm freaking out enough for both of us.
 Hi. Is this, like, confidential?
 Hey. You can't tell anyone I was here. Okay?
@@ -129,7 +129,7 @@ Is that your {mycar} in the lot? Sharp.
 You still working on that {mycar}? I'd buy it.
 Hello again! I brought you more work.
 
-@back mood=worried,panicked,sad,embarrassed,exhausted
+@back mood=worried,panicked,sad,crying,embarrassed,exhausted
 Me again. Sorry. Again.
 Hi. I know. I KNOW.
 You're going to be sick of me.
@@ -185,3 +185,16 @@ Heard you were slow on {Referrer}'s job. Prove them wrong.
 {Referrer} warned me about you. I like a challenge.
 {Referrer} had a few words about this place. Not nice ones.
 {Referrer} said don't come here. So naturally, here I am.
+
+@greet mood=crying
+Sorry. *sniff* Sorry. Give me a second.
+Hi. Do you have a tissue? Or a rag? A clean rag?
+*sob* Don't mind me. I'm fine. I'm totally fine.
+I promised myself I wouldn't cry in here.
+Hi. It's been a really, really bad day.
+@greet mood=crying age=senior
+Oh, dear. Forgive an old softie.
+Pardon the waterworks, young one.
+@greet mood=crying age=teen
+I'm not crying. It's allergies. Big allergies.
+Please don't look at me. Just look at the {vehicle}.
