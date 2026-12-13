@@ -1,0 +1,213 @@
+#include "kinds.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <filesystem>
+
+#include "engine_sound.h"
+
+namespace gh {
+
+namespace {
+
+std::vector<KindProfile> builtin() {
+    KindProfile car;  // the values the game always used
+    KindProfile bike;
+    bike.id = "bike";
+    bike.label = "Bike";
+    bike.noun = "bike";
+    bike.base = VehicleKind::bike;
+    bike.lean = 0.14f;  // about 8 degrees onto the kickstand
+    bike.labour = {1.9f, 1.9f, 1.9f, 2.0f, 2.8f};
+    bike.share = 0.25f;
+    bike.id_first = 500;
+    bike.id_last = 599;
+    bike.parts = {35, 55};
+    bike.bolts = {100, 160};
+    bike.tyres = "bike";
+    bike.prices = "bike";
+    bike.size = SizeClass::small;
+    bike.length = 140;
+    car.id_first = 0;
+    car.id_last = 499;
+    return {car, bike};
+}
+
+std::vector<KindProfile>& profiles() {
+    static std::vector<KindProfile> v = builtin();
+    return v;
+}
+
+}  // namespace
+
+SizeClass size_class_from(const std::string& s) {
+    if (s == "small") return SizeClass::small;
+    if (s == "large") return SizeClass::large;
+    if (s == "xlarge" || s == "extra large") return SizeClass::xlarge;
+    return SizeClass::normal;
+}
+
+const char* size_class_name(SizeClass s) {
+    switch (s) {
+        case SizeClass::small: return "small";
+        case SizeClass::large: return "large";
+        case SizeClass::xlarge: return "xlarge";
+        default: return "normal";
+    }
+}
+
+float size_class_scale(SizeClass s) {
+    static const float f[4] = {0.6f, 1.0f, 1.6f, 2.6f};
+    return f[std::clamp(int(s), 0, 3)];
+}
+
+bool kind_profile_from_json(const nlohmann::json& j, KindProfile& out, std::string& error) {
+    if (!j.is_object()) { error = "not an object"; return false; }
+    KindProfile k;
+    k.id = j.value("id", std::string());
+    if (k.id.empty()) { error = "no id"; return false; }
+    for (char c : k.id)
+        if (!(std::isalnum(static_cast<unsigned char>(c)) || c == '_')) { error = "id must be letters, digits or _"; return false; }
+    k.label = j.value("label", k.id);
+    k.noun = j.value("noun", k.id);
+    k.base = j.value("base", std::string("car")) == "bike" ? VehicleKind::bike : VehicleKind::car;
+    k.lean = j.value("lean", 0.0f);
+    if (auto it = j.find("labour"); it != j.end() && it->is_array())
+        for (size_t i = 0; i < 5 && i < it->size(); ++i)
+            if ((*it)[i].is_number()) k.labour[i] = (*it)[i].get<float>();
+    k.share = std::clamp(j.value("share", 0.0f), 0.0f, 1.0f);
+    k.id_first = j.value("id_first", -1);
+    k.id_last = j.value("id_last", -1);
+    auto pair = [&](const char* key, std::array<int, 2>& v) {
+        if (auto it = j.find(key); it != j.end() && it->is_array() && it->size() == 2 && (*it)[0].is_number_integer() &&
+                                   (*it)[1].is_number_integer())
+            v = {(*it)[0].get<int>(), (*it)[1].get<int>()};
+    };
+    pair("parts", k.parts);
+    pair("bolts", k.bolts);
+    k.tyres = j.value("tyres", k.id);
+    k.prices = j.value("prices", std::string("car")) == "bike" ? "bike" : "car";
+    k.size = size_class_from(j.value("size", std::string("normal")));
+    k.length = std::max(20.0f, j.value("length", 315.0f));
+    if (auto it = j.find("engines"); it != j.end() && it->is_array())
+        for (const auto& e : *it)
+            if (e.is_string()) k.engines.push_back(e.get<std::string>());
+    k.starter = j.value("starter", std::string());
+    k.engine = j.value("engine", true);
+    k.hitch = j.value("hitch", false);
+    if (auto it = j.find("decal_spots"); it != j.end() && it->is_array())
+        for (const auto& e : *it)
+            if (e.is_string()) k.decal_spots.push_back(e.get<std::string>());
+    out = std::move(k);
+    return true;
+}
+
+nlohmann::json kind_profile_to_json(const KindProfile& k) {
+    nlohmann::json j;
+    j["id"] = k.id;
+    j["label"] = k.label;
+    j["noun"] = k.noun;
+    j["base"] = k.base == VehicleKind::bike ? "bike" : "car";
+    j["lean"] = k.lean;
+    j["labour"] = k.labour;
+    j["share"] = k.share;
+    j["id_first"] = k.id_first;
+    j["id_last"] = k.id_last;
+    j["parts"] = k.parts;
+    j["bolts"] = k.bolts;
+    j["tyres"] = k.tyres;
+    j["prices"] = k.prices;
+    j["size"] = size_class_name(k.size);
+    j["length"] = k.length;
+    j["engines"] = k.engines;
+    if (!k.starter.empty()) j["starter"] = k.starter;
+    j["engine"] = k.engine;
+    j["hitch"] = k.hitch;
+    j["decal_spots"] = k.decal_spots;
+    return j;
+}
+
+void reset_kind_profiles() { profiles() = builtin(); }
+
+void load_kind_profiles(const AssetPack& pack) {
+    reset_kind_profiles();
+    auto index = pack.load_json("kinds/index.json");  // ["atv", ...]: build_assets writes it from data/kinds
+    if (!index || !index->is_array()) return;
+    for (const auto& e : *index) {
+        if (!e.is_string()) continue;
+        auto j = pack.load_json("kinds/" + e.get<std::string>() + ".json");
+        KindProfile k;
+        std::string error;
+        if (!j || !kind_profile_from_json(*j, k, error)) continue;
+        auto& v = profiles();
+        auto it = std::find_if(v.begin(), v.end(), [&](const KindProfile& p) { return p.id == k.id; });
+        if (it != v.end()) *it = std::move(k);
+        else v.push_back(std::move(k));
+    }
+}
+
+const std::vector<KindProfile>& kind_profiles() { return profiles(); }
+
+const KindProfile& kind_profile(const std::string& id) {
+    const auto& v = profiles();
+    for (const auto& k : v)
+        if (k.id == id) return k;
+    return v.front();  // car
+}
+
+std::string with_noun(std::string text, const KindProfile& k) {
+    if (k.noun == "car") return text;
+    for (const char* from : {"the whole car", "your car", "the car", "this car", "my car"}) {
+        std::string f = from;
+        std::string to = f.substr(0, f.size() - 3) + k.noun;
+        for (size_t at = 0; (at = text.find(f, at)) != std::string::npos;) {
+            // whole words only ("the cart" stays)
+            const size_t end = at + f.size();
+            if (end < text.size() && std::isalpha(static_cast<unsigned char>(text[end]))) { at = end; continue; }
+            text.replace(at, f.size(), to);
+            at += to.size();
+        }
+    }
+    return text;
+}
+
+const std::vector<EngineType>& engine_list(const AssetPack* pack) {
+    static std::vector<EngineType> list;
+    static bool from_pack = false;
+    if (list.empty() || (pack && !from_pack)) {
+        list.clear();
+        if (pack) {
+            if (auto j = pack->load_json("sound/engines.json"); j && j->is_array()) {
+                for (const auto& e : *j)
+                    if (e.is_object() && e.contains("id") && e["id"].is_string())
+                        list.push_back({e["id"].get<std::string>(), e.value("label", e["id"].get<std::string>())});
+                from_pack = !list.empty();
+            }
+        }
+        if (list.empty())
+            for (const auto& t : engine_types()) list.push_back({t, engine_type_name(t)});
+    }
+    return list;
+}
+
+bool decal_spot_ok(const CarDef& def, const std::string& node) {
+    if (!def.decal_spots.empty()) return std::find(def.decal_spots.begin(), def.decal_spots.end(), node) != def.decal_spots.end();
+    const auto& words = kind_profile(def).decal_spots;
+    if (words.empty()) return true;
+    std::string n = node;
+    for (auto& c : n) c = char(std::tolower(static_cast<unsigned char>(c)));
+    for (std::string w : words) {
+        for (auto& c : w) c = char(std::tolower(static_cast<unsigned char>(c)));
+        if (!w.empty() && n.find(w) != std::string::npos) return true;
+    }
+    return false;
+}
+
+bool kinds_match(const std::vector<std::string>& fits, const std::string& kind) {
+    if (fits.empty()) return true;
+    const std::string k = kind.empty() ? "car" : kind;
+    return std::find(fits.begin(), fits.end(), k) != fits.end();
+}
+
+}  // namespace gh

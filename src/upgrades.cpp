@@ -136,6 +136,7 @@ int stock_horsepower(const CarDef& def) {
     static const Hp table[] = {{"mustang", 225}, {"torino", 250}, {"tbird", 300}, {"cammod", 290}, {"f150", 205},
                                {"f350", 215},    {"bronco", 150}, {"escort", 90},  {"fairmont", 140}, {"ecoline", 150},
                                {"cab", 210},     {"indycar", 720}, {"dbuggy", 110}, {"santa", 9}};
+    if (def.hp > 0) return def.hp;  // set in the Car Editor (own vehicles)
     const std::string f = lower(def.folder);
     for (const auto& t : table)
         if (f == t.folder) return t.hp;
@@ -148,6 +149,12 @@ int stock_horsepower(const CarDef& def) {
 PerfGain perf_gain(const PartDef& d) {
     PerfGain g;
     if (!d.custom) return g;
+    if (d.has_perf) {  // set in the Car Editor
+        g.hp = d.perf_hp;
+        g.handling = d.perf_handling;
+        g.looks = d.perf_looks;
+        return g;
+    }
     const std::string n = lower(d.name);
     const bool wheelish = wheel_part_id(d.id) || has(n, " rim") || has(n, "tyre") || has(n, "5-spoke");
     // horsepower, as a share of the factory figure

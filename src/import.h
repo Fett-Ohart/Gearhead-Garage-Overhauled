@@ -52,6 +52,8 @@ struct SpecFile {
     std::vector<SpecPart> parts;
     std::string engine;  // Enhanced engine sound type for car.json ("" = none)
     std::string kind;    // "bike": car.json "kind" (and the custom index); anything else is a car
+    bool upright = false;  // bikes: car.json "upright" (stands on its own wheels)
+    nlohmann::json extra = nlohmann::json::object();  // more car.json fields (wheels, the editor's vehicle settings)
 };
 
 // A .png / .jpg / .bmp / .tga file as an image (empty if it can't be read).

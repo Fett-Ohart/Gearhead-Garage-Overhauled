@@ -1,3 +1,5 @@
+#include <cstdio>
+#include <cstdlib>
 #include "outdoor.h"
 
 #include <algorithm>
@@ -43,6 +45,26 @@ constexpr float kPoleZ[] = {-2456, -854, 733, 2274};
 constexpr float kFencePostZ[] = {-2000, 0, 2000};      // the new lamp posts by the fence
 constexpr float kGarageZ0 = 3245, kGarageZ1 = 3830, kGarageH = 420;
 constexpr float kBoothX0 = -660, kBoothX1 = -530, kBoothZ0 = -3300, kBoothZ1 = -3170, kBoothH = 235;
+
+}  // namespace
+
+Vec3 lot_prop_spot(int i, float& facing) {
+    // behind the first 8 parking spaces (car_01..08 at z 2826, 2303, 1764, 1241, 723, 200, -339, -861), out towards
+    // the fence and a little to one side, so the camera sees them past the car on show; fronts face the lane (+x)
+    static const float slot_z[] = {2826, 2303, 1764, 1241, 723, 200, -339, -861};
+    facing = 0;
+    return {-250, kGround, slot_z[size_t(std::clamp(i, 0, 7))] - 250};
+}
+
+Vec3 stage_prop_spot(int i, Vec3 centre, float radius, float& facing) {
+    const float r = radius;
+    const float spots[][2] = {{-r - 150, -r * 0.5f}, {r + 150, -r * 0.5f}, {-r * 0.55f, -r - 90}, {r * 0.55f, -r - 90}};
+    const auto& sp = spots[size_t(std::clamp(i, 0, 3))];
+    facing = -1.5707963f;  // the prop's front (+x) towards the crowd (+z)
+    return {centre.x + sp[0], centre.y, centre.z + sp[1]};
+}
+
+namespace {
 
 Image brick_image() {  // red brick, 4 bricks across, 8 courses up per tile
     const int n = 256;
@@ -483,6 +505,75 @@ Model make_turntable(float radius, float height, const Image* plank) {
     return m;
 }
 
+Image concrete_image() {  // poured concrete, a saw-cut joint round each tile, faint stains
+    const int n = 256;
+    Image im = blank(n, n);
+    Noise fine(64, 201), blot(6, 203);
+    for (int j = 0; j < n; ++j)
+        for (int i = 0; i < n; ++i) {
+            const float u = (i + 0.5f) / n, v = (j + 0.5f) / n;
+            float k = 0.62f + 0.08f * fine.at(u, v) + 0.07f * blot.at(u, v);
+            if (i < 2 || j < 2) k *= 0.72f;
+            put(im, i, j, k, k * 0.99f, k * 0.95f);
+        }
+    return im;
+}
+
+Image dirt_image() {  // packed dirt and gravel, like the painted ground under the chairs
+    const int n = 256;
+    Image im = blank(n, n);
+    Noise patch(5, 211), mid(20, 212), fine(96, 213);
+    for (int j = 0; j < n; ++j)
+        for (int i = 0; i < n; ++i) {
+            const float u = (i + 0.5f) / n, v = (j + 0.5f) / n;
+            const float k = 0.55f + 0.25f * mid.at(u, v) + 0.30f * (fine.at(u, v) - 0.5f);
+            const float g = patch.at(u, v);
+            put(im, i, j, (0.62f + 0.10f * g) * k, (0.48f + 0.06f * g) * k, (0.32f - 0.04f * g) * k);
+        }
+    return im;
+}
+
+Image canvas_image() {  // red and cream tent stripes, a little weave
+    const int n = 128;
+    Image im = blank(n, n);
+    Noise weave(64, 221);
+    for (int j = 0; j < n; ++j)
+        for (int i = 0; i < n; ++i) {
+            const float k = 0.92f + 0.08f * weave.at((i + 0.5f) / n, (j + 0.5f) / n);
+            if ((i / 32) % 2 == 0) put(im, i, j, 0.70f * k, 0.13f * k, 0.11f * k);
+            else put(im, i, j, 0.90f * k, 0.86f * k, 0.74f * k);
+        }
+    return im;
+}
+
+Image carpet_image() {  // deep red carpet
+    const int n = 128;
+    Image im = blank(n, n);
+    Noise fine(64, 231), mid(12, 232);
+    for (int j = 0; j < n; ++j)
+        for (int i = 0; i < n; ++i) {
+            const float u = (i + 0.5f) / n, v = (j + 0.5f) / n;
+            const float k = 0.80f + 0.12f * fine.at(u, v) + 0.08f * mid.at(u, v);
+            put(im, i, j, 0.42f * k, 0.08f * k, 0.09f * k);
+        }
+    return im;
+}
+
+Image hall_wall_image() {  // a hall's back wall: grey steel panels with ribs
+    const int n = 128;
+    Image im = blank(n, n);
+    Noise fine(48, 241);
+    for (int j = 0; j < n; ++j)
+        for (int i = 0; i < n; ++i) {
+            float k = 0.36f + 0.04f * fine.at((i + 0.5f) / n, (j + 0.5f) / n);
+            const int r = i % 32;
+            if (r < 3) k *= 0.7f;
+            else if (r < 6) k *= 1.15f;
+            put(im, i, j, k, k * 1.02f, k * 1.06f);
+        }
+    return im;
+}
+
 Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_number, const Image* plank,
                           const std::string& banner) {
     Builder b;
@@ -497,12 +588,74 @@ Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_n
     const float y = centre.y, cx = centre.x, cz = centre.z;
 
     // The stage goes on back behind the original's (same planks, same height), wide enough for any view
+    // The setting round the stage: an auction hall (Fett's pick, 2026-12-12). GH_STAGE_STYLE=tent|wood (tests) shows
+    // the other mockups.
+    const char* style_env = std::getenv("GH_STAGE_STYLE");
+    const std::string style = style_env ? style_env : "hall";  // the hall Fett chose; tent and wood stay for tests
+    const float bz0 = cz - radius - 40, btop0 = y + std::max(car_height + 150, 230.0f);
+    if (style == "tent") {
+        tex.push_back(concrete_image()); const int tc = int(tex.size()) - 1;
+        tex.push_back(dirt_image()); const int td = int(tex.size()) - 1;
+        tex.push_back(canvas_image()); const int tv = int(tex.size()) - 1;
+        b.begin("stage:dirt", 1, 1, 1, td);
+        b.quad({-6000, y - 1.0f, 3000}, {6000, y - 1.0f, 3000}, {6000, y - 1.0f, -6000}, {-6000, y - 1.0f, -6000}, -6000 / 300.0f, 3000 / 300.0f, 6000 / 300.0f, -6000 / 300.0f);
+        const float px0 = -560, px1 = 560, pz1 = -120, pz0 = bz0 - 180;
+        b.begin("stage:pad", 1, 1, 1, tc);
+        b.quad({px0, y + 0.4f, pz1}, {px1, y + 0.4f, pz1}, {px1, y + 0.4f, pz0}, {px0, y + 0.4f, pz0}, px0 / 160, pz1 / 160, px1 / 160, pz0 / 160);
+        b.box({px0, y - 1, pz1 - 2}, {px1, y + 0.4f, pz1 + 6});  // the pad's front lip
+        const float eave = btop0 + 45, ridge = eave + 130, zm = (pz0 + pz1) * 0.5f;
+        b.begin("stage:tentpoles", 0.80f, 0.80f, 0.82f);
+        for (float px : {px0 + 20, 0.0f, px1 - 20})
+            for (float pz : {pz0 + 20, pz1 - 20})
+                if (px != 0.0f || pz < zm) b.cylinder({px, y, pz}, 4, eave - y, 8);  // no pole in front of the car
+        b.begin("stage:canvas", 1, 1, 1, tv);
+        const float ox = 40, oz = 40;  // the roof overhangs the poles
+        b.quad({px0 - ox, eave, pz1 + oz}, {px1 + ox, eave, pz1 + oz}, {px1 + ox, ridge, zm}, {px0 - ox, ridge, zm}, px0 / 64, 0, px1 / 64, 1);
+        b.quad({px1 + ox, eave, pz0 - oz}, {px0 - ox, eave, pz0 - oz}, {px0 - ox, ridge, zm}, {px1 + ox, ridge, zm}, px1 / 64, 0, px0 / 64, 1);
+        b.quad({px0 - ox, eave - 26, pz1 + oz}, {px1 + ox, eave - 26, pz1 + oz}, {px1 + ox, eave, pz1 + oz}, {px0 - ox, eave, pz1 + oz}, px0 / 64, 0, px1 / 64, 0.3f);  // valance
+        b.quad({px0 - ox, eave, pz0 - oz}, {px0 - ox, eave, pz1 + oz}, {px0 - ox, ridge, zm}, {px0 - ox, ridge, zm}, 0, 0, 1, 1);  // gable ends
+        b.quad({px1 + ox, eave, pz1 + oz}, {px1 + ox, eave, pz0 - oz}, {px1 + ox, ridge, zm}, {px1 + ox, ridge, zm}, 0, 0, 1, 1);
+    } else if (style == "hall") {
+        tex.push_back(carpet_image()); const int tp = int(tex.size()) - 1;
+        tex.push_back(hall_wall_image()); const int tw = int(tex.size()) - 1;
+        tex.push_back(dirt_image()); const int td = int(tex.size()) - 1;  // a sale barn's dirt floor, like the painted one
+        const float hx = 1100, hz0 = bz0 - 260, hz1 = 1400, roof = btop0 + 420;
+        b.begin("stage:hallfloor", 1, 1, 1, td);
+        b.quad({-hx, y - 1.0f, hz1}, {hx, y - 1.0f, hz1}, {hx, y - 1.0f, hz0}, {-hx, y - 1.0f, hz0}, -hx / 260, hz1 / 260, hx / 260, hz0 / 260);
+        b.begin("stage:carpet", 1, 1, 1, tp);
+        const float px0 = -560, px1 = 560, pz1 = -120, pz0 = bz0 - 120;
+        b.quad({px0, y + 0.4f, pz1}, {px1, y + 0.4f, pz1}, {px1, y + 0.4f, pz0}, {px0, y + 0.4f, pz0}, px0 / 100, pz1 / 100, px1 / 100, pz0 / 100);
+        b.begin("stage:carpetedge", 0.12f, 0.10f, 0.10f);
+        b.box({px0, y - 1, pz1 - 2}, {px1, y + 0.6f, pz1 + 6});
+        b.begin("stage:hallwalls", 1, 1, 1, tw);
+        b.quad({-hx, y - 1, hz0}, {hx, y - 1, hz0}, {hx, roof, hz0}, {-hx, roof, hz0}, -hx / 128, 0, hx / 128, roof / 128);
+        b.quad({-hx, y - 1, hz1}, {-hx, y - 1, hz0}, {-hx, roof, hz0}, {-hx, roof, hz1}, hz1 / 128, 0, hz0 / 128, roof / 128);
+        b.quad({hx, y - 1, hz0}, {hx, y - 1, hz1}, {hx, roof, hz1}, {hx, roof, hz0}, hz0 / 128, 0, hz1 / 128, roof / 128);
+        b.quad({hx, y - 1, hz1}, {-hx, y - 1, hz1}, {-hx, roof, hz1}, {hx, roof, hz1}, hx / 128, 0, -hx / 128, roof / 128);  // behind the seats
+        b.begin("stage:hallroof", 0.16f, 0.16f, 0.18f);
+        b.quad({-hx, roof, hz0}, {hx, roof, hz0}, {hx, roof, hz1}, {-hx, roof, hz1});
+        b.begin("stage:trusses", 0.30f, 0.30f, 0.33f);
+        for (float tz = hz0 + 160; tz < hz1; tz += 260) {
+            b.box({-hx, roof - 40, tz - 5}, {hx, roof - 30, tz + 5});
+            b.box({-hx, roof - 8, tz - 5}, {hx, roof, tz + 5});
+            for (float tx = -hx; tx < hx; tx += 80) b.box({tx - 2, roof - 40, tz - 2}, {tx + 2, roof, tz + 2});
+        }
+        b.begin("stage:halllights", 1.4f, 1.35f, 1.15f);
+        for (float tz = hz0 + 160; tz < hz1; tz += 260)
+            for (float tx = -700; tx <= 700; tx += 350) b.box({tx - 22, roof - 70, tz - 10}, {tx + 22, roof - 62, tz + 10});
+        b.begin("stage:halllightcords", 0.1f, 0.1f, 0.1f);
+        for (float tz = hz0 + 160; tz < hz1; tz += 260)
+            for (float tx = -700; tx <= 700; tx += 350) b.box({tx - 1, roof - 62, tz - 1}, {tx + 1, roof - 40, tz + 1});
+    } else {
     b.begin("stage:floor", 1, 1, 1, 0);
     {
-        const float x0 = -1400, x1 = 1400, z0 = cz - radius - 900, z1 = -337.5f;  // the original floor starts at -337
+        const float x0 = -760, x1 = 760, z0 = cz - radius - 140, z1 = -337.5f;  // the original floor starts at -337; it
+        // ends a little behind the banner, open to the sky like the original's (planks to the horizon looked like sand)
         b.quad({x0, y - 0.3f, z1}, {x1, y - 0.3f, z1}, {x1, y - 0.3f, z0}, {x0, y - 0.3f, z0}, x0 / 64, z1 / 64, x1 / 64, z0 / 64);
-        b.quad({-1400, y - 0.3f, -137}, {-499.5f, y - 0.3f, -137}, {-499.5f, y - 0.3f, -337.5f}, {-1400, y - 0.3f, -337.5f}, -1400 / 64.0f, -137 / 64.0f, -499.5f / 64, -337.5f / 64);
-        b.quad({501.5f, y - 0.3f, -137}, {1400, y - 0.3f, -137}, {1400, y - 0.3f, -337.5f}, {501.5f, y - 0.3f, -337.5f}, 501.5f / 64, -137 / 64.0f, 1400 / 64.0f, -337.5f / 64);
+        b.quad({-760, y - 0.3f, -137}, {-499.5f, y - 0.3f, -137}, {-499.5f, y - 0.3f, -337.5f}, {-760, y - 0.3f, -337.5f}, -760 / 64.0f, -137 / 64.0f, -499.5f / 64, -337.5f / 64);
+        b.quad({501.5f, y - 0.3f, -137}, {760, y - 0.3f, -137}, {760, y - 0.3f, -337.5f}, {501.5f, y - 0.3f, -337.5f}, 501.5f / 64, -137 / 64.0f, 760 / 64.0f, -337.5f / 64);
+    }
+
     }
 
     // Banner on two poles behind the car, a spotlight on each pole turned to the car
@@ -650,6 +803,89 @@ Model make_bidders(const std::vector<BidderSpot>& spots, int bidders, uint32_t s
     return m;
 }
 
+Model make_hall_chairs(int n) {
+    // Director's chairs like the painted ones: pale wood frame, black canvas back band and seat, X legs front and back.
+    // Local: x to the chair's right, y up, the sitter faces -z (the camera sits behind, at +z).
+    Builder b;
+    const float hw = kChairBackUnits * 0.5f;
+    for (int k = 0; k < n; ++k) {
+        const float ox = float(k) * kCrowdCell;
+        auto box = [&](float x0, float y0, float z0, float x1, float y1, float z1) { b.box({ox + x0, y0, z0}, {ox + x1, y1, z1}); };
+        auto bar = [&](float x0, float y0, float x1, float y1, float z, float t) {  // a slanted bar in the x-y plane at depth z
+            const float dx = x1 - x0, dy = y1 - y0, l = std::sqrt(dx * dx + dy * dy), nx = -dy / l * t, ny = dx / l * t;
+            const Vec3 a{ox + x0 - nx, y0 - ny, z}, bb{ox + x1 - nx, y1 - ny, z}, c{ox + x1 + nx, y1 + ny, z}, d{ox + x0 + nx, y0 + ny, z};
+            b.quad(a, bb, c, d);
+            b.quad(bb, a, d, c);
+            const Vec3 a2{a.x, a.y, z - 2 * t}, d2{d.x, d.y, z - 2 * t}, b2{bb.x, bb.y, z - 2 * t}, c2{c.x, c.y, z - 2 * t};
+            b.quad(d, c, c2, d2);  // top edge
+            b.quad(b2, a2, a, bb);
+        };
+        const std::string id = "hallchair:" + std::to_string(k + 1);
+        b.begin(id + ":wood", 0.80f, 0.67f, 0.47f);
+        for (float sx : {-1.0f, 1.0f}) {
+            box(sx * hw - 2.5f, 42, 14, sx * hw + 2.5f, kChairBackTop + 3, 19);    // back posts
+            box(sx * hw - 2.5f, 42, -20, sx * hw + 2.5f, 64, -15);                // front posts up to the arms
+            box(sx * hw - 3, 61, -22, sx * hw + 3, 65, 19);                       // arm rests
+            box(sx * hw - 2, 40, -20, sx * hw + 2, 44, 19);                       // seat rails
+            box(sx * hw - 1.5f, 8, -18, sx * hw + 1.5f, 11, 17);                  // low side stretcher
+        }
+        for (float z : {19.0f, -15.0f}) {  // the X legs at the back and front, feet on the floor
+            bar(-hw, 0, hw, 42, z, 2.2f);
+            bar(hw, 0, -hw, 42, z, 2.2f);
+            box(-hw - 3, 0, z - 4, -hw + 3, 3, z);
+            box(hw - 3, 0, z - 4, hw + 3, 3, z);
+        }
+        b.begin(id + ":canvas", 0.10f, 0.10f, 0.11f);
+        box(-hw + 2, 66, 15.5f, hw - 2, kChairBackTop, 17.5f);  // back band
+        box(-hw + 2, 42.5f, -18, hw - 2, 44.5f, 16);           // seat
+        b.begin(id + ":pin", 0.55f, 0.56f, 0.58f);
+        b.shiny();
+        box(-2, 20, 19.5f, 2, 23, 20.5f);
+        box(-2, 20, -14.5f, 2, 23, -13.5f);
+    }
+    return b.finish("hallchairs");
+}
+
+Image hall_floor_image(int px) {
+    const float x0 = kHallFloorX0, x1 = kHallFloorX1, y0 = kHallFloorTop, y1 = 470;
+    const int w = int((x1 - x0) * float(px)), h = int((y1 - y0) * float(px));
+    Image im = blank(w, h);
+    const float vx = 268, vy = 175;  // where the floor's lines meet, above the stage
+    Noise fine(96, 701), blot(7, 703), mid(24, 705);
+    for (int j = 0; j < h; ++j)
+        for (int i = 0; i < w; ++i) {
+            const float sx = x0 + (i + 0.5f) / float(px), sy = y0 + (j + 0.5f) / float(px);
+            const float depth = 1.0f / std::max(1.0f, sy - vy);       // floor depth, larger far away
+            const float fz = 900.0f * depth, fx = (sx - vx) * fz * 0.012f;  // floor coordinates
+            const float u = fx * 0.4f, v = fz * 0.4f;
+            float k = 0.58f + 0.05f * fine.at(u * 3, v * 3) + 0.06f * blot.at(u * 0.5f, v * 0.5f) + 0.03f * mid.at(u, v);
+            // saw-cut joints: lines from the meeting point, and rows across
+            const float jx = std::fabs(fx - std::round(fx / 3.2f) * 3.2f), jz = std::fabs(fz - std::round(fz / 2.4f) * 2.4f);
+            const float jw = 0.014f / (fz * 0.02f + 0.2f);
+            if (jx < jw * 1.2f || jz < jw * 0.8f) k *= 0.88f;
+            float r = k, g = k * 0.99f, bl = k * 0.96f;
+            // yellow aisle lines, painted
+            for (float bx : {182.0f, 354.0f}) {
+                const float lx = vx + (bx - vx) * (sy - vy) / (470 - vy);
+                const float lw = 2.4f * (sy - vy) / (470 - vy);
+                if (std::fabs(sx - lx) < lw) { r = 0.80f * k / 0.6f; g = 0.66f * k / 0.6f; bl = 0.18f; }
+            }
+            // light from the hanging lamps: a little brighter in the middle, darker at the sides and close up
+            const float side = (sx - vx) / 260.0f, near = (sy - y0) / (y1 - y0);
+            float light = 1.02f - 0.18f * side * side - 0.10f * near;
+            // soft shadows under the chairs
+            for (const CrowdChair& c : kHallChairs) {
+                const float g = c.width / kChairBackUnits;
+                const float cx = c.x + c.width * 0.5f, cy = c.top + kChairBackTop * g - 6 * g;
+                const float dx = (sx - cx) / (c.width * 0.62f), dy = (sy - cy) / (12 * g);
+                const float d2 = dx * dx + dy * dy;
+                if (d2 < 1) light *= 1 - 0.45f * (1 - d2) * (1 - d2);
+            }
+            put(im, i, j, std::clamp(r * light, 0.0f, 1.0f), std::clamp(g * light, 0.0f, 1.0f), std::clamp(bl * light, 0.0f, 1.0f));
+        }
+    return im;
+}
+
 std::vector<std::string> bidders_hidden(int bidders, const std::vector<bool>& raised) {
     std::vector<std::string> out;
     for (int k = 0; k < bidders; ++k) {
@@ -691,8 +927,29 @@ Image block_face_image() {  // grey cast concrete, two hollow cores showing on t
 
 }  // namespace
 
-Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidden) {
+float rest_height(const Model& car, const std::vector<std::string>& hidden, const std::vector<std::string>& aftermarket) {
+    auto in = [](const std::vector<std::string>& v, const std::string& s) { return std::find(v.begin(), v.end(), s) != v.end(); };
+    float lo = 1e30f;
+    for (const auto& p : car.parts) {
+        if (p.open_state || p.photo_model) continue;
+        if (in(hidden, p.node) && !(wheel_node(p.node) && !in(aftermarket, p.node))) continue;
+        for (uint32_t i = p.first; i < p.first + p.count && i < car.vertices.size(); ++i) lo = std::min(lo, car.vertices[i].pos[1]);
+    }
+    return lo < 1e29f ? lo : car.min.y;
+}
+
+Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidden, float ground, const std::vector<WheelPoint>* wheels) {
     struct Spot { Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f}; };
+    std::vector<Spot> off, on;
+    if (wheels && !wheels->empty()) {  // the wheel points MAKE CAR wrote: any made vehicle, whatever its parts are called
+        for (const auto& w : *wheels) {
+            const bool gone = std::find(hidden.begin(), hidden.end(), w.node) != hidden.end();
+            Spot s;
+            s.lo = {w.at[0] - w.radius, w.at[1] - w.radius, w.at[2] - 1};
+            s.hi = {w.at[0] + w.radius, w.at[1] + w.radius, w.at[2] + 1};
+            (gone ? off : on).push_back(s);
+        }
+    }
     auto bounds = [&](const DrawPart& p) {
         Spot s;
         for (uint32_t i = p.first; i < p.first + p.count && i < car.vertices.size(); ++i) {
@@ -702,12 +959,13 @@ Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidde
         }
         return s;
     };
-    std::vector<Spot> off, on;
     for (const auto& p : car.parts) {
+        if (wheels && !wheels->empty()) break;
         if (p.open_state || p.photo_model || !wheel_node(p.node)) continue;
         const bool gone = std::find(hidden.begin(), hidden.end(), p.node) != hidden.end();
         Spot s = bounds(p);
         if (s.lo.x > s.hi.x) continue;
+        if (gone && s.lo.y < ground - 1) continue;  // a bigger wheel that is not fitted (the car stands on its own)
         auto& list = gone ? off : on;
         Vec3 c = (s.lo + s.hi) * 0.5f;
         bool merged = false;
@@ -724,7 +982,6 @@ Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidde
     }
     outdoor::Builder b;
     b.begin("blocks:concrete", 1, 1, 1, 0);
-    const float ground = car.min.y;
     for (const auto& s : off) {
         Vec3 c = (s.lo + s.hi) * 0.5f;
         bool covered = false;  // another wheel (an upgrade) stands where this one was
@@ -734,7 +991,22 @@ Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidde
         }
         if (covered) continue;
         const float radius = (s.hi.y - s.lo.y) * 0.5f;
-        const float top = c.y - radius * 0.3f;  // up to the hub, where the axle rests
+        // up to whatever is left above the spot (hub, brake drum, axle, fork end), so it rests on the blocks;
+        // the hub's height when nothing is
+        float top = c.y - radius * 0.3f, under = 1e30f;
+        const float hx = 14, hz = 14;  // the blocks' own footprint
+        for (const auto& p : car.parts) {
+            if (p.open_state || p.photo_model || std::find(hidden.begin(), hidden.end(), p.node) != hidden.end()) continue;
+            for (uint32_t i = p.first; i < p.first + p.count && i < car.vertices.size(); ++i) {
+                const float* v = car.vertices[i].pos;
+                // the blocks' footprint, and inward toward the middle where the axle or hub comes out
+                const float in = c.z > 0 ? c.z - v[2] : v[2] - c.z;
+                if (std::fabs(v[0] - c.x) <= hx && (std::fabs(v[2] - c.z) <= hz || (in > 0 && in <= 45)) &&
+                    v[1] > ground + 4 && v[1] < s.hi.y)
+                    under = std::min(under, v[1]);
+            }
+        }
+        if (under < 1e29f) top = under;
         const float bl = 26, bw = 12.4f, bh = 12.5f;   // a block: 16 x 8 x 8 inches at the cars' 64 units per metre
         int k = 0;
         for (float y = ground; y < top - 1; y += bh, ++k) {

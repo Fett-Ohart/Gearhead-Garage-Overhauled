@@ -18,6 +18,7 @@ void add_car_shadow(Renderer3D::Env& env, Vec3 mn, Vec3 mx, const Mat4& place, f
 #include <array>
 #include <vector>
 
+#include "cardef.h"
 #include "scene.h"
 
 namespace gh {
@@ -43,6 +44,11 @@ namespace gh {
 // poles carrying spotlights behind it, the auctioneer's podium and gavel on the left and a LOT placard on the
 // right. centre: the car's centre at stage height (world); radius: the turntable's. plank: the stage's own
 // texture (nullptr: plain wood colour). Nodes "stage:<thing>".
+// Prop spots (B17, Model Creator props): where a player's prop stands, its ground point (world) and which way its
+// front (+x) faces (radians about y). Lot: 8 spots behind parking spaces 1-8, towards the fence (modeler.h
+// kLotPropSpots); stage: 4 spots beside and behind the turntable, facing the crowd (kStagePropSpots).
+Vec3 lot_prop_spot(int i, float& facing);
+Vec3 stage_prop_spot(int i, Vec3 centre, float radius, float& facing);
 Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_number, const Image* plank,
                           const std::string& banner = "AUCTION");
 Model make_turntable(float radius, float height, const Image* plank);  // centred on 0, standing on y = 0
@@ -73,6 +79,23 @@ inline constexpr float kCrowdHeight = 110;    // (the paddle reaches 181)
 inline constexpr float kCrowdPitch = 0.12f;   // seen from a little above, like the painted chairs
 inline constexpr float kChairBackTop = 85;    // figure height the chair back reaches
 inline constexpr float kChairBackUnits = 58;  // chair back width in figure units (shoulders are 38)
+// Enhanced auction hall: the painted dirt floor and chairs under the stage view are covered by a concrete floor
+// picture and 3D director's chairs, drawn like the crowd (one chair per cell, kCrowdCell apart, scaled into each
+// chair's rect). The first four are kAuctionChairs (the crowd sits in them); the rest stand empty at the edges.
+// Drawn in this order (back rows first).
+inline constexpr std::array<CrowdChair, 8> kHallChairs = {{
+    {102, 290, 70}, {365, 290, 67}, {46, 344, 94}, {404, 344, 94},
+    {-40, 290, 70}, {470, 290, 70}, {-43, 441, 115}, {470, 441, 115},
+}};
+inline constexpr int kHallChairOrder[8] = {4, 0, 1, 5, 2, 3, 6, 7};
+inline constexpr float kHallChairTop = 92;     // the chair picture covers figure heights 0..kHallChairTop
+inline constexpr float kHallFloorTop = 331;    // the hall floor picture covers screen y kHallFloorTop..470
+inline constexpr float kHallFloorX0 = 12, kHallFloorX1 = 513;
+Model make_hall_chairs(int n);
+// The hall floor under the chairs, seen from the seats: concrete, saw-cut joints and yellow aisle lines running
+// to the stage, soft shadows under each chair. Covers screen x kHallFloorX0..X1, y kHallFloorTop..470, at `px`
+// pixels per screen unit.
+Image hall_floor_image(int px);
 // The nodes to leave out so that bidder n (raised[n-1]) has the paddle up or the arm in the lap.
 std::vector<std::string> bidders_hidden(int bidders, const std::vector<bool>& raised);
 
@@ -83,7 +106,14 @@ namespace gh {
 // Cars on the Enhanced lot and auction stage look like their state: a car with a wheel off stands on a stack
 // of cinder blocks there (in the car's own model space, drawn with the car's transform). Empty model when
 // every wheel is on. hidden: the car's nodes not drawn (parts not fitted).
-Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidden);
+// ground: the height in the car's own space that stands on the ground (rest_height).
+// wheels: the vehicle's wheel points (car.json "wheels") when it has them; otherwise wheels are found by node name.
+Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidden, float ground,
+                         const std::vector<WheelPoint>* wheels = nullptr);
+// The height in the car's own space that stands on the ground: the lowest of what shows, and of the stock wheels
+// even when they are off (it then stands on cinder blocks at its own height). The whole model's bottom would count
+// upgrades that are not fitted, like a Bronco's big tyres, and leave the car floating. aftermarket: their meshes.
+float rest_height(const Model& car, const std::vector<std::string>& hidden, const std::vector<std::string>& aftermarket);
 // A FOR SALE (or SOLD) A-frame sign standing off the front corner of a car in the lot, in the car's model space.
 Model make_sale_sign(const Model& car, bool sold);
 

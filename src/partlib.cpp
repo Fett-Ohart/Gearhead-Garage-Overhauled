@@ -1,4 +1,5 @@
 #include "partlib.h"
+#include "kinds.h"
 
 #include <algorithm>
 #include <cctype>
@@ -56,6 +57,7 @@ nlohmann::json lib_part_to_json(const LibPart& p) {
                         {"mesh", lib_mesh_name(p)}, {"id_hint", p.id_hint}, {"universal", p.universal},
                         {"special", p.special}, {"swaps", p.swaps}, {"needs", p.needs}, {"blocked_by", p.blocked_by},
                         {"off_first", p.off_first}, {"covers", p.covers}};
+    if (!p.kinds.empty()) j["kinds"] = p.kinds;
     nlohmann::json bolts = nlohmann::json::array();
     for (const auto& b : p.bolts) bolts.push_back({b[0], b[1], b[2]});
     j["bolts"] = bolts;
@@ -78,6 +80,7 @@ bool lib_part_from_json(const nlohmann::json& j, LibPart& out, std::string& erro
     p.aftermarket = j.value("aftermarket", true);
     const std::string fits = j.value("fits", std::string("car"));
     p.fits = fits == "bike" ? Fits::bike : fits == "both" ? Fits::both : Fits::car;
+    p.kinds = str_list(j, "kinds");
     p.spot = j.value("spot", std::string());
     p.size = vec3(j, "size", p.size);
     p.size = {std::max(p.size.x, 0.1f), std::max(p.size.y, 0.1f), std::max(p.size.z, 0.1f)};
@@ -480,7 +483,31 @@ uint32_t free_mutex_bit(const CarDef& def) {
 
 bool fits_kind(Fits f, const std::string& kind) {
     if (f == Fits::both) return true;
-    return (f == Fits::bike) == (kind == "bike");
+    return (f == Fits::bike) == (kind_profile(kind).base == VehicleKind::bike);
+}
+
+bool wheel_part(const LibPart& p) {
+    if (p.spot.rfind("wheel", 0) == 0 || p.spot.rfind("tyre", 0) == 0 || p.spot.rfind("rim", 0) == 0) return true;
+    const auto words = role_words(p.name);
+    if (std::find(words.begin(), words.end(), "steering") != words.end()) return false;
+    for (const auto& w : words)
+        if (w == "tyre" || w == "tire" || w == "rim" || w == "wheel" || w == "hubcap") return true;
+    return false;
+}
+
+bool part_fits_kind(const LibPart& p, const std::string& kind_in, std::string* why) {
+    const KindProfile& k = kind_profile(kind_in);
+    auto no = [&](std::string w) { if (why) *why = std::move(w); return false; };
+    if (!p.kinds.empty()) {  // the part says exactly which types it fits
+        if (kinds_match(p.kinds, k.id)) return true;
+        return no("not made for a " + k.noun);
+    }
+    if (!fits_kind(p.fits, k.id))
+        return no(p.fits == Fits::bike ? "a bike part, this is a " + k.noun : "a car part, this is a " + k.noun);
+    // tyres and wheels never cross families (a car tyre on an ATV, a bike tyre on a car)
+    if (wheel_part(p) && p.fits != Fits::both && k.tyres != (p.fits == Fits::bike ? "bike" : "car"))
+        return no("a " + std::string(p.fits == Fits::bike ? "bike" : "car") + " wheel, this " + k.noun + " takes its own");
+    return true;
 }
 
 // ---- fitting
@@ -488,11 +515,9 @@ bool fits_kind(Fits f, const std::string& kind) {
 FitResult fit_part(const LibPart& lp, const Model& mesh, const CarDef& def_in, const VehicleMounts& mounts) {
     FitResult r;
     // the car's own kind (car.json "kind", CarDef.kind) wins; mounts.json's "kind" only says it for a def without one
-    const std::string kind = def_in.kind == VehicleKind::bike ? "bike" : mounts.kind.empty() ? "car" : mounts.kind;
-    if (!fits_kind(lp.fits, kind)) {
-        r.why = lp.fits == Fits::bike ? "a bike part, this is a car" : "a car part, this is a bike";
-        return r;
-    }
+    std::string kind = kind_profile(def_in).id;
+    if (kind == "car" && !mounts.kind.empty()) kind = mounts.kind;
+    if (!part_fits_kind(lp, kind, &r.why)) return r;
     const MountSpot* spot = mounts.spot(lp.spot);
     if (!spot) { r.why = "no " + lp.spot + " spot"; return r; }
     CarDef def = def_in;  // grows as mutex bits are handed out

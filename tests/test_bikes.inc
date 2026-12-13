@@ -513,3 +513,143 @@ TEST(bike_job_extras) {
     }
     if (bikes) CHECK(upgrades > 0);
 }
+
+// Model Creator: NEW offers a starter per bike type; each makes a working bike, and the three-wheelers stand on
+// their own wheels (car.json "upright") with no kickstand.
+TEST(bike_starters_by_type) {
+    const auto& names = gh::bike_starter_names();
+    CHECK(names.size() == 7 && names[0] == "Cruiser");
+    const auto dir = std::filesystem::temp_directory_path() / "gh_bike_starters";
+    std::filesystem::remove_all(dir);
+    gh::AssetPack custom;
+    for (int t = 0; t < int(names.size()); ++t) {
+        const gh::ModelDoc d = gh::starter_bike(t);
+        const bool three = names[size_t(t)] == "Sidecar Rig" || names[size_t(t)] == "Trike";
+        CHECK(d.kind == "bike" && d.upright == three);
+        CHECK(d.pieces.size() > 15 && d.pieces.size() <= 400);
+        std::set<std::string> seen;
+        int wheels = 0, kick = 0;
+        float lo = 1e9f;
+        for (const auto& p : d.pieces) {
+            CHECK(seen.insert(p.name).second);  // piece names stay unique
+            if (p.shape == gh::Shape::wheel && p.name.size() >= 5 && p.name.compare(p.name.size() - 5, 5, "Wheel") == 0) { ++wheels; lo = std::min(lo, p.pos.y - p.size.y / 2); }
+            kick += p.name == "Kickstand";
+        }
+        CHECK(wheels == (three ? 3 : 2));
+        CHECK(std::abs(lo - gh::kGroundY) < 0.5f);
+        CHECK(kick == (names[size_t(t)] == "Trike" ? 0 : 1));
+        const auto& types = gh::engine_types();
+        CHECK(std::find(types.begin(), types.end(), d.engine) != types.end());
+        gh::ModelDoc back;
+        std::string err;
+        CHECK(gh::model_from_json(gh::model_to_json(d), back, err) && back.upright == d.upright && back.engine == d.engine);
+        const std::string folder = "starter_" + std::to_string(t);
+        CHECK(gh::write_model_car(d, gh::u8str(dir), folder, 1000 + t, err));
+        CHECK(custom.open(gh::u8str(dir)));
+        gh::CarDef def;
+        CHECK(gh::load_cardef(custom, folder, def, err));
+        CHECK(def.kind == gh::VehicleKind::bike && def.upright == three);
+        CHECK(def.parts.size() >= 12);
+    }
+    // a car never stands "upright", even if the flag was set
+    gh::ModelDoc car = gh::starter_model();
+    car.upright = true;
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(gh::model_to_json(car), back, err) && !back.upright);
+    std::filesystem::remove_all(dir);
+}
+
+// Adding a sidecar or a trike rear turns "Stands on its own" on; the switch turns it off again.
+TEST(sidecar_part_stands_the_bike_up) {
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_bike(0));
+    CHECK(!mc.doc.upright);
+    int sidecar = -1;
+    for (size_t i = 0; i < gh::ready_parts().size(); ++i)
+        if (gh::ready_parts()[i].name.rfind("Sidecar", 0) == 0) sidecar = int(i);
+    CHECK(sidecar >= 0 && gh::ready_parts()[size_t(sidecar)].bike);
+    mc.add_ready(sidecar);
+    CHECK(mc.doc.upright);
+}
+
+// Car Editor: an upgrade that swaps with several stock parts gives each stock part its own group, so the stock
+// parts never swap with each other (the game would leave one off a stock car).
+TEST(editor_stock_parts_keep_their_own_swap_group) {
+    gh::AssetPack official;
+    if (!official.open(assets_dir())) { CHECK(false); return; }
+    const std::string root = gh::u8str(std::filesystem::temp_directory_path() / "gh_editor_swaps") + "/custom";
+    std::filesystem::remove_all(gh::u8path(root).parent_path());
+    gh::AssetPack custom;
+    gh::CarEditor ed;
+    ed.refresh(official, custom);
+    gh::EditorCar mustang;
+    for (const auto& c : ed.cars()) if (c.id == 4) mustang = c;
+    std::string err, folder;
+    CHECK(ed.open(official, mustang, err));
+    CHECK(ed.save_copy(official, root, folder, err));
+    CHECK(custom.open(root));
+    ed.refresh(official, custom);
+    gh::EditorCar mine;
+    for (const auto& c : ed.cars()) if (c.custom) mine = c;
+    CHECK(ed.open(custom, mine, err));
+    int up = -1;
+    std::vector<int> stock;
+    for (int i = 0; i < int(ed.def().parts.size()); ++i) {
+        const auto& p = ed.def().parts[size_t(i)];
+        if (p.custom && up < 0) up = i;
+        else if (!p.custom && p.mutex == 0 && stock.size() < 3) stock.push_back(i);
+    }
+    CHECK(up >= 0 && stock.size() == 3);
+    if (up < 0 || stock.size() < 3) return;
+    using R = gh::CarEditor::Relation;
+    ed.toggle(up, R::swaps_with, stock[0]);
+    ed.toggle(up, R::swaps_with, stock[1]);
+    ed.toggle(stock[2], R::swaps_with, up);  // joined from the stock side too
+    for (int s : stock) CHECK(ed.related(up, R::swaps_with, s) && ed.related(s, R::swaps_with, up));
+    CHECK(!ed.related(stock[0], R::swaps_with, stock[1]));
+    CHECK(!ed.related(stock[0], R::swaps_with, stock[2]));
+    CHECK(!ed.related(stock[1], R::swaps_with, stock[2]));
+    // every pair of stock parts on the car: none share a group
+    for (size_t i = 0; i < ed.def().parts.size(); ++i)
+        for (size_t j = i + 1; j < ed.def().parts.size(); ++j) {
+            const auto& a = ed.def().parts[i];
+            const auto& b = ed.def().parts[j];
+            if (!a.custom && !b.custom && (a.mutex & b.mutex)) CHECK(std::string(a.name) + "/" + b.name == "");
+        }
+    std::filesystem::remove_all(gh::u8path(root).parent_path());
+}
+
+// Style pass: the bike ready parts carry the car-style detail textures and the cars' light grey chrome.
+TEST(bike_parts_match_the_car_style) {
+    CHECK(gh::kFinishes >= 10 && std::string(gh::finish_name(5)) == "Metal" && std::string(gh::finish_name(9)) == "Rubber");
+    for (int f = 5; f < gh::kFinishes; ++f) CHECK(gh::finish_image(f).width == 64 && gh::finish_image(f).rgba.size() == 64 * 64 * 4);
+    std::set<int> used;
+    for (const auto& rp : gh::bike_ready_parts())
+        for (const auto& p : rp.pieces) {
+            used.insert(p.finish);
+            const float lo = std::min({p.color[0], p.color[1], p.color[2]});
+            if (!p.paint && p.finish != 2 && p.finish != 4 && p.finish != 8) CHECK(!(lo >= 0.8f && lo < 0.94f));  // no white-hot chrome
+            if (p.shape == gh::Shape::wheel && p.spokes > 8) CHECK(p.spokes <= 24);
+        }
+    for (int f : {5, 6, 7, 8, 9}) CHECK(used.count(f));
+}
+
+// Fett's approved bike starts: every bike engine type has start takes (and a no-start) in the pack, and the
+// scooters use the scooter takes.
+TEST(bike_engine_sounds_installed) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    const auto& types = gh::engine_types();
+    for (const char* t : {"vtwin", "inline4", "twostroke", "ptwin", "scooter"}) {
+        CHECK(std::find(types.begin(), types.end(), std::string(t)) != types.end());
+        CHECK(p.exists(std::string("hd/sound/engine/") + t + "_start_a.wav"));
+        CHECK(p.exists(std::string("hd/sound/engine/") + t + "_false_a.wav"));
+    }
+    for (const char* f : {"vespa_gts250", "honda_ruckus", "honda_super_cub"}) {
+        gh::CarDef d;
+        std::string err;
+        CHECK(gh::load_cardef(p, f, d, err) && gh::engine_type(d) == "scooter");
+    }
+    CHECK(gh::starter_bike(4).engine == "scooter");
+}

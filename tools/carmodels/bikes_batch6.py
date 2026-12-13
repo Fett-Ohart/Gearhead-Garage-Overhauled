@@ -15,7 +15,7 @@ def vespa_gts():
     s = shape(axf=44, axr=-44, Rf=15.0, Rr=15.0, wf=7.5, wr=8.5, head=(34, G + 60), rake=27, seat=(-20, G + 44),
               pivot=(-10, G + 18), crank=(-14, G + 13), wheels="cast", spokes=(5, 5), front_brake="disc", rear_brake="drum",
               frame_color=SILVER, bars="flat", floor=G + 18)
-    return scooter("2008 Vespa GTS 250", "twostroke", s, style="vespa")
+    return scooter("2008 Vespa GTS 250", "scooter", s, style="vespa")
 
 
 def ruckus():
@@ -24,7 +24,7 @@ def ruckus():
     s = shape(axf=40, axr=-40, Rf=15.3, Rr=15.6, wf=7.7, wr=8.3, head=(28, G + 56), rake=28, seat=(-16, G + 42),
               pivot=(-8, G + 18), crank=(-12, G + 13), wheels="cast", spokes=(6, 6), front_brake="drum", rear_brake="drum",
               frame_color=BLACK, bars="flat", floor=G + 17, red_spring=True)
-    return scooter("2005 Honda Ruckus", "twostroke", s, style="ruckus")
+    return scooter("2005 Honda Ruckus", "scooter", s, style="ruckus")
 
 
 def super_cub():
@@ -33,7 +33,7 @@ def super_cub():
     s = shape(axf=38, axr=-38, Rf=17.5, Rr=17.5, wf=4.5, wr=4.5, head=(26, G + 58), rake=27, seat=(-18, G + 46),
               pivot=(-10, G + 22), crank=(0, G + 18), spokes=(36, 36), front_brake="drum", rear_brake="drum",
               frame_color=(0.15, 0.30, 0.55), bars="flat", floor=G + 22, kick=True, starter=False)
-    return scooter("1966 Honda Super Cub C100", "twostroke", s, style="cub")
+    return scooter("1966 Honda Super Cub C100", "scooter", s, style="cub")
 
 
 def ural():

@@ -58,7 +58,7 @@ bool Auction::player_bid() {
 
 SaleDay roll_sale_day(float roll, float theme) {
     if (roll >= 0.2f) return SaleDay::none;
-    return theme < 0.4f ? SaleDay::trucks : theme < 0.75f ? SaleDay::muscle : SaleDay::barn;
+    return theme < 0.3f ? SaleDay::trucks : theme < 0.6f ? SaleDay::muscle : theme < 0.8f ? SaleDay::bikes : SaleDay::barn;
 }
 
 namespace {
@@ -72,9 +72,12 @@ bool name_has(const std::string& name, std::initializer_list<const char*> words)
 }
 }  // namespace
 
-bool sale_day_fits(SaleDay day, const std::string& folder, const std::string& name) {
+bool sale_day_fits(SaleDay day, const std::string& folder, const std::string& name, bool bike) {
+    if (day == SaleDay::bikes) return bike;
+    if (bike && day != SaleDay::none && day != SaleDay::barn) return false;
     switch (day) {
     case SaleDay::none:
+    case SaleDay::bikes:
     case SaleDay::barn: return true;
     case SaleDay::trucks:
         if (folder == "F350" || folder == "bronco" || folder == "ecoline" || folder == "f150") return true;
@@ -89,11 +92,19 @@ bool sale_day_fits(SaleDay day, const std::string& folder, const std::string& na
     return true;
 }
 
+bool sale_day_fits_tagged(SaleDay day, const std::string& folder, const std::string& name, const std::vector<std::string>& tags,
+                   bool bike) {
+    const char* want = day == SaleDay::trucks ? "truck" : day == SaleDay::muscle ? "muscle" : nullptr;
+    if (want && !bike && std::find(tags.begin(), tags.end(), want) != tags.end()) return true;
+    return sale_day_fits(day, folder, name, bike);
+}
+
 const char* sale_day_banner(SaleDay day) {
     switch (day) {
     case SaleDay::trucks: return "TRUCK DAY";
     case SaleDay::muscle: return "MUSCLE CAR DAY";
     case SaleDay::barn: return "BARN FINDS";
+    case SaleDay::bikes: return "BIKE DAY";
     default: return "AUCTION";
     }
 }

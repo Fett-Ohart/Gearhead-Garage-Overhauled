@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "assets.h"
+#include "model.h"
 
 namespace gh {
 
@@ -15,7 +16,7 @@ enum class Region { engine = 1, body = 2, running_gear = 3 };
 // What sort of vehicle a car.json describes ("kind": "car" | "bike"; missing = car, so the original cars and
 // old saves read as before). Parts never cross kinds: a part belongs to one model (OwnedPart.car_id).
 enum class VehicleKind { car = 0, bike = 1 };
-VehicleKind vehicle_kind_from(const std::string& s);
+VehicleKind vehicle_kind_from(const std::string& s);  // the type's built-in behaviour (unknown: car)
 const char* vehicle_kind_name(VehicleKind k);
 // Save ids: shipped cars below 500, shipped bikes 500-599, the player's own vehicles 1000 and up.
 constexpr int kFirstBikeId = 500, kLastBikeId = 599;
@@ -41,6 +42,20 @@ struct PartDef {
     bool kit = false;               // added by the kit, not in the official car.json
     std::vector<int> stands_for;    // fitted, this part also meets attach dependencies on these parts (a 4-barrel
                                     // carb carries the air filter like the stock carb it swaps with)
+    std::string about;              // Enhanced (C6): a line or two shown under its name in the hover box ("about")
+    // Enhanced: an upgrade's own scores set in the Car Editor ("perf": {"hp" share of the factory hp, "handling",
+    // "looks"}), used instead of the guess from its name.
+    bool has_perf = false;
+    float perf_hp = 0;
+    int perf_handling = 0, perf_looks = 0;
+};
+
+// Where a made vehicle's wheel sits (car.json "wheels", written by MAKE CAR): its node, centre (car space) and
+// radius. The lot's cinder blocks and the auction stage use them; vehicles without the list are guessed by node names.
+struct WheelPoint {
+    std::string node;
+    std::array<float, 3> at{0, 0, 0};
+    float radius = 0;
 };
 
 struct CarDef {
@@ -48,10 +63,25 @@ struct CarDef {
     std::string name;               // CD_NAME
     int id = -1;                    // CD_ID: the number saves use for this model
     int min_skill = 0;              // CD_MINSKILL: skill level needed before it shows up for sale
-    VehicleKind kind = VehicleKind::car;  // Enhanced: "kind" in car.json
+    VehicleKind kind = VehicleKind::car;  // Enhanced: the built-in behaviour of its type (kinds.h)
+    std::string kind_id = "car";          // Enhanced: "kind" in car.json (car, bike, or a type from data/kinds)
     bool upright = false;  // "upright" in car.json: a three-wheeler (sidecar rig, trike) never leans on a kickstand
     std::string engine;             // Enhanced engine sound type (car.json "engine", e.g. "v8_modern"); "" = none set
     std::vector<PartDef> parts;     // in file order (the order the game shuffles from)
+    std::vector<std::string> roof;  // Enhanced: painted meshes the Roof two-tone repaints (car.json "roof"); empty: above the waist
+    int hp = 0;                     // Enhanced: factory horsepower set in the Car Editor (car.json "hp"); 0 = worked out
+    std::vector<std::string> decal_spots;  // Enhanced (A7): meshes that take decals (car.json "decal_spots"); empty: the type's, else any
+    std::vector<WheelPoint> wheels;  // Enhanced: made vehicles' wheels (car.json "wheels"); empty: guess by name
+    std::vector<NodeMove> moves;     // Enhanced (A5): parts that hinge or slide open (car.json "moves")
+    bool has_hitch = false;          // Enhanced (A4): car.json "hitch" {"at"}: where it tows from / is towed by
+    float hitch[3] = {0, 0, 0};
+    // Vehicle settings (C5, the player's own vehicles; Enhanced): car.json "year" (0 = not set), "often" (how often it
+    // comes up in random jobs and auctions: 0 never, 1 rarely, 2 as any other, 3 often), "value" (the auction floor's
+    // price times this, 0.5-2) and "tags" (C11: "truck", "muscle" put it in those sale days whatever its name).
+    int year = 0;
+    int often = 2;
+    float value = 1.0f;
+    std::vector<std::string> tags;
     const PartDef* part(int id) const;
 };
 
@@ -60,12 +90,20 @@ struct CarInfo {
     std::string folder, name;
     int id = -1, min_skill = 0;
     VehicleKind kind = VehicleKind::car;
+    std::string kind_id = "car";
+    int year = 0, often = 2;  // as CarDef (cars/index.json carries them for own vehicles)
+    std::vector<std::string> tags;
 };
 std::vector<CarInfo> list_cars(const AssetPack& pack);
-// A random job's or auction's vehicle (Enhanced): about 1 in 4 a motorcycle when the pool has both kinds, however many
-// of each are installed; otherwise any. nullptr for an empty pool.
-inline constexpr float kBikeShare = 0.25f;
+// A random job's or auction's vehicle (Enhanced): each type in the pool gets its share (kinds.h; bikes 1 in 4), however
+// many of each are installed, cars what is left; a pool of one type: any. nullptr for an empty pool.
+std::string kind_key(const CarInfo& c);  // its type id ("car", "bike", "atv"...), also for infos given only a kind
+// Within a type, "often" weighs the pick (never / rarely / as any / often = 0 / 0.5 / 1 / 2; all "never": any).
 const CarInfo* pick_vehicle(const std::vector<const CarInfo*>& pool, float kind_roll, float roll);
+// The settings' allowed values (C5): year 0 or 1900-2030, often 0-3, value 0.5-2 in steps of 0.1, tags known ones.
+int clamp_often(int often);
+float clamp_value(float value);
+const std::vector<std::string>& vehicle_tags();  // "truck", "muscle"
 const CarInfo* find_car(const std::vector<CarInfo>& cars, int id);
 
 // Reads cars/<folder>/car.json. Returns false and sets error on failure. With the parts kit switched on

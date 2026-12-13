@@ -9,7 +9,7 @@
   "hints": ["The Front Wheel comes off before the Fork Legs.", "REPAIR is cheaper than new parts. Keep it under $350."],
   "thanks": "It's like it never happened. Which it didn't. Right?",
   "start": [{"part": "Fork Legs", "cond": 0}, {"part": "Front Fender", "cond": 0}, {"part": "Front Wheel", "cond": 1}, {"part": "Mirrors", "cond": 1}]},
- {"id": 202, "car": "vespa_gts250", "face": "worker", "difficulty": "Medium", "fee": 650, "tabs": ["engine", "rgear"],
+ {"id": 202, "car": "vespa_gts250", "face": "worker", "difficulty": "Medium", "fee": 700, "tabs": ["engine", "rgear"],
   "request": "I ride this Vespa to the plant every day, rain or shine. Now it whines like a dentist's drill and the back tyre's bald. I can't be late again.",
   "hints": ["The whine is the CVT Cover. REPAIR it in ENGINE mode.", "The Rear Tyre and the Rear Brake are in RUNNING GEAR mode. The Muffler comes off before the Rear Wheel."],
   "thanks": "Quiet as a church mouse. And the boss said it couldn't be done. Here's a little extra.",

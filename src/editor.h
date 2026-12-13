@@ -47,6 +47,10 @@ struct PartPlace {
 };
 // "Stock car 49 parts, 77 bolts (official 32-49 parts, 30-73 bolts): jobs as long as theirs." (stock parts only)
 std::string job_length_report(const CarDef& def, const OfficialStats& s);
+// Take-apart check (C2): strips the stock car part by part as a player would, then builds it back. Each problem has
+// the part's index in def.parts (-1: the whole car). Empty: every stock part comes off and goes back on.
+struct TakeApartIssue { int part = -1; std::string text; };
+std::vector<TakeApartIssue> take_apart_check(const CarDef& def);
 
 class CarEditor {
 public:
@@ -93,10 +97,33 @@ public:
     bool picker_import = false;
     std::string import_dir;
     std::vector<std::string> import_files;
-    int picker_count() const { return int(picker_import ? import_files.size() : cars_.size()); }
+    int picker_count() const {
+        return int(!list_rows.empty() ? list_rows.size() : picker_import ? import_files.size() : cars_.size());
+    }
+    // A plain list in the picker (TOOLS and its sub-lists): rows shown, an id per row the game acts on
+    // ("editortool:<id>"), and the header. Empty list_rows: the Open Car / Import list as before.
+    std::vector<std::string> list_rows, list_ids;
+    std::string list_title;
+    void open_list(std::string title, std::vector<std::string> rows, std::vector<std::string> ids);
+    void close_picker() { picker_open = false; list_rows.clear(); list_ids.clear(); picker_find.clear(); about_part = -1; }
+    // Part descriptions (C6): open_about shows the part's text in the list for typing (letters add, Backspace takes
+    // off, Enter or "Keep it" saves with set_part_about). An add-on part's text goes in the overlay like its rules.
+    int about_part = -1;
+    std::string about_text;
+    void open_about(int part);
+    void show_about();  // the list again with about_text as typed
+    void set_part_about(int part, const std::string& text);  // "" takes it out
+    // Type to find (C9): letters typed while a list is open jump to the first row holding them (any case).
+    std::string picker_find;
+    void find_type(const std::string& text);
+    std::string picker_row_text(int i) const;
     // Brings a SpecEd / 3ds / glTF / OBJ file in as a new car of the player's (id 1000+), then rewrites the
     // custom index. out_folder: the new car's folder.
     bool import_car(const std::string& file, const std::string& custom_root, std::string& out_folder, std::string& error);
+    // Share files (C7): one .ghshare file holding an own vehicle's folder (car.json, model, textures, upscaled
+    // textures), to give to another player; their Import list takes it in as a new vehicle of theirs (new id and
+    // folder). export_share: the open own vehicle, saved, from the custom pack root, into out_dir.
+    bool export_share(const std::string& custom_root, const std::string& out_dir, std::string& out_file, std::string& error) const;
 
     std::string status;  // last message (saved, couldn't open...)
 
@@ -106,6 +133,9 @@ public:
     unsigned version() const { return version_; }  // goes up with every change (the game redraws hidden parts)
     void set_car_name(const std::string& name);
     void set_min_skill(int skill);  // 0..4
+    // Vehicle settings (C5, C11; own vehicles): a car.json field ("year", "often", "value", "tags", "engine") set to v,
+    // or taken out (v null: the default). One change each.
+    void set_vehicle_field(const std::string& key, const nlohmann::json& v);
     void set_part_name(int part, const std::string& name);
     void set_region(int part, Region r);
     void set_cost(int part, float lo, float hi);
@@ -114,6 +144,11 @@ public:
     // Bolts (PD_BOLT, at most 32 a part): points on the model, in its own coordinates.
     bool add_bolt(int part, const std::array<float, 3>& at);  // false when the part has 32 already
     void remove_bolt(int part, int bolt);
+    // Bolt tools (C4), each one change: "mirror" adds the other side's copy of each bolt, "other" copies the
+    // matching Left/Right part's bolts across, "ring" n bolts round the outward face (wheels, hubs), "suggest" n
+    // spread over it, "clear" takes them all off. False (status says why) when it can't.
+    bool bolt_tool(int part, const std::string& tool, int n = 0);
+    int partner_part(int part) const;  // "Left Door" <-> "Right Door", "F L Shock" <-> "F R Shock"; -1 if none
     bool bolt_mode = false;  // while set, clicks on the chosen part in the 3D view add bolts, clicks on a bolt remove it
     enum class Relation { none, needs_first, off_first, swaps_with };
     bool related(int part, Relation rel, int other) const;
@@ -131,6 +166,12 @@ public:
     void remove_addon(int part);        // shipped: hidden (restore brings it back); the player's own: deleted
     void restore_addon(int part);
     int copy_addon(int part);           // a new add-on part like this one (new id and mesh); its index, or -1
+    // Original art no part uses (the Mustang's nitrous, Santa's parachute): its mesh nodes, and one made into an
+    // add-on upgrade part (hidden until fitted, like the kit's); its index, or -1.
+    std::vector<std::string> unused_art() const;
+    int promote_art(const std::string& node);
+    // An upgrade's own horsepower / handling / looks (part "perf"); clear: back to the guess from its name.
+    void set_part_perf(int part, float hp, int handling, int looks, bool clear = false);
     PartPlace place(int part) const;
     void set_place(int part, const PartPlace& p);  // the part's bolts move with it
     void nudge(int part, int what, int axis, float amount);  // what: 0 move (units), 1 turn (degrees), 2 size (units)

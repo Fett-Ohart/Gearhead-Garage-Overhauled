@@ -41,30 +41,44 @@ TEST(engine_sound_types) {
 TEST(engine_sound_picks) {
     gh::AssetPack p;
     if (!p.open(assets_dir())) { CHECK(false); return; }
-    if (!p.exists("hd/sound/engine/v8_classic_start_a.wav")) { SDL_Log("no refresh sounds in the pack, skipped"); return; }
+    if (!p.exists("hd/sound/engine/v8_start_a.wav")) { SDL_Log("no refresh sounds in the pack, skipped"); return; }
     using gh::EngineStart;
-    auto starts = gh::sound_takes(p, "engine", "v8_classic_start");
-    CHECK(starts.size() == 2 && starts[0] == "sound/engine/v8_classic_start_a.wav");
-    for (unsigned r = 0; r < 4; ++r) {
-        CHECK(gh::engine_start_sound(p, "v8_classic", EngineStart::runs, 3, r).find("v8_classic_start_") != std::string::npos);
-        CHECK(gh::engine_start_sound(p, "v8_classic", EngineStart::runs, 2, r).find("v8_classic_rough_") != std::string::npos);
-        CHECK(gh::engine_start_sound(p, "race", EngineStart::runs, 1, r).find("race_start_") != std::string::npos);  // no rough take
-        CHECK(gh::engine_start_sound(p, "v8_classic", EngineStart::false_start, 3, r).find("any_false_") != std::string::npos);
-        CHECK(gh::engine_start_sound(p, "v8_classic", EngineStart::no_starter, 3, r).find("any_click_") != std::string::npos);
-        CHECK(gh::engine_start_sound(p, "sleigh", EngineStart::false_start, 3, r) == "sound/engine/sleigh_false_a.wav");
+    // Types share their group's sounds.
+    CHECK(gh::engine_group("v8_classic") == "v8" && gh::engine_group("v8_modern") == "v8");
+    CHECK(gh::engine_group("four_small") == "small" && gh::engine_group("hybrid") == "small");
+    CHECK(gh::engine_group("diesel_modern") == "diesel" && gh::engine_group("v8_oldtruck") == "truck");
+    CHECK(gh::engine_group("sleigh") == "sleigh" && gh::engine_group("vtwin") == "vtwin");
+    std::set<std::string> v8no, smallno;
+    for (unsigned r = 0; r < 16; ++r) {
+        CHECK(gh::engine_start_sound(p, "v8_classic", EngineStart::runs, 3, r).find("v8_start_") != std::string::npos);
+        CHECK(gh::engine_start_sound(p, "v8_modern", EngineStart::runs, 1, r).find("v8_start_") != std::string::npos);  // no rough take
+        CHECK(gh::engine_start_sound(p, "four_small", EngineStart::runs, 3, r).find("small_start_") != std::string::npos);
+        CHECK(gh::engine_start_sound(p, "v8_classic", EngineStart::no_starter, 3, r).empty());  // the original click
+        CHECK(gh::engine_start_sound(p, "sleigh", EngineStart::false_start, 3, r).find("sleigh_false_") != std::string::npos);
         CHECK(gh::engine_start_sound(p, "sleigh", EngineStart::no_starter, 3, r) == "sound/engine/sleigh_click_a.wav");
+        CHECK(gh::engine_start_sound(p, "sleigh", EngineStart::runs, 3, r).find("sleigh_start_") != std::string::npos);
         CHECK(gh::engine_start_sound(p, "", EngineStart::runs, 3, r).empty());
         CHECK(gh::engine_start_sound(p, "vtwin_unbuilt", EngineStart::runs, 3, r).empty());
+        v8no.insert(gh::engine_start_sound(p, "v8_classic", EngineStart::false_start, 3, r));
+        smallno.insert(gh::engine_start_sound(p, "four_small", EngineStart::false_start, 3, r));
     }
-    std::set<std::string> vw;  // the VW's own crank joins the generic ones
-    for (unsigned r = 0; r < 12; ++r) vw.insert(gh::engine_start_sound(p, "flat4_vw", EngineStart::false_start, 3, r));
-    CHECK(vw.count("sound/engine/flat4_vw_false_a.wav") == 1 && vw.size() == 6);
-    // Every engine type has starts, the bike ones too (placeholder bike takes until Fett picks).
-    for (const auto& t : gh::engine_types()) CHECK(!gh::sound_takes(p, "engine", t + "_start").empty());
-    CHECK(gh::sound_takes(p, "engine", "vtwin_start").size() == 4 && gh::sound_takes(p, "engine", "ptwin_start").size() == 2);
-    std::set<std::string> vt;  // a V-twin's own no-start joins the generic ones
+    // Big engines also get the deeper clunk; every car gets the clunk-and-crank takes.
+    CHECK(v8no.size() == 4 && v8no.count("sound/engine/big_false_a.wav") == 1);
+    CHECK(smallno.size() == 3 && smallno.count("sound/engine/any_false_a.wav") == 1);
+    CHECK(gh::sound_takes(p, "engine", "sleigh_start").size() == 6);
+    CHECK(gh::sound_takes(p, "engine", "v8_start").size() == 4 && gh::sound_takes(p, "engine", "truck_start").size() == 3);
+    // Every engine type has starts through its group, the bike ones too (Fett's approved bike takes).
+    for (const auto& t : gh::engine_types()) CHECK(!gh::sound_takes(p, "engine", gh::engine_group(t) + "_start").empty());
+    CHECK(gh::sound_takes(p, "engine", "vtwin_start").size() == 3 && gh::sound_takes(p, "engine", "ptwin_start").size() == 3);
+    std::set<std::string> vt;  // a V-twin plays only its own no-starts, never the cars' clunk-and-crank takes
     for (unsigned r = 0; r < 12; ++r) vt.insert(gh::engine_start_sound(p, "vtwin", EngineStart::false_start, 3, r));
-    CHECK(vt.count("sound/engine/vtwin_false_a.wav") == 1);
+    CHECK(vt.count("sound/engine/vtwin_false_a.wav") == 1 && vt.size() == 3);
+    for (const auto& s : vt) CHECK(s.find("any_false") == std::string::npos);
+    // Pitch: a few percent either way; a worn engine a little slower.
+    for (unsigned r = 0; r < 2000; r += 37) {
+        float good = gh::engine_start_pitch(3, r), worn = gh::engine_start_pitch(1, r);
+        CHECK(good >= 0.97f && good <= 1.04f && worn >= 0.93f && worn <= 0.98f);
+    }
     // Worn: the average condition of the engine parts.
     gh::CarDef def;
     std::string err;
@@ -100,7 +114,11 @@ TEST(audio_variety) {
         a.set_variety(1);
         a.loop(r);                                  // loops never vary
         CHECK(a.playing(r));
-        CHECK(a.play("sound/engine/v8_classic_start_a.wav") > 4);  // hd-only sounds play in Enhanced
+        CHECK(a.play("sound/engine/v8_start_a.wav") > 3);  // hd-only sounds play in Enhanced
+        float len = a.length("sound/engine/v8_start_a.wav");    // a faster start is that much shorter
+        CHECK(std::abs(a.play("sound/engine/v8_start_a.wav", 1.04f) - len / 1.04f) < 0.01f);
+        CHECK(a.playing("sound/engine/v8_start_a.wav"));
+        CHECK(std::abs(a.play("sound/Sound16/misc/carstart.wav") - a.length("sound/Sound16/misc/carstart.wav")) < 0.01f);
     }
     SDL_QuitSubSystem(SDL_INIT_AUDIO);
 }

@@ -9,10 +9,12 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <functional>
 #include <vector>
 
 #include <nlohmann/json.hpp>
 
+#include "cardef.h"
 #include "import.h"
 #include "math3d.h"
 #include "model.h"
@@ -23,7 +25,7 @@ namespace gh {
 class Draw2D;
 struct Fonts;
 
-enum class Shape { box, round, wheel, wedge, ball, outline, shell, mesh, tube };
+enum class Shape { box, round, wheel, wedge, ball, outline, shell, mesh, tube, spin };
 const char* shape_name(Shape s);
 
 struct MPiece {
@@ -38,6 +40,13 @@ struct MPiece {
     int finish = 0;           // 0 plain, 1 grille, 2 light, 3 tread, 4 glass (a texture the colour shades)
     int special = 0;          // as in the car editor: 1 engine block, 2 starter, 3 spins when running, 4 accessory
     std::string part;         // pieces with the same part name make one part of the car (empty: its own part)
+    // Moving part (A5): 0 none, 1 lifts on a hinge at its back (hood), 2 swings out on a hinge at its front (door),
+    // 3 lifts on a hinge at its front (trunk lid, hatch), 4 drops on a hinge at its bottom (tailgate), 5 slides back
+    // (sliding door). move_amount: degrees open (units for a slide). The piece's whole part moves with it.
+    bool hitch = false;       // A4: the tow ball (tows from here) or a trailer's coupler: car.json "hitch"
+    int moves = 0;
+    float move_amount = 0;
+    bool decal = false;       // A7: decals go here (MAKE CAR writes car.json "decal_spots"); none marked: anywhere
     bool smooth = false;      // smooth shading where faces meet at a gentle angle (sharp creases stay sharp)
     float edge = 0;           // boxes: rounded edges of this radius (0 = sharp); outlines: the outer face's rim rounded
     int steps = 0;            // boxes: steps per quarter round of the rounded edges (0 = the usual 4; 1 = a chamfer)
@@ -65,6 +74,11 @@ struct MPiece {
     std::vector<std::array<float, 3>> path;
     float thick = 4;
     int spokes = 0;  // wheels: 0 = a solid car wheel; more = a round tyre on a thin rim with this many wire spokes (8 or fewer: cast)
+    // Taper and bend (B8): the front end (+x) this many times as high (y) / wide (z), and a bend along x (degrees
+    // from end to end, + bends the ends down like an arch). Any shape but originals.
+    std::array<float, 2> taper{1, 1};
+    float bend = 0;
+    int sides = 24;  // spin shapes (B6): points are {radius, height} of a side profile, turned round the piece's y axis
     int tyre = 0;    // spoked wheels: 0 tyre and rim, 1 the tyre alone, 2 the rim alone (bike tyres are their own part)
     // A picture the piece wears (a grille, lamp, badge, plate, wheel face...): one of the model's pictures
     // (ModelDoc::pictures) by name, or a built-in one ("Built-in: Headlight"). Empty: none. The piece's colour
@@ -74,6 +88,8 @@ struct MPiece {
     // its middle out to its edges, without moving a corner (so seams and bolts stay put). 0 = flat.
     float crown = 0;
     int uv = 0;      // how the picture lies on the piece: a PictureUV
+    bool roof = false;    // painted roof: the Roof two-tone in Body Paint repaints exactly these pieces (car.json "roof")
+    float fastback = 0;   // 0..1: the top slopes down towards the back (1 = all the way to the bottom at the back end)
 };
 // Picture placing, in car space over the piece's box: fit = every face gets the whole picture (by the way it faces);
 // front = seen along x (u across z, v down y), side = seen along z (u along x), top = seen from above (u across z,
@@ -99,6 +115,9 @@ std::string base64_decode(const std::string& text);
 void picture_uvs(const MPiece& p, std::vector<Vertex>& v);
 constexpr float kMinPieceSize = 0.25f;  // thinnest piece (spokes, cables): about 4 mm
 void fit_tube_size(MPiece& p);
+void fit_spin_size(MPiece& p);
+void stretch_spin(MPiece& p, int axis, float new_size);
+bool deformed(const MPiece& p);  // tapered or bent
 void stretch_tube(MPiece& p, int axis, float new_size);  // scales the points along one axis
 void fit_shell_size(MPiece& p);
 void stretch_shell(MPiece& p, int axis, float new_size);
@@ -108,7 +127,8 @@ std::vector<std::array<float, 2>> outline_shape(const MPiece& p);
 void fit_outline_size(MPiece& p);                  // size.x / size.y from the points
 void stretch_outline(MPiece& p, int axis, float new_size);  // scales points and cuts to a new width / height
 const char* finish_name(int f);
-constexpr int kFinishes = 5;
+constexpr int kFinishes = 15;  // 5-9 (Metal, Cast, Vinyl, Gauge, Rubber): car-style detail, made for the bikes;
+                               // 10-14 (Wood, Canvas, Carbon, Plate, Rust): B10. Files store the number: never reorder.
 const Image& finish_image(int f);  // 64x64 grey texture, empty for plain
 
 // Ready-made groups of pieces (engine, seats, bumpers...), placed for a car of the starter model's size.
@@ -132,7 +152,15 @@ struct PartRule {
 
 struct ModelDoc {
     std::string name = "My Car";
-    std::string kind = "car";  // "car" or "bike": written to the car.json MAKE CAR makes (bikes: Enhanced only)
+    std::string kind = "car";  // the vehicle type (kinds.h: car, bike, or one from data/kinds): car.json "kind"
+    bool upright = false;      // not a car: stands on its own wheels (sidecar rig, trike), no kickstand lean: car.json "upright"
+    // Props (B17): a lot or auction stage piece (sign, booth, bidder), not a vehicle. Saved in <userdata>/props, never
+    // made into a car. place: "lot", "stage" or "" (put away); spot: one of the place's spots (outdoor.h); turn: degrees.
+    bool show_open = false;  // A5 preview: moving parts drawn open (not saved)
+    bool prop = false;
+    std::string place = "lot";
+    int spot = 0;
+    float turn = 0;
     std::string engine;        // Enhanced engine sound type (engine_sound.h: vtwin, inline4, v8_modern...): MAKE CAR writes car.json "engine" (empty: the original sounds)
     std::vector<MPiece> pieces;
     std::string car_folder;                     // the car MAKE CAR made from it last (made again in place)
@@ -186,8 +214,26 @@ constexpr float kGroundY = -41.15f;
 
 // A new model: a body and four wheels standing on the ground.
 ModelDoc starter_model();
-// A new bike: frame, two spoked wheels, fork, tank, seat and a V-twin, standing upright.
-ModelDoc starter_bike();
+// A new prop (B17): a sign on two posts, on the lot's first spot.
+ModelDoc starter_prop();
+ModelDoc starter_trailer();  // A4: a flatbed on one axle with a tongue and coupler (the hitch)
+// A5: the moving parts by mesh node (the first moving piece of each part sets how its part moves), in car space.
+std::vector<NodeMove> node_moves(const ModelDoc& doc);
+const char* move_name(int moves);  // "Lifts, hinged at the back (hood)"...
+constexpr int kMoveKinds = 6;
+constexpr int kLotPropSpots = 8, kStagePropSpots = 4;  // where props can stand (outdoor.h lot_prop_spot / stage_prop_spot)
+inline int prop_spots(const std::string& place) { return place == "lot" ? kLotPropSpots : place == "stage" ? kStagePropSpots : 0; }
+// The road wheels of a model (wheel pieces touching the ground): car.json "wheels" for the lot's cinder blocks and the
+// auction stage (A9). A steering wheel or spare up off the ground is left out.
+std::vector<WheelPoint> wheel_points(const ModelDoc& doc);
+nlohmann::json wheel_points_json(const ModelDoc& doc);
+// A new model of another vehicle type (kinds.h): its starter file in the pack's kinds/ folder if it has one, else the
+// built-in car or the first bike starter, set to that type.
+ModelDoc starter_for_kind(const AssetPack& pack, const std::string& kind);
+// A new bike of one type (bike_starter_names(): 0 cruiser = frame, two spoked wheels, fork, tank, seat and a V-twin;
+// standard, sport, dirt, scooter, sidecar rig, trike), built from the bike ready parts with its engine sound set.
+const std::vector<std::string>& bike_starter_names();
+ModelDoc starter_bike(int type = 0);
 MPiece new_piece(Shape s, const ModelDoc& doc);  // a fresh piece with a free name, near the middle
 // The piece's mesh name in the car: tab prefix (# engine, $ body, ^ running gear) and its part name (or its own).
 std::string piece_node(const MPiece& p);
@@ -218,7 +264,7 @@ std::vector<std::string> part_words(const std::string& name);  // "Left Front Wh
 struct PartSuggestion { float cost_min = 10, cost_max = 100; int bolts = 0; bool matched = false; };
 PartSuggestion suggest_part(const OfficialStats& s, const std::string& name, int region);
 PartSuggestion suggest_bike_part(const std::string& name, int region);  // motorcycle parts (doc.kind "bike")
-constexpr int kBikeParts[2] = {35, 55}, kBikeBolts[2] = {100, 160};  // a typical real bike
+constexpr int kBikeParts[2] = {35, 55}, kBikeBolts[2] = {100, 160};  // a typical real bike (= the bike type's profile)
 // n bolt spots on the piece's outward face (box lo..hi in car space; the car's box carlo..carhi), a ring for wheels.
 std::vector<Vec3> suggest_bolts(int n, Vec3 lo, Vec3 hi, Vec3 carlo, Vec3 carhi, int region, bool wheel);
 // A model built facing +x (its front wheels, by name, at +x; the Model Creator's way, so also a model without named
@@ -229,7 +275,15 @@ bool model_faces_plus_x(const ModelDoc& doc);
 // overlay, fit_to_vehicles), and the report says how many went on.
 bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const std::string& folder, int id,
                      std::string& error, const OfficialStats* stats = nullptr, std::string* report = nullptr,
-                     const AssetPack* library = nullptr);
+                     const AssetPack* library = nullptr, bool fresh = false);
+// Model check (B13): what might go wrong in the game, each with the piece to look at (-1: the whole model).
+struct ModelIssue { int piece = -1; std::string text; };
+std::vector<ModelIssue> check_model(const ModelDoc& doc);
+// Backups (B14): before a save overwrites <dir>/<stem>.json the old file goes to <dir>/backups/<stem>/<time>.json;
+// the newest `keep` stay.
+bool backup_model_file(const std::string& dir, const std::string& stem, int keep = 5);
+std::vector<std::string> model_backups(const std::string& dir, const std::string& stem);  // file names, newest first
+std::string backup_label(const std::string& file);  // "20261212-165132.json" -> "12 Dec 2026, 4:51 PM"
 // The models saved in dir (file stems), sorted.
 std::vector<std::string> saved_models(const std::string& dir);
 
@@ -251,6 +305,7 @@ public:
     void reset(ModelDoc d, std::string file_stem = {});
     bool dirty() const { return dirty_; }
     void mark_saved() { dirty_ = false; }
+    void mark_unsaved() { dirty_ = true; }
     unsigned version() const { return version_; }  // goes up with every change (the game rebuilds the 3D model)
 
     // Changes (each can be undone).
@@ -278,6 +333,12 @@ public:
     void next_trim();             // shows the next trim (after the last: every piece)
     void rename_trim(const std::string& name);
     void set_in_trim(bool on);    // the chosen piece in the shown trim or not
+    // Axles (A2): road wheels standing in a row across the vehicle (same x) make one axle.
+    std::vector<std::vector<int>> axles() const;  // piece indexes per axle, front to back
+    int axle_of(int piece) const;                 // index into axles(), -1 if it isn't a road wheel
+    bool add_axle();      // a copy of the last axle behind it (a third axle for a truck, a trailer's second)
+    bool remove_axle();   // the chosen wheel's axle (one always stays)
+    bool toggle_duals();  // twin wheels on the chosen wheel's axle (a truck's rear), or back to single
     void add_ready(int index);           // one of ready_parts()
     // Your own ready parts: <parts_dir>/<name>.json, model files holding just those pieces.
     std::string parts_dir;
@@ -292,13 +353,52 @@ public:
     void set_part(const std::string& part);  // "" = its own part
     void set_model_name(const std::string& name);
     bool undo();
+    bool redo();  // what undo took away (until the next change)
+    bool can_redo() const { return !redo_.empty(); }
+
+    // Tools (TOOLS button): a list of model tools, some with settings shown in the fields panel before APPLY.
+    struct ToolRow { std::string id, label; };
+    std::vector<ToolRow> tool_rows() const;        // what fits now (wheel tools only with a wheel chosen...)
+    std::vector<std::string> tool_ids;             // the picker's rows (Pick::tools)
+    void list_tools();
+    // Runs a tool from the list. Returns "" when done here, or an action for the game ("view:front", "photo",
+    // "ghost", "check", "backups") the game carries out.
+    std::string run_tool(const std::string& id);
+    struct ToolOpt { std::string name; float value, lo, hi; bool whole = true; std::vector<std::string> choices; };
+    std::string active_tool;                       // a tool waiting for APPLY (its settings show in the fields)
+    std::vector<ToolOpt> tool_opts;
+    bool apply_tool();                             // false (and status says why) if it can't
+    void cancel_tool() { active_tool.clear(); tool_opts.clear(); }
+    // Repeat (B5): copies of the chosen piece (and its other side) in a row or around a circle; one undo.
+    bool repeat_row(int copies, float gap, int axis);     // axis 0 along, 1 up, 2 across; gap between copies
+    bool repeat_ring(int total, float radius, int axis);  // total pieces round the circle incl. the chosen one
+    bool set_shape_bend(float taper_y, float taper_z, float bend, float fastback = -1);  // the chosen piece (and its other side)
+    // Cars-thread tools (part 6): a lamp moved onto the body in front of it (or behind, at the back) and turned to
+    // follow its curve; a chrome copy of the chosen piece as an upgrade part that swaps with it; brake discs and
+    // calipers behind every road wheel (each wheel comes off first); the chosen pieces take the Roof two-tone.
+    bool sit_on_body();
+    bool chrome_shell();
+    int add_brakes();
+    void set_roof(bool on);
+    bool remake_fresh = false;  // the next MAKE CAR drops what the Car Editor set up (bolts, prices, rules) on the old car
+    bool set_moves(int kind, float amount);     // A5: the chosen piece (and its other side) hinges or slides
+    void set_decal_spot(bool on);              // A7: the chosen pieces take decals (and only marked pieces do)
+    void set_engine(const std::string& type);  // the engine sound MAKE CAR writes (A6); "" = the original sounds
+    std::vector<std::string> engine_rows;      // the engine picker's types, row by row (Pick::engines)
+    // Measure (B9): the next pieces clicked; the result shows in status.
+    bool measuring = false;
+    int measure_from = -1;
+    std::string measure(int a, int b) const;  // "Gap 1'2" front-back, 0" up...; centres 3'4" apart"
     void set_value(int row, int axis, float v);  // row 0 move, 1 turn, 2 size: a typed number
     bool snap = true;                             // Snap: moved pieces line up with faces they come close to
     int partner_of(int i) const;                  // the other side's piece ("Left Door" <-> "Right Door"), or -1
 
     // Point editing: the chosen outline's points and cut-outs, or the chosen shell's sections, as handles in the
     // 3D view. A handle moves in a plane given by two directions (car space, one unit each).
-    enum class HandleKind { point, cut_centre, cut_radius, top, bottom, side_top, side_bottom, tube_point };
+    enum class HandleKind { point, cut_centre, cut_radius, top, bottom, side_top, side_bottom, tube_point,
+                            move, size };  // drag handles (B3): index = axis; move along the car's axes (the whole
+                                           // multi-pick), size pulls the piece's own + face out (the - face stays)
+    static bool gizmo(HandleKind k) { return k == HandleKind::move || k == HandleKind::size; }
     struct Handle { HandleKind kind; int index; Vec3 at, u, v; };
     std::vector<Handle> handles() const;
     int active_handle = -1;                   // index into handles(), kept while the same piece stays chosen
@@ -312,6 +412,13 @@ public:
     void scroll_by(int rows);
     int rows_shown() const { return (kList.h - kHeaderH - 4) / kRowH; }
     void select(int i);
+    // Multi-select (B1): Ctrl+click adds or takes away pieces; move, turn, size, colour, finish, paint, tab, part,
+    // smooth, copy, mirror and delete then work on all of them as one change. `selected` stays the main one.
+    std::vector<int> also;
+    void toggle_also(int i);      // Ctrl+click
+    void clear_group() { also.clear(); }
+    std::vector<int> group() const;  // selected + also (valid, no repeats; a linked side's partner left out)
+    bool in_group(int i) const;
 
     // Panel and shape buttons. true if the click was taken.
     bool click(float x, float y);
@@ -321,12 +428,21 @@ public:
     void commit_typing();
 
     // The list over the screen: saved models, ready parts or blueprint pictures.
-    enum class Pick { models, parts, blueprints, library, vehicles, kinds, pictures };  // kinds: NEW asks Car or Bike (Enhanced)
+    enum class Pick { models, parts, blueprints, library, vehicles, kinds, tools, ghosts, backups, check, engines, pictures };
+    std::vector<int> check_pieces;  // Pick::check: the piece each row points at  // kinds: NEW asks Car or Bike (Enhanced)
     std::vector<int> ready_shown;  // Pick::parts: the ready_parts() index of each built-in row (cars or bikes)
     void list_ready();             // fills picker_files / ready_shown for the model's kind
     Pick pick = Pick::models;
     bool picker_open = false;
     std::vector<std::string> picker_files;
+    // Open list pictures (B15): <thumb_dir>/<stem>.png, taken by the game on each save; the row under the pointer
+    // (picker_hover) or the open model shows beside the list. Empty thumb_dir: no pictures.
+    std::string thumb_dir;
+    std::string prop_thumb_dir;  // "Prop: <stem>" rows' pictures
+    // Type to find (C9): letters typed while a list is open jump to the first row holding them; "\b" takes one off.
+    std::string picker_find;
+    void find_type(const std::string& text);
+    int picker_hover = -1;
     std::string blueprint_dir;  // shown when there are no pictures yet
     int picker_at(float x, float y) const;  // index, -1 none, -2 Close, -3 Fit (vehicles)
     int picker_scroll = 0;  // first row shown
@@ -350,6 +466,10 @@ public:
     // (SETUP) or the chosen piece (PIECE). Saved to the player's library (<userdata>/custom/partlib/<id>/), fitted to
     // many vehicles from the Fit picker (main.cpp: fit_to_vehicles into each vehicle's overlay).
     bool part_mode = false;
+    // C12: light the 3D view like the car lot (0 off: the workshop's light, 1 lot at noon, 2 lot in the evening, 3 lot
+    // at night under the lamps). The Car Editor shares it. Not saved.
+    int light_preview = 0;
+    static const char* light_name(int l);
     bool part_setup = true;                   // the panel shows the part's setup, not the chosen piece
     LibPart part;                             // name = doc.name; official: opened from the pack (saved as a copy)
     std::map<std::string, Vec3> spot_sizes;   // a size reference for each spot (an official car's), drawn as a box
@@ -370,7 +490,9 @@ public:
     static const std::vector<std::array<float, 3>>& palette();
 
 private:
-    enum class Field { none, model_name, piece_name, number, part_name, trim_name, cost_min, cost_max, swaps, needs, blocked, off_first, covers };
+    enum class Field { none, model_name, piece_name, number, part_name, trim_name, tool_opt, cost_min, cost_max, swaps, needs, blocked, off_first, covers };
+    int tool_opt_ = 0;
+    std::vector<ModelDoc> redo_;
     int num_row_ = 0, num_axis_ = 0;
     void sync_partner(int i);   // copies piece i, mirrored, onto its other-side piece when Link Sides is on
     void snap_piece(int i, int axis);
@@ -380,6 +502,9 @@ private:
     std::vector<Hot> hots() const;
     void begin_edit();
     void done();
+    bool in_group_ = false;
+    bool group_run(const std::function<void()>& f);  // f once per group piece (as `selected`), one undo
+    bool group_make(const std::function<void()>& f); // the same for copy/mirror: the new pieces become the group
     std::vector<ModelDoc> undo_;
     bool dirty_ = false;
     unsigned version_ = 0;

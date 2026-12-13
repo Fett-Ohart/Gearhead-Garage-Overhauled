@@ -55,6 +55,15 @@ bool Draw2D::draw_file(const std::string& path, SDL_FRect dst) {
     return t && SDL_RenderTexture(r_, t, nullptr, &dst);
 }
 
+void Draw2D::forget_file(const std::string& path) {
+    for (auto it = files_.begin(); it != files_.end(); ++it)
+        if (it->first == path) {
+            if (it->second) SDL_DestroyTexture(it->second);
+            files_.erase(it);
+            return;
+        }
+}
+
 void Draw2D::set_scale_mode(ScaleMode m) {
     mode_ = m;
     for (auto& [k, t] : cache_)

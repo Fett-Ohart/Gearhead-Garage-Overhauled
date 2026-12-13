@@ -50,9 +50,13 @@ private:
 
 // Enhanced themed sale days: now and then the floor sells only one kind of car for a whole visit (the banner
 // names it). Barn Finds: any car, but rusty, more worn and with more missing, so cheaper.
-enum class SaleDay { none, trucks, muscle, barn };
+enum class SaleDay { none, trucks, muscle, barn, bikes };
 SaleDay roll_sale_day(float roll, float theme);  // roll < 0.2: a theme day, theme picks which (both 0..1)
-bool sale_day_fits(SaleDay day, const std::string& folder, const std::string& name);
+// Bike Day takes only motorcycles; the other theme days only cars (barn finds and ordinary days take both).
+bool sale_day_fits(SaleDay day, const std::string& folder, const std::string& name, bool bike = false);
+// The same, and a vehicle the player tagged (C11: car.json "tags" "truck" / "muscle") fits that day whatever its name.
+bool sale_day_fits_tagged(SaleDay day, const std::string& folder, const std::string& name, const std::vector<std::string>& tags,
+                   bool bike = false);
 const char* sale_day_banner(SaleDay day);       // "AUCTION" on an ordinary day
 
 }  // namespace gh

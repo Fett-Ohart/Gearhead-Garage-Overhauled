@@ -93,10 +93,16 @@ TEST(outdoor_turntable_and_cinder_blocks) {
     car.min = {-72, 0, -46};
     car.max = {72, 30, 46};
     add("^wheel_fl", -60, 40); add("^wheel_fr", 60, 40); add("^wheel_rl", -60, -40); add("^wheel_rr", 60, -40);
-    CHECK(gh::make_cinder_blocks(car, {}).vertices.empty());
-    gh::Model blocks = gh::make_cinder_blocks(car, {"^wheel_fl"});
+    CHECK(gh::make_cinder_blocks(car, {}, car.min.y).vertices.empty());
+    gh::Model blocks = gh::make_cinder_blocks(car, {"^wheel_fl"}, car.min.y);
     CHECK(vertices_finite(blocks));
     for (const auto& v : blocks.vertices) CHECK(v.pos[0] < 0 && v.pos[2] > 0);  // only under the front left
+    // an unfitted big tyre reaching lower does not lift the car; fitted, it does; stock wheels count even when off
+    add("^bigwheel_fl", -60, 40);
+    for (uint32_t i = car.parts.back().first; i < car.parts.back().first + 8; ++i) car.vertices[i].pos[1] -= 20;
+    CHECK(gh::rest_height(car, {"^bigwheel_fl"}, {"^bigwheel_fl"}) == 0);
+    CHECK(gh::rest_height(car, {"^wheel_fl"}, {"^bigwheel_fl"}) == -20);
+    CHECK(gh::rest_height(car, {"^wheel_fl", "^bigwheel_fl"}, {"^bigwheel_fl"}) == 0);
 }
 
 TEST(auction_sale_days) {
@@ -104,6 +110,12 @@ TEST(auction_sale_days) {
     CHECK(gh::roll_sale_day(0.1f, 0.1f) == gh::SaleDay::trucks);
     CHECK(gh::roll_sale_day(0.1f, 0.5f) == gh::SaleDay::muscle);
     CHECK(gh::roll_sale_day(0.1f, 0.9f) == gh::SaleDay::barn);
+    CHECK(gh::roll_sale_day(0.1f, 0.7f) == gh::SaleDay::bikes);
+    CHECK(gh::sale_day_fits(gh::SaleDay::bikes, "honda_cb750", "1970 Honda CB750 Four", true));
+    CHECK(!gh::sale_day_fits(gh::SaleDay::bikes, "Mustang", "1967 Ford Mustang"));
+    CHECK(!gh::sale_day_fits(gh::SaleDay::trucks, "x", "Ural Gear-Up pickup", true));  // theme days for cars take no bikes
+    CHECK(gh::sale_day_fits(gh::SaleDay::barn, "honda_cb750", "1970 Honda CB750 Four", true));
+    CHECK(std::string(gh::sale_day_banner(gh::SaleDay::bikes)) == "BIKE DAY");
     CHECK(gh::sale_day_fits(gh::SaleDay::trucks, "f150", "Ford F150") && !gh::sale_day_fits(gh::SaleDay::trucks, "Mustang", "1967 Ford Mustang"));
     CHECK(gh::sale_day_fits(gh::SaleDay::trucks, "my_truck", "2005 Chevrolet Silverado"));
     CHECK(gh::sale_day_fits(gh::SaleDay::muscle, "cammod", "CamMod") && gh::sale_day_fits(gh::SaleDay::muscle, "x", "2008 Dodge Challenger"));
@@ -190,4 +202,16 @@ TEST(buyers_changes_and_saves) {
     m.cars.push_back(oc);
     auto m2 = gh::Mechanic::from_json(m.to_json());
     CHECK(m2 && m2->jobs_since_buyer == 3 && m2->buyer_deal.is_object() && !m2->cars.empty() && m2->cars[0].for_sale);
+}
+
+TEST(auction_hall_seats) {
+    const gh::Model m = gh::make_hall_chairs(int(gh::kHallChairs.size()));
+    CHECK(!m.parts.empty());
+    for (const auto& p : m.parts) CHECK(p.node.rfind("hallchair:", 0) == 0);
+    for (int k : gh::kHallChairOrder) CHECK(k >= 0 && k < int(gh::kHallChairs.size()));
+    for (size_t k = 0; k < gh::kAuctionChairs.size(); ++k) {  // the crowd sits in the first four
+        CHECK(gh::kHallChairs[k].x == gh::kAuctionChairs[k].x && gh::kHallChairs[k].top == gh::kAuctionChairs[k].top);
+    }
+    const gh::Image fl = gh::hall_floor_image(1);
+    CHECK(fl.width == int(gh::kHallFloorX1 - gh::kHallFloorX0) && fl.height == int(470 - gh::kHallFloorTop));
 }
