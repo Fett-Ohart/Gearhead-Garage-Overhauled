@@ -43,6 +43,8 @@ std::vector<int> award_badges(Mechanic& m, const BadgeFacts& f, const std::strin
 void note_workshop_car(Mechanic& m, const OwnedCar& c, const Auto& car);
 // Bookkeeping when a job is paid: extras all done (and the streak), half the deadline time, rat rod paint, the car.
 void note_job_paid(Mechanic& m, const Job& j, const Auto* car, int seconds_on_job, const std::string& car_folder);
+// The extras part of it (all done, streak, half time, rat rod).
+void note_job_extras(Mechanic& m, const Job& j, const Auto* car, int seconds_on_job);
 // A car bought at auction: price, and whether its paint was rusty (Barn Find, Junk). Sold: Flip, Barn Find.
 void note_car_bought(Mechanic& m, const OwnedCar& c, float price);
 void note_car_sold(Mechanic& m, const OwnedCar& c, float price);

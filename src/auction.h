@@ -6,6 +6,7 @@
 #pragma once
 
 #include <functional>
+#include <string>
 #include <vector>
 
 namespace gh {
@@ -32,6 +33,7 @@ public:
     bool open() const { return open_; }
     bool player_high() const { return high_ == 0; }
     bool has_bids() const { return high_ >= 0; }
+    int high_bidder() const { return high_; }  // -1 nobody yet, 0 the player, 1.. a bidder on the floor
     float time_left() const { return time_left_; }
     float value() const { return value_; }
     int override_fee() const { return round5(float(price_) * 0.05f); }  // cancelling a sale (5%)
@@ -45,5 +47,12 @@ private:
     float time_left_ = 0, think_ = 0;
     std::vector<float> limits_;
 };
+
+// Enhanced themed sale days: now and then the floor sells only one kind of car for a whole visit (the banner
+// names it). Barn Finds: any car, but rusty, more worn and with more missing, so cheaper.
+enum class SaleDay { none, trucks, muscle, barn };
+SaleDay roll_sale_day(float roll, float theme);  // roll < 0.2: a theme day, theme picks which (both 0..1)
+bool sale_day_fits(SaleDay day, const std::string& folder, const std::string& name);
+const char* sale_day_banner(SaleDay day);       // "AUCTION" on an ordinary day
 
 }  // namespace gh

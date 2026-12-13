@@ -1,0 +1,882 @@
+#include "outdoor.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace gh {
+
+void add_car_shadow(Renderer3D::Env& env, Vec3 mn, Vec3 mx, const Mat4& place, float turn) {
+    if (mx.x < mn.x || mx.z < mn.z) return;
+    Vec3 c = place.point({(mn.x + mx.x) * 0.5f, mn.y, (mn.z + mx.z) * 0.5f});
+    Renderer3D::Env::Shadow s;
+    // nudged away from the sun (render3d's light comes from +x, +z) by a little of the car's height
+    const float lift = (mx.y - mn.y) * 0.12f;
+    s.x = c.x - 0.4f * lift;
+    s.z = c.z - 0.5f * lift;
+    s.ground = c.y;
+    // a little inside the body: the shadow is darkest under the car and fades out just past its sides
+    s.half_x = (mx.x - mn.x) * 0.5f * 0.92f;
+    s.half_z = (mx.z - mn.z) * 0.5f * 0.9f;
+    s.turn = turn;
+    s.strength = 0.7f;
+    s.soft = std::clamp(std::min(s.half_x, s.half_z) * 0.9f, 30.0f, 80.0f);
+    env.shadows.push_back(s);
+}
+
+}  // namespace gh
+
+// ---------------------------------------------------------------------------------------------------------
+// Car lot dressing
+
+#include "outdoor_build.h"
+
+namespace gh {
+namespace {
+
+using namespace outdoor;
+
+// The original carlot scene (scenes/carlot): tarmac x -868..934, z -3434..3243 at y -12; a low brick wall
+// along x 934..999 (top 49); four bare poles at x 1027 (top 252); slots car_01..12 along x 526.
+constexpr float kGround = -12, kLotX0 = -868, kLotX1 = 934, kLotZ0 = -3434, kLotZ1 = 3243;
+constexpr float kPoleX = 1027, kPoleTop = 252;
+constexpr float kPoleZ[] = {-2456, -854, 733, 2274};
+constexpr float kFencePostZ[] = {-2000, 0, 2000};      // the new lamp posts by the fence
+constexpr float kGarageZ0 = 3245, kGarageZ1 = 3830, kGarageH = 420;
+constexpr float kBoothX0 = -660, kBoothX1 = -530, kBoothZ0 = -3300, kBoothZ1 = -3170, kBoothH = 235;
+
+Image brick_image() {  // red brick, 4 bricks across, 8 courses up per tile
+    const int n = 256;
+    Image im = blank(n, n);
+    Noise fine(64, 17), blot(8, 19);
+    Rng r{91};
+    float shade[8][5];
+    for (auto& row : shade)
+        for (auto& b : row) b = 0.82f + 0.18f * r.next();
+    for (int j = 0; j < n; ++j)
+        for (int i = 0; i < n; ++i) {
+            const int course = j / 32, off = (course & 1) ? 32 : 0;
+            const int ii = (i + off) % n, brick = ii / 64;
+            const bool mortar = (j % 32) < 3 || (ii % 64) < 3;
+            float k = 0.94f + 0.06f * fine.at((i + 0.5f) / n, (j + 0.5f) / n) + 0.04f * blot.at(i / float(n), j / float(n));
+            if (mortar) put(im, i, j, 0.62f * k, 0.60f * k, 0.56f * k);
+            else {
+                float s = shade[course][brick] * k;
+                put(im, i, j, 0.55f * s, 0.24f * s, 0.18f * s);
+            }
+        }
+    return im;
+}
+
+Image chainlink_image() {  // galvanised wire diamonds; the holes are see-through (alpha 0)
+    const int n = 64;
+    Image im = blank(n, n, 0);
+    for (int j = 0; j < n; ++j)
+        for (int i = 0; i < n; ++i) {
+            int a = ((i + j) % 32 + 32) % 32, b = ((i - j) % 32 + 32) % 32;
+            bool wire = a < 3 || b < 3;
+            if (wire) {
+                float g = 0.62f + 0.12f * float((i * 7 + j * 3) % 5) / 4.0f;
+                put(im, i, j, g, g, g * 1.02f, 1);
+            }
+        }
+    return im;
+}
+
+Image door_image() {  // roll-up door: slats with a row of windows near the top
+    const int w = 256, h = 256;
+    Image im = blank(w, h);
+    Noise fine(64, 5);
+    for (int j = 0; j < h; ++j)
+        for (int i = 0; i < w; ++i) {
+            const int slat = j % 20;
+            float g = 0.88f - 0.10f * std::fabs(slat - 10) / 10.0f;
+            if (slat < 1) g = 0.58f;
+            g *= 0.97f + 0.03f * fine.at((i + 0.5f) / w, (j + 0.5f) / h);
+            float r = g, gg = g, b = g * 0.97f;
+            if (j >= 42 && j < 56) {
+                const int k = i % 40;
+                if (k >= 6 && k < 34 && i >= 8 && i < w - 8) { r = 0.28f; gg = 0.32f; b = 0.38f; }
+            }
+            put(im, i, j, r, gg, b);
+        }
+    return im;
+}
+
+Image sign_image(const std::string& text) {  // cream sign board with dark red lettering and a thin border
+    const int w = 512, h = 96;
+    Image im = blank(w, h);
+    Noise fine(64, 29);
+    for (int j = 0; j < h; ++j)
+        for (int i = 0; i < w; ++i) {
+            float k = 0.95f + 0.05f * fine.at((i + 0.5f) / w, (j + 0.5f) / h);
+            bool border = i < 6 || j < 6 || i >= w - 6 || j >= h - 6;
+            if (border) put(im, i, j, 0.30f * k, 0.10f * k, 0.08f * k);
+            else put(im, i, j, 0.90f * k, 0.86f * k, 0.72f * k);
+        }
+    int px = 9;
+    while (px > 3 && text_width(text, px) > w - 40) --px;
+    paint_text_soft(im, text, (w - text_width(text, px)) / 2, (h - 7 * px) / 2, px, 0.55f, 0.12f, 0.09f);
+    return im;
+}
+
+Image numbers_image(int count) {  // white painted slot numbers 1..count, one 96 x 64 cell each, worn a little
+    const int cw = 96, ch = 64;
+    Image im = blank(cw * count, ch, 0);
+    Noise wear(24, 41);
+    for (int k = 0; k < count; ++k) {
+        std::string t = std::to_string(k + 1);
+        const int px = 7;
+        paint_text_soft(im, t, k * cw + (cw - text_width(t, px)) / 2, (ch - 7 * px) / 2, px, 0.92f, 0.92f, 0.88f);
+    }
+    for (int j = 0; j < ch; ++j)  // scuffed paint: a few holes where tyres wore it away
+        for (int i = 0; i < im.width; ++i) {
+            uint8_t* p = &im.rgba[(size_t(j) * size_t(im.width) + size_t(i)) * 4];
+            if (p[3] && wear.at(i / float(im.width) * 8, j / float(ch)) > 0.8f) p[3] = 0;
+        }
+    return im;
+}
+
+std::string sign_text(const std::string& mechanic) {
+    std::string n;
+    for (char c : mechanic)
+        if (has_glyph(c)) n += char(c >= 'a' && c <= 'z' ? c - 32 : c);
+    while (!n.empty() && n.back() == ' ') n.pop_back();
+    while (!n.empty() && n.front() == ' ') n.erase(n.begin());
+    if (n.empty() || n.size() > 14) return "GARAGE";
+    return n + (n.back() == 'S' ? "' GARAGE" : "'S GARAGE");
+}
+
+}  // namespace
+
+std::vector<Renderer3D::Env::Lamp> lot_lamps(const Scene&) {
+    std::vector<Renderer3D::Env::Lamp> out;
+    for (float z : kPoleZ) out.push_back({kPoleX - 70, kPoleTop - 12, z, 560});
+    for (float z : kFencePostZ) out.push_back({kLotX0 + 75, kPoleTop - 12, z, 560});
+    return out;
+}
+
+Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month) {
+    Builder b;
+    std::vector<Image> tex;
+    tex.push_back(brick_image());       // 0
+    tex.push_back(chainlink_image());   // 1
+    tex.push_back(door_image());        // 2
+    tex.push_back(sign_image(sign_text(mechanic)));  // 3
+    const auto slots = lot.car_slots();
+    tex.push_back(numbers_image(std::max(1, int(slots.size()))));  // 4
+    const float g = kGround;
+
+    // Garage building at the far end of the row: red brick, a roll-up door in line with the cars, an office
+    // window and door, a painted sign over the big door, flat roof with a cap.
+    {
+        const float x0 = kLotX0, x1 = kLotX1 + 65, z0 = kGarageZ0, z1 = kGarageZ1, top = g + kGarageH;
+        const float tile = 110;
+        const float dx0 = 526 - 175, dx1 = 526 + 175, dtop = g + 290;  // big door
+        b.begin("lot:garage:brick", 1, 1, 1, 0);
+        auto wallx = [&](float xa, float xb, float ya, float yb) {  // a piece of the front wall (faces -z)
+            b.quad({xb, ya, z0}, {xa, ya, z0}, {xa, yb, z0}, {xb, yb, z0}, xb / tile, yb / tile, xa / tile, ya / tile);
+        };
+        wallx(x0, x1, g - 70, g);  // down into the grass, which lies lower than the tarmac
+        wallx(x0, dx0, g, top);
+        wallx(dx1, x1, g, top);
+        wallx(dx0, dx1, dtop, top);
+        const float gb = g - 70;
+        b.quad({x1, gb, z0}, {x1, gb, z1}, {x1, top, z1}, {x1, top, z0}, 0, (top - gb) / tile, (z1 - z0) / tile, 0);  // sides
+        b.quad({x0, gb, z1}, {x0, gb, z0}, {x0, top, z0}, {x0, top, z1}, 0, (top - gb) / tile, (z1 - z0) / tile, 0);
+        b.begin("lot:garage:roof", 0.33f, 0.32f, 0.31f);
+        b.quad({x0, top, z0}, {x1, top, z0}, {x1, top, z1}, {x0, top, z1});
+        b.begin("lot:garage:cap", 0.62f, 0.60f, 0.57f);
+        b.box({x0 - 6, top, z0 - 6}, {x1 + 6, top + 10, z0 + 12});
+        b.box({x1 - 12, top, z0 - 6}, {x1 + 6, top + 10, z1});
+        b.box({x0 - 6, top, z0 - 6}, {x0 + 12, top + 10, z1});
+        b.begin("lot:garage:door", 0.86f, 0.86f, 0.84f, 2);
+        b.quad({dx1, g, z0 + 4}, {dx0, g, z0 + 4}, {dx0, dtop, z0 + 4}, {dx1, dtop, z0 + 4}, 0, 1, 1, 0);
+        b.begin("lot:garage:trim", 0.30f, 0.31f, 0.33f);
+        b.box({dx0 - 10, g, z0 - 3}, {dx0, dtop + 10, z0 + 4});
+        b.box({dx1, g, z0 - 3}, {dx1 + 10, dtop + 10, z0 + 4});
+        b.box({dx0 - 10, dtop, z0 - 3}, {dx1 + 10, dtop + 10, z0 + 4});
+        // office: a window and a door to the left of the big door (seen from the lot)
+        const float wx1 = -150, wx0 = -390, wy0 = g + 110, wy1 = g + 230;
+        b.box({wx0 - 8, wy0 - 10, z0 - 6}, {wx1 + 8, wy0, z0 + 2});  // sill
+        b.box({wx0 - 8, wy1, z0 - 3}, {wx1 + 8, wy1 + 8, z0 + 2});
+        b.box({wx0 - 8, wy0, z0 - 3}, {wx0, wy1, z0 + 2});
+        b.box({wx1, wy0, z0 - 3}, {wx1 + 8, wy1, z0 + 2});
+        b.box({(wx0 + wx1) / 2 - 3, wy0, z0 - 2}, {(wx0 + wx1) / 2 + 3, wy1, z0 + 2});
+        b.begin("lot:garage:glass", 0.20f, 0.25f, 0.30f);
+        b.shiny();
+        b.quad({wx1, wy0, z0 + 1}, {wx0, wy0, z0 + 1}, {wx0, wy1, z0 + 1}, {wx1, wy1, z0 + 1});
+        b.begin("lot:garage:officedoor", 0.24f, 0.36f, 0.30f);
+        b.box({-560, g, z0 - 2}, {-470, g + 205, z0 + 2});
+        b.begin("lot:garage:knob", 0.80f, 0.74f, 0.45f);
+        b.shiny();
+        b.box({-484, g + 95, z0 - 5}, {-478, g + 101, z0 - 2});
+        // the sign over the big door, on two brackets, and a lamp over the office door
+        b.begin("lot:garage:sign", 1, 1, 1, 3);
+        const float sx0 = 526 - 230, sx1 = 526 + 230, sy0 = dtop + 22, sy1 = sy0 + 86;
+        b.quad({sx1, sy0, z0 - 10}, {sx0, sy0, z0 - 10}, {sx0, sy1, z0 - 10}, {sx1, sy1, z0 - 10}, 0, 1, 1, 0);
+        b.begin("lot:garage:signframe", 0.25f, 0.25f, 0.27f);
+        b.box({sx0 - 4, sy0 - 4, z0 - 9}, {sx1 + 4, sy1 + 4, z0 - 1});
+        b.begin("lot:garage:doorlamp", 0.25f, 0.25f, 0.27f);
+        b.box({-525, g + 225, z0 - 18}, {-505, g + 232, z0});
+        b.begin("lot:garage:doorbulb", 1.3f, 1.2f, 0.95f);
+        b.box({-522, g + 219, z0 - 15}, {-508, g + 225, z0 - 4});
+    }
+
+    // Chain-link fence along the open side of the lot, up to the garage wall
+    {
+        const float x = kLotX0 + 2, h = 175, step = 300;
+        b.begin("lot:fence:mesh", 1, 1, 1, 1);
+        b.quad({x, g, kLotZ0}, {x, g, kGarageZ0}, {x, g + h, kGarageZ0}, {x, g + h, kLotZ0},
+               0, h / 22, (kGarageZ0 - kLotZ0) / 22, 0);
+        b.begin("lot:fence:posts", 0.56f, 0.57f, 0.58f);
+        b.shiny();
+        for (float z = kLotZ0; z <= kGarageZ0 + 1; z += step) b.cylinder({x, g, std::min(z, kGarageZ0 - 4)}, 3.2f, h + 6, 8);
+        b.box({x - 2, g + h - 2, kLotZ0}, {x + 2, g + h + 2, kGarageZ0});  // top rail
+        b.box({x - 1.5f, g + 8, kLotZ0}, {x + 1.5f, g + 11, kGarageZ0});   // bottom wire
+    }
+
+    // Lamps: heads on the four poles behind the brick wall, three new posts by the fence
+    {
+        b.begin("lot:lamps:metal", 0.36f, 0.37f, 0.39f);
+        for (float z : kPoleZ) {
+            b.box({kPoleX - 80, kPoleTop - 6, z - 2}, {kPoleX + 2, kPoleTop - 2, z + 2});  // arm over the lot
+            b.box({kPoleX - 100, kPoleTop - 14, z - 16}, {kPoleX - 55, kPoleTop - 2, z + 16});  // head
+        }
+        for (float z : kFencePostZ) {
+            const float x = kLotX0 + 14;
+            b.cylinder({x, g, z}, 4, kPoleTop - g, 10);
+            b.box({x - 2, kPoleTop - 6, z - 2}, {x + 80, kPoleTop - 2, z + 2});
+            b.box({x + 52, kPoleTop - 14, z - 16}, {x + 98, kPoleTop - 2, z + 16});
+        }
+        b.begin("lot:lamps:lens", 1.15f, 1.10f, 0.95f);
+        for (float z : kPoleZ) b.box({kPoleX - 97, kPoleTop - 16, z - 13}, {kPoleX - 58, kPoleTop - 14, z + 13});
+        for (float z : kFencePostZ) b.box({kLotX0 + 69, kPoleTop - 16, z - 13}, {kLotX0 + 109, kPoleTop - 14, z + 13});
+    }
+
+    // Attendant booth near the far end: white walls, windows all round, a flat roof that overhangs
+    {
+        const float x0 = kBoothX0, x1 = kBoothX1, z0 = kBoothZ0, z1 = kBoothZ1, wy = g + 100, top = g + kBoothH;
+        b.begin("lot:booth:walls", 0.86f, 0.85f, 0.80f);
+        b.box({x0, g, z0}, {x1, wy, z1});
+        b.box({x0, top - 30, z0}, {x1, top, z1});
+        for (float cx : {x0, x1 - 8})
+            for (float cz : {z0, z1 - 8}) b.box({cx, wy, cz}, {cx + 8, top - 30, cz + 8});
+        b.begin("lot:booth:glass", 0.22f, 0.27f, 0.32f);
+        b.shiny();
+        b.box({x0 + 2, wy, z0 + 2}, {x1 - 2, top - 30, z1 - 2});
+        b.begin("lot:booth:roof", 0.55f, 0.18f, 0.14f);
+        b.box({x0 - 16, top, z0 - 16}, {x1 + 16, top + 12, z1 + 16});
+        b.begin("lot:booth:stripe", 0.55f, 0.18f, 0.14f);
+        b.box({x0 - 0.5f, wy - 14, z0 - 0.5f}, {x1 + 0.5f, wy - 6, z1 + 0.5f});
+    }
+
+    // Painted slot numbers on the tarmac, at the lane end of each space, reading from the lane
+    {
+        b.begin("lot:numbers:paint", 1, 1, 1, 4);
+        const int n = int(slots.size());
+        for (int k = 0; k < n; ++k) {
+            const float cz = slots[size_t(k)]->center.z, x0 = 268, x1 = 330, y = g + 0.6f;
+            const float u0 = float(k) / float(n), u1 = float(k + 1) / float(n);
+            b.quad({x1, y, cz - 46}, {x1, y, cz + 46}, {x0, y, cz + 46}, {x0, y, cz - 46}, u0, 0, u1, 1);
+        }
+    }
+
+    // The field beyond the brick wall: a tiling grass picture in the colours of the scene's own grass, so it stays
+    // sharp close up (the original stretches one picture over the whole field)
+    for (const auto& p : lot.model.parts)
+        if (p.node == "yolo3" && p.texture >= 0 && p.texture < int(lot.model.textures.size())) {
+            const Image& src = lot.model.textures[size_t(p.texture)];
+            double green[3] = {0, 0, 0}, dry[3] = {0, 0, 0};
+            int ng = 0, nd = 0;
+            for (size_t i = 0; i + 3 < src.rgba.size(); i += 4) {
+                const int r = src.rgba[i], gg = src.rgba[i + 1], bb = src.rgba[i + 2];
+                double* acc = r > gg ? dry : green;
+                acc[0] += r, acc[1] += gg, acc[2] += bb;
+                ++(r > gg ? nd : ng);
+            }
+            for (int c = 0; c < 3; ++c) {
+                green[c] = ng ? green[c] / ng : (c == 1 ? 90 : 50);
+                dry[c] = nd ? dry[c] / nd : (c == 2 ? 70 : 150);
+            }
+            const int n = 256;
+            Image im = blank(n, n);
+            Noise patch(4, 901), mid(16, 902), fine(64, 903), blade(128, 904);
+            for (int y = 0; y < n; ++y)
+                for (int x = 0; x < n; ++x) {
+                    const float u = float(x) / n, v = float(y) / n;
+                    const float d = std::clamp((patch.at(u, v) * 0.6f + mid.at(u, v) * 0.4f - 0.52f) * 4.0f, 0.0f, 1.0f) * 0.8f;
+                    const float shade = 0.55f + mid.at(u, v) * 0.35f + fine.at(u, v) * 0.35f + (blade.at(u, v) - 0.5f) * 0.6f;
+                    uint8_t* px = &im.rgba[(size_t(y) * n + size_t(x)) * 4];
+                    for (int c = 0; c < 3; ++c)
+                        px[c] = uint8_t(std::clamp((green[c] + (dry[c] - green[c]) * d) * shade, 0.0, 255.0));
+                }
+            tex.push_back(std::move(im));
+            const int t = int(tex.size()) - 1;
+            b.begin("lot:field:grass", 1, 1, 1, t);
+            const float y = -67.0f, x0 = kLotX1 + 66, x1 = 6000, z0 = -6000, z1 = 6000, tile = 900;
+            b.quad({x0, y, z1}, {x1, y, z1}, {x1, y, z0}, {x0, y, z0}, x0 / tile, z1 / tile, x1 / tile, z0 / tile);
+            break;
+        }
+
+    // The season: leaves blown against the fence and wall in autumn, snow banked along them in winter
+    if (month == 10 || month == 11) {
+        Rng r{uint32_t(500 + month)};
+        const float cols[4][3] = {{0.62f, 0.30f, 0.10f}, {0.55f, 0.42f, 0.12f}, {0.45f, 0.20f, 0.08f}, {0.66f, 0.50f, 0.18f}};
+        for (int c = 0; c < 4; ++c) {
+            b.begin("lot:leaves:" + std::to_string(c), cols[c][0], cols[c][1], cols[c][2]);
+            for (int k = 0; k < 260; ++k) {
+                const bool fence = r.next() < 0.55f;  // against the fence, else the brick wall, a few out in the lot
+                const bool loose = r.next() < 0.18f;
+                float x = fence ? kLotX0 + 4 + std::pow(r.next(), 2.0f) * 160 : kLotX1 - 4 - std::pow(r.next(), 2.0f) * 140;
+                if (loose) x = kLotX0 + r.next() * (kLotX1 - kLotX0);
+                const float z = kLotZ0 + r.next() * (kGarageZ0 - kLotZ0), a = r.next() * 6.283f, sz = 5 + r.next() * 4;
+                const float y = g + 0.4f + r.next() * 0.3f;
+                const Vec3 u{std::cos(a) * sz, 0, std::sin(a) * sz}, v{-std::sin(a) * sz * 0.6f, 0, std::cos(a) * sz * 0.6f};
+                const Vec3 c0{x, y, z};
+                b.quad(c0 - u - v, c0 + u - v, c0 + u + v, c0 - u + v);
+            }
+        }
+    }
+    if (season_snow(month) > 0) {
+        Rng r{uint32_t(900 + month)};
+        b.begin("lot:snow:banks", 0.88f, 0.90f, 0.94f);
+        auto bank = [&](float x0, float x1, float za, float zb) {  // lumpy drifts along a line
+            for (float z = za; z < zb; z += 60 + r.next() * 40) {
+                const float h = 8 + r.next() * 14, w = 25 + r.next() * 35, len = 50 + r.next() * 50;
+                const float x = x0 + (x1 - x0) * r.next() * 0.3f;
+                b.box({std::min(x, x + (x1 - x0) * 0.2f) - w * 0.2f, g, z}, {std::max(x, x + (x1 - x0) * 0.2f) + w * 0.6f, g + h, z + len});
+            }
+        };
+        bank(kLotX0 + 2, kLotX0 + 60, kLotZ0, kGarageZ0 - 20);
+        bank(kLotX1 - 50, kLotX1 - 2, kLotZ0, kGarageZ0 - 20);
+        b.begin("lot:snow:roofs", 0.90f, 0.92f, 0.96f);  // snow on the garage roof and the booth
+        b.box({kLotX0 - 4, g + kGarageH + 0.5f, kGarageZ0 + 10}, {kLotX1 + 61, g + kGarageH + 9, kGarageZ1});
+        b.box({kBoothX0 - 14, g + kBoothH + 12, kBoothZ0 - 14}, {kBoothX1 + 14, g + kBoothH + 20, kBoothZ1 + 14});
+    }
+
+    Model m = b.finish("lotdress");
+    m.textures = std::move(tex);
+    return m;
+}
+
+void lot_dressing_hidden(const Model& dressing, Vec3 eye, std::vector<std::string>& out) {
+    out.clear();
+    auto hide_group = [&](const std::string& group) {
+        for (const auto& p : dressing.parts)
+            if (p.node.rfind("lot:" + group + ":", 0) == 0) out.push_back(p.node);
+    };
+    if (eye.z > kGarageZ0 - 20) hide_group("garage");
+    if (eye.x < kLotX0 + 20) hide_group("fence");
+    if (eye.x > kBoothX0 - 30 && eye.x < kBoothX1 + 30 && eye.z > kBoothZ0 - 30 && eye.z < kBoothZ1 + 30) hide_group("booth");
+}
+
+}  // namespace gh
+
+// ---------------------------------------------------------------------------------------------------------
+// Auction stage dressing
+
+namespace gh {
+namespace {
+
+using namespace outdoor;
+
+Image plank_image() {  // used when the stage's own texture isn't there
+    const int n = 128;
+    Image im = blank(n, n);
+    Noise grain(32, 61);
+    for (int j = 0; j < n; ++j)
+        for (int i = 0; i < n; ++i) {
+            float k = 0.85f + 0.15f * grain.at(i / float(n) * 4, j / float(n) * 0.5f);
+            if (j % 32 < 2) k *= 0.6f;
+            put(im, i, j, 0.78f * k, 0.66f * k, 0.48f * k);
+        }
+    return im;
+}
+
+Image banner_image(const std::string& text) {  // deep red cloth, cream letters, a cream hem top and bottom
+    const int w = 512, h = 96;
+    Image im = blank(w, h);
+    Noise weave(128, 71), fold(6, 73);
+    for (int j = 0; j < h; ++j)
+        for (int i = 0; i < w; ++i) {
+            float k = 0.9f + 0.06f * weave.at((i + 0.5f) / w, (j + 0.5f) / h) + 0.08f * (fold.at(i / float(w), 0.3f) - 0.5f);
+            bool hem = j < 7 || j >= h - 7;
+            if (hem) put(im, i, j, 0.88f * k, 0.82f * k, 0.66f * k);
+            else put(im, i, j, 0.52f * k, 0.10f * k, 0.08f * k);
+        }
+    int px = 10;
+    while (px > 3 && text_width(text, px) > w - 60) --px;
+    paint_text_soft(im, text, (w - text_width(text, px)) / 2, (h - 7 * px) / 2, px, 0.92f, 0.86f, 0.68f);
+    return im;
+}
+
+Image chalkboard(const std::string& top, const std::string& bottom, int top_px, int bottom_px) {
+    const int w = 128, h = 128;
+    Image im = blank(w, h);
+    Noise smudge(16, 83);
+    for (int j = 0; j < h; ++j)
+        for (int i = 0; i < w; ++i) {
+            float k = 0.9f + 0.2f * smudge.at(i / float(w), j / float(h));
+            bool frame = i < 8 || j < 8 || i >= w - 8 || j >= h - 8;
+            if (frame) put(im, i, j, 0.46f, 0.33f, 0.20f);
+            else put(im, i, j, 0.13f * k, 0.16f * k, 0.14f * k);
+        }
+    while (top_px > 2 && text_width(top, top_px) > w - 24) --top_px;
+    while (bottom_px > 2 && text_width(bottom, bottom_px) > w - 24) --bottom_px;
+    if (bottom.empty()) {
+        paint_text_soft(im, top, (w - text_width(top, top_px)) / 2, (h - 7 * top_px) / 2, top_px, 0.92f, 0.90f, 0.82f);
+        return im;
+    }
+    paint_text_soft(im, top, (w - text_width(top, top_px)) / 2, 20, top_px, 0.85f, 0.85f, 0.80f);
+    paint_text_soft(im, bottom, (w - text_width(bottom, bottom_px)) / 2, 68, bottom_px, 0.92f, 0.90f, 0.82f);
+    return im;
+}
+
+Image placard_image(int lot) {  // chalkboard on an easel: LOT and the number in chalk
+    std::string n = std::to_string(std::clamp(lot, 1, 999));
+    return chalkboard("LOT", n, 5, n.size() > 2 ? 5 : 7);
+}
+
+Image paddle_image(int number) {  // a bidder's paddle: cream card, black number, round, transparent corners
+    const int n = 64;
+    Image im = blank(n, n, 0);
+    for (int j = 0; j < n; ++j)
+        for (int i = 0; i < n; ++i) {
+            const float dx = (i + 0.5f) / n - 0.5f, dy = (j + 0.5f) / n - 0.5f, r = std::sqrt(dx * dx + dy * dy);
+            if (r > 0.49f) continue;
+            if (r > 0.44f) put(im, i, j, 0.55f, 0.10f, 0.08f);
+            else put(im, i, j, 0.92f, 0.88f, 0.76f);
+        }
+    const std::string t = std::to_string(number);
+    int px = 3;
+    while (px > 1 && text_width(t, px) > n - 16) --px;
+    paint_text(im, t, (n - text_width(t, px)) / 2, (n - 7 * px) / 2, px, 0.08f, 0.08f, 0.08f);
+    return im;
+}
+
+}  // namespace
+
+Model make_turntable(float radius, float height, const Image* plank) {
+    Builder b;
+    b.begin("stage:turntable:top", 1, 1, 1, 0);
+    const int segs = 48;
+    for (int i = 0; i < segs; ++i) {  // the top, planks running across it (uv in world units / 64)
+        float a0 = 6.2831853f * i / segs, a1 = 6.2831853f * (i + 1) / segs;
+        Vec3 c{0, height, 0}, p0{radius * std::cos(a0), height, radius * std::sin(a0)}, p1{radius * std::cos(a1), height, radius * std::sin(a1)};
+        b.vert(c, {0, 1, 0}, 0.5f, 0.5f);
+        b.vert(p1, {0, 1, 0}, 0.5f + p1.x / 128.0f, 0.5f + p1.z / 128.0f);
+        b.vert(p0, {0, 1, 0}, 0.5f + p0.x / 128.0f, 0.5f + p0.z / 128.0f);
+    }
+    b.begin("stage:turntable:rim", 0.30f, 0.22f, 0.15f);
+    for (int i = 0; i < segs; ++i) {
+        float a0 = 6.2831853f * i / segs, a1 = 6.2831853f * (i + 1) / segs;
+        Vec3 d0{std::cos(a0), 0, std::sin(a0)}, d1{std::cos(a1), 0, std::sin(a1)};
+        Vec3 b0 = d0 * radius, b1 = d1 * radius, t0 = b0 + Vec3{0, height, 0}, t1 = b1 + Vec3{0, height, 0};
+        b.vert(b0, d0, 0, 1); b.vert(b1, d1, 0, 1); b.vert(t1, d1, 0, 0);
+        b.vert(b0, d0, 0, 1); b.vert(t1, d1, 0, 0); b.vert(t0, d0, 0, 0);
+    }
+    b.begin("stage:turntable:ring", 0.70f, 0.62f, 0.38f);  // a brass strip round the top edge
+    b.shiny();
+    b.cylinder({0, height, 0}, radius, 0.8f, segs, radius - 3);
+    Model m = b.finish("turntable");
+    m.textures.push_back(plank && plank->width > 0 ? *plank : plank_image());
+    return m;
+}
+
+Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_number, const Image* plank,
+                          const std::string& banner) {
+    Builder b;
+    std::vector<Image> tex;
+    tex.push_back(plank && plank->width > 0 ? *plank : plank_image());  // 0
+    tex.push_back(banner_image(banner));                              // 1
+    tex.push_back(placard_image(lot_number));                           // 2
+    tex.push_back(chalkboard("GOING", "ONCE", 5, 5));                   // 3.. the calls, in kStageCalls order
+    tex.push_back(chalkboard("GOING", "TWICE", 5, 5));
+    tex.push_back(chalkboard("SOLD!", "", 7, 0));
+    tex.push_back(chalkboard("NO", "SALE", 5, 5));
+    const float y = centre.y, cx = centre.x, cz = centre.z;
+
+    // The stage goes on back behind the original's (same planks, same height), wide enough for any view
+    b.begin("stage:floor", 1, 1, 1, 0);
+    {
+        const float x0 = -1400, x1 = 1400, z0 = cz - radius - 900, z1 = -337.5f;  // the original floor starts at -337
+        b.quad({x0, y - 0.3f, z1}, {x1, y - 0.3f, z1}, {x1, y - 0.3f, z0}, {x0, y - 0.3f, z0}, x0 / 64, z1 / 64, x1 / 64, z0 / 64);
+        b.quad({-1400, y - 0.3f, -137}, {-499.5f, y - 0.3f, -137}, {-499.5f, y - 0.3f, -337.5f}, {-1400, y - 0.3f, -337.5f}, -1400 / 64.0f, -137 / 64.0f, -499.5f / 64, -337.5f / 64);
+        b.quad({501.5f, y - 0.3f, -137}, {1400, y - 0.3f, -137}, {1400, y - 0.3f, -337.5f}, {501.5f, y - 0.3f, -337.5f}, 501.5f / 64, -137 / 64.0f, 1400 / 64.0f, -337.5f / 64);
+    }
+
+    // Banner on two poles behind the car, a spotlight on each pole turned to the car
+    const float bz = cz - radius - 40, half = radius + 150, btop = y + std::max(car_height + 150, 230.0f), bh = 70;
+    b.begin("stage:poles", 0.28f, 0.28f, 0.30f);
+    for (float px : {cx - half - 8, cx + half + 8}) b.cylinder({px, y, bz}, 5, btop - y + 50, 10);
+    b.box({cx - half - 8, btop + 2, bz - 1.5f}, {cx + half + 8, btop + 5, bz + 1.5f});  // the rope it hangs from
+    b.begin("stage:banner", 1, 1, 1, 1);
+    b.quad({cx - half, btop - bh, bz}, {cx + half, btop - bh, bz}, {cx + half, btop, bz}, {cx - half, btop, bz}, 0, 1, 1, 0);
+    b.begin("stage:lamps", 0.20f, 0.20f, 0.22f);
+    for (float side : {-1.0f, 1.0f}) {
+        const float px = cx + side * (half + 8), ly = btop + 40;
+        b.box({px - 14, ly - 12, bz + 4}, {px + 14, ly + 12, bz + 34});        // can
+        b.box({px - 3, ly - 3, bz}, {px + 3, ly + 3, bz + 6});                 // bracket
+    }
+    b.begin("stage:lamplens", 1.3f, 1.25f, 1.05f);
+    for (float side : {-1.0f, 1.0f}) {
+        const float px = cx + side * (half + 8), ly = btop + 40;
+        b.box({px - 11, ly - 9, bz + 34}, {px + 11, ly + 9, bz + 35});
+    }
+
+    // Auctioneer's podium and gavel, stage left, a little in front of the car
+    {
+        const float px = cx - radius - 80, pz = cz - radius * 0.15f, w = 26, d = 20, h = 104;
+        b.begin("stage:podium", 0.42f, 0.27f, 0.16f);
+        b.box({px - w, y, pz - d}, {px + w, y + h - 12, pz + d});
+        b.box({px - w - 4, y, pz - d - 4}, {px + w + 4, y + 6, pz + d + 4});  // plinth
+        // the slanted top, high at the back
+        b.quad({px - w - 3, y + h - 12, pz + d + 3}, {px + w + 3, y + h - 12, pz + d + 3}, {px + w + 3, y + h, pz - d - 3}, {px - w - 3, y + h, pz - d - 3});
+        b.begin("stage:podiumfront", 0.55f, 0.36f, 0.20f);
+        b.box({px - w + 6, y + 18, pz + d}, {px + w - 6, y + h - 22, pz + d + 1.5f});  // inset panel
+        b.begin("stage:gavel", 0.30f, 0.18f, 0.10f);
+        b.shiny();
+        b.box({px - 4, y + h - 2, pz - 9}, {px + 18, y + h + 2, pz - 5});            // handle
+        b.box({px - 12, y + h - 4, pz - 13}, {px - 2, y + h + 6, pz - 1});           // head
+    }
+
+    // LOT placard on an easel, stage right
+    {
+        const float px = cx + radius + 80, pz = cz + radius * 0.3f, w = 34, h0 = y + 60, h1 = h0 + 68;
+        b.begin("stage:easel", 0.46f, 0.33f, 0.20f);
+        b.box({px - w + 2, y, pz + 2}, {px - w + 6, h1 + 8, pz + 6});
+        b.box({px + w - 6, y, pz + 2}, {px + w - 2, h1 + 8, pz + 6});
+        b.box({px - 2, y, pz - 26}, {px + 2, h1, pz - 22});
+        b.box({px - w, h0 - 6, pz + 4}, {px + w, h0, pz + 10});  // ledge
+        b.begin("stage:placard", 1, 1, 1, 2);
+        b.quad({px - w, h0, pz + 8}, {px + w, h0, pz + 8}, {px + w, h1, pz + 8}, {px - w, h1, pz + 8}, 0, 1, 1, 0);
+        // the auctioneer's calls chalked on a board hung over it (drawn one at a time, see stage_call_node)
+        for (int k = 0; k < 4; ++k) {
+            b.begin(std::string("stage:call:") + kStageCalls[k], 1, 1, 1, 3 + k);
+            b.quad({px - w, h0, pz + 9}, {px + w, h0, pz + 9}, {px + w, h1, pz + 9}, {px - w, h1, pz + 9}, 0, 1, 1, 0);
+        }
+    }
+
+    Model m = b.finish("stage");
+    m.textures = std::move(tex);
+    return m;
+}
+
+std::vector<std::string> stage_hidden_calls(int call) {
+    std::vector<std::string> out;
+    for (int k = 0; k < 4; ++k)
+        if (k + 1 != call) out.push_back(std::string("stage:call:") + kStageCalls[k]);
+    return out;
+}
+
+Model make_bidders(const std::vector<BidderSpot>& spots, int bidders, uint32_t seed) {
+    Builder b;
+    std::vector<Image> tex;
+    Rng r{seed * 2654435761u + 17};
+    const float shirts[][3] = {{0.22f, 0.30f, 0.45f}, {0.50f, 0.16f, 0.13f}, {0.55f, 0.48f, 0.32f}, {0.30f, 0.34f, 0.20f},
+                               {0.40f, 0.40f, 0.42f}, {0.36f, 0.24f, 0.16f}, {0.18f, 0.18f, 0.20f}, {0.62f, 0.60f, 0.55f}};
+    const float hairs[][3] = {{0.20f, 0.13f, 0.08f}, {0.08f, 0.07f, 0.06f}, {0.55f, 0.53f, 0.50f}, {0.62f, 0.50f, 0.28f},
+                              {0.75f, 0.56f, 0.44f}};  // the last is a bald head
+    const float caps[][3] = {{0.55f, 0.12f, 0.10f}, {0.15f, 0.22f, 0.40f}, {0.85f, 0.82f, 0.75f}, {0.25f, 0.32f, 0.18f}};
+    const int shirt0 = int(r.next() * 8);
+    for (size_t k = 0; k < spots.size(); ++k) {
+        const BidderSpot& sp = spots[k];
+        const float s = sp.scale, cy = std::cos(sp.yaw), sy = std::sin(sp.yaw);
+        // local: x to the figure's right, y up, -z the way it faces
+        auto P = [&](float px, float py, float pz) {
+            const float lx = px * s, lz = pz * s;
+            return Vec3{sp.base.x + lx * cy - lz * sy, sp.base.y + py * s, sp.base.z + lx * sy + lz * cy};
+        };
+        auto box = [&](float x0, float y0, float z0, float x1, float y1, float z1) {
+            Vec3 q[8] = {P(x0, y0, z0), P(x1, y0, z0), P(x1, y1, z0), P(x0, y1, z0),
+                         P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)};
+            b.quad(q[0], q[1], q[2], q[3]); b.quad(q[5], q[4], q[7], q[6]);
+            b.quad(q[4], q[0], q[3], q[7]); b.quad(q[1], q[5], q[6], q[2]);
+            b.quad(q[3], q[2], q[6], q[7]); b.quad(q[4], q[5], q[1], q[0]);
+        };
+        auto ball = [&](float px, float py, float pz, float rx, float ry, float rz) {  // a low-poly ellipsoid
+            const int segs = 10, rings = 6;
+            auto at = [&](int i, int j) {
+                const float a = 6.2831853f * float(i) / segs, e = 3.1415927f * (float(j) / rings - 0.5f);
+                return P(px + rx * std::cos(e) * std::cos(a), py + ry * std::sin(e), pz + rz * std::cos(e) * std::sin(a));
+            };
+            for (int j = 0; j < rings; ++j)
+                for (int i = 0; i < segs; ++i) {
+                    const Vec3 a = at(i, j), bb = at(i + 1, j), c = at(i + 1, j + 1), d = at(i, j + 1);
+                    const Vec3 mid = (a + c) * 0.5f, ctr = P(px, py, pz);
+                    const Vec3 n = normalize(mid - ctr);
+                    b.vert(a, n, 0, 0); b.vert(c, n, 1, 1); b.vert(bb, n, 1, 0);
+                    b.vert(a, n, 0, 0); b.vert(d, n, 0, 1); b.vert(c, n, 1, 1);
+                }
+        };
+        const std::string id = "bidder:" + std::to_string(k + 1);
+        b.begin(id + ":chair", 0.24f, 0.24f, 0.26f);  // folding chair
+        box(-19, 40, -18, 19, 44, 18);
+        box(-19, 44, 16, 19, 82, 19);
+        for (float lx : {-17.0f, 15.0f})
+            for (float lz : {-16.0f, 14.0f}) box(lx, 0, lz, lx + 2, 40, lz + 2);
+        const float* sh = shirts[(shirt0 + int(k) * 3) % 8];
+        b.begin(id + ":body", sh[0], sh[1], sh[2]);
+        box(-15, 44, -9, 15, 90, 7);
+        ball(0, 92, -1, 19, 9, 8.5f);   // rounded shoulders
+        ball(-17, 78, -5, 4.5f, 18, 5); // left arm, hand in the lap
+        const float* hc = hairs[int(r.next() * 5)];
+        b.begin(id + ":neck", 0.75f, 0.56f, 0.44f);
+        b.cylinder(P(0, 97, 0), 4.5f * s, 9 * s, 8);
+        ball(-8.5f, 112, 0, 1.6f, 3, 2.2f);  // ears
+        ball(8.5f, 112, 0, 1.6f, 3, 2.2f);
+        b.begin(id + ":head", hc[0], hc[1], hc[2]);
+        ball(0, 113, 0.5f, 8.5f, 10.5f, 9.5f);
+        if (r.next() < 0.35f) {  // a cap, peak to the front
+            const float* cc = caps[int(r.next() * 4)];
+            b.begin(id + ":cap", cc[0], cc[1], cc[2]);
+            ball(0, 117, 0.5f, 9.2f, 7.5f, 10);
+            box(-7, 116, -18, 7, 117.5f, -8);
+        }
+        if (int(k) >= bidders) continue;  // only came to watch
+        b.begin(id + ":down", sh[0], sh[1], sh[2]);  // right arm in the lap, or up with the paddle
+        ball(17, 78, -5, 4.5f, 18, 5);
+        b.begin(id + ":up", sh[0], sh[1], sh[2]);
+        ball(19, 120, -1.5f, 4.5f, 27, 4.5f);
+        b.begin(id + ":up:handle", 0.42f, 0.28f, 0.16f);
+        box(18, 146, -3, 21, 162, 0);
+        tex.push_back(paddle_image(100 + int(r.next() * 899)));
+        b.begin(id + ":up:paddle", 1, 1, 1, int(tex.size()) - 1);
+        b.quad(P(9, 160, -1), P(30, 160, -1), P(30, 181, -1), P(9, 181, -1), 1, 1, 0, 0);  // the side the camera sees
+        b.quad(P(30, 160, -2), P(9, 160, -2), P(9, 181, -2), P(30, 181, -2), 1, 1, 0, 0);
+    }
+    Model m = b.finish("bidders");
+    m.textures = std::move(tex);
+    return m;
+}
+
+std::vector<std::string> bidders_hidden(int bidders, const std::vector<bool>& raised) {
+    std::vector<std::string> out;
+    for (int k = 0; k < bidders; ++k) {
+        const std::string id = "bidder:" + std::to_string(k + 1);
+        const bool up = size_t(k) < raised.size() && raised[size_t(k)];
+        if (up) out.push_back(id + ":down");
+        else for (const char* n : {":up", ":up:handle", ":up:paddle"}) out.push_back(id + n);
+    }
+    return out;
+}
+
+}  // namespace gh
+
+// ---------------------------------------------------------------------------------------------------------
+// Cinder blocks under a car with wheels off
+
+namespace gh {
+namespace {
+
+bool wheel_node(const std::string& node) {
+    std::string n;
+    for (char c : node) n += char(c >= 'A' && c <= 'Z' ? c + 32 : c);
+    return !n.empty() && n[0] == '^' && (n.find("wheel") != std::string::npos || n.find("whl") != std::string::npos ||
+                                         n.find("tire") != std::string::npos || n.find("tyre") != std::string::npos);
+}
+
+Image block_face_image() {  // grey cast concrete, two hollow cores showing on the end
+    const int n = 64;
+    Image im = outdoor::blank(n, n);
+    outdoor::Noise fine(32, 101);
+    for (int j = 0; j < n; ++j)
+        for (int i = 0; i < n; ++i) {
+            float g = 0.58f + 0.10f * fine.at((i + 0.5f) / n, (j + 0.5f) / n);
+            if (i < 2 || j < 2 || i >= n - 2 || j >= n - 2) g *= 0.8f;
+            outdoor::put(im, i, j, g, g * 0.99f, g * 0.96f);
+        }
+    return im;
+}
+
+}  // namespace
+
+Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidden) {
+    struct Spot { Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f}; };
+    auto bounds = [&](const DrawPart& p) {
+        Spot s;
+        for (uint32_t i = p.first; i < p.first + p.count && i < car.vertices.size(); ++i) {
+            const float* v = car.vertices[i].pos;
+            s.lo = {std::min(s.lo.x, v[0]), std::min(s.lo.y, v[1]), std::min(s.lo.z, v[2])};
+            s.hi = {std::max(s.hi.x, v[0]), std::max(s.hi.y, v[1]), std::max(s.hi.z, v[2])};
+        }
+        return s;
+    };
+    std::vector<Spot> off, on;
+    for (const auto& p : car.parts) {
+        if (p.open_state || p.photo_model || !wheel_node(p.node)) continue;
+        const bool gone = std::find(hidden.begin(), hidden.end(), p.node) != hidden.end();
+        Spot s = bounds(p);
+        if (s.lo.x > s.hi.x) continue;
+        auto& list = gone ? off : on;
+        Vec3 c = (s.lo + s.hi) * 0.5f;
+        bool merged = false;
+        for (auto& o : list) {  // tyre, rim and hub of one wheel are separate parts: one spot for them
+            Vec3 oc = (o.lo + o.hi) * 0.5f;
+            if (std::fabs(oc.x - c.x) < 40 && std::fabs(oc.z - c.z) < 40) {
+                o.lo = {std::min(o.lo.x, s.lo.x), std::min(o.lo.y, s.lo.y), std::min(o.lo.z, s.lo.z)};
+                o.hi = {std::max(o.hi.x, s.hi.x), std::max(o.hi.y, s.hi.y), std::max(o.hi.z, s.hi.z)};
+                merged = true;
+                break;
+            }
+        }
+        if (!merged) list.push_back(s);
+    }
+    outdoor::Builder b;
+    b.begin("blocks:concrete", 1, 1, 1, 0);
+    const float ground = car.min.y;
+    for (const auto& s : off) {
+        Vec3 c = (s.lo + s.hi) * 0.5f;
+        bool covered = false;  // another wheel (an upgrade) stands where this one was
+        for (const auto& o : on) {
+            Vec3 oc = (o.lo + o.hi) * 0.5f;
+            if (std::fabs(oc.x - c.x) < 40 && std::fabs(oc.z - c.z) < 40) covered = true;
+        }
+        if (covered) continue;
+        const float radius = (s.hi.y - s.lo.y) * 0.5f;
+        const float top = c.y - radius * 0.3f;  // up to the hub, where the axle rests
+        const float bl = 26, bw = 12.4f, bh = 12.5f;   // a block: 16 x 8 x 8 inches at the cars' 64 units per metre
+        int k = 0;
+        for (float y = ground; y < top - 1; y += bh, ++k) {
+            const float h = std::min(bh, top - y);
+            const bool across = k % 2 == 1;  // two blocks a layer, each layer crosswise like a real jack-up
+            for (float side : {-0.5f, 0.5f}) {
+                const float ox = across ? side * (bw + 0.6f) : 0, oz = across ? 0 : side * (bw + 0.6f);
+                const float hx = across ? bw : bl, hz = across ? bl : bw;
+                b.box({c.x + ox - hx * 0.5f, y, c.z + oz - hz * 0.5f}, {c.x + ox + hx * 0.5f, y + h - 0.4f, c.z + oz + hz * 0.5f});
+            }
+        }
+    }
+    Model m = b.finish("blocks");
+    if (!m.vertices.empty()) m.textures.push_back(block_face_image());
+    return m;
+}
+
+}  // namespace gh
+
+// ---------------------------------------------------------------------------------------------------------
+// Time of day
+
+namespace gh {
+
+namespace {
+struct Key { float hour; OutdoorLight l; };
+OutdoorLight mix(const OutdoorLight& a, const OutdoorLight& b, float t) {
+    OutdoorLight o;
+    for (int k = 0; k < 3; ++k) { o.sun[k] = a.sun[k] + (b.sun[k] - a.sun[k]) * t; o.sky[k] = a.sky[k] + (b.sky[k] - a.sky[k]) * t; }
+    o.lamps = a.lamps + (b.lamps - a.lamps) * t;
+    o.stars = a.stars + (b.stars - a.stars) * t;
+    return o;
+}
+}  // namespace
+
+OutdoorLight outdoor_light(float hour) {
+    const OutdoorLight night{{0.34f, 0.38f, 0.56f}, {0.20f, 0.24f, 0.40f}, 1.0f, 1.0f};
+    const OutdoorLight dawn{{0.85f, 0.72f, 0.70f}, {0.80f, 0.66f, 0.66f}, 0.3f, 0.1f};
+    const OutdoorLight morning{{1.04f, 0.97f, 0.86f}, {1.02f, 0.94f, 0.84f}, 0, 0};
+    const OutdoorLight day{{1, 1, 1}, {1, 1, 1}, 0, 0};
+    const OutdoorLight sunset{{1.12f, 0.80f, 0.58f}, {1.10f, 0.72f, 0.52f}, 0.2f, 0};
+    const OutdoorLight dusk{{0.62f, 0.52f, 0.66f}, {0.55f, 0.42f, 0.58f}, 0.8f, 0.4f};
+    static const Key keys[] = {{0, night}, {5.0f, night}, {6.2f, dawn}, {7.5f, morning}, {10, day}, {16.5f, day},
+                               {18.3f, sunset}, {19.6f, dusk}, {21, night}, {24, night}};
+    hour = std::fmod(std::fmod(hour, 24.0f) + 24.0f, 24.0f);
+    for (size_t i = 0; i + 1 < sizeof keys / sizeof keys[0]; ++i)
+        if (hour >= keys[i].hour && hour <= keys[i + 1].hour) {
+            float t = (hour - keys[i].hour) / std::max(0.001f, keys[i + 1].hour - keys[i].hour);
+            t = t * t * (3 - 2 * t);
+            return mix(keys[i].l, keys[i + 1].l, t);
+        }
+    return day;
+}
+
+float season_snow(int month) {
+    switch (month) {
+        case 12: return 0.5f;
+        case 1: return 0.65f;
+        case 2: return 0.45f;
+        default: return 0;
+    }
+}
+
+Image tint_sky(const Image& clouds, const OutdoorLight& light) {
+    Image out = clouds;
+    outdoor::Rng r{4242};
+    const int w = out.width, h = out.height;
+    for (int j = 0; j < h; ++j)
+        for (int i = 0; i < w; ++i) {
+            uint8_t* p = &out.rgba[(size_t(j) * size_t(w) + size_t(i)) * 4];
+            float c[3] = {p[0] / 255.0f, p[1] / 255.0f, p[2] / 255.0f};
+            // the sunset glow is strongest near the horizon (the bottom of the picture)
+            const float low = float(j) / float(std::max(1, h - 1));
+            for (int k = 0; k < 3; ++k) {
+                float m = light.sky[k] + (light.sky[k] - 1.0f) * 0.35f * (low - 0.5f) * 2.0f;
+                p[k] = uint8_t(std::clamp(c[k] * m, 0.0f, 1.0f) * 255.0f + 0.5f);
+            }
+        }
+    if (light.stars > 0.05f) {  // stars in the clear patches of the upper sky
+        const int count = int(float(w) * float(h) / 900.0f * light.stars);
+        for (int s = 0; s < count; ++s) {
+            const int x = int(r.next() * float(w)), y = int(std::pow(r.next(), 1.6f) * float(h) * 0.7f);
+            uint8_t* p = &out.rgba[(size_t(y) * size_t(w) + size_t(x)) * 4];
+            const float lum = (p[0] + p[1] + p[2]) / 765.0f;
+            if (lum > 0.32f) continue;  // a cloud is in front of it
+            const float b = (0.55f + 0.45f * r.next()) * light.stars;
+            const int big = r.next() < 0.15f && x + 1 < w && y + 1 < h ? 2 : 1;
+            for (int yy = 0; yy < big; ++yy)
+                for (int xx = 0; xx < big; ++xx) {
+                    uint8_t* q = &out.rgba[(size_t(y + yy) * size_t(w) + size_t(x + xx)) * 4];
+                    for (int k = 0; k < 3; ++k) q[k] = uint8_t(std::max(float(q[k]), 255.0f * b * (k == 2 ? 1.0f : 0.94f)));
+                }
+        }
+    }
+    return out;
+}
+
+}  // namespace gh
+
+namespace gh {
+
+namespace {
+Image sale_card_image(bool sold) {  // white card, red border, hand-painted letters
+    const int w = 128, h = 64;
+    Image im = outdoor::blank(w, h);
+    for (int j = 0; j < h; ++j)
+        for (int i = 0; i < w; ++i) {
+            const bool edge = i < 5 || j < 5 || i >= w - 5 || j >= h - 5;
+            if (edge) outdoor::put(im, i, j, 0.70f, 0.10f, 0.08f);
+            else outdoor::put(im, i, j, 0.94f, 0.92f, 0.86f);
+        }
+    if (sold) {
+        outdoor::paint_text_soft(im, "SOLD", (w - outdoor::text_width("SOLD", 5)) / 2, (h - 35) / 2, 5, 0.70f, 0.10f, 0.08f);
+    } else {
+        outdoor::paint_text_soft(im, "FOR", (w - outdoor::text_width("FOR", 3)) / 2, 10, 3, 0.70f, 0.10f, 0.08f);
+        outdoor::paint_text_soft(im, "SALE", (w - outdoor::text_width("SALE", 4)) / 2, 33, 4, 0.70f, 0.10f, 0.08f);
+    }
+    return im;
+}
+}  // namespace
+
+Model make_sale_sign(const Model& car, bool sold) {
+    outdoor::Builder b;
+    // an A-frame board standing off the front corner of the car, its faces along the car's length
+    const bool along_z = car.max.z - car.min.z >= car.max.x - car.min.x;
+    const float g = car.min.y, w = 26, h = 40, lean = 7;
+    auto P = [&](float side, float y, float off) {  // side: across the car, off: along it, beyond the end
+        return along_z ? Vec3{car.max.x - (car.max.x - car.min.x) * 0.25f + side, g + y, car.max.z + 30 + off}
+                       : Vec3{car.max.x + 30 + off, g + y, car.max.z - (car.max.z - car.min.z) * 0.25f + side};
+    };
+    b.begin("sign:legs", 0.30f, 0.22f, 0.15f);
+    for (float side : {-w, w - 2}) {
+        b.quad(P(side, 0, lean), P(side + 2, 0, lean), P(side + 2, h, 0.5f), P(side, h, 0.5f));
+        b.quad(P(side + 2, 0, -lean), P(side, 0, -lean), P(side, h, -0.5f), P(side + 2, h, -0.5f));
+    }
+    b.begin("sign:card", 1, 1, 1, 0);
+    // the two boards, each facing outward (u runs left to right as seen from its side)
+    b.quad(P(-w + 2, 4, lean - 0.6f), P(w - 2, 4, lean - 0.6f), P(w - 2, h - 2, 1.0f), P(-w + 2, h - 2, 1.0f), along_z ? 0 : 1, 1, along_z ? 1 : 0, 0);
+    b.quad(P(w - 2, 4, -lean + 0.6f), P(-w + 2, 4, -lean + 0.6f), P(-w + 2, h - 2, -1.0f), P(w - 2, h - 2, -1.0f), along_z ? 0 : 1, 1, along_z ? 1 : 0, 0);
+    Model m = b.finish("salesign");
+    m.textures.push_back(sale_card_image(sold));
+    return m;
+}
+
+}  // namespace gh

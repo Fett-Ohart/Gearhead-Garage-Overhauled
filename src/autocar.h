@@ -26,6 +26,8 @@ float repair_cost(const PartDef& d, int condition, float wiggle);  // half of wh
 float junk_value(const PartDef& d, int condition, float wiggle);   // what the junkyard pays
 class Auto;
 float car_value(const Auto& car);  // what its fitted parts are worth together (the auction's guide)
+int missing_stock_parts(const Auto& car);  // stock parts not on the car (nothing standing in for them)
+int condition_percent(const Auto& car);    // what its parts are worth against a perfect stock car, 0..100
 inline uint32_t all_bolts(const PartDef& d) {
     size_t n = d.bolts.size() < 32 ? d.bolts.size() : 32;
     return n == 32 ? 0xffffffffu : (1u << n) - 1u;
@@ -74,9 +76,9 @@ public:
 
     // Mesh nodes of parts that are not fitted (to hide when drawing).
     std::vector<std::string> hidden_nodes() const;
+    bool stood_in(int id) const;  // a fitted part lists id in its stands_for
 
 private:
-    bool stood_in(int id) const;  // a fitted part lists id in its stands_for
     bool add_random(int id, float cond, float spread, int max_parts, bool allow_custom, const Random& rnd);  // 0x44345a
     const CarDef* def_;
     std::vector<FittedPart> fitted_;

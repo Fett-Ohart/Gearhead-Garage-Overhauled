@@ -9,6 +9,9 @@
 
 namespace gh {
 
+VehicleKind vehicle_kind_from(const std::string& s) { return s == "bike" ? VehicleKind::bike : VehicleKind::car; }
+const char* vehicle_kind_name(VehicleKind k) { return k == VehicleKind::bike ? "bike" : "car"; }
+
 const PartDef* CarDef::part(int id) const {
     for (const auto& p : parts)
         if (p.id == id) return &p;
@@ -87,6 +90,8 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
     out.name = j->value("name", folder);
     out.id = j->value("id", -1);
     out.min_skill = j->value("min_skill", 0);
+    if (j->contains("kind") && (*j)["kind"].is_string()) out.kind = vehicle_kind_from((*j)["kind"].get<std::string>());
+    out.upright = j->value("upright", false);
     if (j->contains("engine") && (*j)["engine"].is_string()) out.engine = (*j)["engine"].get<std::string>();
     for (const auto& p : (*j)["parts"]) {
         if (!p.is_object() || !p.contains("record") || !p["record"].is_array()) continue;
@@ -143,9 +148,18 @@ std::vector<CarInfo> list_cars(const AssetPack& pack) {
         c.name = e.value("name", c.folder);
         c.id = e.value("id", -1);
         c.min_skill = e.value("min_skill", 0);
+        if (e.contains("kind") && e["kind"].is_string()) c.kind = vehicle_kind_from(e["kind"].get<std::string>());
         if (!c.folder.empty()) out.push_back(std::move(c));
     }
     return out;
+}
+
+const CarInfo* pick_vehicle(const std::vector<const CarInfo*>& pool, float kind_roll, float roll) {
+    std::vector<const CarInfo*> bikes, cars;
+    for (const CarInfo* c : pool) (c->kind == VehicleKind::bike ? bikes : cars).push_back(c);
+    const auto& from = bikes.empty() ? cars : cars.empty() ? bikes : kind_roll < kBikeShare ? bikes : cars;
+    if (from.empty()) return nullptr;
+    return from[std::min(from.size() - 1, size_t(std::max(0.0f, roll) * float(from.size())))];
 }
 
 const CarInfo* find_car(const std::vector<CarInfo>& cars, int id) {

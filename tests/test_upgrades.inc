@@ -353,7 +353,16 @@ TEST(story_kit_jobs) {
     std::vector<gh::Job> story, without;
     std::string err;
     CHECK(gh::parse_story(doc, pack, cars, story, err, &kits));
-    CHECK(gh::parse_story(doc, pack, cars, without, err));          // the plain pack has no kits: those jobs left out
+    // no kits: those jobs left out (an empty kits pack, as the default pack may ship parts/ like build_assets makes it)
+    gh::AssetPack no_kits;
+    {
+        const auto none = std::filesystem::temp_directory_path() / "gh_no_kits";
+        std::error_code ec;
+        std::filesystem::create_directories(none, ec);
+        std::ofstream(none / "MANIFEST.txt") << std::string(64, '0') << "  none\n";
+        CHECK(no_kits.open(gh::u8str(none)));
+    }
+    CHECK(gh::parse_story(doc, pack, cars, without, err, &no_kits));
     int placed = 0;
     for (const auto& j : story) {
         if (j.after < 0) continue;

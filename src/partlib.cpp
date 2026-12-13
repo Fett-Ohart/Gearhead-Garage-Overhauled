@@ -356,8 +356,7 @@ bool load_mounts(const AssetPack& pack, const AssetPack* custom, const std::stri
         if (auto r = pack.load_json("parts/library/spots.json")) recipe = *r;
         out = guess_mounts(model, def, recipe);
         out.car = car;
-        if (auto cj = p->load_json("cars/" + car + "/car.json"); cj && cj->is_object() && cj->contains("kind") && (*cj)["kind"].is_string())
-            out.kind = (*cj)["kind"].get<std::string>();
+        out.kind = vehicle_kind_name(def.kind);  // car.json "kind", read by load_cardef
         return !out.spots.empty();
     }
     return false;
@@ -488,7 +487,8 @@ bool fits_kind(Fits f, const std::string& kind) {
 
 FitResult fit_part(const LibPart& lp, const Model& mesh, const CarDef& def_in, const VehicleMounts& mounts) {
     FitResult r;
-    const std::string kind = mounts.kind.empty() ? "car" : mounts.kind;
+    // the car's own kind (car.json "kind", CarDef.kind) wins; mounts.json's "kind" only says it for a def without one
+    const std::string kind = def_in.kind == VehicleKind::bike ? "bike" : mounts.kind.empty() ? "car" : mounts.kind;
     if (!fits_kind(lp.fits, kind)) {
         r.why = lp.fits == Fits::bike ? "a bike part, this is a car" : "a car part, this is a bike";
         return r;

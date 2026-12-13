@@ -396,7 +396,8 @@ TEST(decal_extra_pack) {
         for (const auto& d : all) found |= d.unlock == j.reward_unlock;
         CHECK(found);
     }
-    CHECK(unlocks == 4 && special_unlocks == 5);
+    const bool ch3 = p.exists("story/chapter3.json");  // Chapter 3 adds 4 story and 5 bike special unlocks
+    CHECK(unlocks == (ch3 ? 8 : 4) && special_unlocks == (ch3 ? 10 : 5));
     gh::Mechanic m; m.name = "U"; m.unlocks = {"decal:pit_crew"};
     auto back = gh::Mechanic::from_json(m.to_json());
     CHECK(back && back->unlocks.size() == 1 && back->unlocks[0] == "decal:pit_crew");
@@ -446,7 +447,7 @@ TEST(special_customers) {
     CHECK(gh::load_story(p, cars, story, err));
     int specials = 0;
     for (const auto& j : story) specials += j.special;
-    CHECK(specials == 5);
+    CHECK(specials == (p.exists("story/chapter3.json") ? 10 : 5));  // 5 car and 5 bike special customers
     gh::Mechanic m;
     m.skill = 1;
     CHECK(!gh::special_due(m, 0.0f));  // not before Handy
@@ -459,7 +460,7 @@ TEST(special_customers) {
     CHECK(gh::story_next(story, m, cars, true, true) == nullptr);
     // each one only once, then a 10 random job gap
     std::set<int> seen;
-    for (int k = 0; k < 5; ++k) {
+    for (int k = 0; k < specials; ++k) {
         const gh::Job* s = gh::pick_special(story, m, cars, 0.99f);
         CHECK(s && s->special && !seen.count(s->id));
         if (!s) break;

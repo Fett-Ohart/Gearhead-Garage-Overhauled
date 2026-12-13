@@ -59,9 +59,12 @@ TEST(engine_sound_picks) {
     std::set<std::string> vw;  // the VW's own crank joins the generic ones
     for (unsigned r = 0; r < 12; ++r) vw.insert(gh::engine_start_sound(p, "flat4_vw", EngineStart::false_start, 3, r));
     CHECK(vw.count("sound/engine/flat4_vw_false_a.wav") == 1 && vw.size() == 6);
-    // Every car engine type has starts (bike types come from the motorcycle work).
-    for (const auto& t : gh::engine_types())
-        if (t != "vtwin" && t != "inline4" && t != "twostroke") CHECK(!gh::sound_takes(p, "engine", t + "_start").empty());
+    // Every engine type has starts, the bike ones too (placeholder bike takes until Fett picks).
+    for (const auto& t : gh::engine_types()) CHECK(!gh::sound_takes(p, "engine", t + "_start").empty());
+    CHECK(gh::sound_takes(p, "engine", "vtwin_start").size() == 4 && gh::sound_takes(p, "engine", "ptwin_start").size() == 2);
+    std::set<std::string> vt;  // a V-twin's own no-start joins the generic ones
+    for (unsigned r = 0; r < 12; ++r) vt.insert(gh::engine_start_sound(p, "vtwin", EngineStart::false_start, 3, r));
+    CHECK(vt.count("sound/engine/vtwin_false_a.wav") == 1);
     // Worn: the average condition of the engine parts.
     gh::CarDef def;
     std::string err;

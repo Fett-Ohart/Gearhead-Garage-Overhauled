@@ -23,7 +23,7 @@ namespace gh {
 class Draw2D;
 struct Fonts;
 
-enum class Shape { box, round, wheel, wedge, ball, outline, shell, mesh };
+enum class Shape { box, round, wheel, wedge, ball, outline, shell, mesh, tube };
 const char* shape_name(Shape s);
 
 struct MPiece {
@@ -60,7 +60,16 @@ struct MPiece {
     bool spare = false;                  // an alternative copy (open hood, opened door, photo model): shown when chosen
     int detail = 0;                      // 0-3: each step splits every triangle in 4, bent to the smooth surface
     std::vector<std::string> only;       // the trims this piece is in (empty: all of them)
+    // Tubes (bike frames, pipes, bars): a round pipe through these points (piece's own space, around its centre,
+    // full size), `thick` across. Smooth rounds the bends. size is the points' box plus the thickness.
+    std::vector<std::array<float, 3>> path;
+    float thick = 4;
+    int spokes = 0;  // wheels: 0 = a solid car wheel; more = a round tyre on a thin rim with this many wire spokes (8 or fewer: cast)
+    int tyre = 0;    // spoked wheels: 0 tyre and rim, 1 the tyre alone, 2 the rim alone (bike tyres are their own part)
 };
+constexpr float kMinPieceSize = 0.25f;  // thinnest piece (spokes, cables): about 4 mm
+void fit_tube_size(MPiece& p);
+void stretch_tube(MPiece& p, int axis, float new_size);  // scales the points along one axis
 void fit_shell_size(MPiece& p);
 void stretch_shell(MPiece& p, int axis, float new_size);
 std::vector<std::array<float, 6>> shell_sections(const MPiece& p);  // as built (smooth: extra blended sections)
@@ -76,8 +85,10 @@ const Image& finish_image(int f);  // 64x64 grey texture, empty for plain
 struct ReadyPart {
     std::string name;
     std::vector<MPiece> pieces;
+    bool bike = false;  // placed for the starter bike's size; listed only for bikes (car parts only for cars)
 };
-const std::vector<ReadyPart>& ready_parts();
+const std::vector<ReadyPart>& ready_parts();       // car parts and bike parts (ReadyPart::bike)
+const std::vector<ReadyPart>& bike_ready_parts();  // the bike ones
 
 // How a part of a made car works in the workshop, set in the model file ("rules").
 struct PartRule {
@@ -91,6 +102,8 @@ struct PartRule {
 
 struct ModelDoc {
     std::string name = "My Car";
+    std::string kind = "car";  // "car" or "bike": written to the car.json MAKE CAR makes (bikes: Enhanced only)
+    std::string engine;        // Enhanced engine sound type (engine_sound.h: vtwin, inline4, v8_modern...): MAKE CAR writes car.json "engine" (empty: the original sounds)
     std::vector<MPiece> pieces;
     std::string car_folder;                     // the car MAKE CAR made from it last (made again in place)
     std::string blueprint_side, blueprint_top;  // pictures in the blueprints folder shown behind / under the model
@@ -109,8 +122,6 @@ struct ModelDoc {
     // Official library parts MAKE CAR fits onto the made car (the player's overlay of it), by library id: the code-made
     // cars offer the library's tyres and rims this way (tools/carmodels/kit.py). Needs the library (write_model_car).
     std::vector<std::string> library;
-    // Enhanced engine sound type (see engine_sound.h, e.g. "v8_modern"): MAKE CAR writes it into car.json "engine".
-    std::string engine;
 };
 bool in_trim(const MPiece& p, const ModelDoc& doc, int trim);  // trim -1: always
 // The model as one trim's car: only its pieces, named "<model> <trim>", made into that trim's car.
@@ -136,6 +147,8 @@ constexpr float kGroundY = -41.15f;
 
 // A new model: a body and four wheels standing on the ground.
 ModelDoc starter_model();
+// A new bike: frame, two spoked wheels, fork, tank, seat and a V-twin, standing upright.
+ModelDoc starter_bike();
 MPiece new_piece(Shape s, const ModelDoc& doc);  // a fresh piece with a free name, near the middle
 // The piece's mesh name in the car: tab prefix (# engine, $ body, ^ running gear) and its part name (or its own).
 std::string piece_node(const MPiece& p);
@@ -165,6 +178,8 @@ std::vector<std::string> part_words(const std::string& name);  // "Left Front Wh
 // Price and bolt count of the official parts most like this one (same words, same tab first).
 struct PartSuggestion { float cost_min = 10, cost_max = 100; int bolts = 0; bool matched = false; };
 PartSuggestion suggest_part(const OfficialStats& s, const std::string& name, int region);
+PartSuggestion suggest_bike_part(const std::string& name, int region);  // motorcycle parts (doc.kind "bike")
+constexpr int kBikeParts[2] = {35, 55}, kBikeBolts[2] = {100, 160};  // a typical real bike
 // n bolt spots on the piece's outward face (box lo..hi in car space; the car's box carlo..carhi), a ring for wheels.
 std::vector<Vec3> suggest_bolts(int n, Vec3 lo, Vec3 hi, Vec3 carlo, Vec3 carhi, int region, bool wheel);
 // stats: new pieces get prices and bolts like similar official parts; report: how the car compares (job length).
@@ -211,6 +226,8 @@ public:
     void remove_cut();   // the last one added
     void add_section();      // shells: a new cross-section in the middle of the longest gap
     void remove_section();   // the last one in the list (at least two stay)
+    void set_thick(float t);   // tubes
+    void set_spokes(int n);    // wheels: 0 = solid
     void set_edge(float radius);  // boxes only; kept under half the smallest side
     void set_detail(int level);   // original pieces: 0-3
     void set_hidden(bool on);     // original pieces: left out of the car
@@ -239,7 +256,7 @@ public:
 
     // Point editing: the chosen outline's points and cut-outs, or the chosen shell's sections, as handles in the
     // 3D view. A handle moves in a plane given by two directions (car space, one unit each).
-    enum class HandleKind { point, cut_centre, cut_radius, top, bottom, side_top, side_bottom };
+    enum class HandleKind { point, cut_centre, cut_radius, top, bottom, side_top, side_bottom, tube_point };
     struct Handle { HandleKind kind; int index; Vec3 at, u, v; };
     std::vector<Handle> handles() const;
     int active_handle = -1;                   // index into handles(), kept while the same piece stays chosen
@@ -262,7 +279,9 @@ public:
     void commit_typing();
 
     // The list over the screen: saved models, ready parts or blueprint pictures.
-    enum class Pick { models, parts, blueprints, library, vehicles };
+    enum class Pick { models, parts, blueprints, library, vehicles, kinds };  // kinds: NEW asks Car or Bike (Enhanced)
+    std::vector<int> ready_shown;  // Pick::parts: the ready_parts() index of each built-in row (cars or bikes)
+    void list_ready();             // fills picker_files / ready_shown for the model's kind
     Pick pick = Pick::models;
     bool picker_open = false;
     std::vector<std::string> picker_files;

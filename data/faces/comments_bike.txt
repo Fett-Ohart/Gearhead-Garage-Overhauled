@@ -1,0 +1,26 @@
+; Motorcycle lines (Enhanced only), mixed in with comments.txt on bike jobs. Same format as comments.txt;
+; the other customers' words get bike words too ("car" -> "bike", "drove" -> "rode"...).
+
+Symptom: Engine: "%My bike keeps stalling at red lights."
+Symptom: Engine: "it takes about fifty kicks to get the %Engine going."
+Symptom: Engine: "the %Engine pops and spits when I open the throttle."
+Symptom: Engine: "%My bike smokes like a chimney when it warms up."
+Symptom: Body: "%My tank and fenders are %Somewhat1 %Damaged."
+Symptom: Body: "the bike looks like it lost a fight with a mailbox."
+Symptom: Body: "the lights and mirrors are %Somewhat1 %Damaged."
+Symptom: RGear: "the front end wobbles at highway speed."
+Symptom: RGear: "the chain clatters and the brakes squeal."
+Symptom: RGear: "it pulls to one side and the forks feel %Somewhat2 soft."
+Symptom: Complete: "this bike needs everything. EVERYTHING."
+Symptom: Complete: "it's more of a pile of parts than a motorcycle right now."
+
+Cause: Engine: "I left it out in the rain all winter."
+Cause: Engine: "I put the wrong gas in it. Don't ask."
+Cause: Body: "I dropped it in the driveway %TheOtherDay."
+Cause: Body: "it tipped off the kickstand in a parking lot."
+Cause: Body: "a %MeanPerson backed his truck into it."
+Cause: RGear: "I laid it down in a corner. Gravel."
+Cause: RGear: "I tried a wheelie. It didn't go well."
+Cause: RGear: "I hit %ABump on a back road."
+Cause: Complete: "it fell off the trailer on the way to the rally."
+Cause: Complete: "it's a barn find. The barn found it first."

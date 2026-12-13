@@ -46,6 +46,7 @@ struct Job {
     std::string reward_paint;  // an extra paint colour unlocked (ExtraPaint key)
     std::string reward_unlock; // another unlock key ("decal:bar_h_brand"); a decal also comes with one free pack
     std::string reward_note;   // what the customer says about it
+    std::string reward_vehicle; // Chapter 3: a car or bike (folder) left in the lot, always (when there's room)
     int arrive_worn = 0;       // Enhanced: how aged the paint is when the car comes in (OwnedCar.worn)
     bool special = false;      // a rare special customer (Enhanced): never a story step, comes in place of a random job
     int after = -1;            // Chapter 2: offered right after this story job, as part of its act (career.h story_slot)

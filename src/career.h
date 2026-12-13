@@ -30,6 +30,9 @@ inline constexpr std::array<Act, 5> kActs{{
     {125, 129, 4},  // Act 5: race season
 }};
 inline constexpr int kDecemberFirst = 130, kDecemberLast = 132;
+// Chapter 3 "Two Wheels" (story/chapter3.json, Enhanced): opens once Chapter 2 is done. Four acts of three.
+inline constexpr int kChapter3First = 200, kChapter3Last = 211;
+bool chapter3_job(int id);
 
 // Where a story job sits in the story: its own number, or for a job placed with "after" the number it follows (so it
 // belongs to that job's act and comes right after it).
@@ -74,6 +77,8 @@ const char* gate_rumour(int act);
 // The note before the first Chapter 2 job.
 extern const char* const kChapter2Title;
 extern const char* const kChapter2Note;
+extern const char* const kChapter3Title;
+extern const char* const kChapter3Note;
 
 // The paint chart's 27 colours by name, as customers ask for them ("Forest Green"); "" out of range.
 const char* paint_name(int index);
@@ -114,6 +119,8 @@ float paint_value_factor(int worn);
 // Job extras (Enhanced): none at Learning and Novice, sometimes one at Handy, one or two at Expert, two or three at
 // Mekada. Each adds to the fee and a sentence to the request ("Oh, and my kid wants the Flames sticker on the
 // Hood."). Deadlines pay a tip instead of being required.
+// A bike customer's words for an upgrade extra: loud pipes, the bobber look, a track day, chrome, a long ride.
+std::string bike_upgrade_line(const std::string& part, const std::function<float()>& rnd);
 void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals, int skill, const std::function<float()>& rnd);
 // Parts to put on the car before it comes in (the ones a "take it off" extra asks about).
 void extras_setup(const Job& job, Auto& car);
