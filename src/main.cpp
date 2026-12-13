@@ -67,6 +67,7 @@
 #include "bay.h"
 #include "bikestand.h"
 #include "settings.h"
+#include "styleunlock.h"
 #include "u8path.h"
 #include "ui.h"
 
@@ -605,19 +606,34 @@ int main(int argc, char** argv) {
         if (!dpy || !SDL_GetDisplayBounds(dpy, &b)) b = {};
         menu.set_window_sizes(gh::window_sizes(b.w, b.h, settings.width, settings.height));
     };
+    std::vector<std::pair<std::string, std::string>> style_goals;  // style id, unlock goal ("" = always open)
     {   // UI styles in the pack (made by tools/skins/make_skins.py)
         std::vector<std::pair<std::string, std::string>> styles;
         if (auto j = pack.load_json("skins/index.json"); j && j->is_array())
             for (const auto& e : *j)
                 if (e.is_object() && e.value("id", std::string()).size() && e.value("name", std::string()).size())
+                {
                     styles.emplace_back(e.value("id", std::string()), e.value("name", std::string()));
+                    style_goals.emplace_back(e.value("id", std::string()), e.value("unlock", std::string()));
+                }
         menu.set_styles(styles);
     }
+    // Style unlocks (Settings "Style Unlocks"): the styles no mechanic on the list has opened yet.
+    std::set<std::string> styles_locked;
+    auto refresh_style_locks = [&]() {
+        std::vector<const gh::Mechanic*> ms;
+        for (int k = 0; k < gh::Mechanic::kMaxSlots; ++k)
+            if (roster.at(k)) ms.push_back(&*roster.at(k));
+        styles_locked = gh::locked_styles(style_goals, ms);
+        menu.set_locked_styles(styles_locked);
+    };
+    refresh_style_locks();
     // The style drawn: the setting's, if the pack has it (else the original art).
     std::map<std::string, bool> skin_have;  // looked up once per style
     auto skin_now = [&]() -> std::string {
-        const std::string id = settings.skin();
+        std::string id = settings.skin();
         if (id.empty()) return id;
+        if (settings.style_unlocks && styles_locked.count(id)) id = "steel";  // locked: the default look meanwhile
         auto it = skin_have.find(id);
         if (it == skin_have.end()) it = skin_have.emplace(id, pack.exists("skins/" + id + "/gfx/Gfx24/workshop.png")).first;
         return it->second ? id : std::string();
@@ -5862,6 +5878,7 @@ int main(int argc, char** argv) {
             }
         }
 
+        if (n % 120 == 0) refresh_style_locks();  // a goal met in play opens its style
         draw.set_skin(skin_now());  // UI style (cheap when unchanged)
         {   // wide screens: the canvas for this window, and the current screen's plan
             int ww = 0, wh = 0;

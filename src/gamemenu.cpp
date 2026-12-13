@@ -32,7 +32,7 @@ FrameArt frame_art(GameMenu::Look l) {
 }
 
 constexpr float kPanelW = 360, kPanelH = 446, kLine = 19;
-constexpr float kRowLine = 14.2f;  // settings page lines (25 rows fit the panel)
+constexpr float kRowLine = 13.6f;  // settings page lines (26 rows fit the panel)
 constexpr int kListRows = 8;  // Changes list lines shown at once
 constexpr int kKeyRows = 13;  // Keys page lines shown at once
 
@@ -43,7 +43,7 @@ struct Line {
 const Line kLines[] = {
     {nullptr, "Display"}, {"size", "Window Size"}, {"screen", "Screen"}, {"scale", "Scaling"}, {"vsync", "VSync"}, {"fps", "Frame Cap"},
     {"art", "Artwork"},   {"style", "UI Style"}, {"bay", "Workshop"}, {"lot", "Car Lot"}, {"stage", "Auction"},
-    {"wide", "Wide Screen"}, {"bin", "Parts Bin"},
+    {"unlocks", "Style Unlocks"}, {"wide", "Wide Screen"}, {"bin", "Parts Bin"},
     {nullptr, "Sound"},   {"sound", "Sound Effects"}, {"music", "Music"},
     {nullptr, "Game"},    {"game", "Game"}, {"changes", "Changes List"}, {"keys", "Keys"}, {"away", "Pause When Away"},
     {"text", "Small Text"}, {"colours", "Condition Colours"}, {"ask", "Ask Again"},
@@ -254,9 +254,11 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "stage") return s.auction == "classic" ? "Classic" : "Updated";
     if (row == "style") {
         if (s.ui_style == "classic") return "Classic";
-        for (const auto& st : styles_) if (st.first == s.ui_style) return st.second;
+        for (const auto& st : styles_)
+            if (st.first == s.ui_style) return st.second;
         return "Classic";
     }
+    if (row == "unlocks") return s.style_unlocks ? "On" : "Off";
     if (row == "wide") return s.wide_screen ? "On" : "Off";
     if (row == "bin") return s.parts_bin == "tall" ? "Fold Away" : "Classic";
     if (row == "game") return s.original_game ? "Original" : "Enhanced";
@@ -334,6 +336,8 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
         for (size_t i = 0; i < ids.size(); ++i) if (ids[i] == s.ui_style) at = int(i);
         const int n = int(ids.size());
         s.ui_style = ids[size_t((at + (dir > 0 ? 1 : n - 1)) % n)];
+    } else if (row == "unlocks") {
+        s.style_unlocks = !s.style_unlocks;
     } else if (row == "wide") {
         s.wide_screen = !s.wide_screen;
     } else if (row == "bin") {
@@ -867,11 +871,15 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
     int row_i = 0;
     for (const auto& l : kLines) {
         if (!l.row) {
-            body.draw(d, l.label, f.x + 18, y + 2);
-            d.fill_rect({f.x + 18, y + kRowLine - 2, f.w - 36, 1}, ink);
+            // a heading: its name on the left, a rule running from it to the right edge (26 rows leave no room under it)
+            const float ty = std::round(y + (kRowLine - float(body.height())) / 2);
+            body.draw(d, l.label, f.x + 18, ty);
+            d.fill_rect({f.x + 24 + float(body.width(l.label)), std::round(y + kRowLine / 2), f.w - 42 - float(body.width(l.label)), 1}, ink);
         } else {
             if (row_i == cursor_) d.fill_rect({f.x + 24, y + 1, f.w - 44, kRowLine - 2}, mark);
-            body.draw(d, l.label, f.x + 30, std::round(y + (kRowLine - float(body.height())) / 2));
+            const bool locked = std::string(l.row) == "style" && s.style_unlocks && locked_.count(s.ui_style);
+            body.draw(d, locked ? std::string(l.label) + " (Locked)" : std::string(l.label), f.x + 30,
+                      std::round(y + (kRowLine - float(body.height())) / 2));
             std::string v = value_text(l.row, s);
             body.draw(d, v, std::round(f.x + 262 - float(body.width(v)) / 2), std::round(y + (kRowLine - float(body.height())) / 2));
             arrow(f.x + 187, y + kRowLine / 2, -1, pressed_ == std::string(l.row) + "-");

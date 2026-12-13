@@ -30,6 +30,7 @@ struct Settings {
     std::string carlot = "updated";  // updated | classic: the Car Lot's look in Enhanced (classic = the original lot)
     std::string auction = "updated"; // updated | classic: the Auction stage's look in Enhanced
     std::string ui_style = "steel";  // Enhanced UI style (pack skins/<id>), or "classic" (the original art)
+    bool style_unlocks = false;      // Enhanced: styles with a goal stay locked until a mechanic meets it (styleunlock.h)
     bool wide_screen = true;         // Enhanced: wide windows get wide screens (layout.h) instead of black bars
     std::string parts_bin = "classic";  // classic | tall: Enhanced Workshop, tall = taller viewer, bin folds to its tab
     bool tooltips = false;           // name, one line and the key when the pointer rests on a button (Enhanced)
