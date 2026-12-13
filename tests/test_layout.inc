@@ -147,3 +147,28 @@ TEST(layout_skin_moves) {
     l.use_skin(nullptr);
     CHECK(!l.skinned());
 }
+
+#include "styleunlock.h"
+#include "mechanic.h"
+
+// Style unlocks: goals read what the save already proves; one mechanic opens a style for everyone.
+TEST(layout_style_unlocks) {
+    gh::Mechanic a, b;
+    CHECK(gh::style_goal_met("", a) && !gh::style_goal_met("jobs25", a) && !gh::style_goal_met("nope", a));
+    a.random_done = 25;
+    CHECK(gh::style_goal_met("jobs25", a));
+    b.stats["parts_scrapped"] = 150;
+    b.titles.push_back("Rival Beaten");
+    CHECK(gh::style_goal_met("scrap150", b) && gh::style_goal_met("rival", b) && !gh::style_goal_met("rival", a));
+    std::vector<std::pair<std::string, std::string>> st{{"steel", ""}, {"peg", "jobs25"}, {"comic", "scrap150"}, {"toy", "santa"}};
+    auto locked = gh::locked_styles(st, {&a});
+    CHECK(locked.count("comic") && locked.count("toy") && !locked.count("peg") && !locked.count("steel"));
+    locked = gh::locked_styles(st, {&a, &b});
+    CHECK(!locked.count("comic") && locked.count("toy"));
+    b.sandbox = true;  // the Legend's free-build garage proves nothing
+    CHECK(gh::locked_styles(st, {&b}).count("comic"));
+    for (const char* g : {"jobs25", "rival", "pickett", "trackday", "santa", "scrap150", "fit1000", "badges30", "chapters"})
+        CHECK(!gh::style_goal_text(g).empty());
+    auto s = gh::Settings::parse("style_unlocks = true\n");
+    CHECK(s.style_unlocks && !gh::Settings::parse("").style_unlocks);
+}

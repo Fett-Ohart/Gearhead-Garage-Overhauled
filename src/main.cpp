@@ -67,6 +67,7 @@
 #include "bay.h"
 #include "bikestand.h"
 #include "settings.h"
+#include "styleunlock.h"
 #include "u8path.h"
 #include "ui.h"
 
@@ -612,19 +613,34 @@ int main(int argc, char** argv) {
         if (!dpy || !SDL_GetDisplayBounds(dpy, &b)) b = {};
         menu.set_window_sizes(gh::window_sizes(b.w, b.h, settings.width, settings.height));
     };
+    std::vector<std::pair<std::string, std::string>> style_goals;  // style id, unlock goal ("" = always open)
     {   // UI styles in the pack (made by tools/skins/make_skins.py)
         std::vector<std::pair<std::string, std::string>> styles;
         if (auto j = pack.load_json("skins/index.json"); j && j->is_array())
             for (const auto& e : *j)
                 if (e.is_object() && e.value("id", std::string()).size() && e.value("name", std::string()).size())
+                {
                     styles.emplace_back(e.value("id", std::string()), e.value("name", std::string()));
+                    style_goals.emplace_back(e.value("id", std::string()), e.value("unlock", std::string()));
+                }
         menu.set_styles(styles);
     }
+    // Style unlocks (Settings "Style Unlocks"): the styles no mechanic on the list has opened yet.
+    std::set<std::string> styles_locked;
+    auto refresh_style_locks = [&]() {
+        std::vector<const gh::Mechanic*> ms;
+        for (int k = 0; k < gh::Mechanic::kMaxSlots; ++k)
+            if (roster.at(k)) ms.push_back(&*roster.at(k));
+        styles_locked = gh::locked_styles(style_goals, ms);
+        menu.set_locked_styles(styles_locked);
+    };
+    refresh_style_locks();
     // The style drawn: the setting's, if the pack has it (else the original art).
     std::map<std::string, bool> skin_have;  // looked up once per style
     auto skin_now = [&]() -> std::string {
-        const std::string id = settings.skin();
+        std::string id = settings.skin();
         if (id.empty()) return id;
+        if (settings.style_unlocks && styles_locked.count(id)) id = "steel";  // locked: the default look meanwhile
         auto it = skin_have.find(id);
         if (it == skin_have.end()) it = skin_have.emplace(id, pack.exists("skins/" + id + "/gfx/Gfx24/workshop.png")).first;
         return it->second ? id : std::string();
@@ -2664,6 +2680,7 @@ int main(int argc, char** argv) {
     int auction_my_bid = 0;  // the player's last bid on this car
     auto rnd = [] { return SDL_randf(); };
     // From the seats, like the stage's own camera (Camera02 looks down -z), the stage edge near the bottom.
+    constexpr float kStageEdgeAboveRail = -0.85f;  // the 3D view ends at the hall rail (ndc y -1): keep the edge a little above
     auto auction_cam = [&]() {
         stage_turn = 0;     // Enhanced turntable: side on like the original, then it starts to turn
         stage_hold = 2.5f;
@@ -2674,6 +2691,19 @@ int main(int argc, char** argv) {
         if (show_bike && stage_placed_updated) {  // a bike is small: back off so the stage and its banner show round it
             cam.distance = car.radius() * 3.8f;
             cam.target.y += car.radius() * 0.4f;
+        }
+        if (stage_placed_updated) {
+            // The 3D view ends at the hall's rail: aim lower until the turntable's front edge (where a turning car's
+            // nose comes) shows above the rail, so long or tall vehicles never dip behind it.
+            const gh::Vec3 edge{stage_centre.x, stage_centre.y + gh::kTurntableHeight, stage_centre.z + stage_radius};
+            auto edge_ndc_y = [&]() {
+                const gh::Vec3 eye = cam.eye(), f = gh::normalize(cam.target - eye);
+                const gh::Vec3 right = gh::normalize(gh::cross(f, {0, 1, 0})), up = gh::cross(right, f);
+                const gh::Vec3 d = edge - eye;
+                const float z = gh::dot(d, f);
+                return z > 1 ? gh::dot(d, up) / z / std::tan(cam.fov_y * 0.5f) : -1.0f;
+            };
+            for (int k = 0; k < 30 && edge_ndc_y() < kStageEdgeAboveRail; ++k) cam.target.y -= car.radius() * 0.02f;
         }
         auction_home_cam = cam;
     };
@@ -5505,6 +5535,7 @@ int main(int argc, char** argv) {
             if (turning) stage_hold = 6;  // the player is turning the view: hold still a while
             else if (stage_hold > 0) stage_hold -= dt;
             else stage_turn = std::fmod(stage_turn + 0.22f * dt, 6.2831853f);
+            if (const char* t = std::getenv("GH_STAGE_TURN")) stage_turn = float(std::atof(t));  // screenshots: hold this turn
         }
         if (ui.current_name() == "auction" && auction.open() && !dlg.open() && !menu.open() && !manual.is_open() && !away) {
             auction.tick(float(now - last_tick) / 1000.0f, rnd);
@@ -5912,6 +5943,7 @@ int main(int argc, char** argv) {
             }
         }
 
+        if (n % 120 == 0) refresh_style_locks();  // a goal met in play opens its style
         draw.set_skin(skin_now());  // UI style (cheap when unchanged)
         {   // wide screens: the canvas for this window, and the current screen's plan
             int ww = 0, wh = 0;
