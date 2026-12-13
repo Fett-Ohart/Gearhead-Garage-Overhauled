@@ -5,6 +5,9 @@
 #include <random>
 #include <regex>
 
+#include "career.h"
+#include "dialog.h"
+#include "font.h"
 #include "storyfaces.h"
 #include "talk.h"
 
@@ -668,3 +671,74 @@ TEST(talk_customers_fit_their_vehicle) {
     std::printf("  antique owners: %d seniors, %d young, %d twists of %d\n", seniors, young, twists, n);
     CHECK(n > 300 && seniors > young && twists >= 10);
 }
+
+// Pop-up boxes stay readable (Fett): with big boxes on, every customer's request, damage line and thanks fits
+// the job box in the standard letters, never the tiny ones.
+TEST(talk_job_box_text_is_readable) {
+    auto& w = talk_world();
+    gh::AssetPack pack;
+    if (!w.ok || !pack.open(assets_dir())) { CHECK(false); return; }
+    gh::Fonts f;
+    CHECK(f.load(pack));
+    gh::Dialog::set_big(&f, 1.0f);
+    const SDL_FRect tr = gh::Dialog::job("Job Request", "x", "", "Easy", "$1", "job", {"ok", "cancel"}).job_text_rect();
+    CHECK(tr.w >= 300 && tr.h >= 180);
+    std::mt19937 gen(5);
+    std::uniform_real_distribution<float> u(0.0f, 0.9999f);
+    auto rnd = [&] { return u(gen); };
+    gh::talk::State st;
+    int n = 0, tiny = 0, most = 0;
+    std::string worst;
+    auto check = [&](const std::string& text) {
+        std::vector<std::string> lines;
+        const gh::BitmapFont& font = gh::Dialog::job_text(f, text + "\n\nHit OK to begin the job.", tr.w, tr.h, lines);
+        if (&font != &f.standard) { ++tiny; worst = text; }
+        most = std::max(most, int(lines.size()));
+    };
+    for (int i = 0; i < 1500; ++i) {
+        gh::talk::When when;
+        when.month = 1 + i % 12;
+        when.day = 1 + (i * 7) % 28;
+        when.hour = (i * 5) % 24;
+        auto v = talk_visit(w, st, rnd, i % 5, when);
+        if (!v) continue;
+        ++n;
+        for (const auto& ph : v->job.phases) check(ph.text);
+        check(v->res.text);
+    }
+    std::printf("  %d jobs, most lines %d of %d\n", n, most, int(tr.h) / (f.standard.height() + 1));
+    if (tiny) std::printf("  %d too long for the box, e.g. %s\n", tiny, worst.c_str());
+    CHECK(n > 1000 && tiny == 0);
+    gh::Dialog::set_big(nullptr, 1.0f);
+}
+
+// Message boxes grow to fit (big boxes): a long message (the chapter notes, Find Me a Car, 450 letters of talk)
+// never needs more than the tallest box, so nothing runs past the frame.
+TEST(talk_message_boxes_grow_to_fit) {
+    gh::AssetPack pack;
+    if (!pack.open(assets_dir())) { CHECK(false); return; }
+    gh::Fonts f;
+    CHECK(f.load(pack));
+    std::string long_text;
+    while (long_text.size() < 450) long_text += "Take good care of it, it was my grandpa's and he'd want it running again. ";
+    for (float scale : {1.0f, 1.25f}) {
+        f.set_scale(scale);
+        gh::Dialog::set_big(&f, scale);
+        for (const std::string& text : {std::string(gh::kChapter2Note), std::string(gh::kChapter3Note), long_text}) {
+            for (auto style : {gh::Dialog::Style::game, gh::Dialog::Style::signin}) {
+                gh::Dialog d = gh::Dialog::confirm(style, "A Title", text, "x");
+                d.allow_skip();
+                const SDL_FRect fr = d.frame();
+                CHECK(fr.h < 400 && fr.y >= 0 && d.zoom() >= 1.0f);
+                if (fr.h >= 400) std::printf("  scale %.2f, %zu letters: %.0fx%.0f\n", scale, text.size(), fr.w, fr.h);
+                CHECK(fr.h * d.zoom() <= 472 && fr.w * d.zoom() <= 640);
+                CHECK(d.buttons().front().rect.y + d.buttons().front().rect.h <= fr.y + fr.h);
+            }
+        }
+        gh::Dialog::set_big(nullptr, scale);
+        const gh::Dialog classic = gh::Dialog::message(gh::Dialog::Style::game, "A", "B");
+        CHECK(classic.frame().w == 247 && classic.frame().h == 171 && classic.zoom() == 1.0f);  // Original sizes
+    }
+    f.set_scale(1.0f);
+}
+

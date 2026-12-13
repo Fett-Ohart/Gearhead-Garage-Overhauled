@@ -369,7 +369,8 @@
    "depth": [
     "Text Size: Large Hints makes hints and hover info bigger. Large draws every letter about a quarter bigger, for a TV or across the room.",
     "Ask Again brings back the Buy, Repair and Scrap boxes you ticked Dont ask again on.",
-    "Tooltips On shows a button's name, what it does and its key when the pointer rests on it."
+    "Tooltips On shows a button's name, what it does and its key when the pointer rests on it.",
+    "Pop-up Boxes (Style Options): Big draws job and message boxes larger, and a long message gets a wider, taller box. Classic keeps the 1999 sizes."
    ],
    "see": [
     "settings",
@@ -1853,6 +1854,7 @@
   "Parts Bin sorting": "parts_bin",
   "Catalog helpers": "catalog",
   "Comfort settings": "comfort",
+  "Big pop-up boxes": "comfort",
   "Hover info": "parts_bin",
   "Condition colours key": "show_condition",
   "Scroll everywhere": "keys",

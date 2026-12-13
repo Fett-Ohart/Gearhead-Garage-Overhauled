@@ -7363,6 +7363,7 @@ int main(int argc, char** argv) {
         }
         draw.set_skin(skin_now());  // UI style (cheap when unchanged)
         fonts.set_scale(settings.text_scale());  // Text Size
+        gh::Dialog::set_big(settings.big_boxes() ? &fonts : nullptr, settings.text_scale());  // Pop-up Boxes: Big
         if (!opt.text_audit.empty()) {
             text_seen.clear();
             gh::BitmapFont::audit = &text_seen;

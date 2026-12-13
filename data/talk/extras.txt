@@ -76,7 +76,7 @@ Oh! {upgrade}. That's what it's missing.
 And {upgrade}, please. Life's too short.
 I want {upgrade}. I'll pay for it, don't worry.
 Put {upgrade} on it and I'll be your best customer.
-And {upgrade}. My {friend} says it's a must.
+And {upgrade}. {friend} says it's a must.
 And fit {upgrade}. I've been dreaming about it.
 And put {upgrade} on it. I've always wanted that.
 Also, {upgrade}. Don't ask why. I just need it.
