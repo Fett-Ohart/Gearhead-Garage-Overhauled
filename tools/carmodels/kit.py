@@ -28,6 +28,7 @@ WHEELS = [f"{s} {w} Wheel" for w in ("Front", "Rear") for s in ("Left", "Right")
 # Prices (min, max) like the official parts of the same kind.
 PRICES = {
     "Engine Block": (100, 420), "Left Cylinder Head": (25, 180), "Right Cylinder Head": (25, 180), "Air Filter": (1, 12),
+    "Cylinder Head": (35, 240), "Intake Manifold": (15, 140),
     "Fan": (8, 85), "Starter": (5, 45), "Alternator": (10, 65), "Radiator": (15, 150), "Battery": (10, 90),
     "Water Pump": (8, 70), "Spark Plug Wires": (2, 30), "Exhaust Manifold": (15, 120), "Driveshaft": (15, 110),
     "Rear Axle": (25, 160), "Exhaust Pipe": (10, 80), "Muffler": (10, 100), "Fuel Tank": (15, 160), "Fuel Pump": (8, 90),
@@ -391,6 +392,9 @@ def bolts_for(m, g, part):
     n_override = g.get("bolt_counts", {})
     if part in n_override and n_override[part] == 0:
         return []
+    lib = getattr(m, "lib_bolts", {}).get(part)
+    if lib:  # a parts library part (partlib.py) knows its own mounting spots
+        return [list(map(float, b)) for b in lib]
     box = lambda names=None: part_box(m, part, names)
     if part in WHEELS or part.endswith("Sport Wheel"):
         return lug_ring(m, part)
@@ -582,7 +586,7 @@ def snap_bolts(m, part, bolts, gap=0.5):
     """Bolts placed on a part's box faces, moved onto its real surface when the part has curved or turned pieces
     (shells, outlines, turned boxes): to the nearest surface point, `gap` out from it."""
     import numpy as np
-    pcs = [p for p in m.pieces if part_of(p) == part and p["shape"] in ("Box", "Shell", "Outline")]
+    pcs = [p for p in m.pieces if part_of(p) == part and p["shape"] in ("Box", "Shell", "Outline", "Original")]
     if not bolts or not any(p["shape"] != "Box" or any(abs(r) > 1e-6 for r in p["rot"]) for p in pcs):
         return bolts
     T = np.concatenate([piece_tris(p) for p in pcs])
@@ -632,8 +636,10 @@ def add_rules(m, g):
         names = [n for n in names if n in present and n != part]
         if part in present and names:
             rules[part].setdefault(kind, []).extend(n for n in names if n not in rules[part].get(kind, []))
-    heads = ["Left Cylinder Head", "Right Cylinder Head"]
-    dep("Engine Block", "remove", heads + ["Starter", "Alternator", "Water Pump", "Fan", "Exhaust Manifold", "Air Filter"])
+    heads = ["Left Cylinder Head", "Right Cylinder Head", "Cylinder Head"]  # inline engines (partlib): one head
+    dep("Engine Block", "remove", heads + ["Intake Manifold", "Starter", "Alternator", "Water Pump", "Fan", "Exhaust Manifold", "Air Filter"])
+    dep("Intake Manifold", "attach", ["Cylinder Head"])
+    dep("Cylinder Head", "remove", ["Intake Manifold"])
     for h in heads:
         dep(h, "attach", ["Engine Block"])
         dep(h, "remove", ["Spark Plug Wires"])
@@ -776,6 +782,10 @@ def finish_car(m, g, d, shell=(), parts=None):
     add_kit(m, g, d)
     modernize(m)
     crisp(m, g)
+    if g.get("parts_library", True):
+        import partlib
+        partlib.detail_engine(m, g)  # 12.13 parts remake: the engine bay in the library's detailed parts
+        partlib.detail_running(m, g)
     add_rules(m, g)
     if g.get("tyres_rims", True):
         tyres_rims(m)

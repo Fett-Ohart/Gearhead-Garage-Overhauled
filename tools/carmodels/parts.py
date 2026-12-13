@@ -882,6 +882,13 @@ def piece_tris(p):
     T = []
     if shape == "Tube":  # thin lines (12.32 shut lines): nothing to hit or stand on
         return np.zeros((0, 3, 3))
+    if shape in ("Mesh", "Original"):  # parts library pieces (partlib.py): their own triangles around pos, at size base
+        V = np.array(p["mesh"]["pos"], dtype=float).reshape(-1, 3)
+        V = V * (np.array(p["size"]) / np.maximum(np.array(p.get("base", p["size"])), 1e-6))
+        R = np.array(rotation(p["rot"]))
+        A = (V @ R.T + np.array(p["pos"])).reshape(-1, 3, 3)
+        area = np.linalg.norm(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]), axis=1)
+        return A[area > 1e-6]
     if shape == "Shell":
         secs = _catmull(p["sections"]) if p.get("smooth") else sorted(p["sections"], key=lambda q: q[0])
         rings = [[(s[0], y, z) for z, y in _ring(s, p.get("bulge", 0.0), p.get("bow", 0.0))] for s in secs]

@@ -2784,7 +2784,11 @@ Model build_model(const ModelDoc& doc, bool ground, const Image* side, const Ima
         if (p.shape == Shape::mesh) {
             if (p.hidden && int(i) != show) continue;
             if (p.spare && int(i) != show) continue;
-            for (const auto& t : piece_triangles(p)) { next_tex = image_of(p); add(piece_node(p), t, p.color, p.paint, &p); }
+            const Image* pic = image_of(p) < 0 ? piece_picture(doc, p) : nullptr;  // parts library: its picture, own uvs
+            for (const auto& t : piece_triangles(p)) {
+                next_tex = pic ? picture_tex(p.picture, *pic) : image_of(p);
+                add(piece_node(p), t, p.color, pic ? false : p.paint, &p);
+            }
             continue;
         }
         auto tris = piece_triangles(p);
@@ -2973,7 +2977,14 @@ ImportedModel to_imported(const ModelDoc& doc) {
                 mesh.name = piece_node(p);
                 mesh.verts = std::move(t);
                 mesh.material = int(im.materials.size());
-                im.materials.push_back(original_material(p));
+                ImportMaterial mat = original_material(p);
+                if (mat.image_key.empty())
+                    if (const Image* pic = piece_picture(doc, p)) {  // a built part (parts library): its picture on its own uvs
+                        mat.image = *pic;
+                        mat.image_key = "picture " + p.picture;
+                        mat.paint = false;
+                    }
+                im.materials.push_back(std::move(mat));
                 im.meshes.push_back(std::move(mesh));
             }
             continue;
