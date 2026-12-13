@@ -4301,7 +4301,7 @@ int main(int argc, char** argv) {
                     const size_t c = what.find(':');
                     const std::string key = what.substr(0, c), val = c == std::string::npos ? std::string() : what.substr(c + 1);
                     if (key == "type") { editor.status = "A vehicle's type is chosen when it's made (Model Creator, NEW)."; return; }
-                    if (val.empty() && key != "engine" && key != "hp") {  // the choices for one setting
+                    if (val.empty() && key != "engine" && key != "hp" && key != "fcol") {  // the choices for one setting
                         std::vector<std::string> rows, ids;
                         auto row = [&](const std::string& id, const std::string& text) { ids.push_back(id); rows.push_back(text); };
                         if (key == "class") {
@@ -4323,6 +4323,29 @@ int main(int argc, char** argv) {
                             }
                         }
                         editor.open_list("CHOOSE", rows, ids);
+                        return;
+                    }
+                    if (key == "fcol") {  // M3: the colours it came in from the factory (paint chart indexes, at most 16)
+                        std::vector<int> cols;
+                        if (d.contains("factory_colors") && d["factory_colors"].is_array())
+                            for (const auto& e : d["factory_colors"]) if (e.is_number_integer()) cols.push_back(e.get<int>());
+                        if (!val.empty()) {
+                            const int k = std::atoi(val.c_str());
+                            if (auto it = std::find(cols.begin(), cols.end(), k); it != cols.end()) cols.erase(it);
+                            else if (cols.size() >= 16) { editor.status = "16 factory colours at most."; }
+                            else if (k >= 0 && k < int(gh::kChartColors)) cols.push_back(k);
+                            editor.set_vehicle_field("factory_colors", cols.empty() ? nlohmann::json() : nlohmann::json(cols));
+                            sounds.play(ui.click_sound());
+                        }
+                        std::vector<std::string> rows, ids;
+                        for (int k = 0; k < int(gh::kChartColors); ++k) {
+                            const bool on = std::find(cols.begin(), cols.end(), k) != cols.end();
+                            rows.push_back(std::string(on ? "[x] " : "[ ] ") + gh::paint_name(k));
+                            ids.push_back("set:fcol:" + std::to_string(k));
+                        }
+                        const int keep = editor.picker_scroll;
+                        editor.open_list("FACTORY COLOURS (" + std::to_string(cols.size()) + " OF 16)", rows, ids);
+                        editor.picker_scroll = keep;
                         return;
                     }
                     if (key == "hp" && val.empty()) {
@@ -4381,6 +4404,10 @@ int main(int argc, char** argv) {
                     const bool on = std::find(def.tags.begin(), def.tags.end(), tg) != def.tags.end();
                     row("set:tag:" + tg, std::string(on ? "[x] " : "[ ] ") + (tg == "truck" ? "Comes up on Truck Day" : "Comes up on Muscle Car Day") +
                                              (on ? "" : " (or by its name)"));
+                }
+                {
+                    const size_t nf = d.contains("factory_colors") && d["factory_colors"].is_array() ? d["factory_colors"].size() : 0;
+                    row("set:fcol", "Factory colours: " + (nf ? std::to_string(nf) + " picked" : std::string("any from the chart")) + (own ? "..." : ""));
                 }
                 row("set:engine", "Engine sound: " + (eng.empty() ? std::string("the original sounds") : gh::engine_type_name(eng)) + (own ? "..." : ""));
                 row("set:type", "Type: " + gh::kind_profile(def.kind_id).label + " (set when it's made)");
