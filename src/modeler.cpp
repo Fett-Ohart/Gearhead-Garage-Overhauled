@@ -2296,6 +2296,7 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
         if (p.fastback > 0) e["fastback"] = p.fastback;
         if (p.roof) e["roof"] = true;
         if (p.decal) e["decal"] = true;
+        if (p.interior) e["interior"] = true;
         if (p.moves > 0) { e["moves"] = p.moves; e["move_amount"] = p.move_amount; }
         if (p.hitch) e["hitch"] = true;
         if (p.spokes > 0) e["spokes"] = p.spokes;
@@ -2437,6 +2438,7 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
         p.special = std::clamp(e.value("special", 0), 0, 4);
         p.smooth = e.value("smooth", false);
         p.decal = e.value("decal", false);
+        p.interior = e.value("interior", false);
         p.roof = e.value("roof", false);
         p.fastback = std::clamp(e.value("fastback", 0.0f), 0.0f, 1.0f);
         p.hitch = e.value("hitch", false);
@@ -2502,14 +2504,14 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
         p.edge = e.contains("edge") && e["edge"].is_number() ? std::clamp(e["edge"].get<float>(), 0.0f, 1000.0f) : 0.0f;
         p.steps = std::clamp(e.value("steps", 0), 0, 8);
         d.pieces.push_back(std::move(p));
-        if (d.pieces.size() >= 400) break;
+        if (d.pieces.size() >= kMaxPieces) break;
     }
     if (j.contains("library") && j["library"].is_array())
         for (const auto& id : j["library"])
             if (id.is_string() && d.library.size() < 100) d.library.push_back(id.get<std::string>().substr(0, 60));
     if (j.contains("rules") && j["rules"].is_object())
         for (const auto& [name, e] : j["rules"].items()) {
-            if (!e.is_object() || name.empty() || d.rules.size() >= 400) continue;
+            if (!e.is_object() || name.empty() || d.rules.size() >= kMaxPieces) continue;
             PartRule r;
             r.custom = e.value("custom", false);
             if (e.contains("cost") && e["cost"].is_array() && e["cost"].size() == 2 && e["cost"][0].is_number() && e["cost"][1].is_number()) {
@@ -2572,7 +2574,7 @@ void mesh_pieces(const Model& m, ModelDoc& d) {
         p.paint = dp.paint;
         p.spare = dp.open_state || dp.photo_model;
         d.pieces.push_back(std::move(p));
-        if (d.pieces.size() >= 400) break;
+        if (d.pieces.size() >= kMaxPieces) break;
     }
 }
 }  // namespace
@@ -2714,6 +2716,7 @@ OfficialStats official_stats(const AssetPack& pack) {
     std::vector<int> part_counts, bolt_counts;
     for (const auto& info : list_cars(pack)) {
         if (info.kind != VehicleKind::car) continue;  // cars are guessed from cars only (bikes: suggest_bike_part)
+        if (!info.kind_id.empty() && info.kind_id != "car") continue;  // semis, campers, RVs...: not cars to measure by
         CarDef def;
         std::string err;
         if (!load_cardef(pack, info.folder, def, err, false)) continue;  // the official cars as shipped
@@ -2909,6 +2912,13 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
                 if (std::find(spots.begin(), spots.end(), n) == spots.end()) spots.push_back(n);
             }
         if (!spots.empty()) spec.extra["decal_spots"] = spots;
+        std::vector<std::string> inside;  // the living area's pieces (the Workshop's INTERIOR tab)
+        for (const auto& p : doc.pieces)
+            if (p.interior && !p.hidden) {
+                const std::string n = piece_node(p);
+                if (std::find(inside.begin(), inside.end(), n) == inside.end()) inside.push_back(n);
+            }
+        if (!inside.empty()) spec.extra["interior"] = inside;
         std::vector<std::string> roof;  // the Roof two-tone's pieces
         for (const auto& p : doc.pieces)
             if (p.roof && p.paint && !p.hidden) {
@@ -2929,7 +2939,7 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
         if (auto oj = old_pack.load_json("cars/" + folder + "/car.json"); oj && oj->is_object())  // the editor's own fields
             for (const auto& [k, v] : oj->items())
                 if (k != "name" && k != "id" && k != "min_skill" && k != "sounds" && k != "source" && k != "parts" &&
-                    k != "engine" && k != "kind" && k != "upright" && k != "wheels" && k != "decal_spots" && k != "moves" && k != "hitch" && k != "roof")
+                    k != "engine" && k != "kind" && k != "upright" && k != "wheels" && k != "decal_spots" && k != "interior" && k != "moves" && k != "hitch" && k != "roof")
                     spec.extra[k] = v;
         id = old.id;
         spec.name = old.name;
@@ -3797,7 +3807,7 @@ bool ModelCreator::repeat_row(int copies, float gap, int axis) {
     axis = std::clamp(axis, 0, 2);
     std::vector<int> src{selected};
     if (doc.link_sides) if (int pt = partner_of(selected); pt >= 0) src.push_back(pt);
-    if (doc.pieces.size() + src.size() * size_t(copies) > 400) { status = "Too many pieces (400 at most)."; return false; }
+    if (doc.pieces.size() + src.size() * size_t(copies) > kMaxPieces) { status = "Too many pieces (" + std::to_string(kMaxPieces) + " at most)."; return false; }
     begin_edit();
     std::set<std::string> taken;
     for (const auto& q : doc.pieces) taken.insert(q.name);
@@ -3829,7 +3839,7 @@ bool ModelCreator::repeat_ring(int total, float radius, int axis) {
     radius = std::max(radius, 0.0f);
     std::vector<int> src{selected};
     if (doc.link_sides) if (int pt = partner_of(selected); pt >= 0) src.push_back(pt);
-    if (doc.pieces.size() + src.size() * size_t(total - 1) > 400) { status = "Too many pieces (400 at most)."; return false; }
+    if (doc.pieces.size() + src.size() * size_t(total - 1) > kMaxPieces) { status = "Too many pieces (" + std::to_string(kMaxPieces) + " at most)."; return false; }
     begin_edit();
     std::set<std::string> taken;
     for (const auto& q : doc.pieces) taken.insert(q.name);
@@ -3887,6 +3897,8 @@ std::vector<ModelCreator::ToolRow> ModelCreator::tool_rows() const {
         v.push_back({"hitch", doc.pieces[size_t(selected)].hitch ? "This is the hitch (tow ball or coupler): on" : "This is the hitch (tow ball or coupler): off"});
     if (sel && !doc.prop)
         v.push_back({"decal", doc.pieces[size_t(selected)].decal ? "Decals go here: on (only marked pieces take them)" : "Decals go here: off"});
+    if (sel && !doc.prop && kind_profile(doc.kind).interior)
+        v.push_back({"interior", doc.pieces[size_t(selected)].interior ? "Inside (INTERIOR tab): on" : "Inside (INTERIOR tab): off"});
     if (sel && !doc.prop && doc.pieces[size_t(selected)].paint)
         v.push_back({"roof", doc.pieces[size_t(selected)].roof ? "Roof colour: on (Body Paint's Roof repaints just these)" : "Roof colour: off"});
     if (sel && !doc.prop) v.push_back({"sit_on_body", "Sit it on the body (lamps, badges: onto the nose or tail, following its curve)"});
@@ -3958,6 +3970,16 @@ std::string ModelCreator::run_tool(const std::string& id) {
     if (id == "brakes") { add_brakes(); return {}; }
     if (id == "remake_fresh") { remake_fresh = true; return "make_car"; }  // the game makes it (main.cpp)
     if (id == "decal" && p) { set_decal_spot(!p->decal); return {}; }
+    if (id == "interior" && p) {  // the whole part goes with it, like decals and moves
+        begin_edit();
+        const bool on = !p->interior;
+        const std::string part = p->part;
+        for (auto& q : doc.pieces)
+            if (&q == p || (!part.empty() && q.part == part)) q.interior = on;
+        status = on ? "Inside: shows on the Workshop's INTERIOR tab." : "Not inside.";
+        done();
+        return {};
+    }
     if (id == "hitch" && p) {  // only one hitch: marking a piece unmarks the rest
         begin_edit();
         const bool on = !p->hitch;
@@ -4042,7 +4064,7 @@ bool ModelCreator::undo() {
 }
 
 void ModelCreator::add(Shape s) {
-    if (doc.pieces.size() >= 400) { status = "A model can have 400 pieces at most."; return; }
+    if (doc.pieces.size() >= kMaxPieces) { status = "A model can have " + std::to_string(kMaxPieces) + " pieces at most."; return; }
     begin_edit();
     doc.pieces.push_back(new_piece(s, doc));
     if (part_mode) {  // part mode: in the spot's box, around its middle
@@ -4060,7 +4082,7 @@ void ModelCreator::add(Shape s) {
 
 void ModelCreator::duplicate() {
     if (group_make([&] { duplicate(); })) return;
-    if (selected < 0 || doc.pieces.size() >= 400) return;
+    if (selected < 0 || doc.pieces.size() >= kMaxPieces) return;
     begin_edit();
     MPiece p = doc.pieces[size_t(selected)];
     std::set<std::string> taken;
@@ -4076,7 +4098,7 @@ void ModelCreator::duplicate() {
 
 void ModelCreator::mirror() {
     if (group_make([&] { mirror(); })) return;
-    if (selected < 0 || doc.pieces.size() >= 400) return;
+    if (selected < 0 || doc.pieces.size() >= kMaxPieces) return;
     begin_edit();
     MPiece p = doc.pieces[size_t(selected)];
     p.pos.z = -p.pos.z;
@@ -4135,7 +4157,7 @@ int ModelCreator::axle_of(int piece) const {
 
 bool ModelCreator::add_axle() {
     const auto ax = axles();
-    if (ax.empty() || doc.pieces.size() + ax.back().size() > 400) { status = "Add wheels first."; return false; }
+    if (ax.empty() || doc.pieces.size() + ax.back().size() > kMaxPieces) { status = "Add wheels first."; return false; }
     begin_edit();
     const auto& last = ax.back();
     float r = 0, x = 1e9f;
@@ -4544,7 +4566,7 @@ bool ModelCreator::save_part() {
 
 void ModelCreator::add_pieces(const std::vector<MPiece>& pieces) {
     if (pieces.empty()) return;
-    if (doc.pieces.size() + pieces.size() > 400) { status = "A model can have 400 pieces at most."; return; }
+    if (doc.pieces.size() + pieces.size() > kMaxPieces) { status = "A model can have " + std::to_string(kMaxPieces) + " pieces at most."; return; }
     begin_edit();
     std::set<std::string> taken;
     for (const auto& q : doc.pieces) taken.insert(q.name);
@@ -4600,7 +4622,7 @@ void ModelCreator::list_ready() {
 void ModelCreator::add_ready(int index) {
     if (index < 0 || index >= int(ready_parts().size())) return;
     const auto& rp = ready_parts()[size_t(index)];
-    if (doc.pieces.size() + rp.pieces.size() > 400) { status = "A model can have 400 pieces at most."; return; }
+    if (doc.pieces.size() + rp.pieces.size() > kMaxPieces) { status = "A model can have " + std::to_string(kMaxPieces) + " pieces at most."; return; }
     begin_edit();
     std::set<std::string> taken;
     for (const auto& q : doc.pieces) taken.insert(q.name);
