@@ -62,6 +62,7 @@
     "The Workshop",
     "Parts and the Catalog",
     "Paint and Decals",
+    "New Cars",
     "Bikes",
     "Parts Glossary"
    ]
@@ -1268,6 +1269,27 @@
    ]
   },
   {
+   "id": "new_cars",
+   "tab": "work",
+   "section": "New Cars",
+   "title": "New Cars",
+   "basics": [
+    "79 cars from 2002 to 2010 come in for jobs, go up for auction and turn up as reward cars from Handy up: sedans, coupes and muscle cars, pickups, SUVs, minivans and vans, sports cars, and a Crown Victoria as a sedan, a police car and a taxi."
+   ],
+   "depth": [
+    "They work like the original cars: their own stock parts with real bolts, upgrades, and the tyres and rims from the parts library. About 6 car jobs in 10 bring one, so the original cars still come up often. Bigger ones wait for Skilled or Expert. Original mode has only the original cars."
+   ],
+   "see": [
+    "tyres",
+    "auction"
+   ],
+   "words": [
+    "2000s",
+    "modern",
+    "crown victoria"
+   ]
+  },
+  {
    "id": "bikes",
    "tab": "work",
    "section": "Bikes",
@@ -1619,6 +1641,7 @@
   "Used new parts at the junkyard": "junkyard",
   "Customers want upgrades": "ch2",
   "Motorcycles": "bikes",
+  "New cars": "new_cars",
   "Vehicle types": "model_creator",
   "Model Creator tools": "modeler_tools",
   "Props": "props",
