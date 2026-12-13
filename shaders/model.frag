@@ -6,6 +6,7 @@ layout(location = 1) in vec2 v_uv;
 layout(location = 2) in vec3 v_world;
 
 layout(set = 2, binding = 0) uniform sampler2D tex;
+layout(set = 2, binding = 1) uniform sampler2D finish_map;   // F3: red = finish id + 1 per texel, 0 = the panel's own
 
 layout(set = 3, binding = 0) uniform Material {
     vec4 color;         // base colour (multiplies the texture)
@@ -50,6 +51,12 @@ void main() {
     vec3 l = normalize(light_dir.xyz);
     float diffuse = max(dot(n, l), 0.0);
     float spec = pow(max(dot(reflect(-l, n), to_cam), 0.0), 24.0) * 0.25 * (1.0 - finish.y);
+    float fx = finish.x;   // the finish here: the panel's, or the finish map's (finish.x + 64 = read the map)
+    if (fx > 63.5) {
+        fx -= 64.0;
+        float m = floor(texture(finish_map, v_uv).r * 255.0 + 0.5);
+        if (m > 0.5) fx = m - 1.0;
+    }
     vec4 base = color;
     if (light_dir.w > 0.5) base *= texture(tex, v_uv);
     if (base.a < 0.05) discard;
@@ -73,7 +80,7 @@ void main() {
         rgb = base.rgb * (ambient + 0.72 * diffuse + fill) + vec3(spec2) + skyc * fres * 0.22;
     }
     float ndv = max(dot(n, to_cam), 0.0);
-    if (finish.x > 4.5) {   // Enhanced finishes (paint round 2): 5 candy, 6 colour-shift, 7 satin, 8 chrome, 9 brushed, 10 frost, 11 glow, 12 prism flake, 13 clear over patina
+    if (fx > 4.5) {   // Enhanced finishes (paint round 2): 5 candy, 6 colour-shift, 7 satin, 8 chrome, 9 brushed, 10 frost, 11 glow, 12 prism flake, 13 clear over patina
         vec3 r = reflect(-to_cam, n);
         float hh = clamp(r.y * 3.0, -1.0, 1.0);
         vec3 sky = mix(vec3(0.55, 0.62, 0.72), vec3(0.95, 0.97, 1.0), smoothstep(0.0, 1.0, hh));
@@ -81,7 +88,7 @@ void main() {
         vec3 env = hh > 0.0 ? sky : grd;
         float sp = max(dot(reflect(-l, n), to_cam), 0.0);
         float fr = pow(1.0 - ndv, 3.0);
-        int f = int(finish.x + 0.5);
+        int f = int(fx + 0.5);
         if (f == 5) {        // candy: a deep see-through colour over a bright base, dark in the folds, wet gloss on top
             float mx = max(max(base.r, base.g), base.b);
             vec3 sat = clamp((base.rgb - mx) * 1.6 + mx, 0.0, 1.0);
@@ -126,7 +133,7 @@ void main() {
             rgb = base.rgb * (0.22 + 0.62 * diffuse) + env * (0.22 + 0.55 * fr) + vec3(pow(sp, 70.0) * 1.4 + pow(sp, 12.0) * 0.15);
         }
 
-    } else if (finish.x > 3.5) {          // metalflake: big chopper flakes, each catching the light on its own, over a deep gloss
+    } else if (fx > 3.5) {          // metalflake: big chopper flakes, each catching the light on its own, over a deep gloss
         vec3 cell = floor(v_world * 2.6);
         vec3 rnd = fract(sin(vec3(dot(cell, vec3(127.1, 311.7, 74.7)), dot(cell, vec3(269.5, 183.3, 246.1)),
                                   dot(cell, vec3(113.5, 271.9, 124.6)))) * 43758.5453) * 2.0 - 1.0;
@@ -135,17 +142,17 @@ void main() {
         float gloss = pow(max(dot(reflect(-l, n), to_cam), 0.0), 60.0) * 0.9;
         vec3 deep = base.rgb * (0.28 + 0.62 * diffuse);
         rgb = deep + mix(base.rgb, vec3(1.0), 0.3) * flake + vec3(gloss, gloss, gloss);
-    } else if (finish.x > 2.5) {          // matte: almost no shading, darker and greyer, no highlight
+    } else if (fx > 2.5) {          // matte: almost no shading, darker and greyer, no highlight
         float lum = dot(base.rgb, vec3(0.3, 0.59, 0.11));
         rgb = mix(base.rgb, vec3(lum, lum, lum), 0.3) * (0.5 + 0.18 * diffuse);
-    } else if (finish.x > 1.5) {   // pearl: keeps its colour, the hue drifts at glancing angles, soft glow
+    } else if (fx > 1.5) {   // pearl: keeps its colour, the hue drifts at glancing angles, soft glow
         float edge = pow(1.0 - ndv, 1.5);
         vec3 shifted = base.gbr * 0.85 + base.rgb * 0.15 + 0.08;
         vec3 b = mix(base.rgb, shifted, edge * 0.45);
         float soft = pow(max(dot(reflect(-l, n), to_cam), 0.0), 10.0) * 0.18;
         float s = pow(max(dot(reflect(-l, n), to_cam), 0.0), 60.0) * 0.45;
         rgb = b * (0.38 + 0.72 * diffuse) + b * soft + vec3(s, s, s);
-    } else if (finish.x > 0.5) {   // metallic: shiny like chrome paint, a sky and horizon reflection and a broad highlight
+    } else if (fx > 0.5) {   // metallic: shiny like chrome paint, a sky and horizon reflection and a broad highlight
         vec3 r = reflect(-to_cam, n);
         float h = clamp(r.y * 3.0, -1.0, 1.0);
         vec3 sky = mix(vec3(0.55, 0.62, 0.72), vec3(0.95, 0.97, 1.0), smoothstep(0.0, 1.0, h));

@@ -484,14 +484,22 @@ int main(int argc, char** argv) {
     // The car's paint texture (PaintOnTex): Body Paint sprays into it, the painted panels show it.
     gh::PaintTex paint_tex;
     std::shared_ptr<SDL_GPUTexture> paint_gpu;
-    auto paint_refresh = [&]() { paint_gpu = r3d.ok() ? r3d.upload_texture(paint_tex.img) : nullptr; };
+    // Enhanced finish per panel (F3): which finish each spot has, when not the car's own.
+    gh::FinishMap fin_map;
+    std::shared_ptr<SDL_GPUTexture> fin_gpu;
+    auto paint_refresh = [&]() {
+        paint_gpu = r3d.ok() ? r3d.upload_texture(paint_tex.img) : nullptr;
+        fin_gpu = r3d.ok() && settings.updated() && !fin_map.img.rgba.empty() ? r3d.upload_texture(fin_map.img) : nullptr;
+    };
     // Enhanced paint layers with undo (F2): the steps since the shown car's base picture.
     gh::PaintLayers layers;
     bool stroke_fresh = false;  // the next spray starts a new step (a new press)
+    bool stroke_paid = false;   // this press's finish brush cost is paid (F3)
     int layer_pick = -1;        // a step picked in the Layers list for a new colour (the next chart colour)
     bool layers_open = false;   // the Layers list is open
     auto paint_reset = [&]() {  // the whole car in one colour (car_paint)
         paint_tex.fill({car_paint[0], car_paint[1], car_paint[2]});
+        fin_map.clear();
         paint_refresh();
     };
     // Workshop: taking parts off and putting them back.
@@ -634,7 +642,7 @@ int main(int argc, char** argv) {
             new_paint();
             paint_reset();
             layers.clear();
-            if (settings.updated()) layers.rebase(paint_tex.img);
+            if (settings.updated()) layers.rebase(paint_tex.img, fin_map.img);
             std::string derr;
             car_state.reset();
             shop.bin.clear();
@@ -914,6 +922,7 @@ int main(int argc, char** argv) {
         std::filesystem::create_directories(gh::u8path(paint_path(c)).parent_path(), ec);
         if (!paint_tex.save(paint_path(c))) SDL_Log("paint: can't save %s", paint_path(c).c_str());
         if (!layers.save(paint_path(c))) SDL_Log("paint: can't save the layers of %s", paint_path(c).c_str());
+        if (settings.updated()) fin_map.save(paint_path(c) + ".finish.png");
     };
     auto save_mech_raw = [&]() {  // writes the save as it stands (no copying from the workshop)
         if (gh::Mechanic* m = mech(); m && !active_roster().save(*m)) SDL_Log("save: %s", active_roster().error().c_str());
@@ -974,19 +983,21 @@ int main(int argc, char** argv) {
         paint_slot = 0;
         layers.clear();
         layer_pick = -1;
+        fin_map.clear();
         if (paint_tex.load(paint_path(*c))) {
+            if (settings.updated()) fin_map.load(paint_path(*c) + ".finish.png");
             paint_refresh();
             // its layers, when they were kept and still match the picture's size; otherwise the picture is the base
-            if (settings.updated() && !layers.load(paint_path(*c), paint_tex.img.width)) layers.rebase(paint_tex.img);
+            if (settings.updated() && !layers.load(paint_path(*c), paint_tex.img.width)) layers.rebase(paint_tex.img, fin_map.img);
         } else if (settings.updated() && c->worn > 0 && car_gpu) {  // aged paint, first time shown: weather it once
             static const float age[4] = {0, 0.35f, 0.6f, 0.9f};
             paint_tex.weather(car, {car_paint[0], car_paint[1], car_paint[2]}, age[c->worn], uint32_t(c->career_num * 7919 + c->car_id));
             paint_refresh();
-            layers.rebase(paint_tex.img);
+            layers.rebase(paint_tex.img, fin_map.img);
             save_paint_for(*c);
         } else {
             paint_reset();
-            if (settings.updated()) layers.rebase(paint_tex.img);
+            if (settings.updated()) layers.rebase(paint_tex.img, fin_map.img);
         }
         if (!workshop && settings.lot_updated() && car_gpu && gh::lot_dust(c->parked) > 0) {  // dust, on the lot only
             gh::PaintTex dusty = paint_tex;
@@ -2333,7 +2344,7 @@ int main(int argc, char** argv) {
             random_job = std::move(copy);
             job_offer.reset();
         }
-        { std::error_code ec; std::filesystem::remove(gh::u8path(paint_path(c)), ec); }  // the customer's own paint, not the last one's
+        { std::error_code ec; std::filesystem::remove(gh::u8path(paint_path(c)), ec); std::filesystem::remove(gh::u8path(paint_path(c) + ".finish.png"), ec); }  // the customer's own paint, not the last one's
         m->job = j.id;
         m->job_paint = -1;
         m->job_worn = -1;
@@ -2961,6 +2972,7 @@ int main(int argc, char** argv) {
         gh::Mat4 place;
         float paint[4] = {0, 0, 0, 0};
         std::shared_ptr<SDL_GPUTexture> tex;
+        std::shared_ptr<SDL_GPUTexture> fin;  // the finish per panel (F3), when it has one
         int finish = 0;
         float paint2[3] = {-1, -1, -1};  // the second paint colour (colour-shift), r < 0 = none
         std::map<std::string, std::array<float, 4>> tints;  // a bike's painted frame
@@ -3034,6 +3046,10 @@ int main(int argc, char** argv) {
             if (!pt.load(paint_path(c))) pt.fill({lc.paint[0], lc.paint[1], lc.paint[2]});
             if (settings.lot_updated() && gh::lot_dust(c.parked) > 0) pt.dust(lm->model, gh::lot_dust(c.parked), uint32_t(c.career_num * 131 + c.car_id));
             lc.tex = r3d.upload_texture(pt.img);
+            if (settings.updated()) {  // its finish per panel (F3)
+                gh::FinishMap fm;
+                if (fm.load(paint_path(c) + ".finish.png") && !fm.img.rgba.empty()) lc.fin = r3d.upload_texture(fm.img);
+            }
             lot_extra.push_back(std::move(lc));
         }
     };
@@ -5036,6 +5052,7 @@ int main(int argc, char** argv) {
         gh::PaintReplay r;
         r.model = &car;
         r.def = &car_def;
+        r.fin = &fin_map;
         r.decal = [&](int id) -> std::optional<gh::Image> {
             const gh::DecalDef* d = gh::find_decal(decal_defs, id);
             return d ? pack.load_image(d->image) : std::nullopt;
@@ -5046,6 +5063,14 @@ int main(int argc, char** argv) {
         if (!settings.updated() || !layers.active()) return;
         st.taped = taped;
         layers.push(st, paint_replay());
+    };
+    // F3: the finish a spray or part fill lays with the chosen finish (Enhanced): -2 none (worn looks, or the car's
+    // own finish on a car with no finish map), -1 back to the car's own (Gloss or the car's finish), else the finish id.
+    auto brush_finish = [&]() {
+        if (!settings.updated() || (paint_finish >= 1 && paint_finish <= 3)) return -2;
+        const int sel = paint_finish >= 4 ? paint_finish - 3 : 0;  // Gloss sprays put back the car's own finish
+        if (sel == 0 || sel == car_finish) return fin_map.img.rgba.empty() ? -2 : -1;
+        return sel;
     };
     // A puff of paint where the pointer is on a painted panel.
     auto spray_at = [&](SDL_FPoint p) {
@@ -5059,10 +5084,29 @@ int main(int argc, char** argv) {
         }, uv);
         if (hit < 0 || !car.parts[size_t(hit)].paint) return false;  // only the painted panels take paint
         const gh::Rgb c = active_rgb();
+        const int bf = brush_finish();  // F3: the finish this stroke lays (-2 none)
+        if (bf > 0 && !stroke_paid) {   // a special finish on part of the car: a quarter of a respray, per stroke
+            gh::Mechanic* pm = mech();
+            const int cost = pm && !pm->sandbox ? (gh::finish_cost(bf, gh::paint_booth_in_game() && gh::has_paint_booth(*pm)) + 3) / 4 : 0;
+            if (cost > 0 && pm->cash < float(cost)) {
+                dlg = gh::Dialog::message(gh::Dialog::Style::game, "Body Paint",
+                                          std::string(kFinishNames[bf + 3]) + " on a panel costs $" + std::to_string(cost) +
+                                              ". You don't have enough cash.");
+                return false;
+            }
+            if (cost > 0) pm->cash -= float(cost);
+            if (pm) gh::add_stat(*pm, "finish:" + std::to_string(bf));
+            stroke_paid = true;
+        }
         const gh::Image before = taped.empty() ? gh::Image{} : paint_tex.img;
+        const gh::Image fin_before = taped.empty() || bf < -1 ? gh::Image{} : fin_map.img;
         static const float radius[3] = {3, 6, 10};
         if (brush <= 2) paint_tex.spray(uv[0], uv[1], radius[brush], c);
         else paint_tex.fill_part(car, car.parts[size_t(hit)], c);
+        if (bf > -2) {
+            if (brush <= 2) fin_map.spray(uv[0], uv[1], radius[brush], bf);
+            else fin_map.fill_part(car, car.parts[size_t(hit)], bf);
+        }
         std::vector<std::array<float, 3>> dabs;
         std::vector<std::string> nodes;
         if (brush <= 2) dabs.push_back({uv[0], uv[1], radius[brush]});
@@ -5089,15 +5133,19 @@ int main(int argc, char** argv) {
                 if (h2 >= 0) {
                     if (brush <= 2) paint_tex.spray(uv2[0], uv2[1], radius[brush], c);
                     else paint_tex.fill_part(car, car.parts[size_t(h2)], c);
+                    if (bf > -2 && brush <= 2) fin_map.spray(uv2[0], uv2[1], radius[brush], bf);
+                    else if (bf > -2) fin_map.fill_part(car, car.parts[size_t(h2)], bf);
                     if (brush <= 2) dabs.push_back({uv2[0], uv2[1], radius[brush]});
                     else nodes.push_back(car.parts[size_t(h2)].node);
                 }
             }
         }
         if (!taped.empty()) paint_tex.keep_taped(before, car, taped);
+        if (!taped.empty() && bf > -2) fin_map.keep_taped(fin_before, car, taped);
         if (settings.updated() && layers.active()) {  // one held stroke is one step
             bool extended = false;
-            if (!stroke_fresh && !layers.steps.empty() && layers.steps.back().c1 == c && layers.steps.back().taped == taped) {
+            if (!stroke_fresh && !layers.steps.empty() && layers.steps.back().c1 == c && layers.steps.back().taped == taped &&
+                layers.steps.back().finish == bf) {
                 gh::PaintStep& last = layers.steps.back();
                 if (brush <= 2 && last.kind == gh::PaintStep::Kind::spray) { last.dabs.insert(last.dabs.end(), dabs.begin(), dabs.end()); extended = true; }
                 if (brush > 2 && last.kind == gh::PaintStep::Kind::parts && last.node_colors.empty()) {
@@ -5112,6 +5160,7 @@ int main(int argc, char** argv) {
                 st.c1 = c;
                 st.dabs = dabs;
                 st.nodes = nodes;
+                st.finish = bf;
                 record(st);
             }
             stroke_fresh = false;
@@ -5453,6 +5502,7 @@ int main(int argc, char** argv) {
             !in_picker(p) && !in_rect(decals_button(), p) && tape_at(p))
             return;
         stroke_fresh = true;
+        stroke_paid = false;
         if (decal_mode == 0 && paint_picker && brush != 4 && !(tape_mode && settings.updated()) && ui.current_name() == "workshop" &&
             in_view3d(p) && !in_picker(p) && !in_rect(decals_button(), p) && spray_at(p)) {
             spraying = true;
@@ -5976,6 +6026,7 @@ int main(int argc, char** argv) {
                             if (const std::tm* lt = std::localtime(&now); lt && lt->tm_hour >= 0 && lt->tm_hour < 4) pm->stats["graveyard_paint"] = 1;
                         }
                         const gh::Image car_before = taped.empty() ? gh::Image{} : paint_tex.img;
+                        const gh::Image fin_car_before = taped.empty() ? gh::Image{} : fin_map.img;
                         gh::PaintStep car_step;
                         car_step.c1 = {car_paint[0], car_paint[1], car_paint[2]};
                         if (settings.updated() && worn_amount(paint_finish) > 0) {
@@ -5983,12 +6034,13 @@ int main(int argc, char** argv) {
                             car_step.a = worn_amount(paint_finish);
                             car_step.seed = uint32_t(SDL_rand(1 << 30));
                             paint_tex.weather(car, car_step.c1, car_step.a, car_step.seed);
+                            fin_map.clear();  // a whole-car respray takes the finish per panel off too
                             paint_refresh();
                         } else {
                             car_step.kind = gh::PaintStep::Kind::fill;
                             paint_reset();
                         }
-                        if (!taped.empty()) { paint_tex.keep_taped(car_before, car, taped); paint_refresh(); }
+                        if (!taped.empty()) { paint_tex.keep_taped(car_before, car, taped); fin_map.keep_taped(fin_car_before, car, taped); paint_refresh(); }
                         record(car_step);
                         if (settings.updated()) {
                             car_finish = paint_finish >= 4 ? paint_finish - 3 : 0;
@@ -6277,6 +6329,7 @@ int main(int argc, char** argv) {
                                gh::translate((lo + hi) * -0.5f);
                 std::copy(std::begin(car_paint), std::end(car_paint), std::begin(it.paint));
                 it.paint_tex = paint_gpu.get();
+                it.finish_map = fin_gpu.get();
                 it.finish = settings.updated() ? car_finish : 0;
                 set_paint2(it.paint2);
                 if (!car_looks.empty()) it.looks = &car_looks;
@@ -7158,6 +7211,7 @@ int main(int argc, char** argv) {
             items[0].show_photo_model = show_photo_model;
             std::copy(std::begin(car_paint), std::end(car_paint), std::begin(items[0].paint));
             items[0].paint_tex = paint_gpu.get();
+            items[0].finish_map = fin_gpu.get();
             items[0].finish = settings.updated() ? car_finish : 0;
             set_paint2(items[0].paint2);
             sync_my_colors();
@@ -7271,6 +7325,7 @@ int main(int argc, char** argv) {
                     it.transform = lc.place;
                     std::copy(std::begin(lc.paint), std::end(lc.paint), std::begin(it.paint));
                     it.paint_tex = lc.tex.get();
+                    it.finish_map = settings.updated() ? lc.fin.get() : nullptr;
                     it.finish = settings.updated() ? lc.finish : 0;
                     std::copy(std::begin(lc.paint2), std::end(lc.paint2), std::begin(it.paint2));
                     it.hidden_nodes = &lc.hidden;
@@ -8048,6 +8103,7 @@ int main(int argc, char** argv) {
                                    gh::translate((lo + hi) * -0.5f);
                     std::copy(std::begin(car_paint), std::end(car_paint), std::begin(it.paint));
                     it.paint_tex = paint_gpu.get();
+                    it.finish_map = fin_gpu.get();
                     it.finish = car_finish;
                     set_paint2(it.paint2);
                     if (!car_looks.empty() && settings.updated()) it.looks = &car_looks;

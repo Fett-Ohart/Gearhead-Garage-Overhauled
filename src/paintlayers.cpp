@@ -63,6 +63,7 @@ nlohmann::json PaintStep::to_json() const {
         if (!mask_node.empty()) j["mask_node"] = mask_node;
     }
     if (!taped.empty()) j["taped"] = taped;
+    if (finish > -2) j["finish"] = finish;
     return j;
 }
 
@@ -95,6 +96,7 @@ PaintStep PaintStep::from_json(const nlohmann::json& j) {
     s.mask_node = j.value("mask_node", std::string());
     if (j.contains("taped") && j["taped"].is_array())
         for (const auto& n : j["taped"]) if (n.is_string()) s.taped.push_back(n.get<std::string>());
+    s.finish = std::clamp(int(num("finish", -2)), -2, 13);
     return s;
 }
 
@@ -102,20 +104,29 @@ void PaintLayers::apply(PaintTex& t, const PaintStep& s, const PaintReplay& r) {
     if (!r.model) return;
     const Model& m = *r.model;
     const Image before = s.taped.empty() ? Image{} : t.img;
+    FinishMap* fin = s.finish > -2 || s.kind == PaintStep::Kind::fill || s.kind == PaintStep::Kind::weather ? r.fin : nullptr;
+    const Image fin_before = fin && !s.taped.empty() ? fin->img : Image{};
     switch (s.kind) {
         case PaintStep::Kind::spray:
-            for (const auto& d : s.dabs) t.spray(d[0], d[1], d[2], s.c1);
+            for (const auto& d : s.dabs) {
+                t.spray(d[0], d[1], d[2], s.c1);
+                if (fin) fin->spray(d[0], d[1], d[2], s.finish);
+            }
             break;
         case PaintStep::Kind::parts:
             for (size_t k = 0; k < s.nodes.size(); ++k) {
                 const Rgb c = k < s.node_colors.size() ? s.node_colors[k] : s.c1;
-                for (const auto& dp : m.parts) if (dp.paint && dp.node == s.nodes[k]) t.fill_part(m, dp, c);
+                for (const auto& dp : m.parts)
+                    if (dp.paint && dp.node == s.nodes[k]) {
+                        t.fill_part(m, dp, c);
+                        if (fin) fin->fill_part(m, dp, s.finish);
+                    }
             }
             break;
         case PaintStep::Kind::band: t.fill_band(m, s.c1, s.a, s.b); break;
         case PaintStep::Kind::tank: t.fill_tank(m, s.c1, PaintTex::TankStyle(std::clamp(s.i, 0, 2))); break;
-        case PaintStep::Kind::weather: t.weather(m, s.c1, s.a, s.seed); break;
-        case PaintStep::Kind::fill: t.fill(s.c1); break;
+        case PaintStep::Kind::weather: t.weather(m, s.c1, s.a, s.seed); if (fin) fin->clear(); break;
+        case PaintStep::Kind::fill: t.fill(s.c1); if (fin) fin->clear(); break;
         case PaintStep::Kind::style: {
             PaintTex::StyleGuide g;
             if (r.def) { g.zones = &r.def->paint_zones; g.roof = &r.def->roof; }
@@ -133,6 +144,7 @@ void PaintLayers::apply(PaintTex& t, const PaintStep& s, const PaintReplay& r) {
         }
     }
     if (!s.taped.empty()) t.keep_taped(before, m, s.taped);
+    if (fin && !s.taped.empty()) fin->keep_taped(fin_before, m, s.taped);
 }
 
 void PaintLayers::push(const PaintStep& s, const PaintReplay& r) {
@@ -141,8 +153,13 @@ void PaintLayers::push(const PaintStep& s, const PaintReplay& r) {
     while (steps.size() > kMaxSteps) {  // the oldest step goes into the base
         PaintTex t;
         t.img = base;
-        apply(t, steps.front(), r);
+        FinishMap f;
+        f.img = base_fin;
+        PaintReplay r2 = r;
+        r2.fin = &f;
+        apply(t, steps.front(), r2);
         base = t.img;
+        base_fin = f.empty() ? Image{} : f.img;
         steps.erase(steps.begin());
     }
 }
@@ -156,7 +173,9 @@ bool PaintLayers::extend(const std::array<float, 3>& dab, const Rgb& c) {
 void PaintLayers::replay(PaintTex& t, const PaintReplay& r) const {
     if (!active()) return;
     t.img = base;
+    if (r.fin) r.fin->img = base_fin;
     for (const auto& s : steps) apply(t, s, r);
+    if (r.fin && r.fin->empty()) r.fin->clear();
 }
 
 bool PaintLayers::undo(PaintTex& t, const PaintReplay& r) {
@@ -204,8 +223,12 @@ bool PaintLayers::save(const std::string& png_path) const {
     if (!active()) {
         std::filesystem::remove(base_path, ec);
         std::filesystem::remove(steps_path, ec);
+        std::filesystem::remove(u8path(png_path + ".base.finish.png"), ec);
         return true;
     }
+    FinishMap bf;
+    bf.img = base_fin;
+    bf.save(png_path + ".base.finish.png");
     PaintTex bt;
     bt.img = base;
     if (!bt.save(png_path + ".base.png")) return false;
@@ -223,6 +246,9 @@ bool PaintLayers::load(const std::string& png_path, int size) {
     const nlohmann::json j = nlohmann::json::parse(f, nullptr, false);
     if (j.is_discarded() || !load_steps(j)) return false;
     base = bt.img;
+    FinishMap bf;
+    bf.load(png_path + ".base.finish.png");
+    base_fin = bf.img;
     return true;
 }
 
