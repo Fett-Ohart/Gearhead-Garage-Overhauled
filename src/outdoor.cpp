@@ -359,8 +359,25 @@ std::vector<LotCarport> lot_carports(const Scene& lot, int row2) {
     return out;
 }
 
-void add_lot_roof_shade(Renderer3D::Env& env, const Scene& lot, int row2) {
-    for (const auto& p : lot_carports(lot, row2)) {
+int lot_carport_blocked(const Scene& lot, int row2, const std::vector<std::pair<Vec3, Vec3>>& vehicles) {
+    int mask = 0;
+    const auto ports = lot_carports(lot, row2);
+    for (size_t k = 0; k < ports.size(); ++k) {
+        const auto& p = ports[k];
+        const float x0 = std::min(p.xl, p.xb), x1 = std::max(p.xl, p.xb);
+        for (const auto& [lo, hi] : vehicles) {
+            const float cx = (lo.x + hi.x) * 0.5f, cz = (lo.z + hi.z) * 0.5f;
+            if (cx > x0 && cx < x1 && cz > p.z0 && cz < p.z1 && hi.y > kGround + kCarportClearance) mask |= 1 << k;
+        }
+    }
+    return mask;
+}
+
+void add_lot_roof_shade(Renderer3D::Env& env, const Scene& lot, int row2, int skip) {
+    const auto ports = lot_carports(lot, row2);
+    for (size_t k = 0; k < ports.size(); ++k) {
+        if (skip & (1 << k)) continue;
+        const auto& p = ports[k];
         Renderer3D::Env::Shadow s;
         s.x = (p.xl + p.xb) * 0.5f;
         s.z = (p.z0 + p.z1) * 0.5f;
@@ -705,7 +722,11 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
         b.begin("lot:snow:roofs", 0.90f, 0.92f, 0.96f);  // snow on the garage roof and the booth
         b.box({kLotX0 - 4, g + kGarageH + 0.5f, kGarageZ0 + 10}, {kLotX1 + 61, g + kGarageH + 9, kGarageZ1});
         b.box({kBoothX0 - 14, g + kBoothH + 12, kBoothZ0 - 14}, {kBoothX1 + 14, g + kBoothH + 20, kBoothZ1 + 14});
-        for (const auto& p : lot_carports(lot, row2)) {  // and on the carport roofs (as their sheet falls to the back)
+        const auto snow_ports = lot_carports(lot, row2);
+        static const char* snow_groups[3] = {"lot:carport:snow", "lot:carport2:snow", "lot:carport3:snow"};
+        for (size_t k = 0; k < snow_ports.size() && k < 3; ++k) {  // and on the carport roofs (as their sheet falls to the back)
+            const auto& p = snow_ports[k];
+            b.begin(snow_groups[k], 0.90f, 0.92f, 0.96f);
             const float s0 = p.xb > p.xl ? 1.0f : -1.0f, ea = p.xl - 20 * s0, eb = p.xb + 6 * s0;
             auto ry = [&](float x) { return g + 262 + (238 - 262) * (x - p.xl) / (p.xb - p.xl) + 4; };
             b.quad({ea, ry(ea), p.z0 + 4}, {ea, ry(ea), p.z1 - 4}, {eb, ry(eb), p.z1 - 4}, {eb, ry(eb), p.z0 + 4});
