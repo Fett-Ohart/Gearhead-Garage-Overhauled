@@ -592,6 +592,10 @@
     "In the Model Creator give each piece a paint zone: roof, upper or lower body, stripe, trim, wood panel, rim or glass. Two tone and stripes follow the zones.",
     "A stripe guide sets where racing and side stripes run. Factory colours in vehicle settings pick the colours it comes in."
    ],
+   "pic": {
+    "file": "manual/pics/editor_paint.png",
+    "caption": "Racing stripes tried on in the Car Editor."
+   },
    "see": [
     "paint_more",
     "modeler_tools",
@@ -1563,7 +1567,8 @@
    "see": [
     "interior",
     "test_lights",
-    "model_creator"
+    "model_creator",
+    "ch5"
    ],
    "words": [
     "semi",
@@ -1708,6 +1713,20 @@
     "bikes"
    ],
    "unlock": "chapter3"
+  },
+  {
+   "id": "ch5",
+   "tab": "jobs",
+   "section": "Story",
+   "title": "Chapter 5: Big Rigs",
+   "basics": [
+    "Chapter 5 opens after Chapter 3, with semi, camper and RV jobs, five special customers and five badges. Semis start coming in by themselves once it opens."
+   ],
+   "see": [
+    "ch3",
+    "rigs"
+   ],
+   "unlock": "chapter5"
   },
   {
    "id": "car_lot",

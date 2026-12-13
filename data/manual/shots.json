@@ -220,6 +220,18 @@
    "settings": {
     "big_text": "1"
    }
+  },
+  {
+   "id": "editor_paint",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;366,441;wait:2500;142,458;wait:600;200,150;wait:700;200,111;wait:800;475,374;wait:1000",
+   "frames": 600,
+   "crop": [
+    100,
+    105,
+    260,
+    160
+   ]
   }
  ]
 }
