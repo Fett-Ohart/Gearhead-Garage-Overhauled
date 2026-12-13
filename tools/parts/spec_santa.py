@@ -8,6 +8,7 @@ import math
 import numpy as np
 import kitparts as kp
 from kitlib import tube, cyl, sphere, torus, lathe, rbox
+import spec_santa_naughty as naughty
 
 LIBRARY = []    # no wheels: no tyres or rims
 
@@ -131,7 +132,8 @@ def build(k, c):
     Pr = c.price
     k.part(75, 'Sleigh Bells', 1, '#bells', Pr('Reins', 'Donner', scale=1.5), custom=True, attach=[REINS])
     k.part(190, 'Parachute', 2, '$para', Pr('Sled Lining', 'Bottom Panelling', 'Bag O Toys', scale=1.5), custom=True, attach=[LINING])
-    k.part(191, 'Lanterns', 2, '$lanterns', Pr('Front Panel', 'Back Panel', 'Left Door'), custom=True, attach=[LDOOR, RDOOR])
+    k.part(191, 'Lanterns', 2, '$lanterns', Pr('Front Panel', 'Back Panel', 'Left Door'), custom=True, attach=[LDOOR, RDOOR],
+           mutex=naughty.MX_LANTERN)
     k.part(192, 'Christmas Lights', 2, '$xlights', Pr('Santa\'s Hat', 'Helper Elf', 'Front Panel', scale=2.0), custom=True,
            attach=[LDOOR, RDOOR, BLF, BRF])
     k.part(193, 'Wreath', 2, '$wreath', Pr('Santa\'s Hat', 'Santa\'s Goggles', 'Helper Elf'), custom=True, attach=[FTOP])
@@ -145,3 +147,6 @@ def build(k, c):
     k.patch(LDOOR, remove_dep=[191, 192]); k.patch(RDOOR, remove_dep=[191, 192])
     k.patch(BLF, remove_dep=[192]); k.patch(BRF, remove_dep=[192])
     k.patch(FTOP, remove_dep=[193])
+
+    # the secret naughty Sleigh sets (Shafted by Santa)
+    naughty.build(k, c, m, rims, [(s, rims[s][1]) for s in (-1, 1)])

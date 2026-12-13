@@ -153,6 +153,7 @@ std::vector<std::string> Auto::hidden_nodes() const {
     std::vector<std::string> out;
     for (const auto& p : def_->parts)
         if (!p.mesh.empty() && !is_fitted(p.id)) out.push_back(p.mesh);
+    out.insert(out.end(), def_->hidden_meshes.begin(), def_->hidden_meshes.end());
     return out;
 }
 
