@@ -31,9 +31,9 @@ const std::vector<ExtraPaint>& extra_paints() {
         {"racing_green", "Racing Green", {0 / 256.0f, 66 / 256.0f, 37 / 256.0f}},
         {"bobber_black", "Bobber Black", {22 / 256.0f, 20 / 256.0f, 24 / 256.0f}},
         // the Naughty Sleigh secret (naughty.h), for every mechanic once it's open
-        {"krampus_black", "Krampus Black", {16 / 256.0f, 12 / 256.0f, 14 / 256.0f}},
+        {"krampus_black", "Krampus Black", {40 / 256.0f, 6 / 256.0f, 10 / 256.0f}},
         {"coal_dust", "Coal Dust", {46 / 256.0f, 44 / 256.0f, 46 / 256.0f}},
-        {"naughty_red", "Naughty Red", {110 / 256.0f, 8 / 256.0f, 10 / 256.0f}},
+        {"naughty_red", "Naughty Red", {150 / 256.0f, 0 / 256.0f, 26 / 256.0f}},
         {"brimstone", "Brimstone", {170 / 256.0f, 52 / 256.0f, 8 / 256.0f}},
         {"krampus_fur", "Krampus Fur", {58 / 256.0f, 40 / 256.0f, 30 / 256.0f}},
         {"frostbite", "Frostbite", {170 / 256.0f, 196 / 256.0f, 212 / 256.0f}},

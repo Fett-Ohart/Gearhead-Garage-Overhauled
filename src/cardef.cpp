@@ -58,8 +58,12 @@ bool apply_parts_kit(const AssetPack& pack, const std::string& folder, CarDef& d
     KitDoc kit;  // shipped kit (src/kit.*): records, stands_for and patches to official parts
     if (!load_shipped_kit(pack, folder, kit, error)) return false;
     merge_kit(def, kit);
-    if (auto it = g_hidden_kit_parts.find(folder); it != g_hidden_kit_parts.end())
-        drop_kit_parts(def, std::set<int>(it->second.begin(), it->second.end()));
+    if (auto it = g_hidden_kit_parts.find(folder); it != g_hidden_kit_parts.end()) {
+        const std::set<int> ids(it->second.begin(), it->second.end());
+        for (const auto& p : def.parts)
+            if (p.kit && ids.count(p.id) && !p.mesh.empty()) def.hidden_meshes.push_back(p.mesh);
+        drop_kit_parts(def, ids);
+    }
     return true;
 }
 

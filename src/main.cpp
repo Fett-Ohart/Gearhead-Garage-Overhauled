@@ -282,6 +282,7 @@ int main(int argc, char** argv) {
         std::vector<std::string> out;
         for (const auto& p : def.parts)
             if (!p.mesh.empty() && !stock.is_fitted(p.id)) out.push_back(p.mesh);
+        out.insert(out.end(), def.hidden_meshes.begin(), def.hidden_meshes.end());
         return out;
     };
     // Enhanced auction stage (Auction: Updated): the car on a turntable, moved back so the turntable fits the stage

@@ -78,6 +78,14 @@ TEST(naughty_parts_hidden_until_open_and_the_krampus_sleigh) {
     CHECK(gh::load_cardef(p, "santa", hidden_def, err));
     for (int id : gh::naughty::part_ids()) CHECK(hidden_def.part(id) == nullptr);
     CHECK(hidden_def.part(191) != nullptr && hidden_def.part(1001) != nullptr);  // the stock Sleigh parts stay
+    {   // their meshes are never drawn while hidden
+        gh::Auto h(hidden_def);
+        h.fill_stock(3);
+        const auto nodes = h.hidden_nodes();
+        for (int id : gh::naughty::part_ids())
+            if (const gh::PartDef* d = open_def.part(id); d && !d->mesh.empty())
+                CHECK(std::find(nodes.begin(), nodes.end(), d->mesh) != nodes.end());
+    }
     for (const auto& d : hidden_def.parts) {  // nothing points at a hidden part
         for (int id : gh::naughty::part_ids()) {
             CHECK(std::find(d.remove_dep.begin(), d.remove_dep.end(), id) == d.remove_dep.end());

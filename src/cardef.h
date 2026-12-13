@@ -77,6 +77,7 @@ struct CarDef {
     bool upright = false;  // "upright" in car.json: a three-wheeler (sidecar rig, trike) never leans on a kickstand
     std::string engine;             // Enhanced engine sound type (car.json "engine", e.g. "v8_modern"); "" = none set
     std::vector<PartDef> parts;     // in file order (the order the game shuffles from)
+    std::vector<std::string> hidden_meshes;  // meshes of kit parts kept out (set_hidden_kit_parts): never drawn
     std::vector<std::string> roof;  // Enhanced: painted meshes the Roof two-tone repaints (car.json "roof"); empty: above the waist
     int hp = 0;                     // Enhanced: factory horsepower set in the Car Editor (car.json "hp"); 0 = worked out
     std::vector<std::string> interior;     // Enhanced: meshes in the living area (car.json "interior"): the Workshop's INTERIOR tab
