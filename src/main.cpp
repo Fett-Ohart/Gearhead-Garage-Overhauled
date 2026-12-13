@@ -20,6 +20,7 @@
 #include "assets.h"
 #include "audio.h"
 #include "draw2d.h"
+#include "wideplans.h"
 #include "model.h"
 #include "options.h"
 #include "auction.h"
@@ -73,6 +74,21 @@ void log_error(const char* what) { SDL_Log("%s failed: %s", what, SDL_GetError()
 
 bool ends_with(const std::string& s, const std::string& end) {
     return s.size() >= end.size() && s.compare(s.size() - end.size(), end.size(), end) == 0;
+}
+
+// Raw SDL drawing in 640x480 units, placed through the wide-screen layout like Draw2D's own calls.
+// Enhanced Parts Bin picture (D3): the part's own angle from the Car Editor ("bin_turn"), else flat parts (a hood, a
+// roof: thin from top to bottom) tip their top toward the camera instead of showing as a sliver.
+void gh_bin_view(const gh::PartDef& d, gh::Vec3 lo, gh::Vec3 hi, float& turn, float& tilt) {
+    if (d.has_bin_turn) { turn = d.bin_turn[0]; tilt = d.bin_turn[1]; return; }
+    const float h = hi.y - lo.y, wide = std::max(hi.x - lo.x, hi.z - lo.z);
+    if (wide > 0 && h < wide * 0.18f) tilt = -1.15f;
+}
+bool fill_at(SDL_Renderer* r, const gh::Draw2D& d, SDL_FRect x) { x = d.place(x); return SDL_RenderFillRect(r, &x); }
+bool rect_at(SDL_Renderer* r, const gh::Draw2D& d, SDL_FRect x) { x = d.place(x); return SDL_RenderRect(r, &x); }
+bool tex_at(SDL_Renderer* r, const gh::Draw2D& d, SDL_Texture* t, const SDL_FRect* src, SDL_FRect x) {
+    x = d.place(x);
+    return SDL_RenderTexture(r, t, src, &x);
 }
 
 bool save_screenshot(SDL_Renderer* r, const std::string& path) {
@@ -157,7 +173,8 @@ int main(int argc, char** argv) {
     }
     SDL_Log("asset pack %s: %zu files; player folder %s", pack.root().c_str(), pack.manifest_size(),
             userdir.empty() ? "(none)" : userdir.c_str());
-    if (!opt.screen.empty() && !ui.show(opt.screen)) SDL_Log("no screen called '%s'", opt.screen.c_str());
+    // --screen setup: the sign-in screen with the first-launch Enhanced / Original box (test helper).
+    if (!opt.screen.empty() && opt.screen != "setup" && !ui.show(opt.screen)) SDL_Log("no screen called '%s'", opt.screen.c_str());
 
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) {
         log_error("SDL_Init");
@@ -241,6 +258,8 @@ int main(int argc, char** argv) {
     gh::Mat4 car_place;
     int place_slot = 0;  // which parking slot the car on show stands in (the car lot: its place in the lot)
     bool show_bike = false;  // the vehicle on show is a motorcycle (car.json "kind": "bike", Enhanced only)
+    bool show_start = false;  // D2: the vehicle has its own Workshop start view (car.json "start_view", Enhanced)
+    float show_start_view[3] = {0, 0, 0};
     bool show_small = false;  // its type's size class is small (data/kinds "size"): the camera comes in closer (A3)
     bool show_upright = false;  // ...and stands on three wheels (car.json "upright"): no kickstand lean
     float show_lean = 0;        // radians the vehicle on show leans when parked (its type's lean; 0 upright or level)
@@ -303,6 +322,11 @@ int main(int argc, char** argv) {
         // Closer than a car (a bike is narrow, so it would look small), which also keeps the eye inside the bay.
         if (show_bike && slots.empty()) { cam.yaw = 1.5708f - 0.45f; cam.pitch = 0.18f; cam.distance = car.radius() * 2.5f; }
         else if (show_small && slots.empty() && settings.updated()) cam.distance = car.radius() * 2.6f;  // A3: small types closer
+        if (show_start && slots.empty() && settings.updated()) {  // D2: its own start view, set in the Car Editor
+            cam.yaw = show_start_view[0];
+            cam.pitch = std::clamp(show_start_view[1], gh::Camera::kMinPitch, gh::Camera::kMaxPitch);
+            cam.distance = std::clamp(car.radius() * show_start_view[2], cam.min_distance, cam.max_distance);
+        }
     };
     auto set_scene = [&](const std::string& name) {
         if (name == scene_name) return;
@@ -482,6 +506,8 @@ int main(int argc, char** argv) {
         }
         show_bike = car_state && car_def.kind == gh::VehicleKind::bike;
         show_small = car_state && gh::kind_profile(car_def).size == gh::SizeClass::small;
+        show_start = car_state && car_def.has_start_view;
+        std::copy(std::begin(car_def.start_view), std::end(car_def.start_view), std::begin(show_start_view));
         show_upright = show_bike && car_def.upright;
         show_lean = car_state && settings.updated() && !car_def.upright ? gh::kind_profile(car_def).lean : 0.0f;
         refresh_hidden();
@@ -697,6 +723,11 @@ int main(int argc, char** argv) {
         } else {
             paint_reset();
         }
+        if (!workshop && settings.lot_updated() && car_gpu && gh::lot_dust(c->parked) > 0) {  // dust, on the lot only
+            gh::PaintTex dusty = paint_tex;
+            dusty.dust(car, gh::lot_dust(c->parked), uint32_t(c->career_num * 131 + c->car_id));
+            paint_gpu = r3d.ok() ? r3d.upload_texture(dusty.img) : nullptr;
+        }
         refresh_hidden();
     };
     auto show_mech_car = [&]() {
@@ -819,11 +850,14 @@ int main(int argc, char** argv) {
     SDL_FPoint mouse{320, 240};
     bool fixed_pointer = opt.pointer_x >= 0;
     if (fixed_pointer) mouse = SDL_FPoint{opt.pointer_x, opt.pointer_y};
+    SDL_FPoint mouse_c{320, 240};  // the pointer in canvas units (wide screens), for drawing it
+    bool mouse_c_set = false;
     std::vector<ScriptedClick> clicks = parse_clicks(opt.clicks);
     // Loading screens (0x4696a1): Splash\Loading1 while the game starts, with gamego.wav and music loop2 (a
     // click or key moves on; not in scripted runs); Splash\Loading2 while a mechanic's workshop loads.
     // Before it, the Mekada logo centred on black as the display starts (0x46b10c "MVM Logo").
     const bool startup = opt.screen.empty() && opt.clicks.empty();
+    bool ask_game = !settings.game_chosen && ((startup && opt.frames == 0) || opt.screen == "setup");
     Uint64 logo_until = startup ? SDL_GetTicks() + 1200 : 0;
     Uint64 splash_until = startup ? SDL_GetTicks() + 1200 + 2500 : 0;
     bool splash_sounds = false;
@@ -867,6 +901,11 @@ int main(int argc, char** argv) {
     bool size_changed = false;
     bool cursor_shown = false;
     int rc = 0;
+    // The 3D view's shape on screen (wide screens stretch it): what picking and projecting must use.
+    auto view_aspect = [&](const SDL_Rect& v) {
+        const SDL_FRect r = draw.place(SDL_FRect{float(v.x), float(v.y), float(v.w), float(v.h)});
+        return r.h > 0 ? r.w / r.h : 1.0f;
+    };
     auto in_view3d = [&](SDL_FPoint p) {
         const SDL_Rect& v = ui.current().view3d;
         return car_gpu && v.w > 0 && p.x >= v.x && p.y >= v.y && p.x < v.x + v.w && p.y < v.y + v.h;
@@ -1022,7 +1061,7 @@ int main(int argc, char** argv) {
         if (editor.selected < 0 || !car_gpu) return out;
         for (const auto& b : editor.def().parts[size_t(editor.selected)].bolts) {
             float nx = 0, ny = 0;
-            if (!gh::project_point(car_place, cam, float(v.w) / float(v.h), {b[0], b[1], b[2]}, nx, ny)) {
+            if (!gh::project_point(car_place, cam, view_aspect(v), {b[0], b[1], b[2]}, nx, ny)) {
                 out.push_back({-100, -100});
                 continue;
             }
@@ -1044,7 +1083,7 @@ int main(int argc, char** argv) {
     auto modeler_spot = [&](gh::Vec3 w, SDL_FPoint& out) {
         const SDL_Rect v = gh::ModelCreator::kView;
         float nx = 0, ny = 0;
-        if (!gh::project_point(car_place, cam, float(v.w) / float(v.h), w, nx, ny)) return false;
+        if (!gh::project_point(car_place, cam, view_aspect(v), w, nx, ny)) return false;
         out = {float(v.x) + (nx + 1) * 0.5f * float(v.w), float(v.y) + (1 - ny) * 0.5f * float(v.h)};
         return true;
     };
@@ -1407,14 +1446,15 @@ int main(int argc, char** argv) {
     const gh::BitmapFont& font_tiny = fonts.tiny_white;
     // Small Text setting: our small white text (hints, status line, hover info) in the bigger standard font.
     auto small_font = [&]() -> const gh::BitmapFont& { return settings.large_text ? font_std : font_tiny; };
-    const SDL_FRect bin_rect{5, 370, 380, 105};  // the black Parts Bin box of the workshop art
+    // The black Parts Bin box of the workshop art; Enhanced junkyard: its whole Purchase Bin box (wideplans.h).
+    SDL_FRect bin_rect = gh::kWorkshopBin;
     // Air Ratchet: the bolts of the part being worked on, where they show in the 3D view.
     struct BoltSpot { int part, bolt; SDL_FPoint at; bool in; bool todo; };
     auto bolt_spots = [&]() {
         std::vector<BoltSpot> out;
         const SDL_Rect& v = ui.current().view3d;
         if (!car_state || !shop.ratchet_on() || v.w <= 0) return out;
-        float aspect = float(v.w) / float(v.h);
+        float aspect = view_aspect(v);
         for (const auto& f : car_state->fitted()) {
             const gh::PartDef* d = car_def.part(f.id);
             if (!d || f.id != shop.ratchet.part) continue;
@@ -1503,7 +1543,7 @@ int main(int argc, char** argv) {
         const SDL_Rect& v = ui.current().view3d;
         float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
         // Nearest drawn part under the pointer.
-        int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny, [&](const gh::DrawPart& dp) {
+        int hit = gh::pick_part(car, car_place, cam, view_aspect(v), nx, ny, [&](const gh::DrawPart& dp) {
             if (dp.photo_model && !show_photo_model) return false;
             return std::find(car_hidden.begin(), car_hidden.end(), dp.node) == car_hidden.end();
         });
@@ -1543,16 +1583,26 @@ int main(int argc, char** argv) {
     auto in_rect = [](const SDL_FRect& r, SDL_FPoint p) { return p.x >= r.x && p.y >= r.y && p.x < r.x + r.w && p.y < r.y + r.h; };
     // The bin's slots (0x41b43e: the box split 4 x 2 with 2-pixel gaps).
     auto bin_slot_rect = [&](int k) {
-        const float gap = 2, w = (bin_rect.w - gap * 5) / 4, h = (bin_rect.h - gap * 3) / 2;
-        return SDL_FRect{bin_rect.x + gap + float(k % 4) * (w + gap), bin_rect.y + gap + float(k / 4) * (h + gap), w, h};
+        const int cols = shop.bin_cols;
+        const float gap = 2 * bin_rect.w / draw.place(bin_rect).w;  // 2 screen units, also on a stretched bin
+        const float w = (bin_rect.w - gap * float(cols + 1)) / float(cols), h = (bin_rect.h - 2 * 3) / 2;
+        return SDL_FRect{bin_rect.x + gap + float(k % cols) * (w + gap), bin_rect.y + 2 + float(k / cols) * (h + 2), w, h};
     };
     auto bin_slot_at = [&](SDL_FPoint p) {
-        for (int k = 0; k < gh::Workshop::kBinRows; ++k)
+        for (int k = 0; k < shop.shown(); ++k)
             if (in_rect(bin_slot_rect(k), p)) return k;
         return -1;
     };
+    // Enhanced Parts Bin "Fold Away" (Settings): a button folds the bin down to its tab and the 3D view grows
+    // into its room; the tab opens it again.
+    bool bin_open = true;
+    bool bin_fold_click = false;  // the press folded or opened the bin: its release does nothing else
+    const SDL_FRect bin_fold_rect{126, 358, 62, 11};       // "Fold Away" beside the Parts Bin tab, bin open
+    const SDL_FRect bin_unfold_rect{5, 460, 190, 15};      // the tab along the bottom, bin folded
+    auto bin_foldable = [&]() { return ui.current_name() == "workshop" && settings.updated() && settings.bin_tall(); };
+    auto bin_folded = [&]() { return bin_foldable() && !bin_open; };
     auto bin_row_at = [&](SDL_FPoint p) {
-        if (!car_state || ui.current_name() != "workshop" || !in_rect(bin_rect, p)) return -1;
+        if (!car_state || ui.current_name() != "workshop" || bin_folded() || !in_rect(bin_rect, p)) return -1;
         int row = bin_slot_at(p);
         return shop.bin_part(row) ? row : -1;
     };
@@ -1995,6 +2045,8 @@ int main(int argc, char** argv) {
         m->job = -1;
         ++m->jobs_since_buyer;
         buyer_moment = true;
+        for (auto& oc : m->cars)  // the cars waiting in the lot gather dust (Updated lot)
+            if (!oc.in_workshop && !oc.job_car) oc.parked = std::min(99, oc.parked + 1);
         m->cars.erase(std::remove_if(m->cars.begin(), m->cars.end(), [](const gh::OwnedCar& c) { return c.job_car; }),
                       m->cars.end());
         m->job_start_bin.clear();
@@ -2192,7 +2244,7 @@ int main(int argc, char** argv) {
         if (!car_gpu || !in_view3d(p) || shop.ratchet_on() || job_showcase_until) return;
         const SDL_Rect& v = ui.current().view3d;
         float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
-        int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny, [&](const gh::DrawPart& dp) {
+        int hit = gh::pick_part(car, car_place, cam, view_aspect(v), nx, ny, [&](const gh::DrawPart& dp) {
             if (dp.photo_model && !show_photo_model) return false;
             return std::find(car_hidden.begin(), car_hidden.end(), dp.node) == car_hidden.end();
         });
@@ -2234,7 +2286,8 @@ int main(int argc, char** argv) {
             gh::Vec3 lo, hi;
             if (!d || !part_box(d->mesh, lo, hi)) { lo = hi = {0, 0, 0}; }
             float width = std::max(10.0f, std::fabs(dot(hi - lo, dir)));
-            along += (k ? width * 0.55f : 0);
+            // Enhanced: the first part starts clear of the shelf's end post (the original put its middle on CamFocus)
+            along += (k ? width * 0.55f : settings.updated() ? width * 0.55f + 8.0f : 0);
             gh::Vec3 at = start->center + dir * along;
             along += width * 0.55f;
             // CamFocus sits on the shelf's front edge: the part goes just behind it, on the shelf.
@@ -2256,6 +2309,15 @@ int main(int argc, char** argv) {
             yard_cam.pitch = std::asin(std::clamp(off.y / dist, -1.0f, 1.0f));
             yard_cam.yaw = std::atan2(off.z, off.x);
             yard_cam.distance = std::max(dist, focus_r * 2.6f);
+            if (settings.updated()) {
+                // Enhanced: the scene camera's angle sits inside the shelf's end post and looks along the row, so
+                // the neighbours cover the part on show. Look at it face on from in front of the shelf instead,
+                // a little from above, far enough back to show it whole with its neighbours at the sides.
+                yard_cam.yaw = std::atan2(dir.x, -dir.z);  // across the row, toward the camera track's side
+                if (std::sin(yard_cam.yaw) * (p1->center.z - focus.z) < 0) yard_cam.yaw += 3.14159265f;
+                yard_cam.pitch = 0.5f;
+                yard_cam.distance = std::max(80.0f, focus_r * 4.0f);
+            }
         }
     };
     auto yard_answer = [&](const std::string& purpose, const std::string& button) {
@@ -2353,6 +2415,7 @@ int main(int argc, char** argv) {
             lc.finish = c.finish;
             gh::PaintTex pt;
             if (!pt.load(paint_path(c))) pt.fill({lc.paint[0], lc.paint[1], lc.paint[2]});
+            if (settings.lot_updated() && gh::lot_dust(c.parked) > 0) pt.dust(lm->model, gh::lot_dust(c.parked), uint32_t(c.career_num * 131 + c.car_id));
             lc.tex = r3d.upload_texture(pt.img);
             lot_extra.push_back(std::move(lc));
         }
@@ -2402,6 +2465,7 @@ int main(int argc, char** argv) {
             w->in_workshop = false;  // the two swap places
         }
         want->in_workshop = true;
+        want->parked = 0;  // worked on again: the dust comes off
         save_mech_raw();
         sounds.play("sound/Sound16/ambient/cardepart.wav");
         lot_show();
@@ -2842,7 +2906,7 @@ int main(int argc, char** argv) {
         SDL_Log("workshop: %s", shop.status.c_str());
     };
     auto click_bin = [&](SDL_FPoint p) {
-        if (!car_state || ui.current_name() != "workshop") return;
+        if (!car_state || ui.current_name() != "workshop" || bin_folded()) return;
         int row = bin_slot_at(p);
         if (row < 0) return;
         put_on(row);
@@ -3319,9 +3383,14 @@ int main(int argc, char** argv) {
                 row("light", std::string("Light: ") + gh::ModelCreator::light_name(modeler.light_preview) + " (click for the next)");
                 row("beside", ghost_gpu && ghost_in_editor ? "Side by side: take the other vehicle away" : "Side by side with an official vehicle...");
                 if (editor.editable()) row("share", "Make a share file (give it to another player for their IMPORT)");
+                if (editor.editable()) {
+                    row("startview", "Workshop start view: use the view shown now");
+                    if (editor.def().has_start_view) row("startview_clear", "Workshop start view: back to the usual one");
+                }
                 if (editor.selected >= 0 && editor.can_edit(editor.selected)) {
                     row("bolts", "Bolt tools for " + editor.def().parts[size_t(editor.selected)].name + "...");
                     row("about", "Describe " + editor.def().parts[size_t(editor.selected)].name + " (shown when the pointer rests on it)...");
+                    row("binview", "Parts Bin picture of " + editor.def().parts[size_t(editor.selected)].name + "...");
                     if (editor.def().parts[size_t(editor.selected)].custom)
                         row("perf", "Horsepower, handling and looks of " + editor.def().parts[size_t(editor.selected)].name + "...");
                 }
@@ -3384,6 +3453,34 @@ int main(int argc, char** argv) {
                 return;
             }
             if (t.rfind("select:", 0) == 0) { editor.select(std::atoi(t.c_str() + 7)); return; }
+            if (t == "startview" || t == "startview_clear") {  // D2
+                if (t == "startview_clear") editor.set_vehicle_field("start_view", nullptr);
+                else editor.set_vehicle_field("start_view", nlohmann::json::array({std::round(cam.yaw * 100) / 100, std::round(cam.pitch * 100) / 100,
+                                                                                      std::round(cam.distance / std::max(1.0f, car.radius()) * 100) / 100}));
+                editor.status = t == "startview" ? "The Workshop camera starts from this view (save to keep it)." : "The Workshop camera starts from the usual view.";
+                sounds.play(ui.click_sound());
+                return;
+            }
+            if (t == "binview" || t.rfind("binview:", 0) == 0) {  // D3: turn the part in its Parts Bin slot, with a preview
+                const int part = editor.selected;
+                if (part < 0 || !editor.can_edit(part)) return;
+                if (t != "binview" && t != "binview:done") {
+                    const gh::PartDef& pd = editor.def().parts[size_t(part)];
+                    float turn = 0.7f, tilt = -0.35f;
+                    gh::Vec3 lo, hi;
+                    if (part_box(pd.mesh, lo, hi)) gh_bin_view(pd, lo, hi, turn, tilt);
+                    const std::string op = t.substr(8);
+                    if (op == "reset") editor.set_part_bin_turn(part, true);
+                    else editor.set_part_bin_turn(part, false, turn + (op == "left" ? -0.4f : op == "right" ? 0.4f : 0.0f),
+                                                  tilt + (op == "up" ? -0.3f : op == "down" ? 0.3f : 0.0f));
+                    sounds.play(ui.click_sound());
+                }
+                if (t == "binview:done") return;
+                editor.open_list("PARTS BIN PICTURE: " + editor.def().parts[size_t(part)].name,
+                                 {"Turn left", "Turn right", "Tip the top toward you", "Tip the top away", "Back to the usual angle", "Done"},
+                                 {"binview:left", "binview:right", "binview:up", "binview:down", "binview:reset", "binview:done"});
+                return;
+            }
             if (t == "about") { editor.open_about(editor.selected); return; }  // C6
             if (t == "art" || t.rfind("art:", 0) == 0) {  // one click: unused original art -> an upgrade part
                 if (t == "art") {
@@ -3898,7 +3995,7 @@ int main(int argc, char** argv) {
         const SDL_Rect& v = ui.current().view3d;
         float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
         float uv[2] = {0, 0};
-        int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny, [&](const gh::DrawPart& dp) {
+        int hit = gh::pick_part(car, car_place, cam, view_aspect(v), nx, ny, [&](const gh::DrawPart& dp) {
             if (dp.photo_model && !show_photo_model) return false;
             return std::find(car_hidden.begin(), car_hidden.end(), dp.node) == car_hidden.end();
         }, uv);
@@ -3961,7 +4058,7 @@ int main(int argc, char** argv) {
         const SDL_Rect& v = ui.current().view3d;
         float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
         float uv[2] = {0, 0};
-        int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny, [&](const gh::DrawPart& dp) {
+        int hit = gh::pick_part(car, car_place, cam, view_aspect(v), nx, ny, [&](const gh::DrawPart& dp) {
             if (dp.photo_model && !show_photo_model) return false;
             return std::find(car_hidden.begin(), car_hidden.end(), dp.node) == car_hidden.end();
         }, uv);
@@ -4052,6 +4149,7 @@ int main(int argc, char** argv) {
         if (r.empty()) return;
         if (r == "quit") { running = false; return; }
         if (r == "manual") { open_manual(); return; }
+        if (r == "game" && menu.take_manual_request()) open_manual();  // the first-launch tick (Enhanced was picked)
         if (r == "resume" || r == "back") { sounds.play(menu.open() ? ui.click_sound() : "sound/Sound16/dialog/dialog9.wav"); return; }
         if (r == "settings") { menu_sizes(); sounds.play(ui.click_sound()); return; }
         if (r == "changes" || r == "scroll") { sounds.play(ui.click_sound()); return; }
@@ -4115,7 +4213,13 @@ int main(int argc, char** argv) {
                 return;
             }
         }
-        if (ui.current_name() == "workshop" && car_state && in_rect(sort_rect, p) && !shop.bin.empty()) {
+        if (bin_foldable() && in_rect(bin_open ? bin_fold_rect : bin_unfold_rect, p)) {
+            bin_open = !bin_open;
+            bin_fold_click = true;
+            sounds.play(bin_open ? "sound/Sound16/dialog/dialog8.wav" : ui.click_sound());
+            return;
+        }
+        if (ui.current_name() == "workshop" && car_state && in_rect(sort_rect, p) && !shop.bin.empty() && !bin_folded()) {
             const char* by = shop.sort_bin(*car_state, bin_sort);
             bin_sort = (bin_sort + 1) % gh::Workshop::kSortModes;
             bin_sel.clear();
@@ -4145,6 +4249,7 @@ int main(int argc, char** argv) {
     };
     auto release = [&](SDL_FPoint p) {
         if (job_showcase_until) return;
+        if (bin_fold_click) { bin_fold_click = false; ui.mouse_up(-10000, -10000); return; }
         if (modeler_drag >= 0) {  // a handle drag ends; the piece stays chosen
             modeler_drag_to(p);
             modeler.end_drag();
@@ -4258,7 +4363,7 @@ int main(int argc, char** argv) {
                 const SDL_Rect& v = ui.current().view3d;
                 float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
                 gh::Vec3 at;
-                int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny,
+                int hit = gh::pick_part(car, car_place, cam, view_aspect(v), nx, ny,
                                         [&](const gh::DrawPart& dp) { return dp.node.empty() || dp.node[0] != '~'; }, nullptr, &at);
                 if (hit >= 0 && modeler.add_part_bolt(at)) sounds.play("sound/Sound16/ratchet/ratchet23.wav");
                 else sounds.play("sound/Sound16/air/air7.wav");
@@ -4267,7 +4372,7 @@ int main(int argc, char** argv) {
             if (in_view3d(p)) {  // pick a piece in the view
                 const SDL_Rect& v = ui.current().view3d;
                 float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
-                int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny,
+                int hit = gh::pick_part(car, car_place, cam, view_aspect(v), nx, ny,
                                         [&](const gh::DrawPart& dp) { return dp.node.empty() || dp.node[0] != '~'; });
                 const bool ctrl = (SDL_GetModState() & SDL_KMOD_CTRL) != 0;
                 if (!ctrl) modeler.select(-1);
@@ -4346,7 +4451,7 @@ int main(int argc, char** argv) {
                 float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
                 const std::string mesh = editor.def().parts[size_t(editor.selected)].mesh;
                 gh::Vec3 at;
-                int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny,
+                int hit = gh::pick_part(car, car_place, cam, view_aspect(v), nx, ny,
                                         [&](const gh::DrawPart& dp) { return dp.node == mesh; }, nullptr, &at);
                 if (hit >= 0 && editor.held_bolt >= 0) {
                     editor.move_bolt(editor.selected, editor.held_bolt, {at.x, at.y, at.z});
@@ -4360,7 +4465,7 @@ int main(int argc, char** argv) {
             if (in_view3d(p)) {
                 const SDL_Rect& v = ui.current().view3d;
                 float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
-                int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny,
+                int hit = gh::pick_part(car, car_place, cam, view_aspect(v), nx, ny,
                                         [&](const gh::DrawPart& dp) {
                     return !dp.photo_model && std::find(editor_hidden.begin(), editor_hidden.end(), dp.node) == editor_hidden.end();
                 });
@@ -4532,7 +4637,7 @@ int main(int argc, char** argv) {
             float bd = 60 * 60;
             for (size_t k = 0; k < lot.size() && k < slots.size(); ++k) {
                 float nx = 0, ny = 0;
-                if (!gh::project_point(gh::Mat4{}, cam, float(v.w) / float(v.h), slots[k]->center, nx, ny)) continue;
+                if (!gh::project_point(gh::Mat4{}, cam, view_aspect(v), slots[k]->center, nx, ny)) continue;
                 const float sx = float(v.x) + (nx + 1) * 0.5f * float(v.w), sy = float(v.y) + (1 - ny) * 0.5f * float(v.h);
                 const float d = (sx - p.x) * (sx - p.x) + (sy - p.y) * (sy - p.y);
                 if (d < bd) { bd = d; best = int(k); }
@@ -4612,8 +4717,8 @@ int main(int argc, char** argv) {
     float bin_spin = 0;
     int bin_spin_slot = -1;
     Uint64 bin_spin_last = SDL_GetTicks();
-    std::vector<std::vector<std::string>> bin_hidden(gh::Workshop::kBinRows);
-    std::vector<std::map<std::string, std::array<float, 4>>> bin_tints(gh::Workshop::kBinRows);
+    std::vector<std::vector<std::string>> bin_hidden(gh::Workshop::kBinMax);
+    std::vector<std::map<std::string, std::array<float, 4>>> bin_tints(gh::Workshop::kBinMax);
     // Hover info: the part under the pointer (on the car or in the Parts Bin), its condition and what it is worth.
     // Shows once the pointer rests on the same part for a moment.
     struct HoverInfo { int key = -1; Uint64 since = 0; std::string name; int condition = 0; float value = 0; std::vector<std::string> about; };
@@ -4633,7 +4738,7 @@ int main(int argc, char** argv) {
             } else if (in_view3d(mouse)) {
                 const SDL_Rect& v = ui.current().view3d;
                 float nx = (mouse.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (mouse.y - float(v.y)) / float(v.h) * 2;
-                int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny, [&](const gh::DrawPart& dp) {
+                int hit = gh::pick_part(car, car_place, cam, view_aspect(v), nx, ny, [&](const gh::DrawPart& dp) {
                     if (dp.photo_model && !show_photo_model) return false;
                     return std::find(car_hidden.begin(), car_hidden.end(), dp.node) == car_hidden.end();
                 });
@@ -4678,14 +4783,14 @@ int main(int argc, char** argv) {
         if (y + h > 478) y = mouse.y - h - 4;
         SDL_FRect edge{x, y, w, h}, box{x + 1, y + 1, w - 2, h - 2};
         SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);  // the game's button yellow
-        SDL_RenderFillRect(ren, &edge);
+        fill_at(ren, draw, edge);
         SDL_SetRenderDrawColor(ren, 0, 0, 0, 235);
-        SDL_RenderFillRect(ren, &box);
+        fill_at(ren, draw, box);
         small_font().draw(draw, hover_info.name, x + 4, y + 3);
         const float* c = gh::Workshop::condition_color(hover_info.condition);
         SDL_FRect sw{x + 4, y + 5 + float(small_font().height()), 7, 7};
         SDL_SetRenderDrawColor(ren, Uint8(c[0] * 255), Uint8(c[1] * 255), Uint8(c[2] * 255), 255);
-        SDL_RenderFillRect(ren, &sw);
+        fill_at(ren, draw, sw);
         small_font().draw(draw, line2, x + 14, y + 4 + float(small_font().height()));
         for (size_t i = 0; i < hover_info.about.size(); ++i)
             small_font().draw(draw, hover_info.about[i], x + 4, y + 5 + float(small_font().height()) * float(2 + i));
@@ -4699,13 +4804,13 @@ int main(int argc, char** argv) {
             for (int c = 3; c >= 0; --c) w += 20 + float(small_font().width(words[c]));
             SDL_SetRenderDrawColor(ren, 0, 0, 0, 200);
             SDL_FRect strip{float(v3.x), y - 3, w, float(small_font().height()) + 6};
-            SDL_RenderFillRect(ren, &strip);
+            fill_at(ren, draw, strip);
         }
         for (int c = 3; c >= 0; --c) {
             const float* col = gh::Workshop::condition_color(c);
             SDL_FRect sw{x, y + 1, 7, 7};
             SDL_SetRenderDrawColor(ren, Uint8(col[0] * 255), Uint8(col[1] * 255), Uint8(col[2] * 255), 255);
-            SDL_RenderFillRect(ren, &sw);
+            fill_at(ren, draw, sw);
             small_font().draw(draw, words[c], x + 10, y);
             x += 10 + float(small_font().width(words[c])) + 10;
         }
@@ -4722,11 +4827,11 @@ int main(int argc, char** argv) {
     };
     auto draw_bin = [&]() {
         SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
-        SDL_RenderFillRect(ren, &bin_rect);
+        fill_at(ren, draw, bin_rect);
         if (!car_state) return;
         int ow = 0, oh = 0;
         SDL_GetCurrentRenderOutputSize(ren, &ow, &oh);
-        const float scale = std::min(ow / 640.0f, oh / 480.0f);
+        const float scale = std::min(ow / float(draw.layout.width()), oh / 480.0f);
         const int hover = drag_row < 0 && settings.updated() ? bin_slot_at(mouse) : -1;  // Enhanced: the pointed-at part turns
         const Uint64 now = SDL_GetTicks();
         if (hover != bin_spin_slot) { bin_spin_slot = hover; bin_spin = 0; }
@@ -4739,24 +4844,27 @@ int main(int argc, char** argv) {
         bc.fov_y = 0.25f;
         bc.distance = 3000;
         const float units_per_px = 2 * bc.distance * std::tan(bc.fov_y / 2) / bin_rect.h;
+        const SDL_FRect bp = draw.place(bin_rect);  // slots are placed in screen units (the bin may be stretched)
         std::vector<gh::Renderer3D::Item> items;
         if (car_gpu && r3d.ok())
-            for (int k = 0; k < gh::Workshop::kBinRows; ++k) {
+            for (int k = 0; k < shop.shown(); ++k) {
                 const gh::FittedPart* f = shop.bin_part(k);
                 const gh::PartDef* d = f ? car_def.part(f->id) : nullptr;
                 gh::Vec3 lo, hi;
                 if (!d || !part_box(d->mesh, lo, hi)) continue;
-                const SDL_FRect r = bin_slot_rect(k);
-                const float cx = r.x + r.w / 2 - (bin_rect.x + bin_rect.w / 2), cy = r.y + (r.h - 10) / 2 - (bin_rect.y + bin_rect.h / 2);
+                const SDL_FRect r = draw.place(bin_slot_rect(k));
+                const float cx = r.x + r.w / 2 - (bp.x + bp.w / 2), cy = r.y + (r.h - 10) / 2 - (bp.y + bp.h / 2);
                 const gh::Vec3 at{0, -cy * units_per_px, -cx * units_per_px};
                 const float radius = std::max(0.5f, gh::length(hi - lo) / 2);
                 const float fit = std::min(r.w, r.h - 10) * 0.5f * units_per_px / radius;
                 gh::Mat4 sc;
                 sc.at(0, 0) = sc.at(1, 1) = sc.at(2, 2) = fit;
-                const float turn = 0.7f + (k == bin_spin_slot ? bin_spin : 0);
+                float base_turn = 0.7f, tilt = -0.35f;
+                if (settings.updated()) gh_bin_view(*d, lo, hi, base_turn, tilt);  // D3: own angle, or flat parts face up
+                const float turn = base_turn + (k == bin_spin_slot ? bin_spin : 0);
                 gh::Renderer3D::Item it;
                 it.model = car_gpu;
-                it.transform = gh::translate(at) * gh::rotate({0, 1, 0}, turn) * gh::rotate({0, 0, 1}, -0.35f) * sc *
+                it.transform = gh::translate(at) * gh::rotate({0, 1, 0}, turn) * gh::rotate({0, 0, 1}, tilt) * sc *
                                gh::translate((lo + hi) * -0.5f);
                 std::copy(std::begin(car_paint), std::end(car_paint), std::begin(it.paint));
                 it.paint_tex = paint_gpu.get();
@@ -4777,13 +4885,15 @@ int main(int argc, char** argv) {
             }
         if (!items.empty()) {
             const float black[4] = {0, 0, 0, 1};
-            int tw = int(std::lround(bin_rect.w * scale)), th = int(std::lround(bin_rect.h * scale));
-            if (SDL_Texture* t = r3d.draw(tw, th, bc, items, black, nullptr, 1, 1)) SDL_RenderTexture(ren, t, nullptr, &bin_rect);
+            const SDL_FRect bc_px = draw.place(bin_rect);
+            int tw = int(std::lround(bc_px.w * scale)), th = int(std::lround(bc_px.h * scale));
+            if (SDL_Texture* t = r3d.draw(tw, th, bc, items, black, nullptr, 1, 1)) tex_at(ren, draw, t, nullptr, bin_rect);
         }
-        for (int k = 0; k < gh::Workshop::kBinRows; ++k) {
+        gh::Draw2D::RawScope raw(draw);  // labels in screen units: centred under each (maybe stretched) slot
+        for (int k = 0; k < shop.shown(); ++k) {
             const std::string label = shop.bin_label(*car_state, k);
             if (label.empty()) continue;
-            const SDL_FRect r = bin_slot_rect(k);
+            const SDL_FRect r = draw.layout.map_rect(bin_slot_rect(k));
             const std::string t = font_tiny.fit(label, int(r.w) - 4);
             font_tiny.draw(draw, t, r.x + (r.w - float(font_tiny.width(t))) / 2, r.y + r.h - float(font_tiny.height()) - 1);
         }
@@ -4862,12 +4972,25 @@ int main(int argc, char** argv) {
             return click_action("goto:" + id);
         return false;
     };
+    // Window pixels -> 640x480 units. While a pop-up box or the menu is up, everything sits in the middle.
+    auto to_view = [&](float wx, float wy) {
+        const SDL_FPoint c = draw.window_to_canvas(wx, wy);
+        const bool list_up = (ui.current_name() == "editor" && editor.picker_open) || (ui.current_name() == "modeler" && modeler.picker_open);
+        if (dlg.open() || menu.open() || manual.is_open() || list_up) return SDL_FPoint{c.x - draw.layout.centre_dx(), c.y};
+        return draw.layout.to_classic(c);
+    };
     for (int n = 0; running; ++n) {
         sounds.update();
         if (ui.current_name() == "signin")  // Sandbox buttons follow the badge (and the game mode)
             for (int r = 0; r < gh::Mechanic::kMaxSlots; ++r)
                 if (gh::Button* b = ui.find_in("signin", "sandbox_" + std::to_string(r)))
                     b->hidden = !(settings.updated() && roster.at(r) && gh::badge_earned(*roster.at(r), "legend"));
+        // First launch: Enhanced or Original, asked once over the sign-in screen (not in scripted test runs).
+        if (ask_game && SDL_GetTicks() >= splash_until && pending_signin < 0 && ui.current_name() == "signin" &&
+            !menu.open() && !dlg.open()) {
+            ask_game = false;
+            menu.open_setup(gh::GameMenu::Look::signin, settings);
+        }
         if (pending_signin >= 0 && loading_shown) {
             sign_in(pending_signin);
             pending_signin = -1;
@@ -5120,7 +5243,11 @@ int main(int argc, char** argv) {
             switch (ev.type) {
                 case SDL_EVENT_QUIT: running = false; break;
                 case SDL_EVENT_MOUSE_MOTION:
-                    if (!fixed_pointer) mouse = draw.window_to_view(ev.motion.x, ev.motion.y);
+                    if (!fixed_pointer) {
+                        mouse = to_view(ev.motion.x, ev.motion.y);
+                        mouse_c = draw.window_to_canvas(ev.motion.x, ev.motion.y);
+                        mouse_c_set = true;
+                    }
                     ui.mouse_move(mouse.x, mouse.y);
                     if (turning) cam.drag(ev.motion.xrel, ev.motion.yrel);
                     if (modeler_drag >= 0) modeler_drag_to(mouse);
@@ -5135,7 +5262,7 @@ int main(int argc, char** argv) {
                     }
                     break;
                 case SDL_EVENT_MOUSE_WHEEL: {
-                    SDL_FPoint p = draw.window_to_view(ev.wheel.mouse_x, ev.wheel.mouse_y);
+                    SDL_FPoint p = to_view(ev.wheel.mouse_x, ev.wheel.mouse_y);
                     if (manual.is_open()) { manual.wheel(ev.wheel.y); break; }
                     if (menu.open()) { menu.wheel(ev.wheel.y); break; }  // scrolls the Changes list; no zooming behind it
                     if (ui.current_name() == "modeler" && modeler.picker_open) { modeler.picker_scroll_by(ev.wheel.y > 0 ? -3 : 3); break; }
@@ -5144,7 +5271,7 @@ int main(int argc, char** argv) {
                         modeler.scroll_by(ev.wheel.y > 0 ? -3 : 3);
                         break;
                     }
-                    if ((ui.current_name() == "workshop" || ui.current_name() == "junkyard") && in_rect(bin_rect, p) && !dlg.open()) {
+                    if ((ui.current_name() == "workshop" || ui.current_name() == "junkyard") && in_rect(bin_rect, p) && !dlg.open() && !bin_folded()) {
                         shop.scroll(ev.wheel.y > 0 ? -1 : 1);  // the wheel steps the Parts Bin like its arrow buttons
                         break;
                     }
@@ -5190,17 +5317,17 @@ int main(int argc, char** argv) {
                         if (ev.button.button == SDL_BUTTON_LEFT) { sounds.play("sound/Sound16/misc/camera.wav"); photo_pending = true; }
                         else if (ev.button.button == SDL_BUTTON_RIGHT) turning = true;
                     } else if (ev.button.button == SDL_BUTTON_LEFT) {
-                        press(draw.window_to_view(ev.button.x, ev.button.y));
+                        press(to_view(ev.button.x, ev.button.y));
                     } else if (ev.button.button == SDL_BUTTON_RIGHT) {
-                        turning = !menu.open() && !manual.is_open() && mouse_camera() && in_view3d(draw.window_to_view(ev.button.x, ev.button.y));
+                        turning = !menu.open() && !manual.is_open() && mouse_camera() && in_view3d(to_view(ev.button.x, ev.button.y));
                     } else if (ev.button.button == SDL_BUTTON_MIDDLE && !menu.open() && !dlg.open() &&
                                (ui.current_name() == "workshop" || ui.current_name() == "carlot")) {
-                        zoom_to_part(draw.window_to_view(ev.button.x, ev.button.y));
+                        zoom_to_part(to_view(ev.button.x, ev.button.y));
                     }
                     break;
                 case SDL_EVENT_MOUSE_BUTTON_UP:
                     if (ev.button.button == SDL_BUTTON_LEFT) {
-                        release(draw.window_to_view(ev.button.x, ev.button.y));
+                        release(to_view(ev.button.x, ev.button.y));
                     } else if (ev.button.button == SDL_BUTTON_RIGHT) {
                         turning = false;
                     }
@@ -5324,6 +5451,11 @@ int main(int argc, char** argv) {
                     if (!ev.key.repeat && !(ev.key.mod & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI)) &&
                         ui.current_name() != "editor" && ui.current_name() != "modeler" && ui.current_name() != "signin")
                         if (const std::string ka = gh::key_action(settings, ev.key.key); !ka.empty() && run_shortcut(ka)) break;
+                    // The Manual's key works on every screen (the editors' typing boxes took their keys above).
+                    if (!ev.key.repeat && !(ev.key.mod & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI)) && !dlg.open() &&
+                        !find_typing && !(ui.current_name() == "editor" && editor.picker_open) &&
+                        !(ui.current_name() == "modeler" && (modeler.picker_open || modeler.typing())) &&
+                        gh::key_action(settings, ev.key.key) == "manual" && run_shortcut("manual")) break;
                     const char* scale = nullptr;
                     switch (ev.key.key) {
                         case SDLK_ESCAPE:  // first leaves photo mode or puts down an Air Ratchet job, else quits
@@ -5432,6 +5564,19 @@ int main(int argc, char** argv) {
             }
         }
 
+        {   // wide screens: the canvas for this window, and the current screen's plan
+            int ww = 0, wh = 0;
+            SDL_GetWindowSizeInPixels(win, &ww, &wh);
+            draw.layout.set_extra(gh::Layout::extra_for(ww, wh, settings.wide()));
+            draw.layout.use(gh::wide_plan(ui.current_name()));
+            // Enhanced: the junkyard's Purchase Bin fills its whole box; wide bins show more columns
+            bin_rect = ui.current_name() == "junkyard" && settings.updated() ? gh::kJunkyardBin : gh::kWorkshopBin;
+            {
+                const SDL_FRect& t = gh::kWorkshopTallView;
+                ui.set_view3d("workshop", bin_folded() ? SDL_Rect{int(t.x), int(t.y), int(t.w), int(t.h)} : gh::kWorkshopView);
+            }
+            shop.set_columns(settings.updated() ? std::clamp(int(std::lround(draw.place(bin_rect).w / 94.5f)), 4, 8) : 4);
+        }
         draw.begin_frame();
         if (SDL_GetTicks() < splash_until || pending_signin >= 0) {
             if (SDL_GetTicks() < logo_until && pending_signin < 0) {
@@ -5460,7 +5605,7 @@ int main(int argc, char** argv) {
             // Draw at the real pixel size of the view window, then place it in 640x480 coordinates.
             int ow = 0, oh = 0;
             SDL_GetCurrentRenderOutputSize(ren, &ow, &oh);
-            float scale = std::min(ow / 640.0f, oh / 480.0f);
+            float scale = std::min(ow / float(draw.layout.width()), oh / 480.0f);
             const float grey[4] = {0.30f, 0.29f, 0.30f, 1}, black[4] = {0, 0, 0, 1};
             const float* bg = in_yard || ui.current_name() == "auction" ? black : grey;
             std::vector<gh::Renderer3D::Item> items(1);
@@ -5804,13 +5949,14 @@ int main(int argc, char** argv) {
                 items.back().model = scene_gpu;
                 items.back().ground = outdoor;
             }
-            int tw = int(std::lround(v3.w * scale)), th = int(std::lround(v3.h * scale));
+            const SDL_FRect v3c = draw.place({float(v3.x), float(v3.y), float(v3.w), float(v3.h)});  // on screen
+            int tw = int(std::lround(v3c.w * scale)), th = int(std::lround(v3c.h * scale));
             // Sky first, like the original: stretched over the view except its bottom 10 pixels, 3D drawn on top.
             const std::string& sky_img = ui.current().sky;
             SDL_Texture* sky = (scene_gpu && !sky_img.empty()) ? draw.image(sky_img) : nullptr;
             if (SDL_Texture* t = r3d.draw(tw, th, in_yard ? yard_cam : cam, items, bg, sky, float(v3.h - 10) / float(v3.h))) {
                 SDL_FRect dst{float(v3.x), float(v3.y), float(v3.w), float(v3.h)};
-                SDL_RenderTexture(ren, t, nullptr, &dst);
+                tex_at(ren, draw, t, nullptr, dst);
                 if (outdoor && ui.current_name() == "auction" && stage_placed_updated && !std::getenv("GH_STAGE_STYLE")) {
                     // The hall: a concrete floor and 3D director's chairs over the painted dirt and chairs (gh::kHallChairs)
                     if (!hall_floor_tex) {
@@ -5822,11 +5968,12 @@ int main(int argc, char** argv) {
                         }
                     }
                     if (!hall_chairs_gpu) hall_chairs_gpu = r3d.upload(gh::make_hall_chairs(int(gh::kHallChairs.size())));
-                    SDL_Rect clip{v3.x, 0, v3.w, 470};
+                    const SDL_FRect clip_c = draw.place(SDL_FRect{float(v3.x), 0, float(v3.w), 470});
+                    SDL_Rect clip{int(clip_c.x), 0, int(clip_c.w), 470};
                     SDL_SetRenderClipRect(ren, &clip);
                     if (hall_floor_tex) {
                         SDL_FRect fd{gh::kHallFloorX0, gh::kHallFloorTop, gh::kHallFloorX1 - gh::kHallFloorX0, 470 - gh::kHallFloorTop};
-                        SDL_RenderTexture(ren, hall_floor_tex, nullptr, &fd);
+                        tex_at(ren, draw, hall_floor_tex, nullptr, fd);
                     }
                     if (hall_chairs_gpu) {
                         std::vector<gh::Renderer3D::Item> chairs(1);
@@ -5849,7 +5996,7 @@ int main(int argc, char** argv) {
                                 SDL_FRect src{float(k * cw), 0, float(cw), float(ch)};
                                 SDL_FRect dst{c.x + c.width * 0.5f - gh::kCrowdCell * 0.5f * g, c.top - (gh::kHallChairTop - gh::kChairBackTop) * g,
                                               gh::kCrowdCell * g, gh::kHallChairTop * g};
-                                SDL_RenderTexture(ren, ct, &src, &dst);
+                                tex_at(ren, draw, ct, &src, dst);
                             }
                         }
                     }
@@ -5864,7 +6011,7 @@ int main(int argc, char** argv) {
                         SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_MOD);
                         SDL_SetRenderDrawColor(ren, c8(sn[0]), c8(sn[1]), c8(sn[2]), 255);
                         SDL_FRect below{float(v3.x), float(v3.y + v3.h), float(v3.w), 470.0f - float(v3.y + v3.h)};
-                        SDL_RenderFillRect(ren, &below);
+                        fill_at(ren, draw, below);
                         SDL_SetRenderDrawBlendMode(ren, old_mode);
                     }
                     if (bidders_gpu && stage_placed_updated) {  // the crowd in the chairs, backs to us
@@ -5897,7 +6044,7 @@ int main(int argc, char** argv) {
                                 SDL_FRect src{float(k * cw), 0, float(cw), vis * ppu};
                                 SDL_FRect dst{c.x + c.width * 0.5f - gh::kCrowdCell * 0.5f * g, c.top - vis * g,
                                               gh::kCrowdCell * g, vis * g};
-                                SDL_RenderTexture(ren, ct, &src, &dst);
+                                tex_at(ren, draw, ct, &src, dst);
                             }
                             SDL_SetRenderClipRect(ren, nullptr);
                         }
@@ -5993,7 +6140,7 @@ int main(int argc, char** argv) {
                     SDL_RenderTexture(ren, shot, nullptr, nullptr);
                     if (SDL_Texture* logo = photo_mode ? nullptr : draw.image("gfx/Gfx24/overlays/mekadalogo.png")) {  // photo mode: a clean shot
                         SDL_FRect at{5 * k, 5 * k, 128 * k, 213 * k};
-                        SDL_RenderTexture(ren, logo, nullptr, &at);
+                        tex_at(ren, draw, logo, nullptr, at);
                     }
                     SDL_Surface* pix = SDL_RenderReadPixels(ren, nullptr);
                     SDL_SetRenderTarget(ren, before);
@@ -6029,7 +6176,53 @@ int main(int argc, char** argv) {
                 }
             editor.draw(draw, fonts);
             ui.draw(draw);
+            if (editor.picker_open) draw.layout.push(draw.layout.centre_dx());  // its list sits in the middle
             editor.draw_picker(draw, fonts);
+            if (editor.picker_open && editor.list_title.rfind("PARTS BIN PICTURE", 0) == 0 && editor.selected >= 0 && car_gpu && r3d.ok()) {
+                // D3: the part as its Parts Bin slot shows it (a slot of the wide bin, black like the bin)
+                const gh::PartDef& pd = editor.def().parts[size_t(editor.selected)];
+                gh::Vec3 lo, hi;
+                const SDL_FRect slot{gh::CarEditor::kPicker.x + gh::CarEditor::kPicker.w - 112.0f, gh::CarEditor::kPicker.y + 40.0f, 96, 50};
+                SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
+                fill_at(ren, draw, slot);
+                if (part_box(pd.mesh, lo, hi)) {
+                    float turn = 0.7f, tilt = -0.35f;
+                    gh_bin_view(pd, lo, hi, turn, tilt);
+                    gh::Camera bc;
+                    bc.target = {0, 0, 0};
+                    bc.yaw = 0;
+                    bc.pitch = 0;
+                    bc.fov_y = 0.25f;
+                    bc.distance = 3000;
+                    const float units_per_px = 2 * bc.distance * std::tan(bc.fov_y / 2) / slot.h;
+                    const float radius = std::max(0.5f, gh::length(hi - lo) / 2);
+                    const float fit = std::min(slot.w, slot.h - 10) * 0.5f * units_per_px / radius;
+                    gh::Mat4 sc;
+                    sc.at(0, 0) = sc.at(1, 1) = sc.at(2, 2) = fit;
+                    std::vector<gh::Renderer3D::Item> items(1);
+                    gh::Renderer3D::Item& it = items[0];
+                    it.model = car_gpu;
+                    it.transform = gh::translate({0, 5 * units_per_px, 0}) * gh::rotate({0, 1, 0}, turn) * gh::rotate({0, 0, 1}, tilt) * sc *
+                                   gh::translate((lo + hi) * -0.5f);
+                    std::copy(std::begin(car_paint), std::end(car_paint), std::begin(it.paint));
+                    it.paint_tex = paint_gpu.get();
+                    it.finish = car_finish;
+                    it.show_open = true;
+                    static std::vector<std::string> hid;
+                    hid.clear();
+                    for (const auto& dp : car.parts) if (dp.node != pd.mesh) hid.push_back(dp.node);
+                    it.hidden_nodes = &hid;
+                    int ow = 0, oh = 0;
+                    SDL_GetCurrentRenderOutputSize(ren, &ow, &oh);
+                    const float scale = std::min(ow / float(draw.layout.width()), oh / 480.0f);
+                    const float black[4] = {0, 0, 0, 1};
+                    if (SDL_Texture* tx = r3d.draw(int(std::lround(slot.w * scale)), int(std::lround(slot.h * scale)), bc, items, black, nullptr, 1, 1))
+                        tex_at(ren, draw, tx, nullptr, slot);
+                }
+                const std::string nm = font_tiny.fit(pd.name, int(slot.w) - 4);
+                font_tiny.draw(draw, nm, slot.x + (slot.w - float(font_tiny.width(nm))) / 2, slot.y + slot.h - float(font_tiny.height()) - 1);
+            }
+            if (editor.picker_open) draw.layout.pop();
         }
         if (ui.current_name() == "modeler") {
             if (!car_gpu) draw.fill_rect({float(v3.x), float(v3.y), float(v3.w), float(v3.h)}, {77, 74, 77, 255});
@@ -6069,14 +6262,16 @@ int main(int argc, char** argv) {
             ui.draw(draw);
             modeler.thumb_dir = settings.updated() ? model_thumbs_dir : std::string();
             modeler.prop_thumb_dir = prop_thumbs_dir;
+            if (modeler.picker_open) draw.layout.push(draw.layout.centre_dx());  // its list sits in the middle
             modeler.draw_picker(draw, fonts);
+            if (modeler.picker_open) draw.layout.pop();
         }
         if (SDL_GetTicks() < flash_until) {  // the camera's flash
             float a = float(flash_until - SDL_GetTicks()) / 250.0f;
             SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
             SDL_SetRenderDrawColor(ren, 255, 255, 255, Uint8(std::clamp(a, 0.0f, 1.0f) * 255));
             SDL_FRect all{0, 0, 640, 480};
-            SDL_RenderFillRect(ren, &all);
+            fill_at(ren, draw, all);
         }
         if (in_yard && mech() && car_state) {
             auto list = yard_list();
@@ -6127,10 +6322,10 @@ int main(int argc, char** argv) {
             for (const auto& s : spots) {
                 SDL_FRect o{s.at.x - 3, s.at.y - 3, 6, 6}, r{s.at.x - 2, s.at.y - 2, 4, 4};
                 SDL_SetRenderDrawColor(ren, 120, 120, 120, 255);
-                SDL_RenderFillRect(ren, &o);
+                fill_at(ren, draw, o);
                 Uint8 c = s.in ? 255 : 0;
                 SDL_SetRenderDrawColor(ren, c, c, c, 255);
-                SDL_RenderFillRect(ren, &r);
+                fill_at(ren, draw, r);
             }
             if (auto b = bolt_under(mouse)) draw.draw("gfx/Gfx24/overlays/boltarrow.png", b->at.x - 133, b->at.y - 121, true);
             if (shop.ratchet_on()) {
@@ -6138,7 +6333,7 @@ int main(int argc, char** argv) {
                 SDL_FRect box{float(rv.x) + 4, float(rv.y + rv.h) - 40, float(rv.w) - 8, 36};
                 SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
                 SDL_SetRenderDrawColor(ren, 0, 0, 0, 190);
-                SDL_RenderFillRect(ren, &box);
+                fill_at(ren, draw, box);
                 font_std.draw(draw, "Air Ratchet", box.x + 6, box.y + 2);
                 font_tiny.draw(draw, shop.ratchet.mode == 1 ? "Use the left mouse button to unscrew the bolts."
                                                             : "Use the left mouse button to attach the bolts.",
@@ -6149,13 +6344,13 @@ int main(int argc, char** argv) {
                 if (settings.updated()) {
                     SDL_FRect r = finish_rect();
                     SDL_SetRenderDrawColor(ren, paint_finish ? 200 : 30, paint_finish ? 160 : 30, paint_finish ? 40 : 30, 255);
-                    SDL_RenderFillRect(ren, &r);
+                    fill_at(ren, draw, r);
                     const char* t = kFinishNames[paint_finish];
                     font_tiny.draw(draw, t, r.x + (r.w - float(font_tiny.width(t))) / 2, r.y + 3);
                     for (int k = 0; k < tone_count(); ++k) {
                         SDL_FRect tr = tone_rect(k);
                         SDL_SetRenderDrawColor(ren, 30, 30, 30, 255);
-                        SDL_RenderFillRect(ren, &tr);
+                        fill_at(ren, draw, tr);
                         const char* tn = is_bike() ? kBikeToneNames[k] : kToneNames[k];
                         font_tiny.draw(draw, tn, tr.x + (tr.w - float(font_tiny.width(tn))) / 2, tr.y + (is_bike() ? 2 : 4));
                     }
@@ -6163,29 +6358,49 @@ int main(int argc, char** argv) {
                 for (int i = 0; i < 5; ++i) {
                     SDL_FRect r = brush_rect(i);
                     SDL_SetRenderDrawColor(ren, i == brush ? 200 : 30, i == brush ? 160 : 30, i == brush ? 40 : 30, 255);
-                    SDL_RenderFillRect(ren, &r);
+                    fill_at(ren, draw, r);
                     font_tiny.draw(draw, names[i], r.x + (r.w - float(font_tiny.width(names[i]))) / 2, r.y + 3);
                 }
                 for (int i : chart_colors()) {
                     SDL_FRect r = paint_swatch(i), edge{r.x - 1, r.y - 1, r.w + 2, r.h + 2};
                     SDL_SetRenderDrawColor(ren, i == car_paint_index ? 255 : 0, i == car_paint_index ? 255 : 0, i == car_paint_index ? 255 : 0, 255);
-                    SDL_RenderFillRect(ren, &edge);
+                    fill_at(ren, draw, edge);
                     const auto& c = paint_colors[size_t(i)];
                     SDL_SetRenderDrawColor(ren, Uint8(c[0] * 255), Uint8(c[1] * 255), Uint8(c[2] * 255), 255);
-                    SDL_RenderFillRect(ren, &r);
+                    fill_at(ren, draw, r);
                 }
             }
             // Parts bin rows, and the last message along the top of the 3D view.
-            draw_bin();
-            if (car_state && ui.current_name() == "workshop") {  // Parts Bin picks and the Sort label
+            if (!bin_folded()) draw_bin();
+            if (bin_foldable()) {  // Fold Away beside the tab, or the folded bin's tab along the bottom
+                const bool over = in_rect(bin_open ? bin_fold_rect : bin_unfold_rect, mouse);
+                if (bin_open) {
+                    const SDL_FRect r = bin_fold_rect;
+                    SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
+                    fill_at(ren, draw, r);
+                    SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
+                    rect_at(ren, draw, r);
+                    const char* t = "Fold Away";
+                    font_tiny.draw(draw, t, r.x + (r.w - float(font_tiny.width(t))) / 2, r.y + (r.h - float(font_tiny.height())) / 2 + (over ? 1.0f : 0.0f));
+                } else {
+                    const SDL_FRect r = bin_unfold_rect;
+                    SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
+                    fill_at(ren, draw, r);
+                    SDL_SetRenderDrawColor(ren, over ? 255 : 214, over ? 210 : 165, over ? 80 : 33, 255);
+                    rect_at(ren, draw, r);
+                    const std::string t = "Open Parts Bin  -  " + std::to_string(shop.bin.size()) + (shop.bin.size() == 1 ? " part" : " parts");
+                    small_font().draw(draw, small_font().fit(t, int(r.w) - 8), r.x + 6, r.y + (r.h - float(small_font().height())) / 2);
+                }
+            }
+            if (car_state && ui.current_name() == "workshop" && !bin_folded()) {  // Parts Bin picks and the Sort label
                 if (shop.bin.size() != bin_sel_size) bin_sel.clear();
-                for (int k = 0; k < gh::Workshop::kBinRows; ++k)
+                for (int k = 0; k < shop.shown(); ++k)
                     if (std::find(bin_sel.begin(), bin_sel.end(), shop.bin_scroll + k) != bin_sel.end()) {
                         SDL_FRect r = bin_slot_rect(k);
                         SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
-                        SDL_RenderRect(ren, &r);
+                        rect_at(ren, draw, r);
                         SDL_FRect r2{r.x + 1, r.y + 1, r.w - 2, r.h - 2};
-                        SDL_RenderRect(ren, &r2);
+                        rect_at(ren, draw, r2);
                     }
                 if (!shop.bin.empty()) {
                     static const char* next[] = {"Sort: Name", "Sort: Condition", "Sort: Tab"};
@@ -6261,9 +6476,9 @@ int main(int argc, char** argv) {
                     const Uint8* c = tint[i % 4];
                     const float k = empty ? 0.45f : on ? 1.0f : 0.8f;
                     SDL_SetRenderDrawColor(ren, Uint8(c[0] * k), Uint8(c[1] * k), Uint8(c[2] * k), 255);
-                    SDL_RenderFillRect(ren, &r);
+                    fill_at(ren, draw, r);
                     SDL_SetRenderDrawColor(ren, 40, 40, 40, 255);
-                    SDL_RenderRect(ren, &r);
+                    rect_at(ren, draw, r);
                     const char* t = gh::decal_sections()[size_t(i)].label;
                     fonts.tiny_black.draw(draw, t, r.x + (r.w - float(fonts.tiny_black.width(t))) / 2, r.y + 5);
                 }
@@ -6287,10 +6502,10 @@ int main(int argc, char** argv) {
             fonts.tiny_black.draw(draw, pg, 320 - float(fonts.tiny_black.width(pg)) / 2, 440);
             // the Find box and Order Missing, on the strip under the book
             SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
-            SDL_RenderRect(ren, &find_rect);
+            rect_at(ren, draw, find_rect);
             SDL_FRect fin{find_rect.x + 1, find_rect.y + 1, find_rect.w - 2, find_rect.h - 2};
             SDL_SetRenderDrawColor(ren, 0, 0, 0, 220);
-            SDL_RenderFillRect(ren, &fin);
+            fill_at(ren, draw, fin);
             const bool blink = find_typing && (SDL_GetTicks() / 500) % 2 == 0;
             std::string ft = catalog.find.empty() && !find_typing ? "Find a part" : catalog.find + (blink ? "_" : "");
             small_font().draw(draw, small_font().fit(ft, int(find_rect.w) - 8), find_rect.x + 4, find_rect.y + (settings.large_text ? 2.0f : 5.0f));
@@ -6298,10 +6513,10 @@ int main(int argc, char** argv) {
                 fonts.dialog.draw(draw, "No parts called that", 120, 120);
             if (!order_missing_list().empty()) {
                 SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
-                SDL_RenderRect(ren, &order_rect);
+                rect_at(ren, draw, order_rect);
                 SDL_SetRenderDrawColor(ren, 0, 0, 0, 220);
                 SDL_FRect oin{order_rect.x + 1, order_rect.y + 1, order_rect.w - 2, order_rect.h - 2};
-                SDL_RenderFillRect(ren, &oin);
+                fill_at(ren, draw, oin);
                 const std::string ot = "Order Missing";
                 small_font().draw(draw, ot, order_rect.x + (order_rect.w - float(small_font().width(ot))) / 2, order_rect.y + (settings.large_text ? 2.0f : 5.0f));
             }
@@ -6324,7 +6539,7 @@ int main(int argc, char** argv) {
                     SDL_GetTextureSize(t, &tw, &th);
                     int face = std::clamp(int((1 - left) * 16), 0, 15);
                     SDL_FRect src{tw * float(face) / 16, 0, tw / 16, th}, dst{266, 294, 23, 23};
-                    SDL_RenderTexture(ren, t, &src, &dst);
+                    tex_at(ren, draw, t, &src, dst);
                 }
             }
             std::string line = auction.mode() == gh::Auction::Mode::selling ? "Your " + car_def.name + " is on the block."
@@ -6346,22 +6561,22 @@ int main(int argc, char** argv) {
                 const float cx = float(v3.x + v3.w) - 5 - cw, cy = float(v3.y) + 5;
                 SDL_FRect edge{cx, cy, cw, chh}, box{cx + 1, cy + 1, cw - 2, chh - 2};
                 SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
-                SDL_RenderFillRect(ren, &edge);
+                fill_at(ren, draw, edge);
                 SDL_SetRenderDrawColor(ren, 0, 0, 0, 235);
-                SDL_RenderFillRect(ren, &box);
+                fill_at(ren, draw, box);
                 font_tiny.draw(draw, "Coming Up", cx + 5, cy + 4);
                 SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
                 SDL_FRect rule{cx + 5, cy + 4 + lh - 1, cw - 10, 1};
-                SDL_RenderFillRect(ren, &rule);
+                fill_at(ren, draw, rule);
                 for (int i = 0; i < 3; ++i) font_tiny.draw(draw, names[i], cx + 5, cy + 4 + lh * float(i + 1) + 1);
             }
             if (inspect_shown()) {
                 const bool on = SDL_GetTicks() < inspect_until;
                 SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
-                SDL_RenderRect(ren, &inspect_rect);
+                rect_at(ren, draw, inspect_rect);
                 SDL_SetRenderDrawColor(ren, 0, 0, 0, 220);
                 SDL_FRect in{inspect_rect.x + 1, inspect_rect.y + 1, inspect_rect.w - 2, inspect_rect.h - 2};
-                SDL_RenderFillRect(ren, &in);
+                fill_at(ren, draw, in);
                 const std::string t = on ? "Inspecting " + std::to_string(int((inspect_until - SDL_GetTicks()) / 1000) + 1)
                                          : inspect_used ? "Inspected" : "Inspect";
                 const std::string tf = font_std.fit(t, int(inspect_rect.w) - 6);
@@ -6378,7 +6593,7 @@ int main(int argc, char** argv) {
             // The car arrow along the view's bottom edge, under the car on show (0x42acc9).
             float nx = 0, ny = 0;
             if (!lot.empty() && car_gpu && v3.w > 0 &&
-                gh::project_point(car_place, cam, float(v3.w) / float(v3.h), car.center(), nx, ny)) {
+                gh::project_point(car_place, cam, view_aspect(v3), car.center(), nx, ny)) {
                 float ax = std::clamp(float(v3.x) + (nx + 1) * 0.5f * float(v3.w), float(v3.x) + 16, float(v3.x + v3.w) - 16);
                 draw.draw("gfx/Gfx24/overlays/cararrow.png", ax - 16, float(v3.y + v3.h) - 32, true);
             }
@@ -6393,10 +6608,10 @@ int main(int argc, char** argv) {
             if (settings.updated() && !lot.empty() && lot_pos < lot.size() && !lot_overview) {  // For Sale
                 const gh::OwnedCar& c = *lot[lot_pos];
                 SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
-                SDL_RenderRect(ren, &forsale_rect);
+                rect_at(ren, draw, forsale_rect);
                 SDL_SetRenderDrawColor(ren, 0, 0, 0, 220);
                 SDL_FRect in{forsale_rect.x + 1, forsale_rect.y + 1, forsale_rect.w - 2, forsale_rect.h - 2};
-                SDL_RenderFillRect(ren, &in);
+                fill_at(ren, draw, in);
                 const std::string t = font_std.fit(deal_for(c) ? "Buyer Waiting" : c.for_sale ? "For Sale" : "Put Up For Sale",
                                                    int(forsale_rect.w) - 6);
                 font_std.draw(draw, t, forsale_rect.x + (forsale_rect.w - float(font_std.width(t))) / 2,
@@ -6411,7 +6626,7 @@ int main(int argc, char** argv) {
                 bool on_car = false;
                 if (!lot_overview && glide_t >= 1 && !dlg.open() && !menu.open() && !turning && in_view3d(mouse)) {
                     const float mx = (mouse.x - float(v3.x)) / float(v3.w) * 2 - 1, my = 1 - (mouse.y - float(v3.y)) / float(v3.h) * 2;
-                    on_car = gh::pick_part(car, car_place, cam, float(v3.w) / float(v3.h), mx, my, [&](const gh::DrawPart& dp) {
+                    on_car = gh::pick_part(car, car_place, cam, view_aspect(v3), mx, my, [&](const gh::DrawPart& dp) {
                         return !dp.photo_model && std::find(car_hidden.begin(), car_hidden.end(), dp.node) == car_hidden.end();
                     }) >= 0;
                 }
@@ -6434,9 +6649,9 @@ int main(int argc, char** argv) {
                     if (y + h > 478) y = mouse.y - h - 4;
                     SDL_FRect edge{x, y, w, h}, box{x + 1, y + 1, w - 2, h - 2};
                     SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);  // like the parts hover card
-                    SDL_RenderFillRect(ren, &edge);
+                    fill_at(ren, draw, edge);
                     SDL_SetRenderDrawColor(ren, 0, 0, 0, 235);
-                    SDL_RenderFillRect(ren, &box);
+                    fill_at(ren, draw, box);
                     for (int i = 0; i < 3; ++i) font_std.draw(draw, lines[i], x + 4, y + 4 + (lh + 1) * float(i));
                 }
             }
@@ -6477,6 +6692,7 @@ int main(int argc, char** argv) {
                     SDL_FRect box = db_rect(85, 88, 128, 129);
                     SDL_FRect dst{box.x + box.w / 2 - tw * k / 2, box.y + box.h / 2 - th * k / 2, tw * k, th * k};
                     int flip = (decal_flip_h ? SDL_FLIP_HORIZONTAL : 0) | (decal_flip_v ? SDL_FLIP_VERTICAL : 0);
+                    dst = draw.place(dst);
                     SDL_RenderTextureRotated(ren, t, nullptr, &dst, 90.0 * decal_turns, nullptr, SDL_FlipMode(flip));
                 }
         }
@@ -6485,7 +6701,7 @@ int main(int argc, char** argv) {
         if (photo_mode && (ui.current_name() != "workshop" || !car_state || dlg.open())) photo_mode = false;
         if (photo_mode && photo_view) {
             SDL_FRect all{0, 0, 640, 480};
-            SDL_RenderTexture(ren, photo_view, nullptr, &all);
+            tex_at(ren, draw, photo_view, nullptr, all);
             if (SDL_GetTicks() - photo_mode_since < 3000) {
                 const std::string hint = "Space takes a photo     P goes back";
                 small_font().draw(draw, hint, (640 - float(small_font().width(hint))) / 2, 480 - float(small_font().height()) - 4);
@@ -6493,12 +6709,17 @@ int main(int argc, char** argv) {
             if (SDL_GetTicks() < flash_until) {  // the flash again, over the full-screen view
                 SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
                 SDL_SetRenderDrawColor(ren, 255, 255, 255, Uint8(std::clamp(float(flash_until - SDL_GetTicks()) / 250.0f, 0.0f, 1.0f) * 255));
-                SDL_RenderFillRect(ren, &all);
+                fill_at(ren, draw, all);
             }
         }
+        draw.layout.push(draw.layout.centre_dx());  // pop-up boxes and the menu sit in the middle
         dlg.draw(draw, fonts);
         manual.draw(draw, fonts, SDL_GetTicks());
         menu.draw(draw, fonts, settings);
+        draw.layout.pop();
+        // The game's own pointer inside the view; the system pointer over the side bars.
+        const SDL_FPoint mc = fixed_pointer || !mouse_c_set ? SDL_FPoint{draw.place_x(mouse.x, mouse.y), mouse.y} : mouse_c;
+        bool in_view = mc.x >= 0 && mc.y >= 0 && mc.x < float(draw.layout.width()) && mc.y < gh::Draw2D::kHeight;
         // Tooltips: the button under the pointer, after a short rest, in the hover-info box.
         {
             std::string tip_id;
@@ -6515,9 +6736,10 @@ int main(int argc, char** argv) {
                 const float kw = key.empty() ? 0 : float(sf.width(key)) + 8;
                 const float w = std::max(float(sf.width(tip->name)) + (kw > 0 ? kw + 10 : 0), float(sf.width(tip->line))) + 10;
                 const float h = float(sf.height()) * (tip->line.empty() ? 1 : 2) + 8;
-                float x = mouse.x + 20, y = mouse.y + 18;
-                if (x + w > 638) x = mouse.x - w - 4;
-                if (y + h > 478) y = mouse.y - h - 4;
+                gh::Draw2D::RawScope raw(draw);  // at the pointer, in canvas units
+                float x = mc.x + 20, y = mc.y + 18;
+                if (x + w > float(draw.layout.width()) - 2) x = mc.x - w - 4;
+                if (y + h > 478) y = mc.y - h - 4;
                 draw.fill_rect({x, y, w, h}, {214, 165, 33, 255});  // the game's button yellow
                 draw.fill_rect({x + 1, y + 1, w - 2, h - 2}, {0, 0, 0, 235});
                 sf.draw(draw, tip->name, x + 5, y + 3);
@@ -6530,18 +6752,16 @@ int main(int argc, char** argv) {
                 if (!tip->line.empty()) sf.draw(draw, tip->line, x + 5, y + 4 + float(sf.height()));
             }
         }
-        // The game's own pointer inside the 640x480 view; the system pointer over the side bars.
-        bool in_view = mouse.x >= 0 && mouse.y >= 0 && mouse.x < gh::Draw2D::kWidth && mouse.y < gh::Draw2D::kHeight;
         if (drag_row >= 0 && car_state) {  // the part being dragged follows the pointer
             std::string label = shop.bin_label(*car_state, drag_row);
-            if (!label.empty()) font_std.draw(draw, label, mouse.x + 12, mouse.y + 4);
+            if (!label.empty()) { gh::Draw2D::RawScope raw(draw); font_std.draw(draw, label, mc.x + 12, mc.y + 4); }
         }
         const char* pointer = "gfx/Gfx24/pointers/glove.png";
         if (ui.current_name() == "workshop" && shop.wrench) pointer = "gfx/Gfx24/pointers/wrench.png";
         if (ui.current_name() == "workshop" && paint_picker) pointer = "gfx/Gfx24/pointers/paint.png";
         if (ui.current_name() == "workshop" && camera_mode) pointer = "gfx/Gfx24/pointers/camera.png";
         if (menu.open() || manual.is_open()) pointer = "gfx/Gfx24/pointers/glove.png";
-        if (in_view) draw.draw(pointer, mouse.x, mouse.y, true);
+        if (in_view) { gh::Draw2D::RawScope raw(draw); draw.draw(pointer, mc.x, mc.y, true); }
         if (in_view == cursor_shown) {
             cursor_shown = !in_view;
             cursor_shown ? SDL_ShowCursor() : SDL_HideCursor();

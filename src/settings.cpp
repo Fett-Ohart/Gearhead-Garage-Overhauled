@@ -71,6 +71,9 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "original_game") {
             if (!to_bool(v, b)) { bad("bad original_game"); continue; }
             s.original_game = b;
+        } else if (k == "game_chosen") {
+            if (!to_bool(v, b)) { bad("bad game_chosen"); continue; }
+            s.game_chosen = b;
         } else if (k == "art") {
             if (v != "upscaled" && v != "original") { bad("bad art"); continue; }
             s.art = v;
@@ -83,6 +86,12 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "carlot" || k == "auction") {
             if (v != "updated" && v != "classic") { bad("bad " + k); continue; }
             (k == "carlot" ? s.carlot : s.auction) = v;
+        } else if (k == "wide_screen") {
+            if (!to_bool(v, b)) { bad("bad wide_screen"); continue; }
+            s.wide_screen = b;
+        } else if (k == "parts_bin") {
+            if (v != "classic" && v != "tall") { bad("bad parts_bin"); continue; }
+            s.parts_bin = v;
         } else if (k == "scale") {
             if (v != "sharp" && v != "smooth" && v != "pixel") { bad("bad scale"); continue; }
             s.scale = v;
@@ -140,6 +149,8 @@ std::string Settings::to_text() const {
       << "art = " << art << "\n"
       << "# true: play it the way the original game did (see the Changes list in the settings panel)\n"
       << "original_game = " << (original_game ? "true" : "false") << "\n"
+      << "# false: ask Enhanced or Original when the game starts\n"
+      << "game_chosen = " << (game_chosen ? "true" : "false") << "\n"
       << "# 0 (off) to 100\n"
       << "sound_volume = " << sound_volume << "\nmusic_volume = " << music_volume << "\n";
     o << "# comfort: pause while the window is in the background, bigger small text, colour-blind condition colours\n"
@@ -150,6 +161,10 @@ std::string Settings::to_text() const {
       << "workshop = " << workshop << "\n"
       << "# Car Lot and Auction looks: updated or classic (the original's)\n"
       << "carlot = " << carlot << "\nauction = " << auction << "\n"
+      << "# wide windows: wide screens (true) or the 640x480 screens with bars (false)\n"
+      << "wide_screen = " << (wide_screen ? "true" : "false") << "\n"
+      << "# Workshop Parts Bin: classic, or tall (bigger viewer, the bin opens from its tab)\n"
+      << "parts_bin = " << parts_bin << "\n"
       << "# tooltips on buttons and tools\n"
       << "tooltips = " << (tooltips ? "true" : "false") << "\n";
     if (!manual_marks.empty()) {

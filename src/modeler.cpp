@@ -5277,7 +5277,7 @@ void ModelCreator::draw_picker(Draw2D& d, const Fonts& f) const {
     if (!picker_open) return;
     const SDL_Rect p = kPicker;
     const BitmapFont& lt = f.tiny_black;
-    d.fill_rect({0, 0, 640, 480}, {0, 0, 0, 90});
+    { Draw2D::RawScope raw(d); d.fill_rect({0, 0, float(d.layout.width()), 480}, {0, 0, 0, 90}); }  // the whole (wide) screen
     d.fill_rect(fr(p), kWhite);
     d.fill_rect({float(p.x), float(p.y), float(p.w), float(kHeaderH)}, kHeader);
     d.frame_rect(fr(p), kBlue);

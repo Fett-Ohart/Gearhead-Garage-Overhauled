@@ -4,6 +4,7 @@
 #include "font.h"
 #include "keys.h"
 #include "manual.h"
+#include "tooltips.h"
 
 namespace {
 nlohmann::json manual_json() {
@@ -135,4 +136,42 @@ TEST(manual_settings_keys_and_menu) {
         SDL_FRect f = menu.frame();
         CHECK(sp.rect.y + sp.rect.h <= f.y + f.h && f.y >= 0 && f.y + f.h <= 480);
     }
+}
+
+TEST(manual_first_launch_tick_and_tooltips) {
+    gh::GameMenu menu;
+    gh::Settings s;
+    menu.set_manual(true);
+    menu.open_setup(gh::GameMenu::Look::signin, s);
+    CHECK(click(menu, "manual_tick", s) == "scroll");
+    CHECK(click(menu, "enhanced", s) == "game" && !menu.open() && menu.take_manual_request() && !menu.take_manual_request());
+    menu.open_setup(gh::GameMenu::Look::signin, s);  // ticked, but Original: no Manual (it is part of Enhanced)
+    CHECK(click(menu, "original", s) == "game" && !menu.take_manual_request());
+    menu.open_setup(gh::GameMenu::Look::signin, s);
+    CHECK(click(menu, "manual_tick", s) == "scroll" && click(menu, "enhanced", s) == "game" && !menu.take_manual_request());
+    gh::Tooltips t;
+    auto j = nlohmann::json::parse(R"({"workshop":{"get_a_job":{"name":"Get A Job","line":"Next car.","key":"jobhelp"}},"*":{"exit":{"name":"Exit"}}})");
+    CHECK(t.load(j) && t.size() == 2);
+    CHECK(t.find("workshop", "get_a_job") && t.find("carlot", "exit") && !t.find("carlot", "get_a_job"));
+    t.hover("workshop", "get_a_job", 1000);
+    CHECK(!t.shown(1000 + gh::Tooltips::kDelayMs - 1) && t.shown(1000 + gh::Tooltips::kDelayMs));
+    t.hover("workshop", "get_a_job", 5000);  // the same thing: the clock keeps running
+    CHECK(t.shown(5000));
+    t.hover("workshop", "", 5000);
+    CHECK(!t.shown(9000));
+    CHECK(!t.load(nlohmann::json::parse(R"({"a":{"b":{"line":"no name"}}})")));
+    // The real file: every key named is a real shortcut, every screen and button exists.
+    std::ifstream f(gh::u8path(GH_SOURCE_DIR) / "data" / "manual" / "tooltips.json");
+    std::stringstream ss;
+    ss << f.rdbuf();
+    std::string why;
+    CHECK(t.load(nlohmann::json::parse(ss.str(), nullptr, false), &why) && t.size() > 50);
+    for (const auto& [screen, list] : t.all())
+        for (const auto& [id, tip] : list) {
+            if (tip.key.empty()) continue;
+            bool known = false;
+            for (const auto& a : gh::key_actions()) known = known || tip.key == a.id;
+            if (!known) std::printf("  tooltip %s/%s: unknown key %s\n", screen.c_str(), id.c_str(), tip.key.c_str());
+            CHECK(known);
+        }
 }

@@ -568,6 +568,12 @@ void Manual::draw(Draw2D& d, const Fonts& f, uint64_t now) const {
     const auto sp = spots();
 
     {
+        if (d.layout.wide()) {  // the book stays its size in the middle, garage wall beside it (like the Catalog)
+            Draw2D::RawScope raw(d);
+            const float dx = d.layout.centre_dx(), w = float(d.layout.width());
+            d.draw_wall({0, 0, dx, 480});
+            d.draw_wall({dx + 640, 0, w - dx - 640, 480});
+        }
         d.draw("gfx/Gfx24/catalog.png", 0, 0);
         d.draw_part("gfx/Gfx24/catalogup.png", {30, 428, 580, 24}, 30, 428);  // TURN PAGE arrows
         d.draw("manual/title.png", 490, 0);   // "Shop Manual" over "Catalog"
@@ -634,7 +640,10 @@ void Manual::draw(Draw2D& d, const Fonts& f, uint64_t now) const {
     }
     if (big_ >= 0 && p) {  // the picture or clip shown large over everything
         const ManualMedia& m = big_ == 0 ? p->pic : p->clip;
-        d.fill_rect({0, 0, 640, 480}, {0, 0, 0, 170});
+        {
+            Draw2D::RawScope raw(d);  // dim the whole canvas, wide or not
+            d.fill_rect({0, 0, float(d.layout.width()), 480}, {0, 0, 0, 170});
+        }
         media(m, kBig);
         if (!m.caption.empty())
             f.tiny_white.draw(d, f.tiny_white.fit(m.caption, int(kBig.w)), std::round(320 - float(f.tiny_white.width(f.tiny_white.fit(m.caption, int(kBig.w)))) / 2), kBig.y + kBig.h + 8);

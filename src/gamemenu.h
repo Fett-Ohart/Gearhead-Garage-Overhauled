@@ -27,7 +27,7 @@ std::vector<SDL_Point> window_sizes(int max_w, int max_h, int cur_w, int cur_h);
 class GameMenu {
 public:
     enum class Look { signin, game };
-    enum class Page { closed, menu, settings, changes, keys, saves, records };
+    enum class Page { closed, menu, settings, changes, keys, saves, records, setup };
     struct Spot {
         std::string id;  // menu: resume, settings, quit; settings: <row>- / <row>+ / ok
         SDL_FRect rect{};
@@ -35,6 +35,9 @@ public:
 
     void open_menu(Look l);
     void open_settings(Look l);  // straight to the panel (the sign-in screen's SETTINGS button)
+    // The first-launch box: Enhanced or Original, the current one marked. Clicking one (or Enter on the marked
+    // one) sets Settings::original_game and game_chosen, closes the box and returns "game". Esc does nothing.
+    void open_setup(Look l, const Settings& s);
     void close() { page_ = Page::closed; pressed_.clear(); }
     bool open() const { return page_ != Page::closed; }
     Page page() const { return page_; }
@@ -65,6 +68,9 @@ public:
     void open_records(Look l);  // straight to the Records page (its key)
     // Shop Manual button (Enhanced): the menu closes and choosing it returns "manual"; the caller opens it.
     void set_manual(bool on) { manual_on_ = on; }
+    // First-launch box: its "Open the Shop Manual after this" tick (off unless ticked). True once, after
+    // Enhanced was chosen with it ticked.
+    bool take_manual_request() { const bool r = manual_after_; manual_after_ = false; return r; }
     int records_tab() const { return rtab_; }
     int photo_shown() const { return photo_big_; }
     static constexpr int kPhotosPerPage = 6, kBadgesPerPage = 8;
@@ -100,6 +106,7 @@ private:
     Records records_;
     bool records_on_ = false;
     bool manual_on_ = false;
+    bool setup_manual_ = false, manual_after_ = false;
     int rtab_ = 0;            // Records: RecordsTab
     int badge_page_ = 0;      // Achievements: the page shown
     int photo_page_ = 0, photo_big_ = -1;  // Photos: the page shown, the photo shown large (-1 none)
