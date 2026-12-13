@@ -1419,7 +1419,11 @@
     "tape",
     "rims",
     "tint"
-   ]
+   ],
+   "pic": {
+    "file": "manual/pics/paint_flames.png",
+    "caption": "Flames from the Styles menu."
+   }
   },
   {
    "id": "paint_mix",
@@ -1449,12 +1453,10 @@
    "section": "Paint and Decals",
    "title": "Paint Layers",
    "basics": [
-    "Layers lists your paint steps, newest at the top. Undo (or Ctrl+Z) takes back the last one."
+    "Layers lists your paint steps. Undo (or Ctrl+Z) takes back the last one."
    ],
    "depth": [
-    "Click the x on a step to peel it off, even from the middle. Click a step, then a colour, to give it that colour.",
-    "A car that comes in with old paint starts from that paint.",
-    "Pick a finish like Chrome, then a spray or Part: only that spot gets it, for a quarter of a respray. Gloss puts back the car's own."
+    "Click a step's x to peel it off. A finish like Chrome on a spray or Part goes on that spot only."
    ],
    "see": [
     "paint",
@@ -1466,7 +1468,13 @@
     "peel",
     "finish",
     "panel"
-   ]
+   ],
+   "clip": {
+    "file": "manual/clips/paint_layers_undo",
+    "frames": 48,
+    "ms": 120,
+    "caption": "A panel painted, then Undo."
+   }
   },
   {
    "id": "paint_jobs",
