@@ -47,7 +47,8 @@ def label_fit(d, text, name, size, b, pad_x, pad_y, min_size=9):
     """The label in one line, or in two when one line would come out smaller than min_size."""
     x0, y0, x1, y1 = b
     f = fit_font(d, text, name, size, (x1 - x0) - pad_x, (y1 - y0) - pad_y)
-    if f.size >= min_size * S or ' ' not in text:
+    l, tp, r, bt = d.multiline_textbbox((0, 0), text, font=f, align='center')
+    if (f.size >= min_size * S and r - l <= (x1 - x0) - pad_x) or ' ' not in text:
         return text, f
     words = text.split(' ')
     best = None
@@ -56,6 +57,12 @@ def label_fit(d, text, name, size, b, pad_x, pad_y, min_size=9):
         f2 = fit_font(d, t, name, size, (x1 - x0) - pad_x, (y1 - y0) - pad_y)
         if not best or f2.size > best[1].size:
             best = (t, f2)
+    def fits(t, fo):
+        l, tp, r, bt = d.multiline_textbbox((0, 0), t, font=fo, align='center')
+        return r - l <= (x1 - x0) - pad_x and bt - tp <= (y1 - y0) - pad_y
+    one, two = fits(text, f), fits(*best)
+    if two and not one:  # one line overflows even at the smallest size: two lines
+        return best
     return best if best[1].size > f.size else (text, f)
 
 
@@ -706,6 +713,8 @@ class Garage(Style):
     unlock = 'chapters'
     accent = (236, 190, 80)
     contrast = 0.75
+    grunge, kclamp = 0.3, (0.75, 1.3)  # a clean fill: the old concrete's patches stay faint
+    fresh_squares = True
     text_light = (250, 238, 210)
     MARK, TYPE, SIGN = 'PermanentMarker-Regular.ttf', 'SpecialElite-Regular.ttf', 'Anton-Regular.ttf'
     paper, ink = (246, 240, 222), (60, 58, 70)
@@ -791,6 +800,8 @@ class Arcade(Style):
     unlock = 'badges30'
     accent = (255, 70, 200)
     contrast = 0.7
+    grunge, kclamp = 0.3, (0.75, 1.3)  # a clean fill: the old concrete's patches stay faint
+    fresh_squares = True
     text_light = (170, 240, 255)
     PIX = 'PressStart2P-Regular.ttf'
     paper, ink = (226, 232, 255), (40, 24, 110)
@@ -866,6 +877,7 @@ class Comic(Style):
     unlock = 'scrap150'
     accent = (230, 30, 40)
     contrast = 0.6
+    grunge, kclamp = 0.3, (0.75, 1.3)  # a clean fill: the old concrete's patches stay faint
     text_light = (24, 24, 24)
     BANG = 'Bangers-Regular.ttf'
     paper, ink = (255, 250, 230), (20, 40, 140)
@@ -965,8 +977,9 @@ class Toy(Style):
     pointer = ((255, 130, 30), (255, 255, 255))
     id, name = 'toy', 'Toy Box'
     unlock = 'santa'
-    accent = (255, 120, 0)
+    accent = (255, 214, 30)
     contrast = 0.55
+    grunge, kclamp = 0.3, (0.75, 1.3)  # a clean fill: the old concrete's patches stay faint
     text_light = (255, 255, 255)
     F = 'Fredoka.ttf'
     paper, ink = (255, 252, 240), (40, 90, 200)
@@ -1018,6 +1031,8 @@ class Toy(Style):
 
     card = (255, 255, 255)
 
+    card_round = 10 * S
+
     def card_frame(self, img, d, b):
         d.rounded_rectangle(b, 10 * S, outline=(250, 200, 40), width=3 * S)
 
@@ -1037,7 +1052,7 @@ class Toy(Style):
             col = tuple(max(0, c - 40) for c in col)
         self.pill(d, b, col)
         if label:
-            t, f = label_fit(d, label.title(), self.F, 14, (x0, y0, x1, y1 - 2 * S), 10 * S, 4 * S, 8)
+            t, f = label_fit(d, label.title(), self.F, 14, (x0, y0, x1, y1 - 2 * S), 10 * S, 4 * S, 11)
             text_c(d, (x0, y0, x1, y1 - 2 * S), t, f, (255, 255, 255), tuple(max(0, c - 110) for c in col))
 
     def tab(self, img, d, b, label, selected):
