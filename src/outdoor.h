@@ -116,6 +116,11 @@ Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidde
 float rest_height(const Model& car, const std::vector<std::string>& hidden, const std::vector<std::string>& aftermarket);
 // A FOR SALE (or SOLD) A-frame sign standing off the front corner of a car in the lot, in the car's model space.
 Model make_sale_sign(const Model& car, bool sold);
+// A For Sale car on the Enhanced lot: a price card on the dash behind the windshield and on the shelf behind
+// the back window (each only when that glass is on the car). Empty model when the car has neither.
+Model make_window_cards(const Model& car, const CarDef& def, const std::vector<std::string>& hidden, int price);
+// The asking price painted on the cards: the car's worth rounded to $50, at least $50.
+int asking_price(float worth);
 
 }  // namespace gh
 

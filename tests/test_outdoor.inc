@@ -221,3 +221,12 @@ TEST(lot_lamps_fit_the_renderer) {
     const auto lamps = gh::lot_lamps(none);
     CHECK(lamps.size() == 8);  // the renderer takes at most 8 (the far fence post made it 8)
 }
+
+TEST(lot_window_price_cards) {
+    CHECK(gh::asking_price(4812) == 4800);
+    CHECK(gh::asking_price(4826) == 4850);
+    CHECK(gh::asking_price(3) == 50);
+    gh::CarDef def;
+    const gh::Model none{};
+    CHECK(gh::make_window_cards(none, def, {}, 1000).parts.empty());  // no glass, no cards
+}

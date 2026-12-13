@@ -384,6 +384,8 @@ int main(int argc, char** argv) {
     gh::Model lotdress_model;
     std::shared_ptr<gh::GpuModel> lotdress_gpu;
     std::shared_ptr<gh::GpuModel> salesign_gpu;  // FOR SALE / SOLD board by the car on show in the lot
+    std::shared_ptr<gh::GpuModel> windowcards_gpu;  // price cards behind a For Sale car's glass
+    std::string windowcards_for;
     std::string salesign_for;
     std::string lotdress_for;  // mechanic name it was built for
     std::vector<std::string> lotdress_hide;
@@ -5649,6 +5651,21 @@ int main(int argc, char** argv) {
                         items.emplace_back();
                         items.back().model = salesign_gpu;
                         items.back().transform = car_place;
+                        if (!sold && car_state) {  // the asking price on cards behind the glass
+                            const int price = gh::asking_price(gh::car_value(*car_state) * gh::paint_value_factor(car_worn));
+                            std::string ckey = key + ":" + std::to_string(price);
+                            for (const auto& h : car_hidden) ckey += "|" + h;
+                            if (windowcards_for != ckey) {
+                                const gh::Model wc = gh::make_window_cards(car, car_state->def(), car_hidden, price);
+                                windowcards_gpu = wc.parts.empty() ? nullptr : r3d.upload(wc);
+                                windowcards_for = ckey;
+                            }
+                            if (windowcards_gpu) {
+                                items.emplace_back();
+                                items.back().model = windowcards_gpu;
+                                items.back().transform = car_place;
+                            }
+                        }
                     }
                 }
             }
@@ -6470,6 +6487,7 @@ int main(int argc, char** argv) {
     lotdress_gpu.reset();
     stage_gpu.reset();
     salesign_gpu.reset();
+    windowcards_gpu.reset();
     bidders_gpu.reset();
     hall_chairs_gpu.reset();
     if (hall_floor_tex) SDL_DestroyTexture(hall_floor_tex);
