@@ -110,6 +110,7 @@ struct MPiece {
     std::array<float, 2> bow_x{0, 0};
     int uv = 0;      // how the picture lies on the piece: a PictureUV
     bool roof = false;    // painted roof: the Roof two-tone in Body Paint repaints exactly these pieces (car.json "roof")
+    bool with_wheel = false;  // stays down with the wheels when the body rises or drops (axle, hub, brake): car.json "with_wheel"
     std::string zone;     // paint zone (kPaintZones: roof, upper, lower, stripe, trim, wood, rim, glass; "" none): car.json "paint_zones"
     float fastback = 0;   // 0..1: the top slopes down towards the back (1 = all the way to the bottom at the back end)
 };
