@@ -1,0 +1,152 @@
+// Enhanced dyno (dyno.h): who may go on it, what the sheet says, the curve, the save file, a current sheet.
+#include "dyno.h"
+
+TEST(dyno_sheet_runs_and_saves) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) return;
+    gh::load_kind_profiles(p);
+    gh::load_vehicle_perf(p);
+    std::string err;
+    int checked = 0;
+    for (const char* folder : {"Mustang", "torino", "escort", "dodge_charger_2006", "suzuki_hayabusa", "peterbilt_379", "airstream_bambi"}) {
+        gh::CarDef d;
+        if (!gh::load_cardef(p, folder, d, err)) continue;
+        ++checked;
+        gh::Auto a(d);
+        a.fill_stock(3);
+        const bool engine = gh::kind_profile(d).engine;
+        CHECK(gh::dyno_refusal(a).empty() == engine);  // a camper has nothing to run
+        if (!engine) continue;
+        const gh::DynoSheet s = gh::dyno_run(a, {}, 7, 1234);
+        const gh::Perf now = gh::perf_scores(a);
+        CHECK(s.ran() && s.hp == now.hp && s.factory == gh::stock_horsepower(d) && s.run == 1234);
+        CHECK(s.curve.size() == size_t(gh::kDynoPoints) && s.redline > s.peak_rpm && s.peak_rpm > 0);
+        float top = 0;
+        for (float v : s.curve) { CHECK(v > 0 && v <= 1.0f + 1e-5f); top = std::max(top, v); }
+        CHECK(std::fabs(top - 1.0f) < 1e-5f);                              // the peak reads the car's horsepower
+        CHECK(s.curve.front() < 0.6f && s.curve.back() < 0.95f);           // builds, peaks, falls off at redline
+        CHECK(gh::dyno_current(s, now) && gh::dyno_price_factor(s, now) > 1.0f);
+        {   // a horsepower ask the sheet proves earns a tip; short of it, or an old sheet, nothing
+            gh::Job job;
+            gh::Job::Extra e;
+            e.kind = gh::Job::Extra::perf;
+            e.a = 0;
+            e.b = s.hp;
+            e.pay = 400;
+            job.extras.push_back(e);
+            CHECK(gh::dyno_tip(job, s, now) == 100);
+            job.extras[0].b = s.hp + 1;
+            CHECK(gh::dyno_tip(job, s, now) == 0);
+            job.extras[0].b = s.hp;
+            job.extras[0].pay = 20;
+            CHECK(gh::dyno_tip(job, s, now) == 40);
+            CHECK(gh::dyno_tip(job, gh::DynoSheet{}, now) == 0);
+        }
+        CHECK(gh::dyno_line(s) == "Dyno " + std::to_string(s.hp) + " hp (stock " + std::to_string(s.factory) + ")");
+        // a part off: the car won't run (or no longer scores what the sheet says)
+        gh::Auto b = a;
+        for (const auto& f : std::vector<gh::FittedPart>(b.fitted()))
+            if (const gh::PartDef* pd = d.part(f.id); pd && pd->region == gh::Region::engine && b.can_remove(f.id)) { b.remove(f.id); break; }
+        CHECK(!gh::dyno_refusal(b).empty());
+        // a worn engine reads lower, so repairs show on the dyno
+        gh::Auto w = a;
+        for (auto& f : std::vector<gh::FittedPart>(w.fitted()))
+            if (const gh::PartDef* pd = d.part(f.id); pd && pd->region == gh::Region::engine) w.find(f.id)->condition = 1;
+        const gh::DynoSheet ws = gh::dyno_run(w, {}, 7, 0);
+        CHECK(ws.hp < s.hp);
+        CHECK(!gh::dyno_current(s, gh::perf_scores(w)) && gh::dyno_price_factor(s, gh::perf_scores(w)) == 1.0f);
+        // diesels turn slow, bikes fast
+        if (std::string(folder) == "peterbilt_379") CHECK(s.redline <= 3000);
+        if (std::string(folder) == "suzuki_hayabusa") CHECK(s.redline >= 9000);
+        // saved with the car and read back the same; a broken curve reads as never run
+        gh::Mechanic m;
+        m.name = "Dyno";
+        gh::OwnedCar oc;
+        oc.car_id = d.id;
+        oc.dyno = s;
+        m.cars.push_back(oc);
+        auto back = gh::Mechanic::from_json(m.to_json());
+        CHECK(back && back->cars.size() == 1);
+        if (back && !back->cars.empty()) {
+            const gh::DynoSheet& r = back->cars[0].dyno;
+            CHECK(r.hp == s.hp && r.factory == s.factory && r.handling == s.handling && r.looks == s.looks && r.comfort == s.comfort);
+            CHECK(r.peak_rpm == s.peak_rpm && r.redline == s.redline && r.curve.size() == s.curve.size());
+            CHECK(std::fabs(r.curve[10] - s.curve[10]) < 1e-4f);
+        }
+        auto j = m.to_json();
+        j["cars"][0]["dyno"]["curve"] = nlohmann::json::array({0.5});
+        auto broken = gh::Mechanic::from_json(j);
+        CHECK(broken && !broken->cars.empty() && !broken->cars[0].dyno.ran());
+        m.cars[0].dyno = gh::DynoSheet{};
+        CHECK(!m.to_json()["cars"][0].contains("dyno"));                  // never run: nothing in the save
+    }
+    CHECK(checked >= 3);
+    gh::reset_vehicle_perf();
+    gh::reset_kind_profiles();
+}
+
+#include "bay.h"
+
+// D4 dyno bay: the wall of best pulls keeps the best sheet per model, best gain first, eight at most, and survives a
+// save; the dyno cell has its rollers, straps, fan, console and a sheet on the wall for each best pull.
+TEST(dyno_bay_wall_and_cell) {
+    auto sheet = [](int hp, int factory) {
+        gh::DynoSheet s;
+        s.hp = hp;
+        s.factory = factory;
+        s.peak_rpm = 5000;
+        s.redline = 6000;
+        for (int i = 0; i < gh::kDynoPoints; ++i) s.curve.push_back(0.3f + 0.7f * float(i) / float(gh::kDynoPoints - 1));
+        return s;
+    };
+    std::vector<gh::DynoBest> wall;
+    CHECK(gh::dyno_wall_add(wall, {1, "A", sheet(250, 200)}));
+    CHECK(gh::dyno_wall_add(wall, {2, "B", sheet(300, 200)}));
+    CHECK(wall.size() == 2 && wall[0].car_id == 2);                       // the bigger gain first
+    CHECK(!gh::dyno_wall_add(wall, {1, "A", sheet(240, 200)}));           // a worse pull of the same model stays off
+    CHECK(gh::dyno_wall_add(wall, {1, "A", sheet(360, 200)}) && wall.size() == 2 && wall[0].car_id == 1);
+    CHECK(!gh::dyno_wall_add(wall, {9, "never", gh::DynoSheet{}}));
+    for (int i = 0; i < 12; ++i) gh::dyno_wall_add(wall, {10 + i, "X", sheet(200 + i * 3, 200)});
+    CHECK(wall.size() == gh::kDynoWall);
+    for (size_t i = 1; i < wall.size(); ++i)
+        CHECK(wall[i - 1].sheet.hp - wall[i - 1].sheet.factory >= wall[i].sheet.hp - wall[i].sheet.factory);
+    gh::Mechanic m;
+    m.name = "Wall";
+    m.dyno_wall = wall;
+    auto back = gh::Mechanic::from_json(m.to_json());
+    CHECK(back && back->dyno_wall.size() == wall.size());
+    if (back && !back->dyno_wall.empty()) CHECK(back->dyno_wall[0].name == wall[0].name && back->dyno_wall[0].sheet.hp == wall[0].sheet.hp);
+    CHECK(!gh::Mechanic().to_json().contains("dyno_wall"));
+    // pictures
+    const gh::Image pic = gh::dyno_sheet_picture(wall[0].sheet, 3), scr = gh::dyno_screen_picture(wall[0].sheet);
+    CHECK(pic.width == 96 && pic.height == 128 && pic.rgba.size() == size_t(96 * 128 * 4));
+    CHECK(scr.width == 128 && scr.height == 80 && gh::dyno_screen_picture(gh::DynoSheet{}).width == 128);
+    // the cell around a car-sized box
+    gh::DynoBay cell;
+    cell.drive_x = 100;
+    cell.wheel_r = 22;
+    cell.track_z0 = -60;
+    cell.track_z1 = 60;
+    cell.screen = scr;
+    for (size_t i = 0; i < 3; ++i) cell.sheets.push_back(pic);
+    const gh::Model bay = gh::make_bay({-160, 0, -70}, {160, 110, 70}, 0, {}, &cell);
+    auto count = [&](const std::string& node) {
+        int n = 0;
+        for (const auto& p : bay.parts) n += p.node == node;
+        return n;
+    };
+    for (const char* node : {"bay:floor:rollers", "bay:floor:straps", "bay:front:fanbody", "bay:left:screen", "bay:left:printer",
+                             "bay:back:sheetboard", "bay:floor:hazard"})
+        CHECK(count(node) >= 1);
+    CHECK(count("bay:back:sheets") == 3 && count("bay:right:benchtop") == 0 && count("bay:back:photos") == 0);
+    CHECK(bay.textures.size() == 4 + 1 + 3);                              // floor, blocks, door, pegboard + screen + sheets
+    // the rollers sit under the driven wheels, mostly below the floor
+    for (const auto& p : bay.parts)
+        if (p.node == "bay:floor:rollers") {
+            float lo = 1e9f, hi = -1e9f;
+            for (uint32_t i = p.first; i < p.first + p.count; ++i) { lo = std::min(lo, bay.vertices[i].pos[1]); hi = std::max(hi, bay.vertices[i].pos[1]); }
+            CHECK(hi > 0 && hi < 6 && lo < -10);
+        }
+    const gh::Model shop = gh::make_bay({-160, 0, -70}, {160, 110, 70}, 0);
+    for (const auto& p : shop.parts) CHECK(p.node != "bay:floor:rollers");
+}

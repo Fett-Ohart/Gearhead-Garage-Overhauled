@@ -99,4 +99,11 @@ std::string engine_start_sound(const AssetPack& pack, const std::string& engine,
     return pick.empty() ? std::string() : pick[rnd % pick.size()];
 }
 
+std::string engine_dyno_sound(const AssetPack& pack, const std::string& engine, unsigned rnd) {
+    const std::string type = engine_group(engine);
+    if (type.empty()) return {};
+    auto pick = sound_takes(pack, "engine", type + "_dyno");
+    return pick.empty() ? std::string() : pick[rnd % pick.size()];
+}
+
 }  // namespace gh

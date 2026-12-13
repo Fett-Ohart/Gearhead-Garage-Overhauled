@@ -161,6 +161,7 @@ struct Builder {
         cur->part.texture = tex;
         cur->part.rubber = true;  // no shiny highlight on walls, floor and props
     }
+    void rubber_off() { cur->part.rubber = false; }  // a shine (polished steel)
     void vert(Vec3 p, Vec3 n, float u, float w) {
         Vertex x;
         x.pos[0] = p.x; x.pos[1] = p.y; x.pos[2] = p.z;
@@ -199,6 +200,39 @@ struct Builder {
             }
         }
     }
+    // Cylinder lying along z from z0 to z1 with closed ends (rollers).
+    void cylz(float x, float y, float r, float z0, float z1, int segs) {
+        for (int i = 0; i < segs; ++i) {
+            const float a0 = 6.2831853f * float(i) / float(segs), a1 = 6.2831853f * float(i + 1) / float(segs);
+            const Vec3 d0{std::cos(a0), std::sin(a0), 0}, d1{std::cos(a1), std::sin(a1), 0};
+            const Vec3 p0{x + d0.x * r, y + d0.y * r, z0}, p1{x + d1.x * r, y + d1.y * r, z0};
+            const Vec3 q0{p0.x, p0.y, z1}, q1{p1.x, p1.y, z1};
+            vert(p0, d0, 0, 0); vert(q0, d0, 1, 0); vert(q1, d1, 1, 1);
+            vert(p0, d0, 0, 0); vert(q1, d1, 1, 1); vert(p1, d1, 0, 1);
+            vert({x, y, z1}, {0, 0, 1}, 0, 0); vert(q1, {0, 0, 1}, 0, 0); vert(q0, {0, 0, 1}, 0, 0);
+            vert({x, y, z0}, {0, 0, -1}, 0, 0); vert(p0, {0, 0, -1}, 0, 0); vert(p1, {0, 0, -1}, 0, 0);
+        }
+    }
+    // Ring standing upright facing x (the fan's shroud): outer r, inner ri, depth along x.
+    void ringx(Vec3 c, float r, float ri, float depth, int segs) {
+        for (int i = 0; i < segs; ++i) {
+            const float a0 = 6.2831853f * float(i) / float(segs), a1 = 6.2831853f * float(i + 1) / float(segs);
+            const Vec3 d0{0, std::sin(a0), std::cos(a0)}, d1{0, std::sin(a1), std::cos(a1)};
+            const Vec3 f{-depth * 0.5f, 0, 0}, k{depth * 0.5f, 0, 0};
+            quad(c + f + d0 * ri, c + f + d1 * ri, c + f + d1 * r, c + f + d0 * r);
+            quad(c + k + d1 * ri, c + k + d0 * ri, c + k + d0 * r, c + k + d1 * r);
+            quad(c + f + d0 * r, c + f + d1 * r, c + k + d1 * r, c + k + d0 * r);
+        }
+    }
+    // A flat strap from a to b, w wide (laid across in the floor plane), seen from both sides.
+    void strap(Vec3 a, Vec3 b, float w) {
+        const Vec3 dir = b - a;
+        Vec3 side = cross(dir, Vec3{0, 1, 0});
+        if (length(side) < 1e-3f) side = {0, 0, 1};
+        side = normalize(side) * (w * 0.5f);
+        quad(a - side, b - side, b + side, a + side);
+        quad(a + side, b + side, b - side, a - side);
+    }
     Model finish(const std::string& name) {
         Model m;
         m.name = name;
@@ -215,6 +249,133 @@ struct Builder {
         return m;
     }
 };
+
+
+// The dyno cell's own things (make_bay with a DynoBay).
+void add_dyno_cell(Builder& b, std::vector<Image>& textures, const DynoBay& d, Vec3 car_min, Vec3 car_max, float x0, float x1,
+                   float z0, float z1, float y0, float y1, float band) {
+    const float M = kUnitsPerMetre;
+    const float cz = (car_min.z + car_max.z) * 0.5f, len = car_max.x - car_min.x, ht = car_max.y - y0;
+    // Rollers: a pair under the driven wheels, just touching the tire, mostly below the floor
+    const float R = d.wheel_r, rr = std::max(4.0f, R * 0.45f), poke = rr * 0.28f;
+    const float vy = R + rr - poke, dx = std::sqrt(std::max(0.0f, (R + rr) * (R + rr) - vy * vy));
+    const float rz0 = d.track_z0 - 8, rz1 = d.track_z1 + 8, ry = y0 - rr + poke;
+    b.begin("bay:floor:rollers", 0.62f, 0.63f, 0.66f);
+    b.rubber_off();
+    for (float s : {-1.0f, 1.0f}) b.cylz(d.drive_x + s * dx, ry, rr, rz0, rz1, 28);
+    b.begin("bay:floor:rollerends", 0.18f, 0.18f, 0.20f);
+    for (float s : {-1.0f, 1.0f})
+        for (float z : {rz0 - 4, rz1}) b.cylz(d.drive_x + s * dx, ry, rr * 0.55f, z, z + 4, 16);
+    // the pit: a dark gap round the rollers, a steel frame, yellow and black edges
+    const float px0 = d.drive_x - dx - rr - 6, px1 = d.drive_x + dx + rr + 6, pz0 = rz0 - 10, pz1 = rz1 + 10;
+    b.begin("bay:floor:pit", 0.05f, 0.05f, 0.06f);
+    b.quad({px0, y0 + 0.15f, pz0}, {px0, y0 + 0.15f, pz1}, {px1, y0 + 0.15f, pz1}, {px1, y0 + 0.15f, pz0});
+    b.begin("bay:floor:pitframe", 0.40f, 0.41f, 0.43f);
+    b.box({px0 - 5, y0, pz0 - 5}, {px1 + 5, y0 + 0.6f, pz0});
+    b.box({px0 - 5, y0, pz1}, {px1 + 5, y0 + 0.6f, pz1 + 5});
+    b.box({px0 - 5, y0, pz0}, {px0, y0 + 0.6f, pz1});
+    b.box({px1, y0, pz0}, {px1 + 5, y0 + 0.6f, pz1});
+    for (int k = 0; k < 2; ++k) {  // hazard stripes along the two long edges, in front of and behind the pit
+        const float ex0 = k ? px1 + 5 : px0 - 13, ex1 = ex0 + 8;
+        const int n = std::max(2, int((pz1 - pz0 + 10) / 8));
+        for (int i = 0; i < n; ++i) {
+            const float za = pz0 - 5 + (pz1 - pz0 + 10) * float(i) / float(n), zb = pz0 - 5 + (pz1 - pz0 + 10) * float(i + 1) / float(n);
+            b.begin(i % 2 ? "bay:floor:hazard_dark" : "bay:floor:hazard", i % 2 ? 0.08f : 0.95f, i % 2 ? 0.08f : 0.74f, i % 2 ? 0.08f : 0.10f);
+            b.box({ex0, y0, za}, {ex1, y0 + 0.4f, zb});
+        }
+    }
+    // Straps: from each corner of the car down and out to an anchor in the floor
+    const float zin0 = car_min.z + (car_max.z - car_min.z) * 0.18f, zin1 = car_max.z - (car_max.z - car_min.z) * 0.18f;
+    for (int end = 0; end < 2; ++end)
+        for (int side = 0; side < 2; ++side) {
+            const float cxp = end ? car_max.x - len * 0.06f : car_min.x + len * 0.06f;
+            const float zc = side ? zin1 : zin0;
+            const Vec3 hook{cxp, y0 + std::min(ht * 0.22f, 0.45f * M), zc};
+            const Vec3 anchor{end ? car_max.x + 0.55f * M : car_min.x - 0.55f * M, y0 + 1.5f, side ? zc + 0.35f * M : zc - 0.35f * M};
+            b.begin("bay:floor:straps", 0.93f, 0.70f, 0.08f);
+            b.strap(hook, anchor, 3.2f);
+            b.begin("bay:floor:anchors", 0.20f, 0.21f, 0.23f);
+            b.box({anchor.x - 3, y0, anchor.z - 3}, {anchor.x + 3, y0 + 2.5f, anchor.z + 3});
+            const Vec3 mid = hook + (anchor - hook) * 0.55f;  // the ratchet
+            b.box({mid.x - 3, mid.y - 1.5f, mid.z - 2}, {mid.x + 3, mid.y + 1.5f, mid.z + 2});
+        }
+    // Cooling fan at the nose: a square housing on legs, a round shroud and four blades
+    {
+        const float fx = std::max(x0 + 0.35f * M, car_min.x - 0.95f * M), fs = 0.55f * M, fyc = y0 + 0.22f * M + fs;
+        b.begin("bay:front:fanbody", 0.20f, 0.36f, 0.62f);
+        b.box({fx - 5, fyc - fs, cz - fs}, {fx + 5, fyc - fs + 4, cz + fs});
+        b.box({fx - 5, fyc + fs - 4, cz - fs}, {fx + 5, fyc + fs, cz + fs});
+        b.box({fx - 5, fyc - fs, cz - fs}, {fx + 5, fyc + fs, cz - fs + 4});
+        b.box({fx - 5, fyc - fs, cz + fs - 4}, {fx + 5, fyc + fs, cz + fs});
+        b.ringx({fx, fyc, cz}, fs * 0.92f, fs * 0.80f, 8, 32);
+        b.begin("bay:front:fanlegs", 0.16f, 0.16f, 0.18f);
+        for (float z : {cz - fs + 2, cz + fs - 6}) b.box({fx - 10, y0, z}, {fx + 10, fyc - fs, z + 4});
+        b.begin("bay:front:fanblades", 0.30f, 0.31f, 0.33f);
+        for (int k = 0; k < 4; ++k) {
+            const float a = 0.4f + 1.5707963f * float(k);
+            const Vec3 dir{0, std::sin(a), std::cos(a)}, perp{0, std::cos(a), -std::sin(a)};
+            const Vec3 c{fx, fyc, cz};
+            b.quad(c + perp * 6.0f, c + dir * (fs * 0.78f) + perp * 10.0f, c + dir * (fs * 0.78f) - perp * 10.0f, c - perp * 6.0f);
+            b.quad(c - perp * 6.0f, c + dir * (fs * 0.78f) - perp * 10.0f, c + dir * (fs * 0.78f) + perp * 10.0f, c + perp * 6.0f);
+        }
+        b.begin("bay:front:fanhub", 0.70f, 0.70f, 0.72f);
+        b.box({fx - 4, fyc - 5, cz - 5}, {fx + 4, fyc + 5, cz + 5});
+    }
+    // Console cart by the left wall: a monitor on a post showing the curve, and the printer
+    {
+        const float kx0 = car_min.x + len * 0.12f, kx1 = kx0 + 0.75f * M, kz0 = z0 + 0.25f * M, kz1 = kz0 + 0.5f * M, top = y0 + 0.85f * M;
+        b.begin("bay:left:cart", 0.55f, 0.13f, 0.11f);
+        b.box({kx0, y0 + 6, kz0}, {kx1, top, kz1});
+        b.begin("bay:left:carttop", 0.22f, 0.22f, 0.24f);
+        b.box({kx0 - 2, top, kz0 - 2}, {kx1 + 2, top + 2, kz1 + 2});
+        b.begin("bay:left:casters", 0.10f, 0.10f, 0.10f);
+        for (float x : {kx0 + 3, kx1 - 7})
+            for (float z : {kz0 + 3, kz1 - 7}) b.box({x, y0, z}, {x + 4, y0 + 6, z + 4});
+        // monitor: on a post at the back of the cart, its screen facing into the room (+z)
+        const float mw = 0.62f * M, mh = mw * 80.0f / 128.0f, mx = (kx0 + kx1) * 0.5f, my0 = top + 0.32f * M, mz = kz0 + 6;
+        b.begin("bay:left:monitorpost", 0.18f, 0.18f, 0.20f);
+        b.box({mx - 2, top + 2, mz - 2}, {mx + 2, my0, mz + 2});
+        b.begin("bay:left:monitor", 0.12f, 0.12f, 0.13f);
+        b.box({mx - mw * 0.5f - 4, my0 - 4, mz - 4}, {mx + mw * 0.5f + 4, my0 + mh + 4, mz + 3});
+        b.begin("bay:left:screen", 1.15f, 1.15f, 1.15f, int(textures.size()));
+        textures.push_back(d.screen.width > 0 ? d.screen : blank(4, 4));
+        // seen from inside the room (looking -z) x runs left to right
+        b.quad({mx - mw * 0.5f, my0, mz + 3.2f}, {mx + mw * 0.5f, my0, mz + 3.2f}, {mx + mw * 0.5f, my0 + mh, mz + 3.2f},
+               {mx - mw * 0.5f, my0 + mh, mz + 3.2f}, 0, 1, 1, 0);
+        // printer at the front of the cart, a sheet coming out of it
+        const float qx0 = kx1 - 0.32f * M, qx1 = kx1 - 4, qz0 = kz1 - 0.28f * M, qz1 = kz1 - 3;
+        b.begin("bay:left:printer", 0.80f, 0.79f, 0.75f);
+        b.box({qx0, top + 2, qz0}, {qx1, top + 12, qz1});
+        b.begin("bay:left:printpaper", 0.97f, 0.96f, 0.92f);
+        b.quad({qx0 + 3, top + 12.2f, qz0 + 6}, {qx1 - 3, top + 12.2f, qz0 + 6}, {qx1 - 3, top + 12.2f, qz1 + 6}, {qx0 + 3, top + 12.2f, qz1 + 6});
+    }
+    // The wall of best pulls: a steel board on the back wall with the shop's best sheets pinned in two rows
+    {
+        const size_t n = std::min<size_t>(d.sheets.size(), 8);
+        const float pw = 0.30f * M, ph = pw * 128.0f / 96.0f, gap = 0.08f * M;
+        const int cols = 4;
+        const float bw = float(cols) * (pw + gap) + gap, bh = 2.0f * (ph + gap) + gap;
+        const float bz0 = cz - bw * 0.5f, by0 = std::min(band + 0.2f * M, y1 - bh - 0.5f * M), x = x1 - 0.8f;
+        b.begin("bay:back:sheetboard", 0.30f, 0.32f, 0.35f);
+        b.box({x - 1.2f, by0, bz0}, {x1, by0 + bh, bz0 + bw});
+        b.begin("bay:back:sheethead", 0.62f, 0.15f, 0.12f);  // a red header plate over the board
+        b.box({x - 2.0f, by0 + bh, bz0}, {x1, by0 + bh + 0.14f * M, bz0 + bw});
+        for (size_t i = 0; i < n; ++i) {
+            const int r = int(i) / cols, c = int(i) % cols;
+            const float zc = bz0 + bw - gap - float(c) * (pw + gap) - pw * 0.5f;  // best first, from the viewer's left
+            const float yc = by0 + bh - gap - float(r) * (ph + gap) - ph * 0.5f;
+            const float tilt = (float((i * 5) % 5) - 2.0f) * 0.03f;
+            const float co = std::cos(tilt), si = std::sin(tilt);
+            auto at = [&](float dz, float dy) { return Vec3{x - 1.6f, yc + dz * si + dy * co, zc + dz * co - dy * si}; };
+            b.begin("bay:back:sheets", 1, 1, 1, int(textures.size()));
+            textures.push_back(d.sheets[i]);
+            b.quad(at(pw * 0.5f, -ph * 0.5f), at(-pw * 0.5f, -ph * 0.5f), at(-pw * 0.5f, ph * 0.5f), at(pw * 0.5f, ph * 0.5f), 0, 1, 1, 0);
+            b.begin("bay:back:magnets", 0.15f, 0.15f, 0.16f);
+            const Vec3 pin = at(0, ph * 0.5f - 2.0f);
+            b.box({pin.x - 1.4f, pin.y - 1.4f, pin.z - 1.4f}, {pin.x, pin.y + 1.4f, pin.z + 1.4f});
+        }
+    }
+}
 
 }  // namespace
 
@@ -253,7 +414,55 @@ Image instant_photo(const Image& face) {
     return im;
 }
 
-Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Image>& photos) {
+bool dyno_bay_wheels(const Model& car, const std::vector<std::string>& hidden, DynoBay& out) {
+    struct W { Vec3 lo, hi; };
+    std::vector<W> wheels;
+    for (const auto& p : car.parts) {
+        if (p.photo_model || p.count == 0) continue;
+        std::string n;
+        for (char c : p.node) n += char(c >= 'A' && c <= 'Z' ? c + 32 : c);
+        if (n.empty() || n[0] != '^' || n.find("spare") != std::string::npos || n.find("steer") != std::string::npos) continue;
+        if (n.find("wheel") == std::string::npos && n.find("whl") == std::string::npos && n.find("tyre") == std::string::npos &&
+            n.find("tire") == std::string::npos)
+            continue;
+        if (std::find(hidden.begin(), hidden.end(), p.node) != hidden.end()) continue;
+        W w{{1e30f, 1e30f, 1e30f}, {-1e30f, -1e30f, -1e30f}};
+        for (uint32_t i = p.first; i < p.first + p.count && i < car.vertices.size(); ++i) {
+            const float* v = car.vertices[i].pos;
+            w.lo = {std::min(w.lo.x, v[0]), std::min(w.lo.y, v[1]), std::min(w.lo.z, v[2])};
+            w.hi = {std::max(w.hi.x, v[0]), std::max(w.hi.y, v[1]), std::max(w.hi.z, v[2])};
+        }
+        if (w.lo.x < w.hi.x) wheels.push_back(w);
+    }
+    if (wheels.empty()) return false;
+    // the rear axle: wheels whose centre is in the back half (+x is the back); a single wheel (a bike) is its own axle
+    float cx = 0;
+    for (const auto& w : wheels) cx += (w.lo.x + w.hi.x) * 0.5f;
+    cx /= float(wheels.size());
+    float best = -1e30f;
+    for (const auto& w : wheels) best = std::max(best, (w.lo.x + w.hi.x) * 0.5f);
+    const bool spread = wheels.size() > 1 && best > cx + 1;
+    float sx = 0, r = 0, z0 = 1e30f, z1 = -1e30f;
+    int n = 0;
+    for (const auto& w : wheels) {
+        const float x = (w.lo.x + w.hi.x) * 0.5f;
+        if (spread ? x <= cx : false) continue;
+        if (!spread && std::fabs(x - best) > 1e-3f && wheels.size() > 1) continue;
+        sx += x;
+        r = std::max(r, (w.hi.y - w.lo.y) * 0.5f);
+        z0 = std::min(z0, w.lo.z);
+        z1 = std::max(z1, w.hi.z);
+        ++n;
+    }
+    if (!n) return false;
+    out.drive_x = sx / float(n);
+    out.wheel_r = std::max(4.0f, r);
+    out.track_z0 = z0;
+    out.track_z1 = z1;
+    return true;
+}
+
+Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Image>& photos, const DynoBay* dyno) {
     const float M = kUnitsPerMetre;
     const float cx = (car_min.x + car_max.x) * 0.5f, cz = (car_min.z + car_max.z) * 0.5f;
     const float len = car_max.x - car_min.x, wid = car_max.z - car_min.z;
@@ -274,6 +483,12 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Imag
     Builder b;
     const float tile = 104;  // block texture tile: 4 blocks x 8 courses
     const float band = y0 + 1.2f * M;  // darker paint below
+    // the dyno cell is painted: deep blue-gray below, cream above, a red line between
+    static const float shop_lower[3] = {0.46f, 0.47f, 0.49f}, shop_upper[3] = {0.66f, 0.66f, 0.64f}, shop_trim[3] = {0.30f, 0.31f, 0.33f};
+    static const float cell_lower[3] = {0.24f, 0.29f, 0.36f}, cell_upper[3] = {0.76f, 0.74f, 0.67f}, cell_trim[3] = {0.62f, 0.15f, 0.12f};
+    const float* lower_c = dyno ? cell_lower : shop_lower;
+    const float* upper_c = dyno ? cell_upper : shop_upper;
+    const float* trim_c = dyno ? cell_trim : shop_trim;
 
     // Floor
     b.begin("bay:floor:slab", 0.66f, 0.65f, 0.63f, 0);
@@ -282,13 +497,13 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Imag
     // Walls: lower band darker, upper lighter. Each wall's quads face into the room.
     auto wall = [&](const std::string& id, Vec3 a, Vec3 c) {  // a = bottom-left corner, c = far end at the floor
         const float run = length(c - a);
-        b.begin("bay:" + id + ":lower", 0.46f, 0.47f, 0.49f, 1);
+        b.begin("bay:" + id + ":lower", lower_c[0], lower_c[1], lower_c[2], 1);
         b.quad(a, c, c + Vec3{0, band - y0, 0}, a + Vec3{0, band - y0, 0}, 0, (band - y0) / tile, run / tile, 0);
-        b.begin("bay:" + id + ":upper", 0.66f, 0.66f, 0.64f, 1);
+        b.begin("bay:" + id + ":upper", upper_c[0], upper_c[1], upper_c[2], 1);
         b.quad(a + Vec3{0, band - y0, 0}, c + Vec3{0, band - y0, 0}, c + Vec3{0, hy, 0}, a + Vec3{0, hy, 0},
                0, (hy - (band - y0)) / tile, run / tile, 0);
         // a thin trim line where the colours meet
-        b.begin("bay:" + id + ":trim", 0.30f, 0.31f, 0.33f);
+        b.begin("bay:" + id + ":trim", trim_c[0], trim_c[1], trim_c[2]);
         Vec3 inward = normalize(cross(c - a, Vec3{0, 1, 0}));
         Vec3 lo = a + Vec3{0, band - y0 - 1.5f, 0} + inward * 0.6f, hi = c + Vec3{0, band - y0 + 1.5f, 0} + inward * 0.6f;
         b.quad(lo, Vec3{hi.x, lo.y, hi.z}, hi, Vec3{lo.x, hi.y, lo.z});
@@ -299,10 +514,10 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Imag
     // Front wall (ahead of the car) with the roll-up door in it
     const float dw = std::min(3.2f * M, hz * 2 - 1.2f * M), dh = std::min(2.7f * M, hy - 0.6f * M);
     const float dz0 = cz - dw * 0.5f, dz1 = cz + dw * 0.5f;
-    b.begin("bay:front:lower", 0.46f, 0.47f, 0.49f, 1);
+    b.begin("bay:front:lower", lower_c[0], lower_c[1], lower_c[2], 1);
     b.quad({x0, y0, z1}, {x0, y0, dz1}, {x0, band, dz1}, {x0, band, z1}, 0, (band - y0) / tile, (z1 - dz1) / tile, 0);
     b.quad({x0, y0, dz0}, {x0, y0, z0}, {x0, band, z0}, {x0, band, dz0}, 0, (band - y0) / tile, (dz0 - z0) / tile, 0);
-    b.begin("bay:front:upper", 0.66f, 0.66f, 0.64f, 1);
+    b.begin("bay:front:upper", upper_c[0], upper_c[1], upper_c[2], 1);
     b.quad({x0, band, z1}, {x0, band, dz1}, {x0, y1, dz1}, {x0, y1, z1}, 0, (y1 - band) / tile, (z1 - dz1) / tile, 0);
     b.quad({x0, band, dz0}, {x0, band, z0}, {x0, y1, z0}, {x0, y1, dz0}, 0, (y1 - band) / tile, (dz0 - z0) / tile, 0);
     b.quad({x0, y0 + dh, dz1}, {x0, y0 + dh, dz0}, {x0, y1, dz0}, {x0, y1, dz1}, 0, (y1 - y0 - dh) / tile, dw / tile, 0);
@@ -328,6 +543,13 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Imag
         b.begin("bay:ceiling:tube" + std::to_string(k), 1.25f, 1.25f, 1.2f);
         b.box({lx - 0.6f * M, ly - 2.5f, cz - 0.07f * M}, {lx + 0.6f * M, ly, cz - 0.02f * M});
         b.box({lx - 0.6f * M, ly - 2.5f, cz + 0.02f * M}, {lx + 0.6f * M, ly, cz + 0.07f * M});
+    }
+
+    if (dyno) {
+        add_dyno_cell(b, textures, *dyno, car_min, car_max, x0, x1, z0, z1, y0, y1, band);
+        Model m = b.finish("bay");
+        m.textures = std::move(textures);
+        return m;
     }
 
     // Workbench along the right wall (+z), towards the back, with a pegboard and a few tools

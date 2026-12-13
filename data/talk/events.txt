@@ -111,10 +111,16 @@ There's a clatter from the chain. Or the wheel. Or my imagination.
 The noise is definitely coming from the front. Under the hood, I'd guess.
 I think it's the engine. It's always the engine, isn't it?
 It gets worse when I rev it.
+It smells hot after a long drive. That can't be good.
+It shakes at idle like it's cold. It's not cold.
+There's a ticking up front. Faster when I step on it.
 @mystery_hint1 region=rgear
 It's down low somewhere. Near the wheels.
 It only happens when the wheels are turning. So, always.
 My {sibling} crawled under it and came out looking worried.
+It pulls to one side and squeals in the turns.
+There's a clunk every time I go over a bump.
+It wobbles above forty. Below forty it's fine. Mostly.
 @mystery_hint2
 My {sibling} says it might be the {part}. They also said that about the toaster.
 I looked it up. Could it be the {part}?

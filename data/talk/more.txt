@@ -169,6 +169,9 @@ Oh, and power. {hp} horsepower or better. The {upgrade}, maybe.
 I want {hp} horsepower. I'm tired of being passed by a minivan.
 And make it quick. {hp} horsepower. The {upgrade} sounds right.
 And {hp} horsepower, please. For merging. Safety first.
+And {hp} horsepower. Run it on your dyno, I want to see it on the sheet.
+Get it to {hp} horsepower. Show me a dyno sheet and there's a little extra in it for you.
+And {hp} horsepower. My buddy says you've got a dyno. Prove it.
 @extra_handling
 And make it handle. {handling} or better. Maybe the {upgrade}?
 It wallows. Get the handling to {handling}. The {upgrade} might help.

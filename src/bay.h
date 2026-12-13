@@ -17,7 +17,19 @@ namespace gh {
 // photos (Enhanced customer photo wall): faces of customers whose jobs are done, newest first; up to kBayPhotos go on a
 // cork board on the back wall as pinned instant photos ("bay:back:photos", "bay:back:cork").
 inline constexpr size_t kBayPhotos = 12;
-Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Image>& photos = {});
+// The dyno bay (Enhanced, dyno.h): the same room painted as a dyno cell, the car's driven wheels on a pair of steel
+// rollers in a floor pit (hazard edges), straps to floor anchors, a big cooling fan at the nose, a console cart with the
+// monitor (screen) and a printer, and on the back wall a board of the shop's best sheets. No workbench, chest or photos.
+struct DynoBay {
+    float drive_x = 0;            // centre of the driven wheels (x) and their radius
+    float wheel_r = 20;
+    float track_z0 = 0, track_z1 = 0;  // outer faces of the driven wheels
+    Image screen;                 // the console monitor (dyno_screen_picture)
+    std::vector<Image> sheets;    // the wall of best pulls (dyno_sheet_picture), best first, kDynoWall at most
+};
+// Where the rollers go for a car: its driven wheels ('^' wheel nodes; the rear pair, +x). False with no wheels.
+bool dyno_bay_wheels(const Model& car, const std::vector<std::string>& hidden, DynoBay& out);
+Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Image>& photos = {}, const DynoBay* dyno = nullptr);
 // A customer's face as an instant photo: white card, the picture in the square, a wider margin below.
 Image instant_photo(const Image& face);
 
