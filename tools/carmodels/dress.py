@@ -34,6 +34,7 @@ OFFICIAL_GLASS = (0.588, 0.863, 0.863)  # the remodelled official cars' window c
 PLATE = (0.93, 0.93, 0.88)
 FRAME_DARK = (0.08, 0.08, 0.09)
 TRIM_DARK = (0.16, 0.16, 0.17)
+GREY_PAINT = (0.55, 0.55, 0.58)  # painted pieces (the game paints them the car colour)
 RED_LENS = (0.98, 0.45, 0.40)
 AMBER_LENS = (0.98, 0.62, 0.20)
 
@@ -270,12 +271,28 @@ def side_trim(m, body, g):
         if x1 - x0 < 10:
             continue
         base = d.replace("Left ", "")
-        # belt moulding: the top edge of the door, under the glass
-        _strip(m, body, base + " Belt Trim", x0, x1, hi[1] - 1.1, h=1.2, depth=1.0, color=CHROME, out=0.0, steps=3)
-        # protective strip a third of the way up the door: dark with a thin chrome line on top
+        # 12.33: the car's own side trim (depth.SIDE through m.trim_style); without one, the 12.32 trim
+        st = getattr(m, "trim_style", None) or dict(belt="chrome", strip="chrome")
+        own = any("Side Molding" in p["name"] or "Cladding" in p["name"] for p in m.pieces)
+        # belt moulding: the top edge of the door, under the glass (chrome, or the black rubber seal)
+        if st.get("belt"):
+            _strip(m, body, base + " Belt Trim", x0, x1, hi[1] - 1.1, h=1.2, depth=1.0,
+                   color=CHROME if st["belt"] == "chrome" else SEAM, out=0.0, steps=3)
+        # body-side moulding a third of the way up the door: a black rubbing strip (with a thin chrome line on top
+        # for "chrome"), or a body-colour moulding
+        strip = None if own else st.get("strip")
+        if not strip:
+            continue
         yb = lo[1] + (hi[1] - lo[1]) * 0.38
+        if strip == "body":
+            made = _strip(m, body, base + " Body Strip", x0, x1, yb, h=2.2, depth=1.0, color=GREY_PAINT, out=0.1)
+            for nm in made:
+                for side in ("Left ", "Right "):
+                    piece(m, side + nm)["paint"] = True
+            continue
         _strip(m, body, base + " Body Strip", x0, x1, yb, h=2.4, depth=1.0, color=TRIM_DARK, out=0.1)
-        _strip(m, body, base + " Body Strip Line", x0, x1, yb + 1.4, h=1.0, depth=1.0, color=CHROME, out=0.2)
+        if strip == "chrome":
+            _strip(m, body, base + " Body Strip Line", x0, x1, yb + 1.4, h=1.0, depth=1.0, color=CHROME, out=0.2)
 
 
 def side_markers(m, body, g):

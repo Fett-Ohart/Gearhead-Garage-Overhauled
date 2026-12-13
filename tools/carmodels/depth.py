@@ -45,6 +45,22 @@ TRIM = {
     # lean: no reflector rings (the car was already near 60,000 triangles before v7)
     "2009 Honda Pilot": dict(lean=True),
 }
+# Side trim, true to each car (12.33): the window belt moulding ("chrome" / "black"), a body-side moulding on the
+# doors ("black" rubbing strip, "body" body-colour moulding, "chrome" black with a chrome line, None: smooth doors,
+# as most 2002-2010 cars) and dark lower cladding along the bottom of the doors (SUVs that had it). Default: black
+# belt, no strip, no cladding. A car that builds its own Side Molding / Cladding keeps it (no strip / cladding here).
+SIDE = {
+    "2003 Ford Crown Victoria": dict(belt="chrome"), "2005 Chrysler 300": dict(belt="chrome"),
+    "2006 Chevrolet Impala": dict(belt="chrome"), "2006 Hyundai Sonata": dict(belt="chrome", strip="body"),
+    "2007 Toyota Camry": dict(belt="chrome"), "2005 Jeep Grand Cherokee": dict(belt="chrome", clad=True),
+    "2004 Chevrolet Malibu": dict(strip="body"), "2003 Toyota Corolla": dict(strip="body"),
+    "2003 Honda Accord": dict(strip="body"), "2005 Honda Odyssey": dict(strip="body"),
+    "2004 Toyota Sienna": dict(strip="body"), "2006 Kia Sedona": dict(strip="body"),
+    "2004 Ford Freestar": dict(strip="black"), "2008 Dodge Grand Caravan": dict(strip="body"),
+    "2003 Ford E-150": dict(strip="black"), "2002 Chevrolet TrailBlazer": dict(clad=True),
+    "2005 Chevrolet Equinox": dict(clad=True), "2007 Jeep Patriot": dict(clad=True), "2002 Jeep Liberty": dict(clad=True),
+    "2004 Dodge Durango": dict(clad=True), "2004 Chevrolet Colorado": dict(strip="black"),
+}
 HATCH_WORDS = ("Focus ZX3", "Caliber", "Mazda3", "HHR", "PT Cruiser", "Scion", "xB", "Matrix", "Cooper", "Prius")
 
 
@@ -55,8 +71,13 @@ def _style(m, g):
     for k, v in TRIM.items():
         if m.name.startswith(k) or k in m.name:
             st.update(v)
+    st.update(belt="black", strip=None, clad=False)
+    for k, v in SIDE.items():
+        if m.name.startswith(k):
+            st.update(v)
     kind = st["kind"] = g.get("kind", "car")
     st["rear_valance"] = kind in ("suv", "van", "wagon", "minivan", "hatch") or any(w in m.name for w in HATCH_WORDS)
+    m.trim_style = st  # dress.side_trim reads the side trim from it
     return st
 
 
@@ -355,8 +376,43 @@ def hidden_lips(m):
     return gone
 
 
+# ---- lower cladding ----
+
+CLAD = (0.17, 0.17, 0.18)   # unpainted textured plastic (the official cars' black trim is 0.09-0.12; cladding greyer)
+
+
+def cladding(m, g, st):
+    """Dark lower cladding along the bottom of each door (SIDE clad): a side panel (parts.side_panel, leaning and
+    following the body like the doors) a little proud of the door, on the door's own part, 22% of its height."""
+    from parts import part_box, part_of, side_panel
+    prof = getattr(m, "prof", None)
+    if not st.get("clad") or prof is None or any("Cladding" in p["name"] for p in m.pieces):
+        return []
+    made = []
+    have = {part_of(p) for p in m.pieces}
+    for d in g.get("doors", []):
+        if not d.startswith("Left ") or d not in have:
+            continue
+        dn = d[len("Left "):]
+        lo, hi = part_box(m, f"Left {dn}")
+        x0, x1 = lo[0] + 0.6, hi[0] - 0.6
+        h = max(5.0, min(11.0, 0.22 * (hi[1] - lo[1])))
+        if x1 - x0 < 10:
+            continue
+        y0 = lo[1] + 0.4
+        n0 = len(m.pieces)
+        side_panel(m, dn + " Cladding", x0, x1, prof, y0=y0, top=lambda x, y0=y0, h=h: y0 + h, depth=1.0, out=0.6,
+                   color=CLAD, c=1.0, paint=False)
+        for p in m.pieces[n0:]:
+            p["part"] = ("Left " if p["name"].startswith("Left ") else "Right ") + dn
+            p.pop("node", None)
+        made.append(dn)
+    return made
+
+
 def depth(m, g):
     """Every touch above (finish_car, after the parts are grouped, before rake_face and dress)."""
     prof = getattr(m, "prof", None)
     st = _style(m, g)
-    return dict(lamps=lamps(m, prof, st["lean"]), grilles=grilles(m, prof, st), bumpers=bumpers(m, st), lips=hidden_lips(m))
+    return dict(lamps=lamps(m, prof, st["lean"]), grilles=grilles(m, prof, st), bumpers=bumpers(m, st), lips=hidden_lips(m),
+                clad=cladding(m, g, st))
