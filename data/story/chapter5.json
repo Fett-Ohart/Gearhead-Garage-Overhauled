@@ -1,0 +1,561 @@
+{
+ "jobs": [
+  {
+   "id": 260,
+   "car": "international_4900",
+   "face": "worker",
+   "difficulty": "Easy",
+   "fee": 900,
+   "tabs": [
+    "engine"
+   ],
+   "request": "Name's Dale, I haul gravel. Heard you've got a bay big enough for a truck now. She cranks slow and won't catch, and I've got a load at seven.",
+   "hints": [
+    "In ENGINE mode, swap the Batteries and REPAIR the Starter.",
+    "The Battery Box comes off before the Batteries."
+   ],
+   "thanks": "Listen to that diesel. Hear the air brakes hiss? That's money. I'll tell the boys at the truck stop.",
+   "start": [
+    {
+     "part": "Batteries",
+     "cond": 0
+    },
+    {
+     "part": "Starter",
+     "cond": 1
+    }
+   ]
+  },
+  {
+   "id": 261,
+   "car": "international_4900",
+   "face": "worker",
+   "difficulty": "Medium",
+   "fee": 2000,
+   "tabs": [
+    "engine",
+    "rgear"
+   ],
+   "request": "Dale again. The air won't build and the brakes drag. The DOT man parked me till it's fixed. Air system and brakes, all of it.",
+   "hints": [
+    "REPAIR the Air Compressor and the Air Dryer in ENGINE mode, and swap the Air Tanks.",
+    "In RUNNING GEAR mode, REPAIR every brake to GREEN. The wheels come off first."
+   ],
+   "thanks": "Passed the inspection without a word. You're the truck shop now, friend.",
+   "start": [
+    {
+     "part": "Air Compressor",
+     "cond": 0
+    },
+    {
+     "part": "Air Dryer",
+     "cond": 1
+    },
+    {
+     "part": "Air Tanks",
+     "cond": 0
+    },
+    {
+     "part": "Left Steer Brakes",
+     "cond": 1
+    },
+    {
+     "part": "Right Steer Brakes",
+     "cond": 1
+    },
+    {
+     "part": "Left Rear Brakes",
+     "cond": 0
+    },
+    {
+     "part": "Right Rear Brakes",
+     "cond": 0
+    }
+   ]
+  },
+  {
+   "id": 262,
+   "car": "mack_b61",
+   "face": "hank",
+   "difficulty": "Hard",
+   "worn": "rusty",
+   "fee": 10200,
+   "tabs": [
+    "engine"
+   ],
+   "request": "My father drove this Mack coast to coast. It's sat behind the feed store since I was a boy. Get the motor running and I'll pay what it takes.",
+   "hints": [
+    "Every engine part is worn. REPAIR them all to GREEN.",
+    "The Injection Pump and the Fuel Filters are missing. Buy new ones."
+   ],
+   "thanks": "That's the sound I fell asleep to in the bunk as a kid. Thank you. I mean it.",
+   "start": [
+    {
+     "region": "engine",
+     "cond": 1
+    },
+    {
+     "part": "Injection Pump",
+     "cond": -1
+    },
+    {
+     "part": "Fuel Filters",
+     "cond": -1
+    }
+   ],
+   "reward": {
+    "title": "Big Rig Mechanic",
+    "bonus": 1500
+   }
+  },
+  {
+   "id": 263,
+   "car": "shasta_airflyte",
+   "face": "granny",
+   "difficulty": "Easy",
+   "fee": 800,
+   "request": "We're taking the grandkids to the lake. The trailer lights are dead and the wheels look tired. Can you get her road legal?",
+   "hints": [
+    "Use Test Lights to see which lamps are out. REPAIR the Tail Lights and the Marker Lights.",
+    "Swap both Wheels and the Plug and Wiring."
+   ],
+   "thanks": "All the lights blink just right. The grandkids want to sleep in it tonight.",
+   "start": [
+    {
+     "part": "Tail Lights",
+     "cond": 0
+    },
+    {
+     "part": "Marker Lights",
+     "cond": 0
+    },
+    {
+     "part": "Plug and Wiring",
+     "cond": 0
+    },
+    {
+     "part": "Left Wheel",
+     "cond": 1
+    },
+    {
+     "part": "Right Wheel",
+     "cond": 1
+    }
+   ]
+  },
+  {
+   "id": 264,
+   "car": "airstream_bambi",
+   "face": "julie",
+   "difficulty": "Medium",
+   "fee": 2900,
+   "request": "I bought an old Airstream to live in this summer. The inside is a mess. New cabinets in wood and one of those mint retro fridges, please.",
+   "hints": [
+    "Open the INTERIOR tab. Wood Cabinets and the Retro Fridge are in the catalog.",
+    "Some galley parts sit on the Cabinets. Take them off first and put them back after."
+   ],
+   "thanks": "It's like stepping back to 1963. I'm never leaving.",
+   "fit": [
+    "Wood Cabinets",
+    "Retro Fridge"
+   ]
+  },
+  {
+   "id": 265,
+   "car": "winnebago_minnie_winnie",
+   "face": "pat",
+   "difficulty": "Medium",
+   "worn": "weathered",
+   "fee": 1900,
+   "request": "Road trip across the country next week. The motorhome runs rough, the fridge is dead and the furnace won't light.",
+   "hints": [
+    "REPAIR the Spark Plug Wires and the Air Filter, and swap the Battery in ENGINE mode.",
+    "REPAIR the Fridge on the INTERIOR tab, and the Furnace and the Propane Tank."
+   ],
+   "thanks": "We're off! I'll send you a postcard from every state.",
+   "start": [
+    {
+     "part": "Spark Plug Wires",
+     "cond": 0
+    },
+    {
+     "part": "Air Filter",
+     "cond": 1
+    },
+    {
+     "part": "Battery",
+     "cond": 0
+    },
+    {
+     "part": "Fridge",
+     "cond": 0
+    },
+    {
+     "part": "Furnace",
+     "cond": 0
+    },
+    {
+     "part": "Propane Tank",
+     "cond": 1
+    }
+   ],
+   "reward": {
+    "title": "Road Trip Ready",
+    "bonus": 1200
+   }
+  },
+  {
+   "id": 266,
+   "car": "peterbilt_379",
+   "face": "cowboy",
+   "difficulty": "Medium",
+   "fee": 11700,
+   "tabs": [
+    "body",
+    "rgear"
+   ],
+   "request": "The big truck show is in three weeks and I aim to win it. Chrome bumper, big stacks, a drop visor and polished tanks. Shine her up.",
+   "hints": [
+    "The Chrome Front Bumper, Stainless Drop Visor and Big Chrome Stacks are upgrades in the catalog.",
+    "The Left and Right Polished Fuel Tanks take the place of the Fuel Tanks."
+   ],
+   "thanks": "Now that's a show truck. Next, paint.",
+   "fit": [
+    "Chrome Front Bumper",
+    "Stainless Drop Visor",
+    "Big Chrome Stacks",
+    "Left Polished Fuel Tank",
+    "Right Polished Fuel Tank"
+   ]
+  },
+  {
+   "id": 267,
+   "car": "peterbilt_379",
+   "face": "cowboy",
+   "difficulty": "Medium",
+   "fee": 1800,
+   "paint": 3,
+   "request": "Paint her Oxblood, with Long Haul on both doors. The judges love a good door.",
+   "hints": [
+    "Use Body Paint and spray the whole truck Oxblood.",
+    "Long Haul is on the Rigs page of the Decals tab."
+   ],
+   "thanks": "I'm blushing, and I don't blush. One more thing before the show.",
+   "extras": [
+    {
+     "decal": "Long Haul",
+     "part": "Left Door",
+     "pay": 80
+    },
+    {
+     "decal": "Long Haul",
+     "part": "Right Door",
+     "pay": 80
+    }
+   ]
+  },
+  {
+   "id": 268,
+   "car": "peterbilt_379",
+   "face": "cowboy",
+   "difficulty": "Hard",
+   "fee": 5000,
+   "tabs": [
+    "body",
+    "rgear"
+   ],
+   "request": "Lights. The judges go round at night. A light bar on the cab, deck lights, a bar grille and train horns to wake the county.",
+   "hints": [
+    "The Cab Light Bar, Deck Lights, Custom Bar Grille and Train Horns are in the catalog.",
+    "The Train Horns take the place of the Air Horns."
+   ],
+   "thanks": "First place, Best of Show. The trophy's going on your shelf, not mine.",
+   "fit": [
+    "Cab Light Bar",
+    "Deck Lights",
+    "Custom Bar Grille",
+    "Train Horns"
+   ],
+   "reward": {
+    "title": "Best of Show",
+    "bonus": 2500
+   }
+  },
+  {
+   "id": 269,
+   "car": "gmc_motorhome",
+   "face": "mort",
+   "difficulty": "Hard",
+   "worn": "weathered",
+   "fee": 4800,
+   "request": "This GMC was my wife's dream. Front-wheel drive, low as a car. She's gone now, and I want to drive it to the coast like we planned. All of it, running.",
+   "hints": [
+    "The engine and the running gear are worn through. REPAIR them to GREEN.",
+    "The Water Pump and the Fuel Tank are missing. Buy new ones."
+   ],
+   "thanks": "She'd have loved this. I'll take the long way.",
+   "start": [
+    {
+     "region": "engine",
+     "cond": 1
+    },
+    {
+     "region": "rgear",
+     "cond": 1
+    },
+    {
+     "part": "Water Pump",
+     "cond": -1
+    },
+    {
+     "part": "Fuel Tank",
+     "cond": -1
+    }
+   ]
+  },
+  {
+   "id": 270,
+   "car": "freightliner_century",
+   "face": "jack",
+   "difficulty": "Hard",
+   "fee": 5000,
+   "request": "I live in this sleeper three weeks out of four. Air-ride seats, a fridge, a TV and a microwave. Make it home.",
+   "hints": [
+    "The Air-Ride Seats, Sleeper Fridge, Sleeper TV and Sleeper Microwave are in the catalog.",
+    "They go on from the INTERIOR tab."
+   ],
+   "thanks": "First hot dinner on the road in ten years. You're a saint.",
+   "fit": [
+    "Air-Ride Seats",
+    "Sleeper Fridge",
+    "Sleeper TV",
+    "Sleeper Microwave"
+   ]
+  },
+  {
+   "id": 271,
+   "car": "peterbilt_351",
+   "face": "hank",
+   "difficulty": "Expert",
+   "worn": "rusty",
+   "fee": 50900,
+   "request": "The convoy for the children's hospital rolls out Sunday, and every rig in three counties is in it. I found a '62 Pete in a field. Bare frame. Build it from nothing. The whole truck, green.",
+   "hints": [
+    "The engine, cab, axles and wheels are all gone, and everything that sat on them too.",
+    "Start with the Engine Block, the Steer Axle and the Rear Drive Axle, then build outwards. The whole truck has to be GREEN."
+   ],
+   "thanks": "We led the convoy. Every horn in the county was blowing for you. King of the Road, that's you.",
+   "start": [
+    {
+     "part": "Engine Block",
+     "cond": -1
+    },
+    {
+     "part": "Steer Axle",
+     "cond": -1
+    },
+    {
+     "part": "Rear Drive Axle",
+     "cond": -1
+    },
+    {
+     "part": "Front Drive Axle",
+     "cond": -1
+    },
+    {
+     "part": "Hood",
+     "cond": -1
+    },
+    {
+     "part": "Left Door",
+     "cond": -1
+    },
+    {
+     "part": "Right Door",
+     "cond": -1
+    }
+   ],
+   "reward": {
+    "title": "King of the Road",
+    "bonus": 6000,
+    "vehicle": "peterbilt_351",
+    "note": "Hank gave you the '62 Pete to keep. It's waiting in the lot."
+   }
+  },
+  {
+   "id": 280,
+   "special": true,
+   "car": "truck_camper",
+   "face": "sailor",
+   "difficulty": "Easy",
+   "fee": 700,
+   "request": "Fishing trip at dawn. The camper's jacks are seized and the propane won't flow. Can't get it in or out of the truck.",
+   "hints": [
+    "REPAIR the Camper Jacks.",
+    "Swap the Regulator and REPAIR the Propane Tank."
+   ],
+   "thanks": "I'll bring you the biggest one I catch. Probably.",
+   "start": [
+    {
+     "part": "Camper Jacks",
+     "cond": 0
+    },
+    {
+     "part": "Regulator",
+     "cond": 0
+    },
+    {
+     "part": "Propane Tank",
+     "cond": 1
+    }
+   ]
+  },
+  {
+   "id": 281,
+   "special": true,
+   "car": "vw_westfalia",
+   "face": "frizz",
+   "difficulty": "Medium",
+   "fee": 1100,
+   "request": "Far out, man. The pop-top canvas is ripped, the engine's coughing and the bus won't stop straight.",
+   "hints": [
+    "Swap the Pop-top. REPAIR the Air Filter and the Spark Plug Wires.",
+    "REPAIR all four brakes in RUNNING GEAR mode."
+   ],
+   "thanks": "Peace, friend. The bus says thanks too.",
+   "start": [
+    {
+     "part": "Pop-top",
+     "cond": 0
+    },
+    {
+     "part": "Air Filter",
+     "cond": 1
+    },
+    {
+     "part": "Spark Plug Wires",
+     "cond": 1
+    },
+    {
+     "part": "Left Front Brake",
+     "cond": 1
+    },
+    {
+     "part": "Right Front Brake",
+     "cond": 1
+    },
+    {
+     "part": "Left Rear Brake",
+     "cond": 1
+    },
+    {
+     "part": "Right Rear Brake",
+     "cond": 1
+    }
+   ]
+  },
+  {
+   "id": 282,
+   "special": true,
+   "car": "kenworth_k100",
+   "face": "cap",
+   "difficulty": "Medium",
+   "fee": 2200,
+   "tabs": [
+    "engine"
+   ],
+   "request": "Cabover's running hot on the grades and the turbo whistles like a kettle. I've got produce going bad in the back.",
+   "hints": [
+    "Swap the Radiator and the Water Pump.",
+    "REPAIR the Turbocharger and the Charge Air Cooler."
+   ],
+   "thanks": "The lettuce made it. Barely. Breaker one-nine, you're all right.",
+   "start": [
+    {
+     "part": "Radiator",
+     "cond": 0
+    },
+    {
+     "part": "Water Pump",
+     "cond": 0
+    },
+    {
+     "part": "Turbocharger",
+     "cond": 1
+    },
+    {
+     "part": "Charge Air Cooler",
+     "cond": 1
+    }
+   ]
+  },
+  {
+   "id": 283,
+   "special": true,
+   "car": "spartan_manor",
+   "face": "granny2",
+   "difficulty": "Hard",
+   "worn": "weathered",
+   "fee": 2200,
+   "request": "My Spartan's been my home since 1952. The roof leaks on the bed, the stove won't light and the wheels are shot. Please.",
+   "hints": [
+    "Swap the Bed and REPAIR the Stove and the Furnace on the INTERIOR tab.",
+    "Swap both sets of Wheels and REPAIR the Brakes."
+   ],
+   "thanks": "Fifty years in this trailer and it's never looked so good. Come for tea.",
+   "start": [
+    {
+     "part": "Bed",
+     "cond": 0
+    },
+    {
+     "part": "Stove",
+     "cond": 0
+    },
+    {
+     "part": "Furnace",
+     "cond": 1
+    },
+    {
+     "part": "Left Wheels",
+     "cond": 0
+    },
+    {
+     "part": "Right Wheels",
+     "cond": 0
+    },
+    {
+     "part": "Left Brake",
+     "cond": 1
+    },
+    {
+     "part": "Right Brake",
+     "cond": 1
+    }
+   ]
+  },
+  {
+   "id": 284,
+   "special": true,
+   "car": "international_transtar",
+   "face": "meat",
+   "difficulty": "Medium",
+   "fee": 4500,
+   "tabs": [
+    "body",
+    "rgear"
+   ],
+   "request": "Hauling to the state fair. I want the whole midway to hear me coming. Train horns, chrome mud flaps and a bull bar.",
+   "hints": [
+    "The Train Horns take the place of the Air Horns.",
+    "The Chrome Mud Flaps and the Bull Bar are in the catalog."
+   ],
+   "thanks": "HONNNK! Ha! Worth every penny.",
+   "fit": [
+    "Train Horns",
+    "Chrome Mud Flaps",
+    "Bull Bar"
+   ]
+  }
+ ]
+}

@@ -34,6 +34,11 @@ inline constexpr int kDecemberFirst = 130, kDecemberLast = 132;
 // Chapter 3 "Two Wheels" (story/chapter3.json, Enhanced): opens once Chapter 2 is done. Four acts of three.
 inline constexpr int kChapter3First = 200, kChapter3Last = 211;
 bool chapter3_job(int id);
+// Chapter 5 "Big Rigs" (story/chapter5.json, Enhanced): semis, campers and RVs; opens once Chapter 3 is done. Four acts
+// of three, plus five special customers (280-284) who only come once it has opened. Opening it opens the semis.
+inline constexpr int kChapter5First = 260, kChapter5Last = 271, kChapter5SpecialFirst = 280, kChapter5SpecialLast = 284;
+bool chapter5_job(int id);
+bool chapter5_special(int id);
 
 // Where a story job sits in the story: its own number, or for a job placed with "after" the number it follows (so it
 // belongs to that job's act and comes right after it).
@@ -80,6 +85,8 @@ extern const char* const kChapter2Title;
 extern const char* const kChapter2Note;
 extern const char* const kChapter3Title;
 extern const char* const kChapter3Note;
+extern const char* const kChapter5Title;
+extern const char* const kChapter5Note;
 
 // The paint chart's 27 colors by name, as customers ask for them ("Forest Green"); "" out of range.
 const char* paint_name(int index);

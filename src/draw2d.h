@@ -93,6 +93,7 @@ public:
     SDL_FRect place(SDL_FRect r) const { return raw_ ? r : layout.map_rect(r); }
     float place_x(float x, float y) const { return raw_ ? x : layout.map_x(x, y); }
     SDL_FPoint place_pt(float x, float y) const { return raw_ ? SDL_FPoint{x, y} : layout.map_pt(x, y); }
+    float zoom() const { return raw_ ? 1.0f : layout.zoom(); }  // big pop-up boxes: sizes drawn this much bigger
     // The screen's 640x480 background, widened by its plan (or centered, garage wall beside it).
     void draw_background(const std::string& rel);
     // Garage wall (the car lot's plain block wall art, tiled) in a canvas rectangle.

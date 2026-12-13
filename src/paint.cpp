@@ -58,8 +58,22 @@ const std::vector<ExtraPaint>& extra_paints() {
         {"chatterbox_coral", "Chatterbox Coral", {240 / 256.0f, 118 / 256.0f, 100 / 256.0f}, "badge:word_of_mouth"},
         {"bare_metal", "Bare Metal", {160 / 256.0f, 162 / 256.0f, 170 / 256.0f}, "badge:ground_up"},
         {"factory_fresh_red", "Factory Fresh Red", {178 / 256.0f, 20 / 256.0f, 28 / 256.0f}, "badge:like_new"},
+        // holiday colors (holiday pick K1): a holiday's visitor job, or the first December Sleigh job, puts them on the chart
+        {"pumpkin_orange", "Pumpkin Orange", {226 / 256.0f, 104 / 256.0f, 10 / 256.0f}, "holiday:halloween"},
+        {"candy_cane_red", "Candy Cane Red", {214 / 256.0f, 30 / 256.0f, 52 / 256.0f}, "holiday:christmas"},
+        {"shamrock_green", "Shamrock Green", {0 / 256.0f, 150 / 256.0f, 80 / 256.0f}, "holiday:stpatrick"},
+        {"robins_egg", "Robin's Egg", {140 / 256.0f, 212 / 256.0f, 214 / 256.0f}, "holiday:easter"},
+        {"peep_yellow", "Peep Yellow", {250 / 256.0f, 226 / 256.0f, 80 / 256.0f}, "holiday:easter"},
+        {"bunny_pink", "Bunny Pink", {244 / 256.0f, 176 / 256.0f, 200 / 256.0f}, "holiday:easter"},
     };
     return list;
+}
+
+std::vector<std::string> holiday_paints(const std::string& holiday) {
+    std::vector<std::string> out;
+    if (holiday.empty()) return out;
+    for (const auto& e : extra_paints()) if (std::string(e.source) == "holiday:" + holiday) out.push_back(e.key);
+    return out;
 }
 
 int extra_paint_index(const std::string& key) {

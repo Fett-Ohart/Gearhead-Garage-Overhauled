@@ -1,0 +1,1059 @@
+{
+ "format": 1,
+ "about": "Classes of the shipped vehicles for the class accessories (tools/parts/accessories.py). A vehicle also has its car.json class and tags, its type and its era by year.",
+ "kinds": {
+  "rig": [
+   "semi"
+  ],
+  "camper": [
+   "camper"
+  ],
+  "rv": [
+   "rv"
+  ],
+  "trailer": [
+   "camper"
+  ]
+ },
+ "vehicles": {
+  "F350": {
+   "year": 1990,
+   "classes": [
+    "work",
+    "pickup",
+    "hd",
+    "truck_md"
+   ]
+  },
+  "Indycar": {
+   "year": 1995,
+   "classes": [
+    "race"
+   ],
+   "not": [
+    "*"
+   ]
+  },
+  "Mustang": {
+   "year": 1967,
+   "classes": [
+    "muscle",
+    "coupe",
+    "fastback",
+    "classiccar"
+   ]
+  },
+  "bmw_r1200gs": {
+   "year": 2006,
+   "classes": [
+    "tourer"
+   ]
+  },
+  "bmw_r1200rt": {
+   "year": 2007,
+   "classes": [
+    "tourer"
+   ]
+  },
+  "bronco": {
+   "year": 1978,
+   "classes": [
+    "work",
+    "suv",
+    "offroad",
+    "oldtruck"
+   ]
+  },
+  "cab": {
+   "year": 1977,
+   "classes": [
+    "cab",
+    "sedan",
+    "classiccar",
+    "skirts"
+   ]
+  },
+  "cammod": {
+   "year": 1969,
+   "classes": [
+    "muscle",
+    "hotrod",
+    "coupe",
+    "classiccar"
+   ]
+  },
+  "chevrolet_avalanche_2002": {
+   "year": 2002,
+   "classes": [
+    "work",
+    "pickup",
+    "hd"
+   ]
+  },
+  "chevrolet_camaro_2010": {
+   "year": 2010,
+   "classes": [
+    "muscle",
+    "coupe",
+    "fastback"
+   ]
+  },
+  "chevrolet_cobalt": {
+   "year": 2005,
+   "classes": [
+    "sport",
+    "coupe",
+    "tuner"
+   ]
+  },
+  "chevrolet_colorado_2004": {
+   "year": 2004,
+   "classes": [
+    "work",
+    "pickup"
+   ]
+  },
+  "chevrolet_corvette_2005": {
+   "year": 2005,
+   "classes": [
+    "sport",
+    "coupe"
+   ]
+  },
+  "chevrolet_equinox_2005": {
+   "year": 2005,
+   "classes": [
+    "family",
+    "suv"
+   ]
+  },
+  "chevrolet_express_2003": {
+   "year": 2003,
+   "classes": [
+    "work",
+    "van"
+   ]
+  },
+  "chevrolet_hhr": {
+   "year": 2006,
+   "classes": [
+    "family",
+    "wagon"
+   ]
+  },
+  "chevrolet_impala": {
+   "year": 2006,
+   "classes": [
+    "family",
+    "sedan"
+   ]
+  },
+  "chevrolet_malibu_2004": {
+   "year": 2004,
+   "classes": [
+    "family",
+    "sedan"
+   ]
+  },
+  "chevrolet_silverado": {
+   "year": 2007,
+   "classes": [
+    "work",
+    "pickup",
+    "hd"
+   ]
+  },
+  "chevrolet_ssr": {
+   "year": 2004,
+   "classes": [
+    "hotrod",
+    "pickup",
+    "convertible"
+   ],
+   "not": [
+    "acc_bed_rack",
+    "acc_headache_rack",
+    "acc_toolbox",
+    "acc_fifth_wheel",
+    "acc_gooseneck",
+    "acc_tailgate_net"
+   ]
+  },
+  "chevrolet_tahoe_2007": {
+   "year": 2007,
+   "classes": [
+    "family",
+    "suv"
+   ]
+  },
+  "chevrolet_traverse_2009": {
+   "year": 2009,
+   "classes": [
+    "family",
+    "suv"
+   ]
+  },
+  "chevrolet_uplander_2005": {
+   "year": 2005,
+   "classes": [
+    "family",
+    "minivan"
+   ]
+  },
+  "chevy_trailblazer_2002": {
+   "year": 2002,
+   "classes": [
+    "family",
+    "suv"
+   ]
+  },
+  "chrysler_300": {
+   "year": 2005,
+   "classes": [
+    "luxury",
+    "sedan"
+   ]
+  },
+  "chrysler_pt_cruiser": {
+   "year": 2005,
+   "classes": [
+    "family",
+    "wagon"
+   ]
+  },
+  "crown_victoria_police": {
+   "year": 2003,
+   "classes": [
+    "police",
+    "sedan"
+   ]
+  },
+  "crown_victoria_sedan": {
+   "year": 2003,
+   "classes": [
+    "family",
+    "sedan",
+    "luxury"
+   ]
+  },
+  "crown_victoria_taxi": {
+   "year": 2003,
+   "classes": [
+    "cab",
+    "sedan"
+   ]
+  },
+  "custom_chopper": {
+   "year": 1970,
+   "classes": [
+    "cruiser"
+   ]
+  },
+  "dbuggy": {
+   "year": 1970,
+   "classes": [
+    "hotrod",
+    "offroad"
+   ],
+   "not": [
+    "acc_snorkel",
+    "acc_rooftop_tent",
+    "acc_cargo_basket",
+    "acc_roof_light_bar",
+    "acc_fender_flares",
+    "acc_mud_flaps",
+    "acc_tow_mirrors"
+   ]
+  },
+  "dodge_caliber_2007": {
+   "year": 2007,
+   "classes": [
+    "family",
+    "hatch"
+   ]
+  },
+  "dodge_challenger_2008": {
+   "year": 2008,
+   "classes": [
+    "muscle",
+    "coupe"
+   ]
+  },
+  "dodge_charger_2006": {
+   "year": 2006,
+   "classes": [
+    "muscle",
+    "sedan"
+   ]
+  },
+  "dodge_dakota_2005": {
+   "year": 2005,
+   "classes": [
+    "work",
+    "pickup"
+   ]
+  },
+  "dodge_durango_2004": {
+   "year": 2004,
+   "classes": [
+    "family",
+    "suv"
+   ]
+  },
+  "dodge_grand_caravan_2008": {
+   "year": 2008,
+   "classes": [
+    "family",
+    "minivan"
+   ]
+  },
+  "dodge_ram_2003": {
+   "year": 2003,
+   "classes": [
+    "work",
+    "pickup",
+    "hd"
+   ]
+  },
+  "dodge_sprinter_2006": {
+   "year": 2006,
+   "classes": [
+    "work",
+    "van"
+   ]
+  },
+  "ducati_monster_696": {
+   "year": 2008,
+   "classes": [
+    "sport"
+   ]
+  },
+  "ecoline": {
+   "year": 1985,
+   "classes": [
+    "work",
+    "van",
+    "oldtruck"
+   ]
+  },
+  "escort": {
+   "year": 1987,
+   "classes": [
+    "family",
+    "hatch"
+   ]
+  },
+  "f150": {
+   "year": 1977,
+   "classes": [
+    "work",
+    "pickup",
+    "hd",
+    "oldtruck"
+   ]
+  },
+  "fairmont": {
+   "year": 1979,
+   "classes": [
+    "family",
+    "sedan"
+   ]
+  },
+  "ford_e150_van": {
+   "year": 2003,
+   "classes": [
+    "work",
+    "van"
+   ]
+  },
+  "ford_edge_2007": {
+   "year": 2007,
+   "classes": [
+    "family",
+    "suv"
+   ]
+  },
+  "ford_escape_2005": {
+   "year": 2005,
+   "classes": [
+    "family",
+    "suv"
+   ]
+  },
+  "ford_expedition_2003": {
+   "year": 2003,
+   "classes": [
+    "family",
+    "suv"
+   ]
+  },
+  "ford_explorer_2002": {
+   "year": 2002,
+   "classes": [
+    "family",
+    "suv"
+   ]
+  },
+  "ford_f150_2004": {
+   "year": 2004,
+   "classes": [
+    "work",
+    "pickup",
+    "hd"
+   ]
+  },
+  "ford_f250_super_duty": {
+   "year": 2005,
+   "classes": [
+    "work",
+    "pickup",
+    "hd"
+   ]
+  },
+  "ford_f800": {
+   "year": 1979,
+   "classes": [
+    "work",
+    "truck_md"
+   ]
+  },
+  "ford_focus_2002": {
+   "year": 2002,
+   "classes": [
+    "sport",
+    "hatch",
+    "tuner"
+   ]
+  },
+  "ford_freestar_2004": {
+   "year": 2004,
+   "classes": [
+    "family",
+    "minivan"
+   ]
+  },
+  "ford_fusion_2006": {
+   "year": 2006,
+   "classes": [
+    "family",
+    "sedan"
+   ]
+  },
+  "ford_gt_2005": {
+   "year": 2005,
+   "classes": [
+    "sport",
+    "coupe",
+    "race"
+   ],
+   "not": [
+    "acc_gt_wing",
+    "acc_whale_tail",
+    "acc_ducktail"
+   ]
+  },
+  "ford_mustang_2003": {
+   "year": 2003,
+   "classes": [
+    "muscle",
+    "coupe",
+    "fastback"
+   ]
+  },
+  "ford_mustang_2005": {
+   "year": 2005,
+   "classes": [
+    "muscle",
+    "coupe",
+    "fastback"
+   ]
+  },
+  "ford_ranger_2004": {
+   "year": 2004,
+   "classes": [
+    "work",
+    "pickup"
+   ]
+  },
+  "ford_taurus_2002": {
+   "year": 2002,
+   "classes": [
+    "family",
+    "sedan"
+   ]
+  },
+  "ford_thunderbird_2002": {
+   "year": 2002,
+   "classes": [
+    "luxury",
+    "convertible",
+    "skirts"
+   ]
+  },
+  "hd_electra_glide": {
+   "year": 2005,
+   "classes": [
+    "tourer"
+   ]
+  },
+  "hd_electra_glide_police": {
+   "year": 2006,
+   "classes": [
+    "police"
+   ]
+  },
+  "hd_fat_boy": {
+   "year": 2005,
+   "classes": [
+    "cruiser"
+   ]
+  },
+  "hd_softail_springer": {
+   "year": 2008,
+   "classes": [
+    "cruiser"
+   ]
+  },
+  "hd_sportster_883": {
+   "year": 2004,
+   "classes": [
+    "cruiser"
+   ]
+  },
+  "hd_super_glide": {
+   "year": 1974,
+   "classes": [
+    "cruiser"
+   ]
+  },
+  "hd_tri_glide": {
+   "year": 2010,
+   "classes": [
+    "tourer"
+   ]
+  },
+  "honda_accord_2003": {
+   "year": 2003,
+   "classes": [
+    "family",
+    "sedan"
+   ]
+  },
+  "honda_cb750": {
+   "year": 1970,
+   "classes": [
+    "standard"
+   ]
+  },
+  "honda_cbr600rr": {
+   "year": 2005,
+   "classes": [
+    "sport"
+   ]
+  },
+  "honda_cbr900rr": {
+   "year": 1993,
+   "classes": [
+    "sport"
+   ]
+  },
+  "honda_civic": {
+   "year": 2006,
+   "classes": [
+    "family",
+    "sedan",
+    "tuner"
+   ]
+  },
+  "honda_cr250r": {
+   "year": 2002,
+   "classes": [
+    "dirt"
+   ]
+  },
+  "honda_crv_2007": {
+   "year": 2007,
+   "classes": [
+    "family",
+    "suv"
+   ],
+   "not": [
+    "acc_spare_carrier"
+   ]
+  },
+  "honda_goldwing": {
+   "year": 2006,
+   "classes": [
+    "tourer"
+   ]
+  },
+  "honda_nighthawk_750": {
+   "year": 1995,
+   "classes": [
+    "standard"
+   ]
+  },
+  "honda_odyssey_2005": {
+   "year": 2005,
+   "classes": [
+    "family",
+    "minivan"
+   ]
+  },
+  "honda_pilot_2009": {
+   "year": 2009,
+   "classes": [
+    "family",
+    "suv"
+   ]
+  },
+  "honda_rebel_250": {
+   "year": 2005,
+   "classes": [
+    "cruiser"
+   ]
+  },
+  "honda_ruckus": {
+   "year": 2005,
+   "classes": [
+    "scooter"
+   ]
+  },
+  "honda_shadow_vlx": {
+   "year": 2005,
+   "classes": [
+    "cruiser"
+   ]
+  },
+  "honda_super_cub": {
+   "year": 1966,
+   "classes": [
+    "scooter"
+   ]
+  },
+  "honda_xr650l": {
+   "year": 2005,
+   "classes": [
+    "dirt"
+   ]
+  },
+  "hummer_h2": {
+   "year": 2003,
+   "classes": [
+    "offroad",
+    "suv",
+    "luxury"
+   ],
+   "not": [
+    "acc_spare_carrier"
+   ]
+  },
+  "hyundai_sonata_2006": {
+   "year": 2006,
+   "classes": [
+    "family",
+    "sedan"
+   ]
+  },
+  "international_4900": {
+   "year": 1996,
+   "classes": [
+    "work",
+    "truck_md"
+   ]
+  },
+  "jeep_grand_cherokee_2005": {
+   "year": 2005,
+   "classes": [
+    "family",
+    "suv",
+    "offroad"
+   ]
+  },
+  "jeep_liberty_2002": {
+   "year": 2002,
+   "classes": [
+    "family",
+    "suv",
+    "offroad"
+   ]
+  },
+  "jeep_patriot_2007": {
+   "year": 2007,
+   "classes": [
+    "family",
+    "suv",
+    "offroad"
+   ]
+  },
+  "jeep_wrangler": {
+   "year": 2007,
+   "classes": [
+    "offroad",
+    "suv"
+   ],
+   "not": [
+    "acc_spare_carrier"
+   ]
+  },
+  "kawasaki_gpz900r": {
+   "year": 1984,
+   "classes": [
+    "sport"
+   ]
+  },
+  "kawasaki_klr650": {
+   "year": 2008,
+   "classes": [
+    "dirt"
+   ]
+  },
+  "kawasaki_kz1000_police": {
+   "year": 1985,
+   "classes": [
+    "police"
+   ]
+  },
+  "kawasaki_ninja_250r": {
+   "year": 2008,
+   "classes": [
+    "sport"
+   ]
+  },
+  "kawasaki_z1": {
+   "year": 1973,
+   "classes": [
+    "standard"
+   ]
+  },
+  "kawasaki_zx6r": {
+   "year": 2005,
+   "classes": [
+    "sport"
+   ]
+  },
+  "kia_sedona_2006": {
+   "year": 2006,
+   "classes": [
+    "family",
+    "minivan"
+   ]
+  },
+  "mazda3_2004": {
+   "year": 2004,
+   "classes": [
+    "sport",
+    "hatch",
+    "tuner"
+   ]
+  },
+  "mazda_mx5_2006": {
+   "year": 2006,
+   "classes": [
+    "sport",
+    "convertible"
+   ],
+   "not": [
+    "acc_roof_spoiler"
+   ]
+  },
+  "mini_cooper_2002": {
+   "year": 2002,
+   "classes": [
+    "sport",
+    "hatch",
+    "tuner",
+    "rally"
+   ]
+  },
+  "nissan_altima_2002": {
+   "year": 2002,
+   "classes": [
+    "family",
+    "sedan"
+   ]
+  },
+  "nissan_frontier_2005": {
+   "year": 2005,
+   "classes": [
+    "work",
+    "pickup",
+    "offroad"
+   ]
+  },
+  "nissan_sentra_2007": {
+   "year": 2007,
+   "classes": [
+    "family",
+    "sedan",
+    "tuner"
+   ]
+  },
+  "norton_commando": {
+   "year": 1972,
+   "classes": [
+    "standard"
+   ]
+  },
+  "plymouth_prowler_2002": {
+   "year": 2002,
+   "classes": [
+    "hotrod",
+    "convertible"
+   ],
+   "not": [
+    "acc_side_skirts",
+    "acc_fender_skirts",
+    "acc_chin_spoiler",
+    "acc_front_lip",
+    "acc_splitter",
+    "acc_canards",
+    "acc_fog_lamps",
+    "acc_rock_lights",
+    "acc_mud_flaps"
+   ]
+  },
+  "pontiac_firebird_2002": {
+   "year": 2002,
+   "classes": [
+    "muscle",
+    "coupe",
+    "fastback"
+   ]
+  },
+  "pontiac_gto_2004": {
+   "year": 2004,
+   "classes": [
+    "muscle",
+    "coupe"
+   ]
+  },
+  "pontiac_sunfire_2003": {
+   "year": 2003,
+   "classes": [
+    "sport",
+    "coupe",
+    "tuner"
+   ]
+  },
+  "santa": {
+   "year": 1900,
+   "classes": [
+    "holiday"
+   ],
+   "not": [
+    "*"
+   ]
+  },
+  "scion_xb": {
+   "year": 2004,
+   "classes": [
+    "family",
+    "hatch",
+    "tuner"
+   ]
+  },
+  "subaru_forester_2003": {
+   "year": 2003,
+   "classes": [
+    "family",
+    "wagon",
+    "suv",
+    "rally"
+   ]
+  },
+  "subaru_wrx_2002": {
+   "year": 2002,
+   "classes": [
+    "sport",
+    "sedan",
+    "tuner",
+    "rally"
+   ]
+  },
+  "suzuki_drz400sm": {
+   "year": 2005,
+   "classes": [
+    "dirt"
+   ]
+  },
+  "suzuki_gsxr750": {
+   "year": 2006,
+   "classes": [
+    "sport"
+   ]
+  },
+  "suzuki_hayabusa": {
+   "year": 2002,
+   "classes": [
+    "sport"
+   ]
+  },
+  "suzuki_m109r": {
+   "year": 2007,
+   "classes": [
+    "cruiser"
+   ]
+  },
+  "suzuki_sv650": {
+   "year": 2005,
+   "classes": [
+    "sport"
+   ]
+  },
+  "tbird": {
+   "year": 1964,
+   "classes": [
+    "luxury",
+    "coupe",
+    "classiccar",
+    "skirts"
+   ]
+  },
+  "torino": {
+   "year": 1972,
+   "classes": [
+    "muscle",
+    "coupe",
+    "fastback",
+    "classiccar"
+   ]
+  },
+  "toyota_4runner_2003": {
+   "year": 2003,
+   "classes": [
+    "family",
+    "suv",
+    "offroad"
+   ]
+  },
+  "toyota_camry_2007": {
+   "year": 2007,
+   "classes": [
+    "family",
+    "sedan"
+   ]
+  },
+  "toyota_corolla_2003": {
+   "year": 2003,
+   "classes": [
+    "family",
+    "sedan",
+    "tuner"
+   ]
+  },
+  "toyota_fj_cruiser": {
+   "year": 2007,
+   "classes": [
+    "offroad",
+    "suv"
+   ],
+   "not": [
+    "acc_spare_carrier"
+   ]
+  },
+  "toyota_highlander_2008": {
+   "year": 2008,
+   "classes": [
+    "family",
+    "suv"
+   ]
+  },
+  "toyota_prius_2004": {
+   "year": 2004,
+   "classes": [
+    "family",
+    "hatch"
+   ]
+  },
+  "toyota_rav4_2006": {
+   "year": 2006,
+   "classes": [
+    "family",
+    "suv"
+   ],
+   "not": [
+    "acc_spare_carrier"
+   ]
+  },
+  "toyota_sienna_2004": {
+   "year": 2004,
+   "classes": [
+    "family",
+    "minivan"
+   ]
+  },
+  "toyota_tacoma_2005": {
+   "year": 2005,
+   "classes": [
+    "work",
+    "pickup",
+    "offroad"
+   ]
+  },
+  "toyota_tundra_2007": {
+   "year": 2007,
+   "classes": [
+    "work",
+    "pickup",
+    "hd"
+   ]
+  },
+  "triumph_bonneville": {
+   "year": 1969,
+   "classes": [
+    "standard"
+   ]
+  },
+  "triumph_thruxton": {
+   "year": 2006,
+   "classes": [
+    "standard"
+   ]
+  },
+  "ural_gear_up": {
+   "year": 2008,
+   "classes": [
+    "standard"
+   ]
+  },
+  "vespa_gts250": {
+   "year": 2008,
+   "classes": [
+    "scooter"
+   ]
+  },
+  "vw_jetta_2002": {
+   "year": 2002,
+   "classes": [
+    "family",
+    "sedan",
+    "tuner"
+   ]
+  },
+  "yamaha_dt250": {
+   "year": 1974,
+   "classes": [
+    "dirt"
+   ]
+  },
+  "yamaha_fz6": {
+   "year": 2006,
+   "classes": [
+    "sport"
+   ]
+  },
+  "yamaha_r1": {
+   "year": 2004,
+   "classes": [
+    "sport"
+   ]
+  },
+  "yamaha_vstar_650": {
+   "year": 2006,
+   "classes": [
+    "cruiser"
+   ]
+  }
+ }
+}

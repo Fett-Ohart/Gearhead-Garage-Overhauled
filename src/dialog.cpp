@@ -5,6 +5,7 @@
 #include "draw2d.h"
 #include "font.h"
 
+#include <algorithm>
 #include <optional>
 #include "mechanic.h"
 
@@ -64,13 +65,89 @@ Dialog Dialog::job(std::string title, std::string text, std::string image, std::
     return d;
 }
 
-SDL_FRect Dialog::frame() const {
-    SDL_FPoint sz = frame_size(style_);
-    return {float(int((640 - sz.x) / 2)), float(int((480 - sz.y) / 2)), sz.x, sz.y};
+const Fonts* Dialog::big_fonts_ = nullptr;
+int Dialog::big_gen_ = 0;
+
+void Dialog::set_big(const Fonts* fonts, float text_scale) {
+    static float last_scale = 1;
+    if (fonts == big_fonts_ && text_scale == last_scale) return;
+    big_fonts_ = fonts;
+    last_scale = text_scale;
+    ++big_gen_;  // every box lays itself out again
 }
 
-void Dialog::layout() {
-    SDL_FRect f = frame();
+namespace {
+// Big boxes (Enhanced): the job box is this much wider and taller than the original 300x300, and every box
+// is drawn up to kZoom times bigger, as big as fits the screen.
+constexpr float kJobW = 460, kJobH = 330, kMsgW = 300, kZoom = 1.35f;
+}  // namespace
+
+float Dialog::zoom() const {
+    ensure();
+    return zoom_;
+}
+
+SDL_FRect Dialog::frame() const {
+    ensure();
+    return {float(int((640 - fw_) / 2)), float(int((480 - fh_) / 2)), fw_, fh_};
+}
+
+SDL_FPoint Dialog::unzoom(float x, float y) const {
+    const SDL_FRect f = frame();
+    const float cx = f.x + f.w / 2, cy = f.y + f.h / 2;
+    return {(x - cx) / zoom_ + cx, (y - cy) / zoom_ + cy};
+}
+
+SDL_FRect Dialog::job_text_rect() const {
+    const SDL_FRect f = frame();
+    return {f.x + 102, f.y + 54, f.w - 118, f.h - 136};  // 182x164 in the original box
+}
+
+const BitmapFont& Dialog::job_text(const Fonts& fonts, const std::string& text, float w, float h, std::vector<std::string>& lines) {
+    const BitmapFont* font = &fonts.standard;
+    lines = Fonts::wrap(*font, text, int(w));
+    if (float(lines.size()) * float(font->height() + 1) > h) {
+        font = &fonts.tiny_white;
+        lines = Fonts::wrap(*font, text, int(w));
+    }
+    return *font;
+}
+
+void Dialog::layout() const {
+    if (laid_gen_ != big_gen_) normal_text_ = false;
+    laid_gen_ = big_gen_;
+    SDL_FPoint sz = frame_size(style_);
+    zoom_ = 1;
+    if (big_fonts_) {
+        if (style_ == Style::job) {
+            sz = {kJobW, kJobH};
+        } else {  // wider, and as tall as the message needs
+            const Fonts& fo = *big_fonts_;
+            const BitmapFont& body = style_ == Style::signin ? fo.signin : fo.dialog;
+            float need = 0;
+            std::optional<BitmapFont::Cap> normal;
+            if (normal_text_) normal.emplace(1.0f);
+            for (float w : {kMsgW, 380.0f, 460.0f}) {  // a long message gets a wider box before a very tall one
+                sz.x = w;
+                const float lines = float(Fonts::wrap(body, text_, int(sz.x) - 28).size());
+                need = (style_ == Style::signin ? 40 : 38) + lines * float(body.height() + 2) + 8;
+                if (input_) need += 6 + float(body.height());
+                if (can_skip_) need += 14;
+                need += button_size(style_).y + 10;
+                if (need <= 300) break;
+            }
+            if (need > 400 && !normal_text_ && body.scale() > 1.0f) {  // Large text that can't fit: the normal size
+                normal_text_ = true;
+                layout();
+                return;
+            }
+            sz.y = std::min(400.0f, std::max(sz.y, need));
+        }
+        zoom_ = std::min({kZoom, 470.0f / sz.y, 632.0f / sz.x});
+    }
+    fw_ = sz.x;
+    fh_ = sz.y;
+    const SDL_FRect f = frame();
     SDL_FPoint b = button_size(style_);
     float gap = 8, total = float(buttons_.size()) * b.x + float(buttons_.size() - 1) * gap;
     float x = f.x + (f.w - total) / 2, y = f.y + f.h - b.y - 10;
@@ -94,6 +171,10 @@ SDL_FRect Dialog::skip_rect() const {
 }
 
 void Dialog::mouse_down(float x, float y) {
+    ensure();
+    const SDL_FPoint u = unzoom(x, y);
+    x = u.x;
+    y = u.y;
     pressed_ = -1;
     skip_down_ = can_skip_ && inside(skip_rect(), x, y);
     for (size_t i = 0; i < buttons_.size(); ++i)
@@ -101,6 +182,10 @@ void Dialog::mouse_down(float x, float y) {
 }
 
 std::string Dialog::mouse_up(float x, float y) {
+    ensure();
+    const SDL_FPoint u = unzoom(x, y);
+    x = u.x;
+    y = u.y;
     int p = pressed_;
     pressed_ = -1;
     if (skip_down_) {
@@ -129,14 +214,55 @@ std::string Dialog::key(SDL_Keycode k) {
     return {};
 }
 
+namespace {
+// Fills dst with src, repeated (not stretched) so the frame's grain keeps its size.
+void tile(Draw2D& d, const std::string& rel, SDL_FRect src, SDL_FRect dst) {
+    for (float y = 0; y < dst.h; y += src.h)
+        for (float x = 0; x < dst.w; x += src.w) {
+            const float w = std::min(src.w, dst.w - x), h = std::min(src.h, dst.h - y);
+            d.draw_part_fit(rel, {src.x, src.y, w, h}, {dst.x + x, dst.y + y, w, h});
+        }
+}
+// Draws the part of an image between columns xs[0]..xs[3] and rows ys[0]..ys[3] into dst: the corners and
+// edges at their own size, the middle column and row repeated to fill the room.
+void grid(Draw2D& d, const std::string& rel, const float xs[4], const float ys[4], SDL_FRect dst) {
+    const float dw[3] = {xs[1] - xs[0], dst.w - (xs[1] - xs[0]) - (xs[3] - xs[2]), xs[3] - xs[2]};
+    const float dh[3] = {ys[1] - ys[0], dst.h - (ys[1] - ys[0]) - (ys[3] - ys[2]), ys[3] - ys[2]};
+    float y = dst.y;
+    for (int r = 0; r < 3; ++r) {
+        float x = dst.x;
+        for (int c = 0; c < 3; ++c) {
+            if (dw[c] > 0 && dh[r] > 0)
+                tile(d, rel, {xs[c], ys[r], xs[c + 1] - xs[c], ys[r + 1] - ys[r]}, {x, y, dw[c], dh[r]});
+            x += dw[c];
+        }
+        y += dh[r];
+    }
+}
+}  // namespace
+
 void Dialog::draw(Draw2D& d, const Fonts& fonts) const {
     if (!open_) return;
+    ensure();
     const std::string base = dir(style_);
     SDL_FRect f = frame();
     BitmapFont::audit_cover(f);
+    const bool zoomed = zoom_ != 1.0f;
+    if (zoomed) d.layout.push_zoom(zoom_, f.x + f.w / 2, f.y + f.h / 2);
+    struct Pop { Draw2D& d; bool on; ~Pop() { if (on) d.layout.pop(); } } pop{d, zoomed};
+    const SDL_FPoint orig = frame_size(style_);
+    const bool grown = f.w != orig.x || f.h != orig.y;
     if (style_ == Style::job) {
-        d.draw("gfx/Gfx24/overlays/job/jobframe.png", f.x, f.y);
-        fonts.dialog_title.draw(d, fonts.dialog_title.fit(title_, 240), f.x + 40, f.y + 6);
+        const std::string art = "gfx/Gfx24/overlays/job/jobframe.png";
+        if (!grown) {
+            d.draw(art, f.x, f.y);
+        } else {  // the left column keeps its places (room goes in under the fee); the message box grows
+            const float lx[4] = {0, 0, 97, 97}, ly[4] = {0, 226, 236, 300};
+            grid(d, art, lx, ly, {f.x, f.y, 97, f.h});
+            const float rx[4] = {97, 150, 250, 300}, ry[4] = {0, 100, 180, 300};
+            grid(d, art, rx, ry, {f.x + 97, f.y, f.w - 97, f.h});
+        }
+        fonts.dialog_title.draw(d, fonts.dialog_title.fit(title_, int(f.w) - 60), f.x + 40, f.y + 6);
         if (!image_.empty()) d.draw_fit(image_, f.x + 12, f.y + 36, 75, 75);  // job pictures are 75x75; customers' faces bigger
         auto center = [&](const std::string& s, float cx, float y) {
             std::string t = fonts.standard.fit(s, 70);
@@ -148,25 +274,21 @@ void Dialog::draw(Draw2D& d, const Fonts& fonts) const {
         }
         if (!difficulty_.empty()) center(difficulty_, f.x + 51, f.y + 146);
         if (!fee_.empty()) center(fee_, f.x + 50, f.y + 202);
-        // The message fills the big box; smaller letters when it is long.
-        const float bx = f.x + 102, by = f.y + 54, bw = 182, bh = 164;
-        const BitmapFont* font = &fonts.standard;
-        auto lines = Fonts::wrap(*font, text_, int(bw));
+        // The message fills the big box; smaller letters only when it is long.
+        const SDL_FRect tr = job_text_rect();
+        std::vector<std::string> lines;
         // Large text that runs out of room goes back to the normal size before the small letters
         std::optional<BitmapFont::Cap> normal;
-        if (float(lines.size()) * float(font->height() + 1) > bh && font->scale() > 1.0f) {
+        const BitmapFont* font = &job_text(fonts, text_, tr.w, tr.h, lines);
+        if (font != &fonts.standard && fonts.standard.scale() > 1.0f) {
             normal.emplace(1.0f);
-            lines = Fonts::wrap(*font, text_, int(bw));
+            font = &job_text(fonts, text_, tr.w, tr.h, lines);
+            if (font != &fonts.standard) normal.reset();
         }
-        if (float(lines.size()) * float(font->height() + 1) > bh) {
-            normal.reset();
-            font = &fonts.tiny_white;
-            lines = Fonts::wrap(*font, text_, int(bw));
-        }
-        float y = by;
+        float y = tr.y;
         for (const auto& l : lines) {
-            if (y + float(font->height()) > by + bh) break;
-            font->draw(d, l, bx, y);
+            if (y + float(font->height()) > tr.y + tr.h) break;
+            font->draw(d, l, tr.x, y);
             y += float(font->height()) + 1;
         }
         for (size_t i = 0; i < buttons_.size(); ++i) {
@@ -175,13 +297,20 @@ void Dialog::draw(Draw2D& d, const Fonts& fonts) const {
         }
         return;
     }
-    d.draw(base + "frame.png", f.x, f.y);
+    if (!grown) {
+        d.draw(base + "frame.png", f.x, f.y);
+    } else {
+        const float xs[4] = {0, 100, 140, orig.x}, ys[4] = {0, 60, 120, orig.y};
+        grid(d, base + "frame.png", xs, ys, f);
+    }
+    std::optional<BitmapFont::Cap> normal;
+    if (normal_text_) normal.emplace(1.0f);
     const bool signin = style_ == Style::signin;
     const BitmapFont& title_font = signin ? fonts.signin : fonts.dialog_title;
     const BitmapFont& body = signin ? fonts.signin : fonts.dialog;
     // Title in the band along the top (after the "!" badge on the in-game frame).
     float tx = signin ? f.x + 26 : f.x + 42, ty = signin ? f.y + 7 : f.y + 9;
-    float tw = signin ? 190 : 190;
+    float tw = grown ? f.w - 57 : 190;
     title_font.draw(d, title_font.fit(title_, int(tw)), tx, ty);
     float y = f.y + (signin ? 40 : 38);
     if (can_skip_) {  // the tick line above the buttons

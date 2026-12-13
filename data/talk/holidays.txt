@@ -25,3 +25,191 @@ Best Christmas present ever, and it's not even Christmas yet!
 Thanks! Merry Christmas to you and yours.
 @thank holiday=christmas result=slow,sloppy
 Well, it's done in time for Christmas. Barely.
+
+; ---------------- the other holidays (everyday customers) ----------------
+@greet holiday=groundhog
+Morning! Did the groundhog see his shadow? I didn't see mine. Too cloudy.
+Happy Groundhog Day! Or is it? I feel like I've said that before.
+Hi there. Six more weeks of winter, they say. Six more weeks of this, I say.
+@story holiday=groundhog mood=neutral,happy,excited,smug
+It made the same noise yesterday. And the day before. Same noise, same time, every morning.
+I keep waking up thinking it's fixed, and then it isn't. Every single day.
+@story holiday=groundhog mood=worried,panicked,sad,exhausted,angry,unimpressed
+It won't start in the cold. The groundhog was right, winter isn't done with me.
+@thank holiday=groundhog result=great,good
+Fixed! Now it won't be the same old day tomorrow.
+@thank holiday=groundhog result=slow,sloppy
+Huh. Feels like I've picked this up before.
+
+@greet holiday=valentine
+Happy Valentine's week! I'm in a good mood. Mostly.
+Hi! Love is in the air. So is that smell from my engine.
+Hello! Got any heart-shaped air fresheners?
+@story holiday=valentine mood=neutral,happy,excited,smug age=young,adult,senior
+I've got a big dinner reservation on the fourteenth. I can't show up being towed.
+My sweetheart says the {car} is the third wheel in our relationship. Let's make it a good third wheel.
+@story holiday=valentine mood=neutral,happy,excited,smug age=teen
+I'm taking someone to the school dance. My first date. In the {car}. Please make it not embarrassing.
+@story holiday=valentine mood=worried,panicked,sad,crying,exhausted,embarrassed
+Valentine's Day is coming and the heater only works on the passenger side. That's not romantic, that's cold.
+I was going to surprise my date. The surprise is it won't start.
+@story holiday=valentine mood=angry,unimpressed
+I spent all my money on roses. Please don't make this cost much.
+@close holiday=valentine
+Any chance it's ready before the fourteenth? It really matters.
+Treat it gently. It's going on a date.
+@thank holiday=valentine result=great
+I could kiss you! I won't. But I could.
+@thank holiday=valentine result=good
+Perfect. Now I just need to remember the flowers.
+@thank holiday=valentine result=slow,sloppy
+Well, it'll get me to dinner. Late, but there.
+
+@greet holiday=stpatrick
+Top of the morning to you! I'm not Irish, but I'm trying.
+Happy St. Patrick's! Don't pinch me, I'm wearing green socks.
+Hello! Feeling lucky today. Let's see if it lasts.
+@story holiday=stpatrick mood=neutral,happy,excited,smug
+I'm in the St. Patrick's parade. I'd like to drive the whole route, not push it.
+I promised to drive the band to the parade. The tuba takes up a whole seat.
+@story holiday=stpatrick mood=worried,panicked,sad,exhausted,embarrassed
+My luck ran out on the way to the parade. Right in front of the bagpipes.
+Somebody dyed the river green and I think some of it got in my radiator.
+@close holiday=stpatrick
+Fingers crossed, four-leaf clover in my pocket. Do your best.
+@thank holiday=stpatrick result=great,good
+That's what I call the luck of the Irish! Or a great mechanic.
+@thank holiday=stpatrick result=slow,sloppy
+Well, luck isn't everything. Neither is speed, apparently.
+
+@greet holiday=easter
+Happy Easter! Watch your step, I may have dropped a jellybean.
+Hello! Spring is here, and so am I.
+Hi! I've been hiding eggs all morning. Couldn't find my keys either.
+@story holiday=easter mood=neutral,happy,excited,smug age=adult,senior
+The family's coming for Easter brunch and I'm picking up Grandma. And the ham.
+I've got the Easter egg hunt at the park and the whole prize table goes in my trunk.
+@story holiday=easter mood=neutral,happy,excited,smug age=teen,young
+I'm driving my little cousins to the egg hunt. They're very loud. The {car} needs to be quiet.
+@story holiday=easter mood=worried,panicked,sad,exhausted,embarrassed
+A chocolate bunny melted on the dashboard. Then something under the hood started squeaking too.
+I left the basket of eggs in the back for a week. Don't open the back.
+@close holiday=easter
+Easter Sunday is the deadline. There's a ham depending on you.
+@thank holiday=easter result=great,good
+Wonderful! That's the best thing I've found all Easter.
+@thank holiday=easter result=slow,sloppy
+Thanks. The ham will be cold, but I'll be there.
+
+@greet holiday=mothersday
+Hi! Have you called your mom this week? Just checking.
+Hello! I'm on a Mother's Day mission.
+Good morning! Flowers in the back seat, don't mind the petals.
+@story holiday=mothersday mood=neutral,happy,excited,smug age=teen,young
+I'm taking Mom out for Mother's Day brunch. I'm driving. She's nervous already.
+It's a surprise for my mom. She thinks I'm at the library.
+@story holiday=mothersday mood=neutral,happy,excited,smug age=adult,senior
+My kids are taking me out for Mother's Day, and I am not riding in their messy {car}. We take mine.
+I'm driving my mother to her favorite garden center. She'll want to buy half of it.
+@story holiday=mothersday mood=worried,panicked,sad,crying,exhausted,embarrassed
+I forgot Mother's Day was this weekend. Now I need the {car}, flowers, and an apology.
+@close holiday=mothersday
+It has to be ready by Sunday. Moms remember these things.
+@thank holiday=mothersday result=great,good
+Thank you! You just saved Mother's Day.
+@thank holiday=mothersday result=slow,sloppy
+Done. Mom will still love me. Probably.
+
+@greet holiday=fathersday age=teen,young,adult
+Hi! I'm looking for a gift for my dad. Do you sell, like, wrenches?
+@greet holiday=fathersday
+Happy Father's Day weekend! Got any of those funny ties?
+Hello! Dads, grills and garages. That's this weekend.
+@story holiday=fathersday mood=neutral,happy,excited,smug age=teen,young
+Dad taught me to drive in this {car}. I want to surprise him with it running great.
+Dad always fixed it himself. This year I'm taking care of it for him.
+@story holiday=fathersday mood=neutral,happy,excited,smug age=adult,senior
+My kids got me a day off for Father's Day. I'm spending it here. Don't tell them.
+I'm taking my old man fishing for Father's Day. It's got to make it to the lake.
+@story holiday=fathersday mood=worried,panicked,sad,exhausted,embarrassed
+I tried to fix it for Father's Day, to make Dad proud. It's worse now.
+@close holiday=fathersday
+Ready by Sunday? There's a grill waiting.
+@thank holiday=fathersday result=great,good
+Great job! Dad would say you do it right.
+@thank holiday=fathersday result=slow,sloppy
+Well, it's done. Dad would've had words, but it's done.
+
+@greet holiday=july4
+Happy Fourth! Hope you've got your fireworks ready.
+Hi! Hot one today. Good day for a cookout.
+Hello! My shirt is red, white and blue. My {car} is mostly rust.
+@story holiday=july4 mood=neutral,happy,excited,smug age=adult,senior
+I'm driving the family to the lake for the fireworks. Five kids, two coolers, one dog.
+I'm hauling the grill to the block party. The whole street is counting on my ribs.
+@story holiday=july4 mood=neutral,happy,excited,smug age=teen,young
+Everybody's going to the beach for the Fourth, and I'm the only one with wheels.
+@story holiday=july4 mood=worried,panicked,sad,exhausted,embarrassed
+A bottle rocket landed somewhere it shouldn't. I'd rather not talk about it.
+It overheated in the parade traffic. Very patriotic steam, though.
+@close holiday=july4
+Has to be ready before the fireworks. They don't wait for anybody.
+@thank holiday=july4 result=great,good
+That's worth a parade! Happy Fourth!
+@thank holiday=july4 result=slow,sloppy
+Well, I'll catch the last of the fireworks. Thanks, I guess.
+
+@greet holiday=halloween
+Boo! Did I scare you? No? Tough crowd.
+Happy Halloween! Want some candy? It's mostly the ones nobody likes.
+Hi! Sorry about the fake blood, I came straight from a costume party.
+@story holiday=halloween mood=neutral,happy,excited,smug age=adult,senior
+I'm driving the kids around for trick-or-treat. We cover a lot of ground. A lot.
+I decorate it every year for the trunk-or-treat. It needs to look spooky, not broken.
+@story holiday=halloween mood=neutral,happy,excited,smug age=teen,young
+I'm going to the big Halloween party as a race driver. The {car} is part of the costume.
+@story holiday=halloween mood=worried,panicked,sad,exhausted,embarrassed,shocked
+It makes a scream at every stop. I thought it was a decoration. It's not a decoration.
+Something howls under the hood at night. I'm not saying it's haunted. I'm not saying it isn't.
+@close holiday=halloween
+Get it done before the trick-or-treaters come out, please.
+@thank holiday=halloween result=great,good
+Spooktacular! Sorry. I had to.
+@thank holiday=halloween result=slow,sloppy
+It's done, which is scarier than I expected.
+
+@greet holiday=thanksgiving
+Happy Thanksgiving! I'm thankful you're open.
+Hi! I've already had two pieces of pie today, so I'm very calm.
+Hello! The whole family's in town, so I'm happy to be out of the house.
+@story holiday=thanksgiving mood=neutral,happy,excited,smug age=adult,senior
+I'm hosting Thanksgiving. Twelve people, one turkey, and this {car} picks up all of them.
+We're driving to my sister's for Thanksgiving. Four hours of my kids asking if we're there yet.
+@story holiday=thanksgiving mood=neutral,happy,excited,smug age=teen,young
+I'm coming home from school for Thanksgiving and Mom wants the {car} looked at first.
+@story holiday=thanksgiving mood=worried,panicked,sad,exhausted,embarrassed
+I braked hard for a wild turkey. The turkey was fine. The {car}, less so.
+The pie dish slid into something under the seat. Now there's a noise and a smell.
+@close holiday=thanksgiving
+I need it before Thursday. The turkey is already thawing.
+@thank holiday=thanksgiving result=great,good
+I'm thankful for you! I mean it. Happy Thanksgiving.
+@thank holiday=thanksgiving result=slow,sloppy
+Done. Just in time to miss the first helping.
+
+@greet holiday=newyear
+Happy New Year! Or almost. Close enough.
+Hi! New year, new me. Same old {car}.
+Hello! Did you stay up for the countdown? I didn't make it.
+@story holiday=newyear mood=neutral,happy,excited,smug
+My resolution is to take better care of the {car}. Starting now.
+I'm driving friends to the countdown party. Somebody has to be the sensible one.
+@story holiday=newyear mood=worried,panicked,sad,exhausted,embarrassed
+It broke down on the way home from the party. At midnight. Very dramatic.
+I promised myself I'd fix it last year. Then it was this year.
+@close holiday=newyear
+Let's start the year off right. No surprises, please.
+@thank holiday=newyear result=great,good
+Great start to the year! Thanks!
+@thank holiday=newyear result=slow,sloppy
+Well, it's fixed. Resolution kept. Barely.

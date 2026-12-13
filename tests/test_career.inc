@@ -1,6 +1,7 @@
 // Enhanced career pacing (career.h).
 #include "achievements.h"
 #include "career.h"
+#include "talk.h"
 #include "upgrades.h"
 
 namespace {
@@ -268,6 +269,12 @@ TEST(career_extra_paints) {
         for (const auto& e : gh::extra_paints()) {
             const auto& np = gh::naughty::paints();
             if (std::find(np.begin(), np.end(), std::string(e.key)) != np.end()) continue;
+            if (std::string(e.source).rfind("holiday:", 0) == 0) {  // holiday colors: a holiday that has a visitor (or the Sleigh)
+                CHECK(!gh::holiday_paints(std::string(e.source).substr(8)).empty());
+                const std::string h = std::string(e.source).substr(8);
+                CHECK(h == "christmas" || !gh::talk::visitor_cars(h).empty());
+                continue;
+            }
             if (*e.source) {  // badge colors (paint round 2): the badge must exist
                 const std::string id = std::string(e.source).substr(6);
                 CHECK(std::string(e.source).rfind("badge:", 0) == 0);
@@ -458,7 +465,8 @@ TEST(special_customers) {
     CHECK(gh::load_story(p, cars, story, err));
     int specials = 0;
     for (const auto& j : story) specials += j.special;
-    CHECK(specials == (p.exists("story/chapter3.json") ? 10 : 5));  // 5 car and 5 bike special customers
+    const bool ch5 = p.exists("story/chapter5.json") && p.exists("cars/peterbilt_351/car.json");
+    CHECK(specials == (p.exists("story/chapter3.json") ? 10 : 5) + (ch5 ? 5 : 0));  // 5 car, 5 bike and 5 rig special customers
     gh::Mechanic m;
     m.skill = 1;
     CHECK(!gh::special_due(m, 0.0f));  // not before Handy
@@ -469,6 +477,7 @@ TEST(special_customers) {
     m.skill = 4;
     CHECK(gh::story_next(story, m, cars, true, false) == nullptr);
     CHECK(gh::story_next(story, m, cars, true, true) == nullptr);
+    m.chapter5_opened = true;  // the rig specials wait for Chapter 5
     // each one only once, then a 10 random job gap
     std::set<int> seen;
     for (int k = 0; k < specials; ++k) {

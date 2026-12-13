@@ -26,6 +26,11 @@ struct OwnedPart {
     float wiggle = 0;     // PART_VALUEWIGGLE: this part's price offset (about -0.1 .. 0.1)
     bool bolted = true;   // bolts in (only for parts on a car)
     uint32_t bolts_out = 0;  // bolts taken out, one bit per PD_BOLT (only for parts on a car)
+    // Enhanced wheels (src/stance.h): a tire's size (0 Stock, 1 Big, 2 Huge) and width (Wide), for parts that
+    // "sizes"; the library part a class kit came from, so it can go on another vehicle of its class ("" none).
+    int size = 0;
+    bool wide = false;
+    std::string lib;
 };
 
 // Spare parts kept for one car model (PBANK_).
@@ -87,6 +92,7 @@ struct Mechanic {
     int rumour_act = -1;          // the last Chapter 2 act whose "who's hiring" line was told (once per act)
     bool chapter2_opened = false; // the Chapter 2 opening note was shown
     bool chapter3_opened = false; // the Chapter 3 ("Two Wheels") opening note was shown
+    bool chapter5_opened = false; // the Chapter 5 ("Big Rigs") opening note was shown (and the semis opened)
     int jobs_since_special = 10;  // random jobs since the last special customer (they never come close together)
     int jobs_since_car = 0;       // jobs paid since the last reward car (they never come close together)
     int lot_spaces = 0;           // Enhanced bigger lot (L9): spaces bought in the second row, 0..12 in fours

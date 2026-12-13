@@ -156,8 +156,17 @@ PerfGain perf_gain(const PartDef& d) {
         g.looks = d.perf_looks;
         return g;
     }
+    if (!d.stance_step.empty()) {  // G3 stance kits: low handles better, lifted looks the part and handles worse
+        const std::string& s = d.stance_step;
+        g.handling = s == "slammed" ? 4 : s == "lowered" ? 5 : s == "rake" ? 1 : s == "lifted" ? -3 : -6;
+        g.looks = s == "lowered" ? 3 : s == "biglift" ? 5 : 4;
+        return g;
+    }
     const std::string n = lower(d.name);
-    const bool wheelish = wheel_part_id(d.id) || has(n, " rim") || has(n, "tire") || has(n, "tyre") || has(n, "5-spoke");
+    if (has(n, "mud tire")) { g.handling = -1; g.looks = 3; return g; }
+    if (!d.stripe.empty()) { g.handling = 1; g.looks = d.stripe == "portawall" ? 2 : 3; return g; }
+    if (has(n, "big chrome") || has(n, "big alloy") || has(n, "big wire")) { g.handling = 1; g.looks = 4; return g; }
+    const bool wheelish = wheel_part_id(d.id) || d.sizes || has(n, " rim") || has(n, "tire") || has(n, "tyre") || has(n, "5-spoke");
     // horsepower, as a share of the factory figure
     if (has(n, "nitrous bottle")) g.hp = 0.12f;
     else if (has(n, "nitrous")) g.hp = 0.04f;
@@ -188,7 +197,7 @@ PerfGain perf_gain(const PartDef& d) {
     else if (d.region == Region::running_gear && g.hp == 0) g.handling = 2;
     // looks points
     if (wheelish) {
-        if (has(n, "tire") || has(n, "tyre")) g.looks = (has(n, "whitewall") || has(n, "raised letter")) ? 2 : 1;
+        if (has(n, "tyre") || has(n, " tire")) g.looks = (has(n, "whitewall") || has(n, "raised letter")) ? 2 : 1;
         else g.looks = has(n, "steel") ? 1 : 2;
     } else if (has(n, "convertible") || has(n, "chop")) g.looks = 6;
     else if (has(n, "lift kit") || has(n, "monster")) g.looks = 5;
@@ -238,6 +247,10 @@ Perf perf_scores(const Auto& car, const PerfPaint& paint) {
         const float c = cond_factor(f.condition);
         hp += base * g.hp * c;
         handling += float(g.handling) * c;
+        if (d->sizes) {  // G3: bigger tires look meaner, Huge ones handle worse, Wide ones grip
+            looks += float(f.size) * 0.5f * c;
+            handling += ((f.size >= 2 ? -1.0f : 0.0f) + (f.wide ? 1.0f : 0.0f)) * c;
+        }
         if (comfort >= 0 && def.is_interior(d->mesh)) comfort += float(g.looks) * c;
         else looks += float(g.looks) * c;
     }

@@ -13259,5 +13259,33 @@
   "portrait": {
    "seed": 102093
   }
+ },
+ {
+  "id": "weather_wally",
+  "name": "Weather Wally",
+  "sex": "m",
+  "age": "adult",
+  "kind": "story",
+  "roles": [
+   "weatherman"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 1,
+  "hair": "slick",
+  "hair_colour": "#4a3020",
+  "hat": "none",
+  "top": "suit",
+  "top_colour": "#2a3a6a",
+  "legs_colour": "#2a3a6a",
+  "glasses": "none",
+  "beard": "moustache",
+  "earrings": "none",
+  "beard_colour": "#5a3820",
+  "portrait": {
+   "preset": "weather_wally"
+  }
  }
 ]

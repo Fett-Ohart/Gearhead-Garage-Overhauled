@@ -59,6 +59,9 @@ public:
         // Posed nodes (Enhanced people, src/people.h): these nodes drawn with their own matrix (in model space,
         // before `transform`).
         const std::map<std::string, Mat4>* node_xf = nullptr;
+        // Enhanced tire sizes (src/stance.h): tire nodes drawn grown from the bead / widened (8 floats a node:
+        // center xyz, bead radius, outward factor, width factor, on, unused), before node_xf and transform.
+        const std::map<std::string, std::array<float, 8>>* deform = nullptr;
         bool soft_glow = false;  // glow parts drawn as a soft, see-through pad (texture alpha = strength; the underglow)
         bool ground = false;  // takes the outdoor shadows and lamp pools (the car lot / auction scene)
     };

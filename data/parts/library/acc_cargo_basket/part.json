@@ -1,0 +1,64 @@
+{
+ "format": 1,
+ "id": "acc_cargo_basket",
+ "name": "Cargo Basket",
+ "tab": "body",
+ "price": [
+  20.0,
+  230.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "roof_top",
+ "size": [
+  80.0,
+  8.0,
+  80.0
+ ],
+ "scale": "fit",
+ "mesh": "$acc_cargo_basket",
+ "id_hint": 1211,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -24.0,
+   0.35,
+   -35.0
+  ],
+  [
+   -24.0,
+   0.35,
+   35.0
+  ],
+  [
+   24.0,
+   0.35,
+   -35.0
+  ],
+  [
+   24.0,
+   0.35,
+   35.0
+  ]
+ ],
+ "classes": [
+  "suv",
+  "pickup",
+  "offroad",
+  "van",
+  "wagon"
+ ],
+ "slot": "roof",
+ "slot_with": [
+  "Roof Rack"
+ ],
+ "conform": "top",
+ "conform_band": 4.0
+}

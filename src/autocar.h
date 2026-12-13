@@ -17,6 +17,9 @@ struct FittedPart {
     bool bolted = true;  // bolts still in (the Impact Wrench takes them out)
     float wiggle = 0;    // price offset of this part, -0.1 .. 0.1 (0x43dde0)
     uint32_t bolts_out = 0;  // one bit per PD_BOLT taken out with the Impact Wrench
+    int size = 0;        // Enhanced tire size 0 Stock, 1 Big, 2 Huge (parts that "sizes"; src/stance.h)
+    bool wide = false;   // Enhanced Wide tire
+    std::string lib;     // Enhanced class kit: the library part it came from ("" none)
 };
 
 // What a part is worth and what fixing it costs (0x43e03a, 0x43e151, 0x43e0bc). Prices run from the part's

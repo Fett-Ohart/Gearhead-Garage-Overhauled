@@ -2,6 +2,11 @@
 //   gh_remodel export <assets> <car folder> <model.json>   official car -> Model Creator model file
 //   gh_remodel make <assets> <model.json> <custom root>    model file -> <custom root>/hd/cars/<car>/ (Enhanced model)
 //   gh_remodel starter <assets> <bike type 0-6> <model.json>   a Model Creator NEW bike starter (gh::bike_starter_names)
+//   gh_remodel accessories <assets> [folder ...]          fits the class accessories of the parts library
+//                                                          (parts/library/<id> with "classes") into the kit of every
+//                                                          vehicle in the pack they suit (parts/cars/<folder>/)
+//   gh_remodel spots <assets> <folder ...>                 prints each vehicle's mount spots with the measured body
+//                                                          spots and its classes (JSON)
 //   gh_remodel car <assets> <model.json> <custom root>     MAKE CAR for a new model (one car per trim) into
 //                                                          <custom root>/cars/, with the job-length check; GH_TRIS=1
 //                                                          also lists the triangles of each part; the model's
@@ -9,6 +14,7 @@
 // The custom root is <userdata>/custom. Model files can be opened and changed in the Model Creator as usual.
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <string>
 
@@ -17,11 +23,107 @@
 #include "u8path.h"
 #include "editor.h"
 #include "kinds.h"
+#include "kit.h"
+#include "partlib.h"
 #include <functional>
 #include <map>
 
+namespace {
+
+// Class accessories into each vehicle's shipped kit (the same fitting as the Model Creator's FIT CARS; the kit is
+// opened like an overlay in a scratch folder, so the kit's own parts and meshes go back unchanged).
+int fit_accessories(const gh::AssetPack& pack, const std::string& root, std::vector<std::string> only) {
+    namespace fs = std::filesystem;
+    const auto lib = gh::list_library(pack, nullptr);
+    size_t n_acc = 0;
+    for (const auto& l : lib) n_acc += !l.classes.empty();
+    if (!n_acc) { std::printf("no class accessories in parts/library\n"); return 0; }
+    if (only.empty()) {
+        const auto idx = pack.load_json("cars/index.json");
+        if (idx && idx->is_array())
+            for (const auto& e : *idx)
+                if (e.is_object() && e.contains("folder") && e["folder"].is_string()) only.push_back(e["folder"].get<std::string>());
+    }
+    const fs::path scratch = fs::temp_directory_path() / ("gh_acc_" + std::to_string(std::hash<std::string>{}(root) % 100000));
+    size_t total = 0, cars = 0;
+    for (const auto& folder : only) {
+        std::string err;
+        gh::CarDef def;
+        gh::VehicleMounts mounts;
+        if (!gh::load_merged_cardef(pack, nullptr, folder, def, err)) { std::fprintf(stderr, "%s: %s\n", folder.c_str(), err.c_str()); return 1; }
+        if (!gh::load_mounts(pack, nullptr, folder, mounts, true)) { std::printf("  %s: no mount spots\n", folder.c_str()); continue; }
+        const gh::ClassFit cf = gh::fit_class_accessories(pack, lib, def, mounts);
+        if (cf.fitted.empty()) { std::printf("  %s: none\n", folder.c_str()); continue; }
+        std::error_code ec;
+        fs::remove_all(scratch, ec);
+        const fs::path kit = fs::path(root) / "parts" / "cars" / folder, tmp = scratch / "parts" / "cars" / folder;
+        fs::create_directories(tmp);
+        if (fs::exists(kit))
+            for (const auto& e : fs::directory_iterator(kit)) fs::copy_file(e.path(), tmp / e.path().filename(), fs::copy_options::overwrite_existing);
+        gh::PlayerOverlay o;
+        if (!gh::open_overlay(gh::u8str(scratch), folder, o, &err)) { std::fprintf(stderr, "%s: %s\n", folder.c_str(), err.c_str()); return 1; }
+        std::string ids;
+        for (const auto& fr : cf.fitted) {
+            std::vector<gh::KitPatch> official;  // patches to the kit's own parts go straight into their records
+            for (const auto& pt : fr.patches) {
+                auto it = std::find_if(o.doc.parts.begin(), o.doc.parts.end(), [&](const gh::PartDef& q) { return q.id == pt.id; });
+                if (it == o.doc.parts.end()) { official.push_back(pt); continue; }
+                it->mutex |= pt.mutex;
+                for (int d : pt.remove_dep)
+                    if (std::find(it->remove_dep.begin(), it->remove_dep.end(), d) == it->remove_dep.end()) it->remove_dep.push_back(d);
+            }
+            gh::overlay_put(o, fr.part, fr.meshes, official);
+            ids += " " + std::to_string(fr.part.id);
+        }
+        if (o.doc.about.empty() || o.doc.about.find("class accessories") == std::string::npos)
+            o.doc.about += (o.doc.about.empty() ? "" : "; ") + std::string("class accessories by gh_remodel accessories");
+        if (!gh::save_overlay(gh::u8str(scratch), o, err)) { std::fprintf(stderr, "%s: %s\n", folder.c_str(), err.c_str()); return 1; }
+        fs::create_directories(kit);
+        for (const auto& e : fs::directory_iterator(kit)) {
+            const std::string n = gh::u8str(e.path().filename());
+            if (n == "parts.json" || n == "parts.gltf" || n == "parts.bin" || (n.rfind("tex", 0) == 0 && n.ends_with(".png"))) fs::remove(e.path());
+        }
+        for (const auto& e : fs::directory_iterator(tmp)) {  // unlink first: a linked pack's files stay untouched
+            fs::remove(kit / e.path().filename(), ec);
+            fs::copy_file(e.path(), kit / e.path().filename());
+        }
+        total += cf.fitted.size();
+        ++cars;
+        std::printf("  %s: %zu (%zu not suited)%s\n", folder.c_str(), cf.fitted.size(), cf.skipped.size(), ids.c_str());
+        if (std::getenv("GH_ACC_WHY"))
+            for (const auto& [id, why] : cf.skipped) std::printf("      %s: %s\n", id.c_str(), why.c_str());
+    }
+    std::error_code ec;
+    fs::remove_all(scratch, ec);
+    std::printf("class accessories: %zu fitted on %zu vehicles (%zu in the library)\n", total, cars, n_acc);
+    return 0;
+}
+
+}  // namespace
+
 int main(int argc, char** argv) {
-    if (argc != 5) { std::fprintf(stderr, "usage: gh_remodel export|make <assets> <a> <b>\n"); return 2; }
+    if (argc >= 4 && std::string(argv[1]) == "spots") {  // gh_remodel spots <assets> <folder ...>: measured mount spots
+        gh::AssetPack pack;
+        if (!pack.open(argv[2])) { std::fprintf(stderr, "no asset pack at %s\n", argv[2]); return 1; }
+        gh::load_kind_profiles(pack);
+        nlohmann::json all = nlohmann::json::object();
+        for (int i = 3; i < argc; ++i) {
+            gh::VehicleMounts m;
+            if (!gh::load_mounts(pack, nullptr, argv[i], m, true)) continue;
+            nlohmann::json j = gh::mounts_to_json(m);
+            j["classes"] = m.classes;
+            all[argv[i]] = j;
+        }
+        std::printf("%s\n", all.dump(1).c_str());
+        return 0;
+    }
+    if (argc >= 3 && std::string(argv[1]) == "accessories") {
+        gh::AssetPack pack;
+        if (!pack.open(argv[2])) { std::fprintf(stderr, "no asset pack at %s\n", argv[2]); return 1; }
+        gh::load_kind_profiles(pack);
+        return fit_accessories(pack, argv[2], std::vector<std::string>(argv + 3, argv + argc));
+    }
+    if (argc != 5) { std::fprintf(stderr, "usage: gh_remodel export|make|car|starter <assets> <a> <b>, gh_remodel accessories <assets> [folder ...]\n"); return 2; }
     const std::string mode = argv[1];
     gh::AssetPack pack;
     if (!pack.open(argv[2])) { std::fprintf(stderr, "no asset pack at %s\n", argv[2]); return 1; }

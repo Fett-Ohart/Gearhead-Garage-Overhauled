@@ -6,6 +6,8 @@
 cbuffer Matrices : register(b0, space1) {
     column_major float4x4 view_proj;
     column_major float4x4 model;
+    float4 deform_a;  // Enhanced tyre sizes (src/stance.h): centre xyz, bead radius
+    float4 deform_b;  // outward factor, width factor, on (> 0.5), z of the inner face (widening pivot)
 };
 
 struct VsIn {
@@ -23,9 +25,19 @@ struct VsOut {
 
 VsOut VSMain(VsIn i) {
     VsOut o;
-    float4 world = mul(model, float4(i.pos, 1.0));
+    float3 p = i.pos;
+    float3 n = i.normal;
+    if (deform_b.z > 0.5) {  // as model.vert: a tyre grown from its bead and widened
+        float3 d = p - deform_a.xyz;
+        float r = length(d.xy);
+        if (r > deform_a.w && r > 1e-4) d.xy *= (deform_a.w + (r - deform_a.w) * deform_b.x) / r;
+        p = deform_a.xyz + d;
+        p.z = deform_b.w + (p.z - deform_b.w) * deform_b.y;  // wider outward from the inner face
+        n = normalize(float3(n.xy, n.z / deform_b.y));
+    }
+    float4 world = mul(model, float4(p, 1.0));
     o.world = world.xyz;
-    o.normal = mul((float3x3)model, i.normal);
+    o.normal = mul((float3x3)model, n);
     o.uv = i.uv;
     o.pos = mul(view_proj, world);
     return o;

@@ -1,4 +1,4 @@
-// Car paint colors, as the original picks them (paintcolors.cpp).
+// Car paint colours, as the original picks them (paintcolors.cpp).
 #pragma once
 
 #include <array>
@@ -11,7 +11,7 @@ namespace gh {
 
 using Rgb = std::array<float, 3>;
 
-// The paint chart, Gfx24/PaintColors: 27 colors, read pixel by pixel from the top row (byte / 256, as the original).
+// The paint chart, Gfx24/PaintColors: 27 colours, read pixel by pixel from the top row (byte / 256, as the original).
 // The extra colors (extra_paints) follow at 27 and up, so saved cars painted in them keep their color.
 std::vector<Rgb> load_paint_colors(const AssetPack& pack);
 constexpr size_t kChartColors = 27;
@@ -21,9 +21,12 @@ struct ExtraPaint {
     const char* key;   // as the story file and saves name it
     const char* name;  // as the player sees it
     Rgb rgb;
-    const char* source = "";  // "" a story reward (reward "paint"); "badge:<id>" opens with that badge (paint round 2, D3)
+    const char* source = "";  // "" a story reward (reward "paint"); "badge:<id>" opens with that badge (paint round 2, D3);
+                              // "holiday:<name>" a holiday reward, kept in Mechanic::paints like a story one
 };
 const std::vector<ExtraPaint>& extra_paints();
+// The holiday colors a holiday's visitor job (or, for "christmas", the first December Sleigh job) puts on the chart.
+std::vector<std::string> holiday_paints(const std::string& holiday);
 int extra_paint_index(const std::string& key);  // its color index (27 and up), or -1
 
 // Enhanced My Colors (color mixer, D1): the signed-in mechanic's own mixed colors sit at these indexes, after a

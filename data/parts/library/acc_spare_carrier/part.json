@@ -1,0 +1,61 @@
+{
+ "format": 1,
+ "id": "acc_spare_carrier",
+ "name": "Spare Tire Carrier",
+ "tab": "running_gear",
+ "price": [
+  30.0,
+  380.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "tail",
+ "size": [
+  14.0,
+  46.0,
+  113.0
+ ],
+ "scale": "spare",
+ "mesh": "^acc_spare_carrier",
+ "id_hint": 1239,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   3.0,
+   -17.45,
+   -28.25
+  ],
+  [
+   3.0,
+   -17.45,
+   -11.3
+  ],
+  [
+   3.0,
+   -17.45,
+   11.3
+  ],
+  [
+   3.0,
+   -17.45,
+   33.9
+  ]
+ ],
+ "classes": [
+  "offroad",
+  "suv",
+  "camper"
+ ],
+ "slot": "tail_carrier",
+ "slot_with": [
+  "Spare Tire",
+  "Spare Wheel"
+ ]
+}

@@ -1,0 +1,59 @@
+{
+ "format": 1,
+ "id": "acc_roof_spoiler",
+ "name": "Roof Spoiler",
+ "tab": "body",
+ "price": [
+  14.0,
+  160.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "roof_rear",
+ "size": [
+  14.0,
+  8.0,
+  90.0
+ ],
+ "scale": "fit",
+ "mesh": "$acc_roof_spoiler",
+ "id_hint": 1208,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -4.0,
+   -3.15,
+   -30.0
+  ],
+  [
+   -4.0,
+   -3.15,
+   -10.0
+  ],
+  [
+   -4.0,
+   -3.15,
+   10.0
+  ],
+  [
+   -4.0,
+   -3.15,
+   30.0
+  ]
+ ],
+ "classes": [
+  "hatch",
+  "suv",
+  "wagon",
+  "minivan"
+ ],
+ "conform": "top",
+ "conform_band": 3.0
+}

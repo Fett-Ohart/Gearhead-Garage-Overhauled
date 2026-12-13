@@ -5,6 +5,9 @@
 #include "partlib.h"
 #include "modeler.h"
 #include "jobgen.h"
+#include "career.h"
+#include "achievements.h"
+#include "mechanic.h"
 
 namespace {
 gh::KindProfile atv_profile() {
@@ -288,4 +291,79 @@ TEST(standard_parts_check) {
     gh::StandardKit bad;
     bad.stock.push_back({"Odd", "(unclosed", ""});
     CHECK(gh::check_standard(bad, {{"An (Unclosed Thing", false}}).missing_stock.empty());  // a bad pattern: plain match
+}
+
+// Chapter 5 "Big Rigs": every job on a semi, camper or RV, it waits for Chapter 3, its specials wait for the opening,
+// and opening it is kept in the save.
+TEST(chapter_five_big_rigs) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir()) || !p.exists("story/chapter5.json") || !p.exists("cars/peterbilt_351/car.json")) return;
+    const auto cars = gh::list_cars(p);
+    std::vector<gh::Job> story;
+    std::string err;
+    CHECK(gh::load_story(p, cars, story, err));
+    int ch5 = 0, specials = 0;
+    for (const auto& j : story) {
+        if (!gh::chapter5_job(j.id) && !gh::chapter5_special(j.id)) continue;
+        ch5 += gh::chapter5_job(j.id);
+        specials += gh::chapter5_special(j.id) && j.special;
+        const gh::CarInfo* ci = gh::find_car(cars, j.car_id);
+        CHECK(ci && gh::shipped_rig_id(ci->id));
+        if (!j.reward_vehicle.empty()) CHECK(j.reward_vehicle == "peterbilt_351");
+    }
+    CHECK(ch5 == gh::kChapter5Last - gh::kChapter5First + 1);
+    CHECK(specials == 5);
+    gh::Mechanic m;
+    m.skill = 4;
+    for (const auto& j : story) if (j.id < gh::kChapter3First && !j.special) m.set_job_done(j.id);
+    const gh::Job* next = gh::story_next(story, m, cars, true, false);
+    CHECK(next && !gh::chapter5_job(next->id));  // Chapter 3 first
+    for (const auto& j : story) if (j.id < gh::kChapter5First && !j.special) m.set_job_done(j.id);
+    next = gh::story_next(story, m, cars, true, false);
+    CHECK(next && next->id == gh::kChapter5First);
+    CHECK(!gh::story_next(story, m, cars, false, false));  // Original: no Chapter 5
+    // its special customers only come once the chapter is open
+    for (const auto& j : story) if (j.special && !gh::chapter5_special(j.id)) m.set_job_done(j.id);
+    CHECK(gh::pick_special(story, m, cars, 0.5f) == nullptr);
+    m.chapter5_opened = true;
+    const gh::Job* sp = gh::pick_special(story, m, cars, 0.5f);
+    CHECK(sp && gh::chapter5_special(sp->id));
+    auto back = gh::Mechanic::from_json(m.to_json());
+    CHECK(back && back->chapter5_opened);
+    // its badges
+    CHECK(!gh::badge_earned(m, "king_of_the_road"));
+    m.set_job_done(gh::kChapter5First);
+    gh::BadgeFacts f;
+    gh::award_badges(m, f, "x");
+    CHECK(gh::badge_earned(m, "breaker_one_nine") && !gh::badge_earned(m, "king_of_the_road"));
+    for (int id = gh::kChapter5First; id <= gh::kChapter5Last; ++id) m.set_job_done(id);
+    gh::award_badges(m, f, "x");
+    CHECK(gh::badge_earned(m, "king_of_the_road") && gh::badge_earned(m, "best_of_show"));
+}
+
+// Road Trip jobs: camper and RV customers often want it back by a time, in their own road trip words.
+TEST(camper_road_trip_deadlines) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir()) || !p.exists("cars/airstream_bambi/car.json")) return;
+    gh::CommentBook book;
+    CHECK(gh::load_comments(p, book));
+    const auto decals = gh::load_decals(p);
+    uint32_t seed = 5;
+    auto rnd = [&] { seed = seed * 1664525u + 1013904223u; return float(seed >> 8) / float(1 << 24); };
+    int trips = 0, jobs = 0;
+    for (const char* folder : {"airstream_bambi", "winnebago_minnie_winnie"}) {
+        gh::CarDef def;
+        std::string err;
+        CHECK(gh::load_cardef(p, folder, def, err));
+        for (int n = 0; n < 40; ++n) {
+            auto j = gh::make_random_job(book, def, rnd, {4, true, true, true});
+            if (!j) continue;
+            gh::add_extras(*j, def, decals, 4, rnd);
+            ++jobs;
+            for (const auto& e : j->extras) trips += e.kind == gh::Job::Extra::deadline;
+            const std::string r = j->request();
+            if (r.find("road trip") != std::string::npos || r.find("campground") != std::string::npos) CHECK(r.find("minutes") != std::string::npos);
+        }
+    }
+    CHECK(jobs > 0 && trips * 5 >= jobs);  // about one job in three or more
 }
