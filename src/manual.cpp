@@ -576,7 +576,7 @@ void Manual::draw(Draw2D& d, const Fonts& f, uint64_t now) const {
         }
         d.draw("gfx/Gfx24/catalog.png", 0, 0);
         d.draw_part("gfx/Gfx24/catalogup.png", {30, 428, 580, 24}, 30, 428);  // TURN PAGE arrows
-        d.draw("manual/title.png", 490, 0);   // "Shop Manual" over "Catalog"
+        d.draw("manual/title.png", 466, 0);   // "Shop Manual" over "Catalog"
         d.draw(pressed_ == "close" ? "manual/closedn.png" : "manual/closeup.png", kClose.x, kClose.y);
         d.draw("manual/line.png", 5, 48);     // the screen line
         int li = 0, ri = 0;

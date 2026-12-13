@@ -74,6 +74,47 @@ def save(img, pack, name, base_size):
         img.resize((base_size[0] * k, base_size[1] * k), Image.LANCZOS).save(os.path.join(pack, d, name))
 
 
+TITLE = (466, 0, 640, 40)   # the header's title end (wide enough for the UI styles' lettering)
+LINE = (5, 48, 245, 70)     # the screen line under the header
+CLOSE = (332, 48, 499, 81)  # the Catalog's Go Back To WorkShop plate
+
+
+def skins(pack, std):
+    """The same pictures for each UI style (tools/skins) whose Catalog art is in the pack: the style's header with
+    SHOP MANUAL, its plate relabelled and the line on its own background. Written at 4x into skins/<id>/manual/."""
+    sys.path.insert(0, os.path.join(ROOT, 'tools', 'skins'))
+    try:
+        import styles
+    except ImportError as e:
+        return 'no UI styles (%s)' % e
+    from PIL import ImageDraw
+    made = []
+    for st in styles.ALL:
+        base = os.path.join(pack, 'skins', st.id, 'gfx/Gfx24')
+        if not os.path.exists(os.path.join(base, 'catalog.png')):
+            continue
+        out = os.path.join(pack, 'skins', st.id, 'manual')
+        os.makedirs(out, exist_ok=True)
+        bg = Image.open(os.path.join(base, 'catalog.png')).convert('RGBA').resize((640 * 4, 480 * 4), Image.LANCZOS)
+        head = bg.copy()
+        st.header(head, 'SHOP MANUAL')
+        head.crop([v * 4 for v in TITLE]).save(os.path.join(out, 'title.png'))
+        x0, y0, x1, y1 = [v * 4 for v in LINE]
+        line = bg.crop((x0, y0, x1, y1))
+        strip = bg.crop((260 * 4, y0, 260 * 4 + 40, y1))
+        for x in range(0, line.width, 40):
+            line.paste(strip, (x, 0))
+        t = std.render('Pick a page to read it.', 4, (200, 200, 200))
+        line.alpha_composite(t, (0, (line.height - t.height) // 2))
+        line.save(os.path.join(out, 'line.png'))
+        for name, pressed in (('closeup.png', False), ('closedn.png', True)):
+            plate = bg.crop([v * 4 for v in CLOSE])
+            st.plate(plate, ImageDraw.Draw(plate), (0, 0, plate.width - 1, plate.height - 1), 'Close The Manual', pressed)
+            plate.save(os.path.join(out, name))
+        made.append(st.id)
+    return 'styles: ' + (', '.join(made) or 'none in the pack')
+
+
 def main():
     pack = sys.argv[1]
     std = Font(pack, 'standard.png', 8)
@@ -96,8 +137,8 @@ def main():
         out.alpha_composite(t, (out.width - t.width - 8 if right else 0, (out.height - t.height) // 2))
         return out.convert('RGB')
 
-    save(patch((490, 0, 640, 40), 440, 'Shop Manual', 2 * 4, (150, 150, 150), right=True), pack, 'title.png', (150, 40))
-    save(patch((5, 48, 245, 70), 260, 'Pick a page to read it.', 4, (200, 200, 200)), pack, 'line.png', (240, 22))
+    save(patch(TITLE, 440, 'Shop Manual', 2 * 4, (150, 150, 150), right=True), pack, 'title.png', (TITLE[2] - TITLE[0], 40))
+    save(patch(LINE, 260, 'Pick a page to read it.', 4, (200, 200, 200)), pack, 'line.png', (240, 22))
     # Close plate: the Catalog's plate (332,48 .. 499,81), the words painted over with its own plate colour.
     for state, src in (('closeup.png', 'catalogup.png'), ('closedn.png', 'catalogdn.png')):
         hd = os.path.join(pack, 'hd/gfx/Gfx24', src)
@@ -125,7 +166,7 @@ def main():
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copy(os.path.join(r, f), dst)
             n += 1
-    print(f'manual: 4 pictures made, {n} files copied')
+    print(f'manual: 4 pictures made, {n} files copied, ' + skins(pack, std))
 
 
 if __name__ == '__main__':
