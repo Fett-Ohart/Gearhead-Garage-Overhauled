@@ -53,14 +53,15 @@ std::string money(float f) {
     return out;
 }
 
-const std::vector<std::string> kKeys = {"mood", "age", "sex", "role", "not_role", "kind", "vehicle", "season", "month", "holiday",
+const std::vector<std::string> kKeys = {"mood", "age", "sex", "role", "not_role", "kind", "vehicle", "era", "class", "model", "twist",
+                                        "season", "month", "holiday",
                                         "time", "weather", "result", "event", "then", "back", "notice", "was", "region"};
 const std::vector<std::string> kCats = {
     "greet", "back", "story", "close", "follow", "refer", "refer_bad", "thank", "notice", "extra_decal", "extra_paint",
     "extra_upgrade", "extra_remove", "extra_rusty", "extra_wheels", "extra_perf", "extra_deadline", "rush", "smug_paint",
     "angry_deadline", "haggle_ask", "haggle_yes", "haggle_firm", "haggle_walk", "call", "call_pay", "mystery", "mystery_hint1",
     "mystery_hint2", "bad_short", "bad_check", "payback", "find_ask", "find_done", "find_expired", "holiday", "legend",
-    "legend_thank", "grownup", "tip", "extra_hp", "extra_handling"};
+    "legend_thank", "grownup", "tip", "extra_hp", "extra_handling", "twist"};
 const std::vector<std::string> kJobSlots = {"lastcar", "mycar", "referrer", "part", "minutes", "fee", "offer", "price", "pay", "decal",
                                             "color", "wish", "upgrade", "rims", "tyres", "hp", "handling", "where"};
 
@@ -272,6 +273,11 @@ bool load_library(const AssetPack& pack, const CommentBook& book, Library& lib, 
     bool any = false;
     for (const auto& f : pack.list("talk")) {
         if (f.size() < 4 || f.substr(f.size() - 4) != ".txt" || f == "cast.txt") continue;
+        if (f == "vehicles.txt") {
+            if (auto bytes = pack.read_bytes("talk/" + f))
+                if (!parse_vehicles(std::string(bytes->begin(), bytes->end()), lib, error)) return false;
+            continue;
+        }
         auto bytes = pack.read_bytes("talk/" + f);
         if (!bytes) continue;
         if (!parse_library(std::string(bytes->begin(), bytes->end()), "talk/" + f, lib, error)) return false;
@@ -557,6 +563,10 @@ bool fits(const Line& l, const Ctx& c) {
             for (const auto& r : vals) if (c.person->has_role(r)) return false;
         if (key == "kind" && !(c.person && in(c.person->kind))) return false;
         if (key == "vehicle" && !in(c.vehicle)) return false;
+        if (key == "era" && !in(c.era)) return false;
+        if (key == "class" && !in(c.cls)) return false;
+        if (key == "model" && !in(c.model)) return false;
+        if (key == "twist" && !in(c.twist)) return false;
         if (key == "season" && !in(c.when.season())) return false;
         if (key == "month" && !in(std::to_string(c.when.month))) return false;
         if (key == "holiday" && !in(c.when.holiday())) return false;
@@ -683,6 +693,112 @@ std::string vehicle_group(const std::string& kind_id) {
     return "car";
 }
 
+
+// ---- Vehicles and their owners (customers that fit the vehicle) ----
+
+std::string era_of(int year) {
+    if (year <= 0) return "older";
+    if (year < 1945) return "antique";
+    if (year <= 1975) return "classic";
+    if (year <= 1990) return "older";
+    return "modern";
+}
+
+const std::vector<std::string>& vehicle_classes() {
+    static const std::vector<std::string> v = {"family", "work", "muscle", "luxury", "cab", "hotrod", "race", "holiday", "cruiser",
+                                               "tourer", "sport", "dirt", "scooter", "standard", "police", "offroad", "camper", "rig"};
+    return v;
+}
+
+bool parse_vehicles(const std::string& text, Library& lib, std::string& error) {
+    int n = 0;
+    for (const auto& raw : split(text, '\n')) {
+        ++n;
+        std::string s = trim(raw);
+        if (s.empty() || s[0] == ';') continue;
+        auto cols = split(s, '|');
+        for (auto& c : cols) c = trim(c);
+        if (cols.size() < 3 || cols[0].empty()) { error = "talk/vehicles.txt:" + std::to_string(n) + ": folder | year | class"; return false; }
+        VehicleTag v;
+        v.year = std::atoi(cols[1].c_str());
+        v.era = era_of(v.year);
+        v.cls = cols[2];
+        if (!contains(vehicle_classes(), v.cls)) { error = "talk/vehicles.txt:" + std::to_string(n) + ": unknown class '" + v.cls + "'"; return false; }
+        if (cols.size() > 3) for (const auto& r : split(cols[3], ' ')) if (!r.empty()) v.owners.push_back(r);
+        lib.vehicles[lower(cols[0])] = v;
+    }
+    return true;
+}
+
+VehicleTag vehicle_tag(const Library& lib, const CarInfo* car, const std::string& kind_id) {
+    VehicleTag v;
+    const std::string g = vehicle_group(kind_id);
+    v.cls = g == "bike" ? "standard" : g == "offroad" ? "offroad" : g == "camper" ? "camper" : g == "rig" ? "rig" : "family";
+    if (!car) return v;
+    if (auto it = lib.vehicles.find(lower(car->folder)); it != lib.vehicles.end()) v = it->second;
+    else {
+        int year = car->year;
+        if (year <= 0) {  // "1967 Ford Mustang", "2005 Honda Ruckus"
+            for (const auto& w : split(car->name, ' '))
+                if (w.size() == 4 && std::all_of(w.begin(), w.end(), [](char ch) { return std::isdigit(static_cast<unsigned char>(ch)); })) {
+                    const int y = std::atoi(w.c_str());
+                    if (y >= 1890 && y <= 2030) { year = y; break; }
+                }
+        }
+        v.year = year;
+        v.era = era_of(year);
+    }
+    if (car->year > 0) { v.year = car->year; v.era = era_of(car->year); }  // the Car Editor's Year wins
+    if (!car->cls.empty() && contains(vehicle_classes(), car->cls)) v.cls = car->cls;
+    return v;
+}
+
+namespace {
+struct Affinity { const char* cls; float teen, young, adult, senior; std::vector<std::string> roles; float boost; };
+const std::vector<Affinity>& affinities() {
+    static const std::vector<Affinity> a = {
+        {"family", 0.5f, 1.0f, 2.0f, 1.0f, {"soccer_mom", "parent", "teacher", "office", "nurse", "librarian", "pastor"}, 2.0f},
+        {"work", 0.3f, 1.0f, 1.5f, 1.0f, {"farmer", "rancher", "contractor", "worker", "trucker", "cowboy", "mailman", "fisher", "hunter"}, 3.0f},
+        {"muscle", 0.4f, 1.5f, 1.3f, 1.0f, {"greaser", "jock", "racer", "rocker"}, 2.0f},
+        {"luxury", 0.2f, 0.6f, 1.2f, 2.0f, {"rich", "boss", "businessman", "lawyer", "doctor", "mayor", "dentist", "realtor"}, 2.5f},
+        {"cab", 0.2f, 1.0f, 1.5f, 1.0f, {"worker", "office"}, 1.5f},
+        {"hotrod", 0.6f, 1.5f, 1.0f, 0.8f, {"greaser", "rocker", "daredevil", "racer", "hippie"}, 2.0f},
+        {"race", 0.15f, 1.5f, 1.0f, 0.5f, {"racer", "daredevil"}, 5.0f},
+        {"holiday", 1.0f, 1.0f, 1.0f, 1.0f, {}, 1.0f},
+        {"cruiser", 0.3f, 1.0f, 1.5f, 1.0f, {"biker"}, 3.0f},
+        {"tourer", 0.1f, 0.5f, 1.5f, 2.0f, {"biker", "colonel"}, 2.0f},
+        {"sport", 0.6f, 2.0f, 1.0f, 0.3f, {"racer", "sport_rider", "jock"}, 3.0f},
+        {"dirt", 1.5f, 1.5f, 1.0f, 0.4f, {"daredevil", "skater", "outdoors", "ranger"}, 2.0f},
+        {"scooter", 1.5f, 1.5f, 0.8f, 1.0f, {"college_kid", "student", "scooter", "waitress", "pizza_guy", "hippie", "courier"}, 2.0f},
+        {"standard", 1.0f, 1.0f, 1.0f, 1.0f, {"biker"}, 1.5f},
+        {"police", 0.1f, 1.0f, 1.0f, 0.5f, {"cop", "sheriff", "deputy"}, 6.0f},
+        {"offroad", 1.2f, 1.2f, 1.0f, 0.5f, {"outdoors", "ranger", "farmer", "hunter"}, 2.0f},
+        {"camper", 0.1f, 0.7f, 1.5f, 2.0f, {}, 1.0f},
+        {"rig", 0.05f, 1.0f, 1.5f, 1.0f, {"trucker"}, 5.0f},
+    };
+    return a;
+}
+}  // namespace
+
+float age_fit(const VehicleTag& v, Age a) {
+    const int i = a == Age::teen ? 0 : a == Age::young ? 1 : a == Age::adult ? 2 : 3;
+    static const float era_w[4][4] = {{0.15f, 0.5f, 1.0f, 3.0f}, {0.4f, 0.8f, 1.0f, 1.5f}, {0.8f, 1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f, 0.8f}};
+    const int e = v.era == "antique" ? 0 : v.era == "classic" ? 1 : v.era == "modern" ? 3 : 2;
+    float f = era_w[e][i];
+    for (const auto& x : affinities())
+        if (v.cls == x.cls) { const float w[4] = {x.teen, x.young, x.adult, x.senior}; f *= w[i]; }
+    return f;
+}
+
+float owner_fit(const VehicleTag& v, const Person& p, Age a) {
+    float f = age_fit(v, a);
+    for (const auto& x : affinities())
+        if (v.cls == x.cls) for (const auto& r : x.roles) if (p.has_role(r)) { f *= x.boost; break; }
+    if (v.era == "antique" && p.has_role("collector")) f *= 3.0f;
+    for (const auto& r : v.owners) if (p.has_role(r)) { f *= 3.0f; break; }
+    return f;
+}
+
 // ---- Jobs ----
 
 namespace {
@@ -702,6 +818,10 @@ Ctx ctx_for(const Library& lib, const Job& j, const DressInput& in) {
         if (auto a = age_from(t.value("age", std::string("adult")))) c.age = *a;
         c.mood = t.value("mood", std::string("neutral"));
         c.car = t.value("car", std::string());
+        c.era = t.value("era", std::string());
+        c.cls = t.value("class", std::string());
+        c.model = t.value("model", std::string());
+        c.twist = t.value("twist", std::string());
         c.back = t.value("back", false);
         if (t.contains("slots") && t["slots"].is_object())
             for (auto it = t["slots"].begin(); it != t["slots"].end(); ++it)
@@ -761,7 +881,8 @@ std::string fit_group(const Library& lib, const std::string& vehicle) {
     return "car";
 }
 
-const Person* pick_person(const Library& lib, State& st, const std::string& vehicle_in, const Rng& rnd) {
+const Person* pick_person(const Library& lib, State& st, const std::string& vehicle_in, const Rng& rnd,
+                          const VehicleTag* tag = nullptr) {
     const std::string vehicle = fit_group(lib, vehicle_in);
     std::vector<const Person*> ok, oneoffs;
     std::vector<std::string> lately;  // the last few customers: not again so soon
@@ -800,11 +921,19 @@ const Person* pick_person(const Library& lib, State& st, const std::string& vehi
     if (ok.empty()) return nullptr;
     // With hundreds of people (faces thread), a shop still grows its regulars: each role's own regular comes more
     // often than its other versions, and anyone met before is likelier to come back.
+    // The vehicle leans who brings it (an antique: mostly seniors and collectors), and now and then someone who
+    // doesn't fit at all turns up with it on purpose: they get a twist story (inherited it, won it in a raffle...).
+    if (tag && rnd() < 0.12f) {
+        std::vector<const Person*> odd;
+        for (const auto* p : ok) if (age_fit(*tag, p->age) <= 0.3f) odd.push_back(p);
+        if (!odd.empty()) return odd[pick(odd.size(), rnd)];
+    }
     std::vector<float> weight(ok.size());
     float total = 0;
     for (size_t i = 0; i < ok.size(); ++i) {
         const auto met = st.people.find(ok[i]->id);
         weight[i] = (ok[i]->kind == "variant" ? 1.0f : 3.0f) * (met != st.people.end() && met->second.jobs > 0 ? 5.0f : 1.0f);
+        if (tag) weight[i] *= std::max(0.05f, owner_fit(*tag, *ok[i], ok[i]->age));
         total += weight[i];
     }
     float r = std::min(rnd(), 0.99999f) * total;
@@ -921,7 +1050,8 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
         const Person* q = lib.person(lower(f));
         if (q && !q->pre.empty() && q->fits_vehicle(fit_group(lib, vehicle))) { who = q; legacy_plain = true; }
     }
-    if (!who) who = pick_person(lib, st, vehicle, rnd);
+    const VehicleTag vtag = vehicle_tag(lib, in.car, in.kind_id);
+    if (!who) who = pick_person(lib, st, vehicle, rnd, &vtag);
     if (!who) return false;
 
     Ctx c;
@@ -933,6 +1063,9 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
     c.vehicle = vehicle;
     c.noun = in.noun;
     c.car = car;
+    c.era = vtag.era;
+    c.cls = vtag.cls;
+    c.model = in.car ? lower(in.car->folder) : std::string();
     c.when = in.when;
     if (c.back && !log->second.last_car.empty()) c.slots["lastcar"] = log->second.last_car;
     if (!in.lot.empty()) c.slots["mycar"] = in.lot[pick(in.lot.size(), rnd)];
@@ -947,6 +1080,27 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
     t["car"] = car;
     t["back"] = c.back;
     t["vehicle"] = vehicle;
+    t["era"] = c.era;
+    t["class"] = c.cls;
+    if (!c.model.empty()) t["model"] = c.model;
+    // An owner who doesn't fit the vehicle (a teen with a Model T) says why: a twist story with its own lines.
+    if (follow.empty() && referrer.empty() && !legacy_plain && vtag.cls != "holiday" && age_fit(vtag, c.age) <= 0.3f) {
+        static const std::vector<std::pair<const char*, std::vector<Age>>> kinds = {
+            {"inherited", {Age::teen, Age::young, Age::adult, Age::senior}}, {"raffle", {Age::teen, Age::young, Age::adult, Age::senior}},
+            {"barn", {Age::young, Age::adult, Age::senior}}, {"saved", {Age::teen, Age::young}}, {"borrowed", {Age::teen, Age::young}},
+            {"restoring", {Age::teen, Age::young}}, {"late", {Age::adult, Age::senior}}, {"gift", {Age::senior}}};
+        std::vector<std::string> can;
+        for (const auto& [k, ages] : kinds) {
+            if (std::find(ages.begin(), ages.end(), c.age) == ages.end()) continue;
+            Ctx probe = c;
+            probe.twist = k;
+            for (const char* m : {"neutral", "happy", "excited", "sad", "worried", "embarrassed", "smug"}) {
+                probe.mood = m;
+                if (pick_line(lib, st, "twist", probe, rnd)) { can.push_back(k); break; }
+            }
+        }
+        if (!can.empty()) { c.twist = can[pick(can.size(), rnd)]; t["twist"] = c.twist; }
+    }
 
     std::string damage;
     for (const auto& ph : job.phases) if (ph.type == 1) { damage = ph.text; break; }
@@ -1030,7 +1184,14 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
         }
         std::string story_then;
         std::string story;
-        if (follow.empty() && !mystery) story = say(lib, st, "story", c, rnd, &story_then);
+        if (follow.empty() && !c.twist.empty()) {  // the twist story stands in for the mood story
+            Ctx tc = c;
+            std::string tw = say(lib, st, "twist", tc, rnd, &story_then);
+            for (const char* m : {"neutral", "happy", "excited", "sad", "worried"})
+                if (tw.empty()) { tc.mood = m; tw = say(lib, st, "twist", tc, rnd, &story_then); }
+            story = tw;
+        }
+        if (story.empty() && follow.empty() && !mystery) story = say(lib, st, "story", c, rnd, &story_then);
         if (!story.empty()) said.push_back(story);
         if (then.empty()) then = story_then;
         if (mystery) {
@@ -1586,14 +1747,28 @@ std::vector<std::string> check_library(const Library& lib) {
             if (last != '.' && last != '!' && last != '?' && last != '"' && last != ')') bad.push_back(at + "doesn't end a sentence");
             if (l.text.find("  ") != std::string::npos) bad.push_back(at + "double space");
             if (l.text.find('\'') != std::string::npos && false) bad.push_back(at + "apostrophe");
-            if (!l.then.empty() && cat != "story" && cat != "follow") bad.push_back(at + "then= only works on @story and @follow lines");
+            if (!l.then.empty() && cat != "story" && cat != "follow" && cat != "twist") bad.push_back(at + "then= only works on @story, @twist and @follow lines");
+            // H: lines that only make sense for a vehicle of some age say which eras they're for.
+            {
+                auto ef = l.filter.find("era");
+                const bool old_ok = ef == l.filter.end() || contains(ef->second, "antique") || contains(ef->second, "classic");
+                const bool new_ok = ef == l.filter.end() || contains(ef->second, "modern") || contains(ef->second, "older");
+                for (const char* ph : {"bought it new", "bought it brand new", "drove it off the lot", "off the showroom", "still under warranty", "the warranty"})
+                    if (old_ok && has_word(l.text, ph)) bad.push_back(at + "'" + ph + "' can't be said about an old vehicle (add era=older,modern)");
+                for (const char* ph : {"great-grandpa", "great-grandma", "antique", "older than me", "older than my"})
+                    if (new_ok && has_word(l.text, ph)) bad.push_back(at + "'" + ph + "' can't be said about a new vehicle (add era=antique,classic)");
+            }
+            for (const auto& [k, vals] : l.filter) {
+                if (k == "class") for (const auto& v : vals) if (!contains(vehicle_classes(), v)) bad.push_back(at + "unknown class '" + v + "'");
+                if (k == "era") for (const auto& v : vals) if (v != "antique" && v != "classic" && v != "older" && v != "modern") bad.push_back(at + "unknown era '" + v + "'");
+            }
         }
     }
     // Every follow-up a story line starts has lines to say.
     std::set<std::string> events;
     for (const auto& l : lib.lines("follow"))
         if (auto it = l.filter.find("event"); it != l.filter.end()) for (const auto& e : it->second) events.insert(e);
-    for (const auto& cat : {"story", "follow"})
+    for (const auto& cat : {"story", "follow", "twist"})
         for (const auto& l : lib.lines(cat)) {
             if (l.then.empty()) continue;
             const std::string ev = l.then.substr(l.then.find(':') == std::string::npos ? 0 : l.then.find(':') + 1);
