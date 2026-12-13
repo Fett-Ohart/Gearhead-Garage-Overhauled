@@ -1,0 +1,560 @@
+{
+  "jobs": [
+    {
+      "id": 230,
+      "car": "honda_rancher_420",
+      "face": "cowboy",
+      "difficulty": "Easy",
+      "fee": 750,
+      "tabs": [
+        "engine"
+      ],
+      "request": "My Rancher sat in the machine shed all winter. Now it won't fire, and I've got two miles of fence to check before the calves come.",
+      "hints": [
+        "In ENGINE mode, REPAIR the Carburetor and swap the Spark Plugs and the Battery.",
+        "The Seat comes off before the Battery, same as on a bike."
+      ],
+      "thanks": "Runs like the day I bought it. I'll tell the neighbours. Every farm out here has a quad.",
+      "start": [
+        {
+          "part": "Spark Plugs",
+          "cond": 0
+        },
+        {
+          "part": "Battery",
+          "cond": 0
+        },
+        {
+          "part": "Carburetor",
+          "cond": 1
+        }
+      ]
+    },
+    {
+      "id": 231,
+      "car": "john_deere_gator_6x4",
+      "face": "cowboy",
+      "difficulty": "Medium",
+      "fee": 1100,
+      "tabs": [
+        "body",
+        "rgear"
+      ],
+      "request": "Hauled one bale too many. Both middle tyres on the Gator blew out, the chain's jumping and the bed's caved in.",
+      "hints": [
+        "The middle Tyres are gone. Buy new ones in the RUNNING GEAR pages, and REPAIR the Chain.",
+        "REPAIR the Cargo Bed in BODY mode. The Tailgate comes off first."
+      ],
+      "thanks": "Back to hauling. My wife says I can't overload it again. We'll see.",
+      "start": [
+        {
+          "part": "Left Middle Tyre",
+          "cond": -1
+        },
+        {
+          "part": "Right Middle Tyre",
+          "cond": -1
+        },
+        {
+          "part": "Chain",
+          "cond": 0
+        },
+        {
+          "part": "Cargo Bed",
+          "cond": 0
+        }
+      ]
+    },
+    {
+      "id": 232,
+      "car": "yamaha_grizzly_660",
+      "face": "jack",
+      "difficulty": "Medium",
+      "fee": 2600,
+      "request": "Opening day is next week and the deer camp's at the end of a swamp road. I want a Winch, a Gun Boot and Mud Tyres on all four corners.",
+      "hints": [
+        "The Winch and the Gun Boot are in the BODY pages of the catalog, the Mud Tyres in RUNNING GEAR.",
+        "The Gun Boot goes on the Rear Rack. The Winch goes on the Front Bumper."
+      ],
+      "thanks": "That winch pulled my brother-in-law's truck out of the creek. Twice. Here's something for the shop.",
+      "fit": [
+        "Winch",
+        "Gun Boot",
+        "Left Front Mud Tyre",
+        "Right Front Mud Tyre",
+        "Left Rear Mud Tyre",
+        "Right Rear Mud Tyre"
+      ],
+      "reward": {
+        "bonus": 600,
+        "unlock": "decal:reward_mud_season",
+        "note": "The hunting club left you a pack of Mud Season stickers. \"For the wall,\" they said."
+      }
+    },
+    {
+      "id": 233,
+      "car": "backyard_fun_kart",
+      "face": "teen",
+      "difficulty": "Easy",
+      "fee": 500,
+      "budget": 250,
+      "tabs": [
+        "engine",
+        "rgear"
+      ],
+      "request": "Found Grandpa's old go-kart in the barn. The pull rope's gone, the chain fell off and the plug is black. I've only got $250.",
+      "hints": [
+        "The Recoil Starter is missing. Buy one in the ENGINE pages; it goes on the Engine Shroud.",
+        "REPAIR the Chain and the Spark Plug. REPAIR is cheaper than new."
+      ],
+      "thanks": "I did six laps of the yard before Mom made me stop. Grandpa cried a little.",
+      "start": [
+        {
+          "part": "Recoil Starter",
+          "cond": -1
+        },
+        {
+          "part": "Chain",
+          "cond": 0
+        },
+        {
+          "part": "Spark Plug",
+          "cond": 0
+        }
+      ]
+    },
+    {
+      "id": 234,
+      "car": "rupp_roadster_2",
+      "face": "pat",
+      "difficulty": "Medium",
+      "worn": "weathered",
+      "fee": 900,
+      "tabs": [
+        "engine",
+        "body"
+      ],
+      "request": "This Rupp was my dad's in 1971. I want my boy to ride it. Get the carb going, fix the fenders and put a Padded Seat and a Sissy Bar on it, like the catalogue picture.",
+      "hints": [
+        "REPAIR the Carburetor in ENGINE mode and the Front Fender and Rear Fender in BODY mode.",
+        "The Padded Seat takes the place of the Seat. The Sissy Bar goes on the seat."
+      ],
+      "thanks": "He's grinning ear to ear. So am I. Dad would have loved this.",
+      "start": [
+        {
+          "part": "Carburetor",
+          "cond": 0
+        },
+        {
+          "part": "Front Fender",
+          "cond": 0
+        },
+        {
+          "part": "Rear Fender",
+          "cond": 0
+        }
+      ],
+      "fit": [
+        "Padded Seat",
+        "Sissy Bar"
+      ]
+    },
+    {
+      "id": 235,
+      "car": "sprint_kart_100",
+      "face": "biff",
+      "difficulty": "Hard",
+      "fee": 1500,
+      "request": "My kid's racing the regional kart final Saturday and the forecast says rain. Rain Tyres all round, a Data Display and a Chain Guard. And a Kart Number Plate on the nose.",
+      "hints": [
+        "The Rain Tyres, the Data Display and the Chain Guard are in the catalog. The Data Display goes on the Steering Wheel.",
+        "The Kart Number Plate is on the Off-road page of the Decals tab. Put it on the Nose Cone."
+      ],
+      "thanks": "Second place in the wet! The kid wants to be a mechanic now. Like you.",
+      "fit": [
+        "Left Front Rain Tyre",
+        "Right Front Rain Tyre",
+        "Left Rear Rain Tyre",
+        "Right Rear Rain Tyre",
+        "Data Display",
+        "Chain Guard"
+      ],
+      "extras": [
+        {
+          "decal": "Kart Number Plate",
+          "part": "Nose Cone",
+          "pay": 40
+        }
+      ],
+      "reward": {
+        "bonus": 800,
+        "unlock": "decal:reward_kart_kid",
+        "note": "The kart club left you a pack of Kart Kid stickers."
+      }
+    },
+    {
+      "id": 236,
+      "car": "meyers_manx",
+      "face": "leia",
+      "difficulty": "Medium",
+      "fee": 1300,
+      "tabs": [
+        "engine"
+      ],
+      "request": "Beach week starts Friday. My Manx coughs, the fan belt squeals and it dies at every stop sign. I'm not missing the bonfire.",
+      "hints": [
+        "REPAIR the Fan Belt, the Carburetor and the Distributor in ENGINE mode, and swap the Spark Plugs.",
+        "The Air Cleaner comes off before the Carburetor. The Generator sits on the Fan Shroud."
+      ],
+      "thanks": "Purring like a kitten. A loud kitten. See you at the dunes!",
+      "start": [
+        {
+          "part": "Fan Belt",
+          "cond": 0
+        },
+        {
+          "part": "Carburetor",
+          "cond": 0
+        },
+        {
+          "part": "Spark Plugs",
+          "cond": 0
+        },
+        {
+          "part": "Distributor",
+          "cond": 1
+        }
+      ]
+    },
+    {
+      "id": 237,
+      "car": "vw_baja_bug",
+      "face": "sailor",
+      "difficulty": "Hard",
+      "fee": 1900,
+      "request": "Taking the Baja Bug out to the big dunes. It needs a Full Roll Cage, Paddle Tyres on the back and a Light Bar for the night runs.",
+      "hints": [
+        "The Full Roll Cage and the Light Bar are in the BODY pages, the Paddle Tyres in RUNNING GEAR.",
+        "The Paddle Tyres take the place of the rear Tyres."
+      ],
+      "thanks": "Flew off the top of Big Bertha and landed it. The cage didn't even get a scratch.",
+      "fit": [
+        "Full Roll Cage",
+        "Left Rear Paddle Tyre",
+        "Right Rear Paddle Tyre",
+        "Light Bar"
+      ]
+    },
+    {
+      "id": 238,
+      "car": "empi_imp",
+      "face": "julie",
+      "difficulty": "Medium",
+      "fee": 1600,
+      "tabs": [
+        "body"
+      ],
+      "request": "My Imp lost a fight with a sand dune. The tub's cracked, the windshield's starred and one headlight is hanging by a wire. The beach parade is Sunday.",
+      "hints": [
+        "REPAIR the Body Tub, the Windshield and the Headlights in BODY mode.",
+        "The Rear Deck Lid is scratched too. REPAIR it to GREEN."
+      ],
+      "thanks": "Best in show at the beach parade! Here, the judges gave me two cans of this and I only need one.",
+      "start": [
+        {
+          "part": "Body Tub",
+          "cond": 0
+        },
+        {
+          "part": "Windshield",
+          "cond": 0
+        },
+        {
+          "part": "Headlights",
+          "cond": 1
+        },
+        {
+          "part": "Rear Deck Lid",
+          "cond": 1
+        }
+      ],
+      "reward": {
+        "bonus": 900,
+        "paint": "dune_sand",
+        "unlock": "decal:reward_beach_ready",
+        "note": "Julie left you a can of Dune Sand and a pack of Beach Ready stickers."
+      }
+    },
+    {
+      "id": 239,
+      "car": "kawasaki_mule_3010",
+      "face": "cowboy",
+      "difficulty": "Medium",
+      "fee": 1500,
+      "tabs": [
+        "engine"
+      ],
+      "request": "The Mule went into the creek up to the seat. Now it won't crank, the air box is full of water and the radiator's packed with mud.",
+      "hints": [
+        "REPAIR the Air Cleaner, the Starter Motor and the Radiator in ENGINE mode.",
+        "Swap the Spark Plugs and the Battery. The Coolant Hoses come off before the Radiator."
+      ],
+      "thanks": "Dry as a bone and running. I'll stay out of the creek. Probably.",
+      "start": [
+        {
+          "part": "Air Cleaner",
+          "cond": 0
+        },
+        {
+          "part": "Starter Motor",
+          "cond": 0
+        },
+        {
+          "part": "Radiator",
+          "cond": 1
+        },
+        {
+          "part": "Spark Plugs",
+          "cond": 0
+        },
+        {
+          "part": "Battery",
+          "cond": 0
+        }
+      ]
+    },
+    {
+      "id": 240,
+      "car": "polaris_rzr_800",
+      "face": "meat",
+      "difficulty": "Hard",
+      "fee": 2900,
+      "request": "The county Mud Bog is Saturday. My RZR needs a Roof, a Windshield and a Light Bar, Mud Tyres on all four corners and a Winch for when I get stuck.",
+      "hints": [
+        "The Roof, the Windshield, the Light Bar and the Winch are in the BODY pages. The Roof and the Light Bar go on the Roll Cage.",
+        "The Mud Tyres are in RUNNING GEAR. The Winch goes on the Front Bumper."
+      ],
+      "thanks": "Deepest run of the day, and I winched out three other guys. They're all coming to you now.",
+      "fit": [
+        "Roof",
+        "Windshield",
+        "Light Bar",
+        "Winch",
+        "Left Front Mud Tyre",
+        "Right Front Mud Tyre",
+        "Left Rear Mud Tyre",
+        "Right Rear Mud Tyre"
+      ],
+      "reward": {
+        "bonus": 1200,
+        "unlock": "decal:reward_winch_hero",
+        "note": "The Mud Bog crew left you a pack of Winch Hero stickers."
+      }
+    },
+    {
+      "id": 241,
+      "car": "yamaha_banshee_350",
+      "face": "fonz",
+      "difficulty": "Expert",
+      "worn": "rusty",
+      "fee": 5500,
+      "request": "The Mud Season Bash closes out the spring, and every shop in town brings a machine. Ours is a Banshee that's been in a swamp since '92: a bare frame. Build it from nothing. The whole quad, green.",
+      "hints": [
+        "The engine, the swingarm, the tank, the seat and the steering are all gone, and everything that sat on them too.",
+        "Start with the Crankcase, the Steering Stem and the Swingarm, then build outwards. The whole quad has to be GREEN."
+      ],
+      "thanks": "Ayyy! First across the line at the Bash, and the crowd went nuts. The whole county knows this shop now.",
+      "start": [
+        {
+          "part": "Crankcase",
+          "cond": -1
+        },
+        {
+          "part": "Swingarm",
+          "cond": -1
+        },
+        {
+          "part": "Steering Stem",
+          "cond": -1
+        },
+        {
+          "part": "Fuel Tank",
+          "cond": -1
+        },
+        {
+          "part": "Seat",
+          "cond": -1
+        },
+        {
+          "part": "Tank Cover",
+          "cond": -1
+        }
+      ],
+      "reward": {
+        "title": "Mud Season Champion",
+        "bonus": 5000,
+        "paint": "marsh_green",
+        "unlock": "finish:camo",
+        "vehicle": "long_travel_sand_rail",
+        "note": "The Bash committee gave you a can of Marsh Green, the Camo finish for Body Paint, and the sand rail from the raffle."
+      }
+    },
+    {
+      "id": 250,
+      "special": true,
+      "car": "manco_dingo",
+      "face": "teen",
+      "difficulty": "Easy",
+      "fee": 600,
+      "tabs": [
+        "engine"
+      ],
+      "request": "I yanked the pull rope so hard it came off in my hand. And now the Dingo won't even sputter.",
+      "hints": [
+        "The Recoil Starter is broken. REPAIR it, or buy a new one in the ENGINE pages.",
+        "Swap the Spark Plug while you're in there."
+      ],
+      "thanks": "First pull! Here, my cousin prints stickers.",
+      "start": [
+        {
+          "part": "Recoil Starter",
+          "cond": 0
+        },
+        {
+          "part": "Spark Plug",
+          "cond": 0
+        }
+      ],
+      "reward": {
+        "unlock": "decal:reward_pull_starter",
+        "note": "The kid left you a pack of Pull Starter stickers. More are in the Catalog now."
+      }
+    },
+    {
+      "id": 251,
+      "special": true,
+      "car": "honda_z50_monkey",
+      "face": "granny2",
+      "difficulty": "Medium",
+      "fee": 900,
+      "tabs": [
+        "engine",
+        "rgear"
+      ],
+      "request": "My grandson found his father's little Honda in my attic. The kick start won't kick and the tyres are cracked right through.",
+      "hints": [
+        "REPAIR the Kick Lever and the Carburetor in ENGINE mode.",
+        "Fit new Front and Rear Tyres in RUNNING GEAR. The Wheels come off first."
+      ],
+      "thanks": "He rides it up and down the drive all day, just like his father did. Thank you, dear.",
+      "start": [
+        {
+          "part": "Kick Lever",
+          "cond": 0
+        },
+        {
+          "part": "Carburetor",
+          "cond": 0
+        },
+        {
+          "part": "Front Tyre",
+          "cond": -1
+        },
+        {
+          "part": "Rear Tyre",
+          "cond": -1
+        }
+      ],
+      "reward": {
+        "bonus": 300
+      }
+    },
+    {
+      "id": 252,
+      "special": true,
+      "car": "coleman_ct200u",
+      "face": "jack",
+      "difficulty": "Medium",
+      "fee": 800,
+      "request": "I ride this little Coleman out to my tree stand before sunrise. It needs a Headlight Kit, and Knobby Tyres for the mud.",
+      "hints": [
+        "The Headlight Kit is in the BODY pages. It goes on the Triple Clamp.",
+        "The Front Knobby Tyre and the Rear Knobby Tyre are in RUNNING GEAR."
+      ],
+      "thanks": "Got to the stand an hour early. Got a ten-pointer, too.",
+      "fit": [
+        "Headlight Kit",
+        "Front Knobby Tyre",
+        "Rear Knobby Tyre"
+      ],
+      "reward": {
+        "bonus": 300
+      }
+    },
+    {
+      "id": 253,
+      "special": true,
+      "car": "carter_talon",
+      "face": "frizz",
+      "difficulty": "Medium",
+      "fee": 1100,
+      "tabs": [
+        "body"
+      ],
+      "request": "My twins share this kart. I want a Whip Flag so I can see them over the hill and a Roof Panel for the sun, and the side nets are torn.",
+      "hints": [
+        "REPAIR the Side Nets in BODY mode.",
+        "The Whip Flag and the Roof Panel are in the BODY pages. They both go on the Roll Cage."
+      ],
+      "thanks": "Now I can see that orange flag from the porch. Peace of mind!",
+      "start": [
+        {
+          "part": "Side Nets",
+          "cond": 0
+        }
+      ],
+      "fit": [
+        "Whip Flag",
+        "Roof Panel"
+      ],
+      "reward": {
+        "bonus": 300
+      }
+    },
+    {
+      "id": 254,
+      "special": true,
+      "car": "honda_recon_250",
+      "face": "pat",
+      "difficulty": "Easy",
+      "fee": 800,
+      "tabs": [
+        "body",
+        "rgear"
+      ],
+      "request": "I clipped a stump on the trail. The front left tyre is torn, the front brakes grind and a headlight is cracked.",
+      "hints": [
+        "Fit a new Left Front Tyre and REPAIR the Front Brakes in RUNNING GEAR.",
+        "REPAIR the Headlights in BODY mode."
+      ],
+      "thanks": "Smooth as silk. I'll watch for stumps.",
+      "start": [
+        {
+          "part": "Left Front Tyre",
+          "cond": -1
+        },
+        {
+          "part": "Front Brakes",
+          "cond": 0
+        },
+        {
+          "part": "Headlights",
+          "cond": 1
+        }
+      ],
+      "reward": {
+        "bonus": 200
+      }
+    }
+  ]
+}

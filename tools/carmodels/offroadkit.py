@@ -30,6 +30,15 @@ class KindModel(BikeModel):
     def save(self, path):
         # the Model Creator reads at most 400 pieces (the rest would silently go missing from the vehicle)
         assert len(self.pieces) <= 400, (self.name, len(self.pieces))
+        # one part, one mode: MAKE CAR splits a part whose pieces sit in different regions into two parts of one name
+        from collections import Counter
+        regions = {}
+        for p in self.pieces:
+            if p.get("part"):
+                regions.setdefault(p["part"], Counter())[p.get("region")] += 1
+        for p in self.pieces:
+            if p.get("part") and len(regions[p["part"]]) > 1:
+                p["region"] = regions[p["part"]].most_common(1)[0][0]
         doc = super().save(path)
         doc["kind"] = self.kind
         import json

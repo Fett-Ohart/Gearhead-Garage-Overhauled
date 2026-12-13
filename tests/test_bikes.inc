@@ -178,8 +178,13 @@ TEST(shipped_bikes) {
         for (size_t a = 0; a < d.parts.size(); ++a)  // stock parts never swap with each other, or one of them is left off
             for (size_t b = a + 1; b < d.parts.size(); ++b)
                 if (!d.parts[a].custom && !d.parts[b].custom) CHECK((d.parts[a].mutex & d.parts[b].mutex) == 0);
-        CHECK(stock >= gh::kBikeParts[0] && stock <= gh::kBikeParts[1] + 5);
-        CHECK(stock_bolts >= gh::kBikeBolts[0] && stock_bolts <= gh::kBikeBolts[1] + (stock > 50 ? 20 : 0));  // dressers and police bikes run long
+        if (gh::minibike_id(ci.id)) {  // minibikes: a lawnmower engine, two wheels and a seat
+            CHECK(stock >= 20 && stock <= 34);
+            CHECK(stock_bolts >= 40 && stock_bolts <= 80);
+        } else {
+            CHECK(stock >= gh::kBikeParts[0] && stock <= gh::kBikeParts[1] + 5);
+            CHECK(stock_bolts >= gh::kBikeBolts[0] && stock_bolts <= gh::kBikeBolts[1] + (stock > 50 ? 20 : 0));  // dressers and police bikes run long
+        }
         CHECK(custom >= 6);  // the approved upgrades
         auto j = p.load_json("cars/" + ci.folder + "/car.json");
         CHECK(j && !j->value("engine", std::string()).empty());
@@ -270,8 +275,9 @@ TEST(bike_decals_have_their_own_bookmark) {
     }
     if (bike == 0) return;  // an older pack without the bike decals
     CHECK(bike >= 36);
-    CHECK(rewards == 9);  // Chapter 3 (4) and the bike special customers (5)
-    CHECK(gh::decal_section_index("bikes") == int(gh::decal_sections().size()) - 2);  // just before Unlocked
+    CHECK(rewards == 9 + (p.exists("story/chapter4.json") ? 5 : 0));  // Chapter 3 (4), the bike specials (5), Chapter 4 (5)
+    CHECK(gh::decal_section_index("bikes") == int(gh::decal_sections().size()) - 3);  // before Off-road and Unlocked
+    CHECK(gh::decal_section_index("offroad") == int(gh::decal_sections().size()) - 2);
 }
 
 TEST(bike_sticker_stays_on_its_panel) {

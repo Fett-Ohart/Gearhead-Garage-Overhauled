@@ -79,6 +79,15 @@ const std::vector<Badge>& badges() {
         {"kick_start", "Kick Start", "Start a bike that only has a kick lever", false, 0},
         {"sidecar_sweethearts", "Sidecar Sweethearts", "Get the anniversary sidecar ready", true, 1},
         {"two_wheel_legend", "Two-Wheel Legend", "Finish Chapter 3", false, 2},
+        // off-road (Enhanced, Chapter 4): after the bike badges, so Legend still means badges 1-50
+        {"mud_season", "Mud Season", "Finish a job on an ATV, kart, minibike or dune buggy", false, 0},
+        {"pull_starter", "Pull Starter", "Finish a job on a machine with a pull start", false, 0},
+        {"kart_kid", "Kart Kid", "Get the kart ready for the regional final", false, 1},
+        {"beach_ready", "Beach Ready", "Win the beach parade", false, 1},
+        {"winch_hero", "Winch Hero", "Send a machine home with a winch", false, 0},
+        {"trail_fleet", "Trail Fleet", "Own an ATV, a kart, a minibike and a dune buggy at once", false, 1},
+        {"six_wheels", "Six Wheels", "Finish a job on the six-wheeled Gator", true, 1},
+        {"mud_season_champion", "Mud Season Champion", "Finish Chapter 4", false, 2},
         {"legend", "Legend", "Finish Chapter 2, reach Mekada, take a car bought as Junk to 100% on every part, and earn badges 1-50",
          true, 3},
     };
@@ -179,6 +188,14 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "kick_start") return stat(m, "kick_start") >= 1;
     if (id == "sidecar_sweethearts") return m.job_done(210);
     if (id == "two_wheel_legend") return all_done(m, kChapter3First, kChapter3Last);
+    if (id == "mud_season") return stat(m, "offroad_jobs") >= 1;
+    if (id == "pull_starter") return stat(m, "pull_start") >= 1;
+    if (id == "kart_kid") return m.job_done(235);
+    if (id == "beach_ready") return m.job_done(238);
+    if (id == "winch_hero") return stat(m, "winch_jobs") >= 1;
+    if (id == "trail_fleet") return stat(m, "fleet:atv") > 0 && stat(m, "fleet:kart") > 0 && stat(m, "fleet:mini") > 0 && stat(m, "fleet:buggy") > 0;
+    if (id == "six_wheels") return stat(m, "job_car:john_deere_gator_6x4") >= 1;
+    if (id == "mud_season_champion") return all_done(m, kChapter4First, kChapter4Last);
     if (id == "legend") {
         if (!all_done(m, kChapter2First, kActs.back().last) || m.skill < 4 || stat(m, "junk_restored") < 1) return false;
         for (int i = 0; i < kLegendNeeds; ++i)
@@ -206,6 +223,15 @@ std::vector<int> award_badges(Mechanic& m, const BadgeFacts& f, const std::strin
     // the cars owned now count toward One of Each; the fullest Parts Bin seen toward Hoarder is kept by the caller
     for (const auto& c : m.cars)
         if (!c.job_car && c.car_id >= 0) m.stats["car:" + num(c.car_id)] = 1;
+    // Trail Fleet: the off-road kinds owned right now (ATV and side-by-side ids 650-699, karts 700-749)
+    for (const char* k : {"fleet:atv", "fleet:kart", "fleet:mini", "fleet:buggy"}) m.stats.erase(k);
+    for (const auto& c : m.cars) {
+        if (c.job_car) continue;
+        if (c.car_id >= 650 && c.car_id <= 699) m.stats["fleet:atv"] = 1;
+        else if (c.car_id >= 700 && c.car_id <= 749) m.stats["fleet:kart"] = 1;
+        else if (minibike_id(c.car_id)) m.stats["fleet:mini"] = 1;
+        else if (buggy_id(c.car_id)) m.stats["fleet:buggy"] = 1;
+    }
     std::vector<int> out;
     const auto& list = badges();
     for (size_t i = 0; i < list.size(); ++i) {  // in order, so Legend sees badges earned this same check
@@ -237,6 +263,19 @@ void note_job_paid(Mechanic& m, const Job& j, const Auto* car, int seconds_on_jo
     std::string folder = car_folder;
     for (char& ch : folder) ch = char(std::tolower(static_cast<unsigned char>(ch)));
     if (!folder.empty()) m.stats["job_car:" + folder] += 1;
+    if (car) {  // off-road: ATVs, karts, minibikes and the dune buggies; pull starts and winches
+        const CarDef& d = car->def();
+        if (d.kind_id == "atv" || d.kind_id == "kart" || (d.kind == VehicleKind::bike && minibike_id(d.id)) || (d.enhanced && buggy_id(d.id)))
+            m.stats["offroad_jobs"] += 1;
+        bool pull = false, winch = false;
+        for (const auto& f : car->fitted())
+            if (const PartDef* pd = d.part(f.id)) {
+                pull |= pd->name == "Recoil Starter";
+                winch |= pd->name == "Winch";
+            }
+        if (pull) m.stats["pull_start"] += 1;
+        if (winch) m.stats["winch_jobs"] += 1;
+    }
     if (car && car->def().kind == VehicleKind::bike) {  // a bike job; louder pipes = any exhaust upgrade on it
         m.stats["bike_jobs"] += 1;
         for (const auto& f : car->fitted()) {

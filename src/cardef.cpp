@@ -125,6 +125,7 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
     if (auto h = j->find("hp"); h != j->end() && h->is_number_integer()) out.hp = std::clamp(h->get<int>(), 0, 3000);
     if (auto y = j->find("year"); y != j->end() && y->is_number_integer()) out.year = std::clamp(y->get<int>(), 0, 2030);
     if (auto o = j->find("often"); o != j->end() && o->is_number_integer()) out.often = clamp_often(o->get<int>());
+    if (auto en = j->find("enhanced"); en != j->end() && en->is_boolean()) out.enhanced = en->get<bool>();
     if (auto v = j->find("value"); v != j->end() && v->is_number()) out.value = clamp_value(v->get<float>());
     if (auto t = j->find("tags"); t != j->end() && t->is_array())
         for (const auto& e : *t)
@@ -211,6 +212,11 @@ std::string kind_key(const CarInfo& c) {
 }
 
 bool enhanced_only(const CarInfo& c) { return c.enhanced || kind_key(c) != "car"; }
+
+bool offroad_vehicle(const CarInfo& c) {
+    const std::string k = kind_key(c);
+    return k == "atv" || k == "kart" || (k == "bike" && minibike_id(c.id)) || (k == "car" && buggy_id(c.id) && c.enhanced);
+}
 
 const CarInfo* pick_vehicle(const std::vector<const CarInfo*>& pool, float kind_roll, float roll) {
     // Group by type, in the order the types are listed (cars first); the other types take their share from the

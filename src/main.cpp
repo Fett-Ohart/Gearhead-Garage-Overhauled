@@ -655,6 +655,12 @@ int main(int argc, char** argv) {
             save_mech();
         }
     };
+    // Off-road vehicles a customer brings in (ATVs, karts, minibikes, buggies) come in muddy two times in three.
+    auto muddy_arrival = [&](const gh::Mechanic& mm, const gh::OwnedCar& oc) {
+        const gh::CarInfo* info = gh::find_car(car_infos, oc.car_id);
+        if (!info || !gh::offroad_vehicle(*info)) return false;
+        return (uint32_t(mm.job) * 2654435761u + uint32_t(oc.car_id) * 40503u) % 3u != 0;
+    };
     // Loads one of the mechanic's cars (or nothing): the workshop car with its parts bin, or a car in the lot.
     auto show_owned = [&](gh::OwnedCar* c, bool workshop) {
         gh::Mechanic* m = mech();
@@ -689,9 +695,13 @@ int main(int argc, char** argv) {
         car_frame = c->frame;
         if (paint_tex.load(paint_path(*c))) {
             paint_refresh();
-        } else if (settings.updated() && c->worn > 0 && car_gpu) {  // aged paint, first time shown: weather it once
+        } else if (const bool muddy = settings.updated() && car_gpu && c->job_car && m && muddy_arrival(*m, *c);
+                   settings.updated() && (c->worn > 0 || muddy) && car_gpu) {  // aged (or muddy) paint, first time shown: once
             static const float age[4] = {0, 0.35f, 0.6f, 0.9f};
-            paint_tex.weather(car, {car_paint[0], car_paint[1], car_paint[2]}, age[c->worn], uint32_t(c->career_num * 7919 + c->car_id));
+            const uint32_t seed = uint32_t(c->career_num * 7919 + c->car_id);
+            if (c->worn > 0) paint_tex.weather(car, {car_paint[0], car_paint[1], car_paint[2]}, age[std::clamp(c->worn, 0, 3)], seed);
+            else paint_tex.fill({car_paint[0], car_paint[1], car_paint[2]});
+            if (muddy) paint_tex.mud(car, 0.35f + 0.5f * float((seed ^ uint32_t(m->job * 2654435761u)) % 100) / 100.0f, seed + uint32_t(m->job));
             paint_refresh();
             save_paint_for(*c);
         } else {
@@ -2050,13 +2060,18 @@ int main(int argc, char** argv) {
             rumour = gh::gate_rumour(gate_act);
             m->rumour_act = gate_act;
         }
-        if (j && j->id >= gh::kChapter2First && !gh::is_december_job(j->id) && !gh::chapter3_job(j->id) && !m->chapter2_opened) {
+        if (j && j->id >= gh::kChapter2First && !gh::is_december_job(j->id) && !gh::chapter3_job(j->id) &&
+            !gh::chapter4_job(j->id) && !m->chapter2_opened) {
             m->chapter2_opened = true;
             show(gh::Dialog::message(gh::Dialog::Style::game, gh::kChapter2Title, gh::kChapter2Note));
         }
         if (j && gh::chapter3_job(j->id) && !m->chapter3_opened) {
             m->chapter3_opened = true;
             show(gh::Dialog::message(gh::Dialog::Style::game, gh::kChapter3Title, gh::kChapter3Note));
+        }
+        if (j && gh::chapter4_job(j->id) && !m->chapter4_opened) {
+            m->chapter4_opened = true;
+            show(gh::Dialog::message(gh::Dialog::Style::game, gh::kChapter4Title, gh::kChapter4Note));
         }
         if (!j && settings.updated() && rumour.empty() && gh::special_due(*m, SDL_randf()))  // Enhanced: now and then a special customer
             j = gh::pick_special(jobs, *m, car_infos, SDL_randf());
@@ -3853,8 +3868,8 @@ int main(int argc, char** argv) {
     };
     static const char* kToneNames[2] = {"Roof", "Lower"};
     static const char* kBikeToneNames[4] = {"Stripe", "Scallops", "Tank Top", "Frame"};
-    static constexpr int kFinishes = 8;
-    static const char* kFinishNames[kFinishes] = {"Gloss", "Worn", "Weathered", "Rusty", "Metallic", "Pearl", "Matte", "Metalflake"};
+    static constexpr int kFinishes = 9;
+    static const char* kFinishNames[kFinishes] = {"Gloss", "Worn", "Weathered", "Rusty", "Metallic", "Pearl", "Matte", "Metalflake", "Camo"};
     auto in_picker = [&](SDL_FPoint p) {
         if (settings.updated() && in_rect(finish_rect(), p)) return true;
         for (int t = 0; t < tone_count() && settings.updated(); ++t) if (in_rect(tone_rect(t), p)) return true;
@@ -4431,6 +4446,10 @@ int main(int argc, char** argv) {
                     const gh::Mechanic* pm = mech();
                     if (!pm || std::find(pm->unlocks.begin(), pm->unlocks.end(), "finish:pearl") == pm->unlocks.end()) paint_finish = 6;
                 }
+                if (paint_finish == 8) {  // Camo: the Mud Season payoff
+                    const gh::Mechanic* pm = mech();
+                    if (!pm || std::find(pm->unlocks.begin(), pm->unlocks.end(), "finish:camo") == pm->unlocks.end()) paint_finish = 0;
+                }
                 if (paint_finish != 0) brush = 4;  // a finish goes on the whole car
                 sounds.play(ui.click_sound());
                 return;
@@ -4447,11 +4466,14 @@ int main(int argc, char** argv) {
                             paint_tex.weather(car, {car_paint[0], car_paint[1], car_paint[2]}, worn_amount(paint_finish),
                                               uint32_t(SDL_rand(1 << 30)));
                             paint_refresh();
+                        } else if (settings.updated() && paint_finish == 8) {
+                            paint_tex.camo(car, {car_paint[0], car_paint[1], car_paint[2]}, uint32_t(SDL_rand(1 << 30)));
+                            paint_refresh();
                         } else {
                             paint_reset();
                         }
                         if (settings.updated()) {
-                            car_finish = paint_finish >= 4 ? paint_finish - 3 : 0;
+                            car_finish = paint_finish >= 4 && paint_finish <= 7 ? paint_finish - 3 : 0;  // Camo is in the texture
                             car_worn = paint_finish <= 3 ? paint_finish : 0;
                             if (gh::Mechanic* pm = mech()) pm->job_worn = car_worn;
                         }

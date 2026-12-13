@@ -616,6 +616,7 @@ std::string extras_status(const Job& job, const Auto* car, const Mechanic& m, co
 
 bool is_december_job(int id) { return id >= kDecemberFirst && id <= kDecemberLast; }
 bool chapter3_job(int id) { return id >= kChapter3First && id <= kChapter3Last; }
+bool chapter4_job(int id) { return id >= kChapter4First && id <= kChapter4Last; }
 
 const char* const kChapter2Title = "Business Is Booming";
 const char* const kChapter2Note =
@@ -623,6 +624,10 @@ const char* const kChapter2Note =
 const char* const kChapter3Title = "Two Wheels";
 const char* const kChapter3Note =
     "A rumble outside. Word is out that you fix motorcycles too, and the bikers are lining up at your door.";
+
+const char* const kChapter4Title = "Mud Season";
+const char* const kChapter4Note =
+    "The spring thaw turned every trail in the county to soup. Quads, karts and dune buggies are rolling in caked in mud.";
 
 const char* gate_rumour(int act) {
     switch (act) {
@@ -660,6 +665,7 @@ const Job* story_next(const std::vector<Job>& jobs, const Mechanic& m, const std
         if (is_december_job(j.id) || !usable(j)) continue;
         const int slot = story_slot(j);
         if (chapter3_job(j.id) && !range_done(m, jobs, kChapter2First, kActs.back().last)) return nullptr;
+        if (chapter4_job(j.id) && !range_done(m, jobs, kChapter3First, kChapter3Last)) return nullptr;
         if (slot >= kChapter2First) {
             if (!ch1) return nullptr;
             for (size_t a = 0; a < kActs.size(); ++a)
@@ -893,6 +899,18 @@ bool load_story(const AssetPack& pack, const std::vector<CarInfo>& cars, std::ve
         return false;
     }
     out = std::move(more);
+    // Chapter 4 needs the off-road line-up the same way
+    if (!pack.exists("story/chapter4.json")) return true;
+    auto doc4 = pack.load_json("story/chapter4.json");
+    if (!doc4) { error = "story/chapter4.json won't parse"; return false; }
+    std::vector<Job> more4 = out;
+    std::string err4;
+    if (!parse_story(*doc4, pack, cars, more4, err4, kits)) {
+        if (err4.find("unknown car") != std::string::npos) return true;
+        error = "chapter 4: " + err4;
+        return false;
+    }
+    out = std::move(more4);
     return true;
 }
 

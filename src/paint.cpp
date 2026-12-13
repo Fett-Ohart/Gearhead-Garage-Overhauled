@@ -30,6 +30,9 @@ const std::vector<ExtraPaint>& extra_paints() {
         {"candy_tangerine", "Candy Tangerine", {250 / 256.0f, 96 / 256.0f, 20 / 256.0f}},
         {"racing_green", "Racing Green", {0 / 256.0f, 66 / 256.0f, 37 / 256.0f}},
         {"bobber_black", "Bobber Black", {22 / 256.0f, 20 / 256.0f, 24 / 256.0f}},
+        // Chapter 4 "Mud Season" payoffs: Beach Week and the Mud Bog
+        {"dune_sand", "Dune Sand", {214 / 256.0f, 182 / 256.0f, 124 / 256.0f}},
+        {"marsh_green", "Marsh Green", {44 / 256.0f, 100 / 256.0f, 74 / 256.0f}},
     };
     return list;
 }

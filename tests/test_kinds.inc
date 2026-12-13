@@ -285,3 +285,47 @@ TEST(kinds_kart_stand_and_offroad_lines) {
     CHECK(gh::offroad_upgrade_line("Racing Slicks", "kart", r).find("race") != std::string::npos);
     CHECK(gh::offroad_upgrade_line("Fuzzy Dice", "kart", r).find("Fuzzy Dice") != std::string::npos);
 }
+
+TEST(kinds_offroad_lineup_shipped) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir()) || !p.exists("cars/honda_rancher_420/car.json")) { std::puts("skip: no off-road pack"); return; }
+    gh::load_kind_profiles(p);
+    int atv = 0, kart = 0, mini = 0, buggy = 0, official = 0;
+    for (const auto& ci : gh::list_cars(p)) {
+        const bool off = gh::offroad_vehicle(ci);
+        if (!off) {
+            if (ci.kind == gh::VehicleKind::car && !ci.enhanced) { ++official; CHECK(!gh::enhanced_only(ci)); }
+            continue;
+        }
+        CHECK(gh::enhanced_only(ci));  // every off-road machine is Enhanced only (buggies by their flag)
+        const std::string k = gh::kind_key(ci);
+        atv += k == "atv"; kart += k == "kart"; mini += k == "bike"; buggy += k == "car";
+        gh::CarDef d;
+        std::string err;
+        CHECK(gh::load_cardef(p, ci.folder, d, err));
+        if (k == "car") CHECK(d.enhanced && ci.enhanced && gh::buggy_id(d.id));
+        std::set<std::string> names;
+        int stock = 0, custom = 0;
+        for (const auto& pd : d.parts) {
+            CHECK(names.insert(pd.name).second);  // one part, one name (a part split over two modes would show twice)
+            CHECK(pd.cost_max >= pd.cost_min && pd.cost_min > 0);
+            (pd.custom ? custom : stock) += 1;
+        }
+        CHECK(custom >= 6);  // the plan's upgrades
+        CHECK(stock >= 20 && stock <= 75);
+        auto j = p.load_json("cars/" + ci.folder + "/car.json");
+        CHECK(j && !j->value("engine", std::string()).empty());
+    }
+    CHECK(atv == 13 && kart == 5 && mini == 5 && buggy == 4 && official == 14);
+    // Chapter 4 and its special customers load with them
+    std::vector<gh::Job> jobs;
+    std::string err;
+    CHECK(gh::load_story(p, gh::list_cars(p), jobs, err));
+    int ch4 = 0, specials = 0;
+    for (const auto& jb : jobs) {
+        ch4 += gh::chapter4_job(jb.id);
+        specials += jb.special && jb.id >= 250 && jb.id <= 254;
+    }
+    CHECK(ch4 == 12 && specials == 5);
+    gh::reset_kind_profiles();
+}

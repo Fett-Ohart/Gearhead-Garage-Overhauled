@@ -2723,7 +2723,8 @@ OfficialStats official_stats(const AssetPack& pack) {
     OfficialStats s;
     std::vector<int> part_counts, bolt_counts;
     for (const auto& info : list_cars(pack)) {
-        if (info.kind != VehicleKind::car) continue;  // cars are guessed from cars only (bikes: suggest_bike_part)
+        // the official cars only (bikes: suggest_bike_part; not the buggies, nor ATVs or karts read before their types load)
+        if (info.kind != VehicleKind::car || info.enhanced || (info.id >= kFirstBikeId && info.id < 1000)) continue;
         CarDef def;
         std::string err;
         if (!load_cardef(pack, info.folder, def, err, false)) continue;  // the official cars as shipped

@@ -21,6 +21,9 @@ const char* vehicle_kind_name(VehicleKind k);
 // Save ids: shipped cars below 500, shipped bikes 500-599, the player's own vehicles 1000 and up.
 constexpr int kFirstBikeId = 500, kLastBikeId = 599;
 inline bool shipped_bike_id(int id) { return id >= kFirstBikeId && id <= kLastBikeId; }
+// Shipped minibikes (bike kind, ids 542-549) and dune buggies (car kind, 470-479, "enhanced"): the off-road line-up.
+inline bool minibike_id(int id) { return id >= 542 && id <= 549; }
+inline bool buggy_id(int id) { return id >= 470 && id <= 479; }
 constexpr float kBikeLean = 0.14f;
 inline constexpr const char* kFrameNode = "$0Body";  // a made vehicle's fixed body (a bike's frame): not a part  // radians (about 8 degrees) a parked bike leans onto its kickstand
 
@@ -65,6 +68,7 @@ struct CarDef {
     int min_skill = 0;              // CD_MINSKILL: skill level needed before it shows up for sale
     VehicleKind kind = VehicleKind::car;  // Enhanced: the built-in behaviour of its type (kinds.h)
     std::string kind_id = "car";          // Enhanced: "kind" in car.json (car, bike, or a type from data/kinds)
+    bool enhanced = false;                // car.json "enhanced": a new car the Original game never had (Enhanced only)
     bool upright = false;  // "upright" in car.json: a three-wheeler (sidecar rig, trike) never leans on a kickstand
     std::string engine;             // Enhanced engine sound type (car.json "engine", e.g. "v8_modern"); "" = none set
     std::vector<PartDef> parts;     // in file order (the order the game shuffles from)
@@ -98,6 +102,8 @@ struct CarInfo {
 std::vector<CarInfo> list_cars(const AssetPack& pack);
 // Enhanced only: every type but car, and new cars flagged "enhanced" (Original mode hides them everywhere).
 bool enhanced_only(const CarInfo& c);
+// The off-road line-up: ATVs, side-by-sides, karts, minibikes and dune buggies (they can come in muddy).
+bool offroad_vehicle(const CarInfo& c);
 // A random job's or auction's vehicle (Enhanced): each type in the pool gets its share (kinds.h; bikes 1 in 4), however
 // many of each are installed, cars what is left; a pool of one type: any. nullptr for an empty pool.
 std::string kind_key(const CarInfo& c);  // its type id ("car", "bike", "atv"...), also for infos given only a kind

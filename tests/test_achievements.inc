@@ -5,7 +5,7 @@
 
 TEST(achievements_list_and_awards) {
     const auto& list = gh::badges();
-    CHECK(list.size() == 65 && std::string(list.back().id) == "legend" && list.back().secret);
+    CHECK(list.size() == 73 && std::string(list.back().id) == "legend" && list.back().secret);
     int secret = 0;
     std::set<std::string> ids;
     for (const auto& b : list) {
@@ -13,7 +13,7 @@ TEST(achievements_list_and_awards) {
         ids.insert(b.id);
         CHECK(std::string(b.name).find('\'') == std::string::npos);  // the fonts have no apostrophe
     }
-    CHECK(secret == 7 && ids.size() == 65);  // 6 secret badges plus Legend (8 bike badges after the first 57)
+    CHECK(secret == 8 && ids.size() == 73);  // 6 secret badges, Six Wheels and Legend (8 bike and 8 off-road badges after the first 57)
     gh::Mechanic m;
     gh::BadgeFacts f;
     CHECK(gh::award_badges(m, f, "Dec 12 2026").empty());  // a new mechanic has earned nothing

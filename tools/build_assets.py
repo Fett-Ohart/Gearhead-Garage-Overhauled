@@ -127,6 +127,7 @@ def main():
     os.makedirs(os.path.join(out, 'story'), exist_ok=True)
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter2.json'), os.path.join(out, 'story', 'chapter2.json'))
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter3.json'), os.path.join(out, 'story', 'chapter3.json'))
+    shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter4.json'), os.path.join(out, 'story', 'chapter4.json'))
 
     step('vehicle types')  # Enhanced: data/kinds/*.json (src/kinds.cpp) + index.json
     kdir = os.path.join(out, 'kinds')

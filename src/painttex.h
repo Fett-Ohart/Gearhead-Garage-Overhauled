@@ -26,6 +26,12 @@ struct PaintTex {
     // down, a few rust spots ringed with primer, fine grain. Worked out from each texel's place on the car, so it
     // runs on across panel seams. amount 0..1 (0 = plain fill); seed picks where the spots land.
     void weather(const Model& m, const Rgb& c, float amount, uint32_t seed);
+    // The whole car in camouflage (Enhanced "Camo" finish): blotches of a dark, a brown and a pale tone made from
+    // colour c, worked out from each texel's place on the car so they run on across panel seams.
+    void camo(const Model& m, const Rgb& c, uint32_t seed);
+    // Mud on top of the paint as it is (off-road vehicles brought in from the trails): thick and splashed low down
+    // and round the wheels, flecks higher up. amount 0..1.
+    void mud(const Model& m, float amount, uint32_t seed);
     // Two-tone: paints colour c where the painted panels sit between heights h0 and h1 (0 = their lowest point,
     // 1 = their highest), e.g. the roof (0.62..1) or the lower body (0..0.3), texel by texel across panel seams.
     void fill_band(const Model& m, const Rgb& c, float h0, float h1);
