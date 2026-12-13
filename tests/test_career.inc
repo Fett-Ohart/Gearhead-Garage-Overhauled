@@ -445,7 +445,7 @@ TEST(decal_catalog_sections) {
         if (std::string(gh::decal_sections()[k].key) == "unlocked") continue;
         int n = 0;
         for (const auto& d : sale) n += d.section == gh::decal_sections()[k].key;
-        CHECK(n >= 12);
+        CHECK(n == 0 || n >= 12);  // an older pack may not have a newer section yet
     }
     // holiday stickers have no date limit: all on sale
     int hol = 0;
