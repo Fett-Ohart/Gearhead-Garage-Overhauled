@@ -53,7 +53,7 @@ const Line kLines[] = {
 // The Style Options page (from the Settings row): the UI style and its extras, with a preview picture.
 const Line kStyleLines[] = {
     {nullptr, "UI Style"}, {"style", "UI Style"}, {"accent", "Accent Colour"}, {"click", "Click Sound"},
-    {"pointer", "Pointer"}, {"unlocks", "Style Unlocks"},
+    {"pointer", "Pointer"}, {"unlocks", "Style Unlocks"}, {"popups", "Pop-up Boxes"},
 };
 constexpr float kPreviewW = 200, kPreviewH = 150;
 
@@ -293,6 +293,7 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "click") return s.style_click ? "Style" : "Original";
     if (row == "pointer") return s.ui_pointer == "classic" ? "Classic" : s.ui_pointer == "spark" ? "Spark Plug" : "Style";
     if (row == "wide") return s.wide_screen ? "On" : "Off";
+    if (row == "popups") return s.big_popups ? "Big" : "Classic";
     if (row == "bin") return s.parts_bin == "tall" ? "Fold Away" : "Classic";
     if (row == "game") return s.original_game ? "Original" : "Enhanced";
     if (row == "changes") return "View";
@@ -394,6 +395,8 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
         s.ui_pointer = opts[size_t((at + (dir > 0 ? 1 : n - 1)) % n)];
     } else if (row == "wide") {
         s.wide_screen = !s.wide_screen;
+    } else if (row == "popups") {
+        s.big_popups = !s.big_popups;
     } else if (row == "bin") {
         s.parts_bin = s.parts_bin == "tall" ? "classic" : "tall";
     } else if (row == "game") {
@@ -686,6 +689,7 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
         // OK's letters sit in x 42..63; cover them with plain plate from further right.
         d.draw_part(art, {70 + o, 5 + o, 30, 20}, r.x + 38 + o, r.y + 5 + o);
         d.draw_part(art, {8 + o, 5 + o, 30, 20}, r.x + 8 + o, r.y + 5 + o);
+        const BitmapFont::Cap keep(1.0f);  // the plate art is a fixed size: Large text keeps its letters as they are
         const BitmapFont& bf = fonts.dialog_title;
         bf.draw(d, label, std::round(r.x + (r.w - float(bf.width(label))) / 2 + o),
                 std::round(r.y + (r.h - float(bf.height())) / 2 + o));

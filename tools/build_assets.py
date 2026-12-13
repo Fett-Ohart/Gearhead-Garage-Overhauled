@@ -131,6 +131,7 @@ def main():
     os.makedirs(os.path.join(out, 'story'), exist_ok=True)
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter2.json'), os.path.join(out, 'story', 'chapter2.json'))
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter3.json'), os.path.join(out, 'story', 'chapter3.json'))
+    shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter5.json'), os.path.join(out, 'story', 'chapter5.json'))
 
     step('customer talk')  # Enhanced: data/talk/*.txt (src/talk.cpp): mood lines, events, who says what
     tdir = os.path.join(out, 'talk')

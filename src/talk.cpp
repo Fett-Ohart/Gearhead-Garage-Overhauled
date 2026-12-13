@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "talk.h"
 
 #include <algorithm>
@@ -923,7 +924,8 @@ const Person* pick_person(const Library& lib, State& st, const std::string& vehi
     // often than its other versions, and anyone met before is likelier to come back.
     // The vehicle leans who brings it (an antique: mostly seniors and collectors), and now and then someone who
     // doesn't fit at all turns up with it on purpose: they get a twist story (inherited it, won it in a raffle...).
-    if (tag && rnd() < 0.12f) {
+    const bool force_odd = std::getenv("GH_TWIST") != nullptr;  // tests/manual pictures: always the odd owner
+    if (tag && (rnd() < 0.12f || force_odd)) {
         std::vector<const Person*> odd;
         for (const auto* p : ok) if (age_fit(*tag, p->age) <= 0.3f) odd.push_back(p);
         if (!odd.empty()) return odd[pick(odd.size(), rnd)];
@@ -1043,7 +1045,7 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
     }
     // Now and then the customer the old way picked talks the 1999 way (their own greeting, the old words).
     bool legacy_plain = false;
-    if (!who && referrer.empty() && !job.images.empty() && rnd() < 0.22f) {
+    if (!who && referrer.empty() && !job.images.empty() && rnd() < 0.22f && !std::getenv("GH_TWIST")) {
         std::string f = job.images[0];
         f = f.substr(f.rfind('/') + 1);
         if (size_t d = f.rfind("-s."); d != std::string::npos) f = f.substr(0, d);
@@ -1187,7 +1189,7 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
         if (follow.empty() && !c.twist.empty()) {  // the twist story stands in for the mood story
             Ctx tc = c;
             std::string tw = say(lib, st, "twist", tc, rnd, &story_then);
-            for (const char* m : {"neutral", "happy", "excited", "sad", "worried"})
+            for (const char* m : {"neutral", "happy", "excited", "sad", "worried", "embarrassed", "smug"})  // as the twist was picked
                 if (tw.empty()) { tc.mood = m; tw = say(lib, st, "twist", tc, rnd, &story_then); }
             story = tw;
         }
@@ -1746,6 +1748,8 @@ std::vector<std::string> check_library(const Library& lib) {
             const char last = l.text.empty() ? ' ' : l.text.back();
             if (last != '.' && last != '!' && last != '?' && last != '"' && last != ')') bad.push_back(at + "doesn't end a sentence");
             if (l.text.find("  ") != std::string::npos) bad.push_back(at + "double space");
+            for (const char* nm : {"my {friend}", "My {friend}", "my {referrer}", "a {friend}", "the {friend}"})  // names, not people words
+                if (l.text.find(nm) != std::string::npos) bad.push_back(at + "\"" + nm + "\": {friend} is a name");
             if (l.text.find('\'') != std::string::npos && false) bad.push_back(at + "apostrophe");
             if (!l.then.empty() && cat != "story" && cat != "follow" && cat != "twist") bad.push_back(at + "then= only works on @story, @twist and @follow lines");
             // H: lines that only make sense for a vehicle of some age say which eras they're for.

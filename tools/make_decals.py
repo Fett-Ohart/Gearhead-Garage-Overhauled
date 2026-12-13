@@ -1093,6 +1093,130 @@ def _(p, W):
 def _(p, W):
     for sg in (-1, 1): p.poly([(50 + sg * 6, 54), (50 + sg * 40, 36), (50 + sg * 36, 58), (50 + sg * 12, 64)])
 
+# ---- Semi, camper and RV decals (rigs part 7c): door lettering, placards, CB talk, made-up freight lines and
+# camping badges. All made up: no real carrier, maker or park names. They fit every vehicle type ("Rigs" bookmark).
+RIG = []
+def fit_at(p, cx, cy, text, path, size, maxw=None, fill=255):
+    # text_at, shrunk until it is no wider than maxw (drawing units; default: what fits around cx)
+    if maxw is None:
+        wt = p.w * 100.0 / p.h if p.w != p.h else 100.0
+        maxw = 2 * min(cx - 4, wt - 4 - cx)
+    while size > 4 and ImageFont.truetype(path, int(size * p.k)).getlength(text) / p.k > maxw: size -= 1
+    text_at(p, cx, cy, text, path, size, fill)
+def rg(name, title, w=96, h=96, price=10, copies=5, unlock=''):
+    def wrap(fn):
+        assert name not in made, name
+        pen = Pen(w, h)
+        if w != h: pen.k = S * h / 100.0; pen.ox, pen.oy = 0, 0
+        fn(pen, w * 100.0 / h); pen.save(name); RIG.append((name, title, price, copies, unlock)); return fn
+    return wrap
+@rg('rig_prairie_line', 'Prairie Line Freight', 192, 64, 15, 4)
+def _(p, W):
+    p.poly([(4, 70), (W * 0.18, 18), (W * 0.30, 52), (W * 0.40, 30), (W * 0.52, 70)])
+    p.rect(4, 74, W - 4, 80)
+    fit_at(p, W * 0.70, 36, 'PRAIRIE LINE', DJ, 30, W * 0.44); fit_at(p, W * 0.70, 64, 'FREIGHT', DJ, 22, W * 0.4)
+@rg('rig_long_haul', 'Long Haul', 192, 64, 10, 5)
+def _(p, W):
+    fit_at(p, W * 0.5, 46, 'Long Haul', SERIF_BI, 62)
+    p.line([(W * 0.12, 86), (W * 0.88, 86)], 4)
+@rg('rig_coast_to_coast', 'Coast to Coast', 96, 96, 10, 5)
+def _(p, W):
+    p.blob([(50, 4), (66, 4), (86, 10), (92, 14), (94, 44), (84, 74), (50, 98), (16, 74), (6, 44), (8, 14), (14, 10), (34, 4), (50, 4)])
+    p.blob([(50, 11), (64, 11), (80, 16), (85, 19), (87, 44), (78, 69), (50, 89), (22, 69), (13, 44), (15, 19), (20, 16), (36, 11), (50, 11)], fill=0)
+    fit_at(p, 50, 34, 'COAST', DJ, 17, 60); fit_at(p, 50, 50, 'TO', DJ, 11); fit_at(p, 50, 66, 'COAST', DJ, 17, 50)
+@rg('rig_owner_operator', 'Owner Operator', 192, 48, 10, 5)
+def _(p, W):
+    fit_at(p, W * 0.5, 50, 'OWNER OPERATOR', DJ, 50)
+@rg('rig_gross_weight', 'Door Lettering', 160, 80, 10, 5)
+def _(p, W):
+    fit_at(p, W * 0.5, 16, 'GVW 80,000 LBS', DJ, 15)
+    fit_at(p, W * 0.5, 38, 'TARE 18,400', DJ, 15)
+    fit_at(p, W * 0.5, 60, 'USDOT 0001953', DJ, 15)
+    fit_at(p, W * 0.5, 82, 'ICC MC 4417', DJ, 15)
+@rg('rig_breaker', 'Breaker One-Nine', 192, 64, 10, 5)
+def _(p, W):
+    p.rect(W * 0.04, 30, W * 0.10, 70); p.line([(W * 0.07, 30), (W * 0.07, 2)], 3)
+    for r in (10, 18): p.arc(W * 0.07, 6, r, 300, 360, 3); p.arc(W * 0.07, 6, r, 180, 240, 3)
+    fit_at(p, W * 0.57, 50, 'BREAKER 1-9', DJ, 44, W * 0.8)
+@rg('rig_ten_four', 'Ten-Four', 96, 96, 10, 5)
+def _(p, W):
+    p.ell(50, 50, 46); p.ell(50, 50, 40, fill=0)
+    fit_at(p, 50, 46, '10-4', DJ, 34, 66); fit_at(p, 50, 72, 'GOOD BUDDY', DJ, 9, 56)
+@rg('rig_diesel_power', 'Diesel Power', 96, 96, 10, 5)
+def _(p, W):
+    p.rect(34, 18, 66, 50, r=3); p.rect(30, 12, 70, 20, r=2); p.rect(46, 50, 54, 74)
+    p.ell(50, 78, 9); p.ell(50, 78, 4, fill=0)
+    fit_at(p, 50, 92, 'DIESEL POWER', DJ, 11)
+    for x in (38, 50, 62): p.line([(x, 8), (x - 4, -2)], 2)
+@rg('rig_wide_load', 'Wide Load Banner', 192, 48, 10, 4)
+def _(p, W):
+    p.rect(0, 0, W, 100); p.rect(4, 8, W - 4, 92, fill=0)
+    fit_at(p, W * 0.5, 52, 'WIDE LOAD', DJ, 66, W - 20)
+@rg('rig_oversize', 'Oversize Load Banner', 192, 48, 10, 4)
+def _(p, W):
+    p.rect(0, 0, W, 100); p.rect(4, 8, W - 4, 92, fill=0)
+    fit_at(p, W * 0.5, 52, 'OVERSIZE LOAD', DJ, 56, W - 20)
+@rg('rig_wide_turns', 'Makes Wide Turns', 96, 96, 10, 5)
+def _(p, W):
+    p.rect(6, 14, 94, 86, r=6); p.rect(10, 18, 90, 82, fill=0, r=4)
+    fit_at(p, 50, 30, 'CAUTION', DJ, 14, 72)
+    fit_at(p, 50, 50, 'THIS VEHICLE', DJ, 10, 72); fit_at(p, 50, 64, 'MAKES WIDE', DJ, 10, 72); fit_at(p, 50, 76, 'TURNS', DJ, 10, 72)
+@rg('rig_air_brakes', 'Air Brakes', 96, 48, 10, 6)
+def _(p, W):
+    p.rect(2, 4, W - 2, 96, r=8); p.rect(8, 14, W - 8, 86, fill=0, r=5)
+    fit_at(p, W * 0.5, 52, 'AIR BRAKES', DJ, 40, W - 24)
+@rg('rig_chrome_stack', 'Twin Stacks', 96, 96, 10, 5)
+def _(p, W):
+    for x in (30, 70):
+        p.rect(x - 7, 26, x + 7, 96); p.poly([(x - 7, 26), (x + 7, 26), (x + 7, 10)])
+        for y in (40, 60, 80): p.rect(x - 9, y, x + 9, y + 4)
+    for k, (x, y, r) in enumerate(((36, 6, 5), (46, 2, 7), (76, 4, 5), (86, 1, 7))): p.ell(x, y + 4, r)
+@rg('rig_gone_camping', 'Gone Camping', 192, 64, 10, 5)
+def _(p, W):
+    p.poly([(6, 90), (30, 30), (54, 90)]); p.poly([(26, 90), (30, 60), (34, 90)], fill=0)
+    p.line([(30, 30), (30, 18)], 2.5)
+    fit_at(p, W * 0.6, 50, 'Gone Camping', SERIF_BI, 54, W * 0.74)
+@rg('rig_happy_camper', 'Happy Camper', 96, 96, 10, 5)
+def _(p, W):
+    p.blob([(16, 66), (16, 36), (30, 30), (56, 30), (80, 30), (88, 44), (88, 66), (60, 66), (40, 66), (16, 66)])
+    p.rect(26, 38, 44, 50, fill=0, r=3); p.rect(54, 38, 66, 62, fill=0, r=2)
+    p.ell(40, 70, 8); p.ell(40, 70, 3, fill=0); p.line([(88, 62), (98, 66)], 3)
+    fit_at(p, 50, 90, 'HAPPY CAMPER', DJ, 11)
+    for x in (28, 50, 72): p.line([(x, 20), (x, 12)], 2)
+@rg('rig_pine_ridge', 'Pine Ridge Park', 96, 96, 10, 5)
+def _(p, W):
+    p.ell(50, 50, 46); p.ell(50, 50, 41, fill=0)
+    for x, h in ((36, 30), (50, 40), (64, 30)): p.poly([(x - 10, 66), (x, 66 - h), (x + 10, 66)])
+    p.rect(20, 66, 80, 70)
+    arc_text(p, 50, 50, 33, 'PINE RIDGE', DJ, 10, a_mid=-90)
+    arc_text(p, 50, 50, 33, 'STATE PARK', DJ, 9, a_mid=90, inside=True)
+@rg('rig_mountain_sunset', 'Mountain Sunset', 192, 64, 15, 4)
+def _(p, W):
+    p.ell(W * 0.5, 56, 26)
+    for k in range(9):
+        a = math.radians(180 + 22.5 * k)
+        p.line([(W * 0.5 + 32 * math.cos(a), 56 + 32 * math.sin(a)), (W * 0.5 + 44 * math.cos(a), 56 + 44 * math.sin(a))], 4)
+    p.poly([(0, 100), (W * 0.20, 46), (W * 0.34, 76), (W * 0.50, 52), (W * 0.66, 78), (W * 0.82, 44), (W, 100)], fill=0)
+    p.poly([(0, 100), (W * 0.20, 54), (W * 0.34, 84), (W * 0.50, 60), (W * 0.66, 86), (W * 0.82, 52), (W, 100)])
+@rg('rig_retro_swoosh', 'Retro Swoosh', 192, 48, 15, 4)
+def _(p, W):
+    for k, y in enumerate((20, 46, 72)):
+        p.poly([(0, y + 10), (W * 0.65, y - 4), (W, y - 16), (W, y - 8), (W * 0.65, y + 6), (0, y + 22)])
+@rg('rig_home_on_wheels', 'Home Sweet Road', 192, 64, 10, 5)
+def _(p, W):
+    p.poly([(6, 56), (26, 34), (46, 56)]); p.rect(12, 56, 40, 86); p.rect(22, 66, 30, 86, fill=0)
+    fit_at(p, W * 0.6, 50, 'Home Sweet Road', SERIF_BI, 46, W * 0.74)
+@rg('rig_snowbird', 'Snowbird', 96, 96, 10, 5)
+def _(p, W):
+    p.blob([(20, 56), (34, 40), (56, 40), (70, 46), (86, 34), (96, 30), (84, 50), (72, 66), (40, 70), (20, 56)])
+    p.poly([(44, 46), (62, 18), (60, 46)]); p.ell(28, 50, 2.5, fill=0); p.poly([(16, 54), (6, 56), (18, 58)])
+    fit_at(p, 50, 88, 'SNOWBIRD', DJ, 15)
+@rg('rig_compass_rose', 'Compass Rose', 96, 96, 10, 5)
+def _(p, W):
+    p.ell(50, 50, 40); p.ell(50, 50, 36, fill=0)
+    p.poly(star_pts(50, 50, 46, 9, n=4, rot=-90)); p.poly(star_pts(50, 50, 28, 6, n=4, rot=-45))
+    fit_at(p, 50, 6, 'N', DJ, 10)
+
 # The pack: id, name, price, copies, unlock key ("" = on sale from the start).
 PACK = [
     ('pinstripe_scroll', 'Pinstripe Scroll', 15, 4, ''),
@@ -1108,11 +1232,12 @@ PACK = [
     ('dice', 'Lucky Dice', 10, 5, 'decal:dice'),
     ('horseshoe', 'Horseshoe', 10, 5, 'decal:horseshoe'),
 ] + [(img, name, 10, 5, '') for img, name, section in EMBLEMS] + [
-    (img, name, 15 if sec == 'flags' else 10, 10 if sec == 'flags' else 5, '') for img, name, sec, rc in EXTRA2] + BIKE
+    (img, name, 15 if sec == 'flags' else 10, 10 if sec == 'flags' else 5, '') for img, name, sec, rc in EXTRA2] + BIKE + RIG
 RECOLOUR = {img: rc for img, name, sec, rc in EXTRA2}
 SECTION = {img: ('flags' if sec == 'shapes' else sec) for img, name, sec, rc in EXTRA2}
 SECTION.update({img: sec for img, name, sec in EMBLEMS})
 SECTION.update({img: 'bikes' for img, *_ in BIKE})
+SECTION.update({img: 'rigs' for img, *_ in RIG})
 def section_of(img, unlock):
     if unlock: return 'unlocked'
     if img.startswith('speedway_'): return 'numbers'
