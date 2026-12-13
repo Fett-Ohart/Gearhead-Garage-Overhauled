@@ -2684,6 +2684,8 @@ int main(int argc, char** argv) {
         int gate_act = -1;
         const gh::Job* j = gh::story_next(jobs, *m, car_infos, settings.updated(), december, &gate_act);
         if (j && settings.updated() && !gh::story_ready(*m, *j)) j = nullptr;  // Enhanced: random jobs in between
+        const char* force_car = std::getenv("GH_JOB_CAR");  // tests/manual pictures: a random customer with this vehicle
+        if (force_car) j = nullptr;
         std::string rumour;  // Enhanced: the first random customer after an act's gate closes says who's hiring
         if (gate_act >= 0 && m->rumour_act != gate_act) {
             rumour = gh::gate_rumour(gate_act);
@@ -2702,15 +2704,16 @@ int main(int argc, char** argv) {
             if (std::find(m->unlocks.begin(), m->unlocks.end(), "rigs") == m->unlocks.end()) m->unlocks.push_back("rigs");
             show(gh::Dialog::message(gh::Dialog::Style::game, gh::kChapter5Title, gh::kChapter5Note));
         }
-        if (!j && settings.updated() && rumour.empty() && gh::special_due(*m, SDL_randf()))  // Enhanced: now and then a special customer
+        if (!j && !force_car && settings.updated() && rumour.empty() && gh::special_due(*m, SDL_randf()))  // Enhanced: now and then a special customer
             j = gh::pick_special(jobs, *m, car_infos, SDL_randf());
         if (!j) {  // the scripted jobs are all done: a random customer (0x44f98d), on a car the skill allows
             // own cars, bikes, the 2000s cars: Enhanced only; Santa's Sleigh: December only
             std::vector<const gh::CarInfo*> pool = gh::random_job_pool(car_infos, m->skill, settings.updated(), december);
             if (settings.updated())  // M6: vehicles still locked behind a goal don't come up by themselves
                 pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const gh::CarInfo* ci) { return !gh::vehicle_open(*ci, *m); }), pool.end());
+            if (force_car) pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const gh::CarInfo* ci) { return ci->folder != force_car; }), pool.end());
             std::string visitor;  // Enhanced: a holiday visitor or the racing legend (D11, D12)
-            if (talk_on() && rumour.empty()) visitor = gh::talk::visitor_due(gh::talk::State::from_json(m->talk), gh::talk::When::now(), m->skill, talk_rnd);
+            if (talk_on() && rumour.empty() && !force_car) visitor = gh::talk::visitor_due(gh::talk::State::from_json(m->talk), gh::talk::When::now(), m->skill, talk_rnd);
             std::vector<const gh::CarInfo*> liked;
             for (int id : gh::talk::visitor_cars(visitor))
                 for (const auto* ci : pool) if (ci->id == id) liked.push_back(ci);
