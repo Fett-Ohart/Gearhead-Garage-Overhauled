@@ -1482,7 +1482,8 @@
    "see": [
     "interior",
     "test_lights",
-    "model_creator"
+    "model_creator",
+    "ch5"
    ],
    "words": [
     "semi",
@@ -1627,6 +1628,20 @@
     "bikes"
    ],
    "unlock": "chapter3"
+  },
+  {
+   "id": "ch5",
+   "tab": "jobs",
+   "section": "Story",
+   "title": "Chapter 5: Big Rigs",
+   "basics": [
+    "Chapter 5 opens after Chapter 3, with semi, camper and RV jobs, five special customers and five badges. Semis start coming in by themselves once it opens."
+   ],
+   "see": [
+    "ch3",
+    "rigs"
+   ],
+   "unlock": "chapter5"
   },
   {
    "id": "car_lot",
