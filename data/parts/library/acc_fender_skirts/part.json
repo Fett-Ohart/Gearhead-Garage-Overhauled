@@ -1,0 +1,63 @@
+{
+ "format": 1,
+ "id": "acc_fender_skirts",
+ "name": "Rear Fender Skirts",
+ "tab": "body",
+ "price": [
+  14.0,
+  160.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "arches",
+ "size": [
+  220.0,
+  50.0,
+  140.0
+ ],
+ "scale": "axles",
+ "mesh": "$acc_fender_skirts",
+ "id_hint": 1259,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   92.5,
+   -9.3,
+   70.0
+  ],
+  [
+   127.5,
+   -9.3,
+   70.0
+  ],
+  [
+   92.5,
+   -9.3,
+   -70.0
+  ],
+  [
+   127.5,
+   -9.3,
+   -70.0
+  ]
+ ],
+ "classes": [
+  "skirts"
+ ],
+ "slot": "arches",
+ "slot_with": [
+  "Left Rear Fender Skirt",
+  "Right Rear Fender Skirt",
+  "Left Fender Skirt",
+  "Right Fender Skirt"
+ ],
+ "conform": "side",
+ "conform_band": 1.0
+}

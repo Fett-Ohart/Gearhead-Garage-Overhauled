@@ -1,0 +1,207 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Front Skid Plate parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "^acc_skid_plate",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "^acc_skid_plate",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 1188,
+"type": "VEC3",
+"min": [
+-37.5,
+-1.899999976158142,
+-40.0
+],
+"max": [
+37.5,
+5.130602836608887,
+40.0
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 1188,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-1.0
+],
+"max": [
+1.0,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 1188,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-15.476313591003418,
+-2.450000047683716,
+-32.54999923706055
+],
+"max": [
+30.476314544677734,
+-1.899999976158142,
+32.54999923706055
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 288,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 14256,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 14256,
+"byteLength": 14256,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 28512,
+"byteLength": 9504,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 38016,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 41472,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 44928,
+"byteLength": 2304,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "TreadPlate",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "acc_diamond.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 47232
+}
+]
+}

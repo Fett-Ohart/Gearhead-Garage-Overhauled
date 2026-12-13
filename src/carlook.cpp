@@ -1,5 +1,7 @@
 #include "carlook.h"
 
+#include <map>
+
 #include <algorithm>
 #include <cmath>
 
@@ -55,9 +57,18 @@ std::vector<PartLook> build_part_looks(const Model& m, const CarDef* def, const 
         pl.color[0] = c[0]; pl.color[1] = c[1]; pl.color[2] = c[2]; pl.color[3] = 1;
         pl.mode = mode; pl.finish = finish;
     };
+    std::map<std::string, const PartDef*> striped;  // W4: whitewall tyres whose white takes the stripe colour
+    if (look.stripe >= 0 && def)
+        for (const auto& d : def->parts)
+            if (d.stripe == "wide" || d.stripe == "thin" || d.stripe == "double" || d.stripe == "portawall") striped[d.mesh] = &d;
     for (size_t k = 0; k < m.parts.size(); ++k) {
         const DrawPart& p = m.parts[k];
         PartLook& pl = out[k];
+        if (!striped.empty() && striped.count(p.node)) {
+            if (p.texture >= 0) set(pl, chart_rgb(look.stripe), 1, 0);  // the kit's painted whitewall: black stays black
+            else if (p.color[0] > 0.6f) set(pl, chart_rgb(look.stripe), 2, 0);  // a stripe ring (the rubber is dark)
+            continue;
+        }
         switch (look_class(p, def)) {
             case LookClass::rim: {
                 const int mode = p.texture >= 0 ? 1 : 2;  // textured rims keep their spokes, tinted

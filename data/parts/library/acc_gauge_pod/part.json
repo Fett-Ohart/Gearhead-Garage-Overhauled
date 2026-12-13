@@ -1,0 +1,50 @@
+{
+ "format": 1,
+ "id": "acc_gauge_pod",
+ "name": "Gauge Pod",
+ "tab": "body",
+ "price": [
+  10.0,
+  120.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "gauge_pod",
+ "size": [
+  8.0,
+  10.0,
+  7.0
+ ],
+ "scale": "uniform",
+ "mesh": "$acc_gauge_pod",
+ "id_hint": 1265,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -2.75,
+   3.4,
+   0.0
+  ],
+  [
+   -2.75,
+   -3.4,
+   0.0
+  ]
+ ],
+ "classes": [
+  "sport",
+  "tuner",
+  "race",
+  "muscle",
+  "hotrod",
+  "pickup",
+  "offroad"
+ ]
+}

@@ -1,0 +1,196 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Chin Spoiler parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_chin_spoiler",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_chin_spoiler",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 528,
+"type": "VEC3",
+"min": [
+-7.395452976226807,
+-2.0,
+-60.15207290649414
+],
+"max": [
+-2.4012057781219482,
+2.200000047683716,
+60.15207290649414
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 528,
+"type": "VEC3",
+"min": [
+-0.8682413101196289,
+-1.0,
+-0.9979904294013977
+],
+"max": [
+0.8858296871185303,
+1.0,
+0.9979904294013977
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 528,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-5.054511547088623,
+2.0,
+-46.04999923706055
+],
+"max": [
+-3.2550885677337646,
+2.549999952316284,
+46.04999923706055
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 288,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 6336,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 6336,
+"byteLength": 6336,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 12672,
+"byteLength": 4224,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 16896,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 20352,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 23808,
+"byteLength": 2304,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [],
+"images": [],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 26112
+}
+]
+}

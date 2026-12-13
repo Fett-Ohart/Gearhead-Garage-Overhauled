@@ -58,6 +58,11 @@ struct PartDef {
     bool has_bin_turn = false;
     float bin_turn[2] = {0.7f, -0.35f};
     int perf_handling = 0, perf_looks = 0;
+    // Enhanced wheels and stance (src/stance.h). part.json / kit entries "sizes", "stance_step", "stripe", "lib".
+    bool sizes = false;             // a tyre that comes in Stock / Big / Huge and Normal / Wide (OwnedPart.size, .wide)
+    std::string stance_step;        // a stance kit: "slammed", "lowered", "lifted", "biglift" ("" none)
+    std::string stripe;             // a whitewall tyre's stripe: "wide", "thin", "double", "redline", "goldline", "portawall"
+    std::string lib;                // the library part it was fitted from ("" none): class kits move between vehicles
 };
 
 // Where a made vehicle's wheel sits (car.json "wheels", written by MAKE CAR): its node, centre (car space) and
@@ -94,6 +99,12 @@ struct CarDef {
     bool is_interior(const std::string& node) const { return std::find(interior.begin(), interior.end(), node) != interior.end(); }
     std::vector<std::string> decal_spots;  // Enhanced (A7): meshes that take decals (car.json "decal_spots"); empty: the type's, else any
     std::vector<WheelPoint> wheels;  // Enhanced: made vehicles' wheels (car.json "wheels"); empty: guess by name
+    // Enhanced wheels and stance (src/stance.h): biggest tyre size without a lift (car.json "arch_room" 0 Stock,
+    // 1 Big, 2 Huge; -1 = by its kind), the stance steps it allows ("stance"; empty = by class) and the meshes that
+    // stay with the wheels when the body rises or drops ("with_wheel": axles, hubs, brakes; plus a name guess).
+    int arch_room = -1;
+    std::vector<std::string> stance_steps;
+    std::vector<std::string> with_wheel;
     std::vector<NodeMove> moves;     // Enhanced (A5): parts that hinge or slide open (car.json "moves")
     // Enhanced (D2): where the Workshop camera starts ("start_view": [turn, height, distance in car sizes]).
     bool has_start_view = false;
@@ -154,8 +165,9 @@ bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, 
 // Official car.json files stay untouched. Off by default; the game switches it with settings.updated().
 void set_parts_kit(bool on);
 bool parts_kit();
-// Part ids the kits use (engine 60-99, body 160-199, running gear 1060-1099, tyres and rims 1100-1139, INTERIOR tab
-// parts 2100-2199, body region); official cars stay below them.
+// Part ids the kits use (engine 60-99, body 160-199, running gear 1060-1099, tyres and rims 1100-1139, class
+// accessories 1200-1299; 1140-1199 kept for tyre sizes; INTERIOR tab parts 2100-2199, body region); official
+// cars stay below them.
 constexpr int kInteriorKitLo = 2100, kInteriorKitHi = 2200;
 bool kit_part_id(int id);
 // Merges parts/cars/<folder>/parts.json into def (whatever set_parts_kit says). False if there is none or

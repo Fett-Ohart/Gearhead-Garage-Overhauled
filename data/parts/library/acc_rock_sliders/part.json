@@ -1,0 +1,67 @@
+{
+ "format": 1,
+ "id": "acc_rock_sliders",
+ "name": "Rock Sliders",
+ "tab": "running_gear",
+ "price": [
+  25.0,
+  340.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "rockers",
+ "size": [
+  220.0,
+  50.0,
+  130.0
+ ],
+ "scale": "axles",
+ "mesh": "^acc_rock_sliders",
+ "id_hint": 1235,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -73.25,
+   -22.05,
+   60.0
+  ],
+  [
+   0.0,
+   -22.05,
+   60.0
+  ],
+  [
+   73.25,
+   -22.05,
+   60.0
+  ],
+  [
+   -73.25,
+   -22.05,
+   -60.0
+  ],
+  [
+   0.0,
+   -22.05,
+   -60.0
+  ],
+  [
+   73.25,
+   -22.05,
+   -60.0
+  ]
+ ],
+ "classes": [
+  "pickup",
+  "suv",
+  "offroad"
+ ],
+ "slot": "rocker"
+}

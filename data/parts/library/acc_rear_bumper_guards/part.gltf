@@ -1,0 +1,207 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Rear Bumper Guards parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_rear_bumper_guards",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_rear_bumper_guards",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 3816,
+"type": "VEC3",
+"min": [
+7.650000095367432,
+-8.0,
+-34.79999923706055
+],
+"max": [
+11.800000190734863,
+0.8999999761581421,
+34.79999923706055
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 3816,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.9972553253173828
+],
+"max": [
+1.0,
+1.0,
+0.9972553253173828
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 3816,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 1800,
+"type": "VEC3",
+"min": [
+11.399999618530273,
+-3.0999999046325684,
+-34.20000076293945
+],
+"max": [
+12.600000381469727,
+-0.10000000149011612,
+34.20000076293945
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 1800,
+"type": "VEC3",
+"min": [
+-0.9991155862808228,
+-0.9881472587585449,
+-0.9892227053642273
+],
+"max": [
+0.9991155862808228,
+0.9881472587585449,
+0.9892227053642273
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 1800,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 45792,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 45792,
+"byteLength": 45792,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 91584,
+"byteLength": 30528,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 122112,
+"byteLength": 21600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 143712,
+"byteLength": 21600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 165312,
+"byteLength": 14400,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Rubber",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.09,
+0.09,
+0.095,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 179712
+}
+]
+}

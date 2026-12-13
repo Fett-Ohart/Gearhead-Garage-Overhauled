@@ -1,0 +1,67 @@
+{
+ "format": 1,
+ "id": "acc_tow_mirrors",
+ "name": "Tow Mirrors",
+ "tab": "body",
+ "price": [
+  10.0,
+  130.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "mirrors",
+ "size": [
+  14.0,
+  16.0,
+  140.0
+ ],
+ "scale": "pairs",
+ "mesh": "$acc_tow_mirrors",
+ "id_hint": 1250,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -3.05,
+   -1.8,
+   70.2
+  ],
+  [
+   -3.05,
+   1.8,
+   70.2
+  ],
+  [
+   -3.05,
+   0.0,
+   70.2
+  ],
+  [
+   -3.05,
+   -1.8,
+   -70.2
+  ],
+  [
+   -3.05,
+   1.8,
+   -70.2
+  ],
+  [
+   -3.05,
+   0.0,
+   -70.2
+  ]
+ ],
+ "classes": [
+  "pickup",
+  "suv",
+  "van",
+  "rv"
+ ]
+}

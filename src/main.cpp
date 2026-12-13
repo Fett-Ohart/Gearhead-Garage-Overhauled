@@ -73,6 +73,7 @@
 #include "paintunlock.h"
 #include "painttex.h"
 #include "pick.h"
+#include "stance.h"
 #include "workshop.h"
 #include "render3d.h"
 #include "scene.h"
@@ -409,6 +410,11 @@ int main(int argc, char** argv) {
         gh::set_hidden_kit_parts("santa", gh::naughty::open(settings) ? std::vector<int>{} : gh::naughty::part_ids());
     };
     refresh_secret_parts();
+    auto apply_holidays = [&] {  // Settings "Holiday Events"
+        gh::talk::set_holiday_mode(settings.holidays == "off" ? gh::talk::HolidayMode::off
+                                   : settings.holidays == "lines" ? gh::talk::HolidayMode::lines : gh::talk::HolidayMode::full);
+    };
+    apply_holidays();
     gh::set_overlay_pack(settings.updated() ? &custom_pack : nullptr);  // the player's own parts (custom/parts/cars/<car>/)
     auto pack_for = [&](const std::string& folder) -> const gh::AssetPack& {
         return !pack.exists("cars/" + folder + "/" + folder + ".gltf") &&
@@ -514,6 +520,32 @@ int main(int argc, char** argv) {
     // The car's part data and which parts are fitted (a full stock car for now).
     gh::CarDef car_def;
     std::unique_ptr<gh::Auto> car_state;
+    // Enhanced wheels and stance (stance.h): the car on screen drawn lifted / lowered with its tyre sizes; picking
+    // and bolts follow. Worked out again when the car or its fitted parts change.
+    gh::StanceDraw car_stance;
+    std::string car_stance_key;
+    auto refresh_car_stance = [&]() {
+        std::string key;
+        if (car_state && settings.updated()) {
+            key = car_def.folder + "|" + std::to_string(car.parts.size());
+            for (const auto& f : car_state->fitted())
+                if (const gh::PartDef* d = car_def.part(f.id); d && (d->sizes || !d->stance_step.empty()))
+                    key += "|" + std::to_string(f.id) + ":" + std::to_string(f.size) + (f.wide ? "w" : "");
+        }
+        if (key == car_stance_key) return;
+        car_stance_key = key;
+        car_stance = gh::StanceDraw{};
+        if (!key.empty()) {
+            std::vector<gh::OwnedPart> fitted;
+            for (const auto& f : car_state->fitted()) {
+                gh::OwnedPart o;
+                o.id = f.id; o.size = f.size; o.wide = f.wide;
+                fitted.push_back(o);
+            }
+            gh::stance_draw(car, car_def, gh::stance_of(car_def, fitted), car_stance);
+        }
+        gh::set_pick_pose(car_stance.any ? &car_stance.node_xf : nullptr);
+    };
     car_rest_fn = [&]() {
         return car_state ? gh::rest_height(car, car_state->hidden_nodes(), aftermarket_meshes(car_def)) : car.min.y;
     };
@@ -879,7 +911,7 @@ int main(int argc, char** argv) {
             std::copy_if(c->parts.begin(), c->parts.end(), std::back_inserter(kept), unknown);
             c->parts = kept;
             for (const auto& f : car_state->fitted())
-                c->parts.push_back({f.id, c->car_id, f.condition, f.wiggle, f.bolted, f.bolts_out});
+                c->parts.push_back({f.id, c->car_id, f.condition, f.wiggle, f.bolted, f.bolts_out, f.size, f.wide, f.lib});
             c->paint = car_paint_index;
             c->finish = car_finish;
             c->worn = car_worn;
@@ -892,7 +924,7 @@ int main(int argc, char** argv) {
             kept.clear();
             std::copy_if(bank.bin.begin(), bank.bin.end(), std::back_inserter(kept), unknown);
             bank.bin = kept;
-            for (const auto& f : shop.bin) bank.bin.push_back({f.id, c->car_id, f.condition, f.wiggle, true, 0});
+            for (const auto& f : shop.bin) bank.bin.push_back({f.id, c->car_id, f.condition, f.wiggle, true, 0, f.size, f.wide, f.lib});
         }
         if (!active_roster().save(*m)) SDL_Log("save: %s", active_roster().error().c_str());
         if (badge_hook) badge_hook();
@@ -998,13 +1030,13 @@ int main(int argc, char** argv) {
         }
         car_is_workshop = workshop;
         std::vector<gh::FittedPart> parts;
-        for (const auto& p : c->parts) parts.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out});
+        for (const auto& p : c->parts) parts.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out, p.size, p.wide, p.lib});
         car_state->set_fitted(parts);
         if (!workshop) place_car();  // the lot: stands on what is fitted
         shop.bin.clear();
         if (workshop)
             for (const auto& p : m->bank(c->car_id).bin)
-                if (car_def.part(p.id)) shop.bin.push_back({p.id, p.condition, true, p.wiggle});
+                if (car_def.part(p.id)) shop.bin.push_back({p.id, p.condition, true, p.wiggle, 0, p.size, p.wide, p.lib});
         if (!paint_colors.empty()) {
             car_paint_index = c->paint % int(paint_colors.size());
             const auto& col = paint_colors[size_t(car_paint_index)];
@@ -1161,6 +1193,11 @@ int main(int argc, char** argv) {
                 }), f.end());
                 gh::FittedPart np;
                 np.id = id;
+                if (size_t c = item.find(':'); c != std::string::npos) {  // "+1105:2w": a Huge, Wide tyre (stance.h)
+                    for (size_t k = c + 1; k < item.size(); ++k)
+                        if (item[k] >= '0' && item[k] <= '2') np.size = item[k] - '0';
+                        else if (item[k] == 'w') np.wide = true;
+                }
                 f.push_back(np);
             }
             car_state->set_fitted(f);
@@ -1865,7 +1902,8 @@ int main(int argc, char** argv) {
             if (!d || f.id != shop.ratchet.part) continue;
             for (size_t b = 0; b < d->bolts.size() && b < 32; ++b) {
                 float nx = 0, ny = 0;
-                if (!gh::project_point(car_place, cam, aspect, {d->bolts[b][0], d->bolts[b][1], d->bolts[b][2]}, nx, ny)) continue;
+                const gh::Vec3 bp = gh::stance_point(car_stance, d->mesh, {d->bolts[b][0], d->bolts[b][1], d->bolts[b][2]});
+                if (!gh::project_point(car_place, cam, aspect, bp, nx, ny)) continue;
                 SDL_FPoint at{float(v.x) + (nx + 1) * 0.5f * float(v.w), float(v.y) + (1 - ny) * 0.5f * float(v.h)};
                 if (at.x < v.x || at.y < v.y || at.x >= v.x + v.w || at.y >= v.y + v.h) continue;
                 out.push_back({f.id, int(b), at, !((f.bolts_out >> b) & 1u), ((shop.ratchet.todo >> b) & 1u) != 0});
@@ -2235,18 +2273,38 @@ int main(int argc, char** argv) {
         sounds.play("sound/Sound16/misc/cashreg.wav");
         save_mech();
     };
+    // Enhanced tyre sizes (R1, D5): the size the catalog sells sized tyres in, picked on the strip left of Find.
+    static constexpr int kTyreChoices = 5;
+    static const int choice_size[kTyreChoices] = {0, 1, 2, 0, 1};
+    static const bool choice_wide[kTyreChoices] = {false, false, false, true, true};
+    int tyre_choice = 0;
+    const SDL_FRect tyre_rect{58, 452, 140, 18};
+    auto tyre_choice_on = [&]() {
+        if (!settings.updated() || !car_state || !(catalog.tab == 3 || !catalog.find.empty())) return false;
+        return std::any_of(car_def.parts.begin(), car_def.parts.end(), [](const gh::PartDef& p) { return p.sizes; });
+    };
+    auto catalog_price = [&](const gh::PartDef& d) {
+        float f = gh::Catalog::price(d);
+        if (d.sizes && settings.updated()) f = float(int(f * gh::tyre_price_factor(choice_size[tyre_choice], choice_wide[tyre_choice])));
+        return f;
+    };
     auto catalog_answer = [&](const std::string& purpose, const std::string& button) {
         if (purpose.rfind("buy:", 0) != 0 || button != "yes" || !car_state) return;
         const gh::PartDef* d = car_def.part(std::atoi(purpose.c_str() + 4));
-        if (!d || !spend(gh::Catalog::price(*d))) return;
-        shop.bin.push_back({d->id, 3, true, SDL_randf() * 0.2f - 0.1f, 0});
+        if (!d) return;
+        const float cost = catalog_price(*d);
+        if (!spend(cost)) return;
+        gh::FittedPart bought{d->id, 3, true, SDL_randf() * 0.2f - 0.1f, 0};
+        if (d->sizes && settings.updated()) { bought.size = choice_size[tyre_choice]; bought.wide = choice_wide[tyre_choice]; }
+        shop.bin.push_back(bought);
         if (gh::Mechanic* m = mech()) {
             gh::add_stat(*m, "parts_bought");
-            gh::add_stat(*m, "spent_parts", int(gh::Catalog::price(*d)));
+            gh::add_stat(*m, "spent_parts", int(cost));
         }
         shop.scroll(int(shop.bin.size()));
         sounds.play("sound/Sound16/misc/cashreg.wav");
-        shop.status = "Bought " + d->name;
+        const std::string sz = d->sizes && settings.updated() ? gh::tyre_label(bought.size, bought.wide) : "";
+        shop.status = "Bought " + (sz.empty() ? d->name : sz + " " + d->name);
         save_mech();
     };
     // Enhanced Catalog helpers: a Find box under the book (type to list matching parts from every tab) and
@@ -2534,6 +2592,17 @@ int main(int argc, char** argv) {
             if (gh::talk::job_flag(*j, "rush") && gh::extras_tip(*j, p.seconds) > 0) gh::add_stat(*m, "rush_on_time");
             if (j->talk.value("referred", false)) gh::add_stat(*m, "referrals");
             if (!j->talk.value("visitor", std::string()).empty() && j->talk.value("visitor", std::string()) != "legend") gh::add_stat(*m, "holiday_jobs");
+            // holidays (holiday picks K1, K2): a job on each holiday counts for Every Holiday; a holiday's visitor, or the
+            // first December Sleigh job, puts that holiday's colours on the paint chart
+            if (const std::string today = in.when.holiday(); !today.empty()) gh::add_stat(*m, "holiday:" + today);
+            std::string paint_for = j->talk.value("visitor", std::string());
+            if (j->car_id == gh::kSantaCarId && in.when.month == 12) paint_for = "christmas";
+            for (const auto& key : gh::holiday_paints(paint_for)) {
+                if (std::find(m->paints.begin(), m->paints.end(), key) != m->paints.end()) continue;
+                m->paints.push_back(key);
+                const int idx = gh::extra_paint_index(key);
+                reward_note += std::string(reward_note.empty() ? "" : "\n") + "New color on the paint chart: " + gh::paint_name(size_t(idx)) + ".";
+            }
             int met = 0, everyone = 0, most = 0;
             for (const auto& [id, l] : st.people) { met += l.jobs > 0; most = std::max(most, l.jobs); }
             for (const auto& pp : talk_lib.cast) everyone += pp.kind != "story";
@@ -2772,8 +2841,16 @@ int main(int argc, char** argv) {
             if (settings.updated())  // M6: vehicles still locked behind a goal don't come up by themselves
                 pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const gh::CarInfo* ci) { return !gh::vehicle_open(*ci, *m); }), pool.end());
             if (force_car) pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const gh::CarInfo* ci) { return ci->folder != force_car; }), pool.end());
+            if (talk_on() && rumour.empty() && !force_car) {  // Groundhog Day: the job just done comes in again, word for word
+                auto st = gh::talk::State::from_json(m->talk);
+                if (auto again = gh::talk::groundhog_again(st)) {
+                    m->talk = st.to_json();
+                    job_offer = std::move(again);
+                    j = &*job_offer;
+                }
+            }
             std::string visitor;  // Enhanced: a holiday visitor or the racing legend (D11, D12)
-            if (talk_on() && rumour.empty() && !force_car) visitor = gh::talk::visitor_due(gh::talk::State::from_json(m->talk), gh::talk::When::now(), m->skill, talk_rnd);
+            if (talk_on() && rumour.empty() && !force_car && !j) visitor = gh::talk::visitor_due(gh::talk::State::from_json(m->talk), gh::talk::When::now(), m->skill, talk_rnd);
             std::vector<const gh::CarInfo*> liked;
             for (int id : gh::talk::visitor_cars(visitor))
                 for (const auto* ci : pool) if (ci->id == id) liked.push_back(ci);
@@ -3080,6 +3157,7 @@ int main(int argc, char** argv) {
         gh::Vec3 mn, mx;  // the model's bounds, for its shadow
         float rest = 0;   // what stands on the ground (gh::rest_height)
         size_t k = 0;     // its place in the lot
+        std::shared_ptr<gh::StanceDraw> stance;  // Enhanced wheels and stance (stance.h), when it has any
     };
     std::vector<LotCar> lot_extra;
     struct LotModel { gh::Model model; std::shared_ptr<gh::GpuModel> gpu; gh::CarDef def; bool def_ok = false; };
@@ -3109,7 +3187,7 @@ int main(int argc, char** argv) {
             if (lm->def_ok) {
                 gh::Auto a(lm->def);
                 std::vector<gh::FittedPart> parts;
-                for (const auto& p : c.parts) parts.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out});
+                for (const auto& p : c.parts) parts.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out, p.size, p.wide, p.lib});
                 a.set_fitted(parts);
                 lc.hidden = a.hidden_nodes();
             }
@@ -3129,6 +3207,11 @@ int main(int argc, char** argv) {
             }
             lc.mn = lm->model.min;
             lc.mx = lm->model.max;
+            if (lm->def_ok && settings.updated()) {  // lifted, lowered, big tyres (stance.h)
+                auto sd = std::make_shared<gh::StanceDraw>();
+                gh::stance_draw(lm->model, lm->def, gh::stance_of(lm->def, c.parts), *sd);
+                if (sd->any) { lc.mx.y += sd->top_rise; lc.stance = sd; }
+            }
             if (!paint_colors.empty()) {
                 const auto& col = paint_colors[size_t(c.paint % int(paint_colors.size()))];
                 lc.paint[0] = col[0]; lc.paint[1] = col[1]; lc.paint[2] = col[2]; lc.paint[3] = 1;
@@ -3410,7 +3493,7 @@ int main(int argc, char** argv) {
             c.career_num = ++m->last_car_num;
             ++m->career_cars;
             c.in_workshop = m->workshop_car() == nullptr;
-            for (const auto& f : car_state->fitted()) c.parts.push_back({f.id, c.car_id, f.condition, f.wiggle, f.bolted, f.bolts_out});
+            for (const auto& f : car_state->fitted()) c.parts.push_back({f.id, c.car_id, f.condition, f.wiggle, f.bolted, f.bolts_out, f.size, f.wide, f.lib});
             c.kit = gh::has_kit(car_def);
             m->cars.push_back(c);
             gh::note_car_bought(*m, c, float(price));
@@ -3502,7 +3585,7 @@ int main(int argc, char** argv) {
         if (!gh::load_cardef(pack_for(info->folder), info->folder, def, err)) return false;
         gh::Auto a(def);
         std::vector<gh::FittedPart> parts;
-        for (const auto& p : c.parts) parts.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out});
+        for (const auto& p : c.parts) parts.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out, p.size, p.wide, p.lib});
         a.set_fitted(parts);
         fn(a, def);
         return true;
@@ -3536,7 +3619,7 @@ int main(int argc, char** argv) {
             if (it != lot_list_defs.end()) {
                 gh::Auto a(it->second);
                 std::vector<gh::FittedPart> parts;
-                for (const auto& p : c->parts) parts.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out});
+                for (const auto& p : c->parts) parts.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out, p.size, p.wide, p.lib});
                 a.set_fitted(parts);
                 r.name = it->second.name;
                 r.condition = gh::condition_percent(a);
@@ -5247,6 +5330,13 @@ int main(int argc, char** argv) {
             v.push_back({12, "Underglow: Colour"});
             v.push_back({13, "Underglow: Off"});
         }
+        if (car_state && std::any_of(car_state->fitted().begin(), car_state->fitted().end(), [&](const gh::FittedPart& f) {
+                const gh::PartDef* d = car_def.part(f.id);
+                return d && (d->stripe == "wide" || d->stripe == "thin" || d->stripe == "double" || d->stripe == "portawall");
+            })) {  // W4: only with whitewalls on
+            v.push_back({14, "Whitewalls: Color"});
+            v.push_back({15, "Whitewalls: White"});
+        }
         return v;
     };
     auto extras_item_rect = [&](int n, int count) {
@@ -5269,6 +5359,8 @@ int main(int argc, char** argv) {
             case 11: l.bay = -1; l.bay_chrome = false; break;
             case 12: l.glow = ci; break;
             case 13: l.glow = -1; break;
+            case 14: l.stripe = ci; break;
+            case 15: l.stripe = -1; break;
             default: break;
         }
         if (gh::Mechanic* pm = mech()) gh::add_stat(*pm, "extras:" + std::to_string(id));
@@ -5624,6 +5716,7 @@ int main(int argc, char** argv) {
         const bool kit_changed = gh::parts_kit() != settings.updated();
         if (kit_changed && car_is_workshop && mech()) save_mech();  // with the part list it was shown with
         gh::set_parts_kit(settings.updated());
+        apply_holidays();
         if (r3d.ok()) {
             std::string s = scene_name;
             scene_name = "-";
@@ -6416,10 +6509,16 @@ int main(int argc, char** argv) {
             find_typing = on_find;
             if (on_find) return;
             if (in_rect(order_rect, p) && !order_missing_list().empty()) { ask_order_missing(); return; }
+            if (in_rect(tyre_rect, p) && tyre_choice_on()) {
+                sounds.play(ui.click_sound());
+                tyre_choice = (tyre_choice + 1) % kTyreChoices;
+                return;
+            }
             if (const gh::PartDef* d = catalog.at(car_def, p.x, p.y))
             {
-                dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Buy Part", "This " + d->name + " will cost you $" +
-                                          money(gh::Catalog::price(*d)) + ". Do you want to buy it?",
+                const std::string sz = d->sizes && settings.updated() ? gh::tyre_label(choice_size[tyre_choice], choice_wide[tyre_choice]) : "";
+                dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Buy Part", "This " + (sz.empty() ? d->name : sz + " " + d->name) + " will cost you $" +
+                                          money(catalog_price(*d)) + ". Do you want to buy it?",
                                           "buy:" + std::to_string(d->id));
                 if (settings.updated()) {
                     if (std::find(settings.no_ask.begin(), settings.no_ask.end(), "buy") != settings.no_ask.end()) auto_yes = true;
@@ -7509,6 +7608,11 @@ int main(int argc, char** argv) {
                 if (off != overhead_off) { overhead_off = off; refresh_hidden(); }
             }
             if (car_state) items[0].hidden_nodes = &car_hidden;
+            refresh_car_stance();
+            if (car_stance.any && !in_yard) {
+                items[0].node_xf = &car_stance.node_xf;
+                items[0].deform = &car_stance.deform;
+            }
             if (in_yard && !shelf_place.empty()) {  // every part on the shelf, one copy of the car each
                 gh::Renderer3D::Item base = items[0];
                 items.clear();
@@ -7621,6 +7725,7 @@ int main(int argc, char** argv) {
                     it.hidden_nodes = &lc.hidden;
                     if (settings.updated() && !lc.tints.empty()) it.tints = &lc.tints;
                     if (settings.updated() && !lc.looks.empty()) it.looks = &lc.looks;
+                    if (lc.stance) { it.node_xf = &lc.stance->node_xf; it.deform = &lc.stance->deform; }
                     items.push_back(it);
                 }
             if (ui.current_name() == "modeler") {  // the chosen piece stands out
@@ -7750,7 +7855,7 @@ int main(int argc, char** argv) {
                         }
                         boxes.push_back({lo, hi});
                     };
-                    if (car_gpu) world_box(car.min, car.max, car_place);
+                    if (car_gpu) world_box(car.min, car.max + gh::Vec3{0, car_stance.top_rise, 0}, car_place);
                     for (const auto& lc : lot_extra) world_box(lc.mn, lc.mx, lc.place);
                     lot_carport_tall = gh::lot_carport_blocked(scene, lot_row2_shown, boxes);
                     gh::add_lot_roof_shade(env, scene, lot_row2_shown, lot_carport_tall);
@@ -8830,14 +8935,19 @@ int main(int argc, char** argv) {
                 if (i >= list.size()) break;
                 SDL_FRect r = gh::Catalog::row_rect(s);
                 const gh::PartDef& d = *list[i];
-                std::string price = "$" + money(gh::Catalog::price(d));
+                std::string price = "$" + money(catalog_price(d));
                 {   // Large text: a long name shrinks back before it runs into the price under its end
                     const std::string nm = fonts.dialog.fit(d.name, int(r.w));
                     const int room = int(r.w) - fonts.dialog.width(price) - 4;
                     fonts.dialog.draw(draw, fonts.dialog.width(nm) > room ? fonts.dialog.fit_large(d.name, std::min(room, int(r.w))) : nm, r.x, r.y);
                 }
                 bool have = car_state->is_fitted(d.id);
-                fonts.tiny_black.draw(draw, have ? "on the car" : (d.custom ? "aftermarket" : "stock"), r.x, r.y + 19);
+                std::string kind = have ? "on the car" : (d.custom ? "aftermarket" : "stock");
+                if (d.sizes && settings.updated()) {
+                    const std::string sz = gh::tyre_label(choice_size[tyre_choice], choice_wide[tyre_choice]);
+                    if (!sz.empty()) kind += ", " + sz;
+                }
+                fonts.tiny_black.draw(draw, kind, r.x, r.y + 19);
                 fonts.dialog.draw(draw, price, r.x + r.w - float(fonts.dialog.width(price)), r.y + 17);
             }
             std::string pg = std::to_string(catalog.spread + 1) + " / " + std::to_string(catalog.spreads(car_def));
@@ -8853,6 +8963,16 @@ int main(int argc, char** argv) {
             small_font().draw(draw, small_font().fit(ft, int(find_rect.w) - 8), find_rect.x + 4, find_rect.y + (settings.large_text ? 2.0f : 5.0f));
             if (!catalog.find.empty() && list.empty())
                 fonts.dialog.draw(draw, "No parts called that", 120, 120);
+            if (tyre_choice_on()) {  // Enhanced: the tyre size the catalog sells (click to change)
+                set_rgba(card_edge, 255);
+                rect_at(ren, draw, tyre_rect);
+                set_rgba(card_fill, 220);
+                SDL_FRect tin{tyre_rect.x + 1, tyre_rect.y + 1, tyre_rect.w - 2, tyre_rect.h - 2};
+                fill_at(ren, draw, tin);
+                const std::string sz = gh::tyre_label(choice_size[tyre_choice], choice_wide[tyre_choice]);
+                const std::string tt = "Tires: " + (sz.empty() ? std::string("Stock") : sz);
+                small_font().draw(draw, tt, tyre_rect.x + (tyre_rect.w - float(small_font().width(tt))) / 2, tyre_rect.y + (settings.large_text ? 2.0f : 5.0f));
+            }
             if (!order_missing_list().empty()) {
                 set_rgba(card_edge, 255);
                 rect_at(ren, draw, order_rect);

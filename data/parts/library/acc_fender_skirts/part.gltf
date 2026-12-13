@@ -1,0 +1,207 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Rear Fender Skirts parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_fender_skirts",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_fender_skirts",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 840,
+"type": "VEC3",
+"min": [
+83.0,
+-8.75,
+-70.5
+],
+"max": [
+137.0,
+26.884822845458984,
+70.5
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 840,
+"type": "VEC3",
+"min": [
+-0.9448978304862976,
+-0.9630405306816101,
+-1.0
+],
+"max": [
+0.9448978304862976,
+0.9877386689186096,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 840,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 432,
+"type": "VEC3",
+"min": [
+83.5,
+-9.300000190734863,
+-70.8499984741211
+],
+"max": [
+136.5,
+-7.9468913078308105,
+70.8499984741211
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 432,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 432,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 10080,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 10080,
+"byteLength": 10080,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 20160,
+"byteLength": 6720,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 26880,
+"byteLength": 5184,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 32064,
+"byteLength": 5184,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 37248,
+"byteLength": 3456,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "MultiMatPaint",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+0.99,
+0.17,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 40704
+}
+]
+}

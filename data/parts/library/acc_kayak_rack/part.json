@@ -1,0 +1,65 @@
+{
+ "format": 1,
+ "id": "acc_kayak_rack",
+ "name": "Kayak Rack",
+ "tab": "body",
+ "price": [
+  30.0,
+  340.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "roof_top",
+ "size": [
+  80.0,
+  8.0,
+  80.0
+ ],
+ "scale": "uniform",
+ "mesh": "$acc_kayak_rack",
+ "id_hint": 1214,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -22.4,
+   0.55,
+   -36.0
+  ],
+  [
+   -22.4,
+   0.55,
+   36.0
+  ],
+  [
+   22.4,
+   0.55,
+   -36.0
+  ],
+  [
+   22.4,
+   0.55,
+   36.0
+  ]
+ ],
+ "classes": [
+  "sedan",
+  "hatch",
+  "wagon",
+  "suv",
+  "minivan",
+  "pickup"
+ ],
+ "slot": "roof",
+ "slot_with": [
+  "Roof Rack"
+ ],
+ "conform": "top",
+ "conform_band": 4.0
+}

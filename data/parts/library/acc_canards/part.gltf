@@ -1,0 +1,207 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Canards parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_canards",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_canards",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 144,
+"type": "VEC3",
+"min": [
+-5.5,
+-5.289999961853027,
+-57.20803451538086
+],
+"max": [
+0.890611469745636,
+1.649999976158142,
+57.20803451538086
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 144,
+"type": "VEC3",
+"min": [
+-0.7931138277053833,
+-1.0,
+-0.9995995759963989
+],
+"max": [
+0.48024067282676697,
+1.0,
+0.9995995759963989
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 144,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 144,
+"type": "VEC3",
+"min": [
+-5.459807395935059,
+-4.789999961853027,
+-57.79999923706055
+],
+"max": [
+-4.940192222595215,
+-4.239999771118164,
+57.79999923706055
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 144,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 144,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 1728,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 1728,
+"byteLength": 1728,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 3456,
+"byteLength": 1152,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 4608,
+"byteLength": 1728,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 6336,
+"byteLength": 1728,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 8064,
+"byteLength": 1152,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Carbon",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "acc_carbon.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 9216
+}
+]
+}

@@ -1,0 +1,361 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Fog Lamps parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_fog_lamps",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_fog_lamps",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+},
+{
+"attributes": {
+"POSITION": 9,
+"NORMAL": 10,
+"TEXCOORD_0": 11
+},
+"material": 3
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 2592,
+"type": "VEC3",
+"min": [
+-6.199999809265137,
+-9.800000190734863,
+-52.20000076293945
+],
+"max": [
+-3.4000000953674316,
+-4.199999809265137,
+52.20000076293945
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 2592,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.9954994320869446,
+-0.9988535046577454
+],
+"max": [
+1.0,
+0.9954994320869446,
+0.9988535046577454
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 2592,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 1872,
+"type": "VEC3",
+"min": [
+-6.439023017883301,
+-9.397392272949219,
+-51.415000915527344
+],
+"max": [
+-5.960977077484131,
+-4.6026082038879395,
+51.415000915527344
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 1872,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.8635570406913757,
+-0.8655427098274231
+],
+"max": [
+1.0,
+0.8635570406913757,
+0.8655427098274231
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 1872,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 396,
+"type": "VEC3",
+"min": [
+-6.795000076293945,
+-8.957866668701172,
+-50.97800064086914
+],
+"max": [
+-6.21999979019165,
+-5.042133331298828,
+50.97800064086914
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 396,
+"type": "VEC3",
+"min": [
+0.0,
+-0.9954994320869446,
+-0.9988535046577454
+],
+"max": [
+1.0,
+0.9954994320869446,
+0.9988535046577454
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 396,
+"type": "VEC2"
+},
+{
+"bufferView": 9,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-4.8031086921691895,
+-10.050000190734863,
+-51.75
+],
+"max": [
+-4.1968913078308105,
+-3.950000047683716,
+51.75
+]
+},
+{
+"bufferView": 10,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 11,
+"componentType": 5126,
+"count": 288,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 31104,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 31104,
+"byteLength": 31104,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 62208,
+"byteLength": 20736,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 82944,
+"byteLength": 22464,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 105408,
+"byteLength": 22464,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 127872,
+"byteLength": 14976,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 142848,
+"byteLength": 4752,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 147600,
+"byteLength": 4752,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 152352,
+"byteLength": 3168,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 155520,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 158976,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 162432,
+"byteLength": 2304,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Lamp",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+0.86,
+0.36,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 164736
+}
+]
+}
