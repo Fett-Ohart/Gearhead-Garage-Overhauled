@@ -2,37 +2,36 @@
 through finish_car (kit.py), placed on the finished body by ray casts so each car's own shape is followed:
 
 - glass: the official cars' flat light cyan (their window material, (0.588, 0.863, 0.863), no shine streaks)
-- wheels: the stock wheel dressed like the official ones: a bright rim lip, a silver face with dark windows (a cast
-  alloy) or slots (a steel wheel's cover), a chrome centre cap; the lug nuts stay where kit.py puts them
-- lamps: a chrome reflector ring and a lighter lens in each head lamp, a lighter inner lens in each tail lamp (two
-  in a wide lamp, the inner one a white reverse lamp)
-- licence plates front and back (light plate in a dark frame, dark characters), a chrome badge over the back one
+- wheels: each road wheel's whole face as one picture disc over the tyre (side wall with raised lettering, rim lip,
+  hubcap / alloy / chrome truck wheel drawn like the official wheel textures); the lug nut bolts sit on top
+- pictures (art.py, Model Creator piece pictures): the make's grille (Ford mesh, Chevy bar, Dodge crosshair, Jeep
+  slots, Toyota / Honda bars...), emblems on the badge pieces, clear composite / round headlamps with the amber
+  corner outboard, tail lamps with reflector cells and a reverse section, licence plates with lettering, the model
+  name on the tail, chrome trim with its highlight, door handles with keyholes
+- licence plates front and back (a dark frame and the plate picture), a badge over the back one
 - chrome / dark trim: a moulding along the foot of the side glass and a protective strip along the doors, small
-  side marker lamps (amber front, red back), door handles where a car has none, grille mesh lightened so its bars
-  read like the official grille art
+  side marker lamps (amber front, red back), door handles where a car has none, grille mesh lightened
+- soften: body side panels get rounded rims (soft seams between panels) and crowned shading
 Details are their own pieces (never paint), each on the part it sits on, so paint regions stay paintable and parts
 come off with their trim. All of it is in the car's own +x-forward space (MAKE CAR turns the car to face -x).
 """
 import math
+import zlib
 
 import numpy as np
+from PIL import ImageOps
+
+import art
 
 from parts import (BODY, ENGINE, GEAR, GLASSF, LIGHT, PLAIN, GRILLE, CHROME, WHITE, FRAME, piece, piece_box, piece_tris,
-                   part_of, part_box, has)
+                   part_of, part_box, has, rotation)
 
 OFFICIAL_GLASS = (0.588, 0.863, 0.863)  # the remodelled official cars' window colour (roof01 4 / fwindow / rwindow)
-RIM_LIP = (0.90, 0.90, 0.92)
-ALLOY_FACE = (0.70, 0.72, 0.76)
-STEEL_COVER = (0.78, 0.79, 0.81)
-POCKET = (0.11, 0.11, 0.12)
 PLATE = (0.93, 0.93, 0.88)
-PLATE_INK = (0.12, 0.18, 0.42)
-PLATE_BAND = (0.70, 0.12, 0.12)
 FRAME_DARK = (0.08, 0.08, 0.09)
 TRIM_DARK = (0.16, 0.16, 0.17)
 RED_LENS = (0.98, 0.45, 0.40)
 AMBER_LENS = (0.98, 0.62, 0.20)
-REVERSE = (0.97, 0.97, 0.95)
 
 
 # ---- ray casts on the body, telling which piece was hit ----
@@ -131,121 +130,9 @@ def glass(m):
             p["finish"] = PLAIN
 
 
-# ---- 2. wheels ----
-
-def _sector(cx, cy, r0, r1, a_mid, half, n=2):
-    a0, a1 = a_mid - half, a_mid + half
-    outer = [(cx + r1 * math.cos(math.radians(a0 + (a1 - a0) * k / n)), cy + r1 * math.sin(math.radians(a0 + (a1 - a0) * k / n)))
-             for k in range(n + 1)]
-    inner = [(cx + r0 * math.cos(math.radians(a1 - (a1 - a0) * k / n)), cy + r0 * math.sin(math.radians(a1 - (a1 - a0) * k / n)))
-             for k in range(n + 1)]
-    return outer + inner
-
-
-def dress_wheel(m, name, style="alloy5", spin=0.0):
-    """Dress one stock wheel (a Model Creator Wheel piece: tyre + hub disc 0.6 of its radius). The hub becomes the
-    bright rim lip; a face disc, windows / slots and a centre cap stand on it, inside the lug nut ring's plane."""
-    p = piece(m, name)
-    (x, y, z), (dia, _, w) = p["pos"], p["size"]
-    R = dia / 2
-    s = 1 if z >= 0 else -1
-    face = z + s * w * 0.52  # the hub's outer face (kit.lug_ring puts the nuts 0.4 past it)
-    p["color"] = list(RIM_LIP)
-    kw = dict(region=GEAR, part=name)
-    disc_c = ALLOY_FACE if style.startswith("alloy") else STEEL_COVER
-    disc(m, f"{name} Face", (x, y, face - s * 0.4), R * 1.06, 1.0, n=16, color=disc_c, **kw)
-    zl = face - s * 0.3  # windows just proud of the face (1 unit thick, sunk into the hub)
-    if style == "alloy5" or style == "alloy7":
-        n = 5 if style == "alloy5" else 7
-        half = 22 if n == 5 else 15
-        for k in range(n):
-            a = spin + 90 + 360 * k / n + 180 / n
-            m.outline(f"{name} Window {k + 1}", _sector(x, y, R * 0.22, R * 0.47, a, half), zl - 0.5, zl + 0.5,
-                      color=POCKET, **kw)
-    elif style == "steel":
-        for k in range(8):
-            a = spin + 360 * k / 8
-            r = R * 0.41
-            m.add(f"{name} Slot {k + 1}", "Box", (x + r * math.cos(math.radians(a)), y + r * math.sin(math.radians(a)), zl),
-                  (R * 0.13, max(1.0, R * 0.055), 1.0), color=POCKET, rot=(0, 0, a), **kw, edge=0)
-        disc(m, f"{name} Cover Ring", (x, y, zl - s * 0.05), R * 0.62, 1.0, n=12, color=(0.62, 0.63, 0.66), **kw)
-    disc(m, f"{name} Cap", (x, y, face + s * 0.1), R * 0.26, 1.2, n=8, color=CHROME, **kw)
-
+# ---- 2. wheels and 3. lamps: pictures (section 6) ----
 
 WHEELS = [f"{s} {w} Wheel" for w in ("Front", "Rear") for s in ("Left", "Right")]
-
-
-def wheel_style(m, g):
-    """Era-appropriate stock wheels: work trucks and vans steel wheels with covers, the rest cast alloys (5 big
-    windows, or 7 small ones on the bigger sedans and SUVs)."""
-    if g.get("wheel_style"):
-        return g["wheel_style"]
-    kind = g.get("kind", "car")
-    if kind in ("van",) or (kind == "truck" and g.get("R", 20) < 19):
-        return "steel"
-    return "alloy7" if (sum(ord(c) for c in m.name) % 3 == 0) else "alloy5"
-
-
-def wheels(m, g):
-    style = wheel_style(m, g)
-    for w in WHEELS:
-        if has(m, w) and piece(m, w)["shape"] == "Wheel":
-            dress_wheel(m, w, style)
-
-
-# ---- 3. lamps ----
-
-def _lamp_face(body, p, front):
-    """Front (or back) face x of lamp piece p at its middle, (x, slope dx/dz) or None."""
-    lo, hi = piece_box(p)
-    yc, zc = (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2
-    one = Body.__new__(Body)
-    one.pieces = [p]
-    one.T = piece_tris(p)
-    one.ids = np.zeros(len(one.T), int)
-    xa, _ = one.end_x(yc, zc, front)
-    if xa is None:
-        return None
-    dz = (hi[2] - lo[2]) * 0.3
-    x1, _ = one.end_x(yc, zc + dz, front)
-    x0, _ = one.end_x(yc, zc - dz, front)
-    slope = (x1 - x0) / (2 * dz) if (x0 is not None and x1 is not None and dz > 0.1) else 0.0
-    return xa, slope, (lo, hi)
-
-
-def lamps(m, body):
-    added = []
-    for part, front in (("Headlights", True), ("Tail Lights", False)):
-        lamps_ = [p for p in m.pieces if part_of(p) == part and p["finish"] == LIGHT and p["region"] == BODY
-                  and p["pos"][2] > 0 and "Cover" not in p["name"] and "Seam" not in p["name"]]
-        for p in lamps_:
-            f = _lamp_face(body, p, front)
-            if f is None:
-                continue
-            xa, slope, (lo, hi) = f
-            h, wz = hi[1] - lo[1], hi[2] - lo[2]
-            if min(h, wz) < 2.4:
-                continue
-            n = 2 if wz > 2.2 * h else 1
-            d = min(h * 0.7, wz / n * 0.72)
-            sgn = 1 if front else -1
-            ang = math.degrees(math.atan(slope))  # face turned about y with the rounded end
-            for k in range(n):
-                zc = lo[2] + wz * (k + 0.5) / n
-                xc = xa + slope * (zc - (lo[2] + hi[2]) / 2)
-                yc = (lo[1] + hi[1]) / 2
-                base = p["name"].replace("Left ", "")
-                nm = f"{base} Lens {k + 1}"
-                if has(m, "Left " + nm):
-                    continue
-                # one lens a lamp: the Light finish draws its lighter inner ring
-                col = WHITE if front else (REVERSE if (n == 2 and k == 0) else RED_LENS)  # inner of two tail: reverse
-                disc(m, "Left " + nm, (xc - sgn * 0.1, yc, zc), d * 0.8, 1.0, n=10, facing="x", ang=ang, color=col,
-                     finish=LIGHT, part=part)
-                disc(m, "Right " + nm, (xc - sgn * 0.1, yc, -zc), d * 0.8, 1.0, n=10, facing="x", ang=-ang, color=col,
-                     finish=LIGHT, part=part)
-                added.append(nm)
-    return added
 
 
 # ---- 4. plates and badges ----
@@ -305,9 +192,6 @@ def plate(m, body, front, g):
     rot = (0, 0, tilt)
     m.add(f"{where} Plate Frame", "Box", at(0.5, 0, 0), (1.0, 10.6, 20.4), color=FRAME_DARK, rot=rot, **on, edge=0)
     m.add(f"{where} Plate", "Box", at(0.8, 0, 0), (1.0, 9.4, 19.0), color=PLATE, rot=rot, **on, edge=0)
-    m.add(f"{where} Plate Band", "Box", at(0.95, 3.4, 0), (1.0, 1.3, 17.0), color=PLATE_BAND, rot=rot, **on, edge=0)
-    for k, zc in enumerate((-6.2, -3.1, 0.6, 3.7, 6.8)):
-        m.add(f"{where} Plate Mark {k + 1}", "Box", at(0.95, -0.8, zc), (1.0, 4.6, 2.2), color=PLATE_INK, rot=rot, **on, edge=0)
     return x, y, backing, z0
 
 
@@ -433,17 +317,268 @@ def grilles(m):
             p["color"] = [0.36, 0.36, 0.38]
 
 
+# ---- 6. pictures (Model Creator piece pictures, tools/carmodels/art.py) ----
+
+UV_FIT, UV_FRONT, UV_SIDE, UV_TOP = 0, 1, 2, 3
+MAKES = {"Mazda3": "Mazda", "Mazda": "Mazda", "MINI": "MINI"}
+
+
+def make_of(m):
+    w = m.name.split()
+    mk = w[1] if len(w) > 1 else "Generic"
+    return MAKES.get(mk, mk)
+
+
+def model_word(m):
+    """The model's name as its badge reads: '2004 Chevrolet Malibu' -> MALIBU, 'F-150 SuperCab' -> F-150."""
+    w = m.name.split()[2:]
+    if not w:
+        return ""
+    word = w[0]
+    if word in ("Grand", "Town", "Trans", "Crown", "Super", "PT", "Monte") and len(w) > 1:
+        word += " " + w[1]
+    return word.upper()
+
+
+def picture(m, name, img):
+    """Registers a picture in the model (embedded PNG); returns its name."""
+    if not hasattr(m, "pictures"):
+        m.pictures = {}
+    if name not in m.pictures:
+        m.pictures[name] = art.to_png(img)
+    return name
+
+
+def wear(p, name, uv):
+    p["picture"] = name
+    p["uv"] = uv
+    p["color"] = [1.0, 1.0, 1.0]
+    p["paint"] = False
+    p["finish"] = PLAIN
+
+
+def face_size(p, front=True):
+    """The piece's face as seen from the front / back (across z, up y) or the side (along x, up y), car space."""
+    lo, hi = piece_box(p)
+    return ((hi[2] - lo[2]) if front else (hi[0] - lo[0])), hi[1] - lo[1]
+
+
+def _dims(w, h, px=6.0, lo=32, hi=512):
+    """Picture size for a face w x h units: about px pixels a unit, each side a multiple of 8."""
+    k = min(hi / max(w * px, 1), hi / max(h * px, 1), 1.0)
+    W = int(max(lo, min(hi, round(w * px * k / 8) * 8)))
+    H = int(max(lo // 2, min(hi, round(h * px * k / 8) * 8)))
+    return W, H
+
+
+def _aspect_class(w, h):
+    """Lamps share pictures by shape: the face's width / height rounded to a few steps."""
+    a = w / max(h, 0.1)
+    for c in (0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.5):
+        if a <= c * 1.2:
+            return c
+    return 6.0
+
+
+def grille_pictures(m, make):
+    grille_part = [p for p in m.pieces if p.get("part") == "Grille" or p["name"] == "Grille"]
+    has_badge = any(any(k in p["name"] for k in ("Badge", "Bowtie", "Emblem")) for p in grille_part)
+    for p in m.pieces:
+        n = p["name"]
+        if p["finish"] != GRILLE or p["region"] != BODY or any(k in n for k in ("Scoop", "Mouth", "Intake", "Cowl")):
+            continue
+        w, h = face_size(p)
+        if w < 6 or h < 2:
+            continue
+        lower = "Lower" in n or "Dam" in n or p.get("part") == "Front Bumper"
+        W, H = _dims(w, h, px=6.5)
+        if lower:
+            name = picture(m, f"lower grille {W}x{H}", art.grille("Ford", W, H, badge=False))
+        else:
+            name = picture(m, f"grille {make} {W}x{H}{' b' if not has_badge else ''}", art.grille(make, W, H, badge=not has_badge))
+        wear(p, name, UV_FRONT)
+
+
+def badge_pictures(m, make):
+    for p in m.pieces:
+        n = p["name"]
+        if not any(k in n for k in ("Badge", "Bowtie", "Emblem")) or "Bar" in n or "Panel" in n:
+            continue
+        if p["region"] != BODY:
+            continue
+        lo, hi = piece_box(p)
+        front = (hi[2] - lo[2]) >= (hi[0] - lo[0]) * 0.6
+        w, h = face_size(p, front)
+        if w < 1.5 or h < 1.0:
+            continue
+        a = w / max(h, 0.1)
+        W = 128
+        H = int(max(32, min(128, round(W / a / 8) * 8)))
+        name = picture(m, f"badge {make} {W}x{H}", art.emblem(make, W, H))
+        wear(p, name, UV_FRONT if front else UV_SIDE)
+
+
+def lamp_pictures(m):
+    for p in m.pieces:
+        part = part_of(p)
+        if part not in ("Headlights", "Tail Lights") or p["finish"] != LIGHT or p["region"] != BODY:
+            continue
+        n = p["name"]
+        if "Seam" in n or "Cover" in n:
+            continue
+        w, h = face_size(p)
+        if w < 1.5 or h < 1.5:
+            continue
+        left = p["pos"][2] > 0
+        c = _aspect_class(w, h)
+        H = 96 if c >= 1 else 128
+        W = int(round(H * c / 8) * 8)
+        if part == "Headlights":
+            if "Turn" in n or "Signal" in n or "Marker" in n:
+                img, key = art.taillamp(W, H, "amber"), "amber"
+                img = _amber(img)
+            else:
+                kind = "round" if p["shape"] in ("Round", "Ball") or c <= 1.0 else "composite"
+                img, key = art.headlamp(W, H, kind), "head " + kind
+            mirror = left  # the amber corner outboard: the left lamp is on the left seen from the front
+        else:
+            img, key = art.taillamp(W, H, "tall" if c < 1 else "wide"), "tail"
+            mirror = not left  # seen from behind the left lamp is on the right
+        if mirror:
+            img = ImageOps.mirror(img)
+        name = picture(m, f"{key} {W}x{H}{' m' if mirror else ''}", img)
+        wear(p, name, UV_FRONT)
+
+
+def _amber(img):
+    """A tail lamp picture turned amber (turn signals)."""
+    a = np.asarray(img).astype(np.float32)
+    lum = a.mean(-1, keepdims=True)
+    out = np.concatenate([np.clip(lum * 1.5 + 40, 0, 255), np.clip(lum * 0.95 + 20, 0, 255), lum * 0.2], -1)
+    from PIL import Image
+    return Image.fromarray(out.astype(np.uint8))
+
+
+def plate_text(m):
+    h = zlib.crc32(m.name.encode())
+    letters = "ABCDEFGHJKLMNPRSTUVWXYZ"
+    return f"{m.name[2:4]}{letters[h % 23]}{letters[(h >> 5) % 23]} {(h >> 10) % 900 + 100}"
+
+
+def plate_pictures(m):
+    name = picture(m, "plate", art.plate(plate_text(m)))
+    for p in m.pieces:
+        if p["name"] in ("Front Plate", "Rear Plate"):
+            wear(p, name, UV_FRONT)
+
+
+def script_pictures(m, make):
+    """The model name on the tail (one name plate in place of the script bars)."""
+    word = model_word(m)
+    scripts = [p for p in m.pieces if p["name"].startswith("Rear Script")]
+    if not scripts or not word:
+        return
+    keep = scripts[0]
+    for p in scripts[1:]:
+        m.pieces.remove(p)
+    ln = min(18.0, 1.2 * len(word) + 2.5)
+    keep["size"] = [keep["size"][0], 1.9, round(ln, 2)]
+    z0 = keep["pos"][2]
+    keep["pos"][2] = round(z0 - (ln - 4.6) / 2 * (1 if z0 >= 0 else -1), 2)
+    name = picture(m, "script", art.script(word, 256, max(32, int(256 * 1.9 / ln / 8) * 8)))
+    wear(keep, name, UV_FRONT)
+
+
+def trim_pictures(m):
+    ch = picture(m, "chrome", art.chrome(64, 16))
+    hd = picture(m, "handle", art.handle())
+    for p in m.pieces:
+        n = p["name"]
+        if p["region"] != BODY or p.get("picture"):
+            continue
+        if "Handle" in n and p["shape"] == "Box" and tuple(p["color"]) == CHROME:
+            wear(p, hd, UV_SIDE)
+        elif ("Belt Trim" in n or "Strip Line" in n) and p["shape"] == "Box":
+            wear(p, ch, UV_SIDE)
+
+
+def wheel_kind(m, g):
+    if g.get("wheel_style"):
+        return {"alloy5": "alloy5", "alloy7": "alloy7", "steel": "steel_cover"}.get(g["wheel_style"], g["wheel_style"])
+    kind = g.get("kind", "car")
+    h = sum(ord(c) for c in m.name)
+    if kind == "van":
+        return "steel_cover"
+    if kind == "truck":
+        return "steel_cover" if g.get("R", 20) < 19 else "truck_chrome"
+    return ("alloy5", "alloy7", "alloy_multi")[h % 3]
+
+
+def wheel_pictures(m, g):
+    """Each road wheel's face as one picture disc over the tyre (side wall lettering, rim, hubcap or alloy), like
+    the official cars' wheel textures; the bolts (lug nuts) stay on top of it."""
+    style = wheel_kind(m, g)
+    for w in WHEELS + [x.replace(" Wheel", " Sport Wheel") for x in WHEELS]:
+        if not has(m, w):
+            continue
+        p = piece(m, w)
+        if p["shape"] != "Wheel":
+            continue
+        sport = "Sport" in w
+        st = "alloy_multi" if sport and style != "alloy_multi" else ("alloy5" if sport else style)
+        (x, y, z), (dia, _, wd) = p["pos"], p["size"]
+        inch = int(round(dia / 1.1 / 64 * 39.37 * 0.62))  # rim size from the tyre: about 0.62 of it
+        txt = f"P{205 + 10 * (inch - 15)}/{60 if inch < 17 else 55}R{inch}"
+        name = picture(m, f"wheel {st} {inch}", art.wheel(st, 0.62, "GEARHEAD RADIAL" if dia > 50 else "GEARHEAD", txt))
+        sgn = 1 if z >= 0 else -1
+        face = z + sgn * wd * 0.52
+        part = p.get("part") or w
+        # everything the old dress put on this wheel goes (the picture draws it)
+        m.pieces[:] = [q for q in m.pieces if not (q.get("part") == part and q["name"].startswith(w + " ") and
+                                                  any(k in q["name"] for k in ("Face", "Window", "Slot", "Cap", "Cover Ring")))]
+        d = disc(m, f"{w} Face", (x, y, face - sgn * 0.3), dia * 0.985, 1.0, n=24, region=GEAR, part=part)
+        wear(d, name, UV_SIDE)
+
+
+def soften(m):
+    """Body side panels (painted outlines drawn in the side view): rounded rims and a crowned face, so doors, fenders
+    and quarters read like pressed metal with soft seams (Model Creator outline edge / crown)."""
+    for p in m.pieces:
+        if p["shape"] != "Outline" or not p["paint"] or p["region"] != BODY:
+            continue
+        if any(abs(r) > 1 for r in p["rot"]):
+            continue
+        depth = p["size"][2]
+        if depth < 3 or min(p["size"][0], p["size"][1]) < 12:
+            continue
+        p["edge"] = round(min(2.6, depth * 0.3), 2)
+        p["steps"] = 2
+        p["crown"] = 16
+        p["smooth"] = True
+
+
+def pictures(m, g):
+    make = make_of(m)
+    grille_pictures(m, make)
+    badge_pictures(m, make)
+    lamp_pictures(m)
+    plate_pictures(m)
+    script_pictures(m, make)
+    trim_pictures(m)
+    wheel_pictures(m, g)
+
+
 def dress(m, g):
     """Every touch above, in order (the ray casts see the body as it was before any detail went on)."""
     glass(m)
     grilles(m)
     body = Body(m)
-    wheels(m, g)
-    lamps(m, body)
     side_markers(m, body, g)
     handles(m, body, g)
     side_trim(m, body, g)
     rear = plate(m, body, False, g)
     plate(m, body, True, g)
     rear_badge(m, body, g, rear)
+    pictures(m, g)
+    soften(m)
     return m

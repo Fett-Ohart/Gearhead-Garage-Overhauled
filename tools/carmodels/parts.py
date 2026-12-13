@@ -138,6 +138,9 @@ class Model:
             doc["rules"] = self.rules
         if self.library:
             doc["library"] = self.library
+        if getattr(self, "pictures", None):  # piece pictures (dress.py / art.py): embedded PNG files
+            import base64
+            doc["pictures"] = [{"name": k, "png": base64.b64encode(v).decode()} for k, v in self.pictures.items()]
         with open(path, "w") as f:
             json.dump(doc, f, indent=1)
         return doc
