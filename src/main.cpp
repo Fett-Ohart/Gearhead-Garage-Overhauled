@@ -2470,7 +2470,11 @@ int main(int argc, char** argv) {
         if (!m) return;
         if (settings.auction_updated() && scene_gpu) {
             stage_call = auction.has_bids() ? 3 : 4;
-            if (auction.has_bids()) sounds.play(SDL_rand(2) ? "sound/extra/gavel_a.wav" : "sound/extra/gavel_b.wav");
+            if (auction.has_bids()) {
+                sounds.play(SDL_rand(2) ? "sound/extra/gavel_a.wav" : "sound/extra/gavel_b.wav");
+                const auto bells = gh::sound_takes(pack, "extra", "sold_bell");  // and the SOLD bell
+                if (!bells.empty()) sounds.play(bells[size_t(SDL_rand(int(bells.size())))]);
+            }
         }
         if (auction.mode() == gh::Auction::Mode::buying) {
             if (!auction.player_high() || !car_state) {
