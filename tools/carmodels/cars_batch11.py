@@ -158,7 +158,7 @@ def chevrolet_traverse():
     L, W = 333, 128
     xf, xr = L / 2, -L / 2
     ys, yb, yr = G + 22, G + 76, G + 116
-    axf, axr, R = 98, -95, 24.5
+    axf, axr, R = 98, -95, 25.25  # 255/65R18 (789 mm; was 24.5, 12.33)
     a1, a0 = axf - R - ARCH, axr + R + ARCH
     m, g, d, shl, parts, prof = two_box(
         "2009 Chevrolet Traverse", L=L, W=W, axf=axf, axr=axr, R=R, tw=16, ys=ys, yb=yb, yr=yr, xa=68, xrf=28,

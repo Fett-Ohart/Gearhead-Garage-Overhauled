@@ -1,4 +1,5 @@
 #include "painttex.h"
+#include "u8path.h"
 
 #include <cctype>
 
@@ -7,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <filesystem>
 
 namespace gh {
 
@@ -596,6 +598,92 @@ bool PaintTex::load(const std::string& path) {
     }
     SDL_DestroySurface(c);
     return ok;
+}
+
+bool FinishMap::empty() const {
+    for (size_t i = 0; i < img.rgba.size(); i += 4) if (img.rgba[i]) return false;
+    return true;
+}
+
+namespace {
+void finish_ready(Image& img) {
+    if (!img.rgba.empty()) return;
+    img.width = img.height = FinishMap::kSize;
+    img.rgba.assign(size_t(FinishMap::kSize) * size_t(FinishMap::kSize) * 4, 0);
+}
+uint8_t finish_byte(int finish) { return uint8_t(std::clamp(finish + 1, 0, 64)); }
+}  // namespace
+
+void FinishMap::spray(float u, float v, float radius, int finish) {
+    finish_ready(img);
+    const uint8_t b = finish_byte(finish);
+    const float cx = u * float(img.width), cy = v * float(img.height);
+    radius *= float(img.width) / float(PaintTex::kSize);
+    const int r = int(std::ceil(radius)) + 1;
+    for (int y = int(cy) - r; y <= int(cy) + r; ++y)
+        for (int x = int(cx) - r; x <= int(cx) + r; ++x) {
+            if (x < 0 || y < 0 || x >= img.width || y >= img.height) continue;
+            if (std::hypot(float(x) + 0.5f - cx, float(y) + 0.5f - cy) > radius * 0.8f) continue;  // inside the spray's solid middle
+            img.rgba[(size_t(y) * size_t(img.width) + size_t(x)) * 4] = b;
+        }
+}
+
+void FinishMap::fill_part(const Model& m, const DrawPart& p, int finish) {
+    finish_ready(img);
+    PaintTex t;
+    t.img = img;
+    const float k = float(finish_byte(finish)) / 255.0f;
+    t.fill_part(m, p, {k, 0, 0});
+    for (size_t i = 0; i < img.rgba.size(); i += 4) img.rgba[i] = t.img.rgba[i];
+}
+
+void FinishMap::keep_taped(const Image& before, const Model& m, const std::vector<std::string>& taped) {
+    if (taped.empty() || (before.rgba.empty() && img.rgba.empty())) return;
+    Image was = before;
+    finish_ready(was);
+    finish_ready(img);
+    PaintTex t;
+    t.img = img;
+    t.keep_taped(was, m, taped);
+    img = t.img;
+}
+
+int FinishMap::at(float u, float v) const {
+    if (img.rgba.empty()) return -1;
+    const int x = std::clamp(int(u * float(img.width)), 0, img.width - 1), y = std::clamp(int(v * float(img.height)), 0, img.height - 1);
+    return int(img.rgba[(size_t(y) * size_t(img.width) + size_t(x)) * 4]) - 1;
+}
+
+bool FinishMap::save(const std::string& path) const {
+    if (empty()) {
+        std::error_code ec;
+        std::filesystem::remove(u8path(path), ec);
+        return true;
+    }
+    PaintTex t;
+    t.img = img;
+    return t.save(path);
+}
+
+bool FinishMap::load(const std::string& path) {
+    clear();
+    std::error_code ec;
+    if (!std::filesystem::exists(u8path(path), ec)) return false;
+    SDL_Surface* s = SDL_LoadPNG(path.c_str());
+    if (!s) return false;
+    SDL_Surface* c = SDL_ConvertSurface(s, SDL_PIXELFORMAT_RGBA32);
+    SDL_DestroySurface(s);
+    if (!c) return false;
+    finish_ready(img);
+    for (int y = 0; y < kSize; ++y)  // nearest texel, whatever size it was saved at
+        for (int x = 0; x < kSize; ++x) {
+            const int sx = x * c->w / kSize, sy = y * c->h / kSize;
+            const uint8_t v = static_cast<uint8_t*>(c->pixels)[sy * c->pitch + sx * 4];
+            img.rgba[(size_t(y) * size_t(kSize) + size_t(x)) * 4] = v <= 64 ? v : 0;
+        }
+    SDL_DestroySurface(c);
+    if (empty()) clear();
+    return true;
 }
 
 }  // namespace gh

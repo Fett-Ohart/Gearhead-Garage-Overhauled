@@ -156,7 +156,7 @@ def ford_escape():
     L, W = 281, 114
     xf, xr = L / 2, -L / 2
     ys, yb, yr = G + 22, G + 74, G + 110
-    axf, axr, R = 88, -80, 22
+    axf, axr, R = 88, -80, 23.25  # 235/70R16 (735 mm; was 22, 12.33)
     a1 = axf - R - ARCH
     a0 = axr + R + ARCH
     doors = [("Front Door", -6, a1), ("Rear Door", a0, -6)]

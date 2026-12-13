@@ -32,7 +32,7 @@ def dodge_charger():
     xf, xr = L / 2, -L / 2
     ys, yb, yr = G + 13, G + 64, G + 95
     m, g, d, shl, parts, prof = sedan(
-        "2006 Dodge Charger R/T", L=L, W=W, axf=101, axr=-94, R=22.5, tw=16, ys=ys, yb=yb, yr=yr, xa=66, xrf=22, xrr=-58,
+        "2006 Dodge Charger R/T", L=L, W=W, axf=101, axr=-94, R=23.25, tw=16, ys=ys, yb=yb, yr=yr, xa=66, xrf=22, xrr=-58,
         xc=-112, bx=-12, rwd=True, eng_dx=-22, cab_x=-6, crown=4, side_pipes=True, body_line=(yb - 7, yb - 14),
         belt_rise=3, nose_drop=6, hood_curve=1.8, tail_drop=3, nose_r=9, nose_flat=0.6, tail_r=8, tail_flat=0.62, lean=2.5,
         glass=dict(tumble=8, roof_arc=2.0, ws_bow=0.1, rw_bow=0.08, inset=3.5, c_thick=10, roof_crown=4))
@@ -67,7 +67,7 @@ def dodge_challenger():
     xf, xr = L / 2, -L / 2
     ys, yb, yr = G + 12, G + 62, G + 93
     m, g, d, shl, parts, prof = sedan(
-        "2008 Dodge Challenger SRT8", L=L, W=W, axf=99, axr=-90, R=22.5, tw=16, ys=ys, yb=yb, yr=yr, xa=58, xrf=14,
+        "2008 Dodge Challenger SRT8", L=L, W=W, axf=99, axr=-90, R=23.25, tw=16, ys=ys, yb=yb, yr=yr, xa=58, xrf=14,
         xrr=-50, xc=-96, bx=-24, four_doors=False, rwd=True, eng_dx=-22, cab_x=-8, crown=3, side_pipes=True,
         body_line=(yb - 6, yb - 6), hood_rise=1.8, seat_z=28,
         belt_rise=1, nose_drop=2.5, hood_curve=2.6, tail_drop=1.5, nose_r=5, nose_flat=0.8, tail_r=5, tail_flat=0.8,

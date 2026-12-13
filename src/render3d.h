@@ -42,6 +42,8 @@ public:
         SDL_GPUTexture* paint_tex = nullptr;  // when set, "paint" parts show this texture (PaintOnTex) instead
         int finish = 0;  // Enhanced paint finish on the "paint" parts: 0 the original's, 1 metallic, 2 pearl, 3 matte, 4 metalflake,
                          // 5 candy, 6 colour-shift, 7 satin, 8 chrome, 9 brushed, 10 frost, 11 glow, 12 prism, 13 clear over patina
+        // Enhanced finish per panel (F3, src/painttex.h FinishMap): red = finish id + 1 per texel, 0 = `finish`.
+        SDL_GPUTexture* finish_map = nullptr;
         float paint2[3] = {-1, -1, -1};  // the car's second paint colour (colour-shift's edge colour); r < 0 = none
         bool show_photo_model = false;  // draw the "model" node (Model in Photo)
         bool show_open = false;         // draw opened panels instead of closed ones
@@ -97,6 +99,8 @@ private:
     SDL_GPUGraphicsPipeline* pipe_ = nullptr;
     SDL_GPUSampler* sampler_ = nullptr;
     SDL_GPUTexture* white_ = nullptr;   // 1x1 texture for untextured parts
+    SDL_GPUSampler* nearest_ = nullptr;  // the finish map's sampler
+    SDL_GPUTexture* no_finish_ = nullptr;  // 1x1 "the car's own finish everywhere"
     struct Target {
         SDL_Texture* color = nullptr;   // render target, owned by the 2D renderer
         SDL_GPUTexture* depth = nullptr;

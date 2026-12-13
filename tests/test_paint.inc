@@ -549,3 +549,85 @@ TEST(paint_layers_undo_peel_recolour) {
     CHECK(tb.taped == tf.taped && tb.kind == gh::PaintStep::Kind::fill && !tb.label().empty());
     std::filesystem::remove_all(dir);
 }
+
+TEST(paint_finish_per_panel) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::Model m; std::string err;
+    CHECK(gh::load_model(p, "cars/bronco/bronco.gltf", m, err));
+    // two painted panels with different nodes, and a spot in the middle of a triangle of each
+    const gh::DrawPart* a = nullptr; const gh::DrawPart* b = nullptr;
+    for (const auto& dp : m.parts)
+        if (dp.paint && dp.count >= 3) { if (!a) a = &dp; else if (dp.node != a->node && !b) b = &dp; }
+    CHECK(a && b);
+    if (!a || !b) return;
+    auto mid = [&](const gh::DrawPart& dp, float& u, float& v) {
+        u = v = 0;
+        for (int k = 0; k < 3; ++k) { u += m.vertices[dp.first + uint32_t(k)].uv[0] / 3; v += m.vertices[dp.first + uint32_t(k)].uv[1] / 3; }
+    };
+    float au, av, bu, bv;
+    mid(*a, au, av); mid(*b, bu, bv);
+    gh::FinishMap f;
+    CHECK(f.empty() && f.at(au, av) == -1);
+    f.fill_part(m, *a, 8);  // a chrome panel
+    CHECK(f.at(au, av) == 8 && f.at(bu, bv) == -1 && !f.empty());
+    f.spray(0.5f, 0.5f, 6, 5);  // a candy spot
+    CHECK(f.at(0.5f, 0.5f) == 5);
+    f.spray(0.5f, 0.5f, 6, -1);  // back to the car's own
+    CHECK(f.at(0.5f, 0.5f) == -1 && f.at(au, av) == 8);
+    // saved beside the paint, and gone when empty
+    const auto dir = std::filesystem::temp_directory_path() / "gh_paint_finish";
+    std::filesystem::create_directories(dir);
+    const std::string png = (dir / "car.png.finish.png").string();
+    CHECK(f.save(png) && std::filesystem::exists(png));
+    gh::FinishMap g;
+    CHECK(g.load(png) && g.img.rgba == f.img.rgba);
+    gh::FinishMap none;
+    CHECK(none.save(png) && !std::filesystem::exists(png));
+    CHECK(!g.load(png) && g.img.rgba.empty());
+    // in the layers: a chrome part step plays back, undoes, and a respray clears it; tape keeps a panel's finish
+    gh::FinishMap live;
+    gh::PaintReplay r;
+    r.model = &m;
+    r.fin = &live;
+    gh::PaintTex t;
+    t.fill({0.2f, 0.2f, 0.8f});
+    gh::PaintLayers L;
+    L.rebase(t.img, live.img);
+    gh::PaintStep chrome;
+    chrome.kind = gh::PaintStep::Kind::parts; chrome.c1 = {0.8f, 0.8f, 0.8f}; chrome.nodes = {a->node}; chrome.finish = 8;
+    gh::PaintLayers::apply(t, chrome, r); L.push(chrome, r);
+    CHECK(live.at(au, av) == 8);
+    const gh::PaintStep back = gh::PaintStep::from_json(chrome.to_json());
+    CHECK(back.finish == 8);
+    CHECK(gh::PaintStep::from_json(gh::PaintStep{}.to_json()).finish == -2);  // plain steps lay no finish
+    gh::PaintStep plain;
+    plain.kind = gh::PaintStep::Kind::parts; plain.c1 = {1, 0, 0}; plain.nodes = {a->node};
+    gh::PaintLayers::apply(t, plain, r); L.push(plain, r);
+    CHECK(live.at(au, av) == 8);  // colour only: the chrome stays
+    gh::PaintTex again;
+    gh::FinishMap live2;
+    gh::PaintReplay r2 = r;
+    r2.fin = &live2;
+    L.replay(again, r2);
+    CHECK(live2.at(au, av) == 8 && again.img.rgba == t.img.rgba);
+    CHECK(L.undo(t, r) && L.undo(t, r) && live.empty());
+    gh::PaintStep taped = chrome;
+    taped.nodes = {a->node, b->node};
+    gh::PaintLayers::apply(t, taped, r); L.push(taped, r);
+    gh::PaintStep respray;
+    respray.kind = gh::PaintStep::Kind::fill; respray.c1 = {0, 0, 0}; respray.taped = {b->node};
+    gh::PaintLayers::apply(t, respray, r); L.push(respray, r);
+    CHECK(live.at(au, av) == -1 && live.at(bu, bv) == 8);
+    // pressed into the base past the step limit, the finish goes with it
+    for (size_t k = 0; k < gh::PaintLayers::kMaxSteps; ++k) {
+        gh::PaintStep s;
+        s.kind = gh::PaintStep::Kind::spray; s.c1 = {0, 1, 0}; s.dabs = {{0.9f, 0.9f, 2}};
+        gh::PaintLayers::apply(t, s, r); L.push(s, r);
+    }
+    gh::FinishMap live3;
+    r2.fin = &live3;
+    L.replay(again, r2);
+    CHECK(live3.at(bu, bv) == 8 && live3.at(au, av) == -1);
+    std::filesystem::remove_all(dir);
+}

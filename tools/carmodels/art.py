@@ -245,8 +245,9 @@ def emblem(make, w=128, h=None, seed=0, keyed=False):
 
 # ---------------- grilles ----------------
 
-def grille(make, w, h, badge=True, seed=0):
-    """The make's grille. badge: put the emblem in the middle (the car has no badge piece there)."""
+def grille(make, w, h, badge=True, seed=0, surround=True):
+    """The make's grille. badge: put the emblem in the middle (the car has no badge piece there). surround: the
+    chrome rim drawn round it (False: the car has a 3D surround, depth.py)."""
     p = Pic(w, h, MESH, seed or seed_of("grille", make, w, h))
     rim = max(1.5, min(w, h) * 0.06)
     if make in ("Ford", "Mercury", "Lincoln"):
@@ -330,7 +331,7 @@ def grille(make, w, h, badge=True, seed=0):
     md = ImageDraw.Draw(mask)
     md.rectangle([0, 0, p.im.size[0], p.im.size[1]], fill=255)
     md.rounded_rectangle([p.S(rim), p.S(rim), p.S(w - rim), p.S(h - rim)], radius=p.S(rim), fill=0)
-    if make not in ("Jeep", "Hummer"):
+    if make not in ("Jeep", "Hummer") and surround:
         p.paste_mask(chrome_gradient(p.im.size, (0, 0, p.im.size[0], p.im.size[1])), mask)
     if badge:
         bh = min(h * 0.62, w * 0.3)
