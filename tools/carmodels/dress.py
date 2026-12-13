@@ -509,8 +509,8 @@ def wheel_kind(m, g):
     h = sum(ord(c) for c in m.name)
     if kind == "van":
         return "steel_cover"
-    if kind == "truck":
-        return "steel_cover" if g.get("R", 20) < 19 else "truck_chrome"
+    if kind == "truck":  # pickups: chrome slotted wheels (the officials' F150 wears a bright alloy too)
+        return "truck_chrome"
     return ("alloy5", "alloy7", "alloy_multi")[h % 3]
 
 

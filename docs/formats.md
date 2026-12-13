@@ -186,3 +186,25 @@ Model files are built facing +x (front wheels at +x, left at +z, like the starte
 front wheels (pieces named "... Front ...") are at +x, or whose wheels have no front/rear names, half round about y
 (meshes, rule bolts, pivots, spin axes) so it faces -x like the official cars (`model_faces_plus_x`); bikes are left
 as built. Bolts kept from the car editor on a car made again are in the made car's space and are not turned.
+
+## Model files: piece pictures, rounded and crowned outlines
+
+A piece may wear its own picture: `"picture": "<name>"` and `"uv": 0-3` (0 Fit: each face the whole picture by the
+way it faces; 1 Front: seen along x, u across z, v down y; 2 Side: seen along z, u along x; 3 Top: seen from above,
+the front at the top). The projection is in car space over the piece's box, and each face reads the right way round
+from the side it looks to. The name is one of the model's pictures or a built-in one (`"Built-in: Headlight"`; the
+Model Creator draws 13: Grille Mesh, Grille Bars, Headlight, Round Headlight, Tail Light, Licence Plate, Hubcap,
+Alloy Wheel, Steel Wheel, Tyre Wall, Chrome, Door Handle, Badge). The model's pictures are listed at the top level:
+`"pictures": [{"name": "grille", "png": "<base64 of the file>"}, {"name": "plate", "file": "plate.png"}]` (png, jpg
+or bmp bytes; `file` is a plain name beside the model file, read when the model is opened or made). The piece's
+colour shades the picture; a piece with a picture is never painted; a Wheel wears it on its hub. MAKE CAR writes
+each picture once into the car's folder as a texNN.png. In the Model Creator the piece panel's PIC button lists
+the lay modes, No picture, the model's pictures, the built-in set and the files in `<userdata>/models/pictures`
+(a file chosen is embedded in the model).
+
+Outlines take `"edge"` (radius) and `"steps"` like boxes: the rim of the outer face (the one facing away from the
+car's middle line; both faces on the line) turns down in a quarter round, so side panels read like pressed metal
+with soft seams between them; the radius shrinks where the drawing is too tight. `"crown"` (degrees, outlines)
+leans the outer face's normals out toward its rim so a flat panel shades like a gently curved one (corners stay put).
+tools/carmodels/dress.py gives the code-made cars' side panels edge 2.6, 2 steps, crown 16, and draws their
+pictures with tools/carmodels/art.py.
