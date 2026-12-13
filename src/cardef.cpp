@@ -43,7 +43,8 @@ void set_parts_kit(bool on) { g_parts_kit = on; }
 bool parts_kit() { return g_parts_kit; }
 
 bool kit_part_id(int id) {
-    return (id >= 60 && id < 100) || (id >= 160 && id < 200) || (id >= 1060 && id < 1100) || (id >= 1100 && id < 1140);
+    return (id >= 60 && id < 100) || (id >= 160 && id < 200) || (id >= 1060 && id < 1100) || (id >= 1100 && id < 1140) ||
+           (id >= kInteriorKitLo && id < kInteriorKitHi);  // INTERIOR tab parts (body region)
 }
 
 bool has_kit(const CarDef& def) {
