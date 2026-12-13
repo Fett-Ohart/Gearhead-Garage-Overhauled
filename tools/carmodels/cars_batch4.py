@@ -163,7 +163,7 @@ def vw_jetta():
     xf, xr = L / 2, -L / 2
     ys, yb, yr = G + 12, G + 58, G + 92
     m, g, d, shl, parts, prof = sedan(
-        "2002 Volkswagen Jetta", L=L, W=W, axf=84, axr=-77, R=19.5, tw=13, ys=ys, yb=yb, yr=yr, xa=68, xrf=22, xrr=-48,
+        "2002 Volkswagen Jetta", L=L, W=W, axf=84, axr=-77, R=20.25, tw=13, ys=ys, yb=yb, yr=yr, xa=68, xrf=22, xrr=-48,
         xc=-92, bx=-12, rwd=False, eng_dx=2, cab_x=-10, crown=6, body_line=(yb - 6, yb - 5),
         belt_rise=3, nose_drop=7, hood_curve=1.6, tail_drop=2, nose_r=10, nose_flat=0.55, tail_r=8, tail_flat=0.62,
         lean=3.3, glass=dict(tumble=11, roof_arc=4.0, ws_bow=0.16, rw_bow=0.18, inset=3, c_thick=9, roof_crown=6))

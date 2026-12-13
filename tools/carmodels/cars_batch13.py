@@ -54,7 +54,7 @@ def nissan_altima():
     xf, xr = L / 2, -L / 2
     ys, yb, yr = G + 12, G + 59, G + 94
     m, g, d, shl, parts, prof = sedan(
-        "2002 Nissan Altima", L=L, W=W, axf=94, axr=-85, R=20.5, tw=14, ys=ys, yb=yb, yr=yr, xa=76, xrf=16, xrr=-44,
+        "2002 Nissan Altima", L=L, W=W, axf=94, axr=-85, R=21, tw=14, ys=ys, yb=yb, yr=yr, xa=76, xrf=16, xrr=-44,
         xc=-104, bx=-18, rwd=False, eng_dx=2, cab_x=-14, crown=6, body_line=(yb - 16, yb - 6),
         belt_rise=6, nose_drop=11, hood_curve=1.3, tail_drop=2, nose_r=16, nose_flat=0.38, tail_r=10, tail_flat=0.56,
         lean=3.0, glass=dict(tumble=9, roof_arc=3.0, ws_bow=0.14, rw_bow=0.1, inset=3, c_thick=9, roof_crown=5,
@@ -94,7 +94,7 @@ def ford_taurus():
     xf, xr = L / 2, -L / 2
     ys, yb, yr = G + 11, G + 54, G + 91
     m, g, d, shl, parts, prof = sedan(
-        "2002 Ford Taurus", L=L, W=W, axf=96, axr=-81, R=20.5, tw=14, ys=ys, yb=yb, yr=yr, xa=72, xrf=24, xrr=-52,
+        "2002 Ford Taurus", L=L, W=W, axf=96, axr=-81, R=21.25, tw=14, ys=ys, yb=yb, yr=yr, xa=72, xrf=24, xrr=-52,
         xc=-104, bx=-14, rwd=False, eng_dx=0, cab_x=-12, crown=7, body_line=(yb - 14, yb - 14),
         belt_rise=4, nose_drop=9, hood_curve=1.5, tail_drop=3, nose_r=20, nose_flat=0.3, tail_r=16, tail_flat=0.4,
         lean=3.8, glass=dict(tumble=12, roof_arc=5.0, ws_bow=0.18, rw_bow=0.26, inset=3, c_thick=7, roof_crown=7))
@@ -134,7 +134,7 @@ def hyundai_sonata():
     xf, xr = L / 2, -L / 2
     ys, yb, yr = G + 12, G + 57, G + 94
     m, g, d, shl, parts, prof = sedan(
-        "2006 Hyundai Sonata", L=L, W=W, axf=91, axr=-84, R=20.5, tw=14, ys=ys, yb=yb, yr=yr, xa=70, xrf=24, xrr=-58,
+        "2006 Hyundai Sonata", L=L, W=W, axf=91, axr=-84, R=21.25, tw=14, ys=ys, yb=yb, yr=yr, xa=70, xrf=24, xrr=-58,
         xc=-96, bx=-16, rwd=False, eng_dx=2, cab_x=-12, crown=5, body_line=(yb - 5, yb - 5),
         belt_rise=2, nose_drop=8, hood_curve=1.5, tail_drop=1.5, nose_r=13, nose_flat=0.5, tail_r=10, tail_flat=0.58,
         lean=3.2, glass=dict(tumble=10, roof_arc=2.4, ws_bow=0.12, rw_bow=0.14, inset=3, c_thick=6, roof_crown=6))
@@ -168,7 +168,7 @@ def toyota_corolla():
     xf, xr = L / 2, -L / 2
     ys, yb, yr = G + 12, G + 56, G + 94
     m, g, d, shl, parts, prof = sedan(
-        "2003 Toyota Corolla", L=L, W=W, axf=86, axr=-80, R=19.5, tw=13, ys=ys, yb=yb, yr=yr, xa=64, xrf=20, xrr=-50,
+        "2003 Toyota Corolla", L=L, W=W, axf=86, axr=-80, R=20, tw=13, ys=ys, yb=yb, yr=yr, xa=64, xrf=20, xrr=-50,
         xc=-90, bx=-14, rwd=False, eng_dx=2, cab_x=-12, crown=5, body_line=(yb - 9, yb - 7), eng_scale=0.72,
         belt_rise=3, nose_drop=9, hood_curve=1.4, tail_drop=1.5, nose_r=12, nose_flat=0.5, tail_r=9, tail_flat=0.62,
         lean=3.2, glass=dict(tumble=10, roof_arc=3.4, ws_bow=0.14, rw_bow=0.2, inset=3, c_thick=8, roof_crown=5))

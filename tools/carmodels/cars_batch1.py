@@ -95,7 +95,7 @@ def chevrolet_silverado():
     m.engine = "v8_modern"
     L, W = 334, 130
     xf, xr = L / 2, -L / 2
-    axf, axr, R, tw = 109, -84, 25, 16
+    axf, axr, R, tw = 109, -84, 25.5, 16  # 265/70R17 (803 mm; was 25, 12.33)
     ys, yb, yr = G + 26, G + 84, G + 120
     s = tw + 4
     hw = W / 2
@@ -152,7 +152,7 @@ def honda_civic():
     xf, xr = L / 2, -L / 2
     ys, yb, yr = G + 11, G + 54, G + 92
     m, g, d, shell, parts, prof = sedan(
-        "2006 Honda Civic", L=L, W=W, axf=85, axr=-88, R=19.5, tw=13, ys=ys, yb=yb, yr=yr, xa=88, xrf=16, xrr=-54,
+        "2006 Honda Civic", L=L, W=W, axf=85, axr=-88, R=20.25, tw=13, ys=ys, yb=yb, yr=yr, xa=88, xrf=16, xrr=-54,
         xc=-98, bx=-16, rwd=False, eng_dx=4, cab_x=-16, crown=6, body_line=(yb - 13, yb - 6),
         belt_rise=7, nose_drop=12, hood_curve=1.15, tail_drop=2, nose_r=17, nose_flat=0.32, tail_r=10, tail_flat=0.55,
         lean=2.5, glass=dict(tumble=9, roof_arc=2.5, ws_bow=0.04, rw_bow=0.25, inset=2.5, c_thick=8))

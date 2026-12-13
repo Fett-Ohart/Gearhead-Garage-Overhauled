@@ -399,7 +399,9 @@ def grille_pictures(m, make):
         if lower:
             name = picture(m, f"lower grille {W}x{H}", art.grille("Ford", W, H, badge=False))
         else:
-            name = picture(m, f"grille {make} {W}x{H}{' b' if not has_badge else ''}", art.grille(make, W, H, badge=not has_badge))
+            rim = not p.pop("_no_surround", False)  # 12.33: a 3D surround (depth.py) stands round it
+            name = picture(m, f"grille {make} {W}x{H}{' b' if not has_badge else ''}{'' if rim else ' r'}",
+                           art.grille(make, W, H, badge=not has_badge, surround=rim))
         wear(p, name, UV_FRONT)
 
 
@@ -556,7 +558,7 @@ def soften(m):
         depth = p["size"][2]
         if depth < 3 or min(p["size"][0], p["size"][1]) < 12:
             continue
-        p["edge"] = round(min(1.2, depth * 0.2), 2)
+        p["edge"] = round(min(0.55, depth * 0.12), 2)  # 12.33: was up to 1.2 (a soft bevel round every arch and seam)
         p.setdefault("steps", 1)  # a crisp bevel (12.32; flares set their own)
         p["crown"] = 4
         p["smooth"] = True

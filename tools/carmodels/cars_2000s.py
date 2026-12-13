@@ -246,8 +246,8 @@ def ford_econoline():
     m.span("Body", "Box", axr - R - 2, xa, ys, yb, -(hw - s), hw - s, paint=True)
     end_shell(m, "Front End", prof, axf + R + ARCH, front=True, tuck=2.0, rnd=0.12, paint=True)
     end_shell(m, "Rear End", prof, axr - R - ARCH, front=False, top=belt, tuck=1.5, rnd=0.1, paint=True)
-    side_panel(m, "Front Fender", xa, axf + R + ARCH, prof, depth=s, cuts=[(axf, G + R, R + 3)], paint=True)
-    side_panel(m, "Rear Quarter Panel", axr - R - ARCH, axr + R + ARCH, prof, top=belt, depth=s, cuts=[(axr, G + R, R + 3)],
+    side_panel(m, "Front Fender", xa, axf + R + ARCH, prof, depth=s, cuts=[(axf, G + R, R + AG)], paint=True)
+    side_panel(m, "Rear Quarter Panel", axr - R - ARCH, axr + R + ARCH, prof, top=belt, depth=s, cuts=[(axr, G + R, R + AG)],
                paint=True)
     side_panel(m, "Front Door", xb, xa, prof, top=belt, depth=s, paint=True, c=2.5)
     side_panel(m, "Side Panel", axr + R + ARCH, xb, prof, top=belt, depth=s, paint=True, c=2.5)
@@ -255,7 +255,7 @@ def ford_econoline():
     wheel_arch(m, "Rear Wheel", axr, R, prof, hw - s, part="Rear Quarter Panel", lip=2.6)
     lid_shell(m, "Hood", prof, xa, xf - 0.8, rise=3, crown=6, inset=2)
     m.span("Cowl", "Box", xa - 4, xa + 6, yh, yb, -(hw - 2), hw - 2, color=BLACK, finish=GRILLE)
-    z = hw - s / 2
+    z = flush_z(prof, R, tw, (axf, axr), hw - s / 2)
     m.wheels(axf, axr, z, 2 * R, tw)
     # the tall cargo box behind the cab, glass only in the cab; one leaning plane with the body side below
     zb, zt = prof.side_z(yb - 1), prof.side_z(top)
