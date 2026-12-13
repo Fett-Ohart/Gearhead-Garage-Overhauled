@@ -138,7 +138,9 @@ Draw2D::Tex Draw2D::texture(const std::string& rel, Key keying) {
         cache_[key] = Tex{};
         return Tex{};
     }
-    SDL_SetTextureBlendMode(t, keying != Key::none ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
+    // A UI style's art carries its own alpha (icons drawn over the screen with see-through edges).
+    const bool skinned = !skin_.empty() && pack_.exists("skins/" + skin_ + "/" + rel);
+    SDL_SetTextureBlendMode(t, keying != Key::none || skinned ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
     // Upscaled art is mostly shrunk to fit, where smooth filtering looks best.
     SDL_SetTextureScaleMode(t, sdl_mode(mode_));
     out.t = t;
