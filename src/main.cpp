@@ -1657,6 +1657,20 @@ int main(int argc, char** argv) {
         if (gh::Button* b = ui.find_in("modeler", "model_car")) b->label = modeler.part_mode ? "FIT CARS" : modeler.doc.prop ? "PLACE IT" : "MAKE CAR";
     };
     auto fill_spot_sizes = [&]() {  // a size reference per spot: the Mustang's first, then the other cars'
+        if (modeler.tire_templates.empty())  // the tire maker sets its tires up like the official whitewalls
+            for (const auto& lp : gh::list_library(pack, nullptr))
+                if (lp.official && lp.id.size() > 15 && lp.id.ends_with("_tyre_whitewall")) modeler.tire_templates.push_back(lp);
+        if (modeler.class_names.empty())
+            if (auto t = pack.load_json("parts/library/classes.json"); t && t->is_object()) {
+                std::set<std::string> all;
+                for (const char* sect : {"vehicles", "kinds"})
+                    if (t->contains(sect) && (*t)[sect].is_object())
+                        for (const auto& [k, v] : (*t)[sect].items()) {
+                            const auto& list = v.is_object() ? v.value("classes", nlohmann::json::array()) : v;
+                            if (list.is_array()) for (const auto& c : list) if (c.is_string()) all.insert(c.get<std::string>());
+                        }
+                modeler.class_names.assign(all.begin(), all.end());
+            }
         if (!modeler.spot_sizes.empty()) return;
         std::vector<std::string> order{"Mustang"};
         for (const auto& c : car_list) if (c != "Mustang" && pack.exists("cars/" + c + "/car.json")) order.push_back(c);
@@ -5865,7 +5879,11 @@ int main(int argc, char** argv) {
                     modeler.picker_open = false;
                     if (size_t(i) < modeler.tool_ids.size()) {
                         const std::string a = modeler.run_tool(modeler.tool_ids[size_t(i)]);
-                        if (a == "make_car") act("model_car");  // Remake fresh
+                        if (a == "relist" || a == "relist_top") {  // a part setting changed: see it
+                            modeler.list_tools(true);
+                            if (a == "relist_top") modeler.picker_scroll = 0;
+                        }
+                        else if (a == "make_car") act("model_car");  // Remake fresh
                         else if (a == "paint_preview") {  // M5: made, then previewed in the Car Editor
                             act("model_car");
                             if (ui.current_name() == "editor" && editor.has_car()) act("editortool:paintpreview");
