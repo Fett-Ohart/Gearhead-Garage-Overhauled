@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "talk.h"
 
 #include <algorithm>
@@ -923,7 +924,8 @@ const Person* pick_person(const Library& lib, State& st, const std::string& vehi
     // often than its other versions, and anyone met before is likelier to come back.
     // The vehicle leans who brings it (an antique: mostly seniors and collectors), and now and then someone who
     // doesn't fit at all turns up with it on purpose: they get a twist story (inherited it, won it in a raffle...).
-    if (tag && rnd() < 0.12f) {
+    const bool force_odd = std::getenv("GH_TWIST") != nullptr;  // tests/manual pictures: always the odd owner
+    if (tag && (rnd() < 0.12f || force_odd)) {
         std::vector<const Person*> odd;
         for (const auto* p : ok) if (age_fit(*tag, p->age) <= 0.3f) odd.push_back(p);
         if (!odd.empty()) return odd[pick(odd.size(), rnd)];

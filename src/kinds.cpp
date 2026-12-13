@@ -101,6 +101,18 @@ bool kind_profile_from_json(const nlohmann::json& j, KindProfile& out, std::stri
     if (auto it = j.find("decal_spots"); it != j.end() && it->is_array())
         for (const auto& e : *it)
             if (e.is_string()) k.decal_spots.push_back(e.get<std::string>());
+    if (auto it = j.find("standard"); it != j.end() && it->is_object()) {
+        k.standard.min_upgrades = std::max(0, it->value("min_upgrades", 0));
+        auto rows = [](const nlohmann::json& a, std::vector<StandardRow>& out) {
+            if (!a.is_array()) return;
+            for (const auto& r : a)
+                if (r.is_array() && r.size() >= 2 && r[0].is_string() && r[1].is_string())
+                    out.push_back({r[0].get<std::string>(), r[1].get<std::string>(),
+                                   r.size() > 2 && r[2].is_string() ? r[2].get<std::string>() : std::string()});
+        };
+        if (it->contains("stock")) rows((*it)["stock"], k.standard.stock);
+        if (it->contains("upgrades")) rows((*it)["upgrades"], k.standard.upgrades);
+    }
     if (auto it = j.find("sets"); it != j.end() && it->is_array())
         for (const auto& e : *it) {
             if (!e.is_object() || !e.contains("id") || !e["id"].is_string()) continue;
@@ -138,6 +150,18 @@ nlohmann::json kind_profile_to_json(const KindProfile& k) {
     j["hitch"] = k.hitch;
     if (k.interior) j["interior"] = true;
     j["decal_spots"] = k.decal_spots;
+    if (!k.standard.empty()) {
+        auto rows = [](const std::vector<StandardRow>& v) {
+            nlohmann::json a = nlohmann::json::array();
+            for (const auto& r : v) {
+                nlohmann::json e = {r.label, r.regex};
+                if (!r.lib.empty()) e.push_back(r.lib);
+                a.push_back(e);
+            }
+            return a;
+        };
+        j["standard"] = {{"min_upgrades", k.standard.min_upgrades}, {"stock", rows(k.standard.stock)}, {"upgrades", rows(k.standard.upgrades)}};
+    }
     if (!k.sets.empty()) {
         j["sets"] = nlohmann::json::array();
         for (const auto& ks : k.sets)
@@ -147,6 +171,12 @@ nlohmann::json kind_profile_to_json(const KindProfile& k) {
 }
 
 void reset_kind_profiles() { profiles() = builtin(); }
+
+void set_kind_profile_for_tests(const KindProfile& k) {
+    for (auto& p : profiles())
+        if (p.id == k.id) { p = k; return; }
+    profiles().push_back(k);
+}
 
 void load_kind_profiles(const AssetPack& pack) {
     reset_kind_profiles();
