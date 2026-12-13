@@ -125,6 +125,8 @@ TEST(modeler_makes_a_car) {
 TEST(modeler_finishes_ready_parts_extrude_blueprints) {
     CHECK(gh::finish_image(0).rgba.empty());
     for (int f = 1; f < gh::kFinishes; ++f) CHECK(gh::finish_image(f).width == 64 && gh::finish_image(f).rgba.size() == 64 * 64 * 4);
+    CHECK(gh::kFinishes == 15 && std::string(gh::finish_name(10)) == "Wood" && std::string(gh::finish_name(14)) == "Rust");
+    CHECK(std::string(gh::finish_name(9)) == "Rubber");  // shipped bikes store 5-9: they never move
     gh::ModelCreator mc;
     mc.reset(gh::starter_model());
     const size_t before = mc.doc.pieces.size();
@@ -452,12 +454,17 @@ TEST(modeler_point_editing) {
     gh::ModelCreator mc;
     mc.reset(gh::starter_model());
     mc.select(0);
-    CHECK(mc.handles().empty());  // boxes have none
+    using K = gh::ModelCreator::HandleKind;
+    auto points = [&] {
+        size_t n = 0;
+        for (const auto& h : mc.handles()) n += gh::ModelCreator::gizmo(h.kind) ? 0 : 1;
+        return n;
+    };
+    CHECK(points() == 0 && mc.handles().size() == 6);  // boxes: only the drag handles (3 move, 3 size)
     mc.add(gh::Shape::outline);   // 5 points
     mc.add_cut();
-    using K = gh::ModelCreator::HandleKind;
     auto hs = mc.handles();
-    CHECK(hs.size() == 5 + 2 && hs[0].kind == K::point && hs[5].kind == K::cut_centre && hs[6].kind == K::cut_radius);
+    CHECK(points() == 5 + 2 && hs.size() == 7 + 6 && hs[0].kind == K::point && hs[5].kind == K::cut_centre && hs[6].kind == K::cut_radius);
     // a drag is one undo step however many moves it has
     const auto before = mc.doc.pieces.back().points[1];
     mc.begin_drag();
@@ -482,12 +489,71 @@ TEST(modeler_point_editing) {
     CHECK(mc.doc.pieces.back().cuts.empty());
     // shells: 4 handles a section; the side handle changes the width
     mc.add(gh::Shape::shell);
-    CHECK(mc.active_handle == -1 && mc.handles().size() == 4 * 4);
+    CHECK(mc.active_handle == -1 && points() == 4 * 4);
     const float w = mc.doc.pieces.back().sections[0][4];
     mc.drag_handle(2, 6, 0, true);  // section 0, top side
     CHECK(mc.doc.pieces.back().sections[0][4] == w + 6);
     mc.drag_handle(0, 0, -1000, true);  // the top never goes under the bottom
     CHECK(mc.doc.pieces.back().sections[0][2] > mc.doc.pieces.back().sections[0][1]);
+}
+
+TEST(modeler_multi_select_and_drag_handles) {
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    mc.doc.link_sides = false;
+    mc.select(0);
+    mc.toggle_also(1);
+    mc.toggle_also(2);
+    CHECK(mc.group().size() == 3 && mc.in_group(2) && !mc.in_group(3));
+    const float x0 = mc.doc.pieces[0].pos.x, x1 = mc.doc.pieces[1].pos.x, x3 = mc.doc.pieces[3].pos.x;
+    mc.move(0, 10);
+    CHECK(mc.doc.pieces[0].pos.x == x0 + 10 && mc.doc.pieces[1].pos.x == x1 + 10 && mc.doc.pieces[3].pos.x == x3);
+    CHECK(mc.undo() && mc.doc.pieces[1].pos.x == x1 && mc.doc.pieces[0].pos.x == x0);  // one undo for all
+    CHECK(mc.also.empty());  // undo starts the pick over
+    mc.select(0);
+    mc.toggle_also(1);
+    mc.set_finish(10);
+    CHECK(mc.doc.pieces[0].finish == 10 && mc.doc.pieces[1].finish == 10);
+    float red[3] = {1, 0, 0};
+    mc.set_color(red);
+    CHECK(mc.doc.pieces[1].color[0] == 1 && mc.doc.pieces[1].color[1] == 0);
+    size_t n = mc.doc.pieces.size();
+    mc.duplicate();
+    CHECK(mc.doc.pieces.size() == n + 2 && mc.selected == int(n) && mc.also.size() == 1);  // the copies are the pick
+    mc.remove();
+    CHECK(mc.doc.pieces.size() == n && mc.selected == -1);
+    // Ctrl+click on the main one hands over to the next
+    mc.select(0);
+    mc.toggle_also(3);
+    mc.toggle_also(0);
+    CHECK(mc.selected == 3 && mc.also.empty());
+    // a plain pick clears the group
+    mc.toggle_also(4);
+    mc.select(5);
+    CHECK(mc.also.empty());
+    // drag handles: move arrows take the group along; size pulls one face
+    mc.select(0);
+    mc.toggle_also(1);
+    using K = gh::ModelCreator::HandleKind;
+    auto hs = mc.handles();
+    int mv = -1, sz = -1;
+    for (int i = 0; i < int(hs.size()); ++i) {
+        if (hs[size_t(i)].kind == K::move && hs[size_t(i)].index == 1) mv = i;
+        if (hs[size_t(i)].kind == K::size && hs[size_t(i)].index == 0) sz = i;
+    }
+    CHECK(mv >= 0 && sz >= 0);
+    const float y0 = mc.doc.pieces[0].pos.y, y1 = mc.doc.pieces[1].pos.y;
+    mc.begin_drag();
+    mc.drag_handle(mv, 4, 0);
+    mc.drag_handle(mv, 2, 0);
+    CHECK(mc.doc.pieces[0].pos.y == y0 + 6 && mc.doc.pieces[1].pos.y == y1 + 6);
+    CHECK(mc.undo() && mc.doc.pieces[0].pos.y == y0);
+    mc.select(0);
+    const float w = mc.doc.pieces[0].size.x, cx = mc.doc.pieces[0].pos.x;
+    mc.begin_drag();
+    mc.drag_handle(sz, 10, 0);
+    CHECK(std::abs(mc.doc.pieces[0].size.x - (w + 10)) < 0.01f && std::abs(mc.doc.pieces[0].pos.x - (cx + 5)) < 0.01f);
+    CHECK(mc.undo() && mc.doc.pieces[0].size.x == w);
 }
 
 TEST(modeler_grouped_parts) {
@@ -849,4 +915,297 @@ TEST(modeler_trims) {
     mc.next_trim();
     CHECK(mc.doc.trim == -1);
     CHECK(mc.undo() && mc.doc.trims.size() == 2);
+}
+
+TEST(modeler_axles_redo_and_repeat) {
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    auto ax = mc.axles();
+    CHECK(ax.size() == 2);
+    for (const auto& a : ax) CHECK(a.size() == 2);
+    // the four road wheels become car.json "wheels"
+    CHECK(gh::wheel_points(mc.doc).size() == 4);
+    CHECK(gh::wheel_points_json(mc.doc).size() == 4);
+    int w = ax.back().front();
+    mc.select(w);
+    CHECK(mc.axle_of(w) == 1);
+    size_t n = mc.doc.pieces.size();
+    CHECK(mc.add_axle());
+    CHECK(mc.axles().size() == 3 && mc.doc.pieces.size() == n + 2);
+    CHECK(gh::wheel_points(mc.doc).size() == 6);
+    mc.select(mc.axles().back().front());
+    CHECK(mc.toggle_duals());
+    CHECK(mc.doc.pieces.size() == n + 4);
+    CHECK(mc.axles().size() == 3);  // twins stay on the same axle
+    CHECK(mc.toggle_duals() && mc.doc.pieces.size() == n + 2);
+    mc.select(mc.axles().back().front());
+    CHECK(mc.remove_axle() && mc.axles().size() == 2 && mc.doc.pieces.size() == n);
+    // one axle always stays
+    mc.select(mc.axles().front().front());
+    CHECK(mc.remove_axle() && mc.axles().size() == 1);
+    mc.select(mc.axles().front().front());
+    CHECK(!mc.remove_axle());
+    // undo / redo
+    CHECK(mc.undo() && mc.axles().size() == 2);
+    CHECK(mc.can_redo() && mc.redo() && mc.axles().size() == 1);
+    CHECK(!mc.redo());
+    CHECK(mc.undo());
+    mc.add(gh::Shape::box);
+    CHECK(!mc.can_redo());  // a new change clears redo
+    // repeat in a row: 3 copies, one undo
+    size_t before = mc.doc.pieces.size();
+    float x0 = mc.doc.pieces[mc.selected].pos.x, sx = mc.doc.pieces[mc.selected].size.x;
+    CHECK(mc.repeat_row(3, 5, 0));
+    CHECK(mc.doc.pieces.size() == before + 3);
+    CHECK(std::abs(mc.doc.pieces.back().pos.x - (x0 + 3 * (sx + 5))) < 0.1f);
+    CHECK(mc.undo() && mc.doc.pieces.size() == before);
+    // around a circle: 6 in all
+    CHECK(mc.repeat_ring(6, 30, 1) && mc.doc.pieces.size() == before + 5);
+    CHECK(mc.undo());
+    // the tool panel does the same
+    mc.run_tool("repeat_row");
+    if (!mc.active_tool.empty()) {
+        CHECK(!mc.tool_opts.empty());
+        CHECK(mc.apply_tool() && mc.doc.pieces.size() > before);
+        CHECK(mc.active_tool.empty());
+    }
+    auto rows = mc.tool_rows();
+    CHECK(!rows.empty());
+    for (const auto& r : rows) CHECK(!r.label.empty());
+}
+
+TEST(modeler_spin_taper_bend_and_measure) {
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    mc.add(gh::Shape::spin);
+    const auto& sp = mc.doc.pieces[mc.selected];
+    CHECK(sp.shape == gh::Shape::spin && sp.points.size() >= 3);
+    auto tri = gh::piece_triangles(sp);
+    CHECK(!tri.empty() && tri[0].size() >= size_t(3 * sp.sides));
+    // round: as wide as deep
+    float zmax = 0, xmax = 0;
+    for (const auto& v : tri[0]) { zmax = std::max(zmax, std::abs(v.pos[2] - sp.pos.z)); xmax = std::max(xmax, std::abs(v.pos[0] - sp.pos.x)); }
+    CHECK(std::abs(zmax - xmax) < 1.0f);
+    // the file keeps it
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err));
+    CHECK(back.pieces.back().shape == gh::Shape::spin && back.pieces.back().points == sp.points);
+    // taper: the front end narrower; bend keeps it whole
+    mc.add(gh::Shape::box);
+    mc.grow(0, 100);
+    CHECK(mc.set_shape_bend(0.5f, 0.5f, 0));
+    const auto& bx = mc.doc.pieces[mc.selected];
+    auto t2 = gh::piece_triangles(bx);
+    float yfront = 0, yback = 0;
+    for (const auto& v : t2[0]) {
+        if (v.pos[0] > bx.pos.x + bx.size.x / 2 - 0.5f) yfront = std::max(yfront, std::abs(v.pos[1] - bx.pos.y));
+        if (v.pos[0] < bx.pos.x - bx.size.x / 2 + 0.5f) yback = std::max(yback, std::abs(v.pos[1] - bx.pos.y));
+    }
+    CHECK(yfront < yback * 0.6f && yfront > 0);
+    CHECK(mc.set_shape_bend(1, 1, 40));
+    auto t3 = gh::piece_triangles(mc.doc.pieces[mc.selected]);
+    CHECK(t3[0].size() > t2[0].size());  // bent pieces are cut finer
+    for (const auto& v : t3[0]) CHECK(std::isfinite(v.pos[0]) && std::isfinite(v.pos[1]) && std::isfinite(v.pos[2]));
+    CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err));
+    CHECK(back.pieces.back().bend == 40);
+    // measure between the body and a wheel
+    std::string m = mc.measure(0, 1);
+    CHECK(!m.empty() && m.find("apart") != std::string::npos);
+}
+
+TEST(modeler_check_and_backups) {
+    gh::ModelDoc d = gh::starter_model();
+    auto issues = gh::check_model(d);
+    for (const auto& i : issues) CHECK(!i.text.empty());
+    // a piece under the ground is found
+    gh::MPiece low = gh::new_piece(gh::Shape::box, d);
+    low.pos.y = gh::kGroundY - 60;
+    d.pieces.push_back(low);
+    auto after = gh::check_model(d);
+    bool found = false;
+    for (const auto& i : after) if (i.piece == int(d.pieces.size()) - 1) found = true;
+    CHECK(found);
+    // backups: newest 5 kept
+    const auto dir = std::filesystem::temp_directory_path() / "gh_backups";
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir);
+    CHECK(!gh::backup_model_file(gh::u8str(dir), "van"));  // nothing to back up yet
+    for (int i = 0; i < 7; ++i) {
+        { std::ofstream f(dir / "van.json"); f << "{\"n\":" << i << "}"; }
+        CHECK(gh::backup_model_file(gh::u8str(dir), "van"));
+    }
+    auto b = gh::model_backups(gh::u8str(dir), "van");
+    CHECK(b.size() == 5);
+    {
+        std::ifstream f(dir / "backups" / "van" / b.front());
+        std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+        CHECK(text == "{\"n\":6}");  // newest first, even when saved in the same second
+    }
+    CHECK(gh::model_backups(gh::u8str(dir), "other").empty());
+    CHECK(gh::backup_label("20261212-165132.json") == "12 Dec 2026, 4:51 PM");
+    std::filesystem::remove_all(dir);
+}
+
+TEST(modeler_props) {
+    gh::ModelDoc d = gh::starter_prop();
+    CHECK(d.prop && d.place == "lot" && d.pieces.size() == 3);
+    for (const auto& p : d.pieces) CHECK(p.pos.y - p.size.y / 2 >= gh::kGroundY - 0.01f);  // stands on the ground
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(gh::model_to_json(d), back, err));
+    CHECK(back.prop && back.place == "lot" && back.spot == 0);
+    gh::ModelCreator mc;
+    mc.reset(d);
+    bool listed = false;
+    for (const auto& r : mc.tool_rows()) listed |= r.id == "prop_place";
+    CHECK(listed);
+    mc.run_tool("prop_spot");
+    CHECK(mc.doc.spot == 1 && mc.dirty());
+    mc.run_tool("prop_place");
+    CHECK(mc.doc.place == "stage" && mc.doc.spot == 0);
+    mc.run_tool("prop_place");
+    CHECK(mc.doc.place.empty());
+    mc.run_tool("prop_place");
+    CHECK(mc.doc.place == "lot");
+    mc.run_tool("prop_turn");
+    CHECK(mc.doc.turn == 90);
+    CHECK(mc.undo() && mc.doc.turn == 0);
+    CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err) && back.place == "lot");
+    // a vehicle model has no prop tools and no "prop" in its file
+    mc.reset(gh::starter_model());
+    for (const auto& r : mc.tool_rows()) CHECK(r.id.rfind("prop_", 0) != 0);
+    CHECK(!gh::model_to_json(mc.doc).contains("prop"));
+    // spots: on the ground, apart from each other
+    std::vector<gh::Vec3> seen;
+    for (int i = 0; i < gh::kLotPropSpots; ++i) {
+        float f = 0;
+        gh::Vec3 a = gh::lot_prop_spot(i, f);
+        for (const auto& b : seen) CHECK(std::abs(a.x - b.x) + std::abs(a.z - b.z) > 100);
+        seen.push_back(a);
+    }
+    seen.clear();
+    for (int i = 0; i < gh::kStagePropSpots; ++i) {
+        float f = 0;
+        gh::Vec3 a = gh::stage_prop_spot(i, {0, 10, -400}, 150, f);
+        CHECK(a.y == 10 && std::hypot(a.x, a.z + 400) > 150);  // off the turntable
+        seen.push_back(a);
+    }
+}
+
+TEST(modeler_part6_cars_thread_tools) {
+    auto ready = [](const std::string& name) {
+        for (int i = 0; i < int(gh::ready_parts().size()); ++i) if (gh::ready_parts()[size_t(i)].name == name) return i;
+        return -1;
+    };
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    // New shapes: pontoon fenders and wrap-round bumpers
+    for (const char* n : {"Pontoon Fenders", "Wrap-round Bumpers"}) {
+        const int r = ready(n);
+        CHECK(r >= 0);
+        const size_t before = mc.doc.pieces.size();
+        mc.add_ready(r);
+        CHECK(mc.doc.pieces.size() > before);
+        for (size_t k = before; k < mc.doc.pieces.size(); ++k) {
+            const auto t = gh::piece_triangles(mc.doc.pieces[k]);
+            CHECK(!t.empty() && !t[0].empty());
+            for (const auto& v : t[0]) CHECK(std::isfinite(v.pos[0]) && std::isfinite(v.pos[1]));
+        }
+    }
+    // Fastback: the roof's top falls towards the back
+    mc.select(1);
+    CHECK(mc.set_shape_bend(1, 1, 0, 1.0f));
+    {
+        const auto& r = mc.doc.pieces[1];
+        const auto t = gh::piece_triangles(r);
+        float yf = -1e9f, yb = -1e9f;
+        for (const auto& v : t[0]) {
+            if (v.pos[0] > r.pos.x + r.size.x / 2 - 1) yf = std::max(yf, v.pos[1]);
+            if (v.pos[0] < r.pos.x - r.size.x / 2 + 1) yb = std::max(yb, v.pos[1]);
+        }
+        CHECK(yb < yf - r.size.y * 0.8f);
+    }
+    // Roof colour
+    mc.set_roof(true);
+    CHECK(mc.doc.pieces[1].roof);
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err));
+    CHECK(back.pieces[1].roof && back.pieces[1].fastback == 1.0f);
+    // Brakes behind each road wheel, each taken off after its wheel
+    CHECK(mc.add_brakes() == 4);
+    CHECK(mc.add_brakes() == 0);
+    CHECK(mc.doc.rules.count("Left Front Brake") && mc.doc.rules["Left Front Brake"].remove == std::vector<std::string>{"Left Front Wheel"});
+    // Chrome shell over the front bumper: an upgrade that swaps with it
+    int bumper = -1;
+    for (int i = 0; i < int(mc.doc.pieces.size()); ++i) if (mc.doc.pieces[size_t(i)].name == "Front Bumper") bumper = i;
+    CHECK(bumper >= 0);
+    mc.select(bumper);
+    CHECK(mc.chrome_shell());
+    CHECK(mc.doc.pieces.back().name == "Front Bumper Chrome");
+    CHECK(mc.doc.rules["Front Bumper Chrome"].custom && (mc.doc.rules["Front Bumper Chrome"].mutex & mc.doc.rules["Front Bumper"].mutex) != 0);
+    // Lamp on the body: a headlight buried in the nose comes out onto its face
+    const int hl = ready("Headlights");
+    CHECK(hl >= 0);
+    mc.add_ready(hl);
+    int lamp = -1;
+    for (int i = 0; i < int(mc.doc.pieces.size()); ++i) if (mc.doc.pieces[size_t(i)].name == "Left Headlight") lamp = i;
+    CHECK(lamp >= 0);
+    mc.doc.pieces[size_t(lamp)].pos.x = 110;  // the body's nose is at x 150
+    mc.select(lamp);
+    CHECK(mc.sit_on_body());
+    const float lx = mc.doc.pieces[size_t(lamp)].pos.x;
+    CHECK(lx > 149 && lx < 157);
+    if (const char* dump = std::getenv("GH_DUMP_PART6")) { std::ofstream o(dump); o << gh::model_to_json(mc.doc).dump(1); }
+    // Made: roof list, brake rules, chrome upgrade
+    const auto dir = std::filesystem::temp_directory_path() / "gh_part6";
+    std::filesystem::remove_all(dir);
+    std::string report;
+    CHECK(gh::write_model_car(mc.doc, gh::u8str(dir), "six", 1006, err, nullptr, &report));
+    gh::AssetPack made;
+    made.open(gh::u8str(dir));
+    gh::CarDef def;
+    CHECK(gh::load_cardef(made, "six", def, err));
+    CHECK(def.roof == std::vector<std::string>{"$Roof"});
+    const gh::PartDef *brake = nullptr, *wheel = nullptr, *chrome = nullptr, *orig = nullptr;
+    for (const auto& p : def.parts) {
+        if (p.name == "Left Front Brake") brake = &p;
+        if (p.name == "Left Front Wheel") wheel = &p;
+        if (p.name == "Front Bumper Chrome") chrome = &p;
+        if (p.name == "Front Bumper") orig = &p;
+    }
+    CHECK(brake && wheel && chrome && orig);
+    if (brake && wheel) CHECK(std::find(brake->remove_dep.begin(), brake->remove_dep.end(), wheel->id) != brake->remove_dep.end());
+    if (chrome && orig) CHECK(chrome->custom && !orig->custom && (chrome->mutex & orig->mutex) != 0);
+    // Remake: the Car Editor's bolts are kept and said so; Remake fresh drops them
+    {
+        nlohmann::json j;
+        { std::ifstream f(dir / "cars" / "six" / "car.json"); j = nlohmann::json::parse(f); }
+        for (auto& p : j["parts"]) {
+            bool hit = false;
+            for (auto& f : p["record"]) if (f["tag"] == 304 && f["value"] == "$Front Bumper") hit = true;
+            if (hit) p["record"].push_back({{"tag", 313}, {"value", {{"floats", {1.5, 2.5, 3.5}}}}});
+        }
+        std::ofstream o(dir / "cars" / "six" / "car.json");
+        o << j.dump();
+    }
+    auto bumper_bolts = [&]() {
+        gh::AssetPack pk;
+        pk.open(gh::u8str(dir));
+        gh::CarDef d;
+        std::string e;
+        gh::load_cardef(pk, "six", d, e);
+        for (const auto& p : d.parts) if (p.name == "Front Bumper") return p.bolts;
+        return std::vector<std::array<float, 3>>{};
+    };
+    report.clear();
+    CHECK(gh::write_model_car(mc.doc, gh::u8str(dir), "six", 1006, err, nullptr, &report));
+    auto kept = bumper_bolts();
+    CHECK(std::find(kept.begin(), kept.end(), std::array<float, 3>{1.5f, 2.5f, 3.5f}) != kept.end());
+    CHECK(report.find("Kept the Car Editor's bolts") != std::string::npos);
+    CHECK(gh::write_model_car(mc.doc, gh::u8str(dir), "six", 1006, err, nullptr, &report, nullptr, true));
+    auto fresh = bumper_bolts();
+    CHECK(std::find(fresh.begin(), fresh.end(), std::array<float, 3>{1.5f, 2.5f, 3.5f}) == fresh.end());
+    std::filesystem::remove_all(dir);
 }

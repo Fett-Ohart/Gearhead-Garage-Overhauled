@@ -1,9 +1,13 @@
 #include "editor.h"
 
+#include "autocar.h"
+
 #include "import.h"
 #include "modeler.h"
+#include "kinds.h"
 
 #include <algorithm>
+#include <functional>
 #include <cctype>
 #include <cstring>
 #include <filesystem>
@@ -89,7 +93,9 @@ bool write_custom_index(const std::string& custom_root, std::string& error) {
         rows.push_back({lower(j.value("name", folder)),
                         {{"folder", folder}, {"name", j.value("name", folder)}, {"id", j.value("id", -1)},
                          {"min_skill", j.value("min_skill", 0)}}});
-        if (j.value("kind", std::string()) == "bike") rows.back().second["kind"] = "bike";
+        if (const std::string k = j.value("kind", std::string()); !k.empty() && k != "car") rows.back().second["kind"] = k;
+        for (const char* key : {"year", "often", "tags"})  // vehicle settings (C5, C11) the lists need
+            if (j.contains(key)) rows.back().second[key] = j[key];
     }
     std::sort(rows.begin(), rows.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
     for (auto& r : rows) index.push_back(std::move(r.second));
@@ -185,6 +191,8 @@ bool CarEditor::open(const AssetPack& from, const EditorCar& car, std::string& e
             if (p.kit) {
                 nlohmann::json e = {{"record", part_record(p)}};
                 if (!p.stands_for.empty()) e["stands_for"] = p.stands_for;
+                if (!p.about.empty()) e["about"] = p.about;
+                if (p.has_perf) e["perf"] = {{"hp", p.perf_hp}, {"handling", p.perf_handling}, {"looks", p.perf_looks}};
                 doc_["parts"].push_back(std::move(e));
             }
         doc_["_addons"] = {{"removed", opened_removed_}, {"place", nlohmann::json::object()},
@@ -274,6 +282,16 @@ void CarEditor::set_car_name(const std::string& name) {
     GH_EDIT_DONE;
 }
 
+void CarEditor::set_vehicle_field(const std::string& key, const nlohmann::json& v) {
+    if (!editable()) return;
+    const bool has = doc_.contains(key);
+    if (v.is_null() ? !has : has && doc_[key] == v) return;
+    begin_edit();
+    if (v.is_null()) doc_.erase(key);
+    else doc_[key] = v;
+    GH_EDIT_DONE;
+}
+
 void CarEditor::set_min_skill(int skill) {
     skill = std::clamp(skill, 0, 4);
     if (!editable() || skill == def_.min_skill) return;
@@ -333,6 +351,82 @@ bool CarEditor::add_bolt(int part, const std::array<float, 3>& at) {
     begin_edit();
     doc_["parts"][doc_index_[size_t(part)]]["record"].push_back({{"tag", tag::PD_BOLT}, {"value", bolt_json(at)}});
     GH_EDIT_DONE;
+    return true;
+}
+
+namespace {
+bool mesh_box(const Model& m, const std::string& node, Vec3& lo, Vec3& hi);
+}
+
+int CarEditor::partner_part(int part) const {
+    if (part < 0 || part >= int(def_.parts.size())) return -1;
+    std::vector<std::string> words;
+    std::string w;
+    for (char c : def_.parts[size_t(part)].name + " ") {
+        if (c == ' ') { if (!w.empty()) words.push_back(w); w.clear(); }
+        else w += c;
+    }
+    bool swapped = false;
+    for (auto& x : words) {
+        const std::string l = lower(x);
+        if (l == "left") { x = x[0] == 'L' ? "Right" : "right"; swapped = true; }
+        else if (l == "right") { x = x[0] == 'R' ? "Left" : "left"; swapped = true; }
+        else if (x == "L") { x = "R"; swapped = true; }
+        else if (x == "R") { x = "L"; swapped = true; }
+        else if (l == "lh") { x = "RH"; swapped = true; }
+        else if (l == "rh") { x = "LH"; swapped = true; }
+    }
+    if (!swapped) return -1;
+    std::string other;
+    for (const auto& x : words) other += (other.empty() ? "" : " ") + x;
+    for (size_t i = 0; i < def_.parts.size(); ++i)
+        if (int(i) != part && lower(def_.parts[i].name) == lower(other)) return int(i);
+    return -1;
+}
+
+bool CarEditor::bolt_tool(int part, const std::string& tool, int n) {
+    if (!can_edit(part)) { status = "This part can't be changed here."; return false; }
+    const PartDef& pd = def_.parts[size_t(part)];
+    const std::string pname = pd.name;  // def_ is read again after the change
+    std::vector<std::array<float, 3>> bolts = pd.bolts;
+    auto near = [&](const std::array<float, 3>& a) {
+        for (const auto& b : bolts)
+            if (std::abs(a[0] - b[0]) + std::abs(a[1] - b[1]) + std::abs(a[2] - b[2]) < 1.0f) return true;
+        return false;
+    };
+    Vec3 lo, hi;
+    const bool boxed = mesh_box(base_, source_mesh(pd.mesh), lo, hi);
+    if (tool == "mirror") {
+        for (const auto& b : pd.bolts) {
+            const std::array<float, 3> m{b[0], b[1], -b[2]};
+            if (!near(m)) bolts.push_back(m);
+        }
+        if (bolts.size() == pd.bolts.size()) { status = "Every bolt already has its other side."; return false; }
+    } else if (tool == "other") {
+        const int o = partner_part(part);
+        if (o < 0 || def_.parts[size_t(o)].bolts.empty()) { status = "No matching part on the other side with bolts."; return false; }
+        bolts.clear();
+        for (const auto& b : def_.parts[size_t(o)].bolts) bolts.push_back({b[0], b[1], -b[2]});
+    } else if (tool == "ring" || tool == "suggest") {
+        if (!boxed) { status = "Can't find this part's shape."; return false; }
+        const int region = pd.region == Region::engine ? 1 : pd.region == Region::body ? 2 : 3;
+        bolts.clear();
+        for (const Vec3& v : suggest_bolts(std::clamp(n, 1, 32), lo, hi, base_.min, base_.max, region, tool == "ring"))
+            bolts.push_back({v.x, v.y, v.z});
+    } else if (tool == "clear") {
+        bolts.clear();
+    } else {
+        return false;
+    }
+    if (bolts.size() > 32) bolts.resize(32);
+    begin_edit();
+    auto& rec = doc_["parts"][doc_index_[size_t(part)]]["record"];
+    nlohmann::json kept = nlohmann::json::array();
+    for (const auto& f : rec) if (f.value("tag", 0) != tag::PD_BOLT) kept.push_back(f);
+    for (const auto& b : bolts) kept.push_back({{"tag", tag::PD_BOLT}, {"value", bolt_json(b)}});
+    rec = std::move(kept);
+    GH_EDIT_DONE;
+    status = std::to_string(bolts.size()) + " bolts on " + pname + ".";
     return true;
 }
 
@@ -509,7 +603,8 @@ std::string job_length_report(const CarDef& def, const OfficialStats& s) {
         bolts += int(p.bolts.size());
     }
     char buf[220];
-    SDL_snprintf(buf, sizeof buf, "Stock car %d parts, %d bolts (official %d-%d parts, %d-%d bolts): %s.", parts, bolts,
+    SDL_snprintf(buf, sizeof buf, "Stock %s %d parts, %d bolts (official %d-%d parts, %d-%d bolts): %s.",
+                 kind_profile(def.kind_id).noun.c_str(), parts, bolts,
                  s.min_parts, s.max_parts, s.min_bolts, s.max_bolts,
                  bolts > s.max_bolts * 5 / 4 ? "jobs will run long" : bolts < s.min_bolts * 3 / 4 ? "jobs will be quick"
                                                                                        : "jobs as long as theirs");
@@ -732,6 +827,71 @@ int CarEditor::copy_addon(int part) {
     select(idx);
     status = "Made " + name + " (part " + std::to_string(id) + "). PLACE moves it.";
     return idx;
+}
+
+std::vector<std::string> CarEditor::unused_art() const {
+    std::vector<std::string> out;
+    if (!addons()) return out;
+    std::set<std::string> used{"model", kFrameNode};
+    for (const auto& p : def_.parts) { used.insert(p.mesh); used.insert(source_mesh(p.mesh)); }
+    for (const auto& dp : base_.parts) {
+        if (dp.open_state || dp.photo_model || used.count(dp.node) || dp.node.empty() || dp.count == 0) continue;
+        // numbered nodes ($01, ^02...) are the car's fixed body and frame, always drawn: never parts
+        int letters = 0;
+        for (char c : dp.node) letters += std::isalpha(static_cast<unsigned char>(c)) != 0;
+        if (letters < 2) continue;
+        if (std::find(out.begin(), out.end(), dp.node) == out.end()) out.push_back(dp.node);
+    }
+    return out;
+}
+
+int CarEditor::promote_art(const std::string& node) {
+    if (!addons()) { status = "Open an official car to use its unused art."; return -1; }
+    const auto un = unused_art();
+    if (std::find(un.begin(), un.end(), node) == un.end()) { status = "That art is a part already."; return -1; }
+    PartDef p;
+    p.region = node[0] == '#' ? Region::engine : node[0] == '^' ? Region::running_gear : Region::body;
+    const int lo = p.region == Region::engine ? 60 : p.region == Region::body ? 160 : 1060;
+    for (int k = lo; k < lo + 40 && p.id < 0; ++k)
+        if (!def_.part(k)) p.id = k;
+    if (p.id < 0) { status = "No free part numbers left on this tab (40 add-ons at most)."; return -1; }
+    // "$Nithose" -> "Nithose", "#turbo_2" -> "Turbo 2"
+    std::string name;
+    bool up = true;
+    for (char c : node) {
+        if (c == '$' || c == '#' || c == '^' || c == '&' || c == '@') continue;
+        if (c == '_' || c == '-' || c == ' ') { if (!name.empty() && name.back() != ' ') name += ' '; up = true; continue; }
+        name += up ? char(std::toupper(static_cast<unsigned char>(c))) : c;
+        up = false;
+    }
+    while (!name.empty() && name.back() == ' ') name.pop_back();
+    if (name.empty()) name = "Extra";
+    p.name = name.substr(0, 40);
+    p.mesh = node;
+    p.custom = true;  // an upgrade: bought, swapped in, hidden until fitted
+    p.cost_min = 40;
+    p.cost_max = 120;
+    Vec3 lo3, hi3;
+    if (mesh_box(base_, node, lo3, hi3)) {
+        const int region = p.region == Region::engine ? 1 : p.region == Region::body ? 2 : 3;
+        for (const Vec3& v : suggest_bolts(4, lo3, hi3, base_.min, base_.max, region, false)) p.bolts.push_back({v.x, v.y, v.z});
+    }
+    begin_edit();
+    doc_["parts"].push_back({{"record", part_record(p)}});
+    GH_EDIT_DONE;
+    const int idx = int(def_.parts.size()) - 1;
+    select(idx);
+    status = "Made " + p.name + " (part " + std::to_string(p.id) + ") from unused art: an upgrade. Set its price and rules, then SAVE.";
+    return idx;
+}
+
+void CarEditor::set_part_perf(int part, float hp, int handling, int looks, bool clear) {
+    GH_EDIT_GUARD(part);
+    begin_edit();
+    auto& e = doc_["parts"][doc_index_[size_t(part)]];
+    if (clear) e.erase("perf");
+    else e["perf"] = {{"hp", std::clamp(hp, -0.5f, 1.0f)}, {"handling", std::clamp(handling, -20, 20)}, {"looks", std::clamp(looks, -20, 20)}};
+    GH_EDIT_DONE;
 }
 
 void CarEditor::set_base_model(const Model& m) { base_ = m; }
@@ -991,8 +1151,142 @@ void CarEditor::commit_typing() {
     }
 }
 
+namespace {
+bool slurp(const std::string& path, std::vector<uint8_t>& out) {
+    std::ifstream f(u8path(path), std::ios::binary);
+    if (!f) return false;
+    out.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+    return true;
+}
+const char kB64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+std::string b64_encode(const std::vector<uint8_t>& in) {
+    std::string out;
+    out.reserve((in.size() + 2) / 3 * 4);
+    for (size_t i = 0; i < in.size(); i += 3) {
+        const uint32_t n = uint32_t(in[i]) << 16 | (i + 1 < in.size() ? uint32_t(in[i + 1]) << 8 : 0u) |
+                           (i + 2 < in.size() ? uint32_t(in[i + 2]) : 0u);
+        out += kB64[(n >> 18) & 63];
+        out += kB64[(n >> 12) & 63];
+        out += i + 1 < in.size() ? kB64[(n >> 6) & 63] : '=';
+        out += i + 2 < in.size() ? kB64[n & 63] : '=';
+    }
+    return out;
+}
+bool b64_decode(const std::string& in, std::vector<uint8_t>& out) {
+    out.clear();
+    uint32_t n = 0;
+    int bits = 0;
+    for (char c : in) {
+        if (c == '=') break;
+        const char* p = std::strchr(kB64, c);
+        if (!p || !c) return false;
+        n = n << 6 | uint32_t(p - kB64);
+        bits += 6;
+        if (bits >= 8) { bits -= 8; out.push_back(uint8_t(n >> bits)); }
+    }
+    return true;
+}
+// A file name in a share file: plain, no folders or dots up front
+bool plain_file_name(const std::string& f) {
+    return !f.empty() && f.size() < 120 && f[0] != '.' && f.find('/') == std::string::npos && f.find('\\') == std::string::npos &&
+           f.find(':') == std::string::npos;
+}
+}  // namespace
+
+bool CarEditor::export_share(const std::string& custom_root, const std::string& out_dir, std::string& out_file,
+                             std::string& error) const {
+    if (!editable()) { error = "Only your own vehicles can be shared."; return false; }
+    if (dirty_) { error = "Save your changes first, then share it."; return false; }
+    std::error_code ec;
+    const fs::path src = u8path(custom_root);
+    nlohmann::json files = nlohmann::json::object();
+    size_t total = 0;
+    for (const std::string top : {"cars/", "hd/cars/"}) {
+        const fs::path dir = src / u8path(top + car_.folder);
+        if (!fs::is_directory(dir, ec)) continue;
+        for (const auto& e : fs::directory_iterator(dir, ec)) {
+            if (!e.is_regular_file(ec)) continue;
+            const std::string name = u8str(e.path().filename());
+            if (!plain_file_name(name)) continue;
+            std::vector<uint8_t> b;
+            if (!slurp(u8str(e.path()), b)) { error = "can't read " + u8str(e.path()); return false; }
+            total += b.size();
+            if (total > 200u << 20) { error = "This vehicle is too big to share (over 200 MB)."; return false; }
+            files[top + name] = b64_encode(b);
+        }
+    }
+    if (!files.contains("cars/car.json")) { error = "can't find this vehicle's car.json"; return false; }
+    const nlohmann::json j = {{"gearhead_share", 1}, {"name", def_.name}, {"kind", def_.kind_id}, {"folder", car_.folder},
+                              {"files", files}};
+    fs::create_directories(u8path(out_dir), ec);
+    const fs::path out = u8path(out_dir) / u8path(car_.folder + ".ghshare");
+    std::ofstream o(out, std::ios::binary | std::ios::trunc);
+    if (!o) { error = "can't write " + u8str(out); return false; }
+    o << j.dump();
+    if (!o) { error = "can't write " + u8str(out); return false; }
+    out_file = u8str(out);
+    return true;
+}
+
 bool CarEditor::import_car(const std::string& file, const std::string& custom_root, std::string& out_folder,
                            std::string& error) {
+    if (lower(u8str(u8path(file).extension())) == ".ghshare") {  // C7: a shared vehicle
+        std::vector<uint8_t> raw;
+        if (!slurp(file, raw)) { error = "can't read " + file; return false; }
+        const nlohmann::json j = nlohmann::json::parse(raw.begin(), raw.end(), nullptr, false);
+        if (!j.is_object() || j.value("gearhead_share", 0) != 1 || !j.contains("files") || !j["files"].is_object()) {
+            error = "not a Gearhead share file";
+            return false;
+        }
+        const std::string old = j.value("folder", std::string());
+        std::vector<std::pair<std::string, std::vector<uint8_t>>> got;  // path in the custom pack, bytes
+        nlohmann::json car;
+        std::error_code ec;
+        std::vector<std::string> taken;
+        for (const auto& c : cars_) taken.push_back(c.folder);
+        for (const auto& e : fs::directory_iterator(u8path(custom_root) / "cars", ec)) taken.push_back(u8str(e.path().filename()));
+        std::string name = j.value("name", u8str(u8path(file).stem()));
+        if (name.empty() || name.size() > 60) name = u8str(u8path(file).stem());
+        const std::string folder = custom_folder_name(name, taken);
+        const int id = free_custom_id(cars_);
+        for (const auto& [path, v] : j["files"].items()) {
+            const bool hd = path.rfind("hd/cars/", 0) == 0;
+            if (!hd && path.rfind("cars/", 0) != 0) continue;
+            std::string f = path.substr(hd ? 8 : 5);
+            if (!plain_file_name(f) || !v.is_string()) { error = "a file in it has a bad name: " + path; return false; }
+            std::vector<uint8_t> b;
+            if (!b64_decode(v.get<std::string>(), b)) { error = "a file in it is damaged: " + path; return false; }
+            if (!hd && f == "car.json") {
+                car = nlohmann::json::parse(b.begin(), b.end(), nullptr, false);
+                continue;
+            }
+            if (!old.empty() && f == old + ".gltf") f = folder + ".gltf";
+            got.push_back({(hd ? "hd/cars/" : "cars/") + folder + "/" + f, std::move(b)});
+        }
+        if (!car.is_object() || !car.contains("parts")) { error = "it has no car.json"; return false; }
+        car["id"] = id;
+        car["name"] = name;
+        if (car.contains("model") && car["model"].is_string() && !old.empty() && car["model"] == old + ".gltf") car["model"] = folder + ".gltf";
+        const fs::path root = u8path(custom_root);
+        fs::create_directories(root / "cars" / u8path(folder), ec);
+        if (ec) { error = "can't make the folder for " + name; return false; }
+        for (const auto& [p, b] : got) {
+            const fs::path to = root / u8path(p);
+            fs::create_directories(to.parent_path(), ec);
+            std::ofstream o(to, std::ios::binary | std::ios::trunc);
+            o.write(reinterpret_cast<const char*>(b.data()), std::streamsize(b.size()));
+            if (!o) { error = "can't write " + u8str(to); return false; }
+        }
+        {
+            std::ofstream o(root / "cars" / u8path(folder) / "car.json", std::ios::trunc);
+            o << car.dump(1);
+            if (!o) { error = "can't write car.json for " + folder; return false; }
+        }
+        cars_.push_back({folder, name, id, true});
+        if (!write_custom_index(custom_root, error)) return false;
+        out_folder = folder;
+        return true;
+    }
     ImportedModel model;
     SpecFile spec;
     if (!load_import(file, model, spec, error)) return false;
@@ -1075,6 +1369,179 @@ void CarEditor::select_mesh(const std::string& mesh) {
     for (size_t i = 0; i < def_.parts.size(); ++i)
         if (def_.parts[i].mesh == mesh) { select(int(i)); return; }
     selected = -1;
+}
+
+void CarEditor::open_list(std::string title, std::vector<std::string> rows, std::vector<std::string> ids) {
+    list_title = std::move(title);
+    list_rows = std::move(rows);
+    list_ids = std::move(ids);
+    list_ids.resize(list_rows.size());
+    picker_import = false;
+    picker_scroll = 0;
+    picker_find.clear();
+    picker_open = true;
+}
+
+std::string CarEditor::picker_row_text(int i) const {
+    if (i < 0 || i >= picker_count()) return {};
+    if (!list_rows.empty()) return list_rows[size_t(i)];
+    if (picker_import) return u8str(u8path(import_files[size_t(i)]).filename());
+    return cars_[size_t(i)].name;
+}
+
+void CarEditor::open_about(int part) {
+    if (part < 0 || part >= int(def_.parts.size()) || !can_edit(part)) { status = "This part can't be changed here."; return; }
+    about_part = part;
+    about_text = def_.parts[size_t(part)].about;
+    show_about();
+}
+
+void CarEditor::show_about() {
+    if (about_part < 0 || about_part >= int(def_.parts.size())) return;
+    const int keep = about_part;
+    const std::string text = about_text;
+    // Rows: the text wrapped at about 60 letters (the last one shows where typing goes), then the buttons.
+    std::vector<std::string> rows, ids;
+    std::string line, word;
+    auto flush_word = [&]() {
+        if (!line.empty() && line.size() + 1 + word.size() > 60) { rows.push_back(line); line.clear(); }
+        line += (line.empty() ? "" : " ") + word;
+        word.clear();
+    };
+    for (char c : text) {
+        if (c == ' ') flush_word();
+        else word += c;
+    }
+    flush_word();
+    rows.push_back(line + "_");
+    ids.resize(rows.size(), "about:type");
+    rows.push_back("");
+    ids.push_back("about:type");
+    rows.push_back("[ Keep it ]  (Enter)");
+    ids.push_back("about:keep");
+    rows.push_back("[ No description ]");
+    ids.push_back("about:clear");
+    open_list("DESCRIBE: " + def_.parts[size_t(keep)].name, rows, ids);
+}
+
+void CarEditor::set_part_about(int part, const std::string& text) {
+    GH_EDIT_GUARD(part);
+    std::string t = text.substr(0, 200);
+    while (!t.empty() && t.back() == ' ') t.pop_back();
+    if (t == def_.parts[size_t(part)].about) return;
+    begin_edit();
+    auto& e = doc_["parts"][doc_index_[size_t(part)]];
+    if (t.empty()) e.erase("about");
+    else e["about"] = t;
+    GH_EDIT_DONE;
+}
+
+void CarEditor::find_type(const std::string& text) {
+    if (about_part >= 0) {  // C6: typing a part's description
+        if (text == "\\b") { if (!about_text.empty()) about_text.pop_back(); }
+        else if (about_text.size() + text.size() <= 200) about_text += text;
+        const int scroll = picker_scroll;
+        show_about();
+        picker_scroll = std::clamp(scroll, 0, std::max(0, picker_count() - picker_rows()));
+        return;
+    }
+    if (text == "\\b") { if (!picker_find.empty()) picker_find.pop_back(); }
+    else if (picker_find.size() < 24) picker_find += text;
+    if (picker_find.empty()) return;
+    const std::string want = lower(picker_find);
+    for (int i = 0; i < picker_count(); ++i)
+        if (lower(picker_row_text(i)).find(want) != std::string::npos) {
+            picker_scroll = std::clamp(i, 0, std::max(0, picker_count() - picker_rows()));
+            return;
+        }
+}
+
+std::vector<TakeApartIssue> take_apart_check(const CarDef& def) {
+    std::vector<TakeApartIssue> out;
+    auto index_of = [&](int id) {
+        for (size_t i = 0; i < def.parts.size(); ++i) if (def.parts[i].id == id) return int(i);
+        return -1;
+    };
+    auto name_of = [&](int id) { const PartDef* p = def.part(id); return p ? p->name : "part " + std::to_string(id); };
+    Auto a(def);
+    a.fill_stock();
+    std::vector<int> stock;
+    for (const auto& f : a.fitted()) stock.push_back(f.id);
+    if (stock.empty()) { out.push_back({-1, "No stock parts: nothing goes on the car."}); return out; }
+    // Can a part go on at all? From a bare car, fit what it needs first (deepest
+    // first), taking off whatever is in the way of each step.
+    std::function<bool(Auto&, int, int)> fit = [&](Auto& c, int id, int depth) -> bool {
+        if (c.is_fitted(id)) return true;
+        const PartDef* d = def.part(id);
+        if (!d || depth > 12) return false;
+        for (int dep : d->attach_dep) {
+            if (c.can_attach(id) || c.is_fitted(dep)) continue;
+            if (d->amea) {  // any part sharing the dependency's mutex bits will do: try them in turn
+                bool any = fit(c, dep, depth + 1);
+                const PartDef* dd = def.part(dep);
+                for (const auto& q : def.parts)
+                    if (!any && dd && q.id != dep && (q.mutex & dd->mutex)) any = fit(c, q.id, depth + 1);
+                if (!any) return false;
+            } else if (!fit(c, dep, depth + 1)) {
+                return false;
+            }
+        }
+        for (int tries = 0; tries < 64 && c.conflict(id); ++tries) {  // what it swaps with comes off (and what blocks that)
+            const int other = c.conflict(id)->id;
+            if (c.remove(other)) continue;
+            bool took = false;
+            for (const auto& f : std::vector<FittedPart>(c.fitted()))
+                if (f.id != other && c.remove(f.id)) { took = true; break; }
+            if (!took) return false;
+        }
+        return c.attach(id, 3);
+    };
+    for (const auto& p : def.parts) {  // a stock part not on the stock car (nor swapping with one) must go on some way
+        if (p.custom || a.is_fitted(p.id) || a.conflict(p.id)) continue;
+        Auto c(def);
+        if (fit(c, p.id, 0)) continue;  // it sits on an upgrade (the original's Hemi or monster kits)
+        const FitCheck why = c.can_attach(p.id);
+        std::string need;
+        for (int o : why.parts) need += (need.empty() ? "" : " and ") + name_of(o);
+        out.push_back({index_of(p.id), p.name + " can never go on" + (need.empty() ? "." : ": it needs " + need + " too.")});
+    }
+    // off, as many passes as it takes
+    for (bool more = true; more;) {
+        more = false;
+        for (int id : stock)
+            if (a.is_fitted(id) && a.remove(id)) more = true;
+    }
+    for (int id : stock)
+        if (a.is_fitted(id)) {
+            const FitCheck c = a.can_remove(id);
+            std::string why;
+            for (int o : c.parts) why += (why.empty() ? "" : ", ") + name_of(o);
+            out.push_back({index_of(id), name_of(id) + " can't come off" + (why.empty() ? "." : " (waits on " + why + ").")});
+        }
+    // and back on
+    for (bool more = true; more;) {
+        more = false;
+        for (int id : stock)
+            if (!a.is_fitted(id) && a.attach(id, 3)) more = true;
+    }
+    for (int id : stock)
+        if (!a.is_fitted(id)) {
+            const FitCheck c = a.can_attach(id);
+            std::string why;
+            for (int o : c.parts) why += (why.empty() ? "" : ", ") + name_of(o);
+            out.push_back({index_of(id), name_of(id) + " can't go back on" + (why.empty() ? "." : " (needs " + why + ").")});
+        }
+    for (const auto& p : def.parts) {
+        if (!p.custom) continue;
+        Auto c(def);
+        if (!fit(c, p.id, 0)) {
+            const FitCheck why = c.can_attach(p.id);
+            std::string need;
+            for (int o : why.parts) need += (need.empty() ? "" : " and ") + name_of(o);
+            out.push_back({index_of(p.id), p.name + " (aftermarket) can never go on" + (need.empty() ? "." : ": it needs " + need + " too.")});
+        }
+    }
+    return out;
 }
 
 int CarEditor::picker_at(float x, float y) const {
@@ -1257,9 +1724,13 @@ void CarEditor::draw(Draw2D& d, const Fonts& f) const {
             int stock = 0, bolts = 0;
             for (const auto& q : live.parts)
                 if (!q.custom) { ++stock; bolts += int(q.bolts.size()); }
-            line = (selected >= 0 ? "Part " + std::to_string(def_.parts[size_t(selected)].id) + "   " : std::string()) + "Stock car " +
-                   std::to_string(stock) + " parts, " + std::to_string(bolts) + " bolts   skill " + std::to_string(def_.min_skill) +
-                   (dirty_ ? "   not saved" : "");
+            // live job-length meter: the stock vehicle against a typical one of its type (data/kinds parts/bolts)
+            const KindProfile& kp = kind_profile(def_.kind_id);
+            const char* meter = bolts > kp.bolts[1] * 5 / 4 ? "  LONG JOBS" : bolts > kp.bolts[1] ? "  long-ish"
+                                : bolts < kp.bolts[0] * 3 / 4 ? "  quick jobs" : "";
+            line = (selected >= 0 ? "Part " + std::to_string(def_.parts[size_t(selected)].id) + "   " : std::string()) + "Stock " +
+                   kp.noun + " " + std::to_string(stock) + " parts, " + std::to_string(bolts) + "/" + std::to_string(kp.bolts[1]) +
+                   " bolts" + meter + "   skill " + std::to_string(def_.min_skill) + (dirty_ ? "   not saved" : "");
         } else {
             int custom_parts = int(std::count_if(def_.parts.begin(), def_.parts.end(), [](const PartDef& q) { return q.custom; }));
             std::string piece = selected >= 0 ? "Part " + std::to_string(def_.parts[size_t(selected)].id) + ", piece " +
@@ -1281,11 +1752,28 @@ void CarEditor::draw_picker(Draw2D& d, const Fonts& f) const {
         d.fill_rect(fr(p), kWhite);
         d.fill_rect({float(p.x), float(p.y), float(p.w), float(kHeaderH)}, kHeader);
         d.frame_rect(fr(p), kBlue);
-        f.tiny_black.draw(d, picker_import ? "IMPORT CAR" : "OPEN CAR", float(p.x + 6), float(p.y + (kHeaderH - f.tiny_black.height()) / 2));
+        f.tiny_black.draw(d, !list_rows.empty() ? list_title : picker_import ? "IMPORT CAR" : "OPEN CAR", float(p.x + 6),
+                          float(p.y + (kHeaderH - f.tiny_black.height()) / 2));
+        if (about_part >= 0) {
+            const std::string t = std::to_string(about_text.size()) + "/200";
+            f.tiny_black.draw(d, t, float(p.x + p.w - 10 - f.tiny_black.width(t)), float(p.y + (kHeaderH - f.tiny_black.height()) / 2));
+        } else if (!picker_find.empty()) {  // C9: what's been typed, and the rows that hold it are marked
+            const std::string t = "Find: " + picker_find;
+            f.tiny_black.draw(d, t, float(p.x + p.w - 10 - f.tiny_black.width(t)), float(p.y + (kHeaderH - f.tiny_black.height()) / 2));
+        } else if (!list_rows.empty() || picker_count() > picker_rows()) {
+            const std::string t = "Type to find";
+            f.tiny_black.draw(d, t, float(p.x + p.w - 10 - f.tiny_black.width(t)), float(p.y + (kHeaderH - f.tiny_black.height()) / 2));
+        }
         const float ptop = float(p.y + kHeaderH + 4);
-        if (picker_import) {
+        const std::string want = lower(picker_find);
+        for (int r = 0; !want.empty() && r < picker_rows() && picker_scroll + r < picker_count(); ++r)
+            if (lower(picker_row_text(picker_scroll + r)).find(want) != std::string::npos)
+                d.fill_rect({float(p.x + 1), ptop + float(r * kRowH), 4, float(kRowH)}, kBlue);
+        for (int r = 0; !list_rows.empty() && r < picker_rows() && picker_scroll + r < int(list_rows.size()); ++r)
+            f.tiny_black.draw(d, f.tiny_black.fit(list_rows[size_t(picker_scroll + r)], p.w - 20), float(p.x + 8), ptop + float(r * kRowH) + 2);
+        if (picker_import && list_rows.empty()) {
             if (import_files.empty()) {
-                f.tiny_black.draw(d, "No .spec, .3ds, .gltf, .glb or .obj files in", float(p.x + 8), ptop + 2);
+                f.tiny_black.draw(d, "No .ghshare, .spec, .3ds, .gltf, .glb or .obj files in", float(p.x + 8), ptop + 2);
                 f.tiny_black.draw(d, f.tiny_black.fit(import_dir, p.w - 16), float(p.x + 8), ptop + 2 + kRowH);
             }
             for (int r = 0; r < picker_rows() && picker_scroll + r < int(import_files.size()); ++r) {
@@ -1294,13 +1782,13 @@ void CarEditor::draw_picker(Draw2D& d, const Fonts& f) const {
                 std::string shown = u8str(fs::relative(fp, u8path(import_dir), ec));
                 if (ec || shown.empty()) shown = u8str(fp.filename());
                 const std::string ext = lower(u8str(fp.extension()));
-                const char* kind = ext == ".spec" ? "SpecEd" : ext == ".3ds" ? "3D Studio" : ext == ".obj" ? "OBJ" : "glTF";
+                const char* kind = ext == ".ghshare" ? "Shared vehicle" : ext == ".spec" ? "SpecEd" : ext == ".3ds" ? "3D Studio" : ext == ".obj" ? "OBJ" : "glTF";
                 float y = ptop + float(r * kRowH);
                 f.tiny_black.draw(d, f.tiny_black.fit(shown, p.w - 120), float(p.x + 8), y + 2);
                 f.tiny_black.draw(d, kind, float(p.x + p.w - 100), y + 2);
             }
         }
-        for (int r = 0; !picker_import && r < picker_rows() && picker_scroll + r < int(cars_.size()); ++r) {
+        for (int r = 0; !picker_import && list_rows.empty() && r < picker_rows() && picker_scroll + r < int(cars_.size()); ++r) {
             const EditorCar& c = cars_[size_t(picker_scroll + r)];
             float y = ptop + float(r * kRowH);
             if (has_car_ && c.folder == car_.folder && c.custom == car_.custom)

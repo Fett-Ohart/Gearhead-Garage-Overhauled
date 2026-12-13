@@ -1,0 +1,28 @@
+# Vehicle types (Enhanced)
+
+One file per type. build_assets.py copies them to the pack's `kinds/` folder with an `index.json`; the game reads
+them at start (src/kinds.cpp). `car` and `bike` are also built into the game with these same values, so a pack
+without this folder plays the same. A car.json `"kind"` names a type; one the game doesn't know reads as a car.
+
+| Field | Meaning |
+| --- | --- |
+| id | the name car.json and model files use (letters, digits, _) |
+| label, noun | shown in lists; customers' words ("the whole bike") |
+| base | `car` or `bike`: the built-in behaviour it borrows (bike stand, frame tints, bike badges, bike ready parts) |
+| lean | radians a parked one leans (bikes: kickstand); 0 stands level |
+| labour | job fee multiplier by skill level 0-4 |
+| share | part of random jobs and auctions when any are installed (cars get what is left) |
+| id_first, id_last | ids shipped vehicles of this type use (player-made ones are 1000+) |
+| parts, bolts | a typical one, for MAKE CAR's job-length report |
+| tyres | tyre and wheel family: wheel parts fit only types of the same family |
+| prices | `car` or `bike`: which price and bolt suggestions new parts get |
+| size | small, normal, large, xlarge: camera distance, lot spacing, workshop bay |
+| length | a typical one's length in game units (64 to the metre): blueprints and the size ghost |
+| engines | engine sound types offered in the Model Creator (empty: all) |
+| starter | a model file in this folder that New starts from (empty: the built-in car or bike) |
+| decal_spots | words a mesh name must hold for decals to go on it, any case (empty: anywhere); a made vehicle's own marked pieces (car.json `decal_spots`) win |
+| engine | false: no engine (a trailer): the Model Creator's check doesn't ask for an engine block or starter |
+| hitch | true: one must have a hitch marked (a trailer's coupler), and the check says so |
+
+`trailer` (share 0: no random jobs or auctions until its own vehicles ship) starts from a built-in flatbed with a
+coupler marked as its hitch.

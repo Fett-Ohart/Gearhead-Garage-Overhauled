@@ -92,6 +92,13 @@ bool sale_day_fits(SaleDay day, const std::string& folder, const std::string& na
     return true;
 }
 
+bool sale_day_fits_tagged(SaleDay day, const std::string& folder, const std::string& name, const std::vector<std::string>& tags,
+                   bool bike) {
+    const char* want = day == SaleDay::trucks ? "truck" : day == SaleDay::muscle ? "muscle" : nullptr;
+    if (want && !bike && std::find(tags.begin(), tags.end(), want) != tags.end()) return true;
+    return sale_day_fits(day, folder, name, bike);
+}
+
 const char* sale_day_banner(SaleDay day) {
     switch (day) {
     case SaleDay::trucks: return "TRUCK DAY";

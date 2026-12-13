@@ -18,6 +18,7 @@ void add_car_shadow(Renderer3D::Env& env, Vec3 mn, Vec3 mx, const Mat4& place, f
 #include <array>
 #include <vector>
 
+#include "cardef.h"
 #include "scene.h"
 
 namespace gh {
@@ -43,6 +44,11 @@ namespace gh {
 // poles carrying spotlights behind it, the auctioneer's podium and gavel on the left and a LOT placard on the
 // right. centre: the car's centre at stage height (world); radius: the turntable's. plank: the stage's own
 // texture (nullptr: plain wood colour). Nodes "stage:<thing>".
+// Prop spots (B17, Model Creator props): where a player's prop stands, its ground point (world) and which way its
+// front (+x) faces (radians about y). Lot: 8 spots behind parking spaces 1-8, towards the fence (modeler.h
+// kLotPropSpots); stage: 4 spots beside and behind the turntable, facing the crowd (kStagePropSpots).
+Vec3 lot_prop_spot(int i, float& facing);
+Vec3 stage_prop_spot(int i, Vec3 centre, float radius, float& facing);
 Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_number, const Image* plank,
                           const std::string& banner = "AUCTION");
 Model make_turntable(float radius, float height, const Image* plank);  // centred on 0, standing on y = 0
@@ -84,7 +90,9 @@ namespace gh {
 // of cinder blocks there (in the car's own model space, drawn with the car's transform). Empty model when
 // every wheel is on. hidden: the car's nodes not drawn (parts not fitted).
 // ground: the height in the car's own space that stands on the ground (rest_height).
-Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidden, float ground);
+// wheels: the vehicle's wheel points (car.json "wheels") when it has them; otherwise wheels are found by node name.
+Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidden, float ground,
+                         const std::vector<WheelPoint>* wheels = nullptr);
 // The height in the car's own space that stands on the ground: the lowest of what shows, and of the stock wheels
 // even when they are off (it then stands on cinder blocks at its own height). The whole model's bottom would count
 // upgrades that are not fitted, like a Bronco's big tyres, and leave the car floating. aftermarket: their meshes.

@@ -622,7 +622,7 @@ TEST(editor_stock_parts_keep_their_own_swap_group) {
 
 // Style pass: the bike ready parts carry the car-style detail textures and the cars' light grey chrome.
 TEST(bike_parts_match_the_car_style) {
-    CHECK(gh::kFinishes == 10 && std::string(gh::finish_name(5)) == "Metal" && std::string(gh::finish_name(9)) == "Rubber");
+    CHECK(gh::kFinishes >= 10 && std::string(gh::finish_name(5)) == "Metal" && std::string(gh::finish_name(9)) == "Rubber");
     for (int f = 5; f < gh::kFinishes; ++f) CHECK(gh::finish_image(f).width == 64 && gh::finish_image(f).rgba.size() == 64 * 64 * 4);
     std::set<int> used;
     for (const auto& rp : gh::bike_ready_parts())

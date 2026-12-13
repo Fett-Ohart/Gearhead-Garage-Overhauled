@@ -1,6 +1,12 @@
 #include "modeler.h"
 
+#include "engine_sound.h"
+#include "kinds.h"
+
 #include <algorithm>
+#include <cstring>
+#include <cstdio>
+#include <ctime>
 #include <array>
 #include <cctype>
 #include <cmath>
@@ -19,12 +25,14 @@
 #include "editor.h"
 
 namespace gh {
+bool deformed(const MPiece& p);
+
 
 namespace fs = std::filesystem;
 
 namespace {
 constexpr SDL_Color kPage{242, 244, 252, 255}, kWhite{255, 255, 255, 255}, kBlue{92, 104, 200, 255},
-    kHeader{214, 220, 246, 255}, kPick{196, 206, 246, 255}, kInk{24, 24, 32, 255};
+    kHeader{214, 220, 246, 255}, kPick{196, 206, 246, 255}, kPickAlso{222, 228, 250, 255}, kInk{24, 24, 32, 255};
 constexpr int kRowStep = 19;
 // The shape panel: 3 buttons a row; slot = row * 3 + column. Rows 0-2 add things, rows 3-4 act on the chosen piece.
 struct ShapeButton { int slot; const char* id; const char* label; };
@@ -34,7 +42,7 @@ constexpr ShapeButton kShapeButtons[] = {
     {6, "add:shell", "SHELL"}, {7, "add:tube", "TUBE"}, {8, "ready", "READY PART"},
     {9, "copy", "COPY"}, {10, "mirror", "MIRROR"}, {11, "delete", "DELETE"},
     {12, "link", "LINK SIDES"}, {13, "snap", "SNAP"}, {14, "smooth", "SMOOTH"},
-    {15, "savepart", "SAVE PART"}};
+    {15, "savepart", "SAVE PART"}, {16, "tools", "TOOLS"}};
 // Row r of the shape panel, from the panel's top: rows 0-2 add, rows 3-5 (under the THIS PIECE label) act.
 constexpr int shape_row_y(int r) { return ModelCreator::kHeaderH + 4 + r * 20 + (r >= 3 ? 12 : 0); }
 constexpr float kPi = 3.14159265f;
@@ -368,8 +376,11 @@ void smooth_normals(std::vector<Vertex>& v, float crease_deg = 50.0f) {
     for (size_t i = 0; i < v.size(); ++i) { v[i].normal[0] = out[i].x; v[i].normal[1] = out[i].y; v[i].normal[2] = out[i].z; }
 }
 
+void deform_local(std::vector<Vertex>& v, const MPiece& p);
+
 // Turns and moves corners that are already at full size (rounded boxes, outlines).
 std::vector<Vertex> place_sized(std::vector<Vertex> v, const MPiece& p) {
+    if (deformed(p)) deform_local(v, p);
     const M3 r = piece_rot(p);
     for (auto& x : v) {
         Vec3 q = r * Vec3{x.pos[0], x.pos[1], x.pos[2]} + p.pos;
@@ -381,8 +392,16 @@ std::vector<Vertex> place_sized(std::vector<Vertex> v, const MPiece& p) {
 }
 
 std::vector<Vertex> place(std::vector<Vertex> v, const MPiece& p) {
-    const M3 r = piece_rot(p);
     const Vec3 s{std::max(p.size.x, 0.01f), std::max(p.size.y, 0.01f), std::max(p.size.z, 0.01f)};
+    if (deformed(p)) {  // to full size first, then taper / bend, then turn and move as place_sized does
+        for (auto& x : v) {
+            x.pos[0] *= s.x; x.pos[1] *= s.y; x.pos[2] *= s.z;
+            Vec3 n = normalize(Vec3{x.normal[0] / s.x, x.normal[1] / s.y, x.normal[2] / s.z});
+            x.normal[0] = n.x; x.normal[1] = n.y; x.normal[2] = n.z;
+        }
+        return place_sized(std::move(v), p);
+    }
+    const M3 r = piece_rot(p);
     for (auto& x : v) {
         Vec3 q = r * Vec3{x.pos[0] * s.x, x.pos[1] * s.y, x.pos[2] * s.z} + p.pos;
         Vec3 n = normalize(r * Vec3{x.normal[0] / s.x, x.normal[1] / s.y, x.normal[2] / s.z});
@@ -412,6 +431,7 @@ const char* shape_name(Shape s) {
         case Shape::shell: return "Shell";
         case Shape::mesh: return "Original";
         case Shape::tube: return "Tube";
+        case Shape::spin: return "Spin";
     }
     return "?";
 }
@@ -442,7 +462,8 @@ float comp(const Vec3& v, int a) { return a == 0 ? v.x : a == 1 ? v.y : v.z; }
 }  // namespace
 
 const char* finish_name(int f) {
-    static const char* n[kFinishes] = {"Plain", "Grille", "Light", "Tread", "Glass", "Metal", "Cast", "Vinyl", "Gauge", "Rubber"};
+    static const char* n[kFinishes] = {"Plain", "Grille", "Light", "Tread", "Glass", "Metal", "Cast", "Vinyl", "Gauge", "Rubber",
+                                          "Wood", "Canvas", "Carbon", "Plate", "Rust"};
     return f >= 0 && f < kFinishes ? n[f] : "Plain";
 }
 
@@ -485,6 +506,29 @@ const Image& finish_image(int f) {
                                                (std::abs(cx + cy) < 1.5f && cx < 0 && r < 18 ? 0.75f : 0))
                                            : r < 29 ? 0.55f : 0.8f; break;  // gauge: dial face, ticks, needle, bezel
                         case 9: v = (x % 10 < 2 ? 0.55f : 0.85f) + (grain(x, y) - 0.5f) * 0.08f; break;  // rubber: fine grooves
+                        case 10: {  // wood: planks with wavy grain lines and a dark seam
+                            const float w = std::sin((float(y) + std::sin(float(x) * 0.15f + float(y / 16) * 2.0f) * 2.5f) * 0.9f);
+                            v = (y % 16 == 0 ? 0.45f : 0.78f + w * 0.08f) + (grain(x / 4, y) - 0.5f) * 0.08f;
+                            break;
+                        }
+                        case 11: v = 0.8f + ((x + y) % 4 < 2 ? 0.05f : -0.05f) * ((x % 4 < 2) ? 1 : -1) + (grain(x, y) - 0.5f) * 0.1f; break;  // canvas weave
+                        case 12: {  // carbon fibre: a twill of small diagonal blocks with a soft sheen
+                            const bool a = ((x / 4) + (y / 4)) % 2 == 0;
+                            v = (a ? (0.35f + float(x % 4) * 0.06f) : (0.35f + float(y % 4) * 0.06f)) + float(y) / 63 * 0.12f;
+                            break;
+                        }
+                        case 13: {  // diamond plate: raised slanted bumps on bright metal
+                            const int gx = x % 16, gy = y % 16, hx = (x + 8) % 16, hy = (y + 8) % 16;
+                            const bool b1 = std::abs(gx - gy) < 2 && gx > 3 && gx < 12;
+                            const bool b2 = std::abs(hx - (15 - hy)) < 2 && hx > 3 && hx < 12;
+                            v = (b1 || b2) ? 0.98f : 0.7f + (grain(x, y) - 0.5f) * 0.05f;
+                            break;
+                        }
+                        case 14: {  // rust: blotchy patches and pits (pick a brown colour)
+                            const float n = grain(x / 8, y / 8) * 0.5f + grain(x / 3, y / 3) * 0.3f + grain(x, y) * 0.2f;
+                            v = 0.45f + n * 0.5f - (grain(x * 3, y * 5) > 0.93f ? 0.25f : 0);
+                            break;
+                        }
                     }
                     uint8_t c = uint8_t(std::clamp(v, 0.0f, 1.0f) * 255);
                     uint8_t* px = &im.rgba[size_t(y * 64 + x) * 4];
@@ -1116,6 +1160,39 @@ const std::vector<ReadyPart>& ready_parts() {
             }
             v.push_back({"Spoked Wheel", w});
         }
+        {  // Pontoon fenders (retro: hot rods, SSR, PT Cruiser): a rounded teardrop over each wheel, painted
+            std::vector<MPiece> f;
+            for (int i = 0; i < 4; ++i) {
+                const bool fr = i < 2;
+                const float side = i % 2 == 0 ? 1.0f : -1.0f;
+                const char* nm[4] = {"Left Front Fender", "Right Front Fender", "Left Rear Fender", "Right Rear Fender"};
+                MPiece p = P(nm[i], Shape::shell, 2, {fr ? 102.0f : -98.0f, g + 40, 64 * side}, {90, 26, 28}, {0.7f, 0.7f, 0.7f});
+                p.paint = true;
+                p.smooth = true;
+                // front fenders sweep forward and down; rear ones trail back (the teardrop's tail)
+                if (fr) p.sections = {{-34, -6, 6, 12, 10, 0.9f}, {-22, -8, 15, 13, 12, 0.85f}, {0, -8, 18, 13, 12, 0.85f},
+                                      {22, -7, 13, 12, 11, 0.85f}, {40, -4, 4, 9, 7, 0.9f}, {46, -2, 0, 5, 4, 0.9f}};
+                else p.sections = {{-48, -2, 0, 5, 4, 0.9f}, {-40, -4, 5, 9, 8, 0.9f}, {-22, -7, 14, 12, 11, 0.85f},
+                                   {0, -8, 18, 13, 12, 0.85f}, {22, -8, 15, 13, 12, 0.85f}, {34, -6, 6, 12, 10, 0.9f}};
+                fit_shell_size(p);
+                f.push_back(p);
+            }
+            v.push_back({"Pontoon Fenders", f});
+        }
+        {  // Wrap-round bumpers: a chrome bar that curves round the corners and back along the sides
+            auto wrap = [&](const char* name, float x, float dir) {
+                std::vector<std::array<float, 3>> pts;
+                for (float z : {-70.0f, -66.0f, -58.0f, -44.0f, 0.0f, 44.0f, 58.0f, 66.0f, 70.0f}) {
+                    const float az = std::fabs(z);
+                    const float back = az >= 66 ? (az >= 70 ? 22.0f : 12.0f) : az >= 58 ? 5.0f : az >= 44 ? 1.5f : 0.0f;
+                    pts.push_back({x - dir * back, g + 32, z});
+                }
+                MPiece p = bike_tube(name, pts, 9, chrome, 2);
+                p.region = 2;
+                return p;
+            };
+            v.push_back({"Wrap-round Bumpers", {wrap("Front Bumper", 156, 1), wrap("Rear Bumper", -156, -1)}});
+        }
         for (const auto& bp : bike_ready_parts()) v.push_back(bp);
         v.push_back({"Four Wheels", {P("Left Front Wheel", Shape::wheel, 3, {100, g + 24, 62}, {48, 48, 20}, {0.7f, 0.7f, 0.7f}),
                                      P("Right Front Wheel", Shape::wheel, 3, {100, g + 24, -62}, {48, 48, 20}, {0.7f, 0.7f, 0.7f}),
@@ -1138,6 +1215,23 @@ std::string piece_node(const MPiece& p) {
     if (!p.node.empty()) return p.node;
     const char pre = p.region == 1 ? '#' : p.region == 3 ? '^' : '$';
     return std::string(1, pre) + (p.part.empty() ? p.name : p.part);
+}
+
+ModelDoc starter_for_kind(const AssetPack& pack, const std::string& kind) {
+    const KindProfile& k = kind_profile(kind);
+    ModelDoc d;
+    bool loaded = false;
+    if (!k.starter.empty()) {
+        if (auto j = pack.load_json("kinds/" + k.starter)) {
+            std::string err;
+            loaded = model_from_json(*j, d, err);
+        }
+    }
+    if (!loaded) d = k.id == "trailer" ? starter_trailer() : k.base == VehicleKind::bike ? starter_bike(0) : starter_model();
+    d.kind = k.id;
+    d.name = "My " + k.label;
+    d.car_folder.clear();
+    return d;
 }
 
 ModelDoc starter_model() {
@@ -1163,6 +1257,112 @@ ModelDoc starter_model() {
         w.size = {48, 48, 20};
         w.pos = {i < 2 ? 100.0f : -100.0f, kGroundY + 24, (i % 2 == 0) ? 62.0f : -62.0f};
         d.pieces.push_back(w);
+    }
+    return d;
+}
+
+const char* move_name(int k) {
+    static const char* n[kMoveKinds] = {"Doesn't move", "Lifts, hinged at the back (hood)", "Swings out, hinged at the front (door)",
+                                        "Lifts, hinged at the front (trunk lid)", "Drops, hinged at the bottom (tailgate)",
+                                        "Slides back (sliding door)"};
+    return k >= 0 && k < kMoveKinds ? n[k] : n[0];
+}
+
+std::vector<NodeMove> node_moves(const ModelDoc& doc) {
+    std::vector<NodeMove> out;
+    std::set<std::string> done;
+    for (const auto& p : doc.pieces) {
+        if (p.moves <= 0 || p.hidden || p.shape == Shape::mesh) continue;
+        const std::string node = piece_node(p);
+        if (!done.insert(node).second) continue;
+        const M3 r = piece_rot(p);
+        const float sx = p.size.x / 2, sy = p.size.y / 2, sz = p.size.z / 2;
+        const float deg = (p.move_amount != 0 ? p.move_amount : (p.moves == 2 ? 65.0f : p.moves == 4 ? 85.0f : p.moves == 5 ? 60.0f : 60.0f));
+        const float a = deg * 3.14159265f / 180;
+        NodeMove m;
+        m.node = node;
+        Vec3 lp{0, 0, 0}, la{0, 0, 1};
+        switch (p.moves) {
+            case 1: lp = {-sx, sy, 0}; la = {0, 0, 1}; m.angle = a; break;   // front edge comes up
+            case 2: {                                                         // back edge swings out to its side
+                const float side = p.pos.z >= 0 ? 1.0f : -1.0f;
+                lp = {sx, 0, sz * side}; la = {0, 1, 0}; m.angle = a * side;
+                break;
+            }
+            case 3: lp = {sx, sy, 0}; la = {0, 0, 1}; m.angle = -a; break;   // back edge comes up
+            case 4: lp = {0, -sy, 0}; la = {0, 0, 1}; m.angle = a; break;    // top falls back
+            case 5: m.slide = r * Vec3{-deg, 0, 0}; break;
+        }
+        m.pivot = p.pos + r * lp;
+        m.axis = r * la;
+        out.push_back(m);
+    }
+    return out;
+}
+
+ModelDoc starter_trailer() {
+    ModelDoc d;
+    d.kind = "trailer";
+    d.name = "My Trailer";
+    auto box = [&](const char* name, Vec3 size, Vec3 pos, bool paint, int region = 2) {
+        MPiece p;
+        p.name = name;
+        p.size = size;
+        p.pos = pos;
+        p.paint = paint;
+        p.region = region;
+        d.pieces.push_back(p);
+        return int(d.pieces.size()) - 1;
+    };
+    const float g = kGroundY, axle = g + 22;
+    box("Deck", {240, 8, 150}, {0, axle + 26, 0}, true);
+    box("Frame", {250, 10, 110}, {0, axle + 16, 0}, false, 3);
+    d.pieces.back().color[0] = d.pieces.back().color[1] = d.pieces.back().color[2] = 0.25f;
+    box("Front Rail", {6, 30, 150}, {117, axle + 45, 0}, true);
+    box("Tongue", {110, 8, 10}, {175, axle + 16, 0}, false, 3);
+    d.pieces.back().color[0] = d.pieces.back().color[1] = d.pieces.back().color[2] = 0.25f;
+    MPiece coupler;
+    coupler.name = "Coupler";
+    coupler.shape = Shape::round;
+    coupler.size = {14, 10, 14};
+    coupler.pos = {232, axle + 16, 0};
+    coupler.region = 3;
+    coupler.hitch = true;
+    coupler.color[0] = coupler.color[1] = coupler.color[2] = 0.35f;
+    d.pieces.push_back(coupler);
+    for (int s = 0; s < 2; ++s) {
+        const float z = s ? -82.0f : 82.0f;
+        MPiece w;
+        w.name = s ? "Right Wheel" : "Left Wheel";
+        w.shape = Shape::wheel;
+        w.region = 3;
+        w.size = {44, 44, 16};
+        w.pos = {-10, axle, z};
+        d.pieces.push_back(w);
+        box(s ? "Right Fender" : "Left Fender", {60, 4, 22}, {-10, axle + 26, s ? -82.0f : 82.0f}, true);
+    }
+    return d;
+}
+
+ModelDoc starter_prop() {
+    ModelDoc d;
+    d.name = "My Sign";
+    d.prop = true;
+    d.link_sides = false;
+    MPiece board;
+    board.name = "Board";
+    board.size = {4, 60, 140};
+    board.pos = {0, kGroundY + 70 + 30, 0};
+    board.color[0] = 0.92f; board.color[1] = 0.90f; board.color[2] = 0.84f;
+    d.pieces.push_back(board);
+    for (int i = 0; i < 2; ++i) {
+        MPiece post;
+        post.name = i ? "Right Post" : "Left Post";
+        post.size = {6, 100, 6};
+        post.pos = {-5, kGroundY + 50, i ? -60.0f : 60.0f};
+        post.color[0] = 0.45f; post.color[1] = 0.32f; post.color[2] = 0.2f;
+        post.finish = 10;  // wood
+        d.pieces.push_back(post);
     }
     return d;
 }
@@ -1195,6 +1395,12 @@ MPiece new_piece(Shape s, const ModelDoc& doc) {
             p.smooth = true;
             break;
         case Shape::mesh: break;  // only from an official car
+        case Shape::spin:  // a lamp bowl to start from (a side profile: radius, height)
+            p.points = {{0, -8}, {12, -6}, {15, 0}, {14, 6}, {0, 7}};
+            p.sides = 24;
+            p.smooth = true;
+            fit_spin_size(p);
+            break;
         case Shape::tube:  // a bent bar to start from: up, along, down
             p.path = {{-30, -12, 0}, {-22, 10, 0}, {22, 10, 0}, {30, -12, 0}};
             p.thick = 4;
@@ -1206,6 +1412,80 @@ MPiece new_piece(Shape s, const ModelDoc& doc) {
     p.pos = {0, kGroundY + p.size.y / 2 + 40, 0};
     return p;
 }
+
+void fit_spin_size(MPiece& p) {
+    float r = 0.5f, lo = 1e9f, hi = -1e9f;
+    for (const auto& q : p.points) { r = std::max(r, q[0]); lo = std::min(lo, q[1]); hi = std::max(hi, q[1]); }
+    if (lo > hi) lo = hi = 0;
+    p.size = {2 * r, std::max(hi - lo, kMinPieceSize), 2 * r};
+}
+
+void stretch_spin(MPiece& p, int axis, float new_size) {
+    fit_spin_size(p);
+    const float old = axis == 1 ? p.size.y : p.size.x;
+    if (old <= 0 || new_size <= 0) return;
+    const float k = new_size / old;
+    for (auto& q : p.points) (axis == 1 ? q[1] : q[0]) *= k;
+    fit_spin_size(p);
+}
+
+bool deformed(const MPiece& p) {
+    return p.shape != Shape::mesh && (std::fabs(p.taper[0] - 1) > 1e-4f || std::fabs(p.taper[1] - 1) > 1e-4f || std::fabs(p.bend) > 1e-3f ||
+                                      p.fastback > 1e-3f);
+}
+
+namespace {
+// Taper and bend in the piece's own space (full size, before turning): splits triangles first when bending so
+// the bend is smooth, then flat normals (smoothing, when on, runs after).
+void deform_local(std::vector<Vertex>& v, const MPiece& p) {
+    const float len = std::max(p.size.x, 0.01f);
+    if (std::fabs(p.bend) > 1e-3f || p.fastback > 1e-3f) {
+        for (int pass = 0; pass < (std::fabs(p.bend) > 1e-3f ? 3 : 2) && v.size() < 60000; ++pass) {
+            std::vector<Vertex> out;
+            out.reserve(v.size() * 4);
+            auto mid = [](const Vertex& a, const Vertex& b) {
+                Vertex m = a;
+                for (int i = 0; i < 3; ++i) m.pos[i] = (a.pos[i] + b.pos[i]) / 2;
+                for (int i = 0; i < 2; ++i) m.uv[i] = (a.uv[i] + b.uv[i]) / 2;
+                return m;
+            };
+            for (size_t i = 0; i + 2 < v.size(); i += 3) {
+                const Vertex &a = v[i], &b = v[i + 1], &c = v[i + 2];
+                const Vertex ab = mid(a, b), bc = mid(b, c), ca = mid(c, a);
+                for (const Vertex* t : {&a, &ab, &ca, &ab, &b, &bc, &ca, &bc, &c, &ab, &bc, &ca}) out.push_back(*t);
+            }
+            v = std::move(out);
+        }
+    }
+    const float theta = p.bend * kPi / 180;
+    for (auto& x : v) {
+        float px = x.pos[0], py = x.pos[1], pz = x.pos[2];
+        if (p.fastback > 1e-3f) {  // the top falls away from a quarter back from the front to the back end
+            const float h = std::max(p.size.y, 0.01f), x0 = len * 0.25f;
+            const float s = std::clamp((x0 - px) / (x0 + len * 0.5f), 0.0f, 1.0f);
+            py -= std::min(p.fastback, 1.0f) * 0.98f * (py + h * 0.5f) * s;
+        }
+        const float t = std::clamp(px / len + 0.5f, 0.0f, 1.0f);
+        py *= 1 + (p.taper[0] - 1) * t;
+        pz *= 1 + (p.taper[1] - 1) * t;
+        if (std::fabs(theta) > 1e-5f) {
+            const float R = len / theta;  // the bend's radius; the piece's middle stays put
+            const float phi = px / R;
+            px = (R + py) * std::sin(phi);
+            py = (R + py) * std::cos(phi) - R;
+        }
+        x.pos[0] = px; x.pos[1] = py; x.pos[2] = pz;
+    }
+    for (size_t i = 0; i + 2 < v.size(); i += 3) {
+        const Vec3 a{v[i].pos[0], v[i].pos[1], v[i].pos[2]}, b{v[i + 1].pos[0], v[i + 1].pos[1], v[i + 1].pos[2]},
+                   c{v[i + 2].pos[0], v[i + 2].pos[1], v[i + 2].pos[2]};
+        Vec3 n = cross(b - a, c - a);
+        if (dot(n, n) < 1e-12f) continue;
+        n = normalize(n);
+        for (size_t k = 0; k < 3; ++k) { v[i + k].normal[0] = n.x; v[i + k].normal[1] = n.y; v[i + k].normal[2] = n.z; }
+    }
+}
+}  // namespace
 
 std::vector<std::vector<Vertex>> piece_triangles(const MPiece& p) {
     std::vector<std::vector<Vertex>> out = shape_triangles(p);
@@ -1676,6 +1956,23 @@ std::vector<std::vector<Vertex>> shape_triangles(const MPiece& p) {
         case Shape::round: return {place(unit_round(1), p)};
         case Shape::wedge: return {place(unit_wedge(), p)};
         case Shape::ball: return {place(unit_ball(), p)};
+        case Shape::spin: {  // the profile turned round y
+            std::vector<Vertex> out;
+            const int n = std::clamp(p.sides, 3, 64);
+            const auto& pr = p.points;
+            for (size_t i = 0; i + 1 < pr.size(); ++i)
+                for (int k = 0; k < n; ++k) {
+                    const float a0 = 2 * kPi * float(k) / float(n), a1 = 2 * kPi * float(k + 1) / float(n);
+                    auto P = [&](size_t j, float a) { return Vec3{pr[j][0] * std::cos(a), pr[j][1], pr[j][0] * std::sin(a)}; };
+                    const Vec3 A = P(i, a0), B = P(i, a1), C = P(i + 1, a1), D = P(i + 1, a0);
+                    const float u0 = float(k) / float(n), u1 = float(k + 1) / float(n);
+                    const float v0 = float(i) / float(pr.size() - 1), v1 = float(i + 1) / float(pr.size() - 1);
+                    auto ok = [](Vec3 a, Vec3 b, Vec3 c) { Vec3 x = cross(b - a, c - a); return dot(x, x) > 1e-10f; };
+                    if (ok(A, C, B)) tri(out, A, C, B, {u0, v0}, {u1, v1}, {u1, v0});
+                    if (ok(A, D, C)) tri(out, A, D, C, {u0, v0}, {u0, v1}, {u1, v1});
+                }
+            return {place_sized(std::move(out), p)};
+        }
         case Shape::tube: {
             std::vector<Vec3> pts;
             for (const auto& q : p.path) pts.push_back({q[0], q[1], q[2]});
@@ -1778,10 +2075,26 @@ Model build_model(const ModelDoc& doc, bool ground, const Image* side, const Ima
         const float col[3] = {0.42f, 0.42f, 0.46f};
         add("~ground", g, col, false, nullptr);
     }
-    // Blueprints: the car's length (315 units) across, the picture's own shape.
+    if (doc.show_open)  // A5 preview: moving parts drawn open
+        for (const auto& mv : node_moves(doc)) {
+            const Mat4 mm = node_move_matrix(mv, 1);
+            for (const auto& dp : m.parts) {
+                if (dp.node != mv.node) continue;
+                for (uint32_t k = dp.first; k < dp.first + dp.count; ++k) {
+                    Vertex& v = m.vertices[k];
+                    const Vec3 pp = mm.point({v.pos[0], v.pos[1], v.pos[2]});
+                    const Vec3 nn = normalize(mm.direction({v.normal[0], v.normal[1], v.normal[2]}));
+                    v.pos[0] = pp.x; v.pos[1] = pp.y; v.pos[2] = pp.z;
+                    v.normal[0] = nn.x; v.normal[1] = nn.y; v.normal[2] = nn.z;
+                }
+            }
+        }
+    // Blueprints: a typical vehicle of the model's type across (A3: data/kinds "length"; a car 315 units, a bike
+    // 140), the picture's own shape.
     const float white[3] = {1, 1, 1};
+    const float blen = doc.prop ? 315.0f : std::max(20.0f, kind_profile(doc.kind).length);
     if (side && side->width > 0 && side->height > 0) {
-        const float hw = 157.5f, h = 315.0f * float(side->height) / float(side->width), z = -130, y0 = kGroundY;
+        const float hw = blen / 2, h = blen * float(side->height) / float(side->width), z = -std::max(130.0f, blen * 0.42f), y0 = kGroundY;
         std::vector<Vertex> q;
         tri(q, {-hw, y0, z}, {hw, y0, z}, {hw, y0 + h, z}, {0, 1}, {1, 1}, {1, 0});
         tri(q, {-hw, y0, z}, {hw, y0 + h, z}, {-hw, y0 + h, z}, {0, 1}, {1, 0}, {0, 0});
@@ -1790,7 +2103,7 @@ Model build_model(const ModelDoc& doc, bool ground, const Image* side, const Ima
         add("~blueprint", q, white, false, nullptr);
     }
     if (top && top->width > 0 && top->height > 0) {
-        const float hw = 157.5f, hd = 157.5f * float(top->height) / float(top->width), y = kGroundY - 0.1f;
+        const float hw = blen / 2, hd = blen / 2 * float(top->height) / float(top->width), y = kGroundY - 0.1f;
         std::vector<Vertex> q;
         tri(q, {-hw, y, hd}, {hw, y, hd}, {hw, y, -hd}, {0, 1}, {1, 1}, {1, 0});
         tri(q, {-hw, y, hd}, {hw, y, -hd}, {-hw, y, -hd}, {0, 1}, {1, 0}, {0, 0});
@@ -1977,6 +2290,14 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
         if (!p.only.empty()) e["only"] = p.only;
         if (p.steps > 0) e["steps"] = p.steps;
         if (p.shape == Shape::tube) { e["path"] = p.path; e["thick"] = p.thick; }
+        if (p.shape == Shape::spin) e["sides"] = p.sides;
+        if (p.taper[0] != 1 || p.taper[1] != 1) e["taper"] = p.taper;
+        if (p.bend != 0) e["bend"] = p.bend;
+        if (p.fastback > 0) e["fastback"] = p.fastback;
+        if (p.roof) e["roof"] = true;
+        if (p.decal) e["decal"] = true;
+        if (p.moves > 0) { e["moves"] = p.moves; e["move_amount"] = p.move_amount; }
+        if (p.hitch) e["hitch"] = true;
         if (p.spokes > 0) e["spokes"] = p.spokes;
         if (p.tyre > 0) e["tyre"] = p.tyre;
         if (p.shape == Shape::mesh) {
@@ -2000,9 +2321,10 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
     nlohmann::json j = {{"format", 1}, {"name", doc.name}, {"pieces", pieces}, {"car", doc.car_folder},
             {"blueprint_side", doc.blueprint_side}, {"blueprint_top", doc.blueprint_top}, {"link_sides", doc.link_sides}};
     if (!doc.source_car.empty()) { j["remodel"] = doc.source_car; j["textures"] = doc.texture_files; }
-    if (doc.kind == "bike") j["kind"] = "bike";
-    if (doc.kind == "bike" && doc.upright) j["upright"] = true;
+    if (!doc.kind.empty() && doc.kind != "car") j["kind"] = doc.kind;
+    if (!doc.kind.empty() && doc.kind != "car" && doc.upright) j["upright"] = true;
     if (!doc.engine.empty()) j["engine"] = doc.engine;
+    if (doc.prop) j["prop"] = {{"place", doc.place}, {"spot", doc.spot}, {"turn", doc.turn}};
     if (!doc.trims.empty()) { j["trims"] = doc.trims; j["trim_cars"] = doc.trim_cars; j["trim"] = doc.trim; }
     if (!doc.rules.empty()) {
         nlohmann::json rules = nlohmann::json::object();
@@ -2030,8 +2352,17 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
     d.blueprint_side = j.value("blueprint_side", std::string());
     d.blueprint_top = j.value("blueprint_top", std::string());
     d.link_sides = j.value("link_sides", true);
-    d.kind = j.value("kind", std::string()) == "bike" ? "bike" : "car";
-    d.upright = d.kind == "bike" && j.contains("upright") && j["upright"].is_boolean() && j["upright"].get<bool>();
+    d.kind = kind_profile(j.value("kind", std::string())).id;  // a type this game doesn't know: a car
+    d.upright = d.kind != "car" && j.contains("upright") && j["upright"].is_boolean() && j["upright"].get<bool>();
+    if (j.contains("prop") && j["prop"].is_object()) {
+        const auto& pj = j["prop"];
+        d.prop = true;
+        d.place = pj.value("place", std::string("lot"));
+        if (d.place != "lot" && d.place != "stage") d.place.clear();
+        d.spot = std::clamp(pj.value("spot", 0), 0, 99);
+        d.turn = std::fmod(pj.value("turn", 0.0f), 360.0f);
+        d.kind = "car";
+    }
     d.source_car = j.value("remodel", std::string());
     if (j.contains("textures") && j["textures"].is_array())
         for (const auto& t : j["textures"]) d.texture_files.push_back(t.is_string() ? t.get<std::string>() : std::string());
@@ -2064,7 +2395,7 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
         taken.insert(p.name);
         const std::string s = e.value("shape", std::string("Box"));
         for (Shape sh : {Shape::box, Shape::round, Shape::wheel, Shape::wedge, Shape::ball, Shape::outline, Shape::shell, Shape::mesh,
-                         Shape::tube})
+                         Shape::tube, Shape::spin})
             if (s == shape_name(sh)) p.shape = sh;
         p.region = std::clamp(e.value("region", 2), 1, 3);
         p.pos = vec(e.value("pos", nlohmann::json()), p.pos);
@@ -2105,6 +2436,12 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
         p.finish = std::clamp(e.value("finish", 0), 0, kFinishes - 1);
         p.special = std::clamp(e.value("special", 0), 0, 4);
         p.smooth = e.value("smooth", false);
+        p.decal = e.value("decal", false);
+        p.roof = e.value("roof", false);
+        p.fastback = std::clamp(e.value("fastback", 0.0f), 0.0f, 1.0f);
+        p.hitch = e.value("hitch", false);
+        p.moves = std::clamp(e.value("moves", 0), 0, kMoveKinds - 1);
+        p.move_amount = std::clamp(e.value("move_amount", 0.0f), -400.0f, 400.0f);
         if (e.contains("part") && e["part"].is_string()) p.part = e["part"].get<std::string>().substr(0, 40);
         if (e.contains("points") && e["points"].is_array())
             for (const auto& q : e["points"]) {
@@ -2134,6 +2471,15 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
         if (p.shape == Shape::outline) {
             if (p.points.size() < 3) p.points = {{-30, -15}, {30, -15}, {30, 15}, {-30, 15}};
             fit_outline_size(p);
+        }
+        if (e.contains("taper") && e["taper"].is_array() && e["taper"].size() == 2 && e["taper"][0].is_number() && e["taper"][1].is_number())
+            p.taper = {std::clamp(e["taper"][0].get<float>(), 0.05f, 3.0f), std::clamp(e["taper"][1].get<float>(), 0.05f, 3.0f)};
+        if (e.contains("bend") && e["bend"].is_number()) p.bend = std::clamp(e["bend"].get<float>(), -180.0f, 180.0f);
+        if (p.shape == Shape::spin) {
+            p.sides = std::clamp(e.value("sides", 24), 3, 64);
+            for (auto& q : p.points) q[0] = std::max(0.0f, q[0]);
+            if (p.points.size() < 2) p.points = {{10, -5}, {10, 5}};
+            fit_spin_size(p);
         }
         if (p.shape == Shape::shell) {
             if (p.sections.size() < 2) p.sections = {{-30, -15, 15, 20, 20, 0.3f}, {30, -15, 15, 20, 20, 0.3f}};
@@ -2469,13 +2815,35 @@ std::vector<Vec3> suggest_bolts(int n, Vec3 lo, Vec3 hi, Vec3 carlo, Vec3 carhi,
     return out;
 }
 
+std::vector<WheelPoint> wheel_points(const ModelDoc& doc) {
+    std::vector<WheelPoint> out;
+    for (const auto& p : doc.pieces) {
+        if (p.shape != Shape::wheel || p.hidden || p.spare) continue;
+        WheelPoint w;
+        w.node = piece_node(p);
+        w.at = {p.pos.x, p.pos.y, p.pos.z};
+        w.radius = std::max(p.size.x, p.size.y) * 0.5f;
+        if (w.radius < 2) continue;  // a knob or a pulley, not a road wheel
+        if (w.at[1] - w.radius > kGroundY + 0.5f * w.radius) continue;  // off the ground: a steering wheel or a spare
+        out.push_back(w);
+    }
+    return out;
+}
+
+nlohmann::json wheel_points_json(const ModelDoc& doc) {
+    nlohmann::json a = nlohmann::json::array();
+    for (const auto& w : wheel_points(doc))
+        a.push_back({{"node", w.node}, {"at", {w.at[0], w.at[1], w.at[2]}}, {"radius", w.radius}});
+    return a;
+}
+
 bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const std::string& folder, int id,
-                     std::string& error, const OfficialStats* stats, std::string* report, const AssetPack* library) {
+                     std::string& error, const OfficialStats* stats, std::string* report, const AssetPack* library, bool fresh) {
     ImportedModel im = to_imported(doc);
     SpecFile spec = spec_from_model(im, doc.name);
     spec.engine = doc.engine;  // import.cpp writes "engine" and "kind" into car.json (once) before the custom index
     spec.kind = doc.kind;
-    spec.upright = doc.kind == "bike" && doc.upright;
+    spec.upright = kind_profile(doc.kind).lean > 0 && doc.upright;
     // Suggestions for every part: price and bolts like the official parts most like it (kept parts overwrite them).
     if (stats && !stats->parts.empty()) {
         Vec3 carlo{1e9f, 1e9f, 1e9f}, carhi{-1e9f, -1e9f, -1e9f};
@@ -2490,7 +2858,7 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
                 carhi = {std::max(carhi.x, p.x), std::max(carhi.y, p.y), std::max(carhi.z, p.z)};
             }
         }
-        const bool bike = doc.kind == "bike";
+        const bool bike = kind_profile(doc.kind).prices == "bike";
         for (auto& sp : spec.parts) {
             // bikes price and bolt their parts from motorcycle parts, never from the cars' (and the other way round)
             const PartSuggestion sug = bike ? suggest_bike_part(sp.name, sp.region) : suggest_part(*stats, sp.name, sp.region);
@@ -2523,14 +2891,46 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
     }
     std::map<std::string, const MPiece*> by_node;
     for (const auto& p : doc.pieces) by_node[piece_node(p)] = &p;
+    spec.extra["wheels"] = wheel_points_json(doc);
+    for (const auto& p : doc.pieces)  // A4: where it tows from (a tow ball) or is towed by (a trailer's coupler)
+        if (p.hitch && !p.hidden) { spec.extra["hitch"] = {{"at", {p.pos.x, p.pos.y, p.pos.z}}, {"node", piece_node(p)}}; break; }
+    if (auto mv = node_moves(doc); !mv.empty()) {  // A5: parts that hinge or slide
+        nlohmann::json arr = nlohmann::json::array();
+        for (const auto& m : mv)
+            arr.push_back({{"node", m.node}, {"pivot", {m.pivot.x, m.pivot.y, m.pivot.z}}, {"axis", {m.axis.x, m.axis.y, m.axis.z}},
+                           {"angle", m.angle}, {"slide", {m.slide.x, m.slide.y, m.slide.z}}});
+        spec.extra["moves"] = arr;
+    }
+    {  // A7: where decals may go (the marked pieces' meshes)
+        std::vector<std::string> spots;
+        for (const auto& p : doc.pieces)
+            if (p.decal && !p.hidden) {
+                const std::string n = piece_node(p);
+                if (std::find(spots.begin(), spots.end(), n) == spots.end()) spots.push_back(n);
+            }
+        if (!spots.empty()) spec.extra["decal_spots"] = spots;
+        std::vector<std::string> roof;  // the Roof two-tone's pieces
+        for (const auto& p : doc.pieces)
+            if (p.roof && p.paint && !p.hidden) {
+                const std::string n = piece_node(p);
+                if (std::find(roof.begin(), roof.end(), n) == roof.end()) roof.push_back(n);
+            }
+        if (!roof.empty()) spec.extra["roof"] = roof;
+    }
     for (auto& sp : spec.parts)
         if (auto it = by_node.find(sp.mesh); it != by_node.end()) sp.special = it->second->special;
     // Made before: keep what the car editor set up for the pieces that are still there.
+    int kept_bolts = 0;  // parts whose bolts came from the Car Editor (said in the report: Remake fresh drops them)
     AssetPack old_pack;
     old_pack.open(custom_root);
     CarDef old;
     std::string err;
     if (old_pack.exists("cars/" + folder + "/car.json") && load_cardef(old_pack, folder, old, err)) {
+        if (auto oj = old_pack.load_json("cars/" + folder + "/car.json"); oj && oj->is_object())  // the editor's own fields
+            for (const auto& [k, v] : oj->items())
+                if (k != "name" && k != "id" && k != "min_skill" && k != "sounds" && k != "source" && k != "parts" &&
+                    k != "engine" && k != "kind" && k != "upright" && k != "wheels" && k != "decal_spots" && k != "moves" && k != "hitch" && k != "roof")
+                    spec.extra[k] = v;
         id = old.id;
         spec.name = old.name;
         spec.min_skill = old.min_skill;
@@ -2550,7 +2950,10 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
                 continue;
             }
             const PartDef& op = *it->second;
+            sp.id = op.id;  // the same part number either way (saves still know it)
+            if (fresh) continue;  // Remake fresh: the suggestions and the model's rules, nothing kept
             // set up in the car editor before: its own price and bolts replace the suggestions (untouched ones don't)
+            if (!op.bolts.empty()) ++kept_bolts;
             if (!op.bolts.empty())
                 im.bolts.erase(std::remove_if(im.bolts.begin(), im.bolts.end(), [&](const auto& b) { return b.first == sp.mesh; }), im.bolts.end());
             const bool priced = !((op.cost_min == 10 && op.cost_max == 100) || (op.cost_min == 0 && op.cost_max == 0)) || !stats;
@@ -2579,7 +2982,8 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
             for (const auto& n : r->remove) if (auto it = id_of.find(n); it != id_of.end() && it->second != sp.id) sp.remove.push_back(it->second);
         }
     }
-    if (report && doc.kind == "bike") {  // bikes: against a typical real bike (about 45 parts, 100-160 bolts)
+    if (report && kind_profile(doc.kind).id != "car") {  // other types: against a typical one (bikes 35-55 parts, 100-160 bolts)
+        const KindProfile& kp = kind_profile(doc.kind);
         int bolts = 0, parts = 0;
         for (const auto& sp : spec.parts) {
             if (sp.custom) continue;
@@ -2587,9 +2991,10 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
             for (const auto& b : im.bolts) bolts += b.first == sp.mesh;
         }
         char buf[200];
-        SDL_snprintf(buf, sizeof buf, "Bike: %d parts, %d bolts (a typical bike %d-%d parts, %d-%d bolts): %s.", parts,
-                     bolts, kBikeParts[0], kBikeParts[1], kBikeBolts[0], kBikeBolts[1],
-                     bolts > kBikeBolts[1] ? "jobs will run long" : bolts < kBikeBolts[0] * 3 / 4 ? "jobs will be quick" : "jobs about as long as a real bike's");
+        SDL_snprintf(buf, sizeof buf, "%s: %d parts, %d bolts (a typical %s %d-%d parts, %d-%d bolts): %s.", kp.label.c_str(),
+                     parts, bolts, kp.noun.c_str(), kp.parts[0], kp.parts[1], kp.bolts[0], kp.bolts[1],
+                     bolts > kp.bolts[1] ? "jobs will run long" : bolts < kp.bolts[0] * 3 / 4 ? "jobs will be quick"
+                                                                  : (std::string("jobs about as long as a real ") + kp.noun + "'s").c_str());
         *report = buf;
     } else if (report && stats && stats->cars > 0) {  // the job-length check: bolts are most of a job's work
         int bolts = 0, parts = 0;
@@ -2604,6 +3009,9 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
                      bolts > stats->max_bolts * 5 / 4 ? "jobs will run long" : bolts < stats->min_bolts * 3 / 4 ? "jobs will be quick" : "jobs about as long as theirs");
         *report = buf;
     }
+    if (report && kept_bolts > 0)
+        *report += " Kept the Car Editor's bolts on " + std::to_string(kept_bolts) + (kept_bolts == 1 ? " part" : " parts") +
+                   " (TOOLS: Remake fresh drops them).";
     if (!write_imported_car(im, spec, id, custom_root, folder, error)) return false;
     // car.json and the custom index are final here (write_imported_car wrote kind and engine); library parts go on last
     if (library && !doc.library.empty()) {  // library parts offered on this car (the player's overlay of it)
@@ -2624,6 +3032,157 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
                                (why.empty() ? std::string(".") : " (" + why + ").");
     }
     return true;
+}
+
+std::vector<ModelIssue> check_model(const ModelDoc& doc) {
+    std::vector<ModelIssue> out;
+    const KindProfile& kp = kind_profile(doc.kind);
+    struct Box { Vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f}; };
+    std::vector<Box> box(doc.pieces.size());
+    for (size_t i = 0; i < doc.pieces.size(); ++i) {
+        if (doc.pieces[i].hidden || doc.pieces[i].spare) continue;
+        for (const auto& t : piece_triangles(doc.pieces[i]))
+            for (const auto& v : t) {
+                box[i].lo = {std::min(box[i].lo.x, v.pos[0]), std::min(box[i].lo.y, v.pos[1]), std::min(box[i].lo.z, v.pos[2])};
+                box[i].hi = {std::max(box[i].hi.x, v.pos[0]), std::max(box[i].hi.y, v.pos[1]), std::max(box[i].hi.z, v.pos[2])};
+            }
+    }
+    auto valid = [&](size_t i) { return box[i].lo.x <= box[i].hi.x; };
+    auto touch = [&](size_t a, size_t b, float pad) {
+        return box[a].lo.x <= box[b].hi.x + pad && box[b].lo.x <= box[a].hi.x + pad && box[a].lo.y <= box[b].hi.y + pad &&
+               box[b].lo.y <= box[a].hi.y + pad && box[a].lo.z <= box[b].hi.z + pad && box[b].lo.z <= box[a].hi.z + pad;
+    };
+    auto name = [&](size_t i) { return doc.pieces[i].name; };
+    int road = 0;
+    bool block = false, starter = false, hitch = false;
+    for (size_t i = 0; i < doc.pieces.size(); ++i) {
+        const MPiece& p = doc.pieces[i];
+        if (p.special == 1) block = true;
+        if (p.special == 2) starter = true;
+        if (p.hitch && !p.hidden) hitch = true;
+        if (!valid(i)) continue;
+        if (box[i].lo.y < kGroundY - 1.0f) out.push_back({int(i), name(i) + " goes under the ground."});
+        bool touches = box[i].lo.y <= kGroundY + 1.0f;
+        for (size_t j = 0; j < doc.pieces.size() && !touches; ++j)
+            if (j != i && valid(j) && touch(i, j, 1.0f)) touches = true;
+        if (!touches) out.push_back({int(i), name(i) + " floats in the air (touches nothing)."});
+        if (p.shape == Shape::wheel) {
+            const float r = std::max(p.size.x, p.size.y) * 0.5f;
+            const float bottom = p.pos.y - r;
+            if (bottom <= kGroundY + 0.5f * r) {
+                ++road;
+                if (bottom > kGroundY + 1.5f) out.push_back({int(i), name(i) + " doesn't reach the ground."});
+                // a wheel inside a body piece that has no arch cut for it
+                for (size_t j = 0; j < doc.pieces.size(); ++j) {
+                    const MPiece& q = doc.pieces[j];
+                    if (j == i || !valid(j) || q.region != 2 || q.shape == Shape::wheel || q.finish == 4) continue;
+                    if (!q.part.empty() && q.part == p.part) continue;
+                    const float ox = std::min(box[i].hi.x, box[j].hi.x) - std::max(box[i].lo.x, box[j].lo.x);
+                    const float oy = std::min(box[i].hi.y, box[j].hi.y) - std::max(box[i].lo.y, box[j].lo.y);
+                    const float oz = std::min(box[i].hi.z, box[j].hi.z) - std::max(box[i].lo.z, box[j].lo.z);
+                    if (ox <= 0 || oy <= 0 || oz <= 0) continue;
+                    const float wheel_vol = std::max(1.0f, (box[i].hi.x - box[i].lo.x) * (box[i].hi.y - box[i].lo.y) * (box[i].hi.z - box[i].lo.z));
+                    if (ox * oy * oz < 0.25f * wheel_vol) continue;
+                    if (q.shape == Shape::outline && !q.cuts.empty()) continue;  // it has arches
+                    out.push_back({int(i), name(i) + " cuts into " + name(j) + ": give it a wheel arch (Outline cuts)."});
+                    break;
+                }
+            }
+        }
+        if (p.region == 1) {  // engine parts poking up through the hood
+            float cover = -1e9f;
+            bool covered = false;
+            for (size_t j = 0; j < doc.pieces.size(); ++j) {
+                const MPiece& q = doc.pieces[j];
+                if (j == i || !valid(j) || q.region != 2 || q.finish == 4) continue;
+                const bool over = box[j].lo.x < box[i].hi.x && box[i].lo.x < box[j].hi.x && box[j].lo.z < box[i].hi.z &&
+                                  box[i].lo.z < box[j].hi.z && box[j].hi.y > (box[i].lo.y + box[i].hi.y) / 2;
+                if (over) { covered = true; cover = std::max(cover, box[j].hi.y); }
+            }
+            if (covered && box[i].hi.y > cover + 0.5f && kp.base == VehicleKind::car && p.name.find("Scoop") == std::string::npos &&
+                p.name.find("scoop") == std::string::npos)
+                out.push_back({int(i), name(i) + " pokes up through the hood."});
+        }
+    }
+    if (doc.prop) return out;  // a prop needs no engine, wheels or parts count
+    if (kp.hitch && !hitch) out.push_back({-1, "No hitch: mark the coupler (TOOLS: This is the hitch)."});
+    if (kp.engine && !block) out.push_back({-1, "No engine block (set Special: Engine block on one piece)."});
+    if (kp.engine && !starter) out.push_back({-1, "No starter (set Special: Starter on one piece): it can't start."});
+    if (road == 0 && !doc.pieces.empty()) out.push_back({-1, "No wheels on the ground."});
+    const size_t tris = model_triangles(doc);
+    if (tris > 60000) out.push_back({-1, "Very many triangles (" + std::to_string(tris) + "): slower on older computers."});
+    // job length, as MAKE CAR counts parts (pieces sharing a part name are one part)
+    std::set<std::string> parts;
+    for (const auto& p : doc.pieces) if (!p.hidden && !p.spare) parts.insert(piece_node(p));
+    const int n = int(parts.size());
+    if (n > kp.parts[1]) out.push_back({-1, std::to_string(n) + " parts: more than a typical " + kp.noun + " (" + std::to_string(kp.parts[1]) + "), jobs will run long."});
+    if (n < kp.parts[0] / 2) out.push_back({-1, std::to_string(n) + " parts: far fewer than a typical " + kp.noun + " (" + std::to_string(kp.parts[0]) + "), jobs will be quick."});
+    return out;
+}
+
+bool backup_model_file(const std::string& dir, const std::string& stem, int keep) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const fs::path src = u8path(dir) / u8path(stem + ".json");
+    if (!fs::exists(src, ec)) return false;
+    const fs::path bdir = u8path(dir) / "backups" / u8path(stem);
+    fs::create_directories(bdir, ec);
+    const time_t now = time(nullptr);
+    tm t{};
+#ifdef _WIN32
+    localtime_s(&t, &now);
+#else
+    localtime_r(&now, &t);
+#endif
+    char name[40];
+    std::strftime(name, sizeof name, "%Y%m%d-%H%M%S", &t);
+    // a second save in the same second: -02, -03... after the highest one there (older copies may be pruned)
+    int last = 0;
+    for (const auto& f : model_backups(dir, stem)) {
+        if (f.compare(0, std::strlen(name), name) != 0) continue;
+        const std::string rest = f.substr(std::strlen(name));
+        if (rest == ".json") last = std::max(last, 1);
+        else if (rest.size() == 8 && rest[0] == '-') last = std::max(last, std::atoi(rest.c_str() + 1));
+    }
+    fs::path dst = bdir / (std::string(name) + ".json");
+    if (last >= 99) return false;
+    if (last > 0) {
+        char extra[8];
+        std::snprintf(extra, sizeof extra, "-%02d", last + 1);
+        dst = bdir / (std::string(name) + extra + ".json");
+    }
+    fs::copy_file(src, dst, fs::copy_options::overwrite_existing, ec);
+    if (ec) return false;
+    auto all = model_backups(dir, stem);
+    for (size_t i = size_t(std::max(keep, 1)); i < all.size(); ++i) fs::remove(bdir / u8path(all[i]), ec);
+    return true;
+}
+
+std::vector<std::string> model_backups(const std::string& dir, const std::string& stem) {
+    namespace fs = std::filesystem;
+    std::vector<std::string> out;
+    std::error_code ec;
+    const fs::path bdir = u8path(dir) / "backups" / u8path(stem);
+    for (fs::directory_iterator it(bdir, ec), end; !ec && it != end; it.increment(ec))
+        if (it->path().extension() == ".json") out.push_back(u8str(it->path().filename()));
+    // newest first: by the time, then a same-second extra (-02...) after the plain one
+    auto key = [](const std::string& f) {
+        std::string k = f.substr(0, f.size() - 5);
+        if (k.size() == 15) k += "-01";
+        return k;
+    };
+    std::sort(out.begin(), out.end(), [&](const std::string& a, const std::string& b) { return key(a) > key(b); });
+    return out;
+}
+
+std::string backup_label(const std::string& file) {
+    int y = 0, mo = 0, d = 0, h = 0, mi = 0, s = 0;
+    if (std::sscanf(file.c_str(), "%4d%2d%2d-%2d%2d%2d", &y, &mo, &d, &h, &mi, &s) != 6 || mo < 1 || mo > 12) return file;
+    static const char* months[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    const int h12 = h % 12 == 0 ? 12 : h % 12;
+    char b[64];
+    std::snprintf(b, sizeof b, "%d %s %d, %d:%02d %s", d, months[mo - 1], y, h12, mi, h < 12 ? "AM" : "PM");
+    return b;
 }
 
 std::vector<std::string> saved_models(const std::string& dir) {
@@ -2696,6 +3255,7 @@ void ModelCreator::set_value(int row, int axis, float val) {
     if (row == 0) f = std::clamp(val, -1000.0f, 1000.0f);
     else if (row == 1) { f = std::fmod(val, 360.0f); if (f > 180) f -= 360; if (f <= -180) f += 360; }
     else if (p.shape == Shape::outline && axis < 2) stretch_outline(p, axis, std::clamp(val, 1.0f, 2000.0f));
+    else if (p.shape == Shape::spin) stretch_spin(p, axis == 1 ? 1 : 0, std::clamp(val, kMinPieceSize, 2000.0f));
     else if (p.shape == Shape::shell) stretch_shell(p, axis, std::clamp(val, 1.0f, 2000.0f));
     else if (p.shape == Shape::tube) stretch_tube(p, axis, std::clamp(val, kMinPieceSize, 2000.0f));
     else f = std::clamp(val, kMinPieceSize, 2000.0f);
@@ -2724,9 +3284,25 @@ std::vector<ModelCreator::Handle> ModelCreator::handles() const {
             out.push_back({HandleKind::side_top, int(i), W(s[0], s[2], s[4]), Z, Y});
             out.push_back({HandleKind::side_bottom, int(i), W(s[0], s[1], s[3]), Z, Y});
         }
+    } else if (p.shape == Shape::spin) {  // the side profile: radius out along x, height up y
+        for (size_t i = 0; i < p.points.size(); ++i) out.push_back({HandleKind::point, int(i), W(p.points[i][0], p.points[i][1], 0), X, Y});
     } else if (p.shape == Shape::tube) {  // drags move a point in the piece's x/y; with Ctrl, up/down is its depth (z)
         for (size_t i = 0; i < p.path.size(); ++i)
             out.push_back({HandleKind::tube_point, int(i), W(p.path[i][0], p.path[i][1], p.path[i][2]), X, Y});
+    }
+    // Drag handles (B3), after the point handles so those win where they meet: three move arrows out from the
+    // centre along the car's axes, and a size knob on each of the piece's + faces (not on originals).
+    const Vec3 ax[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+    for (int a = 0; a < 3; ++a) {  // just past the piece's own reach that way (turned pieces too)
+        const float reach = std::abs(X.x * (a == 0) + X.y * (a == 1) + X.z * (a == 2)) * p.size.x * 0.5f +
+                            std::abs(Y.x * (a == 0) + Y.y * (a == 1) + Y.z * (a == 2)) * p.size.y * 0.5f +
+                            std::abs(Z.x * (a == 0) + Z.y * (a == 1) + Z.z * (a == 2)) * p.size.z * 0.5f + 22;
+        out.push_back({HandleKind::move, a, p.pos + ax[a] * reach, ax[a], ax[(a + 1) % 3]});
+    }
+    if (p.shape != Shape::mesh && (p.shape != Shape::tube || p.path.empty())) {
+        const Vec3 lx[3] = {X, Y, Z};
+        const float half[3] = {p.size.x * 0.5f, p.size.y * 0.5f, p.size.z * 0.5f};
+        for (int a = 0; a < 3; ++a) out.push_back({HandleKind::size, a, p.pos + lx[a] * half[a], lx[a], lx[(a + 1) % 3]});
     }
     return out;
 }
@@ -2740,10 +3316,33 @@ void ModelCreator::drag_handle(int hi, float du, float dv, bool record) {
     const auto hs = handles();
     if (hi < 0 || hi >= int(hs.size())) return;
     if (record) begin_edit();
-    MPiece& p = doc.pieces[size_t(selected)];
     const Handle& h = hs[size_t(hi)];
+    if (h.kind == HandleKind::move) {  // the chosen piece and the rest of a multi-pick, along one axis
+        for (int k : group()) {
+            MPiece& q = doc.pieces[size_t(k)];
+            float& v = h.index == 0 ? q.pos.x : h.index == 1 ? q.pos.y : q.pos.z;
+            v = std::clamp(v + du, -1000.0f, 1000.0f);
+            sync_partner(k);
+        }
+        done();
+        return;
+    }
+    if (h.kind == HandleKind::size) {
+        const bool keep = in_group_;
+        in_group_ = true;  // grow() without an undo of its own (the drag's one is already there)
+        auto keep_also = also;
+        also.clear();
+        grow(h.index, du, true);
+        also = keep_also;
+        in_group_ = keep;
+        done();
+        return;
+    }
+    MPiece& p = doc.pieces[size_t(selected)];
     const size_t i = size_t(h.index);
     switch (h.kind) {
+        case HandleKind::move:
+        case HandleKind::size: break;
         case HandleKind::point: p.points[i][0] += du; p.points[i][1] += dv; break;
         case HandleKind::cut_centre: p.cuts[i][0] += du; p.cuts[i][1] += dv; break;
         case HandleKind::cut_radius: p.cuts[i][2] = std::clamp(p.cuts[i][2] + du, 0.5f, 1000.0f); break;
@@ -2769,6 +3368,10 @@ void ModelCreator::drag_handle(int hi, float du, float dv, bool record) {
     }
     if (p.shape == Shape::outline) fit_outline_size(p);
     if (p.shape == Shape::shell) fit_shell_size(p);
+    if (p.shape == Shape::spin) {
+        for (auto& q : p.points) q[0] = std::max(0.0f, q[0]);
+        fit_spin_size(p);
+    }
     sync_partner(selected);
     done();
 }
@@ -2835,24 +3438,602 @@ void ModelCreator::reset(ModelDoc d, std::string file_stem) {
     doc = std::move(d);
     file = std::move(file_stem);
     selected = doc.pieces.empty() ? -1 : 0;
+    also.clear();
     scroll = 0;
     undo_.clear();
+    redo_.clear();
+    cancel_tool();
     dirty_ = false;
     field_ = Field::none;
     ++version_;
 }
 
 void ModelCreator::begin_edit() {
+    if (in_group_) return;  // a group change is one undo
+    redo_.clear();
     undo_.push_back(doc);
     if (undo_.size() > 200) undo_.erase(undo_.begin());
 }
 void ModelCreator::done() {
+    if (in_group_) return;
     dirty_ = true;
     ++version_;
 }
 
+void ModelCreator::toggle_also(int i) {
+    if (i < 0 || i >= int(doc.pieces.size())) return;
+    if (selected < 0) { select(i); return; }
+    if (i == selected) {  // the main one leaves: the next in the group takes its place
+        if (also.empty()) { select(-1); return; }
+        const int next = also.front();
+        also.erase(also.begin());
+        auto keep = also;
+        select(next);
+        also = keep;
+        return;
+    }
+    auto it = std::find(also.begin(), also.end(), i);
+    if (it != also.end()) also.erase(it);
+    else also.push_back(i);
+    status = also.empty() ? "" : std::to_string(also.size() + 1) + " pieces chosen.";
+}
+
+std::vector<int> ModelCreator::group() const {
+    std::vector<int> v;
+    const int n = int(doc.pieces.size());
+    auto add = [&](int k) {
+        if (k < 0 || k >= n || std::find(v.begin(), v.end(), k) != v.end()) return;
+        if (doc.link_sides) {  // its other side follows it anyway
+            const int pt = partner_of(k);
+            if (pt >= 0 && std::find(v.begin(), v.end(), pt) != v.end()) return;
+        }
+        v.push_back(k);
+    };
+    add(selected);
+    for (int k : also) add(k);
+    return v;
+}
+
+bool ModelCreator::group_make(const std::function<void()>& f) {
+    if (also.empty() || in_group_ || selected < 0) return false;
+    const auto list = group();
+    if (list.size() < 2) return false;
+    begin_edit();
+    in_group_ = true;
+    std::vector<int> made;
+    for (int k : list) {
+        const size_t before = doc.pieces.size();
+        selected = k;
+        f();
+        if (doc.pieces.size() > before) made.push_back(int(doc.pieces.size()) - 1);
+    }
+    in_group_ = false;
+    selected = made.empty() ? -1 : made.front();
+    also.assign(made.begin() + (made.empty() ? 0 : 1), made.end());
+    status = std::to_string(made.size()) + " pieces made.";
+    done();
+    return true;
+}
+
+bool ModelCreator::in_group(int i) const {
+    return i >= 0 && (i == selected || std::find(also.begin(), also.end(), i) != also.end());
+}
+
+bool ModelCreator::group_run(const std::function<void()>& f) {
+    if (also.empty() || in_group_ || selected < 0) return false;
+    const auto list = group();
+    if (list.size() < 2) return false;
+    begin_edit();
+    in_group_ = true;
+    const int keep = selected;
+    const auto keep_also = also;
+    for (int k : list) { selected = k; f(); }
+    selected = keep;
+    also = keep_also;
+    in_group_ = false;
+    done();
+    return true;
+}
+
+namespace {
+std::string numbered_free(const std::set<std::string>& taken, const std::string& base, int& n) {
+    for (; taken.count(base + " " + std::to_string(n)); ++n) {}
+    return base + " " + std::to_string(n);
+}
+float axis_of(Vec3 v, int a) { return a == 0 ? v.x : a == 1 ? v.y : v.z; }
+void set_axis(Vec3& v, int a, float x) { (a == 0 ? v.x : a == 1 ? v.y : v.z) = x; }
+}  // namespace
+
+bool ModelCreator::set_moves(int kind, float amount) {
+    if (selected < 0 || selected >= int(doc.pieces.size()) || doc.pieces[size_t(selected)].shape == Shape::mesh) return false;
+    begin_edit();
+    MPiece& p = doc.pieces[size_t(selected)];
+    p.moves = std::clamp(kind, 0, kMoveKinds - 1);
+    p.move_amount = std::clamp(amount, -400.0f, 400.0f);
+    sync_partner(selected);
+    status = std::string(move_name(p.moves)) + (p.moves ? ". TOOLS: show moving parts open to see it." : ".");
+    done();
+    return true;
+}
+
+void ModelCreator::set_decal_spot(bool on) {
+    if (group_run([&] { set_decal_spot(on); })) return;
+    if (selected < 0 || selected >= int(doc.pieces.size())) return;
+    MPiece& p = doc.pieces[size_t(selected)];
+    begin_edit();
+    p.decal = on;
+    sync_partner(selected);
+    status = on ? "Decals go here." : "No decals here.";
+    done();
+}
+
+void ModelCreator::set_engine(const std::string& type) {
+    if (type == doc.engine) return;
+    begin_edit();
+    doc.engine = type.substr(0, 32);
+    status = "Engine sound: " + (doc.engine.empty() ? std::string("the original") : engine_type_name(doc.engine)) + ".";
+    done();
+}
+
+void ModelCreator::set_roof(bool on) {
+    if (group_run([&] { set_roof(on); })) return;
+    if (selected < 0 || selected >= int(doc.pieces.size())) return;
+    begin_edit();
+    doc.pieces[size_t(selected)].roof = on && doc.pieces[size_t(selected)].paint;
+    sync_partner(selected);
+    status = on ? "Roof colour: Body Paint's Roof repaints this." : "Not part of the roof colour.";
+    done();
+}
+
+namespace {
+// The nearest hit of a ray on a model's triangles (skipping one node and the ground grid): distance, or -1.
+float ray_hit(const Model& m, const std::set<std::string>& skip, Vec3 o, Vec3 d, Vec3* normal) {
+    float best = -1;
+    for (const auto& dp : m.parts) {
+        if (skip.count(dp.node) || dp.node == "model") continue;
+        for (uint32_t i = dp.first; i + 2 < dp.first + dp.count && i + 2 < m.vertices.size(); i += 3) {
+            const Vec3 a{m.vertices[i].pos[0], m.vertices[i].pos[1], m.vertices[i].pos[2]};
+            const Vec3 b{m.vertices[i + 1].pos[0], m.vertices[i + 1].pos[1], m.vertices[i + 1].pos[2]};
+            const Vec3 c{m.vertices[i + 2].pos[0], m.vertices[i + 2].pos[1], m.vertices[i + 2].pos[2]};
+            const Vec3 e1 = b - a, e2 = c - a, pv = cross(d, e2);
+            const float det = dot(e1, pv);
+            if (std::fabs(det) < 1e-8f) continue;
+            const float inv = 1 / det;
+            const Vec3 tv = o - a;
+            const float u = dot(tv, pv) * inv;
+            if (u < 0 || u > 1) continue;
+            const Vec3 qv = cross(tv, e1);
+            const float v = dot(d, qv) * inv;
+            if (v < 0 || u + v > 1) continue;
+            const float t = dot(e2, qv) * inv;
+            if (t > 0 && (best < 0 || t < best)) {
+                best = t;
+                if (normal) {
+                    Vec3 n = normalize(cross(e1, e2));
+                    if (dot(n, d) > 0) n = n * -1.0f;
+                    *normal = n;
+                }
+            }
+        }
+    }
+    return best;
+}
+}  // namespace
+
+bool ModelCreator::sit_on_body() {
+    if (group_run([&] { sit_on_body(); })) return true;
+    if (selected < 0 || selected >= int(doc.pieces.size())) { status = "Pick the lamp (or badge) first."; return false; }
+    const MPiece me = doc.pieces[size_t(selected)];
+    const std::string my_part = me.part.empty() ? me.name : me.part;
+    // the body without this piece's part (and without its other side's, which may sit in the way)
+    ModelDoc rest = doc;
+    std::set<std::string> skip;
+    for (const auto& q : doc.pieces)
+        if ((q.part.empty() ? q.name : q.part) == my_part || q.name == swap_side(me.name)) skip.insert(piece_node(q));
+    const Model m = build_model(rest, false);
+    const bool front = me.pos.x >= 0;
+    const Box3 b = piece_bounds(me);
+    const float half = (b.hi.x - b.lo.x) * 0.5f;
+    const float far = front ? m.max.x + 100 : m.min.x - 100;
+    Vec3 n{front ? 1.0f : -1.0f, 0, 0};
+    const float t = ray_hit(m, skip, {far, me.pos.y, me.pos.z}, {front ? -1.0f : 1.0f, 0, 0}, &n);
+    if (t < 0) { status = "Nothing of the body in front of it to sit on."; return false; }
+    begin_edit();
+    MPiece& p = doc.pieces[size_t(selected)];
+    const float hit_x = far + (front ? -t : t);
+    p.pos.x = hit_x + (front ? half * 0.6f : -half * 0.6f);  // a little into the surface so no gap shows
+    // turn to follow the curve round the corner (about the upright axis only)
+    const float yaw = front ? std::atan2(-n.z, n.x) : std::atan2(n.z, -n.x);
+    if (std::fabs(yaw) < 1.2f) p.rot.y = yaw * 180 / kPi;
+    sync_partner(selected);
+    status = "On the body.";
+    done();
+    return true;
+}
+
+bool ModelCreator::chrome_shell() {
+    if (selected < 0 || selected >= int(doc.pieces.size())) { status = "Pick the piece (a bumper) first."; return false; }
+    const MPiece src = doc.pieces[size_t(selected)];
+    const std::string base_part = src.part.empty() ? src.name : src.part;
+    std::set<std::string> taken;
+    for (const auto& q : doc.pieces) { taken.insert(q.name); taken.insert(q.part); }
+    std::string name = base_part + " Chrome";
+    for (int n = 2; taken.count(name); ++n) name = base_part + " Chrome " + std::to_string(n);
+    // a swap bit no rule uses yet, shared by the original part and the chrome one
+    uint32_t used = 0;
+    for (const auto& [k, r] : doc.rules) used |= r.mutex;
+    int bit = -1;
+    for (int k = 0; k < 32 && bit < 0; ++k)
+        if (!(used & (1u << k))) bit = k;
+    if (bit < 0) { status = "No swap groups left (32 at most)."; return false; }
+    begin_edit();
+    MPiece c = src;
+    c.name = name;
+    c.part = name;
+    c.node.clear();
+    c.hidden = false;
+    c.spare = false;
+    c.paint = false;
+    c.roof = false;
+    c.finish = 0;
+    c.color[0] = 0.85f; c.color[1] = 0.85f; c.color[2] = 0.88f;
+    c.texture = -1;
+    const float grow = 0.8f;  // a shell just over the original all round
+    if (c.shape == Shape::mesh) {
+        for (int a = 0; a < 3; ++a) {
+            float& s = a == 0 ? c.size.x : a == 1 ? c.size.y : c.size.z;
+            s += grow * 2;
+        }
+    } else {
+        c.size = {c.size.x + grow * 2, c.size.y + grow * 2, c.size.z + grow * 2};
+    }
+    doc.pieces.push_back(c);
+    PartRule& orig = doc.rules[base_part];
+    orig.mutex |= 1u << bit;
+    PartRule& ch = doc.rules[name];
+    ch.custom = true;
+    ch.mutex = 1u << bit;
+    selected = int(doc.pieces.size()) - 1;
+    also.clear();
+    status = "Made " + name + ": an upgrade that swaps with " + base_part + ".";
+    done();
+    return true;
+}
+
+int ModelCreator::add_brakes() {
+    const auto ax = axles();
+    std::set<std::string> names;
+    for (const auto& q : doc.pieces) names.insert(q.name);
+    std::vector<MPiece> add;
+    std::vector<std::pair<std::string, std::string>> rules;  // brake part, wheel part
+    for (const auto& axle : ax)
+        for (int wi : axle) {
+            const MPiece& w = doc.pieces[size_t(wi)];
+            std::string wname = w.part.empty() ? w.name : w.part;
+            std::string bname = wname;
+            if (const size_t at = bname.find(" Wheel"); at != std::string::npos) bname.erase(at, 6);
+            bname += " Brake";
+            if (names.count(bname)) continue;  // twin wheels share one; one already there
+            names.insert(bname);
+            const float d = std::min(w.size.x, w.size.y);
+            const float side = w.pos.z >= 0 ? 1.0f : -1.0f;
+            const float inner = w.pos.z - side * (w.size.z * 0.25f);
+            MPiece disc;
+            disc.name = bname;
+            disc.part = bname;
+            disc.shape = Shape::round;
+            disc.region = 3;
+            disc.pos = {w.pos.x, w.pos.y, inner};
+            disc.rot = {90, 0, 0};
+            disc.size = {d * 0.58f, 2.0f, d * 0.58f};
+            disc.color[0] = 0.55f; disc.color[1] = 0.55f; disc.color[2] = 0.57f;
+            disc.smooth = true;
+            MPiece cal;
+            cal.name = bname + " Caliper";
+            cal.part = bname;
+            cal.shape = Shape::box;
+            cal.region = 3;
+            cal.pos = {w.pos.x - d * 0.18f, w.pos.y + d * 0.18f, inner};
+            cal.rot = {0, 0, 45};
+            cal.size = {d * 0.16f, d * 0.1f, 4.0f};
+            cal.edge = 1;
+            cal.color[0] = 0.70f; cal.color[1] = 0.12f; cal.color[2] = 0.10f;
+            add.push_back(disc);
+            add.push_back(cal);
+            rules.push_back({bname, wname});
+        }
+    if (add.empty()) { status = ax.empty() ? "No road wheels to put brakes behind." : "Every wheel has its brake."; return 0; }
+    begin_edit();
+    for (auto& p : add) doc.pieces.push_back(std::move(p));
+    for (const auto& [b, w] : rules) {
+        PartRule& r = doc.rules[b];
+        if (std::find(r.remove.begin(), r.remove.end(), w) == r.remove.end()) r.remove.push_back(w);
+    }
+    status = std::to_string(rules.size()) + " brakes behind the wheels (each wheel comes off first).";
+    done();
+    return int(rules.size());
+}
+
+bool ModelCreator::set_shape_bend(float ty, float tz, float bend, float fastback) {
+    if (selected < 0) { status = "Pick a piece first."; return false; }
+    MPiece& p0 = doc.pieces[size_t(selected)];
+    if (p0.shape == Shape::mesh) { status = "Original pieces keep their shape."; return false; }
+    begin_edit();
+    MPiece& p = doc.pieces[size_t(selected)];
+    p.taper = {std::clamp(ty, 0.05f, 3.0f), std::clamp(tz, 0.05f, 3.0f)};
+    p.bend = std::clamp(bend, -180.0f, 180.0f);
+    if (fastback >= 0) p.fastback = std::clamp(fastback, 0.0f, 1.0f);
+    sync_partner(selected);
+    status = deformed(p) ? "Shaped." : "Back to straight.";
+    done();
+    return true;
+}
+
+std::string ModelCreator::measure(int a, int b) const {
+    if (a < 0 || b < 0 || a >= int(doc.pieces.size()) || b >= int(doc.pieces.size())) return {};
+    auto box = [&](int i) {
+        Vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f};
+        for (const auto& t : piece_triangles(doc.pieces[size_t(i)]))
+            for (const auto& v : t) {
+                lo = {std::min(lo.x, v.pos[0]), std::min(lo.y, v.pos[1]), std::min(lo.z, v.pos[2])};
+                hi = {std::max(hi.x, v.pos[0]), std::max(hi.y, v.pos[1]), std::max(hi.z, v.pos[2])};
+            }
+        return std::pair{lo, hi};
+    };
+    const auto [la, ha] = box(a);
+    const auto [lb, hb] = box(b);
+    auto gap = [](float l1, float h1, float l2, float h2) { return std::max(0.0f, std::max(l1, l2) - std::min(h1, h2)); };
+    const Vec3 ca = (la + ha) * 0.5f, cb = (lb + hb) * 0.5f;
+    const float centre = length(ca - cb);
+    auto fi = [](float u) { return feet_inches(u); };
+    return doc.pieces[size_t(a)].name + " to " + doc.pieces[size_t(b)].name + ": gap " + fi(gap(la.x, ha.x, lb.x, hb.x)) +
+           " front-back, " + fi(gap(la.y, ha.y, lb.y, hb.y)) + " up, " + fi(gap(la.z, ha.z, lb.z, hb.z)) + " across; centres " +
+           fi(centre) + " apart (" + std::to_string(int(std::lround(centre))) + " units).";
+}
+
+bool ModelCreator::repeat_row(int copies, float gap, int axis) {
+    if (selected < 0) { status = "Pick a piece first."; return false; }
+    copies = std::clamp(copies, 1, 60);
+    axis = std::clamp(axis, 0, 2);
+    std::vector<int> src{selected};
+    if (doc.link_sides) if (int pt = partner_of(selected); pt >= 0) src.push_back(pt);
+    if (doc.pieces.size() + src.size() * size_t(copies) > 400) { status = "Too many pieces (400 at most)."; return false; }
+    begin_edit();
+    std::set<std::string> taken;
+    for (const auto& q : doc.pieces) taken.insert(q.name);
+    for (size_t k = 0; k < src.size(); ++k) {
+        const MPiece base = doc.pieces[size_t(src[k])];
+        // across: the other side's copies go outwards too (mirrored)
+        const float sign = axis == 2 && k == 1 ? -1.0f : 1.0f;
+        const float step = (axis_of(base.size, axis) + gap) * sign;
+        if (doc.pieces[size_t(src[k])].part.empty()) doc.pieces[size_t(src[k])].part = base.name;  // one part with its copies
+        int n = 2;
+        for (int c = 1; c <= copies; ++c) {
+            MPiece p = doc.pieces[size_t(src[k])];
+            p.name = numbered_free(taken, base.name, n);
+            taken.insert(p.name);
+            p.node.clear();
+            set_axis(p.pos, axis, axis_of(base.pos, axis) + step * float(c));
+            doc.pieces.push_back(std::move(p));
+        }
+    }
+    status = std::to_string(copies) + (copies == 1 ? " copy" : " copies") + " in a row.";
+    done();
+    return true;
+}
+
+bool ModelCreator::repeat_ring(int total, float radius, int axis) {
+    if (selected < 0) { status = "Pick a piece first."; return false; }
+    total = std::clamp(total, 2, 64);
+    axis = std::clamp(axis, 0, 2);
+    radius = std::max(radius, 0.0f);
+    std::vector<int> src{selected};
+    if (doc.link_sides) if (int pt = partner_of(selected); pt >= 0) src.push_back(pt);
+    if (doc.pieces.size() + src.size() * size_t(total - 1) > 400) { status = "Too many pieces (400 at most)."; return false; }
+    begin_edit();
+    std::set<std::string> taken;
+    for (const auto& q : doc.pieces) taken.insert(q.name);
+    // the circle lies across the axis; the chosen piece sits at its top (or front), the centre is radius below it
+    const int ua = axis == 1 ? 0 : 1, va = axis == 2 ? 0 : 2;  // the circle's two directions
+    for (int s : src) {
+        const MPiece base = doc.pieces[size_t(s)];
+        if (doc.pieces[size_t(s)].part.empty()) doc.pieces[size_t(s)].part = base.name;
+        Vec3 centre = base.pos;
+        set_axis(centre, ua, axis_of(base.pos, ua) - radius);
+        int n = 2;
+        for (int c = 1; c < total; ++c) {
+            const float ang = 2 * kPi * float(c) / float(total);
+            MPiece p = doc.pieces[size_t(s)];
+            p.name = numbered_free(taken, base.name, n);
+            taken.insert(p.name);
+            p.node.clear();
+            set_axis(p.pos, ua, axis_of(centre, ua) + radius * std::cos(ang));
+            set_axis(p.pos, va, axis_of(centre, va) + radius * std::sin(ang) * (axis == 1 ? -1.0f : 1.0f));
+            Vec3 r = p.rot;
+            set_axis(r, axis, axis_of(base.rot, axis) + (axis == 2 ? -1.0f : 1.0f) * ang * 180 / kPi);
+            p.rot = r;
+            doc.pieces.push_back(std::move(p));
+        }
+    }
+    status = std::to_string(total) + " round the circle.";
+    done();
+    return true;
+}
+
+const char* ModelCreator::light_name(int l) {
+    static const char* n[4] = {"workshop", "car lot at noon", "car lot in the evening", "car lot at night"};
+    return n[std::clamp(l, 0, 3)];
+}
+
+std::vector<ModelCreator::ToolRow> ModelCreator::tool_rows() const {
+    std::vector<ToolRow> v;
+    const bool sel = selected >= 0;
+    const bool wheel = sel && axle_of(selected) >= 0;
+    if (can_redo()) v.push_back({"redo", "Redo (Ctrl+Y)"});
+    if (doc.prop) {  // where the prop stands (B17)
+        const char* where = doc.place == "lot" ? "the car lot" : doc.place == "stage" ? "the auction stage" : "nowhere (put away)";
+        v.push_back({"prop_place", std::string("Stands on: ") + where});
+        if (!doc.place.empty()) v.push_back({"prop_spot", "Spot " + std::to_string(doc.spot + 1) + " of " + std::to_string(prop_spots(doc.place)) + ": next spot"});
+        v.push_back({"prop_turn", "Turn it a quarter round"});
+    }
+    v.push_back({"view:front", "View: front"});
+    v.push_back({"view:side", "View: side"});
+    v.push_back({"view:top", "View: top"});
+    v.push_back({"view:back", "View: back"});
+    v.push_back({"view:flat", "View: flat on/off (lines up with blueprints)"});
+    if (sel) v.push_back({"view:solo", "View: only this part on/off"});
+    v.push_back({"view:light", std::string("Light: ") + light_name(light_preview) + " (click for the next)"});
+    if (sel && !doc.prop)
+        v.push_back({"hitch", doc.pieces[size_t(selected)].hitch ? "This is the hitch (tow ball or coupler): on" : "This is the hitch (tow ball or coupler): off"});
+    if (sel && !doc.prop)
+        v.push_back({"decal", doc.pieces[size_t(selected)].decal ? "Decals go here: on (only marked pieces take them)" : "Decals go here: off"});
+    if (sel && !doc.prop && doc.pieces[size_t(selected)].paint)
+        v.push_back({"roof", doc.pieces[size_t(selected)].roof ? "Roof colour: on (Body Paint's Roof repaints just these)" : "Roof colour: off"});
+    if (sel && !doc.prop) v.push_back({"sit_on_body", "Sit it on the body (lamps, badges: onto the nose or tail, following its curve)"});
+    if (sel && !doc.prop && doc.pieces[size_t(selected)].shape != Shape::wheel)
+        v.push_back({"chrome_shell", "Chrome shell over it (an upgrade part that swaps with this one)"});
+    if (!doc.prop && kind_profile(doc.kind).base == VehicleKind::car && !axles().empty())
+        v.push_back({"brakes", "Brakes behind every wheel (disc and caliper; the wheel comes off first)"});
+    if (!doc.prop && !doc.car_folder.empty())
+        v.push_back({"remake_fresh", "Remake fresh: MAKE CAR again without the Car Editor's bolts, prices and rules"});
+    if (sel && !doc.prop && doc.pieces[size_t(selected)].shape != Shape::mesh)
+        v.push_back({"moves", std::string("Moves: ") + move_name(doc.pieces[size_t(selected)].moves) + "..."});
+    if (!doc.prop) {
+        bool any = false;
+        for (const auto& q : doc.pieces) any |= q.moves > 0;
+        if (any) v.push_back({"show_open", doc.show_open ? "Show moving parts shut" : "Show moving parts open"});
+    }
+    if (sel) v.push_back({"repeat_row", "Repeat in a row..."});
+    if (sel) v.push_back({"repeat_ring", "Repeat around a circle..."});
+    if (sel) v.push_back({"shape", "Taper and bend..."});
+    v.push_back({"add:spin", "New spin shape (rims, lamps, tanks)"});
+    if (!axles().empty()) v.push_back({"axle_add", "Add an axle behind the last one"});
+    if (wheel) v.push_back({"axle_remove", "Remove this wheel's axle"});
+    if (wheel) v.push_back({"duals", "Twin wheels on this axle on/off"});
+    if (!doc.prop)
+        v.push_back({"engine", "Engine sound: " + (doc.engine.empty() ? std::string("the original") : engine_type_name(doc.engine)) + "..."});
+    v.push_back({"measure", "Measure between two pieces"});
+    v.push_back({"ghost", "Size ghost: show an official vehicle"});
+    v.push_back({"check", "Check the model"});
+    v.push_back({"backups", "Go back to an earlier save..."});
+    v.push_back({"photo", "Photo of the model"});
+    return v;
+}
+
+void ModelCreator::list_tools() {
+    pick = Pick::tools;
+    picker_files.clear();
+    tool_ids.clear();
+    for (const auto& r : tool_rows()) { picker_files.push_back(r.label); tool_ids.push_back(r.id); }
+    picker_scroll = 0;
+    picker_open = true;
+    picker_hover = -1;
+    picker_find.clear();
+}
+
+std::string ModelCreator::run_tool(const std::string& id) {
+    cancel_tool();
+    const MPiece* p = selected >= 0 ? &doc.pieces[size_t(selected)] : nullptr;
+    if (id == "redo") { if (!redo()) status = "Nothing to redo."; return {}; }
+    if (doc.prop && (id == "prop_place" || id == "prop_spot" || id == "prop_turn")) {
+        begin_edit();
+        if (id == "prop_place") {
+            doc.place = doc.place == "lot" ? "stage" : doc.place == "stage" ? "" : "lot";
+            doc.spot = 0;
+        } else if (id == "prop_spot" && prop_spots(doc.place) > 0) {
+            doc.spot = (doc.spot + 1) % prop_spots(doc.place);
+        } else if (id == "prop_turn") {
+            doc.turn = std::fmod(doc.turn + 90, 360.0f);
+        }
+        status = doc.place.empty() ? "Put away: it won't show anywhere."
+                                   : std::string(doc.place == "lot" ? "On the car lot" : "On the auction stage") + ", spot " +
+                                         std::to_string(doc.spot + 1) + ", turned " + std::to_string(int(doc.turn)) + ". Save to see it there.";
+        done();
+        return {};
+    }
+    if (id == "axle_add") { add_axle(); return {}; }
+    if (id == "roof" && p) { set_roof(!p->roof); return {}; }
+    if (id == "sit_on_body") { sit_on_body(); return {}; }
+    if (id == "chrome_shell") { chrome_shell(); return {}; }
+    if (id == "brakes") { add_brakes(); return {}; }
+    if (id == "remake_fresh") { remake_fresh = true; return "make_car"; }  // the game makes it (main.cpp)
+    if (id == "decal" && p) { set_decal_spot(!p->decal); return {}; }
+    if (id == "hitch" && p) {  // only one hitch: marking a piece unmarks the rest
+        begin_edit();
+        const bool on = !p->hitch;
+        for (auto& q : doc.pieces) q.hitch = false;
+        doc.pieces[size_t(selected)].hitch = on;
+        status = on ? "The hitch: other vehicles hook on here." : "No hitch.";
+        done();
+        return {};
+    }
+    if (id == "axle_remove") { remove_axle(); return {}; }
+    if (id == "duals") { toggle_duals(); return {}; }
+    if (id == "add:spin") { add(Shape::spin); return {}; }
+    if (id == "measure") { measure_from = selected; status = selected >= 0 ? "Now click the other piece." : "Click the first piece."; measuring = true; return {}; }
+    if (id == "repeat_row" && p) {
+        active_tool = id;
+        tool_opts = {{"Copies", 3, 1, 60}, {"Gap", 2, -500, 500, false},
+                     {"Direction", 0, 0, 2, true, {"Front-back", "Up", "Across"}}};
+        status = "Repeat: set it up, then APPLY.";
+        return {};
+    }
+    if (id == "repeat_ring" && p) {
+        active_tool = id;
+        tool_opts = {{"In all", 6, 2, 64}, {"Radius", std::max(4.0f, std::max(p->size.x, p->size.y) * 1.5f), 0, 500, false},
+                     {"Round", 2, 0, 2, true, {"Front-back", "Up", "Across"}}};
+        status = "Repeat: set it up, then APPLY.";
+        return {};
+    }
+    if (id == "show_open") { doc.show_open = !doc.show_open; ++version_; return {}; }
+    if (id == "moves" && p) {
+        active_tool = id;
+        std::vector<std::string> kinds;
+        for (int k = 0; k < kMoveKinds; ++k) kinds.push_back(move_name(k));
+        tool_opts = {{"Moves", float(p->moves), 0, float(kMoveKinds - 1), true, kinds},
+                     {"Degrees (slide: units)", p->move_amount != 0 ? p->move_amount : 60.0f, 5, 180}};
+        status = "How it opens. The whole part moves; the game opens it on the auction stage.";
+        return {};
+    }
+    if (id == "shape" && p) {
+        active_tool = id;
+        tool_opts = {{"End height %", p->taper[0] * 100, 5, 300}, {"End width %", p->taper[1] * 100, 5, 300},
+                     {"Bend", p->bend, -180, 180}, {"Fastback %", p->fastback * 100, 0, 100}};
+        status = "Taper the front end, bend it along its length, slope the top down to the back (fastback).";
+        return {};
+    }
+    return id;  // the game's part (views, ghost, check, backups, photo)
+}
+
+bool ModelCreator::apply_tool() {
+    if (active_tool.empty()) return false;
+    auto val = [&](size_t i) { return i < tool_opts.size() ? tool_opts[i].value : 0.0f; };
+    bool ok = false;
+    if (active_tool == "repeat_row") ok = repeat_row(int(val(0)), val(1), int(val(2)));
+    else if (active_tool == "repeat_ring") ok = repeat_ring(int(val(0)), val(1), int(val(2)));
+    else if (active_tool == "shape") ok = set_shape_bend(val(0) / 100, val(1) / 100, val(2), val(3) / 100);
+    else if (active_tool == "moves") { ok = set_moves(int(val(0)), val(1)); if (ok && int(val(0)) > 0) { doc.show_open = true; ++version_; } }
+    if (ok) cancel_tool();
+    return ok;
+}
+
+bool ModelCreator::redo() {
+    if (redo_.empty()) return false;
+    also.clear();
+    undo_.push_back(doc);
+    doc = std::move(redo_.back());
+    redo_.pop_back();
+    if (selected >= int(doc.pieces.size())) selected = int(doc.pieces.size()) - 1;
+    dirty_ = true;
+    ++version_;
+    return true;
+}
+
 bool ModelCreator::undo() {
     if (undo_.empty()) return false;
+    also.clear();
+    redo_.push_back(doc);
+    if (redo_.size() > 200) redo_.erase(redo_.begin());
     doc = std::move(undo_.back());
     undo_.pop_back();
     if (selected >= int(doc.pieces.size())) selected = int(doc.pieces.size()) - 1;
@@ -2878,6 +4059,7 @@ void ModelCreator::add(Shape s) {
 }
 
 void ModelCreator::duplicate() {
+    if (group_make([&] { duplicate(); })) return;
     if (selected < 0 || doc.pieces.size() >= 400) return;
     begin_edit();
     MPiece p = doc.pieces[size_t(selected)];
@@ -2893,6 +4075,7 @@ void ModelCreator::duplicate() {
 }
 
 void ModelCreator::mirror() {
+    if (group_make([&] { mirror(); })) return;
     if (selected < 0 || doc.pieces.size() >= 400) return;
     begin_edit();
     MPiece p = doc.pieces[size_t(selected)];
@@ -2912,7 +4095,154 @@ void ModelCreator::mirror() {
     done();
 }
 
+namespace {
+bool road_wheel(const MPiece& p) {
+    if (p.shape != Shape::wheel || p.hidden || p.spare) return false;
+    const float r = std::max(p.size.x, p.size.y) * 0.5f;
+    return r >= 2 && p.pos.y - r <= kGroundY + 0.5f * r;
+}
+// "Left Rear Wheel" -> {"Left ", "Rear Wheel"}; no side word: {"", name}
+std::pair<std::string, std::string> side_split(const std::string& n) {
+    for (const char* s : {"Left ", "Right "})
+        if (n.rfind(s, 0) == 0) return {s, n.substr(std::strlen(s))};
+    return {"", n};
+}
+}  // namespace
+
+std::vector<std::vector<int>> ModelCreator::axles() const {
+    std::vector<std::pair<float, std::vector<int>>> rows;
+    for (int i = 0; i < int(doc.pieces.size()); ++i) {
+        const MPiece& p = doc.pieces[size_t(i)];
+        if (!road_wheel(p)) continue;
+        const float r = std::max(p.size.x, p.size.y) * 0.5f;
+        bool put = false;
+        for (auto& [x, v] : rows)
+            if (std::fabs(x - p.pos.x) < r * 0.5f) { v.push_back(i); put = true; break; }
+        if (!put) rows.push_back({p.pos.x, {i}});
+    }
+    std::sort(rows.begin(), rows.end(), [](const auto& a, const auto& b) { return a.first > b.first; });  // +x is the front
+    std::vector<std::vector<int>> out;
+    for (auto& r : rows) out.push_back(std::move(r.second));
+    return out;
+}
+
+int ModelCreator::axle_of(int piece) const {
+    const auto ax = axles();
+    for (int a = 0; a < int(ax.size()); ++a)
+        if (std::find(ax[size_t(a)].begin(), ax[size_t(a)].end(), piece) != ax[size_t(a)].end()) return a;
+    return -1;
+}
+
+bool ModelCreator::add_axle() {
+    const auto ax = axles();
+    if (ax.empty() || doc.pieces.size() + ax.back().size() > 400) { status = "Add wheels first."; return false; }
+    begin_edit();
+    const auto& last = ax.back();
+    float r = 0, x = 1e9f;
+    for (int i : last) {
+        r = std::max(r, std::max(doc.pieces[size_t(i)].size.x, doc.pieces[size_t(i)].size.y) * 0.5f);
+        x = std::min(x, doc.pieces[size_t(i)].pos.x);
+    }
+    std::set<std::string> taken;
+    for (const auto& q : doc.pieces) { taken.insert(q.name); if (!q.part.empty()) taken.insert(q.part); }
+    int n = int(ax.size()) + 1;  // one number for the whole axle, so Left/Right pairs still match
+    auto numbered = [&](const std::string& base, int k) {
+        auto [side, rest] = side_split(base);
+        // "Left Rear Wheel 2" -> "Left Rear Wheel 3": drop a number the copied name already has
+        if (auto sp = rest.rfind(' '); sp != std::string::npos && rest.find_first_not_of("0123456789", sp + 1) == std::string::npos)
+            rest = rest.substr(0, sp);
+        return side + rest + " " + std::to_string(k);
+    };
+    for (bool clash = true; clash; ++n) {
+        clash = false;
+        for (int i : last) {
+            const MPiece& p = doc.pieces[size_t(i)];
+            if (taken.count(numbered(p.name, n)) || (!p.part.empty() && taken.count(numbered(p.part, n)))) clash = true;
+        }
+        if (!clash) break;
+    }
+    const float step = 2 * r * 1.08f;  // tyres nearly touching, as on a tandem axle
+    int first = int(doc.pieces.size());
+    for (int i : last) {
+        MPiece p = doc.pieces[size_t(i)];
+        p.name = numbered(p.name, n);
+        if (!p.part.empty()) p.part = numbered(p.part, n);
+        p.node.clear();
+        p.pos.x = p.pos.x - (x + r) + (x - step + r);
+        doc.pieces.push_back(std::move(p));
+    }
+    select(first);
+    status = "Axle " + std::to_string(ax.size() + 1) + " added.";
+    done();
+    return true;
+}
+
+bool ModelCreator::remove_axle() {
+    const auto ax = axles();
+    const int a = selected >= 0 ? axle_of(selected) : -1;
+    if (a < 0) { status = "Pick a wheel first."; return false; }
+    if (ax.size() <= 1) { status = "One axle always stays."; return false; }
+    begin_edit();
+    std::vector<int> gone = ax[size_t(a)];
+    std::sort(gone.rbegin(), gone.rend());
+    for (int i : gone) doc.pieces.erase(doc.pieces.begin() + i);
+    selected = -1;
+    status = "Axle removed.";
+    done();
+    return true;
+}
+
+bool ModelCreator::toggle_duals() {
+    const auto ax = axles();
+    const int a = selected >= 0 ? axle_of(selected) : -1;
+    if (a < 0) { status = "Pick a wheel first."; return false; }
+    std::vector<int> inner, outer;
+    for (int i : ax[size_t(a)]) (side_split(doc.pieces[size_t(i)].name).second.rfind("Inner ", 0) == 0 ? inner : outer).push_back(i);
+    begin_edit();
+    if (!inner.empty()) {  // back to single wheels
+        std::sort(inner.rbegin(), inner.rend());
+        for (int i : inner) doc.pieces.erase(doc.pieces.begin() + i);
+        selected = -1;
+        status = "Single wheels.";
+        done();
+        return true;
+    }
+    int added = 0;
+    for (int i : outer) {
+        const MPiece& o = doc.pieces[size_t(i)];
+        if (std::fabs(o.pos.z) < o.size.z) continue;  // a bike's or trike's middle wheel: no twin
+        MPiece p = o;
+        auto [side, rest] = side_split(o.name);
+        p.name = side + "Inner " + rest;
+        if (!p.part.empty()) { auto [ps, pr] = side_split(o.part); p.part = ps + "Inner " + pr; }
+        p.node.clear();
+        p.pos.z += (o.pos.z > 0 ? -1.0f : 1.0f) * (o.size.z + 1.5f);
+        doc.pieces.push_back(std::move(p));
+        ++added;
+    }
+    if (!added) { undo_.pop_back(); status = "No side wheels on this axle."; return false; }
+    status = "Twin wheels on axle " + std::to_string(a + 1) + ".";
+    done();
+    return true;
+}
+
 void ModelCreator::remove() {
+    if (!also.empty() && !in_group_ && selected >= 0) {  // every chosen piece (and linked other sides), one undo
+        std::vector<int> gone;
+        for (int k : group()) {
+            gone.push_back(k);
+            if (doc.link_sides && partner_of(k) >= 0) gone.push_back(partner_of(k));
+        }
+        std::sort(gone.rbegin(), gone.rend());
+        gone.erase(std::unique(gone.begin(), gone.end()), gone.end());
+        begin_edit();
+        for (int k : gone) doc.pieces.erase(doc.pieces.begin() + k);
+        also.clear();
+        selected = -1;
+        status = std::to_string(gone.size()) + " pieces deleted.";
+        done();
+        return;
+    }
     if (selected < 0) return;
     begin_edit();
     const int partner = doc.link_sides ? partner_of(selected) : -1;
@@ -2926,6 +4256,7 @@ void ModelCreator::remove() {
 #define GH_PIECE if (selected < 0 || selected >= int(doc.pieces.size())) return; MPiece& p = doc.pieces[size_t(selected)]
 void ModelCreator::move(int axis, float by, bool snap_ok) {
     GH_PIECE;
+    if (group_run([&] { move(axis, by, false); })) return;
     begin_edit();
     float& v = axis == 0 ? p.pos.x : axis == 1 ? p.pos.y : p.pos.z;
     v = std::clamp(v + by, -1000.0f, 1000.0f);
@@ -2935,6 +4266,7 @@ void ModelCreator::move(int axis, float by, bool snap_ok) {
 }
 void ModelCreator::turn(int axis, float deg) {
     GH_PIECE;
+    if (group_run([&] { turn(axis, deg); })) return;
     begin_edit();
     float& v = axis == 0 ? p.rot.x : axis == 1 ? p.rot.y : p.rot.z;
     v = std::fmod(v + deg, 360.0f);
@@ -2945,10 +4277,12 @@ void ModelCreator::turn(int axis, float deg) {
 }
 void ModelCreator::grow(int axis, float by, bool one_side) {
     GH_PIECE;
+    if (group_run([&] { grow(axis, by, one_side); })) return;
     begin_edit();
     float& v = axis == 0 ? p.size.x : axis == 1 ? p.size.y : p.size.z;
     const float before = v;
     if (p.shape == Shape::outline && axis < 2) stretch_outline(p, axis, std::clamp(v + by, 1.0f, 2000.0f));
+    else if (p.shape == Shape::spin) stretch_spin(p, axis == 1 ? 1 : 0, std::clamp(v + by, kMinPieceSize, 2000.0f));
     else if (p.shape == Shape::shell) stretch_shell(p, axis, std::clamp(v + by, 1.0f, 2000.0f));
     else if (p.shape == Shape::tube) stretch_tube(p, axis, std::clamp(v + by, kMinPieceSize, 2000.0f));
     else v = std::clamp(v + by, v + by < 1.0f ? kMinPieceSize : 1.0f, 2000.0f);
@@ -2961,6 +4295,7 @@ void ModelCreator::grow(int axis, float by, bool one_side) {
 }
 void ModelCreator::set_finish(int finish) {
     GH_PIECE;
+    if (group_run([&] { set_finish(finish); })) return;
     begin_edit();
     p.finish = ((finish % kFinishes) + kFinishes) % kFinishes;
     sync_partner(selected);
@@ -2975,6 +4310,7 @@ void ModelCreator::set_special(int special) {
 }
 void ModelCreator::set_smooth(bool on) {
     GH_PIECE;
+    if (group_run([&] { set_smooth(on); })) return;
     begin_edit();
     p.smooth = on;
     sync_partner(selected);
@@ -3131,6 +4467,7 @@ void ModelCreator::remove_cut() {
 }
 void ModelCreator::set_color(const float rgb[3]) {
     GH_PIECE;
+    if (group_run([&] { set_color(rgb); })) return;
     begin_edit();
     std::copy(rgb, rgb + 3, p.color);
     p.paint = false;
@@ -3139,6 +4476,7 @@ void ModelCreator::set_color(const float rgb[3]) {
 }
 void ModelCreator::set_paint(bool on) {
     GH_PIECE;
+    if (group_run([&] { set_paint(on); })) return;
     begin_edit();
     p.paint = on;
     sync_partner(selected);
@@ -3146,6 +4484,7 @@ void ModelCreator::set_paint(bool on) {
 }
 void ModelCreator::set_region(int region) {
     GH_PIECE;
+    if (group_run([&] { set_region(region); })) return;
     begin_edit();
     p.region = std::clamp(region, 1, 3);
     sync_partner(selected);
@@ -3220,6 +4559,7 @@ void ModelCreator::add_pieces(const std::vector<MPiece>& pieces) {
 }
 
 void ModelCreator::set_part(const std::string& part) {
+    if (group_run([&] { set_part(part); })) return;
     if (selected < 0 || selected >= int(doc.pieces.size())) return;
     MPiece& p = doc.pieces[size_t(selected)];
     if (part == p.part || part == "(own)") return;
@@ -3248,7 +4588,7 @@ void ModelCreator::list_ready() {
     pick = Pick::parts;
     picker_files.clear();
     ready_shown.clear();
-    const bool bike = doc.kind == "bike";
+    const bool bike = kind_profile(doc.kind).base == VehicleKind::bike;
     for (size_t i = 0; i < ready_parts().size(); ++i)
         if (ready_parts()[i].bike == bike) {
             picker_files.push_back(ready_parts()[i].name);
@@ -3271,7 +4611,7 @@ void ModelCreator::add_ready(int index) {
         doc.pieces.push_back(p);
     }
     // a sidecar or a trike rear: the bike stands on its own wheels from now on (the switch can turn it back)
-    if (doc.kind == "bike" && (rp.name.rfind("Sidecar", 0) == 0 || rp.name.rfind("Trike Rear", 0) == 0)) doc.upright = true;
+    if (kind_profile(doc.kind).base == VehicleKind::bike && (rp.name.rfind("Sidecar", 0) == 0 || rp.name.rfind("Trike Rear", 0) == 0)) doc.upright = true;
     select(int(doc.pieces.size()) - 1);
     done();
 }
@@ -3305,9 +4645,15 @@ void ModelCreator::scroll_by(int rows) {
     scroll = std::clamp(scroll + rows, 0, std::max(0, int(doc.pieces.size()) - rows_shown()));
 }
 void ModelCreator::select(int i) {
+    if (!in_group_) also.clear();  // a plain pick starts over (Ctrl+click: toggle_also)
     const int was = selected;
     selected = (i >= 0 && i < int(doc.pieces.size())) ? i : -1;
     if (selected != was) active_handle = -1;
+    if (measuring && selected >= 0) {  // Measure: the first click picks one end, the next one the other
+        if (measure_from < 0 || measure_from >= int(doc.pieces.size())) { measure_from = selected; status = "Now click the other piece."; }
+        else if (selected != measure_from) { status = measure(measure_from, selected); measuring = false; measure_from = -1; }
+    }
+    if (selected != was && !active_tool.empty()) cancel_tool();
     if (part_mode && selected >= 0 && selected != was) part_setup = false;
     auto shown_when_chosen = [&](int k) {
         return k >= 0 && k < int(doc.pieces.size()) && doc.pieces[size_t(k)].shape == Shape::mesh &&
@@ -3358,8 +4704,18 @@ std::vector<ModelCreator::Hot> ModelCreator::hots() const {
         h.push_back({{x + 258, row(6), 130, 16}, "p_covers"});
         return h;
     }
+    if (!part_mode && !active_tool.empty()) {  // a tool's settings, then APPLY / CANCEL
+        for (int k = 0; k < int(tool_opts.size()) && k < 4; ++k) {
+            h.push_back({{x + 140, row(1 + k), 14, 16}, "topt-:" + std::to_string(k)});
+            h.push_back({{x + 158, row(1 + k), 90, 16}, "toptv:" + std::to_string(k)});
+            h.push_back({{x + 252, row(1 + k), 14, 16}, "topt+:" + std::to_string(k)});
+        }
+        h.push_back({{x + 140, row(6), 70, 16}, "tapply"});
+        h.push_back({{x + 218, row(6), 70, 16}, "tcancel"});
+        return h;
+    }
     if (selected < 0) {
-        if (!part_mode && doc.kind == "bike") h.push_back({{x + 120, row(1), 16, 16}, "upright"});
+        if (!part_mode && kind_profile(doc.kind).lean > 0) h.push_back({{x + 120, row(1), 16, 16}, "upright"});
         return h;
     }
     h.push_back({{x + 40, row(1), 120, 16}, "piece_name"});
@@ -3483,10 +4839,28 @@ bool ModelCreator::click(float px, float py) {
         else if (id == "paint" && selected >= 0) set_paint(!doc.pieces[size_t(selected)].paint);
         else if (id == "finish" && selected >= 0) set_finish(doc.pieces[size_t(selected)].finish + 1);
         else if (id == "special" && selected >= 0) set_special(doc.pieces[size_t(selected)].special + 1);
+        else if (id == "tools") list_tools();
+        else if (id == "tapply") apply_tool();
+        else if (id == "tcancel") { cancel_tool(); status.clear(); }
+        else if (id.rfind("topt", 0) == 0 && id.size() > 6) {
+            const size_t k = size_t(std::atoi(id.c_str() + 6));
+            if (k < tool_opts.size()) {
+                ToolOpt& o = tool_opts[k];
+                if (id[4] == 'v') {
+                    if (!o.choices.empty()) o.value = float((int(o.value) + 1) % int(o.choices.size()));
+                    else { field_ = Field::tool_opt; tool_opt_ = int(k); char b[32]; std::snprintf(b, sizeof b, o.whole ? "%.0f" : "%.1f", double(o.value)); buffer_ = b; fresh_ = true; }
+                } else {
+                    const float step = o.whole ? 1.0f : (fine ? 0.5f : 5.0f);
+                    o.value = std::clamp(o.value + (id[4] == '+' ? step : -step), o.lo, o.hi);
+                    if (!o.choices.empty()) o.value = float((int(std::lround(o.value)) % int(o.choices.size()) + int(o.choices.size())) % int(o.choices.size()));
+                }
+            }
+        }
         else if (id == "ready") {
             list_ready();
             picker_scroll = 0;
             picker_open = true;
+            picker_hover = -1;
         }
         else if (id.rfind("color:", 0) == 0) {
             size_t k = size_t(std::atoi(id.c_str() + 6));
@@ -3526,7 +4900,7 @@ void ModelCreator::key(SDL_Keycode k, bool shift) {
         return;
     }
     const float step = shift ? 1.0f : 5.0f;
-    if (active_handle >= 0 && active_handle < int(handles().size())) {
+    if (active_handle >= 0 && active_handle < int(handles().size()) && !gizmo(handles()[size_t(active_handle)].kind)) {
         switch (k) {
             case SDLK_LEFT: drag_handle(active_handle, -step, 0, true); return;
             case SDLK_RIGHT: drag_handle(active_handle, step, 0, true); return;
@@ -3558,6 +4932,14 @@ void ModelCreator::commit_typing() {
     while (!text.empty() && text.back() == ' ') text.pop_back();
     while (!text.empty() && text.front() == ' ') text.erase(text.begin());
     if (f == Field::model_name) set_model_name(text);
+    else if (f == Field::tool_opt) {
+        char* end = nullptr;
+        const float v = std::strtof(text.c_str(), &end);
+        if (!text.empty() && end && *end == 0 && std::isfinite(v) && size_t(tool_opt_) < tool_opts.size()) {
+            ToolOpt& o = tool_opts[size_t(tool_opt_)];
+            o.value = std::clamp(o.whole ? std::round(v) : v, o.lo, o.hi);
+        }
+    }
     else if (f == Field::number) {
         char* end = nullptr;
         const float v = std::strtof(text.c_str(), &end);
@@ -3587,6 +4969,19 @@ void ModelCreator::commit_typing() {
     } else if (f == Field::part_name) set_part(text);
     else if (f == Field::trim_name) rename_trim(text);
     else set_name(text);
+}
+
+void ModelCreator::find_type(const std::string& text) {
+    if (text == "\\b") { if (!picker_find.empty()) picker_find.pop_back(); }
+    else if (picker_find.size() < 24) picker_find += text;
+    if (picker_find.empty()) return;
+    auto low = [](std::string s) { for (auto& c : s) c = char(std::tolower(static_cast<unsigned char>(c))); return s; };
+    const std::string want = low(picker_find);
+    for (int i = 0; i < int(picker_files.size()); ++i)
+        if (low(picker_files[size_t(i)]).find(want) != std::string::npos) {
+            picker_scroll = std::clamp(i, 0, std::max(0, int(picker_files.size()) - picker_rows()));
+            return;
+        }
 }
 
 int ModelCreator::picker_at(float x, float y) const {
@@ -3649,6 +5044,7 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
         const MPiece& p = doc.pieces[size_t(i)];
         const float y = top + float(r * kRowH);
         if (i == selected) d.fill_rect({float(l.x + 1), y, float(l.w - 2), float(kRowH)}, kPick);
+        else if (in_group(i)) d.fill_rect({float(l.x + 1), y, float(l.w - 2), float(kRowH)}, kPickAlso);
         lt.draw(d, std::string(1, p.region == 1 ? 'E' : p.region == 3 ? 'R' : 'B'), float(l.x + 5), y + 2);
         lt.draw(d, lt.fit(p.name, l.w - 70), float(l.x + 18), y + 2);
         lt.draw(d, shape_name(p.shape), float(l.x + l.w - 46), y + 2);
@@ -3761,7 +5157,7 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
         label("In", 352, 0);
         button("intrim", in_trim(doc.pieces[size_t(selected)], doc, doc.trim) ? "X" : "", false, doc.trim < 0);
     }
-    if (selected < 0 && doc.kind == "bike") {  // a sidecar rig or a trike stands on its own wheels: no kickstand lean
+    if (selected < 0 && kind_profile(doc.kind).lean > 0) {  // a sidecar rig or a trike stands on its own wheels: no kickstand lean
         label("Stands on its own", 0, 1);
         button("upright", doc.upright ? "X" : "");
         label("(sidecar rig, trike)", 142, 1);
@@ -3855,6 +5251,25 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
             lt.draw(d, e, float(x + 344) - float(lt.width(e)) / 2, row(6) + 5);
         } else label(shape_name(p.shape), 320, 6);
     }
+    if (!part_mode && !active_tool.empty()) {  // the tool's settings over the piece's fields
+        d.fill_rect({float(in.x + 2), row(1) - 2, float(in.w - 4), float(in.h - (row(1) - 2 - float(in.y)) - 2)}, kWhite);
+        const std::string title = active_tool == "repeat_row" ? "REPEAT IN A ROW" : active_tool == "repeat_ring" ? "REPEAT AROUND"
+                                  : active_tool == "shape" ? "TAPER AND BEND" : active_tool;
+        lt.draw(d, title, float(x), row(6) + 5);
+        for (int k = 0; k < int(tool_opts.size()) && k < 4; ++k) {
+            const ToolOpt& o = tool_opts[size_t(k)];
+            label(o.name, 70, 1 + k);
+            button("topt-:" + std::to_string(k), "-");
+            button("topt+:" + std::to_string(k), "+");
+            const bool typing_here = field_ == Field::tool_opt && tool_opt_ == k;
+            char b[32];
+            std::snprintf(b, sizeof b, o.whole ? "%.0f" : "%.1f", double(o.value));
+            const std::string shown = typing_here ? buffer_ : !o.choices.empty() ? o.choices[size_t(std::clamp(int(o.value), 0, int(o.choices.size()) - 1))] : std::string(b);
+            box("toptv:" + std::to_string(k), shown, typing_here);
+        }
+        button("tapply", "APPLY");
+        button("tcancel", "CANCEL");
+    }
     if (!status.empty()) lt.draw(d, lt.fit(status, 170), 12, 452);
 }
 
@@ -3867,16 +5282,31 @@ void ModelCreator::draw_picker(Draw2D& d, const Fonts& f) const {
     d.fill_rect({float(p.x), float(p.y), float(p.w), float(kHeaderH)}, kHeader);
     d.frame_rect(fr(p), kBlue);
     const char* title = pick == Pick::models ? "OPEN MODEL" : pick == Pick::parts ? "READY PARTS" : pick == Pick::library ? "PARTS LIBRARY"
-                      : pick == Pick::vehicles ? "FIT TO VEHICLES" : pick == Pick::kinds ? "NEW MODEL" : "BLUEPRINT";
+                      : pick == Pick::vehicles ? "FIT TO VEHICLES" : pick == Pick::kinds ? "NEW MODEL" : pick == Pick::tools ? "TOOLS" : pick == Pick::ghosts ? "SIZE GHOST" : pick == Pick::backups ? "EARLIER SAVES" : pick == Pick::check ? "MODEL CHECK" : pick == Pick::engines ? "ENGINE SOUND" : "BLUEPRINT";
     lt.draw(d, title, float(p.x + 6), float(p.y + (kHeaderH - lt.height()) / 2));
     const float top = float(p.y + kHeaderH + 4);
+    if (!picker_find.empty() || int(picker_files.size()) > picker_rows()) {  // C9: type to find
+        const std::string t = picker_find.empty() ? std::string("Type to find") : "Find: " + picker_find;
+        lt.draw(d, t, float(p.x + p.w - 10 - lt.width(t)), float(p.y + (kHeaderH - lt.height()) / 2));
+    }
+    if (!picker_find.empty()) {
+        std::string want = picker_find;
+        for (auto& c : want) c = char(std::tolower(static_cast<unsigned char>(c)));
+        for (int r = 0; r < picker_rows() && picker_scroll + r < int(picker_files.size()); ++r) {
+            std::string row = picker_files[size_t(picker_scroll + r)];
+            for (auto& c : row) c = char(std::tolower(static_cast<unsigned char>(c)));
+            if (row.find(want) != std::string::npos) d.fill_rect({float(p.x + 1), top + float(r * kRowH), 4, float(kRowH)}, kBlue);
+        }
+    }
     if (pick == Pick::models && picker_files.empty()) lt.draw(d, "No saved models yet.", float(p.x + 8), top + 2);
     if (pick == Pick::blueprints && picker_files.size() <= 1)
         lt.draw(d, lt.fit("Pictures (.png, .jpg) go in " + blueprint_dir, p.w - 16), float(p.x + 8), top + 2 + 2 * kRowH);
     for (int r = 0; r < picker_rows() && picker_scroll + r < int(picker_files.size()); ++r) {
         const float y = top + float(r * kRowH);
         const std::string& it = picker_files[size_t(picker_scroll + r)];
-        const bool on = pick == Pick::models ? it == file : pick == Pick::blueprints && (it == doc.blueprint_side || it == doc.blueprint_top);
+        const bool on = pick == Pick::models ? it == file
+                      : pick == Pick::engines ? size_t(picker_scroll + r) < engine_rows.size() && engine_rows[size_t(picker_scroll + r)] == doc.engine
+                      : pick == Pick::blueprints && (it == doc.blueprint_side || it == doc.blueprint_top);
         if (pick == Pick::vehicles) {  // a tick box, the vehicle, and why it can't take the part
             const size_t i = size_t(picker_scroll + r);
             const bool ticked = i < picker_ticked.size() && picker_ticked[i];
@@ -3887,8 +5317,27 @@ void ModelCreator::draw_picker(Draw2D& d, const Fonts& f) const {
             if (i < picker_notes.size()) lt.draw(d, lt.fit(picker_notes[i], p.w - 240), float(p.x + 228), y + 2);
             continue;
         }
-        if (on) d.fill_rect({float(p.x + 1), y, float(p.w - 2), float(kRowH)}, kPick);
-        lt.draw(d, lt.fit(it.empty() ? "(none)" : it, p.w - 20), float(p.x + 8), y + 2);
+        const bool pics = pick == Pick::models && !thumb_dir.empty();
+        const int row_w = pics ? p.w - 186 : p.w - 2;
+        if (on) d.fill_rect({float(p.x + 1), y, float(row_w), float(kRowH)}, kPick);
+        else if (pics && picker_scroll + r == picker_hover) d.fill_rect({float(p.x + 1), y, float(row_w), float(kRowH)}, kPickAlso);
+        lt.draw(d, lt.fit(it.empty() ? "(none)" : it, row_w - 18), float(p.x + 8), y + 2);
+    }
+    if (pick == Pick::models && !thumb_dir.empty() && !picker_files.empty()) {  // the model's picture
+        int show = picker_hover >= 0 && picker_hover < int(picker_files.size()) ? picker_hover : -1;
+        for (int i = 0; show < 0 && i < int(picker_files.size()); ++i)
+            if (picker_files[size_t(i)] == file) show = i;
+        if (show < 0) show = 0;
+        const SDL_FRect box{float(p.x + p.w - 180), top + 2, 170, 128};
+        d.fill_rect(box, {77, 74, 77, 255});
+        d.frame_rect(box, kInk);
+        const std::string& row = picker_files[size_t(show)];
+        const std::string pic = row.rfind("Prop: ", 0) == 0 ? u8str(u8path(prop_thumb_dir) / u8path(row.substr(6) + ".png"))
+                                                            : u8str(u8path(thumb_dir) / u8path(row + ".png"));
+        const bool official = picker_files[size_t(show)].rfind("Official: ", 0) == 0;
+        if (!d.draw_file(pic, {box.x + 1, box.y + 1, box.w - 2, box.h - 2}))
+            lt.draw(d, lt.fit(official ? "Open it to see it." : "Save it to add a picture.", int(box.w) - 12), box.x + 6, box.y + box.h / 2 - 3);
+        lt.draw(d, lt.fit(picker_files[size_t(show)], int(box.w)), box.x, box.y + box.h + 4);
     }
     if (int(picker_files.size()) > picker_rows()) {  // a scroll bar when the list is longer than the box
         const float track = float(picker_rows() * kRowH);

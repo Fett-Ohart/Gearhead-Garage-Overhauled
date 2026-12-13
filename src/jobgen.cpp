@@ -1,4 +1,5 @@
 #include "jobgen.h"
+#include "kinds.h"
 
 #include <algorithm>
 #include <cctype>
@@ -294,7 +295,11 @@ std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const J
     job.fee = std::round(fee * 1.25f);
     if (t.pay) job.fee = std::max(kMinFee, std::round(fee * 1.25f * pay_factor(t.skill)));
     // Bikes: cheaper parts but about twice the bolts per part (pace sim: half the pay per bolt), so the labour pays more.
-    if (t.pay && def.kind == VehicleKind::bike) job.fee = std::round(job.fee * bike_labour(t.skill));
+    // Other types: their own labour (kinds.h).
+    if (t.pay) {
+        const float labour = kind_profile(def).labour[size_t(std::clamp(t.skill, 0, 4))];
+        if (labour != 1.0f) job.fee = std::round(job.fee * labour);
+    }
     job.complete.push_back({1, 0, 3});
     int n_parts = int(job.start.size());
     job.anxiety = n_parts <= 2 ? 0 : n_parts <= 5 ? 1 : n_parts <= 10 ? 2 : 3;
@@ -400,10 +405,7 @@ float pay_factor(int skill) {
     return f[std::clamp(skill, 0, 4)];
 }
 
-float bike_labour(int skill) {
-    static const float f[5] = {1.9f, 1.9f, 1.9f, 2.0f, 2.8f};
-    return f[std::clamp(skill, 0, 4)];
-}
+float bike_labour(int skill) { return kind_profile("bike").labour[size_t(std::clamp(skill, 0, 4))]; }
 
 float big_job_chance(int skill) {
     static const float c[] = {0.0f, 0.1f, 0.2f, 0.3f, 0.4f};

@@ -385,7 +385,17 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
             fu.finish[2] = g_enhanced3d ? 1.f : 0.f;
             fu.finish[3] = it.ground ? 1.f : 0.f;
             SDL_PushGPUFragmentUniformData(cmd, 0, &fu, sizeof fu);
+            const NodeMove* mv = nullptr;
+            if (it.moves && it.open > 0)
+                for (const auto& m : *it.moves) if (m.node == p.node) { mv = &m; break; }
+            if (mv) {  // this node opened: its own model matrix, then back to the item's
+                VertUniforms mu = vu;
+                const Mat4 mm = it.transform * node_move_matrix(*mv, it.open);
+                std::memcpy(mu.model, mm.m, sizeof mu.model);
+                SDL_PushGPUVertexUniformData(cmd, 0, &mu, sizeof mu);
+            }
             SDL_DrawGPUPrimitives(pass, p.count, 1, p.first, 0);
+            if (mv) SDL_PushGPUVertexUniformData(cmd, 0, &vu, sizeof vu);
         }
     }
     SDL_EndGPURenderPass(pass);

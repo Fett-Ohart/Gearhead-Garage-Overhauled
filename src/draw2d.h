@@ -58,6 +58,7 @@ public:
     // Draws a PNG from disk (not the pack: the player's own photos) stretched into dst. A few recent
     // pictures are kept loaded; a file that can't be read draws nothing and returns false.
     bool draw_file(const std::string& path, SDL_FRect dst);
+    void forget_file(const std::string& path);  // the file changed on disk: load it again next time
     void frame_rect(SDL_FRect r, SDL_Color c);  // 1 pixel outline
     void end_frame();
 

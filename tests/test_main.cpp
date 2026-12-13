@@ -31,8 +31,10 @@
 #include "test_kit_overlay.inc"
 #include "test_import.inc"
 #include "test_gamemenu.inc"
+#include "outdoor.h"
 #include "test_modeler.inc"
 #include "test_bikes.inc"
 #include "test_outdoor.inc"
+#include "test_kinds.inc"
 
 int main() { return check::run_all(); }

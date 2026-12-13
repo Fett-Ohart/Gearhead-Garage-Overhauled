@@ -46,6 +46,26 @@ constexpr float kFencePostZ[] = {-2000, 0, 2000};      // the new lamp posts by 
 constexpr float kGarageZ0 = 3245, kGarageZ1 = 3830, kGarageH = 420;
 constexpr float kBoothX0 = -660, kBoothX1 = -530, kBoothZ0 = -3300, kBoothZ1 = -3170, kBoothH = 235;
 
+}  // namespace
+
+Vec3 lot_prop_spot(int i, float& facing) {
+    // behind the first 8 parking spaces (car_01..08 at z 2826, 2303, 1764, 1241, 723, 200, -339, -861), out towards
+    // the fence and a little to one side, so the camera sees them past the car on show; fronts face the lane (+x)
+    static const float slot_z[] = {2826, 2303, 1764, 1241, 723, 200, -339, -861};
+    facing = 0;
+    return {-250, kGround, slot_z[size_t(std::clamp(i, 0, 7))] - 250};
+}
+
+Vec3 stage_prop_spot(int i, Vec3 centre, float radius, float& facing) {
+    const float r = radius;
+    const float spots[][2] = {{-r - 150, -r * 0.5f}, {r + 150, -r * 0.5f}, {-r * 0.55f, -r - 90}, {r * 0.55f, -r - 90}};
+    const auto& sp = spots[size_t(std::clamp(i, 0, 3))];
+    facing = -1.5707963f;  // the prop's front (+x) towards the crowd (+z)
+    return {centre.x + sp[0], centre.y, centre.z + sp[1]};
+}
+
+namespace {
+
 Image brick_image() {  // red brick, 4 bricks across, 8 courses up per tile
     const int n = 256;
     Image im = blank(n, n);
@@ -835,8 +855,18 @@ float rest_height(const Model& car, const std::vector<std::string>& hidden, cons
     return lo < 1e29f ? lo : car.min.y;
 }
 
-Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidden, float ground) {
+Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidden, float ground, const std::vector<WheelPoint>* wheels) {
     struct Spot { Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f}; };
+    std::vector<Spot> off, on;
+    if (wheels && !wheels->empty()) {  // the wheel points MAKE CAR wrote: any made vehicle, whatever its parts are called
+        for (const auto& w : *wheels) {
+            const bool gone = std::find(hidden.begin(), hidden.end(), w.node) != hidden.end();
+            Spot s;
+            s.lo = {w.at[0] - w.radius, w.at[1] - w.radius, w.at[2] - 1};
+            s.hi = {w.at[0] + w.radius, w.at[1] + w.radius, w.at[2] + 1};
+            (gone ? off : on).push_back(s);
+        }
+    }
     auto bounds = [&](const DrawPart& p) {
         Spot s;
         for (uint32_t i = p.first; i < p.first + p.count && i < car.vertices.size(); ++i) {
@@ -846,8 +876,8 @@ Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidde
         }
         return s;
     };
-    std::vector<Spot> off, on;
     for (const auto& p : car.parts) {
+        if (wheels && !wheels->empty()) break;
         if (p.open_state || p.photo_model || !wheel_node(p.node)) continue;
         const bool gone = std::find(hidden.begin(), hidden.end(), p.node) != hidden.end();
         Spot s = bounds(p);
