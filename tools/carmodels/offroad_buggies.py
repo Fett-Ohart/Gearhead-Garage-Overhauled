@@ -394,4 +394,9 @@ def buggy_rules(m, ups):
         ("Rear Fender Flares", "remove", ["Tail Lights"]), ("Whip Flag", "attach", ["Rear Bumper"]),
         ("Light Bar", "attach", ["Hood", "Fiberglass Front", "Front Panel"]), ("Muffler", "remove", ["Spare Tyre"]),
     ]
-    return add_rules(m, swaps, deps, set(ups), bolts=BUGGY_BOLTS, prices=BUGGY_PRICES)
+    import opencab  # the INTERIOR tab set (gauges, floor mats, seat covers, harness)
+    oc = opencab.add(m, "buggy")
+    rules = add_rules(m, swaps + oc["swaps"], deps + oc["deps"], set(ups) | set(oc["ups"]), bolts=dict(BUGGY_BOLTS, **oc["bolts"]),
+                      prices=dict(BUGGY_PRICES, **oc["prices"]))
+    opencab.mark(m)
+    return rules
