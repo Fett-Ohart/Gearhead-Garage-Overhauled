@@ -341,7 +341,7 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
                 const auto& l = env_.lamps[size_t(i)];
                 eu.lamp[i][0] = l.x; eu.lamp[i][1] = l.y; eu.lamp[i][2] = l.z; eu.lamp[i][3] = l.reach;
             }
-            eu.counts[0] = float(ns); eu.counts[1] = float(nl); eu.counts[2] = 1; eu.counts[3] = env_.snow;
+            eu.counts[0] = float(ns); eu.counts[1] = float(nl); eu.counts[2] = 1; eu.counts[3] = env_.snow > 0 ? env_.snow : -env_.wet;
             for (int k = 0; k < 3; ++k) { eu.sun[k] = env_.sun[k]; eu.lamp_color[k] = env_.lamp_color[k]; }
             eu.lamp_color[3] = env_.lamp_strength;
         }
