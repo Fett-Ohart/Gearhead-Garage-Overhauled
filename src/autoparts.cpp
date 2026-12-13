@@ -455,11 +455,52 @@ const TyreType* tyre_type_of(const PartDef& p) {
 
 }  // namespace
 
+namespace {
+
+// W2: whitewalls on cruisers, baggers and scooters that don't have them yet: each stock "<Pos> Tyre" gets a
+// "<Pos> Whitewall Tire" that swaps with it (its mutex, its rules), drawn as that tire with white rings both sides.
+bool bike_whitewall_class(const std::string& c) { return c == "cruiser" || c == "tourer" || c == "scooter"; }
+
+void add_bike_whitewalls(const AssetPack& pack, CarDef& def) {
+    if (def.kind != VehicleKind::bike) return;
+    const std::string c = def.cls.empty() ? listed_class(&pack, def.folder) : def.cls;
+    if (!bike_whitewall_class(c)) return;
+    std::vector<PartDef> added;
+    int slot = 0;
+    for (const auto& t : def.parts) {
+        if (t.custom || t.name.size() < 6 || slot >= 4) continue;
+        const std::string end = t.name.substr(t.name.size() - 5);
+        if (end != " Tyre" && end != " Tire") continue;
+        const std::string pre = t.name.substr(0, t.name.size() - 5);
+        const bool has = std::any_of(def.parts.begin(), def.parts.end(), [&](const PartDef& o) {
+            return o.name.find(pre + " Whitewall") == 0;
+        });
+        const int id = kBikeWhitewallId0 + slot++;
+        if (has || def.part(id)) continue;
+        PartDef d = t;
+        d.id = id;
+        d.name = pre + " Whitewall Tire";
+        d.custom = true;
+        d.kit = true;
+        d.mesh = "^" + pre + " Whitewall Auto";
+        d.cost_min = float(int(t.cost_min * 2.0f));
+        d.cost_max = float(int(t.cost_max * 1.8f));
+        d.stripe = "wide";
+        d.stands_for = {t.id};  // what needs the tire (the wheel's rules) takes this one too
+        d.about = "";
+        added.push_back(std::move(d));
+    }
+    for (auto& d : added) def.parts.push_back(std::move(d));
+}
+
+}  // namespace
+
 void add_auto_parts(const AssetPack& pack, CarDef& def) {
     for (auto& p : def.parts)
         if (p.kit && p.name == "Lift Kit") p.name = "Lift Shocks";
     add_stance_kits(pack, def);
     add_tyre_types(pack, def);
+    add_bike_whitewalls(pack, def);
 }
 
 void add_auto_meshes(const AssetPack& pack, const CarDef& def, Model& model) {
@@ -532,6 +573,59 @@ void add_auto_meshes(const AssetPack& pack, const CarDef& def, Model& model) {
             }
             model.parts.push_back(d);
         }
+    }
+    for (const auto& p : def.parts) {  // bike whitewalls: the stock tire's own mesh plus white rings both sides
+        if (p.id < kBikeWhitewallId0 || p.id >= kBikeWhitewallId0 + 4 || p.stands_for.empty()) continue;
+        if (std::any_of(model.parts.begin(), model.parts.end(), [&](const DrawPart& d) { return d.node == p.mesh; })) continue;
+        const PartDef* t = def.part(p.stands_for[0]);
+        if (!t) continue;
+        Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+        const size_t n0 = model.parts.size();
+        for (size_t i = 0; i < n0; ++i) {
+            const DrawPart src = model.parts[i];
+            if (src.node != t->mesh) continue;
+            DrawPart d = src;
+            d.node = p.mesh;
+            d.first = uint32_t(model.vertices.size());
+            d.open_state = true;
+            for (uint32_t k = src.first; k < src.first + src.count; ++k) {
+                grow_box(lo, hi, model.vertices[k]);
+                model.vertices.push_back(model.vertices[k]);
+            }
+            model.parts.push_back(d);
+        }
+        if (lo.x > hi.x) continue;
+        const Vec3 c = (lo + hi) * 0.5f;
+        const float r = (hi.y - lo.y) * 0.5f;
+        float wall[2] = {0, 0};  // how far out the tire's wall stands where the white goes, each side
+        for (size_t i = n0; i < model.parts.size(); ++i)
+            for (uint32_t k = model.parts[i].first; k < model.parts[i].first + model.parts[i].count; ++k) {
+                const Vertex& v = model.vertices[k];
+                const float dx = v.pos[0] - c.x, dy = v.pos[1] - c.y, rr = std::sqrt(dx * dx + dy * dy);
+                if (rr < 0.6f * r || rr > 0.88f * r) continue;
+                const float dz = v.pos[2] - c.z;
+                float& wl = wall[dz < 0 ? 0 : 1];
+                wl = std::max(wl, std::fabs(dz));
+            }
+        std::vector<Piece> rings;
+        for (float side : {-1.0f, 1.0f}) {
+            Piece pc{{}, {0.93f, 0.92f, 0.88f, 1}};
+            const float out = wall[side < 0 ? 0 : 1];
+            if (out <= 0) continue;
+            const float z = c.z + side * (out + 0.1f);
+            const int segs = 36;
+            for (int s2 = 0; s2 < segs; ++s2) {
+                const float a0 = 6.2831853f * float(s2) / segs, a1 = 6.2831853f * float(s2 + 1) / segs;
+                const Vec3 p00{c.x + std::cos(a0) * 0.64f * r, c.y + std::sin(a0) * 0.64f * r, z},
+                    p01{c.x + std::cos(a0) * 0.84f * r, c.y + std::sin(a0) * 0.84f * r, z},
+                    p10{c.x + std::cos(a1) * 0.64f * r, c.y + std::sin(a1) * 0.64f * r, z},
+                    p11{c.x + std::cos(a1) * 0.84f * r, c.y + std::sin(a1) * 0.84f * r, z};
+                if (side > 0) pc.mesh.quad(p00, p10, p11, p01);
+                else pc.mesh.quad(p00, p01, p11, p10);
+            }
+            rings.push_back(std::move(pc));
+        }
+        push(p.mesh, rings, false);
     }
     std::vector<WheelSpot> spots;
     for (const auto& p : def.parts) {
