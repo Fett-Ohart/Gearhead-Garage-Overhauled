@@ -571,6 +571,9 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
         page_ == Page::records || page_ == Page::setup || (page_ == Page::menu && menu_ids().size() > 3))
         draw_frame9(d, fa.rel, fa.size, fa.inset, f);
     else d.draw(fa.rel, f.x, f.y);
+    // The sign-in look's highlight: the original blue, or the UI style's accent (the style's sign-in paper).
+    const SDL_Color hi = d.signin_light();
+    const SDL_Color plate_mark = d.signin_ink();
     const BitmapFont& title_font = si ? fonts.signin : fonts.dialog_title;
     const BitmapFont& body = si ? fonts.signin : fonts.dialog;
     const std::string title = page_ == Page::menu ? "Menu" : page_ == Page::changes ? "Changes" : page_ == Page::keys ? "Keys" : page_ == Page::saves ? "Saves" : page_ == Page::records ? "Garage Records" : page_ == Page::setup ? "Choose Your Game" : "Settings";
@@ -581,7 +584,7 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
         const bool down = pressed_ == sp.id;
         const SDL_FRect r = sp.rect;
         if (si) {
-            d.fill_rect(r, down ? SDL_Color{196, 202, 238, 255} : SDL_Color{255, 255, 255, 255});
+            d.fill_rect(r, down ? hi : SDL_Color{255, 255, 255, 255});
             d.frame_rect(r, {24, 24, 32, 255});
             d.frame_rect({r.x + 2, r.y + 2, r.w - 4, r.h - 4}, {24, 24, 32, 255});
             float o = down ? 1 : 0;
@@ -607,10 +610,10 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
             const SDL_FRect r = sp[i].rect;
             const bool down = pressed_ == sp[i].id, marked = int(i) == (cursor_ & 1);
             const float o = down ? 1 : 0;
-            d.fill_rect(r, down || marked ? SDL_Color{196, 202, 238, 255} : SDL_Color{255, 255, 255, 255});
+            d.fill_rect(r, down || marked ? hi : SDL_Color{255, 255, 255, 255});
             d.frame_rect(r, dark);
             d.frame_rect({r.x + 2, r.y + 2, r.w - 4, r.h - 4}, dark);
-            if (marked) d.frame_rect({r.x + 4, r.y + 4, r.w - 8, r.h - 8}, {106, 112, 204, 255});
+            if (marked) d.frame_rect({r.x + 4, r.y + 4, r.w - 8, r.h - 8}, plate_mark);
             const std::string name = kSetupNames[i];
             const float lh = float(body.height()) + 2;
             title_font.draw(d, name, std::round(r.x + (r.w - float(title_font.width(name))) / 2 + o), r.y + 16 + o);
@@ -637,8 +640,8 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
         return;
     }
 
-    const SDL_Color ink = si ? SDL_Color{106, 112, 204, 255} : SDL_Color{40, 30, 10, 255};
-    const SDL_Color mark = si ? SDL_Color{196, 202, 238, 255} : SDL_Color{150, 110, 20, 120};
+    const SDL_Color ink = si ? d.signin_ink() : SDL_Color{40, 30, 10, 255};
+    const SDL_Color mark = si ? d.signin_light() : SDL_Color{150, 110, 20, 120};
     // Small arrow made of pixel rows (the sign-in font has no < or >). dir: -1 left, 1 right, -2 up, 2 down.
     auto arrow = [&](float cx, float cy, int dir, bool down) {
         float o = down ? 1 : 0;

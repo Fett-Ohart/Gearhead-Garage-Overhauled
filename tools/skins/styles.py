@@ -100,7 +100,13 @@ class Style:
     def texture(self, w, h):
         return noise(w, h, 8, (60, 60, 64))
 
+    paper = (238, 234, 222)   # the sign-in screen's paper and ink
+    ink = (52, 54, 58)
+
     def header(self, img, title):
+        pass
+
+    def signin_header(self, img):
         pass
 
     def plate(self, img, d, b, label, pressed):
@@ -148,6 +154,14 @@ class Steel(Style):
         l, t, r, bt = d.textbbox((0, 0), 'MECHANIC:', font=fm)
         d.text((388 * S - (r - l) - 4 * S, 8 * S), 'MECHANIC:', font=fm, fill=(150, 152, 156))
         text_c(d, (470 * S, 0, 636 * S, 38 * S), title, fit_font(d, title, self.STENCIL, 26, 160 * S, 34 * S), (98, 101, 107))
+
+    def signin_header(self, img):
+        x1, y1 = 400 * S, 93 * S
+        self.steel(img, (0, 0, x1, y1), (70, 72, 77))
+        d = ImageDraw.Draw(img)
+        d.rectangle((0, y1, x1, y1 + 2 * S), fill=self.accent)
+        f = fit_font(d, 'GEARHEAD GARAGE', self.STENCIL, 38, x1 - 30 * S, 50 * S)
+        text_c(d, (0, 0, x1, y1), 'GEARHEAD GARAGE', f, self.accent, (20, 16, 6), off=1.5)
 
     def plate(self, img, d, b, label, pressed):
         x0, y0, x1, y1 = b

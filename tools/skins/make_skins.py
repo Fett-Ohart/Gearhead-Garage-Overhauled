@@ -94,6 +94,23 @@ def recolour(img, st, panels=True):
     return Image.fromarray(res, 'RGBA')
 
 
+def recolour_light(img, st):
+    """The sign-in screen's blue-on-white paper in the style: white -> its paper, blue ink -> its ink."""
+    a = np.array(img).astype(float)
+    rgb = a[..., :3] / 255.0
+    mx, mn = rgb.max(2), rgb.min(2)
+    sat = (mx - mn) / (mx + 1e-6)
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    d = mx - mn + 1e-6
+    hue = np.where(mx == r, ((g - b) / d) % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) * 60
+    lum = 0.299 * r + 0.587 * g + 0.114 * b
+    blue = ((hue > 195) & (hue < 265) & (sat > 0.04)) | (sat < 0.06)
+    t = np.clip((lum - 0.22) / 0.72, 0, 1)[..., None]
+    ink, paper = np.array(st.ink, float), np.array(st.paper, float)
+    out = np.where(blue[..., None], ink * (1 - t) + paper * t, a[..., :3])
+    return Image.fromarray(np.concatenate([out, a[..., 3:4]], 2).astype('uint8'), 'RGBA')
+
+
 def box(r):  # screens.json rect [x0, y0, x1, y1] -> 4x pixels
     return (r[0] * S, r[1] * S, r[2] * S, r[3] * S)
 
@@ -148,6 +165,16 @@ def make_style(st, src, out, screens):
         for rel, im in dns.items():
             save(rel, im)
 
+    # The sign-in screen and credits: light paper in the style, with the style's title plate.
+    sg = recolour_light(load(src, 'gfx/Gfx24/signin.png'), st)
+    st.signin_header(sg)
+    save('gfx/Gfx24/signin.png', sg)
+    for rel in ['gfx/Gfx24/creditsup.png', 'gfx/Gfx24/creditsdn.png']:
+        if os.path.exists(os.path.join(src, rel)):
+            save(rel, recolour_light(load(src, rel), st))
+    sdir = os.path.join(src, 'gfx/Gfx24/overlays/signin')
+    for f in sorted(os.listdir(sdir)) if os.path.isdir(sdir) else []:
+        save('gfx/Gfx24/overlays/signin/' + f, recolour_light(load(src, 'gfx/Gfx24/overlays/signin/' + f), st))
     for rel in ['gfx/Gfx24/' + o for o in OVERLAYS] + extra:
         if os.path.exists(os.path.join(src, rel)):
             save(rel, recolour(load(src, rel), st))
