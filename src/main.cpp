@@ -290,6 +290,34 @@ int main(int argc, char** argv) {
         glide_to = to;
         glide_t = 0;
     };
+    // The bigger lot (L9): second-row spaces on show (bought, Updated lot), after the scene's own slots
+    int lot_row2_shown = 0;
+    // Where lot space k puts a model whose centre is c and which stands on rest (its own space): the scene's slots,
+    // then the second row, turned round to face the first across the lane. false when there is no such space.
+    auto lot_slot_place = [&](size_t k, gh::Vec3 c, float rest, gh::Mat4& out, bool& turned) {
+        auto slots = scene_gpu ? scene.car_slots() : std::vector<const gh::SceneMarker*>{};
+        turned = false;
+        if (k < slots.size()) {
+            const gh::SceneMarker& s = *slots[k];
+            const float ground = scene.ground_height(s.center.x, s.center.z, s.max.y, s.min.y);
+            out = gh::translate({s.center.x - c.x, ground - rest, s.center.z - c.z});
+            return true;
+        }
+        const int j = int(k) - int(slots.size());
+        if (slots.empty() || j >= lot_row2_shown) return false;
+        const gh::Vec3 w = gh::lot_row2_centre(scene, j);
+        const float ground = scene.ground_height(w.x, w.z, slots[0]->max.y, slots[0]->min.y);
+        out = gh::translate({w.x, ground, w.z}) * gh::rotate({0, 1, 0}, 3.14159265f) * gh::translate({-c.x, -rest, -c.z});
+        turned = true;
+        return true;
+    };
+    auto lot_slot_centre = [&](size_t k, gh::Vec3& at) {
+        gh::Mat4 m;
+        bool turned = false;
+        if (!lot_slot_place(k, {0, 0, 0}, 0, m, turned)) return false;
+        at = m.point({0, 0, 0});
+        return true;
+    };
     // Puts the car in the current screen's scene (its parking slot) and points the camera at it.
     auto place_car = [&]() {
         car_place = gh::Mat4{};
@@ -301,7 +329,12 @@ int main(int argc, char** argv) {
         if (slots.empty() && scene_gpu)  // the auction stage has no parking slots: the car stands in its bounding box
             if (const gh::SceneMarker* bb = scene.marker("BoundBox")) slots.push_back(bb);
         gh::Vec3 c = car.center();
-        if (!slots.empty()) {
+        bool turned = false;
+        if (scene_name == "carlot" && place_slot >= int(slots.size()) && lot_slot_place(size_t(place_slot), c, car_rest, car_place, turned)) {
+            if (show_lean > 0)  // as below
+                car_place = car_place * gh::translate({0, car_rest, c.z}) * gh::rotate({1, 0, 0}, show_lean) *
+                            gh::translate({0, -car_rest, -c.z});
+        } else if (!slots.empty()) {
             const gh::SceneMarker& s = *slots[size_t(std::clamp(place_slot, 0, int(slots.size()) - 1))];
             float ground = scene.ground_height(s.center.x, s.center.z, s.max.y, s.min.y);
             car_place = gh::translate({s.center.x - c.x, ground - car_rest, s.center.z - c.z});
@@ -320,6 +353,7 @@ int main(int argc, char** argv) {
             stage_centre = {w.x, w.y, w.z + dz};
         }
         cam.frame(car_place.point(c), car.radius());
+        if (turned) cam.yaw += 3.14159265f;  // the second row faces the other way: look at it from its own side
         // Bikes are narrow: start from the left side, a little toward the front, so both wheels and the engine show.
         // Closer than a car (a bike is narrow, so it would look small), which also keeps the eye inside the bay.
         if (show_bike && slots.empty()) { cam.yaw = 1.5708f - 0.45f; cam.pitch = 0.18f; cam.distance = car.radius() * 2.5f; }
@@ -410,6 +444,7 @@ int main(int argc, char** argv) {
     // Enhanced car lot dressing (Car Lot: Updated), built for the mechanic signed in (their name on the sign)
     gh::Model lotdress_model;
     std::shared_ptr<gh::GpuModel> lotdress_gpu;
+    std::shared_ptr<gh::GpuModel> lotrow2_gpu;  // the bigger lot: second-row lines and numbers (ground)
     std::shared_ptr<gh::GpuModel> salesign_gpu;  // FOR SALE / SOLD board by the car on show in the lot
     std::shared_ptr<gh::GpuModel> windowcards_gpu;  // price cards behind a For Sale car's glass
     std::string windowcards_for;
@@ -945,13 +980,28 @@ int main(int argc, char** argv) {
     };
     // Enhanced hall people: where the two auctioneers stand (world; 0 behind the podium, 1 the ring worker on the
     // stage front) and which way a spot is from them (radians, + to their left; they face the crowd, +z)
+    // The auctioneer stands right behind the podium as the stage view sees it (the podium between them and the
+    // view), the ring worker on the carpet stage right, behind the LOT board; both face the view's home position.
     auto staff_spot = [&](int who) -> gh::Vec3 {
-        if (who == 0) return {stage_centre.x - stage_radius - 80, stage_centre.y, stage_centre.z - stage_radius * 0.15f - 37};
-        return {stage_centre.x - stage_radius - 30, stage_centre.y, stage_centre.z + stage_radius * 0.72f};
+        const gh::Vec3 eye = auction_home_cam.eye();
+        if (who == 0) {
+            const gh::Vec3 pod{stage_centre.x - stage_radius - 80, stage_centre.y, stage_centre.z - stage_radius * 0.15f};
+            gh::Vec3 away{pod.x - eye.x, 0, pod.z - eye.z};
+            away = gh::normalize(away);
+            return pod + away * 34.0f;
+        }
+        return {stage_centre.x + stage_radius + 30, stage_centre.y, stage_centre.z - stage_radius * 0.4f};
     };
-    auto staff_dir = [&](int who, gh::Vec3 at) {
+    auto staff_facing = [&](int who) {  // the way they face, as a turn for gh::person_place
+        const gh::Vec3 p = staff_spot(who), eye = auction_home_cam.eye();
+        return std::atan2(-(eye.x - p.x), -(eye.z - p.z));
+    };
+    auto staff_dir = [&](int who, gh::Vec3 at) {  // + to their left
         const gh::Vec3 p = staff_spot(who);
-        return std::atan2(at.x - p.x, at.z - p.z);
+        const float yaw = staff_facing(who);
+        const float fx = -std::sin(yaw), fz = -std::cos(yaw);  // facing
+        const float vx = at.x - p.x, vz = at.z - p.z;
+        return std::atan2(vx * fz - vz * fx, vx * fx + vz * fz);
     };
     // A seat in the rows below the stage view (gh::kHallChairs), as a spot in the hall the staff can point at
     auto chair_world = [&](int chair) {
@@ -967,6 +1017,15 @@ int main(int argc, char** argv) {
         gh::Vec3 p = e + f * d + r * (nx * half);
         p.y = stage_centre.y;
         return p;
+    };
+    // On a wide screen, how far a hall chair (and the person in it) moves over: the chairs keep their size and go
+    // where the stretched hall floor and 3D view put that spot (the classic painted chairs follow the art's seam)
+    auto chair_dx = [&](const gh::CrowdChair& c) {
+        const float cx = c.x + c.width * 0.5f;
+        if (!draw.layout.wide()) return 0.0f;
+        if (std::getenv("GH_STAGE_STYLE")) return draw.layout.map_x(cx, 400) - cx;
+        const SDL_FRect fl = draw.layout.map_rect({gh::kHallFloorX0, gh::kHallFloorTop, gh::kHallFloorX1 - gh::kHallFloorX0, 470 - gh::kHallFloorTop});
+        return fl.x + (cx - gh::kHallFloorX0) * fl.w / (gh::kHallFloorX1 - gh::kHallFloorX0) - cx;
     };
     auto in_view3d = [&](SDL_FPoint p) {
         const SDL_Rect& v = ui.current().view3d;
@@ -1090,7 +1149,7 @@ int main(int argc, char** argv) {
         for (const auto& ps : props_on_show) {
             if (ps.place != place) continue;
             float face = 0;
-            const gh::Vec3 at = place == "lot" ? gh::lot_prop_spot(ps.spot, face) : gh::stage_prop_spot(ps.spot, centre, radius, face);
+            const gh::Vec3 at = place == "lot" ? gh::lot_prop_spot(ps.spot, face, lot_row2_shown > 0) : gh::stage_prop_spot(ps.spot, centre, radius, face);
             items.emplace_back();
             items.back().model = ps.gpu;
             items.back().transform = gh::translate(at) * gh::rotate({0, 1, 0}, face + ps.turn * 3.14159265f / 180) *
@@ -1934,7 +1993,7 @@ int main(int argc, char** argv) {
     auto give_reward_car = [&](int car_id) -> std::string {
         gh::Mechanic* m = mech();
         const gh::CarInfo* info = gh::find_car(car_infos, car_id);
-        if (!m || !info || m->own_car_count() >= gh::Mechanic::kLotSize) return {};
+        if (!m || !info || m->own_car_count() >= m->lot_size(settings.updated())) return {};
         gh::CarDef def;
         std::string err;
         if (!gh::load_cardef(pack_for(info->folder), info->folder, def, err) || def.parts.empty()) return {};
@@ -2094,7 +2153,7 @@ int main(int argc, char** argv) {
                 reward_note += std::string(reward_note.empty() ? "" : "\n") + "Bonus: $" + money(j->reward_bonus) + ".";
             }
         }
-        if (settings.updated() && random && m->own_car_count() < gh::Mechanic::kLotSize && gh::random_car_due(*m, SDL_randf()))
+        if (settings.updated() && random && m->own_car_count() < m->lot_size(true) && gh::random_car_due(*m, SDL_randf()))
             offer_car = gh::pick_reward_car(car_infos, *m, SDL_randf());
         if (settings.updated()) {  // a deadline extra met: the tip
             const float tip = gh::extras_tip(*j, m->work_time - m->job_start_time);
@@ -2411,11 +2470,12 @@ int main(int argc, char** argv) {
     size_t lot_pos = 0;
     auto lot_full = [&]() {
         gh::Mechanic* m = mech();
-        return m && int(m->lot_cars().size()) >= gh::Mechanic::kLotSize && m->workshop_car();
+        return m && int(m->lot_cars().size()) >= m->lot_size(settings.updated()) && m->workshop_car();
     };
     auto lot_full_msg = [&]() {
         show(gh::Dialog::message(gh::Dialog::Style::game, "* Car Lot Full *",
-                                 "Your Car Lot is full. Auction some of your cars to make room."));
+                                 settings.lot_updated() && mech() && gh::lot_space_price(mech()->lot_spaces) > 0
+                                     ? "Your Car Lot is full. Auction some of your cars or buy more spaces." : "Your Car Lot is full. Auction some of your cars to make room."));
     };
     // The other lot cars, each in its own slot like the original's lot (0x42acc9 walks the camera along them).
     struct LotCar {
@@ -2435,7 +2495,7 @@ int main(int argc, char** argv) {
     auto lot_build_extra = [&](const std::vector<gh::OwnedCar*>& lot) {
         lot_extra.clear();
         auto slots = scene_gpu ? scene.car_slots() : std::vector<const gh::SceneMarker*>{};
-        for (size_t k = 0; k < lot.size() && k < slots.size(); ++k) {
+        for (size_t k = 0; k < lot.size() && k < slots.size() + size_t(lot_row2_shown); ++k) {
             if (k == lot_pos) continue;
             const gh::OwnedCar& c = *lot[k];
             const gh::CarInfo* info = gh::find_car(car_infos, c.car_id);
@@ -2461,11 +2521,10 @@ int main(int argc, char** argv) {
                 a.set_fitted(parts);
                 lc.hidden = a.hidden_nodes();
             }
-            const gh::SceneMarker& sm = *slots[k];
-            float ground = scene.ground_height(sm.center.x, sm.center.z, sm.max.y, sm.min.y);
             gh::Vec3 mc = lm->model.center();
             lc.rest = lm->def_ok && settings.updated() ? gh::rest_height(lm->model, lc.hidden, aftermarket_meshes(lm->def)) : lm->model.min.y;
-            lc.place = gh::translate({sm.center.x - mc.x, ground - lc.rest, sm.center.z - mc.z});
+            bool turned = false;
+            if (!lot_slot_place(k, mc, lc.rest, lc.place, turned)) continue;
             if (const float lean = lm->def_ok && !lm->def.upright ? gh::kind_profile(lm->def).lean : 0.0f; lean > 0)  // parked bikes lean on the kickstand, as in place_car
                 lc.place = lc.place * gh::translate({0, lc.rest, mc.z}) * gh::rotate({1, 0, 0}, lean) *
                            gh::translate({0, -lc.rest, -mc.z});
@@ -2493,6 +2552,7 @@ int main(int argc, char** argv) {
         gh::Mechanic* m = mech();
         auto lot = m ? m->lot_cars() : std::vector<gh::OwnedCar*>{};
         lot_extra.clear();
+        lot_row2_shown = m && settings.lot_updated() ? std::clamp(m->lot_spaces, 0, gh::kLotRow2Spaces) : 0;
         if (lot.empty()) { place_slot = 0; show_owned(nullptr, false); return; }
         lot_pos = std::min(lot_pos, lot.size() - 1);
         place_slot = int(lot_pos);
@@ -2511,7 +2571,7 @@ int main(int argc, char** argv) {
             show(gh::Dialog::message(gh::Dialog::Style::game, "Car Lot", "That's your customer's car. Finish the job first."));
             return;
         }
-        if (int(m->lot_cars().size()) >= gh::Mechanic::kLotSize) { lot_full_msg(); return; }
+        if (int(m->lot_cars().size()) >= m->lot_size(settings.updated())) { lot_full_msg(); return; }
         save_mech();
         c->in_workshop = false;
         save_mech_raw();
@@ -4022,6 +4082,17 @@ int main(int argc, char** argv) {
         yard_answer(purpose, button);
         lot_answer(purpose, button);
         buyer_answer(purpose, button);
+        if (purpose == "lotspaces" && button == "yes" && mech()) {  // the bigger lot (L9)
+            gh::Mechanic* m = mech();
+            const int price = gh::lot_space_price(m->lot_spaces);
+            if (price > 0 && m->cash >= float(price)) {
+                m->cash -= float(price);
+                m->lot_spaces = std::min(gh::kLotRow2Spaces, m->lot_spaces + gh::kLotSpaceBlock);
+                save_mech();
+                sounds.play("sound/Sound16/misc/cashreg.wav");
+                if (ui.current_name() == "carlot") { lot_show(); if (car_gpu) place_car(); }
+            }
+        }
         if (purpose == "auctioncar" && button == "yes") act("auction_car_go");
         if (purpose == "jobexit" && button == "yes") act("jobexit_go");
         if ((purpose == "editorleave" || purpose.rfind("editoropen:", 0) == 0 ||
@@ -4372,6 +4443,19 @@ int main(int argc, char** argv) {
         if (dlg.open()) { dialog_answer(dlg.mouse_up(p.x, p.y)); return; }
         if (lot_list_open && ui.current_name() == "carlot") {
             const int k = gh::lot_list_at(int(lot_rows.size()), lot_list_scroll, p.x, p.y);
+            if (k == -3) {  // the bigger lot: four more spaces in the second row
+                gh::Mechanic* m = mech();
+                const int price = m && settings.lot_updated() ? gh::lot_space_price(m->lot_spaces) : 0;
+                if (price <= 0) return;
+                lot_list_open = false;
+                ui.mouse_up(-1, -1);
+                sounds.play(ui.click_sound());
+                if (m->cash < float(price))
+                    show(gh::Dialog::message(gh::Dialog::Style::game, "Car Lot", "Four more spaces cost $" + money(float(price)) + ". You don't have enough cash."));
+                else
+                    show(gh::Dialog::confirm(gh::Dialog::Style::game, "Car Lot", "Buy four more parking spaces for $" + money(float(price)) + "?", "lotspaces"));
+                return;
+            }
             if (k == -1) return;
             lot_list_open = false;
             ui.mouse_up(-1, -1);
@@ -4763,9 +4847,12 @@ int main(int argc, char** argv) {
             const SDL_Rect v = ui.current().view3d;
             int best = -1;
             float bd = 60 * 60;
-            for (size_t k = 0; k < lot.size() && k < slots.size(); ++k) {
+            for (size_t k = 0; k < lot.size() && k < slots.size() + size_t(lot_row2_shown); ++k) {
                 float nx = 0, ny = 0;
-                if (!gh::project_point(gh::Mat4{}, cam, view_aspect(v), slots[k]->center, nx, ny)) continue;
+                gh::Vec3 at;
+                if (!lot_slot_centre(k, at)) continue;
+                at.y = slots.empty() ? at.y : slots[0]->center.y;
+                if (!gh::project_point(gh::Mat4{}, cam, view_aspect(v), at, nx, ny)) continue;
                 const float sx = float(v.x) + (nx + 1) * 0.5f * float(v.w), sy = float(v.y) + (1 - ny) * 0.5f * float(v.h);
                 const float d = (sx - p.x) * (sx - p.x) + (sy - p.y) * (sy - p.y);
                 if (d < bd) { bd = d; best = int(k); }
@@ -5470,6 +5557,7 @@ int main(int argc, char** argv) {
                                 lo = {std::min(lo.x, sm->center.x), 0, std::min(lo.z, sm->center.z)};
                                 hi = {std::max(hi.x, sm->center.x), 0, std::max(hi.z, sm->center.z)};
                             }
+                            if (lot_row2_shown > 0) lo.x = std::min(lo.x, gh::kLotRow2X + 250);  // the second row too
                             const float len = std::max(hi.z - lo.z, hi.x - lo.x) + 1500;
                             over.target = {(lo.x + hi.x) * 0.5f - 350, -12, (lo.z + hi.z) * 0.5f + 150};
                             over.yaw = 0;
@@ -5981,8 +6069,17 @@ int main(int argc, char** argv) {
                 }
                 if (sky_tinted) r3d.set_sky_override(sky_tinted.get(), sky_w_tinted, sky_h_tinted);
                 if (car_gpu) gh::add_car_shadow(env, car.min, car.max, car_place);
-                if (ui.current_name() == "carlot")
-                    for (const auto& lc : lot_extra) gh::add_car_shadow(env, lc.mn, lc.mx, lc.place);
+                if (ui.current_name() == "carlot") gh::add_lot_roof_shade(env, scene, lot_row2_shown);  // carports keep the snow off
+                if (ui.current_name() == "carlot") {  // nearest first: the renderer takes 16 shadows
+                    std::vector<const LotCar*> near;
+                    for (const auto& lc : lot_extra) near.push_back(&lc);
+                    auto dist = [&](const LotCar* lc) {
+                        const gh::Vec3 p = lc->place.point((lc->mn + lc->mx) * 0.5f);
+                        return (p.x - cam.target.x) * (p.x - cam.target.x) + (p.z - cam.target.z) * (p.z - cam.target.z);
+                    };
+                    std::sort(near.begin(), near.end(), [&](const LotCar* a, const LotCar* b) { return dist(a) < dist(b); });
+                    for (const LotCar* lc : near) gh::add_car_shadow(env, lc->mn, lc->mx, lc->place);
+                }
             } else if (modeler.light_preview > 0 && (ui.current_name() == "modeler" || ui.current_name() == "editor")) {
                 // C12: the lot's light on the model (noon, evening, night), with its shadow; no sky or scenery
                 static constexpr float kHour[4] = {12, 12.5f, 19.0f, 22.5f};
@@ -6004,11 +6101,18 @@ int main(int argc, char** argv) {
             }
             if (outdoor && ui.current_name() == "carlot") {
                 const std::string who = mech() ? mech()->name : std::string();
-                const std::string key = who + "|" + std::to_string(clock_month);
+                const std::string key = who + "|" + std::to_string(clock_month) + "|" + std::to_string(lot_row2_shown);
                 if (!lotdress_gpu || lotdress_for != key) {
-                    lotdress_model = gh::make_lot_dressing(scene, who, clock_month);
+                    lotdress_model = gh::make_lot_dressing(scene, who, clock_month, lot_row2_shown);
                     lotdress_gpu = r3d.upload(lotdress_model);
                     lotdress_for = key;
+                    gh::Model paint = gh::make_lot_row2_paint(scene, lot_row2_shown);
+                    lotrow2_gpu = paint.vertices.empty() ? nullptr : r3d.upload(paint);
+                }
+                if (lotrow2_gpu) {  // the second row's lines and numbers, painted on the tarmac
+                    items.emplace_back();
+                    items.back().model = lotrow2_gpu;
+                    items.back().ground = true;
                 }
                 env.snow = gh::season_snow(clock_month);
                 env.wet = weather_today && env.snow <= 0 ? 1.0f : 0.0f;
@@ -6049,6 +6153,10 @@ int main(int argc, char** argv) {
                         }
                     }
                 }
+            }
+            {
+                static bool first_cam = true;  // started straight on the auction screen (--screen): its own view
+                if (first_cam && ui.current_name() == "auction" && car_gpu) { first_cam = false; place_car(); auction_cam(); items[0].transform = car_place; }
             }
             if (ui.current_name() == "auction" && stage_placed_updated != (settings.auction_updated() && scene_gpu != nullptr)) {
                 place_car();  // the Auction setting changed: move the car on or off the turntable
@@ -6144,7 +6252,7 @@ int main(int argc, char** argv) {
                         std::map<std::string, gh::Mat4> one;
                         gh::person_pose_nodes(staff_look[who], prefix, who == 0 ? staff.podium_pose() : staff.ring_pose(), one);
                         const gh::Vec3 at = staff_spot(who);
-                        const gh::Mat4 place = gh::person_place(at, 3.14159265f);  // facing the crowd
+                        const gh::Mat4 place = gh::person_place(at, staff_facing(who));  // facing the crowd
                         for (auto& [node, mx] : one) staff_xf[node] = place * mx;
                         env.shadows.push_back({at.x, at.z, 16, 12, stage_centre.y, 0, 0.35f, 10});
                     }
@@ -6231,7 +6339,9 @@ int main(int argc, char** argv) {
                                 SDL_FRect src{float(k * cw), 0, float(cw), float(ch)};
                                 SDL_FRect dst{c.x + c.width * 0.5f - gh::kCrowdCell * 0.5f * g, c.top - (gh::kHallChairTop - gh::kChairBackTop) * g,
                                               gh::kCrowdCell * g, gh::kHallChairTop * g};
+                                draw.layout.push(chair_dx(c));  // one piece, never stretched across the wide-screen room
                                 tex_at(ren, draw, ct, &src, dst);
+                                draw.layout.pop();
                             }
                         }
                     }
@@ -6295,7 +6405,9 @@ int main(int argc, char** argv) {
                                 SDL_FRect src{float(k * cw), 0, float(cw), vis * ppu};
                                 SDL_FRect dst{c.x + c.width * 0.5f - gh::kCrowdCell * 0.5f * g, c.top - vis * g,
                                               gh::kCrowdCell * g, vis * g};
+                                draw.layout.push(chair_dx(c));  // sits in its chair on wide screens too
                                 tex_at(ren, draw, ct, &src, dst);
+                                draw.layout.pop();
                             }
                             SDL_SetRenderClipRect(ren, nullptr);
                         }
@@ -7008,6 +7120,20 @@ int main(int argc, char** argv) {
                 font_std.draw(draw, "$" + std::to_string(r.worth), cx[2], ty);
                 font_std.draw(draw, font_std.fit(gh::lot_list_status(r.status), int(c.x + c.w - cx[3]) - 8), cx[3], ty);
             }
+            if (gh::Mechanic* m = mech()) {  // the spaces in use, and Buy 4 More Spaces while the second row has room
+                const int size = m->lot_size(settings.updated());
+                const std::string used = std::to_string(n) + " of " + std::to_string(size) + " spaces";
+                const SDL_FRect br = gh::lot_list_buy_rect(n);
+                font_std.draw(draw, used, cx[0] - 4, br.y + std::floor((br.h - lh) / 2));
+                if (const int price = gh::lot_space_price(m->lot_spaces); price > 0) {
+                    const bool hot = hover == -3;
+                    SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
+                    rect_at(ren, draw, br);
+                    if (hot) { SDL_SetRenderDrawColor(ren, 214, 165, 33, 90); SDL_FRect bi{br.x + 1, br.y + 1, br.w - 2, br.h - 2}; fill_at(ren, draw, bi); }
+                    const std::string t = font_std.fit("4 More Spaces $" + std::to_string(price), int(br.w) - 6);
+                    font_std.draw(draw, t, br.x + (br.w - float(font_std.width(t))) / 2, br.y + std::floor((br.h - lh) / 2));
+                }
+            }
             if (gh::lot_list_max_scroll(n) > 0) {  // a thin bar on the right when the list is longer than the card
                 const SDL_FRect r0 = gh::lot_list_row(n, 0);
                 const float th = r0.h * float(gh::kLotListRows);
@@ -7108,6 +7234,7 @@ int main(int argc, char** argv) {
     bay_gpu.reset();
     stand_gpu.reset();
     lotdress_gpu.reset();
+    lotrow2_gpu.reset();
     stage_gpu.reset();
     salesign_gpu.reset();
     windowcards_gpu.reset();

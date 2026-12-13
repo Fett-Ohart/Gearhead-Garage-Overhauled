@@ -26,7 +26,9 @@ WidePlan carlot() {
 }
 WidePlan auction() {
     WidePlan p;
-    p.bands = {top(), line(322, 320, 332), {82, 285, {{300, 214, 100, 300}}}, {285, 480, {{262, 214, 228, 262}}}};
+    // the rail and chairs under the view: room put in either side of the rail's middle lamp (between the painted
+    // chair groups), so the lamp stays under the middle of the wider view
+    p.bands = {top(), line(322, 320, 332), {82, 285, {{300, 214, 100, 300}}}, {285, 480, {{205, 107, 185, 205}, {340, 107, 300, 320}}}};
     p.grow = {{12, 95, 500, 190}};
     return p;
 }
