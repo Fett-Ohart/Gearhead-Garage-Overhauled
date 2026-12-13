@@ -956,7 +956,7 @@ def spare_carrier(m, S):
     """Spare tyre carrier: a swing-out arm on the tail carrying a spare on a steel wheel."""
     L, H, W = S
     x = L / 2
-    r = 24.0   # the size of a wheel (scale "wheel": made for a 49-unit wheel, fitted to the vehicle's own)
+    r = 24.0   # the size of a wheel (scale "spare": made for a 49-unit wheel, fitted to the vehicle's own, centred)
     c = (x + 6.5, 0.0, W * 0.12)
     P = [(rbox((x - 6, -H / 2 + 1, -W * 0.3), (x + 1.8, -H / 2 + 5, W * 0.38), 0.8), m.black, None),
          _bar_tube([(x + 1.8, -H / 2 + 3, -W * 0.3), (x + 3.5, -H / 2 + 3, -W * 0.28), (x + 3.5, 0.0, -W * 0.05),
@@ -1647,7 +1647,7 @@ CATALOG = [
     A(1237, 'snorkel', 'Snorkel', 'snorkel', snorkel, (25, 330), TRUCKS, scale='fit'),
     A(1238, 'fender_flares', 'Fender Flare Kit', 'arches', fender_flares, (25, 300), TRUCKS, scale='axles', slot='arches'),
     A(1239, 'spare_carrier', 'Spare Tyre Carrier', 'tail', spare_carrier, (30, 380), ['offroad', 'suv', 'camper'],
-      scale='wheel', tab='running_gear', slot='tail_carrier', slot_with=['Spare Tire', 'Spare Wheel']),
+      scale='spare', tab='running_gear', slot='tail_carrier', slot_with=['Spare Tire', 'Spare Wheel']),
     A(1240, 'jerry_cans', 'Jerry Can Mounts', 'tail', jerry_cans, (12, 140), ['offroad', 'suv', 'camper'], scale='pairs'),
     # truck bed and towing (X5)
     A(1241, 'tonneau', 'Tonneau Cover', 'bed_box', tonneau, (30, 420), ['pickup'], scale='fit', slot='bed_top'),

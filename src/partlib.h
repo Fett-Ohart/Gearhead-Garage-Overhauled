@@ -58,7 +58,9 @@ struct LibPart {
     float conform_band = 0;              // conform: how far up (part units) the shift fades out; 0 = the whole part
     // scale "axles": the front half sits on the front axle, the back half on the rear, each side on its side, all
     // scaled by the wheel size (spot height); "pairs": the left half on the left end of the spot, the right on the
-    // right, scaled by the spot's length and height. Pieces must not cross the middle. "" = uniform / fit.
+    // right, scaled by the spot's length and height. Pieces must not cross the middle. "wheel": the size of the
+    // vehicle's own wheels (made for a 49-unit wheel) standing on the bottom of the spot; "spare": the same, centred
+    // on the spot (a spare carrier). "" = uniform / fit.
     std::string anchor;
     int id_hint = -1;                    // id to use when free (universal accessories keep 180-189 / 1080-1089)
     bool universal = false;              // an any-car accessory (ids 180-189 / 1080-1089)

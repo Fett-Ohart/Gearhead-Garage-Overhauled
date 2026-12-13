@@ -95,7 +95,7 @@ bool lib_part_from_json(const nlohmann::json& j, LibPart& out, std::string& erro
     p.size = {std::max(p.size.x, 0.1f), std::max(p.size.y, 0.1f), std::max(p.size.z, 0.1f)};
     const std::string scale = j.value("scale", std::string("uniform"));
     p.uniform = scale != "fit" && scale != "axles" && scale != "pairs";
-    if (scale == "axles" || scale == "pairs" || scale == "wheel") p.anchor = scale;
+    if (scale == "axles" || scale == "pairs" || scale == "wheel" || scale == "spare") p.anchor = scale;
     for (auto& c : str_list(j, "classes")) p.classes.push_back(lower(c));
     if (j.contains("slot") && j["slot"].is_string()) p.slot = j["slot"].get<std::string>();
     p.clashes = str_list(j, "clashes");
@@ -667,7 +667,13 @@ bool add_body_spots(const AssetPack& pack, const Model& model, const CarDef& def
             const float top = std::max(y1, std::min(t1, y0 + (w.ok ? w.r * 2.6f : 60.0f)));
             const float fw = width_at(nose_x + 12.0f, y0, y0 + (top - y0) * 0.5f);
             add(body_spot(b, "front_bar", {nose_x - 6.0f, (y0 + 2.0f + top) * 0.5f, zc}, {12.0f, top - y0 - 2.0f, fw * 0.88f}));
-            add(body_spot(b, "chin", {nose_x + 9.0f, y0 - 1.0f, zc}, {18.0f, 4.0f, fw * 0.86f}));
+            // the chin goes under the lowest part of the face (a valance set back under a chrome bumper)
+            float cy = y0, cx = nose_x;
+            for (float y = b.lo.y; y < y0; y += 1) {
+                const float f = face_at(true, y);
+                if (!std::isnan(f) && f < nose_x + 40.0f) { cy = y; cx = f; break; }
+            }
+            add(body_spot(b, "chin", {cx + 11.0f, cy - 1.0f, zc}, {18.0f, 4.0f, fw * 0.86f}));
             const float bh = std::max(8.0f, (top - y0) * 0.42f);
             add(body_spot(b, "nose", {nose_x + 5.0f, y0 + bh * 0.5f, zc}, {10.0f, bh, fw * 0.96f}));
         }
@@ -1226,16 +1232,21 @@ FitResult fit_part(const LibPart& lp, const Model& mesh, const CarDef& def_in, c
     if (lp.anchor == "axles") ka = std::clamp(spot->size.y / std::max(lp.size.y, 0.1f), 0.2f, 5.0f);
     else if (lp.anchor == "pairs")
         ka = std::clamp(std::sqrt(spot->size.x / std::max(lp.size.x, 0.1f) * spot->size.y / std::max(lp.size.y, 0.1f)), 0.2f, 5.0f);
-    else if (lp.anchor == "wheel") {  // a spare: the size of the vehicle's own wheels (made for a 49-unit one)
+    else if (lp.anchor == "wheel" || lp.anchor == "spare") {  // the size of the vehicle's own wheels (made for a 49-unit one)
         float d = 0;
         for (const auto& s : mounts.spots)
             if (s.name.rfind("wheel_b", 0) == 0 || (d <= 0 && s.name.rfind("wheel_", 0) == 0)) d = std::max(s.size.y, s.size.z);
         ka = d > 0 ? std::clamp(d / 49.0f, 0.3f, 3.0f) : k.y;
     }
-    if (lp.anchor == "wheel") k = {ka, ka, ka};
+    if (lp.anchor == "wheel") k = {ka, 1.0f, ka};  // y: pinned to the spot bottom in anchored()
+    else if (lp.anchor == "spare") k = {ka, ka, ka};  // centred on the spot
     else if (!lp.anchor.empty()) k = {lp.anchor == "axles" ? 1.0f : ka, ka, 1.0f};
     auto anchored = [&](Vec3 q) {
-        if (lp.anchor.empty() || lp.anchor == "wheel") return q;
+        if (lp.anchor.empty() || lp.anchor == "spare") return q;
+        if (lp.anchor == "wheel") {  // wheel size, standing on the bottom of the spot
+            q.y = -spot->size.y * 0.5f + (q.y + lp.size.y * 0.5f) * ka;
+            return q;
+        }
         auto pin = [&](float v, float half_spot, float half_part) {
             const float sg = v < 0 ? -1.0f : 1.0f;
             return sg * half_spot + (v - sg * half_part) * ka;
