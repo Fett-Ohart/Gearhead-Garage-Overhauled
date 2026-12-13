@@ -63,8 +63,8 @@ def pictures():
 
 
 class Mat:
-    def __init__(self, color, picture="", uv=0.08):
-        self.color, self.picture, self.uv = tuple(color), picture, uv
+    def __init__(self, color, picture="", uv=0.08, finish=0):
+        self.color, self.picture, self.uv, self.finish = tuple(color), picture, uv, finish
 
 
 def metal(key):
@@ -508,7 +508,7 @@ def _mesh_piece(name, part, region, special, sub, center, ext, rot=(0, 0, 0), no
     L = P - np.asarray(center)
     piece = {"name": name, "shape": "Original", "region": region, "pos": [round(float(v), 3) for v in center],
              "rot": list(rot), "size": [round(max(float(v), 0.02), 3) for v in ext], "color": [round(float(c), 4) for c in mat.color],
-             "paint": False, "finish": 0, "special": special, "part": part,
+             "paint": False, "finish": getattr(mat, "finish", 0), "special": special, "part": part,
              "mesh": {"pos": [round(float(v), 3) for v in L.ravel()], "normal": [round(float(v), 4) for v in N.ravel()],
                       "uv": [round(float(v), 4) for v in U.ravel()]},
              "base": [round(max(float(v), 0.02), 3) for v in ext], "pivot": [0, 0, 0], "axis": [0, 0, 1], "texture": -1,
@@ -543,7 +543,7 @@ def put_part(m, part, region, special, subs, rot=(0, 0, 0), uvfns=None, keep_nam
     # group by material so each Mesh piece is one colour/picture
     groups = {}
     for t, mt in subs:
-        groups.setdefault((mt.color, mt.picture, mt.uv), []).append((t, mt))
+        groups.setdefault((mt.color, mt.picture, mt.uv, getattr(mt, "finish", 0)), []).append((t, mt))
     for k, (key, lst) in enumerate(groups.items()):
         T = np.concatenate([np.asarray(t, float).reshape(-1, 3, 3) for t, _ in lst])
         uvfn = (uvfns or {}).get(key[1])
@@ -887,4 +887,98 @@ def detail_running(m, g=None):
         put_part(m, "Muffler", 3, 0, P)
         m.lib_bolts["Muffler"] = bolts
         done.append("Muffler")
+    return done
+
+
+# ---------------------------------------------------------------- interior (batch 3)
+
+def _lean(T, pivot, deg):
+    """Leans triangles back about a z axis through pivot (seat backs)."""
+    return xf(T, krot('z', math.radians(deg)), pivot=pivot)
+
+
+def seat(cushion, back_h, color, racing=False, stripe=None, lean=10.0):
+    """A seat on its cushion box: bolstered cushion, a leaning back with bolsters and a headrest on posts, rails."""
+    lo, hi = np.asarray(cushion[0], float), np.asarray(cushion[1], float)
+    ext = hi - lo
+    x0, x1, y0, y1, z0, z1 = lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]
+    zc = (z0 + z1) / 2
+    W, D = ext[2], ext[0]
+    if max(color) < 0.14:   # near-black vinyl reads as a hole in the bin: lift it to a dark charcoal
+        color = (0.27, 0.27, 0.29)
+    cloth = Mat(color)
+    dark = Mat(tuple(c * 0.72 for c in color))
+    P = [(rbox((x0 + D * 0.02, y0 + ext[1] * 0.25, z0 + W * 0.16), (x1, y1, z1 - W * 0.16), ext[1] * 0.4, steps=2), cloth)]
+    bol = 0.22 if racing else 0.14
+    for s in (-1, 1):   # cushion bolsters
+        za, zb = (z0, z0 + W * bol) if s < 0 else (z1 - W * bol, z1)
+        P.append((rbox((x0, y0 + ext[1] * 0.2, za), (x1, y1 + ext[1] * (0.45 if racing else 0.2), zb), W * 0.06, steps=2), dark))
+    P.append((rbox((x0 + D * 0.05, y0 - ext[1] * 0.2, z0 + W * 0.1), (x1 - D * 0.05, y0 + ext[1] * 0.3, z1 - W * 0.1), 0.4), BLACK))   # pan
+    for zz in (z0 + W * 0.2, z1 - W * 0.2):   # rails
+        P.append((rbox((x0 - D * 0.05, y0 - ext[1] * 0.6, zz - 0.6), (x1 + D * 0.15, y0 - ext[1] * 0.2, zz + 0.6), 0.2), STEEL))
+    # back: built standing at the cushion's rear edge, then leaned back
+    bx0, bx1 = x0 - D * 0.02, x0 + D * 0.24
+    yb0, yb1 = y1 - ext[1] * 0.2, y1 + back_h
+    B = [(rbox((bx0 + D * 0.03, yb0, z0 + W * 0.16), (bx1, yb1 - back_h * (0.05 if racing else 0.18), z1 - W * 0.16), D * 0.08, steps=2), cloth)]
+    for s in (-1, 1):
+        za, zb = (z0, z0 + W * bol) if s < 0 else (z1 - W * bol, z1)
+        B.append((rbox((bx0, yb0, za), (bx1 + D * (0.14 if racing else 0.06), yb1 - back_h * (0.05 if racing else 0.25), zb), W * 0.06, steps=2), dark))
+    if racing:   # harness slots and the stripe
+        for zz in (zc - W * 0.15, zc + W * 0.15):
+            B.append((rbox((bx1 - 0.1, yb1 - back_h * 0.22, zz - W * 0.05), (bx1 + 0.25, yb1 - back_h * 0.12, zz + W * 0.05), 0.15), BLACK))
+        if stripe:
+            B.append((rbox((bx1 - 0.05, yb0 + back_h * 0.1, zc - W * 0.06), (bx1 + 0.2, yb1 - back_h * 0.3, zc + W * 0.06), 0.1), Mat(stripe)))
+    else:   # headrest on two posts
+        hy0 = yb1 - back_h * 0.12
+        for zz in (zc - W * 0.12, zc + W * 0.12):
+            B.append((cyl((bx0 + D * 0.12, hy0 - back_h * 0.08, zz), (0, 1, 0), 0.45, back_h * 0.14, segs=8), STEEL))
+        B.append((rbox((bx0 + D * 0.03, hy0, zc - W * 0.25), (bx1 + D * 0.02, yb1 + back_h * 0.06, zc + W * 0.25), D * 0.07, steps=2), cloth))
+    P += [(_lean(T, (x0, y1, zc), lean), mt) for T, mt in B]
+    bolts = [(x0 - D * 0.02, y0 - ext[1] * 0.2, zz) for zz in (z0 + W * 0.2, z1 - W * 0.2)] + [(x1 + D * 0.12, y0 - ext[1] * 0.2, zz) for zz in (z0 + W * 0.2, z1 - W * 0.2)]
+    return P, bolts
+
+
+def steering_wheel_local(R, airbag=True):
+    """Steering wheel round the local z axis (the piece's rot turns it into place): rim, three spokes, hub/airbag, column stub."""
+    r = max(R * 0.085, 0.8)
+    P = [(torus((0, 0, 0), (0, 0, 1), R - r, r, segs=36, rsegs=10), Mat((0.08, 0.08, 0.09)))]
+    for a in (math.pi / 2 + math.pi, math.pi / 2 + math.pi / 2 + 0.35, math.pi / 2 - math.pi / 2 - 0.35):
+        e = np.array([math.cos(a), math.sin(a), 0]) * (R - r)
+        P.append((tube([(0, 0, -0.2), tuple(e * 0.55 + np.array([0, 0, -0.4])), tuple(e)], r * 0.75, segs=8), Mat((0.12, 0.12, 0.13))))
+    if airbag:
+        P.append((rbox((-R * 0.32, -R * 0.26, -R * 0.12), (R * 0.32, R * 0.26, R * 0.10), R * 0.08, steps=2), Mat((0.10, 0.10, 0.11))))
+        P.append((rbox((-R * 0.08, -R * 0.04, R * 0.08), (R * 0.08, R * 0.04, R * 0.13), 0.1), Mat((0.70, 0.70, 0.72))))
+    else:
+        P.append((cyl((0, 0, -R * 0.1), (0, 0, 1), R * 0.2, R * 0.2, fillet=0.3, segs=16), CHROME))
+    P.append((cyl((0, 0, -R * 0.1), (0, 0, -1), R * 0.12, R * 0.45, segs=12), Mat((0.10, 0.10, 0.11))))
+    return P
+
+
+def detail_interior(m, g=None):
+    if not hasattr(m, "lib_bolts"):
+        m.lib_bolts = {}
+    done = []
+    for part, cushions, racing in (("Seats", ("Left Seat", "Right Seat"), False), ("Bucket Seats", ("Left Bucket Cushion", "Right Bucket Cushion"), True)):
+        cs = [_piece(m, c) for c in cushions]
+        if not all(cs) or any(c.get("shape") == "Original" for c in cs):
+            continue
+        backs = [_piece(m, c.replace("Cushion", "Back") if racing else c + " Back") for c in cushions]
+        stripe = _piece(m, "Left Bucket Stripe")
+        subs, bolts = [], []
+        for c, b in zip(cs, backs):
+            bh = (b["size"][1] if b else 30) * 0.95
+            P, bb = seat(piece_world_box(c), bh, tuple(c["color"]), racing, tuple(stripe["color"]) if (racing and stripe) else None,
+                         lean=(b["rot"][2] if b else 10.0))
+            subs += P
+            bolts += bb
+        put_part(m, part, 2, 0, subs)
+        m.lib_bolts[part] = bolts
+        done.append(part)
+    sw = _piece(m, "Steering Wheel")
+    if sw is not None and sw.get("shape") == "Wheel":
+        R = sw["size"][0] / 2
+        put_part(m, "Steering Wheel", 2, 0, steering_wheel_local(R, airbag=True), rot=tuple(sw["rot"]))
+        c = np.array(sw["pos"], float)
+        m.lib_bolts["Steering Wheel"] = [tuple(c), tuple(c + np.array([0, 0.6, 0]))]
+        done.append("Steering Wheel")
     return done

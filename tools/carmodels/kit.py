@@ -786,6 +786,7 @@ def finish_car(m, g, d, shell=(), parts=None):
         import partlib
         partlib.detail_engine(m, g)  # 12.13 parts remake: the engine bay in the library's detailed parts
         partlib.detail_running(m, g)
+        partlib.detail_interior(m, g)
     add_rules(m, g)
     if g.get("tyres_rims", True):
         tyres_rims(m)
