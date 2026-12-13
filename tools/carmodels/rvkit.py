@@ -25,7 +25,7 @@ RV_EXTRA_PRICES = {
     "High Top": (150, 1300), "Roof Air": (150, 1200), "Mud Flaps": (5, 50), "Spare Tire": (20, 200),
     "Left Rear Wheels": (40, 320), "Right Rear Wheels": (40, 320), "Bike Rack": (20, 200), "Front Cap": (150, 1300),
     "Rear Cap": (100, 900), "Wipers": (5, 50), "Front Shocks": (20, 160), "Rear Shocks": (20, 160),
-    "Engine Cover": (40, 320),
+    "Engine Cover": (40, 320), "Fuel Tank": (40, 380), "Transmission": (180, 1500),
 }
 RV_PRICES = {k: (int(a * 1.2), int(b * 1.2)) for k, (a, b) in ck.CAMPER_PRICES.items()}
 RV_PRICES.update(RV_EXTRA_PRICES)
@@ -35,7 +35,7 @@ BOLTS.update({"Generator": 3, "House Battery": 2, "Leveling Jacks": 2, "Water Ta
               "Front Bumper": 3, "Windshield": 0, "Left Cab Door": 3, "Right Cab Door": 3, "Left Mirror": 2,
               "Right Mirror": 2, "Seats": 3, "Steering Wheel": 1, "Dash": 2, "Pop-top": 3, "High Top": 3,
               "Roof Air": 2, "Mud Flaps": 1, "Spare Tire": 1, "Bike Rack": 2, "Front Cap": 3, "Rear Cap": 2,
-              "Wipers": 1, "Engine Cover": 2})
+              "Wipers": 1, "Engine Cover": 2, "Fuel Tank": 2, "Transmission": 3})
 
 
 def rv_spec(name, **kw):
@@ -96,9 +96,15 @@ def cab(m, b, *, x_door, door_w=46, both_doors=True, ws_y=(0.48, 0.86), mirror_y
         if x_door + door_w / 2 > fx1:
             x_door = fx1 - door_w / 2
         y1 = min(y1, b.top(x_door + door_w / 2) - 6, b.top(x_door - door_w / 2) - 6)
-        z, lean = b.skin(x_door, (y0 + y1) / 2)
-        m.add(f"{side} Cab Door Panel", "Box", (x_door, (y0 + y1) / 2, sz * (z + 0.3)), (door_w, y1 - y0, 1.6), s.top,
+        # two-tone bodies: the door is painted below the belt and takes the upper shell colour above it
+        yb_ = b.belt if (not s.top_paint and y0 + 6 < b.belt < y1 - 6) else y1
+        z, lean = b.skin(x_door, (y0 + yb_) / 2)
+        m.add(f"{side} Cab Door Panel", "Box", (x_door, (y0 + yb_) / 2, sz * (z + 0.3)), (door_w, yb_ - y0, 1.6), s.paint,
               paint=True, region=BODY, part=f"{side} Cab Door", edge=0.8, steps=2, smooth=True)
+        if yb_ < y1:
+            zu, lu = b.skin(x_door, (yb_ + y1) / 2)
+            m.add(f"{side} Cab Door Upper", "Box", (x_door, (yb_ + y1) / 2, sz * (zu + 0.3)), (door_w, y1 - yb_, 1.6),
+                  s.top, region=BODY, part=f"{side} Cab Door", edge=0.8, steps=2, smooth=True, rot=(-sz * lu, 0, 0))
         ya, yc = b.yb + ws_y[0] * hgt, y1 - 3
         z2, l2 = b.skin(x_door, (ya + yc) / 2)
         m.add(f"{side} Cab Window", "Box", (x_door + 2, (ya + yc) / 2, sz * (z2 + 1.2)), (door_w - 10, yc - ya, 1),
@@ -186,6 +192,70 @@ def running_gear(m, b, *, axf, axr, R, tw, duals=False, ys=None, wz=None, tandem
                region=GEAR, part="Frame")
     return wz
 
+
+def _bx(p):
+    (x, y, z), (a, b, c) = p["pos"], p["size"]
+    return (x - a / 2, y - b / 2, z - c / 2), (x + a / 2, y + b / 2, z + c / 2)
+
+
+def _clear(m, lo, hi, skip=("Lower Shell",)):
+    for p in m.pieces:
+        if p["name"] in skip:
+            continue
+        a, b = _bx(p)
+        if all(lo[i] < b[i] - 0.5 and a[i] + 0.5 < hi[i] for i in range(3)):
+            return False
+    return True
+
+
+def trans_and_tank(m, xe, yfl, sc, axr, R, hw):
+    """Stock Transmission behind the engine and a Fuel Tank hung under the left frame rail where it is clear."""
+    ok = ("Lower Shell", "Engine Cover Hump", "Driveshaft", "Engine Block")
+    best = None
+    for h in (16 * sc, 14 * sc, 12 * sc, 10 * sc):
+        for dx in (48, 44, 40, 36, 52, 56, 32, 28, 60, 66, 72):
+            xc = xe - dx * sc
+            yb_ = yfl + 1
+            while yb_ > G + 8 and not _clear(m, (xc - 17 * sc, yb_, -10 * sc), (xc + 17 * sc, yb_ + h, 10 * sc), ok):
+                yb_ -= 1
+            if _clear(m, (xc - 17 * sc, yb_, -10 * sc), (xc + 17 * sc, yb_ + h, 10 * sc), ok):
+                best = (xc, yb_, h)
+                break
+        if best:
+            break
+    if best is None:
+        # short-nosed vans: slide the fresh water tank back out of the transmission's way
+        xc, h = xe - 48 * sc, 12 * sc
+        for p in m.pieces:
+            if p["name"] == "Fresh Water Tank":
+                lo_, hi_ = _bx(p)
+                p["pos"][0] -= hi_[0] - (xc - 17 * sc) + 3
+        yb_ = yfl + 1
+        while yb_ > G + 8 and not _clear(m, (xc - 17 * sc, yb_, -10 * sc), (xc + 17 * sc, yb_ + h, 10 * sc), ok):
+            yb_ -= 1
+        best = (xc, yb_, h)
+    xc, yb_, h = best
+    m.add("Transmission Case", "Box", (xc, yb_ + h / 2 + 1.5, 0), (34 * sc, h - 3, 20 * sc), (0.55, 0.55, 0.57),
+          region=ENGINE, part="Transmission", edge=2, smooth=True)
+    m.add("Transmission Pan", "Box", (xc, yb_ + 1.5, 0), (28 * sc, 3, 16 * sc), DARK, region=ENGINE,
+          part="Transmission")
+    y0, y1 = G + R - 14, G + R - 3
+    z0, z1 = 6, min(36, hw - 6)
+    best = None
+    for dx in range(0, 400, 6):
+        for xt in (axr - R - 26 - dx, axr + R + 26 + dx):
+            if _clear(m, (xt - 20, y0, z0), (xt + 20, y1, z1)):
+                best = xt
+                break
+        if best is not None:
+            break
+    xt = best if best is not None else axr - R - 26
+    zc, zw, yc = (z0 + z1) / 2, z1 - z0, (y0 + y1) / 2
+    m.add("Fuel Tank Body", "Box", (xt, yc, zc), (40, y1 - y0, zw), (0.22, 0.22, 0.23), region=GEAR, part="Fuel Tank",
+          edge=2, smooth=True)
+    for nm_, dx in (("Front", 12), ("Rear", -12)):
+        m.add(f"Fuel Tank Strap {nm_}", "Box", (xt + dx, yc, zc), (2, y1 - y0 + 1, zw + 1), BLACK, region=GEAR,
+              part="Fuel Tank")
 
 def systems(m, b, *, axf, axr, R, generator=True):
     s = b.s
@@ -294,6 +364,7 @@ def build_rv(s, *, engine, axf, axr, R=22, tw=13, duals=False, tandem=0.0, rwd=T
                  rwd=rwd, scale=sc, x_tail=(b.xr + 30) if muffler_axle is None else muffler_axle + 10)
     systems(m, b, axf=axf, axr=axr, R=R, generator=generator)
     ins = ck.interior(m, b, pal, nm)
+    trans_and_tank(m, xe, G + R - 10, sc, axr, R, b.hw)
     if cockpit_x:
         cockpit(m, b, x_seat=cockpit_x[0], x_dash=cockpit_x[1], pal=pal)
     if after:

@@ -949,6 +949,14 @@ class Inside:
             for k, (dx_, dz_) in enumerate(((-4, -4), (4, -4), (-4, 4))):
                 self.m.add(self.nm("Burner"), "Round", (cx1 - 12 + dx_, yf + 39.6, zm + dz_), (5, 1, 5), DARK,
                            region=BODY, part="Stove")
+        if not cl and cx1 - x0 >= 30:
+            # short galley: a small cold box behind a door in the counter front
+            prt = "Icebox" if cold == "icebox" else "Fridge"
+            zf = zin[0] - 0.8 if side == "L" else zin[1] + 0.8
+            self.m.add(self.nm(prt + " Door"), "Box", (x1 - 12, yf + 18, zf), (18, 26, 1.6),
+                       CREAM if prt == "Icebox" else WHITE, region=BODY, part=prt, edge=1)
+            self.m.add(self.nm(prt + " Handle"), "Box", (x1 - 12, yf + 27, zf - 1.2 if side == "L" else zf + 1.2),
+                       (10, 2, 1.2), CHROME, region=BODY, part=prt)
         if cl:
             if cold == "icebox":
                 self.add("Icebox", "Box", x1 - cl + 1, x1, yf, yf + 52, zin[0], zin[1], CREAM, "Icebox", edge=1.5,

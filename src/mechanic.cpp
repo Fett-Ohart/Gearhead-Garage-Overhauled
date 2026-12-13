@@ -142,6 +142,7 @@ json Mechanic::to_json() const {
     j["chapter2_opened"] = chapter2_opened;
     j["chapter3_opened"] = chapter3_opened;
     j["chapter4_opened"] = chapter4_opened;
+    j["chapter5_opened"] = chapter5_opened;
     j["jobs_since_car"] = jobs_since_car;
     j["jobs_since_buyer"] = jobs_since_buyer;
     if (lot_spaces > 0) j["lot_spaces"] = lot_spaces;
@@ -231,6 +232,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         m.chapter2_opened = j.value("chapter2_opened", false);
         m.chapter3_opened = j.value("chapter3_opened", false);
         m.chapter4_opened = j.value("chapter4_opened", false);
+        m.chapter5_opened = j.value("chapter5_opened", false);
         m.jobs_since_car = std::max(0, j.value("jobs_since_car", 0));
         if (j.contains("lot_spaces") && j["lot_spaces"].is_number_integer())
             m.lot_spaces = std::clamp(j["lot_spaces"].get<int>() / 4 * 4, 0, 12);

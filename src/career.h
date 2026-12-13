@@ -38,6 +38,11 @@ bool chapter3_job(int id);
 // dune buggies; four acts of three. Its special customers are 250-254.
 inline constexpr int kChapter4First = 230, kChapter4Last = 241;
 bool chapter4_job(int id);
+// Chapter 5 "Big Rigs" (story/chapter5.json, Enhanced): semis, campers and RVs; opens once Chapter 3 is done. Four acts
+// of three, plus five special customers (280-284) who only come once it has opened. Opening it opens the semis.
+inline constexpr int kChapter5First = 260, kChapter5Last = 271, kChapter5SpecialFirst = 280, kChapter5SpecialLast = 284;
+bool chapter5_job(int id);
+bool chapter5_special(int id);
 
 // Where a story job sits in the story: its own number, or for a job placed with "after" the number it follows (so it
 // belongs to that job's act and comes right after it).
@@ -86,6 +91,8 @@ extern const char* const kChapter3Title;
 extern const char* const kChapter3Note;
 extern const char* const kChapter4Title;
 extern const char* const kChapter4Note;
+extern const char* const kChapter5Title;
+extern const char* const kChapter5Note;
 
 // The paint chart's 27 colours by name, as customers ask for them ("Forest Green"); "" out of range.
 const char* paint_name(int index);

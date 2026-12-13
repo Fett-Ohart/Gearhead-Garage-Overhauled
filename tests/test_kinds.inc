@@ -7,6 +7,8 @@
 #include "jobgen.h"
 #include "bikestand.h"
 #include "career.h"
+#include "achievements.h"
+#include "mechanic.h"
 
 namespace {
 gh::KindProfile atv_profile() {
@@ -388,4 +390,94 @@ TEST(rig_sounds_and_catalog_upgrades_installed) {
         CHECK(up && up->custom && up->has_perf);
         if (up && !d.interior.empty()) CHECK(d.is_interior(up->mesh) == w.inside);
     }
+}
+
+TEST(rig_and_camper_customer_words) {
+    gh::JobRandom lo = [] { return 0.1f; }, hi = [] { return 0.9f; };
+    CHECK(gh::kind_words("My car is a mess. Cars, carpet and scar stay.", "rig", lo) == "My truck is a mess. Cars, carpet and scar stay.");
+    CHECK(gh::kind_words("Car trouble.", "camper", hi) == "Trailer trouble.");
+    CHECK(gh::kind_words("the car", "rv", lo) == "the RV" && gh::kind_words("the car", "car", lo) == "the car");
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::CommentBook book;
+    CHECK(gh::load_comments(p, book));
+    for (const char* g : {"rig", "camper"}) {
+        CHECK(book.kind_symptom.count(g) && book.kind_symptom[g].count("Engine") && book.kind_symptom[g].count("RGear"));
+        CHECK(book.kind_cause.count(g) && !book.kind_cause[g].empty());
+    }
+}
+
+TEST(standard_parts_check) {
+    nlohmann::json j = {{"id", "testkind"}, {"standard", {{"min_upgrades", 2},
+        {"stock", {{"Radiator", "radiator"}, {"Battery", "battery", "battery"}, {"Brakes", "brake|rotor"}}},
+        {"upgrades", {{"Exhaust upgrade", "header|side pipe", "headers"}}}}}};
+    gh::KindProfile k;
+    std::string why;
+    CHECK(gh::kind_profile_from_json(j, k, why));
+    CHECK(k.standard.min_upgrades == 2 && k.standard.stock.size() == 3 && k.standard.upgrades.size() == 1);
+    CHECK(k.standard.stock[1].lib == "battery");
+    gh::KindProfile back;
+    CHECK(gh::kind_profile_from_json(gh::kind_profile_to_json(k), back, why) && back.standard.stock.size() == 3);
+    // a stock row needs a stock part; an upgrade row an aftermarket one; distinct upgrades lose their side words
+    std::vector<std::pair<std::string, bool>> parts = {{"Performance Radiator", true}, {"Front Left Brake", false},
+                                                        {"Left Side Pipe", true}, {"Right Side Pipe", true}};
+    gh::StandardResult r = gh::check_standard(k.standard, parts);
+    CHECK(r.missing_stock.size() == 2);  // radiator (only an aftermarket one) and battery
+    CHECK(r.missing_upgrades.empty());
+    CHECK(r.upgrades == 2 && r.min_upgrades == 2);  // performance radiator + side pipe
+    CHECK(!r.ok() && gh::standard_summary(r).find("Radiator, Battery") != std::string::npos);
+    r = gh::check_standard(k.standard, parts, {{"Radiator", "air-cooled"}, {"Battery", "kick start"}});
+    CHECK(r.ok() && gh::standard_summary(r).empty());
+    CHECK(gh::check_standard(k.standard, {{"x", false}}, {}).missing_stock.size() == 3);
+    gh::StandardKit bad;
+    bad.stock.push_back({"Odd", "(unclosed", ""});
+    CHECK(gh::check_standard(bad, {{"An (Unclosed Thing", false}}).missing_stock.empty());  // a bad pattern: plain match
+}
+
+// Chapter 5 "Big Rigs": every job on a semi, camper or RV, it waits for Chapter 3, its specials wait for the opening,
+// and opening it is kept in the save.
+TEST(chapter_five_big_rigs) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir()) || !p.exists("story/chapter5.json") || !p.exists("cars/peterbilt_351/car.json")) return;
+    const auto cars = gh::list_cars(p);
+    std::vector<gh::Job> story;
+    std::string err;
+    CHECK(gh::load_story(p, cars, story, err));
+    int ch5 = 0, specials = 0;
+    for (const auto& j : story) {
+        if (!gh::chapter5_job(j.id) && !gh::chapter5_special(j.id)) continue;
+        ch5 += gh::chapter5_job(j.id);
+        specials += gh::chapter5_special(j.id) && j.special;
+        const gh::CarInfo* ci = gh::find_car(cars, j.car_id);
+        CHECK(ci && gh::shipped_rig_id(ci->id));
+        if (!j.reward_vehicle.empty()) CHECK(j.reward_vehicle == "peterbilt_351");
+    }
+    CHECK(ch5 == gh::kChapter5Last - gh::kChapter5First + 1);
+    CHECK(specials == 5);
+    gh::Mechanic m;
+    m.skill = 4;
+    for (const auto& j : story) if (j.id < gh::kChapter3First && !j.special) m.set_job_done(j.id);
+    const gh::Job* next = gh::story_next(story, m, cars, true, false);
+    CHECK(next && !gh::chapter5_job(next->id));  // Chapter 3 first
+    for (const auto& j : story) if (j.id < gh::kChapter5First && !j.special) m.set_job_done(j.id);
+    next = gh::story_next(story, m, cars, true, false);
+    CHECK(next && next->id == gh::kChapter5First);
+    CHECK(!gh::story_next(story, m, cars, false, false));  // Original: no Chapter 5
+    // its special customers only come once the chapter is open
+    for (const auto& j : story) if (j.special && !gh::chapter5_special(j.id)) m.set_job_done(j.id);
+    CHECK(gh::pick_special(story, m, cars, 0.5f) == nullptr);
+    m.chapter5_opened = true;
+    const gh::Job* sp = gh::pick_special(story, m, cars, 0.5f);
+    CHECK(sp && gh::chapter5_special(sp->id));
+    auto back = gh::Mechanic::from_json(m.to_json());
+    CHECK(back && back->chapter5_opened);
+    // its badges
+    CHECK(!gh::badge_earned(m, "king_of_the_road"));
+    m.set_job_done(gh::kChapter5First);
+    gh::BadgeFacts f;
+    gh::award_badges(m, f, "x");
+    CHECK(gh::badge_earned(m, "breaker_one_nine") && !gh::badge_earned(m, "king_of_the_road"));
+    for (int id = gh::kChapter5First; id <= gh::kChapter5Last; ++id) m.set_job_done(id);
+    gh::award_badges(m, f, "x");
+    CHECK(gh::badge_earned(m, "king_of_the_road") && gh::badge_earned(m, "best_of_show"));
 }

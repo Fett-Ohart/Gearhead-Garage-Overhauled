@@ -1737,3 +1737,52 @@ TEST(modeler_paint_zones_and_stripe_guide) {
     CHECK(!cj.contains("stripe_guide"));
     std::filesystem::remove_all(dir);
 }
+
+TEST(modeler_with_wheel_flag) {
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    CHECK(mc.add_brakes() > 0);
+    int brake = -1;
+    for (int i = 0; i < int(mc.doc.pieces.size()); ++i)
+        if (mc.doc.pieces[size_t(i)].name.find("Brake") != std::string::npos && brake < 0) brake = i;
+    CHECK(brake >= 0 && mc.doc.pieces[size_t(brake)].with_wheel);  // brakes stay with the wheels by themselves
+    mc.select(0);  // the body
+    CHECK(!mc.doc.pieces[0].with_wheel);
+    CHECK(mc.run_tool("with_wheel").empty() && mc.doc.pieces[0].with_wheel);
+    CHECK(mc.undo() && !mc.doc.pieces[0].with_wheel);
+    std::string err;
+    gh::ModelDoc back;
+    CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err));
+    CHECK(back.pieces[size_t(brake)].with_wheel);
+    const auto dir = std::filesystem::temp_directory_path() / "gh_withwheel";
+    std::filesystem::remove_all(dir);
+    CHECK(gh::write_model_car(mc.doc, gh::u8str(dir), "ww", 1008, err));
+    nlohmann::json cj;
+    { std::ifstream f(dir / "cars" / "ww" / "car.json"); cj = nlohmann::json::parse(f); }
+    CHECK(cj.contains("with_wheel") && cj["with_wheel"].is_array() && !cj["with_wheel"].empty());
+    std::filesystem::remove_all(dir);
+}
+
+TEST(modeler_standard_parts_row) {
+    nlohmann::json kinds_json = {{"id", "stdtest"}, {"standard", {{"min_upgrades", 0},
+        {"stock", {{"Body", "body"}, {"Battery", "battery", "battery"}, {"Seat", "seat"}}}, {"upgrades", nlohmann::json::array()}}}};
+    gh::KindProfile k;
+    std::string why;
+    CHECK(gh::kind_profile_from_json(kinds_json, k, why));
+    gh::set_kind_profile_for_tests(k);
+    gh::ModelCreator mc;
+    gh::ModelDoc d = gh::starter_model();
+    d.kind = "stdtest";
+    mc.reset(d);
+    gh::StandardResult r = gh::model_standard(mc.doc);
+    CHECK(r.missing_stock.size() == 2);  // the starter has a Body, no battery, no seat
+    bool row = false, warned = false;
+    for (const auto& t : mc.tool_rows()) row |= t.id == "standard_parts";
+    for (const auto& i : gh::check_model(mc.doc)) warned |= i.text.find("Missing standard part: Seat") != std::string::npos;
+    CHECK(row && warned);
+    CHECK(mc.run_tool("standard_parts").empty());
+    CHECK(std::find(mc.doc.library.begin(), mc.doc.library.end(), "battery") != mc.doc.library.end());
+    CHECK(gh::model_standard(mc.doc).missing_stock.size() == 1);  // only the seat: no library part fills it
+    CHECK(mc.status.find("Seat") != std::string::npos);
+    gh::reset_kind_profiles();
+}

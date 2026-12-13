@@ -2,6 +2,7 @@
 // turn and size them, colour them, and make the result a car of the player's that the car editor then opens.
 // Models are kept as their shapes in <userdata>/models/<name>.json so they can be changed later.
 #pragma once
+#include "standard.h"
 
 #include <SDL3/SDL.h>
 
@@ -110,6 +111,7 @@ struct MPiece {
     std::array<float, 2> bow_x{0, 0};
     int uv = 0;      // how the picture lies on the piece: a PictureUV
     bool roof = false;    // painted roof: the Roof two-tone in Body Paint repaints exactly these pieces (car.json "roof")
+    bool with_wheel = false;  // stays down with the wheels when the body rises or drops (axle, hub, brake): car.json "with_wheel"
     std::string zone;     // paint zone (kPaintZones: roof, upper, lower, stripe, trim, wood, rim, glass; "" none): car.json "paint_zones"
     float fastback = 0;   // 0..1: the top slopes down towards the back (1 = all the way to the bottom at the back end)
 };
@@ -310,6 +312,9 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
 // Model check (B13): what might go wrong in the game, each with the piece to look at (-1: the whole model).
 struct ModelIssue { int piece = -1; std::string text; };
 std::vector<ModelIssue> check_model(const ModelDoc& doc);
+// The standard parts check on a model (standard.h): its parts (part name, aftermarket by its rules) against its
+// type's list; rows a library part in doc.library fills count as there.
+StandardResult model_standard(const ModelDoc& doc);
 // Backups (B14): before a save overwrites <dir>/<stem>.json the old file goes to <dir>/backups/<stem>/<time>.json;
 // the newest `keep` stay.
 bool backup_model_file(const std::string& dir, const std::string& stem, int keep = 5);

@@ -119,7 +119,8 @@ bool special_due(const Mechanic& m, float roll) {
 const Job* pick_special(const std::vector<Job>& jobs, const Mechanic& m, const std::vector<CarInfo>& cars, float roll) {
     std::vector<const Job*> left;
     for (const auto& j : jobs)
-        if (j.special && !m.job_done(j.id) && find_car(cars, j.car_id)) left.push_back(&j);
+        if (j.special && !m.job_done(j.id) && find_car(cars, j.car_id) && (!chapter5_special(j.id) || m.chapter5_opened))
+            left.push_back(&j);
     if (left.empty()) return nullptr;
     return left[std::min(left.size() - 1, size_t(roll * float(left.size())))];
 }
@@ -708,6 +709,8 @@ std::string extras_status(const Job& job, const Auto* car, const Mechanic& m, co
 bool is_december_job(int id) { return id >= kDecemberFirst && id <= kDecemberLast; }
 bool chapter3_job(int id) { return id >= kChapter3First && id <= kChapter3Last; }
 bool chapter4_job(int id) { return id >= kChapter4First && id <= kChapter4Last; }
+bool chapter5_job(int id) { return id >= kChapter5First && id <= kChapter5Last; }
+bool chapter5_special(int id) { return id >= kChapter5SpecialFirst && id <= kChapter5SpecialLast; }
 
 const char* const kChapter2Title = "Business Is Booming";
 const char* const kChapter2Note =
@@ -715,6 +718,9 @@ const char* const kChapter2Note =
 const char* const kChapter3Title = "Two Wheels";
 const char* const kChapter3Note =
     "A rumble outside. Word is out that you fix motorcycles too, and the bikers are lining up at your door.";
+const char* const kChapter5Title = "Big Rigs";
+const char* const kChapter5Note =
+    "Air brakes hiss out on the road. Word is out that your bay takes big rigs now, and the truckers and campers are lining up.";
 
 const char* const kChapter4Title = "Mud Season";
 const char* const kChapter4Note =
@@ -757,6 +763,7 @@ const Job* story_next(const std::vector<Job>& jobs, const Mechanic& m, const std
         const int slot = story_slot(j);
         if (chapter3_job(j.id) && !range_done(m, jobs, kChapter2First, kActs.back().last)) return nullptr;
         if (chapter4_job(j.id) && !range_done(m, jobs, kChapter3First, kChapter3Last)) return nullptr;
+        if (chapter5_job(j.id) && !range_done(m, jobs, kChapter4First, kChapter4Last)) return nullptr;
         if (slot >= kChapter2First) {
             if (!ch1) return nullptr;
             for (size_t a = 0; a < kActs.size(); ++a)
@@ -980,30 +987,21 @@ bool load_story(const AssetPack& pack, const std::vector<CarInfo>& cars, std::ve
     auto doc = pack.load_json("story/chapter2.json");
     if (!doc) { error = "story/chapter2.json won't parse"; return false; }
     if (!parse_story(*doc, pack, cars, out, error, kits)) return false;
-    // Chapter 3 needs the shipped bikes; a pack without them (or without the file) just has no Chapter 3
-    if (!pack.exists("story/chapter3.json")) return true;
-    auto doc3 = pack.load_json("story/chapter3.json");
-    if (!doc3) { error = "story/chapter3.json won't parse"; return false; }
-    std::vector<Job> more = out;
-    std::string err3;
-    if (!parse_story(*doc3, pack, cars, more, err3, kits)) {
-        if (err3.find("unknown car") != std::string::npos) return true;
-        error = "chapter 3: " + err3;
-        return false;
+    // Chapters 3 and 5 need the shipped bikes / rigs; a pack without them (or without the file) just skips the chapter
+    for (const char* ch : {"3", "4", "5"}) {
+        const std::string file = std::string("story/chapter") + ch + ".json";
+        if (!pack.exists(file)) continue;
+        auto doc3 = pack.load_json(file);
+        if (!doc3) { error = file + " won't parse"; return false; }
+        std::vector<Job> more = out;
+        std::string err3;
+        if (!parse_story(*doc3, pack, cars, more, err3, kits)) {
+            if (err3.find("unknown car") != std::string::npos) continue;
+            error = std::string("chapter ") + ch + ": " + err3;
+            return false;
+        }
+        out = std::move(more);
     }
-    out = std::move(more);
-    // Chapter 4 needs the off-road line-up the same way
-    if (!pack.exists("story/chapter4.json")) return true;
-    auto doc4 = pack.load_json("story/chapter4.json");
-    if (!doc4) { error = "story/chapter4.json won't parse"; return false; }
-    std::vector<Job> more4 = out;
-    std::string err4;
-    if (!parse_story(*doc4, pack, cars, more4, err4, kits)) {
-        if (err4.find("unknown car") != std::string::npos) return true;
-        error = "chapter 4: " + err4;
-        return false;
-    }
-    out = std::move(more4);
     return true;
 }
 
@@ -1023,6 +1021,7 @@ const std::vector<std::string>& vehicle_unlock_goals() {
 std::string vehicle_unlock_text(const std::string& unlock) {
     if (unlock.empty()) return "always open";
     if (unlock == "secret") return "only from a story or reward";
+    if (unlock == "rigs") return "once Chapter 5, Big Rigs, opens";
     const std::string t = style_goal_text(unlock);
     return t.empty() ? unlock : t;
 }

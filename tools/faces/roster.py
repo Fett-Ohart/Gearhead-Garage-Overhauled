@@ -48,6 +48,28 @@ TITLE = {"drcranky": "Dr.", "professor": "Dr.", "dentist": "Dr.", "pastor": "Pas
 BIKE = {"biker", "sport_rider", "courier", "scooter", "raul", "fonz"}
 OFFROAD = {"rancher", "farmer", "fisher", "ranger", "cowboy", "worker", "contractor", "hippie", "surfer"}
 
+RIG = {"trucker", "cowboy", "rancher", "worker", "contractor", "farmer", "mechanic", "jack", "joe", "meat", "mort",
+       "damage", "biker", "sheriff", "fireman", "cigar"}
+CAMPER = {"granny", "granny2", "hippie", "fisher", "surfer", "newlywed", "pastor", "teacher", "professor", "librarian",
+          "bowler", "soccer_mom", "sailor", "frizz", "annie", "julie", "ranger", "colonel", "bach", "musician", "collector",
+          "nurse", "mailman"}
+
+
+def big_vehicles(e):
+    """Semis ("rig") and campers/RVs ("camper"): by role, and for one-offs by a fixed roll from the id, so adding
+    these never moves the other random picks (semis/campers/RVs thread)."""
+    import zlib
+    role = (e.get("roles") or [None])[0]
+    roll = zlib.crc32(e["id"].encode()) % 100
+    v = e["vehicles"]
+    if e.get("age") == "teen" or not v:
+        return
+    if role in RIG or (role is None and e.get("age") in ("adult", "young") and roll < 10):
+        v.append("rig")
+    if role in CAMPER or (role is None and (roll >= 60 if e.get("age") == "senior" else 88 <= roll)):
+        v.append("camper")
+
+
 def vehicles(role, r):
     v = ["car"]
     if role in BIKE: v = ["bike", "car"] if r.random() < 0.5 else ["bike"]
@@ -75,6 +97,7 @@ def preset_person(preset, sex, age):
 def entry(pid, person, name, kind, role, portrait, r):
     e = dict(id=pid, name=name, sex=person["sex"], age=person["age"], kind=kind,
              roles=[role] if role else [], vehicles=vehicles(role, r))
+    big_vehicles(e)
     e.update(look3d.person_look(person))
     e["portrait"] = portrait
     return e

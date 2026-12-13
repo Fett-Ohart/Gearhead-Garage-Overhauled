@@ -459,7 +459,9 @@ TEST(special_customers) {
     CHECK(gh::load_story(p, cars, story, err));
     int specials = 0;
     for (const auto& j : story) specials += j.special;
-    CHECK(specials == (p.exists("story/chapter3.json") ? 10 : 5) + (p.exists("story/chapter4.json") ? 5 : 0));  // 5 car, 5 bike, 5 off-road
+    const bool ch5 = p.exists("story/chapter5.json") && p.exists("cars/peterbilt_351/car.json");
+    const bool ch4 = p.exists("story/chapter4.json") && p.exists("cars/honda_rancher_420/car.json");
+    CHECK(specials == (p.exists("story/chapter3.json") ? 10 : 5) + (ch4 ? 5 : 0) + (ch5 ? 5 : 0));  // 5 car, 5 bike, 5 off-road and 5 rig special customers
     gh::Mechanic m;
     m.skill = 1;
     CHECK(!gh::special_due(m, 0.0f));  // not before Handy
@@ -470,6 +472,7 @@ TEST(special_customers) {
     m.skill = 4;
     CHECK(gh::story_next(story, m, cars, true, false) == nullptr);
     CHECK(gh::story_next(story, m, cars, true, true) == nullptr);
+    m.chapter5_opened = true;  // the rig specials wait for Chapter 5
     // each one only once, then a 10 random job gap
     std::set<int> seen;
     for (int k = 0; k < specials; ++k) {
