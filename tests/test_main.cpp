@@ -32,6 +32,7 @@
 #include "test_kit_overlay.inc"
 #include "test_import.inc"
 #include "test_gamemenu.inc"
+#include "test_manual.inc"
 #include "outdoor.h"
 #include "lotlist.h"
 #include "test_modeler.inc"
