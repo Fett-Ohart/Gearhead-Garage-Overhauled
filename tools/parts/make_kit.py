@@ -168,6 +168,7 @@ def main():
     fit_library(kit, ctx, [p['id'] for p in wheels.all_parts()] if lib_ids is None else lib_ids)
     interior.add(kit, ctx, getattr(mod, 'CABIN', None))   # the INTERIOR tab parts (interior.py)
     tris = kit.write()
+    interior.prune(out)
     good = check(kit, ctx)
     print(f'{car}: {len(kit.parts)} parts, {tris} triangles, written to {out}')
     sys.exit(0 if good else 1)

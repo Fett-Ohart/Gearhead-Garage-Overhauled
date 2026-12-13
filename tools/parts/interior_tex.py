@@ -95,20 +95,29 @@ def head_unit(out):
     return _save(img.filter(ImageFilter.GaussianBlur(0.3)), out, 'int_headunit.png')
 
 
-def carpet(out, name='int_carpet.png', base=(52, 46, 42), s=14):
-    a = np.zeros((64, 64, 3), np.float32) + base
+def carpet(out, name='int_carpet.png', base=(52, 46, 42), s=14, size=64):
+    a = np.zeros((size, size, 3), np.float32) + base
     a = _noise(a, s)
     img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.5))
     return _save(img, out, name)
 
 
-def plush(out):
+def plush(out, name='int_plush.png', size=64):
     """Deep red shag: coarse tufts with dark gaps."""
-    a = np.zeros((64, 64, 3), np.float32) + (150, 24, 30)
+    a = np.zeros((size, size, 3), np.float32) + (150, 24, 30)
     a = _noise(a, 26)
-    a[rng.random((64, 64)) < 0.12] *= 0.45
+    a[rng.random((size, size)) < 0.12] *= 0.45
     img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7))
-    return _save(img, out, 'int_plush.png')
+    return _save(img, out, name)
+
+
+def carpet_wide(out):
+    """Carpet for a whole floor in one picture (Model Creator pieces): finer grain."""
+    return carpet(out, 'int_carpet_wide.png', size=256)
+
+
+def plush_wide(out):
+    return plush(out, 'int_plush_wide.png', size=256)
 
 
 def headliner(out, base=(186, 182, 170)):
@@ -146,16 +155,32 @@ def door_card(out, base=(48, 46, 46)):
     return _save(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), out, 'int_doorcard.png')
 
 
-def tuck_roll(out, name='int_tuckroll.png', base=(150, 20, 24), shine=(225, 70, 70), line=(60, 6, 8)):
-    """Tuck and roll: fat rolls with a bright highlight and deep seams (custom door panels, seat covers)."""
-    a = np.zeros((64, 64, 3), np.float32)
-    for x in range(64):
+def tuck_roll(out, name='int_tuckroll.png', base=(132, 18, 22), shine=(205, 64, 62), line=(52, 6, 8), rolls=4):
+    """Tuck and roll: fat rolls with a bright highlight and deep seams (custom door panels, seat covers). rolls:
+    how many across the picture (pieces that wear one picture over the whole face need more)."""
+    W = 16 * rolls
+    a = np.zeros((64, W, 3), np.float32)
+    for x in range(W):
         t = (x % 16) / 16.0
         c = np.array(base) + (np.array(shine) - np.array(base)) * max(0, 1 - abs(t - 0.45) * 2.6)
         if x % 16 in (0, 15): c = np.array(line)
         a[:, x] = c
     a = _noise(a, 2)
     return _save(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), out, name)
+
+
+def tuck_roll_panel(out):
+    """Tuck and roll for a whole door panel in one picture (Model Creator pieces): 14 rolls, a chrome band on top."""
+    name = tuck_roll(out, 'int_tuckroll_panel.png', rolls=14)
+    img = Image.open(os.path.join(out, name))
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, img.width, 6), fill=(196, 198, 204))
+    d.line((0, 7, img.width, 7), fill=(60, 60, 64))
+    return _save(img, out, name)
+
+
+def tuck_roll_seat(out):
+    return tuck_roll(out, 'int_tuckroll_seat.png', rolls=7)
 
 
 def sheepskin(out):
@@ -211,7 +236,8 @@ def digital(out):
     return _save(img, out, 'int_digital.png')
 
 
-ALL = (gauge, gauge_white, cluster, radio, head_unit, carpet, plush, headliner, suede, door_card, tuck_roll, sheepskin,
+ALL = (gauge, gauge_white, cluster, radio, head_unit, carpet, plush, carpet_wide, plush_wide, headliner, suede, door_card, tuck_roll, tuck_roll_panel,
+       tuck_roll_seat, sheepskin,
        saddle_blanket, dash_vinyl, digital)
 
 

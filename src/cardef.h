@@ -90,7 +90,7 @@ struct CarDef {
     std::vector<int> factory_colors;
     std::string zone_of(const std::string& mesh) const { auto it = paint_zones.find(mesh); return it == paint_zones.end() ? std::string() : it->second; }
     int hp = 0;                     // Enhanced: factory horsepower set in the Car Editor (car.json "hp"); 0 = worked out
-    std::vector<std::string> interior;     // Enhanced: meshes in the living area (car.json "interior"): the Workshop's INTERIOR tab
+    std::vector<std::string> interior;     // Enhanced: meshes inside (living area, cab) (car.json "interior"): the Workshop's INTERIOR tab
     bool is_interior(const std::string& node) const { return std::find(interior.begin(), interior.end(), node) != interior.end(); }
     std::vector<std::string> decal_spots;  // Enhanced (A7): meshes that take decals (car.json "decal_spots"); empty: the type's, else any
     std::vector<WheelPoint> wheels;  // Enhanced: made vehicles' wheels (car.json "wheels"); empty: guess by name

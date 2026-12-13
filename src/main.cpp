@@ -334,7 +334,10 @@ int main(int argc, char** argv) {
         return true;
     };
     // Puts the car in the current screen's scene (its parking slot) and points the camera at it.
+    gh::Camera interior_saved_cam;  // Enhanced: the INTERIOR tab's close-up of a car's or semi's cab (put back on leaving it)
+    bool interior_zoomed = false;
     auto place_car = [&]() {
+        interior_zoomed = false;
         car_place = gh::Mat4{};
         // Updated lot and auction: stand on what shows (and the stock wheels), not on unfitted upgrades
         // (Enhanced, both looks: the Classic rows keep the old scenery, not the floating)
@@ -609,6 +612,10 @@ int main(int argc, char** argv) {
     const gh::GpuModel* bay_car = nullptr;
     float bay_floor_y = 0;
     std::vector<std::string> bay_hide, bay_car_hidden;
+    // Enhanced INTERIOR tab cutaway: the inside's top parts (a headliner, a sleeper's TV...) step aside while the
+    // camera looks down from above them, so the dash and seats show; seen from the side or below they're there.
+    float overhead_cut = 1e30f;   // car-space height of the cut (refresh_hidden)
+    bool overhead_off = false;
     std::map<std::string, std::array<float, 4>> cond_tints;  // Show Condition colours by mesh node
     // Parts not drawn: those not fitted, and on the Engine / Body / Running Gear tabs, the other regions' parts.
     auto refresh_hidden = [&]() {
@@ -623,6 +630,36 @@ int main(int argc, char** argv) {
             for (const auto& f : car_state->fitted())
                 if (const gh::PartDef* d = car_def.part(f.id); d && int(d->region) == 2 && car_def.is_interior(d->mesh) != inside_tab)
                     car_hidden.push_back(d->mesh);
+        // ...and nothing else: bits of art that belong to no part (a siren, a loose hose) stay off the INTERIOR tab
+        if (inside_tab && ui.current_name() == "workshop")
+            for (const auto& dp : car.parts)
+                if (!car_def.is_interior(dp.node)) car_hidden.push_back(dp.node);
+        overhead_cut = 1e30f;
+        if (inside_tab && ui.current_name() == "workshop" && settings.updated()) {
+            std::map<std::string, std::pair<float, float>> ys;  // inside mesh -> (lowest, highest) y
+            float lo = 1e30f, hi = -1e30f;
+            for (const auto& dp : car.parts)
+                if (car_def.is_interior(dp.node))
+                    for (uint32_t i = dp.first; i < dp.first + dp.count && i < car.vertices.size(); ++i) {
+                        const float y = car.vertices[i].pos[1];
+                        auto it = ys.try_emplace(dp.node, y, y).first;
+                        it->second.first = std::min(it->second.first, y);
+                        it->second.second = std::max(it->second.second, y);
+                        lo = std::min(lo, y);
+                        hi = std::max(hi, y);
+                    }
+            if (hi > lo) {
+                overhead_cut = lo + 0.72f * (hi - lo);
+                if (overhead_off)
+                    for (const auto& [node, r] : ys) {
+                        std::string low = node;
+                        for (auto& ch : low) ch = char(std::tolower((unsigned char)ch));
+                        if ((r.first + r.second) / 2 >= overhead_cut || low.find("headliner") != std::string::npos ||
+                            low == "$int_suede")
+                            car_hidden.push_back(node);
+                    }
+            }
+        }
         // Non-part meshes ("#0..", "$0..", "^0..": frames and bare bones) show only in their own region's mode
         // (SpecEd's 3DSNotes.txt).
         if (car_state && shop.tab != 0 && ui.current_name() == "workshop") {
@@ -1850,6 +1887,7 @@ int main(int argc, char** argv) {
     auto set_tab = [&](int t) {
         shop.tab = t;
         shop.interior = false;  // the INTERIOR tab sets it again after this
+        if (interior_zoomed) { cam = interior_saved_cam; interior_zoomed = false; }
         shop.status.clear();
         refresh_hidden();
     };
@@ -1879,6 +1917,28 @@ int main(int argc, char** argv) {
         cam.min_distance = std::min(cam.min_distance, r * 1.2f);
         cam.distance = std::clamp(r * 2.6f, cam.min_distance, cam.max_distance);
         sounds.play("sound/Sound16/misc/zoom1.wav");
+    };
+    // Enhanced INTERIOR tab: a car's or semi's inside is small next to the whole vehicle, so the camera closes in on
+    // it (the inside parts' box); a camper's or RV's living area fills the vehicle and keeps the usual view.
+    auto interior_zoom = [&]() {
+        if (!car_state || car_def.interior.empty()) return;
+        gh::Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+        for (const auto& dp : car.parts)
+            if (car_def.is_interior(dp.node) &&
+                std::find(car_hidden.begin(), car_hidden.end(), dp.node) == car_hidden.end())
+                for (uint32_t i = dp.first; i < dp.first + dp.count && i < car.vertices.size(); ++i) {
+                    const float* v = car.vertices[i].pos;
+                    lo = {std::min(lo.x, v[0]), std::min(lo.y, v[1]), std::min(lo.z, v[2])};
+                    hi = {std::max(hi.x, v[0]), std::max(hi.y, v[1]), std::max(hi.z, v[2])};
+                }
+        if (lo.x > hi.x) return;
+        const float r = 0.5f * std::sqrt((hi.x - lo.x) * (hi.x - lo.x) + (hi.y - lo.y) * (hi.y - lo.y) + (hi.z - lo.z) * (hi.z - lo.z));
+        if (r > car.radius() * 0.7f) return;  // a living area: the whole-vehicle view already shows it
+        interior_saved_cam = cam;
+        interior_zoomed = true;
+        cam.target = car_place.point({(lo.x + hi.x) / 2, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2});
+        cam.min_distance = std::min(cam.min_distance, r * 1.1f);
+        cam.distance = std::clamp(r * 2.0f, cam.min_distance, cam.max_distance);
     };
     auto ratchet_done = [&]() {  // the job ended (finished or cancelled): camera back, parts redrawn
         if (ratchet_zoomed) { cam = ratchet_saved_cam; ratchet_zoomed = false; }
@@ -1951,7 +2011,7 @@ int main(int argc, char** argv) {
                         tb->selected = !inside;
                         sounds.play(tb->sound.empty() ? ui.click_sound() : tb->sound);
                         set_tab(t);
-                        if (inside) { shop.interior = true; refresh_hidden(); }
+                        if (inside) { shop.interior = true; refresh_hidden(); interior_zoom(); }
                     }
                     return;
                 }
@@ -4827,10 +4887,11 @@ int main(int argc, char** argv) {
                 yard_pos = 0;
                 yard_show();
             }
-        } else if (action == "view_interior") {  // Enhanced: the Body tab with only the living area
+        } else if (action == "view_interior") {  // Enhanced: the Body tab with only the inside
             set_tab(2);
             shop.interior = true;
             refresh_hidden();
+            interior_zoom();
         } else if (action == "view_complete" || action == "view_engine" || action == "view_body" ||
                    action == "view_running_gear") {
             set_tab(action == "view_engine" ? 1 : action == "view_body" ? 2 : action == "view_running_gear" ? 3 : 0);
@@ -7433,6 +7494,10 @@ int main(int argc, char** argv) {
             car_looks = settings.updated() ? gh::build_part_looks(car, &car_def, car_look, {car_paint[0], car_paint[1], car_paint[2]}, paint_colors)
                                            : std::vector<gh::PartLook>{};
             if (!car_looks.empty()) items[0].looks = &car_looks;
+            if (car_state && overhead_cut < 1e29f) {  // INTERIOR tab cutaway: camera above the inside's top parts?
+                const bool off = cam.eye().y > car_place.point({0, overhead_cut, 0}).y;
+                if (off != overhead_off) { overhead_off = off; refresh_hidden(); }
+            }
             if (car_state) items[0].hidden_nodes = &car_hidden;
             if (in_yard && !shelf_place.empty()) {  // every part on the shelf, one copy of the car each
                 gh::Renderer3D::Item base = items[0];

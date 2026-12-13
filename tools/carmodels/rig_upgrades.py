@@ -66,6 +66,15 @@ for _s in ("Left", "Right"):
         PRICES[f"{_s} {_a} Drive Super Single"] = (300, 1700)
 
 INSIDE = ["Air-Ride Seats", "Retro Fridge", "Wood Cabinets"]
+# INTERIOR tab set on the semis (cabin.add_semi): a big rig's trim costs about three times a car's
+PRICES.update({"Gauges": (30, 260), "Stereo": (25, 200), "Carpet": (30, 240), "Headliner": (25, 180),
+               "Door Panels": (40, 260), "Sport Gauges": (120, 780), "Custom Stereo": (100, 700),
+               "Plush Carpet": (80, 480), "Suede Headliner": (80, 450), "Custom Door Panels": (120, 720),
+               "Sheepskin Seat Covers": (60, 360), "Tuck & Roll Seat Covers": (100, 600),
+               "Saddle Blanket Seat Covers": (45, 270)})
+PERF.update({"Sport Gauges": (0, 0, 2), "Custom Stereo": (0, 0, 3), "Plush Carpet": (0, 0, 2), "Suede Headliner": (0, 0, 2),
+             "Custom Door Panels": (0, 0, 3), "Sheepskin Seat Covers": (0, 0, 2), "Tuck & Roll Seat Covers": (0, 0, 3),
+             "Saddle Blanket Seat Covers": (0, 0, 2)})
 
 
 # -- helpers --
@@ -682,6 +691,7 @@ def apply(m):
     {"rig": semi, "camper": camper, "rv": rv}[k](u)
     if k == "rig":
         semi_extras(u)
+        semi_interior(u)
     m.upgrades = u
     return u
 
@@ -711,3 +721,19 @@ def finish_deps(m, rules):
             for key in ("attach", "remove"):
                 if up in rules and not rules[up].get(key):
                     rules[up].pop(key, None)
+
+
+def semi_interior(u):
+    """INTERIOR tab (Fett's pick B5, interior thread): dash gauges as their own part, stereo + CB, carpet, headliner,
+    door panels, and the upgrades Sport Gauges, Custom Stereo, Plush Carpet, Suede Headliner, Custom Door Panels and
+    three seat covers (cabin.add_semi; prices, swaps and custom flags come from cabin.py through kit.py)."""
+    import cabin
+    added = cabin.add_semi(u.m)
+    for p in added:
+        if p not in INSIDE:
+            INSIDE.append(p)
+    for p in ("Seats", "Air-Ride Seats", "Steering Wheel", "Dash", "Sleeper Fridge", "Sleeper TV", "Sleeper Microwave"):
+        if p not in INSIDE:
+            INSIDE.append(p)
+    return added
+

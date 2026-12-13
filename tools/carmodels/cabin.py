@@ -129,9 +129,8 @@ def add(m, g, d):
     cluster("Gauges", False)
     cluster("Sport Gauges", True)
     added += ["Gauges", "Sport Gauges"]
-    g.setdefault("extra_bolts", {})
     gb = [(x_face - 1.2, top - 2.0, zd)]
-    g["extra_bolts"]["Gauges"] = g["extra_bolts"]["Sport Gauges"] = lambda mm, part: list(gb)
+    _bolts(m, ["Gauges", "Sport Gauges"], gb)
 
     # ---- Stereo in the middle of the dash
     sy = top - drop / 2
@@ -146,12 +145,12 @@ def add(m, g, d):
         m.add(f"{side} Tweeter Grille", "Round", (xa - 6, top + 1.6, z), (2.4, 1.0, 2.4), CHROME, part="Custom Stereo", **rk)
     added += ["Stereo", "Custom Stereo"]
     sb = [(x_face - 0.6, sy, 0.0)]
-    g["extra_bolts"]["Stereo"] = lambda mm, part: list(sb)
-    g["extra_bolts"]["Custom Stereo"] = lambda mm, part: [(b[0] - 0.3, b[1], b[2]) for b in sb]
-    g["extra_bolts"]["Dash"] = lambda mm, part: [(x_face, top - drop + 2.5, -hw + 4), (x_face, top - drop + 2.5, hw - 4)]
+    _bolts(m, ["Stereo"], sb)
+    _bolts(m, ["Custom Stereo"], [(b[0] - 0.3, b[1], b[2]) for b in sb])
+    _bolts(m, ["Dash"], [(x_face, top - drop + 2.5, -hw + 4), (x_face, top - drop + 2.5, hw - 4)])
 
     # ---- Carpet: the cabin floor, dash to the back, a hump over the tunnel
-    for part, key, th in (("Carpet", "carpet", 1.0), ("Plush Carpet", "plush", 1.5)):
+    for part, key, th in (("Carpet", "carpet_wide", 1.1), ("Plush Carpet", "plush_wide", 1.5)):
         pre = "Plush " if part != "Carpet" else ""
         p = m.span(pre + "Carpet Floor", "Box", x_rear, xa - 2.0, floor - 0.4, floor + th - 0.4, -hw, hw, color=(1, 1, 1),
                    part=part, **rk)
@@ -210,7 +209,7 @@ def add(m, g, d):
         zm = (za + zb) / 2 - sgn * 0.9
         side = dp.split()[0]
         tag = dp.replace("Left ", "").replace("Right ", "")
-        for part, key, strip in (("Door Panels", "door_card", TONE), ("Custom Door Panels", "tuck_roll", CHROME)):
+        for part, key, strip in (("Door Panels", "door_card", TONE), ("Custom Door Panels", "tuck_roll_panel", CHROME)):
             pre = "Custom " if part != "Door Panels" else ""
             p = m.add(f"{side} {pre}{tag} Panel", "Box", (xm, (y0 + y1) / 2, zm), (x1 - x0, y1 - y0, 1.2), (1, 1, 1),
                       rot=(-lean, 0, 0), edge=0.5, part=part, **rk)
@@ -221,12 +220,12 @@ def add(m, g, d):
         door_parts.append((dp, (x0 + 3.0, y0 + (y1 - y0) * 0.55, zm - sgn * 0.6)))
     if door_parts:
         pts = [b for _, b in door_parts]
-        g["extra_bolts"]["Door Panels"] = g["extra_bolts"]["Custom Door Panels"] = lambda mm, part: list(pts)
+        _bolts(m, ["Door Panels", "Custom Door Panels"], pts)
         added += ["Door Panels", "Custom Door Panels"]
 
     # ---- Seat covers: over the stock seats, a little bigger
     seat_pieces = [p for p in m.pieces if part_of(p) == "Seats"]
-    looks = (("Sheepskin Seat Covers", "sheepskin"), ("Tuck & Roll Seat Covers", "tuck_roll"),
+    looks = (("Sheepskin Seat Covers", "sheepskin"), ("Tuck & Roll Seat Covers", "tuck_roll_seat"),
              ("Saddle Blanket Seat Covers", "saddle_blanket"))
     for part, key in looks:
         for sp in seat_pieces:
@@ -244,19 +243,30 @@ def add(m, g, d):
             _wear(m, q, key, UV_FIT)
     added += [p for p, _ in looks]
 
-    deps = g.setdefault("deps", [])
-    deps += [("Dash", "remove", ["Gauges", "Sport Gauges", "Stereo", "Custom Stereo"]),
+    _deps(m, [("Dash", "remove", ["Gauges", "Sport Gauges", "Stereo", "Custom Stereo"]),
              ("Gauges", "attach", ["Dash"]), ("Sport Gauges", "attach", ["Dash"]),
              ("Stereo", "attach", ["Dash"]), ("Custom Stereo", "attach", ["Dash"]),
              ("Carpet", "remove", ["Seats", "Bucket Seats"]), ("Plush Carpet", "remove", ["Seats", "Bucket Seats"]),
-             ("Seats", "remove", list(COVERS))]
-    for cv in COVERS:
-        deps.append((cv, "attach", ["Seats"]))
+             ("Seats", "remove", list(COVERS))] + [(cv, "attach", ["Seats"]) for cv in COVERS])
     for dp, _ in door_parts:
-        deps.append((dp, "remove", ["Door Panels", "Custom Door Panels"]))
-        deps.append(("Door Panels", "attach", [dp]))
-        deps.append(("Custom Door Panels", "attach", [dp]))
+        _deps(m, [(dp, "remove", ["Door Panels", "Custom Door Panels"]), ("Door Panels", "attach", [dp]),
+                  ("Custom Door Panels", "attach", [dp])])
     return added
+
+
+def _bolts(m, parts, pts):
+    """Bolt spots of inside parts, read by kit.bolts_for (car-space points, snapped onto the part later)."""
+    if not hasattr(m, "cabin_bolts"):
+        m.cabin_bolts = {}
+    for p in parts:
+        m.cabin_bolts[p] = [tuple(b) for b in pts]
+
+
+def _deps(m, deps):
+    """(part, "attach" | "remove", [names]) read by kit.add_rules (names that aren't on the car are dropped)."""
+    if not hasattr(m, "cabin_deps"):
+        m.cabin_deps = []
+    m.cabin_deps += deps
 
 
 def mark(m):
@@ -275,3 +285,119 @@ def _box(m, names):
             lo = [min(x, y) for x, y in zip(lo, a)]
             hi = [max(x, y) for x, y in zip(hi, b)]
     return lo, hi
+
+
+def add_semi(m):
+    """The semis' INTERIOR tab set (called from rig_upgrades.semi_interior): the dash's gauges become their own part,
+    a stereo and CB radio, a floor carpet, a headliner, door panels, the upgrades and the seat covers, measured from
+    the cab's own pieces (Dash Panel, seats, Roof, doors). Bolt counts are the rigs' (rig.json labour)."""
+    if not has(m, "Dash Panel") or not has(m, "Left Seat"):
+        return []
+    rk = dict(region=BODY)
+    dlo, dhi = _box(m, ["Dash Panel"])
+    xa, y_belt, cz = dhi[0] + 4, dhi[1] - 2, dhi[2] + 6
+    x_face = dlo[0]
+    seat = piece(m, "Left Seat")
+    y_floor = seat["pos"][1] - 18
+    xc = seat["pos"][0] - 34
+    zd = piece(m, "Steering Wheel")["pos"][2] if has(m, "Steering Wheel") else 28
+    added = []
+    # ---- Gauges: the dash's dials, now their own part with faces; Sport Gauges: chrome rings and white faces
+    dials = [p for p in m.pieces if p["name"].startswith("Gauge ") and part_of(p) == "Dash"]
+    for p in dials:
+        p["part"] = "Gauges"
+        p["size"] = [max(1.0, v) for v in p["size"]]
+        p["size"][0] = p["size"][2] = 5.6
+        _wear(m, p, "gauge", UV_FRONT)
+    for p in list(dials):
+        x, y, z = p["pos"]
+        m.add("Sport " + p["name"] + " Ring", "Round", (x + 0.3, y, z), (6.8, 1.0, 6.8), CHROME, rot=(0, 0, 90),
+              part="Sport Gauges", **rk)
+        q = m.add("Sport " + p["name"], "Round", (x - 0.2, y, z), (5.6, 1.0, 5.6), BLACK, rot=(0, 0, 90), part="Sport Gauges",
+                  **rk)
+        _wear(m, q, "gauge_white", UV_FRONT)
+    if dials:
+        x, y, _ = dials[0]["pos"]
+        m.add("Sport Gauge Pod", "Box", (x + 2.5, y_belt + 5.5, zd - 4), (6, 7, 16), BLACK, edge=1.2, steps=2, smooth=True,
+              part="Sport Gauges", **rk)
+        for i, dz in enumerate((-4.5, 0.0, 4.5)):
+            q = m.add(f"Sport Pod Gauge {i + 1}", "Round", (x - 0.7, y_belt + 5.5, zd - 4 + dz), (4.2, 1.0, 4.2), BLACK,
+                      rot=(0, 0, 90), part="Sport Gauges", **rk)
+            _wear(m, q, "gauge_white", UV_FRONT)
+        _bolts(m, ["Gauges", "Sport Gauges"], [(x - 0.5, y, zd)])
+        added += ["Gauges", "Sport Gauges"]
+    # ---- Stereo + CB radio: in the dash middle and hung under it
+    sy = y_belt - 7
+    p = m.span("Radio", "Box", x_face - 1.0, x_face + 2.0, sy - 2.8, sy + 2.8, -7.5, 7.5, color=BLACK, part="Stereo", **rk)
+    _wear(m, p, "radio", UV_FRONT)
+    m.span("CB Radio", "Box", x_face - 1.0, x_face + 7.0, y_belt - 17, y_belt - 13, -7, 7, color=(0.15, 0.15, 0.16), edge=0.6,
+           part="Stereo", **rk)
+    m.add("CB Mic", "Box", (x_face - 1.6, y_belt - 15, 9.5), (2.0, 4.0, 3.0), BLACK, edge=0.8, smooth=True, part="Stereo", **rk)
+    p = m.span("Head Unit", "Box", x_face - 1.3, x_face + 2.0, sy - 3.0, sy + 3.0, -8.0, 8.0, color=BLACK, part="Custom Stereo",
+               **rk)
+    _wear(m, p, "head_unit", UV_FRONT)
+    m.span("Custom CB Radio", "Box", x_face - 1.0, x_face + 7.0, y_belt - 17.5, y_belt - 12.5, -8, 8, color=CHROME, edge=0.6,
+           part="Custom Stereo", **rk)
+    _bolts(m, ["Stereo"], [(x_face - 1.0, sy, 0.0)])
+    _bolts(m, ["Custom Stereo"], [(x_face - 1.3, sy, 0.0)])
+    added += ["Stereo", "Custom Stereo"]
+    # ---- Carpet: the cab floor (to the back of the sleeper if there is one)
+    x_back = _box(m, ["Sleeper Box"])[0][0] + 4 if has(m, "Sleeper Box") else xc + 2
+    for part, key, th in (("Carpet", "carpet_wide", 1.1), ("Plush Carpet", "plush_wide", 1.6)):
+        pre = "Plush " if part != "Carpet" else ""
+        p = m.span(pre + "Carpet Floor", "Box", x_back, x_face - 1, y_floor + 0.2, y_floor + 0.2 + th, -(cz - 5), cz - 5,
+                   color=(1, 1, 1), part=part, **rk)
+        _wear(m, p, key, UV_TOP)
+    added += ["Carpet", "Plush Carpet"]
+    # ---- Headliner: under the cab roof
+    if has(m, "Roof"):
+        rlo, rhi = _box(m, ["Roof"])
+        for part, key in (("Headliner", "headliner"), ("Suede Headliner", "suede")):
+            pre = "Suede " if part != "Headliner" else ""
+            p = m.span(pre + "Headliner Panel", "Box", rlo[0] + 3, rhi[0] - 8, rlo[1] - 1.4, rlo[1] - 0.2, -(cz - 7), cz - 7,
+                       color=(1, 1, 1), edge=0.4, part=part, **rk)
+            _wear(m, p, key, UV_TOP)
+        added += ["Headliner", "Suede Headliner"]
+    # ---- Door panels on the inside of both doors
+    doors = [d for d in ("Left Door", "Right Door") if _pieces_of(m, d)]
+    pts = []
+    for dp in doors:
+        sgn = 1 if dp.startswith("Left") else -1
+        lo, hi = _box(m, _pieces_of(m, dp))
+        x0, x1 = lo[0] + 3, hi[0] - 3
+        y0, y1 = y_floor + 4, y_belt - 2
+        z = sgn * (cz - 4.8)
+        for part, key, arm in (("Door Panels", "door_card", TONE), ("Custom Door Panels", "tuck_roll_panel", CHROME)):
+            pre = "Custom " if part != "Door Panels" else ""
+            p = m.add(f"{dp.split()[0]} {pre}Door Panel", "Box", ((x0 + x1) / 2, (y0 + y1) / 2, z), (x1 - x0, y1 - y0, 1.2),
+                      (1, 1, 1), edge=0.5, part=part, **rk)
+            _wear(m, p, key, UV_SIDE)
+            ya = y0 + (y1 - y0) * 0.55
+            m.add(f"{dp.split()[0]} {pre}Door Arm Rest", "Box", (x0 + (x1 - x0) * 0.6, ya, z - sgn * 2.0),
+                  ((x1 - x0) * 0.5, 3.0, 3.2), arm, edge=1.2, steps=1, smooth=True, part=part, **rk)
+        pts.append((x0 + 4, y0 + (y1 - y0) * 0.55, z - sgn * 0.6))
+    if pts:
+        _bolts(m, ["Door Panels", "Custom Door Panels"], pts)
+        added += ["Door Panels", "Custom Door Panels"]
+    # ---- Seat covers on the stock seats
+    for part, key in (("Sheepskin Seat Covers", "sheepskin"), ("Tuck & Roll Seat Covers", "tuck_roll_seat"),
+                      ("Saddle Blanket Seat Covers", "saddle_blanket")):
+        for sp in [p for p in m.pieces if part_of(p) == "Seats" and p["shape"] == "Box" and p["size"][1] >= 6 and
+                   "Base" not in p["name"]]:
+            q = {k: (list(v) if isinstance(v, list) else v) for k, v in sp.items()}
+            q["name"] = f"{sp['name']} {part.split()[0]} Cover"
+            q["size"] = [v + 1.0 for v in sp["size"]]
+            q["part"] = part
+            q.pop("node", None)
+            m.pieces.append(q)
+            _wear(m, q, key, UV_FIT)
+        added.append(part)
+    _deps(m, [("Dash", "remove", ["Gauges", "Sport Gauges", "Stereo", "Custom Stereo"]),
+              ("Gauges", "attach", ["Dash"]), ("Sport Gauges", "attach", ["Dash"]),
+              ("Stereo", "attach", ["Dash"]), ("Custom Stereo", "attach", ["Dash"]),
+              ("Carpet", "remove", ["Seats", "Air-Ride Seats"]), ("Plush Carpet", "remove", ["Seats", "Air-Ride Seats"]),
+              ("Seats", "remove", list(COVERS))] + [(cv, "attach", ["Seats"]) for cv in COVERS])
+    for dp in doors:
+        _deps(m, [(dp, "remove", ["Door Panels", "Custom Door Panels"]), ("Door Panels", "attach", [dp]),
+                  ("Custom Door Panels", "attach", [dp])])
+    return added

@@ -621,7 +621,7 @@
     "TOOLS in the Model Creator: views, repeat, spin, taper, bend, measure, a size ghost, a model check (with missing standard parts) and earlier saves."
    ],
    "depth": [
-    "Hoods, doors, trunk lids and tailgates can move, and open on the auction turntable. Add decal spots, roof colour pieces, paint zones, a stripe guide, lamps, the hitch, the engine sound and a chrome shell over any piece. Mark a piece Inside for the INTERIOR tab of a camper or RV.",
+    "Hoods, doors, trunk lids and tailgates can move, and open on the auction turntable. Add decal spots, roof colour pieces, paint zones, a stripe guide, lamps, the hitch, the engine sound and a chrome shell over any piece. Mark a piece Inside for the INTERIOR tab of a car, semi, camper or RV.",
     "Ctrl+click picks several pieces. Drag the handles to move and size them. Finishes like Wood, Canvas, Carbon, Plate and Rust give pieces painted detail."
    ],
    "see": [
@@ -1051,7 +1051,7 @@
     "Show Condition colours every part by how good it is: green good, yellow okay, red damaged, black beyond repair. Press C or click it again to turn it off."
    ],
    "depth": [
-    "A key sits under the car with its scores beside the factory figures. Campers and RVs show Comfort."
+    "A key sits under the car with its scores beside the factory figures. Vehicles with an INTERIOR tab show Comfort."
    ],
    "pic": {
     "file": "manual/pics/condition.png",
@@ -1144,22 +1144,35 @@
    "section": "The Workshop",
    "title": "The Interior Tab",
    "basics": [
-    "Campers and RVs have an INTERIOR tab: the dinette, bed, galley, bath and cab seats. The Body tab leaves them out."
+    "Cars, semis, campers and RVs have an INTERIOR tab: dash, gauges, stereo, carpet, headliner, door panels and seats, or a camper's dinette, bed, galley and bath. The Body tab leaves them out."
    ],
    "depth": [
-    "Fix and swap the inside parts there like any other. Their state makes the Comfort rating in Show Condition, and a good inside adds to what the vehicle is worth."
+    "Fix and swap the inside parts there like any other. Gauges and the stereo come off before the dash, the seats before the carpet, and the door panels before their doors.",
+    "The Catalog sells Sport Gauges, a Custom Stereo, Plush Carpet, a Suede Headliner, Custom Door Panels and three seat covers. Seat covers go on the stock seats.",
+    "Look down from above and the headliner steps aside so you can see in. The inside's state makes the Comfort rating in Show Condition, and a good inside adds to what the vehicle is worth."
    ],
    "see": [
     "show_condition",
     "rigs"
    ],
    "words": [
+    "interior",
+    "inside",
+    "dash",
+    "gauges",
+    "stereo",
+    "carpet",
+    "headliner",
+    "seat covers",
+    "door panels",
     "camper",
     "rv",
-    "furniture",
-    "comfort",
-    "bed"
-   ]
+    "comfort"
+   ],
+   "pic": {
+    "file": "manual/pics/interior_tab.png",
+    "caption": "A car's INTERIOR tab."
+   }
   },
   {
    "id": "test_lights",
@@ -1470,9 +1483,9 @@
     "Semis, campers and RVs are vehicle types of their own, with their own parts, tyres and bolts."
    ],
    "depth": [
-    "Semis run diesels and have the most parts and bolts. Campers have no engine and hitch up. Campers and RVs have an inside to fix on the INTERIOR tab.",
+    "Semis run diesels and have the most parts and bolts. Campers have no engine and hitch up. Semis, campers and RVs have an inside to fix on the INTERIOR tab.",
     "The Catalog sells upgrades for them too, from bull bars to solar panels.",
-    "In the Model Creator, mark the living area pieces Inside and they go on the INTERIOR tab."
+    "In the Model Creator, mark the inside pieces Inside and they go on the INTERIOR tab."
    ],
    "see": [
     "interior",
@@ -1851,6 +1864,7 @@
   "More paint": "paint_more",
   "Paint customers": "paint_jobs",
   "Paint layers": "paint_layers",
-  "Finish per panel": "paint_layers"
+  "Finish per panel": "paint_layers",
+  "Car interiors": "interior"
  }
 }

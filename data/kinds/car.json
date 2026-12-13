@@ -4,6 +4,6 @@
  "id_first": 0, "id_last": 499,
  "parts": [30, 73], "bolts": [30, 73],
  "tyres": "car", "prices": "car", "size": "normal", "length": 315,
- "engines": [], "decal_spots": [],
+ "engines": [], "decal_spots": [], "interior": true,
  "sets": [{"id": "2000s", "share": 0.6, "id_first": 200, "id_last": 299}]
 }

@@ -390,6 +390,9 @@ def lug_ring(m, name, n=5):
 
 def bolts_for(m, g, part):
     """Where the bolts of one part go (an empty list: none, like the official cars' glass and trim)."""
+    inside = getattr(m, "cabin_bolts", {}).get(part)   # INTERIOR tab parts (cabin.py)
+    if inside is not None:
+        return [list(b) for b in inside]
     doors = g.get("doors", [])
     fenders = g.get("bolted_panels", [])  # front fenders, bed sides...
     n_override = g.get("bolt_counts", {})
@@ -670,7 +673,7 @@ def add_rules(m, g):
     if g.get("spoiler") == "trunk":
         dep("Rear Spoiler", "attach", [g["trunk"]])
         dep(g["trunk"], "remove", ["Rear Spoiler"])
-    for part, kind, names in g.get("deps", []):
+    for part, kind, names in list(g.get("deps", [])) + list(getattr(m, "cabin_deps", [])):
         dep(part, kind, names)
     m.rules = rules
     return rules

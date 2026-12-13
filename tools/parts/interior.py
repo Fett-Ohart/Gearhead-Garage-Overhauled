@@ -106,7 +106,7 @@ class Cabin:
         self.c, self.kit, self.over = c, kit, over
         rows = {r['mesh']: r for r in c.car_parts}
         self.rows = rows
-        self.ws = over.get('windshield') or _first(names, ['$fwindow', '$fwindow01', '$fwin', '$windshield'])
+        self.ws = over.get('windshield') or _first(names, ['$fwindow', '$fwindow01', '$fwin', '$windshield', '$wscreen'])
         self.rw = over.get('rear_window') or _first(names, ['$bwindow', '$rwindow', '$rwindow01'])
         self.roof = over.get('roof', _first(names, ['$cabroof', '$roof', '$roof01']))
         wl, wh = [np.array(v) for v in (cm.box('^flwheel'), cm.box('^frwheel'))]
@@ -128,6 +128,8 @@ class Cabin:
         inner = []
         for d in self.doors:
             dlo, dhi = cm.box(d)
+            if dhi[2] - dlo[2] > dhi[0] - dlo[0]:
+                continue   # a back (barn) door across the van's rear: not a side of the cabin
             inner.append(abs((dhi[2] if (dlo[2] + dhi[2]) / 2 < self.zc else dlo[2]) - self.zc))
         self.hw = float(over.get('hw', (min(inner) - 1.5) if inner else abs(lo[2] - hi[2]) / 2 - 2))
         skip = set(self.doors) | {self.ws, self.rw, self.roof} | {n for n in names if 'seat' in n.lower() or 'window' in n.lower()}
@@ -157,6 +159,28 @@ class Cabin:
                 hiV = V[V[:, 1] > np.percentile(V[:, 1], 60)]
                 self.driver_z = float(over.get('driver_z', np.median(hiV[:, 2])))
         self.y_belt = float(over.get('y_belt', self.y_ws0 - 1))
+
+
+def _nearest_node(cm, T, skip=(), pad=3.0, windows=False):
+    """The car mesh the part sits closest to (what it's mounted on). Looks pad units round the part; a wider second
+    look (windows allowed) when nothing is that close."""
+    from carmesh import nearest_dist
+    V = T.reshape(-1, 3)
+    V = V[np.random.default_rng(3).choice(len(V), min(len(V), 600), replace=False)]
+    lo, hi = V.min(0) - pad, V.max(0) + pad
+    best, best_d = None, 1e9
+    for n, M in cm.nodes.items():
+        if n in skip or n == 'model' or not len(M) or ('window' in n and not windows) or n.startswith('^') or n.startswith('#'):
+            continue
+        M = M[np.all((M.max(1) >= lo) & (M.min(1) <= hi), axis=1)]
+        if not len(M):
+            continue
+        d = float(nearest_dist(V, M).min())
+        if d < best_d:
+            best, best_d = n, d
+    if best is None and pad < 20:
+        return _nearest_node(cm, T, skip, 20.0, True)
+    return best
 
 
 def _tris(kit, cm, node):
@@ -215,13 +239,31 @@ def add(kit, c, spec_cabin=None):
     # ---- Dash: a padded shelf under the windshield's foot, the whole width of the cabin
     depth = over.get('dash_depth', 17.0)
     drop = over.get('dash_drop', 13.0)
-    prof = [(x0 - 3.0, y0 - drop - 3), (x0 - 3.0, y0 - 0.2), (x0 + depth - 3.0, y0 - 1.2), (x0 + depth, y0 - 3.2),
+    # its front reaches forward to the firewall / cowl it hangs from (the first body panel straight ahead)
+    xfront, dash_on = x0 - 3.0, None
+    hits = []
+    for zz in (zc - hw * 0.6, zc, zc + hw * 0.6):
+        for yy in (y0 - 3.0, y0 - drop / 2):
+            h = cm.ray((x0 + 4.0, yy, zz), (-1, 0, 0), skip=cab.skip | {n for n in cm.nodes if n[:1] in '#^'})
+            if h is not None and h[0] < 45:
+                hits.append((float(h[1][0]), h[2]))
+    if hits:
+        hx, dash_on = max(hits)            # the nearest panel ahead
+        xfront = min(xfront, hx - 1.5)   # a little into the cowl, so a sloped one still meets it
+    prof = [(xfront, y0 - drop - 3), (xfront, y0 - 0.2 + (0 if hits else 1.2)),   # no panel ahead: tuck up under the cowl
+            (x0 + depth - 3.0, y0 - 1.2), (x0 + depth, y0 - 3.2),
             (x0 + depth - 0.5, y0 - drop), (x0 + depth - 6.0, y0 - drop - 3)]
     dash = extrude(prof, zc - hw, zc + hw, bevel=0.8)
     xr_face = x0 + depth - 0.25   # the dash's back face (where the gauges and radio sit)
     if 'dash' in want:
         dash_bolts = [(xr_face, y0 - drop + 2.5, zc - hw + 4), (xr_face, y0 - drop + 2.5, zc + hw - 4)]
-        part('dash', [(dash, dashm, 0.08)], [cab.ws] if cab.ws else [], bolts=dash_bolts)
+        zp = zc + (zc - cab.driver_z)   # the passenger's side: a glove box; a chrome strip along the face
+        glove = rbox((xr_face - 0.2, y0 - drop + 3.0, zp - 8), (xr_face + 0.7, y0 - drop / 2 + 0.5, zp + 8), 0.5)
+        strip = rbox((xr_face - 0.3, y0 - drop / 2 + 1.6, zc - hw + 2), (xr_face + 0.5, y0 - drop / 2 + 2.4, zc + hw - 2), 0.3)
+        knob = rbox((xr_face + 0.5, y0 - drop / 2 - 1.5, zp - 1.2), (xr_face + 1.3, y0 - drop / 2 - 0.5, zp + 1.2), 0.3)
+        dash_pcs = [(dash, dashm, 0.08), (glove, dashm, 0.08), (strip, chrome, None), (knob, chrome, None)]
+        on = dash_on or _nearest_node(cm, dash, skip=set(cab.doors) | {cab.roof, cab.rw})
+        part('dash', dash_pcs, [on] if on else [], bolts=dash_bolts)
     # ---- Gauges: a hooded cluster on the dash in front of the driver; Sport Gauges: chrome rings, white faces and
     # a tach pod on the dash top
     zd = cab.driver_z
@@ -246,7 +288,7 @@ def add(kit, c, spec_cabin=None):
                         lambda P, N, ctr=ctr: np.column_stack([0.5 + (P[:, 2] - ctr[2]) / 6.0, 0.5 - (P[:, 0] - ctr[0]) / 6.0])))
             pcs.append((torus(ctr, (0.55, 0.83, 0), 3.2, 0.5, segs=20, rsegs=6), chrome, None))
         return pcs
-    g_bolts = [(xr_face + 1.0, y0 - 2.2, zd - 9.0), (xr_face + 1.0, y0 - 2.2, zd + 9.0)]
+    g_bolts = [(xr_face + 1.0, y0 - 2.2, zd)]
     if 'gauges' in want:
         m = bit('gauges')
         part('gauges', cluster(False), [NODES['dash']] if 'dash' in want else [cab.ws], bolts=g_bolts, mutex=m,
@@ -268,7 +310,7 @@ def add(kit, c, spec_cabin=None):
                 pcs.append((cyl(b, (0.3, 1, 0), 1.9, 1.6, fillet=0.5, segs=16), black, None))
                 pcs.append((cyl(b + np.array([0.3, 1, 0]) * 1.5, (0.3, 1, 0), 1.2, 0.25, segs=16), chrome, None))
         return pcs
-    s_bolts = [(xr_face + 0.6, y0 - drop / 2 - 1.0, zc - 6.0), (xr_face + 0.6, y0 - drop / 2 - 1.0, zc + 6.0)]
+    s_bolts = [(xr_face + 0.6, y0 - drop / 2 - 1.0, zc)]
     if 'stereo' in want:
         m = bit('stereo')
         on = [NODES['dash']] if 'dash' in want else [cab.ws]
@@ -418,3 +460,15 @@ def _mark_existing(kit, c, over):
             kit.interior.append(p['mesh'])
     for n in over.get('mark', ()):
         kit.interior.append(n)
+
+
+def prune(out):
+    """Removes the interior pictures the kit's glTF doesn't use (interior_tex draws the whole set)."""
+    import json, os
+    path = os.path.join(out, 'parts.gltf')
+    if not os.path.exists(path):
+        return
+    used = {im['uri'] for im in json.load(open(path)).get('images', [])}
+    for f in os.listdir(out):
+        if f.startswith('int_') and f.endswith('.png') and f not in used:
+            os.remove(os.path.join(out, f))
