@@ -31,7 +31,7 @@ UNLOCK = {"rig": "rigs", "rv": "jobs25", "camper": ""}
 # standard-parts checklist exceptions (car.json "kit_skip": {label: reason})
 KIT_SKIP = {"truck_camper": {"Axle": "sits in a pickup bed", "Wheels": "rides on the pickup", "Brakes": "the pickup brakes",
                              "Hitch": "tied down in the bed, no hitch"},
-            "teardrop_1947": {"Window": "porthole in each door"}}
+            "teardrop_1947": {"Windows": "porthole in the door"}}
 
 
 def main(out, gh_remodel, only=()):
