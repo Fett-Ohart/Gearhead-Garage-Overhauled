@@ -137,6 +137,9 @@ def main():
         if f.endswith('.txt'):
             shutil.copy(os.path.join(ROOT, 'data', 'talk', f), os.path.join(tdir, f))
 
+    step('shop manual')   # Enhanced in-game guide: art from the game's own plate and fonts, data/manual pages
+    print('  ' + run('make_manual_art.py', out))
+
     step('vehicle types')  # Enhanced: data/kinds/*.json (src/kinds.cpp) + index.json
     kdir = os.path.join(out, 'kinds')
     os.makedirs(kdir, exist_ok=True)

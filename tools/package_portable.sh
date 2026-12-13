@@ -33,7 +33,7 @@ cp "$(dirname "$0")/launchers/launchers.inc" "$dst/.launchers.inc"
 cp "$(dirname "$0")/launchers/Make AppImage.sh" "$dst/" && chmod +x "$dst/Make AppImage.sh"
 python3 -I "$(dirname "$0")/make_icon.py" "$pack" "$dst/.gearhead.png"
 [ -f "$out/GearheadGarage-x86_64.AppImage" ] && cp "$out/GearheadGarage-x86_64.AppImage" "$dst/" && chmod +x "$dst/GearheadGarage-x86_64.AppImage"
-( cd "$pack" && find gfx/Gfx24 gfx/badges sound/Sound16 ui cars jobs decals story scenes/*/ scenes/clouds.jpg remodel parts hd/gfx hd/cars hd/scenes hd/jobs hd/decals hd/sound -type f 2>/dev/null ) |
+( cd "$pack" && find gfx/Gfx24 gfx/badges sound/Sound16 ui cars jobs decals story manual scenes/*/ scenes/clouds.jpg remodel parts hd/gfx hd/cars hd/scenes hd/jobs hd/decals hd/sound hd/manual -type f 2>/dev/null ) |
   while read -r f; do mkdir -p "$dst/assets/$(dirname "$f")"; cp "$pack/$f" "$dst/assets/$f"; done
 ( cd "$dst/assets" && find . -type f ! -name MANIFEST.txt | sed 's|^\./||' | sort | while read -r f; do
     printf '%s  %s\n' "$(sha256sum "$f" | cut -c1-64)" "$f"; done > MANIFEST.txt )
