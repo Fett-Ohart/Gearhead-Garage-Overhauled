@@ -8,6 +8,7 @@
 
 #include "kinds.h"
 #include "stance.h"
+#include "tyregen.h"
 
 namespace gh {
 
@@ -340,97 +341,18 @@ void add_tyre_types(const AssetPack& pack, CarDef& def) {
     add_big_rims(def);
 }
 
-// A tyre around the axis z through c (radius r, width w, outer face toward side), plain rubber, smooth normals.
+// The tire types as tire specs (tyregen.h), made at the size of the kit's whitewall at that wheel.
+TireSpec tire_spec_of(const TyreType& ty) {
+    TireSpec t;
+    if (ty.mud) t.tread = TireTread::mud;
+    if (*ty.stripe) t = stripe_spec(ty.stripe, t);
+    return t;
+}
+
 void build_tyre(const TyreType& ty, Vec3 c, float r, float w, float side, std::vector<Piece>& out) {
-    Piece rubber{{}, {0.075f, 0.075f, 0.08f, 1}};
-    const int segs = 40;
-    // cross-section (radius share, z share of half width): inner bead -> inner wall -> tread -> outer wall -> bead
-    struct P { float rr, zz; };
-    const float tr = ty.mud ? 0.95f : 1.0f;  // the mud tyre's lugs stand on a lower carcass
-    const P prof[] = {{0.6f, -0.86f}, {0.78f, -0.98f}, {0.9f, -1.0f}, {0.96f * tr, -0.92f}, {tr, -0.72f},
-                      {tr, 0.72f}, {0.96f * tr, 0.92f}, {0.9f, 1.0f}, {0.78f, 0.98f}, {0.6f, 0.86f}};
-    const int np = int(sizeof(prof) / sizeof(prof[0]));
-    auto at = [&](float a, P q) {
-        return Vec3{c.x + std::cos(a) * q.rr * r, c.y + std::sin(a) * q.rr * r, c.z + side * q.zz * w * 0.5f};
-    };
-    auto nrm = [&](float a, int i) {  // profile normal from the neighbours, turned to the angle
-        const P q0 = prof[std::max(i - 1, 0)], q1 = prof[std::min(i + 1, np - 1)];
-        const float dr = (q1.rr - q0.rr) * r, dz = (q1.zz - q0.zz) * w * 0.5f * side;
-        // tangent (dr radial, dz axial) -> outward normal (dz radial, -dr axial)
-        float nr = dz * side, nz = -dr * side;
-        const float l = std::sqrt(nr * nr + nz * nz);
-        if (l > 1e-6f) { nr /= l; nz /= l; }
-        return Vec3{std::cos(a) * nr, std::sin(a) * nr, nz};
-    };
-    for (int s = 0; s < segs; ++s) {
-        const float a0 = 6.2831853f * float(s) / segs, a1 = 6.2831853f * float(s + 1) / segs;
-        for (int i = 0; i + 1 < np; ++i) {
-            const Vec3 p00 = at(a0, prof[i]), p01 = at(a0, prof[i + 1]), p10 = at(a1, prof[i]), p11 = at(a1, prof[i + 1]);
-            const Vec3 n00 = nrm(a0, i), n01 = nrm(a0, i + 1), n10 = nrm(a1, i), n11 = nrm(a1, i + 1);
-            auto v = [&](Vec3 p, Vec3 n) { rubber.mesh.v.push_back({{p.x, p.y, p.z}, {n.x, n.y, n.z}, {0, 0}}); };
-            v(p00, n00); v(p10, n10); v(p11, n11);
-            v(p00, n00); v(p11, n11); v(p01, n01);
-        }
-    }
-    // keep the winding facing out whichever side the wheel is on
-    if (side < 0)
-        for (size_t i = 0; i + 2 < rubber.mesh.v.size(); i += 3) std::swap(rubber.mesh.v[i + 1], rubber.mesh.v[i + 2]);
-    if (ty.mud) {  // two staggered rows of lugs across the tread, plus shoulder lugs
-        const int lugs = 22;
-        for (int s = 0; s < lugs; ++s) {
-            for (int row = 0; row < 2; ++row) {
-                const float a = 6.2831853f * (float(s) + (row ? 0.5f : 0.0f)) / lugs, da = 6.2831853f * 0.32f / lugs;
-                const float z0 = row ? -0.72f : -0.05f, z1 = row ? 0.05f : 0.72f;
-                const float r0 = tr * r - 0.2f, r1 = r + 0.0f;
-                Vec3 q[8];
-                int n = 0;
-                for (float rr : {r0, r1})
-                    for (float aa : {a - da, a + da})
-                        for (float zz : {z0, z1}) q[n++] = {c.x + std::cos(aa) * rr, c.y + std::sin(aa) * rr, c.z + side * zz * w * 0.5f};
-                // q index: (rr)(aa)(zz) bits 4 2 1
-                Mesh& m = rubber.mesh;
-                m.quad(q[4], q[6], q[7], q[5]);  // top
-                m.quad(q[0], q[4], q[5], q[1]);  // leading face
-                m.quad(q[2], q[3], q[7], q[6]);  // trailing face
-                m.quad(q[0], q[2], q[6], q[4]);  // z0 side
-                m.quad(q[1], q[5], q[7], q[3]);  // z1 side
-            }
-        }
-    }
-    out.push_back(std::move(rubber));
-    // the stripe rings, just proud of the outer wall
-    struct Ring { float r0, r1; float col[4]; };
-    std::vector<Ring> rings;
-    const float white[4] = {0.93f, 0.92f, 0.88f, 1}, red[4] = {0.78f, 0.1f, 0.08f, 1}, gold[4] = {0.86f, 0.68f, 0.24f, 1};
-    const std::string st = ty.stripe;
-    auto ring = [&](float a, float b, const float* col) { rings.push_back({a, b, {col[0], col[1], col[2], col[3]}}); };
-    if (st == "thin") ring(0.80f, 0.845f, white);
-    else if (st == "double") { ring(0.75f, 0.785f, white); ring(0.815f, 0.85f, white); }
-    else if (st == "redline") ring(0.855f, 0.885f, red);
-    else if (st == "goldline") ring(0.83f, 0.865f, gold);
-    else if (st == "portawall") ring(0.63f, 0.82f, white);
-    for (const auto& g : rings) {
-        Piece pc{{}, {g.col[0], g.col[1], g.col[2], 1}};
-        auto zof = [&](float rr) {  // on the outer wall's slope, a hair proud
-            for (int i = 6; i + 1 < np; ++i)
-                if ((prof[i].rr - rr) * (prof[i + 1].rr - rr) <= 0) {
-                    const float t = (rr - prof[i].rr) / (prof[i + 1].rr - prof[i].rr);
-                    return prof[i].zz + t * (prof[i + 1].zz - prof[i].zz);
-                }
-            return 1.0f;
-        };
-        const float z0 = c.z + side * (zof(g.r0) * w * 0.5f + 0.12f), z1 = c.z + side * (zof(g.r1) * w * 0.5f + 0.12f);
-        const Vec3 n{0, 0, side};
-        for (int s = 0; s < segs; ++s) {
-            const float a0 = 6.2831853f * float(s) / segs, a1 = 6.2831853f * float(s + 1) / segs;
-            const Vec3 p00{c.x + std::cos(a0) * g.r0 * r, c.y + std::sin(a0) * g.r0 * r, z0},
-                p01{c.x + std::cos(a0) * g.r1 * r, c.y + std::sin(a0) * g.r1 * r, z1},
-                p10{c.x + std::cos(a1) * g.r0 * r, c.y + std::sin(a1) * g.r0 * r, z0},
-                p11{c.x + std::cos(a1) * g.r1 * r, c.y + std::sin(a1) * g.r1 * r, z1};
-            auto v = [&](Vec3 p) { pc.mesh.v.push_back({{p.x, p.y, p.z}, {n.x, n.y, n.z}, {0, 0}}); };
-            if (side > 0) { v(p00); v(p10); v(p11); v(p00); v(p11); v(p01); }
-            else { v(p00); v(p11); v(p10); v(p00); v(p01); v(p11); }
-        }
+    for (auto& tp : make_tire(tire_spec_of(ty), c, r, w, side)) {
+        Piece pc{{}, {tp.color[0], tp.color[1], tp.color[2], 1}};
+        pc.mesh.v = std::move(tp.verts);
         out.push_back(std::move(pc));
     }
 }

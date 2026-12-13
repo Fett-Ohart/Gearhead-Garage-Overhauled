@@ -6,6 +6,7 @@
 #include "stance.h"
 #include "painttaste.h"
 #include "upgrades.h"
+#include "tyregen.h"
 
 namespace {
 gh::CarDef stance_car(const char* cls, const char* kind_id = "car") {
@@ -157,4 +158,25 @@ TEST(stance_buyers_and_scores) {
     low.stance_step = "lowered";
     big.stance_step = "biglift";
     CHECK(gh::perf_gain(low).handling > 0 && gh::perf_gain(big).handling < 0 && gh::perf_gain(big).looks >= gh::perf_gain(low).looks);
+}
+
+TEST(stance_tire_builder) {
+    gh::TireSpec t = gh::stripe_spec("double");
+    CHECK(t.rings.size() == 2 && t.tread == gh::TireTread::street);
+    const auto pieces = gh::make_tire(t, {10, 20, 30}, 25, 18, 1);
+    CHECK(pieces.size() == 3 && pieces[0].rubber && !pieces[1].rubber && !pieces[0].verts.empty());
+    float lo = 1e9f, hi = -1e9f;
+    for (const auto& v : pieces[0].verts) { lo = std::min(lo, v.pos[1]); hi = std::max(hi, v.pos[1]); }
+    CHECK(std::fabs(lo - (20 - 25)) < 0.5f && std::fabs(hi - (20 + 25)) < 0.5f);  // the size it was asked
+    for (const auto& v : pieces[1].verts) CHECK(v.pos[2] > 30);                    // rings on the outer face
+    gh::TireSpec mud;
+    mud.tread = gh::TireTread::mud;
+    CHECK(gh::make_tire(mud, {0, 0, 0}, 25, 18, -1)[0].verts.size() > gh::make_tire({}, {0, 0, 0}, 25, 18, -1)[0].verts.size());
+    gh::TireSpec back;
+    std::string err;
+    CHECK(gh::tire_spec_from_json(gh::tire_spec_to_json(gh::stripe_spec("redline", mud)), back, err));
+    CHECK(back.tread == gh::TireTread::mud && back.rings.size() == 1 && back.rings[0].color[0] > 0.7f);
+    CHECK(!gh::tire_spec_from_json({{"tread", "square"}}, back, err) && !err.empty());
+    CHECK(!gh::tire_spec_from_json({{"rings", {{{"from", 0.9}, {"to", 0.8}}}}}, back, err));
+    CHECK(gh::stripe_styles().size() == 6);
 }
