@@ -696,6 +696,11 @@ int main(int argc, char** argv) {
         } else {
             paint_reset();
         }
+        if (!workshop && settings.lot_updated() && car_gpu && gh::lot_dust(c->parked) > 0) {  // dust, on the lot only
+            gh::PaintTex dusty = paint_tex;
+            dusty.dust(car, gh::lot_dust(c->parked), uint32_t(c->career_num * 131 + c->car_id));
+            paint_gpu = r3d.ok() ? r3d.upload_texture(dusty.img) : nullptr;
+        }
         refresh_hidden();
     };
     auto show_mech_car = [&]() {
@@ -1979,6 +1984,8 @@ int main(int argc, char** argv) {
         m->job = -1;
         ++m->jobs_since_buyer;
         buyer_moment = true;
+        for (auto& oc : m->cars)  // the cars waiting in the lot gather dust (Updated lot)
+            if (!oc.in_workshop && !oc.job_car) oc.parked = std::min(99, oc.parked + 1);
         m->cars.erase(std::remove_if(m->cars.begin(), m->cars.end(), [](const gh::OwnedCar& c) { return c.job_car; }),
                       m->cars.end());
         m->job_start_bin.clear();
@@ -2337,6 +2344,7 @@ int main(int argc, char** argv) {
             lc.finish = c.finish;
             gh::PaintTex pt;
             if (!pt.load(paint_path(c))) pt.fill({lc.paint[0], lc.paint[1], lc.paint[2]});
+            if (settings.lot_updated() && gh::lot_dust(c.parked) > 0) pt.dust(lm->model, gh::lot_dust(c.parked), uint32_t(c.career_num * 131 + c.car_id));
             lc.tex = r3d.upload_texture(pt.img);
             lot_extra.push_back(std::move(lc));
         }
@@ -2386,6 +2394,7 @@ int main(int argc, char** argv) {
             w->in_workshop = false;  // the two swap places
         }
         want->in_workshop = true;
+        want->parked = 0;  // worked on again: the dust comes off
         save_mech_raw();
         sounds.play("sound/Sound16/ambient/cardepart.wav");
         lot_show();
