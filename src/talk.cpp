@@ -776,7 +776,21 @@ const Person* pick_person(const Library& lib, State& st, const std::string& vehi
     if (ok.empty())
         for (const auto& p : lib.cast) if (p.kind != "story") ok.push_back(&p);
     if (ok.empty()) return nullptr;
-    return ok[pick(ok.size(), rnd)];
+    // With hundreds of people (faces thread), a shop still grows its regulars: each role's own regular comes more
+    // often than its other versions, and anyone met before is likelier to come back.
+    std::vector<float> weight(ok.size());
+    float total = 0;
+    for (size_t i = 0; i < ok.size(); ++i) {
+        const auto met = st.people.find(ok[i]->id);
+        weight[i] = (ok[i]->kind == "variant" ? 1.0f : 3.0f) * (met != st.people.end() && met->second.jobs > 0 ? 5.0f : 1.0f);
+        total += weight[i];
+    }
+    float r = std::min(rnd(), 0.99999f) * total;
+    for (size_t i = 0; i < ok.size(); ++i) {
+        if (r < weight[i]) return ok[i];
+        r -= weight[i];
+    }
+    return ok.back();
 }
 
 Age older(Age a) { return a == Age::teen ? Age::young : a == Age::young ? Age::adult : a; }
@@ -996,6 +1010,8 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
         if (total() > kRequestRoom + 40 && said.size() > 2 && !mystery) {  // still long: the story line goes, damage stays
             for (size_t k = 0; k + 1 < said.size(); ++k) if (said[k] == story && !story.empty()) { said.erase(said.begin() + long(k)); break; }
         }
+        if (total() > kRequestRoom + 80 && said.size() > 1 && said.front() != damage)  // a very long parts list: even a
+            said.erase(said.begin());                                                     // referral's greeting goes
         std::string request = join_said(said);
         for (auto& ph : job.phases) if (ph.type == 0) { ph.text = request; break; }
         if (mystery && in.def) {  // the hints go vaguer to clearer, the old description last

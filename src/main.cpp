@@ -27,6 +27,7 @@
 #include "buyers.h"
 #include "outdoor.h"
 #include "people.h"
+#include "storyfaces.h"
 #include "lotlist.h"
 #include "lotpeople.h"
 #include "autocar.h"
@@ -447,6 +448,7 @@ int main(int argc, char** argv) {
     // Enhanced car lot dressing (Car Lot: Updated), built for the mechanic signed in (their name on the sign)
     gh::Model lotdress_model;
     std::shared_ptr<gh::GpuModel> lotdress_gpu;
+    std::shared_ptr<gh::GpuModel> lotfar_gpu;   // the fields round the lot
     std::shared_ptr<gh::GpuModel> lotrow2_gpu;  // the bigger lot: second-row lines and numbers (ground)
     std::shared_ptr<gh::GpuModel> salesign_gpu;  // FOR SALE / SOLD board by the car on show in the lot
     std::shared_ptr<gh::GpuModel> windowcards_gpu;  // price cards behind a For Sale car's glass
@@ -635,6 +637,7 @@ int main(int argc, char** argv) {
         menu.set_window_sizes(gh::window_sizes(b.w, b.h, settings.width, settings.height));
     };
     std::vector<std::pair<std::string, std::string>> style_goals;  // style id, unlock goal ("" = always open)
+    std::map<std::string, SDL_Color> style_accent_rgb;              // style id, its accent colour (Style Options)
     {   // UI styles in the pack (made by tools/skins/make_skins.py)
         std::vector<std::pair<std::string, std::string>> styles;
         if (auto j = pack.load_json("skins/index.json"); j && j->is_array())
@@ -643,17 +646,32 @@ int main(int argc, char** argv) {
                 {
                     styles.emplace_back(e.value("id", std::string()), e.value("name", std::string()));
                     style_goals.emplace_back(e.value("id", std::string()), e.value("unlock", std::string()));
+                    if (e.contains("accent") && e["accent"].is_array() && e["accent"].size() == 3) {
+                        const auto& a = e["accent"];
+                        style_accent_rgb[e.value("id", std::string())] =
+                            SDL_Color{Uint8(a[0].get<int>()), Uint8(a[1].get<int>()), Uint8(a[2].get<int>()), 255};
+                    }
                 }
         menu.set_styles(styles);
     }
     // Style unlocks (Settings "Style Unlocks"): the styles no mechanic on the list has opened yet.
-    std::set<std::string> styles_locked;
+    std::set<std::string> styles_locked, style_extras;
     auto refresh_style_locks = [&]() {
         std::vector<const gh::Mechanic*> ms;
         for (int k = 0; k < gh::Mechanic::kMaxSlots; ++k)
             if (roster.at(k)) ms.push_back(&*roster.at(k));
         styles_locked = gh::locked_styles(style_goals, ms);
         menu.set_locked_styles(styles_locked);
+        // story extras for the Style Options page, opened by any mechanic (like the style unlocks)
+        style_extras.clear();
+        for (const gh::Mechanic* sm : ms) {
+            if (sm->sandbox) continue;
+            if (gh::badge_earned(*sm, "barn_red")) style_extras.insert("barn_red");          // Hank's Pick accent
+            if (gh::badge_earned(*sm, "like_new")) style_extras.insert("gold");              // Master Restorer trim
+            if (gh::badge_earned(*sm, "mud_season")) style_extras.insert("camo");            // Mud Season accent
+            if (gh::badge_earned(*sm, "two_wheel_legend")) style_extras.insert("spark");     // spark-plug pointer
+        }
+        menu.set_style_extras(style_extras);
     };
     refresh_style_locks();
     // The style drawn: the setting's, if the pack has it (else the original art).
@@ -2060,7 +2078,12 @@ int main(int argc, char** argv) {
     // Jobs.
     int job_hint = 0;  // next hint the Job Help tab shows
     auto job_image = [&](const gh::Job& j, int phase_image) {
-        return phase_image >= 0 && phase_image < int(j.images.size()) ? j.images[size_t(phase_image)] : std::string();
+        std::string im = phase_image >= 0 && phase_image < int(j.images.size()) ? j.images[size_t(phase_image)] : std::string();
+        if (settings.updated() && !im.empty()) {  // Enhanced: the painted portrait of that old customer (storyfaces.h)
+            std::string p = gh::painted_for_old(im, [&](const std::string& f) { return pack.exists(f); });
+            if (!p.empty()) im = std::move(p);
+        }
+        return im;
     };
     auto request_image = [&](const gh::Job& j) {
         for (const auto& p : j.phases) if (p.type == 0) return job_image(j, p.image);
@@ -2069,8 +2092,14 @@ int main(int argc, char** argv) {
     auto job_fee = [&](const gh::Job& j) { return gh::story_fee(j, settings.updated()); };
     auto talk_on = [&] { return settings.updated() && !talk_lib.cats.empty(); };
     auto job_caption = [&](const gh::Job& j) {  // Enhanced: the customer's name under their face
-        if (!talk_on() || !j.talk.is_object()) return std::string();
-        const gh::talk::Person* p = talk_lib.person(j.talk.value("person", std::string()));
+        if (!talk_on()) return std::string();
+        std::string id = j.talk.is_object() ? j.talk.value("person", std::string()) : std::string();
+        if (id.empty()) {  // a story job: the person its old picture shows (storyfaces.h)
+            for (const auto& im : j.images)
+                if (const gh::OldFace f = gh::old_face(im); !f.id.empty()) { id = f.id; break; }
+            if (!id.empty() && !pack.exists("faces/people/" + id + "/neutral.jpg")) id.clear();
+        }
+        const gh::talk::Person* p = talk_lib.person(id);
         return p ? (!p->name.empty() ? p->name : p->call) : std::string();
     };
     auto talk_rnd = [] { return SDL_randf(); };
@@ -3262,7 +3291,21 @@ int main(int argc, char** argv) {
         if (!ok) return;
         m->jobs_since_buyer = 0;
         save_mech_raw();
-        if (!comment_book.customers.empty()) {  // one of the customers (the generous ones look happy)
+        std::string buyer_name;  // Enhanced: one of the painted people (people.json), named under the face
+        if (talk_on()) {
+            std::vector<const gh::talk::Person*> pool;
+            for (const auto& p : talk_lib.cast)
+                if (!p.portraits.empty() && p.kind != "story") pool.push_back(&p);
+            if (!pool.empty()) {
+                const gh::talk::Person* who = pool[std::min(pool.size() - 1, size_t(SDL_randf() * float(pool.size())))];
+                const char* mood = buyer_offer.kind == gh::BuyerKind::lowball ? "smug"
+                                 : buyer_offer.kind == gh::BuyerKind::generous ? "excited"
+                                 : buyer_offer.kind == gh::BuyerKind::bonehead ? "starstruck" : "happy";
+                buyer_offer.face = gh::talk::portrait(*who, mood, pack);
+                buyer_name = who->name;
+            }
+        }
+        if (buyer_offer.face.empty() && !comment_book.customers.empty()) {  // one of the customers (the generous ones look happy)
             const auto& who = comment_book.customers[std::min(comment_book.customers.size() - 1,
                                                               size_t(SDL_randf() * float(comment_book.customers.size())))];
             std::string f = buyer_offer.kind == gh::BuyerKind::lowball ? who.sad : who.happy;
@@ -3273,7 +3316,8 @@ int main(int argc, char** argv) {
         sounds.play("sound/Sound16/job/bepbeep.wav");
         show(gh::Dialog::job("Buyer", gh::buyer_text(buyer_offer, car_name, part_name) +
                                           (change ? "\n\nDo the work?" : "\n\nSell it?"),
-                             buyer_offer.face, gh::buyer_work(buyer_offer), "$" + money(buyer_offer.amount), change ? "buyerchange" : "buyer", {"yes", "no"}));
+                             buyer_offer.face, gh::buyer_work(buyer_offer), "$" + money(buyer_offer.amount), change ? "buyerchange" : "buyer", {"yes", "no"},
+                             buyer_name));
     };
     auto buyer_answer = [&](const std::string& purpose, const std::string& button) {
         gh::Mechanic* m = mech();
@@ -6205,6 +6249,22 @@ int main(int argc, char** argv) {
         }
 
         if (n % 120 == 0) refresh_style_locks();  // a goal met in play opens its style
+        {   // Style Options: accent colour and click sound of the style shown
+            const std::string sk = skin_now();
+            const std::string ac = sk.empty() ? std::string() : settings.accent_for(sk);
+            static const std::map<std::string, SDL_Color> kAccents = {
+                {"red", {210, 40, 40, 255}}, {"orange", {240, 130, 20, 255}}, {"yellow", {240, 200, 30, 255}},
+                {"green", {60, 180, 70, 255}}, {"teal", {30, 170, 170, 255}}, {"blue", {40, 110, 220, 255}},
+                {"purple", {140, 70, 210, 255}}, {"pink", {240, 90, 170, 255}}, {"white", {235, 235, 235, 255}},
+                {"barn_red", {150, 30, 24, 255}}, {"gold", {212, 175, 55, 255}}, {"camo", {96, 104, 60, 255}}};
+            auto fa = style_accent_rgb.find(sk);
+            auto ta = kAccents.find(ac);
+            const bool story = ac == "barn_red" || ac == "gold" || ac == "camo";
+            const bool on = fa != style_accent_rgb.end() && ta != kAccents.end() && (!story || style_extras.count(ac));
+            draw.set_accent(on ? fa->second : SDL_Color{}, on, on ? ta->second : SDL_Color{}, on && ac == "camo");
+            const std::string click = "skins/" + sk + "/click.wav";
+            ui.set_click_override(!sk.empty() && settings.style_click && pack.exists(click) ? click : std::string());
+        }
         draw.set_skin(skin_now());  // UI style (cheap when unchanged)
         {   // wide screens: the canvas for this window, and the current screen's plan
             int ww = 0, wh = 0;
@@ -6506,6 +6566,15 @@ int main(int argc, char** argv) {
                     gh::Model paint = gh::make_lot_row2_paint(scene, lot_row2_shown);
                     lotrow2_gpu = paint.vertices.empty() ? nullptr : r3d.upload(paint);
                 }
+                if (!lotfar_gpu) {  // the fields out to the tree line (built once per scene)
+                    gh::Model far = gh::make_lot_surroundings(scene);
+                    if (!far.vertices.empty()) lotfar_gpu = r3d.upload(far);
+                }
+                if (lotfar_gpu) {
+                    items.emplace_back();
+                    items.back().model = lotfar_gpu;
+                    items.back().ground = true;
+                }
                 if (lotrow2_gpu) {  // the second row's lines and numbers, painted on the tarmac
                     items.emplace_back();
                     items.back().model = lotrow2_gpu;
@@ -6535,6 +6604,8 @@ int main(int argc, char** argv) {
                         customer_people_read = true;
                         if (auto j = pack.exists("people/customers.json") ? pack.load_json("people/customers.json") : std::nullopt)
                             customer_people = gh::people_from_json(*j);
+                        if (auto j = pack.exists("people/people.json") ? pack.load_json("people/people.json") : std::nullopt)
+                            for (auto& p : gh::people_from_json(*j)) customer_people.push_back(std::move(p));  // the painted buyers
                     }
                     auto footprint = [&](size_t k, gh::LotFootprint& f) {
                         if (k == lot_pos && car_gpu) { f = gh::lot_footprint(car.min, car.max, car_place); return true; }
@@ -7657,11 +7728,15 @@ int main(int argc, char** argv) {
             std::string label = shop.bin_label(*car_state, drag_row);
             if (!label.empty()) { gh::Draw2D::RawScope raw(draw); font_std.draw(draw, label, mc.x + 12, mc.y + 4); }
         }
-        const char* pointer = "gfx/Gfx24/pointers/glove.png";
+        std::string pointer = "gfx/Gfx24/pointers/glove.png";
         if (ui.current_name() == "workshop" && shop.wrench) pointer = "gfx/Gfx24/pointers/wrench.png";
         if (ui.current_name() == "workshop" && paint_picker) pointer = "gfx/Gfx24/pointers/paint.png";
         if (ui.current_name() == "workshop" && camera_mode) pointer = "gfx/Gfx24/pointers/camera.png";
         if (menu.open() || manual.is_open()) pointer = "gfx/Gfx24/pointers/glove.png";
+        if (pointer == "gfx/Gfx24/pointers/glove.png" && settings.ui_pointer == "spark" && style_extras.count("spark") &&
+            settings.updated() && pack.exists("gfx/Gfx24/pointers/sparkplug.png"))
+            pointer = "gfx/Gfx24/pointers/sparkplug.png";  // Two-Wheel Legend's reward
+        if (settings.ui_pointer != "style" && pointer.rfind("gfx/Gfx24/pointers/sparkplug", 0) != 0) pointer = "!" + pointer;
         if (in_view) { gh::Draw2D::RawScope raw(draw); draw.draw(pointer, mc.x, mc.y, true); }
         if (in_view == cursor_shown) {
             cursor_shown = !in_view;
@@ -7707,6 +7782,7 @@ int main(int argc, char** argv) {
     stand_gpu.reset();
     lotdress_gpu.reset();
     lotrow2_gpu.reset();
+    lotfar_gpu.reset();
     stage_gpu.reset();
     salesign_gpu.reset();
     windowcards_gpu.reset();

@@ -30,6 +30,16 @@ struct Settings {
     std::string carlot = "updated";  // updated | classic: the Car Lot's look in Enhanced (classic = the original lot)
     std::string auction = "updated"; // updated | classic: the Auction stage's look in Enhanced
     std::string ui_style = "steel";  // Enhanced UI style (pack skins/<id>), or "classic" (the original art)
+    bool style_click = false;        // Enhanced: buttons click with the UI style's own sound
+    std::string ui_pointer = "style";  // Enhanced: style (the style's pointers), classic, or spark (a story reward)
+    std::map<std::string, std::string> style_accents;  // per style: accent name (gamemenu accent_names), "" = the style's
+    std::string accent_for(const std::string& style) const {
+        auto it = style_accents.find(style);
+        return it == style_accents.end() ? std::string() : it->second;
+    }
+    void set_accent(const std::string& style, const std::string& a) {
+        if (a.empty()) style_accents.erase(style); else style_accents[style] = a;
+    }
     bool style_unlocks = false;      // Enhanced: styles with a goal stay locked until a mechanic meets it (styleunlock.h)
     bool wide_screen = true;         // Enhanced: wide windows get wide screens (layout.h) instead of black bars
     std::string parts_bin = "classic";  // classic | tall: Enhanced Workshop, tall = taller viewer, bin folds to its tab

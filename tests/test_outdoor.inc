@@ -434,3 +434,25 @@ TEST(lot_people_buyer_and_browser) {
     }
     CHECK(walked && stopped);
 }
+
+TEST(lot_background_reaches_the_horizon) {
+    // fields all round the lot out past a far-off tree line, so the lot no longer ends in sky
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) return;
+    gh::Scene s; std::string err;
+    if (!gh::load_scene(p, "carlot", s, err)) return;
+    const gh::Model far = gh::make_lot_surroundings(s);
+    CHECK(!far.vertices.empty());
+    CHECK(far.min.x < -10000 && far.max.x > 10000 && far.min.z < -10000 && far.max.z > 10000);
+    for (int month : {6, 10, 1}) {
+        const gh::Model d = gh::make_lot_dressing(s, "Fett", month);
+        const gh::DrawPart* band = nullptr;
+        for (const auto& part : d.parts) if (part.node == "lot:far:backdrop") band = &part;
+        CHECK(band != nullptr);
+        if (!band || band->texture < 0) continue;
+        const gh::Image& im = d.textures[size_t(band->texture)];
+        auto alpha = [&](int x, int y) { return im.rgba[(size_t(y) * size_t(im.width) + size_t(x)) * 4 + 3]; };
+        CHECK(alpha(10, 0) == 0);                 // open sky above the trees
+        CHECK(alpha(10, im.height - 1) == 255);   // fields along the bottom, down to the ground
+    }
+}

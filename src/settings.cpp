@@ -86,6 +86,26 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "carlot" || k == "auction") {
             if (v != "updated" && v != "classic") { bad("bad " + k); continue; }
             (k == "carlot" ? s.carlot : s.auction) = v;
+        } else if (k == "style_click") {
+            if (!to_bool(v, b)) { bad("bad style_click"); continue; }
+            s.style_click = b;
+        } else if (k == "ui_pointer") {
+            if (v != "style" && v != "classic" && v != "spark") { bad("bad ui_pointer"); continue; }
+            s.ui_pointer = v;
+        } else if (k == "style_accent") {  // steel:red,comic:blue
+            s.style_accents.clear();
+            size_t at = 0;
+            while (at <= v.size()) {
+                size_t e = v.find(',', at);
+                if (e == std::string::npos) e = v.size();
+                const std::string pair = v.substr(at, e - at);
+                const size_t c2 = pair.find(':');
+                bool ok = c2 != std::string::npos && c2 > 0 && c2 + 1 < pair.size() && pair.size() <= 48;
+                for (char ch : pair) ok = ok && ((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '_' || ch == ':');
+                if (ok) s.style_accents[pair.substr(0, c2)] = pair.substr(c2 + 1);
+                else if (!pair.empty()) bad("bad style_accent");
+                at = e + 1;
+            }
         } else if (k == "style_unlocks") {
             if (!to_bool(v, b)) { bad("bad style_unlocks"); continue; }
             s.style_unlocks = b;
@@ -178,7 +198,16 @@ std::string Settings::to_text() const {
       << "# UI style (Enhanced): classic (the original art) or a style from the pack's skins folder\n"
       << "ui_style = " << ui_style << "\n"
       << "# styles open only once a mechanic meets their goal (true), or all open (false)\n"
-      << "style_unlocks = " << (style_unlocks ? "true" : "false") << "\n";
+      << "style_unlocks = " << (style_unlocks ? "true" : "false") << "\n"
+      << "# Style Options: the style's click sound (true), the pointer (style, classic, spark), accents per style\n"
+      << "style_click = " << (style_click ? "true" : "false") << "\nui_pointer = " << ui_pointer << "\n";
+    if (!style_accents.empty()) {
+        o << "style_accent = ";
+        bool first = true;
+        for (const auto& [k2, v2] : style_accents) { o << (first ? "" : ",") << k2 << ":" << v2; first = false; }
+        o << "\n";
+    }
+    o << "";
     if (!manual_marks.empty()) {
         o << "# pages marked in the Shop Manual\nmanual_marks = ";
         for (size_t i = 0; i < manual_marks.size(); ++i) o << (i ? "," : "") << manual_marks[i];
