@@ -1,0 +1,187 @@
+; Openers: the first thing a customer says (Enhanced). @greet for anyone, @back for someone met before,
+; @refer when a happy customer sent them ({referrer}), @refer_bad when an unhappy one warned them.
+
+@greet mood=neutral,happy,excited,smug
+Hi there.
+Hey, got a minute?
+Afternoon. Or morning. I lost track.
+Howdy.
+Hello! Is this the place?
+You the mechanic? Good.
+Nice shop you've got here.
+Hey. Heard good things.
+Knock knock. Anybody under a {vehicle} in here?
+Hi! I followed the smell of motor oil.
+Good to see the lights are on.
+Well, here goes nothing.
+Hey there, boss.
+So this is where the magic happens.
+Hi. Your sign said open, so I'm trusting your sign.
+
+@greet mood=neutral,happy,excited,smug age=senior
+Good day to you, young person.
+Hello, dear.
+Afternoon. I remember when this place was a feed store.
+My, you're younger than I expected.
+Well, hello there, sonny.
+Is this the shop my neighbor mentioned? The one with the nice mechanic?
+
+@greet mood=neutral,happy,excited,smug age=teen
+Um, hi.
+Hey. So. Hi.
+Sup.
+Hi! Is it okay if I just... come in?
+Hey, are you the mechanic? Like, the actual one?
+Hey. My friends dared me to come here. Kidding. Mostly.
+
+@greet mood=neutral,happy,excited,smug age=young
+Hey hey!
+Yo, what's up?
+Hey! First time here.
+Hi. My buddy {friend} says you're the guy. Or the girl. The mechanic.
+
+@greet mood=worried,panicked,sad,embarrassed,exhausted
+Oh good, you're open.
+Thank goodness. You're here.
+Hi. Please be a good mechanic.
+Okay. Okay okay okay. Hi.
+Please tell me you're not closing.
+Hi. I've had a day.
+I didn't know where else to go.
+Sorry, is this a bad time? It's a bad time for me.
+Hello. Brace yourself.
+
+@greet mood=worried,panicked,sad,embarrassed,exhausted age=senior
+Oh my. Hello. I hope you can help an old timer.
+Hello, dear. I'm afraid I'm in a pickle.
+
+@greet mood=worried,panicked,sad,embarrassed age=teen
+Okay, don't freak out. I'm freaking out enough for both of us.
+Hi. Is this, like, confidential?
+Hey. You can't tell anyone I was here. Okay?
+
+@greet mood=angry,unimpressed
+Don't say hello. Just look at this.
+I've had better weeks.
+Well. Here we are.
+You the mechanic? You'd better be good.
+I'm in no mood, so let's keep this short.
+Let's get this over with.
+Three shops told me no. Don't be the fourth.
+
+@greet mood=angry,unimpressed age=senior
+Listen here, sonny.
+In my day, things didn't break like this.
+
+@greet mood=shifty
+Psst. Over here.
+Hey. Nobody followed me. Probably.
+Nice day. Nothing unusual about it. Right?
+Hi. Don't mind my sunglasses.
+You do cash, right? Asking for a friend.
+Hey. Is there a back door? Just curious.
+
+@greet mood=exhausted
+I've been up since four. Hi.
+Coffee. I mean, hi.
+Sorry if I fall asleep standing up.
+
+; time and weather
+@greet mood=neutral,happy,worried,exhausted time=morning
+Morning. I'm on my way to work. Or I was.
+Good morning! Coffee's still kicking in.
+Early bird gets the mechanic, right?
+@greet mood=neutral,happy,worried,exhausted time=evening
+Evening. Hope I'm not keeping you.
+Sorry it's so late. Long day.
+@greet mood=neutral,happy,worried,exhausted time=night
+I saw your light on. Do you ever sleep?
+Late night, huh? Me too.
+@greet mood=neutral,worried,unimpressed weather=rain
+What a downpour. My socks are soaked.
+Rain like this and of course it breaks down.
+Mind if I drip on your floor a minute?
+@greet mood=neutral,worried,unimpressed weather=snow
+Brr. You're a sight for sore eyes.
+Had to dig it out of a snowbank to get here.
+@greet mood=neutral,happy,exhausted weather=hot
+Whew, it's a scorcher out there.
+Is that a fan? Can I stand next to it?
+@greet mood=neutral,happy,worried weather=cold
+Cold enough to freeze the antifreeze out there.
+
+; Coming back (D10)
+@back mood=neutral,happy,excited,smug
+Back again! You know me by now.
+Guess who.
+Hi again. Did you miss me?
+Me again. Don't look so surprised.
+It's your favorite customer!
+Back for more. You're stuck with me.
+Hey, remember me? I remember you.
+Another visit. At this rate I should get a punch card.
+The {lastcar} is still purring like a kitten, by the way.
+The {lastcar} runs great, so naturally something else broke.
+Still telling everybody about the {lastcar}.
+My {lastcar} turned heads all week. Now this.
+Saw your {mycar} out front. Coming along nicely!
+Is that your {mycar} in the lot? Sharp.
+You still working on that {mycar}? I'd buy it.
+Hello again! I brought you more work.
+
+@back mood=worried,panicked,sad,embarrassed,exhausted
+Me again. Sorry. Again.
+Hi. I know. I KNOW.
+You're going to be sick of me.
+I swear I'm not doing this on purpose.
+Back so soon. Not by choice.
+The {lastcar} is fine. Everything else, not so much.
+
+@back mood=angry,unimpressed
+Back again, and not happy about it.
+Me again. Don't ask how my week went.
+You did fine last time. This time it's personal.
+
+@back mood=shifty
+Me again. Same as before. Don't ask.
+Back again. We never had this conversation. Either time.
+
+@back age=senior mood=neutral,happy,excited,worried
+Hello again, dear. I baked you nothing, but I meant to.
+There's my favorite mechanic.
+
+@back age=teen mood=neutral,happy,excited,embarrassed,worried
+Hey, it's me again. The kid.
+Hi again. My {parent} still doesn't know about last time.
+
+@back mood=neutral,happy,excited role=cop
+Back again. This is a social call. Mostly.
+@back mood=neutral,happy,excited role=granny
+Hello again, sweetie. I told the whole church about you.
+@back mood=neutral,happy,excited role=cowboy,farmer
+Howdy again, partner. Same trail, different trouble.
+@back mood=neutral,happy,excited role=biker
+Back again. You're the only one I let touch my ride.
+
+; Word of mouth (D7)
+@refer
+{Referrer} sent me. Said you're the best around.
+{Referrer} wouldn't stop talking about you.
+My {sibling} knows {Referrer}. Says you work miracles.
+{Referrer} told me to come here and nowhere else.
+I heard about you from {Referrer}. High praise.
+{Referrer} says you're the real deal.
+Word gets around. {Referrer} talks a lot.
+{Referrer} said if anybody can fix it, it's you.
+You did a job for {Referrer}? They won't stop talking about it.
+{Referrer} drew me a map to your shop. On a napkin.
+{Referrer} says hi, and also, fix this.
+I saw what you did for {Referrer}. I want that.
+
+@refer_bad
+{Referrer} says you took your sweet time. Let's see.
+{Referrer} wasn't thrilled with you, but you were the closest.
+Heard you were slow on {Referrer}'s job. Prove them wrong.
+{Referrer} warned me about you. I like a challenge.
+{Referrer} had a few words about this place. Not nice ones.
+{Referrer} said don't come here. So naturally, here I am.

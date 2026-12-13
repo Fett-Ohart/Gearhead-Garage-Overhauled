@@ -292,12 +292,14 @@ std::string bike_upgrade_line(const std::string& part, const std::function<float
     return many ? "And put " + it + " on it. I've always wanted some." : "And put " + it + " on it. I've always wanted one.";
 }
 
-void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals, int skill, const std::function<float()>& rnd) {
+void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals, int skill, const std::function<float()>& rnd,
+                const ExtraSay& say, int count) {
     int n = 0;
     if (skill == 1) n = rnd() < 0.25f ? 1 : 0;  // Novice: now and then a customer wants one upgrade, nothing else
     else if (skill == 2) n = rnd() < 0.4f ? 1 : 0;
     else if (skill == 3) n = 1 + (rnd() < 0.5f ? 1 : 0);
     else if (skill >= 4) n = 2 + (rnd() < 0.5f ? 1 : 0);
+    if (count >= 0) n = count;
     if (n == 0) return;
     const bool upgrades_only = skill <= 1;
     // Upgrades: aftermarket parts that go straight onto the stock car (bolt-ons), or that take a stock part's place
@@ -502,6 +504,38 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             char b[160];
             std::snprintf(b, sizeof b, "I need it back in %d minutes. There's a tip in it for you.", e.minutes);
             line = b;
+        }
+        if (say) {  // the customer's own words (Enhanced talk)
+            static const char* kinds[8] = {"decal", "paint", "upgrade", "remove", "deadline", "rusty", "wheels", "perf"};
+            std::string k = kinds[kind];
+            std::map<std::string, std::string> sl;
+            if (e.kind == Job::Extra::decal) {
+                for (const auto& d : decals) if (d.id == e.a) sl["decal"] = d.name;
+                sl["where"] = e.b >= 0 ? "on the " + part_name(def, e.b) : std::string("somewhere on it");
+            } else if (e.kind == Job::Extra::paint) {
+                sl["color"] = paint_name(e.a);
+            } else if (e.kind == Job::Extra::upgrade) {
+                const std::string nm = part_name(def, e.a);
+                sl["upgrade"] = (!nm.empty() && nm.back() == 's' ? "a set of " : "a ") + nm;
+            } else if (e.kind == Job::Extra::remove) {
+                sl["part"] = part_name(def, e.a);
+            } else if (e.kind == Job::Extra::wheels) {
+                const auto ws = wheel_styles(e, def);
+                std::string r = plural(ws.first, "rims"), t = plural(ws.second, "tyres");
+                sl["rims"] = r.substr(0, r.size() - 5);
+                sl["tyres"] = t.substr(0, t.size() - 6);
+            } else if (e.kind == Job::Extra::perf) {
+                k = e.a == 0 ? "hp" : "handling";
+                sl[k] = std::to_string(e.b);
+                if (!e.parts.empty()) sl["upgrade"] = part_name(def, e.parts[0]);
+            } else if (e.kind == Job::Extra::deadline) {
+                sl["minutes"] = std::to_string(e.minutes);
+            }
+            const bool bike_upgrade = e.kind == Job::Extra::upgrade && def.kind == VehicleKind::bike && rnd() < 0.5f;
+            if (!bike_upgrade) {  // half the bike upgrades keep the bike lines (loud pipes, the bobber look)
+                std::string own = say(k, sl, line);
+                if (!own.empty()) line = own;
+            }
         }
         // The job box holds about 500 characters with the extras list and the OK line: a wish that would run over is
         // left out (and its parts stay free for a shorter one).

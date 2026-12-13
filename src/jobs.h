@@ -62,6 +62,7 @@ struct Job {
         std::vector<int> parts;
     };
     std::vector<Extra> extras;
+    nlohmann::json talk;   // Enhanced customer talk (talk.h): who, mood, events; null for story jobs and Original
     std::vector<int> has;  // parts already on the car when it comes in, in place of the stock part they swap with
 
     std::string request() const;     // the first type-0 text

@@ -1,0 +1,153 @@
+; Pickup (Enhanced): what they say when the car leaves. result: great (fast, or a nice surprise), good, slow,
+; sloppy (paint left worse, or a change they didn't want). The face follows the result (B9).
+; @notice comes first when they spot something you did (D6). @tip goes with an excited customer's tip (B10).
+
+@thank result=great
+Wow. Just wow.
+You're a genius! A grease-covered genius!
+It's better than new!
+I don't know how you did it, but I'm not asking.
+That was fast! Are you sure you're human?
+I'm telling everyone about you. Everyone.
+It purrs! It actually purrs!
+This is the best day of my week. Maybe month.
+You're my new favorite person.
+I could kiss this {vehicle}. I won't. But I could.
+Done already? I just sat down!
+Look at it! LOOK AT IT!
+You've got a customer for life.
+@thank result=great age=senior
+Oh my stars! It's like the day I bought it!
+You're a treasure, dear. A real treasure.
+I haven't seen it look like this since Eisenhower.
+@thank result=great age=teen
+No WAY! This is so cool!
+Dude. DUDE. Thank you!
+My friends are going to lose it!
+@thank result=great age=adult
+My {kid} is going to think I'm cool again!
+My {spouse} won't believe it's the same {vehicle}.
+@thank result=great mood=tears
+I'm not crying. There's something in my eye. Both eyes.
+Sorry. I'm just... it's perfect. It's just perfect.
+I didn't think I'd ever see it like this again.
+You have no idea what this means to me.
+@thank result=great mood=tears age=teen,young,adult
+Grandpa would be so proud of how it looks.
+@thank result=great mood=starstruck
+It's... it's beautiful.
+I think I'm in love. With the {vehicle}. Mostly.
+This is the most gorgeous thing I've ever seen.
+Somebody pinch me.
+@thank result=great vehicle=bike
+She's never looked better. Or sounded better.
+@thank result=great vehicle=offroad
+It's ready for the worst mud in the county!
+
+@thank result=good
+Thanks a lot!
+Nice work.
+Looks good. Real good.
+That'll do nicely.
+Much obliged.
+Right as rain. Thanks!
+Perfect. Exactly what I wanted.
+Good as new. Well, good as used. Good!
+You're a lifesaver.
+I knew I came to the right place.
+Thanks, you did me a solid.
+It runs! That's all I ask.
+Not bad at all. Thanks.
+I'll be back. In a good way.
+@thank result=good age=senior
+Thank you kindly, young person.
+You're a fine mechanic. Your mother must be proud.
+Splendid. Simply splendid.
+@thank result=good age=teen
+Thanks! Seriously, thanks.
+Cool. Very cool. Thanks.
+My {parent} will never know. Thank you!
+@thank result=good mood=tears
+Thank you. Really. It means a lot.
+@thank result=good mood=smug
+Acceptable. Quite acceptable.
+I suppose it'll pass inspection. Mine.
+Well done. I had my doubts.
+@thank result=good vehicle=bike
+She rides like a dream again.
+@thank result=good weather=rain
+Now I can drive home in the rain. Thanks!
+@thank result=good weather=snow
+Now let's see it handle the snow. Thanks!
+@thank result=good time=evening,night
+Thanks for staying late. I owe you one.
+
+@thank result=slow
+Took you long enough.
+Finally. I grew a beard waiting.
+I could've walked home and back. Twice.
+Did you stop for lunch? And dinner?
+It's fixed, I'll give you that. Eventually fixed.
+Glad it's done. Next time, maybe a little faster?
+I almost reported it stolen.
+I've aged a year. But it runs.
+@thank result=slow age=senior
+I was younger when I dropped it off.
+@thank result=slow age=teen
+I almost missed curfew. But thanks, I guess.
+@thank result=slow mood=angry
+Next time I'm bringing a sleeping bag.
+@thank result=slow mood=exhausted
+I fell asleep three times waiting. Thanks, I guess.
+
+@thank result=sloppy
+Hmm. It runs. That's... something.
+It's not quite what I pictured.
+Well. It's done. I suppose.
+It'll do. I guess.
+I've seen better. But I've also seen worse.
+Did you do something to the paint? It looks tired.
+@thank result=sloppy age=senior
+In my day we took pride in our work.
+@thank result=sloppy mood=sad
+Oh. Oh well. It's still mine.
+
+; ---------------- noticing things (D6) ----------------
+@notice notice=paint_fav
+You painted it {fav}! That's my favorite color!
+{fav}! How did you know?
+{Fav}! It's like you read my mind.
+Is that {fav}? It's always been my favorite!
+@notice notice=paint_new
+You changed the color? Huh. Okay.
+Wait, it wasn't this color before, was it?
+New paint! Bold choice. Very bold.
+I didn't ask for a paint job, but... it's growing on me.
+@notice notice=rust
+The rust is gone! I thought it was holding it together!
+You got rid of all the rust! It looks young again!
+Look at that paint. Not a speck of rust.
+@notice notice=upgrade
+Are those new parts? I didn't ask for those! I love them!
+Wait, that's not stock. Ooh, that's nice.
+You put something fancy on it, didn't you?
+It goes like a rocket now. What did you do?
+@notice notice=decal
+Ha! Love the sticker!
+Is that a new sticker? It's so me.
+You put a sticker on it? Cheeky. I like it.
+@notice notice=paint_new mood=unimpressed
+Who said anything about new paint?
+I'm going to have to get used to this color.
+
+; ---------------- tips (B10) ----------------
+@tip
+Here, a little extra for you.
+Keep the change. And some extra change.
+There's a tip in there. You earned it.
+Buy yourself something nice. Like a wrench.
+Take a little extra. I'm feeling generous.
+@tip age=senior
+And here's a little something for you, dear.
+@tip age=teen
+I put in a tip. It's mostly quarters.

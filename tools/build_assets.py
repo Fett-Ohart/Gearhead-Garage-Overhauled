@@ -130,6 +130,13 @@ def main():
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter2.json'), os.path.join(out, 'story', 'chapter2.json'))
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter3.json'), os.path.join(out, 'story', 'chapter3.json'))
 
+    step('customer talk')  # Enhanced: data/talk/*.txt (src/talk.cpp): mood lines, events, who says what
+    tdir = os.path.join(out, 'talk')
+    os.makedirs(tdir, exist_ok=True)
+    for f in sorted(os.listdir(os.path.join(ROOT, 'data', 'talk'))):
+        if f.endswith('.txt'):
+            shutil.copy(os.path.join(ROOT, 'data', 'talk', f), os.path.join(tdir, f))
+
     step('vehicle types')  # Enhanced: data/kinds/*.json (src/kinds.cpp) + index.json
     kdir = os.path.join(out, 'kinds')
     os.makedirs(kdir, exist_ok=True)
