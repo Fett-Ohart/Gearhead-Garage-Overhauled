@@ -9,6 +9,7 @@
 #include <map>
 #include <set>
 
+#include "kinds.h"
 #include "jobgen.h"
 #include "paintunlock.h"
 #include "painttex.h"
@@ -323,6 +324,24 @@ std::string bike_upgrade_line(const std::string& part, const std::function<float
     return many ? "And put " + it + " on it. I've always wanted some." : "And put " + it + " on it. I've always wanted one.";
 }
 
+// ATVs, side-by-sides and karts (Enhanced): what their customers say when they want an upgrade.
+std::string offroad_upgrade_line(const std::string& part, const std::string& noun, const std::function<float()>& rnd) {
+    auto has = [&](const char* w) { return part.find(w) != std::string::npos; };
+    const bool many = !part.empty() && part.back() == 's';
+    const std::string it = "the " + part;
+    if (has("Winch")) return "I keep getting stuck down by the creek. Put " + it + " on it.";
+    if (has("Plow")) return "Winter's coming and I've got a long driveway. Put " + it + " on it.";
+    if (has("Light Bar") || has("Lights")) return "I ride after dark a lot. Put " + it + " on it.";
+    if (has("Mud") || has("Paddle") || has("Knobby")) return "The trails out back are a swamp. Put " + it + " on it.";
+    if (has("Slick") || has("Racing") || has("Big-Bore") || has("Big Bore") || has("Header") || has("Torque Converter") || has("212"))
+        return rnd() < 0.5f ? "There's a race at the track Saturday. Put " + it + " on it."
+                            : "My buddy's " + noun + " keeps beating mine. Put " + it + " on it.";
+    if (has("Gun") || has("Storage") || has("Box") || has("Rack")) return "Hunting season starts soon. Put " + it + " on it.";
+    if (has("Roof") || has("Windshield") || has("Door")) return "I'm out there in all weather. Put " + it + " on it.";
+    if (has("Exhaust") || has("Muffler") || has("Pipe")) return "I want it to sound mean. Put " + it + " on it.";
+    return many ? "And put " + it + " on it. I've always wanted some." : "And put " + it + " on it. I've always wanted one.";
+}
+
 void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals, int skill, const std::function<float()>& rnd,
                 const ExtraSay& say, int count) {
     int n = 0;
@@ -340,7 +359,7 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
     // wheels) and the rims and tires are left to the wheels extra.
     // Bikes (Enhanced): bolt-on upgrades only, as before the swaps came in; their scores and kit wheels are a car's,
     // so no wheels or performance asks on a bike.
-    const bool bike = def.kind == VehicleKind::bike;
+    const bool bike = kind_profile(def).id != "car";  // ATVs, karts and other types too
     Auto stock(def);
     stock.fill_stock(3);
     std::vector<int> wheel_slots;  // the stock wheels kit rims go in place of
@@ -490,6 +509,7 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
                 line = "And put a set of " + p->name + " on it. I've always wanted some.";
                 if (p->name.empty() || p->name.back() != 's') line = "And put a " + p->name + " on it. I've always wanted one.";
                 if (def.kind == VehicleKind::bike) line = bike_upgrade_line(p->name, rnd);
+                else if (kind_profile(def).id != "car") line = offroad_upgrade_line(p->name, kind_profile(def).noun, rnd);
                 job.allow_custom = true;
             } else {
                 e.pay = 40;
@@ -499,6 +519,7 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             if (job.paint >= 0 || kinds[Job::Extra::paint]) continue;  // one paint wish at a time
             e.pay = 150;
             line = def.kind == VehicleKind::bike ? "And I'm going for the rat bike look. Make the paint Rusty, the more the better."
+                   : kind_profile(def).id != "car" ? "And make it look like it's been through a few seasons. Rusty paint, the more the better."
                                                  : "And I'm going for the rat rod look. Make the paint Rusty, the more the better.";
         } else if (e.kind == Job::Extra::wheels) {
             std::vector<std::pair<std::string, std::string>> sets;  // rim style, tire type, on every position
@@ -697,6 +718,7 @@ std::string extras_status(const Job& job, const Auto* car, const Mechanic& m, co
 
 bool is_december_job(int id) { return id >= kDecemberFirst && id <= kDecemberLast; }
 bool chapter3_job(int id) { return id >= kChapter3First && id <= kChapter3Last; }
+bool chapter4_job(int id) { return id >= kChapter4First && id <= kChapter4Last; }
 bool chapter5_job(int id) { return id >= kChapter5First && id <= kChapter5Last; }
 bool chapter5_special(int id) { return id >= kChapter5SpecialFirst && id <= kChapter5SpecialLast; }
 
@@ -709,6 +731,10 @@ const char* const kChapter3Note =
 const char* const kChapter5Title = "Big Rigs";
 const char* const kChapter5Note =
     "Air brakes hiss out on the road. Word is out that your bay takes big rigs now, and the truckers and campers are lining up.";
+
+const char* const kChapter4Title = "Mud Season";
+const char* const kChapter4Note =
+    "The spring thaw turned every trail in the county to soup. Quads, karts and dune buggies are rolling in caked in mud.";
 
 const char* gate_rumour(int act) {
     switch (act) {
@@ -746,7 +772,8 @@ const Job* story_next(const std::vector<Job>& jobs, const Mechanic& m, const std
         if (is_december_job(j.id) || !usable(j)) continue;
         const int slot = story_slot(j);
         if (chapter3_job(j.id) && !range_done(m, jobs, kChapter2First, kActs.back().last)) return nullptr;
-        if (chapter5_job(j.id) && !range_done(m, jobs, kChapter3First, kChapter3Last)) return nullptr;
+        if (chapter4_job(j.id) && !range_done(m, jobs, kChapter3First, kChapter3Last)) return nullptr;
+        if (chapter5_job(j.id) && !range_done(m, jobs, kChapter4First, kChapter4Last)) return nullptr;
         if (slot >= kChapter2First) {
             if (!ch1) return nullptr;
             for (size_t a = 0; a < kActs.size(); ++a)
@@ -777,6 +804,8 @@ int region_of(const std::string& name) {
 
 bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::vector<CarInfo>& cars, std::vector<Job>& out,
                  std::string& error, const AssetPack* kits) {
+    std::vector<DecalDef> decals;
+    bool decals_loaded = false;
     using nlohmann::json;
     if (!doc.is_object() || !doc.contains("jobs") || !doc["jobs"].is_array()) { error = "no jobs list"; return false; }
     std::map<std::string, CarDef> defs;
@@ -883,8 +912,7 @@ bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::ve
                     return -1;
                 };
                 if (x.contains("decal")) {
-                    static thread_local std::vector<DecalDef> decals;
-                    if (decals.empty()) decals = load_decals(pack);
+                    if (!decals_loaded) { decals = load_decals(pack); decals_loaded = true; }  // this pack's, once per file
                     ex.kind = Job::Extra::decal;
                     for (const auto& d : decals) if (lower(d.name) == lower(x["decal"].get<std::string>())) ex.a = d.id;
                     if (ex.a < 0) { error = where + "no decal " + x["decal"].get<std::string>(); return false; }
@@ -971,7 +999,7 @@ bool load_story(const AssetPack& pack, const std::vector<CarInfo>& cars, std::ve
     if (!doc) { error = "story/chapter2.json won't parse"; return false; }
     if (!parse_story(*doc, pack, cars, out, error, kits)) return false;
     // Chapters 3 and 5 need the shipped bikes / rigs; a pack without them (or without the file) just skips the chapter
-    for (const char* ch : {"3", "5"}) {
+    for (const char* ch : {"3", "4", "5"}) {
         const std::string file = std::string("story/chapter") + ch + ".json";
         if (!pack.exists(file)) continue;
         auto doc3 = pack.load_json(file);
@@ -979,7 +1007,7 @@ bool load_story(const AssetPack& pack, const std::vector<CarInfo>& cars, std::ve
         std::vector<Job> more = out;
         std::string err3;
         if (!parse_story(*doc3, pack, cars, more, err3, kits)) {
-            if (err3.find("unknown car") != std::string::npos) continue;
+            if (err3.find("unknown car") != std::string::npos || err3.find("no decal") != std::string::npos) continue;  // an older pack
             error = std::string("chapter ") + ch + ": " + err3;
             return false;
         }

@@ -3,7 +3,7 @@
 # Legend) and a dark mark in the middle. Writes gfx/badges/<id>.png (40x40, earned), <id>_off.png (gray, not yet
 # earned), secret.png (??? for secret ones), and 4x copies under hd/ for the upscaled art.
 # Usage: python3 tools/make_badges.py <out dir>
-import os, sys
+import math, os, sys
 from PIL import Image, ImageDraw, ImageFont
 S = 16; W = 40
 BOLD = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
@@ -38,6 +38,8 @@ BADGES = [
     ('finders_keepers', 'glass', 1), ('hard_bargain', 'tag', 1), ('word_of_mouth', 'talk', 0), ('holiday_spirit', 'gift', 1),
     ('know_everybody', 'book', 2), ('legends_mechanic', 'cup', 2), ('shafted_by_santa', 'IOU', 1),
     ('every_holiday', 'cal', 2),
+    ('mud_season', 'splat', 0), ('pull_starter', 'pull', 0), ('kart_kid', 'kart', 1), ('beach_ready', 'sun', 1),
+    ('winch_hero', 'hook', 0), ('trail_fleet', '4', 1), ('six_wheels', '6x4', 1), ('mud_season_champion', 'IV', 2),
     ('legend', '♛', 3),
 ]
 
@@ -115,6 +117,28 @@ def draw_mark(d, m, ink):
     elif m == 'kick':
         d.line(P([(40, 30), (40, 54), (64, 70)]), fill=ink, width=int(k(7))); d.rectangle([k(60), k(66), k(74), k(74)], fill=ink)
         d.ellipse([k(32), k(24), k(48), k(40)], fill=ink)
+    elif m == 'splat':
+        pts = []
+        for i in range(18):
+            a = 2 * math.pi * i / 18; r = 22 if i % 2 == 0 else 13
+            pts.append((50 + r * math.cos(a), 50 + r * math.sin(a)))
+        d.polygon(P(pts), fill=ink)
+        for x, y, r in ((74, 30, 3), (26, 70, 3.5), (72, 70, 2.5)): d.ellipse([k(x - r), k(y - r), k(x + r), k(y + r)], fill=ink)
+    elif m == 'pull':
+        d.ellipse([k(28), k(40), k(56), k(68)], outline=ink, width=int(k(6))); d.ellipse([k(38), k(50), k(46), k(58)], fill=ink)
+        d.line(P([(42, 54), (62, 36), (68, 30)]), fill=ink, width=int(k(3))); d.rounded_rectangle([k(62), k(22), k(78), k(30)], radius=k(3), fill=ink)
+    elif m == 'kart':
+        for x in (32, 68): d.ellipse([k(x - 9), k(56), k(x + 9), k(74)], fill=ink)
+        d.line(P([(24, 58), (76, 58)]), fill=ink, width=int(k(5))); d.rectangle([k(42), k(42), k(56), k(58)], fill=ink)
+        d.ellipse([k(44), k(28), k(56), k(40)], fill=ink); d.line(P([(58, 46), (66, 40)]), fill=ink, width=int(k(3)))
+    elif m == 'sun':
+        d.ellipse([k(38), k(38), k(62), k(62)], fill=ink)
+        for i in range(10):
+            a = 2 * math.pi * i / 10
+            d.line(P([(50 + 17 * math.cos(a), 50 + 17 * math.sin(a)), (50 + 25 * math.cos(a), 50 + 25 * math.sin(a))]), fill=ink, width=int(k(4)))
+    elif m == 'hook':
+        d.rectangle([k(46), k(24), k(54), k(46)], fill=ink); d.ellipse([k(43), k(20), k(57), k(32)], outline=ink, width=int(k(3)))
+        d.arc([k(36), k(40), k(64), k(70)], 0, 200, fill=ink, width=int(k(7))); d.polygon(P([(64, 55), (70, 44), (58, 47)]), fill=ink)
     elif m == 'faces':
         for x, y, r in ((38, 44, 9), (62, 44, 9)):
             d.ellipse([k(x - r), k(y - r), k(x + r), k(y + r)], fill=ink)
@@ -141,7 +165,6 @@ def draw_mark(d, m, ink):
         d.rectangle([k(28), k(30), k(72), k(72)], fill=ink); d.rectangle([k(32), k(42), k(68), k(68)], fill=(0, 0, 0, 0))
         for x in (38, 62):
             d.rectangle([k(x - 3), k(24), k(x + 3), k(36)], fill=ink)
-        import math
         pts = [(50 + (10 if i % 2 == 0 else 4.2) * math.sin(i * math.pi / 5), 55 - (10 if i % 2 == 0 else 4.2) * math.cos(i * math.pi / 5)) for i in range(10)]
         d.polygon(P(pts), fill=ink)
     elif m == 'gift':

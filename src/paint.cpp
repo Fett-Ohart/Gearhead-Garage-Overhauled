@@ -65,6 +65,9 @@ const std::vector<ExtraPaint>& extra_paints() {
         {"robins_egg", "Robin's Egg", {140 / 256.0f, 212 / 256.0f, 214 / 256.0f}, "holiday:easter"},
         {"peep_yellow", "Peep Yellow", {250 / 256.0f, 226 / 256.0f, 80 / 256.0f}, "holiday:easter"},
         {"bunny_pink", "Bunny Pink", {244 / 256.0f, 176 / 256.0f, 200 / 256.0f}, "holiday:easter"},
+        // Chapter 4 "Mud Season" payoffs: Beach Week and the Mud Bog
+        {"dune_sand", "Dune Sand", {214 / 256.0f, 182 / 256.0f, 124 / 256.0f}},
+        {"marsh_green", "Marsh Green", {44 / 256.0f, 100 / 256.0f, 74 / 256.0f}},
     };
     return list;
 }
@@ -80,6 +83,12 @@ int extra_paint_index(const std::string& key) {
     const auto& l = extra_paints();
     for (size_t i = 0; i < l.size(); ++i) if (key == l[i].key) return int(kChartColors + i);
     return -1;
+}
+
+size_t pick_arrival_paint(const std::vector<int>& factory, size_t count, float roll_any, float roll) {
+    if (factory.empty() || count == 0 || roll_any >= 0.75f) return pick_paint(count, roll);
+    const size_t i = size_t(factory[pick_paint(factory.size(), roll)]);
+    return i < count ? i : pick_paint(count, roll);
 }
 
 std::string paint_name(size_t index) {

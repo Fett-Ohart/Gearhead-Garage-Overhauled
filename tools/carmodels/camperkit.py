@@ -169,6 +169,26 @@ class Spec:
     a_frame: tuple = ()         # (base y, ridge y): the inside narrows to the ridge above the base (A-frame)
 
 
+def _corner_r(rnd, h, w0, w1):
+    """Corner radius the game gives a shell section (modeler.cpp section_ring)."""
+    return max(0.01, max(0.0, min(1.0, rnd)) * 0.5 * min(h, 2 * w0, 2 * w1))
+
+
+def _ring_half(y, y0, y1, w0, w1, rnd):
+    """Half width of a shell section at height y (0 outside), as modeler.cpp section_ring draws it."""
+    if y < y0 or y > y1:
+        return 0.0
+    r = _corner_r(rnd, y1 - y0, w0, w1)
+    if y < y0 + r:
+        u = (y0 + r - y) / r
+        return w0 - r + r * math.sqrt(max(0.0, 1 - u * u))
+    if y > y1 - r:
+        u = (y - (y1 - r)) / r
+        return w1 - r + r * math.sqrt(max(0.0, 1 - u * u))
+    t = (y - (y0 + r)) / max(1e-6, (y1 - r) - (y0 + r))
+    return w0 + (w1 - w0) * t
+
+
 class Body:
     """The profile functions of a spec (car space)."""
 
@@ -245,12 +265,63 @@ class Body:
             return s.narrow
         return self.half(x)
 
+    def sections(self, x):
+        """The lower and upper shell cross-sections at x, (x, bottom, top, half width bottom, top, roundness) or
+        None. The two shells overlap at the belt by their corner radius, so their rounded corners hide inside each
+        other and the side runs on smoothly (no groove at the belt)."""
+        s = self.s
+        bt, t, h = self.bottom(x), self.top(x), self.half(x)
+        tb = min(t, self.belt)
+        lo = up = None
+        if tb - bt > 1:
+            y1 = tb
+            if t > self.belt:  # reach up past the belt by the top corner's radius
+                for _ in range(4):
+                    y1 = min(t, tb + _corner_r(s.round_lo, y1 - bt, h, h))
+            dz = 0.25 if y1 > tb else 0.0  # a hair inside the upper shell where they overlap (no flicker)
+            lo = (x, bt, y1, h - dz, h - dz, s.round_lo)
+        yb = max(self.belt, bt)
+        if t - yb > 1:
+            w1 = max(1.0, h - s.tumble)
+            y0 = yb
+            if bt < self.belt:  # reach down below the belt by the bottom corner's radius
+                for _ in range(4):
+                    y0 = max(bt, yb - _corner_r(s.round_up, t - y0, h, w1))
+            up = (x, y0, t, h, w1, s.round_up)
+        return lo, up
+
+    def shell_half(self, x, y):
+        """Half width of the shells' outer surface at x, y (as the game draws them), 0 outside."""
+        w = 0.0
+        for sec in self.sections(x):
+            if sec:
+                w = max(w, _ring_half(y, *sec[1:]))
+        return w
+
     def skin(self, x, y):
-        """(half width of the outer skin at x, y; lean in degrees) above the belt the shell leans in by tumble."""
+        """(half width of the outer skin at x, y; lean in degrees) following the shells: the rounded bottom, the
+        tumble above the belt and the rounded shoulder at the roof."""
         s = self.s
         h = self.side_z(x, y)
         if s.narrow and y < self.yb + s.narrow_h:
             return h, 0.0
+        if not getattr(self, 'std_shell', False) or s.a_frame or not (self.bottom(x) <= y <= self.top(x)):
+            return self._skin_old(x, y)
+        w = self.shell_half(x, y)
+        if w <= 0:
+            return self._skin_old(x, y)
+        dy = 1.0
+        wa, wb = self.shell_half(x, y - dy), self.shell_half(x, y + dy)
+        if wa <= 0 or wb <= 0:
+            lean = self._skin_old(x, y)[1]
+        else:
+            lean = max(0.0, math.degrees(math.atan2(wa - wb, 2 * dy)))
+            lean = min(lean, math.degrees(math.asin(0.95)))
+        return w, lean
+
+    def _skin_old(self, x, y):
+        s = self.s
+        h = self.side_z(x, y)
         lean = 0.0
         if y > self.belt and self.yt > self.belt and s.tumble:
             h -= s.tumble * (y - self.belt) / (self.yt - self.belt)
@@ -332,14 +403,14 @@ class Names:
 
 def body(m, b, nm):
     s = b.s
+    b.std_shell = True  # skin() follows these shells
     lo, up = [], []
     for x in b.xs():
-        bt, t, h = b.bottom(x), b.top(x), b.half(x)
-        tb = min(t, b.belt)
-        if tb - bt > 1:
-            lo.append((x, bt, tb, h, h, s.round_lo))
-        if t - max(b.belt, bt) > 1:
-            up.append((x, max(b.belt, bt), t, h, max(1.0, h - s.tumble), s.round_up))
+        a, c = b.sections(x)
+        if a:
+            lo.append(a)
+        if c:
+            up.append(c)
     shell_col = s.metal if s.polished else s.paint
     top_col = s.metal if s.polished else s.top
     if len(lo) >= 2:
@@ -386,9 +457,11 @@ def body(m, b, nm):
                 m.add(f"{side} Panel Seam {k}", "Box", (x, (ya + yc) / 2, sz * (b.half(x) + 0.25)), (1.2, yc - ya, 1),
                       (0.62, 0.63, 0.66), region=BODY, part="Trim")
                 if yd - yc > 4:
-                    zm = b.half(x) - s.tumble * ((yc + yd) / 2 - b.belt) / (b.yt - b.belt) + 0.25
-                    m.add(f"{side} Upper Seam {k}", "Box", (x, (yc + yd) / 2, sz * zm), (1.2, yd - yc, 1),
-                          (0.62, 0.63, 0.66), region=BODY, part="Trim", rot=(-sz * math.degrees(lean), 0, 0))
+                    zm, ln = b.skin(x, (yc + yd) / 2)
+                    if not getattr(b, 'std_shell', False):
+                        zm, ln = b.half(x) - s.tumble * ((yc + yd) / 2 - b.belt) / (b.yt - b.belt), math.degrees(lean)
+                    m.add(f"{side} Upper Seam {k}", "Box", (x, (yc + yd) / 2, sz * (zm + 0.25)), (1.2, yd - yc, 1),
+                          (0.62, 0.63, 0.66), region=BODY, part="Trim", rot=(-sz * ln, 0, 0))
             m.add(f"Roof Seam {k}", "Box", (x, b.top(x) + 0.2, 0), (1.2, 1, max(2, 2 * (b.half(x) - s.tumble) - 14)),
                   (0.62, 0.63, 0.66), region=BODY, part="Trim")
 
@@ -487,6 +560,18 @@ def openings(m, b, pal, nm):
         m.add("Door Window", "Round", (dx, dy1 - r, -(z + 1.4)), (12, 1, 12), GLASS, finish=GLASSF, region=BODY,
               part="Door", rot=(90, 0, 0))
     else:
+        # a flat door can't follow a shell that curves in hard up top (Airstreams): stop it where the side still stands
+        zlo = b.skin(dx, dy0 + 10)[0]
+        dy_full = dy1
+        while dy1 > dy0 + 64 and b.skin(dx, dy1 - 2)[0] < zlo - 3.5:
+            dy1 -= 2
+        if dy_full - dy1 > 8:  # the rest of the door bends in with the shell, as on the real thing
+            za, zb = b.skin(dx, dy1)[0], b.skin(dx, dy_full - 2)[0]
+            hh = math.hypot(dy_full - 2 - dy1, za - zb)
+            ang = math.degrees(math.atan2(za - zb, dy_full - 2 - dy1))
+            m.add("Door Upper Panel", "Box", (dx, (dy1 + dy_full - 2) / 2, -((za + zb) / 2 + 0.3)), (s.door_w, hh, 1.6), dc,
+                  paint=(s.top_paint and not s.polished and s.door_color is None), region=BODY, part="Door", edge=0.8,
+                  steps=2, smooth=True, rot=(ang, 0, 0))
         zd, ld = b.skin(dx, (dy0 + dy1) / 2)
         ld *= (dy1 - b.belt) / max(1.0, dy1 - dy0) if dy1 > b.belt else 0
         z = zd if ld else z
@@ -496,7 +581,7 @@ def openings(m, b, pal, nm):
         m.add("Door Window", "Box", (dx, dy1 - 26, -(z + 1.2)), (s.door_w * 0.5, 18, 1), GLASS, finish=GLASSF,
               region=BODY, part="Door")
         m.add("Screen Door Frame", "Box", (dx, (dy0 + dy1) / 2, -(z + 2.4)), (s.door_w - 2, dy1 - dy0 - 4, 1), ALU,
-              region=BODY, part="Screen Door")
+              region=BODY, part="Screen Door", rot=(ld, 0, 0))
     m.add("Door Handle", "Box", (dx - s.door_w / 2 + 4, (dy0 + dy1) / 2, -(z + 1.8)), (5, 2, 1.2), CHROME, region=BODY,
           part="Door")
     if s.hitch != "none" and b.yb - G > 14:
@@ -1140,6 +1225,7 @@ def build(s, top_fn=None, after=None):
     m = Model(s.name)
     m.engine = ""
     b = Body(s)
+    b.std_shell = top_fn is None
     nm = Names(m)
     pal = PALETTES[s.era]
     if top_fn is None:

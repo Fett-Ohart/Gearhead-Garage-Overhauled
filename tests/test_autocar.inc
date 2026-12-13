@@ -94,6 +94,7 @@ TEST(autocar_all_cars_stock) {
     // Every car in the pack loads and can be built as a stock car with no custom parts.
     gh::AssetPack p;
     if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::load_kind_profiles(p);  // as the game does: ATVs and karts read as their own types
     int cars = 0;
     for (const auto& folder : p.list("cars")) {
         gh::CarDef d; std::string err;
@@ -104,9 +105,10 @@ TEST(autocar_all_cars_stock) {
         gh::Auto a(d);
         a.fill_stock();
         CHECK(!a.fitted().empty());
-        if (d.kind == gh::VehicleKind::car && !gh::shipped_new_car_id(d.id) && !gh::shipped_rig_id(d.id)) ++cars;  // the 14 official cars (shipped bikes and 2000s cars load too)
+        if (d.kind_id == "car" && !d.enhanced && !gh::buggy_id(d.id) && !gh::shipped_new_car_id(d.id) && !gh::shipped_rig_id(d.id)) ++cars;  // the 14 official cars (bikes, 2000s cars, rigs, off-road load too)
     }
     CHECK(cars == 14);
+    gh::reset_kind_profiles();
 }
 
 TEST(autocar_condition_percent_and_missing) {
