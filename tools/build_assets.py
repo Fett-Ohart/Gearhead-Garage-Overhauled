@@ -140,6 +140,7 @@ def main():
     step('people')  # Enhanced: named characters' recipes, one per portrait and 3D body (src/people.h)
     os.makedirs(os.path.join(out, 'people'), exist_ok=True)
     shutil.copy(os.path.join(ROOT, 'data', 'people', 'people.json'), os.path.join(out, 'people', 'people.json'))
+    shutil.copy(os.path.join(ROOT, 'data', 'people', 'customers.json'), os.path.join(out, 'people', 'customers.json'))  # the customer pictures' recipes (lot buyers)
 
     step('interior tab')  # Enhanced: the Workshop's INTERIOR tab for campers and RVs, cut from the game's own tab art
     print('  ' + run('make_interior_tab.py', out))
