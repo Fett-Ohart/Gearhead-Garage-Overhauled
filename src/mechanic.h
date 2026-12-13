@@ -54,6 +54,7 @@ struct OwnedCar {
     int view_tab = 0;
     bool kit = false;             // Enhanced parts kit: made with the kit's parts, or given the missing stock ones
     bool for_sale = false;        // Enhanced: marked For Sale in the lot (private buyers, buyers.h)
+    int parked = 0;               // Enhanced: jobs paid while it sat in the lot (dust on the Updated lot)
     std::vector<OwnedPart> parts; // CAR_PART: fitted parts
 };
 
@@ -84,7 +85,10 @@ struct Mechanic {
     bool chapter3_opened = false; // the Chapter 3 ("Two Wheels") opening note was shown
     int jobs_since_special = 10;  // random jobs since the last special customer (they never come close together)
     int jobs_since_car = 0;       // jobs paid since the last reward car (they never come close together)
+    int lot_spaces = 0;           // Enhanced bigger lot (L9): spaces bought in the second row, 0..12 in fours
+    int lot_size(bool enhanced) const { return kLotSize + (enhanced ? lot_spaces : 0); }
     int jobs_since_buyer = 0;     // Enhanced: jobs paid since the last private buyer came by (buyers.h)
+    nlohmann::json talk;          // Enhanced customer talk memory (talk::State): lines heard, people met, follow-ups
     nlohmann::json buyer_deal;    // a buyer waiting for a change on one of the cars (BuyerOffer), null when none
     int story_cars = 0;           // reward cars from Chapter 2 payoffs (two at most)
     int reward_cars = 0;          // reward cars of any kind

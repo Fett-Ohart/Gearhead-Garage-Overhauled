@@ -6,6 +6,7 @@
 #include <cstdio>
 
 #include "jobs.h"
+#include "kinds.h"
 
 namespace gh {
 
@@ -212,7 +213,23 @@ Perf perf_scores(const Auto& car, const PerfPaint& paint) {
     float handling = 50.0f * region_health(car, slots, Region::running_gear);
     static const float paint_pts[4] = {20, 12, 6, 2};
     static const float finish_pts[4] = {0, 4, 6, 3};
-    float looks = 40.0f * region_health(car, slots, Region::body) + paint_pts[std::clamp(paint.worn, 0, 3)] +
+    // Inside parts (a camper's or an RV's) count for comfort, not looks: the outside body alone makes the looks.
+    float comfort = -1, inside_sum = 0, body_sum = 0;
+    int inside_n = 0, body_n = 0;
+    if (!def.interior.empty()) {
+        for (const auto& sf : slots.fitted()) {
+            const PartDef* sp = def.part(sf.id);
+            if (!sp || sp->custom || sp->region != Region::body) continue;
+            float h = 0;
+            if (const FittedPart* f = car.find(sp->id)) h = cond_factor(f->condition);
+            else if (const FittedPart* f = replaced_by(car, *sp)) h = cond_factor(f->condition);
+            if (def.is_interior(sp->mesh)) { inside_sum += h; ++inside_n; } else { body_sum += h; ++body_n; }
+        }
+        comfort = 100.0f * (inside_n ? inside_sum / float(inside_n) : 1.0f);
+    }
+    const float body_health = def.interior.empty() ? region_health(car, slots, Region::body)
+                                                   : (body_n ? body_sum / float(body_n) : 1.0f);
+    float looks = 40.0f * body_health + paint_pts[std::clamp(paint.worn, 0, 3)] +
                   finish_pts[std::clamp(paint.finish, 0, 3)];
     for (const auto& f : car.fitted()) {
         const PartDef* d = def.part(f.id);
@@ -221,10 +238,13 @@ Perf perf_scores(const Auto& car, const PerfPaint& paint) {
         const float c = cond_factor(f.condition);
         hp += base * g.hp * c;
         handling += float(g.handling) * c;
-        looks += float(g.looks) * c;
+        if (comfort >= 0 && def.is_interior(d->mesh)) comfort += float(g.looks) * c;
+        else looks += float(g.looks) * c;
     }
     Perf p;
-    p.hp = std::max(0, int(std::lround(hp)));
+    if (comfort >= 0) p.comfort = std::clamp(int(std::lround(comfort)), 0, 100);
+    if (!kind_profile(def).engine) hp = -1;
+    p.hp = hp < 0 ? -1 : std::max(0, int(std::lround(hp)));
     p.handling = std::clamp(int(std::lround(handling)), 0, 100);
     p.looks = std::clamp(int(std::lround(looks)), 0, 100);
     return p;
@@ -238,6 +258,7 @@ Perf stock_perf(const CarDef& def) {
 
 float perf_price_factor(const Perf& now, const Perf& stock) {
     float bonus = 0;
+    if (stock.comfort > 0) bonus += 0.003f * float(std::max(0, now.comfort - stock.comfort));
     if (stock.hp > 0) bonus += 0.3f * std::max(0.0f, float(now.hp - stock.hp) / float(stock.hp));
     bonus += 0.003f * float(std::max(0, now.handling - stock.handling));
     bonus += 0.003f * float(std::max(0, now.looks - stock.looks));
@@ -246,8 +267,11 @@ float perf_price_factor(const Perf& now, const Perf& stock) {
 
 std::string perf_line(const Perf& p) {
     char b[96];
-    std::snprintf(b, sizeof b, "HP %d  Handling %d  Looks %d", p.hp, p.handling, p.looks);
-    return b;
+    std::string s;
+    if (p.hp >= 0) { std::snprintf(b, sizeof b, "HP %d  ", p.hp); s += b; }
+    if (p.comfort >= 0) { std::snprintf(b, sizeof b, "Comfort %d  ", p.comfort); s += b; }
+    std::snprintf(b, sizeof b, "Handling %d  Looks %d", p.handling, p.looks);
+    return s + b;
 }
 
 std::optional<std::vector<int>> upgrade_route(const Auto& stock, const std::vector<int>& want) {

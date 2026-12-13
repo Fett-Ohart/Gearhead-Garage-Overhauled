@@ -16,6 +16,7 @@
 #include "modeler.h"
 #include "u8path.h"
 #include "editor.h"
+#include "kinds.h"
 #include <functional>
 #include <map>
 
@@ -24,6 +25,7 @@ int main(int argc, char** argv) {
     const std::string mode = argv[1];
     gh::AssetPack pack;
     if (!pack.open(argv[2])) { std::fprintf(stderr, "no asset pack at %s\n", argv[2]); return 1; }
+    gh::load_kind_profiles(pack);  // the pack's vehicle types (data/kinds), so a camper or a semi keeps its "kind"
     std::string err;
     gh::ModelDoc doc;
     if (mode == "starter") {

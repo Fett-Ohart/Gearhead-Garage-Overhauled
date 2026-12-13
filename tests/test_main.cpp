@@ -5,6 +5,7 @@
 #include "test_draw2d.inc"
 #include "test_ui.inc"
 #include "test_settings.inc"
+#include "test_layout.inc"
 #include "test_keys.inc"
 #include "test_saves.inc"
 #include "test_records.inc"
@@ -31,10 +32,13 @@
 #include "test_kit_overlay.inc"
 #include "test_import.inc"
 #include "test_gamemenu.inc"
+#include "test_manual.inc"
 #include "outdoor.h"
+#include "lotlist.h"
 #include "test_modeler.inc"
 #include "test_bikes.inc"
 #include "test_outdoor.inc"
 #include "test_kinds.inc"
+#include "test_talk.inc"
 
 int main() { return check::run_all(); }

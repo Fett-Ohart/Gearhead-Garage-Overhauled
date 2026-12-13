@@ -229,7 +229,7 @@ void PaintTex::weather(const Model& m, const Rgb& c, float amount, uint32_t seed
                     const float sx = pos[0] / R, sy = pos[1] / R, sz = pos[2] / R;
                     const float n1 = noise3(sx * 3, sy * 3, sz * 3, seed);
                     const float n2 = noise3(sx * 7 + 11, sy * 7, sz * 7, seed + 1);
-                    const float n3 = 0.75f * noise3(sx * 3.5f + 23, sy * 3.5f, sz * 3.5f, seed + 2) + 0.25f * noise3(sx * 13, sy * 13 + 5, sz * 13, seed + 3);
+                    const float n3 = 0.65f * noise3(sx * 8 + 23, sy * 8, sz * 8, seed + 2) + 0.35f * noise3(sx * 22, sy * 22 + 5, sz * 22, seed + 3);  // small patches (big ones read as cow spots on pale paint)
                     float col[3] = {c[0], c[1], c[2]};
                     // Sun fade: chalky and paler on surfaces facing up.
                     const float fade = amount * (0.15f + 0.35f * std::max(0.0f, up)) * (0.55f + 0.45f * n1);
@@ -242,7 +242,7 @@ void PaintTex::weather(const Model& m, const Rgb& c, float amount, uint32_t seed
                     const float dirt[3] = {0.24f, 0.19f, 0.13f};
                     for (int k = 0; k < 3; ++k) col[k] += (dirt[k] - col[k]) * grime;
                     // Rust spots ringed with primer, more of them low down.
-                    const float t = 0.81f - 0.24f * amount - 0.08f * amount * (1 - h);
+                    const float t = 0.84f - 0.12f * amount - 0.16f * amount * (1 - h) * (1 - h);  // mostly low down: sills, arches, door bottoms
                     if (n3 > t) {
                         // Bright orange rust at a patch's edge, dark brown scale in its middle, speckled.
                         const float depth = std::clamp((n3 - t) / 0.08f, 0.0f, 1.0f);
@@ -259,6 +259,46 @@ void PaintTex::weather(const Model& m, const Rgb& c, float amount, uint32_t seed
                                             size_t(((x % img.width) + img.width) % img.width)) * 4];
                     for (int k = 0; k < 3; ++k) q[k] = byte(col[k] + g);
                     q[3] = 255;
+                }
+        }
+    }
+}
+
+void PaintTex::dust(const Model& m, float amount, uint32_t seed) {
+    amount = std::clamp(amount, 0.0f, 1.0f);
+    if (amount <= 0 || m.vertices.empty() || img.rgba.empty()) return;
+    const float W = float(img.width), H = float(img.height);
+    const float R = std::max(1e-3f, m.radius());
+    const float dustc[3] = {0.60f, 0.56f, 0.49f};
+    for (const DrawPart& p : m.parts) {
+        if (!p.paint) continue;
+        for (uint32_t i = p.first; i + 2 < p.first + p.count && i + 2 < m.vertices.size(); i += 3) {
+            const Vertex* v[3] = {&m.vertices[i], &m.vertices[i + 1], &m.vertices[i + 2]};
+            float ax = v[0]->uv[0] * W, ay = v[0]->uv[1] * H, bx = v[1]->uv[0] * W, by = v[1]->uv[1] * H;
+            float cx = v[2]->uv[0] * W, cy = v[2]->uv[1] * H;
+            int x0 = int(std::floor(std::min({ax, bx, cx}))) - 1, x1 = int(std::ceil(std::max({ax, bx, cx}))) + 1;
+            int y0 = int(std::floor(std::min({ay, by, cy}))) - 1, y1 = int(std::ceil(std::max({ay, by, cy}))) + 1;
+            float area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+            if (std::fabs(area) < 1e-6f || x1 - x0 > 4 * img.width || y1 - y0 > 4 * img.height) continue;
+            const float m0 = 1.0f / std::max(1.0f, std::sqrt(std::fabs(area)));
+            for (int y = y0; y <= y1; ++y)
+                for (int x = x0; x <= x1; ++x) {
+                    const float px = float(x) + 0.5f, py = float(y) + 0.5f;
+                    const float w0 = ((bx - px) * (cy - py) - (by - py) * (cx - px)) / area;
+                    const float w1 = ((cx - px) * (ay - py) - (cy - py) * (ax - px)) / area;
+                    const float w2 = 1 - w0 - w1;
+                    if (w0 < -m0 || w1 < -m0 || w2 < -m0) continue;
+                    float pos[3];
+                    for (int k = 0; k < 3; ++k) pos[k] = v[0]->pos[k] * w0 + v[1]->pos[k] * w1 + v[2]->pos[k] * w2;
+                    const float up = v[0]->normal[1] * w0 + v[1]->normal[1] * w1 + v[2]->normal[1] * w2;
+                    const float sx = pos[0] / R, sy = pos[1] / R, sz = pos[2] / R;
+                    const float n = 0.6f * noise3(sx * 5, sy * 5, sz * 5, seed + 11) + 0.4f * noise3(sx * 17, sy * 17, sz * 17, seed + 12);
+                    const float k = amount * (0.04f + 0.6f * std::max(0.0f, up)) * (0.2f + 1.5f * n * n);  // patchy, thin on the sides
+                    if (k <= 0.01f) continue;
+                    uint8_t* q = &img.rgba[(size_t(((y % img.height) + img.height) % img.height) * size_t(img.width) +
+                                            size_t(((x % img.width) + img.width) % img.width)) * 4];
+                    const float t = std::min(0.6f, k);
+                    for (int c = 0; c < 3; ++c) q[c] = uint8_t(std::clamp(float(q[c]) + (dustc[c] * 255.0f - float(q[c])) * t, 0.0f, 255.0f));
                 }
         }
     }

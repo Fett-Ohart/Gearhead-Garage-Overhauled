@@ -602,11 +602,20 @@ std::string job_length_report(const CarDef& def, const OfficialStats& s) {
         ++parts;
         bolts += int(p.bolts.size());
     }
-    char buf[220];
-    SDL_snprintf(buf, sizeof buf, "Stock %s %d parts, %d bolts (official %d-%d parts, %d-%d bolts): %s.",
-                 kind_profile(def.kind_id).noun.c_str(), parts, bolts,
-                 s.min_parts, s.max_parts, s.min_bolts, s.max_bolts,
-                 bolts > s.max_bolts * 5 / 4 ? "jobs will run long" : bolts < s.min_bolts * 3 / 4 ? "jobs will be quick"
+    // Cars go by the official cars; other types by a typical one of their own type (data/kinds parts/bolts), so a
+    // semi is not called long next to a car, nor a camper quick
+    const KindProfile& kp = kind_profile(def.kind_id);
+    OfficialStats r = s;
+    const char* against = "official";
+    if (kp.id != "car") {
+        r.min_parts = kp.parts[0]; r.max_parts = kp.parts[1]; r.min_bolts = kp.bolts[0]; r.max_bolts = kp.bolts[1];
+        against = "typical";
+    }
+    char buf[240];
+    SDL_snprintf(buf, sizeof buf, "Stock %s %d parts, %d bolts (%s %d-%d parts, %d-%d bolts): %s.",
+                 kp.noun.c_str(), parts, bolts, against,
+                 r.min_parts, r.max_parts, r.min_bolts, r.max_bolts,
+                 bolts > r.max_bolts * 5 / 4 ? "jobs will run long" : bolts < r.min_bolts * 3 / 4 ? "jobs will be quick"
                                                                                        : "jobs as long as theirs");
     return buf;
 }
@@ -1436,6 +1445,16 @@ void CarEditor::set_part_about(int part, const std::string& text) {
     GH_EDIT_DONE;
 }
 
+void CarEditor::set_part_bin_turn(int part, bool clear, float turn, float tilt) {
+    GH_EDIT_GUARD(part);
+    auto& e = doc_["parts"][doc_index_[size_t(part)]];
+    if (clear && !e.contains("bin_turn")) return;
+    begin_edit();
+    if (clear) e.erase("bin_turn");
+    else e["bin_turn"] = {std::round(std::remainder(turn, 6.2831853f) * 100) / 100, std::round(std::clamp(tilt, -1.6f, 1.6f) * 100) / 100};
+    GH_EDIT_DONE;
+}
+
 void CarEditor::find_type(const std::string& text) {
     if (about_part >= 0) {  // C6: typing a part's description
         if (text == "\\b") { if (!about_text.empty()) about_text.pop_back(); }
@@ -1748,7 +1767,7 @@ void CarEditor::draw_picker(Draw2D& d, const Fonts& f) const {
     // Open Car list over everything.
     if (picker_open) {
         const SDL_Rect p = kPicker;
-        d.fill_rect({0, 0, 640, 480}, {0, 0, 0, 90});
+        { Draw2D::RawScope raw(d); d.fill_rect({0, 0, float(d.layout.width()), 480}, {0, 0, 0, 90}); }  // the whole (wide) screen
         d.fill_rect(fr(p), kWhite);
         d.fill_rect({float(p.x), float(p.y), float(p.w), float(kHeaderH)}, kHeader);
         d.frame_rect(fr(p), kBlue);

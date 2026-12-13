@@ -166,6 +166,7 @@ struct Builder {
         cur->part.rubber = true;  // no shiny highlight on walls and props
     }
     void shiny() { cur->part.rubber = false; }
+    void glow() { cur->part.glow = true; }
     void vert(Vec3 p, Vec3 n, float u, float w) {
         Vertex x;
         x.pos[0] = p.x; x.pos[1] = p.y; x.pos[2] = p.z;

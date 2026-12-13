@@ -38,7 +38,7 @@ cbuffer Material : register(b0, space3) {
     float4 color;       // base colour (multiplies the texture)
     float4 light_dir;   // xyz: direction the light shines from; w: 1 = use texture
     float4 camera_pos;  // xyz: camera position, for a small highlight
-    float4 finish;      // x: paint finish of a painted panel (0 the original's, 1 metallic, 2 pearl, 3 matte, 4 metalflake); y: 1 = rubber (no highlight); z: 1 = Enhanced light; w: 1 = ground (takes car shadows and lamp pools)
+    float4 finish;      // x: paint finish of a painted panel (0 the original's, 1 metallic, 2 pearl, 3 matte, 4 metalflake); y: 1 = rubber (no highlight); z: 1 = Enhanced light; w: 1 = ground (takes car shadows and lamp pools), 2 = glows (bulbs: lit at night, whatever the light)
 };
 
 // Outdoor scenes (Enhanced car lot / auction): soft car shadows on the ground, time-of-day light, lamp pools.
@@ -114,7 +114,8 @@ float4 PSMain(VsOut i) : SV_Target0 {
     }
     if (env_counts.z > 0.5) {
         float sh = 1.0;
-        if (finish.w > 0.5 && n.y > 0.6) {
+        float roof = 0.0;
+        if (finish.w > 0.5 && finish.w < 1.5 && n.y > 0.6) {
             for (int k = 0; k < int(env_counts.x); ++k) {
                 if (abs(i.world.y - shadow_b[k].x) > 40.0) continue;
                 float2 p = i.world.xz - shadow[k].xy;
@@ -122,19 +123,36 @@ float4 PSMain(VsOut i) : SV_Target0 {
                 p = float2(c * p.x + s * p.y, -s * p.x + c * p.y);
                 float2 q = abs(p) - shadow[k].zw;
                 float d = length(max(q, float2(0.0, 0.0))) + min(max(q.x, q.y), 0.0);
-                sh *= 1.0 - shadow_b[k].z * (1.0 - smoothstep(-shadow_b[k].w * 0.4, shadow_b[k].w, d));
+                float cov = 1.0 - smoothstep(-shadow_b[k].w * 0.4, shadow_b[k].w, d);
+                sh *= 1.0 - abs(shadow_b[k].z) * cov;
+                if (shadow_b[k].z < 0.0) roof = max(roof, cov);  // a roof (negative strength): no snow or rain under it
             }
         }
-        if (env_counts.w > 0.0 && finish.w > 0.5 && n.y > 0.6) {  // patchy snow on the ground, thin in the tyre tracks
+        if (env_counts.w > 0.0 && finish.w > 0.5 && finish.w < 1.5 && n.y > 0.6) {  // patchy snow on the ground, thin in the tyre tracks
             float nz = env_noise(i.world.xz / 90.0) * 0.65 + env_noise(i.world.xz / 23.0) * 0.35;
-            float m = smoothstep(0.50, 0.68, nz + (env_counts.w - 0.5) * 0.6) * min(1.0, env_counts.w * 1.2);
+            float m = smoothstep(0.50, 0.68, nz + (env_counts.w - 0.5) * 0.6) * min(1.0, env_counts.w * 1.2) * (1.0 - roof);
             rgb = lerp(rgb, float3(0.86, 0.88, 0.92) * (0.62 + 0.45 * diffuse), m);
+        }
+        if (env_counts.w < 0.0 && finish.w > 0.5 && finish.w < 1.5 && n.y > 0.6) {  // weather days: wet ground, puddles
+            float wet = -env_counts.w * (1.0 - roof);
+            float nz = env_noise(i.world.xz / 120.0) * 0.55 + env_noise(i.world.xz / 26.0) * 0.45;
+            float pud = smoothstep(0.67, 0.72, nz) * wet;
+            float graze = pow(1.0 - max(dot(n, to_cam), 0.0), 2.0);
+            rgb *= 1.0 - 0.3 * wet;
+            rgb += float3(0.5, 0.53, 0.58) * (graze * 0.12 * wet);
+            float3 refl = lerp(float3(0.30, 0.32, 0.35), float3(0.66, 0.69, 0.74), graze);
+            rgb = lerp(rgb, rgb * 0.4 + refl * 0.5, pud);
         }
         rgb = rgb * env_sun.rgb * sh;
         for (int k = 0; k < int(env_counts.y); ++k) {
             float d = length(i.world.xz - lamp[k].xz);
             float g = clamp(1.0 - d / lamp[k].w, 0.0, 1.0);
             rgb += base.rgb * env_lamp.rgb * (g * g * env_lamp.w);
+        }
+
+        if (finish.w > 1.5) {  // a bulb: as the light falls it shines in its own colour
+            float night = clamp(1.0 - dot(env_sun.rgb, float3(0.333, 0.333, 0.333)) * 1.25, 0.0, 1.0);
+            rgb = lerp(rgb, min(base.rgb, float3(1.0, 1.0, 1.0)), clamp(0.25 + night * 1.5, 0.0, 1.0));
         }
     }
     return float4(rgb, 1.0);

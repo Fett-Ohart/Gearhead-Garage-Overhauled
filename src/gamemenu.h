@@ -5,6 +5,7 @@
 #pragma once
 #include <SDL3/SDL.h>
 
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -27,7 +28,7 @@ std::vector<SDL_Point> window_sizes(int max_w, int max_h, int cur_w, int cur_h);
 class GameMenu {
 public:
     enum class Look { signin, game };
-    enum class Page { closed, menu, settings, changes, keys, saves, records };
+    enum class Page { closed, menu, settings, changes, keys, saves, records, setup };
     struct Spot {
         std::string id;  // menu: resume, settings, quit; settings: <row>- / <row>+ / ok
         SDL_FRect rect{};
@@ -35,11 +36,18 @@ public:
 
     void open_menu(Look l);
     void open_settings(Look l);  // straight to the panel (the sign-in screen's SETTINGS button)
+    // The first-launch box: Enhanced or Original, the current one marked. Clicking one (or Enter on the marked
+    // one) sets Settings::original_game and game_chosen, closes the box and returns "game". Esc does nothing.
+    void open_setup(Look l, const Settings& s);
     void close() { page_ = Page::closed; pressed_.clear(); }
     bool open() const { return page_ != Page::closed; }
     Page page() const { return page_; }
     Look look() const { return look_; }
     void set_window_sizes(std::vector<SDL_Point> s) { sizes_ = std::move(s); }
+    // UI styles in the pack (skins/index.json): id and name, for the "UI Style" row (Classic is always first).
+    void set_styles(std::vector<std::pair<std::string, std::string>> s) { styles_ = std::move(s); }
+    // Styles still locked (Settings "Style Unlocks" on): shown with "(Locked)", the Steel look is used meanwhile.
+    void set_locked_styles(std::set<std::string> s) { locked_ = std::move(s); }
     // Saves page (Esc menu, a mechanic signed in, Enhanced): the copies to show. Empty = no Saves button.
     void set_saves(std::vector<SaveInfo> s) { saves_ = std::move(s); }
 
@@ -63,6 +71,11 @@ public:
         if (badge_page_ >= bpages) badge_page_ = bpages > 0 ? bpages - 1 : 0;
     }
     void open_records(Look l);  // straight to the Records page (its key)
+    // Shop Manual button (Enhanced): the menu closes and choosing it returns "manual"; the caller opens it.
+    void set_manual(bool on) { manual_on_ = on; }
+    // First-launch box: its "Open the Shop Manual after this" tick (off unless ticked). True once, after
+    // Enhanced was chosen with it ticked.
+    bool take_manual_request() { const bool r = manual_after_; manual_after_ = false; return r; }
     int records_tab() const { return rtab_; }
     int photo_shown() const { return photo_big_; }
     static constexpr int kPhotosPerPage = 6, kBadgesPerPage = 8;
@@ -97,6 +110,8 @@ private:
     std::vector<SaveInfo> saves_;
     Records records_;
     bool records_on_ = false;
+    bool manual_on_ = false;
+    bool setup_manual_ = false, manual_after_ = false;
     int rtab_ = 0;            // Records: RecordsTab
     int badge_page_ = 0;      // Achievements: the page shown
     int photo_page_ = 0, photo_big_ = -1;  // Photos: the page shown, the photo shown large (-1 none)
@@ -104,6 +119,8 @@ private:
     std::string confirm_;        // Saves page: the button asking "Sure?" (a load, or a save over a used slot)
     std::string pressed_;     // spot the mouse went down on
     std::vector<SDL_Point> sizes_;
+    std::vector<std::pair<std::string, std::string>> styles_;
+    std::set<std::string> locked_;
 };
 
 }  // namespace gh

@@ -14,21 +14,27 @@ class Workshop {
 public:
     // 0 = Complete (look only), else the Region of the tab.
     int tab = 0;
+    bool interior = false;         // Enhanced: the Body tab showing only the living area (campers, RVs: the INTERIOR tab)
     std::vector<FittedPart> bin;   // parts taken off, newest last
-    int bin_scroll = 0;            // first bin slot shown (a multiple of kBinColumns)
+    int bin_scroll = 0;            // first bin slot shown (a multiple of bin_cols)
     std::string status;            // one line of feedback under the 3D view
     std::string error;             // set by a refused click: the original's "Assembly Error!" box text (0x460b74)
     bool wrench = false;           // Impact Wrench picked up: clicks take bolts out / put them in
     bool show_condition = false;   // parts drawn in their condition colour
 
     // The original's bin (0x41b43e): a 4 x 2 grid of slots, each showing its part in 3D; the arrows scroll a row.
-    static constexpr int kBinColumns = 4, kBinRows = 8;  // kBinRows: slots shown
+    static constexpr int kBinColumns = 4, kBinRows = 8;  // the original's grid: kBinRows = slots shown
+    // Enhanced wide Parts Bin: as many columns as fit (4 to 8, 2 rows); kBinMax slots at most.
+    static constexpr int kBinMax = 16;
+    int bin_cols = kBinColumns;
+    int shown() const { return bin_cols * 2; }
+    void set_columns(int cols);  // keeps the first part shown on screen
 
     // A click on a fitted part in the 3D view. Takes it off into the bin when the tab and the order allow.
     bool click_part(Auto& car, int part_id);
     // A click on bin row `row` (0 = top row shown). Puts that part back on the car when it fits.
     bool click_bin(Auto& car, int row);
-    void scroll(int rows);  // grid rows of kBinColumns slots
+    void scroll(int rows);  // grid rows of bin_cols slots
     // Impact Wrench on bolt `bolt` of a fitted part: takes it out, or puts it back in.
     bool click_bolt(Auto& car, int part_id, int bolt);
     // Takes bin row `row` out of the bin (repaired, scrapped or sold elsewhere). Returns the part.

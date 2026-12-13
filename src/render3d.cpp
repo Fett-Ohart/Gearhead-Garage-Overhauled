@@ -290,7 +290,10 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
 
     Vec3 eye = cam.eye();
     float near_z = std::max(1.0f, cam.distance * 0.02f), far_z = cam.distance * 20 + 40000;  // scenes reach far past the car
-    Mat4 vp = perspective(cam.fov_y, float(w) / float(h), near_z, far_z) * look_at(eye, cam.target, {0, 1, 0});
+    if (cam.ortho > 0) { near_z = std::max(1.0f, cam.distance - 3000); far_z = cam.distance + 3000; }  // a short depth range keeps it sharp
+    const Mat4 proj = cam.ortho > 0 ? orthographic(cam.ortho * float(w) / float(h), cam.ortho, near_z, far_z)
+                                    : perspective(cam.fov_y, float(w) / float(h), near_z, far_z);
+    Mat4 vp = proj * look_at(eye, cam.target, {0, 1, 0});
 
     SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(dev_);
     SDL_FColor bg{clear[0], clear[1], clear[2], clear[3]};
@@ -341,7 +344,7 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
                 const auto& l = env_.lamps[size_t(i)];
                 eu.lamp[i][0] = l.x; eu.lamp[i][1] = l.y; eu.lamp[i][2] = l.z; eu.lamp[i][3] = l.reach;
             }
-            eu.counts[0] = float(ns); eu.counts[1] = float(nl); eu.counts[2] = 1; eu.counts[3] = env_.snow;
+            eu.counts[0] = float(ns); eu.counts[1] = float(nl); eu.counts[2] = 1; eu.counts[3] = env_.snow > 0 ? env_.snow : -env_.wet;
             for (int k = 0; k < 3; ++k) { eu.sun[k] = env_.sun[k]; eu.lamp_color[k] = env_.lamp_color[k]; }
             eu.lamp_color[3] = env_.lamp_strength;
         }
@@ -383,19 +386,24 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
             fu.finish[0] = p.paint && c != p.color && !(it.tints && it.tints->count(p.node)) ? float(it.finish) : 0.f;
             fu.finish[1] = p.rubber ? 1.f : 0.f;
             fu.finish[2] = g_enhanced3d ? 1.f : 0.f;
-            fu.finish[3] = it.ground ? 1.f : 0.f;
+            fu.finish[3] = p.glow ? 2.f : it.ground ? 1.f : 0.f;
             SDL_PushGPUFragmentUniformData(cmd, 0, &fu, sizeof fu);
             const NodeMove* mv = nullptr;
             if (it.moves && it.open > 0)
                 for (const auto& m : *it.moves) if (m.node == p.node) { mv = &m; break; }
-            if (mv) {  // this node opened: its own model matrix, then back to the item's
+            const Mat4* posed = nullptr;
+            if (it.node_xf) {
+                auto f = it.node_xf->find(p.node);
+                if (f != it.node_xf->end()) posed = &f->second;
+            }
+            if (mv || posed) {  // this node opened or posed: its own model matrix, then back to the item's
                 VertUniforms mu = vu;
-                const Mat4 mm = it.transform * node_move_matrix(*mv, it.open);
+                const Mat4 mm = posed ? it.transform * *posed : it.transform * node_move_matrix(*mv, it.open);
                 std::memcpy(mu.model, mm.m, sizeof mu.model);
                 SDL_PushGPUVertexUniformData(cmd, 0, &mu, sizeof mu);
             }
             SDL_DrawGPUPrimitives(pass, p.count, 1, p.first, 0);
-            if (mv) SDL_PushGPUVertexUniformData(cmd, 0, &vu, sizeof vu);
+            if (mv || posed) SDL_PushGPUVertexUniformData(cmd, 0, &vu, sizeof vu);
         }
     }
     SDL_EndGPURenderPass(pass);

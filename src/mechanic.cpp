@@ -143,7 +143,9 @@ json Mechanic::to_json() const {
     j["chapter3_opened"] = chapter3_opened;
     j["jobs_since_car"] = jobs_since_car;
     j["jobs_since_buyer"] = jobs_since_buyer;
+    if (lot_spaces > 0) j["lot_spaces"] = lot_spaces;
     if (buyer_deal.is_object()) j["buyer_deal"] = buyer_deal;
+    if (talk.is_object()) j["talk"] = talk;
     j["jobs_since_special"] = jobs_since_special;
     j["story_cars"] = story_cars;
     j["reward_cars"] = reward_cars;
@@ -174,6 +176,7 @@ json Mechanic::to_json() const {
         if (c.kit) j["cars"].back()["kit"] = true;
         if (c.frame >= 0) j["cars"].back()["frame"] = c.frame;
         if (c.for_sale) j["cars"].back()["for_sale"] = true;
+        if (c.parked > 0) j["cars"].back()["parked"] = c.parked;
     }
     j["decals"] = nlohmann::json::array();
     for (const auto& d : decals) j["decals"].push_back({d.id, d.copies});
@@ -205,9 +208,12 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         m.chapter2_opened = j.value("chapter2_opened", false);
         m.chapter3_opened = j.value("chapter3_opened", false);
         m.jobs_since_car = std::max(0, j.value("jobs_since_car", 0));
+        if (j.contains("lot_spaces") && j["lot_spaces"].is_number_integer())
+            m.lot_spaces = std::clamp(j["lot_spaces"].get<int>() / 4 * 4, 0, 12);
         if (j.contains("jobs_since_buyer") && j["jobs_since_buyer"].is_number_integer())
             m.jobs_since_buyer = std::max(0, j["jobs_since_buyer"].get<int>());
         if (j.contains("buyer_deal") && j["buyer_deal"].is_object()) m.buyer_deal = j["buyer_deal"];
+        if (j.contains("talk") && j["talk"].is_object()) m.talk = j["talk"];
         m.jobs_since_special = std::max(0, j.value("jobs_since_special", 10));
         m.story_cars = std::max(0, j.value("story_cars", 0));
         m.reward_cars = std::max(0, j.value("reward_cars", 0));
@@ -259,6 +265,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 o.kit = c.value("kit", false);
                 o.frame = std::max(-1, c.value("frame", -1));
                 o.for_sale = c.contains("for_sale") && c["for_sale"].is_boolean() && c["for_sale"].get<bool>();
+                if (c.contains("parked") && c["parked"].is_number_integer()) o.parked = std::clamp(c["parked"].get<int>(), 0, 99);
                 o.parts = parts_from(c, "parts");
                 if (auto v = c.find("view"); v != c.end() && v->is_array() && v->size() == 4 && (*v)[2].is_number() &&
                                              (*v)[2].get<float>() > 0) {

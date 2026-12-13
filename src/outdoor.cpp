@@ -1,5 +1,7 @@
 #include <cstdio>
 #include <cstdlib>
+#include <array>
+#include <cctype>
 #include "outdoor.h"
 
 #include <algorithm>
@@ -42,18 +44,31 @@ using namespace outdoor;
 constexpr float kGround = -12, kLotX0 = -868, kLotX1 = 934, kLotZ0 = -3434, kLotZ1 = 3243;
 constexpr float kPoleX = 1027, kPoleTop = 252;
 constexpr float kPoleZ[] = {-2456, -854, 733, 2274};
-constexpr float kFencePostZ[] = {-2000, 0, 2000};      // the new lamp posts by the fence
+constexpr float kFencePostZ[] = {-2000, 0, 2000, 3080};  // the new lamp posts by the fence
 constexpr float kGarageZ0 = 3245, kGarageZ1 = 3830, kGarageH = 420;
 constexpr float kBoothX0 = -660, kBoothX1 = -530, kBoothZ0 = -3300, kBoothZ1 = -3170, kBoothH = 235;
 
 }  // namespace
 
-Vec3 lot_prop_spot(int i, float& facing) {
+Vec3 lot_row2_centre(const Scene& lot, int j) {
+    const auto slots = lot.car_slots();
+    if (slots.empty()) return {kLotRow2X, 49.6f, 0};
+    const auto* s = slots[size_t(std::clamp(int(slots.size()) - 1 - j, 0, int(slots.size()) - 1))];
+    return {kLotRow2X, s->center.y, s->center.z};
+}
+
+int lot_space_price(int bought) {
+    static const int kPrice[3] = {5000, 10000, 15000};
+    const int k = bought / kLotSpaceBlock;
+    return k >= 0 && k < 3 ? kPrice[k] : 0;
+}
+
+Vec3 lot_prop_spot(int i, float& facing, bool row2) {
     // behind the first 8 parking spaces (car_01..08 at z 2826, 2303, 1764, 1241, 723, 200, -339, -861), out towards
     // the fence and a little to one side, so the camera sees them past the car on show; fronts face the lane (+x)
     static const float slot_z[] = {2826, 2303, 1764, 1241, 723, 200, -339, -861};
     facing = 0;
-    return {-250, kGround, slot_z[size_t(std::clamp(i, 0, 7))] - 250};
+    return {row2 ? -760.0f : -250.0f, kGround, slot_z[size_t(std::clamp(i, 0, 7))] - 250};
 }
 
 Vec3 stage_prop_spot(int i, Vec3 centre, float radius, float& facing) {
@@ -173,11 +188,76 @@ std::string sign_text(const std::string& mechanic) {
 std::vector<Renderer3D::Env::Lamp> lot_lamps(const Scene&) {
     std::vector<Renderer3D::Env::Lamp> out;
     for (float z : kPoleZ) out.push_back({kPoleX - 70, kPoleTop - 12, z, 560});
-    for (float z : kFencePostZ) out.push_back({kLotX0 + 75, kPoleTop - 12, z, 560});
+    for (int k = 0; k < 3; ++k) out.push_back({kLotX0 + 75, kPoleTop - 12, kFencePostZ[k], 560});
+    out.push_back({kLotX0 - 160, kGround + 600, kLotZ0 + 520, 420});  // the roadside sign's lamps (the renderer takes 8)
     return out;
 }
 
-Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month) {
+std::vector<LotCarport> lot_carports(const Scene& lot, int row2) {
+    std::vector<LotCarport> out;
+    const auto slots = lot.car_slots();
+    if (slots.size() < 3) return out;
+    std::vector<float> zs;
+    for (const auto* sl : slots) zs.push_back(sl->center.z);
+    std::sort(zs.begin(), zs.end());
+    const float step = std::fabs(zs[1] - zs[0]);
+    out.push_back({345, kLotX1 - 12, std::max(zs.front() - step * 0.5f, kLotZ0 + 10), zs[2] + step * 0.5f});
+    // the second row (L9): one over its first three spaces (across from the first), one over its last three
+    auto row2_port = [&](int j0, int j1) {
+        const float za = lot_row2_centre(lot, j0).z, zb = lot_row2_centre(lot, j1).z;
+        out.push_back({-60, kLotX0 + 150, std::max(std::min(za, zb) - step * 0.5f, kLotZ0 + 10), std::max(za, zb) + step * 0.5f});
+    };
+    if (row2 >= 3) row2_port(0, 2);
+    if (row2 >= 12) row2_port(9, 11);
+    return out;
+}
+
+void add_lot_roof_shade(Renderer3D::Env& env, const Scene& lot, int row2) {
+    for (const auto& p : lot_carports(lot, row2)) {
+        Renderer3D::Env::Shadow s;
+        s.x = (p.xl + p.xb) * 0.5f;
+        s.z = (p.z0 + p.z1) * 0.5f;
+        s.half_x = std::fabs(p.xb - p.xl) * 0.5f;
+        s.half_z = (p.z1 - p.z0) * 0.5f;
+        s.ground = kGround;
+        s.strength = -0.22f;  // a roof: a light shade, and no snow or rain under it
+        s.soft = 40;
+        env.shadows.push_back(s);
+    }
+}
+
+Model make_lot_row2_paint(const Scene& lot, int row2) {
+    Builder b;
+    row2 = std::clamp(row2, 0, kLotRow2Spaces);
+    if (row2 == 0) return b.finish("lotrow2");
+    const float g = kGround + 0.6f, xl = -15, xb = -645;  // lane end and back end of the spaces
+    const int first = int(lot.car_slots().size());
+    std::vector<Image> tex;
+    tex.push_back(numbers_image(first + row2));
+    b.begin("lot:row2:lines", 0.90f, 0.90f, 0.86f);
+    std::vector<float> zs;
+    for (int j = 0; j < row2; ++j) zs.push_back(lot_row2_centre(lot, j).z);
+    const float step = zs.size() > 1 ? std::fabs(zs[1] - zs[0]) : 523;
+    std::vector<float> lines;
+    for (float z : zs) for (float e : {z - step * 0.5f, z + step * 0.5f})
+        if (std::none_of(lines.begin(), lines.end(), [&](float q) { return std::fabs(q - e) < 1; })) lines.push_back(e);
+    for (float z : lines) b.quad({xb, g, z - 6}, {xb, g, z + 6}, {xl, g, z + 6}, {xl, g, z - 6});
+    b.quad({xb, g, zs.front() + step * 0.5f}, {xb - 12, g, zs.front() + step * 0.5f}, {xb - 12, g, zs.back() - step * 0.5f},
+           {xb, g, zs.back() - step * 0.5f});  // the back line, along the row
+    b.begin("lot:row2:numbers", 1, 1, 1, 0);
+    const int n = first + row2;
+    for (int j = 0; j < row2; ++j) {  // at the lane end, reading from the lane (as the first row's)
+        const int k = first + j;
+        const float cz = zs[size_t(j)], xin = xl - 30, xout = xl + 32, y = g + 0.1f;  // the first row's, turned round
+        const float u0 = float(k) / float(n), u1 = float(k + 1) / float(n);
+        b.quad({xin, y, cz + 46}, {xin, y, cz - 46}, {xout, y, cz - 46}, {xout, y, cz + 46}, u0, 0, u1, 1);
+    }
+    Model m = b.finish("lotrow2");
+    m.textures = std::move(tex);
+    return m;
+}
+
+Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month, int row2) {
     Builder b;
     std::vector<Image> tex;
     tex.push_back(brick_image());       // 0
@@ -241,6 +321,7 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
         b.begin("lot:garage:doorlamp", 0.25f, 0.25f, 0.27f);
         b.box({-525, g + 225, z0 - 18}, {-505, g + 232, z0});
         b.begin("lot:garage:doorbulb", 1.3f, 1.2f, 0.95f);
+        b.glow();
         b.box({-522, g + 219, z0 - 15}, {-508, g + 225, z0 - 4});
     }
 
@@ -271,6 +352,7 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
             b.box({x + 52, kPoleTop - 14, z - 16}, {x + 98, kPoleTop - 2, z + 16});
         }
         b.begin("lot:lamps:lens", 1.15f, 1.10f, 0.95f);
+        b.glow();
         for (float z : kPoleZ) b.box({kPoleX - 97, kPoleTop - 16, z - 13}, {kPoleX - 58, kPoleTop - 14, z + 13});
         for (float z : kFencePostZ) b.box({kLotX0 + 69, kPoleTop - 16, z - 13}, {kLotX0 + 109, kPoleTop - 14, z + 13});
     }
@@ -301,6 +383,37 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
             const float u0 = float(k) / float(n), u1 = float(k + 1) / float(n);
             b.quad({x1, y, cz - 46}, {x1, y, cz + 46}, {x0, y, cz + 46}, {x0, y, cz - 46}, u0, 0, u1, 1);
         }
+    }
+
+    // A steel carport over the three spaces at the booth end (the way the lot camera looks): posts, beams and a ribbed galvanised roof
+    // that falls a little towards the brick wall
+    // xl: the edge over the lane (higher), xb: the back edge (lower); group "carport", "carport2", ...
+    auto carport = [&](const std::string& group, float xl, float xb, float z0, float z1) {
+        const float s = xb > xl ? 1.0f : -1.0f, ylo = g + 238, yhi = g + 262;
+        auto roof_y = [&](float x) { return yhi + (ylo - yhi) * (x - xl) / (xb - xl); };
+        const std::string n = "lot:" + group + ":";
+        b.begin(n + "posts", 0.56f, 0.57f, 0.58f);
+        b.shiny();
+        for (float x : {xl + 8 * s, xb - 8 * s})
+            for (float z = z0 + 8; z <= z1 - 8 + 1; z += (z1 - z0 - 16) / 3) b.box({x - 5, g, z - 5}, {x + 5, roof_y(x) - 6, z + 5});
+        b.begin(n + "beams", 0.50f, 0.51f, 0.53f);
+        for (float x : {xl + 8 * s, xb - 8 * s}) b.box({x - 6, roof_y(x) - 14, z0}, {x + 6, roof_y(x) - 4, z1});
+        b.begin(n + "roof", 0.66f, 0.67f, 0.68f);
+        b.shiny();
+        const float ea = xl - 20 * s, eb = xb + 6 * s;  // roof edges, past the beams
+        const int ribs = int((z1 - z0) / 24);
+        for (int k = 0; k <= ribs; ++k) {  // corrugated: a raised rib every 24 units across the sheet
+            const float z = z0 + (z1 - z0) * float(k) / float(std::max(1, ribs));
+            b.quad({ea, roof_y(ea) + 1.5f, z - 4}, {ea, roof_y(ea) + 1.5f, z + 4}, {eb, roof_y(eb) + 1.5f, z + 4}, {eb, roof_y(eb) + 1.5f, z - 4});
+        }
+        b.begin(n + "sheet", 0.58f, 0.59f, 0.60f);
+        b.quad({ea, roof_y(ea), z0}, {ea, roof_y(ea), z1}, {eb, roof_y(eb), z1}, {eb, roof_y(eb), z0});
+        b.box({std::min(ea - 2 * s, ea + 2 * s), roof_y(ea) - 6, z0}, {std::max(ea - 2 * s, ea + 2 * s), roof_y(ea) + 2, z1});  // drip edge, lane side
+    };
+    {
+        static const char* groups[3] = {"carport", "carport2", "carport3"};
+        const auto ports = lot_carports(lot, row2);
+        for (size_t k = 0; k < ports.size() && k < 3; ++k) carport(groups[k], ports[k].xl, ports[k].xb, ports[k].z0, ports[k].z1);
     }
 
     // The field beyond the brick wall: a tiling grass picture in the colours of the scene's own grass, so it stays
@@ -340,6 +453,51 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
             break;
         }
 
+    // String lights, one string per side from lamp pole to lamp pole (never across the lot, so they never cross),
+    // and a tall roadside sign with the shop name by the lot entrance, its lamps lit
+    {
+        // string lights: one string per side, pole to pole along the brick wall and post to post along the fence
+        std::vector<std::vector<Vec3>> rows(1);  // the fence side only: a string by the brick wall hangs right in front of the camera
+        for (float z : kFencePostZ) rows[0].push_back({kLotX0 + 14, kPoleTop - 40, z});
+        b.begin("lot:lights:wire", 0.12f, 0.12f, 0.12f);
+        std::vector<Vec3> bulbs;
+        for (const auto& row : rows)
+            for (size_t s2 = 0; s2 + 1 < row.size(); ++s2) {
+                const Vec3 a = row[s2], c = row[s2 + 1];
+                const float len = std::fabs(c.z - a.z);
+                const int n = std::max(4, int(len / 12));
+                auto at = [&](float t) { return Vec3{a.x, a.y - 90 * 4 * t * (1 - t), a.z + (c.z - a.z) * t}; };
+                for (int i = 0; i < n; ++i) {
+                    const Vec3 p0 = at(float(i) / n), p1 = at(float(i + 1) / n);
+                    b.box({p0.x - 0.8f, std::min(p0.y, p1.y) - 0.8f, p0.z}, {p0.x + 0.8f, std::max(p0.y, p1.y) + 0.8f, p1.z});
+                }
+                const int nb = std::max(3, int(len / 45));
+                for (int i = 1; i < nb; ++i) bulbs.push_back(at(float(i) / nb));
+            }
+        b.begin("lot:lights:socket", 0.10f, 0.10f, 0.10f);
+        for (const Vec3& p : bulbs) b.box({p.x - 3, p.y - 6, p.z - 3}, {p.x + 3, p.y, p.z + 3});
+        b.begin("lot:lights:bulb", 1.9f, 1.55f, 0.85f);
+        b.glow();
+        for (const Vec3& p : bulbs) b.box({p.x - 5.5f, p.y - 18, p.z - 5.5f}, {p.x + 5.5f, p.y - 5, p.z + 5.5f});
+        // roadside sign: two steel legs, a big board with the shop name, a lamp bar on top
+        const float sx = kLotX0 - 220, sz = kLotZ0 + 520, legy = g + 400, w = 420, h = 170;
+        b.begin("lot:roadsign:legs", 0.45f, 0.46f, 0.48f);
+        b.shiny();
+        b.cylinder({sx, g - 60, sz - w * 0.35f}, 7, legy - g + 60 + h, 10);
+        b.cylinder({sx, g - 60, sz + w * 0.35f}, 7, legy - g + 60 + h, 10);
+        b.begin("lot:roadsign:frame", 0.55f, 0.18f, 0.14f);
+        b.box({sx - 8, legy - 8, sz - w / 2 - 8}, {sx + 8, legy + h + 8, sz + w / 2 + 8});
+        b.begin("lot:roadsign:board", 1, 1, 1, 3);
+        b.quad({sx + 9, legy, sz - w / 2}, {sx + 9, legy, sz + w / 2}, {sx + 9, legy + h, sz + w / 2}, {sx + 9, legy + h, sz - w / 2}, 1, 1, 0, 0);
+        b.quad({sx - 9, legy, sz + w / 2}, {sx - 9, legy, sz - w / 2}, {sx - 9, legy + h, sz - w / 2}, {sx - 9, legy + h, sz + w / 2}, 1, 1, 0, 0);
+        b.begin("lot:roadsign:lamps", 1.3f, 1.2f, 0.95f);
+        b.glow();
+        for (int k = 0; k < 3; ++k) {
+            const float z = sz - w / 3 + k * w / 3;
+            b.box({sx - 30, legy + h + 10, z - 10}, {sx + 30, legy + h + 16, z + 10});
+        }
+    }
+
     // The season: leaves blown against the fence and wall in autumn, snow banked along them in winter
     if (month == 10 || month == 11) {
         Rng r{uint32_t(500 + month)};
@@ -374,6 +532,12 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
         b.begin("lot:snow:roofs", 0.90f, 0.92f, 0.96f);  // snow on the garage roof and the booth
         b.box({kLotX0 - 4, g + kGarageH + 0.5f, kGarageZ0 + 10}, {kLotX1 + 61, g + kGarageH + 9, kGarageZ1});
         b.box({kBoothX0 - 14, g + kBoothH + 12, kBoothZ0 - 14}, {kBoothX1 + 14, g + kBoothH + 20, kBoothZ1 + 14});
+        for (const auto& p : lot_carports(lot, row2)) {  // and on the carport roofs (as their sheet falls to the back)
+            const float s0 = p.xb > p.xl ? 1.0f : -1.0f, ea = p.xl - 20 * s0, eb = p.xb + 6 * s0;
+            auto ry = [&](float x) { return g + 262 + (238 - 262) * (x - p.xl) / (p.xb - p.xl) + 4; };
+            b.quad({ea, ry(ea), p.z0 + 4}, {ea, ry(ea), p.z1 - 4}, {eb, ry(eb), p.z1 - 4}, {eb, ry(eb), p.z0 + 4});
+            b.box({std::min(ea, eb), ry(ea) - 3, p.z0 + 4}, {std::max(ea, eb), ry(eb) - 3 + 1, p.z0 + 6});
+        }
     }
 
     Model m = b.finish("lotdress");
@@ -389,6 +553,19 @@ void lot_dressing_hidden(const Model& dressing, Vec3 eye, std::vector<std::strin
     };
     if (eye.z > kGarageZ0 - 20) hide_group("garage");
     if (eye.x < kLotX0 + 20) hide_group("fence");
+    for (const char* group : {"carport", "carport2", "carport3"}) {  // a carport, when the camera is under its roof
+        Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+        const std::string sheet = std::string("lot:") + group + ":sheet";
+        for (const auto& p : dressing.parts)
+            if (p.node == sheet)
+                for (uint32_t i = p.first; i < p.first + p.count; ++i) {
+                    const auto& v = dressing.vertices[i];
+                    lo = {std::min(lo.x, v.pos[0]), std::min(lo.y, v.pos[1]), std::min(lo.z, v.pos[2])};
+                    hi = {std::max(hi.x, v.pos[0]), std::max(hi.y, v.pos[1]), std::max(hi.z, v.pos[2])};
+                }
+        if (lo.x <= hi.x && eye.x > lo.x - 40 && eye.x < hi.x + 40 && eye.z > lo.z - 40 && eye.z < hi.z + 40 && eye.y < hi.y + 10)
+            hide_group(group);
+    }
     if (eye.x > kBoothX0 - 30 && eye.x < kBoothX1 + 30 && eye.z > kBoothZ0 - 30 && eye.z < kBoothZ1 + 30) hide_group("booth");
 }
 
@@ -679,7 +856,7 @@ Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_n
 
     // Auctioneer's podium and gavel, stage left, a little in front of the car
     {
-        const float px = cx - radius - 80, pz = cz - radius * 0.15f, w = 26, d = 20, h = 104;
+        const float px = cx - radius - 80, pz = cz - radius * 0.15f, w = 26, d = 20, h = 84;  // waist high on the auctioneer
         b.begin("stage:podium", 0.42f, 0.27f, 0.16f);
         b.box({px - w, y, pz - d}, {px + w, y + h - 12, pz + d});
         b.box({px - w - 4, y, pz - d - 4}, {px + w + 4, y + 6, pz + d + 4});  // plinth
@@ -1061,6 +1238,26 @@ OutdoorLight outdoor_light(float hour) {
     return day;
 }
 
+bool weather_day(int year, int month, int day) {
+    uint32_t h = uint32_t(year) * 372u + uint32_t(month) * 31u + uint32_t(day);
+    h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16;
+    return h % 5u == 0;
+}
+
+OutdoorLight overcast(const OutdoorLight& l) {
+    OutdoorLight o = l;
+    const float sun = (l.sun[0] + l.sun[1] + l.sun[2]) / 3, sky = (l.sky[0] + l.sky[1] + l.sky[2]) / 3;
+    static const float cool[3] = {0.95f, 0.98f, 1.04f};
+    for (int k = 0; k < 3; ++k) {
+        o.sun[k] = (sun * 0.8f + (l.sun[k] - sun) * 0.25f) * cool[k];
+        o.sky[k] = (sky * 0.86f + (l.sky[k] - sky) * 0.2f) * cool[k];
+    }
+    o.lamps = std::min(1.0f, l.lamps * 1.2f + (l.lamps > 0.05f ? 0.1f : 0.0f));  // the lamps come on a little sooner
+    o.stars = 0;  // no stars through the cloud
+    o.grey = 1;
+    return o;
+}
+
 float season_snow(int month) {
     switch (month) {
         case 12: return 0.5f;
@@ -1078,6 +1275,11 @@ Image tint_sky(const Image& clouds, const OutdoorLight& light) {
         for (int i = 0; i < w; ++i) {
             uint8_t* p = &out.rgba[(size_t(j) * size_t(w) + size_t(i)) * 4];
             float c[3] = {p[0] / 255.0f, p[1] / 255.0f, p[2] / 255.0f};
+            if (light.grey > 0) {  // overcast: the blue gaps close up, the clouds go flat and grey
+                const float lum = c[0] * 0.3f + c[1] * 0.59f + c[2] * 0.11f;
+                const float g = 0.52f + lum * 0.4f;
+                for (int k = 0; k < 3; ++k) c[k] += (g - c[k]) * light.grey * 0.9f;
+            }
             // the sunset glow is strongest near the horizon (the bottom of the picture)
             const float low = float(j) / float(std::max(1, h - 1));
             for (int k = 0; k < 3; ++k) {
@@ -1126,6 +1328,21 @@ Image sale_card_image(bool sold) {  // white card, red border, hand-painted lett
     }
     return im;
 }
+Image price_card_image(int price) {  // a dealer's window card: white, red border, FOR SALE over the price
+    const int w = 128, h = 80;
+    Image im = outdoor::blank(w, h);
+    for (int j = 0; j < h; ++j)
+        for (int i = 0; i < w; ++i) {
+            const bool edge = i < 4 || j < 4 || i >= w - 4 || j >= h - 4;
+            if (edge) outdoor::put(im, i, j, 0.70f, 0.10f, 0.08f);
+            else outdoor::put(im, i, j, 0.95f, 0.94f, 0.88f);
+        }
+    outdoor::paint_text_soft(im, "FOR SALE", (w - outdoor::text_width("FOR SALE", 2)) / 2, 10, 2, 0.70f, 0.10f, 0.08f);
+    const std::string t = "$" + std::to_string(price);
+    const int px = outdoor::text_width(t, 4) <= w - 12 ? 4 : 3;
+    outdoor::paint_text_soft(im, t, (w - outdoor::text_width(t, px)) / 2, 34, px, 0.10f, 0.10f, 0.12f);
+    return im;
+}
 }  // namespace
 
 Model make_sale_sign(const Model& car, bool sold) {
@@ -1148,6 +1365,63 @@ Model make_sale_sign(const Model& car, bool sold) {
     b.quad(P(w - 2, 4, -lean + 0.6f), P(-w + 2, 4, -lean + 0.6f), P(-w + 2, h - 2, -1.0f), P(w - 2, h - 2, -1.0f), along_z ? 0 : 1, 1, along_z ? 1 : 0, 0);
     Model m = b.finish("salesign");
     m.textures.push_back(sale_card_image(sold));
+    return m;
+}
+
+int asking_price(float worth) { return std::max(50, int(std::lround(worth / 50.0f)) * 50); }
+
+Model make_window_cards(const Model& car, const CarDef& def, const std::vector<std::string>& hidden, int price) {
+    outdoor::Builder b;
+    const bool along_z = car.max.z - car.min.z >= car.max.x - car.min.x;
+    const int A = along_z ? 2 : 0, C = along_z ? 0 : 2;  // along the car, across it
+    auto axis = [](const Vec3& v, int k) { return k == 0 ? v.x : k == 1 ? v.y : v.z; };
+    const float mid = (axis(car.min, A) + axis(car.max, A)) * 0.5f;
+    b.begin("windowcard", 1, 1, 1, 0);
+    bool any = false;
+    for (const auto& p : def.parts) {
+        std::string n = p.name;
+        for (char& ch : n) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+        const bool glass = n.find("windshield") != std::string::npos || n.find("window") != std::string::npos;
+        if (!glass || p.mesh.empty() || n.find("side") != std::string::npos || n.find("door") != std::string::npos) continue;
+        if (std::find(hidden.begin(), hidden.end(), p.mesh) != hidden.end()) continue;
+        Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+        for (const auto& mp : car.parts) {
+            if (mp.node != p.mesh) continue;
+            for (uint32_t i = mp.first; i < mp.first + mp.count; ++i) {
+                const auto& v = car.vertices[i];
+                lo = {std::min(lo.x, v.pos[0]), std::min(lo.y, v.pos[1]), std::min(lo.z, v.pos[2])};
+                hi = {std::max(hi.x, v.pos[0]), std::max(hi.y, v.pos[1]), std::max(hi.z, v.pos[2])};
+            }
+        }
+        if (lo.x > hi.x) continue;
+        const float wc = (axis(lo, A) + axis(hi, A)) * 0.5f;
+        if (std::fabs(wc - mid) < 1) continue;  // not at an end of the car
+        const float dir = wc > mid ? 1.0f : -1.0f;  // outward
+        const float depth = axis(hi, A) - axis(lo, A), height = hi.y - lo.y, width = axis(hi, C) - axis(lo, C);
+        if (height < 4 || width < 10) continue;
+        // the glass is opaque in this renderer, so the card sits just outside it, on the slope from the outer
+        // bottom edge to the inner top edge, low down on the passenger side
+        const float outer = dir > 0 ? axis(hi, A) : axis(lo, A);
+        const float slope = std::sqrt(depth * depth + height * height);
+        const float cw = std::min(width * 0.30f, slope * 0.8f), ch = cw * 80.0f / 128.0f;
+        const float cc = (axis(lo, C) + axis(hi, C)) * 0.5f + width * 0.2f * (dir > 0 ? 1 : -1);
+        const float t0 = 0.10f, t1 = std::min(0.95f, t0 + ch / slope);
+        auto P = [&](float across, float t) {
+            const float y = lo.y + t * height, al = outer - dir * t * depth + dir * 1.6f;
+            Vec3 v{0, y + 0.6f, 0};
+            if (A == 2) { v.z = al; v.x = across; } else { v.x = al; v.z = across; }
+            return v;
+        };
+        // right hand for a viewer outside looking back along -dir: +x (along z) or -z (along x) when dir > 0
+        const float rsign = (A == 2) ? dir : -dir;
+        const float l = cc - rsign * cw * 0.5f, r = cc + rsign * cw * 0.5f;
+        const float y0 = t0, y1 = t1;
+        b.quad(P(l, y0), P(r, y0), P(r, y1), P(l, y1), 0, 1, 1, 0);
+        any = true;
+    }
+    Model m = b.finish("windowcards");
+    if (any) m.textures.push_back(price_card_image(price));
+    else m.parts.clear();
     return m;
 }
 

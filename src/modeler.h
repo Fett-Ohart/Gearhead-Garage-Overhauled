@@ -21,6 +21,8 @@
 #include "partlib.h"
 
 namespace gh {
+// Pieces in one Model Creator file (semis and RVs at the Enhanced finish need several hundred).
+inline constexpr size_t kMaxPieces = 1000;
 
 class Draw2D;
 struct Fonts;
@@ -46,6 +48,7 @@ struct MPiece {
     bool hitch = false;       // A4: the tow ball (tows from here) or a trailer's coupler: car.json "hitch"
     int moves = 0;
     float move_amount = 0;
+    bool interior = false;    // in the living area (campers, RVs): MAKE CAR writes car.json "interior"; the Workshop's INTERIOR tab
     bool decal = false;       // A7: decals go here (MAKE CAR writes car.json "decal_spots"); none marked: anywhere
     bool smooth = false;      // smooth shading where faces meet at a gentle angle (sharp creases stay sharp)
     float edge = 0;           // boxes: rounded edges of this radius (0 = sharp); outlines: the outer face's rim rounded

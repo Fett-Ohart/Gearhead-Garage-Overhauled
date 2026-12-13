@@ -13,6 +13,7 @@ struct Camera {
     Vec3 target;
     float yaw = 0.6f, pitch = 0.3f, distance = 500;
     float fov_y = 0.75f;
+    float ortho = 0;  // > 0: drawn flat (orthographic), this many units from the middle of the view to its top
     float min_distance = 1, max_distance = 1e6f;
 
     Vec3 eye() const {

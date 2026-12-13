@@ -118,11 +118,21 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
     if (auto ds = j->find("decal_spots"); ds != j->end() && ds->is_array())
         for (const auto& e : *ds)
             if (e.is_string() && out.decal_spots.size() < 200) out.decal_spots.push_back(e.get<std::string>());
+    if (auto in = j->find("interior"); in != j->end() && in->is_array())
+        for (const auto& e : *in)
+            if (e.is_string() && out.interior.size() < 400) out.interior.push_back(e.get<std::string>());
     if (j->contains("engine") && (*j)["engine"].is_string()) out.engine = (*j)["engine"].get<std::string>();
     if (auto r = j->find("roof"); r != j->end() && r->is_array())
         for (const auto& e : *r)
             if (e.is_string() && out.roof.size() < 64) out.roof.push_back(e.get<std::string>());
     if (auto h = j->find("hp"); h != j->end() && h->is_number_integer()) out.hp = std::clamp(h->get<int>(), 0, 3000);
+    if (auto sv = j->find("start_view"); sv != j->end() && sv->is_array() && sv->size() == 3 && (*sv)[0].is_number() &&
+        (*sv)[1].is_number() && (*sv)[2].is_number()) {
+        out.has_start_view = true;
+        out.start_view[0] = std::remainder((*sv)[0].get<float>(), 6.2831853f);
+        out.start_view[1] = std::clamp((*sv)[1].get<float>(), -0.2f, 1.45f);
+        out.start_view[2] = std::clamp((*sv)[2].get<float>(), 1.2f, 6.0f);
+    }
     if (auto y = j->find("year"); y != j->end() && y->is_number_integer()) out.year = std::clamp(y->get<int>(), 0, 2030);
     if (auto o = j->find("often"); o != j->end() && o->is_number_integer()) out.often = clamp_often(o->get<int>());
     if (auto v = j->find("value"); v != j->end() && v->is_number()) out.value = clamp_value(v->get<float>());
@@ -165,6 +175,11 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
             for (const auto& v : p["stands_for"])
                 if (v.is_number_integer()) d.stands_for.push_back(v.get<int>());
         if (auto ab = p.find("about"); ab != p.end() && ab->is_string()) d.about = ab->get<std::string>().substr(0, 200);
+        if (auto bt = p.find("bin_turn"); bt != p.end() && bt->is_array() && bt->size() == 2 && (*bt)[0].is_number() && (*bt)[1].is_number()) {
+            d.has_bin_turn = true;
+            d.bin_turn[0] = std::remainder((*bt)[0].get<float>(), 6.2831853f);
+            d.bin_turn[1] = std::clamp((*bt)[1].get<float>(), -1.6f, 1.6f);
+        }
         if (auto pf = p.find("perf"); pf != p.end() && pf->is_object()) {
             d.has_perf = true;
             d.perf_hp = std::clamp(pf->value("hp", 0.0f), -0.5f, 1.0f);
