@@ -14,7 +14,7 @@ const TypeInfo kTypes[] = {
     {"race", "Race engine"},          {"v8_modern", "Modern V8"},      {"v6_modern", "Modern V6"},
     {"four_modern", "Modern four"},   {"diesel_modern", "Modern diesel"}, {"hybrid", "Hybrid"},
     {"sleigh", "Sleigh bells"},       {"vtwin", "V-twin"},             {"inline4", "Inline four (bike)"},
-    {"twostroke", "Two-stroke"}, {"ptwin", "Parallel twin (bike)"},
+    {"twostroke", "Two-stroke"}, {"ptwin", "Parallel twin (bike)"}, {"scooter", "Scooter"},
 };
 // The official cars (their car.json stays as it was).
 const std::map<std::string, std::string> kOfficial = {
