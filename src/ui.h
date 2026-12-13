@@ -43,7 +43,9 @@ public:
     bool show(const std::string& screen);  // switch screen; false if unknown
     const Screen& current() const { return screens_.at(current_); }
     const std::string& current_name() const { return current_; }
-    const std::string& click_sound() const { return click_sound_; }
+    const std::string& click_sound() const { return click_override_.empty() ? click_sound_ : click_override_; }
+    // Style Options "Click Sound: Style": the UI style's own click in place of the screens' (empty = theirs).
+    void set_click_override(std::string s) { click_override_ = std::move(s); }
     std::vector<std::string> screen_names() const;
 
     // Mouse input in 640x480 coordinates. mouse_up returns the action of a clicked button, or "".
@@ -67,7 +69,7 @@ public:
 private:
     int hit(float x, float y) const;  // index of the button under the point, or -1
     std::map<std::string, Screen> screens_;
-    std::string current_, click_sound_, error_;
+    std::string current_, click_sound_, error_, click_override_;
     int pressed_ = -1;   // button the mouse went down on
     const BitmapFont* text_font_ = nullptr;
     bool inside_ = false;  // mouse still on the pressed button

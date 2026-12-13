@@ -135,6 +135,10 @@ class Style:
     def square(self, img, d, b, which):
         self.plate(img, d, b, 'Repair' if which == 'repair' else 'Scrap', False)
 
+    pointer = ((232, 182, 42), (30, 30, 34))  # the pointers' fill and rim
+    pointer_pixels = 0                          # > 0: blocky pointers, that many pixels across
+    click = 'clank'                             # make_skins.click_wav kind
+
     card = None  # own layout: tools shown on cards of this colour (None: moved as they are)
 
     def card_frame(self, img, d, b):
@@ -242,6 +246,8 @@ def hazard_fill(img, b, stripe=8, yel=(245, 196, 0), blk=(20, 20, 20)):
 
 class Hazard(Style):
     """9. Safety (hazard stripes): shop-floor paint, yellow and black, green safety signs. Always open."""
+    click = 'buzz'
+    pointer = ((245, 196, 0), (20, 20, 20))
     id, name = 'hazard', 'Safety First'
     accent = (245, 196, 0)
     contrast = 0.75
@@ -296,6 +302,8 @@ class Hazard(Style):
 
 class Pegboard(Style):
     """3. Pegboard and tool chest: brown pegboard walls, red tool-chest drawers with chrome pulls."""
+    click = 'tock'
+    pointer = ((178, 34, 30), (255, 248, 235))
     id, name = 'peg', 'Pegboard'
     unlock = 'jobs25'
     accent = (255, 228, 160)
@@ -373,6 +381,8 @@ class Pegboard(Style):
 
 class Chrome(Style):
     """4. 2005 chrome and carbon: carbon-fibre weave, glossy chrome buttons, orange trim."""
+    click = 'tick'
+    pointer = ((200, 204, 214), (255, 140, 20))
     id, name = 'chrome', 'Chrome and Carbon'
     unlock = 'trackday'
     accent = (255, 140, 20)
@@ -438,6 +448,8 @@ class Chrome(Style):
 
 class Blueprint(Style):
     """5. Blueprint / shop manual: drafting-paper blue with a grid, white line work, hand lettering."""
+    click = 'tick'
+    pointer = ((225, 236, 255), (22, 70, 140))
     id, name = 'blueprint', 'Blueprint'
     unlock = 'fit1000'
     accent = (225, 236, 255)
@@ -512,6 +524,8 @@ def neon_text(img, xy, s, f, col, blur=5):
 
 class Fifties(Style):
     """6. Fifties enamel and neon: diner teal and cherry enamel with chrome edges, neon script."""
+    click = 'ding'
+    pointer = ((200, 40, 50), (243, 232, 205))
     id, name = 'fifties', 'Fifties Diner'
     unlock = 'pickett'
     accent = (255, 116, 134)
@@ -588,6 +602,8 @@ def flames(img, b, seed=5):
 
 class HotRod(Style):
     """10. Hot rod flames and pinstripes: black lacquer, flames along the header, white pinstripes."""
+    click = 'blip_rev'
+    pointer = ((230, 70, 30), (255, 220, 120))
     id, name = 'hotrod', 'Hot Rod'
     unlock = 'rival'
     accent = (230, 70, 30)
@@ -684,6 +700,8 @@ def burst(d, b, fill, outline=(0, 0, 0), spikes=12):
 
 class Garage(Style):
     """7. The UI is the garage: wood panelling, a clipboard checklist for the jobs, pegboard tools, folder tabs."""
+    click = 'snap'
+    pointer = ((214, 178, 120), (60, 44, 24))
     id, name = 'garage', 'Clipboard Garage'
     unlock = 'chapters'
     accent = (236, 190, 80)
@@ -766,6 +784,9 @@ class Garage(Style):
 
 class Arcade(Style):
     """15. Arcade cabinet: midnight blue, neon outlines, pixel lettering. The car view stays sharp (no blur)."""
+    click = 'square'
+    pointer = ((255, 60, 200), (40, 230, 255))
+    pointer_pixels = 24
     id, name = 'arcade', 'Arcade'
     unlock = 'badges30'
     accent = (255, 70, 200)
@@ -839,6 +860,8 @@ class Arcade(Style):
 
 class Comic(Style):
     """12. Comic book: halftone pages, speech-bubble buttons, FIX! and KRUNCH! bursts; its own layout."""
+    click = 'pop'
+    pointer = ((255, 255, 255), (0, 0, 0))
     id, name = 'comic', 'Comic Book'
     unlock = 'scrap150'
     accent = (230, 30, 40)
@@ -938,6 +961,8 @@ TOY_COLS = [(236, 110, 20), (20, 150, 210), (130, 80, 220), (30, 160, 80), (226,
 
 class Toy(Style):
     """17. Toy garage: chunky plastic pills in bright colours, rounded everything, a toy-box roof over the view."""
+    click = 'squeak'
+    pointer = ((255, 130, 30), (255, 255, 255))
     id, name = 'toy', 'Toy Box'
     unlock = 'santa'
     accent = (255, 120, 0)
