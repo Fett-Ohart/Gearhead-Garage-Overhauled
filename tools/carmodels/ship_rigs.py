@@ -28,6 +28,10 @@ RANGE = (750, 899)
 # Who comes in when (Enhanced): campers from the start, RVs once 25 jobs are done, semis once Chapter 5 "Big Rigs"
 # opens (it adds the "rigs" unlock); kinds "share" sets how often.
 UNLOCK = {"rig": "rigs", "rv": "jobs25", "camper": ""}
+# standard-parts checklist exceptions (car.json "kit_skip": {label: reason})
+KIT_SKIP = {"truck_camper": {"Axle": "sits in a pickup bed", "Wheels": "rides on the pickup", "Brakes": "the pickup brakes",
+                             "Hitch": "tied down in the bed, no hitch"},
+            "teardrop_1947": {"Windows": "porthole in the door"}}
 
 
 def main(out, gh_remodel, only=()):
@@ -53,6 +57,8 @@ def main(out, gh_remodel, only=()):
             cj = json.load(open(os.path.join(src, "car.json")))
             assert cj.get("kind") == kind, (folder, cj.get("kind"))
             cj.update({"id": vid, "name": real_name, "min_skill": skill})
+            if folder in KIT_SKIP:
+                cj["kit_skip"] = KIT_SKIP[folder]
             mutex = {}
             for p in cj.get("parts", []):
                 rv = {x["tag"]: x["value"] for x in p.get("record", [])}

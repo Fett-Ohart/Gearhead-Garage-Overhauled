@@ -26,7 +26,8 @@ PERF = {
     "Tall Sleeper Top": (0, 0, 2), "Performance Turbo": (0.15, 0, 0), "High-Flow Exhaust": (0.04, 0, 1),
     "Air-Ride Seats": (0, 1, 2), "LED Headlights": (0, 1, 2),
     "Solar Panel": (0, 0, 1), "Roof Air Conditioner": (0, 0, 2), "Power Awning": (0, 0, 2), "LED Tail Lights": (0, 0, 1),
-    "Chrome Moon Caps": (0, 0, 2), "Electric Tongue Jack": (0, 0, 1), "Bike Rack": (0, 0, 1), "Generator": (0, 0, 1),
+    "Chrome Moon Caps": (0, 0, 2), "Electric Tongue Jack": (0, 0, 1), "Electric Stabiliser Jacks": (0, 0, 1),
+    "Electric Landing Jacks": (0, 0, 1), "Electric Camper Jacks": (0, 0, 1), "Hydraulic Leveling Jacks": (0, 1, 1), "Bike Rack": (0, 0, 1), "Generator": (0, 0, 1),
     "Retro Fridge": (0, 0, 4), "Wood Cabinets": (0, 0, 5), "Off-Road Axle": (0, 3, 2),
     "Tow Bar": (0, 0, 1), "Satellite Dish": (0, 0, 1), "Solar Panels": (0, 0, 1), "Chrome Wheel Liners": (0, 0, 3),
     "Roof Cargo Box": (0, -1, 1), "Performance Exhaust": (0.05, 0, 1),
@@ -49,7 +50,8 @@ PRICES = {
     "Performance Turbo": (600, 3200), "High-Flow Exhaust": (200, 1200), "Air-Ride Seats": (300, 1600),
     "LED Headlights": (120, 800),
     "Solar Panel": (60, 500), "Roof Air Conditioner": (150, 900), "Power Awning": (150, 900),
-    "LED Tail Lights": (20, 160), "Chrome Moon Caps": (20, 160), "Electric Tongue Jack": (40, 300),
+    "LED Tail Lights": (20, 160), "Chrome Moon Caps": (20, 160), "Electric Tongue Jack": (40, 300), "Electric Stabiliser Jacks": (60, 450),
+    "Electric Landing Jacks": (120, 900), "Electric Camper Jacks": (150, 1100), "Hydraulic Leveling Jacks": (300, 2200),
     "Bike Rack": (30, 220), "Generator": (150, 1100), "Retro Fridge": (120, 800), "Wood Cabinets": (150, 1000),
     "Off-Road Axle": (250, 1500), "Tow Bar": (100, 700), "Satellite Dish": (80, 600), "Solar Panels": (150, 1000),
     "Chrome Wheel Liners": (60, 400), "Roof Cargo Box": (60, 450), "Performance Exhaust": (200, 1200),
@@ -565,6 +567,7 @@ def camper(u):
         u.add("Jack Motor", "Round", ((lo[0] + hi[0]) / 2, hi[1] + 4, (lo[2] + hi[2]) / 2), (7, 8, 7), BLACK,
               "Electric Tongue Jack", smooth=True)
         u.swap("Tongue Jack", "Electric Tongue Jack")
+    _electric_jacks(u)
     _rear(u, "camper")
     for stock in ("Fridge", "Icebox"):
         if has_part(m, stock):
@@ -587,6 +590,51 @@ def camper(u):
                   "Off-Road Axle", region=GEAR, rot=(0, 0, 20))
         u.swap("Axle", "Off-Road Axle")
 
+
+def _electric_jacks(u):
+    """Power versions of whatever jacks the camper ships with (motor box on each jack leg)."""
+    m = u.m
+    for stock in ("Stabiliser Jacks", "Landing Jacks", "Camper Jacks"):
+        if not has_part(m, stock):
+            continue
+        up = "Electric " + stock
+        new = u.clone(stock, up, "Electric", recolor=None)
+        legs = [q for q in new if "Bracket" not in q["name"] and "Crank" not in q["name"] and "Foot" not in q["name"]
+                and q["size"][1] >= max(q["size"][0], q["size"][2])]
+        for q in legs:
+            (x, y, z), (sx, sy, sz) = q["pos"], q["size"]
+            s = 1 if z > 0 else -1
+            u.add(q["name"] + " Motor", "Round", (x, y + sy / 2 - 3, z + s * (sz / 2 + 3)), (5, 7, 5), BLACK, up,
+                  region=GEAR, smooth=True)
+        u.swap(stock, up)
+
+
+def _levelling_jacks(u):
+    """Stock screw-down Leveling Jacks -> Hydraulic Leveling Jacks (silver rams, wide black pads, a pump)."""
+    m = u.m
+    if not has_part(m, "Leveling Jacks"):
+        return
+    up = "Hydraulic Leveling Jacks"
+    new = u.clone("Leveling Jacks", up, "Hydraulic", recolor=lambda p: [0.78, 0.78, 0.80])
+    lo, hi = box(new)
+    for q in list(new):
+        (x, y, z), (sx, sy, sz) = q["pos"], q["size"]
+        u.add(q["name"] + " Pad", "Box", (x, y - sy / 2 - 1, z), (14, 2, 14), BLACK, up, region=GEAR)
+    import rvkit
+    spot = None
+    for px in [lo[0] + 20 + 6 * k for k in range(int((hi[0] - lo[0] - 40) / 6) + 1)]:
+        for zz in (0, 14, -14):
+            for py in (hi[1] - 4, hi[1] - 8, hi[1] - 12):
+                if rvkit._clear(m, (px - 6, py - 4, zz - 5), (px + 6, py + 4, zz + 5)):
+                    spot = (px, py, zz)
+                    break
+            if spot:
+                break
+        if spot:
+            break
+    if spot:
+        u.add("Leveling Pump", "Box", spot, (12, 8, 10), (0.15, 0.15, 0.16), up, region=GEAR, edge=1.5)
+    u.swap("Leveling Jacks", up)
 
 def _power_awning(u):
     new = u.clone("Awning", "Power Awning", "Power", recolor=None)
@@ -622,6 +670,7 @@ def rv(u):
         n += 1
     if n:
         u.addons["Chrome Wheel Liners"] = 0
+    _levelling_jacks(u)
     _rear(u, "rv")
 
 
