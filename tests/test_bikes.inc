@@ -653,3 +653,31 @@ TEST(bike_engine_sounds_installed) {
     }
     CHECK(gh::starter_bike(4).engine == "scooter");
 }
+
+// Enhanced baseline (Fett): every shipped bike wears painted picture art like the Enhanced cars: a textured plate or
+// lamp on all of them, the make's badge on the tank / body of nearly all (the bare Ruckus has no painted body).
+TEST(shipped_bikes_wear_picture_art) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    int bikes = 0, badged = 0;
+    for (const auto& ci : gh::list_cars(p)) {
+        if (ci.kind != gh::VehicleKind::bike || !gh::shipped_bike_id(ci.id)) continue;
+        ++bikes;
+        auto g = p.load_json("cars/" + ci.folder + "/" + ci.folder + ".gltf");
+        CHECK(g.has_value());
+        if (!g) continue;
+        int pictured = 0;
+        bool badge = false;
+        for (const auto& m : (*g)["materials"]) {
+            if (!m.contains("pbrMetallicRoughness") || !m["pbrMetallicRoughness"].contains("baseColorTexture")) continue;
+            const std::string n = m.value("name", "");
+            if (n.size() < 8 || n.compare(n.size() - 8, 8, " picture") != 0) continue;  // MAKE CAR names pictured pieces so
+            ++pictured;
+            badge |= n.find("Badge") != std::string::npos;
+        }
+        CHECK(pictured >= 2);
+        badged += badge;
+    }
+    CHECK(bikes >= 42);
+    CHECK(badged >= bikes - 1);
+}
