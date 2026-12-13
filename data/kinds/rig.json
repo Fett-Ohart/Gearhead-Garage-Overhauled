@@ -4,5 +4,5 @@
  "id_first": 750, "id_last": 799,
  "parts": [70, 110], "bolts": [150, 260],
  "tires": "rig", "prices": "car", "size": "xlarge", "length": 470,
- "engines": ["diesel", "diesel_modern"], "decal_spots": []
+ "engines": ["diesel", "diesel_modern"], "decal_spots": [], "interior": true
 }

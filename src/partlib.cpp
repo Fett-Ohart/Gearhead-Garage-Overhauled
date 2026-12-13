@@ -1354,6 +1354,12 @@ std::vector<FitReport> fit_to_vehicles(const LibPart& lp, const AssetPack& lib_p
     return out;
 }
 
+bool inside_spot(const std::string& spot) {
+    for (const char* s : {"front_seats", "seat_backs", "cabin", "gauge_pod", "console", "steering", "under_dash", "dash_cam"})
+        if (spot == s) return true;
+    return false;
+}
+
 ClassFit fit_class_accessories(const AssetPack& lib_pack, const std::vector<LibPart>& lib, const CarDef& def_in,
                                const VehicleMounts& mounts) {
     ClassFit out;

@@ -77,6 +77,7 @@ namespace gh {
 // kLotPropSpots); stage: 4 spots beside and behind the turntable, facing the crowd (kStagePropSpots).
 Vec3 lot_prop_spot(int i, float& facing, bool row2 = false);  // row2: behind the second row, by the fence
 Vec3 stage_prop_spot(int i, Vec3 center, float radius, float& facing);
+Vec3 hall_prop_spot(int i, Vec3 center, float radius, float& facing);  // C2: round the hall floor, beside the crowd
 Model make_stage_dressing(Vec3 center, float radius, float car_height, int lot_number, const Image* plank,
                           const std::string& banner = "AUCTION");
 Model make_turntable(float radius, float height, const Image* plank);  // centered on 0, standing on y = 0

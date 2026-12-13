@@ -12,6 +12,9 @@ import spec_santa_naughty as naughty
 
 LIBRARY = []    # no wheels: no tires or rims
 
+# INTERIOR tab (interior.py): an open sleigh: the sled lining, seats and dice only, no car trim
+CABIN = {'only_mark': True}
+
 SHOTS = {
     75: {'look': (-10, 6, 0, 80), 'camera': '230,40,0', 'tab': 1},
     190: {'look': (90, 10, 0, 260), 'camera': '-60,30,0'},

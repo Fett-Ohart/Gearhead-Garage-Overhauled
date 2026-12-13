@@ -17,6 +17,7 @@ import sys
 from parts import *  # noqa: F401,F403
 from dress import dress  # noqa: E402
 from depth import depth  # noqa: E402
+import cabin  # noqa: E402
 from parts import ENGINE, GEAR, BODY, G, ARCH, GRAY, DARK, BLACK, CHROME, RED, WHITE, AMBER, GLASS, GLASSF, LIGHT, GRILLE  # noqa
 
 TINT = (0.10, 0.12, 0.14)
@@ -43,6 +44,7 @@ PRICES = {
     "Nitrous Bottle": (28, 215), "Nitrous Lines": (5, 45),  # the official library's nitrous kit (torino)
     "Liftgate": (25, 180), "Back Door": (25, 180), "Sliding Door": (25, 180), "Spare Tire Carrier": (10, 70),
 }
+PRICES.update(cabin.PRICES)
 for _w in WHEELS:
     PRICES[_w] = (20, 180)
     PRICES[_w.replace(" Wheel", " Sport Wheel")] = (25, 230)
@@ -330,16 +332,18 @@ def add_kit(m, g, d):
     cb_antenna(m, g)
     tow_hitch(m, g)
     roof_rack(m, g)
+    cabin.add(m, g, d)   # the INTERIOR tab parts (cabin.py)
 
 
 SWAPS = [("Radiator", ["Performance Radiator"]), ("Exhaust Manifold", ["Headers"]), ("Muffler", ["Side Pipes"]),
          ("Hood", ["Hood Scoop"]), ("Front Bumper", ["Front Chrome Bumper"]), ("Rear Bumper", ["Rear Chrome Bumper"]),
          ("Seats", ["Bucket Seats"]), ("Side Windows", ["Window Tint"]), ("Rear Window", ["Window Tint"]),
          ("Front Shocks", ["Lift Kit"]), ("Rear Shocks", ["Lift Kit"])] + \
-        [(w, [w.replace(" Wheel", " Sport Wheel")]) for w in WHEELS]
+        [(w, [w.replace(" Wheel", " Sport Wheel")]) for w in WHEELS] + cabin.SWAPS
 CUSTOM = {"Performance Radiator", "Headers", "Side Pipes", "Hood Scoop", "Front Chrome Bumper", "Rear Chrome Bumper",
           "Bucket Seats", "Window Tint", "Lift Kit", "Rear Spoiler", "Roll Bar", "Light Bar", "Fuzzy Dice", "CB Antenna",
-          "Tow Hitch", "Roof Rack", "Nitrous Bottle", "Nitrous Lines"} | {w.replace(" Wheel", " Sport Wheel") for w in WHEELS}
+          "Tow Hitch", "Roof Rack", "Nitrous Bottle", "Nitrous Lines"} | {w.replace(" Wheel", " Sport Wheel") for w in WHEELS} | \
+         cabin.CUSTOM
 
 
 def parts_of(m):
@@ -386,6 +390,9 @@ def lug_ring(m, name, n=5):
 
 def bolts_for(m, g, part):
     """Where the bolts of one part go (an empty list: none, like the official cars' glass and trim)."""
+    inside = getattr(m, "cabin_bolts", {}).get(part)   # INTERIOR tab parts (cabin.py)
+    if inside is not None:
+        return [list(b) for b in inside]
     doors = g.get("doors", [])
     fenders = g.get("bolted_panels", [])  # front fenders, bed sides...
     n_override = g.get("bolt_counts", {})
@@ -626,6 +633,11 @@ def add_rules(m, g):
         for u in ups:
             rules[u]["mutex"] = rules[u].get("mutex", 0) | (1 << bit)
         bit += 1
+    covers = [cv for cv in cabin.COVERS if cv in present]   # the seat covers swap with each other (no stock one)
+    if covers:
+        for cv in covers:
+            rules[cv]["mutex"] = rules[cv].get("mutex", 0) | (1 << bit)
+        bit += 1
     assert bit <= 32
 
     def dep(part, kind, names):
@@ -661,7 +673,7 @@ def add_rules(m, g):
     if g.get("spoiler") == "trunk":
         dep("Rear Spoiler", "attach", [g["trunk"]])
         dep(g["trunk"], "remove", ["Rear Spoiler"])
-    for part, kind, names in g.get("deps", []):
+    for part, kind, names in list(g.get("deps", [])) + list(getattr(m, "cabin_deps", [])):
         dep(part, kind, names)
     m.rules = rules
     return rules
@@ -777,6 +789,7 @@ def finish_car(m, g, d, shell=(), parts=None):
     modernize(m)
     crisp(m, g)
     add_rules(m, g)
+    cabin.mark(m)
     if g.get("tyres_rims", True):
         tyres_rims(m)
     scale_model(m, g.get("scale", OFFICIAL_SCALE))

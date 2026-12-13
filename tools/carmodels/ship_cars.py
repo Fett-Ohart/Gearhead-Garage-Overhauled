@@ -127,6 +127,19 @@ def min_skill(stock_bolts):
     return 1 if stock_bolts <= 64 else 2 if stock_bolts <= 71 else 3
 
 
+def inside_bolts(cj):
+    """Bolts of the stock INTERIOR tab parts added in 12.34 (cabin.STOCK): left out of the skill tier."""
+    import cabin
+    n = 0
+    for p in cj["parts"]:
+        r = {}
+        for e in p["record"]:
+            r.setdefault(e["tag"], []).append(e["value"])
+        if not r[302][0] and str(r[301][0]).strip() in cabin.STOCK:
+            n += len(r.get(313, []))
+    return n
+
+
 def build_one(args):
     """MAKE CAR for one model into its own temp folder; returns [(folder, real name, car dir, kit dir, report)]."""
     stem, fn_name, module, gh_remodel, out, tmp = args
@@ -179,7 +192,7 @@ def main(out, gh_remodel, only=()):
                 cj = json.load(open(os.path.join(src, "car.json")))
                 assert cj.get("kind", "car") == "car", folder
                 year = int(real_name[:4]) if re.match(r"\d{4} ", real_name) else 0
-                skill = min_skill(chk["sbolts"])
+                skill = min_skill(chk["sbolts"] - inside_bolts(cj))  # the INTERIOR tab parts don't move a car up a tier
                 cj.update({"id": bid, "name": real_name, "min_skill": skill, "set": SET})
                 if year:
                     cj["year"] = year

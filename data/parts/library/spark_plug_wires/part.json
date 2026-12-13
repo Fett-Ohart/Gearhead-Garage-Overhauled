@@ -4,16 +4,16 @@
  "name": "Spark Plug Wires",
  "tab": "engine",
  "price": [
-  4.0,
-  32.0
+  1.0,
+  10.0
  ],
  "aftermarket": false,
  "fits": "car",
  "spot": "plug_wires",
  "size": [
-  30.053,
-  16.253,
-  54.218
+  30.108,
+  16.915,
+  54.219
  ],
  "scale": "fit",
  "mesh": "#plugwires",
