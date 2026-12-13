@@ -165,7 +165,6 @@ def draw_mark(d, m, ink):
         d.rectangle([k(28), k(30), k(72), k(72)], fill=ink); d.rectangle([k(32), k(42), k(68), k(68)], fill=(0, 0, 0, 0))
         for x in (38, 62):
             d.rectangle([k(x - 3), k(24), k(x + 3), k(36)], fill=ink)
-        import math
         pts = [(50 + (10 if i % 2 == 0 else 4.2) * math.sin(i * math.pi / 5), 55 - (10 if i % 2 == 0 else 4.2) * math.cos(i * math.pi / 5)) for i in range(10)]
         d.polygon(P(pts), fill=ink)
     elif m == 'gift':
