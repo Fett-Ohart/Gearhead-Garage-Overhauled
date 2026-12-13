@@ -113,7 +113,7 @@ Renderer3D::Renderer3D(SDL_Renderer* r2d) : r2d_(r2d) {
     vs.num_uniform_buffers = 1;
     SDL_GPUShaderCreateInfo fs = vs;
     fs.stage = SDL_GPU_SHADERSTAGE_FRAGMENT;
-    fs.num_samplers = 1;
+    fs.num_samplers = 2;  // the texture, and the finish per panel (F3)
     fs.num_uniform_buffers = 2;
     std::vector<uint8_t> vs_dxbc, fs_dxbc;  // must outlive SDL_CreateGPUShader
     if (formats & SDL_GPU_SHADERFORMAT_SPIRV) {
@@ -186,7 +186,12 @@ Renderer3D::Renderer3D(SDL_Renderer* r2d) : r2d_(r2d) {
     sampler_ = SDL_CreateGPUSampler(dev_, &si);
     const uint8_t white[4] = {255, 255, 255, 255};
     white_ = make_texture(dev_, 1, 1, white);
-    ok_ = sampler_ && white_;
+    si.min_filter = si.mag_filter = SDL_GPU_FILTER_NEAREST;  // finish ids are read exactly, never blended
+    si.address_mode_u = si.address_mode_v = si.address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE;
+    nearest_ = SDL_CreateGPUSampler(dev_, &si);
+    const uint8_t none[4] = {0, 0, 0, 0};
+    no_finish_ = make_texture(dev_, 1, 1, none);
+    ok_ = sampler_ && white_ && nearest_ && no_finish_;
     if (!ok_) error_ = std::string("sampler: ") + SDL_GetError();
 }
 
@@ -202,7 +207,10 @@ void Renderer3D::release() {
         t = Target{};
     }
     if (white_) SDL_ReleaseGPUTexture(dev_, white_);
+    if (no_finish_) SDL_ReleaseGPUTexture(dev_, no_finish_);
     if (sampler_) SDL_ReleaseGPUSampler(dev_, sampler_);
+    if (nearest_) SDL_ReleaseGPUSampler(dev_, nearest_);
+    no_finish_ = nullptr; nearest_ = nullptr;
     if (pipe_) SDL_ReleaseGPUGraphicsPipeline(dev_, pipe_);
     white_ = nullptr; sampler_ = nullptr; pipe_ = nullptr;
     dev_ = nullptr;
@@ -358,7 +366,8 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
         SDL_PushGPUVertexUniformData(cmd, 0, &vu, sizeof vu);
         SDL_GPUBufferBinding vbind{it.model->vbuf, 0};
         SDL_BindGPUVertexBuffers(pass, 0, &vbind, 1);
-        for (const auto& p : it.model->parts) {
+        for (size_t pi = 0; pi < it.model->parts.size(); ++pi) {
+            const auto& p = it.model->parts[pi];
             if (p.photo_model && !it.show_photo_model) continue;
             if (it.hidden_nodes) {
                 if (std::find(it.hidden_nodes->begin(), it.hidden_nodes->end(), p.node) != it.hidden_nodes->end()) continue;
@@ -370,11 +379,17 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
             static const float kWhite[4] = {1, 1, 1, 1};
             const bool painted = p.paint && it.paint_tex;
             if (painted) tex = it.paint_tex;
-            SDL_GPUTextureSamplerBinding sb{tex, sampler_};
-            SDL_BindGPUFragmentSamplers(pass, 0, &sb, 1);
+            const bool fin_map = painted && it.finish_map;
+            SDL_GPUTextureSamplerBinding sb[2] = {{tex, sampler_}, {fin_map ? it.finish_map : no_finish_, nearest_}};
+            SDL_BindGPUFragmentSamplers(pass, 0, sb, 2);
             FragUniforms fu{};
             const float* c = painted ? kWhite : (p.paint && it.paint[3] > 0) ? it.paint : p.color;
             bool use_tex = tex != white_;
+            const PartLook* look = it.looks && pi < it.looks->size() && (*it.looks)[pi].mode ? &(*it.looks)[pi] : nullptr;
+            if (look) {
+                c = look->color;
+                if (look->mode == 2) use_tex = false;
+            }
             if (it.tints) {
                 auto t = it.tints->find(p.node);
                 if (t != it.tints->end()) { c = t->second.data(); use_tex = false; }
@@ -383,10 +398,16 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
             fu.light_dir[0] = light.x; fu.light_dir[1] = light.y; fu.light_dir[2] = light.z;
             fu.light_dir[3] = use_tex ? 1.f : 0.f;
             fu.camera_pos[0] = eye.x; fu.camera_pos[1] = eye.y; fu.camera_pos[2] = eye.z;
+            if (it.paint2[0] >= 0 && p.paint) {  // packed for the shader (paint2_rgb)
+                auto b = [&](float v) { return std::floor(std::clamp(v, 0.0f, 1.0f) * 255.0f + 0.5f); };
+                fu.camera_pos[3] = std::max(1.0f, b(it.paint2[0]) * 65536.0f + b(it.paint2[1]) * 256.0f + b(it.paint2[2]));
+            }
             fu.finish[0] = p.paint && c != p.color && !(it.tints && it.tints->count(p.node)) ? float(it.finish) : 0.f;
+            if (look && look->finish && !(it.tints && it.tints->count(p.node))) fu.finish[0] = float(look->finish);
+            if (fin_map && !look && !(it.tints && it.tints->count(p.node))) fu.finish[0] += 64.f;  // read the finish map (F3)
             fu.finish[1] = p.rubber ? 1.f : 0.f;
             fu.finish[2] = g_enhanced3d ? 1.f : 0.f;
-            fu.finish[3] = p.glow ? 2.f : it.ground ? 1.f : 0.f;
+            fu.finish[3] = p.glow ? (it.soft_glow ? 3.f : 2.f) : it.ground ? 1.f : 0.f;
             SDL_PushGPUFragmentUniformData(cmd, 0, &fu, sizeof fu);
             const NodeMove* mv = nullptr;
             if (it.moves && it.open > 0)

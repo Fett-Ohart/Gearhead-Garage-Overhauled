@@ -111,7 +111,7 @@ def toyota_rav4():
     L, W = 294, 116
     xf, xr = L / 2, -L / 2
     ys, yb, yr = G + 21, G + 70, G + 108
-    axf, axr, R = 86, -84, 22.5
+    axf, axr, R = 86, -84, 23.0  # 225/65R17 (725 mm; was 22.5, 12.33)
     a1, a0 = axf - R - ARCH, axr + R + ARCH
     doors = [("Front Door", -10, a1), ("Rear Door", a0, -10)]
     m, g, d, shl, parts, prof = two_box(

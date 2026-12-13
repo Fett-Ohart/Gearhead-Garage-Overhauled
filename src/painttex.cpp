@@ -1,4 +1,5 @@
 #include "painttex.h"
+#include "u8path.h"
 
 #include <cctype>
 
@@ -7,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <filesystem>
 
 namespace gh {
 
@@ -24,9 +26,15 @@ void blend(Image& img, int x, int y, const uint8_t rgb[3], float a) {
 
 }  // namespace
 
+namespace {
+int g_paint_size = PaintTex::kSize;
+}
+void PaintTex::set_size(int texels) { g_paint_size = std::clamp(texels, 64, 2048); }
+int PaintTex::size() { return g_paint_size; }
+
 void PaintTex::fill(const Rgb& c) {
-    img.width = img.height = kSize;
-    img.rgba.assign(size_t(kSize) * kSize * 4, 255);
+    img.width = img.height = size();
+    img.rgba.assign(size_t(size()) * size_t(size()) * 4, 255);
     for (size_t i = 0; i < img.rgba.size(); i += 4) {
         img.rgba[i] = byte(c[0]); img.rgba[i + 1] = byte(c[1]); img.rgba[i + 2] = byte(c[2]);
     }
@@ -36,6 +44,7 @@ void PaintTex::spray(float u, float v, float radius, const Rgb& c) {
     if (img.rgba.empty()) fill({1, 1, 1});
     const uint8_t rgb[3] = {byte(c[0]), byte(c[1]), byte(c[2])};
     float cx = u * float(img.width), cy = v * float(img.height);
+    radius *= float(img.width) / float(kSize);  // given in the original's texels
     int r = int(std::ceil(radius)) + 1;
     for (int y = int(cy) - r; y <= int(cy) + r; ++y)
         for (int x = int(cx) - r; x <= int(cx) + r; ++x) {
@@ -96,10 +105,10 @@ float noise3(float x, float y, float z, uint32_t seed) {
 
 namespace {
 
-// Calls fn(x, y, pos, up) for every texel the painted panels cover, with the car-space position and the normal's
-// y there; lo/hi = the panels' lowest and highest y. Returns false when nothing is painted.
+// Calls fn(x, y, pos, up, part) for every texel the painted panels cover, with the car-space position, the normal's
+// y there and the panel; lo/hi = the panels' lowest and highest y. Returns false when nothing is painted.
 template <class Fn, class Keep>
-bool for_painted_texels(const Model& m, int width, int height, float& lo, float& hi, Fn fn, Keep keep) {
+bool for_painted_texels_p(const Model& m, int width, int height, float& lo, float& hi, Fn fn, Keep keep) {
     lo = 1e30f; hi = -1e30f;
     for (const DrawPart& p : m.parts)
         if (p.paint && keep(p))
@@ -130,11 +139,15 @@ bool for_painted_texels(const Model& m, int width, int height, float& lo, float&
                     float pos[3];
                     for (int k = 0; k < 3; ++k) pos[k] = v[0]->pos[k] * w0 + v[1]->pos[k] * w1 + v[2]->pos[k] * w2;
                     const float up = v[0]->normal[1] * w0 + v[1]->normal[1] * w1 + v[2]->normal[1] * w2;
-                    fn(((x % width) + width) % width, ((y % height) + height) % height, pos, up);
+                    fn(((x % width) + width) % width, ((y % height) + height) % height, pos, up, p);
                 }
         }
     }
     return true;
+}
+template <class Fn, class Keep>
+bool for_painted_texels(const Model& m, int width, int height, float& lo, float& hi, Fn fn, Keep keep) {
+    return for_painted_texels_p(m, width, height, lo, hi, [&](int x, int y, const float* pos, float up, const DrawPart&) { fn(x, y, pos, up); }, keep);
 }
 template <class Fn>
 bool for_painted_texels(const Model& m, int width, int height, float& lo, float& hi, Fn fn) {
@@ -304,6 +317,152 @@ void PaintTex::dust(const Model& m, float amount, uint32_t seed) {
     }
 }
 
+const char* PaintTex::style_name(Style s) {
+    static const char* n[int(Style::count)] = {"Tri-Tone", "Racing Stripes", "Side Stripe", "Pinstripe", "Fade", "Scallops",
+                                               "Flames", "Camo", "Desert Camo", "Urban Camo", "Checker Roof", "Woodgrain"};
+    return int(s) >= 0 && s < Style::count ? n[int(s)] : "";
+}
+
+void PaintTex::style(const Model& m, Style st, const Rgb& c1, const Rgb& c2, const Rgb& c3, const StyleGuide& g) {
+    if (img.rgba.empty()) fill(c1);
+    float box_lo[3] = {1e30f, 1e30f, 1e30f}, box_hi[3] = {-1e30f, -1e30f, -1e30f};
+    for (const DrawPart& p : m.parts)
+        if (p.paint)
+            for (uint32_t i = p.first; i < p.first + p.count && i < m.vertices.size(); ++i)
+                for (int k = 0; k < 3; ++k) {
+                    box_lo[k] = std::min(box_lo[k], m.vertices[i].pos[k]);
+                    box_hi[k] = std::max(box_hi[k], m.vertices[i].pos[k]);
+                }
+    if (box_lo[0] > box_hi[0]) return;
+    const float L = std::max(1e-3f, box_hi[0] - box_lo[0]), Hh = std::max(1e-3f, box_hi[1] - box_lo[1]);
+    const float Wd = std::max(1e-3f, box_hi[2] - box_lo[2]);
+    const float zc = g.has_centre ? g.centre_z : (box_lo[2] + box_hi[2]) * 0.5f;
+    const float line = g.has_line ? (g.line_y - box_lo[1]) / Hh : 0.47f;  // body line, 0 bottom .. 1 top
+    auto zone = [&](const DrawPart& p) -> std::string {
+        if (g.roof && std::find(g.roof->begin(), g.roof->end(), p.node) != g.roof->end()) return "roof";
+        if (!g.zones) return {};
+        auto it = g.zones->find(p.node);
+        return it == g.zones->end() ? std::string() : it->second;
+    };
+    bool any_wood = false, any_stripe = false, any_tone = false;
+    if (g.zones)
+        for (const auto& [mesh, z] : *g.zones) {
+            any_wood |= z == "wood";
+            any_stripe |= z == "stripe";
+            any_tone |= z == "roof" || z == "upper" || z == "lower";
+        }
+    if (g.roof && !g.roof->empty()) any_tone = true;
+    const float R = std::max(1e-3f, m.radius());
+    auto mixc = [](const Rgb& a, const Rgb& b, float t) { return Rgb{a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t}; };
+    auto put = [&](int x, int y, const Rgb& c) {
+        uint8_t* q = &img.rgba[(size_t(y) * size_t(img.width) + size_t(x)) * 4];
+        q[0] = byte(c[0]); q[1] = byte(c[1]); q[2] = byte(c[2]); q[3] = 255;
+    };
+    float lo = 0, hi = 0;
+    for_painted_texels_p(m, img.width, img.height, lo, hi, [&](int x, int y, const float* pos, float up, const DrawPart& part) {
+        const float t = (box_hi[0] - pos[0]) / L;            // 0 front .. 1 back
+        const float h = (pos[1] - box_lo[1]) / Hh;           // 0 bottom .. 1 top
+        const float as = std::fabs((pos[2] - zc) / (Wd * 0.5f));  // 0 middle .. 1 side
+        const float side = std::fabs(up) < 0.55f ? 1.0f : 0.0f;
+        const std::string z = zone(part);
+        switch (st) {
+            case Style::tritone: {
+                Rgb c = c1;
+                if (any_tone) { if (z == "roof" || z == "upper") c = c2; else if (z == "lower") c = c3; }
+                else { if (h > 0.62f) c = c2; else if (h < 0.25f) c = c3; }
+                if (!any_tone && (std::fabs(h - 0.62f) < 0.006f || std::fabs(h - 0.25f) < 0.006f)) c = {0.85f, 0.85f, 0.85f};
+                put(x, y, c);
+                break;
+            }
+            case Style::stripes:
+                if (any_stripe) { if (z == "stripe") put(x, y, c2); break; }
+                if (up > 0.25f && as > 0.06f && as < 0.26f) put(x, y, c2);
+                else if (up > 0.25f && ((as > 0.045f && as <= 0.06f) || (as >= 0.26f && as < 0.275f))) put(x, y, c3);
+                break;
+            case Style::side_stripe:
+                if (side > 0 && t > 0.04f && t < 0.97f) {
+                    if (h > line - 0.06f && h < line + 0.04f) put(x, y, c2);
+                    else if (h > line + 0.065f && h < line + 0.08f) put(x, y, c3);
+                }
+                break;
+            case Style::pinstripe:
+                if (side > 0) {
+                    const float b = line + 0.15f - 0.05f * std::exp(-t * 12.0f);
+                    if (std::fabs(h - b) < 0.009f && t < 0.93f) put(x, y, c2);
+                    else if (std::fabs(h - b + 0.03f) < 0.005f && t < 0.9f && t > 0.03f) put(x, y, c2);
+                }
+                break;
+            case Style::fade: {
+                const float k = std::clamp((t - 0.25f) / 0.55f, 0.0f, 1.0f);
+                const float d = (hash3(x, y, 3, 17) - 0.5f) * 0.06f;
+                put(x, y, mixc(c1, c2, std::clamp(k * k * (3 - 2 * k) + d, 0.0f, 1.0f)));
+                break;
+            }
+            case Style::scallops: {
+                bool on = false, edge = false;
+                for (float sh : {line - 0.12f, line + 0.08f, line + 0.28f}) {
+                    const float len = 0.62f - std::fabs(sh - (line + 0.08f)) * 0.6f;
+                    if (side > 0 && t < len) {
+                        const float w = 0.07f * (1 - t / len), d = std::fabs(h - sh);
+                        if (d < w) on = true;
+                        else if (d < w + 0.006f) edge = true;
+                    }
+                }
+                if (up > 0.5f)
+                    for (float ss : {0.2f, 0.55f})
+                        if (t < 0.45f && std::fabs(as - ss) < 0.12f * (1 - t / 0.45f)) on = true;
+                if (on) put(x, y, c2); else if (edge) put(x, y, c3);
+                break;
+            }
+            case Style::flames: {
+                const float hv = up > 0.5f ? as * 0.9f + 0.55f : h;  // hood flames carry on from the sides
+                const float ph = hv * 22.0f;
+                const float tongue = 0.18f + 0.22f * std::pow(std::fabs(std::sin(ph * 0.5f)), 3.0f) + 0.10f * noise3(hv * 9.0f, 1, 1, 5);
+                if (h > 0.12f && t < tongue) {
+                    const float k = std::clamp(t / tongue, 0.0f, 1.0f);
+                    put(x, y, mixc(c2, {0.95f, 0.18f, 0.05f}, k * k));
+                } else if (h > 0.12f && std::fabs(t - tongue) < 0.006f) put(x, y, c3);
+                break;
+            }
+            case Style::camo: case Style::desert_camo: case Style::urban_camo: {
+                static const Rgb pal[3][3] = {{{0.35f, 0.39f, 0.24f}, {0.47f, 0.37f, 0.24f}, {0.14f, 0.16f, 0.10f}},
+                                              {{0.78f, 0.71f, 0.51f}, {0.63f, 0.51f, 0.35f}, {0.43f, 0.33f, 0.24f}},
+                                              {{0.62f, 0.63f, 0.64f}, {0.38f, 0.39f, 0.41f}, {0.16f, 0.16f, 0.18f}}};
+                const int k = st == Style::camo ? 0 : st == Style::desert_camo ? 1 : 2;
+                const float sx = pos[0] / R, sy = pos[1] / R, sz = pos[2] / R;
+                const float n1 = noise3(sx * 4.2f, sy * 4.2f, sz * 4.2f, 31) * 0.7f + noise3(sx * 13, sy * 13, sz * 13, 32) * 0.3f;
+                const float n2 = noise3(sx * 5.3f + 9, sy * 5.3f, sz * 5.3f, 33) * 0.7f + noise3(sx * 16, 4, sz * 16, 34) * 0.3f;
+                Rgb c = pal[k][0];
+                if (n1 > 0.55f) c = pal[k][1];
+                if (n2 > 0.62f) c = pal[k][2];
+                put(x, y, c);
+                break;
+            }
+            case Style::checker_roof:
+                if (up > 0.6f && (z == "roof" || (!any_tone && h > 0.8f))) {
+                    const int cx = int(std::floor(pos[0] / 9.0f)), cz = int(std::floor(pos[2] / 9.0f));
+                    put(x, y, ((cx + cz) & 1) ? c2 : c3);
+                }
+                break;
+            case Style::woodgrain: {
+                bool in = false, frame = false;
+                if (any_wood) {
+                    in = z == "wood";
+                } else if (side > 0 && h > 0.22f && h < 0.6f && t > 0.30f && t < 0.97f) {
+                    in = true;
+                    frame = h < 0.25f || h > 0.57f || t < 0.33f || t > 0.94f;
+                }
+                if (in) {
+                    const float gr = std::sin(pos[0] * 0.35f + noise3(pos[0] / 25.0f, pos[1] / 3.0f, 0, 41) * 6.0f) * 0.5f + 0.5f;
+                    put(x, y, frame ? Rgb{0.80f, 0.66f, 0.45f} : mixc({0.36f, 0.19f, 0.09f}, {0.52f, 0.30f, 0.15f}, gr));
+                }
+                break;
+            }
+            default: break;
+        }
+    }, [](const DrawPart&) { return true; });
+}
+
 float PaintTex::texels_per_unit(const Model& m, const DrawPart& part) {
     double uv_area = 0, area = 0;
     for (uint32_t i = part.first; i + 2 < part.first + part.count && i + 2 < m.vertices.size(); i += 3) {
@@ -318,17 +477,28 @@ float PaintTex::texels_per_unit(const Model& m, const DrawPart& part) {
 }
 
 std::vector<uint8_t> PaintTex::part_mask(const Model& m, const std::string& node) const {
-    std::vector<uint8_t> mask(size_t(kSize) * kSize, 0);
+    const int w = img.rgba.empty() ? size() : img.width, h = img.rgba.empty() ? size() : img.height;
+    std::vector<uint8_t> mask(size_t(w) * size_t(h), 0);
     float lo = 0, hi = 0;
-    for_painted_texels(m, kSize, kSize, lo, hi, [&](int x, int y, const float*, float) { mask[size_t(y) * kSize + size_t(x)] = 1; },
+    for_painted_texels(m, w, h, lo, hi, [&](int x, int y, const float*, float) { mask[size_t(y) * size_t(w) + size_t(x)] = 1; },
                        [&](const DrawPart& p) { return p.node == node; });
     return mask;
+}
+
+void PaintTex::keep_taped(const Image& before, const Model& m, const std::vector<std::string>& taped) {
+    if (taped.empty() || before.width != img.width || before.height != img.height || before.rgba.size() != img.rgba.size()) return;
+    float lo = 0, hi = 0;
+    for_painted_texels(m, img.width, img.height, lo, hi, [&](int x, int y, const float*, float) {
+        const size_t o = (size_t(y) * size_t(img.width) + size_t(x)) * 4;
+        for (int k = 0; k < 4; ++k) img.rgba[o + size_t(k)] = before.rgba[o + size_t(k)];
+    }, [&](const DrawPart& p) { return std::find(taped.begin(), taped.end(), p.node) != taped.end(); });
 }
 
 void PaintTex::stamp(float u, float v, const Image& decal, float scale, int turns, bool flip_h, bool flip_v, const Rgb* tint,
                      const std::vector<uint8_t>* mask) {
     if (img.rgba.empty()) fill({1, 1, 1});
     if (decal.width <= 0 || decal.height <= 0 || scale <= 0) return;
+    scale *= float(img.width) / float(kSize);  // given in the original's texels
     turns = ((turns % 4) + 4) % 4;
     const float dw = float(decal.width) * scale, dh = float(decal.height) * scale;
     const float ow = (turns % 2) ? dh : dw, oh = (turns % 2) ? dw : dh;  // size on the car after turning
@@ -361,6 +531,45 @@ void PaintTex::stamp(float u, float v, const Image& decal, float scale, int turn
         }
 }
 
+void PaintTex::set_resampled(const Image& src) {
+    const int n = size();
+    if (src.width == n && src.height == n) { img = src; return; }
+    Image out;
+    out.width = out.height = n;
+    out.rgba.resize(size_t(n) * size_t(n) * 4);
+    const auto px = [&](int x, int y, int ch) { return int(src.rgba[(size_t(y) * size_t(src.width) + size_t(x)) * 4 + size_t(ch)]); };
+    if (src.width > n) {  // smaller: average each block
+        const int k = std::max(1, src.width / n);
+        for (int y = 0; y < n; ++y)
+            for (int x = 0; x < n; ++x)
+                for (int ch = 0; ch < 4; ++ch) {
+                    int sum = 0;
+                    for (int dy = 0; dy < k; ++dy)
+                        for (int dx = 0; dx < k; ++dx) sum += px(std::min(x * k + dx, src.width - 1), std::min(y * k + dy, src.height - 1), ch);
+                    out.rgba[(size_t(y) * size_t(n) + size_t(x)) * 4 + size_t(ch)] = uint8_t(sum / (k * k));
+                }
+    } else {  // bigger: smooth between the old texels
+        const float k = float(src.width) / float(n);
+        for (int y = 0; y < n; ++y)
+            for (int x = 0; x < n; ++x) {
+                const float sx = std::clamp((float(x) + 0.5f) * k - 0.5f, 0.0f, float(src.width - 1));
+                const float sy = std::clamp((float(y) + 0.5f) * k - 0.5f, 0.0f, float(src.height - 1));
+                const int x0 = int(sx), y0 = int(sy), x1 = std::min(x0 + 1, src.width - 1), y1 = std::min(y0 + 1, src.height - 1);
+                const float fx = sx - float(x0), fy = sy - float(y0);
+                for (int ch = 0; ch < 4; ++ch) {
+                    const float a = float(px(x0, y0, ch)), b = float(px(x1, y0, ch)), d = float(px(x0, y1, ch)), e = float(px(x1, y1, ch));
+                    const float v = (a + (b - a) * fx) * (1 - fy) + (d + (e - d) * fx) * fy;
+                    out.rgba[(size_t(y) * size_t(n) + size_t(x)) * 4 + size_t(ch)] = uint8_t(v + 0.5f);
+                }
+            }
+    }
+    img = std::move(out);
+}
+
+void PaintTex::fit() {
+    if (!img.rgba.empty() && img.width != size()) { const Image old = img; set_resampled(old); }
+}
+
 bool PaintTex::save(const std::string& path) const {
     if (img.rgba.empty()) return false;
     SDL_Surface* s = SDL_CreateSurfaceFrom(img.width, img.height, SDL_PIXELFORMAT_RGBA32,
@@ -378,16 +587,103 @@ bool PaintTex::load(const std::string& path) {
     SDL_Surface* c = SDL_ConvertSurface(s, SDL_PIXELFORMAT_RGBA32);
     SDL_DestroySurface(s);
     if (!c) return false;
-    bool ok = c->w == kSize && c->h == kSize;
+    bool ok = c->w == c->h && c->w >= 16;
     if (ok) {
-        img.width = c->w;
-        img.height = c->h;
-        img.rgba.resize(size_t(c->w) * size_t(c->h) * 4);
+        Image src;
+        src.width = c->w; src.height = c->h;
+        src.rgba.resize(size_t(c->w) * size_t(c->h) * 4);
         for (int y = 0; y < c->h; ++y)
-            std::memcpy(&img.rgba[size_t(y) * size_t(c->w) * 4], static_cast<uint8_t*>(c->pixels) + y * c->pitch, size_t(c->w) * 4);
+            std::memcpy(&src.rgba[size_t(y) * size_t(c->w) * 4], static_cast<uint8_t*>(c->pixels) + y * c->pitch, size_t(c->w) * 4);
+        set_resampled(src);
     }
     SDL_DestroySurface(c);
     return ok;
+}
+
+bool FinishMap::empty() const {
+    for (size_t i = 0; i < img.rgba.size(); i += 4) if (img.rgba[i]) return false;
+    return true;
+}
+
+namespace {
+void finish_ready(Image& img) {
+    if (!img.rgba.empty()) return;
+    img.width = img.height = FinishMap::kSize;
+    img.rgba.assign(size_t(FinishMap::kSize) * size_t(FinishMap::kSize) * 4, 0);
+}
+uint8_t finish_byte(int finish) { return uint8_t(std::clamp(finish + 1, 0, 64)); }
+}  // namespace
+
+void FinishMap::spray(float u, float v, float radius, int finish) {
+    finish_ready(img);
+    const uint8_t b = finish_byte(finish);
+    const float cx = u * float(img.width), cy = v * float(img.height);
+    radius *= float(img.width) / float(PaintTex::kSize);
+    const int r = int(std::ceil(radius)) + 1;
+    for (int y = int(cy) - r; y <= int(cy) + r; ++y)
+        for (int x = int(cx) - r; x <= int(cx) + r; ++x) {
+            if (x < 0 || y < 0 || x >= img.width || y >= img.height) continue;
+            if (std::hypot(float(x) + 0.5f - cx, float(y) + 0.5f - cy) > radius * 0.8f) continue;  // inside the spray's solid middle
+            img.rgba[(size_t(y) * size_t(img.width) + size_t(x)) * 4] = b;
+        }
+}
+
+void FinishMap::fill_part(const Model& m, const DrawPart& p, int finish) {
+    finish_ready(img);
+    PaintTex t;
+    t.img = img;
+    const float k = float(finish_byte(finish)) / 255.0f;
+    t.fill_part(m, p, {k, 0, 0});
+    for (size_t i = 0; i < img.rgba.size(); i += 4) img.rgba[i] = t.img.rgba[i];
+}
+
+void FinishMap::keep_taped(const Image& before, const Model& m, const std::vector<std::string>& taped) {
+    if (taped.empty() || (before.rgba.empty() && img.rgba.empty())) return;
+    Image was = before;
+    finish_ready(was);
+    finish_ready(img);
+    PaintTex t;
+    t.img = img;
+    t.keep_taped(was, m, taped);
+    img = t.img;
+}
+
+int FinishMap::at(float u, float v) const {
+    if (img.rgba.empty()) return -1;
+    const int x = std::clamp(int(u * float(img.width)), 0, img.width - 1), y = std::clamp(int(v * float(img.height)), 0, img.height - 1);
+    return int(img.rgba[(size_t(y) * size_t(img.width) + size_t(x)) * 4]) - 1;
+}
+
+bool FinishMap::save(const std::string& path) const {
+    if (empty()) {
+        std::error_code ec;
+        std::filesystem::remove(u8path(path), ec);
+        return true;
+    }
+    PaintTex t;
+    t.img = img;
+    return t.save(path);
+}
+
+bool FinishMap::load(const std::string& path) {
+    clear();
+    std::error_code ec;
+    if (!std::filesystem::exists(u8path(path), ec)) return false;
+    SDL_Surface* s = SDL_LoadPNG(path.c_str());
+    if (!s) return false;
+    SDL_Surface* c = SDL_ConvertSurface(s, SDL_PIXELFORMAT_RGBA32);
+    SDL_DestroySurface(s);
+    if (!c) return false;
+    finish_ready(img);
+    for (int y = 0; y < kSize; ++y)  // nearest texel, whatever size it was saved at
+        for (int x = 0; x < kSize; ++x) {
+            const int sx = x * c->w / kSize, sy = y * c->h / kSize;
+            const uint8_t v = static_cast<uint8_t*>(c->pixels)[sy * c->pitch + sx * 4];
+            img.rgba[(size_t(y) * size_t(kSize) + size_t(x)) * 4] = v <= 64 ? v : 0;
+        }
+    SDL_DestroySurface(c);
+    if (empty()) clear();
+    return true;
 }
 
 }  // namespace gh

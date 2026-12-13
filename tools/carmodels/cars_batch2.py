@@ -66,7 +66,7 @@ def toyota_camry():
     xf, xr = L / 2, -L / 2
     ys, yb, yr = G + 12, G + 56, G + 94
     m, g, d, shl, parts, prof = sedan(
-        "2007 Toyota Camry", L=L, W=W, axf=90, axr=-88, R=20.5, tw=14, ys=ys, yb=yb, yr=yr, xa=76, xrf=22, xrr=-56,
+        "2007 Toyota Camry", L=L, W=W, axf=90, axr=-88, R=21.25, tw=14, ys=ys, yb=yb, yr=yr, xa=76, xrf=22, xrr=-56,
         xc=-102, bx=-16, rwd=False, eng_dx=2, cab_x=-12, crown=6, body_line=(yb - 12, yb - 5), pillar=BLACK,
         belt_rise=6, nose_drop=10, hood_curve=1.35, tail_drop=2.5, nose_r=17, nose_flat=0.36, tail_r=12, tail_flat=0.5,
         lean=3.4, glass=dict(tumble=11, roof_arc=4.0, ws_bow=0.14, rw_bow=0.24, inset=2.8, c_thick=7))

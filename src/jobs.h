@@ -57,8 +57,9 @@ struct Job {
     // there, for the hint). pay is what the extra adds to the fee.
     struct Extra {
         enum Kind { decal, paint, upgrade, remove, deadline, rusty, wheels, perf } kind = decal;
-        int a = -1, b = -1, minutes = 0;
+        int a = -1, b = -1, minutes = 0;  // paint (Enhanced paint round 2, E1): a the colour, b the finish wanted (-1 any)
         float pay = 0;
+        int style = -1;                    // paint: the paint style wanted (PaintTex::Style), -1 none
         std::vector<int> parts;
     };
     std::vector<Extra> extras;

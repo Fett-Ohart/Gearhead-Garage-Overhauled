@@ -37,6 +37,27 @@ const std::vector<ExtraPaint>& extra_paints() {
         {"brimstone", "Brimstone", {170 / 256.0f, 52 / 256.0f, 8 / 256.0f}},
         {"krampus_fur", "Krampus Fur", {58 / 256.0f, 40 / 256.0f, 30 / 256.0f}},
         {"frostbite", "Frostbite", {170 / 256.0f, 196 / 256.0f, 212 / 256.0f}},
+        // Paint round 2 (D3): twenty colours earned with badges, shown on the chart once the badge is in
+        {"mekada_gold", "Mekada Gold", {201 / 256.0f, 152 / 256.0f, 40 / 256.0f}, "badge:mekada"},
+        {"money_green", "Money Green", {34 / 256.0f, 110 / 256.0f, 60 / 256.0f}, "badge:six_figures"},
+        {"midnight_purple", "Midnight Purple", {46 / 256.0f, 20 / 256.0f, 70 / 256.0f}, "badge:night_owl"},
+        {"sunset_orange", "Sunset Orange", {238 / 256.0f, 120 / 256.0f, 52 / 256.0f}, "badge:rainbow"},
+        {"rust_bucket", "Rust Bucket", {120 / 256.0f, 58 / 256.0f, 28 / 256.0f}, "badge:rat_rod"},
+        {"scrapyard_teal", "Scrapyard Teal", {60 / 256.0f, 120 / 256.0f, 96 / 256.0f}, "badge:junkyard_dog"},
+        {"hayloft_tan", "Hayloft Tan", {196 / 256.0f, 164 / 256.0f, 112 / 256.0f}, "badge:barn_find"},
+        {"cafe_racer_silver", "Cafe Racer Silver", {176 / 256.0f, 180 / 256.0f, 186 / 256.0f}, "badge:two_wheel_legend"},
+        {"hellfire_red", "Hellfire Red", {200 / 256.0f, 24 / 256.0f, 8 / 256.0f}, "badge:doom_driver"},
+        {"showroom_ivory", "Showroom Ivory", {236 / 256.0f, 228 / 256.0f, 204 / 256.0f}, "badge:collector"},
+        {"legend_blue", "Legend Blue", {20 / 256.0f, 70 / 256.0f, 150 / 256.0f}, "badge:legend"},
+        {"holly_green", "Holly Green", {16 / 256.0f, 92 / 256.0f, 44 / 256.0f}, "badge:holiday_spirit"},
+        {"pearl_white", "Pearl White", {224 / 256.0f, 228 / 256.0f, 244 / 256.0f}, "badge:full_spectrum"},
+        {"graveyard_green", "Graveyard Green", {150 / 256.0f, 220 / 256.0f, 70 / 256.0f}, "badge:graveyard_shift"},
+        {"guest_book_blue", "Guest Book Blue", {80 / 256.0f, 140 / 256.0f, 200 / 256.0f}, "badge:special_guest"},
+        {"vip_violet", "VIP Violet", {110 / 256.0f, 40 / 256.0f, 150 / 256.0f}, "badge:all_the_specials"},
+        {"hometown_blue", "Hometown Blue", {40 / 256.0f, 90 / 256.0f, 130 / 256.0f}, "badge:know_everybody"},
+        {"chatterbox_coral", "Chatterbox Coral", {240 / 256.0f, 118 / 256.0f, 100 / 256.0f}, "badge:word_of_mouth"},
+        {"bare_metal", "Bare Metal", {160 / 256.0f, 162 / 256.0f, 170 / 256.0f}, "badge:ground_up"},
+        {"factory_fresh_red", "Factory Fresh Red", {178 / 256.0f, 20 / 256.0f, 28 / 256.0f}, "badge:like_new"},
     };
     return list;
 }
@@ -45,6 +66,20 @@ int extra_paint_index(const std::string& key) {
     const auto& l = extra_paints();
     for (size_t i = 0; i < l.size(); ++i) if (key == l[i].key) return int(kChartColors + i);
     return -1;
+}
+
+std::string paint_name(size_t index) {
+    // The chart's 27 colours in Gfx24/PaintColors order (the original never named them).
+    static const char* chart[kChartColors] = {
+        "Black", "Midnight Blue", "Royal Blue", "Oxblood", "Plum", "Violet", "Brick Red", "Raspberry", "Orchid",
+        "Safety Orange", "Dusty Rose", "Lilac", "Olive Drab", "Gunmetal Grey", "Periwinkle", "Forest Green",
+        "Deep Teal", "Lake Blue", "Kelly Green", "Sea Green", "Aqua", "Lime", "Mint", "Ice Blue", "Canary Yellow",
+        "Cream", "White"};
+    if (index < kChartColors) return chart[index];
+    const auto& l = extra_paints();
+    if (index - kChartColors < l.size()) return l[index - kChartColors].name;
+    if (index >= kMyColorBase && index < kMyColorBase + kMyColors) return "My Colour " + std::to_string(index - kMyColorBase + 1);
+    return "";
 }
 
 size_t pick_paint(size_t count, float roll) {

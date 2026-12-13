@@ -16,6 +16,7 @@ import os
 import sys
 from parts import *  # noqa: F401,F403
 from dress import dress  # noqa: E402
+from depth import depth  # noqa: E402
 from parts import ENGINE, GEAR, BODY, G, ARCH, GREY, DARK, BLACK, CHROME, RED, WHITE, AMBER, GLASS, GLASSF, LIGHT, GRILLE  # noqa
 
 TINT = (0.10, 0.12, 0.14)
@@ -766,6 +767,7 @@ def finish_car(m, g, d, shell=(), parts=None):
     if parts:
         group(m, parts)
     frame(m, *shell)
+    depth(m, g)  # 12.33: lamp housings, grille surrounds and bars, black lower valances (depth.py)
     curve_sides(m)
     follow_side(m)
     rake_face(m)

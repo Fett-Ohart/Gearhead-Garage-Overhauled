@@ -466,7 +466,8 @@ nlohmann::json job_to_json(const Job& j) {
     for (const auto& r : j.complete) o["complete"].push_back({r.type, r.subject, r.condition});
     for (const auto& e : j.extras) {
         o["extras"].push_back({int(e.kind), e.a, e.b, e.minutes, e.pay});
-        if (!e.parts.empty()) o["extras"].back().push_back(e.parts);
+        if (!e.parts.empty() || e.style >= 0) o["extras"].back().push_back(e.parts);
+        if (e.style >= 0) o["extras"].back().push_back(e.style);
     }
     if (j.paint >= 0) o["paint"] = j.paint;
     if (j.budget > 0) o["budget"] = j.budget;
@@ -503,6 +504,7 @@ std::optional<Job> job_from_json(const nlohmann::json& o) {
                 x.kind = Job::Extra::Kind(std::clamp(e.at(0).get<int>(), 0, int(Job::Extra::perf)));
                 x.a = e.at(1).get<int>(); x.b = e.at(2).get<int>(); x.minutes = e.at(3).get<int>(); x.pay = e.at(4).get<float>();
                 if (e.size() > 5) x.parts = e.at(5).get<std::vector<int>>();
+                if (e.size() > 6 && e.at(6).is_number_integer()) x.style = std::clamp(e.at(6).get<int>(), -1, 63);
                 j.extras.push_back(x);
             }
         j.paint = o.value("paint", -1);

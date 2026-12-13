@@ -9,6 +9,8 @@
 #include <set>
 
 #include "jobgen.h"
+#include "paintunlock.h"
+#include "painttex.h"
 #include "upgrades.h"
 
 namespace gh {
@@ -273,7 +275,12 @@ std::string extra_label(const Job::Extra& e, const CarDef& def, const std::vecto
     switch (e.kind) {
         case Job::Extra::decal:
             return decal_name(decals, e.a) + " sticker" + (e.b >= 0 ? " on the " + part_name(def, e.b) : std::string());
-        case Job::Extra::paint: return std::string("Paint the whole car ") + paint_name(e.a);
+        case Job::Extra::paint: {
+            std::string t = std::string("Paint the whole car ") + paint_name(e.a);
+            if (e.b > 0) t += std::string(", ") + finish_label(e.b);
+            if (e.style >= 0) t += std::string(", with ") + PaintTex::style_name(PaintTex::Style(e.style));
+            return t;
+        }
         case Job::Extra::upgrade: return "Fit the " + part_name(def, e.a);
         case Job::Extra::remove: return "Take off the " + part_name(def, e.a);
         case Job::Extra::deadline:
@@ -290,6 +297,8 @@ std::string extra_label(const Job::Extra& e, const CarDef& def, const std::vecto
 }
 
 }  // namespace
+
+std::string extra_text(const Job::Extra& e, const CarDef& def, const std::vector<DecalDef>& decals) { return extra_label(e, def, decals); }
 
 namespace { constexpr size_t kMaxRequest = 320; }
 
@@ -433,6 +442,30 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             e.a = int(rnd() * 26.999f);
             e.pay = 150;
             line = std::string("While you're at it, paint the whole thing ") + paint_name(e.a) + ".";
+            // Paint round 2 (E1), cars from Handy: back in a factory colour, a finish, or a paint style too
+            if (skill >= 2 && def.kind != VehicleKind::bike) {
+                const float w = rnd();
+                if (w < 0.2f && !def.factory_colors.empty()) {
+                    e.a = def.factory_colors[pick(def.factory_colors.size())] % int(kChartColors);
+                    e.pay = 200;
+                    line = std::string("I want it back in its factory colour, ") + paint_name(e.a) + ", the way it left the showroom.";
+                } else if (w < 0.4f) {
+                    std::vector<int> fins = {1, 3, 7};  // metallic, matte, satin: open to everyone
+                    if (skill >= 2) fins.push_back(10);  // frost (Handy)
+                    if (skill >= 3) fins.push_back(9);   // brushed (Expert)
+                    if (skill >= 4) fins.push_back(8);   // chrome (Mekada)
+                    e.b = fins[pick(fins.size())];
+                    e.pay = 150 + float(finish_cost(e.b, false));
+                    line = std::string("While you're at it, paint the whole thing ") + paint_name(e.a) + ", " + finish_label(e.b) + ".";
+                } else if (w < 0.6f) {
+                    static const PaintTex::Style kAsk[] = {PaintTex::Style::stripes, PaintTex::Style::side_stripe, PaintTex::Style::pinstripe,
+                                                           PaintTex::Style::flames, PaintTex::Style::scallops, PaintTex::Style::checker_roof,
+                                                           PaintTex::Style::tritone};
+                    e.style = int(kAsk[pick(7)]);
+                    e.pay = 250;
+                    line = std::string("And paint it ") + paint_name(e.a) + " with " + PaintTex::style_name(PaintTex::Style(e.style)) + ".";
+                }
+            }
         } else if (e.kind == Job::Extra::upgrade || e.kind == Job::Extra::remove) {
             std::vector<const PartDef*> free;
             for (const auto* p : e.kind == Job::Extra::upgrade ? upgrades : bolt_on) {
@@ -553,7 +586,8 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
                 sl["minutes"] = std::to_string(e.minutes);
             }
             const bool bike_upgrade = e.kind == Job::Extra::upgrade && def.kind == VehicleKind::bike && rnd() < 0.5f;
-            if (!bike_upgrade) {  // half the bike upgrades keep the bike lines (loud pipes, the bobber look)
+            const bool own_paint_ask = e.kind == Job::Extra::paint && (e.b >= 0 || e.style >= 0 || line.find("factory") != std::string::npos);
+            if (!bike_upgrade && !own_paint_ask) {  // a finish, style or factory colour ask keeps its own words  // half the bike upgrades keep the bike lines (loud pipes, the bobber look)
                 std::string own = say(k, sl, line);
                 if (!own.empty()) line = own;
             }
@@ -588,7 +622,8 @@ bool extra_done(const Job::Extra& e, const Job&, const Auto& car, const Mechanic
             for (const auto& d : m.job_decals)
                 if (d[0] == e.a && (e.b < 0 || d[1] == e.b)) return true;
             return false;
-        case Job::Extra::paint: return m.job_paint == e.a;
+        case Job::Extra::paint:
+            return m.job_paint == e.a && (e.b < 0 || m.job_finish == e.b) && (e.style < 0 || m.job_style == e.style);
         case Job::Extra::upgrade: return car.is_fitted(e.a);
         case Job::Extra::remove: return !car.is_fitted(e.a);
         case Job::Extra::deadline: return true;  // a tip, not a must

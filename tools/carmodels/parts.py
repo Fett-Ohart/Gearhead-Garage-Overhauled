@@ -129,7 +129,8 @@ class Model:
                     x_rear_axle=x_rear_axle)
 
     def save(self, path):
-        doc = {"format": 1, "name": self.name, "pieces": self.pieces, "car": "", "blueprint_side": "", "blueprint_top": ""}
+        pieces = [{k: v for k, v in p.items() if not k.startswith("_")} for p in self.pieces]  # no working marks
+        doc = {"format": 1, "name": self.name, "pieces": pieces, "car": "", "blueprint_side": "", "blueprint_top": ""}
         if self.trims:
             doc.update({"trims": self.trims, "trim_cars": [""] * len(self.trims), "trim": -1})
         if self.engine:
@@ -151,9 +152,23 @@ import math
 
 # 12.32 de-plastic pass: the roundness of painted shells' cross-section corners (nose / tail ends, hood and deck
 # lids): tight radii between flatter faces, like pressed steel, instead of one big radius everywhere
-TIGHT_END, TIGHT_LID = 0.26, 0.3
+# 12.33 (car pass v7): tighter again (were 0.26, 0.3), the ends and lids still read pillowy beside the official cars
+TIGHT_END, TIGHT_LID = 0.2, 0.22
 
 ARCH = 10  # Model Creator 2 cars: fenders reach this far past the wheel on each side, with a round arch cut out
+# 12.33: the arch cut-out's gap round the tyre (was 3: the tyres looked small and lost in their arches; real cars
+# show about 3-4 cm of gap at the top of the arch, 2.4 units at 64 a metre and the 1.1 official scale)
+AG = 2.4
+WHEEL_INSET = 0.6  # 12.33: the tyre's outer side wall this far inside the body side over the wheel (was about 2-4)
+
+
+def flush_z(prof, R, tw, axs, z_old):
+    """The wheels' centre z (left side) with the tyres' outer side walls WHEEL_INSET inside the body side over the
+    wheels, like a real car's tyres filling their arches (12.33; z_old: the builder's old inset z, never moved in)."""
+    if prof is None:
+        return z_old
+    face = min(prof.side_z(G + 1.6 * R, ax) for ax in axs) - WHEEL_INSET
+    return round(max(z_old, min(face - tw / 2, prof.hw - tw / 2 - 0.3)), 3)
 
 
 def corner_box(x0, x1, y0, y1, c=4.0):
@@ -185,21 +200,21 @@ def lower_body(m, *, xf, xr, axf, axr, R, tw, W, ys, yb, doors, core_name="Body"
     arch_r0, arch_r1 = axr - R - ARCH, axr + R + ARCH
     prof.fit_ends(arch_f1, arch_r0)
     for ax in (axf, axr):  # an arch cut reaching the panel's top leaves the panel whole over the wheel: say so
-        low = min(prof.top(ax + dx) for dx in (-(R + 3) * 0.6, 0, (R + 3) * 0.6))
-        if low < G + 2 * R + 3 + 1.5:
+        low = min(prof.top(ax + dx) for dx in (-(R + AG) * 0.6, 0, (R + AG) * 0.6))
+        if low < G + 2 * R + AG + 1.5:
             import sys
             print(f"WARNING {m.name}: the body top ({low - G:.1f} up) is too low over the wheel at x={ax} "
-                  f"(arch top {2 * R + 3:.1f} up): raise yb or ease nose_drop / tail_drop", file=sys.stderr)
+                  f"(arch top {2 * R + AG:.1f} up): raise yb or ease nose_drop / tail_drop", file=sys.stderr)
     core = [(x, ys, prof.top(x) - 0.6, hw - s, hw - s, 0.0) for x in prof.xs(arch_r0, arch_f1, 40)]
     shell(m, core_name, core, paint=True, smooth=False)
     end_shell(m, front_name, prof, arch_f1, front=True, tuck=nose_tuck, rnd=end_rnd, paint=True)
     end_shell(m, rear_name, prof, arch_r0, front=False, tuck=tail_tuck, rnd=end_rnd, paint=True)
-    side_panel(m, "Front Fender", arch_f0, arch_f1, prof, depth=s, cuts=[(axf, G + R, R + 3)], paint=True)
-    side_panel(m, "Rear Quarter Panel", arch_r0, arch_r1, prof, depth=s, cuts=[(axr, G + R, R + 3)], paint=True)
+    side_panel(m, "Front Fender", arch_f0, arch_f1, prof, depth=s, cuts=[(axf, G + R, R + AG)], paint=True)
+    side_panel(m, "Rear Quarter Panel", arch_r0, arch_r1, prof, depth=s, cuts=[(axr, G + R, R + AG)], paint=True)
     for name, x0, x1 in doors:
         side_panel(m, name, x0, x1, prof, depth=s, paint=True, c=2.5)
-    wheel_arch(m, "Front Wheel", axf, R, prof, hw - s, part="Front Fender" if lips else None)
-    wheel_arch(m, "Rear Wheel", axr, R, prof, hw - s, part="Rear Quarter Panel" if lips else None)
+    wheel_arch(m, "Front Wheel", axf, R, prof, hw - s, part="Front Fender" if lips else None, gap=AG)
+    wheel_arch(m, "Rear Wheel", axr, R, prof, hw - s, part="Rear Quarter Panel" if lips else None, gap=AG)
     if rocker:
         zr = prof.side_z(ys)
         m.pair("Rocker", "Box", arch_r1 - 2, arch_f0 + 2, ys - 3.5, ys + 3, zr - 6, zr - 1.4, paint=True, edge=2.4, steps=2,
@@ -211,7 +226,7 @@ def lower_body(m, *, xf, xr, axf, axr, R, tw, W, ys, yb, doors, core_name="Body"
                [("Rear Quarter Panel", arch_r0 + 6, arch_r1)]
         for n, x0, x1 in segs:
             belt_band(m, n + " Line", x0 + 0.3, x1 - 0.3, prof, yl(x0), yl(x1), paint=True, part_pair=n)
-    return hw - s / 2
+    return flush_z(prof, R, tw, (axf, axr), hw - s / 2)
 
 
 def modernize(m):
@@ -220,7 +235,7 @@ def modernize(m):
     for p in m.pieces:
         if p["shape"] == "Box" and "edge" not in p:
             least = min(p["size"])
-            want = 3.0 if p["paint"] else 1.0
+            want = 1.5 if p["paint"] else 1.0  # 12.33: painted boxes were 3 round (a soap-bar edge on every corner)
             e = min(want, least / 2 - 0.05)
             if e >= 0.4:
                 p["edge"] = round(e, 2)
@@ -413,6 +428,9 @@ def slope_bar(m, name, xa, ya, xb, yb, z, thick=4, depth=3, **kw):
     m.pair_at(name, "Box", ((xa + xb) / 2, (ya + yb) / 2, z), (length, thick, depth), rot=(0, 0, ang), **kw)
 
 
+ROOF_RND = 0.5  # 12.33: the roof's cross-section corners (were fully round, 1.0: a pillow-edged roof)
+
+
 def greenhouse(m, *, xa, xrf, xrr, xc, yb, yr, Wc, b_pillars=(), pillar_color=None, roof_color=None, roof_t=4,
                prof=None, tumble=0.0, roof_arc=0.0, ws_bow=0.12, rw_bow=0.12, inset=None, a_thick=3.5, c_thick=4.0,
                roof_crown=3.0, roof_over=1.0, b_color=BLACK, quarter=False, roof_fall=0.0):
@@ -484,7 +502,7 @@ def greenhouse(m, *, xa, xrf, xrr, xc, yb, yr, Wc, b_pillars=(), pillar_color=No
         u = under(min(max(x, xrr), xrf))
         w0 = hz(min(max(x, xrr), xrf), u) + roof_over - (1.5 if end else 0)
         t = u + roof_t - (roof_t * 0.6 if end else 0)
-        secs.append((x, u - 0.6, t, w0, max(2.0, w0 - roof_crown), 1.0))
+        secs.append((x, u - 0.6, t, w0, max(2.0, w0 - roof_crown), ROOF_RND))
     shell(m, "Roof", secs, bow=round(min(1.8, 0.32 * roof_crown + 0.6), 3), **rk)
     # pillars on the glass
     def edge_bar(name, a, b, thick, depth, toward):
@@ -1176,7 +1194,7 @@ def arc_pts(cx, cy, r0, r1, a0, a1, n=14):
     return outer + inner
 
 
-def wheel_arch(m, name, ax, R, prof, z_in, part=None, gap=3.0, lip=2.2, y_cut=None):
+def wheel_arch(m, name, ax, R, prof, z_in, part=None, gap=AG, lip=2.2, y_cut=None):
     """Round wheel arch dressing on both sides: a black liner round the arch and a back wall behind the wheel
     (fixed body), and a painted lip round the opening standing out of the panel (part of `part`, None: no lip)."""
     cy = G + R
@@ -1301,10 +1319,11 @@ def bumper_shell(m, name, prof, y0, y1, *, front=True, depth=5.0, wrap=8.0, rnd=
     sgn = 1 if front else -1
     end = prof.xf if front else prof.xr
     r = prof.nose_r if front else prof.tail_r
+    # 12.33: tighter corners again (front 0.3-0.4, rear 0.28-0.34 read as pillows next to the official bumpers)
     if front:  # 12.32: a crisp top edge and a flatter face (was a round tube: rnd at least 0.6, bulge 0.6)
-        rnd, bulge, slope, top_in = min(max(rnd * 0.6, 0.3), 0.4), 0.3, 0.0, 0.6
+        rnd, bulge, slope, top_in = min(max(rnd * 0.4, 0.18), 0.24), 0.18, 0.0, 0.6
     else:  # 12.29: rear bumpers were thick tubes on hatchbacks / SUVs: a flatter face, its top leaning into the tail
-        rnd, bulge, slope, top_in = min(max(rnd * 0.6, 0.28), 0.34), 0.15, 0.2, 1.4
+        rnd, bulge, slope, top_in = min(max(rnd * 0.4, 0.17), 0.22), 0.1, 0.2, 1.4
         out = min(out, 0.6)
     wrap = wrap + 6.0
     ym = (y0 + y1) / 2
@@ -1413,7 +1432,7 @@ def truck_cab(m, *, prof, axf, axr, R, tw, cab_back, bed_front, xa, xrf, yr, b_p
     prof.fit_ends(axf + R + ARCH, None)
     m.span("Cab Floor", "Box", cab_back, axf + R + ARCH, ys, yb - 1, -(hw - s), hw - s, paint=True)
     end_shell(m, "Front End", prof, axf + R + ARCH, front=True, tuck=2.0, rnd=0.12, paint=True)
-    side_panel(m, "Front Fender", axf - R - ARCH, axf + R + ARCH, prof, depth=s, cuts=[(axf, G + R, R + 3)], paint=True)
+    side_panel(m, "Front Fender", axf - R - ARCH, axf + R + ARCH, prof, depth=s, cuts=[(axf, G + R, R + AG)], paint=True)
     if rear_door is None:
         doors = [("Door", cab_back + 2, a1)]
     else:
@@ -1431,13 +1450,13 @@ def truck_cab(m, *, prof, axf, axr, R, tw, cab_back, bed_front, xa, xrf, yr, b_p
     m.span("Bed Floor", "Box", xr + 4, bed_front, fl, fl + 4, -(hw - s), hw - s, color=DARK)
     m.span("Frame", "Box", xr + 10, bed_front, ys, fl, -(hw - s - 6), hw - s - 6, color=BLACK)
     m.span("Bed Front Wall", "Box", bed_front - 3, bed_front, fl + 4, yb, -(hw - s), hw - s, paint=True)
-    side_panel(m, "Bed Side", xr, bed_front, prof, depth=s, cuts=[(axr, G + R, R + 3)], paint=True, c=2.5)
+    side_panel(m, "Bed Side", xr, bed_front, prof, depth=s, cuts=[(axr, G + R, R + AG)], paint=True, c=2.5)
     wheel_arch(m, "Rear Wheel", axr, R, prof, hw - s, part="Bed Side", lip=lip)
     tb = ys + 6 if tailgate_bottom is None else tailgate_bottom
     m.span("Tailgate", "Box", xr, xr + 4, tb, yb, -(hw - s), hw - s, paint=True, edge=1.2, steps=1, smooth=True)
     zr = prof.side_z(yb)
     m.pair("Bed Rail Cap", "Box", xr, bed_front, yb - 0.5, yb + 2, hw - s, zr + 0.6, color=BLACK, edge=0.9, steps=1, smooth=True)
-    z = hw - s / 2
+    z = flush_z(prof, R, tw, (axf, axr), hw - s / 2)
     m.wheels(axf, axr, z, 2 * R, tw)
     return z, doors, gh
 
@@ -1662,8 +1681,8 @@ def cargo_van(name, *, L, W, axf, axr, R, tw, ys, yh, yb, yg, yr, xa, xw, xb, no
     m.span("Body", "Box", axr - R - 2, xa, ys, yb, -(hw - s), hw - s, paint=True)
     end_shell(m, "Front End", prof, axf + R + ARCH, front=True, tuck=2.0, rnd=0.12, paint=True)
     end_shell(m, "Rear End", prof, axr - R - ARCH, front=False, top=belt, tuck=1.5, rnd=0.1, paint=True)
-    side_panel(m, "Front Fender", xa, axf + R + ARCH, prof, depth=s, cuts=[(axf, G + R, R + 3)], paint=True)
-    side_panel(m, "Rear Quarter Panel", axr - R - ARCH, axr + R + ARCH, prof, top=belt, depth=s, cuts=[(axr, G + R, R + 3)],
+    side_panel(m, "Front Fender", xa, axf + R + ARCH, prof, depth=s, cuts=[(axf, G + R, R + AG)], paint=True)
+    side_panel(m, "Rear Quarter Panel", axr - R - ARCH, axr + R + ARCH, prof, top=belt, depth=s, cuts=[(axr, G + R, R + AG)],
                paint=True)
     side_panel(m, "Front Door", xb, xa, prof, top=belt, depth=s, paint=True, c=2.5)
     side_panel(m, "Side Panel", axr + R + ARCH, xb, prof, top=belt, depth=s, paint=True, c=2.5)
@@ -1672,7 +1691,7 @@ def cargo_van(name, *, L, W, axf, axr, R, tw, ys, yh, yb, yg, yr, xa, xw, xb, no
     lid_shell(m, "Hood", prof, xa, xf - 0.8, rise=hood_rise, crown=6, inset=2)
     if cowl:
         m.span("Cowl", "Box", xa - 4, xa + 6, yh, yb, -(hw - 2), hw - 2, color=BLACK, finish=GRILLE)
-    z = hw - s / 2
+    z = flush_z(prof, R, tw, (axf, axr), hw - s / 2)
     m.wheels(axf, axr, z, 2 * R, tw)
     zb, zt = prof.side_z(yb - 1), prof.side_z(top)
     gz = lambda y: prof.side_z(y) - 2.5  # cab glass a little in from the body side

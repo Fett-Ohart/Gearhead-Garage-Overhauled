@@ -53,7 +53,7 @@ def honda_odyssey():
     L, W = 327, 125
     xf, xr = L / 2, -L / 2
     ys, yb, yr = G + 16, G + 66, G + 111
-    axf, axr, R = 98, -94, 21.5
+    axf, axr, R = 98, -94, 22.75  # 235/65R16 (712 mm; was 21.5, 12.33)
     a1 = axf - R - ARCH
     a0 = axr + R + ARCH
     m, g, d, shl, parts, prof = two_box(
