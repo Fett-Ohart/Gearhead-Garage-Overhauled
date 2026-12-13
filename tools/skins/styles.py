@@ -95,6 +95,7 @@ class Style:
     name = ''
     unlock = ''          # unlock goal id (Settings "Style unlocks"); '' = always open
     accent = (230, 180, 40)
+    text_light = (226, 224, 218)  # painted hint lettering on the panels
     contrast = 0.8       # how much of the original panels' light and shade shows through the texture
 
     def texture(self, w, h):
@@ -184,4 +185,444 @@ class Steel(Style):
         d.polygon(arrow_poly(b, way, 4 * S), fill=(32, 26, 10))
 
 
-ALL = [Steel()]
+def glossy(d, b, top, bot, r=6, edge=(200, 205, 215)):
+    x0, y0, x1, y1 = [int(v) for v in b]
+    hgt = max(1, y1 - y0)
+    for i in range(hgt):
+        t = i / hgt
+        d.line([(x0, y0 + i), (x1, y0 + i)], fill=tuple(int(top[k] + (bot[k] - top[k]) * t) for k in range(3)))
+    d.rounded_rectangle((x0, y0, x1, y1), r * S, outline=edge, width=S)
+    d.line([(x0 + r * S, y0 + 2 * S), (x1 - r * S, y0 + 2 * S)], fill=(255, 255, 255), width=S)
+
+
+def mech_label(d, text, f, fill, x=388):
+    """The 'MECHANIC' label, right-aligned before where the game writes the name. Kept right of x 336: the
+    header columns 303-333 are the ones Wide Screen repeats."""
+    while f.size > 5 * S and d.textbbox((0, 0), text, font=f)[2] > (x - 340) * S:
+        f = f.font_variant(size=f.size - S // 2)
+    l, t, r, bt = d.textbbox((0, 0), text, font=f)
+    d.text((x * S - (r - l) - 4 * S, 19 * S - (bt - t) / 2 - t), text, font=f, fill=fill)
+
+
+def title_r(d, title, fname, size, fill, shadow=None):
+    text_c(d, (470 * S, 0, 636 * S, 36 * S), title, fit_font(d, title, fname, size, 160 * S, 32 * S), fill, shadow)
+
+
+def hazard_fill(img, b, stripe=8, yel=(245, 196, 0), blk=(20, 20, 20)):
+    x0, y0, x1, y1 = [int(v) for v in b]
+    w, h = x1 - x0, y1 - y0
+    if w < 2 or h < 2:
+        return
+    layer = Image.new('RGB', (w, h), yel)
+    dd = ImageDraw.Draw(layer)
+    for k in range(-h, w, stripe * 2 * S):
+        dd.polygon([(k, h), (k + stripe * S, h), (k + stripe * S + h, 0), (k + h, 0)], fill=blk)
+    img.paste(layer, (x0, y0))
+
+
+class Hazard(Style):
+    """9. Safety (hazard stripes): shop-floor paint, yellow and black, green safety signs. Always open."""
+    id, name = 'hazard', 'Safety First'
+    accent = (245, 196, 0)
+    contrast = 0.75
+    F = 'Anton-Regular.ttf'
+    paper, ink = (250, 246, 228), (24, 24, 24)
+    YEL, BLK, GRN = (245, 196, 0), (20, 20, 20), (0, 120, 60)
+
+    def texture(self, w, h):
+        return noise(w, h, 6, (104, 112, 106), blur=1.5)
+
+    def header(self, img, title):
+        d = ImageDraw.Draw(img)
+        d.rectangle((0, 0, img.width, 34 * S), fill=self.BLK)
+        hazard_fill(img, (0, 34 * S, img.width, 39 * S), 5)
+        d.text((8 * S, 1 * S), 'GEARHEAD GARAGE', font=font(self.F, 25), fill=self.YEL)
+        mech_label(d, 'ON DUTY:', font(self.F, 11), (180, 180, 180))
+        d.rectangle((476 * S, 5 * S, 632 * S, 29 * S), fill=self.GRN)
+        text_c(d, (476 * S, 5 * S, 632 * S, 29 * S), title, fit_font(d, title, self.F, 18, 148 * S, 22 * S), (255, 255, 255))
+
+    def signin_header(self, img):
+        x1, y1 = 400 * S, 93 * S
+        d = ImageDraw.Draw(img)
+        d.rectangle((0, 0, x1, y1), fill=self.BLK)
+        hazard_fill(img, (0, y1 - 8 * S, x1, y1 + 2 * S), 6)
+        f = fit_font(d, 'GEARHEAD GARAGE', self.F, 40, x1 - 30 * S, 60 * S)
+        text_c(d, (0, 0, x1, y1 - 8 * S), 'GEARHEAD GARAGE', f, self.YEL)
+
+    def plate(self, img, d, b, label, pressed):
+        x0, y0, x1, y1 = b
+        d.rectangle(b, fill=(214, 170, 0) if pressed else self.YEL, outline=self.BLK, width=2 * S)
+        if label:
+            off = S if pressed else 0
+            t, f = label_fit(d, label.upper(), self.F, 13, b, 10 * S, 6 * S)
+            text_c(d, (x0 + off, y0 + off, x1 + off, y1 + off), t, f, self.BLK)
+
+    def tab(self, img, d, b, label, selected):
+        x0, y0, x1, y1 = b
+        if selected:
+            hazard_fill(img, b, 6)
+            d.rectangle((x0 + 4 * S, y0 + 4 * S, x1 - 4 * S, y1 - 4 * S), fill=self.YEL)
+            col = self.BLK
+        else:
+            d.rectangle(b, fill=(70, 75, 72), outline=self.YEL, width=S)
+            col = (225, 225, 215)
+        f = fit_font(d, label.upper(), self.F, 16, (x1 - x0) - 12 * S, (y1 - y0) - 8 * S)
+        text_c(d, b, label.upper(), f, col)
+
+    def arrow(self, img, d, b, way, pressed):
+        d.rectangle(b, fill=(214, 170, 0) if pressed else self.YEL, outline=self.BLK, width=2 * S)
+        d.polygon(arrow_poly(b, way, 5 * S), fill=self.BLK)
+
+
+class Pegboard(Style):
+    """3. Pegboard and tool chest: brown pegboard walls, red tool-chest drawers with chrome pulls."""
+    id, name = 'peg', 'Pegboard'
+    unlock = 'jobs25'
+    accent = (255, 228, 160)
+    text_light = (255, 244, 220)
+    contrast = 0.7
+    F = 'BebasNeue-Regular.ttf'
+    paper, ink = (250, 240, 214), (110, 24, 20)
+    RED, CREAM = (178, 34, 30), (255, 248, 235)
+
+    def texture(self, w, h):
+        im = noise(w, h, 7, (156, 118, 78), blur=1)
+        d = ImageDraw.Draw(im)
+        st = 16 * S
+        for y in range(6 * S, h, st):
+            for x in range(6 * S, w, st):
+                d.ellipse((x - 1.6 * S, y - 1.6 * S, x + 1.6 * S, y + 1.6 * S), fill=(104, 76, 48))
+        return im
+
+    def header(self, img, title):
+        d = ImageDraw.Draw(img)
+        d.rectangle((0, 0, img.width, 39 * S), fill=self.RED)
+        d.rectangle((0, 35 * S, img.width, 39 * S), fill=(120, 20, 18))
+        d.text((9 * S, 0), 'GEARHEAD GARAGE', font=font(self.F, 36), fill=(90, 10, 10))
+        d.text((8 * S, -1 * S), 'GEARHEAD GARAGE', font=font(self.F, 36), fill=self.CREAM)
+        mech_label(d, 'MECHANIC', font(self.F, 14), (255, 210, 200))
+        title_r(d, title, self.F, 34, (235, 120, 110))
+
+    def signin_header(self, img):
+        x1, y1 = 400 * S, 93 * S
+        d = ImageDraw.Draw(img)
+        d.rectangle((0, 0, x1, y1), fill=self.RED)
+        d.rectangle((0, y1 - 5 * S, x1, y1 + 2 * S), fill=(120, 20, 18))
+        f = fit_font(d, 'GEARHEAD GARAGE', self.F, 56, x1 - 30 * S, 70 * S)
+        text_c(d, (0, 0, x1, y1 - 4 * S), 'GEARHEAD GARAGE', f, self.CREAM, (90, 10, 10), off=1.5)
+
+    def drawer(self, d, b, col):
+        x0, y0, x1, y1 = b
+        d.rounded_rectangle(b, 4 * S, fill=col, outline=(60, 10, 10), width=S)
+        d.line([(x0 + 3 * S, y0 + 2 * S), (x1 - 3 * S, y0 + 2 * S)], fill=tuple(min(255, c + 60) for c in col), width=S)
+
+    def chrome_bar(self, d, b):
+        x0, y0, x1, y1 = [int(v) for v in b]
+        for i in range(max(1, y1 - y0)):
+            v = int(150 + 100 * (1 - abs(i / max(1, y1 - y0) - 0.35) * 2))
+            d.line([(x0, y0 + i), (x1, y0 + i)], fill=(v, v, min(255, v + 8)))
+
+    def plate(self, img, d, b, label, pressed):
+        x0, y0, x1, y1 = b
+        self.drawer(d, b, (146, 26, 22) if pressed else self.RED)
+        h = y1 - y0
+        pull = max(2 * S, min(5 * S, h // 6))
+        if h > 16 * S:
+            self.chrome_bar(d, (x0 + 8 * S, y1 - pull - 3 * S, x1 - 8 * S, y1 - 3 * S))
+            tb = (x0, y0, x1, y1 - pull - 2 * S)
+        else:
+            tb = b
+        if label:
+            off = S if pressed else 0
+            t, f = label_fit(d, label.upper(), self.F, 15, tb, 10 * S, 4 * S)
+            text_c(d, (tb[0] + off, tb[1] + off, tb[2] + off, tb[3] + off), t, f, self.CREAM, (90, 10, 10))
+
+    def tab(self, img, d, b, label, selected):
+        x0, y0, x1, y1 = b
+        d.rounded_rectangle(b, 5 * S, fill=(250, 240, 210) if selected else (205, 190, 155), outline=(80, 60, 30), width=S)
+        cy = (y0 + y1) / 2
+        d.ellipse((x0 + 6 * S, cy - 3 * S, x0 + 12 * S, cy + 3 * S), fill=(120, 90, 50))
+        tb = (x0 + 12 * S, y0, x1, y1)
+        f = fit_font(d, label.upper(), self.F, 20, (x1 - x0) - 18 * S, (y1 - y0) - 6 * S)
+        text_c(d, tb, label.upper(), f, self.RED if selected else (90, 70, 45))
+
+    def arrow(self, img, d, b, way, pressed):
+        self.drawer(d, b, (44, 44, 48) if pressed else (64, 64, 68))
+        d.polygon(arrow_poly(b, way, 5 * S), fill=(240, 240, 240))
+
+
+class Chrome(Style):
+    """4. 2005 chrome and carbon: carbon-fibre weave, glossy chrome buttons, orange trim."""
+    id, name = 'chrome', 'Chrome and Carbon'
+    unlock = 'trackday'
+    accent = (255, 140, 20)
+    contrast = 0.7
+    F = 'Teko.ttf'
+    paper, ink = (232, 234, 240), (30, 32, 38)
+    ORG = (255, 140, 20)
+
+    def texture(self, w, h):
+        yy, xx = np.mgrid[0:h, 0:w]
+        p = (((xx // (4 * S)) + (yy // (4 * S))) % 2) * 14 + ((xx + yy) % (4 * S)) * 2
+        a = np.zeros((h, w, 3), 'uint8')
+        a[:] = (40 + p)[..., None]
+        a[..., 2] = np.clip(a[..., 2].astype(int) + 4, 0, 255)
+        return Image.fromarray(a)
+
+    def header(self, img, title):
+        d = ImageDraw.Draw(img)
+        glossy(d, (0, 0, img.width, 38 * S), (70, 72, 78), (18, 18, 20), 0, (18, 18, 20))
+        d.rectangle((0, 36 * S, img.width, 39 * S), fill=self.ORG)
+        f = font(self.F, 38)
+        d.text((10 * S, -4 * S), 'GEARHEAD', font=f, fill=(240, 240, 245))
+        l, t, r, bt = d.textbbox((0, 0), 'GEARHEAD ', font=f)
+        d.text((10 * S + r, -4 * S), 'GARAGE', font=f, fill=self.ORG)
+        mech_label(d, 'MECHANIC', font(self.F, 15), (150, 150, 160))
+        title_r(d, title, self.F, 36, (120, 122, 130))
+
+    def signin_header(self, img):
+        x1, y1 = 400 * S, 93 * S
+        d = ImageDraw.Draw(img)
+        glossy(d, (0, 0, x1, y1), (70, 72, 78), (18, 18, 20), 0, (18, 18, 20))
+        d.rectangle((0, y1, x1, y1 + 3 * S), fill=self.ORG)
+        f = fit_font(d, 'GEARHEAD GARAGE', self.F, 70, x1 - 30 * S, 76 * S)
+        l, t, r, bt = d.textbbox((0, 0), 'GEARHEAD ', font=f)
+        l2, t2, r2, b2 = d.textbbox((0, 0), 'GEARHEAD GARAGE', font=f)
+        x = (x1 - (r2 - l2)) / 2 - l2
+        y = (y1 - (b2 - t2)) / 2 - t2
+        d.text((x, y), 'GEARHEAD', font=f, fill=(240, 240, 245))
+        d.text((x + r, y), 'GARAGE', font=f, fill=self.ORG)
+
+    def plate(self, img, d, b, label, pressed):
+        x0, y0, x1, y1 = b
+        if pressed:
+            glossy(d, b, (40, 41, 46), (80, 82, 90))
+        else:
+            glossy(d, b, (96, 98, 106), (30, 31, 35))
+        d.rectangle((x0 + 2 * S, y0 + 4 * S, x0 + 5 * S, y1 - 4 * S), fill=self.ORG)
+        if label:
+            tb = (x0 + 6 * S, y0, x1, y1)
+            t, f = label_fit(d, label.upper(), self.F, 17, tb, 10 * S, 2 * S, 11)
+            text_c(d, tb, t, f, (240, 242, 248))
+
+    def tab(self, img, d, b, label, selected):
+        x0, y0, x1, y1 = b
+        glossy(d, b, (255, 175, 60) if selected else (90, 92, 100), (200, 90, 0) if selected else (35, 36, 40))
+        f = fit_font(d, label.upper(), self.F, 22, (x1 - x0) - 8 * S, (y1 - y0) - 2 * S)
+        text_c(d, b, label.upper(), f, (20, 12, 0) if selected else (210, 212, 220))
+
+    def arrow(self, img, d, b, way, pressed):
+        glossy(d, b, (40, 41, 46) if pressed else (96, 98, 106), (80, 82, 90) if pressed else (30, 31, 35), 5)
+        d.polygon(arrow_poly(b, way, 5 * S), fill=self.ORG)
+
+
+class Blueprint(Style):
+    """5. Blueprint / shop manual: drafting-paper blue with a grid, white line work, hand lettering."""
+    id, name = 'blueprint', 'Blueprint'
+    unlock = 'fit1000'
+    accent = (225, 236, 255)
+    contrast = 0.55
+    HAND, MONO = 'ArchitectsDaughter-Regular.ttf', 'ShareTechMono-Regular.ttf'
+    paper, ink = (232, 240, 255), (22, 70, 140)
+    BLUE, LINE = (22, 70, 140), (225, 236, 255)
+
+    def texture(self, w, h):
+        im = noise(w, h, 5, (30, 82, 156), blur=2)
+        d = ImageDraw.Draw(im)
+        for x in range(0, w, 10 * S):
+            d.line([(x, 0), (x, h)], fill=(70, 120, 190) if x % (50 * S) == 0 else (46, 98, 170), width=1)
+        for y in range(0, h, 10 * S):
+            d.line([(0, y), (w, y)], fill=(70, 120, 190) if y % (50 * S) == 0 else (46, 98, 170), width=1)
+        return im
+
+    def header(self, img, title):
+        d = ImageDraw.Draw(img)
+        img.paste(self.texture(img.width, 38 * S), (0, 0))
+        d.text((10 * S, 2 * S), 'GEARHEAD GARAGE', font=font(self.HAND, 24), fill=self.LINE)
+        mech_label(d, 'MECHANIC:', font(self.MONO, 10), (170, 200, 240))
+        b = (474 * S, 5 * S, 634 * S, 31 * S)
+        d.rectangle(b, outline=self.LINE, width=S)
+        t = 'SHEET: ' + title
+        text_c(d, b, t, fit_font(d, t, self.MONO, 14, 150 * S, 20 * S), self.LINE)
+        d.line([(0, 38 * S), (img.width, 38 * S)], fill=self.LINE, width=S)
+
+    def signin_header(self, img):
+        x1, y1 = 400 * S, 93 * S
+        img.paste(self.texture(x1, y1), (0, 0))
+        d = ImageDraw.Draw(img)
+        d.rectangle((3 * S, 3 * S, x1 - 3 * S, y1 - 3 * S), outline=self.LINE, width=S)
+        f = fit_font(d, 'GEARHEAD GARAGE', self.HAND, 40, x1 - 40 * S, 56 * S)
+        text_c(d, (0, 0, x1, y1), 'GEARHEAD GARAGE', f, self.LINE)
+
+    def plate(self, img, d, b, label, pressed):
+        x0, y0, x1, y1 = b
+        if pressed:
+            d.rectangle(b, fill=self.LINE)
+            col = self.BLUE
+        else:
+            d.rectangle(b, fill=self.BLUE, outline=self.LINE, width=int(1.5 * S))
+            d.line([(x0 + 3 * S, y1 - S), (x1 - S, y1 - S)], fill=(110, 150, 210), width=S)
+            col = self.LINE
+        if label:
+            t, f = label_fit(d, label.upper(), self.MONO, 12, b, 10 * S, 6 * S)
+            text_c(d, b, t, f, col)
+
+    def tab(self, img, d, b, label, selected):
+        x0, y0, x1, y1 = b
+        if selected:
+            d.rectangle(b, fill=self.LINE)
+        else:
+            d.rectangle(b, fill=self.BLUE, outline=self.LINE, width=int(1.5 * S))
+        f = fit_font(d, label.upper(), self.HAND, 17, (x1 - x0) - 8 * S, (y1 - y0) - 4 * S)
+        text_c(d, b, label.upper(), f, self.BLUE if selected else self.LINE)
+
+    def arrow(self, img, d, b, way, pressed):
+        d.rectangle(b, fill=self.LINE if pressed else self.BLUE, outline=self.LINE, width=int(1.5 * S))
+        d.polygon(arrow_poly(b, way, 5 * S), fill=self.BLUE if pressed else self.LINE)
+
+
+def neon_text(img, xy, s, f, col, blur=5):
+    layer = Image.new('RGBA', img.size, (0, 0, 0, 0))
+    ImageDraw.Draw(layer).text(xy, s, font=f, fill=col + (255,))
+    g = layer.filter(ImageFilter.GaussianBlur(blur * S))
+    img.alpha_composite(g) if img.mode == 'RGBA' else img.paste(g, (0, 0), g)
+    img.alpha_composite(g) if img.mode == 'RGBA' else img.paste(g, (0, 0), g)
+    img.alpha_composite(layer) if img.mode == 'RGBA' else img.paste(layer, (0, 0), layer)
+
+
+class Fifties(Style):
+    """6. Fifties enamel and neon: diner teal and cherry enamel with chrome edges, neon script."""
+    id, name = 'fifties', 'Fifties Diner'
+    unlock = 'pickett'
+    accent = (255, 116, 134)
+    text_light = (243, 232, 205)
+    contrast = 0.7
+    SCRIPT, NEON, BEBAS = 'Pacifico-Regular.ttf', 'Monoton-Regular.ttf', 'BebasNeue-Regular.ttf'
+    paper, ink = (243, 232, 205), (150, 30, 40)
+    CREAM, TEAL, CHERRY, CHROME = (243, 232, 205), (40, 150, 150), (200, 40, 50), (210, 212, 218)
+
+    def texture(self, w, h):
+        return noise(w, h, 5, (52, 104, 106))
+
+    def enamel(self, d, b, col, r=8):
+        x0, y0, x1, y1 = b
+        r = min(r, (y1 - y0) / S / 2 - 1)
+        d.rounded_rectangle(b, r * S, fill=col, outline=self.CHROME, width=2 * S)
+        d.line([(x0 + r * S, y0 + 3 * S), (x1 - r * S, y0 + 3 * S)], fill=tuple(min(255, c + 50) for c in col), width=S)
+
+    def header(self, img, title):
+        d = ImageDraw.Draw(img)
+        d.rectangle((0, 0, img.width, 37 * S), fill=(20, 26, 30))
+        d.rectangle((0, 37 * S, img.width, 39 * S), fill=self.CHROME)
+        neon_text(img, (12 * S, -5 * S), 'Gearhead Garage', font(self.SCRIPT, 22), (255, 90, 120))
+        d = ImageDraw.Draw(img)
+        mech_label(d, 'MECHANIC', font(self.BEBAS, 14), (150, 200, 200))
+        title = title.replace(' ', '  ')
+        f = fit_font(d, title, self.NEON, 18, 160 * S, 26 * S)
+        l, t, r, bt = d.textbbox((0, 0), title, font=f)
+        neon_text(img, (553 * S - (r - l) / 2 - l, 18 * S - (bt - t) / 2 - t), title, f, (90, 230, 230), 4)
+
+    def signin_header(self, img):
+        x1, y1 = 400 * S, 93 * S
+        d = ImageDraw.Draw(img)
+        d.rectangle((0, 0, x1, y1), fill=(20, 26, 30))
+        d.rectangle((0, y1, x1, y1 + 2 * S), fill=self.CHROME)
+        f = fit_font(d, 'Gearhead Garage', self.SCRIPT, 34, x1 - 40 * S, 70 * S)
+        l, t, r, bt = d.textbbox((0, 0), 'Gearhead Garage', font=f)
+        neon_text(img, ((x1 - (r - l)) / 2 - l, (y1 - (bt - t)) / 2 - t), 'Gearhead Garage', f, (255, 90, 120))
+
+    def plate(self, img, d, b, label, pressed):
+        x0, y0, x1, y1 = b
+        self.enamel(d, b, (220, 208, 180) if pressed else self.CREAM, 14)
+        if label:
+            off = S if pressed else 0
+            t, f = label_fit(d, label.upper(), self.BEBAS, 15, b, 14 * S, 6 * S)
+            text_c(d, (x0 + off, y0 + off, x1 + off, y1 + off), t, f, self.CHERRY)
+
+    def tab(self, img, d, b, label, selected):
+        x0, y0, x1, y1 = b
+        self.enamel(d, b, self.CHERRY if selected else (60, 72, 76), 12)
+        f = fit_font(d, label.upper(), self.BEBAS, 20, (x1 - x0) - 12 * S, (y1 - y0) - 6 * S)
+        text_c(d, b, label.upper(), f, self.CREAM if selected else (170, 190, 192))
+
+    def arrow(self, img, d, b, way, pressed):
+        self.enamel(d, b, (220, 208, 180) if pressed else self.CREAM, 8)
+        d.polygon(arrow_poly(b, way, 6 * S), fill=self.CHERRY)
+
+
+def flames(img, b, seed=5):
+    x0, y0, x1, y1 = [int(v) for v in b]
+    w, h = x1 - x0, y1 - y0
+    layer = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    dd = ImageDraw.Draw(layer)
+    import random
+    r = random.Random(seed)
+    for col, scale in [((200, 30, 10), 1.0), ((255, 120, 0), 0.75), ((255, 210, 40), 0.45)]:
+        for k in range(0, w, 26 * S):
+            fh = h * scale * r.uniform(0.6, 1.0)
+            fw = 30 * S
+            dd.polygon([(k, h), (k + fw * 0.3, h - fh * 0.6), (k + fw * 0.9, h - fh), (k + fw * 0.6, h - fh * 0.5),
+                        (k + fw * 1.2, h)], fill=col + (255,))
+    img.paste(layer, (x0, y0), layer)
+
+
+class HotRod(Style):
+    """10. Hot rod flames and pinstripes: black lacquer, flames along the header, white pinstripes."""
+    id, name = 'hotrod', 'Hot Rod'
+    unlock = 'rival'
+    accent = (230, 70, 30)
+    contrast = 0.8
+    RYE, BEBAS, SCRIPT = 'Rye-Regular.ttf', 'BebasNeue-Regular.ttf', 'Pacifico-Regular.ttf'
+    paper, ink = (244, 236, 222), (150, 24, 14)
+
+    def texture(self, w, h):
+        return noise(w, h, 5, (34, 32, 34))
+
+    def stripe(self, d, b, col):
+        x0, y0, x1, y1 = b
+        r = min(8, (y1 - y0) / S / 2 - 2)
+        d.rounded_rectangle((x0 + 2 * S, y0 + 2 * S, x1 - 2 * S, y1 - 2 * S), max(1, r) * S, outline=col, width=S)
+
+    def header(self, img, title):
+        d = ImageDraw.Draw(img)
+        d.rectangle((0, 0, img.width, 39 * S), fill=(8, 8, 10))
+        flames(img, (0, 4 * S, 296 * S, 39 * S))  # left of the columns Wide Screen repeats
+        d = ImageDraw.Draw(img)
+        d.text((13 * S, -2 * S), 'Gearhead Garage', font=font(self.SCRIPT, 20), fill=(0, 0, 0))
+        d.text((12 * S, -3 * S), 'Gearhead Garage', font=font(self.SCRIPT, 20), fill=(255, 255, 255))
+        mech_label(d, 'MECHANIC', font(self.BEBAS, 14), (200, 200, 200))
+        title_r(d, title, self.RYE, 22, (230, 70, 30))
+        d.line([(0, 38 * S), (img.width, 38 * S)], fill=(230, 230, 230), width=S)
+
+    def signin_header(self, img):
+        x1, y1 = 400 * S, 93 * S
+        d = ImageDraw.Draw(img)
+        d.rectangle((0, 0, x1, y1), fill=(8, 8, 10))
+        flames(img, (0, 30 * S, x1, y1), 9)
+        d = ImageDraw.Draw(img)
+        f = fit_font(d, 'Gearhead Garage', self.SCRIPT, 34, x1 - 40 * S, 66 * S)
+        text_c(d, (0, 0, x1, y1), 'Gearhead Garage', f, (255, 255, 255), (0, 0, 0), off=1.5)
+
+    def plate(self, img, d, b, label, pressed):
+        x0, y0, x1, y1 = b
+        r = min(12, (y1 - y0) / S / 2)
+        d.rounded_rectangle(b, r * S, fill=(160, 24, 16) if pressed else (25, 25, 30))
+        self.stripe(d, b, (255, 220, 120) if pressed else (230, 70, 30))
+        if label:
+            t, f = label_fit(d, label, self.BEBAS, 16, b, 12 * S, 6 * S)
+            text_c(d, b, t, f, (255, 255, 255))
+
+    def tab(self, img, d, b, label, selected):
+        x0, y0, x1, y1 = b
+        d.rounded_rectangle(b, 10 * S, fill=(200, 30, 20) if selected else (35, 35, 40))
+        self.stripe(d, b, (255, 220, 120) if selected else (150, 150, 160))
+        f = fit_font(d, label.upper(), self.BEBAS, 20, (x1 - x0) - 12 * S, (y1 - y0) - 6 * S)
+        text_c(d, b, label.upper(), f, (255, 255, 255) if selected else (190, 190, 200))
+
+    def arrow(self, img, d, b, way, pressed):
+        d.rounded_rectangle(b, 8 * S, fill=(160, 24, 16) if pressed else (25, 25, 30))
+        self.stripe(d, b, (230, 70, 30))
+        d.polygon(arrow_poly(b, way, 6 * S), fill=(255, 200, 60))
+
+
+ALL = [Steel(), Hazard(), Pegboard(), HotRod(), Fifties(), Chrome(), Blueprint()]

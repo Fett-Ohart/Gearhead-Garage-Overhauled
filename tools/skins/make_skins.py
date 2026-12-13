@@ -87,6 +87,13 @@ def recolour(img, st, panels=True):
         mean = 0.27
         k = np.clip((lum / mean) ** st.contrast, 0, 3.2)[..., None]
         out = np.where(grey[..., None], np.clip(tex * k, 0, 255), out)
+        # Painted lettering (the light grey hints like "Select a car ...") stands out from its panel: plain
+        # light ink instead of the texture, so a busy texture (pegboard holes, grid) never breaks it up.
+        li = Image.fromarray((lum * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(5 * S))
+        lift = lum - np.array(li).astype(float) / 255.0
+        txt = grey & (lift > 0.12) & (lum > 0.38)
+        ink = np.array(st.text_light, float) * np.clip(lum / 0.6, 0.6, 1.1)[..., None]
+        out = np.where(txt[..., None], np.clip(ink, 0, 255), out)
     acc = np.array(st.accent, float)
     ky = np.clip(lum / 0.62, 0, 1.6)[..., None]
     out = np.where(yellow[..., None], np.clip(acc * ky, 0, 255), out)
