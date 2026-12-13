@@ -22,20 +22,8 @@ LINO = (0.55, 0.20, 0.18)
 CUSHION = (0.75, 0.30, 0.22)
 CURTAIN = (0.92, 0.80, 0.40)
 
-CAMPER_PRICES = {
-    "Dinette": (30, 260), "Bed": (25, 220), "Stove": (15, 140), "Icebox": (20, 180), "Sink": (10, 90),
-    "Water Tank": (15, 120), "Furnace": (30, 260), "Cabinets": (30, 300), "Curtains": (4, 40), "Inside Lights": (4, 50),
-    "Battery": (10, 80), "Shell": (300, 2400), "Front Window": (15, 160), "Side Windows": (15, 180),
-    "Rear Window": (10, 120), "Door": (40, 320), "Screen Door": (10, 90), "Awning": (25, 240), "Roof Vent": (5, 60),
-    "Tail Lights": (4, 50), "Marker Lights": (3, 30), "Entry Step": (5, 50), "Trim": (10, 120), "Wings": (10, 140),
-    "Frame": (100, 800), "Tongue": (30, 260), "Coupler": (10, 90), "Safety Chains": (3, 30), "Tongue Jack": (10, 90),
-    "Stabiliser Jacks": (10, 120), "Axle": (40, 340), "Leaf Springs": (15, 120), "Left Hub": (8, 70),
-    "Right Hub": (8, 70), "Left Brake": (10, 90), "Right Brake": (10, 90), "Left Wheel": (15, 150),
-    "Right Wheel": (15, 150), "Propane Tank": (15, 120), "Regulator": (4, 40), "Plug and Wiring": (4, 50),
-    "Spare Tire": (15, 120), "Rear Bumper": (8, 80), "Fenders": (10, 90), "Water Heater": (25, 220), "Floor": (20, 200),
-    "Hubcaps": (4, 50), "Table": (8, 70),
-}
-INSIDE = ["Dinette", "Bed", "Stove", "Icebox", "Sink", "Cabinets", "Curtains", "Inside Lights", "Table", "Floor"]
+import camperkit  # noqa: E402
+from camperkit import Spec, build, CAMPER_PRICES, INSIDE, CANVAS_TAN, SATIN, Body  # noqa: E402,F401
 
 
 def canned_ham(name, *, paint=TURQ, L_body=250, W=124, H=150, tongue=52, front_r=60, rear_r=44, floor=30,
@@ -89,7 +77,7 @@ def canned_ham(name, *, paint=TURQ, L_body=250, W=124, H=150, tongue=52, front_r
         if t - belt > 1:
             up.append((x, max(belt, b), t, hw, hw - 3, 0.35))
     shell(m, "Lower Shell", lo, paint=True, color=paint, part="Shell")
-    shell(m, "Upper Shell", up, color=top_color, part="Shell")
+    shell(m, "Upper Shell", up, color=top_color, part="Shell", roof=True)
     # end caps where the ends drop below the belt line
     # polished belt moulding all round (sides as strips, ends follow the shell)
     for side, sz in (("Left", 1), ("Right", -1)):
@@ -307,7 +295,10 @@ def shasta_airflyte():
     return canned_ham("1961 Shasta Airflyte", paint=TURQ, wings=True)
 
 
-CAMPERS = [("shasta_airflyte", shasta_airflyte)]
+from camper_specs import CAMPER_BUILDERS  # noqa: E402
+
+# ids 800+k in this order: never reorder, only append (saves refer to the ids)
+CAMPERS = [("shasta_airflyte", shasta_airflyte)] + CAMPER_BUILDERS
 
 
 if __name__ == "__main__":
