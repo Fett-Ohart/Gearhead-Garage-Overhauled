@@ -63,6 +63,8 @@ public:
         if (badge_page_ >= bpages) badge_page_ = bpages > 0 ? bpages - 1 : 0;
     }
     void open_records(Look l);  // straight to the Records page (its key)
+    // Shop Manual button (Enhanced): the menu closes and choosing it returns "manual"; the caller opens it.
+    void set_manual(bool on) { manual_on_ = on; }
     int records_tab() const { return rtab_; }
     int photo_shown() const { return photo_big_; }
     static constexpr int kPhotosPerPage = 6, kBadgesPerPage = 8;
@@ -97,6 +99,7 @@ private:
     std::vector<SaveInfo> saves_;
     Records records_;
     bool records_on_ = false;
+    bool manual_on_ = false;
     int rtab_ = 0;            // Records: RecordsTab
     int badge_page_ = 0;      // Achievements: the page shown
     int photo_page_ = 0, photo_big_ = -1;  // Photos: the page shown, the photo shown large (-1 none)

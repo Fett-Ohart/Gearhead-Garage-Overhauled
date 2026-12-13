@@ -31,8 +31,8 @@ FrameArt frame_art(GameMenu::Look l) {
     return {"gfx/Gfx24/overlays/dialog/frame.png", {247, 171}, {36, 32, 12, 12}};
 }
 
-constexpr float kPanelW = 360, kPanelH = 446, kLine = 19;
-constexpr float kRowLine = 17;  // settings page lines (21 rows fit the panel)
+constexpr float kPanelW = 360, kPanelH = 456, kLine = 19;
+constexpr float kRowLine = 17;  // settings page lines (22 rows fit the panel)
 constexpr int kListRows = 8;  // Changes list lines shown at once
 constexpr int kKeyRows = 13;  // Keys page lines shown at once
 
@@ -46,6 +46,7 @@ const Line kLines[] = {
     {nullptr, "Sound"},   {"sound", "Sound Effects"}, {"music", "Music"},
     {nullptr, "Game"},    {"game", "Game"}, {"changes", "Changes List"}, {"keys", "Keys"}, {"away", "Pause When Away"},
     {"text", "Small Text"}, {"colours", "Condition Colours"}, {"ask", "Ask Again"},
+    {"tips", "Tooltips"},
 };
 
 const char* kScales[] = {"sharp", "smooth", "pixel"};
@@ -114,6 +115,7 @@ std::vector<std::string> GameMenu::menu_ids() const {
     std::vector<std::string> v{"resume", "settings"};
     if (!saves_.empty()) v.push_back("saves");
     if (records_on_) v.push_back("records");
+    if (manual_on_) v.push_back("manual");
     v.push_back("quit");
     return v;
 }
@@ -236,6 +238,7 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "text") return s.large_text ? "Large" : "Normal";
     if (row == "colours") return s.colorblind ? "Colour Blind" : "Original";
     if (row == "ask") return s.no_ask.empty() ? "Always" : "Reset";
+    if (row == "tips") return s.tooltips ? "On" : "Off";
     return {};
 }
 
@@ -304,6 +307,8 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
         s.large_text = !s.large_text;
     } else if (row == "colours") {
         s.colorblind = !s.colorblind;
+    } else if (row == "tips") {
+        s.tooltips = !s.tooltips;
     } else if (row == "ask") {
         if (s.no_ask.empty()) return {};
         s.no_ask.clear();
@@ -346,6 +351,7 @@ std::string GameMenu::choose(const std::string& id, Settings& s) {
         if (id == "resume") { close(); return "resume"; }
         if (id == "saves" && !saves_.empty()) { page_ = Page::saves; confirm_.clear(); return "changes"; }
         if (id == "quit") { close(); return "quit"; }
+        if (id == "manual" && manual_on_) { close(); return "manual"; }
         if (id == "records" && records_on_) {
             page_ = Page::records;
             from_menu_ = true;

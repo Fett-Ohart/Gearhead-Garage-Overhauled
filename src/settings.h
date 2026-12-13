@@ -28,6 +28,8 @@ struct Settings {
     std::string workshop = "bay";    // bay | grey: the Workshop background in Enhanced (grey = the original plain grey)         // Show Condition colours that do not lean on red and green
     std::string carlot = "updated";  // updated | classic: the Car Lot's look in Enhanced (classic = the original lot)
     std::string auction = "updated"; // updated | classic: the Auction stage's look in Enhanced
+    bool tooltips = false;           // name, one line and the key when the pointer rests on a button (Enhanced)
+    std::vector<std::string> manual_marks;  // Shop Manual pages marked by the player
     std::vector<std::string> no_ask; // confirm boxes ticked "Don't ask again": buy, repair, scrap
     std::map<std::string, unsigned> keys;  // shortcut id -> SDL_Keycode, only those changed from the defaults (keys.h)
 

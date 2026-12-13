@@ -1,0 +1,138 @@
+#include <fstream>
+#include <sstream>
+
+#include "font.h"
+#include "keys.h"
+#include "manual.h"
+
+namespace {
+nlohmann::json manual_json() {
+    std::ifstream f(gh::u8path(GH_SOURCE_DIR) / "data" / "manual" / "manual.json");
+    std::stringstream ss;
+    ss << f.rdbuf();
+    return nlohmann::json::parse(ss.str(), nullptr, false);
+}
+SDL_FPoint manual_centre(const gh::Manual& m, const std::string& id) {
+    for (const auto& s : m.spots())
+        if (s.id == id) return {s.rect.x + s.rect.w / 2, s.rect.y + s.rect.h / 2};
+    return {-100, -100};
+}
+std::string manual_click(gh::Manual& m, const std::string& id) {
+    SDL_FPoint p = manual_centre(m, id);
+    m.mouse_down(p.x, p.y);
+    return m.mouse_up(p.x, p.y);
+}
+}  // namespace
+
+TEST(manual_loads_and_every_page_fits) {
+    gh::Manual m;
+    std::string why;
+    CHECK(m.load(manual_json(), &why));
+    if (!why.empty()) std::printf("  manual: %s\n", why.c_str());
+    CHECK(!m.pages().empty() && m.tabs().size() <= 6);
+    gh::AssetPack pack;
+    if (!pack.open(GH_DEFAULT_ASSETS)) { std::puts("skip: no assets"); return; }
+    gh::Fonts fonts;
+    CHECK(fonts.load(pack));
+    why.clear();
+    CHECK(m.fits(fonts, &why));
+    if (!why.empty()) std::printf("  does not fit: %s\n", why.c_str());
+    for (const auto& p : m.pages()) {  // every picture named is in the data folder
+        for (const gh::ManualMedia* md : {&p.pic, &p.clip}) {
+            if (md->empty()) continue;
+            CHECK(md->file.rfind("manual/", 0) == 0);
+            std::error_code ec;
+            const bool there = std::filesystem::is_regular_file(gh::u8path(GH_SOURCE_DIR) / "data" / gh::u8path(md->frames ? md->frame_path(0) : md->file), ec);
+            if (!there) std::printf("  missing picture %s\n", md->file.c_str());
+            CHECK(there);
+        }
+    }
+}
+
+TEST(manual_refuses_bad_files) {
+    gh::Manual m;
+    std::string why;
+    auto j = nlohmann::json::parse(R"({"tabs":[{"id":"a","sections":["S"]}],"pages":[{"id":"p","tab":"b","section":"S","title":"T"}]})");
+    CHECK(!m.load(j, &why) && why.find("unknown tab") != std::string::npos);
+    j = nlohmann::json::parse(R"({"tabs":[{"id":"a","sections":["S"]}],"pages":[{"id":"p","tab":"a","section":"X","title":"T"}]})");
+    CHECK(!m.load(j, &why) && why.find("unknown section") != std::string::npos);
+    j = nlohmann::json::parse(R"({"tabs":[{"id":"a","sections":["S"]}],"pages":[{"id":"p","tab":"a","section":"S","title":"T"},{"id":"p","tab":"a","section":"S","title":"U"}]})");
+    CHECK(!m.load(j, &why) && why.find("twice") != std::string::npos);
+    j = nlohmann::json::parse(R"({"tabs":[{"id":"a","sections":["S"]}],"pages":[{"id":"p","tab":"a","section":"S","title":"T","see":["q"]}]})");
+    CHECK(!m.load(j, &why) && why.find("see unknown") != std::string::npos);
+    j = nlohmann::json::parse(R"({"tabs":[{"id":"a","side":"left"},{"id":"b","side":"left"},{"id":"c","side":"left"},{"id":"d","side":"left"}],"pages":[]})");
+    CHECK(!m.load(j, &why));
+    CHECK(!m.load(nlohmann::json::parse("[]"), &why));
+}
+
+TEST(manual_book_flow) {
+    auto j = nlohmann::json::parse(R"({
+      "tabs":[{"id":"one","label":"ONE","side":"left","sections":["A","B"]},{"id":"two","label":"TWO","sections":["C"]}],
+      "pages":[
+        {"id":"p1","tab":"one","section":"A","title":"Bolts","basics":["Undo the bolts."],"screens":["workshop"],"see":["p3"]},
+        {"id":"p2","tab":"one","section":"B","title":"Paint","basics":["Spray the car."],"words":["colour"]},
+        {"id":"p3","tab":"two","section":"C","title":"Lot","basics":["Buy a car."]},
+        {"id":"p4","tab":"two","section":"C","title":"Secret","basics":["Later bolts."],"unlock":"chapter2"}]})");
+    gh::Manual m;
+    CHECK(m.load(j));
+    bool ch2 = false;
+    m.set_unlocked([&](const std::string& u) { return u == "chapter2" && ch2; });
+    m.open("workshop");  // the page made for this screen
+    CHECK(m.is_open() && m.page_id() == "p1" && m.tab_id() == "one");
+    for (const auto& s : m.spots())  // everything inside the 640x480 view
+        CHECK(s.rect.x >= 0 && s.rect.y >= 0 && s.rect.x + s.rect.w <= 640 && s.rect.y + s.rect.h <= 480);
+    CHECK(manual_click(m, "next") == "turn" && m.page_id() == "p2");
+    CHECK(manual_click(m, "next") == "turn" && m.page_id().empty() && m.tab_id() == "two");  // tab two's contents
+    CHECK(manual_click(m, "next") == "turn" && m.page_id() == "p3");
+    CHECK(manual_click(m, "next") == "turn" && m.page_id().empty() && m.tab_id() == "one");  // secret skipped, round to the start
+    CHECK(m.key(SDLK_LEFT) == "turn" && m.page_id() == "p3");
+    ch2 = true;
+    CHECK(m.tab_pages("two").size() == 2 && m.search("bolts").size() == 2);
+    ch2 = false;
+    CHECK(m.tab_pages("two").size() == 1 && m.search("bolts").size() == 1 && m.search("colour").size() == 1);
+    // Contents rows, tabs, Back.
+    CHECK(manual_click(m, "tab:one") == "turn" && m.tab_id() == "one" && m.page_id().empty());
+    CHECK(manual_click(m, "page:p2") == "turn" && m.page_id() == "p2");
+    CHECK(manual_click(m, "back") == "turn" && m.page_id().empty() && m.tab_id() == "one");
+    CHECK(manual_click(m, "back") == "turn" && m.page_id() == "p3");
+    // Marks.
+    CHECK(manual_click(m, "mark") == "mark" && m.marks() == std::vector<std::string>{"p3"});
+    CHECK(manual_click(m, "tab:one") == "turn" && manual_click(m, "marked") == "turn" && m.marked().size() == 1);
+    CHECK(manual_click(m, "page:p3") == "turn" && manual_click(m, "mark") == "mark" && m.marks().empty());
+    // Find: '/' then letters; the '/' itself is not typed; Esc clears, Esc again closes.
+    CHECK(m.key(SDLK_SLASH) == "find" && m.typing());
+    m.text("/");
+    m.text("paint");
+    CHECK(m.find_text() == "paint" && m.search(m.find_text()).size() == 1);
+    CHECK(m.key(SDLK_RETURN) == "find" && !m.typing());
+    CHECK(manual_click(m, "page:p2") == "turn" && m.page_id() == "p2" && m.find_text().empty());
+    // See also, the big picture, closing.
+    m.open_page("p1");
+    CHECK(manual_click(m, "see:p3") == "" || m.page_id() == "p1");  // links need fonts to have a place
+    CHECK(m.key(SDLK_ESCAPE) == "close" && !m.is_open());
+    m.open("nowhere");  // no page for this screen: where we left off
+    CHECK(m.page_id() == "p1");
+    CHECK(manual_click(m, "close") == "close" && !m.is_open());
+}
+
+TEST(manual_settings_keys_and_menu) {
+    gh::Settings s;
+    CHECK(!s.tooltips && s.manual_marks.empty());
+    s.tooltips = true;
+    s.manual_marks = {"air_ratchet", "catalog"};
+    gh::Settings t = gh::Settings::parse(s.to_text());
+    CHECK(t.tooltips && t.manual_marks == s.manual_marks);
+    CHECK(gh::bound_key(s, "manual") == SDLK_M);
+    gh::GameMenu menu;
+    menu.open_menu(gh::GameMenu::Look::game);
+    CHECK(menu.spots().size() == 3);
+    menu.set_manual(true);
+    menu.open_menu(gh::GameMenu::Look::game);
+    CHECK(click(menu, "manual", s) == "manual" && !menu.open());
+    menu.open_settings(gh::GameMenu::Look::game);  // the Tooltips row
+    CHECK(menu.value_text("tips", s) == "On" && menu.change("tips", 1, s) == "tips" && !s.tooltips);
+    for (const auto& sp : menu.spots()) {
+        SDL_FRect f = menu.frame();
+        CHECK(sp.rect.y + sp.rect.h <= f.y + f.h && f.y >= 0 && f.y + f.h <= 480);
+    }
+}

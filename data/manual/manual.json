@@ -1,0 +1,202 @@
+{
+ "tabs": [
+  {
+   "id": "start",
+   "label": "START",
+   "side": "left",
+   "colour": [
+    150,
+    190,
+    140
+   ],
+   "sections": [
+    "Getting Started",
+    "Settings",
+    "Records",
+    "Tips",
+    "Classic Manual"
+   ],
+   "title": "Getting Started"
+  },
+  {
+   "id": "bikes",
+   "label": "BIKES",
+   "side": "left",
+   "colour": [
+    190,
+    150,
+    180
+   ],
+   "sections": [
+    "Bikes"
+   ],
+   "title": "Bikes"
+  },
+  {
+   "id": "maker",
+   "label": "MAKER",
+   "side": "left",
+   "colour": [
+    150,
+    170,
+    210
+   ],
+   "sections": [
+    "Model Creator",
+    "Car Editor"
+   ],
+   "title": "Making Your Own"
+  },
+  {
+   "id": "work",
+   "label": "WORK",
+   "side": "right",
+   "colour": [
+    220,
+    150,
+    140
+   ],
+   "sections": [
+    "The Workshop",
+    "Parts and the Catalog",
+    "Paint and Decals",
+    "Parts Glossary"
+   ],
+   "title": "Workshop and Parts"
+  },
+  {
+   "id": "jobs",
+   "label": "JOBS",
+   "side": "right",
+   "colour": [
+    225,
+    210,
+    140
+   ],
+   "sections": [
+    "Jobs and Story"
+   ],
+   "title": "Jobs and Story"
+  },
+  {
+   "id": "lot",
+   "label": "LOT",
+   "side": "right",
+   "colour": [
+    140,
+    170,
+    200
+   ],
+   "sections": [
+    "Car Lot",
+    "Auction",
+    "Junkyard"
+   ],
+   "title": "Buying and Selling"
+  }
+ ],
+ "pages": [
+  {
+   "id": "welcome",
+   "tab": "start",
+   "section": "Getting Started",
+   "title": "Welcome to the Garage",
+   "screens": [
+    "signin"
+   ],
+   "basics": [
+    "Sign in as a mechanic, get a car and make it run like new. Customers pay you to fix theirs."
+   ],
+   "depth": [
+    "Each mechanic keeps their own garage, money and skill. Up to ten can share one game."
+   ],
+   "pic": {
+    "file": "manual/pics/workshop.png",
+    "caption": "The Workshop, where most of the work happens."
+   },
+   "see": [
+    "air_ratchet",
+    "esc_menu"
+   ]
+  },
+  {
+   "id": "esc_menu",
+   "tab": "start",
+   "section": "Settings",
+   "title": "The Esc Menu",
+   "basics": [
+    "Press Esc for the menu: Settings, Saves, Records, this Manual and Quit."
+   ],
+   "depth": [
+    "The clock and the auction stop while the menu is open."
+   ],
+   "pic": {
+    "file": "manual/pics/esc_menu.png",
+    "caption": "The Esc menu in the Workshop."
+   }
+  },
+  {
+   "id": "air_ratchet",
+   "tab": "work",
+   "section": "The Workshop",
+   "title": "The Air Ratchet",
+   "screens": [
+    "workshop"
+   ],
+   "basics": [
+    "Click the wrench on a part, then click each bolt. The part drops into your Parts Bin when the last one is out."
+   ],
+   "depth": [
+    "The view moves in close on the part. Bolts you cannot see? Hold the right mouse button and drag to turn the car.",
+    "Right click puts the ratchet down."
+   ],
+   "pic": {
+    "file": "manual/pics/air_ratchet.png",
+    "caption": "Undoing the bolts on a back wheel.",
+    "callouts": [
+     [
+      0.36,
+      0.42,
+      1
+     ]
+    ]
+   },
+   "see": [
+    "catalog"
+   ]
+  },
+  {
+   "id": "catalog",
+   "tab": "work",
+   "section": "Parts and the Catalog",
+   "title": "The Catalog",
+   "screens": [
+    "catalog"
+   ],
+   "basics": [
+    "New parts for the car in the Workshop. Click one to buy it. It goes into your Parts Bin."
+   ],
+   "depth": [
+    "Type in the Find box to look through every tab at once.",
+    "On a job, Order Missing buys everything still missing in one go."
+   ],
+   "pic": {
+    "file": "manual/pics/catalog.png",
+    "caption": "The Catalog with the Buy Part box."
+   },
+   "see": [
+    "air_ratchet"
+   ]
+  },
+  {
+   "id": "ch2_secret",
+   "tab": "jobs",
+   "section": "Jobs and Story",
+   "title": "Chapter 2",
+   "unlock": "chapter2",
+   "basics": [
+    "A test page that only shows once Chapter 2 opens."
+   ]
+  }
+ ]
+}

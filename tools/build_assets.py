@@ -128,6 +128,9 @@ def main():
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter2.json'), os.path.join(out, 'story', 'chapter2.json'))
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter3.json'), os.path.join(out, 'story', 'chapter3.json'))
 
+    step('shop manual')   # Enhanced in-game guide: art from the game's own plate and fonts, data/manual pages
+    print('  ' + run('make_manual_art.py', out))
+
     step('vehicle types')  # Enhanced: data/kinds/*.json (src/kinds.cpp) + index.json
     kdir = os.path.join(out, 'kinds')
     os.makedirs(kdir, exist_ok=True)
