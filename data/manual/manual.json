@@ -1632,7 +1632,7 @@
     "Semis, campers and RVs are vehicle types of their own, with their own parts, tyres and bolts."
    ],
    "depth": [
-    "Semis have the most parts and bolts. Campers have no engine. Fix their insides on the INTERIOR tab.",
+    "Semis have the most parts and bolts. Campers have no engine, so their ENGINE tab reads UTILITY. Fix their insides on the INTERIOR tab.",
     "Campers come up in jobs from the start, RVs after 25 jobs, semis with Chapter 5.",
     "The Catalog sells upgrades for them, and its decals have a Rigs page.",
     "In the Model Creator, mark living area pieces Inside for the INTERIOR tab."

@@ -7679,6 +7679,21 @@ int main(int argc, char** argv) {
             continue;
         }
         ui.draw(draw);
+        if (ui.current_name() == "workshop" && car_state && settings.updated()) {
+            // E1: the vehicle type's own tab words (tools/skins/make_kind_tabs.py: the classic tab made from the
+            // tabs' own letters, and each UI style's tab drawn fresh)
+            const auto& names = gh::kind_profile(car_def).tabs;
+            static const char* ids[3] = {"view_engine", "view_body", "view_running_gear"};
+            static const char* slots[3] = {"engine", "body", "gear"};
+            for (int i = 0; i < 3; ++i) {
+                const gh::Button* b = names[size_t(i)].empty() ? nullptr : ui.find(ids[i]);
+                if (!b || b->hidden) continue;
+                const int st = ui.state(*b);
+                if (st == 2) continue;  // a shut tab is the empty plate already
+                draw.draw_fit(gh::kind_tab_picture(slots[i], names[size_t(i)], st == 1),
+                              float(b->rect.x), float(b->rect.y), float(b->rect.w), float(b->rect.h));
+            }
+        }
         if (ui.current_name() == "workshop")
             if (const gh::Button* tl = ui.find("test_lights"); tl && !tl->hidden) {
                 // the key stays; the arched "Start Engine" under and beside it gives way to the screen's own base

@@ -163,6 +163,7 @@ def main():
                 kinds.append(f[:-5])
     with open(os.path.join(kdir, 'index.json'), 'w') as o:
         json.dump(kinds, o)
+    print('  ' + run(os.path.join('skins', 'make_kind_tabs.py'), out))  # renamed workshop tabs (data/kinds "tabs")
     step('parts kits')   # Enhanced new parts per official car (tools/parts/make_kit.py writes data/parts/cars/<car>/)
     kits = os.path.join(ROOT, 'data', 'parts', 'cars')
     if os.path.isdir(kits):
