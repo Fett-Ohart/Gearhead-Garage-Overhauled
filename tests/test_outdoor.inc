@@ -259,3 +259,15 @@ TEST(lot_list_rows) {
     CHECK(gh::lot_list_max_scroll(14) == 4 && gh::lot_list_max_scroll(8) == 0);
     CHECK(std::string(gh::lot_list_status(2)) == "Buyer Waiting" && std::string(gh::lot_list_status(0)).empty());
 }
+
+TEST(lot_weather_days) {
+    // about one day in five, the same answer all day, and an overcast light that is greyer and dimmer
+    int grey = 0;
+    for (int d = 0; d < 365 * 3; ++d) grey += gh::weather_day(2026 + d / 365, 1 + (d / 31) % 12, 1 + d % 28) ? 1 : 0;
+    CHECK(grey > 365 * 3 / 8 && grey < 365 * 3 / 3);
+    CHECK(gh::weather_day(2026, 12, 13) == gh::weather_day(2026, 12, 13));
+    const gh::OutdoorLight sun = gh::outdoor_light(18.3f), oc = gh::overcast(sun);
+    CHECK(oc.grey == 1 && oc.stars == 0);
+    CHECK(oc.sun[0] + oc.sun[1] + oc.sun[2] < sun.sun[0] + sun.sun[1] + sun.sun[2]);
+    CHECK(std::fabs(oc.sun[0] - oc.sun[2]) < std::fabs(sun.sun[0] - sun.sun[2]));  // the orange sunset goes flat
+}

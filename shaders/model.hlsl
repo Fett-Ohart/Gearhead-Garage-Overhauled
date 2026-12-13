@@ -130,6 +130,16 @@ float4 PSMain(VsOut i) : SV_Target0 {
             float m = smoothstep(0.50, 0.68, nz + (env_counts.w - 0.5) * 0.6) * min(1.0, env_counts.w * 1.2);
             rgb = lerp(rgb, float3(0.86, 0.88, 0.92) * (0.62 + 0.45 * diffuse), m);
         }
+        if (env_counts.w < 0.0 && finish.w > 0.5 && finish.w < 1.5 && n.y > 0.6) {  // weather days: wet ground, puddles
+            float wet = -env_counts.w;
+            float nz = env_noise(i.world.xz / 120.0) * 0.55 + env_noise(i.world.xz / 26.0) * 0.45;
+            float pud = smoothstep(0.67, 0.72, nz) * wet;
+            float graze = pow(1.0 - max(dot(n, to_cam), 0.0), 2.0);
+            rgb *= 1.0 - 0.3 * wet;
+            rgb += float3(0.5, 0.53, 0.58) * (graze * 0.12 * wet);
+            float3 refl = lerp(float3(0.30, 0.32, 0.35), float3(0.66, 0.69, 0.74), graze);
+            rgb = lerp(rgb, rgb * 0.4 + refl * 0.5, pud);
+        }
         rgb = rgb * env_sun.rgb * sh;
         for (int k = 0; k < int(env_counts.y); ++k) {
             float d = length(i.world.xz - lamp[k].xz);
