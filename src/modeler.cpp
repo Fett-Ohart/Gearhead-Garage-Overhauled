@@ -2240,6 +2240,20 @@ std::vector<Vec3> suggest_bolts(int n, Vec3 lo, Vec3 hi, Vec3 carlo, Vec3 carhi,
     return out;
 }
 
+bool model_faces_plus_x(const ModelDoc& doc) {
+    double front = 0, rear = 0;
+    int nf = 0, nr = 0;
+    for (const auto& p : doc.pieces) {
+        if (p.shape != Shape::wheel || p.region != 3) continue;
+        std::string n = p.name;
+        for (auto& c : n) c = char(std::tolower(static_cast<unsigned char>(c)));
+        auto has = [&](const char* w) { return (" " + n + " ").find(std::string(" ") + w + " ") != std::string::npos; };
+        if (has("front")) { front += p.pos.x; ++nf; }
+        else if (has("rear") || has("back")) { rear += p.pos.x; ++nr; }
+    }
+    return !(nf && nr) || front / nf > rear / nr;
+}
+
 bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const std::string& folder, int id,
                      std::string& error, const OfficialStats* stats, std::string* report, const AssetPack* library) {
     ImportedModel im = to_imported(doc);
@@ -2295,6 +2309,18 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
     for (const auto& p : doc.pieces) by_node[piece_node(p)] = &p;
     for (auto& sp : spec.parts)
         if (auto it = by_node.find(sp.mesh); it != by_node.end()) sp.special = it->second->special;
+    // The official cars face -x (their nose away from the workshop's start view); a car built facing +x, front
+    // wheels at +x like the Model Creator's starter car, is turned half round about y so it stands like them.
+    // Meshes, the model's bolts, pivots and spin axes turn together (bolts kept from the car editor below are in
+    // the made car's space already); library parts fitted afterwards find its spots unturned.
+    if (doc.kind != "bike" && model_faces_plus_x(doc)) {
+        auto turn = [](float* v) { v[0] = -v[0]; v[2] = -v[2]; };
+        for (auto& mesh : im.meshes)
+            for (auto& v : mesh.verts) { turn(v.pos); turn(v.normal); }
+        for (auto& b : im.bolts) b.second = {-b.second.x, b.second.y, -b.second.z};
+        for (auto& [n, a] : im.axes) a = {-a.x, a.y, -a.z};
+        for (auto& [n, p] : im.pivots) p = {-p.x, p.y, -p.z};
+    }
     // Made before: keep what the car editor set up for the pieces that are still there.
     AssetPack old_pack;
     old_pack.open(custom_root);

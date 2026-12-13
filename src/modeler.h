@@ -182,6 +182,9 @@ PartSuggestion suggest_bike_part(const std::string& name, int region);  // motor
 constexpr int kBikeParts[2] = {35, 55}, kBikeBolts[2] = {100, 160};  // a typical real bike
 // n bolt spots on the piece's outward face (box lo..hi in car space; the car's box carlo..carhi), a ring for wheels.
 std::vector<Vec3> suggest_bolts(int n, Vec3 lo, Vec3 hi, Vec3 carlo, Vec3 carhi, int region, bool wheel);
+// A model built facing +x (its front wheels, by name, at +x; the Model Creator's way, so also a model without named
+// wheels): MAKE CAR turns it half round to face -x like the official cars.
+bool model_faces_plus_x(const ModelDoc& doc);
 // stats: new pieces get prices and bolts like similar official parts; report: how the car compares (job length).
 // library: the pack holding the official parts library; doc.library's parts are then fitted to the new car (Enhanced
 // overlay, fit_to_vehicles), and the report says how many went on.

@@ -793,6 +793,37 @@ TEST(modeler_part_rules) {
     std::filesystem::remove_all(dir);
 }
 
+TEST(modeler_make_car_faces_like_the_official_cars) {
+    // The starter car is built facing +x; MAKE CAR turns it half round (front -x, like the official cars), its
+    // bolts with it. A model already facing -x is left as it is.
+    gh::ModelDoc doc = gh::starter_model();
+    CHECK(gh::model_faces_plus_x(doc));
+    gh::PartRule roof;
+    roof.bolts = {{10, 20, 5}};
+    roof.has_bolts = true;
+    doc.rules["Roof"] = roof;
+    const auto dir = std::filesystem::temp_directory_path() / "gh_facing";
+    std::filesystem::remove_all(dir);
+    std::string err;
+    CHECK(gh::write_model_car(doc, gh::u8str(dir), "facing", 1006, err));
+    gh::AssetPack made;
+    made.open(gh::u8str(dir));
+    gh::CarDef def;
+    CHECK(gh::load_cardef(made, "facing", def, err));
+    for (const auto& p : def.parts)
+        if (p.name == "Roof") {
+            CHECK(p.bolts.size() == 1);
+            if (p.bolts.size() == 1) CHECK(std::abs(p.bolts[0][0] + 10) < 0.01f && std::abs(p.bolts[0][2] + 5) < 0.01f);
+        }
+    gh::ModelDoc back = doc;
+    for (auto& p : back.pieces) p.pos.x = -p.pos.x;
+    CHECK(!gh::model_faces_plus_x(back));
+    gh::ModelDoc bare = doc;  // no front / rear wheel names: the Model Creator's way
+    for (auto& p : bare.pieces) if (p.shape == gh::Shape::wheel) p.name = "Wheel " + std::to_string(&p - &bare.pieces[0]);
+    CHECK(gh::model_faces_plus_x(bare));
+    std::filesystem::remove_all(dir);
+}
+
 TEST(modeler_trims) {
     gh::ModelCreator mc;
     mc.reset(gh::starter_model());
