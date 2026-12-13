@@ -261,7 +261,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                                            std::clamp(t[2].get<float>(), 0.0f, 1.0f)});
         if (j.contains("stats") && j["stats"].is_object())
             for (const auto& [k, v] : j["stats"].items())
-                if (v.is_number() && std::isfinite(v.get<double>()))  // "colour:N": saved before the American spelling
+                if (v.is_number() && std::isfinite(v.get<double>()))  // old saves: "colour:N" is now "color:N"
                     m.stats[k.rfind("colour:", 0) == 0 ? "color:" + k.substr(7) : k] += v.get<double>();
         m.sandbox = j.value("sandbox", false);
         if (j.contains("dates") && j["dates"].is_object())

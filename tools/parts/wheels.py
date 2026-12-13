@@ -74,8 +74,8 @@ def all_parts():
                         'swaps': swaps, 'needs': [f'{pre} Brake'], 'blocked_by': [], 'off_first': [], 'covers': [], 'pos': pi})
         for ti, (key, name, f) in enumerate(TIRES):
             first = TIRES[0][1]
-            out.append({'id': lib_id(pos, 'tire', key), 'name': f'{pre} {name}', 'kind': 'tire', 'key': key, 'factor': f,
-                        'spot': spot, 'side': side, 'mesh': mesh_name(pos, 'tire', key), 'id_hint': tyre_id(pi, ti),
+            out.append({'id': lib_id(pos, 'tyre', key), 'name': f'{pre} {name}', 'kind': 'tyre', 'key': key, 'factor': f,
+                        'spot': spot, 'side': side, 'mesh': mesh_name(pos, 'tyre', key), 'id_hint': tyre_id(pi, ti),
                         'swaps': [], 'needs': [f'{pre} {ANCHOR_RIM}'],
                         'blocked_by': [] if ti == 0 else [f'{pre} {first}'], 'off_first': [],
                         'covers': [f'{pre} {n}' for _, n, _ in RIMS], 'pos': pi})
@@ -93,7 +93,7 @@ def prices(official_rows):
 
 
 def price_of(part, base):
-    share = TYRE_SHARE if part['kind'] == 'tire' else RIM_SHARE
+    share = TYRE_SHARE if part['kind'] == 'tyre' else RIM_SHARE
     return [round(base[0] * share * part['factor']), round(base[1] * share * part['factor'])]
 
 
@@ -501,6 +501,6 @@ def build_rim(key, side, M):
 def build(part, k, out_dir):
     """Meshes of one library part into Kit k (node part['mesh'])."""
     M = Mats(k, out_dir)
-    pieces = build_tyre(part['key'], part['side'], M) if part['kind'] == 'tire' else build_rim(part['key'], part['side'], M)
+    pieces = build_tyre(part['key'], part['side'], M) if part['kind'] == 'tyre' else build_rim(part['key'], part['side'], M)
     k.mesh(part['mesh'], pieces)
     return pieces

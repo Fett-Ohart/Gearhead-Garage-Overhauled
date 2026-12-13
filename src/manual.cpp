@@ -88,8 +88,11 @@ bool Manual::load(const nlohmann::json& j, std::string* why) {
         tab.label = t.value("label", tab.id);
         tab.title = t.value("title", tab.label);
         tab.left = t.value("side", "right") == "left";
-        if (t.contains("color") && t["color"].is_array() && t["color"].size() == 3)
-            tab.color = {Uint8(t["color"][0].get<int>()), Uint8(t["color"][1].get<int>()), Uint8(t["color"][2].get<int>()), 255};
+        for (const char* key : {"color", "colour"})  // "colour": tabs written before the American spelling
+            if (t.contains(key) && t[key].is_array() && t[key].size() == 3) {
+                tab.color = {Uint8(t[key][0].get<int>()), Uint8(t[key][1].get<int>()), Uint8(t[key][2].get<int>()), 255};
+                break;
+            }
         tab.sections = strings(t, "sections");
         if (tab.id.empty() || !ids.insert("tab:" + tab.id).second) return fail("tab without id or twice: " + tab.id);
         tabs_.push_back(std::move(tab));
