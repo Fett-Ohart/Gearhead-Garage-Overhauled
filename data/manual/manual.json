@@ -592,6 +592,10 @@
     "In the Model Creator give each piece a paint zone: roof, upper or lower body, stripe, trim, wood panel, rim or glass. Two tone and stripes follow the zones.",
     "A stripe guide sets where racing and side stripes run. Factory colours in vehicle settings pick the colours it comes in."
    ],
+   "pic": {
+    "file": "manual/pics/editor_paint.png",
+    "caption": "Racing stripes tried on in the Car Editor."
+   },
    "see": [
     "paint_more",
     "modeler_tools",
@@ -1415,7 +1419,11 @@
     "tape",
     "rims",
     "tint"
-   ]
+   ],
+   "pic": {
+    "file": "manual/pics/paint_flames.png",
+    "caption": "Flames from the Styles menu."
+   }
   },
   {
    "id": "paint_mix",
@@ -1445,12 +1453,10 @@
    "section": "Paint and Decals",
    "title": "Paint Layers",
    "basics": [
-    "Layers lists your paint steps, newest at the top. Undo (or Ctrl+Z) takes back the last one."
+    "Layers lists your paint steps. Undo (or Ctrl+Z) takes back the last one."
    ],
    "depth": [
-    "Click the x on a step to peel it off, even from the middle. Click a step, then a colour, to give it that colour.",
-    "A car that comes in with old paint starts from that paint.",
-    "Pick a finish like Chrome, then a spray or Part: only that spot gets it, for a quarter of a respray. Gloss puts back the car's own."
+    "Click a step's x to peel it off. A finish like Chrome on a spray or Part goes on that spot only."
    ],
    "see": [
     "paint",
@@ -1462,7 +1468,13 @@
     "peel",
     "finish",
     "panel"
-   ]
+   ],
+   "clip": {
+    "file": "manual/clips/paint_layers_undo",
+    "frames": 48,
+    "ms": 120,
+    "caption": "A panel painted, then Undo."
+   }
   },
   {
    "id": "paint_jobs",
@@ -1563,7 +1575,8 @@
    "see": [
     "interior",
     "test_lights",
-    "model_creator"
+    "model_creator",
+    "ch5"
    ],
    "words": [
     "semi",
@@ -1710,6 +1723,20 @@
    "unlock": "chapter3"
   },
   {
+   "id": "ch5",
+   "tab": "jobs",
+   "section": "Story",
+   "title": "Chapter 5: Big Rigs",
+   "basics": [
+    "Chapter 5 opens after Chapter 3, with semi, camper and RV jobs, five special customers and five badges. Semis start coming in by themselves once it opens."
+   ],
+   "see": [
+    "ch3",
+    "rigs"
+   ],
+   "unlock": "chapter5"
+  },
+  {
    "id": "car_lot",
    "tab": "lot",
    "section": "Car Lot",
@@ -1722,7 +1749,7 @@
     "Lot List shows every car with its condition, worth and sale status. Its footer buys 4 more spaces at a time, up to 12 more, in a second row across the lane."
    ],
    "pic": {
-    "file": "manual/pics/carlot.png",
+    "file": "manual/pics/lot_spaces.png",
     "caption": "The Car Lot."
    },
    "see": [
