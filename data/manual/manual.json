@@ -323,6 +323,10 @@
     "Style Unlocks shuts a style until any mechanic meets its goal, like 25 jobs or 30 badges.",
     "Style Options: each style's accent colour, click sound and pointer, with a preview."
    ],
+   "pic": {
+    "file": "manual/pics/ui_style_hazard.png",
+    "caption": "The Workshop in the Safety First style."
+   },
    "see": [
     "settings",
     "wide_screens"
@@ -348,6 +352,10 @@
     "Wide Screen Off brings back the 4:3 screens with bars at the sides.",
     "Parts Bin Fold Away adds a button that folds the bin, so the Workshop view runs down to the bottom of the screen. Its tab opens it again."
    ],
+   "pic": {
+    "file": "manual/pics/wide_workshop.png",
+    "caption": "The Workshop on a wide screen."
+   },
    "see": [
     "settings",
     "parts_bin"
@@ -371,6 +379,10 @@
     "Ask Again brings back the Buy, Repair and Scrap boxes you ticked Dont ask again on.",
     "Tooltips On shows a button's name, what it does and its key when the pointer rests on it."
    ],
+   "pic": {
+    "file": "manual/pics/large_text.png",
+    "caption": "Settings with Text Size on Large."
+   },
    "see": [
     "settings",
     "show_condition"
