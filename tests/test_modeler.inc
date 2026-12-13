@@ -881,6 +881,18 @@ TEST(modeler_make_car_faces_like_the_official_cars) {
             CHECK(p.bolts.size() == 1);
             if (p.bolts.size() == 1) CHECK(std::abs(p.bolts[0][0] + 10) < 0.01f && std::abs(p.bolts[0][2] + 5) < 0.01f);
         }
+    {  // car.json "wheels" turn with the meshes: every road wheel point is the model's wheel turned half round
+        auto j = made.load_json("cars/facing/car.json");
+        CHECK(j && j->contains("wheels") && (*j)["wheels"].size() == gh::wheel_points(doc).size());
+        if (j && j->contains("wheels"))
+            for (const auto& w : (*j)["wheels"]) {
+                bool found = false;
+                for (const auto& wp : gh::wheel_points(doc))
+                    found |= w["node"] == wp.node && std::abs(w["at"][0].get<float>() + wp.at[0]) < 0.01f &&
+                             std::abs(w["at"][2].get<float>() + wp.at[2]) < 0.01f;
+                CHECK(found);
+            }
+    }
     gh::ModelDoc back = doc;
     for (auto& p : back.pieces) p.pos.x = -p.pos.x;
     CHECK(!gh::model_faces_plus_x(back));

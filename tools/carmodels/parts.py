@@ -386,18 +386,21 @@ def _greenhouse_boxes(m, *, xa, xrf, xrr, xc, yb, yr, Wc, b_pillars=(), pillar_c
 
 
 def flare(m, name, ax, R, y_top, z0, z1, color=BLACK, edge=None, paint=False):
-    """A boxy fender flare over a wheel: flat top and two slanted ends (pairs). edge: rounding of the boxes (None:
-    modernize() picks; 0: sharp, the cheapest in triangles); paint: body colour (a painted wheel-arch bulge)."""
-    a = R * 0.55
-    kw = {} if edge is None else {"edge": edge}
+    """A fender flare over a wheel (pairs): a round arch band following the tyre, its top at y_top, a little past
+    level at both ends, pushed out from z0 to z1. edge: rounding of its rims (None: a small one; 0: sharp);
+    paint: body colour (a painted wheel-arch bulge)."""
+    import math
+    yc = y_top - R - 3  # the wheel's centre
+    r_in, r_out = R + 1.2, R + 6.5
+    a0, a1, n = math.radians(-12), math.radians(192), 9
+    outer = [(ax + r_out * math.cos(a0 + (a1 - a0) * i / n), yc + r_out * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)]
+    inner = [(ax + r_in * math.cos(a1 - (a1 - a0) * i / n), yc + r_in * math.sin(a1 - (a1 - a0) * i / n)) for i in range(n + 1)]
+    kw = {"edge": 1.0 if edge is None else edge}
+    if kw["edge"] > 0:
+        kw["steps"] = 1  # one rounding step: the band's many sides already read round
     if paint:
         kw["paint"] = True
-    m.pair(name, "Box", ax - a, ax + a, y_top, y_top + 5, z0, z1, color=color, **kw)
-    zc = (z0 + z1) / 2
-    slope_bar(m, name + " Front", ax + a, y_top + 2.5, ax + R + 7, y_top - R * 0.55, zc, thick=5, depth=z1 - z0, color=color,
-              **kw)
-    slope_bar(m, name + " Rear", ax - R - 7, y_top - R * 0.55, ax - a, y_top + 2.5, zc, thick=5, depth=z1 - z0, color=color,
-              **kw)
+    m.outline_pair(name, [(round(x, 2), round(y, 2)) for x, y in outer + inner], z0, z1, color=color, smooth=True, **kw)
 
 
 def engine_scale(ys, ytop):

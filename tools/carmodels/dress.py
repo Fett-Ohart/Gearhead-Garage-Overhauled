@@ -552,7 +552,7 @@ def soften(m):
         if depth < 3 or min(p["size"][0], p["size"][1]) < 12:
             continue
         p["edge"] = round(min(2.6, depth * 0.3), 2)
-        p["steps"] = 2
+        p.setdefault("steps", 2)  # flares set their own (fewer triangles)
         p["crown"] = 16
         p["smooth"] = True
 
