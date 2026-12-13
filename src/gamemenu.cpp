@@ -32,7 +32,7 @@ FrameArt frame_art(GameMenu::Look l) {
 }
 
 constexpr float kPanelW = 360, kPanelH = 446, kLine = 19;
-constexpr float kRowLine = 13.6f;  // settings page lines (26 rows fit the panel)
+constexpr float kRowLine = 13.1f;  // settings page lines (27 rows fit the panel)
 constexpr int kListRows = 8;  // Changes list lines shown at once
 constexpr int kKeyRows = 13;  // Keys page lines shown at once
 
@@ -47,7 +47,7 @@ const Line kLines[] = {
     {nullptr, "Sound"},   {"sound", "Sound Effects"}, {"music", "Music"},
     {nullptr, "Game"},    {"game", "Game"}, {"changes", "Changes List"}, {"keys", "Keys"}, {"away", "Pause When Away"},
     {"text", "Text Size"}, {"colours", "Condition Colours"}, {"ask", "Ask Again"},
-    {"tips", "Tooltips"},
+    {"tips", "Tooltips"}, {"holidays", "Holiday Events"},
 };
 
 // The Style Options page (from the Settings row): the UI style and its extras, with a preview picture.
@@ -302,6 +302,7 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "colours") return s.colorblind ? "Colour Blind" : "Original";
     if (row == "ask") return s.no_ask.empty() ? "Always" : "Reset";
     if (row == "tips") return s.tooltips ? "On" : "Off";
+    if (row == "holidays") return s.holidays == "off" ? "Off" : s.holidays == "lines" ? "Lines Only" : "Full";
     return {};
 }
 
@@ -409,6 +410,10 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
         s.colorblind = !s.colorblind;
     } else if (row == "tips") {
         s.tooltips = !s.tooltips;
+    } else if (row == "holidays") {  // Full, Lines Only, Off
+        static const char* order[] = {"full", "lines", "off"};
+        int at = s.holidays == "lines" ? 1 : s.holidays == "off" ? 2 : 0;
+        s.holidays = order[(at + (dir > 0 ? 1 : 2)) % 3];
     } else if (row == "ask") {
         if (s.no_ask.empty()) return {};
         s.no_ask.clear();

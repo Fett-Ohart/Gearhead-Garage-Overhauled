@@ -16,7 +16,6 @@ Hello, dear. Don't tell anyone I was here.
 Good day! I brought cookies. They're for after the bill.
 Hello, dear! My, it's warm down here.
 @back role=elf
-Me again! The reindeer asked for you by name. Well, by snort.
 Hi again! The workshop voted you best mechanic south of the Pole.
 You again! I mean me again! Hi!
 @back role=santa
@@ -65,7 +64,6 @@ He's been "fixing" it for a month. I'm done waiting, dear.
 
 @close role=elf
 Please hurry! The list doesn't check itself. Well, it does. Twice.
-Can you have it back before the reindeer wake up?
 Santa can't find out. Pinky promise?
 @close role=santa
 Take your time. But not too much time. Ho ho!
@@ -75,7 +73,6 @@ I'll wait right here, dear. I brought my knitting.
 Do it properly. He'll be flying it over every rooftop in the world.
 
 @thank role=elf result=great
-It's sparkly! The reindeer are going to be so jealous!
 You're officially an honorary elf! That means free candy canes forever. Probably.
 Wow! This is going on the list. The very good list.
 @thank role=elf result=good
@@ -106,3 +103,42 @@ Very nice, dear. That's one less thing to worry about.
 Well, it's done, dear, and so is supper. Cold, but done.
 @thank role=mrs_claus result=sloppy
 Dear, I'll have to tell him a mechanic did this. And he'll check his list.
+
+@back role=elf model=santa
+Me again! The reindeer asked for you by name. Well, by snort.
+
+@close role=elf model=santa
+Can you have it back before the reindeer wake up?
+
+@thank role=elf result=great model=santa
+It's sparkly! The reindeer are going to be so jealous!
+
+; ---- December errands (twist elf_errand): an elf brings a car that is somebody's Christmas present.
+@twist twist=elf_errand vehicle=car
+This {car} is a Christmas present for a very good family. I may have taken it for one teeny joyride first. Into a ditch.
+It's on the list as a present. I wanted to see if it was a good present. It was. Until the lamppost.
+We were driving it to the delivery yard and I tried a sleigh move. Cars can't do sleigh moves. Now I know.
+Santa wrapped this {car} himself, and I unwrapped it. With a mailbox. Please fix it before he checks the list.
+The reindeer dared me to drive the present around the block. It was a big block. With a fence at the end.
+It has to be under a tree on Christmas morning. Right now it's under a lot of mud.
+I tested the present. Thoroughly. The present did not pass the test.
+@close role=elf vehicle=car not_model=santa
+It has a bow that goes on top. Please leave room for the bow.
+If anyone asks, it was a reindeer. Reindeer get blamed for everything.
+Christmas Eve is the deadline. The real deadline. No extensions, I asked.
+@thank role=elf vehicle=car not_model=santa
+Good as new! Better than new! Nobody will ever know it went for a spin!
+It's perfect! I'm putting the bow on it right now. Right here.
+Phew! Back on the nice list. For now.
+
+; ---- Townspeople with Santa's Sleigh on loan (twist sleigh_loan).
+@twist twist=sleigh_loan age=adult,senior
+Santa lent me his spare sleigh for the town parade. I'd rather not hand it back broken.
+I'm playing Santa at the mall this year and the real one lent me his sleigh. For authenticity. Then I hit a pole.
+Believe it or not, I found this in my back yard after the storm. There was a note: "Fix it, please. -S."
+The church borrowed it for the Christmas pageant. I drew the short straw and now I bring it in.
+My neighbor says it's Santa's. My neighbor also says a lot of things. Either way, it needs work.
+@twist twist=sleigh_loan age=teen,young
+Okay, don't laugh. I won a raffle at the Christmas fair, and this was the prize. A sleigh. An actual sleigh.
+I borrowed it for a holiday photo shoot. The reindeer did not want to be in the photos.
+I'm helping out at the town light show and I'm in charge of the sleigh. That was a mistake.

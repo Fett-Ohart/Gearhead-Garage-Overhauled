@@ -91,6 +91,7 @@ const std::vector<Badge>& badges() {
         {"know_everybody", "Know Everybody", "Finish a job for every regular in town", true, 2},
         {"legends_mechanic", "Legends Mechanic", "Fix the car of a racing legend", true, 2},
         {"shafted_by_santa", "Shafted by Santa", "Have a customer drive off in the night without paying", true, 1},
+        {"every_holiday", "Every Holiday", "Finish a job on every holiday of the year", true, 2},
         // paint round 2: each opens a finish (paintunlock.h)
         {"full_spectrum", "Full Spectrum", "Use every colour on the paint chart", true, 1},
         {"graveyard_shift", "Graveyard Shift", "Respray a whole car between midnight and 4 AM", true, 1},
@@ -101,6 +102,9 @@ const std::vector<Badge>& badges() {
 }
 
 namespace {
+// Every Holiday (secret): a job finished on each of these (talk When::holiday()), counted as stats "holiday:<name>".
+const char* kHolidays[] = {"groundhog", "valentine", "stpatrick", "easter", "mothersday", "fathersday",
+                           "july4", "halloween", "thanksgiving", "christmas", "newyear"};
 const char* kStoryPaints[] = {"ranger_green", "candy_apple_red", "primer_grey", "barn_red", "harvest_gold", "pit_crew_orange"};
 int with_prefix(const Mechanic& m, const std::string& prefix) {
     int n = 0;
@@ -205,6 +209,10 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "know_everybody") return stat(m, "met_everyone") >= 1;
     if (id == "legends_mechanic") return has(m.titles, "Legends Mechanic");
     if (id == "shafted_by_santa") return stat(m, "shafted_by_santa") >= 1;
+    if (id == "every_holiday") {
+        for (const char* h : kHolidays) if (stat(m, std::string("holiday:") + h) < 1) return false;
+        return true;
+    }
     if (id == "full_spectrum") {
         for (int i = 0; i < 27; ++i) if (stat(m, "colour:" + std::to_string(i)) < 1) return false;
         return true;

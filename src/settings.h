@@ -44,6 +44,7 @@ struct Settings {
     bool style_unlocks = false;      // Enhanced: styles with a goal stay locked until a mechanic meets it (styleunlock.h)
     bool wide_screen = true;         // Enhanced: wide windows get wide screens (layout.h) instead of black bars
     std::string parts_bin = "classic";  // classic | tall: Enhanced Workshop, tall = taller viewer, bin folds to its tab
+    std::string holidays = "full";   // Holiday Events (Enhanced): full, lines (customer lines only) or off
     bool tooltips = false;           // name, one line and the key when the pointer rests on a button (Enhanced)
     std::vector<std::string> manual_marks;  // Shop Manual pages marked by the player
     std::vector<std::string> secrets;       // Enhanced secrets opened on this computer (naughty.h), for every mechanic

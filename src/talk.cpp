@@ -53,7 +53,7 @@ std::string money(float f) {
     return out;
 }
 
-const std::vector<std::string> kKeys = {"mood", "age", "sex", "role", "not_role", "kind", "vehicle", "era", "class", "model", "twist",
+const std::vector<std::string> kKeys = {"mood", "age", "sex", "role", "not_role", "kind", "vehicle", "era", "class", "model", "not_model", "twist",
                                         "season", "month", "holiday",
                                         "time", "weather", "result", "event", "then", "back", "notice", "was", "region"};
 const std::vector<std::string> kCats = {
@@ -304,6 +304,7 @@ nlohmann::json State::to_json() const {
         o["wanted"] = {{"car", wanted.car_id}, {"person", wanted.person}, {"name", wanted.car}, {"max", wanted.max_price},
                        {"fee", wanted.fee}, {"until", wanted.until}};
     o["holidays"] = std::vector<std::string>(holidays_done.begin(), holidays_done.end());
+    if (again.is_object()) o["again"] = again;
     o["legend"] = legend_done;
     o["gaps"] = {last_call, last_haggle, last_bad, last_find, last_mystery};
     return o;
@@ -346,6 +347,7 @@ State State::from_json(const nlohmann::json& o) {
             s.wanted.until = w.value("until", 0);
         }
         if (o.contains("holidays")) for (const auto& v : o["holidays"]) s.holidays_done.insert(v.get<std::string>());
+        if (o.contains("again") && o["again"].is_object()) s.again = o["again"];
         s.legend_done = o.value("legend", false);
         if (o.contains("gaps") && o["gaps"].size() == 5) {
             s.last_call = o["gaps"][0]; s.last_haggle = o["gaps"][1]; s.last_bad = o["gaps"][2];
@@ -365,8 +367,40 @@ std::string When::season() const {
     if (month <= 8) return "summer";
     return "fall";
 }
+namespace {
+int day_of_year(int y, int m, int d) {
+    static const int before[] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334};
+    const bool leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
+    return before[std::clamp(m, 1, 12) - 1] + d + (leap && m > 2 ? 1 : 0);
+}
+int weekday(int y, int m, int d) {  // 0 = Sunday (Sakamoto)
+    static const int t[] = {0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4};
+    if (m < 3) y -= 1;
+    return (y + y / 4 - y / 100 + y / 400 + t[std::clamp(m, 1, 12) - 1] + d) % 7;
+}
+int nth_sunday(int y, int m, int n) {  // day of the month
+    const int first = 1 + (7 - weekday(y, m, 1)) % 7;
+    return first + 7 * (n - 1);
+}
+}  // namespace
+
+int easter_day_of_year(int y) {  // Western Easter Sunday (anonymous Gregorian computus)
+    const int a = y % 19, b = y / 100, c = y % 100, d = b / 4, e = b % 4, f = (b + 8) / 25, g = (b - f + 1) / 3;
+    const int h = (19 * a + b - d - g + 15) % 30, i = c / 4, k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+    const int m = (a + 11 * h + 22 * l) / 451, month = (h + l - 7 * m + 114) / 31, day = (h + l - 7 * m + 114) % 31 + 1;
+    return day_of_year(y, month, day);
+}
+
 std::string When::holiday() const {
+    if (holiday_mode() == HolidayMode::off) return "";
+    const int doy = day_of_year(year, month, day);
+    const int easter = easter_day_of_year(year);
+    if (month == 2 && day <= 2) return "groundhog";
     if (month == 2 && day >= 7 && day <= 14) return "valentine";
+    if (month == 3 && day >= 14 && day <= 17) return "stpatrick";
+    if (doy >= easter - 6 && doy <= easter + 1) return "easter";
+    if (month == 5 && day >= nth_sunday(year, 5, 2) - 6 && day <= nth_sunday(year, 5, 2)) return "mothersday";
+    if (month == 6 && day >= nth_sunday(year, 6, 3) - 6 && day <= nth_sunday(year, 6, 3)) return "fathersday";
     if ((month == 6 && day >= 28) || (month == 7 && day <= 4)) return "july4";
     if (month == 10 && day >= 20) return "halloween";
     if (month == 11 && day >= 20 && day <= 28) return "thanksgiving";
@@ -374,6 +408,12 @@ std::string When::holiday() const {
     if ((month == 12 && day >= 29) || (month == 1 && day <= 2)) return "newyear";
     return "";
 }
+
+namespace {
+HolidayMode g_holiday_mode = HolidayMode::full;
+}
+void set_holiday_mode(HolidayMode m) { g_holiday_mode = m; }
+HolidayMode holiday_mode() { return g_holiday_mode; }
 std::string When::time() const {
     if (hour >= 5 && hour < 12) return "morning";
     if (hour >= 12 && hour < 17) return "afternoon";
@@ -566,6 +606,7 @@ bool fits(const Line& l, const Ctx& c) {
         if (key == "era" && !in(c.era)) return false;
         if (key == "class" && !in(c.cls)) return false;
         if (key == "model" && !in(c.model)) return false;
+        if (key == "not_model" && in(c.model)) return false;
         if (key == "twist" && !in(c.twist)) return false;
         if (key == "season" && !in(c.when.season())) return false;
         if (key == "month" && !in(std::to_string(c.when.month))) return false;
@@ -970,6 +1011,15 @@ std::string portrait(const Person& p, const std::string& mood, const AssetPack& 
     return p.sad.empty() ? p.happy : p.sad;
 }
 
+// An elf with a December errand: a car meant as somebody's Christmas present, taken for a joyride first.
+const Person* north_pole_elf(const Library& lib, const State& st, const Rng& rnd) {
+    std::vector<const Person*> elves;
+    for (const auto& p : lib.cast)
+        if (p.has_role("elf")) elves.push_back(&p);
+    (void)st;
+    return elves.empty() ? nullptr : elves[pick(elves.size(), rnd)];
+}
+
 // Who brings Santa's Sleigh in: the North Pole only (elves most often, then Mrs. Claus, then Santa himself),
 // not the same one twice in a row when there's a choice. nullptr when people.json has none of them.
 const Person* north_pole_person(const Library& lib, const State& st, const Rng& rnd) {
@@ -1003,7 +1053,13 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
     const std::string car = in.car ? short_car_name(in.car->name, in.car->id) : in.noun;
 
     // A follow-up that's due (two-part jobs, grow-ups), or a referral, comes first.
-    const Person* who = in.car && in.car->id == kSantaCarId ? north_pole_person(lib, st, rnd) : nullptr;
+    // Santa's Sleigh: mostly the North Pole, now and then someone from town who borrowed it (it never bounces a
+    // check either way). December car jobs: once in a while an elf with a present that went for a joyride.
+    const bool sleigh = in.car && in.car->id == kSantaCarId;
+    const Person* who = nullptr;
+    if (sleigh && rnd() < kSleighNorthPole) who = north_pole_person(lib, st, rnd);
+    else if (!sleigh && in.car && in.when.month == 12 && in.when.day <= 24 && vehicle == "car" && rnd() < kElfErrand)
+        who = north_pole_elf(lib, st, rnd);
     const bool north_pole = who != nullptr;  // the Sleigh: follow-ups, referrals and the 1999 talk wait for another job
     std::string follow, referrer;
     bool referral_bad = false;
@@ -1101,6 +1157,9 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
         }
         if (!can.empty()) { c.twist = can[pick(can.size(), rnd)]; t["twist"] = c.twist; }
     }
+    // December: a townsperson who has Santa's Sleigh on loan, or an elf with a present that went for a joyride.
+    if (sleigh && !north_pole && follow.empty() && referrer.empty() && !legacy_plain) { c.twist = "sleigh_loan"; t["twist"] = c.twist; }
+    if (north_pole && !sleigh) { c.twist = "elf_errand"; t["twist"] = c.twist; }
 
     std::string damage;
     for (const auto& ph : job.phases) if (ph.type == 1) { damage = ph.text; break; }
@@ -1163,7 +1222,7 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
         t["call_at"] = 90 + int(rnd() * 240.0f);
         st.last_call = st.counter;
     }
-    if (!north_pole && in.skill >= 1 && st.counter - st.last_bad >= 25 && rnd() < (c.mood == "shifty" ? 0.08f : 0.012f)) {
+    if (!north_pole && !sleigh && in.skill >= 1 && st.counter - st.last_bad >= 25 && rnd() < (c.mood == "shifty" ? 0.08f : 0.012f)) {
         t["bad"] = true;
         st.last_bad = st.counter;
     }
@@ -1559,7 +1618,9 @@ std::string find_expired_text(const Library& lib, State& st, const DressInput& i
 
 std::string visitor_due(const State& st, const When& w, int skill, const Rng& rnd) {
     const std::string h = w.holiday();
-    if (!h.empty() && h != "christmas" && !st.holidays_done.count(h + "-" + std::to_string(w.year)) && skill >= 1 && rnd() < 0.35f) return h;
+    if (!h.empty() && h != "christmas" && holiday_mode() == HolidayMode::full && !st.holidays_done.count(h + "-" + std::to_string(w.year)) &&
+        skill >= 1 && rnd() < (h == "groundhog" ? 0.6f : 0.35f))
+        return h;
     if (!st.legend_done && skill >= 3 && st.counter >= 40 && rnd() < 1.0f / 30.0f) return "legend";
     return {};
 }
@@ -1570,6 +1631,10 @@ std::vector<int> visitor_cars(const std::string& v) {
     if (v == "valentine") return {20, 4, 33};
     if (v == "thanksgiving") return {23, 8, 37};
     if (v == "newyear") return {4, 20, 33};
+    if (v == "stpatrick") return {4, 21, 33};
+    if (v == "easter") return {88, 23, 31};
+    if (v == "mothersday") return {31, 20, 33};
+    if (v == "fathersday") return {8, 37, 60};
     if (v == "legend") return {127};
     return {};
 }
@@ -1592,12 +1657,19 @@ bool dress_visitor(const Library& lib, State& st, Job& job, const std::string& v
     } else {
         c.mood = rnd() < 0.6f ? "excited" : "worried";
         c.event = visitor;
+        if (visitor == "groundhog") {  // Weather Wally, the TV weatherman, living the same day twice
+            for (const auto& p : lib.cast)
+                if (p.has_role("weatherman")) { c.person = &p; c.age = p.age; t["person"] = p.id; t["age"] = age_name(p.age); }
+            c.mood = "excited";
+        }
         line = say(lib, st, "holiday", c, rnd);
         job.fee = std::round(job.fee * 1.5f);
         static const std::map<std::string, std::vector<std::string>> colors = {
-            {"halloween", {"Black", "Orange", "Plum"}}, {"july4", {"Royal Blue", "Brick Red", "White"}},
-            {"valentine", {"Raspberry", "Dusty Rose", "Brick Red"}}, {"thanksgiving", {"Rust Brown", "Orange", "Olive"}},
-            {"newyear", {"Black", "White", "Midnight Blue"}}};
+            {"halloween", {"Black", "Safety Orange", "Plum"}}, {"july4", {"Royal Blue", "Brick Red", "White"}},
+            {"valentine", {"Raspberry", "Dusty Rose", "Brick Red"}}, {"thanksgiving", {"Oxblood", "Safety Orange", "Olive Drab"}},
+            {"newyear", {"Black", "White", "Midnight Blue"}}, {"stpatrick", {"Kelly Green", "Forest Green", "Lime"}},
+            {"easter", {"Lilac", "Mint", "Canary Yellow", "Ice Blue"}}, {"mothersday", {"Dusty Rose", "Orchid", "Lilac"}},
+            {"fathersday", {"Midnight Blue", "Forest Green", "Gunmetal Grey"}}};
         if (auto it = colors.find(visitor); it != colors.end()) {
             const std::string want = it->second[pick(it->second.size(), rnd)];
             for (int k = 0; k < 27; ++k) if (want == paint_name(k)) job.paint = k;
@@ -1616,7 +1688,16 @@ bool dress_visitor(const Library& lib, State& st, Job& job, const std::string& v
         job.images[0] = portrait(*c.person, c.mood, *in.pack);
         job.images[1] = portrait(*c.person, "happy", *in.pack);
     }
+    if (visitor == "groundhog") st.again = job_to_json(job);  // tomorrow is today: the very same job comes in next
     return true;
+}
+
+std::optional<Job> groundhog_again(State& st) {
+    if (!st.again.is_object()) return std::nullopt;
+    auto j = job_from_json(st.again);
+    st.again = nullptr;
+    if (j) talk_of(*j)["again"] = true;
+    return j;
 }
 
 std::vector<Met> met_people(const Library& lib, const State& st) {

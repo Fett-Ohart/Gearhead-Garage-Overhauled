@@ -130,6 +130,9 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "pause_unfocused" || k == "large_text" || k == "colorblind") {
             if (!to_bool(v, b)) { bad("bad " + k); continue; }
             (k == "pause_unfocused" ? s.pause_unfocused : k == "large_text" ? s.large_text : s.colorblind) = b;
+        } else if (k == "holidays") {
+            if (v != "full" && v != "lines" && v != "off") { bad("bad holidays"); continue; }
+            s.holidays = v;
         } else if (k == "tooltips") {
             if (!to_bool(v, b)) { bad("bad tooltips"); continue; }
             s.tooltips = b;
@@ -227,6 +230,7 @@ std::string Settings::to_text() const {
         o << "\n";
     }
     o << "";
+    if (holidays != "full") o << "holidays = " << holidays << "\n";
     if (!secrets.empty()) {
         o << "secrets = ";
         for (size_t i = 0; i < secrets.size(); ++i) o << (i ? "," : "") << secrets[i];
