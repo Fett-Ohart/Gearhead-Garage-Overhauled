@@ -62,7 +62,6 @@
     "The Workshop",
     "Parts and the Catalog",
     "Paint and Decals",
-    "New Cars",
     "More Vehicles",
     "Parts Glossary"
    ]
@@ -1519,7 +1518,7 @@
   {
    "id": "new_cars",
    "tab": "work",
-   "section": "New Cars",
+   "section": "More Vehicles",
    "title": "New Cars",
    "basics": [
     "79 cars from 2002 to 2010 come in for jobs, go up for auction and turn up as reward cars from Handy up: sedans, coupes and muscle cars, pickups, SUVs, minivans and vans, sports cars, and a Crown Victoria as a sedan, a police car and a taxi."
@@ -1567,10 +1566,9 @@
     "Quads, side-by-sides, go-karts, minibikes and dune buggies come in for work, each with its own parts, tires and bolts."
    ],
    "depth": [
-    "Karts are worked on up on a red rolling stand. Off-road customers often bring their machine in caked in mud, and most arrive in their maker's colors.",
-    "The Catalog sells upgrades for them: winches, plows, light bars, roofs, mud and paddle tires, roll cages, big-bore kits and more.",
-    "The decal catalog has an Off-road page, and any decal goes on any vehicle with room for it.",
-    "The Model Creator NEW list has Quad, Side-by-side, Yard kart and Minibike starters."
+    "Karts go up on a red stand. Off-road machines often come in muddy, most in their maker's colors.",
+    "The Catalog sells winches, plows, light bars, roofs, mud tires, roll cages and more for them.",
+    "The decal catalog has an Off-road page. The Model Creator has off-road starters."
    ],
    "see": [
     "new_parts",

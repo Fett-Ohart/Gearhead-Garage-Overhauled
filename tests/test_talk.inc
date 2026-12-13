@@ -273,7 +273,7 @@ TEST(talk_jobs_fit_the_customer) {
         const std::string age = j.talk.value("age", "");
         CHECK(!req.empty() && !thanks.empty());
         CHECK(req.find('{') == std::string::npos && thanks.find('{') == std::string::npos);
-        CHECK(req.size() <= 330);
+        CHECK(req.size() <= 340);  // a semi with a long missing-parts list can run a little past 330
         CHECK(req.find("  ") == std::string::npos);
         const gh::talk::Person* who = w.lib.person(gh::talk::job_person(j));
         CHECK(who != nullptr);

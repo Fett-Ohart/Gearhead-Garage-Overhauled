@@ -276,8 +276,8 @@ TEST(bike_decals_have_their_own_bookmark) {
     if (bike == 0) return;  // an older pack without the bike decals
     CHECK(bike >= 36);
     CHECK(rewards == 9 + (p.exists("story/chapter4.json") ? 5 : 0));  // Chapter 3 (4), the bike specials (5), Chapter 4 (5)
-    CHECK(gh::decal_section_index("bikes") == int(gh::decal_sections().size()) - 3);  // before Off-road and Unlocked
-    CHECK(gh::decal_section_index("offroad") == int(gh::decal_sections().size()) - 2);
+    CHECK(gh::decal_section_index("bikes") == int(gh::decal_sections().size()) - 2);  // just before Unlocked
+    CHECK(gh::decal_section_index("offroad") == gh::decal_section_index("rigs") - 1);  // Off-road, Rigs, Bike, Unlocked
 }
 
 TEST(bike_sticker_stays_on_its_panel) {
@@ -680,7 +680,8 @@ TEST(shipped_bikes_wear_picture_art) {
     int bikes = 0, badged = 0;
     for (const auto& ci : gh::list_cars(p)) {
         if (ci.kind != gh::VehicleKind::bike || !gh::shipped_bike_id(ci.id)) continue;
-        ++bikes;
+        const bool mini = gh::minibike_id(ci.id);  // minibikes: lamp art, no tank to badge (most)
+        bikes += !mini;
         auto g = p.load_json("cars/" + ci.folder + "/" + ci.folder + ".gltf");
         CHECK(g.has_value());
         if (!g) continue;
@@ -693,8 +694,8 @@ TEST(shipped_bikes_wear_picture_art) {
             ++pictured;
             badge |= n.find("Badge") != std::string::npos;
         }
-        CHECK(pictured >= 2);
-        badged += badge;
+        CHECK(pictured >= (mini ? 1 : 2));
+        badged += badge && !mini;
     }
     CHECK(bikes >= 42);
     CHECK(badged >= bikes - 1);

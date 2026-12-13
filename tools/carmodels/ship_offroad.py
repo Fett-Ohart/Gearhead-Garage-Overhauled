@@ -17,6 +17,31 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bikestyle  # noqa: E402
 import offroad_batch1  # noqa: E402
 import offroad_colors  # noqa: E402
+import bikeart  # noqa: E402
+
+# makers' wordmarks for the off-road line-up (field, letters, edge, font, text), next to the bike makes
+bikeart.MAKES.update({
+    "Polaris": ((24, 24, 26), (236, 236, 232), (28, 64, 160), bikeart.FONT_BOLD, "POLARIS"),
+    "John Deere": ((40, 110, 50), (250, 214, 30), (250, 214, 30), bikeart.FONT_BOLD, "JOHN DEERE"),
+    "Manco": ((236, 236, 232), (196, 22, 30), (196, 22, 30), bikeart.FONT_BOLD, "MANCO"),
+    "Carter": ((20, 20, 22), (250, 214, 30), (250, 214, 30), bikeart.FONT_BOLD, "CARTER"),
+    "Yerf-Dog": ((24, 24, 26), (236, 122, 30), (236, 122, 30), bikeart.FONT_BOLD, "YERF-DOG"),
+    "Rupp": ((236, 236, 232), (196, 22, 30), bikeart.CHROME_HI, bikeart.FONT_SERIF, "Rupp"),
+    "Taco": ((196, 22, 30), (240, 240, 240), bikeart.CHROME_HI, bikeart.FONT_BOLD, "TACO"),
+    "Volkswagen": ((28, 60, 140), (240, 240, 240), bikeart.CHROME_HI, bikeart.FONT_BOLD, "VW"),
+    "Baja": ((20, 20, 22), (236, 236, 232), (196, 22, 30), bikeart.FONT_BOLD, "BAJA"),
+    "Coleman": ((196, 22, 30), (240, 240, 240), (240, 240, 240), bikeart.FONT_BOLD, "COLEMAN"),
+    "Meyers": ((236, 236, 232), (30, 30, 34), (236, 122, 30), bikeart.FONT_SERIF, "Meyers Manx"),
+    "Empi": ((20, 20, 22), (220, 186, 70), (220, 186, 70), bikeart.FONT_BOLD, "EMPI"),
+    "Sand Rail": ((20, 20, 22), bikeart.CHROME_HI, (196, 22, 30), bikeart.FONT_BOLD, "SAND RAIL"),
+    "Sprint": ((236, 236, 232), (28, 64, 160), (196, 22, 30), bikeart.FONT_BOLD, "SPRINT"),
+    "Fun Kart": ((24, 24, 26), (250, 214, 30), (250, 214, 30), bikeart.FONT_BOLD, "FUN KART"),
+})
+
+
+def offroad_art(m):
+    bikeart.dress_bike(m)
+    assert len(m.pieces) <= 400, (m.name, len(m.pieces))
 
 # (folder, save id, min skill (1 = Handy), builder). Ids never change once shipped: saves refer to them.
 SHIPPED = list(offroad_batch1.VEHICLES)
@@ -53,6 +78,7 @@ def main(out, gh_remodel, only=()):
             assert m.kind == kind, (folder, m.kind, kind)
             if os.environ.get("GH_BIKE_STYLE", "1") != "0":
                 bikestyle.style(m)
+            offroad_art(m)  # painted picture art: maker badges, lamp lenses, number plates (as the bikes)
             real_name = m.name
             m.name = folder
             path = os.path.join(tmp, folder + ".json")

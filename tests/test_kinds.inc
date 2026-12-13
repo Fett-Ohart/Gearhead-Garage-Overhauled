@@ -298,7 +298,7 @@ TEST(kinds_offroad_lineup_shipped) {
     for (const auto& ci : gh::list_cars(p)) {
         const bool off = gh::offroad_vehicle(ci);
         if (!off) {
-            if (ci.kind == gh::VehicleKind::car && !ci.enhanced) { ++official; CHECK(!gh::enhanced_only(ci)); }
+            if (gh::original_vehicle(ci)) { ++official; CHECK(!gh::enhanced_only(ci)); }  // the 13 shipped originals (Santa is 1225)
             continue;
         }
         CHECK(gh::enhanced_only(ci));  // every off-road machine is Enhanced only (buggies by their flag)
@@ -320,7 +320,7 @@ TEST(kinds_offroad_lineup_shipped) {
         auto j = p.load_json("cars/" + ci.folder + "/car.json");
         CHECK(j && !j->value("engine", std::string()).empty());
     }
-    CHECK(atv == 13 && kart == 5 && mini == 5 && buggy == 4 && official == 14);
+    CHECK(atv == 13 && kart == 5 && mini == 5 && buggy == 4 && official == 13);
     // Chapter 4 and its special customers load with them
     std::vector<gh::Job> jobs;
     std::string err;
