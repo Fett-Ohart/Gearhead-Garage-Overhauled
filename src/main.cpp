@@ -101,6 +101,31 @@ void gh_bin_view(const gh::PartDef& d, gh::Vec3 lo, gh::Vec3 hi, float& turn, fl
     if (wide > 0 && h < wide * 0.18f) tilt = -1.15f;
 }
 bool fill_at(SDL_Renderer* r, const gh::Draw2D& d, SDL_FRect x) { x = d.place(x); return SDL_RenderFillRect(r, &x); }
+// Enhanced performance stars (upgrades.h perf_stars): `stars` 0.5-5 in half steps, drawn as filled five-point stars
+// `size` canvas pixels tall, gold where earned and dark grey for the rest. Returns the width drawn.
+float draw_stars(SDL_Renderer* r, const gh::Draw2D& d, float x, float y, float size, float stars) {
+    const SDL_FRect p = d.place(SDL_FRect{x, y, size * 5.0f + 4.0f * 2.0f, size});
+    const float k = p.h / size, step = (size + 2.0f) * k, R = p.h * 0.5f;
+    for (int s = 0; s < 5; ++s) {
+        const float cx = p.x + R + float(s) * step, cy = p.y + R * 1.05f;
+        SDL_FPoint v[11];
+        for (int i = 0; i <= 10; ++i) {
+            const float a = (-90.0f + 36.0f * float(i)) * 3.14159265f / 180.0f, rr = (i % 2) ? R * 0.45f : R;
+            v[i] = SDL_FPoint{cx + rr * std::cos(a), cy + rr * std::sin(a)};
+        }
+        auto fan = [&](int from, int to, SDL_FColor c) {
+            std::vector<SDL_Vertex> t;
+            for (int i = from; i < to; ++i)
+                for (SDL_FPoint q : {SDL_FPoint{cx, cy}, v[i], v[i + 1]}) t.push_back(SDL_Vertex{q, c, SDL_FPoint{0, 0}});
+            SDL_RenderGeometry(r, nullptr, t.data(), int(t.size()), nullptr, 0);
+        };
+        const SDL_FColor off{0.24f, 0.24f, 0.24f, 1}, on{0.95f, 0.72f, 0.02f, 1};
+        const float left = stars - float(s);
+        fan(0, 10, left >= 1.0f ? on : off);
+        if (left > 0.25f && left < 1.0f) fan(5, 10, on);  // half a star: the left half
+    }
+    return (size + 2.0f) * 5.0f - 2.0f;
+}
 bool rect_at(SDL_Renderer* r, const gh::Draw2D& d, SDL_FRect x) { x = d.place(x); return SDL_RenderRect(r, &x); }
 bool tex_at(SDL_Renderer* r, const gh::Draw2D& d, SDL_Texture* t, const SDL_FRect* src, SDL_FRect x) {
     x = d.place(x);
@@ -400,6 +425,7 @@ int main(int argc, char** argv) {
     gh::set_enhanced_3d(settings.updated());
     gh::PaintTex::set_size(settings.updated() ? 1024 : gh::PaintTex::kSize);  // Enhanced: sharper paint (F1)
     gh::load_kind_profiles(pack);  // vehicle types (pack kinds/; car and bike are built in)
+    gh::load_vehicle_perf(pack);   // Enhanced performance starting figures (pack perf/vehicles.json)
     gh::set_parts_kit(settings.updated());  // Enhanced parts kit (pack parts/cars/<car>/), Original hides it
     // the naughty Sleigh parts stay out of the catalog until Santa's secret is open on this computer (naughty.h)
     auto refresh_secret_parts = [&] {
@@ -6514,18 +6540,21 @@ int main(int argc, char** argv) {
             small_font().draw(draw, words[c], x + 10, y);
             x += 10 + float(small_font().width(words[c])) + 10;
         }
-        // Enhanced: the car's performance scores (upgrades.h) on the line above, the factory figures after them
+        // Enhanced: the car's performance (upgrades.h) on the line above: horsepower against the factory figure, then
+        // handling, looks and (where it matters) comfort as stars
         if (settings.updated() && car_state) {
             const gh::Perf now = gh::perf_scores(*car_state, {car_worn, car_finish}), stock = gh::stock_perf(car_def);
-            const std::string line = gh::perf_line(now);
             const float ly = y - float(small_font().height()) - 2;
-            small_font().draw(draw, line, float(v3.x) + 4, ly);
-            char b[64];
-            std::string st = "(stock ";
-            for (int v : {stock.hp, stock.comfort, stock.handling, stock.looks})
-                if (v >= 0) st += (st.size() > 7 ? " / " : "") + std::to_string(v);
-            std::snprintf(b, sizeof b, "%s)", st.c_str());
-            small_font().draw(draw, b, float(v3.x) + 4 + float(small_font().width(line)) + 10, ly);
+            float lx = float(v3.x) + 4;
+            auto text = [&](const std::string& t) { small_font().draw(draw, t, lx, ly); lx += float(small_font().width(t)); };
+            if (now.hp >= 0) text("HP " + std::to_string(now.hp) + " (stock " + std::to_string(stock.hp) + ")   ");
+            auto stars = [&](const char* label, int score) {
+                text(label);
+                lx += draw_stars(ren, draw, lx + 2, ly + 1, float(small_font().height()) - 2, gh::perf_stars(score)) + 10;
+            };
+            stars("Handling", now.handling);
+            stars("Looks", now.looks);
+            if (now.comfort >= 0) stars("Comfort", now.comfort);
         }
     };
     auto draw_bin = [&]() {

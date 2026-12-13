@@ -53,11 +53,16 @@ TEST(upgrades_resale_markup) {
 TEST(perf_line_comfort_and_no_engine) {
     gh::Perf p;
     p.hp = 225; p.handling = 50; p.looks = 60;
-    CHECK(gh::perf_line(p) == "HP 225  Handling 50  Looks 60");
+    CHECK(gh::perf_line(p) == "HP 225  Handling 2.5  Looks 3");
     p.comfort = 80;
-    CHECK(gh::perf_line(p) == "HP 225  Comfort 80  Handling 50  Looks 60");
+    CHECK(gh::perf_line(p) == "HP 225  Handling 2.5  Looks 3  Comfort 4");
     p.hp = -1;
-    CHECK(gh::perf_line(p) == "Comfort 80  Handling 50  Looks 60");
+    CHECK(gh::perf_line(p) == "Handling 2.5  Looks 3  Comfort 4");
+    // stars: half steps of 10 points, at least half a star, at most 5
+    CHECK(gh::perf_stars(0) == 0.5f && gh::perf_stars(14) == 0.5f && gh::perf_stars(15) == 1.0f && gh::perf_stars(44) == 2.0f);
+    CHECK(gh::perf_stars(45) == 2.5f && gh::perf_stars(94) == 4.5f && gh::perf_stars(95) == 5.0f && gh::perf_stars(100) == 5.0f);
+    CHECK(gh::next_star_score(50) == 55 && gh::perf_stars(gh::next_star_score(50)) == gh::perf_stars(50) + 0.5f);
+    CHECK(gh::next_star_score(97) == 100);
     gh::Perf s = p;
     s.comfort = 60;
     CHECK(gh::perf_price_factor(p, s) > 1.0f);
@@ -75,7 +80,7 @@ TEST(upgrades_perf_scores_and_routes) {
         if (!gh::load_cardef(plain, ci.folder, d, err)) continue;
         const gh::Perf s = gh::stock_perf(d);
         CHECK(s.hp == gh::stock_horsepower(d) && s.hp > 0);
-        CHECK(s.handling == 50 && s.looks == 60);
+        CHECK(s.handling == gh::vehicle_perf(d).handling && s.looks == gh::vehicle_perf(d).looks);
         gh::Auto a(d);
         a.fill_stock(3);
         CHECK(gh::car_resale_value(a, false) == gh::car_value(a));
@@ -90,7 +95,14 @@ TEST(upgrades_perf_scores_and_routes) {
     gh::CarDef own;
     own.folder = "my_car";
     own.parts.push_back(test_part(0, "Block", gh::Region::engine, false, 50, 700));
-    CHECK(gh::stock_horsepower(own) == 100);
+    {   // its class's figure (no class: family, 165), nudged by its engine parts' price within 75%..125%
+        const int hp = gh::stock_horsepower(own);
+        CHECK(hp >= 120 && hp <= 210 && hp % 5 == 0);
+        own.cls = "muscle";
+        CHECK(gh::stock_horsepower(own) >= 225 && gh::stock_horsepower(own) <= 375);
+        own.cls = "scooter";
+        CHECK(gh::stock_horsepower(own) <= 13);
+    }
     if (dir.empty()) return;
     gh::AssetPack p;
     CHECK(p.open(dir));
@@ -100,7 +112,7 @@ TEST(upgrades_perf_scores_and_routes) {
         gh::CarDef d;
         CHECK(gh::load_cardef(p, folder, d, err));
         const gh::Perf s = gh::stock_perf(d);
-        CHECK(s.handling == 50 && s.looks == 60);
+        CHECK(s.handling == gh::vehicle_perf(d).handling && s.looks == gh::vehicle_perf(d).looks);
         // bolt-ons need no route; swaps take the stock part off; tyres need a rim first. The headers take the stock
         // exhausts' place where the kit has them (a swap bit); on the cars whose kit leaves the stock exhausts out
         // for job length (Bronco, Cab, Econoline, Escort, Fairmont) they bolt straight on.
@@ -446,4 +458,60 @@ TEST(story_kit_jobs) {
     auto perf = nlohmann::json::parse(R"({"jobs": [{"id": 101, "car": "bronco", "fee": 9, "request": "x", "extras": [{"horsepower": 160}, {"handling": 52}]}]})");
     CHECK(gh::parse_story(perf, pack, cars, o, err) && o.size() == 1 && o[0].extras.size() == 2 && o[0].extras[1].kind == gh::Job::Extra::perf &&
           o[0].extras[1].a == 1 && o[0].extras[1].b == 52 && o[0].allow_custom);
+}
+
+// Enhanced performance figures (data/perf/vehicles.json): every shipped vehicle has its own line, the figures make
+// sense for its class, and no two vehicles of one class read the same horsepower unless one is a version of the other
+// (Fett: "not all sports cars have the exact same number").
+TEST(perf_figures_every_vehicle_its_own) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) return;
+    gh::load_kind_profiles(p);
+    gh::load_vehicle_perf(p);
+    if (!gh::vehicle_perf_loaded()) { gh::reset_kind_profiles(); return; }  // a pack from before the figures
+    std::string err;
+    std::map<std::string, std::vector<std::pair<int, std::string>>> by_class;
+    int n = 0;
+    for (const auto& ci : gh::list_cars(p)) {
+        gh::CarDef d;
+        if (!gh::load_cardef(p, ci.folder, d, err, false)) continue;
+        ++n;
+        const std::string cls = gh::perf_class(d);
+        const int hp = gh::stock_horsepower(d);
+        const gh::Perf s = gh::stock_perf(d);
+        CHECK(!cls.empty());
+        if (!gh::kind_profile(d).engine) { CHECK(hp < 0 && s.hp < 0); continue; }
+        if (!(hp > 0)) std::printf("  %s: no horsepower\n", ci.folder.c_str());
+        CHECK(hp > 0);
+        if (cls.rfind("bike", 0) == 0) CHECK(hp >= 15 && hp <= 200);
+        if (cls == "scooter") CHECK(hp <= 30);
+        if (cls == "economy") CHECK(hp >= 70 && hp <= 170);
+        if (cls == "sports" || cls == "muscle") CHECK(hp >= 160);
+        if (cls == "semi") CHECK(hp >= 200 && hp <= 600);
+        CHECK(s.handling > 0 && s.handling <= 100 && s.looks > 0 && s.looks <= 100);
+        by_class[cls].push_back({hp, ci.folder});
+    }
+    CHECK(n > 100);
+    auto stem = [](std::string f) {  // crown_victoria_police -> crown_victoria
+        const size_t u = f.rfind('_');
+        return u == std::string::npos ? f : f.substr(0, u);
+    };
+    for (auto& [cls, v] : by_class) {
+        std::sort(v.begin(), v.end());
+        for (size_t i = 1; i < v.size(); ++i)
+            if (v[i].first == v[i - 1].first && cls != "special" && stem(v[i].second) != stem(v[i - 1].second)) {
+                std::printf("  %s: %s and %s both %d hp\n", cls.c_str(), v[i - 1].second.c_str(), v[i].second.c_str(), v[i].first);
+                CHECK(false);
+            }
+    }
+    // sensible order inside a class: the Ford GT outruns the Miata, the Hayabusa the Ninja 250, the Prius trails the Civic
+    auto hp_of = [&](const char* f) {
+        gh::CarDef d;
+        return gh::load_cardef(p, f, d, err, false) ? gh::stock_horsepower(d) : -1;
+    };
+    if (hp_of("ford_gt_2005") > 0) CHECK(hp_of("ford_gt_2005") > hp_of("mazda_mx5_2006"));
+    if (hp_of("suzuki_hayabusa") > 0) CHECK(hp_of("suzuki_hayabusa") > hp_of("kawasaki_ninja_250r"));
+    if (hp_of("toyota_prius_2004") > 0) CHECK(hp_of("toyota_prius_2004") < hp_of("honda_civic"));
+    gh::reset_vehicle_perf();
+    gh::reset_kind_profiles();
 }

@@ -1353,10 +1353,10 @@
    "section": "Parts and the Catalog",
    "title": "Performance Scores",
    "basics": [
-    "Every car has a horsepower, handling and looks score from its parts and their condition. Show Condition shows them."
+    "Every vehicle has a horsepower figure and handling, looks and comfort stars. Show Condition shows them over the color key."
    ],
    "depth": [
-    "Looks also count the paint. Beating the factory figures raises what Auction buyers pay, by up to 15 percent. Some customers ask for a figure to reach."
+    "Engine upgrades add horsepower. Brakes, suspension, wheels, tires and wings add handling, seats, tint and stereos comfort. Worn parts and tired paint pull them down, so repairs count too. Beating the factory figures pays up to 15 percent more at the Auction."
    ],
    "see": [
     "show_condition",

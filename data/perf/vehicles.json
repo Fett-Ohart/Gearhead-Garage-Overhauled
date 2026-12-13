@@ -1,0 +1,1473 @@
+{
+ "about": "Enhanced performance figures (tools/perf/make_vehicle_perf.py). hp 0 = the built-in factory figure.",
+ "classes": {
+  "economy": {
+   "hp": 120,
+   "handling": 50,
+   "looks": 44,
+   "comfort": 48
+  },
+  "family": {
+   "hp": 165,
+   "handling": 48,
+   "looks": 44,
+   "comfort": 58
+  },
+  "luxury": {
+   "hp": 230,
+   "handling": 46,
+   "looks": 60,
+   "comfort": 68
+  },
+  "sports": {
+   "hp": 260,
+   "handling": 80,
+   "looks": 72,
+   "comfort": 40
+  },
+  "muscle": {
+   "hp": 300,
+   "handling": 58,
+   "looks": 66,
+   "comfort": 44
+  },
+  "suv": {
+   "hp": 220,
+   "handling": 38,
+   "looks": 46,
+   "comfort": 56
+  },
+  "truck": {
+   "hp": 240,
+   "handling": 34,
+   "looks": 46,
+   "comfort": 46
+  },
+  "van": {
+   "hp": 200,
+   "handling": 30,
+   "looks": 36,
+   "comfort": 56
+  },
+  "race": {
+   "hp": 600,
+   "handling": 94,
+   "looks": 70,
+   "comfort": -1
+  },
+  "special": {
+   "hp": 150,
+   "handling": 60,
+   "looks": 60,
+   "comfort": -1
+  },
+  "scooter": {
+   "hp": 10,
+   "handling": 54,
+   "looks": 58,
+   "comfort": -1
+  },
+  "bike_small": {
+   "hp": 30,
+   "handling": 64,
+   "looks": 50,
+   "comfort": -1
+  },
+  "bike_mid": {
+   "hp": 60,
+   "handling": 60,
+   "looks": 60,
+   "comfort": -1
+  },
+  "bike_sport": {
+   "hp": 130,
+   "handling": 84,
+   "looks": 66,
+   "comfort": -1
+  },
+  "bike_big": {
+   "hp": 80,
+   "handling": 46,
+   "looks": 68,
+   "comfort": -1
+  },
+  "semi": {
+   "hp": 380,
+   "handling": 18,
+   "looks": 56,
+   "comfort": 40
+  },
+  "rv": {
+   "hp": 180,
+   "handling": 30,
+   "looks": 58,
+   "comfort": 64
+  },
+  "camper": {
+   "hp": -1,
+   "handling": 50,
+   "looks": 58,
+   "comfort": 54
+  }
+ },
+ "vehicles": {
+  "F350": {
+   "class": "truck",
+   "hp": 0,
+   "handling": 28,
+   "looks": 46,
+   "comfort": 35
+  },
+  "Indycar": {
+   "class": "race",
+   "hp": 0,
+   "handling": 96,
+   "looks": 70,
+   "comfort": -1
+  },
+  "Mustang": {
+   "class": "muscle",
+   "hp": 0,
+   "handling": 58,
+   "looks": 72,
+   "comfort": 40
+  },
+  "aframe_camper": {
+   "class": "camper",
+   "hp": -1,
+   "handling": 50,
+   "looks": 50,
+   "comfort": 48
+  },
+  "airstream_bambi": {
+   "class": "camper",
+   "hp": -1,
+   "handling": 50,
+   "looks": 80,
+   "comfort": 56
+  },
+  "airstream_motorhome": {
+   "class": "rv",
+   "hp": 205,
+   "handling": 24,
+   "looks": 62,
+   "comfort": 68
+  },
+  "airstream_safari": {
+   "class": "camper",
+   "hp": -1,
+   "handling": 50,
+   "looks": 78,
+   "comfort": 72
+  },
+  "apache_eagle": {
+   "class": "camper",
+   "hp": -1,
+   "handling": 50,
+   "looks": 56,
+   "comfort": 46
+  },
+  "autocar_a64": {
+   "class": "semi",
+   "hp": 220,
+   "handling": 14,
+   "looks": 62,
+   "comfort": 20
+  },
+  "bmw_r1200gs": {
+   "class": "bike_big",
+   "hp": 100,
+   "handling": 64,
+   "looks": 56,
+   "comfort": -1
+  },
+  "bmw_r1200rt": {
+   "class": "bike_big",
+   "hp": 110,
+   "handling": 58,
+   "looks": 58,
+   "comfort": -1
+  },
+  "bronco": {
+   "class": "suv",
+   "hp": 0,
+   "handling": 38,
+   "looks": 56,
+   "comfort": 30
+  },
+  "cab": {
+   "class": "family",
+   "hp": 0,
+   "handling": 40,
+   "looks": 52,
+   "comfort": 55
+  },
+  "cammod": {
+   "class": "muscle",
+   "hp": 0,
+   "handling": 60,
+   "looks": 64,
+   "comfort": 35
+  },
+  "chevrolet_avalanche_2002": {
+   "class": "truck",
+   "hp": 285,
+   "handling": 32,
+   "looks": 48,
+   "comfort": 56
+  },
+  "chevrolet_camaro_2010": {
+   "class": "muscle",
+   "hp": 426,
+   "handling": 66,
+   "looks": 74,
+   "comfort": 46
+  },
+  "chevrolet_cobalt": {
+   "class": "economy",
+   "hp": 145,
+   "handling": 52,
+   "looks": 44,
+   "comfort": 46
+  },
+  "chevrolet_colorado_2004": {
+   "class": "truck",
+   "hp": 175,
+   "handling": 40,
+   "looks": 40,
+   "comfort": 44
+  },
+  "chevrolet_corvette_2005": {
+   "class": "sports",
+   "hp": 400,
+   "handling": 84,
+   "looks": 78,
+   "comfort": 46
+  },
+  "chevrolet_equinox_2005": {
+   "class": "suv",
+   "hp": 185,
+   "handling": 42,
+   "looks": 40,
+   "comfort": 56
+  },
+  "chevrolet_express_2003": {
+   "class": "van",
+   "hp": 285,
+   "handling": 24,
+   "looks": 34,
+   "comfort": 46
+  },
+  "chevrolet_hhr": {
+   "class": "economy",
+   "hp": 143,
+   "handling": 46,
+   "looks": 48,
+   "comfort": 50
+  },
+  "chevrolet_impala": {
+   "class": "family",
+   "hp": 211,
+   "handling": 48,
+   "looks": 44,
+   "comfort": 62
+  },
+  "chevrolet_malibu_2004": {
+   "class": "family",
+   "hp": 170,
+   "handling": 48,
+   "looks": 42,
+   "comfort": 56
+  },
+  "chevrolet_silverado": {
+   "class": "truck",
+   "hp": 315,
+   "handling": 34,
+   "looks": 50,
+   "comfort": 54
+  },
+  "chevrolet_ssr": {
+   "class": "muscle",
+   "hp": 296,
+   "handling": 46,
+   "looks": 72,
+   "comfort": 40
+  },
+  "chevrolet_tahoe_2007": {
+   "class": "suv",
+   "hp": 320,
+   "handling": 32,
+   "looks": 52,
+   "comfort": 62
+  },
+  "chevrolet_traverse_2009": {
+   "class": "suv",
+   "hp": 281,
+   "handling": 40,
+   "looks": 46,
+   "comfort": 66
+  },
+  "chevrolet_uplander_2005": {
+   "class": "van",
+   "hp": 200,
+   "handling": 34,
+   "looks": 34,
+   "comfort": 64
+  },
+  "chevy_trailblazer_2002": {
+   "class": "suv",
+   "hp": 270,
+   "handling": 34,
+   "looks": 42,
+   "comfort": 56
+  },
+  "chrysler_300": {
+   "class": "luxury",
+   "hp": 250,
+   "handling": 50,
+   "looks": 62,
+   "comfort": 70
+  },
+  "chrysler_pt_cruiser": {
+   "class": "economy",
+   "hp": 150,
+   "handling": 44,
+   "looks": 54,
+   "comfort": 52
+  },
+  "coleman_popup": {
+   "class": "camper",
+   "hp": -1,
+   "handling": 50,
+   "looks": 44,
+   "comfort": 42
+  },
+  "crown_victoria_police": {
+   "class": "luxury",
+   "hp": 244,
+   "handling": 50,
+   "looks": 48,
+   "comfort": 50
+  },
+  "crown_victoria_sedan": {
+   "class": "luxury",
+   "hp": 224,
+   "handling": 42,
+   "looks": 46,
+   "comfort": 66
+  },
+  "crown_victoria_taxi": {
+   "class": "luxury",
+   "hp": 218,
+   "handling": 40,
+   "looks": 44,
+   "comfort": 54
+  },
+  "custom_chopper": {
+   "class": "bike_big",
+   "hp": 74,
+   "handling": 30,
+   "looks": 82,
+   "comfort": -1
+  },
+  "dbuggy": {
+   "class": "special",
+   "hp": 0,
+   "handling": 70,
+   "looks": 62,
+   "comfort": -1
+  },
+  "diamond_reo_raider": {
+   "class": "semi",
+   "hp": 300,
+   "handling": 16,
+   "looks": 58,
+   "comfort": 30
+  },
+  "dodge_caliber_2007": {
+   "class": "economy",
+   "hp": 148,
+   "handling": 46,
+   "looks": 40,
+   "comfort": 48
+  },
+  "dodge_challenger_2008": {
+   "class": "muscle",
+   "hp": 425,
+   "handling": 60,
+   "looks": 76,
+   "comfort": 50
+  },
+  "dodge_charger_2006": {
+   "class": "muscle",
+   "hp": 340,
+   "handling": 56,
+   "looks": 68,
+   "comfort": 56
+  },
+  "dodge_dakota_2005": {
+   "class": "truck",
+   "hp": 210,
+   "handling": 38,
+   "looks": 42,
+   "comfort": 46
+  },
+  "dodge_durango_2004": {
+   "class": "suv",
+   "hp": 335,
+   "handling": 34,
+   "looks": 48,
+   "comfort": 58
+  },
+  "dodge_grand_caravan_2008": {
+   "class": "van",
+   "hp": 197,
+   "handling": 38,
+   "looks": 38,
+   "comfort": 66
+  },
+  "dodge_ram_2003": {
+   "class": "truck",
+   "hp": 345,
+   "handling": 32,
+   "looks": 54,
+   "comfort": 52
+  },
+  "dodge_sprinter_2006": {
+   "class": "van",
+   "hp": 154,
+   "handling": 28,
+   "looks": 36,
+   "comfort": 50
+  },
+  "dodge_travco": {
+   "class": "rv",
+   "hp": 202,
+   "handling": 22,
+   "looks": 66,
+   "comfort": 64
+  },
+  "ducati_monster_696": {
+   "class": "bike_mid",
+   "hp": 80,
+   "handling": 78,
+   "looks": 72,
+   "comfort": -1
+  },
+  "ecoline": {
+   "class": "van",
+   "hp": 0,
+   "handling": 26,
+   "looks": 38,
+   "comfort": 45
+  },
+  "escort": {
+   "class": "economy",
+   "hp": 0,
+   "handling": 50,
+   "looks": 36,
+   "comfort": 40
+  },
+  "f150": {
+   "class": "truck",
+   "hp": 0,
+   "handling": 34,
+   "looks": 50,
+   "comfort": 35
+  },
+  "fairmont": {
+   "class": "family",
+   "hp": 0,
+   "handling": 44,
+   "looks": 38,
+   "comfort": 50
+  },
+  "fifth_wheel": {
+   "class": "camper",
+   "hp": -1,
+   "handling": 50,
+   "looks": 46,
+   "comfort": 66
+  },
+  "fleetwood_prowler": {
+   "class": "camper",
+   "hp": -1,
+   "handling": 50,
+   "looks": 42,
+   "comfort": 60
+  },
+  "ford_e150_van": {
+   "class": "van",
+   "hp": 225,
+   "handling": 26,
+   "looks": 34,
+   "comfort": 46
+  },
+  "ford_e350_class_c": {
+   "class": "rv",
+   "hp": 255,
+   "handling": 26,
+   "looks": 46,
+   "comfort": 72
+  },
+  "ford_econoline_camper": {
+   "class": "rv",
+   "hp": 101,
+   "handling": 30,
+   "looks": 64,
+   "comfort": 50
+  },
+  "ford_edge_2007": {
+   "class": "suv",
+   "hp": 265,
+   "handling": 46,
+   "looks": 48,
+   "comfort": 62
+  },
+  "ford_escape_2005": {
+   "class": "suv",
+   "hp": 153,
+   "handling": 44,
+   "looks": 40,
+   "comfort": 52
+  },
+  "ford_expedition_2003": {
+   "class": "suv",
+   "hp": 260,
+   "handling": 30,
+   "looks": 46,
+   "comfort": 64
+  },
+  "ford_explorer_2002": {
+   "class": "suv",
+   "hp": 210,
+   "handling": 34,
+   "looks": 44,
+   "comfort": 56
+  },
+  "ford_f150_2004": {
+   "class": "truck",
+   "hp": 300,
+   "handling": 34,
+   "looks": 50,
+   "comfort": 54
+  },
+  "ford_f250_super_duty": {
+   "class": "truck",
+   "hp": 325,
+   "handling": 26,
+   "looks": 52,
+   "comfort": 50
+  },
+  "ford_f800": {
+   "class": "semi",
+   "hp": 210,
+   "handling": 22,
+   "looks": 42,
+   "comfort": 28
+  },
+  "ford_focus_2002": {
+   "class": "economy",
+   "hp": 130,
+   "handling": 56,
+   "looks": 44,
+   "comfort": 46
+  },
+  "ford_freestar_2004": {
+   "class": "van",
+   "hp": 201,
+   "handling": 36,
+   "looks": 36,
+   "comfort": 64
+  },
+  "ford_fusion_2006": {
+   "class": "family",
+   "hp": 164,
+   "handling": 52,
+   "looks": 46,
+   "comfort": 58
+  },
+  "ford_gt_2005": {
+   "class": "sports",
+   "hp": 550,
+   "handling": 90,
+   "looks": 88,
+   "comfort": 34
+  },
+  "ford_ltl_9000": {
+   "class": "semi",
+   "hp": 380,
+   "handling": 18,
+   "looks": 54,
+   "comfort": 40
+  },
+  "ford_mustang_2003": {
+   "class": "muscle",
+   "hp": 260,
+   "handling": 58,
+   "looks": 62,
+   "comfort": 42
+  },
+  "ford_mustang_2005": {
+   "class": "muscle",
+   "hp": 300,
+   "handling": 62,
+   "looks": 70,
+   "comfort": 44
+  },
+  "ford_ranger_2004": {
+   "class": "truck",
+   "hp": 143,
+   "handling": 42,
+   "looks": 40,
+   "comfort": 40
+  },
+  "ford_taurus_2002": {
+   "class": "family",
+   "hp": 155,
+   "handling": 46,
+   "looks": 38,
+   "comfort": 60
+  },
+  "ford_thunderbird_2002": {
+   "class": "luxury",
+   "hp": 252,
+   "handling": 50,
+   "looks": 70,
+   "comfort": 66
+  },
+  "forest_river_rpod": {
+   "class": "camper",
+   "hp": -1,
+   "handling": 50,
+   "looks": 58,
+   "comfort": 54
+  },
+  "freightliner_century": {
+   "class": "semi",
+   "hp": 450,
+   "handling": 22,
+   "looks": 46,
+   "comfort": 54
+  },
+  "freightliner_classic_xl": {
+   "class": "semi",
+   "hp": 500,
+   "handling": 18,
+   "looks": 66,
+   "comfort": 52
+  },
+  "freightliner_coe": {
+   "class": "semi",
+   "hp": 340,
+   "handling": 18,
+   "looks": 48,
+   "comfort": 34
+  },
+  "gas_class_a": {
+   "class": "rv",
+   "hp": 305,
+   "handling": 20,
+   "looks": 48,
+   "comfort": 80
+  },
+  "gmc_astro_95": {
+   "class": "semi",
+   "hp": 318,
+   "handling": 18,
+   "looks": 52,
+   "comfort": 34
+  },
+  "gmc_general": {
+   "class": "semi",
+   "hp": 360,
+   "handling": 16,
+   "looks": 54,
+   "comfort": 36
+  },
+  "gmc_motorhome": {
+   "class": "rv",
+   "hp": 250,
+   "handling": 30,
+   "looks": 72,
+   "comfort": 70
+  },
+  "hd_electra_glide": {
+   "class": "bike_big",
+   "hp": 68,
+   "handling": 40,
+   "looks": 68,
+   "comfort": -1
+  },
+  "hd_electra_glide_police": {
+   "class": "bike_big",
+   "hp": 70,
+   "handling": 42,
+   "looks": 60,
+   "comfort": -1
+  },
+  "hd_fat_boy": {
+   "class": "bike_big",
+   "hp": 67,
+   "handling": 44,
+   "looks": 74,
+   "comfort": -1
+  },
+  "hd_softail_springer": {
+   "class": "bike_big",
+   "hp": 65,
+   "handling": 44,
+   "looks": 76,
+   "comfort": -1
+  },
+  "hd_sportster_883": {
+   "class": "bike_mid",
+   "hp": 53,
+   "handling": 52,
+   "looks": 62,
+   "comfort": -1
+  },
+  "hd_super_glide": {
+   "class": "bike_big",
+   "hp": 61,
+   "handling": 46,
+   "looks": 70,
+   "comfort": -1
+  },
+  "hd_tri_glide": {
+   "class": "bike_big",
+   "hp": 78,
+   "handling": 34,
+   "looks": 66,
+   "comfort": -1
+  },
+  "hilo_trailer": {
+   "class": "camper",
+   "hp": -1,
+   "handling": 50,
+   "looks": 46,
+   "comfort": 52
+  },
+  "holiday_house": {
+   "class": "camper",
+   "hp": -1,
+   "handling": 50,
+   "looks": 70,
+   "comfort": 58
+  },
+  "honda_accord_2003": {
+   "class": "family",
+   "hp": 160,
+   "handling": 54,
+   "looks": 48,
+   "comfort": 60
+  },
+  "honda_cb750": {
+   "class": "bike_mid",
+   "hp": 67,
+   "handling": 56,
+   "looks": 70,
+   "comfort": -1
+  },
+  "honda_cbr600rr": {
+   "class": "bike_sport",
+   "hp": 118,
+   "handling": 88,
+   "looks": 66,
+   "comfort": -1
+  },
+  "honda_cbr900rr": {
+   "class": "bike_sport",
+   "hp": 122,
+   "handling": 82,
+   "looks": 64,
+   "comfort": -1
+  },
+  "honda_civic": {
+   "class": "economy",
+   "hp": 140,
+   "handling": 58,
+   "looks": 50,
+   "comfort": 50
+  },
+  "honda_cr250r": {
+   "class": "bike_small",
+   "hp": 46,
+   "handling": 74,
+   "looks": 52,
+   "comfort": -1
+  },
+  "honda_crv_2007": {
+   "class": "suv",
+   "hp": 166,
+   "handling": 46,
+   "looks": 44,
+   "comfort": 58
+  },
+  "honda_goldwing": {
+   "class": "bike_big",
+   "hp": 117,
+   "handling": 44,
+   "looks": 64,
+   "comfort": -1
+  },
+  "honda_nighthawk_750": {
+   "class": "bike_mid",
+   "hp": 73,
+   "handling": 56,
+   "looks": 50,
+   "comfort": -1
+  },
+  "honda_odyssey_2005": {
+   "class": "van",
+   "hp": 255,
+   "handling": 42,
+   "looks": 40,
+   "comfort": 70
+  },
+  "honda_pilot_2009": {
+   "class": "suv",
+   "hp": 250,
+   "handling": 42,
+   "looks": 42,
+   "comfort": 64
+  },
+  "honda_rebel_250": {
+   "class": "bike_small",
+   "hp": 17,
+   "handling": 52,
+   "looks": 46,
+   "comfort": -1
+  },
+  "honda_ruckus": {
+   "class": "scooter",
+   "hp": 4,
+   "handling": 50,
+   "looks": 54,
+   "comfort": -1
+  },
+  "honda_shadow_vlx": {
+   "class": "bike_mid",
+   "hp": 39,
+   "handling": 50,
+   "looks": 56,
+   "comfort": -1
+  },
+  "honda_super_cub": {
+   "class": "scooter",
+   "hp": 5,
+   "handling": 54,
+   "looks": 58,
+   "comfort": -1
+  },
+  "honda_xr650l": {
+   "class": "bike_mid",
+   "hp": 44,
+   "handling": 60,
+   "looks": 46,
+   "comfort": -1
+  },
+  "hummer_h2": {
+   "class": "suv",
+   "hp": 316,
+   "handling": 26,
+   "looks": 64,
+   "comfort": 54
+  },
+  "hyundai_sonata_2006": {
+   "class": "family",
+   "hp": 162,
+   "handling": 46,
+   "looks": 42,
+   "comfort": 60
+  },
+  "ih_emeryville": {
+   "class": "semi",
+   "hp": 230,
+   "handling": 16,
+   "looks": 60,
+   "comfort": 22
+  },
+  "international_4900": {
+   "class": "semi",
+   "hp": 250,
+   "handling": 24,
+   "looks": 40,
+   "comfort": 30
+  },
+  "international_9900": {
+   "class": "semi",
+   "hp": 550,
+   "handling": 18,
+   "looks": 70,
+   "comfort": 56
+  },
+  "international_transtar": {
+   "class": "semi",
+   "hp": 290,
+   "handling": 16,
+   "looks": 52,
+   "comfort": 30
+  },
+  "jayco_jay_flight": {
+   "class": "camper",
+   "hp": -1,
+   "handling": 50,
+   "looks": 46,
+   "comfort": 70
+  },
+  "jeep_grand_cherokee_2005": {
+   "class": "suv",
+   "hp": 330,
+   "handling": 40,
+   "looks": 52,
+   "comfort": 60
+  },
+  "jeep_liberty_2002": {
+   "class": "suv",
+   "hp": 205,
+   "handling": 38,
+   "looks": 46,
+   "comfort": 48
+  },
+  "jeep_patriot_2007": {
+   "class": "suv",
+   "hp": 158,
+   "handling": 42,
+   "looks": 42,
+   "comfort": 46
+  },
+  "jeep_wrangler": {
+   "class": "suv",
+   "hp": 202,
+   "handling": 36,
+   "looks": 58,
+   "comfort": 34
+  },
+  "kawasaki_gpz900r": {
+   "class": "bike_sport",
+   "hp": 113,
+   "handling": 74,
+   "looks": 66,
+   "comfort": -1
+  },
+  "kawasaki_klr650": {
+   "class": "bike_mid",
+   "hp": 42,
+   "handling": 56,
+   "looks": 44,
+   "comfort": -1
+  },
+  "kawasaki_kz1000_police": {
+   "class": "bike_big",
+   "hp": 90,
+   "handling": 58,
+   "looks": 56,
+   "comfort": -1
+  },
+  "kawasaki_ninja_250r": {
+   "class": "bike_small",
+   "hp": 33,
+   "handling": 70,
+   "looks": 54,
+   "comfort": -1
+  },
+  "kawasaki_z1": {
+   "class": "bike_big",
+   "hp": 82,
+   "handling": 58,
+   "looks": 74,
+   "comfort": -1
+  },
+  "kawasaki_zx6r": {
+   "class": "bike_sport",
+   "hp": 123,
+   "handling": 86,
+   "looks": 66,
+   "comfort": -1
+  },
+  "kenworth_k100": {
+   "class": "semi",
+   "hp": 365,
+   "handling": 18,
+   "looks": 50,
+   "comfort": 36
+  },
+  "kenworth_t2000": {
+   "class": "semi",
+   "hp": 470,
+   "handling": 24,
+   "looks": 52,
+   "comfort": 62
+  },
+  "kenworth_t600": {
+   "class": "semi",
+   "hp": 425,
+   "handling": 22,
+   "looks": 50,
+   "comfort": 48
+  },
+  "kenworth_w900a": {
+   "class": "semi",
+   "hp": 350,
+   "handling": 16,
+   "looks": 70,
+   "comfort": 34
+  },
+  "kia_sedona_2006": {
+   "class": "van",
+   "hp": 244,
+   "handling": 36,
+   "looks": 36,
+   "comfort": 66
+  },
+  "mack_b61": {
+   "class": "semi",
+   "hp": 205,
+   "handling": 14,
+   "looks": 70,
+   "comfort": 20
+  },
+  "mack_f": {
+   "class": "semi",
+   "hp": 285,
+   "handling": 18,
+   "looks": 56,
+   "comfort": 30
+  },
+  "mack_r": {
+   "class": "semi",
+   "hp": 335,
+   "handling": 16,
+   "looks": 58,
+   "comfort": 28
+  },
+  "mack_superliner": {
+   "class": "semi",
+   "hp": 400,
+   "handling": 16,
+   "looks": 64,
+   "comfort": 40
+  },
+  "mazda3_2004": {
+   "class": "economy",
+   "hp": 160,
+   "handling": 60,
+   "looks": 52,
+   "comfort": 48
+  },
+  "mazda_mx5_2006": {
+   "class": "sports",
+   "hp": 170,
+   "handling": 82,
+   "looks": 66,
+   "comfort": 36
+  },
+  "mini_cooper_2002": {
+   "class": "economy",
+   "hp": 118,
+   "handling": 66,
+   "looks": 62,
+   "comfort": 42
+  },
+  "nissan_altima_2002": {
+   "class": "family",
+   "hp": 175,
+   "handling": 54,
+   "looks": 46,
+   "comfort": 56
+  },
+  "nissan_frontier_2005": {
+   "class": "truck",
+   "hp": 265,
+   "handling": 40,
+   "looks": 46,
+   "comfort": 44
+  },
+  "nissan_sentra_2007": {
+   "class": "economy",
+   "hp": 135,
+   "handling": 50,
+   "looks": 42,
+   "comfort": 50
+  },
+  "norton_commando": {
+   "class": "bike_mid",
+   "hp": 58,
+   "handling": 60,
+   "looks": 78,
+   "comfort": -1
+  },
+  "offroad_teardrop": {
+   "class": "camper",
+   "hp": -1,
+   "handling": 50,
+   "looks": 64,
+   "comfort": 38
+  },
+  "peterbilt_351": {
+   "class": "semi",
+   "hp": 262,
+   "handling": 16,
+   "looks": 72,
+   "comfort": 24
+  },
+  "peterbilt_379": {
+   "class": "semi",
+   "hp": 475,
+   "handling": 18,
+   "looks": 74,
+   "comfort": 50
+  },
+  "plymouth_prowler_2002": {
+   "class": "sports",
+   "hp": 253,
+   "handling": 72,
+   "looks": 80,
+   "comfort": 32
+  },
+  "pontiac_firebird_2002": {
+   "class": "muscle",
+   "hp": 310,
+   "handling": 64,
+   "looks": 66,
+   "comfort": 40
+  },
+  "pontiac_gto_2004": {
+   "class": "muscle",
+   "hp": 350,
+   "handling": 62,
+   "looks": 58,
+   "comfort": 52
+  },
+  "pontiac_sunfire_2003": {
+   "class": "economy",
+   "hp": 138,
+   "handling": 44,
+   "looks": 38,
+   "comfort": 42
+  },
+  "roadtrek_190": {
+   "class": "rv",
+   "hp": 210,
+   "handling": 34,
+   "looks": 48,
+   "comfort": 66
+  },
+  "santa": {
+   "class": "special",
+   "hp": 0,
+   "handling": 40,
+   "looks": 80,
+   "comfort": 60
+  },
+  "scamp_13": {
+   "class": "camper",
+   "hp": -1,
+   "handling": 50,
+   "looks": 54,
+   "comfort": 40
+  },
+  "scion_xb": {
+   "class": "economy",
+   "hp": 108,
+   "handling": 48,
+   "looks": 42,
+   "comfort": 48
+  },
+  "serro_scotty": {
+   "class": "camper",
+   "hp": -1,
+   "handling": 50,
+   "looks": 66,
+   "comfort": 44
+  },
+  "shasta_airflyte": {
+   "class": "camper",
+   "hp": -1,
+   "handling": 50,
+   "looks": 76,
+   "comfort": 50
+  },
+  "spartan_manor": {
+   "class": "camper",
+   "hp": -1,
+   "handling": 50,
+   "looks": 74,
+   "comfort": 66
+  },
+  "subaru_forester_2003": {
+   "class": "suv",
+   "hp": 212,
+   "handling": 56,
+   "looks": 44,
+   "comfort": 52
+  },
+  "subaru_wrx_2002": {
+   "class": "sports",
+   "hp": 227,
+   "handling": 76,
+   "looks": 60,
+   "comfort": 44
+  },
+  "suzuki_drz400sm": {
+   "class": "bike_small",
+   "hp": 39,
+   "handling": 72,
+   "looks": 50,
+   "comfort": -1
+  },
+  "suzuki_gsxr750": {
+   "class": "bike_sport",
+   "hp": 148,
+   "handling": 86,
+   "looks": 64,
+   "comfort": -1
+  },
+  "suzuki_hayabusa": {
+   "class": "bike_sport",
+   "hp": 173,
+   "handling": 78,
+   "looks": 72,
+   "comfort": -1
+  },
+  "suzuki_m109r": {
+   "class": "bike_big",
+   "hp": 123,
+   "handling": 50,
+   "looks": 70,
+   "comfort": -1
+  },
+  "suzuki_sv650": {
+   "class": "bike_mid",
+   "hp": 72,
+   "handling": 74,
+   "looks": 56,
+   "comfort": -1
+  },
+  "tbird": {
+   "class": "luxury",
+   "hp": 0,
+   "handling": 48,
+   "looks": 74,
+   "comfort": 70
+  },
+  "teardrop_1947": {
+   "class": "camper",
+   "hp": -1,
+   "handling": 50,
+   "looks": 72,
+   "comfort": 36
+  },
+  "torino": {
+   "class": "muscle",
+   "hp": 0,
+   "handling": 52,
+   "looks": 66,
+   "comfort": 45
+  },
+  "toy_hauler": {
+   "class": "camper",
+   "hp": -1,
+   "handling": 50,
+   "looks": 48,
+   "comfort": 62
+  },
+  "toyota_4runner_2003": {
+   "class": "suv",
+   "hp": 245,
+   "handling": 40,
+   "looks": 48,
+   "comfort": 56
+  },
+  "toyota_camry_2007": {
+   "class": "family",
+   "hp": 158,
+   "handling": 48,
+   "looks": 46,
+   "comfort": 62
+  },
+  "toyota_corolla_2003": {
+   "class": "economy",
+   "hp": 126,
+   "handling": 50,
+   "looks": 40,
+   "comfort": 52
+  },
+  "toyota_fj_cruiser": {
+   "class": "suv",
+   "hp": 239,
+   "handling": 38,
+   "looks": 62,
+   "comfort": 44
+  },
+  "toyota_highlander_2008": {
+   "class": "suv",
+   "hp": 268,
+   "handling": 44,
+   "looks": 44,
+   "comfort": 64
+  },
+  "toyota_prius_2004": {
+   "class": "economy",
+   "hp": 76,
+   "handling": 40,
+   "looks": 40,
+   "comfort": 56
+  },
+  "toyota_rav4_2006": {
+   "class": "suv",
+   "hp": 179,
+   "handling": 48,
+   "looks": 44,
+   "comfort": 56
+  },
+  "toyota_sienna_2004": {
+   "class": "van",
+   "hp": 230,
+   "handling": 40,
+   "looks": 38,
+   "comfort": 70
+  },
+  "toyota_sunrader": {
+   "class": "rv",
+   "hp": 116,
+   "handling": 38,
+   "looks": 60,
+   "comfort": 58
+  },
+  "toyota_tacoma_2005": {
+   "class": "truck",
+   "hp": 236,
+   "handling": 40,
+   "looks": 48,
+   "comfort": 48
+  },
+  "toyota_tundra_2007": {
+   "class": "truck",
+   "hp": 381,
+   "handling": 34,
+   "looks": 50,
+   "comfort": 56
+  },
+  "triumph_bonneville": {
+   "class": "bike_mid",
+   "hp": 46,
+   "handling": 56,
+   "looks": 76,
+   "comfort": -1
+  },
+  "triumph_thruxton": {
+   "class": "bike_mid",
+   "hp": 70,
+   "handling": 64,
+   "looks": 70,
+   "comfort": -1
+  },
+  "truck_camper": {
+   "class": "camper",
+   "hp": -1,
+   "handling": 50,
+   "looks": 44,
+   "comfort": 50
+  },
+  "ural_gear_up": {
+   "class": "bike_big",
+   "hp": 41,
+   "handling": 30,
+   "looks": 62,
+   "comfort": -1
+  },
+  "vespa_gts250": {
+   "class": "scooter",
+   "hp": 22,
+   "handling": 58,
+   "looks": 66,
+   "comfort": -1
+  },
+  "vixen_21": {
+   "class": "rv",
+   "hp": 103,
+   "handling": 44,
+   "looks": 62,
+   "comfort": 58
+  },
+  "volvo_vnl_670": {
+   "class": "semi",
+   "hp": 485,
+   "handling": 24,
+   "looks": 50,
+   "comfort": 64
+  },
+  "vw_jetta_2002": {
+   "class": "economy",
+   "hp": 115,
+   "handling": 54,
+   "looks": 46,
+   "comfort": 52
+  },
+  "vw_westfalia": {
+   "class": "rv",
+   "hp": 67,
+   "handling": 36,
+   "looks": 70,
+   "comfort": 60
+  },
+  "western_star_4900": {
+   "class": "semi",
+   "hp": 515,
+   "handling": 18,
+   "looks": 64,
+   "comfort": 56
+  },
+  "winnebago_brave": {
+   "class": "rv",
+   "hp": 215,
+   "handling": 22,
+   "looks": 56,
+   "comfort": 62
+  },
+  "winnebago_lesharo": {
+   "class": "rv",
+   "hp": 79,
+   "handling": 36,
+   "looks": 50,
+   "comfort": 56
+  },
+  "winnebago_minnie_winnie": {
+   "class": "rv",
+   "hp": 190,
+   "handling": 24,
+   "looks": 54,
+   "comfort": 60
+  },
+  "yamaha_dt250": {
+   "class": "bike_small",
+   "hp": 21,
+   "handling": 62,
+   "looks": 48,
+   "comfort": -1
+  },
+  "yamaha_fz6": {
+   "class": "bike_mid",
+   "hp": 98,
+   "handling": 72,
+   "looks": 54,
+   "comfort": -1
+  },
+  "yamaha_r1": {
+   "class": "bike_sport",
+   "hp": 172,
+   "handling": 88,
+   "looks": 70,
+   "comfort": -1
+  },
+  "yamaha_vstar_650": {
+   "class": "bike_mid",
+   "hp": 40,
+   "handling": 48,
+   "looks": 58,
+   "comfort": -1
+  }
+ }
+}
