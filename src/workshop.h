@@ -15,6 +15,8 @@ struct PartDef;
 struct FittedPart;
 // Enhanced wheels and stance fit rule (stance.h) for putting part d (as p) on the car: "" fits, else why not.
 std::string stance_fit_problem(const Auto& car, const PartDef& d, const FittedPart& p);
+// Enhanced: why a stance kit can't come off (Huge tyres still need its lift), or "".
+std::string stance_remove_problem(const Auto& car, const PartDef& d);
 
 class Workshop {
 public:

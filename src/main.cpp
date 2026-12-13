@@ -534,13 +534,6 @@ int main(int argc, char** argv) {
                 fitted.push_back(o);
             }
             gh::stance_draw(car, car_def, gh::stance_of(car_def, fitted), car_stance);
-            if (getenv("GH_STANCE_DEBUG")) {
-                { auto lk = gh::stance_of(car_def, fitted); SDL_Log("look step '%s' tyres %zu", lk.step.c_str(), lk.tyres.size());
-                  for (const auto& f : fitted) if (const gh::PartDef* d = car_def.part(f.id); d && f.size) SDL_Log("  fitted %d %s sizes %d mesh %s", f.id, d->name.c_str(), int(d->sizes), d->mesh.c_str()); }
-                SDL_Log("stance: %zu xf, %zu deform, top %.1f", car_stance.node_xf.size(), car_stance.deform.size(), car_stance.top_rise);
-                for (const auto& [n, m] : car_stance.node_xf) if (n[0] == '^') SDL_Log("  %s y+%.2f slope %.4f", n.c_str(), m.m[13], m.m[1]);
-                for (const auto& [n, t] : gh::stance_of(car_def, fitted).tyres) SDL_Log("  tyre %s size %d", n.c_str(), t.size);
-            }
         }
         gh::set_pick_pose(car_stance.any ? &car_stance.node_xf : nullptr);
     };
@@ -2212,18 +2205,38 @@ int main(int argc, char** argv) {
         sounds.play("sound/Sound16/misc/cashreg.wav");
         save_mech();
     };
+    // Enhanced tyre sizes (R1, D5): the size the catalog sells sized tyres in, picked on the strip left of Find.
+    static constexpr int kTyreChoices = 5;
+    static const int choice_size[kTyreChoices] = {0, 1, 2, 0, 1};
+    static const bool choice_wide[kTyreChoices] = {false, false, false, true, true};
+    int tyre_choice = 0;
+    const SDL_FRect tyre_rect{58, 452, 140, 18};
+    auto tyre_choice_on = [&]() {
+        if (!settings.updated() || !car_state || !(catalog.tab == 3 || !catalog.find.empty())) return false;
+        return std::any_of(car_def.parts.begin(), car_def.parts.end(), [](const gh::PartDef& p) { return p.sizes; });
+    };
+    auto catalog_price = [&](const gh::PartDef& d) {
+        float f = gh::Catalog::price(d);
+        if (d.sizes && settings.updated()) f = float(int(f * gh::tyre_price_factor(choice_size[tyre_choice], choice_wide[tyre_choice])));
+        return f;
+    };
     auto catalog_answer = [&](const std::string& purpose, const std::string& button) {
         if (purpose.rfind("buy:", 0) != 0 || button != "yes" || !car_state) return;
         const gh::PartDef* d = car_def.part(std::atoi(purpose.c_str() + 4));
-        if (!d || !spend(gh::Catalog::price(*d))) return;
-        shop.bin.push_back({d->id, 3, true, SDL_randf() * 0.2f - 0.1f, 0});
+        if (!d) return;
+        const float cost = catalog_price(*d);
+        if (!spend(cost)) return;
+        gh::FittedPart bought{d->id, 3, true, SDL_randf() * 0.2f - 0.1f, 0};
+        if (d->sizes && settings.updated()) { bought.size = choice_size[tyre_choice]; bought.wide = choice_wide[tyre_choice]; }
+        shop.bin.push_back(bought);
         if (gh::Mechanic* m = mech()) {
             gh::add_stat(*m, "parts_bought");
-            gh::add_stat(*m, "spent_parts", int(gh::Catalog::price(*d)));
+            gh::add_stat(*m, "spent_parts", int(cost));
         }
         shop.scroll(int(shop.bin.size()));
         sounds.play("sound/Sound16/misc/cashreg.wav");
-        shop.status = "Bought " + d->name;
+        const std::string sz = d->sizes && settings.updated() ? gh::tyre_label(bought.size, bought.wide) : "";
+        shop.status = "Bought " + (sz.empty() ? d->name : sz + " " + d->name);
         save_mech();
     };
     // Enhanced Catalog helpers: a Find box under the book (type to list matching parts from every tab) and
@@ -6288,10 +6301,16 @@ int main(int argc, char** argv) {
             find_typing = on_find;
             if (on_find) return;
             if (in_rect(order_rect, p) && !order_missing_list().empty()) { ask_order_missing(); return; }
+            if (in_rect(tyre_rect, p) && tyre_choice_on()) {
+                sounds.play(ui.click_sound());
+                tyre_choice = (tyre_choice + 1) % kTyreChoices;
+                return;
+            }
             if (const gh::PartDef* d = catalog.at(car_def, p.x, p.y))
             {
-                dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Buy Part", "This " + d->name + " will cost you $" +
-                                          money(gh::Catalog::price(*d)) + ". Do you want to buy it?",
+                const std::string sz = d->sizes && settings.updated() ? gh::tyre_label(choice_size[tyre_choice], choice_wide[tyre_choice]) : "";
+                dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Buy Part", "This " + (sz.empty() ? d->name : sz + " " + d->name) + " will cost you $" +
+                                          money(catalog_price(*d)) + ". Do you want to buy it?",
                                           "buy:" + std::to_string(d->id));
                 if (settings.updated()) {
                     if (std::find(settings.no_ask.begin(), settings.no_ask.end(), "buy") != settings.no_ask.end()) auto_yes = true;
@@ -8703,14 +8722,19 @@ int main(int argc, char** argv) {
                 if (i >= list.size()) break;
                 SDL_FRect r = gh::Catalog::row_rect(s);
                 const gh::PartDef& d = *list[i];
-                std::string price = "$" + money(gh::Catalog::price(d));
+                std::string price = "$" + money(catalog_price(d));
                 {   // Large text: a long name shrinks back before it runs into the price under its end
                     const std::string nm = fonts.dialog.fit(d.name, int(r.w));
                     const int room = int(r.w) - fonts.dialog.width(price) - 4;
                     fonts.dialog.draw(draw, fonts.dialog.width(nm) > room ? fonts.dialog.fit_large(d.name, std::min(room, int(r.w))) : nm, r.x, r.y);
                 }
                 bool have = car_state->is_fitted(d.id);
-                fonts.tiny_black.draw(draw, have ? "on the car" : (d.custom ? "aftermarket" : "stock"), r.x, r.y + 19);
+                std::string kind = have ? "on the car" : (d.custom ? "aftermarket" : "stock");
+                if (d.sizes && settings.updated()) {
+                    const std::string sz = gh::tyre_label(choice_size[tyre_choice], choice_wide[tyre_choice]);
+                    if (!sz.empty()) kind += ", " + sz;
+                }
+                fonts.tiny_black.draw(draw, kind, r.x, r.y + 19);
                 fonts.dialog.draw(draw, price, r.x + r.w - float(fonts.dialog.width(price)), r.y + 17);
             }
             std::string pg = std::to_string(catalog.spread + 1) + " / " + std::to_string(catalog.spreads(car_def));
@@ -8726,6 +8750,16 @@ int main(int argc, char** argv) {
             small_font().draw(draw, small_font().fit(ft, int(find_rect.w) - 8), find_rect.x + 4, find_rect.y + (settings.large_text ? 2.0f : 5.0f));
             if (!catalog.find.empty() && list.empty())
                 fonts.dialog.draw(draw, "No parts called that", 120, 120);
+            if (tyre_choice_on()) {  // Enhanced: the tyre size the catalog sells (click to change)
+                set_rgba(card_edge, 255);
+                rect_at(ren, draw, tyre_rect);
+                set_rgba(card_fill, 220);
+                SDL_FRect tin{tyre_rect.x + 1, tyre_rect.y + 1, tyre_rect.w - 2, tyre_rect.h - 2};
+                fill_at(ren, draw, tin);
+                const std::string sz = gh::tyre_label(choice_size[tyre_choice], choice_wide[tyre_choice]);
+                const std::string tt = "Tyres: " + (sz.empty() ? std::string("Stock") : sz);
+                small_font().draw(draw, tt, tyre_rect.x + (tyre_rect.w - float(small_font().width(tt))) / 2, tyre_rect.y + (settings.large_text ? 2.0f : 5.0f));
+            }
             if (!order_missing_list().empty()) {
                 set_rgba(card_edge, 255);
                 rect_at(ren, draw, order_rect);

@@ -95,6 +95,11 @@ float tyre_size_scale(int size) { return size >= 2 ? 1.24f : size == 1 ? 1.12f :
 
 const char* tyre_size_label(int size) { return size >= 2 ? "Huge" : size == 1 ? "Big" : "Stock"; }
 
+std::string tyre_label(int size, bool wide) {
+    if (size <= 0) return wide ? "Wide" : "";
+    return std::string(tyre_size_label(size)) + (wide ? " Wide" : "");
+}
+
 float tyre_price_factor(int size, bool wide) {
     return (size >= 2 ? 1.8f : size == 1 ? 1.35f : 1.0f) * (wide ? 1.25f : 1.0f);
 }
@@ -182,12 +187,6 @@ void stance_draw(const Model& model, const CarDef& def, const StanceLook& look, 
         mean_x += spots[k].c.x;
     }
     mean_x /= float(spots.size());
-    if (getenv("GH_STANCE_DEBUG"))
-        for (const auto& s : spots) {
-            std::string all;
-            for (const auto& n : s.nodes) all += n + " ";
-            SDL_Log("spot %.1f %.1f %.1f r %.1f: %s", s.c.x, s.c.y, s.c.z, s.r, all.c_str());
-        }
     const float mid_z = model.center().z;
     // Tyres: grow from the bead, widen along the axle; rims beside a wide tyre widen too.
     for (auto& s : spots) {
@@ -218,7 +217,6 @@ void stance_draw(const Model& model, const CarDef& def, const StanceLook& look, 
         }
         // The axle rises until the (grown) tyre stands where the wheel stood.
         if (sized) s.grow = (ground < 1e29f ? ground : s.c.y - s.r) - low;
-        if (getenv("GH_STANCE_DEBUG")) SDL_Log("spot ground %.2f low %.2f grow %.2f", ground, low, s.grow);
         if (wide)
             for (const auto& n : s.nodes)
                 if (!out.deform.count(n)) out.deform[n] = {s.c.x, s.c.y, s.c.z, 1e9f, 1.0f, kWideRim, 1.0f, inner};

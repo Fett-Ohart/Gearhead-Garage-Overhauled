@@ -23,6 +23,15 @@ std::string stance_fit_problem(const Auto& car, const PartDef& d, const FittedPa
     return tyre_fit_problem(car.def(), step, p.size);
 }
 
+std::string stance_remove_problem(const Auto& car, const PartDef& d) {
+    if (d.stance_step.empty()) return "";
+    int biggest = 0;
+    for (const auto& f : car.fitted())
+        if (const PartDef* fd = car.def().part(f.id); fd && fd->sizes) biggest = std::max(biggest, f.size);
+    if (tyre_fit_problem(car.def(), "", biggest).empty()) return "";
+    return "Those Huge tyres need the lift. Take them off first.";
+}
+
 std::string Workshop::names(const Auto& car, const std::vector<int>& ids) {
     std::string out;
     std::vector<int> seen;
@@ -71,6 +80,10 @@ bool Workshop::click_part(Auto& car, int part_id) {
         status = "Remove first: " + names(car, c.parts);
         const PartDef* first = c.parts.empty() ? nullptr : car.def().part(c.parts[0]);
         error = assembly_error(c.code, first ? first->name : "");
+        return false;
+    }
+    if (std::string why = stance_remove_problem(car, *d); !why.empty()) {
+        status = error = why;
         return false;
     }
     if (bolted_in(car, *f)) {
@@ -198,8 +211,11 @@ const float* Workshop::condition_color(int condition) {
 std::string Workshop::bin_label(const Auto& car, int row) const {
     int i = bin_scroll + row;
     if (row < 0 || row >= shown() || i < 0 || i >= int(bin.size())) return {};
-    const PartDef* d = car.def().part(bin[size_t(i)].id);
-    return d ? d->name : "?";
+    const FittedPart& f = bin[size_t(i)];
+    const PartDef* d = car.def().part(f.id);
+    if (!d) return "?";
+    const std::string sz = d->sizes ? tyre_label(f.size, f.wide) : "";  // Enhanced: "Big Whitewall Tyre"
+    return sz.empty() ? d->name : sz + " " + d->name;
 }
 
 Workshop::Start Workshop::start_remove(Auto& car, int part_id) {
@@ -213,6 +229,10 @@ Workshop::Start Workshop::start_remove(Auto& car, int part_id) {
     if (!c) {
         const PartDef* first = c.parts.empty() ? nullptr : car.def().part(c.parts[0]);
         error = assembly_error(c.code, first ? first->name : "");
+        return Start::refused;
+    }
+    if (std::string why = stance_remove_problem(car, *d); !why.empty()) {
+        error = why;
         return Start::refused;
     }
     uint32_t todo = all_bolts(*d) & ~f->bolts_out;

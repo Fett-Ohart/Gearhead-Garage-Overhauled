@@ -32,6 +32,7 @@ void stance_step_rise(const std::string& step, float& front, float& back);
 float tyre_size_scale(int size);
 constexpr float kWideTyre = 1.6f, kWideRim = 1.45f;  // wider outward from the inner face, like a deep-dish set
 const char* tyre_size_label(int size);  // "Stock", "Big", "Huge"
+std::string tyre_label(int size, bool wide);  // the name prefix: "", "Big", "Huge Wide", "Wide"
 
 // What the fitted parts do: the stance step and each sized tyre's node.
 struct StanceLook {
