@@ -1,3 +1,4 @@
+#include <array>
 #include "jobgen.h"
 #include "kinds.h"
 
@@ -362,8 +363,15 @@ std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const J
         if (t.text && gone_parts.size() > 2) {  // one sentence for them all, in one of a few ways
             static const char* ways[] = {"the %s are gone.", "there's no %s on the car.", "I'm missing the %s.",
                                          "somebody took the %s.", "the %s are missing, so they'll have to be replaced."};
-            std::string w = ways[pick(5, rnd)];
-            std::string names = join_names(gone_parts);
+            // A long list (a stripped car) names the first few, so the request still fits the job box
+            const bool long_list = gone_parts.size() > 12;
+            std::string w = ways[long_list ? std::array<int, 4>{0, 2, 3, 4}[pick(4, rnd)] : pick(5, rnd)];
+            std::vector<std::string> named = gone_parts;
+            if (long_list) {
+                named.resize(8);
+                named.push_back(std::to_string(gone_parts.size() - 8) + " more parts");
+            }
+            std::string names = join_names(named);
             if (w.find("there's no") != std::string::npos) {  // "no A, B or C"
                 size_t k = names.rfind(" and ");
                 if (k != std::string::npos) names.replace(k, 5, " or ");

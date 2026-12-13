@@ -406,6 +406,11 @@ int main(int argc, char** argv) {
         gh::set_hidden_kit_parts("santa", gh::naughty::open(settings) ? std::vector<int>{} : gh::naughty::part_ids());
     };
     refresh_secret_parts();
+    auto apply_holidays = [&] {  // Settings "Holiday Events"
+        gh::talk::set_holiday_mode(settings.holidays == "off" ? gh::talk::HolidayMode::off
+                                   : settings.holidays == "lines" ? gh::talk::HolidayMode::lines : gh::talk::HolidayMode::full);
+    };
+    apply_holidays();
     gh::set_overlay_pack(settings.updated() ? &custom_pack : nullptr);  // the player's own parts (custom/parts/cars/<car>/)
     auto pack_for = [&](const std::string& folder) -> const gh::AssetPack& {
         return !pack.exists("cars/" + folder + "/" + folder + ".gltf") &&
@@ -2474,6 +2479,17 @@ int main(int argc, char** argv) {
             if (gh::talk::job_flag(*j, "rush") && gh::extras_tip(*j, p.seconds) > 0) gh::add_stat(*m, "rush_on_time");
             if (j->talk.value("referred", false)) gh::add_stat(*m, "referrals");
             if (!j->talk.value("visitor", std::string()).empty() && j->talk.value("visitor", std::string()) != "legend") gh::add_stat(*m, "holiday_jobs");
+            // holidays (holiday picks K1, K2): a job on each holiday counts for Every Holiday; a holiday's visitor, or the
+            // first December Sleigh job, puts that holiday's colours on the paint chart
+            if (const std::string today = in.when.holiday(); !today.empty()) gh::add_stat(*m, "holiday:" + today);
+            std::string paint_for = j->talk.value("visitor", std::string());
+            if (j->car_id == gh::kSantaCarId && in.when.month == 12) paint_for = "christmas";
+            for (const auto& key : gh::holiday_paints(paint_for)) {
+                if (std::find(m->paints.begin(), m->paints.end(), key) != m->paints.end()) continue;
+                m->paints.push_back(key);
+                const int idx = gh::extra_paint_index(key);
+                reward_note += std::string(reward_note.empty() ? "" : "\n") + "New color on the paint chart: " + gh::paint_name(size_t(idx)) + ".";
+            }
             int met = 0, everyone = 0, most = 0;
             for (const auto& [id, l] : st.people) { met += l.jobs > 0; most = std::max(most, l.jobs); }
             for (const auto& pp : talk_lib.cast) everyone += pp.kind != "story";
@@ -2691,13 +2707,18 @@ int main(int argc, char** argv) {
             rumour = gh::gate_rumour(gate_act);
             m->rumour_act = gate_act;
         }
-        if (j && j->id >= gh::kChapter2First && !gh::is_december_job(j->id) && !gh::chapter3_job(j->id) && !m->chapter2_opened) {
+        if (j && j->id >= gh::kChapter2First && !gh::is_december_job(j->id) && !gh::chapter3_job(j->id) && !gh::chapter5_job(j->id) && !m->chapter2_opened) {
             m->chapter2_opened = true;
             show(gh::Dialog::message(gh::Dialog::Style::game, gh::kChapter2Title, gh::kChapter2Note));
         }
         if (j && gh::chapter3_job(j->id) && !m->chapter3_opened) {
             m->chapter3_opened = true;
             show(gh::Dialog::message(gh::Dialog::Style::game, gh::kChapter3Title, gh::kChapter3Note));
+        }
+        if (j && gh::chapter5_job(j->id) && !m->chapter5_opened) {  // Big Rigs: the semis start coming in by themselves too
+            m->chapter5_opened = true;
+            if (std::find(m->unlocks.begin(), m->unlocks.end(), "rigs") == m->unlocks.end()) m->unlocks.push_back("rigs");
+            show(gh::Dialog::message(gh::Dialog::Style::game, gh::kChapter5Title, gh::kChapter5Note));
         }
         if (!j && !force_car && settings.updated() && rumour.empty() && gh::special_due(*m, SDL_randf()))  // Enhanced: now and then a special customer
             j = gh::pick_special(jobs, *m, car_infos, SDL_randf());
@@ -2707,8 +2728,16 @@ int main(int argc, char** argv) {
             if (settings.updated())  // M6: vehicles still locked behind a goal don't come up by themselves
                 pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const gh::CarInfo* ci) { return !gh::vehicle_open(*ci, *m); }), pool.end());
             if (force_car) pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const gh::CarInfo* ci) { return ci->folder != force_car; }), pool.end());
+            if (talk_on() && rumour.empty() && !force_car) {  // Groundhog Day: the job just done comes in again, word for word
+                auto st = gh::talk::State::from_json(m->talk);
+                if (auto again = gh::talk::groundhog_again(st)) {
+                    m->talk = st.to_json();
+                    job_offer = std::move(again);
+                    j = &*job_offer;
+                }
+            }
             std::string visitor;  // Enhanced: a holiday visitor or the racing legend (D11, D12)
-            if (talk_on() && rumour.empty() && !force_car) visitor = gh::talk::visitor_due(gh::talk::State::from_json(m->talk), gh::talk::When::now(), m->skill, talk_rnd);
+            if (talk_on() && rumour.empty() && !force_car && !j) visitor = gh::talk::visitor_due(gh::talk::State::from_json(m->talk), gh::talk::When::now(), m->skill, talk_rnd);
             std::vector<const gh::CarInfo*> liked;
             for (int id : gh::talk::visitor_cars(visitor))
                 for (const auto* ci : pool) if (ci->id == id) liked.push_back(ci);
@@ -3668,6 +3697,7 @@ int main(int argc, char** argv) {
         if (!m) return false;
         if (u == "chapter2") return m->chapter2_opened;
         if (u == "chapter3") return m->chapter3_opened;
+        if (u == "chapter5") return m->chapter5_opened;
         if (u.rfind("skill:", 0) == 0) return m->skill >= std::atoi(u.c_str() + 6);
         if (u.rfind("badge:", 0) == 0) return gh::badge_earned(*m, u.substr(6));
         return false;
@@ -5557,6 +5587,7 @@ int main(int argc, char** argv) {
         const bool kit_changed = gh::parts_kit() != settings.updated();
         if (kit_changed && car_is_workshop && mech()) save_mech();  // with the part list it was shown with
         gh::set_parts_kit(settings.updated());
+        apply_holidays();
         if (r3d.ok()) {
             std::string s = scene_name;
             scene_name = "-";
@@ -7363,6 +7394,7 @@ int main(int argc, char** argv) {
         }
         draw.set_skin(skin_now());  // UI style (cheap when unchanged)
         fonts.set_scale(settings.text_scale());  // Text Size
+        gh::Dialog::set_big(settings.big_boxes() ? &fonts : nullptr, settings.text_scale());  // Pop-up Boxes: Big
         if (!opt.text_audit.empty()) {
             text_seen.clear();
             gh::BitmapFont::audit = &text_seen;

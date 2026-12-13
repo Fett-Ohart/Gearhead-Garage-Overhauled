@@ -203,3 +203,26 @@ They told me you're the best. I've been the best. Let's see if you are.
 Listen to her! Just like the old days. You've got the gift, kid.
 I didn't think anyone could bring her back. You did. You're a legend now too.
 That's championship work. Here, I want you to have the title. Legend's Mechanic.
+
+; ---------------- holiday visitors: the newer holidays ----------------
+@holiday event=stpatrick
+I'm driving the lead float in the St. Patrick's parade. Make it run and make it green!
+Happy St. Patrick's! The bagpipe band rides with me, so it needs to sound better than they do.
+I promised everyone a lucky green ride to the parade. Help me keep my promise.
+@holiday event=easter
+I'm the Easter egg hunt driver this year! Eggs in the trunk, kids in the back, fingers crossed.
+Easter brunch at my place, and I'm picking everyone up. It has to look springy and run perfectly.
+The church needs it for the Easter parade. It has to look like springtime.
+@holiday event=mothersday
+I'm surprising Mom with a drive to the coast for Mother's Day. It has to be perfect.
+It's for Mother's Day. She gave me this {car}. The least I can do is make it beautiful again.
+Mother's Day is Sunday and this is my gift. Pretty paint, smooth ride, and no more rattles.
+@holiday event=fathersday age=teen,young,adult
+I'm fixing up the {car} for my dad's Father's Day. He'll pretend not to cry.
+@holiday event=fathersday
+It's Dad's old {car}. I want to give it back to him running like new for Father's Day.
+Father's Day road trip! Me, Dad, the open road and hopefully no breakdowns.
+@holiday event=groundhog
+Good morning! Weather Wally here, live from your shop! The groundhog says six more weeks of winter, and my {car} says it's done.
+Wally Weather Report! Today: cloudy, with a chance of my {car} not starting. Tomorrow: probably the same.
+I'm due at the groundhog in an hour, live on Channel Six! The {car} has to get me there. The groundhog doesn't wait.

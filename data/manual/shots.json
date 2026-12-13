@@ -8,7 +8,7 @@
   },
   "job": {
    "from": "mechanic",
-   "clicks": "10,10;wait:500;160,172;wait:1500;580,205;wait:1500;261,365;wait:3000",
+   "clicks": "10,10;wait:500;160,172;wait:1500;580,205;wait:1500;key:Return;wait:3000",
    "frames": 600
   },
   "owned": {
@@ -28,6 +28,14 @@
     },
     "done": 31
    }
+  },
+  "lotbig": {
+   "from": "owned",
+   "edit": {
+    "set": {
+     "lot_spaces": 12
+    }
+   }
   }
  },
  "shots": [
@@ -46,7 +54,7 @@
   {
    "id": "job_twist",
    "setup": "mechanic",
-   "clicks": "10,10;wait:500;160,172;wait:2500;580,205;wait:1500;317,299;wait:1500",
+   "clicks": "10,10;wait:500;160,172;wait:2500;580,205;wait:1500;key:Return;wait:1500",
    "frames": 500,
    "env": {
     "GH_JOB_CAR": "Mustang",
@@ -56,25 +64,25 @@
   {
    "id": "workshop",
    "setup": "owned",
-   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;wait:800",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;wait:800",
    "frames": 400
   },
   {
    "id": "esc_menu",
    "setup": "owned",
-   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;key:Escape;wait:800",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;key:Escape;wait:800",
    "frames": 450
   },
   {
    "id": "settings",
    "setup": "owned",
-   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;key:Escape;wait:500;320,192;wait:800",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;key:Escape;wait:500;320,192;wait:800",
    "frames": 500
   },
   {
    "id": "records",
    "setup": "owned",
-   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;key:r;wait:1000",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;key:r;wait:1000",
    "frames": 450
   },
   {
@@ -92,43 +100,49 @@
   {
    "id": "condition",
    "setup": "owned",
-   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;580,118;wait:1000",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;580,118;wait:1000",
    "frames": 450
   },
   {
    "id": "catalog",
    "setup": "owned",
-   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;580,293;wait:1500",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;580,293;wait:1500",
    "frames": 450
   },
   {
    "id": "paint",
    "setup": "owned",
-   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;280,61;wait:800;446,200;wait:800",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;280,61;wait:800;446,200;wait:800",
    "frames": 500
   },
   {
-   "id": "carlot",
-   "setup": "owned",
-   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;580,162;wait:1500;580,342;wait:3000",
-   "frames": 700
+   "id": "lot_spaces",
+   "setup": "lotbig",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;580,162;wait:1500;580,342;wait:3000;wheel:640,480,-10;wait:1200;wheel:640,480,-10;wait:2500",
+   "frames": 900,
+   "env": {
+    "GH_CLOCK": "16",
+    "GH_WEATHER": "0",
+    "GH_MONTH": "6",
+    "GH_BROWSER": "0"
+   }
   },
   {
    "id": "auction",
    "setup": "owned",
-   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;580,430;wait:4000",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;580,430;wait:4000",
    "frames": 700
   },
   {
    "id": "junkyard",
    "setup": "owned",
-   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;580,386;wait:3000",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;580,386;wait:3000",
    "frames": 600
   },
   {
    "id": "ratchet",
    "setup": "owned",
-   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;280,61;wait:800;446,118;wait:800;move:500,400;wait:300;move:540,444;wait:300;270,222;wait:1200;145,222;wait:1500",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;280,61;wait:800;446,118;wait:800;move:500,400;wait:300;move:540,444;wait:300;270,222;wait:1200;145,222;wait:1500",
    "record": [
     6000,
     100,
@@ -144,7 +158,7 @@
   {
    "id": "turn",
    "setup": "owned",
-   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;wait:300;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;wait:300;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60",
    "record": [
     4300,
     80,
@@ -160,7 +174,7 @@
   {
    "id": "show_condition",
    "setup": "owned",
-   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;wait:500;580,118;wait:1200;580,118;wait:1200",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;wait:500;580,118;wait:1200;580,118;wait:1200",
    "record": [
     3700,
     100,
@@ -176,7 +190,7 @@
   {
    "id": "ui_style_hazard",
    "setup": "owned",
-   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;wait:800",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;wait:800",
    "frames": 400,
    "settings": {
     "ui_style": "hazard"
@@ -185,7 +199,7 @@
   {
    "id": "wide_workshop",
    "setup": "owned",
-   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;wait:800",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;wait:800",
    "frames": 400,
    "settings": {
     "wide_screen": "1"
@@ -201,11 +215,51 @@
   {
    "id": "large_text",
    "setup": "owned",
-   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;key:Escape;wait:500;320,192;wait:800",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;key:Escape;wait:500;320,192;wait:800",
    "frames": 500,
    "settings": {
     "big_text": "1"
    }
+  },
+  {
+   "id": "editor_paint",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;366,441;wait:2500;142,458;wait:600;200,150;wait:700;200,111;wait:800;475,374;wait:1000",
+   "frames": 600,
+   "crop": [
+    100,
+    105,
+    260,
+    160
+   ]
+  },
+  {
+   "id": "paint_flames",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;280,61;wait:800;446,200;wait:800;149,224;wait:400;107,204;wait:600;446,200;wait:800",
+   "frames": 600,
+   "crop": [
+    0,
+    86,
+    386,
+    186
+   ]
+  },
+  {
+   "id": "paint_layers_undo",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;280,61;wait:800;446,200;wait:800;237,245;wait:300;324,224;wait:600;93,320;wait:200;200,191;wait:600;147,320;wait:200;140,198;wait:600;240,320;wait:200;273,200;wait:900;238,129;wait:900;238,129;wait:1500",
+   "record": [
+    6400,
+    120,
+    48
+   ],
+   "crop": [
+    90,
+    86,
+    300,
+    150
+   ]
   }
  ]
 }
