@@ -33,6 +33,7 @@ void add_car_shadow(Renderer3D::Env& env, Vec3 mn, Vec3 mx, const Mat4& place, f
 // Car lot dressing
 
 #include "outdoor_build.h"
+#include "lot_trailer.h"
 
 namespace gh {
 namespace {
@@ -46,7 +47,7 @@ constexpr float kPoleX = 1027, kPoleTop = 252;
 constexpr float kPoleZ[] = {-2456, -854, 733, 2274};
 constexpr float kFencePostZ[] = {-2000, 0, 2000, 3080};  // the new lamp posts by the fence
 constexpr float kGarageZ0 = 3245, kGarageZ1 = 3830, kGarageH = 420;
-constexpr float kBoothX0 = -660, kBoothX1 = -530, kBoothZ0 = -3300, kBoothZ1 = -3170, kBoothH = 235;
+constexpr float kBoothX0 = -660, kBoothX1 = -530, kBoothZ0 = -3400, kBoothZ1 = -3270, kBoothH = 235;
 
 }  // namespace
 
@@ -351,7 +352,7 @@ std::vector<LotCarport> lot_carports(const Scene& lot, int row2) {
     // the second row (L9): one over its first three spaces (across from the first), one over its last three
     auto row2_port = [&](int j0, int j1) {
         const float za = lot_row2_centre(lot, j0).z, zb = lot_row2_centre(lot, j1).z;
-        out.push_back({-60, kLotX0 + 150, std::max(std::min(za, zb) - step * 0.5f, kLotZ0 + 10), std::max(za, zb) + step * 0.5f});
+        out.push_back({-60, kLotX0 + 150, std::min(za, zb) - step * 0.5f, std::max(za, zb) + step * 0.5f});
     };
     if (row2 >= 3) row2_port(0, 2);
     if (row2 >= 12) row2_port(9, 11);
@@ -712,6 +713,7 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
         }
     }
 
+    add_lot_trailer(b, tex, kLotTrailerCentre);  // parked on the neighbour's grass, outside the fence
     Model m = b.finish("lotdress");
     m.textures = std::move(tex);
     return m;
