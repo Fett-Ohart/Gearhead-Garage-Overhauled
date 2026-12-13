@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstring>
 #include <map>
+#include <set>
 
 #include "upgrades.h"
 
@@ -205,7 +206,12 @@ namespace {
 
 std::string part_name(const CarDef& def, int id) {
     const PartDef* d = def.part(id);
-    return d ? d->name : std::string("part");
+    if (!d) return "part";
+    std::string n;  // single spaces in what the customer says (the Econoline's "Tailgate  Right Door")
+    for (char c : d->name)
+        if (c != ' ' || (!n.empty() && n.back() != ' ')) n += c;
+    while (!n.empty() && n.back() == ' ') n.pop_back();
+    return n;
 }
 
 std::string decal_name(const std::vector<DecalDef>& decals, int id) {
@@ -276,21 +282,35 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
     if (n == 0) return;
     const bool upgrades_only = skill <= 1;
     // Upgrades: aftermarket parts that go straight onto the stock car (bolt-ons), or that take a stock part's place
-    // (swaps: headers for the exhausts, a performance radiator), at most four stock parts coming off for it. Single
-    // wheels and the rims and tyres are left to the wheels extra.
+    // (swaps: headers for the exhausts, a performance radiator), at most four stock parts coming off for it; either way
+    // the car is complete with it (the Fairmont's Booster Support would need two $5,000 boosters too). Single wheels
+    // (by name, or a swap for a stock wheel a kit rim also replaces: the Cab's Classic wheels, the Doom Buggy's dune
+    // wheels) and the rims and tyres are left to the wheels extra.
     Auto stock(def);
     stock.fill_stock(3);
+    std::vector<int> wheel_slots;  // the stock wheels kit rims go in place of
+    std::set<std::string> rim_spots;
+    for (const auto& p : def.parts) {
+        if (!p.custom || !wheel_part_id(p.id) || wheel_position(p.name).empty()) continue;
+        if (!p.attach_dep.empty() && def.part(p.attach_dep[0]) && def.part(p.attach_dep[0])->custom) continue;  // a tyre
+        if (!rim_spots.insert(wheel_position(p.name)).second) continue;
+        if (auto r = upgrade_route(stock, {p.id})) wheel_slots.insert(wheel_slots.end(), r->begin(), r->end());
+    }
     std::vector<const PartDef*> bolt_on, upgrades, body;
     std::map<int, std::vector<int>> off;  // upgrade -> stock parts it replaces
     for (const auto& p : def.parts) {
         if (p.region == Region::body && !p.custom && stock.is_fitted(p.id)) body.push_back(&p);
         if (!p.custom || p.cost_max <= 0 || stock.is_fitted(p.id) || wheel_part_id(p.id)) continue;
         if (stock.can_attach(p.id)) {
+            if (auto r = upgrade_route(stock, {p.id}); !r || !r->empty()) continue;
             bolt_on.push_back(&p);
             upgrades.push_back(&p);
             off[p.id] = {};
         } else if (stock.can_attach(p.id).code == FitCheck::conflict && wheel_position(p.name).empty()) {
             if (auto r = upgrade_route(stock, {p.id}); r && !r->empty() && r->size() <= 4) {
+                const bool wheel = std::any_of(r->begin(), r->end(), [&](int q) {
+                    return std::find(wheel_slots.begin(), wheel_slots.end(), q) != wheel_slots.end(); });
+                if (wheel) continue;
                 upgrades.push_back(&p);
                 off[p.id] = *r;
             }
@@ -318,6 +338,23 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
     };
     std::string said;
     std::vector<int> used_parts;
+    std::vector<int> asked;  // every part the wishes so far want fitted: a new wish must go on the car with them,
+    // and with all of them on, every score asked for (and the new one, perf_target) must still be reached (a lift
+    // kit takes handling away)
+    auto goes_with_asked = [&](const std::vector<int>& more, int perf_kind = -1, int perf_target = 0) {
+        bool scores = perf_kind >= 0;
+        for (const auto& x : job.extras) scores = scores || x.kind == Job::Extra::perf;
+        if (asked.empty() && !scores) return true;
+        std::vector<int> w = asked;
+        w.insert(w.end(), more.begin(), more.end());
+        if (!scores) return upgrade_route(stock, w).has_value();
+        const auto up = upgraded_car(def, w);
+        if (!up) return false;
+        const Perf u = perf_scores(*up);
+        for (const auto& x : job.extras)
+            if (x.kind == Job::Extra::perf && (x.a == 1 ? u.handling : u.hp) < x.b) return false;
+        return perf_kind < 0 || (perf_kind == 1 ? u.handling : u.hp) >= perf_target;
+    };
     auto used = [&](int id) { return std::find(used_parts.begin(), used_parts.end(), id) != used_parts.end(); };
     auto adds_to_perf = [&](const PartDef* p) {  // with a performance wish asked: a part that raises its score
         const PerfGain g = perf_gain(*p);
@@ -359,7 +396,7 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
                 if (upgrades_only && p->cost_max > 250) continue;  // a small one at Novice
                 bool clash = false;  // a swap whose stock part the repair wants back on can't be asked for
                 for (int q : off[p->id]) clash = clash || starts_missing(q);
-                if (!clash) free.push_back(p);
+                if (!clash && (e.kind == Job::Extra::remove || goes_with_asked({p->id}))) free.push_back(p);
             }
             if (free.empty()) continue;
             const PartDef* p = free[pick(free.size())];
@@ -389,7 +426,7 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             if (sets.empty()) continue;
             const auto [rs, ts] = sets[pick(sets.size())];
             for (const auto& [pos, id] : rims[rs]) { e.parts.push_back(id); e.parts.push_back(tyres[ts][pos]); }
-            if (!upgrade_route(stock, e.parts)) continue;
+            if (!upgrade_route(stock, e.parts) || !goes_with_asked(e.parts)) continue;
             float cost = 0;
             for (int id : e.parts) { cost += def.part(id)->cost_max; used_parts.push_back(id); }
             e.pay = std::round(cost * 1.25f);
@@ -410,7 +447,15 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
                 if (used(p->id) || sits_on_missing(p)) continue;
                 const PerfGain g = perf_gain(*p);
                 const float add = e.a == 0 ? stock_hp * g.hp : float(g.handling);
-                if (e.a == 0 ? g.hp >= 0.04f : g.handling >= 3) ways.push_back({p, add});
+                if (!(e.a == 0 ? g.hp >= 0.04f : g.handling >= 3)) continue;
+                // the hint alone must reach the target on the stock car, and go on with the other wishes
+                const auto up = upgraded_car(def, {p->id});
+                if (!up) continue;
+                const Perf u = perf_scores(*up);
+                const int target = e.a == 0 ? int(std::floor((float(stock_scores.hp) + add * 0.8f) / 5.0f)) * 5
+                                            : stock_scores.handling + std::max(2, int(add * 0.75f));
+                if ((e.a == 0 ? u.hp : u.handling) < target || !goes_with_asked({p->id}, e.a, target)) continue;
+                ways.push_back({p, add});
             }
             if (ways.empty()) continue;
             const auto [p, add] = ways[pick(ways.size())];
@@ -441,6 +486,8 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             continue;
         }
         kinds[kind] = true;
+        if (e.kind == Job::Extra::upgrade) asked.push_back(e.a);
+        if (e.kind == Job::Extra::wheels || e.kind == Job::Extra::perf) asked.insert(asked.end(), e.parts.begin(), e.parts.end());
         if (e.kind != Job::Extra::deadline) job.fee += e.pay;
         job.extras.push_back(e);
         said += " " + line;

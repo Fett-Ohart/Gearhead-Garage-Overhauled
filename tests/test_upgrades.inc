@@ -23,6 +23,11 @@ int named(const gh::CarDef& d, const std::string& n) {
     return -1;
 }
 
+int named_upgrade(const gh::CarDef& d, const std::string& n) {  // the Doom Buggy's Headers are stock
+    for (const auto& p : d.parts) if (p.name == n && p.custom) return p.id;
+    return -1;
+}
+
 }  // namespace
 
 TEST(upgrades_resale_markup) {
@@ -77,22 +82,37 @@ TEST(upgrades_perf_scores_and_routes) {
     gh::AssetPack p;
     CHECK(p.open(dir));
     gh::set_parts_kit(true);
+    int road_cars = 0;
     for (const auto& folder : kit_cars()) {
         gh::CarDef d;
         CHECK(gh::load_cardef(p, folder, d, err));
         const gh::Perf s = gh::stock_perf(d);
         CHECK(s.handling == 50 && s.looks == 60);
-        // bolt-ons need no route; swaps take the stock part off; tyres need a rim first
-        const int headers = named(d, "Headers"), pipes = named(d, "Side Pipes");
+        // bolt-ons need no route; swaps take the stock part off; tyres need a rim first. The headers take the stock
+        // exhausts' place where the kit has them (a swap bit); on the cars whose kit leaves the stock exhausts out
+        // for job length (Bronco, Cab, Econoline, Escort, Fairmont) they bolt straight on.
+        const int headers = named_upgrade(d, "Headers"), pipes = named_upgrade(d, "Side Pipes");
         if (headers >= 0) {
             auto r = gh::upgrade_route(d, {headers});
-            CHECK(r && !r->empty());
-            for (int id : *r) CHECK(!d.part(id)->custom);
+            CHECK(r && r->empty() == !d.part(headers)->mutex);
+            if (r) for (int id : *r) CHECK(!d.part(id)->custom);
             if (pipes >= 0) CHECK(gh::upgrade_route(d, {headers, pipes}).has_value());
             if (pipes >= 0) CHECK(!gh::upgrade_route(d, {pipes}).has_value());   // pipes sit on the headers
             auto car = gh::upgraded_car(d, {headers});
             CHECK(car && gh::car_complete(*car, 0) && car->is_fitted(headers));
             CHECK(car && gh::perf_scores(*car).hp > s.hp);
+        }
+        // an upgrade never makes a score worse than stock than its own points say, even a swap that leaves stock parts
+        // off for good (the Econoline's Fuel Injection Manifold takes the carb and air filter with the intake)
+        for (const auto& pd : d.parts) {
+            if (!pd.custom) continue;
+            const auto up = gh::upgraded_car(d, {pd.id});
+            if (!up) continue;
+            const gh::Perf us = gh::perf_scores(*up);
+            const gh::PerfGain g = gh::perf_gain(pd);
+            if (g.hp >= 0) CHECK(us.hp >= s.hp);
+            if (g.handling >= 0) CHECK(us.handling >= s.handling);
+            if (g.looks >= 0) CHECK(us.looks >= s.looks);
         }
         const int dice = named(d, "Fuzzy Dice");
         if (dice >= 0) {
@@ -100,16 +120,22 @@ TEST(upgrades_perf_scores_and_routes) {
             CHECK(r && r->empty());
         }
         const int rim = named(d, "Front Left Chrome 5-Spoke"), tyre = named(d, "Front Left Whitewall Tyre");
-        CHECK(rim >= 0 && tyre >= 0);
-        CHECK(!gh::upgrade_route(d, {tyre}).has_value());
-        auto wr = gh::upgrade_route(d, {rim, tyre});
-        CHECK(wr && wr->size() == 1 && d.part(wr->front())->name == "Front Left Wheel");
-        CHECK(gh::without_position(d.part(rim)->name) == "Chrome 5-Spoke" && gh::wheel_position(d.part(tyre)->name) == "Front Left");
+        if (named(d, "Front Left Wheel") >= 0) {  // every car with wheels (not the Sleigh) takes rims and tyres
+            CHECK(rim >= 0 && tyre >= 0);
+            if (rim >= 0 && tyre >= 0) {
+                CHECK(!gh::upgrade_route(d, {tyre}).has_value());
+                auto wr = gh::upgrade_route(d, {rim, tyre});
+                CHECK(wr && wr->size() == 1 && d.part(wr->front())->name == "Front Left Wheel");
+                CHECK(gh::without_position(d.part(rim)->name) == "Chrome 5-Spoke" && gh::wheel_position(d.part(tyre)->name) == "Front Left");
+            }
+        }
         // everything an upgrade-happy owner bolts on: scores up, worth more than it cost at the auction
         gh::Auto all(d);
         all.fill_stock(3);
         std::vector<int> fitted;
         float spent = 0;
+        gh::PerfGain adds;  // what the fitted upgrades add (perf_gain), and whether the car has performance parts
+        bool hp_part = false, handling_part = false;
         for (int pass = 0; pass < 3; ++pass)
             for (const auto& pd : d.parts) {
                 if (!pd.custom || !pd.kit || all.is_fitted(pd.id)) continue;
@@ -120,15 +146,31 @@ TEST(upgrades_perf_scores_and_routes) {
                 fitted.push_back(pd.id);
                 all = *car;
                 spent += gh::Catalog::price(pd);
+                const gh::PerfGain g = gh::perf_gain(pd);
+                adds.hp += g.hp;
+                adds.handling += g.handling;
+                adds.looks += g.looks;
+                hp_part = hp_part || g.hp > 0;
+                handling_part = handling_part || (g.handling > 0 && !gh::wheel_part_id(pd.id));
             }
+        // each score goes up where the upgrades add to it (the Sleigh has no engine parts, the Doom Buggy no kit
+        // engine upgrade, the Indycar no kit handling part but the rims, here the plain steel ones), and never down
         const gh::Perf u = gh::perf_scores(all);
-        CHECK(u.hp > s.hp && u.handling > s.handling && u.looks > s.looks && u.looks <= 100 && u.handling <= 100);
+        CHECK(u.hp >= s.hp && u.handling >= s.handling && u.looks >= s.looks && u.looks <= 100 && u.handling <= 100);
+        // (the Sleigh Bells' 5% of 9 reindeer-power rounds away)
+        CHECK((adds.hp * float(s.hp) >= 1) == (u.hp > s.hp) && (adds.handling > 0) == (u.handling > s.handling) && (adds.looks > 0) == (u.looks > s.looks));
+        CHECK(adds.looks > 0);
+        // a road car with kit performance parts (horsepower and handling) is the full set: the original five, F350,
+        // Bronco, Cab, Econoline, Escort, Fairmont; Santa, the Indycar and the Doom Buggy aren't
+        const bool road = hp_part && handling_part && gh::stock_horsepower(d) < 500;
         gh::Auto stock(d);
         stock.fill_stock(3);
         const float v0 = gh::car_value(stock), v1 = gh::car_resale_value(all, true) * gh::perf_price_factor(u, s);
         const float f = gh::perf_price_factor(u, s);
         CHECK(f > 1.0f && f <= 1.15f + 1e-6f);
-        CHECK(v1 - v0 > spent);                                          // the upgrades pay off when sold
+        if (road) CHECK(v1 - v0 > spent);                                // the upgrades pay off when sold
+        if (road) ++road_cars;
+        else CHECK(folder == "santa" || folder == "Indycar" || folder == "dbuggy");
         CHECK(gh::car_resale_value(all, false) == gh::car_value(all));
         if (std::getenv("GH_PERF_REPORT")) {
             const auto t0 = std::chrono::steady_clock::now();
@@ -148,6 +190,7 @@ TEST(upgrades_perf_scores_and_routes) {
             }
         }
     }
+    CHECK(road_cars >= 1);
 }
 
 TEST(junkyard_kit_parts) {
@@ -235,6 +278,7 @@ TEST(upgrades_job_extras_on_kit_cars) {
                         swaps += !stock.can_attach(e.a);
                         kit_asks += gh::kit_part_id(e.a);
                         CHECK(!gh::wheel_part_id(e.a));
+                        CHECK(gh::upgrade_route(d, {e.a}).has_value());   // goes on, and the car is complete with it
                     }
                     if (e.kind == gh::Job::Extra::wheels) {
                         CHECK(e.parts.size() == 8);

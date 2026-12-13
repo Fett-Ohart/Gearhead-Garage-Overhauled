@@ -24,8 +24,29 @@ float cond_factor(int condition) {
     return f[std::clamp(condition, 0, 3)];
 }
 
+// The fitted part that took the place of stock part s (a swap sharing its mutex bits, or a stand-in), or nullptr.
+// A stock part that sat on a swapped part and can't go on its replacement (the carb and air filter on a stock intake
+// a fuel injection manifold replaced) counts as replaced by it too, so an upgrade never reads as a missing part.
+const FittedPart* replaced_by(const Auto& car, const PartDef& s, int depth = 0) {
+    const CarDef& def = car.def();
+    for (const auto& f : car.fitted()) {
+        const PartDef* o = def.part(f.id);
+        if (!o || o->id == s.id) continue;
+        const bool swap = s.mutex && (o->mutex & s.mutex);
+        const bool stands = std::find(o->stands_for.begin(), o->stands_for.end(), s.id) != o->stands_for.end();
+        if (swap || stands) return &f;
+    }
+    if (depth > 6 || car.can_attach(s.id)) return nullptr;  // it could go back on: left off, so missing
+    for (int d : s.attach_dep) {
+        const PartDef* dp = def.part(d);
+        if (!dp || car.is_fitted(d)) continue;
+        if (const FittedPart* f = replaced_by(car, *dp, depth + 1)) return f;
+    }
+    return nullptr;
+}
+
 // The region's health: each part a stock car has (slots: the model's fill_stock car), or whatever fitted part took its
-// place (a swap or a stand-in), by condition.
+// place (a swap or a stand-in, or the upgrade that took what it sat on), by condition.
 float region_health(const Auto& car, const Auto& slots, Region region) {
     const CarDef& def = car.def();
     float sum = 0;
@@ -33,16 +54,9 @@ float region_health(const Auto& car, const Auto& slots, Region region) {
     for (const auto& sf : slots.fitted()) {
         const PartDef* sp = def.part(sf.id);
         if (!sp || sp->custom || sp->region != region) continue;
-        const PartDef& s = *sp;
         ++n;
-        if (const FittedPart* f = car.find(s.id)) { sum += cond_factor(f->condition); continue; }
-        for (const auto& f : car.fitted()) {
-            const PartDef* o = def.part(f.id);
-            if (!o) continue;
-            const bool swap = s.mutex && (o->mutex & s.mutex);
-            const bool stands = std::find(o->stands_for.begin(), o->stands_for.end(), s.id) != o->stands_for.end();
-            if (swap || stands) { sum += cond_factor(f.condition); break; }
-        }
+        if (const FittedPart* f = car.find(sp->id)) { sum += cond_factor(f->condition); continue; }
+        if (const FittedPart* f = replaced_by(car, *sp)) sum += cond_factor(f->condition);
     }
     return n ? sum / float(n) : 1.0f;
 }
