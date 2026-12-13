@@ -63,3 +63,15 @@ TEST(layout_parts_bin_columns_scroll) {
     w.set_columns(4);
     CHECK(w.bin_scroll == 12 && w.shown() == 8);
 }
+
+TEST(layout_ui_style_setting) {
+    auto d = gh::Settings::parse("");
+    CHECK(d.ui_style == "steel" && d.skin() == "steel");  // Steel is the Enhanced default
+    std::vector<std::string> probs;
+    auto s = gh::Settings::parse("ui_style = classic\nwide_screen = false\nparts_bin = tall\n", &probs);
+    CHECK(probs.empty() && s.skin().empty() && !s.wide_screen && s.bin_tall());
+    auto o = gh::Settings::parse("ui_style = hotrod\noriginal_game = true\n", &probs);
+    CHECK(o.skin().empty() && !o.bin_tall() && !o.wide());  // Original: the original art and layout
+    auto bad = gh::Settings::parse("ui_style = ../etc\n", &probs);
+    CHECK(bad.ui_style == "steel" && !probs.empty());
+}

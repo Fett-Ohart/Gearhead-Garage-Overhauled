@@ -243,6 +243,35 @@ TEST(lot_dust_builds_up) {
     CHECK(back && back->cars.size() == 1 && back->cars[0].parked == 7);
 }
 
+TEST(lot_list_rows) {
+    // the card sits inside the screen, a row maps back to its lot index (scroll counted), outside closes
+    for (int n : {1, 3, 8, 10, 14}) {
+        const SDL_FRect c = gh::lot_list_card(n);
+        CHECK(c.x >= 0 && c.y >= 0 && c.x + c.w <= 640 && c.y + c.h <= 452);  // clear of the buttons under the view
+        for (int i = 0; i < std::min(n, gh::kLotListRows); ++i) {
+            const SDL_FRect r = gh::lot_list_row(n, i);
+            CHECK(gh::lot_list_at(n, 0, r.x + 5, r.y + r.h / 2) == i);
+            CHECK(gh::lot_list_at(n, gh::lot_list_max_scroll(n), r.x + 5, r.y + r.h / 2) == i + gh::lot_list_max_scroll(n));
+        }
+        CHECK(gh::lot_list_at(n, 0, c.x - 1, c.y + 10) == -2);
+        CHECK(gh::lot_list_at(n, 0, c.x + 20, c.y + 4) == -1);  // the heading
+    }
+    CHECK(gh::lot_list_max_scroll(14) == 4 && gh::lot_list_max_scroll(8) == 0);
+    CHECK(std::string(gh::lot_list_status(2)) == "Buyer Waiting" && std::string(gh::lot_list_status(0)).empty());
+}
+
+TEST(lot_weather_days) {
+    // about one day in five, the same answer all day, and an overcast light that is greyer and dimmer
+    int grey = 0;
+    for (int d = 0; d < 365 * 3; ++d) grey += gh::weather_day(2026 + d / 365, 1 + (d / 31) % 12, 1 + d % 28) ? 1 : 0;
+    CHECK(grey > 365 * 3 / 8 && grey < 365 * 3 / 3);
+    CHECK(gh::weather_day(2026, 12, 13) == gh::weather_day(2026, 12, 13));
+    const gh::OutdoorLight sun = gh::outdoor_light(18.3f), oc = gh::overcast(sun);
+    CHECK(oc.grey == 1 && oc.stars == 0);
+    CHECK(oc.sun[0] + oc.sun[1] + oc.sun[2] < sun.sun[0] + sun.sun[1] + sun.sun[2]);
+    CHECK(std::fabs(oc.sun[0] - oc.sun[2]) < std::fabs(sun.sun[0] - sun.sun[2]));  // the orange sunset goes flat
+}
+
 #include "people.h"
 
 TEST(people_recipes_round_trip_and_keep_other_keys) {

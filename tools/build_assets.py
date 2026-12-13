@@ -104,6 +104,8 @@ def main():
     run('make_badges.py', out)
     step('new customer faces')
     run('install_faces.py', out)
+    step('UI styles')   # Enhanced Settings "UI Style" (tools/skins); run it again after upscale_art.py for crisper art
+    print('  ' + run(os.path.join('skins', 'make_skins.py'), out).replace('\n', ', '))
 
     step('improved sounds')
     if os.path.exists(a.sounds):

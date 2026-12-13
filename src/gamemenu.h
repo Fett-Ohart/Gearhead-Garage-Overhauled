@@ -43,6 +43,8 @@ public:
     Page page() const { return page_; }
     Look look() const { return look_; }
     void set_window_sizes(std::vector<SDL_Point> s) { sizes_ = std::move(s); }
+    // UI styles in the pack (skins/index.json): id and name, for the "UI Style" row (Classic is always first).
+    void set_styles(std::vector<std::pair<std::string, std::string>> s) { styles_ = std::move(s); }
     // Saves page (Esc menu, a mechanic signed in, Enhanced): the copies to show. Empty = no Saves button.
     void set_saves(std::vector<SaveInfo> s) { saves_ = std::move(s); }
 
@@ -107,6 +109,7 @@ private:
     std::string confirm_;        // Saves page: the button asking "Sure?" (a load, or a save over a used slot)
     std::string pressed_;     // spot the mouse went down on
     std::vector<SDL_Point> sizes_;
+    std::vector<std::pair<std::string, std::string>> styles_;
 };
 
 }  // namespace gh

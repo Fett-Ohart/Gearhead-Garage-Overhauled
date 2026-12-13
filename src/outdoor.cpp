@@ -1152,6 +1152,26 @@ OutdoorLight outdoor_light(float hour) {
     return day;
 }
 
+bool weather_day(int year, int month, int day) {
+    uint32_t h = uint32_t(year) * 372u + uint32_t(month) * 31u + uint32_t(day);
+    h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16;
+    return h % 5u == 0;
+}
+
+OutdoorLight overcast(const OutdoorLight& l) {
+    OutdoorLight o = l;
+    const float sun = (l.sun[0] + l.sun[1] + l.sun[2]) / 3, sky = (l.sky[0] + l.sky[1] + l.sky[2]) / 3;
+    static const float cool[3] = {0.95f, 0.98f, 1.04f};
+    for (int k = 0; k < 3; ++k) {
+        o.sun[k] = (sun * 0.8f + (l.sun[k] - sun) * 0.25f) * cool[k];
+        o.sky[k] = (sky * 0.86f + (l.sky[k] - sky) * 0.2f) * cool[k];
+    }
+    o.lamps = std::min(1.0f, l.lamps * 1.2f + (l.lamps > 0.05f ? 0.1f : 0.0f));  // the lamps come on a little sooner
+    o.stars = 0;  // no stars through the cloud
+    o.grey = 1;
+    return o;
+}
+
 float season_snow(int month) {
     switch (month) {
         case 12: return 0.5f;
@@ -1169,6 +1189,11 @@ Image tint_sky(const Image& clouds, const OutdoorLight& light) {
         for (int i = 0; i < w; ++i) {
             uint8_t* p = &out.rgba[(size_t(j) * size_t(w) + size_t(i)) * 4];
             float c[3] = {p[0] / 255.0f, p[1] / 255.0f, p[2] / 255.0f};
+            if (light.grey > 0) {  // overcast: the blue gaps close up, the clouds go flat and grey
+                const float lum = c[0] * 0.3f + c[1] * 0.59f + c[2] * 0.11f;
+                const float g = 0.52f + lum * 0.4f;
+                for (int k = 0; k < 3; ++k) c[k] += (g - c[k]) * light.grey * 0.9f;
+            }
             // the sunset glow is strongest near the horizon (the bottom of the picture)
             const float low = float(j) / float(std::max(1, h - 1));
             for (int k = 0; k < 3; ++k) {

@@ -136,8 +136,13 @@ struct OutdoorLight {
     float sky[3] = {1, 1, 1};  // multiplies the clouds picture
     float lamps = 0;           // lamp light strength
     float stars = 0;           // stars in the sky, 0..1
+    float grey = 0;            // overcast: how far the clouds picture goes to flat grey, 0..1
 };
 OutdoorLight outdoor_light(float hour);
+// Weather days on the Updated lot (L7, looks only): about one day in five is overcast, and wet with puddles unless
+// there is snow on the ground. Picked from the calendar date, so a day keeps its weather.
+bool weather_day(int year, int month, int day);
+OutdoorLight overcast(const OutdoorLight& l);  // the same hour under a grey sky: flatter, cooler, dimmer
 float season_snow(int month);  // snow on the lot's ground for a month 1..12 (0 none .. 1)
 // The clouds picture tinted for the light, with a few stars when it is dark.
 Image tint_sky(const Image& clouds, const OutdoorLight& light);
