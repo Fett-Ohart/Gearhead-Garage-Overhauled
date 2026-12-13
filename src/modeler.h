@@ -39,7 +39,7 @@ struct MPiece {
     int special = 0;          // as in the car editor: 1 engine block, 2 starter, 3 spins when running, 4 accessory
     std::string part;         // pieces with the same part name make one part of the car (empty: its own part)
     bool smooth = false;      // smooth shading where faces meet at a gentle angle (sharp creases stay sharp)
-    float edge = 0;           // boxes: rounded edges of this radius (0 = sharp)
+    float edge = 0;           // boxes: rounded edges of this radius (0 = sharp); outlines: the outer face's rim rounded
     int steps = 0;            // boxes: steps per quarter round of the rounded edges (0 = the usual 4; 1 = a chamfer)
     // Outlines: a flat drawing in the piece's own x (along) / y (up) plane, in units around its centre, pushed out
     // size.z deep. size.x / size.y are the drawing's width and height (changing them stretches the drawing).
@@ -70,6 +70,9 @@ struct MPiece {
     // (ModelDoc::pictures) by name, or a built-in one ("Built-in: Headlight"). Empty: none. The piece's colour
     // shades it (white shows it as drawn); a piece with a picture is never painted. Wheels wear it on the hub.
     std::string picture;
+    // Outlines: the outer face shaded as if crowned by this many degrees at its rim (a door's gentle curve), from
+    // its middle out to its edges, without moving a corner (so seams and bolts stay put). 0 = flat.
+    float crown = 0;
     int uv = 0;      // how the picture lies on the piece: a PictureUV (in the piece's own axes, so it turns with it)
 };
 // Picture placing: fit = every face gets the whole picture (by the face's own facing); front = seen along the piece's

@@ -1357,10 +1357,46 @@ MPiece new_piece(Shape s, const ModelDoc& doc) {
     return p;
 }
 
+namespace {
+// Crowned outlines: normals on the outer face lean out toward its rim (up at the top, down at the bottom, forward and
+// back at the ends) by up to p.crown degrees, so a flat panel shades like a gently curved one.
+void crown_normals(const MPiece& p, std::vector<Vertex>& v) {
+    if (v.empty()) return;
+    const M3 r = piece_rot(p);
+    auto to_local = [&](Vec3 d) {
+        return Vec3{r.m[0][0] * d.x + r.m[1][0] * d.y + r.m[2][0] * d.z, r.m[0][1] * d.x + r.m[1][1] * d.y + r.m[2][1] * d.z,
+                    r.m[0][2] * d.x + r.m[1][2] * d.y + r.m[2][2] * d.z};
+    };
+    const Vec3 zdir = r * Vec3{0, 0, 1};
+    const int faces = std::abs(p.pos.z) < 1.0f || std::abs(zdir.z) < 0.3f ? 3 : zdir.z * p.pos.z > 0 ? 1 : 2;
+    Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+    std::vector<Vec3> loc(v.size());
+    for (size_t i = 0; i < v.size(); ++i) {
+        loc[i] = to_local(Vec3{v[i].pos[0], v[i].pos[1], v[i].pos[2]} - p.pos);
+        lo = {std::min(lo.x, loc[i].x), std::min(lo.y, loc[i].y), lo.z};
+        hi = {std::max(hi.x, loc[i].x), std::max(hi.y, loc[i].y), hi.z};
+    }
+    const float hx = std::max((hi.x - lo.x) / 2, 0.5f), hy = std::max((hi.y - lo.y) / 2, 0.5f);
+    const float cx = (lo.x + hi.x) / 2, cy = (lo.y + hi.y) / 2;
+    const float k = std::tan(std::clamp(p.crown, 0.0f, 45.0f) * kPi / 180.0f);
+    for (size_t i = 0; i < v.size(); ++i) {
+        const Vec3 n = to_local({v[i].normal[0], v[i].normal[1], v[i].normal[2]});
+        const float s = n.z > 0.5f && (faces & 1) ? 1.0f : n.z < -0.5f && (faces & 2) ? -1.0f : 0.0f;
+        if (s == 0) continue;
+        const float fy = std::clamp((loc[i].y - cy) / hy, -1.0f, 1.0f), fx = std::clamp((loc[i].x - cx) / hx, -1.0f, 1.0f);
+        const Vec3 bent = normalize(n + Vec3{fx * k * 0.5f, fy * k, 0} * std::abs(n.z));
+        const Vec3 w = r * bent;
+        v[i].normal[0] = w.x; v[i].normal[1] = w.y; v[i].normal[2] = w.z;
+    }
+}
+}  // namespace
+
 std::vector<std::vector<Vertex>> piece_triangles(const MPiece& p) {
     std::vector<std::vector<Vertex>> out = shape_triangles(p);
     if (p.smooth)
         for (auto& t : out) smooth_normals(t);
+    if (p.shape == Shape::outline && p.crown > 0.01f)
+        for (auto& t : out) crown_normals(p, t);
     return out;
 }
 
@@ -1506,6 +1542,100 @@ std::vector<Vertex> extrude_outline(const std::vector<P2>& v, float depth, Vec3 
     return out;
 }
 }  // namespace
+
+namespace {
+// The outline moved in by s (counter-clockwise: inward is to the left of each edge), corners mitred (capped).
+std::vector<P2> inset_outline(const std::vector<P2>& v, float s) {
+    const size_t n = v.size();
+    std::vector<P2> out(n);
+    for (size_t i = 0; i < n; ++i) {
+        const P2 &a = v[(i + n - 1) % n], &b = v[i], &c = v[(i + 1) % n];
+        auto inward = [](const P2& p, const P2& q) {
+            const float dx = q[0] - p[0], dy = q[1] - p[1], l = std::max(std::hypot(dx, dy), 1e-6f);
+            return P2{-dy / l, dx / l};
+        };
+        const P2 n1 = inward(a, b), n2 = inward(b, c);
+        const float k = 1.0f + n1[0] * n2[0] + n1[1] * n2[1];
+        P2 m = k > 1e-3f ? P2{(n1[0] + n2[0]) / k, (n1[1] + n2[1]) / k} : n1;
+        const float ml = std::hypot(m[0], m[1]);
+        if (ml > 2.5f) { m[0] *= 2.5f / ml; m[1] *= 2.5f / ml; }
+        out[i] = {b[0] + m[0] * s, b[1] + m[1] * s};
+    }
+    return out;
+}
+bool simple_outline(const std::vector<P2>& v) {  // counter-clockwise, no edge crossing another
+    if (v.size() < 3 || area2(v) <= 0) return false;
+    auto cr = [](const P2& a, const P2& b, const P2& c) { return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); };
+    const size_t n = v.size();
+    for (size_t i = 0; i < n; ++i)
+        for (size_t j = i + 2; j < n; ++j) {
+            if (i == 0 && j == n - 1) continue;
+            const P2 &a = v[i], &b = v[(i + 1) % n], &c = v[j], &d = v[(j + 1) % n];
+            if (cr(a, b, c) * cr(a, b, d) < 0 && cr(c, d, a) * cr(c, d, b) < 0) return false;
+        }
+    return true;
+}
+}  // namespace
+
+// Outlines with rounded edges: the face(s) given (1 the +z face, 2 the -z face, 3 both) turn down to the side wall
+// in a quarter round of radius r (steps rings), so panels read like pressed metal and two panels side by side show a
+// soft seam. r shrinks where the drawing is too tight for it (none at all if it still doesn't fit).
+static std::vector<Vertex> extrude_outline_round(const std::vector<P2>& v, float depth, Vec3 size, float r, int steps, int faces) {
+    const float h = depth / 2;
+    r = std::min(r, h * (faces == 3 ? 0.95f : 1.9f));
+    std::vector<P2> inner;
+    for (int tries = 0; tries < 4 && r > 0.05f; ++tries, r *= 0.5f) {
+        inner = inset_outline(v, r);
+        if (simple_outline(inner)) break;
+        inner.clear();
+    }
+    if (inner.empty() || r <= 0.05f) return extrude_outline(v, depth, size);
+    steps = std::clamp(steps, 1, 8);
+    struct Ring { std::vector<P2> pts; float z, vv; };
+    std::vector<Ring> rings;  // from the -z face to the +z face
+    auto ring_at = [&](float th, bool top) {
+        const float in = r * (1 - std::cos(th)), dz = r * std::sin(th);
+        Ring g{in < 1e-4f ? v : inset_outline(v, in), top ? h - r + dz : -(h - r + dz), 0};
+        return g;
+    };
+    if (faces & 2) for (int k = steps; k >= 0; --k) rings.push_back(ring_at(0.5f * kPi * float(k) / float(steps), false));
+    else rings.push_back({v, -h, 0});
+    if (faces & 1) for (int k = 0; k <= steps; ++k) rings.push_back(ring_at(0.5f * kPi * float(k) / float(steps), true));
+    else rings.push_back({v, h, 0});
+    for (size_t i = 0; i < rings.size(); ++i) rings[i].vv = 1.0f - float(i) / float(rings.size() - 1);
+    std::vector<Vertex> out;
+    auto uv = [&](const P2& p) { return Vec2{p[0] / std::max(size.x, 1.0f) + 0.5f, 0.5f - p[1] / std::max(size.y, 1.0f)}; };
+    const std::vector<P2>& top = rings.back().pts;
+    const std::vector<P2>& bot = rings.front().pts;
+    for (const auto& t : triangulate(top)) {
+        const P2 &a = top[t[0]], &b = top[t[1]], &c = top[t[2]];
+        tri(out, {a[0], a[1], h}, {b[0], b[1], h}, {c[0], c[1], h}, uv(a), uv(b), uv(c));
+    }
+    for (const auto& t : triangulate(bot)) {
+        const P2 &a = bot[t[0]], &b = bot[t[1]], &c = bot[t[2]];
+        tri(out, {a[0], a[1], -h}, {c[0], c[1], -h}, {b[0], b[1], -h}, uv(a), uv(c), uv(b));
+    }
+    float total = 0;
+    for (size_t i = 0; i < v.size(); ++i) total += std::hypot(v[(i + 1) % v.size()][0] - v[i][0], v[(i + 1) % v.size()][1] - v[i][1]);
+    for (size_t g = 0; g + 1 < rings.size(); ++g) {
+        const Ring &lo = rings[g], &hi = rings[g + 1];
+        if (std::abs(hi.z - lo.z) < 1e-5f && lo.pts == hi.pts) continue;
+        float run = 0;
+        for (size_t i = 0; i < v.size(); ++i) {
+            const size_t j = (i + 1) % v.size();
+            const float len = std::hypot(v[j][0] - v[i][0], v[j][1] - v[i][1]);
+            if (len < 1e-5f) continue;
+            const float u0 = run / std::max(total, 1.0f), u1 = (run + len) / std::max(total, 1.0f);
+            run += len;
+            const Vec3 a0{lo.pts[i][0], lo.pts[i][1], lo.z}, b0{lo.pts[j][0], lo.pts[j][1], lo.z},
+                       a1{hi.pts[i][0], hi.pts[i][1], hi.z}, b1{hi.pts[j][0], hi.pts[j][1], hi.z};
+            auto ok = [](Vec3 p, Vec3 q, Vec3 w) { Vec3 x = cross(q - p, w - p); return dot(x, x) > 1e-12f; };
+            if (ok(a0, b0, b1)) tri(out, a0, b0, b1, {u0, lo.vv}, {u1, lo.vv}, {u1, hi.vv});
+            if (ok(a0, b1, a1)) tri(out, a0, b1, a1, {u0, lo.vv}, {u1, hi.vv}, {u0, hi.vv});
+        }
+    }
+    return out;
+}
 
 void fit_outline_size(MPiece& p) {
     if (p.points.empty()) return;
@@ -1816,6 +1946,12 @@ std::vector<std::vector<Vertex>> shape_triangles(const MPiece& p) {
         case Shape::outline: {
             const auto v = outline_shape(p);
             if (v.size() < 3) return {};
+            if (p.edge > 0.01f) {  // rounded edges on the face away from the car's middle line (both on the line)
+                const Vec3 zdir = piece_rot(p) * Vec3{0, 0, 1};
+                const float out_z = zdir.z * p.pos.z;
+                const int faces = std::abs(p.pos.z) < 1.0f || std::abs(zdir.z) < 0.3f ? 3 : out_z > 0 ? 1 : 2;
+                return {place_sized(extrude_outline_round(v, std::max(p.size.z, 1.0f), p.size, p.edge, p.steps > 0 ? p.steps : 2, faces), p)};
+            }
             return {place_sized(extrude_outline(v, std::max(p.size.z, 1.0f), p.size), p)};
         }
         case Shape::box:
@@ -2163,6 +2299,7 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
         if (p.spokes > 0) e["spokes"] = p.spokes;
         if (p.tyre > 0) e["tyre"] = p.tyre;
         if (!p.picture.empty()) { e["picture"] = p.picture; e["uv"] = p.uv; }
+        if (p.crown > 0) e["crown"] = p.crown;
         if (p.shape == Shape::mesh) {
             std::vector<float> pos, nrm, uv;
             for (const auto& v : p.mesh) {
@@ -2347,6 +2484,7 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
             p.tyre = std::clamp(e["tyre"].get<int>(), 0, 2);
         p.edge = e.contains("edge") && e["edge"].is_number() ? std::clamp(e["edge"].get<float>(), 0.0f, 1000.0f) : 0.0f;
         p.steps = std::clamp(e.value("steps", 0), 0, 8);
+        p.crown = e.contains("crown") && e["crown"].is_number() ? std::clamp(e["crown"].get<float>(), 0.0f, 45.0f) : 0.0f;
         if (e.contains("picture") && e["picture"].is_string()) {
             p.picture = e["picture"].get<std::string>().substr(0, 64);
             p.uv = e.contains("uv") && e["uv"].is_number_integer() ? std::clamp(e["uv"].get<int>(), 0, kPictureUVs - 1) : 0;

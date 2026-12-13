@@ -1059,3 +1059,72 @@ TEST(modeler_pictures_on_pieces) {
     CHECK(!mc.pick_row(0));  // other lists are the caller's
     std::filesystem::remove_all(dir);
 }
+
+TEST(modeler_outline_rounded_rim) {
+    // a door panel on the left (z > 0): its outer face's rim turns down in a quarter round, the inner face stays flat
+    gh::MPiece p;
+    p.shape = gh::Shape::outline;
+    p.points = {{-40, -20}, {40, -20}, {40, 20}, {-40, 20}};
+    p.pos = {0, 0, 60};
+    p.size = {80, 40, 10};
+    p.cuts = {{-40, -20, 12}};  // an arch cut-out at a corner
+    p.smooth = true;
+    const auto flat = gh::piece_triangles(p);
+    p.edge = 3;
+    const auto round = gh::piece_triangles(p);
+    CHECK(round.size() == 1 && round[0].size() > flat[0].size() && round[0].size() % 3 == 0);
+    // closed: every edge used twice (positions rounded)
+    std::map<std::array<long, 6>, int> edges;
+    auto key = [](const gh::Vertex& v) { return std::array<long, 3>{std::lround(v.pos[0] * 100), std::lround(v.pos[1] * 100), std::lround(v.pos[2] * 100)}; };
+    for (size_t t = 0; t + 2 < round[0].size(); t += 3)
+        for (int k = 0; k < 3; ++k) {
+            auto a = key(round[0][t + size_t(k)]), b = key(round[0][t + size_t((k + 1) % 3)]);
+            if (b < a) std::swap(a, b);
+            ++edges[{a[0], a[1], a[2], b[0], b[1], b[2]}];
+        }
+    int open = 0;
+    for (const auto& [e, n] : edges) open += n != 2;
+    CHECK(open == 0);
+    float zmax = -1e9f, zmin = 1e9f, xmax_top = -1e9f, xmax_bottom = -1e9f;
+    for (const auto& v : round[0]) { zmax = std::max(zmax, v.pos[2]); zmin = std::min(zmin, v.pos[2]); }
+    for (const auto& v : round[0]) {
+        if (v.pos[2] > zmax - 0.01f) xmax_top = std::max(xmax_top, v.pos[0]);
+        if (v.pos[2] < zmin + 0.01f) xmax_bottom = std::max(xmax_bottom, v.pos[0]);
+    }
+    CHECK(std::abs(zmax - 65) < 0.01f && std::abs(zmin - 55) < 0.01f);
+    CHECK(std::abs(xmax_top - 37) < 0.05f && std::abs(xmax_bottom - 40) < 0.05f);  // outer face 3 in, inner face full
+    // on the right (z < 0) the -z face is the outer one
+    p.pos.z = -60;
+    float xr = -1e9f;
+    const auto right = gh::piece_triangles(p);
+    for (const auto& v : right[0]) if (v.pos[2] < -64.99f) xr = std::max(xr, v.pos[0]);
+    CHECK(std::abs(xr - 37) < 0.05f);
+    // too tight for the round: the radius shrinks (still closed, never twisted), a sliver falls back to flat
+    gh::MPiece s = p;
+    s.points = {{-5, -0.5f}, {5, -0.5f}, {5, 0.5f}, {-5, 0.5f}};
+    s.cuts.clear();
+    s.size = {10, 1, 10};
+    CHECK(!gh::piece_triangles(s)[0].empty());
+}
+
+TEST(modeler_outline_crown) {
+    gh::MPiece p;
+    p.shape = gh::Shape::outline;
+    p.points = {{-40, -20}, {40, -20}, {40, 20}, {-40, 20}};
+    p.pos = {0, 0, 60};
+    p.size = {80, 40, 10};
+    p.crown = 20;
+    const auto t = gh::piece_triangles(p);
+    bool up = false, down = false, inner_flat = true;
+    for (const auto& v : t[0]) {
+        if (v.pos[2] > 64.9f && v.pos[1] > 19.9f) up = up || (v.normal[1] > 0.3f && v.normal[2] > 0.8f);
+        if (v.pos[2] > 64.9f && v.pos[1] < -19.9f) down = down || v.normal[1] < -0.3f;
+        if (v.pos[2] < 55.1f && v.normal[2] < -0.5f) inner_flat = inner_flat && std::abs(v.normal[1]) < 1e-4f;  // the inside face
+    }
+    CHECK(up && down && inner_flat);
+    gh::ModelDoc d;
+    d.pieces.push_back(p);
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(gh::model_to_json(d), back, err) && std::abs(back.pieces[0].crown - 20) < 1e-4f);
+}
