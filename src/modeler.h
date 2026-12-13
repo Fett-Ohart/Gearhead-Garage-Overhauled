@@ -115,6 +115,7 @@ struct MPiece {
     bool with_wheel = false;  // stays down with the wheels when the body rises or drops (axle, hub, brake): car.json "with_wheel"
     std::string zone;     // paint zone (kPaintZones: roof, upper, lower, stripe, trim, wood, rim, glass; "" none): car.json "paint_zones"
     float fastback = 0;   // 0..1: the top slopes down towards the back (1 = all the way to the bottom at the back end)
+    float rake = 0;       // A6 0..1: the top slopes down towards the front, a raked nose (1 = the nose top 60% lower)
 };
 // Picture placing, in car space over the piece's box: fit = every face gets the whole picture (by the way it faces);
 // front = seen along x (u across z, v down y), side = seen along z (u along x), top = seen from above (u across z,
@@ -150,7 +151,9 @@ bool deformed(const MPiece& p);  // tapered or bent
 void stretch_tube(MPiece& p, int axis, float new_size);  // scales the points along one axis
 void fit_shell_size(MPiece& p);
 void stretch_shell(MPiece& p, int axis, float new_size);
-std::vector<std::array<float, 6>> shell_sections(const MPiece& p);  // as built (smooth: extra blended sections)
+std::vector<std::array<float, 6>> shell_sections(const MPiece& p);
+// A6: how far a raked nose lowers a point of piece p (its own space, centred) for a rake of `rake` (0..1).
+float rake_drop(const MPiece& p, float px, float py, float rake);  // as built (smooth: extra blended sections)
 // The outline as drawn (smoothed when the piece is smooth) with its cut-outs taken out, counter-clockwise.
 std::vector<std::array<float, 2>> outline_shape(const MPiece& p);
 void fit_outline_size(MPiece& p);                  // size.x / size.y from the points
@@ -435,6 +438,8 @@ public:
     // A2: shells: corner roundness 0..1 at the front end, the middle and the back end, blended slice by slice.
     bool set_corners(float front, float middle, float back);
     // A5: a black rubber band round the edge of the chosen glass piece (a new tube piece of its part); width in units.
+    // A6: a raked nose on the chosen piece (0..1); lamps, grille and badges on its nose move down and tip with it.
+    bool set_rake(float rake);
     bool add_glass_band(float width);
     // A4: a thin dark seam round a box or outline panel's edge, on its outer face (same part and node).
     bool add_seam_line(float width);

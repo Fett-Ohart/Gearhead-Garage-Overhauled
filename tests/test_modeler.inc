@@ -1841,7 +1841,7 @@ TEST(modeler_edges_corners_glass_band_and_triangle_budget) {
         if (s[0] < lo) { lo = s[0]; rlo = s[5]; }
         if (s[0] > hi) { hi = s[0]; rhi = s[5]; }
     }
-    CHECK(rlo < 0.01f && rhi > 0.99f);                      // sharp front, round back
+    CHECK(rhi < 0.01f && rlo > 0.99f);                      // sharp front (+x), round back
     CHECK(mc.set_edges(30, 6, 40, 0.1f));
     const gh::MPiece& sp = mc.doc.pieces[size_t(shell)];
     CHECK(sp.crease == 30 && sp.shoulder == 6 && sp.shoulder_y == 40 && sp.smooth);
@@ -1859,20 +1859,46 @@ TEST(modeler_edges_corners_glass_band_and_triangle_budget) {
     CHECK(b.shape == gh::Shape::tube && b.part == "Windshield" && b.path.size() == 5 && b.size.x < 6 && b.size.z > 90);
     mc.select(0);
     CHECK(!mc.add_glass_band(2));                             // not glass
-    // A4: a seam round a door panel, on its outer face (a left-side door: z below the middle)
+    // A4: a seam round a door panel, on its outer face (a right-side door: z below the middle)
     mc.add(gh::Shape::box);
     gh::MPiece& door = mc.doc.pieces[size_t(mc.selected)];
     door.size = {60, 40, 3};
     door.pos = {0, 30, -40};
-    door.part = "Left Door";
+    door.part = "Right Door";
     const int door_i = mc.selected;
     bool seam_row = false;
     for (const auto& r : mc.all_tool_rows()) seam_row |= r.id == "seam";
     CHECK(seam_row && mc.add_seam_line(0.6f));
     const gh::MPiece& sm = mc.doc.pieces.back();
-    CHECK(sm.shape == gh::Shape::tube && sm.part == "Left Door" && sm.path.size() == 5 && !sm.paint);
-    CHECK(std::fabs(sm.path[0][2] + 1.5f) < 0.01f);           // on the outer (left) face
+    CHECK(sm.shape == gh::Shape::tube && sm.part == "Right Door" && sm.path.size() == 5 && !sm.paint);
+    CHECK(std::fabs(sm.path[0][2] + 1.5f) < 0.01f);           // on the outer (right) face
     CHECK(sm.color[0] < 0.05f && sm.thick < 1);
+    {   // A6: a raked nose drops the front top; the headlight on the nose follows it down and tips
+        gh::ModelCreator rk;
+        rk.reset(gh::starter_model());
+        rk.add(gh::Shape::box);
+        const int bi = rk.selected;
+        rk.doc.pieces[size_t(bi)].size = {200, 40, 80};
+        rk.doc.pieces[size_t(bi)].pos = {0, 0, 0};
+        rk.add(gh::Shape::box);
+        gh::MPiece& lamp = rk.doc.pieces[size_t(rk.selected)];
+        lamp.name = "Left Headlight";
+        lamp.size = {2, 6, 6};
+        lamp.pos = {100, 15, 25};
+        const int li = rk.selected;
+        rk.select(bi);
+        bool row = false;
+        for (const auto& r : rk.all_tool_rows()) row |= r.id == "rake";
+        CHECK(row && rk.set_rake(0.5f) && rk.doc.pieces[size_t(bi)].rake == 0.5f && gh::deformed(rk.doc.pieces[size_t(bi)]));
+        CHECK(rk.doc.pieces[size_t(li)].pos.y < 15 - 3 && rk.doc.pieces[size_t(li)].rot.z < -1);
+        CHECK(gh::rake_drop(rk.doc.pieces[size_t(bi)], -100, 20, 1) == 0);           // the back stays put
+        CHECK(gh::rake_drop(rk.doc.pieces[size_t(bi)], 100, -20, 1) == 0);           // so does the bottom
+        CHECK(rk.set_rake(0) && std::fabs(rk.doc.pieces[size_t(li)].pos.y - 15) < 0.01f && std::fabs(rk.doc.pieces[size_t(li)].rot.z) < 0.01f);
+        rk.set_rake(0.3f);
+        gh::ModelDoc back2;
+        std::string e2;
+        CHECK(gh::model_from_json(gh::model_to_json(rk.doc), back2, e2) && std::fabs(back2.pieces[size_t(bi)].rake - 0.3f) < 1e-4f);
+    }
     mc.select(int(before) - 1);                                // glass gets a band, not a seam
     CHECK(mc.doc.pieces[size_t(mc.selected)].finish == 4 && !mc.add_seam_line(0.6f));
     mc.select(door_i);

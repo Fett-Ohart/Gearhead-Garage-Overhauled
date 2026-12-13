@@ -1850,7 +1850,14 @@ void stretch_spin(MPiece& p, int axis, float new_size) {
 
 bool deformed(const MPiece& p) {
     return p.shape != Shape::mesh && (std::fabs(p.taper[0] - 1) > 1e-4f || std::fabs(p.taper[1] - 1) > 1e-4f || std::fabs(p.bend) > 1e-3f ||
-                                      p.fastback > 1e-3f);
+                                      p.fastback > 1e-3f || p.rake > 1e-3f);
+}
+
+float rake_drop(const MPiece& p, float px, float py, float rake) {
+    // the top falls away from 35% back from the front (+x) end; the bottom stays put
+    const float len = std::max(p.size.x, 0.01f), h = std::max(p.size.y, 0.01f), x0 = len * 0.15f;
+    const float s = std::clamp((px - x0) / (len * 0.5f - x0), 0.0f, 1.0f);
+    return std::clamp(rake, 0.0f, 1.0f) * 0.6f * std::max(0.0f, py + h * 0.5f) * s * s;  // steepest at the nose
 }
 
 namespace {
@@ -1858,7 +1865,7 @@ namespace {
 // the bend is smooth, then flat normals (smoothing, when on, runs after).
 void deform_local(std::vector<Vertex>& v, const MPiece& p) {
     const float len = std::max(p.size.x, 0.01f);
-    if (std::fabs(p.bend) > 1e-3f || p.fastback > 1e-3f) {
+    if (std::fabs(p.bend) > 1e-3f || p.fastback > 1e-3f || p.rake > 1e-3f) {
         for (int pass = 0; pass < (std::fabs(p.bend) > 1e-3f ? 3 : 2) && v.size() < 60000; ++pass) {
             std::vector<Vertex> out;
             out.reserve(v.size() * 4);
@@ -1884,6 +1891,7 @@ void deform_local(std::vector<Vertex>& v, const MPiece& p) {
             const float s = std::clamp((x0 - px) / (x0 + len * 0.5f), 0.0f, 1.0f);
             py -= std::min(p.fastback, 1.0f) * 0.98f * (py + h * 0.5f) * s;
         }
+        if (p.rake > 1e-3f) py -= rake_drop(p, px, py, p.rake);  // A6
         const float t = std::clamp(px / len + 0.5f, 0.0f, 1.0f);
         py *= 1 + (p.taper[0] - 1) * t;
         pz *= 1 + (p.taper[1] - 1) * t;
@@ -3068,6 +3076,7 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
         if (p.taper[0] != 1 || p.taper[1] != 1) e["taper"] = p.taper;
         if (p.bend != 0) e["bend"] = p.bend;
         if (p.fastback > 0) e["fastback"] = p.fastback;
+        if (p.rake > 0) e["rake"] = p.rake;
         if (p.roof) e["roof"] = true;
         if (!p.zone.empty()) e["zone"] = p.zone;
         if (p.with_wheel) e["with_wheel"] = true;
@@ -3249,6 +3258,7 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
             for (const char* z : kPaintZones)
                 if (*z && e["zone"].get<std::string>() == z) p.zone = z;
         p.fastback = std::clamp(e.value("fastback", 0.0f), 0.0f, 1.0f);
+        p.rake = std::clamp(e.value("rake", 0.0f), 0.0f, 1.0f);
         p.hitch = e.value("hitch", false);
         p.steers = e.value("steers", false);
         p.moves = std::clamp(e.value("moves", 0), 0, kMoveKinds - 1);
@@ -4804,9 +4814,9 @@ bool ModelCreator::set_corners(float front, float middle, float back) {
     for (const auto& s : p.sections) { lo = std::min(lo, s[0]); hi = std::max(hi, s[0]); }
     const float mid = (lo + hi) * 0.5f, half = std::max(1e-3f, (hi - lo) * 0.5f);
     front = std::clamp(front, 0.0f, 1.0f); middle = std::clamp(middle, 0.0f, 1.0f); back = std::clamp(back, 0.0f, 1.0f);
-    for (auto& s : p.sections) {  // the piece's -x end is its front
+    for (auto& s : p.sections) {  // the piece's +x end is its front (front wheels are at +x)
         const float t = (s[0] - mid) / half;
-        s[5] = t < 0 ? middle + (front - middle) * -t : middle + (back - middle) * t;
+        s[5] = t > 0 ? middle + (front - middle) * t : middle + (back - middle) * -t;
     }
     sync_partner(selected);
     status = "Corners set: sharp ends read crisp, round ones soft.";
@@ -4915,6 +4925,50 @@ bool ModelCreator::set_shape_bend(float ty, float tz, float bend, float fastback
     if (fastback >= 0) p.fastback = std::clamp(fastback, 0.0f, 1.0f);
     sync_partner(selected);
     status = deformed(p) ? "Shaped." : "Back to straight.";
+    done();
+    return true;
+}
+
+bool ModelCreator::set_rake(float rake) {
+    if (selected < 0) { status = "Pick a body piece first."; return false; }
+    if (doc.pieces[size_t(selected)].shape == Shape::mesh) { status = "Original pieces keep their shape."; return false; }
+    rake = std::clamp(rake, 0.0f, 1.0f);
+    const MPiece body = doc.pieces[size_t(selected)];
+    if (std::fabs(body.rake - rake) < 1e-4f) return true;
+    begin_edit();
+    doc.pieces[size_t(selected)].rake = rake;
+    // the lamps, grille and badges on the nose follow it down and tip with the slope
+    int moved = 0;
+    const bool square = std::fabs(body.rot.x) < 0.01f && std::fabs(body.rot.y) < 0.01f && std::fabs(body.rot.z) < 0.01f;
+    for (size_t i = 0; i < doc.pieces.size() && square; ++i) {
+        if (int(i) == selected) continue;
+        MPiece& q = doc.pieces[i];
+        std::string n = q.name + " " + q.part;
+        for (char& c : n) c = char(std::tolower(static_cast<unsigned char>(c)));
+        const bool nose = n.find("lamp") != std::string::npos || n.find("light") != std::string::npos ||
+                          n.find("grille") != std::string::npos || n.find("badge") != std::string::npos ||
+                          n.find("emblem") != std::string::npos || q.finish == 1 || q.finish == 2;
+        if (!nose) continue;
+        const float lx = q.pos.x - body.pos.x, ly = q.pos.y - body.pos.y, lz = q.pos.z - body.pos.z;
+        if (std::fabs(lz) > body.size.z * 0.5f + 4 || lx < body.size.x * 0.15f || lx > body.size.x * 0.5f + 8) continue;
+        // where it sat before any rake (the drop grows with height, so undo the old one first)
+        const float xr = std::min(lx, body.size.x * 0.5f), h2 = body.size.y * 0.5f;
+        const float k_old = rake_drop(body, xr, 1 - h2, body.rake);  // drop per unit of height there
+        const float y0 = k_old < 0.99f ? (ly + k_old * h2) / (1 - k_old) : ly;
+        const float before = rake_drop(body, xr, y0, body.rake);
+        const float after = rake_drop(body, xr, y0, rake);
+        if (std::fabs(after - before) < 1e-3f) continue;
+        // the slope there (how much more it drops a little further forward) tips the piece
+        auto slope = [&](float r) {
+            const float x = std::min(lx, body.size.x * 0.5f - 1);
+            return std::atan(rake_drop(body, x + 1, y0, r) - rake_drop(body, x, y0, r)) * 180 / kPi;
+        };
+        q.pos.y -= after - before;
+        q.rot.z -= slope(rake) - slope(body.rake);
+        ++moved;
+    }
+    sync_partner(selected);
+    status = rake > 0 ? "Raked nose" + std::string(moved ? ": the lamps and grille follow." : ".") : "Nose level again.";
     done();
     return true;
 }
@@ -5165,6 +5219,7 @@ std::vector<ModelCreator::ToolRow> ModelCreator::all_tool_rows() const {
     if (sel) v.push_back({"repeat_ring", "Repeat around a circle..."});
     if (sel) v.push_back({"shape", "Taper and bend..."});
     if (sel && doc.pieces[size_t(selected)].shape != Shape::mesh) v.push_back({"edges", "Crease and shoulder line..."});
+    if (sel && !doc.prop && doc.pieces[size_t(selected)].shape != Shape::mesh) v.push_back({"rake", "Raked nose..."});
     if (sel && doc.pieces[size_t(selected)].shape == Shape::shell) v.push_back({"corners", "Corners: sharp or round at each end..."});
     if (sel && (doc.pieces[size_t(selected)].finish == 4 || doc.pieces[size_t(selected)].zone == "glass") &&
         (doc.pieces[size_t(selected)].shape == Shape::box || doc.pieces[size_t(selected)].shape == Shape::outline))
@@ -5198,7 +5253,7 @@ int ModelCreator::tool_group_of(const std::string& id) {
         return false;
     };
     if (is({"view:", "measure", "ghost", "photo", "show_open"})) return 0;
-    if (is({"repeat_row", "repeat_ring", "shape", "edges", "corners", "add:spin", "axle_add", "axle_remove", "duals", "steering", "sit_on_body", "chrome_shell", "moves"})) return 1;
+    if (is({"repeat_row", "repeat_ring", "shape", "edges", "rake", "corners", "add:spin", "axle_add", "axle_remove", "duals", "steering", "sit_on_body", "chrome_shell", "moves"})) return 1;
     if (is({"roof", "zone", "glass_band", "seam", "stripe_line", "stripe_centre", "stripe_auto", "paint_preview"})) return 2;
     if (is({"decal", "interior", "with_wheel", "hitch", "brakes", "standard_parts"})) return 3;
     if (is({"engine", "prop_place", "prop_spot", "prop_turn", "prop_unlock", "remake_fresh"})) return 4;
@@ -5445,8 +5500,14 @@ std::string ModelCreator::run_tool(const std::string& id) {
             for (const auto& s : secs) if (std::fabs(s[0] - x) < best) { best = std::fabs(s[0] - x); r = s[5]; }
             return r * 100;
         };
-        tool_opts = {{"Front end %", at(lo), 0, 100}, {"Middle %", at((lo + hi) * 0.5f), 0, 100}, {"Back end %", at(hi), 0, 100}};
+        tool_opts = {{"Front end %", at(hi), 0, 100}, {"Middle %", at((lo + hi) * 0.5f), 0, 100}, {"Back end %", at(lo), 0, 100}};
         status = "Corner roundness along the shell: 0 sharp, 100 round. Slices between blend.";
+        return {};
+    }
+    if (id == "rake" && p) {
+        active_tool = id;
+        tool_opts = {{"Rake %", p->rake * 100, 0, 100}};
+        status = "Slopes the top of the front down; lamps, grille and badges on the nose follow it.";
         return {};
     }
     if (id == "seam" && p) {
@@ -5489,6 +5550,7 @@ bool ModelCreator::apply_tool() {
     else if (active_tool == "corners") ok = set_corners(val(0) / 100, val(1) / 100, val(2) / 100);
     else if (active_tool == "glass_band") ok = add_glass_band(val(0));
     else if (active_tool == "seam") ok = add_seam_line(val(0));
+    else if (active_tool == "rake") ok = set_rake(val(0) / 100);
     else if (active_tool == "tire") ok = make_tire_part(int(val(0)), int(val(1)), int(val(2)));
     else if (active_tool == "moves") { ok = set_moves(int(val(0)), val(1)); if (ok && int(val(0)) > 0) { doc.show_open = true; ++version_; } }
     if (ok) cancel_tool();
@@ -6840,7 +6902,7 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
         const std::string title = active_tool == "repeat_row" ? "REPEAT IN A ROW" : active_tool == "repeat_ring" ? "REPEAT AROUND"
                                   : active_tool == "shape" ? "TAPER AND BEND" : active_tool == "tire" ? "TIRE MAKER"
                                   : active_tool == "edges" ? "CREASE AND SHOULDER" : active_tool == "corners" ? "CORNERS"
-                                  : active_tool == "glass_band" ? "GLASS BAND" : active_tool == "seam" ? "SEAM LINE" : active_tool;
+                                  : active_tool == "glass_band" ? "GLASS BAND" : active_tool == "seam" ? "SEAM LINE" : active_tool == "rake" ? "RAKED NOSE" : active_tool;
         lt.draw(d, title, float(x), row(6) + 5);
         const bool two = tool_opts.size() > 4;
         for (int k = 0; k < int(tool_opts.size()) && k < (two ? 6 : 4); ++k) {
