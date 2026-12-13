@@ -4,6 +4,8 @@
 
 #include "draw2d.h"
 #include "font.h"
+
+#include <optional>
 #include "mechanic.h"
 
 namespace gh {
@@ -131,6 +133,7 @@ void Dialog::draw(Draw2D& d, const Fonts& fonts) const {
     if (!open_) return;
     const std::string base = dir(style_);
     SDL_FRect f = frame();
+    BitmapFont::audit_cover(f);
     if (style_ == Style::job) {
         d.draw("gfx/Gfx24/overlays/job/jobframe.png", f.x, f.y);
         fonts.dialog_title.draw(d, fonts.dialog_title.fit(title_, 240), f.x + 40, f.y + 6);
@@ -149,7 +152,14 @@ void Dialog::draw(Draw2D& d, const Fonts& fonts) const {
         const float bx = f.x + 102, by = f.y + 54, bw = 182, bh = 164;
         const BitmapFont* font = &fonts.standard;
         auto lines = Fonts::wrap(*font, text_, int(bw));
+        // Large text that runs out of room goes back to the normal size before the small letters
+        std::optional<BitmapFont::Cap> normal;
+        if (float(lines.size()) * float(font->height() + 1) > bh && font->scale() > 1.0f) {
+            normal.emplace(1.0f);
+            lines = Fonts::wrap(*font, text_, int(bw));
+        }
         if (float(lines.size()) * float(font->height() + 1) > bh) {
+            normal.reset();
             font = &fonts.tiny_white;
             lines = Fonts::wrap(*font, text_, int(bw));
         }

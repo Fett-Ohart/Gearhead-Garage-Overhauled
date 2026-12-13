@@ -578,6 +578,7 @@ void Manual::wheel(float dy) {
 
 void Manual::draw(Draw2D& d, const Fonts& f, uint64_t now) const {
     if (!open_) return;
+    BitmapFont::audit_cover({-400, -100, 1440, 680});  // the manual fills the screen
     const SDL_Color ink{40, 30, 10, 255}, gold{214, 165, 33, 255};
     auto tag = [&](const std::string& t, float x, float y) {
         const float w = float(f.tiny_white.width(t)) + 10, h = float(f.tiny_white.height()) + 4;

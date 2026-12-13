@@ -43,6 +43,8 @@ Options parse_options(const std::vector<std::string>& args) {
             if (!value(o.assets)) break;
         } else if (a == "--userdir") {
             if (!value(o.userdir)) break;
+        } else if (a == "--text-audit") {
+            if (!value(o.text_audit)) break;
         } else if (a == "--screenshot") {
             if (!value(o.screenshot)) break;
         } else if (a == "--record") {

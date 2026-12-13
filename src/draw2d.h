@@ -58,6 +58,8 @@ public:
         return draw_part(rel, src, x, y, key_black ? Key::black : Key::none);
     }
     bool draw_part(const std::string& rel, SDL_FRect src, float x, float y, Key key);
+    // The same piece drawn k times its size, its top-left at (x, y) (Large text).
+    bool draw_part_scaled(const std::string& rel, SDL_FRect src, float x, float y, float k, Key key);
     // Draws part of an image (src in image pixels) stretched into dst.
     bool draw_part_fit(const std::string& rel, SDL_FRect src, SDL_FRect dst);
     // Draws a whole image stretched into the rectangle (x, y, w, h).

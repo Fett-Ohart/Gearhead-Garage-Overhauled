@@ -46,7 +46,7 @@ const Line kLines[] = {
     {"styleopts", "Style Options"}, {"wide", "Wide Screen"}, {"bin", "Parts Bin"},
     {nullptr, "Sound"},   {"sound", "Sound Effects"}, {"music", "Music"},
     {nullptr, "Game"},    {"game", "Game"}, {"changes", "Changes List"}, {"keys", "Keys"}, {"away", "Pause When Away"},
-    {"text", "Small Text"}, {"colours", "Condition Colours"}, {"ask", "Ask Again"},
+    {"text", "Text Size"}, {"colours", "Condition Colours"}, {"ask", "Ask Again"},
     {"tips", "Tooltips"},
 };
 
@@ -298,7 +298,7 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "changes") return "View";
     if (row == "keys") return "Change";
     if (row == "away") return s.pause_unfocused ? "On" : "Off";
-    if (row == "text") return s.large_text ? "Large" : "Normal";
+    if (row == "text") return s.big_text ? "Large" : s.large_text ? "Large Hints" : "Normal";
     if (row == "colours") return s.colorblind ? "Colour Blind" : "Original";
     if (row == "ask") return s.no_ask.empty() ? "Always" : "Reset";
     if (row == "tips") return s.tooltips ? "On" : "Off";
@@ -400,8 +400,11 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
         s.original_game = !s.original_game;
     } else if (row == "away") {
         s.pause_unfocused = !s.pause_unfocused;
-    } else if (row == "text") {
-        s.large_text = !s.large_text;
+    } else if (row == "text") {  // Normal, Large Hints (the small white text in the bigger font), Large (all text)
+        const int at = s.big_text ? 2 : s.large_text ? 1 : 0;
+        const int to = (at + (dir > 0 ? 1 : 2)) % 3;
+        s.large_text = to == 1;
+        s.big_text = to == 2;
     } else if (row == "colours") {
         s.colorblind = !s.colorblind;
     } else if (row == "tips") {
@@ -651,6 +654,7 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
     const bool si = look_ == Look::signin;
     const FrameArt fa = frame_art(look_);
     const SDL_FRect f = frame();
+    BitmapFont::audit_cover(f);
     if (page_ == Page::settings || page_ == Page::changes || page_ == Page::keys || page_ == Page::saves ||
         page_ == Page::records || page_ == Page::setup || (page_ == Page::menu && menu_ids().size() > 3))
         draw_frame9(d, fa.rel, fa.size, fa.inset, f);
@@ -880,8 +884,8 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
             const float y = f.y + 40 + float(i) * kLine;
             if (scroll_ + i == pick_) d.fill_rect({f.x + 18, y, f.w - 58, kLine}, mark);
             const float ty = std::round(y + (kLine - float(body.height())) / 2);
-            body.draw(d, a.label, f.x + 24, ty);
             const std::string kn = waiting_key_ && scroll_ + i == pick_ ? "Press a key" : key_name(bound_key(s, a.id));
+            body.draw(d, body.fit_large(a.label, int(f.w) - 76 - std::min(110, body.width(kn))), f.x + 24, ty);
             body.draw(d, body.fit(kn, 110), std::round(f.x + f.w - 44 - float(std::min(110, body.width(kn)))), ty);
         }
         const float bx = f.x + f.w - 36, by = f.y + 40, bh = kKeyRows * kLine;
@@ -937,6 +941,7 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
     }
     float y = f.y + 40;
     int row_i = 0;
+    const BitmapFont::Cap cap(1.1f);  // 26 rows to a panel: Large text a little bigger only
     for (const auto& l : GameMenu_lines(style_page_)) {
         if (!l.row) {
             // a heading: its name on the left, a rule running from it to the right edge (26 rows leave no room under it)
@@ -946,9 +951,9 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
         } else {
             if (row_i == cursor_) d.fill_rect({f.x + 24, y + 1, f.w - 44, kRowLine - 2}, mark);
             const bool locked = std::string(l.row) == "style" && s.style_unlocks && locked_.count(s.ui_style);
-            body.draw(d, locked ? std::string(l.label) + " (Locked)" : std::string(l.label), f.x + 30,
+            body.draw(d, body.fit_large(locked ? std::string(l.label) + " (Locked)" : std::string(l.label), 150), f.x + 30,
                       std::round(y + (kRowLine - float(body.height())) / 2));
-            std::string v = value_text(l.row, s);
+            std::string v = body.fit_large(value_text(l.row, s), 134);
             body.draw(d, v, std::round(f.x + 262 - float(body.width(v)) / 2), std::round(y + (kRowLine - float(body.height())) / 2));
             arrow(f.x + 187, y + kRowLine / 2, -1, pressed_ == std::string(l.row) + "-");
             arrow(f.x + 331, y + kRowLine / 2, 1, pressed_ == std::string(l.row) + "+");

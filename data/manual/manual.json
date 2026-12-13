@@ -128,7 +128,8 @@
     "Press Esc for the menu: Settings, Saves, Records, this Manual and Quit."
    ],
    "depth": [
-    "The clock and the auction stop while the menu is open."
+    "The clock and the auction stop while the menu is open.",
+    "Text Size in Settings: Large draws all the lettering bigger, for playing on a TV or across the room."
    ],
    "pic": {
     "file": "manual/pics/esc_menu.png",
