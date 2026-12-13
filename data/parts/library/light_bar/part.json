@@ -4,8 +4,8 @@
  "name": "Light Bar",
  "tab": "body",
  "price": [
-  10.0,
-  75.0
+  20.0,
+  140.0
  ],
  "aftermarket": true,
  "fits": "car",

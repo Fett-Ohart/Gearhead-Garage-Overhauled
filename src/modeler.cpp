@@ -3209,6 +3209,7 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
         if (p.interior) e["interior"] = true;
         if (p.moves > 0) { e["moves"] = p.moves; e["move_amount"] = p.move_amount; }
         if (p.hitch) e["hitch"] = true;
+        if (p.steers) e["steers"] = true;
         if (p.spokes > 0) e["spokes"] = p.spokes;
         if (p.tyre > 0) e["tyre"] = p.tyre;
         if (!p.picture.empty()) { e["picture"] = p.picture; e["uv"] = p.uv; }
@@ -3241,7 +3242,10 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
     if (!doc.kind.empty() && doc.kind != "car") j["kind"] = doc.kind;
     if (!doc.kind.empty() && doc.kind != "car" && doc.upright) j["upright"] = true;
     if (!doc.engine.empty()) j["engine"] = doc.engine;
-    if (doc.prop) j["prop"] = {{"place", doc.place}, {"spot", doc.spot}, {"turn", doc.turn}};
+    if (doc.prop) {
+        j["prop"] = {{"place", doc.place}, {"spot", doc.spot}, {"turn", doc.turn}};
+        if (!doc.prop_unlock.empty()) j["prop"]["unlock"] = doc.prop_unlock;
+    }
     if (doc.stripe_set) j["stripe_guide"] = {{"centre_z", doc.stripe_z}, {"body_line_y", doc.stripe_y}};
     if (!doc.trims.empty()) { j["trims"] = doc.trims; j["trim_cars"] = doc.trim_cars; j["trim"] = doc.trim; }
     if (!doc.rules.empty()) {
@@ -3286,7 +3290,8 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
         const auto& pj = j["prop"];
         d.prop = true;
         d.place = pj.value("place", std::string("lot"));
-        if (d.place != "lot" && d.place != "stage") d.place.clear();
+        if (pj.contains("unlock") && pj["unlock"].is_string()) d.prop_unlock = pj["unlock"].get<std::string>().substr(0, 64);
+        if (d.place != "lot" && d.place != "lot2" && d.place != "stage" && d.place != "hall") d.place.clear();
         d.spot = std::clamp(pj.value("spot", 0), 0, 99);
         d.turn = std::fmod(pj.value("turn", 0.0f), 360.0f);
         d.kind = "car";
@@ -3379,6 +3384,7 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
                 if (*z && e["zone"].get<std::string>() == z) p.zone = z;
         p.fastback = std::clamp(e.value("fastback", 0.0f), 0.0f, 1.0f);
         p.hitch = e.value("hitch", false);
+        p.steers = e.value("steers", false);
         p.moves = std::clamp(e.value("moves", 0), 0, kMoveKinds - 1);
         p.move_amount = std::clamp(e.value("move_amount", 0.0f), -400.0f, 400.0f);
         if (e.contains("part") && e["part"].is_string()) p.part = e["part"].get<std::string>().substr(0, 40);
@@ -3894,6 +3900,14 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
                            {"angle", m.angle}, {"slide", {m.slide.x, m.slide.y, m.slide.z}}});
         spec.extra["moves"] = arr;
     }
+    {  // C1: the wheels that steer, each turning about its own middle
+        nlohmann::json arr = nlohmann::json::array();
+        std::set<std::string> seen;
+        for (const auto& p : doc.pieces)
+            if (p.steers && p.shape == Shape::wheel && !p.hidden && seen.insert(piece_node(p)).second)
+                arr.push_back({{"node", piece_node(p)}, {"pivot", {p.pos.x, p.pos.y, p.pos.z}}});
+        if (!arr.empty()) spec.extra["steers"] = arr;
+    }
     {  // A7: where decals may go (the marked pieces' meshes)
         std::vector<std::string> spots;
         for (const auto& p : doc.pieces)
@@ -3952,6 +3966,8 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
         if (auto it = spec.extra.find("wheels"); it != spec.extra.end() && it->is_array())
             for (auto& w : *it) if (w.is_object() && w.contains("at")) turn_json(w["at"]);
         if (auto it = spec.extra.find("hitch"); it != spec.extra.end() && it->is_object() && it->contains("at")) turn_json((*it)["at"]);
+        if (auto it = spec.extra.find("steers"); it != spec.extra.end() && it->is_array())
+            for (auto& w : *it) if (w.is_object() && w.contains("pivot")) turn_json(w["pivot"]);
         if (auto it = spec.extra.find("stripe_guide"); it != spec.extra.end() && it->is_object())  // turned: across flips
             (*it)["centre_z"] = -(*it)["centre_z"].get<float>();
         if (auto it = spec.extra.find("moves"); it != spec.extra.end() && it->is_array())
@@ -3969,7 +3985,7 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
         if (auto oj = old_pack.load_json("cars/" + folder + "/car.json"); oj && oj->is_object())  // the editor's own fields
             for (const auto& [k, v] : oj->items())
                 if (k != "name" && k != "id" && k != "min_skill" && k != "sounds" && k != "source" && k != "parts" &&
-                    k != "engine" && k != "kind" && k != "upright" && k != "wheels" && k != "decal_spots" && k != "interior" && k != "moves" && k != "hitch" && k != "roof" &&
+                    k != "engine" && k != "kind" && k != "upright" && k != "wheels" && k != "decal_spots" && k != "interior" && k != "moves" && k != "hitch" && k != "roof" && k != "steers" &&
                     k != "paint_zones" && k != "stripe_guide" && k != "with_wheel")
                     spec.extra[k] = v;
         id = old.id;
@@ -4108,6 +4124,10 @@ StandardResult model_standard(const ModelDoc& doc) {
 
 std::vector<ModelIssue> check_model(const ModelDoc& doc) {
     std::vector<ModelIssue> out;
+    if (!doc.prop && doc.source_car.empty()) {  // A3: within its type's triangle budget
+        const size_t n = model_triangles(doc), most = size_t(kind_profile(doc.kind).tri_budget);
+        if (n > most) out.push_back({-1, "Triangles: " + std::to_string(n) + " of " + std::to_string(most) + " (lower Detail or Steps on big pieces)"});
+    }
     if (!doc.prop) {  // Fett's rule: every vehicle gets its standard stock parts and upgrades
         const StandardResult sr = model_standard(doc);
         for (const auto* r : sr.missing_stock)
@@ -4894,6 +4914,98 @@ int ModelCreator::add_brakes() {
     return int(rules.size());
 }
 
+bool ModelCreator::set_edges(float crease, float shoulder, float sy, float slope) {
+    if (selected < 0) { status = "Pick a piece first."; return false; }
+    if (doc.pieces[size_t(selected)].shape == Shape::mesh) { status = "Original pieces keep their shape."; return false; }
+    begin_edit();
+    MPiece& p = doc.pieces[size_t(selected)];
+    p.crease = std::clamp(crease, 0.0f, 89.0f);
+    p.shoulder = std::clamp(shoulder, 0.0f, 30.0f);
+    p.shoulder_y = sy;
+    p.shoulder_slope = std::clamp(slope, -1.0f, 1.0f);
+    if (p.crease > 0 || p.shoulder > 0) p.smooth = true;  // the lines only show on smooth pieces
+    sync_partner(selected);
+    status = p.shoulder > 0 ? "Shoulder line set (the same height on every panel that has one)." : "Edges set.";
+    done();
+    return true;
+}
+
+bool ModelCreator::set_corners(float front, float middle, float back) {
+    if (selected < 0 || doc.pieces[size_t(selected)].shape != Shape::shell) { status = "Pick a shell piece first."; return false; }
+    begin_edit();
+    MPiece& p = doc.pieces[size_t(selected)];
+    float lo = 1e9f, hi = -1e9f;
+    for (const auto& s : p.sections) { lo = std::min(lo, s[0]); hi = std::max(hi, s[0]); }
+    const float mid = (lo + hi) * 0.5f, half = std::max(1e-3f, (hi - lo) * 0.5f);
+    front = std::clamp(front, 0.0f, 1.0f); middle = std::clamp(middle, 0.0f, 1.0f); back = std::clamp(back, 0.0f, 1.0f);
+    for (auto& s : p.sections) {  // the piece's -x end is its front
+        const float t = (s[0] - mid) / half;
+        s[5] = t < 0 ? middle + (front - middle) * -t : middle + (back - middle) * t;
+    }
+    sync_partner(selected);
+    status = "Corners set: sharp ends read crisp, round ones soft.";
+    done();
+    return true;
+}
+
+bool ModelCreator::add_glass_band(float width) {
+    if (selected < 0) { status = "Pick a glass piece first."; return false; }
+    const MPiece g = doc.pieces[size_t(selected)];
+    if (g.finish != 4 && g.zone != "glass") { status = "Only glass pieces get a band."; return false; }
+    if (g.shape != Shape::box && g.shape != Shape::outline) { status = "Bands go round box and outline glass."; return false; }
+    if (doc.pieces.size() >= kMaxPieces) { status = "Too many pieces."; return false; }
+    width = std::clamp(width, 0.5f, 8.0f);
+    MPiece b = new_piece(Shape::tube, doc);
+    b.name = g.name + " Band";
+    b.part = g.part;
+    b.node = g.node;
+    b.region = g.region;
+    b.pos = g.pos;
+    b.rot = g.rot;
+    b.color[0] = b.color[1] = b.color[2] = 0.04f;
+    b.paint = false;
+    b.finish = 9;  // rubber
+    b.zone.clear();
+    b.smooth = true;
+    b.path.clear();
+    const float in = width * 0.5f;  // the band's middle sits just inside the glass's edge
+    if (g.shape == Shape::outline && g.points.size() >= 3) {
+        float lx = 1e9f, hx = -1e9f, ly = 1e9f, hy = -1e9f;
+        for (const auto& q : g.points) { lx = std::min(lx, q[0]); hx = std::max(hx, q[0]); ly = std::min(ly, q[1]); hy = std::max(hy, q[1]); }
+        const float kx = g.size.x / std::max(1e-3f, hx - lx), ky = g.size.y / std::max(1e-3f, hy - ly);
+        const float cx = (lx + hx) * 0.5f, cy = (ly + hy) * 0.5f;
+        for (const auto& q : g.points) {
+            float x = (q[0] - cx) * kx, y = (q[1] - cy) * ky;
+            const float len = std::sqrt(x * x + y * y);
+            if (len > in) { x -= x / len * in; y -= y / len * in; }
+            b.path.push_back({x, y, 0});
+        }
+    } else {  // a box: round the edge of its two big sides (the thin axis is across the glass)
+        const float s[3] = {g.size.x, g.size.y, g.size.z};
+        int thin = 0;
+        for (int k = 1; k < 3; ++k) if (s[k] < s[thin]) thin = k;
+        const int a = thin == 0 ? 1 : 0, c = thin == 2 ? 1 : 2;
+        const float ha = std::max(0.5f, s[a] * 0.5f - in), hc = std::max(0.5f, s[c] * 0.5f - in);
+        const float corner[4][2] = {{-ha, -hc}, {ha, -hc}, {ha, hc}, {-ha, hc}};
+        for (const auto& k : corner) {
+            std::array<float, 3> q{0, 0, 0};
+            q[size_t(a)] = k[0];
+            q[size_t(c)] = k[1];
+            b.path.push_back(q);
+        }
+    }
+    if (b.path.size() < 3) { status = "That glass has no edge to follow."; return false; }
+    b.path.push_back(b.path.front());  // round the whole edge
+    b.thick = width;
+    fit_tube_size(b);
+    begin_edit();
+    doc.pieces.push_back(std::move(b));
+    selected = int(doc.pieces.size()) - 1;
+    status = "Added a black band round the glass (it comes off with the glass).";
+    done();
+    return true;
+}
+
 bool ModelCreator::set_curve(float bulge, float bow) {
     if (selected < 0) { status = "Pick a piece first."; return false; }
     MPiece& p0 = doc.pieces[size_t(selected)];
@@ -5073,7 +5185,12 @@ std::string class_label(const std::string& c) {
 }
 }  // namespace
 
-std::vector<ModelCreator::ToolRow> ModelCreator::tool_rows() const {
+const char* prop_place_name(const std::string& place) {
+    return place == "lot" ? "the car lot" : place == "lot2" ? "the car lot, second row" : place == "stage" ? "the auction stage"
+         : place == "hall" ? "the auction hall" : "nowhere (put away)";
+}
+
+std::vector<ModelCreator::ToolRow> ModelCreator::all_tool_rows() const {
     std::vector<ToolRow> v;
     const bool sel = selected >= 0;
     const bool wheel = sel && axle_of(selected) >= 0;
@@ -5112,10 +5229,10 @@ std::vector<ModelCreator::ToolRow> ModelCreator::tool_rows() const {
         return v;
     }
     if (doc.prop) {  // where the prop stands (B17)
-        const char* where = doc.place == "lot" ? "the car lot" : doc.place == "stage" ? "the auction stage" : "nowhere (put away)";
-        v.push_back({"prop_place", std::string("Stands on: ") + where});
+        v.push_back({"prop_place", std::string("Stands on: ") + prop_place_name(doc.place)});
         if (!doc.place.empty()) v.push_back({"prop_spot", "Spot " + std::to_string(doc.spot + 1) + " of " + std::to_string(prop_spots(doc.place)) + ": next spot"});
         v.push_back({"prop_turn", "Turn it a quarter round"});
+        v.push_back({"prop_unlock", std::string("Shows: ") + (doc.prop_unlock.empty() ? "always" : doc.prop_unlock == "secret" ? "once the game hands it out" : "after a goal (" + doc.prop_unlock + ")") + " (click for the next)"});
     }
     v.push_back({"view:front", "View: front"});
     v.push_back({"view:side", "View: side"});
@@ -5166,10 +5283,16 @@ std::vector<ModelCreator::ToolRow> ModelCreator::tool_rows() const {
     if (sel) v.push_back({"repeat_row", "Repeat in a row..."});
     if (sel) v.push_back({"repeat_ring", "Repeat around a circle..."});
     if (sel) v.push_back({"shape", "Taper and bend..."});
+    if (sel && doc.pieces[size_t(selected)].shape != Shape::mesh) v.push_back({"edges", "Crease and shoulder line..."});
+    if (sel && doc.pieces[size_t(selected)].shape == Shape::shell) v.push_back({"corners", "Corners: sharp or round at each end..."});
+    if (sel && (doc.pieces[size_t(selected)].finish == 4 || doc.pieces[size_t(selected)].zone == "glass") &&
+        (doc.pieces[size_t(selected)].shape == Shape::box || doc.pieces[size_t(selected)].shape == Shape::outline))
+        v.push_back({"glass_band", "Black band round the glass..."});
     v.push_back({"add:spin", "New spin shape (rims, lamps, tanks)"});
     if (!axles().empty()) v.push_back({"axle_add", "Add an axle behind the last one"});
     if (wheel) v.push_back({"axle_remove", "Remove this wheel's axle"});
     if (wheel) v.push_back({"duals", "Twin wheels on this axle on/off"});
+    if (wheel) v.push_back({"steering", doc.pieces[size_t(selected)].steers ? "This axle steers: on (turned on the auction stage)" : "This axle steers: off"});
     if (!doc.prop)
         v.push_back({"engine", "Engine sound: " + (doc.engine.empty() ? std::string("the original") : engine_type_name(doc.engine)) + "..."});
     v.push_back({"measure", "Measure between two pieces"});
@@ -5180,9 +5303,48 @@ std::vector<ModelCreator::ToolRow> ModelCreator::tool_rows() const {
     return v;
 }
 
+const char* ModelCreator::tool_group_name(int g) {
+    static const char* n[kToolGroups] = {"View", "Shape", "Paint", "Parts", "Vehicle", "Checks"};
+    return n[std::clamp(g, 0, kToolGroups - 1)];
+}
+
+int ModelCreator::tool_group_of(const std::string& id) {
+    auto is = [&](std::initializer_list<const char*> l) {
+        for (const char* k : l) if (id == k || (k[std::strlen(k) - 1] == ':' && id.rfind(k, 0) == 0)) return true;
+        return false;
+    };
+    if (is({"view:", "measure", "ghost", "photo", "show_open"})) return 0;
+    if (is({"repeat_row", "repeat_ring", "shape", "edges", "corners", "add:spin", "axle_add", "axle_remove", "duals", "steering", "sit_on_body", "chrome_shell", "moves"})) return 1;
+    if (is({"roof", "zone", "glass_band", "stripe_line", "stripe_centre", "stripe_auto", "paint_preview"})) return 2;
+    if (is({"decal", "interior", "with_wheel", "hitch", "brakes", "standard_parts"})) return 3;
+    if (is({"engine", "prop_place", "prop_spot", "prop_turn", "prop_unlock", "remake_fresh"})) return 4;
+    if (is({"check", "backups"})) return 5;
+    return -1;  // stays on the first page (Redo)
+}
+
+std::vector<ModelCreator::ToolRow> ModelCreator::tool_rows() const {
+    std::vector<ToolRow> all = all_tool_rows();
+    if (part_mode) return all;
+    std::vector<ToolRow> v;
+    if (tools_group >= 0) {
+        v.push_back({"group_back", std::string("< ") + tool_group_name(tools_group) + ": back to the groups"});
+        for (const auto& r : all) if (tool_group_of(r.id) == tools_group) v.push_back(r);
+        return v;
+    }
+    int count[kToolGroups] = {};
+    for (const auto& r : all) {
+        const int g = tool_group_of(r.id);
+        if (g < 0) v.push_back(r);
+        else ++count[g];
+    }
+    for (int g = 0; g < kToolGroups; ++g)
+        if (count[g] > 0) v.push_back({"group:" + std::to_string(g), std::string(tool_group_name(g)) + " (" + std::to_string(count[g]) + ")..."});
+    return v;
+}
+
 void ModelCreator::list_tools(bool again) {
     const int keep = picker_scroll;
-    if (!again) tools_classes = false;
+    if (!again) { tools_classes = false; tools_group = -1; }
     pick = Pick::tools;
     picker_files.clear();
     tool_ids.clear();
@@ -5197,6 +5359,8 @@ std::string ModelCreator::run_tool(const std::string& id) {
     cancel_tool();
     const MPiece* p = selected >= 0 ? &doc.pieces[size_t(selected)] : nullptr;
     if (id == "redo") { if (!redo()) status = "Nothing to redo."; return {}; }
+    if (id.rfind("group:", 0) == 0) { tools_group = std::clamp(std::atoi(id.c_str() + 6), 0, kToolGroups - 1); return "relist_top"; }
+    if (id == "group_back") { tools_group = -1; return "relist_top"; }
     if (part_mode) {  // the part's wheel, stance and class setup (library part fields; kit entries carry them)
         auto changed = [&](const std::string& s) { status = s; dirty_ = true; ++version_; };
         if (id == "part_classes") { tools_classes = true; return "relist_top"; }
@@ -5256,10 +5420,20 @@ std::string ModelCreator::run_tool(const std::string& id) {
             return {};
         }
     }
+    if (doc.prop && id == "prop_unlock") {  // D1: always, secret, then each goal
+        std::vector<std::string> keys{"", "secret"};
+        for (const char* g : {"jobs25", "rival", "pickett", "trackday", "santa", "scrap150", "fit1000", "badges30", "chapters"}) keys.push_back(g);
+        auto it = std::find(keys.begin(), keys.end(), doc.prop_unlock);
+        begin_edit();
+        doc.prop_unlock = it == keys.end() || it + 1 == keys.end() ? std::string() : *(it + 1);
+        status = doc.prop_unlock.empty() ? "Shows always." : "Kept away until it opens.";
+        done();
+        return "relist";
+    }
     if (doc.prop && (id == "prop_place" || id == "prop_spot" || id == "prop_turn")) {
         begin_edit();
         if (id == "prop_place") {
-            doc.place = doc.place == "lot" ? "stage" : doc.place == "stage" ? "" : "lot";
+            doc.place = doc.place == "lot" ? "lot2" : doc.place == "lot2" ? "stage" : doc.place == "stage" ? "hall" : doc.place == "hall" ? "" : "lot";
             doc.spot = 0;
         } else if (id == "prop_spot" && prop_spots(doc.place) > 0) {
             doc.spot = (doc.spot + 1) % prop_spots(doc.place);
@@ -5267,7 +5441,7 @@ std::string ModelCreator::run_tool(const std::string& id) {
             doc.turn = std::fmod(doc.turn + 90, 360.0f);
         }
         status = doc.place.empty() ? "Put away: it won't show anywhere."
-                                   : std::string(doc.place == "lot" ? "On the car lot" : "On the auction stage") + ", spot " +
+                                   : std::string("On ") + prop_place_name(doc.place) + ", spot " +
                                          std::to_string(doc.spot + 1) + ", turned " + std::to_string(int(doc.turn)) + ". Save to see it there.";
         done();
         return {};
@@ -5341,6 +5515,7 @@ std::string ModelCreator::run_tool(const std::string& id) {
     }
     if (id == "axle_remove") { remove_axle(); return {}; }
     if (id == "duals") { toggle_duals(); return {}; }
+    if (id == "steering") { toggle_steering(); return {}; }
     if (id == "add:spin") { add(Shape::spin); return {}; }
     if (id == "measure") { measure_from = selected; status = selected >= 0 ? "Now click the other piece." : "Click the first piece."; measuring = true; return {}; }
     if (id == "repeat_row" && p) {
@@ -5367,6 +5542,34 @@ std::string ModelCreator::run_tool(const std::string& id) {
         status = "How it opens. The whole part moves; the game opens it on the auction stage.";
         return {};
     }
+    if (id == "edges" && p) {
+        active_tool = id;
+        tool_opts = {{"Crease degrees", p->crease, 0, 89}, {"Shoulder degrees", p->shoulder, 0, 30},
+                     {"Shoulder height", p->shoulder > 0 ? p->shoulder_y : p->pos.y, -500, 500, false},
+                     {"Shoulder slope %", p->shoulder_slope * 100, -100, 100}};
+        status = "Crease: how sharp an angle stays a hard line (0 = usual). Shoulder: a lit character line along the side.";
+        return {};
+    }
+    if (id == "corners" && p && p->shape == Shape::shell && !p->sections.empty()) {
+        active_tool = id;
+        const auto secs = p->sections;
+        float lo = 1e9f, hi = -1e9f;
+        for (const auto& s : secs) { lo = std::min(lo, s[0]); hi = std::max(hi, s[0]); }
+        auto at = [&](float x) {  // the section nearest x
+            float best = 1e9f, r = 0.5f;
+            for (const auto& s : secs) if (std::fabs(s[0] - x) < best) { best = std::fabs(s[0] - x); r = s[5]; }
+            return r * 100;
+        };
+        tool_opts = {{"Front end %", at(lo), 0, 100}, {"Middle %", at((lo + hi) * 0.5f), 0, 100}, {"Back end %", at(hi), 0, 100}};
+        status = "Corner roundness along the shell: 0 sharp, 100 round. Slices between blend.";
+        return {};
+    }
+    if (id == "glass_band" && p) {
+        active_tool = id;
+        tool_opts = {{"Band width", 2, 1, 8}};
+        status = "A black rubber band round the edge of the glass, as on real cars.";
+        return {};
+    }
     if (id == "shape" && p) {
         active_tool = id;
         tool_opts = {{"End height %", p->taper[0] * 100, 5, 300}, {"End width %", p->taper[1] * 100, 5, 300},
@@ -5391,6 +5594,9 @@ bool ModelCreator::apply_tool() {
         ok = set_shape_bend(val(0) / 100, val(1) / 100, val(2), val(3) / 100);
         if (ok && tool_opts.size() >= 6) ok = set_curve(val(4), val(5));
     }
+    else if (active_tool == "edges") ok = set_edges(val(0), val(1), val(2), val(3) / 100);
+    else if (active_tool == "corners") ok = set_corners(val(0) / 100, val(1) / 100, val(2) / 100);
+    else if (active_tool == "glass_band") ok = add_glass_band(val(0));
     else if (active_tool == "tire") ok = make_tire_part(int(val(0)), int(val(1)), int(val(2)));
     else if (active_tool == "moves") { ok = set_moves(int(val(0)), val(1)); if (ok && int(val(0)) > 0) { doc.show_open = true; ++version_; } }
     if (ok) cancel_tool();
@@ -5511,6 +5717,18 @@ int ModelCreator::axle_of(int piece) const {
     for (int a = 0; a < int(ax.size()); ++a)
         if (std::find(ax[size_t(a)].begin(), ax[size_t(a)].end(), piece) != ax[size_t(a)].end()) return a;
     return -1;
+}
+
+bool ModelCreator::toggle_steering() {
+    const int a = selected >= 0 ? axle_of(selected) : -1;
+    if (a < 0) { status = "Pick a wheel first."; return false; }
+    const auto ax = axles();
+    const bool on = !doc.pieces[size_t(selected)].steers;
+    begin_edit();
+    for (int i : ax[size_t(a)]) doc.pieces[size_t(i)].steers = on;
+    status = on ? "This axle steers." : "This axle doesn't steer.";
+    done();
+    return true;
 }
 
 bool ModelCreator::add_axle() {
@@ -6442,7 +6660,7 @@ void ModelCreator::find_type(const std::string& text) {
 }
 
 int ModelCreator::picker_at(float x, float y) const {
-    const SDL_Rect& p = kPicker;
+    const SDL_Rect p = picker_rect();
     if (x >= p.x + p.w - 80 && x < p.x + p.w - 10 && y >= p.y + p.h - 24 && y < p.y + p.h - 6) return -2;
     if (pick == Pick::vehicles && x >= p.x + p.w - 160 && x < p.x + p.w - 90 && y >= p.y + p.h - 24 && y < p.y + p.h - 6) return -3;
     const float top = float(p.y + kHeaderH + 4);
@@ -6487,6 +6705,17 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
         size_text_ = doc.pieces.empty() ? std::string() : feet_inches(all.hi.x - all.lo.x) + " x " + feet_inches(all.hi.z - all.lo.z) +
                                                             " x " + feet_inches(all.hi.y - all.lo.y);
         tris_text_.clear();
+        meter_text_.clear();
+        if (doc.source_car.empty() && !doc.pieces.empty()) {  // A3: the triangle meter against the type's budget
+            auto thousands = [](size_t n) {
+                std::string t = std::to_string(n);
+                for (int i = int(t.size()) - 3; i > 0; i -= 3) t.insert(size_t(i), ",");
+                return t;
+            };
+            const size_t n = model_triangles(doc), most = size_t(kind_profile(doc.kind).tri_budget);
+            meter_text_ = thousands(n) + " / " + thousands(most) + " tris";
+            meter_over_ = n > most;
+        }
         if (!doc.source_car.empty()) {  // remodels: the triangle count to stay within
             const size_t n = model_triangles(doc);
             tris_text_ = std::to_string(n) + " triangles";
@@ -6522,6 +6751,11 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
     d.frame_rect(fr(s), kBlue);
     d.fill_rect({float(s.x), float(s.y + kHeaderH), float(s.w), 1}, kBlue);
     lt.draw(d, "ADD A SHAPE", float(s.x + 6), float(s.y + (kHeaderH - lt.height()) / 2));
+    if (!meter_text_.empty()) {  // A3: triangles against the budget, red past it
+        const float mx = float(s.x + s.w - 6 - lt.width(meter_text_));
+        if (meter_over_) d.fill_rect({mx - 3, float(s.y + 2), float(lt.width(meter_text_) + 6), float(kHeaderH - 4)}, {236, 120, 110, 255});
+        lt.draw(d, meter_text_, mx, float(s.y + (kHeaderH - lt.height()) / 2));
+    }
     const std::vector<Hot> hs = hots();
     auto button = [&](const std::string& id, const std::string& label, bool on = false, bool grey = false) {
         for (const auto& hot : hs)
@@ -6712,7 +6946,9 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
     if (!active_tool.empty()) {  // the tool's settings over the piece's fields (or the part's setup)
         d.fill_rect({float(in.x + 2), row(1) - 2, float(in.w - 4), float(in.h - (row(1) - 2 - float(in.y)) - 2)}, kWhite);
         const std::string title = active_tool == "repeat_row" ? "REPEAT IN A ROW" : active_tool == "repeat_ring" ? "REPEAT AROUND"
-                                  : active_tool == "shape" ? "TAPER AND BEND" : active_tool == "tire" ? "TIRE MAKER" : active_tool;
+                                  : active_tool == "shape" ? "TAPER AND BEND" : active_tool == "tire" ? "TIRE MAKER"
+                                  : active_tool == "edges" ? "CREASE AND SHOULDER" : active_tool == "corners" ? "CORNERS"
+                                  : active_tool == "glass_band" ? "GLASS BAND" : active_tool;
         lt.draw(d, title, float(x), row(6) + 5);
         const bool two = tool_opts.size() > 4;
         for (int k = 0; k < int(tool_opts.size()) && k < (two ? 6 : 4); ++k) {
@@ -6735,9 +6971,9 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
 
 void ModelCreator::draw_picker(Draw2D& d, const Fonts& f) const {
     if (!picker_open) return;
-    const SDL_Rect p = kPicker;
+    const SDL_Rect p = picker_rect();
     const BitmapFont& lt = f.tiny_black;
-    { Draw2D::RawScope raw(d); d.fill_rect({0, 0, float(d.layout.width()), 480}, {0, 0, 0, 90}); }  // the whole (wide) screen
+    if (!picker_beside()) { Draw2D::RawScope raw(d); d.fill_rect({0, 0, float(d.layout.width()), 480}, {0, 0, 0, 90}); }  // the whole (wide) screen
     d.fill_rect(fr(p), kWhite);
     d.fill_rect({float(p.x), float(p.y), float(p.w), float(kHeaderH)}, kHeader);
     d.frame_rect(fr(p), kBlue);
