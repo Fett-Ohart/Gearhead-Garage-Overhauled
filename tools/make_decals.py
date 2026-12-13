@@ -1092,7 +1092,7 @@ def _(p, W):
     for i in range(26):
         x = rnd.random() * (W - 10) + 5; y = 50 + (rnd.random() - 0.5) * 70 * (1 - abs(x - W / 2) / W)
         splat(p, x, y, 3 + rnd.random() * 9, 6, i)
-@orx('tire_tracks', 'Tyre Tracks', 128, 32, 10, 5)
+@orx('tire_tracks', 'Tire Tracks', 128, 32, 10, 5)
 def _(p, W):
     for y0 in (8, 58):
         for i in range(int(W / 12)):

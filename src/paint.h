@@ -1,4 +1,4 @@
-// Car paint colours, as the original picks them (paintcolors.cpp).
+// Car paint colors, as the original picks them (paintcolors.cpp).
 #pragma once
 
 #include <array>
@@ -11,7 +11,7 @@ namespace gh {
 
 using Rgb = std::array<float, 3>;
 
-// The paint chart, Gfx24/PaintColors: 27 colours, read pixel by pixel from the top row (byte / 256, as the original).
+// The paint chart, Gfx24/PaintColors: 27 colors, read pixel by pixel from the top row (byte / 256, as the original).
 // The extra colors (extra_paints) follow at 27 and up, so saved cars painted in them keep their color.
 std::vector<Rgb> load_paint_colors(const AssetPack& pack);
 constexpr size_t kChartColors = 27;
@@ -40,7 +40,7 @@ std::string paint_name(size_t index);
 // roll: a number in [0, 1).
 size_t pick_paint(size_t count, float roll);
 
-// Enhanced: a vehicle with factory colours (car.json "colors") arrives in one of them 3 times in 4, otherwise any
+// Enhanced: a vehicle with factory colors (car.json "colors") arrives in one of them 3 times in 4, otherwise any
 // chart color. roll_any picks "factory or any", roll the color itself.
 size_t pick_arrival_paint(const std::vector<int>& factory, size_t count, float roll_any, float roll);
 

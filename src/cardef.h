@@ -92,7 +92,7 @@ struct CarDef {
     // Enhanced paint round 2 (M1-M4): car.json "paint_zones" {mesh: "roof"|"upper"|"lower"|"stripe"|"trim"|"wood"|"rim"|"glass"}
     // (paint styles, trim, rim and glass colors follow these; meshes not named are guessed by height and name),
     // "stripe_guide" {"centre_z", "body_line_y"} (car space: racing stripes run along centre_z, side stripes and
-    // pinstripes along body_line_y) and "factory_colors" [paint chart indexes] (the model's factory colours).
+    // pinstripes along body_line_y) and "factory_colors" [paint chart indexes] (the model's factory colors).
     std::map<std::string, std::string> paint_zones;
     bool has_stripe_centre = false, has_body_line = false;
     float stripe_centre_z = 0, body_line_y = 0;

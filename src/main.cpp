@@ -435,7 +435,7 @@ int main(int argc, char** argv) {
     size_t car_index = 0;
     // Paint: each car shown gets a random color from the game's paint chart (--paint N fixes it for checks).
     std::vector<gh::Rgb> paint_colors = gh::load_paint_colors(pack);
-    // Enhanced My Colours (colour mixer) sit at kMyColorBase.. after a gap; sync_my_colors fills them from the
+    // Enhanced My Colors (color mixer) sit at kMyColorBase.. after a gap; sync_my_colors fills them from the
     // signed-in mechanic.
     if (paint_colors.size() > gh::kChartColors && paint_colors.size() < gh::kMyColorBase)
         paint_colors.resize(gh::kMyColorBase + gh::kMyColors, gh::Rgb{0.5f, 0.5f, 0.5f});
@@ -456,7 +456,7 @@ int main(int argc, char** argv) {
     gh::CarLook car_look;                // Enhanced: rims, strips, blackout, tint, engine bay, underglow (OwnedCar.look)
     std::vector<gh::PartLook> car_looks;  // car_look part by part, rebuilt each frame
     std::shared_ptr<gh::GpuModel> glow_gpu;  // the underglow pad (gh::underglow_model), made when first needed
-    std::vector<int> recent_colors;  // the last five colours picked, newest first
+    std::vector<int> recent_colors;  // the last five colors picked, newest first
     bool mirror_brush = false;       // Enhanced: spray the same spot on the car's other side too
     bool tape_mode = false;          // Enhanced masking tape: a click on a panel tapes or untapes it
     std::vector<std::string> taped;  // taped panels (nodes): sprays, presets, styles and resprays leave them alone
@@ -756,7 +756,7 @@ int main(int argc, char** argv) {
         menu.set_window_sizes(gh::window_sizes(b.w, b.h, settings.width, settings.height));
     };
     std::vector<std::pair<std::string, std::string>> style_goals;  // style id, unlock goal ("" = always open)
-    std::map<std::string, SDL_Color> style_accent_rgb;              // style id, its accent colour (Style Options)
+    std::map<std::string, SDL_Color> style_accent_rgb;              // style id, its accent color (Style Options)
     std::map<std::string, std::pair<SDL_Color, SDL_Color>> style_card;  // style id, its pop-up card edge and fill
     // The cards and plates the game draws itself (Lot List, Coming Up, For Sale, hover cards): the original's
     // button yellow on black, or the UI style's edge and fill (pack skins/index.json "card").
@@ -4402,7 +4402,7 @@ int main(int argc, char** argv) {
                 if (!practice_roster.at(0)) practice_roster.create(0, "Practice");
                 gh::Mechanic* pm = practice_roster.at(0) ? &*practice_roster.at(0) : nullptr;
                 if (!pm) { editor.status = "Can't set up the practice workshop."; return; }
-                pm->sandbox = true;  // money never runs out; nothing counts towards records or badges
+                pm->sandbox = true;  // money never runs out; nothing counts toward records or badges
                 pm->cars.clear();
                 pm->job = -1;
                 gh::Auto a(def);
@@ -6306,7 +6306,7 @@ int main(int argc, char** argv) {
                         if (p.x >= row.x + row.w - 16) {  // the x: peel this step off
                             if (layers.remove(size_t(k), paint_tex, paint_replay())) layers_changed();
                             layer_pick = -1;
-                        } else if (layers.steps[size_t(k)].recolorable()) {  // pick it; the next chart colour recolours it
+                        } else if (layers.steps[size_t(k)].recolorable()) {  // pick it; the next chart color recolours it
                             layer_pick = layer_pick == k ? -1 : k;
                             sounds.play(ui.click_sound());
                         }
@@ -6989,7 +6989,7 @@ int main(int argc, char** argv) {
         if (ui.current_name() == "modeler" && modeler_built != modeler.version()) modeler_build(false);
         if (ui.current_name() == "editor") {  // the editor's SAVE button, and the 3D view after a change
             if (gh::Button* b = ui.find("editor_save_own")) b->disabled = !((editor.editable() || editor.addons()) && editor.dirty());
-            if (editor.selected != editor_seen_selected) {  // turn towards the chosen part, or back to the whole car
+            if (editor.selected != editor_seen_selected) {  // turn toward the chosen part, or back to the whole car
                 editor_seen_selected = editor.selected;
                 gh::Vec3 lo, hi;
                 if (editor.selected >= 0 && part_box(editor.def().parts[size_t(editor.selected)].mesh, lo, hi)) {

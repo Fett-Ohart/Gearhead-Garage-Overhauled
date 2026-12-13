@@ -54,7 +54,7 @@ if __name__ == '__main__':
             lines = t.split('\n'); out = []
             for line in lines:
                 l3 = collections.Counter(); nl = fix(line, l3)
-                if nl != line and ('american-spelling: keep' in line or any(b.lower() in line.lower() for (a, b) in l3)):  # an alias line: keeps both spellings
+                if nl != line and ('american-spelling: keep' in line or any(re.search(r'(?<![A-Za-z0-9_])' + re.escape(b.lower()) + r'(?![A-Za-z0-9_])', line.lower()) for (a, b) in l3)):  # an alias line: keeps both spellings
                     out.append(line); continue
                 l2.update(l3); out.append(nl)
             n = '\n'.join(out)

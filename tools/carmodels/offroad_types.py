@@ -356,7 +356,7 @@ def _atv_engine(m, s, top_f):
         for sgn, nm in ((1, "Left"), (-1, "Right")):
             m.tube(f"{nm} Chamber Pipe", [(ex + 9, ey + 10, sgn * 5), (ex + 16, ey + 6, sgn * 7), (ex + 8, ey - 2, sgn * 12), (xr + R + 10, top_f - 12, sgn * 10)],
                    4.8, SILVER, region=ENGINE, part="Expansion Chamber")
-            m.rnd(f"{nm} Silencer", (xr + 4, top_f - 10, sgn * 10), 4.6, 16, SILVER, axis="x", region=ENGINE, part="Mufflers")
+            m.rnd(f"{nm} Muffler", (xr + 4, top_f - 10, sgn * 10), 4.6, 16, SILVER, axis="x", region=ENGINE, part="Mufflers")
     else:
         m.tube("Header Pipe", ex_pts[:3], 3.2 * k, SILVER, region=ENGINE, part="Exhaust Headers")
         m.tube("Mid Pipe", ex_pts[2:4], 3.2 * k, SILVER, region=ENGINE, part="Exhaust Headers")

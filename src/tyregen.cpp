@@ -18,7 +18,7 @@ std::vector<TirePiece> make_tire(const TireSpec& spec, Vec3 c, float r, float w,
     const int segs = 40;
     // cross-section (radius share, z share of half width): inner bead -> inner wall -> tread -> outer wall -> bead
     struct P { float rr, zz; };
-    const float tr = spec.tread == TireTread::mud ? 0.95f : 1.0f;  // the mud tyre's lugs stand on a lower carcass
+    const float tr = spec.tread == TireTread::mud ? 0.95f : 1.0f;  // the mud tire's lugs stand on a lower carcass
     const P prof[] = {{0.6f, -0.86f}, {0.78f, -0.98f}, {0.9f, -1.0f}, {0.96f * tr, -0.92f}, {tr, -0.72f},
                       {tr, 0.72f}, {0.96f * tr, 0.92f}, {0.9f, 1.0f}, {0.78f, 0.98f}, {0.6f, 0.86f}};
     const int np = int(sizeof(prof) / sizeof(prof[0]));

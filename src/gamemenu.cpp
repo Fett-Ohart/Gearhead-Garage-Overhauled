@@ -300,7 +300,7 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "keys") return "Change";
     if (row == "away") return s.pause_unfocused ? "On" : "Off";
     if (row == "text") return s.big_text ? "Large" : s.large_text ? "Large Hints" : "Normal";
-    if (row == "colours") return s.colorblind ? "Colour Blind" : "Original";
+    if (row == "colors") return s.colorblind ? "Color Blind" : "Original";
     if (row == "ask") return s.no_ask.empty() ? "Always" : "Reset";
     if (row == "tips") return s.tooltips ? "On" : "Off";
     if (row == "holidays") return s.holidays == "off" ? "Off" : s.holidays == "lines" ? "Lines Only" : "Full";
