@@ -284,7 +284,7 @@ int main(int argc, char** argv) {
         cam.frame(car_place.point(c), car.radius());
         // Bikes are narrow: start from the left side, a little toward the front, so both wheels and the engine show.
         // Closer than a car (a bike is narrow, so it would look small), which also keeps the eye inside the bay.
-        if (show_bike && slots.empty()) { cam.yaw = 1.5708f - 0.45f; cam.pitch = 0.18f; cam.distance = car.radius() * 2.0f; }
+        if (show_bike && slots.empty()) { cam.yaw = 1.5708f - 0.45f; cam.pitch = 0.18f; cam.distance = car.radius() * 2.5f; }
     };
     auto set_scene = [&](const std::string& name) {
         if (name == scene_name) return;
@@ -3296,7 +3296,10 @@ int main(int argc, char** argv) {
             float secs = sounds.play(!own.empty() ? own
                                      : r == gh::EngineStart::runs ? "sound/Sound16/misc/carstart.wav"
                                      : r == gh::EngineStart::false_start ? "sound/Sound16/engine/false1.wav"
-                                                                         : "sound/Sound16/engine/false2.wav");
+                                                                         : "sound/Sound16/engine/false2.wav",
+                                     own.empty() ? 1.0f  // the original plays as it was
+                                                 : gh::engine_start_pitch(gh::engine_condition(*car_state),
+                                                                          unsigned(SDL_rand(1 << 20))));
             engine_until = r == gh::EngineStart::runs ? SDL_GetTicks() + Uint64(std::max(secs, 1.5f) * 1000) : 0;
             if (r == gh::EngineStart::runs && settings.updated() && car_state->def().kind == gh::VehicleKind::bike) {  // Kick Start badge
                 bool starter = false;

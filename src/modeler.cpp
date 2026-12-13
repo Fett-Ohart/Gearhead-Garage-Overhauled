@@ -254,7 +254,7 @@ std::vector<std::vector<Vertex>> spoked_wheel(Vec3 size, int spokes, int only = 
         if (only == 2) return {{}, metal};
         return {tyre, metal};
     }
-    const float sd = std::max(kMinPieceSize, R * 0.018f);  // spoke radius
+    const float sd = std::max(kMinPieceSize, R * 0.028f);  // spoke radius (chunky, like the cars)
     for (int i = 0; i < n; ++i) {
         // laced: alternate sides of the hub, each spoke leaving the hub a little off-centre (tangential)
         const float side = (i % 2 ? 1.0f : -1.0f) * hub_w * 0.42f;
@@ -460,9 +460,17 @@ float comp(const Vec3& v, int a) { return a == 0 ? v.x : a == 1 ? v.y : v.z; }
 }  // namespace
 
 const char* finish_name(int f) {
-    static const char* n[kFinishes] = {"Plain", "Grille", "Light", "Tread", "Glass"};
+    static const char* n[kFinishes] = {"Plain", "Grille", "Light", "Tread", "Glass", "Metal", "Cast", "Vinyl", "Gauge", "Rubber"};
     return f >= 0 && f < kFinishes ? n[f] : "Plain";
 }
+
+namespace {
+float grain(int x, int y) {  // a fixed speckle, 0..1, the same on every run
+    uint32_t h = uint32_t(x & 63) * 374761393u + uint32_t(y & 63) * 668265263u;
+    h = (h ^ (h >> 13)) * 1274126177u;
+    return float((h ^ (h >> 16)) & 0xffff) / 65535.0f;
+}
+}  // namespace
 
 const Image& finish_image(int f) {
     static Image imgs[kFinishes];
@@ -482,6 +490,19 @@ const Image& finish_image(int f) {
                         case 2: v = r < 22 ? 1.0f - r / 80 : r < 27 ? 0.55f : 0.8f; break;                     // lens
                         case 3: v = ((x + (y / 8 % 2) * 4) % 8 < 3) ? 0.25f : 0.6f; break;                      // tread
                         case 4: v = (std::abs(float(x - y) - 10) < 5 || std::abs(float(x - y) + 18) < 2) ? 1.0f : 0.72f; break;  // glass
+                        // The car-style ones look painted like the official cars' pictures: soft bands and a little grain.
+                        case 5: {  // metal: chrome reflecting sky over a dark horizon, like the cars' bumpers
+                            const float t = float(y) / 63;
+                            v = t < 0.42f ? 0.98f - t * 0.5f : t < 0.52f ? 0.5f : 0.62f + (t - 0.52f) * 0.55f;
+                            v += (grain(x, y) - 0.5f) * 0.025f;
+                            break;
+                        }
+                        case 6: v = 0.8f + (grain(x / 2, y / 2) - 0.5f) * 0.12f + (grain(x, y) - 0.5f) * 0.05f - (r > 40 ? 0.06f : 0); break;  // cast
+                        case 7: v = (y % 16 < 2 ? 0.62f : 0.86f) + (x % 6 < 1 && y % 16 == 2 ? -0.2f : 0) + (grain(x, y) - 0.5f) * 0.06f; break;  // vinyl
+                        case 8: v = r < 25 ? ((r > 20 && int(std::atan2(cy, cx) * 6) % 2 == 0) ? 0.25f : 0.95f -
+                                               (std::abs(cx + cy) < 1.5f && cx < 0 && r < 18 ? 0.75f : 0))
+                                           : r < 29 ? 0.55f : 0.8f; break;  // gauge: dial face, ticks, needle, bezel
+                        case 9: v = (x % 10 < 2 ? 0.55f : 0.85f) + (grain(x, y) - 0.5f) * 0.08f; break;  // rubber: fine grooves
                     }
                     uint8_t c = uint8_t(std::clamp(v, 0.0f, 1.0f) * 255);
                     uint8_t* px = &im.rgba[size_t(y * 64 + x) * 4];
@@ -567,6 +588,46 @@ void bike_cylinder(std::vector<MPiece>& v, const std::string& nm, float bx, floa
     v.back().edge = 2;
     v.push_back(bike_piece((nm + " Rocker Cover").c_str(), Shape::ball, 1, {bx + ux * (h + 4), by + uy * (h + 4), 0},
                            {bore - 0.5f, 5, bore - 2.5f}, cover, {0, 0, ang}));
+}
+}  // namespace
+
+namespace {
+// The same style pass as tools/carmodels/bikestyle.py (the shipped bikes), so made bikes sit with the Enhanced cars:
+// light grey chrome, soft blacks, chunkier tubes, fewer thicker spokes and fins, car-style detail textures.
+void bike_style(std::vector<MPiece>& v) {
+    auto grey = [](const float* c) { return std::max({c[0], c[1], c[2]}) - std::min({c[0], c[1], c[2]}) <= 0.05f; };
+    std::map<std::string, int> fins;
+    std::vector<MPiece> keep;
+    for (MPiece p : v) {
+        float* c = p.color;
+        const float lo = std::min({c[0], c[1], c[2]}), hi = std::max({c[0], c[1], c[2]});
+        const bool white = lo >= 0.94f;
+        if (!p.paint && p.finish != 2 && p.finish != 4) {
+            if (grey(c) && lo >= 0.8f && !white) { c[0] = 0.66f; c[1] = 0.66f; c[2] = 0.69f; }
+            else if (grey(c) && hi < 0.12f && p.tyre != 1) { c[0] = 0.17f; c[1] = 0.17f; c[2] = 0.18f; }
+            else if (grey(c) && lo >= 0.6f && lo < 0.8f) for (int k = 0; k < 3; ++k) c[k] *= 0.9f;
+        }
+        if (p.finish == 0 && !p.paint) {
+            const std::string& n = p.name;
+            const float l2 = std::min({c[0], c[1], c[2]}), h2 = std::max({c[0], c[1], c[2]});
+            if (p.tyre == 1 || (p.shape == Shape::wheel && p.spokes > 0 && h2 < 0.3f)) p.finish = 9;
+            else if (n.find("Speedometer") != std::string::npos || n.find("Gauge") != std::string::npos) {
+                p.finish = 8;
+                c[0] = 0.92f; c[1] = 0.92f; c[2] = 0.9f;
+            } else if (n.find("Seat") != std::string::npos && h2 < 0.6f && p.shape != Shape::tube) p.finish = 7;
+            else if (grey(c) && l2 >= 0.6f) p.finish = 5;
+            else if (p.region == 1 && grey(c) && l2 >= 0.25f && l2 < 0.6f) p.finish = 6;
+        }
+        if (p.shape == Shape::tube) { p.thick = std::max(p.thick * 1.25f, 2.2f); fit_tube_size(p); }
+        if (p.shape == Shape::wheel && p.spokes > 8) p.spokes = std::max(12, (p.spokes / 2) / 4 * 4);
+        if (auto k = p.name.find(" Fin "); k != std::string::npos) {
+            const int i = fins[p.name.substr(0, k)]++;
+            if (i % 2) continue;
+            p.size.y *= 2;
+        }
+        keep.push_back(std::move(p));
+    }
+    v = std::move(keep);
 }
 }  // namespace
 
@@ -923,6 +984,7 @@ const std::vector<ReadyPart>& bike_ready_parts() {
             e.back().special = 2;
             v.push_back({"Scooter Engine and Fork", e, true});
         }
+        for (auto& rp : v) bike_style(rp.pieces);
         return v;
     }();
     return parts;

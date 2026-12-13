@@ -87,7 +87,7 @@ std::vector<std::array<float, 2>> outline_shape(const MPiece& p);
 void fit_outline_size(MPiece& p);                  // size.x / size.y from the points
 void stretch_outline(MPiece& p, int axis, float new_size);  // scales points and cuts to a new width / height
 const char* finish_name(int f);
-constexpr int kFinishes = 5;
+constexpr int kFinishes = 10;  // 5-9 (Metal, Cast, Vinyl, Gauge, Rubber): car-style detail, made for the bikes
 const Image& finish_image(int f);  // 64x64 grey texture, empty for plain
 
 // Ready-made groups of pieces (engine, seats, bumpers...), placed for a car of the starter model's size.

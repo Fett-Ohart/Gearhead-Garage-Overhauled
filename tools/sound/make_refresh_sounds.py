@@ -1,4 +1,4 @@
-"""Sound refresh (Enhanced mode): engine starts per engine type, variety takes, new-feature and ambience sounds.
+"""Sound refresh (Enhanced mode): variety takes, new-feature and ambience sounds.
 
 All cut from real CC0 recordings (Freesound HQ previews, listed in data/sound/SOURCES.md), except the starter
 clicks, which are synthesized. Usage:
@@ -107,59 +107,11 @@ R = {}
 def add(path, level, fn, fade_out=0.5, fade_in=0.03, top=9000):
     R[path] = (level, fade_out, fade_in, top, fn)
 
-# --- A: classic engines (official cars) ---
-add("engine/v8_classic_start_a", E, lambda: cut(146832, 1.6, 8.0))                        # hot-rod V8: crank, lumpy idle, rev
-add("engine/v8_classic_start_b", E, lambda: cut(873856, 4.2, 11.5))                       # 1978 Cadillac Eldorado V8
-add("engine/v8_oldtruck_start_a", E, lambda: cut(521857, 0.0, 7.5))                       # Ford stake-bed truck, long crank
-add("engine/v8_oldtruck_start_b", E, lambda: cut(438083, 2.5, 9.0))                       # old truck, quick catch
-add("engine/v8_oldtruck_start_c", E, lambda: cut(481674, 11.2, 17.5))                     # big old car/truck
-add("engine/six_oldcar_start_a", E, lambda: denoise(cut(250009, 0.6, 7.5), cut(250009, 0.0, 0.6)))  # steady crank, catch
-add("engine/six_oldcar_start_b", E, lambda: cut(511766, 1.9, 8.0))                        # old car, starter whine, catch
-add("engine/four_small_start_a", E, lambda: cut(141530, 0.0, 5.5))                        # small four, quick catch
-add("engine/four_small_start_b", E, lambda: cut(141534, 0.0, 5.2))                        # same small car, second take
-add("engine/diesel_start_a", E, lambda: splice([cut(443319, 0.0, 4.5), cut(443319, 11.3, 13.8)]))  # clatter, idle, rev
-add("engine/diesel_start_b", E, lambda: cut(435656, 0.0, 7.0))                            # big Ford diesel truck
-add("engine/flat4_vw_start_a", E, lambda: splice([cut(579211, 1.7, 7.2), cut(579211, 10.2, 12.2)]))  # 1970 VW bug
-add("engine/race_start_a", E, lambda: cut(185150, 1.2, 7.5))                              # vintage race car
-add("engine/race_start_b", E, lambda: cut(472610, 0.0, 7.0))                              # vintage race car, revs
-add("engine/sleigh_start_a", -10.0, lambda: cut(478601, 9.0, 13.0), 0.8)                  # sleigh bells shaken
-add("engine/sleigh_start_b", -10.0, lambda: cut(261006, 4.2, 6.4), 0.8)
-add("engine/sleigh_false_a", -18.0, lambda: cut(369506, 0.0, 0.9), 0.3, 0.003)            # one shake, no go
-add("engine/sleigh_click_a", -20.0, lambda: cut(691326, 0.0, 1.2), 0.4, 0.003)            # a single jingle
 
-# --- D: worn engines and no-starts ---
-add("engine/v8_classic_rough_a", E, lambda: cut(652336, 3.0, 10.0))                       # carburettor trouble, coughs, catches
-add("engine/v8_classic_rough_b", E, lambda: cut(146832, 1.6, 4.4))                        # catches and lopes (short)
-add("engine/v8_oldtruck_rough_a", E, lambda: cut(438085, 4.5, 11.5))                      # old truck, sputtering idle
-add("engine/six_oldcar_rough_a", E, lambda: splice([cut(505820, 13.8, 15.4), cut(505820, 17.8, 21.5)]))  # cranks twice, sputters in
-add("engine/six_oldcar_rough_b", E, lambda: cut(481663, 0.0, 6.5))                        # antique car sputter, backfire
-add("engine/diesel_rough_a", E, lambda: cut(622829, 1.6, 6.6))                           # cold diesel, long crank, rattly
-add("engine/flat4_vw_rough_a", E, lambda: splice([cut(579211, 0.8, 2.4), cut(579211, 3.6, 7.2)]))                          # VW sputters a long time first
-add("engine/flat4_vw_false_a", -19.0, lambda: cut(579213, 0.1, 2.2), 0.25)                # VW cranks, no catch
-FALSE = -19.0  # like false1.wav (-19.8 Enhanced)
-add("engine/any_false_a", FALSE, lambda: denoise(cut(511685, 0.15, 2.0), cut(511685, 9.0, 12.5)), 0.25)
-add("engine/any_false_b", FALSE, lambda: cut(32416, 0.5, 3.0), 0.3)
-add("engine/any_false_c", FALSE, lambda: cut(216531, 1.0, 5.6), 0.3)
-add("engine/any_false_d", FALSE, lambda: cut(437995, 0.5, 6.0), 0.4)                      # rattling car won't start
-add("engine/any_false_e", FALSE, lambda: cut(481705, 1.0, 3.3), 0.3)                      # old car won't start
-add("engine/any_click_a", -17.0, lambda: click(1), 0.05, 0.001, 6000)                     # one solenoid click (like false2)
-add("engine/any_click_b", -17.0, lambda: click(2, 6, 0.08), 0.05, 0.001, 6000)            # flat battery chatter
 
-# --- B: modern engines (2002-2010 cars) ---
-add("engine/v8_modern_start_a", E, lambda: cut(205510, 0.1, 7.0))                         # Mustang GT
-add("engine/v8_modern_start_b", E, lambda: cut(205501, 1.0, 7.5))                         # Mustang, rev
-add("engine/v8_modern_start_c", E, lambda: cut(610776, 1.2, 7.5))                         # Silverado 5.3
-add("engine/v6_modern_start_a", E, lambda: cut(404430, 1.0, 7.0))
-add("engine/v6_modern_start_b", E, lambda: cut(126036, 0.0, 6.0))
-add("engine/v6_modern_start_c", E, lambda: cut(425158, 0.2, 6.5))
-add("engine/four_modern_start_a", E, lambda: cut(487553, 0.6, 7.0))                       # Honda
-add("engine/four_modern_start_b", E, lambda: cut(138099, 0.0, 2.8), 0.6)
-add("engine/four_modern_start_c", E, lambda: cut(50898, 0.0, 4.8))
-add("engine/four_modern_start_d", E, lambda: cut(321673, 4.6, 9.6))                       # Camry
-add("engine/diesel_modern_start_a", E, lambda: cut(57939, 2.2, 9.0))
-add("engine/diesel_modern_start_b", E, lambda: cut(241756, 0.15, 3.2), 0.5)
-add("engine/diesel_modern_start_c", E, lambda: cut(213729, 0.1, 7.0))
-add("engine/hybrid_start_a", -14.0, lambda: cut(327708, 0.0, 3.2), 0.4)                   # Prius: button, ready beep, near silent
+
+# Engine starts moved to tools/sound/make_group_starts.py (one retune of the game's own start per group,
+# Fett 2026-12-12) and make_santa_charm.py (sleigh).
 
 # --- C: variety takes (play now and then instead of the original; level of the original's Enhanced version) ---
 add("variety/ratchet23_a", -17.2, lambda: cut(386327, 0.0, 0.45), 0.08, 0.004)

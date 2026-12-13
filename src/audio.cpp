@@ -79,7 +79,7 @@ std::string Audio::variant(const std::string& rel) {
     return it->second[size_t(SDL_rand(Sint32(it->second.size())))];
 }
 
-float Audio::play(const std::string& in) {
+float Audio::play(const std::string& in, float pitch) {
     if (in.empty()) return 0;
     const std::string rel = variant(in);
     if (auto t = takes_.find(in); t != takes_.end() && !t->second.empty()) {  // one voice for a sound and its takes:
@@ -92,9 +92,10 @@ float Audio::play(const std::string& in) {
     if (Voice* v = voice(rel, *s)) {
         v->looping = false;
         SDL_ClearAudioStream(v->stream);
+        SDL_SetAudioStreamFrequencyRatio(v->stream, pitch);
         feed(*v, *s);
     }
-    return length(rel);
+    return length(rel) / pitch;
 }
 
 void Audio::loop(const std::string& rel) {
@@ -105,6 +106,7 @@ void Audio::loop(const std::string& rel) {
         if (v->looping) return;  // already going
         v->looping = true;
         SDL_ClearAudioStream(v->stream);
+        SDL_SetAudioStreamFrequencyRatio(v->stream, 1.0f);
         feed(*v, *s);
     }
 }
