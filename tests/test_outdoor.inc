@@ -215,3 +215,9 @@ TEST(auction_hall_seats) {
     const gh::Image fl = gh::hall_floor_image(1);
     CHECK(fl.width == int(gh::kHallFloorX1 - gh::kHallFloorX0) && fl.height == int(470 - gh::kHallFloorTop));
 }
+
+TEST(lot_lamps_fit_the_renderer) {
+    const gh::Scene none{};
+    const auto lamps = gh::lot_lamps(none);
+    CHECK(lamps.size() == 8);  // the renderer takes at most 8 (the far fence post made it 8)
+}
