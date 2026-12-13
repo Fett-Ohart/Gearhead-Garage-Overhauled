@@ -24,7 +24,7 @@ struct Options {
     float look[4] = {0, 0, 0, 0};
     int paint = -1;                              // test helper: paint colour number for the car (--paint), -1 = random
     float pointer_x = -1, pointer_y = -1;  // test helper: fixed pointer position in 640x480 coordinates
-    std::string record;               // tool helper: save frames to this folder as 000.png, 001.png... (--record DIR:FROM:EVERY:COUNT)
+    std::string record;               // tool helper: save frames to this folder as 000.png, 001.png... (--record DIR:FROM_MS:EVERY_MS:COUNT, ms after start)
     int record_from = 0, record_every = 1, record_count = 0;
     std::string scale = "sharp";      // sharp | smooth | pixel
     std::string error;        // set when parsing failed
