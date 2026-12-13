@@ -23,7 +23,25 @@ const std::map<std::string, std::string> kOfficial = {
     {"cab", "six_oldcar"},     {"fairmont", "six_oldcar"}, {"escort", "four_small"},
     {"F350", "diesel"},        {"dbuggy", "flat4_vw"},    {"Indycar", "race"},  {"santa", "sleigh"},
 };
+const std::map<std::string, std::string> kGroup = {
+    {"four_small", "small"},  {"four_modern", "small"}, {"hybrid", "small"},
+    {"six_oldcar", "family"}, {"v6_modern", "family"},
+    {"v8_classic", "v8"},     {"v8_modern", "v8"},
+    {"v8_oldtruck", "truck"}, {"diesel", "diesel"},     {"diesel_modern", "diesel"},
+    {"flat4_vw", "buggy"},    {"race", "race"},
+};
+bool big(const std::string& group) { return group == "v8" || group == "truck" || group == "diesel"; }
 }  // namespace
+
+std::string engine_group(const std::string& type) {
+    auto it = kGroup.find(type);
+    return it == kGroup.end() ? type : it->second;
+}
+
+float engine_start_pitch(float condition, unsigned rnd) {
+    float u = float(rnd % 1001) / 1000.0f;  // 0..1
+    return condition < 2.5f ? 0.93f + 0.05f * u : 0.97f + 0.07f * u;
+}
 
 std::string engine_type(const CarDef& def) {
     if (!def.engine.empty()) return def.engine;
@@ -55,14 +73,19 @@ float engine_condition(const Auto& car) {
     return n ? float(sum) / float(n) : 3.0f;
 }
 
-std::string engine_start_sound(const AssetPack& pack, const std::string& type, EngineStart r, float condition,
+std::string engine_start_sound(const AssetPack& pack, const std::string& engine, EngineStart r, float condition,
                                unsigned rnd) {
+    const std::string type = engine_group(engine);
     std::vector<std::string> pick;
     if (r == EngineStart::no_starter) {
         if (!type.empty()) pick = sound_takes(pack, "engine", type + "_click");
         if (pick.empty()) pick = sound_takes(pack, "engine", "any_click");
     } else if (r == EngineStart::false_start) {
         if (!type.empty()) pick = sound_takes(pack, "engine", type + "_false");
+        if (big(type)) {
+            auto deep = sound_takes(pack, "engine", "big_false");
+            pick.insert(pick.end(), deep.begin(), deep.end());
+        }
         auto any = sound_takes(pack, "engine", "any_false");
         if (type != "sleigh") pick.insert(pick.end(), any.begin(), any.end());
     } else if (!type.empty()) {

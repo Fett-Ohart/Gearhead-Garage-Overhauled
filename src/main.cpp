@@ -2537,7 +2537,10 @@ int main(int argc, char** argv) {
             float secs = sounds.play(!own.empty() ? own
                                      : r == gh::EngineStart::runs ? "sound/Sound16/misc/carstart.wav"
                                      : r == gh::EngineStart::false_start ? "sound/Sound16/engine/false1.wav"
-                                                                         : "sound/Sound16/engine/false2.wav");
+                                                                         : "sound/Sound16/engine/false2.wav",
+                                     own.empty() ? 1.0f  // the original plays as it was
+                                                 : gh::engine_start_pitch(gh::engine_condition(*car_state),
+                                                                          unsigned(SDL_rand(1 << 20))));
             engine_until = r == gh::EngineStart::runs ? SDL_GetTicks() + Uint64(std::max(secs, 1.5f) * 1000) : 0;
             SDL_Log("start engine: %s%s%s", r == gh::EngineStart::runs ? "runs" : r == gh::EngineStart::false_start ? "won't catch" : "no starter",
                     own.empty() ? "" : ", ", own.c_str());

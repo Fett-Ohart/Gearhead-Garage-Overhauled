@@ -24,7 +24,9 @@ public:
     Audio& operator=(const Audio&) = delete;
 
     // Plays a sound from the start (cutting off only itself); returns its length in seconds, 0 if missing.
-    float play(const std::string& rel);
+    float play(const std::string& rel) { return play(rel, 1.0f); }
+    // Same at another speed: pitch 1.03 = 3% faster and higher (engine starts nudge it so no two sound alike).
+    float play(const std::string& rel, float pitch);
     void loop(const std::string& rel);      // plays it over and over until stop()
     void stop(const std::string& rel);
     bool playing(const std::string& rel) const;

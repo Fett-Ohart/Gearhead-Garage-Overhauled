@@ -1,6 +1,6 @@
 // Enhanced engine sounds (sound refresh): every vehicle has an engine type, and starting it plays a start
 // recorded from that kind of engine instead of the one carstart.wav every car shares in the original.
-// The new files live only in the pack's hd/ folder (hd/sound/engine/<type>_<kind>_<a..h>.wav), so they play
+// The new files live only in the pack's hd/ folder (hd/sound/engine/<group>_<kind>_<a..h>.wav), so they play
 // in Enhanced mode only; anything missing falls back to the original sounds.
 #pragma once
 
@@ -24,10 +24,18 @@ std::string engine_type_name(const std::string& type);
 // Average condition of the fitted engine parts, 0 worst .. 3 best (3 if none).
 float engine_condition(const Auto& car);
 
+// Types share sounds by group (Fett: a group per kind, tuned a little each time, not a sound per car):
+// small, family, v8, truck, diesel, buggy, race; the sleigh and the bikes are their own group.
+std::string engine_group(const std::string& type);
+// How fast to play a start (Audio::play pitch): a few percent either way at random so no two sound the
+// same; a worn engine (condition under 2.5) turns over a little slower. rnd = any random number.
+float engine_start_pitch(float condition, unsigned rnd);
+
 // The sound for starting the car (path as Audio::play takes it, "sound/engine/..."), picked at random
-// (rnd) among the takes the pack has; "" = play the original sound. Runs: a worn engine (condition under
-// 2.5) plays a rough start if its type has one. Won't catch: the type's own cranks plus the generic ones
-// (weak battery, flooded). No starter: one of the clicks.
+// (rnd) among the takes the pack has for the type's group; "" = play the original sound. Runs: a worn
+// engine (condition under 2.5) plays a rough start if its group has one. Won't catch: the group's own
+// cranks plus the generic ones (the game's clunk into a starter that won't catch); big engines also get a
+// deeper clunk. No starter: one of the clicks (none = the original's).
 std::string engine_start_sound(const AssetPack& pack, const std::string& type, EngineStart r, float condition,
                                unsigned rnd);
 
