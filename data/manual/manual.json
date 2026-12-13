@@ -1993,6 +1993,62 @@
     "sleigh",
     "elf"
    ]
+  },
+  {
+   "id": "shop_bays",
+   "tab": "work",
+   "section": "The Workshop",
+   "title": "More Bays",
+   "basics": [
+    "Build more bays with the + BAY plate over the Workshop view. Each bay holds its own car and its own job."
+   ],
+   "depth": [
+    "Click a BAY plate, or press [ and ], to move between bays. A job waits in its bay while you work another.",
+    "The dot on a plate shows the bay: gray empty, yellow working, green done.",
+    "Bay 2 needs a Handy mechanic, bay 3 Expert and bay 4 Mekada. Each costs more than the last.",
+    "RESTART in a bay gives back only what that job cost."
+   ],
+   "see": [
+    "bills",
+    "mechanics"
+   ],
+   "words": [
+    "bay",
+    "bays",
+    "shop plans",
+    "build"
+   ]
+  },
+  {
+   "id": "bills",
+   "tab": "jobs",
+   "section": "Jobs",
+   "title": "Bills and Owner Mode",
+   "basics": [
+    "The shop pays power every week and rent every month. Bills pay themselves when the cash is there."
+   ],
+   "depth": [
+    "A game day passes every 8 minutes of play. More bays mean bigger bills.",
+    "Short on cash? A late notice comes first, with a week's grace. Then a late fee, and the power is cut until you pay.",
+    "After Chapter 1, three weeks behind, the bank takes a car from your lot. A month behind, the bank wants a word.",
+    "Standard mode: going under closes the shop, but you keep your rank, badges and story, and start over in Old Hank's barn.",
+    "Owner mode, picked when you make a mechanic: the bank gives one last chance, a loan paid back from your fees. Go under again and it's over for good.",
+    "Never mid-job and never in Chapter 1."
+   ],
+   "see": [
+    "shop_bays",
+    "mechanics"
+   ],
+   "words": [
+    "bills",
+    "rent",
+    "power",
+    "owner",
+    "bank",
+    "loan",
+    "bankrupt",
+    "late"
+   ]
   }
  ],
  "covers": {
@@ -2089,6 +2145,9 @@
   "Tire sizes and stance": "tyres",
   "Holidays": "holidays",
   "Class accessories": "new_parts",
-  "Off-road": "offroad"
+  "Off-road": "offroad",
+  "More bays": "shop_bays",
+  "Shop bills": "bills",
+  "Owner mode": "bills"
  }
 }

@@ -65,6 +65,29 @@ struct OwnedCar {
     bool for_sale = false;        // Enhanced: marked For Sale in the lot (private buyers, buyers.h)
     int parked = 0;               // Enhanced: jobs paid while it sat in the lot (dust on the Updated lot)
     std::vector<OwnedPart> parts; // CAR_PART: fitted parts
+    int parked_bay = -1;          // Enhanced shop growth: the bay (0-based) whose floor it waits on while you work another bay, -1 none
+};
+
+// Enhanced shop growth (bills.h): what the shop owes and how late it is.
+struct ShopBills {
+    float owed = 0;
+    int late_since = 0;           // game day the first unpaid bill fell due, 0 none
+    bool fee_charged = false, power_cut = false, seized = false, meeting = false;
+    bool last_chance_used = false;  // Owner mode: the bank's one last loan
+    float loan = 0;               // left to pay back on it (a share of each fee)
+    bool over = false;            // Owner mode: the shop went under for good
+    int fresh_starts = 0;         // Standard mode: times started over
+};
+
+// Enhanced shop growth (shopbays.h): a job left waiting in a bay you are not standing in.
+struct BayJob {
+    int job = -1;
+    nlohmann::json random_job;
+    float spent = 0;              // money spent on it so far (RESTART refunds this much)
+    std::vector<OwnedPart> start_bin;
+    int start_time = 0;
+    int paint = -1, worn = -1, finish = -1, style = -1;
+    std::vector<std::array<int, 2>> decals;
 };
 
 struct Mechanic {
@@ -115,6 +138,15 @@ struct Mechanic {
     // Garage Records (Enhanced, records.h): running counts ("earned", "cars_sold", ...) and dates ("since").
     std::map<std::string, double> stats;
     std::map<std::string, std::string> dates;
+    // Enhanced shop growth (shopbays.h, calendar.h): bays built, the bay you are in, the other bays' jobs;
+    // the last game day the calendar ran its hooks for and the PC month it last saw.
+    ShopBills bills;
+    bool owner = false;  // Owner mode (G19): the shop can go under for good; picked when the mechanic is made
+    int bays = 1;
+    int bay = 0;
+    std::vector<BayJob> bay_jobs;
+    int cal_day = 0;
+    int cal_pc_month = 0;
     bool sandbox = false;  // a Legend's free-build garage (separate save in mechanics/sandbox): money never runs out
     std::vector<std::string> titles;  // titles earned in Chapter 2, newest last (shown on the sign-in screen)
     int own_car_count() const;    // cars the mechanic owns (customers' cars left out)
