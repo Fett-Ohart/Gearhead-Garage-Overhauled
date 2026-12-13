@@ -1,0 +1,108 @@
+; The North Pole (Enhanced, December): Santa, Mrs. Claus and the elves bring in the Sleigh. src/talk.cpp gives
+; anyone with the north_pole role these lines first, and only falls back to the everyday lines where a
+; category has none of its own. Roles: santa, mrs_claus, elf (all also north_pole).
+
+@greet role=elf
+Hi! Jingle jingle! That's how we say hello up north.
+Psst! Is this the shop? The one on the list? The good list?
+Hello! Sorry about the snow on your floor. And the glitter. The glitter never comes off.
+Merry almost-Christmas! I'm from the workshop. The other workshop.
+@greet role=santa
+Ho ho ho! Hello there!
+Ho ho! I've had my eye on this shop. Good work all year, I'm told.
+Well, hello! You were a very nice kid, you know. I remember.
+@greet role=mrs_claus
+Hello, dear. Don't tell anyone I was here.
+Good day! I brought cookies. They're for after the bill.
+Hello, dear! My, it's warm down here.
+@back role=elf
+Me again! The reindeer asked for you by name. Well, by snort.
+Hi again! The workshop voted you best mechanic south of the Pole.
+You again! I mean me again! Hi!
+@back role=santa
+Ho ho ho! Back again, and you're still on the nice list.
+Good to see you again! I've kept your spot on the list warm.
+@back role=mrs_claus
+Hello again, dear. Same sleigh, new trouble.
+Me again, dear. He did it again.
+
+@story role=elf mood=neutral,happy,excited,smug
+Santa asked me to bring the sleigh in for its December checkup. I'm the elf in charge of checkups. Today.
+Big night is coming and the sleigh has to be perfect. Perfect perfect.
+We tune it every year, but this year the elf who knows how went to Florida.
+The toy line is running double shifts, so the sleigh got sent to you. Lucky you!
+@story role=elf mood=worried,panicked,embarrassed,sad,crying,exhausted
+Don't tell Santa, but I took the sleigh for a spin. Around the moon. Twice.
+The reindeer got into the candy canes again. Now nothing runs right.
+I tried to fix it with a candy-cane wrench. Turns out those are just candy.
+We've got ninety-nine thousand presents to wrap and the sleigh just coughed. Sleighs shouldn't cough!
+I backed it into the gingerbread garage. The garage lost.
+@story role=elf mood=angry,unimpressed
+The workshop mechanic says it's fine. The workshop mechanic is a snowman. Please look at it.
+Somebody parked a polar bear behind it. Guess who got blamed.
+@story role=santa mood=neutral,happy,excited,smug
+It needs to circle the whole world in one night. No pressure, ho ho!
+Mrs. Claus says I should trust a professional this year. She's usually right.
+I can fly it around the world, but I can't fix a thing. I just do the deliveries.
+Big night coming up! I'd like everything in tip-top shape.
+@story role=santa mood=worried,panicked,embarrassed,sad,crying,exhausted
+I may have clipped a chimney on my practice run. A tall one.
+It's been making a jingling noise. The wrong kind of jingling.
+Christmas Eve is close and it pulled to the left all the way here. Over the ocean.
+Between you and me, I tried to fix it myself. The elves are still laughing.
+@story role=santa mood=angry,unimpressed
+The elves say it's fine. The elves also said that about the rocket sled.
+@story role=mrs_claus mood=neutral,happy,excited,smug
+He wants it ready for the big night, and I want it ready by suppertime.
+Every December I bring it to someone sensible. This year that's you.
+It's had a long year of test runs. It deserves a little care, and so do I.
+@story role=mrs_claus mood=worried,panicked,embarrassed,sad,crying,exhausted
+He won't admit it's broken, dear, so I brought it in while he naps.
+The elves borrowed it for a sledding race. They won. It didn't.
+It made a terrible noise on the way to the bakery. I know my sleigh, dear.
+@story role=mrs_claus mood=angry,unimpressed
+He's been "fixing" it for a month. I'm done waiting, dear.
+
+@close role=elf
+Please hurry! The list doesn't check itself. Well, it does. Twice.
+Can you have it back before the reindeer wake up?
+Santa can't find out. Pinky promise?
+@close role=santa
+Take your time. But not too much time. Ho ho!
+I'll be in the waiting room with a cocoa, if that's all right.
+@close role=mrs_claus
+I'll wait right here, dear. I brought my knitting.
+Do it properly. He'll be flying it over every rooftop in the world.
+
+@thank role=elf result=great
+It's sparkly! The reindeer are going to be so jealous!
+You're officially an honorary elf! That means free candy canes forever. Probably.
+Wow! This is going on the list. The very good list.
+@thank role=elf result=good
+That'll get us there and back! Thank you!
+Perfect! Santa will never know. Shh.
+@thank role=elf result=slow
+Ohh, we're behind on the list now. But it runs!
+Thank you! I'll have to tell everyone the snow was deep.
+@thank role=elf result=sloppy
+Hmm. It runs, but Santa's going to notice.
+Thanks. I'll cover the scratches with tinsel.
+@thank role=santa result=great
+Ho ho ho! Look at her shine! You've been very good this year.
+Wonderful! There'll be something special under your tree.
+@thank role=santa result=good
+Ho ho! Ready for the big night. Thank you kindly.
+Splendid work. The reindeer will be pleased.
+@thank role=santa result=slow
+Ho ho, it took a while, but so do I. Thank you.
+@thank role=santa result=sloppy
+Hmm. I'll be checking it twice, I think.
+@thank role=mrs_claus result=great
+Oh, it's lovely, dear! Have another cookie.
+He'll be home before midnight for once! Thank you, dear.
+@thank role=mrs_claus result=good
+Very nice, dear. That's one less thing to worry about.
+@thank role=mrs_claus result=slow
+Well, it's done, dear, and so is supper. Cold, but done.
+@thank role=mrs_claus result=sloppy
+Dear, I'll have to tell him a mechanic did this. And he'll check his list.

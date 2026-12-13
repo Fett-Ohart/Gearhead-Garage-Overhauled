@@ -1,5 +1,6 @@
 #include "storyfaces.h"
 
+#include <cctype>
 #include <cstdlib>
 #include <map>
 #include <vector>
@@ -55,6 +56,19 @@ std::string painted_for_old(const std::string& image, const std::function<bool(c
     if (f.id.empty()) return {};
     const std::string dir = "faces/people/" + f.id + "/";
     for (const std::string& m : {f.mood, std::string(f.mood == "happy" ? "happy" : "neutral"), std::string("neutral")})
+        if (exists(dir + m + ".jpg")) return dir + m + ".jpg";
+    return {};
+}
+
+std::string painted_for_person(const std::string& person, const std::string& image, const std::function<bool(const std::string&)>& exists,
+                               const std::string& request_mood) {
+    if (person.empty()) return {};
+    std::string s = image;
+    for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
+    const bool happy = s.find("-h.") != std::string::npos || old_face(image).mood == "happy";
+    const std::string dir = "faces/people/" + person + "/";
+    for (const std::string& m : {happy ? std::string("happy") : (request_mood.empty() ? std::string("worried") : request_mood),
+                                 std::string(happy ? "happy" : "neutral"), std::string("neutral")})
         if (exists(dir + m + ".jpg")) return dir + m + ".jpg";
     return {};
 }

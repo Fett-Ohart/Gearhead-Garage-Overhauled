@@ -575,7 +575,17 @@ bool fits(const Line& l, const Ctx& c) {
     return true;
 }
 
+const Line* pick_line_in(const Library& lib, const State& st, const std::string& cat, const Ctx& c, const Rng& rnd, bool own_only);
+
+// Santa, Mrs. Claus and the elves (role north_pole) say lines written for them (role=santa, mrs_claus, elf or
+// north_pole) wherever a category has one that fits; only where none does do they fall back to the everyday lines.
 const Line* pick_line(const Library& lib, const State& st, const std::string& cat, const Ctx& c, const Rng& rnd) {
+    if (c.person && c.person->has_role("north_pole"))
+        if (const Line* l = pick_line_in(lib, st, cat, c, rnd, true)) return l;
+    return pick_line_in(lib, st, cat, c, rnd, false);
+}
+
+const Line* pick_line_in(const Library& lib, const State& st, const std::string& cat, const Ctx& c, const Rng& rnd, bool own_only) {
     const auto& all = lib.lines(cat);
     std::vector<const Line*> best;
     std::vector<float> weights;
@@ -586,6 +596,7 @@ const Line* pick_line(const Library& lib, const State& st, const std::string& ca
     const Line* oldest = nullptr;
     for (const auto& l : all) {
         if (!fits(l, c)) continue;
+        if (own_only && !l.filter.count("role")) continue;
         int tier = 0;
         size_t said_pos = SIZE_MAX;
         if (said) {
@@ -732,6 +743,7 @@ std::string pick_mood(const Person& p, const Ctx& c, const Rng& rnd) {
     if (p.has_role("jock") || p.has_role("greaser")) { bump("smug", 2); bump("excited", 1.5f); }
     if (p.has_role("nerd") || p.has_role("meek")) { bump("embarrassed", 2); bump("worried", 1.5f); bump("angry", 0.4f); }
     if (p.has_role("racer")) { bump("excited", 1.6f); bump("smug", 1.5f); }
+    if (p.has_role("north_pole")) { bump("shifty", 0); bump("angry", 0.3f); bump("unimpressed", 0.5f); bump("crying", 0.4f); bump("excited", 1.8f); bump("happy", 1.6f); bump("worried", 1.3f); }
     if (p.has_role("worker") || p.has_role("office")) { bump("exhausted", 2); }
     if (c.age == Age::teen) { bump("embarrassed", 2); bump("panicked", 1.5f); bump("excited", 1.5f); bump("crying", 1.5f); }
     if (c.age == Age::senior) { bump("panicked", 0.5f); bump("exhausted", 0.6f); }
@@ -829,6 +841,32 @@ std::string portrait(const Person& p, const std::string& mood, const AssetPack& 
     return p.sad.empty() ? p.happy : p.sad;
 }
 
+// Who brings Santa's Sleigh in: the North Pole only (elves most often, then Mrs. Claus, then Santa himself),
+// not the same one twice in a row when there's a choice. nullptr when people.json has none of them.
+const Person* north_pole_person(const Library& lib, const State& st, const Rng& rnd) {
+    std::string last;
+    int last_at = -1;
+    for (const auto& [id, l] : st.people)
+        if (l.last > last_at) { last_at = l.last; last = id; }
+    std::vector<const Person*> who;
+    std::vector<float> w;
+    for (int pass = 0; pass < 2 && who.empty(); ++pass)
+        for (const auto& p : lib.cast) {
+            if (!p.has_role("north_pole") || (pass == 0 && p.id == last)) continue;
+            who.push_back(&p);
+            w.push_back(p.has_role("mrs_claus") ? 2.3f : p.has_role("santa") ? 1.8f : 1.0f);
+        }
+    if (who.empty()) return nullptr;
+    float total = 0;
+    for (float x : w) total += x;
+    float r = std::min(rnd(), 0.99999f) * total;
+    for (size_t i = 0; i < who.size(); ++i) {
+        if (r < w[i]) return who[i];
+        r -= w[i];
+    }
+    return who.back();
+}
+
 bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, const Rng& rnd) {
     if (lib.cast.empty() || lib.cats.empty()) return false;
     ++st.counter;
@@ -836,10 +874,11 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
     const std::string car = in.car ? short_car_name(in.car->name, in.car->id) : in.noun;
 
     // A follow-up that's due (two-part jobs, grow-ups), or a referral, comes first.
-    const Person* who = nullptr;
+    const Person* who = in.car && in.car->id == kSantaCarId ? north_pole_person(lib, st, rnd) : nullptr;
+    const bool north_pole = who != nullptr;  // the Sleigh: follow-ups, referrals and the 1999 talk wait for another job
     std::string follow, referrer;
     bool referral_bad = false;
-    for (size_t i = 0; i < st.pending.size(); ++i) {
+    for (size_t i = 0; !north_pole && i < st.pending.size(); ++i) {
         auto& p = st.pending[i];
         if (p.event == "payback" || st.counter < p.due) continue;
         const bool last_chance = p.until > 0 && st.counter >= p.until;
@@ -970,7 +1009,7 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
         t["call_at"] = 90 + int(rnd() * 240.0f);
         st.last_call = st.counter;
     }
-    if (in.skill >= 1 && st.counter - st.last_bad >= 25 && rnd() < (c.mood == "shifty" ? 0.08f : 0.012f)) {
+    if (!north_pole && in.skill >= 1 && st.counter - st.last_bad >= 25 && rnd() < (c.mood == "shifty" ? 0.08f : 0.012f)) {
         t["bad"] = true;
         st.last_bad = st.counter;
     }
@@ -1032,7 +1071,7 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
             for (const auto& h : hints) job.phases.insert(job.phases.begin() + long(std::min(at++, job.phases.size())), JobPhase{1, h, 0});
         }
     }
-    if (!then.empty()) t["then"] = then;
+    if (!then.empty() && !north_pole) t["then"] = then;
     if (in.pack) {
         const std::string pic = portrait(*who, c.mood, *in.pack);
         if (!pic.empty()) {

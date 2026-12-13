@@ -2091,7 +2091,8 @@ int main(int argc, char** argv) {
     auto job_image = [&](const gh::Job& j, int phase_image) {
         std::string im = phase_image >= 0 && phase_image < int(j.images.size()) ? j.images[size_t(phase_image)] : std::string();
         if (settings.updated() && !im.empty()) {  // Enhanced: the painted portrait of that old customer (storyfaces.h)
-            std::string p = gh::painted_for_old(im, [&](const std::string& f) { return pack.exists(f); });
+            std::string p = gh::painted_for_person(j.person, im, [&](const std::string& f) { return pack.exists(f); }, j.person_mood);
+            if (p.empty()) p = gh::painted_for_old(im, [&](const std::string& f) { return pack.exists(f); });
             if (!p.empty()) im = std::move(p);
         }
         return im;
@@ -2105,6 +2106,7 @@ int main(int argc, char** argv) {
     auto job_caption = [&](const gh::Job& j) {  // Enhanced: the customer's name under their face
         if (!talk_on()) return std::string();
         std::string id = j.talk.is_object() ? j.talk.value("person", std::string()) : std::string();
+        if (id.empty() && !j.person.empty() && pack.exists("faces/people/" + j.person + "/neutral.jpg")) id = j.person;
         if (id.empty()) {  // a story job: the person its old picture shows (storyfaces.h)
             for (const auto& im : j.images)
                 if (const gh::OldFace f = gh::old_face(im); !f.id.empty()) { id = f.id; break; }
