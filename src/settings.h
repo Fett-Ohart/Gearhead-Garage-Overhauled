@@ -32,6 +32,8 @@ struct Settings {
     std::string ui_style = "steel";  // Enhanced UI style (pack skins/<id>), or "classic" (the original art)
     bool wide_screen = true;         // Enhanced: wide windows get wide screens (layout.h) instead of black bars
     std::string parts_bin = "classic";  // classic | tall: Enhanced Workshop, tall = taller viewer, bin folds to its tab
+    bool tooltips = false;           // name, one line and the key when the pointer rests on a button (Enhanced)
+    std::vector<std::string> manual_marks;  // Shop Manual pages marked by the player
     std::vector<std::string> no_ask; // confirm boxes ticked "Don't ask again": buy, repair, scrap
     std::map<std::string, unsigned> keys;  // shortcut id -> SDL_Keycode, only those changed from the defaults (keys.h)
 

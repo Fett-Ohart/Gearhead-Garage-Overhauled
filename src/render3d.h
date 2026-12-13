@@ -49,6 +49,9 @@ public:
         // Moving parts (A5): these nodes drawn turned/slid open by `open` (0 shut .. 1 open).
         const std::vector<NodeMove>* moves = nullptr;
         float open = 0;
+        // Posed nodes (Enhanced people, src/people.h): these nodes drawn with their own matrix (in model space,
+        // before `transform`).
+        const std::map<std::string, Mat4>* node_xf = nullptr;
         bool ground = false;  // takes the outdoor shadows and lamp pools (the car lot / auction scene)
     };
     // Outdoor light for the Enhanced car lot and auction: soft shadows under cars on the ground, a light colour

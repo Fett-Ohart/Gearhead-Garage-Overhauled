@@ -11,7 +11,7 @@ mkdir -p "$dst/userdata" "$dst/assets"
 cp "$bin" "$dst/gearhead"
 strip "$dst/gearhead" 2>/dev/null || true
 # Parts of the pack in use: screens, sounds, screen layouts, cars, converted scenes, upscaled art for those.
-( cd "$pack" && find gfx/Gfx24 sound/Sound16 ui cars jobs story scenes/*/ scenes/clouds.jpg remodel parts hd/gfx hd/cars hd/scenes hd/jobs -type f 2>/dev/null ) |
+( cd "$pack" && find gfx/Gfx24 sound/Sound16 ui cars jobs story manual scenes/*/ scenes/clouds.jpg remodel parts hd/gfx hd/cars hd/scenes hd/jobs hd/manual -type f 2>/dev/null ) |
   while read -r f; do mkdir -p "$dst/assets/$(dirname "$f")"; cp "$pack/$f" "$dst/assets/$f"; done
 ( cd "$dst/assets" && find . -type f ! -name MANIFEST.txt | sed 's|^\./||' | sort | while read -r f; do
     printf '%s  %s\n' "$(sha256sum "$f" | cut -c1-64)" "$f"; done > MANIFEST.txt )
