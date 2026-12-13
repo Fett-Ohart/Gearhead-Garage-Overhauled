@@ -276,7 +276,7 @@
    "depth": [
     "Display: Window Size, Screen, Scaling (sharp, smooth or pixel), VSync and Frame Cap.",
     "Look: Artwork, UI Style, Workshop, Car Lot, Auction, Wide Screen and Parts Bin.",
-    "Game: Enhanced or Original, the Changes List, Keys, Pause When Away, Small Text, Condition Colours, Ask Again and Tooltips."
+    "Game: Enhanced or Original, the Changes List, Keys, Pause When Away, Small Text, Condition Colours, Ask Again, Tooltips and Holiday Events."
    ],
    "pic": {
     "file": "manual/pics/settings.png",
@@ -1825,7 +1825,7 @@
     "Some phone mid-job with one more wish, some haggle, some only describe a noise (Job Help gets clearer each time).",
     "Some want a car found: keep one in the lot and they pay the price plus a fee. Regulars remember you, and happy ones send friends.",
     "Old cars mostly come with older owners. Now and then someone unexpected turns up with one, and there is always a story behind it.",
-    "In December, Santa, Mrs. Claus and the elves bring the Sleigh in themselves, and holiday visitors drop by on the big days."
+    "Holidays bring their own visitors (see Holidays)."
    ],
    "pic": {
     "file": "manual/pics/job_twist.png",
@@ -1858,6 +1858,35 @@
    ],
    "live": "customers",
    "live_empty": "Nobody yet."
+  },
+  {
+   "id": "holidays",
+   "tab": "jobs",
+   "section": "Jobs",
+   "title": "Holidays",
+   "basics": [
+    "The shop keeps your computer's calendar. Around a holiday, customers talk about it and a holiday visitor may drop by."
+   ],
+   "depth": [
+    "Eleven holidays, from Groundhog Day to New Year's. Some visitors leave a new paint color.",
+    "On Groundhog Day, a weatherman's job comes in twice.",
+    "In December, Santa's folks or a customer who borrowed it bring the Sleigh. An elf may bring a present that went for a joyride.",
+    "Settings, Holiday Events: Full, Lines Only or Off."
+   ],
+   "see": [
+    "customers",
+    "settings"
+   ],
+   "words": [
+    "holiday",
+    "christmas",
+    "halloween",
+    "easter",
+    "groundhog",
+    "santa",
+    "sleigh",
+    "elf"
+   ]
   }
  ],
  "covers": {
@@ -1949,6 +1978,7 @@
   "Paint customers": "paint_jobs",
   "Paint layers": "paint_layers",
   "Finish per panel": "paint_layers",
-  "Semis, campers and RVs": "rigs"
+  "Semis, campers and RVs": "rigs",
+  "Holidays": "holidays"
  }
 }
