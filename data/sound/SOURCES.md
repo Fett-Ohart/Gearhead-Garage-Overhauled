@@ -1,6 +1,6 @@
 # Sources for the sound refresh
 
-All CC0 (public domain) recordings from Freesound, HQ previews downloaded 2026-12-12 and cut by tools/sound/make_refresh_sounds.py. No credit is required; listed so every clip can be traced. The starter clicks (engine/any_click_*) are synthesized.
+All CC0 (public domain) recordings from Freesound, HQ previews downloaded 2026-12-12 and cut by tools/sound/make_refresh_sounds.py (variety, ambient, extra), tools/sound/make_group_starts.py and make_santa_charm.py (engine). No credit is required; listed so every clip can be traced. The car starts (engine/<group>_start_a) and big_false_a are the game's own Enhanced carstart.wav / false1.wav retuned; any_false_* are the game's false1 clunk running into recording 216531. Rudolph's nose (sleigh) is synthesized.
 
 | Freesound id | Author | Name | URL |
 |---|---|---|---|
@@ -76,6 +76,8 @@ All CC0 (public domain) recordings from Freesound, HQ previews downloaded 2026-1
 | 691326 | Wastefield | Single jingle bells shaking 044 - Weak - Short 8 | https://freesound.org/s/691326/ |
 | 706840 | Pancakebees | Metal Trinket Fall 1.mp3 | https://freesound.org/s/706840/ |
 | 873856 | inspire153 | 1978 Cadillac Eldorado Biarritz – Engine Start, Exhaust Idle, Revving and Shutdown | https://freesound.org/s/873856/ |
+| 389167 | akennedybrewer | Belt Snap.wav | https://freesound.org/s/389167/ |
+| 475480 | o_ciz | Horse(snort)_1.wav | https://freesound.org/s/475480/ |
 
 ## Bike starts (placeholder takes until Fett picks, from the bike listening page)
 
