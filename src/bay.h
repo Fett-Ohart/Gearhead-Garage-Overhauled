@@ -17,13 +17,6 @@ namespace gh {
 // photos (Enhanced customer photo wall): faces of customers whose jobs are done, newest first; up to kBayPhotos go on a
 // cork board on the back wall as pinned instant photos ("bay:back:photos", "bay:back:cork").
 inline constexpr size_t kBayPhotos = 12;
-Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Image>& photos = {});
-// Where the player's props (Model Creator, place "workshop", D2) stand in the bay: two along the side walls near
-// the door, two against the back wall either side of the cork board, clear of the bench, chest, tyres and drum.
-// facing turns the prop's front (+x) into the room. wall: the bay wall it stands by ("left", "right", "back"),
-// so it is left out with that wall when the camera moves past it.
-inline constexpr int kBayPropSpots = 4;
-Vec3 bay_prop_spot(int i, Vec3 car_min, Vec3 car_max, float floor_y, float& facing, const char*& wall);
 // The dyno bay (Enhanced, dyno.h): the same room painted as a dyno cell, the car's driven wheels on a pair of steel
 // rollers in a floor pit (hazard edges), straps to floor anchors, a big cooling fan at the nose, a console cart with the
 // monitor (screen) and a printer, and on the back wall a board of the shop's best sheets. No workbench, chest or photos.
@@ -37,6 +30,12 @@ struct DynoBay {
 // Where the rollers go for a car: its driven wheels ('^' wheel nodes; the rear pair, +x). False with no wheels.
 bool dyno_bay_wheels(const Model& car, const std::vector<std::string>& hidden, DynoBay& out);
 Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Image>& photos = {}, const DynoBay* dyno = nullptr);
+// Where the player's props (Model Creator, place "workshop", D2) stand in the bay: two along the side walls near
+// the door, two against the back wall either side of the cork board, clear of the bench, chest, tyres and drum.
+// facing turns the prop's front (+x) into the room. wall: the bay wall it stands by ("left", "right", "back"),
+// so it is left out with that wall when the camera moves past it.
+inline constexpr int kBayPropSpots = 4;
+Vec3 bay_prop_spot(int i, Vec3 car_min, Vec3 car_max, float floor_y, float& facing, const char*& wall);
 // A customer's face as an instant photo: white card, the picture in the square, a wider margin below.
 Image instant_photo(const Image& face);
 
