@@ -141,6 +141,9 @@ def main():
     os.makedirs(os.path.join(out, 'people'), exist_ok=True)
     shutil.copy(os.path.join(ROOT, 'data', 'people', 'people.json'), os.path.join(out, 'people', 'people.json'))
 
+    step('interior tab')  # Enhanced: the Workshop's INTERIOR tab for campers and RVs, cut from the game's own tab art
+    print('  ' + run('make_interior_tab.py', out))
+
     step('shop manual')   # Enhanced in-game guide: art from the game's own plate and fonts, data/manual pages
     print('  ' + run('make_manual_art.py', out))
 
