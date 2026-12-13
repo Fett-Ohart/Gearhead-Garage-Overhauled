@@ -64,6 +64,7 @@ public:
         float lamp_color[3] = {1.0f, 0.85f, 0.55f};
         float lamp_strength = 0;
         float snow = 0;  // snow on the ground items, 0..1
+        float wet = 0;   // wet ground with puddles (weather days), 0..1; snow wins
     };
     // A sky picture already on the GPU to use instead of the one passed to draw (the Enhanced lot's sky tinted
     // for the time of day). nullptr: off.
