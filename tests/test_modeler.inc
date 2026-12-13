@@ -1587,3 +1587,28 @@ TEST(modeler_part6_cars_thread_tools) {
     CHECK(std::find(fresh.begin(), fresh.end(), std::array<float, 3>{1.5f, 2.5f, 3.5f}) == fresh.end());
     std::filesystem::remove_all(dir);
 }
+
+TEST(modeler_curve_sliders) {
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    mc.add(gh::Shape::shell);
+    const int s = mc.selected;
+    CHECK(mc.doc.pieces[size_t(s)].shape == gh::Shape::shell);
+    const auto flat = gh::piece_triangles(mc.doc.pieces[size_t(s)]);
+    float zf = 0;
+    for (const auto& v : flat[0]) zf = std::max(zf, std::abs(v.pos[2] - mc.doc.pieces[size_t(s)].pos.z));
+    CHECK(mc.run_tool("shape").empty() && mc.tool_opts.size() == 6);
+    mc.tool_opts[4].value = 6;
+    mc.tool_opts[5].value = 3;
+    CHECK(mc.apply_tool());
+    CHECK(mc.doc.pieces[size_t(s)].bulge == 6 && mc.doc.pieces[size_t(s)].bow == 3);
+    const auto bulged = gh::piece_triangles(mc.doc.pieces[size_t(s)]);
+    float zb = 0;
+    for (const auto& v : bulged[0]) zb = std::max(zb, std::abs(v.pos[2] - mc.doc.pieces[size_t(s)].pos.z));
+    CHECK(zb > zf + 0.5f);
+    CHECK(mc.undo() && mc.doc.pieces[size_t(s)].bulge == 0);
+    mc.select(0);  // a box: no curve sliders, and set_curve refuses
+    CHECK(mc.run_tool("shape").empty() && mc.tool_opts.size() == 4);
+    mc.cancel_tool();
+    CHECK(!mc.set_curve(5, 5));
+}
