@@ -1,3 +1,4 @@
+#include <set>
 #include "layout.h"
 #include "wideplans.h"
 #include "workshop.h"
@@ -74,4 +75,29 @@ TEST(layout_ui_style_setting) {
     CHECK(o.skin().empty() && !o.bin_tall() && !o.wide());  // Original: the original art and layout
     auto bad = gh::Settings::parse("ui_style = ../etc\n", &probs);
     CHECK(bad.ui_style == "steel" && !probs.empty());
+}
+
+// Every style in the pack has the same art as Steel, each picture at 4x the original's size.
+TEST(layout_ui_styles_in_pack) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) return;
+    auto idx = p.load_json("skins/index.json");
+    if (!idx) return;  // a pack made without the UI styles step
+    CHECK(idx->is_array() && idx->size() >= 7);
+    const char* files[] = {"gfx/Gfx24/workshop.png", "gfx/Gfx24/workshopup.png", "gfx/Gfx24/workshopdn.png",
+                           "gfx/Gfx24/carlot.png", "gfx/Gfx24/carlotdn.png", "gfx/Gfx24/catalogup.png",
+                           "gfx/Gfx24/junkyardup.png", "gfx/Gfx24/auctiondn.png", "gfx/Gfx24/signin.png",
+                           "gfx/Gfx24/overlays/dialog/frame.png", "gfx/Gfx24/overlays/dialog/okup.png"};
+    std::set<std::string> ids;
+    for (const auto& s : *idx) {
+        std::string id = s.value("id", "");
+        CHECK(!id.empty() && !s.value("name", "").empty() && ids.insert(id).second);
+        for (const char* f : files) {
+            auto big = p.image_size("skins/" + id + "/" + f);
+            auto orig = p.image_size(f);
+            CHECK(big && orig && big->first == orig->first * 4 && big->second == orig->second * 4);
+        }
+    }
+    for (const char* id : {"steel", "hazard", "peg", "hotrod", "fifties", "chrome", "blueprint"})
+        CHECK(ids.count(id));
 }
