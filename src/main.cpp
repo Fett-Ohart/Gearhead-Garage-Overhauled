@@ -28,6 +28,7 @@
 #include "outdoor.h"
 #include "people.h"
 #include "lotlist.h"
+#include "lotpeople.h"
 #include "autocar.h"
 #include "jobgen.h"
 #include "jobs.h"
@@ -467,6 +468,17 @@ int main(int argc, char** argv) {
     gh::AuctionStaff staff;
     int staff_call_seen = 0;
     std::vector<gh::PersonLook> named_people;  // people/people.json
+    // Lot people (L4, Enhanced, Updated lot): the waiting buyer by their car and now and then a browser
+    std::vector<gh::PersonLook> customer_people;  // people/customers.json: the customer pictures' recipes
+    bool customer_people_read = false;
+    std::shared_ptr<gh::GpuModel> lotpeople_gpu;
+    std::string lotpeople_for;
+    std::map<std::string, gh::Mat4> lotpeople_xf;
+    bool lot_browser = false;      // one came by on this visit
+    size_t lot_browser_car = 0;    // round which lot car
+    uint32_t lot_browser_seed = 0;
+    Uint64 lot_browser_since = 0;
+    std::string lot_people_screen;  // the screen last frame, to roll the browser on each new visit
     std::shared_ptr<gh::GpuModel> hall_chairs_gpu;  // the hall 3D chairs over the painted ones
     SDL_Texture* hall_floor_tex = nullptr;
     std::vector<std::string> stage_hide, bidders_hide;
@@ -2488,6 +2500,7 @@ int main(int argc, char** argv) {
         std::map<std::string, std::array<float, 4>> tints;  // a bike's painted frame
         gh::Vec3 mn, mx;  // the model's bounds, for its shadow
         float rest = 0;   // what stands on the ground (gh::rest_height)
+        size_t k = 0;     // its place in the lot
     };
     std::vector<LotCar> lot_extra;
     struct LotModel { gh::Model model; std::shared_ptr<gh::GpuModel> gpu; gh::CarDef def; bool def_ok = false; };
@@ -2525,6 +2538,7 @@ int main(int argc, char** argv) {
             lc.rest = lm->def_ok && settings.updated() ? gh::rest_height(lm->model, lc.hidden, aftermarket_meshes(lm->def)) : lm->model.min.y;
             bool turned = false;
             if (!lot_slot_place(k, mc, lc.rest, lc.place, turned)) continue;
+            lc.k = k;
             if (const float lean = lm->def_ok && !lm->def.upright ? gh::kind_profile(lm->def).lean : 0.0f; lean > 0)  // parked bikes lean on the kickstand, as in place_car
                 lc.place = lc.place * gh::translate({0, lc.rest, mc.z}) * gh::rotate({1, 0, 0}, lean) *
                            gh::translate({0, -lc.rest, -mc.z});
@@ -6124,6 +6138,80 @@ int main(int argc, char** argv) {
                 }
                 env.lamps = gh::lot_lamps(scene);
                 if (settings.updated()) props_items(items, "lot", {}, 0);
+                if (gh::Mechanic* m = mech(); m && settings.updated()) {  // L4: the waiting buyer, and a browser now and then
+                    auto lot = m->lot_cars();
+                    if (lot_people_screen != "carlot") {  // a new visit
+                        lot_browser = !lot.empty() && (gh::lot_browser_comes(SDL_randf()) || std::getenv("GH_BROWSER"));
+                        lot_browser_car = lot.empty() ? 0 : std::min(lot.size() - 1, size_t(SDL_randf() * float(lot.size())));
+                        lot_browser_seed = uint32_t(SDL_rand(1 << 30));
+                        lot_browser_since = SDL_GetTicks();
+                        if (const char* b = std::getenv("GH_BROWSER"); b && std::atoi(b) > 0)  // tests: round lot car N
+                            lot_browser_car = std::min(lot.size() - 1, size_t(std::atoi(b) - 1));
+                    }
+                    if (!customer_people_read) {
+                        customer_people_read = true;
+                        if (auto j = pack.exists("people/customers.json") ? pack.load_json("people/customers.json") : std::nullopt)
+                            customer_people = gh::people_from_json(*j);
+                    }
+                    auto footprint = [&](size_t k, gh::LotFootprint& f) {
+                        if (k == lot_pos && car_gpu) { f = gh::lot_footprint(car.min, car.max, car_place); return true; }
+                        for (const auto& lc : lot_extra)
+                            if (lc.k == k) { f = gh::lot_footprint(lc.mn, lc.mx, lc.place); return true; }
+                        return false;
+                    };
+                    // the buyer: a deal waiting on a car in the lot
+                    const gh::PersonLook* buyer = nullptr;
+                    size_t buyer_car = lot.size();
+                    if (m->buyer_deal.is_object()) {
+                        const gh::BuyerOffer deal = gh::BuyerOffer::from_json(m->buyer_deal);
+                        for (size_t k = 0; k < lot.size(); ++k)
+                            if (lot[k]->career_num == deal.car_num) buyer_car = k;
+                        buyer = gh::customer_for_face(customer_people, deal.face);
+                        static gh::PersonLook fallback;
+                        if (!buyer && buyer_car < lot.size()) { fallback = gh::person_look(uint32_t(deal.car_num) * 7919u); buyer = &fallback; }
+                    }
+                    const bool browse = lot_browser && lot_browser_car < lot.size() && lot_browser_car != buyer_car;
+                    const gh::PersonLook browser_look = gh::person_look(lot_browser_seed);
+                    gh::LotFootprint bf, wf;
+                    const bool show_buyer = buyer && buyer_car < lot.size() && footprint(buyer_car, bf);
+                    const bool show_browser = browse && footprint(lot_browser_car, wf);
+                    const std::string key = (show_buyer ? buyer->id + "#" + std::to_string(buyer->top_colour) : std::string("-")) + "|" +
+                                            (show_browser ? std::to_string(lot_browser_seed) : std::string("-"));
+                    if (key != lotpeople_for) {
+                        lotpeople_for = key;
+                        lotpeople_gpu.reset();
+                        if (show_buyer || show_browser) {
+                            gh::Model pm;
+                            pm.name = "lotpeople";
+                            if (show_buyer) gh::add_person(pm, *buyer, "lb");
+                            if (show_browser) gh::add_person(pm, browser_look, "lw");
+                            lotpeople_gpu = r3d.upload(pm);
+                        }
+                    }
+                    if (lotpeople_gpu) {
+                        lotpeople_xf.clear();
+                        const float t = float(SDL_GetTicks() - lot_browser_since) / 1000.0f;
+                        auto put = [&](const gh::PersonLook& look, const std::string& prefix, gh::Vec3 at, float yaw, const gh::PersonPose& pose) {
+                            std::map<std::string, gh::Mat4> one;
+                            gh::person_pose_nodes(look, prefix, pose, one);
+                            const gh::Mat4 place = gh::person_place(at, yaw);
+                            for (auto& [node, mx] : one) lotpeople_xf[node] = place * mx;
+                            env.shadows.push_back({at.x, at.z, 16, 12, at.y, 0, 0.35f, 10});
+                        };
+                        if (show_buyer) {
+                            float yaw = 0;
+                            const gh::Vec3 at = gh::lot_buyer_spot(bf, cam.eye(), yaw);
+                            put(*buyer, "lb", at, yaw, gh::pose_standing(t, uint32_t(buyer_car) + 11));
+                        }
+                        if (show_browser) {
+                            const gh::LotWalk w = gh::lot_browser_walk(wf, browser_look, t, lot_browser_seed);
+                            put(browser_look, "lw", w.at, w.yaw, w.pose);
+                        }
+                        items.emplace_back();
+                        items.back().model = lotpeople_gpu;
+                        items.back().node_xf = &lotpeople_xf;
+                    }
+                }
                 if (gh::Mechanic* m = mech(); m && settings.updated() && car_gpu) {  // the car on show is For Sale
                     auto lot = m->lot_cars();
                     if (lot_pos < lot.size() && (lot[lot_pos]->for_sale || deal_for(*lot[lot_pos]))) {
@@ -7209,6 +7297,7 @@ int main(int argc, char** argv) {
                 if (!save_screenshot(ren, opt.record + name)) rc = 1;
             }
         }
+        lot_people_screen = ui.current_name();  // the lot people roll a browser when the lot comes up again
         SDL_RenderPresent(ren);
         if (++frames_drawn == 60) loop_start_ns = SDL_GetTicksNS();  // speed is measured after start-up
         if (last) running = false;
