@@ -499,10 +499,11 @@ Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_n
     // The stage goes on back behind the original's (same planks, same height), wide enough for any view
     b.begin("stage:floor", 1, 1, 1, 0);
     {
-        const float x0 = -1400, x1 = 1400, z0 = cz - radius - 900, z1 = -337.5f;  // the original floor starts at -337
+        const float x0 = -760, x1 = 760, z0 = cz - radius - 140, z1 = -337.5f;  // the original floor starts at -337; it
+        // ends a little behind the banner, open to the sky like the original's (planks to the horizon looked like sand)
         b.quad({x0, y - 0.3f, z1}, {x1, y - 0.3f, z1}, {x1, y - 0.3f, z0}, {x0, y - 0.3f, z0}, x0 / 64, z1 / 64, x1 / 64, z0 / 64);
-        b.quad({-1400, y - 0.3f, -137}, {-499.5f, y - 0.3f, -137}, {-499.5f, y - 0.3f, -337.5f}, {-1400, y - 0.3f, -337.5f}, -1400 / 64.0f, -137 / 64.0f, -499.5f / 64, -337.5f / 64);
-        b.quad({501.5f, y - 0.3f, -137}, {1400, y - 0.3f, -137}, {1400, y - 0.3f, -337.5f}, {501.5f, y - 0.3f, -337.5f}, 501.5f / 64, -137 / 64.0f, 1400 / 64.0f, -337.5f / 64);
+        b.quad({-760, y - 0.3f, -137}, {-499.5f, y - 0.3f, -137}, {-499.5f, y - 0.3f, -337.5f}, {-760, y - 0.3f, -337.5f}, -760 / 64.0f, -137 / 64.0f, -499.5f / 64, -337.5f / 64);
+        b.quad({501.5f, y - 0.3f, -137}, {760, y - 0.3f, -137}, {760, y - 0.3f, -337.5f}, {501.5f, y - 0.3f, -337.5f}, 501.5f / 64, -137 / 64.0f, 760 / 64.0f, -337.5f / 64);
     }
 
     // Banner on two poles behind the car, a spotlight on each pole turned to the car
