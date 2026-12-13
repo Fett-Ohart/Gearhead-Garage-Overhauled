@@ -139,6 +139,8 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
                 const ExtraSay& say = {}, int count = -1);
 // Parts to put on the car before it comes in (the ones a "take it off" extra asks about).
 void extras_setup(const Job& job, Auto& car);
+// One extra as the job card lists it ("Paint the whole car Black, Satin, with Flames").
+std::string extra_text(const Job::Extra& e, const CarDef& def, const std::vector<DecalDef>& decals);
 bool extra_done(const Job::Extra& e, const Job& job, const Auto& car, const Mechanic& m);
 bool extras_done(const Job& job, const Auto& car, const Mechanic& m);
 // The tip earned on time (0 when late or none asked).

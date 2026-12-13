@@ -66,6 +66,7 @@
 #include "achievements.h"
 #include "engine_sound.h"
 #include "paint.h"
+#include "painttaste.h"
 #include "paintunlock.h"
 #include "painttex.h"
 #include "pick.h"
@@ -434,6 +435,7 @@ int main(int argc, char** argv) {
     // colours (OwnedCar.paint2 / paint3, -1 = not set: white and black). The brushes and presets use the chosen slot.
     int paint_slot = 0;
     int slot_paint[3] = {0, -1, -1};
+    std::string car_style;               // the last paint style put on the shown car (OwnedCar.style)
     gh::CarLook car_look;                // Enhanced: rims, strips, blackout, tint, engine bay, underglow (OwnedCar.look)
     std::vector<gh::PartLook> car_looks;  // car_look part by part, rebuilt each frame
     std::shared_ptr<gh::GpuModel> glow_gpu;  // the underglow pad (gh::underglow_model), made when first needed
@@ -458,6 +460,7 @@ int main(int argc, char** argv) {
         paint_slot = 0;
         taped.clear();
         car_look = {};
+        car_style.clear();
     };
     auto slot_index = [&](int slot) {  // the chart index a colour slot paints with
         if (slot <= 0) return car_paint_index;
@@ -826,6 +829,7 @@ int main(int argc, char** argv) {
             c->paint2 = slot_paint[1];
             c->paint3 = slot_paint[2];
             c->look = car_look;
+            c->style = car_style;
             auto& bank = m->bank(c->car_id);
             kept.clear();
             std::copy_if(bank.bin.begin(), bank.bin.end(), std::back_inserter(kept), unknown);
@@ -956,6 +960,7 @@ int main(int argc, char** argv) {
         slot_paint[1] = c->paint2;
         slot_paint[2] = c->paint3;
         car_look = c->look;
+        car_style = c->style;
         paint_slot = 0;
         if (paint_tex.load(paint_path(*c))) {
             paint_refresh();
@@ -2316,6 +2321,7 @@ int main(int argc, char** argv) {
         m->job = j.id;
         m->job_paint = -1;
         m->job_worn = -1;
+        m->job_finish = m->job_style = -1;
         m->job_decals.clear();
         m->job_start_time = m->work_time;
         budget_warned = false;
@@ -3453,6 +3459,12 @@ int main(int argc, char** argv) {
                 buyer_offer = gh::make_buyer_offer_with(a, *c, 0.995f, 1, 0, SDL_randf(), 0);
             car_name = def.name;
             if (const gh::PartDef* d = def.part(buyer_offer.part)) part_name = d->name;
+            if (buyer_offer.change == gh::BuyerChange::none) {  // E2: someone who loves the look pays a bit more
+                const gh::PaintTaste t = gh::roll_paint_taste(*c, def.factory_colors, SDL_randf());
+                buyer_offer.taste = int(t);
+                buyer_offer.amount = std::round(buyer_offer.amount * gh::paint_taste_factor(t));
+                buyer_offer.as_is = std::round(buyer_offer.as_is * gh::paint_taste_factor(t));
+            }
         });
         if (!ok) return;
         m->jobs_since_buyer = 0;
@@ -5083,7 +5095,9 @@ int main(int argc, char** argv) {
         if (!taped.empty()) paint_tex.keep_taped(before, car, taped);
         paint_refresh();
         save_paint();
+        car_style = s == int(gh::PaintTex::Style::count) ? "Donor Panels" : gh::PaintTex::style_name(gh::PaintTex::Style(s));
         if (gh::Mechanic* pm = mech()) {
+            if (s < int(gh::PaintTex::Style::count)) pm->job_style = s;
             gh::add_stat(*pm, "paint_styles");
             gh::add_stat(*pm, s == int(gh::PaintTex::Style::count) ? std::string("style:Donor Panels")
                                                                    : std::string("style:") + gh::PaintTex::style_name(gh::PaintTex::Style(s)));
@@ -5808,6 +5822,8 @@ int main(int argc, char** argv) {
                     }
                     if (brush == 4) {  // the whole car at once (the earlier simple Body Paint)
                         if (gh::Mechanic* pm = mech()) pm->job_paint = i;  // paint jobs check this colour
+                        car_style.clear();  // a whole-car respray covers any style
+                        if (gh::Mechanic* pm = mech()) pm->job_style = -1;
                         if (gh::Mechanic* pm = mech(); pm && settings.updated()) {  // Graveyard Shift: after midnight on the PC clock
                             const std::time_t now = std::time(nullptr);
                             if (const std::tm* lt = std::localtime(&now); lt && lt->tm_hour >= 0 && lt->tm_hour < 4) pm->stats["graveyard_paint"] = 1;
@@ -5824,7 +5840,7 @@ int main(int argc, char** argv) {
                         if (settings.updated()) {
                             car_finish = paint_finish >= 4 ? paint_finish - 3 : 0;
                             car_worn = paint_finish <= 3 ? paint_finish : paint_finish == 16 ? 2 : 0;  // Patina keeps its weathering
-                            if (gh::Mechanic* pm = mech()) pm->job_worn = car_worn;
+                            if (gh::Mechanic* pm = mech()) { pm->job_worn = car_worn; pm->job_finish = car_finish; }
                         }
                         if (gh::Mechanic* pm = mech()) {
                             gh::add_stat(*pm, "repaints");

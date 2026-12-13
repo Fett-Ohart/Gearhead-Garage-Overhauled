@@ -162,6 +162,8 @@ json Mechanic::to_json() const {
     j["new_unlocks"] = new_unlocks;
     j["job_paint"] = job_paint;
     j["job_worn"] = job_worn;
+    if (job_finish >= 0) j["job_finish"] = job_finish;
+    if (job_style >= 0) j["job_style"] = job_style;
     j["job_decals"] = job_decals;
     j["job_start_time"] = job_start_time;
     j["completed_jobs"] = completed_jobs;
@@ -181,6 +183,7 @@ json Mechanic::to_json() const {
         if (c.frame >= 0) j["cars"].back()["frame"] = c.frame;
         if (c.paint2 >= 0) j["cars"].back()["paint2"] = c.paint2;
         if (c.paint3 >= 0) j["cars"].back()["paint3"] = c.paint3;
+        if (!c.style.empty()) j["cars"].back()["style"] = c.style;
         if (c.look.any()) {
             const CarLook& l = c.look;
             nlohmann::json lj = nlohmann::json::object();
@@ -238,6 +241,8 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         m.reward_cars = std::max(0, j.value("reward_cars", 0));
         m.job_paint = j.value("job_paint", -1);
         m.job_worn = std::clamp(j.value("job_worn", -1), -1, 3);
+        m.job_finish = std::clamp(j.value("job_finish", -1), -1, 63);
+        m.job_style = std::clamp(j.value("job_style", -1), -1, 63);
         if (j.contains("job_decals") && j["job_decals"].is_array())
             for (const auto& d : j["job_decals"])
                 if (d.is_array() && d.size() == 2 && d[0].is_number_integer() && d[1].is_number_integer())
@@ -290,6 +295,8 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 o.frame = std::max(-1, c.value("frame", -1));
                 o.paint2 = std::max(-1, c.value("paint2", -1));
                 o.paint3 = std::max(-1, c.value("paint3", -1));
+                o.style = c.value("style", std::string());
+                if (o.style.size() > 40) o.style.clear();
                 if (c.contains("look") && c["look"].is_object()) {
                     const auto& lj = c["look"];
                     o.look.rim = std::max(-1, lj.value("rim", -1));

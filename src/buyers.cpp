@@ -1,4 +1,5 @@
 #include "buyers.h"
+#include "painttaste.h"
 
 #include <algorithm>
 #include <cmath>
@@ -12,7 +13,7 @@ namespace gh {
 
 nlohmann::json BuyerOffer::to_json() const {
     return {{"kind", int(kind)}, {"change", int(change)}, {"car", car_num}, {"part", part}, {"amount", amount},
-            {"as_is", as_is}, {"face", face}, {"words", words}};
+            {"as_is", as_is}, {"face", face}, {"words", words}, {"taste", taste}};
 }
 
 BuyerOffer BuyerOffer::from_json(const nlohmann::json& j) {
@@ -26,6 +27,7 @@ BuyerOffer BuyerOffer::from_json(const nlohmann::json& j) {
     o.car_num = num("car", 0, 1 << 30, 0);
     o.part = num("part", -1, 1 << 30, -1);
     o.words = num("words", 0, 99, 0);
+    o.taste = num("taste", 0, 5, 0);
     auto money = [&](const char* k) {
         const float v = j.contains(k) && j[k].is_number() ? j[k].get<float>() : 0.0f;
         return std::isfinite(v) ? std::clamp(v, 0.0f, 1e7f) : 0.0f;
@@ -119,6 +121,7 @@ std::string buyer_text(const BuyerOffer& o, const std::string& car_name, const s
     };
     put("%car", car_name);
     put("%amount", money(o.amount));
+    if (o.taste > 0) t = std::string(paint_taste_line(PaintTaste(o.taste))) + " " + t;
     switch (o.change) {
     case BuyerChange::fix_part: t += " But I'd want the " + part_name + " fixed up like new."; break;
     case BuyerChange::add_part: t += " But it needs a " + part_name + " on it first."; break;

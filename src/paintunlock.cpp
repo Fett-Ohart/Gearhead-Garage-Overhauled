@@ -5,6 +5,7 @@
 #include "achievements.h"
 #include "mechanic.h"
 #include "naughty.h"
+#include "carlook.h"
 #include "paint.h"
 
 namespace gh {
@@ -74,5 +75,38 @@ bool extra_paint_open(const Mechanic& m, size_t k) {
 }
 
 bool mixer_open(const Mechanic& m) { return m.sandbox || m.skill >= 2 || (paint_booth_in_game() && has_paint_booth(m)); }
+
+std::vector<PaintUnlock> paint_collection(const Mechanic& m) {
+    std::vector<PaintUnlock> out;
+    for (int id = 1; id < kFinishCount; ++id) {
+        const bool open = finish_open(m, id);
+        const bool secret = id == kShift || id == kGlow;
+        std::string hint = finish_hint(id);
+        if (secret && open) hint = id == kShift ? "Badge: Full Spectrum" : "Badge: Graveyard Shift";
+        out.push_back({"Finishes", finish_label(id), open, hint});
+    }
+    const auto& np = naughty::paints();
+    for (size_t k = 0; k < extra_paints().size(); ++k) {
+        const ExtraPaint& e = extra_paints()[k];
+        const bool open = extra_paint_open(m, k);
+        const bool naughty = std::find(np.begin(), np.end(), std::string(e.key)) != np.end();
+        if (naughty && !open) continue;  // the Naughty Sleigh secret stays off the list until found
+        std::string hint = "A story reward";
+        if (std::string(e.source).rfind("badge:", 0) == 0) {
+            hint = "Badge";
+            for (const auto& b : badges())
+                if (std::string(e.source).substr(6) == b.id) hint = std::string("Badge: ") + (b.secret && !open ? "???" : b.name);
+        }
+        if (naughty) hint = "A secret";
+        out.push_back({"Colours", e.name, open, hint});
+    }
+    out.push_back({"Colours", "Colour Mixer", mixer_open(m), "Reach Handy"});
+    out.push_back({"Extras", "Gold Rims", look_open(m, LookOption::rim_gold), "Reach Expert"});
+    out.push_back({"Extras", "Blackout Trim", look_open(m, LookOption::blackout), "Reach Handy"});
+    out.push_back({"Extras", "Engine Bay Colours", look_open(m, LookOption::bay), "Reach Expert"});
+    const bool glow = look_open(m, LookOption::underglow);
+    out.push_back({"Extras", "Underglow", glow, glow ? "Graveyard Shift and a Glow car" : "???"});
+    return out;
+}
 
 }  // namespace gh

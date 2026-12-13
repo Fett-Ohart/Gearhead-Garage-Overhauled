@@ -391,3 +391,79 @@ TEST(paint_mixer_badge_and_factory_colours) {
     CHECK(gh::load_cardef(p, "Mustang", def, err));
     CHECK(def.factory_colors == gh::default_factory_colors("Mustang"));
 }
+
+#include "buyers.h"
+#include "career.h"
+#include "jobgen.h"
+#include "painttaste.h"
+
+TEST(paint_buyers_with_taste_and_paint_wishes) {
+    gh::OwnedCar c;
+    c.paint = 6;
+    const std::vector<int> factory = {6, 2};
+    auto has = [&](gh::PaintTaste t) { const auto v = gh::paint_tastes(c, factory); return std::find(v.begin(), v.end(), t) != v.end(); };
+    CHECK(has(gh::PaintTaste::collector) && gh::paint_tastes(c, factory).size() == 1);
+    c.style = "Flames";
+    CHECK(has(gh::PaintTaste::hot_rodder) && !has(gh::PaintTaste::collector));
+    c.style.clear(); c.finish = 5;
+    CHECK(has(gh::PaintTaste::kid));
+    c.finish = 0; c.look.glow = 3;
+    CHECK(has(gh::PaintTaste::lowrider));
+    c.look = {}; c.style = "Desert Camo";
+    CHECK(has(gh::PaintTaste::off_roader));
+    CHECK(gh::roll_paint_taste(c, factory, 0.7f) == gh::PaintTaste::none && gh::roll_paint_taste(c, factory, 0.1f) == gh::PaintTaste::off_roader);
+    gh::OwnedCar plain;
+    plain.paint = 20;
+    CHECK(gh::paint_tastes(plain, factory).empty() && gh::roll_paint_taste(plain, factory, 0.0f) == gh::PaintTaste::none);
+    for (int t = 1; t <= 5; ++t) {
+        CHECK(gh::paint_taste_factor(gh::PaintTaste(t)) > 1.0f && gh::paint_taste_factor(gh::PaintTaste(t)) <= 1.15f);
+        gh::BuyerOffer o;  // a straight offer with a taste line still fits the card
+        o.taste = t;
+        o.amount = 12345;
+        for (int k = 0; k < 4; ++k)
+            for (int w = 0; w < 3; ++w) {
+                o.kind = gh::BuyerKind(k); o.words = w;
+                const std::string s = gh::buyer_text(o, "1970 Plymouth Road Runner", "");
+                CHECK(s.find(gh::paint_taste_line(gh::PaintTaste(t))) == 0 && s.size() + 14 <= 175);
+            }
+        CHECK(gh::BuyerOffer::from_json(o.to_json()).taste == t);
+    }
+    // the style is saved with the car
+    gh::Mechanic m;
+    gh::OwnedCar sc;
+    sc.style = "Racing Stripes";
+    m.cars.push_back(sc);
+    m.job_finish = 7; m.job_style = 3;
+    auto back = gh::Mechanic::from_json(nlohmann::json::parse(m.to_json().dump()));
+    CHECK(back && back->cars[0].style == "Racing Stripes" && back->job_finish == 7 && back->job_style == 3);
+    // paint wishes: colour, finish and style must all match; they survive the save
+    gh::Job j;
+    gh::Job::Extra e;
+    e.kind = gh::Job::Extra::paint;
+    e.a = 6; e.b = 7; e.style = int(gh::PaintTex::Style::flames); e.pay = 250;
+    j.extras.push_back(e);
+    const auto back_job = gh::job_from_json(gh::job_to_json(j));
+    CHECK(back_job && back_job->extras.size() == 1 && back_job->extras[0].style == e.style && back_job->extras[0].b == 7);
+    gh::CarDef def;
+    const std::string label = gh::extra_text(e, def, {});
+    CHECK(label.find("Satin") != std::string::npos && label.find("Flames") != std::string::npos);
+}
+
+TEST(paint_collection_list) {
+    gh::Mechanic m;
+    const auto list = gh::paint_collection(m);
+    int finishes = 0, colours = 0, extras = 0, open = 0;
+    for (const auto& u : list) {
+        finishes += u.group == "Finishes"; colours += u.group == "Colours"; extras += u.group == "Extras";
+        open += u.open;
+        CHECK(!u.name.empty() && !u.hint.empty());
+        CHECK(u.name.find("Krampus") == std::string::npos);  // the secret stays off the list
+    }
+    CHECK(finishes == gh::kFinishCount - 1 && colours >= 30 && extras == 4);
+    CHECK(open >= 3);  // metallic, matte, metalflake and satin are open from the start
+    gh::Mechanic sand;
+    sand.sandbox = true;
+    int sand_open = 0;
+    for (const auto& u : gh::paint_collection(sand)) sand_open += u.open;
+    CHECK(sand_open > open + 20);
+}

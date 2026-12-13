@@ -1355,6 +1355,27 @@
    ]
   },
   {
+   "id": "paint_jobs",
+   "tab": "work",
+   "section": "Paint and Decals",
+   "title": "Paint Customers",
+   "basics": [
+    "From Handy, some customers ask for paint: a factory colour, a finish like Satin, or a style like Flames. Paint the whole car first, then add the style."
+   ],
+   "depth": [
+    "Private buyers who love a look pay a little more: flames for hot-rodders, a clean factory colour for collectors, candy for kids, camo for off-roaders, chrome and underglow for cruisers."
+   ],
+   "see": [
+    "paint",
+    "paint_more"
+   ],
+   "words": [
+    "factory",
+    "flames",
+    "buyers"
+   ]
+  },
+  {
    "id": "decals",
    "tab": "work",
    "section": "Paint and Decals",
@@ -1801,6 +1822,7 @@
   "Windows version": "none",
   "Enhanced parts": "enhanced_original",
   "Customers": "customers",
-  "More paint": "paint_more"
+  "More paint": "paint_more",
+  "Paint customers": "paint_jobs"
  }
 }
