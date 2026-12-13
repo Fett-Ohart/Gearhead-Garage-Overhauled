@@ -164,6 +164,8 @@ class Spec:
     layout: list = field(default_factory=list)    # zones rear to front, see interior()
     ceiling: float = 0.0        # inside ceiling height (0: roof - 4)
     inside_x: tuple = ()        # usable inside (x0, x1); () = from the profile
+    x_shift: float = 0.0        # move the body back (an RV's hood or cab runs ahead of it)
+    hood: tuple = ()            # (hood length, hood height over the body bottom, windshield run): a van nose
     a_frame: tuple = ()         # (base y, ridge y): the inside narrows to the ridge above the base (A-frame)
 
 
@@ -172,7 +174,7 @@ class Body:
 
     def __init__(self, s):
         self.s = s
-        self.xf = (s.L - s.tongue) / 2 if s.hitch == "a" else s.L / 2
+        self.xf = ((s.L - s.tongue) / 2 if s.hitch == "a" else s.L / 2) - s.x_shift
         self.xr = self.xf - s.L
         self.hw = s.W / 2
         self.yb = G + s.floor
@@ -181,6 +183,23 @@ class Body:
 
     def top(self, x):
         s, yb, yt = self.s, self.yb, self.yt
+        if s.hood:
+            hl, hh, wl = s.hood
+            xw = self.xf - hl
+            if x > xw:
+                t = yb + hh - 5 * (x - xw) / hl
+                if x > self.xf - s.fr:
+                    u = min(1.0, (x - (self.xf - s.fr)) / s.fr)
+                    t = yb + s.fb + (t - yb - s.fb) * math.sqrt(max(0.0, 1 - u * u))
+                return t
+            if x > xw - wl:
+                u = (x - (xw - wl)) / wl
+                return yt - (yt - yb - hh) * (u * u * (3 - 2 * u)) ** 0.8
+            if x < self.xr + s.rr:
+                u = min(1.0, ((self.xr + s.rr) - x) / s.rr)
+                k = (1 - u) if s.r_line else math.sqrt(max(0.0, 1 - u * u))
+                return yb + s.rb + (yt - yb - s.rb) * k
+            return yt
         if x > self.xf - s.fr:
             u = min(1.0, (x - (self.xf - s.fr)) / s.fr)
             k = (1 - u) if s.f_line else math.sqrt(max(0.0, 1 - u * u))
@@ -265,6 +284,10 @@ class Body:
             extra += [self.xf - s.nose[0] + d for d in (-0.5, 0, 3, 6, 10, 10.5)]
         if s.slant:
             extra += [self.xf - s.slant + d for d in (-0.5, 0, 0.5)] + [self.xf - s.slant * k / 6 for k in range(6)]
+        if s.hood:
+            hl, hh, wl = s.hood
+            xw = self.xf - hl
+            extra += [xw - wl * k / 8 for k in range(9)] + [xw + hl * k / 6 for k in range(1, 6)]
         pts = sorted(set(round(p, 2) for p in pts + extra))
         pts[0], pts[-1] = self.xr + 0.01, self.xf - 0.01
         return pts
