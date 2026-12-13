@@ -428,7 +428,10 @@ int main(int argc, char** argv) {
     if (paint_colors.size() > gh::kChartColors && paint_colors.size() < gh::kMyColorBase)
         paint_colors.resize(gh::kMyColorBase + gh::kMyColors, gh::Rgb{0.5f, 0.5f, 0.5f});
     float car_paint[4] = {0, 0, 0, 0};
-    int car_finish = 0;  // the shown car's paint finish (OwnedCar.finish; drawn in Enhanced only)
+    int car_finish = 0;
+    int preview_style = -1, preview_finish = 0;  // M5: the Car Editor's paint preview (-1: none; not saved)
+    static const char* kPreviewFinish[14] = {"Gloss", "Metallic", "Pearl", "Matte", "Metalflake", "Candy", "Colour-Shift",
+                                             "Satin", "Chrome", "Brushed", "Frost", "Glow", "Prism", "Patina"};  // OwnedCar.finish  // the shown car's paint finish (OwnedCar.finish; drawn in Enhanced only)
     int car_frame = -1;  // a bike's frame colour (OwnedCar.frame: paint chart index, -1 = as built)
     std::map<std::string, std::array<float, 4>> frame_tints;
     int car_worn = 0;    // the shown car's paint age (OwnedCar.worn): 0 fresh .. 3 rusty
@@ -1522,6 +1525,7 @@ int main(int argc, char** argv) {
         editor_stock_hidden();
         editor_refresh_hidden();
         place_car();
+        if (preview_style >= 0 || preview_finish > 0) { preview_style = -1; preview_finish = 0; car_finish = 0; paint_reset(); }
         SDL_Log("editor: opened %s (%s, %zu parts)", ec.name.c_str(), ec.folder.c_str(), editor.def().parts.size());
         return true;
     };
@@ -2694,7 +2698,9 @@ int main(int argc, char** argv) {
             j = gh::pick_special(jobs, *m, car_infos, SDL_randf());
         if (!j) {  // the scripted jobs are all done: a random customer (0x44f98d), on a car the skill allows
             // own cars, bikes, the 2000s cars: Enhanced only; Santa's Sleigh: December only
-            const std::vector<const gh::CarInfo*> pool = gh::random_job_pool(car_infos, m->skill, settings.updated(), december);
+            std::vector<const gh::CarInfo*> pool = gh::random_job_pool(car_infos, m->skill, settings.updated(), december);
+            if (settings.updated())  // M6: vehicles still locked behind a goal don't come up by themselves
+                pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const gh::CarInfo* ci) { return !gh::vehicle_open(*ci, *m); }), pool.end());
             std::string visitor;  // Enhanced: a holiday visitor or the racing legend (D11, D12)
             if (talk_on() && rumour.empty()) visitor = gh::talk::visitor_due(gh::talk::State::from_json(m->talk), gh::talk::When::now(), m->skill, talk_rnd);
             std::vector<const gh::CarInfo*> liked;
@@ -3200,7 +3206,8 @@ int main(int argc, char** argv) {
         for (int pass = 0; pass < 2 && pool.empty(); ++pass) {
             if (pass == 1) sale_day = gh::SaleDay::none;  // nothing on offer fits the theme: an ordinary day
             for (const gh::CarInfo* ci : gh::auction_pool(car_infos, m->skill, settings.updated()))  // own cars, bikes, the 2000s cars: Enhanced only
-                if (gh::sale_day_fits_tagged(sale_day, ci->folder, ci->name, ci->tags, ci->kind == gh::VehicleKind::bike))
+                if (gh::sale_day_fits_tagged(sale_day, ci->folder, ci->name, ci->tags, ci->kind == gh::VehicleKind::bike) &&
+                    (!settings.updated() || gh::vehicle_open(*ci, *m)))
                     pool.push_back(ci);
         }
         auto random_pick = [&]() {  // Enhanced: ~1 in 4 a bike
@@ -4193,6 +4200,10 @@ int main(int argc, char** argv) {
                 row("takeapart", "Take-apart check (can every part come off and go back on?)");
                 row("settings", "Vehicle settings (year, how often it comes up, value, sale days, engine)...");
                 row("light", std::string("Light: ") + gh::ModelCreator::light_name(modeler.light_preview) + " (click for the next)");
+                row("paintpreview", std::string("Paint preview: ") +
+                                        (preview_style < 0 && preview_finish == 0 ? std::string("off") :
+                                         std::string(preview_style < 0 ? "one colour" : gh::PaintTex::style_name(gh::PaintTex::Style(preview_style))) +
+                                             ", " + kPreviewFinish[preview_finish]) + "...");
                 row("beside", ghost_gpu && ghost_in_editor ? "Side by side: take the other vehicle away" : "Side by side with an official vehicle...");
                 if (editor.editable()) row("share", "Make a share file (give it to another player for their IMPORT)");
                 row("turntable", "Turntable clip: a spinning GIF of this vehicle, saved in clips");
@@ -4349,6 +4360,43 @@ int main(int argc, char** argv) {
                 editor.open_list("SCORES: " + now.name + (now.has_perf ? "" : " (the game's guess)"), rows, ids);
                 return;
             }
+            if (t == "paintpreview" || t.rfind("pp:", 0) == 0) {  // M5: a paint style and finish on the shown vehicle
+                if (t != "paintpreview") {
+                    const char what = t.size() > 3 ? t[3] : ' ';
+                    const int n = std::atoi(t.c_str() + 5);
+                    if (what == 's') preview_style = std::clamp(n, -1, int(gh::PaintTex::Style::count) - 1);
+                    if (what == 'f') preview_finish = std::clamp(n, 0, 13);
+                    paint_tex.fill({car_paint[0], car_paint[1], car_paint[2]});
+                    if (preview_style >= 0) {
+                        const gh::CarDef& d = editor.def();
+                        gh::PaintTex::StyleGuide g;
+                        g.zones = &d.paint_zones;
+                        g.roof = &d.roof;
+                        g.has_centre = d.has_stripe_centre; g.centre_z = d.stripe_centre_z;
+                        g.has_line = d.has_body_line; g.line_y = d.body_line_y;
+                        const float lum = car_paint[0] * 0.3f + car_paint[1] * 0.59f + car_paint[2] * 0.11f;
+                        const gh::Rgb c1{car_paint[0], car_paint[1], car_paint[2]};
+                        const gh::Rgb c2 = lum > 0.55f ? gh::Rgb{0.08f, 0.08f, 0.09f} : gh::Rgb{0.93f, 0.92f, 0.88f};
+                        const gh::Rgb c3{0.72f, 0.12f, 0.10f};
+                        paint_tex.style(car, gh::PaintTex::Style(preview_style), c1, c2, c3, g);
+                    }
+                    paint_refresh();
+                    car_finish = preview_finish;
+                    editor.status = preview_style < 0 && preview_finish == 0 ? std::string("Paint preview off.")
+                                                                             : std::string("Preview only.");
+                    sounds.play(ui.click_sound());
+                }
+                std::vector<std::string> rows, ids;
+                auto row = [&](const std::string& id, const std::string& text, bool on) { ids.push_back(id); rows.push_back((on ? "[x] " : "[ ] ") + text); };
+                row("pp:s:-1", "Style: one colour", preview_style < 0);
+                for (int s = 0; s < int(gh::PaintTex::Style::count); ++s)
+                    row("pp:s:" + std::to_string(s), std::string("Style: ") + gh::PaintTex::style_name(gh::PaintTex::Style(s)), preview_style == s);
+                for (int f = 0; f < 14; ++f) row("pp:f:" + std::to_string(f), std::string("Finish: ") + kPreviewFinish[f], preview_finish == f);
+                const int keep = editor.picker_scroll;
+                editor.open_list("PAINT PREVIEW (NOT SAVED)", rows, ids);
+                if (t != "paintpreview") editor.picker_scroll = keep;
+                return;
+            }
             if (t == "light") {  // C12, shared with the Model Creator
                 modeler.light_preview = (modeler.light_preview + 1) % 4;
                 editor.status = std::string("Light: ") + gh::ModelCreator::light_name(modeler.light_preview) + ".";
@@ -4449,7 +4497,7 @@ int main(int argc, char** argv) {
                     const size_t c = what.find(':');
                     const std::string key = what.substr(0, c), val = c == std::string::npos ? std::string() : what.substr(c + 1);
                     if (key == "type") { editor.status = "A vehicle's type is chosen when it's made (Model Creator, NEW)."; return; }
-                    if (val.empty() && key != "engine" && key != "hp" && key != "fcol") {  // the choices for one setting
+                    if (val.empty() && key != "engine" && key != "hp" && key != "fcol" && key != "unlock") {  // the choices for one setting
                         std::vector<std::string> rows, ids;
                         auto row = [&](const std::string& id, const std::string& text) { ids.push_back(id); rows.push_back(text); };
                         if (key == "class") {
@@ -4473,6 +4521,15 @@ int main(int argc, char** argv) {
                         editor.open_list("CHOOSE", rows, ids);
                         return;
                     }
+                    if (key == "unlock") {  // M6: what opens it before it comes up by itself
+                        if (val.empty()) {
+                            std::vector<std::string> rows{"Always open", "Only from a story or reward (never by itself)"}, ids{"set:unlock:-", "set:unlock:secret"};
+                            for (const auto& g : gh::vehicle_unlock_goals()) { rows.push_back("After: " + gh::vehicle_unlock_text(g)); ids.push_back("set:unlock:" + g); }
+                            editor.open_list("UNLOCK", rows, ids);
+                            return;
+                        }
+                        editor.set_vehicle_field("unlock", val == "-" ? nlohmann::json() : nlohmann::json(val));
+                    } else
                     if (key == "fcol") {  // M3: the colours it came in from the factory (paint chart indexes, at most 16)
                         std::vector<int> cols;
                         if (d.contains("factory_colors") && d["factory_colors"].is_array())
@@ -4555,6 +4612,7 @@ int main(int argc, char** argv) {
                 }
                 {
                     const size_t nf = d.contains("factory_colors") && d["factory_colors"].is_array() ? d["factory_colors"].size() : 0;
+                    row("set:unlock", "Unlock: " + gh::vehicle_unlock_text(def.unlock) + (own ? "..." : ""));
                     row("set:fcol", "Factory colours: " + (nf ? std::to_string(nf) + " picked" : std::string("any from the chart")) + (own ? "..." : ""));
                 }
                 row("set:engine", "Engine sound: " + (eng.empty() ? std::string("the original sounds") : gh::engine_type_name(eng)) + (own ? "..." : ""));
@@ -5602,6 +5660,10 @@ int main(int argc, char** argv) {
                     if (size_t(i) < modeler.tool_ids.size()) {
                         const std::string a = modeler.run_tool(modeler.tool_ids[size_t(i)]);
                         if (a == "make_car") act("model_car");  // Remake fresh
+                        else if (a == "paint_preview") {  // M5: made, then previewed in the Car Editor
+                            act("model_car");
+                            if (ui.current_name() == "editor" && editor.has_car()) act("editortool:paintpreview");
+                        }
                         else if (!a.empty()) act("modeltool:" + a);
                     }
                 }

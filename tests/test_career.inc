@@ -549,3 +549,34 @@ TEST(paint_value) {
     for (int w = 1; w <= 3; ++w) CHECK(gh::paint_value_factor(w) < gh::paint_value_factor(w - 1) && gh::paint_value_factor(w) >= 0.85f);
     CHECK(gh::paint_value_factor(9) == gh::paint_value_factor(3));
 }
+
+TEST(career_vehicle_unlock_goals) {
+    gh::Mechanic m;
+    gh::CarInfo c;
+    CHECK(gh::vehicle_open(c, m));  // no unlock: always
+    c.unlock = "secret";
+    CHECK(!gh::vehicle_open(c, m));
+    c.unlock = "jobs25";
+    CHECK(!gh::vehicle_open(c, m));
+    m.random_done = 25;
+    CHECK(gh::vehicle_open(c, m));
+    c.unlock = "finish:candy";  // an unlock key the mechanic holds
+    CHECK(!gh::vehicle_open(c, m));
+    m.unlocks.push_back("finish:candy");
+    CHECK(gh::vehicle_open(c, m));
+    for (const auto& g : gh::vehicle_unlock_goals()) CHECK(!gh::vehicle_unlock_text(g).empty() && gh::vehicle_unlock_text(g) != g);
+    CHECK(gh::vehicle_unlock_text("") == "always open");
+}
+
+TEST(career_vehicle_unlock_read_from_car_json_and_index) {
+    const auto dir = std::filesystem::temp_directory_path() / "gh_unlock_pack";
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir / "cars" / "lockme");
+    { std::ofstream o(dir / "cars" / "index.json"); o << R"([{"folder":"lockme","name":"Lock Me","id":1200,"unlock":"rival"}])"; }
+    { std::ofstream o(dir / "MANIFEST.txt"); o << std::string(64, '0') << "  cars/index.json\n"; }
+    gh::AssetPack p;
+    CHECK(p.open(gh::u8str(dir)));
+    const auto cars = gh::list_cars(p);
+    CHECK(cars.size() == 1 && cars[0].unlock == "rival");
+    std::filesystem::remove_all(dir);
+}

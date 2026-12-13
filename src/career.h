@@ -109,6 +109,12 @@ std::string car_offer_text(const std::string& car_name, float fee, float roll);
 std::vector<const CarInfo*> random_job_pool(const std::vector<CarInfo>& cars, int skill, bool enhanced, bool december);
 // The cars the Auction may put on the block (before a sale day's theme): the same, Santa's Sleigh any time in Enhanced.
 std::vector<const CarInfo*> auction_pool(const std::vector<CarInfo>& cars, int skill, bool enhanced);
+// M6: may the vehicle come up by itself (random jobs, auctions) for this mechanic? Its car.json "unlock": "" always,
+// "secret" never (only a story or reward hands it out), else a goal (styleunlock.h) met or an unlock key held.
+bool vehicle_open(const CarInfo& c, const Mechanic& m);
+// The goals offered in the Car Editor's Unlock setting (styleunlock.h ids), and what each asks.
+const std::vector<std::string>& vehicle_unlock_goals();
+std::string vehicle_unlock_text(const std::string& unlock);
 // Which car: any installed car, the mechanic's unowned models first. -1 if there are none. With a kind_roll (0-1)
 // the types and sets take their shares as in random jobs (pick_vehicle: bikes 1 in 4, the 2000s cars 6 car picks
 // in 10), so the 2002-2010 cars don't crowd out the originals; without one (-1) any of them, evenly.
