@@ -1,0 +1,273 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Tailgate Net parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_tailgate_net",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_tailgate_net",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 2016,
+"type": "VEC3",
+"min": [
+52.70000076293945,
+-12.699999809265137,
+-45.29999923706055
+],
+"max": [
+54.29999923706055,
+14.199999809265137,
+45.29999923706055
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 2016,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-1.0
+],
+"max": [
+1.0,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 2016,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 4050,
+"type": "VEC3",
+"min": [
+53.28000259399414,
+-12.003896713256836,
+-44.50094985961914
+],
+"max": [
+53.90923309326172,
+13.503896713256836,
+44.50094985961914
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 4050,
+"type": "VEC3",
+"min": [
+-0.9510539174079895,
+-0.9998265504837036,
+-0.9999857544898987
+],
+"max": [
+0.9999997615814209,
+0.9998265504837036,
+1.0
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 4050,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+52.150001525878906,
+-11.346409797668457,
+-44.900001525878906
+],
+"max": [
+52.70000076293945,
+12.846409797668457,
+44.900001525878906
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 288,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 24192,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 24192,
+"byteLength": 24192,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 48384,
+"byteLength": 16128,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 64512,
+"byteLength": 48600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 113112,
+"byteLength": 48600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 161712,
+"byteLength": 32400,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 194112,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 197568,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 201024,
+"byteLength": 2304,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Orange",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.95,
+0.42,
+0.06,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [],
+"images": [],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 203328
+}
+]
+}

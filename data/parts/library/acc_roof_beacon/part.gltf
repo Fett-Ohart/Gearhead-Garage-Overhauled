@@ -1,0 +1,293 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Roof Beacon parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_roof_beacon",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_roof_beacon",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 702,
+"type": "VEC3",
+"min": [
+-4.400000095367432,
+-4.390414237976074,
+-4.400000095367432
+],
+"max": [
+9.056371688842773,
+-2.4000000953674316,
+4.400000095367432
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 702,
+"type": "VEC3",
+"min": [
+-0.9990384578704834,
+-1.0,
+-0.9990384578704834
+],
+"max": [
+0.9990384578704834,
+1.0,
+0.9990384578704834
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 702,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 936,
+"type": "VEC3",
+"min": [
+-3.402254343032837,
+-2.537764072418213,
+-3.402254343032837
+],
+"max": [
+3.402254343032837,
+-1.850000023841858,
+3.402254343032837
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 936,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.9990384578704834
+],
+"max": [
+1.0,
+1.0,
+0.9990384578704834
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 936,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 504,
+"type": "VEC3",
+"min": [
+-3.0999999046325684,
+-2.4000000953674316,
+-3.0999999046325684
+],
+"max": [
+3.0999999046325684,
+3.299999952316284,
+3.0999999046325684
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 504,
+"type": "VEC3",
+"min": [
+-0.9990384578704834,
+0.0,
+-0.9990384578704834
+],
+"max": [
+0.9990384578704834,
+1.0,
+0.9990384578704834
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 504,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 8424,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 8424,
+"byteLength": 8424,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 16848,
+"byteLength": 5616,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 22464,
+"byteLength": 11232,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 33696,
+"byteLength": 11232,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 44928,
+"byteLength": 7488,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 52416,
+"byteLength": 6048,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 58464,
+"byteLength": 6048,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 64512,
+"byteLength": 4032,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "AmberLens",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 1
+}
+}
+}
+],
+"textures": [
+{
+"source": 0
+},
+{
+"source": 1
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+},
+{
+"uri": "acc_amber.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 68544
+}
+]
+}

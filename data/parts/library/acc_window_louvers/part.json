@@ -1,0 +1,54 @@
+{
+ "format": 1,
+ "id": "acc_window_louvers",
+ "name": "Rear Window Louvers",
+ "tab": "body",
+ "price": [
+  15.0,
+  180.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "rear_window",
+ "size": [
+  26.0,
+  22.0,
+  104.0
+ ],
+ "scale": "fit",
+ "mesh": "$acc_window_louvers",
+ "id_hint": 1209,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -14.35,
+   12.5,
+   -34.667
+  ],
+  [
+   -14.35,
+   12.5,
+   34.667
+  ],
+  [
+   14.45,
+   -9.5,
+   -49.4
+  ],
+  [
+   14.45,
+   -9.5,
+   49.4
+  ]
+ ],
+ "classes": [
+  "fastback"
+ ]
+}

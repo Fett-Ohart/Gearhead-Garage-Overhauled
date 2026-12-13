@@ -1,0 +1,207 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Lake Pipes parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "^acc_lake_pipes",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "^acc_lake_pipes",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 7296,
+"type": "VEC3",
+"min": [
+-84.62274169921875,
+-25.399999618530273,
+-69.0
+],
+"max": [
+79.3499984741211,
+-18.078502655029297,
+69.0
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 7296,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.9996160268783569,
+-0.9995310306549072
+],
+"max": [
+1.0,
+0.9996160268783569,
+0.9995310306549072
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 7296,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-33.55310821533203,
+-19.399999618530273,
+-64.3499984741211
+],
+"max": [
+39.05310821533203,
+-19.149999618530273,
+64.3499984741211
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 288,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 87552,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 87552,
+"byteLength": 87552,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 175104,
+"byteLength": 58368,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 233472,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 236928,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 240384,
+"byteLength": 2304,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 242688
+}
+]
+}

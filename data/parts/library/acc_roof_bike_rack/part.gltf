@@ -1,0 +1,504 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Roof Bike Rack parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_roof_bike_rack",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_roof_bike_rack",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+},
+{
+"attributes": {
+"POSITION": 9,
+"NORMAL": 10,
+"TEXCOORD_0": 11
+},
+"material": 3
+},
+{
+"attributes": {
+"POSITION": 12,
+"NORMAL": 13,
+"TEXCOORD_0": 14
+},
+"material": 4
+},
+{
+"attributes": {
+"POSITION": 15,
+"NORMAL": 16,
+"TEXCOORD_0": 17
+},
+"material": 5
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 5616,
+"type": "VEC3",
+"min": [
+-54.0,
+-4.300000190734863,
+-38.0
+],
+"max": [
+54.0,
+44.23636245727539,
+38.0
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 5616,
+"type": "VEC3",
+"min": [
+-0.9886391758918762,
+-0.9999547004699707,
+-1.0
+],
+"max": [
+0.9886391758918762,
+0.9999547004699707,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 5616,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 5340,
+"type": "VEC3",
+"min": [
+-25.62545394897461,
+-3.5999999046325684,
+-42.0
+],
+"max": [
+24.799999237060547,
+60.5345458984375,
+42.0
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 5340,
+"type": "VEC3",
+"min": [
+-0.9998252987861633,
+-1.0,
+-1.0
+],
+"max": [
+0.9998309016227722,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 5340,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 864,
+"type": "VEC3",
+"min": [
+-51.64363479614258,
+0.20000000298023224,
+-36.54999923706055
+],
+"max": [
+51.64363479614258,
+41.880001068115234,
+36.54999923706055
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 864,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-1.0
+],
+"max": [
+1.0,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 864,
+"type": "VEC2"
+},
+{
+"bufferView": 9,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC3",
+"min": [
+-24.200000762939453,
+0.0,
+-42.400001525878906
+],
+"max": [
+24.200000762939453,
+2.0,
+42.400001525878906
+]
+},
+{
+"bufferView": 10,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC3",
+"min": [
+-0.9611952900886536,
+-0.9627751708030701,
+-0.9994721412658691
+],
+"max": [
+0.9611952900886536,
+0.9627751708030701,
+0.9994721412658691
+]
+},
+{
+"bufferView": 11,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC2"
+},
+{
+"bufferView": 12,
+"componentType": 5126,
+"count": 2364,
+"type": "VEC3",
+"min": [
+-52.085453033447266,
+2.0,
+16.0
+],
+"max": [
+52.085453033447266,
+57.98181915283203,
+19.200000762939453
+]
+},
+{
+"bufferView": 13,
+"componentType": 5126,
+"count": 2364,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-1.0
+],
+"max": [
+1.0,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 14,
+"componentType": 5126,
+"count": 2364,
+"type": "VEC2"
+},
+{
+"bufferView": 15,
+"componentType": 5126,
+"count": 576,
+"type": "VEC3",
+"min": [
+-34.178375244140625,
+21.753313064575195,
+16.76545524597168
+],
+"max": [
+34.10114288330078,
+57.42313003540039,
+18.434545516967773
+]
+},
+{
+"bufferView": 16,
+"componentType": 5126,
+"count": 576,
+"type": "VEC3",
+"min": [
+-0.9996539354324341,
+-0.9902595281600952,
+-0.9906023144721985
+],
+"max": [
+0.9996539354324341,
+0.9902595281600952,
+0.9906023144721985
+]
+},
+{
+"bufferView": 17,
+"componentType": 5126,
+"count": 576,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 67392,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 67392,
+"byteLength": 67392,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 134784,
+"byteLength": 44928,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 179712,
+"byteLength": 64080,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 243792,
+"byteLength": 64080,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 307872,
+"byteLength": 42720,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 350592,
+"byteLength": 10368,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 360960,
+"byteLength": 10368,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 371328,
+"byteLength": 6912,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 378240,
+"byteLength": 43200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 421440,
+"byteLength": 43200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 464640,
+"byteLength": 28800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 493440,
+"byteLength": 28368,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 521808,
+"byteLength": 28368,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 550176,
+"byteLength": 18912,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 569088,
+"byteLength": 6912,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 576000,
+"byteLength": 6912,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 582912,
+"byteLength": 4608,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Rubber",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.09,
+0.09,
+0.095,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Dark",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.2,
+0.21,
+0.22,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Alu",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.8,
+0.82,
+0.85,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Red",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.72,
+0.08,
+0.06,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [],
+"images": [],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 587520
+}
+]
+}

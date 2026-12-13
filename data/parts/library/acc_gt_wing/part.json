@@ -1,0 +1,64 @@
+{
+ "format": 1,
+ "id": "acc_gt_wing",
+ "name": "GT Wing",
+ "tab": "body",
+ "price": [
+  35.0,
+  420.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "deck_rear",
+ "size": [
+  11.0,
+  12.0,
+  100.0
+ ],
+ "scale": "fit",
+ "mesh": "$acc_gt_wing",
+ "id_hint": 1216,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -2.2,
+   -4.95,
+   -29.3
+  ],
+  [
+   2.2,
+   -4.95,
+   -26.7
+  ],
+  [
+   -2.2,
+   -4.95,
+   26.7
+  ],
+  [
+   2.2,
+   -4.95,
+   29.3
+  ]
+ ],
+ "classes": [
+  "sport",
+  "tuner",
+  "race",
+  "muscle"
+ ],
+ "slot": "rear_wing",
+ "slot_with": [
+  "Rear Spoiler",
+  "Spoiler"
+ ],
+ "conform": "top",
+ "conform_band": 9.0
+}

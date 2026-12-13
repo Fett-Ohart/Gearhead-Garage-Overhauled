@@ -1,0 +1,207 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Sun Visor parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_sun_visor",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_sun_visor",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 1572,
+"type": "VEC3",
+"min": [
+-9.0,
+-2.9800000190734863,
+-60.0
+],
+"max": [
+6.0,
+0.8186394572257996,
+60.0
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 1572,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.984183132648468,
+-1.0
+],
+"max": [
+1.0,
+0.984183132648468,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 1572,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 8676,
+"type": "VEC3",
+"min": [
+-9.399999618530273,
+-3.049999952316284,
+-60.00666046142578
+],
+"max": [
+6.400000095367432,
+0.46000000834465027,
+60.00666046142578
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 8676,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.9998152256011963
+],
+"max": [
+1.0,
+1.0,
+0.9998152256011963
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 8676,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 18864,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 18864,
+"byteLength": 18864,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 37728,
+"byteLength": 12576,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 50304,
+"byteLength": 104112,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 154416,
+"byteLength": 104112,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 258528,
+"byteLength": 69408,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "MultiMatPaint",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+0.99,
+0.17,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 327936
+}
+]
+}

@@ -1,0 +1,350 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Tow Mirrors parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_tow_mirrors",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_tow_mirrors",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+},
+{
+"attributes": {
+"POSITION": 9,
+"NORMAL": 10,
+"TEXCOORD_0": 11
+},
+"material": 3
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 7056,
+"type": "VEC3",
+"min": [
+-2.5,
+-6.5,
+-85.4000015258789
+],
+"max": [
+2.5999999046325684,
+5.5,
+85.4000015258789
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 7056,
+"type": "VEC3",
+"min": [
+-0.9998779296875,
+-0.9998354911804199,
+-0.999592125415802
+],
+"max": [
+0.9998779296875,
+0.9998205304145813,
+0.999592125415802
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 7056,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 72,
+"type": "VEC3",
+"min": [
+2.5999999046325684,
+-5.599999904632568,
+-84.5999984741211
+],
+"max": [
+2.75,
+4.599999904632568,
+84.5999984741211
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 72,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-1.0
+],
+"max": [
+1.0,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 72,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 72,
+"type": "VEC3",
+"min": [
+2.5999999046325684,
+-6.199999809265137,
+-84.19999694824219
+],
+"max": [
+2.799999952316284,
+-5.699999809265137,
+84.19999694824219
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 72,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-1.0
+],
+"max": [
+1.0,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 72,
+"type": "VEC2"
+},
+{
+"bufferView": 9,
+"componentType": 5126,
+"count": 432,
+"type": "VEC3",
+"min": [
+-3.049999952316284,
+-2.1031088829040527,
+-70.55000305175781
+],
+"max": [
+-2.5,
+2.1031088829040527,
+70.55000305175781
+]
+},
+{
+"bufferView": 10,
+"componentType": 5126,
+"count": 432,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 11,
+"componentType": 5126,
+"count": 432,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 84672,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 84672,
+"byteLength": 84672,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 169344,
+"byteLength": 56448,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 225792,
+"byteLength": 864,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 226656,
+"byteLength": 864,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 227520,
+"byteLength": 576,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 228096,
+"byteLength": 864,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 228960,
+"byteLength": 864,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 229824,
+"byteLength": 576,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 230400,
+"byteLength": 5184,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 235584,
+"byteLength": 5184,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 240768,
+"byteLength": 3456,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Mirror",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.78,
+0.84,
+0.9,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Lamp",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+0.86,
+0.36,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [],
+"images": [],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 244224
+}
+]
+}

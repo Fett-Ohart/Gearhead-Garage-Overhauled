@@ -1,0 +1,65 @@
+{
+ "format": 1,
+ "id": "acc_tonneau",
+ "name": "Tonneau Cover",
+ "tab": "body",
+ "price": [
+  30.0,
+  420.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "bed_box",
+ "size": [
+  106.0,
+  26.0,
+  90.0
+ ],
+ "scale": "fit",
+ "mesh": "$acc_tonneau",
+ "id_hint": 1241,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -35.333,
+   14.45,
+   -47.0
+  ],
+  [
+   -35.333,
+   14.45,
+   47.0
+  ],
+  [
+   0.0,
+   14.45,
+   -47.0
+  ],
+  [
+   0.0,
+   14.45,
+   47.0
+  ],
+  [
+   35.333,
+   14.45,
+   -47.0
+  ],
+  [
+   35.333,
+   14.45,
+   47.0
+  ]
+ ],
+ "classes": [
+  "pickup"
+ ],
+ "slot": "bed_top"
+}

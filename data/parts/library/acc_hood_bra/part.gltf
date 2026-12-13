@@ -1,0 +1,207 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Hood Bra parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_hood_bra",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_hood_bra",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 3864,
+"type": "VEC3",
+"min": [
+-14.600000381469727,
+-8.949999809265137,
+-55.0
+],
+"max": [
+9.945605278015137,
+-4.650000095367432,
+55.0
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 3864,
+"type": "VEC3",
+"min": [
+-0.9990222454071045,
+-1.0,
+0.0
+],
+"max": [
+0.9990222454071045,
+1.0,
+0.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 3864,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-11.519615173339844,
+-4.650000095367432,
+-49.599998474121094
+],
+"max": [
+3.7798807621002197,
+-4.099999904632568,
+49.599998474121094
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 288,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 46368,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 46368,
+"byteLength": 46368,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 92736,
+"byteLength": 30912,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 123648,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 127104,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 130560,
+"byteLength": 2304,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Vinyl",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "acc_bra.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 132864
+}
+]
+}

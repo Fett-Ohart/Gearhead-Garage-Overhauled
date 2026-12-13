@@ -1310,7 +1310,8 @@
     "Some cars have more parts than they show: radiator, battery, pumps, brakes, lights, bumpers and seats. Upgrades swap with stock parts, like headers for the exhausts."
    ],
    "depth": [
-    "Extras like a hood scoop, spoiler, nitrous kit or fuzzy dice bolt on. A part can need another part, or be blocked by one. Customers may ask for an upgrade on a job."
+    "Extras like a hood scoop, spoiler, nitrous kit or fuzzy dice bolt on. A part can need another part, or be blocked by one. Customers may ask for an upgrade on a job.",
+    "Class accessories suit one kind of vehicle, like scoops for muscle cars or bull bars for trucks. Two of a kind never go on together."
    ],
    "see": [
     "tyres",
@@ -1320,7 +1321,11 @@
    "words": [
     "upgrade",
     "headers",
-    "aftermarket"
+    "aftermarket",
+    "accessories",
+    "bull bar",
+    "roof rack",
+    "tonneau"
    ]
   },
   {
@@ -2007,6 +2012,7 @@
   "Paint layers": "paint_layers",
   "Finish per panel": "paint_layers",
   "Semis, campers and RVs": "rigs",
-  "Holidays": "holidays"
+  "Holidays": "holidays",
+  "Class accessories": "new_parts"
  }
 }

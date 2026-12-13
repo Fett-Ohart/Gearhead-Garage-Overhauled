@@ -1,0 +1,46 @@
+{
+ "format": 1,
+ "id": "acc_canards",
+ "name": "Canards",
+ "tab": "body",
+ "price": [
+  8.0,
+  110.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "nose",
+ "size": [
+  10.0,
+  28.0,
+  130.0
+ ],
+ "scale": "pairs",
+ "mesh": "$acc_canards",
+ "id_hint": 1223,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -5.2,
+   -4.24,
+   57.5
+  ],
+  [
+   -5.2,
+   -4.24,
+   -57.5
+  ]
+ ],
+ "classes": [
+  "sport",
+  "tuner",
+  "race"
+ ]
+}

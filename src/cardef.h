@@ -154,7 +154,8 @@ bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, 
 // Official car.json files stay untouched. Off by default; the game switches it with settings.updated().
 void set_parts_kit(bool on);
 bool parts_kit();
-// Part ids the kits use (engine 60-99, body 160-199, running gear 1060-1099, tyres and rims 1100-1139); official
+// Part ids the kits use (engine 60-99, body 160-199, running gear 1060-1099, tyres and rims 1100-1139, class
+// accessories 1200-1299; 1140-1199 kept for tyre sizes); official
 // cars stay below them.
 bool kit_part_id(int id);
 // Merges parts/cars/<folder>/parts.json into def (whatever set_parts_kit says). False if there is none or

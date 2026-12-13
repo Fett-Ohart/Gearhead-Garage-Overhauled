@@ -1,0 +1,70 @@
+{
+ "format": 1,
+ "id": "acc_side_steps",
+ "name": "Side Steps",
+ "tab": "body",
+ "price": [
+  20.0,
+  260.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "rockers",
+ "size": [
+  220.0,
+  50.0,
+  130.0
+ ],
+ "scale": "axles",
+ "mesh": "$acc_side_steps",
+ "id_hint": 1248,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -74.0,
+   -23.7,
+   61.0
+  ],
+  [
+   0.0,
+   -23.7,
+   61.0
+  ],
+  [
+   74.0,
+   -23.7,
+   61.0
+  ],
+  [
+   -74.0,
+   -23.7,
+   -61.0
+  ],
+  [
+   0.0,
+   -23.7,
+   -61.0
+  ],
+  [
+   74.0,
+   -23.7,
+   -61.0
+  ]
+ ],
+ "classes": [
+  "pickup",
+  "suv",
+  "van"
+ ],
+ "slot": "rocker",
+ "slot_with": [
+  "Running Board"
+ ]
+}

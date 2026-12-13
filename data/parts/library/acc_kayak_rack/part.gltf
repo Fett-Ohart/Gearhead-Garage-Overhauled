@@ -1,0 +1,438 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Kayak Rack parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_kayak_rack",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_kayak_rack",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+},
+{
+"attributes": {
+"POSITION": 9,
+"NORMAL": 10,
+"TEXCOORD_0": 11
+},
+"material": 3
+},
+{
+"attributes": {
+"POSITION": 12,
+"NORMAL": 13,
+"TEXCOORD_0": 14
+},
+"material": 4
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC3",
+"min": [
+-25.600000381469727,
+-4.300000190734863,
+-38.0
+],
+"max": [
+25.600000381469727,
+-3.5999999046325684,
+38.0
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC3",
+"min": [
+-0.9886391758918762,
+-0.9999547004699707,
+-0.98893141746521
+],
+"max": [
+0.9886391758918762,
+0.9999547004699707,
+0.98893141746521
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 6000,
+"type": "VEC3",
+"min": [
+-24.799999237060547,
+-3.5999999046325684,
+-42.0
+],
+"max": [
+24.799999237060547,
+16.850000381469727,
+42.0
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 6000,
+"type": "VEC3",
+"min": [
+-0.9999963045120239,
+-0.9994533061981201,
+-1.0
+],
+"max": [
+0.9999963045120239,
+0.9994065761566162,
+1.0
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 6000,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-22.876314163208008,
+0.20000000298023224,
+-36.54999923706055
+],
+"max": [
+22.876314163208008,
+0.550000011920929,
+36.54999923706055
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 288,
+"type": "VEC2"
+},
+{
+"bufferView": 9,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC3",
+"min": [
+-24.200000762939453,
+0.0,
+-42.400001525878906
+],
+"max": [
+24.200000762939453,
+2.0,
+42.400001525878906
+]
+},
+{
+"bufferView": 10,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC3",
+"min": [
+-0.9611952900886536,
+-0.9627751708030701,
+-0.9994721412658691
+],
+"max": [
+0.9611952900886536,
+0.9627751708030701,
+0.9994721412658691
+]
+},
+{
+"bufferView": 11,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC2"
+},
+{
+"bufferView": 12,
+"componentType": 5126,
+"count": 1386,
+"type": "VEC3",
+"min": [
+-88.0,
+2.1929867267608643,
+11.410246849060059
+],
+"max": [
+88.0,
+15.807013511657715,
+19.389753341674805
+]
+},
+{
+"bufferView": 13,
+"componentType": 5126,
+"count": 1386,
+"type": "VEC3",
+"min": [
+-0.24744844436645508,
+-0.9689010381698608,
+-0.9999920725822449
+],
+"max": [
+0.24744844436645508,
+0.9689010381698608,
+0.9999920725822449
+]
+},
+{
+"bufferView": 14,
+"componentType": 5126,
+"count": 1386,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 43200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 43200,
+"byteLength": 43200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 86400,
+"byteLength": 28800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 115200,
+"byteLength": 72000,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 187200,
+"byteLength": 72000,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 259200,
+"byteLength": 48000,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 307200,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 310656,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 314112,
+"byteLength": 2304,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 316416,
+"byteLength": 43200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 359616,
+"byteLength": 43200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 402816,
+"byteLength": 28800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 431616,
+"byteLength": 16632,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 448248,
+"byteLength": 16632,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 464880,
+"byteLength": 11088,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Rubber",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.09,
+0.09,
+0.095,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Dark",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.2,
+0.21,
+0.22,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Kayak",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "acc_kayak.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 475968
+}
+]
+}

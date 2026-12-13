@@ -1,0 +1,196 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Rock Sliders parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "^acc_rock_sliders",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "^acc_rock_sliders",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 11160,
+"type": "VEC3",
+"min": [
+-90.9034194946289,
+-25.5,
+-69.2249984741211
+],
+"max": [
+90.9034194946289,
+-22.01128387451172,
+69.2249984741211
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 11160,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-1.0
+],
+"max": [
+1.0,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 11160,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 432,
+"type": "VEC3",
+"min": [
+-73.68301391601562,
+-22.399999618530273,
+-60.5
+],
+"max": [
+73.68301391601562,
+-22.049999237060547,
+60.5
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 432,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 432,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 133920,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 133920,
+"byteLength": 133920,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 267840,
+"byteLength": 89280,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 357120,
+"byteLength": 5184,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 362304,
+"byteLength": 5184,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 367488,
+"byteLength": 3456,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [],
+"images": [],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 370944
+}
+]
+}

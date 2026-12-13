@@ -1,0 +1,58 @@
+{
+ "format": 1,
+ "id": "acc_front_lip",
+ "name": "Front Lip",
+ "tab": "body",
+ "price": [
+  10.0,
+  120.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "chin",
+ "size": [
+  18.0,
+  4.0,
+  120.0
+ ],
+ "scale": "fit",
+ "mesh": "$acc_front_lip",
+ "id_hint": 1219,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -1.43,
+   2.4,
+   -42.0
+  ],
+  [
+   -2.9,
+   2.4,
+   0.0
+  ],
+  [
+   -1.43,
+   2.4,
+   42.0
+  ]
+ ],
+ "classes": [
+  "sport",
+  "tuner",
+  "race",
+  "muscle",
+  "coupe",
+  "sedan",
+  "hatch",
+  "wagon",
+  "luxury"
+ ],
+ "slot": "front_lip"
+}
