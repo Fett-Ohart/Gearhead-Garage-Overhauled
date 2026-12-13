@@ -115,3 +115,5 @@ Cut, cleaned and tone-matched by tools/sound/make_round3_extras.py; kept variety
 | 438775 | craigsmith | G48-07-Distant Steam Train Whistle.wav | https://freesound.org/s/438775/ |
 | 392481 | gpag1 | Plane flying overhead distant.wav | https://freesound.org/s/392481/ |
 | 669696 | vestibule-door | repetitive anvil hammering.wav | https://freesound.org/s/669696/ |
+
+Achievement options (round 5, not shipped until Fett picks): 524264 Flares.fr "Torque wrench", 192761 ryuuzan "Ryuuzan_shop_door_bell00.wav", 696039 dbache "Door Bell Old Store.wav" (all CC0, freesound.org/s/<id>/).
