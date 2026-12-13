@@ -39,6 +39,7 @@ struct PaintStep {
     bool flip_h = false, flip_v = false, tinted = false;
     std::string mask_node;                        // stamp: kept on this panel (bikes)
     std::vector<std::string> taped;               // masking tape at the time
+    int finish = -2;                              // spray / parts: the finish laid on that spot (F3): -2 none, -1 the car's own, 0..13
     // The colour the Layers list shows and a new colour replaces: a style's stripe colour, else c1.
     const Rgb& key_color() const { return kind == Kind::style ? c2 : c1; }
     bool recolorable() const { return kind != Kind::weather && (kind != Kind::stamp || tinted); }
@@ -51,17 +52,19 @@ struct PaintReplay {
     const Model* model = nullptr;
     const CarDef* def = nullptr;
     std::function<std::optional<Image>(int)> decal;  // a sticker's picture by decal id
+    FinishMap* fin = nullptr;                        // the finish per panel, played along when set
 };
 
 class PaintLayers {
 public:
     static constexpr size_t kMaxSteps = 40;
     Image base;                    // the picture the steps start from (empty: no layers kept)
+    Image base_fin;                // the finish map at the base (empty: the car's own everywhere)
     std::vector<PaintStep> steps;  // oldest first
 
     bool active() const { return !base.rgba.empty(); }
-    void rebase(const Image& now) { base = now; steps.clear(); }
-    void clear() { base = {}; steps.clear(); }
+    void rebase(const Image& now, const Image& fin = {}) { base = now; base_fin = fin; steps.clear(); }
+    void clear() { base = {}; base_fin = {}; steps.clear(); }
     // A new step, already painted on the picture; past kMaxSteps the oldest goes into the base.
     void push(const PaintStep& s, const PaintReplay& r);
     // Adds spray dabs to the last step (one held stroke), if it is a spray of the same colour.
@@ -74,7 +77,8 @@ public:
     static void apply(PaintTex& t, const PaintStep& s, const PaintReplay& r);
     nlohmann::json steps_json() const;
     bool load_steps(const nlohmann::json& j);
-    // Saved beside the paint picture: <png>.base.png and <png>.steps.json; both go when there are no layers.
+    // Saved beside the paint picture: <png>.base.png and <png>.steps.json (and <png>.base.finish.png); all go when
+    // there are no layers.
     bool save(const std::string& png_path) const;
     bool load(const std::string& png_path, int size);
 };

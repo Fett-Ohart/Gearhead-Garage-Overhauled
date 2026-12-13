@@ -72,7 +72,10 @@ def lug_wheel(m, name, x, z, dia, width, *, inner=None, hub=HUB, part=None):
 
 def save_kind(m, path, kind, interior=()):
     """Save a model with its vehicle type and the pieces of the INTERIOR tab (kinds with "interior": true)."""
-    inside = set(interior)
+    import rig_upgrades
+    inside = set(interior) | set(rig_upgrades.INSIDE)
+    if getattr(m, "rules", None):
+        rig_upgrades.finish_deps(m, m.rules)
     for p in m.pieces:
         if p["name"] in inside or kit_part(p) in inside:
             p["interior"] = True
@@ -107,8 +110,13 @@ def _spread(m, part, n):
 
 def rules_with(m, g, prices):
     """kit.add_rules with these prices and the rig/camper bolt rules (g["extra_bolts"], then g["bolt_counts"])."""
+    import rig_upgrades
+    up = rig_upgrades.apply(m)
     saved = dict(kit.PRICES)
+    saved_swaps = list(kit.SWAPS)
     kit.PRICES.update(prices)
+    kit.PRICES.update({k: v for k, v in rig_upgrades.PRICES.items() if k not in prices})
+    kit.SWAPS.extend((stock, list(ups)) for stock, ups in up.swaps)
     car_bolts = kit.bolts_for
 
     def bolts(mm, gg, part):
@@ -123,8 +131,15 @@ def rules_with(m, g, prices):
     try:
         g = dict(g)
         g.setdefault("kind", "rig")
+        g["custom"] = set(g.get("custom", ())) | {u for _, ups in up.swaps for u in ups} | set(up.addons)
+        g["bolt_counts"] = dict(g.get("bolt_counts", {}), **up.addons)
         rules = kit.add_rules(m, g)
+        for stock, ups in up.swaps:  # an upgrade bolts on where the stock part did
+            for u in ups:
+                if stock in rules and u in rules and rules[stock].get("bolts"):
+                    rules[u]["bolts"] = [list(b) for b in rules[stock]["bolts"]]
     finally:
+        kit.SWAPS[:] = saved_swaps
         kit.bolts_for = car_bolts
         kit.PRICES.clear()
         kit.PRICES.update(saved)

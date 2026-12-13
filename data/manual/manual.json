@@ -553,9 +553,9 @@
     "TOOLS in the Car Editor holds the rest: try the car in a practice workshop, a take-apart check, vehicle settings, bolt tools and part descriptions."
    ],
    "depth": [
-    "Vehicle settings: year, how often it comes up, auction value, sale days, engine sound, horsepower, factory colours.",
+    "Vehicle settings: year, how often it comes up, value, sale days, engine, horsepower, factory colours, unlock.",
     "Bolt tools mirror, copy from the other side, place in a ring, spread or clear bolts. A live bolt count compares the car with a typical one of its type.",
-    "A part description shows when the pointer rests on that part in the game. Type to find a row in any list."
+    "Paint preview tries every style and finish. Part descriptions show when the pointer rests on a part."
    ],
    "see": [
     "car_editor",
@@ -1364,7 +1364,8 @@
    ],
    "depth": [
     "Click the x on a step to peel it off, even from the middle. Click a step, then a colour, to give it that colour.",
-    "A car that comes in with old paint starts from that paint."
+    "A car that comes in with old paint starts from that paint.",
+    "Pick a finish like Chrome, then a spray or Part: only that spot gets it, for a quarter of a respray. Gloss puts back the car's own."
    ],
    "see": [
     "paint",
@@ -1373,7 +1374,9 @@
    "words": [
     "undo",
     "layers",
-    "peel"
+    "peel",
+    "finish",
+    "panel"
    ]
   },
   {
@@ -1468,6 +1471,7 @@
    ],
    "depth": [
     "Semis run diesels and have the most parts and bolts. Campers have no engine and hitch up. Campers and RVs have an inside to fix on the INTERIOR tab.",
+    "The Catalog sells upgrades for them too, from bull bars to solar panels.",
     "In the Model Creator, mark the living area pieces Inside and they go on the INTERIOR tab."
    ],
    "see": [
@@ -1846,6 +1850,7 @@
   "Customers": "customers",
   "More paint": "paint_more",
   "Paint customers": "paint_jobs",
-  "Paint layers": "paint_layers"
+  "Paint layers": "paint_layers",
+  "Finish per panel": "paint_layers"
  }
 }

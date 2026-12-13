@@ -75,4 +75,21 @@ struct PaintTex {
     bool load(const std::string& path);
 };
 
+// The finish per panel (Enhanced paint round 2, F3): a small picture laid out like the paint picture, where each
+// texel's red channel says which finish that spot has (finish id + 1; 0 = the car's own finish). A whole-car
+// respray clears it. Kept at kSize texels whatever the paint size, read nearest-texel by the shader.
+struct FinishMap {
+    static constexpr int kSize = 256;
+    Image img;  // empty = every spot has the car's own finish
+    bool empty() const;
+    void clear() { img = {}; }
+    // Spot u, v (0..1), radius in kSize texels, hard edged: finish id (0 gloss .. 13), or -1 = back to the car's own.
+    void spray(float u, float v, float radius, int finish);
+    void fill_part(const Model& m, const DrawPart& p, int finish);
+    void keep_taped(const Image& before, const Model& m, const std::vector<std::string>& taped);
+    int at(float u, float v) const;  // the finish id there, -1 = the car's own
+    bool save(const std::string& path) const;  // removes the file when empty
+    bool load(const std::string& path);
+};
+
 }  // namespace gh
