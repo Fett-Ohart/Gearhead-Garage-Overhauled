@@ -188,3 +188,43 @@ TEST(manual_record_option) {  // --record DIR:FROM:EVERY:COUNT, used by tools/ma
     CHECK(!gh::parse_options({"--record", "x:a:2:3"}).error.empty());
     CHECK(gh::parse_options({}).record.empty());
 }
+
+TEST(manual_live_page_rows) {  // the Customer book style page: rows from the game, stepped through with TURN PAGE
+    auto j = nlohmann::json::parse(R"({
+      "tabs":[{"id":"one","label":"ONE","sections":["A"]}],
+      "pages":[{"id":"people","tab":"one","section":"A","title":"Customers","basics":["Everyone you have met."],"live":"customers"},
+               {"id":"after","tab":"one","section":"A","title":"After","basics":["x"]}]})");
+    gh::Manual m;
+    CHECK(m.load(j));
+    CHECK(m.find_page("people")->live == "customers" && m.find_page("people")->live_empty == "Nobody yet.");
+    gh::AssetPack pack;
+    if (!pack.open(GH_DEFAULT_ASSETS)) { std::puts("skip: no assets"); return; }
+    gh::Fonts fonts;
+    CHECK(fonts.load(pack));
+    m.set_fonts(&fonts);
+    CHECK(m.fits(fonts));
+    CHECK(!m.visible(*m.find_page("people")) && m.tab_pages("one").size() == 1);  // hidden until the game fills it
+    m.set_live("customers", [] { return std::vector<gh::ManualEntry>{}; });
+    CHECK(m.tab_pages("one").size() == 2);
+    m.open_page("people");
+    CHECK(m.page_id() == "people");
+    CHECK(manual_click(m, "next") == "turn" && m.page_id() == "after");  // no rows yet: straight on
+    int n = 20;
+    m.set_live("customers", [&] {
+        std::vector<gh::ManualEntry> v;
+        for (int i = 0; i < n; ++i) v.push_back({"gfx/Gfx24/faces/face1.png", "Customer " + std::to_string(i), {"3 jobs", "Happy"}});
+        return v;
+    });
+    CHECK(m.fits(fonts));
+    m.open_page("people");
+    int steps = 0;
+    while (m.page_id() == "people" && steps < 30) { CHECK(manual_click(m, "next") == "turn"); ++steps; }
+    CHECK(steps >= 3 && steps < 30 && m.page_id() == "after");  // 20 rows take a few spreads
+    CHECK(manual_click(m, "prev") == "turn" && m.page_id() == "people");
+    m.open_page("people");
+    CHECK(m.live_at() == 0);
+    manual_click(m, "next");
+    CHECK(m.live_at() > 0 && m.page_id() == "people");
+    manual_click(m, "prev");
+    CHECK(m.live_at() == 0 && m.page_id() == "people");
+}

@@ -110,6 +110,8 @@ bool Manual::load(const nlohmann::json& j, std::string* why) {
         pg.screens = strings(p, "screens");
         pg.words = strings(p, "words");
         pg.unlock = p.value("unlock", "");
+        pg.live = p.value("live", "");
+        pg.live_empty = p.value("live_empty", pg.live_empty);
         if (pg.id.empty() || pg.title.empty()) return fail("page without id or title");
         if (!ids.insert(pg.id).second) return fail("page twice: " + pg.id);
         const ManualTab* tab = nullptr;
@@ -135,6 +137,19 @@ bool Manual::load(const nlohmann::json& j, std::string* why) {
         return ti(a) < ti(b);
     });
     return true;
+}
+
+void Manual::set_live(const std::string& name, std::function<std::vector<ManualEntry>()> f) {
+    for (auto& [n, fn] : live_)
+        if (n == name) { fn = std::move(f); return; }
+    live_.push_back({name, std::move(f)});
+}
+
+std::vector<ManualEntry> Manual::live_rows(const ManualPage& p) const {
+    if (p.live.empty()) return {};
+    for (const auto& [n, fn] : live_)
+        if (n == p.live && fn) return fn();
+    return {};
 }
 
 const ManualPage* Manual::find_page(const std::string& id) const {
@@ -224,6 +239,7 @@ void Manual::go_page(const std::string& id, bool remember) {
     if (history_.size() > 50) history_.erase(history_.begin());
     tab_ = p->tab;
     page_ = p->id;
+    live_at_ = 0;
     show_marked_ = false;
     find_.clear();
     typing_ = false;
@@ -242,6 +258,13 @@ void Manual::go_tab(const std::string& id, bool remember) {
 
 void Manual::turn(int by) {
     if (tabs_.empty()) return;
+    if (find_.empty() && !show_marked_ && !page_.empty() && fonts_)  // a live page steps through its rows first
+        if (const ManualPage* p = find_page(page_); p && !p->live.empty()) {
+            const Layout L = layout_book(*p, *fonts_);
+            if (by > 0 && live_at_ + L.live_shown < L.live_total) { live_at_ += std::max(1, L.live_shown); big_ = -1; return; }
+            if (by < 0 && live_at_ > 0) { live_at_ = std::max(0, live_at_ - std::max(1, L.live_shown)); big_ = -1; return; }
+        }
+    live_at_ = 0;
     show_marked_ = false;
     find_.clear();
     // The book's spreads in order: each tab's contents, then its pages.
@@ -335,6 +358,34 @@ Manual::Layout Manual::layout_book(const ManualPage& p, const Fonts& f) const {
         y += kPicH + 3;
         y = add_text({p.clip.caption}, f.tiny_black, kRightX, y, kPageW, th, tmp);
         flush(1);
+    }
+    if (!p.live.empty()) {  // rows from the game: picture, name, a line or two
+        if (p.depth.empty() && p.clip.empty()) y = kTop;
+        else y += 8;
+        const auto rows = live_rows(p);
+        L.live_total = int(rows.size());
+        if (rows.empty()) {
+            y = add_text({p.live_empty}, f.dialog, kRightX, y, kPageW, lh, tmp);
+            flush(0);
+        }
+        const float see_room = p.see.empty() ? 0 : 2 * th + 10;
+        for (size_t i = size_t(std::max(0, live_at_)); i < rows.size(); ++i) {
+            if (y + kLiveRow > L.limit - see_room && L.live_shown > 0) break;
+            const auto& r = rows[i];
+            const float tx = r.face.empty() ? kRightX : kRightX + kLiveRow;
+            if (!r.face.empty()) L.faces.push_back({r.face, {kRightX, y, kLiveRow - 4, kLiveRow - 4}});
+            L.lines.push_back({f.dialog.fit(r.name, int(kRightX + kPageW - tx)), tx, y, 0, ""});
+            float ly = y + lh;
+            for (size_t k = 0; k < r.lines.size() && k < 2; ++k, ly += th)
+                L.lines.push_back({f.tiny_black.fit(r.lines[k], int(kRightX + kPageW - tx)), tx, ly, 1, ""});
+            y += kLiveRow;
+            ++L.live_shown;
+        }
+        if (L.live_total > L.live_shown) {
+            const std::string more = std::to_string(live_at_ + 1) + "-" + std::to_string(live_at_ + L.live_shown) + " of " +
+                                     std::to_string(L.live_total);
+            L.lines.push_back({more, kRightX + kPageW - float(f.tiny_black.width(more)), kTop - th - 2, 1, ""});
+        }
     }
     std::vector<std::string> see;
     for (const auto& s : p.see)
@@ -618,6 +669,10 @@ void Manual::draw(Draw2D& d, const Fonts& f, uint64_t now) const {
             draw_lines(L);
             if (L.pic.w > 0) media(p->pic, L.pic);
             if (L.clip.w > 0) { media(p->clip, L.clip); play_mark(L.clip); }
+            for (const auto& [face, r] : L.faces) {
+                d.fill_rect({r.x - 1, r.y - 1, r.w + 2, r.h + 2}, {40, 34, 26, 255});
+                d.draw_fit(face, r.x, r.y, r.w, r.h);
+            }
             if (std::find(marks_.begin(), marks_.end(), p->id) != marks_.end())
                 d.fill_rect({kRightX + kPageW - 10, 100, 8, 22}, {200, 40, 30, 255});  // ribbon on a marked page
         }

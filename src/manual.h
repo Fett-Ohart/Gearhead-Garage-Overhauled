@@ -38,6 +38,13 @@ struct ManualMedia {
     std::string frame_path(uint64_t now_ms) const;  // the clip frame to show now, or the still
 };
 
+// A row on a live page (filled by the game from the save, e.g. the customers you have met).
+struct ManualEntry {
+    std::string face;                // pack path of a picture (drawn small), "" = none
+    std::string name;
+    std::vector<std::string> lines;  // short lines under the name (one or two fit)
+};
+
 struct ManualPage {
     std::string id, tab, section, title;
     std::vector<std::string> basics, depth;  // paragraphs
@@ -46,6 +53,8 @@ struct ManualPage {
     std::vector<std::string> screens;        // screens this page is the one to open at (first match wins)
     std::vector<std::string> words;          // extra search words
     std::string unlock;                      // "" = always; else a condition the game answers (spoilers)
+    std::string live;                        // "" = plain; else rows from set_live(live, ...) on the right page
+    std::string live_empty = "Nobody yet.";  // shown when the live list is empty
 };
 
 struct ManualTab {
@@ -71,7 +80,21 @@ public:
 
     // Spoiler guard: pages whose unlock the game says is not met yet are left out of everything.
     void set_unlocked(std::function<bool(const std::string&)> f) { unlocked_ = std::move(f); }
-    bool visible(const ManualPage& p) const { return p.unlock.empty() || (unlocked_ && unlocked_(p.unlock)); }
+    // A live page shows only once the game gives it rows (set_live).
+    bool visible(const ManualPage& p) const {
+        return (p.unlock.empty() || (unlocked_ && unlocked_(p.unlock))) && (p.live.empty() || has_live(p.live));
+    }
+    bool has_live(const std::string& name) const {
+        for (const auto& l : live_) if (l.first == name && l.second) return true;
+        return false;
+    }
+
+    // Live pages: rows the game makes when the page is shown (the right page lists them, TURN PAGE steps
+    // through more than fit).
+    void set_live(const std::string& name, std::function<std::vector<ManualEntry>()> f);
+    std::vector<ManualEntry> live_rows(const ManualPage& p) const;
+    int live_at() const { return live_at_; }
+    static constexpr float kLiveRow = 40;
 
     // Opens at the page for the screen the player is on (or the tab's contents), else where they were.
     void open(const std::string& screen);
@@ -124,6 +147,8 @@ private:
     struct Layout {
         std::vector<Line> lines;
         SDL_FRect pic{}, clip{};
+        std::vector<std::pair<std::string, SDL_FRect>> faces;  // live rows' pictures
+        int live_shown = 0, live_total = 0;
         float bottom = 0, limit = 0;  // lowest point used, lowest allowed
         bool over = false;
     };
@@ -138,6 +163,8 @@ private:
     std::vector<ManualPage> pages_;
     std::vector<ManualTab> tabs_;
     std::function<bool(const std::string&)> unlocked_;
+    std::vector<std::pair<std::string, std::function<std::vector<ManualEntry>()>>> live_;
+    int live_at_ = 0;            // first live row shown
     const Fonts* fonts_ = nullptr;
     std::string pack_root_;
     bool open_ = false;
