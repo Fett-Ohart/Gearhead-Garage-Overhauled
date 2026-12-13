@@ -4,5 +4,31 @@
  "id_first": 500, "id_last": 599,
  "parts": [35, 55], "bolts": [100, 160],
  "tyres": "bike", "prices": "bike", "size": "small", "length": 140,
- "engines": [], "decal_spots": []
+ "engines": [], "decal_spots": [],
+ "standard": {"min_upgrades": 10, "stock": [
+   ["Engine", "crankcase|cylinder|engine"],
+   ["Carburettor or injection", "carb|injection|throttle body"],
+   ["Air cleaner", "air cleaner|air filter|airbox"],
+   ["Ignition", "coil|spark plug|ignition|magneto"],
+   ["Fuel tank", "fuel tank|tank"],
+   ["Exhaust", "exhaust|muffler|pipe|header"],
+   ["Wheels", "wheel"],
+   ["Tyres", "tyre|tire"],
+   ["Brakes", "brake"],
+   ["Front suspension", "fork|leading link|front shock"],
+   ["Rear suspension", "shock|swingarm|suspension"],
+   ["Handlebars", "handlebar|bars|steering"],
+   ["Seat", "seat|saddle"],
+   ["Headlight", "headlight"],
+   ["Tail light", "tail ?light"],
+   ["Final drive", "chain|belt|drive ?shaft|final drive|cvt"]], "upgrades": [
+   ["Exhaust upgrade", "exhaust|pipe|muffler|expansion|4-into-1|slip-on"],
+   ["Intake upgrade", "air cleaner|air filter|velocity|big bore|carb"],
+   ["Seat upgrade", "seat|backrest|sissy"],
+   ["Bars or controls", "hangers|clip-ons|bars|rearsets|controls|pegs|grips"],
+   ["Screen or fairing", "screen|windshield|fairing"],
+   ["Lights", "light|lamp"],
+   ["Luggage or rack", "bag|pannier|case|rack|trunk|basket|tour pack"],
+   ["Protection", "crash|slider|guard|skid|brace"],
+   ["Tyres or wheels", "tyre|tire|wheel"]]}
 }

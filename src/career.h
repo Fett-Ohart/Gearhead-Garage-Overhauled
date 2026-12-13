@@ -50,6 +50,14 @@ std::optional<std::string> check_skill_enhanced(Mechanic& m, const std::vector<J
 
 // A story job's fee: Enhanced trims the one job that paid a third of the whole story.
 float story_fee(const Job& j, bool enhanced);
+// Customer time limits grow with the work a vehicle takes (Fett, 2026-12-13): its stock bolts against the longest
+// original car (73), at least 1 and at most 4. Every original car in Original is at 1, so nothing changes there.
+float work_time_scale(const CarDef& def);
+// A customer's "back within n minutes" for this vehicle: n times work_time_scale, to the nearest 5 minutes.
+int job_minutes(int minutes, const CarDef* def);
+// Vehicle types whose shipped vehicles must pass tools/kitcheck.py (data/kinds "standard"); the rest only report gaps
+// until their parts are in.
+inline constexpr const char* kKitEnforced = "rig";
 
 // Random jobs needed before the next story customer turns up (Enhanced): none for the first three story
 // jobs, then 1-2 in Chapter 1 and 2-4 in Chapter 2 (1 before a job placed "after" another). The roll is kept on the

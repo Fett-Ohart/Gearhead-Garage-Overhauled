@@ -49,6 +49,18 @@ std::optional<std::string> check_skill_enhanced(Mechanic& m, const std::vector<J
     return m.advance_skill(enhanced_levels(m, jobs));
 }
 
+float work_time_scale(const CarDef& def) {
+    int bolts = 0;
+    for (const auto& p : def.parts)
+        if (!p.custom) bolts += int(p.bolts.size());
+    return std::clamp(float(bolts) / 73.0f, 1.0f, 4.0f);
+}
+
+int job_minutes(int minutes, const CarDef* def) {
+    if (!def) return minutes;
+    return std::max(5, int(std::lround(float(minutes) * work_time_scale(*def) / 5.0f)) * 5);
+}
+
 float story_fee(const Job& j, bool enhanced) {
     if (enhanced && j.id == 80 && j.fee > 4000.0f) return 4000.0f;  // the Fairmont: $12,555 in the original
     return j.fee;
@@ -553,7 +565,7 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             line = b;
             job.allow_custom = true;
         } else {
-            e.minutes = 15 + 5 * int(rnd() * 4.999f);
+            e.minutes = job_minutes(15 + 5 * int(rnd() * 4.999f), &def);
             e.pay = std::round(job.fee * 0.25f);
             if (e.pay < 25) e.pay = 25;
             char b[160];

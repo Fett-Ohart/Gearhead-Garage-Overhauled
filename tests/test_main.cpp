@@ -44,5 +44,6 @@
 #include "test_talk.inc"
 #include "test_faces.inc"
 #include "test_naughty.inc"
+#include "test_partsrange.inc"
 
 int main() { return check::run_all(); }
