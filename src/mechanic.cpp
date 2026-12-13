@@ -175,6 +175,7 @@ json Mechanic::to_json() const {
         if (c.kit) j["cars"].back()["kit"] = true;
         if (c.frame >= 0) j["cars"].back()["frame"] = c.frame;
         if (c.for_sale) j["cars"].back()["for_sale"] = true;
+        if (c.parked > 0) j["cars"].back()["parked"] = c.parked;
     }
     j["decals"] = nlohmann::json::array();
     for (const auto& d : decals) j["decals"].push_back({d.id, d.copies});
@@ -261,6 +262,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 o.kit = c.value("kit", false);
                 o.frame = std::max(-1, c.value("frame", -1));
                 o.for_sale = c.contains("for_sale") && c["for_sale"].is_boolean() && c["for_sale"].get<bool>();
+                if (c.contains("parked") && c["parked"].is_number_integer()) o.parked = std::clamp(c["parked"].get<int>(), 0, 99);
                 o.parts = parts_from(c, "parts");
                 if (auto v = c.find("view"); v != c.end() && v->is_array() && v->size() == 4 && (*v)[2].is_number() &&
                                              (*v)[2].get<float>() > 0) {

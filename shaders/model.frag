@@ -11,7 +11,7 @@ layout(set = 3, binding = 0) uniform Material {
     vec4 color;         // base colour (multiplies the texture)
     vec4 light_dir;     // xyz: direction the light shines from; w: 1 = use texture
     vec4 camera_pos;    // xyz: camera position, for a small highlight
-    vec4 finish;        // x: paint finish of a painted panel (0 the original's, 1 metallic, 2 pearl, 3 matte, 4 metalflake); y: 1 = rubber (no highlight); z: 1 = Enhanced light; w: 1 = ground (takes car shadows and lamp pools)
+    vec4 finish;        // x: paint finish of a painted panel (0 the original's, 1 metallic, 2 pearl, 3 matte, 4 metalflake); y: 1 = rubber (no highlight); z: 1 = Enhanced light; w: 1 = ground (takes car shadows and lamp pools), 2 = glows (bulbs: lit at night, whatever the light)
 };
 
 // Outdoor scenes (Enhanced car lot / auction): soft car shadows on the ground, time-of-day light, lamp pools.
@@ -90,7 +90,7 @@ void main() {
     }
     if (env_counts.z > 0.5) {
         float sh = 1.0;
-        if (finish.w > 0.5 && n.y > 0.6) {
+        if (finish.w > 0.5 && finish.w < 1.5 && n.y > 0.6) {
             for (int i = 0; i < int(env_counts.x); ++i) {
                 if (abs(v_world.y - shadow_b[i].x) > 40.0) continue;
                 vec2 p = v_world.xz - shadow[i].xy;
@@ -101,7 +101,7 @@ void main() {
                 sh *= 1.0 - shadow_b[i].z * (1.0 - smoothstep(-shadow_b[i].w * 0.4, shadow_b[i].w, d));
             }
         }
-        if (env_counts.w > 0.0 && finish.w > 0.5 && n.y > 0.6) {  // patchy snow on the ground, thin in the tyre tracks
+        if (env_counts.w > 0.0 && finish.w > 0.5 && finish.w < 1.5 && n.y > 0.6) {  // patchy snow on the ground, thin in the tyre tracks
             float nz = env_noise(v_world.xz / 90.0) * 0.65 + env_noise(v_world.xz / 23.0) * 0.35;
             float m = smoothstep(0.50, 0.68, nz + (env_counts.w - 0.5) * 0.6) * min(1.0, env_counts.w * 1.2);
             rgb = mix(rgb, vec3(0.86, 0.88, 0.92) * (0.62 + 0.45 * diffuse), m);
@@ -111,6 +111,11 @@ void main() {
             float d = length(v_world.xz - lamp[i].xz);
             float g = clamp(1.0 - d / lamp[i].w, 0.0, 1.0);
             rgb += base.rgb * env_lamp.rgb * (g * g * env_lamp.w);
+        }
+
+        if (finish.w > 1.5) {  // a bulb: as the light falls it shines in its own colour
+            float night = clamp(1.0 - dot(env_sun.rgb, vec3(0.333)) * 1.25, 0.0, 1.0);
+            rgb = mix(rgb, min(base.rgb, vec3(1.0)), clamp(0.25 + night * 1.5, 0.0, 1.0));
         }
     }
     out_color = vec4(rgb, 1.0);

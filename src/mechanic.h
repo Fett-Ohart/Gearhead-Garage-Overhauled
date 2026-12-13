@@ -54,6 +54,7 @@ struct OwnedCar {
     int view_tab = 0;
     bool kit = false;             // Enhanced parts kit: made with the kit's parts, or given the missing stock ones
     bool for_sale = false;        // Enhanced: marked For Sale in the lot (private buyers, buyers.h)
+    int parked = 0;               // Enhanced: jobs paid while it sat in the lot (dust on the Updated lot)
     std::vector<OwnedPart> parts; // CAR_PART: fitted parts
 };
 

@@ -50,6 +50,9 @@ struct PartDef {
     // "looks"}), used instead of the guess from its name.
     bool has_perf = false;
     float perf_hp = 0;
+    // Enhanced (D3): how it turns in its Parts Bin slot ("bin_turn": [turn, tilt] in radians), set in the Car Editor.
+    bool has_bin_turn = false;
+    float bin_turn[2] = {0.7f, -0.35f};
     int perf_handling = 0, perf_looks = 0;
 };
 
@@ -78,6 +81,9 @@ struct CarDef {
     std::vector<std::string> decal_spots;  // Enhanced (A7): meshes that take decals (car.json "decal_spots"); empty: the type's, else any
     std::vector<WheelPoint> wheels;  // Enhanced: made vehicles' wheels (car.json "wheels"); empty: guess by name
     std::vector<NodeMove> moves;     // Enhanced (A5): parts that hinge or slide open (car.json "moves")
+    // Enhanced (D2): where the Workshop camera starts ("start_view": [turn, height, distance in car sizes]).
+    bool has_start_view = false;
+    float start_view[3] = {0.6f, 0.3f, 2.6f};
     bool has_hitch = false;          // Enhanced (A4): car.json "hitch" {"at"}: where it tows from / is towed by
     float hitch[3] = {0, 0, 0};
     // Vehicle settings (C5, the player's own vehicles; Enhanced): car.json "year" (0 = not set), "often" (how often it

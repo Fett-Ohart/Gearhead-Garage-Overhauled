@@ -135,7 +135,7 @@ int Ui::state(const Button& b) const {
 
 void Ui::draw(Draw2D& d) const {
     const Screen& s = current();
-    if (!s.background.empty()) d.draw(s.background, 0, 0);
+    if (!s.background.empty()) d.draw_background(s.background);
     for (const auto& b : s.buttons) {
         if (b.hidden) continue;
         int st = state(b);

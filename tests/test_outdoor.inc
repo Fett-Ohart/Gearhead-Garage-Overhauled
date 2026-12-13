@@ -203,3 +203,42 @@ TEST(buyers_changes_and_saves) {
     auto m2 = gh::Mechanic::from_json(m.to_json());
     CHECK(m2 && m2->jobs_since_buyer == 3 && m2->buyer_deal.is_object() && !m2->cars.empty() && m2->cars[0].for_sale);
 }
+
+TEST(auction_hall_seats) {
+    const gh::Model m = gh::make_hall_chairs(int(gh::kHallChairs.size()));
+    CHECK(!m.parts.empty());
+    for (const auto& p : m.parts) CHECK(p.node.rfind("hallchair:", 0) == 0);
+    for (int k : gh::kHallChairOrder) CHECK(k >= 0 && k < int(gh::kHallChairs.size()));
+    for (size_t k = 0; k < gh::kAuctionChairs.size(); ++k) {  // the crowd sits in the first four
+        CHECK(gh::kHallChairs[k].x == gh::kAuctionChairs[k].x && gh::kHallChairs[k].top == gh::kAuctionChairs[k].top);
+    }
+    const gh::Image fl = gh::hall_floor_image(1);
+    CHECK(fl.width == int(gh::kHallFloorX1 - gh::kHallFloorX0) && fl.height == int(470 - gh::kHallFloorTop));
+}
+
+TEST(lot_lamps_fit_the_renderer) {
+    const gh::Scene none{};
+    const auto lamps = gh::lot_lamps(none);
+    CHECK(lamps.size() == 8);  // the renderer takes at most 8 (the far fence post made it 8)
+}
+
+TEST(lot_window_price_cards) {
+    CHECK(gh::asking_price(4812) == 4800);
+    CHECK(gh::asking_price(4826) == 4850);
+    CHECK(gh::asking_price(3) == 50);
+    gh::CarDef def;
+    const gh::Model none{};
+    CHECK(gh::make_window_cards(none, def, {}, 1000).parts.empty());  // no glass, no cards
+}
+
+TEST(lot_dust_builds_up) {
+    CHECK(gh::lot_dust(0) == 0 && gh::lot_dust(3) == 0);
+    CHECK(gh::lot_dust(8) > 0 && gh::lot_dust(8) < gh::lot_dust(12));
+    CHECK(gh::lot_dust(99) == 0.5f);
+    gh::Mechanic m;
+    gh::OwnedCar c;
+    c.parked = 7;
+    m.cars.push_back(c);
+    const auto back = gh::Mechanic::from_json(m.to_json());
+    CHECK(back && back->cars.size() == 1 && back->cars[0].parked == 7);
+}

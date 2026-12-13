@@ -32,6 +32,9 @@ struct PaintTex {
     // Mud on top of the paint as it is (off-road vehicles brought in from the trails): thick and splashed low down
     // and round the wheels, flecks higher up. amount 0..1.
     void mud(const Model& m, float amount, uint32_t seed);
+    // Enhanced lot: dust settled on a car left parked a long time, thickest on the panels facing up (hood, roof,
+    // trunk), patchy, over whatever paint is there. amount 0..1. Shown on the lot only, never saved.
+    void dust(const Model& m, float amount, uint32_t seed);
     // Two-tone: paints colour c where the painted panels sit between heights h0 and h1 (0 = their lowest point,
     // 1 = their highest), e.g. the roof (0.62..1) or the lower body (0..0.3), texel by texel across panel seams.
     void fill_band(const Model& m, const Rgb& c, float h0, float h1);
