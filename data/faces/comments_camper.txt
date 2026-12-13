@@ -1,0 +1,22 @@
+; Camper and RV lines (Enhanced only), mixed in with comments.txt on camper and RV jobs. Same format as
+; comments.txt; the other customers' words get camper words too ("car" -> "camper", "trailer", "RV", "motorhome").
+
+Symptom: Engine: "the furnace clicks and clicks but never lights."
+Symptom: Engine: "the water pump runs all night and nothing comes out of the tap."
+Symptom: Engine: "the lights flicker every time the fridge kicks on."
+Symptom: Engine: "it smells like propane in there. I'm not sleeping in it like that."
+Symptom: Body: "the roof leaks right over the bed."
+Symptom: Body: "the door won't latch and the screen door flaps all night."
+Symptom: Body: "the inside is %Somewhat1 %Damaged. The mice had a party."
+Symptom: Body: "the windows are %Somewhat1 %Damaged and the curtains are a mess."
+Symptom: RGear: "it sways all over the road behind my truck."
+Symptom: RGear: "one wheel smokes after a long day on the highway."
+Symptom: RGear: "the jacks won't come down and it rocks every time I roll over."
+Symptom: Complete: "it's been sitting in a field since the eighties."
+Symptom: Complete: "we bought it at an estate sale. It needs everything."
+
+Cause: Engine: "we left the water in the lines over the winter."
+Cause: Body: "a tree branch came down on it at the campground."
+Cause: Body: "the kids used it as a clubhouse for a summer."
+Cause: RGear: "I backed it into a ditch at the lake."
+Cause: Complete: "it sat under a tarp for twenty years."

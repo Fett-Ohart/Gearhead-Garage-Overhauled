@@ -26,10 +26,13 @@ PERF = {
     "Tall Sleeper Top": (0, 0, 2), "Performance Turbo": (0.15, 0, 0), "High-Flow Exhaust": (0.04, 0, 1),
     "Air-Ride Seats": (0, 1, 2), "LED Headlights": (0, 1, 2),
     "Solar Panel": (0, 0, 1), "Roof Air Conditioner": (0, 0, 2), "Power Awning": (0, 0, 2), "LED Tail Lights": (0, 0, 1),
-    "Chrome Moon Caps": (0, 0, 2), "Electric Tongue Jack": (0, 0, 1), "Bike Rack": (0, 0, 1), "Generator": (0, 0, 1),
+    "Chrome Moon Caps": (0, 0, 2), "Electric Tongue Jack": (0, 0, 1), "Electric Stabiliser Jacks": (0, 0, 1),
+    "Electric Landing Jacks": (0, 0, 1), "Electric Camper Jacks": (0, 0, 1), "Hydraulic Leveling Jacks": (0, 1, 1), "Bike Rack": (0, 0, 1), "Generator": (0, 0, 1),
     "Retro Fridge": (0, 0, 4), "Wood Cabinets": (0, 0, 5), "Off-Road Axle": (0, 3, 2),
     "Tow Bar": (0, 0, 1), "Satellite Dish": (0, 0, 1), "Solar Panels": (0, 0, 1), "Chrome Wheel Liners": (0, 0, 3),
     "Roof Cargo Box": (0, -1, 1), "Performance Exhaust": (0.05, 0, 1),
+    "Lug Nut Covers": (0, 0, 2), "Hub Caps": (0, 0, 2), "Bug Deflector": (0, 0, 1), "CB Antennas": (0, 0, 1),
+    "Sleeper Fridge": (0, 0, 1), "Sleeper TV": (0, 0, 1), "Sleeper Microwave": (0, 0, 1), "Painted Frame": (0, 0, 2),
 }
 for _s in ("Left", "Right"):
     PERF[f"{_s} Steer Polished Wheel"] = (0, 1, 2)
@@ -47,10 +50,13 @@ PRICES = {
     "Performance Turbo": (600, 3200), "High-Flow Exhaust": (200, 1200), "Air-Ride Seats": (300, 1600),
     "LED Headlights": (120, 800),
     "Solar Panel": (60, 500), "Roof Air Conditioner": (150, 900), "Power Awning": (150, 900),
-    "LED Tail Lights": (20, 160), "Chrome Moon Caps": (20, 160), "Electric Tongue Jack": (40, 300),
+    "LED Tail Lights": (20, 160), "Chrome Moon Caps": (20, 160), "Electric Tongue Jack": (40, 300), "Electric Stabiliser Jacks": (60, 450),
+    "Electric Landing Jacks": (120, 900), "Electric Camper Jacks": (150, 1100), "Hydraulic Leveling Jacks": (300, 2200),
     "Bike Rack": (30, 220), "Generator": (150, 1100), "Retro Fridge": (120, 800), "Wood Cabinets": (150, 1000),
     "Off-Road Axle": (250, 1500), "Tow Bar": (100, 700), "Satellite Dish": (80, 600), "Solar Panels": (150, 1000),
     "Chrome Wheel Liners": (60, 400), "Roof Cargo Box": (60, 450), "Performance Exhaust": (200, 1200),
+    "Lug Nut Covers": (40, 260), "Hub Caps": (60, 400), "Bug Deflector": (60, 380), "CB Antennas": (30, 220),
+    "Sleeper Fridge": (120, 700), "Sleeper TV": (80, 500), "Sleeper Microwave": (50, 300), "Painted Frame": (300, 1800),
 }
 for _s in ("Left", "Right"):
     PRICES[f"{_s} Steer Polished Wheel"] = (200, 1100)
@@ -364,6 +370,71 @@ def semi(u):
             u.addons["Tall Sleeper Top"] = 6
 
 
+def semi_extras(u):
+    """Parts audit O5 (Fett's pick): lug nut covers and hub caps, bug deflector, CB antennas, sleeper fridge / TV /
+    microwave, painted frame."""
+    m = u.m
+    hubs = [p for p in m.pieces if p["name"].endswith(" Hub") and kpart(p).endswith(("Wheel", "Wheels"))
+            and "Polished" not in kpart(p) and p["shape"] == "Round"]
+    for h in hubs:
+        (x, y, z), d = h["pos"], h["size"][0]
+        s = 1 if z > 0 else -1
+        r = d * 0.62
+        for k in range(8):
+            import math
+            a = k * math.pi / 4
+            u.add(f"{kpart(h)} Lug Cover {k + 1}", "Round", (x + r * math.cos(a), y + r * math.sin(a), z + s * 2.2),
+                  (2.2, 3, 2.2), CHROME, "Lug Nut Covers", region=GEAR, rot=(90, 0, 0), smooth=True)
+        if "Steer" in kpart(h):
+            u.add(f"{kpart(h)} Hub Cap", "Ball", (x, y, z + s * 2.5), (d * 0.9, d * 0.9, 6), CHROME, "Hub Caps",
+                  region=GEAR, smooth=True)
+        else:
+            u.add(f"{kpart(h)} Hub Cap", "Round", (x, y, z + s * 2.4), (d * 0.75, 3, d * 0.75), CHROME, "Hub Caps",
+                  region=GEAR, rot=(90, 0, 0), smooth=True)
+    if hubs:
+        u.addons["Lug Nut Covers"] = 0
+        u.addons["Hub Caps"] = 0
+    hood = [p for p in m.pieces if p["name"] == "Hood Body"]
+    if hood:
+        lo, hi = piece_box(hood[0])
+        w = (hi[2] - lo[2]) * 0.82
+        u.add("Bug Deflector", "Box", (hi[0] - 16, hi[1] + 1.5, 0), (14, 2, w), (0.12, 0.12, 0.14), "Bug Deflector",
+              rot=(0, 0, 18), finish=GLASSF, edge=1, smooth=True)
+        u.addons["Bug Deflector"] = 2
+    arms = [p for p in m.pieces if p["name"].endswith("Mirror Arm Top")]
+    for a in arms:
+        (x, y, z), sy = a["pos"], a["size"][1]
+        side = "Left" if z > 0 else "Right"
+        u.add(f"{side} CB Spring", "Round", (x, y + sy / 2 + 3, z), (2.6, 6, 2.6), BLACK, "CB Antennas")
+        u.add(f"{side} CB Whip", "Round", (x, y + sy / 2 + 36, z), (1.2, 60, 1.2), (0.85, 0.85, 0.2), "CB Antennas")
+    if arms:
+        u.addons["CB Antennas"] = 2
+    bunk = [p for p in m.pieces if p["name"] == "Bunk Mattress"]
+    sbox = [p for p in m.pieces if p["name"] == "Sleeper Box"]
+    if bunk and sbox:
+        (bx, by, bz), (bsx, bsy, bsz) = bunk[0]["pos"], bunk[0]["size"]
+        slo, shi = piece_box(sbox[0])
+        xb = slo[0] + 9
+        zw = bsz / 2 - 14
+        u.add("Sleeper Fridge Body", "Box", (bx + bsx / 2 - 12, by - 14, zw), (20, 18, 20), WHITE, "Sleeper Fridge",
+              edge=1.5, smooth=True)
+        u.add("Sleeper Fridge Handle", "Box", (bx + bsx / 2 - 1.6, by - 12, zw), (1.2, 8, 2), (0.3, 0.3, 0.32), "Sleeper Fridge")
+        u.add("Sleeper TV Screen", "Box", (xb, by + 34, -zw + 4), (2, 15, 24), (0.06, 0.06, 0.07), "Sleeper TV", finish=GLASSF)
+        u.add("Sleeper TV Mount", "Box", (xb - 2, by + 34, -zw + 4), (2, 6, 6), BLACK, "Sleeper TV")
+        u.add("Sleeper Microwave Box", "Box", (xb + 2, by + 36, zw - 2), (12, 10, 18), (0.85, 0.85, 0.87), "Sleeper Microwave",
+              edge=1, smooth=True)
+        u.add("Sleeper Microwave Door", "Box", (xb + 8.4, by + 36, zw - 4), (1, 8, 12), (0.1, 0.1, 0.12), "Sleeper Microwave",
+              finish=GLASSF)
+        u.addons.update({"Sleeper Fridge": 2, "Sleeper TV": 2, "Sleeper Microwave": 2})
+    rails = [p for p in m.pieces if p["name"].endswith("Frame Rail") and p["shape"] == "Box"]
+    for r_ in rails:
+        (x, y, z), (sx, sy, sz) = r_["pos"], r_["size"]
+        u.add(f"Painted {r_['name']}", "Box", (x, y, z), (sx - 2, sy + 0.6, sz + 0.6), (0.55, 0.08, 0.06), "Painted Frame",
+              region=GEAR, paint=True)
+    if rails:
+        u.addons["Painted Frame"] = 4
+
+
 # -- campers and RVs --
 
 POPUPS = ("Pop-up Roof", "Canvas", "Roof Panels", "Top Section", "Lift System", "Pop-top", "Hard Walls")
@@ -496,6 +567,7 @@ def camper(u):
         u.add("Jack Motor", "Round", ((lo[0] + hi[0]) / 2, hi[1] + 4, (lo[2] + hi[2]) / 2), (7, 8, 7), BLACK,
               "Electric Tongue Jack", smooth=True)
         u.swap("Tongue Jack", "Electric Tongue Jack")
+    _electric_jacks(u)
     _rear(u, "camper")
     for stock in ("Fridge", "Icebox"):
         if has_part(m, stock):
@@ -518,6 +590,51 @@ def camper(u):
                   "Off-Road Axle", region=GEAR, rot=(0, 0, 20))
         u.swap("Axle", "Off-Road Axle")
 
+
+def _electric_jacks(u):
+    """Power versions of whatever jacks the camper ships with (motor box on each jack leg)."""
+    m = u.m
+    for stock in ("Stabiliser Jacks", "Landing Jacks", "Camper Jacks"):
+        if not has_part(m, stock):
+            continue
+        up = "Electric " + stock
+        new = u.clone(stock, up, "Electric", recolor=None)
+        legs = [q for q in new if "Bracket" not in q["name"] and "Crank" not in q["name"] and "Foot" not in q["name"]
+                and q["size"][1] >= max(q["size"][0], q["size"][2])]
+        for q in legs:
+            (x, y, z), (sx, sy, sz) = q["pos"], q["size"]
+            s = 1 if z > 0 else -1
+            u.add(q["name"] + " Motor", "Round", (x, y + sy / 2 - 3, z + s * (sz / 2 + 3)), (5, 7, 5), BLACK, up,
+                  region=GEAR, smooth=True)
+        u.swap(stock, up)
+
+
+def _levelling_jacks(u):
+    """Stock screw-down Leveling Jacks -> Hydraulic Leveling Jacks (silver rams, wide black pads, a pump)."""
+    m = u.m
+    if not has_part(m, "Leveling Jacks"):
+        return
+    up = "Hydraulic Leveling Jacks"
+    new = u.clone("Leveling Jacks", up, "Hydraulic", recolor=lambda p: [0.78, 0.78, 0.80])
+    lo, hi = box(new)
+    for q in list(new):
+        (x, y, z), (sx, sy, sz) = q["pos"], q["size"]
+        u.add(q["name"] + " Pad", "Box", (x, y - sy / 2 - 1, z), (14, 2, 14), BLACK, up, region=GEAR)
+    import rvkit
+    spot = None
+    for px in [lo[0] + 20 + 6 * k for k in range(int((hi[0] - lo[0] - 40) / 6) + 1)]:
+        for zz in (0, 14, -14):
+            for py in (hi[1] - 4, hi[1] - 8, hi[1] - 12):
+                if rvkit._clear(m, (px - 6, py - 4, zz - 5), (px + 6, py + 4, zz + 5)):
+                    spot = (px, py, zz)
+                    break
+            if spot:
+                break
+        if spot:
+            break
+    if spot:
+        u.add("Leveling Pump", "Box", spot, (12, 8, 10), (0.15, 0.15, 0.16), up, region=GEAR, edge=1.5)
+    u.swap("Leveling Jacks", up)
 
 def _power_awning(u):
     new = u.clone("Awning", "Power Awning", "Power", recolor=None)
@@ -553,6 +670,7 @@ def rv(u):
         n += 1
     if n:
         u.addons["Chrome Wheel Liners"] = 0
+    _levelling_jacks(u)
     _rear(u, "rv")
 
 
@@ -560,7 +678,10 @@ def apply(m):
     if getattr(m, "upgrades", None) is not None:
         return m.upgrades
     u = Up(m)
-    {"rig": semi, "camper": camper, "rv": rv}[kind_of(m)](u)
+    k = kind_of(m)
+    {"rig": semi, "camper": camper, "rv": rv}[k](u)
+    if k == "rig":
+        semi_extras(u)
     m.upgrades = u
     return u
 
