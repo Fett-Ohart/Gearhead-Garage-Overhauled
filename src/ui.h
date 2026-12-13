@@ -61,6 +61,8 @@ public:
     void add_screen(Screen s) { screens_[s.name] = std::move(s); }
     void add_button(const std::string& screen, Button b) { screens_.at(screen).buttons.push_back(std::move(b)); }
     void set_text_font(const BitmapFont* f) { text_font_ = f; }
+    // Enhanced Parts Bin "Fold Away": the Workshop's 3D view grows down over the folded bin.
+    void set_view3d(const std::string& screen, SDL_Rect r) { if (auto it = screens_.find(screen); it != screens_.end()) it->second.view3d = r; }
 
 private:
     int hit(float x, float y) const;  // index of the button under the point, or -1

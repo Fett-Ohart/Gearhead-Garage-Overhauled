@@ -14,5 +14,7 @@ const WidePlan* wide_plan(const std::string& screen);
 // The Purchase Bin / Parts Bin boxes as the art draws them.
 constexpr SDL_FRect kWorkshopBin{5, 370, 380, 105};
 constexpr SDL_FRect kJunkyardBin{5, 370, 595, 105};
+constexpr SDL_Rect kWorkshopView{5, 85, 380, 257};
+constexpr SDL_FRect kWorkshopTallView{5, 85, 380, 374};  // Parts Bin "Fold Away", folded: down to its tab
 
 }  // namespace gh

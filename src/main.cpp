@@ -1548,8 +1548,16 @@ int main(int argc, char** argv) {
             if (in_rect(bin_slot_rect(k), p)) return k;
         return -1;
     };
+    // Enhanced Parts Bin "Fold Away" (Settings): a button folds the bin down to its tab and the 3D view grows
+    // into its room; the tab opens it again.
+    bool bin_open = true;
+    bool bin_fold_click = false;  // the press folded or opened the bin: its release does nothing else
+    const SDL_FRect bin_fold_rect{126, 358, 62, 11};       // "Fold Away" beside the Parts Bin tab, bin open
+    const SDL_FRect bin_unfold_rect{5, 460, 190, 15};      // the tab along the bottom, bin folded
+    auto bin_foldable = [&]() { return ui.current_name() == "workshop" && settings.updated() && settings.bin_tall(); };
+    auto bin_folded = [&]() { return bin_foldable() && !bin_open; };
     auto bin_row_at = [&](SDL_FPoint p) {
-        if (!car_state || ui.current_name() != "workshop" || !in_rect(bin_rect, p)) return -1;
+        if (!car_state || ui.current_name() != "workshop" || bin_folded() || !in_rect(bin_rect, p)) return -1;
         int row = bin_slot_at(p);
         return shop.bin_part(row) ? row : -1;
     };
@@ -2849,7 +2857,7 @@ int main(int argc, char** argv) {
         SDL_Log("workshop: %s", shop.status.c_str());
     };
     auto click_bin = [&](SDL_FPoint p) {
-        if (!car_state || ui.current_name() != "workshop") return;
+        if (!car_state || ui.current_name() != "workshop" || bin_folded()) return;
         int row = bin_slot_at(p);
         if (row < 0) return;
         put_on(row);
@@ -4096,7 +4104,13 @@ int main(int argc, char** argv) {
                 return;
             }
         }
-        if (ui.current_name() == "workshop" && car_state && in_rect(sort_rect, p) && !shop.bin.empty()) {
+        if (bin_foldable() && in_rect(bin_open ? bin_fold_rect : bin_unfold_rect, p)) {
+            bin_open = !bin_open;
+            bin_fold_click = true;
+            sounds.play(bin_open ? "sound/Sound16/dialog/dialog8.wav" : ui.click_sound());
+            return;
+        }
+        if (ui.current_name() == "workshop" && car_state && in_rect(sort_rect, p) && !shop.bin.empty() && !bin_folded()) {
             const char* by = shop.sort_bin(*car_state, bin_sort);
             bin_sort = (bin_sort + 1) % gh::Workshop::kSortModes;
             bin_sel.clear();
@@ -4126,6 +4140,7 @@ int main(int argc, char** argv) {
     };
     auto release = [&](SDL_FPoint p) {
         if (job_showcase_until) return;
+        if (bin_fold_click) { bin_fold_click = false; ui.mouse_up(-10000, -10000); return; }
         if (modeler_drag >= 0) {  // a handle drag ends; the piece stays chosen
             modeler_drag_to(p);
             modeler.end_drag();
@@ -5128,7 +5143,7 @@ int main(int argc, char** argv) {
                         modeler.scroll_by(ev.wheel.y > 0 ? -3 : 3);
                         break;
                     }
-                    if ((ui.current_name() == "workshop" || ui.current_name() == "junkyard") && in_rect(bin_rect, p) && !dlg.open()) {
+                    if ((ui.current_name() == "workshop" || ui.current_name() == "junkyard") && in_rect(bin_rect, p) && !dlg.open() && !bin_folded()) {
                         shop.scroll(ev.wheel.y > 0 ? -1 : 1);  // the wheel steps the Parts Bin like its arrow buttons
                         break;
                     }
@@ -5412,6 +5427,10 @@ int main(int argc, char** argv) {
             draw.layout.use(gh::wide_plan(ui.current_name()));
             // Enhanced: the junkyard's Purchase Bin fills its whole box; wide bins show more columns
             bin_rect = ui.current_name() == "junkyard" && settings.updated() ? gh::kJunkyardBin : gh::kWorkshopBin;
+            {
+                const SDL_FRect& t = gh::kWorkshopTallView;
+                ui.set_view3d("workshop", bin_folded() ? SDL_Rect{int(t.x), int(t.y), int(t.w), int(t.h)} : gh::kWorkshopView);
+            }
             shop.set_columns(settings.updated() ? std::clamp(int(std::lround(draw.place(bin_rect).w / 94.5f)), 4, 8) : 4);
         }
         draw.begin_frame();
@@ -6100,8 +6119,28 @@ int main(int argc, char** argv) {
                 }
             }
             // Parts bin rows, and the last message along the top of the 3D view.
-            draw_bin();
-            if (car_state && ui.current_name() == "workshop") {  // Parts Bin picks and the Sort label
+            if (!bin_folded()) draw_bin();
+            if (bin_foldable()) {  // Fold Away beside the tab, or the folded bin's tab along the bottom
+                const bool over = in_rect(bin_open ? bin_fold_rect : bin_unfold_rect, mouse);
+                if (bin_open) {
+                    const SDL_FRect r = bin_fold_rect;
+                    SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
+                    fill_at(ren, draw, r);
+                    SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
+                    rect_at(ren, draw, r);
+                    const char* t = "Fold Away";
+                    font_tiny.draw(draw, t, r.x + (r.w - float(font_tiny.width(t))) / 2, r.y + (r.h - float(font_tiny.height())) / 2 + (over ? 1.0f : 0.0f));
+                } else {
+                    const SDL_FRect r = bin_unfold_rect;
+                    SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
+                    fill_at(ren, draw, r);
+                    SDL_SetRenderDrawColor(ren, over ? 255 : 214, over ? 210 : 165, over ? 80 : 33, 255);
+                    rect_at(ren, draw, r);
+                    const std::string t = "Open Parts Bin  -  " + std::to_string(shop.bin.size()) + (shop.bin.size() == 1 ? " part" : " parts");
+                    small_font().draw(draw, small_font().fit(t, int(r.w) - 8), r.x + 6, r.y + (r.h - float(small_font().height())) / 2);
+                }
+            }
+            if (car_state && ui.current_name() == "workshop" && !bin_folded()) {  // Parts Bin picks and the Sort label
                 if (shop.bin.size() != bin_sel_size) bin_sel.clear();
                 for (int k = 0; k < shop.shown(); ++k)
                     if (std::find(bin_sel.begin(), bin_sel.end(), shop.bin_scroll + k) != bin_sel.end()) {

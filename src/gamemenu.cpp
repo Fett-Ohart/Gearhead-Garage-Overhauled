@@ -32,7 +32,7 @@ FrameArt frame_art(GameMenu::Look l) {
 }
 
 constexpr float kPanelW = 360, kPanelH = 446, kLine = 19;
-constexpr float kRowLine = 17;  // settings page lines (21 rows fit the panel)
+constexpr float kRowLine = 15.5f;  // settings page lines (23 rows fit the panel)
 constexpr int kListRows = 8;  // Changes list lines shown at once
 constexpr int kKeyRows = 13;  // Keys page lines shown at once
 
@@ -43,6 +43,7 @@ struct Line {
 const Line kLines[] = {
     {nullptr, "Display"}, {"size", "Window Size"}, {"screen", "Screen"}, {"scale", "Scaling"}, {"vsync", "VSync"}, {"fps", "Frame Cap"},
     {"art", "Artwork"},   {"bay", "Workshop"}, {"lot", "Car Lot"}, {"stage", "Auction"},
+    {"wide", "Wide Screen"}, {"bin", "Parts Bin"},
     {nullptr, "Sound"},   {"sound", "Sound Effects"}, {"music", "Music"},
     {nullptr, "Game"},    {"game", "Game"}, {"changes", "Changes List"}, {"keys", "Keys"}, {"away", "Pause When Away"},
     {"text", "Small Text"}, {"colours", "Condition Colours"}, {"ask", "Ask Again"},
@@ -229,6 +230,8 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "bay") return s.workshop == "grey" ? "Classic Grey" : "Bay";
     if (row == "lot") return s.carlot == "classic" ? "Classic" : "Updated";
     if (row == "stage") return s.auction == "classic" ? "Classic" : "Updated";
+    if (row == "wide") return s.wide_screen ? "On" : "Off";
+    if (row == "bin") return s.parts_bin == "tall" ? "Fold Away" : "Classic";
     if (row == "game") return s.original_game ? "Original" : "Enhanced";
     if (row == "changes") return "View";
     if (row == "keys") return "Change";
@@ -296,6 +299,10 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
         s.carlot = s.carlot == "classic" ? "updated" : "classic";
     } else if (row == "stage") {
         s.auction = s.auction == "classic" ? "updated" : "classic";
+    } else if (row == "wide") {
+        s.wide_screen = !s.wide_screen;
+    } else if (row == "bin") {
+        s.parts_bin = s.parts_bin == "tall" ? "classic" : "tall";
     } else if (row == "game") {
         s.original_game = !s.original_game;
     } else if (row == "away") {

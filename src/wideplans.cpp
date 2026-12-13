@@ -13,7 +13,7 @@ WidePlan workshop() {
     p.bands = {top(),
                {40, 82, {{131, 71, 126, 137}, {236, 71, 231, 242}, {322, 72, 317, 328}}},  // the four tabs spread out
                {82, 480, {{300, 214, 86, 300}}}};
-    p.grow = {{5, 85, 380, 257}, kWorkshopBin};
+    p.grow = {{5, 85, 380, 257}, kWorkshopBin, kWorkshopTallView};  // tall: Parts Bin folded away
     return p;
 }
 WidePlan carlot() {
