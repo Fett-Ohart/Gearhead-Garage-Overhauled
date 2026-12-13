@@ -3928,8 +3928,49 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
     return true;
 }
 
+StandardResult model_standard(const ModelDoc& doc) {
+    StandardKit kit = kind_profile(doc.kind).standard;
+    auto filled = [&](const StandardRow& r) {
+        return !r.lib.empty() && std::find(doc.library.begin(), doc.library.end(), r.lib) != doc.library.end();
+    };
+    kit.stock.erase(std::remove_if(kit.stock.begin(), kit.stock.end(), filled), kit.stock.end());
+    kit.upgrades.erase(std::remove_if(kit.upgrades.begin(), kit.upgrades.end(), filled), kit.upgrades.end());
+    std::vector<std::pair<std::string, bool>> parts;
+    std::set<std::string> seen;
+    for (const auto& p : doc.pieces) {
+        if (p.hidden || p.spare) continue;
+        const std::string name = p.part.empty() ? p.name : p.part;
+        if (!seen.insert(name).second) continue;
+        auto it = doc.rules.find(name);
+        parts.push_back({name, it != doc.rules.end() && it->second.custom});
+    }
+    // library parts MAKE CAR fits are aftermarket upgrades unless a stock row names them
+    for (const auto& id : doc.library) parts.push_back({id, true});
+    StandardResult r = check_standard(kit, parts);
+    // the rows were copied: point the result at the type's own rows (they live as long as the profile)
+    const StandardKit& own = kind_profile(doc.kind).standard;
+    auto remap = [&](std::vector<const StandardRow*>& v, const std::vector<StandardRow>& from) {
+        for (auto& p : v)
+            for (const auto& o : from)
+                if (o.label == p->label) { p = &o; break; }
+    };
+    remap(r.missing_stock, own.stock);
+    remap(r.missing_upgrades, own.upgrades);
+    return r;
+}
+
 std::vector<ModelIssue> check_model(const ModelDoc& doc) {
     std::vector<ModelIssue> out;
+    if (!doc.prop) {  // Fett's rule: every vehicle gets its standard stock parts and upgrades
+        const StandardResult sr = model_standard(doc);
+        for (const auto* r : sr.missing_stock)
+            out.push_back({-1, "Missing standard part: " + r->label + (r->lib.empty() ? "" : " (TOOLS: Add the standard parts)")});
+        for (const auto* r : sr.missing_upgrades)
+            out.push_back({-1, "Missing upgrade: " + r->label + (r->lib.empty() ? "" : " (TOOLS: Add the standard parts)")});
+        if (sr.upgrades < sr.min_upgrades)
+            out.push_back({-1, "Upgrades: " + std::to_string(sr.upgrades) + " of the " + std::to_string(sr.min_upgrades) +
+                                   " a " + kind_profile(doc.kind).noun + " should have"});
+    }
     const KindProfile& kp = kind_profile(doc.kind);
     struct Box { Vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f}; };
     std::vector<Box> box(doc.pieces.size());
@@ -4875,6 +4916,13 @@ std::vector<ModelCreator::ToolRow> ModelCreator::tool_rows() const {
         v.push_back({"brakes", "Brakes behind every wheel (disc and caliper; the wheel comes off first)"});
     if (!doc.prop && doc.source_car.empty())
         v.push_back({"paint_preview", "Paint preview: styles and finishes (MAKE CAR, then shown in the Car Editor)..."});
+    if (!doc.prop) {
+        const StandardResult sr = model_standard(doc);
+        int libs = 0;
+        for (const auto* r : sr.missing_stock) libs += !r->lib.empty();
+        for (const auto* r : sr.missing_upgrades) libs += !r->lib.empty();
+        if (libs > 0) v.push_back({"standard_parts", "Add the standard parts (" + std::to_string(libs) + " from the parts library, fitted on MAKE CAR)"});
+    }
     if (!doc.prop && !doc.car_folder.empty())
         v.push_back({"remake_fresh", "Remake fresh: MAKE CAR again without the Car Editor's bolts, prices and rules"});
     if (sel && !doc.prop && doc.pieces[size_t(selected)].shape != Shape::mesh)
@@ -4958,7 +5006,27 @@ std::string ModelCreator::run_tool(const std::string& id) {
     if (id == "chrome_shell") { chrome_shell(); return {}; }
     if (id == "brakes") { add_brakes(); return {}; }
     if (id == "remake_fresh") { remake_fresh = true; return "make_car"; }
-    if (id == "paint_preview") return "paint_preview";  // the game makes it and opens the preview (main.cpp)  // the game makes it (main.cpp)
+    if (id == "paint_preview") return "paint_preview";
+    if (id == "standard_parts") {  // the library parts that fill missing rows go on at MAKE CAR (doc.library)
+        const StandardResult sr = model_standard(doc);
+        begin_edit();
+        std::vector<std::string> added, none;
+        for (const auto& v : {sr.missing_stock, sr.missing_upgrades})
+            for (const auto* r : v) {
+                if (r->lib.empty()) { none.push_back(r->label); continue; }
+                if (std::find(doc.library.begin(), doc.library.end(), r->lib) == doc.library.end()) doc.library.push_back(r->lib);
+                added.push_back(r->label);
+            }
+        std::string s = added.empty() ? std::string() : "Added at MAKE CAR: ";
+        for (size_t i = 0; i < added.size(); ++i) s += (i ? ", " : "") + added[i];
+        if (!none.empty()) {
+            s += std::string(s.empty() ? "" : ". ") + "Make these yourself: ";
+            for (size_t i = 0; i < none.size(); ++i) s += (i ? ", " : "") + none[i];
+        }
+        status = s + ".";
+        done();
+        return {};
+    }  // the game makes it and opens the preview (main.cpp)  // the game makes it (main.cpp)
     if (id == "decal" && p) { set_decal_spot(!p->decal); return {}; }
     if (id == "interior" && p) {  // the whole part goes with it, like decals and moves
         begin_edit();

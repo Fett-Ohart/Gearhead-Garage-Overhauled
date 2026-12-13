@@ -686,6 +686,7 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
         // OK's letters sit in x 42..63; cover them with plain plate from further right.
         d.draw_part(art, {70 + o, 5 + o, 30, 20}, r.x + 38 + o, r.y + 5 + o);
         d.draw_part(art, {8 + o, 5 + o, 30, 20}, r.x + 8 + o, r.y + 5 + o);
+        const BitmapFont::Cap keep(1.0f);  // the plate art is a fixed size: Large text keeps its letters as they are
         const BitmapFont& bf = fonts.dialog_title;
         bf.draw(d, label, std::round(r.x + (r.w - float(bf.width(label))) / 2 + o),
                 std::round(r.y + (r.h - float(bf.height())) / 2 + o));

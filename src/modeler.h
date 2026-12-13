@@ -2,6 +2,7 @@
 // turn and size them, colour them, and make the result a car of the player's that the car editor then opens.
 // Models are kept as their shapes in <userdata>/models/<name>.json so they can be changed later.
 #pragma once
+#include "standard.h"
 
 #include <SDL3/SDL.h>
 
@@ -310,6 +311,9 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
 // Model check (B13): what might go wrong in the game, each with the piece to look at (-1: the whole model).
 struct ModelIssue { int piece = -1; std::string text; };
 std::vector<ModelIssue> check_model(const ModelDoc& doc);
+// The standard parts check on a model (standard.h): its parts (part name, aftermarket by its rules) against its
+// type's list; rows a library part in doc.library fills count as there.
+StandardResult model_standard(const ModelDoc& doc);
 // Backups (B14): before a save overwrites <dir>/<stem>.json the old file goes to <dir>/backups/<stem>/<time>.json;
 // the newest `keep` stay.
 bool backup_model_file(const std::string& dir, const std::string& stem, int keep = 5);

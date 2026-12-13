@@ -40,6 +40,7 @@
 #include "jobs.h"
 #include "junkyard.h"
 #include "career.h"
+#include "standard.h"
 #include "catalog.h"
 #include "decals.h"
 #include "dialog.h"
@@ -1781,6 +1782,8 @@ int main(int argc, char** argv) {
         }
         if (trims) modeler_report = std::to_string(trims) + " cars made (" + made_names + "). " + modeler_report;
         if (modeler.remake_fresh) modeler_report = "Made fresh: the Car Editor's bolts, prices and rules were dropped. " + modeler_report;
+        if (const std::string miss = gh::standard_summary(gh::model_standard(modeler.doc)); !miss.empty())
+            modeler_report += " " + miss + " (Check the model and TOOLS: Add the standard parts.)";
         modeler.remake_fresh = false;
         if (remember) modeler_save();
         custom_pack.open(custom_root);
@@ -2681,6 +2684,8 @@ int main(int argc, char** argv) {
         int gate_act = -1;
         const gh::Job* j = gh::story_next(jobs, *m, car_infos, settings.updated(), december, &gate_act);
         if (j && settings.updated() && !gh::story_ready(*m, *j)) j = nullptr;  // Enhanced: random jobs in between
+        const char* force_car = std::getenv("GH_JOB_CAR");  // tests/manual pictures: a random customer with this vehicle
+        if (force_car) j = nullptr;
         std::string rumour;  // Enhanced: the first random customer after an act's gate closes says who's hiring
         if (gate_act >= 0 && m->rumour_act != gate_act) {
             rumour = gh::gate_rumour(gate_act);
@@ -2694,15 +2699,16 @@ int main(int argc, char** argv) {
             m->chapter3_opened = true;
             show(gh::Dialog::message(gh::Dialog::Style::game, gh::kChapter3Title, gh::kChapter3Note));
         }
-        if (!j && settings.updated() && rumour.empty() && gh::special_due(*m, SDL_randf()))  // Enhanced: now and then a special customer
+        if (!j && !force_car && settings.updated() && rumour.empty() && gh::special_due(*m, SDL_randf()))  // Enhanced: now and then a special customer
             j = gh::pick_special(jobs, *m, car_infos, SDL_randf());
         if (!j) {  // the scripted jobs are all done: a random customer (0x44f98d), on a car the skill allows
             // own cars, bikes, the 2000s cars: Enhanced only; Santa's Sleigh: December only
             std::vector<const gh::CarInfo*> pool = gh::random_job_pool(car_infos, m->skill, settings.updated(), december);
             if (settings.updated())  // M6: vehicles still locked behind a goal don't come up by themselves
                 pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const gh::CarInfo* ci) { return !gh::vehicle_open(*ci, *m); }), pool.end());
+            if (force_car) pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const gh::CarInfo* ci) { return ci->folder != force_car; }), pool.end());
             std::string visitor;  // Enhanced: a holiday visitor or the racing legend (D11, D12)
-            if (talk_on() && rumour.empty()) visitor = gh::talk::visitor_due(gh::talk::State::from_json(m->talk), gh::talk::When::now(), m->skill, talk_rnd);
+            if (talk_on() && rumour.empty() && !force_car) visitor = gh::talk::visitor_due(gh::talk::State::from_json(m->talk), gh::talk::When::now(), m->skill, talk_rnd);
             std::vector<const gh::CarInfo*> liked;
             for (int id : gh::talk::visitor_cars(visitor))
                 for (const auto* ci : pool) if (ci->id == id) liked.push_back(ci);
@@ -4200,6 +4206,12 @@ int main(int argc, char** argv) {
                 row("takeapart", "Take-apart check (can every part come off and go back on?)");
                 row("settings", "Vehicle settings (year, how often it comes up, value, sale days, engine)...");
                 row("light", std::string("Light: ") + gh::ModelCreator::light_name(modeler.light_preview) + " (click for the next)");
+                {
+                    const gh::StandardResult sr = gh::check_vehicle_standard(pack, editor.def(), editor.car().folder);
+                    const size_t miss = sr.missing_stock.size() + sr.missing_upgrades.size();
+                    row("standard", "Standard parts: " + (sr.ok() ? std::string("all there") : std::to_string(miss) + " missing, upgrades " +
+                                                              std::to_string(sr.upgrades) + " of " + std::to_string(sr.min_upgrades)) + "...");
+                }
                 row("paintpreview", std::string("Paint preview: ") +
                                         (preview_style < 0 && preview_finish == 0 ? std::string("off") :
                                          std::string(preview_style < 0 ? "one colour" : gh::PaintTex::style_name(gh::PaintTex::Style(preview_style))) +
@@ -4358,6 +4370,61 @@ int main(int argc, char** argv) {
                 std::vector<std::string> rows{b[0], b[1], b[2]}, ids{"perf:hp", "perf:handling", "perf:looks"};
                 if (now.has_perf) { rows.push_back("Back to the game's guess from its name"); ids.push_back("perf:clear"); }
                 editor.open_list("SCORES: " + now.name + (now.has_perf ? "" : " (the game's guess)"), rows, ids);
+                return;
+            }
+            if (t == "standard" || t.rfind("std:", 0) == 0) {  // Fett's rule: every sensible stock part and upgrade
+                const std::string folder = editor.car().folder;
+                if (t.rfind("std:skip:", 0) == 0) {  // a row this vehicle doesn't need (or needs again)
+                    if (!editor.editable()) { editor.status = "Official vehicles: SAVE AS OWN makes a copy to change."; return; }
+                    const std::string label = t.substr(9);
+                    nlohmann::json ks = editor.doc().contains("kit_skip") && editor.doc()["kit_skip"].is_object() ? editor.doc()["kit_skip"] : nlohmann::json::object();
+                    if (ks.contains(label)) ks.erase(label);
+                    else ks[label] = "not needed";
+                    editor.set_vehicle_field("kit_skip", ks.empty() ? nlohmann::json() : ks);
+                    sounds.play(ui.click_sound());
+                } else if (t.rfind("std:fit:", 0) == 0) {  // library parts onto this vehicle (its overlay)
+                    if (editor.dirty()) { editor.status = "Save your changes first, then fit parts."; return; }
+                    std::vector<std::string> want;
+                    const gh::StandardResult sr = gh::check_vehicle_standard(pack, editor.def(), folder);
+                    for (const auto& v : {sr.missing_stock, sr.missing_upgrades})
+                        for (const auto* r : v)
+                            if (!r->lib.empty() && (t == "std:fit:*" || t.substr(8) == r->lib)) want.push_back(r->lib);
+                    const auto lib = gh::list_library(pack, &custom_pack);
+                    int fitted = 0;
+                    std::string why;
+                    for (const auto& id : want)
+                        for (const auto& lp : lib)
+                            if (lp.id == id && lp.official) {
+                                const auto reps = gh::fit_to_vehicles(lp, pack, pack, custom_pack, custom_root, {folder});
+                                for (const auto& rp : reps) { if (rp.ok) ++fitted; else if (why.empty()) why = lp.name + ": " + rp.why; }
+                                break;
+                            }
+                    custom_pack.open(custom_root);
+                    gh::EditorCar again = editor.car();
+                    editor_load(again);
+                    editor.status = "Fitted " + std::to_string(fitted) + " standard part" + (fitted == 1 ? "" : "s") + (why.empty() ? "." : ". " + why);
+                    sounds.play(ui.click_sound());
+                }
+                const gh::StandardResult sr = gh::check_vehicle_standard(pack, editor.def(), folder);
+                const auto skips = gh::standard_skips(pack, editor.def(), folder);
+                std::vector<std::string> rows, ids;
+                auto row = [&](const std::string& id, const std::string& text) { ids.push_back(id); rows.push_back(text); };
+                int libs = 0;
+                for (const auto& v : {sr.missing_stock, sr.missing_upgrades}) for (const auto* r : v) libs += !r->lib.empty();
+                if (libs > 1) row("std:fit:*", "Fit all " + std::to_string(libs) + " from the parts library");
+                for (const auto* r : sr.missing_stock)
+                    row(r->lib.empty() ? "std:skip:" + r->label : "std:fit:" + r->lib,
+                        "Missing: " + r->label + (r->lib.empty() ? " (make it: MAKE A PART, or click if not needed)" : " (click to fit from the library)"));
+                for (const auto* r : sr.missing_upgrades)
+                    row(r->lib.empty() ? "std:skip:" + r->label : "std:fit:" + r->lib,
+                        "Missing upgrade: " + r->label + (r->lib.empty() ? " (make it: MAKE A PART, or click if not needed)" : " (click to fit from the library)"));
+                for (const auto& [label, why] : skips) row("std:skip:" + label, "Not needed: " + label + " (" + why + "; click to need it again)");
+                if (sr.upgrades < sr.min_upgrades)
+                    row("", "Upgrades: " + std::to_string(sr.upgrades) + " of " + std::to_string(sr.min_upgrades) + " (add more in MAKE A PART or the Model Creator)");
+                if (rows.empty()) row("", "Every standard part and upgrade is there.");
+                const int keep = editor.picker_scroll;
+                editor.open_list("STANDARD PARTS", rows, ids);
+                if (t != "standard") editor.picker_scroll = keep;
                 return;
             }
             if (t == "paintpreview" || t.rfind("pp:", 0) == 0) {  // M5: a paint style and finish on the shown vehicle

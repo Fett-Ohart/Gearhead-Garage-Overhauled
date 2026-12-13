@@ -323,6 +323,10 @@
     "Style Unlocks shuts a style until any mechanic meets its goal, like 25 jobs or 30 badges.",
     "Style Options: each style's accent colour, click sound and pointer, with a preview."
    ],
+   "pic": {
+    "file": "manual/pics/ui_style_hazard.png",
+    "caption": "The Workshop in the Safety First style."
+   },
    "see": [
     "settings",
     "wide_screens"
@@ -348,6 +352,10 @@
     "Wide Screen Off brings back the 4:3 screens with bars at the sides.",
     "Parts Bin Fold Away adds a button that folds the bin, so the Workshop view runs down to the bottom of the screen. Its tab opens it again."
    ],
+   "pic": {
+    "file": "manual/pics/wide_workshop.png",
+    "caption": "The Workshop on a wide screen."
+   },
    "see": [
     "settings",
     "parts_bin"
@@ -371,6 +379,10 @@
     "Ask Again brings back the Buy, Repair and Scrap boxes you ticked Dont ask again on.",
     "Tooltips On shows a button's name, what it does and its key when the pointer rests on it."
    ],
+   "pic": {
+    "file": "manual/pics/large_text.png",
+    "caption": "Settings with Text Size on Large."
+   },
    "see": [
     "settings",
     "show_condition"
@@ -555,7 +567,7 @@
    "depth": [
     "Vehicle settings: year, how often it comes up, value, sale days, engine, horsepower, factory colours, unlock.",
     "Bolt tools mirror, copy from the other side, place in a ring, spread or clear bolts. A live bolt count compares the car with a typical one of its type.",
-    "Paint preview tries every style and finish. Part descriptions show when the pointer rests on a part."
+    "Standard parts lists what a vehicle still lacks. Paint preview tries styles and finishes."
    ],
    "see": [
     "car_editor",
@@ -618,7 +630,7 @@
    "section": "Model Creator",
    "title": "Model Creator Tools",
    "basics": [
-    "TOOLS in the Model Creator: views, repeat, spin, taper, bend, measure, a size ghost of any official vehicle, a model check and earlier saves."
+    "TOOLS in the Model Creator: views, repeat, spin, taper, bend, measure, a size ghost, a model check (with missing standard parts) and earlier saves."
    ],
    "depth": [
     "Hoods, doors, trunk lids and tailgates can move, and open on the auction turntable. Add decal spots, roof colour pieces, paint zones, a stripe guide, lamps, the hitch, the engine sound and a chrome shell over any piece. Mark a piece Inside for the INTERIOR tab of a camper or RV.",
@@ -1159,7 +1171,11 @@
     "furniture",
     "comfort",
     "bed"
-   ]
+   ],
+   "pic": {
+    "file": "manual/pics/interior.png",
+    "caption": "A camper on the INTERIOR tab."
+   }
   },
   {
    "id": "test_lights",
@@ -1478,9 +1494,10 @@
     "Semis, campers and RVs are vehicle types of their own, with their own parts, tyres and bolts."
    ],
    "depth": [
-    "Semis run diesels and have the most parts and bolts. Campers have no engine and hitch up. Campers and RVs have an inside to fix on the INTERIOR tab.",
-    "The Catalog sells upgrades for them too, from bull bars to solar panels.",
-    "In the Model Creator, mark the living area pieces Inside and they go on the INTERIOR tab."
+    "Semis have the most parts and bolts. Campers have no engine. Fix their insides on the INTERIOR tab.",
+    "Campers come up in jobs from the start, RVs after 25 jobs, semis with Chapter 5.",
+    "The Catalog sells upgrades for them, and its decals have a Rigs page.",
+    "In the Model Creator, mark living area pieces Inside for the INTERIOR tab."
    ],
    "see": [
     "interior",
@@ -1494,7 +1511,11 @@
     "camper",
     "rv",
     "trailer"
-   ]
+   ],
+   "pic": {
+    "file": "manual/pics/rigs.png",
+    "caption": "A semi, a camper, an RV and a camper inside."
+   }
   },
   {
    "id": "glossary",
@@ -1740,8 +1761,13 @@
    ],
    "depth": [
     "Some phone mid-job with one more wish, some haggle, some only describe a noise (Job Help gets clearer each time).",
-    "Some want a car found: keep one in the lot and they pay the price plus a fee. Regulars remember you, and happy ones send friends."
+    "Some want a car found: keep one in the lot and they pay the price plus a fee. Regulars remember you, and happy ones send friends.",
+    "Old cars mostly come with older owners. Now and then someone unexpected turns up with one, and there is always a story behind it."
    ],
+   "pic": {
+    "file": "manual/pics/job_twist.png",
+    "caption": "A young customer with an old car."
+   },
    "see": [
     "customer_book"
    ],
@@ -1859,6 +1885,7 @@
   "More paint": "paint_more",
   "Paint customers": "paint_jobs",
   "Paint layers": "paint_layers",
-  "Finish per panel": "paint_layers"
+  "Finish per panel": "paint_layers",
+  "Semis, campers and RVs": "rigs"
  }
 }
