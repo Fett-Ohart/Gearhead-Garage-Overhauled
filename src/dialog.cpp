@@ -171,7 +171,7 @@ void Dialog::draw(Draw2D& d, const Fonts& fonts) const {
     float y = f.y + (signin ? 40 : 38);
     if (can_skip_) {  // the tick line above the buttons
         const SDL_FRect r = skip_rect();
-        const SDL_Color ink = signin ? SDL_Color{106, 112, 204, 255} : SDL_Color{40, 30, 10, 255};
+        const SDL_Color ink = signin ? d.signin_ink() : SDL_Color{40, 30, 10, 255};
         d.frame_rect({r.x, r.y + 1, 9, 9}, ink);
         if (skip_) d.fill_rect({r.x + 2, r.y + 3, 5, 5}, ink);
         fonts.tiny_black.draw(d, "Don't ask again", r.x + 14, r.y + 2);

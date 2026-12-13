@@ -29,6 +29,7 @@ struct Settings {
     std::string workshop = "bay";    // bay | grey: the Workshop background in Enhanced (grey = the original plain grey)         // Show Condition colours that do not lean on red and green
     std::string carlot = "updated";  // updated | classic: the Car Lot's look in Enhanced (classic = the original lot)
     std::string auction = "updated"; // updated | classic: the Auction stage's look in Enhanced
+    std::string ui_style = "steel";  // Enhanced UI style (pack skins/<id>), or "classic" (the original art)
     bool wide_screen = true;         // Enhanced: wide windows get wide screens (layout.h) instead of black bars
     std::string parts_bin = "classic";  // classic | tall: Enhanced Workshop, tall = taller viewer, bin folds to its tab
     bool tooltips = false;           // name, one line and the key when the pointer rests on a button (Enhanced)
@@ -47,6 +48,8 @@ struct Settings {
     bool lot_updated() const { return carlot == "updated" && !original_game; }
     bool auction_updated() const { return auction == "updated" && !original_game; }
     bool wide() const { return wide_screen && !original_game; }
+    // The UI style in use: "" = the original art (Classic, or Original game).
+    std::string skin() const { return original_game || ui_style == "classic" ? std::string() : ui_style; }
     bool bin_tall() const { return parts_bin == "tall" && !original_game; }
     bool upscaled_art() const { return art == "upscaled" && !original_game; }
     void apply(const Options& o);    // command-line options win over the file

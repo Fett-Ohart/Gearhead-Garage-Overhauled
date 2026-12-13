@@ -34,6 +34,7 @@
 #include "test_gamemenu.inc"
 #include "test_manual.inc"
 #include "outdoor.h"
+#include "lotlist.h"
 #include "test_modeler.inc"
 #include "test_bikes.inc"
 #include "test_outdoor.inc"

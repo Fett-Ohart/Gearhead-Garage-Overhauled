@@ -89,6 +89,11 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "wide_screen") {
             if (!to_bool(v, b)) { bad("bad wide_screen"); continue; }
             s.wide_screen = b;
+        } else if (k == "ui_style") {
+            bool ok = !v.empty() && v.size() <= 32;
+            for (char c : v) ok = ok && ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_');
+            if (!ok) { bad("bad ui_style"); continue; }
+            s.ui_style = v;
         } else if (k == "parts_bin") {
             if (v != "classic" && v != "tall") { bad("bad parts_bin"); continue; }
             s.parts_bin = v;
@@ -166,7 +171,9 @@ std::string Settings::to_text() const {
       << "# Workshop Parts Bin: classic, or tall (bigger viewer, the bin opens from its tab)\n"
       << "parts_bin = " << parts_bin << "\n"
       << "# tooltips on buttons and tools\n"
-      << "tooltips = " << (tooltips ? "true" : "false") << "\n";
+      << "tooltips = " << (tooltips ? "true" : "false") << "\n"
+      << "# UI style (Enhanced): classic (the original art) or a style from the pack's skins folder\n"
+      << "ui_style = " << ui_style << "\n";
     if (!manual_marks.empty()) {
         o << "# pages marked in the Shop Manual\nmanual_marks = ";
         for (size_t i = 0; i < manual_marks.size(); ++i) o << (i ? "," : "") << manual_marks[i];
