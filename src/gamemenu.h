@@ -5,6 +5,7 @@
 #pragma once
 #include <SDL3/SDL.h>
 
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -45,6 +46,8 @@ public:
     void set_window_sizes(std::vector<SDL_Point> s) { sizes_ = std::move(s); }
     // UI styles in the pack (skins/index.json): id and name, for the "UI Style" row (Classic is always first).
     void set_styles(std::vector<std::pair<std::string, std::string>> s) { styles_ = std::move(s); }
+    // Styles still locked (Settings "Style Unlocks" on): shown with "(Locked)", the Steel look is used meanwhile.
+    void set_locked_styles(std::set<std::string> s) { locked_ = std::move(s); }
     // Saves page (Esc menu, a mechanic signed in, Enhanced): the copies to show. Empty = no Saves button.
     void set_saves(std::vector<SaveInfo> s) { saves_ = std::move(s); }
 
@@ -117,6 +120,7 @@ private:
     std::string pressed_;     // spot the mouse went down on
     std::vector<SDL_Point> sizes_;
     std::vector<std::pair<std::string, std::string>> styles_;
+    std::set<std::string> locked_;
 };
 
 }  // namespace gh

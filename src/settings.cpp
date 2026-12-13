@@ -86,6 +86,9 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "carlot" || k == "auction") {
             if (v != "updated" && v != "classic") { bad("bad " + k); continue; }
             (k == "carlot" ? s.carlot : s.auction) = v;
+        } else if (k == "style_unlocks") {
+            if (!to_bool(v, b)) { bad("bad style_unlocks"); continue; }
+            s.style_unlocks = b;
         } else if (k == "wide_screen") {
             if (!to_bool(v, b)) { bad("bad wide_screen"); continue; }
             s.wide_screen = b;
@@ -173,7 +176,9 @@ std::string Settings::to_text() const {
       << "# tooltips on buttons and tools\n"
       << "tooltips = " << (tooltips ? "true" : "false") << "\n"
       << "# UI style (Enhanced): classic (the original art) or a style from the pack's skins folder\n"
-      << "ui_style = " << ui_style << "\n";
+      << "ui_style = " << ui_style << "\n"
+      << "# styles open only once a mechanic meets their goal (true), or all open (false)\n"
+      << "style_unlocks = " << (style_unlocks ? "true" : "false") << "\n";
     if (!manual_marks.empty()) {
         o << "# pages marked in the Shop Manual\nmanual_marks = ";
         for (size_t i = 0; i < manual_marks.size(); ++i) o << (i ? "," : "") << manual_marks[i];

@@ -22,7 +22,9 @@ float resale_value(const PartDef& d, int condition, float wiggle, bool enhanced)
 float car_resale_value(const Auto& car, bool enhanced);
 
 // --- Performance scores ---------------------------------------------------------------------------------------------
-struct Perf { int hp = 0, handling = 0, looks = 0; };
+// comfort: -1 unless the vehicle has inside parts (campers, RVs: CarDef.interior); then 100 x their health.
+// hp: -1 for a type with no engine (a camper), so lines and prices skip it.
+struct Perf { int hp = 0, handling = 0, looks = 0, comfort = -1; };
 // The car's paint, for its looks: OwnedCar.worn (0 fresh .. 3 rusty) and OwnedCar.finish (0 gloss, 1 metallic,
 // 2 pearl, 3 matte).
 struct PerfPaint { int worn = 0, finish = 0; };
@@ -42,7 +44,7 @@ PerfGain perf_gain(const PartDef& d);
 // Auction buyers pay more for a car that beats its factory figures: 1 + 0.3 x the hp gain share + 0.003 per handling
 // point and 0.003 per looks point over stock, at most 1.15. Never under 1 (worn cars already sell for their parts).
 float perf_price_factor(const Perf& now, const Perf& stock);
-// "HP 225  Handling 50  Looks 60"
+// "HP 225  Handling 50  Looks 60"; with inside parts "Comfort 80" joins in, and a camper has no HP.
 std::string perf_line(const Perf& p);
 
 // --- Upgrades on a stock car ----------------------------------------------------------------------------------------

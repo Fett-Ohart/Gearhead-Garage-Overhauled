@@ -41,6 +41,7 @@ struct KindProfile {
     std::vector<std::string> decal_spots;  // where decals may go (A7); empty: anywhere, as the original game
     bool hitch = false;  // A4: one of these needs a hitch marked (a trailer's coupler): the Model Creator's check says so
     bool engine = true;            // has an engine (a trailer doesn't: no engine block or starter needed, no start sound)
+    bool interior = false;         // has a living area: the Workshop shows an INTERIOR tab for the marked pieces (campers, RVs)
 };
 
 // The types: built-in car and bike, then data/kinds/*.json from the pack (a file with a built-in id replaces it).

@@ -460,6 +460,7 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
         } else if (e.kind == Job::Extra::perf) {
             // A score over the stock car's, reached by one upgrade from the list (the hint names it).
             e.a = rnd() < 0.6f ? 0 : 1;
+            if (e.a == 0 && stock_scores.hp < 0) e.a = 1;  // no engine (a camper): handling only
             bool clash = false;  // a part the customer wants off comes in fitted: it must not count towards the score
             for (const auto& x : job.extras)
                 if (x.kind == Job::Extra::remove && def.part(x.a)) {

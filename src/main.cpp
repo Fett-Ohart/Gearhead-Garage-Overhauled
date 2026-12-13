@@ -68,6 +68,7 @@
 #include "bay.h"
 #include "bikestand.h"
 #include "settings.h"
+#include "styleunlock.h"
 #include "u8path.h"
 #include "ui.h"
 
@@ -534,13 +535,20 @@ int main(int argc, char** argv) {
         if (car_state && shop.tab != 0 && ui.current_name() == "workshop")
             for (const auto& f : car_state->fitted())
                 if (const gh::PartDef* d = car_def.part(f.id); d && int(d->region) != shop.tab) car_hidden.push_back(d->mesh);
+        // Enhanced campers and RVs: the INTERIOR tab is the Body tab with only the living area showing, and the
+        // Body tab leaves the living area out (it sits behind the walls anyway)
+        const bool inside_tab = car_state && shop.tab == 2 && shop.interior && !car_def.interior.empty();
+        if (car_state && shop.tab == 2 && ui.current_name() == "workshop" && !car_def.interior.empty())
+            for (const auto& f : car_state->fitted())
+                if (const gh::PartDef* d = car_def.part(f.id); d && int(d->region) == 2 && car_def.is_interior(d->mesh) != inside_tab)
+                    car_hidden.push_back(d->mesh);
         // Non-part meshes ("#0..", "$0..", "^0..": frames and bare bones) show only in their own region's mode
         // (SpecEd's 3DSNotes.txt).
         if (car_state && shop.tab != 0 && ui.current_name() == "workshop") {
             static const char prefix[4] = {0, '#', '$', '^'};
             for (const auto& dp : car.parts)
                 if (dp.node.size() >= 2 && dp.node[1] == '0' && (dp.node[0] == '#' || dp.node[0] == '$' || dp.node[0] == '^') &&
-                    dp.node[0] != prefix[std::clamp(shop.tab, 1, 3)])
+                    (dp.node[0] != prefix[std::clamp(shop.tab, 1, 3)] || inside_tab))
                     car_hidden.push_back(dp.node);
         }
     };
@@ -617,22 +625,69 @@ int main(int argc, char** argv) {
         if (!dpy || !SDL_GetDisplayBounds(dpy, &b)) b = {};
         menu.set_window_sizes(gh::window_sizes(b.w, b.h, settings.width, settings.height));
     };
+    std::vector<std::pair<std::string, std::string>> style_goals;  // style id, unlock goal ("" = always open)
     {   // UI styles in the pack (made by tools/skins/make_skins.py)
         std::vector<std::pair<std::string, std::string>> styles;
         if (auto j = pack.load_json("skins/index.json"); j && j->is_array())
             for (const auto& e : *j)
                 if (e.is_object() && e.value("id", std::string()).size() && e.value("name", std::string()).size())
+                {
                     styles.emplace_back(e.value("id", std::string()), e.value("name", std::string()));
+                    style_goals.emplace_back(e.value("id", std::string()), e.value("unlock", std::string()));
+                }
         menu.set_styles(styles);
     }
+    // Style unlocks (Settings "Style Unlocks"): the styles no mechanic on the list has opened yet.
+    std::set<std::string> styles_locked;
+    auto refresh_style_locks = [&]() {
+        std::vector<const gh::Mechanic*> ms;
+        for (int k = 0; k < gh::Mechanic::kMaxSlots; ++k)
+            if (roster.at(k)) ms.push_back(&*roster.at(k));
+        styles_locked = gh::locked_styles(style_goals, ms);
+        menu.set_locked_styles(styles_locked);
+    };
+    refresh_style_locks();
     // The style drawn: the setting's, if the pack has it (else the original art).
     std::map<std::string, bool> skin_have;  // looked up once per style
     auto skin_now = [&]() -> std::string {
-        const std::string id = settings.skin();
+        std::string id = settings.skin();
         if (id.empty()) return id;
+        if (settings.style_unlocks && styles_locked.count(id)) id = "steel";  // locked: the default look meanwhile
         auto it = skin_have.find(id);
         if (it == skin_have.end()) it = skin_have.emplace(id, pack.exists("skins/" + id + "/gfx/Gfx24/workshop.png")).first;
         return it->second ? id : std::string();
+    };
+    // A style with its own layout (skins/<id>/layout.json): per screen, the 640 moves and the 16:9 design's.
+    std::map<std::string, std::map<std::string, gh::SkinScreen>> skin_layouts;  // read once per style
+    auto skin_layout = [&](const std::string& screen) -> const gh::SkinScreen* {
+        const std::string id = skin_now();
+        if (id.empty()) return nullptr;
+        auto it = skin_layouts.find(id);
+        if (it == skin_layouts.end()) {
+            it = skin_layouts.emplace(id, std::map<std::string, gh::SkinScreen>{}).first;
+            if (auto j = pack.load_json("skins/" + id + "/layout.json"); j && j->is_object()) {
+                auto read = [](const nlohmann::json& a, std::vector<gh::SkinMove>& out) {
+                    if (!a.is_array()) return;
+                    for (const auto& m : a) {
+                        if (!m.is_array() || m.size() != 8) continue;
+                        float v[8];
+                        bool ok = true;
+                        for (int k = 0; k < 8; ++k) ok &= m[size_t(k)].is_number() && (v[k] = m[size_t(k)].get<float>(), true);
+                        if (ok && v[2] > 0 && v[3] > 0 && v[6] > 0 && v[7] > 0)
+                            out.push_back({{v[0], v[1], v[2], v[3]}, {v[4], v[5], v[6], v[7]}});
+                    }
+                };
+                for (auto s = j->begin(); s != j->end(); ++s) {
+                    if (!s->is_object()) continue;
+                    gh::SkinScreen sc;
+                    if (s->contains("moves")) read((*s)["moves"], sc.moves);
+                    if (s->contains("wide")) read((*s)["wide"], sc.wide);
+                    if (!sc.moves.empty()) it->second[s.key()] = sc;  // the 640 layout is a must
+                }
+            }
+        }
+        auto f = it->second.find(screen);
+        return f == it->second.end() ? nullptr : &f->second;
     };
     int mech_slot = -1;
     bool car_is_workshop = false;  // the car loaded is the workshop car (not one in the lot or at the auction)
@@ -1081,6 +1136,19 @@ int main(int argc, char** argv) {
         es.buttons.push_back(text_button("editor_back", "BACK", "goto:signin", {588, 446, 46, 24}));
         es.buttons.push_back(text_button("editor_modeler", "MODEL CREATOR", "goto:modeler", {490, 12, 140, 24}));
         ui.add_screen(es);
+        {  // Enhanced: campers and RVs. INTERIOR tab, made from the game's own tab art (tools/make_interior_tab.py)
+            gh::Button it;
+            it.id = "view_interior"; it.label = "Interior"; it.action = "view_interior"; it.group = "view";
+            it.hotspot = false; it.rect = {515, 45, 120, 33}; it.hidden = true;
+            it.images = {"gfx/Gfx24/interior_up.png", "gfx/Gfx24/interior_dn.png", "gfx/Gfx24/interior_bg.png"};
+            it.sound = "sound/Sound16/button/button3.wav";
+            if (pack.exists(it.images[0])) ui.add_button("workshop", it);
+            // No engine (campers): Start Engine's place tests the lights; the key art stays, the label is redrawn
+            gh::Button tl;
+            tl.id = "test_lights"; tl.label = "Test Lights"; tl.action = "test_lights";
+            tl.rect = {401, 290, 89, 64}; tl.hidden = true;
+            ui.add_button("workshop", tl);
+        }
         gh::Screen ms;  // the model creator, opened from the editor
         ms.name = "modeler";
         ms.view3d = gh::ModelCreator::kView;
@@ -1614,6 +1682,7 @@ int main(int argc, char** argv) {
     // Workshop tab change (the view tab buttons and the wrench on the Complete tab).
     auto set_tab = [&](int t) {
         shop.tab = t;
+        shop.interior = false;  // the INTERIOR tab sets it again after this
         shop.status.clear();
         refresh_hidden();
     };
@@ -1690,9 +1759,11 @@ int main(int argc, char** argv) {
                     gh::Button* tb = ui.find(tabs[t]);
                     if (tb && !tb->disabled) {
                         for (const char* id : tabs) if (gh::Button* o = ui.find(id)) o->selected = false;
-                        tb->selected = true;
+                        const bool inside = t == 2 && car_def.is_interior(pd.mesh) && settings.updated();
+                        tb->selected = !inside;
                         sounds.play(tb->sound.empty() ? ui.click_sound() : tb->sound);
                         set_tab(t);
+                        if (inside) { shop.interior = true; refresh_hidden(); }
                     }
                     return;
                 }
@@ -1732,7 +1803,9 @@ int main(int argc, char** argv) {
     bool bin_fold_click = false;  // the press folded or opened the bin: its release does nothing else
     const SDL_FRect bin_fold_rect{126, 358, 62, 11};       // "Fold Away" beside the Parts Bin tab, bin open
     const SDL_FRect bin_unfold_rect{5, 460, 190, 15};      // the tab along the bottom, bin folded
-    auto bin_foldable = [&]() { return ui.current_name() == "workshop" && settings.updated() && settings.bin_tall(); };
+    auto bin_foldable = [&]() {
+        return ui.current_name() == "workshop" && settings.updated() && settings.bin_tall() && !skin_layout("workshop");
+    };
     auto bin_folded = [&]() { return bin_foldable() && !bin_open; };
     auto bin_row_at = [&](SDL_FPoint p) {
         if (!car_state || ui.current_name() != "workshop" || bin_folded() || !in_rect(bin_rect, p)) return -1;
@@ -2621,6 +2694,7 @@ int main(int argc, char** argv) {
     int auction_my_bid = 0;  // the player's last bid on this car
     auto rnd = [] { return SDL_randf(); };
     // From the seats, like the stage's own camera (Camera02 looks down -z), the stage edge near the bottom.
+    constexpr float kStageEdgeAboveRail = -0.85f;  // the 3D view ends at the hall rail (ndc y -1): keep the edge a little above
     auto auction_cam = [&]() {
         stage_turn = 0;     // Enhanced turntable: side on like the original, then it starts to turn
         stage_hold = 2.5f;
@@ -2631,6 +2705,19 @@ int main(int argc, char** argv) {
         if (show_bike && stage_placed_updated) {  // a bike is small: back off so the stage and its banner show round it
             cam.distance = car.radius() * 3.8f;
             cam.target.y += car.radius() * 0.4f;
+        }
+        if (stage_placed_updated) {
+            // The 3D view ends at the hall's rail: aim lower until the turntable's front edge (where a turning car's
+            // nose comes) shows above the rail, so long or tall vehicles never dip behind it.
+            const gh::Vec3 edge{stage_centre.x, stage_centre.y + gh::kTurntableHeight, stage_centre.z + stage_radius};
+            auto edge_ndc_y = [&]() {
+                const gh::Vec3 eye = cam.eye(), f = gh::normalize(cam.target - eye);
+                const gh::Vec3 right = gh::normalize(gh::cross(f, {0, 1, 0})), up = gh::cross(right, f);
+                const gh::Vec3 d = edge - eye;
+                const float z = gh::dot(d, f);
+                return z > 1 ? gh::dot(d, up) / z / std::tan(cam.fov_y * 0.5f) : -1.0f;
+            };
+            for (int k = 0; k < 30 && edge_ndc_y() < kStageEdgeAboveRail; ++k) cam.target.y -= car.radius() * 0.02f;
         }
         auction_home_cam = cam;
     };
@@ -3979,6 +4066,10 @@ int main(int argc, char** argv) {
                 yard_pos = 0;
                 yard_show();
             }
+        } else if (action == "view_interior") {  // Enhanced: the Body tab with only the living area
+            set_tab(2);
+            shop.interior = true;
+            refresh_hidden();
         } else if (action == "view_complete" || action == "view_engine" || action == "view_body" ||
                    action == "view_running_gear") {
             set_tab(action == "view_engine" ? 1 : action == "view_body" ? 2 : action == "view_running_gear" ? 3 : 0);
@@ -4022,6 +4113,23 @@ int main(int argc, char** argv) {
                 cam = before;
                 start_glide(after);
             }
+        } else if (action == "test_lights" && car_state && car_is_workshop) {
+            // Enhanced, vehicles with no engine (campers): every lamp that is on and not worn out lights up
+            sounds.play("sound/Sound16/button/button3.wav");
+            std::vector<std::string> out;
+            int lamps = 0;
+            for (const auto& pd : car_def.parts) {
+                std::string n;
+                for (char c : pd.name) n += char(std::tolower(static_cast<unsigned char>(c)));
+                if (n.find("light") == std::string::npos && n.find("lamp") == std::string::npos) continue;
+                if (pd.custom && !car_state->is_fitted(pd.id)) continue;  // an upgrade not fitted
+                ++lamps;
+                const gh::FittedPart* f = nullptr;
+                for (const auto& q : car_state->fitted()) if (q.id == pd.id) f = &q;
+                if (!f || f->condition == 0) out.push_back(pd.name);
+            }
+            shop.status = lamps == 0 ? "No lights to test." : out.empty() ? "Lights all work."
+                        : "Lights out: " + out.front() + (out.size() > 1 ? " and " + std::to_string(out.size() - 1) + " more" : "") + ".";
         } else if (action == "start_engine" && car_state && car_is_workshop) {
             // 0x443f2b: a click with no starter, a crank that won't catch, or it fires up and the engine shakes.
             gh::EngineStart r = gh::engine_start(*car_state);
@@ -5050,7 +5158,10 @@ int main(int argc, char** argv) {
             const float ly = y - float(small_font().height()) - 2;
             small_font().draw(draw, line, float(v3.x) + 4, ly);
             char b[64];
-            std::snprintf(b, sizeof b, "(stock %d / %d / %d)", stock.hp, stock.handling, stock.looks);
+            std::string st = "(stock ";
+            for (int v : {stock.hp, stock.comfort, stock.handling, stock.looks})
+                if (v >= 0) st += (st.size() > 7 ? " / " : "") + std::to_string(v);
+            std::snprintf(b, sizeof b, "%s)", st.c_str());
             small_font().draw(draw, b, float(v3.x) + 4 + float(small_font().width(line)) + 10, ly);
         }
     };
@@ -5333,8 +5444,11 @@ int main(int argc, char** argv) {
             show_tool("impact_wrench", true);
             show_tool("camera", t == 0 && !job_on);
             show_tool("model_in_photo", t == 0 && has_model && !job_on);
-            show_tool("start_engine", t == 0 || t == 1);
-            show_tool("body_paint", t == 2 && !job_on);
+            const bool no_engine = has_car && settings.updated() && !gh::kind_profile(car_def).engine;
+            show_tool("start_engine", (t == 0 || t == 1) && !no_engine);
+            show_tool("test_lights", (t == 0 || t == 2) && no_engine);  // campers: no engine, the lights get tested instead
+            if (gh::Button* b = ui.find("view_interior")) b->hidden = !(has_car && settings.updated() && !car_def.interior.empty());
+            show_tool("body_paint", t == 2 && !job_on && !shop.interior);  // not on the INTERIOR tab
             if (gh::Button* b = ui.find("model_in_photo")) b->selected = show_photo_model;
             if (gh::Button* b = ui.find("impact_wrench")) b->selected = shop.wrench;
             if (gh::Button* b = ui.find("body_paint")) b->selected = paint_picker;
@@ -5435,6 +5549,7 @@ int main(int argc, char** argv) {
             if (turning) stage_hold = 6;  // the player is turning the view: hold still a while
             else if (stage_hold > 0) stage_hold -= dt;
             else stage_turn = std::fmod(stage_turn + 0.22f * dt, 6.2831853f);
+            if (const char* t = std::getenv("GH_STAGE_TURN")) stage_turn = float(std::atof(t));  // screenshots: hold this turn
         }
         if (ui.current_name() == "auction" && auction.open() && !dlg.open() && !menu.open() && !manual.is_open() && !away) {
             auction.tick(float(now - last_tick) / 1000.0f, rnd);
@@ -5842,12 +5957,14 @@ int main(int argc, char** argv) {
             }
         }
 
+        if (n % 120 == 0) refresh_style_locks();  // a goal met in play opens its style
         draw.set_skin(skin_now());  // UI style (cheap when unchanged)
         {   // wide screens: the canvas for this window, and the current screen's plan
             int ww = 0, wh = 0;
             SDL_GetWindowSizeInPixels(win, &ww, &wh);
             draw.layout.set_extra(gh::Layout::extra_for(ww, wh, settings.wide()));
             draw.layout.use(gh::wide_plan(ui.current_name()));
+            draw.layout.use_skin(skin_layout(ui.current_name()));
             // Enhanced: the junkyard's Purchase Bin fills its whole box; wide bins show more columns
             bin_rect = ui.current_name() == "junkyard" && settings.updated() ? gh::kJunkyardBin : gh::kWorkshopBin;
             {
@@ -5878,6 +5995,17 @@ int main(int argc, char** argv) {
             continue;
         }
         ui.draw(draw);
+        if (ui.current_name() == "workshop")
+            if (const gh::Button* tl = ui.find("test_lights"); tl && !tl->hidden) {
+                // the key stays; the arched "Start Engine" under and beside it gives way to the screen's own base
+                // picture, and the new words go under the key in the game's gold title letters
+                const std::string& bg = ui.current().background;
+                draw.draw_part(bg, {401, 334, 89, 21}, 401, 334);
+                draw.draw_part(bg, {401, 306, 22, 28}, 401, 306);
+                draw.draw_part(bg, {468, 306, 22, 28}, 468, 306);
+                const std::string w = "Test Lights";
+                fonts.dialog_title.draw(draw, w, 445.5f - float(fonts.dialog_title.width(w)) / 2, 336);
+            }
         const SDL_Rect& v3 = ui.current().view3d;
         const bool in_yard = ui.current_name() == "junkyard";
         if (v3.w > 0 && car_gpu && (!in_yard || !yard_list().empty())) {
@@ -7236,7 +7364,7 @@ int main(int argc, char** argv) {
         menu.draw(draw, fonts, settings);
         draw.layout.pop();
         // The game's own pointer inside the view; the system pointer over the side bars.
-        const SDL_FPoint mc = fixed_pointer || !mouse_c_set ? SDL_FPoint{draw.place_x(mouse.x, mouse.y), mouse.y} : mouse_c;
+        const SDL_FPoint mc = fixed_pointer || !mouse_c_set ? draw.place_pt(mouse.x, mouse.y) : mouse_c;
         bool in_view = mc.x >= 0 && mc.y >= 0 && mc.x < float(draw.layout.width()) && mc.y < gh::Draw2D::kHeight;
         // Tooltips: the button under the pointer, after a short rest, in the hover-info box.
         {

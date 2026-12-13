@@ -33,7 +33,8 @@ float bay_floor(const Model& car, Visible visible, float fallback) {
         const bool wheel = !n.empty() && n[0] == '^' &&
                            (n.find("wheel") != std::string::npos || n.find("whl") != std::string::npos ||
                             n.find("ski") != std::string::npos || n.find("tyre") != std::string::npos ||
-                            n.find("tire") != std::string::npos);  // bike tyres are their own parts
+                            n.find("tire") != std::string::npos) &&  // bike tyres are their own parts
+                           n.find("spare") == std::string::npos;     // a spare on a carrier is not what it stands on
         const bool shown = visible(p.node);
         if (!wheel && !shown) continue;
         float lo = 1e30f;
