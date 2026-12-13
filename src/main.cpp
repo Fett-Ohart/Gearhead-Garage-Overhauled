@@ -2324,6 +2324,7 @@ int main(int argc, char** argv) {
                             if (gh::talk::job_person(offer) == "teen") gh::add_stat(*m, "new_kid");
                         }
                         m->talk = st.to_json();
+                        save_mech_raw();  // the lines on screen count as heard, even if the job is turned down
                     }
                     if (!talked) gh::add_extras(*job_offer, def, decal_sale, m->skill, [] { return SDL_randf(); });
                     job_offer->arrive_worn = gh::random_arrival_worn(SDL_randf());
@@ -6083,7 +6084,15 @@ int main(int argc, char** argv) {
                     }, car.min.y);
                     if (!bay_gpu || bay_car != car_gpu.get() || std::fabs(fy - bay_floor_y) > 0.5f) {
                         bay_floor_y = fy;
-                        bay_model = gh::make_bay(car.min, car.max, fy);
+                        std::vector<gh::Image> photos;  // Enhanced photo wall (D13): the latest finished customers
+                        if (const gh::Mechanic* pm = mech(); pm && talk_on()) {
+                            for (const auto& met : gh::talk::met_people(talk_lib, gh::talk::State::from_json(pm->talk))) {
+                                if (photos.size() >= gh::kBayPhotos) break;
+                                const std::string mood = !met.log.moods.empty() && gh::talk::positive_mood(met.log.moods.back()) ? met.log.moods.back() : "happy";
+                                if (auto im = pack.load_image(gh::talk::portrait(*met.person, mood, pack))) photos.push_back(std::move(*im));
+                            }
+                        }
+                        bay_model = gh::make_bay(car.min, car.max, fy, photos);
                         bay_gpu = r3d.upload(bay_model);
                     }
                     bay_car = car_gpu.get();
