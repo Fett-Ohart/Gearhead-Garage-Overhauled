@@ -31,6 +31,10 @@ const std::map<std::string, std::string> kGroup = {
     {"flat4_vw", "buggy"},    {"race", "race"},
 };
 bool big(const std::string& group) { return group == "v8" || group == "truck" || group == "diesel"; }
+// Bikes have their own no-starts (Fett's picks); the cars' clunk-and-crank takes are not mixed in.
+bool bike(const std::string& group) {
+    return group == "vtwin" || group == "inline4" || group == "twostroke" || group == "ptwin" || group == "scooter";
+}
 }  // namespace
 
 std::string engine_group(const std::string& type) {
@@ -87,7 +91,7 @@ std::string engine_start_sound(const AssetPack& pack, const std::string& engine,
             pick.insert(pick.end(), deep.begin(), deep.end());
         }
         auto any = sound_takes(pack, "engine", "any_false");
-        if (type != "sleigh") pick.insert(pick.end(), any.begin(), any.end());
+        if (type != "sleigh" && !(bike(type) && !pick.empty())) pick.insert(pick.end(), any.begin(), any.end());
     } else if (!type.empty()) {
         if (condition < 2.5f) pick = sound_takes(pack, "engine", type + "_rough");
         if (pick.empty()) pick = sound_takes(pack, "engine", type + "_start");
