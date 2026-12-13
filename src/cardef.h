@@ -19,9 +19,12 @@ enum class Region { engine = 1, body = 2, running_gear = 3 };
 enum class VehicleKind { car = 0, bike = 1 };
 VehicleKind vehicle_kind_from(const std::string& s);  // the type's built-in behaviour (unknown: car)
 const char* vehicle_kind_name(VehicleKind k);
-// Save ids: shipped cars below 500, shipped bikes 500-599, the player's own vehicles 1000 and up.
+// Save ids: shipped cars below 500 (the official ones below 200, the 2002-2010 cars 200-299), shipped bikes 500-599,
+// the player's own vehicles 1000 and up.
 constexpr int kFirstBikeId = 500, kLastBikeId = 599;
 inline bool shipped_bike_id(int id) { return id >= kFirstBikeId && id <= kLastBikeId; }
+constexpr int kFirstNewCarId = 200, kLastNewCarId = 299;  // the shipped 2002-2010 cars (tools/carmodels/ship_cars.py)
+inline bool shipped_new_car_id(int id) { return id >= kFirstNewCarId && id <= kLastNewCarId; }
 constexpr float kBikeLean = 0.14f;
 inline constexpr const char* kFrameNode = "$0Body";  // a made vehicle's fixed body (a bike's frame): not a part  // radians (about 8 degrees) a parked bike leans onto its kickstand
 
@@ -102,6 +105,7 @@ struct CarInfo {
     std::string kind_id = "car";
     int year = 0, often = 2;  // as CarDef (cars/index.json carries them for own vehicles)
     std::vector<std::string> tags;
+    std::string set;  // cars/index.json "set": a shipped set inside its type ("2000s"), with its own share (kinds.h)
 };
 std::vector<CarInfo> list_cars(const AssetPack& pack);
 // A random job's or auction's vehicle (Enhanced): each type in the pool gets its share (kinds.h; bikes 1 in 4), however
@@ -114,6 +118,9 @@ int clamp_often(int often);
 float clamp_value(float value);
 const std::vector<std::string>& vehicle_tags();  // "truck", "muscle"
 const CarInfo* find_car(const std::vector<CarInfo>& cars, int id);
+// One of the original game's own cars (Original mode offers only these): a shipped car (id under 1000) of the plain
+// car type in no set. Bikes, other types, the 2002-2010 cars and the player's own vehicles are Enhanced only.
+bool original_vehicle(const CarInfo& c);
 
 // Reads cars/<folder>/car.json. Returns false and sets error on failure. With the parts kit switched on
 // (set_parts_kit) and kit true, the car's kit (parts/cars/<folder>/parts.json in the pack) is merged in.

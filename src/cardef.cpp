@@ -215,6 +215,7 @@ std::vector<CarInfo> list_cars(const AssetPack& pack) {
         if (auto t = e.find("tags"); t != e.end() && t->is_array())
             for (const auto& v : *t)
                 if (v.is_string()) c.tags.push_back(v.get<std::string>());
+        if (auto st = e.find("set"); st != e.end() && st->is_string()) c.set = st->get<std::string>();
         if (!c.folder.empty()) out.push_back(std::move(c));
     }
     return out;
@@ -224,21 +225,29 @@ std::string kind_key(const CarInfo& c) {
     return c.kind_id.empty() || c.kind_id == "car" ? std::string(vehicle_kind_name(c.kind)) : kind_profile(c.kind_id).id;
 }
 
+bool original_vehicle(const CarInfo& c) {
+    return c.id >= 0 && c.id < 1000 && c.kind == VehicleKind::car && kind_key(c) == "car" && c.set.empty() &&
+           !shipped_new_car_id(c.id) && !shipped_bike_id(c.id);
+}
+
 const CarInfo* pick_vehicle(const std::vector<const CarInfo*>& pool, float kind_roll, float roll) {
     // Group by type, in the order the types are listed (cars first); the other types take their share from the
     // bottom of kind_roll, cars get the rest (car + bike: kind_roll under 0.25 = a bike, as before).
     std::vector<std::vector<const CarInfo*>> by;
     std::vector<float> share;
+    std::vector<const KindProfile*> prof;
     for (const auto& k : kind_profiles()) {
         std::vector<const CarInfo*> v;
         for (const CarInfo* c : pool)
             if (kind_key(*c) == k.id) v.push_back(c);
         if (v.empty()) continue;
         share.push_back(k.id == "car" ? 0.0f : std::max(0.0f, k.share));
+        prof.push_back(&k);
         by.push_back(std::move(v));
     }
     if (by.empty()) return nullptr;
-    const std::vector<const CarInfo*>* pick = &by.front();
+    size_t pick = 0;
+    float lo = 0, hi = 1;  // the slice of kind_roll the chosen type had: what is left of it picks the set (below)
     if (by.size() > 1) {
         float sum = 0;
         for (float s : share) sum += s;
@@ -247,15 +256,52 @@ const CarInfo* pick_vehicle(const std::vector<const CarInfo*>& pool, float kind_
         int car_group = -1;
         for (size_t i = 0; i < by.size(); ++i)
             if (kind_key(*by[i].front()) == "car") car_group = int(i);
-        pick = nullptr;
-        for (size_t i = 0; i < by.size() && !pick; ++i) {
+        bool found = false;
+        for (size_t i = 0; i < by.size() && !found; ++i) {
             if (int(i) == car_group) continue;
+            const float from = at;
             at += share[i] * scale;
-            if (kind_roll < at) pick = &by[i];
+            if (kind_roll < at) { pick = i; lo = from; hi = at; found = true; }
         }
-        if (!pick) pick = car_group >= 0 ? &by[size_t(car_group)] : &by.back();
+        if (!found) {
+            pick = car_group >= 0 ? size_t(car_group) : by.size() - 1;
+            lo = car_group >= 0 ? at : at - share.back() * scale;
+            hi = 1;
+        }
     }
-    const auto& from = *pick;
+    std::vector<const CarInfo*> from = by[pick];
+    // Sets inside the type (the 2002-2010 cars): each set present takes its share, the vehicles in no set the rest;
+    // only sets (or none) present: they split it by their shares.
+    if (const auto& sets = prof[pick]->sets; !sets.empty()) {
+        std::vector<std::vector<const CarInfo*>> groups(sets.size() + 1);
+        for (const CarInfo* c : from) {
+            size_t g = sets.size();
+            for (size_t i = 0; i < sets.size(); ++i)
+                if (c->set == sets[i].id) g = i;
+            groups[g].push_back(c);
+        }
+        int present = 0;
+        float sum = 0;
+        for (size_t i = 0; i < groups.size(); ++i)
+            if (!groups[i].empty()) { ++present; if (i < sets.size()) sum += sets[i].share; }
+        if (present > 1) {
+            const float u = hi > lo ? std::clamp((kind_roll - lo) / (hi - lo), 0.0f, 0.9999f) : 0.0f;
+            const bool rest = !groups.back().empty();
+            const float scale = !rest || sum > 1.0f ? (sum > 0 ? 1.0f / sum : 0.0f) : 1.0f;
+            float at = 0;
+            size_t g = groups.size() - 1;
+            bool found = false;
+            for (size_t i = 0; i < sets.size() && !found; ++i) {
+                if (groups[i].empty()) continue;
+                at += sets[i].share * scale;
+                if (u < at) { g = i; found = true; }
+            }
+            if (!found && !rest)  // rounding: the last set present
+                for (size_t i = sets.size(); i-- > 0;)
+                    if (!groups[i].empty()) { g = i; break; }
+            from = groups[g];
+        }
+    }
     static constexpr float kWeight[4] = {0.0f, 0.5f, 1.0f, 2.0f};
     float total = 0;
     for (const CarInfo* c : from) total += kWeight[clamp_often(c->often)];

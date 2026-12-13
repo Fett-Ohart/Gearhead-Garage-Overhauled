@@ -173,7 +173,7 @@ TEST(car_index) {
     gh::AssetPack p;
     if (!p.open(assets_dir())) { CHECK(false); return; }
     auto cars = gh::list_cars(p);
-    CHECK(std::count_if(cars.begin(), cars.end(), [](const gh::CarInfo& c) { return c.kind == gh::VehicleKind::car; }) == 14);
+    CHECK(std::count_if(cars.begin(), cars.end(), [](const gh::CarInfo& c) { return c.kind == gh::VehicleKind::car && c.set.empty(); }) == 14);  // + the 2000s cars
     const gh::CarInfo* mustang = gh::find_car(cars, 4);
     CHECK(mustang && mustang->folder == "Mustang");
     std::set<int> ids;

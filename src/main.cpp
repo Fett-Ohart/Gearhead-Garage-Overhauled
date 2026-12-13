@@ -925,8 +925,8 @@ int main(int argc, char** argv) {
             namespace fs = std::filesystem;
             badge_facts = {};
             badge_facts.photos = gh::list_photos(gh::photo_dir(userdir, m->name)).size();
-            for (const auto& ci : car_infos)  // the 14 official cars (bikes have badges of their own)
-                if (ci.id < 1000 && ci.kind == gh::VehicleKind::car) badge_facts.official_cars.push_back(ci.id);
+            for (const auto& ci : car_infos)  // the official cars (bikes have badges of their own; not the 2000s cars)
+                if (gh::original_vehicle(ci)) badge_facts.official_cars.push_back(ci.id);
             std::error_code ec;
             const fs::path cars_dir = gh::u8path(custom_root) / "cars";
             for (fs::directory_iterator it(cars_dir, ec), end; !ec && it != end; it.increment(ec))
@@ -2301,7 +2301,7 @@ int main(int argc, char** argv) {
                 for (const auto& ci : car_infos)
                     if (ci.folder == j->reward_vehicle) car = give_reward_car(ci.id);
             } else if (gh::story_car_due(*m, *j, SDL_randf())) {
-                int id = gh::pick_reward_car(car_infos, *m, SDL_randf());
+                int id = gh::pick_reward_car(car_infos, *m, SDL_randf(), SDL_randf());
                 car = id >= 0 ? give_reward_car(id) : std::string();
                 if (!car.empty()) ++m->story_cars;
             }
@@ -2330,7 +2330,7 @@ int main(int argc, char** argv) {
             }
         }
         if (settings.updated() && random && m->own_car_count() < m->lot_size(true) && gh::random_car_due(*m, SDL_randf()))
-            offer_car = gh::pick_reward_car(car_infos, *m, SDL_randf());
+            offer_car = gh::pick_reward_car(car_infos, *m, SDL_randf(), SDL_randf());
         if (settings.updated()) {  // a deadline extra met: the tip
             const float tip = gh::extras_tip(*j, m->work_time - m->job_start_time);
             if (tip > 0) {
@@ -2463,14 +2463,8 @@ int main(int argc, char** argv) {
         if (!j && settings.updated() && rumour.empty() && gh::special_due(*m, SDL_randf()))  // Enhanced: now and then a special customer
             j = gh::pick_special(jobs, *m, car_infos, SDL_randf());
         if (!j) {  // the scripted jobs are all done: a random customer (0x44f98d), on a car the skill allows
-            std::vector<const gh::CarInfo*> pool;
-            for (const auto& ci : car_infos) {
-                if (ci.min_skill > m->skill) continue;
-                if (!settings.updated() && ci.id >= 1000) continue;  // own cars: Enhanced only
-                if (!settings.updated() && ci.kind == gh::VehicleKind::bike) continue;  // motorcycles: Enhanced only
-                if (settings.updated() && ci.id == gh::kSantaCarId && !december) continue;  // Santa's Sleigh: December only
-                pool.push_back(&ci);
-            }
+            // own cars, bikes, the 2000s cars: Enhanced only; Santa's Sleigh: December only
+            const std::vector<const gh::CarInfo*> pool = gh::random_job_pool(car_infos, m->skill, settings.updated(), december);
             std::string visitor;  // Enhanced: a holiday visitor or the racing legend (D11, D12)
             if (talk_on() && rumour.empty()) visitor = gh::talk::visitor_due(gh::talk::State::from_json(m->talk), gh::talk::When::now(), m->skill, talk_rnd);
             std::vector<const gh::CarInfo*> liked;
@@ -2950,10 +2944,9 @@ int main(int argc, char** argv) {
         if (!settings.updated()) sale_day = gh::SaleDay::none;
         for (int pass = 0; pass < 2 && pool.empty(); ++pass) {
             if (pass == 1) sale_day = gh::SaleDay::none;  // nothing on offer fits the theme: an ordinary day
-            for (const auto& ci : car_infos)
-                if (ci.min_skill <= m->skill && (settings.updated() || (ci.id < 1000 && ci.kind == gh::VehicleKind::car)) &&  // own cars, bikes: Enhanced only
-                    gh::sale_day_fits_tagged(sale_day, ci.folder, ci.name, ci.tags, ci.kind == gh::VehicleKind::bike))
-                    pool.push_back(&ci);
+            for (const gh::CarInfo* ci : gh::auction_pool(car_infos, m->skill, settings.updated()))  // own cars, bikes, the 2000s cars: Enhanced only
+                if (gh::sale_day_fits_tagged(sale_day, ci->folder, ci->name, ci->tags, ci->kind == gh::VehicleKind::bike))
+                    pool.push_back(ci);
         }
         auto random_pick = [&]() {  // Enhanced: ~1 in 4 a bike
             return settings.updated() ? gh::pick_vehicle(pool, SDL_randf(), SDL_randf())
@@ -3671,7 +3664,7 @@ int main(int argc, char** argv) {
                 ghost_folders.clear();
                 if (ghost_gpu) { modeler.picker_files.push_back("(No ghost)"); ghost_folders.push_back(""); }
                 for (const auto& ci : gh::list_cars(pack)) {
-                    if (ci.kind == gh::VehicleKind::bike && !settings.updated()) continue;
+                    if (!settings.updated() && (ci.kind == gh::VehicleKind::bike || !ci.set.empty())) continue;
                     modeler.picker_files.push_back(ci.name);
                     ghost_folders.push_back(ci.folder);
                 }
@@ -4031,7 +4024,7 @@ int main(int argc, char** argv) {
                 if (t == "beside") {
                     std::vector<std::string> rows, ids;
                     for (const auto& ci : gh::list_cars(pack)) {
-                        if (ci.kind == gh::VehicleKind::bike && !settings.updated()) continue;
+                        if (!settings.updated() && (ci.kind == gh::VehicleKind::bike || !ci.set.empty())) continue;
                         rows.push_back(ci.name);
                         ids.push_back("beside:" + ci.folder);
                     }

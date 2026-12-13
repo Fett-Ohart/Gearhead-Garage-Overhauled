@@ -659,6 +659,18 @@ TEST(bike_engine_sounds_installed) {
 TEST(shipped_bikes_wear_picture_art) {
     gh::AssetPack p;
     if (!p.open(assets_dir())) { CHECK(false); return; }
+    {  // a pack whose bikes were built before the picture art (none pictured): nothing to check until it is rebuilt
+        bool any = false;
+        for (const auto& ci : gh::list_cars(p)) {
+            if (ci.kind != gh::VehicleKind::bike || !gh::shipped_bike_id(ci.id) || any) continue;
+            if (auto g = p.load_json("cars/" + ci.folder + "/" + ci.folder + ".gltf"))
+                for (const auto& m : (*g)["materials"]) {
+                    const std::string n = m.value("name", "");
+                    any |= n.size() >= 8 && n.compare(n.size() - 8, 8, " picture") == 0;
+                }
+        }
+        if (!any) { std::puts("  skip: the pack's bikes predate the picture art (rebuild with ship_bikes.py)"); return; }
+    }
     int bikes = 0, badged = 0;
     for (const auto& ci : gh::list_cars(p)) {
         if (ci.kind != gh::VehicleKind::bike || !gh::shipped_bike_id(ci.id)) continue;

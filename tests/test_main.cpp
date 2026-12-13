@@ -37,6 +37,7 @@
 #include "lotlist.h"
 #include "test_modeler.inc"
 #include "test_bikes.inc"
+#include "test_newcars.inc"
 #include "test_outdoor.inc"
 #include "test_kinds.inc"
 #include "test_talk.inc"

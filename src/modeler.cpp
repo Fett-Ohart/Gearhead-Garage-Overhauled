@@ -3449,6 +3449,7 @@ OfficialStats official_stats(const AssetPack& pack) {
     for (const auto& info : list_cars(pack)) {
         if (info.kind != VehicleKind::car) continue;  // cars are guessed from cars only (bikes: suggest_bike_part)
         if (!info.kind_id.empty() && info.kind_id != "car") continue;  // semis, campers, RVs...: not cars to measure by
+        if (!info.set.empty() || shipped_new_car_id(info.id)) continue;  // the 2002-2010 cars were measured by these
         CarDef def;
         std::string err;
         if (!load_cardef(pack, info.folder, def, err, false)) continue;  // the official cars as shipped

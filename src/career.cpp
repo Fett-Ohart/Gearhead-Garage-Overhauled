@@ -8,6 +8,7 @@
 #include <map>
 #include <set>
 
+#include "jobgen.h"
 #include "upgrades.h"
 
 namespace gh {
@@ -136,7 +137,25 @@ std::string car_offer_text(const std::string& car_name, float fee, float roll) {
     return std::string(b) + q;
 }
 
-int pick_reward_car(const std::vector<CarInfo>& cars, const Mechanic& m, float roll) {
+std::vector<const CarInfo*> random_job_pool(const std::vector<CarInfo>& cars, int skill, bool enhanced, bool december) {
+    std::vector<const CarInfo*> pool;
+    for (const auto& ci : cars) {
+        if (ci.min_skill > skill) continue;
+        if (!enhanced && !original_vehicle(ci)) continue;  // own cars, bikes, the 2000s cars: Enhanced only
+        if (enhanced && ci.id == kSantaCarId && !december) continue;  // Santa's Sleigh: December only
+        pool.push_back(&ci);
+    }
+    return pool;
+}
+
+std::vector<const CarInfo*> auction_pool(const std::vector<CarInfo>& cars, int skill, bool enhanced) {
+    std::vector<const CarInfo*> pool;
+    for (const auto& ci : cars)
+        if (ci.min_skill <= skill && (enhanced || original_vehicle(ci))) pool.push_back(&ci);
+    return pool;
+}
+
+int pick_reward_car(const std::vector<CarInfo>& cars, const Mechanic& m, float roll, float kind_roll) {
     std::vector<const CarInfo*> fresh, all;
     for (const auto& c : cars) {
         all.push_back(&c);
@@ -146,6 +165,7 @@ int pick_reward_car(const std::vector<CarInfo>& cars, const Mechanic& m, float r
     }
     const auto& pool = fresh.empty() ? all : fresh;
     if (pool.empty()) return -1;
+    if (kind_roll >= 0) return pick_vehicle(pool, kind_roll, roll)->id;
     return pool[std::min(pool.size() - 1, size_t(std::clamp(roll, 0.0f, 0.999f) * float(pool.size())))]->id;
 }
 
