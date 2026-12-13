@@ -81,7 +81,7 @@ All CC0 (public domain) recordings from Freesound, HQ previews downloaded 2026-1
 
 ## Bike starts (placeholder takes until Fett picks, from the bike listening page)
 
-engine/vtwin_*, inline4_*, ptwin_* (reuses two inline-four takes for now) and twostroke_*: cut 5.0 s starts and 1.6 s no-starts by bike-explore/sound-test/make_bike_recordings.py ("short"). All CC0.
+engine/vtwin_*, inline4_*, twostroke_*, scooter_* and ptwin_* (two inline-four takes and its first no-start for now): Fett's approved set from the listening rounds (bike-explore/sound-test/final, make_final.py): 5.0 s starts at -15.8 LUFS, no-starts at -23.0 LUFS, a gentle tone match toward the original carstart, no AI pass. Sources below and in bike-explore/sound-test/SOURCES.md (recorded key click 818298 microman502, kick-start 574322 3bagbrew). All CC0.
 
 | Engine | Freesound id | Author | Name | URL |
 |---|---|---|---|---|
