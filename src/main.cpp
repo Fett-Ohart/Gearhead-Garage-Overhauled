@@ -881,7 +881,7 @@ int main(int argc, char** argv) {
             kept.clear();
             std::copy_if(bank.bin.begin(), bank.bin.end(), std::back_inserter(kept), unknown);
             bank.bin = kept;
-            for (const auto& f : shop.bin) bank.bin.push_back({f.id, c->car_id, f.condition, f.wiggle, true, 0});
+            for (const auto& f : shop.bin) bank.bin.push_back({f.id, c->car_id, f.condition, f.wiggle, true, 0, f.size, f.wide, f.lib});
         }
         if (!active_roster().save(*m)) SDL_Log("save: %s", active_roster().error().c_str());
         if (badge_hook) badge_hook();
@@ -993,7 +993,7 @@ int main(int argc, char** argv) {
         shop.bin.clear();
         if (workshop)
             for (const auto& p : m->bank(c->car_id).bin)
-                if (car_def.part(p.id)) shop.bin.push_back({p.id, p.condition, true, p.wiggle});
+                if (car_def.part(p.id)) shop.bin.push_back({p.id, p.condition, true, p.wiggle, 0, p.size, p.wide, p.lib});
         if (!paint_colors.empty()) {
             car_paint_index = c->paint % int(paint_colors.size());
             const auto& col = paint_colors[size_t(car_paint_index)];

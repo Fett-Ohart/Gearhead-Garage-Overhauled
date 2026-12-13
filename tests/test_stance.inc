@@ -4,6 +4,8 @@
 #include "autoparts.h"
 #include "carlook.h"
 #include "stance.h"
+#include "painttaste.h"
+#include "upgrades.h"
 
 namespace {
 gh::CarDef stance_car(const char* cls, const char* kind_id = "car") {
@@ -133,4 +135,26 @@ TEST(stance_whitewall_stripe_color) {
     CHECK(pl[0].mode == 0);                                  // the rubber stays black
     CHECK(pl[1].mode == 2 && pl[1].color[2] == 0.9f);        // the ring takes the color
     CHECK(pl[2].mode == 0);                                  // a red-line keeps its own red
+}
+
+TEST(stance_buyers_and_scores) {
+    gh::OwnedCar c;
+    CHECK(gh::paint_tastes(c, {}).empty());
+    auto has = [&](gh::PaintTaste t) { const auto v = gh::paint_tastes(c, {}); return std::find(v.begin(), v.end(), t) != v.end(); };
+    gh::OwnedPart lift;
+    lift.id = 1143;
+    c.parts = {lift};
+    CHECK(has(gh::PaintTaste::lift_fan) && !has(gh::PaintTaste::low_fan));
+    c.parts[0].id = 1140;
+    CHECK(has(gh::PaintTaste::low_fan) && !has(gh::PaintTaste::lift_fan));
+    c.parts[0].id = 1161;  // a thin whitewall
+    CHECK(has(gh::PaintTaste::whitewall_fan));
+    CHECK(std::string(gh::paint_taste_line(gh::PaintTaste::whitewall_fan)).find("Whitewalls") == 0);
+    CHECK(gh::paint_taste_factor(gh::PaintTaste::lift_fan) > 1.0f);
+    // scores: low handles better, a big lift handles worse and looks the part
+    gh::PartDef low, big;
+    low.custom = big.custom = true;
+    low.stance_step = "lowered";
+    big.stance_step = "biglift";
+    CHECK(gh::perf_gain(low).handling > 0 && gh::perf_gain(big).handling < 0 && gh::perf_gain(big).looks >= gh::perf_gain(low).looks);
 }
