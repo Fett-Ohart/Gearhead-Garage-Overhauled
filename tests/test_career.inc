@@ -394,12 +394,12 @@ TEST(decal_extra_pack) {
     for (const auto& j : story) {
         if (j.reward_unlock.empty()) continue;
         ++(j.special ? special_unlocks : unlocks);
-        bool found = j.reward_unlock == "finish:pearl";
+        bool found = j.reward_unlock.rfind("finish:", 0) == 0;
         for (const auto& d : all) found |= d.unlock == j.reward_unlock;
         CHECK(found);
     }
     const bool ch3 = p.exists("story/chapter3.json");  // Chapter 3 adds 4 story and 5 bike special unlocks
-    CHECK(unlocks == (ch3 ? 8 : 4) && special_unlocks == (ch3 ? 10 : 5));
+    CHECK(unlocks == (ch3 ? 9 : 5) && special_unlocks == (ch3 ? 10 : 5));  // + Chapter 2's Candy finish
     gh::Mechanic m; m.name = "U"; m.unlocks = {"decal:pit_crew"};
     auto back = gh::Mechanic::from_json(m.to_json());
     CHECK(back && back->unlocks.size() == 1 && back->unlocks[0] == "decal:pit_crew");

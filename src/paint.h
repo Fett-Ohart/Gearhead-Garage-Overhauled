@@ -25,6 +25,9 @@ struct ExtraPaint {
 const std::vector<ExtraPaint>& extra_paints();
 int extra_paint_index(const std::string& key);  // its colour index (27 and up), or -1
 
+// The colour's name as the player sees it (chart colours and extras), or "" past the end.
+std::string paint_name(size_t index);
+
 // A new car gets a random colour from the chart (the original rolls 0..26 with an equal chance each).
 // roll: a number in [0, 1).
 size_t pick_paint(size_t count, float roll);

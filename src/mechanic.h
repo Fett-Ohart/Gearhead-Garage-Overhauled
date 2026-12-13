@@ -14,6 +14,7 @@
 #include <nlohmann/json.hpp>
 
 #include "decals.h"
+#include "carlook.h"
 
 namespace gh {
 
@@ -46,6 +47,8 @@ struct OwnedCar {
     int paint = 0;                // CAR_PAINTONTEX: index into the paint chart
     int finish = 0;               // Enhanced paint finish: 0 the original's gloss, 1 metallic, 2 pearl, 3 matte, 4 metalflake
     int worn = 0;                 // Enhanced: how aged the paint is, 0 fresh, 1 worn, 2 weathered, 3 rusty
+    CarLook look;                 // Enhanced: rim colour, strips, blackout, tint, engine bay, underglow ("look")
+    int paint2 = -1, paint3 = -1; // Enhanced: the second and third paint colours (stripes, styles; chart index, -1 = not set)
     int frame = -1;               // Enhanced, bikes: the frame's powder-coat colour (paint chart index), -1 = as built
     bool job_car = false;         // a customer's car (not the mechanic's to sell)
     bool complete_shown = false;  // the "Car Complete" message was shown for it

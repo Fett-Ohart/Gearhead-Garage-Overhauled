@@ -1,0 +1,152 @@
+#include "carlook.h"
+
+#include <algorithm>
+#include <cmath>
+
+#include "achievements.h"
+#include "cardef.h"
+#include "mechanic.h"
+
+namespace gh {
+
+namespace {
+bool near3(const float* c, float r, float g, float b, float tol) {
+    return std::fabs(c[0] - r) < tol && std::fabs(c[1] - g) < tol && std::fabs(c[2] - b) < tol;
+}
+bool has(const std::string& s, const char* sub) { return s.find(sub) != std::string::npos; }
+std::string lower(std::string s) {
+    for (char& ch : s) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+    return s;
+}
+}  // namespace
+
+LookClass look_class(const DrawPart& p, const CarDef* def) {
+    if (p.paint || p.photo_model || p.glow) return LookClass::other;
+    if (def) {  // the editors' tags first
+        const std::string z = def->zone_of(p.node);
+        if (z == "rim") return p.rubber ? LookClass::other : LookClass::rim;
+        if (z == "glass") return LookClass::glass;
+        if (z == "trim") return LookClass::trim;
+    }
+    const std::string n = lower(p.node);
+    if (has(n, "wheel") || has(n, "rim")) return p.rubber ? LookClass::other : LookClass::rim;
+    const bool body = !n.empty() && n[0] == '$';
+    if (near3(p.color, 0.59f, 0.86f, 0.86f, 0.03f)) return LookClass::glass;  // the original's window colour
+    if (body && p.texture < 0 && near3(p.color, 0, 0, 0, 0.01f)) return LookClass::glass;  // tinted windows
+    if (body && p.texture < 0) {
+        const float r = p.color[0], g = p.color[1], b = p.color[2];
+        const bool grey = std::fabs(r - g) < 0.04f && std::fabs(g - b) < 0.05f;
+        if (grey && r >= 0.55f && r <= 0.78f) return LookClass::strip;   // cowl, valance and trunk-edge fillers
+        if (grey && r > 0.78f && !has(n, "hose") && !has(n, "nit")) return LookClass::trim;  // bright trim
+    }
+    if (!n.empty() && n[0] == '#' && (has(n, "block") || has(n, "filter") || has(n, "valve") || has(n, "cover") ||
+                                      has(n, "aircl") || has(n, "intake") || has(n, "head")))
+        return LookClass::bay;
+    return LookClass::other;
+}
+
+std::vector<PartLook> build_part_looks(const Model& m, const CarDef* def, const CarLook& look, const Rgb& body,
+                                       const std::vector<Rgb>& chart) {
+    std::vector<PartLook> out;
+    if (!look.any()) return out;
+    out.resize(m.parts.size());
+    auto chart_rgb = [&](int i) -> Rgb { return chart.empty() ? Rgb{1, 1, 1} : chart[size_t(std::max(0, i)) % chart.size()]; };
+    auto set = [](PartLook& pl, const Rgb& c, int mode, int finish) {
+        pl.color[0] = c[0]; pl.color[1] = c[1]; pl.color[2] = c[2]; pl.color[3] = 1;
+        pl.mode = mode; pl.finish = finish;
+    };
+    for (size_t k = 0; k < m.parts.size(); ++k) {
+        const DrawPart& p = m.parts[k];
+        PartLook& pl = out[k];
+        switch (look_class(p, def)) {
+            case LookClass::rim: {
+                const int mode = p.texture >= 0 ? 1 : 2;  // textured rims keep their spokes, tinted
+                switch (look.rim_special) {
+                    case 1: set(pl, {0.95f, 0.74f, 0.30f}, mode, 1); break;   // gold, metallic
+                    case 2: set(pl, {0.13f, 0.13f, 0.14f}, mode, 7); break;   // black, satin
+                    case 3: set(pl, {0.62f, 0.43f, 0.26f}, mode, 1); break;   // bronze, metallic
+                    case 4: set(pl, {0.92f, 0.92f, 0.95f}, mode, 8); break;   // chrome
+                    default:
+                        if (look.rim >= 0) set(pl, chart_rgb(look.rim), mode, 0);
+                        else if (look.blackout) set(pl, {0.30f, 0.30f, 0.32f}, mode, 7);  // darkened with the trim
+                }
+                break;
+            }
+            case LookClass::strip:
+                if (look.blackout) set(pl, {0.08f, 0.08f, 0.09f}, 2, 7);
+                else if (look.strips) set(pl, body, 2, 0);
+                break;
+            case LookClass::trim:
+                if (look.blackout) set(pl, {0.08f, 0.08f, 0.09f}, p.texture >= 0 ? 1 : 2, 7);
+                break;
+            case LookClass::glass:
+                if (look.tint > 0) {
+                    static const float kShade[4] = {1, 0.62f, 0.38f, 0.16f};
+                    const float s = kShade[std::clamp(look.tint, 0, 3)];
+                    if (p.color[0] + p.color[1] + p.color[2] > 0.05f)
+                        set(pl, {p.color[0] * s, p.color[1] * s * 0.97f, p.color[2] * s}, 2, 0);
+                }
+                break;
+            case LookClass::bay:
+                if (look.bay_chrome) set(pl, {0.92f, 0.92f, 0.95f}, 2, 8);
+                else if (look.bay >= 0) set(pl, chart_rgb(look.bay), 2, 0);
+                break;
+            default: break;
+        }
+    }
+    return out;
+}
+
+Model underglow_model() {
+    Model m;
+    m.name = "underglow";
+    const float q[4][2] = {{-0.5f, -0.5f}, {0.5f, -0.5f}, {0.5f, 0.5f}, {-0.5f, 0.5f}};
+    const int tri[6] = {0, 1, 2, 0, 2, 3};
+    for (int i : tri) {
+        Vertex v{};
+        v.pos[0] = q[i][0]; v.pos[1] = 0; v.pos[2] = q[i][1];
+        v.normal[1] = 1;
+        v.uv[0] = q[i][0] + 0.5f; v.uv[1] = q[i][1] + 0.5f;
+        m.vertices.push_back(v);
+    }
+    DrawPart p;
+    p.node = "underglow";
+    p.first = 0; p.count = 6;
+    p.texture = 0;
+    p.glow = true;
+    p.color[0] = p.color[1] = p.color[2] = 1;
+    m.parts.push_back(p);
+    Image img;
+    img.width = img.height = 64;
+    img.rgba.resize(64 * 64 * 4);
+    for (int y = 0; y < 64; ++y)
+        for (int x = 0; x < 64; ++x) {  // a rounded box of light: full under the car, soft towards the edge
+            const float dx = std::max(0.0f, std::fabs((float(x) + 0.5f) / 32.0f - 1.0f) - 0.55f) / 0.45f;
+            const float dz = std::max(0.0f, std::fabs((float(y) + 0.5f) / 32.0f - 1.0f) - 0.45f) / 0.55f;
+            const float f = std::clamp(1.0f - std::sqrt(dx * dx + dz * dz), 0.0f, 1.0f);
+            const uint8_t v = uint8_t(std::lround(255.0f * f * f));
+            uint8_t* px = &img.rgba[size_t(y * 64 + x) * 4];
+            px[0] = px[1] = px[2] = 255; px[3] = v;
+        }
+    m.textures.push_back(std::move(img));
+    m.min = {-0.5f, 0, -0.5f};
+    m.max = {0.5f, 0, 0.5f};
+    return m;
+}
+
+bool look_open(const Mechanic& m, LookOption o) {
+    if (m.sandbox) return true;
+    switch (o) {
+        case LookOption::rim_gold: return m.skill >= 3;
+        case LookOption::blackout: return m.skill >= 2;
+        case LookOption::bay:
+        case LookOption::bay_chrome: return m.skill >= 3;
+        case LookOption::underglow: {
+            auto it = m.stats.find("finish:11");
+            return badge_earned(m, "graveyard_shift") && it != m.stats.end() && it->second >= 1;
+        }
+        default: return true;
+    }
+}
+
+}  // namespace gh

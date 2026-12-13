@@ -358,7 +358,8 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
         SDL_PushGPUVertexUniformData(cmd, 0, &vu, sizeof vu);
         SDL_GPUBufferBinding vbind{it.model->vbuf, 0};
         SDL_BindGPUVertexBuffers(pass, 0, &vbind, 1);
-        for (const auto& p : it.model->parts) {
+        for (size_t pi = 0; pi < it.model->parts.size(); ++pi) {
+            const auto& p = it.model->parts[pi];
             if (p.photo_model && !it.show_photo_model) continue;
             if (it.hidden_nodes) {
                 if (std::find(it.hidden_nodes->begin(), it.hidden_nodes->end(), p.node) != it.hidden_nodes->end()) continue;
@@ -375,6 +376,11 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
             FragUniforms fu{};
             const float* c = painted ? kWhite : (p.paint && it.paint[3] > 0) ? it.paint : p.color;
             bool use_tex = tex != white_;
+            const PartLook* look = it.looks && pi < it.looks->size() && (*it.looks)[pi].mode ? &(*it.looks)[pi] : nullptr;
+            if (look) {
+                c = look->color;
+                if (look->mode == 2) use_tex = false;
+            }
             if (it.tints) {
                 auto t = it.tints->find(p.node);
                 if (t != it.tints->end()) { c = t->second.data(); use_tex = false; }
@@ -383,10 +389,15 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
             fu.light_dir[0] = light.x; fu.light_dir[1] = light.y; fu.light_dir[2] = light.z;
             fu.light_dir[3] = use_tex ? 1.f : 0.f;
             fu.camera_pos[0] = eye.x; fu.camera_pos[1] = eye.y; fu.camera_pos[2] = eye.z;
+            if (it.paint2[0] >= 0 && p.paint) {  // packed for the shader (paint2_rgb)
+                auto b = [&](float v) { return std::floor(std::clamp(v, 0.0f, 1.0f) * 255.0f + 0.5f); };
+                fu.camera_pos[3] = std::max(1.0f, b(it.paint2[0]) * 65536.0f + b(it.paint2[1]) * 256.0f + b(it.paint2[2]));
+            }
             fu.finish[0] = p.paint && c != p.color && !(it.tints && it.tints->count(p.node)) ? float(it.finish) : 0.f;
+            if (look && look->finish && !(it.tints && it.tints->count(p.node))) fu.finish[0] = float(look->finish);
             fu.finish[1] = p.rubber ? 1.f : 0.f;
             fu.finish[2] = g_enhanced3d ? 1.f : 0.f;
-            fu.finish[3] = p.glow ? 2.f : it.ground ? 1.f : 0.f;
+            fu.finish[3] = p.glow ? (it.soft_glow ? 3.f : 2.f) : it.ground ? 1.f : 0.f;
             SDL_PushGPUFragmentUniformData(cmd, 0, &fu, sizeof fu);
             const NodeMove* mv = nullptr;
             if (it.moves && it.open > 0)

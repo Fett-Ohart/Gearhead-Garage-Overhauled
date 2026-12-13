@@ -47,6 +47,19 @@ int extra_paint_index(const std::string& key) {
     return -1;
 }
 
+std::string paint_name(size_t index) {
+    // The chart's 27 colours in Gfx24/PaintColors order (the original never named them).
+    static const char* chart[kChartColors] = {
+        "Black", "Midnight Blue", "Royal Blue", "Oxblood", "Plum", "Violet", "Brick Red", "Raspberry", "Orchid",
+        "Safety Orange", "Dusty Rose", "Lilac", "Olive Drab", "Gunmetal Grey", "Periwinkle", "Forest Green",
+        "Deep Teal", "Lake Blue", "Kelly Green", "Sea Green", "Aqua", "Lime", "Mint", "Ice Blue", "Canary Yellow",
+        "Cream", "White"};
+    if (index < kChartColors) return chart[index];
+    const auto& l = extra_paints();
+    if (index - kChartColors < l.size()) return l[index - kChartColors].name;
+    return "";
+}
+
 size_t pick_paint(size_t count, float roll) {
     if (count == 0) return 0;
     return std::min(count - 1, size_t(std::max(0.0f, roll) * float(count)));

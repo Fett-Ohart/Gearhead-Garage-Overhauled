@@ -64,4 +64,43 @@ bool project_point(const Mat4& place, const Camera& cam, float aspect, Vec3 p, f
     return true;
 }
 
+int nearest_uv(const Model& model, Vec3 p, const std::function<bool(const DrawPart&)>& usable, float* uv) {
+    int best = -1;
+    float best_d = 1e30f;
+    for (size_t pi = 0; pi < model.parts.size(); ++pi) {
+        const DrawPart& part = model.parts[pi];
+        if (usable && !usable(part)) continue;
+        for (uint32_t i = part.first; i + 2 < part.first + part.count && i + 2 < model.vertices.size(); i += 3) {
+            const auto& A = model.vertices[i], &B = model.vertices[i + 1], &C = model.vertices[i + 2];
+            const Vec3 a{A.pos[0], A.pos[1], A.pos[2]}, b{B.pos[0], B.pos[1], B.pos[2]}, c{C.pos[0], C.pos[1], C.pos[2]};
+            // closest point on triangle abc to p (Ericson, Real-Time Collision Detection 5.1.5), as weights
+            const Vec3 ab = b - a, ac = c - a, ap = p - a;
+            float wa = 1, wb = 0, wc = 0;
+            const float d1 = dot(ab, ap), d2 = dot(ac, ap);
+            if (d1 > 0 || d2 > 0) {
+                const Vec3 bp = p - b, cp = p - c;
+                const float d3 = dot(ab, bp), d4 = dot(ac, bp), d5 = dot(ab, cp), d6 = dot(ac, cp);
+                const float vc = d1 * d4 - d3 * d2, vb = d5 * d2 - d1 * d6, va = d3 * d6 - d5 * d4;
+                if (d3 >= 0 && d4 <= d3) { wa = 0; wb = 1; }
+                else if (d6 >= 0 && d5 <= d6) { wa = 0; wc = 1; }
+                else if (vc <= 0 && d1 >= 0 && d3 <= 0) { const float v = d1 / (d1 - d3); wa = 1 - v; wb = v; }
+                else if (vb <= 0 && d2 >= 0 && d6 <= 0) { const float w = d2 / (d2 - d6); wa = 1 - w; wc = w; }
+                else if (va <= 0 && (d4 - d3) >= 0 && (d5 - d6) >= 0) { const float w = (d4 - d3) / ((d4 - d3) + (d5 - d6)); wa = 0; wb = 1 - w; wc = w; }
+                else { const float den = 1.0f / (va + vb + vc); wb = vb * den; wc = vc * den; wa = 1 - wb - wc; }
+            }
+            const Vec3 q = a * wa + b * wb + c * wc;
+            const float d = dot(q - p, q - p);
+            if (d < best_d) {
+                best_d = d;
+                best = int(pi);
+                if (uv) {
+                    uv[0] = A.uv[0] * wa + B.uv[0] * wb + C.uv[0] * wc;
+                    uv[1] = A.uv[1] * wa + B.uv[1] * wb + C.uv[1] * wc;
+                }
+            }
+        }
+    }
+    return best;
+}
+
 }  // namespace gh

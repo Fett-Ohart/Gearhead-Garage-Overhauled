@@ -175,6 +175,21 @@ json Mechanic::to_json() const {
         if (c.view_dist > 0) j["cars"].back()["view"] = {c.view_yaw, c.view_pitch, c.view_dist, c.view_tab};
         if (c.kit) j["cars"].back()["kit"] = true;
         if (c.frame >= 0) j["cars"].back()["frame"] = c.frame;
+        if (c.paint2 >= 0) j["cars"].back()["paint2"] = c.paint2;
+        if (c.paint3 >= 0) j["cars"].back()["paint3"] = c.paint3;
+        if (c.look.any()) {
+            const CarLook& l = c.look;
+            nlohmann::json lj = nlohmann::json::object();
+            if (l.rim >= 0) lj["rim"] = l.rim;
+            if (l.rim_special) lj["rim_special"] = l.rim_special;
+            if (l.strips) lj["strips"] = true;
+            if (l.blackout) lj["blackout"] = true;
+            if (l.tint) lj["tint"] = l.tint;
+            if (l.bay >= 0) lj["bay"] = l.bay;
+            if (l.bay_chrome) lj["bay_chrome"] = true;
+            if (l.glow >= 0) lj["glow"] = l.glow;
+            j["cars"].back()["look"] = lj;
+        }
         if (c.for_sale) j["cars"].back()["for_sale"] = true;
         if (c.parked > 0) j["cars"].back()["parked"] = c.parked;
     }
@@ -258,12 +273,25 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 o.purchase_cost = c.value("purchase_cost", 0.0f);
                 o.career_num = c.value("career_num", 0);
                 o.paint = c.value("paint", 0);
-                o.finish = std::clamp(c.value("finish", 0), 0, 4);
+                o.finish = std::clamp(c.value("finish", 0), 0, 13);
                 o.worn = std::clamp(c.value("worn", 0), 0, 3);
                 o.job_car = c.value("job_car", false);
                 o.complete_shown = c.value("complete_shown", false);
                 o.kit = c.value("kit", false);
                 o.frame = std::max(-1, c.value("frame", -1));
+                o.paint2 = std::max(-1, c.value("paint2", -1));
+                o.paint3 = std::max(-1, c.value("paint3", -1));
+                if (c.contains("look") && c["look"].is_object()) {
+                    const auto& lj = c["look"];
+                    o.look.rim = std::max(-1, lj.value("rim", -1));
+                    o.look.rim_special = std::clamp(lj.value("rim_special", 0), 0, 4);
+                    o.look.strips = lj.value("strips", false);
+                    o.look.blackout = lj.value("blackout", false);
+                    o.look.tint = std::clamp(lj.value("tint", 0), 0, 3);
+                    o.look.bay = std::max(-1, lj.value("bay", -1));
+                    o.look.bay_chrome = lj.value("bay_chrome", false);
+                    o.look.glow = std::max(-1, lj.value("glow", -1));
+                }
                 o.for_sale = c.contains("for_sale") && c["for_sale"].is_boolean() && c["for_sale"].get<bool>();
                 if (c.contains("parked") && c["parked"].is_number_integer()) o.parked = std::clamp(c["parked"].get<int>(), 0, 99);
                 o.parts = parts_from(c, "parts");

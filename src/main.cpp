@@ -66,6 +66,7 @@
 #include "achievements.h"
 #include "engine_sound.h"
 #include "paint.h"
+#include "paintunlock.h"
 #include "painttex.h"
 #include "pick.h"
 #include "workshop.h"
@@ -393,6 +394,7 @@ int main(int argc, char** argv) {
     // Remodelled official cars (Model Creator) are in <userdata>/custom/hd/cars and only show in Enhanced.
     gh::set_remodel_pack(settings.updated() ? &custom_pack : nullptr);
     gh::set_enhanced_3d(settings.updated());
+    gh::PaintTex::set_size(settings.updated() ? 1024 : gh::PaintTex::kSize);  // Enhanced: sharper paint (F1)
     gh::load_kind_profiles(pack);  // vehicle types (pack kinds/; car and bike are built in)
     gh::set_parts_kit(settings.updated());  // Enhanced parts kit (pack parts/cars/<car>/), Original hides it
     // the naughty Sleigh parts stay out of the catalog until Santa's secret is open on this computer (naughty.h)
@@ -424,6 +426,19 @@ int main(int argc, char** argv) {
     std::map<std::string, std::array<float, 4>> frame_tints;
     int car_worn = 0;    // the shown car's paint age (OwnedCar.worn): 0 fresh .. 3 rusty
     int car_paint_index = 0;
+    // Enhanced: three paint colours. Slot 0 is the car's colour (car_paint_index); 1 and 2 are the stripe and outline
+    // colours (OwnedCar.paint2 / paint3, -1 = not set: white and black). The brushes and presets use the chosen slot.
+    int paint_slot = 0;
+    int slot_paint[3] = {0, -1, -1};
+    gh::CarLook car_look;                // Enhanced: rims, strips, blackout, tint, engine bay, underglow (OwnedCar.look)
+    std::vector<gh::PartLook> car_looks;  // car_look part by part, rebuilt each frame
+    std::shared_ptr<gh::GpuModel> glow_gpu;  // the underglow pad (gh::underglow_model), made when first needed
+    std::vector<int> recent_colors;  // the last five colours picked, newest first
+    bool mirror_brush = false;       // Enhanced: spray the same spot on the car's other side too
+    bool tape_mode = false;          // Enhanced masking tape: a click on a panel tapes or untapes it
+    std::vector<std::string> taped;  // taped panels (nodes): sprays, presets, styles and resprays leave them alone
+    bool style_menu = false;         // the paint styles list is open
+    bool extras_menu = false;        // the Extras list (rims, strips, blackout, tint, engine bay, underglow) is open
     auto new_paint = [&]() {
         if (paint_colors.empty()) return;
         size_t i = opt.paint >= 0 ? size_t(opt.paint) % paint_colors.size()
@@ -431,6 +446,27 @@ int main(int argc, char** argv) {
         car_paint[0] = paint_colors[i][0]; car_paint[1] = paint_colors[i][1]; car_paint[2] = paint_colors[i][2];
         car_paint[3] = 1;
         car_paint_index = int(i);
+        slot_paint[1] = slot_paint[2] = -1;
+        paint_slot = 0;
+        taped.clear();
+        car_look = {};
+    };
+    auto slot_index = [&](int slot) {  // the chart index a colour slot paints with
+        if (slot <= 0) return car_paint_index;
+        const int i = slot_paint[slot];
+        if (i >= 0 && i < int(paint_colors.size())) return i;
+        return slot == 1 ? int(gh::kChartColors) - 1 : 0;  // white stripes, black outline
+    };
+    auto set_paint2 = [&](float* out) {  // the stripe colour, for colour-shift's edge colour; unset = none
+        out[0] = out[1] = out[2] = -1;
+        if (slot_paint[1] >= 0 && !paint_colors.empty()) {
+            const auto& c = paint_colors[size_t(slot_paint[1]) % paint_colors.size()];
+            out[0] = c[0]; out[1] = c[1]; out[2] = c[2];
+        }
+    };
+    auto active_rgb = [&]() -> gh::Rgb {  // the colour the brushes spray: the chosen slot's (Enhanced) or the car's
+        if (!settings.updated() || paint_slot == 0 || paint_colors.empty()) return {car_paint[0], car_paint[1], car_paint[2]};
+        return paint_colors[size_t(slot_index(paint_slot)) % paint_colors.size()];
     };
     // The car's paint texture (PaintOnTex): Body Paint sprays into it, the painted panels show it.
     gh::PaintTex paint_tex;
@@ -762,6 +798,9 @@ int main(int argc, char** argv) {
             c->finish = car_finish;
             c->worn = car_worn;
             c->frame = car_frame;
+            c->paint2 = slot_paint[1];
+            c->paint3 = slot_paint[2];
+            c->look = car_look;
             auto& bank = m->bank(c->car_id);
             kept.clear();
             std::copy_if(bank.bin.begin(), bank.bin.end(), std::back_inserter(kept), unknown);
@@ -888,6 +927,11 @@ int main(int argc, char** argv) {
         car_finish = c->finish;
         car_worn = c->worn;
         car_frame = c->frame;
+        slot_paint[0] = car_paint_index;
+        slot_paint[1] = c->paint2;
+        slot_paint[2] = c->paint3;
+        car_look = c->look;
+        paint_slot = 0;
         if (paint_tex.load(paint_path(*c))) {
             paint_refresh();
         } else if (settings.updated() && c->worn > 0 && car_gpu) {  // aged paint, first time shown: weather it once
@@ -906,6 +950,7 @@ int main(int argc, char** argv) {
         refresh_hidden();
     };
     auto show_mech_car = [&]() {
+        taped.clear();
         gh::Mechanic* m = mech();
         show_owned(m ? m->workshop_car() : nullptr, true);
     };
@@ -1076,12 +1121,14 @@ int main(int argc, char** argv) {
     // Enhanced finish for the Car brush: 0 Gloss (the original's), 1 Worn, 2 Weathered, 3 Rusty (painted into the
     // texture), 4 Metallic, 5 Pearl, 6 Matte (lighting, OwnedCar.finish 1..3).
     int paint_finish = 0;
+    bool finish_menu = false;  // the finish list is open above the finish button
     const float worn_override = [] {  // tester override GH_WORN (0..1) for comparison sheets; -1 = none
         const char* e = SDL_getenv("GH_WORN");
         return e ? std::clamp(float(std::atof(e)), 0.0f, 1.0f) : -1.0f;
     }();
     auto worn_amount = [&](int finish) {
         static const float amounts[4] = {0, 0.35f, 0.6f, 0.9f};  // Fett's sheet: A light, B medium, C heavy
+        if (finish == 16) finish = 2;  // Patina: weathered paint kept under clear
         if (finish < 1 || finish > 3) return 0.0f;
         return worn_override >= 0 ? worn_override : amounts[finish];
     };
@@ -2868,7 +2915,10 @@ int main(int argc, char** argv) {
         float paint[4] = {0, 0, 0, 0};
         std::shared_ptr<SDL_GPUTexture> tex;
         int finish = 0;
+        float paint2[3] = {-1, -1, -1};  // the second paint colour (colour-shift), r < 0 = none
         std::map<std::string, std::array<float, 4>> tints;  // a bike's painted frame
+        std::vector<gh::PartLook> looks;                    // OwnedCar.look part by part
+        int glow = -1;                                      // underglow colour (chart index)
         gh::Vec3 mn, mx;  // the model's bounds, for its shadow
         float rest = 0;   // what stands on the ground (gh::rest_height)
         size_t k = 0;     // its place in the lot
@@ -2926,6 +2976,13 @@ int main(int argc, char** argv) {
                 lc.paint[0] = col[0]; lc.paint[1] = col[1]; lc.paint[2] = col[2]; lc.paint[3] = 1;
             }
             lc.finish = c.finish;
+            if (c.paint2 >= 0 && !paint_colors.empty()) {
+                const auto& c2 = paint_colors[size_t(c.paint2 % int(paint_colors.size()))];
+                lc.paint2[0] = c2[0]; lc.paint2[1] = c2[1]; lc.paint2[2] = c2[2];
+            }
+            if (settings.updated() && c.look.any())
+                lc.looks = gh::build_part_looks(lm->model, lm->def_ok ? &lm->def : nullptr, c.look, {lc.paint[0], lc.paint[1], lc.paint[2]}, paint_colors);
+            lc.glow = settings.updated() ? c.look.glow : -1;
             gh::PaintTex pt;
             if (!pt.load(paint_path(c))) pt.fill({lc.paint[0], lc.paint[1], lc.paint[2]});
             if (settings.lot_updated() && gh::lot_dust(c.parked) > 0) pt.dust(lm->model, gh::lot_dust(c.parked), uint32_t(c.career_num * 131 + c.car_id));
@@ -4695,12 +4752,119 @@ int main(int argc, char** argv) {
         if (is_bike()) return SDL_FRect{float(v.x) + 6, paint_swatch(0).y - 4 + float(i) * 18, 62, 16};
         return SDL_FRect{float(v.x) + 6, paint_swatch(0).y + float(i) * 24, 62, 20};
     };
+    // Enhanced colour slots above the finish button (1 car colour, 2 stripe, 3 outline), the Mirror toggle right of
+    // the brushes, and the last colours picked after it.
+    auto slot_rect = [&](int s) {
+        const SDL_FRect f = finish_rect();
+        return SDL_FRect{f.x + float(s) * 22, f.y - 24, 18, 18};
+    };
+    // Enhanced tool row over the brushes, on the same grid: Mirror, Styles, Tape, Extras, Mix. The last five colours
+    // picked sit above the colour slots.
+    auto tool_rect = [&](int i) { const SDL_FRect b = brush_rect(i); return SDL_FRect{b.x, b.y - 22, b.w, b.h}; };
+    auto mirror_rect = [&]() { return tool_rect(0); };
+    auto recent_rect = [&](int k) { const SDL_FRect f = finish_rect(); return SDL_FRect{f.x + float(k) * 18, f.y - 44, 16, 16}; };
+    auto style_btn_rect = [&]() { return tool_rect(1); };
+    auto tape_rect = [&]() { return tool_rect(2); };
+    auto style_item_rect = [&](int n) {
+        const SDL_FRect b = style_btn_rect();
+        const int count = int(gh::PaintTex::Style::count) + 1;  // + Donor Panels
+        const int rows = (count + 1) / 2;  // two columns rising above the button
+        return SDL_FRect{tool_rect(0).x + float(n / rows) * 98, b.y - 3 - float(rows - n % rows) * 17, 96, 16};
+    };
+    auto styles_shown = [&]() { return settings.updated(); };
+    auto extras_rect = [&]() { return tool_rect(3); };
+    // The Extras list: what each line does, and whether this mechanic has it open.
+    struct ExtraItem { int id; std::string label; };
+    auto extras_items = [&]() {
+        std::vector<ExtraItem> v;
+        const gh::Mechanic* pm = mech();
+        auto open = [&](gh::LookOption o) { return !pm || gh::look_open(*pm, o); };
+        static const char* kTint[4] = {"None", "Light", "Medium", "Dark"};
+        v.push_back({0, "Rims: Colour"});
+        if (open(gh::LookOption::rim_gold)) v.push_back({1, "Rims: Gold"});
+        v.push_back({2, "Rims: Black"});
+        v.push_back({3, "Rims: Bronze"});
+        v.push_back({4, "Rims: Chrome"});
+        v.push_back({5, "Rims: Stock"});
+        v.push_back({6, std::string("Body Strips: ") + (car_look.strips ? "On" : "Off")});
+        if (open(gh::LookOption::blackout)) v.push_back({7, std::string("Blackout: ") + (car_look.blackout ? "On" : "Off")});
+        v.push_back({8, std::string("Tint: ") + kTint[std::clamp(car_look.tint, 0, 3)]});
+        if (open(gh::LookOption::bay)) {
+            v.push_back({9, "Engine Bay: Colour"});
+            v.push_back({10, "Engine Bay: Chrome"});
+            v.push_back({11, "Engine Bay: Stock"});
+        }
+        if (open(gh::LookOption::underglow)) {
+            v.push_back({12, "Underglow: Colour"});
+            v.push_back({13, "Underglow: Off"});
+        }
+        return v;
+    };
+    auto extras_item_rect = [&](int n, int count) {
+        const SDL_FRect b = style_btn_rect();
+        const int rows = (count + 1) / 2;
+        return SDL_FRect{tool_rect(0).x + float(n / rows) * 112, b.y - 3 - float(rows - n % rows) * 17, 110, 16};
+    };
+    auto apply_extra = [&](int id) {
+        const int ci = slot_index(paint_slot);
+        gh::CarLook& l = car_look;
+        switch (id) {
+            case 0: l.rim = ci; l.rim_special = 0; break;
+            case 1: case 2: case 3: case 4: l.rim_special = id; break;
+            case 5: l.rim = -1; l.rim_special = 0; break;
+            case 6: l.strips = !l.strips; break;
+            case 7: l.blackout = !l.blackout; break;
+            case 8: l.tint = (l.tint + 1) % 4; break;
+            case 9: l.bay = ci; l.bay_chrome = false; break;
+            case 10: l.bay_chrome = true; break;
+            case 11: l.bay = -1; l.bay_chrome = false; break;
+            case 12: l.glow = ci; break;
+            case 13: l.glow = -1; break;
+            default: break;
+        }
+        if (gh::Mechanic* pm = mech()) gh::add_stat(*pm, "extras:" + std::to_string(id));
+        save_mech();
+        sounds.play(id == 8 || id == 6 || id == 7 ? ui.click_sound() : "sound/Sound16/air/spray.wav");
+    };
     static const char* kToneNames[2] = {"Roof", "Lower"};
     static const char* kBikeToneNames[4] = {"Stripe", "Scallops", "Tank Top", "Frame"};
-    static constexpr int kFinishes = 8;
-    static const char* kFinishNames[kFinishes] = {"Gloss", "Worn", "Weathered", "Rusty", "Metallic", "Pearl", "Matte", "Metalflake"};
+    // The finish list: the aged looks (painted into the texture), then the lit finishes (OwnedCar.finish = index - 3).
+    static constexpr int kFinishes = 4 + gh::kFinishCount - 1;
+    static const char* kFinishNames[kFinishes] = {"Gloss", "Worn", "Weathered", "Rusty", "Metallic", "Pearl", "Matte", "Metalflake",
+                                                  "Candy", "Colour-Shift", "Satin", "Chrome", "Brushed", "Frost", "Glow", "Prism", "Patina"};
+    auto finish_shown = [&](int k) {  // on the list: opened by this mechanic (no mechanic signed in: all)
+        if (k < 4) return true;
+        const gh::Mechanic* pm = mech();
+        return !pm || gh::finish_open(*pm, k - 3);
+    };
+    auto finish_menu_items = [&]() {
+        std::vector<int> v;
+        for (int k = 0; k < kFinishes; ++k) if (finish_shown(k)) v.push_back(k);
+        return v;
+    };
+    auto finish_item_rect = [&](int n, int count) {  // two columns rising above the colour slots
+        const SDL_FRect f = finish_rect();
+        const int rows = (count + 1) / 2;
+        return SDL_FRect{f.x + float(n / rows) * 82, f.y - 48 - float(rows - n % rows) * 17, 80, 16};
+    };
     auto in_picker = [&](SDL_FPoint p) {
         if (settings.updated() && in_rect(finish_rect(), p)) return true;
+        if (settings.updated() && finish_menu) {
+            const auto items = finish_menu_items();
+            for (int n = 0; n < int(items.size()); ++n) if (in_rect(finish_item_rect(n, int(items.size())), p)) return true;
+        }
+        if (settings.updated()) {
+            for (int sl = 0; sl < 3; ++sl) if (in_rect(slot_rect(sl), p)) return true;
+            if (in_rect(mirror_rect(), p)) return true;
+            if (styles_shown() && (in_rect(style_btn_rect(), p) || in_rect(tape_rect(), p) || in_rect(extras_rect(), p))) return true;
+            if (styles_shown() && extras_menu) {
+                const auto items = extras_items();
+                for (int n = 0; n < int(items.size()); ++n) if (in_rect(extras_item_rect(n, int(items.size())), p)) return true;
+            }
+            if (styles_shown() && style_menu)
+                for (int n = 0; n <= int(gh::PaintTex::Style::count); ++n) if (in_rect(style_item_rect(n), p)) return true;
+            for (int k = 0; k < int(recent_colors.size()); ++k) if (in_rect(recent_rect(k), p)) return true;
+        }
         for (int t = 0; t < tone_count() && settings.updated(); ++t) if (in_rect(tone_rect(t), p)) return true;
         for (int i = 0; i < 5; ++i) if (in_rect(brush_rect(i), p)) return true;
         for (int i : chart_colors()) if (in_rect(paint_swatch(i), p)) return true;
@@ -4717,12 +4881,100 @@ int main(int argc, char** argv) {
             return std::find(car_hidden.begin(), car_hidden.end(), dp.node) == car_hidden.end();
         }, uv);
         if (hit < 0 || !car.parts[size_t(hit)].paint) return false;  // only the painted panels take paint
-        gh::Rgb c{car_paint[0], car_paint[1], car_paint[2]};
+        const gh::Rgb c = active_rgb();
+        const gh::Image before = taped.empty() ? gh::Image{} : paint_tex.img;
         static const float radius[3] = {3, 6, 10};
         if (brush <= 2) paint_tex.spray(uv[0], uv[1], radius[brush], c);
         else paint_tex.fill_part(car, car.parts[size_t(hit)], c);
+        if (mirror_brush && settings.updated()) {  // the same spot on the other side (the car is mirrored across z)
+            gh::Vec3 hp;
+            gh::pick_part(car, car_place, cam, view_aspect(v), nx, ny, [&](const gh::DrawPart& dp) {
+                if (dp.photo_model && !show_photo_model) return false;
+                return std::find(car_hidden.begin(), car_hidden.end(), dp.node) == car_hidden.end();
+            }, nullptr, &hp);
+            float zc = 0, zlo = 1e30f, zhi = -1e30f;
+            for (const auto& dp : car.parts)
+                if (dp.paint)
+                    for (uint32_t i = dp.first; i < dp.first + dp.count && i < car.vertices.size(); ++i) {
+                        zlo = std::min(zlo, car.vertices[i].pos[2]);
+                        zhi = std::max(zhi, car.vertices[i].pos[2]);
+                    }
+            if (zlo <= zhi) zc = (zlo + zhi) * 0.5f;
+            if (std::fabs(hp.z - zc) > 2.0f) {  // not on the centre line already
+                float uv2[2] = {0, 0};
+                const int h2 = gh::nearest_uv(car, {hp.x, hp.y, 2 * zc - hp.z}, [&](const gh::DrawPart& dp) {
+                    return dp.paint && std::find(car_hidden.begin(), car_hidden.end(), dp.node) == car_hidden.end();
+                }, uv2);
+                if (h2 >= 0) {
+                    if (brush <= 2) paint_tex.spray(uv2[0], uv2[1], radius[brush], c);
+                    else paint_tex.fill_part(car, car.parts[size_t(h2)], c);
+                }
+            }
+        }
+        if (!taped.empty()) paint_tex.keep_taped(before, car, taped);
         paint_refresh();
         return true;
+    };
+    // Masking tape: a click on a painted panel tapes it (or takes the tape off).
+    auto tape_at = [&](SDL_FPoint p) {
+        if (!car_state || !in_view3d(p)) return false;
+        const SDL_Rect& v = ui.current().view3d;
+        float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
+        int hit = gh::pick_part(car, car_place, cam, view_aspect(v), nx, ny, [&](const gh::DrawPart& dp) {
+            if (dp.photo_model && !show_photo_model) return false;
+            return std::find(car_hidden.begin(), car_hidden.end(), dp.node) == car_hidden.end();
+        }, nullptr);
+        if (hit < 0 || !car.parts[size_t(hit)].paint) return false;
+        const std::string& node = car.parts[size_t(hit)].node;
+        auto it = std::find(taped.begin(), taped.end(), node);
+        if (it != taped.end()) taped.erase(it);
+        else taped.push_back(node);
+        sounds.play(ui.click_sound());
+        return true;
+    };
+    // A paint style over the whole car in the three slot colours, worked out from the car's zones and stripe guide.
+    auto apply_style = [&](int s) {
+        if (!car_state || paint_colors.empty()) return;
+        gh::PaintTex::StyleGuide g;
+        g.zones = &car_def.paint_zones;
+        g.roof = &car_def.roof;
+        g.has_centre = car_def.has_stripe_centre; g.centre_z = car_def.stripe_centre_z;
+        g.has_line = car_def.has_body_line; g.line_y = car_def.body_line_y;
+        auto col = [&](int sl) { return paint_colors[size_t(slot_index(sl)) % paint_colors.size()]; };
+        const gh::Image before = taped.empty() ? gh::Image{} : paint_tex.img;
+        if (paint_tex.img.rgba.empty()) paint_reset();
+        if (s == int(gh::PaintTex::Style::count)) {  // Donor Panels: two or three panels off other cars, in primer or another colour
+            std::vector<size_t> panels;
+            for (size_t k = 0; k < car.parts.size(); ++k)
+                if (car.parts[k].paint && car.parts[k].count >= 24 &&
+                    std::find(car_hidden.begin(), car_hidden.end(), car.parts[k].node) == car_hidden.end() &&
+                    std::find(taped.begin(), taped.end(), car.parts[k].node) == taped.end())
+                    panels.push_back(k);
+            static const gh::Rgb kPrimers[3] = {{0.56f, 0.56f, 0.53f}, {0.52f, 0.24f, 0.18f}, {0.20f, 0.20f, 0.21f}};
+            const int want = std::min(int(panels.size()), 2 + int(SDL_rand(2)));
+            for (int k = 0; k < want; ++k) {
+                const size_t pick = size_t(SDL_rand(int(panels.size())));
+                const size_t part = panels[pick];
+                panels.erase(panels.begin() + long(pick));
+                const int roll = int(SDL_rand(4));
+                gh::Rgb c = roll < 3 ? kPrimers[roll] : paint_colors[size_t(SDL_rand(int(std::min(paint_colors.size(), gh::kChartColors))))];
+                if (roll == 3) for (float& ch : c) ch *= 0.85f;  // a little faded
+                const std::string node = car.parts[part].node;
+                for (const auto& dp : car.parts) if (dp.node == node) paint_tex.fill_part(car, dp, c);
+            }
+        } else {
+            paint_tex.style(car, gh::PaintTex::Style(s), col(0), col(1), col(2), g);
+        }
+        if (!taped.empty()) paint_tex.keep_taped(before, car, taped);
+        paint_refresh();
+        save_paint();
+        if (gh::Mechanic* pm = mech()) {
+            gh::add_stat(*pm, "paint_styles");
+            gh::add_stat(*pm, s == int(gh::PaintTex::Style::count) ? std::string("style:Donor Panels")
+                                                                   : std::string("style:") + gh::PaintTex::style_name(gh::PaintTex::Style(s)));
+        }
+        save_mech();
+        sounds.play("sound/Sound16/air/spray.wav");
     };
     // Decals in the workshop: the Decals button under Body Paint opens the browser (choose a sticker, then
     // turn / flip it), then a click on a painted panel sticks it on and uses up one copy.
@@ -4785,7 +5037,7 @@ int main(int argc, char** argv) {
             return true;
         }
         static const float scale[5] = {0.5f, 0.75f, 1.0f, 1.0f, 1.0f};
-        gh::Rgb tint{car_paint[0], car_paint[1], car_paint[2]};
+        gh::Rgb tint = active_rgb();
         // Bikes: smaller stickers (a tank is a third of a door) that stay on the panel they were put on.
         const bool bike = is_bike();
         const std::vector<uint8_t> mask = bike ? paint_tex.part_mask(car, car.parts[size_t(hit)].node) : std::vector<uint8_t>();
@@ -4811,6 +5063,9 @@ int main(int argc, char** argv) {
         gh::set_remodel_pack(settings.updated() ? &custom_pack : nullptr);
         gh::set_overlay_pack(settings.updated() ? &custom_pack : nullptr);
         gh::set_enhanced_3d(settings.updated());
+        gh::PaintTex::set_size(settings.updated() ? 1024 : gh::PaintTex::kSize);
+        paint_tex.fit();
+        paint_refresh();
         const bool kit_changed = gh::parts_kit() != settings.updated();
         if (kit_changed && car_is_workshop && mech()) save_mech();  // with the part list it was shown with
         gh::set_parts_kit(settings.updated());
@@ -4959,8 +5214,11 @@ int main(int argc, char** argv) {
         ui.mouse_down(p.x, p.y);
         drag_row = bin_row_at(p);
         drag_from = p;
-        if (decal_mode == 0 && paint_picker && brush != 4 && ui.current_name() == "workshop" && in_view3d(p) && !in_picker(p) &&
-            !in_rect(decals_button(), p) && spray_at(p)) {
+        if (decal_mode == 0 && paint_picker && tape_mode && settings.updated() && ui.current_name() == "workshop" && in_view3d(p) &&
+            !in_picker(p) && !in_rect(decals_button(), p) && tape_at(p))
+            return;
+        if (decal_mode == 0 && paint_picker && brush != 4 && !(tape_mode && settings.updated()) && ui.current_name() == "workshop" &&
+            in_view3d(p) && !in_picker(p) && !in_rect(decals_button(), p) && spray_at(p)) {
             spraying = true;
             sounds.loop("sound/Sound16/air/spray.wav");  // hisses for as long as the button is held (0x416f10)
         }
@@ -5294,9 +5552,11 @@ int main(int argc, char** argv) {
                 if (in_rect(brush_rect(i), p)) { brush = i; sounds.play(ui.click_sound()); return; }
             for (int t = 0; t < tone_count() && settings.updated(); ++t)
                 if (in_rect(tone_rect(t), p) && car_state) {
-                    const gh::Rgb c{car_paint[0], car_paint[1], car_paint[2]};
-                    if (gh::Mechanic* pm = mech()) { gh::add_stat(*pm, is_bike() && t == 3 ? "frame_paint" : "two_tone"); gh::add_stat(*pm, "colour:" + std::to_string(car_paint_index)); }
-                    if (is_bike() && t == 3) car_frame = car_paint_index;
+                    const gh::Rgb c = active_rgb();
+                    const gh::Image tone_before = taped.empty() ? gh::Image{} : paint_tex.img;
+                    const int ci = settings.updated() ? slot_index(paint_slot) : car_paint_index;
+                    if (gh::Mechanic* pm = mech()) { gh::add_stat(*pm, is_bike() && t == 3 ? "frame_paint" : "two_tone"); gh::add_stat(*pm, "colour:" + std::to_string(ci)); }
+                    if (is_bike() && t == 3) car_frame = ci;
                     else if (is_bike()) paint_tex.fill_tank(car, c, t == 0 ? gh::PaintTex::TankStyle::stripe
                                                                   : t == 1 ? gh::PaintTex::TankStyle::scallops : gh::PaintTex::TankStyle::top);
                     else if (t == 0 && !car_def.roof.empty()) {  // a made car's marked roof pieces, exactly
@@ -5306,30 +5566,111 @@ int main(int argc, char** argv) {
                     }
                     else if (t == 0) paint_tex.fill_band(car, c, 0.62f, 1.01f);   // above the waist line
                     else paint_tex.fill_band(car, c, -0.01f, 0.25f);        // the lower body
+                    if (!taped.empty()) paint_tex.keep_taped(tone_before, car, taped);
                     paint_refresh();
                     save_paint();
                     save_mech();
                     sounds.play("sound/Sound16/air/spray.wav");
                     return;
                 }
-            if (settings.updated() && in_rect(finish_rect(), p)) {
-                paint_finish = (paint_finish + 1) % kFinishes;
-                if (paint_finish == 5) {  // Pearl waits for its special customer
-                    const gh::Mechanic* pm = mech();
-                    if (!pm || std::find(pm->unlocks.begin(), pm->unlocks.end(), "finish:pearl") == pm->unlocks.end()) paint_finish = 6;
-                }
-                if (paint_finish != 0) brush = 4;  // a finish goes on the whole car
+            if (styles_shown() && style_menu) {
+                style_menu = false;
+                for (int n = 0; n <= int(gh::PaintTex::Style::count); ++n)
+                    if (in_rect(style_item_rect(n), p)) { apply_style(n); return; }
+            }
+            if (styles_shown() && extras_menu) {
+                extras_menu = false;
+                const auto items = extras_items();
+                for (int n = 0; n < int(items.size()); ++n)
+                    if (in_rect(extras_item_rect(n, int(items.size())), p)) {
+                        apply_extra(items[size_t(n)].id);
+                        if (items[size_t(n)].id >= 6 && items[size_t(n)].id <= 8) extras_menu = true;  // toggles stay open
+                        return;
+                    }
+            }
+            if (styles_shown() && in_rect(extras_rect(), p)) {
+                extras_menu = true;
+                finish_menu = false;
                 sounds.play(ui.click_sound());
                 return;
             }
+            if (styles_shown() && in_rect(style_btn_rect(), p)) {
+                style_menu = true;
+                finish_menu = false;
+                sounds.play(ui.click_sound());
+                return;
+            }
+            if (styles_shown() && in_rect(tape_rect(), p)) {
+                tape_mode = !tape_mode;
+                sounds.play(ui.click_sound());
+                return;
+            }
+            if (settings.updated() && finish_menu) {
+                const auto items = finish_menu_items();
+                for (int n = 0; n < int(items.size()); ++n)
+                    if (in_rect(finish_item_rect(n, int(items.size())), p)) {
+                        paint_finish = items[size_t(n)];
+                        if (paint_finish != 0) brush = 4;  // a finish goes on the whole car
+                        finish_menu = false;
+                        sounds.play(ui.click_sound());
+                        return;
+                    }
+            }
+            if (settings.updated() && in_rect(finish_rect(), p)) {
+                finish_menu = !finish_menu;
+                sounds.play(ui.click_sound());
+                return;
+            }
+            finish_menu = false;
+            if (settings.updated()) {
+                for (int sl = 0; sl < 3; ++sl)
+                    if (in_rect(slot_rect(sl), p)) { paint_slot = sl; sounds.play(ui.click_sound()); return; }
+                if (in_rect(mirror_rect(), p)) { mirror_brush = !mirror_brush; sounds.play(ui.click_sound()); return; }
+            }
+            int picked_color = -1;
+            for (int k = 0; k < int(recent_colors.size()) && settings.updated(); ++k)
+                if (in_rect(recent_rect(k), p)) picked_color = recent_colors[size_t(k)];
             for (int i : chart_colors())
-                if (in_rect(paint_swatch(i), p)) {
+                if (in_rect(paint_swatch(i), p)) picked_color = i;
+            if (picked_color >= 0 && picked_color < int(paint_colors.size())) {
+                const int i = picked_color;
+                if (settings.updated()) {
+                    recent_colors.erase(std::remove(recent_colors.begin(), recent_colors.end(), i), recent_colors.end());
+                    recent_colors.insert(recent_colors.begin(), i);
+                    if (recent_colors.size() > 5) recent_colors.resize(5);
+                }
+                if (settings.updated() && paint_slot > 0) {  // the stripe or outline colour: just chosen, nothing sprayed
+                    slot_paint[paint_slot] = i;
+                    if (gh::Mechanic* pm = mech()) gh::add_stat(*pm, "colour:" + std::to_string(i));
+                    sounds.play("sound/Sound16/misc/bead1.wav");
+                    save_mech();
+                    return;
+                }
+                {
                     car_paint_index = i;
+                    slot_paint[0] = i;
                     car_paint[0] = paint_colors[size_t(i)][0]; car_paint[1] = paint_colors[size_t(i)][1];
                     car_paint[2] = paint_colors[size_t(i)][2]; car_paint[3] = 1;
                     if (gh::Mechanic* pm = mech()) gh::add_stat(*pm, "colour:" + std::to_string(i));
+                    const int lit = settings.updated() && paint_finish >= 4 ? paint_finish - 3 : 0;  // OwnedCar.finish
+                    if (brush == 4 && lit > 0) {  // special finishes cost money (Enhanced), less with a paint booth
+                        gh::Mechanic* pm = mech();
+                        const int cost = pm && !pm->sandbox ? gh::finish_cost(lit, gh::paint_booth_in_game() && gh::has_paint_booth(*pm)) : 0;
+                        if (cost > 0 && pm->cash < float(cost)) {
+                            dlg = gh::Dialog::message(gh::Dialog::Style::game, "Body Paint",
+                                                      std::string("A ") + kFinishNames[paint_finish] + " respray costs $" + std::to_string(cost) +
+                                                          ". You don't have enough cash.");
+                            return;
+                        }
+                        if (cost > 0) pm->cash -= float(cost);
+                    }
                     if (brush == 4) {  // the whole car at once (the earlier simple Body Paint)
                         if (gh::Mechanic* pm = mech()) pm->job_paint = i;  // paint jobs check this colour
+                        if (gh::Mechanic* pm = mech(); pm && settings.updated()) {  // Graveyard Shift: after midnight on the PC clock
+                            const std::time_t now = std::time(nullptr);
+                            if (const std::tm* lt = std::localtime(&now); lt && lt->tm_hour >= 0 && lt->tm_hour < 4) pm->stats["graveyard_paint"] = 1;
+                        }
+                        const gh::Image car_before = taped.empty() ? gh::Image{} : paint_tex.img;
                         if (settings.updated() && worn_amount(paint_finish) > 0) {
                             paint_tex.weather(car, {car_paint[0], car_paint[1], car_paint[2]}, worn_amount(paint_finish),
                                               uint32_t(SDL_rand(1 << 30)));
@@ -5337,9 +5678,10 @@ int main(int argc, char** argv) {
                         } else {
                             paint_reset();
                         }
+                        if (!taped.empty()) { paint_tex.keep_taped(car_before, car, taped); paint_refresh(); }
                         if (settings.updated()) {
                             car_finish = paint_finish >= 4 ? paint_finish - 3 : 0;
-                            car_worn = paint_finish <= 3 ? paint_finish : 0;
+                            car_worn = paint_finish <= 3 ? paint_finish : paint_finish == 16 ? 2 : 0;  // Patina keeps its weathering
                             if (gh::Mechanic* pm = mech()) pm->job_worn = car_worn;
                         }
                         if (gh::Mechanic* pm = mech()) {
@@ -5354,6 +5696,7 @@ int main(int argc, char** argv) {
                     save_mech();
                     return;
                 }
+            }
         }
         if (a.empty() && ui.current_name() == "workshop" && mech() && mech()->job >= 0 && in_rect(job_tab, p)) {
             get_job();
@@ -5624,6 +5967,8 @@ int main(int argc, char** argv) {
                 std::copy(std::begin(car_paint), std::end(car_paint), std::begin(it.paint));
                 it.paint_tex = paint_gpu.get();
                 it.finish = settings.updated() ? car_finish : 0;
+                set_paint2(it.paint2);
+                if (!car_looks.empty()) it.looks = &car_looks;
                 it.show_open = true;
                 auto& hid = bin_hidden[size_t(k)];
                 hid.clear();
@@ -6493,6 +6838,10 @@ int main(int argc, char** argv) {
             std::copy(std::begin(car_paint), std::end(car_paint), std::begin(items[0].paint));
             items[0].paint_tex = paint_gpu.get();
             items[0].finish = settings.updated() ? car_finish : 0;
+            set_paint2(items[0].paint2);
+            car_looks = settings.updated() ? gh::build_part_looks(car, &car_def, car_look, {car_paint[0], car_paint[1], car_paint[2]}, paint_colors)
+                                           : std::vector<gh::PartLook>{};
+            if (!car_looks.empty()) items[0].looks = &car_looks;
             if (car_state) items[0].hidden_nodes = &car_hidden;
             if (in_yard && !shelf_place.empty()) {  // every part on the shelf, one copy of the car each
                 gh::Renderer3D::Item base = items[0];
@@ -6510,6 +6859,10 @@ int main(int argc, char** argv) {
             if (settings.updated() && car_frame >= 0 && car_def.kind == gh::VehicleKind::bike && !paint_colors.empty()) {
                 const auto& fc = paint_colors[size_t(car_frame % int(paint_colors.size()))];
                 frame_tints[gh::kFrameNode] = {fc[0], fc[1], fc[2], 1};
+                items[0].tints = &frame_tints;
+            }
+            if (settings.updated() && !taped.empty() && paint_picker && ui.current_name() == "workshop" && car_is_workshop) {
+                for (const auto& n : taped) frame_tints[n] = {0.86f, 0.80f, 0.62f, 1};  // masking paper
                 items[0].tints = &frame_tints;
             }
             if (car_state && ((shop.show_condition && ui.current_name() == "workshop") ||
@@ -6562,16 +6915,45 @@ int main(int argc, char** argv) {
                     items.push_back(spin);
                 }
             }
+            // Underglow (C6): a coloured pad of light under the car on the lot after dark.
+            static std::vector<std::vector<gh::PartLook>> glow_looks;
+            glow_looks.clear();
+            glow_looks.reserve(lot_extra.size() + 1);
+            auto underglow = [&](const gh::Mat4& place, gh::Vec3 mn, gh::Vec3 mx, float ground, int ci) {
+                if (ci < 0 || paint_colors.empty()) return;
+                if (!glow_gpu) glow_gpu = r3d.upload(gh::underglow_model());
+                if (!glow_gpu) return;
+                gh::Renderer3D::Item it;
+                it.model = glow_gpu;
+                gh::Mat4 sc;
+                sc.at(0, 0) = (mx.x - mn.x) * 1.15f;
+                sc.at(2, 2) = (mx.z - mn.z) * 1.35f;
+                it.transform = place * gh::translate({(mn.x + mx.x) * 0.5f, ground + 0.4f, (mn.z + mx.z) * 0.5f}) * sc;
+                const auto& c = paint_colors[size_t(ci) % paint_colors.size()];
+                gh::PartLook pl;
+                pl.color[0] = c[0]; pl.color[1] = c[1]; pl.color[2] = c[2];
+                pl.mode = 1;
+                glow_looks.push_back({pl});
+                it.looks = &glow_looks.back();
+                it.soft_glow = true;
+                items.push_back(it);
+            };
+            const bool lot_night = ui.current_name() == "carlot" && settings.updated() && settings.lot_updated() &&
+                                   gh::outdoor_light(clock_hour).lamps > 0.3f;
+            if (lot_night && car_state && car_look.glow >= 0 && !in_yard) underglow(car_place, car.min, car.max, car.min.y, car_look.glow);
             if (ui.current_name() == "carlot")
                 for (const auto& lc : lot_extra) {
+                    if (lot_night && lc.glow >= 0) underglow(lc.place, lc.mn, lc.mx, lc.rest, lc.glow);
                     gh::Renderer3D::Item it;
                     it.model = lc.gpu;
                     it.transform = lc.place;
                     std::copy(std::begin(lc.paint), std::end(lc.paint), std::begin(it.paint));
                     it.paint_tex = lc.tex.get();
                     it.finish = settings.updated() ? lc.finish : 0;
+                    std::copy(std::begin(lc.paint2), std::end(lc.paint2), std::begin(it.paint2));
                     it.hidden_nodes = &lc.hidden;
                     if (settings.updated() && !lc.tints.empty()) it.tints = &lc.tints;
+                    if (settings.updated() && !lc.looks.empty()) it.looks = &lc.looks;
                     items.push_back(it);
                 }
             if (ui.current_name() == "modeler") {  // the chosen piece stands out
@@ -7345,6 +7727,8 @@ int main(int argc, char** argv) {
                     std::copy(std::begin(car_paint), std::end(car_paint), std::begin(it.paint));
                     it.paint_tex = paint_gpu.get();
                     it.finish = car_finish;
+                    set_paint2(it.paint2);
+                    if (!car_looks.empty() && settings.updated()) it.looks = &car_looks;
                     it.show_open = true;
                     static std::vector<std::string> hid;
                     hid.clear();
@@ -7484,13 +7868,89 @@ int main(int argc, char** argv) {
                     SDL_SetRenderDrawColor(ren, paint_finish ? 200 : 30, paint_finish ? 160 : 30, paint_finish ? 40 : 30, 255);
                     fill_at(ren, draw, r);
                     const char* t = kFinishNames[paint_finish];
-                    font_tiny.draw(draw, t, r.x + (r.w - float(font_tiny.width(t))) / 2, r.y + 3);
+                    font_tiny.draw(draw, font_tiny.fit(t, int(r.w) - 4), r.x + (r.w - float(font_tiny.width(font_tiny.fit(t, int(r.w) - 4)))) / 2, r.y + 3);
+                    if (finish_menu) {
+                        const auto items = finish_menu_items();
+                        const gh::Mechanic* pm = mech();
+                        const bool booth = pm && gh::paint_booth_in_game() && gh::has_paint_booth(*pm);
+                        for (int n = 0; n < int(items.size()); ++n) {
+                            const int k = items[size_t(n)];
+                            const SDL_FRect ir = finish_item_rect(n, int(items.size()));
+                            const bool over = in_rect(ir, mouse);
+                            SDL_SetRenderDrawColor(ren, k == paint_finish ? 200 : over ? 70 : 20, k == paint_finish ? 160 : over ? 70 : 20,
+                                                   k == paint_finish ? 40 : over ? 70 : 20, 255);
+                            fill_at(ren, draw, ir);
+                            const int cost = k >= 4 && !(pm && pm->sandbox) ? gh::finish_cost(k - 3, booth) : 0;
+                            const std::string label = std::string(kFinishNames[k]) + (cost > 0 ? "  $" + std::to_string(cost) : "");
+                            font_tiny.draw(draw, font_tiny.fit(label, int(ir.w) - 6), ir.x + 4, ir.y + 2);
+                        }
+                    }
                     for (int k = 0; k < tone_count(); ++k) {
                         SDL_FRect tr = tone_rect(k);
                         SDL_SetRenderDrawColor(ren, 30, 30, 30, 255);
                         fill_at(ren, draw, tr);
                         const char* tn = is_bike() ? kBikeToneNames[k] : kToneNames[k];
                         font_tiny.draw(draw, tn, tr.x + (tr.w - float(font_tiny.width(tn))) / 2, tr.y + (is_bike() ? 2 : 4));
+                    }
+                    auto swatch = [&](SDL_FRect r, int ci, bool on) {
+                        SDL_FRect edge{r.x - 1, r.y - 1, r.w + 2, r.h + 2};
+                        SDL_SetRenderDrawColor(ren, on ? 255 : 0, on ? 210 : 0, on ? 60 : 0, 255);
+                        fill_at(ren, draw, edge);
+                        const auto& c = paint_colors[size_t(ci) % paint_colors.size()];
+                        SDL_SetRenderDrawColor(ren, Uint8(c[0] * 255), Uint8(c[1] * 255), Uint8(c[2] * 255), 255);
+                        fill_at(ren, draw, r);
+                    };
+                    if (!paint_colors.empty()) {
+                        for (int sl = 0; sl < 3; ++sl) {
+                            SDL_FRect r = slot_rect(sl);
+                            swatch(r, slot_index(sl), sl == paint_slot);
+                            font_tiny.draw(draw, std::to_string(sl + 1), r.x + 6, r.y + 3);
+                        }
+                        for (int k = 0; k < int(recent_colors.size()); ++k) swatch(recent_rect(k), recent_colors[size_t(k)], false);
+                    }
+                    SDL_FRect mr = mirror_rect();
+                    SDL_SetRenderDrawColor(ren, mirror_brush ? 200 : 30, mirror_brush ? 160 : 30, mirror_brush ? 40 : 30, 255);
+                    fill_at(ren, draw, mr);
+                    font_tiny.draw(draw, "Mirror", mr.x + (mr.w - float(font_tiny.width("Mirror"))) / 2, mr.y + 3);
+                    if (styles_shown()) {
+                        auto button = [&](SDL_FRect r, const char* t, bool on) {
+                            SDL_SetRenderDrawColor(ren, on ? 200 : 30, on ? 160 : 30, on ? 40 : 30, 255);
+                            fill_at(ren, draw, r);
+                            font_tiny.draw(draw, t, r.x + (r.w - float(font_tiny.width(t))) / 2, r.y + 3);
+                        };
+                        button(style_btn_rect(), "Styles", style_menu);
+                        button(tape_rect(), taped.empty() ? "Tape" : ("Tape " + std::to_string(taped.size())).c_str(), tape_mode);
+                        button(extras_rect(), "Extras", extras_menu);
+                        if (extras_menu) {
+                            const auto items = extras_items();
+                            for (int n = 0; n < int(items.size()); ++n) {
+                                const SDL_FRect ir = extras_item_rect(n, int(items.size()));
+                                const bool over = in_rect(ir, mouse);
+                                SDL_SetRenderDrawColor(ren, over ? 70 : 20, over ? 70 : 20, over ? 70 : 20, 255);
+                                fill_at(ren, draw, ir);
+                                font_tiny.draw(draw, font_tiny.fit(items[size_t(n)].label, int(ir.w) - 6), ir.x + 4, ir.y + 2);
+                            }
+                        }
+                        if (style_menu)
+                            for (int n = 0; n <= int(gh::PaintTex::Style::count); ++n) {
+                                const SDL_FRect ir = style_item_rect(n);
+                                const bool over = in_rect(ir, mouse);
+                                SDL_SetRenderDrawColor(ren, over ? 70 : 20, over ? 70 : 20, over ? 70 : 20, 255);
+                                fill_at(ren, draw, ir);
+                                const char* nm = n == int(gh::PaintTex::Style::count) ? "Donor Panels"
+                                                                                      : gh::PaintTex::style_name(gh::PaintTex::Style(n));
+                                font_tiny.draw(draw, font_tiny.fit(nm, int(ir.w) - 6), ir.x + 4, ir.y + 2);
+                            }
+                    }
+                    // the colour under the pointer, by name
+                    int over = -1;
+                    for (int i : chart_colors()) if (in_rect(paint_swatch(i), mouse)) over = i;
+                    for (int k = 0; k < int(recent_colors.size()); ++k) if (in_rect(recent_rect(k), mouse)) over = recent_colors[size_t(k)];
+                    for (int sl = 0; sl < 3; ++sl) if (in_rect(slot_rect(sl), mouse)) over = slot_index(sl);
+                    if (over >= 0) {
+                        const std::string n = gh::paint_name(size_t(over));
+                        const SDL_FRect r5 = recent_rect(5);
+                        if (!n.empty()) font_tiny.draw(draw, n, r5.x + 4, r5.y + 3);
                     }
                 }
                 for (int i = 0; i < 5; ++i) {

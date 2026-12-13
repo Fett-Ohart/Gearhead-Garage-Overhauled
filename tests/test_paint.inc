@@ -139,3 +139,202 @@ TEST(paint_two_tone) {
     for (size_t i = 0; i < all.img.rgba.size(); i += 4) all_red += all.img.rgba[i] == 255 && all.img.rgba[i + 1] == 0;
     CHECK(all_red > red * 2);
 }
+
+#include "paintunlock.h"
+#include "pick.h"
+
+TEST(paint_sharper_size_and_resample) {
+    // Enhanced paints at 1024 (F1); brush and sticker sizes stay in the original's 256 texels; a picture saved at
+    // one size loads at the other.
+    gh::PaintTex::set_size(1024);
+    gh::PaintTex t;
+    t.fill({1, 0, 0});
+    CHECK(t.img.width == 1024 && t.img.height == 1024);
+    t.spray(0.5f, 0.5f, 6, {0, 0, 1});  // 6 original texels = 24 here
+    auto blue = [&](int x, int y) { return t.img.rgba[(size_t(y) * size_t(t.img.width) + size_t(x)) * 4 + 2] > 200; };
+    CHECK(blue(512, 512) && blue(512 + 12, 512) && !blue(512 + 30, 512));
+    const std::string path = (std::filesystem::temp_directory_path() / "gh_paint_1024.png").string();
+    CHECK(t.save(path));
+    gh::PaintTex::set_size(256);
+    gh::PaintTex small;
+    CHECK(small.load(path) && small.img.width == 256);
+    const uint8_t* c = &small.img.rgba[(size_t(128) * 256 + 128) * 4];
+    CHECK(c[2] > 200 && c[0] < 60);
+    CHECK(small.save(path));
+    gh::PaintTex::set_size(1024);
+    gh::PaintTex big;
+    CHECK(big.load(path) && big.img.width == 1024);
+    const uint8_t* d = &big.img.rgba[(size_t(512) * 1024 + 512) * 4];
+    CHECK(d[2] > 200);
+    big.fit();
+    CHECK(big.img.width == 1024);
+    gh::PaintTex::set_size(256);
+    big.fit();
+    CHECK(big.img.width == 256);
+    std::filesystem::remove(path);
+}
+
+TEST(paint_names_and_mirror_spot) {
+    CHECK(gh::paint_name(0) == "Black" && gh::paint_name(26) == "White" && gh::paint_name(6) == "Brick Red");
+    CHECK(gh::paint_name(gh::kChartColors) == "Barn Red");
+    CHECK(gh::paint_name(9999).empty());
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::Model m; std::string err;
+    CHECK(gh::load_model(p, "cars/Mustang/Mustang.gltf", m, err));
+    float uv[2] = {-1, -1};
+    const int hit = gh::nearest_uv(m, m.center(), [](const gh::DrawPart& d) { return d.paint; }, uv);
+    CHECK(hit >= 0 && m.parts[size_t(hit)].paint && uv[0] >= -0.01f && uv[0] <= 1.01f);
+}
+
+TEST(paint_finish_unlocks_and_costs) {
+    gh::Mechanic m;
+    CHECK(gh::finish_open(m, gh::kSatin) && gh::finish_open(m, gh::kMetallic) && gh::finish_open(m, gh::kMatte));
+    CHECK(!gh::finish_open(m, gh::kCandy) && !gh::finish_open(m, gh::kChrome) && !gh::finish_open(m, gh::kShift) &&
+          !gh::finish_open(m, gh::kGlow) && !gh::finish_open(m, gh::kPrism) && !gh::finish_open(m, gh::kPatina) &&
+          !gh::finish_open(m, gh::kFrost) && !gh::finish_open(m, gh::kPearl));
+    m.skill = 2;
+    CHECK(gh::finish_open(m, gh::kFrost) && !gh::finish_open(m, gh::kBrushed));
+    m.skill = 4;
+    CHECK(gh::finish_open(m, gh::kBrushed) && gh::finish_open(m, gh::kChrome));
+    m.set_job_done(109);
+    m.set_job_done(142);
+    CHECK(gh::finish_open(m, gh::kCandy) && gh::finish_open(m, gh::kPrism));
+    m.stats["rat_rods"] = 1;
+    CHECK(gh::finish_open(m, gh::kPatina));
+    for (int i = 0; i < 27; ++i) m.stats["colour:" + std::to_string(i)] = 1;
+    m.stats["graveyard_paint"] = 1;
+    gh::award_badges(m, {}, "2026-12-13");
+    CHECK(gh::finish_open(m, gh::kShift) && gh::finish_open(m, gh::kGlow));
+    gh::Mechanic s;
+    s.sandbox = true;
+    for (int f = 0; f < gh::kFinishCount; ++f) CHECK(gh::finish_open(s, f));
+    CHECK(gh::finish_cost(gh::kGloss, false) == 0 && gh::finish_cost(gh::kChrome, false) > gh::finish_cost(gh::kSatin, false));
+    CHECK(gh::finish_cost(gh::kChrome, true) < gh::finish_cost(gh::kChrome, false));
+    CHECK(std::string(gh::finish_label(gh::kPatina)) == "Patina" && gh::finish_hint(gh::kShift) == "???");
+    CHECK(!gh::paint_booth_in_game());
+}
+
+TEST(paint_slots_saved) {
+    gh::OwnedCar c;
+    CHECK(c.paint2 == -1 && c.paint3 == -1 && !c.look.any());
+    gh::Mechanic m;
+    c.car_id = 4;
+    c.paint2 = 12; c.paint3 = 0;
+    c.look.rim = 5; c.look.rim_special = 4; c.look.strips = true; c.look.blackout = true;
+    c.look.tint = 2; c.look.bay = 9; c.look.bay_chrome = true; c.look.glow = 20;
+    m.cars.push_back(c);
+    gh::OwnedCar plain;
+    plain.car_id = 5;
+    m.cars.push_back(plain);
+    auto back = gh::Mechanic::from_json(nlohmann::json::parse(m.to_json().dump()));
+    CHECK(back.has_value());
+    if (!back || back->cars.size() != 2) { CHECK(false); return; }
+    CHECK(back->cars[0].paint2 == 12 && back->cars[0].paint3 == 0);
+    CHECK(back->cars[0].look == c.look);
+    CHECK(!back->cars[1].look.any() && back->cars[1].paint2 == -1);
+    CHECK(!m.to_json()["cars"][1].contains("look"));  // stock cars save nothing new
+}
+
+TEST(paint_styles_and_masking_tape) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::Model m; std::string err;
+    CHECK(gh::load_model(p, "cars/bronco/bronco.gltf", m, err));
+    auto count = [](const gh::PaintTex& t, uint8_t r, uint8_t g, uint8_t b) {
+        int n = 0;
+        for (size_t i = 0; i < t.img.rgba.size(); i += 4)
+            n += t.img.rgba[i] == r && t.img.rgba[i + 1] == g && t.img.rgba[i + 2] == b;
+        return n;
+    };
+    for (int s = 0; s < int(gh::PaintTex::Style::count); ++s) {
+        CHECK(std::string(gh::PaintTex::style_name(gh::PaintTex::Style(s))).size() > 2);
+        gh::PaintTex t;
+        t.fill({0.5f, 0.5f, 0.5f});
+        const gh::Image plain = t.img;
+        t.style(m, gh::PaintTex::Style(s), {0.5f, 0.5f, 0.5f}, {1, 1, 1}, {0, 0, 0});
+        int changed = 0;
+        for (size_t i = 0; i < t.img.rgba.size(); ++i) changed += t.img.rgba[i] != plain.rgba[i];
+        CHECK(changed > 50);  // every style paints something on the car
+    }
+    // With a stripe guide the racing stripes still go on, and the same call twice gives the same picture.
+    gh::PaintTex a, b;
+    a.fill({0, 0, 1}); b.fill({0, 0, 1});
+    gh::PaintTex::StyleGuide g;
+    a.style(m, gh::PaintTex::Style::stripes, {0, 0, 1}, {1, 1, 1}, {0, 0, 0}, g);
+    b.style(m, gh::PaintTex::Style::stripes, {0, 0, 1}, {1, 1, 1}, {0, 0, 0}, g);
+    CHECK(a.img.rgba == b.img.rgba);
+    CHECK(count(a, 255, 255, 255) > 50);
+    // Masking tape: a taped panel keeps its paint through a whole-car fill.
+    std::string node;
+    for (const auto& dp : m.parts) if (dp.paint && dp.count >= 24) { node = dp.node; break; }
+    CHECK(!node.empty());
+    gh::PaintTex t;
+    t.fill({0, 1, 0});
+    const gh::Image before = t.img;
+    t.fill_band(m, {1, 0, 0}, -0.01f, 1.01f);
+    t.keep_taped(before, m, {node});
+    const std::vector<uint8_t> mask = t.part_mask(m, node);
+    int kept = 0, in_mask = 0;
+    for (size_t i = 0; i < mask.size(); ++i)
+        if (mask[i]) { ++in_mask; kept += t.img.rgba[i * 4] == 0 && t.img.rgba[i * 4 + 1] == 255; }
+    CHECK(in_mask > 0 && kept == in_mask);
+    CHECK(count(t, 255, 0, 0) > 300);  // the rest took the new colour
+}
+
+#include "carlook.h"
+
+TEST(paint_extras_part_looks) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::Model m; std::string err;
+    CHECK(gh::load_model(p, "cars/Mustang/Mustang.gltf", m, err));
+    int rims = 0, glass = 0, strips = 0, bay = 0;
+    for (const auto& dp : m.parts) {
+        const gh::LookClass c = gh::look_class(dp, nullptr);
+        rims += c == gh::LookClass::rim; glass += c == gh::LookClass::glass;
+        strips += c == gh::LookClass::strip; bay += c == gh::LookClass::bay;
+        if (dp.paint || dp.rubber) CHECK(c == gh::LookClass::other);  // paint and tyres are never touched
+    }
+    CHECK(rims >= 4 && glass >= 2 && strips >= 1 && bay >= 1);
+    const std::vector<gh::Rgb> chart = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+    CHECK(gh::build_part_looks(m, nullptr, {}, {1, 1, 1}, chart).empty());  // stock: nothing to change
+    gh::CarLook l;
+    l.rim = 1; l.strips = true; l.tint = 3; l.bay_chrome = true;
+    CHECK(l.any());
+    const auto looks = gh::build_part_looks(m, nullptr, l, {0.2f, 0.3f, 0.4f}, chart);
+    CHECK(looks.size() == m.parts.size());
+    for (size_t k = 0; k < m.parts.size(); ++k) {
+        const gh::LookClass c = gh::look_class(m.parts[k], nullptr);
+        if (c == gh::LookClass::rim) CHECK(looks[k].mode > 0 && looks[k].color[1] == 1.0f);
+        if (c == gh::LookClass::strip) CHECK(looks[k].mode == 2 && looks[k].color[2] == 0.4f);
+        if (c == gh::LookClass::bay) CHECK(looks[k].finish == 8);
+        if (c == gh::LookClass::other) CHECK(looks[k].mode == 0);
+    }
+    // the editors' tags win over the guess
+    gh::CarDef def;
+    for (const auto& dp : m.parts) if (dp.paint) { def.paint_zones[dp.node] = "trim"; break; }
+    gh::DrawPart plain;
+    plain.node = "$mystery";
+    plain.color[0] = 0.2f; plain.color[1] = 0.5f; plain.color[2] = 0.1f;
+    CHECK(gh::look_class(plain, nullptr) == gh::LookClass::other);
+    def.paint_zones["$mystery"] = "rim";
+    CHECK(gh::look_class(plain, &def) == gh::LookClass::rim);
+    // unlocks
+    gh::Mechanic mech;
+    CHECK(gh::look_open(mech, gh::LookOption::rim_color) && gh::look_open(mech, gh::LookOption::tint));
+    CHECK(!gh::look_open(mech, gh::LookOption::blackout) && !gh::look_open(mech, gh::LookOption::underglow));
+    mech.skill = 3;
+    CHECK(gh::look_open(mech, gh::LookOption::blackout) && gh::look_open(mech, gh::LookOption::bay) && gh::look_open(mech, gh::LookOption::rim_gold));
+    mech.sandbox = true;
+    CHECK(gh::look_open(mech, gh::LookOption::underglow));
+    // the underglow pad: a lit middle and a dark edge
+    const gh::Model pad = gh::underglow_model();
+    CHECK(pad.parts.size() == 1 && pad.parts[0].glow && pad.textures.size() == 1);
+    const gh::Image& im = pad.textures[0];
+    CHECK(im.rgba[size_t(32 * 64 + 32) * 4 + 3] > 240 && im.rgba[3] < 10);
+    // saved with the car
+    gh::OwnedCar oc;
+    oc.look = l;
+    CHECK(oc.look == l);
+}

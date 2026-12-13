@@ -140,6 +140,24 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
     if (auto r = j->find("roof"); r != j->end() && r->is_array())
         for (const auto& e : *r)
             if (e.is_string() && out.roof.size() < 64) out.roof.push_back(e.get<std::string>());
+    if (auto z = j->find("paint_zones"); z != j->end() && z->is_object()) {
+        static const char* kZones[] = {"roof", "upper", "lower", "stripe", "trim", "wood", "rim", "glass"};
+        for (auto it = z->begin(); it != z->end() && out.paint_zones.size() < 400; ++it)
+            if (it.value().is_string())
+                for (const char* k : kZones)
+                    if (it.value().get<std::string>() == k) out.paint_zones[it.key()] = k;
+    }
+    if (auto g = j->find("stripe_guide"); g != j->end() && g->is_object()) {
+        if (auto c = g->find("centre_z"); c != g->end() && c->is_number() && std::isfinite(c->get<float>())) {
+            out.has_stripe_centre = true; out.stripe_centre_z = c->get<float>();
+        }
+        if (auto b = g->find("body_line_y"); b != g->end() && b->is_number() && std::isfinite(b->get<float>())) {
+            out.has_body_line = true; out.body_line_y = b->get<float>();
+        }
+    }
+    if (auto fc = j->find("factory_colors"); fc != j->end() && fc->is_array())
+        for (const auto& e : *fc)
+            if (e.is_number_integer() && e.get<int>() >= 0 && e.get<int>() < 1000 && out.factory_colors.size() < 16) out.factory_colors.push_back(e.get<int>());
     if (auto h = j->find("hp"); h != j->end() && h->is_number_integer()) out.hp = std::clamp(h->get<int>(), 0, 3000);
     if (auto sv = j->find("start_view"); sv != j->end() && sv->is_array() && sv->size() == 3 && (*sv)[0].is_number() &&
         (*sv)[1].is_number() && (*sv)[2].is_number()) {

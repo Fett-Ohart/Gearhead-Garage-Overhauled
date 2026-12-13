@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -79,6 +80,15 @@ struct CarDef {
     std::vector<PartDef> parts;     // in file order (the order the game shuffles from)
     std::vector<std::string> hidden_meshes;  // meshes of kit parts kept out (set_hidden_kit_parts): never drawn
     std::vector<std::string> roof;  // Enhanced: painted meshes the Roof two-tone repaints (car.json "roof"); empty: above the waist
+    // Enhanced paint round 2 (M1-M4): car.json "paint_zones" {mesh: "roof"|"upper"|"lower"|"stripe"|"trim"|"wood"|"rim"|"glass"}
+    // (paint styles, trim, rim and glass colours follow these; meshes not named are guessed by height and name),
+    // "stripe_guide" {"centre_z", "body_line_y"} (car space: racing stripes run along centre_z, side stripes and
+    // pinstripes along body_line_y) and "factory_colors" [paint chart indexes] (the model's factory colours).
+    std::map<std::string, std::string> paint_zones;
+    bool has_stripe_centre = false, has_body_line = false;
+    float stripe_centre_z = 0, body_line_y = 0;
+    std::vector<int> factory_colors;
+    std::string zone_of(const std::string& mesh) const { auto it = paint_zones.find(mesh); return it == paint_zones.end() ? std::string() : it->second; }
     int hp = 0;                     // Enhanced: factory horsepower set in the Car Editor (car.json "hp"); 0 = worked out
     std::vector<std::string> interior;     // Enhanced: meshes in the living area (car.json "interior"): the Workshop's INTERIOR tab
     bool is_interior(const std::string& node) const { return std::find(interior.begin(), interior.end(), node) != interior.end(); }

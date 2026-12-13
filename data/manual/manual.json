@@ -1283,7 +1283,7 @@
     "In the Body view click Body Paint, pick a brush and a colour, then spray the car. Part paints a whole part, Car the whole car."
    ],
    "depth": [
-    "Roof and Lower spray the roof or the lower body in one go. The finish button (Gloss) gives Worn, Weathered, Rusty, Metallic, Pearl or Matte paint.",
+    "Roof and Lower spray the roof or the lower body in one go. The finish button (Gloss) opens the finish list: Worn, Weathered, Rusty, Metallic, Pearl, Matte, Metalflake and the finishes you have earned.",
     "Story rewards unlock extra colours in a column beside the chart."
    ],
    "pic": {
@@ -1291,13 +1291,44 @@
     "caption": "The Body Paint chart."
    },
    "see": [
+    "paint_more",
     "decals",
     "tools"
    ],
    "words": [
+    "candy",
+    "chrome",
     "colour",
     "finish",
-    "spray"
+    "flames",
+    "spray",
+    "stripes",
+    "tape"
+   ]
+  },
+  {
+   "id": "paint_more",
+   "tab": "work",
+   "section": "Paint and Decals",
+   "title": "Styles and Extras",
+   "basics": [
+    "The boxes 1, 2 and 3 above the finish button are your colours: the car colour, the stripe colour and the outline colour. Click a box, then a colour."
+   ],
+   "depth": [
+    "Styles paints stripes, flames, scallops, camo, a checker roof, woodgrain and more in your three colours.",
+    "Tape: click panels to mask them, and paint leaves them alone. Mirror sprays the other side too.",
+    "Extras: rim colours, body-colour strips, blackout trim, window tint and engine bay colours. Special finishes cost money."
+   ],
+   "see": [
+    "paint",
+    "decals"
+   ],
+   "words": [
+    "stripes",
+    "flames",
+    "tape",
+    "rims",
+    "tint"
    ]
   },
   {
@@ -1746,6 +1777,7 @@
   "Model Creator": "model_creator",
   "Windows version": "none",
   "Enhanced parts": "enhanced_original",
-  "Customers": "customers"
+  "Customers": "customers",
+  "More paint": "paint_more"
  }
 }
