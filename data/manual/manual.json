@@ -1351,13 +1351,23 @@
    "id": "performance",
    "tab": "work",
    "section": "Parts and the Catalog",
-   "title": "Performance Scores",
+   "title": "Performance and the Dyno",
    "basics": [
-    "Every vehicle has a horsepower figure and handling, looks and comfort stars. Show Condition shows them over the color key."
+    "Every vehicle has horsepower and handling, looks and comfort stars. Show Condition shows them. DYNO prints a sheet."
    ],
    "depth": [
-    "Engine upgrades add horsepower. Brakes, suspension, wheels, tires and wings add handling, seats, tint and stereos comfort. Worn parts and tired paint pull them down, so repairs count too. Beating the factory figures pays up to 15 percent more at the Auction."
+    "Engine parts add horsepower, brakes and wheels handling. Worn parts read low. Beating the factory figures sells for more."
    ],
+   "pic": {
+    "file": "manual/pics/dyno.png",
+    "caption": "A dyno sheet."
+   },
+   "clip": {
+    "file": "manual/clips/dyno_run",
+    "frames": 40,
+    "ms": 150,
+    "caption": "A pull on the dyno."
+   },
    "see": [
     "show_condition",
     "tips_money"
@@ -1365,7 +1375,8 @@
    "words": [
     "horsepower",
     "handling",
-    "looks"
+    "looks",
+    "dyno"
    ]
   },
   {
@@ -1974,6 +1985,7 @@
   "Tyres and rims": "tyres",
   "Upgrades sell for more": "tips_money",
   "Performance scores": "performance",
+  "Dyno": "performance",
   "Used new parts at the junkyard": "junkyard",
   "Customers want upgrades": "ch2",
   "Motorcycles": "bikes",

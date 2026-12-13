@@ -181,6 +181,12 @@ json Mechanic::to_json() const {
                              {"parts", parts_json(c.parts)}});
         if (c.view_dist > 0) j["cars"].back()["view"] = {c.view_yaw, c.view_pitch, c.view_dist, c.view_tab};
         if (c.kit) j["cars"].back()["kit"] = true;
+        if (c.dyno.ran()) {
+            const DynoSheet& d = c.dyno;
+            j["cars"].back()["dyno"] = {{"hp", d.hp}, {"factory", d.factory}, {"handling", d.handling}, {"looks", d.looks},
+                                        {"comfort", d.comfort}, {"peak_rpm", d.peak_rpm}, {"redline", d.redline},
+                                        {"run", d.run}, {"curve", d.curve}};
+        }
         if (c.frame >= 0) j["cars"].back()["frame"] = c.frame;
         if (c.paint2 >= 0) j["cars"].back()["paint2"] = c.paint2;
         if (c.paint3 >= 0) j["cars"].back()["paint3"] = c.paint3;
@@ -294,6 +300,21 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 o.job_car = c.value("job_car", false);
                 o.complete_shown = c.value("complete_shown", false);
                 o.kit = c.value("kit", false);
+                if (c.contains("dyno") && c["dyno"].is_object()) {
+                    const auto& dj = c["dyno"];
+                    DynoSheet& d = o.dyno;
+                    d.hp = std::clamp(dj.value("hp", -1), -1, 5000);
+                    d.factory = std::clamp(dj.value("factory", -1), -1, 5000);
+                    d.handling = std::clamp(dj.value("handling", 0), 0, 100);
+                    d.looks = std::clamp(dj.value("looks", 0), 0, 100);
+                    d.comfort = std::clamp(dj.value("comfort", -1), -1, 100);
+                    d.peak_rpm = std::clamp(dj.value("peak_rpm", 0), 0, 30000);
+                    d.redline = std::clamp(dj.value("redline", 0), 0, 30000);
+                    d.run = std::max(0, dj.value("run", 0));
+                    if (dj.contains("curve") && dj["curve"].is_array() && dj["curve"].size() == size_t(kDynoPoints))
+                        for (const auto& v : dj["curve"]) d.curve.push_back(v.is_number() ? std::clamp(v.get<float>(), 0.0f, 1.5f) : 0.0f);
+                    if (d.curve.size() != size_t(kDynoPoints)) d.hp = -1;  // a broken sheet: as if never run
+                }
                 o.frame = std::max(-1, c.value("frame", -1));
                 o.paint2 = std::max(-1, c.value("paint2", -1));
                 o.paint3 = std::max(-1, c.value("paint3", -1));

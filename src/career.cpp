@@ -292,7 +292,7 @@ std::string extra_label(const Job::Extra& e, const CarDef& def, const std::vecto
         case Job::Extra::wheels: return wheels_label(e, def);
         case Job::Extra::perf:
             if (e.a == 1) std::snprintf(b, sizeof b, "Handling %s stars or better", stars_text(e.b).c_str());
-            else std::snprintf(b, sizeof b, "At least %d horsepower", e.b);
+            else std::snprintf(b, sizeof b, "At least %d horsepower (dyno tip)", e.b);
             return b;
     }
     return {};
@@ -656,6 +656,14 @@ bool extras_done(const Job& job, const Auto& car, const Mechanic& m) {
     for (const auto& e : job.extras)
         if (!extra_done(e, job, car, m)) return false;
     return true;
+}
+
+float dyno_tip(const Job& job, const DynoSheet& sheet, const Perf& now) {
+    if (!dyno_current(sheet, now)) return 0;
+    float tip = 0;
+    for (const auto& e : job.extras)
+        if (e.kind == Job::Extra::perf && e.a == 0 && sheet.hp >= e.b) tip += std::max(40.0f, std::round(e.pay * 0.25f));
+    return tip;
 }
 
 float extras_tip(const Job& job, int seconds_on_job) {
