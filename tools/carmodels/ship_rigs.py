@@ -28,6 +28,21 @@ RANGE = (750, 899)
 # Who comes in when (Enhanced): campers from the start, RVs once 25 jobs are done, semis once Chapter 5 "Big Rigs"
 # opens (it adds the "rigs" unlock); kinds "share" sets how often.
 UNLOCK = {"rig": "rigs", "rv": "jobs25", "camper": ""}
+# factory colours (paint chart indexes, src/paint.cpp) by kind and era: what a customer may want back
+FACTORY = {
+    "rig": [(1969, [6, 3, 24, 26, 0, 15, 2, 9]), (1989, [26, 6, 0, 1, 13, 15, 17, 24]), (9999, [26, 0, 13, 1, 3, 17, 6])],
+    "camper": [(1969, [25, 26, 22, 20, 23, 24, 10, 9]), (1989, [26, 25, 12, 9, 17, 13]), (9999, [26, 25, 13, 0])],
+    "rv": [(1969, [26, 25, 22, 23, 24]), (1989, [26, 25, 12, 9, 6, 17, 13]), (9999, [26, 25, 13, 1])],
+}
+
+
+def factory_colors(kind, name):
+    import re
+    yr = re.search(r"(19|20)\d\d", name)
+    y = int(yr.group(0)) if yr else 1980
+    return next(c for top, c in FACTORY[kind] if y <= top)
+
+
 # standard-parts checklist exceptions (car.json "kit_skip": {label: reason})
 KIT_SKIP = {"truck_camper": {"Axle": "sits in a pickup bed", "Wheels": "rides on the pickup", "Brakes": "the pickup brakes",
                              "Hitch": "tied down in the bed, no hitch"},
@@ -57,6 +72,7 @@ def main(out, gh_remodel, only=()):
             cj = json.load(open(os.path.join(src, "car.json")))
             assert cj.get("kind") == kind, (folder, cj.get("kind"))
             cj.update({"id": vid, "name": real_name, "min_skill": skill})
+            cj["factory_colors"] = factory_colors(kind, real_name)
             if folder in KIT_SKIP:
                 cj["kit_skip"] = KIT_SKIP[folder]
             mutex = {}
