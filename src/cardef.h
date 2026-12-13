@@ -93,8 +93,11 @@ struct CarInfo {
     std::string kind_id = "car";
     int year = 0, often = 2;  // as CarDef (cars/index.json carries them for own vehicles)
     std::vector<std::string> tags;
+    bool enhanced = false;  // index "enhanced": a new car (the dune buggies) the Original game never had
 };
 std::vector<CarInfo> list_cars(const AssetPack& pack);
+// Enhanced only: every type but car, and new cars flagged "enhanced" (Original mode hides them everywhere).
+bool enhanced_only(const CarInfo& c);
 // A random job's or auction's vehicle (Enhanced): each type in the pool gets its share (kinds.h; bikes 1 in 4), however
 // many of each are installed, cars what is left; a pool of one type: any. nullptr for an empty pool.
 std::string kind_key(const CarInfo& c);  // its type id ("car", "bike", "atv"...), also for infos given only a kind

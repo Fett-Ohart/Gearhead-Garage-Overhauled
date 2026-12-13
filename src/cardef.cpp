@@ -200,6 +200,7 @@ std::vector<CarInfo> list_cars(const AssetPack& pack) {
         if (auto t = e.find("tags"); t != e.end() && t->is_array())
             for (const auto& v : *t)
                 if (v.is_string()) c.tags.push_back(v.get<std::string>());
+        if (auto en = e.find("enhanced"); en != e.end() && en->is_boolean()) c.enhanced = en->get<bool>();
         if (!c.folder.empty()) out.push_back(std::move(c));
     }
     return out;
@@ -208,6 +209,8 @@ std::vector<CarInfo> list_cars(const AssetPack& pack) {
 std::string kind_key(const CarInfo& c) {
     return c.kind_id.empty() || c.kind_id == "car" ? std::string(vehicle_kind_name(c.kind)) : kind_profile(c.kind_id).id;
 }
+
+bool enhanced_only(const CarInfo& c) { return c.enhanced || kind_key(c) != "car"; }
 
 const CarInfo* pick_vehicle(const std::vector<const CarInfo*>& pool, float kind_roll, float roll) {
     // Group by type, in the order the types are listed (cars first); the other types take their share from the

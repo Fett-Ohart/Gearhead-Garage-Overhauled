@@ -750,7 +750,7 @@ int main(int argc, char** argv) {
             badge_facts = {};
             badge_facts.photos = gh::list_photos(gh::photo_dir(userdir, m->name)).size();
             for (const auto& ci : car_infos)  // the 14 official cars (bikes have badges of their own)
-                if (ci.id < 1000 && ci.kind == gh::VehicleKind::car) badge_facts.official_cars.push_back(ci.id);
+                if (ci.id < 1000 && ci.kind == gh::VehicleKind::car && !ci.enhanced) badge_facts.official_cars.push_back(ci.id);
             std::error_code ec;
             const fs::path cars_dir = gh::u8path(custom_root) / "cars";
             for (fs::directory_iterator it(cars_dir, ec), end; !ec && it != end; it.increment(ec))
@@ -2065,7 +2065,7 @@ int main(int argc, char** argv) {
             for (const auto& ci : car_infos) {
                 if (ci.min_skill > m->skill) continue;
                 if (!settings.updated() && ci.id >= 1000) continue;  // own cars: Enhanced only
-                if (!settings.updated() && gh::kind_key(ci) != "car") continue;  // motorcycles, ATVs, karts...: Enhanced only
+                if (!settings.updated() && gh::enhanced_only(ci)) continue;  // motorcycles, ATVs, karts...: Enhanced only
                 if (settings.updated() && ci.id == gh::kSantaCarId && !december) continue;  // Santa's Sleigh: December only
                 pool.push_back(&ci);
             }
@@ -2440,7 +2440,7 @@ int main(int argc, char** argv) {
         for (int pass = 0; pass < 2 && pool.empty(); ++pass) {
             if (pass == 1) sale_day = gh::SaleDay::none;  // nothing on offer fits the theme: an ordinary day
             for (const auto& ci : car_infos)
-                if (ci.min_skill <= m->skill && (settings.updated() || (ci.id < 1000 && gh::kind_key(ci) == "car")) &&  // own cars, bikes: Enhanced only
+                if (ci.min_skill <= m->skill && (settings.updated() || (ci.id < 1000 && !gh::enhanced_only(ci))) &&  // own cars, bikes: Enhanced only
                     gh::sale_day_fits_tagged(sale_day, ci.folder, ci.name, ci.tags, ci.kind == gh::VehicleKind::bike))
                     pool.push_back(&ci);
         }
@@ -3093,7 +3093,7 @@ int main(int argc, char** argv) {
                 ghost_folders.clear();
                 if (ghost_gpu) { modeler.picker_files.push_back("(No ghost)"); ghost_folders.push_back(""); }
                 for (const auto& ci : gh::list_cars(pack)) {
-                    if (gh::kind_key(ci) != "car" && !settings.updated()) continue;
+                    if (gh::enhanced_only(ci) && !settings.updated()) continue;
                     modeler.picker_files.push_back(ci.name);
                     ghost_folders.push_back(ci.folder);
                 }
@@ -3419,7 +3419,7 @@ int main(int argc, char** argv) {
                 if (t == "beside") {
                     std::vector<std::string> rows, ids;
                     for (const auto& ci : gh::list_cars(pack)) {
-                        if (gh::kind_key(ci) != "car" && !settings.updated()) continue;
+                        if (gh::enhanced_only(ci) && !settings.updated()) continue;
                         rows.push_back(ci.name);
                         ids.push_back("beside:" + ci.folder);
                     }
