@@ -121,6 +121,9 @@ Model make_sale_sign(const Model& car, bool sold);
 Model make_window_cards(const Model& car, const CarDef& def, const std::vector<std::string>& hidden, int price);
 // The asking price painted on the cards: the car's worth rounded to $50, at least $50.
 int asking_price(float worth);
+// How dusty a car looks on the Updated lot after sitting there `parked` paid jobs: none for the first 3, then
+// thicker up to 0.5 after about 13.
+inline float lot_dust(int parked) { return std::clamp(float(parked - 3) / 20.0f, 0.0f, 0.5f); }
 
 }  // namespace gh
 

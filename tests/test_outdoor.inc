@@ -230,3 +230,15 @@ TEST(lot_window_price_cards) {
     const gh::Model none{};
     CHECK(gh::make_window_cards(none, def, {}, 1000).parts.empty());  // no glass, no cards
 }
+
+TEST(lot_dust_builds_up) {
+    CHECK(gh::lot_dust(0) == 0 && gh::lot_dust(3) == 0);
+    CHECK(gh::lot_dust(8) > 0 && gh::lot_dust(8) < gh::lot_dust(12));
+    CHECK(gh::lot_dust(99) == 0.5f);
+    gh::Mechanic m;
+    gh::OwnedCar c;
+    c.parked = 7;
+    m.cars.push_back(c);
+    const auto back = gh::Mechanic::from_json(m.to_json());
+    CHECK(back && back->cars.size() == 1 && back->cars[0].parked == 7);
+}
