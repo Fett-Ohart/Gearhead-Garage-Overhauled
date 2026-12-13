@@ -26,6 +26,11 @@ struct OwnedPart {
     float wiggle = 0;     // PART_VALUEWIGGLE: this part's price offset (about -0.1 .. 0.1)
     bool bolted = true;   // bolts in (only for parts on a car)
     uint32_t bolts_out = 0;  // bolts taken out, one bit per PD_BOLT (only for parts on a car)
+    // Enhanced wheels (src/stance.h): a tyre's size (0 Stock, 1 Big, 2 Huge) and width (Wide), for parts that
+    // "sizes"; the library part a class kit came from, so it can go on another vehicle of its class ("" none).
+    int size = 0;
+    bool wide = false;
+    std::string lib;
 };
 
 // Spare parts kept for one car model (PBANK_).

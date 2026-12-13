@@ -1,4 +1,5 @@
 #include "cardef.h"
+#include "autoparts.h"
 #include "kinds.h"
 
 #include <algorithm>
@@ -43,8 +44,8 @@ void set_parts_kit(bool on) { g_parts_kit = on; }
 bool parts_kit() { return g_parts_kit; }
 
 bool kit_part_id(int id) {
-    return (id >= 60 && id < 100) || (id >= 160 && id < 200) || (id >= 1060 && id < 1100) || (id >= 1100 && id < 1140) ||
-           (id >= 1200 && id < 1300);  // 1200-1299: class accessories (parts/library acc_*)
+    return (id >= 60 && id < 100) || (id >= 160 && id < 200) || (id >= 1060 && id < 1100) || (id >= 1100 && id < 1200) ||
+           (id >= 1200 && id < 1300);  // 1140-1199: autoparts.h; 1200-1299: class accessories (parts/library acc_*)
 }
 
 bool has_kit(const CarDef& def) {
@@ -107,6 +108,7 @@ bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, 
         apply_parts_kit(pack, folder, out);
         // the player's own parts and changes (kit.h); never on the player's own cars (read from that pack)
         if (const AssetPack* o = overlay_pack(); o && takes_overlay(pack, *o)) apply_overlay(*o, folder, out);
+        add_auto_parts(pack, out);  // autoparts.h: stance kits by class
     }
     return true;
 }
@@ -148,6 +150,13 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
     if (auto ds = j->find("decal_spots"); ds != j->end() && ds->is_array())
         for (const auto& e : *ds)
             if (e.is_string() && out.decal_spots.size() < 200) out.decal_spots.push_back(e.get<std::string>());
+    if (auto a = j->find("arch_room"); a != j->end() && a->is_number_integer()) out.arch_room = std::clamp(a->get<int>(), 0, 2);
+    if (auto st = j->find("stance"); st != j->end() && st->is_array())
+        for (const auto& e : *st)
+            if (e.is_string() && out.stance_steps.size() < 8) out.stance_steps.push_back(e.get<std::string>().substr(0, 16));
+    if (auto ww = j->find("with_wheel"); ww != j->end() && ww->is_array())
+        for (const auto& e : *ww)
+            if (e.is_string() && out.with_wheel.size() < 400) out.with_wheel.push_back(e.get<std::string>());
     if (auto in = j->find("interior"); in != j->end() && in->is_array())
         for (const auto& e : *in)
             if (e.is_string() && out.interior.size() < 400) out.interior.push_back(e.get<std::string>());
@@ -235,6 +244,10 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
             d.bin_turn[0] = std::remainder((*bt)[0].get<float>(), 6.2831853f);
             d.bin_turn[1] = std::clamp((*bt)[1].get<float>(), -1.6f, 1.6f);
         }
+        d.sizes = p.value("sizes", false);
+        if (auto v = p.find("stance_step"); v != p.end() && v->is_string()) d.stance_step = v->get<std::string>().substr(0, 16);
+        if (auto v = p.find("stripe"); v != p.end() && v->is_string()) d.stripe = v->get<std::string>().substr(0, 16);
+        if (auto v = p.find("lib"); v != p.end() && v->is_string()) d.lib = v->get<std::string>().substr(0, 64);
         if (auto pf = p.find("perf"); pf != p.end() && pf->is_object()) {
             d.has_perf = true;
             d.perf_hp = std::clamp(pf->value("hp", 0.0f), -0.5f, 1.0f);

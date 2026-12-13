@@ -7,6 +7,8 @@ layout(location = 2) in vec2 in_uv;
 layout(set = 1, binding = 0) uniform Matrices {
     mat4 view_proj;
     mat4 model;
+    vec4 deform_a;  // Enhanced tyre sizes (src/stance.h): centre xyz, bead radius
+    vec4 deform_b;  // outward factor, width factor, on (> 0.5), z of the inner face (widening pivot)
 };
 
 layout(location = 0) out vec3 v_normal;
@@ -14,9 +16,19 @@ layout(location = 1) out vec2 v_uv;
 layout(location = 2) out vec3 v_world;
 
 void main() {
-    vec4 world = model * vec4(in_pos, 1.0);
+    vec3 p = in_pos;
+    vec3 n = in_normal;
+    if (deform_b.z > 0.5) {  // a tyre grown outward from its bead (the rim keeps its size) and widened along the axle
+        vec3 d = p - deform_a.xyz;
+        float r = length(d.xy);
+        if (r > deform_a.w && r > 1e-4) d.xy *= (deform_a.w + (r - deform_a.w) * deform_b.x) / r;
+        p = deform_a.xyz + d;
+        p.z = deform_b.w + (p.z - deform_b.w) * deform_b.y;  // wider outward from the inner face
+        n = normalize(vec3(n.xy, n.z / deform_b.y));
+    }
+    vec4 world = model * vec4(p, 1.0);
     v_world = world.xyz;
-    v_normal = mat3(model) * in_normal;
+    v_normal = mat3(model) * n;
     v_uv = in_uv;
     gl_Position = view_proj * world;
 }
