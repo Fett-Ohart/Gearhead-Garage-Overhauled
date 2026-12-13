@@ -1,4 +1,6 @@
 #include "modeler.h"
+
+#include "engine_sound.h"
 #include "kinds.h"
 
 #include <algorithm>
@@ -1192,7 +1194,7 @@ ModelDoc starter_for_kind(const AssetPack& pack, const std::string& kind) {
             loaded = model_from_json(*j, d, err);
         }
     }
-    if (!loaded) d = k.base == VehicleKind::bike ? starter_bike(0) : starter_model();
+    if (!loaded) d = k.id == "trailer" ? starter_trailer() : k.base == VehicleKind::bike ? starter_bike(0) : starter_model();
     d.kind = k.id;
     d.name = "My " + k.label;
     d.car_folder.clear();
@@ -1222,6 +1224,89 @@ ModelDoc starter_model() {
         w.size = {48, 48, 20};
         w.pos = {i < 2 ? 100.0f : -100.0f, kGroundY + 24, (i % 2 == 0) ? 62.0f : -62.0f};
         d.pieces.push_back(w);
+    }
+    return d;
+}
+
+const char* move_name(int k) {
+    static const char* n[kMoveKinds] = {"Doesn't move", "Lifts, hinged at the back (hood)", "Swings out, hinged at the front (door)",
+                                        "Lifts, hinged at the front (trunk lid)", "Drops, hinged at the bottom (tailgate)",
+                                        "Slides back (sliding door)"};
+    return k >= 0 && k < kMoveKinds ? n[k] : n[0];
+}
+
+std::vector<NodeMove> node_moves(const ModelDoc& doc) {
+    std::vector<NodeMove> out;
+    std::set<std::string> done;
+    for (const auto& p : doc.pieces) {
+        if (p.moves <= 0 || p.hidden || p.shape == Shape::mesh) continue;
+        const std::string node = piece_node(p);
+        if (!done.insert(node).second) continue;
+        const M3 r = piece_rot(p);
+        const float sx = p.size.x / 2, sy = p.size.y / 2, sz = p.size.z / 2;
+        const float deg = (p.move_amount != 0 ? p.move_amount : (p.moves == 2 ? 65.0f : p.moves == 4 ? 85.0f : p.moves == 5 ? 60.0f : 60.0f));
+        const float a = deg * 3.14159265f / 180;
+        NodeMove m;
+        m.node = node;
+        Vec3 lp{0, 0, 0}, la{0, 0, 1};
+        switch (p.moves) {
+            case 1: lp = {-sx, sy, 0}; la = {0, 0, 1}; m.angle = a; break;   // front edge comes up
+            case 2: {                                                         // back edge swings out to its side
+                const float side = p.pos.z >= 0 ? 1.0f : -1.0f;
+                lp = {sx, 0, sz * side}; la = {0, 1, 0}; m.angle = a * side;
+                break;
+            }
+            case 3: lp = {sx, sy, 0}; la = {0, 0, 1}; m.angle = -a; break;   // back edge comes up
+            case 4: lp = {0, -sy, 0}; la = {0, 0, 1}; m.angle = a; break;    // top falls back
+            case 5: m.slide = r * Vec3{-deg, 0, 0}; break;
+        }
+        m.pivot = p.pos + r * lp;
+        m.axis = r * la;
+        out.push_back(m);
+    }
+    return out;
+}
+
+ModelDoc starter_trailer() {
+    ModelDoc d;
+    d.kind = "trailer";
+    d.name = "My Trailer";
+    auto box = [&](const char* name, Vec3 size, Vec3 pos, bool paint, int region = 2) {
+        MPiece p;
+        p.name = name;
+        p.size = size;
+        p.pos = pos;
+        p.paint = paint;
+        p.region = region;
+        d.pieces.push_back(p);
+        return int(d.pieces.size()) - 1;
+    };
+    const float g = kGroundY, axle = g + 22;
+    box("Deck", {240, 8, 150}, {0, axle + 26, 0}, true);
+    box("Frame", {250, 10, 110}, {0, axle + 16, 0}, false, 3);
+    d.pieces.back().color[0] = d.pieces.back().color[1] = d.pieces.back().color[2] = 0.25f;
+    box("Front Rail", {6, 30, 150}, {117, axle + 45, 0}, true);
+    box("Tongue", {110, 8, 10}, {175, axle + 16, 0}, false, 3);
+    d.pieces.back().color[0] = d.pieces.back().color[1] = d.pieces.back().color[2] = 0.25f;
+    MPiece coupler;
+    coupler.name = "Coupler";
+    coupler.shape = Shape::round;
+    coupler.size = {14, 10, 14};
+    coupler.pos = {232, axle + 16, 0};
+    coupler.region = 3;
+    coupler.hitch = true;
+    coupler.color[0] = coupler.color[1] = coupler.color[2] = 0.35f;
+    d.pieces.push_back(coupler);
+    for (int s = 0; s < 2; ++s) {
+        const float z = s ? -82.0f : 82.0f;
+        MPiece w;
+        w.name = s ? "Right Wheel" : "Left Wheel";
+        w.shape = Shape::wheel;
+        w.region = 3;
+        w.size = {44, 44, 16};
+        w.pos = {-10, axle, z};
+        d.pieces.push_back(w);
+        box(s ? "Right Fender" : "Left Fender", {60, 4, 22}, {-10, axle + 26, s ? -82.0f : 82.0f}, true);
     }
     return d;
 }
@@ -1951,10 +2036,26 @@ Model build_model(const ModelDoc& doc, bool ground, const Image* side, const Ima
         const float col[3] = {0.42f, 0.42f, 0.46f};
         add("~ground", g, col, false, nullptr);
     }
-    // Blueprints: the car's length (315 units) across, the picture's own shape.
+    if (doc.show_open)  // A5 preview: moving parts drawn open
+        for (const auto& mv : node_moves(doc)) {
+            const Mat4 mm = node_move_matrix(mv, 1);
+            for (const auto& dp : m.parts) {
+                if (dp.node != mv.node) continue;
+                for (uint32_t k = dp.first; k < dp.first + dp.count; ++k) {
+                    Vertex& v = m.vertices[k];
+                    const Vec3 pp = mm.point({v.pos[0], v.pos[1], v.pos[2]});
+                    const Vec3 nn = normalize(mm.direction({v.normal[0], v.normal[1], v.normal[2]}));
+                    v.pos[0] = pp.x; v.pos[1] = pp.y; v.pos[2] = pp.z;
+                    v.normal[0] = nn.x; v.normal[1] = nn.y; v.normal[2] = nn.z;
+                }
+            }
+        }
+    // Blueprints: a typical vehicle of the model's type across (A3: data/kinds "length"; a car 315 units, a bike
+    // 140), the picture's own shape.
     const float white[3] = {1, 1, 1};
+    const float blen = doc.prop ? 315.0f : std::max(20.0f, kind_profile(doc.kind).length);
     if (side && side->width > 0 && side->height > 0) {
-        const float hw = 157.5f, h = 315.0f * float(side->height) / float(side->width), z = -130, y0 = kGroundY;
+        const float hw = blen / 2, h = blen * float(side->height) / float(side->width), z = -std::max(130.0f, blen * 0.42f), y0 = kGroundY;
         std::vector<Vertex> q;
         tri(q, {-hw, y0, z}, {hw, y0, z}, {hw, y0 + h, z}, {0, 1}, {1, 1}, {1, 0});
         tri(q, {-hw, y0, z}, {hw, y0 + h, z}, {-hw, y0 + h, z}, {0, 1}, {1, 0}, {0, 0});
@@ -1963,7 +2064,7 @@ Model build_model(const ModelDoc& doc, bool ground, const Image* side, const Ima
         add("~blueprint", q, white, false, nullptr);
     }
     if (top && top->width > 0 && top->height > 0) {
-        const float hw = 157.5f, hd = 157.5f * float(top->height) / float(top->width), y = kGroundY - 0.1f;
+        const float hw = blen / 2, hd = blen / 2 * float(top->height) / float(top->width), y = kGroundY - 0.1f;
         std::vector<Vertex> q;
         tri(q, {-hw, y, hd}, {hw, y, hd}, {hw, y, -hd}, {0, 1}, {1, 1}, {1, 0});
         tri(q, {-hw, y, hd}, {hw, y, -hd}, {-hw, y, -hd}, {0, 1}, {1, 0}, {0, 0});
@@ -2153,6 +2254,9 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
         if (p.shape == Shape::spin) e["sides"] = p.sides;
         if (p.taper[0] != 1 || p.taper[1] != 1) e["taper"] = p.taper;
         if (p.bend != 0) e["bend"] = p.bend;
+        if (p.decal) e["decal"] = true;
+        if (p.moves > 0) { e["moves"] = p.moves; e["move_amount"] = p.move_amount; }
+        if (p.hitch) e["hitch"] = true;
         if (p.spokes > 0) e["spokes"] = p.spokes;
         if (p.tyre > 0) e["tyre"] = p.tyre;
         if (p.shape == Shape::mesh) {
@@ -2291,6 +2395,10 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
         p.finish = std::clamp(e.value("finish", 0), 0, kFinishes - 1);
         p.special = std::clamp(e.value("special", 0), 0, 4);
         p.smooth = e.value("smooth", false);
+        p.decal = e.value("decal", false);
+        p.hitch = e.value("hitch", false);
+        p.moves = std::clamp(e.value("moves", 0), 0, kMoveKinds - 1);
+        p.move_amount = std::clamp(e.value("move_amount", 0.0f), -400.0f, 400.0f);
         if (e.contains("part") && e["part"].is_string()) p.part = e["part"].get<std::string>().substr(0, 40);
         if (e.contains("points") && e["points"].is_array())
             for (const auto& q : e["points"]) {
@@ -2741,6 +2849,24 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
     std::map<std::string, const MPiece*> by_node;
     for (const auto& p : doc.pieces) by_node[piece_node(p)] = &p;
     spec.extra["wheels"] = wheel_points_json(doc);
+    for (const auto& p : doc.pieces)  // A4: where it tows from (a tow ball) or is towed by (a trailer's coupler)
+        if (p.hitch && !p.hidden) { spec.extra["hitch"] = {{"at", {p.pos.x, p.pos.y, p.pos.z}}, {"node", piece_node(p)}}; break; }
+    if (auto mv = node_moves(doc); !mv.empty()) {  // A5: parts that hinge or slide
+        nlohmann::json arr = nlohmann::json::array();
+        for (const auto& m : mv)
+            arr.push_back({{"node", m.node}, {"pivot", {m.pivot.x, m.pivot.y, m.pivot.z}}, {"axis", {m.axis.x, m.axis.y, m.axis.z}},
+                           {"angle", m.angle}, {"slide", {m.slide.x, m.slide.y, m.slide.z}}});
+        spec.extra["moves"] = arr;
+    }
+    {  // A7: where decals may go (the marked pieces' meshes)
+        std::vector<std::string> spots;
+        for (const auto& p : doc.pieces)
+            if (p.decal && !p.hidden) {
+                const std::string n = piece_node(p);
+                if (std::find(spots.begin(), spots.end(), n) == spots.end()) spots.push_back(n);
+            }
+        if (!spots.empty()) spec.extra["decal_spots"] = spots;
+    }
     for (auto& sp : spec.parts)
         if (auto it = by_node.find(sp.mesh); it != by_node.end()) sp.special = it->second->special;
     // Made before: keep what the car editor set up for the pieces that are still there.
@@ -2752,7 +2878,7 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
         if (auto oj = old_pack.load_json("cars/" + folder + "/car.json"); oj && oj->is_object())  // the editor's own fields
             for (const auto& [k, v] : oj->items())
                 if (k != "name" && k != "id" && k != "min_skill" && k != "sounds" && k != "source" && k != "parts" &&
-                    k != "engine" && k != "kind" && k != "upright" && k != "wheels")
+                    k != "engine" && k != "kind" && k != "upright" && k != "wheels" && k != "decal_spots" && k != "moves" && k != "hitch")
                     spec.extra[k] = v;
         id = old.id;
         spec.name = old.name;
@@ -2871,11 +2997,12 @@ std::vector<ModelIssue> check_model(const ModelDoc& doc) {
     };
     auto name = [&](size_t i) { return doc.pieces[i].name; };
     int road = 0;
-    bool block = false, starter = false;
+    bool block = false, starter = false, hitch = false;
     for (size_t i = 0; i < doc.pieces.size(); ++i) {
         const MPiece& p = doc.pieces[i];
         if (p.special == 1) block = true;
         if (p.special == 2) starter = true;
+        if (p.hitch && !p.hidden) hitch = true;
         if (!valid(i)) continue;
         if (box[i].lo.y < kGroundY - 1.0f) out.push_back({int(i), name(i) + " goes under the ground."});
         bool touches = box[i].lo.y <= kGroundY + 1.0f;
@@ -2920,6 +3047,8 @@ std::vector<ModelIssue> check_model(const ModelDoc& doc) {
                 out.push_back({int(i), name(i) + " pokes up through the hood."});
         }
     }
+    if (doc.prop) return out;  // a prop needs no engine, wheels or parts count
+    if (kp.hitch && !hitch) out.push_back({-1, "No hitch: mark the coupler (TOOLS: This is the hitch)."});
     if (kp.engine && !block) out.push_back({-1, "No engine block (set Special: Engine block on one piece)."});
     if (kp.engine && !starter) out.push_back({-1, "No starter (set Special: Starter on one piece): it can't start."});
     if (road == 0 && !doc.pieces.empty()) out.push_back({-1, "No wheels on the ground."});
@@ -3358,6 +3487,37 @@ float axis_of(Vec3 v, int a) { return a == 0 ? v.x : a == 1 ? v.y : v.z; }
 void set_axis(Vec3& v, int a, float x) { (a == 0 ? v.x : a == 1 ? v.y : v.z) = x; }
 }  // namespace
 
+bool ModelCreator::set_moves(int kind, float amount) {
+    if (selected < 0 || selected >= int(doc.pieces.size()) || doc.pieces[size_t(selected)].shape == Shape::mesh) return false;
+    begin_edit();
+    MPiece& p = doc.pieces[size_t(selected)];
+    p.moves = std::clamp(kind, 0, kMoveKinds - 1);
+    p.move_amount = std::clamp(amount, -400.0f, 400.0f);
+    sync_partner(selected);
+    status = std::string(move_name(p.moves)) + (p.moves ? ". TOOLS: show moving parts open to see it." : ".");
+    done();
+    return true;
+}
+
+void ModelCreator::set_decal_spot(bool on) {
+    if (group_run([&] { set_decal_spot(on); })) return;
+    if (selected < 0 || selected >= int(doc.pieces.size())) return;
+    MPiece& p = doc.pieces[size_t(selected)];
+    begin_edit();
+    p.decal = on;
+    sync_partner(selected);
+    status = on ? "Decals go here." : "No decals here.";
+    done();
+}
+
+void ModelCreator::set_engine(const std::string& type) {
+    if (type == doc.engine) return;
+    begin_edit();
+    doc.engine = type.substr(0, 32);
+    status = "Engine sound: " + (doc.engine.empty() ? std::string("the original") : engine_type_name(doc.engine)) + ".";
+    done();
+}
+
 bool ModelCreator::set_shape_bend(float ty, float tz, float bend) {
     if (selected < 0) { status = "Pick a piece first."; return false; }
     MPiece& p0 = doc.pieces[size_t(selected)];
@@ -3480,6 +3640,17 @@ std::vector<ModelCreator::ToolRow> ModelCreator::tool_rows() const {
     v.push_back({"view:back", "View: back"});
     v.push_back({"view:flat", "View: flat on/off (lines up with blueprints)"});
     if (sel) v.push_back({"view:solo", "View: only this part on/off"});
+    if (sel && !doc.prop)
+        v.push_back({"hitch", doc.pieces[size_t(selected)].hitch ? "This is the hitch (tow ball or coupler): on" : "This is the hitch (tow ball or coupler): off"});
+    if (sel && !doc.prop)
+        v.push_back({"decal", doc.pieces[size_t(selected)].decal ? "Decals go here: on (only marked pieces take them)" : "Decals go here: off"});
+    if (sel && !doc.prop && doc.pieces[size_t(selected)].shape != Shape::mesh)
+        v.push_back({"moves", std::string("Moves: ") + move_name(doc.pieces[size_t(selected)].moves) + "..."});
+    if (!doc.prop) {
+        bool any = false;
+        for (const auto& q : doc.pieces) any |= q.moves > 0;
+        if (any) v.push_back({"show_open", doc.show_open ? "Show moving parts shut" : "Show moving parts open"});
+    }
     if (sel) v.push_back({"repeat_row", "Repeat in a row..."});
     if (sel) v.push_back({"repeat_ring", "Repeat around a circle..."});
     if (sel) v.push_back({"shape", "Taper and bend..."});
@@ -3487,6 +3658,8 @@ std::vector<ModelCreator::ToolRow> ModelCreator::tool_rows() const {
     if (!axles().empty()) v.push_back({"axle_add", "Add an axle behind the last one"});
     if (wheel) v.push_back({"axle_remove", "Remove this wheel's axle"});
     if (wheel) v.push_back({"duals", "Twin wheels on this axle on/off"});
+    if (!doc.prop)
+        v.push_back({"engine", "Engine sound: " + (doc.engine.empty() ? std::string("the original") : engine_type_name(doc.engine)) + "..."});
     v.push_back({"measure", "Measure between two pieces"});
     v.push_back({"ghost", "Size ghost: show an official vehicle"});
     v.push_back({"check", "Check the model"});
@@ -3526,6 +3699,16 @@ std::string ModelCreator::run_tool(const std::string& id) {
         return {};
     }
     if (id == "axle_add") { add_axle(); return {}; }
+    if (id == "decal" && p) { set_decal_spot(!p->decal); return {}; }
+    if (id == "hitch" && p) {  // only one hitch: marking a piece unmarks the rest
+        begin_edit();
+        const bool on = !p->hitch;
+        for (auto& q : doc.pieces) q.hitch = false;
+        doc.pieces[size_t(selected)].hitch = on;
+        status = on ? "The hitch: other vehicles hook on here." : "No hitch.";
+        done();
+        return {};
+    }
     if (id == "axle_remove") { remove_axle(); return {}; }
     if (id == "duals") { toggle_duals(); return {}; }
     if (id == "add:spin") { add(Shape::spin); return {}; }
@@ -3542,6 +3725,16 @@ std::string ModelCreator::run_tool(const std::string& id) {
         tool_opts = {{"In all", 6, 2, 64}, {"Radius", std::max(4.0f, std::max(p->size.x, p->size.y) * 1.5f), 0, 500, false},
                      {"Round", 2, 0, 2, true, {"Front-back", "Up", "Across"}}};
         status = "Repeat: set it up, then APPLY.";
+        return {};
+    }
+    if (id == "show_open") { doc.show_open = !doc.show_open; ++version_; return {}; }
+    if (id == "moves" && p) {
+        active_tool = id;
+        std::vector<std::string> kinds;
+        for (int k = 0; k < kMoveKinds; ++k) kinds.push_back(move_name(k));
+        tool_opts = {{"Moves", float(p->moves), 0, float(kMoveKinds - 1), true, kinds},
+                     {"Degrees (slide: units)", p->move_amount != 0 ? p->move_amount : 60.0f, 5, 180}};
+        status = "How it opens. The whole part moves; the game opens it on the auction stage.";
         return {};
     }
     if (id == "shape" && p) {
@@ -3561,6 +3754,7 @@ bool ModelCreator::apply_tool() {
     if (active_tool == "repeat_row") ok = repeat_row(int(val(0)), val(1), int(val(2)));
     else if (active_tool == "repeat_ring") ok = repeat_ring(int(val(0)), val(1), int(val(2)));
     else if (active_tool == "shape") ok = set_shape_bend(val(0) / 100, val(1) / 100, val(2));
+    else if (active_tool == "moves") { ok = set_moves(int(val(0)), val(1)); if (ok && int(val(0)) > 0) { doc.show_open = true; ++version_; } }
     if (ok) cancel_tool();
     return ok;
 }
@@ -4817,7 +5011,7 @@ void ModelCreator::draw_picker(Draw2D& d, const Fonts& f) const {
     d.fill_rect({float(p.x), float(p.y), float(p.w), float(kHeaderH)}, kHeader);
     d.frame_rect(fr(p), kBlue);
     const char* title = pick == Pick::models ? "OPEN MODEL" : pick == Pick::parts ? "READY PARTS" : pick == Pick::library ? "PARTS LIBRARY"
-                      : pick == Pick::vehicles ? "FIT TO VEHICLES" : pick == Pick::kinds ? "NEW MODEL" : pick == Pick::tools ? "TOOLS" : pick == Pick::ghosts ? "SIZE GHOST" : pick == Pick::backups ? "EARLIER SAVES" : pick == Pick::check ? "MODEL CHECK" : "BLUEPRINT";
+                      : pick == Pick::vehicles ? "FIT TO VEHICLES" : pick == Pick::kinds ? "NEW MODEL" : pick == Pick::tools ? "TOOLS" : pick == Pick::ghosts ? "SIZE GHOST" : pick == Pick::backups ? "EARLIER SAVES" : pick == Pick::check ? "MODEL CHECK" : pick == Pick::engines ? "ENGINE SOUND" : "BLUEPRINT";
     lt.draw(d, title, float(p.x + 6), float(p.y + (kHeaderH - lt.height()) / 2));
     const float top = float(p.y + kHeaderH + 4);
     if (pick == Pick::models && picker_files.empty()) lt.draw(d, "No saved models yet.", float(p.x + 8), top + 2);
@@ -4826,7 +5020,9 @@ void ModelCreator::draw_picker(Draw2D& d, const Fonts& f) const {
     for (int r = 0; r < picker_rows() && picker_scroll + r < int(picker_files.size()); ++r) {
         const float y = top + float(r * kRowH);
         const std::string& it = picker_files[size_t(picker_scroll + r)];
-        const bool on = pick == Pick::models ? it == file : pick == Pick::blueprints && (it == doc.blueprint_side || it == doc.blueprint_top);
+        const bool on = pick == Pick::models ? it == file
+                      : pick == Pick::engines ? size_t(picker_scroll + r) < engine_rows.size() && engine_rows[size_t(picker_scroll + r)] == doc.engine
+                      : pick == Pick::blueprints && (it == doc.blueprint_side || it == doc.blueprint_top);
         if (pick == Pick::vehicles) {  // a tick box, the vehicle, and why it can't take the part
             const size_t i = size_t(picker_scroll + r);
             const bool ticked = i < picker_ticked.size() && picker_ticked[i];

@@ -4,12 +4,46 @@
 #include "kit.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cctype>
 #include <cstdint>
 #include <cstring>
 #include <stdexcept>
 
 namespace gh {
+
+Mat4 node_move_matrix(const NodeMove& m, float open) {
+    open = std::clamp(open, 0.0f, 1.0f);
+    return translate(m.slide * open) * translate(m.pivot) * rotate(normalize(m.axis), m.angle * open) * translate(m.pivot * -1.0f);
+}
+
+std::vector<NodeMove> node_moves_from_json(const nlohmann::json& j) {
+    std::vector<NodeMove> out;
+    if (!j.is_array()) return out;
+    auto vec = [](const nlohmann::json& e, const char* key, Vec3 def) {
+        auto it = e.find(key);
+        if (it == e.end() || !it->is_array() || it->size() != 3) return def;
+        float v[3];
+        for (size_t i = 0; i < 3; ++i) {
+            v[i] = (*it)[i].is_number() ? (*it)[i].get<float>() : 0.0f;
+            if (!std::isfinite(v[i])) return def;
+        }
+        return Vec3{v[0], v[1], v[2]};
+    };
+    for (const auto& e : j) {
+        if (!e.is_object() || !e.contains("node") || !e["node"].is_string() || out.size() >= 64) continue;
+        NodeMove m;
+        m.node = e["node"].get<std::string>();
+        m.pivot = vec(e, "pivot", {0, 0, 0});
+        m.axis = vec(e, "axis", {0, 0, 1});
+        if (length(m.axis) < 1e-4f) m.axis = {0, 0, 1};
+        m.angle = std::clamp(e.value("angle", 0.0f), -3.2f, 3.2f);
+        if (!std::isfinite(m.angle)) m.angle = 0;
+        m.slide = vec(e, "slide", {0, 0, 0});
+        out.push_back(std::move(m));
+    }
+    return out;
+}
 
 namespace {
 std::string dir_of(const std::string& p) {

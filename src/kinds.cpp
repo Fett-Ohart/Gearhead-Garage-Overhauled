@@ -1,6 +1,7 @@
 #include "kinds.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <filesystem>
 
@@ -94,6 +95,7 @@ bool kind_profile_from_json(const nlohmann::json& j, KindProfile& out, std::stri
             if (e.is_string()) k.engines.push_back(e.get<std::string>());
     k.starter = j.value("starter", std::string());
     k.engine = j.value("engine", true);
+    k.hitch = j.value("hitch", false);
     if (auto it = j.find("decal_spots"); it != j.end() && it->is_array())
         for (const auto& e : *it)
             if (e.is_string()) k.decal_spots.push_back(e.get<std::string>());
@@ -121,6 +123,7 @@ nlohmann::json kind_profile_to_json(const KindProfile& k) {
     j["engines"] = k.engines;
     if (!k.starter.empty()) j["starter"] = k.starter;
     j["engine"] = k.engine;
+    j["hitch"] = k.hitch;
     j["decal_spots"] = k.decal_spots;
     return j;
 }
@@ -186,6 +189,19 @@ const std::vector<EngineType>& engine_list(const AssetPack* pack) {
             for (const auto& t : engine_types()) list.push_back({t, engine_type_name(t)});
     }
     return list;
+}
+
+bool decal_spot_ok(const CarDef& def, const std::string& node) {
+    if (!def.decal_spots.empty()) return std::find(def.decal_spots.begin(), def.decal_spots.end(), node) != def.decal_spots.end();
+    const auto& words = kind_profile(def).decal_spots;
+    if (words.empty()) return true;
+    std::string n = node;
+    for (auto& c : n) c = char(std::tolower(static_cast<unsigned char>(c)));
+    for (std::string w : words) {
+        for (auto& c : w) c = char(std::tolower(static_cast<unsigned char>(c)));
+        if (!w.empty() && n.find(w) != std::string::npos) return true;
+    }
+    return false;
 }
 
 bool kinds_match(const std::vector<std::string>& fits, const std::string& kind) {

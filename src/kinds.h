@@ -39,6 +39,7 @@ struct KindProfile {
     std::vector<std::string> engines;  // engine sounds offered (empty: all)
     std::string starter;           // model file for New (in the pack's kinds/ folder); empty: built-in car / bike
     std::vector<std::string> decal_spots;  // where decals may go (A7); empty: anywhere, as the original game
+    bool hitch = false;  // A4: one of these needs a hitch marked (a trailer's coupler): the Model Creator's check says so
     bool engine = true;            // has an engine (a trailer doesn't: no engine block or starter needed, no start sound)
 };
 
@@ -63,6 +64,9 @@ struct EngineType { std::string id, label; };
 const std::vector<EngineType>& engine_list(const AssetPack* pack = nullptr);
 
 // Tyres and wheels: the family a part belongs to from its car's type. Parts carry it as "fits_kinds".
+// A7: may a decal go on this mesh? The vehicle's own car.json "decal_spots" (exact meshes), else its type's
+// (words a mesh name must hold, any case: "tank", "fender"), else anywhere.
+bool decal_spot_ok(const CarDef& def, const std::string& node);
 bool kinds_match(const std::vector<std::string>& fits, const std::string& kind);
 
 }  // namespace gh

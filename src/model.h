@@ -14,6 +14,17 @@ struct Vertex {
     float pos[3], normal[3], uv[2];
 };
 
+// A moving part (A5, Model Creator): the whole mesh node turns about an axis through a pivot (hinge) and/or slides,
+// all of it when fully open. car.json "moves": [{"node", "pivot", "axis", "angle" (radians), "slide"}].
+struct NodeMove {
+    std::string node;
+    Vec3 pivot{0, 0, 0}, axis{0, 0, 1};
+    float angle = 0;
+    Vec3 slide{0, 0, 0};
+};
+Mat4 node_move_matrix(const NodeMove& m, float open);  // open 0 (shut) .. 1 (fully open), in car space
+std::vector<NodeMove> node_moves_from_json(const nlohmann::json& j);  // car.json "moves" (bad entries left out)
+
 struct DrawPart {
     std::string node;            // mesh node name ($ body, # engine, ^ chassis ...)
     uint32_t first = 0, count = 0;  // vertex range

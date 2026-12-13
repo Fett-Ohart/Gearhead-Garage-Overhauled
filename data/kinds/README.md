@@ -20,4 +20,9 @@ without this folder plays the same. A car.json `"kind"` names a type; one the ga
 | length | a typical one's length in game units (64 to the metre): blueprints and the size ghost |
 | engines | engine sound types offered in the Model Creator (empty: all) |
 | starter | a model file in this folder that New starts from (empty: the built-in car or bike) |
-| decal_spots | where decals may go (empty: anywhere) |
+| decal_spots | words a mesh name must hold for decals to go on it, any case (empty: anywhere); a made vehicle's own marked pieces (car.json `decal_spots`) win |
+| engine | false: no engine (a trailer): the Model Creator's check doesn't ask for an engine block or starter |
+| hitch | true: one must have a hitch marked (a trailer's coupler), and the check says so |
+
+`trailer` (share 0: no random jobs or auctions until its own vehicles ship) starts from a built-in flatbed with a
+coupler marked as its hitch.

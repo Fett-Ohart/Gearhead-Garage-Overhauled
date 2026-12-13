@@ -239,6 +239,7 @@ int main(int argc, char** argv) {
     gh::Mat4 car_place;
     int place_slot = 0;  // which parking slot the car on show stands in (the car lot: its place in the lot)
     bool show_bike = false;  // the vehicle on show is a motorcycle (car.json "kind": "bike", Enhanced only)
+    bool show_small = false;  // its type's size class is small (data/kinds "size"): the camera comes in closer (A3)
     bool show_upright = false;  // ...and stands on three wheels (car.json "upright"): no kickstand lean
     float show_lean = 0;        // radians the vehicle on show leans when parked (its type's lean; 0 upright or level)
     // Enhanced auction stage (Auction: Updated): the car on a turntable, moved back so the turntable fits the stage
@@ -285,6 +286,7 @@ int main(int argc, char** argv) {
         // Bikes are narrow: start from the left side, a little toward the front, so both wheels and the engine show.
         // Closer than a car (a bike is narrow, so it would look small), which also keeps the eye inside the bay.
         if (show_bike && slots.empty()) { cam.yaw = 1.5708f - 0.45f; cam.pitch = 0.18f; cam.distance = car.radius() * 2.5f; }
+        else if (show_small && slots.empty() && settings.updated()) cam.distance = car.radius() * 2.6f;  // A3: small types closer
     };
     auto set_scene = [&](const std::string& name) {
         if (name == scene_name) return;
@@ -456,6 +458,7 @@ int main(int argc, char** argv) {
             }
         }
         show_bike = car_state && car_def.kind == gh::VehicleKind::bike;
+        show_small = car_state && gh::kind_profile(car_def).size == gh::SizeClass::small;
         show_upright = show_bike && car_def.upright;
         show_lean = car_state && settings.updated() && !car_def.upright ? gh::kind_profile(car_def).lean : 0.0f;
         refresh_hidden();
@@ -3032,6 +3035,20 @@ int main(int argc, char** argv) {
                 modeler.picker_scroll = 0;
                 modeler.picker_open = true;
             }
+            if (t == "engine") {  // A6: the engine sounds this type may have (data/kinds "engines"; empty = all)
+                const gh::KindProfile& kp = gh::kind_profile(modeler.doc.kind);
+                modeler.picker_files = {"The original sounds"};
+                modeler.engine_rows = {""};
+                for (const auto& e : gh::engine_list(&pack)) {
+                    if (!kp.engines.empty() && std::find(kp.engines.begin(), kp.engines.end(), e.id) == kp.engines.end()) continue;
+                    modeler.picker_files.push_back(e.label);
+                    modeler.engine_rows.push_back(e.id);
+                }
+                modeler.pick = gh::ModelCreator::Pick::engines;
+                modeler.picker_scroll = 0;
+                modeler.picker_open = true;
+                return;
+            }
             if (t == "check" || t == "backups" || t == "photo") action = "model" + t;  // handled below
             else return;
         }
@@ -3558,6 +3575,10 @@ int main(int argc, char** argv) {
             return std::find(car_hidden.begin(), car_hidden.end(), dp.node) == car_hidden.end();
         }, uv);
         if (hit < 0 || !car.parts[size_t(hit)].paint) return true;  // only painted panels take a sticker
+        if (settings.updated() && !gh::decal_spot_ok(car_def, car.parts[size_t(hit)].node)) {  // A7: not a decal spot
+            sounds.play("sound/Sound16/air/air7.wav");
+            return true;
+        }
         static const float scale[5] = {0.5f, 0.75f, 1.0f, 1.0f, 1.0f};
         gh::Rgb tint{car_paint[0], car_paint[1], car_paint[2]};
         // Bikes: smaller stickers (a tank is a third of a door) that stay on the panel they were put on.
@@ -3767,6 +3788,15 @@ int main(int argc, char** argv) {
                     sounds.play(ui.click_sound());
                     modeler.picker_open = false;
                     act("modelbackup:" + std::to_string(i));
+                }
+                else if (i >= 0 && modeler.pick == gh::ModelCreator::Pick::engines) {
+                    modeler.picker_open = false;
+                    if (size_t(i) < modeler.engine_rows.size()) {
+                        modeler.set_engine(modeler.engine_rows[size_t(i)]);
+                        const std::string snd = modeler.doc.engine.empty() ? std::string()
+                            : gh::engine_start_sound(pack, modeler.doc.engine, gh::EngineStart::runs, 3, unsigned(SDL_rand(1 << 20)));
+                        sounds.play(!snd.empty() ? snd : "sound/Sound16/misc/carstart.wav");  // a taste of it
+                    }
                 }
                 else if (i >= 0 && modeler.pick == gh::ModelCreator::Pick::ghosts) {
                     sounds.play(ui.click_sound());
@@ -5224,6 +5254,10 @@ int main(int argc, char** argv) {
                 }
                 const gh::Mat4 spin = gh::translate(stage_centre) * gh::rotate({0, 1, 0}, stage_turn) * gh::translate(stage_centre * -1.0f);
                 items[0].transform = spin * car_place;
+                if (car_state && !car_state->def().moves.empty()) {  // A5: made vehicles show off with hood and doors open
+                    items[0].moves = &car_state->def().moves;
+                    items[0].open = 1;
+                }
                 env.shadows.clear();
                 gh::add_car_shadow(env, car.min, car.max, car_place, stage_turn);
                 for (float side : {-0.5f, 0.5f})  // the two spotlights, aimed at the car

@@ -40,6 +40,13 @@ struct MPiece {
     int finish = 0;           // 0 plain, 1 grille, 2 light, 3 tread, 4 glass (a texture the colour shades)
     int special = 0;          // as in the car editor: 1 engine block, 2 starter, 3 spins when running, 4 accessory
     std::string part;         // pieces with the same part name make one part of the car (empty: its own part)
+    // Moving part (A5): 0 none, 1 lifts on a hinge at its back (hood), 2 swings out on a hinge at its front (door),
+    // 3 lifts on a hinge at its front (trunk lid, hatch), 4 drops on a hinge at its bottom (tailgate), 5 slides back
+    // (sliding door). move_amount: degrees open (units for a slide). The piece's whole part moves with it.
+    bool hitch = false;       // A4: the tow ball (tows from here) or a trailer's coupler: car.json "hitch"
+    int moves = 0;
+    float move_amount = 0;
+    bool decal = false;       // A7: decals go here (MAKE CAR writes car.json "decal_spots"); none marked: anywhere
     bool smooth = false;      // smooth shading where faces meet at a gentle angle (sharp creases stay sharp)
     float edge = 0;           // boxes: rounded edges of this radius (0 = sharp)
     int steps = 0;            // boxes: steps per quarter round of the rounded edges (0 = the usual 4; 1 = a chamfer)
@@ -117,6 +124,7 @@ struct ModelDoc {
     bool upright = false;      // not a car: stands on its own wheels (sidecar rig, trike), no kickstand lean: car.json "upright"
     // Props (B17): a lot or auction stage piece (sign, booth, bidder), not a vehicle. Saved in <userdata>/props, never
     // made into a car. place: "lot", "stage" or "" (put away); spot: one of the place's spots (outdoor.h); turn: degrees.
+    bool show_open = false;  // A5 preview: moving parts drawn open (not saved)
     bool prop = false;
     std::string place = "lot";
     int spot = 0;
@@ -167,6 +175,11 @@ constexpr float kGroundY = -41.15f;
 ModelDoc starter_model();
 // A new prop (B17): a sign on two posts, on the lot's first spot.
 ModelDoc starter_prop();
+ModelDoc starter_trailer();  // A4: a flatbed on one axle with a tongue and coupler (the hitch)
+// A5: the moving parts by mesh node (the first moving piece of each part sets how its part moves), in car space.
+std::vector<NodeMove> node_moves(const ModelDoc& doc);
+const char* move_name(int moves);  // "Lifts, hinged at the back (hood)"...
+constexpr int kMoveKinds = 6;
 constexpr int kLotPropSpots = 8, kStagePropSpots = 4;  // where props can stand (outdoor.h lot_prop_spot / stage_prop_spot)
 inline int prop_spots(const std::string& place) { return place == "lot" ? kLotPropSpots : place == "stage" ? kStagePropSpots : 0; }
 // The road wheels of a model (wheel pieces touching the ground): car.json "wheels" for the lot's cinder blocks and the
@@ -316,6 +329,10 @@ public:
     bool repeat_row(int copies, float gap, int axis);     // axis 0 along, 1 up, 2 across; gap between copies
     bool repeat_ring(int total, float radius, int axis);  // total pieces round the circle incl. the chosen one
     bool set_shape_bend(float taper_y, float taper_z, float bend);  // the chosen piece (and its other side)
+    bool set_moves(int kind, float amount);     // A5: the chosen piece (and its other side) hinges or slides
+    void set_decal_spot(bool on);              // A7: the chosen pieces take decals (and only marked pieces do)
+    void set_engine(const std::string& type);  // the engine sound MAKE CAR writes (A6); "" = the original sounds
+    std::vector<std::string> engine_rows;      // the engine picker's types, row by row (Pick::engines)
     // Measure (B9): the next pieces clicked; the result shows in status.
     bool measuring = false;
     int measure_from = -1;
@@ -359,7 +376,7 @@ public:
     void commit_typing();
 
     // The list over the screen: saved models, ready parts or blueprint pictures.
-    enum class Pick { models, parts, blueprints, library, vehicles, kinds, tools, ghosts, backups, check };
+    enum class Pick { models, parts, blueprints, library, vehicles, kinds, tools, ghosts, backups, check, engines };
     std::vector<int> check_pieces;  // Pick::check: the piece each row points at  // kinds: NEW asks Car or Bike (Enhanced)
     std::vector<int> ready_shown;  // Pick::parts: the ready_parts() index of each built-in row (cars or bikes)
     void list_ready();             // fills picker_files / ready_shown for the model's kind

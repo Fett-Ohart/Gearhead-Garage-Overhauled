@@ -35,12 +35,84 @@ TEST(kinds_pack_files_match_builtin) {
     if (!p.open(assets_dir())) { CHECK(false); return; }
     gh::load_kind_profiles(p);
     for (const char* id : {"car", "bike"}) {
-        const auto& k = gh::kind_profile(id);
+        const gh::KindProfile k = gh::kind_profile(id);  // a copy: reset_kind_profiles drops the loaded ones
         gh::reset_kind_profiles();
         nlohmann::json built = gh::kind_profile_to_json(gh::kind_profile(id));
         gh::load_kind_profiles(p);
         CHECK(gh::kind_profile_to_json(k) == built);
     }
+    gh::reset_kind_profiles();
+}
+
+TEST(kinds_trailer_hitch_moves_decals) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::load_kind_profiles(p);
+    const gh::KindProfile& t = gh::kind_profile("trailer");
+    CHECK(t.id == "trailer" && !t.engine && t.hitch && t.share == 0);
+    // the trailer starter: a hitch, wheels on the ground, no engine asked for
+    gh::ModelDoc d = gh::starter_for_kind(p, "trailer");
+    CHECK(d.kind == "trailer");
+    bool hitch = false;
+    for (const auto& pc : d.pieces) hitch |= pc.hitch;
+    CHECK(hitch);
+    for (const auto& is : gh::check_model(d)) {
+        CHECK(is.text.find("engine block") == std::string::npos && is.text.find("starter") == std::string::npos);
+        CHECK(is.text.find("No hitch") == std::string::npos && is.text.find("No wheels") == std::string::npos);
+    }
+    for (auto& pc : d.pieces) pc.hitch = false;
+    bool warned = false;
+    for (const auto& is : gh::check_model(d)) warned |= is.text.find("No hitch") != std::string::npos;
+    CHECK(warned);
+    // moving parts: a hood lifts at the front, a door swings out to its own side
+    gh::ModelDoc car = gh::starter_model();
+    car.pieces[1].moves = 1;  // the roof as a "hood"
+    car.pieces[1].part = "Hood";
+    auto mv = gh::node_moves(car);
+    CHECK(mv.size() == 1 && mv[0].node == gh::piece_node(car.pieces[1]));
+    const gh::Vec3 front{car.pieces[1].pos.x + car.pieces[1].size.x / 2, car.pieces[1].pos.y + car.pieces[1].size.y / 2, 0};
+    CHECK(gh::node_move_matrix(mv[0], 1).point(front).y > front.y + 20);
+    CHECK(std::abs(gh::node_move_matrix(mv[0], 0).point(front).y - front.y) < 0.01f);
+    gh::MPiece door = gh::new_piece(gh::Shape::box, car);
+    door.size = {80, 40, 4};
+    door.pos = {20, 0, 66};
+    door.moves = 2;
+    car.pieces.push_back(door);
+    for (const auto& m : gh::node_moves(car))
+        if (m.node == gh::piece_node(door)) {
+            const gh::Vec3 back{door.pos.x - 40, door.pos.y, door.pos.z};
+            CHECK(gh::node_move_matrix(m, 1).point(back).z > back.z + 20);  // out to the left (+z)
+        }
+    // they reach car.json, with the hitch, decal spots and engine; a remake that drops them drops them there too
+    car.pieces[0].decal = true;
+    car.pieces[0].hitch = true;
+    car.engine = "v8";
+    const auto dir = std::filesystem::temp_directory_path() / "gh_kinds_extra";
+    std::filesystem::remove_all(dir);
+    std::string err;
+    CHECK(gh::write_model_car(car, gh::u8str(dir), "movers", 1500, err));
+    gh::AssetPack made;
+    made.open(gh::u8str(dir));
+    gh::CarDef def;
+    CHECK(gh::load_cardef(made, "movers", def, err));
+    CHECK(def.moves.size() == 2 && def.has_hitch && def.decal_spots.size() == 1);
+    CHECK(gh::decal_spot_ok(def, def.decal_spots[0]) && !gh::decal_spot_ok(def, "$nothing"));
+    for (auto& pc : car.pieces) { pc.moves = 0; pc.decal = false; pc.hitch = false; }
+    CHECK(gh::write_model_car(car, gh::u8str(dir), "movers", 1500, err));
+    gh::AssetPack made2;
+    made2.open(gh::u8str(dir));
+    gh::CarDef def2;
+    CHECK(gh::load_cardef(made2, "movers", def2, err));
+    CHECK(def2.moves.empty() && !def2.has_hitch && def2.decal_spots.empty());
+    CHECK(gh::decal_spot_ok(def2, "$anything"));  // none marked: anywhere
+    std::filesystem::remove_all(dir);
+    // the json of moves rejects junk
+    CHECK(gh::node_moves_from_json(nlohmann::json::parse(R"([{"node":"$a","angle":1},{"angle":2},5])")).size() == 1);
+    // engine choice is undoable
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    mc.set_engine("v8");
+    CHECK(mc.doc.engine == "v8" && mc.undo() && mc.doc.engine.empty());
     gh::reset_kind_profiles();
 }
 

@@ -107,6 +107,17 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
             p.radius = std::max(0.0f, e.value("radius", 0.0f));
             if (p.radius > 0 && std::isfinite(p.at[0]) && std::isfinite(p.at[1]) && std::isfinite(p.at[2])) out.wheels.push_back(p);
         }
+    if (auto h = j->find("hitch"); h != j->end() && h->is_object() && h->contains("at") && (*h)["at"].is_array() && (*h)["at"].size() == 3) {
+        out.has_hitch = true;
+        for (size_t i = 0; i < 3; ++i) {
+            out.hitch[i] = (*h)["at"][i].is_number() ? (*h)["at"][i].get<float>() : 0.0f;
+            if (!std::isfinite(out.hitch[i])) out.has_hitch = false;
+        }
+    }
+    if (auto mv = j->find("moves"); mv != j->end()) out.moves = node_moves_from_json(*mv);
+    if (auto ds = j->find("decal_spots"); ds != j->end() && ds->is_array())
+        for (const auto& e : *ds)
+            if (e.is_string() && out.decal_spots.size() < 200) out.decal_spots.push_back(e.get<std::string>());
     if (j->contains("engine") && (*j)["engine"].is_string()) out.engine = (*j)["engine"].get<std::string>();
     for (const auto& p : (*j)["parts"]) {
         if (!p.is_object() || !p.contains("record") || !p["record"].is_array()) continue;

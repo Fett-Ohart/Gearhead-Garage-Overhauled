@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "assets.h"
+#include "model.h"
 
 namespace gh {
 
@@ -61,7 +62,11 @@ struct CarDef {
     bool upright = false;  // "upright" in car.json: a three-wheeler (sidecar rig, trike) never leans on a kickstand
     std::string engine;             // Enhanced engine sound type (car.json "engine", e.g. "v8_modern"); "" = none set
     std::vector<PartDef> parts;     // in file order (the order the game shuffles from)
-    std::vector<WheelPoint> wheels; // Enhanced: made vehicles' wheels (car.json "wheels"); empty: guess by name
+    std::vector<std::string> decal_spots;  // Enhanced (A7): meshes that take decals (car.json "decal_spots"); empty: the type's, else any
+    std::vector<WheelPoint> wheels;
+    std::vector<NodeMove> moves;
+    bool has_hitch = false;         // Enhanced (A4): car.json "hitch" {"at"}: where it tows from / is towed by
+    float hitch[3] = {0, 0, 0};    // Enhanced (A5): parts that hinge or slide open (car.json "moves") // Enhanced: made vehicles' wheels (car.json "wheels"); empty: guess by name
     const PartDef* part(int id) const;
 };
 
