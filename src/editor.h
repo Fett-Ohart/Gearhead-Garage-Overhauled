@@ -116,6 +116,7 @@ public:
     void open_about(int part);
     void show_about();  // the list again with about_text as typed
     void set_part_about(int part, const std::string& text);  // "" takes it out
+    void set_part_unlock(int part, const std::string& unlock);  // D1/G4: "" always there; "secret" or a goal key
     // D3: the part's angle in its Parts Bin slot ("bin_turn"); clear = back to the usual angle.
     void set_part_bin_turn(int part, bool clear, float turn = 0, float tilt = 0);
     // Type to find (C9): letters typed while a list is open jump to the first row holding them (any case).

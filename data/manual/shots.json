@@ -274,6 +274,18 @@
    ]
   },
   {
+   "id": "modeler_tools",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;366,441;wait:2500;560,24;wait:3000;525,421;wait:800;400,83;wait:800",
+   "frames": 800,
+   "crop": [
+    150,
+    44,
+    480,
+    250
+   ]
+  },
+  {
    "id": "interior_tab",
    "setup": "owned",
    "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;575,61;wait:2500",

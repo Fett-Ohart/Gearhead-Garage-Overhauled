@@ -52,6 +52,7 @@ nlohmann::json kit_to_json(const KitDoc& doc) {
         nlohmann::json e = {{"record", part_record(p)}};
         if (!p.stands_for.empty()) e["stands_for"] = p.stands_for;
         if (!p.about.empty()) e["about"] = p.about;
+        if (!p.unlock.empty()) e["unlock"] = p.unlock;
         if (p.has_perf) e["perf"] = {{"hp", p.perf_hp}, {"handling", p.perf_handling}, {"looks", p.perf_looks}};
         if (p.sizes) e["sizes"] = true;
         if (!p.stance_step.empty()) e["stance_step"] = p.stance_step;
@@ -84,7 +85,7 @@ void add_patch(std::vector<KitPatch>& patches, const KitPatch& p) {
 }
 
 bool same_part(const PartDef& a, const PartDef& b) {
-    return a.stands_for == b.stands_for && a.about == b.about && a.has_perf == b.has_perf &&
+    return a.stands_for == b.stands_for && a.about == b.about && a.unlock == b.unlock && a.has_perf == b.has_perf &&
            a.perf_hp == b.perf_hp && a.perf_handling == b.perf_handling && a.perf_looks == b.perf_looks && a.sizes == b.sizes &&
            a.stance_step == b.stance_step && a.stripe == b.stripe && a.lib == b.lib && part_record(a) == part_record(b);
 }

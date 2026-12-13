@@ -29,6 +29,7 @@ std::vector<KindProfile> builtin() {
     bike.prices = "bike";
     bike.size = SizeClass::small;
     bike.length = 140;
+    bike.tri_budget = 30000;
     bike.starters = {{"Minibike", "minibike.model.json"}};  // after the built-in bike starters (bike.json says the same)
     car.id_first = 0;
     car.id_last = 499;
@@ -104,6 +105,7 @@ bool kind_profile_from_json(const nlohmann::json& j, KindProfile& out, std::stri
     k.engine = j.value("engine", true);
     k.hitch = j.value("hitch", false);
     k.interior = j.value("interior", false);
+    if (j.contains("tri_budget") && j["tri_budget"].is_number_integer()) k.tri_budget = std::max(1000, j["tri_budget"].get<int>());
     if (auto it = j.find("decal_spots"); it != j.end() && it->is_array())
         for (const auto& e : *it)
             if (e.is_string()) k.decal_spots.push_back(e.get<std::string>());
@@ -159,6 +161,7 @@ nlohmann::json kind_profile_to_json(const KindProfile& k) {
     j["engine"] = k.engine;
     j["hitch"] = k.hitch;
     if (k.interior) j["interior"] = true;
+    j["tri_budget"] = k.tri_budget;
     j["decal_spots"] = k.decal_spots;
     if (!k.standard.empty()) {
         auto rows = [](const std::vector<StandardRow>& v) {

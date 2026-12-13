@@ -897,6 +897,23 @@ int main(int argc, char** argv) {
         gh::Roster& r = active_roster();
         return mech_slot >= 0 && r.at(mech_slot) ? &*r.at(mech_slot) : nullptr;
     };
+    // D1/G4: a part with an "unlock" key shows once it is open: a secret on this computer, or the mechanic's unlock
+    // or goal; "secret" parts open only when the game hands out "part:<folder>:<name>".
+    gh::set_part_unlock_check([&](const std::string& key, const std::string& folder, const std::string& part) {
+        const std::string own = "part:" + folder + ":" + part;
+        auto has = [](const std::vector<std::string>& v, const std::string& k) { return std::find(v.begin(), v.end(), k) != v.end(); };
+        if (has(settings.secrets, own) || (key != "secret" && has(settings.secrets, key))) return true;
+        const gh::Mechanic* m = mech();
+        if (!m) return false;
+        if (has(m->unlocks, own)) return true;
+        if (key == "secret") return false;
+        return has(m->unlocks, key) || gh::style_goal_met(key, *m);
+    });
+    auto current_month = [] {  // G3: 1-12 by the computer's clock
+        SDL_Time t = 0;
+        SDL_DateTime dt{};
+        return SDL_GetCurrentTime(&t) && SDL_TimeToDateTime(t, &dt, true) ? dt.month : 0;
+    };
     auto sync_my_colors = [&]() {
         if (paint_colors.size() < gh::kMyColorBase + gh::kMyColors) return;
         const gh::Mechanic* m = mech();
@@ -1465,8 +1482,10 @@ int main(int argc, char** argv) {
     struct PropOnShow { std::string place; int spot = 0; float turn = 0; float ground = 0; std::shared_ptr<gh::GpuModel> gpu; };
     std::vector<PropOnShow> props_on_show;
     auto props_refresh = [&] {  // the player's props (Model Creator, B17) that stand somewhere, built for drawing
-        if (props_loaded == props_version || !r3d.ok()) return;
+        static int props_slot = -2;  // D1: another mechanic may have other props open
+        if ((props_loaded == props_version && props_slot == mech_slot) || !r3d.ok()) return;
         props_loaded = props_version;
+        props_slot = mech_slot;
         props_on_show.clear();
         for (const auto& stem : gh::saved_models(props_dir)) {
             std::ifstream in(gh::u8path(props_dir) / gh::u8path(stem + ".json"));
@@ -1474,16 +1493,24 @@ int main(int argc, char** argv) {
             gh::ModelDoc d;
             std::string err;
             if (j.is_discarded() || !gh::model_from_json(j, d, err) || !d.prop || d.place.empty() || d.pieces.empty()) continue;
+            if (!gh::part_unlock_open(d.prop_unlock, "prop", stem)) continue;  // D1: a reward or secret prop not open yet
             PropOnShow ps{d.place, d.spot, d.turn, gh::kGroundY, r3d.upload(gh::build_model(d, false))};
             if (ps.gpu) props_on_show.push_back(std::move(ps));
         }
     };
     auto props_items = [&](std::vector<gh::Renderer3D::Item>& items, const std::string& place, gh::Vec3 centre, float radius) {
         props_refresh();
+        const bool hall = std::getenv("GH_STAGE_STYLE") == nullptr;  // the hall (not the old wood / tent stages)
         for (const auto& ps : props_on_show) {
-            if (ps.place != place) continue;
+            const bool here = ps.place == place || (place == "lot" && ps.place == "lot2" && lot_row2_shown > 0) ||
+                              (place == "stage" && ps.place == "hall" && hall);
+            if (!here) continue;
             float face = 0;
-            const gh::Vec3 at = place == "lot" ? gh::lot_prop_spot(ps.spot, face, lot_row2_shown > 0) : gh::stage_prop_spot(ps.spot, centre, radius, face);
+            gh::Vec3 at;
+            if (ps.place == "lot") at = gh::lot_prop_spot(ps.spot, face, lot_row2_shown > 0);
+            else if (ps.place == "lot2") { at = gh::lot_prop_spot(ps.spot, face, true); at.z += 500; }  // C2: the other side of the space
+            else if (ps.place == "hall") at = gh::hall_prop_spot(ps.spot, centre, radius, face);
+            else at = gh::stage_prop_spot(ps.spot, centre, radius, face);
             items.emplace_back();
             items.back().model = ps.gpu;
             items.back().transform = gh::translate(at) * gh::rotate({0, 1, 0}, face + ps.turn * 3.14159265f / 180) *
@@ -2874,7 +2901,8 @@ int main(int argc, char** argv) {
             // own cars, bikes, the 2000s cars: Enhanced only; Santa's Sleigh: December only
             std::vector<const gh::CarInfo*> pool = gh::random_job_pool(car_infos, m->skill, settings.updated(), december);
             if (settings.updated())  // M6: vehicles still locked behind a goal don't come up by themselves
-                pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const gh::CarInfo* ci) { return !gh::vehicle_open(*ci, *m); }), pool.end());
+                pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const gh::CarInfo* ci) {
+                    return !gh::vehicle_open(*ci, *m) || !gh::vehicle_in_season(*ci, current_month()); }), pool.end());
             if (force_car) pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const gh::CarInfo* ci) { return ci->folder != force_car; }), pool.end());
             if (talk_on() && rumour.empty() && !force_car) {  // Groundhog Day: the job just done comes in again, word for word
                 auto st = gh::talk::State::from_json(m->talk);
@@ -3396,7 +3424,7 @@ int main(int argc, char** argv) {
             if (pass == 1) sale_day = gh::SaleDay::none;  // nothing on offer fits the theme: an ordinary day
             for (const gh::CarInfo* ci : gh::auction_pool(car_infos, m->skill, settings.updated()))  // own cars, bikes, the 2000s cars: Enhanced only
                 if (gh::sale_day_fits_tagged(sale_day, ci->folder, ci->name, ci->tags, ci->kind == gh::VehicleKind::bike) &&
-                    (!settings.updated() || gh::vehicle_open(*ci, *m)))
+                    (!settings.updated() || (gh::vehicle_open(*ci, *m) && gh::vehicle_in_season(*ci, current_month()))))
                     pool.push_back(ci);
         }
         auto random_pick = [&]() {  // Enhanced: ~1 in 4 a bike
@@ -4427,6 +4455,12 @@ int main(int argc, char** argv) {
                     row("bolts", "Bolt tools for " + editor.def().parts[size_t(editor.selected)].name + "...");
                     row("about", "Describe " + editor.def().parts[size_t(editor.selected)].name + " (shown when the pointer rests on it)...");
                     row("binview", "Parts Bin picture of " + editor.def().parts[size_t(editor.selected)].name + "...");
+                    {  // D1/G4: a reward or secret part, kept out of the game until it opens
+                        const std::string& u = editor.def().parts[size_t(editor.selected)].unlock;
+                        row("partunlock", "Unlock " + editor.def().parts[size_t(editor.selected)].name + ": " +
+                                              (u.empty() ? std::string("always there") : u == "secret" ? std::string("secret (the game hands it out)")
+                                                                                    : gh::vehicle_unlock_text(u)) + "...");
+                    }
                     if (editor.def().parts[size_t(editor.selected)].custom)
                         row("perf", "Horsepower, handling and looks of " + editor.def().parts[size_t(editor.selected)].name + "...");
                 }
@@ -4727,6 +4761,22 @@ int main(int argc, char** argv) {
                 sounds.play(ui.click_sound());
                 return;
             }
+            if (t == "partunlock" || t.rfind("pu:", 0) == 0) {  // D1/G4: when the chosen part shows in the game
+                const int p = editor.selected;
+                if (p < 0 || !editor.can_edit(p)) { editor.status = "Pick a part you can change first."; return; }
+                if (t.rfind("pu:", 0) == 0) {
+                    const std::string v = t.substr(3);
+                    editor.set_part_unlock(p, v == "-" ? std::string() : v);
+                    editor.status = editor.def().parts[size_t(p)].name + (v == "-" ? ": always there." : ": kept out until it opens.");
+                    sounds.play(ui.click_sound());
+                    return;
+                }
+                std::vector<std::string> rows{"Always there", "Secret: hidden until the game hands it out (a story, a reward, an event)"},
+                    ids{"pu:-", "pu:secret"};
+                for (const auto& g : gh::vehicle_unlock_goals()) { rows.push_back("After: " + gh::vehicle_unlock_text(g)); ids.push_back("pu:" + g); }
+                editor.open_list("UNLOCK: " + editor.def().parts[size_t(p)].name, rows, ids);
+                return;
+            }
             if (t == "bolts") {  // C4: bolt tools for the chosen part
                 const int p = editor.selected;
                 if (p < 0 || !editor.can_edit(p)) { editor.status = "Pick a part you can change first."; return; }
@@ -4759,7 +4809,8 @@ int main(int argc, char** argv) {
                     const size_t c = what.find(':');
                     const std::string key = what.substr(0, c), val = c == std::string::npos ? std::string() : what.substr(c + 1);
                     if (key == "type") { editor.status = "A vehicle's type is chosen when it's made (Model Creator, NEW)."; return; }
-                    if (val.empty() && key != "engine" && key != "hp" && key != "fcol" && key != "unlock" && key != "stance") {  // the choices for one setting
+                    if (val.empty() && key != "engine" && key != "hp" && key != "fcol" && key != "unlock" && key != "stance" &&
+                        key != "months" && key != "owners" && key != "surprise") {  // the choices for one setting
                         std::vector<std::string> rows, ids;
                         auto row = [&](const std::string& id, const std::string& text) { ids.push_back(id); rows.push_back(text); };
                         if (key == "class") {
@@ -4814,6 +4865,65 @@ int main(int argc, char** argv) {
                             ids.push_back(std::string("set:stance:") + kSteps[k]);
                         }
                         editor.open_list(on.empty() ? "STANCE (BY ITS CLASS)" : "STANCE", rows, ids);
+                        return;
+                    } else
+                    if (key == "months") {  // G3: the months it comes up in by itself (none ticked: all year)
+                        static const char* kMonth[12] = {"January", "February", "March", "April", "May", "June", "July",
+                                                         "August", "September", "October", "November", "December"};
+                        std::vector<int> on;
+                        if (d.contains("months") && d["months"].is_array())
+                            for (const auto& e : d["months"]) if (e.is_number_integer()) on.push_back(e.get<int>());
+                        if (!val.empty()) {
+                            const int k = std::atoi(val.c_str());
+                            if (val == "-") on.clear();
+                            else if (auto it = std::find(on.begin(), on.end(), k); it != on.end()) on.erase(it);
+                            else if (k >= 1 && k <= 12) on.push_back(k);
+                            std::sort(on.begin(), on.end());
+                            editor.set_vehicle_field("months", on.empty() || on.size() == 12 ? nlohmann::json() : nlohmann::json(on));
+                            if (on.size() == 12) on.clear();
+                            sounds.play(ui.click_sound());
+                        }
+                        std::vector<std::string> rows{"All year (clear the ticks)"}, ids{"set:months:-"};
+                        for (int k = 1; k <= 12; ++k) {
+                            const bool t = std::find(on.begin(), on.end(), k) != on.end();
+                            rows.push_back(std::string(t ? "[x] " : "[ ] ") + kMonth[k - 1]);
+                            ids.push_back("set:months:" + std::to_string(k));
+                        }
+                        editor.open_list(on.empty() ? "MONTHS (ALL YEAR)" : "MONTHS", rows, ids);
+                        return;
+                    } else
+                    if (key == "owners" || key == "surprise") {  // G5: who brings it in, and an odd owner now and then
+                        static const char* kRoles[] = {"collector", "farmer", "rancher", "contractor", "trucker", "cowboy", "ranger",
+                            "racer", "greaser", "rocker", "biker", "surfer", "hippie", "skater", "college_kid", "student", "soccer_mom",
+                            "teacher", "office", "businessman", "lawyer", "professor", "rich", "musician", "cop", "sheriff", "fireman",
+                            "paramedic", "mailman", "pizza_guy", "granny", "grandma", "pastor", "mayor", "daredevil", "outdoors", "hunter"};
+                        std::vector<std::string> on;
+                        if (key == "owners" && d.contains("owner_roles") && d["owner_roles"].is_array())
+                            for (const auto& e : d["owner_roles"]) if (e.is_string()) on.push_back(e.get<std::string>());
+                        std::string surprise = d.contains("surprise_owner") && d["surprise_owner"].is_string() ? d["surprise_owner"].get<std::string>() : "";
+                        if (!val.empty() && key == "surprise") {
+                            editor.set_vehicle_field("surprise_owner", val == "-" || val == surprise ? nlohmann::json() : nlohmann::json(val));
+                            sounds.play(ui.click_sound());
+                            return;
+                        }
+                        if (!val.empty()) {
+                            if (val == "-") on.clear();
+                            else if (auto it = std::find(on.begin(), on.end(), val); it != on.end()) on.erase(it);
+                            else if (on.size() < 8) on.push_back(val);
+                            editor.set_vehicle_field("owner_roles", on.empty() ? nlohmann::json() : nlohmann::json(on));
+                            sounds.play(ui.click_sound());
+                        }
+                        std::vector<std::string> rows, ids;
+                        if (key == "owners") { rows.push_back("By its class (clear the ticks)"); ids.push_back("set:owners:-"); }
+                        else { rows.push_back("Nobody odd"); ids.push_back("set:surprise:-"); }
+                        for (const char* r : kRoles) {
+                            const bool t = key == "owners" ? std::find(on.begin(), on.end(), r) != on.end() : surprise == r;
+                            std::string name = r;
+                            for (auto& ch : name) if (ch == '_') ch = ' ';
+                            rows.push_back(std::string(t ? "[x] " : "[ ] ") + name);
+                            ids.push_back(std::string("set:") + key + ":" + r);
+                        }
+                        editor.open_list(key == "owners" ? "WHO BRINGS IT IN" : "SURPRISE OWNER", rows, ids);
                         return;
                     } else
                     if (key == "unlock") {  // M6: what opens it before it comes up by itself
@@ -4915,6 +5025,16 @@ int main(int argc, char** argv) {
                         row("set:stance", "Stance: " + (ns ? std::to_string(ns) + " of 5 heights" : std::string("by its class")) + (own ? "..." : ""));
                     }
                     row("set:unlock", "Unlock: " + gh::vehicle_unlock_text(def.unlock) + (own ? "..." : ""));
+                    {
+                        static const char* kMon[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+                        std::string ms;
+                        for (int k : def.months) ms += (ms.empty() ? "" : ", ") + std::string(kMon[std::clamp(k, 1, 12) - 1]);
+                        row("set:months", "Comes up in: " + (ms.empty() ? std::string("all year") : ms) + (own ? "..." : ""));
+                        std::string os;
+                        for (const auto& r : def.owner_roles) os += (os.empty() ? "" : ", ") + r;
+                        row("set:owners", "Who brings it in: " + (os.empty() ? std::string("by its class") : os) + (own ? "..." : ""));
+                        row("set:surprise", "Surprise owner: " + (def.surprise_owner.empty() ? std::string("nobody") : def.surprise_owner) + (own ? "..." : ""));
+                    }
                     row("set:fcol", "Factory colours: " + (nf ? std::to_string(nf) + " picked" : std::string("any from the chart")) + (own ? "..." : ""));
                 }
                 row("set:engine", "Engine sound: " + (eng.empty() ? std::string("the original sounds") : gh::engine_type_name(eng)) + (own ? "..." : ""));
@@ -6870,7 +6990,7 @@ int main(int argc, char** argv) {
     // Window pixels -> 640x480 units. While a pop-up box or the menu is up, everything sits in the middle.
     auto to_view = [&](float wx, float wy) {
         const SDL_FPoint c = draw.window_to_canvas(wx, wy);
-        const bool list_up = (ui.current_name() == "editor" && editor.picker_open) || (ui.current_name() == "modeler" && modeler.picker_open) ||
+        const bool list_up = (ui.current_name() == "editor" && editor.picker_open) || (ui.current_name() == "modeler" && modeler.picker_open && !modeler.picker_beside()) ||
                              (ui.current_name() == "carlot" && lot_list_open);
         if (dlg.open() || menu.open() || manual.is_open() || list_up) return SDL_FPoint{c.x - draw.layout.centre_dx(), c.y};
         return draw.layout.to_classic(c);
@@ -8151,8 +8271,12 @@ int main(int argc, char** argv) {
                 }
                 const gh::Mat4 spin = gh::translate(stage_centre) * gh::rotate({0, 1, 0}, stage_turn) * gh::translate(stage_centre * -1.0f);
                 items[0].transform = spin * car_place;
-                if (car_state && !car_state->def().moves.empty()) {  // A5: made vehicles show off with hood and doors open
-                    items[0].moves = &car_state->def().moves;
+                if (car_state && (!car_state->def().moves.empty() || !car_state->def().steers.empty())) {
+                    // A5: made vehicles show off with hood and doors open; C1: front wheels turned, like a showroom car
+                    static std::vector<gh::NodeMove> stage_moves;
+                    stage_moves = car_state->def().moves;
+                    stage_moves.insert(stage_moves.end(), car_state->def().steers.begin(), car_state->def().steers.end());
+                    items[0].moves = &stage_moves;
                     items[0].open = 1;
                 }
                 env.shadows.clear();
@@ -8625,9 +8749,10 @@ int main(int argc, char** argv) {
             ui.draw(draw);
             modeler.thumb_dir = settings.updated() ? model_thumbs_dir : std::string();
             modeler.prop_thumb_dir = prop_thumbs_dir;
-            if (modeler.picker_open) draw.layout.push(draw.layout.centre_dx());  // its list sits in the middle
+            const bool mid = modeler.picker_open && !modeler.picker_beside();  // TOOLS stands beside the model (H2)
+            if (mid) draw.layout.push(draw.layout.centre_dx());  // other lists sit in the middle
             modeler.draw_picker(draw, fonts);
-            if (modeler.picker_open) draw.layout.pop();
+            if (mid) draw.layout.pop();
         }
         if (SDL_GetTicks() < flash_until) {  // the camera's flash
             float a = float(flash_until - SDL_GetTicks()) / 250.0f;
