@@ -323,6 +323,10 @@
     "Style Unlocks shuts a style until any mechanic meets its goal, like 25 jobs or 30 badges.",
     "Style Options: each style's accent colour, click sound and pointer, with a preview."
    ],
+   "pic": {
+    "file": "manual/pics/ui_style_hazard.png",
+    "caption": "The Workshop in the Safety First style."
+   },
    "see": [
     "settings",
     "wide_screens"
@@ -348,6 +352,10 @@
     "Wide Screen Off brings back the 4:3 screens with bars at the sides.",
     "Parts Bin Fold Away adds a button that folds the bin, so the Workshop view runs down to the bottom of the screen. Its tab opens it again."
    ],
+   "pic": {
+    "file": "manual/pics/wide_workshop.png",
+    "caption": "The Workshop on a wide screen."
+   },
    "see": [
     "settings",
     "parts_bin"
@@ -372,6 +380,10 @@
     "Tooltips On shows a button's name, what it does and its key when the pointer rests on it.",
     "Pop-up Boxes (Style Options): Big draws job and message boxes larger, and a long message gets a wider, taller box. Classic keeps the 1999 sizes."
    ],
+   "pic": {
+    "file": "manual/pics/large_text.png",
+    "caption": "Settings with Text Size on Large."
+   },
    "see": [
     "settings",
     "show_condition"
@@ -455,7 +467,7 @@
    ],
    "depth": [
     "In Photo mode turn and zoom the car, then Space or a click takes a clean photo with no logo. P or Esc goes back. Every photo lands in the Photos album in Garage Records.",
-    "The Car Lot has a Photo button that does the same for the car in front of you."
+    "The Car Lot has a Photo button that works the same way."
    ],
    "see": [
     "records",
@@ -554,18 +566,91 @@
     "TOOLS in the Car Editor holds the rest: try the car in a practice workshop, a take-apart check, vehicle settings, bolt tools and part descriptions."
    ],
    "depth": [
-    "Vehicle settings: year, how often it comes up, value, sale days, engine, horsepower, factory colours, unlock.",
-    "Bolt tools mirror, copy from the other side, place in a ring, spread or clear bolts. A live bolt count compares the car with a typical one of its type.",
-    "Standard parts lists what a vehicle still lacks. Paint preview tries styles and finishes."
+    "Vehicle settings: year, class (who brings it in), how often it comes up, value, sale days, engine, horsepower, factory colours and what unlocks it.",
+    "Bolt tools mirror, copy from the other side, place in a ring, spread or clear bolts. A live bolt count compares it with a typical one of its type."
    ],
    "see": [
     "car_editor",
+    "editor_paint",
+    "standard_parts",
     "addon_parts"
    ],
    "words": [
     "bolts",
     "practice",
     "description"
+   ]
+  },
+  {
+   "id": "editor_paint",
+   "tab": "maker",
+   "section": "Car Editor",
+   "title": "Painting a Made Vehicle",
+   "basics": [
+    "Paint preview in the Car Editor TOOLS tries every paint style and finish on the vehicle before a customer does."
+   ],
+   "depth": [
+    "In the Model Creator give each piece a paint zone: roof, upper or lower body, stripe, trim, wood panel, rim or glass. Two tone and stripes follow the zones.",
+    "A stripe guide sets where racing and side stripes run. Factory colours in vehicle settings pick the colours it comes in."
+   ],
+   "pic": {
+    "file": "manual/pics/editor_paint.png",
+    "caption": "Racing stripes tried on in the Car Editor."
+   },
+   "see": [
+    "paint_more",
+    "modeler_tools",
+    "editor_tools"
+   ],
+   "words": [
+    "paint zone",
+    "stripe",
+    "factory colours",
+    "preview"
+   ]
+  },
+  {
+   "id": "standard_parts",
+   "tab": "maker",
+   "section": "Car Editor",
+   "title": "Standard Parts",
+   "basics": [
+    "Every vehicle type has a list of standard parts it should have. Standard parts in TOOLS shows what yours still lacks."
+   ],
+   "depth": [
+    "Fit a missing part from the parts library in one click, or mark it not needed. The Model Creator check lists them too, and Add the standard parts adds them all."
+   ],
+   "see": [
+    "editor_tools",
+    "addon_parts",
+    "make_part"
+   ],
+   "words": [
+    "missing parts",
+    "library",
+    "stock parts"
+   ]
+  },
+  {
+   "id": "stance",
+   "tab": "maker",
+   "section": "Car Editor",
+   "title": "Arch Room and Stance",
+   "basics": [
+    "Arch room in vehicle settings says how big a tyre fits under the arches. Stance picks the ride heights it may have."
+   ],
+   "depth": [
+    "Pieces marked Stays with the wheels in the Model Creator stay down when the body is lifted or lowered."
+   ],
+   "see": [
+    "tyres",
+    "editor_tools"
+   ],
+   "words": [
+    "lift",
+    "lowered",
+    "ride height",
+    "tyre size"
    ]
   },
   {
@@ -1335,7 +1420,11 @@
     "tape",
     "rims",
     "tint"
-   ]
+   ],
+   "pic": {
+    "file": "manual/pics/paint_flames.png",
+    "caption": "Flames from the Styles menu."
+   }
   },
   {
    "id": "paint_mix",
@@ -1365,12 +1454,10 @@
    "section": "Paint and Decals",
    "title": "Paint Layers",
    "basics": [
-    "Layers lists your paint steps, newest at the top. Undo (or Ctrl+Z) takes back the last one."
+    "Layers lists your paint steps. Undo (or Ctrl+Z) takes back the last one."
    ],
    "depth": [
-    "Click the x on a step to peel it off, even from the middle. Click a step, then a colour, to give it that colour.",
-    "A car that comes in with old paint starts from that paint.",
-    "Pick a finish like Chrome, then a spray or Part: only that spot gets it, for a quarter of a respray. Gloss puts back the car's own."
+    "Click a step's x to peel it off. A finish like Chrome on a spray or Part goes on that spot only."
    ],
    "see": [
     "paint",
@@ -1382,7 +1469,13 @@
     "peel",
     "finish",
     "panel"
-   ]
+   ],
+   "clip": {
+    "file": "manual/clips/paint_layers_undo",
+    "frames": 48,
+    "ms": 120,
+    "caption": "A panel painted, then Undo."
+   }
   },
   {
    "id": "paint_jobs",
@@ -1483,7 +1576,8 @@
    "see": [
     "interior",
     "test_lights",
-    "model_creator"
+    "model_creator",
+    "ch5"
    ],
    "words": [
     "semi",
@@ -1630,6 +1724,20 @@
    "unlock": "chapter3"
   },
   {
+   "id": "ch5",
+   "tab": "jobs",
+   "section": "Story",
+   "title": "Chapter 5: Big Rigs",
+   "basics": [
+    "Chapter 5 opens after Chapter 3, with semi, camper and RV jobs, five special customers and five badges. Semis start coming in by themselves once it opens."
+   ],
+   "see": [
+    "ch3",
+    "rigs"
+   ],
+   "unlock": "chapter5"
+  },
+  {
    "id": "car_lot",
    "tab": "lot",
    "section": "Car Lot",
@@ -1639,10 +1747,10 @@
    ],
    "depth": [
     "Each car shows what you paid, your time on it and your repair costs. Resting the pointer on a car shows its worth, missing parts and paint.",
-    "Lot List shows every car with its condition, worth and sale status. Zoom all the way out to see the whole lot."
+    "Lot List shows every car with its condition, worth and sale status. Its footer buys 4 more spaces at a time, up to 12 more, in a second row across the lane."
    ],
    "pic": {
-    "file": "manual/pics/carlot.png",
+    "file": "manual/pics/lot_spaces.png",
     "caption": "The Car Lot."
    },
    "see": [
@@ -1666,7 +1774,8 @@
     "Put Up For Sale stands a FOR SALE board by the car. Now and then a buyer comes by with an offer."
    ],
    "depth": [
-    "Some lowball you, some are fair, some pay well over the Auction price. Some want work done first and pay for the car as it will be: do the work and park it back in the lot."
+    "Some lowball you, some are fair, some pay well over the Auction price. Some want work done first: do it and park the car back in the lot.",
+    "While an offer waits, the buyer stands by that car in the lot."
    ],
    "see": [
     "car_lot",
@@ -1687,7 +1796,7 @@
    ],
    "depth": [
     "Auction Car in the Workshop puts the car up for sale. Inspect shows the car in its condition colours for 10 seconds, once per car.",
-    "Some days run a theme named on the banner, like Truck Day or Barn Finds. All sales are final."
+    "Coming Up lists the next cars on the block. Some days run a theme named on the banner: Truck Day, Muscle Car Day, Bike Day or Barn Finds."
    ],
    "pic": {
     "file": "manual/pics/auction.png",
