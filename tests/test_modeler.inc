@@ -936,13 +936,28 @@ TEST(modeler_pictures_on_pieces) {
         }
     }
     CHECK(front_seen);
-    plate.rot = {0, 180, 0};  // turned round: the picture turns with it
+    plate.rot = {0, 180, 0};  // turned round: still upright and the right way round from the back
     tris = gh::piece_triangles(plate);
     gh::picture_uvs(plate, tris[0]);
     for (size_t t = 0; t + 2 < tris[0].size(); t += 3)
         if (tris[0][t].normal[0] < -0.9f)
             for (size_t k = t; k < t + 3; ++k)
                 if (tris[0][k].pos[2] < -9) CHECK(tris[0][k].uv[0] < 0.01f);  // seen from -x, -z is on the left
+    // an outline drawn from above and stood up (turned 90 about x) still shows it upright from the front
+    gh::MPiece stood;
+    stood.shape = gh::Shape::outline;
+    stood.points = {{-1, -10}, {1, -10}, {1, 10}, {-1, 10}};  // x along, y across before turning
+    stood.size = {2, 20, 8};
+    stood.rot = {90, 0, 0};
+    stood.uv = int(gh::PictureUV::front);
+    auto st = gh::piece_triangles(stood);
+    gh::picture_uvs(stood, st[0]);
+    for (size_t t = 0; t + 2 < st[0].size(); t += 3)
+        if (st[0][t].normal[0] > 0.9f)
+            for (size_t k = t; k < t + 3; ++k) {
+                if (st[0][k].pos[1] > 3.9f) CHECK(st[0][k].uv[1] < 0.01f);
+                if (st[0][k].pos[2] > 9.9f) CHECK(st[0][k].uv[0] < 0.01f);
+            }
     // fit: each face gets the whole picture
     plate.rot = {0, 0, 0};
     plate.uv = int(gh::PictureUV::fit);

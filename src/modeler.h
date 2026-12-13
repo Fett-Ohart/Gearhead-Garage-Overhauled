@@ -73,11 +73,11 @@ struct MPiece {
     // Outlines: the outer face shaded as if crowned by this many degrees at its rim (a door's gentle curve), from
     // its middle out to its edges, without moving a corner (so seams and bolts stay put). 0 = flat.
     float crown = 0;
-    int uv = 0;      // how the picture lies on the piece: a PictureUV (in the piece's own axes, so it turns with it)
+    int uv = 0;      // how the picture lies on the piece: a PictureUV
 };
-// Picture placing: fit = every face gets the whole picture (by the face's own facing); front = seen along the piece's
-// x (u across z, v down y), side = seen along z (u along x), top = seen from above (u across z, v along x). Each reads
-// the right way round from the side it faces.
+// Picture placing, in car space over the piece's box: fit = every face gets the whole picture (by the way it faces);
+// front = seen along x (u across z, v down y), side = seen along z (u along x), top = seen from above (u across z,
+// v along x, the front at the top). Each face reads the right way round from the side it looks to.
 enum class PictureUV { fit = 0, front = 1, side = 2, top = 3 };
 constexpr int kPictureUVs = 4;
 const char* picture_uv_name(int uv);

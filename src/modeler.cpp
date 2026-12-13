@@ -814,16 +814,12 @@ std::string add_picture_file(ModelDoc& doc, const std::string& path) {
 
 void picture_uvs(const MPiece& p, std::vector<Vertex>& v) {
     if (v.size() < 3) return;
-    const M3 r = piece_rot(p);
-    auto local = [&](const Vertex& x) {  // r is a rotation: its inverse is its transpose
-        const Vec3 d = Vec3{x.pos[0], x.pos[1], x.pos[2]} - p.pos;
-        return Vec3{r.m[0][0] * d.x + r.m[1][0] * d.y + r.m[2][0] * d.z, r.m[0][1] * d.x + r.m[1][1] * d.y + r.m[2][1] * d.z,
-                    r.m[0][2] * d.x + r.m[1][2] * d.y + r.m[2][2] * d.z};
-    };
+    // In car space, over the piece's own box there: a lamp or a plate built any way round (an outline drawn from
+    // above and stood up, a disc turned to face forward) shows its picture upright.
     std::vector<Vec3> l(v.size());
     Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
     for (size_t i = 0; i < v.size(); ++i) {
-        l[i] = local(v[i]);
+        l[i] = {v[i].pos[0], v[i].pos[1], v[i].pos[2]};
         lo = {std::min(lo.x, l[i].x), std::min(lo.y, l[i].y), std::min(lo.z, l[i].z)};
         hi = {std::max(hi.x, l[i].x), std::max(hi.y, l[i].y), std::max(hi.z, l[i].z)};
     }
