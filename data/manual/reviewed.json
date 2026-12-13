@@ -62,9 +62,9 @@
  "Motorcycles": "cb3ee743",
  "New cars": "2250d3f3",
  "Vehicle types": "f104681c",
- "Model Creator tools": "30e3d86d",
+ "Model Creator tools": "3e56fe46",
  "Props": "e22d1dc5",
- "Car Editor tools": "ff960c67",
+ "Car Editor tools": "9276a9fe",
  "Shop Manual": "6ca0c979",
  "Tooltips": "8641ae94",
  "Enhanced or Original at first launch": "fd56b455",
@@ -86,5 +86,6 @@
  "Car Editor": "eb3b5337",
  "Import cars": "04dc316c",
  "Model Creator": "6c6f723b",
- "Windows version": "bcb22a44"
+ "Windows version": "bcb22a44",
+ "Semis, campers and RVs": "8f29fa33"
 }
