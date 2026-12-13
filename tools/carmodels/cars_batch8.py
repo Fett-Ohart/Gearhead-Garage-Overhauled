@@ -16,21 +16,6 @@ CLAD = (0.40, 0.40, 0.42)
 MESH = (0.12, 0.12, 0.13)
 
 
-def drop(m, *names):
-    """Take pieces out again (a helper's door handles on doors that have none, ...)."""
-    m.pieces[:] = [p for p in m.pieces if p["name"] not in names]
-
-
-def hood_bulge(m, name, prof, xa, xf, yb, rise, w0, w1, fall=None):
-    """A raised middle on a truck hood (power dome): a crowned block from the cowl to the nose, `rise` over the belt
-    at the cowl, w0 wide at its foot and w1 on top (half widths). fall: how much it drops towards the nose (default
-    rise). Part of the Hood. Returns the top line."""
-    fall = rise if fall is None else fall
-    top = lambda x: yb + rise - fall * max(0.0, (x - xa) / (xf - xa)) ** 2
-    shell(m, name, [(x, prof.top(x) - 4, top(x), w0, w1, 1.0) for x in prof.xs(xa + 2, xf - 3, 18)], paint=True, part="Hood")
-    return top
-
-
 def toyota_tundra():
     """2007 Toyota Tundra Double Cab: the big new Toyota. A tall blunt nose with a huge chrome grille of three thick
     bars, big lamps swept up and back into the fenders, a power dome on the high hood, bulging arches over big tyres, a

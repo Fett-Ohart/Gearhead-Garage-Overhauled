@@ -1288,3 +1288,63 @@ def cargo_van(name, *, L, W, axf, axr, R, tw, ys, yh, yb, yg, yr, xa, xw, xb, no
     shell_ = ["Engine Bay", "Body", "Front End", "Rear End", "Cowl", "Cargo Box", "Roof", "Roof Front", "Left A Pillar",
               "Right A Pillar", "Left B Pillar", "Right B Pillar", "Left Side Panel", "Right Side Panel"]
     return m, g, d, shell_, parts, prof
+
+
+# ---- details shared by batches 8 on: truck hood domes, roof rails, running boards, slot grilles ----
+
+def drop(m, *names):
+    """Take pieces out again (a helper's door handles on doors that have none, ...)."""
+    m.pieces[:] = [p for p in m.pieces if p["name"] not in names]
+
+
+def hood_bulge(m, name, prof, xa, xf, yb, rise, w0, w1, fall=None):
+    """A raised middle on a hood (power dome): a crowned block from the cowl to the nose, `rise` over the belt at the
+    cowl, w0 wide at its foot and w1 on top (half widths). fall: how much it drops towards the nose (default rise).
+    Part of the Hood. Returns its top line."""
+    fall = rise if fall is None else fall
+    top = lambda x: yb + rise - fall * max(0.0, (x - xa) / (xf - xa)) ** 2
+    shell(m, name, [(x, prof.top(x) - 4, top(x), w0, w1, 1.0) for x in prof.xs(xa + 2, xf - 3, 18)], paint=True, part="Hood")
+    return top
+
+
+def roof_rails(m, g, *, color=(0.60, 0.60, 0.62), inset=3.0, trim=28.0, h=2.2, posts=False):
+    """Stock roof side rails along the roof's edges (the kit's roof rack crossbars sit on them). posts: raised rails
+    on end posts (older SUVs). Returns the piece names (for the shell)."""
+    x0r, x1r, yrt, half = g["roof"]
+    names = []
+    for side, sz in (("Left", 1), ("Right", -1)):
+        lift = 2.6 if posts else 0.0
+        m.add(f"{side} Roof Side Rail", "Box", ((x0r + x1r) / 2 - 4, yrt + 0.6 + lift, sz * (half - inset)),
+              (x1r - x0r - trim, h, 2.6), color=color, edge=0.9, steps=1, smooth=True)
+        names.append(f"{side} Roof Side Rail")
+        if posts:
+            for i, xx in enumerate(((x0r + x1r) / 2 - 4 - (x1r - x0r - trim) / 2 + 3, (x0r + x1r) / 2 - 4 + (x1r - x0r - trim) / 2 - 3)):
+                m.add(f"{side} Roof Rail Post {i + 1}", "Box", (xx, yrt + 1.2, sz * (half - inset)), (5, 3.4, 3), color=BLACK)
+                names.append(f"{side} Roof Rail Post {i + 1}")
+    return names
+
+
+def running_board(m, prof, x0, x1, y, *, color=BLACK, out=4.0, w=10.0, h=4.0):
+    """Running boards (pair) under the doors from x0 to x1, top at y. Returns the piece names (for the shell)."""
+    zr = prof.side_z(y)
+    m.pair("Running Board", "Box", x0, x1, y - h, y, zr - w + out, zr + out, color=color, edge=1.5, steps=1, smooth=True)
+    return ["Left Running Board", "Right Running Board"]
+
+
+def slot_grille(m, prof, z, y0, y1, n=7, *, bar=None, color=CHROME, mesh=(0.10, 0.10, 0.11), proud=1.2, name="Grille"):
+    """A grille of n upright slots (Jeep style): dark openings from -z to z, y0 to y1, with n + 1 posts between and
+    round them. Returns {piece: "Grille"} for finish_car's parts."""
+    front(m, prof, name, -z, z, y0, y1, proud=proud, pair=False, color=mesh, finish=GRILLE)
+    pitch = 2 * z / n
+    bar = pitch * 0.38 if bar is None else bar
+    out = {}
+    for i in range(n + 1):
+        zc = -z + i * pitch
+        nm = f"{name} Post {i + 1}"
+        front(m, prof, nm, zc - bar / 2, zc + bar / 2, y0 - 1, y1 + 1, proud=proud + 1.2, depth=2.0, pair=False, n=1,
+              color=color)
+        out[nm] = "Grille"
+    for nm, ya, yb_ in ((f"{name} Top", y1, y1 + 1.8), (f"{name} Low", y0 - 1.8, y0)):
+        front(m, prof, nm, -z - bar / 2, z + bar / 2, ya, yb_, proud=proud + 1.2, depth=2.0, pair=False, color=color)
+        out[nm] = "Grille"
+    return out
