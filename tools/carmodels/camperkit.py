@@ -232,9 +232,18 @@ class Body:
         h = self.side_z(x, y)
         if s.narrow and y < self.yb + s.narrow_h:
             return h, 0.0
+        lean = 0.0
         if y > self.belt and self.yt > self.belt and s.tumble:
-            return h - s.tumble * (y - self.belt) / (self.yt - self.belt), math.degrees(math.atan2(s.tumble, self.yt - self.belt))
-        return h, 0.0
+            h -= s.tumble * (y - self.belt) / (self.yt - self.belt)
+            lean = math.degrees(math.atan2(s.tumble, self.yt - self.belt))
+        # the rounded shoulder at the roof
+        R = s.round_up * min(self.top(x) - self.belt, h)
+        y0 = self.top(x) - R
+        if R > 1 and y > y0:
+            u = min(1.0, (y - y0) / R)
+            h -= R * (1 - math.sqrt(max(0.0, 1 - u * u)))
+            lean = max(lean, math.degrees(math.asin(min(0.95, u))))
+        return h, lean
 
     def inner(self, x, y):
         """Inside half width at x, height y (inside the shell's lean, plan rounding and an A-frame's slopes)."""
@@ -245,9 +254,7 @@ class Body:
             if y > yb_:
                 return max(1.0, (self.hw - 4) * (yr_ - y) / (yr_ - yb_) - 2)
             return h
-        if y > self.belt and self.yt > self.belt:
-            h -= s.tumble * (y - self.belt) / (self.yt - self.belt)
-        return h
+        return self.skin(x, y)[0] - 3
 
     def xs(self):
         n = 40
@@ -350,15 +357,15 @@ def body(m, b, nm):
         lean = math.atan2(s.tumble, b.yt - b.belt)
         for k in range(1, s.seams + 1):
             x = x0 + (x1 - x0) * k / (s.seams + 1)
-            ya, yc = b.bottom(x) + 3, b.belt
-            yd = b.top(x) - 6
+            ya, yc = b.bottom(x) + max(3, s.round_lo * (b.belt - b.bottom(x)) * 0.8), b.belt
+            yd = b.top(x) - max(6, s.round_up * (b.top(x) - b.belt) * 0.8)
             for side, sz in (("Left", 1), ("Right", -1)):
                 m.add(f"{side} Panel Seam {k}", "Box", (x, (ya + yc) / 2, sz * (b.half(x) + 0.25)), (1.2, yc - ya, 1),
                       (0.62, 0.63, 0.66), region=BODY, part="Trim")
                 if yd - yc > 4:
                     zm = b.half(x) - s.tumble * ((yc + yd) / 2 - b.belt) / (b.yt - b.belt) + 0.25
                     m.add(f"{side} Upper Seam {k}", "Box", (x, (yc + yd) / 2, sz * zm), (1.2, yd - yc, 1),
-                          (0.62, 0.63, 0.66), region=BODY, part="Trim", rot=(sz * math.degrees(lean), 0, 0))
+                          (0.62, 0.63, 0.66), region=BODY, part="Trim", rot=(-sz * math.degrees(lean), 0, 0))
             m.add(f"Roof Seam {k}", "Box", (x, b.top(x) + 0.2, 0), (1.2, 1, max(2, 2 * (b.half(x) - s.tumble) - 14)),
                   (0.62, 0.63, 0.66), region=BODY, part="Trim")
 
@@ -367,7 +374,7 @@ def window_box(m, b, name, x0, x1, y0, y1, side, part, curtain, nm, frame_col=AL
     sz = 1 if side == "Left" else -1
     xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
     z, lean = b.skin(xm, ym)
-    rot = (sz * lean, 0, 0)
+    rot = (-sz * lean, 0, 0)
     m.add(nm(f"{side} Window"), "Box", (xm, ym, sz * (z - 0.3)), (x1 - x0, y1 - y0, 1.6), GLASS,
           finish=GLASSF, region=BODY, part=part, edge=0.6, steps=2, smooth=True, rot=rot)
     m.add(nm(f"{side} Window Frame"), "Box", (xm, ym, sz * (z - 0.6)), (x1 - x0 + 3, y1 - y0 + 3, 1),
@@ -462,7 +469,7 @@ def openings(m, b, pal, nm):
         z = zd if ld else z
         m.add("Door Panel", "Box", (dx, (dy0 + dy1) / 2, -(z + 0.3)), (s.door_w, dy1 - dy0, 1.6), dc,
               paint=(s.top_paint and not s.polished and s.door_color is None), region=BODY, part="Door", edge=0.8,
-              steps=2, smooth=True, rot=(-ld, 0, 0))
+              steps=2, smooth=True, rot=(ld, 0, 0))
         m.add("Door Window", "Box", (dx, dy1 - 26, -(z + 1.2)), (s.door_w * 0.5, 18, 1), GLASS, finish=GLASSF,
               region=BODY, part="Door")
         m.add("Screen Door Frame", "Box", (dx, (dy0 + dy1) / 2, -(z + 2.4)), (s.door_w - 2, dy1 - dy0 - 4, 1), ALU,
@@ -482,7 +489,7 @@ def extras(m, b, pal, dx, nm):
     hgt = b.yt - b.yb
     # awning on the curb side
     if s.awning:
-        z = b.half(dx)
+        z = b.skin(dx, b.yt - 12)[0]
         ax0 = max(b.flat_range(b.yt - 14, b.yt - 10)[0] + s.awning / 2, min(dx + 10, b.flat_range(b.yt - 14, b.yt - 10)[1] - s.awning / 2))
         if s.modern:
             m.add("Awning Box", "Box", (ax0, b.yt - 12, -(z + 4)), (s.awning, 8, 7), WHITE, region=BODY, part="Awning",
@@ -610,10 +617,10 @@ def extras(m, b, pal, dx, nm):
                   region=BODY, rot=(0, 0, 90 + b.normal_deg(yl, -1)), part="Tail Lights")
         ymk = (b.yb + s.marker_y) if s.marker_y else b.yt - 5
         xm0, xm1 = b.flat_range(ymk - 1, ymk + 1)
-        m.add(f"{side} Front Marker", "Box", (xm1 - 2, ymk, sz * (b.side_z(xm1, ymk) + 0.4)), (4, 3, 1.4), AMBER,
-              finish=LIGHT, region=BODY, part="Marker Lights")
-        m.add(f"{side} Rear Marker", "Box", (xm0 + 2, ymk, sz * (b.side_z(xm0, ymk) + 0.4)), (4, 3, 1.4), RED,
-              finish=LIGHT, region=BODY, part="Marker Lights")
+        for nm_, xx, col in (("Front", xm1 - 2, AMBER), ("Rear", xm0 + 2, RED)):
+            zk, lk = b.skin(xx, ymk)
+            m.add(f"{side} {nm_} Marker", "Box", (xx, ymk, sz * (zk + 0.4)), (4, 3, 1.4), col, finish=LIGHT,
+                  region=BODY, part="Marker Lights", rot=(-sz * lk, 0, 0))
     yr = b.yb + 4
     xb = b.surf_x(yr + 4, -1)
     bw = b.side_z(xb, b.yb + 2) - 8
@@ -861,7 +868,7 @@ class Inside:
                  "Floor")
 
     def lamp(self, x):
-        self.m.add(self.nm("Ceiling Lamp"), "Round", (x, self.yc - 2, 0), (12, 3, 12), LIGHTC, finish=LIGHT,
+        self.m.add(self.nm("Ceiling Lamp"), "Round", (x, min(self.yc, self.b.top(x) - 4) - 2, 0), (12, 3, 12), LIGHTC, finish=LIGHT,
                    region=BODY, part="Inside Lights")
 
     def bed(self, x0, x1, side="B", y=16, pillow_at=-1):

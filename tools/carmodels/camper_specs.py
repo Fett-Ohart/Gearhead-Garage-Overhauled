@@ -230,14 +230,14 @@ def aframe_1998():
                 y = ybox + 0.42 * (ridge - ybox)
                 z = sz * (b.hw * (1 - 0.42) + 0.6)
                 m.add(f"{side} Skylight {k + 1}", "Box", (b.at(c), y, z), (40, 34, 1.6), GLASS, finish=GLASSF,
-                      region=BODY, part="Side Windows", rot=(sz * ang, 0, 0), edge=1, steps=2, smooth=True)
+                      region=BODY, part="Side Windows", rot=(-sz * ang, 0, 0), edge=1, steps=2, smooth=True)
             m.add(f"{side} Roof Strut", "Box", (b.at(0.5), ybox + 20, sz * (b.hw - 6)), (2, 36, 2), ALU, region=BODY,
-                  part="Lift System", rot=(sz * 30, 0, 0))
+                  part="Lift System", rot=(-sz * 30, 0, 0))
         # the door is a panel in the slope over a step-in box door
         dx = b.at(0.66)
         y = ybox + 0.32 * (ridge - ybox)
         m.add("Door Upper", "Box", (dx, y, -(b.hw * (1 - 0.32) + 0.8)), (30, 2 * 0.32 * (ridge - ybox) * 1.1, 1.6),
-              b.s.top, paint=True, region=BODY, part="Door", rot=(-ang, 0, 0))
+              b.s.top, paint=True, region=BODY, part="Door", rot=(ang, 0, 0))
 
     s = Spec("1998 A-frame Camper", era="90s", L=250, W=126, H=206 - 0.0, floor=26, tongue=60, fr=8, fb=160, rr=8,
              rb=160, br_f=8, br_r=8, paint=(0.86, 0.86, 0.84), top=OFFWHITE, top_paint=True, belt=0.30,
