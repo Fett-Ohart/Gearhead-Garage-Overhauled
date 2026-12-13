@@ -126,6 +126,9 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
     if (auto y = j->find("year"); y != j->end() && y->is_number_integer()) out.year = std::clamp(y->get<int>(), 0, 2030);
     if (auto o = j->find("often"); o != j->end() && o->is_number_integer()) out.often = clamp_often(o->get<int>());
     if (auto en = j->find("enhanced"); en != j->end() && en->is_boolean()) out.enhanced = en->get<bool>();
+    if (auto co = j->find("colors"); co != j->end() && co->is_array())
+        for (const auto& v : *co)
+            if (v.is_number_integer() && v.get<int>() >= 0 && v.get<int>() < 27) out.colors.push_back(v.get<int>());
     if (auto v = j->find("value"); v != j->end() && v->is_number()) out.value = clamp_value(v->get<float>());
     if (auto t = j->find("tags"); t != j->end() && t->is_array())
         for (const auto& e : *t)

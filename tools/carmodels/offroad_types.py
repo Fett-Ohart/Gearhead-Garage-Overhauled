@@ -28,7 +28,40 @@ ATV = dict(
     seat_y=55.0, bar_y=72.0, bar_w=31.0, style="utility", engine="single4t", liquid=False, drive="4x4", rear="swingarm",
     racks=True, lights="fender", spring=RED_SPRING, frame_color=BLACK, tank_cover=True, scale=1.0, kick=False,
     bumper="tube", plastics=None, two_stroke_twin=False, fender_flare=1.0,
+    body="round", nose="hood", rack_style="tube", seat_color=(0.17, 0.17, 0.18),
 )
+
+# Fender shapes: corner roundness, crown lift, width, front tip lift / reach, flat top (0..1), depth of the lower edge
+BODIES = dict(
+    round=dict(r=0.7, crown=0.0, wide=1.0, tip=0.0, reach=0.0, flat=0.0, drop=0.0),
+    square=dict(r=0.12, crown=1.0, wide=1.05, tip=0.0, reach=2.0, flat=1.0, drop=3.0),
+    sharp=dict(r=0.3, crown=2.0, wide=1.08, tip=4.0, reach=3.0, flat=0.4, drop=1.0),
+    muscle=dict(r=0.5, crown=3.5, wide=1.2, tip=1.5, reach=1.0, flat=0.5, drop=4.0),
+    sport=dict(r=0.85, crown=-1.0, wide=0.95, tip=2.0, reach=4.0, flat=0.0, drop=-2.0),
+    race=dict(r=0.45, crown=0.0, wide=0.9, tip=8.0, reach=6.0, flat=0.0, drop=-3.0),
+    kid=dict(r=0.95, crown=-1.0, wide=1.0, tip=0.0, reach=0.0, flat=0.0, drop=0.0),
+)
+
+
+def _fender(secs, s, k, front):
+    """Reshape a fender's sections (front first) for the quad's body style."""
+    b = BODIES[s["body"]]
+    out = []
+    n = len(secs)
+    top = max(q[2] for q in secs)
+    for i, (x, y0, y1, w0, w1, _) in enumerate(secs):
+        mid = 0 < i < n - 1
+        if mid:
+            y1 = y1 + (top - y1) * b["flat"] + b["crown"] * k
+            y0 = y0 - b["drop"] * k * 0.5
+        elif i == 0:
+            x = x + (b["reach"] * k if front else b["reach"] * 0.5 * k)
+            y1 = y1 + (b["tip"] if front else b["tip"] * 0.4) * k + b["flat"] * 4 * k
+            y0 = y0 + (b["tip"] if front else b["tip"] * 0.4) * k * 0.8
+        else:
+            y1 = y1 + b["flat"] * 4 * k
+        out.append((x, y0, y1, w0 * b["wide"], w1 * b["wide"], b["r"]))
+    return out
 
 
 def _atv_frame(m, s):
@@ -51,6 +84,41 @@ def _atv_frame(m, s):
     fix(m, names)
 
 
+def _atv_hood(m, s, k, xf, R, tf, top_f, kw):
+    """The hood between the front fenders: rounded (hood), a square grille front (grille), a raised headlight pod
+    (pod) or a long low sport beak (beak)."""
+    r = BODIES[s["body"]]["r"]
+    nose = s["nose"]
+    if nose == "grille":  # Polaris: a tall square front with a black grille and the lamps set in it
+        m.shell("Hood Shell", (0, 0, 0), [(xf + R + 13 * k, top_f - 17 * k, top_f - 2 * k, 14 * k, 14 * k, 0.15),
+                                          (xf + R * 0.5, top_f - 6 * k, top_f + 3 * k, tf - 2 * k, tf - 3 * k, 0.15),
+                                          (xf - R * 0.5, top_f - 5 * k, top_f + 4 * k, tf - 3 * k, tf - 4 * k, 0.15),
+                                          (xf - R - 2 * k, top_f - 8 * k, top_f + 4.5 * k, 12 * k, 10 * k, 0.2)], part="Front Fenders", **kw)
+        m.box("Nose Grille", (xf + R + 13.8 * k, top_f - 9 * k, 0), (1.0 * k, 9 * k, 14 * k), (0.10, 0.10, 0.11), region=BODY, finish=GRILLE,
+              part="Front Fenders")
+        for sgn in (1, -1):
+            m.box(f"{'LR'[sgn < 0]} Grille Bar", (xf + R + 14.2 * k, top_f - 9 * k, sgn * 4.6 * k), (0.8 * k, 9.4 * k, 1.2 * k), PLASTIC_BLACK,
+                  region=BODY, part="Front Fenders")
+    elif nose == "pod":  # Grizzly: crisp hood with a raised pod for two big round lamps
+        m.shell("Hood Shell", (0, 0, 0), [(xf + R + 12 * k, top_f - 14 * k, top_f - 6 * k, 12 * k, 11 * k, r),
+                                          (xf + R * 0.4, top_f - 6 * k, top_f + 3 * k, tf - 3 * k, tf - 5 * k, r),
+                                          (xf - R * 0.5, top_f - 5 * k, top_f + 4 * k, tf - 4 * k, tf - 6 * k, r),
+                                          (xf - R - 2 * k, top_f - 8 * k, top_f + 5 * k, 12 * k, 10 * k, r)], part="Front Fenders", **kw)
+        m.shell("Headlight Pod Shell", (0, 0, 0), [(xf + R + 6 * k, top_f - 2 * k, top_f + 3 * k, 12 * k, 11 * k, 0.35),
+                                                   (xf + R * 0.2, top_f + 1 * k, top_f + 7 * k, 13 * k, 11 * k, 0.35),
+                                                   (xf - R * 0.4, top_f + 2 * k, top_f + 5 * k, 10 * k, 8 * k, 0.4)], part="Front Fenders", **kw)
+    elif nose == "beak":  # sport: a long low pointed nose
+        m.shell("Hood Shell", (0, 0, 0), [(xf + R + 17 * k, top_f - 13 * k, top_f - 10 * k, 5 * k, 4 * k, 0.9),
+                                          (xf + R + 6 * k, top_f - 9 * k, top_f - 3 * k, 11 * k, 9 * k, 0.9),
+                                          (xf + R * 0.2, top_f - 5 * k, top_f + 1 * k, tf - 6 * k, tf - 8 * k, 0.9),
+                                          (xf - R - 2 * k, top_f - 8 * k, top_f + 3 * k, 11 * k, 9 * k, 0.9)], part="Front Fenders", **kw)
+    else:
+        m.shell("Hood Shell", (0, 0, 0), [(xf + R + 12 * k, top_f - 14 * k, top_f - 8 * k, 12 * k, 10 * k, max(r, 0.3)),
+                                          (xf + R * 0.4, top_f - 6 * k, top_f + 2 * k, tf - 3 * k, tf - 5 * k, max(r, 0.3)),
+                                          (xf - R * 0.5, top_f - 5 * k, top_f + 3 * k, tf - 4 * k, tf - 6 * k, max(r, 0.3)),
+                                          (xf - R - 2 * k, top_f - 8 * k, top_f + 4 * k, 12 * k, 10 * k, max(r, 0.3))], part="Front Fenders", **kw)
+
+
 def _atv_body(m, s):
     """Front fenders with the hood between them, rear fenders with the deck, footwells, tank cover and seat."""
     k = s["scale"]
@@ -67,7 +135,7 @@ def _atv_body(m, s):
         secs = [(xf + R + 9 * k, top_f - 16 * k, top_f - 12 * k, hw * 0.9, hw * 0.85, 0.7), (xf + R * 0.7, top_f - 5 * k, top_f - 1.5 * k, hw, hw * 0.95, 0.7),
                 (xf, top_f - 2 * k, top_f + 1 * k, hw, hw, 0.7), (xf - R * 0.7, top_f - 6 * k, top_f - 2.5 * k, hw, hw * 0.95, 0.7),
                 (xf - R - 6 * k, top_f - 16 * k, top_f - 12 * k, hw * 0.95, hw * 0.9, 0.7)]
-        m.shell(f"{side} Front Fender Shell", (0, 0, z), secs, part="Front Fenders", **kw)
+        m.shell(f"{side} Front Fender Shell", (0, 0, z), _fender(secs, s, k, True), part="Front Fenders", **kw)
         m.shell(f"{side} Front Fender Skirt", (0, 0, z + sgn * hw * 0.92),
                 [(xf + R * 0.6, top_f - 10 * k, top_f - 3 * k, 0.7, 0.7, 0.5), (xf, top_f - 7 * k, top_f, 0.7, 0.7, 0.5),
                  (xf - R * 0.6, top_f - 10 * k, top_f - 3.5 * k, 0.7, 0.7, 0.5)], part="Front Fenders", **kw)
@@ -77,7 +145,7 @@ def _atv_body(m, s):
         secs = [(xr + R + 10 * k, top_f - 12 * k, top_f - 9 * k, hw * 0.95, hw * 0.9, 0.7), (xr + R * 0.6, top_f - 3 * k, top_f, hw, hw, 0.7),
                 (xr, top_f - 1 * k, top_f + 2 * k, hw, hw, 0.7), (xr - R * 0.7, top_f - 4 * k, top_f - 1 * k, hw, hw * 0.95, 0.7),
                 (xr - R - 7 * k, top_f - 13 * k, top_f - 9 * k, hw * 0.9, hw * 0.85, 0.7)]
-        m.shell(f"{side} Rear Fender Shell", (0, 0, z), secs, part="Rear Fenders", **kw)
+        m.shell(f"{side} Rear Fender Shell", (0, 0, z), _fender(secs, s, k, False), part="Rear Fenders", **kw)
         m.shell(f"{side} Rear Fender Skirt", (0, 0, z + sgn * hw * 0.92),
                 [(xr + R * 0.6, top_f - 9 * k, top_f - 2 * k, 0.7, 0.7, 0.5), (xr, top_f - 6 * k, top_f + 1 * k, 0.7, 0.7, 0.5),
                  (xr - R * 0.6, top_f - 9 * k, top_f - 3 * k, 0.7, 0.7, 0.5)], part="Rear Fenders", **kw)
@@ -94,10 +162,7 @@ def _atv_body(m, s):
         # side panel between seat and footwell
         m.box(f"{side} Side Panel", (-4 * k, G + 33 * k, sgn * 13 * k), (34 * k, 16 * k, 1.6 * k), part="Rear Fenders", edge=0.6, **kw)
     # hood between the front fenders, sloping down to the nose
-    m.shell("Hood Shell", (0, 0, 0), [(xf + R + 12 * k, top_f - 14 * k, top_f - 8 * k, 12 * k, 10 * k, 0.8),
-                                      (xf + R * 0.4, top_f - 6 * k, top_f + 2 * k, tf - 3 * k, tf - 5 * k, 0.8),
-                                      (xf - R * 0.5, top_f - 5 * k, top_f + 3 * k, tf - 4 * k, tf - 6 * k, 0.8),
-                                      (xf - R - 2 * k, top_f - 8 * k, top_f + 4 * k, 12 * k, 10 * k, 0.8)], part="Front Fenders", **kw)
+    _atv_hood(m, s, k, xf, R, tf, top_f, kw)
     # rear deck between the rear fenders
     m.shell("Rear Deck Shell", (0, 0, 0), [(xr + R + 6 * k, top_f - 6 * k, top_f - 1 * k, 12 * k, 11 * k, 0.8),
                                            (xr, top_f - 3 * k, top_f + 1.5 * k, tr - 4 * k, tr - 5 * k, 0.8),
@@ -115,7 +180,7 @@ def _atv_body(m, s):
     m.shell("Seat Cushion", (0, 0, 0), [(sx0, sy - 6 * k, sy + 1 * k, 9 * k, 7.5 * k, 1.0), (sx0 - 8 * k, sy - 6 * k, sy + 1.8 * k, 10.5 * k, 9 * k, 1.0),
                                         ((sx0 + sx1) / 2, sy - 6 * k, sy + 1.5 * k, 11 * k, 9.5 * k, 1.0),
                                         (sx1 + 4 * k, sy - 6 * k, sy + 1.2 * k, 11 * k, 9.5 * k, 1.0), (sx1, sy - 6 * k, sy - 1 * k, 9 * k, 8 * k, 1.0)],
-            color=(0.17, 0.17, 0.18), region=BODY, part="Seat", smooth=True)
+            color=s["seat_color"], region=BODY, part="Seat", smooth=True)
     m.box("Seat Pan", ((sx0 + sx1) / 2, sy - 6.5 * k, 0), (sx0 - sx1 + 2 * k, 1.4 * k, 20 * k), DARK, region=BODY, part="Seat")
     return top_f
 
@@ -218,6 +283,15 @@ def _atv_controls(m, s, top_f):
         m.box("Pod Display", (bx + 1 * k, by + 1.8 * k, 0), (4 * k, 0.6 * k, 6 * k), (0.92, 0.92, 0.88), region=BODY, finish=8, part="Instrument Pod")
     if s["lights"] in ("bar", "both"):
         lamp(m, "Handlebar Light", (bx + 9 * k, by - 2 * k, 0), 5 * k, part="Handlebar Light")
+    if s["lights"] == "grille":  # square lamps either side of the grille
+        for sgn in (1, -1):
+            m.box(f"{'LR'[sgn < 0]} Headlight Bezel", (xf + R + 13.6 * k, top_f - 8 * k, sgn * 10.5 * k), (1.4 * k, 5 * k, 6 * k), BLACK,
+                  region=BODY, part="Headlights")
+            m.box(f"{'LR'[sgn < 0]} Headlight Lens", (xf + R + 14.4 * k, top_f - 8 * k, sgn * 10.5 * k), (0.6 * k, 4 * k, 5 * k), LAMP,
+                  region=BODY, finish=LIGHT, part="Headlights")
+    if s["lights"] == "pod":  # two big round lamps in the hood pod
+        for sgn in (1, -1):
+            lamp(m, f"{'LR'[sgn < 0]} Headlight", (xf + R + 6.5 * k, top_f + 1.8 * k, sgn * 6.5 * k), 4.2 * k, part="Headlights")
     if s["lights"] in ("fender", "both", "nose"):  # in the nose, just proud of the plastic
         for sgn in (1, -1):
             z = sgn * (9 * k if s["lights"] != "nose" else 6 * k)
@@ -304,11 +378,53 @@ def atv(name, engine_sound, s):
     bx, by, bw = _atv_controls(m, s, top_f)
     _atv_engine(m, s, top_f)
     xf, xr, R = s["axf"], s["axr"], s["R"]
-    if s["racks"]:
-        rack(m, "Front Rack", xf - 6 * k, xf + R + 4 * k, top_f + 4 * k, 20 * k, legs=[(xf - 4 * k, 14 * k, top_f), (xf - 4 * k, -14 * k, top_f),
-                                                                                     (xf + R, 12 * k, top_f - 4 * k), (xf + R, -12 * k, top_f - 4 * k)])
-        rack(m, "Rear Rack", xr - R - 2 * k, xr + 8 * k, top_f + 5 * k, 22 * k, legs=[(xr + 6 * k, 15 * k, top_f + 1 * k), (xr + 6 * k, -15 * k, top_f + 1 * k),
-                                                                                     (xr - R, 14 * k, top_f - 3 * k), (xr - R, -14 * k, top_f - 3 * k)])
+    rs = s["rack_style"]
+    if s["racks"] and rs == "flat":  # Polaris-style: moulded black plastic rack decks with tie-down slots
+        for nm, x0, x1, y, zw in (("Front Rack", xf - 6 * k, xf + R + 4 * k, top_f + 4 * k, 19 * k),
+                                  ("Rear Rack", xr - R - 2 * k, xr + 8 * k, top_f + 5 * k, 22 * k)):
+            m.box(f"{nm} Deck", ((x0 + x1) / 2, y, 0), (x1 - x0, 2.2 * k, 2 * zw), PLASTIC_BLACK, region=BODY, edge=0.8, finish=GRILLE, part=nm)
+            for sgn in (1, -1):
+                m.box(f"{nm} Lip {'LR'[sgn < 0]}", ((x0 + x1) / 2, y + 1.8 * k, sgn * (zw - 1 * k)), (x1 - x0, 2.2 * k, 1.6 * k), PLASTIC_BLACK,
+                      region=BODY, edge=0.5, part=nm)
+            for j in range(3):
+                m.box(f"{nm} Slot {j + 1}", (x0 + (x1 - x0) * (j + 1) / 4, y + 1.2 * k, 0), (2 * k, 0.4 * k, 2 * zw - 8 * k), BLACK, region=BODY,
+                      part=nm)
+    elif s["racks"]:
+        big = rs == "big"
+        small = rs == "small"
+        fw, rw = (22, 24) if big else ((16, 18) if small else (20, 22))
+        bars = 5 if big else (2 if small else 3)
+        rack(m, "Front Rack", xf - (8 if big else 6) * k, xf + R + (6 if big else 3 if small else 4) * k, top_f + (6 if big else 4) * k, fw * k,
+             bars=bars, rails=not small,
+             legs=[(xf - 4 * k, 14 * k, top_f), (xf - 4 * k, -14 * k, top_f), (xf + R, 12 * k, top_f - 4 * k), (xf + R, -12 * k, top_f - 4 * k)])
+        rack(m, "Rear Rack", xr - R - (5 if big else 2) * k, xr + (10 if big else 4 if small else 8) * k, top_f + (7 if big else 5) * k, rw * k,
+             bars=bars + 1 if big else bars, rails=not small,
+             legs=[(xr + 6 * k, 15 * k, top_f + 1 * k), (xr + 6 * k, -15 * k, top_f + 1 * k), (xr - R, 14 * k, top_f - 3 * k), (xr - R, -14 * k, top_f - 3 * k)])
+    fc = s["frame_color"]
+    if s["bumper"] == "brush":  # tall brush guard: a hoop up past the lamps with two uprights and a skid bar
+        m.tube("Front Bumper Bar", [(xf + R + 4 * k, G + 18 * k, 15 * k), (xf + R + 15 * k, G + 20 * k, 13 * k), (xf + R + 17 * k, top_f + 2 * k, 11 * k),
+                                    (xf + R + 15 * k, top_f + 5 * k, 8 * k), (xf + R + 15 * k, top_f + 5 * k, -8 * k), (xf + R + 17 * k, top_f + 2 * k, -11 * k),
+                                    (xf + R + 15 * k, G + 20 * k, -13 * k), (xf + R + 4 * k, G + 18 * k, -15 * k)], 3.2 * k, fc, region=BODY, part="Front Bumper")
+        for sgn in (1, -1):
+            m.tube(f"{'LR'[sgn < 0]} Bumper Upright", [(xf + R + 15.5 * k, G + 22 * k, sgn * 5 * k), (xf + R + 16 * k, top_f + 4 * k, sgn * 5 * k)], 2.4 * k, fc,
+                   region=BODY, part="Front Bumper")
+        m.tube("Bumper Cross Bar", [(xf + R + 16.5 * k, top_f - 6 * k, 12.5 * k), (xf + R + 16.5 * k, top_f - 6 * k, -12.5 * k)], 2.2 * k, fc,
+               region=BODY, part="Front Bumper")
+        m.box("Bumper Skid Plate", (xf + R + 10 * k, G + 15 * k, 0), (14 * k, 1.4 * k, 22 * k), SILVER, region=BODY, finish=5, rot=(0, 0, 12),
+              part="Front Bumper")
+    elif s["bumper"] == "guard":  # square guard with a centre plate
+        m.tube("Front Bumper Bar", [(xf + R + 4 * k, G + 19 * k, 14 * k), (xf + R + 14 * k, G + 21 * k, 13 * k), (xf + R + 15 * k, G + 33 * k, 12 * k),
+                                    (xf + R + 15 * k, G + 33 * k, -12 * k), (xf + R + 14 * k, G + 21 * k, -13 * k), (xf + R + 4 * k, G + 19 * k, -14 * k)],
+               3.0 * k, fc, region=BODY, part="Front Bumper")
+        m.box("Bumper Centre Plate", (xf + R + 15 * k, G + 26 * k, 0), (1.4 * k, 10 * k, 12 * k), fc, region=BODY, edge=0.4, finish=5, part="Front Bumper")
+    elif s["bumper"] == "wide":  # flat moulded bumper across the nose with tow loops
+        m.box("Front Bumper Beam", (xf + R + 14 * k, G + 24 * k, 0), (5 * k, 6 * k, 30 * k), PLASTIC_BLACK, region=BODY, edge=1.5, part="Front Bumper")
+        for sgn in (1, -1):
+            m.tube(f"{'LR'[sgn < 0]} Tow Loop", [(xf + R + 16 * k, G + 22 * k, sgn * 8 * k), (xf + R + 19 * k, G + 24 * k, sgn * 8 * k),
+                                                (xf + R + 16 * k, G + 26 * k, sgn * 8 * k)], 1.2 * k, SILVER, region=BODY, part="Front Bumper")
+    elif s["bumper"] == "nerf":  # sport: a small front loop and nerf bars between the wheels
+        m.tube("Front Bumper Bar", [(xf + R + 4 * k, G + 20 * k, 9 * k), (xf + R + 16 * k, G + 22 * k, 6 * k), (xf + R + 16 * k, G + 22 * k, -6 * k),
+                                    (xf + R + 4 * k, G + 20 * k, -9 * k)], 2.6 * k, SILVER, region=BODY, part="Front Bumper")
     if s["bumper"] == "tube":
         m.tube("Front Bumper Bar", [(xf + R + 5 * k, G + 20 * k, 14 * k), (xf + R + 13 * k, G + 23 * k, 10 * k), (xf + R + 14 * k, G + 30 * k, 8 * k),
                                     (xf + R + 14 * k, G + 30 * k, -8 * k), (xf + R + 13 * k, G + 23 * k, -10 * k), (xf + R + 5 * k, G + 20 * k, -14 * k)],
@@ -502,7 +618,7 @@ ATV_BOLTS = {"Cylinder Head": 4, "Valve Cover": 4, "CVT Cover": 6, "Clutch Cover
 
 SXS = dict(
     wb=124.0, R=20.3, wf=12.5, wr=14.0, tf=40.0, tr=40.0, rim=10.0, rim_style="steel", rim_color=SILVER, floor_y=20.0,
-    seat_y=46.0, cage_y=118.0, bed=True, bed_len=56.0, engine="single4t_liquid", rear="irs", style="utility", seats="bench",
+    seat_y=46.0, cage_y=118.0, bed=True, bed_len=56.0, bed_style="steel", engine="single4t_liquid", rear="irs", style="utility", seats="bench",
     spring=YELLOW_SPRING, frame_color=BLACK, cage_color=BLACK, six_wheel=False, hood_len=46.0, plastics=None, width=48.0,
     nose="round", cage="standard", lamps="wide", bumper="bar",
 )
@@ -686,13 +802,21 @@ def sxs(name, engine_sound, s):
         bm = bx0 + 2  # hinge at the back of the bed (dumps by lifting the front)
         m.box("Bed Floor", ((bx0 + bx1) / 2, by, 0), (bx0 - bx1, 1.6, 2 * W - 6), (0.16, 0.16, 0.17), region=BODY, finish=GRILLE,
               part="Cargo Bed", moves=3, move_amount=40)
-        m.box("Bed Front Wall", (bx0 - 0.8, by + 7, 0), (1.6, 14, 2 * W - 6), (0.16, 0.16, 0.17), region=BODY, part="Cargo Bed")
+        bst = s["bed_style"]
+        bh = 7.0 if bst == "sport" else (16.0 if bst == "plastic" else 14.0)  # wall height
+        bkw = dict(color=PLASTIC_BLACK, edge=1.2) if bst in ("plastic", "sport") else {k2: v for k2, v in kw.items() if k2 != "region"}
+        m.box("Bed Front Wall", (bx0 - 0.8, by + bh / 2, 0), (1.6, bh, 2 * W - 6), (0.16, 0.16, 0.17), region=BODY, part="Cargo Bed")
         for sgn, side in ((1, "Left"), (-1, "Right")):
-            m.box(f"{side} Bed Side", ((bx0 + bx1) / 2, by + 7, sgn * (W - 3.8)), (bx0 - bx1, 14, 1.6), region=BODY, part="Cargo Bed", **{k2: v for k2, v in kw.items() if k2 != "region"})
-            m.box(f"{side} Bed Rail Cap", ((bx0 + bx1) / 2, by + 14.5, sgn * (W - 3.8)), (bx0 - bx1, 1.4, 2.6), BLACK, region=BODY, part="Cargo Bed")
-        m.box("Tailgate Panel", (bx1 + 0.8, by + 7, 0), (1.6, 14, 2 * W - 9), region=BODY, part="Tailgate", moves=4, move_amount=85,
-              **{k2: v for k2, v in kw.items() if k2 != "region"})
-        m.box("Tailgate Latch", (bx1, by + 12, 0), (0.8, 2, 8), BLACK, region=BODY, part="Tailgate")
+            m.box(f"{side} Bed Side", ((bx0 + bx1) / 2, by + bh / 2, sgn * (W - 3.8)), (bx0 - bx1, bh, 1.6 if bst == "steel" else 3.0), region=BODY,
+                  part="Cargo Bed", **bkw)
+            m.box(f"{side} Bed Rail Cap", ((bx0 + bx1) / 2, by + bh + 0.5, sgn * (W - 3.8)), (bx0 - bx1, 1.4, 2.6 if bst == "steel" else 4.0), BLACK,
+                  region=BODY, part="Cargo Bed")
+            if bst == "plastic":  # moulded stake pockets along the top
+                for j in range(2):
+                    m.box(f"{side} Stake Pocket {j + 1}", (bx0 - 6 - j * (bx0 - bx1 - 12), by + bh + 1.4, sgn * (W - 3.8)), (3, 1.0, 3), (0.08, 0.08, 0.09),
+                          region=BODY, part="Cargo Bed")
+        m.box("Tailgate Panel", (bx1 + 0.8, by + bh / 2, 0), (1.6, bh, 2 * W - 9), region=BODY, part="Tailgate", moves=4, move_amount=85, **bkw)
+        m.box("Tailgate Latch", (bx1, by + bh - 2, 0), (0.8, 2, 8), BLACK, region=BODY, part="Tailgate")
     # engine under the bed, CVT on the left, exhaust out the back
     ex, ey = xr + R + 4, G + 24
     es = dict(crank=(ex, ey), seat=(xr + 6, top_f - 6), head=(cr, sy), starter=True, kick=False)

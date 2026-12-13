@@ -29,4 +29,8 @@ int extra_paint_index(const std::string& key);  // its colour index (27 and up),
 // roll: a number in [0, 1).
 size_t pick_paint(size_t count, float roll);
 
+// Enhanced: a vehicle with factory colours (car.json "colors") arrives in one of them 3 times in 4, otherwise any
+// chart colour. roll_any picks "factory or any", roll the colour itself.
+size_t pick_arrival_paint(const std::vector<int>& factory, size_t count, float roll_any, float roll);
+
 }  // namespace gh

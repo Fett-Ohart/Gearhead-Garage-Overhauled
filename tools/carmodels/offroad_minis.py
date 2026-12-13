@@ -8,20 +8,22 @@ the cylinder lying forward.
 import math
 
 from offroadkit import (KindModel, G, BLACK, DARK, CHROME, WHITE, LAMP, LIGHT, ENGINE, BODY, GEAR, SILVER, ALLOY,
-                        RED_SPRING, wheel4, coilover, small_engine, add_rules, lamp, grips_and_levers)
+                        RED_SPRING, wheel4, coilover, rack, small_engine, add_rules, lamp, grips_and_levers)
 from bikekit import fix, fender, common_deps
 
 MINI = dict(
     wb=60.0, R=10.5, Rr=None, wf=8.0, wr=9.0, head=(22.0, 38.0), rake=22.0, bar_y=58.0, bar_w=17.0, seat=(-14.0, 31.0, 30.0),
     engine="small", big=False, fork="rigid", rear="rigid", tread="turf", fenders="none", lights=False, rim_style="steel",
     rim_color=SILVER, engine_color=(0.62, 0.10, 0.08), spring=CHROME, kickstand=True, bars="high", fat=False, folding=False,
+    frame="loop", seat_style="pad", seat_color=(0.15, 0.15, 0.16), rear_rack=False, front_plate=False, crossbar=False,
+    skid=False,
 )
 
 MINI_PRICES = {
     "Engine Block": (40, 230), "Cylinder Head": (15, 90), "Recoil Starter": (6, 35), "Engine Shroud": (8, 45), "Air Filter": (3, 18),
     "Carburetor": (12, 70), "Muffler": (8, 50), "Exhaust Headers": (8, 50), "Fuel Tank": (12, 80), "Spark Plug": (2, 8),
     "Clutch": (12, 60), "Chain": (6, 30), "Sprockets": (6, 35), "Rear Brake": (10, 60), "Fork Legs": (20, 120),
-    "Triple Clamp": (10, 60), "Handlebars": (8, 50), "Seat": (10, 70), "Front Fender": (8, 50), "Rear Fender": (8, 55),
+    "Triple Clamp": (10, 60), "Handlebars": (8, 50), "Seat": (10, 70), "Front Fender": (8, 50), "Rear Fender": (8, 55), "Number Plate": (4, 20), "Skid Plate": (8, 45),
     "Headlight": (8, 45), "Tail Light": (4, 25), "Kickstand": (3, 15), "Swingarm": (20, 110), "Rear Shocks": (15, 90),
     "Front Wheel": (12, 70), "Rear Wheel": (14, 80), "Front Tyre": (6, 35), "Rear Tyre": (7, 40), "Crankcase": (60, 300),
     "Cylinder": (20, 110), "Kick Lever": (4, 20), "Spark Plugs": (2, 8), "Air Cleaner": (4, 25), "Chain Guard": (4, 25),
@@ -33,7 +35,7 @@ MINI_PRICES = {
 MINI_BOLTS = {
     "Engine Block": 4, "Cylinder Head": 4, "Recoil Starter": 3, "Engine Shroud": 3, "Air Filter": 1, "Carburetor": 2, "Muffler": 2,
     "Exhaust Headers": 2, "Fuel Tank": 2, "Spark Plug": 0, "Clutch": 1, "Chain": 1, "Sprockets": ("ring", 4), "Rear Brake": 2,
-    "Fork Legs": 2, "Triple Clamp": 2, "Handlebars": 4, "Seat": 2, "Front Fender": 2, "Rear Fender": 2, "Headlight": 2,
+    "Fork Legs": 2, "Triple Clamp": 2, "Handlebars": 4, "Seat": 2, "Front Fender": 2, "Rear Fender": 2, "Number Plate": 2, "Skid Plate": 3, "Headlight": 2,
     "Tail Light": 2, "Kickstand": 1, "Swingarm": 2, "Rear Shocks": 4, "Front Wheel": ("axle", 1), "Rear Wheel": ("axle", 1),
     "Front Tyre": 0, "Rear Tyre": 0, "Crankcase": 6, "Cylinder": 4, "Kick Lever": 1, "Spark Plugs": 0, "Air Cleaner": 2,
     "Chain Guard": 2, "Valve Cover": 2,
@@ -78,7 +80,15 @@ def minibike(name, sound, s):
     low = G + (6 if s["fat"] else 7)
     m.tube_pair("Frame Lower Rail", [(hx - 1, hy - 3, 2), (hx - 6, low + 8, 5), (6, low, 6), (xr + 10, low + 1, 6), (xr + 1, G + Rr, 5)], 2.6,
                 **paint)
-    m.tube("Frame Top Tube", [(hx - 1, hy + 2, 0), (sx + sl / 2 + 2, sy - 5, 0), (sx - sl / 2, sy - 5, 0), (xr + 2, G + Rr + 2, 0)], 2.8, **paint)
+    if s["frame"] == "step":  # step-through: the top tube dives down to the engine and back up under the seat
+        m.tube("Frame Top Tube", [(hx - 1, hy + 2, 0), (hx - 8, low + 16, 0), (sx + sl / 2 + 4, low + 14, 0), (sx + sl / 2, sy - 5, 0),
+                                  (sx - sl / 2, sy - 5, 0), (xr + 2, G + Rr + 2, 0)], 3.0, **paint)
+    elif s["frame"] == "box":  # square-tube look: straight runs and sharp bends
+        m.tube("Frame Top Tube", [(hx - 1, hy + 2, 0), (hx - 4, sy - 2, 0), (sx + sl / 2 + 2, sy - 5, 0), (sx - sl / 2, sy - 5, 0), (xr - 2, sy - 5, 0),
+                                  (xr + 2, G + Rr + 2, 0)], 2.6, **paint)
+        m.tube_pair("Frame Down Brace", [(hx - 4, sy - 2, 1), (2, low + 2, 6)], 2.2, **paint)
+    else:
+        m.tube("Frame Top Tube", [(hx - 1, hy + 2, 0), (sx + sl / 2 + 2, sy - 5, 0), (sx - sl / 2, sy - 5, 0), (xr + 2, G + Rr + 2, 0)], 2.8, **paint)
     m.tube_pair("Frame Seat Stay", [(sx + sl / 2 - 2, sy - 5, 1), (xr + 1, G + Rr, 5)], 2.0, **paint)
     m.box("Engine Plate", (0, low + 1.4, 0), (24, 1.2, 12), (0.7, 0.7, 0.7), paint=True, region=GEAR, edge=0.4)
     fix(m, [p["name"] for p in m.pieces[first:]])
@@ -106,8 +116,20 @@ def minibike(name, sound, s):
     m.tube_pair("Handlebar Half", bpts, 2.0, color=CHROME, part="Handlebars")
     grips_and_levers(m, "Handlebars", bx - 1, by, bw + 3)
     # seat
-    m.shell("Seat Cushion", (sx, sy, 0), [(sl / 2, -2, 1.5, 6, 5.5, 1.0), (sl / 4, -2.5, 3, 7, 6.5, 1.0), (-sl / 4, -2.5, 3, 7, 6.5, 1.0),
-                                          (-sl / 2, -2, 2, 6, 5, 1.0)], (0.15, 0.15, 0.16), region=BODY, part="Seat")
+    ss = s["seat_style"]
+    if ss == "banana":  # long seat that kicks up at the back
+        secs = [(sl / 2 + 2, -2, 1.5, 5, 4.5, 1.0), (sl / 4, -2.5, 2.5, 6.5, 6, 1.0), (-sl / 4, -2.5, 3.5, 6.5, 6, 1.0), (-sl / 2 - 2, -1, 7, 5, 4.5, 1.0)]
+    elif ss == "square":  # flat square pad
+        secs = [(sl / 2, -2, 3, 7, 7, 0.25), (-sl / 2, -2, 3, 7, 7, 0.25)]
+    else:
+        secs = [(sl / 2, -2, 1.5, 6, 5.5, 1.0), (sl / 4, -2.5, 3, 7, 6.5, 1.0), (-sl / 4, -2.5, 3, 7, 6.5, 1.0), (-sl / 2, -2, 2, 6, 5, 1.0)]
+    m.shell("Seat Cushion", (sx, sy, 0), secs, s["seat_color"], region=BODY, part="Seat")
+    if ss == "banana":
+        m.tube("Seat Grab Loop", [(sx - sl / 2 + 4, sy - 3, 6), (sx - sl / 2 - 4, sy + 6, 4), (sx - sl / 2 - 4, sy + 6, -4), (sx - sl / 2 + 4, sy - 3, -6)],
+               1.4, CHROME, region=BODY, part="Seat")
+    if s["crossbar"]:
+        m.tube("Handlebar Crossbar", [(bx - 1, by - 4, bw - 5), (bx - 1, by - 4, -(bw - 5))], 1.6, CHROME, region=BODY, part="Handlebars")
+        m.box("Crossbar Pad", (bx - 1, by - 4, 0), (3.4, 3.4, 8), BLACK, region=BODY, edge=1.0, part="Handlebars")
     m.box("Seat Pan", (sx, sy - 3.5, 0), (sl - 2, 1.2, 11), DARK, region=BODY, part="Seat")
     # engine, exhaust, drive
     if s["engine"] == "z50":
@@ -156,6 +178,14 @@ def minibike(name, sound, s):
     if s["lights"]:
         lamp(m, "Headlight", (hx + 4, hy + 2, 0), 6, housing=CHROME, part="Headlight")
         m.box("Tail Light Lens", (xr - Rr * 0.6, G + Rr + Rr + 3, 0), (1.2, 2.4, 4), (0.85, 0.08, 0.06), region=BODY, finish=LIGHT, part="Tail Light")
+    if s["rear_rack"]:  # small flat carrier behind the seat
+        rack(m, "Rear Carrier", xr - Rr * 0.4, sx - sl / 2 + 1, sy - 2, 6, color=CHROME, bars=2, rails=False, part="Rear Fender",
+             legs=[(xr - Rr * 0.2, 5, G + Rr + 4), (xr - Rr * 0.2, -5, G + Rr + 4)])
+    if s["front_plate"]:  # dirt-bike number plate on the bars
+        m.box("Number Plate Board", (hx + 4, hy + 3, 0), (1.0, 9, 11), (0.95, 0.95, 0.92), region=BODY, edge=1.5, rot=(0, 0, -20), decal=True,
+              part="Number Plate")
+    if s["skid"]:
+        m.box("Skid Plate", (ex, low - 2.2, 0), (20, 1.2, 10), SILVER, region=GEAR, edge=0.4, finish=5, rot=(0, 0, 4), part="Skid Plate")
     if s["kickstand"]:
         m.tube("Kickstand Leg", [(ex - 6, low + 2, 6), (ex - 3, G + 0.6, 13)], 1.4, BLACK, part="Kickstand")
     m.s, m.low, m.port = s, low, port
@@ -238,6 +268,7 @@ def mini_rules(m, ups):
         ("Sissy Bar", "attach", ["Seat", "Padded Seat"]),
         ("Headlight Kit", "attach", ["Triple Clamp"]), ("Headlight", "attach", ["Triple Clamp"]),
         ("Triple Clamp", "remove", ["Headlight Kit"]), ("Chrome Fenders", "remove", ["Tail Light"]),
-        ("Rear Shocks", "attach", ["Swingarm"]),
+        ("Rear Shocks", "attach", ["Swingarm"]), ("Number Plate", "attach", ["Triple Clamp"]), ("Triple Clamp", "remove", ["Number Plate"]),
+        ("Skid Plate", "remove", ["Engine Block"]),
     ]
     return add_rules(m, swaps, deps, set(ups), bolts=MINI_BOLTS, prices=MINI_PRICES)

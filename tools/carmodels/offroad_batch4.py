@@ -26,7 +26,8 @@ def taco():
     """1972 Taco 22: the simple, tough minibike. 3 hp Briggs & Stratton, rigid frame and fork, a rear fender and
     nothing else to break. 4.10x5 tyres, wheelbase 0.86 m."""
     return _done(minibike("1972 Taco 22", "scooter", dict(wb=55, R=9.7, wf=8, wr=8.5, head=(20, 35), bar_y=53, seat=(-12, 28, 26),
-                                                         fenders="rear", tread="turf", engine_color=(0.22, 0.24, 0.20), kickstand=False)))
+                                                         fenders="rear", tread="turf", engine_color=(0.22, 0.24, 0.20), kickstand=False,
+                                                         frame="step", seat_style="banana", seat_color=(0.90, 0.88, 0.82))))
 
 
 def doodle_bug():
@@ -34,7 +35,8 @@ def doodle_bug():
     Wheelbase 0.84 m."""
     return _done(minibike("2008 Baja Doodle Bug", "scooter", dict(wb=54, R=8.5, wf=8, wr=8, head=(19, 32), bar_y=48, bar_w=15,
                                                                  seat=(-12, 26, 24), fenders="rear", tread="turf",
-                                                                 engine_color=(0.12, 0.12, 0.13), rim_color=(0.12, 0.12, 0.13))))
+                                                                 engine_color=(0.12, 0.12, 0.13), rim_color=(0.12, 0.12, 0.13),
+                                                                 frame="box", seat_style="square", rear_rack=True)))
 
 
 def ct200u():
@@ -43,7 +45,8 @@ def ct200u():
     return _done(minibike("2010 Coleman CT200U", "scooter", dict(wb=62, R=11.7, wf=12, wr=13, head=(22, 38), bar_y=54, bar_w=18,
                                                                 seat=(-14, 30, 28), fat=True, big=True, tread="knobby",
                                                                 engine_color=(0.15, 0.15, 0.16), rim_color=(0.12, 0.12, 0.13),
-                                                                kickstand=True)))
+                                                                kickstand=True, fenders="painted", front_plate=True, crossbar=True, skid=True,
+                                                                bars="high", seat_color=(0.08, 0.08, 0.09))))
 
 
 def z50():

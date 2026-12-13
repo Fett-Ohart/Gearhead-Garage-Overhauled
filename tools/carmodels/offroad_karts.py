@@ -7,7 +7,7 @@ kart(name, sound, spec) builds the stock kart; kart_upgrades adds at least six u
 import math
 
 from offroadkit import (KindModel, G, BLACK, DARK, CHROME, WHITE, LAMP, LIGHT, GRILLE, ENGINE, BODY, GEAR, SILVER, ALLOY,
-                        RED_SPRING, YELLOW_SPRING, wheel4, coilover, small_engine, add_rules, wheel_deps, CORNERS)
+                        RED_SPRING, YELLOW_SPRING, wheel4, coilover, rack, small_engine, add_rules, wheel_deps, CORNERS)
 from bikekit import fix
 from offroad_types import spec, _steering_wheel
 
@@ -15,6 +15,7 @@ KART = dict(
     style="yard", wb=70.0, R=9.5, Rr=None, wf=8.0, wr=10.0, tf=27.0, tr=29.0, rim=None, rim_style="steel", rim_color=SILVER,
     frame_color=(0.10, 0.10, 0.11), seats=1, engine="small", big=False, drive="clutch", suspension="none", tread="turf",
     cage_y=95.0, plastics=None, spring=RED_SPRING, nose=True, lights=False, engine_color=(0.62, 0.10, 0.08),
+    cage_shape="tall", nose_shape="box", rear_rack=False, front_guard=False, seat_color=None,
 )
 
 KART_PRICES = {
@@ -139,7 +140,7 @@ def kart(name, sound, s):
     # seat(s)
     seat_x = xr + (16 if st == "sprint" else 24 if caged else 20)
     seat_y = fy + 1
-    seat_col = (0.12, 0.12, 0.13) if st == "sprint" else (0.17, 0.17, 0.18)
+    seat_col = s["seat_color"] or ((0.12, 0.12, 0.13) if st == "sprint" else (0.17, 0.17, 0.18))
     seats = [sz] if s["seats"] == 1 else [12.0, -12.0]
     for i, z in enumerate(seats):
         nm = "Seat" if s["seats"] == 1 else "Bench Seat"
@@ -213,12 +214,24 @@ def kart(name, sound, s):
         if s["nose"]:
             nx = xf + R + 2
             top_n = G + 2 * R + (4 if caged else 2)
-            m.shell("Front Panel Shell", (0, 0, 0), [(nx + 2, fy + 2, top_n - 6, W - 6, W - 9, 0.7), (xf, fy + 2, top_n, W - 3, W - 6, 0.7),
-                                                     (xf - R - 2, fy + 2, top_n + 3, W - 3, W - 5, 0.7)], part="Front Panel", **kw)
+            ns = s["nose_shape"]
+            if ns == "low":  # long low wedge that runs out past the bumper line
+                m.shell("Front Panel Shell", (0, 0, 0), [(nx + 8, fy + 2, fy + 6, W - 10, W - 12, 0.85), (nx - 2, fy + 2, top_n - 5, W - 4, W - 7, 0.85),
+                                                         (xf - 2, fy + 2, top_n - 1, W - 2, W - 4, 0.85), (xf - R - 4, fy + 2, top_n + 4, W - 3, W - 5, 0.85)],
+                        part="Front Panel", **kw)
+            elif ns == "hood":  # tall square hood with a grille face
+                m.shell("Front Panel Shell", (0, 0, 0), [(nx + 3, fy + 2, top_n + 2, W - 4, W - 4, 0.15), (xf, fy + 2, top_n + 5, W - 2, W - 3, 0.15),
+                                                         (xf - R - 2, fy + 2, top_n + 8, W - 3, W - 4, 0.2)], part="Front Panel", **kw)
+                m.box("Front Grille", (nx + 3.6, fy + 2 + (top_n - fy) / 2, 0), (0.8, (top_n - fy) * 0.6, W - 8), (0.1, 0.1, 0.11), region=BODY,
+                      finish=GRILLE, part="Front Panel")
+            else:
+                m.shell("Front Panel Shell", (0, 0, 0), [(nx + 2, fy + 2, top_n - 6, W - 6, W - 9, 0.7), (xf, fy + 2, top_n, W - 3, W - 6, 0.7),
+                                                         (xf - R - 2, fy + 2, top_n + 3, W - 3, W - 5, 0.7)], part="Front Panel", **kw)
             if s["lights"]:
                 for sgn, side in ((1, "Left"), (-1, "Right")):
-                    m.rnd(f"{side} Headlight Housing", (nx + 1.5, top_n - 7, sgn * (W - 11)), 4.6, 2, BLACK, axis="x", region=BODY, part="Headlights")
-                    m.rnd(f"{side} Headlight Lens", (nx + 2.6, top_n - 7, sgn * (W - 11)), 3.8, 0.6, LAMP, axis="x", region=BODY, finish=LIGHT,
+                    lx, ly = (nx + 1.5, top_n - 7) if ns == "box" else ((nx + 3.0, top_n - 9) if ns == "low" else (nx + 2.6, top_n - 1))
+                    m.rnd(f"{side} Headlight Housing", (lx, ly, sgn * (W - 11)), 4.6, 2, BLACK, axis="x", region=BODY, part="Headlights")
+                    m.rnd(f"{side} Headlight Lens", (lx + 1.1, ly, sgn * (W - 11)), 3.8, 0.6, LAMP, axis="x", region=BODY, finish=LIGHT,
                           part="Headlights")
     if s["suspension"] in ("arms", "front", "rear"):
         if s["suspension"] in ("arms", "rear"):
@@ -232,16 +245,43 @@ def kart(name, sound, s):
         cz = W + 1
         for sgn, side in ((1, "Left"), (-1, "Right")):
             z = sgn * cz
-            m.tube(f"{side} Cage Side", [(xf + R + 4, fy + 4, z * 0.8), (cf, G + 2 * R + 6, z), (cf - 22, cy, z * 0.92), (cr + 4, cy, z * 0.92),
-                                         (cr, cy - 6, z), (cr, fy + 1, z)], 2.8, fc, part="Roll Cage")
+            cs = s["cage_shape"]
+            if cs == "square":  # upright A-pillar, flat roof, square back
+                pts = [(xf + R + 4, fy + 4, z * 0.85), (cf + 4, G + 2 * R + 4, z), (cf - 8, cy, z), (cr, cy, z), (cr, fy + 1, z)]
+            elif cs == "hoop":  # one long arc from the nose over the driver to the back
+                pts = [(xf + R + 6, fy + 3, z * 0.8), (cf, G + 2 * R + 10, z * 0.92), (cf - 16, cy - 4, z * 0.82), (cf - 30, cy + 2, z * 0.78),
+                       (cr + 6, cy, z * 0.8), (cr - 2, cy - 12, z * 0.92), (cr - 4, fy + 1, z)]
+            else:
+                pts = [(xf + R + 4, fy + 4, z * 0.8), (cf, G + 2 * R + 6, z), (cf - 22, cy, z * 0.92), (cr + 4, cy, z * 0.92), (cr, cy - 6, z), (cr, fy + 1, z)]
+            m.tube(f"{side} Cage Side", pts, 2.8 if cs != "square" else 3.2, fc, part="Roll Cage")
             m.tube(f"{side} Cage Rear Brace", [(cr, cy - 10, z), (xr - 4, fy + 6, z * 0.9)], 2.4, fc, part="Roll Cage")
             m.tube(f"{side} Cage Side Bar", [(cf - 6, G + 2 * R + 8, z), (cr, fy + 16, z)], 2.2, fc, part="Roll Cage")
             for j in range(3):
                 m.tube(f"{side} Net Strap {j + 1}", [(seat_x + 6 - j * 6, fy + 6, z * 1.01), (seat_x + 2 - j * 6, fy + 26, z * 1.01)], 0.8, BLACK,
                        region=BODY, part="Side Nets")
             m.tube(f"{side} Net Top", [(seat_x + 8, fy + 26, z * 1.01), (seat_x - 14, fy + 26, z * 1.01)], 0.9, BLACK, region=BODY, part="Side Nets")
-        for nm, x, y in (("Cage Front Bar", cf - 22, cy), ("Cage Rear Bar", cr + 4, cy), ("Cage Shoulder Bar", cr, cy - 24)):
-            m.tube(nm, [(x, y, cz * 0.92 if y == cy else cz), (x, y, -(cz * 0.92 if y == cy else cz))], 2.6, fc, part="Roll Cage")
+        cs = s["cage_shape"]
+        if cs == "square":
+            bars = (("Cage Front Bar", cf - 8, cy, 1.0), ("Cage Rear Bar", cr, cy, 1.0), ("Cage Shoulder Bar", cr, cy - 24, 1.0),
+                    ("Cage Dash Bar", cf + 4, G + 2 * R + 4, 1.0))
+        elif cs == "hoop":
+            bars = (("Cage Front Bar", cf - 16, cy - 4, 0.82), ("Cage Rear Bar", cr + 6, cy, 0.8), ("Cage Shoulder Bar", cr - 2, cy - 12, 0.92))
+        else:
+            bars = (("Cage Front Bar", cf - 22, cy, 0.92), ("Cage Rear Bar", cr + 4, cy, 0.92), ("Cage Shoulder Bar", cr, cy - 24, 1.0))
+        for nm, x, y, f in bars:
+            m.tube(nm, [(x, y, cz * f), (x, y, -cz * f)], 2.6, fc, part="Roll Cage")
+        if cs == "square":  # X brace across the back and a roof cross bar
+            m.tube("Cage X Brace A", [(cr, cy - 2, cz), (cr, fy + 14, -cz)], 2.0, fc, part="Roll Cage")
+            m.tube("Cage X Brace B", [(cr, cy - 2, -cz), (cr, fy + 14, cz)], 2.0, fc, part="Roll Cage")
+            m.tube("Cage Roof Bar", [((cf - 8 + cr) / 2, cy, cz), ((cf - 8 + cr) / 2, cy, -cz)], 2.0, fc, part="Roll Cage")
+        elif cs == "hoop":  # a spine down the middle of the roof
+            m.tube("Cage Roof Spine", [(cf - 16, cy - 4, 0), (cf - 30, cy + 2.5, 0), (cr + 6, cy + 0.5, 0)], 2.2, fc, part="Roll Cage")
+    if s["rear_rack"]:  # cargo rack over the engine
+        rack(m, "Rear Cargo Rack", xr - Rr - 4, xr + 14, top + 8, W - 4, color=fc, bars=3, part="Rear Bumper",
+             legs=[(xr + 12, W - 6, fy + 4), (xr + 12, -(W - 6), fy + 4)])
+    if s["front_guard"]:  # a bull bar up in front of the nose
+        m.tube("Front Guard Hoop", [(xf + R + 9, fy + 4, W - 8), (xf + R + 12, G + 2 * R + 6, W - 10), (xf + R + 12, G + 2 * R + 6, -(W - 10)),
+                                    (xf + R + 9, fy + 4, -(W - 8))], 2.4, fc, region=BODY, part="Front Bumper")
     m.s, m.fy, m.W, m.seat = s, fy, W, (seat_x, seat_y, seats)
     m.wheel_x = wx
     m.dash_y = dash_y

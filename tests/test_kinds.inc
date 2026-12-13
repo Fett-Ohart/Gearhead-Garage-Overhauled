@@ -329,3 +329,42 @@ TEST(kinds_offroad_lineup_shipped) {
     CHECK(ch4 == 12 && specials == 5);
     gh::reset_kind_profiles();
 }
+
+TEST(decals_open_to_every_vehicle_type) {
+    // Fett's rule: a decal made for one type goes on every other type where it fits. The catalog takes no vehicle,
+    // so every decal is offered for every vehicle; each shipped type must have somewhere to put one.
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::load_kind_profiles(p);
+    const auto all = gh::load_decals(p);
+    const auto sale = gh::decals_on_sale(all, {}, true);
+    int offroad = 0;
+    for (const auto& d : all) offroad += d.section == "offroad" && d.unlock.empty();
+    CHECK(offroad >= 58);
+    CHECK(sale.size() > 300);
+    for (const char* folder : {"Mustang", "honda_cb750", "honda_rancher_420", "polaris_rzr_800", "manco_dingo", "honda_z50_monkey", "meyers_manx"}) {
+        gh::CarDef d; std::string err;
+        if (!gh::load_cardef(p, folder, d, err)) { CHECK(false); continue; }
+        bool spot = false;
+        for (const auto& pt : d.parts) spot = spot || gh::decal_spot_ok(d, pt.mesh);
+        if (!spot) SDL_Log("no decal spot on %s", folder);
+        CHECK(spot);
+    }
+    gh::reset_kind_profiles();
+}
+
+TEST(offroad_factory_colours) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::CarDef d; std::string err;
+    CHECK(gh::load_cardef(p, "kawasaki_brute_force_750", d, err));
+    CHECK(!d.colors.empty() && d.colors[0] == 21);
+    int factory = 0;
+    for (int i = 0; i < 400; ++i) {
+        const size_t c = gh::pick_arrival_paint(d.colors, 27, float(i % 100) / 100.0f, float(i % 37) / 37.0f);
+        CHECK(c < 27);
+        factory += std::find(d.colors.begin(), d.colors.end(), int(c)) != d.colors.end();
+    }
+    CHECK(factory >= 280 && factory < 400);  // 3 in 4 factory, the rest any colour
+    CHECK(gh::pick_arrival_paint({}, 27, 0.1f, 0.5f) == gh::pick_paint(27, 0.5f));
+}

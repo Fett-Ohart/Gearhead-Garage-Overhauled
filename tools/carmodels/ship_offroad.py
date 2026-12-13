@@ -16,6 +16,7 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bikestyle  # noqa: E402
 import offroad_batch1  # noqa: E402
+import offroad_colors  # noqa: E402
 
 # (folder, save id, min skill (1 = Handy), builder). Ids never change once shipped: saves refer to them.
 SHIPPED = list(offroad_batch1.VEHICLES)
@@ -63,6 +64,8 @@ def main(out, gh_remodel, only=()):
             cj = json.load(open(os.path.join(src, "car.json")))
             assert cj.get("kind", "car") == kind, (folder, cj.get("kind"))
             cj.update({"id": vid, "name": real_name, "min_skill": skill})
+            if folder in offroad_colors.COLORS:
+                cj["colors"] = offroad_colors.COLORS[folder]  # factory paint
             if kind == "car":
                 cj["enhanced"] = True  # buggies: Enhanced only, like the other new vehicles
             json.dump(cj, open(os.path.join(src, "car.json"), "w"), indent=1)

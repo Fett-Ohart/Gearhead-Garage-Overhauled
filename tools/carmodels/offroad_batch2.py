@@ -29,7 +29,8 @@ def ranger():
     """2006 Polaris Ranger 700 XP: 683 cc parallel twin, independent rear, bench seat, dump bed. 25x10-12 / 25x11-12,
     wheelbase 1.94 m."""
     return _done(sxs("2006 Polaris Ranger 700", "ptwin", dict(wb=124, R=20.3, wf=13, wr=14.5, tf=40, tr=40, rim_style="cast", rim_color=GRAPHITE,
-                                                               engine="vtwin", cage_y=118, bed_len=56, seats="bench", width=48)))
+                                                               engine="vtwin", cage_y=118, bed_len=56, seats="bench", width=48,
+                                                               bed_style="plastic")))
 
 
 def rhino():
@@ -37,7 +38,7 @@ def rhino():
     25x8-12 / 25x10-12, wheelbase 1.84 m."""
     return _done(sxs("2005 Yamaha Rhino 660", "vtwin", dict(wb=118, R=20.3, wf=12.5, wr=15, tf=38, tr=38, rim_style="cast", rim_color=SILVER,
                                                              engine="single4t_liquid", cage_y=116, bed_len=44, seats="buckets", width=46,
-                                                             nose="bubble", lamps="round")))
+                                                             nose="bubble", lamps="round", bed_style="plastic")))
 
 
 def rzr():
@@ -45,7 +46,7 @@ def rzr():
     wheels. 25x8-12 / 25x10-12, wheelbase 1.96 m."""
     return _done(sxs("2008 Polaris RZR 800", "ptwin", dict(wb=125, R=20.3, wf=12.5, wr=15, tf=33, tr=33, rim_style="cast", rim_color=DARK,
                                                             engine="vtwin", cage_y=110, bed_len=30, seats="buckets", width=40.6, spring=RED_SPRING,
-                                                            style="sport", nose="sport", lamps="slim", bumper="skid", cage="sport")), sport=True)
+                                                            style="sport", nose="sport", lamps="slim", bumper="skid", cage="sport", bed_style="sport")), sport=True)
 
 
 def gator():

@@ -43,6 +43,12 @@ int extra_paint_index(const std::string& key) {
     return -1;
 }
 
+size_t pick_arrival_paint(const std::vector<int>& factory, size_t count, float roll_any, float roll) {
+    if (factory.empty() || count == 0 || roll_any >= 0.75f) return pick_paint(count, roll);
+    const size_t i = size_t(factory[pick_paint(factory.size(), roll)]);
+    return i < count ? i : pick_paint(count, roll);
+}
+
 size_t pick_paint(size_t count, float roll) {
     if (count == 0) return 0;
     return std::min(count - 1, size_t(std::max(0.0f, roll) * float(count)));

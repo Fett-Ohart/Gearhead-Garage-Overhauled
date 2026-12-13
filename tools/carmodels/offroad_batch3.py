@@ -28,7 +28,9 @@ def talon():
     a swingarm with a mono shock, headlights. 19x7-8 front, 20x10-8 rear."""
     return _done(kart("2008 Carter Talon 150", "scooter", dict(style="cage", wb=90, R=13.5, Rr=15, wf=11, wr=15, tf=35, tr=36, seats=2,
                                                               cage_y=98, tread="knobby", big=True, drive="cvt", suspension="front",
-                                                              lights=True, spring=YELLOW_SPRING, rim_color=SILVER)))
+                                                              lights=True, spring=YELLOW_SPRING, rim_color=SILVER,
+                                                              cage_shape="square", nose_shape="low", front_guard=True,
+                                                              seat_color=(0.55, 0.08, 0.06))))
 
 
 def spiderbox():
@@ -37,7 +39,8 @@ def spiderbox():
     return _done(kart("2006 Yerf-Dog Spiderbox", "scooter", dict(style="cage", wb=93, R=14, Rr=16, wf=11, wr=16, tf=37, tr=38, seats=2,
                                                                 cage_y=102, tread="knobby", big=True, drive="cvt", suspension="arms",
                                                                 lights=True, spring=RED_SPRING, rim_color=GRAPHITE, rim_style="cast",
-                                                                engine_color=(0.95, 0.70, 0.08))))
+                                                                engine_color=(0.95, 0.70, 0.08), cage_shape="hoop", nose_shape="hood",
+                                                                rear_rack=True, seat_color=(0.32, 0.26, 0.18))))
 
 
 def sprint():
