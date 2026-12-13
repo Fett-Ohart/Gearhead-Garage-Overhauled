@@ -108,6 +108,36 @@
    "handling": 50,
    "looks": 58,
    "comfort": 54
+  },
+  "atv": {
+   "hp": 30,
+   "handling": 50,
+   "looks": 50,
+   "comfort": -1
+  },
+  "sxs": {
+   "hp": 35,
+   "handling": 40,
+   "looks": 46,
+   "comfort": 40
+  },
+  "kart": {
+   "hp": 10,
+   "handling": 58,
+   "looks": 48,
+   "comfort": -1
+  },
+  "minibike": {
+   "hp": 4,
+   "handling": 48,
+   "looks": 52,
+   "comfort": -1
+  },
+  "buggy": {
+   "hp": 70,
+   "handling": 62,
+   "looks": 64,
+   "comfort": -1
   }
  },
  "vehicles": {
@@ -174,6 +204,20 @@
    "looks": 62,
    "comfort": 20
   },
+  "backyard_fun_kart": {
+   "class": "kart",
+   "hp": 5,
+   "handling": 50,
+   "looks": 40,
+   "comfort": -1
+  },
+  "baja_doodle_bug": {
+   "class": "minibike",
+   "hp": 4,
+   "handling": 44,
+   "looks": 46,
+   "comfort": -1
+  },
   "bmw_r1200gs": {
    "class": "bike_big",
    "hp": 100,
@@ -208,6 +252,13 @@
    "handling": 60,
    "looks": 64,
    "comfort": 35
+  },
+  "carter_talon": {
+   "class": "kart",
+   "hp": 9,
+   "handling": 58,
+   "looks": 48,
+   "comfort": -1
   },
   "chevrolet_avalanche_2002": {
    "class": "truck",
@@ -335,6 +386,13 @@
    "looks": 54,
    "comfort": 52
   },
+  "coleman_ct200u": {
+   "class": "minibike",
+   "hp": 6,
+   "handling": 48,
+   "looks": 44,
+   "comfort": -1
+  },
   "coleman_popup": {
    "class": "camper",
    "hp": -1,
@@ -460,6 +518,13 @@
    "handling": 26,
    "looks": 38,
    "comfort": 45
+  },
+  "empi_imp": {
+   "class": "buggy",
+   "hp": 54,
+   "handling": 62,
+   "looks": 64,
+   "comfort": -1
   },
   "escort": {
    "class": "economy",
@@ -832,11 +897,25 @@
    "looks": 42,
    "comfort": 64
   },
+  "honda_rancher_420": {
+   "class": "atv",
+   "hp": 25,
+   "handling": 52,
+   "looks": 48,
+   "comfort": -1
+  },
   "honda_rebel_250": {
    "class": "bike_small",
    "hp": 17,
    "handling": 52,
    "looks": 46,
+   "comfort": -1
+  },
+  "honda_recon_250": {
+   "class": "atv",
+   "hp": 16,
+   "handling": 50,
+   "looks": 44,
    "comfort": -1
   },
   "honda_ruckus": {
@@ -860,11 +939,25 @@
    "looks": 58,
    "comfort": -1
   },
+  "honda_trx90": {
+   "class": "atv",
+   "hp": 7,
+   "handling": 44,
+   "looks": 46,
+   "comfort": -1
+  },
   "honda_xr650l": {
    "class": "bike_mid",
    "hp": 44,
    "handling": 60,
    "looks": 46,
+   "comfort": -1
+  },
+  "honda_z50_monkey": {
+   "class": "minibike",
+   "hp": 2,
+   "handling": 52,
+   "looks": 64,
    "comfort": -1
   },
   "hummer_h2": {
@@ -944,6 +1037,20 @@
    "looks": 58,
    "comfort": 34
   },
+  "john_deere_gator_6x4": {
+   "class": "sxs",
+   "hp": 18,
+   "handling": 30,
+   "looks": 42,
+   "comfort": 38
+  },
+  "kawasaki_brute_force_750": {
+   "class": "atv",
+   "hp": 46,
+   "handling": 46,
+   "looks": 60,
+   "comfort": -1
+  },
   "kawasaki_gpz900r": {
    "class": "bike_sport",
    "hp": 113,
@@ -964,6 +1071,13 @@
    "handling": 58,
    "looks": 56,
    "comfort": -1
+  },
+  "kawasaki_mule_3010": {
+   "class": "sxs",
+   "hp": 20,
+   "handling": 34,
+   "looks": 40,
+   "comfort": 40
   },
   "kawasaki_ninja_250r": {
    "class": "bike_small",
@@ -1021,6 +1135,13 @@
    "looks": 36,
    "comfort": 66
   },
+  "long_travel_sand_rail": {
+   "class": "buggy",
+   "hp": 180,
+   "handling": 70,
+   "looks": 66,
+   "comfort": -1
+  },
   "mack_b61": {
    "class": "semi",
    "hp": 205,
@@ -1049,6 +1170,13 @@
    "looks": 64,
    "comfort": 40
   },
+  "manco_dingo": {
+   "class": "kart",
+   "hp": 6,
+   "handling": 56,
+   "looks": 44,
+   "comfort": -1
+  },
   "mazda3_2004": {
    "class": "economy",
    "hp": 160,
@@ -1062,6 +1190,13 @@
    "handling": 82,
    "looks": 66,
    "comfort": 36
+  },
+  "meyers_manx": {
+   "class": "buggy",
+   "hp": 60,
+   "handling": 64,
+   "looks": 72,
+   "comfort": -1
   },
   "mini_cooper_2002": {
    "class": "economy",
@@ -1126,6 +1261,27 @@
    "looks": 80,
    "comfort": 32
   },
+  "polaris_ranger_700": {
+   "class": "sxs",
+   "hp": 40,
+   "handling": 42,
+   "looks": 48,
+   "comfort": 46
+  },
+  "polaris_rzr_800": {
+   "class": "sxs",
+   "hp": 50,
+   "handling": 60,
+   "looks": 64,
+   "comfort": 40
+  },
+  "polaris_sportsman_500": {
+   "class": "atv",
+   "hp": 32,
+   "handling": 50,
+   "looks": 50,
+   "comfort": -1
+  },
   "pontiac_firebird_2002": {
    "class": "muscle",
    "hp": 310,
@@ -1153,6 +1309,13 @@
    "handling": 34,
    "looks": 48,
    "comfort": 66
+  },
+  "rupp_roadster_2": {
+   "class": "minibike",
+   "hp": 5,
+   "handling": 50,
+   "looks": 60,
+   "comfort": -1
   },
   "santa": {
    "class": "special",
@@ -1196,6 +1359,13 @@
    "looks": 74,
    "comfort": 66
   },
+  "sprint_kart_100": {
+   "class": "kart",
+   "hp": 20,
+   "handling": 82,
+   "looks": 62,
+   "comfort": -1
+  },
   "subaru_forester_2003": {
    "class": "suv",
    "hp": 212,
@@ -1231,6 +1401,13 @@
    "looks": 72,
    "comfort": -1
   },
+  "suzuki_ltz400": {
+   "class": "atv",
+   "hp": 38,
+   "handling": 66,
+   "looks": 58,
+   "comfort": -1
+  },
   "suzuki_m109r": {
    "class": "bike_big",
    "hp": 123,
@@ -1243,6 +1420,13 @@
    "hp": 72,
    "handling": 74,
    "looks": 56,
+   "comfort": -1
+  },
+  "taco_22": {
+   "class": "minibike",
+   "hp": 3,
+   "handling": 46,
+   "looks": 54,
    "comfort": -1
   },
   "tbird": {
@@ -1399,6 +1583,13 @@
    "looks": 50,
    "comfort": 64
   },
+  "vw_baja_bug": {
+   "class": "buggy",
+   "hp": 70,
+   "handling": 56,
+   "looks": 62,
+   "comfort": 34
+  },
   "vw_jetta_2002": {
    "class": "economy",
    "hp": 115,
@@ -1441,6 +1632,13 @@
    "looks": 54,
    "comfort": 60
   },
+  "yamaha_banshee_350": {
+   "class": "atv",
+   "hp": 40,
+   "handling": 68,
+   "looks": 66,
+   "comfort": -1
+  },
   "yamaha_dt250": {
    "class": "bike_small",
    "hp": 21,
@@ -1455,6 +1653,13 @@
    "looks": 54,
    "comfort": -1
   },
+  "yamaha_grizzly_660": {
+   "class": "atv",
+   "hp": 35,
+   "handling": 48,
+   "looks": 56,
+   "comfort": -1
+  },
   "yamaha_r1": {
    "class": "bike_sport",
    "hp": 172,
@@ -1462,11 +1667,25 @@
    "looks": 70,
    "comfort": -1
   },
+  "yamaha_rhino_660": {
+   "class": "sxs",
+   "hp": 33,
+   "handling": 46,
+   "looks": 52,
+   "comfort": 42
+  },
   "yamaha_vstar_650": {
    "class": "bike_mid",
    "hp": 40,
    "handling": 48,
    "looks": 58,
+   "comfort": -1
+  },
+  "yerf_dog_spiderbox": {
+   "class": "kart",
+   "hp": 13,
+   "handling": 60,
+   "looks": 56,
    "comfort": -1
   }
  }

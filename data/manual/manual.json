@@ -62,7 +62,6 @@
     "The Workshop",
     "Parts and the Catalog",
     "Paint and Decals",
-    "New Cars",
     "More Vehicles",
     "Parts Glossary"
    ]
@@ -1554,7 +1553,7 @@
   {
    "id": "new_cars",
    "tab": "work",
-   "section": "New Cars",
+   "section": "More Vehicles",
    "title": "New Cars",
    "basics": [
     "79 cars from 2002 to 2010 come in for jobs, go up for auction and turn up as reward cars from Handy up: sedans, coupes and muscle cars, pickups, SUVs, minivans and vans, sports cars, and a Crown Victoria as a sedan, a police car and a taxi."
@@ -1591,6 +1590,39 @@
     "motorcycle",
     "chopper",
     "scooter"
+   ]
+  },
+  {
+   "id": "offroad",
+   "tab": "work",
+   "section": "More Vehicles",
+   "title": "Off-road Machines",
+   "basics": [
+    "Quads, side-by-sides, go-karts, minibikes and dune buggies come in for work, each with its own parts, tires and bolts."
+   ],
+   "depth": [
+    "Karts go up on a red stand. Off-road machines often come in muddy, most in their maker's colors.",
+    "The Catalog sells winches, plows, light bars, roofs, mud tires, roll cages and more for them.",
+    "The decal catalog has an Off-road page. The Model Creator has off-road starters."
+   ],
+   "see": [
+    "new_parts",
+    "decals",
+    "model_creator",
+    "ch4"
+   ],
+   "words": [
+    "atv",
+    "quad",
+    "side-by-side",
+    "utv",
+    "kart",
+    "go-kart",
+    "minibike",
+    "buggy",
+    "dune buggy",
+    "sand rail",
+    "off-road"
    ]
   },
   {
@@ -1758,15 +1790,29 @@
    "unlock": "chapter3"
   },
   {
+   "id": "ch4",
+   "tab": "jobs",
+   "section": "Story",
+   "title": "Chapter 4: Mud Season",
+   "basics": [
+    "Chapter 4 opens after Chapter 3, with off-road special customers, off-road badges and a sand rail at the end."
+   ],
+   "see": [
+    "ch3",
+    "offroad"
+   ],
+   "unlock": "chapter4"
+  },
+  {
    "id": "ch5",
    "tab": "jobs",
    "section": "Story",
    "title": "Chapter 5: Big Rigs",
    "basics": [
-    "Chapter 5 opens after Chapter 3, with semi, camper and RV jobs, five special customers and five badges. Semis start coming in by themselves once it opens."
+    "Chapter 5 opens after Chapter 4, with semi, camper and RV jobs, five special customers and five badges. Semis start coming in by themselves once it opens."
    ],
    "see": [
-    "ch3",
+    "ch4",
     "rigs"
    ],
    "unlock": "chapter5"
@@ -2045,6 +2091,7 @@
   "Semis, campers and RVs": "rigs",
   "Tire sizes and stance": "tyres",
   "Holidays": "holidays",
-  "Class accessories": "new_parts"
+  "Class accessories": "new_parts",
+  "Off-road": "offroad"
  }
 }

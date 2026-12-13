@@ -105,6 +105,22 @@ V = {
  "shasta_airflyte": ("camper", -1, 50, 76, 50), "serro_scotty": ("camper", -1, 50, 66, 44),
  "airstream_bambi": ("camper", -1, 50, 80, 56), "holiday_house": ("camper", -1, 50, 70, 58),
  "apache_eagle": ("camper", -1, 50, 56, 46), "coleman_popup": ("camper", -1, 50, 44, 42),
+ # off-road line-up: ATVs, side-by-sides, go-karts, minibikes, dune buggies
+ "honda_rancher_420": ("atv", 25, 52, 48, -1), "honda_recon_250": ("atv", 16, 50, 44, -1),
+ "yamaha_grizzly_660": ("atv", 35, 48, 56, -1), "polaris_sportsman_500": ("atv", 32, 50, 50, -1),
+ "kawasaki_brute_force_750": ("atv", 46, 46, 60, -1), "yamaha_banshee_350": ("atv", 40, 68, 66, -1),
+ "suzuki_ltz400": ("atv", 38, 66, 58, -1), "honda_trx90": ("atv", 7, 44, 46, -1),
+ "kawasaki_mule_3010": ("sxs", 20, 34, 40, 40), "polaris_ranger_700": ("sxs", 40, 42, 48, 46),
+ "yamaha_rhino_660": ("sxs", 33, 46, 52, 42), "polaris_rzr_800": ("sxs", 50, 60, 64, 40),
+ "john_deere_gator_6x4": ("sxs", 18, 30, 42, 38),
+ "manco_dingo": ("kart", 6, 56, 44, -1), "carter_talon": ("kart", 9, 58, 48, -1),
+ "yerf_dog_spiderbox": ("kart", 13, 60, 56, -1), "sprint_kart_100": ("kart", 20, 82, 62, -1),
+ "backyard_fun_kart": ("kart", 5, 50, 40, -1),
+ "rupp_roadster_2": ("minibike", 5, 50, 60, -1), "taco_22": ("minibike", 3, 46, 54, -1),
+ "baja_doodle_bug": ("minibike", 4, 44, 46, -1), "coleman_ct200u": ("minibike", 6, 48, 44, -1),
+ "honda_z50_monkey": ("minibike", 2, 52, 64, -1),
+ "meyers_manx": ("buggy", 60, 64, 72, -1), "long_travel_sand_rail": ("buggy", 180, 70, 66, -1),
+ "vw_baja_bug": ("buggy", 70, 56, 62, 34), "empi_imp": ("buggy", 54, 62, 64, -1),
  "aframe_camper": ("camper", -1, 50, 50, 48), "hilo_trailer": ("camper", -1, 50, 46, 52),
  "scamp_13": ("camper", -1, 50, 54, 40), "fleetwood_prowler": ("camper", -1, 50, 42, 60),
  "jayco_jay_flight": ("camper", -1, 50, 46, 70), "airstream_safari": ("camper", -1, 50, 78, 72),
@@ -121,6 +137,8 @@ CLASSES = {
  "race": [600, 94, 70, -1], "special": [150, 60, 60, -1], "scooter": [10, 54, 58, -1], "bike_small": [30, 64, 50, -1],
  "bike_mid": [60, 60, 60, -1], "bike_sport": [130, 84, 66, -1], "bike_big": [80, 46, 68, -1], "semi": [380, 18, 56, 40],
  "rv": [180, 30, 58, 64], "camper": [-1, 50, 58, 54],
+ "atv": [30, 50, 50, -1], "sxs": [35, 40, 46, 40], "kart": [10, 58, 48, -1], "minibike": [4, 48, 52, -1],
+ "buggy": [70, 62, 64, -1],
 }
 
 def main(out):

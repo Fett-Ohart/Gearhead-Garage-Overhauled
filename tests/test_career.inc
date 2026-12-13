@@ -415,7 +415,8 @@ TEST(decal_extra_pack) {
         CHECK(found);
     }
     const bool ch3 = p.exists("story/chapter3.json");  // Chapter 3 adds 4 story and 5 bike special unlocks
-    CHECK(unlocks == (ch3 ? 9 : 5) && special_unlocks == (ch3 ? 10 : 5));  // + Chapter 2's Candy finish
+    const bool ch4 = p.exists("story/chapter4.json");  // Chapter 4: 4 decals, 1 special
+    CHECK(unlocks == (ch3 ? 9 : 5) + (ch4 ? 4 : 0) && special_unlocks == (ch3 ? 10 : 5) + (ch4 ? 1 : 0));  // + Chapter 2's Candy finish
     gh::Mechanic m; m.name = "U"; m.unlocks = {"decal:pit_crew"};
     auto back = gh::Mechanic::from_json(m.to_json());
     CHECK(back && back->unlocks.size() == 1 && back->unlocks[0] == "decal:pit_crew");
@@ -465,10 +466,14 @@ TEST(special_customers) {
     CHECK(gh::load_story(p, cars, story, err));
     int specials = 0;
     for (const auto& j : story) specials += j.special;
-    int rig_specials = 0;  // Chapter 5's, when the pack has the rigs it needs
-    for (const auto& j : story) rig_specials += j.special && gh::chapter5_special(j.id);
+    int rig_specials = 0, offroad_specials = 0;  // Chapters 4 and 5, when the pack has the vehicles they need
+    for (const auto& j : story) {
+        rig_specials += j.special && gh::chapter5_special(j.id);
+        offroad_specials += j.special && j.id >= 250 && j.id <= 254;  // Chapter 4 specials
+    }
     CHECK(rig_specials == 0 || rig_specials == 5);
-    CHECK(specials == (p.exists("story/chapter3.json") ? 10 : 5) + rig_specials);  // 5 car, 5 bike and 5 rig special customers
+    CHECK(offroad_specials == 0 || offroad_specials == 5);
+    CHECK(specials == (p.exists("story/chapter3.json") ? 10 : 5) + offroad_specials + rig_specials);  // 5 car, 5 bike, 5 off-road and 5 rig special customers
     gh::Mechanic m;
     m.skill = 1;
     CHECK(!gh::special_due(m, 0.0f));  // not before Handy

@@ -155,7 +155,9 @@ const std::map<std::string, VehiclePerf>& builtin_classes() {
         {"bike_mid", {"bike_mid", 60, 60, 60, -1}},  {"bike_sport", {"bike_sport", 130, 84, 66, -1}},
         {"bike_big", {"bike_big", 80, 46, 68, -1}},  {"semi", {"semi", 380, 18, 56, 40}},
         {"rv", {"rv", 180, 30, 58, 64}},             {"camper", {"camper", -1, 50, 58, 54}},
-        {"offroad", {"offroad", 30, 56, 50, -1}},
+        {"atv", {"atv", 30, 50, 50, -1}},           {"sxs", {"sxs", 35, 40, 46, 40}},
+        {"kart", {"kart", 10, 58, 48, -1}},         {"minibike", {"minibike", 4, 48, 52, -1}},
+        {"buggy", {"buggy", 70, 62, 64, -1}},
     };
     return m;
 }
@@ -175,7 +177,7 @@ std::string class_for(const CarDef& def) {
         {"family", "family"}, {"work", "truck"}, {"muscle", "muscle"}, {"luxury", "luxury"}, {"cab", "family"},
         {"hotrod", "muscle"}, {"race", "race"}, {"holiday", "special"}, {"cruiser", "bike_big"}, {"tourer", "bike_big"},
         {"sport", "bike_sport"}, {"dirt", "bike_small"}, {"scooter", "scooter"}, {"standard", "bike_mid"},
-        {"police", "luxury"}, {"offroad", "offroad"}, {"camper", "camper"}, {"rig", "semi"}};
+        {"police", "luxury"}, {"offroad", "buggy"}, {"atv", "atv"}, {"kart", "kart"}, {"minibike", "minibike"}, {"sxs", "sxs"}, {"camper", "camper"}, {"rig", "semi"}};
     const KindProfile& k = kind_profile(def);
     const bool bike = k.base == VehicleKind::bike;
     if (!c.empty()) {
@@ -190,7 +192,7 @@ std::string class_for(const CarDef& def) {
     if (!k.engine) return "camper";
     if (k.interior) return "rv";
     if (k.id == "rig" || k.id == "semi") return "semi";
-    if (k.id == "atv" || k.id == "kart") return "offroad";
+    if (k.id == "atv" || k.id == "kart") return k.id;
     return "family";
 }
 

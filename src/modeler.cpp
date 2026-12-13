@@ -6,6 +6,7 @@
 #include "tyregen.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <cstring>
 #include <cstdio>
 #include <ctime>
@@ -1592,19 +1593,28 @@ std::string piece_node(const MPiece& p) {
     return std::string(1, pre) + (p.part.empty() ? p.name : p.part);
 }
 
-ModelDoc starter_for_kind(const AssetPack& pack, const std::string& kind) {
+ModelDoc starter_for_kind(const AssetPack& pack, const std::string& kind_in) {
+    std::string kind = kind_in, file;
+    std::string label;
+    if (const size_t hash = kind_in.find('#'); hash != std::string::npos) {
+        kind = kind_in.substr(0, hash);
+        const KindProfile& kp = kind_profile(kind);
+        const int n = std::atoi(kind_in.c_str() + hash + 1);
+        if (n >= 0 && size_t(n) < kp.starters.size()) { label = kp.starters[size_t(n)].first; file = kp.starters[size_t(n)].second; }
+    }
     const KindProfile& k = kind_profile(kind);
+    if (file.empty()) file = k.starter;
     ModelDoc d;
     bool loaded = false;
-    if (!k.starter.empty()) {
-        if (auto j = pack.load_json("kinds/" + k.starter)) {
+    if (!file.empty()) {
+        if (auto j = pack.load_json("kinds/" + file)) {
             std::string err;
             loaded = model_from_json(*j, d, err);
         }
     }
     if (!loaded) d = k.id == "trailer" ? starter_trailer() : k.base == VehicleKind::bike ? starter_bike(0) : starter_model();
     d.kind = k.id;
-    d.name = "My " + k.label;
+    d.name = "My " + (label.empty() ? k.label : label);
     d.car_folder.clear();
     return d;
 }
@@ -3548,6 +3558,7 @@ OfficialStats official_stats(const AssetPack& pack) {
         if (info.kind != VehicleKind::car) continue;  // cars are guessed from cars only (bikes: suggest_bike_part)
         if (!info.kind_id.empty() && info.kind_id != "car") continue;  // semis, campers, RVs...: not cars to measure by
         if (!info.set.empty() || shipped_new_car_id(info.id) || shipped_rig_id(info.id)) continue;  // the 2002-2010 cars were measured by these
+        if (info.enhanced || buggy_id(info.id) || (info.id >= kFirstBikeId && info.id < 1000)) continue;  // not the buggies, nor ATVs or karts read before their types load
         CarDef def;
         std::string err;
         if (!load_cardef(pack, info.folder, def, err, false)) continue;  // the official cars as shipped

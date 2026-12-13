@@ -488,6 +488,8 @@ TEST(perf_figures_every_vehicle_its_own) {
         if (cls == "economy") CHECK(hp >= 70 && hp <= 170);
         if (cls == "sports" || cls == "muscle") CHECK(hp >= 160);
         if (cls == "semi") CHECK(hp >= 200 && hp <= 600);
+        if (cls == "kart" || cls == "minibike") CHECK(hp >= 2 && hp <= 25);
+        if (cls == "atv" || cls == "sxs") CHECK(hp >= 5 && hp <= 60);
         CHECK(s.handling > 0 && s.handling <= 100 && s.looks > 0 && s.looks <= 100);
         by_class[cls].push_back({hp, ci.folder});
     }
