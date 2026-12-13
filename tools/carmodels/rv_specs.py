@@ -32,7 +32,7 @@ def minnie_winnie_1976():
     return _cc("1976 Winnebago Minnie Winnie", L=420, W=148, cab_w=124, axf=150, wb=232, R=22, tw=13,
                             yr=200, engine="v8_oldtruck", coach=OFFWHITE, stripe=(0.45, 0.26, 0.12),
                             stripe2=(0.88, 0.62, 0.18), coach_round=0.45, rear_r=40, duals=False, stripes="wave",
-                            grille_col=(0.80, 0.80, 0.82), roof_air=True, wood=p["wood"], cushion=p["cushion"],
+                            grille_col=(0.80, 0.80, 0.82), roof_air=True, lamps="round", badge=None, wood=p["wood"], cushion=p["cushion"],
                             mattress=p["mattress"])
 
 
@@ -43,7 +43,7 @@ def sunrader_1985():
     return _cc("1985 Toyota Sunrader", L=360, W=140, cab_w=108, axf=124, wb=184, R=18, tw=11, yr=188,
                             engine="four_small", coach=OFFWHITE, stripe=(0.75, 0.20, 0.12), stripe2=(0.90, 0.50, 0.12),
                             coach_round=0.40, rear_r=34, duals=False, stripes="bands", grille_col=(0.15, 0.15, 0.16),
-                            ladder=False, roof_air=False, wood=p["wood"], cushion=p["cushion"],
+                            ladder=False, roof_air=False, lamps="small", badge=(0.75, 0.10, 0.10), wood=p["wood"], cushion=p["cushion"],
                             mattress=p["mattress"])
 
 
@@ -54,7 +54,7 @@ def lesharo_1986():
     return _cc("1986 Winnebago LeSharo", L=380, W=140, cab_w=120, axf=150, wb=210, R=20, tw=12, yr=184,
                             engine="four_small", coach=(0.86, 0.86, 0.84), stripe=(0.55, 0.12, 0.12),
                             stripe2=(0.30, 0.30, 0.32), coach_round=0.20, cabover=False, duals=False,
-                            grille_col=(0.15, 0.15, 0.16), ladder=False, roof_air=True, wood=p["wood"],
+                            grille_col=(0.15, 0.15, 0.16), lamps="wide", badge=None, nose_drop=14, ladder=False, roof_air=True, wood=p["wood"],
                             cushion=p["cushion"], mattress=p["mattress"])
 
 

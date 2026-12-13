@@ -35,7 +35,7 @@ INSIDE = ["Dinette", "Kitchen", "Bathroom", "Bunk", "Rear Bed", "Seats", "Steeri
 def class_c(name, *, L=468, W=152, cab_w=129, axf=173, wb=256, R=25, tw=16, yr=211, engine="v8_modern",
             coach=COACH_WHITE, stripe=SILVER_GREY, stripe2=(0.20, 0.35, 0.55), coach_round=0.12, rear_r=0,
             cabover=True, duals=True, stripes="sweep", grille_col=CHROME, ladder=True, roof_air=True,
-            lamps="square", wood=None, cushion=None, mattress=(0.70, 0.62, 0.48)):
+            lamps="square", badge=(0.15, 0.25, 0.70), nose_drop=4, wood=None, cushion=None, mattress=(0.70, 0.62, 0.48)):
     """A modern Class C on a cutaway van: the van's nose, hood, doors and windshield, a square coach box behind and
     over the cab (the cab-over bunk with its window, rounded nose cap), a curb-side entry door with a step and an
     awning, coach windows, a rear ladder, roof vents and a roof air conditioner, dual rear wheels."""
@@ -54,7 +54,7 @@ def class_c(name, *, L=468, W=152, cab_w=129, axf=173, wb=256, R=25, tw=16, yr=2
     xw = xa - 40                              # windshield top
     ycb = G + 62                              # coach floor (over the rear tyres)
     yt = G + yr
-    prof = Profile(xf=xf, xr=xb, hw=hw, ys=ys, yb=yh, xa=xa, xc=xb, nose_drop=4, hood_curve=1.5, nose_r=10,
+    prof = Profile(xf=xf, xr=xb, hw=hw, ys=ys, yb=yh, xa=xa, xc=xb, nose_drop=nose_drop, hood_curve=1.5, nose_r=10,
                    nose_flat=0.6, tail_r=3, tail_flat=0.9, lean=1.0, y_wide=ys + 0.3 * (yb - ys))
     belt = lambda x: yb
     # ---------------- the van cab (cutaway) ----------------
@@ -82,12 +82,32 @@ def class_c(name, *, L=468, W=152, cab_w=129, axf=173, wb=256, R=25, tw=16, yr=2
     bar3d_pair(m, "A Pillar", (xa - 1, yb + 0.3, gz(yb) + 0.5), (xw + 0.5, yg + 0.8, gz(yg) + 0.5), 4, 2.2, paint=True,
                color=coach)
     yt_n = prof.top(xf)
-    front(m, prof, "Grille", -30, 30, yt_n - 19, yt_n - 2, proud=0.8, pair=False, color=grille_col, finish=GRILLE)
+    gw_ = {"square": 30, "round": 24, "wide": 18, "small": 22}[lamps]
+    front(m, prof, "Grille", -gw_, gw_, yt_n - 19, yt_n - 2, proud=0.8, pair=False, color=grille_col, finish=GRILLE)
     x0, _ = prof.end_x(0)
-    m.add("Grille Badge", "Round", (x0 + 1.4, yt_n - 10.5, 0), (4, 1, 16), color=(0.15, 0.25, 0.70), rot=(0, 0, 90),
-          part="Grille")
-    front(m, prof, "Headlight", 32, 52, yt_n - 17, yt_n - 4, proud=0.9, color=WHITE, finish=LIGHT)
-    front(m, prof, "Turn Signal", 52, 61, yt_n - 17, yt_n - 4, proud=0.7, depth=2.5, color=AMBER, finish=LIGHT)
+    if badge:
+        m.add("Grille Badge", "Round", (x0 + 1.4, yt_n - 10.5, 0), (4, 1, 16), color=badge, rot=(0, 0, 90),
+              part="Grille")
+    if lamps == "round":
+        # 1970s: big round lamps in chrome bezels
+        for side, sz in (("Left", 1), ("Right", -1)):
+            zc = sz * 40
+            xl, _ = prof.end_x(abs(zc))
+            m.add(f"{side} Headlight", "Round", (xl + 0.9, yt_n - 10, zc), (13, 1.6, 13), WHITE, finish=LIGHT,
+                  rot=(0, 0, 90))
+            m.add(f"{side} Headlight Bezel", "Round", (xl + 0.4, yt_n - 10, zc), (16, 1.2, 16), CHROME,
+                  rot=(0, 0, 90), part="Headlights")
+        front(m, prof, "Turn Signal", 50, 60, yt_n - 15, yt_n - 6, proud=0.7, depth=2.5, color=AMBER, finish=LIGHT)
+    elif lamps == "wide":
+        # sloped European nose: long thin lamps, a slot grille
+        front(m, prof, "Headlight", 20, 50, yt_n - 10, yt_n - 3, proud=0.9, color=WHITE, finish=LIGHT)
+        front(m, prof, "Turn Signal", 50, 60, yt_n - 10, yt_n - 3, proud=0.7, depth=2.5, color=AMBER, finish=LIGHT)
+    elif lamps == "small":
+        front(m, prof, "Headlight", 24, 40, yt_n - 16, yt_n - 5, proud=0.9, color=WHITE, finish=LIGHT)
+        front(m, prof, "Turn Signal", 24, 40, yt_n - 21, yt_n - 17, proud=0.7, depth=2.5, color=AMBER, finish=LIGHT)
+    else:
+        front(m, prof, "Headlight", 32, 52, yt_n - 17, yt_n - 4, proud=0.9, color=WHITE, finish=LIGHT)
+        front(m, prof, "Turn Signal", 52, 61, yt_n - 17, yt_n - 4, proud=0.7, depth=2.5, color=AMBER, finish=LIGHT)
     bumper_shell(m, "Front Bumper", prof, ys - 4, ys + 10, depth=7, wrap=5, rnd=0.3, out=1.5, color=CHROME)
     zm = prof.side_z(yb + 16)
     m.pair_at("Mirror", "Box", (xa - 14, yb + 16, zm + 9), (5, 22, 14), color=BLACK, part=None)
