@@ -1,0 +1,12 @@
+{
+ "setups": {
+  "mechanic": {"from": "fresh", "clicks": "10,10;wait:500;104,171;wait:1500;160,172;wait:3000", "type": "Fett", "frames": 500},
+  "job": {"from": "mechanic", "clicks": "10,10;wait:500;160,172;wait:1500;580,205;wait:1500;261,365;wait:3000", "frames": 600}
+ },
+ "shots": [
+  {"id": "signin", "setup": "mechanic", "clicks": "10,10;wait:1500", "frames": 200},
+  {"id": "workshop", "setup": "job", "clicks": "10,10;wait:500;160,172;wait:2500", "frames": 400},
+  {"id": "esc_menu", "setup": "job", "clicks": "10,10;wait:500;160,172;wait:2500;key:Escape;wait:800", "frames": 450},
+  {"id": "show_condition", "setup": "job", "clicks": "10,10;wait:500;160,172;wait:2500;580,118;wait:3000", "record": [300, 4, 30], "frames": 430, "crop": [0, 40, 400, 310]}
+ ]
+}

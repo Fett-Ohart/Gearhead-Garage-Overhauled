@@ -75,7 +75,7 @@ inline constexpr std::array<CrowdChair, 4> kAuctionChairs = {{
 }};
 inline constexpr float kCrowdCell = 120;      // figure units between figures in the row
 inline constexpr float kCrowdBottom = 78;     // the row picture covers figure heights kCrowdBottom..+kCrowdHeight
-inline constexpr float kCrowdHeight = 110;    // (the paddle reaches 181)
+inline constexpr float kCrowdHeight = 122;    // (a raised paddle reaches about 195)
 inline constexpr float kCrowdPitch = 0.12f;   // seen from a little above, like the painted chairs
 inline constexpr float kChairBackTop = 85;    // figure height the chair back reaches
 inline constexpr float kChairBackUnits = 58;  // chair back width in figure units (shoulders are 38)
@@ -121,6 +121,9 @@ Model make_sale_sign(const Model& car, bool sold);
 Model make_window_cards(const Model& car, const CarDef& def, const std::vector<std::string>& hidden, int price);
 // The asking price painted on the cards: the car's worth rounded to $50, at least $50.
 int asking_price(float worth);
+// How dusty a car looks on the Updated lot after sitting there `parked` paid jobs: none for the first 3, then
+// thicker up to 0.5 after about 13.
+inline float lot_dust(int parked) { return std::clamp(float(parked - 3) / 20.0f, 0.0f, 0.5f); }
 
 }  // namespace gh
 
@@ -133,8 +136,13 @@ struct OutdoorLight {
     float sky[3] = {1, 1, 1};  // multiplies the clouds picture
     float lamps = 0;           // lamp light strength
     float stars = 0;           // stars in the sky, 0..1
+    float grey = 0;            // overcast: how far the clouds picture goes to flat grey, 0..1
 };
 OutdoorLight outdoor_light(float hour);
+// Weather days on the Updated lot (L7, looks only): about one day in five is overcast, and wet with puddles unless
+// there is snow on the ground. Picked from the calendar date, so a day keeps its weather.
+bool weather_day(int year, int month, int day);
+OutdoorLight overcast(const OutdoorLight& l);  // the same hour under a grey sky: flatter, cooler, dimmer
 float season_snow(int month);  // snow on the lot's ground for a month 1..12 (0 none .. 1)
 // The clouds picture tinted for the light, with a few stars when it is dark.
 Image tint_sky(const Image& clouds, const OutdoorLight& light);

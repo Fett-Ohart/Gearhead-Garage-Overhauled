@@ -45,6 +45,25 @@ Options parse_options(const std::vector<std::string>& args) {
             if (!value(o.userdir)) break;
         } else if (a == "--screenshot") {
             if (!value(o.screenshot)) break;
+        } else if (a == "--record") {
+            // tool helper for the Shop Manual pictures: DIR:FROM:EVERY:COUNT (from frame FROM, every EVERY-th frame, COUNT frames)
+            if (!value(v)) break;
+            int nums[3] = {0, 1, 1};
+            std::string rest = v;
+            bool ok = true;
+            for (int i = 2; i >= 0; --i) {
+                auto c = rest.rfind(':');
+                if (c == std::string::npos || !to_int(rest.substr(c + 1), nums[i])) { ok = false; break; }
+                rest = rest.substr(0, c);
+            }
+            if (!ok || rest.empty() || nums[0] < 0 || nums[1] < 1 || nums[2] < 1 || nums[2] > 999) {
+                o.error = "bad --record '" + v + "' (use DIR:FROM:EVERY:COUNT, e.g. clips/x:200:3:40)";
+                break;
+            }
+            o.record = rest;
+            o.record_from = nums[0];
+            o.record_every = nums[1];
+            o.record_count = nums[2];
         } else if (a == "--screen") {
             if (!value(o.screen)) break;
         } else if (a == "--car") {

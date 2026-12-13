@@ -49,6 +49,9 @@ public:
         // Moving parts (A5): these nodes drawn turned/slid open by `open` (0 shut .. 1 open).
         const std::vector<NodeMove>* moves = nullptr;
         float open = 0;
+        // Posed nodes (Enhanced people, src/people.h): these nodes drawn with their own matrix (in model space,
+        // before `transform`).
+        const std::map<std::string, Mat4>* node_xf = nullptr;
         bool ground = false;  // takes the outdoor shadows and lamp pools (the car lot / auction scene)
     };
     // Outdoor light for the Enhanced car lot and auction: soft shadows under cars on the ground, a light colour
@@ -64,6 +67,7 @@ public:
         float lamp_color[3] = {1.0f, 0.85f, 0.55f};
         float lamp_strength = 0;
         float snow = 0;  // snow on the ground items, 0..1
+        float wet = 0;   // wet ground with puddles (weather days), 0..1; snow wins
     };
     // A sky picture already on the GPU to use instead of the one passed to draw (the Enhanced lot's sky tinted
     // for the time of day). nullptr: off.

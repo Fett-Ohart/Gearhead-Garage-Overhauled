@@ -99,9 +99,17 @@ bool Workshop::click_bin(Auto& car, int row) {
 }
 
 void Workshop::scroll(int rows) {
-    const int over = int(bin.size()) - kBinRows;
-    const int max_scroll = over > 0 ? (over + kBinColumns - 1) / kBinColumns * kBinColumns : 0;
-    bin_scroll = std::clamp(bin_scroll + rows * kBinColumns, 0, max_scroll);
+    const int over = int(bin.size()) - shown();
+    const int max_scroll = over > 0 ? (over + bin_cols - 1) / bin_cols * bin_cols : 0;
+    bin_scroll = std::clamp(bin_scroll + rows * bin_cols, 0, max_scroll);
+}
+
+void Workshop::set_columns(int cols) {
+    cols = std::clamp(cols, 1, kBinMax / 2);
+    if (cols == bin_cols) return;
+    bin_cols = cols;
+    bin_scroll = bin_scroll / cols * cols;
+    scroll(0);
 }
 
 bool Workshop::bolted_in(const Auto& car, const FittedPart& f) {
@@ -162,7 +170,7 @@ const float* Workshop::condition_color(int condition) {
 
 std::string Workshop::bin_label(const Auto& car, int row) const {
     int i = bin_scroll + row;
-    if (row < 0 || row >= kBinRows || i < 0 || i >= int(bin.size())) return {};
+    if (row < 0 || row >= shown() || i < 0 || i >= int(bin.size())) return {};
     const PartDef* d = car.def().part(bin[size_t(i)].id);
     return d ? d->name : "?";
 }

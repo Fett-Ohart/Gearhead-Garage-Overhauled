@@ -32,7 +32,7 @@ FrameArt frame_art(GameMenu::Look l) {
 }
 
 constexpr float kPanelW = 360, kPanelH = 446, kLine = 19;
-constexpr float kRowLine = 17;  // settings page lines (21 rows fit the panel)
+constexpr float kRowLine = 14.2f;  // settings page lines (25 rows fit the panel)
 constexpr int kListRows = 8;  // Changes list lines shown at once
 constexpr int kKeyRows = 13;  // Keys page lines shown at once
 
@@ -42,10 +42,12 @@ struct Line {
 };
 const Line kLines[] = {
     {nullptr, "Display"}, {"size", "Window Size"}, {"screen", "Screen"}, {"scale", "Scaling"}, {"vsync", "VSync"}, {"fps", "Frame Cap"},
-    {"art", "Artwork"},   {"bay", "Workshop"}, {"lot", "Car Lot"}, {"stage", "Auction"},
+    {"art", "Artwork"},   {"style", "UI Style"}, {"bay", "Workshop"}, {"lot", "Car Lot"}, {"stage", "Auction"},
+    {"wide", "Wide Screen"}, {"bin", "Parts Bin"},
     {nullptr, "Sound"},   {"sound", "Sound Effects"}, {"music", "Music"},
     {nullptr, "Game"},    {"game", "Game"}, {"changes", "Changes List"}, {"keys", "Keys"}, {"away", "Pause When Away"},
     {"text", "Small Text"}, {"colours", "Condition Colours"}, {"ask", "Ask Again"},
+    {"tips", "Tooltips"},
 };
 
 const char* kScales[] = {"sharp", "smooth", "pixel"};
@@ -118,6 +120,7 @@ std::vector<std::string> GameMenu::menu_ids() const {
     std::vector<std::string> v{"resume", "settings"};
     if (!saves_.empty()) v.push_back("saves");
     if (records_on_) v.push_back("records");
+    if (manual_on_) v.push_back("manual");
     v.push_back("quit");
     return v;
 }
@@ -147,7 +150,10 @@ void GameMenu::open_setup(Look l, const Settings& s) {
 }
 
 SDL_FRect GameMenu::frame() const {
-    if (page_ == Page::setup) return {float(int((640 - kSetupW) / 2)), float(int((480 - kSetupH) / 2)), kSetupW, kSetupH};
+    if (page_ == Page::setup) {
+        const float h = kSetupH + (manual_on_ ? 22 : 0);  // room for the Manual tick
+        return {float(int((640 - kSetupW) / 2)), float(int((480 - h) / 2)), kSetupW, h};
+    }
     SDL_FPoint sz = page_ == Page::settings || page_ == Page::changes || page_ == Page::keys || page_ == Page::saves
                         ? SDL_FPoint{kPanelW, kPanelH} : frame_art(look_).size;
     if (page_ == Page::records) sz = {kRecW, kPanelH};
@@ -161,6 +167,7 @@ std::vector<GameMenu::Spot> GameMenu::spots() const {
     if (page_ == Page::setup) {
         const float gap = 24, x0 = std::round(f.x + (f.w - 2 * kSetupPlateW - gap) / 2);
         for (int i = 0; i < 2; ++i) out.push_back({kSetupIds[i], {x0 + float(i) * (kSetupPlateW + gap), f.y + 50, kSetupPlateW, kSetupPlateH}});
+        if (manual_on_) out.push_back({"manual_tick", {x0, f.y + 50 + kSetupPlateH + 10, 2 * kSetupPlateW + gap, 16}});
     } else if (page_ == Page::menu) {
         const bool si = look_ == Look::signin;
         float bw = si ? 140 : 108, bh = si ? 26 : 30, gap = si ? 10 : 8;
@@ -245,6 +252,13 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "bay") return s.workshop == "grey" ? "Classic Grey" : "Bay";
     if (row == "lot") return s.carlot == "classic" ? "Classic" : "Updated";
     if (row == "stage") return s.auction == "classic" ? "Classic" : "Updated";
+    if (row == "style") {
+        if (s.ui_style == "classic") return "Classic";
+        for (const auto& st : styles_) if (st.first == s.ui_style) return st.second;
+        return "Classic";
+    }
+    if (row == "wide") return s.wide_screen ? "On" : "Off";
+    if (row == "bin") return s.parts_bin == "tall" ? "Fold Away" : "Classic";
     if (row == "game") return s.original_game ? "Original" : "Enhanced";
     if (row == "changes") return "View";
     if (row == "keys") return "Change";
@@ -252,6 +266,7 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "text") return s.large_text ? "Large" : "Normal";
     if (row == "colours") return s.colorblind ? "Colour Blind" : "Original";
     if (row == "ask") return s.no_ask.empty() ? "Always" : "Reset";
+    if (row == "tips") return s.tooltips ? "On" : "Off";
     return {};
 }
 
@@ -312,6 +327,17 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
         s.carlot = s.carlot == "classic" ? "updated" : "classic";
     } else if (row == "stage") {
         s.auction = s.auction == "classic" ? "updated" : "classic";
+    } else if (row == "style") {
+        std::vector<std::string> ids{"classic"};
+        for (const auto& st : styles_) ids.push_back(st.first);
+        int at = 0;
+        for (size_t i = 0; i < ids.size(); ++i) if (ids[i] == s.ui_style) at = int(i);
+        const int n = int(ids.size());
+        s.ui_style = ids[size_t((at + (dir > 0 ? 1 : n - 1)) % n)];
+    } else if (row == "wide") {
+        s.wide_screen = !s.wide_screen;
+    } else if (row == "bin") {
+        s.parts_bin = s.parts_bin == "tall" ? "classic" : "tall";
     } else if (row == "game") {
         s.original_game = !s.original_game;
     } else if (row == "away") {
@@ -320,6 +346,8 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
         s.large_text = !s.large_text;
     } else if (row == "colours") {
         s.colorblind = !s.colorblind;
+    } else if (row == "tips") {
+        s.tooltips = !s.tooltips;
     } else if (row == "ask") {
         if (s.no_ask.empty()) return {};
         s.no_ask.clear();
@@ -331,8 +359,10 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
 
 std::string GameMenu::choose(const std::string& id, Settings& s) {
     if (page_ == Page::setup) {
+        if (id == "manual_tick") { setup_manual_ = !setup_manual_; return "scroll"; }
         if (id != kSetupIds[0] && id != kSetupIds[1]) return {};
         s.original_game = id == kSetupIds[1];
+        manual_after_ = setup_manual_ && !s.original_game;  // the Manual is part of Enhanced
         s.game_chosen = true;
         close();
         return "game";
@@ -369,6 +399,7 @@ std::string GameMenu::choose(const std::string& id, Settings& s) {
         if (id == "resume") { close(); return "resume"; }
         if (id == "saves" && !saves_.empty()) { page_ = Page::saves; confirm_.clear(); return "changes"; }
         if (id == "quit") { close(); return "quit"; }
+        if (id == "manual" && manual_on_) { close(); return "manual"; }
         if (id == "records" && records_on_) {
             page_ = Page::records;
             from_menu_ = true;
@@ -552,6 +583,9 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
         page_ == Page::records || page_ == Page::setup || (page_ == Page::menu && menu_ids().size() > 3))
         draw_frame9(d, fa.rel, fa.size, fa.inset, f);
     else d.draw(fa.rel, f.x, f.y);
+    // The sign-in look's highlight: the original blue, or the UI style's accent (the style's sign-in paper).
+    const SDL_Color hi = d.signin_light();
+    const SDL_Color plate_mark = d.signin_ink();
     const BitmapFont& title_font = si ? fonts.signin : fonts.dialog_title;
     const BitmapFont& body = si ? fonts.signin : fonts.dialog;
     const std::string title = page_ == Page::menu ? "Menu" : page_ == Page::changes ? "Changes" : page_ == Page::keys ? "Keys" : page_ == Page::saves ? "Saves" : page_ == Page::records ? "Garage Records" : page_ == Page::setup ? "Choose Your Game" : "Settings";
@@ -562,7 +596,7 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
         const bool down = pressed_ == sp.id;
         const SDL_FRect r = sp.rect;
         if (si) {
-            d.fill_rect(r, down ? SDL_Color{196, 202, 238, 255} : SDL_Color{255, 255, 255, 255});
+            d.fill_rect(r, down ? hi : SDL_Color{255, 255, 255, 255});
             d.frame_rect(r, {24, 24, 32, 255});
             d.frame_rect({r.x + 2, r.y + 2, r.w - 4, r.h - 4}, {24, 24, 32, 255});
             float o = down ? 1 : 0;
@@ -586,12 +620,20 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
         const SDL_Color dark{24, 24, 32, 255};
         for (size_t i = 0; i < sp.size(); ++i) {
             const SDL_FRect r = sp[i].rect;
+            if (sp[i].id == "manual_tick") {  // a little box and its words, like a sign-in plate
+                const SDL_FRect b{r.x, r.y + 1, 14, 14};
+                d.fill_rect(b, {255, 255, 255, 255});
+                d.frame_rect(b, dark);
+                if (setup_manual_) d.fill_rect({b.x + 3, b.y + 3, 8, 8}, {106, 112, 204, 255});
+                body.draw(d, "Open the Shop Manual after this", b.x + 22, std::round(r.y + (r.h - float(body.height())) / 2));
+                continue;
+            }
             const bool down = pressed_ == sp[i].id, marked = int(i) == (cursor_ & 1);
             const float o = down ? 1 : 0;
-            d.fill_rect(r, down || marked ? SDL_Color{196, 202, 238, 255} : SDL_Color{255, 255, 255, 255});
+            d.fill_rect(r, down || marked ? hi : SDL_Color{255, 255, 255, 255});
             d.frame_rect(r, dark);
             d.frame_rect({r.x + 2, r.y + 2, r.w - 4, r.h - 4}, dark);
-            if (marked) d.frame_rect({r.x + 4, r.y + 4, r.w - 8, r.h - 8}, {106, 112, 204, 255});
+            if (marked) d.frame_rect({r.x + 4, r.y + 4, r.w - 8, r.h - 8}, plate_mark);
             const std::string name = kSetupNames[i];
             const float lh = float(body.height()) + 2;
             title_font.draw(d, name, std::round(r.x + (r.w - float(title_font.width(name))) / 2 + o), r.y + 16 + o);
@@ -618,8 +660,8 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
         return;
     }
 
-    const SDL_Color ink = si ? SDL_Color{106, 112, 204, 255} : SDL_Color{40, 30, 10, 255};
-    const SDL_Color mark = si ? SDL_Color{196, 202, 238, 255} : SDL_Color{150, 110, 20, 120};
+    const SDL_Color ink = si ? d.signin_ink() : SDL_Color{40, 30, 10, 255};
+    const SDL_Color mark = si ? d.signin_light() : SDL_Color{150, 110, 20, 120};
     // Small arrow made of pixel rows (the sign-in font has no < or >). dir: -1 left, 1 right, -2 up, 2 down.
     auto arrow = [&](float cx, float cy, int dir, bool down) {
         float o = down ? 1 : 0;

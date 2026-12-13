@@ -52,6 +52,7 @@ bool Draw2D::draw_file(const std::string& path, SDL_FRect dst) {
         }
         files_.emplace_back(path, t);
     }
+    dst = place(dst);
     return t && SDL_RenderTexture(r_, t, nullptr, &dst);
 }
 
@@ -76,6 +77,12 @@ void Draw2D::set_upscaled(bool on) {
     release();  // reload everything from the other set
 }
 
+void Draw2D::set_skin(const std::string& id) {
+    if (id == skin_) return;
+    skin_ = id;
+    release();
+}
+
 Draw2D::Tex Draw2D::texture(const std::string& rel, Key keying) {
     const bool key_black = keying == Key::black;
     std::string key = (keying == Key::black ? "k:" : keying == Key::corner ? "c:" : "n:") + rel;
@@ -83,7 +90,11 @@ Draw2D::Tex Draw2D::texture(const std::string& rel, Key keying) {
     Tex out;
     std::optional<Image> img;
     bool hd = false;
-    if (upscaled_ && pack_.exists("hd/" + rel)) {
+    if (!skin_.empty() && pack_.exists("skins/" + skin_ + "/" + rel)) {  // the UI style's own art (4x, alpha)
+        img = pack_.load_image("skins/" + skin_ + "/" + rel);
+        hd = img.has_value();
+    }
+    if (!img && upscaled_ && pack_.exists("hd/" + rel)) {
         img = pack_.load_image("hd/" + rel);
         hd = img.has_value();
     }
@@ -136,22 +147,87 @@ Draw2D::Tex Draw2D::texture(const std::string& rel, Key keying) {
 }
 
 void Draw2D::begin_frame() {
-    SDL_SetRenderLogicalPresentation(r_, kWidth, kHeight, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+    SDL_SetRenderLogicalPresentation(r_, layout.width(), kHeight, SDL_LOGICAL_PRESENTATION_LETTERBOX);
     SDL_SetRenderDrawColor(r_, 0, 0, 0, 255);
     SDL_RenderClear(r_);
+}
+
+void Draw2D::draw_wall(SDL_FRect c) {
+    Tex t = texture("gfx/Gfx24/carlot.png", Key::none);
+    if (!t.t || c.w <= 0) return;
+    const SDL_FRect src{8, 104, 62, 232};  // plain block wall left of the lot view
+    SDL_Rect clip{};
+    const bool had = SDL_RenderClipEnabled(r_);
+    SDL_Rect old{};
+    if (had) SDL_GetRenderClipRect(r_, &old);
+    // Clip in output pixels is awkward with logical presentation, so tiles are cut to fit instead.
+    int row = 0;
+    for (float y = c.y; y < c.y + c.h; y += src.h, ++row) {
+        int col = 0;
+        for (float x = c.x; x < c.x + c.w; x += src.w, ++col) {
+            const float w = std::min(src.w, c.x + c.w - x), h = std::min(src.h, c.y + c.h - y);
+            const bool fx = col % 2, fy = row % 2;
+            SDL_FRect s{(fx ? src.x + src.w - w : src.x) * t.scale, (fy ? src.y + src.h - h : src.y) * t.scale, w * t.scale, h * t.scale};
+            SDL_FRect d{x, y, w, h};
+            SDL_FlipMode flip = SDL_FlipMode((fx ? SDL_FLIP_HORIZONTAL : 0) | (fy ? SDL_FLIP_VERTICAL : 0));
+            SDL_RenderTextureRotated(r_, t.t, &s, &d, 0, nullptr, flip);
+        }
+    }
+    (void)clip;
+}
+
+void Draw2D::draw_background(const std::string& rel) {
+    Tex t = texture(rel, Key::none);
+    if (!t.t) return;
+    const float iw = float(t.t->w) / t.scale, ih = float(t.t->h) / t.scale;
+    const WidePlan* plan = layout.plan();
+    if (raw_ || layout.extra() == 0 || layout.grouped() || iw < 600) { draw(rel, 0, 0); return; }
+    if (!plan) {
+        const float dx = layout.centre_dx();
+        draw_wall({0, 0, dx, float(kHeight)});
+        draw_wall({dx + iw, 0, float(layout.width()) - dx - iw, float(kHeight)});
+        SDL_FRect d{dx, 0, iw, ih};
+        SDL_RenderTexture(r_, t.t, nullptr, &d);
+        return;
+    }
+    auto seg = [&](float sx, float sw, float y0, float h, float dx, bool flip) {
+        if (sw <= 0) return;
+        SDL_FRect s{sx * t.scale, y0 * t.scale, sw * t.scale, h * t.scale}, d{dx, y0, sw, h};
+        SDL_RenderTextureRotated(r_, t.t, &s, &d, 0, nullptr, flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+    };
+    for (const auto& b : plan->bands) {
+        const float h = b.y1 - b.y0;
+        const std::vector<float> w = layout.widths(b);
+        float xs = 0, xd = 0;
+        for (size_t i = 0; i < b.ins.size(); ++i) {
+            const WideInsert& in = b.ins[i];
+            seg(xs, in.x - xs, b.y0, h, xd, false);
+            xd += in.x - xs;
+            const float sw = in.sx1 - in.sx0;
+            bool flip = false;
+            for (float f = 0; f < w[i] && sw > 0; f += sw, flip = !flip) {
+                const float part = std::min(sw, w[i] - f);
+                seg(flip ? in.sx1 - part : in.sx0, part, b.y0, h, xd + f, flip);
+            }
+            xd += w[i];
+            xs = in.x;
+        }
+        seg(xs, iw - xs, b.y0, h, xd, false);
+    }
 }
 
 bool Draw2D::draw(const std::string& rel, float x, float y, Key key) {
     Tex t = texture(rel, key);
     if (!t.t) return false;
-    SDL_FRect dst{x, y, float(t.t->w) / t.scale, float(t.t->h) / t.scale};
+    const float w = float(t.t->w) / t.scale, h = float(t.t->h) / t.scale;
+    SDL_FRect dst{place_x(x, y + h / 2), y, w, h};
     return SDL_RenderTexture(r_, t.t, nullptr, &dst);
 }
 
 bool Draw2D::draw_part(const std::string& rel, SDL_FRect src, float x, float y, Key key) {
     Tex t = texture(rel, key);
     if (!t.t) return false;
-    SDL_FRect dst{x, y, src.w, src.h};
+    SDL_FRect dst{place_x(x, y + src.h / 2), y, src.w, src.h};
     SDL_FRect s{src.x * t.scale, src.y * t.scale, src.w * t.scale, src.h * t.scale};
     return SDL_RenderTexture(r_, t.t, &s, &dst);
 }
@@ -160,13 +236,14 @@ bool Draw2D::draw_part_fit(const std::string& rel, SDL_FRect src, SDL_FRect dst)
     Tex t = texture(rel, Key::none);
     if (!t.t) return false;
     SDL_FRect s{src.x * t.scale, src.y * t.scale, src.w * t.scale, src.h * t.scale};
+    dst = place(dst);
     return SDL_RenderTexture(r_, t.t, &s, &dst);
 }
 
 bool Draw2D::draw_fit(const std::string& rel, float x, float y, float w, float h) {
     Tex t = texture(rel, Key::none);
     if (!t.t) return false;
-    SDL_FRect dst{x, y, w, h};
+    SDL_FRect dst = place({x, y, w, h});
     return SDL_RenderTexture(r_, t.t, nullptr, &dst);
 }
 
@@ -175,21 +252,28 @@ void Draw2D::end_frame() {}
 void Draw2D::fill_rect(SDL_FRect r, SDL_Color c) {
     SDL_SetRenderDrawBlendMode(r_, c.a < 255 ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
     SDL_SetRenderDrawColor(r_, c.r, c.g, c.b, c.a);
+    r = place(r);
     SDL_RenderFillRect(r_, &r);
 }
 
 void Draw2D::frame_rect(SDL_FRect r, SDL_Color c) {
     // Four 1-pixel bars rather than SDL_RenderRect, so the outline scales with the window like the art.
+    r = place(r);
+    RawScope raw(*this);
     fill_rect({r.x, r.y, r.w, 1}, c);
     fill_rect({r.x, r.y + r.h - 1, r.w, 1}, c);
     fill_rect({r.x, r.y, 1, r.h}, c);
     fill_rect({r.x + r.w - 1, r.y, 1, r.h}, c);
 }
 
-SDL_FPoint Draw2D::window_to_view(float wx, float wy) const {
+SDL_FPoint Draw2D::window_to_canvas(float wx, float wy) const {
     SDL_FPoint p{0, 0};
     SDL_RenderCoordinatesFromWindow(r_, wx, wy, &p.x, &p.y);
     return p;
+}
+
+SDL_FPoint Draw2D::window_to_view(float wx, float wy) const {
+    return layout.to_classic(window_to_canvas(wx, wy));
 }
 
 }  // namespace gh

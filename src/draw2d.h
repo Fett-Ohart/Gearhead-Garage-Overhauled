@@ -11,6 +11,7 @@
 #include <unordered_map>
 
 #include "assets.h"
+#include "layout.h"
 
 namespace gh {
 
@@ -34,6 +35,13 @@ public:
     // and sizes stay in the original image's pixels, so screens look the same, only sharper.
     void set_upscaled(bool on);
     bool upscaled() const { return upscaled_; }
+    // UI style (Enhanced, Settings "UI Style"): skins/<id>/<path> in the pack (made at 4x, with alpha) is used in
+    // place of the original art where it exists. "" = the original art.
+    void set_skin(const std::string& id);
+    const std::string& skin() const { return skin_; }
+    // The sign-in look's blue (marks, ink) and its light shade (pressed plates), or the UI style's accent tones.
+    SDL_Color signin_ink() const { return skin_.empty() ? SDL_Color{106, 112, 204, 255} : SDL_Color{176, 134, 24, 255}; }
+    SDL_Color signin_light() const { return skin_.empty() ? SDL_Color{196, 202, 238, 255} : SDL_Color{240, 214, 140, 255}; }
     void release();  // frees all textures; call before destroying the renderer
     void begin_frame();
     // Draws an image from the pack with its top-left corner at (x, y) in 640x480 coordinates.
@@ -64,6 +72,25 @@ public:
 
     // Converts a window pixel position to 640x480 coordinates (outside the view gives values outside 0..639/479).
     SDL_FPoint window_to_view(float wx, float wy) const;
+    // Window pixel position -> canvas units (wide screens: 640..854 across, before mapping back).
+    SDL_FPoint window_to_canvas(float wx, float wy) const;
+
+    // Wide screens (layout.h). Every draw call above places things through it; while raw() is on (RawScope),
+    // positions are canvas units and nothing moves.
+    Layout layout;
+    struct RawScope {
+        Draw2D& d;
+        bool was;
+        explicit RawScope(Draw2D& dd) : d(dd), was(dd.raw_) { dd.raw_ = true; }
+        ~RawScope() { d.raw_ = was; }
+    };
+    bool raw() const { return raw_; }
+    SDL_FRect place(SDL_FRect r) const { return raw_ ? r : layout.map_rect(r); }
+    float place_x(float x, float y) const { return raw_ ? x : layout.map_x(x, y); }
+    // The screen's 640x480 background, widened by its plan (or centred, garage wall beside it).
+    void draw_background(const std::string& rel);
+    // Garage wall (the car lot's plain block wall art, tiled) in a canvas rectangle.
+    void draw_wall(SDL_FRect canvas_rect);
     const std::string& error() const { return error_; }
 
 private:
@@ -73,7 +100,9 @@ private:
     };
     Tex texture(const std::string& rel, Key key);
     SDL_Renderer* r_;
+    bool raw_ = false;
     bool upscaled_ = false;
+    std::string skin_;
     const AssetPack& pack_;
     ScaleMode mode_ = ScaleMode::Sharp;
     std::unordered_map<std::string, Tex> cache_;

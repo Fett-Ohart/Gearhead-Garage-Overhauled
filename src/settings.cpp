@@ -86,12 +86,37 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "carlot" || k == "auction") {
             if (v != "updated" && v != "classic") { bad("bad " + k); continue; }
             (k == "carlot" ? s.carlot : s.auction) = v;
+        } else if (k == "wide_screen") {
+            if (!to_bool(v, b)) { bad("bad wide_screen"); continue; }
+            s.wide_screen = b;
+        } else if (k == "ui_style") {
+            bool ok = !v.empty() && v.size() <= 32;
+            for (char c : v) ok = ok && ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_');
+            if (!ok) { bad("bad ui_style"); continue; }
+            s.ui_style = v;
+        } else if (k == "parts_bin") {
+            if (v != "classic" && v != "tall") { bad("bad parts_bin"); continue; }
+            s.parts_bin = v;
         } else if (k == "scale") {
             if (v != "sharp" && v != "smooth" && v != "pixel") { bad("bad scale"); continue; }
             s.scale = v;
         } else if (k == "pause_unfocused" || k == "large_text" || k == "colorblind") {
             if (!to_bool(v, b)) { bad("bad " + k); continue; }
             (k == "pause_unfocused" ? s.pause_unfocused : k == "large_text" ? s.large_text : s.colorblind) = b;
+        } else if (k == "tooltips") {
+            if (!to_bool(v, b)) { bad("bad tooltips"); continue; }
+            s.tooltips = b;
+        } else if (k == "manual_marks") {
+            s.manual_marks.clear();
+            std::string item;
+            for (size_t i = 0; i <= v.size(); ++i) {
+                if (i == v.size() || v[i] == ',') {
+                    if (!item.empty() && s.manual_marks.size() < 100) s.manual_marks.push_back(item);
+                    item.clear();
+                } else if (v[i] != ' ') {
+                    item += v[i];
+                }
+            }
         } else if (k == "no_ask") {
             s.no_ask.clear();
             std::string item;
@@ -140,7 +165,20 @@ std::string Settings::to_text() const {
       << "# Workshop background: bay (a small garage) or grey (the original plain grey)\n"
       << "workshop = " << workshop << "\n"
       << "# Car Lot and Auction looks: updated or classic (the original's)\n"
-      << "carlot = " << carlot << "\nauction = " << auction << "\n";
+      << "carlot = " << carlot << "\nauction = " << auction << "\n"
+      << "# wide windows: wide screens (true) or the 640x480 screens with bars (false)\n"
+      << "wide_screen = " << (wide_screen ? "true" : "false") << "\n"
+      << "# Workshop Parts Bin: classic, or tall (bigger viewer, the bin opens from its tab)\n"
+      << "parts_bin = " << parts_bin << "\n"
+      << "# tooltips on buttons and tools\n"
+      << "tooltips = " << (tooltips ? "true" : "false") << "\n"
+      << "# UI style (Enhanced): classic (the original art) or a style from the pack's skins folder\n"
+      << "ui_style = " << ui_style << "\n";
+    if (!manual_marks.empty()) {
+        o << "# pages marked in the Shop Manual\nmanual_marks = ";
+        for (size_t i = 0; i < manual_marks.size(); ++i) o << (i ? "," : "") << manual_marks[i];
+        o << "\n";
+    }
     if (!no_ask.empty()) {
         o << "# boxes not asked any more (buy, repair, scrap)\nno_ask = ";
         for (size_t i = 0; i < no_ask.size(); ++i) o << (i ? "," : "") << no_ask[i];
