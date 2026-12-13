@@ -64,12 +64,12 @@ def toyota_camry():
     wrapping round the corners."""
     L, W = 307, 117
     xf, xr = L / 2, -L / 2
-    ys, yb, yr = G + 12, G + 58, G + 94
+    ys, yb, yr = G + 12, G + 56, G + 94
     m, g, d, shl, parts, prof = sedan(
-        "2007 Toyota Camry", L=L, W=W, axf=90, axr=-88, R=20.5, tw=14, ys=ys, yb=yb, yr=yr, xa=76, xrf=22, xrr=-56,
+        "2007 Toyota Camry", L=L, W=W, axf=90, axr=-88, R=21.25, tw=14, ys=ys, yb=yb, yr=yr, xa=76, xrf=22, xrr=-56,
         xc=-102, bx=-16, rwd=False, eng_dx=2, cab_x=-12, crown=6, body_line=(yb - 12, yb - 5), pillar=BLACK,
         belt_rise=6, nose_drop=10, hood_curve=1.35, tail_drop=2.5, nose_r=17, nose_flat=0.36, tail_r=12, tail_flat=0.5,
-        lean=3.0, glass=dict(tumble=9, roof_arc=4.0, ws_bow=0.14, rw_bow=0.24, inset=2.8, c_thick=7))
+        lean=3.4, glass=dict(tumble=11, roof_arc=4.0, ws_bow=0.14, rw_bow=0.24, inset=2.8, c_thick=7))
     m.engine = "four_modern"
     yt, ytr = prof.top(xf), prof.top(xr)
     front(m, prof, "Grille", -22, 22, yt - 11, yt - 1.5, proud=0.9, pair=False, color=BLACK, finish=GRILLE)
@@ -179,7 +179,7 @@ def dodge_ram():
     front(m, prof, "Lower Lamp", 37, 58, yt - 26, yt - 17, proud=0.9, color=AMBER, finish=LIGHT)
     bumper_shell(m, "Front Bumper", prof, ys - 7, ys + 10, depth=7, wrap=6, rnd=0.35, out=2.0, color=CHROME)
     front(m, prof, "Front Valance", -(hw - 8), hw - 8, ys - 10, ys - 6, proud=2, depth=8, pair=False, color=BLACK)
-    m.span("Rear Bumper", "Box", xr - 8, xr, ys - 4, ys + 9, -(hw + 1), hw + 1, color=CHROME, edge=3, steps=2, smooth=True)
+    step_bumper(m, "Rear Bumper", xr - 8, xr, ys - 4, ys + 9, hw + 1, color=CHROME, edge=3, steps=2, smooth=True)
     m.span("Rear Step", "Box", xr - 9, xr - 7, ys + 3, ys + 8, -18, 18, color=BLACK)
     zt = prof.side_z(yb - 18)
     m.pair("Tail Light", "Box", xr - 1.5, xr + 0.5, yb - 34, yb - 2, hw - s + 2, zt - 1.2, color=RED, finish=LIGHT)
@@ -191,7 +191,7 @@ def dodge_ram():
            smooth=True)
     sc = engine_scale(ys, yb)
     d = m.drivetrain(axf - 18, ys + 4, axr, 36, 0, ys + 20, 30, rwd=True, scale=sc, x_tail=xr)
-    door_handles(m, doors, yb - 10, prof.side_z(yb - 10) - 0.3, color=BLACK)
+    door_handles(m, doors, yb - 10, 0, color=BLACK, prof=prof)
     wipers(m, xa, prof.top(xa) + 3, hw - 8)
     g = dict(kind="truck", axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=hw, core=hw - s,
              roof=gh["roof"], dice=(62 - 7, gh["under"](55) - 0.6), cb=(bed_front - 10, yb + 2, hw - s / 2), side_pipes=True,
@@ -240,7 +240,7 @@ def hummer_h2():
     # brush guard over the grille: two uprights from the bumper and a top bar
     m.pair("Brush Guard Upright", "Box", xf + 9, xf + 12, ys + 4, yt - 2, 26, 30, color=BLACK, edge=1, steps=1, smooth=True)
     m.span("Brush Guard Top", "Box", xf + 9, xf + 12, yt - 5, yt - 2, -30, 30, color=BLACK, edge=1, steps=1, smooth=True)
-    m.span("Rear Bumper", "Box", xr - 7, xr, ys - 6, ys + 6, -(hw + 1), hw + 1, color=BLACK, edge=2, steps=2, smooth=True)
+    step_bumper(m, "Rear Bumper", xr - 7, xr, ys - 6, ys + 6, hw + 1, color=BLACK, edge=2, steps=2, smooth=True)
     back(m, prof, "Tail Light", 54, 63, yb - 26, yb - 4, proud=0.9, n=2, color=RED, finish=LIGHT)
     m.add("Spare Tire", "Wheel", (xr - 11, yb - 20, -8), (2 * R - 4, 2 * R - 4, 18), color=GREY, rot=(0, 90, 0))
     m.add("Spare Tire Carrier", "Box", (xr - 1.5, yb - 20, -8), (3, 10, 10), color=BLACK)

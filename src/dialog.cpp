@@ -4,6 +4,8 @@
 
 #include "draw2d.h"
 #include "font.h"
+
+#include <optional>
 #include "mechanic.h"
 
 namespace gh {
@@ -49,9 +51,10 @@ Dialog Dialog::input(Style s, std::string title, std::string prompt, std::string
 }
 
 Dialog Dialog::job(std::string title, std::string text, std::string image, std::string difficulty, std::string fee,
-                   std::string purpose, std::vector<std::string> buttons) {
+                   std::string purpose, std::vector<std::string> buttons, std::string caption) {
     Dialog d = message(Style::job, std::move(title), std::move(text), std::move(purpose));
     d.image_ = std::move(image);
+    d.caption_ = std::move(caption);
     d.difficulty_ = std::move(difficulty);
     d.fee_ = std::move(fee);
     d.buttons_.clear();
@@ -130,6 +133,7 @@ void Dialog::draw(Draw2D& d, const Fonts& fonts) const {
     if (!open_) return;
     const std::string base = dir(style_);
     SDL_FRect f = frame();
+    BitmapFont::audit_cover(f);
     if (style_ == Style::job) {
         d.draw("gfx/Gfx24/overlays/job/jobframe.png", f.x, f.y);
         fonts.dialog_title.draw(d, fonts.dialog_title.fit(title_, 240), f.x + 40, f.y + 6);
@@ -138,13 +142,24 @@ void Dialog::draw(Draw2D& d, const Fonts& fonts) const {
             std::string t = fonts.standard.fit(s, 70);
             fonts.standard.draw(d, t, cx - float(fonts.standard.width(t)) / 2, y);
         };
+        if (!caption_.empty()) {  // Enhanced: the customer's name, small, under the face
+            const std::string t = fonts.tiny_white.fit(caption_, 76);
+            fonts.tiny_white.draw(d, t, f.x + 50 - float(fonts.tiny_white.width(t)) / 2, f.y + 113);
+        }
         if (!difficulty_.empty()) centre(difficulty_, f.x + 51, f.y + 146);
         if (!fee_.empty()) centre(fee_, f.x + 50, f.y + 202);
         // The message fills the big box; smaller letters when it is long.
         const float bx = f.x + 102, by = f.y + 54, bw = 182, bh = 164;
         const BitmapFont* font = &fonts.standard;
         auto lines = Fonts::wrap(*font, text_, int(bw));
+        // Large text that runs out of room goes back to the normal size before the small letters
+        std::optional<BitmapFont::Cap> normal;
+        if (float(lines.size()) * float(font->height() + 1) > bh && font->scale() > 1.0f) {
+            normal.emplace(1.0f);
+            lines = Fonts::wrap(*font, text_, int(bw));
+        }
         if (float(lines.size()) * float(font->height() + 1) > bh) {
+            normal.reset();
             font = &fonts.tiny_white;
             lines = Fonts::wrap(*font, text_, int(bw));
         }
@@ -171,7 +186,7 @@ void Dialog::draw(Draw2D& d, const Fonts& fonts) const {
     float y = f.y + (signin ? 40 : 38);
     if (can_skip_) {  // the tick line above the buttons
         const SDL_FRect r = skip_rect();
-        const SDL_Color ink = signin ? SDL_Color{106, 112, 204, 255} : SDL_Color{40, 30, 10, 255};
+        const SDL_Color ink = signin ? d.signin_ink() : SDL_Color{40, 30, 10, 255};
         d.frame_rect({r.x, r.y + 1, 9, 9}, ink);
         if (skip_) d.fill_rect({r.x + 2, r.y + 3, 5, 5}, ink);
         fonts.tiny_black.draw(d, "Don't ask again", r.x + 14, r.y + 2);

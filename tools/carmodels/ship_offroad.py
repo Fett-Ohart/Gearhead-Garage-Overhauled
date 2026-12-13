@@ -65,7 +65,7 @@ def main(out, gh_remodel, only=()):
             assert cj.get("kind", "car") == kind, (folder, cj.get("kind"))
             cj.update({"id": vid, "name": real_name, "min_skill": skill})
             if folder in offroad_colors.COLORS:
-                cj["colors"] = offroad_colors.COLORS[folder]  # factory paint
+                cj["factory_colors"] = offroad_colors.COLORS[folder]  # factory paint
             if kind == "car":
                 cj["enhanced"] = True  # buggies: Enhanced only, like the other new vehicles
             json.dump(cj, open(os.path.join(src, "car.json"), "w"), indent=1)

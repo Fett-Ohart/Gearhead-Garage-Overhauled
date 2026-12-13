@@ -1,0 +1,182 @@
+; Extra wishes in the customer's own words (Enhanced job extras). Slots: {decal} the sticker, {where} "on the Hood"
+; or "somewhere on it", {color}, {upgrade} "a Hood Scoop" / "a set of Fog Lights", {part}, {rims}, {tyres}, {hp},
+; {handling}, {minutes}.
+
+@extra_decal
+And put a {decal} sticker {where}. Trust me on this one.
+One more thing: a {decal} sticker {where}.
+I've got a thing for the {decal} sticker. {Where}, please.
+Can you add the {decal} sticker {where}? It's my lucky one.
+And the {decal} sticker {where}, if it's not too much trouble.
+Last thing, I promise: the {decal} sticker {where}.
+A {decal} sticker {where} would really tie it together.
+Oh, I almost forgot. The {decal} sticker, {where}.
+And the {decal} sticker {where}. Every {vehicle} needs a little flair.
+I saw a {decal} sticker in your catalog. {Where}, please.
+And I'd like the {decal} sticker {where}. Don't ask, it's personal.
+Plus a {decal} sticker {where}. For luck.
+Stick a {decal} {where}. Straight, please. I'll check.
+The {decal} sticker. {Where}. That's the dream.
+And I'm told the {decal} sticker {where} adds ten horsepower. Probably not. Do it anyway.
+Oh, and I want the {decal} sticker {where}.
+Also, slap a {decal} sticker {where}, would you?
+And a {decal} sticker {where}. It completes the look.
+Throw a {decal} sticker {where} while you're at it.
+Oh! And the {decal} sticker. {Where}.
+@extra_decal age=adult
+Oh, and my {kid} wants the {decal} sticker {where}.
+And my {kid} begged me for a {decal} sticker {where}. Fine.
+@extra_decal age=senior
+My {grandkid} says I need a {decal} sticker {where}. Whatever that means.
+@extra_decal age=teen
+And the {decal} sticker {where}. My {parent} will hate it. Perfect.
+@extra_decal age=young
+And a {decal} sticker {where}. For the ladies. Or the fellas. For me.
+
+@extra_paint
+Oh, and I'm sick of the color. Make it {color}.
+And repaint it {color}. Fresh start.
+New color, new me. {Color}, please.
+And {color}. Head to toe. Bumper to bumper.
+Paint it {color} and I'll be the happiest person in {town}.
+And a coat of {color}. My lucky color.
+{Color}. The whole {vehicle}. Don't ask questions.
+And I want it {color}. Like the one in the magazine.
+Also, paint. {Color}. All of it.
+And please, please make it {color}.
+Could you make it {color} while it's in here?
+Paint it {color}. It'll match my jacket.
+And paint it {color}. My {sibling} will be so jealous.
+{Color} paint, please. I've thought about this a lot.
+And {color}. Not my first choice. Okay, it's my first choice.
+While you're at it, paint the whole thing {color}.
+And make it {color}. I've always wanted a {color} {vehicle}.
+Oh, and paint it {color}, please.
+I'm thinking {color}. The whole thing.
+And a fresh coat of {color} would be lovely.
+@extra_paint age=adult
+My {spouse} picked {color}. Paint it {color}. Please. For my sake.
+@extra_paint age=senior
+And paint it {color}, like the one I had in my youth.
+@extra_paint age=teen
+And paint it {color}! My {parent} said no. My {parent} isn't paying.
+
+@extra_upgrade
+And while you're under there, {upgrade}, please.
+I'd love {upgrade} on it too.
+And {upgrade}. It's been on my wish list forever.
+Oh, and {upgrade}. My {sibling} has one. I need one.
+And add {upgrade}. Just because.
+I've been saving for {upgrade}. Put it on, would you?
+Also, {upgrade}. It'll make it look fast. Faster.
+And {upgrade}. Everybody at {place} will notice.
+Can you squeeze in {upgrade} too?
+And throw on {upgrade} while it's here.
+Oh! {upgrade}. That's what it's missing.
+And {upgrade}, please. Life's too short.
+I want {upgrade}. I'll pay for it, don't worry.
+Put {upgrade} on it and I'll be your best customer.
+And {upgrade}. My {friend} says it's a must.
+And fit {upgrade}. I've been dreaming about it.
+And put {upgrade} on it. I've always wanted that.
+Also, {upgrade}. Don't ask why. I just need it.
+And while it's apart, add {upgrade}.
+Oh, and {upgrade}. Treat yourself. I mean, treat me.
+I read about {upgrade} in a magazine. Put that on.
+@extra_upgrade age=teen
+And {upgrade}! Everybody at {school} has one. Okay, nobody does. That's the point.
+@extra_upgrade age=senior
+My {grandkid} says I need {upgrade}. I don't know what it is, but put it on.
+
+@extra_remove
+And take the {part} off. It's ugly.
+Oh, and remove the {part}, please. Never liked it.
+The {part}? Gone. Please.
+Lose the {part}, would you? It rattles.
+And off with the {part}. It's not my style.
+I want the {part} off. It's a long story.
+Get the {part} off. My {sibling} put it on as a joke.
+And the {part} goes. I'm a minimalist now.
+Please remove the {part}. It's been bugging me for years.
+Oh, and pull the {part} off. You can keep it.
+The {part} has to come off. It's bad luck.
+Take off the {part}. I keep hitting my knee on it.
+And yank the {part}. It squeaks when I think about it.
+I'd like the {part} removed. Don't ask why. Okay, it's ugly.
+Off with the {part}! Sorry. I've always wanted to say that.
+And unbolt the {part}. It's had its day.
+Take the {part} off too. I hate it.
+And lose the {part}. It's not me.
+Oh, and get rid of the {part}. It came with it. It's leaving with you.
+The {part} has to go. Bad memories.
+@extra_remove age=senior
+And take off that silly {part}. My {grandkid} put it there.
+
+@extra_rusty
+Oh, and give it the rusty look. All over. I know what I'm doing.
+And make the paint Rusty. Like a real barn find.
+Rusty paint, please. It's a style. It's called style.
+And I want Rusty paint. My friends will think it's real.
+I'd like the paint Rusty. Weathered. Old. Like me on a Monday.
+And go Rusty with the paint. It hides the dirt.
+And I'm going for the rat rod look. Make the paint Rusty, the more the better.
+And make the paint Rusty. I'm serious. Rust is in.
+Oh, and I want it Rusty. Like it's been in a barn for fifty years.
+@extra_rusty vehicle=bike
+And I'm going for the rat bike look. Make the paint Rusty, the more the better.
+
+@extra_wheels
+And put {rims} rims on it with {tyres} tyres.
+Oh, and new wheels. {rims} rims, {tyres} tyres.
+I want {rims} rims and {tyres} tyres. It's all about the wheels.
+And swap the wheels: {rims} rims with {tyres} tyres.
+{rims} rims, {tyres} tyres, all round. That's the dream.
+New shoes, please. {rims} rims on {tyres} tyres.
+And I'll need {rims} rims with {tyres} tyres. It's the look.
+And new shoes: {rims} rims with {tyres} tyres all round.
+Oh, and I want {rims} rims with {tyres} tyres. All four. Or however many it has.
+And a set of {rims} rims and {tyres} tyres, please.
+And {rims} rims. With {tyres} tyres. It'll look so good.
+
+@extra_hp
+And give it some guts. {hp} horsepower or better. The {upgrade} should do it.
+Oh, and I need more power. {hp} horsepower. Maybe the {upgrade}?
+And I want it fast. {hp} horsepower at least. I hear the {upgrade} helps.
+{hp} horsepower. That's my number. Try the {upgrade}.
+And make it pull. {hp} horsepower minimum. The {upgrade} might do it.
+And I want {hp} horsepower or more. Maybe the {upgrade}?
+Oh, and make it go. {hp} horsepower at least. The {upgrade} might do it.
+I want {hp} horsepower. Don't ask why. Maybe the {upgrade}?
+And I need {hp} horses under the hood. Try the {upgrade}.
+
+@extra_handling
+And it steers like a bathtub. Handling {handling} at least. Maybe the {upgrade}?
+Oh, and make it corner. Handling {handling} or better. The {upgrade}, maybe?
+And it leans in the turns like a sailboat. Get it to {handling}. Try the {upgrade}.
+I want handling {handling} or better. I hear the {upgrade} helps.
+And tighten it up. Handling {handling}. The {upgrade} might do it.
+And it corners like a boat. Handling {handling} or better. Maybe the {upgrade}?
+Oh, and it handles like a shopping cart. Get it to {handling}. Try the {upgrade}?
+And make it turn. Handling {handling} at least. The {upgrade}, maybe?
+
+@extra_deadline
+Back in {minutes} minutes and there's a tip in it.
+I'll be back in {minutes} minutes. Done by then, and I'll tip.
+{minutes} minutes, tops. There's something extra if you make it.
+If it's ready in {minutes} minutes, I'll tip. Promise.
+I need it in {minutes} minutes. I'll make it worth your while.
+Can it be done in {minutes} minutes? There's a tip for you if so.
+My lunch break is {minutes} minutes. Beat it and I'll tip.
+Done in {minutes} minutes means a tip. Just saying.
+I'll pay a little extra if it's back in {minutes} minutes.
+{minutes} minutes and you've earned a tip.
+I'll wait {minutes} minutes. After that I start pacing. Tip if you're quick.
+Ready in {minutes} minutes? There's extra in it for you.
+I need it back in {minutes} minutes. There's a tip in it for you.
+Can you do it in {minutes} minutes? I'll make it worth your while.
+I've got {minutes} minutes. Beat that and there's a tip.
+{minutes} minutes and I'll throw in a little extra.
+@extra_deadline age=senior
+My program starts in {minutes} minutes, dear. I'll tip if you hurry.
+@extra_deadline age=teen
+I have to be home in {minutes} minutes. I'll tip! Like, a lot! Some!

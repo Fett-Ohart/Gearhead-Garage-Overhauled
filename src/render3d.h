@@ -11,6 +11,7 @@
 
 #include "camera.h"
 #include "math3d.h"
+#include "carlook.h"
 #include "model.h"
 
 namespace gh {
@@ -39,16 +40,26 @@ public:
         Mat4 transform;
         float paint[4] = {0, 0, 0, 0};  // player paint colour for "paint" parts; alpha 0 = the model's own
         SDL_GPUTexture* paint_tex = nullptr;  // when set, "paint" parts show this texture (PaintOnTex) instead
-        int finish = 0;  // Enhanced paint finish on the "paint" parts: 0 the original's, 1 metallic, 2 pearl, 3 matte, 4 metalflake
+        int finish = 0;  // Enhanced paint finish on the "paint" parts: 0 the original's, 1 metallic, 2 pearl, 3 matte, 4 metalflake,
+                         // 5 candy, 6 colour-shift, 7 satin, 8 chrome, 9 brushed, 10 frost, 11 glow, 12 prism, 13 clear over patina
+        // Enhanced finish per panel (F3, src/painttex.h FinishMap): red = finish id + 1 per texel, 0 = `finish`.
+        SDL_GPUTexture* finish_map = nullptr;
+        float paint2[3] = {-1, -1, -1};  // the car's second paint colour (colour-shift's edge colour); r < 0 = none
         bool show_photo_model = false;  // draw the "model" node (Model in Photo)
         bool show_open = false;         // draw opened panels instead of closed ones
         // When set: the parts to leave out (nodes of parts not fitted), instead of the open/custom guess.
         const std::vector<std::string>* hidden_nodes = nullptr;
         // When set: parts drawn in a flat colour instead of their own (Show Condition), by node name.
         const std::map<std::string, std::array<float, 4>>* tints = nullptr;
+        // Enhanced part looks (src/carlook.h: rim colour, strips, blackout, tint, engine bay), one per model part.
+        const std::vector<PartLook>* looks = nullptr;
         // Moving parts (A5): these nodes drawn turned/slid open by `open` (0 shut .. 1 open).
         const std::vector<NodeMove>* moves = nullptr;
         float open = 0;
+        // Posed nodes (Enhanced people, src/people.h): these nodes drawn with their own matrix (in model space,
+        // before `transform`).
+        const std::map<std::string, Mat4>* node_xf = nullptr;
+        bool soft_glow = false;  // glow parts drawn as a soft, see-through pad (texture alpha = strength; the underglow)
         bool ground = false;  // takes the outdoor shadows and lamp pools (the car lot / auction scene)
     };
     // Outdoor light for the Enhanced car lot and auction: soft shadows under cars on the ground, a light colour
@@ -64,6 +75,7 @@ public:
         float lamp_color[3] = {1.0f, 0.85f, 0.55f};
         float lamp_strength = 0;
         float snow = 0;  // snow on the ground items, 0..1
+        float wet = 0;   // wet ground with puddles (weather days), 0..1; snow wins
     };
     // A sky picture already on the GPU to use instead of the one passed to draw (the Enhanced lot's sky tinted
     // for the time of day). nullptr: off.
@@ -87,6 +99,8 @@ private:
     SDL_GPUGraphicsPipeline* pipe_ = nullptr;
     SDL_GPUSampler* sampler_ = nullptr;
     SDL_GPUTexture* white_ = nullptr;   // 1x1 texture for untextured parts
+    SDL_GPUSampler* nearest_ = nullptr;  // the finish map's sampler
+    SDL_GPUTexture* no_finish_ = nullptr;  // 1x1 "the car's own finish everywhere"
     struct Target {
         SDL_Texture* color = nullptr;   // render target, owned by the 2D renderer
         SDL_GPUTexture* depth = nullptr;

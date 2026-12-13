@@ -1,4 +1,5 @@
 #include "career.h"
+#include "styleunlock.h"
 
 #include <algorithm>
 #include <cctype>
@@ -9,6 +10,9 @@
 #include <set>
 
 #include "kinds.h"
+#include "jobgen.h"
+#include "paintunlock.h"
+#include "painttex.h"
 #include "upgrades.h"
 
 namespace gh {
@@ -137,7 +141,25 @@ std::string car_offer_text(const std::string& car_name, float fee, float roll) {
     return std::string(b) + q;
 }
 
-int pick_reward_car(const std::vector<CarInfo>& cars, const Mechanic& m, float roll) {
+std::vector<const CarInfo*> random_job_pool(const std::vector<CarInfo>& cars, int skill, bool enhanced, bool december) {
+    std::vector<const CarInfo*> pool;
+    for (const auto& ci : cars) {
+        if (ci.min_skill > skill) continue;
+        if (!enhanced && !original_vehicle(ci)) continue;  // own cars, bikes, the 2000s cars: Enhanced only
+        if (enhanced && ci.id == kSantaCarId && !december) continue;  // Santa's Sleigh: December only
+        pool.push_back(&ci);
+    }
+    return pool;
+}
+
+std::vector<const CarInfo*> auction_pool(const std::vector<CarInfo>& cars, int skill, bool enhanced) {
+    std::vector<const CarInfo*> pool;
+    for (const auto& ci : cars)
+        if (ci.min_skill <= skill && (enhanced || original_vehicle(ci))) pool.push_back(&ci);
+    return pool;
+}
+
+int pick_reward_car(const std::vector<CarInfo>& cars, const Mechanic& m, float roll, float kind_roll) {
     std::vector<const CarInfo*> fresh, all;
     for (const auto& c : cars) {
         all.push_back(&c);
@@ -147,6 +169,7 @@ int pick_reward_car(const std::vector<CarInfo>& cars, const Mechanic& m, float r
     }
     const auto& pool = fresh.empty() ? all : fresh;
     if (pool.empty()) return -1;
+    if (kind_roll >= 0) return pick_vehicle(pool, kind_roll, roll)->id;
     return pool[std::min(pool.size() - 1, size_t(std::clamp(roll, 0.0f, 0.999f) * float(pool.size())))]->id;
 }
 
@@ -254,7 +277,12 @@ std::string extra_label(const Job::Extra& e, const CarDef& def, const std::vecto
     switch (e.kind) {
         case Job::Extra::decal:
             return decal_name(decals, e.a) + " sticker" + (e.b >= 0 ? " on the " + part_name(def, e.b) : std::string());
-        case Job::Extra::paint: return std::string("Paint the whole car ") + paint_name(e.a);
+        case Job::Extra::paint: {
+            std::string t = std::string("Paint the whole car ") + paint_name(e.a);
+            if (e.b > 0) t += std::string(", ") + finish_label(e.b);
+            if (e.style >= 0) t += std::string(", with ") + PaintTex::style_name(PaintTex::Style(e.style));
+            return t;
+        }
         case Job::Extra::upgrade: return "Fit the " + part_name(def, e.a);
         case Job::Extra::remove: return "Take off the " + part_name(def, e.a);
         case Job::Extra::deadline:
@@ -271,6 +299,8 @@ std::string extra_label(const Job::Extra& e, const CarDef& def, const std::vecto
 }
 
 }  // namespace
+
+std::string extra_text(const Job::Extra& e, const CarDef& def, const std::vector<DecalDef>& decals) { return extra_label(e, def, decals); }
 
 namespace { constexpr size_t kMaxRequest = 320; }
 
@@ -311,12 +341,14 @@ std::string offroad_upgrade_line(const std::string& part, const std::string& nou
     return many ? "And put " + it + " on it. I've always wanted some." : "And put " + it + " on it. I've always wanted one.";
 }
 
-void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals, int skill, const std::function<float()>& rnd) {
+void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals, int skill, const std::function<float()>& rnd,
+                const ExtraSay& say, int count) {
     int n = 0;
     if (skill == 1) n = rnd() < 0.25f ? 1 : 0;  // Novice: now and then a customer wants one upgrade, nothing else
     else if (skill == 2) n = rnd() < 0.4f ? 1 : 0;
     else if (skill == 3) n = 1 + (rnd() < 0.5f ? 1 : 0);
     else if (skill >= 4) n = 2 + (rnd() < 0.5f ? 1 : 0);
+    if (count >= 0) n = count;
     if (n == 0) return;
     const bool upgrades_only = skill <= 1;
     // Upgrades: aftermarket parts that go straight onto the stock car (bolt-ons), or that take a stock part's place
@@ -430,6 +462,30 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             e.a = int(rnd() * 26.999f);
             e.pay = 150;
             line = std::string("While you're at it, paint the whole thing ") + paint_name(e.a) + ".";
+            // Paint round 2 (E1), cars from Handy: back in a factory colour, a finish, or a paint style too
+            if (skill >= 2 && def.kind != VehicleKind::bike) {
+                const float w = rnd();
+                if (w < 0.2f && !def.factory_colors.empty()) {
+                    e.a = def.factory_colors[pick(def.factory_colors.size())] % int(kChartColors);
+                    e.pay = 200;
+                    line = std::string("I want it back in its factory colour, ") + paint_name(e.a) + ", the way it left the showroom.";
+                } else if (w < 0.4f) {
+                    std::vector<int> fins = {1, 3, 7};  // metallic, matte, satin: open to everyone
+                    if (skill >= 2) fins.push_back(10);  // frost (Handy)
+                    if (skill >= 3) fins.push_back(9);   // brushed (Expert)
+                    if (skill >= 4) fins.push_back(8);   // chrome (Mekada)
+                    e.b = fins[pick(fins.size())];
+                    e.pay = 150 + float(finish_cost(e.b, false));
+                    line = std::string("While you're at it, paint the whole thing ") + paint_name(e.a) + ", " + finish_label(e.b) + ".";
+                } else if (w < 0.6f) {
+                    static const PaintTex::Style kAsk[] = {PaintTex::Style::stripes, PaintTex::Style::side_stripe, PaintTex::Style::pinstripe,
+                                                           PaintTex::Style::flames, PaintTex::Style::scallops, PaintTex::Style::checker_roof,
+                                                           PaintTex::Style::tritone};
+                    e.style = int(kAsk[pick(7)]);
+                    e.pay = 250;
+                    line = std::string("And paint it ") + paint_name(e.a) + " with " + PaintTex::style_name(PaintTex::Style(e.style)) + ".";
+                }
+            }
         } else if (e.kind == Job::Extra::upgrade || e.kind == Job::Extra::remove) {
             std::vector<const PartDef*> free;
             for (const auto* p : e.kind == Job::Extra::upgrade ? upgrades : bolt_on) {
@@ -481,6 +537,7 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
         } else if (e.kind == Job::Extra::perf) {
             // A score over the stock car's, reached by one upgrade from the list (the hint names it).
             e.a = rnd() < 0.6f ? 0 : 1;
+            if (e.a == 0 && stock_scores.hp < 0) e.a = 1;  // no engine (a camper): handling only
             bool clash = false;  // a part the customer wants off comes in fitted: it must not count towards the score
             for (const auto& x : job.extras)
                 if (x.kind == Job::Extra::remove && def.part(x.a)) {
@@ -524,6 +581,39 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             std::snprintf(b, sizeof b, "I need it back in %d minutes. There's a tip in it for you.", e.minutes);
             line = b;
         }
+        if (say) {  // the customer's own words (Enhanced talk)
+            static const char* kinds[8] = {"decal", "paint", "upgrade", "remove", "deadline", "rusty", "wheels", "perf"};
+            std::string k = kinds[kind];
+            std::map<std::string, std::string> sl;
+            if (e.kind == Job::Extra::decal) {
+                for (const auto& d : decals) if (d.id == e.a) sl["decal"] = d.name;
+                sl["where"] = e.b >= 0 ? "on the " + part_name(def, e.b) : std::string("somewhere on it");
+            } else if (e.kind == Job::Extra::paint) {
+                sl["color"] = paint_name(e.a);
+            } else if (e.kind == Job::Extra::upgrade) {
+                const std::string nm = part_name(def, e.a);
+                sl["upgrade"] = (!nm.empty() && nm.back() == 's' ? "a set of " : "a ") + nm;
+            } else if (e.kind == Job::Extra::remove) {
+                sl["part"] = part_name(def, e.a);
+            } else if (e.kind == Job::Extra::wheels) {
+                const auto ws = wheel_styles(e, def);
+                std::string r = plural(ws.first, "rims"), t = plural(ws.second, "tyres");
+                sl["rims"] = r.substr(0, r.size() - 5);
+                sl["tyres"] = t.substr(0, t.size() - 6);
+            } else if (e.kind == Job::Extra::perf) {
+                k = e.a == 0 ? "hp" : "handling";
+                sl[k] = std::to_string(e.b);
+                if (!e.parts.empty()) sl["upgrade"] = part_name(def, e.parts[0]);
+            } else if (e.kind == Job::Extra::deadline) {
+                sl["minutes"] = std::to_string(e.minutes);
+            }
+            const bool bike_upgrade = e.kind == Job::Extra::upgrade && def.kind == VehicleKind::bike && rnd() < 0.5f;
+            const bool own_paint_ask = e.kind == Job::Extra::paint && (e.b >= 0 || e.style >= 0 || line.find("factory") != std::string::npos);
+            if (!bike_upgrade && !own_paint_ask) {  // a finish, style or factory colour ask keeps its own words  // half the bike upgrades keep the bike lines (loud pipes, the bobber look)
+                std::string own = say(k, sl, line);
+                if (!own.empty()) line = own;
+            }
+        }
         // The job box holds about 500 characters with the extras list and the OK line: a wish that would run over is
         // left out (and its parts stay free for a shorter one).
         if (job.request().size() + said.size() + 1 + line.size() > kMaxRequest) {
@@ -554,7 +644,8 @@ bool extra_done(const Job::Extra& e, const Job&, const Auto& car, const Mechanic
             for (const auto& d : m.job_decals)
                 if (d[0] == e.a && (e.b < 0 || d[1] == e.b)) return true;
             return false;
-        case Job::Extra::paint: return m.job_paint == e.a;
+        case Job::Extra::paint:
+            return m.job_paint == e.a && (e.b < 0 || m.job_finish == e.b) && (e.style < 0 || m.job_style == e.style);
         case Job::Extra::upgrade: return car.is_fitted(e.a);
         case Job::Extra::remove: return !car.is_fitted(e.a);
         case Job::Extra::deadline: return true;  // a tip, not a must
@@ -742,6 +833,8 @@ bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::ve
             const std::string face = e.value("face", std::string("joe"));
             job.images = {"jobs/random/" + face + "-s.jpg", "jobs/random/" + face + "-h.jpg"};
             if (e.contains("faces")) job.images = e["faces"].get<std::vector<std::string>>();  // e.g. a first-chapter customer's own
+            job.person = e.value("person", std::string());
+            job.person_mood = e.value("person_mood", std::string());  // Enhanced: their own painted portrait (Santa, Mrs. Claus...)
             if (job.images.size() != 2 || !pack.exists(job.images[0]) || !pack.exists(job.images[1])) { error = where + "no face " + face; return false; }
             job.phases.push_back({0, e.at("request").get<std::string>(), 0});
             for (const auto& h : e.value("hints", json::array())) job.phases.push_back({1, h.get<std::string>(), 0});
@@ -914,4 +1007,23 @@ bool load_story(const AssetPack& pack, const std::vector<CarInfo>& cars, std::ve
     return true;
 }
 
+}  // namespace gh
+
+namespace gh {
+bool vehicle_open(const CarInfo& c, const Mechanic& m) {
+    if (c.unlock.empty()) return true;
+    if (c.unlock == "secret") return false;
+    if (std::find(m.unlocks.begin(), m.unlocks.end(), c.unlock) != m.unlocks.end()) return true;
+    return style_goal_met(c.unlock, m);
+}
+const std::vector<std::string>& vehicle_unlock_goals() {
+    static const std::vector<std::string> v = {"jobs25", "rival", "pickett", "trackday", "santa", "scrap150", "fit1000", "badges30", "chapters"};
+    return v;
+}
+std::string vehicle_unlock_text(const std::string& unlock) {
+    if (unlock.empty()) return "always open";
+    if (unlock == "secret") return "only from a story or reward";
+    const std::string t = style_goal_text(unlock);
+    return t.empty() ? unlock : t;
+}
 }  // namespace gh

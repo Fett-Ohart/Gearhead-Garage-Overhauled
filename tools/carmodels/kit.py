@@ -15,6 +15,8 @@ parts work in the workshop, written into the model file's "rules" for MAKE CAR:
 import os
 import sys
 from parts import *  # noqa: F401,F403
+from dress import dress  # noqa: E402
+from depth import depth  # noqa: E402
 from parts import ENGINE, GEAR, BODY, G, ARCH, GREY, DARK, BLACK, CHROME, RED, WHITE, AMBER, GLASS, GLASSF, LIGHT, GRILLE  # noqa
 
 TINT = (0.10, 0.12, 0.14)
@@ -153,11 +155,13 @@ def rear_spoiler(m, g):
         t = piece(m, g["trunk"])
         y0 = top(t)
         x = t["pos"][0] - t["size"][0] / 2 + 7
-        if t["shape"] == "Shell":  # posts stand on the lid's surface, the wing level above the higher one
-            ys_ = [surface_y(m, [g["trunk"]], x, hw - 18) - 0.5, surface_y(m, [g["trunk"]], x, hw - 18 + 0) - 0.5]
-            y0 = max(ys_)
+        zp = hw - 18
+        if t["shape"] == "Shell":  # posts stand on the lid's surface (in from a narrow, rounded tail), the wing level
+            yl, zp = surface_y_in(m, [g["trunk"]], x, hw - 18)
+            yr, _ = surface_y_in(m, [g["trunk"]], x, -zp)
+            y0 = max(yl, yr) - 0.5
         for side, sz in (("Left", 1), ("Right", -1)):
-            m.add(f"{side} Spoiler Post", "Box", (x, y0 + 4, sz * (hw - 18)), (6, 8, 3), paint=True, part="Rear Spoiler",
+            m.add(f"{side} Spoiler Post", "Box", (x, y0 + 4, sz * zp), (6, 8, 3), paint=True, part="Rear Spoiler",
                   edge=1, steps=1, smooth=True)
         m.add("Spoiler Wing", "Box", (x - 1, y0 + 9, 0), (13, 2.5, 2 * hw - 16), paint=True, part="Rear Spoiler",
               rot=(0, 0, -6), edge=1.1, steps=2, smooth=True)
@@ -392,7 +396,7 @@ def bolts_for(m, g, part):
         return lug_ring(m, part)
     if part == "Spare Tire":
         return lug_ring(m, part, 3)
-    if part.endswith(" Brake"):
+    if part.endswith(" Brake") and has(m, part + " Caliper"):
         lo, hi = part_box(m, part, [part + " Caliper"])
         return face(lo, hi, 2, outward(lo, hi), [(0.5, 0.5)])
     if part in ("Left Cylinder Head", "Right Cylinder Head", "Alternator"):
@@ -718,6 +722,42 @@ def hood_clear(m, gap=0.3):
     return bad
 
 
+# The official cars stand about 1.1x real size at 64 units a metre (wheelbases: Fairmont 1.16, Escort 1.13,
+# Bronco 1.13, Mustang, Torino and Thunderbird 1.09-1.10, F150 1.02; their tyres 47-50 units across), so a car
+# drawn to its real size looked a size class smaller next to them (a 2002 Taurus shorter than a 1979 Fairmont).
+OFFICIAL_SCALE = 1.10
+
+
+def scale_model(m, k=OFFICIAL_SCALE):
+    """Scale the whole car about the ground under its middle (pieces, outlines, shells, rounding, bolts)."""
+    def pt(v):
+        return [round(v[0] * k, 3), round(G + (v[1] - G) * k, 3), round(v[2] * k, 3)]
+    for p in m.pieces:
+        p["pos"] = pt(p["pos"])
+        p["size"] = [round(v * k, 3) for v in p["size"]]
+        if "points" in p:
+            p["points"] = [[round(a * k, 3), round(b * k, 3)] for a, b in p["points"]]
+        if "cuts" in p:
+            p["cuts"] = [[round(a * k, 3), round(b * k, 3), round(r * k, 3)] for a, b, r in p["cuts"]]
+        if "sections" in p:
+            p["sections"] = [[round(v * k, 3) for v in sec[:5]] + list(sec[5:]) for sec in p["sections"]]
+        if "edge" in p:
+            p["edge"] = round(p["edge"] * k, 3)
+        if "shoulder" in p:  # the line y = y0 + slope x, scaled about the ground (12.32)
+            p["shoulder"][0] = round(G + (p["shoulder"][0] - G) * k, 3)
+        if "path" in p:  # tubes (12.32 shut lines)
+            p["path"] = [[round(v * k, 3) for v in q] for q in p["path"]]
+            p["thick"] = round(p["thick"] * k, 3)
+        for f in ("bulge", "bow"):
+            if f in p:
+                p[f] = round(p[f] * k, 3)
+        for f in ("bulge_y", "bow_x"):
+            if f in p:
+                p[f] = [round(v * k, 3) for v in p[f]]
+    for r in m.rules.values():
+        r["bolts"] = [pt(b) for b in r.get("bolts", [])]
+
+
 def finish_car(m, g, d, shell=(), parts=None):
     """The kit, the Model Creator 2 finish and the rules, on a car whose body is built: shell pieces join the fixed
     body (no workshop part), parts groups pieces into parts."""
@@ -727,10 +767,17 @@ def finish_car(m, g, d, shell=(), parts=None):
     if parts:
         group(m, parts)
     frame(m, *shell)
+    depth(m, g)  # 12.33: lamp housings, grille surrounds and bars, black lower valances (depth.py)
+    curve_sides(m)
+    follow_side(m)
+    rake_face(m)
+    dress(m, g)
     hood_clear(m)
     add_kit(m, g, d)
     modernize(m)
+    crisp(m, g)
     add_rules(m, g)
     if g.get("tyres_rims", True):
         tyres_rims(m)
+    scale_model(m, g.get("scale", OFFICIAL_SCALE))
     return m

@@ -25,12 +25,28 @@ struct Settings {
     int music_volume = 100;          // 0..100, music
     bool pause_unfocused = true;     // the clock and auction stop while the window is in the background
     bool large_text = false;         // the small white text (hints, status line, hover info) in the bigger font
+    bool big_text = false;           // Enhanced: every letter drawn bigger (Text Size: Large), shrunk where room is short
     bool colorblind = false;
     std::string workshop = "bay";    // bay | grey: the Workshop background in Enhanced (grey = the original plain grey)         // Show Condition colours that do not lean on red and green
     std::string carlot = "updated";  // updated | classic: the Car Lot's look in Enhanced (classic = the original lot)
     std::string auction = "updated"; // updated | classic: the Auction stage's look in Enhanced
+    std::string ui_style = "steel";  // Enhanced UI style (pack skins/<id>), or "classic" (the original art)
+    bool style_click = false;        // Enhanced: buttons click with the UI style's own sound
+    std::string ui_pointer = "style";  // Enhanced: style (the style's pointers), classic, or spark (a story reward)
+    std::map<std::string, std::string> style_accents;  // per style: accent name (gamemenu accent_names), "" = the style's
+    std::string accent_for(const std::string& style) const {
+        auto it = style_accents.find(style);
+        return it == style_accents.end() ? std::string() : it->second;
+    }
+    void set_accent(const std::string& style, const std::string& a) {
+        if (a.empty()) style_accents.erase(style); else style_accents[style] = a;
+    }
+    bool style_unlocks = false;      // Enhanced: styles with a goal stay locked until a mechanic meets it (styleunlock.h)
     bool wide_screen = true;         // Enhanced: wide windows get wide screens (layout.h) instead of black bars
     std::string parts_bin = "classic";  // classic | tall: Enhanced Workshop, tall = taller viewer, bin folds to its tab
+    bool tooltips = false;           // name, one line and the key when the pointer rests on a button (Enhanced)
+    std::vector<std::string> manual_marks;  // Shop Manual pages marked by the player
+    std::vector<std::string> secrets;       // Enhanced secrets opened on this computer (naughty.h), for every mechanic
     std::vector<std::string> no_ask; // confirm boxes ticked "Don't ask again": buy, repair, scrap
     std::map<std::string, unsigned> keys;  // shortcut id -> SDL_Keycode, only those changed from the defaults (keys.h)
 
@@ -45,6 +61,9 @@ struct Settings {
     bool lot_updated() const { return carlot == "updated" && !original_game; }
     bool auction_updated() const { return auction == "updated" && !original_game; }
     bool wide() const { return wide_screen && !original_game; }
+    float text_scale() const { return big_text && !original_game ? 1.25f : 1.0f; }
+    // The UI style in use: "" = the original art (Classic, or Original game).
+    std::string skin() const { return original_game || ui_style == "classic" ? std::string() : ui_style; }
     bool bin_tall() const { return parts_bin == "tall" && !original_game; }
     bool upscaled_art() const { return art == "upscaled" && !original_game; }
     void apply(const Options& o);    // command-line options win over the file

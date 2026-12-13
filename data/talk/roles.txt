@@ -1,0 +1,205 @@
+; Role lines for the painted-face roster (people/people.json roles). No family words here, so every line
+; fits every age a role can be. Same format as the other files.
+
+@story role=soccer_mom
+Practice starts at four, the game is at six, and the snack schedule is my responsibility.
+It's full of shin guards and orange slices. Please don't judge the smell.
+Somebody's cleat went through the seat. I won't say whose.
+@close role=soccer_mom
+I need it back before the carpool. The carpool waits for no one.
+@story role=pastor
+It needs to make it to Sunday service. I've been praying, but I thought I'd also try a mechanic.
+I visit folks all over the county in this. It's been a faithful servant. Until today.
+@close role=pastor
+Bless you. And bless your wrenches.
+@story role=trucker
+I drive an eighteen-wheeler all week. This is my day off, and it picked today to quit.
+Eighteen wheels I can handle. This little thing has me stumped.
+@close role=trucker
+Ten-four. I'll be at the diner.
+@story role=nurse
+I just pulled a double shift. It made a noise the whole way here, and I was too tired to care.
+I need it for the night shift. Hospitals don't close.
+@close role=nurse
+Take its temperature, run some tests, you know the drill.
+@story role=sheriff
+This is the county's finest. Or it was, until this morning.
+I keep the peace around here. This {vehicle} is disturbing it.
+@close role=sheriff
+Do it right. I know where you work.
+@story role=deputy
+The sheriff said fix it before he sees it. So, fix it before he sees it.
+It's my first week on the job and I already scratched it.
+@story role=college_kid
+I have finals, a part-time job and twelve dollars. Okay, more than twelve. Barely.
+It's how I get home for the holidays. And to do laundry.
+@close role=college_kid
+Is there a student discount? There should be a student discount.
+@story role=hippie
+It's been to every festival in three states, man. It's tired. We're all tired.
+The vibes in the engine are really bad today.
+@close role=hippie
+Peace, love and new spark plugs. Thanks, friend.
+@story role=colonel
+I ran a tight ship for thirty years. This {vehicle} does not run a tight ship.
+It failed inspection. Mine, not the state's.
+@close role=colonel
+I expect it back at oh-five-hundred. Kidding. But not by much.
+@story role=realtor
+I drive clients around all day. Nobody buys a house from someone whose {vehicle} rattles.
+It's a great little {vehicle}. Lots of character. Some might call it a fixer-upper.
+@close role=realtor
+Location, location, location. Mine is here until it's done.
+@story role=chef
+I deliver to the farmers market every week. Right now it smells like burnt onions, and not in a good way.
+Something's undercooked under the hood.
+@close role=chef
+Season it to taste. I mean fix it. Fix it to taste.
+@story role=waitress
+Twelve hours on my feet, and now the {vehicle} won't go. I'm not walking home.
+I've been saving my tips for this. Make them count.
+@close role=waitress
+I'll be right over here. Take your time, hon. Not too much time.
+@story role=rancher
+The cattle won't feed themselves. I need it back on the ranch.
+It's been fording creeks and hauling feed since before you were born.
+@story role=teacher
+I've got thirty papers to grade and a {vehicle} that won't start. Guess which one I'm grading first.
+It needs to get me to school before the first bell. Every day. Including today.
+@close role=teacher
+I'll be checking your work. I always check the work.
+@story role=professor
+I have a theory about what's wrong. My theory is that I don't know.
+I've published four papers on engines. All on the history of them, sadly.
+@story role=mailman
+Rain, sleet, snow, I deliver. But not without wheels.
+I put a lot of miles on it. More than you'd think. Way more.
+@close role=mailman
+Neither rain nor snow. But maybe this. Please hurry.
+@story role=pizza_guy
+Thirty minutes or it's free. It's been forty-five and I'm still here.
+The whole thing smells like pepperoni. That's not the problem. The problem is it won't run.
+@close role=pizza_guy
+I'll throw in a free pizza if it's quick. Okay, a coupon.
+@story role=skater
+I can ollie a curb but I can't fix a {vehicle}. That's why I'm here.
+It's got my board in the back. And a lot of stickers. Don't touch the stickers.
+@story role=goth
+It's black. It should stay black. Like my soul. And my coffee.
+It made a noise like a dying bat. I liked it, but it's probably bad.
+@close role=goth
+Whatever. I mean, thanks. Whatever.
+@story role=fisher
+The bass are biting and I'm stuck in town. It's a tragedy.
+It smells a little fishy. That's normal. The smoke is not.
+@close role=fisher
+Hook, line and sinker. Get it done.
+@story role=lawyer
+I'm due in court at nine. Objection, {vehicle}. Objection.
+@close role=lawyer
+Let's get this settled out of court. By which I mean quickly.
+@story role=dentist
+It's making a grinding noise. I know a lot about grinding.
+I need it to get to the office. People's teeth won't clean themselves.
+@close role=dentist
+Open wide and say ah. I mean the hood. Open the hood.
+@story role=contractor
+I'm on a job across town. Two weeks late, but who's counting? The client is counting.
+It's carried a ton of lumber. Not literally a ton. Maybe literally.
+@close role=contractor
+I'll give you my usual estimate. Come back in two weeks.
+@story role=musician
+It carries my whole band's gear. The drummer rides on top. Kidding.
+It hit a sour note on the highway and hasn't stopped.
+@story role=rocker
+It's too loud. Said nobody. Except it's not loud anymore, and that's the problem.
+I need it ready for the tour. Well, the gig. At the bowling alley.
+@close role=rocker
+Make it rock. And make it roll. Mostly roll.
+@story role=reporter
+I've got a deadline in two hours and a story across the county.
+Breaking news: my {vehicle} is broken.
+@close role=reporter
+Off the record? I'm in a hurry. On the record? Also in a hurry.
+@story role=fireman
+I'm off duty, so this is my own emergency.
+It's not on fire. I'd know. That's kind of my whole job.
+@story role=paramedic
+I keep everyone else alive. Now it's your turn to save someone.
+I need it to get to work. Sirens not included.
+@story role=mayor
+The parade is this weekend and the town needs to see me in a working {vehicle}.
+I'd like to keep this quiet. It's an election year.
+@close role=mayor
+I'll mention you in my next speech. Favorably, if it's done well.
+@story role=librarian
+It's overdue for repairs. Very overdue. I'd fine it, if I could.
+Shhh. Do you hear that? That's the noise. It's very loud for a library.
+@close role=librarian
+Please return it in the condition you'd like to find it.
+@story role=bowler
+League night is Thursday and I've got a perfect game in me. I can feel it.
+I keep my lucky ball in the trunk. Please don't move the lucky ball.
+@story role=gamer
+I'd just restart it, but that's not how this works, apparently.
+It's lagging. Like, real life lag.
+@close role=gamer
+Is there a speedrun option? I'll take the speedrun option.
+@story role=surfer
+The waves are gnarly this week and I'm stuck in a parking lot.
+It's got sand in places sand shouldn't be. Like, everywhere.
+@close role=surfer
+Righteous. Totally righteous. Call me when it's stoked.
+@story role=collector
+I have eleven of these. This one is the one I actually drive.
+It has to be correct. Every bolt. I'll know if it isn't.
+@close role=collector
+Original parts if you can. I'm not saying I'll check. I'll check.
+@story role=mechanic
+I'd fix it myself, but my own shop is swamped. Don't tell my customers.
+I know exactly what's wrong. I just don't have time.
+@close role=mechanic
+I'll be watching. Professionally. Respectfully. Closely.
+@story role=racer
+Race day is coming. It's got to be faster than last time.
+I took a corner a little too fast. A lot too fast.
+@story role=businessman
+I have a meeting at noon and my {vehicle} has a meeting with you.
+Time is money, and this {vehicle} is costing me both.
+@close role=businessman
+Bill it to the company. No, wait. I am the company.
+@story role=sport_rider vehicle=bike
+I took it to the canyon. The canyon won.
+It's quick, it's loud, and right now it's broken.
+@story role=courier
+Packages don't deliver themselves. Well, they will if you fix this.
+I've done four hundred miles this week. It's done four hundred and quit.
+@close role=courier
+Signature required. Yours, when it's done.
+@story role=lowballer
+I'm not paying a cent over what's fair. And I decide what's fair.
+I've seen cheaper. I've seen much cheaper. But here I am.
+@close role=lowballer
+And I'm not paying for anything I can't see.
+@story role=newlywed
+We just got married! This was the getaway {vehicle}. It got away. Then it stopped.
+It still has cans tied to the back. Please leave the cans.
+@close role=newlywed
+It needs to last till death do us part. Or at least the honeymoon.
+@story role=farmer
+The tractor's busy, so I brought this. Now this is busy too.
+Hay season waits for nobody.
+@story role=grandma
+I've baked cookies for whoever fixes it. They're in the glovebox. Don't tell anyone.
+It's done me proud for thirty years. Let's make it thirty more.
+@story role=scooter vehicle=bike
+It's small, but it's mine. And it's not going anywhere.
+I zip around town on it every day. Today I'm not zipping.
+@story role=ranger
+I patrol the park in this. The bears laughed at me today.
+It's got mud on it from three counties. That's not the problem.
+@close role=ranger
+Leave no trace. Except on the bill, I guess.
+
+@story role=lawyer era=older,modern
+I've read the warranty. Twice. It doesn't cover this.

@@ -79,4 +79,14 @@ inline Mat4 perspective(float fov_y, float aspect, float znear, float zfar) {
     return r;
 }
 
+// Orthographic projection with depth 0..1, half_w / half_h units from the middle to the edges.
+inline Mat4 orthographic(float half_w, float half_h, float znear, float zfar) {
+    Mat4 r;
+    r.at(0, 0) = 1 / half_w;
+    r.at(1, 1) = 1 / half_h;
+    r.at(2, 2) = -1 / (zfar - znear);
+    r.at(2, 3) = -znear / (zfar - znear);
+    return r;
+}
+
 }  // namespace gh

@@ -24,6 +24,7 @@ def scion_xb():
     hw = W / 2
     prof = Profile(xf=xf, xr=xr, hw=hw, ys=ys, yb=yb, xa=xa, xc=xr + 1, nose_drop=5, hood_curve=1.6, nose_r=8,
                    nose_flat=0.55, tail_r=5, tail_flat=0.72, lean=1.5)
+    m.prof = prof
     doors = [("Front Door", -8, axf - R - ARCH), ("Rear Door", axr + R + ARCH, -8)]
     z = lower_body(m, xf=xf, xr=xr, axf=axf, axr=axr, R=R, tw=tw, W=W, ys=ys, yb=yb, doors=doors, prof=prof,
                    body_line=yb - 8, tail_tuck=2)
@@ -45,7 +46,7 @@ def scion_xb():
     m.pair_at("Mirror", "Box", (xa - 6, prof.top(xa - 6) + 4, zm + 2.2), (8, 8, 6.4), color=BLACK)
     s = engine_scale(ys, yb)
     d = m.drivetrain(axf + 6, ys + 2, axr, 30, -10, ys + 22, 24, rwd=False, scale=s, x_tail=xr)
-    door_handles(m, doors, yb - 8, prof.side_z(yb - 8) - 0.3)
+    door_handles(m, doors, yb - 8, 0, prof=prof)
     wipers(m, xa, prof.top(xa) + 2, W / 2 - 6)
     g = dict(kind="car", axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=W / 2, core=W / 2 - tw - 4,
              roof=gh["roof"], dice=(38 - 7, gh["under"](31) - 0.6), cb=(xr + 14, gh["roof"][2], -(gh["roof"][3] - 9)),
@@ -60,12 +61,12 @@ def crown_victoria():
     an upright greenhouse with a gently arched roof; Sedan / Police / Taxi trims."""
     L, W = 345, 127
     xf, xr = L / 2, -L / 2
-    ys, yb, yr = G + 12, G + 58, G + 92
+    ys, yb, yr = G + 12, G + 56, G + 91
     m, g, d, shell, parts, prof = sedan(
         "2003 Ford Crown Victoria", L=L, W=W, axf=109, axr=-77, R=22, tw=14, ys=ys, yb=yb, yr=yr, xa=70, xrf=32, xrr=-62,
         xc=-98, bx=-2, rwd=True, eng_dx=-20, cab_x=-10, side_pipes=True, crown=5, exhaust_z=34, seat_dy=20, seat_z=28,
-        belt_rise=1.5, nose_drop=4, hood_curve=2.0, tail_drop=2, nose_r=11, nose_flat=0.55, tail_r=9, tail_flat=0.6, lean=2.0,
-        glass=dict(tumble=7, roof_arc=1.6, ws_bow=0.14, rw_bow=0.14, inset=3.5, c_thick=7))
+        belt_rise=1.5, nose_drop=5.5, hood_curve=2.0, tail_drop=2, nose_r=11, nose_flat=0.55, tail_r=9, tail_flat=0.6, lean=2.8,
+        glass=dict(tumble=9.5, roof_arc=2.4, ws_bow=0.14, rw_bow=0.14, inset=3.5, c_thick=7))
     m.engine = "v8_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)
@@ -123,6 +124,7 @@ def jeep_wrangler():
     hw = W / 2
     prof = Profile(xf=xf, xr=xr, hw=hw, ys=ys, yb=yb, xa=xa, xc=xr + 2, nose_drop=1.5, nose_r=4, nose_flat=0.88, tail_r=4,
                    tail_flat=0.85, lean=0.6)
+    m.prof = prof
     z = lower_body(m, xf=xf, xr=xr, axf=axf, axr=axr, R=R, tw=tw, W=W, ys=ys, yb=yb, core_name="Tub", prof=prof, lips=False,
                    rocker=False, nose_tuck=1, tail_tuck=1, end_rnd=0.1,
                    doors=[("Door", -12, axf - R - ARCH), ("Tub Side", axr + R + ARCH, -12)])
@@ -144,7 +146,7 @@ def jeep_wrangler():
     zt = prof.side_z(top + 3)
     m.pair_at("Turn Signal", "Box", (xf - 4, top + 3, W / 2 + 3), (6, 4, 4), color=AMBER, finish=LIGHT)
     m.span("Front Bumper", "Box", xf, xf + 8, ys - 6, ys + 8, -(W / 2 + 4), W / 2 + 4, color=BLACK, edge=2, steps=2, smooth=True)
-    m.span("Rear Bumper", "Box", xr - 6, xr, ys - 6, ys + 6, -(W / 2 + 2), W / 2 + 2, color=BLACK, edge=2, steps=2, smooth=True)
+    step_bumper(m, "Rear Bumper", xr - 6, xr, ys - 6, ys + 6, W / 2 + 2, color=BLACK, edge=2, steps=2, smooth=True)
     back(m, prof, "Tail Light", 45.5, 53.5, yb - 22, yb - 4, proud=0.8, n=2, color=RED, finish=LIGHT)
     m.add("Spare Tire", "Wheel", (xr - 10, yb - 8, 0), (2 * R, 2 * R, tw), color=GREY, rot=(0, 90, 0))
     zm = prof.side_z(yb)
@@ -152,7 +154,7 @@ def jeep_wrangler():
     m.pair_at("Windshield Hinge", "Box", (xa - 1, yb + 2, W / 2 - 4), (5, 4, 4), color=BLACK)
     s = engine_scale(ys, yb)
     d = m.drivetrain(axf - 18, ys + 2, axr, 30, -26, ys + 18, 24, rwd=True, scale=s, x_tail=xr)
-    door_handles(m, [("Door", -12, axf - R - ARCH)], yb - 8, prof.side_z(yb - 8) - 0.3, color=BLACK)
+    door_handles(m, [("Door", -12, axf - R - ARCH)], yb - 8, 0, color=BLACK, prof=prof)
     wipers(m, xa, yb + 3, W / 2 - 8)
     hz = (W - 4) / 2
     g = dict(kind="suv", axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=W / 2, core=W / 2 - tw - 4,
@@ -182,6 +184,7 @@ def ford_f150():
     xa = 89
     prof = Profile(xf=xf, xr=xr, hw=hw, ys=ys, yb=yb, xa=xa, xc=cab_back, nose_drop=4, hood_curve=1.8, nose_r=8,
                    nose_flat=0.66, tail_r=0, lean=1.5)
+    m.prof = prof
     z, doors, gh = truck_cab(m, prof=prof, axf=axf, axr=axr, R=R, tw=tw, cab_back=cab_back, bed_front=bed_front, xa=xa,
                              xrf=58, yr=yr, b_pillar=-14, rear_door=-14, lip=3.0, tumble=6, crown=6,
                              bed_floor=G + 54, tailgate_bottom=ys + 4)
@@ -195,7 +198,7 @@ def ford_f150():
     front(m, prof, "Grille Surround Side", 33.5, 36, yt - 32, yt, proud=2.0, depth=2.2, n=1, color=CHROME)
     front(m, prof, "Headlight", 37, 60, yt - 28, yt - 6, proud=0.9, color=WHITE, finish=LIGHT)
     bumper_shell(m, "Front Bumper", prof, ys - 4, ys + 12, depth=7, wrap=6, rnd=0.35, out=2.0, color=CHROME)
-    m.span("Rear Bumper", "Box", xr - 8, xr, ys - 4, ys + 10, -(hw + 1), hw + 1, color=CHROME, edge=3, steps=2, smooth=True)
+    step_bumper(m, "Rear Bumper", xr - 8, xr, ys - 4, ys + 10, hw + 1, color=CHROME, edge=3, steps=2, smooth=True)
     zt = prof.side_z(yb - 16)
     m.pair("Tail Light", "Box", xr - 1.5, xr + 0.5, yb - 30, yb - 2, hw - s + 2, zt - 1.2, color=RED, finish=LIGHT)
     zm = prof.side_z(yb)
@@ -205,7 +208,7 @@ def ford_f150():
            smooth=True)
     sc = engine_scale(ys, yb)
     d = m.drivetrain(axf - 18, ys + 4, axr, 36, 0, ys + 20, 30, rwd=True, scale=sc, x_tail=xr)
-    door_handles(m, doors, yb - 10, prof.side_z(yb - 10) - 0.3)
+    door_handles(m, doors, yb - 10, 0, prof=prof)
     wipers(m, xa, prof.top(xa) + 3, hw - 8)
     g = dict(kind="truck", axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=hw, core=hw - s,
              roof=gh["roof"], dice=(58 - 7, gh["under"](51) - 0.6), cb=(bed_front - 10, yb + 2, hw - s / 2), side_pipes=True,
@@ -237,13 +240,14 @@ def ford_econoline():
     top = yr - 4
     prof = Profile(xf=xf, xr=xr, hw=hw, ys=ys, yb=yh, xa=xa, xc=xr, nose_drop=4, hood_curve=1.5, nose_r=10, nose_flat=0.6,
                    tail_r=3, tail_flat=0.9, lean=1.0, y_wide=ys + 0.3 * (yb - ys))
+    m.prof = prof
     belt = lambda x: yb
     m.span("Engine Bay", "Box", xa, axf + R + ARCH, ys, yh - 1, -(hw - s), hw - s, paint=True)
     m.span("Body", "Box", axr - R - 2, xa, ys, yb, -(hw - s), hw - s, paint=True)
     end_shell(m, "Front End", prof, axf + R + ARCH, front=True, tuck=2.0, rnd=0.12, paint=True)
     end_shell(m, "Rear End", prof, axr - R - ARCH, front=False, top=belt, tuck=1.5, rnd=0.1, paint=True)
-    side_panel(m, "Front Fender", xa, axf + R + ARCH, prof, depth=s, cuts=[(axf, G + R, R + 3)], paint=True)
-    side_panel(m, "Rear Quarter Panel", axr - R - ARCH, axr + R + ARCH, prof, top=belt, depth=s, cuts=[(axr, G + R, R + 3)],
+    side_panel(m, "Front Fender", xa, axf + R + ARCH, prof, depth=s, cuts=[(axf, G + R, R + AG)], paint=True)
+    side_panel(m, "Rear Quarter Panel", axr - R - ARCH, axr + R + ARCH, prof, top=belt, depth=s, cuts=[(axr, G + R, R + AG)],
                paint=True)
     side_panel(m, "Front Door", xb, xa, prof, top=belt, depth=s, paint=True, c=2.5)
     side_panel(m, "Side Panel", axr + R + ARCH, xb, prof, top=belt, depth=s, paint=True, c=2.5)
@@ -251,7 +255,7 @@ def ford_econoline():
     wheel_arch(m, "Rear Wheel", axr, R, prof, hw - s, part="Rear Quarter Panel", lip=2.6)
     lid_shell(m, "Hood", prof, xa, xf - 0.8, rise=3, crown=6, inset=2)
     m.span("Cowl", "Box", xa - 4, xa + 6, yh, yb, -(hw - 2), hw - 2, color=BLACK, finish=GRILLE)
-    z = hw - s / 2
+    z = flush_z(prof, R, tw, (axf, axr), hw - s / 2)
     m.wheels(axf, axr, z, 2 * R, tw)
     # the tall cargo box behind the cab, glass only in the cab; one leaning plane with the body side below
     zb, zt = prof.side_z(yb - 1), prof.side_z(top)
@@ -288,13 +292,13 @@ def ford_econoline():
     front(m, prof, "Headlight", 32, 52, yt - 17, yt - 4, proud=0.9, color=WHITE, finish=LIGHT)
     front(m, prof, "Turn Signal", 52, 61, yt - 17, yt - 4, proud=0.7, depth=2.5, color=AMBER, finish=LIGHT)
     bumper_shell(m, "Front Bumper", prof, ys - 4, ys + 10, depth=7, wrap=5, rnd=0.3, out=1.5, color=GREY)
-    m.span("Rear Bumper", "Box", xr - 7, xr, ys - 4, ys + 8, -(hw + 1), hw + 1, color=GREY, edge=2.5, steps=2, smooth=True)
+    step_bumper(m, "Rear Bumper", xr - 7, xr, ys - 4, ys + 8, hw + 1, color=GREY, edge=2.5, steps=2, smooth=True)
     back(m, prof, "Tail Light", 57, 63.5, yb - 26, yb + 10, proud=0.8, n=2, color=RED, finish=LIGHT)
     zm = prof.side_z(yb + 16)
     m.pair_at("Mirror", "Box", (xa - 14, yb + 16, zm + 5.5), (5, 18, 10), color=BLACK)
     sc = engine_scale(ys, yh)
     d = m.drivetrain(axf - 10, ys + 2, axr, 40, 10, ys + 26, 30, rwd=True, scale=sc, x_tail=xr)
-    door_handles(m, [("Front Door", xb, xa)], yb - 8, prof.side_z(yb - 8) - 0.3, color=BLACK)
+    door_handles(m, [("Front Door", xb, xa)], yb - 8, 0, color=BLACK, prof=prof)
     wipers(m, xa, yh + 3, hw - 8)
 
     def rear_door_bolts(mm, part):

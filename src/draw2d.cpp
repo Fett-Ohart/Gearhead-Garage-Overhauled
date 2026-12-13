@@ -1,6 +1,7 @@
 #include "draw2d.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 
 namespace gh {
@@ -77,14 +78,80 @@ void Draw2D::set_upscaled(bool on) {
     release();  // reload everything from the other set
 }
 
-Draw2D::Tex Draw2D::texture(const std::string& rel, Key keying) {
+void Draw2D::set_skin(const std::string& id) {
+    if (id == skin_) return;
+    skin_ = id;
+    release();
+}
+
+void Draw2D::set_accent(SDL_Color from, bool to_on, SDL_Color to, bool camo) {
+    const bool same = to_on == accent_on_ && camo == accent_camo_ && (!to_on ||
+        (from.r == accent_from_.r && from.g == accent_from_.g && from.b == accent_from_.b &&
+         to.r == accent_to_.r && to.g == accent_to_.g && to.b == accent_to_.b));
+    if (same) return;
+    accent_on_ = to_on;
+    accent_camo_ = camo;
+    accent_from_ = from;
+    accent_to_ = to;
+    if (!skin_.empty()) release();
+}
+
+namespace {
+void hue_sat(float r, float g, float b, float& h, float& s, float& mx) {
+    mx = std::max({r, g, b});
+    const float mn = std::min({r, g, b}), d = mx - mn;
+    s = mx > 0 ? d / mx : 0;
+    if (d <= 0) { h = 0; return; }
+    if (mx == r) h = std::fmod((g - b) / d + 6.0f, 6.0f);
+    else if (mx == g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+}
+}  // namespace
+
+void Draw2D::apply_accent(Image& img, float scale) const {
+    float fh = 0, fs = 0, fm = 0;
+    hue_sat(accent_from_.r / 255.f, accent_from_.g / 255.f, accent_from_.b / 255.f, fh, fs, fm);
+    if (fs < 0.15f || fm <= 0) return;  // a grey accent can't be told from the panels
+    static const SDL_Color camo[] = {{86, 98, 52, 255}, {120, 108, 70, 255}, {54, 66, 38, 255}, {150, 140, 96, 255}};
+    for (int y = 0; y < img.height; ++y)
+        for (int x = 0; x < img.width; ++x) {
+            uint8_t* p = &img.rgba[(size_t(y) * size_t(img.width) + size_t(x)) * 4];
+            if (p[3] == 0) continue;
+            float h = 0, s = 0, m = 0;
+            hue_sat(p[0] / 255.f, p[1] / 255.f, p[2] / 255.f, h, s, m);
+            float dh = std::fabs(h - fh);
+            dh = std::min(dh, 360 - dh);
+            if (dh > 16 || s < fs * 0.55f || m < 0.12f) continue;
+            const float k = std::min(1.6f, m / fm);
+            SDL_Color t = accent_to_;
+            if (accent_camo_) {  // blotches about 12 screen units across
+                const int cx = int(float(x) / scale / 12), cy = int(float(y) / scale / 9);
+                const unsigned hsh = unsigned(cx * 73856093) ^ unsigned((cy + (cx & 1)) * 19349663);
+                t = camo[(hsh >> 3) % 4];
+            }
+            p[0] = uint8_t(std::min(255.f, t.r * k));
+            p[1] = uint8_t(std::min(255.f, t.g * k));
+            p[2] = uint8_t(std::min(255.f, t.b * k));
+        }
+}
+
+Draw2D::Tex Draw2D::texture(const std::string& rel_in, Key keying) {
+    // "!<path>": the art without the UI style (Style Options pointer: Classic)
+    const bool no_skin = !rel_in.empty() && rel_in[0] == '!';
+    const std::string rel = no_skin ? rel_in.substr(1) : rel_in;
     const bool key_black = keying == Key::black;
-    std::string key = (keying == Key::black ? "k:" : keying == Key::corner ? "c:" : "n:") + rel;
+    std::string key = (keying == Key::black ? "k:" : keying == Key::corner ? "c:" : "n:") + rel_in;
     if (auto it = cache_.find(key); it != cache_.end()) return it->second;
     Tex out;
     std::optional<Image> img;
     bool hd = false;
-    if (upscaled_ && pack_.exists("hd/" + rel)) {
+    if (!no_skin && !skin_.empty() && pack_.exists("skins/" + skin_ + "/" + rel)) {  // the UI style's own art (4x, alpha)
+        img = pack_.load_image("skins/" + skin_ + "/" + rel);
+        hd = img.has_value();
+        if (img && accent_on_ && rel.find("/pointers/") == std::string::npos) apply_accent(*img, 4);
+    }
+    if (!img && upscaled_ && pack_.exists("hd/" + rel)) {
         img = pack_.load_image("hd/" + rel);
         hd = img.has_value();
     }
@@ -128,7 +195,9 @@ Draw2D::Tex Draw2D::texture(const std::string& rel, Key keying) {
         cache_[key] = Tex{};
         return Tex{};
     }
-    SDL_SetTextureBlendMode(t, keying != Key::none ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
+    // A UI style's art carries its own alpha (icons drawn over the screen with see-through edges).
+    const bool skinned = !no_skin && !skin_.empty() && pack_.exists("skins/" + skin_ + "/" + rel);
+    SDL_SetTextureBlendMode(t, keying != Key::none || skinned ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
     // Upscaled art is mostly shrunk to fit, where smooth filtering looks best.
     SDL_SetTextureScaleMode(t, sdl_mode(mode_));
     out.t = t;
@@ -140,6 +209,31 @@ void Draw2D::begin_frame() {
     SDL_SetRenderLogicalPresentation(r_, layout.width(), kHeight, SDL_LOGICAL_PRESENTATION_LETTERBOX);
     SDL_SetRenderDrawColor(r_, 0, 0, 0, 255);
     SDL_RenderClear(r_);
+}
+
+Draw2D::Tex Draw2D::wide_texture(const std::string& rel) {
+    const std::string key = "w:" + rel;
+    if (auto it = cache_.find(key); it != cache_.end()) return it->second;
+    Tex out;
+    const std::string path = "skins/" + skin_ + "/wide/" + rel;
+    std::optional<Image> img;
+    if (!skin_.empty() && pack_.exists(path)) img = pack_.load_image(path);
+    if (img && accent_on_) apply_accent(*img, 4);
+    auto orig = pack_.image_size(rel);
+    if (img && orig && orig->second > 0 && img->height % orig->second == 0) {
+        if (SDL_Texture* t = SDL_CreateTexture(r_, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STATIC, img->width, img->height)) {
+            if (SDL_UpdateTexture(t, nullptr, img->rgba.data(), img->width * 4)) {
+                SDL_SetTextureBlendMode(t, SDL_BLENDMODE_NONE);
+                SDL_SetTextureScaleMode(t, sdl_mode(mode_));
+                out.t = t;
+                out.scale = float(img->height / orig->second);  // NOLINT(bugprone-integer-division): exact, checked
+            } else {
+                SDL_DestroyTexture(t);
+            }
+        }
+    }
+    cache_[key] = out;
+    return out;
 }
 
 void Draw2D::draw_wall(SDL_FRect c) {
@@ -171,8 +265,15 @@ void Draw2D::draw_background(const std::string& rel) {
     if (!t.t) return;
     const float iw = float(t.t->w) / t.scale, ih = float(t.t->h) / t.scale;
     const WidePlan* plan = layout.plan();
+    if (!raw_ && !layout.grouped() && iw >= 600 && layout.skin_wide()) {
+        if (Tex w = wide_texture(rel); w.t) {  // the style's own 16:9 design, across the whole canvas
+            SDL_FRect d{0, 0, float(layout.width()), float(kHeight)};
+            SDL_RenderTexture(r_, w.t, nullptr, &d);
+            return;
+        }
+    }
     if (raw_ || layout.extra() == 0 || layout.grouped() || iw < 600) { draw(rel, 0, 0); return; }
-    if (!plan) {
+    if (!plan || layout.skinned()) {
         const float dx = layout.centre_dx();
         draw_wall({0, 0, dx, float(kHeight)});
         draw_wall({dx + iw, 0, float(layout.width()) - dx - iw, float(kHeight)});
@@ -210,14 +311,38 @@ bool Draw2D::draw(const std::string& rel, float x, float y, Key key) {
     Tex t = texture(rel, key);
     if (!t.t) return false;
     const float w = float(t.t->w) / t.scale, h = float(t.t->h) / t.scale;
-    SDL_FRect dst{place_x(x, y + h / 2), y, w, h};
+    const SDL_FPoint p = place_pt(x, y + h / 2);
+    SDL_FRect dst{p.x, p.y - h / 2, w, h};
     return SDL_RenderTexture(r_, t.t, nullptr, &dst);
 }
 
 bool Draw2D::draw_part(const std::string& rel, SDL_FRect src, float x, float y, Key key) {
     Tex t = texture(rel, key);
     if (!t.t) return false;
-    SDL_FRect dst{place_x(x, y + src.h / 2), y, src.w, src.h};
+    if (!raw_ && !layout.grouped() && layout.skinned() && float(t.t->w) / t.scale >= 600 && float(t.t->h) / t.scale >= 470) {
+        // A piece of a screen's art (a button's up or down look) in a UI style with its own layout: the
+        // piece is cut where the style drew it, and shown where the layout puts the button.
+        Tex a = t;
+        if (layout.skin_wide())
+            if (Tex w = wide_texture(rel); w.t) a = w;
+        const SDL_FRect d = layout.design({x, y, src.w, src.h});
+        const SDL_FRect s{d.x * a.scale, d.y * a.scale, d.w * a.scale, d.h * a.scale};
+        const SDL_FRect dst = layout.map_rect({x, y, src.w, src.h});
+        return SDL_RenderTexture(r_, a.t, &s, &dst);
+    }
+    const SDL_FPoint p = place_pt(x, y + src.h / 2);
+    SDL_FRect dst{p.x, p.y - src.h / 2, src.w, src.h};
+    SDL_FRect s{src.x * t.scale, src.y * t.scale, src.w * t.scale, src.h * t.scale};
+    return SDL_RenderTexture(r_, t.t, &s, &dst);
+}
+
+bool Draw2D::draw_part_scaled(const std::string& rel, SDL_FRect src, float x, float y, float k, Key key) {
+    if (k == 1.0f) return draw_part(rel, src, x, y, key);
+    Tex t = texture(rel, key);
+    if (!t.t) return false;
+    const float w = src.w * k, h = src.h * k;
+    const SDL_FPoint p = place_pt(x, y + h / 2);
+    SDL_FRect dst{p.x, p.y - h / 2, w, h};
     SDL_FRect s{src.x * t.scale, src.y * t.scale, src.w * t.scale, src.h * t.scale};
     return SDL_RenderTexture(r_, t.t, &s, &dst);
 }

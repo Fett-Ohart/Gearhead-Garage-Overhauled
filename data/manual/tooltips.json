@@ -1,0 +1,282 @@
+{
+ "signin": {
+  "credits": {
+   "name": "Credits",
+   "line": "Who made the game."
+  },
+  "settings": {
+   "name": "Settings",
+   "line": "Screen, sound, the Enhanced or Original game, keys."
+  },
+  "exit": {
+   "name": "Exit",
+   "line": "Close the game."
+  },
+  "manual": {
+   "name": "Manual",
+   "line": "The Shop Manual: how to play.",
+   "key": "manual"
+  },
+  "car_editor": {
+   "name": "Car Editor",
+   "line": "Open, change and make cars and bikes."
+  }
+ },
+ "credits": {
+  "back": {
+   "name": "Back",
+   "line": "Back to the sign-in screen."
+  }
+ },
+ "workshop": {
+  "go_carlot": {
+   "name": "Go To Car Lot",
+   "line": "Buy and sell cars and bikes.",
+   "key": "carlot"
+  },
+  "go_junkyard": {
+   "name": "Go To JunkYard",
+   "line": "Used parts, cheap.",
+   "key": "junkyard"
+  },
+  "go_auction": {
+   "name": "Go To Auction",
+   "line": "Bid on cars, or sell yours.",
+   "key": "auction"
+  },
+  "exit": {
+   "name": "Exit",
+   "line": "Save and go back to the sign-in screen."
+  },
+  "bin_up": {
+   "name": "Parts Bin Up",
+   "line": "Scroll the Parts Bin."
+  },
+  "bin_down": {
+   "name": "Parts Bin Down",
+   "line": "Scroll the Parts Bin."
+  },
+  "show_condition": {
+   "name": "Show Condition",
+   "line": "Colours every part by how worn it is.",
+   "key": "condition"
+  },
+  "put_car_in_lot": {
+   "name": "Put Car In Lot",
+   "line": "Park this car in your lot."
+  },
+  "auction_car": {
+   "name": "Auction Car",
+   "line": "Sell this car at the auction."
+  },
+  "catalog": {
+   "name": "Catalog",
+   "line": "New parts for this car.",
+   "key": "catalog"
+  },
+  "get_a_job": {
+   "name": "Get A Job",
+   "line": "Take the next customer car.",
+   "key": "jobhelp"
+  },
+  "view_complete": {
+   "name": "Complete",
+   "line": "The whole car.",
+   "key": "tab_complete"
+  },
+  "view_engine": {
+   "name": "Engine",
+   "line": "Engine parts only.",
+   "key": "tab_engine"
+  },
+  "view_body": {
+   "name": "Body",
+   "line": "Body parts only.",
+   "key": "tab_body"
+  },
+  "view_running_gear": {
+   "name": "Running Gear",
+   "line": "Wheels, brakes and suspension only.",
+   "key": "tab_gear"
+  },
+  "impact_wrench": {
+   "name": "Impact Wrench",
+   "line": "Take parts off and put them on."
+  },
+  "body_paint": {
+   "name": "Body Paint",
+   "line": "Paint the body or one panel."
+  },
+  "start_engine": {
+   "name": "Start Engine",
+   "line": "Turn the key and hear it run."
+  },
+  "model_in_photo": {
+   "name": "Model In Photo",
+   "line": "Put a model in your photos."
+  },
+  "camera": {
+   "name": "Camera",
+   "line": "Take a photo of the car."
+  }
+ },
+ "carlot": {
+  "back": {
+   "name": "Go Back To WorkShop",
+   "line": "Back to the Workshop.",
+   "key": "workshop"
+  },
+  "next_car": {
+   "name": "Next Car",
+   "line": "The next car in the lot."
+  },
+  "prev_car": {
+   "name": "Previous Car",
+   "line": "The car before."
+  }
+ },
+ "catalog": {
+  "tab_engine": {
+   "name": "Engine",
+   "line": "Engine parts.",
+   "key": "tab_engine"
+  },
+  "tab_body": {
+   "name": "Body",
+   "line": "Body parts.",
+   "key": "tab_body"
+  },
+  "tab_running_gear": {
+   "name": "Running Gear",
+   "line": "Wheels, brakes and suspension.",
+   "key": "tab_gear"
+  },
+  "tab_decals": {
+   "name": "Decals",
+   "line": "Stickers for the body."
+  },
+  "back": {
+   "name": "Go Back To WorkShop",
+   "line": "Back to the Workshop.",
+   "key": "workshop"
+  },
+  "page_next": {
+   "name": "Turn Page",
+   "line": "The next pages."
+  },
+  "page_back": {
+   "name": "Turn Page",
+   "line": "The pages before."
+  }
+ },
+ "junkyard": {
+  "area_engine": {
+   "name": "Engine Shelves",
+   "line": "Used engine parts."
+  },
+  "area_body": {
+   "name": "Body Shelves",
+   "line": "Used body parts."
+  },
+  "area_running_gear": {
+   "name": "Running Gear Shelves",
+   "line": "Used wheels, brakes and suspension."
+  },
+  "back": {
+   "name": "Go Back To WorkShop",
+   "line": "Back to the Workshop.",
+   "key": "workshop"
+  },
+  "next_part": {
+   "name": "Next Part",
+   "line": "The next part on the shelf."
+  },
+  "prev_part": {
+   "name": "Previous Part",
+   "line": "The part before."
+  },
+  "bin_up": {
+   "name": "Purchase Bin Up",
+   "line": "Scroll what you are buying."
+  },
+  "bin_down": {
+   "name": "Purchase Bin Down",
+   "line": "Scroll what you are buying."
+  }
+ },
+ "auction": {
+  "back": {
+   "name": "Go Back To WorkShop",
+   "line": "Leave the auction.",
+   "key": "workshop"
+  },
+  "place_bid": {
+   "name": "Place Bid",
+   "line": "Bid on this car."
+  },
+  "skip_car": {
+   "name": "Skip Car",
+   "line": "Wait for the next car."
+  }
+ },
+ "editor": {
+  "editor_tools": {
+   "name": "Tools",
+   "line": "Checks and helpers for this car."
+  },
+  "editor_import": {
+   "name": "Import",
+   "line": "Bring in a model or a car from a file."
+  },
+  "editor_open": {
+   "name": "Open Car",
+   "line": "Pick a car or bike to change."
+  },
+  "editor_save_own": {
+   "name": "Save",
+   "line": "Save your car."
+  },
+  "editor_save": {
+   "name": "Save Copy",
+   "line": "Save a copy under a new name."
+  },
+  "editor_back": {
+   "name": "Back",
+   "line": "Back to the sign-in screen."
+  },
+  "editor_modeler": {
+   "name": "Model Creator",
+   "line": "Make the 3D model."
+  }
+ },
+ "modeler": {
+  "model_new": {
+   "name": "New",
+   "line": "Start a new model."
+  },
+  "model_open": {
+   "name": "Open",
+   "line": "Open a saved model."
+  },
+  "model_save": {
+   "name": "Save",
+   "line": "Save the model."
+  },
+  "model_car": {
+   "name": "Make Car",
+   "line": "Turn the model into a car for the game."
+  },
+  "model_blueprint": {
+   "name": "Blueprint",
+   "line": "A picture to trace behind the model."
+  },
+  "model_back": {
+   "name": "Back",
+   "line": "Back to the Car Editor."
+  },
+  "model_partmode": {
+   "name": "Make A Part",
+   "line": "Make a part for your parts library."
+  }
+ }
+}

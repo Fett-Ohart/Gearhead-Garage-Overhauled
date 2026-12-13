@@ -1,4 +1,5 @@
 // Enhanced career pacing (career.h).
+#include "achievements.h"
 #include "career.h"
 #include "upgrades.h"
 
@@ -263,8 +264,18 @@ TEST(career_extra_paints) {
         bool hank = false;
         for (const auto& j : story) if (j.id == 120) hank = j.reward_paint == "barn_red";
         CHECK(hank);
-        // Each extra colour is unlocked by exactly one story job, with a short note.
+        // Each extra colour is unlocked by exactly one story job, with a short note (the naughty Sleigh's by the secret).
         for (const auto& e : gh::extra_paints()) {
+            const auto& np = gh::naughty::paints();
+            if (std::find(np.begin(), np.end(), std::string(e.key)) != np.end()) continue;
+            if (*e.source) {  // badge colours (paint round 2): the badge must exist
+                const std::string id = std::string(e.source).substr(6);
+                CHECK(std::string(e.source).rfind("badge:", 0) == 0);
+                bool there = false;
+                for (const auto& b : gh::badges()) there = there || id == b.id;
+                CHECK(there);
+                continue;
+            }
             int n = 0;
             for (const auto& j : story)
                 if (j.reward_paint == e.key) { ++n; CHECK(!j.reward_note.empty() && j.reward_note.size() < 160); }
@@ -328,7 +339,7 @@ TEST(career_job_extras) {
                       [](const gh::Job::Extra& e) { return e.kind == gh::Job::Extra::deadline; }));
                 for (const auto& e : j->extras) {
                     if (e.kind == gh::Job::Extra::decal) m.job_decals.push_back({e.a, e.b});
-                    if (e.kind == gh::Job::Extra::paint) m.job_paint = e.a;
+                    if (e.kind == gh::Job::Extra::paint) { m.job_paint = e.a; m.job_finish = e.b; m.job_style = e.style; }
                     if (e.kind == gh::Job::Extra::rusty) m.job_worn = 3;
                     if (e.kind == gh::Job::Extra::upgrade) CHECK(gh::fit_upgrades(car, {e.a}));   // a bolt-on, or a swap
                     if (e.kind == gh::Job::Extra::wheels || e.kind == gh::Job::Extra::perf) CHECK(gh::fit_upgrades(car, e.parts));
@@ -392,13 +403,13 @@ TEST(decal_extra_pack) {
     for (const auto& j : story) {
         if (j.reward_unlock.empty()) continue;
         ++(j.special ? special_unlocks : unlocks);
-        bool found = j.reward_unlock == "finish:pearl" || j.reward_unlock == "finish:camo";
+        bool found = j.reward_unlock.rfind("finish:", 0) == 0;
         for (const auto& d : all) found |= d.unlock == j.reward_unlock;
         CHECK(found);
     }
     const bool ch3 = p.exists("story/chapter3.json");  // Chapter 3 adds 4 story and 5 bike special unlocks
-    const bool ch4 = p.exists("story/chapter4.json");  // Chapter 4: 4 decals and the Camo finish, 1 special
-    CHECK(unlocks == (ch3 ? 8 : 4) + (ch4 ? 5 : 0) && special_unlocks == (ch3 ? 10 : 5) + (ch4 ? 1 : 0));
+    const bool ch4 = p.exists("story/chapter4.json");  // Chapter 4: 4 decals, 1 special
+    CHECK(unlocks == (ch3 ? 9 : 5) + (ch4 ? 4 : 0) && special_unlocks == (ch3 ? 10 : 5) + (ch4 ? 1 : 0));  // + Chapter 2's Candy finish
     gh::Mechanic m; m.name = "U"; m.unlocks = {"decal:pit_crew"};
     auto back = gh::Mechanic::from_json(m.to_json());
     CHECK(back && back->unlocks.size() == 1 && back->unlocks[0] == "decal:pit_crew");
@@ -538,4 +549,35 @@ TEST(paint_value) {
     CHECK(gh::paint_value_factor(0) == 1.0f);
     for (int w = 1; w <= 3; ++w) CHECK(gh::paint_value_factor(w) < gh::paint_value_factor(w - 1) && gh::paint_value_factor(w) >= 0.85f);
     CHECK(gh::paint_value_factor(9) == gh::paint_value_factor(3));
+}
+
+TEST(career_vehicle_unlock_goals) {
+    gh::Mechanic m;
+    gh::CarInfo c;
+    CHECK(gh::vehicle_open(c, m));  // no unlock: always
+    c.unlock = "secret";
+    CHECK(!gh::vehicle_open(c, m));
+    c.unlock = "jobs25";
+    CHECK(!gh::vehicle_open(c, m));
+    m.random_done = 25;
+    CHECK(gh::vehicle_open(c, m));
+    c.unlock = "finish:candy";  // an unlock key the mechanic holds
+    CHECK(!gh::vehicle_open(c, m));
+    m.unlocks.push_back("finish:candy");
+    CHECK(gh::vehicle_open(c, m));
+    for (const auto& g : gh::vehicle_unlock_goals()) CHECK(!gh::vehicle_unlock_text(g).empty() && gh::vehicle_unlock_text(g) != g);
+    CHECK(gh::vehicle_unlock_text("") == "always open");
+}
+
+TEST(career_vehicle_unlock_read_from_car_json_and_index) {
+    const auto dir = std::filesystem::temp_directory_path() / "gh_unlock_pack";
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir / "cars" / "lockme");
+    { std::ofstream o(dir / "cars" / "index.json"); o << R"([{"folder":"lockme","name":"Lock Me","id":1200,"unlock":"rival"}])"; }
+    { std::ofstream o(dir / "MANIFEST.txt"); o << std::string(64, '0') << "  cars/index.json\n"; }
+    gh::AssetPack p;
+    CHECK(p.open(gh::u8str(dir)));
+    const auto cars = gh::list_cars(p);
+    CHECK(cars.size() == 1 && cars[0].unlock == "rival");
+    std::filesystem::remove_all(dir);
 }

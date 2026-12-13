@@ -45,8 +45,7 @@ const SDL_FRect* Layout::grow_at(float x, float y) const {
     return nullptr;
 }
 
-float Layout::map_x(float x, float y) const {
-    if (!stack_.empty()) return x + stack_.back();
+float Layout::wide_x(float x, float y) const {
     if (extra_ == 0) return x;
     if (!plan_) return x + centre_dx();
     const WideBand* b = band_at(y);
@@ -58,8 +57,55 @@ float Layout::map_x(float x, float y) const {
     return piece(*b, x, false);
 }
 
+const std::vector<SkinMove>* Layout::moves() const {
+    if (!skin_) return nullptr;
+    if (extra_ > 0 && !skin_->wide.empty()) return &skin_->wide;
+    return skin_->moves.empty() ? nullptr : &skin_->moves;
+}
+
+bool Layout::skinned() const { return moves() != nullptr; }
+
+static bool inside(const SDL_FRect& r, float x, float y) {
+    return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+}
+
+SDL_FPoint Layout::design_pt(float x, float y) const {
+    if (const auto* ms = moves())
+        for (const auto& m : *ms)
+            if (inside(m.from, x, y))
+                return {m.to.x + (x - m.from.x) * m.to.w / m.from.w, m.to.y + (y - m.from.y) * m.to.h / m.from.h};
+    return {x, y};
+}
+
+SDL_FRect Layout::design(SDL_FRect r) const {
+    if (const auto* ms = moves()) {
+        const float cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+        for (const auto& m : *ms)
+            if (inside(m.from, cx, cy)) {
+                const float kx = m.to.w / m.from.w, ky = m.to.h / m.from.h;
+                return {m.to.x + (r.x - m.from.x) * kx, m.to.y + (r.y - m.from.y) * ky, r.w * kx, r.h * ky};
+            }
+    }
+    return r;
+}
+
+SDL_FPoint Layout::map_pt(float x, float y) const {
+    if (!stack_.empty()) return {x + stack_.back().x, y + stack_.back().y};
+    if (skinned()) {
+        const SDL_FPoint d = design_pt(x, y);
+        if (skin_wide()) return {d.x * skin_k(), d.y};
+        return {extra_ > 0 ? d.x + centre_dx() : d.x, d.y};
+    }
+    return {wide_x(x, y), y};
+}
+
 SDL_FRect Layout::map_rect(SDL_FRect r) const {
-    if (!stack_.empty()) return {r.x + stack_.back(), r.y, r.w, r.h};
+    if (!stack_.empty()) return {r.x + stack_.back().x, r.y + stack_.back().y, r.w, r.h};
+    if (skinned()) {
+        const SDL_FRect d = design(r);
+        if (skin_wide()) return {d.x * skin_k(), d.y, d.w * skin_k(), d.h};
+        return {extra_ > 0 ? d.x + centre_dx() : d.x, d.y, d.w, d.h};
+    }
     if (extra_ == 0) return r;
     if (!plan_) return {r.x + centre_dx(), r.y, r.w, r.h};
     const float ym = r.y + r.h / 2;
@@ -69,14 +115,25 @@ SDL_FRect Layout::map_rect(SDL_FRect r) const {
     for (const auto& in : b->ins) spans |= in.x > r.x && in.x < r.x + r.w;
     // inside a grow rectangle (a Parts Bin slot): stretches with it
     if (const SDL_FRect* g0 = grow_at(r.x, ym); g0 && g0 == grow_at(r.x + r.w, ym)) spans = true;
-    const float x0 = map_x(r.x, ym);
+    const float x0 = wide_x(r.x, ym);
     if (!spans) return {x0, r.y, r.w, r.h};
     const SDL_FRect* g = grow_at(r.x + r.w, ym);
-    const float x1 = g ? map_x(r.x + r.w, ym) : piece(*b, r.x + r.w, true);
+    const float x1 = g ? wide_x(r.x + r.w, ym) : piece(*b, r.x + r.w, true);
     return {x0, r.y, x1 - x0, r.h};
 }
 
 SDL_FPoint Layout::to_classic(SDL_FPoint c) const {
+    if (const auto* ms = moves()) {
+        SDL_FPoint d = c;
+        if (skin_wide()) d.x /= skin_k();
+        else if (extra_ > 0) d.x -= centre_dx();
+        for (const auto& m : *ms)
+            if (inside(m.to, d.x, d.y))
+                return {m.from.x + (d.x - m.to.x) * m.from.w / m.to.w, m.from.y + (d.y - m.to.y) * m.from.h / m.to.h};
+        for (const auto& m : *ms)
+            if (inside(m.from, d.x, d.y)) return {-10000, d.y};  // where a moved thing used to be: nothing now
+        return d;
+    }
     if (extra_ == 0) return c;
     if (!plan_) return {c.x - centre_dx(), c.y};
     const WideBand* b = band_at(c.y);

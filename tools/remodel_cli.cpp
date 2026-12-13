@@ -14,6 +14,7 @@
 
 #include "assets.h"
 #include "modeler.h"
+#include "u8path.h"
 #include "editor.h"
 #include "kinds.h"
 #include <functional>
@@ -24,7 +25,7 @@ int main(int argc, char** argv) {
     const std::string mode = argv[1];
     gh::AssetPack pack;
     if (!pack.open(argv[2])) { std::fprintf(stderr, "no asset pack at %s\n", argv[2]); return 1; }
-    gh::load_kind_profiles(pack);  // the pack's vehicle types (ATV, kart...): a model's "kind" must survive MAKE CAR
+    gh::load_kind_profiles(pack);  // the pack's vehicle types (data/kinds), so a camper or a semi keeps its "kind"
     std::string err;
     gh::ModelDoc doc;
     if (mode == "starter") {
@@ -53,6 +54,8 @@ int main(int argc, char** argv) {
         std::ifstream in(argv[3]);
         nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
         if (j.is_discarded() || !gh::model_from_json(j, doc, err)) { std::fprintf(stderr, "bad model: %s\n", err.c_str()); return 1; }
+        if (!gh::resolve_piece_pictures(doc, gh::u8str(gh::u8path(argv[3]).parent_path())))
+            std::fprintf(stderr, "warning: a picture beside the model can't be read\n");
         const gh::OfficialStats stats = gh::official_stats(pack);
         const int trims = int(doc.trims.size());
         std::vector<std::string> taken;

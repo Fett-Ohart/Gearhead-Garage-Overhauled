@@ -1,0 +1,27 @@
+; Christmas season lines for everyday customers (Enhanced, Dec 10-26). The North Pole has its own: northpole.txt.
+
+@greet holiday=christmas mood=neutral,happy,excited,smug
+Merry Christmas! Or close enough.
+Happy holidays! Nice wreath. Oh, you don't have a wreath.
+Season's greetings! It's freezing out there.
+@greet holiday=christmas mood=worried,panicked,exhausted,sad
+Hi. I've still got twenty presents to buy and now this.
+@story holiday=christmas mood=neutral,happy,excited
+We're driving to my in-laws for Christmas. Four hours. I'd like to get there.
+It has to haul the tree home this weekend. A big tree. My family doesn't do small trees.
+I'm playing Santa at the mall this year and I can't show up late in the suit.
+@story holiday=christmas mood=worried,panicked,sad,crying,exhausted age=young,adult,senior
+The heater quit right before Christmas. My fingers are icicles.
+I skidded on the ice and met a snowbank. The snowbank won.
+I promised the kids we'd see the lights downtown tonight.
+@story holiday=christmas mood=embarrassed
+I hung lights on it for the parade and something went pop.
+@close holiday=christmas
+Any chance it's ready before Christmas Eve?
+Take good care of it. It's carrying the presents.
+@thank holiday=christmas result=great
+Best Christmas present ever, and it's not even Christmas yet!
+@thank holiday=christmas result=good
+Thanks! Merry Christmas to you and yours.
+@thank holiday=christmas result=slow,sloppy
+Well, it's done in time for Christmas. Barely.

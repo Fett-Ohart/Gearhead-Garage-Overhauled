@@ -32,6 +32,9 @@ BADGES = [
     ('night_owl', '☾', 0), ('doom_driver', '☢', 1), ('open_wheel', '◎', 1),
     ('first_bike_job', 'bike', 0), ('bare_frame_bike', 'frame', 2), ('loud_pipes', 'pipes', 0), ('two_wheel_collector', '5B', 1),
     ('track_day', 'flag', 1), ('kick_start', 'kick', 0), ('sidecar_sweethearts', '♥♥', 1), ('two_wheel_legend', 'III', 2),
+    ('familiar_faces', 'faces', 1), ('turnaround', 'turn', 1), ('rush_hour', 'watch', 1), ('the_usual', 'mug', 0),
+    ('finders_keepers', 'glass', 1), ('hard_bargain', 'tag', 1), ('word_of_mouth', 'talk', 0), ('holiday_spirit', 'gift', 1),
+    ('know_everybody', 'book', 2), ('legends_mechanic', 'cup', 2), ('shafted_by_santa', 'IOU', 1),
     ('mud_season', 'splat', 0), ('pull_starter', 'pull', 0), ('kart_kid', 'kart', 1), ('beach_ready', 'sun', 1),
     ('winch_hero', 'hook', 0), ('trail_fleet', '4', 1), ('six_wheels', '6x4', 1), ('mud_season_champion', 'IV', 2),
     ('legend', '♛', 3),
@@ -133,6 +136,38 @@ def draw_mark(d, m, ink):
     elif m == 'hook':
         d.rectangle([k(46), k(24), k(54), k(46)], fill=ink); d.ellipse([k(43), k(20), k(57), k(32)], outline=ink, width=int(k(3)))
         d.arc([k(36), k(40), k(64), k(70)], 0, 200, fill=ink, width=int(k(7))); d.polygon(P([(64, 55), (70, 44), (58, 47)]), fill=ink)
+    elif m == 'faces':
+        for x, y, r in ((38, 44, 9), (62, 44, 9)):
+            d.ellipse([k(x - r), k(y - r), k(x + r), k(y + r)], fill=ink)
+            d.chord([k(x - 15), k(y + 12), k(x + 15), k(y + 40)], 180, 360, fill=ink)
+    elif m == 'turn':
+        d.arc([k(28), k(28), k(72), k(72)], 200, 520 - 40, fill=ink, width=int(k(7)))
+        d.polygon(P([(62, 24), (76, 36), (60, 42)]), fill=ink)
+    elif m == 'watch':
+        d.ellipse([k(28), k(32), k(72), k(76)], outline=ink, width=int(k(6))); d.rectangle([k(45), k(22), k(55), k(30)], fill=ink)
+        d.line(P([(50, 54), (50, 40)]), fill=ink, width=int(k(5))); d.line(P([(50, 54), (60, 60)]), fill=ink, width=int(k(5)))
+    elif m == 'mug':
+        d.rectangle([k(30), k(38), k(60), k(72)], fill=ink); d.arc([k(52), k(44), k(72), k(64)], 270, 90, fill=ink, width=int(k(5)))
+        for x in (38, 50):
+            d.arc([k(x - 4), k(22), k(x + 4), k(34)], 90, 270, fill=ink, width=int(k(3)))
+    elif m == 'glass':
+        d.ellipse([k(28), k(28), k(60), k(60)], outline=ink, width=int(k(7))); d.line(P([(56, 56), (72, 72)]), fill=ink, width=int(k(9)))
+    elif m == 'tag':
+        d.polygon(P([(28, 50), (46, 30), (72, 30), (72, 70), (46, 70)]), fill=ink); d.ellipse([k(36), k(46), k(44), k(54)], fill=(0, 0, 0, 0))
+    elif m == 'talk':
+        d.rounded_rectangle([k(26), k(30), k(70), k(60)], radius=k(9), fill=ink); d.polygon(P([(36, 56), (34, 72), (48, 58)]), fill=ink)
+        for x in (38, 48, 58):
+            d.ellipse([k(x - 3), k(42), k(x + 3), k(48)], fill=(0, 0, 0, 0))
+    elif m == 'gift':
+        d.rectangle([k(30), k(44), k(70), k(72)], fill=ink); d.rectangle([k(27), k(36), k(73), k(44)], fill=ink)
+        d.rectangle([k(47), k(36), k(53), k(72)], fill=(0, 0, 0, 0))
+        d.ellipse([k(38), k(26), k(50), k(36)], outline=ink, width=int(k(4))); d.ellipse([k(50), k(26), k(62), k(36)], outline=ink, width=int(k(4)))
+    elif m == 'book':
+        d.polygon(P([(26, 34), (48, 30), (50, 72), (26, 68)]), fill=ink); d.polygon(P([(74, 34), (52, 30), (50, 72), (74, 68)]), fill=ink)
+    elif m == 'cup':
+        d.chord([k(32), k(14), k(68), k(58)], 0, 180, fill=ink); d.rectangle([k(47), k(56), k(53), k(66)], fill=ink)
+        d.rectangle([k(38), k(66), k(62), k(72)], fill=ink)
+        d.arc([k(22), k(36), k(38), k(52)], 90, 270, fill=ink, width=int(k(4))); d.arc([k(62), k(36), k(78), k(52)], 270, 90, fill=ink, width=int(k(4)))
     else:
         text_mark(d, m, ink)
 

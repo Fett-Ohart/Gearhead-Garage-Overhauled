@@ -33,6 +33,7 @@ void add_car_shadow(Renderer3D::Env& env, Vec3 mn, Vec3 mx, const Mat4& place, f
 // Car lot dressing
 
 #include "outdoor_build.h"
+#include "lot_trailer.h"
 
 namespace gh {
 namespace {
@@ -46,16 +47,29 @@ constexpr float kPoleX = 1027, kPoleTop = 252;
 constexpr float kPoleZ[] = {-2456, -854, 733, 2274};
 constexpr float kFencePostZ[] = {-2000, 0, 2000, 3080};  // the new lamp posts by the fence
 constexpr float kGarageZ0 = 3245, kGarageZ1 = 3830, kGarageH = 420;
-constexpr float kBoothX0 = -660, kBoothX1 = -530, kBoothZ0 = -3300, kBoothZ1 = -3170, kBoothH = 235;
+constexpr float kBoothX0 = -660, kBoothX1 = -530, kBoothZ0 = -3400, kBoothZ1 = -3270, kBoothH = 235;
 
 }  // namespace
 
-Vec3 lot_prop_spot(int i, float& facing) {
+Vec3 lot_row2_centre(const Scene& lot, int j) {
+    const auto slots = lot.car_slots();
+    if (slots.empty()) return {kLotRow2X, 49.6f, 0};
+    const auto* s = slots[size_t(std::clamp(int(slots.size()) - 1 - j, 0, int(slots.size()) - 1))];
+    return {kLotRow2X, s->center.y, s->center.z};
+}
+
+int lot_space_price(int bought) {
+    static const int kPrice[3] = {5000, 10000, 15000};
+    const int k = bought / kLotSpaceBlock;
+    return k >= 0 && k < 3 ? kPrice[k] : 0;
+}
+
+Vec3 lot_prop_spot(int i, float& facing, bool row2) {
     // behind the first 8 parking spaces (car_01..08 at z 2826, 2303, 1764, 1241, 723, 200, -339, -861), out towards
     // the fence and a little to one side, so the camera sees them past the car on show; fronts face the lane (+x)
     static const float slot_z[] = {2826, 2303, 1764, 1241, 723, 200, -339, -861};
     facing = 0;
-    return {-250, kGround, slot_z[size_t(std::clamp(i, 0, 7))] - 250};
+    return {row2 ? -760.0f : -250.0f, kGround, slot_z[size_t(std::clamp(i, 0, 7))] - 250};
 }
 
 Vec3 stage_prop_spot(int i, Vec3 centre, float radius, float& facing) {
@@ -160,6 +174,152 @@ Image numbers_image(int count) {  // white painted slot numbers 1..count, one 96
     return im;
 }
 
+constexpr float kFarRadius = 11000, kFarHeight = 1500, kFarCentreX = 33, kFarCentreZ = 200;
+
+// The scene's own field grass (node yolo3) made into a sharp tiling picture in its colours.
+bool field_grass_image(const Scene& lot, Image& out, bool far = false) {
+    for (const auto& p : lot.model.parts)
+        if (p.node == "yolo3" && p.texture >= 0 && p.texture < int(lot.model.textures.size())) {
+            const Image& src = lot.model.textures[size_t(p.texture)];
+            double green[3] = {0, 0, 0}, dry[3] = {0, 0, 0};
+            int ng = 0, nd = 0;
+            for (size_t i = 0; i + 3 < src.rgba.size(); i += 4) {
+                const int r = src.rgba[i], gg = src.rgba[i + 1], bb = src.rgba[i + 2];
+                double* acc = r > gg ? dry : green;
+                acc[0] += r, acc[1] += gg, acc[2] += bb;
+                ++(r > gg ? nd : ng);
+            }
+            for (int c = 0; c < 3; ++c) {
+                green[c] = ng ? green[c] / ng : (c == 1 ? 90 : 50);
+                dry[c] = nd ? dry[c] / nd : (c == 2 ? 70 : 150);
+            }
+            const int n = 256;
+            out = blank(n, n);
+            Noise patch(4, 901), mid(16, 902), fine(64, 903), blade(128, 904);
+            for (int y = 0; y < n; ++y)
+                for (int x = 0; x < n; ++x) {
+                    const float u = float(x) / n, v = float(y) / n;
+                    const float d = std::clamp((patch.at(u, v) * 0.6f + mid.at(u, v) * 0.4f - 0.52f) * 4.0f, 0.0f, 1.0f) * 0.8f;
+                    // far off: only the big patches (fine grain would shimmer), a little hazier
+                    const float shade = far ? 0.78f + mid.at(u, v) * 0.2f : 0.55f + mid.at(u, v) * 0.35f + fine.at(u, v) * 0.35f + (blade.at(u, v) - 0.5f) * 0.6f;
+                    uint8_t* px = &out.rgba[(size_t(y) * n + size_t(x)) * 4];
+                    for (int c = 0; c < 3; ++c) {
+                        double v2 = (green[c] + (dry[c] - green[c]) * d) * shade;
+                        if (far) v2 = v2 * 0.85 + 0.15 * (c == 2 ? 190 : c == 1 ? 175 : 160);
+                        px[c] = uint8_t(std::clamp(v2, 0.0, 255.0));
+                    }
+                }
+            return true;
+        }
+    return false;
+}
+
+// The far-off band: tree line, farm buildings, a water tower, telephone poles; transparent above. 4096 x 192, wraps.
+// month: autumn colours in October and November, bare grey-brown trees and white fields in December to February.
+Image backdrop_image(int month) {
+    const int w = 4096, h = 192;
+    Image im = blank(w, h, 0);
+    Rng r{7331};
+    const bool autumn = month == 10 || month == 11, winter = month == 12 || month == 1 || month == 2;
+    const float haze[3] = {0.70f, 0.75f, 0.82f};
+    auto put_hazy = [&](int x, int y, float cr, float cg, float cb, float hz) {
+        x = ((x % w) + w) % w;
+        if (y < 0 || y >= h) return;
+        put(im, x, y, cr + (haze[0] - cr) * hz, cg + (haze[1] - cg) * hz, cb + (haze[2] - cb) * hz);
+    };
+    // the ground strip at the bottom: distant fields
+    const int ground_y = h - 22;
+    for (int y = ground_y; y < h; ++y)
+        for (int x = 0; x < w; ++x) {
+            const float k = float(y - ground_y) / 22.0f;
+            if (winter) put_hazy(x, y, 0.86f, 0.88f, 0.90f, 0.35f - k * 0.2f);
+            else put_hazy(x, y, 0.36f + 0.05f * k, 0.44f + 0.04f * k, 0.24f, 0.45f - k * 0.25f);
+        }
+    // buildings first (trees stand in front of some), in gaps along the row
+    struct Bld { int x, wdt, hgt, kind; };
+    std::vector<Bld> blds;
+    for (int i = 0; i < 9; ++i) blds.push_back({int(float(i) / 9 * w + r.next() * 250), 0, 0, i % 5});
+    for (auto& bl : blds) {
+        const int base = ground_y + 2;
+        if (bl.kind == 0) {  // red barn with a grey gambrel roof
+            const int bw = 70 + int(r.next() * 30), bh = 38 + int(r.next() * 10);
+            for (int x = 0; x < bw; ++x) {
+                const float e = std::fabs(float(x) / bw - 0.5f) * 2;
+                const int roof = int(bh + 22 * (1 - e * e));
+                for (int y = 0; y < roof; ++y) {
+                    const bool is_roof = y >= bh - 4;
+                    if (is_roof) put_hazy(bl.x + x, base - y, 0.36f, 0.36f, 0.38f, 0.42f);
+                    else put_hazy(bl.x + x, base - y, 0.55f, 0.16f, 0.12f, 0.42f);
+                }
+            }
+            for (int x = 0; x < 16; ++x)  // a silo beside it
+                for (int y = 0; y < bh + 40; ++y) put_hazy(bl.x + bw + 6 + x, base - y, 0.62f, 0.62f, 0.60f, 0.42f);
+            for (int x = 0; x < 16; ++x)
+                for (int y = 0; y < int(8 * std::sqrt(std::max(0.0f, 1.0f - ((x - 7.5f) / 8) * ((x - 7.5f) / 8)))); ++y)
+                    put_hazy(bl.x + bw + 6 + x, base - bh - 40 - y, 0.55f, 0.56f, 0.58f, 0.42f);
+        } else if (bl.kind == 1) {  // water tower: legs and a round tank
+            const int lh = 70, tw = 34;
+            for (int y = 0; y < lh; ++y) {
+                const int spread = int(12 * (1 - float(y) / lh));
+                for (int dx : {-spread - 8, spread + 8}) put_hazy(bl.x + 17 + dx, base - y, 0.35f, 0.36f, 0.38f, 0.45f);
+            }
+            for (int x = 0; x < tw; ++x)
+                for (int y = 0; y < 26; ++y) put_hazy(bl.x + x, base - lh - y, 0.72f, 0.73f, 0.74f, 0.42f);
+            for (int x = 0; x < tw; ++x)
+                for (int y = 0; y < int(9 * (1 - std::fabs(x - tw / 2.0f) / (tw / 2.0f))); ++y)
+                    put_hazy(bl.x + x, base - lh - 26 - y, 0.60f, 0.61f, 0.63f, 0.42f);
+        } else if (bl.kind == 2) {  // a long low warehouse
+            const int bw = 150 + int(r.next() * 60), bh = 26;
+            for (int x = 0; x < bw; ++x)
+                for (int y = 0; y < bh; ++y) put_hazy(bl.x + x, base - y, 0.62f, 0.63f, 0.62f, 0.5f);
+        } else if (bl.kind == 3) {  // a farmhouse: white walls, dark gable roof
+            const int bw = 44, bh = 22;
+            for (int x = 0; x < bw; ++x) {
+                const int roof = int(bh + 16 * (1 - std::fabs(float(x) / bw - 0.5f) * 2));
+                for (int y = 0; y < roof; ++y)
+                    if (y >= bh) put_hazy(bl.x + x, base - y, 0.30f, 0.28f, 0.28f, 0.42f);
+                    else put_hazy(bl.x + x, base - y, 0.85f, 0.84f, 0.80f, 0.42f);
+            }
+        }
+    }
+    // the tree line: round crowns of different sizes, a few tall poplars, gaps here and there
+    Noise gaps(12, 4242);
+    for (int i = 0; i < 1400; ++i) {
+        const int cx = int(r.next() * w);
+        if (gaps.at(float(cx) / w, 0.3f) > 0.66f) continue;  // open fields
+        const bool poplar = r.next() < 0.08f;
+        const float rad = poplar ? 8 + r.next() * 4 : 12 + r.next() * 22;
+        const float top = ground_y - (poplar ? 50 + r.next() * 30 : rad * 0.8f + r.next() * 30);
+        const float shade = 0.7f + r.next() * 0.3f;
+        float cr = 0.18f, cg = 0.30f, cb = 0.14f;
+        if (autumn) { const float a = r.next(); cr = 0.45f + a * 0.2f; cg = 0.28f + a * 0.1f; cb = 0.10f; }
+        if (winter) { cr = 0.36f; cg = 0.32f; cb = 0.30f; }
+        const float stretch = poplar ? 3.2f : 1.0f;
+        for (int dy = -int(rad * stretch); dy <= int(ground_y - top + rad); ++dy)
+            for (int dx = -int(rad); dx <= int(rad); ++dx) {
+                const float ny = float(dy) / (rad * stretch);
+                const int y = int(top) + dy;
+                if (y > ground_y + 1) continue;
+                const bool crown = dx * dx / (rad * rad) + ny * ny <= 1.0f;
+                const bool below = dy > 0 && std::abs(dx) < rad * 0.85f;  // the crown's lower half reaches the ground
+                if (!crown && !below) continue;
+                const float lit = 1.0f - std::clamp(float(dy + rad) / (2.5f * rad), 0.0f, 1.0f) * 0.35f;  // lit from above
+                put_hazy(cx + dx, y, cr * shade * lit, cg * shade * lit, cb * shade * lit, 0.45f);
+            }
+    }
+    // telephone poles along a road, with their wires
+    for (int x = 37; x < w; x += 190) {
+        for (int y = 0; y < 64; ++y) put_hazy(x, ground_y - y, 0.22f, 0.20f, 0.18f, 0.35f);
+        for (int dx = -7; dx <= 7; ++dx) put_hazy(x + dx, ground_y - 58, 0.22f, 0.20f, 0.18f, 0.35f);
+        for (int dx = 1; dx < 190; ++dx) {
+            const float t = float(dx) / 190;
+            const int sag = int(9 * 4 * t * (1 - t));
+            put_hazy(x + dx, ground_y - 58 + sag, 0.25f, 0.24f, 0.23f, 0.4f);
+        }
+    }
+    return im;
+}
+
 std::string sign_text(const std::string& mechanic) {
     std::string n;
     for (char c : mechanic)
@@ -180,7 +340,116 @@ std::vector<Renderer3D::Env::Lamp> lot_lamps(const Scene&) {
     return out;
 }
 
-Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month) {
+std::vector<LotCarport> lot_carports(const Scene& lot, int row2) {
+    std::vector<LotCarport> out;
+    const auto slots = lot.car_slots();
+    if (slots.size() < 3) return out;
+    std::vector<float> zs;
+    for (const auto* sl : slots) zs.push_back(sl->center.z);
+    std::sort(zs.begin(), zs.end());
+    const float step = std::fabs(zs[1] - zs[0]);
+    out.push_back({345, kLotX1 - 12, std::max(zs.front() - step * 0.5f, kLotZ0 + 10), zs[2] + step * 0.5f});
+    // the second row (L9): one over its first three spaces (across from the first), one over its last three
+    auto row2_port = [&](int j0, int j1) {
+        const float za = lot_row2_centre(lot, j0).z, zb = lot_row2_centre(lot, j1).z;
+        out.push_back({-60, kLotX0 + 150, std::min(za, zb) - step * 0.5f, std::max(za, zb) + step * 0.5f});
+    };
+    if (row2 >= 3) row2_port(0, 2);
+    if (row2 >= 12) row2_port(9, 11);
+    return out;
+}
+
+int lot_carport_blocked(const Scene& lot, int row2, const std::vector<std::pair<Vec3, Vec3>>& vehicles) {
+    int mask = 0;
+    const auto ports = lot_carports(lot, row2);
+    for (size_t k = 0; k < ports.size(); ++k) {
+        const auto& p = ports[k];
+        const float x0 = std::min(p.xl, p.xb), x1 = std::max(p.xl, p.xb);
+        for (const auto& [lo, hi] : vehicles) {
+            const float cx = (lo.x + hi.x) * 0.5f, cz = (lo.z + hi.z) * 0.5f;
+            if (cx > x0 && cx < x1 && cz > p.z0 && cz < p.z1 && hi.y > kGround + kCarportClearance) mask |= 1 << k;
+        }
+    }
+    return mask;
+}
+
+void add_lot_roof_shade(Renderer3D::Env& env, const Scene& lot, int row2, int skip) {
+    const auto ports = lot_carports(lot, row2);
+    for (size_t k = 0; k < ports.size(); ++k) {
+        if (skip & (1 << k)) continue;
+        const auto& p = ports[k];
+        Renderer3D::Env::Shadow s;
+        s.x = (p.xl + p.xb) * 0.5f;
+        s.z = (p.z0 + p.z1) * 0.5f;
+        s.half_x = std::fabs(p.xb - p.xl) * 0.5f;
+        s.half_z = (p.z1 - p.z0) * 0.5f;
+        s.ground = kGround;
+        s.strength = -0.22f;  // a roof: a light shade, and no snow or rain under it
+        s.soft = 40;
+        env.shadows.push_back(s);
+    }
+}
+
+Model make_lot_row2_paint(const Scene& lot, int row2) {
+    Builder b;
+    row2 = std::clamp(row2, 0, kLotRow2Spaces);
+    if (row2 == 0) return b.finish("lotrow2");
+    const float g = kGround + 0.6f, xl = -15, xb = -645;  // lane end and back end of the spaces
+    const int first = int(lot.car_slots().size());
+    std::vector<Image> tex;
+    tex.push_back(numbers_image(first + row2));
+    b.begin("lot:row2:lines", 0.90f, 0.90f, 0.86f);
+    std::vector<float> zs;
+    for (int j = 0; j < row2; ++j) zs.push_back(lot_row2_centre(lot, j).z);
+    const float step = zs.size() > 1 ? std::fabs(zs[1] - zs[0]) : 523;
+    std::vector<float> lines;
+    for (float z : zs) for (float e : {z - step * 0.5f, z + step * 0.5f})
+        if (std::none_of(lines.begin(), lines.end(), [&](float q) { return std::fabs(q - e) < 1; })) lines.push_back(e);
+    for (float z : lines) b.quad({xb, g, z - 6}, {xb, g, z + 6}, {xl, g, z + 6}, {xl, g, z - 6});
+    b.quad({xb, g, zs.front() + step * 0.5f}, {xb - 12, g, zs.front() + step * 0.5f}, {xb - 12, g, zs.back() - step * 0.5f},
+           {xb, g, zs.back() - step * 0.5f});  // the back line, along the row
+    b.begin("lot:row2:numbers", 1, 1, 1, 0);
+    const int n = first + row2;
+    for (int j = 0; j < row2; ++j) {  // at the lane end, reading from the lane (as the first row's)
+        const int k = first + j;
+        const float cz = zs[size_t(j)], xin = xl - 30, xout = xl + 32, y = g + 0.1f;  // the first row's, turned round
+        const float u0 = float(k) / float(n), u1 = float(k + 1) / float(n);
+        b.quad({xin, y, cz + 46}, {xin, y, cz - 46}, {xout, y, cz - 46}, {xout, y, cz + 46}, u0, 0, u1, 1);
+    }
+    Model m = b.finish("lotrow2");
+    m.textures = std::move(tex);
+    return m;
+}
+
+Model make_lot_surroundings(const Scene& lot) {
+    Builder b;
+    std::vector<Image> tex;
+    Image near, far;
+    if (!field_grass_image(lot, near) || !field_grass_image(lot, far, true)) return b.finish("lotfar");
+    tex.push_back(std::move(near));
+    tex.push_back(std::move(far));
+    const float y = kGround - 0.6f, wall_y = -67.0f, R = kFarRadius + 600, N = 6000;
+    auto field = [&](float x0, float x1, float z0, float z1, float yy, float tile) {
+        if (x1 <= x0 || z1 <= z0) return;
+        b.quad({x0, yy, z1}, {x1, yy, z1}, {x1, yy, z0}, {x0, yy, z0}, x0 / tile, z1 / tile, x1 / tile, z0 / tile);
+    };
+    // close by: sharp grass on the fence side and past both ends of the lot (the scene has none there)
+    b.begin("lot:near:grass", 1, 1, 1, 0);
+    field(-N, kLotX0, -N, N, y, 900);
+    field(kLotX0, kLotX1 + 66, -N, kLotZ0, y, 900);
+    field(kLotX0, kLotX1 + 66, kGarageZ1, N, y, 900);
+    // far off: a softer grass out to the tree line all round (at the field's height past the brick wall)
+    b.begin("lot:near:far", 1, 1, 1, 1);
+    field(-R, -N, -R, R, y, 6000);
+    field(-N, N, -R, -N, y, 6000);
+    field(-N, N, N, R, y, 6000);
+    field(N, R, -R, R, wall_y, 6000);
+    Model m = b.finish("lotfar");
+    m.textures = std::move(tex);
+    return m;
+}
+
+Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month, int row2) {
     Builder b;
     std::vector<Image> tex;
     tex.push_back(brick_image());       // 0
@@ -310,79 +579,85 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
 
     // A steel carport over the three spaces at the booth end (the way the lot camera looks): posts, beams and a ribbed galvanised roof
     // that falls a little towards the brick wall
-    if (slots.size() >= 3) {
-        std::vector<float> zs;
-        for (const auto* sl : slots) zs.push_back(sl->center.z);
-        std::sort(zs.begin(), zs.end());
-        const float step = std::fabs(zs[1] - zs[0]);
-        const float z0 = std::max(zs.front() - step * 0.5f, kLotZ0 + 10), z1 = zs[2] + step * 0.5f;
-        const float x0 = 345, x1 = kLotX1 - 12, ylo = g + 238, yhi = g + 262;  // roof edge heights: wall side, lane side
-        auto roof_y = [&](float x) { return yhi + (ylo - yhi) * (x - x0) / (x1 - x0); };
-        b.begin("lot:carport:posts", 0.56f, 0.57f, 0.58f);
+    // xl: the edge over the lane (higher), xb: the back edge (lower); group "carport", "carport2", ...
+    auto carport = [&](const std::string& group, float xl, float xb, float z0, float z1) {
+        const float s = xb > xl ? 1.0f : -1.0f, ylo = g + 238, yhi = g + 262;
+        auto roof_y = [&](float x) { return yhi + (ylo - yhi) * (x - xl) / (xb - xl); };
+        const std::string n = "lot:" + group + ":";
+        b.begin(n + "posts", 0.56f, 0.57f, 0.58f);
         b.shiny();
-        for (float x : {x0 + 8, x1 - 8})
+        for (float x : {xl + 8 * s, xb - 8 * s})
             for (float z = z0 + 8; z <= z1 - 8 + 1; z += (z1 - z0 - 16) / 3) b.box({x - 5, g, z - 5}, {x + 5, roof_y(x) - 6, z + 5});
-        b.begin("lot:carport:beams", 0.50f, 0.51f, 0.53f);
-        for (float x : {x0 + 8, x1 - 8}) b.box({x - 6, roof_y(x) - 14, z0}, {x + 6, roof_y(x) - 4, z1});
-        b.begin("lot:carport:roof", 0.66f, 0.67f, 0.68f);
+        b.begin(n + "beams", 0.50f, 0.51f, 0.53f);
+        for (float x : {xl + 8 * s, xb - 8 * s}) b.box({x - 6, roof_y(x) - 14, z0}, {x + 6, roof_y(x) - 4, z1});
+        b.begin(n + "roof", 0.66f, 0.67f, 0.68f);
         b.shiny();
+        const float ea = xl - 20 * s, eb = xb + 6 * s;  // roof edges, past the beams
         const int ribs = int((z1 - z0) / 24);
         for (int k = 0; k <= ribs; ++k) {  // corrugated: a raised rib every 24 units across the sheet
             const float z = z0 + (z1 - z0) * float(k) / float(std::max(1, ribs));
-            b.quad({x0 - 20, roof_y(x0 - 20) + 1.5f, z - 4}, {x0 - 20, roof_y(x0 - 20) + 1.5f, z + 4},
-                   {x1 + 6, roof_y(x1 + 6) + 1.5f, z + 4}, {x1 + 6, roof_y(x1 + 6) + 1.5f, z - 4});
+            b.quad({ea, roof_y(ea) + 1.5f, z - 4}, {ea, roof_y(ea) + 1.5f, z + 4}, {eb, roof_y(eb) + 1.5f, z + 4}, {eb, roof_y(eb) + 1.5f, z - 4});
         }
-        b.begin("lot:carport:sheet", 0.58f, 0.59f, 0.60f);
-        b.quad({x0 - 20, roof_y(x0 - 20), z0}, {x0 - 20, roof_y(x0 - 20), z1}, {x1 + 6, roof_y(x1 + 6), z1}, {x1 + 6, roof_y(x1 + 6), z0});
-        b.box({x0 - 22, roof_y(x0 - 20) - 6, z0}, {x0 - 18, roof_y(x0 - 20) + 2, z1});  // drip edge on the lane side
+        b.begin(n + "sheet", 0.58f, 0.59f, 0.60f);
+        b.quad({ea, roof_y(ea), z0}, {ea, roof_y(ea), z1}, {eb, roof_y(eb), z1}, {eb, roof_y(eb), z0});
+        b.box({std::min(ea - 2 * s, ea + 2 * s), roof_y(ea) - 6, z0}, {std::max(ea - 2 * s, ea + 2 * s), roof_y(ea) + 2, z1});  // drip edge, lane side
+    };
+    {
+        static const char* groups[3] = {"carport", "carport2", "carport3"};
+        const auto ports = lot_carports(lot, row2);
+        for (size_t k = 0; k < ports.size() && k < 3; ++k) carport(groups[k], ports[k].xl, ports[k].xb, ports[k].z0, ports[k].z1);
     }
 
     // The field beyond the brick wall: a tiling grass picture in the colours of the scene's own grass, so it stays
     // sharp close up (the original stretches one picture over the whole field)
-    for (const auto& p : lot.model.parts)
-        if (p.node == "yolo3" && p.texture >= 0 && p.texture < int(lot.model.textures.size())) {
-            const Image& src = lot.model.textures[size_t(p.texture)];
-            double green[3] = {0, 0, 0}, dry[3] = {0, 0, 0};
-            int ng = 0, nd = 0;
-            for (size_t i = 0; i + 3 < src.rgba.size(); i += 4) {
-                const int r = src.rgba[i], gg = src.rgba[i + 1], bb = src.rgba[i + 2];
-                double* acc = r > gg ? dry : green;
-                acc[0] += r, acc[1] += gg, acc[2] += bb;
-                ++(r > gg ? nd : ng);
-            }
-            for (int c = 0; c < 3; ++c) {
-                green[c] = ng ? green[c] / ng : (c == 1 ? 90 : 50);
-                dry[c] = nd ? dry[c] / nd : (c == 2 ? 70 : 150);
-            }
-            const int n = 256;
-            Image im = blank(n, n);
-            Noise patch(4, 901), mid(16, 902), fine(64, 903), blade(128, 904);
-            for (int y = 0; y < n; ++y)
-                for (int x = 0; x < n; ++x) {
-                    const float u = float(x) / n, v = float(y) / n;
-                    const float d = std::clamp((patch.at(u, v) * 0.6f + mid.at(u, v) * 0.4f - 0.52f) * 4.0f, 0.0f, 1.0f) * 0.8f;
-                    const float shade = 0.55f + mid.at(u, v) * 0.35f + fine.at(u, v) * 0.35f + (blade.at(u, v) - 0.5f) * 0.6f;
-                    uint8_t* px = &im.rgba[(size_t(y) * n + size_t(x)) * 4];
-                    for (int c = 0; c < 3; ++c)
-                        px[c] = uint8_t(std::clamp((green[c] + (dry[c] - green[c]) * d) * shade, 0.0, 255.0));
-                }
-            tex.push_back(std::move(im));
+    {
+        Image grass;
+        if (field_grass_image(lot, grass)) {
+            tex.push_back(std::move(grass));
             const int t = int(tex.size()) - 1;
             b.begin("lot:field:grass", 1, 1, 1, t);
             const float y = -67.0f, x0 = kLotX1 + 66, x1 = 6000, z0 = -6000, z1 = 6000, tile = 900;
             b.quad({x0, y, z1}, {x1, y, z1}, {x1, y, z0}, {x0, y, z0}, x0 / tile, z1 / tile, x1 / tile, z0 / tile);
-            break;
         }
+    }
+
+    // Far off all round (the lot used to end in sky): a ring of trees, farm buildings, a water tower and telephone
+    // poles, hazy with distance, on a band that stands up at the edge of the fields (make_lot_surroundings)
+    {
+        tex.push_back(backdrop_image(month));
+        const int t = int(tex.size()) - 1;
+        b.begin("lot:far:backdrop", 1, 1, 1, t);
+        const int segs = 64;
+        const float r = kFarRadius, y0 = kGround - 70, y1 = y0 + kFarHeight;
+        for (int i = 0; i < segs; ++i) {
+            const float a0 = 6.2831853f * float(i) / segs, a1 = 6.2831853f * float(i + 1) / segs;
+            const float u0 = 2.0f * float(i) / segs, u1 = 2.0f * float(i + 1) / segs;  // the picture twice round
+            const Vec3 p0{kFarCentreX + std::cos(a0) * r, y0, kFarCentreZ + std::sin(a0) * r};
+            const Vec3 p1{kFarCentreX + std::cos(a1) * r, y0, kFarCentreZ + std::sin(a1) * r};
+            const Vec3 q0{p0.x, y1, p0.z}, q1{p1.x, y1, p1.z};
+            // mostly up with a little towards the lot, so the side facing the camera is always the lit one
+            const Vec3 n0 = normalize(Vec3{-std::cos(a0) * 0.25f, 1, -std::sin(a0) * 0.25f});
+            const Vec3 n1 = normalize(Vec3{-std::cos(a1) * 0.25f, 1, -std::sin(a1) * 0.25f});
+            b.vert(p0, n0, u0, 1); b.vert(p1, n1, u1, 1); b.vert(q1, n1, u1, 0);
+            b.vert(p0, n0, u0, 1); b.vert(q1, n1, u1, 0); b.vert(q0, n0, u0, 0);
+        }
+    }
 
     // String lights, one string per side from lamp pole to lamp pole (never across the lot, so they never cross),
     // and a tall roadside sign with the shop name by the lot entrance, its lamps lit
     {
         // string lights: one string per side, pole to pole along the brick wall and post to post along the fence
-        std::vector<std::vector<Vec3>> rows(1);  // the fence side only: a string by the brick wall hangs right in front of the camera
+        // the fence side, and along the brick wall pole to pole ("lot:wlights", left out while the camera stands
+        // out past the wall, where it would hang right in front of it: lot_dressing_hidden)
+        std::vector<std::vector<Vec3>> rows(2);
         for (float z : kFencePostZ) rows[0].push_back({kLotX0 + 14, kPoleTop - 40, z});
-        b.begin("lot:lights:wire", 0.12f, 0.12f, 0.12f);
-        std::vector<Vec3> bulbs;
-        for (const auto& row : rows)
+        for (float z : kPoleZ) rows[1].push_back({kPoleX - 12, kPoleTop - 40, z});
+        static const char* groups[2] = {"lot:lights:", "lot:wlights:"};
+        for (int r = 0; r < 2; ++r) {
+            const auto& row = rows[size_t(r)];
+            const std::string gname = groups[r];
+            b.begin(gname + "wire", 0.12f, 0.12f, 0.12f);
+            std::vector<Vec3> bulbs;
             for (size_t s2 = 0; s2 + 1 < row.size(); ++s2) {
                 const Vec3 a = row[s2], c = row[s2 + 1];
                 const float len = std::fabs(c.z - a.z);
@@ -390,16 +665,17 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
                 auto at = [&](float t) { return Vec3{a.x, a.y - 90 * 4 * t * (1 - t), a.z + (c.z - a.z) * t}; };
                 for (int i = 0; i < n; ++i) {
                     const Vec3 p0 = at(float(i) / n), p1 = at(float(i + 1) / n);
-                    b.box({p0.x - 0.8f, std::min(p0.y, p1.y) - 0.8f, p0.z}, {p0.x + 0.8f, std::max(p0.y, p1.y) + 0.8f, p1.z});
+                    b.box({p0.x - 0.8f, std::min(p0.y, p1.y) - 0.8f, std::min(p0.z, p1.z)}, {p0.x + 0.8f, std::max(p0.y, p1.y) + 0.8f, std::max(p0.z, p1.z)});
                 }
                 const int nb = std::max(3, int(len / 45));
                 for (int i = 1; i < nb; ++i) bulbs.push_back(at(float(i) / nb));
             }
-        b.begin("lot:lights:socket", 0.10f, 0.10f, 0.10f);
-        for (const Vec3& p : bulbs) b.box({p.x - 3, p.y - 6, p.z - 3}, {p.x + 3, p.y, p.z + 3});
-        b.begin("lot:lights:bulb", 1.9f, 1.55f, 0.85f);
-        b.glow();
-        for (const Vec3& p : bulbs) b.box({p.x - 5.5f, p.y - 18, p.z - 5.5f}, {p.x + 5.5f, p.y - 5, p.z + 5.5f});
+            b.begin(gname + "socket", 0.10f, 0.10f, 0.10f);
+            for (const Vec3& p : bulbs) b.box({p.x - 3, p.y - 6, p.z - 3}, {p.x + 3, p.y, p.z + 3});
+            b.begin(gname + "bulb", 1.9f, 1.55f, 0.85f);
+            b.glow();
+            for (const Vec3& p : bulbs) b.box({p.x - 5.5f, p.y - 18, p.z - 5.5f}, {p.x + 5.5f, p.y - 5, p.z + 5.5f});
+        }
         // roadside sign: two steel legs, a big board with the shop name, a lamp bar on top
         const float sx = kLotX0 - 220, sz = kLotZ0 + 520, legy = g + 400, w = 420, h = 170;
         b.begin("lot:roadsign:legs", 0.45f, 0.46f, 0.48f);
@@ -453,8 +729,19 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
         b.begin("lot:snow:roofs", 0.90f, 0.92f, 0.96f);  // snow on the garage roof and the booth
         b.box({kLotX0 - 4, g + kGarageH + 0.5f, kGarageZ0 + 10}, {kLotX1 + 61, g + kGarageH + 9, kGarageZ1});
         b.box({kBoothX0 - 14, g + kBoothH + 12, kBoothZ0 - 14}, {kBoothX1 + 14, g + kBoothH + 20, kBoothZ1 + 14});
+        const auto snow_ports = lot_carports(lot, row2);
+        static const char* snow_groups[3] = {"lot:carport:snow", "lot:carport2:snow", "lot:carport3:snow"};
+        for (size_t k = 0; k < snow_ports.size() && k < 3; ++k) {  // and on the carport roofs (as their sheet falls to the back)
+            const auto& p = snow_ports[k];
+            b.begin(snow_groups[k], 0.90f, 0.92f, 0.96f);
+            const float s0 = p.xb > p.xl ? 1.0f : -1.0f, ea = p.xl - 20 * s0, eb = p.xb + 6 * s0;
+            auto ry = [&](float x) { return g + 262 + (238 - 262) * (x - p.xl) / (p.xb - p.xl) + 4; };
+            b.quad({ea, ry(ea), p.z0 + 4}, {ea, ry(ea), p.z1 - 4}, {eb, ry(eb), p.z1 - 4}, {eb, ry(eb), p.z0 + 4});
+            b.box({std::min(ea, eb), ry(ea) - 3, p.z0 + 4}, {std::max(ea, eb), ry(eb) - 3 + 1, p.z0 + 6});
+        }
     }
 
+    add_lot_trailer(b, tex, kLotTrailerCentre);  // parked on the neighbour's grass, outside the fence
     Model m = b.finish("lotdress");
     m.textures = std::move(tex);
     return m;
@@ -468,17 +755,19 @@ void lot_dressing_hidden(const Model& dressing, Vec3 eye, std::vector<std::strin
     };
     if (eye.z > kGarageZ0 - 20) hide_group("garage");
     if (eye.x < kLotX0 + 20) hide_group("fence");
-    {  // the carport, when the camera is under its roof
+    if (eye.x > kLotX1 - 250) hide_group("wlights");  // the camera out past the brick wall (the first row's view)
+    for (const char* group : {"carport", "carport2", "carport3"}) {  // a carport, when the camera is under its roof
         Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+        const std::string sheet = std::string("lot:") + group + ":sheet";
         for (const auto& p : dressing.parts)
-            if (p.node == "lot:carport:sheet")
+            if (p.node == sheet)
                 for (uint32_t i = p.first; i < p.first + p.count; ++i) {
                     const auto& v = dressing.vertices[i];
                     lo = {std::min(lo.x, v.pos[0]), std::min(lo.y, v.pos[1]), std::min(lo.z, v.pos[2])};
                     hi = {std::max(hi.x, v.pos[0]), std::max(hi.y, v.pos[1]), std::max(hi.z, v.pos[2])};
                 }
         if (lo.x <= hi.x && eye.x > lo.x - 40 && eye.x < hi.x + 40 && eye.z > lo.z - 40 && eye.z < hi.z + 40 && eye.y < hi.y + 10)
-            hide_group("carport");
+            hide_group(group);
     }
     if (eye.x > kBoothX0 - 30 && eye.x < kBoothX1 + 30 && eye.z > kBoothZ0 - 30 && eye.z < kBoothZ1 + 30) hide_group("booth");
 }
@@ -770,7 +1059,7 @@ Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_n
 
     // Auctioneer's podium and gavel, stage left, a little in front of the car
     {
-        const float px = cx - radius - 80, pz = cz - radius * 0.15f, w = 26, d = 20, h = 104;
+        const float px = cx - radius - 80, pz = cz - radius * 0.15f, w = 26, d = 20, h = 84;  // waist high on the auctioneer
         b.begin("stage:podium", 0.42f, 0.27f, 0.16f);
         b.box({px - w, y, pz - d}, {px + w, y + h - 12, pz + d});
         b.box({px - w - 4, y, pz - d - 4}, {px + w + 4, y + 6, pz + d + 4});  // plinth
@@ -1152,6 +1441,26 @@ OutdoorLight outdoor_light(float hour) {
     return day;
 }
 
+bool weather_day(int year, int month, int day) {
+    uint32_t h = uint32_t(year) * 372u + uint32_t(month) * 31u + uint32_t(day);
+    h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16;
+    return h % 5u == 0;
+}
+
+OutdoorLight overcast(const OutdoorLight& l) {
+    OutdoorLight o = l;
+    const float sun = (l.sun[0] + l.sun[1] + l.sun[2]) / 3, sky = (l.sky[0] + l.sky[1] + l.sky[2]) / 3;
+    static const float cool[3] = {0.95f, 0.98f, 1.04f};
+    for (int k = 0; k < 3; ++k) {
+        o.sun[k] = (sun * 0.8f + (l.sun[k] - sun) * 0.25f) * cool[k];
+        o.sky[k] = (sky * 0.86f + (l.sky[k] - sky) * 0.2f) * cool[k];
+    }
+    o.lamps = std::min(1.0f, l.lamps * 1.2f + (l.lamps > 0.05f ? 0.1f : 0.0f));  // the lamps come on a little sooner
+    o.stars = 0;  // no stars through the cloud
+    o.grey = 1;
+    return o;
+}
+
 float season_snow(int month) {
     switch (month) {
         case 12: return 0.5f;
@@ -1169,6 +1478,11 @@ Image tint_sky(const Image& clouds, const OutdoorLight& light) {
         for (int i = 0; i < w; ++i) {
             uint8_t* p = &out.rgba[(size_t(j) * size_t(w) + size_t(i)) * 4];
             float c[3] = {p[0] / 255.0f, p[1] / 255.0f, p[2] / 255.0f};
+            if (light.grey > 0) {  // overcast: the blue gaps close up, the clouds go flat and grey
+                const float lum = c[0] * 0.3f + c[1] * 0.59f + c[2] * 0.11f;
+                const float g = 0.52f + lum * 0.4f;
+                for (int k = 0; k < 3; ++k) c[k] += (g - c[k]) * light.grey * 0.9f;
+            }
             // the sunset glow is strongest near the horizon (the bottom of the picture)
             const float low = float(j) / float(std::max(1, h - 1));
             for (int k = 0; k < 3; ++k) {

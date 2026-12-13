@@ -57,11 +57,15 @@ struct Job {
     // there, for the hint). pay is what the extra adds to the fee.
     struct Extra {
         enum Kind { decal, paint, upgrade, remove, deadline, rusty, wheels, perf } kind = decal;
-        int a = -1, b = -1, minutes = 0;
+        int a = -1, b = -1, minutes = 0;  // paint (Enhanced paint round 2, E1): a the colour, b the finish wanted (-1 any)
         float pay = 0;
+        int style = -1;                    // paint: the paint style wanted (PaintTex::Style), -1 none
         std::vector<int> parts;
     };
     std::vector<Extra> extras;
+    std::string person_mood;  // and the mood they ask in (empty: worried)
+    std::string person;    // Enhanced: a story job's own painted person (people.json id), in place of its old face
+    nlohmann::json talk;   // Enhanced customer talk (talk.h): who, mood, events; null for story jobs and Original
     std::vector<int> has;  // parts already on the car when it comes in, in place of the stock part they swap with
 
     std::string request() const;     // the first type-0 text

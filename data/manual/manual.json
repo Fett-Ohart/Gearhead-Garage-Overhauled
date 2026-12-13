@@ -1,0 +1,1905 @@
+{
+ "tabs": [
+  {
+   "id": "start",
+   "label": "START",
+   "side": "left",
+   "colour": [
+    150,
+    190,
+    140
+   ],
+   "title": "Getting Started",
+   "sections": [
+    "Getting Started",
+    "Settings",
+    "Records and Badges",
+    "Tips"
+   ]
+  },
+  {
+   "id": "maker",
+   "label": "MAKER",
+   "side": "left",
+   "colour": [
+    150,
+    170,
+    210
+   ],
+   "title": "Making Your Own",
+   "sections": [
+    "Car Editor",
+    "Model Creator",
+    "Sharing",
+    "Your Vehicles"
+   ]
+  },
+  {
+   "id": "classic",
+   "label": "1999",
+   "side": "left",
+   "colour": [
+    200,
+    190,
+    170
+   ],
+   "title": "The 1999 Manual",
+   "sections": [
+    "Classic Manual"
+   ]
+  },
+  {
+   "id": "work",
+   "label": "WORK",
+   "side": "right",
+   "colour": [
+    220,
+    150,
+    140
+   ],
+   "title": "Workshop and Parts",
+   "sections": [
+    "The Workshop",
+    "Parts and the Catalog",
+    "Paint and Decals",
+    "New Cars",
+    "More Vehicles",
+    "Parts Glossary"
+   ]
+  },
+  {
+   "id": "jobs",
+   "label": "JOBS",
+   "side": "right",
+   "colour": [
+    225,
+    210,
+    140
+   ],
+   "title": "Jobs and Story",
+   "sections": [
+    "Jobs",
+    "Story"
+   ]
+  },
+  {
+   "id": "lot",
+   "label": "LOT",
+   "side": "right",
+   "colour": [
+    140,
+    170,
+    200
+   ],
+   "title": "Buying and Selling",
+   "sections": [
+    "Car Lot",
+    "Auction",
+    "Junkyard"
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "id": "welcome",
+   "tab": "start",
+   "section": "Getting Started",
+   "title": "Welcome to the Garage",
+   "basics": [
+    "Fix cars for customers, buy wrecks, bring them back to life and sell them on. Every job teaches something new."
+   ],
+   "depth": [
+    "Each mechanic keeps their own garage, money, skill and cars. Ten can share one game.",
+    "Basics come first on each page. In More Depth holds the details. Pages about the story turn up once you get there."
+   ],
+   "pic": {
+    "file": "manual/pics/signin.png",
+    "caption": "The sign-in screen."
+   },
+   "see": [
+    "mechanics",
+    "first_job",
+    "esc_menu"
+   ],
+   "screens": [
+    "signin",
+    "credits"
+   ]
+  },
+  {
+   "id": "mechanics",
+   "tab": "start",
+   "section": "Getting Started",
+   "title": "Mechanics and Skill",
+   "basics": [
+    "Click NEW and type a name to start a mechanic. Click a name to play. DELETE frees a slot for good."
+   ],
+   "depth": [
+    "Skill climbs from Learning to Novice, Handy, Expert and Mekada as you finish story jobs, earn money and do random jobs. Higher skill brings tougher jobs, better pay and rarer cars.",
+    "Story payoffs give titles, shown in place of the skill on the sign-in screen."
+   ],
+   "pic": {
+    "file": "manual/pics/signin.png",
+    "caption": "Total Time, Cars and Cash for each mechanic."
+   },
+   "see": [
+    "welcome",
+    "saves",
+    "story"
+   ]
+  },
+  {
+   "id": "first_job",
+   "tab": "start",
+   "section": "Getting Started",
+   "title": "Your First Job",
+   "basics": [
+    "A customer comes in with a problem. Read the box, click OK, and the car rolls into the Workshop. Fix what they asked for and the job ends by itself."
+   ],
+   "depth": [
+    "Story jobs bring in one new idea at a time: a bad part, a missing part, a budget, paint. Click the customer in Job Help for hints, or to start the job over."
+   ],
+   "pic": {
+    "file": "manual/pics/job_request.png",
+    "caption": "A job request."
+   },
+   "see": [
+    "jobs_basics",
+    "job_help",
+    "workshop_screen"
+   ]
+  },
+  {
+   "id": "camera",
+   "tab": "start",
+   "section": "Getting Started",
+   "title": "Turning the Car",
+   "basics": [
+    "Drag with the right mouse button to turn the car, and roll the wheel to zoom. The arrow keys turn it too."
+   ],
+   "depth": [
+    "F5 front, F6 side, F7 top, F8 low, Home the start view. A middle click on a part zooms to it."
+   ],
+   "pic": {
+    "file": "manual/pics/workshop.png",
+    "caption": "Turn the car to reach the bolts on the far side."
+   },
+   "clip": {
+    "file": "manual/clips/turn",
+    "frames": 48,
+    "ms": 80,
+    "caption": "The arrow keys turning the view."
+   },
+   "see": [
+    "keys",
+    "photo_mode"
+   ],
+   "words": [
+    "rotate",
+    "zoom",
+    "view"
+   ]
+  },
+  {
+   "id": "keys",
+   "tab": "start",
+   "section": "Getting Started",
+   "title": "Keyboard Shortcuts",
+   "basics": [
+    "1 to 4 pick the Workshop tabs. W Workshop, B Catalog, L Car Lot, J Junkyard, A Auction, H Get A Job or Job Help, C Show Condition, P Photo mode, R Records, M this Manual."
+   ],
+   "depth": [
+    "Change any key on the Keys page in Settings. The new key shows in the tooltips and here in the game.",
+    "Page Up and Page Down step through the Parts Bin, catalog, junkyard, car lot and lists. The mouse wheel scrolls the Parts Bin and turns catalog pages."
+   ],
+   "see": [
+    "camera",
+    "settings"
+   ],
+   "words": [
+    "hotkeys",
+    "shortcut",
+    "bind"
+   ]
+  },
+  {
+   "id": "saves",
+   "tab": "start",
+   "section": "Getting Started",
+   "title": "Saving and Saves",
+   "basics": [
+    "The game saves by itself as you play. Quit any time and pick up where you left off."
+   ],
+   "depth": [
+    "The last three finished jobs are kept as autosaves. The Saves page in the Esc menu has three slots of your own to save to and load from, per mechanic.",
+    "Each car keeps its camera angle, zoom and tab for when it comes back."
+   ],
+   "see": [
+    "esc_menu",
+    "mechanics"
+   ],
+   "words": [
+    "load",
+    "autosave",
+    "slot"
+   ]
+  },
+  {
+   "id": "esc_menu",
+   "tab": "start",
+   "section": "Settings",
+   "title": "The Esc Menu",
+   "basics": [
+    "Press Esc for the menu: Resume, Settings, Saves, Records, Manual and Quit."
+   ],
+   "depth": [
+    "The clock and the auction stop while the menu is open. Esc again goes back to the game."
+   ],
+   "pic": {
+    "file": "manual/pics/esc_menu.png",
+    "caption": "The Esc menu over the Workshop."
+   },
+   "see": [
+    "settings",
+    "saves",
+    "records"
+   ]
+  },
+  {
+   "id": "settings",
+   "tab": "start",
+   "section": "Settings",
+   "title": "Settings",
+   "basics": [
+    "Settings sets the window, scaling, frame cap, sound and music, and how the game looks and plays. Open it from the sign-in screen or the Esc menu."
+   ],
+   "depth": [
+    "Display: Window Size, Screen, Scaling (sharp, smooth or pixel), VSync and Frame Cap.",
+    "Look: Artwork, UI Style, Workshop, Car Lot, Auction, Wide Screen and Parts Bin.",
+    "Game: Enhanced or Original, the Changes List, Keys, Pause When Away, Small Text, Condition Colours, Ask Again and Tooltips."
+   ],
+   "pic": {
+    "file": "manual/pics/settings.png",
+    "caption": "The Settings page."
+   },
+   "see": [
+    "enhanced_original",
+    "ui_styles",
+    "comfort",
+    "keys"
+   ]
+  },
+  {
+   "id": "enhanced_original",
+   "tab": "start",
+   "section": "Settings",
+   "title": "Enhanced or Original",
+   "basics": [
+    "Enhanced plays with everything new. Original puts the whole game back the way it shipped in 1999. Switch with the Game row in Settings."
+   ],
+   "depth": [
+    "The Changes List in Settings names every change and addition, with what the original did. Your mechanics and cars carry over both ways.",
+    "Some looks have their own row as well, like Workshop, Car Lot and Auction, so you can keep one classic and the rest new."
+   ],
+   "see": [
+    "settings"
+   ],
+   "words": [
+    "classic",
+    "changes",
+    "original game"
+   ]
+  },
+  {
+   "id": "ui_styles",
+   "tab": "start",
+   "section": "Settings",
+   "title": "UI Styles",
+   "basics": [
+    "UI Style redraws the panels, buttons and lettering of every screen. Steel and Stencil is the Enhanced look. Classic is the original art."
+   ],
+   "depth": [
+    "11 styles, from Safety First hazard stripes to Blueprint shop drawings. Comic Book and Toy Box have their own layout.",
+    "Style Unlocks shuts a style until any mechanic meets its goal, like 25 jobs or 30 badges.",
+    "Style Options: each style's accent colour, click sound and pointer, with a preview."
+   ],
+   "see": [
+    "settings",
+    "wide_screens"
+   ],
+   "words": [
+    "skin",
+    "theme",
+    "look",
+    "accent",
+    "pointer",
+    "unlock"
+   ]
+  },
+  {
+   "id": "wide_screens",
+   "tab": "start",
+   "section": "Settings",
+   "title": "Wide Screens",
+   "basics": [
+    "On a wide monitor the game fills the screen. The Workshop view and Parts Bin grow wider, and the Car Lot, Auction and Junkyard views widen too."
+   ],
+   "depth": [
+    "Wide Screen Off brings back the 4:3 screens with bars at the sides.",
+    "Parts Bin Fold Away adds a button that folds the bin, so the Workshop view runs down to the bottom of the screen. Its tab opens it again."
+   ],
+   "see": [
+    "settings",
+    "parts_bin"
+   ],
+   "words": [
+    "16:9",
+    "monitor",
+    "resolution"
+   ]
+  },
+  {
+   "id": "comfort",
+   "tab": "start",
+   "section": "Settings",
+   "title": "Comfort Settings",
+   "basics": [
+    "Pause When Away stops the clock and the auction while the game is in the background. Condition Colours has a colour blind set."
+   ],
+   "depth": [
+    "Text Size: Large Hints makes hints and hover info bigger. Large draws every letter about a quarter bigger, for a TV or across the room.",
+    "Ask Again brings back the Buy, Repair and Scrap boxes you ticked Dont ask again on.",
+    "Tooltips On shows a button's name, what it does and its key when the pointer rests on it."
+   ],
+   "see": [
+    "settings",
+    "show_condition"
+   ],
+   "words": [
+    "colour blind",
+    "text size",
+    "pause",
+    "tooltips"
+   ]
+  },
+  {
+   "id": "records",
+   "tab": "start",
+   "section": "Records and Badges",
+   "title": "Garage Records",
+   "basics": [
+    "Press R or pick Records in the Esc menu. Stats shows your time, jobs, cars, money and parts."
+   ],
+   "depth": [
+    "Photos is an album of every Camera shot, six a page. Click one to see it big, arrow keys step through them.",
+    "Achievements lists every badge, its goal and the day you earned it."
+   ],
+   "pic": {
+    "file": "manual/pics/records.png",
+    "caption": "Garage Records."
+   },
+   "see": [
+    "achievements",
+    "photo_mode"
+   ],
+   "words": [
+    "stats",
+    "album",
+    "photos"
+   ]
+  },
+  {
+   "id": "achievements",
+   "tab": "start",
+   "section": "Records and Badges",
+   "title": "Achievements",
+   "basics": [
+    "Badges come for things you do, from your first job on. A box shows when you earn one."
+   ],
+   "depth": [
+    "Secret badges stay hidden until earned. The last badge, Legend, asks for a lot: the whole story, Mekada skill, a car bought as Junk taken to 100% on every part, and badges 1 to 50."
+   ],
+   "see": [
+    "records",
+    "sandbox"
+   ],
+   "words": [
+    "badges",
+    "legend"
+   ]
+  },
+  {
+   "id": "sandbox",
+   "tab": "start",
+   "section": "Records and Badges",
+   "title": "The Sandbox",
+   "basics": [
+    "A separate garage with every colour, finish and sticker open and a million dollars that tops itself up. Your career save is never touched."
+   ],
+   "depth": [
+    "The SANDBOX button sits next to the mechanic on the sign-in screen. There are no badges, autosaves or Saves in the Sandbox."
+   ],
+   "see": [
+    "achievements"
+   ],
+   "unlock": "badge:legend"
+  },
+  {
+   "id": "photo_mode",
+   "tab": "start",
+   "section": "Records and Badges",
+   "title": "Photos",
+   "basics": [
+    "The Camera in the Complete view takes a photo of the car. Press P for Photo mode: the car over the whole screen, no buttons."
+   ],
+   "depth": [
+    "In Photo mode turn and zoom the car, then Space or a click takes a clean photo with no logo. P or Esc goes back. Every photo lands in the Photos album in Garage Records.",
+    "The Car Lot has a Photo button that does the same for the car in front of you."
+   ],
+   "see": [
+    "records",
+    "camera",
+    "tools"
+   ],
+   "words": [
+    "camera",
+    "snapshot",
+    "screenshot"
+   ]
+  },
+  {
+   "id": "tips_work",
+   "tab": "start",
+   "section": "Tips",
+   "title": "Shop Tips",
+   "basics": [
+    "No ASSEMBLED tag in the Complete view means a part is still missing. Its colour is the worst part on the car.",
+    "If a bolt is out of reach, turn the part until it faces you."
+   ],
+   "depth": [
+    "Parts go into the Parts Bin in the order they come off, so put them back in reverse.",
+    "Parts that belong together often share a colour. The Junkyard is often cheaper than the Catalog.",
+    "The part colour is the paint on the part. The condition colour is what Show Condition shows."
+   ],
+   "see": [
+    "assembled",
+    "show_condition",
+    "junkyard"
+   ],
+   "words": [
+    "help",
+    "stuck",
+    "hints"
+   ]
+  },
+  {
+   "id": "tips_money",
+   "tab": "start",
+   "section": "Tips",
+   "title": "Making Money",
+   "basics": [
+    "Jobs pay more as your skill goes up. Buy cheap at the Auction or as Junk, fix them up and sell them for more."
+   ],
+   "depth": [
+    "Upgrades in good shape sell for more than they cost. A car that beats its factory horsepower and handling fetches up to 15 percent more at the Auction.",
+    "Private buyers sometimes pay far over the Auction price for a car you put up For Sale. They are rare, so waiting is a gamble."
+   ],
+   "see": [
+    "auction",
+    "for_sale",
+    "performance"
+   ],
+   "words": [
+    "cash",
+    "profit",
+    "flip"
+   ]
+  },
+  {
+   "id": "car_editor",
+   "tab": "maker",
+   "section": "Car Editor",
+   "title": "The Car Editor",
+   "basics": [
+    "CAR EDITOR on the sign-in screen opens any car to look at its parts and save your own copy. Change names, prices, rules and bolts, with undo."
+   ],
+   "depth": [
+    "Your own cars show up at the Auction and in random jobs. Official cars stay as they shipped: your changes go into your copy.",
+    "IMPORT brings in SpecEd, 3D Studio, Blender (glTF) and OBJ cars from the userdata/import folder, and share files from other players."
+   ],
+   "pic": {
+    "file": "manual/pics/editor.png",
+    "caption": "The Car Editor."
+   },
+   "see": [
+    "editor_tools",
+    "model_creator",
+    "share_files"
+   ],
+   "screens": [
+    "editor"
+   ],
+   "words": [
+    "edit",
+    "import"
+   ]
+  },
+  {
+   "id": "editor_tools",
+   "tab": "maker",
+   "section": "Car Editor",
+   "title": "Car Editor Tools",
+   "basics": [
+    "TOOLS in the Car Editor holds the rest: try the car in a practice workshop, a take-apart check, vehicle settings, bolt tools and part descriptions."
+   ],
+   "depth": [
+    "Vehicle settings: year, how often it comes up, value, sale days, engine, horsepower, factory colours, unlock.",
+    "Bolt tools mirror, copy from the other side, place in a ring, spread or clear bolts. A live bolt count compares the car with a typical one of its type.",
+    "Paint preview tries every style and finish. Part descriptions show when the pointer rests on a part."
+   ],
+   "see": [
+    "car_editor",
+    "addon_parts"
+   ],
+   "words": [
+    "bolts",
+    "practice",
+    "description"
+   ]
+  },
+  {
+   "id": "addon_parts",
+   "tab": "maker",
+   "section": "Car Editor",
+   "title": "Add-on Parts",
+   "basics": [
+    "Open an official car in the Car Editor to set up its add-on parts: move, turn and size each one, change its name, price, tab, bolts and rules."
+   ],
+   "depth": [
+    "Copy a part, take it out or restore it. Reset Add-ons puts them back as shipped. Parts put on with Fit to Cars are set up the same way."
+   ],
+   "see": [
+    "make_part",
+    "new_parts"
+   ]
+  },
+  {
+   "id": "model_creator",
+   "tab": "maker",
+   "section": "Model Creator",
+   "title": "The Model Creator",
+   "basics": [
+    "Build a car or bike of your own from shapes and ready-made parts, then Make Car turns it into a vehicle you can buy, fix and sell."
+   ],
+   "depth": [
+    "Open it from the Car Editor. NEW has a starter for each type. Pieces that share a part name make one part of the car. Linked sides change both sides at once and Snap lines pieces up.",
+    "Make Car prices and bolts each part like similar official parts and says how long its jobs will be."
+   ],
+   "pic": {
+    "file": "manual/pics/modeler.png",
+    "caption": "The Model Creator."
+   },
+   "see": [
+    "modeler_tools",
+    "make_part",
+    "remodel"
+   ],
+   "screens": [
+    "modeler"
+   ],
+   "words": [
+    "build",
+    "model"
+   ]
+  },
+  {
+   "id": "modeler_tools",
+   "tab": "maker",
+   "section": "Model Creator",
+   "title": "Model Creator Tools",
+   "basics": [
+    "TOOLS in the Model Creator: views, repeat, spin, taper, bend, measure, a size ghost of any official vehicle, a model check and earlier saves."
+   ],
+   "depth": [
+    "Hoods, doors, trunk lids and tailgates can move, and open on the auction turntable. Add decal spots, roof colour pieces, paint zones, a stripe guide, lamps, the hitch, the engine sound and a chrome shell over any piece. Mark a piece Inside for the INTERIOR tab of a camper or RV.",
+    "Ctrl+click picks several pieces. Drag the handles to move and size them. Finishes like Wood, Canvas, Carbon, Plate and Rust give pieces painted detail."
+   ],
+   "see": [
+    "model_creator",
+    "props"
+   ],
+   "words": [
+    "taper",
+    "mirror",
+    "extrude"
+   ]
+  },
+  {
+   "id": "make_part",
+   "tab": "maker",
+   "section": "Model Creator",
+   "title": "Make a Part",
+   "basics": [
+    "MAKE A PART builds a part of your own inside the box of the spot it goes on, with its tab, price, bolts and rules."
+   ],
+   "depth": [
+    "Your parts go in your own parts library beside the official one. Fit to Cars puts a library part on as many cars as you tick: it snaps to the right spot on each and takes that spot's size."
+   ],
+   "see": [
+    "addon_parts",
+    "new_parts"
+   ],
+   "words": [
+    "library",
+    "fit to cars"
+   ]
+  },
+  {
+   "id": "remodel",
+   "tab": "maker",
+   "section": "Model Creator",
+   "title": "Remodel an Official Car",
+   "basics": [
+    "Open an official car in the Model Creator to remodel it. Each piece keeps its pictures, part and bolts."
+   ],
+   "depth": [
+    "Move, size and add detail to any piece. New shapes given one of its parts take that part and its look. Make Car saves it as that car in Enhanced."
+   ],
+   "see": [
+    "model_creator"
+   ]
+  },
+  {
+   "id": "props",
+   "tab": "maker",
+   "section": "Model Creator",
+   "title": "Props",
+   "basics": [
+    "The Model Creator makes props too: signs, booths and other pieces that stand on the car lot or the auction stage at the spot you pick."
+   ],
+   "see": [
+    "model_creator",
+    "car_lot"
+   ]
+  },
+  {
+   "id": "share_files",
+   "tab": "maker",
+   "section": "Sharing",
+   "title": "Share Files",
+   "basics": [
+    "Save one of your own vehicles as a .ghshare file and give it to a friend. IMPORT in the Car Editor takes it in."
+   ],
+   "depth": [
+    "A share file holds the whole vehicle: model, textures, parts and rules, its description and its owner's manual page."
+   ],
+   "see": [
+    "car_editor"
+   ],
+   "words": [
+    "ghshare",
+    "trade",
+    "import"
+   ]
+  },
+  {
+   "id": "owners_manual",
+   "tab": "maker",
+   "section": "Sharing",
+   "title": "Owner's Manual and Turntable",
+   "basics": [
+    "TOOLS in the Car Editor: Describe gives your vehicle a line or two, shown on its Car Lot card. Owner's manual page writes its page here, under Your Vehicles."
+   ],
+   "depth": [
+    "Owner's manual picture uses the view shown in the editor. The page, its picture and the description travel in share files.",
+    "Turntable clip saves a spinning GIF of any vehicle in the clips folder, ready to show off."
+   ],
+   "see": [
+    "share_files",
+    "car_editor"
+   ],
+   "words": [
+    "gif",
+    "description",
+    "clip"
+   ]
+  },
+  {
+   "id": "c_signin",
+   "tab": "classic",
+   "section": "Classic Manual",
+   "title": "Signing In",
+   "basics": [
+    "This window contains slots for ten players (\"mechanics\"). You can click \"New\" to create a new entry, or \"Delete\" to free up a slot for use by someone else."
+   ],
+   "depth": [
+    "Your \"Skill Level\" is a rating based on various factors such as the number of cars you have repaired. As you progress to higher skill levels, you'll gain access to more game features and cooler cars.",
+    "\"Total Time\" tells how many hours of your life you've dedicated to the greatest video game on earth."
+   ],
+   "pic": {
+    "file": "manual/pics/c_signin.png",
+    "caption": "The Sign In Window, 1999."
+   },
+   "see": [
+    "c_controls"
+   ]
+  },
+  {
+   "id": "c_controls",
+   "tab": "classic",
+   "section": "Classic Manual",
+   "title": "Controls",
+   "basics": [
+    "You can rotate the car using the arrow keys, or by clicking on it with the right mouse button and dragging. Note that the photo of the job client is a button."
+   ],
+   "depth": [
+    "In \"Body\" mode you can remove parts from the car and transfer them to your \"Parts Bin\". You can repair or scrap parts by dragging them onto the \"Repair\" or \"Scrap\" buttons, or drag them back onto the car.",
+    "Show Condition lights the parts up: green (good), yellow (okay), red (damaged), black (irreparable)."
+   ],
+   "pic": {
+    "file": "manual/pics/c_wsbuts.png",
+    "caption": "The WorkShop buttons, 1999."
+   },
+   "see": [
+    "c_signin",
+    "c_tools"
+   ]
+  },
+  {
+   "id": "c_tools",
+   "tab": "classic",
+   "section": "Classic Manual",
+   "title": "The Tools",
+   "basics": [
+    "When you first start out, you are using the Air Ratchet tool. Other tools become available as the game progresses."
+   ],
+   "depth": [
+    "Air Ratchet: add and remove parts, and attach bolts. Start Engine: the car will not start if engine parts are missing or in poor condition. Body Paint: in \"Body\" view. Camera: in \"Complete\" view."
+   ],
+   "pic": {
+    "file": "manual/pics/c_tools.png",
+    "caption": "The tools, 1999."
+   },
+   "see": [
+    "c_controls",
+    "c_jobs"
+   ]
+  },
+  {
+   "id": "c_jobs",
+   "tab": "classic",
+   "section": "Classic Manual",
+   "title": "Jobs",
+   "basics": [
+    "Jobs Mode introduces the game's features one by one. Each job gets a little bit harder."
+   ],
+   "depth": [
+    "Once you have purchased a part, you cannot return it. All sales are final! When doing a job, your cash is limited to the job budget. You might have $10,000 in the bank, but during a job you're spending someone else's money!",
+    "If you get stuck, click the Job Help window and choose \"restart\"."
+   ],
+   "pic": {
+    "file": "manual/pics/c_catalog.png",
+    "caption": "The Catalog, 1999."
+   },
+   "see": [
+    "c_tools",
+    "c_tips"
+   ]
+  },
+  {
+   "id": "c_tips",
+   "tab": "classic",
+   "section": "Classic Manual",
+   "title": "Tips",
+   "basics": [
+    "If you do not see the \"Assembled\" tag in the \"Complete\" view, then you are still missing a part."
+   ],
+   "depth": [
+    "As you remove parts, they are added to the Parts Bin in top-to-bottom, left-to-right order. Put them back in reverse.",
+    "Things are often cheaper at the Junkyard.",
+    "Why aren't the wheels interchangeable? What's your uvula for? Some questions in life simply don't have satisfactory answers."
+   ],
+   "pic": {
+    "file": "manual/pics/c_bolts.png",
+    "caption": "Turn the part so the bolt is in view."
+   },
+   "see": [
+    "c_jobs",
+    "c_freeplay"
+   ]
+  },
+  {
+   "id": "c_freeplay",
+   "tab": "classic",
+   "section": "Classic Manual",
+   "title": "Free Play",
+   "basics": [
+    "Once you have completed all the jobs, you will enter \"Free Play\" mode. You now have access to all your money."
+   ],
+   "depth": [
+    "Buy, repair, customize, and sell cars as you wish. As you gain experience, you will progress to higher skill levels enabling you to work with cooler cars."
+   ],
+   "pic": {
+    "file": "manual/pics/c_freeplay.png",
+    "caption": "Free Play, 1999."
+   },
+   "see": [
+    "c_tips",
+    "c_bigpicture"
+   ]
+  },
+  {
+   "id": "c_bigpicture",
+   "tab": "classic",
+   "section": "Classic Manual",
+   "title": "The Big Picture",
+   "basics": [
+    "A diagram of the major screens in Gearhead Garage."
+   ],
+   "pic": {
+    "file": "manual/pics/c_bigpic.png",
+    "caption": "The major game screens."
+   },
+   "see": [
+    "c_freeplay",
+    "c_auction"
+   ]
+  },
+  {
+   "id": "c_auction",
+   "tab": "classic",
+   "section": "Classic Manual",
+   "title": "The Auction",
+   "basics": [
+    "The Auction is where you sell your old cars, and buy new cars. Place bids by clicking \"Place Bid at this Asking Price\"."
+   ],
+   "depth": [
+    "If you currently hold the highest bid, two white arrows will appear next to the Current Bid. This is convenient because the Current Bid sometimes changes too quickly to compare against Your Bid. As with every transaction in Gearhead Garage, all sales are final!"
+   ],
+   "pic": {
+    "file": "manual/pics/c_auction.png",
+    "caption": "The Auction, 1999."
+   },
+   "see": [
+    "c_bigpicture",
+    "c_junkyard"
+   ]
+  },
+  {
+   "id": "c_junkyard",
+   "tab": "classic",
+   "section": "Classic Manual",
+   "title": "The Junkyard",
+   "basics": [
+    "If you're looking for a better deal on parts, the Junkyard is for you."
+   ],
+   "depth": [
+    "If you change your mind after scrapping a part, there's a good chance you can buy it back (at a markup of course). Click an item to move it to your Purchase Bin. When you leave, you buy everything in the Purchase Bin. All sales are final!"
+   ],
+   "pic": {
+    "file": "manual/pics/c_junkyard.png",
+    "caption": "The Junkyard, 1999."
+   },
+   "see": [
+    "c_auction",
+    "c_carlot"
+   ]
+  },
+  {
+   "id": "c_carlot",
+   "tab": "classic",
+   "section": "Classic Manual",
+   "title": "The Car Lot",
+   "basics": [
+    "The Car Lot is a virtual storage place for cars you're not currently working on, as well as a \"trophy room\" for displaying your handiwork."
+   ],
+   "depth": [
+    "Use the cursor keys or click the arrows to walk back and forth. Click on a car to take it back to your WorkShop."
+   ],
+   "pic": {
+    "file": "manual/pics/c_carlot.png",
+    "caption": "The Car Lot, 1999."
+   },
+   "see": [
+    "c_junkyard",
+    "c_painting"
+   ]
+  },
+  {
+   "id": "c_painting",
+   "tab": "classic",
+   "section": "Classic Manual",
+   "title": "Painting the Body",
+   "basics": [
+    "Select the \"Body\" view, click \"Body Paint\", pick a brush (small, medium, large, or panel) and a color, and paint."
+   ],
+   "depth": [
+    "Decals come from the \"Decals\" section of the catalog. Click \"Decals\" under the palette to scale, flip and rotate one, then \"Done\" and click on the car. Each decal comes with a fixed number of applications."
+   ],
+   "pic": {
+    "file": "manual/pics/c_paint1.png",
+    "caption": "Body Paint, 1999."
+   },
+   "see": [
+    "c_carlot",
+    "c_snapshots"
+   ]
+  },
+  {
+   "id": "c_snapshots",
+   "tab": "classic",
+   "section": "Classic Manual",
+   "title": "Taking Snapshots",
+   "basics": [
+    "Go to the \"Complete\" view and select the camera tool. Orient the car, then click and hold the mouse button over your car."
+   ],
+   "depth": [
+    "The photo will appear briefly, and will disappear when you release the mouse button. The \"Model In Photo\" box is not available for all cars."
+   ],
+   "pic": {
+    "file": "manual/pics/c_snapshot2.png",
+    "caption": "A snapshot, 1999."
+   },
+   "see": [
+    "c_painting",
+    "c_signin"
+   ]
+  },
+  {
+   "id": "workshop_screen",
+   "tab": "work",
+   "section": "The Workshop",
+   "title": "The Workshop",
+   "basics": [
+    "The car you are working on sits in the middle. The tabs along the top pick a view: Complete, Engine, Body and Running Gear."
+   ],
+   "depth": [
+    "The buttons down the right side go to the Catalog, Car Lot, Junkyard and Auction, or get a job. The Parts Bin along the bottom holds parts you take off or buy.",
+    "More tabs and tools open up as the story goes on."
+   ],
+   "pic": {
+    "file": "manual/pics/workshop.png",
+    "caption": "The Workshop."
+   },
+   "see": [
+    "tools",
+    "parts_bin",
+    "show_condition"
+   ],
+   "screens": [
+    "workshop"
+   ]
+  },
+  {
+   "id": "tools",
+   "tab": "work",
+   "section": "The Workshop",
+   "title": "The Tools",
+   "basics": [
+    "The Impact Wrench takes parts off and puts them on. Start Engine tries the car. Body Paint and the Camera come later."
+   ],
+   "depth": [
+    "The Impact Wrench works in the Engine, Body and Running Gear views. Start Engine and the Camera work in the Complete view. A car will not start with engine parts missing or in poor shape."
+   ],
+   "pic": {
+    "file": "manual/pics/workshop.png",
+    "caption": "Impact Wrench at the top, Start Engine below."
+   },
+   "see": [
+    "impact_wrench",
+    "paint",
+    "photo_mode"
+   ],
+   "words": [
+    "air ratchet"
+   ]
+  },
+  {
+   "id": "impact_wrench",
+   "tab": "work",
+   "section": "The Workshop",
+   "title": "Taking Parts Off",
+   "basics": [
+    "Pick a view, click the Impact Wrench, then click a part. It drops into the Parts Bin. A bolted part brings the view in close: click each bolt."
+   ],
+   "depth": [
+    "Drag a part from the Parts Bin onto the car to put it back, then bolt it in. Parts covering it come off first."
+   ],
+   "clip": {
+    "file": "manual/clips/ratchet",
+    "frames": 36,
+    "ms": 100,
+    "caption": "Unbolting a part."
+   },
+   "see": [
+    "tools",
+    "parts_bin",
+    "camera"
+   ],
+   "words": [
+    "bolts",
+    "remove",
+    "air ratchet"
+   ]
+  },
+  {
+   "id": "show_condition",
+   "tab": "work",
+   "section": "The Workshop",
+   "title": "Show Condition",
+   "basics": [
+    "Show Condition colours every part by how good it is: green good, yellow okay, red damaged, black beyond repair. Press C or click it again to turn it off."
+   ],
+   "depth": [
+    "A key sits under the car with its scores beside the factory figures. Campers and RVs show Comfort."
+   ],
+   "pic": {
+    "file": "manual/pics/condition.png",
+    "caption": "Show Condition on."
+   },
+   "clip": {
+    "file": "manual/clips/show_condition",
+    "frames": 32,
+    "ms": 100,
+    "caption": "Turning Show Condition on."
+   },
+   "see": [
+    "performance",
+    "comfort",
+    "assembled"
+   ],
+   "words": [
+    "condition",
+    "colours",
+    "damaged"
+   ]
+  },
+  {
+   "id": "assembled",
+   "tab": "work",
+   "section": "The Workshop",
+   "title": "Assembled",
+   "basics": [
+    "The ASSEMBLED tag in the Complete view means no part is missing. Its colour is the worst part on the car."
+   ],
+   "depth": [
+    "A car is in mint condition when the tag is green."
+   ],
+   "see": [
+    "show_condition",
+    "tips_work"
+   ],
+   "words": [
+    "missing",
+    "mint"
+   ]
+  },
+  {
+   "id": "parts_bin",
+   "tab": "work",
+   "section": "The Workshop",
+   "title": "The Parts Bin",
+   "basics": [
+    "Parts you take off or buy wait in the Parts Bin. Drag one onto Repair to fix it, onto Scrap to throw it away, or back onto the car."
+   ],
+   "depth": [
+    "Click Sort to sort by name, condition or tab. Ctrl+click picks several parts, then drag one onto Repair or Scrap to do them all.",
+    "The triangle in each slot's corner shows the part's condition. The part under the pointer turns so you can see it from all sides.",
+    "Rest the pointer on a part, on the car or in the bin, to see its name, condition and worth."
+   ],
+   "see": [
+    "impact_wrench",
+    "wide_screens",
+    "junkyard"
+   ],
+   "words": [
+    "repair",
+    "scrap",
+    "sort"
+   ]
+  },
+  {
+   "id": "start_engine",
+   "tab": "work",
+   "section": "The Workshop",
+   "title": "Start Engine",
+   "basics": [
+    "Click Start Engine in the Complete view to turn the key. A good engine catches, a bad one coughs."
+   ],
+   "depth": [
+    "Every kind of car starts in its own way, and worn engines turn over slower. Some jobs end when the car starts."
+   ],
+   "see": [
+    "tools",
+    "test_lights"
+   ],
+   "words": [
+    "key",
+    "engine"
+   ]
+  },
+  {
+   "id": "interior",
+   "tab": "work",
+   "section": "The Workshop",
+   "title": "The Interior Tab",
+   "basics": [
+    "Campers and RVs have an INTERIOR tab: the dinette, bed, galley, bath and cab seats. The Body tab leaves them out."
+   ],
+   "depth": [
+    "Fix and swap the inside parts there like any other. Their state makes the Comfort rating in Show Condition, and a good inside adds to what the vehicle is worth."
+   ],
+   "see": [
+    "show_condition",
+    "rigs"
+   ],
+   "words": [
+    "camper",
+    "rv",
+    "furniture",
+    "comfort",
+    "bed"
+   ]
+  },
+  {
+   "id": "test_lights",
+   "tab": "work",
+   "section": "The Workshop",
+   "title": "Test Lights",
+   "basics": [
+    "A vehicle with no engine has Test Lights where Start Engine sits. It names the lights that are dead or missing."
+   ],
+   "depth": [
+    "Only fitted lights count. A light worn to nothing counts as out."
+   ],
+   "see": [
+    "start_engine",
+    "interior"
+   ],
+   "words": [
+    "lights",
+    "lamps",
+    "camper"
+   ]
+  },
+  {
+   "id": "catalog",
+   "tab": "work",
+   "section": "Parts and the Catalog",
+   "title": "The Catalog",
+   "basics": [
+    "Click Catalog to buy new parts. The tabs match the Workshop views: Engine, Body, Running Gear, plus Decals. Click a part to buy it."
+   ],
+   "depth": [
+    "All sales are final. On a job you spend the job budget, not your own money.",
+    "Find lists every part whose name holds what you type, from all tabs (press / or Ctrl+F). On a job, Order Missing buys every part the job still needs."
+   ],
+   "pic": {
+    "file": "manual/pics/catalog.png",
+    "caption": "The Catalog."
+   },
+   "see": [
+    "new_parts",
+    "decals",
+    "jobs_basics"
+   ],
+   "screens": [
+    "catalog"
+   ],
+   "words": [
+    "buy",
+    "shop",
+    "order"
+   ]
+  },
+  {
+   "id": "new_parts",
+   "tab": "work",
+   "section": "Parts and the Catalog",
+   "title": "Stock Parts and Upgrades",
+   "basics": [
+    "Some cars have more parts than they show: radiator, battery, pumps, brakes, lights, bumpers and seats. Upgrades swap with stock parts, like headers for the exhausts."
+   ],
+   "depth": [
+    "Extras like a hood scoop, spoiler, nitrous kit or fuzzy dice bolt on. A part can need another part, or be blocked by one. Customers may ask for an upgrade on a job."
+   ],
+   "see": [
+    "tyres",
+    "performance",
+    "make_part"
+   ],
+   "words": [
+    "upgrade",
+    "headers",
+    "aftermarket"
+   ]
+  },
+  {
+   "id": "tyres",
+   "tab": "work",
+   "section": "Parts and the Catalog",
+   "title": "Tyres and Rims",
+   "basics": [
+    "Each wheel can take a rim and a tyre of your choice. The rim bolts to the brake and the tyre needs a rim."
+   ],
+   "depth": [
+    "Rims: steel with a hubcap, chrome 5-spoke, wire, slotted mag or modern alloy. Tyres: whitewall, raised white letter, all-terrain, drag slick or low-profile, any tyre on any rim."
+   ],
+   "see": [
+    "new_parts"
+   ],
+   "words": [
+    "wheels",
+    "whitewall"
+   ]
+  },
+  {
+   "id": "performance",
+   "tab": "work",
+   "section": "Parts and the Catalog",
+   "title": "Performance Scores",
+   "basics": [
+    "Every car has a horsepower, handling and looks score from its parts and their condition. Show Condition shows them."
+   ],
+   "depth": [
+    "Looks also count the paint. Beating the factory figures raises what Auction buyers pay, by up to 15 percent. Some customers ask for a figure to reach."
+   ],
+   "see": [
+    "show_condition",
+    "tips_money"
+   ],
+   "words": [
+    "horsepower",
+    "handling",
+    "looks"
+   ]
+  },
+  {
+   "id": "paint",
+   "tab": "work",
+   "section": "Paint and Decals",
+   "title": "Body Paint",
+   "basics": [
+    "In the Body view click Body Paint, pick a brush and a colour, then spray the car. Part paints a whole part, Car the whole car."
+   ],
+   "depth": [
+    "Roof and Lower spray the roof or the lower body in one go. The finish button (Gloss) opens the finish list: Worn, Weathered, Rusty, Metallic, Pearl, Matte, Metalflake and the finishes you have earned.",
+    "Story rewards unlock extra colours in a column beside the chart."
+   ],
+   "pic": {
+    "file": "manual/pics/paint.png",
+    "caption": "The Body Paint chart."
+   },
+   "see": [
+    "paint_more",
+    "decals",
+    "tools"
+   ],
+   "words": [
+    "candy",
+    "chrome",
+    "colour",
+    "finish",
+    "flames",
+    "spray",
+    "stripes",
+    "tape"
+   ]
+  },
+  {
+   "id": "paint_more",
+   "tab": "work",
+   "section": "Paint and Decals",
+   "title": "Styles and Extras",
+   "basics": [
+    "The boxes 1, 2 and 3 above the finish button are your colours: the car colour, the stripe colour and the outline colour. Click a box, then a colour."
+   ],
+   "depth": [
+    "Styles paints stripes, flames, scallops, camo, a checker roof, woodgrain and more in your three colours.",
+    "Tape: click panels to mask them, and paint leaves them alone. Mirror sprays the other side too.",
+    "Extras: rim colours, body-colour strips, blackout trim, window tint and engine bay colours. Special finishes cost money."
+   ],
+   "see": [
+    "paint",
+    "paint_mix",
+    "decals"
+   ],
+   "words": [
+    "stripes",
+    "flames",
+    "tape",
+    "rims",
+    "tint"
+   ]
+  },
+  {
+   "id": "paint_mix",
+   "tab": "work",
+   "section": "Paint and Decals",
+   "title": "Mixing Colours",
+   "basics": [
+    "From Handy, Mix opens the colour mixer: drag Hue, Strength and Brightness, then Keep puts the colour in My Colours, beside the chart."
+   ],
+   "depth": [
+    "My Colours holds 12; a new one pushes out the oldest.",
+    "Badges add more colours to the chart, and a small corner badge marks the factory colours of the car in the workshop."
+   ],
+   "see": [
+    "paint",
+    "paint_more"
+   ],
+   "words": [
+    "mix",
+    "colour",
+    "factory"
+   ]
+  },
+  {
+   "id": "paint_layers",
+   "tab": "work",
+   "section": "Paint and Decals",
+   "title": "Paint Layers",
+   "basics": [
+    "Layers lists your paint steps, newest at the top. Undo (or Ctrl+Z) takes back the last one."
+   ],
+   "depth": [
+    "Click the x on a step to peel it off, even from the middle. Click a step, then a colour, to give it that colour.",
+    "A car that comes in with old paint starts from that paint.",
+    "Pick a finish like Chrome, then a spray or Part: only that spot gets it, for a quarter of a respray. Gloss puts back the car's own."
+   ],
+   "see": [
+    "paint",
+    "paint_more"
+   ],
+   "words": [
+    "undo",
+    "layers",
+    "peel",
+    "finish",
+    "panel"
+   ]
+  },
+  {
+   "id": "paint_jobs",
+   "tab": "work",
+   "section": "Paint and Decals",
+   "title": "Paint Customers",
+   "basics": [
+    "From Handy, some customers ask for paint: a factory colour, a finish like Satin, or a style like Flames. Paint the whole car first, then add the style."
+   ],
+   "depth": [
+    "Private buyers who love a look pay a little more: flames for hot-rodders, a clean factory colour for collectors, candy for kids, camo for off-roaders, chrome and underglow for cruisers."
+   ],
+   "see": [
+    "paint",
+    "paint_more"
+   ],
+   "words": [
+    "factory",
+    "flames",
+    "buyers"
+   ]
+  },
+  {
+   "id": "decals",
+   "tab": "work",
+   "section": "Paint and Decals",
+   "title": "Decals",
+   "basics": [
+    "Buy stickers in the Decals tab of the Catalog. In Body Paint, click Decals, pick one, size, flip or turn it, then click the car to stick it on."
+   ],
+   "depth": [
+    "Each decal comes with a number of copies. The Catalog sorts them into sections with bookmarks and marks new packs NEW. Some packs only unlock through the story or rare customers."
+   ],
+   "see": [
+    "paint",
+    "catalog"
+   ],
+   "words": [
+    "stickers"
+   ]
+  },
+  {
+   "id": "new_cars",
+   "tab": "work",
+   "section": "New Cars",
+   "title": "New Cars",
+   "basics": [
+    "79 cars from 2002 to 2010 come in for jobs, go up for auction and turn up as reward cars from Handy up: sedans, coupes and muscle cars, pickups, SUVs, minivans and vans, sports cars, and a Crown Victoria as a sedan, a police car and a taxi."
+   ],
+   "depth": [
+    "They work like the original cars: their own stock parts with real bolts, upgrades, and the tyres and rims from the parts library. About 6 car jobs in 10 bring one, so the original cars still come up often. Bigger ones wait for Skilled or Expert. Original mode has only the original cars."
+   ],
+   "see": [
+    "tyres",
+    "auction"
+   ],
+   "words": [
+    "2000s",
+    "modern",
+    "crown victoria"
+   ]
+  },
+  {
+   "id": "bikes",
+   "tab": "work",
+   "section": "More Vehicles",
+   "title": "Motorcycles",
+   "basics": [
+    "Bikes come in for jobs and up for auction from Handy up. They work like cars: their own parts, real bolts and tyres as their own parts."
+   ],
+   "depth": [
+    "Bikes stand on a stand in the Workshop and lean on their kickstand in the lot. Body Paint adds Metalflake, tank Stripe, Scallops, Tank Top and frame paint. The decal catalog has a Bike page."
+   ],
+   "see": [
+    "ch3",
+    "model_creator"
+   ],
+   "words": [
+    "motorcycle",
+    "chopper",
+    "scooter"
+   ]
+  },
+  {
+   "id": "rigs",
+   "tab": "work",
+   "section": "More Vehicles",
+   "title": "Semis, Campers and RVs",
+   "basics": [
+    "Semis, campers and RVs are vehicle types of their own, with their own parts, tyres and bolts."
+   ],
+   "depth": [
+    "Semis run diesels and have the most parts and bolts. Campers have no engine and hitch up. Campers and RVs have an inside to fix on the INTERIOR tab.",
+    "The Catalog sells upgrades for them too, from bull bars to solar panels.",
+    "In the Model Creator, mark the living area pieces Inside and they go on the INTERIOR tab."
+   ],
+   "see": [
+    "interior",
+    "test_lights",
+    "model_creator"
+   ],
+   "words": [
+    "semi",
+    "truck",
+    "rig",
+    "camper",
+    "rv",
+    "trailer"
+   ]
+  },
+  {
+   "id": "offroad",
+   "tab": "work",
+   "section": "More Vehicles",
+   "title": "Off-road Machines",
+   "basics": [
+    "Quads, side-by-sides, go-karts, minibikes and dune buggies come in for work, each with its own parts, tyres and bolts."
+   ],
+   "depth": [
+    "Karts are worked on up on a red rolling stand. Off-road customers often bring their machine in caked in mud, and most arrive in their maker's colours.",
+    "The Catalog sells upgrades for them: winches, plows, light bars, roofs, mud and paddle tyres, roll cages, big-bore kits and more.",
+    "The decal catalog has an Off-road page, and any decal goes on any vehicle with room for it.",
+    "The Model Creator NEW list has Quad, Side-by-side, Yard kart and Minibike starters."
+   ],
+   "see": [
+    "new_parts",
+    "decals",
+    "model_creator",
+    "ch4"
+   ],
+   "words": [
+    "atv",
+    "quad",
+    "side-by-side",
+    "utv",
+    "kart",
+    "go-kart",
+    "minibike",
+    "buggy",
+    "dune buggy",
+    "sand rail",
+    "off-road"
+   ]
+  },
+  {
+   "id": "glossary",
+   "tab": "work",
+   "section": "Parts Glossary",
+   "title": "Parts Glossary",
+   "basics": [
+    "Every part of the official vehicles, A to Z, with its tab, what it costs new and how many vehicles use it."
+   ],
+   "depth": [
+    "Rest the pointer on a part in the game for its description where it has one."
+   ],
+   "see": [
+    "new_parts",
+    "catalog"
+   ],
+   "words": [
+    "parts",
+    "names",
+    "glossary"
+   ],
+   "live": "parts",
+   "live_empty": "No parts found."
+  },
+  {
+   "id": "jobs_basics",
+   "tab": "jobs",
+   "section": "Jobs",
+   "title": "Getting a Job",
+   "basics": [
+    "Click Get A Job in the Workshop. Read the request, then OK takes the job. Fix what the customer asked for and the job ends."
+   ],
+   "depth": [
+    "The job box shows the difficulty and fee, and lists extra rules: a paint colour, a budget, or which tabs you may use. On a job you spend the job budget, not your own money."
+   ],
+   "pic": {
+    "file": "manual/pics/job_request.png",
+    "caption": "A job request."
+   },
+   "see": [
+    "job_help",
+    "job_extras",
+    "first_job"
+   ]
+  },
+  {
+   "id": "job_help",
+   "tab": "jobs",
+   "section": "Jobs",
+   "title": "Job Help",
+   "basics": [
+    "Click the customer in the Job Help box for hints about the job. Choose restart to start the job over."
+   ],
+   "depth": [
+    "A restart puts the car and the budget back as they were when the job began."
+   ],
+   "see": [
+    "jobs_basics"
+   ],
+   "words": [
+    "hints",
+    "restart",
+    "stuck"
+   ]
+  },
+  {
+   "id": "job_extras",
+   "tab": "jobs",
+   "section": "Jobs",
+   "title": "Job Extras",
+   "basics": [
+    "From Handy up, customers sometimes want more than repairs: a sticker, a colour, an upgrade fitted, new rims and tyres, a figure to reach, or a deadline with a tip."
+   ],
+   "depth": [
+    "Upgrades come up most. Now and then a customer short on cash pays with a car. Rare special customers bring a one of a kind job and leave something for good."
+   ],
+   "see": [
+    "jobs_basics",
+    "new_parts"
+   ],
+   "words": [
+    "tip",
+    "deadline"
+   ]
+  },
+  {
+   "id": "story",
+   "tab": "jobs",
+   "section": "Story",
+   "title": "The Story",
+   "basics": [
+    "Story customers come one after another, with random customers in between. Each one teaches something new."
+   ],
+   "depth": [
+    "Story payoffs give titles, paint colours, sticker packs and now and then a car. Finishing the first story opens the next chapter."
+   ],
+   "see": [
+    "mechanics",
+    "ch2"
+   ]
+  },
+  {
+   "id": "ch2",
+   "tab": "jobs",
+   "section": "Story",
+   "title": "Chapter 2",
+   "basics": [
+    "New story jobs after the first 31: Ranger Rita, Mrs. Pickett, a rival garage, Old Hank, a restoration and a race season."
+   ],
+   "depth": [
+    "December jobs come in on the Sleigh. A few customers come back for upgrades."
+   ],
+   "see": [
+    "story",
+    "ch3"
+   ],
+   "unlock": "chapter2"
+  },
+  {
+   "id": "ch3",
+   "tab": "jobs",
+   "section": "Story",
+   "title": "Chapter 3: Two Wheels",
+   "basics": [
+    "Chapter 3 opens after Chapter 2, with bike special customers and bike badges."
+   ],
+   "see": [
+    "ch2",
+    "bikes"
+   ],
+   "unlock": "chapter3"
+  },
+  {
+   "id": "ch4",
+   "tab": "jobs",
+   "section": "Story",
+   "title": "Chapter 4: Mud Season",
+   "basics": [
+    "Chapter 4 opens after Chapter 3, with off-road special customers, off-road badges and a sand rail at the end."
+   ],
+   "see": [
+    "ch3",
+    "offroad"
+   ],
+   "unlock": "chapter4"
+  },
+  {
+   "id": "car_lot",
+   "tab": "lot",
+   "section": "Car Lot",
+   "title": "The Car Lot",
+   "basics": [
+    "Your cars wait in the Car Lot. Put Car In Lot parks the one in the Workshop. Walk the row with the arrows and click a car to bring it back."
+   ],
+   "depth": [
+    "Each car shows what you paid, your time on it and your repair costs. Resting the pointer on a car shows its worth, missing parts and paint.",
+    "Lot List shows every car with its condition, worth and sale status. Zoom all the way out to see the whole lot."
+   ],
+   "pic": {
+    "file": "manual/pics/carlot.png",
+    "caption": "The Car Lot."
+   },
+   "see": [
+    "for_sale",
+    "auction"
+   ],
+   "screens": [
+    "carlot"
+   ],
+   "words": [
+    "park",
+    "store"
+   ]
+  },
+  {
+   "id": "for_sale",
+   "tab": "lot",
+   "section": "Car Lot",
+   "title": "For Sale and Buyers",
+   "basics": [
+    "Put Up For Sale stands a FOR SALE board by the car. Now and then a buyer comes by with an offer."
+   ],
+   "depth": [
+    "Some lowball you, some are fair, some pay well over the Auction price. Some want work done first and pay for the car as it will be: do the work and park it back in the lot."
+   ],
+   "see": [
+    "car_lot",
+    "tips_money"
+   ],
+   "words": [
+    "sell",
+    "offer"
+   ]
+  },
+  {
+   "id": "auction",
+   "tab": "lot",
+   "section": "Auction",
+   "title": "The Auction",
+   "basics": [
+    "Buy cars and sell yours at the Auction. Click Place Bid to bid the asking price. The highest bid when the clock runs out wins."
+   ],
+   "depth": [
+    "Auction Car in the Workshop puts the car up for sale. Inspect shows the car in its condition colours for 10 seconds, once per car.",
+    "Some days run a theme named on the banner, like Truck Day or Barn Finds. All sales are final."
+   ],
+   "pic": {
+    "file": "manual/pics/auction.png",
+    "caption": "The Auction."
+   },
+   "see": [
+    "tips_money",
+    "car_lot"
+   ],
+   "screens": [
+    "auction"
+   ],
+   "words": [
+    "bid",
+    "buy car"
+   ]
+  },
+  {
+   "id": "junkyard",
+   "tab": "lot",
+   "section": "Junkyard",
+   "title": "The Junkyard",
+   "basics": [
+    "Used parts for less. Walk the shelves with the arrows, pick Engine, Body or Running Gear, and click a part to put it in the Purchase Bin."
+   ],
+   "depth": [
+    "You pay for everything in the Purchase Bin when you leave. Click a part in the bin to put it back on the shelf. A part you scrapped may turn up here, at a markup."
+   ],
+   "pic": {
+    "file": "manual/pics/junkyard.png",
+    "caption": "The Junkyard."
+   },
+   "see": [
+    "catalog",
+    "parts_bin"
+   ],
+   "screens": [
+    "junkyard"
+   ],
+   "words": [
+    "used parts",
+    "cheap"
+   ]
+  },
+  {
+   "id": "customers",
+   "tab": "jobs",
+   "section": "Jobs",
+   "title": "Customers",
+   "basics": [
+    "Every customer has a mood. Angry ones want it fast, smug ones check the paint, excited ones tip. Quick, careful work sends them home happy."
+   ],
+   "depth": [
+    "Some phone mid-job with one more wish, some haggle, some only describe a noise (Job Help gets clearer each time).",
+    "Some want a car found: keep one in the lot and they pay the price plus a fee. Regulars remember you, and happy ones send friends."
+   ],
+   "see": [
+    "customer_book"
+   ],
+   "words": [
+    "mood",
+    "haggle",
+    "phone",
+    "call",
+    "find",
+    "noise",
+    "regular",
+    "holiday"
+   ]
+  },
+  {
+   "id": "customer_book",
+   "tab": "jobs",
+   "section": "Jobs",
+   "title": "Customer Book",
+   "basics": [
+    "Everyone you've done a job for, newest first: how many jobs, and how they left last time."
+   ],
+   "see": [
+    "customers"
+   ],
+   "live": "customers",
+   "live_empty": "Nobody yet."
+  }
+ ],
+ "covers": {
+  "Pay grows with skill": "tips_money",
+  "Bigger jobs at higher skill": "mechanics",
+  "Tidier customer requests": "none",
+  "Santa Sleigh in December": "none",
+  "Longer career": "mechanics",
+  "Random jobs between story jobs": "story",
+  "Tighter auctions": "auction",
+  "Fairmont job pays less": "none",
+  "Job rules line": "jobs_basics",
+  "Reward cars": "job_extras",
+  "Extra paint colours": "paint",
+  "Paint finishes": "paint",
+  "Two tone paint": "paint",
+  "More stickers": "decals",
+  "Catalog bookmarks": "decals",
+  "Special customers": "job_extras",
+  "Aged cars": "paint",
+  "Dont ask again": "comfort",
+  "Autosaves and save slots": "saves",
+  "Remember the view": "saves",
+  "More photos": "photo_mode",
+  "New faces": "none",
+  "Titles": "mechanics",
+  "Job extras": "job_extras",
+  "Chapter 2": "ch2",
+  "Clearer sound": "none",
+  "Engines that sound like themselves": "start_engine",
+  "More sound variety": "none",
+  "Garage life": "none",
+  "Esc opens the menu": "esc_menu",
+  "Turn the camera with the mouse": "camera",
+  "Upscaled art": "settings",
+  "Your own cars in the game": "car_editor",
+  "Parts bin parts turn": "parts_bin",
+  "Enhanced look": "enhanced_original",
+  "Workshop bay": "enhanced_original",
+  "UI styles": "ui_styles",
+  "Wide screens": "wide_screens",
+  "Parts Bin": "wide_screens",
+  "JunkYard camera": "junkyard",
+  "Car Lot look": "car_lot",
+  "Auction look": "auction",
+  "Sale days at the Auction": "auction",
+  "For Sale and private buyers": "for_sale",
+  "Inspect at the Auction": "auction",
+  "Remodelled cars": "remodel",
+  "New parts": "new_parts",
+  "Make a part": "make_part",
+  "Set up add-on parts": "addon_parts",
+  "Tyres and rims": "tyres",
+  "Upgrades sell for more": "tips_money",
+  "Performance scores": "performance",
+  "Used new parts at the junkyard": "junkyard",
+  "Customers want upgrades": "ch2",
+  "Motorcycles": "bikes",
+  "New cars": "new_cars",
+  "Vehicle types": "model_creator",
+  "Model Creator tools": "modeler_tools",
+  "Props": "props",
+  "Car Editor tools": "editor_tools",
+  "Shop Manual": "welcome",
+  "Tooltips": "comfort",
+  "Enhanced or Original at first launch": "enhanced_original",
+  "Settings panel": "settings",
+  "Modern screens": "settings",
+  "Frame rate cap": "settings",
+  "Keyboard shortcuts": "keys",
+  "Camera views": "camera",
+  "Photo mode": "photo_mode",
+  "Sandbox": "sandbox",
+  "Achievements": "achievements",
+  "Garage Records": "records",
+  "Parts Bin sorting": "parts_bin",
+  "Catalog helpers": "catalog",
+  "Comfort settings": "comfort",
+  "Hover info": "parts_bin",
+  "Condition colours key": "show_condition",
+  "Scroll everywhere": "keys",
+  "Car Editor": "car_editor",
+  "Import cars": "car_editor",
+  "Model Creator": "model_creator",
+  "Windows version": "none",
+  "Enhanced parts": "enhanced_original",
+  "Customers": "customers",
+  "More paint": "paint_more",
+  "Paint customers": "paint_jobs",
+  "Paint layers": "paint_layers",
+  "Finish per panel": "paint_layers",
+  "Off-road": "offroad"
+ }
+}

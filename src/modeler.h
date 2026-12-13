@@ -21,6 +21,8 @@
 #include "partlib.h"
 
 namespace gh {
+// Pieces in one Model Creator file (semis and RVs at the Enhanced finish need several hundred).
+inline constexpr size_t kMaxPieces = 1000;
 
 class Draw2D;
 struct Fonts;
@@ -46,9 +48,10 @@ struct MPiece {
     bool hitch = false;       // A4: the tow ball (tows from here) or a trailer's coupler: car.json "hitch"
     int moves = 0;
     float move_amount = 0;
+    bool interior = false;    // in the living area (campers, RVs): MAKE CAR writes car.json "interior"; the Workshop's INTERIOR tab
     bool decal = false;       // A7: decals go here (MAKE CAR writes car.json "decal_spots"); none marked: anywhere
     bool smooth = false;      // smooth shading where faces meet at a gentle angle (sharp creases stay sharp)
-    float edge = 0;           // boxes: rounded edges of this radius (0 = sharp)
+    float edge = 0;           // boxes: rounded edges of this radius (0 = sharp); outlines: the outer face's rim rounded
     int steps = 0;            // boxes: steps per quarter round of the rounded edges (0 = the usual 4; 1 = a chamfer)
     // Outlines: a flat drawing in the piece's own x (along) / y (up) plane, in units around its centre, pushed out
     // size.z deep. size.x / size.y are the drawing's width and height (changing them stretches the drawing).
@@ -80,9 +83,62 @@ struct MPiece {
     float bend = 0;
     int sides = 24;  // spin shapes (B6): points are {radius, height} of a side profile, turned round the piece's y axis
     int tyre = 0;    // spoked wheels: 0 tyre and rim, 1 the tyre alone, 2 the rim alone (bike tyres are their own part)
+    // A picture the piece wears (a grille, lamp, badge, plate, wheel face...): one of the model's pictures
+    // (ModelDoc::pictures) by name, or a built-in one ("Built-in: Headlight"). Empty: none. The piece's colour
+    // shades it (white shows it as drawn); a piece with a picture is never painted. Wheels wear it on the hub.
+    std::string picture;
+    // Outlines: the outer face shaded as if crowned by this many degrees at its rim (a door's gentle curve), from
+    // its middle out to its edges, without moving a corner (so seams and bolts stay put). 0 = flat.
+    float crown = 0;
+    // Smooth pieces: faces meeting at more than `crease` degrees keep their own normal, a hard feature line (a
+    // beltline crease, a lid's edge, a bumper's top); 0 = the usual 50. Tight radii between flat faces read as
+    // pressed metal where one big smoothed radius reads as moulded plastic.
+    float crease = 0;
+    // Shoulder line (shading): on faces looking out to the side (away from the car's middle line), normals above the
+    // car-space height shoulder_y + shoulder_slope * x lean up by `shoulder` degrees, so the side shows a crisp
+    // character line with a lit shoulder over it, the same line on every panel that has it. 0 = none.
+    float shoulder = 0, shoulder_y = 0, shoulder_slope = 0;
+    // Curved panels (real shape, not shading): outlines bow their faces out (toward the side away from the car's
+    // middle line) by `bulge` at the middle of the piece's own height range bulge_y (lo, hi; equal = the drawing's
+    // height), falling off as a parabola to 0 at lo and hi, plus `bow` along x over bow_x (equal = the drawing's
+    // length); both in the piece's own space, so panels side by side given the same car-space ranges meet smoothly.
+    // Shells: `bulge` bows the straight sides of every cross-section out, `bow` its top up and its bottom down
+    // (at most 12% of a side's length).
+    float bulge = 0;
+    std::array<float, 2> bulge_y{0, 0};
+    float bow = 0;
+    std::array<float, 2> bow_x{0, 0};
+    int uv = 0;      // how the picture lies on the piece: a PictureUV
     bool roof = false;    // painted roof: the Roof two-tone in Body Paint repaints exactly these pieces (car.json "roof")
+    std::string zone;     // paint zone (kPaintZones: roof, upper, lower, stripe, trim, wood, rim, glass; "" none): car.json "paint_zones"
     float fastback = 0;   // 0..1: the top slopes down towards the back (1 = all the way to the bottom at the back end)
 };
+// Picture placing, in car space over the piece's box: fit = every face gets the whole picture (by the way it faces);
+// front = seen along x (u across z, v down y), side = seen along z (u along x), top = seen from above (u across z,
+// v along x, the front at the top). Each face reads the right way round from the side it looks to.
+// Paint zones a piece can belong to (car.json "paint_zones"; "" = none). Body Paint's styles paint by zone.
+constexpr const char* kPaintZones[] = {"", "roof", "upper", "lower", "stripe", "trim", "wood", "rim", "glass"};
+constexpr int kPaintZoneCount = 9;
+const char* paint_zone_name(const std::string& zone);
+enum class PictureUV { fit = 0, front = 1, side = 2, top = 3 };
+constexpr int kPictureUVs = 4;
+const char* picture_uv_name(int uv);
+// A picture kept in the model: embedded (png: the file's bytes, saved base64) or a file next to the model file
+// (file: a plain name, read by resolve_piece_pictures). image: decoded (not saved).
+struct PiecePicture {
+    std::string name;
+    std::string file;
+    std::string png;
+    Image image;
+};
+constexpr const char* kBuiltInPicture = "Built-in: ";
+const std::vector<std::string>& builtin_picture_names();   // "Grille Mesh", "Headlight"... (without the prefix)
+const Image* builtin_picture(const std::string& name);      // by its name without the prefix; null if unknown
+bool decode_picture(const std::string& bytes, Image& out);  // PNG / JPG / BMP file bytes
+std::string base64_encode(const std::string& bytes);
+std::string base64_decode(const std::string& text);
+// Fills in u, v of a piece's triangles (car space, as piece_triangles gives them) for its picture's uv mode.
+void picture_uvs(const MPiece& p, std::vector<Vertex>& v);
 constexpr float kMinPieceSize = 0.25f;  // thinnest piece (spokes, cables): about 4 mm
 void fit_tube_size(MPiece& p);
 void fit_spin_size(MPiece& p);
@@ -131,6 +187,10 @@ struct ModelDoc {
     std::string place = "lot";
     int spot = 0;
     float turn = 0;
+    // Stripe guide (car.json "stripe_guide", car space): racing stripes run along z = stripe_z, side stripes and
+    // pinstripes at height stripe_y. Unset: Body Paint works them out itself.
+    bool stripe_set = false;
+    float stripe_z = 0, stripe_y = 0;
     std::string engine;        // Enhanced engine sound type (engine_sound.h: vtwin, inline4, v8_modern...): MAKE CAR writes car.json "engine" (empty: the original sounds)
     std::vector<MPiece> pieces;
     std::string car_folder;                     // the car MAKE CAR made from it last (made again in place)
@@ -150,7 +210,16 @@ struct ModelDoc {
     // Official library parts MAKE CAR fits onto the made car (the player's overlay of it), by library id: the code-made
     // cars offer the library's tyres and rims this way (tools/carmodels/kit.py). Needs the library (write_model_car).
     std::vector<std::string> library;
+    // Pictures the pieces wear (MPiece::picture), saved in the model (embedded) or beside it (file).
+    std::vector<PiecePicture> pictures;
 };
+// The picture a piece wears (the model's own or a built-in), or null.
+const Image* piece_picture(const ModelDoc& doc, const MPiece& p);
+// Reads the model's file pictures (PiecePicture::file) from dir (the model file's folder). false: one is missing.
+bool resolve_piece_pictures(ModelDoc& doc, const std::string& dir);
+// Adds the picture file at path to the model, embedded, under its file stem (a free name); its name, or "" when it
+// can't be read.
+std::string add_picture_file(ModelDoc& doc, const std::string& path);
 bool in_trim(const MPiece& p, const ModelDoc& doc, int trim);  // trim -1: always
 // The model as one trim's car: only its pieces, named "<model> <trim>", made into that trim's car.
 ModelDoc doc_for_trim(const ModelDoc& doc, int trim);
@@ -229,6 +298,9 @@ PartSuggestion suggest_bike_part(const std::string& name, int region);  // motor
 constexpr int kBikeParts[2] = {35, 55}, kBikeBolts[2] = {100, 160};  // a typical real bike (= the bike type's profile)
 // n bolt spots on the piece's outward face (box lo..hi in car space; the car's box carlo..carhi), a ring for wheels.
 std::vector<Vec3> suggest_bolts(int n, Vec3 lo, Vec3 hi, Vec3 carlo, Vec3 carhi, int region, bool wheel);
+// A model built facing +x (its front wheels, by name, at +x; the Model Creator's way, so also a model without named
+// wheels): MAKE CAR turns it half round to face -x like the official cars.
+bool model_faces_plus_x(const ModelDoc& doc);
 // stats: new pieces get prices and bolts like similar official parts; report: how the car compares (job length).
 // library: the pack holding the official parts library; doc.library's parts are then fitted to the new car (Enhanced
 // overlay, fit_to_vehicles), and the report says how many went on.
@@ -335,10 +407,13 @@ public:
     // Cars-thread tools (part 6): a lamp moved onto the body in front of it (or behind, at the back) and turned to
     // follow its curve; a chrome copy of the chosen piece as an upgrade part that swaps with it; brake discs and
     // calipers behind every road wheel (each wheel comes off first); the chosen pieces take the Roof two-tone.
+    bool set_curve(float bulge, float bow);  // outlines and shells: curved panels (bulge out, bow along), units -50..50
     bool sit_on_body();
     bool chrome_shell();
     int add_brakes();
     void set_roof(bool on);
+    void set_zone(const std::string& zone);   // the selected piece's paint zone (kPaintZones)
+    void stripe_guide(int what);              // 0: side stripe line at the piece's middle height, 1: centre on it, 2: automatic
     bool remake_fresh = false;  // the next MAKE CAR drops what the Car Editor set up (bolts, prices, rules) on the old car
     bool set_moves(int kind, float amount);     // A5: the chosen piece (and its other side) hinges or slides
     void set_decal_spot(bool on);              // A7: the chosen pieces take decals (and only marked pieces do)
@@ -387,7 +462,7 @@ public:
     void commit_typing();
 
     // The list over the screen: saved models, ready parts or blueprint pictures.
-    enum class Pick { models, parts, blueprints, library, vehicles, kinds, tools, ghosts, backups, check, engines };
+    enum class Pick { models, parts, blueprints, library, vehicles, kinds, tools, ghosts, backups, check, engines, pictures };
     std::vector<int> check_pieces;  // Pick::check: the piece each row points at  // kinds: NEW asks Car or Bike (Enhanced)
     std::vector<int> ready_shown;  // Pick::parts: the ready_parts() index of each built-in row (cars or bikes)
     void list_ready();             // fills picker_files / ready_shown for the model's kind
@@ -407,6 +482,15 @@ public:
     int picker_scroll = 0;  // first row shown
     int picker_rows() const { return (kPicker.h - kHeaderH - 30) / kRowH; }
     void picker_scroll_by(int rows);
+    // Pictures on pieces: the PIC button lists the uv modes, None, the model's pictures, the built-in set and the
+    // picture files in pictures_dir (<userdata>/models/pictures; a file chosen is embedded in the model).
+    std::string pictures_dir;
+    void list_pictures();                       // fills picker_files, opens the picker (Pick::pictures)
+    bool pick_picture(int row);                 // a row of that list chosen; false if it wasn't a row
+    void set_picture(const std::string& name);  // the chosen piece (and its linked other side); "" takes it off
+    void set_uv(int uv);
+    // A picker row chosen that the Model Creator handles itself (pictures). false: the caller's.
+    bool pick_row(int row);
 
     void draw(Draw2D& d, const Fonts& f) const;
     void draw_picker(Draw2D& d, const Fonts& f) const;

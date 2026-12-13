@@ -27,6 +27,7 @@ struct BuyerOffer {
     float as_is = 0;      // a change buyer's price without the change
     std::string face;     // customer picture (jobs/random/...)
     int words = 0;        // which of the kind's lines they said
+    int taste = 0;        // Enhanced: a PaintTaste the car's look pleases (painttaste.h), 0 none; already in amount
 
     nlohmann::json to_json() const;
     static BuyerOffer from_json(const nlohmann::json& j);

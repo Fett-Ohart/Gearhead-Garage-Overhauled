@@ -4,6 +4,7 @@
 
 #include <array>
 #include <functional>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -108,8 +109,22 @@ bool special_due(const Mechanic& m, float roll);
 const Job* pick_special(const std::vector<Job>& jobs, const Mechanic& m, const std::vector<CarInfo>& cars, float roll);
 // Why a customer would hand over a car (picked by roll), and the question that follows.
 std::string car_offer_text(const std::string& car_name, float fee, float roll);
-// Which car: any installed car, the mechanic's unowned models first. -1 if there are none.
-int pick_reward_car(const std::vector<CarInfo>& cars, const Mechanic& m, float roll);
+// The cars a random customer may bring (0x44f98d): those the skill allows. Original: the original game's own cars only
+// (original_vehicle); Enhanced: every installed vehicle (the player's own, bikes, the 2002-2010 cars), Santa's Sleigh
+// only in December. Enhanced picks from it with pick_vehicle (each type and set its share).
+std::vector<const CarInfo*> random_job_pool(const std::vector<CarInfo>& cars, int skill, bool enhanced, bool december);
+// The cars the Auction may put on the block (before a sale day's theme): the same, Santa's Sleigh any time in Enhanced.
+std::vector<const CarInfo*> auction_pool(const std::vector<CarInfo>& cars, int skill, bool enhanced);
+// M6: may the vehicle come up by itself (random jobs, auctions) for this mechanic? Its car.json "unlock": "" always,
+// "secret" never (only a story or reward hands it out), else a goal (styleunlock.h) met or an unlock key held.
+bool vehicle_open(const CarInfo& c, const Mechanic& m);
+// The goals offered in the Car Editor's Unlock setting (styleunlock.h ids), and what each asks.
+const std::vector<std::string>& vehicle_unlock_goals();
+std::string vehicle_unlock_text(const std::string& unlock);
+// Which car: any installed car, the mechanic's unowned models first. -1 if there are none. With a kind_roll (0-1)
+// the types and sets take their shares as in random jobs (pick_vehicle: bikes 1 in 4, the 2000s cars 6 car picks
+// in 10), so the 2002-2010 cars don't crowd out the originals; without one (-1) any of them, evenly.
+int pick_reward_car(const std::vector<CarInfo>& cars, const Mechanic& m, float roll, float kind_roll = -1.0f);
 // The car as it arrives: every stock part, factory parts only, each part's wear rolled between rough and decent
 // (never a total wreck); about 1 in 200 arrive fully repaired.
 void reward_condition(Auto& car, const std::function<float()>& rnd);
@@ -128,9 +143,17 @@ float paint_value_factor(int worn);
 // A bike customer's words for an upgrade extra: loud pipes, the bobber look, a track day, chrome, a long ride.
 std::string bike_upgrade_line(const std::string& part, const std::function<float()>& rnd);
 std::string offroad_upgrade_line(const std::string& part, const std::string& noun, const std::function<float()>& rnd);
-void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals, int skill, const std::function<float()>& rnd);
+// say (Enhanced customer talk): the wish in the customer's own words, from its kind ("decal", "paint", "upgrade",
+// "remove", "rusty", "wheels", "hp", "handling", "deadline"), slots and the old line; empty keeps the old line.
+// count >= 0 asks for exactly that many wishes (a phone call's one more), whatever the skill.
+using ExtraSay = std::function<std::string(const std::string& kind, const std::map<std::string, std::string>& slots,
+                                           const std::string& line)>;
+void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals, int skill, const std::function<float()>& rnd,
+                const ExtraSay& say = {}, int count = -1);
 // Parts to put on the car before it comes in (the ones a "take it off" extra asks about).
 void extras_setup(const Job& job, Auto& car);
+// One extra as the job card lists it ("Paint the whole car Black, Satin, with Flames").
+std::string extra_text(const Job::Extra& e, const CarDef& def, const std::vector<DecalDef>& decals);
 bool extra_done(const Job::Extra& e, const Job& job, const Auto& car, const Mechanic& m);
 bool extras_done(const Job& job, const Auto& car, const Mechanic& m);
 // The tip earned on time (0 when late or none asked).

@@ -79,6 +79,21 @@ const std::vector<Badge>& badges() {
         {"kick_start", "Kick Start", "Start a bike that only has a kick lever", false, 0},
         {"sidecar_sweethearts", "Sidecar Sweethearts", "Get the anniversary sidecar ready", true, 1},
         {"two_wheel_legend", "Two-Wheel Legend", "Finish Chapter 3", false, 2},
+        // customers (Enhanced): who comes through the door
+        {"familiar_faces", "Familiar Faces", "Finish jobs for 25 different customers", false, 1},
+        {"turnaround", "Turnaround", "Send 10 grumpy customers home smiling", false, 1},
+        {"rush_hour", "Rush Hour", "Finish 5 rush jobs in time", false, 1},
+        {"the_usual", "The Usual", "Finish 5 jobs for the same customer", false, 0},
+        {"finders_keepers", "Finders Keepers", "Find 3 cars for customers who asked", false, 1},
+        {"hard_bargain", "Hard Bargain", "Stand firm on your price 5 times", false, 1},
+        {"word_of_mouth", "Word of Mouth", "Get 5 customers sent by happy ones", false, 0},
+        {"holiday_spirit", "Holiday Spirit", "Finish 3 holiday jobs", false, 1},
+        {"know_everybody", "Know Everybody", "Finish a job for every regular in town", true, 2},
+        {"legends_mechanic", "Legends Mechanic", "Fix the car of a racing legend", true, 2},
+        {"shafted_by_santa", "Shafted by Santa", "Have a customer drive off in the night without paying", true, 1},
+        // paint round 2: each opens a finish (paintunlock.h)
+        {"full_spectrum", "Full Spectrum", "Use every colour on the paint chart", true, 1},
+        {"graveyard_shift", "Graveyard Shift", "Respray a whole car between midnight and 4 AM", true, 1},
         // off-road (Enhanced, Chapter 4): after the bike badges, so Legend still means badges 1-50
         {"mud_season", "Mud Season", "Finish a job on an ATV, kart, minibike or dune buggy", false, 0},
         {"pull_starter", "Pull Starter", "Finish a job on a machine with a pull start", false, 0},
@@ -188,6 +203,22 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "kick_start") return stat(m, "kick_start") >= 1;
     if (id == "sidecar_sweethearts") return m.job_done(210);
     if (id == "two_wheel_legend") return all_done(m, kChapter3First, kChapter3Last);
+    if (id == "familiar_faces") return stat(m, "people_met") >= 25;
+    if (id == "turnaround") return stat(m, "turned_around") >= 10;
+    if (id == "rush_hour") return stat(m, "rush_on_time") >= 5;
+    if (id == "the_usual") return stat(m, "best_regular") >= 5;
+    if (id == "finders_keepers") return stat(m, "found_cars") >= 3;
+    if (id == "hard_bargain") return stat(m, "firm_kept") >= 5;
+    if (id == "word_of_mouth") return stat(m, "referrals") >= 5;
+    if (id == "holiday_spirit") return stat(m, "holiday_jobs") >= 3;
+    if (id == "know_everybody") return stat(m, "met_everyone") >= 1;
+    if (id == "legends_mechanic") return has(m.titles, "Legends Mechanic");
+    if (id == "shafted_by_santa") return stat(m, "shafted_by_santa") >= 1;
+    if (id == "full_spectrum") {
+        for (int i = 0; i < 27; ++i) if (stat(m, "colour:" + std::to_string(i)) < 1) return false;
+        return true;
+    }
+    if (id == "graveyard_shift") return stat(m, "graveyard_paint") >= 1;
     if (id == "mud_season") return stat(m, "offroad_jobs") >= 1;
     if (id == "pull_starter") return stat(m, "pull_start") >= 1;
     if (id == "kart_kid") return m.job_done(235);

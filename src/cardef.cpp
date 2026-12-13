@@ -50,11 +50,40 @@ bool has_kit(const CarDef& def) {
     return std::any_of(def.parts.begin(), def.parts.end(), [](const PartDef& p) { return p.kit; });
 }
 
+namespace {
+std::map<std::string, std::vector<int>> g_hidden_kit_parts;
+}
+
 bool apply_parts_kit(const AssetPack& pack, const std::string& folder, CarDef& def, std::string* error) {
     KitDoc kit;  // shipped kit (src/kit.*): records, stands_for and patches to official parts
     if (!load_shipped_kit(pack, folder, kit, error)) return false;
     merge_kit(def, kit);
+    if (auto it = g_hidden_kit_parts.find(folder); it != g_hidden_kit_parts.end()) {
+        const std::set<int> ids(it->second.begin(), it->second.end());
+        for (const auto& p : def.parts)
+            if (p.kit && ids.count(p.id) && !p.mesh.empty()) def.hidden_meshes.push_back(p.mesh);
+        drop_kit_parts(def, ids);
+    }
     return true;
+}
+
+void set_hidden_kit_parts(const std::string& folder, std::vector<int> ids) {
+    if (ids.empty()) g_hidden_kit_parts.erase(folder);
+    else g_hidden_kit_parts[folder] = std::move(ids);
+}
+
+std::vector<int> default_factory_colors(const std::string& folder) {
+    // chart: 0 Black, 2 Royal Blue, 6 Brick Red, 9 Safety Orange, 12 Olive Drab, 13 Gunmetal Grey, 15 Forest Green,
+    // 16 Deep Teal, 17 Lake Blue, 19 Sea Green, 21 Lime, 24 Canary Yellow, 25 Cream, 26 White
+    static const std::map<std::string, std::vector<int>> table = {
+        {"Mustang", {6, 2, 24, 26, 0, 15, 17}},  {"bronco", {25, 12, 6, 19, 26}},      {"F350", {26, 6, 17, 15, 13}},
+        {"f150", {26, 6, 17, 15, 24, 13}},       {"torino", {6, 17, 21, 24, 0, 26}},    {"tbird", {0, 26, 17, 16, 6}},
+        {"fairmont", {25, 13, 6, 17, 26}},       {"escort", {26, 6, 2, 13, 24}},       {"ecoline", {26, 17, 25, 15}},
+        {"cammod", {6, 26, 2, 0}},               {"cab", {24, 26}},                     {"dbuggy", {9, 21, 24, 2}},
+        {"Indycar", {9, 26, 2, 6}},              {"santa", {6, 15, 26}},
+    };
+    auto it = table.find(folder);
+    return it == table.end() ? std::vector<int>{} : it->second;
 }
 
 bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, std::string& error, bool kit) {
@@ -118,10 +147,32 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
     if (auto ds = j->find("decal_spots"); ds != j->end() && ds->is_array())
         for (const auto& e : *ds)
             if (e.is_string() && out.decal_spots.size() < 200) out.decal_spots.push_back(e.get<std::string>());
+    if (auto in = j->find("interior"); in != j->end() && in->is_array())
+        for (const auto& e : *in)
+            if (e.is_string() && out.interior.size() < 400) out.interior.push_back(e.get<std::string>());
     if (j->contains("engine") && (*j)["engine"].is_string()) out.engine = (*j)["engine"].get<std::string>();
     if (auto r = j->find("roof"); r != j->end() && r->is_array())
         for (const auto& e : *r)
             if (e.is_string() && out.roof.size() < 64) out.roof.push_back(e.get<std::string>());
+    if (auto z = j->find("paint_zones"); z != j->end() && z->is_object()) {
+        static const char* kZones[] = {"roof", "upper", "lower", "stripe", "trim", "wood", "rim", "glass"};
+        for (auto it = z->begin(); it != z->end() && out.paint_zones.size() < 400; ++it)
+            if (it.value().is_string())
+                for (const char* k : kZones)
+                    if (it.value().get<std::string>() == k) out.paint_zones[it.key()] = k;
+    }
+    if (auto g = j->find("stripe_guide"); g != j->end() && g->is_object()) {
+        if (auto c = g->find("centre_z"); c != g->end() && c->is_number() && std::isfinite(c->get<float>())) {
+            out.has_stripe_centre = true; out.stripe_centre_z = c->get<float>();
+        }
+        if (auto b = g->find("body_line_y"); b != g->end() && b->is_number() && std::isfinite(b->get<float>())) {
+            out.has_body_line = true; out.body_line_y = b->get<float>();
+        }
+    }
+    if (auto fc = j->find("factory_colors"); fc != j->end() && fc->is_array())
+        for (const auto& e : *fc)
+            if (e.is_number_integer() && e.get<int>() >= 0 && e.get<int>() < 1000 && out.factory_colors.size() < 16) out.factory_colors.push_back(e.get<int>());
+    if (out.factory_colors.empty()) out.factory_colors = default_factory_colors(folder);
     if (auto h = j->find("hp"); h != j->end() && h->is_number_integer()) out.hp = std::clamp(h->get<int>(), 0, 3000);
     if (auto sv = j->find("start_view"); sv != j->end() && sv->is_array() && sv->size() == 3 && (*sv)[0].is_number() &&
         (*sv)[1].is_number() && (*sv)[2].is_number()) {
@@ -131,15 +182,16 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
         out.start_view[2] = std::clamp((*sv)[2].get<float>(), 1.2f, 6.0f);
     }
     if (auto y = j->find("year"); y != j->end() && y->is_number_integer()) out.year = std::clamp(y->get<int>(), 0, 2030);
+    if (auto k = j->find("class"); k != j->end() && k->is_string()) out.cls = k->get<std::string>();
+    if (auto u = j->find("unlock"); u != j->end() && u->is_string()) out.unlock = u->get<std::string>().substr(0, 48);
     if (auto o = j->find("often"); o != j->end() && o->is_number_integer()) out.often = clamp_often(o->get<int>());
     if (auto en = j->find("enhanced"); en != j->end() && en->is_boolean()) out.enhanced = en->get<bool>();
-    if (auto co = j->find("colors"); co != j->end() && co->is_array())
-        for (const auto& v : *co)
-            if (v.is_number_integer() && v.get<int>() >= 0 && v.get<int>() < 27) out.colors.push_back(v.get<int>());
     if (auto v = j->find("value"); v != j->end() && v->is_number()) out.value = clamp_value(v->get<float>());
     if (auto t = j->find("tags"); t != j->end() && t->is_array())
         for (const auto& e : *t)
             if (e.is_string() && out.tags.size() < 8) out.tags.push_back(e.get<std::string>());
+    if (auto a = j->find("about"); a != j->end() && a->is_string()) out.about = a->get<std::string>().substr(0, 150);
+    if (auto o = j->find("owners"); o != j->end() && o->is_string()) out.owners = o->get<std::string>().substr(0, 440);
     for (const auto& p : (*j)["parts"]) {
         if (!p.is_object() || !p.contains("record") || !p["record"].is_array()) continue;
         PartDef d;
@@ -212,11 +264,14 @@ std::vector<CarInfo> list_cars(const AssetPack& pack) {
             c.kind = vehicle_kind_from(c.kind_id);
         }
         if (auto y = e.find("year"); y != e.end() && y->is_number_integer()) c.year = y->get<int>();
+        if (auto k = e.find("class"); k != e.end() && k->is_string()) c.cls = k->get<std::string>();
+        if (auto u = e.find("unlock"); u != e.end() && u->is_string()) c.unlock = u->get<std::string>().substr(0, 48);
         if (auto o = e.find("often"); o != e.end() && o->is_number_integer()) c.often = clamp_often(o->get<int>());
         if (auto t = e.find("tags"); t != e.end() && t->is_array())
             for (const auto& v : *t)
                 if (v.is_string()) c.tags.push_back(v.get<std::string>());
         if (auto en = e.find("enhanced"); en != e.end() && en->is_boolean()) c.enhanced = en->get<bool>();
+        if (auto st = e.find("set"); st != e.end() && st->is_string()) c.set = st->get<std::string>();
         if (!c.folder.empty()) out.push_back(std::move(c));
     }
     return out;
@@ -226,7 +281,12 @@ std::string kind_key(const CarInfo& c) {
     return c.kind_id.empty() || c.kind_id == "car" ? std::string(vehicle_kind_name(c.kind)) : kind_profile(c.kind_id).id;
 }
 
-bool enhanced_only(const CarInfo& c) { return c.enhanced || kind_key(c) != "car"; }
+bool original_vehicle(const CarInfo& c) {
+    return c.id >= 0 && c.id < 1000 && c.kind == VehicleKind::car && kind_key(c) == "car" && c.set.empty() && !c.enhanced &&
+           !buggy_id(c.id) && !shipped_new_car_id(c.id) && !shipped_bike_id(c.id) && !shipped_rig_id(c.id);
+}
+
+bool enhanced_only(const CarInfo& c) { return !original_vehicle(c); }
 
 bool offroad_vehicle(const CarInfo& c) {
     const std::string k = kind_key(c);
@@ -238,16 +298,19 @@ const CarInfo* pick_vehicle(const std::vector<const CarInfo*>& pool, float kind_
     // bottom of kind_roll, cars get the rest (car + bike: kind_roll under 0.25 = a bike, as before).
     std::vector<std::vector<const CarInfo*>> by;
     std::vector<float> share;
+    std::vector<const KindProfile*> prof;
     for (const auto& k : kind_profiles()) {
         std::vector<const CarInfo*> v;
         for (const CarInfo* c : pool)
             if (kind_key(*c) == k.id) v.push_back(c);
         if (v.empty()) continue;
         share.push_back(k.id == "car" ? 0.0f : std::max(0.0f, k.share));
+        prof.push_back(&k);
         by.push_back(std::move(v));
     }
     if (by.empty()) return nullptr;
-    const std::vector<const CarInfo*>* pick = &by.front();
+    size_t pick = 0;
+    float lo = 0, hi = 1;  // the slice of kind_roll the chosen type had: what is left of it picks the set (below)
     if (by.size() > 1) {
         float sum = 0;
         for (float s : share) sum += s;
@@ -256,15 +319,52 @@ const CarInfo* pick_vehicle(const std::vector<const CarInfo*>& pool, float kind_
         int car_group = -1;
         for (size_t i = 0; i < by.size(); ++i)
             if (kind_key(*by[i].front()) == "car") car_group = int(i);
-        pick = nullptr;
-        for (size_t i = 0; i < by.size() && !pick; ++i) {
+        bool found = false;
+        for (size_t i = 0; i < by.size() && !found; ++i) {
             if (int(i) == car_group) continue;
+            const float from = at;
             at += share[i] * scale;
-            if (kind_roll < at) pick = &by[i];
+            if (kind_roll < at) { pick = i; lo = from; hi = at; found = true; }
         }
-        if (!pick) pick = car_group >= 0 ? &by[size_t(car_group)] : &by.back();
+        if (!found) {
+            pick = car_group >= 0 ? size_t(car_group) : by.size() - 1;
+            lo = car_group >= 0 ? at : at - share.back() * scale;
+            hi = 1;
+        }
     }
-    const auto& from = *pick;
+    std::vector<const CarInfo*> from = by[pick];
+    // Sets inside the type (the 2002-2010 cars): each set present takes its share, the vehicles in no set the rest;
+    // only sets (or none) present: they split it by their shares.
+    if (const auto& sets = prof[pick]->sets; !sets.empty()) {
+        std::vector<std::vector<const CarInfo*>> groups(sets.size() + 1);
+        for (const CarInfo* c : from) {
+            size_t g = sets.size();
+            for (size_t i = 0; i < sets.size(); ++i)
+                if (c->set == sets[i].id) g = i;
+            groups[g].push_back(c);
+        }
+        int present = 0;
+        float sum = 0;
+        for (size_t i = 0; i < groups.size(); ++i)
+            if (!groups[i].empty()) { ++present; if (i < sets.size()) sum += sets[i].share; }
+        if (present > 1) {
+            const float u = hi > lo ? std::clamp((kind_roll - lo) / (hi - lo), 0.0f, 0.9999f) : 0.0f;
+            const bool rest = !groups.back().empty();
+            const float scale = !rest || sum > 1.0f ? (sum > 0 ? 1.0f / sum : 0.0f) : 1.0f;
+            float at = 0;
+            size_t g = groups.size() - 1;
+            bool found = false;
+            for (size_t i = 0; i < sets.size() && !found; ++i) {
+                if (groups[i].empty()) continue;
+                at += sets[i].share * scale;
+                if (u < at) { g = i; found = true; }
+            }
+            if (!found && !rest)  // rounding: the last set present
+                for (size_t i = sets.size(); i-- > 0;)
+                    if (!groups[i].empty()) { g = i; break; }
+            from = groups[g];
+        }
+    }
     static constexpr float kWeight[4] = {0.0f, 0.5f, 1.0f, 2.0f};
     float total = 0;
     for (const CarInfo* c : from) total += kWeight[clamp_often(c->often)];

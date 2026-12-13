@@ -1,5 +1,7 @@
 // Vehicle types as data (src/kinds.*): car and bike built in, more from the pack's kinds/ folder.
 #include "kinds.h"
+#include "audio.h"
+#include "cardef.h"
 #include "partlib.h"
 #include "modeler.h"
 #include "jobgen.h"
@@ -358,13 +360,32 @@ TEST(offroad_factory_colours) {
     if (!p.open(assets_dir())) { CHECK(false); return; }
     gh::CarDef d; std::string err;
     CHECK(gh::load_cardef(p, "kawasaki_brute_force_750", d, err));
-    CHECK(!d.colors.empty() && d.colors[0] == 21);
+    CHECK(!d.factory_colors.empty() && d.factory_colors[0] == 21);
     int factory = 0;
     for (int i = 0; i < 400; ++i) {
-        const size_t c = gh::pick_arrival_paint(d.colors, 27, float(i % 100) / 100.0f, float(i % 37) / 37.0f);
+        const size_t c = gh::pick_arrival_paint(d.factory_colors, 27, float(i % 100) / 100.0f, float(i % 37) / 37.0f);
         CHECK(c < 27);
-        factory += std::find(d.colors.begin(), d.colors.end(), int(c)) != d.colors.end();
+        factory += std::find(d.factory_colors.begin(), d.factory_colors.end(), int(c)) != d.factory_colors.end();
     }
     CHECK(factory >= 280 && factory < 400);  // 3 in 4 factory, the rest any colour
     CHECK(gh::pick_arrival_paint({}, 27, 0.1f, 0.5f) == gh::pick_paint(27, 0.5f));
+}
+
+TEST(rig_sounds_and_catalog_upgrades_installed) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    for (const char* stem : {"air_brake", "air_dryer", "air_horn", "screen_door", "jack_crank", "propane"})
+        CHECK(!gh::sound_takes(p, "rig", stem).empty());
+    // every semi, camper and RV ships catalog upgrades that score, and inside upgrades count for comfort
+    struct Want { const char* folder; const char* part; bool inside; };
+    for (const Want& w : {Want{"peterbilt_379", "Chrome Front Bumper", false}, Want{"peterbilt_379", "Air-Ride Seats", true},
+                          Want{"airstream_bambi", "Wood Cabinets", true}, Want{"gas_class_a", "Satellite Dish", false}}) {
+        gh::CarDef d;
+        std::string err;
+        if (!gh::load_cardef(p, w.folder, d, err)) { CHECK(false); continue; }
+        const gh::PartDef* up = nullptr;
+        for (const auto& pd : d.parts) if (pd.name == w.part) up = &pd;
+        CHECK(up && up->custom && up->has_perf);
+        if (up && !d.interior.empty()) CHECK(d.is_interior(up->mesh) == w.inside);
+    }
 }

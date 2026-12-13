@@ -141,7 +141,7 @@ void Ui::draw(Draw2D& d) const {
         int st = state(b);
         if (b.text) {  // like the sign-in screen's own buttons: dark frame on white, pressed = shaded and moved
             SDL_FRect r{float(b.rect.x), float(b.rect.y), float(b.rect.w), float(b.rect.h)};
-            d.fill_rect(r, st == 1 ? SDL_Color{196, 202, 238, 255} : SDL_Color{255, 255, 255, 255});
+            d.fill_rect(r, st == 1 ? d.signin_light() : SDL_Color{255, 255, 255, 255});
             d.frame_rect(r, st == 2 ? SDL_Color{160, 160, 170, 255} : SDL_Color{24, 24, 32, 255});
             d.frame_rect({r.x + 2, r.y + 2, r.w - 4, r.h - 4}, st == 2 ? SDL_Color{190, 190, 200, 255} : SDL_Color{24, 24, 32, 255});
             if (text_font_) {

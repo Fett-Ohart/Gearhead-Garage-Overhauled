@@ -35,6 +35,16 @@ public:
     // and sizes stay in the original image's pixels, so screens look the same, only sharper.
     void set_upscaled(bool on);
     bool upscaled() const { return upscaled_; }
+    // UI style (Enhanced, Settings "UI Style"): skins/<id>/<path> in the pack (made at 4x, with alpha) is used in
+    // place of the original art where it exists. "" = the original art.
+    void set_skin(const std::string& id);
+    // Style Options accent: the style's own accent colour (from) shown as another (to: an RGB, or camo when
+    // camo is true). Off when to_on is false. Changing it reloads the style's art.
+    void set_accent(SDL_Color from, bool to_on, SDL_Color to, bool camo);
+    const std::string& skin() const { return skin_; }
+    // The sign-in look's blue (marks, ink) and its light shade (pressed plates), or the UI style's accent tones.
+    SDL_Color signin_ink() const { return skin_.empty() ? SDL_Color{106, 112, 204, 255} : SDL_Color{176, 134, 24, 255}; }
+    SDL_Color signin_light() const { return skin_.empty() ? SDL_Color{196, 202, 238, 255} : SDL_Color{240, 214, 140, 255}; }
     void release();  // frees all textures; call before destroying the renderer
     void begin_frame();
     // Draws an image from the pack with its top-left corner at (x, y) in 640x480 coordinates.
@@ -48,6 +58,8 @@ public:
         return draw_part(rel, src, x, y, key_black ? Key::black : Key::none);
     }
     bool draw_part(const std::string& rel, SDL_FRect src, float x, float y, Key key);
+    // The same piece drawn k times its size, its top-left at (x, y) (Large text).
+    bool draw_part_scaled(const std::string& rel, SDL_FRect src, float x, float y, float k, Key key);
     // Draws part of an image (src in image pixels) stretched into dst.
     bool draw_part_fit(const std::string& rel, SDL_FRect src, SDL_FRect dst);
     // Draws a whole image stretched into the rectangle (x, y, w, h).
@@ -80,6 +92,7 @@ public:
     bool raw() const { return raw_; }
     SDL_FRect place(SDL_FRect r) const { return raw_ ? r : layout.map_rect(r); }
     float place_x(float x, float y) const { return raw_ ? x : layout.map_x(x, y); }
+    SDL_FPoint place_pt(float x, float y) const { return raw_ ? SDL_FPoint{x, y} : layout.map_pt(x, y); }
     // The screen's 640x480 background, widened by its plan (or centred, garage wall beside it).
     void draw_background(const std::string& rel);
     // Garage wall (the car lot's plain block wall art, tiled) in a canvas rectangle.
@@ -92,9 +105,14 @@ private:
         float scale = 1;  // texture pixels per original pixel
     };
     Tex texture(const std::string& rel, Key key);
+    Tex wide_texture(const std::string& rel);  // the UI style's 16:9 design of a screen (skins/<id>/wide/<rel>)
     SDL_Renderer* r_;
     bool raw_ = false;
     bool upscaled_ = false;
+    std::string skin_;
+    bool accent_on_ = false, accent_camo_ = false;
+    SDL_Color accent_from_{}, accent_to_{};
+    void apply_accent(Image& img, float scale) const;
     const AssetPack& pack_;
     ScaleMode mode_ = ScaleMode::Sharp;
     std::unordered_map<std::string, Tex> cache_;

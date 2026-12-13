@@ -1389,6 +1389,52 @@ def _(p, W):
     p.rect(4, 8, W - 4, 92, r=46); p.rect(10, 14, W - 10, 86, r=40, fill=0)
     p.ell(28, 50, 18); p.ell(28, 50, 11, fill=0); p.ell(28, 50, 4)
     text_at(p, W * 0.6, 50, 'PULL STARTER', DJ, 17)
+# ---- The Naughty Sleigh secret (src/naughty.h): eight stickers, for every mechanic once Santa has said sorry.
+NAUGHTY = 'decal:naughty_sleigh'
+@bk('naughty_krampus', 'Krampus', 96, 96, 15, 4, NAUGHTY)
+def _(p, W):
+    p.poly([(30, 30), (10, 4), (22, 34)]); p.poly([(70, 30), (90, 4), (78, 34)])
+    p.ell(50, 58, 28, 34)
+    for sg in (-1, 1): p.poly([(50 + sg * 6, 48), (50 + sg * 22, 42), (50 + sg * 18, 54)], fill=0)
+    p.poly([(30, 66), (70, 66), (64, 80), (36, 80)], fill=0)
+    for x in (38, 46, 54, 62): p.poly([(x - 3, 66), (x + 3, 66), (x, 74)])
+    p.poly([(46, 80), (54, 80), (50, 99)])
+@bk('naughty_list', 'Naughty List', 96, 96, 10, 5, NAUGHTY)
+def _(p, W):
+    p.rect(18, 10, 82, 90)
+    for y in (10, 90): p.ell(50, y, 40, 7)
+    text_at(p, 50, 24, 'NAUGHTY', DJ, 12, fill=0)
+    for y in (42, 54, 66, 78):
+        p.line([(26, y), (62, y)], 3, fill=0); text_at(p, 72, y, 'X', DJ, 11, fill=0)
+@bk('naughty_horns', 'Goat Horns', 96, 96, 10, 5, NAUGHTY)
+def _(p, W):
+    for sg in (-1, 1):
+        pts = []
+        for i in range(30):
+            t = i / 29; a = t * 1.4 * math.pi
+            pts.append((50 + sg * (10 + 30 * math.sin(a * 0.7)), 80 - 58 * t + 8 * math.sin(a)))
+        for i in range(len(pts) - 1): p.line([pts[i], pts[i + 1]], 12 - 9 * i / 29)
+@bk('naughty_chain', 'Chain', 96, 96, 10, 5, NAUGHTY)
+def _(p, W):
+    for i in range(7):
+        x = 6 + i * 13
+        if i % 2: p.rect(x - 2, 46, x + 10, 54)
+        else: p.ell(x + 4, 50, 9, 14); p.ell(x + 4, 50, 4.5, 8, fill=0)
+@bk('naughty_coal', 'Lump of Coal', 96, 96, 10, 5, NAUGHTY)
+def _(p, W):
+    for x, y, r in ((50, 68, 22), (32, 74, 14), (68, 74, 14)): p.ell(x, y, r)
+    for x, h in ((36, 40), (50, 56), (64, 40)): p.poly([(x - 8, 50), (x, 50 - h), (x + 8, 50)])
+@bk('naughty_cane', 'Cracked Candy Cane', 96, 96, 10, 5, NAUGHTY)
+def _(p, W):
+    p.line([(60, 96), (60, 34)] + [(42 + 18 * math.cos(math.radians(a)), 34 - 18 * math.sin(math.radians(a))) for a in range(0, 181, 6)] + [(24, 42)], 14)
+    p.poly([(50, 64), (72, 58), (54, 70), (74, 76), (48, 74)], fill=0)
+@bk('naughty_tab', 'Put It On My Tab', 96, 96, 10, 5, NAUGHTY)
+def _(p, W):
+    p.rect(4, 22, 96, 78, r=6)
+    text_at(p, 50, 38, 'PUT IT ON', DJ, 15, fill=0); text_at(p, 50, 62, 'MY TAB', DJ, 15, fill=0)
+@bk('naughty_eyes', 'Red Eyes', 96, 96, 10, 5, NAUGHTY)
+def _(p, W):
+    for sg in (-1, 1): p.poly([(50 + sg * 6, 54), (50 + sg * 40, 36), (50 + sg * 36, 58), (50 + sg * 12, 64)])
 
 # The pack: id, name, price, copies, unlock key ("" = on sale from the start).
 PACK = [

@@ -264,7 +264,7 @@
     "title": "Mrs. Pickett's Favourite",
     "bonus": 500,
     "paint": "candy_apple_red",
-    "note": "Mrs. Pickett also gave you Walter's old can of Candy Apple Red. It's on your Body Paint chart now."
+    "unlock": "finish:candy", "note": "Mrs. Pickett gave you Walter's old can of Candy Apple Red and his trick for laying it on deep: a new colour and the Candy finish."
    }
   },
   {
@@ -950,6 +950,8 @@
   {
    "id": 130,
    "car": "santa",
+   "person": "jingles",
+   "person_mood": "panicked",
    "face": "pat",
    "difficulty": "Medium",
    "fee": 400,
@@ -980,6 +982,8 @@
   {
    "id": 131,
    "car": "santa",
+   "person": "mrs_claus",
+   "person_mood": "neutral",
    "face": "granny",
    "difficulty": "Hard",
    "fee": 8000,
@@ -999,6 +1003,8 @@
   {
    "id": 132,
    "car": "santa",
+   "person": "santa",
+   "person_mood": "excited",
    "face": "joe",
    "difficulty": "Medium",
    "fee": 2500,
@@ -1253,7 +1259,7 @@
    ],
    "reward": {
     "unlock": "decal:dice",
-    "note": "The gambler left you a pack of Lucky Dice stickers. More are in the Catalog now."
+    "note": "The gambler left you a pack of Lucky Dice stickers, and showed you the flake he had on his old casino sign. More are in the Catalog now, and Body Paint has a Prism finish."
    }
   },
   {

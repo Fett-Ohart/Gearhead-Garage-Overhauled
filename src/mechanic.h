@@ -14,6 +14,7 @@
 #include <nlohmann/json.hpp>
 
 #include "decals.h"
+#include "carlook.h"
 
 namespace gh {
 
@@ -46,6 +47,9 @@ struct OwnedCar {
     int paint = 0;                // CAR_PAINTONTEX: index into the paint chart
     int finish = 0;               // Enhanced paint finish: 0 the original's gloss, 1 metallic, 2 pearl, 3 matte, 4 metalflake
     int worn = 0;                 // Enhanced: how aged the paint is, 0 fresh, 1 worn, 2 weathered, 3 rusty
+    CarLook look;
+    std::string style;            // Enhanced: the last paint style put on (PaintTex::style_name, "Donor Panels"), "" none                 // Enhanced: rim colour, strips, blackout, tint, engine bay, underglow ("look")
+    int paint2 = -1, paint3 = -1; // Enhanced: the second and third paint colours (stripes, styles; chart index, -1 = not set)
     int frame = -1;               // Enhanced, bikes: the frame's powder-coat colour (paint chart index), -1 = as built
     bool job_car = false;         // a customer's car (not the mechanic's to sell)
     bool complete_shown = false;  // the "Car Complete" message was shown for it
@@ -86,14 +90,19 @@ struct Mechanic {
     bool chapter4_opened = false; // the Chapter 4 ("Mud Season") opening note was shown
     int jobs_since_special = 10;  // random jobs since the last special customer (they never come close together)
     int jobs_since_car = 0;       // jobs paid since the last reward car (they never come close together)
+    int lot_spaces = 0;           // Enhanced bigger lot (L9): spaces bought in the second row, 0..12 in fours
+    int lot_size(bool enhanced) const { return kLotSize + (enhanced ? lot_spaces : 0); }
     int jobs_since_buyer = 0;     // Enhanced: jobs paid since the last private buyer came by (buyers.h)
+    nlohmann::json talk;          // Enhanced customer talk memory (talk::State): lines heard, people met, follow-ups
     nlohmann::json buyer_deal;    // a buyer waiting for a change on one of the cars (BuyerOffer), null when none
     int story_cars = 0;           // reward cars from Chapter 2 payoffs (two at most)
     int reward_cars = 0;          // reward cars of any kind
     int job_worn = -1;            // the finish the job car was last sprayed with this job (0 fresh .. 3 rusty; -1 none)
     int job_paint = -1;
+    int job_finish = -1, job_style = -1;  // Enhanced: the finish and paint style put on the job car this job (-1 none)
     std::vector<std::array<int, 2>> job_decals;  // stickers put on the job car: decal id, part id (-1 unknown)
     int job_start_time = 0;       // work_time when the job came in (deadline extras)           // the colour last sprayed over the whole job car (Body Paint, whole-car brush)
+    std::vector<std::array<float, 3>> my_colors;  // Enhanced colour mixer: My Colours, oldest first (at most 12)
     std::vector<std::string> paints;  // extra paint colours unlocked by story rewards (ExtraPaint keys)
     std::vector<std::string> unlocks; // other unlocks ("decal:pit_crew", "finish:pearl"), kept for good
     std::vector<std::string> new_unlocks;  // unlocks not yet seen in the catalog (NEW tag)

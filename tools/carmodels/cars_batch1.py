@@ -56,12 +56,12 @@ def chevrolet_impala():
     rounded roof, the belt rising to a tall trunk; split grille with the body-colour bowtie bar."""
     L, W = 326, 118
     xf, xr = L / 2, -L / 2
-    ys, yb, yr = G + 12, G + 59, G + 96
+    ys, yb, yr = G + 12, G + 57, G + 95
     m, g, d, shell, parts, prof = sedan(
         "2006 Chevrolet Impala", L=L, W=W, axf=95, axr=-85, R=21.5, tw=14, ys=ys, yb=yb, yr=yr, xa=74, xrf=26, xrr=-62,
         xc=-104, bx=-14, rwd=False, eng_dx=0, crown=6, body_line=(yb - 10, yb - 7),
-        belt_rise=5, nose_drop=7, hood_curve=1.6, tail_drop=3, nose_r=14, nose_flat=0.42, tail_r=11, tail_flat=0.5, lean=3.0,
-        glass=dict(tumble=9, roof_arc=3.5, ws_bow=0.2, rw_bow=0.22, inset=3, c_thick=7))
+        belt_rise=5, nose_drop=7, hood_curve=1.6, tail_drop=3, nose_r=14, nose_flat=0.42, tail_r=11, tail_flat=0.5, lean=3.3,
+        glass=dict(tumble=10.5, roof_arc=3.5, ws_bow=0.2, rw_bow=0.22, inset=3, c_thick=7))
     m.engine = "v6_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)
@@ -95,7 +95,7 @@ def chevrolet_silverado():
     m.engine = "v8_modern"
     L, W = 334, 130
     xf, xr = L / 2, -L / 2
-    axf, axr, R, tw = 109, -84, 25, 16
+    axf, axr, R, tw = 109, -84, 25.5, 16  # 265/70R17 (803 mm; was 25, 12.33)
     ys, yb, yr = G + 26, G + 84, G + 120
     s = tw + 4
     hw = W / 2
@@ -120,7 +120,7 @@ def chevrolet_silverado():
     front(m, prof, "Lower Lamp", 40, 61, yt - 27, yt - 17, proud=0.9, color=(0.95, 0.85, 0.6), finish=LIGHT)
     bumper_shell(m, "Front Bumper", prof, ys - 6, ys + 12, depth=7, wrap=6, rnd=0.35, out=2.0, color=CHROME)
     front(m, prof, "Front Valance", -(hw - 8), hw - 8, ys - 9, ys - 5, proud=2, depth=8, pair=False, color=BLACK)
-    m.span("Rear Bumper", "Box", xr - 8, xr, ys - 4, ys + 8, -(hw + 1), hw + 1, color=CHROME, edge=3, steps=2, smooth=True)
+    step_bumper(m, "Rear Bumper", xr - 8, xr, ys - 4, ys + 8, hw + 1, color=CHROME, edge=3, steps=2, smooth=True)
     m.span("Rear Step", "Box", xr - 9, xr - 7, ys + 3, ys + 8, -18, 18, color=BLACK)
     zt = prof.side_z(yb - 18)
     m.pair("Tail Light", "Box", xr - 1.5, xr + 0.5, yb - 32, yb - 2, hw - s + 2, zt - 1.2, color=RED, finish=LIGHT)
@@ -128,7 +128,7 @@ def chevrolet_silverado():
     m.pair_at("Mirror", "Box", (xa - 10, yb + 10, zm + 4.4), (6, 15, 11), color=BLACK)
     sc = engine_scale(ys, yb)
     d = m.drivetrain(axf - 16, ys + 4, axr, 36, 0, ys + 20, 30, rwd=True, scale=sc, x_tail=xr)
-    door_handles(m, doors, yb - 10, prof.side_z(yb - 10) - 0.3, color=BLACK)
+    door_handles(m, doors, yb - 10, 0, color=BLACK, prof=prof)
     wipers(m, xa, prof.top(xa) + 3, hw - 8)
     x0, x1, yrt, half = gh["roof"]
     g = dict(kind="truck", axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=hw, core=hw - s,
@@ -152,7 +152,7 @@ def honda_civic():
     xf, xr = L / 2, -L / 2
     ys, yb, yr = G + 11, G + 54, G + 92
     m, g, d, shell, parts, prof = sedan(
-        "2006 Honda Civic", L=L, W=W, axf=85, axr=-88, R=19.5, tw=13, ys=ys, yb=yb, yr=yr, xa=88, xrf=16, xrr=-54,
+        "2006 Honda Civic", L=L, W=W, axf=85, axr=-88, R=20.25, tw=13, ys=ys, yb=yb, yr=yr, xa=88, xrf=16, xrr=-54,
         xc=-98, bx=-16, rwd=False, eng_dx=4, cab_x=-16, crown=6, body_line=(yb - 13, yb - 6),
         belt_rise=7, nose_drop=12, hood_curve=1.15, tail_drop=2, nose_r=17, nose_flat=0.32, tail_r=10, tail_flat=0.55,
         lean=2.5, glass=dict(tumble=9, roof_arc=2.5, ws_bow=0.04, rw_bow=0.25, inset=2.5, c_thick=8))

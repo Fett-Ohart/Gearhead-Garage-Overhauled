@@ -23,6 +23,15 @@ without this folder plays the same. A car.json `"kind"` names a type; one the ga
 | decal_spots | words a mesh name must hold for decals to go on it, any case (empty: anywhere); a made vehicle's own marked pieces (car.json `decal_spots`) win |
 | engine | false: no engine (a trailer): the Model Creator's check doesn't ask for an engine block or starter |
 | hitch | true: one must have a hitch marked (a trailer's coupler), and the check says so |
+| interior | true: a living area (campers, RVs): pieces marked Inside show on the Workshop's INTERIOR tab (car.json "interior") |
+| sets | shipped sets inside the type: `{"id", "share", "id_first", "id_last"}`. Vehicles whose cars/index.json row has that `"set"` take `share` of this type's random jobs, auctions and reward cars when installed; vehicles in no set get the rest |
+
+`car` has one set, `2000s`: the 79 shipped 2002-2010 cars (81 with the Crown Victoria's Sedan / Police / Taxi trims, ids
+200-299, tools/carmodels/ship_cars.py) take 0.6 of the car picks, the original cars (and the player's own) 0.4. Next to
+bikes (0.25 of all) that is 45% 2000s cars, 30% other cars, 25% bikes. Sets are Enhanced only: Original never offers them.
 
 `trailer` (share 0: no random jobs or auctions until its own vehicles ship) starts from a built-in flatbed with a
 coupler marked as its hitch.
+
+`rig` (semi tractors, ids 750-799, xlarge, truck tyres), `camper` (ids 800-849, no engine, hitch, interior: the Workshop tests the lights in
+Start Engine's place) and `rv` (motorhomes, ids 850-899, large, interior) are the Big Rigs and Road Trip types; share 0 until their vehicles ship.

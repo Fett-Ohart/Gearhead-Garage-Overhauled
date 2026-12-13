@@ -28,6 +28,8 @@ int main(int argc, char** argv) {
     auto cars = list_cars(pack);
     if (std::getenv("GH_NO_BIKES"))  // the pace without motorcycles, to compare
         cars.erase(std::remove_if(cars.begin(), cars.end(), [](const CarInfo& c) { return c.kind == VehicleKind::bike; }), cars.end());
+    if (std::getenv("GH_NO_NEW_CARS"))  // the pace without the 2002-2010 cars, to compare
+        cars.erase(std::remove_if(cars.begin(), cars.end(), [](const CarInfo& c) { return !c.set.empty(); }), cars.end());
     if (kit) {
         int lo_p = 1 << 30, hi_p = 0, lo_b = 1 << 30, hi_b = 0;
         auto count = [](const CarDef& d, int& parts, int& bolts) {
@@ -36,7 +38,7 @@ int main(int argc, char** argv) {
         };
         for (auto& c : cars) {
             CarDef d; std::string e; int p = 0, b = 0;
-            if (!load_cardef(pack, c.folder, d, e, false)) continue;
+            if (!original_vehicle(c) || !load_cardef(pack, c.folder, d, e, false)) continue;
             count(d, p, b);
             if (b == 0) continue;  // Santa's sleigh
             lo_p = std::min(lo_p, p); hi_p = std::max(hi_p, p); lo_b = std::min(lo_b, b); hi_b = std::max(hi_b, b);
@@ -44,7 +46,7 @@ int main(int argc, char** argv) {
         std::printf("official stock cars: %d-%d parts, %d-%d bolts\n", lo_p, hi_p, lo_b, hi_b);
         for (auto& c : cars) {
             CarDef d; std::string e; int p0 = 0, b0 = 0, p1 = 0, b1 = 0, up = 0, upb = 0;
-            if (!load_cardef(pack, c.folder, d, e, false)) continue;
+            if (!c.set.empty() || !load_cardef(pack, c.folder, d, e, false)) continue;  // the official kits
             count(d, p0, b0);
             if (!apply_parts_kit(pack, c.folder, d)) continue;
             count(d, p1, b1);
@@ -133,7 +135,7 @@ int main(int argc, char** argv) {
                 } else {
                     std::vector<const CarInfo*> pool;
                     for (auto& c : cars)
-                        if (c.min_skill <= m.skill && c.id != kSantaCarId && (enh || c.kind == VehicleKind::car)) pool.push_back(&c);
+                        if (c.min_skill <= m.skill && c.id != kSantaCarId && (enh || original_vehicle(c))) pool.push_back(&c);
                     const CarInfo* ci = enh ? pick_vehicle(pool, U(g), U(g)) : pool[size_t(U(g) * pool.size()) % pool.size()];
                     JobTuning t; if (enh) t = {m.skill, true, true, true};
                     auto j = make_random_job(book, defs[ci->id], rnd, t);

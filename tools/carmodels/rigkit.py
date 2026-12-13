@@ -1,0 +1,210 @@
+"""Shared pieces for the semi tractors (kind "rig"), campers (kind "camper") and RVs (kind "rv").
+
+Built on parts.py / kit.py like the 2002-2010 cars: 64 game units a metre, +x front, +z the left side, y up from the
+ground G. A rig is about 7.5 m long (480 units): it fits the workshop bay, a lot space and the auction turntable,
+which all size themselves from the model (tested Dec 2026, data/kinds/rig.json "length").
+
+Workshop parts follow the approved semi parts list (plan page, Dec 13 2026): engine (block, head, turbo, charge air
+cooler, radiator, water pump, starter and batteries, air compressor and dryer, injection pump, oil filter, air
+cleaners, manifold, engine brake), body (hood with grille, bumper, lights, fenders, cab, doors, windshield, sleeper,
+mirrors, visor, air horns, steps, tanks, boxes, seats, fairings) and running gear (frame, steer axle and springs,
+tandem axles, air ride, transmission, driveshafts, air brakes, air tanks, fifth wheel, 10 wheels, mud flaps).
+"""
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from parts import *  # noqa: F401,F403
+from parts import ENGINE, GEAR, BODY, G, BLACK, DARK, GREY, CHROME, WHITE, RED, AMBER, GLASS, GLASSF, LIGHT, GRILLE, HUB  # noqa
+import kit  # noqa: E402
+
+ALU = (0.80, 0.81, 0.84)       # polished aluminium (tanks, wheels)
+STEEL = (0.38, 0.39, 0.41)
+RUBBER = (0.07, 0.07, 0.08)
+VINYL = (0.32, 0.22, 0.16)
+
+# Prices (min, max): a semi part costs about 2-4x a car part of the same kind (rig.json "prices": "car" keeps the
+# car price curve; these are the factory ranges MAKE CAR writes).
+RIG_PRICES = {
+    "Engine Block": (900, 4200), "Cylinder Head": (300, 1600), "Turbocharger": (250, 1400),
+    "Charge Air Cooler": (150, 900), "Radiator": (150, 1100), "Fan": (40, 300), "Water Pump": (60, 380),
+    "Alternator": (60, 420), "Starter": (60, 380), "Batteries": (80, 520), "Air Compressor": (150, 900),
+    "Air Dryer": (60, 420), "Injection Pump": (300, 2200), "Fuel Filters": (8, 60), "Oil Filter": (6, 40),
+    "Air Cleaners": (30, 260), "Exhaust Manifold": (80, 500), "Engine Brake": (200, 1300), "Exhaust Stacks": (60, 600),
+    "Hood": (400, 3200), "Grille": (80, 900), "Front Bumper": (120, 1100), "Headlights": (20, 260),
+    "Cab Marker Lights": (5, 60), "Left Front Fender": (60, 500), "Right Front Fender": (60, 500),
+    "Left Door": (150, 1200), "Right Door": (150, 1200), "Windshield": (40, 450), "Door Windows": (20, 260),
+    "Sleeper Windows": (15, 200), "Wipers": (4, 40), "Left Mirror": (30, 300), "Right Mirror": (30, 300),
+    "Sun Visor": (40, 400), "Air Horns": (30, 280), "Left Steps": (20, 220), "Right Steps": (20, 220),
+    "Deck Plate": (30, 260), "Left Fuel Tank": (150, 1100), "Right Fuel Tank": (150, 1100), "Battery Box": (30, 260),
+    "Tool Box": (30, 260), "Seats": (100, 900), "Steering Wheel": (20, 200), "Dash": (60, 600), "Bunk": (40, 400),
+    "Roof Fairing": (100, 900), "Steer Axle": (300, 2000), "Front Springs": (80, 600), "Front Shocks": (30, 220),
+    "Front Drive Axle": (500, 3200), "Rear Drive Axle": (500, 3200), "Air Ride": (120, 900),
+    "Transmission": (700, 4800), "Driveshafts": (80, 600), "Air Tanks": (40, 320), "Fifth Wheel": (250, 1800),
+    "Mud Flaps": (10, 120), "Quarter Fenders": (30, 300), "Gladhands": (5, 50), "Tail Lights": (10, 120),
+    "Exhaust Pipe": (40, 300), "Muffler": (80, 900), "Fuel Pump": (60, 420), "Grab Handles": (5, 60),
+}
+for _s in ("Left", "Right"):
+    RIG_PRICES[f"{_s} Steer Wheel"] = (120, 700)
+    for _a in ("Front", "Rear"):
+        RIG_PRICES[f"{_s} {_a} Drive Wheels"] = (200, 1300)
+        RIG_PRICES[f"{_s} {_a} Brakes"] = (40, 300)
+    RIG_PRICES[f"{_s} Steer Brakes"] = (40, 300)
+
+
+def flat_bolts(n):
+    """n bolts spread on the part's outward face (kit.bolts_for's bolt_counts)."""
+    return n
+
+
+def lug_wheel(m, name, x, z, dia, width, *, inner=None, hub=HUB, part=None):
+    """A truck wheel: tyre + polished rim (the Wheel shape draws the hub) and a raised hub cap with lug studs."""
+    y = G + dia / 2
+    sz = 1 if z > 0 else -1
+    m.add(name, "Wheel", (x, y, z), (dia, dia, width), color=hub, region=GEAR, part=part or name, smooth=True)
+    if inner is not None:
+        m.add(name + " Inner", "Wheel", (x, y, inner), (dia, dia, width), color=hub, region=GEAR, part=part or name,
+              smooth=True)
+    m.add(name + " Hub", "Round", (x, y, z + sz * (width / 2 + 1.2)), (dia * 0.28, 3, dia * 0.28), color=ALU,
+          region=GEAR, rot=(90, 0, 0), part=part or name, smooth=True)
+
+
+def save_kind(m, path, kind, interior=()):
+    """Save a model with its vehicle type and the pieces of the INTERIOR tab (kinds with "interior": true)."""
+    import rig_upgrades
+    inside = set(interior) | set(rig_upgrades.INSIDE)
+    if getattr(m, "rules", None):
+        rig_upgrades.finish_deps(m, m.rules)
+    for p in m.pieces:
+        if p["name"] in inside or kit_part(p) in inside:
+            p["interior"] = True
+    doc = m.save(path)
+    doc["kind"] = kind
+    import json
+    with open(path, "w") as f:
+        json.dump(doc, f, indent=1)
+    return doc
+
+
+def kit_part(p):
+    return p.get("part") or p["name"]
+
+
+def _spread(m, part, n):
+    """n bolts on the part's face that looks out of the vehicle (as kit.bolts_for's bolt_counts)."""
+    if n <= 0:
+        return []
+    lo, hi = part_box(m, part)
+    clo, chi = kit.car_box(m)
+    best, axis, sign = -1, 1, 1
+    for a in range(3):
+        c, cc, ch = (lo[a] + hi[a]) / 2, (clo[a] + chi[a]) / 2, max((chi[a] - clo[a]) / 2, 1)
+        if abs(c - cc) / ch > best:
+            best, axis, sign = abs(c - cc) / ch, a, (1 if c >= cc else -1)
+    ua = (axis + 1) % 3
+    long_u = (hi[ua] - lo[ua]) >= (hi[(axis + 2) % 3] - lo[(axis + 2) % 3])
+    fr = [((k + 0.5) / n, 0.5) if long_u else (0.5, (k + 0.5) / n) for k in range(n)]
+    return kit.face(lo, hi, axis, sign, fr)
+
+
+def rules_with(m, g, prices):
+    """kit.add_rules with these prices and the rig/camper bolt rules (g["extra_bolts"], then g["bolt_counts"])."""
+    import rig_upgrades
+    up = rig_upgrades.apply(m)
+    saved = dict(kit.PRICES)
+    saved_swaps = list(kit.SWAPS)
+    kit.PRICES.update(prices)
+    kit.PRICES.update({k: v for k, v in rig_upgrades.PRICES.items() if k not in prices})
+    kit.SWAPS.extend((stock, list(ups)) for stock, ups in up.swaps)
+    car_bolts = kit.bolts_for
+
+    def bolts(mm, gg, part):
+        # a rig's own parts: its lug rings and counts first (the car rules look for car pieces by name)
+        extra = gg.get("extra_bolts", {}).get(part)
+        if extra:
+            return extra(mm, part)
+        if part in gg.get("bolt_counts", {}):
+            return _spread(mm, part, gg["bolt_counts"][part])
+        return car_bolts(mm, gg, part)
+    kit.bolts_for = bolts
+    try:
+        g = dict(g)
+        g.setdefault("kind", "rig")
+        g["custom"] = set(g.get("custom", ())) | {u for _, ups in up.swaps for u in ups} | set(up.addons)
+        g["bolt_counts"] = dict(g.get("bolt_counts", {}), **up.addons)
+        rules = kit.add_rules(m, g)
+        for stock, ups in up.swaps:  # an upgrade bolts on where the stock part did
+            for u in ups:
+                if stock in rules and u in rules and rules[stock].get("bolts"):
+                    rules[u]["bolts"] = [list(b) for b in rules[stock]["bolts"]]
+    finally:
+        kit.SWAPS[:] = saved_swaps
+        kit.bolts_for = car_bolts
+        kit.PRICES.clear()
+        kit.PRICES.update(saved)
+    return rules
+
+
+def dep_adder(rules):
+    present = set(rules)
+
+    def dep(part, kind_, names):
+        names = [n for n in names if n in present and n != part]
+        if part in present and names:
+            rules[part].setdefault(kind_, []).extend(n for n in names if n not in rules[part].get(kind_, []))
+    return dep
+
+
+def rig_rules(m, g):
+    """Rules for a semi: prices from RIG_PRICES, bolts spread on each part's outer face (counts from g["bolt_counts"]),
+    and the take-apart order (heads before the block, wheels before the brakes, tanks before their straps...)."""
+    rules = rules_with(m, g, RIG_PRICES)
+    present = set(rules)
+
+    def dep(part, kind_, names):
+        names = [n for n in names if n in present and n != part]
+        if part in present and names:
+            rules[part].setdefault(kind_, []).extend(n for n in names if n not in rules[part].get(kind_, []))
+    dep("Engine Block", "remove", ["Cylinder Head", "Turbocharger", "Starter", "Alternator", "Water Pump", "Fan",
+                                   "Exhaust Manifold", "Air Compressor", "Injection Pump", "Oil Filter"])
+    for p in ("Cylinder Head", "Turbocharger", "Starter", "Alternator", "Water Pump", "Fan", "Exhaust Manifold",
+              "Air Compressor", "Injection Pump", "Oil Filter"):
+        dep(p, "attach", ["Engine Block"])
+    dep("Cylinder Head", "remove", ["Engine Brake", "Exhaust Manifold"])
+    dep("Engine Brake", "attach", ["Cylinder Head"])
+    dep("Exhaust Manifold", "remove", ["Turbocharger"])
+    dep("Turbocharger", "attach", ["Exhaust Manifold"])
+    dep("Water Pump", "remove", ["Fan"])
+    dep("Radiator", "remove", ["Grille", "Charge Air Cooler"])
+    dep("Charge Air Cooler", "remove", ["Grille"])
+    dep("Air Dryer", "attach", ["Air Compressor"])
+    dep("Air Compressor", "remove", ["Air Dryer"])
+    dep("Fuel Filters", "attach", ["Injection Pump"])
+    dep("Injection Pump", "remove", ["Fuel Filters"])
+    dep("Transmission", "remove", ["Driveshafts"])
+    dep("Driveshafts", "attach", ["Transmission", "Front Drive Axle"])
+    dep("Front Drive Axle", "remove", ["Driveshafts", "Left Front Drive Wheels", "Right Front Drive Wheels"])
+    dep("Rear Drive Axle", "remove", ["Left Rear Drive Wheels", "Right Rear Drive Wheels"])
+    dep("Steer Axle", "remove", ["Left Steer Wheel", "Right Steer Wheel"])
+    for s in ("Left", "Right"):
+        dep(f"{s} Steer Wheel", "attach", [f"{s} Steer Brakes"])
+        dep(f"{s} Steer Brakes", "remove", [f"{s} Steer Wheel"])
+        for a in ("Front", "Rear"):
+            dep(f"{s} {a} Drive Wheels", "attach", [f"{s} {a} Brakes"])
+            dep(f"{s} {a} Brakes", "remove", [f"{s} {a} Drive Wheels"])
+        dep(f"{s} Fuel Tank", "remove", [f"{s} Steps"])
+        dep(f"{s} Front Fender", "attach", ["Hood"])
+        dep("Hood", "remove", [f"{s} Front Fender"])
+    dep("Grille", "attach", ["Hood"])
+    dep("Hood", "remove", ["Grille", "Headlights"])
+    dep("Headlights", "attach", ["Hood"])
+    dep("Muffler", "attach", ["Exhaust Pipe"])
+    dep("Exhaust Pipe", "remove", ["Muffler"])
+    dep("Exhaust Stacks", "attach", ["Muffler"])
+    dep("Muffler", "remove", ["Exhaust Stacks"])
+    dep("Batteries", "attach", ["Battery Box"])
+    dep("Battery Box", "remove", ["Batteries"])
+    dep("Air Ride", "attach", ["Rear Drive Axle"])
+    m.rules = rules
+    return rules
