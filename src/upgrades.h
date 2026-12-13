@@ -84,7 +84,7 @@ bool fit_upgrades(Auto& car, const std::vector<int>& want);
 // A stock car with the route done and the wanted parts fitted, every part Excellent.
 std::optional<Auto> upgraded_car(const CarDef& def, const std::vector<int>& want);
 // Tyres and rims (kit ids 1100-1139) by structure: a rim is one with tyres sitting on it.
-inline bool wheel_part_id(int id) { return id >= 1100 && id <= 1139; }
+inline bool wheel_part_id(int id) { return (id >= 1100 && id <= 1139) || (id >= 1150 && id <= 1189); }  // kit wheels + autoparts.h tires, big rims
 // "Front Left Chrome 5-Spoke" -> "Chrome 5-Spoke" (the wheel position dropped), else the name as it is.
 std::string without_position(const std::string& name);
 // The wheel position words of a part name ("Front Left"), or "".

@@ -275,9 +275,18 @@ PerfGain perf_gain(const PartDef& d) {
         g.looks = d.perf_looks;
         return g;
     }
+    if (!d.stance_step.empty()) {  // G3 stance kits: low handles better, lifted looks the part and handles worse
+        const std::string& s = d.stance_step;
+        g.handling = s == "slammed" ? 4 : s == "lowered" ? 5 : s == "rake" ? 1 : s == "lifted" ? -3 : -6;
+        g.looks = s == "lowered" ? 3 : s == "biglift" ? 5 : 4;
+        return g;
+    }
     const std::string n = lower(d.name);
+    if (has(n, "mud tire")) { g.handling = -1; g.looks = 3; return g; }
+    if (!d.stripe.empty()) { g.handling = 1; g.looks = d.stripe == "portawall" ? 2 : 3; return g; }
+    if (has(n, "big chrome") || has(n, "big alloy") || has(n, "big wire")) { g.handling = 1; g.looks = 4; return g; }
     const bool tire = has(n, "tyre") || has(n, "tire");
-    const bool wheelish = wheel_part_id(d.id) || has(n, " rim") || tire || has(n, "5-spoke");
+    const bool wheelish = wheel_part_id(d.id) || d.sizes || has(n, " rim") || tire || has(n, "5-spoke");
     // horsepower, as a share of the factory figure: engine parts only
     if (has(n, "nitrous bottle")) g.hp = 0.12f;
     else if (has(n, "nitrous")) g.hp = 0.04f;
@@ -379,6 +388,10 @@ Perf perf_scores(const Auto& car, const PerfPaint& paint) {
         const float c = cond_factor(f.condition);
         hp += base * g.hp * c;
         handling += float(g.handling) * c;
+        if (d->sizes) {  // tire sizes: bigger looks meaner, Huge handles worse, Wide grips
+            looks_pts += float(f.size) * 1.0f * c;
+            handling += ((f.size >= 2 ? -2.0f : 0.0f) + (f.wide ? 2.0f : 0.0f)) * c;
+        }
         if (comfort >= 0 && def.is_interior(d->mesh)) comfort_pts += float(std::max(g.looks, g.comfort)) * c;
         else {
             looks_pts += float(g.looks) * c;

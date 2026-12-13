@@ -728,16 +728,25 @@
     "MAKE A PART builds a part of your own inside the box of the spot it goes on, with its tab, price, bolts and rules."
    ],
    "depth": [
-    "Your parts go in your own parts library beside the official one. Fit to Cars puts a library part on as many cars as you tick: it snaps to the right spot on each and takes that spot's size."
+    "Your parts go in your own library beside the official one. Fit to Cars puts one on every car you tick, snapped to each car's spot.",
+    "TOOLS has a tire maker (tread, rubber, sidewall) that saves your tire for all four wheels, plus stance steps and classes."
    ],
    "see": [
     "addon_parts",
-    "new_parts"
+    "new_parts",
+    "tyres"
    ],
    "words": [
     "library",
-    "fit to cars"
-   ]
+    "fit to cars",
+    "tire maker",
+    "whitewall",
+    "classes"
+   ],
+   "pic": {
+    "file": "manual/pics/make_part_tire.png",
+    "caption": "A red-line tire from the tire maker."
+   }
   },
   {
    "id": "remodel",
@@ -1332,20 +1341,30 @@
    "id": "tyres",
    "tab": "work",
    "section": "Parts and the Catalog",
-   "title": "Tyres and Rims",
+   "title": "Tires, Rims and Stance",
    "basics": [
-    "Each wheel can take a rim and a tyre of your choice. The rim bolts to the brake and the tyre needs a rim."
+    "Pick a rim and a tire for each wheel. The Tires button under the Catalog sets Stock, Big or Huge."
    ],
    "depth": [
-    "Rims: steel with a hubcap, chrome 5-spoke, wire, slotted mag or modern alloy. Tyres: whitewall, raised white letter, all-terrain, drag slick or low-profile, any tyre on any rim."
+    "Stance kits lower or raise the body. Huge tires need a lift. Low cars handle better, lifted ones look tougher."
    ],
    "see": [
-    "new_parts"
+    "new_parts",
+    "stance"
    ],
    "words": [
+    "lift",
+    "lowered",
+    "mud tire",
+    "slammed",
+    "tire size",
     "wheels",
     "whitewall"
-   ]
+   ],
+   "pic": {
+    "file": "manual/pics/stance.png",
+    "caption": "A pickup on a Lift Kit and Big mud tires."
+   }
   },
   {
    "id": "performance",
@@ -2024,6 +2043,7 @@
   "Paint layers": "paint_layers",
   "Finish per panel": "paint_layers",
   "Semis, campers and RVs": "rigs",
+  "Tire sizes and stance": "tyres",
   "Holidays": "holidays",
   "Class accessories": "new_parts"
  }

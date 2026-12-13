@@ -197,7 +197,7 @@ int give_kit_parts(Mechanic& m, const std::function<const CarDef*(int car_id)>& 
         if (!def || !has_kit(*def)) continue;
         Auto a(*def);
         std::vector<FittedPart> fitted;
-        for (const auto& p : c.parts) fitted.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out});
+        for (const auto& p : c.parts) fitted.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out, p.size, p.wide, p.lib});
         a.set_fitted(fitted);
         if (a.fit_missing_kit(3) > 0) ++changed;
         for (const auto& f : a.fitted())
@@ -786,6 +786,8 @@ int region_of(const std::string& name) {
 
 bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::vector<CarInfo>& cars, std::vector<Job>& out,
                  std::string& error, const AssetPack* kits) {
+    std::vector<DecalDef> decals;
+    bool decals_loaded = false;
     using nlohmann::json;
     if (!doc.is_object() || !doc.contains("jobs") || !doc["jobs"].is_array()) { error = "no jobs list"; return false; }
     std::map<std::string, CarDef> defs;
@@ -892,8 +894,7 @@ bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::ve
                     return -1;
                 };
                 if (x.contains("decal")) {
-                    static thread_local std::vector<DecalDef> decals;
-                    if (decals.empty()) decals = load_decals(pack);
+                    if (!decals_loaded) { decals = load_decals(pack); decals_loaded = true; }  // this pack's, once per file
                     ex.kind = Job::Extra::decal;
                     for (const auto& d : decals) if (lower(d.name) == lower(x["decal"].get<std::string>())) ex.a = d.id;
                     if (ex.a < 0) { error = where + "no decal " + x["decal"].get<std::string>(); return false; }
@@ -988,7 +989,7 @@ bool load_story(const AssetPack& pack, const std::vector<CarInfo>& cars, std::ve
         std::vector<Job> more = out;
         std::string err3;
         if (!parse_story(*doc3, pack, cars, more, err3, kits)) {
-            if (err3.find("unknown car") != std::string::npos) continue;
+            if (err3.find("unknown car") != std::string::npos || err3.find("no decal") != std::string::npos) continue;  // an older pack
             error = std::string("chapter ") + ch + ": " + err3;
             return false;
         }
