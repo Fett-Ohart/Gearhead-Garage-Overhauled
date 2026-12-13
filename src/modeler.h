@@ -90,6 +90,14 @@ struct MPiece {
     // Outlines: the outer face shaded as if crowned by this many degrees at its rim (a door's gentle curve), from
     // its middle out to its edges, without moving a corner (so seams and bolts stay put). 0 = flat.
     float crown = 0;
+    // Smooth pieces: faces meeting at more than `crease` degrees keep their own normal, a hard feature line (a
+    // beltline crease, a lid's edge, a bumper's top); 0 = the usual 50. Tight radii between flat faces read as
+    // pressed metal where one big smoothed radius reads as moulded plastic.
+    float crease = 0;
+    // Shoulder line (shading): on faces looking out to the side (away from the car's middle line), normals above the
+    // car-space height shoulder_y + shoulder_slope * x lean up by `shoulder` degrees, so the side shows a crisp
+    // character line with a lit shoulder over it, the same line on every panel that has it. 0 = none.
+    float shoulder = 0, shoulder_y = 0, shoulder_slope = 0;
     // Curved panels (real shape, not shading): outlines bow their faces out (toward the side away from the car's
     // middle line) by `bulge` at the middle of the piece's own height range bulge_y (lo, hi; equal = the drawing's
     // height), falling off as a parabola to 0 at lo and hi, plus `bow` along x over bow_x (equal = the drawing's

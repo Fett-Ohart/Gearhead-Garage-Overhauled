@@ -149,6 +149,10 @@ class Model:
 import math
 
 
+# 12.32 de-plastic pass: the roundness of painted shells' cross-section corners (nose / tail ends, hood and deck
+# lids): tight radii between flatter faces, like pressed steel, instead of one big radius everywhere
+TIGHT_END, TIGHT_LID = 0.26, 0.3
+
 ARCH = 10  # Model Creator 2 cars: fenders reach this far past the wheel on each side, with a round arch cut out
 
 
@@ -242,6 +246,37 @@ def modernize(m):
         for p in m.pieces:
             if p["name"] == "Grille":
                 p["part"] = "Grille"
+
+
+CREASE = 40.0  # 12.32: Model Creator crease angle on painted body shells and panels (the usual smoothing is 50)
+SHOULDER = 24.0  # 12.32: the lit shoulder over the side's character line (Model Creator shoulder, degrees)
+
+
+def crisp(m, g=None):
+    """The de-plastic pass's shading (12.32): painted body shells and side panels keep hard normals where their faces
+    meet at more than CREASE degrees (lid edges, the rim round a panel, a raked nose's top edge), so the highlights
+    stop at feature lines instead of melting across them (Model Creator crease); and the sides get a character line
+    under the belt with a lit shoulder over it (Model Creator shoulder), the same line across every panel."""
+    for p in m.pieces:
+        if p["shape"] in ("Shell", "Outline") and p["paint"] and p["region"] == BODY and p.get("smooth"):
+            p.setdefault("crease", CREASE)
+    prof = getattr(m, "prof", None)
+    if prof is None or (g or {}).get("kind") == "van":  # full-size vans: plain slab sides (and long panels whose
+        return                                          # line cuts would cost the most triangles)
+    # the shoulder line (shading): under the belt by 0.3 of the side's height, rising with the belt toward the back;
+    # painted body pieces facing out above it shade as if leaning up SHOULDER degrees (a lit shoulder over a crisp line)
+    d = max(5.0, 0.3 * (prof.yb - prof.ys))
+    slope = -prof.belt_rise / max(1.0, prof.xa - prof.xc)
+    y0 = prof.yb - d - slope * prof.xa
+    for p in m.pieces:
+        if not p["paint"] or p["region"] != BODY or p["shape"] in ("Wheel", "Tube") or "shoulder" in p:
+            continue
+        lo, hi = piece_box(p)
+        if lo[1] > prof.yb + 2 or hi[1] < y0 + slope * (lo[0] + hi[0]) / 2 - 1:
+            continue
+        if max(abs(lo[2]), abs(hi[2])) < prof.hw - 4.0:  # inside the side panels (the core shell): unseen, and every
+            continue                                     # triangle the line crosses costs two more
+        p["shoulder"] = [round(y0, 3), round(slope, 5), SHOULDER]
 
 
 def curve_sides(m):
@@ -450,7 +485,7 @@ def greenhouse(m, *, xa, xrf, xrr, xc, yb, yr, Wc, b_pillars=(), pillar_color=No
         w0 = hz(min(max(x, xrr), xrf), u) + roof_over - (1.5 if end else 0)
         t = u + roof_t - (roof_t * 0.6 if end else 0)
         secs.append((x, u - 0.6, t, w0, max(2.0, w0 - roof_crown), 1.0))
-    shell(m, "Roof", secs, bow=round(min(2.4, 0.45 * roof_crown + 0.8), 3), **rk)
+    shell(m, "Roof", secs, bow=round(min(1.8, 0.32 * roof_crown + 0.6), 3), **rk)
     # pillars on the glass
     def edge_bar(name, a, b, thick, depth, toward):
         """A pillar along the glass edge a-b, its outer edge on that line: shifted thick/2 towards `toward`
@@ -827,6 +862,8 @@ def piece_tris(p):
     import numpy as np
     shape = p["shape"]
     T = []
+    if shape == "Tube":  # thin lines (12.32 shut lines): nothing to hit or stand on
+        return np.zeros((0, 3, 3))
     if shape == "Shell":
         secs = _catmull(p["sections"]) if p.get("smooth") else sorted(p["sections"], key=lambda q: q[0])
         rings = [[(s[0], y, z) for z, y in _ring(s, p.get("bulge", 0.0), p.get("bow", 0.0))] for s in secs]
@@ -938,13 +975,14 @@ class Profile:
         H, L = max(1.0, yb - ys), max(1.0, xf - xr)
         # curved sides (Model Creator bulge / bow): the side bows out across its height (widest a little under the
         # middle, tucking in to the rocker and to the belt) and along the car (narrower at the ends)
-        self.bulge = min(3.4, max(1.4, 0.062 * H)) if bulge is None else bulge
+        # (12.32 de-plastic pass: about 60% of the first curve, so the side reads as a flat pressed panel)
+        self.bulge = min(2.1, max(0.85, 0.038 * H)) if bulge is None else bulge
         # shoulder (12.29): how far under the belt the side's bulge runs out; 0 = the old curve (still a little bulge
         # at the belt), higher = the side tucks in more as it rolls into the belt (rounder shoulders)
         # (the whole curve moves down, so its height and the panels' triangle bands stay the same)
         self.shoulder = (0.1 if round_ends else 0.0) if shoulder is None else shoulder
         self.b_lo, self.b_hi = ys - (0.2 + self.shoulder) * H, yb + (0.1 - self.shoulder) * H
-        self.bow = min(2.4, max(0.9, 0.0062 * L)) if bow is None else bow
+        self.bow = min(1.5, max(0.55, 0.0038 * L)) if bow is None else bow
         self.w_lo, self.w_hi = xr - 0.3 * L, xf + 0.3 * L
         self.hp = hw - 0.75 * self.bulge - 0.8 * self.bow  # the leaning plane the curves stand on
         # the hood's (deck's) edge rolls down into the nose (tail) over the last few units
@@ -1196,7 +1234,7 @@ def end_shell(m, name, prof, x_in, *, front=True, y0=None, top=None, rnd=0.15, t
     r = prof.nose_r if front else prof.tail_r
     y0 = prof.ys if y0 is None else y0
     top = prof.top if top is None else top
-    rnd_end = max(rnd, min(0.42, rnd + 0.25)) if rnd_end is None else rnd_end
+    rnd_end = max(rnd, min(TIGHT_END, rnd + 0.12)) if rnd_end is None else rnd_end
     if r > (prof.nose_r0 if front else prof.tail_r0):  # rounder than drawn: keep the corner inside the shell
         r = max(prof.nose_r0 if front else prof.tail_r0, min(r, abs(end - x_in) - 0.5))
     sgn = 1 if front else -1
@@ -1206,7 +1244,7 @@ def end_shell(m, name, prof, x_in, *, front=True, y0=None, top=None, rnd=0.15, t
     off_top = prof.face_off(top(end), front)
     if off_top > 0.4:
         ds += [off_top + 1.2, off_top + 0.4] + [off_top * k for k in (0.85, 0.6, 0.35, 0.12)]
-    kf = max(1.5, min(4.0, 0.12 * (top(end) - y0)))  # the hood edge's roundness where it turns down the face
+    kf = max(1.0, min(2.4, 0.075 * (top(end) - y0)))  # the hood edge's roundness where it turns down the face
     ds = sorted({round(d, 3) for d in ds if d < abs(end - x_in) - 0.5}, reverse=True)
     xs += [end - sgn * d for d in ds]
     secs = []
@@ -1230,12 +1268,13 @@ def end_shell(m, name, prof, x_in, *, front=True, y0=None, top=None, rnd=0.15, t
     return shell(m, name, secs, bulge=round(prof.shell_bulge(first[1], first[2], first[5]), 3), **kw)
 
 
-def lid_shell(m, name, prof, x0, x1, *, rise=2.5, inset=1.5, crown=5.0, sink=8.0, rnd=1.0, end_drop=1.0, step=15.0,
+def lid_shell(m, name, prof, x0, x1, *, rise=2.5, inset=1.5, crown=5.0, sink=8.0, rnd=TIGHT_LID, end_drop=1.0, step=15.0,
               arch=None, **kw):
     """A crowned hood or deck lid from x0 to x1 on top of the body: follows prof.top and the rounded ends (its edge
     `inset` in from the curved side at the top), its top `crown` narrower than its bottom (rounded shoulders) and
     arched across by `arch` (default from crown), `sink` deep into the body. The end nearer the car's end drops by
     end_drop so its edge rolls over."""
+    crown *= 0.55  # 12.32: a flat lid with a crisp edge, not a pillow
     lo, hi = min(x0, x1), max(x0, x1)
     front = abs(hi - prof.xf) < abs(lo - prof.xr)
     # the lid ends where the raked face (12.29) starts under it
@@ -1251,7 +1290,7 @@ def lid_shell(m, name, prof, x0, x1, *, rise=2.5, inset=1.5, crown=5.0, sink=8.0
         t = prof.top(x)
         w = prof.half_y(x, t) - prof.hw + prof.side_z(t, x) - inset
         secs.append((x, t - sink, t + rise - e, w - 0.6 * e, max(2.0, w - crown - e), rnd))
-    arch = 0.32 * crown if arch is None else arch
+    arch = 0.32 / 0.55 * crown if arch is None else arch  # the same arch across as before 12.32
     return shell(m, name, secs, paint=True, bow=round(arch, 3), **kw)
 
 
@@ -1262,10 +1301,10 @@ def bumper_shell(m, name, prof, y0, y1, *, front=True, depth=5.0, wrap=8.0, rnd=
     sgn = 1 if front else -1
     end = prof.xf if front else prof.xr
     r = prof.nose_r if front else prof.tail_r
-    if front:
-        rnd, bulge, slope, top_in = max(rnd, 0.6), 0.6, 0.0, 0.6
+    if front:  # 12.32: a crisp top edge and a flatter face (was a round tube: rnd at least 0.6, bulge 0.6)
+        rnd, bulge, slope, top_in = min(max(rnd * 0.6, 0.3), 0.4), 0.3, 0.0, 0.6
     else:  # 12.29: rear bumpers were thick tubes on hatchbacks / SUVs: a flatter face, its top leaning into the tail
-        rnd, bulge, slope, top_in = min(max(rnd, 0.42), 0.48), 0.25, 0.2, 1.4
+        rnd, bulge, slope, top_in = min(max(rnd * 0.6, 0.28), 0.34), 0.15, 0.2, 1.4
         out = min(out, 0.6)
     wrap = wrap + 6.0
     ym = (y0 + y1) / 2

@@ -11,7 +11,10 @@ through finish_car (kit.py), placed on the finished body by ray casts so each ca
 - licence plates front and back (a dark frame and the plate picture), a badge over the back one
 - chrome / dark trim: a moulding along the foot of the side glass and a protective strip along the doors, small
   side marker lamps (amber front, red back), door handles where a car has none, grille mesh lightened
-- soften: body side panels get rounded rims (soft seams between panels) and crowned shading
+- soften: body side panels get small rounded rims (crisp seams between panels) and a slight crown
+- shut lines (12.32 de-plastic pass): dark gaps where the doors meet the fenders, each other and the quarters, round
+  the hood and the trunk lid (on the body beside the lid) and round a fuel door, so the body reads as separate pressed
+  panels like the official cars; a dark frame along the top of the side glass
 Details are their own pieces (never paint), each on the part it sits on, so paint regions stay paintable and parts
 come off with their trim. All of it is in the car's own +x-forward space (MAKE CAR turns the car to face -x).
 """
@@ -24,7 +27,8 @@ from PIL import ImageOps
 import art
 
 from parts import (BODY, ENGINE, GEAR, GLASSF, LIGHT, PLAIN, GRILLE, CHROME, WHITE, FRAME, piece, piece_box, piece_tris,
-                   part_of, part_box, has, rotation)
+                   part_of, part_box, has, rotation, shell)
+from parts import G as G_
 
 OFFICIAL_GLASS = (0.588, 0.863, 0.863)  # the remodelled official cars' window colour (roof01 4 / fwindow / rwindow)
 PLATE = (0.93, 0.93, 0.88)
@@ -541,8 +545,9 @@ def wheel_pictures(m, g):
 
 
 def soften(m):
-    """Body side panels (painted outlines drawn in the side view): rounded rims and a crowned face, so doors, fenders
-    and quarters read like pressed metal with soft seams (Model Creator outline edge / crown)."""
+    """Body side panels (painted outlines drawn in the side view): small rounded rims and a slight crown, so doors,
+    fenders and quarters read like pressed metal with crisp seams (Model Creator outline edge / crown). 12.32: the rim
+    was up to 2.6 round and the crown 16 degrees, which shaded every panel like a moulded soap bar."""
     for p in m.pieces:
         if p["shape"] != "Outline" or not p["paint"] or p["region"] != BODY:
             continue
@@ -551,9 +556,9 @@ def soften(m):
         depth = p["size"][2]
         if depth < 3 or min(p["size"][0], p["size"][1]) < 12:
             continue
-        p["edge"] = round(min(2.6, depth * 0.3), 2)
-        p.setdefault("steps", 2)  # flares set their own (fewer triangles)
-        p["crown"] = 16
+        p["edge"] = round(min(1.2, depth * 0.2), 2)
+        p.setdefault("steps", 1)  # a crisp bevel (12.32; flares set their own)
+        p["crown"] = 4
         p["smooth"] = True
 
 
@@ -579,6 +584,192 @@ def dress(m, g):
     rear = plate(m, body, False, g)
     plate(m, body, True, g)
     rear_badge(m, body, g, rear)
+    shut_lines(m, body, g)
+    lid_gaps(m)
+    fuel_door(m, body, g)
+    window_frame(m)
     pictures(m, g)
     soften(m)
     return m
+
+
+# ---- 7. shut lines and frames (12.32 de-plastic pass) ----
+# The official cars are built of separate panels whose gaps show; a code-made body is one smooth surface across the
+# doors, so these draw the gaps: thin near-black tubes lying half sunk in the surface along each cut (a tube reads
+# as a dark groove from every side and costs few triangles).
+
+SEAM = (0.035, 0.035, 0.04)
+SEAM_T = 1.2     # the gap's width as seen (units: about 2 cm on the car, what a shadowed panel gap reads as from a few metres)
+SEAM_SINK = 0.15  # the tube's middle this far under the surface
+
+
+def _tube(m, name, pts, thick=SEAM_T, **kw):
+    lo = [min(q[i] for q in pts) for i in range(3)]
+    hi = [max(q[i] for q in pts) for i in range(3)]
+    c = [(lo[i] + hi[i]) / 2 for i in range(3)]
+    path = [[round(q[i] - c[i], 3) for i in range(3)] for q in pts]
+    size = [max(0.25, hi[i] - lo[i] + thick) for i in range(3)]
+    return m.add(name, "Tube", c, size, color=SEAM, path=path, thick=thick, smooth=False, **kw)
+
+
+def _side_path(body, x, y0, y1, n=4):
+    """Points down the left body side at x from y1 to y0, just under the surface (None where a cast misses)."""
+    pts = []
+    for k in range(n + 1):
+        y = y1 + (y0 - y1) * k / n
+        z, p = body.side_z(x, y)
+        if z is None or p is None or is_glass(p) or p["region"] != BODY:
+            continue
+        pts.append((x, y, z - SEAM_SINK))
+    return pts
+
+
+def _outline_x(p):
+    xs = [q[0] + p["pos"][0] for q in p.get("points", [])]
+    return (min(xs), max(xs)) if xs else (p["pos"][0] - p["size"][0] / 2, p["pos"][0] + p["size"][0] / 2)
+
+
+def shut_lines(m, body, g):
+    """The door cuts: a dark line down each edge of each door (both sides), on that door's part, from just over its
+    bottom to just under its top (the belt moulding covers the top edge)."""
+    doors = [d for d in g.get("doors", []) if d.startswith("Left ")]
+    done = []
+    for d in doors:
+        if not has(m, d):
+            continue
+        p = piece(m, d)
+        if p["shape"] != "Outline":
+            continue
+        x0, x1 = _outline_x(p)
+        lo, hi = piece_box(p)
+        for k, x in enumerate((x1 - 0.15, x0 + 0.15)):
+            if any(abs(x - q) < 2.0 for q in done):
+                continue
+            pts = _side_path(body, x, lo[1] + 1.4, hi[1] - 1.0)
+            if len(pts) < 3:
+                continue
+            done.append(x)
+            base = d[len("Left "):]
+            nm = f"{base} Shut Line {k + 1}"
+            _tube(m, "Left " + nm, pts, part=d)
+            _tube(m, "Right " + nm, [(a, b, -c) for a, b, c in pts], part="Right " + base)
+
+
+def _lid_secs(p):
+    cx, cy = p["pos"][0], p["pos"][1]
+    return sorted([(s[0] + cx, s[1] + cy, s[2] + cy, s[3], s[4]) for s in p["sections"]])
+
+
+def lid_gaps(m):
+    """The gap round the hood and the trunk lid: a dark line on the body just outside the lid's edge (the fixed body:
+    it stays when the lid comes off, as the fender's edge would)."""
+    for name in ("Hood", "Trunk Lid"):
+        if not has(m, name):
+            continue
+        p = piece(m, name)
+        if p["shape"] != "Shell" or not p.get("sections"):
+            continue
+        body = Body(m, extra_skip=(name, "Wiper", "Scoop", "Spoiler", "Dice"))
+        secs = _lid_secs(p)
+        front = abs(secs[-1][0] - m.prof.xf) < abs(secs[0][0] - m.prof.xr) if getattr(m, "prof", None) else name == "Hood"
+
+        def w_at(s, y):
+            x, b, t, w0, w1 = s
+            f = max(0.0, min(1.0, (y - b) / max(0.5, t - b)))
+            return w0 + (w1 - w0) * f
+
+        side = []
+        for s in secs:
+            x = s[0]
+            y, _ = body.top_y(x, (s[3] + s[4]) / 2)
+            if y is None:
+                continue
+            wz = w_at(s, y) + SEAM_T * 0.45
+            yz, hit = body.top_y(x, wz)
+            if yz is None or hit is None or yz > s[2] - 0.2:
+                continue
+            side.append((x, yz - SEAM_SINK, wz))
+        if len(side) < 2:
+            continue
+        if len(side) > 5:  # the lid's edge is nearly straight: a few points along it (each costs a ring of triangles)
+            side = [side[round(k * (len(side) - 1) / 4)] for k in range(5)]
+        # across the end at the car's nose / tail (where the lid meets the end panel) and at the windshield / glass
+        loops = []
+        for at_end in (True, False):
+            s = secs[-1] if (front == at_end) else secs[0]
+            sgn = 1 if s is secs[-1] else -1
+            x = s[0] + sgn * SEAM_T * 0.45
+            wz = min(q[2] for q in side) - 1.0
+            pts = []
+            for k in range(7):
+                z = wz * (1 - 2 * k / 6)
+                y, hit = body.top_y(x, z)
+                if y is None or hit is None or is_glass(hit) or y > s[2] + 0.5:
+                    pts = []
+                    break
+                pts.append((x, y - SEAM_SINK, z))
+            loops.append(pts)
+        end_pts, back_pts = loops
+        left = side if front else side[::-1]  # from the glass end toward the car's end
+        path = [(x, y, z) for x, y, z in left]
+        if end_pts:
+            path += end_pts[1:-1] if end_pts[0][2] > 0 else end_pts[::-1][1:-1]
+        path += [(x, y, -z) for x, y, z in left[::-1]]
+        if back_pts:
+            path += sorted(back_pts, key=lambda q: q[2])[1:-1] + [path[0]]
+        _tube(m, f"{name} Gap", path, node=FRAME)
+
+
+def fuel_door(m, body, g):
+    """A fuel filler door on the left rear quarter (or bed side): a small rounded square cut, on that panel's part."""
+    R, axr = g["R"], g["axr"]
+    for panel in ("Left Rear Quarter Panel", "Left Quarter Skin", "Left Bed Side"):
+        if has(m, panel):
+            break
+    else:
+        return
+    x = axr + R * 0.55
+    _, hi = piece_box(piece(m, panel))
+    y_arch = G_ + 2 * R + 3 + 4.5
+    y = (y_arch + hi[1] - 3) / 2
+    room = hi[1] - 3 - y_arch
+    if room < 5.5:
+        return
+    h = min(3.4, room / 2 - 0.3)
+    pts = []
+    for k in range(9):
+        a = 2 * math.pi * k / 8 + math.pi / 8
+        c, s_ = math.cos(a), math.sin(a)
+        f = 1.0 / max(abs(c), abs(s_)) ** 0.6  # a rounded square
+        px, py = x + h * c * f, y + h * s_ * f
+        z, p = body.side_z(px, py)
+        if z is None or p is None or part_of(p) != panel:
+            return
+        pts.append((px, py, z - SEAM_SINK))
+    _tube(m, "Fuel Door Line", pts, thick=0.8, part=panel)
+
+
+def window_frame(m):
+    """A dark frame along the top of the side glass (the door frames' black seal / blackout), just proud of the glass,
+    running under the A and C pillars: the cabin reads as glass set in a frame, not a tinted bubble."""
+    if not has(m, "Side Windows"):
+        return
+    p = piece(m, "Side Windows")
+    if p["shape"] != "Shell" or not p.get("sections"):
+        return
+    cx, cy = p["pos"][0], p["pos"][1]
+    secs = []
+    for x, b, t, w0, w1, _r in sorted(p["sections"]):
+        x, b, t = x + cx, b + cy, t + cy
+        h = t - b
+        if h < 6:
+            continue
+        lo = t - min(3.4, 0.22 * h)
+        f = (lo - b) / h
+        wl = w0 + (w1 - w0) * f
+        secs.append((x, lo, t - 0.3, wl + 0.3, w1 + 0.3, 0.05))
+    if len(secs) < 2:
+        return
+    if len(secs) > 5:  # a straight-topped frame needs few sections (each costs a ring of triangles)
+        secs = [secs[round(k * (len(secs) - 1) / 4)] for k in range(5)]
+    shell(m, "Window Frame", secs, smooth=False, color=SEAM, node=FRAME)

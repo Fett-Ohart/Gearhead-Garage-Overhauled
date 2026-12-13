@@ -742,6 +742,11 @@ def scale_model(m, k=OFFICIAL_SCALE):
             p["sections"] = [[round(v * k, 3) for v in sec[:5]] + list(sec[5:]) for sec in p["sections"]]
         if "edge" in p:
             p["edge"] = round(p["edge"] * k, 3)
+        if "shoulder" in p:  # the line y = y0 + slope x, scaled about the ground (12.32)
+            p["shoulder"][0] = round(G + (p["shoulder"][0] - G) * k, 3)
+        if "path" in p:  # tubes (12.32 shut lines)
+            p["path"] = [[round(v * k, 3) for v in q] for q in p["path"]]
+            p["thick"] = round(p["thick"] * k, 3)
         for f in ("bulge", "bow"):
             if f in p:
                 p[f] = round(p[f] * k, 3)
@@ -768,6 +773,7 @@ def finish_car(m, g, d, shell=(), parts=None):
     hood_clear(m)
     add_kit(m, g, d)
     modernize(m)
+    crisp(m, g)
     add_rules(m, g)
     if g.get("tyres_rims", True):
         tyres_rims(m)

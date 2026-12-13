@@ -1222,6 +1222,80 @@ TEST(modeler_outline_crown) {
     CHECK(gh::model_from_json(gh::model_to_json(d), back, err) && std::abs(back.pieces[0].crown - 20) < 1e-4f);
 }
 
+TEST(modeler_crease_angle) {
+    // two faces folded 40 degrees along a shared edge (a roof meeting a sloped back): the usual 50-degree crease blends
+    // them (one normal along the fold), crease 30 keeps each face its own (a hard line); saved and loaded
+    gh::MPiece p;
+    p.shape = gh::Shape::mesh;
+    const float c = std::cos(40 * 3.14159265f / 180), s = std::sin(40 * 3.14159265f / 180);
+    auto V = [](float x, float y, float z) { gh::Vertex v{}; v.pos[0] = x; v.pos[1] = y; v.pos[2] = z; v.normal[1] = 1; return v; };
+    p.mesh = {V(-10, 0, -10), V(0, 0, 10), V(0, 0, -10), V(-10, 0, -10), V(-10, 0, 10), V(0, 0, 10),  // flat, x < 0
+              V(0, 0, -10), V(10 * c, -10 * s, 10), V(10 * c, -10 * s, -10), V(0, 0, -10), V(0, 0, 10), V(10 * c, -10 * s, 10)};
+    p.size = p.base = {10 + 10 * c, 10 * s, 20};  // the mesh at its own size
+    p.smooth = true;
+    auto normals_on_fold = [](const gh::MPiece& q) {  // different normals at one end of the fold
+        std::vector<std::array<float, 3>> seen;
+        const auto tris = gh::piece_triangles(q);
+        for (const auto& v : tris[0]) {
+            if (std::abs(v.pos[0]) > 1e-3f || v.pos[2] < 9.99f) continue;  // the fold's corner at z = 10
+            bool known = false;
+            for (const auto& n : seen) known = known || std::abs(n[0] - v.normal[0]) + std::abs(n[1] - v.normal[1]) < 1e-3f;
+            if (!known) seen.push_back({v.normal[0], v.normal[1], v.normal[2]});
+        }
+        return seen.size();
+    };
+    CHECK(normals_on_fold(p) == 1);  // blended
+    p.crease = 30;
+    CHECK(normals_on_fold(p) == 2);  // a hard line
+    gh::ModelDoc d;
+    d.pieces.push_back(p);
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(gh::model_to_json(d), back, err) && std::abs(back.pieces[0].crease - 30) < 1e-4f);
+    d.pieces[0].crease = 0;
+    CHECK(gh::model_to_json(d).dump().find("crease") == std::string::npos);
+}
+
+TEST(modeler_shoulder_line) {
+    // a side panel on the left: faces looking out (+z) above the shoulder line (y = 2 + 0.1 x) lean up, those under it
+    // and the inside face stay as they were; saved and loaded
+    gh::MPiece p;
+    p.shape = gh::Shape::outline;
+    p.points = {{-40, -20}, {40, -20}, {40, 20}, {-40, 20}};
+    p.pos = {0, 0, 60};
+    p.size = {80, 40, 4};
+    p.shoulder = 15;
+    p.shoulder_y = 2;
+    p.shoulder_slope = 0.1f;
+    const auto t = gh::piece_triangles(p);
+    bool up = false, flat_below = true, inside = true;
+    for (const auto& v : t[0]) {
+        if (v.normal[2] > 0.5f && v.pos[1] > 2 + 0.1f * v.pos[0] + 1e-3f) up = up || std::abs(v.normal[1] - std::sin(15 * 3.14159265f / 180)) < 1e-3f;
+        if (v.normal[2] > 0.5f && v.pos[1] < 2 + 0.1f * v.pos[0] - 1e-3f) flat_below = flat_below && std::abs(v.normal[1]) < 1e-5f;
+        if (v.normal[2] < -0.5f) inside = inside && std::abs(v.normal[1]) < 1e-5f;
+    }
+    CHECK(up && flat_below && inside);
+    // the line is cut into the face: corners on it, and no outward triangle has corners on both sides of it
+    bool on_line = false, crossing = false;
+    for (size_t i = 0; i + 2 < t[0].size(); i += 3) {
+        int a = 0, b = 0;
+        for (size_t k = 0; k < 3; ++k) {
+            const auto& v = t[0][i + k];
+            const float dl = v.pos[1] - (2 + 0.1f * v.pos[0]);
+            if (v.normal[2] > 0.5f && std::abs(dl) < 1e-3f) on_line = true;
+            a += dl > 1e-3f; b += dl < -1e-3f;
+        }
+        if (t[0][i].normal[2] > 0.5f && a > 0 && b > 0) crossing = true;
+    }
+    CHECK(on_line && !crossing);
+    gh::ModelDoc d;
+    d.pieces.push_back(p);
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(gh::model_to_json(d), back, err) && std::abs(back.pieces[0].shoulder - 15) < 1e-4f &&
+          std::abs(back.pieces[0].shoulder_y - 2) < 1e-4f && std::abs(back.pieces[0].shoulder_slope - 0.1f) < 1e-5f);
+}
+
 TEST(modeler_outline_bulge_and_bow) {
     // a side panel on the left (+z): its outer face bows out across its height and along its length, the inner
     // face keeps its rim; no cracks (every edge of the bent piece is shared by two triangles)

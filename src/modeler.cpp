@@ -1894,12 +1894,85 @@ void deform_local(std::vector<Vertex>& v, const MPiece& p) {
 }
 }  // namespace
 
+namespace {
+// The shoulder line (MPiece::shoulder): triangles crossing the line y = shoulder_y + shoulder_slope * x are cut along
+// it (so the line is straight and sharp, not a saw-tooth through the triangles), then the corners above it on faces
+// looking out to the side get normals leaning up by p.shoulder degrees.
+void shoulder_normals(const MPiece& p, std::vector<Vertex>& v) {
+    const float k = std::tan(std::clamp(p.shoulder, -45.0f, 45.0f) * kPi / 180.0f);
+    auto side = [](const Vertex& x) { return std::abs(x.normal[2]) >= 0.5f && x.normal[2] * x.pos[2] > 0; };
+    auto dist = [&](const Vertex& x) { return x.pos[1] - (p.shoulder_y + p.shoulder_slope * x.pos[0]); };
+    auto lerp = [](const Vertex& a, const Vertex& b, float t) {
+        Vertex r = a;
+        for (int i = 0; i < 3; ++i) { r.pos[i] = a.pos[i] + (b.pos[i] - a.pos[i]) * t; r.normal[i] = a.normal[i] + (b.normal[i] - a.normal[i]) * t; }
+        for (int i = 0; i < 2; ++i) r.uv[i] = a.uv[i] + (b.uv[i] - a.uv[i]) * t;
+        const Vec3 n = normalize(Vec3{r.normal[0], r.normal[1], r.normal[2]});
+        r.normal[0] = n.x; r.normal[1] = n.y; r.normal[2] = n.z;
+        return r;
+    };
+    auto lean = [&](Vertex& x) {
+        if (!side(x)) return;
+        const Vec3 n = normalize(Vec3{x.normal[0], x.normal[1] + k * std::hypot(x.normal[0], x.normal[2]), x.normal[2]});
+        x.normal[0] = n.x; x.normal[1] = n.y; x.normal[2] = n.z;
+    };
+    // corners within half a unit of the line move onto it (every copy of a corner moves the same way, so nothing
+    // cracks): fewer triangles need cutting, and a corner on the line cuts its triangles once instead of twice
+    for (auto& x : v) {
+        const float d = dist(x);
+        if (std::abs(d) < 0.5f) x.pos[1] -= d;
+    }
+    std::vector<Vertex> out;
+    out.reserve(v.size() + v.size() / 8);
+    auto emit = [&](Vertex a, Vertex b, Vertex c, bool above) {
+        if (above) { lean(a); lean(b); lean(c); }
+        out.push_back(a); out.push_back(b); out.push_back(c);
+    };
+    for (size_t i = 0; i + 2 < v.size(); i += 3) {
+        const Vertex* t[3] = {&v[i], &v[i + 1], &v[i + 2]};
+        const float d[3] = {dist(*t[0]), dist(*t[1]), dist(*t[2])};
+        const bool any_side = side(*t[0]) || side(*t[1]) || side(*t[2]);
+        const int up = (d[0] > 1e-4f) + (d[1] > 1e-4f) + (d[2] > 1e-4f), down = (d[0] < -1e-4f) + (d[1] < -1e-4f) + (d[2] < -1e-4f);
+        if (!any_side || up == 0 || down == 0) {  // wholly on one side (corners on the line go with the rest)
+            emit(*t[0], *t[1], *t[2], down == 0 && up > 0);
+            continue;
+        }
+        // rotate so corner 0 is alone on its side (the other two on the other side or on the line)
+        int lone = 0;
+        for (int j = 0; j < 3; ++j) {
+            const bool a = d[j] > 0, b1 = d[(j + 1) % 3] > 0, b2 = d[(j + 2) % 3] > 0;
+            if (std::abs(d[j]) > 1e-4f && a != b1 && a != b2) { lone = j; break; }
+            if (std::abs(d[j]) > 1e-4f && ((a != b1 && std::abs(d[(j + 2) % 3]) <= 1e-4f) || (a != b2 && std::abs(d[(j + 1) % 3]) <= 1e-4f))) { lone = j; break; }
+        }
+        const Vertex &A = *t[lone], &B = *t[(lone + 1) % 3], &C = *t[(lone + 2) % 3];
+        const float da = d[lone], db = d[(lone + 1) % 3], dc = d[(lone + 2) % 3];
+        const bool a_up = da > 0;
+        if (std::abs(dc) <= 1e-4f) {  // C on the line: one cut, on AB
+            const Vertex m = lerp(A, B, da / (da - db));
+            emit(A, m, C, a_up);
+            emit(m, B, C, !a_up);
+        } else if (std::abs(db) <= 1e-4f) {  // B on the line: one cut, on CA
+            const Vertex m = lerp(A, C, da / (da - dc));
+            emit(A, B, m, a_up);
+            emit(m, B, C, !a_up);
+        } else {
+            const Vertex mb = lerp(A, B, da / (da - db)), mc = lerp(A, C, da / (da - dc));
+            emit(A, mb, mc, a_up);
+            emit(mb, B, C, !a_up);
+            emit(mb, C, mc, !a_up);
+        }
+    }
+    v = std::move(out);
+}
+}  // namespace
+
 std::vector<std::vector<Vertex>> piece_triangles(const MPiece& p) {
     std::vector<std::vector<Vertex>> out = shape_triangles(p);
     if (p.smooth)
-        for (auto& t : out) smooth_normals(t);
+        for (auto& t : out) smooth_normals(t, p.crease > 0.01f ? p.crease : 50.0f);
     if (p.shape == Shape::outline && p.crown > 0.01f)
         for (auto& t : out) crown_normals(p, t);
+    if (std::abs(p.shoulder) > 0.01f)
+        for (auto& t : out) shoulder_normals(p, t);
     return out;
 }
 
@@ -2992,6 +3065,8 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
         if (p.tyre > 0) e["tyre"] = p.tyre;
         if (!p.picture.empty()) { e["picture"] = p.picture; e["uv"] = p.uv; }
         if (p.crown > 0) e["crown"] = p.crown;
+        if (p.crease > 0) e["crease"] = p.crease;
+        if (p.shoulder != 0) e["shoulder"] = {p.shoulder_y, p.shoulder_slope, p.shoulder};
         if (p.bulge != 0) { e["bulge"] = p.bulge; if (p.bulge_y[0] != p.bulge_y[1]) e["bulge_y"] = p.bulge_y; }
         if (p.bow != 0) { e["bow"] = p.bow; if (p.bow_x[0] != p.bow_x[1]) e["bow_x"] = p.bow_x; }
         if (p.shape == Shape::mesh) {
@@ -3207,6 +3282,14 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
         p.edge = e.contains("edge") && e["edge"].is_number() ? std::clamp(e["edge"].get<float>(), 0.0f, 1000.0f) : 0.0f;
         p.steps = std::clamp(e.value("steps", 0), 0, 8);
         p.crown = e.contains("crown") && e["crown"].is_number() ? std::clamp(e["crown"].get<float>(), 0.0f, 45.0f) : 0.0f;
+        p.crease = e.contains("crease") && e["crease"].is_number() ? std::clamp(e["crease"].get<float>(), 0.0f, 89.0f) : 0.0f;
+        p.shoulder = p.shoulder_y = p.shoulder_slope = 0;
+        if (e.contains("shoulder") && e["shoulder"].is_array() && e["shoulder"].size() == 3 && e["shoulder"][0].is_number() &&
+            e["shoulder"][1].is_number() && e["shoulder"][2].is_number()) {
+            p.shoulder_y = std::clamp(e["shoulder"][0].get<float>(), -2000.0f, 2000.0f);
+            p.shoulder_slope = std::clamp(e["shoulder"][1].get<float>(), -10.0f, 10.0f);
+            p.shoulder = std::clamp(e["shoulder"][2].get<float>(), -45.0f, 45.0f);
+        }
         auto range = [&](const char* k, std::array<float, 2>& r) {
             if (e.contains(k) && e[k].is_array() && e[k].size() == 2 && e[k][0].is_number() && e[k][1].is_number())
                 r = {std::clamp(e[k][0].get<float>(), -2000.0f, 2000.0f), std::clamp(e[k][1].get<float>(), -2000.0f, 2000.0f)};
