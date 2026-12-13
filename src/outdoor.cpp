@@ -33,6 +33,7 @@ void add_car_shadow(Renderer3D::Env& env, Vec3 mn, Vec3 mx, const Mat4& place, f
 // Car lot dressing
 
 #include "outdoor_build.h"
+#include "lot_trailer.h"
 
 namespace gh {
 namespace {
@@ -712,6 +713,7 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
         }
     }
 
+    add_lot_trailer(b, tex, kLotTrailerCentre);  // parked on the neighbour's grass, outside the fence
     Model m = b.finish("lotdress");
     m.textures = std::move(tex);
     return m;
