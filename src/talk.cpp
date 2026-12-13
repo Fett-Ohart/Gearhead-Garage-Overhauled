@@ -1173,7 +1173,7 @@ PickupResult pickup(const Library& lib, State& st, const Job& j, const Pickup& p
     c.mood = mood;
     std::vector<std::string> said;
     const bool legend = j.talk.is_object() && j.talk.value("visitor", std::string()) == "legend";
-    if (legend) { said.push_back(say(lib, st, "legend_thank", c, rnd)); out.title = "Legend's Mechanic"; }
+    if (legend) { said.push_back(say(lib, st, "legend_thank", c, rnd)); out.title = "Legends Mechanic"; }
     else {
         if (notice != "none") said.push_back(say(lib, st, "notice", c, rnd));
         if (!(job_flag(j, "plain") && rnd() < 0.5f)) said.push_back(say(lib, st, "thank", c, rnd));
