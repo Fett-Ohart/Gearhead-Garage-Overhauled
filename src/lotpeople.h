@@ -15,7 +15,8 @@ struct LotFootprint { Vec3 centre; float half_x = 0, half_z = 0; };
 LotFootprint lot_footprint(Vec3 mn, Vec3 mx, const Mat4& place);
 // Where the waiting buyer stands: beside the car, on the long side nearer the eye, facing it. yaw: person_place's.
 Vec3 lot_buyer_spot(const LotFootprint& car, Vec3 eye, float& yaw);
-// The customer recipe for an offer box picture ("jobs/random/biker-h.jpg" -> customer_biker); nullptr if none.
+// The customer recipe for an offer box picture ("jobs/random/biker-h.jpg" -> customer_biker, or a painted
+// person "faces/people/<id>/<mood>.jpg" -> people.json id); nullptr if none.
 const PersonLook* customer_for_face(const std::vector<PersonLook>& people, const std::string& face);
 // Does a browser come by on this visit to the lot (about one visit in four)?
 inline bool lot_browser_comes(float roll) { return roll < 0.25f; }
