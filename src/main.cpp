@@ -4497,7 +4497,7 @@ int main(int argc, char** argv) {
                     const size_t c = what.find(':');
                     const std::string key = what.substr(0, c), val = c == std::string::npos ? std::string() : what.substr(c + 1);
                     if (key == "type") { editor.status = "A vehicle's type is chosen when it's made (Model Creator, NEW)."; return; }
-                    if (val.empty() && key != "engine" && key != "hp" && key != "fcol" && key != "unlock") {  // the choices for one setting
+                    if (val.empty() && key != "engine" && key != "hp" && key != "fcol" && key != "unlock" && key != "stance") {  // the choices for one setting
                         std::vector<std::string> rows, ids;
                         auto row = [&](const std::string& id, const std::string& text) { ids.push_back(id); rows.push_back(text); };
                         if (key == "class") {
@@ -4506,6 +4506,11 @@ int main(int argc, char** argv) {
                         } else if (key == "year") {
                             row("set:year:0", "Not set");
                             for (int y = 2030; y >= 1900; --y) row("set:year:" + std::to_string(y), std::to_string(y));
+                        } else if (key == "arch") {  // M1: the biggest tyre that fits under the arches without a lift
+                            row("set:arch:-", "Measured from the model");
+                            row("set:arch:0", "Stock tyres only");
+                            row("set:arch:1", "Big tyres fit");
+                            row("set:arch:2", "Huge tyres fit");
                         } else if (key == "often") {
                             row("set:often:0", "Never (only when a job or story asks for it)");
                             row("set:often:1", "Rarely");
@@ -4521,6 +4526,34 @@ int main(int argc, char** argv) {
                         editor.open_list("CHOOSE", rows, ids);
                         return;
                     }
+                    if (key == "arch") {
+                        editor.set_vehicle_field("arch_room", val == "-" ? nlohmann::json() : nlohmann::json(std::clamp(std::atoi(val.c_str()), 0, 2)));
+                    } else
+                    if (key == "stance") {  // M1: which ride heights it may have (all or none: by its class)
+                        static const char* kSteps[5] = {"slammed", "lowered", "stock", "lifted", "biglift"};
+                        static const char* kStepNames[5] = {"Slammed", "Lowered", "Stock height", "Lifted", "Big lift"};
+                        std::vector<std::string> on;
+                        if (d.contains("stance") && d["stance"].is_array())
+                            for (const auto& e : d["stance"]) if (e.is_string()) on.push_back(e.get<std::string>());
+                        if (!val.empty()) {
+                            if (on.empty()) on.assign(std::begin(kSteps), std::end(kSteps));  // by class = every height: untick one
+                            if (auto it = std::find(on.begin(), on.end(), val); it != on.end()) on.erase(it);
+                            else on.push_back(val);
+                            std::vector<std::string> ordered;
+                            for (const char* s : kSteps) if (std::find(on.begin(), on.end(), s) != on.end()) ordered.push_back(s);
+                            on = ordered;
+                            editor.set_vehicle_field("stance", on.empty() || on.size() == 5 ? nlohmann::json() : nlohmann::json(on));
+                            sounds.play(ui.click_sound());
+                        }
+                        std::vector<std::string> rows, ids;
+                        for (int k = 0; k < 5; ++k) {
+                            const bool t = on.empty() || std::find(on.begin(), on.end(), kSteps[k]) != on.end();
+                            rows.push_back(std::string(t ? "[x] " : "[ ] ") + kStepNames[k]);
+                            ids.push_back(std::string("set:stance:") + kSteps[k]);
+                        }
+                        editor.open_list(on.empty() ? "STANCE (BY ITS CLASS)" : "STANCE", rows, ids);
+                        return;
+                    } else
                     if (key == "unlock") {  // M6: what opens it before it comes up by itself
                         if (val.empty()) {
                             std::vector<std::string> rows{"Always open", "Only from a story or reward (never by itself)"}, ids{"set:unlock:-", "set:unlock:secret"};
@@ -4612,6 +4645,13 @@ int main(int argc, char** argv) {
                 }
                 {
                     const size_t nf = d.contains("factory_colors") && d["factory_colors"].is_array() ? d["factory_colors"].size() : 0;
+                    {
+                        static const char* kArch[3] = {"stock tyres", "big tyres", "huge tyres"};
+                        const int ar = d.contains("arch_room") && d["arch_room"].is_number_integer() ? std::clamp(d["arch_room"].get<int>(), 0, 2) : -1;
+                        row("set:arch", std::string("Arch room: ") + (ar < 0 ? "measured" : kArch[ar]) + (own ? "..." : ""));
+                        const size_t ns = d.contains("stance") && d["stance"].is_array() ? d["stance"].size() : 0;
+                        row("set:stance", "Stance: " + (ns ? std::to_string(ns) + " of 5 heights" : std::string("by its class")) + (own ? "..." : ""));
+                    }
                     row("set:unlock", "Unlock: " + gh::vehicle_unlock_text(def.unlock) + (own ? "..." : ""));
                     row("set:fcol", "Factory colours: " + (nf ? std::to_string(nf) + " picked" : std::string("any from the chart")) + (own ? "..." : ""));
                 }
