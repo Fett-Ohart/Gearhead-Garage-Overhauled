@@ -22,12 +22,12 @@ def chevrolet_malibu():
     flat roof and an upright back window, a short square deck with tall tail lamps."""
     L, W = 306, 114
     xf, xr = L / 2, -L / 2
-    ys, yb, yr = G + 13, G + 58, G + 93
+    ys, yb, yr = G + 13, G + 56, G + 92
     m, g, d, shl, parts, prof = sedan(
         "2004 Chevrolet Malibu", L=L, W=W, axf=91, axr=-82, R=21, tw=14, ys=ys, yb=yb, yr=yr, xa=70, xrf=32, xrr=-50,
-        xc=-90, bx=-12, rwd=False, eng_dx=2, cab_x=-10, crown=4, body_line=(yb - 8, yb - 8),
-        belt_rise=2, nose_drop=4, hood_curve=1.8, tail_drop=1.0, nose_r=9, nose_flat=0.62, tail_r=7, tail_flat=0.68,
-        lean=2.2, glass=dict(tumble=7, roof_arc=1.0, ws_bow=0.08, rw_bow=0.06, inset=3, c_thick=10, roof_crown=4))
+        xc=-90, bx=-12, rwd=False, eng_dx=2, cab_x=-10, crown=5, body_line=(yb - 8, yb - 8),
+        belt_rise=2, nose_drop=6, hood_curve=1.8, tail_drop=1.0, nose_r=9, nose_flat=0.62, tail_r=7, tail_flat=0.68,
+        lean=3.0, glass=dict(tumble=10, roof_arc=2.0, ws_bow=0.08, rw_bow=0.06, inset=3, c_thick=10, roof_crown=5.5))
     m.engine = "v6_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)
@@ -92,12 +92,12 @@ def ford_taurus():
     rounded tail lamps."""
     L, W = 321, 119
     xf, xr = L / 2, -L / 2
-    ys, yb, yr = G + 11, G + 56, G + 91
+    ys, yb, yr = G + 11, G + 54, G + 91
     m, g, d, shl, parts, prof = sedan(
         "2002 Ford Taurus", L=L, W=W, axf=96, axr=-81, R=20.5, tw=14, ys=ys, yb=yb, yr=yr, xa=72, xrf=24, xrr=-52,
         xc=-104, bx=-14, rwd=False, eng_dx=0, cab_x=-12, crown=7, body_line=(yb - 14, yb - 14),
         belt_rise=4, nose_drop=9, hood_curve=1.5, tail_drop=3, nose_r=20, nose_flat=0.3, tail_r=16, tail_flat=0.4,
-        lean=3.4, glass=dict(tumble=10, roof_arc=5.0, ws_bow=0.18, rw_bow=0.26, inset=3, c_thick=7, roof_crown=7))
+        lean=3.8, glass=dict(tumble=12, roof_arc=5.0, ws_bow=0.18, rw_bow=0.26, inset=3, c_thick=7, roof_crown=7))
     m.engine = "v6_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)
@@ -132,12 +132,12 @@ def hyundai_sonata():
     thin C pillar, a long deck with wide tail lamps and a chrome strip."""
     L, W = 307, 117
     xf, xr = L / 2, -L / 2
-    ys, yb, yr = G + 12, G + 59, G + 94
+    ys, yb, yr = G + 12, G + 57, G + 94
     m, g, d, shl, parts, prof = sedan(
         "2006 Hyundai Sonata", L=L, W=W, axf=91, axr=-84, R=20.5, tw=14, ys=ys, yb=yb, yr=yr, xa=70, xrf=24, xrr=-58,
         xc=-96, bx=-16, rwd=False, eng_dx=2, cab_x=-12, crown=5, body_line=(yb - 5, yb - 5),
         belt_rise=2, nose_drop=8, hood_curve=1.5, tail_drop=1.5, nose_r=13, nose_flat=0.5, tail_r=10, tail_flat=0.58,
-        lean=2.6, glass=dict(tumble=8, roof_arc=2.4, ws_bow=0.12, rw_bow=0.14, inset=3, c_thick=6, roof_crown=5))
+        lean=3.2, glass=dict(tumble=10, roof_arc=2.4, ws_bow=0.12, rw_bow=0.14, inset=3, c_thick=6, roof_crown=6))
     m.engine = "four_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)
@@ -166,12 +166,12 @@ def toyota_corolla():
     tail lamps joined by a chrome strip."""
     L, W = 290, 109
     xf, xr = L / 2, -L / 2
-    ys, yb, yr = G + 12, G + 58, G + 95
+    ys, yb, yr = G + 12, G + 56, G + 94
     m, g, d, shl, parts, prof = sedan(
         "2003 Toyota Corolla", L=L, W=W, axf=86, axr=-80, R=19.5, tw=13, ys=ys, yb=yb, yr=yr, xa=64, xrf=20, xrr=-50,
         xc=-90, bx=-14, rwd=False, eng_dx=2, cab_x=-12, crown=5, body_line=(yb - 9, yb - 7), eng_scale=0.72,
         belt_rise=3, nose_drop=9, hood_curve=1.4, tail_drop=1.5, nose_r=12, nose_flat=0.5, tail_r=9, tail_flat=0.62,
-        lean=2.8, glass=dict(tumble=8, roof_arc=3.4, ws_bow=0.14, rw_bow=0.2, inset=3, c_thick=8, roof_crown=5))
+        lean=3.2, glass=dict(tumble=10, roof_arc=3.4, ws_bow=0.14, rw_bow=0.2, inset=3, c_thick=8, roof_crown=5))
     m.engine = "four_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)

@@ -101,9 +101,10 @@ def pontiac_sunfire():
          finish=LIGHT)
     bumper_shell(m, "Rear Bumper", prof, ys - 1, ys + 17, front=False, depth=5, wrap=9, rnd=0.6, paint=True)
     xw = xr + 10
-    yl = max(surface_y(m, ["Trunk Lid"], xw, hw - 14), surface_y(m, ["Trunk Lid"], xw, -(hw - 14))) - 0.5
+    y1, zp = surface_y_in(m, ["Trunk Lid"], xw, hw - 14)  # the lid narrows toward the raked tail
+    yl = max(y1, surface_y_in(m, ["Trunk Lid"], xw, -zp)[0]) - 0.5
     for side, sz in (("Left", 1), ("Right", -1)):
-        m.add(f"{side} Deck Wing Post", "Box", (xw, yl + 2.5, sz * (hw - 14)), (6, 5, 3), paint=True, part="Trunk Lid",
+        m.add(f"{side} Deck Wing Post", "Box", (xw, yl + 2.5, sz * zp), (6, 5, 3), paint=True, part="Trunk Lid",
               edge=1, steps=1, smooth=True)
     m.add("Deck Wing", "Box", (xw - 1, yl + 5.5, 0), (10, 2.0, 2 * hw - 18), paint=True, part="Trunk Lid", rot=(0, 0, -3),
           edge=0.9, steps=1, smooth=True)
@@ -166,12 +167,12 @@ def nissan_sentra():
     fenders, a tall arched cabin with a high roof, a high squared deck with tall boomerang tail lamps."""
     L, W = 292, 115
     xf, xr = L / 2, -L / 2
-    ys, yb, yr = G + 14, G + 62, G + 97
+    ys, yb, yr = G + 14, G + 60, G + 97
     m, g, d, shl, parts, prof = sedan(
         "2007 Nissan Sentra", L=L, W=W, axf=88, axr=-84, R=20.5, tw=14, ys=ys, yb=yb, yr=yr, xa=64, xrf=22, xrr=-54,
         xc=-94, bx=-14, rwd=False, eng_dx=2, cab_x=-10, crown=5, body_line=(yb - 7, yb - 7), eng_scale=0.74,
         belt_rise=4, nose_drop=8, hood_curve=1.5, tail_drop=1.0, nose_r=12, nose_flat=0.52, tail_r=8, tail_flat=0.66,
-        lean=2.4, glass=dict(tumble=8, roof_arc=2.0, ws_bow=0.12, rw_bow=0.12, inset=3, c_thick=9, roof_crown=5))
+        lean=3.0, glass=dict(tumble=10, roof_arc=2.0, ws_bow=0.12, rw_bow=0.12, inset=3, c_thick=9, roof_crown=5))
     m.engine = "four_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)

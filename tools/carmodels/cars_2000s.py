@@ -61,12 +61,12 @@ def crown_victoria():
     an upright greenhouse with a gently arched roof; Sedan / Police / Taxi trims."""
     L, W = 345, 127
     xf, xr = L / 2, -L / 2
-    ys, yb, yr = G + 12, G + 58, G + 92
+    ys, yb, yr = G + 12, G + 56, G + 91
     m, g, d, shell, parts, prof = sedan(
         "2003 Ford Crown Victoria", L=L, W=W, axf=109, axr=-77, R=22, tw=14, ys=ys, yb=yb, yr=yr, xa=70, xrf=32, xrr=-62,
         xc=-98, bx=-2, rwd=True, eng_dx=-20, cab_x=-10, side_pipes=True, crown=5, exhaust_z=34, seat_dy=20, seat_z=28,
-        belt_rise=1.5, nose_drop=4, hood_curve=2.0, tail_drop=2, nose_r=11, nose_flat=0.55, tail_r=9, tail_flat=0.6, lean=2.0,
-        glass=dict(tumble=7, roof_arc=1.6, ws_bow=0.14, rw_bow=0.14, inset=3.5, c_thick=7))
+        belt_rise=1.5, nose_drop=5.5, hood_curve=2.0, tail_drop=2, nose_r=11, nose_flat=0.55, tail_r=9, tail_flat=0.6, lean=2.8,
+        glass=dict(tumble=9.5, roof_arc=2.4, ws_bow=0.14, rw_bow=0.14, inset=3.5, c_thick=7))
     m.engine = "v8_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)
@@ -146,7 +146,7 @@ def jeep_wrangler():
     zt = prof.side_z(top + 3)
     m.pair_at("Turn Signal", "Box", (xf - 4, top + 3, W / 2 + 3), (6, 4, 4), color=AMBER, finish=LIGHT)
     m.span("Front Bumper", "Box", xf, xf + 8, ys - 6, ys + 8, -(W / 2 + 4), W / 2 + 4, color=BLACK, edge=2, steps=2, smooth=True)
-    m.span("Rear Bumper", "Box", xr - 6, xr, ys - 6, ys + 6, -(W / 2 + 2), W / 2 + 2, color=BLACK, edge=2, steps=2, smooth=True)
+    step_bumper(m, "Rear Bumper", xr - 6, xr, ys - 6, ys + 6, W / 2 + 2, color=BLACK, edge=2, steps=2, smooth=True)
     back(m, prof, "Tail Light", 45.5, 53.5, yb - 22, yb - 4, proud=0.8, n=2, color=RED, finish=LIGHT)
     m.add("Spare Tire", "Wheel", (xr - 10, yb - 8, 0), (2 * R, 2 * R, tw), color=GREY, rot=(0, 90, 0))
     zm = prof.side_z(yb)
@@ -198,8 +198,8 @@ def ford_f150():
     front(m, prof, "Grille Surround Side", 33.5, 36, yt - 32, yt, proud=2.0, depth=2.2, n=1, color=CHROME)
     front(m, prof, "Headlight", 37, 60, yt - 28, yt - 6, proud=0.9, color=WHITE, finish=LIGHT)
     bumper_shell(m, "Front Bumper", prof, ys - 4, ys + 12, depth=7, wrap=6, rnd=0.35, out=2.0, color=CHROME)
-    m.span("Rear Bumper", "Box", xr - 8, xr, ys - 4, ys + 10, -(hw + 1), hw + 1, color=CHROME, edge=3, steps=2, smooth=True)
-    zt = prof.side_z(yb - 16, xr)
+    step_bumper(m, "Rear Bumper", xr - 8, xr, ys - 4, ys + 10, hw + 1, color=CHROME, edge=3, steps=2, smooth=True)
+    zt = prof.side_z(yb - 16)
     m.pair("Tail Light", "Box", xr - 1.5, xr + 0.5, yb - 30, yb - 2, hw - s + 2, zt - 1.2, color=RED, finish=LIGHT)
     zm = prof.side_z(yb)
     m.pair_at("Mirror", "Box", (xa - 10, yb + 10, zm + 4.4), (6, 14, 10), color=BLACK)
@@ -292,7 +292,7 @@ def ford_econoline():
     front(m, prof, "Headlight", 32, 52, yt - 17, yt - 4, proud=0.9, color=WHITE, finish=LIGHT)
     front(m, prof, "Turn Signal", 52, 61, yt - 17, yt - 4, proud=0.7, depth=2.5, color=AMBER, finish=LIGHT)
     bumper_shell(m, "Front Bumper", prof, ys - 4, ys + 10, depth=7, wrap=5, rnd=0.3, out=1.5, color=GREY)
-    m.span("Rear Bumper", "Box", xr - 7, xr, ys - 4, ys + 8, -(hw + 1), hw + 1, color=GREY, edge=2.5, steps=2, smooth=True)
+    step_bumper(m, "Rear Bumper", xr - 7, xr, ys - 4, ys + 8, hw + 1, color=GREY, edge=2.5, steps=2, smooth=True)
     back(m, prof, "Tail Light", 57, 63.5, yb - 26, yb + 10, proud=0.8, n=2, color=RED, finish=LIGHT)
     zm = prof.side_z(yb + 16)
     m.pair_at("Mirror", "Box", (xa - 14, yb + 16, zm + 5.5), (5, 18, 10), color=BLACK)

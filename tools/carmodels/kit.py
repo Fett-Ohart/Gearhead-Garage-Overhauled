@@ -762,6 +762,8 @@ def finish_car(m, g, d, shell=(), parts=None):
         group(m, parts)
     frame(m, *shell)
     curve_sides(m)
+    follow_side(m)
+    rake_face(m)
     dress(m, g)
     hood_clear(m)
     add_kit(m, g, d)

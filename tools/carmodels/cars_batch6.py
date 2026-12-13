@@ -52,7 +52,7 @@ def toyota_fj_cruiser():
     front(m, prof, "Turn Signal", hw - 6, hw - 1, yt - 19, yt - 7, proud=1.0, depth=2, n=1, color=AMBER, finish=LIGHT)
     m.span("Front Bumper", "Box", xf - 2, xf + 7, ys - 6, ys + 10, -(hw + 1), hw + 1, color=GUN, edge=2.5, steps=2,
            smooth=True)
-    m.span("Rear Bumper", "Box", xr - 6, xr + 2, ys - 6, ys + 8, -(hw + 1), hw + 1, color=GUN, edge=2.5, steps=2, smooth=True)
+    step_bumper(m, "Rear Bumper", xr - 6, xr + 2, ys - 6, ys + 8, hw + 1, color=GUN, edge=2.5, steps=2, smooth=True)
     # the back door (hinged on the right) with the spare, tall tail lamps in the corners
     back(m, prof, "Back Door", -(hw * 0.82 - 1), hw * 0.82 - 1, ys + 12, ytr - 0.5, proud=0.7, depth=2, pair=False,
          paint=True, n=8)
@@ -96,7 +96,7 @@ def dodge_sprinter():
     bumper_shell(m, "Front Bumper", prof, ys - 4, ys + 20, depth=6, wrap=8, rnd=0.35, out=1.5, color=GUN)
     front(m, prof, "Front Lower Grille", -28, 28, ys + 2, ys + 10, proud=7.0, depth=2, pair=False, color=BLACK,
           finish=GRILLE)
-    m.span("Rear Bumper", "Box", xr - 7, xr, ys - 4, ys + 8, -(hw + 1), hw + 1, color=GUN, edge=2.5, steps=2, smooth=True)
+    step_bumper(m, "Rear Bumper", xr - 7, xr, ys - 4, ys + 8, hw + 1, color=GUN, edge=2.5, steps=2, smooth=True)
     back(m, prof, "Tail Light", 54, 61.5, ys + 6, ys + 40, proud=0.8, n=1, color=RED, finish=LIGHT)
     # the rubbing strip along the sides
     zs = prof.side_z(ys + 14)

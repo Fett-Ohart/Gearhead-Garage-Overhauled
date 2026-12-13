@@ -107,7 +107,7 @@ def plymouth_prowler():
         xrr=-60, xc=-80, bx=-56, four_doors=False, rwd=True, eng_dx=-36, cab_x=-46, crown=6, hood_rise=2.0, seat_z=25,
         seat_dy=12, exhaust_z=22, eng_scale=0.56, body_line=None, side_pipes=True,
         belt_rise=3, nose_drop=4, hood_curve=1.6, tail_drop=6, nose_r=10, nose_flat=0.5, tail_r=24, tail_flat=0.32,
-        lean=3.0, glass=dict(tumble=7, roof_arc=1.4, ws_bow=0.06, rw_bow=0.04, inset=4, c_thick=12, roof_crown=6,
+        lean=3.0, face_rake=0, glass=dict(tumble=7, roof_arc=1.4, ws_bow=0.06, rw_bow=0.04, inset=4, c_thick=12, roof_crown=6,
                              roof_color=BLACK, pillar_color=BLACK))
     m.engine = "v6_modern"
     hw = W / 2

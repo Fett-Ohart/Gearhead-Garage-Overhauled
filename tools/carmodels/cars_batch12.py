@@ -223,7 +223,7 @@ def chevrolet_express():
     front(m, prof, "Lower Lamp", 36, hw - 3, yt - 24, yt - 15, proud=0.9, color=AMBER, finish=LIGHT)
     bumper_shell(m, "Front Bumper", prof, ys - 6, ys + 10, depth=6, wrap=6, rnd=0.35, out=1.8, color=GUN)
     front(m, prof, "Front Valance", -(hw - 8), hw - 8, ys - 9, ys - 5, proud=2, depth=7, pair=False, color=BLACK)
-    m.span("Rear Bumper", "Box", xr - 7, xr, ys - 4, ys + 8, -(hw + 1), hw + 1, color=GUN, edge=2.5, steps=2, smooth=True)
+    step_bumper(m, "Rear Bumper", xr - 7, xr, ys - 4, ys + 8, hw + 1, color=GUN, edge=2.5, steps=2, smooth=True)
     back(m, prof, "Tail Light", 56, hw - 0.5, ys + 10, ys + 50, proud=0.8, n=1, color=RED, finish=LIGHT)
     zs = prof.side_z(ys + 20)
     m.pair("Side Strip", "Box", -160, 112, ys + 18, ys + 23, zs - 0.4, zs + 1.0, color=BLACK, rot=(-prof.lean, 0, 0))
