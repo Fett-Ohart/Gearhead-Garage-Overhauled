@@ -78,7 +78,11 @@ JINGLES = dict(skin="light", shirt="#2a7a3a", young=True, hrx=96, hry=110, jaw=0
                pupil=6.5, lid=0.04, mouthw=20, neck=36, broww=5, brow="#7a5230", blush=0.9, freckles=True, haircol="#a8482a",
                back=[elf_ears("light"), elf_collar("#c8282a")],
                front=[cast.short_hair("#a8482a", "#6a2814"), elf_hat("#2a8a3a", "#0e3a18", "#6ac87a", "#c8282a")])
-cast.CH.update(santa=SANTA, mrs_claus=MRS_CLAUS, jingles=JINGLES)
+# Weather Wally: the local TV weatherman (Groundhog Day), big hair, bright tie, a smile for the camera.
+WEATHER_WALLY = dict(skin="light", shirt="#f4f2ec", suit="#2a3a6a", tie="#e8b820", hrx=108, hry=118, jaw=0.05, nose=24,
+                     lid=0.12, eyescale=1.05, pupil=5.5, stache="#5a3820", brow="#5a3820", broww=8, browtilt=3, look=2,
+                     front=[cast.slick_hair("#7a5230", "#3e2814", "#b0865a")])
+cast.CH.update(santa=SANTA, mrs_claus=MRS_CLAUS, jingles=JINGLES, weather_wally=WEATHER_WALLY)
 
 # Other elves: role "elf", several looks picked by seed (people.json elf_2, elf_3...).
 @roles.R(["teen", "young", "adult"])
@@ -93,7 +97,7 @@ def elf(P, c):
     for k in ("stubble", "stache", "goatee", "beard"): P.pop(k, None)
 
 HOLIDAY_ROLES = {"elf"}
-HOLIDAY_PRESETS = {"santa", "mrs_claus", "jingles"}
+HOLIDAY_PRESETS = {"santa", "mrs_claus", "jingles", "weather_wally"}
 
 def uses_holiday(entry):
     pt = entry.get("portrait") or {}

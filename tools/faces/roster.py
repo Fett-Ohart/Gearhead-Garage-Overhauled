@@ -150,6 +150,11 @@ def make():
         seed = 100000 + i * 7
         p = gen.random_person(seed)
         out.append(entry(f"oneoff_{i + 1:03d}", p, names.fix(p["name"], p["sex"], p["age"], r), "oneoff", None, {"seed": seed}, r))
+    # Weather Wally (Groundhog Day visitor): story kind, comes only on his day. Last, so nobody else's roll changes.
+    e = entry("weather_wally", preset_person("weather_wally", "m", "adult"), "Weather Wally", "story", "weatherman",
+              {"preset": "weather_wally"}, r)
+    e["vehicles"] = ["car"]
+    out.append(e)
     return out
 
 def recipe_of(e):
