@@ -67,9 +67,9 @@ TEST(engine_sound_picks) {
     CHECK(smallno.size() == 3 && smallno.count("sound/engine/any_false_a.wav") == 1);
     CHECK(gh::sound_takes(p, "engine", "sleigh_start").size() == 6);
     CHECK(gh::sound_takes(p, "engine", "v8_start").size() == 4 && gh::sound_takes(p, "engine", "truck_start").size() == 3);
-    // Every engine type has starts through its group, the bike ones too (placeholder bike takes until Fett picks).
+    // Every engine type has starts through its group, the bike ones too (Fett's approved bike takes).
     for (const auto& t : gh::engine_types()) CHECK(!gh::sound_takes(p, "engine", gh::engine_group(t) + "_start").empty());
-    CHECK(gh::sound_takes(p, "engine", "vtwin_start").size() == 4 && gh::sound_takes(p, "engine", "ptwin_start").size() == 2);
+    CHECK(gh::sound_takes(p, "engine", "vtwin_start").size() == 3 && gh::sound_takes(p, "engine", "ptwin_start").size() == 3);
     std::set<std::string> vt;  // a V-twin's own no-start joins the generic ones
     for (unsigned r = 0; r < 12; ++r) vt.insert(gh::engine_start_sound(p, "vtwin", EngineStart::false_start, 3, r));
     CHECK(vt.count("sound/engine/vtwin_false_a.wav") == 1);
