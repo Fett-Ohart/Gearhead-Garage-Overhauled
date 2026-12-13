@@ -67,6 +67,14 @@ struct LibPart {
     int special = 0;
     std::string from;                    // where it came from ("Mustang kit")
     nlohmann::json model;                // player's parts: the Model Creator pieces, to open it again
+    // Wheels and stance (stance.h; kit entries "sizes", "stripe", "stance_step"), carried onto the fitted part:
+    bool sizes = false;                  // a tire that comes in Stock / Big / Huge and Normal / Wide
+    std::string stripe;                  // a whitewall tire's stripe style (tyregen.h stripe_styles)
+    std::string stance_step;             // a stance kit: "slammed", "lowered", "lifted", "biglift"
+    // A tire made in the Model Creator's tire maker (tyregen.h TireSpec json): opened again as the maker, not shapes.
+    // tire_set: the id the four wheels' parts share ("<tire_set>_fl", "_fr", "_bl", "_br").
+    nlohmann::json tire;
+    std::string tire_set;
     // Where it was read from (not saved): official (pack parts/library/<id>/) or the player's (custom partlib/<id>/).
     bool official = false;
     std::string folder;                  // pack-relative folder with a trailing '/'

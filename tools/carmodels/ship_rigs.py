@@ -73,6 +73,16 @@ def main(out, gh_remodel, only=()):
             assert cj.get("kind") == kind, (folder, cj.get("kind"))
             cj.update({"id": vid, "name": real_name, "min_skill": skill})
             cj["factory_colors"] = factory_colors(kind, real_name)
+            # tire sizes (stance.h): Stock / Big on every wheel part; Huge only where it isn't silly (off-road teardrop)
+            wheel_nodes = {w["node"].lstrip("^") for w in cj.get("wheels", [])}
+            for p in cj.get("parts", []):
+                if part_name(p) in wheel_nodes:
+                    p["sizes"] = True
+            cj["arch_room"] = 2 if folder in ("offroad_teardrop",) else 1
+            caps = [n for n in ("Hubcaps", "Chrome Moon Caps", "Hub Caps", "Lug Nut Covers", "Chrome Wheel Liners")
+                    if any(part_name(p) == n for p in cj.get("parts", []))]
+            if caps:
+                cj["with_wheel"] = caps
             if folder in KIT_SKIP:
                 cj["kit_skip"] = KIT_SKIP[folder]
             mutex = {}

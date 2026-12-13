@@ -72,6 +72,11 @@ nlohmann::json lib_part_to_json(const LibPart& p) {
     j["bolts"] = bolts;
     if (!p.from.empty()) j["from"] = p.from;
     if (!p.model.is_null()) j["model"] = p.model;
+    if (p.sizes) j["sizes"] = true;
+    if (!p.stripe.empty()) j["stripe"] = p.stripe;
+    if (!p.stance_step.empty()) j["stance_step"] = p.stance_step;
+    if (p.tire.is_object()) j["tire"] = p.tire;
+    if (!p.tire_set.empty()) j["tire_set"] = p.tire_set;
     return j;
 }
 
@@ -118,6 +123,11 @@ bool lib_part_from_json(const nlohmann::json& j, LibPart& out, std::string& erro
                 p.bolts.push_back({b[0].get<float>(), b[1].get<float>(), b[2].get<float>()});
     p.from = j.value("from", std::string());
     if (j.contains("model")) p.model = j["model"];
+    p.sizes = j.value("sizes", false);
+    if (j.contains("stripe") && j["stripe"].is_string()) p.stripe = j["stripe"].get<std::string>();
+    if (j.contains("stance_step") && j["stance_step"].is_string()) p.stance_step = j["stance_step"].get<std::string>();
+    if (j.contains("tire") && j["tire"].is_object()) p.tire = j["tire"];
+    if (j.contains("tire_set") && j["tire_set"].is_string()) p.tire_set = j["tire_set"].get<std::string>();
     if (p.id.empty()) { error = "library part without an id"; return false; }
     out = std::move(p);
     return true;
@@ -1099,6 +1109,9 @@ FitResult fit_part(const LibPart& lp, const Model& mesh, const CarDef& def_in, c
     p.cost_max = std::max(lp.cost_min, lp.cost_max);
     p.special = lp.special;
     p.kit = true;
+    p.sizes = lp.sizes;
+    p.stripe = lp.stripe;
+    p.stance_step = lp.stance_step;
     if (same) {
         p.id = same->id;
         p.mesh = same->mesh;
