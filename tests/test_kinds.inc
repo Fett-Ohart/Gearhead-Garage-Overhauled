@@ -1,5 +1,7 @@
 // Vehicle types as data (src/kinds.*): car and bike built in, more from the pack's kinds/ folder.
 #include "kinds.h"
+#include "audio.h"
+#include "cardef.h"
 #include "partlib.h"
 #include "modeler.h"
 #include "jobgen.h"
@@ -225,4 +227,23 @@ TEST(kinds_parts_and_tyres_never_cross) {
     CHECK(gh::lib_part_from_json(gh::lib_part_to_json(only_atv), back, why) && back.kinds == only_atv.kinds);
     gh::reset_kind_profiles();
     fs::remove_all(dir);
+}
+
+TEST(rig_sounds_and_catalog_upgrades_installed) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    for (const char* stem : {"air_brake", "air_dryer", "air_horn", "screen_door", "jack_crank", "propane"})
+        CHECK(!gh::sound_takes(p, "rig", stem).empty());
+    // every semi, camper and RV ships catalog upgrades that score, and inside upgrades count for comfort
+    struct Want { const char* folder; const char* part; bool inside; };
+    for (const Want& w : {Want{"peterbilt_379", "Chrome Front Bumper", false}, Want{"peterbilt_379", "Air-Ride Seats", true},
+                          Want{"airstream_bambi", "Wood Cabinets", true}, Want{"gas_class_a", "Satellite Dish", false}}) {
+        gh::CarDef d;
+        std::string err;
+        if (!gh::load_cardef(p, w.folder, d, err)) { CHECK(false); continue; }
+        const gh::PartDef* up = nullptr;
+        for (const auto& pd : d.parts) if (pd.name == w.part) up = &pd;
+        CHECK(up && up->custom && up->has_perf);
+        if (up && !d.interior.empty()) CHECK(d.is_interior(up->mesh) == w.inside);
+    }
 }

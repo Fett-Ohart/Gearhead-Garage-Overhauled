@@ -1877,6 +1877,25 @@ int main(int argc, char** argv) {
         if (ratchet_zoomed) { cam = ratchet_saved_cam; ratchet_zoomed = false; }
         refresh_hidden();
     };
+    std::vector<std::pair<Uint64, std::string>> later_sounds;  // Enhanced: sounds that follow another (a semi's air brake after its start)
+    auto rig_take = [&](const char* stem) -> std::string {  // one take of hd/sound/rig/<stem>_a..h
+        const auto t = gh::sound_takes(pack, "rig", stem);
+        return t.empty() ? std::string() : t[size_t(SDL_rand(Sint32(t.size())))];
+    };
+    // Enhanced semis, campers and RVs: jacks crank and camper doors bang as they come off or go on
+    auto rig_part_sound = [&](int part_id) {
+        if (!settings.updated() || !car_state) return;
+        const std::string& k = car_def.kind_id;
+        if (k != "rig" && k != "camper" && k != "rv") return;
+        const gh::PartDef* d = car_def.part(part_id);
+        if (!d) return;
+        std::string n;
+        for (char c : d->name) n += char(std::tolower(static_cast<unsigned char>(c)));
+        const char* stem = n.find("jack") != std::string::npos ? "jack_crank"
+                         : k != "rig" && (n == "door" || n == "screen door" || n == "entry door") ? "screen_door" : nullptr;
+        if (stem)
+            if (auto t = rig_take(stem); !t.empty()) sounds.play(t);
+    };
     auto click_3d = [&](SDL_FPoint p) {
         if (!car_state || ui.current_name() != "workshop" || !in_view3d(p)) return;
         if (camera_mode) {
@@ -1888,12 +1907,14 @@ int main(int argc, char** argv) {
         if (shop.ratchet_on()) {
             auto b = bolt_under(p);
             const int mode = shop.ratchet.mode;
+            const int rpart = shop.ratchet.part;
             int r = b ? shop.ratchet_bolt(*car_state, b->bolt) : -1;
             if (r < 0) { sounds.play("sound/Sound16/air/air7.wav"); return; }
             if (gh::Mechanic* m = mech()) gh::add_stat(*m, "bolts");
             sounds.play(mode == 1 ? "sound/Sound16/ratchet/ratchet24.wav" : "sound/Sound16/ratchet/ratchet23.wav");
             if (r == 1) {
                 if (mode == 1) sounds.play("sound/Sound16/rattle/rattle12.wav");  // off it comes (0x4602c2)
+                rig_part_sound(rpart);
                 if (gh::Mechanic* m = mech()) gh::add_stat(*m, mode == 1 ? "parts_off" : "parts_on");
                 ratchet_done();
             }
@@ -1930,6 +1951,7 @@ int main(int argc, char** argv) {
                 auto r = shop.start_remove(*car_state, pd.id);
                 if (r == gh::Workshop::Start::done) {
                     sounds.play("sound/Sound16/rattle/rattle12.wav");  // the part comes off (0x4602c2)
+                    rig_part_sound(pd.id);
                     save_mech();
                 } else if (r == gh::Workshop::Start::ratchet) {
                     sounds.play("sound/Sound16/misc/magnet3.wav");
@@ -4705,6 +4727,18 @@ int main(int argc, char** argv) {
                 for (const auto& q : car_state->fitted()) if (q.id == pd.id) f = &q;
                 if (!f || f->condition == 0) out.push_back(pd.name);
             }
+            if (settings.updated()) {  // the furnace and stove light when the propane is hooked up
+                bool tank = false, burner = false;
+                for (const auto& pd : car_def.parts) {
+                    const gh::FittedPart* f = nullptr;
+                    for (const auto& q : car_state->fitted()) if (q.id == pd.id) f = &q;
+                    if (!f || f->condition == 0) continue;
+                    tank |= pd.name == "Propane Tank";
+                    burner |= pd.name == "Furnace" || pd.name == "Stove";
+                }
+                if (tank && burner)
+                    if (auto pp = rig_take("propane"); !pp.empty()) later_sounds = {{SDL_GetTicks() + 350, pp}};
+            }
             shop.status = lamps == 0 ? "No lights to test." : out.empty() ? "Lights all work."
                         : "Lights out: " + out.front() + (out.size() > 1 ? " and " + std::to_string(out.size() - 1) + " more" : "") + ".";
         } else if (action == "start_engine" && car_state && car_is_workshop) {
@@ -4725,6 +4759,14 @@ int main(int argc, char** argv) {
                                                  : gh::engine_start_pitch(gh::engine_condition(*car_state),
                                                                           unsigned(SDL_rand(1 << 20))));
             engine_until = r == gh::EngineStart::runs ? SDL_GetTicks() + Uint64(std::max(secs, 1.5f) * 1000) : 0;
+            if (r == gh::EngineStart::runs && settings.updated() && car_state->def().kind_id == "rig") {
+                // a semi lets its parking brake go once the diesel is running, and now and then the air dryer purges
+                later_sounds.clear();
+                const Uint64 t0 = SDL_GetTicks() + Uint64(std::max(secs - 0.6f, 1.0f) * 1000);
+                if (auto b = rig_take("air_brake"); !b.empty()) later_sounds.push_back({t0, b});
+                if (SDL_rand(3) == 0) if (auto d = rig_take("air_dryer"); !d.empty()) later_sounds.push_back({t0 + 2500, d});
+                if (SDL_rand(8) == 0) if (auto h = rig_take("air_horn"); !h.empty()) later_sounds.push_back({t0 + 1400, h});
+            }
             if (r == gh::EngineStart::runs && settings.updated() && car_state->def().kind == gh::VehicleKind::bike) {  // Kick Start badge
                 bool starter = false;
                 for (const auto& p : car_state->def().parts) starter |= p.name == "Starter Motor";
@@ -6486,6 +6528,13 @@ int main(int argc, char** argv) {
                     shop_life_at = SDL_GetTicks() + 120000 + Uint64(SDL_randf() * 120000.0f);  // sparse: the original workshop is silent
                 }
                 ambient_screen = now_screen;
+            }
+            for (size_t i = 0; i < later_sounds.size();) {  // the sounds that follow another, when their time comes
+                if (now_screen != "workshop") { later_sounds.clear(); break; }
+                if (SDL_GetTicks() >= later_sounds[i].first) {
+                    sounds.play(later_sounds[i].second);
+                    later_sounds.erase(later_sounds.begin() + long(i));
+                } else ++i;
             }
             if (now_screen == "workshop" && settings.updated() && SDL_GetTicks() >= shop_life_at) {
                 // Enhanced: once in a while a short far-off sound from outside the garage (a dog, birds, a horn).

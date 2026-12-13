@@ -121,3 +121,24 @@ Achievement (extra/achievement.wav, round 5 pick): 524264 Flares.fr "Torque wren
 | 386313 | ldezem | Impact wrench - Run on bench short | https://freesound.org/s/386313/ |
 | 590411 | MrFossy | SFX_STICKERRIPPER_palm_01.wav | https://freesound.org/s/590411/ |
 | 369915 | Mrthenoronha | Scotch Tape.wav | https://freesound.org/s/369915/ |
+
+## Semis, campers and RVs (sound/rig, tools/sound/make_rig_sounds.py)
+
+- air_brake_a, air_dryer_a: Freesound 504865 "air_brakes_loud_fade_out.wav" by rabbydaw, CC0 (https://freesound.org/people/rabbydaw/sounds/504865/)
+- air_brake_b, air_dryer_b: Freesound 457294 "Air (or steam) pressure release" by brunoboselli, CC0 (https://freesound.org/people/brunoboselli/sounds/457294/)
+- air_brake_c: Freesound 192170 "Truck Brakes.wav" by KnapfordMaster98, CC0 (https://freesound.org/people/KnapfordMaster98/sounds/192170/)
+- air_brake_d: Freesound 825460 "VEHCnst_Street Construction Cement Mixer Truck Air Brake_Usi Pro AB_RambleRecordings_001" by buzkill, CC0 (https://freesound.org/people/buzkill/sounds/825460/)
+- air_dryer_c: Freesound 825461 "VEHCnst_Street Construction Cement Mixer Truck Air Brake_Usi Pro AB_RambleRecordings_002" by buzkill, CC0 (https://freesound.org/people/buzkill/sounds/825461/)
+- air_horn_a: Freesound 652998 "Truck Horn Double Short Length.wav" by MisticalSounds2.o, CC0 (https://freesound.org/people/MisticalSounds2.o/sounds/652998/)
+- air_horn_b: Freesound 652996 "Truck Horn Medium Length.wav" by MisticalSounds2.o, CC0 (https://freesound.org/people/MisticalSounds2.o/sounds/652996/)
+- air_horn_c: Freesound 131930 "Industrial Air Horn" by mcpable, CC0 (https://freesound.org/people/mcpable/sounds/131930/)
+- screen_door_a: Freesound 513358 "Slamming Screen Door.mp3" by shelbyshark, CC0 (https://freesound.org/people/shelbyshark/sounds/513358/)
+- screen_door_b, screen_door_c: Freesound 452594 "door metal screen door in trailer rv close hard slam or hit roomy various.wav" by kyles, CC0 (https://freesound.org/people/kyles/sounds/452594/)
+- screen_door_d: Freesound 322191 "screen door.wav" by reg7783, CC0 (https://freesound.org/people/reg7783/sounds/322191/)
+- jack_crank_a: Freesound 438347 "G27-01-Ratchet Crank.wav" by craigsmith, CC0 (https://freesound.org/people/craigsmith/sounds/438347/)
+- jack_crank_b: Freesound 854140 "Mechanical, ratchet, crank, tighten, small, clicking, slow, fast" by Oldome, CC0 (https://freesound.org/people/Oldome/sounds/854140/)
+- jack_crank_c: Freesound 591528 "Ratchet Wrench Slow Multiple" by Rudmer_Rotteveel, CC0 (https://freesound.org/people/Rudmer_Rotteveel/sounds/591528/)
+- propane_a: Freesound 525273 "Turning on Gas Stove.wav" by TheSupremeMuffinPooter, CC0 (https://freesound.org/people/TheSupremeMuffinPooter/sounds/525273/)
+- propane_b: Freesound 256510 "Gas Start" by HunteR4708, CC0 (https://freesound.org/people/HunteR4708/sounds/256510/)
+- propane_c: Freesound 751151 "Gas Stove Ignition 3" by C-V, CC0 (https://freesound.org/people/C-V/sounds/751151/)
+- propane_d: Freesound 218840 "ovenflameclick.mp3" by kellyconidi, CC0 (https://freesound.org/people/kellyconidi/sounds/218840/)
