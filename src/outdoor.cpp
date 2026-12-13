@@ -691,7 +691,18 @@ Image block_face_image() {  // grey cast concrete, two hollow cores showing on t
 
 }  // namespace
 
-Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidden) {
+float rest_height(const Model& car, const std::vector<std::string>& hidden, const std::vector<std::string>& aftermarket) {
+    auto in = [](const std::vector<std::string>& v, const std::string& s) { return std::find(v.begin(), v.end(), s) != v.end(); };
+    float lo = 1e30f;
+    for (const auto& p : car.parts) {
+        if (p.open_state || p.photo_model) continue;
+        if (in(hidden, p.node) && !(wheel_node(p.node) && !in(aftermarket, p.node))) continue;
+        for (uint32_t i = p.first; i < p.first + p.count && i < car.vertices.size(); ++i) lo = std::min(lo, car.vertices[i].pos[1]);
+    }
+    return lo < 1e29f ? lo : car.min.y;
+}
+
+Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidden, float ground) {
     struct Spot { Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f}; };
     auto bounds = [&](const DrawPart& p) {
         Spot s;
@@ -724,7 +735,6 @@ Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidde
     }
     outdoor::Builder b;
     b.begin("blocks:concrete", 1, 1, 1, 0);
-    const float ground = car.min.y;
     for (const auto& s : off) {
         Vec3 c = (s.lo + s.hi) * 0.5f;
         bool covered = false;  // another wheel (an upgrade) stands where this one was

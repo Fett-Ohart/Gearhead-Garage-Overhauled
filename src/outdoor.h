@@ -83,7 +83,12 @@ namespace gh {
 // Cars on the Enhanced lot and auction stage look like their state: a car with a wheel off stands on a stack
 // of cinder blocks there (in the car's own model space, drawn with the car's transform). Empty model when
 // every wheel is on. hidden: the car's nodes not drawn (parts not fitted).
-Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidden);
+// ground: the height in the car's own space that stands on the ground (rest_height).
+Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidden, float ground);
+// The height in the car's own space that stands on the ground: the lowest of what shows, and of the stock wheels
+// even when they are off (it then stands on cinder blocks at its own height). The whole model's bottom would count
+// upgrades that are not fitted, like a Bronco's big tyres, and leave the car floating. aftermarket: their meshes.
+float rest_height(const Model& car, const std::vector<std::string>& hidden, const std::vector<std::string>& aftermarket);
 // A FOR SALE (or SOLD) A-frame sign standing off the front corner of a car in the lot, in the car's model space.
 Model make_sale_sign(const Model& car, bool sold);
 
