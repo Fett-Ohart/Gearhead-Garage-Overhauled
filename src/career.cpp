@@ -1,4 +1,5 @@
 #include "career.h"
+#include "styleunlock.h"
 
 #include <algorithm>
 #include <cctype>
@@ -967,4 +968,23 @@ bool load_story(const AssetPack& pack, const std::vector<CarInfo>& cars, std::ve
     return true;
 }
 
+}  // namespace gh
+
+namespace gh {
+bool vehicle_open(const CarInfo& c, const Mechanic& m) {
+    if (c.unlock.empty()) return true;
+    if (c.unlock == "secret") return false;
+    if (std::find(m.unlocks.begin(), m.unlocks.end(), c.unlock) != m.unlocks.end()) return true;
+    return style_goal_met(c.unlock, m);
+}
+const std::vector<std::string>& vehicle_unlock_goals() {
+    static const std::vector<std::string> v = {"jobs25", "rival", "pickett", "trackday", "santa", "scrap150", "fit1000", "badges30", "chapters"};
+    return v;
+}
+std::string vehicle_unlock_text(const std::string& unlock) {
+    if (unlock.empty()) return "always open";
+    if (unlock == "secret") return "only from a story or reward";
+    const std::string t = style_goal_text(unlock);
+    return t.empty() ? unlock : t;
+}
 }  // namespace gh

@@ -183,6 +183,7 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
     }
     if (auto y = j->find("year"); y != j->end() && y->is_number_integer()) out.year = std::clamp(y->get<int>(), 0, 2030);
     if (auto k = j->find("class"); k != j->end() && k->is_string()) out.cls = k->get<std::string>();
+    if (auto u = j->find("unlock"); u != j->end() && u->is_string()) out.unlock = u->get<std::string>().substr(0, 48);
     if (auto o = j->find("often"); o != j->end() && o->is_number_integer()) out.often = clamp_often(o->get<int>());
     if (auto v = j->find("value"); v != j->end() && v->is_number()) out.value = clamp_value(v->get<float>());
     if (auto t = j->find("tags"); t != j->end() && t->is_array())
@@ -263,6 +264,7 @@ std::vector<CarInfo> list_cars(const AssetPack& pack) {
         }
         if (auto y = e.find("year"); y != e.end() && y->is_number_integer()) c.year = y->get<int>();
         if (auto k = e.find("class"); k != e.end() && k->is_string()) c.cls = k->get<std::string>();
+        if (auto u = e.find("unlock"); u != e.end() && u->is_string()) c.unlock = u->get<std::string>().substr(0, 48);
         if (auto o = e.find("often"); o != e.end() && o->is_number_integer()) c.often = clamp_often(o->get<int>());
         if (auto t = e.find("tags"); t != e.end() && t->is_array())
             for (const auto& v : *t)

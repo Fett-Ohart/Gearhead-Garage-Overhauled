@@ -4859,6 +4859,8 @@ std::vector<ModelCreator::ToolRow> ModelCreator::tool_rows() const {
         v.push_back({"chrome_shell", "Chrome shell over it (an upgrade part that swaps with this one)"});
     if (!doc.prop && kind_profile(doc.kind).base == VehicleKind::car && !axles().empty())
         v.push_back({"brakes", "Brakes behind every wheel (disc and caliper; the wheel comes off first)"});
+    if (!doc.prop && doc.source_car.empty())
+        v.push_back({"paint_preview", "Paint preview: styles and finishes (MAKE CAR, then shown in the Car Editor)..."});
     if (!doc.prop && !doc.car_folder.empty())
         v.push_back({"remake_fresh", "Remake fresh: MAKE CAR again without the Car Editor's bolts, prices and rules"});
     if (sel && !doc.prop && doc.pieces[size_t(selected)].shape != Shape::mesh)
@@ -4930,7 +4932,8 @@ std::string ModelCreator::run_tool(const std::string& id) {
     if (id == "sit_on_body") { sit_on_body(); return {}; }
     if (id == "chrome_shell") { chrome_shell(); return {}; }
     if (id == "brakes") { add_brakes(); return {}; }
-    if (id == "remake_fresh") { remake_fresh = true; return "make_car"; }  // the game makes it (main.cpp)
+    if (id == "remake_fresh") { remake_fresh = true; return "make_car"; }
+    if (id == "paint_preview") return "paint_preview";  // the game makes it and opens the preview (main.cpp)  // the game makes it (main.cpp)
     if (id == "decal" && p) { set_decal_spot(!p->decal); return {}; }
     if (id == "interior" && p) {  // the whole part goes with it, like decals and moves
         begin_edit();
