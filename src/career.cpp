@@ -984,6 +984,7 @@ const std::vector<std::string>& vehicle_unlock_goals() {
 std::string vehicle_unlock_text(const std::string& unlock) {
     if (unlock.empty()) return "always open";
     if (unlock == "secret") return "only from a story or reward";
+    if (unlock == "rigs") return "once Chapter 5, Big Rigs, opens";
     const std::string t = style_goal_text(unlock);
     return t.empty() ? unlock : t;
 }

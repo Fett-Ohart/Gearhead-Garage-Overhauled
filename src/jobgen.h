@@ -24,6 +24,8 @@ struct CommentBook {
     std::vector<std::string> region_perc, part_dam, part_gone;
     std::vector<Customer> customers;
     std::map<std::string, std::vector<std::string>> bike_symptom, bike_cause;  // comments_bike.txt (Enhanced)
+    // semis ("rig") and campers/RVs ("camper"): comments_rig.txt, comments_camper.txt (Enhanced), by talk group
+    std::map<std::string, std::map<std::string, std::vector<std::string>>> kind_symptom, kind_cause;
 };
 
 bool parse_comments(const std::string& text, CommentBook& book);
@@ -35,6 +37,9 @@ using JobRandom = std::function<float()>;  // [0, 1)
 // Motorcycle jobs: the customers' words with bike words ("car" -> "bike" or "motorcycle", "drove" -> "rode",
 // "fender bender" -> "spill"), whole words only, keeping a leading capital.
 std::string bike_words(const std::string& text, const JobRandom& rnd);
+// Semi, camper and RV jobs: "car" in the customers' words becomes the vehicle's own word ("truck"/"rig",
+// "camper"/"trailer", "RV"/"motorhome"), whole words only, keeping a leading capital. kind_id: car.json "kind".
+std::string kind_words(const std::string& text, const std::string& kind_id, const JobRandom& rnd);
 // Bike customers (faces that fit a motorcycle): most bike jobs come from them, the rest from anyone.
 bool bike_face(const std::string& happy_picture);
 
