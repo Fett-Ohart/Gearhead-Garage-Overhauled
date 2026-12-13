@@ -7015,6 +7015,754 @@
      "value": 0
     }
    ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2100
+    },
+    {
+     "tag": 301,
+     "value": "Dash"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_dash"
+    },
+    {
+     "tag": 305,
+     "value": 20.0
+    },
+    {
+     "tag": 306,
+     "value": 140.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       2101,
+       2110,
+       2102,
+       2111
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -56.8141,
+       31.2183,
+       -41.3842
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -56.8141,
+       31.2183,
+       39.7481
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2101
+    },
+    {
+     "tag": 301,
+     "value": "Gauges"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_gauges"
+    },
+    {
+     "tag": 305,
+     "value": 10.0
+    },
+    {
+     "tag": 306,
+     "value": 90.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       2100
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 512
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -55.8141,
+       39.5183,
+       -23.1011
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2110
+    },
+    {
+     "tag": 301,
+     "value": "Sport Gauges"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_sport_gauges"
+    },
+    {
+     "tag": 305,
+     "value": 40.0
+    },
+    {
+     "tag": 306,
+     "value": 260.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       2100
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 512
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -55.8141,
+       39.5183,
+       -23.1011
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    2101
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2102
+    },
+    {
+     "tag": 301,
+     "value": "Stereo"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_stereo"
+    },
+    {
+     "tag": 305,
+     "value": 8.0
+    },
+    {
+     "tag": 306,
+     "value": 70.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       2100
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 1048576
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -56.2141,
+       34.2183,
+       -0.818
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2111
+    },
+    {
+     "tag": 301,
+     "value": "Custom Stereo"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_custom_stereo"
+    },
+    {
+     "tag": 305,
+     "value": 35.0
+    },
+    {
+     "tag": 306,
+     "value": 240.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       2100
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 1048576
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -55.9141,
+       34.2183,
+       -0.818
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    2102
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2103
+    },
+    {
+     "tag": 301,
+     "value": "Carpet"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_carpet"
+    },
+    {
+     "tag": 305,
+     "value": 10.0
+    },
+    {
+     "tag": 306,
+     "value": 80.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       2112
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2112
+    },
+    {
+     "tag": 301,
+     "value": "Plush Carpet"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_plush"
+    },
+    {
+     "tag": 305,
+     "value": 25.0
+    },
+    {
+     "tag": 306,
+     "value": 160.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       2103
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2105
+    },
+    {
+     "tag": 301,
+     "value": "Door Panels"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_doors"
+    },
+    {
+     "tag": 305,
+     "value": 12.0
+    },
+    {
+     "tag": 306,
+     "value": 90.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       103,
+       108,
+       101,
+       105
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       2114
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       12.3568,
+       19.3201,
+       -60.8513
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       12.3568,
+       19.3201,
+       59.2153
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -55.9516,
+       18.9756,
+       -60.5003
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -55.9516,
+       18.9756,
+       58.8642
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2114
+    },
+    {
+     "tag": 301,
+     "value": "Custom Door Panels"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_custom_doors"
+    },
+    {
+     "tag": 305,
+     "value": 40.0
+    },
+    {
+     "tag": 306,
+     "value": 240.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       2105
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       12.3568,
+       19.3201,
+       -59.8513
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       12.3568,
+       19.3201,
+       58.2153
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -55.9516,
+       18.9756,
+       -59.5003
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -55.9516,
+       18.9756,
+       57.8642
+      ]
+     }
+    }
+   ]
   }
  ],
  "patch": [
@@ -7093,6 +7841,42 @@
   {
    "id": 1004,
    "mutex": 128
+  },
+  {
+   "id": 103,
+   "remove_dep": [
+    2105
+   ]
+  },
+  {
+   "id": 108,
+   "remove_dep": [
+    2105
+   ]
+  },
+  {
+   "id": 101,
+   "remove_dep": [
+    2105
+   ]
+  },
+  {
+   "id": 105,
+   "remove_dep": [
+    2105
+   ]
   }
+ ],
+ "interior": [
+  "$int_dash",
+  "$int_gauges",
+  "$int_sport_gauges",
+  "$int_stereo",
+  "$int_custom_stereo",
+  "$int_carpet",
+  "$int_plush",
+  "$int_doors",
+  "$int_custom_doors",
+  "$dice"
  ]
 }

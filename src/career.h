@@ -34,6 +34,10 @@ inline constexpr int kDecemberFirst = 130, kDecemberLast = 132;
 // Chapter 3 "Two Wheels" (story/chapter3.json, Enhanced): opens once Chapter 2 is done. Four acts of three.
 inline constexpr int kChapter3First = 200, kChapter3Last = 211;
 bool chapter3_job(int id);
+// Chapter 4 "Mud Season" (story/chapter4.json, Enhanced): opens once Chapter 3 is done. ATVs, karts, minibikes and
+// dune buggies; four acts of three. Its special customers are 250-254.
+inline constexpr int kChapter4First = 230, kChapter4Last = 241;
+bool chapter4_job(int id);
 // Chapter 5 "Big Rigs" (story/chapter5.json, Enhanced): semis, campers and RVs; opens once Chapter 3 is done. Four acts
 // of three, plus five special customers (280-284) who only come once it has opened. Opening it opens the semis.
 inline constexpr int kChapter5First = 260, kChapter5Last = 271, kChapter5SpecialFirst = 280, kChapter5SpecialLast = 284;
@@ -93,6 +97,8 @@ extern const char* const kChapter2Title;
 extern const char* const kChapter2Note;
 extern const char* const kChapter3Title;
 extern const char* const kChapter3Note;
+extern const char* const kChapter4Title;
+extern const char* const kChapter4Note;
 extern const char* const kChapter5Title;
 extern const char* const kChapter5Note;
 
@@ -126,6 +132,8 @@ std::vector<const CarInfo*> random_job_pool(const std::vector<CarInfo>& cars, in
 std::vector<const CarInfo*> auction_pool(const std::vector<CarInfo>& cars, int skill, bool enhanced);
 // M6: may the vehicle come up by itself (random jobs, auctions) for this mechanic? Its car.json "unlock": "" always,
 // "secret" never (only a story or reward hands it out), else a goal (styleunlock.h) met or an unlock key held.
+// G3: a vehicle with months set comes up by itself only in those months (month 0: unknown, always).
+bool vehicle_in_season(const CarInfo& c, int month);
 bool vehicle_open(const CarInfo& c, const Mechanic& m);
 // The goals offered in the Car Editor's Unlock setting (styleunlock.h ids), and what each asks.
 const std::vector<std::string>& vehicle_unlock_goals();
@@ -151,6 +159,7 @@ float paint_value_factor(int worn);
 // Hood."). Deadlines pay a tip instead of being required.
 // A bike customer's words for an upgrade extra: loud pipes, the bobber look, a track day, chrome, a long ride.
 std::string bike_upgrade_line(const std::string& part, const std::function<float()>& rnd);
+std::string offroad_upgrade_line(const std::string& part, const std::string& noun, const std::function<float()>& rnd);
 // say (Enhanced customer talk): the wish in the customer's own words, from its kind ("decal", "paint", "upgrade",
 // "remove", "rusty", "wheels", "hp", "handling", "deadline"), slots and the old line; empty keeps the old line.
 // count >= 0 asks for exactly that many wishes (a phone call's one more), whatever the skill.

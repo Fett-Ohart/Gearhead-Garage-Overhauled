@@ -275,6 +275,7 @@ int main(int argc, char** argv) {
     gh::Mat4 car_place;
     int place_slot = 0;  // which parking slot the car on show stands in (the car lot: its place in the lot)
     bool show_bike = false;  // the vehicle on show is a motorcycle (car.json "kind": "bike", Enhanced only)
+    bool show_kart = false;  // a go-kart (car.json "kind": "kart"): up on the kart stand in the Workshop (Enhanced)
     bool show_start = false;  // D2: the vehicle has its own Workshop start view (car.json "start_view", Enhanced)
     float show_start_view[3] = {0, 0, 0};
     bool show_small = false;  // its type's size class is small (data/kinds "size"): the camera comes in closer (A3)
@@ -335,7 +336,10 @@ int main(int argc, char** argv) {
         return true;
     };
     // Puts the car in the current screen's scene (its parking slot) and points the camera at it.
+    gh::Camera interior_saved_cam;  // Enhanced: the INTERIOR tab's close-up of a car's or semi's cab (put back on leaving it)
+    bool interior_zoomed = false;
     auto place_car = [&]() {
+        interior_zoomed = false;
         car_place = gh::Mat4{};
         // Updated lot and auction: stand on what shows (and the stock wheels), not on unfitted upgrades
         // (Enhanced, both looks: the Classic rows keep the old scenery, not the floating)
@@ -345,6 +349,9 @@ int main(int argc, char** argv) {
         if (slots.empty() && scene_gpu)  // the auction stage has no parking slots: the car stands in its bounding box
             if (const gh::SceneMarker* bb = scene.marker("BoundBox")) slots.push_back(bb);
         gh::Vec3 c = car.center();
+        // Enhanced: a go-kart is worked on up on its stand in the Workshop
+        if (slots.empty() && show_kart && settings.updated() && scene_name.empty() && ui.current_name() == "workshop")
+            car_place = gh::translate({0, gh::kKartStandLift, 0});
         bool turned = false;
         if (scene_name == "carlot" && place_slot >= int(slots.size()) && lot_slot_place(size_t(place_slot), c, car_rest, car_place, turned)) {
             if (show_lean > 0)  // as below
@@ -553,6 +560,7 @@ int main(int argc, char** argv) {
     const void* stand_car = nullptr;
     float stand_floor_y = 0;
     bool stand_paddock = false;
+    bool stand_kart = false;  // stand_gpu is the kart stand
     gh::Model bay_model;
     // Enhanced car lot dressing (Car Lot: Updated), built for the mechanic signed in (their name on the sign)
     gh::Model lotdress_model;
@@ -641,6 +649,10 @@ int main(int argc, char** argv) {
     const gh::GpuModel* bay_car = nullptr;
     float bay_floor_y = 0;
     std::vector<std::string> bay_hide, bay_car_hidden;
+    // Enhanced INTERIOR tab cutaway: the inside's top parts (a headliner, a sleeper's TV...) step aside while the
+    // camera looks down from above them, so the dash and seats show; seen from the side or below they're there.
+    float overhead_cut = 1e30f;   // car-space height of the cut (refresh_hidden)
+    bool overhead_off = false;
     std::map<std::string, std::array<float, 4>> cond_tints;  // Show Condition colours by mesh node
     // Parts not drawn: those not fitted, and on the Engine / Body / Running Gear tabs, the other regions' parts.
     auto refresh_hidden = [&]() {
@@ -655,6 +667,36 @@ int main(int argc, char** argv) {
             for (const auto& f : car_state->fitted())
                 if (const gh::PartDef* d = car_def.part(f.id); d && int(d->region) == 2 && car_def.is_interior(d->mesh) != inside_tab)
                     car_hidden.push_back(d->mesh);
+        // ...and nothing else: bits of art that belong to no part (a siren, a loose hose) stay off the INTERIOR tab
+        if (inside_tab && ui.current_name() == "workshop")
+            for (const auto& dp : car.parts)
+                if (!car_def.is_interior(dp.node)) car_hidden.push_back(dp.node);
+        overhead_cut = 1e30f;
+        if (inside_tab && ui.current_name() == "workshop" && settings.updated()) {
+            std::map<std::string, std::pair<float, float>> ys;  // inside mesh -> (lowest, highest) y
+            float lo = 1e30f, hi = -1e30f;
+            for (const auto& dp : car.parts)
+                if (car_def.is_interior(dp.node))
+                    for (uint32_t i = dp.first; i < dp.first + dp.count && i < car.vertices.size(); ++i) {
+                        const float y = car.vertices[i].pos[1];
+                        auto it = ys.try_emplace(dp.node, y, y).first;
+                        it->second.first = std::min(it->second.first, y);
+                        it->second.second = std::max(it->second.second, y);
+                        lo = std::min(lo, y);
+                        hi = std::max(hi, y);
+                    }
+            if (hi > lo) {
+                overhead_cut = lo + 0.72f * (hi - lo);
+                if (overhead_off)
+                    for (const auto& [node, r] : ys) {
+                        std::string low = node;
+                        for (auto& ch : low) ch = char(std::tolower((unsigned char)ch));
+                        if ((r.first + r.second) / 2 >= overhead_cut || low.find("headliner") != std::string::npos ||
+                            low == "$int_suede")
+                            car_hidden.push_back(node);
+                    }
+            }
+        }
         // Non-part meshes ("#0..", "$0..", "^0..": frames and bare bones) show only in their own region's mode
         // (SpecEd's 3DSNotes.txt).
         if (car_state && shop.tab != 0 && ui.current_name() == "workshop") {
@@ -692,6 +734,7 @@ int main(int argc, char** argv) {
             }
         }
         show_bike = car_state && car_def.kind == gh::VehicleKind::bike;
+        show_kart = car_state && gh::kind_profile(car_def).id == "kart";
         show_small = car_state && gh::kind_profile(car_def).size == gh::SizeClass::small;
         show_start = car_state && car_def.has_start_view;
         std::copy(std::begin(car_def.start_view), std::end(car_def.start_view), std::begin(show_start_view));
@@ -854,6 +897,23 @@ int main(int argc, char** argv) {
         gh::Roster& r = active_roster();
         return mech_slot >= 0 && r.at(mech_slot) ? &*r.at(mech_slot) : nullptr;
     };
+    // D1/G4: a part with an "unlock" key shows once it is open: a secret on this computer, or the mechanic's unlock
+    // or goal; "secret" parts open only when the game hands out "part:<folder>:<name>".
+    gh::set_part_unlock_check([&](const std::string& key, const std::string& folder, const std::string& part) {
+        const std::string own = "part:" + folder + ":" + part;
+        auto has = [](const std::vector<std::string>& v, const std::string& k) { return std::find(v.begin(), v.end(), k) != v.end(); };
+        if (has(settings.secrets, own) || (key != "secret" && has(settings.secrets, key))) return true;
+        const gh::Mechanic* m = mech();
+        if (!m) return false;
+        if (has(m->unlocks, own)) return true;
+        if (key == "secret") return false;
+        return has(m->unlocks, key) || gh::style_goal_met(key, *m);
+    });
+    auto current_month = [] {  // G3: 1-12 by the computer's clock
+        SDL_Time t = 0;
+        SDL_DateTime dt{};
+        return SDL_GetCurrentTime(&t) && SDL_TimeToDateTime(t, &dt, true) ? dt.month : 0;
+    };
     auto sync_my_colors = [&]() {
         if (paint_colors.size() < gh::kMyColorBase + gh::kMyColors) return;
         const gh::Mechanic* m = mech();
@@ -979,6 +1039,12 @@ int main(int argc, char** argv) {
             save_mech();
         }
     };
+    // Off-road vehicles a customer brings in (ATVs, karts, minibikes, buggies) come in muddy two times in three.
+    auto muddy_arrival = [&](const gh::Mechanic& mm, const gh::OwnedCar& oc) {
+        const gh::CarInfo* info = gh::find_car(car_infos, oc.car_id);
+        if (!info || !gh::offroad_vehicle(*info)) return false;
+        return (uint32_t(mm.job) * 2654435761u + uint32_t(oc.car_id) * 40503u) % 3u != 0;
+    };
     // Loads one of the mechanic's cars (or nothing): the workshop car with its parts bin, or a car in the lot.
     auto show_owned = [&](gh::OwnedCar* c, bool workshop) {
         gh::Mechanic* m = mech();
@@ -1025,9 +1091,13 @@ int main(int argc, char** argv) {
             paint_refresh();
             // its layers, when they were kept and still match the picture's size; otherwise the picture is the base
             if (settings.updated() && !layers.load(paint_path(*c), paint_tex.img.width)) layers.rebase(paint_tex.img, fin_map.img);
-        } else if (settings.updated() && c->worn > 0 && car_gpu) {  // aged paint, first time shown: weather it once
+        } else if (const bool muddy = settings.updated() && car_gpu && c->job_car && m && muddy_arrival(*m, *c);
+                   settings.updated() && (c->worn > 0 || muddy) && car_gpu) {  // aged (or muddy) paint, first time shown: once
             static const float age[4] = {0, 0.35f, 0.6f, 0.9f};
-            paint_tex.weather(car, {car_paint[0], car_paint[1], car_paint[2]}, age[c->worn], uint32_t(c->career_num * 7919 + c->car_id));
+            const uint32_t seed = uint32_t(c->career_num * 7919 + c->car_id);
+            if (c->worn > 0) paint_tex.weather(car, {car_paint[0], car_paint[1], car_paint[2]}, age[std::clamp(c->worn, 0, 3)], seed);
+            else paint_tex.fill({car_paint[0], car_paint[1], car_paint[2]});
+            if (muddy) paint_tex.mud(car, 0.35f + 0.5f * float((seed ^ uint32_t(m->job * 2654435761u)) % 100) / 100.0f, seed + uint32_t(m->job));
             paint_refresh();
             layers.rebase(paint_tex.img, fin_map.img);
             save_paint_for(*c);
@@ -1412,8 +1482,10 @@ int main(int argc, char** argv) {
     struct PropOnShow { std::string place; int spot = 0; float turn = 0; float ground = 0; std::shared_ptr<gh::GpuModel> gpu; };
     std::vector<PropOnShow> props_on_show;
     auto props_refresh = [&] {  // the player's props (Model Creator, B17) that stand somewhere, built for drawing
-        if (props_loaded == props_version || !r3d.ok()) return;
+        static int props_slot = -2;  // D1: another mechanic may have other props open
+        if ((props_loaded == props_version && props_slot == mech_slot) || !r3d.ok()) return;
         props_loaded = props_version;
+        props_slot = mech_slot;
         props_on_show.clear();
         for (const auto& stem : gh::saved_models(props_dir)) {
             std::ifstream in(gh::u8path(props_dir) / gh::u8path(stem + ".json"));
@@ -1421,16 +1493,24 @@ int main(int argc, char** argv) {
             gh::ModelDoc d;
             std::string err;
             if (j.is_discarded() || !gh::model_from_json(j, d, err) || !d.prop || d.place.empty() || d.pieces.empty()) continue;
+            if (!gh::part_unlock_open(d.prop_unlock, "prop", stem)) continue;  // D1: a reward or secret prop not open yet
             PropOnShow ps{d.place, d.spot, d.turn, gh::kGroundY, r3d.upload(gh::build_model(d, false))};
             if (ps.gpu) props_on_show.push_back(std::move(ps));
         }
     };
     auto props_items = [&](std::vector<gh::Renderer3D::Item>& items, const std::string& place, gh::Vec3 centre, float radius) {
         props_refresh();
+        const bool hall = std::getenv("GH_STAGE_STYLE") == nullptr;  // the hall (not the old wood / tent stages)
         for (const auto& ps : props_on_show) {
-            if (ps.place != place) continue;
+            const bool here = ps.place == place || (place == "lot" && ps.place == "lot2" && lot_row2_shown > 0) ||
+                              (place == "stage" && ps.place == "hall" && hall);
+            if (!here) continue;
             float face = 0;
-            const gh::Vec3 at = place == "lot" ? gh::lot_prop_spot(ps.spot, face, lot_row2_shown > 0) : gh::stage_prop_spot(ps.spot, centre, radius, face);
+            gh::Vec3 at;
+            if (ps.place == "lot") at = gh::lot_prop_spot(ps.spot, face, lot_row2_shown > 0);
+            else if (ps.place == "lot2") { at = gh::lot_prop_spot(ps.spot, face, true); at.z += 500; }  // C2: the other side of the space
+            else if (ps.place == "hall") at = gh::hall_prop_spot(ps.spot, centre, radius, face);
+            else at = gh::stage_prop_spot(ps.spot, centre, radius, face);
             items.emplace_back();
             items.back().model = ps.gpu;
             items.back().transform = gh::translate(at) * gh::rotate({0, 1, 0}, face + ps.turn * 3.14159265f / 180) *
@@ -1902,6 +1982,7 @@ int main(int argc, char** argv) {
     auto set_tab = [&](int t) {
         shop.tab = t;
         shop.interior = false;  // the INTERIOR tab sets it again after this
+        if (interior_zoomed) { cam = interior_saved_cam; interior_zoomed = false; }
         shop.status.clear();
         refresh_hidden();
     };
@@ -1931,6 +2012,28 @@ int main(int argc, char** argv) {
         cam.min_distance = std::min(cam.min_distance, r * 1.2f);
         cam.distance = std::clamp(r * 2.6f, cam.min_distance, cam.max_distance);
         sounds.play("sound/Sound16/misc/zoom1.wav");
+    };
+    // Enhanced INTERIOR tab: a car's or semi's inside is small next to the whole vehicle, so the camera closes in on
+    // it (the inside parts' box); a camper's or RV's living area fills the vehicle and keeps the usual view.
+    auto interior_zoom = [&]() {
+        if (!car_state || car_def.interior.empty()) return;
+        gh::Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+        for (const auto& dp : car.parts)
+            if (car_def.is_interior(dp.node) &&
+                std::find(car_hidden.begin(), car_hidden.end(), dp.node) == car_hidden.end())
+                for (uint32_t i = dp.first; i < dp.first + dp.count && i < car.vertices.size(); ++i) {
+                    const float* v = car.vertices[i].pos;
+                    lo = {std::min(lo.x, v[0]), std::min(lo.y, v[1]), std::min(lo.z, v[2])};
+                    hi = {std::max(hi.x, v[0]), std::max(hi.y, v[1]), std::max(hi.z, v[2])};
+                }
+        if (lo.x > hi.x) return;
+        const float r = 0.5f * std::sqrt((hi.x - lo.x) * (hi.x - lo.x) + (hi.y - lo.y) * (hi.y - lo.y) + (hi.z - lo.z) * (hi.z - lo.z));
+        if (r > car.radius() * 0.7f) return;  // a living area: the whole-vehicle view already shows it
+        interior_saved_cam = cam;
+        interior_zoomed = true;
+        cam.target = car_place.point({(lo.x + hi.x) / 2, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2});
+        cam.min_distance = std::min(cam.min_distance, r * 1.1f);
+        cam.distance = std::clamp(r * 2.0f, cam.min_distance, cam.max_distance);
     };
     auto ratchet_done = [&]() {  // the job ended (finished or cancelled): camera back, parts redrawn
         if (ratchet_zoomed) { cam = ratchet_saved_cam; ratchet_zoomed = false; }
@@ -2003,7 +2106,7 @@ int main(int argc, char** argv) {
                         tb->selected = !inside;
                         sounds.play(tb->sound.empty() ? ui.click_sound() : tb->sound);
                         set_tab(t);
-                        if (inside) { shop.interior = true; refresh_hidden(); }
+                        if (inside) { shop.interior = true; refresh_hidden(); interior_zoom(); }
                     }
                     return;
                 }
@@ -2394,7 +2497,7 @@ int main(int argc, char** argv) {
         gh::reward_condition(a, [] { return SDL_randf(); });
         gh::OwnedCar c;
         c.car_id = car_id;
-        c.paint = paint_colors.empty() ? 0 : int(gh::pick_paint(std::min(paint_colors.size(), gh::kChartColors), SDL_randf()));
+        c.paint = paint_colors.empty() ? 0 : int(gh::pick_arrival_paint(settings.updated() && gh::offroad_vehicle(*info) ? def.factory_colors : std::vector<int>{}, std::min(paint_colors.size(), gh::kChartColors), SDL_randf(), SDL_randf()));
         c.career_num = ++m->last_car_num;
         ++m->career_cars;
         if (shape) shape(a, c);
@@ -2430,7 +2533,7 @@ int main(int argc, char** argv) {
         c.car_id = j.car_id;
         c.in_workshop = true;
         c.job_car = true;
-        c.paint = paint_colors.empty() ? 0 : int(gh::pick_paint(std::min(paint_colors.size(), gh::kChartColors), SDL_randf()));
+        c.paint = paint_colors.empty() ? 0 : int(gh::pick_arrival_paint(settings.updated() && gh::offroad_vehicle(*info) ? def.factory_colors : std::vector<int>{}, std::min(paint_colors.size(), gh::kChartColors), SDL_randf(), SDL_randf()));
         if (settings.updated()) c.worn = j.arrive_worn;  // barn finds come in weathered or rusty
         for (const auto& f : a.fitted()) c.parts.push_back({f.id, j.car_id, f.condition, f.wiggle, true, 0});
         c.kit = gh::has_kit(def);
@@ -2774,13 +2877,18 @@ int main(int argc, char** argv) {
             rumour = gh::gate_rumour(gate_act);
             m->rumour_act = gate_act;
         }
-        if (j && j->id >= gh::kChapter2First && !gh::is_december_job(j->id) && !gh::chapter3_job(j->id) && !gh::chapter5_job(j->id) && !m->chapter2_opened) {
+        if (j && j->id >= gh::kChapter2First && !gh::is_december_job(j->id) && !gh::chapter3_job(j->id) && !gh::chapter4_job(j->id) &&
+            !gh::chapter5_job(j->id) && !m->chapter2_opened) {
             m->chapter2_opened = true;
             show(gh::Dialog::message(gh::Dialog::Style::game, gh::kChapter2Title, gh::kChapter2Note));
         }
         if (j && gh::chapter3_job(j->id) && !m->chapter3_opened) {
             m->chapter3_opened = true;
             show(gh::Dialog::message(gh::Dialog::Style::game, gh::kChapter3Title, gh::kChapter3Note));
+        }
+        if (j && gh::chapter4_job(j->id) && !m->chapter4_opened) {
+            m->chapter4_opened = true;
+            show(gh::Dialog::message(gh::Dialog::Style::game, gh::kChapter4Title, gh::kChapter4Note));
         }
         if (j && gh::chapter5_job(j->id) && !m->chapter5_opened) {  // Big Rigs: the semis start coming in by themselves too
             m->chapter5_opened = true;
@@ -2793,7 +2901,8 @@ int main(int argc, char** argv) {
             // own cars, bikes, the 2000s cars: Enhanced only; Santa's Sleigh: December only
             std::vector<const gh::CarInfo*> pool = gh::random_job_pool(car_infos, m->skill, settings.updated(), december);
             if (settings.updated())  // M6: vehicles still locked behind a goal don't come up by themselves
-                pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const gh::CarInfo* ci) { return !gh::vehicle_open(*ci, *m); }), pool.end());
+                pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const gh::CarInfo* ci) {
+                    return !gh::vehicle_open(*ci, *m) || !gh::vehicle_in_season(*ci, current_month()); }), pool.end());
             if (force_car) pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const gh::CarInfo* ci) { return ci->folder != force_car; }), pool.end());
             if (talk_on() && rumour.empty() && !force_car) {  // Groundhog Day: the job just done comes in again, word for word
                 auto st = gh::talk::State::from_json(m->talk);
@@ -3297,7 +3406,7 @@ int main(int argc, char** argv) {
         if (!settings.updated()) return gh::car_value(*car_state);
         // every part, cars and bikes alike (as car_value); an own vehicle's "value" setting (C5) scales it
         const float parts = gh::car_resale_value(*car_state, true) * car_state->def().value;
-        if (car_state->def().kind == gh::VehicleKind::bike) return parts;  // the scores are a car's: bikes sell on parts
+        if (gh::kind_profile(car_state->def()).id != "car") return parts;  // the scores are a car's: bikes, ATVs, karts sell on parts
         const gh::Perf now = gh::perf_scores(*car_state, {car_worn, car_finish});
         return parts * gh::perf_price_factor(now, gh::stock_perf(car_state->def()));
     };
@@ -3315,7 +3424,7 @@ int main(int argc, char** argv) {
             if (pass == 1) sale_day = gh::SaleDay::none;  // nothing on offer fits the theme: an ordinary day
             for (const gh::CarInfo* ci : gh::auction_pool(car_infos, m->skill, settings.updated()))  // own cars, bikes, the 2000s cars: Enhanced only
                 if (gh::sale_day_fits_tagged(sale_day, ci->folder, ci->name, ci->tags, ci->kind == gh::VehicleKind::bike) &&
-                    (!settings.updated() || gh::vehicle_open(*ci, *m)))
+                    (!settings.updated() || (gh::vehicle_open(*ci, *m) && gh::vehicle_in_season(*ci, current_month()))))
                     pool.push_back(ci);
         }
         auto random_pick = [&]() {  // Enhanced: ~1 in 4 a bike
@@ -3770,6 +3879,7 @@ int main(int argc, char** argv) {
         if (!m) return false;
         if (u == "chapter2") return m->chapter2_opened;
         if (u == "chapter3") return m->chapter3_opened;
+        if (u == "chapter4") return m->chapter4_opened;
         if (u == "chapter5") return m->chapter5_opened;
         if (u.rfind("skill:", 0) == 0) return m->skill >= std::atoi(u.c_str() + 6);
         if (u.rfind("badge:", 0) == 0) return gh::badge_earned(*m, u.substr(6));
@@ -3957,8 +4067,18 @@ int main(int argc, char** argv) {
             modeler.picker_files = {"Car"};  // then one starter per bike type
             for (const auto& t : gh::bike_starter_names()) modeler.picker_files.push_back("Bike: " + t);
             new_kind_rows.clear();  // then every other vehicle type (data/kinds)
-            for (const auto& k : gh::kind_profiles())
-                if (k.id != "car" && k.id != "bike") { modeler.picker_files.push_back(k.label); new_kind_rows.push_back(k.id); }
+            for (size_t n = 0; n < gh::kind_profile("bike").starters.size(); ++n) {  // bike starters from data (minibike)
+                modeler.picker_files.push_back("Bike: " + gh::kind_profile("bike").starters[n].first);
+                new_kind_rows.push_back("bike#" + std::to_string(n));
+            }
+            for (const auto& k : gh::kind_profiles()) {
+                if (k.id == "car" || k.id == "bike") continue;
+                if (k.starters.empty()) { modeler.picker_files.push_back(k.label); new_kind_rows.push_back(k.id); continue; }
+                for (size_t n = 0; n < k.starters.size(); ++n) {  // one row per starter: "ATV: Side-by-side"
+                    modeler.picker_files.push_back(k.label + ": " + k.starters[n].first);
+                    new_kind_rows.push_back(k.id + "#" + std::to_string(n));
+                }
+            }
             modeler.picker_files.push_back("Prop (a sign or stand for the lot or the auction)");  // B17
             modeler.pick = gh::ModelCreator::Pick::kinds;
             modeler.picker_scroll = 0;
@@ -4114,7 +4234,7 @@ int main(int argc, char** argv) {
                 ghost_folders.clear();
                 if (ghost_gpu) { modeler.picker_files.push_back("(No ghost)"); ghost_folders.push_back(""); }
                 for (const auto& ci : gh::list_cars(pack)) {
-                    if (!settings.updated() && (ci.kind == gh::VehicleKind::bike || !ci.set.empty())) continue;
+                    if (!settings.updated() && gh::enhanced_only(ci)) continue;  // bikes, off-road, the 2000s cars: Enhanced only
                     modeler.picker_files.push_back(ci.name);
                     ghost_folders.push_back(ci.folder);
                 }
@@ -4335,6 +4455,12 @@ int main(int argc, char** argv) {
                     row("bolts", "Bolt tools for " + editor.def().parts[size_t(editor.selected)].name + "...");
                     row("about", "Describe " + editor.def().parts[size_t(editor.selected)].name + " (shown when the pointer rests on it)...");
                     row("binview", "Parts Bin picture of " + editor.def().parts[size_t(editor.selected)].name + "...");
+                    {  // D1/G4: a reward or secret part, kept out of the game until it opens
+                        const std::string& u = editor.def().parts[size_t(editor.selected)].unlock;
+                        row("partunlock", "Unlock " + editor.def().parts[size_t(editor.selected)].name + ": " +
+                                              (u.empty() ? std::string("always there") : u == "secret" ? std::string("secret (the game hands it out)")
+                                                                                    : gh::vehicle_unlock_text(u)) + "...");
+                    }
                     if (editor.def().parts[size_t(editor.selected)].custom)
                         row("perf", "Horsepower, handling and looks of " + editor.def().parts[size_t(editor.selected)].name + "...");
                 }
@@ -4582,7 +4708,7 @@ int main(int argc, char** argv) {
                 if (t == "beside") {
                     std::vector<std::string> rows, ids;
                     for (const auto& ci : gh::list_cars(pack)) {
-                        if (!settings.updated() && (ci.kind == gh::VehicleKind::bike || !ci.set.empty())) continue;
+                        if (!settings.updated() && gh::enhanced_only(ci)) continue;
                         rows.push_back(ci.name);
                         ids.push_back("beside:" + ci.folder);
                     }
@@ -4635,6 +4761,22 @@ int main(int argc, char** argv) {
                 sounds.play(ui.click_sound());
                 return;
             }
+            if (t == "partunlock" || t.rfind("pu:", 0) == 0) {  // D1/G4: when the chosen part shows in the game
+                const int p = editor.selected;
+                if (p < 0 || !editor.can_edit(p)) { editor.status = "Pick a part you can change first."; return; }
+                if (t.rfind("pu:", 0) == 0) {
+                    const std::string v = t.substr(3);
+                    editor.set_part_unlock(p, v == "-" ? std::string() : v);
+                    editor.status = editor.def().parts[size_t(p)].name + (v == "-" ? ": always there." : ": kept out until it opens.");
+                    sounds.play(ui.click_sound());
+                    return;
+                }
+                std::vector<std::string> rows{"Always there", "Secret: hidden until the game hands it out (a story, a reward, an event)"},
+                    ids{"pu:-", "pu:secret"};
+                for (const auto& g : gh::vehicle_unlock_goals()) { rows.push_back("After: " + gh::vehicle_unlock_text(g)); ids.push_back("pu:" + g); }
+                editor.open_list("UNLOCK: " + editor.def().parts[size_t(p)].name, rows, ids);
+                return;
+            }
             if (t == "bolts") {  // C4: bolt tools for the chosen part
                 const int p = editor.selected;
                 if (p < 0 || !editor.can_edit(p)) { editor.status = "Pick a part you can change first."; return; }
@@ -4667,7 +4809,8 @@ int main(int argc, char** argv) {
                     const size_t c = what.find(':');
                     const std::string key = what.substr(0, c), val = c == std::string::npos ? std::string() : what.substr(c + 1);
                     if (key == "type") { editor.status = "A vehicle's type is chosen when it's made (Model Creator, NEW)."; return; }
-                    if (val.empty() && key != "engine" && key != "hp" && key != "fcol" && key != "unlock" && key != "stance") {  // the choices for one setting
+                    if (val.empty() && key != "engine" && key != "hp" && key != "fcol" && key != "unlock" && key != "stance" &&
+                        key != "months" && key != "owners" && key != "surprise") {  // the choices for one setting
                         std::vector<std::string> rows, ids;
                         auto row = [&](const std::string& id, const std::string& text) { ids.push_back(id); rows.push_back(text); };
                         if (key == "class") {
@@ -4722,6 +4865,65 @@ int main(int argc, char** argv) {
                             ids.push_back(std::string("set:stance:") + kSteps[k]);
                         }
                         editor.open_list(on.empty() ? "STANCE (BY ITS CLASS)" : "STANCE", rows, ids);
+                        return;
+                    } else
+                    if (key == "months") {  // G3: the months it comes up in by itself (none ticked: all year)
+                        static const char* kMonth[12] = {"January", "February", "March", "April", "May", "June", "July",
+                                                         "August", "September", "October", "November", "December"};
+                        std::vector<int> on;
+                        if (d.contains("months") && d["months"].is_array())
+                            for (const auto& e : d["months"]) if (e.is_number_integer()) on.push_back(e.get<int>());
+                        if (!val.empty()) {
+                            const int k = std::atoi(val.c_str());
+                            if (val == "-") on.clear();
+                            else if (auto it = std::find(on.begin(), on.end(), k); it != on.end()) on.erase(it);
+                            else if (k >= 1 && k <= 12) on.push_back(k);
+                            std::sort(on.begin(), on.end());
+                            editor.set_vehicle_field("months", on.empty() || on.size() == 12 ? nlohmann::json() : nlohmann::json(on));
+                            if (on.size() == 12) on.clear();
+                            sounds.play(ui.click_sound());
+                        }
+                        std::vector<std::string> rows{"All year (clear the ticks)"}, ids{"set:months:-"};
+                        for (int k = 1; k <= 12; ++k) {
+                            const bool t = std::find(on.begin(), on.end(), k) != on.end();
+                            rows.push_back(std::string(t ? "[x] " : "[ ] ") + kMonth[k - 1]);
+                            ids.push_back("set:months:" + std::to_string(k));
+                        }
+                        editor.open_list(on.empty() ? "MONTHS (ALL YEAR)" : "MONTHS", rows, ids);
+                        return;
+                    } else
+                    if (key == "owners" || key == "surprise") {  // G5: who brings it in, and an odd owner now and then
+                        static const char* kRoles[] = {"collector", "farmer", "rancher", "contractor", "trucker", "cowboy", "ranger",
+                            "racer", "greaser", "rocker", "biker", "surfer", "hippie", "skater", "college_kid", "student", "soccer_mom",
+                            "teacher", "office", "businessman", "lawyer", "professor", "rich", "musician", "cop", "sheriff", "fireman",
+                            "paramedic", "mailman", "pizza_guy", "granny", "grandma", "pastor", "mayor", "daredevil", "outdoors", "hunter"};
+                        std::vector<std::string> on;
+                        if (key == "owners" && d.contains("owner_roles") && d["owner_roles"].is_array())
+                            for (const auto& e : d["owner_roles"]) if (e.is_string()) on.push_back(e.get<std::string>());
+                        std::string surprise = d.contains("surprise_owner") && d["surprise_owner"].is_string() ? d["surprise_owner"].get<std::string>() : "";
+                        if (!val.empty() && key == "surprise") {
+                            editor.set_vehicle_field("surprise_owner", val == "-" || val == surprise ? nlohmann::json() : nlohmann::json(val));
+                            sounds.play(ui.click_sound());
+                            return;
+                        }
+                        if (!val.empty()) {
+                            if (val == "-") on.clear();
+                            else if (auto it = std::find(on.begin(), on.end(), val); it != on.end()) on.erase(it);
+                            else if (on.size() < 8) on.push_back(val);
+                            editor.set_vehicle_field("owner_roles", on.empty() ? nlohmann::json() : nlohmann::json(on));
+                            sounds.play(ui.click_sound());
+                        }
+                        std::vector<std::string> rows, ids;
+                        if (key == "owners") { rows.push_back("By its class (clear the ticks)"); ids.push_back("set:owners:-"); }
+                        else { rows.push_back("Nobody odd"); ids.push_back("set:surprise:-"); }
+                        for (const char* r : kRoles) {
+                            const bool t = key == "owners" ? std::find(on.begin(), on.end(), r) != on.end() : surprise == r;
+                            std::string name = r;
+                            for (auto& ch : name) if (ch == '_') ch = ' ';
+                            rows.push_back(std::string(t ? "[x] " : "[ ] ") + name);
+                            ids.push_back(std::string("set:") + key + ":" + r);
+                        }
+                        editor.open_list(key == "owners" ? "WHO BRINGS IT IN" : "SURPRISE OWNER", rows, ids);
                         return;
                     } else
                     if (key == "unlock") {  // M6: what opens it before it comes up by itself
@@ -4823,6 +5025,16 @@ int main(int argc, char** argv) {
                         row("set:stance", "Stance: " + (ns ? std::to_string(ns) + " of 5 heights" : std::string("by its class")) + (own ? "..." : ""));
                     }
                     row("set:unlock", "Unlock: " + gh::vehicle_unlock_text(def.unlock) + (own ? "..." : ""));
+                    {
+                        static const char* kMon[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+                        std::string ms;
+                        for (int k : def.months) ms += (ms.empty() ? "" : ", ") + std::string(kMon[std::clamp(k, 1, 12) - 1]);
+                        row("set:months", "Comes up in: " + (ms.empty() ? std::string("all year") : ms) + (own ? "..." : ""));
+                        std::string os;
+                        for (const auto& r : def.owner_roles) os += (os.empty() ? "" : ", ") + r;
+                        row("set:owners", "Who brings it in: " + (os.empty() ? std::string("by its class") : os) + (own ? "..." : ""));
+                        row("set:surprise", "Surprise owner: " + (def.surprise_owner.empty() ? std::string("nobody") : def.surprise_owner) + (own ? "..." : ""));
+                    }
                     row("set:fcol", "Factory colours: " + (nf ? std::to_string(nf) + " picked" : std::string("any from the chart")) + (own ? "..." : ""));
                 }
                 row("set:engine", "Engine sound: " + (eng.empty() ? std::string("the original sounds") : gh::engine_type_name(eng)) + (own ? "..." : ""));
@@ -4933,10 +5145,11 @@ int main(int argc, char** argv) {
                 yard_pos = 0;
                 yard_show();
             }
-        } else if (action == "view_interior") {  // Enhanced: the Body tab with only the living area
+        } else if (action == "view_interior") {  // Enhanced: the Body tab with only the inside
             set_tab(2);
             shop.interior = true;
             refresh_hidden();
+            interior_zoom();
         } else if (action == "view_complete" || action == "view_engine" || action == "view_body" ||
                    action == "view_running_gear") {
             set_tab(action == "view_engine" ? 1 : action == "view_body" ? 2 : action == "view_running_gear" ? 3 : 0);
@@ -6768,6 +6981,7 @@ int main(int argc, char** argv) {
         if (id == "tab_engine") return ws && click_action("view_engine");
         if (id == "tab_body") return ws && click_action("view_body");
         if (id == "tab_gear") return ws && click_action("view_running_gear");
+        if (id == "tab_interior") return ws && car_state && settings.updated() && !car_def.interior.empty() && click_action("view_interior");
         if (id == "jobhelp") return ws && click_action("get_a_job");
         if (id == "workshop" || id == "catalog" || id == "carlot" || id == "junkyard" || id == "auction")
             return click_action("goto:" + id);
@@ -6776,7 +6990,7 @@ int main(int argc, char** argv) {
     // Window pixels -> 640x480 units. While a pop-up box or the menu is up, everything sits in the middle.
     auto to_view = [&](float wx, float wy) {
         const SDL_FPoint c = draw.window_to_canvas(wx, wy);
-        const bool list_up = (ui.current_name() == "editor" && editor.picker_open) || (ui.current_name() == "modeler" && modeler.picker_open) ||
+        const bool list_up = (ui.current_name() == "editor" && editor.picker_open) || (ui.current_name() == "modeler" && modeler.picker_open && !modeler.picker_beside()) ||
                              (ui.current_name() == "carlot" && lot_list_open);
         if (dlg.open() || menu.open() || manual.is_open() || list_up) return SDL_FPoint{c.x - draw.layout.centre_dx(), c.y};
         return draw.layout.to_classic(c);
@@ -7560,6 +7774,10 @@ int main(int argc, char** argv) {
             car_looks = settings.updated() ? gh::build_part_looks(car, &car_def, car_look, {car_paint[0], car_paint[1], car_paint[2]}, paint_colors)
                                            : std::vector<gh::PartLook>{};
             if (!car_looks.empty()) items[0].looks = &car_looks;
+            if (car_state && overhead_cut < 1e29f) {  // INTERIOR tab cutaway: camera above the inside's top parts?
+                const bool off = cam.eye().y > car_place.point({0, overhead_cut, 0}).y;
+                if (off != overhead_off) { overhead_off = off; refresh_hidden(); }
+            }
             if (car_state) items[0].hidden_nodes = &car_hidden;
             refresh_car_stance();
             if (car_stance.any && !in_yard) {
@@ -7750,6 +7968,22 @@ int main(int argc, char** argv) {
             }
             // Enhanced: a two-wheeler stands on a stand under its engine in the Workshop (red paddock stand once
             // the first Chapter 3 act is done)
+            if (ui.current_name() == "workshop" && settings.updated() && r3d.ok() && show_kart) {
+                const bool have_state = car_state != nullptr;
+                const float fy = gh::bay_floor(car, [&](const std::string& node) {
+                    return !have_state || std::find(car_hidden.begin(), car_hidden.end(), node) == car_hidden.end();
+                }, car.min.y);
+                if (!stand_gpu || stand_car != car_gpu.get() || std::fabs(fy - stand_floor_y) > 0.5f || !stand_kart) {
+                    stand_gpu = r3d.upload(gh::make_kart_stand(car.min, car.max, fy));
+                    stand_car = car_gpu.get();
+                    stand_floor_y = fy;
+                    stand_kart = true;
+                }
+                if (stand_gpu) {
+                    items.emplace_back();
+                    items.back().model = stand_gpu;
+                }
+            }
             if (ui.current_name() == "workshop" && settings.updated() && r3d.ok() && show_bike && !show_upright) {
                 const gh::Mechanic* sm = mech();
                 const bool paddock = sm && sm->job_done(202);
@@ -7757,11 +7991,12 @@ int main(int argc, char** argv) {
                 const float fy = gh::bay_floor(car, [&](const std::string& node) {
                     return !have_state || std::find(car_hidden.begin(), car_hidden.end(), node) == car_hidden.end();
                 }, car.min.y);
-                if (!stand_gpu || stand_car != car_gpu.get() || std::fabs(fy - stand_floor_y) > 0.5f || paddock != stand_paddock) {
+                if (!stand_gpu || stand_car != car_gpu.get() || std::fabs(fy - stand_floor_y) > 0.5f || paddock != stand_paddock || stand_kart) {
                     stand_gpu = r3d.upload(gh::make_bike_stand(car.min, car.max, fy, paddock));
                     stand_car = car_gpu.get();
                     stand_floor_y = fy;
                     stand_paddock = paddock;
+                    stand_kart = false;
                 }
                 if (stand_gpu) {
                     items.emplace_back();
@@ -8036,8 +8271,12 @@ int main(int argc, char** argv) {
                 }
                 const gh::Mat4 spin = gh::translate(stage_centre) * gh::rotate({0, 1, 0}, stage_turn) * gh::translate(stage_centre * -1.0f);
                 items[0].transform = spin * car_place;
-                if (car_state && !car_state->def().moves.empty()) {  // A5: made vehicles show off with hood and doors open
-                    items[0].moves = &car_state->def().moves;
+                if (car_state && (!car_state->def().moves.empty() || !car_state->def().steers.empty())) {
+                    // A5: made vehicles show off with hood and doors open; C1: front wheels turned, like a showroom car
+                    static std::vector<gh::NodeMove> stage_moves;
+                    stage_moves = car_state->def().moves;
+                    stage_moves.insert(stage_moves.end(), car_state->def().steers.begin(), car_state->def().steers.end());
+                    items[0].moves = &stage_moves;
                     items[0].open = 1;
                 }
                 env.shadows.clear();
@@ -8510,9 +8749,10 @@ int main(int argc, char** argv) {
             ui.draw(draw);
             modeler.thumb_dir = settings.updated() ? model_thumbs_dir : std::string();
             modeler.prop_thumb_dir = prop_thumbs_dir;
-            if (modeler.picker_open) draw.layout.push(draw.layout.centre_dx());  // its list sits in the middle
+            const bool mid = modeler.picker_open && !modeler.picker_beside();  // TOOLS stands beside the model (H2)
+            if (mid) draw.layout.push(draw.layout.centre_dx());  // other lists sit in the middle
             modeler.draw_picker(draw, fonts);
-            if (modeler.picker_open) draw.layout.pop();
+            if (mid) draw.layout.pop();
         }
         if (SDL_GetTicks() < flash_until) {  // the camera's flash
             float a = float(flash_until - SDL_GetTicks()) / 250.0f;
@@ -9091,7 +9331,11 @@ int main(int argc, char** argv) {
                 font_std.draw(draw, font_std.fit(m->name, 140), 392, 7);
                 std::string cash = gh::format_cash(m->cash);
                 cash.erase(std::remove(cash.begin(), cash.end(), ','), cash.end());
-                fonts.cash.draw(draw, cash, 628 - float(fonts.cash.width(cash)), 58);
+                const gh::Button* tab = ui.current_name() == "workshop" ? ui.find("view_interior") : nullptr;
+                if (tab && !tab->hidden)   // Enhanced: the INTERIOR tab sits where the money goes; it moves up a line
+                    font_std.draw(draw, cash, 628 - float(font_std.width(cash)), 31);
+                else
+                    fonts.cash.draw(draw, cash, 628 - float(fonts.cash.width(cash)), 58);
             }
         }
         if (ui.current_name() == "workshop" && paint_picker && mech()) {

@@ -5,6 +5,7 @@
 #include "partlib.h"
 #include "modeler.h"
 #include "jobgen.h"
+#include "bikestand.h"
 #include "career.h"
 #include "achievements.h"
 #include "mechanic.h"
@@ -230,6 +231,146 @@ TEST(kinds_parts_and_tyres_never_cross) {
     CHECK(gh::lib_part_from_json(gh::lib_part_to_json(only_atv), back, why) && back.kinds == only_atv.kinds);
     gh::reset_kind_profiles();
     fs::remove_all(dir);
+}
+
+TEST(kinds_offroad_types_and_starters) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::load_kind_profiles(p);
+    const gh::KindProfile atv = gh::kind_profile("atv");
+    const gh::KindProfile kart = gh::kind_profile("kart");
+    CHECK(atv.id == "atv" && atv.base == gh::VehicleKind::car && atv.lean == 0 && atv.tyres == "atv");
+    CHECK(atv.id_first == 650 && atv.id_last == 699 && atv.size == gh::SizeClass::small);
+    CHECK(atv.starters.size() == 2 && atv.starters[1].first == "Side-by-side");
+    CHECK(kart.id == "kart" && kart.tyres == "kart" && kart.id_first == 700 && kart.starters.size() == 1);
+    CHECK(gh::kind_profile("bike").starters.size() == 1);
+    // ids never overlap: car 0-499, bike 500-599, trailer 600-649, ATV 650-699, kart 700-749
+    std::vector<std::pair<int, int>> r;
+    for (const auto& k : gh::kind_profiles()) r.push_back({k.id_first, k.id_last});
+    std::sort(r.begin(), r.end());
+    for (size_t i = 1; i < r.size(); ++i) CHECK(r[i].first > r[i - 1].second);
+    // round trip keeps the starters
+    gh::KindProfile back;
+    std::string err;
+    CHECK(gh::kind_profile_from_json(gh::kind_profile_to_json(atv), back, err) && back.starters == atv.starters);
+    // each starter row opens its own model, named after the starter, of that type
+    for (size_t n = 0; n < atv.starters.size(); ++n) {
+        const gh::ModelDoc d = gh::starter_for_kind(p, "atv#" + std::to_string(n));
+        CHECK(d.kind == "atv" && d.name == "My " + atv.starters[n].first && !d.pieces.empty());
+    }
+    const gh::ModelDoc k0 = gh::starter_for_kind(p, "kart#0");
+    CHECK(k0.kind == "kart" && !k0.pieces.empty());
+    const gh::ModelDoc mb = gh::starter_for_kind(p, "bike#0");
+    CHECK(mb.kind == "bike" && mb.name == "My Minibike" && !mb.pieces.empty());
+    // a bad row number falls back to the type's plain starter
+    CHECK(gh::starter_for_kind(p, "kart#9").kind == "kart");
+    // ATV and kart tyres never fit cars, bikes or each other
+    gh::LibPart tyre;
+    tyre.name = "Front Tyre";
+    tyre.kinds = {"atv"};
+    CHECK(gh::part_fits_kind(tyre, "atv", nullptr) && !gh::part_fits_kind(tyre, "kart", nullptr) &&
+          !gh::part_fits_kind(tyre, "car", nullptr) && !gh::part_fits_kind(tyre, "bike", nullptr));
+    gh::LibPart car_tyre;
+    car_tyre.name = "Tyre";
+    CHECK(!gh::part_fits_kind(car_tyre, "atv", nullptr) && !gh::part_fits_kind(car_tyre, "kart", nullptr));
+    // customer text: "the whole machine", "your kart"
+    CHECK(gh::with_noun("Fix the whole car.", atv) == "Fix the whole machine.");
+    CHECK(gh::with_noun("Is your car ready?", kart) == "Is your kart ready?");
+    gh::reset_kind_profiles();
+}
+
+TEST(kinds_kart_stand_and_offroad_lines) {
+    const gh::Model st = gh::make_kart_stand({-50, -41.15f, -30}, {50, -10, 30}, -41.15f);
+    CHECK(!st.vertices.empty() && std::fabs(st.max.y - (-41.15f + gh::kKartStandLift)) < 0.01f && st.min.y >= -41.16f);
+    CHECK(st.max.x < 50 && st.min.x > -50);  // under the kart, not sticking out past it
+    auto r = [] { return 0.2f; };
+    CHECK(gh::offroad_upgrade_line("Winch", "machine", r).find("stuck") != std::string::npos);
+    CHECK(gh::offroad_upgrade_line("Snow Plow", "machine", r).find("Winter") != std::string::npos);
+    CHECK(gh::offroad_upgrade_line("Racing Slicks", "kart", r).find("race") != std::string::npos);
+    CHECK(gh::offroad_upgrade_line("Fuzzy Dice", "kart", r).find("Fuzzy Dice") != std::string::npos);
+}
+
+TEST(kinds_offroad_lineup_shipped) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir()) || !p.exists("cars/honda_rancher_420/car.json")) { std::puts("skip: no off-road pack"); return; }
+    gh::load_kind_profiles(p);
+    int atv = 0, kart = 0, mini = 0, buggy = 0, official = 0;
+    for (const auto& ci : gh::list_cars(p)) {
+        const bool off = gh::offroad_vehicle(ci);
+        if (!off) {
+            if (gh::original_vehicle(ci)) { ++official; CHECK(!gh::enhanced_only(ci)); }  // the 13 shipped originals (Santa is 1225)
+            continue;
+        }
+        CHECK(gh::enhanced_only(ci));  // every off-road machine is Enhanced only (buggies by their flag)
+        const std::string k = gh::kind_key(ci);
+        atv += k == "atv"; kart += k == "kart"; mini += k == "bike"; buggy += k == "car";
+        gh::CarDef d;
+        std::string err;
+        CHECK(gh::load_cardef(p, ci.folder, d, err));
+        if (k == "car") CHECK(d.enhanced && ci.enhanced && gh::buggy_id(d.id));
+        std::set<std::string> names;
+        int stock = 0, custom = 0;
+        for (const auto& pd : d.parts) {
+            CHECK(names.insert(pd.name).second);  // one part, one name (a part split over two modes would show twice)
+            CHECK(pd.cost_max >= pd.cost_min && pd.cost_min > 0);
+            (pd.custom ? custom : stock) += 1;
+        }
+        CHECK(custom >= 6);  // the plan's upgrades
+        CHECK(stock >= 20 && stock <= 75);
+        auto j = p.load_json("cars/" + ci.folder + "/car.json");
+        CHECK(j && !j->value("engine", std::string()).empty());
+    }
+    CHECK(atv == 13 && kart == 5 && mini == 5 && buggy == 4 && official == 13);
+    // Chapter 4 and its special customers load with them
+    std::vector<gh::Job> jobs;
+    std::string err;
+    CHECK(gh::load_story(p, gh::list_cars(p), jobs, err));
+    int ch4 = 0, specials = 0;
+    for (const auto& jb : jobs) {
+        ch4 += gh::chapter4_job(jb.id);
+        specials += jb.special && jb.id >= 250 && jb.id <= 254;
+    }
+    CHECK(ch4 == 12 && specials == 5);
+    gh::reset_kind_profiles();
+}
+
+TEST(decals_open_to_every_vehicle_type) {
+    // Fett's rule: a decal made for one type goes on every other type where it fits. The catalog takes no vehicle,
+    // so every decal is offered for every vehicle; each shipped type must have somewhere to put one.
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::load_kind_profiles(p);
+    const auto all = gh::load_decals(p);
+    const auto sale = gh::decals_on_sale(all, {}, true);
+    int offroad = 0;
+    for (const auto& d : all) offroad += d.section == "offroad" && d.unlock.empty();
+    CHECK(offroad >= 58);
+    CHECK(sale.size() > 300);
+    for (const char* folder : {"Mustang", "honda_cb750", "honda_rancher_420", "polaris_rzr_800", "manco_dingo", "honda_z50_monkey", "meyers_manx"}) {
+        gh::CarDef d; std::string err;
+        if (!gh::load_cardef(p, folder, d, err)) { CHECK(false); continue; }
+        bool spot = false;
+        for (const auto& pt : d.parts) spot = spot || gh::decal_spot_ok(d, pt.mesh);
+        if (!spot) SDL_Log("no decal spot on %s", folder);
+        CHECK(spot);
+    }
+    gh::reset_kind_profiles();
+}
+
+TEST(offroad_factory_colours) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::CarDef d; std::string err;
+    CHECK(gh::load_cardef(p, "kawasaki_brute_force_750", d, err));
+    CHECK(!d.factory_colors.empty() && d.factory_colors[0] == 21);
+    int factory = 0;
+    for (int i = 0; i < 400; ++i) {
+        const size_t c = gh::pick_arrival_paint(d.factory_colors, 27, float(i % 100) / 100.0f, float(i % 37) / 37.0f);
+        CHECK(c < 27);
+        factory += std::find(d.factory_colors.begin(), d.factory_colors.end(), int(c)) != d.factory_colors.end();
+    }
+    CHECK(factory >= 280 && factory < 400);  // 3 in 4 factory, the rest any colour
+    CHECK(gh::pick_arrival_paint({}, 27, 0.1f, 0.5f) == gh::pick_paint(27, 0.5f));
 }
 
 TEST(rig_sounds_and_catalog_upgrades_installed) {

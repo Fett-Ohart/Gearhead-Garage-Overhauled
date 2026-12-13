@@ -49,7 +49,7 @@ struct MPiece {
     bool hitch = false;       // A4: the tow ball (tows from here) or a trailer's coupler: car.json "hitch"
     int moves = 0;
     float move_amount = 0;
-    bool interior = false;    // in the living area (campers, RVs): MAKE CAR writes car.json "interior"; the Workshop's INTERIOR tab
+    bool interior = false;    // inside (living area, cab: dash, seats, trim): MAKE CAR writes car.json "interior"; the Workshop's INTERIOR tab
     bool decal = false;       // A7: decals go here (MAKE CAR writes car.json "decal_spots"); none marked: anywhere
     bool smooth = false;      // smooth shading where faces meet at a gentle angle (sharp creases stay sharp)
     float edge = 0;           // boxes: rounded edges of this radius (0 = sharp); outlines: the outer face's rim rounded
@@ -65,6 +65,7 @@ struct MPiece {
     // A new piece given the part of an official car's piece joins that piece's node and takes its look.
     std::string node;
     // Pieces of an official car opened to remodel (Shape::mesh): its own triangles around pos, at size `base`.
+    bool steers = false;      // C1: a wheel that steers (car.json "steers"; the auction stage shows it turned)
     std::vector<Vertex> mesh;
     Vec3 base{1, 1, 1};
     Vec3 pivot{0, 0, 0}, axis{0, 0, 1};  // the node's own origin (from pos) and z axis, before turning
@@ -187,6 +188,7 @@ struct ModelDoc {
     bool show_open = false;  // A5 preview: moving parts drawn open (not saved)
     bool prop = false;
     std::string place = "lot";
+    std::string prop_unlock;  // D1: "" always shows; "secret" or a goal / unlock key (part_unlock_open, folder "prop")
     int spot = 0;
     float turn = 0;
     // Stripe guide (car.json "stripe_guide", car space): racing stripes run along z = stripe_z, side stripes and
@@ -253,14 +255,20 @@ ModelDoc starter_trailer();  // A4: a flatbed on one axle with a tongue and coup
 std::vector<NodeMove> node_moves(const ModelDoc& doc);
 const char* move_name(int moves);  // "Lifts, hinged at the back (hood)"...
 constexpr int kMoveKinds = 6;
-constexpr int kLotPropSpots = 8, kStagePropSpots = 4;  // where props can stand (outdoor.h lot_prop_spot / stage_prop_spot)
-inline int prop_spots(const std::string& place) { return place == "lot" ? kLotPropSpots : place == "stage" ? kStagePropSpots : 0; }
+// Where props can stand (outdoor.h lot_prop_spot / stage_prop_spot / hall_prop_spot). C2: "lot2" by the second row
+// (shows once it is bought), "hall" round the auction hall's walls.
+constexpr int kLotPropSpots = 8, kStagePropSpots = 4, kHallPropSpots = 6;
+inline int prop_spots(const std::string& place) {
+    return place == "lot" || place == "lot2" ? kLotPropSpots : place == "stage" ? kStagePropSpots : place == "hall" ? kHallPropSpots : 0;
+}
+const char* prop_place_name(const std::string& place);  // "the car lot", "the second row", ...; "" = "nowhere (put away)"
 // The road wheels of a model (wheel pieces touching the ground): car.json "wheels" for the lot's cinder blocks and the
 // auction stage (A9). A steering wheel or spare up off the ground is left out.
 std::vector<WheelPoint> wheel_points(const ModelDoc& doc);
 nlohmann::json wheel_points_json(const ModelDoc& doc);
 // A new model of another vehicle type (kinds.h): its starter file in the pack's kinds/ folder if it has one, else the
 // built-in car or the first bike starter, set to that type.
+// "atv#1" picks that type's second data starter (KindProfile::starters).
 ModelDoc starter_for_kind(const AssetPack& pack, const std::string& kind);
 // A new bike of one type (bike_starter_names(): 0 cruiser = frame, two spoked wheels, fork, tank, seat and a V-twin;
 // standard, sport, dirt, scooter, sidecar rig, trike), built from the bike ready parts with its engine sound set.
@@ -373,7 +381,8 @@ public:
     int axle_of(int piece) const;                 // index into axles(), -1 if it isn't a road wheel
     bool add_axle();      // a copy of the last axle behind it (a third axle for a truck, a trailer's second)
     bool remove_axle();   // the chosen wheel's axle (one always stays)
-    bool toggle_duals();  // twin wheels on the chosen wheel's axle (a truck's rear), or back to single
+    bool toggle_duals();
+    bool toggle_steering();  // C1: the chosen wheel's axle steers (or not)  // twin wheels on the chosen wheel's axle (a truck's rear), or back to single
     void add_ready(int index);           // one of ready_parts()
     // Your own ready parts: <parts_dir>/<name>.json, model files holding just those pieces.
     std::string parts_dir;
@@ -393,6 +402,13 @@ public:
 
     // Tools (TOOLS button): a list of model tools, some with settings shown in the fields panel before APPLY.
     struct ToolRow { std::string id, label; };
+    // H1: the TOOLS list in groups (View, Shape, Paint, Parts, Vehicle, Checks): the list opens on the groups,
+    // a group shows its tools under a Back row. -1: the groups. Part mode's short list has no groups.
+    int tools_group = -1;
+    static constexpr int kToolGroups = 6;
+    static const char* tool_group_name(int g);
+    static int tool_group_of(const std::string& id);
+    std::vector<ToolRow> all_tool_rows() const;    // every tool that fits now, ungrouped
     std::vector<ToolRow> tool_rows() const;        // what fits now (wheel tools only with a wheel chosen...)
     std::vector<std::string> tool_ids;             // the picker's rows (Pick::tools)
     void list_tools(bool again = false);  // again: the same list redrawn (a row changed), keeps its page
@@ -411,6 +427,13 @@ public:
     // Cars-thread tools (part 6): a lamp moved onto the body in front of it (or behind, at the back) and turned to
     // follow its curve; a chrome copy of the chosen piece as an upgrade part that swaps with it; brake discs and
     // calipers behind every road wheel (each wheel comes off first); the chosen pieces take the Roof two-tone.
+    // A1: hard feature lines on smooth pieces: crease degrees (0 = the usual 50) and a shoulder line (degrees it
+    // leans up, its height and slope); the piece and its other side.
+    bool set_edges(float crease, float shoulder, float shoulder_y, float shoulder_slope);
+    // A2: shells: corner roundness 0..1 at the front end, the middle and the back end, blended slice by slice.
+    bool set_corners(float front, float middle, float back);
+    // A5: a black rubber band round the edge of the chosen glass piece (a new tube piece of its part); width in units.
+    bool add_glass_band(float width);
     bool set_curve(float bulge, float bow);  // outlines and shells: curved panels (bulge out, bow along), units -50..50
     bool sit_on_body();
     bool chrome_shell();
@@ -484,7 +507,11 @@ public:
     std::string blueprint_dir;  // shown when there are no pictures yet
     int picker_at(float x, float y) const;  // index, -1 none, -2 Close, -3 Fit (vehicles)
     int picker_scroll = 0;  // first row shown
-    int picker_rows() const { return (kPicker.h - kHeaderH - 30) / kRowH; }
+    // H2: the TOOLS list stands at the right, beside the model (no dimming), so the 3D view stays in sight.
+    static constexpr SDL_Rect kToolsPicker{300, 44, 330, 394};
+    SDL_Rect picker_rect() const { return pick == Pick::tools ? kToolsPicker : kPicker; }
+    bool picker_beside() const { return picker_open && pick == Pick::tools; }
+    int picker_rows() const { return (picker_rect().h - kHeaderH - 30) / kRowH; }
     void picker_scroll_by(int rows);
     // Pictures on pieces: the PIC button lists the uv modes, None, the model's pictures, the built-in set and the
     // picture files in pictures_dir (<userdata>/models/pictures; a file chosen is embedded in the model).
@@ -545,7 +572,8 @@ private:
     void sync_partner(int i);   // copies piece i, mirrored, onto its other-side piece when Link Sides is on
     void snap_piece(int i, int axis);
     mutable unsigned measured_ = ~0u;
-    mutable std::string size_text_, tris_text_;
+    mutable std::string size_text_, tris_text_, meter_text_;
+    mutable bool meter_over_ = false;
     struct Hot { SDL_Rect r; std::string id; };
     std::vector<Hot> hots() const;
     void begin_edit();

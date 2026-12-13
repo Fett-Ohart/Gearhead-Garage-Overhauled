@@ -61,7 +61,7 @@ class Model:
 
     def span(self, name, shape, x0, x1, y0, y1, z0, z1, **kw):
         """A piece filling the box x0..x1, y0..y1, z0..z1 (shape's own axes)."""
-        self.add(name, shape, ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2),
+        return self.add(name, shape, ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2),
                  (abs(x1 - x0), abs(y1 - y0), abs(z1 - z0)), **kw)
 
     def pair(self, name, shape, x0, x1, y0, y1, za, zb, **kw):

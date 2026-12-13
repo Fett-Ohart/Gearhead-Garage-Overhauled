@@ -792,6 +792,8 @@ VehicleTag vehicle_tag(const Library& lib, const CarInfo* car, const std::string
     }
     if (car->year > 0) { v.year = car->year; v.era = era_of(car->year); }  // the Car Editor's Year wins
     if (!car->cls.empty() && contains(vehicle_classes(), car->cls)) v.cls = car->cls;
+    if (!car->owner_roles.empty()) v.owners = car->owner_roles;  // G5: the Car Editor's owners win
+    if (!car->surprise_owner.empty()) v.surprise = car->surprise_owner;
     return v;
 }
 
@@ -838,6 +840,7 @@ float owner_fit(const VehicleTag& v, const Person& p, Age a) {
         if (v.cls == x.cls) for (const auto& r : x.roles) if (p.has_role(r)) { f *= x.boost; break; }
     if (v.era == "antique" && p.has_role("collector")) f *= 3.0f;
     for (const auto& r : v.owners) if (p.has_role(r)) { f *= 3.0f; break; }
+    if (!v.surprise.empty() && p.has_role(v.surprise)) f = std::max(f, 0.25f);  // G5: an odd match that gets a twist story
     return f;
 }
 

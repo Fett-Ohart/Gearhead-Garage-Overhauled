@@ -4,8 +4,8 @@
  "name": "CB Antenna",
  "tab": "body",
  "price": [
-  10.0,
-  40.0
+  5.0,
+  60.0
  ],
  "aftermarket": true,
  "fits": "car",

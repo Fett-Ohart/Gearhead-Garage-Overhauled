@@ -11,6 +11,9 @@ import numpy as np
 import kitparts as kp
 from kitlib import rbox, tube
 
+# INTERIOR tab (interior.py): an open cockpit: its seat and steering wheel only, no trim
+CABIN = {'only_mark': True}
+
 SHOTS = {
     60: {'look': (-4, -8, -38, 80), 'camera': '411,40,0', 'tab': 1, 'parts': '+60,-105'},
     70: {'look': (-4, -8, -38, 80), 'camera': '411,40,0', 'tab': 1, 'parts': '+70,-105'},
