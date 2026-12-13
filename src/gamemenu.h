@@ -48,6 +48,9 @@ public:
     void set_styles(std::vector<std::pair<std::string, std::string>> s) { styles_ = std::move(s); }
     // Styles still locked (Settings "Style Unlocks" on): shown with "(Locked)", the Steel look is used meanwhile.
     void set_locked_styles(std::set<std::string> s) { locked_ = std::move(s); }
+    // Story extras opened by any mechanic: accents "barn_red", "gold", "camo"; pointer "spark".
+    void set_style_extras(std::set<std::string> s) { extras_ = std::move(s); }
+    bool style_page() const { return page_ == Page::settings && style_page_; }
     // Saves page (Esc menu, a mechanic signed in, Enhanced): the copies to show. Empty = no Saves button.
     void set_saves(std::vector<SaveInfo> s) { saves_ = std::move(s); }
 
@@ -95,7 +98,7 @@ public:
 
     SDL_FRect frame() const;
     std::vector<Spot> spots() const;  // where the clickable things are on the open page
-    static const std::vector<std::string>& rows();  // settings rows, top to bottom
+    const std::vector<std::string>& rows() const;  // settings rows (or the Style Options page's), top to bottom
     std::string value_text(const std::string& row, const Settings& s) const;
     std::string change(const std::string& row, int dir, Settings& s) const;  // steps a setting; returns row or ""
 
@@ -120,7 +123,8 @@ private:
     std::string pressed_;     // spot the mouse went down on
     std::vector<SDL_Point> sizes_;
     std::vector<std::pair<std::string, std::string>> styles_;
-    std::set<std::string> locked_;
+    std::set<std::string> locked_, extras_;
+    bool style_page_ = false;  // the settings panel shows the Style Options page
 };
 
 }  // namespace gh
