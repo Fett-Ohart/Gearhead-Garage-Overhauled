@@ -1436,6 +1436,16 @@ void CarEditor::set_part_about(int part, const std::string& text) {
     GH_EDIT_DONE;
 }
 
+void CarEditor::set_part_bin_turn(int part, bool clear, float turn, float tilt) {
+    GH_EDIT_GUARD(part);
+    auto& e = doc_["parts"][doc_index_[size_t(part)]];
+    if (clear && !e.contains("bin_turn")) return;
+    begin_edit();
+    if (clear) e.erase("bin_turn");
+    else e["bin_turn"] = {std::round(std::remainder(turn, 6.2831853f) * 100) / 100, std::round(std::clamp(tilt, -1.6f, 1.6f) * 100) / 100};
+    GH_EDIT_DONE;
+}
+
 void CarEditor::find_type(const std::string& text) {
     if (about_part >= 0) {  // C6: typing a part's description
         if (text == "\\b") { if (!about_text.empty()) about_text.pop_back(); }

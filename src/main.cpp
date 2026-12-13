@@ -75,6 +75,13 @@ bool ends_with(const std::string& s, const std::string& end) {
 }
 
 // Raw SDL drawing in 640x480 units, placed through the wide-screen layout like Draw2D's own calls.
+// Enhanced Parts Bin picture (D3): the part's own angle from the Car Editor ("bin_turn"), else flat parts (a hood, a
+// roof: thin from top to bottom) tip their top toward the camera instead of showing as a sliver.
+void gh_bin_view(const gh::PartDef& d, gh::Vec3 lo, gh::Vec3 hi, float& turn, float& tilt) {
+    if (d.has_bin_turn) { turn = d.bin_turn[0]; tilt = d.bin_turn[1]; return; }
+    const float h = hi.y - lo.y, wide = std::max(hi.x - lo.x, hi.z - lo.z);
+    if (wide > 0 && h < wide * 0.18f) tilt = -1.15f;
+}
 bool fill_at(SDL_Renderer* r, const gh::Draw2D& d, SDL_FRect x) { x = d.place(x); return SDL_RenderFillRect(r, &x); }
 bool rect_at(SDL_Renderer* r, const gh::Draw2D& d, SDL_FRect x) { x = d.place(x); return SDL_RenderRect(r, &x); }
 bool tex_at(SDL_Renderer* r, const gh::Draw2D& d, SDL_Texture* t, const SDL_FRect* src, SDL_FRect x) {
@@ -249,6 +256,8 @@ int main(int argc, char** argv) {
     gh::Mat4 car_place;
     int place_slot = 0;  // which parking slot the car on show stands in (the car lot: its place in the lot)
     bool show_bike = false;  // the vehicle on show is a motorcycle (car.json "kind": "bike", Enhanced only)
+    bool show_start = false;  // D2: the vehicle has its own Workshop start view (car.json "start_view", Enhanced)
+    float show_start_view[3] = {0, 0, 0};
     bool show_small = false;  // its type's size class is small (data/kinds "size"): the camera comes in closer (A3)
     bool show_upright = false;  // ...and stands on three wheels (car.json "upright"): no kickstand lean
     float show_lean = 0;        // radians the vehicle on show leans when parked (its type's lean; 0 upright or level)
@@ -311,6 +320,11 @@ int main(int argc, char** argv) {
         // Closer than a car (a bike is narrow, so it would look small), which also keeps the eye inside the bay.
         if (show_bike && slots.empty()) { cam.yaw = 1.5708f - 0.45f; cam.pitch = 0.18f; cam.distance = car.radius() * 2.5f; }
         else if (show_small && slots.empty() && settings.updated()) cam.distance = car.radius() * 2.6f;  // A3: small types closer
+        if (show_start && slots.empty() && settings.updated()) {  // D2: its own start view, set in the Car Editor
+            cam.yaw = show_start_view[0];
+            cam.pitch = std::clamp(show_start_view[1], gh::Camera::kMinPitch, gh::Camera::kMaxPitch);
+            cam.distance = std::clamp(car.radius() * show_start_view[2], cam.min_distance, cam.max_distance);
+        }
     };
     auto set_scene = [&](const std::string& name) {
         if (name == scene_name) return;
@@ -490,6 +504,8 @@ int main(int argc, char** argv) {
         }
         show_bike = car_state && car_def.kind == gh::VehicleKind::bike;
         show_small = car_state && gh::kind_profile(car_def).size == gh::SizeClass::small;
+        show_start = car_state && car_def.has_start_view;
+        std::copy(std::begin(car_def.start_view), std::end(car_def.start_view), std::begin(show_start_view));
         show_upright = show_bike && car_def.upright;
         show_lean = car_state && settings.updated() && !car_def.upright ? gh::kind_profile(car_def).lean : 0.0f;
         refresh_hidden();
@@ -3316,9 +3332,14 @@ int main(int argc, char** argv) {
                 row("light", std::string("Light: ") + gh::ModelCreator::light_name(modeler.light_preview) + " (click for the next)");
                 row("beside", ghost_gpu && ghost_in_editor ? "Side by side: take the other vehicle away" : "Side by side with an official vehicle...");
                 if (editor.editable()) row("share", "Make a share file (give it to another player for their IMPORT)");
+                if (editor.editable()) {
+                    row("startview", "Workshop start view: use the view shown now");
+                    if (editor.def().has_start_view) row("startview_clear", "Workshop start view: back to the usual one");
+                }
                 if (editor.selected >= 0 && editor.can_edit(editor.selected)) {
                     row("bolts", "Bolt tools for " + editor.def().parts[size_t(editor.selected)].name + "...");
                     row("about", "Describe " + editor.def().parts[size_t(editor.selected)].name + " (shown when the pointer rests on it)...");
+                    row("binview", "Parts Bin picture of " + editor.def().parts[size_t(editor.selected)].name + "...");
                     if (editor.def().parts[size_t(editor.selected)].custom)
                         row("perf", "Horsepower, handling and looks of " + editor.def().parts[size_t(editor.selected)].name + "...");
                 }
@@ -3381,6 +3402,34 @@ int main(int argc, char** argv) {
                 return;
             }
             if (t.rfind("select:", 0) == 0) { editor.select(std::atoi(t.c_str() + 7)); return; }
+            if (t == "startview" || t == "startview_clear") {  // D2
+                if (t == "startview_clear") editor.set_vehicle_field("start_view", nullptr);
+                else editor.set_vehicle_field("start_view", nlohmann::json::array({std::round(cam.yaw * 100) / 100, std::round(cam.pitch * 100) / 100,
+                                                                                      std::round(cam.distance / std::max(1.0f, car.radius()) * 100) / 100}));
+                editor.status = t == "startview" ? "The Workshop camera starts from this view (save to keep it)." : "The Workshop camera starts from the usual view.";
+                sounds.play(ui.click_sound());
+                return;
+            }
+            if (t == "binview" || t.rfind("binview:", 0) == 0) {  // D3: turn the part in its Parts Bin slot, with a preview
+                const int part = editor.selected;
+                if (part < 0 || !editor.can_edit(part)) return;
+                if (t != "binview" && t != "binview:done") {
+                    const gh::PartDef& pd = editor.def().parts[size_t(part)];
+                    float turn = 0.7f, tilt = -0.35f;
+                    gh::Vec3 lo, hi;
+                    if (part_box(pd.mesh, lo, hi)) gh_bin_view(pd, lo, hi, turn, tilt);
+                    const std::string op = t.substr(8);
+                    if (op == "reset") editor.set_part_bin_turn(part, true);
+                    else editor.set_part_bin_turn(part, false, turn + (op == "left" ? -0.4f : op == "right" ? 0.4f : 0.0f),
+                                                  tilt + (op == "up" ? -0.3f : op == "down" ? 0.3f : 0.0f));
+                    sounds.play(ui.click_sound());
+                }
+                if (t == "binview:done") return;
+                editor.open_list("PARTS BIN PICTURE: " + editor.def().parts[size_t(part)].name,
+                                 {"Turn left", "Turn right", "Tip the top toward you", "Tip the top away", "Back to the usual angle", "Done"},
+                                 {"binview:left", "binview:right", "binview:up", "binview:down", "binview:reset", "binview:done"});
+                return;
+            }
             if (t == "about") { editor.open_about(editor.selected); return; }  // C6
             if (t == "art" || t.rfind("art:", 0) == 0) {  // one click: unused original art -> an upgrade part
                 if (t == "art") {
@@ -4755,10 +4804,12 @@ int main(int argc, char** argv) {
                 const float fit = std::min(r.w, r.h - 10) * 0.5f * units_per_px / radius;
                 gh::Mat4 sc;
                 sc.at(0, 0) = sc.at(1, 1) = sc.at(2, 2) = fit;
-                const float turn = 0.7f + (k == bin_spin_slot ? bin_spin : 0);
+                float base_turn = 0.7f, tilt = -0.35f;
+                if (settings.updated()) gh_bin_view(*d, lo, hi, base_turn, tilt);  // D3: own angle, or flat parts face up
+                const float turn = base_turn + (k == bin_spin_slot ? bin_spin : 0);
                 gh::Renderer3D::Item it;
                 it.model = car_gpu;
-                it.transform = gh::translate(at) * gh::rotate({0, 1, 0}, turn) * gh::rotate({0, 0, 1}, -0.35f) * sc *
+                it.transform = gh::translate(at) * gh::rotate({0, 1, 0}, turn) * gh::rotate({0, 0, 1}, tilt) * sc *
                                gh::translate((lo + hi) * -0.5f);
                 std::copy(std::begin(car_paint), std::end(car_paint), std::begin(it.paint));
                 it.paint_tex = paint_gpu.get();
@@ -6047,6 +6098,50 @@ int main(int argc, char** argv) {
             ui.draw(draw);
             if (editor.picker_open) draw.layout.push(draw.layout.centre_dx());  // its list sits in the middle
             editor.draw_picker(draw, fonts);
+            if (editor.picker_open && editor.list_title.rfind("PARTS BIN PICTURE", 0) == 0 && editor.selected >= 0 && car_gpu && r3d.ok()) {
+                // D3: the part as its Parts Bin slot shows it (a slot of the wide bin, black like the bin)
+                const gh::PartDef& pd = editor.def().parts[size_t(editor.selected)];
+                gh::Vec3 lo, hi;
+                const SDL_FRect slot{gh::CarEditor::kPicker.x + gh::CarEditor::kPicker.w - 112.0f, gh::CarEditor::kPicker.y + 40.0f, 96, 50};
+                SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
+                fill_at(ren, draw, slot);
+                if (part_box(pd.mesh, lo, hi)) {
+                    float turn = 0.7f, tilt = -0.35f;
+                    gh_bin_view(pd, lo, hi, turn, tilt);
+                    gh::Camera bc;
+                    bc.target = {0, 0, 0};
+                    bc.yaw = 0;
+                    bc.pitch = 0;
+                    bc.fov_y = 0.25f;
+                    bc.distance = 3000;
+                    const float units_per_px = 2 * bc.distance * std::tan(bc.fov_y / 2) / slot.h;
+                    const float radius = std::max(0.5f, gh::length(hi - lo) / 2);
+                    const float fit = std::min(slot.w, slot.h - 10) * 0.5f * units_per_px / radius;
+                    gh::Mat4 sc;
+                    sc.at(0, 0) = sc.at(1, 1) = sc.at(2, 2) = fit;
+                    std::vector<gh::Renderer3D::Item> items(1);
+                    gh::Renderer3D::Item& it = items[0];
+                    it.model = car_gpu;
+                    it.transform = gh::translate({0, 5 * units_per_px, 0}) * gh::rotate({0, 1, 0}, turn) * gh::rotate({0, 0, 1}, tilt) * sc *
+                                   gh::translate((lo + hi) * -0.5f);
+                    std::copy(std::begin(car_paint), std::end(car_paint), std::begin(it.paint));
+                    it.paint_tex = paint_gpu.get();
+                    it.finish = car_finish;
+                    it.show_open = true;
+                    static std::vector<std::string> hid;
+                    hid.clear();
+                    for (const auto& dp : car.parts) if (dp.node != pd.mesh) hid.push_back(dp.node);
+                    it.hidden_nodes = &hid;
+                    int ow = 0, oh = 0;
+                    SDL_GetCurrentRenderOutputSize(ren, &ow, &oh);
+                    const float scale = std::min(ow / float(draw.layout.width()), oh / 480.0f);
+                    const float black[4] = {0, 0, 0, 1};
+                    if (SDL_Texture* tx = r3d.draw(int(std::lround(slot.w * scale)), int(std::lround(slot.h * scale)), bc, items, black, nullptr, 1, 1))
+                        tex_at(ren, draw, tx, nullptr, slot);
+                }
+                const std::string nm = font_tiny.fit(pd.name, int(slot.w) - 4);
+                font_tiny.draw(draw, nm, slot.x + (slot.w - float(font_tiny.width(nm))) / 2, slot.y + slot.h - float(font_tiny.height()) - 1);
+            }
             if (editor.picker_open) draw.layout.pop();
         }
         if (ui.current_name() == "modeler") {
