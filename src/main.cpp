@@ -8757,7 +8757,7 @@ int main(int argc, char** argv) {
                 SDL_FRect tin{tyre_rect.x + 1, tyre_rect.y + 1, tyre_rect.w - 2, tyre_rect.h - 2};
                 fill_at(ren, draw, tin);
                 const std::string sz = gh::tyre_label(choice_size[tyre_choice], choice_wide[tyre_choice]);
-                const std::string tt = "Tyres: " + (sz.empty() ? std::string("Stock") : sz);
+                const std::string tt = "Tires: " + (sz.empty() ? std::string("Stock") : sz);
                 small_font().draw(draw, tt, tyre_rect.x + (tyre_rect.w - float(small_font().width(tt))) / 2, tyre_rect.y + (settings.large_text ? 2.0f : 5.0f));
             }
             if (!order_missing_list().empty()) {

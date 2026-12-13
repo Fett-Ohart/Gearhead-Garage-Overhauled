@@ -112,8 +112,8 @@ int arch_room_of(const CarDef& def) {
 }
 
 std::string tyre_fit_problem(const CarDef& def, const std::string& step, int size) {
-    if (size > 0 && step == "slammed") return "Slammed takes Stock tyres only";
-    if (size >= 2 && step != "lifted" && step != "biglift" && arch_room_of(def) < 2) return "Huge tyres need a lift";
+    if (size > 0 && step == "slammed") return "Slammed takes Stock tires only";
+    if (size >= 2 && step != "lifted" && step != "biglift" && arch_room_of(def) < 2) return "Huge tires need a lift";
     return "";
 }
 

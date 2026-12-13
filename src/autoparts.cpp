@@ -223,11 +223,11 @@ void add_stance_kits(const AssetPack& pack, CarDef& def) {
         d.stance_step = step;
         d.lib = "stance:" + step + ":" + label;
         d.about = std::string("Fits every ") + (label == "Car" ? "car" : label) + ". " +
-                  (step == "slammed" ? "Drops it 4.5 in. Stock tyres only."
+                  (step == "slammed" ? "Drops it 4.5 in. Stock tires only."
                    : step == "lowered" ? "Drops it 2.5 in."
                    : step == "rake" ? "Nose down, tail up."
                    : step == "lifted" ? "Raises it 4 in."
-                                      : "Raises it 7 in. Room for Huge tyres.");
+                                      : "Raises it 7 in. Room for Huge tires.");
         std::vector<Piece> pieces;
         build_kit(step, spots, pieces, &d.bolts);
         def.parts.push_back(std::move(d));
@@ -243,12 +243,12 @@ namespace {
 struct TyreType { const char* key; const char* name; const char* stripe; float price; bool mud; };
 // key (mesh ^<pos>tyre_<key>), name, stripe, price x the kit's whitewall, mud lugs
 const TyreType kTyreTypes[] = {
-    {"mud", "Mud Tyre", "", 1.25f, true},
-    {"thinwall", "Thin Whitewall Tyre", "thin", 1.0f, false},
-    {"redline", "Red-Line Tyre", "redline", 1.1f, false},
-    {"doublewall", "Double Whitewall Tyre", "double", 1.15f, false},
-    {"goldline", "Gold-Line Tyre", "goldline", 1.2f, false},
-    {"portawall", "Port-a-Wall Tyre", "portawall", 0.8f, false},
+    {"mud", "Mud Tire", "", 1.25f, true},
+    {"thinwall", "Thin Whitewall Tire", "thin", 1.0f, false},
+    {"redline", "Red-Line Tire", "redline", 1.1f, false},
+    {"doublewall", "Double Whitewall Tire", "double", 1.15f, false},
+    {"goldline", "Gold-Line Tire", "goldline", 1.2f, false},
+    {"portawall", "Port-a-Wall Tire", "portawall", 0.8f, false},
 };
 constexpr int kTyreTypeCount = int(sizeof(kTyreTypes) / sizeof(kTyreTypes[0]));
 
@@ -295,7 +295,7 @@ void add_big_rims(CarDef& def) {
             d.cost_max = float(int(r.cost_max * 1.6f));
             d.stands_for = r.stands_for;
             d.stands_for.push_back(r.id);
-            d.about = "A big rim with a thin tyre band showing around it.";
+            d.about = "A big rim with a thin tire band showing around it.";
             added.push_back(std::move(d));
             for (auto& o : def.parts)  // anything that waits for the small rim waits for this one too
                 if (std::find(o.remove_dep.begin(), o.remove_dep.end(), r.id) != o.remove_dep.end()) o.remove_dep.push_back(id);
@@ -315,7 +315,7 @@ void add_tyre_types(const AssetPack& pack, CarDef& def) {
     for (const auto& t : def.parts) {
         const int pos = kit_tyre_pos(t);
         if (pos < 0 || t.mesh.find("tyre_whitewall") == std::string::npos) continue;  // the template: the whitewall
-        const std::string pre = t.name.substr(0, t.name.size() - std::string("Whitewall Tyre").size());
+        const std::string pre = t.name.substr(0, t.name.rfind("Whitewall") == std::string::npos ? 0 : t.name.rfind("Whitewall"));
         for (int k = 0; k < kTyreTypeCount; ++k) {
             const TyreType& ty = kTyreTypes[k];
             if (ty.mud && !mud_class(label)) continue;
@@ -330,7 +330,7 @@ void add_tyre_types(const AssetPack& pack, CarDef& def) {
             d.stripe = ty.stripe;
             d.stands_for = {t.id};
             d.about = ty.mud ? "Big chunky lugs. Best in Big or Huge." :
-                      std::string(ty.stripe) == "portawall" ? "Snap-in white rings that turn a plain tyre into a whitewall." : "";
+                      std::string(ty.stripe) == "portawall" ? "Snap-in white rings that turn a plain tire into a whitewall." : "";
             added.push_back(std::move(d));
             for (auto& o : def.parts)  // the rim waits for this tyre to come off, as it does for the template
                 if (std::find(o.remove_dep.begin(), o.remove_dep.end(), t.id) != o.remove_dep.end()) o.remove_dep.push_back(id);

@@ -29,7 +29,7 @@ std::string stance_remove_problem(const Auto& car, const PartDef& d) {
     for (const auto& f : car.fitted())
         if (const PartDef* fd = car.def().part(f.id); fd && fd->sizes) biggest = std::max(biggest, f.size);
     if (tyre_fit_problem(car.def(), "", biggest).empty()) return "";
-    return "Those Huge tyres need the lift. Take them off first.";
+    return "Those Huge tires need the lift. Take them off first.";
 }
 
 std::string Workshop::names(const Auto& car, const std::vector<int>& ids) {
@@ -214,7 +214,7 @@ std::string Workshop::bin_label(const Auto& car, int row) const {
     const FittedPart& f = bin[size_t(i)];
     const PartDef* d = car.def().part(f.id);
     if (!d) return "?";
-    const std::string sz = d->sizes ? tyre_label(f.size, f.wide) : "";  // Enhanced: "Big Whitewall Tyre"
+    const std::string sz = d->sizes ? tyre_label(f.size, f.wide) : "";  // Enhanced: "Big Whitewall Tire"
     return sz.empty() ? d->name : sz + " " + d->name;
 }
 
