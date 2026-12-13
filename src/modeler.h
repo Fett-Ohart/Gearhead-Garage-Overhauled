@@ -110,11 +110,16 @@ struct MPiece {
     std::array<float, 2> bow_x{0, 0};
     int uv = 0;      // how the picture lies on the piece: a PictureUV
     bool roof = false;    // painted roof: the Roof two-tone in Body Paint repaints exactly these pieces (car.json "roof")
+    std::string zone;     // paint zone (kPaintZones: roof, upper, lower, stripe, trim, wood, rim, glass; "" none): car.json "paint_zones"
     float fastback = 0;   // 0..1: the top slopes down towards the back (1 = all the way to the bottom at the back end)
 };
 // Picture placing, in car space over the piece's box: fit = every face gets the whole picture (by the way it faces);
 // front = seen along x (u across z, v down y), side = seen along z (u along x), top = seen from above (u across z,
 // v along x, the front at the top). Each face reads the right way round from the side it looks to.
+// Paint zones a piece can belong to (car.json "paint_zones"; "" = none). Body Paint's styles paint by zone.
+constexpr const char* kPaintZones[] = {"", "roof", "upper", "lower", "stripe", "trim", "wood", "rim", "glass"};
+constexpr int kPaintZoneCount = 9;
+const char* paint_zone_name(const std::string& zone);
 enum class PictureUV { fit = 0, front = 1, side = 2, top = 3 };
 constexpr int kPictureUVs = 4;
 const char* picture_uv_name(int uv);
@@ -182,6 +187,10 @@ struct ModelDoc {
     std::string place = "lot";
     int spot = 0;
     float turn = 0;
+    // Stripe guide (car.json "stripe_guide", car space): racing stripes run along z = stripe_z, side stripes and
+    // pinstripes at height stripe_y. Unset: Body Paint works them out itself.
+    bool stripe_set = false;
+    float stripe_z = 0, stripe_y = 0;
     std::string engine;        // Enhanced engine sound type (engine_sound.h: vtwin, inline4, v8_modern...): MAKE CAR writes car.json "engine" (empty: the original sounds)
     std::vector<MPiece> pieces;
     std::string car_folder;                     // the car MAKE CAR made from it last (made again in place)
@@ -402,6 +411,8 @@ public:
     bool chrome_shell();
     int add_brakes();
     void set_roof(bool on);
+    void set_zone(const std::string& zone);   // the selected piece's paint zone (kPaintZones)
+    void stripe_guide(int what);              // 0: side stripe line at the piece's middle height, 1: centre on it, 2: automatic
     bool remake_fresh = false;  // the next MAKE CAR drops what the Car Editor set up (bolts, prices, rules) on the old car
     bool set_moves(int kind, float amount);     // A5: the chosen piece (and its other side) hinges or slides
     void set_decal_spot(bool on);              // A7: the chosen pieces take decals (and only marked pieces do)

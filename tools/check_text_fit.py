@@ -47,7 +47,10 @@ def run(game, assets, save, case, big, out, size):
             cmd += ['--clicks', clicks]
         if not os.environ.get('DISPLAY'):
             cmd = ['xvfb-run', '-a', '-s', '-screen 0 1920x1080x24'] + cmd
-        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=300)
+        try:
+            subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=300)
+        except subprocess.TimeoutExpired:
+            return None, None
         return read(audit)
     finally:
         shutil.rmtree(t, ignore_errors=True)
@@ -111,6 +114,10 @@ def main():
     for case in cases:
         _, normal = res[(case, False)].result()
         head, large = res[(case, True)].result()
+        if normal is None or large is None:
+            print('%-10s timed out (run fewer at once: JOBS=2)' % case)
+            bad += 1
+            continue
         probs = check(normal, large)
         where = head[3] if head else '?'
         print('%-10s %-9s %3d lines  %s' % (case, where, len(large), 'ok' if not probs else '%d problems' % len(probs)))
