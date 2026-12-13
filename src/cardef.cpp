@@ -229,7 +229,7 @@ std::string kind_key(const CarInfo& c) {
 
 bool original_vehicle(const CarInfo& c) {
     return c.id >= 0 && c.id < 1000 && c.kind == VehicleKind::car && kind_key(c) == "car" && c.set.empty() &&
-           !shipped_new_car_id(c.id) && !shipped_bike_id(c.id);
+           !shipped_new_car_id(c.id) && !shipped_bike_id(c.id) && !shipped_rig_id(c.id);
 }
 
 const CarInfo* pick_vehicle(const std::vector<const CarInfo*>& pool, float kind_roll, float roll) {

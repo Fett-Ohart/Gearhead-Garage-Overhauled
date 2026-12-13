@@ -25,6 +25,8 @@ constexpr int kFirstBikeId = 500, kLastBikeId = 599;
 inline bool shipped_bike_id(int id) { return id >= kFirstBikeId && id <= kLastBikeId; }
 constexpr int kFirstNewCarId = 200, kLastNewCarId = 299;  // the shipped 2002-2010 cars (tools/carmodels/ship_cars.py)
 inline bool shipped_new_car_id(int id) { return id >= kFirstNewCarId && id <= kLastNewCarId; }
+constexpr int kFirstRigId = 750, kLastRigId = 899;  // shipped semis 750-799, campers 800-849, RVs 850-899 (ship_rigs.py)
+inline bool shipped_rig_id(int id) { return id >= kFirstRigId && id <= kLastRigId; }
 constexpr float kBikeLean = 0.14f;
 inline constexpr const char* kFrameNode = "$0Body";  // a made vehicle's fixed body (a bike's frame): not a part  // radians (about 8 degrees) a parked bike leans onto its kickstand
 

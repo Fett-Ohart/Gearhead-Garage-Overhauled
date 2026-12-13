@@ -395,7 +395,7 @@ def bolts_for(m, g, part):
         return lug_ring(m, part)
     if part == "Spare Tire":
         return lug_ring(m, part, 3)
-    if part.endswith(" Brake"):
+    if part.endswith(" Brake") and has(m, part + " Caliper"):
         lo, hi = part_box(m, part, [part + " Caliper"])
         return face(lo, hi, 2, outward(lo, hi), [(0.5, 0.5)])
     if part in ("Left Cylinder Head", "Right Cylinder Head", "Alternator"):
