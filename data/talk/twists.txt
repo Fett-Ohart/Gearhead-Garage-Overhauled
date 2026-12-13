@@ -1,0 +1,138 @@
+; Customers that fit their vehicle (Enhanced). @twist lines: an owner who doesn't fit the vehicle (a teen with a
+; Model T, a grandma on a sport bike) says how they came to have it. twist= inherited raffle barn saved borrowed
+; restoring late gift. Then @story lines for vehicle classes, eras and single models, and the twists' follow-ups.
+
+; ---------------- inherited ----------------
+@twist twist=inherited era=antique age=teen,young
+It was my great-grandpa's. Nobody else in the family can drive it. Honestly, I can barely drive it. then=same:twist_show
+Great-grandpa left it to me. Everyone else got money. I got this. I think I won.
+It's been in the family since before color TV. Now it's mine, and I have no idea how it works.
+@twist twist=inherited era=classic age=teen,young
+It was my grandpa's. He made me promise to keep it running. I'm trying, Grandpa. then=same:twist_show
+Grandpa left me the {car}. Mom wanted to sell it. Over my dead body. Well, over his. You know what I mean.
+My friends drive new stuff. I drive Grandpa's {car}. Guess who gets more looks.
+@twist twist=inherited age=teen,young
+It came with a note in the glovebox: "Don't let anyone touch the radio." So, don't touch the radio.
+I inherited it. Along with forty years of receipts in the trunk.
+@twist twist=inherited age=adult,senior
+It was my uncle's. He never let anybody drive it. Now look at me, driving it. Badly.
+My brother left it to me. I'm not the {vehicle} person in the family. I am now, I guess.
+@twist twist=inherited vehicle=bike
+It was my uncle's {vehicle}. He rode it everywhere. I mostly push it.
+
+; ---------------- raffle ----------------
+@twist twist=raffle
+I won it in a raffle. I bought one ticket. ONE. Now I own a {car}. then=same:twist_sell
+I won it at the church raffle. I was hoping for the casserole dish.
+The fire department raffled it off. I was just there for the pancakes.
+I won it on a radio call-in show. I was the ninth caller. I'm never the ninth caller.
+@twist twist=raffle age=teen
+I won it at a school fundraiser. My {parent} doesn't believe me. Honestly, me neither.
+
+; ---------------- barn find ----------------
+@twist twist=barn
+I found it in my neighbor's barn under forty years of hay. He said take it. So I took it. then=same:twist_show
+It was behind an old farmhouse I bought. Came with the place. Like the raccoons.
+I bought a storage unit at auction. Guess what was inside. Not furniture.
+@twist twist=barn era=antique,classic
+A farmer had it under a tarp since the moon landing. He sold it to me for a hundred bucks and a handshake.
+
+; ---------------- saved up ----------------
+@twist twist=saved
+I saved every paycheck since I was fourteen. Every single one. This is what I bought. then=same:twist_show
+Two years of mowing lawns and washing dishes. It's the {car} of my dreams. Needs a little work.
+Everybody said buy something sensible. I didn't.
+@twist twist=saved era=antique,classic
+I don't want a new one. They don't make them like this anymore. I checked.
+
+; ---------------- borrowed ----------------
+@twist twist=borrowed
+It's my neighbor's. He lets me drive it if I fix it. So I need it fixed. Fast.
+It belongs to my {friend}'s grandpa. He doesn't know it's broken yet. Let's keep it that way.
+I'm house-sitting. The {car} was part of the house. Kind of.
+
+; ---------------- restoring it together ----------------
+@twist twist=restoring
+Grandma and I are restoring it together. She does the bossing, I do the work. then=same:twist_show
+My grandpa and I are fixing it up. Well, he points and I fetch things. You fix the hard parts.
+It's a project with my granddad. Our deal is I get it when it runs. So, please make it run.
+
+; ---------------- late bloomer ----------------
+@twist twist=late age=adult,senior
+My doctor said I need a hobby. So I bought this.
+I always wanted one. My {spouse} said wait till you retire. I retired. I'm done waiting.
+The kids moved out. The minivan went. This came in.
+Everybody at bingo thinks I'm crazy. I am, a little.
+@twist twist=late vehicle=bike
+Fifty years I waited to ride one of these. I'm not waiting for the bike to fix itself.
+
+; ---------------- gift ----------------
+@twist twist=gift age=senior
+My {grandkid} got me this. I think it was a joke. I love it anyway.
+The family chipped in for my birthday. I wanted a sweater. I got a {vehicle}.
+
+; ---------------- twist follow-ups (E) ----------------
+@follow event=twist_show mood=happy,excited,smug
+Remember the old {car}? I'm entering it in the show. You're coming. That's not a question.
+Everybody at the car show wanted to know who fixed it. I told them. Now fix this.
+@follow event=twist_show mood=happy,excited age=teen,young
+Grandpa's {car} took a ribbon at the county fair! A ribbon! Now something else broke. Of course.
+@follow event=twist_sell mood=neutral,worried,smug
+Remember the raffle {car}? I think I want to sell it. What's it worth? Asking for me.
+Somebody offered me real money for my raffle {car}. I said I'd think about it. I'm thinking. Fix this first.
+
+; ---------------- classes and eras (D) ----------------
+@story era=antique
+It has a crank. I don't know what the crank does. I'm afraid to find out.
+It's older than everyone I know. It's starting to act like it.
+They built it before seatbelts. Before a lot of things, really.
+@story era=classic
+They don't build them like this anymore. Mostly because of the safety laws.
+It's got more chrome than a jukebox. Some of it is still attached.
+@story era=modern
+It's got more computers in it than the moon landing. One of them is mad at me.
+The dashboard lit up like a Christmas tree. Then it went dark. Both are bad.
+@story class=muscle
+It's got a big engine and a small amount of patience.
+I just want to hear it rumble at a red light again.
+@story class=luxury
+It used to ride like a cloud. Now it rides like a shopping cart.
+The power windows go down. They don't come back up.
+@story class=family
+It's been to every soccer practice in the county. It smells like it, too.
+There are fries in the seats from three summers ago.
+@story class=work
+It works harder than I do. Today it called in sick.
+It's hauled every load I've ever had. Now it won't haul itself.
+@story class=cab
+It's put a million miles on strangers. Now it needs somebody to take care of it.
+@story class=hotrod
+It's mostly engine and attitude. The attitude still works.
+@story class=race
+It goes very fast in a straight line. It also goes very fast into walls, apparently.
+@story class=cruiser
+It's for long, slow rides on Sunday. Lately it's just slow.
+@story class=tourer
+It's got a radio, a cooler and heated seats. It does everything except run.
+@story class=sport
+It goes from zero to sixty in no time. Now it goes from zero to zero.
+@story class=dirt
+It's been through mud, sand and a creek. The creek was a mistake.
+@story class=scooter
+It gets a hundred miles to the gallon. It gets zero miles right now.
+@story class=police age=adult,senior
+It's retired from the force. So am I. We both creak.
+@story model=cab
+It still smells like 1977 in the back seat. I think it always will.
+@story model=mustang
+Every kid on the street stops to stare. I'd like to drive it, too.
+@story model=tbird
+Back in its day it was the fanciest thing in town. It still thinks it is.
+@story model=dbuggy
+It's half buggy, half nightmare. All fun.
+@story model=indycar
+It doesn't have a trunk, a radio or a passenger seat. It does have a problem.
+@story model=honda_super_cub era=classic
+It's older than my house and it still gets better mileage than my pickup.
+@story model=hd_tri_glide
+It's got three wheels. My friends say that's cheating. My knees say it's smart.

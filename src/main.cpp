@@ -4293,7 +4293,10 @@ int main(int argc, char** argv) {
                     if (val.empty() && key != "engine" && key != "hp") {  // the choices for one setting
                         std::vector<std::string> rows, ids;
                         auto row = [&](const std::string& id, const std::string& text) { ids.push_back(id); rows.push_back(text); };
-                        if (key == "year") {
+                        if (key == "class") {
+                            row("set:class:-", "From its type");
+                            for (const auto& k : gh::talk::vehicle_classes()) row("set:class:" + k, k);
+                        } else if (key == "year") {
                             row("set:year:0", "Not set");
                             for (int y = 2030; y >= 1900; --y) row("set:year:" + std::to_string(y), std::to_string(y));
                         } else if (key == "often") {
@@ -4319,6 +4322,7 @@ int main(int argc, char** argv) {
                     }
                     if (key == "hp") { const int h = std::atoi(val.c_str()); editor.set_vehicle_field("hp", h > 0 ? nlohmann::json(h) : nlohmann::json()); }
                     else if (key == "year") { const int y = std::atoi(val.c_str()); editor.set_vehicle_field("year", y > 0 ? nlohmann::json(y) : nlohmann::json()); }
+                    else if (key == "class") editor.set_vehicle_field("class", val == "-" ? nlohmann::json() : nlohmann::json(val));
                     else if (key == "often") { const int o = gh::clamp_often(std::atoi(val.c_str())); editor.set_vehicle_field("often", o == 2 ? nlohmann::json() : nlohmann::json(o)); }
                     else if (key == "value") { const float v = gh::clamp_value(float(std::atoi(val.c_str())) / 10.0f); editor.set_vehicle_field("value", v == 1.0f ? nlohmann::json() : nlohmann::json(v)); }
                     else if (key == "tag") {
@@ -4357,6 +4361,7 @@ int main(int argc, char** argv) {
                 std::snprintf(vb, sizeof vb, "x%.1f", double(def.value));
                 const std::string eng = gh::engine_type(def);
                 row("set:year", "Year: " + (def.year > 0 ? std::to_string(def.year) : std::string("not set")) + (own ? "..." : ""));
+                row("set:class", "Class (who brings it in): " + (def.cls.empty() ? std::string("from its type") : def.cls) + (own ? "..." : ""));
                 row("set:often", std::string("How often it comes up: ") + kOften[gh::clamp_often(def.often)] + (own ? "..." : ""));
                 row("set:value", std::string("Auction value: ") + vb + (own ? "..." : ""));
                 if (def.kind == gh::VehicleKind::car)

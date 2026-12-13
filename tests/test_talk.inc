@@ -32,6 +32,11 @@ struct TalkWorld {
             if (f.path().extension() != ".txt" || name == "cast.txt") continue;
             std::ifstream in(f.path(), std::ios::binary);
             std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            if (name == "vehicles.txt") {
+                lib.vehicles.clear();
+                if (!gh::talk::parse_vehicles(text, lib, err)) { std::printf("  %s\n", err.c_str()); return; }
+                continue;
+            }
             if (!gh::talk::parse_library(text, "talk/" + name, lib, err)) { std::printf("  %s\n", err.c_str()); return; }
         }
         {
@@ -607,4 +612,59 @@ TEST(story_sleigh_jobs_show_their_own_people) {  // jobs 130-132: Jingles, Mrs. 
     j.id = 132; j.person = "santa"; j.person_mood = "excited";
     auto back = gh::job_from_json(gh::job_to_json(j));
     CHECK(back && back->person == "santa" && back->person_mood == "excited");
+}
+
+TEST(talk_customers_fit_their_vehicle) {
+    auto& w = talk_world();
+    if (!w.ok) { CHECK(false); return; }
+    const gh::CarInfo* mustang = nullptr;
+    for (const auto& c : w.cars) if (c.folder == "Mustang") mustang = &c;
+    if (!mustang) { CHECK(false); return; }
+    const auto tag = gh::talk::vehicle_tag(w.lib, mustang, "car");
+    CHECK(tag.era == "classic" && tag.cls == "muscle" && tag.year == 1967);
+    CHECK(gh::talk::age_fit(tag, gh::talk::Age::teen) <= 0.3f && gh::talk::age_fit(tag, gh::talk::Age::adult) > 0.3f);
+    gh::CarInfo t = *mustang;  // a made-up 1915 tourer with no vehicles.txt row: era from the name, class from the editor
+    t.folder = "test_model_t";
+    t.name = "1915 Model T";
+    auto tt = gh::talk::vehicle_tag(w.lib, &t, "car");
+    CHECK(tt.era == "antique" && tt.cls == "family");
+    t.cls = "luxury";
+    t.year = 1928;
+    tt = gh::talk::vehicle_tag(w.lib, &t, "car");
+    CHECK(tt.era == "antique" && tt.cls == "luxury" && tt.year == 1928);
+    // Who brings an antique in: mostly older people, and the odd young one explains with a twist.
+    gh::CarDef def;
+    std::string err;
+    if (!gh::load_cardef(w.pack, mustang->folder, def, err)) { CHECK(false); return; }
+    std::mt19937 gen(5);
+    std::uniform_real_distribution<float> u(0.0f, 0.9999f);
+    auto rnd = [&] { return u(gen); };
+    gh::talk::State st;
+    int seniors = 0, young = 0, twists = 0, n = 0;
+    for (int i = 0; i < 400; ++i) {
+        auto job = gh::make_random_job(w.book, def, rnd, {3, true, true, true, true});
+        if (!job) continue;
+        gh::talk::DressInput in;
+        in.car = &t;
+        in.kind_id = "car";
+        in.noun = "car";
+        in.skill = 3;
+        in.when.weather = "clear";
+        in.def = &def;
+        in.pack = &w.pack;
+        if (!gh::talk::dress_job(w.lib, st, *job, in, rnd)) continue;
+        ++n;
+        const auto a = gh::talk::age_from(job->talk.value("age", std::string()));
+        if (a == gh::talk::Age::senior) ++seniors;
+        if (a == gh::talk::Age::teen || a == gh::talk::Age::young) ++young;
+        if (job->talk.contains("twist")) {
+            ++twists;
+            CHECK(a && gh::talk::age_fit(tt, *a) <= 0.3f);
+            CHECK(job->request().find('{') == std::string::npos);
+        }
+        st.people[job->talk.value("person", std::string())].jobs = 1;
+        st.people[job->talk.value("person", std::string())].last = st.counter;
+    }
+    std::printf("  antique owners: %d seniors, %d young, %d twists of %d\n", seniors, young, twists, n);
+    CHECK(n > 300 && seniors > young && twists >= 10);
 }

@@ -93,6 +93,7 @@ struct CarDef {
     // comes up in random jobs and auctions: 0 never, 1 rarely, 2 as any other, 3 often), "value" (the auction floor's
     // price times this, 0.5-2) and "tags" (C11: "truck", "muscle" put it in those sale days whatever its name).
     int year = 0;
+    std::string cls;                 // car.json "class" (Enhanced customers fit it: family, work, muscle...; "" not set)
     int often = 2;
     float value = 1.0f;
     std::vector<std::string> tags;
@@ -108,6 +109,7 @@ struct CarInfo {
     VehicleKind kind = VehicleKind::car;
     std::string kind_id = "car";
     int year = 0, often = 2;  // as CarDef (cars/index.json carries them for own vehicles)
+    std::string cls;          // car.json "class" (Car Editor, Enhanced customers): family, work, muscle... ("" not set)
     std::vector<std::string> tags;
     std::string set;  // cars/index.json "set": a shipped set inside its type ("2000s"), with its own share (kinds.h)
 };
