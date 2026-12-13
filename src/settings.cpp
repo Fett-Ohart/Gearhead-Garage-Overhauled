@@ -124,6 +124,9 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "scale") {
             if (v != "sharp" && v != "smooth" && v != "pixel") { bad("bad scale"); continue; }
             s.scale = v;
+        } else if (k == "big_popups") {
+            if (!to_bool(v, b)) { bad("bad big_popups"); continue; }
+            s.big_popups = b;
         } else if (k == "big_text") {
             if (!to_bool(v, b)) { bad("bad big_text"); continue; }
             s.big_text = b;
@@ -206,6 +209,7 @@ std::string Settings::to_text() const {
       << "large_text = " << (large_text ? "true" : "false") << "\n"
       << "# true: every letter bigger (Text Size: Large)\n"
       << "big_text = " << (big_text ? "true" : "false") << "\n"
+      << "big_popups = " << (big_popups ? "true" : "false") << "\n"
       << "colorblind = " << (colorblind ? "true" : "false") << "\n"
       << "# Workshop background: bay (a small garage) or grey (the original plain grey)\n"
       << "workshop = " << workshop << "\n"

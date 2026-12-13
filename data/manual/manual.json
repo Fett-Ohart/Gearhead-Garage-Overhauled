@@ -321,7 +321,7 @@
    "depth": [
     "11 styles, from Safety First hazard stripes to Blueprint shop drawings. Comic Book and Toy Box have their own layout.",
     "Style Unlocks shuts a style until any mechanic meets its goal, like 25 jobs or 30 badges.",
-    "Style Options: each style's accent colour, click sound and pointer, with a preview."
+    "Style Options: each style's accent colour, click sound and pointer, with a preview. Pop-up Boxes: Big draws job and message boxes larger, Classic keeps the 1999 sizes."
    ],
    "pic": {
     "file": "manual/pics/ui_style_hazard.png",
@@ -1992,6 +1992,7 @@
   "Parts Bin sorting": "parts_bin",
   "Catalog helpers": "catalog",
   "Comfort settings": "comfort",
+  "Big pop-up boxes": "ui_styles",
   "Hover info": "parts_bin",
   "Condition colours key": "show_condition",
   "Scroll everywhere": "keys",

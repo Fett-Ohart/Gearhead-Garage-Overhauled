@@ -10,6 +10,7 @@
 namespace gh {
 
 class Draw2D;
+class BitmapFont;
 struct Fonts;
 
 class Dialog {
@@ -31,7 +32,7 @@ public:
 
     bool open() const { return open_; }
     // Enhanced: a "Don't ask again" tick line on a confirm box. skip(): it was ticked.
-    void allow_skip() { can_skip_ = true; skip_ = false; }
+    void allow_skip() { can_skip_ = true; skip_ = false; laid_gen_ = -1; }
     bool skip() const { return can_skip_ && skip_; }
     SDL_FRect skip_rect() const;
     const std::string& purpose() const { return purpose_; }
@@ -49,14 +50,31 @@ public:
 
     void draw(Draw2D& d, const Fonts& f) const;
 
+    // Enhanced big pop-up boxes: wider boxes that grow to fit their text, drawn bigger (zoom) so the letters
+    // are easy to read. fonts = nullptr: the original sizes. Call again when the Text Size changes.
+    static void set_big(const Fonts* fonts, float text_scale);
+    static bool big() { return big_fonts_ != nullptr; }
+    float zoom() const;  // how much bigger than its 640x480 size the box is drawn
+    // The job box's message: the lines and the font they are drawn in (the standard font when they fit,
+    // smaller letters only when they don't).
+    static const BitmapFont& job_text(const Fonts& f, const std::string& text, float w, float h, std::vector<std::string>& lines);
+    SDL_FRect job_text_rect() const;  // where the job box's message goes (640x480, before the zoom)
+
 private:
-    void layout();
+    static const Fonts* big_fonts_;
+    static int big_gen_;
+    void layout() const;
+    void ensure() const { if (laid_gen_ != big_gen_) layout(); }
+    SDL_FPoint unzoom(float x, float y) const;
+    mutable int laid_gen_ = -1;
+    mutable float fw_ = 0, fh_ = 0, zoom_ = 1;
+    mutable bool normal_text_ = false;  // Large text drawn at the normal size: too long for the box otherwise
     std::string finish(const std::string& id);
     Style style_ = Style::game;
     std::string title_, text_, purpose_, typed_, image_, difficulty_, fee_, caption_;  // caption_: the customer's name under the face (Enhanced)
     bool open_ = false, input_ = false;
     size_t max_len_ = 20;
-    std::vector<Btn> buttons_;
+    mutable std::vector<Btn> buttons_;
     int pressed_ = -1;
     bool can_skip_ = false, skip_ = false, skip_down_ = false;
 };

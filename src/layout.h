@@ -67,9 +67,19 @@ public:
     // Canvas -> 640x480; points inside the put-in room come back far outside the screen (nothing there).
     SDL_FPoint to_classic(SDL_FPoint c) const;
     // While pushed, everything moves by dx instead (pop-up boxes, cards and texts stay in one piece).
-    void push(float dx, float dy = 0) { stack_.push_back({dx, dy}); }
+    void push(float dx, float dy = 0) { stack_.push_back({dx, dy, 1, 0, 0}); }
+    // Inside a push: everything also drawn k times bigger around (cx, cy) (Enhanced: big pop-up boxes).
+    void push_zoom(float k, float cx, float cy) {
+        const Shift top = stack_.empty() ? Shift{0, 0, 1, 0, 0} : stack_.back();
+        // compose: first this zoom, then the shift below it
+        const float nk = top.k * k;
+        const float ox = top.k * (cx - cx * k - top.cx) + top.cx + top.dx;  // where the point 0 lands
+        const float oy = top.k * (cy - cy * k - top.cy) + top.cy + top.dy;
+        stack_.push_back({ox, oy, nk, 0, 0});
+    }
     void pop() { if (!stack_.empty()) stack_.pop_back(); }
     bool grouped() const { return !stack_.empty(); }
+    float zoom() const { return stack_.empty() ? 1.0f : stack_.back().k; }  // sizes are drawn this many times bigger
     // Positions while a pop-up box is up: everything moves by half the extra room (the middle).
     float centre_dx() const { return float(extra_) / 2; }
     // The room put in for each insert of a band at the current extra (adds up to extra()).
@@ -85,7 +95,10 @@ private:
     int extra_ = 0;
     const WidePlan* plan_ = nullptr;
     const SkinScreen* skin_ = nullptr;
-    std::vector<SDL_FPoint> stack_;
+    struct Shift {
+        float dx, dy, k, cx, cy;  // a point p lands at (p - c) * k + c + d
+    };
+    std::vector<Shift> stack_;
 };
 
 }  // namespace gh
