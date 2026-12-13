@@ -397,6 +397,7 @@ public:
     // Cars-thread tools (part 6): a lamp moved onto the body in front of it (or behind, at the back) and turned to
     // follow its curve; a chrome copy of the chosen piece as an upgrade part that swaps with it; brake discs and
     // calipers behind every road wheel (each wheel comes off first); the chosen pieces take the Roof two-tone.
+    bool set_curve(float bulge, float bow);  // outlines and shells: curved panels (bulge out, bow along), units -50..50
     bool sit_on_body();
     bool chrome_shell();
     int add_brakes();

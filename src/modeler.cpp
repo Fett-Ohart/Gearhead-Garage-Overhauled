@@ -4617,6 +4617,23 @@ int ModelCreator::add_brakes() {
     return int(rules.size());
 }
 
+bool ModelCreator::set_curve(float bulge, float bow) {
+    if (selected < 0) { status = "Pick a piece first."; return false; }
+    MPiece& p0 = doc.pieces[size_t(selected)];
+    if (p0.shape != Shape::outline && p0.shape != Shape::shell) { status = "Only outline and shell pieces curve."; return false; }
+    bulge = std::clamp(bulge, -50.0f, 50.0f);
+    bow = std::clamp(bow, -50.0f, 50.0f);
+    if (p0.bulge == bulge && p0.bow == bow) return true;
+    begin_edit();
+    MPiece& p = doc.pieces[size_t(selected)];
+    p.bulge = bulge;
+    p.bow = bow;
+    sync_partner(selected);
+    status = bulge != 0 || bow != 0 ? "Curved." : "Flat again.";
+    done();
+    return true;
+}
+
 bool ModelCreator::set_shape_bend(float ty, float tz, float bend, float fastback) {
     if (selected < 0) { status = "Pick a piece first."; return false; }
     MPiece& p0 = doc.pieces[size_t(selected)];
@@ -4874,7 +4891,11 @@ std::string ModelCreator::run_tool(const std::string& id) {
         active_tool = id;
         tool_opts = {{"End height %", p->taper[0] * 100, 5, 300}, {"End width %", p->taper[1] * 100, 5, 300},
                      {"Bend", p->bend, -180, 180}, {"Fastback %", p->fastback * 100, 0, 100}};
-        status = "Taper the front end, bend it along its length, slope the top down to the back (fastback).";
+        if (p->shape == Shape::outline || p->shape == Shape::shell) {  // curved panels (the cars thread's bulge / bow)
+            tool_opts.push_back({"Bulge (out)", p->bulge, -50, 50});
+            tool_opts.push_back({p->shape == Shape::shell ? "Bow (top up)" : "Bow (along)", p->bow, -50, 50});
+        }
+        status = "Taper the front end, bend it along its length, slope the top down to the back (fastback), curve the panel.";
         return {};
     }
     return id;  // the game's part (views, ghost, check, backups, photo)
@@ -4886,7 +4907,10 @@ bool ModelCreator::apply_tool() {
     bool ok = false;
     if (active_tool == "repeat_row") ok = repeat_row(int(val(0)), val(1), int(val(2)));
     else if (active_tool == "repeat_ring") ok = repeat_ring(int(val(0)), val(1), int(val(2)));
-    else if (active_tool == "shape") ok = set_shape_bend(val(0) / 100, val(1) / 100, val(2), val(3) / 100);
+    else if (active_tool == "shape") {
+        ok = set_shape_bend(val(0) / 100, val(1) / 100, val(2), val(3) / 100);
+        if (ok && tool_opts.size() >= 6) ok = set_curve(val(4), val(5));
+    }
     else if (active_tool == "moves") { ok = set_moves(int(val(0)), val(1)); if (ok && int(val(0)) > 0) { doc.show_open = true; ++version_; } }
     if (ok) cancel_tool();
     return ok;
@@ -5653,10 +5677,12 @@ std::vector<ModelCreator::Hot> ModelCreator::hots() const {
         return h;
     }
     if (!part_mode && !active_tool.empty()) {  // a tool's settings, then APPLY / CANCEL
-        for (int k = 0; k < int(tool_opts.size()) && k < 4; ++k) {
-            h.push_back({{x + 140, row(1 + k), 14, 16}, "topt-:" + std::to_string(k)});
-            h.push_back({{x + 158, row(1 + k), 90, 16}, "toptv:" + std::to_string(k)});
-            h.push_back({{x + 252, row(1 + k), 14, 16}, "topt+:" + std::to_string(k)});
+        const bool two = tool_opts.size() > 4;  // more than four: two columns of three (Taper and bend's curve sliders)
+        for (int k = 0; k < int(tool_opts.size()) && k < (two ? 6 : 4); ++k) {
+            const int r = two ? 1 + k % 3 : 1 + k, cx = two ? x + (k / 3) * 196 + 82 : x + 140, bw = two ? 60 : 90;
+            h.push_back({{cx, row(r), 14, 16}, "topt-:" + std::to_string(k)});
+            h.push_back({{cx + 18, row(r), bw, 16}, "toptv:" + std::to_string(k)});
+            h.push_back({{cx + 22 + bw, row(r), 14, 16}, "topt+:" + std::to_string(k)});
         }
         h.push_back({{x + 140, row(6), 70, 16}, "tapply"});
         h.push_back({{x + 218, row(6), 70, 16}, "tcancel"});
@@ -6207,9 +6233,11 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
         const std::string title = active_tool == "repeat_row" ? "REPEAT IN A ROW" : active_tool == "repeat_ring" ? "REPEAT AROUND"
                                   : active_tool == "shape" ? "TAPER AND BEND" : active_tool;
         lt.draw(d, title, float(x), row(6) + 5);
-        for (int k = 0; k < int(tool_opts.size()) && k < 4; ++k) {
+        const bool two = tool_opts.size() > 4;
+        for (int k = 0; k < int(tool_opts.size()) && k < (two ? 6 : 4); ++k) {
             const ToolOpt& o = tool_opts[size_t(k)];
-            label(o.name, 70, 1 + k);
+            if (two) label(lt.fit(o.name, 78), (k / 3) * 196, 1 + k % 3);
+            else label(o.name, 70, 1 + k);
             button("topt-:" + std::to_string(k), "-");
             button("topt+:" + std::to_string(k), "+");
             const bool typing_here = field_ == Field::tool_opt && tool_opt_ == k;
