@@ -193,6 +193,8 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
     if (auto y = j->find("year"); y != j->end() && y->is_number_integer()) out.year = std::clamp(y->get<int>(), 0, 2030);
     if (auto k = j->find("class"); k != j->end() && k->is_string()) out.cls = k->get<std::string>();
     if (auto u = j->find("unlock"); u != j->end() && u->is_string()) out.unlock = u->get<std::string>().substr(0, 48);
+    if (auto ks = j->find("kit_skip"); ks != j->end() && ks->is_object())
+        for (const auto& [k, v] : ks->items()) out.kit_skip[k] = v.is_string() ? v.get<std::string>() : std::string("not needed");
     if (auto o = j->find("often"); o != j->end() && o->is_number_integer()) out.often = clamp_often(o->get<int>());
     if (auto v = j->find("value"); v != j->end() && v->is_number()) out.value = clamp_value(v->get<float>());
     if (auto t = j->find("tags"); t != j->end() && t->is_array())

@@ -119,6 +119,7 @@ struct CarDef {
     int often = 2;
     float value = 1.0f;
     std::vector<std::string> tags;
+    std::map<std::string, std::string> kit_skip;  // car.json "kit_skip": standard parts rows it doesn't need {label: why} (standard.h)
     std::string unlock;              // M6: car.json "unlock", a goal (styleunlock.h ids, an unlock key) before it comes up by itself; "secret": never
     std::string about;               // G2: car.json "about", what the vehicle is (Car Lot card, the Shop Manual)
     std::string owners;              // G3: car.json "owners", the owner's manual page text (the Shop Manual's Your Vehicles)
