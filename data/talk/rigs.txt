@@ -1,0 +1,91 @@
+; Semis (vehicle=rig) and campers, RVs and trailers (vehicle=camper). Same format as the other files.
+
+; ---------------- rigs ----------------
+@story vehicle=rig
+I've got a load due in Tulsa by Friday. This truck has other plans.
+Three hundred thousand miles and she's never let me down. Until the on-ramp this morning.
+I'm an owner-operator. If the rig doesn't roll, I don't eat.
+It's been making a noise since the weigh station. The scale was fine. The truck is not.
+I sleep in this rig four nights a week. It's home. Home is broken.
+The dispatcher keeps calling. I keep not answering.
+I lost a whole day on the shoulder waiting for a tow. Let's not lose another.
+I've hauled everything in this. Cattle, lumber, one time a whole lot of pickles.
+My CB buddies say you're the real deal.
+The last shop charged me for parts they never put on. I check now. Every bolt.
+@story vehicle=rig mood=angry
+I got a ticket at the scales because of this thing. A TICKET.
+@story vehicle=rig mood=worried
+If I miss this delivery, I lose the contract. No pressure.
+@story vehicle=rig mood=excited
+Just paid it off! It's all mine now. Time to treat her right.
+@story vehicle=rig mood=smug
+Best-looking rig at the truck stop. By a mile. Keep it that way.
+@story vehicle=rig mood=exhausted
+Eleven hours behind the wheel. I just want a shower and a working truck.
+@story vehicle=rig role=boss,businessman,office
+I run a fleet of twelve. This one is the problem child.
+I need it back on the road. Every day it sits, it costs me money.
+@story vehicle=rig age=senior
+I've been driving big rigs since before the interstate went through here.
+@story vehicle=rig season=winter
+I hit black ice on the pass. The trailer's fine. The truck isn't.
+@story vehicle=rig season=summer
+It overheated on the long grade. I watched the needle climb for ten miles.
+@close vehicle=rig
+I'll be in the lounge with bad coffee. Holler when she's ready.
+Keep it rolling. That's all I ask.
+I'm on a schedule. Not a nice one.
+@thank vehicle=rig result=great
+She sounds better than the day I bought her. I'll tell every driver on channel nineteen.
+That's the smoothest she's run in years. Good job.
+@thank vehicle=rig result=good
+Back on the road. That's what matters.
+@thank vehicle=rig result=slow
+I missed my pickup window. But it runs.
+@thank vehicle=rig result=sloppy
+That's not how I'd do it. But I'm not you. Clearly.
+
+; ---------------- campers, RVs and trailers ----------------
+@story vehicle=camper
+We're leaving for the national parks next week. It has to be ready.
+It's been parked in the side yard all winter. Something's living in it now.
+The fridge quit, the awning's stuck and my patience is gone.
+We bought it to see the country. So far we've seen the inside of a repair shop.
+Every summer we take it to the lake. This summer it doesn't want to go.
+It sleeps six. Right now it doesn't do much of anything.
+We just bought it used. The seller said it was perfect. The seller lied.
+It leaks when it rains. Which, as you can see, it has been.
+I backed it into the carport. The carport is fine. The camper is not.
+@story vehicle=camper age=senior
+We retired and sold the house. This is the house now. Please fix our house.
+Forty states so far. We'd like to make it fifty.
+@story vehicle=camper age=senior mood=happy,excited
+We're off to see the grandkids! Three states, two weeks, one camper.
+@story vehicle=camper age=adult
+The whole family is packed and waiting. Do you know how loud a packed family is?
+Road trip in three days. My {kid} already made a playlist.
+@story vehicle=camper age=young
+It's my first camper. I'm going to live in it. Probably. For a while.
+@story vehicle=camper mood=worried
+The campground reservation is nonrefundable. Just saying.
+@story vehicle=camper mood=angry
+The last trip ended on the side of the highway. With the dog. In August.
+@story vehicle=camper mood=panicked
+We leave tomorrow. TOMORROW. And it won't start.
+@story vehicle=camper season=summer
+It's camping season and we're stuck in the driveway.
+@story vehicle=camper season=fall
+We want one more trip before it gets cold.
+@close vehicle=camper
+We'll be in the lobby with the dog. He's friendly. Mostly.
+Please check the hitch. And the brakes. And everything, really.
+Make it road-trip ready.
+@thank vehicle=camper result=great
+It's like a brand-new home on wheels! We're leaving right now.
+We'll send you a postcard from every stop!
+@thank vehicle=camper result=good
+Looks ready for the open road. Thanks!
+@thank vehicle=camper result=slow
+We missed the first two nights at the campground. But we'll make the rest.
+@thank vehicle=camper result=sloppy
+Something's still rattling in the back. Hopefully it's just the pots.

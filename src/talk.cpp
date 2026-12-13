@@ -667,6 +667,8 @@ std::string short_car_name(const std::string& name, int car_id) {
 std::string vehicle_group(const std::string& kind_id) {
     if (kind_id == "bike") return "bike";
     if (kind_id == "atv" || kind_id == "kart" || kind_id == "offroad" || kind_id == "minibike") return "offroad";
+    if (kind_id == "rig") return "rig";
+    if (kind_id == "camper" || kind_id == "rv" || kind_id == "trailer") return "camper";
     return "car";
 }
 
@@ -740,7 +742,15 @@ std::string pick_mood(const Person& p, const Ctx& c, const Rng& rnd) {
     return "neutral";
 }
 
-const Person* pick_person(const Library& lib, State& st, const std::string& vehicle, const Rng& rnd) {
+// Rigs and campers are new: until people.json tags anyone with them, car people bring them in.
+std::string fit_group(const Library& lib, const std::string& vehicle) {
+    if (vehicle != "rig" && vehicle != "camper") return vehicle;
+    for (const auto& p : lib.cast) if (contains(p.vehicles, vehicle)) return vehicle;
+    return "car";
+}
+
+const Person* pick_person(const Library& lib, State& st, const std::string& vehicle_in, const Rng& rnd) {
+    const std::string vehicle = fit_group(lib, vehicle_in);
     std::vector<const Person*> ok, oneoffs;
     std::vector<std::string> lately;  // the last few customers: not again so soon
     {
@@ -847,7 +857,7 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
             const std::string want = p.event.substr(0, p.event.find(':'));
             std::vector<const Person*> c;
             for (const auto& x : lib.cast) {
-                if (x.kind == "story" || !x.fits_vehicle(vehicle)) continue;
+                if (x.kind == "story" || !x.fits_vehicle(fit_group(lib, vehicle))) continue;
                 if (want == "parent" && x.age == Age::adult) c.push_back(&x);
                 if (want == "teen" && x.age == Age::teen) c.push_back(&x);
                 if (want == "cop" && x.has_role("cop")) c.push_back(&x);
@@ -855,7 +865,7 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
             }
             q = c.empty() ? nullptr : c[pick(c.size(), rnd)];
         }
-        if (q && q->fits_vehicle(vehicle) && (last_chance || rnd() < 0.5f)) {
+        if (q && q->fits_vehicle(fit_group(lib, vehicle)) && (last_chance || rnd() < 0.5f)) {
             who = q;
             follow = p.event;
             st.pending.erase(st.pending.begin() + long(i));
@@ -870,7 +880,7 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
         f = f.substr(f.rfind('/') + 1);
         if (size_t d = f.rfind("-s."); d != std::string::npos) f = f.substr(0, d);
         const Person* q = lib.person(lower(f));
-        if (q && !q->pre.empty() && q->fits_vehicle(vehicle)) { who = q; legacy_plain = true; }
+        if (q && !q->pre.empty() && q->fits_vehicle(fit_group(lib, vehicle))) { who = q; legacy_plain = true; }
     }
     if (!who) who = pick_person(lib, st, vehicle, rnd);
     if (!who) return false;
@@ -1042,7 +1052,10 @@ std::string extra_line(const Library& lib, State& st, const Job& job, const std:
                        const std::map<std::string, std::string>& slots, const std::string& fallback, const Rng& rnd) {
     if (!job.talk.is_object()) return fallback;
     DressInput in;
-    in.kind_id = job.talk.value("vehicle", std::string("car")) == "bike" ? "bike" : job.talk.value("vehicle", std::string("car")) == "offroad" ? "atv" : "car";
+    {
+        const std::string g = job.talk.value("vehicle", std::string("car"));
+        in.kind_id = g == "bike" ? "bike" : g == "offroad" ? "atv" : g == "rig" ? "rig" : g == "camper" ? "camper" : "car";
+    }
     in.noun = in.kind_id == "bike" ? "bike" : "car";
     in.when = When::now();
     Ctx c = ctx_for(lib, job, in);
@@ -1465,7 +1478,7 @@ std::vector<std::string> check_library(const Library& lib) {
     const std::vector<std::string> rude = {"damn", "hell", "crap", "sucks", "pissed", "sexy", "kill", "drunk", "beer", "booze",
                                            "gun", "stupid", "idiot", "shut up", "butt", "jerk", "dumb", "hate you", "god"};
     const std::vector<std::string> vehicle_words = {"car", "cars", "bike", "bikes", "motorcycle", "motorbike", "quad", "quads",
-                                                    "atv", "kart", "truck", "scooter", "chopper"};
+                                                    "atv", "kart", "truck", "scooter", "chopper", "rig", "semi", "camper", "rv", "trailer", "motorhome"};
     std::set<std::pair<std::string, std::string>> dup;
     for (const auto& [cat, lines] : lib.cats) {
         for (const auto& l : lines) {
@@ -1483,7 +1496,7 @@ std::vector<std::string> check_library(const Library& lib) {
                 if (auto it = l.filter.find(k); it != l.filter.end())
                     for (const auto& m : it->second) if (!contains(moods(), m)) bad.push_back(at + "unknown mood '" + m + "'");
             if (auto it = l.filter.find("vehicle"); it != l.filter.end())
-                for (const auto& v : it->second) if (v != "car" && v != "bike" && v != "offroad") bad.push_back(at + "unknown vehicle '" + v + "'");
+                for (const auto& v : it->second) if (v != "car" && v != "bike" && v != "offroad" && v != "rig" && v != "camper") bad.push_back(at + "unknown vehicle '" + v + "'");
             for (const auto& s : slots_in(l.text)) {
                 auto it = ages.find(s);
                 if (it == ages.end()) {
@@ -1514,6 +1527,10 @@ std::vector<std::string> check_library(const Library& lib) {
                     if (car_only && (w == "car" || w == "cars" || w == "truck")) ok = true;
                     if (bike_only && (w == "bike" || w == "bikes" || w == "motorcycle" || w == "motorbike" || w == "chopper" || w == "scooter")) ok = true;
                     if (off_only && (w == "quad" || w == "quads" || w == "atv" || w == "kart")) ok = true;
+                    const bool rig_only = vf->second.size() == 1 && vf->second[0] == "rig";
+                    const bool camper_only = vf->second.size() == 1 && vf->second[0] == "camper";
+                    if (rig_only && (w == "rig" || w == "semi" || w == "truck" || w == "trailer")) ok = true;
+                    if (camper_only && (w == "camper" || w == "rv" || w == "trailer" || w == "motorhome")) ok = true;
                 }
                 if (slots_in(l.text).size() && (w == "car" || w == "vehicle")) {
                     // "{car}" itself is fine: only bare words count (plain has the braces stripped, so recheck)
