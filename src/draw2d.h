@@ -38,6 +38,9 @@ public:
     // UI style (Enhanced, Settings "UI Style"): skins/<id>/<path> in the pack (made at 4x, with alpha) is used in
     // place of the original art where it exists. "" = the original art.
     void set_skin(const std::string& id);
+    // Style Options accent: the style's own accent colour (from) shown as another (to: an RGB, or camo when
+    // camo is true). Off when to_on is false. Changing it reloads the style's art.
+    void set_accent(SDL_Color from, bool to_on, SDL_Color to, bool camo);
     const std::string& skin() const { return skin_; }
     // The sign-in look's blue (marks, ink) and its light shade (pressed plates), or the UI style's accent tones.
     SDL_Color signin_ink() const { return skin_.empty() ? SDL_Color{106, 112, 204, 255} : SDL_Color{176, 134, 24, 255}; }
@@ -105,6 +108,9 @@ private:
     bool raw_ = false;
     bool upscaled_ = false;
     std::string skin_;
+    bool accent_on_ = false, accent_camo_ = false;
+    SDL_Color accent_from_{}, accent_to_{};
+    void apply_accent(Image& img, float scale) const;
     const AssetPack& pack_;
     ScaleMode mode_ = ScaleMode::Sharp;
     std::unordered_map<std::string, Tex> cache_;

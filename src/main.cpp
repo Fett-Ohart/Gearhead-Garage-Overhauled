@@ -450,6 +450,7 @@ int main(int argc, char** argv) {
     // Enhanced car lot dressing (Car Lot: Updated), built for the mechanic signed in (their name on the sign)
     gh::Model lotdress_model;
     std::shared_ptr<gh::GpuModel> lotdress_gpu;
+    std::shared_ptr<gh::GpuModel> lotfar_gpu;   // the fields round the lot
     std::shared_ptr<gh::GpuModel> lotrow2_gpu;  // the bigger lot: second-row lines and numbers (ground)
     std::shared_ptr<gh::GpuModel> salesign_gpu;  // FOR SALE / SOLD board by the car on show in the lot
     std::shared_ptr<gh::GpuModel> windowcards_gpu;  // price cards behind a For Sale car's glass
@@ -638,6 +639,7 @@ int main(int argc, char** argv) {
         menu.set_window_sizes(gh::window_sizes(b.w, b.h, settings.width, settings.height));
     };
     std::vector<std::pair<std::string, std::string>> style_goals;  // style id, unlock goal ("" = always open)
+    std::map<std::string, SDL_Color> style_accent_rgb;              // style id, its accent colour (Style Options)
     {   // UI styles in the pack (made by tools/skins/make_skins.py)
         std::vector<std::pair<std::string, std::string>> styles;
         if (auto j = pack.load_json("skins/index.json"); j && j->is_array())
@@ -646,17 +648,32 @@ int main(int argc, char** argv) {
                 {
                     styles.emplace_back(e.value("id", std::string()), e.value("name", std::string()));
                     style_goals.emplace_back(e.value("id", std::string()), e.value("unlock", std::string()));
+                    if (e.contains("accent") && e["accent"].is_array() && e["accent"].size() == 3) {
+                        const auto& a = e["accent"];
+                        style_accent_rgb[e.value("id", std::string())] =
+                            SDL_Color{Uint8(a[0].get<int>()), Uint8(a[1].get<int>()), Uint8(a[2].get<int>()), 255};
+                    }
                 }
         menu.set_styles(styles);
     }
     // Style unlocks (Settings "Style Unlocks"): the styles no mechanic on the list has opened yet.
-    std::set<std::string> styles_locked;
+    std::set<std::string> styles_locked, style_extras;
     auto refresh_style_locks = [&]() {
         std::vector<const gh::Mechanic*> ms;
         for (int k = 0; k < gh::Mechanic::kMaxSlots; ++k)
             if (roster.at(k)) ms.push_back(&*roster.at(k));
         styles_locked = gh::locked_styles(style_goals, ms);
         menu.set_locked_styles(styles_locked);
+        // story extras for the Style Options page, opened by any mechanic (like the style unlocks)
+        style_extras.clear();
+        for (const gh::Mechanic* sm : ms) {
+            if (sm->sandbox) continue;
+            if (gh::badge_earned(*sm, "barn_red")) style_extras.insert("barn_red");          // Hank's Pick accent
+            if (gh::badge_earned(*sm, "like_new")) style_extras.insert("gold");              // Master Restorer trim
+            if (gh::badge_earned(*sm, "mud_season")) style_extras.insert("camo");            // Mud Season accent
+            if (gh::badge_earned(*sm, "two_wheel_legend")) style_extras.insert("spark");     // spark-plug pointer
+        }
+        menu.set_style_extras(style_extras);
     };
     refresh_style_locks();
     // The style drawn: the setting's, if the pack has it (else the original art).
@@ -6298,6 +6315,22 @@ int main(int argc, char** argv) {
         }
 
         if (n % 120 == 0) refresh_style_locks();  // a goal met in play opens its style
+        {   // Style Options: accent colour and click sound of the style shown
+            const std::string sk = skin_now();
+            const std::string ac = sk.empty() ? std::string() : settings.accent_for(sk);
+            static const std::map<std::string, SDL_Color> kAccents = {
+                {"red", {210, 40, 40, 255}}, {"orange", {240, 130, 20, 255}}, {"yellow", {240, 200, 30, 255}},
+                {"green", {60, 180, 70, 255}}, {"teal", {30, 170, 170, 255}}, {"blue", {40, 110, 220, 255}},
+                {"purple", {140, 70, 210, 255}}, {"pink", {240, 90, 170, 255}}, {"white", {235, 235, 235, 255}},
+                {"barn_red", {150, 30, 24, 255}}, {"gold", {212, 175, 55, 255}}, {"camo", {96, 104, 60, 255}}};
+            auto fa = style_accent_rgb.find(sk);
+            auto ta = kAccents.find(ac);
+            const bool story = ac == "barn_red" || ac == "gold" || ac == "camo";
+            const bool on = fa != style_accent_rgb.end() && ta != kAccents.end() && (!story || style_extras.count(ac));
+            draw.set_accent(on ? fa->second : SDL_Color{}, on, on ? ta->second : SDL_Color{}, on && ac == "camo");
+            const std::string click = "skins/" + sk + "/click.wav";
+            ui.set_click_override(!sk.empty() && settings.style_click && pack.exists(click) ? click : std::string());
+        }
         draw.set_skin(skin_now());  // UI style (cheap when unchanged)
         {   // wide screens: the canvas for this window, and the current screen's plan
             int ww = 0, wh = 0;
@@ -6598,6 +6631,15 @@ int main(int argc, char** argv) {
                     lotdress_for = key;
                     gh::Model paint = gh::make_lot_row2_paint(scene, lot_row2_shown);
                     lotrow2_gpu = paint.vertices.empty() ? nullptr : r3d.upload(paint);
+                }
+                if (!lotfar_gpu) {  // the fields out to the tree line (built once per scene)
+                    gh::Model far = gh::make_lot_surroundings(scene);
+                    if (!far.vertices.empty()) lotfar_gpu = r3d.upload(far);
+                }
+                if (lotfar_gpu) {
+                    items.emplace_back();
+                    items.back().model = lotfar_gpu;
+                    items.back().ground = true;
                 }
                 if (lotrow2_gpu) {  // the second row's lines and numbers, painted on the tarmac
                     items.emplace_back();
@@ -7801,11 +7843,15 @@ int main(int argc, char** argv) {
             std::string label = shop.bin_label(*car_state, drag_row);
             if (!label.empty()) { gh::Draw2D::RawScope raw(draw); font_std.draw(draw, label, mc.x + 12, mc.y + 4); }
         }
-        const char* pointer = "gfx/Gfx24/pointers/glove.png";
+        std::string pointer = "gfx/Gfx24/pointers/glove.png";
         if (ui.current_name() == "workshop" && shop.wrench) pointer = "gfx/Gfx24/pointers/wrench.png";
         if (ui.current_name() == "workshop" && paint_picker) pointer = "gfx/Gfx24/pointers/paint.png";
         if (ui.current_name() == "workshop" && camera_mode) pointer = "gfx/Gfx24/pointers/camera.png";
         if (menu.open() || manual.is_open()) pointer = "gfx/Gfx24/pointers/glove.png";
+        if (pointer == "gfx/Gfx24/pointers/glove.png" && settings.ui_pointer == "spark" && style_extras.count("spark") &&
+            settings.updated() && pack.exists("gfx/Gfx24/pointers/sparkplug.png"))
+            pointer = "gfx/Gfx24/pointers/sparkplug.png";  // Two-Wheel Legend's reward
+        if (settings.ui_pointer != "style" && pointer.rfind("gfx/Gfx24/pointers/sparkplug", 0) != 0) pointer = "!" + pointer;
         if (in_view) { gh::Draw2D::RawScope raw(draw); draw.draw(pointer, mc.x, mc.y, true); }
         if (in_view == cursor_shown) {
             cursor_shown = !in_view;
@@ -7863,6 +7909,7 @@ int main(int argc, char** argv) {
     stand_gpu.reset();
     lotdress_gpu.reset();
     lotrow2_gpu.reset();
+    lotfar_gpu.reset();
     stage_gpu.reset();
     salesign_gpu.reset();
     windowcards_gpu.reset();

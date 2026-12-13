@@ -1,6 +1,7 @@
 #include "draw2d.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 
 namespace gh {
@@ -83,16 +84,72 @@ void Draw2D::set_skin(const std::string& id) {
     release();
 }
 
-Draw2D::Tex Draw2D::texture(const std::string& rel, Key keying) {
+void Draw2D::set_accent(SDL_Color from, bool to_on, SDL_Color to, bool camo) {
+    const bool same = to_on == accent_on_ && camo == accent_camo_ && (!to_on ||
+        (from.r == accent_from_.r && from.g == accent_from_.g && from.b == accent_from_.b &&
+         to.r == accent_to_.r && to.g == accent_to_.g && to.b == accent_to_.b));
+    if (same) return;
+    accent_on_ = to_on;
+    accent_camo_ = camo;
+    accent_from_ = from;
+    accent_to_ = to;
+    if (!skin_.empty()) release();
+}
+
+namespace {
+void hue_sat(float r, float g, float b, float& h, float& s, float& mx) {
+    mx = std::max({r, g, b});
+    const float mn = std::min({r, g, b}), d = mx - mn;
+    s = mx > 0 ? d / mx : 0;
+    if (d <= 0) { h = 0; return; }
+    if (mx == r) h = std::fmod((g - b) / d + 6.0f, 6.0f);
+    else if (mx == g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+}
+}  // namespace
+
+void Draw2D::apply_accent(Image& img, float scale) const {
+    float fh = 0, fs = 0, fm = 0;
+    hue_sat(accent_from_.r / 255.f, accent_from_.g / 255.f, accent_from_.b / 255.f, fh, fs, fm);
+    if (fs < 0.15f || fm <= 0) return;  // a grey accent can't be told from the panels
+    static const SDL_Color camo[] = {{86, 98, 52, 255}, {120, 108, 70, 255}, {54, 66, 38, 255}, {150, 140, 96, 255}};
+    for (int y = 0; y < img.height; ++y)
+        for (int x = 0; x < img.width; ++x) {
+            uint8_t* p = &img.rgba[(size_t(y) * size_t(img.width) + size_t(x)) * 4];
+            if (p[3] == 0) continue;
+            float h = 0, s = 0, m = 0;
+            hue_sat(p[0] / 255.f, p[1] / 255.f, p[2] / 255.f, h, s, m);
+            float dh = std::fabs(h - fh);
+            dh = std::min(dh, 360 - dh);
+            if (dh > 16 || s < fs * 0.55f || m < 0.12f) continue;
+            const float k = std::min(1.6f, m / fm);
+            SDL_Color t = accent_to_;
+            if (accent_camo_) {  // blotches about 12 screen units across
+                const int cx = int(float(x) / scale / 12), cy = int(float(y) / scale / 9);
+                const unsigned hsh = unsigned(cx * 73856093) ^ unsigned((cy + (cx & 1)) * 19349663);
+                t = camo[(hsh >> 3) % 4];
+            }
+            p[0] = uint8_t(std::min(255.f, t.r * k));
+            p[1] = uint8_t(std::min(255.f, t.g * k));
+            p[2] = uint8_t(std::min(255.f, t.b * k));
+        }
+}
+
+Draw2D::Tex Draw2D::texture(const std::string& rel_in, Key keying) {
+    // "!<path>": the art without the UI style (Style Options pointer: Classic)
+    const bool no_skin = !rel_in.empty() && rel_in[0] == '!';
+    const std::string rel = no_skin ? rel_in.substr(1) : rel_in;
     const bool key_black = keying == Key::black;
-    std::string key = (keying == Key::black ? "k:" : keying == Key::corner ? "c:" : "n:") + rel;
+    std::string key = (keying == Key::black ? "k:" : keying == Key::corner ? "c:" : "n:") + rel_in;
     if (auto it = cache_.find(key); it != cache_.end()) return it->second;
     Tex out;
     std::optional<Image> img;
     bool hd = false;
-    if (!skin_.empty() && pack_.exists("skins/" + skin_ + "/" + rel)) {  // the UI style's own art (4x, alpha)
+    if (!no_skin && !skin_.empty() && pack_.exists("skins/" + skin_ + "/" + rel)) {  // the UI style's own art (4x, alpha)
         img = pack_.load_image("skins/" + skin_ + "/" + rel);
         hd = img.has_value();
+        if (img && accent_on_ && rel.find("/pointers/") == std::string::npos) apply_accent(*img, 4);
     }
     if (!img && upscaled_ && pack_.exists("hd/" + rel)) {
         img = pack_.load_image("hd/" + rel);
@@ -139,7 +196,7 @@ Draw2D::Tex Draw2D::texture(const std::string& rel, Key keying) {
         return Tex{};
     }
     // A UI style's art carries its own alpha (icons drawn over the screen with see-through edges).
-    const bool skinned = !skin_.empty() && pack_.exists("skins/" + skin_ + "/" + rel);
+    const bool skinned = !no_skin && !skin_.empty() && pack_.exists("skins/" + skin_ + "/" + rel);
     SDL_SetTextureBlendMode(t, keying != Key::none || skinned ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
     // Upscaled art is mostly shrunk to fit, where smooth filtering looks best.
     SDL_SetTextureScaleMode(t, sdl_mode(mode_));
@@ -161,6 +218,7 @@ Draw2D::Tex Draw2D::wide_texture(const std::string& rel) {
     const std::string path = "skins/" + skin_ + "/wide/" + rel;
     std::optional<Image> img;
     if (!skin_.empty() && pack_.exists(path)) img = pack_.load_image(path);
+    if (img && accent_on_) apply_accent(*img, 4);
     auto orig = pack_.image_size(rel);
     if (img && orig && orig->second > 0 && img->height % orig->second == 0) {
         if (SDL_Texture* t = SDL_CreateTexture(r_, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STATIC, img->width, img->height)) {
