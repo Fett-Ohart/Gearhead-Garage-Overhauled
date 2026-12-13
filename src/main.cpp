@@ -268,8 +268,8 @@ int main(int argc, char** argv) {
     auto place_car = [&]() {
         car_place = gh::Mat4{};
         // Updated lot and auction: stand on what shows (and the stock wheels), not on unfitted upgrades
-        const bool outdoor_rest = (scene_name == "carlot" && settings.lot_updated()) ||
-                                  (scene_name == "auction" && settings.auction_updated());
+        // (Enhanced, both looks: the Classic rows keep the old scenery, not the floating)
+        const bool outdoor_rest = settings.updated() && (scene_name == "carlot" || scene_name == "auction");
         car_rest = outdoor_rest && car_rest_fn ? car_rest_fn() : car.min.y;
         auto slots = scene_gpu ? scene.car_slots() : std::vector<const gh::SceneMarker*>{};
         if (slots.empty() && scene_gpu)  // the auction stage has no parking slots: the car stands in its bounding box
@@ -1658,7 +1658,7 @@ int main(int argc, char** argv) {
     bool find_typing = false;
     const SDL_FRect find_rect{210, 452, 150, 18}, order_rect{372, 452, 120, 18};
     const SDL_FRect inspect_rect{516, 442, 117, 24};  // Enhanced auction: under Skip Car
-    const SDL_FRect forsale_rect{262, 452, 116, 20};  // Enhanced car lot: under the four boxes
+    const SDL_FRect forsale_rect{240, 452, 160, 20};  // Enhanced car lot: under the four boxes
     std::vector<int> order_list;
     auto order_missing_list = [&]() -> std::vector<int> {
         gh::Mechanic* m = mech();
@@ -2242,7 +2242,7 @@ int main(int argc, char** argv) {
             const gh::SceneMarker& sm = *slots[k];
             float ground = scene.ground_height(sm.center.x, sm.center.z, sm.max.y, sm.min.y);
             gh::Vec3 mc = lm->model.center();
-            lc.rest = lm->def_ok && settings.lot_updated() ? gh::rest_height(lm->model, lc.hidden, aftermarket_meshes(lm->def)) : lm->model.min.y;
+            lc.rest = lm->def_ok && settings.updated() ? gh::rest_height(lm->model, lc.hidden, aftermarket_meshes(lm->def)) : lm->model.min.y;
             lc.place = gh::translate({sm.center.x - mc.x, ground - lc.rest, sm.center.z - mc.z});
             if (lm->def_ok && lm->def.kind == gh::VehicleKind::bike && !lm->def.upright) {  // parked bikes lean on the kickstand, as in place_car
                 lc.place = lc.place * gh::translate({0, lc.rest, mc.z}) * gh::rotate({1, 0, 0}, gh::kBikeLean) *
@@ -5016,7 +5016,8 @@ int main(int argc, char** argv) {
                     items.back().hidden_nodes = &stage_hide;
                 }
             }
-            if (outdoor) {  // cars with wheels off stand on cinder blocks
+            // cars with wheels off stand on cinder blocks (Enhanced, both looks: they stand at their wheels' height)
+            if (scene_gpu && settings.updated() && (ui.current_name() == "carlot" || ui.current_name() == "auction")) {
                 const size_t n = items.size();
                 for (size_t i = 0; i < n; ++i) {
                     const auto& it = items[i];
