@@ -76,7 +76,8 @@ def classes(a):
     L = Image.fromarray((lum * 255).astype('uint8'))
     m1 = np.array(L.filter(ImageFilter.BoxBlur(2 * S))).astype(float) / 255
     m2 = np.array(Image.fromarray((lum * lum * 255).astype('uint8')).filter(ImageFilter.BoxBlur(2 * S))).astype(float) / 255
-    flat = (np.sqrt(np.clip(m2 - m1 * m1, 0, 1)) < 0.012) & (mx < 0.24)
+    # (below the concrete's own darkest flat patches, mx 0.17-0.24, which are panel and take the texture)
+    flat = (np.sqrt(np.clip(m2 - m1 * m1, 0, 1)) < 0.012) & (mx < 0.17)
     grey &= ~flat
     yellow = (hue > 34) & (hue < 58) & (sat > 0.35) & (mx > 0.25)
     return grey, yellow, lum
@@ -100,7 +101,17 @@ def recolour(img, st, panels=True):
     if panels:
         tex = np.array(st.texture(img.width, img.height)).astype(float)
         mean = 0.27
-        k = np.clip((lum / mean) ** st.contrast, 0, 3.2)[..., None]
+        # grunge < 1 calms the concrete's light and dark patches (cartoon styles want a clean fill): only that
+        # share of the difference from the broad shading is kept, and k stays inside the style's kclamp
+        g = getattr(st, 'grunge', 1.0)
+        pl = lum
+        if g < 1.0:
+            broad = np.array(Image.fromarray((lum * 255).astype('uint8')).filter(
+                ImageFilter.GaussianBlur(24 * S))).astype(float) / 255.0
+            broad = np.clip(broad, 0.24, 0.36)
+            pl = broad + g * (lum - broad)
+        lo, hi = getattr(st, 'kclamp', (0, 3.2))
+        k = np.clip((np.maximum(pl, 1e-3) / mean) ** st.contrast, lo, hi)[..., None]
         out = np.where(grey[..., None], np.clip(tex * k, 0, 255), out)
         # Painted lettering (the light grey hints like "Select a car ...") stands out from its panel: plain
         # light ink instead of the texture, so a busy texture (pegboard holes, grid) never breaks it up.
@@ -108,7 +119,15 @@ def recolour(img, st, panels=True):
         lift = lum - np.array(li).astype(float) / 255.0
         txt = grey & (lift > 0.12) & (lum > 0.38)
         ink = np.array(st.text_light, float) * np.clip(lum / 0.6, 0.6, 1.1)[..., None]
-        out = np.where(txt[..., None], np.clip(ink, 0, 255), out)
+        if g < 1.0:  # calmed panels also flatten the lettering's edge: a soft mask keeps it whole
+            soft = np.clip((lift - 0.04) / 0.08, 0, 1) * np.clip((lum - 0.30) / 0.08, 0, 1) * grey
+            out = out * (1 - soft[..., None]) + np.clip(ink, 0, 255) * soft[..., None]
+            # ... and its dark outline / drop shadow stays dark, so light ink still reads on a light fill
+            near = np.array(Image.fromarray((soft * 255).astype('uint8')).filter(ImageFilter.MaxFilter(2 * S + 1))) > 128
+            sh = np.clip((-lift - 0.03) / 0.08, 0, 1) * near * grey
+            out = out * (1 - 0.7 * sh[..., None])
+        else:
+            out = np.where(txt[..., None], np.clip(ink, 0, 255), out)
     acc = np.array(st.accent, float)
     ky = np.clip(lum / 0.62, 0, 1.6)[..., None]
     out = np.where(yellow[..., None], np.clip(acc * ky, 0, 255), out)
@@ -258,12 +277,28 @@ def compose(st, screen, title, moves, wdt, src_img, btns, pressed, raw_img=None)
             crop = recolour(raw_img.crop(px(fr)), st, panels=False)
             crop.putalpha(255)  # the art's black is see-through in places; the tile is solid
             crop = crop.resize((t[2] - t[0], t[3] - t[1]), Image.LANCZOS)
+            r = getattr(st, 'card_round', 0)
+            if r:  # the tile's own rounded shape: no square corners poking out past its frame
+                m = Image.new('L', crop.size, 0)
+                ImageDraw.Draw(m).rounded_rectangle((0, 0, crop.width - 1, crop.height - 1), r, fill=255)
+                crop.putalpha(m)
             img.alpha_composite(crop, (t[0], t[1]))
             st.card_frame(img, d, t)
         else:
             crop = src_img.crop(px(fr)).resize((t[2] - t[0], t[3] - t[1]), Image.LANCZOS)
             img.alpha_composite(crop, (t[0], t[1])) if kind != 'view' else img.paste(crop, (t[0], t[1]))
     return img
+
+
+def fresh_squares(st, img, d, pressed):
+    """REPAIR / SCRAP and the Parts Bin arrows drawn in the style (not the old grey boxes)."""
+    for kind, rr in (('repair', styles.REPAIR_R), ('scrap', styles.SCRAP_R), ('up', styles.BIN_UP_R), ('down', styles.BIN_DN_R)):
+        r = (rr[0] * S, rr[1] * S, (rr[0] + rr[2]) * S, (rr[1] + rr[3]) * S)
+        img.paste(st.texture(r[2] - r[0], r[3] - r[1]).convert(img.mode), r[:2])  # clean panel under it
+        if kind in ('up', 'down'):
+            st.arrow(img, d, r, kind, pressed)
+        else:
+            st.square(img, d, r, kind)
 
 
 def make_style(st, src, out, screens):
@@ -303,6 +338,8 @@ def make_style(st, src, out, screens):
                 elif rel not in extra:
                     extra.append(rel)
         ups, dns = {}, {}
+        if name == 'workshop' and getattr(st, 'fresh_squares', False) and not st.layout:
+            fresh_squares(st, bg, ImageDraw.Draw(bg), False)  # the background shows them too
         for rel, pressed in ((up_rel, False), (dn_rel, True)):
             if rel == bg_rel and not pressed:
                 img = bg.copy()
@@ -334,6 +371,8 @@ def make_style(st, src, out, screens):
                     r = box(btns[bid]['rect'])
                     img.paste(bg.crop(r), r[:2])
                     st.arrow(img, d, r, way, pressed)
+            if name == 'workshop' and getattr(st, 'fresh_squares', False) and not st.layout:
+                fresh_squares(st, img, d, pressed)
             (dns if pressed else ups)[rel] = img
         if getattr(st, 'layout', None) and name in st.layout:
             # A style with its own layout: the screen drawn again in that layout, for 640 and the 16:9 design.
