@@ -120,6 +120,26 @@ class Style:
         self.plate(img, d, b, '', pressed)
         d.polygon(arrow_poly(b, way, 5 * S), fill=(30, 26, 12))
 
+    def decorate(self, img, screen, d):
+        """Extra art on a screen's background (same layout), after the header, before the buttons."""
+
+    # A style with its own layout (layout = {screen: {'moves': [...], 'wide': [...]}}, see make_skins.compose):
+    layout = None
+
+    def layout_bg(self, w, h):
+        return self.texture(w, h)
+
+    def layout_frame(self, img, d, kind, b):
+        pass
+
+    def square(self, img, d, b, which):
+        self.plate(img, d, b, 'Repair' if which == 'repair' else 'Scrap', False)
+
+    card = None  # own layout: tools shown on cards of this colour (None: moved as they are)
+
+    def card_frame(self, img, d, b):
+        pass
+
 
 class Steel(Style):
     """2. Steel and stencil (the Enhanced default): brushed steel, rivets, yellow enamel, stencil lettering."""
@@ -625,4 +645,394 @@ class HotRod(Style):
         d.polygon(arrow_poly(b, way, 6 * S), fill=(255, 200, 60))
 
 
-ALL = [Steel(), Hazard(), Pegboard(), HotRod(), Fifties(), Chrome(), Blueprint()]
+
+
+# ---- the workshop's pieces (640x480 rectangles x, y, w, h) that the own-layout styles move about
+TAB_R = [(3, 46, 121, 30), (139, 46, 90, 30), (244, 46, 71, 30), (330, 46, 174, 30)]
+BTN_Y = [103, 147, 191, 235, 279, 328, 372, 416]  # Show Condition .. Go To Auction, in the column's order
+BTN_R = [(522, y, 118, 30) for y in BTN_Y]
+TOOL_R = [(398, 92, 98, 70), (398, 163, 98, 70), (396, 234, 104, 44), (398, 286, 98, 70)]
+VIEW_R, BIN_R = (5, 85, 380, 257), (0, 352, 388, 128)
+BIN_UP_R, BIN_DN_R = (389, 370, 22, 33), (389, 442, 22, 33)
+REPAIR_R, SCRAP_R = (412, 370, 93, 50), (412, 425, 93, 50)
+EXIT_R = (591, 456, 49, 21)
+
+
+def ws_moves(tabs, btns, tools, view, binr, bin_up, bin_dn, repair, scrap, exit_r):
+    m = [('tab', a, b) for a, b in zip(TAB_R, tabs)] + [('plate', a, b) for a, b in zip(BTN_R, btns)]
+    m += [('art', a, b) for a, b in zip(TOOL_R, tools)]
+    m += [('square:repair', REPAIR_R, repair), ('square:scrap', SCRAP_R, scrap), ('plate', EXIT_R, exit_r),
+          ('arrow:up', BIN_UP_R, bin_up), ('arrow:down', BIN_DN_R, bin_dn), ('view', VIEW_R, view), ('bin', BIN_R, binr)]
+    return m
+
+
+def grid(xs, y0, dy, w, h, n):
+    return [(xs[i % len(xs)], y0 + (i // len(xs)) * dy, w, h) for i in range(n)]
+
+
+def burst(d, b, fill, outline=(0, 0, 0), spikes=12):
+    import math
+    x0, y0, x1, y1 = b
+    cx, cy, rx, ry = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2
+    pts = []
+    for k in range(spikes * 2):
+        a = math.pi * k / spikes
+        f = 1.0 if k % 2 == 0 else 0.72
+        pts.append((cx + math.cos(a) * rx * f, cy + math.sin(a) * ry * f))
+    d.polygon(pts, fill=fill, outline=outline, width=2 * S)
+
+
+class Garage(Style):
+    """7. The UI is the garage: wood panelling, a clipboard checklist for the jobs, pegboard tools, folder tabs."""
+    id, name = 'garage', 'Clipboard Garage'
+    unlock = 'chapters'
+    accent = (236, 190, 80)
+    contrast = 0.75
+    text_light = (250, 238, 210)
+    MARK, TYPE, SIGN = 'PermanentMarker-Regular.ttf', 'SpecialElite-Regular.ttf', 'Anton-Regular.ttf'
+    paper, ink = (246, 240, 222), (60, 58, 70)
+    PAPER, PENCIL, RED = (248, 244, 228), (52, 56, 70), (196, 40, 32)
+
+    def texture(self, w, h):
+        im = noise(w, h, 7, (122, 84, 50), streak=True)
+        d = ImageDraw.Draw(im)
+        for x in range(0, w, 34 * S):  # wall planks
+            d.line([(x, 0), (x, h)], fill=(78, 52, 30), width=S)
+        return im
+
+    def header(self, img, title):
+        d = ImageDraw.Draw(img)
+        img.paste(noise(img.width, 38 * S, 6, (70, 48, 30), streak=True), (0, 0))
+        d.rectangle((0, 37 * S, img.width, 39 * S), fill=(40, 26, 14))
+        sb = (6 * S, 4 * S, 230 * S, 34 * S)
+        d.rounded_rectangle(sb, 3 * S, fill=self.RED, outline=(250, 250, 250), width=S)
+        text_c(d, sb, 'GEARHEAD GARAGE', fit_font(d, 'GEARHEAD GARAGE', self.SIGN, 22, 210 * S, 26 * S), (255, 255, 255), (90, 10, 10))
+        mech_label(d, 'On duty:', font(self.TYPE, 11), (236, 222, 196))
+        text_c(d, (470 * S, 0, 636 * S, 38 * S), title, fit_font(d, title, self.MARK, 22, 160 * S, 30 * S), (250, 240, 220), (30, 20, 10))
+
+    def signin_header(self, img):
+        x1, y1 = 400 * S, 93 * S
+        img.paste(noise(x1, y1, 6, (70, 48, 30), streak=True), (0, 0))
+        d = ImageDraw.Draw(img)
+        sb = (20 * S, 16 * S, x1 - 20 * S, y1 - 16 * S)
+        d.rounded_rectangle(sb, 4 * S, fill=self.RED, outline=(250, 250, 250), width=2 * S)
+        text_c(d, sb, 'GEARHEAD GARAGE', fit_font(d, 'GEARHEAD GARAGE', self.SIGN, 40, x1 - 70 * S, 50 * S), (255, 255, 255), (90, 10, 10))
+
+    def decorate(self, img, screen, d):
+        if screen != 'workshop':
+            return
+        # the clipboard behind the jobs column, the pegboard behind the tools
+        cb = (516 * S, 92 * S, 638 * S, 454 * S)
+        d.rounded_rectangle((cb[0] - 3 * S, cb[1] - 3 * S, cb[2] + 3 * S, cb[3] + 3 * S), 5 * S, fill=(150, 104, 56), outline=(70, 46, 24), width=S)
+        d.rectangle(cb, fill=self.PAPER)
+        for y in range(cb[1] + 14 * S, cb[3], 11 * S):
+            d.line([(cb[0], y), (cb[2], y)], fill=(196, 210, 230), width=1)
+        d.rounded_rectangle((560 * S, 86 * S, 596 * S, 98 * S), 2 * S, fill=(180, 182, 188), outline=(90, 90, 96), width=S)
+        pb = (394 * S, 90 * S, 502 * S, 360 * S)
+        img.paste(noise(pb[2] - pb[0], pb[3] - pb[1], 6, (186, 146, 100), blur=1), pb[:2])
+        for y in range(pb[1] + 6 * S, pb[3], 14 * S):
+            for x in range(pb[0] + 6 * S, pb[2], 14 * S):
+                d.ellipse((x - 1.5 * S, y - 1.5 * S, x + 1.5 * S, y + 1.5 * S), fill=(96, 66, 40))
+
+    def plate(self, img, d, b, label, pressed):
+        x0, y0, x1, y1 = b
+        d.rectangle(b, fill=(236, 226, 196) if pressed else self.PAPER)
+        d.line([(x0, y1 - S), (x1, y1 - S)], fill=(196, 210, 230), width=S)
+        h = y1 - y0
+        bs = min(h - 8 * S, 12 * S)
+        if label and bs > 5 * S:
+            cb = (x0 + 4 * S, (y0 + y1 - bs) / 2, x0 + 4 * S + bs, (y0 + y1 + bs) / 2)
+            d.rectangle(cb, outline=self.PENCIL, width=S)
+            if pressed:
+                d.line([(cb[0] + 2 * S, (cb[1] + cb[3]) / 2), ((cb[0] + cb[2]) / 2, cb[3] - 2 * S), (cb[2] + 3 * S, cb[1] - 3 * S)], fill=self.RED, width=2 * S)
+            tb = (cb[2] + 2 * S, y0, x1, y1)
+        else:
+            tb = b
+        if label:
+            t, f = label_fit(d, label, self.MARK, 13, tb, 6 * S, 6 * S, 8)
+            text_c(d, tb, t, f, self.PENCIL)
+
+    def tab(self, img, d, b, label, selected):
+        x0, y0, x1, y1 = b
+        col = (232, 200, 130) if selected else (196, 168, 112)
+        d.polygon([(x0, y1), (x0 + 6 * S, y0), (x1 - 6 * S, y0), (x1, y1)], fill=col, outline=(110, 84, 46))
+        f = fit_font(d, label.upper(), self.MARK, 16, (x1 - x0) - 16 * S, (y1 - y0) - 6 * S)
+        text_c(d, b, label.upper(), f, (60, 44, 24) if selected else (110, 84, 52))
+
+    def arrow(self, img, d, b, way, pressed):
+        d.rectangle(b, fill=(236, 226, 196) if pressed else self.PAPER, outline=(110, 84, 46), width=S)
+        d.polygon(arrow_poly(b, way, 5 * S), fill=self.PENCIL)
+
+
+class Arcade(Style):
+    """15. Arcade cabinet: midnight blue, neon outlines, pixel lettering. The car view stays sharp (no blur)."""
+    id, name = 'arcade', 'Arcade'
+    unlock = 'badges30'
+    accent = (255, 70, 200)
+    contrast = 0.7
+    text_light = (170, 240, 255)
+    PIX = 'PressStart2P-Regular.ttf'
+    paper, ink = (226, 232, 255), (40, 24, 110)
+    CYAN, MAG, YEL = (40, 230, 255), (255, 60, 200), (255, 230, 40)
+
+    def texture(self, w, h):
+        im = noise(w, h, 5, (22, 18, 58))
+        d = ImageDraw.Draw(im)
+        for y in range(0, h, 3 * S):  # faint scanlines on the cabinet art only
+            d.line([(0, y), (w, y)], fill=(14, 12, 40), width=1)
+        return im
+
+    def glow_box(self, img, b, col, width=2):
+        x0, y0, x1, y1 = [int(v) for v in b]
+        layer = Image.new('RGBA', img.size, (0, 0, 0, 0))
+        ImageDraw.Draw(layer).rectangle((x0, y0, x1, y1), outline=col + (255,), width=width * S)
+        g = layer.filter(ImageFilter.GaussianBlur(3 * S))
+        if img.mode == 'RGBA':
+            img.alpha_composite(g)
+            img.alpha_composite(layer)
+        else:
+            img.paste(g, (0, 0), g)
+            img.paste(layer, (0, 0), layer)
+
+    def header(self, img, title):
+        d = ImageDraw.Draw(img)
+        d.rectangle((0, 0, img.width, 38 * S), fill=(6, 4, 18))
+        d.rectangle((0, 37 * S, img.width, 39 * S), fill=self.MAG)
+        f = font(self.PIX, 14)
+        d.text((9 * S, 12 * S), 'GEARHEAD GARAGE', font=f, fill=(0, 140, 170))
+        d.text((8 * S, 11 * S), 'GEARHEAD GARAGE', font=f, fill=self.MAG)
+        mech_label(d, '1UP', font(self.PIX, 8), self.YEL)
+        t = 'STAGE: ' + title
+        text_c(d, (470 * S, 0, 636 * S, 38 * S), t, fit_font(d, t, self.PIX, 10, 160 * S, 20 * S), self.CYAN)
+
+    def signin_header(self, img):
+        x1, y1 = 400 * S, 93 * S
+        d = ImageDraw.Draw(img)
+        d.rectangle((0, 0, x1, y1), fill=(6, 4, 18))
+        f = fit_font(d, 'GEARHEAD GARAGE', self.PIX, 24, x1 - 40 * S, 40 * S)
+        text_c(d, (0, 0, x1, y1), 'GEARHEAD GARAGE', f, self.MAG, (0, 140, 170), off=2)
+        d.rectangle((0, y1, x1, y1 + 2 * S), fill=self.CYAN)
+
+    def decorate(self, img, screen, d):
+        if screen == 'workshop':
+            self.glow_box(img, (3 * S, 83 * S, 387 * S, 344 * S), self.CYAN)
+            self.glow_box(img, (396 * S, 90 * S, 502 * S, 360 * S), self.MAG)
+
+    def plate(self, img, d, b, label, pressed):
+        x0, y0, x1, y1 = b
+        d.rectangle(b, fill=self.CYAN if pressed else (8, 6, 24), outline=self.CYAN, width=2 * S)
+        if label:
+            t, f = label_fit(d, label.upper(), self.PIX, 7, b, 8 * S, 6 * S, 5)
+            text_c(d, b, t, f, (8, 6, 24) if pressed else (255, 255, 255))
+
+    def tab(self, img, d, b, label, selected):
+        x0, y0, x1, y1 = b
+        d.rectangle(b, fill=self.MAG if selected else (24, 16, 60), outline=self.MAG, width=2 * S)
+        lab = 'RUN GEAR' if label.upper() == 'RUNNING GEAR' else label.upper()
+        f = fit_font(d, lab, self.PIX, 9, (x1 - x0) - 10 * S, (y1 - y0) - 8 * S)
+        text_c(d, b, lab, f, (255, 255, 255))
+
+    def arrow(self, img, d, b, way, pressed):
+        d.rectangle(b, fill=self.YEL if pressed else (8, 6, 24), outline=self.YEL, width=2 * S)
+        d.polygon(arrow_poly(b, way, 5 * S), fill=(8, 6, 24) if pressed else self.YEL)
+
+
+class Comic(Style):
+    """12. Comic book: halftone pages, speech-bubble buttons, FIX! and KRUNCH! bursts; its own layout."""
+    id, name = 'comic', 'Comic Book'
+    unlock = 'scrap150'
+    accent = (230, 30, 40)
+    contrast = 0.6
+    text_light = (24, 24, 24)
+    BANG = 'Bangers-Regular.ttf'
+    paper, ink = (255, 250, 230), (20, 40, 140)
+    YEL, BLUE, RED = (255, 222, 60), (28, 80, 200), (230, 30, 40)
+
+    layout = {'workshop': {
+        'moves': ws_moves(grid([392, 516], 46, 30, 120, 26, 4), grid([392, 516], 110, 36, 120, 30, 8),
+                          [(400, 254, 104, 58), (524, 254, 104, 58), (396, 318, 112, 40), (524, 316, 104, 58)],
+                          (6, 46, 378, 300), (0, 352, 360, 128), (362, 370, 24, 36), (362, 440, 24, 36),
+                          (392, 384, 120, 44), (516, 384, 120, 44), (580, 8, 56, 24)),
+        'wide': ws_moves(grid([590, 722], 46, 32, 124, 28, 4), grid([590, 722], 116, 40, 124, 32, 8),
+                         [(600, 280, 104, 66), (732, 280, 104, 66), (596, 350, 112, 46), (732, 348, 104, 66)],
+                         (10, 48, 566, 306), (0, 358, 548, 122), (552, 370, 24, 40), (552, 432, 24, 40),
+                         (590, 420, 124, 52), (722, 420, 124, 52), (792, 8, 56, 24)),
+    }}
+
+    def texture(self, w, h):
+        im = Image.new('RGB', (w, h), (255, 236, 150))
+        d = ImageDraw.Draw(im)
+        st = 7 * S
+        for y in range(0, h, st):
+            off = st // 2 if (y // st) % 2 else 0
+            for x in range(off, w, st):
+                d.ellipse((x - 1.4 * S, y - 1.4 * S, x + 1.4 * S, y + 1.4 * S), fill=(246, 178, 70))
+        return im
+
+    def header(self, img, title):
+        d = ImageDraw.Draw(img)
+        W = img.width
+        d.rectangle((0, 0, W, 39 * S), fill=self.BLUE)
+        d.rectangle((0, 38 * S, W, 41 * S), fill=(0, 0, 0))
+        f = font(self.BANG, 30)
+        for dx, dy in [(-2, 0), (2, 0), (0, -2), (0, 2), (3, 3)]:
+            d.text((10 * S + dx * S, 2 * S + dy * S), 'GEARHEAD GARAGE!', font=f, fill=(0, 0, 0))
+        d.text((10 * S, 2 * S), 'GEARHEAD GARAGE!', font=f, fill=self.YEL)
+        mech_label(d, 'STARRING:', font(self.BANG, 13), (255, 255, 255))
+        x1 = W - 70 * S if W > 2600 else 574 * S  # leave room for Exit, which this layout puts top right
+        tb = (x1 - 150 * S, 4 * S, x1, 34 * S)
+        text_c(d, tb, title + '!', fit_font(d, title + '!', self.BANG, 26, 146 * S, 28 * S), (255, 255, 255), (0, 0, 0), 2)
+
+    def signin_header(self, img):
+        x1, y1 = 400 * S, 93 * S
+        d = ImageDraw.Draw(img)
+        d.rectangle((0, 0, x1, y1), fill=self.BLUE)
+        d.rectangle((0, y1, x1, y1 + 3 * S), fill=(0, 0, 0))
+        f = fit_font(d, 'GEARHEAD GARAGE!', self.BANG, 56, x1 - 40 * S, 64 * S)
+        text_c(d, (0, 0, x1, y1), 'GEARHEAD GARAGE!', f, self.YEL, (0, 0, 0), 3)
+
+    card = (255, 252, 240)
+
+    def card_frame(self, img, d, b):
+        d.rectangle(b, outline=(0, 0, 0), width=2 * S)
+
+    def layout_frame(self, img, d, kind, b):
+        x0, y0, x1, y1 = b
+        d.rectangle((x0 - 2 * S, y0 - 2 * S, x1 + 7 * S, y1 + 7 * S), fill=(0, 0, 0))  # panel border + drop shadow
+        d.rectangle((x0 - 4 * S, y0 - 4 * S, x1 + 3 * S, y1 + 3 * S), outline=(0, 0, 0), width=3 * S)
+
+    def plate(self, img, d, b, label, pressed):
+        x0, y0, x1, y1 = b
+        tail = min(6 * S, (y1 - y0) // 4)
+        body = (x0 + S, y0 + S, x1 - S, y1 - tail)
+        r = (body[3] - body[1]) / 2
+        d.polygon([(x0 + 12 * S, body[3] - 2 * S), (x0 + 22 * S, body[3] - 2 * S), (x0 + 8 * S, y1)], fill=(0, 0, 0))
+        d.rounded_rectangle(body, r, fill=self.YEL if pressed else (255, 255, 255), outline=(0, 0, 0), width=2 * S)
+        d.polygon([(x0 + 13 * S, body[3] - 3 * S), (x0 + 20 * S, body[3] - 3 * S), (x0 + 10 * S, y1 - 2 * S)],
+                  fill=self.YEL if pressed else (255, 255, 255))
+        if label:
+            t, f = label_fit(d, label.upper(), self.BANG, 16, body, 12 * S, 4 * S, 10)
+            text_c(d, body, t, f, (0, 0, 0))
+
+    def tab(self, img, d, b, label, selected):
+        x0, y0, x1, y1 = b
+        d.rectangle(b, fill=self.YEL if selected else (255, 255, 255), outline=(0, 0, 0), width=2 * S)
+        f = fit_font(d, label.upper(), self.BANG, 18, (x1 - x0) - 8 * S, (y1 - y0) - 4 * S)
+        text_c(d, b, label.upper(), f, (0, 0, 0))
+
+    def arrow(self, img, d, b, way, pressed):
+        d.rectangle(b, fill=self.YEL if pressed else (255, 255, 255), outline=(0, 0, 0), width=2 * S)
+        d.polygon(arrow_poly(b, way, 4 * S), fill=(0, 0, 0))
+
+    def square(self, img, d, b, which):
+        fill = (60, 200, 70) if which == 'repair' else self.RED
+        burst(d, b, fill, spikes=11 if which == 'repair' else 14)
+        t = 'FIX!' if which == 'repair' else 'KRUNCH!'
+        x0, y0, x1, y1 = b
+        f = fit_font(d, t, self.BANG, 26, (x1 - x0) * 0.62, (y1 - y0) * 0.6)
+        text_c(d, b, t, f, self.YEL if which == 'scrap' else (255, 255, 255), (0, 0, 0), 1.5)
+
+
+TOY_COLS = [(236, 110, 20), (20, 150, 210), (130, 80, 220), (30, 160, 80), (226, 60, 130), (220, 160, 0)]
+
+
+class Toy(Style):
+    """17. Toy garage: chunky plastic pills in bright colours, rounded everything, a toy-box roof over the view."""
+    id, name = 'toy', 'Toy Box'
+    unlock = 'santa'
+    accent = (255, 120, 0)
+    contrast = 0.55
+    text_light = (255, 255, 255)
+    F = 'Fredoka.ttf'
+    paper, ink = (255, 252, 240), (40, 90, 200)
+    _n = 0
+
+    layout = {'workshop': {
+        'moves': ws_moves([(6, 46 + i * 28, 112, 25) for i in range(4)], [(6, 162 + i * 28, 112, 25) for i in range(8)],
+                          [(538, 46, 98, 70), (538, 118, 98, 70), (534, 190, 104, 44), (538, 236, 98, 70)],
+                          (124, 46, 382, 272), (122, 326, 384, 126), (508, 334, 22, 40), (508, 408, 22, 40),
+                          (538, 316, 98, 52), (538, 374, 98, 52), (580, 8, 56, 24)),
+        'wide': ws_moves([(8, 48 + i * 34, 142, 30) for i in range(4)], [(8, 190 + i * 32, 142, 28) for i in range(8)],
+                         [(712, 46, 112, 80), (712, 130, 112, 80), (704, 214, 128, 50), (712, 268, 112, 80)],
+                         (162, 72, 520, 296), (162, 378, 500, 98), (666, 380, 22, 44), (666, 430, 22, 44),
+                         (696, 356, 150, 54), (696, 416, 150, 54), (792, 8, 56, 24)),
+    }}
+
+    def texture(self, w, h):
+        return noise(w, h, 4, (96, 196, 104), blur=1)
+
+    def colour(self, label):
+        return TOY_COLS[sum(map(ord, label or 'x')) % len(TOY_COLS)]
+
+    def pill(self, d, b, col, r=None):
+        x0, y0, x1, y1 = b
+        r = (y1 - y0) / 2 if r is None else r
+        d.rounded_rectangle((x0, y0 + 2 * S, x1, y1), r, fill=tuple(max(0, c - 60) for c in col))  # its shadow
+        d.rounded_rectangle((x0, y0, x1, y1 - 2 * S), r, fill=col)
+        d.rounded_rectangle((x0 + 6 * S, y0 + 2 * S, x1 - 6 * S, y0 + (y1 - y0) * 0.28), r, fill=tuple(min(255, c + 30) for c in col))
+
+    def header(self, img, title):
+        d = ImageDraw.Draw(img)
+        W = img.width
+        d.rectangle((0, 0, W, 40 * S), fill=(110, 180, 250))
+        self.pill(d, (6 * S, 4 * S, 210 * S, 34 * S), (230, 50, 50))
+        text_c(d, (6 * S, 4 * S, 210 * S, 32 * S), 'Gearhead Garage', fit_font(d, 'Gearhead Garage', self.F, 22, 190 * S, 24 * S), (255, 255, 255))
+        mech_label(d, 'Mechanic', font(self.F, 14), (30, 70, 150))
+        x1 = W - 70 * S if W > 2600 else 574 * S
+        tb = (x1 - 150 * S, 5 * S, x1, 33 * S)
+        self.pill(d, tb, (250, 200, 40))
+        text_c(d, (tb[0], tb[1], tb[2], tb[3] - 2 * S), title.title(), fit_font(d, title.title(), self.F, 20, 136 * S, 22 * S), (120, 70, 0))
+
+    def signin_header(self, img):
+        x1, y1 = 400 * S, 93 * S
+        d = ImageDraw.Draw(img)
+        d.rectangle((0, 0, x1, y1), fill=(110, 180, 250))
+        self.pill(d, (20 * S, 14 * S, x1 - 20 * S, y1 - 12 * S), (230, 50, 50))
+        f = fit_font(d, 'Gearhead Garage', self.F, 40, x1 - 70 * S, 50 * S)
+        text_c(d, (20 * S, 14 * S, x1 - 20 * S, y1 - 14 * S), 'Gearhead Garage', f, (255, 255, 255))
+
+    card = (255, 255, 255)
+
+    def card_frame(self, img, d, b):
+        d.rounded_rectangle(b, 10 * S, outline=(250, 200, 40), width=3 * S)
+
+    def layout_frame(self, img, d, kind, b):
+        x0, y0, x1, y1 = b
+        if kind == 'view':
+            d.rounded_rectangle((x0 - 6 * S, y0 - 6 * S, x1 + 6 * S, y1 + 6 * S), 10 * S, fill=(230, 50, 50))
+            if y0 > 60 * S:  # room above it (the 16:9 design): a toy-box roof
+                d.polygon([(x0 - 10 * S, y0 - 4 * S), ((x0 + x1) / 2, 42 * S), (x1 + 10 * S, y0 - 4 * S)], fill=(250, 200, 40))
+        else:
+            d.rounded_rectangle((x0 - 5 * S, y0 - 3 * S, x1 + 5 * S, y1 + 3 * S), 10 * S, fill=(250, 200, 40))
+
+    def plate(self, img, d, b, label, pressed):
+        x0, y0, x1, y1 = b
+        col = self.colour(label)
+        if pressed:
+            col = tuple(max(0, c - 40) for c in col)
+        self.pill(d, b, col)
+        if label:
+            t, f = label_fit(d, label.title(), self.F, 14, (x0, y0, x1, y1 - 2 * S), 10 * S, 4 * S, 8)
+            text_c(d, (x0, y0, x1, y1 - 2 * S), t, f, (255, 255, 255), tuple(max(0, c - 110) for c in col))
+
+    def tab(self, img, d, b, label, selected):
+        x0, y0, x1, y1 = b
+        self.pill(d, b, (250, 200, 40) if selected else (250, 250, 250))
+        lab = label.title()
+        f = fit_font(d, lab, self.F, 17, (x1 - x0) - 12 * S, (y1 - y0) - 6 * S)
+        text_c(d, (x0, y0, x1, y1 - 2 * S), lab, f, (110, 70, 0) if selected else (90, 90, 110))
+
+    def arrow(self, img, d, b, way, pressed):
+        x0, y0, x1, y1 = b
+        d.rounded_rectangle(b, min(x1 - x0, y1 - y0) / 2, fill=(230, 230, 230) if pressed else (255, 255, 255))
+        d.polygon(arrow_poly(b, way, 5 * S), fill=(40, 120, 220))
+
+    def square(self, img, d, b, which):
+        col = (60, 200, 110) if which == 'repair' else (240, 70, 70)
+        self.pill(d, b, col, 14 * S)
+        t = 'Fix it!' if which == 'repair' else 'Toss it!'
+        x0, y0, x1, y1 = b
+        text_c(d, (x0, y0, x1, y1 - 2 * S), t, fit_font(d, t, self.F, 22, (x1 - x0) - 12 * S, (y1 - y0) - 12 * S), (255, 255, 255))
+
+
+ALL = [Steel(), Hazard(), Pegboard(), HotRod(), Fifties(), Chrome(), Blueprint(), Garage(), Comic(), Arcade(), Toy()]

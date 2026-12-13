@@ -23,7 +23,10 @@ constexpr float kLotListRowH = 19;
 SDL_FRect lot_list_card(int n);
 // Row i on screen (0..kLotListRows-1) of a card for n rows.
 SDL_FRect lot_list_row(int n, int i);
-// The lot index under a point (scroll counted in), -1 inside the card but on no row, -2 outside the card.
+// The footer's button (Buy 4 More Spaces, the bigger lot) along the card's bottom right.
+SDL_FRect lot_list_buy_rect(int n);
+// The lot index under a point (scroll counted in), -1 inside the card but on no row, -2 outside the card,
+// -3 on the footer's button.
 int lot_list_at(int n, int scroll, float x, float y);
 int lot_list_max_scroll(int n);
 const char* lot_list_status(int status);

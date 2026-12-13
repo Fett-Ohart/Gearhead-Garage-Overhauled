@@ -87,6 +87,7 @@ public:
     bool raw() const { return raw_; }
     SDL_FRect place(SDL_FRect r) const { return raw_ ? r : layout.map_rect(r); }
     float place_x(float x, float y) const { return raw_ ? x : layout.map_x(x, y); }
+    SDL_FPoint place_pt(float x, float y) const { return raw_ ? SDL_FPoint{x, y} : layout.map_pt(x, y); }
     // The screen's 640x480 background, widened by its plan (or centred, garage wall beside it).
     void draw_background(const std::string& rel);
     // Garage wall (the car lot's plain block wall art, tiled) in a canvas rectangle.
@@ -99,6 +100,7 @@ private:
         float scale = 1;  // texture pixels per original pixel
     };
     Tex texture(const std::string& rel, Key key);
+    Tex wide_texture(const std::string& rel);  // the UI style's 16:9 design of a screen (skins/<id>/wide/<rel>)
     SDL_Renderer* r_;
     bool raw_ = false;
     bool upscaled_ = false;
