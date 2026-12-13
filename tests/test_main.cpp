@@ -40,5 +40,6 @@
 #include "test_outdoor.inc"
 #include "test_kinds.inc"
 #include "test_talk.inc"
+#include "test_faces.inc"
 
 int main() { return check::run_all(); }

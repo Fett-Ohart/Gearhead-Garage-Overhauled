@@ -1,0 +1,62 @@
+#include "storyfaces.h"
+
+#include <cstdlib>
+#include <map>
+#include <vector>
+
+namespace gh {
+
+namespace {
+// The first chapter's pictures, two per customer (img000 sad, img001 happy, img002 the next customer...).
+const std::map<std::string, std::vector<const char*>>& chapter_faces() {
+    static const std::map<std::string, std::vector<const char*>> m = {
+        {"cab", {"cigar", "raul", "cap", "pat"}},
+        {"ecoline", {"sailor", "biker", "shaft", "drcranky", "biff"}},
+        {"escort", {"julie", "meat", "cop", "burgle", "frizz", "granny2"}},
+        {"f150", {"fatboy"}},
+        {"fairmont", {"leia", "cowboy"}},
+        {"mustang", {"granny", "worker"}},
+        {"tbird", {"sneed", "fonz"}},
+        {"tutorial", {"annie", "pat", "mort", "bach", "joe", "jack", "foxy", "meat", "granny2"}},
+    };
+    return m;
+}
+// Old face names whose painted person has another id.
+std::string person_id(const std::string& face) {
+    if (face == "hank") return "old_hank";
+    if (face == "pickett") return "mrs_pickett";
+    return face;
+}
+}  // namespace
+
+OldFace old_face(const std::string& image) {
+    std::string s = image;
+    for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
+    if (s.rfind("jobs/random/", 0) == 0 && s.size() > 18) {
+        const std::string f = s.substr(12);
+        const size_t dash = f.rfind('-');
+        if (dash == std::string::npos || dash + 1 >= f.size()) return {};
+        return {person_id(f.substr(0, dash)), f[dash + 1] == 'h' ? "happy" : "worried"};
+    }
+    if (s.rfind("jobs/", 0) == 0) {
+        const size_t slash = s.find('/', 5);
+        if (slash == std::string::npos || s.compare(slash + 1, 3, "img") != 0) return {};
+        const auto it = chapter_faces().find(s.substr(5, slash - 5));
+        if (it == chapter_faces().end()) return {};
+        const int n = std::atoi(s.c_str() + slash + 4);
+        if (n < 0 || size_t(n / 2) >= it->second.size()) return {};
+        return {person_id(it->second[size_t(n / 2)]), n % 2 ? "happy" : "worried"};
+    }
+    return {};
+}
+
+std::string painted_for_old(const std::string& image, const std::function<bool(const std::string&)>& exists) {
+    const OldFace f = old_face(image);
+    if (f.id.empty()) return {};
+    const std::string dir = "faces/people/" + f.id + "/";
+    for (const std::string& m : {f.mood, std::string(f.mood == "happy" ? "happy" : "neutral"), std::string("neutral")})
+        if (exists(dir + m + ".jpg")) return dir + m + ".jpg";
+    return {};
+}
+
+}  // namespace gh

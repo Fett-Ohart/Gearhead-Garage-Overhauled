@@ -13,7 +13,7 @@ sys.path.insert(0, HERE)
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 MOODS = ["neutral", "happy", "angry", "worried", "embarrassed", "excited", "sad", "crying", "smug", "panicked",
          "shocked", "shifty", "tears", "starstruck", "exhausted", "unimpressed"]
-SRC = ("kit.py", "cast.py", "parts2.py", "gen.py", "roles.py", "paint.py", "make_faces.py")
+SRC = ("kit.py", "cast.py", "parts2.py", "gen.py", "roles.py", "paint.py")  # what the pictures depend on
 
 def kit_hash():
     h = hashlib.sha1()
@@ -45,6 +45,11 @@ def main():
     ap.add_argument("--only", default="")
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 2)
     a = ap.parse_args()
+    try:
+        import cairosvg, numpy, scipy, PIL  # noqa: F401
+    except ImportError as e:
+        print(f"skipped, missing {e.name} (pip install cairosvg numpy scipy pillow); the game keeps the original faces")
+        return
     people = [e for e in json.load(open(a.people)) if e.get("portrait")]
     if a.only: people = [e for e in people if e["id"] in a.only.split(",")]
     khash = kit_hash()

@@ -27,6 +27,7 @@
 #include "buyers.h"
 #include "outdoor.h"
 #include "people.h"
+#include "storyfaces.h"
 #include "lotlist.h"
 #include "lotpeople.h"
 #include "autocar.h"
@@ -2059,7 +2060,12 @@ int main(int argc, char** argv) {
     // Jobs.
     int job_hint = 0;  // next hint the Job Help tab shows
     auto job_image = [&](const gh::Job& j, int phase_image) {
-        return phase_image >= 0 && phase_image < int(j.images.size()) ? j.images[size_t(phase_image)] : std::string();
+        std::string im = phase_image >= 0 && phase_image < int(j.images.size()) ? j.images[size_t(phase_image)] : std::string();
+        if (settings.updated() && !im.empty()) {  // Enhanced: the painted portrait of that old customer (storyfaces.h)
+            std::string p = gh::painted_for_old(im, [&](const std::string& f) { return pack.exists(f); });
+            if (!p.empty()) im = std::move(p);
+        }
+        return im;
     };
     auto request_image = [&](const gh::Job& j) {
         for (const auto& p : j.phases) if (p.type == 0) return job_image(j, p.image);
@@ -2068,8 +2074,14 @@ int main(int argc, char** argv) {
     auto job_fee = [&](const gh::Job& j) { return gh::story_fee(j, settings.updated()); };
     auto talk_on = [&] { return settings.updated() && !talk_lib.cats.empty(); };
     auto job_caption = [&](const gh::Job& j) {  // Enhanced: the customer's name under their face
-        if (!talk_on() || !j.talk.is_object()) return std::string();
-        const gh::talk::Person* p = talk_lib.person(j.talk.value("person", std::string()));
+        if (!talk_on()) return std::string();
+        std::string id = j.talk.is_object() ? j.talk.value("person", std::string()) : std::string();
+        if (id.empty()) {  // a story job: the person its old picture shows (storyfaces.h)
+            for (const auto& im : j.images)
+                if (const gh::OldFace f = gh::old_face(im); !f.id.empty()) { id = f.id; break; }
+            if (!id.empty() && !pack.exists("faces/people/" + id + "/neutral.jpg")) id.clear();
+        }
+        const gh::talk::Person* p = talk_lib.person(id);
         return p ? (!p->name.empty() ? p->name : p->call) : std::string();
     };
     auto talk_rnd = [] { return SDL_randf(); };
@@ -3268,7 +3280,21 @@ int main(int argc, char** argv) {
         if (!ok) return;
         m->jobs_since_buyer = 0;
         save_mech_raw();
-        if (!comment_book.customers.empty()) {  // one of the customers (the generous ones look happy)
+        std::string buyer_name;  // Enhanced: one of the painted people (people.json), named under the face
+        if (talk_on()) {
+            std::vector<const gh::talk::Person*> pool;
+            for (const auto& p : talk_lib.cast)
+                if (!p.portraits.empty() && p.kind != "story") pool.push_back(&p);
+            if (!pool.empty()) {
+                const gh::talk::Person* who = pool[std::min(pool.size() - 1, size_t(SDL_randf() * float(pool.size())))];
+                const char* mood = buyer_offer.kind == gh::BuyerKind::lowball ? "smug"
+                                 : buyer_offer.kind == gh::BuyerKind::generous ? "excited"
+                                 : buyer_offer.kind == gh::BuyerKind::bonehead ? "starstruck" : "happy";
+                buyer_offer.face = gh::talk::portrait(*who, mood, pack);
+                buyer_name = who->name;
+            }
+        }
+        if (buyer_offer.face.empty() && !comment_book.customers.empty()) {  // one of the customers (the generous ones look happy)
             const auto& who = comment_book.customers[std::min(comment_book.customers.size() - 1,
                                                               size_t(SDL_randf() * float(comment_book.customers.size())))];
             std::string f = buyer_offer.kind == gh::BuyerKind::lowball ? who.sad : who.happy;
@@ -3279,7 +3305,8 @@ int main(int argc, char** argv) {
         sounds.play("sound/Sound16/job/bepbeep.wav");
         show(gh::Dialog::job("Buyer", gh::buyer_text(buyer_offer, car_name, part_name) +
                                           (change ? "\n\nDo the work?" : "\n\nSell it?"),
-                             buyer_offer.face, gh::buyer_work(buyer_offer), "$" + money(buyer_offer.amount), change ? "buyerchange" : "buyer", {"yes", "no"}));
+                             buyer_offer.face, gh::buyer_work(buyer_offer), "$" + money(buyer_offer.amount), change ? "buyerchange" : "buyer", {"yes", "no"},
+                             buyer_name));
     };
     auto buyer_answer = [&](const std::string& purpose, const std::string& button) {
         gh::Mechanic* m = mech();
@@ -6539,6 +6566,8 @@ int main(int argc, char** argv) {
                         customer_people_read = true;
                         if (auto j = pack.exists("people/customers.json") ? pack.load_json("people/customers.json") : std::nullopt)
                             customer_people = gh::people_from_json(*j);
+                        if (auto j = pack.exists("people/people.json") ? pack.load_json("people/people.json") : std::nullopt)
+                            for (auto& p : gh::people_from_json(*j)) customer_people.push_back(std::move(p));  // the painted buyers
                     }
                     auto footprint = [&](size_t k, gh::LotFootprint& f) {
                         if (k == lot_pos && car_gpu) { f = gh::lot_footprint(car.min, car.max, car_place); return true; }
