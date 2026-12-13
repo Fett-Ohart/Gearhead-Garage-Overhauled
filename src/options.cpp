@@ -48,7 +48,7 @@ Options parse_options(const std::vector<std::string>& args) {
         } else if (a == "--screenshot") {
             if (!value(o.screenshot)) break;
         } else if (a == "--record") {
-            // tool helper for the Shop Manual pictures: DIR:FROM:EVERY:COUNT (from frame FROM, every EVERY-th frame, COUNT frames)
+            // tool helper for the Shop Manual clips: DIR:FROM_MS:EVERY_MS:COUNT (from FROM ms after start, a frame every EVERY ms)
             if (!value(v)) break;
             int nums[3] = {0, 1, 1};
             std::string rest = v;
@@ -59,7 +59,7 @@ Options parse_options(const std::vector<std::string>& args) {
                 rest = rest.substr(0, c);
             }
             if (!ok || rest.empty() || nums[0] < 0 || nums[1] < 1 || nums[2] < 1 || nums[2] > 999) {
-                o.error = "bad --record '" + v + "' (use DIR:FROM:EVERY:COUNT, e.g. clips/x:200:3:40)";
+                o.error = "bad --record '" + v + "' (use DIR:FROM_MS:EVERY_MS:COUNT, e.g. clips/x:4000:100:40)";
                 break;
             }
             o.record = rest;

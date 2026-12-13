@@ -300,6 +300,17 @@ TEST(lot_second_row) {
     gh::add_lot_roof_shade(env, s, 12);
     CHECK(env.shadows.size() == 3);
     for (const auto& sh : env.shadows) CHECK(sh.strength < 0);  // roofs: keep snow and rain off the ground under them
+    {  // a tall vehicle (a semi, an RV) under a carport: that carport is left out, an ordinary car keeps it
+        const auto ports = gh::lot_carports(s, 12);
+        const float cx = (ports[1].xl + ports[1].xb) * 0.5f, cz = (ports[1].z0 + ports[1].z1) * 0.5f;
+        const std::pair<gh::Vec3, gh::Vec3> car{{cx - 200, -12, cz - 80}, {cx + 200, 100, cz + 80}};
+        const std::pair<gh::Vec3, gh::Vec3> rig{{cx - 300, -12, cz - 100}, {cx + 300, 320, cz + 100}};
+        CHECK(gh::lot_carport_blocked(s, 12, {car}) == 0);
+        CHECK(gh::lot_carport_blocked(s, 12, {car, rig}) == 2);
+        gh::Renderer3D::Env e2;
+        gh::add_lot_roof_shade(e2, s, 12, 2);
+        CHECK(e2.shadows.size() == 2);
+    }
     const gh::Model d = gh::make_lot_dressing(s, "Fett", 1, 12);
     int ports = 0;
     for (const auto& part : d.parts) ports += part.node.find(":sheet") != std::string::npos ? 1 : 0;

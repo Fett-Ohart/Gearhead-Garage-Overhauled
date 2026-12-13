@@ -116,12 +116,12 @@ def honda_accord():
     deck short and high with tail lamps wrapping round its corners."""
     L, W = 308, 116
     xf, xr = L / 2, -L / 2
-    ys, yb, yr = G + 12, G + 58, G + 93
+    ys, yb, yr = G + 12, G + 57, G + 92
     m, g, d, shl, parts, prof = sedan(
         "2003 Honda Accord", L=L, W=W, axf=90, axr=-85, R=20.5, tw=14, ys=ys, yb=yb, yr=yr, xa=74, xrf=20, xrr=-56,
         xc=-100, bx=-16, rwd=False, eng_dx=2, cab_x=-12, crown=6, body_line=(yb - 20, yb - 9),
         belt_rise=5, nose_drop=10, hood_curve=1.4, tail_drop=2.5, nose_r=15, nose_flat=0.4, tail_r=11, tail_flat=0.52,
-        lean=3.0, glass=dict(tumble=9, roof_arc=3.6, ws_bow=0.14, rw_bow=0.2, inset=3, c_thick=8, roof_crown=5.5))
+        lean=3.3, glass=dict(tumble=10.5, roof_arc=3.6, ws_bow=0.14, rw_bow=0.2, inset=3, c_thick=8, roof_crown=5.5))
     m.engine = "four_modern"
     yt, ytr = prof.top(xf), prof.top(xr)
     front(m, prof, "Grille", -16, 16, yt - 8, yt - 1, proud=0.9, pair=False, color=BLACK, finish=GRILLE)

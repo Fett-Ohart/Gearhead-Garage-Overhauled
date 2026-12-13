@@ -448,6 +448,14 @@ def main():
     json.dump([{'id': s.id, 'name': s.name, 'unlock': s.unlock, 'accent': list(s.accent)} for s in have],
               open(idx_path, 'w'), indent=1)
     sparkplug_pointer(a.pack)
+    # The Shop Manual's header, plate and screen line in each style (tools/make_manual_art.py), so that
+    # rebuilding the styles keeps them.
+    try:
+        sys.path.insert(0, os.path.dirname(HERE))
+        import make_manual_art
+        print(make_manual_art.skins(a.pack, make_manual_art.Font(src, 'standard.png', 8)))
+    except Exception as e:  # noqa: BLE001 (the styles are done; the Manual falls back to the classic art)
+        print('shop manual art skipped:', e)
 
 
 if __name__ == '__main__':

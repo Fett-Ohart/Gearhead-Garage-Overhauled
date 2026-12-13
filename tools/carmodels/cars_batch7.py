@@ -190,12 +190,12 @@ def ford_fusion():
     chrome bar and wide tail lamps."""
     L, W = 309, 117
     xf, xr = L / 2, -L / 2
-    ys, yb, yr = G + 12, G + 60, G + 93
+    ys, yb, yr = G + 12, G + 58, G + 93
     m, g, d, shl, parts, prof = sedan(
         "2006 Ford Fusion", L=L, W=W, axf=90, axr=-85, R=20.5, tw=14, ys=ys, yb=yb, yr=yr, xa=72, xrf=20, xrr=-56,
         xc=-98, bx=-16, rwd=False, eng_dx=2, cab_x=-12, crown=4.5, body_line=(yb - 7, yb - 6),
-        belt_rise=3, nose_drop=6, hood_curve=1.7, tail_drop=2.5, nose_r=10, nose_flat=0.58, tail_r=9, tail_flat=0.6,
-        lean=2.6, glass=dict(tumble=8, roof_arc=3.4, ws_bow=0.12, rw_bow=0.16, inset=3, c_thick=8, roof_crown=5))
+        belt_rise=3, nose_drop=7, hood_curve=1.7, tail_drop=2.5, nose_r=10, nose_flat=0.58, tail_r=9, tail_flat=0.6,
+        lean=3.0, glass=dict(tumble=10, roof_arc=3.4, ws_bow=0.12, rw_bow=0.16, inset=3, c_thick=8, roof_crown=5))
     m.engine = "four_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)

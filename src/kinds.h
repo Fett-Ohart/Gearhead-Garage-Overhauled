@@ -22,6 +22,14 @@ const char* size_class_name(SizeClass s);
 // Camera distance and lot spacing next to a normal car (1.0).
 float size_class_scale(SizeClass s);
 
+// A set of shipped vehicles inside a type (cars/index.json "set"): it takes this share of the type's random jobs and
+// auctions when installed, however many it holds; the vehicles in no set get the rest (the 2002-2010 cars: "2000s").
+struct KindSet {
+    std::string id;
+    float share = 0;
+    int id_first = -1, id_last = -1;  // the save ids its vehicles use
+};
+
 struct KindProfile {
     std::string id = "car";        // car.json "kind"
     std::string label = "Car";     // shown in the Model Creator's New list and the editor
@@ -42,6 +50,7 @@ struct KindProfile {
     bool hitch = false;  // A4: one of these needs a hitch marked (a trailer's coupler): the Model Creator's check says so
     bool engine = true;            // has an engine (a trailer doesn't: no engine block or starter needed, no start sound)
     bool interior = false;         // has a living area: the Workshop shows an INTERIOR tab for the marked pieces (campers, RVs)
+    std::vector<KindSet> sets;     // shipped sets with their own share of this type's picks (cars: the 2000s cars)
 };
 
 // The types: built-in car and bike, then data/kinds/*.json from the pack (a file with a built-in id replaces it).

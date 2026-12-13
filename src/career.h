@@ -103,8 +103,16 @@ bool special_due(const Mechanic& m, float roll);
 const Job* pick_special(const std::vector<Job>& jobs, const Mechanic& m, const std::vector<CarInfo>& cars, float roll);
 // Why a customer would hand over a car (picked by roll), and the question that follows.
 std::string car_offer_text(const std::string& car_name, float fee, float roll);
-// Which car: any installed car, the mechanic's unowned models first. -1 if there are none.
-int pick_reward_car(const std::vector<CarInfo>& cars, const Mechanic& m, float roll);
+// The cars a random customer may bring (0x44f98d): those the skill allows. Original: the original game's own cars only
+// (original_vehicle); Enhanced: every installed vehicle (the player's own, bikes, the 2002-2010 cars), Santa's Sleigh
+// only in December. Enhanced picks from it with pick_vehicle (each type and set its share).
+std::vector<const CarInfo*> random_job_pool(const std::vector<CarInfo>& cars, int skill, bool enhanced, bool december);
+// The cars the Auction may put on the block (before a sale day's theme): the same, Santa's Sleigh any time in Enhanced.
+std::vector<const CarInfo*> auction_pool(const std::vector<CarInfo>& cars, int skill, bool enhanced);
+// Which car: any installed car, the mechanic's unowned models first. -1 if there are none. With a kind_roll (0-1)
+// the types and sets take their shares as in random jobs (pick_vehicle: bikes 1 in 4, the 2000s cars 6 car picks
+// in 10), so the 2002-2010 cars don't crowd out the originals; without one (-1) any of them, evenly.
+int pick_reward_car(const std::vector<CarInfo>& cars, const Mechanic& m, float roll, float kind_roll = -1.0f);
 // The car as it arrives: every stock part, factory parts only, each part's wear rolled between rough and decent
 // (never a total wreck); about 1 in 200 arrive fully repaired.
 void reward_condition(Auto& car, const std::function<float()>& rnd);

@@ -79,6 +79,7 @@ bool Manual::load(const nlohmann::json& j, std::string* why) {
     auto fail = [&](const std::string& w) { if (why) *why = w; return false; };
     pages_.clear();
     tabs_.clear();
+    covers_.clear();
     if (!j.is_object() || !j.contains("tabs") || !j.contains("pages")) return fail("needs tabs and pages");
     std::set<std::string> ids;
     for (const auto& t : j["tabs"]) {
@@ -124,6 +125,12 @@ bool Manual::load(const nlohmann::json& j, std::string* why) {
     for (const auto& p : pages_)
         for (const auto& s : p.see)
             if (!find_page(s)) return fail(p.id + ": see unknown page " + s);
+    if (j.contains("covers") && j["covers"].is_object())
+        for (const auto& [title, page] : j["covers"].items()) {
+            const std::string id = page.is_string() ? page.get<std::string>() : "";
+            if (id != "none" && !find_page(id)) return fail("covers '" + title + "': unknown page " + id);
+            covers_.push_back({title, id});
+        }
     // Pages keep the order of their tab's sections, then the file's order.
     std::stable_sort(pages_.begin(), pages_.end(), [&](const ManualPage& a, const ManualPage& b) {
         auto ti = [&](const ManualPage& p) {
@@ -137,6 +144,25 @@ bool Manual::load(const nlohmann::json& j, std::string* why) {
         return ti(a) < ti(b);
     });
     return true;
+}
+
+void Manual::set_extra_pages(std::vector<ManualPage> extra) {
+    pages_.erase(std::remove_if(pages_.begin(), pages_.end(), [&](const ManualPage& p) { return p.extra; }), pages_.end());
+    for (auto& p : extra) {
+        const ManualTab* tab = nullptr;
+        for (const auto& t : tabs_) if (t.id == p.tab) tab = &t;
+        if (!tab || std::find(tab->sections.begin(), tab->sections.end(), p.section) == tab->sections.end() || find_page(p.id)) continue;
+        p.extra = true;
+        // After the last page of its tab and section, so the contents keep their order.
+        auto at = pages_.end();
+        for (auto it = pages_.begin(); it != pages_.end(); ++it)
+            if (it->tab == p.tab) {
+                const auto& s = tab->sections;
+                if (std::find(s.begin(), s.end(), it->section) <= std::find(s.begin(), s.end(), p.section)) at = it + 1;
+            }
+        pages_.insert(at, std::move(p));
+    }
+    if (!page_.empty() && !find_page(page_)) page_.clear();
 }
 
 void Manual::set_live(const std::string& name, std::function<std::vector<ManualEntry>()> f) {
@@ -240,6 +266,8 @@ void Manual::go_page(const std::string& id, bool remember) {
     tab_ = p->tab;
     page_ = p->id;
     live_at_ = 0;
+    live_back_.clear();
+    live_back_.clear();
     show_marked_ = false;
     find_.clear();
     typing_ = false;
@@ -261,10 +289,21 @@ void Manual::turn(int by) {
     if (find_.empty() && !show_marked_ && !page_.empty() && fonts_)  // a live page steps through its rows first
         if (const ManualPage* p = find_page(page_); p && !p->live.empty()) {
             const Layout L = layout_book(*p, *fonts_);
-            if (by > 0 && live_at_ + L.live_shown < L.live_total) { live_at_ += std::max(1, L.live_shown); big_ = -1; return; }
-            if (by < 0 && live_at_ > 0) { live_at_ = std::max(0, live_at_ - std::max(1, L.live_shown)); big_ = -1; return; }
+            if (by > 0 && live_at_ + L.live_shown < L.live_total) {
+                live_back_.push_back(live_at_);
+                live_at_ += std::max(1, L.live_shown);
+                big_ = -1;
+                return;
+            }
+            if (by < 0 && live_at_ > 0) {  // back to where the spread before started
+                live_at_ = live_back_.empty() ? 0 : live_back_.back();
+                if (!live_back_.empty()) live_back_.pop_back();
+                big_ = -1;
+                return;
+            }
         }
     live_at_ = 0;
+    live_back_.clear();
     show_marked_ = false;
     find_.clear();
     // The book's spreads in order: each tab's contents, then its pages.
@@ -359,28 +398,33 @@ Manual::Layout Manual::layout_book(const ManualPage& p, const Fonts& f) const {
         y = add_text({p.clip.caption}, f.tiny_black, kRightX, y, kPageW, th, tmp);
         flush(1);
     }
-    if (!p.live.empty()) {  // rows from the game: picture, name, a line or two
-        if (p.depth.empty() && p.clip.empty()) y = kTop;
-        else y += 8;
+    if (!p.live.empty()) {  // rows from the game: picture, name, a line or two; the left page first (under Basics)
         const auto rows = live_rows(p);
         L.live_total = int(rows.size());
+        const float see_room = p.see.empty() ? 0 : 2 * th + 10;
+        size_t i = size_t(std::max(0, live_at_));
+        auto place = [&](float x, float y, float limit) {
+            for (; i < rows.size(); ++i) {
+                if (y + kLiveRow > limit && L.live_shown > 0) break;
+                const auto& r = rows[i];
+                const float tx = r.face.empty() ? x : x + kLiveRow;
+                if (!r.face.empty()) L.faces.push_back({r.face, {x, y, kLiveRow - 4, kLiveRow - 4}});
+                L.lines.push_back({f.dialog.fit(r.name, int(x + kPageW - tx)), tx, y, 0, ""});
+                float ly = y + lh;
+                for (size_t k = 0; k < r.lines.size() && k < 2; ++k, ly += th)
+                    L.lines.push_back({f.tiny_black.fit(r.lines[k], int(x + kPageW - tx)), tx, ly, 1, ""});
+                y += kLiveRow;
+                ++L.live_shown;
+            }
+            return y;
+        };
+        if (p.pic.empty()) L.bottom = std::max(L.bottom, place(kLeftX, L.bottom + 10, L.limit));
+        y = (p.depth.empty() && p.clip.empty()) ? kTop : y + 8;
         if (rows.empty()) {
             y = add_text({p.live_empty}, f.dialog, kRightX, y, kPageW, lh, tmp);
             flush(0);
         }
-        const float see_room = p.see.empty() ? 0 : 2 * th + 10;
-        for (size_t i = size_t(std::max(0, live_at_)); i < rows.size(); ++i) {
-            if (y + kLiveRow > L.limit - see_room && L.live_shown > 0) break;
-            const auto& r = rows[i];
-            const float tx = r.face.empty() ? kRightX : kRightX + kLiveRow;
-            if (!r.face.empty()) L.faces.push_back({r.face, {kRightX, y, kLiveRow - 4, kLiveRow - 4}});
-            L.lines.push_back({f.dialog.fit(r.name, int(kRightX + kPageW - tx)), tx, y, 0, ""});
-            float ly = y + lh;
-            for (size_t k = 0; k < r.lines.size() && k < 2; ++k, ly += th)
-                L.lines.push_back({f.tiny_black.fit(r.lines[k], int(kRightX + kPageW - tx)), tx, ly, 1, ""});
-            y += kLiveRow;
-            ++L.live_shown;
-        }
+        y = place(kRightX, y, L.limit - see_room);
         if (L.live_total > L.live_shown) {
             const std::string more = std::to_string(live_at_ + 1) + "-" + std::to_string(live_at_ + L.live_shown) + " of " +
                                      std::to_string(L.live_total);
@@ -412,8 +456,10 @@ Manual::Layout Manual::layout_book(const ManualPage& p, const Fonts& f) const {
 bool Manual::fits(const Fonts& f, std::string* why) const {
     Manual m = *this;  // with every page unlocked, so See also lines count
     m.unlocked_ = [](const std::string&) { return true; };
+    std::string over;  // every page that does not fit, so one run names them all
     for (const auto& p : pages_)
-        if (m.layout_book(p, f).over) { if (why) *why = p.id; return false; }
+        if (m.layout_book(p, f).over) over += (over.empty() ? "" : ", ") + p.id;
+    if (!over.empty()) { if (why) *why = over; return false; }
     // Each tab's contents fits on its two pages (book) with its section headings.
     for (const auto& t : tabs_) {
         float rows = 0;
@@ -592,7 +638,10 @@ void Manual::draw(Draw2D& d, const Fonts& f, uint64_t now) const {
     };
     auto media = [&](const ManualMedia& m, SDL_FRect r) {
         d.fill_rect({r.x - 2, r.y - 2, r.w + 4, r.h + 4}, {30, 30, 30, 255});
-        const bool ok = m.frames > 0 ? d.draw_file(pack_root_ + "/" + m.frame_path(now), r) : d.draw_fit(m.file, r.x, r.y, r.w, r.h);
+        const bool on_disk = !m.file.empty() && (m.file[0] == '/' || (m.file.size() > 2 && m.file[1] == ':'));  // a player's picture
+        const bool ok = m.frames > 0 ? d.draw_file(pack_root_ + "/" + m.frame_path(now), r)
+                        : on_disk    ? d.draw_file(m.file, r)
+                                     : d.draw_fit(m.file, r.x, r.y, r.w, r.h);
         if (!ok) d.fill_rect(r, {77, 74, 77, 255});
         for (const auto& c : m.callouts) {
             const float cx = r.x + c.x * r.w, cy = r.y + c.y * r.h;
