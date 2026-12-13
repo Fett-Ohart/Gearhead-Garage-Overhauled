@@ -313,8 +313,14 @@ def bug_deflector(m):
     """Minivans: a smoked shield along the hood's front edge (the scoop's place in the kit)."""
     h = piece(m, "Hood")
     lo, hi = part_box(m, "Hood")
-    x = hi[0] - 3
-    y = surface_y(m, ["Hood"], x, 0) if h["shape"] == "Shell" else hi[1]
+    y = None
+    for back in (3, 5, 8, 12, 16):
+        x = hi[0] - back
+        y = surface_y(m, ["Hood"], x, 0) if h["shape"] == "Shell" else hi[1]
+        if y is not None:
+            break
+    if y is None:
+        x, y = hi[0] - 3, hi[1]
     m.add("Bug Deflector", "Box", (x, y + 2.2, 0), (2, 4.4, (hi[2] - lo[2]) * 0.86), TINT, finish=GLASSF,
           rot=(0, 0, -25), part="Bug Deflector", edge=1, steps=1, smooth=True)
 
