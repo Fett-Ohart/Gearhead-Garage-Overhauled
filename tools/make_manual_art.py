@@ -160,7 +160,7 @@ def main():
     n = 0
     for r, _, fs in os.walk(src):
         for f in fs:
-            if f == 'shots.json':  # recording script for tools/manual_shots.py, not needed in game
+            if f in ('shots.json', 'reviewed.json'):  # recording script for tools/manual_shots.py, not needed in game
                 continue
             dst = os.path.join(pack, 'manual', os.path.relpath(os.path.join(r, f), src))
             os.makedirs(os.path.dirname(dst), exist_ok=True)

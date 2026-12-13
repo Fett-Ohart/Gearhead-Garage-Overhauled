@@ -425,7 +425,7 @@ int main(int argc, char** argv) {
     size_t car_index = 0;
     // Paint: each car shown gets a random color from the game's paint chart (--paint N fixes it for checks).
     std::vector<gh::Rgb> paint_colors = gh::load_paint_colors(pack);
-    // Enhanced My Colors (color mixer) sit at kMyColorBase.. after a gap; sync_my_colors fills them from the
+    // Enhanced My Colours (colour mixer) sit at kMyColorBase.. after a gap; sync_my_colors fills them from the
     // signed-in mechanic.
     if (paint_colors.size() > gh::kChartColors && paint_colors.size() < gh::kMyColorBase)
         paint_colors.resize(gh::kMyColorBase + gh::kMyColors, gh::Rgb{0.5f, 0.5f, 0.5f});
@@ -446,7 +446,7 @@ int main(int argc, char** argv) {
     gh::CarLook car_look;                // Enhanced: rims, strips, blackout, tint, engine bay, underglow (OwnedCar.look)
     std::vector<gh::PartLook> car_looks;  // car_look part by part, rebuilt each frame
     std::shared_ptr<gh::GpuModel> glow_gpu;  // the underglow pad (gh::underglow_model), made when first needed
-    std::vector<int> recent_colors;  // the last five colors picked, newest first
+    std::vector<int> recent_colors;  // the last five colours picked, newest first
     bool mirror_brush = false;       // Enhanced: spray the same spot on the car's other side too
     bool tape_mode = false;          // Enhanced masking tape: a click on a panel tapes or untapes it
     std::vector<std::string> taped;  // taped panels (nodes): sprays, presets, styles and resprays leave them alone
@@ -718,7 +718,7 @@ int main(int argc, char** argv) {
         menu.set_window_sizes(gh::window_sizes(b.w, b.h, settings.width, settings.height));
     };
     std::vector<std::pair<std::string, std::string>> style_goals;  // style id, unlock goal ("" = always open)
-    std::map<std::string, SDL_Color> style_accent_rgb;              // style id, its accent color (Style Options)
+    std::map<std::string, SDL_Color> style_accent_rgb;              // style id, its accent colour (Style Options)
     std::map<std::string, std::pair<SDL_Color, SDL_Color>> style_card;  // style id, its pop-up card edge and fill
     // The cards and plates the game draws itself (Lot List, Coming Up, For Sale, hover cards): the original's
     // button yellow on black, or the UI style's edge and fill (pack skins/index.json "card").
@@ -2686,6 +2686,8 @@ int main(int argc, char** argv) {
         int gate_act = -1;
         const gh::Job* j = gh::story_next(jobs, *m, car_infos, settings.updated(), december, &gate_act);
         if (j && settings.updated() && !gh::story_ready(*m, *j)) j = nullptr;  // Enhanced: random jobs in between
+        const char* force_car = std::getenv("GH_JOB_CAR");  // tests/manual pictures: a random customer with this vehicle
+        if (force_car) j = nullptr;
         std::string rumor;  // Enhanced: the first random customer after an act's gate closes says who's hiring
         if (gate_act >= 0 && m->rumour_act != gate_act) {
             rumor = gh::gate_rumour(gate_act);
@@ -2699,15 +2701,16 @@ int main(int argc, char** argv) {
             m->chapter3_opened = true;
             show(gh::Dialog::message(gh::Dialog::Style::game, gh::kChapter3Title, gh::kChapter3Note));
         }
-        if (!j && settings.updated() && rumor.empty() && gh::special_due(*m, SDL_randf()))  // Enhanced: now and then a special customer
+        if (!j && !force_car && settings.updated() && rumor.empty() && gh::special_due(*m, SDL_randf()))  // Enhanced: now and then a special customer
             j = gh::pick_special(jobs, *m, car_infos, SDL_randf());
         if (!j) {  // the scripted jobs are all done: a random customer (0x44f98d), on a car the skill allows
             // own cars, bikes, the 2000s cars: Enhanced only; Santa's Sleigh: December only
             std::vector<const gh::CarInfo*> pool = gh::random_job_pool(car_infos, m->skill, settings.updated(), december);
             if (settings.updated())  // M6: vehicles still locked behind a goal don't come up by themselves
                 pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const gh::CarInfo* ci) { return !gh::vehicle_open(*ci, *m); }), pool.end());
+            if (force_car) pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const gh::CarInfo* ci) { return ci->folder != force_car; }), pool.end());
             std::string visitor;  // Enhanced: a holiday visitor or the racing legend (D11, D12)
-            if (talk_on() && rumor.empty()) visitor = gh::talk::visitor_due(gh::talk::State::from_json(m->talk), gh::talk::When::now(), m->skill, talk_rnd);
+            if (talk_on() && rumor.empty() && !force_car) visitor = gh::talk::visitor_due(gh::talk::State::from_json(m->talk), gh::talk::When::now(), m->skill, talk_rnd);
             std::vector<const gh::CarInfo*> liked;
             for (int id : gh::talk::visitor_cars(visitor))
                 for (const auto* ci : pool) if (ci->id == id) liked.push_back(ci);
@@ -4264,7 +4267,7 @@ int main(int argc, char** argv) {
                 if (!practice_roster.at(0)) practice_roster.create(0, "Practice");
                 gh::Mechanic* pm = practice_roster.at(0) ? &*practice_roster.at(0) : nullptr;
                 if (!pm) { editor.status = "Can't set up the practice workshop."; return; }
-                pm->sandbox = true;  // money never runs out; nothing counts toward records or badges
+                pm->sandbox = true;  // money never runs out; nothing counts towards records or badges
                 pm->cars.clear();
                 pm->job = -1;
                 gh::Auto a(def);
@@ -6154,7 +6157,7 @@ int main(int argc, char** argv) {
                         if (p.x >= row.x + row.w - 16) {  // the x: peel this step off
                             if (layers.remove(size_t(k), paint_tex, paint_replay())) layers_changed();
                             layer_pick = -1;
-                        } else if (layers.steps[size_t(k)].recolorable()) {  // pick it; the next chart color recolours it
+                        } else if (layers.steps[size_t(k)].recolorable()) {  // pick it; the next chart colour recolours it
                             layer_pick = layer_pick == k ? -1 : k;
                             sounds.play(ui.click_sound());
                         }
@@ -6831,7 +6834,7 @@ int main(int argc, char** argv) {
         if (ui.current_name() == "modeler" && modeler_built != modeler.version()) modeler_build(false);
         if (ui.current_name() == "editor") {  // the editor's SAVE button, and the 3D view after a change
             if (gh::Button* b = ui.find("editor_save_own")) b->disabled = !((editor.editable() || editor.addons()) && editor.dirty());
-            if (editor.selected != editor_seen_selected) {  // turn toward the chosen part, or back to the whole car
+            if (editor.selected != editor_seen_selected) {  // turn towards the chosen part, or back to the whole car
                 editor_seen_selected = editor.selected;
                 gh::Vec3 lo, hi;
                 if (editor.selected >= 0 && part_box(editor.def().parts[size_t(editor.selected)].mesh, lo, hi)) {

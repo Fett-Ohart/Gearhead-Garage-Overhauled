@@ -1,4 +1,6 @@
+#include <filesystem>
 #include <fstream>
+#include <set>
 #include <sstream>
 
 #include "changes.h"
@@ -319,4 +321,104 @@ TEST(manual_extra_pages_for_own_vehicles) {  // G3: owner's manual pages made by
     std::string why;
     CHECK(m.fits(fonts, &why));
     if (!why.empty()) std::printf("  own page does not fit: %s\n", why.c_str());
+}
+
+namespace {
+// The Changes entry as it was when its Manual page was last checked (data/manual/reviewed.json).
+std::string change_stamp(const gh::Change& c) {
+    uint32_t h = 2166136261u;
+    auto eat = [&](const char* s) { for (; *s; ++s) { h ^= uint8_t(*s); h *= 16777619u; } };
+    eat(c.name); eat("\n"); eat(c.about); eat(c.switched ? "1" : "0");
+    char b[9];
+    std::snprintf(b, sizeof b, "%08x", h);
+    return b;
+}
+std::string file_text(const std::filesystem::path& p) {
+    std::ifstream f(p, std::ios::binary);
+    std::stringstream ss;
+    ss << f.rdbuf();
+    return ss.str();
+}
+}  // namespace
+
+// Nothing stale in the Manual (Fett: a feature changed or taken out must not stay in the Manual):
+// a Changes entry whose text changed fails until its page (text, picture, clip) is checked again and its stamp
+// in data/manual/reviewed.json updated; every picture and clip named exists and every one on disk is used;
+// every shot in shots.json is used by a page; every tooltip names a button that is still in the game.
+TEST(manual_nothing_stale) {
+    namespace fs = std::filesystem;
+    const fs::path dir = gh::u8path(GH_SOURCE_DIR) / "data" / "manual";
+    gh::Manual m;
+    CHECK(m.load(manual_json()));
+    auto rv = nlohmann::json::parse(file_text(dir / "reviewed.json"), nullptr, false);
+    CHECK(rv.is_object());
+    std::set<std::string> names;
+    for (const auto& c : gh::changes()) {
+        names.insert(c.name);
+        const std::string now = change_stamp(c);
+        std::string page = "none";
+        for (const auto& [title, p] : m.covers()) if (title == c.name) page = p;
+        const bool same = rv.is_object() && rv.contains(c.name) && rv[c.name] == now;
+        if (!same)
+            std::printf("  Changes entry '%s' is new or changed: check Manual page '%s' (text, picture, clip, tooltips)"
+                        ", then set \"%s\": \"%s\" in data/manual/reviewed.json\n", c.name, page.c_str(), c.name, now.c_str());
+        CHECK(same);
+    }
+    if (rv.is_object())
+        for (const auto& [k, v] : rv.items()) {
+            if (!names.count(k)) std::printf("  reviewed.json lists '%s', which is not in the Changes list: take it out (and its page if the feature is gone)\n", k.c_str());
+            CHECK(names.count(k) == 1);
+        }
+    // pictures and clips: named ones exist, files on disk are used
+    std::set<std::string> used;
+    auto strip = [](std::string f) { return f.rfind("manual/", 0) == 0 ? f.substr(7) : f; };
+    for (const auto& p : m.pages()) {
+        if (!p.pic.file.empty()) {
+            used.insert(strip(p.pic.file));
+            if (!fs::exists(dir / strip(p.pic.file))) std::printf("  page %s: picture %s is missing\n", p.id.c_str(), p.pic.file.c_str());
+            CHECK(fs::exists(dir / strip(p.pic.file)));
+        }
+        if (!p.clip.file.empty()) {
+            used.insert(strip(p.clip.file));
+            for (int i = 0; i < std::max(1, p.clip.frames); ++i) {
+                char n[16];
+                std::snprintf(n, sizeof n, "/%03d.png", i);
+                const bool ok = fs::exists(dir / (strip(p.clip.file) + n));
+                if (!ok) std::printf("  page %s: clip frame %s%s is missing\n", p.id.c_str(), p.clip.file.c_str(), n);
+                CHECK(ok);
+                if (!ok) break;
+            }
+        }
+    }
+    for (const char* sub : {"pics", "clips"})
+        if (fs::exists(dir / sub))
+            for (const auto& e : fs::directory_iterator(dir / sub)) {
+                std::string rel = std::string(sub) + "/" + e.path().filename().string();
+                if (!used.count(rel)) std::printf("  %s is on no Manual page: use it or delete it\n", rel.c_str());
+                CHECK(used.count(rel) == 1);
+            }
+    auto shots = nlohmann::json::parse(file_text(dir / "shots.json"), nullptr, false);
+    if (shots.is_object() && shots.contains("shots"))
+        for (const auto& s : shots["shots"]) {
+            const std::string id = s.value("id", "");
+            const bool ok = used.count("pics/" + id + ".png") || used.count("clips/" + id);
+            if (!ok) std::printf("  shots.json shot %s is on no Manual page: use it or take it out\n", id.c_str());
+            CHECK(ok);
+        }
+    // tooltips: each button id still appears in the game's code or screen files
+    std::string code;
+    for (const fs::path& d : {gh::u8path(GH_SOURCE_DIR) / "src", gh::u8path(GH_SOURCE_DIR) / "data"})
+        for (const auto& e : fs::recursive_directory_iterator(d)) {
+            const auto ext = e.path().extension();
+            if (e.path().filename() == "tooltips.json") continue;
+            if (ext == ".cpp" || ext == ".h" || (ext == ".json" && e.file_size() < 2000000)) code += file_text(e.path());
+        }
+    gh::Tooltips t;
+    CHECK(t.load(nlohmann::json::parse(file_text(dir / "tooltips.json"), nullptr, false)));
+    for (const auto& [screen, list] : t.all())
+        for (const auto& [id, tip] : list) {
+            const bool there = code.find("\"" + id + "\"") != std::string::npos;
+            if (!there) std::printf("  tooltip %s/%s: no button with that id in the game any more\n", screen.c_str(), id.c_str());
+            CHECK(there);
+        }
 }

@@ -3,6 +3,7 @@
 Reads data/manual/shots.json:
   "setups": named save folders, each made by playing a click script on top of another setup
             ({"from": "mechanic", "clicks": "...", "type": "Fett", "frames": 600}); "fresh" is the empty start.
+            "env": {NAME: value} on a shot sets test switches (GH_JOB_CAR=<folder>: a random customer with that vehicle, GH_TWIST: always an unexpected owner)
             "edit": {"set": {save key: value}, "car0": {first car key: value}, "done": N story jobs} changes
             the first mechanic's save before the clicks.
   "shots":  {"id", "setup", "clicks", "frames", optional "crop": [x, y, w, h] in 640x480 units,
@@ -21,10 +22,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STILL_SCALE, CLIP_SCALE = 0.75, 0.5   # output pixels per 640x480 unit
 
 
-def run_game(game, pack, userdir, home, args, frames, size):
+def run_game(game, pack, userdir, home, args, frames, size, extra_env=None):
     cmd = ['xvfb-run', '-a', '-s', '-screen 0 %sx24' % size.replace('x', 'x'), game,
            '--assets', pack, '--userdir', userdir, '--size', size, '--window', '--frames', str(frames)] + args
     env = dict(os.environ, HOME=home)
+    env.update(extra_env or {})  # a shot's "env": test switches (GH_JOB_CAR, GH_TWIST...)
     r = subprocess.run(cmd, cwd=os.path.dirname(pack.rstrip('/')) or '.', env=env,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=600)
     if r.returncode != 0:
@@ -115,7 +117,7 @@ def main():
             f, e, n = shot['record']
             frames_dir = os.path.join(d, 'frames')
             run_game(game, pack, d, home, args + ['--record', '%s:%d:%d:%d' % (frames_dir, f, e, n)],
-                     shot.get('frames', 100000), size)  # the game stops by itself after the last frame
+                     shot.get('frames', 100000), size, shot.get('env'))  # the game stops by itself after the last frame
             dst = os.path.join(a.out, 'clips', shot['id'])
             shutil.rmtree(dst, ignore_errors=True)
             got = sorted(x for x in os.listdir(frames_dir) if x.endswith('.bmp'))
@@ -124,7 +126,7 @@ def main():
             print('clip %s: %d frames' % (shot['id'], len(got)))
         else:
             pic = os.path.join(d, 'shot.png')
-            run_game(game, pack, d, home, args + ['--screenshot', pic], shot.get('frames', 300), size)
+            run_game(game, pack, d, home, args + ['--screenshot', pic], shot.get('frames', 300), size, shot.get('env'))
             save_pic(pic, os.path.join(a.out, 'pics', shot['id'] + '.png'), crop, STILL_SCALE, unit)
             print('still %s' % shot['id'])
         count += 1
