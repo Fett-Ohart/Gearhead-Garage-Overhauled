@@ -872,6 +872,11 @@ int main(int argc, char** argv) {
     bool size_changed = false;
     bool cursor_shown = false;
     int rc = 0;
+    // The 3D view's shape on screen (wide screens stretch it): what picking and projecting must use.
+    auto view_aspect = [&](const SDL_Rect& v) {
+        const SDL_FRect r = draw.place(SDL_FRect{float(v.x), float(v.y), float(v.w), float(v.h)});
+        return r.h > 0 ? r.w / r.h : 1.0f;
+    };
     auto in_view3d = [&](SDL_FPoint p) {
         const SDL_Rect& v = ui.current().view3d;
         return car_gpu && v.w > 0 && p.x >= v.x && p.y >= v.y && p.x < v.x + v.w && p.y < v.y + v.h;
@@ -1011,7 +1016,7 @@ int main(int argc, char** argv) {
         if (editor.selected < 0 || !car_gpu) return out;
         for (const auto& b : editor.def().parts[size_t(editor.selected)].bolts) {
             float nx = 0, ny = 0;
-            if (!gh::project_point(car_place, cam, float(v.w) / float(v.h), {b[0], b[1], b[2]}, nx, ny)) {
+            if (!gh::project_point(car_place, cam, view_aspect(v), {b[0], b[1], b[2]}, nx, ny)) {
                 out.push_back({-100, -100});
                 continue;
             }
@@ -1033,7 +1038,7 @@ int main(int argc, char** argv) {
     auto modeler_spot = [&](gh::Vec3 w, SDL_FPoint& out) {
         const SDL_Rect v = gh::ModelCreator::kView;
         float nx = 0, ny = 0;
-        if (!gh::project_point(car_place, cam, float(v.w) / float(v.h), w, nx, ny)) return false;
+        if (!gh::project_point(car_place, cam, view_aspect(v), w, nx, ny)) return false;
         out = {float(v.x) + (nx + 1) * 0.5f * float(v.w), float(v.y) + (1 - ny) * 0.5f * float(v.h)};
         return true;
     };
@@ -1404,7 +1409,7 @@ int main(int argc, char** argv) {
         std::vector<BoltSpot> out;
         const SDL_Rect& v = ui.current().view3d;
         if (!car_state || !shop.ratchet_on() || v.w <= 0) return out;
-        float aspect = float(v.w) / float(v.h);
+        float aspect = view_aspect(v);
         for (const auto& f : car_state->fitted()) {
             const gh::PartDef* d = car_def.part(f.id);
             if (!d || f.id != shop.ratchet.part) continue;
@@ -1493,7 +1498,7 @@ int main(int argc, char** argv) {
         const SDL_Rect& v = ui.current().view3d;
         float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
         // Nearest drawn part under the pointer.
-        int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny, [&](const gh::DrawPart& dp) {
+        int hit = gh::pick_part(car, car_place, cam, view_aspect(v), nx, ny, [&](const gh::DrawPart& dp) {
             if (dp.photo_model && !show_photo_model) return false;
             return std::find(car_hidden.begin(), car_hidden.end(), dp.node) == car_hidden.end();
         });
@@ -2184,7 +2189,7 @@ int main(int argc, char** argv) {
         if (!car_gpu || !in_view3d(p) || shop.ratchet_on() || job_showcase_until) return;
         const SDL_Rect& v = ui.current().view3d;
         float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
-        int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny, [&](const gh::DrawPart& dp) {
+        int hit = gh::pick_part(car, car_place, cam, view_aspect(v), nx, ny, [&](const gh::DrawPart& dp) {
             if (dp.photo_model && !show_photo_model) return false;
             return std::find(car_hidden.begin(), car_hidden.end(), dp.node) == car_hidden.end();
         });
@@ -3876,7 +3881,7 @@ int main(int argc, char** argv) {
         const SDL_Rect& v = ui.current().view3d;
         float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
         float uv[2] = {0, 0};
-        int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny, [&](const gh::DrawPart& dp) {
+        int hit = gh::pick_part(car, car_place, cam, view_aspect(v), nx, ny, [&](const gh::DrawPart& dp) {
             if (dp.photo_model && !show_photo_model) return false;
             return std::find(car_hidden.begin(), car_hidden.end(), dp.node) == car_hidden.end();
         }, uv);
@@ -3939,7 +3944,7 @@ int main(int argc, char** argv) {
         const SDL_Rect& v = ui.current().view3d;
         float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
         float uv[2] = {0, 0};
-        int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny, [&](const gh::DrawPart& dp) {
+        int hit = gh::pick_part(car, car_place, cam, view_aspect(v), nx, ny, [&](const gh::DrawPart& dp) {
             if (dp.photo_model && !show_photo_model) return false;
             return std::find(car_hidden.begin(), car_hidden.end(), dp.node) == car_hidden.end();
         }, uv);
@@ -4233,7 +4238,7 @@ int main(int argc, char** argv) {
                 const SDL_Rect& v = ui.current().view3d;
                 float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
                 gh::Vec3 at;
-                int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny,
+                int hit = gh::pick_part(car, car_place, cam, view_aspect(v), nx, ny,
                                         [&](const gh::DrawPart& dp) { return dp.node.empty() || dp.node[0] != '~'; }, nullptr, &at);
                 if (hit >= 0 && modeler.add_part_bolt(at)) sounds.play("sound/Sound16/ratchet/ratchet23.wav");
                 else sounds.play("sound/Sound16/air/air7.wav");
@@ -4242,7 +4247,7 @@ int main(int argc, char** argv) {
             if (in_view3d(p)) {  // pick a piece in the view
                 const SDL_Rect& v = ui.current().view3d;
                 float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
-                int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny,
+                int hit = gh::pick_part(car, car_place, cam, view_aspect(v), nx, ny,
                                         [&](const gh::DrawPart& dp) { return dp.node.empty() || dp.node[0] != '~'; });
                 const bool ctrl = (SDL_GetModState() & SDL_KMOD_CTRL) != 0;
                 if (!ctrl) modeler.select(-1);
@@ -4321,7 +4326,7 @@ int main(int argc, char** argv) {
                 float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
                 const std::string mesh = editor.def().parts[size_t(editor.selected)].mesh;
                 gh::Vec3 at;
-                int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny,
+                int hit = gh::pick_part(car, car_place, cam, view_aspect(v), nx, ny,
                                         [&](const gh::DrawPart& dp) { return dp.node == mesh; }, nullptr, &at);
                 if (hit >= 0 && editor.held_bolt >= 0) {
                     editor.move_bolt(editor.selected, editor.held_bolt, {at.x, at.y, at.z});
@@ -4335,7 +4340,7 @@ int main(int argc, char** argv) {
             if (in_view3d(p)) {
                 const SDL_Rect& v = ui.current().view3d;
                 float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
-                int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny,
+                int hit = gh::pick_part(car, car_place, cam, view_aspect(v), nx, ny,
                                         [&](const gh::DrawPart& dp) {
                     return !dp.photo_model && std::find(editor_hidden.begin(), editor_hidden.end(), dp.node) == editor_hidden.end();
                 });
@@ -4507,7 +4512,7 @@ int main(int argc, char** argv) {
             float bd = 60 * 60;
             for (size_t k = 0; k < lot.size() && k < slots.size(); ++k) {
                 float nx = 0, ny = 0;
-                if (!gh::project_point(gh::Mat4{}, cam, float(v.w) / float(v.h), slots[k]->center, nx, ny)) continue;
+                if (!gh::project_point(gh::Mat4{}, cam, view_aspect(v), slots[k]->center, nx, ny)) continue;
                 const float sx = float(v.x) + (nx + 1) * 0.5f * float(v.w), sy = float(v.y) + (1 - ny) * 0.5f * float(v.h);
                 const float d = (sx - p.x) * (sx - p.x) + (sy - p.y) * (sy - p.y);
                 if (d < bd) { bd = d; best = int(k); }
@@ -4608,7 +4613,7 @@ int main(int argc, char** argv) {
             } else if (in_view3d(mouse)) {
                 const SDL_Rect& v = ui.current().view3d;
                 float nx = (mouse.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (mouse.y - float(v.y)) / float(v.h) * 2;
-                int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny, [&](const gh::DrawPart& dp) {
+                int hit = gh::pick_part(car, car_place, cam, view_aspect(v), nx, ny, [&](const gh::DrawPart& dp) {
                     if (dp.photo_model && !show_photo_model) return false;
                     return std::find(car_hidden.begin(), car_hidden.end(), dp.node) == car_hidden.end();
                 });
@@ -6297,7 +6302,7 @@ int main(int argc, char** argv) {
             // The car arrow along the view's bottom edge, under the car on show (0x42acc9).
             float nx = 0, ny = 0;
             if (!lot.empty() && car_gpu && v3.w > 0 &&
-                gh::project_point(car_place, cam, float(v3.w) / float(v3.h), car.center(), nx, ny)) {
+                gh::project_point(car_place, cam, view_aspect(v3), car.center(), nx, ny)) {
                 float ax = std::clamp(float(v3.x) + (nx + 1) * 0.5f * float(v3.w), float(v3.x) + 16, float(v3.x + v3.w) - 16);
                 draw.draw("gfx/Gfx24/overlays/cararrow.png", ax - 16, float(v3.y + v3.h) - 32, true);
             }
@@ -6330,7 +6335,7 @@ int main(int argc, char** argv) {
                 bool on_car = false;
                 if (!lot_overview && glide_t >= 1 && !dlg.open() && !menu.open() && !turning && in_view3d(mouse)) {
                     const float mx = (mouse.x - float(v3.x)) / float(v3.w) * 2 - 1, my = 1 - (mouse.y - float(v3.y)) / float(v3.h) * 2;
-                    on_car = gh::pick_part(car, car_place, cam, float(v3.w) / float(v3.h), mx, my, [&](const gh::DrawPart& dp) {
+                    on_car = gh::pick_part(car, car_place, cam, view_aspect(v3), mx, my, [&](const gh::DrawPart& dp) {
                         return !dp.photo_model && std::find(car_hidden.begin(), car_hidden.end(), dp.node) == car_hidden.end();
                     }) >= 0;
                 }
