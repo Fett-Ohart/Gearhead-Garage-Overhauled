@@ -4,6 +4,7 @@
 
 #include <array>
 #include <functional>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -121,7 +122,13 @@ float paint_value_factor(int worn);
 // Hood."). Deadlines pay a tip instead of being required.
 // A bike customer's words for an upgrade extra: loud pipes, the bobber look, a track day, chrome, a long ride.
 std::string bike_upgrade_line(const std::string& part, const std::function<float()>& rnd);
-void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals, int skill, const std::function<float()>& rnd);
+// say (Enhanced customer talk): the wish in the customer's own words, from its kind ("decal", "paint", "upgrade",
+// "remove", "rusty", "wheels", "hp", "handling", "deadline"), slots and the old line; empty keeps the old line.
+// count >= 0 asks for exactly that many wishes (a phone call's one more), whatever the skill.
+using ExtraSay = std::function<std::string(const std::string& kind, const std::map<std::string, std::string>& slots,
+                                           const std::string& line)>;
+void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals, int skill, const std::function<float()>& rnd,
+                const ExtraSay& say = {}, int count = -1);
 // Parts to put on the car before it comes in (the ones a "take it off" extra asks about).
 void extras_setup(const Job& job, Auto& car);
 bool extra_done(const Job::Extra& e, const Job& job, const Auto& car, const Mechanic& m);

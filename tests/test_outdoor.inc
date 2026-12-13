@@ -271,3 +271,166 @@ TEST(lot_weather_days) {
     CHECK(oc.sun[0] + oc.sun[1] + oc.sun[2] < sun.sun[0] + sun.sun[1] + sun.sun[2]);
     CHECK(std::fabs(oc.sun[0] - oc.sun[2]) < std::fabs(sun.sun[0] - sun.sun[2]));  // the orange sunset goes flat
 }
+
+TEST(lot_second_row) {
+    // L9: blocks of four for $5,000 / $10,000 / $15,000, saved with the mechanic; the second row faces the first
+    CHECK(gh::lot_space_price(0) == 5000 && gh::lot_space_price(4) == 10000 && gh::lot_space_price(8) == 15000);
+    CHECK(gh::lot_space_price(12) == 0);
+    gh::Mechanic m;
+    CHECK(m.lot_size(true) == 12);
+    m.lot_spaces = 8;
+    CHECK(m.lot_size(true) == 20 && m.lot_size(false) == 12);  // Original: the lot as it was
+    m.name = "Fett";
+    auto back = gh::Mechanic::from_json(m.to_json());
+    CHECK(back && back->lot_spaces == 8);
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) return;
+    gh::Scene s; std::string err;
+    if (!gh::load_scene(p, "carlot", s, err)) return;
+    const auto slots = s.car_slots();
+    CHECK(slots.size() == 12);
+    for (int j = 0; j < gh::kLotRow2Spaces; ++j) {
+        const gh::Vec3 c = gh::lot_row2_centre(s, j);
+        CHECK(std::fabs(c.z - slots[size_t(11 - j)]->center.z) < 0.01f);  // across from space 12 - j
+        CHECK(c.x < slots[0]->center.x - 600);  // a lane between the rows
+    }
+    CHECK(gh::lot_carports(s, 0).size() == 1 && gh::lot_carports(s, 4).size() == 2 && gh::lot_carports(s, 12).size() == 3);
+    CHECK(gh::make_lot_row2_paint(s, 0).vertices.empty() && !gh::make_lot_row2_paint(s, 4).vertices.empty());
+    gh::Renderer3D::Env env;
+    gh::add_lot_roof_shade(env, s, 12);
+    CHECK(env.shadows.size() == 3);
+    for (const auto& sh : env.shadows) CHECK(sh.strength < 0);  // roofs: keep snow and rain off the ground under them
+    const gh::Model d = gh::make_lot_dressing(s, "Fett", 1, 12);
+    int ports = 0;
+    for (const auto& part : d.parts) ports += part.node.find(":sheet") != std::string::npos ? 1 : 0;
+    CHECK(ports == 3);
+}
+
+#include "people.h"
+
+TEST(people_recipes_round_trip_and_keep_other_keys) {
+    const nlohmann::json j = nlohmann::json::parse(R"({"id":"x1","sex":"f","build":"heavy","age":"teen","skin":4,"hair":"bun",
+        "hair_colour":"#112233","hat":"knit","top":"vest","top_colour":"#aa0000","glasses":"shades","beard":"none",
+        "earrings":"pearl","name":"Dot","roles":["granny"],"kind":"story","portrait":{"nose":"bulb"}})");
+    const gh::PersonLook p = gh::person_look_from_json(j);
+    CHECK(p.woman && p.build == 2 && p.age == 0 && p.teen && p.skin == 4 && p.hair == "bun" && p.hat == "beanie");
+    CHECK(p.hair_colour == 0x112233 && p.top_colour == 0xaa0000 && p.glasses == "shades" && p.earrings == "pearl");
+    const nlohmann::json back = gh::person_look_to_json(p);
+    CHECK(back["name"] == "Dot" && back["roles"][0] == "granny" && back["kind"] == "story" && back["age"] == "teen");
+    CHECK(back["portrait"]["nose"] == "bulb" && back["hair_colour"] == "#112233");
+    CHECK(gh::person_look_from_json(nlohmann::json::parse(R"({"age":"senior"})")).age == 2);
+    CHECK(gh::people_from_json(nlohmann::json::parse(R"([{"id":"a"},{"no_id":1},3])")).size() == 1);
+    CHECK(gh::people_from_json(nlohmann::json::parse("{}")).empty());
+    // the same seed always makes the same person, and the 48 regulars are not all alike
+    CHECK(gh::person_look_to_json(gh::person_look(7)) == gh::person_look_to_json(gh::person_look(7)));
+    std::set<std::string> kinds;
+    for (uint32_t s = 1; s <= 48; ++s) kinds.insert(gh::person_look_to_json(gh::person_look(s)).dump());
+    CHECK(kinds.size() == 48);
+}
+
+TEST(people_build_every_look_with_all_nodes) {
+    const char* hats[] = {"none", "cap", "cowboy", "flatcap", "beanie", "sunhat", "police", "bandana", "ranger", "balaclava", "hardhat"};
+    const char* hairs[] = {"bald", "short", "long", "ponytail", "bun", "curly", "slick", "spiky", "bob", "combover", "mohawk"};
+    const char* tops[] = {"tshirt", "flannel", "workjacket", "overalls", "blazer", "hoodie", "blouse", "vest", "suit", "uniform", "coverall", "racing"};
+    const char* beards[] = {"none", "stubble", "full", "moustache", "handlebar", "goatee"};
+    for (int k = 0; k < 12; ++k) {
+        gh::PersonLook p;
+        p.woman = k % 2; p.build = k % 3; p.age = (k / 3) % 3; p.teen = k == 5;
+        p.hat = hats[k % 11]; p.hair = hairs[(k * 5) % 11]; p.top = tops[k]; p.beard = beards[k % 6];
+        p.glasses = k % 3 == 0 ? "round" : k % 3 == 1 ? "shades" : "none"; p.earrings = k % 4 == 0 ? "gold" : "none";
+        gh::PersonProps props;
+        props.paddle = k % 2 ? 123 : 0;
+        props.gavel = k % 2 == 0;
+        const gh::Model m = gh::make_person(p, "p", props);
+        CHECK(vertices_finite(m));
+        for (const char* n : {"p:pelvis", "p:spine", "p:head", "p:arm_l", "p:arm_r", "p:fore_l", "p:fore_r", "p:thigh_l", "p:thigh_r", "p:shin_l", "p:shin_r"})
+            CHECK(has_node(m, n));
+        CHECK(has_node(m, "p:paddle") == (props.paddle > 0) && has_node(m, "p:gavel") == props.gavel);
+        for (const auto& part : m.parts) CHECK(part.texture < int(m.textures.size()));
+        const float h = gh::person_height(p);
+        CHECK(m.max.y > h - 3 && m.max.y < h + 20 && m.min.y > -1 && m.min.y < 4);  // feet on the floor, hats on top
+        std::map<std::string, gh::Mat4> xf;
+        gh::person_pose_nodes(p, "p", gh::pose_walking(0.3f), xf);
+        for (const auto& part : m.parts) CHECK(xf.count(part.node) == 1);  // every part moves with a bone
+    }
+}
+
+TEST(people_poses_sit_raise_and_point) {
+    const gh::PersonLook p = gh::person_look(3);
+    std::map<std::string, gh::Mat4> xf;
+    // seated: the hips sit just above the seat
+    gh::person_pose_nodes(p, "p", gh::pose_seated(p, 44), xf);
+    const float hip = 0.525f * gh::person_height(p);
+    CHECK(std::fabs(xf["p:pelvis"].point({0, hip, 0}).y - 53) < 1);
+    // a paddle goes up: the hand climbs above the head, then comes down again
+    const float hand = 0.818f * gh::person_height(p) - 2 - 0.332f * gh::person_height(p);
+    auto hand_y = [&](float raise) {
+        std::map<std::string, gh::Mat4> m;
+        gh::person_pose_nodes(p, "p", gh::crowd_pose(p, 44, 1, 3, raise, 0), m);
+        return m["p:fore_r"].point({0.2f * 20, hand, 0}).y;
+    };
+    CHECK(hand_y(gh::kPaddleUp * 0.5f) > hand_y(0) + 50);
+    CHECK(std::fabs(hand_y(0.001f) - hand_y(0)) < 5);
+    // walking keeps the feet on the floor (within a little) through the stride
+    for (float ph = 0; ph < 1; ph += 0.1f) {
+        std::map<std::string, gh::Mat4> m;
+        gh::person_pose_nodes(p, "p", gh::pose_walking(ph, gh::person_height(p)), m);
+        const float l = m["p:shin_l"].point({0, 2, 0}).y, r = m["p:shin_r"].point({0, 2, 0}).y;
+        CHECK(std::min(l, r) < 4.5f && std::min(l, r) > -1.5f);
+    }
+    // the staff: a bid to the left gets pointed at, and the gavel comes down on SOLD
+    gh::AuctionStaff st;
+    st.tick(1);
+    const gh::PersonPose idle = st.ring_pose();
+    st.bid(0.8f, 0.8f);
+    st.tick(0.5f);
+    CHECK(st.ring_pose().arm_out[0] > idle.arm_out[0] + 1);
+    CHECK(st.ring_pose().head_yaw > 0.3f);
+    st.call(gh::AuctionStaff::Call::twice);
+    for (int i = 0; i < 40; ++i) st.tick(0.05f);
+    CHECK(st.gavel_up > 0.9f && st.podium_pose().arm_fwd[1] > 1.0f);
+    st.sold();
+    for (int i = 0; i < 10; ++i) st.tick(0.05f);
+    CHECK(st.gavel_up < 0.2f);
+    for (int i = 0; i < 100; ++i) st.tick(0.05f);
+    const gh::PersonPose calm = st.podium_pose();
+    CHECK(calm.arm_fwd[1] < 1.0f);
+}
+
+#include "lotpeople.h"
+
+TEST(lot_people_buyer_and_browser) {
+    // L4: a recipe for every customer picture, the buyer beside the car facing it, the browser never inside the car
+    gh::AssetPack p;
+    if (p.open(assets_dir()) && p.exists("people/customers.json")) {
+        auto j = p.load_json("people/customers.json");
+        CHECK(j.has_value());
+        const auto people = j ? gh::people_from_json(*j) : std::vector<gh::PersonLook>{};
+        CHECK(people.size() >= 30);
+        for (const auto& c : people) {
+            CHECK(c.id.rfind("customer_", 0) == 0);
+            const std::string name = c.id.substr(9);
+            CHECK(p.exists("jobs/random/" + name + "-h.jpg"));
+            CHECK(gh::customer_for_face(people, "jobs/random/" + name + "-s.jpg") == &c);
+        }
+        CHECK(gh::customer_for_face(people, "jobs/random/BIKER-h.jpg") != nullptr);
+        CHECK(gh::customer_for_face(people, "jobs/random/nobody-h.jpg") == nullptr);
+    }
+    const gh::LotFootprint car = gh::lot_footprint({-200, 0, -80}, {200, 100, 80}, gh::translate({500, -12, 1000}));
+    CHECK(std::fabs(car.centre.x - 500) < 0.01f && std::fabs(car.half_x - 200) < 0.01f && std::fabs(car.half_z - 80) < 0.01f);
+    float yaw = 0;
+    const gh::Vec3 at = gh::lot_buyer_spot(car, {900, 200, 1600}, yaw);
+    CHECK(at.z > car.centre.z + car.half_z);  // on the side the camera sees
+    const gh::Vec3 fwd{-std::sin(yaw), 0, -std::cos(yaw)};  // person_place: facing -z turned by yaw
+    CHECK(fwd.z < -0.5f);  // facing the car
+    const gh::PersonLook look = gh::person_look(5);
+    bool walked = false, stopped = false;
+    for (float t = 0; t < 60; t += 0.25f) {
+        const gh::LotWalk w = gh::lot_browser_walk(car, look, t, 77);
+        const bool inside = std::fabs(w.at.x - car.centre.x) < car.half_x + 20 && std::fabs(w.at.z - car.centre.z) < car.half_z + 20;
+        CHECK(!inside);
+        walked |= w.walking;
+        stopped |= !w.walking;
+    }
+    CHECK(walked && stopped);
+}

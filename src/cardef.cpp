@@ -118,6 +118,9 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
     if (auto ds = j->find("decal_spots"); ds != j->end() && ds->is_array())
         for (const auto& e : *ds)
             if (e.is_string() && out.decal_spots.size() < 200) out.decal_spots.push_back(e.get<std::string>());
+    if (auto in = j->find("interior"); in != j->end() && in->is_array())
+        for (const auto& e : *in)
+            if (e.is_string() && out.interior.size() < 400) out.interior.push_back(e.get<std::string>());
     if (j->contains("engine") && (*j)["engine"].is_string()) out.engine = (*j)["engine"].get<std::string>();
     if (auto r = j->find("roof"); r != j->end() && r->is_array())
         for (const auto& e : *r)

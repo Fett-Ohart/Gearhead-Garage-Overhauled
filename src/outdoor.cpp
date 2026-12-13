@@ -50,12 +50,25 @@ constexpr float kBoothX0 = -660, kBoothX1 = -530, kBoothZ0 = -3300, kBoothZ1 = -
 
 }  // namespace
 
-Vec3 lot_prop_spot(int i, float& facing) {
+Vec3 lot_row2_centre(const Scene& lot, int j) {
+    const auto slots = lot.car_slots();
+    if (slots.empty()) return {kLotRow2X, 49.6f, 0};
+    const auto* s = slots[size_t(std::clamp(int(slots.size()) - 1 - j, 0, int(slots.size()) - 1))];
+    return {kLotRow2X, s->center.y, s->center.z};
+}
+
+int lot_space_price(int bought) {
+    static const int kPrice[3] = {5000, 10000, 15000};
+    const int k = bought / kLotSpaceBlock;
+    return k >= 0 && k < 3 ? kPrice[k] : 0;
+}
+
+Vec3 lot_prop_spot(int i, float& facing, bool row2) {
     // behind the first 8 parking spaces (car_01..08 at z 2826, 2303, 1764, 1241, 723, 200, -339, -861), out towards
     // the fence and a little to one side, so the camera sees them past the car on show; fronts face the lane (+x)
     static const float slot_z[] = {2826, 2303, 1764, 1241, 723, 200, -339, -861};
     facing = 0;
-    return {-250, kGround, slot_z[size_t(std::clamp(i, 0, 7))] - 250};
+    return {row2 ? -760.0f : -250.0f, kGround, slot_z[size_t(std::clamp(i, 0, 7))] - 250};
 }
 
 Vec3 stage_prop_spot(int i, Vec3 centre, float radius, float& facing) {
@@ -180,7 +193,71 @@ std::vector<Renderer3D::Env::Lamp> lot_lamps(const Scene&) {
     return out;
 }
 
-Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month) {
+std::vector<LotCarport> lot_carports(const Scene& lot, int row2) {
+    std::vector<LotCarport> out;
+    const auto slots = lot.car_slots();
+    if (slots.size() < 3) return out;
+    std::vector<float> zs;
+    for (const auto* sl : slots) zs.push_back(sl->center.z);
+    std::sort(zs.begin(), zs.end());
+    const float step = std::fabs(zs[1] - zs[0]);
+    out.push_back({345, kLotX1 - 12, std::max(zs.front() - step * 0.5f, kLotZ0 + 10), zs[2] + step * 0.5f});
+    // the second row (L9): one over its first three spaces (across from the first), one over its last three
+    auto row2_port = [&](int j0, int j1) {
+        const float za = lot_row2_centre(lot, j0).z, zb = lot_row2_centre(lot, j1).z;
+        out.push_back({-60, kLotX0 + 150, std::max(std::min(za, zb) - step * 0.5f, kLotZ0 + 10), std::max(za, zb) + step * 0.5f});
+    };
+    if (row2 >= 3) row2_port(0, 2);
+    if (row2 >= 12) row2_port(9, 11);
+    return out;
+}
+
+void add_lot_roof_shade(Renderer3D::Env& env, const Scene& lot, int row2) {
+    for (const auto& p : lot_carports(lot, row2)) {
+        Renderer3D::Env::Shadow s;
+        s.x = (p.xl + p.xb) * 0.5f;
+        s.z = (p.z0 + p.z1) * 0.5f;
+        s.half_x = std::fabs(p.xb - p.xl) * 0.5f;
+        s.half_z = (p.z1 - p.z0) * 0.5f;
+        s.ground = kGround;
+        s.strength = -0.22f;  // a roof: a light shade, and no snow or rain under it
+        s.soft = 40;
+        env.shadows.push_back(s);
+    }
+}
+
+Model make_lot_row2_paint(const Scene& lot, int row2) {
+    Builder b;
+    row2 = std::clamp(row2, 0, kLotRow2Spaces);
+    if (row2 == 0) return b.finish("lotrow2");
+    const float g = kGround + 0.6f, xl = -15, xb = -645;  // lane end and back end of the spaces
+    const int first = int(lot.car_slots().size());
+    std::vector<Image> tex;
+    tex.push_back(numbers_image(first + row2));
+    b.begin("lot:row2:lines", 0.90f, 0.90f, 0.86f);
+    std::vector<float> zs;
+    for (int j = 0; j < row2; ++j) zs.push_back(lot_row2_centre(lot, j).z);
+    const float step = zs.size() > 1 ? std::fabs(zs[1] - zs[0]) : 523;
+    std::vector<float> lines;
+    for (float z : zs) for (float e : {z - step * 0.5f, z + step * 0.5f})
+        if (std::none_of(lines.begin(), lines.end(), [&](float q) { return std::fabs(q - e) < 1; })) lines.push_back(e);
+    for (float z : lines) b.quad({xb, g, z - 6}, {xb, g, z + 6}, {xl, g, z + 6}, {xl, g, z - 6});
+    b.quad({xb, g, zs.front() + step * 0.5f}, {xb - 12, g, zs.front() + step * 0.5f}, {xb - 12, g, zs.back() - step * 0.5f},
+           {xb, g, zs.back() - step * 0.5f});  // the back line, along the row
+    b.begin("lot:row2:numbers", 1, 1, 1, 0);
+    const int n = first + row2;
+    for (int j = 0; j < row2; ++j) {  // at the lane end, reading from the lane (as the first row's)
+        const int k = first + j;
+        const float cz = zs[size_t(j)], xin = xl - 30, xout = xl + 32, y = g + 0.1f;  // the first row's, turned round
+        const float u0 = float(k) / float(n), u1 = float(k + 1) / float(n);
+        b.quad({xin, y, cz + 46}, {xin, y, cz - 46}, {xout, y, cz - 46}, {xout, y, cz + 46}, u0, 0, u1, 1);
+    }
+    Model m = b.finish("lotrow2");
+    m.textures = std::move(tex);
+    return m;
+}
+
+Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month, int row2) {
     Builder b;
     std::vector<Image> tex;
     tex.push_back(brick_image());       // 0
@@ -310,31 +387,33 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
 
     // A steel carport over the three spaces at the booth end (the way the lot camera looks): posts, beams and a ribbed galvanised roof
     // that falls a little towards the brick wall
-    if (slots.size() >= 3) {
-        std::vector<float> zs;
-        for (const auto* sl : slots) zs.push_back(sl->center.z);
-        std::sort(zs.begin(), zs.end());
-        const float step = std::fabs(zs[1] - zs[0]);
-        const float z0 = std::max(zs.front() - step * 0.5f, kLotZ0 + 10), z1 = zs[2] + step * 0.5f;
-        const float x0 = 345, x1 = kLotX1 - 12, ylo = g + 238, yhi = g + 262;  // roof edge heights: wall side, lane side
-        auto roof_y = [&](float x) { return yhi + (ylo - yhi) * (x - x0) / (x1 - x0); };
-        b.begin("lot:carport:posts", 0.56f, 0.57f, 0.58f);
+    // xl: the edge over the lane (higher), xb: the back edge (lower); group "carport", "carport2", ...
+    auto carport = [&](const std::string& group, float xl, float xb, float z0, float z1) {
+        const float s = xb > xl ? 1.0f : -1.0f, ylo = g + 238, yhi = g + 262;
+        auto roof_y = [&](float x) { return yhi + (ylo - yhi) * (x - xl) / (xb - xl); };
+        const std::string n = "lot:" + group + ":";
+        b.begin(n + "posts", 0.56f, 0.57f, 0.58f);
         b.shiny();
-        for (float x : {x0 + 8, x1 - 8})
+        for (float x : {xl + 8 * s, xb - 8 * s})
             for (float z = z0 + 8; z <= z1 - 8 + 1; z += (z1 - z0 - 16) / 3) b.box({x - 5, g, z - 5}, {x + 5, roof_y(x) - 6, z + 5});
-        b.begin("lot:carport:beams", 0.50f, 0.51f, 0.53f);
-        for (float x : {x0 + 8, x1 - 8}) b.box({x - 6, roof_y(x) - 14, z0}, {x + 6, roof_y(x) - 4, z1});
-        b.begin("lot:carport:roof", 0.66f, 0.67f, 0.68f);
+        b.begin(n + "beams", 0.50f, 0.51f, 0.53f);
+        for (float x : {xl + 8 * s, xb - 8 * s}) b.box({x - 6, roof_y(x) - 14, z0}, {x + 6, roof_y(x) - 4, z1});
+        b.begin(n + "roof", 0.66f, 0.67f, 0.68f);
         b.shiny();
+        const float ea = xl - 20 * s, eb = xb + 6 * s;  // roof edges, past the beams
         const int ribs = int((z1 - z0) / 24);
         for (int k = 0; k <= ribs; ++k) {  // corrugated: a raised rib every 24 units across the sheet
             const float z = z0 + (z1 - z0) * float(k) / float(std::max(1, ribs));
-            b.quad({x0 - 20, roof_y(x0 - 20) + 1.5f, z - 4}, {x0 - 20, roof_y(x0 - 20) + 1.5f, z + 4},
-                   {x1 + 6, roof_y(x1 + 6) + 1.5f, z + 4}, {x1 + 6, roof_y(x1 + 6) + 1.5f, z - 4});
+            b.quad({ea, roof_y(ea) + 1.5f, z - 4}, {ea, roof_y(ea) + 1.5f, z + 4}, {eb, roof_y(eb) + 1.5f, z + 4}, {eb, roof_y(eb) + 1.5f, z - 4});
         }
-        b.begin("lot:carport:sheet", 0.58f, 0.59f, 0.60f);
-        b.quad({x0 - 20, roof_y(x0 - 20), z0}, {x0 - 20, roof_y(x0 - 20), z1}, {x1 + 6, roof_y(x1 + 6), z1}, {x1 + 6, roof_y(x1 + 6), z0});
-        b.box({x0 - 22, roof_y(x0 - 20) - 6, z0}, {x0 - 18, roof_y(x0 - 20) + 2, z1});  // drip edge on the lane side
+        b.begin(n + "sheet", 0.58f, 0.59f, 0.60f);
+        b.quad({ea, roof_y(ea), z0}, {ea, roof_y(ea), z1}, {eb, roof_y(eb), z1}, {eb, roof_y(eb), z0});
+        b.box({std::min(ea - 2 * s, ea + 2 * s), roof_y(ea) - 6, z0}, {std::max(ea - 2 * s, ea + 2 * s), roof_y(ea) + 2, z1});  // drip edge, lane side
+    };
+    {
+        static const char* groups[3] = {"carport", "carport2", "carport3"};
+        const auto ports = lot_carports(lot, row2);
+        for (size_t k = 0; k < ports.size() && k < 3; ++k) carport(groups[k], ports[k].xl, ports[k].xb, ports[k].z0, ports[k].z1);
     }
 
     // The field beyond the brick wall: a tiling grass picture in the colours of the scene's own grass, so it stays
@@ -453,6 +532,12 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
         b.begin("lot:snow:roofs", 0.90f, 0.92f, 0.96f);  // snow on the garage roof and the booth
         b.box({kLotX0 - 4, g + kGarageH + 0.5f, kGarageZ0 + 10}, {kLotX1 + 61, g + kGarageH + 9, kGarageZ1});
         b.box({kBoothX0 - 14, g + kBoothH + 12, kBoothZ0 - 14}, {kBoothX1 + 14, g + kBoothH + 20, kBoothZ1 + 14});
+        for (const auto& p : lot_carports(lot, row2)) {  // and on the carport roofs (as their sheet falls to the back)
+            const float s0 = p.xb > p.xl ? 1.0f : -1.0f, ea = p.xl - 20 * s0, eb = p.xb + 6 * s0;
+            auto ry = [&](float x) { return g + 262 + (238 - 262) * (x - p.xl) / (p.xb - p.xl) + 4; };
+            b.quad({ea, ry(ea), p.z0 + 4}, {ea, ry(ea), p.z1 - 4}, {eb, ry(eb), p.z1 - 4}, {eb, ry(eb), p.z0 + 4});
+            b.box({std::min(ea, eb), ry(ea) - 3, p.z0 + 4}, {std::max(ea, eb), ry(eb) - 3 + 1, p.z0 + 6});
+        }
     }
 
     Model m = b.finish("lotdress");
@@ -468,17 +553,18 @@ void lot_dressing_hidden(const Model& dressing, Vec3 eye, std::vector<std::strin
     };
     if (eye.z > kGarageZ0 - 20) hide_group("garage");
     if (eye.x < kLotX0 + 20) hide_group("fence");
-    {  // the carport, when the camera is under its roof
+    for (const char* group : {"carport", "carport2", "carport3"}) {  // a carport, when the camera is under its roof
         Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+        const std::string sheet = std::string("lot:") + group + ":sheet";
         for (const auto& p : dressing.parts)
-            if (p.node == "lot:carport:sheet")
+            if (p.node == sheet)
                 for (uint32_t i = p.first; i < p.first + p.count; ++i) {
                     const auto& v = dressing.vertices[i];
                     lo = {std::min(lo.x, v.pos[0]), std::min(lo.y, v.pos[1]), std::min(lo.z, v.pos[2])};
                     hi = {std::max(hi.x, v.pos[0]), std::max(hi.y, v.pos[1]), std::max(hi.z, v.pos[2])};
                 }
         if (lo.x <= hi.x && eye.x > lo.x - 40 && eye.x < hi.x + 40 && eye.z > lo.z - 40 && eye.z < hi.z + 40 && eye.y < hi.y + 10)
-            hide_group("carport");
+            hide_group(group);
     }
     if (eye.x > kBoothX0 - 30 && eye.x < kBoothX1 + 30 && eye.z > kBoothZ0 - 30 && eye.z < kBoothZ1 + 30) hide_group("booth");
 }
@@ -770,7 +856,7 @@ Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_n
 
     // Auctioneer's podium and gavel, stage left, a little in front of the car
     {
-        const float px = cx - radius - 80, pz = cz - radius * 0.15f, w = 26, d = 20, h = 104;
+        const float px = cx - radius - 80, pz = cz - radius * 0.15f, w = 26, d = 20, h = 84;  // waist high on the auctioneer
         b.begin("stage:podium", 0.42f, 0.27f, 0.16f);
         b.box({px - w, y, pz - d}, {px + w, y + h - 12, pz + d});
         b.box({px - w - 4, y, pz - d - 4}, {px + w + 4, y + 6, pz + d + 4});  // plinth

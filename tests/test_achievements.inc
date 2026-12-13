@@ -5,7 +5,7 @@
 
 TEST(achievements_list_and_awards) {
     const auto& list = gh::badges();
-    CHECK(list.size() == 65 && std::string(list.back().id) == "legend" && list.back().secret);
+    CHECK(list.size() == 75 && std::string(list.back().id) == "legend" && list.back().secret);
     int secret = 0;
     std::set<std::string> ids;
     for (const auto& b : list) {
@@ -13,7 +13,7 @@ TEST(achievements_list_and_awards) {
         ids.insert(b.id);
         CHECK(std::string(b.name).find('\'') == std::string::npos);  // the fonts have no apostrophe
     }
-    CHECK(secret == 7 && ids.size() == 65);  // 6 secret badges plus Legend (8 bike badges after the first 57)
+    CHECK(secret == 9 && ids.size() == 75);  // 8 secret badges plus Legend (8 bike + 10 customer badges after the first 57)
     gh::Mechanic m;
     gh::BadgeFacts f;
     CHECK(gh::award_badges(m, f, "Dec 12 2026").empty());  // a new mechanic has earned nothing
@@ -126,4 +126,17 @@ TEST(sandbox_mechanic_saves_its_flag) {
     career.load();
     CHECK(career.at(0).has_value() && !sandbox.at(0));
     fs::remove_all(dir);
+}
+
+TEST(achievements_customer_badges) {
+    gh::Mechanic m;
+    gh::BadgeFacts f;
+    m.stats["people_met"] = 24; m.stats["rush_on_time"] = 5; m.stats["met_everyone"] = 1;
+    m.titles.push_back("Legends Mechanic");
+    gh::award_badges(m, f, "Dec 13 2026");
+    CHECK(!gh::badge_earned(m, "familiar_faces") && gh::badge_earned(m, "rush_hour"));
+    CHECK(gh::badge_earned(m, "know_everybody") && gh::badge_earned(m, "legends_mechanic") && !gh::badge_earned(m, "the_usual"));
+    m.stats["people_met"] = 25;
+    gh::award_badges(m, f, "Dec 14 2026");
+    CHECK(gh::badge_earned(m, "familiar_faces") && gh::badge_date(m, "familiar_faces") == "Dec 14 2026");
 }

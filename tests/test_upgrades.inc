@@ -50,6 +50,19 @@ TEST(upgrades_resale_markup) {
     for (int c = 0; c < 4; ++c) CHECK(gh::resale_value(carb, c, 0.03f, false) == gh::part_value(carb, c, 0.03f));
 }
 
+TEST(perf_line_comfort_and_no_engine) {
+    gh::Perf p;
+    p.hp = 225; p.handling = 50; p.looks = 60;
+    CHECK(gh::perf_line(p) == "HP 225  Handling 50  Looks 60");
+    p.comfort = 80;
+    CHECK(gh::perf_line(p) == "HP 225  Comfort 80  Handling 50  Looks 60");
+    p.hp = -1;
+    CHECK(gh::perf_line(p) == "Comfort 80  Handling 50  Looks 60");
+    gh::Perf s = p;
+    s.comfort = 60;
+    CHECK(gh::perf_price_factor(p, s) > 1.0f);
+}
+
 TEST(upgrades_perf_scores_and_routes) {
     const std::string dir = kit_pack_dir();
     gh::AssetPack plain;

@@ -29,7 +29,26 @@ namespace gh {
 // Nodes: "lot:<group>:<thing>", groups garage, fence, booth, lamps, numbers.
 // month 1..12 adds the season: fallen leaves in October and November, snow banked along the fence and wall
 // from December to February (0 = none).
-Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month = 0);
+// row2: spaces bought in the second row (L9); a carport goes over the first three and the last three of them.
+Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month = 0, int row2 = 0);
+// The bigger lot (L9, Updated): spaces bought with cash make a second row across the lane from the first, the cars
+// facing them. Second-row space j (0..11) is across from first-row space 12-j, so walking along the lot goes
+// down one row and back up the other. Spaces come in blocks of four.
+constexpr int kLotRow2Spaces = 12, kLotSpaceBlock = 4;
+constexpr float kLotRow2X = -330;
+// Where second-row space j's car stands (x, slot height, z), from the scene's first-row slots.
+Vec3 lot_row2_centre(const Scene& lot, int j);
+// The price of the next block of four when `bought` are already bought; 0 when the row is full.
+int lot_space_price(int bought);
+// The carports over the lot: the first row's three booth-end spaces, and with the second row its first and last
+// three. xl: the edge over the lane, xb: the back edge.
+struct LotCarport { float xl, xb, z0, z1; };
+std::vector<LotCarport> lot_carports(const Scene& lot, int row2);
+// Their roofs as shade on the ground: under a roof the tarmac stays clear of snow and rain (render3d shadows with a
+// negative strength).
+void add_lot_roof_shade(Renderer3D::Env& env, const Scene& lot, int row2);
+// Painted lines and numbers (13..) of the bought second-row spaces, drawn as ground (car shadows fall on it).
+Model make_lot_row2_paint(const Scene& lot, int row2);
 // Where the lamps' light comes from (lamp heads), for the night light.
 std::vector<Renderer3D::Env::Lamp> lot_lamps(const Scene& lot);
 // Groups to leave out for a camera at eye (it is inside or right behind them).
@@ -47,7 +66,7 @@ namespace gh {
 // Prop spots (B17, Model Creator props): where a player's prop stands, its ground point (world) and which way its
 // front (+x) faces (radians about y). Lot: 8 spots behind parking spaces 1-8, towards the fence (modeler.h
 // kLotPropSpots); stage: 4 spots beside and behind the turntable, facing the crowd (kStagePropSpots).
-Vec3 lot_prop_spot(int i, float& facing);
+Vec3 lot_prop_spot(int i, float& facing, bool row2 = false);  // row2: behind the second row, by the fence
 Vec3 stage_prop_spot(int i, Vec3 centre, float radius, float& facing);
 Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_number, const Image* plank,
                           const std::string& banner = "AUCTION");
@@ -75,7 +94,7 @@ inline constexpr std::array<CrowdChair, 4> kAuctionChairs = {{
 }};
 inline constexpr float kCrowdCell = 120;      // figure units between figures in the row
 inline constexpr float kCrowdBottom = 78;     // the row picture covers figure heights kCrowdBottom..+kCrowdHeight
-inline constexpr float kCrowdHeight = 110;    // (the paddle reaches 181)
+inline constexpr float kCrowdHeight = 122;    // (a raised paddle reaches about 195)
 inline constexpr float kCrowdPitch = 0.12f;   // seen from a little above, like the painted chairs
 inline constexpr float kChairBackTop = 85;    // figure height the chair back reaches
 inline constexpr float kChairBackUnits = 58;  // chair back width in figure units (shoulders are 38)

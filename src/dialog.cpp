@@ -49,9 +49,10 @@ Dialog Dialog::input(Style s, std::string title, std::string prompt, std::string
 }
 
 Dialog Dialog::job(std::string title, std::string text, std::string image, std::string difficulty, std::string fee,
-                   std::string purpose, std::vector<std::string> buttons) {
+                   std::string purpose, std::vector<std::string> buttons, std::string caption) {
     Dialog d = message(Style::job, std::move(title), std::move(text), std::move(purpose));
     d.image_ = std::move(image);
+    d.caption_ = std::move(caption);
     d.difficulty_ = std::move(difficulty);
     d.fee_ = std::move(fee);
     d.buttons_.clear();
@@ -138,6 +139,10 @@ void Dialog::draw(Draw2D& d, const Fonts& fonts) const {
             std::string t = fonts.standard.fit(s, 70);
             fonts.standard.draw(d, t, cx - float(fonts.standard.width(t)) / 2, y);
         };
+        if (!caption_.empty()) {  // Enhanced: the customer's name, small, under the face
+            const std::string t = fonts.tiny_white.fit(caption_, 76);
+            fonts.tiny_white.draw(d, t, f.x + 50 - float(fonts.tiny_white.width(t)) / 2, f.y + 113);
+        }
         if (!difficulty_.empty()) centre(difficulty_, f.x + 51, f.y + 146);
         if (!fee_.empty()) centre(fee_, f.x + 50, f.y + 202);
         // The message fills the big box; smaller letters when it is long.
