@@ -165,6 +165,7 @@ private:
     std::function<bool(const std::string&)> unlocked_;
     std::vector<std::pair<std::string, std::function<std::vector<ManualEntry>()>>> live_;
     int live_at_ = 0;            // first live row shown
+    std::vector<int> live_back_; // where the spreads before started (TURN PAGE back)
     const Fonts* fonts_ = nullptr;
     std::string pack_root_;
     bool open_ = false;

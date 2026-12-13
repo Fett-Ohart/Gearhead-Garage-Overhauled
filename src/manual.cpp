@@ -240,6 +240,8 @@ void Manual::go_page(const std::string& id, bool remember) {
     tab_ = p->tab;
     page_ = p->id;
     live_at_ = 0;
+    live_back_.clear();
+    live_back_.clear();
     show_marked_ = false;
     find_.clear();
     typing_ = false;
@@ -261,10 +263,21 @@ void Manual::turn(int by) {
     if (find_.empty() && !show_marked_ && !page_.empty() && fonts_)  // a live page steps through its rows first
         if (const ManualPage* p = find_page(page_); p && !p->live.empty()) {
             const Layout L = layout_book(*p, *fonts_);
-            if (by > 0 && live_at_ + L.live_shown < L.live_total) { live_at_ += std::max(1, L.live_shown); big_ = -1; return; }
-            if (by < 0 && live_at_ > 0) { live_at_ = std::max(0, live_at_ - std::max(1, L.live_shown)); big_ = -1; return; }
+            if (by > 0 && live_at_ + L.live_shown < L.live_total) {
+                live_back_.push_back(live_at_);
+                live_at_ += std::max(1, L.live_shown);
+                big_ = -1;
+                return;
+            }
+            if (by < 0 && live_at_ > 0) {  // back to where the spread before started
+                live_at_ = live_back_.empty() ? 0 : live_back_.back();
+                if (!live_back_.empty()) live_back_.pop_back();
+                big_ = -1;
+                return;
+            }
         }
     live_at_ = 0;
+    live_back_.clear();
     show_marked_ = false;
     find_.clear();
     // The book's spreads in order: each tab's contents, then its pages.
@@ -359,28 +372,33 @@ Manual::Layout Manual::layout_book(const ManualPage& p, const Fonts& f) const {
         y = add_text({p.clip.caption}, f.tiny_black, kRightX, y, kPageW, th, tmp);
         flush(1);
     }
-    if (!p.live.empty()) {  // rows from the game: picture, name, a line or two
-        if (p.depth.empty() && p.clip.empty()) y = kTop;
-        else y += 8;
+    if (!p.live.empty()) {  // rows from the game: picture, name, a line or two; the left page first (under Basics)
         const auto rows = live_rows(p);
         L.live_total = int(rows.size());
+        const float see_room = p.see.empty() ? 0 : 2 * th + 10;
+        size_t i = size_t(std::max(0, live_at_));
+        auto place = [&](float x, float y, float limit) {
+            for (; i < rows.size(); ++i) {
+                if (y + kLiveRow > limit && L.live_shown > 0) break;
+                const auto& r = rows[i];
+                const float tx = r.face.empty() ? x : x + kLiveRow;
+                if (!r.face.empty()) L.faces.push_back({r.face, {x, y, kLiveRow - 4, kLiveRow - 4}});
+                L.lines.push_back({f.dialog.fit(r.name, int(x + kPageW - tx)), tx, y, 0, ""});
+                float ly = y + lh;
+                for (size_t k = 0; k < r.lines.size() && k < 2; ++k, ly += th)
+                    L.lines.push_back({f.tiny_black.fit(r.lines[k], int(x + kPageW - tx)), tx, ly, 1, ""});
+                y += kLiveRow;
+                ++L.live_shown;
+            }
+            return y;
+        };
+        if (p.pic.empty()) L.bottom = std::max(L.bottom, place(kLeftX, L.bottom + 10, L.limit));
+        y = (p.depth.empty() && p.clip.empty()) ? kTop : y + 8;
         if (rows.empty()) {
             y = add_text({p.live_empty}, f.dialog, kRightX, y, kPageW, lh, tmp);
             flush(0);
         }
-        const float see_room = p.see.empty() ? 0 : 2 * th + 10;
-        for (size_t i = size_t(std::max(0, live_at_)); i < rows.size(); ++i) {
-            if (y + kLiveRow > L.limit - see_room && L.live_shown > 0) break;
-            const auto& r = rows[i];
-            const float tx = r.face.empty() ? kRightX : kRightX + kLiveRow;
-            if (!r.face.empty()) L.faces.push_back({r.face, {kRightX, y, kLiveRow - 4, kLiveRow - 4}});
-            L.lines.push_back({f.dialog.fit(r.name, int(kRightX + kPageW - tx)), tx, y, 0, ""});
-            float ly = y + lh;
-            for (size_t k = 0; k < r.lines.size() && k < 2; ++k, ly += th)
-                L.lines.push_back({f.tiny_black.fit(r.lines[k], int(kRightX + kPageW - tx)), tx, ly, 1, ""});
-            y += kLiveRow;
-            ++L.live_shown;
-        }
+        y = place(kRightX, y, L.limit - see_room);
         if (L.live_total > L.live_shown) {
             const std::string more = std::to_string(live_at_ + 1) + "-" + std::to_string(live_at_ + L.live_shown) + " of " +
                                      std::to_string(L.live_total);
@@ -412,8 +430,10 @@ Manual::Layout Manual::layout_book(const ManualPage& p, const Fonts& f) const {
 bool Manual::fits(const Fonts& f, std::string* why) const {
     Manual m = *this;  // with every page unlocked, so See also lines count
     m.unlocked_ = [](const std::string&) { return true; };
+    std::string over;  // every page that does not fit, so one run names them all
     for (const auto& p : pages_)
-        if (m.layout_book(p, f).over) { if (why) *why = p.id; return false; }
+        if (m.layout_book(p, f).over) over += (over.empty() ? "" : ", ") + p.id;
+    if (!over.empty()) { if (why) *why = over; return false; }
     // Each tab's contents fits on its two pages (book) with its section headings.
     for (const auto& t : tabs_) {
         float rows = 0;

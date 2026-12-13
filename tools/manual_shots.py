@@ -3,9 +3,11 @@
 Reads data/manual/shots.json:
   "setups": named save folders, each made by playing a click script on top of another setup
             ({"from": "mechanic", "clicks": "...", "type": "Fett", "frames": 600}); "fresh" is the empty start.
+            "edit": {"set": {save key: value}, "car0": {first car key: value}, "done": N story jobs} changes
+            the first mechanic's save before the clicks.
   "shots":  {"id", "setup", "clicks", "frames", optional "crop": [x, y, w, h] in 640x480 units,
              "settings": {"key": "value"} added to settings.ini, "pointer": [x, y], "size": "WxH",
-             "record": [from, every, count] for a clip}.
+             "record": [from_ms, every_ms, count] for a clip, timed like the clicks' waits}.
 Stills go to data/manual/pics/<id>.png (full screen = 480x360), clips to data/manual/clips/<id>/NNN.png
 (full screen = 320x240). Pictures are cut to 256 colours to keep them small.
 
@@ -76,8 +78,20 @@ def main():
             s = spec['setups'][name]
             shutil.copytree(setup(s.get('from', 'fresh')), d)
             settings_add(d, s.get('settings', {}))
-            args = ['--clicks', s['clicks']] + (['--type', s['type']] if s.get('type') else [])
-            run_game(game, pack, d, home, args, s.get('frames', 600), '1280x960')
+            if 'edit' in s:  # change the first mechanic's save by hand (story progress, cash, the car on a job)
+                path = os.path.join(d, 'mechanics', '0.json')
+                m = json.load(open(path))
+                for k, v in s['edit'].get('set', {}).items():
+                    m[k] = v
+                for k, v in s['edit'].get('car0', {}).items():
+                    m['cars'][0][k] = v
+                if 'done' in s['edit']:  # story jobs 0..N-1 finished
+                    for i in range(s['edit']['done']):
+                        m['completed_jobs'][i] = 1
+                json.dump(m, open(path, 'w'))
+            if s.get('clicks'):
+                args = ['--clicks', s['clicks']] + (['--type', s['type']] if s.get('type') else [])
+                run_game(game, pack, d, home, args, s.get('frames', 600), '1280x960')
         made[name] = d
         return d
 
@@ -101,12 +115,12 @@ def main():
             f, e, n = shot['record']
             frames_dir = os.path.join(d, 'frames')
             run_game(game, pack, d, home, args + ['--record', '%s:%d:%d:%d' % (frames_dir, f, e, n)],
-                     shot.get('frames', f + e * n + 2), size)
+                     shot.get('frames', 100000), size)  # the game stops by itself after the last frame
             dst = os.path.join(a.out, 'clips', shot['id'])
             shutil.rmtree(dst, ignore_errors=True)
-            got = sorted(x for x in os.listdir(frames_dir) if x.endswith('.png'))
+            got = sorted(x for x in os.listdir(frames_dir) if x.endswith('.bmp'))
             for x in got:
-                save_pic(os.path.join(frames_dir, x), os.path.join(dst, x), crop, CLIP_SCALE, unit)
+                save_pic(os.path.join(frames_dir, x), os.path.join(dst, x[:-4] + '.png'), crop, CLIP_SCALE, unit)
             print('clip %s: %d frames' % (shot['id'], len(got)))
         else:
             pic = os.path.join(d, 'shot.png')

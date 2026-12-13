@@ -176,7 +176,7 @@ TEST(manual_first_launch_tick_and_tooltips) {
         }
 }
 
-TEST(manual_record_option) {  // --record DIR:FROM:EVERY:COUNT, used by tools/manual_shots.py
+TEST(manual_record_option) {  // --record DIR:FROM_MS:EVERY_MS:COUNT, used by tools/manual_shots.py
     auto o = gh::parse_options({"--record", "clips/x:200:3:40"});
     CHECK(o.error.empty());
     CHECK(o.record == "clips/x");
@@ -209,7 +209,7 @@ TEST(manual_live_page_rows) {  // the Customer book style page: rows from the ga
     m.open_page("people");
     CHECK(m.page_id() == "people");
     CHECK(manual_click(m, "next") == "turn" && m.page_id() == "after");  // no rows yet: straight on
-    int n = 20;
+    int n = 40;
     m.set_live("customers", [&] {
         std::vector<gh::ManualEntry> v;
         for (int i = 0; i < n; ++i) v.push_back({"gfx/Gfx24/faces/face1.png", "Customer " + std::to_string(i), {"3 jobs", "Happy"}});
@@ -219,12 +219,17 @@ TEST(manual_live_page_rows) {  // the Customer book style page: rows from the ga
     m.open_page("people");
     int steps = 0;
     while (m.page_id() == "people" && steps < 30) { CHECK(manual_click(m, "next") == "turn"); ++steps; }
-    CHECK(steps >= 3 && steps < 30 && m.page_id() == "after");  // 20 rows take a few spreads
+    CHECK(steps >= 3 && steps < 30 && m.page_id() == "after");  // 40 rows take a few spreads
     CHECK(manual_click(m, "prev") == "turn" && m.page_id() == "people");
     m.open_page("people");
     CHECK(m.live_at() == 0);
     manual_click(m, "next");
-    CHECK(m.live_at() > 0 && m.page_id() == "people");
+    const int second = m.live_at();
+    CHECK(second > 0 && m.page_id() == "people");
+    manual_click(m, "next");
+    CHECK(m.live_at() > second);
+    manual_click(m, "prev");
+    CHECK(m.live_at() == second);
     manual_click(m, "prev");
     CHECK(m.live_at() == 0 && m.page_id() == "people");
 }

@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <memory>
 #include <map>
+#include <set>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -2983,6 +2984,42 @@ int main(int argc, char** argv) {
         if (u.rfind("skill:", 0) == 0) return m->skill >= std::atoi(u.c_str() + 6);
         if (u.rfind("badge:", 0) == 0) return gh::badge_earned(*m, u.substr(6));
         return false;
+    });
+    // Parts Glossary (E12): every part of the official vehicles, from the game data, made once when first read.
+    manual.set_live("parts", [&, rows = std::make_shared<std::vector<gh::ManualEntry>>()]() {
+        if (!rows->empty()) return *rows;
+        struct Seen { int region = 1; float lo = 0, hi = 0; int vehicles = 0; std::string about; };
+        std::map<std::string, Seen> by;
+        for (const auto& folder : car_list) {
+            if (!pack.exists("cars/" + folder + "/" + folder + ".gltf")) continue;  // the player's own stay out
+            gh::CarDef d;
+            std::string err;
+            if (!gh::load_cardef(pack, folder, d, err)) continue;
+            std::set<std::string> here;
+            for (const auto& p : d.parts) {
+                if (p.name.empty() || !here.insert(p.name).second) continue;
+                auto [it, fresh] = by.try_emplace(p.name);
+                Seen& s = it->second;
+                if (fresh) { s.region = int(p.region); s.lo = s.hi = p.cost_max; }
+                s.lo = std::min(s.lo, p.cost_max);
+                s.hi = std::max(s.hi, p.cost_max);
+                ++s.vehicles;
+                if (s.about.empty()) s.about = p.about;
+            }
+        }
+        static const char* tab[4] = {"", "Engine", "Body", "Running Gear"};
+        for (const auto& [name, s] : by) {
+            char line[96];
+            const int lo = int(std::lround(s.lo)), hi = int(std::lround(s.hi));
+            const char* t = tab[std::clamp(s.region, 1, 3)];
+            const char* pl = s.vehicles == 1 ? "" : "s";
+            if (lo == hi) std::snprintf(line, sizeof line, "%s, $%d, %d vehicle%s", t, lo, s.vehicles, pl);
+            else std::snprintf(line, sizeof line, "%s, $%d to $%d, %d vehicle%s", t, lo, hi, s.vehicles, pl);
+            gh::ManualEntry e{"", name, {line}};
+            if (!s.about.empty()) e.lines.push_back(s.about);
+            rows->push_back(std::move(e));
+        }
+        return *rows;
     });
     auto manual_on = [&]() { return settings.updated() && !manual.pages().empty(); };
     auto open_manual = [&]() {
@@ -6921,14 +6958,26 @@ int main(int argc, char** argv) {
 
         bool last = opt.frames && n + 1 >= opt.frames;
         if (last && !opt.screenshot.empty()) rc = save_screenshot(ren, opt.screenshot) ? 0 : 1;
-        if (!opt.record.empty() && n >= opt.record_from && (n - opt.record_from) % opt.record_every == 0) {
-            int k = (n - opt.record_from) / opt.record_every;  // Shop Manual clip frames (tools/manual_shots.py)
-            if (k < opt.record_count) {
+        if (!opt.record.empty()) {  // Shop Manual clip frames (tools/manual_shots.py), timed like the --clicks waits
+            static const uint64_t rec_start = SDL_GetTicks();
+            static int rec_next = 0;
+            const uint64_t t = SDL_GetTicks() - rec_start;
+            if (rec_next < opt.record_count && t >= uint64_t(opt.record_from) + uint64_t(rec_next) * uint64_t(opt.record_every)) {
+                // BMP: quick to write, so the game keeps its pace (the tool turns them into small PNGs). A frame
+                // that came late stands in for the ones it missed, so the clip keeps the real timing.
                 char name[16];
-                std::snprintf(name, sizeof name, "/%03d.png", k);
+                std::snprintf(name, sizeof name, "/%03d.bmp", rec_next);
                 std::error_code ec;
                 std::filesystem::create_directories(opt.record, ec);
-                if (!save_screenshot(ren, opt.record + name)) rc = 1;
+                const std::string first = opt.record + name;
+                if (!save_screenshot(ren, first)) rc = 1;
+                const int upto = std::min(opt.record_count, int((t - uint64_t(opt.record_from)) / uint64_t(opt.record_every)) + 1);
+                for (int k = rec_next + 1; k < upto; ++k) {
+                    std::snprintf(name, sizeof name, "/%03d.bmp", k);
+                    std::filesystem::copy_file(gh::u8path(first), gh::u8path(opt.record + name), std::filesystem::copy_options::overwrite_existing, ec);
+                }
+                rec_next = upto;
+                if (rec_next >= opt.record_count) running = false;  // the clip is done
             }
         }
         SDL_RenderPresent(ren);
