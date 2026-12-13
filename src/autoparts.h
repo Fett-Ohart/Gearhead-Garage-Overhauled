@@ -5,6 +5,9 @@
 //   Stance kits (src/stance.h), ids 1140-1144: <Class> Slam Kit / Lowering Kit / Rake Kit / Lift Kit / Big Lift Kit.
 //   One shared mutex bit (one stance at a time). Which steps a vehicle takes: car.json "stance", else by its class.
 //   The same id on every vehicle, so a class kit off one car goes on any other of its class (K2).
+//   More tyre types, ids 1150-1195 (1150 + 10 * position + type): Mud (trucks, off-road), Thin Whitewall, Red-Line,
+//   Double Whitewall, Gold-Line, Port-a-Wall. Cloned from the kit's whitewall at each wheel (same rules, sizes),
+//   meshes made at load to the size of that whitewall.
 #pragma once
 
 #include <string>
@@ -17,6 +20,7 @@
 namespace gh {
 
 constexpr int kStanceKitId0 = 1140;  // + index in kStanceSteps
+constexpr int kTyreTypeId0 = 1150;   // + 10 * position (fl fr bl br) + type: mud, thin, red-line, double, gold, port-a-wall
 constexpr int kAutoIdFirst = 1140, kAutoIdLast = 1199;
 inline bool auto_part_id(int id) { return id >= kAutoIdFirst && id <= kAutoIdLast; }
 
