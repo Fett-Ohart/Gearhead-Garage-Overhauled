@@ -14,7 +14,12 @@ namespace gh {
 
 // Builds the room around a car whose model spans car_min..car_max, standing on floor_y.
 // Node names: "bay:<wall>:<thing>" where <wall> is floor, ceiling, front (-x), back (+x), left (-z), right (+z).
-Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y);
+// photos (Enhanced customer photo wall): faces of customers whose jobs are done, newest first; up to kBayPhotos go on a
+// cork board on the back wall as pinned instant photos ("bay:back:photos", "bay:back:cork").
+inline constexpr size_t kBayPhotos = 12;
+Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Image>& photos = {});
+// A customer's face as an instant photo: white card, the picture in the square, a wider margin below.
+Image instant_photo(const Image& face);
 
 // The bay's nodes to leave out for a camera at eye: every wall (and its props) the eye is outside of,
 // and the ceiling when the eye is above it.

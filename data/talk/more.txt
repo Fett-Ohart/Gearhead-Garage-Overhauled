@@ -1,0 +1,341 @@
+; Second line pass (Enhanced customer talk): deeper pools for the lines heard most, plus role, season,
+; weather and time lines. Same format as the other files.
+
+; ---------------- extras: rusty paint ----------------
+@extra_rusty
+And rust it up. The crustier the better.
+Oh, and Rusty paint. I want people to wonder if it's safe.
+Make the paint Rusty. I want it to look like it survived something.
+And give it that Rusty paint. Patina, they call it. I call it cool.
+I know it sounds weird, but make it Rusty. On purpose.
+And the paint? Rusty. Don't argue, just trust me.
+Oh, one more thing. Rusty paint. All of it.
+Make it look like it sat behind a barn since the moon landing. Rusty paint, please.
+I want Rusty paint. New paint is for people with nothing to prove.
+And make it Rusty. Brand new rust. Is that a thing? Make it a thing.
+Rusty paint, top to bottom. My {friend} will lose their mind.
+And don't make it shiny. Make it Rusty. Shiny is boring.
+Oh, and I saw a Rusty one at the show. Like that, please.
+And the paint should be Rusty. I want it to look old and mean.
+And I'm going Rusty. Everyone else in town has shiny.
+Make it Rusty, please. Then nobody will want to steal it.
+@extra_rusty age=senior
+And give it Rusty paint. Back in my day it came that way for free.
+Make it Rusty, dear. It'll match my knees.
+@extra_rusty age=teen
+And make it Rusty. My {parent} will hate it. That's the point.
+Rusty paint, please. It's an aesthetic. Look it up.
+@extra_rusty role=farmer,cowboy,rancher,trucker
+And leave it Rusty. Or make it Rusty. Honest work looks like rust.
+@extra_rusty vehicle=bike
+Make the tank Rusty too. All of it. Rat bikes are in.
+@extra_rusty vehicle=offroad
+Rusty paint, please. It's going to get muddy anyway.
+
+; ---------------- extras: deadline tips ----------------
+@extra_deadline
+I can spare {minutes} minutes. Beat that and the tip is yours.
+Can you do it in {minutes} minutes? I'll make it worth it.
+{minutes} minutes and I'm back. Be done, get a tip.
+I'm on the clock. {minutes} minutes. There's money in it for you.
+I'll be at the diner for {minutes} minutes. Done by then means a tip.
+If I can drive it home in {minutes} minutes, you get a tip.
+I'm parked at the meter for {minutes} minutes. Same deal for you. Tip if you're quick.
+You've got {minutes} minutes. I tip well. Fast people, anyway.
+I'm getting a haircut. {minutes} minutes. Race me, and win a tip.
+Done in {minutes} minutes? I'll throw in a little extra.
+I have a thing in {minutes} minutes. Get me there and I'll tip.
+Make it {minutes} minutes and I'll tip like a big shot.
+Quick as you can. {minutes} minutes earns you a tip.
+I'll grab a coffee. {minutes} minutes. Tip if it's ready.
+My ride leaves in {minutes} minutes. Beat it and I'll tip.
+@extra_deadline age=senior
+I'll be at bingo for {minutes} minutes. Have it ready, and there's a little extra.
+The pharmacy closes in {minutes} minutes, dear. I'll tip if you're quick.
+@extra_deadline age=teen
+My curfew is in {minutes} minutes. I'll tip! Babysitting money!
+Practice is in {minutes} minutes. I'll tip. Allowance-sized.
+@extra_deadline age=adult,young
+I'm on my lunch break. {minutes} minutes. Tip if you beat it.
+@extra_deadline role=cop
+My shift starts in {minutes} minutes. Beat it and there's a tip in it.
+@extra_deadline role=doctor
+I'm on call in {minutes} minutes. Done by then and you get a tip.
+@extra_deadline role=office,boss
+My meeting is in {minutes} minutes. I'll tip if I'm not late.
+@extra_deadline season=summer
+I'll be at the pool for {minutes} minutes. Have it done and I'll tip.
+@extra_deadline season=winter
+It's freezing. {minutes} minutes and I'm back. Tip if it's warm and ready.
+
+; ---------------- tips ----------------
+@tip
+Something extra for being quick.
+And a tip. Don't spend it all in one place.
+A little extra, for the speed.
+You were fast, so here's a bit more.
+I'm a person of my word. Here's your tip.
+Go buy yourself a fancy new wrench.
+For the fast hands.
+Here's a tip. And here's another tip: you're good at this.
+Extra for you. I said I would.
+That's for beating the clock.
+There's a bonus in there. Don't tell your boss. Wait, you're the boss.
+Put it toward a new toolbox.
+I always tip the fast ones.
+That's the fastest I've ever had anything done. Here.
+@tip age=senior
+For your trouble, dear. Buy yourself a sandwich.
+You remind me of my {grandkid}. Here's a little extra.
+@tip age=teen
+I saved this for a game. You're better. Here.
+It's all my birthday money. Okay, some of it.
+@tip role=rich,boss
+Keep the change. There's a lot of change.
+@tip role=cowboy,farmer
+Here. Buy yourself a hat. A real one.
+@tip role=granny
+I knitted you a- no. Here's cash. The scarf is for next time.
+
+; ---------------- extras: upgrades ----------------
+@extra_upgrade
+And {upgrade}. I've been dreaming about it.
+Oh, and since it's in pieces anyway, {upgrade}.
+And {upgrade}, please. I deserve a treat.
+One more: {upgrade}. My {friend} said it's worth it.
+And {upgrade}. Don't tell my bank.
+Throw in {upgrade} while you're at it.
+And {upgrade}. I read about it in a magazine.
+Oh! And {upgrade}. Almost forgot the fun part.
+And {upgrade}. It's been a good year.
+I'd like {upgrade} too. Life's short.
+And {upgrade}. If you're going to do it, do it right.
+And while it's apart, {upgrade}. Might as well.
+@extra_upgrade age=teen
+And {upgrade}. I mowed a lot of lawns for this.
+@extra_upgrade age=senior
+And {upgrade}, please. My {grandkid} says it's cool.
+@extra_upgrade role=racer,daredevil
+And {upgrade}. Every second counts.
+@extra_upgrade role=rich,boss
+And {upgrade}. And whatever else is good.
+
+; ---------------- extras: decals ----------------
+@extra_decal
+And slap a {decal} sticker {where}.
+Oh, and a {decal} sticker {where}. It's my thing.
+I want a {decal} sticker {where}. It'll tie the whole look together.
+And the {decal} sticker, {where}. Not crooked, please.
+Add a {decal} sticker {where}. My {friend} has the same one.
+And a {decal} sticker {where}. Don't ask. It's personal.
+One {decal} sticker {where}. Just one. Okay, one.
+And a {decal} sticker {where}, for luck.
+@extra_decal age=teen
+And a {decal} sticker {where}. My {parent} said no stickers. My {vehicle}, my rules.
+@extra_decal age=senior
+And one of those {decal} stickers {where}. The young people love them.
+
+; ---------------- extras: paint ----------------
+@extra_paint
+And paint it {color}. I've wanted {color} forever.
+Oh, and make it {color}. Trust me.
+{Color}, please. All of it.
+And a fresh coat of {color}. Make it pop.
+And I'm thinking {color}. No, I'm sure. {Color}.
+New paint. {Color}. Like the one I had as a kid.
+I want it {color}. It'll match my jacket.
+And go {color}. My {friend} bet me I wouldn't.
+@extra_paint age=teen
+And paint it {color}. My {parent} will never recognize it. Wait, that's bad.
+@extra_paint age=senior
+And make it {color}, dear. My late {spouse} always said {color} suits me.
+@extra_paint season=fall
+And {color}. It's the season for it.
+@extra_paint season=spring
+And {color}. Fresh paint for spring.
+
+; ---------------- extras: wheels, power, handling, removal ----------------
+@extra_wheels
+And it needs new wheels. {rims} rims, {tyres} tyres.
+Wheels first. {rims} rims with {tyres} tyres.
+Put it on {rims} rims and {tyres} tyres. Then I'll be happy.
+And the wheels look sad. {rims} rims, {tyres} tyres, please.
+Oh, and I've had my eye on {rims} rims with {tyres} tyres.
+And {rims} rims on {tyres} tyres. Every corner.
+And {rims} rims, please, with {tyres} tyres. My {friend} has them. I want them more.
+@extra_hp
+And give it {hp} horsepower. My {friend} keeps passing me.
+Oh, and power. {hp} horsepower or better. The {upgrade}, maybe.
+I want {hp} horsepower. I'm tired of being passed by a minivan.
+And make it quick. {hp} horsepower. The {upgrade} sounds right.
+And {hp} horsepower, please. For merging. Safety first.
+@extra_handling
+And make it handle. {handling} or better. Maybe the {upgrade}?
+It wallows. Get the handling to {handling}. The {upgrade} might help.
+And I want it to corner like it's on rails. Handling {handling}. The {upgrade}?
+And the handling needs to be {handling} at least. Try the {upgrade}.
+@extra_remove
+And the {part}? Take it off. It was a gift. I hated the gift.
+And the {part} has to go. It's just not me.
+Pull the {part} off. The last owner had odd taste.
+And get rid of the {part}, please. It hits my knee every time.
+And the {part} goes. I'll keep it as a doorstop.
+
+; ---------------- regulars coming back ----------------
+@back
+Hey, it's me! The usual, sort of.
+Back so soon, I know.
+You again! I mean, me again.
+Here I am. Like a bad penny.
+I told everybody about you. Now I'm back myself.
+Another visit! I should get a punch card.
+You said come back anytime. So.
+@back mood=neutral,happy,excited,smug
+Me! Again! Happy to see me?
+The last job was so good I broke something else. Kidding. Mostly.
+Remember me? I remember you. You're the good one.
+@back age=senior
+Hello again, dear. I've brought you more work.
+@back age=teen
+Hey. It's me. Again. Don't make it weird.
+
+; ---------------- thanks ----------------
+@thank result=great
+Perfect. Absolutely perfect.
+I don't know what you did, but do it to my house next.
+It runs better than the day I bought it.
+I want to hug this {vehicle}. Is that weird? Don't answer.
+This is the nicest thing anyone has done for me all year.
+I'm telling everyone. Everyone!
+It looks like a brand new {vehicle}!
+Best money I've ever spent.
+I almost didn't recognize it!
+You've got magic hands.
+@thank result=great age=teen
+This is so sick. Is that still what people say? It's sick.
+@thank result=great age=senior
+Well, I'll be. You've made an old {vehicle} young again.
+@thank result=good
+Good as gold.
+Nice. That'll do nicely.
+That'll get me where I'm going.
+Hey, not bad at all.
+Thanks a bunch. See you next time.
+Runs like it should. Thanks.
+Good job. I'll be back.
+Thanks, you're a lifesaver.
+@thank result=good age=teen
+Cool. Thanks. Seriously, thanks.
+@thank result=good age=senior
+Thank you kindly. You're a good egg.
+@thank result=slow
+Finally. I was about to send a search party.
+It took a while. But it's done, I guess.
+I could have walked to {place} and back. Twice.
+I aged a little waiting. Look, a gray hair.
+Done at last. I'd almost forgotten what it looked like.
+@thank result=sloppy
+Hm. It's fine. It's... fine.
+Did a raccoon help you with this?
+It's done. That's the nicest thing I can say.
+I expected better. I'll take it, though.
+
+; ---------------- noticing things ----------------
+@notice notice=rust
+Where did the rust go? I was getting attached to it.
+You got rid of the rust! It looks years younger.
+No more rust! I didn't even ask for that!
+The rust is gone. It's like a facelift.
+@notice notice=upgrade
+Something's different. It feels quicker. Did you do something?
+You added the good stuff. I can tell.
+New parts! It even sounds different.
+Did you sneak something extra in there? I like it.
+@notice notice=decal
+Ooh, a sticker! I didn't ask, but I love it.
+A sticker! It's got character now.
+Who put that sticker on? Was it you? It's great.
+@notice notice=paint_fav
+{Fav}! That's my color! You remembered!
+A {fav} {vehicle}! I've dreamed about this.
+@notice notice=paint_new
+A new color? I'll have to get used to it. I think I like it.
+I walked right past it. You changed the color!
+
+; ---------------- stories by role ----------------
+@story role=farmer,rancher
+Harvest starts tomorrow. I can't be stuck in town.
+It got stuck in the field and the cows laughed at me.
+The goat chewed something under the hood. I think. The goat isn't talking.
+@story role=cowboy
+My horse never needed a mechanic. Just saying.
+It bucked worse than a bronco on the way here.
+@story role=cop
+I can't chase anybody in this. Not even a jaywalker.
+Don't worry, I'm not here to give anyone a ticket. Just get this fixed.
+@story role=doctor
+I need it for house calls. Yes, some of us still do those.
+It's running about as well as my patients' diets.
+@story role=trucker
+Back home my rig's got a million miles on it. This thing quit at fifty thousand.
+@story role=racer,daredevil
+I've got a race this weekend. It needs to be quick and alive.
+I jumped it. I shouldn't have jumped it.
+@story role=musician,rocker
+I've got a gig tonight and all my gear rides in it.
+It made a noise in the key of disaster.
+@story role=student,nerd
+I calculated the odds of it breaking down today. I should have stayed home.
+I've got a test tomorrow. And now this.
+@story role=office,boss
+I've got a board meeting, and showing up in a cab is not an option.
+I have a quarterly review. Of my life. The {vehicle} is failing.
+@story role=granny
+I only drive it to church and the market. And bingo. And the casino.
+@story role=granny age=senior
+My {grandkid} borrowed it. Now it sounds funny.
+@story role=rich
+I have other ones, but this is my favorite. Don't tell the others.
+@story role=shady
+Don't ask me where I've been. Just fix it.
+@story role=biker
+My {vehicle} is my therapy. Right now, therapy is broken.
+@story role=jock,greaser
+It's gotta look good. People are watching me. All the time.
+@story role=meek
+Sorry to bother you. It's probably nothing. It's probably everything.
+@story role=hunter,outdoors
+Deer season opens Saturday. I need to get out to the woods.
+@story role=sailor
+Back at the marina I can fix anything. Engines on land, though? No.
+@story role=worker
+I need it to get to my shift. No {vehicle}, no paycheck.
+
+; ---------------- stories by season, weather and time ----------------
+@story season=spring
+Spring cleaning! I cleaned out the garage and found it still broken.
+It's tax season. Fixing it is cheaper than therapy.
+@story season=summer
+The air is broken and so am I. It's ninety degrees in there.
+It overheated on the way to the lake. So did I.
+@story season=fall
+Leaves got in everything. I think there's a squirrel living in it.
+I want it ready before the snow.
+@story season=winter
+It won't start when it's cold. Which is always lately.
+I slid into a snowbank. The snowbank won.
+@story weather=rain
+The rain got in somewhere. Now it squishes.
+It's raining and the wipers just waved at me and quit.
+@story weather=snow
+I had to dig it out with a dustpan this morning.
+@story weather=hot
+It's hot enough to fry an egg on the hood. I tried. Don't tell anyone.
+@story time=morning
+I haven't had my coffee yet, and the {vehicle} hasn't either.
+It didn't want to wake up today. I know the feeling.
+@story time=evening
+I just need it to get home tonight. That's all I ask.
+It started making the noise right after dinner.
+@story time=night
+Sorry it's so late. It broke down right outside.

@@ -1399,6 +1399,13 @@ std::string CarEditor::picker_row_text(int i) const {
 }
 
 void CarEditor::open_about(int part) {
+    if (part == kAboutVehicle || part == kAboutOwners) {
+        if (!editable()) { status = "Official vehicles keep their text: SAVE AS OWN makes a copy to change."; return; }
+        about_part = part;
+        about_text = part == kAboutVehicle ? def_.about : def_.owners;
+        show_about();
+        return;
+    }
     if (part < 0 || part >= int(def_.parts.size()) || !can_edit(part)) { status = "This part can't be changed here."; return; }
     about_part = part;
     about_text = def_.parts[size_t(part)].about;
@@ -1406,7 +1413,8 @@ void CarEditor::open_about(int part) {
 }
 
 void CarEditor::show_about() {
-    if (about_part < 0 || about_part >= int(def_.parts.size())) return;
+    const bool vehicle = about_part == kAboutVehicle || about_part == kAboutOwners;
+    if (!vehicle && (about_part < 0 || about_part >= int(def_.parts.size()))) return;
     const int keep = about_part;
     const std::string text = about_text;
     // Rows: the text wrapped at about 60 letters (the last one shows where typing goes), then the buttons.
@@ -1430,10 +1438,19 @@ void CarEditor::show_about() {
     ids.push_back("about:keep");
     rows.push_back("[ No description ]");
     ids.push_back("about:clear");
-    open_list("DESCRIBE: " + def_.parts[size_t(keep)].name, rows, ids);
+    if (keep == kAboutVehicle) open_list("DESCRIBE: " + def_.name, rows, ids);
+    else if (keep == kAboutOwners) open_list("OWNER'S MANUAL: " + def_.name, rows, ids);
+    else open_list("DESCRIBE: " + def_.parts[size_t(keep)].name, rows, ids);
 }
 
 void CarEditor::set_part_about(int part, const std::string& text) {
+    if (part == kAboutVehicle || part == kAboutOwners) {
+        std::string t = text.substr(0, part == kAboutVehicle ? kVehicleAboutMax : kOwnersMax);
+        while (!t.empty() && t.back() == ' ') t.pop_back();
+        if (t == (part == kAboutVehicle ? def_.about : def_.owners)) return;
+        set_vehicle_field(part == kAboutVehicle ? "about" : "owners", t.empty() ? nlohmann::json() : nlohmann::json(t));
+        return;
+    }
     GH_EDIT_GUARD(part);
     std::string t = text.substr(0, 200);
     while (!t.empty() && t.back() == ' ') t.pop_back();
@@ -1458,7 +1475,7 @@ void CarEditor::set_part_bin_turn(int part, bool clear, float turn, float tilt) 
 void CarEditor::find_type(const std::string& text) {
     if (about_part >= 0) {  // C6: typing a part's description
         if (text == "\\b") { if (!about_text.empty()) about_text.pop_back(); }
-        else if (about_text.size() + text.size() <= 200) about_text += text;
+        else if (about_text.size() + text.size() <= (about_part == kAboutOwners ? kOwnersMax : about_part == kAboutVehicle ? kVehicleAboutMax : kAboutMax)) about_text += text;
         const int scroll = picker_scroll;
         show_about();
         picker_scroll = std::clamp(scroll, 0, std::max(0, picker_count() - picker_rows()));

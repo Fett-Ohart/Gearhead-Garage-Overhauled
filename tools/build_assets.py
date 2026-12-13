@@ -104,6 +104,8 @@ def main():
     run('make_badges.py', out)
     step('new customer faces')
     run('install_faces.py', out)
+    step('painted customer portraits')  # Enhanced: every person in data/people/people.json, all moods (tools/faces, cached)
+    print('  ' + run(os.path.join('faces', 'make_faces.py'), out).splitlines()[-1])
     step('UI styles')   # Enhanced Settings "UI Style" (tools/skins); run it again after upscale_art.py for crisper art
     print('  ' + run(os.path.join('skins', 'make_skins.py'), out).replace('\n', ', '))
 
@@ -130,9 +132,17 @@ def main():
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter2.json'), os.path.join(out, 'story', 'chapter2.json'))
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter3.json'), os.path.join(out, 'story', 'chapter3.json'))
 
+    step('customer talk')  # Enhanced: data/talk/*.txt (src/talk.cpp): mood lines, events, who says what
+    tdir = os.path.join(out, 'talk')
+    os.makedirs(tdir, exist_ok=True)
+    for f in sorted(os.listdir(os.path.join(ROOT, 'data', 'talk'))):
+        if f.endswith('.txt'):
+            shutil.copy(os.path.join(ROOT, 'data', 'talk', f), os.path.join(tdir, f))
+
     step('people')  # Enhanced: named characters' recipes, one per portrait and 3D body (src/people.h)
     os.makedirs(os.path.join(out, 'people'), exist_ok=True)
     shutil.copy(os.path.join(ROOT, 'data', 'people', 'people.json'), os.path.join(out, 'people', 'people.json'))
+    shutil.copy(os.path.join(ROOT, 'data', 'people', 'customers.json'), os.path.join(out, 'people', 'customers.json'))  # the customer pictures' recipes (lot buyers)
 
     step('interior tab')  # Enhanced: the Workshop's INTERIOR tab for campers and RVs, cut from the game's own tab art
     print('  ' + run('make_interior_tab.py', out))
@@ -172,6 +182,12 @@ def main():
         subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'tools', 'carmodels', 'ship_bikes.py'), out, a.gh_remodel], check=True)
     else:
         print('  no --gh-remodel given, skipped (tools/carmodels/ship_bikes.py adds them later)')
+
+    step('new cars')  # Enhanced only: the 79 shipped 2002-2010 cars (tools/carmodels/cars_*.py) made with MAKE CAR, ids 200-299
+    if a.gh_remodel:
+        subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'tools', 'carmodels', 'ship_cars.py'), out, a.gh_remodel], check=True)
+    else:
+        print('  no --gh-remodel given, skipped (tools/carmodels/ship_cars.py adds them later)')
 
     step('manifest')
     files = sorted(os.path.relpath(os.path.join(r, f), out) for r, _, fs in os.walk(out) for f in fs)

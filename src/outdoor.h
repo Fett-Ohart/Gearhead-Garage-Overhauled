@@ -47,6 +47,9 @@ std::vector<LotCarport> lot_carports(const Scene& lot, int row2);
 // Their roofs as shade on the ground: under a roof the tarmac stays clear of snow and rain (render3d shadows with a
 // negative strength).
 void add_lot_roof_shade(Renderer3D::Env& env, const Scene& lot, int row2);
+// Fields round the lot out to the far-off tree line (make_lot_dressing's "lot:far" band), drawn as ground so car
+// shadows, snow and rain fall on them like the lot: the scene has no ground past the fence or the ends of the row.
+Model make_lot_surroundings(const Scene& lot);
 // Painted lines and numbers (13..) of the bought second-row spaces, drawn as ground (car shadows fall on it).
 Model make_lot_row2_paint(const Scene& lot, int row2);
 // Where the lamps' light comes from (lamp heads), for the night light.

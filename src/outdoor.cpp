@@ -33,6 +33,7 @@ void add_car_shadow(Renderer3D::Env& env, Vec3 mn, Vec3 mx, const Mat4& place, f
 // Car lot dressing
 
 #include "outdoor_build.h"
+#include "lot_trailer.h"
 
 namespace gh {
 namespace {
@@ -46,7 +47,7 @@ constexpr float kPoleX = 1027, kPoleTop = 252;
 constexpr float kPoleZ[] = {-2456, -854, 733, 2274};
 constexpr float kFencePostZ[] = {-2000, 0, 2000, 3080};  // the new lamp posts by the fence
 constexpr float kGarageZ0 = 3245, kGarageZ1 = 3830, kGarageH = 420;
-constexpr float kBoothX0 = -660, kBoothX1 = -530, kBoothZ0 = -3300, kBoothZ1 = -3170, kBoothH = 235;
+constexpr float kBoothX0 = -660, kBoothX1 = -530, kBoothZ0 = -3400, kBoothZ1 = -3270, kBoothH = 235;
 
 }  // namespace
 
@@ -173,6 +174,152 @@ Image numbers_image(int count) {  // white painted slot numbers 1..count, one 96
     return im;
 }
 
+constexpr float kFarRadius = 11000, kFarHeight = 1500, kFarCentreX = 33, kFarCentreZ = 200;
+
+// The scene's own field grass (node yolo3) made into a sharp tiling picture in its colours.
+bool field_grass_image(const Scene& lot, Image& out, bool far = false) {
+    for (const auto& p : lot.model.parts)
+        if (p.node == "yolo3" && p.texture >= 0 && p.texture < int(lot.model.textures.size())) {
+            const Image& src = lot.model.textures[size_t(p.texture)];
+            double green[3] = {0, 0, 0}, dry[3] = {0, 0, 0};
+            int ng = 0, nd = 0;
+            for (size_t i = 0; i + 3 < src.rgba.size(); i += 4) {
+                const int r = src.rgba[i], gg = src.rgba[i + 1], bb = src.rgba[i + 2];
+                double* acc = r > gg ? dry : green;
+                acc[0] += r, acc[1] += gg, acc[2] += bb;
+                ++(r > gg ? nd : ng);
+            }
+            for (int c = 0; c < 3; ++c) {
+                green[c] = ng ? green[c] / ng : (c == 1 ? 90 : 50);
+                dry[c] = nd ? dry[c] / nd : (c == 2 ? 70 : 150);
+            }
+            const int n = 256;
+            out = blank(n, n);
+            Noise patch(4, 901), mid(16, 902), fine(64, 903), blade(128, 904);
+            for (int y = 0; y < n; ++y)
+                for (int x = 0; x < n; ++x) {
+                    const float u = float(x) / n, v = float(y) / n;
+                    const float d = std::clamp((patch.at(u, v) * 0.6f + mid.at(u, v) * 0.4f - 0.52f) * 4.0f, 0.0f, 1.0f) * 0.8f;
+                    // far off: only the big patches (fine grain would shimmer), a little hazier
+                    const float shade = far ? 0.78f + mid.at(u, v) * 0.2f : 0.55f + mid.at(u, v) * 0.35f + fine.at(u, v) * 0.35f + (blade.at(u, v) - 0.5f) * 0.6f;
+                    uint8_t* px = &out.rgba[(size_t(y) * n + size_t(x)) * 4];
+                    for (int c = 0; c < 3; ++c) {
+                        double v2 = (green[c] + (dry[c] - green[c]) * d) * shade;
+                        if (far) v2 = v2 * 0.85 + 0.15 * (c == 2 ? 190 : c == 1 ? 175 : 160);
+                        px[c] = uint8_t(std::clamp(v2, 0.0, 255.0));
+                    }
+                }
+            return true;
+        }
+    return false;
+}
+
+// The far-off band: tree line, farm buildings, a water tower, telephone poles; transparent above. 4096 x 192, wraps.
+// month: autumn colours in October and November, bare grey-brown trees and white fields in December to February.
+Image backdrop_image(int month) {
+    const int w = 4096, h = 192;
+    Image im = blank(w, h, 0);
+    Rng r{7331};
+    const bool autumn = month == 10 || month == 11, winter = month == 12 || month == 1 || month == 2;
+    const float haze[3] = {0.70f, 0.75f, 0.82f};
+    auto put_hazy = [&](int x, int y, float cr, float cg, float cb, float hz) {
+        x = ((x % w) + w) % w;
+        if (y < 0 || y >= h) return;
+        put(im, x, y, cr + (haze[0] - cr) * hz, cg + (haze[1] - cg) * hz, cb + (haze[2] - cb) * hz);
+    };
+    // the ground strip at the bottom: distant fields
+    const int ground_y = h - 22;
+    for (int y = ground_y; y < h; ++y)
+        for (int x = 0; x < w; ++x) {
+            const float k = float(y - ground_y) / 22.0f;
+            if (winter) put_hazy(x, y, 0.86f, 0.88f, 0.90f, 0.35f - k * 0.2f);
+            else put_hazy(x, y, 0.36f + 0.05f * k, 0.44f + 0.04f * k, 0.24f, 0.45f - k * 0.25f);
+        }
+    // buildings first (trees stand in front of some), in gaps along the row
+    struct Bld { int x, wdt, hgt, kind; };
+    std::vector<Bld> blds;
+    for (int i = 0; i < 9; ++i) blds.push_back({int(float(i) / 9 * w + r.next() * 250), 0, 0, i % 5});
+    for (auto& bl : blds) {
+        const int base = ground_y + 2;
+        if (bl.kind == 0) {  // red barn with a grey gambrel roof
+            const int bw = 70 + int(r.next() * 30), bh = 38 + int(r.next() * 10);
+            for (int x = 0; x < bw; ++x) {
+                const float e = std::fabs(float(x) / bw - 0.5f) * 2;
+                const int roof = int(bh + 22 * (1 - e * e));
+                for (int y = 0; y < roof; ++y) {
+                    const bool is_roof = y >= bh - 4;
+                    if (is_roof) put_hazy(bl.x + x, base - y, 0.36f, 0.36f, 0.38f, 0.42f);
+                    else put_hazy(bl.x + x, base - y, 0.55f, 0.16f, 0.12f, 0.42f);
+                }
+            }
+            for (int x = 0; x < 16; ++x)  // a silo beside it
+                for (int y = 0; y < bh + 40; ++y) put_hazy(bl.x + bw + 6 + x, base - y, 0.62f, 0.62f, 0.60f, 0.42f);
+            for (int x = 0; x < 16; ++x)
+                for (int y = 0; y < int(8 * std::sqrt(std::max(0.0f, 1.0f - ((x - 7.5f) / 8) * ((x - 7.5f) / 8)))); ++y)
+                    put_hazy(bl.x + bw + 6 + x, base - bh - 40 - y, 0.55f, 0.56f, 0.58f, 0.42f);
+        } else if (bl.kind == 1) {  // water tower: legs and a round tank
+            const int lh = 70, tw = 34;
+            for (int y = 0; y < lh; ++y) {
+                const int spread = int(12 * (1 - float(y) / lh));
+                for (int dx : {-spread - 8, spread + 8}) put_hazy(bl.x + 17 + dx, base - y, 0.35f, 0.36f, 0.38f, 0.45f);
+            }
+            for (int x = 0; x < tw; ++x)
+                for (int y = 0; y < 26; ++y) put_hazy(bl.x + x, base - lh - y, 0.72f, 0.73f, 0.74f, 0.42f);
+            for (int x = 0; x < tw; ++x)
+                for (int y = 0; y < int(9 * (1 - std::fabs(x - tw / 2.0f) / (tw / 2.0f))); ++y)
+                    put_hazy(bl.x + x, base - lh - 26 - y, 0.60f, 0.61f, 0.63f, 0.42f);
+        } else if (bl.kind == 2) {  // a long low warehouse
+            const int bw = 150 + int(r.next() * 60), bh = 26;
+            for (int x = 0; x < bw; ++x)
+                for (int y = 0; y < bh; ++y) put_hazy(bl.x + x, base - y, 0.62f, 0.63f, 0.62f, 0.5f);
+        } else if (bl.kind == 3) {  // a farmhouse: white walls, dark gable roof
+            const int bw = 44, bh = 22;
+            for (int x = 0; x < bw; ++x) {
+                const int roof = int(bh + 16 * (1 - std::fabs(float(x) / bw - 0.5f) * 2));
+                for (int y = 0; y < roof; ++y)
+                    if (y >= bh) put_hazy(bl.x + x, base - y, 0.30f, 0.28f, 0.28f, 0.42f);
+                    else put_hazy(bl.x + x, base - y, 0.85f, 0.84f, 0.80f, 0.42f);
+            }
+        }
+    }
+    // the tree line: round crowns of different sizes, a few tall poplars, gaps here and there
+    Noise gaps(12, 4242);
+    for (int i = 0; i < 1400; ++i) {
+        const int cx = int(r.next() * w);
+        if (gaps.at(float(cx) / w, 0.3f) > 0.66f) continue;  // open fields
+        const bool poplar = r.next() < 0.08f;
+        const float rad = poplar ? 8 + r.next() * 4 : 12 + r.next() * 22;
+        const float top = ground_y - (poplar ? 50 + r.next() * 30 : rad * 0.8f + r.next() * 30);
+        const float shade = 0.7f + r.next() * 0.3f;
+        float cr = 0.18f, cg = 0.30f, cb = 0.14f;
+        if (autumn) { const float a = r.next(); cr = 0.45f + a * 0.2f; cg = 0.28f + a * 0.1f; cb = 0.10f; }
+        if (winter) { cr = 0.36f; cg = 0.32f; cb = 0.30f; }
+        const float stretch = poplar ? 3.2f : 1.0f;
+        for (int dy = -int(rad * stretch); dy <= int(ground_y - top + rad); ++dy)
+            for (int dx = -int(rad); dx <= int(rad); ++dx) {
+                const float ny = float(dy) / (rad * stretch);
+                const int y = int(top) + dy;
+                if (y > ground_y + 1) continue;
+                const bool crown = dx * dx / (rad * rad) + ny * ny <= 1.0f;
+                const bool below = dy > 0 && std::abs(dx) < rad * 0.85f;  // the crown's lower half reaches the ground
+                if (!crown && !below) continue;
+                const float lit = 1.0f - std::clamp(float(dy + rad) / (2.5f * rad), 0.0f, 1.0f) * 0.35f;  // lit from above
+                put_hazy(cx + dx, y, cr * shade * lit, cg * shade * lit, cb * shade * lit, 0.45f);
+            }
+    }
+    // telephone poles along a road, with their wires
+    for (int x = 37; x < w; x += 190) {
+        for (int y = 0; y < 64; ++y) put_hazy(x, ground_y - y, 0.22f, 0.20f, 0.18f, 0.35f);
+        for (int dx = -7; dx <= 7; ++dx) put_hazy(x + dx, ground_y - 58, 0.22f, 0.20f, 0.18f, 0.35f);
+        for (int dx = 1; dx < 190; ++dx) {
+            const float t = float(dx) / 190;
+            const int sag = int(9 * 4 * t * (1 - t));
+            put_hazy(x + dx, ground_y - 58 + sag, 0.25f, 0.24f, 0.23f, 0.4f);
+        }
+    }
+    return im;
+}
+
 std::string sign_text(const std::string& mechanic) {
     std::string n;
     for (char c : mechanic)
@@ -205,7 +352,7 @@ std::vector<LotCarport> lot_carports(const Scene& lot, int row2) {
     // the second row (L9): one over its first three spaces (across from the first), one over its last three
     auto row2_port = [&](int j0, int j1) {
         const float za = lot_row2_centre(lot, j0).z, zb = lot_row2_centre(lot, j1).z;
-        out.push_back({-60, kLotX0 + 150, std::max(std::min(za, zb) - step * 0.5f, kLotZ0 + 10), std::max(za, zb) + step * 0.5f});
+        out.push_back({-60, kLotX0 + 150, std::min(za, zb) - step * 0.5f, std::max(za, zb) + step * 0.5f});
     };
     if (row2 >= 3) row2_port(0, 2);
     if (row2 >= 12) row2_port(9, 11);
@@ -253,6 +400,34 @@ Model make_lot_row2_paint(const Scene& lot, int row2) {
         b.quad({xin, y, cz + 46}, {xin, y, cz - 46}, {xout, y, cz - 46}, {xout, y, cz + 46}, u0, 0, u1, 1);
     }
     Model m = b.finish("lotrow2");
+    m.textures = std::move(tex);
+    return m;
+}
+
+Model make_lot_surroundings(const Scene& lot) {
+    Builder b;
+    std::vector<Image> tex;
+    Image near, far;
+    if (!field_grass_image(lot, near) || !field_grass_image(lot, far, true)) return b.finish("lotfar");
+    tex.push_back(std::move(near));
+    tex.push_back(std::move(far));
+    const float y = kGround - 0.6f, wall_y = -67.0f, R = kFarRadius + 600, N = 6000;
+    auto field = [&](float x0, float x1, float z0, float z1, float yy, float tile) {
+        if (x1 <= x0 || z1 <= z0) return;
+        b.quad({x0, yy, z1}, {x1, yy, z1}, {x1, yy, z0}, {x0, yy, z0}, x0 / tile, z1 / tile, x1 / tile, z0 / tile);
+    };
+    // close by: sharp grass on the fence side and past both ends of the lot (the scene has none there)
+    b.begin("lot:near:grass", 1, 1, 1, 0);
+    field(-N, kLotX0, -N, N, y, 900);
+    field(kLotX0, kLotX1 + 66, -N, kLotZ0, y, 900);
+    field(kLotX0, kLotX1 + 66, kGarageZ1, N, y, 900);
+    // far off: a softer grass out to the tree line all round (at the field's height past the brick wall)
+    b.begin("lot:near:far", 1, 1, 1, 1);
+    field(-R, -N, -R, R, y, 6000);
+    field(-N, N, -R, -N, y, 6000);
+    field(-N, N, N, R, y, 6000);
+    field(N, R, -R, R, wall_y, 6000);
+    Model m = b.finish("lotfar");
     m.textures = std::move(tex);
     return m;
 }
@@ -418,40 +593,38 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
 
     // The field beyond the brick wall: a tiling grass picture in the colours of the scene's own grass, so it stays
     // sharp close up (the original stretches one picture over the whole field)
-    for (const auto& p : lot.model.parts)
-        if (p.node == "yolo3" && p.texture >= 0 && p.texture < int(lot.model.textures.size())) {
-            const Image& src = lot.model.textures[size_t(p.texture)];
-            double green[3] = {0, 0, 0}, dry[3] = {0, 0, 0};
-            int ng = 0, nd = 0;
-            for (size_t i = 0; i + 3 < src.rgba.size(); i += 4) {
-                const int r = src.rgba[i], gg = src.rgba[i + 1], bb = src.rgba[i + 2];
-                double* acc = r > gg ? dry : green;
-                acc[0] += r, acc[1] += gg, acc[2] += bb;
-                ++(r > gg ? nd : ng);
-            }
-            for (int c = 0; c < 3; ++c) {
-                green[c] = ng ? green[c] / ng : (c == 1 ? 90 : 50);
-                dry[c] = nd ? dry[c] / nd : (c == 2 ? 70 : 150);
-            }
-            const int n = 256;
-            Image im = blank(n, n);
-            Noise patch(4, 901), mid(16, 902), fine(64, 903), blade(128, 904);
-            for (int y = 0; y < n; ++y)
-                for (int x = 0; x < n; ++x) {
-                    const float u = float(x) / n, v = float(y) / n;
-                    const float d = std::clamp((patch.at(u, v) * 0.6f + mid.at(u, v) * 0.4f - 0.52f) * 4.0f, 0.0f, 1.0f) * 0.8f;
-                    const float shade = 0.55f + mid.at(u, v) * 0.35f + fine.at(u, v) * 0.35f + (blade.at(u, v) - 0.5f) * 0.6f;
-                    uint8_t* px = &im.rgba[(size_t(y) * n + size_t(x)) * 4];
-                    for (int c = 0; c < 3; ++c)
-                        px[c] = uint8_t(std::clamp((green[c] + (dry[c] - green[c]) * d) * shade, 0.0, 255.0));
-                }
-            tex.push_back(std::move(im));
+    {
+        Image grass;
+        if (field_grass_image(lot, grass)) {
+            tex.push_back(std::move(grass));
             const int t = int(tex.size()) - 1;
             b.begin("lot:field:grass", 1, 1, 1, t);
             const float y = -67.0f, x0 = kLotX1 + 66, x1 = 6000, z0 = -6000, z1 = 6000, tile = 900;
             b.quad({x0, y, z1}, {x1, y, z1}, {x1, y, z0}, {x0, y, z0}, x0 / tile, z1 / tile, x1 / tile, z0 / tile);
-            break;
         }
+    }
+
+    // Far off all round (the lot used to end in sky): a ring of trees, farm buildings, a water tower and telephone
+    // poles, hazy with distance, on a band that stands up at the edge of the fields (make_lot_surroundings)
+    {
+        tex.push_back(backdrop_image(month));
+        const int t = int(tex.size()) - 1;
+        b.begin("lot:far:backdrop", 1, 1, 1, t);
+        const int segs = 64;
+        const float r = kFarRadius, y0 = kGround - 70, y1 = y0 + kFarHeight;
+        for (int i = 0; i < segs; ++i) {
+            const float a0 = 6.2831853f * float(i) / segs, a1 = 6.2831853f * float(i + 1) / segs;
+            const float u0 = 2.0f * float(i) / segs, u1 = 2.0f * float(i + 1) / segs;  // the picture twice round
+            const Vec3 p0{kFarCentreX + std::cos(a0) * r, y0, kFarCentreZ + std::sin(a0) * r};
+            const Vec3 p1{kFarCentreX + std::cos(a1) * r, y0, kFarCentreZ + std::sin(a1) * r};
+            const Vec3 q0{p0.x, y1, p0.z}, q1{p1.x, y1, p1.z};
+            // mostly up with a little towards the lot, so the side facing the camera is always the lit one
+            const Vec3 n0 = normalize(Vec3{-std::cos(a0) * 0.25f, 1, -std::sin(a0) * 0.25f});
+            const Vec3 n1 = normalize(Vec3{-std::cos(a1) * 0.25f, 1, -std::sin(a1) * 0.25f});
+            b.vert(p0, n0, u0, 1); b.vert(p1, n1, u1, 1); b.vert(q1, n1, u1, 0);
+            b.vert(p0, n0, u0, 1); b.vert(q1, n1, u1, 0); b.vert(q0, n0, u0, 0);
+        }
+    }
 
     // String lights, one string per side from lamp pole to lamp pole (never across the lot, so they never cross),
     // and a tall roadside sign with the shop name by the lot entrance, its lamps lit
@@ -540,6 +713,7 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
         }
     }
 
+    add_lot_trailer(b, tex, kLotTrailerCentre);  // parked on the neighbour's grass, outside the fence
     Model m = b.finish("lotdress");
     m.textures = std::move(tex);
     return m;

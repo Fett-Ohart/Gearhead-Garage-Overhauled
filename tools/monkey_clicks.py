@@ -25,9 +25,12 @@ for row in range(8):   # Changes list lines, its scroll arrows
 menu_spots += [(473, 110), (473, 243)]
 # Garage Records page: its bookmarks, photos, page arrows (and the Records menu button).
 menu_spots += [(150, 63), (274, 63), (398, 63), (150, 140), (320, 140), (490, 140), (320, 280), (220, 357), (420, 357), (320, 287)]
+# Shop Manual (M key): chapter tabs, TURN PAGE, Find, Back, Mark Page, Close, page rows, the picture and clip.
+menu_spots += [(33, 175), (33, 285), (33, 395), (607, 175), (607, 285), (607, 395), (82, 442), (554, 442),
+               (285, 461), (396, 461), (480, 461), (415, 64), (150, 150), (150, 200), (400, 250), (180, 330), (440, 300)]
 for i in range(n):
     if menu and r.random() < 0.25:
-        if r.random() < 0.3: c.append('key:' + r.choice(['Escape', 'Escape', 'Up', 'Down', 'Left', 'Right', 'Return', 'R', 'Tab']))
+        if r.random() < 0.3: c.append('key:' + r.choice(['Escape', 'Escape', 'Up', 'Down', 'Left', 'Right', 'Return', 'R', 'Tab', 'M', 'M', 'PageDown']))
         else: c.append('%d,%d' % r.choice(menu_spots))
         continue
     k = r.random()

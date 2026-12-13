@@ -76,7 +76,8 @@ def classes(a):
     L = Image.fromarray((lum * 255).astype('uint8'))
     m1 = np.array(L.filter(ImageFilter.BoxBlur(2 * S))).astype(float) / 255
     m2 = np.array(Image.fromarray((lum * lum * 255).astype('uint8')).filter(ImageFilter.BoxBlur(2 * S))).astype(float) / 255
-    flat = (np.sqrt(np.clip(m2 - m1 * m1, 0, 1)) < 0.012) & (mx < 0.24)
+    # (below the concrete's own darkest flat patches, mx 0.17-0.24, which are panel and take the texture)
+    flat = (np.sqrt(np.clip(m2 - m1 * m1, 0, 1)) < 0.012) & (mx < 0.17)
     grey &= ~flat
     yellow = (hue > 34) & (hue < 58) & (sat > 0.35) & (mx > 0.25)
     return grey, yellow, lum
@@ -100,7 +101,17 @@ def recolour(img, st, panels=True):
     if panels:
         tex = np.array(st.texture(img.width, img.height)).astype(float)
         mean = 0.27
-        k = np.clip((lum / mean) ** st.contrast, 0, 3.2)[..., None]
+        # grunge < 1 calms the concrete's light and dark patches (cartoon styles want a clean fill): only that
+        # share of the difference from the broad shading is kept, and k stays inside the style's kclamp
+        g = getattr(st, 'grunge', 1.0)
+        pl = lum
+        if g < 1.0:
+            broad = np.array(Image.fromarray((lum * 255).astype('uint8')).filter(
+                ImageFilter.GaussianBlur(24 * S))).astype(float) / 255.0
+            broad = np.clip(broad, 0.24, 0.36)
+            pl = broad + g * (lum - broad)
+        lo, hi = getattr(st, 'kclamp', (0, 3.2))
+        k = np.clip((np.maximum(pl, 1e-3) / mean) ** st.contrast, lo, hi)[..., None]
         out = np.where(grey[..., None], np.clip(tex * k, 0, 255), out)
         # Painted lettering (the light grey hints like "Select a car ...") stands out from its panel: plain
         # light ink instead of the texture, so a busy texture (pegboard holes, grid) never breaks it up.
@@ -108,7 +119,15 @@ def recolour(img, st, panels=True):
         lift = lum - np.array(li).astype(float) / 255.0
         txt = grey & (lift > 0.12) & (lum > 0.38)
         ink = np.array(st.text_light, float) * np.clip(lum / 0.6, 0.6, 1.1)[..., None]
-        out = np.where(txt[..., None], np.clip(ink, 0, 255), out)
+        if g < 1.0:  # calmed panels also flatten the lettering's edge: a soft mask keeps it whole
+            soft = np.clip((lift - 0.04) / 0.08, 0, 1) * np.clip((lum - 0.30) / 0.08, 0, 1) * grey
+            out = out * (1 - soft[..., None]) + np.clip(ink, 0, 255) * soft[..., None]
+            # ... and its dark outline / drop shadow stays dark, so light ink still reads on a light fill
+            near = np.array(Image.fromarray((soft * 255).astype('uint8')).filter(ImageFilter.MaxFilter(2 * S + 1))) > 128
+            sh = np.clip((-lift - 0.03) / 0.08, 0, 1) * near * grey
+            out = out * (1 - 0.7 * sh[..., None])
+        else:
+            out = np.where(txt[..., None], np.clip(ink, 0, 255), out)
     acc = np.array(st.accent, float)
     ky = np.clip(lum / 0.62, 0, 1.6)[..., None]
     out = np.where(yellow[..., None], np.clip(acc * ky, 0, 255), out)
@@ -131,6 +150,94 @@ def recolour_light(img, st):
     ink, paper = np.array(st.ink, float), np.array(st.paper, float)
     out = np.where(blue[..., None], ink * (1 - t) + paper * t, a[..., :3])
     return Image.fromarray(np.concatenate([out, a[..., 3:4]], 2).astype('uint8'), 'RGBA')
+
+
+POINTERS = ['glove', 'wrench', 'paint', 'camera']
+RATE = 22050
+
+
+def click_wav(kind, path):
+    """A short button click in the style's spirit (Style Options "Click Sound: Style"), 16-bit mono."""
+    import wave
+    rng = np.random.default_rng(abs(hash(kind)) % 1000)
+    n = int(RATE * 0.12)
+    t = np.arange(n) / RATE
+    env = lambda k: np.exp(-t * k)
+    if kind == 'clank':      # steel: a struck plate
+        y = (np.sin(2 * np.pi * 1180 * t) + 0.6 * np.sin(2 * np.pi * 2730 * t)) * env(45) + rng.normal(0, 0.3, n) * env(260)
+    elif kind == 'buzz':     # safety: a short buzzer
+        y = np.sign(np.sin(2 * np.pi * 330 * t)) * 0.5 * (t < 0.07) * env(10)
+    elif kind == 'tock':     # pegboard: wood block
+        y = np.sin(2 * np.pi * 820 * t) * env(70) + rng.normal(0, 0.2, n) * env(400)
+    elif kind == 'blip_rev': # hot rod: a low throaty blip
+        f = 90 + 60 * env(30)
+        y = np.tanh(3 * np.sin(2 * np.pi * np.cumsum(f) / RATE)) * env(28) * 0.6
+    elif kind == 'ding':     # fifties: diner bell
+        y = (np.sin(2 * np.pi * 1760 * t) + 0.4 * np.sin(2 * np.pi * 4400 * t)) * env(22)
+    elif kind == 'tick':     # chrome, blueprint: a soft tick
+        y = rng.normal(0, 0.6, n) * env(600) + np.sin(2 * np.pi * 3200 * t) * env(120) * 0.3
+    elif kind == 'snap':     # clipboard
+        y = rng.normal(0, 0.8, n) * env(350) + np.sin(2 * np.pi * 600 * t) * env(90) * 0.4
+    elif kind == 'pop':      # comic: a cartoon pop
+        f = 300 + 900 * (1 - env(40))
+        y = np.sin(2 * np.pi * np.cumsum(f) / RATE) * env(30)
+    elif kind == 'square':   # arcade: a square-wave blip, two notes
+        f = np.where(t < 0.04, 880, 1320)
+        y = np.sign(np.sin(2 * np.pi * np.cumsum(f) / RATE)) * 0.35 * (t < 0.09)
+    else:                    # toy: a rubber squeak
+        f = 900 + 500 * np.sin(2 * np.pi * 14 * t)
+        y = np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.sin(np.pi * np.clip(t / 0.1, 0, 1)) * 0.7
+    fade = np.minimum(1, (n - np.arange(n)) / 200.0)
+    y = np.clip(y * fade / max(1e-6, np.abs(y).max()) * 0.7, -1, 1)
+    with wave.open(path, 'wb') as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        w.writeframes((y * 32767).astype('<i2').tobytes())
+
+
+def sparkplug_pointer(out):
+    """The Two-Wheel Legend's pointer (Style Options, any style): a spark plug, tip at the hot spot (top left)."""
+    for size, rel in ((128, 'hd/gfx/Gfx24/pointers/sparkplug.png'), (32, 'gfx/Gfx24/pointers/sparkplug.png')):
+        k = 4
+        im = Image.new('RGBA', (128 * k // 4 * 4, 128 * k // 4 * 4), (0, 0, 0, 0))
+        big = Image.new('RGBA', (512, 512), (0, 0, 0, 0))
+        d = ImageDraw.Draw(big)
+        def poly(pts, fill, w=0, outline=None):
+            d.polygon(pts, fill=fill, outline=outline, width=w)
+        # drawn upright then turned so the electrode points up-left
+        rim = (255, 255, 255, 255)
+        parts = [((236, 30, 276, 70), (90, 90, 96)),      # electrode
+                 ((216, 70, 296, 150), (196, 198, 206)),   # threads
+                 ((196, 150, 316, 200), (150, 152, 160)),  # hex nut
+                 ((210, 200, 302, 420), (246, 244, 236)),  # white porcelain
+                 ((232, 420, 280, 480), (120, 122, 128))]  # terminal
+        for (x0, y0, x1, y1), col in parts:
+            d.rounded_rectangle((x0 - 10, y0 - 10, x1 + 10, y1 + 10), 14, fill=rim)
+        for (x0, y0, x1, y1), col in parts:
+            d.rounded_rectangle((x0, y0, x1, y1), 10, fill=col + (255,), outline=(20, 20, 24, 255), width=6)
+        for y in range(84, 150, 16):
+            d.line([(220, y), (292, y + 6)], fill=(110, 112, 120, 255), width=5)
+        big = big.rotate(35, resample=Image.BICUBIC, center=(256, 30), translate=(-222, -2))
+        os.makedirs(os.path.dirname(os.path.join(out, rel)), exist_ok=True)
+        big.resize((size, size), Image.LANCZOS).save(os.path.join(out, rel))
+
+
+def make_pointer(st, im):
+    """A pointer (black shape, white rim) in the style's colours: st.pointer = (fill, rim); pixel styles are
+    made blocky (st.pointer_pixels > 0: that many pixels across)."""
+    fill, rim = st.pointer
+    a = np.array(im.convert('RGBA')).astype(float)
+    lum = (0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]) / 255.0
+    h = a.shape[0]
+    shade = (1.15 - 0.35 * np.linspace(0, 1, h))[:, None, None]  # light from above, like the art
+    f = np.clip(np.array(fill, float)[None, None, :] * shade, 0, 255)
+    t = np.clip((lum - 0.25) / 0.5, 0, 1)[..., None]
+    out = f * (1 - t) + np.array(rim, float)[None, None, :] * t
+    res = Image.fromarray(np.concatenate([out, a[..., 3:4]], 2).astype('uint8'), 'RGBA')
+    if st.pointer_pixels:
+        res = res.resize((st.pointer_pixels, st.pointer_pixels), Image.NEAREST).resize(im.size, Image.NEAREST)
+    return res
 
 
 def box(r):  # screens.json rect [x0, y0, x1, y1] -> 4x pixels
@@ -170,12 +277,28 @@ def compose(st, screen, title, moves, wdt, src_img, btns, pressed, raw_img=None)
             crop = recolour(raw_img.crop(px(fr)), st, panels=False)
             crop.putalpha(255)  # the art's black is see-through in places; the tile is solid
             crop = crop.resize((t[2] - t[0], t[3] - t[1]), Image.LANCZOS)
+            r = getattr(st, 'card_round', 0)
+            if r:  # the tile's own rounded shape: no square corners poking out past its frame
+                m = Image.new('L', crop.size, 0)
+                ImageDraw.Draw(m).rounded_rectangle((0, 0, crop.width - 1, crop.height - 1), r, fill=255)
+                crop.putalpha(m)
             img.alpha_composite(crop, (t[0], t[1]))
             st.card_frame(img, d, t)
         else:
             crop = src_img.crop(px(fr)).resize((t[2] - t[0], t[3] - t[1]), Image.LANCZOS)
             img.alpha_composite(crop, (t[0], t[1])) if kind != 'view' else img.paste(crop, (t[0], t[1]))
     return img
+
+
+def fresh_squares(st, img, d, pressed):
+    """REPAIR / SCRAP and the Parts Bin arrows drawn in the style (not the old grey boxes)."""
+    for kind, rr in (('repair', styles.REPAIR_R), ('scrap', styles.SCRAP_R), ('up', styles.BIN_UP_R), ('down', styles.BIN_DN_R)):
+        r = (rr[0] * S, rr[1] * S, (rr[0] + rr[2]) * S, (rr[1] + rr[3]) * S)
+        img.paste(st.texture(r[2] - r[0], r[3] - r[1]).convert(img.mode), r[:2])  # clean panel under it
+        if kind in ('up', 'down'):
+            st.arrow(img, d, r, kind, pressed)
+        else:
+            st.square(img, d, r, kind)
 
 
 def make_style(st, src, out, screens):
@@ -215,6 +338,8 @@ def make_style(st, src, out, screens):
                 elif rel not in extra:
                     extra.append(rel)
         ups, dns = {}, {}
+        if name == 'workshop' and getattr(st, 'fresh_squares', False) and not st.layout:
+            fresh_squares(st, bg, ImageDraw.Draw(bg), False)  # the background shows them too
         for rel, pressed in ((up_rel, False), (dn_rel, True)):
             if rel == bg_rel and not pressed:
                 img = bg.copy()
@@ -246,6 +371,8 @@ def make_style(st, src, out, screens):
                     r = box(btns[bid]['rect'])
                     img.paste(bg.crop(r), r[:2])
                     st.arrow(img, d, r, way, pressed)
+            if name == 'workshop' and getattr(st, 'fresh_squares', False) and not st.layout:
+                fresh_squares(st, img, d, pressed)
             (dns if pressed else ups)[rel] = img
         if getattr(st, 'layout', None) and name in st.layout:
             # A style with its own layout: the screen drawn again in that layout, for 640 and the 16:9 design.
@@ -288,6 +415,14 @@ def make_style(st, src, out, screens):
             im = Image.new('RGBA', (o.width * S, o.height * S), (0, 0, 0, 0))
             st.plate(im, ImageDraw.Draw(im), (0, 0, im.width - 1, im.height - 1), label, pressed)
             save(rel, im)
+    click_wav(st.click, os.path.join(out, 'skins', st.id, 'click.wav'))
+    if os.path.exists(os.path.join(out, 'skins', st.id, 'gfx/Gfx24/workshopup.png')):  # Style Options preview
+        prev = Image.open(os.path.join(out, 'skins', st.id, 'gfx/Gfx24/workshopup.png')).convert('RGB')
+        prev.resize((400, 300), Image.LANCZOS).save(os.path.join(out, 'skins', st.id, 'preview.png'))
+    for p in POINTERS:  # the style's own pointers (same size and hot spot as the originals)
+        rel = 'gfx/Gfx24/pointers/%s.png' % p
+        if os.path.exists(os.path.join(src, rel)):
+            save(rel, make_pointer(st, load(src, rel)))
     lp = os.path.join(out, 'skins', st.id, 'layout.json')
     if layouts:
         json.dump(layouts, open(lp, 'w'), indent=1)
@@ -310,7 +445,17 @@ def main():
     idx_path = os.path.join(a.pack, 'skins', 'index.json')
     os.makedirs(os.path.dirname(idx_path), exist_ok=True)
     have = [s for s in styles.ALL if os.path.isdir(os.path.join(a.pack, 'skins', s.id))]
-    json.dump([{'id': s.id, 'name': s.name, 'unlock': s.unlock} for s in have], open(idx_path, 'w'), indent=1)
+    json.dump([{'id': s.id, 'name': s.name, 'unlock': s.unlock, 'accent': list(s.accent)} for s in have],
+              open(idx_path, 'w'), indent=1)
+    sparkplug_pointer(a.pack)
+    # The Shop Manual's header, plate and screen line in each style (tools/make_manual_art.py), so that
+    # rebuilding the styles keeps them.
+    try:
+        sys.path.insert(0, os.path.dirname(HERE))
+        import make_manual_art
+        print(make_manual_art.skins(a.pack, make_manual_art.Font(src, 'standard.png', 8)))
+    except Exception as e:  # noqa: BLE001 (the styles are done; the Manual falls back to the classic art)
+        print('shop manual art skipped:', e)
 
 
 if __name__ == '__main__':

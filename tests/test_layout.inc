@@ -172,3 +172,16 @@ TEST(layout_style_unlocks) {
     auto s = gh::Settings::parse("style_unlocks = true\n");
     CHECK(s.style_unlocks && !gh::Settings::parse("").style_unlocks);
 }
+
+// Style Options settings: accents per style, the click sound and the pointer survive a save.
+TEST(layout_style_options_settings) {
+    std::vector<std::string> probs;
+    auto s = gh::Settings::parse("style_accent = steel:blue,comic:gold\nstyle_click = true\nui_pointer = spark\n", &probs);
+    CHECK(probs.empty() && s.accent_for("steel") == "blue" && s.accent_for("comic") == "gold" && s.accent_for("toy").empty());
+    CHECK(s.style_click && s.ui_pointer == "spark");
+    s.set_accent("comic", "");
+    auto t = gh::Settings::parse(s.to_text(), &probs);
+    CHECK(t.accent_for("steel") == "blue" && t.accent_for("comic").empty() && t.style_click && t.ui_pointer == "spark");
+    auto bad = gh::Settings::parse("ui_pointer = laser\nstyle_accent = ../x\n", &probs);
+    CHECK(bad.ui_pointer == "style" && bad.style_accents.empty() && !probs.empty());
+}

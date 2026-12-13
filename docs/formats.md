@@ -167,8 +167,8 @@ from make_library.py: kit cars take the box of the kit part on each spot (exact)
 from their nodes; other cars a guess carried over from a kit car through an anchor (`parts/library/spots.json`:
 anchor + place inside it). The player's own (any vehicle) in `<userdata>/custom/parts/cars/<car>/mounts.json` win.
 A vehicle without one gets the same guess at load (`guess_mounts`; wheels found by role too, "Left Front Wheel"; a car
-built facing +x, front wheels at +x like the Model Creator's, gets every spot turned 180 degrees about y and the
-recipe's places turned with it). No spot = it can't take a part needing it.
+built facing +x, front wheels at +x (cars made before MAKE CAR turned Model Creator cars to face -x like the
+official cars), gets every spot turned 180 degrees about y and the recipe's places turned with it). No spot = it can't take a part needing it.
 Car spot names: radiator, battery, engine, carb, fuel_pump, water_pump, plug_wires, headers, hood, hood_top, roof,
 cab_roof, mirror, dash, seats_front, seats_back, trunk, trunk_lid, trunk_floor, antenna, windshield_f/r, headlights,
 taillights, bumper_f/r, hitch, bed, light_bar, fuel_tank, side_pipes, nitrous_lines, suspension, exhaust_l/r,
@@ -181,3 +181,30 @@ A Model Creator model file may list `"library": [ids]`: official library parts t
 makes (`write_model_car` with the library pack; `gh_remodel car` passes the asset pack), into the player's overlay of
 that car (custom/parts/cars/<car>/). tools/carmodels/kit.py lists the 40 tyres and rims (`tyres_rims`), so the
 code-made 2002-2010 cars get the same choices as the kit cars.
+
+Model files are built facing +x (front wheels at +x, left at +z, like the starter car). MAKE CAR turns a car whose
+front wheels (pieces named "... Front ...") are at +x, or whose wheels have no front/rear names, half round about y
+(meshes, rule bolts, pivots, spin axes) so it faces -x like the official cars (`model_faces_plus_x`); bikes are left
+as built. Bolts kept from the car editor on a car made again are in the made car's space and are not turned.
+
+## Model files: piece pictures, rounded and crowned outlines
+
+A piece may wear its own picture: `"picture": "<name>"` and `"uv": 0-3` (0 Fit: each face the whole picture by the
+way it faces; 1 Front: seen along x, u across z, v down y; 2 Side: seen along z, u along x; 3 Top: seen from above,
+the front at the top). The projection is in car space over the piece's box, and each face reads the right way round
+from the side it looks to. The name is one of the model's pictures or a built-in one (`"Built-in: Headlight"`; the
+Model Creator draws 13: Grille Mesh, Grille Bars, Headlight, Round Headlight, Tail Light, Licence Plate, Hubcap,
+Alloy Wheel, Steel Wheel, Tyre Wall, Chrome, Door Handle, Badge). The model's pictures are listed at the top level:
+`"pictures": [{"name": "grille", "png": "<base64 of the file>"}, {"name": "plate", "file": "plate.png"}]` (png, jpg
+or bmp bytes; `file` is a plain name beside the model file, read when the model is opened or made). The piece's
+colour shades the picture; a piece with a picture is never painted; a Wheel wears it on its hub. MAKE CAR writes
+each picture once into the car's folder as a texNN.png. In the Model Creator the piece panel's PIC button lists
+the lay modes, No picture, the model's pictures, the built-in set and the files in `<userdata>/models/pictures`
+(a file chosen is embedded in the model).
+
+Outlines take `"edge"` (radius) and `"steps"` like boxes: the rim of the outer face (the one facing away from the
+car's middle line; both faces on the line) turns down in a quarter round, so side panels read like pressed metal
+with soft seams between them; the radius shrinks where the drawing is too tight. `"crown"` (degrees, outlines)
+leans the outer face's normals out toward its rim so a flat panel shades like a gently curved one (corners stay put).
+tools/carmodels/dress.py gives the code-made cars' side panels edge 2.6, 2 steps, crown 16, and draws their
+pictures with tools/carmodels/art.py.

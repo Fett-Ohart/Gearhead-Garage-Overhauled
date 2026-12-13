@@ -23,6 +23,7 @@
 #include "u8path.h"
 #include "model.h"
 #include "editor.h"
+#include <stb/stb_image.h>
 
 namespace gh {
 bool deformed(const MPiece& p);
@@ -537,6 +538,378 @@ const Image& finish_image(int f) {
         }
     }
     return imgs[f >= 0 && f < kFinishes ? f : 0];
+}
+
+// ---------------- pictures on pieces ----------------
+
+const char* picture_uv_name(int uv) {
+    static const char* n[kPictureUVs] = {"Fit", "Front", "Side", "Top"};
+    return uv >= 0 && uv < kPictureUVs ? n[uv] : "Fit";
+}
+
+std::string base64_encode(const std::string& in) {
+    static const char* k = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::string out;
+    out.reserve((in.size() + 2) / 3 * 4);
+    size_t i = 0;
+    for (; i + 2 < in.size(); i += 3) {
+        const uint32_t n = uint32_t(uint8_t(in[i])) << 16 | uint32_t(uint8_t(in[i + 1])) << 8 | uint8_t(in[i + 2]);
+        out += k[n >> 18 & 63]; out += k[n >> 12 & 63]; out += k[n >> 6 & 63]; out += k[n & 63];
+    }
+    if (i + 1 == in.size()) {
+        const uint32_t n = uint32_t(uint8_t(in[i])) << 16;
+        out += k[n >> 18 & 63]; out += k[n >> 12 & 63]; out += "==";
+    } else if (i + 2 == in.size()) {
+        const uint32_t n = uint32_t(uint8_t(in[i])) << 16 | uint32_t(uint8_t(in[i + 1])) << 8;
+        out += k[n >> 18 & 63]; out += k[n >> 12 & 63]; out += k[n >> 6 & 63]; out += '=';
+    }
+    return out;
+}
+
+std::string base64_decode(const std::string& in) {
+    std::string out;
+    out.reserve(in.size() / 4 * 3);
+    uint32_t acc = 0;
+    int bits = 0;
+    for (char ch : in) {
+        int v;
+        if (ch >= 'A' && ch <= 'Z') v = ch - 'A';
+        else if (ch >= 'a' && ch <= 'z') v = ch - 'a' + 26;
+        else if (ch >= '0' && ch <= '9') v = ch - '0' + 52;
+        else if (ch == '+' || ch == '-') v = 62;
+        else if (ch == '/' || ch == '_') v = 63;
+        else continue;  // padding, line breaks
+        acc = acc << 6 | uint32_t(v);
+        bits += 6;
+        if (bits >= 8) { bits -= 8; out += char(acc >> bits & 0xff); }
+    }
+    return out;
+}
+
+bool decode_picture(const std::string& bytes, Image& out) {
+    if (bytes.empty() || bytes.size() > (32u << 20)) return false;
+    int w = 0, h = 0, n = 0;
+    uint8_t* px = stbi_load_from_memory(reinterpret_cast<const uint8_t*>(bytes.data()), int(bytes.size()), &w, &h, &n, 4);
+    if (!px) return false;
+    if (w <= 0 || h <= 0 || w > 2048 || h > 2048) { stbi_image_free(px); return false; }
+    out.width = w;
+    out.height = h;
+    out.rgba.assign(px, px + size_t(w) * size_t(h) * 4);
+    stbi_image_free(px);
+    return true;
+}
+
+namespace {
+// A small drawing canvas for the built-in pictures: soft shapes in linear 0..1 colour.
+struct Canvas {
+    int n;
+    std::vector<float> c;  // rgb
+    explicit Canvas(int size, std::array<float, 3> bg) : n(size), c(size_t(size) * size * 3) {
+        for (size_t i = 0; i < c.size(); ++i) c[i] = bg[i % 3];
+    }
+    void blend(int x, int y, std::array<float, 3> col, float a) {
+        if (x < 0 || y < 0 || x >= n || y >= n || a <= 0) return;
+        a = std::min(a, 1.0f);
+        float* p = &c[size_t(y * n + x) * 3];
+        for (int k = 0; k < 3; ++k) p[k] = p[k] * (1 - a) + col[k] * a;
+    }
+    // A shape given as a signed distance (negative inside, in pixels), with a one-pixel soft edge.
+    template <class F> void shape(F dist, std::array<float, 3> col, float alpha = 1) {
+        for (int y = 0; y < n; ++y)
+            for (int x = 0; x < n; ++x) {
+                const float d = dist(float(x) + 0.5f, float(y) + 0.5f);
+                if (d < 1) blend(x, y, col, alpha * std::clamp(0.5f - d, 0.0f, 1.0f));
+            }
+    }
+    void rect(float x0, float y0, float x1, float y1, std::array<float, 3> col, float r = 0, float alpha = 1) {
+        shape([=](float x, float y) {
+            const float cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hx = (x1 - x0) / 2 - r, hy = (y1 - y0) / 2 - r;
+            const float dx = std::max(std::abs(x - cx) - hx, 0.0f), dy = std::max(std::abs(y - cy) - hy, 0.0f);
+            const float out = std::sqrt(dx * dx + dy * dy) - r;
+            const float in = std::min(std::max(std::abs(x - cx) - hx, std::abs(y - cy) - hy), 0.0f);
+            return out + in;
+        }, col, alpha);
+    }
+    void ring(float cx, float cy, float r0, float r1, std::array<float, 3> col, float alpha = 1) {
+        shape([=](float x, float y) {
+            const float r = std::hypot(x - cx, y - cy);
+            return std::max(r0 - r, r - r1);
+        }, col, alpha);
+    }
+    // A vertical sheen: lighter at the top third, darker below (chrome).
+    void sheen(float x0, float y0, float x1, float y1, float lo, float hi) {
+        for (int y = int(y0); y < int(y1); ++y)
+            for (int x = int(x0); x < int(x1); ++x) {
+                const float t = (float(y) - y0) / std::max(1.0f, y1 - y0);
+                const float v = t < 0.3f ? lo + (hi - lo) * (t / 0.3f) : hi - (hi - lo) * 1.2f * (t - 0.3f);
+                blend(x, y, {v, v, v * 1.02f}, 1);
+            }
+    }
+    Image image() const {
+        Image im;
+        im.width = im.height = n;
+        im.rgba.resize(size_t(n) * n * 4);
+        for (int i = 0; i < n * n; ++i) {
+            for (int k = 0; k < 3; ++k) im.rgba[size_t(i) * 4 + k] = uint8_t(std::clamp(c[size_t(i) * 3 + k], 0.0f, 1.0f) * 255 + 0.5f);
+            im.rgba[size_t(i) * 4 + 3] = 255;
+        }
+        return im;
+    }
+};
+
+// 5x7 letters for plates and badges (digits, capitals, space and '-').
+const uint8_t* glyph(char ch) {
+    static const std::map<char, std::array<uint8_t, 7>> g = {
+        {'0', {14, 17, 19, 21, 25, 17, 14}}, {'1', {4, 12, 4, 4, 4, 4, 14}}, {'2', {14, 17, 1, 2, 4, 8, 31}},
+        {'3', {31, 2, 4, 2, 1, 17, 14}}, {'4', {2, 6, 10, 18, 31, 2, 2}}, {'5', {31, 16, 30, 1, 1, 17, 14}},
+        {'6', {6, 8, 16, 30, 17, 17, 14}}, {'7', {31, 1, 2, 4, 8, 8, 8}}, {'8', {14, 17, 17, 14, 17, 17, 14}},
+        {'9', {14, 17, 17, 15, 1, 2, 12}}, {'A', {14, 17, 17, 31, 17, 17, 17}}, {'B', {30, 17, 17, 30, 17, 17, 30}},
+        {'C', {14, 17, 16, 16, 16, 17, 14}}, {'D', {30, 17, 17, 17, 17, 17, 30}}, {'E', {31, 16, 16, 30, 16, 16, 31}},
+        {'G', {14, 17, 16, 23, 17, 17, 15}}, {'H', {17, 17, 17, 31, 17, 17, 17}}, {'K', {17, 18, 20, 24, 20, 18, 17}},
+        {'R', {30, 17, 17, 30, 20, 18, 17}}, {'S', {15, 16, 16, 14, 1, 1, 30}}, {'T', {31, 4, 4, 4, 4, 4, 4}},
+        {'-', {0, 0, 0, 31, 0, 0, 0}}};
+    auto it = g.find(ch);
+    return it == g.end() ? nullptr : it->second.data();
+}
+void text(Canvas& cv, const std::string& s, float x, float y, float px, std::array<float, 3> col) {
+    for (char ch : s) {
+        if (const uint8_t* rows = glyph(ch))
+            for (int r = 0; r < 7; ++r)
+                for (int k = 0; k < 5; ++k)
+                    if (rows[r] >> (4 - k) & 1) cv.rect(x + k * px, y + r * px, x + (k + 1) * px, y + (r + 1) * px, col);
+        x += 6 * px;
+    }
+}
+
+std::vector<std::pair<std::string, Image>> make_builtin_pictures() {
+    using C = std::array<float, 3>;
+    const C black{0.05f, 0.05f, 0.06f}, dark{0.13f, 0.13f, 0.14f}, chrome{0.86f, 0.87f, 0.90f}, grey{0.55f, 0.56f, 0.58f};
+    const int N = 128;
+    std::vector<std::pair<std::string, Image>> out;
+    {   // honeycomb-ish mesh behind a chrome surround
+        Canvas cv(N, black);
+        for (int y = 0; y < N; y += 8)
+            for (int x = (y / 8 % 2) * 6; x < N; x += 12) cv.rect(float(x) + 1, float(y) + 1, float(x) + 9, float(y) + 6, dark, 1.5f);
+        cv.rect(0, 0, N, 6, chrome); cv.rect(0, N - 6, N, N, grey); cv.rect(0, 0, 6, N, grey); cv.rect(N - 6, 0, N, N, grey);
+        out.push_back({"Grille Mesh", cv.image()});
+    }
+    {   // chrome bars
+        Canvas cv(N, black);
+        for (int k = 0; k < 6; ++k) { const float y = 10 + k * 20.0f; cv.sheen(4, y, N - 4, y + 9, 0.45f, 0.95f); }
+        cv.rect(0, 0, 5, N, grey); cv.rect(N - 5, 0, N, N, grey);
+        out.push_back({"Grille Bars", cv.image()});
+    }
+    {   // a clear lamp: chrome bowl, bulb, lens ribs
+        Canvas cv(N, {0.62f, 0.64f, 0.68f});
+        cv.rect(6, 10, 122, 118, {0.80f, 0.82f, 0.86f}, 14);
+        cv.ring(64, 64, 0, 44, {0.93f, 0.94f, 0.96f});
+        cv.ring(64, 64, 30, 44, {0.70f, 0.72f, 0.76f}, 0.7f);
+        cv.ring(64, 64, 0, 12, {1, 1, 0.97f});
+        for (int k = 0; k < 9; ++k) cv.rect(12.0f + k * 12, 14, 13.0f + k * 12, 114, {0.95f, 0.96f, 1}, 0, 0.35f);
+        cv.rect(14, 16, 60, 30, {1, 1, 1}, 6, 0.5f);
+        out.push_back({"Headlight", cv.image()});
+    }
+    {   // a round sealed beam
+        Canvas cv(N, dark);
+        cv.ring(64, 64, 0, 58, chrome);
+        cv.ring(64, 64, 0, 50, {0.88f, 0.90f, 0.93f});
+        cv.ring(64, 64, 20, 50, {0.76f, 0.78f, 0.82f}, 0.6f);
+        for (int k = -3; k <= 3; ++k) cv.rect(60.0f + k * 12, 18, 62.0f + k * 12, 110, {0.97f, 0.98f, 1}, 0, 0.3f);
+        cv.ring(64, 64, 0, 9, {1, 1, 0.96f});
+        out.push_back({"Round Headlight", cv.image()});
+    }
+    {   // a red lamp with a reverse block and reflector dots
+        Canvas cv(N, {0.40f, 0.03f, 0.03f});
+        cv.rect(4, 6, 124, 122, {0.80f, 0.10f, 0.08f}, 8);
+        cv.rect(10, 12, 118, 58, {0.95f, 0.30f, 0.24f}, 6);
+        cv.rect(76, 70, 118, 116, {0.94f, 0.94f, 0.92f}, 5);
+        for (int y = 72; y < 114; y += 8)
+            for (int x = 14; x < 70; x += 8) cv.ring(float(x) + 3, float(y) + 3, 0, 2.4f, {0.62f, 0.05f, 0.05f});
+        cv.rect(8, 8, 120, 16, {1, 0.75f, 0.7f}, 4, 0.45f);
+        out.push_back({"Tail Light", cv.image()});
+    }
+    {   // a licence plate
+        Canvas cv(N, {0.10f, 0.10f, 0.11f});
+        cv.rect(4, 30, 124, 98, {0.94f, 0.94f, 0.89f}, 5);
+        cv.rect(8, 34, 120, 44, {0.72f, 0.14f, 0.14f}, 2);
+        text(cv, "GH-2002", 12, 52, 2.6f, {0.12f, 0.18f, 0.44f});
+        out.push_back({"Licence Plate", cv.image()});
+    }
+    {   // a full wheel cover
+        Canvas cv(N, black);
+        cv.ring(64, 64, 0, 62, {0.16f, 0.16f, 0.17f});
+        cv.ring(64, 64, 0, 44, chrome);
+        cv.ring(64, 64, 34, 40, {0.62f, 0.63f, 0.66f});
+        for (int k = 0; k < 12; ++k) {
+            const float a = float(k) * kPi / 6, cx = 64 + 30 * std::cos(a), cy = 64 + 30 * std::sin(a);
+            cv.ring(cx, cy, 0, 3, {0.45f, 0.46f, 0.49f});
+        }
+        cv.ring(64, 64, 0, 12, {0.95f, 0.95f, 0.97f});
+        cv.ring(64, 64, 9, 12, grey);
+        out.push_back({"Hubcap", cv.image()});
+    }
+    {   // a five spoke alloy
+        Canvas cv(N, black);
+        cv.ring(64, 64, 0, 62, {0.15f, 0.15f, 0.16f});
+        cv.ring(64, 64, 0, 44, {0.74f, 0.76f, 0.80f});
+        for (int k = 0; k < 5; ++k) {
+            const float a = float(k) * 2 * kPi / 5 + kPi / 5;
+            cv.shape([=](float x, float y) {
+                const float dx = x - 64, dy = y - 64, r = std::hypot(dx, dy);
+                float d = std::atan2(dy, dx) - a;
+                while (d > kPi) d -= 2 * kPi;
+                while (d < -kPi) d += 2 * kPi;
+                return std::max({std::abs(d) * r - 11.0f, 15.0f - r, r - 38.0f});
+            }, {0.10f, 0.10f, 0.11f});
+        }
+        cv.ring(64, 64, 41, 44, {0.95f, 0.96f, 0.98f});
+        cv.ring(64, 64, 0, 9, {0.90f, 0.91f, 0.94f});
+        out.push_back({"Alloy Wheel", cv.image()});
+    }
+    {   // a black steel wheel with slots and a chrome cap
+        Canvas cv(N, black);
+        cv.ring(64, 64, 0, 62, {0.15f, 0.15f, 0.16f});
+        cv.ring(64, 64, 0, 42, {0.24f, 0.24f, 0.26f});
+        for (int k = 0; k < 8; ++k) {
+            const float a = float(k) * kPi / 4, cx = 64 + 28 * std::cos(a), cy = 64 + 28 * std::sin(a);
+            cv.ring(cx, cy, 0, 5, black);
+        }
+        cv.ring(64, 64, 0, 14, chrome);
+        out.push_back({"Steel Wheel", cv.image()});
+    }
+    {   // a tyre's side wall: grey band with raised letters
+        Canvas cv(N, {0.12f, 0.12f, 0.13f});
+        cv.ring(64, 64, 0, 62, {0.17f, 0.17f, 0.18f});
+        cv.ring(64, 64, 46, 56, {0.21f, 0.21f, 0.22f});
+        for (int k = 0; k < 22; ++k) {
+            if (k % 11 > 7) continue;
+            const float a = float(k) * 2 * kPi / 22, cx = 64 + 51 * std::cos(a), cy = 64 + 51 * std::sin(a);
+            cv.rect(cx - 2, cy - 2, cx + 2, cy + 2, {0.45f, 0.45f, 0.46f}, 1);
+        }
+        cv.ring(64, 64, 0, 44, {0.30f, 0.30f, 0.32f});
+        out.push_back({"Tyre Wall", cv.image()});
+    }
+    {   // chrome strip
+        Canvas cv(N, chrome);
+        cv.sheen(0, 0, N, N, 0.42f, 0.98f);
+        out.push_back({"Chrome", cv.image()});
+    }
+    {   // a door handle with a keyhole
+        Canvas cv(N, {0.50f, 0.51f, 0.54f});
+        cv.sheen(0, 0, N, N, 0.50f, 0.95f);
+        cv.rect(10, 70, 96, 90, {0.20f, 0.20f, 0.22f}, 8, 0.8f);
+        cv.ring(110, 64, 0, 10, {0.80f, 0.80f, 0.82f});
+        cv.rect(108, 58, 112, 70, black, 1);
+        out.push_back({"Door Handle", cv.image()});
+    }
+    {   // a chrome oval badge
+        Canvas cv(N, dark);
+        cv.shape([](float x, float y) { return std::hypot((x - 64) / 60, (y - 64) / 36) * 36 - 36; }, chrome);
+        cv.shape([](float x, float y) { return std::hypot((x - 64) / 54, (y - 64) / 30) * 30 - 30; }, {0.14f, 0.20f, 0.45f});
+        text(cv, "GH", 46, 50, 3.4f, chrome);
+        out.push_back({"Badge", cv.image()});
+    }
+    return out;
+}
+
+const std::vector<std::pair<std::string, Image>>& builtin_pictures() {
+    static const auto pics = make_builtin_pictures();
+    return pics;
+}
+}  // namespace
+
+const std::vector<std::string>& builtin_picture_names() {
+    static const std::vector<std::string> names = [] {
+        std::vector<std::string> n;
+        for (const auto& [k, v] : builtin_pictures()) n.push_back(k);
+        return n;
+    }();
+    return names;
+}
+
+const Image* builtin_picture(const std::string& name) {
+    for (const auto& [k, v] : builtin_pictures())
+        if (k == name) return &v;
+    return nullptr;
+}
+
+const Image* piece_picture(const ModelDoc& doc, const MPiece& p) {
+    if (p.picture.empty()) return nullptr;
+    const std::string pre = kBuiltInPicture;
+    if (p.picture.rfind(pre, 0) == 0) return builtin_picture(p.picture.substr(pre.size()));
+    for (const auto& pic : doc.pictures)
+        if (pic.name == p.picture) return pic.image.width > 0 ? &pic.image : nullptr;
+    return nullptr;
+}
+
+bool resolve_piece_pictures(ModelDoc& doc, const std::string& dir) {
+    bool all = true;
+    for (auto& pic : doc.pictures) {
+        if (pic.image.width > 0 || pic.file.empty()) continue;
+        std::ifstream f(u8path(dir) / u8path(pic.file), std::ios::binary);
+        std::string bytes((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+        if (!f.good() && bytes.empty()) { all = false; continue; }
+        if (!decode_picture(bytes, pic.image)) all = false;
+    }
+    return all;
+}
+
+std::string add_picture_file(ModelDoc& doc, const std::string& path) {
+    std::ifstream f(u8path(path), std::ios::binary);
+    std::string bytes((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    PiecePicture pic;
+    if (!decode_picture(bytes, pic.image)) return {};
+    for (const auto& q : doc.pictures)  // the same file again: the one already there
+        if (q.png == bytes) return q.name;
+    std::string stem = u8str(u8path(path).stem());
+    if (stem.empty()) stem = "Picture";
+    stem = stem.substr(0, 32);
+    std::string name = stem;
+    for (int k = 2;; ++k) {
+        bool taken = false;
+        for (const auto& q : doc.pictures) taken = taken || q.name == name;
+        if (!taken) break;
+        name = stem + " " + std::to_string(k);
+    }
+    pic.name = name;
+    pic.png = std::move(bytes);
+    doc.pictures.push_back(std::move(pic));
+    return name;
+}
+
+void picture_uvs(const MPiece& p, std::vector<Vertex>& v) {
+    if (v.size() < 3) return;
+    // In car space, over the piece's own box there: a lamp or a plate built any way round (an outline drawn from
+    // above and stood up, a disc turned to face forward) shows its picture upright.
+    std::vector<Vec3> l(v.size());
+    Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+    for (size_t i = 0; i < v.size(); ++i) {
+        l[i] = {v[i].pos[0], v[i].pos[1], v[i].pos[2]};
+        lo = {std::min(lo.x, l[i].x), std::min(lo.y, l[i].y), std::min(lo.z, l[i].z)};
+        hi = {std::max(hi.x, l[i].x), std::max(hi.y, l[i].y), std::max(hi.z, l[i].z)};
+    }
+    const Vec3 ext{std::max(hi.x - lo.x, 1e-4f), std::max(hi.y - lo.y, 1e-4f), std::max(hi.z - lo.z, 1e-4f)};
+    const int mode = std::clamp(p.uv, 0, kPictureUVs - 1);
+    for (size_t t = 0; t + 2 < v.size(); t += 3) {
+        const Vec3 n = cross(l[t + 1] - l[t], l[t + 2] - l[t]);
+        int axis;  // the axis the picture is seen along: 0 front (x), 1 top (y), 2 side (z)
+        if (mode == int(PictureUV::fit)) {
+            const float ax = std::abs(n.x), ay = std::abs(n.y), az = std::abs(n.z);
+            axis = ax >= ay && ax >= az ? 0 : az >= ay ? 2 : 1;
+        } else {
+            axis = mode == int(PictureUV::front) ? 0 : mode == int(PictureUV::side) ? 2 : 1;
+        }
+        for (size_t k = t; k < t + 3; ++k) {
+            const Vec3 q = l[k];
+            const float nx = (q.x - lo.x) / ext.x, ny = (q.y - lo.y) / ext.y, nz = (q.z - lo.z) / ext.z;
+            float u, w;
+            if (axis == 0) { u = n.x > 0 ? 1 - nz : nz; w = 1 - ny; }       // seen from +x the right hand is -z
+            else if (axis == 2) { u = n.z < 0 ? 1 - nx : nx; w = 1 - ny; }  // seen from +z the right hand is +x
+            else { u = n.y < 0 ? 1 - nz : nz; w = 1 - nx; }                 // from above, front (+x) at the top
+            v[k].uv[0] = u;
+            v[k].uv[1] = w;
+        }
+    }
 }
 
 // Bike ready parts, placed for the starter bike: axles at x 50 (front) / -46 (rear), steering head at x 30, about
@@ -1413,6 +1786,40 @@ MPiece new_piece(Shape s, const ModelDoc& doc) {
     return p;
 }
 
+namespace {
+// Crowned outlines: normals on the outer face lean out toward its rim (up at the top, down at the bottom, forward and
+// back at the ends) by up to p.crown degrees, so a flat panel shades like a gently curved one.
+void crown_normals(const MPiece& p, std::vector<Vertex>& v) {
+    if (v.empty()) return;
+    const M3 r = piece_rot(p);
+    auto to_local = [&](Vec3 d) {
+        return Vec3{r.m[0][0] * d.x + r.m[1][0] * d.y + r.m[2][0] * d.z, r.m[0][1] * d.x + r.m[1][1] * d.y + r.m[2][1] * d.z,
+                    r.m[0][2] * d.x + r.m[1][2] * d.y + r.m[2][2] * d.z};
+    };
+    const Vec3 zdir = r * Vec3{0, 0, 1};
+    const int faces = std::abs(p.pos.z) < 1.0f || std::abs(zdir.z) < 0.3f ? 3 : zdir.z * p.pos.z > 0 ? 1 : 2;
+    Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+    std::vector<Vec3> loc(v.size());
+    for (size_t i = 0; i < v.size(); ++i) {
+        loc[i] = to_local(Vec3{v[i].pos[0], v[i].pos[1], v[i].pos[2]} - p.pos);
+        lo = {std::min(lo.x, loc[i].x), std::min(lo.y, loc[i].y), lo.z};
+        hi = {std::max(hi.x, loc[i].x), std::max(hi.y, loc[i].y), hi.z};
+    }
+    const float hx = std::max((hi.x - lo.x) / 2, 0.5f), hy = std::max((hi.y - lo.y) / 2, 0.5f);
+    const float cx = (lo.x + hi.x) / 2, cy = (lo.y + hi.y) / 2;
+    const float k = std::tan(std::clamp(p.crown, 0.0f, 45.0f) * kPi / 180.0f);
+    for (size_t i = 0; i < v.size(); ++i) {
+        const Vec3 n = to_local({v[i].normal[0], v[i].normal[1], v[i].normal[2]});
+        const float s = n.z > 0.5f && (faces & 1) ? 1.0f : n.z < -0.5f && (faces & 2) ? -1.0f : 0.0f;
+        if (s == 0) continue;
+        const float fy = std::clamp((loc[i].y - cy) / hy, -1.0f, 1.0f), fx = std::clamp((loc[i].x - cx) / hx, -1.0f, 1.0f);
+        const Vec3 bent = normalize(n + Vec3{fx * k * 0.5f, fy * k, 0} * std::abs(n.z));
+        const Vec3 w = r * bent;
+        v[i].normal[0] = w.x; v[i].normal[1] = w.y; v[i].normal[2] = w.z;
+    }
+}
+}  // namespace
+
 void fit_spin_size(MPiece& p) {
     float r = 0.5f, lo = 1e9f, hi = -1e9f;
     for (const auto& q : p.points) { r = std::max(r, q[0]); lo = std::min(lo, q[1]); hi = std::max(hi, q[1]); }
@@ -1491,6 +1898,8 @@ std::vector<std::vector<Vertex>> piece_triangles(const MPiece& p) {
     std::vector<std::vector<Vertex>> out = shape_triangles(p);
     if (p.smooth)
         for (auto& t : out) smooth_normals(t);
+    if (p.shape == Shape::outline && p.crown > 0.01f)
+        for (auto& t : out) crown_normals(p, t);
     return out;
 }
 
@@ -1637,6 +2046,100 @@ std::vector<Vertex> extrude_outline(const std::vector<P2>& v, float depth, Vec3 
 }
 }  // namespace
 
+namespace {
+// The outline moved in by s (counter-clockwise: inward is to the left of each edge), corners mitred (capped).
+std::vector<P2> inset_outline(const std::vector<P2>& v, float s) {
+    const size_t n = v.size();
+    std::vector<P2> out(n);
+    for (size_t i = 0; i < n; ++i) {
+        const P2 &a = v[(i + n - 1) % n], &b = v[i], &c = v[(i + 1) % n];
+        auto inward = [](const P2& p, const P2& q) {
+            const float dx = q[0] - p[0], dy = q[1] - p[1], l = std::max(std::hypot(dx, dy), 1e-6f);
+            return P2{-dy / l, dx / l};
+        };
+        const P2 n1 = inward(a, b), n2 = inward(b, c);
+        const float k = 1.0f + n1[0] * n2[0] + n1[1] * n2[1];
+        P2 m = k > 1e-3f ? P2{(n1[0] + n2[0]) / k, (n1[1] + n2[1]) / k} : n1;
+        const float ml = std::hypot(m[0], m[1]);
+        if (ml > 2.5f) { m[0] *= 2.5f / ml; m[1] *= 2.5f / ml; }
+        out[i] = {b[0] + m[0] * s, b[1] + m[1] * s};
+    }
+    return out;
+}
+bool simple_outline(const std::vector<P2>& v) {  // counter-clockwise, no edge crossing another
+    if (v.size() < 3 || area2(v) <= 0) return false;
+    auto cr = [](const P2& a, const P2& b, const P2& c) { return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); };
+    const size_t n = v.size();
+    for (size_t i = 0; i < n; ++i)
+        for (size_t j = i + 2; j < n; ++j) {
+            if (i == 0 && j == n - 1) continue;
+            const P2 &a = v[i], &b = v[(i + 1) % n], &c = v[j], &d = v[(j + 1) % n];
+            if (cr(a, b, c) * cr(a, b, d) < 0 && cr(c, d, a) * cr(c, d, b) < 0) return false;
+        }
+    return true;
+}
+}  // namespace
+
+// Outlines with rounded edges: the face(s) given (1 the +z face, 2 the -z face, 3 both) turn down to the side wall
+// in a quarter round of radius r (steps rings), so panels read like pressed metal and two panels side by side show a
+// soft seam. r shrinks where the drawing is too tight for it (none at all if it still doesn't fit).
+static std::vector<Vertex> extrude_outline_round(const std::vector<P2>& v, float depth, Vec3 size, float r, int steps, int faces) {
+    const float h = depth / 2;
+    r = std::min(r, h * (faces == 3 ? 0.95f : 1.9f));
+    std::vector<P2> inner;
+    for (int tries = 0; tries < 4 && r > 0.05f; ++tries, r *= 0.5f) {
+        inner = inset_outline(v, r);
+        if (simple_outline(inner)) break;
+        inner.clear();
+    }
+    if (inner.empty() || r <= 0.05f) return extrude_outline(v, depth, size);
+    steps = std::clamp(steps, 1, 8);
+    struct Ring { std::vector<P2> pts; float z, vv; };
+    std::vector<Ring> rings;  // from the -z face to the +z face
+    auto ring_at = [&](float th, bool top) {
+        const float in = r * (1 - std::cos(th)), dz = r * std::sin(th);
+        Ring g{in < 1e-4f ? v : inset_outline(v, in), top ? h - r + dz : -(h - r + dz), 0};
+        return g;
+    };
+    if (faces & 2) for (int k = steps; k >= 0; --k) rings.push_back(ring_at(0.5f * kPi * float(k) / float(steps), false));
+    else rings.push_back({v, -h, 0});
+    if (faces & 1) for (int k = 0; k <= steps; ++k) rings.push_back(ring_at(0.5f * kPi * float(k) / float(steps), true));
+    else rings.push_back({v, h, 0});
+    for (size_t i = 0; i < rings.size(); ++i) rings[i].vv = 1.0f - float(i) / float(rings.size() - 1);
+    std::vector<Vertex> out;
+    auto uv = [&](const P2& p) { return Vec2{p[0] / std::max(size.x, 1.0f) + 0.5f, 0.5f - p[1] / std::max(size.y, 1.0f)}; };
+    const std::vector<P2>& top = rings.back().pts;
+    const std::vector<P2>& bot = rings.front().pts;
+    for (const auto& t : triangulate(top)) {
+        const P2 &a = top[t[0]], &b = top[t[1]], &c = top[t[2]];
+        tri(out, {a[0], a[1], h}, {b[0], b[1], h}, {c[0], c[1], h}, uv(a), uv(b), uv(c));
+    }
+    for (const auto& t : triangulate(bot)) {
+        const P2 &a = bot[t[0]], &b = bot[t[1]], &c = bot[t[2]];
+        tri(out, {a[0], a[1], -h}, {c[0], c[1], -h}, {b[0], b[1], -h}, uv(a), uv(c), uv(b));
+    }
+    float total = 0;
+    for (size_t i = 0; i < v.size(); ++i) total += std::hypot(v[(i + 1) % v.size()][0] - v[i][0], v[(i + 1) % v.size()][1] - v[i][1]);
+    for (size_t g = 0; g + 1 < rings.size(); ++g) {
+        const Ring &lo = rings[g], &hi = rings[g + 1];
+        if (std::abs(hi.z - lo.z) < 1e-5f && lo.pts == hi.pts) continue;
+        float run = 0;
+        for (size_t i = 0; i < v.size(); ++i) {
+            const size_t j = (i + 1) % v.size();
+            const float len = std::hypot(v[j][0] - v[i][0], v[j][1] - v[i][1]);
+            if (len < 1e-5f) continue;
+            const float u0 = run / std::max(total, 1.0f), u1 = (run + len) / std::max(total, 1.0f);
+            run += len;
+            const Vec3 a0{lo.pts[i][0], lo.pts[i][1], lo.z}, b0{lo.pts[j][0], lo.pts[j][1], lo.z},
+                       a1{hi.pts[i][0], hi.pts[i][1], hi.z}, b1{hi.pts[j][0], hi.pts[j][1], hi.z};
+            auto ok = [](Vec3 p, Vec3 q, Vec3 w) { Vec3 x = cross(q - p, w - p); return dot(x, x) > 1e-12f; };
+            if (ok(a0, b0, b1)) tri(out, a0, b0, b1, {u0, lo.vv}, {u1, lo.vv}, {u1, hi.vv});
+            if (ok(a0, b1, a1)) tri(out, a0, b1, a1, {u0, lo.vv}, {u1, hi.vv}, {u0, hi.vv});
+        }
+    }
+    return out;
+}
+
 void fit_outline_size(MPiece& p) {
     if (p.points.empty()) return;
     float lx = 1e9f, hx = -1e9f, ly = 1e9f, hy = -1e9f;
@@ -1685,7 +2188,10 @@ Sec lerp_sec(const Sec& a, const Sec& b, float t) {
 }
 // One cross-section as a ring of (z, y) points: a trapezoid with rounded corners, the same count for every section.
 constexpr int kCornerSteps = 4;
-std::vector<P2> section_ring(const Sec& s) {
+constexpr int kSideSteps = 5;  // points along each straight side of a bulged / bowed shell's cross-section
+// bulge: the right and left sides bow out as a parabola; bow: the top bows up and the bottom down (a crowned roof
+// or hood). Each at most 12% of its side's length; with either set every section has the extra points.
+std::vector<P2> section_ring(const Sec& s, float bulge = 0, float bow = 0) {
     const float y0 = s[1], y1 = s[2], w0 = s[3], w1 = s[4];
     const float h = y1 - y0;
     const float r = std::max(0.01f, std::clamp(s[5], 0.0f, 1.0f) * 0.5f * std::min({h, 2 * w0, 2 * w1}));
@@ -1693,11 +2199,25 @@ std::vector<P2> section_ring(const Sec& s) {
     struct C { float z, y, a0; };
     const C cs[4] = {{w0 - r, y0 + r, -kPi / 2}, {w1 - r, y1 - r, 0}, {-(w1 - r), y1 - r, kPi / 2}, {-(w0 - r), y0 + r, kPi}};
     std::vector<P2> ring;
-    for (const auto& c : cs)
+    auto side = [&](const P2 a, const P2 b, float amount, P2 out) {  // by value: ring grows below
+        const float len = std::hypot(b[0] - a[0], b[1] - a[1]);
+        const float d = std::clamp(amount, -0.12f * len, 0.12f * len);
+        for (int k = 1; k <= kSideSteps; ++k) {
+            const float t = float(k) / float(kSideSteps + 1), f = d * 4 * t * (1 - t);
+            ring.push_back({a[0] + (b[0] - a[0]) * t + out[0] * f, a[1] + (b[1] - a[1]) * t + out[1] * f});
+        }
+    };
+    auto start = [&](int ci) { const C& n = cs[ci % 4]; return P2{n.z + r * std::cos(n.a0), n.y + r * std::sin(n.a0)}; };
+    for (int ci = 0; ci < 4; ++ci) {
+        const C& c = cs[ci];
         for (int k = 0; k <= kCornerSteps; ++k) {
             const float a = c.a0 + (kPi / 2) * float(k) / float(kCornerSteps);
             ring.push_back({c.z + r * std::cos(a), c.y + r * std::sin(a)});
         }
+        const bool sides = ci == 0 || ci == 2;  // after corners 0 and 2 come the right and left sides
+        if (sides && bulge != 0) side(ring.back(), start(ci + 1), bulge, {ci == 0 ? 1.0f : -1.0f, 0});
+        if (!sides && bow != 0) side(ring.back(), start(ci + 1), bow, {0, ci == 1 ? 1.0f : -1.0f});  // top, bottom
+    }
     return ring;
 }
 }  // namespace
@@ -1899,6 +2419,135 @@ std::vector<std::pair<const MPiece*, std::vector<Vertex>>> apply_skin(const std:
 }
 }  // namespace
 
+namespace {
+// Curved outlines (bulge / bow): the drawing's edges get extra points so no edge crosses more than one band of
+// height (hy) or length (hx); each face's triangles are then split along their inner edges (both triangles on an
+// edge at once, so no cracks) until every edge fits a band; the extruded piece is then bent out as a whole.
+std::vector<P2> densify_outline(const std::vector<P2>& v, float hx, float hy) {
+    std::vector<P2> out;
+    for (size_t i = 0; i < v.size(); ++i) {
+        const P2& a = v[i]; const P2& b = v[(i + 1) % v.size()];
+        out.push_back(a);
+        const int n = std::min(64, std::max(int(std::ceil(std::abs(b[0] - a[0]) / hx - 1e-3f)), int(std::ceil(std::abs(b[1] - a[1]) / hy - 1e-3f))));
+        for (int k = 1; k < n; ++k) out.push_back({a[0] + (b[0] - a[0]) * float(k) / float(n), a[1] + (b[1] - a[1]) * float(k) / float(n)});
+    }
+    return out;
+}
+void refine_face(std::vector<P2>& pts, std::vector<std::array<size_t, 3>>& tris, float hx, float hy) {
+    auto bad = [&](size_t a, size_t b) {
+        return std::abs(pts[a][0] - pts[b][0]) > hx * 1.01f || std::abs(pts[a][1] - pts[b][1]) > hy * 1.01f;
+    };
+    for (int pass = 0; pass < 24 && tris.size() < 4000; ++pass) {
+        std::map<std::pair<size_t, size_t>, std::vector<size_t>> edges;
+        for (size_t t = 0; t < tris.size(); ++t)
+            for (int k = 0; k < 3; ++k) {
+                const size_t a = tris[t][k], b = tris[t][(k + 1) % 3];
+                edges[{std::min(a, b), std::max(a, b)}].push_back(t);
+            }
+        std::vector<char> used(tris.size(), 0);
+        std::vector<std::array<size_t, 3>> add;
+        bool any = false;
+        for (const auto& [e, ts] : edges) {
+            if (ts.size() != 2 || !bad(e.first, e.second) || used[ts[0]] || used[ts[1]]) continue;
+            const size_t m = pts.size();
+            pts.push_back({(pts[e.first][0] + pts[e.second][0]) / 2, (pts[e.first][1] + pts[e.second][1]) / 2});
+            for (size_t t : ts) {
+                auto& tr = tris[t];
+                int k = 0;
+                while (k < 3 && !((tr[k] == e.first && tr[(k + 1) % 3] == e.second) || (tr[k] == e.second && tr[(k + 1) % 3] == e.first))) ++k;
+                if (k == 3) continue;
+                const size_t p0 = tr[k], p1 = tr[(k + 1) % 3], o = tr[(k + 2) % 3];
+                tr = {p0, m, o};
+                add.push_back({m, p1, o});
+                used[t] = 1;
+            }
+            any = true;
+        }
+        tris.insert(tris.end(), add.begin(), add.end());
+        if (!any) break;
+    }
+}
+}  // namespace
+
+static std::vector<Vertex> bulged_outline(const MPiece& p) {
+    std::vector<P2> v = outline_shape(p);
+    if (v.size() < 3) return {};
+    float lx = 1e9f, hxx = -1e9f, ly = 1e9f, hyy = -1e9f;
+    for (const auto& q : v) { lx = std::min(lx, q[0]); hxx = std::max(hxx, q[0]); ly = std::min(ly, q[1]); hyy = std::max(hyy, q[1]); }
+    const float by0 = p.bulge_y[0] != p.bulge_y[1] ? std::min(p.bulge_y[0], p.bulge_y[1]) : ly;
+    const float by1 = p.bulge_y[0] != p.bulge_y[1] ? std::max(p.bulge_y[0], p.bulge_y[1]) : hyy;
+    const float bx0 = p.bow_x[0] != p.bow_x[1] ? std::min(p.bow_x[0], p.bow_x[1]) : lx;
+    const float bx1 = p.bow_x[0] != p.bow_x[1] ? std::max(p.bow_x[0], p.bow_x[1]) : hxx;
+    const float hy = p.bulge != 0 ? std::max(1.5f, (by1 - by0) / 10) : 1e9f;
+    const float hx = p.bow != 0 ? std::max(3.0f, (bx1 - bx0) / 16) : 1e9f;
+    v = densify_outline(v, std::max(hx, 3.0f), hy);
+    // the piece as an unbulged outline from the denser drawing, then its flat faces cut again finer
+    std::vector<Vertex> out;
+    const float depth = std::max(p.size.z, 1.0f);
+    {
+        const Vec3 zdir = piece_rot(p) * Vec3{0, 0, 1};
+        const int faces = std::abs(p.pos.z) < 1.0f || std::abs(zdir.z) < 0.3f ? 3 : zdir.z * p.pos.z > 0 ? 1 : 2;
+        out = p.edge > 0.01f ? extrude_outline_round(v, depth, p.size, p.edge, p.steps > 0 ? p.steps : 2, faces)
+                             : extrude_outline(v, depth, p.size);
+    }
+    // re-cut the flat faces: every triangle whose normal is along z is replaced by the split triangulation of its face
+    std::vector<Vertex> keep;
+    for (size_t i = 0; i + 2 < out.size(); i += 3) {
+        if (std::abs(out[i].normal[2]) > 0.999f && std::abs(out[i].pos[2] - out[i + 1].pos[2]) < 1e-4f &&
+            std::abs(out[i].pos[2] - out[i + 2].pos[2]) < 1e-4f && std::abs(std::abs(out[i].pos[2]) - depth / 2) < 1e-3f)
+            continue;
+        keep.insert(keep.end(), out.begin() + std::ptrdiff_t(i), out.begin() + std::ptrdiff_t(i + 3));
+    }
+    // the face outlines are the rim rings at +-depth/2: rebuild them as extrude_outline_round does
+    auto face_ring = [&](bool top) -> std::vector<P2> {
+        if (p.edge <= 0.01f) return v;
+        const Vec3 zdir = piece_rot(p) * Vec3{0, 0, 1};
+        const int faces = std::abs(p.pos.z) < 1.0f || std::abs(zdir.z) < 0.3f ? 3 : zdir.z * p.pos.z > 0 ? 1 : 2;
+        if (!(faces & (top ? 1 : 2))) return v;
+        // the face's own edge: the drawing moved in by the rounding, as extrude_outline_round finds it
+        std::vector<P2> ring;
+        float r = std::min(p.edge, depth / 2 * (faces == 3 ? 0.95f : 1.9f));
+        for (int tries = 0; tries < 4 && r > 0.05f; ++tries, r *= 0.5f) {
+            ring = inset_outline(v, r);
+            if (simple_outline(ring)) break;
+            ring.clear();
+        }
+        if (ring.empty() || r <= 0.05f) return v;
+        return ring;
+    };
+    auto uvf = [&](const P2& a) { return Vec2{a[0] / std::max(p.size.x, 1.0f) + 0.5f, 0.5f - a[1] / std::max(p.size.y, 1.0f)}; };
+    const Vec3 zd = piece_rot(p) * Vec3{0, 0, 1};
+    const int outer = std::abs(p.pos.z) < 1.0f || std::abs(zd.z) < 0.3f ? 3 : zd.z * p.pos.z > 0 ? 1 : 2;
+    for (int top = 0; top < 2; ++top) {
+        std::vector<P2> pts = face_ring(top == 1);
+        auto tris = triangulate(pts);
+        if (outer & (top ? 1 : 2)) refine_face(pts, tris, hx, hy);  // the face toward the car's middle stays coarse
+        const float z = top ? depth / 2 : -depth / 2;
+        for (const auto& t : tris) {
+            const P2 &a = pts[t[0]], &b = pts[t[1]], &c = pts[t[2]];
+            if (top) tri(keep, {a[0], a[1], z}, {b[0], b[1], z}, {c[0], c[1], z}, uvf(a), uvf(b), uvf(c));
+            else tri(keep, {a[0], a[1], z}, {c[0], c[1], z}, {b[0], b[1], z}, uvf(a), uvf(c), uvf(b));
+        }
+    }
+    // bend out: toward the side away from the car's middle line
+    const Vec3 zdir = piece_rot(p) * Vec3{0, 0, 1};
+    const float sgn = std::abs(p.pos.z) < 1.0f || zdir.z * p.pos.z >= 0 ? 1.0f : -1.0f;
+    const float ym = (by0 + by1) / 2, yh = std::max((by1 - by0) / 2, 0.5f), xm = (bx0 + bx1) / 2, xh = std::max((bx1 - bx0) / 2, 0.5f);
+    for (auto& x : keep) {
+        const float sy = std::clamp((x.pos[1] - ym) / yh, -1.0f, 1.0f), sx = std::clamp((x.pos[0] - xm) / xh, -1.0f, 1.0f);
+        x.pos[2] += sgn * (p.bulge * (1 - sy * sy) + p.bow * (1 - sx * sx));
+    }
+    for (size_t i = 0; i + 2 < keep.size(); i += 3) {
+        const Vec3 a{keep[i].pos[0], keep[i].pos[1], keep[i].pos[2]}, b{keep[i + 1].pos[0], keep[i + 1].pos[1], keep[i + 1].pos[2]},
+                   c{keep[i + 2].pos[0], keep[i + 2].pos[1], keep[i + 2].pos[2]};
+        Vec3 n = cross(b - a, c - a);
+        if (dot(n, n) < 1e-12f) continue;
+        n = normalize(n);
+        for (size_t k = 0; k < 3; ++k) { keep[i + k].normal[0] = n.x; keep[i + k].normal[1] = n.y; keep[i + k].normal[2] = n.z; }
+    }
+    return keep;
+}
+
 std::vector<std::vector<Vertex>> shape_triangles(const MPiece& p) {
     switch (p.shape) {
         case Shape::mesh: {
@@ -1915,7 +2564,7 @@ std::vector<std::vector<Vertex>> shape_triangles(const MPiece& p) {
             const auto secs = shell_sections(p);
             if (secs.size() < 2) return {};
             std::vector<std::vector<P2>> rings;
-            for (const auto& s : secs) rings.push_back(section_ring(s));
+            for (const auto& s : secs) rings.push_back(section_ring(s, p.bulge, p.bow));
             std::vector<Vertex> out;
             const size_t n = rings[0].size();
             auto V = [&](size_t i, size_t k) { return Vec3{secs[i][0], rings[i][k][1], rings[i][k][0]}; };
@@ -1944,8 +2593,15 @@ std::vector<std::vector<Vertex>> shape_triangles(const MPiece& p) {
             return {place_sized(out, p)};
         }
         case Shape::outline: {
+            if (p.bulge != 0 || p.bow != 0) return {place_sized(bulged_outline(p), p)};
             const auto v = outline_shape(p);
             if (v.size() < 3) return {};
+            if (p.edge > 0.01f) {  // rounded edges on the face away from the car's middle line (both on the line)
+                const Vec3 zdir = piece_rot(p) * Vec3{0, 0, 1};
+                const float out_z = zdir.z * p.pos.z;
+                const int faces = std::abs(p.pos.z) < 1.0f || std::abs(zdir.z) < 0.3f ? 3 : out_z > 0 ? 1 : 2;
+                return {place_sized(extrude_outline_round(v, std::max(p.size.z, 1.0f), p.size, p.edge, p.steps > 0 ? p.steps : 2, faces), p)};
+            }
             return {place_sized(extrude_outline(v, std::max(p.size.z, 1.0f), p.size), p)};
         }
         case Shape::box:
@@ -2001,6 +2657,13 @@ Model build_model(const ModelDoc& doc, bool ground, const Image* side, const Ima
         if (tex_of[f] < 0) { tex_of[f] = int(m.textures.size()); m.textures.push_back(finish_image(f)); }
         return tex_of[f];
     };
+    std::map<std::string, int> picture_of;  // pieces' pictures, by name, each loaded once
+    auto picture_tex = [&](const std::string& name, const Image& img) {
+        auto it = picture_of.find(name);
+        if (it != picture_of.end()) return it->second;
+        m.textures.push_back(img);
+        return picture_of[name] = int(m.textures.size()) - 1;
+    };
     int next_tex = -1;  // the texture for the next add()
     auto add = [&](const std::string& node, const std::vector<Vertex>& v, const float* col, bool paint, const MPiece* p) {
         if (v.empty()) return;
@@ -2047,7 +2710,18 @@ Model build_model(const ModelDoc& doc, bool ground, const Image* side, const Ima
             for (auto& [src, v] : apply_skin(all, srcs)) { next_tex = image_of(*src); add(piece_node(p), v, src->color, src->paint, &p); }
             continue;
         }
-        if (p.shape == Shape::wheel && tris.size() == 2) {
+        if (const Image* pic = piece_picture(doc, p)) {  // its own picture (never painted)
+            const int tex = picture_tex(p.picture, *pic);
+            if (p.shape == Shape::wheel && tris.size() == 2) {
+                next_tex = texture(3);
+                add(piece_node(p), tris[0], kTyre, false, &p);
+                picture_uvs(p, tris[1]);
+                next_tex = tex;
+                add(piece_node(p), tris[1], p.color, false, &p);
+            } else {
+                for (auto& t : tris) { picture_uvs(p, t); next_tex = tex; add(piece_node(p), t, p.color, false, &p); }
+            }
+        } else if (p.shape == Shape::wheel && tris.size() == 2) {
             next_tex = texture(3);  // tyres always have tread
             add(piece_node(p), tris[0], kTyre, false, &p);
             next_tex = texture(p.finish);
@@ -2234,9 +2908,24 @@ ImportedModel to_imported(const ModelDoc& doc) {
             }
             continue;
         }
+        const Image* pic = piece_picture(doc, p);
         for (size_t k = 0; k < tris.size(); ++k) {
             ImportMaterial mat;
             const bool tyre = p.shape == Shape::wheel && k == 0;
+            if (pic && !tyre) {  // its own picture: the colour shades it, never painted
+                picture_uvs(p, tris[k]);
+                mat.name = p.name + " picture";
+                mat.color[0] = p.color[0]; mat.color[1] = p.color[1]; mat.color[2] = p.color[2];
+                mat.image = *pic;
+                mat.image_key = "picture " + p.picture;
+                ImportMesh mesh;
+                mesh.name = piece_node(p);
+                mesh.verts = std::move(tris[k]);
+                mesh.material = int(im.materials.size());
+                im.materials.push_back(std::move(mat));
+                im.meshes.push_back(std::move(mesh));
+                continue;
+            }
             const float* c = tyre ? kTyre : (p.shape == Shape::wheel && !p.paint && p.color[0] == 0.7f && p.color[1] == 0.7f) ? kHub : p.color;
             mat.name = p.name + (tyre ? " tyre" : "");
             mat.color[0] = c[0]; mat.color[1] = c[1]; mat.color[2] = c[2];
@@ -2301,6 +2990,10 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
         if (p.hitch) e["hitch"] = true;
         if (p.spokes > 0) e["spokes"] = p.spokes;
         if (p.tyre > 0) e["tyre"] = p.tyre;
+        if (!p.picture.empty()) { e["picture"] = p.picture; e["uv"] = p.uv; }
+        if (p.crown > 0) e["crown"] = p.crown;
+        if (p.bulge != 0) { e["bulge"] = p.bulge; if (p.bulge_y[0] != p.bulge_y[1]) e["bulge_y"] = p.bulge_y; }
+        if (p.bow != 0) { e["bow"] = p.bow; if (p.bow_x[0] != p.bow_x[1]) e["bow_x"] = p.bow_x; }
         if (p.shape == Shape::mesh) {
             std::vector<float> pos, nrm, uv;
             for (const auto& v : p.mesh) {
@@ -2341,6 +3034,16 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
         j["rules"] = std::move(rules);
     }
     if (!doc.library.empty()) j["library"] = doc.library;
+    if (!doc.pictures.empty()) {
+        nlohmann::json pics = nlohmann::json::array();
+        for (const auto& pic : doc.pictures) {
+            nlohmann::json e = {{"name", pic.name}};
+            if (!pic.png.empty()) e["png"] = base64_encode(pic.png);
+            else e["file"] = pic.file;
+            pics.push_back(std::move(e));
+        }
+        j["pictures"] = std::move(pics);
+    }
     return j;
 }
 
@@ -2503,9 +3206,38 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
             p.tyre = std::clamp(e["tyre"].get<int>(), 0, 2);
         p.edge = e.contains("edge") && e["edge"].is_number() ? std::clamp(e["edge"].get<float>(), 0.0f, 1000.0f) : 0.0f;
         p.steps = std::clamp(e.value("steps", 0), 0, 8);
+        p.crown = e.contains("crown") && e["crown"].is_number() ? std::clamp(e["crown"].get<float>(), 0.0f, 45.0f) : 0.0f;
+        auto range = [&](const char* k, std::array<float, 2>& r) {
+            if (e.contains(k) && e[k].is_array() && e[k].size() == 2 && e[k][0].is_number() && e[k][1].is_number())
+                r = {std::clamp(e[k][0].get<float>(), -2000.0f, 2000.0f), std::clamp(e[k][1].get<float>(), -2000.0f, 2000.0f)};
+        };
+        p.bulge = e.contains("bulge") && e["bulge"].is_number() ? std::clamp(e["bulge"].get<float>(), -50.0f, 50.0f) : 0.0f;
+        p.bow = e.contains("bow") && e["bow"].is_number() ? std::clamp(e["bow"].get<float>(), -50.0f, 50.0f) : 0.0f;
+        range("bulge_y", p.bulge_y);
+        range("bow_x", p.bow_x);
+        if (e.contains("picture") && e["picture"].is_string()) {
+            p.picture = e["picture"].get<std::string>().substr(0, 64);
+            p.uv = e.contains("uv") && e["uv"].is_number_integer() ? std::clamp(e["uv"].get<int>(), 0, kPictureUVs - 1) : 0;
+        }
         d.pieces.push_back(std::move(p));
         if (d.pieces.size() >= kMaxPieces) break;
     }
+    if (j.contains("pictures") && j["pictures"].is_array())
+        for (const auto& e : j["pictures"]) {
+            if (!e.is_object() || !e.contains("name") || !e["name"].is_string() || d.pictures.size() >= 64) continue;
+            PiecePicture pic;
+            pic.name = e["name"].get<std::string>().substr(0, 64);
+            if (pic.name.empty()) continue;
+            if (e.contains("png") && e["png"].is_string()) {
+                pic.png = base64_decode(e["png"].get<std::string>());
+                if (!decode_picture(pic.png, pic.image)) continue;  // not a picture: left out
+            } else if (e.contains("file") && e["file"].is_string()) {
+                pic.file = e["file"].get<std::string>();
+                if (pic.file.find('/') != std::string::npos || pic.file.find('\\') != std::string::npos || pic.file.find("..") != std::string::npos)
+                    continue;  // plain names next to the model only
+            } else continue;
+            d.pictures.push_back(std::move(pic));
+        }
     if (j.contains("library") && j["library"].is_array())
         for (const auto& id : j["library"])
             if (id.is_string() && d.library.size() < 100) d.library.push_back(id.get<std::string>().substr(0, 60));
@@ -2717,6 +3449,7 @@ OfficialStats official_stats(const AssetPack& pack) {
     for (const auto& info : list_cars(pack)) {
         if (info.kind != VehicleKind::car) continue;  // cars are guessed from cars only (bikes: suggest_bike_part)
         if (!info.kind_id.empty() && info.kind_id != "car") continue;  // semis, campers, RVs...: not cars to measure by
+        if (!info.set.empty() || shipped_new_car_id(info.id)) continue;  // the 2002-2010 cars were measured by these
         CarDef def;
         std::string err;
         if (!load_cardef(pack, info.folder, def, err, false)) continue;  // the official cars as shipped
@@ -2816,6 +3549,20 @@ std::vector<Vec3> suggest_bolts(int n, Vec3 lo, Vec3 hi, Vec3 carlo, Vec3 carhi,
         out.push_back(at(u, v));
     }
     return out;
+}
+
+bool model_faces_plus_x(const ModelDoc& doc) {
+    double front = 0, rear = 0;
+    int nf = 0, nr = 0;
+    for (const auto& p : doc.pieces) {
+        if (p.shape != Shape::wheel || p.region != 3) continue;
+        std::string n = p.name;
+        for (auto& c : n) c = char(std::tolower(static_cast<unsigned char>(c)));
+        auto has = [&](const char* w) { return (" " + n + " ").find(std::string(" ") + w + " ") != std::string::npos; };
+        if (has("front")) { front += p.pos.x; ++nf; }
+        else if (has("rear") || has("back")) { rear += p.pos.x; ++nr; }
+    }
+    return !(nf && nr) || front / nf > rear / nr;
 }
 
 std::vector<WheelPoint> wheel_points(const ModelDoc& doc) {
@@ -2929,6 +3676,29 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
     }
     for (auto& sp : spec.parts)
         if (auto it = by_node.find(sp.mesh); it != by_node.end()) sp.special = it->second->special;
+    // The official cars face -x (their nose away from the workshop's start view); a car built facing +x, front
+    // wheels at +x like the Model Creator's starter car, is turned half round about y so it stands like them.
+    // Meshes, the model's bolts, pivots and spin axes turn together (bolts kept from the car editor below are in
+    // the made car's space already); library parts fitted afterwards find its spots unturned.
+    if (doc.kind != "bike" && model_faces_plus_x(doc)) {
+        auto turn = [](float* v) { v[0] = -v[0]; v[2] = -v[2]; };
+        for (auto& mesh : im.meshes)
+            for (auto& v : mesh.verts) { turn(v.pos); turn(v.normal); }
+        for (auto& b : im.bolts) b.second = {-b.second.x, b.second.y, -b.second.z};
+        for (auto& [n, a] : im.axes) a = {-a.x, a.y, -a.z};
+        for (auto& [n, p] : im.pivots) p = {-p.x, p.y, -p.z};
+        // the car.json points taken from the model above (wheels, hitch, moves) turn with it
+        auto turn_json = [](nlohmann::json& a) {
+            if (a.is_array() && a.size() == 3 && a[0].is_number() && a[2].is_number()) { a[0] = -a[0].get<float>(); a[2] = -a[2].get<float>(); }
+        };
+        if (auto it = spec.extra.find("wheels"); it != spec.extra.end() && it->is_array())
+            for (auto& w : *it) if (w.is_object() && w.contains("at")) turn_json(w["at"]);
+        if (auto it = spec.extra.find("hitch"); it != spec.extra.end() && it->is_object() && it->contains("at")) turn_json((*it)["at"]);
+        if (auto it = spec.extra.find("moves"); it != spec.extra.end() && it->is_array())
+            for (auto& m : *it)
+                for (const char* k : {"pivot", "axis", "slide"})
+                    if (m.is_object() && m.contains(k)) turn_json(m[k]);
+    }
     // Made before: keep what the car editor set up for the pieces that are still there.
     int kept_bolts = 0;  // parts whose bolts came from the Car Editor (said in the report: Remake fresh drops them)
     AssetPack old_pack;
@@ -3764,6 +4534,23 @@ int ModelCreator::add_brakes() {
     return int(rules.size());
 }
 
+bool ModelCreator::set_curve(float bulge, float bow) {
+    if (selected < 0) { status = "Pick a piece first."; return false; }
+    MPiece& p0 = doc.pieces[size_t(selected)];
+    if (p0.shape != Shape::outline && p0.shape != Shape::shell) { status = "Only outline and shell pieces curve."; return false; }
+    bulge = std::clamp(bulge, -50.0f, 50.0f);
+    bow = std::clamp(bow, -50.0f, 50.0f);
+    if (p0.bulge == bulge && p0.bow == bow) return true;
+    begin_edit();
+    MPiece& p = doc.pieces[size_t(selected)];
+    p.bulge = bulge;
+    p.bow = bow;
+    sync_partner(selected);
+    status = bulge != 0 || bow != 0 ? "Curved." : "Flat again.";
+    done();
+    return true;
+}
+
 bool ModelCreator::set_shape_bend(float ty, float tz, float bend, float fastback) {
     if (selected < 0) { status = "Pick a piece first."; return false; }
     MPiece& p0 = doc.pieces[size_t(selected)];
@@ -4021,7 +4808,11 @@ std::string ModelCreator::run_tool(const std::string& id) {
         active_tool = id;
         tool_opts = {{"End height %", p->taper[0] * 100, 5, 300}, {"End width %", p->taper[1] * 100, 5, 300},
                      {"Bend", p->bend, -180, 180}, {"Fastback %", p->fastback * 100, 0, 100}};
-        status = "Taper the front end, bend it along its length, slope the top down to the back (fastback).";
+        if (p->shape == Shape::outline || p->shape == Shape::shell) {  // curved panels (the cars thread's bulge / bow)
+            tool_opts.push_back({"Bulge (out)", p->bulge, -50, 50});
+            tool_opts.push_back({p->shape == Shape::shell ? "Bow (top up)" : "Bow (along)", p->bow, -50, 50});
+        }
+        status = "Taper the front end, bend it along its length, slope the top down to the back (fastback), curve the panel.";
         return {};
     }
     return id;  // the game's part (views, ghost, check, backups, photo)
@@ -4033,7 +4824,10 @@ bool ModelCreator::apply_tool() {
     bool ok = false;
     if (active_tool == "repeat_row") ok = repeat_row(int(val(0)), val(1), int(val(2)));
     else if (active_tool == "repeat_ring") ok = repeat_ring(int(val(0)), val(1), int(val(2)));
-    else if (active_tool == "shape") ok = set_shape_bend(val(0) / 100, val(1) / 100, val(2), val(3) / 100);
+    else if (active_tool == "shape") {
+        ok = set_shape_bend(val(0) / 100, val(1) / 100, val(2), val(3) / 100);
+        if (ok && tool_opts.size() >= 6) ok = set_curve(val(4), val(5));
+    }
     else if (active_tool == "moves") { ok = set_moves(int(val(0)), val(1)); if (ok && int(val(0)) > 0) { doc.show_open = true; ++version_; } }
     if (ok) cancel_tool();
     return ok;
@@ -4606,6 +5400,79 @@ void ModelCreator::set_part(const std::string& part) {
     sync_partner(selected);
     done();
 }
+void ModelCreator::list_pictures() {
+    commit_typing();
+    pick = Pick::pictures;
+    picker_files.clear();
+    for (int k = 0; k < kPictureUVs; ++k) picker_files.push_back(std::string("Lay: ") + picture_uv_name(k));
+    picker_files.push_back("No picture");
+    for (const auto& pic : doc.pictures) picker_files.push_back("Model: " + pic.name);
+    for (const auto& n : builtin_picture_names()) picker_files.push_back(kBuiltInPicture + n);
+    if (!pictures_dir.empty()) {
+        std::error_code ec;
+        std::vector<std::string> files;
+        for (const auto& e : fs::directory_iterator(u8path(pictures_dir), ec)) {
+            std::string ext = u8str(e.path().extension());
+            for (auto& c : ext) c = char(std::tolower(static_cast<unsigned char>(c)));
+            if (e.is_regular_file(ec) && (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp"))
+                files.push_back(u8str(e.path().filename()));
+        }
+        std::sort(files.begin(), files.end());
+        for (const auto& f : files) picker_files.push_back("File: " + f);
+    }
+    picker_scroll = 0;
+    picker_open = true;
+}
+
+bool ModelCreator::pick_picture(int row) {
+    if (row < 0 || row >= int(picker_files.size())) return false;
+    const std::string it = picker_files[size_t(row)];
+    auto starts = [&](const char* pre) { return it.rfind(pre, 0) == 0; };
+    if (starts("Lay: ")) {
+        for (int k = 0; k < kPictureUVs; ++k)
+            if (it.substr(5) == picture_uv_name(k)) set_uv(k);
+        return true;  // the list stays open to pick the picture too
+    }
+    picker_open = false;
+    if (it == "No picture") set_picture("");
+    else if (starts("Model: ")) set_picture(it.substr(7));
+    else if (starts(kBuiltInPicture)) set_picture(it);
+    else if (starts("File: ")) {
+        const std::string name = add_picture_file(doc, u8str(u8path(pictures_dir) / u8path(it.substr(6))));
+        if (name.empty()) status = "Can't read that picture.";
+        else set_picture(name);
+    }
+    return true;
+}
+
+bool ModelCreator::pick_row(int row) {
+    if (pick == Pick::pictures) return pick_picture(row);
+    return false;
+}
+
+void ModelCreator::set_picture(const std::string& name) {
+    if (selected < 0 || selected >= int(doc.pieces.size())) return;
+    MPiece& p = doc.pieces[size_t(selected)];
+    begin_edit();
+    p.picture = name;
+    if (!name.empty()) {  // shown as drawn: white, and not painted
+        p.paint = false;
+        p.color[0] = p.color[1] = p.color[2] = 1.0f;
+    }
+    sync_partner(selected);
+    done();
+    status = name.empty() ? "Picture taken off." : "Picture: " + name + " (" + picture_uv_name(p.uv) + ").";
+}
+
+void ModelCreator::set_uv(int uv) {
+    if (selected < 0 || selected >= int(doc.pieces.size())) return;
+    MPiece& p = doc.pieces[size_t(selected)];
+    begin_edit();
+    p.uv = std::clamp(uv, 0, kPictureUVs - 1);
+    sync_partner(selected);
+    done();
+}
+
 void ModelCreator::list_ready() {
     pick = Pick::parts;
     picker_files.clear();
@@ -4727,10 +5594,12 @@ std::vector<ModelCreator::Hot> ModelCreator::hots() const {
         return h;
     }
     if (!part_mode && !active_tool.empty()) {  // a tool's settings, then APPLY / CANCEL
-        for (int k = 0; k < int(tool_opts.size()) && k < 4; ++k) {
-            h.push_back({{x + 140, row(1 + k), 14, 16}, "topt-:" + std::to_string(k)});
-            h.push_back({{x + 158, row(1 + k), 90, 16}, "toptv:" + std::to_string(k)});
-            h.push_back({{x + 252, row(1 + k), 14, 16}, "topt+:" + std::to_string(k)});
+        const bool two = tool_opts.size() > 4;  // more than four: two columns of three (Taper and bend's curve sliders)
+        for (int k = 0; k < int(tool_opts.size()) && k < (two ? 6 : 4); ++k) {
+            const int r = two ? 1 + k % 3 : 1 + k, cx = two ? x + (k / 3) * 196 + 82 : x + 140, bw = two ? 60 : 90;
+            h.push_back({{cx, row(r), 14, 16}, "topt-:" + std::to_string(k)});
+            h.push_back({{cx + 18, row(r), bw, 16}, "toptv:" + std::to_string(k)});
+            h.push_back({{cx + 22 + bw, row(r), 14, 16}, "topt+:" + std::to_string(k)});
         }
         h.push_back({{x + 140, row(6), 70, 16}, "tapply"});
         h.push_back({{x + 218, row(6), 70, 16}, "tcancel"});
@@ -4753,6 +5622,7 @@ std::vector<ModelCreator::Hot> ModelCreator::hots() const {
         }
     for (int k = 0; k < int(palette().size()); ++k) h.push_back({{x + 54 + k * 18, row(5), 14, 16}, "color:" + std::to_string(k)});
     h.push_back({{x + 330, row(5), 16, 16}, "paint"});
+    if (doc.pieces[size_t(selected)].shape != Shape::mesh) h.push_back({{x + 352, row(5), 36, 16}, "picture"});
     h.push_back({{x + 40, row(6), 70, 16}, "finish"});
     h.push_back({{x + 170, row(6), 100, 16}, "special"});
     const Shape sel_shape = doc.pieces[size_t(selected)].shape;
@@ -4861,6 +5731,7 @@ bool ModelCreator::click(float px, float py) {
         else if (id == "paint" && selected >= 0) set_paint(!doc.pieces[size_t(selected)].paint);
         else if (id == "finish" && selected >= 0) set_finish(doc.pieces[size_t(selected)].finish + 1);
         else if (id == "special" && selected >= 0) set_special(doc.pieces[size_t(selected)].special + 1);
+        else if (id == "picture" && selected >= 0) list_pictures();
         else if (id == "tools") list_tools();
         else if (id == "tapply") apply_tool();
         else if (id == "tcancel") { cancel_tool(); status.clear(); }
@@ -5224,6 +6095,7 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
                 }
         label("Paint", 296, 5);
         button("paint", p.paint ? "X" : "");
+        button("picture", "PIC", !p.picture.empty());
         if (p.shape == Shape::mesh) {
             label("Keep", 0, 6);
             box("finish", p.hidden ? "No" : "Yes");
@@ -5278,9 +6150,11 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
         const std::string title = active_tool == "repeat_row" ? "REPEAT IN A ROW" : active_tool == "repeat_ring" ? "REPEAT AROUND"
                                   : active_tool == "shape" ? "TAPER AND BEND" : active_tool;
         lt.draw(d, title, float(x), row(6) + 5);
-        for (int k = 0; k < int(tool_opts.size()) && k < 4; ++k) {
+        const bool two = tool_opts.size() > 4;
+        for (int k = 0; k < int(tool_opts.size()) && k < (two ? 6 : 4); ++k) {
             const ToolOpt& o = tool_opts[size_t(k)];
-            label(o.name, 70, 1 + k);
+            if (two) label(lt.fit(o.name, 78), (k / 3) * 196, 1 + k % 3);
+            else label(o.name, 70, 1 + k);
             button("topt-:" + std::to_string(k), "-");
             button("topt+:" + std::to_string(k), "+");
             const bool typing_here = field_ == Field::tool_opt && tool_opt_ == k;
@@ -5304,7 +6178,8 @@ void ModelCreator::draw_picker(Draw2D& d, const Fonts& f) const {
     d.fill_rect({float(p.x), float(p.y), float(p.w), float(kHeaderH)}, kHeader);
     d.frame_rect(fr(p), kBlue);
     const char* title = pick == Pick::models ? "OPEN MODEL" : pick == Pick::parts ? "READY PARTS" : pick == Pick::library ? "PARTS LIBRARY"
-                      : pick == Pick::vehicles ? "FIT TO VEHICLES" : pick == Pick::kinds ? "NEW MODEL" : pick == Pick::tools ? "TOOLS" : pick == Pick::ghosts ? "SIZE GHOST" : pick == Pick::backups ? "EARLIER SAVES" : pick == Pick::check ? "MODEL CHECK" : pick == Pick::engines ? "ENGINE SOUND" : "BLUEPRINT";
+                      : pick == Pick::vehicles ? "FIT TO VEHICLES" : pick == Pick::kinds ? "NEW MODEL" : pick == Pick::tools ? "TOOLS" : pick == Pick::ghosts ? "SIZE GHOST" : pick == Pick::backups ? "EARLIER SAVES" : pick == Pick::check ? "MODEL CHECK" : pick == Pick::engines ? "ENGINE SOUND"
+                      : pick == Pick::pictures ? "PICTURE" : "BLUEPRINT";
     lt.draw(d, title, float(p.x + 6), float(p.y + (kHeaderH - lt.height()) / 2));
     const float top = float(p.y + kHeaderH + 4);
     if (!picker_find.empty() || int(picker_files.size()) > picker_rows()) {  // C9: type to find
@@ -5326,9 +6201,14 @@ void ModelCreator::draw_picker(Draw2D& d, const Fonts& f) const {
     for (int r = 0; r < picker_rows() && picker_scroll + r < int(picker_files.size()); ++r) {
         const float y = top + float(r * kRowH);
         const std::string& it = picker_files[size_t(picker_scroll + r)];
-        const bool on = pick == Pick::models ? it == file
-                      : pick == Pick::engines ? size_t(picker_scroll + r) < engine_rows.size() && engine_rows[size_t(picker_scroll + r)] == doc.engine
-                      : pick == Pick::blueprints && (it == doc.blueprint_side || it == doc.blueprint_top);
+        bool on = pick == Pick::models ? it == file
+                : pick == Pick::engines ? size_t(picker_scroll + r) < engine_rows.size() && engine_rows[size_t(picker_scroll + r)] == doc.engine
+                : pick == Pick::blueprints && (it == doc.blueprint_side || it == doc.blueprint_top);
+        if (pick == Pick::pictures && selected >= 0 && selected < int(doc.pieces.size())) {
+            const MPiece& sp = doc.pieces[size_t(selected)];
+            on = it == std::string("Lay: ") + picture_uv_name(sp.uv) || (sp.picture.empty() ? it == "No picture"
+                     : it == sp.picture || it == "Model: " + sp.picture);
+        }
         if (pick == Pick::vehicles) {  // a tick box, the vehicle, and why it can't take the part
             const size_t i = size_t(picker_scroll + r);
             const bool ticked = i < picker_ticked.size() && picker_ticked[i];

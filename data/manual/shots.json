@@ -1,12 +1,167 @@
 {
  "setups": {
-  "mechanic": {"from": "fresh", "clicks": "10,10;wait:500;104,171;wait:1500;160,172;wait:3000", "type": "Fett", "frames": 500},
-  "job": {"from": "mechanic", "clicks": "10,10;wait:500;160,172;wait:1500;580,205;wait:1500;261,365;wait:3000", "frames": 600}
+  "mechanic": {
+   "from": "fresh",
+   "clicks": "10,10;wait:500;104,171;wait:1500;160,172;wait:3000",
+   "type": "Fett",
+   "frames": 500
+  },
+  "job": {
+   "from": "mechanic",
+   "clicks": "10,10;wait:500;160,172;wait:1500;580,205;wait:1500;261,365;wait:3000",
+   "frames": 600
+  },
+  "owned": {
+   "from": "job",
+   "edit": {
+    "set": {
+     "job": -1,
+     "job_request": 31,
+     "skill": 2,
+     "cash": 24850.0,
+     "work_time": 41520,
+     "career_cars": 9
+    },
+    "car0": {
+     "job_car": false,
+     "purchase_cost": 2200.0
+    },
+    "done": 31
+   }
+  }
  },
  "shots": [
-  {"id": "signin", "setup": "mechanic", "clicks": "10,10;wait:1500", "frames": 200},
-  {"id": "workshop", "setup": "job", "clicks": "10,10;wait:500;160,172;wait:2500", "frames": 400},
-  {"id": "esc_menu", "setup": "job", "clicks": "10,10;wait:500;160,172;wait:2500;key:Escape;wait:800", "frames": 450},
-  {"id": "show_condition", "setup": "job", "clicks": "10,10;wait:500;160,172;wait:2500;580,118;wait:3000", "record": [300, 4, 30], "frames": 430, "crop": [0, 40, 400, 310]}
+  {
+   "id": "signin",
+   "setup": "owned",
+   "clicks": "10,10;wait:1500",
+   "frames": 200
+  },
+  {
+   "id": "job_request",
+   "setup": "mechanic",
+   "clicks": "10,10;wait:500;160,172;wait:2500;580,205;wait:1500",
+   "frames": 400
+  },
+  {
+   "id": "workshop",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;wait:800",
+   "frames": 400
+  },
+  {
+   "id": "esc_menu",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;key:Escape;wait:800",
+   "frames": 450
+  },
+  {
+   "id": "settings",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;key:Escape;wait:500;320,192;wait:800",
+   "frames": 500
+  },
+  {
+   "id": "records",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;key:r;wait:1000",
+   "frames": 450
+  },
+  {
+   "id": "editor",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;366,441;wait:2500",
+   "frames": 400
+  },
+  {
+   "id": "modeler",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;366,441;wait:2500;560,24;wait:3000",
+   "frames": 600
+  },
+  {
+   "id": "condition",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;580,118;wait:1000",
+   "frames": 450
+  },
+  {
+   "id": "catalog",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;580,293;wait:1500",
+   "frames": 450
+  },
+  {
+   "id": "paint",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;280,61;wait:800;446,200;wait:800",
+   "frames": 500
+  },
+  {
+   "id": "carlot",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;580,162;wait:1500;580,342;wait:3000",
+   "frames": 700
+  },
+  {
+   "id": "auction",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;580,430;wait:4000",
+   "frames": 700
+  },
+  {
+   "id": "junkyard",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;580,386;wait:3000",
+   "frames": 600
+  },
+  {
+   "id": "ratchet",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;280,61;wait:800;446,118;wait:800;move:500,400;wait:300;move:540,444;wait:300;270,222;wait:1200;145,222;wait:1500",
+   "record": [
+    6000,
+    100,
+    36
+   ],
+   "crop": [
+    0,
+    40,
+    400,
+    310
+   ]
+  },
+  {
+   "id": "turn",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;wait:300;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60;key:Left;wait:60",
+   "record": [
+    4300,
+    80,
+    48
+   ],
+   "crop": [
+    0,
+    40,
+    400,
+    310
+   ]
+  },
+  {
+   "id": "show_condition",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;wait:500;580,118;wait:1200;580,118;wait:1200",
+   "record": [
+    3700,
+    100,
+    32
+   ],
+   "crop": [
+    0,
+    40,
+    400,
+    310
+   ]
+  }
  ]
 }
