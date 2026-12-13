@@ -282,7 +282,7 @@ int main(int argc, char** argv) {
         cam.frame(car_place.point(c), car.radius());
         // Bikes are narrow: start from the left side, a little toward the front, so both wheels and the engine show.
         // Closer than a car (a bike is narrow, so it would look small), which also keeps the eye inside the bay.
-        if (show_bike && slots.empty()) { cam.yaw = 1.5708f - 0.45f; cam.pitch = 0.18f; cam.distance = car.radius() * 2.0f; }
+        if (show_bike && slots.empty()) { cam.yaw = 1.5708f - 0.45f; cam.pitch = 0.18f; cam.distance = car.radius() * 2.5f; }
     };
     auto set_scene = [&](const std::string& name) {
         if (name == scene_name) return;
