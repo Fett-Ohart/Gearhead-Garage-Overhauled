@@ -38,7 +38,7 @@ cbuffer Material : register(b0, space3) {
     float4 color;       // base colour (multiplies the texture)
     float4 light_dir;   // xyz: direction the light shines from; w: 1 = use texture
     float4 camera_pos;  // xyz: camera position, for a small highlight
-    float4 finish;      // x: paint finish of a painted panel (0 the original's, 1 metallic, 2 pearl, 3 matte, 4 metalflake); y: 1 = rubber (no highlight); z: 1 = Enhanced light; w: 1 = ground (takes car shadows and lamp pools)
+    float4 finish;      // x: paint finish of a painted panel (0 the original's, 1 metallic, 2 pearl, 3 matte, 4 metalflake); y: 1 = rubber (no highlight); z: 1 = Enhanced light; w: 1 = ground (takes car shadows and lamp pools), 2 = glows (bulbs: lit at night, whatever the light)
 };
 
 // Outdoor scenes (Enhanced car lot / auction): soft car shadows on the ground, time-of-day light, lamp pools.
@@ -114,7 +114,7 @@ float4 PSMain(VsOut i) : SV_Target0 {
     }
     if (env_counts.z > 0.5) {
         float sh = 1.0;
-        if (finish.w > 0.5 && n.y > 0.6) {
+        if (finish.w > 0.5 && finish.w < 1.5 && n.y > 0.6) {
             for (int k = 0; k < int(env_counts.x); ++k) {
                 if (abs(i.world.y - shadow_b[k].x) > 40.0) continue;
                 float2 p = i.world.xz - shadow[k].xy;
@@ -125,7 +125,7 @@ float4 PSMain(VsOut i) : SV_Target0 {
                 sh *= 1.0 - shadow_b[k].z * (1.0 - smoothstep(-shadow_b[k].w * 0.4, shadow_b[k].w, d));
             }
         }
-        if (env_counts.w > 0.0 && finish.w > 0.5 && n.y > 0.6) {  // patchy snow on the ground, thin in the tyre tracks
+        if (env_counts.w > 0.0 && finish.w > 0.5 && finish.w < 1.5 && n.y > 0.6) {  // patchy snow on the ground, thin in the tyre tracks
             float nz = env_noise(i.world.xz / 90.0) * 0.65 + env_noise(i.world.xz / 23.0) * 0.35;
             float m = smoothstep(0.50, 0.68, nz + (env_counts.w - 0.5) * 0.6) * min(1.0, env_counts.w * 1.2);
             rgb = lerp(rgb, float3(0.86, 0.88, 0.92) * (0.62 + 0.45 * diffuse), m);
@@ -135,6 +135,11 @@ float4 PSMain(VsOut i) : SV_Target0 {
             float d = length(i.world.xz - lamp[k].xz);
             float g = clamp(1.0 - d / lamp[k].w, 0.0, 1.0);
             rgb += base.rgb * env_lamp.rgb * (g * g * env_lamp.w);
+        }
+
+        if (finish.w > 1.5) {  // a bulb: as the light falls it shines in its own colour
+            float night = clamp(1.0 - dot(env_sun.rgb, float3(0.333, 0.333, 0.333)) * 1.25, 0.0, 1.0);
+            rgb = lerp(rgb, min(base.rgb, float3(1.0, 1.0, 1.0)), clamp(0.25 + night * 1.5, 0.0, 1.0));
         }
     }
     return float4(rgb, 1.0);

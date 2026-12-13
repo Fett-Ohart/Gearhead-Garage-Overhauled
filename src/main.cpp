@@ -155,7 +155,8 @@ int main(int argc, char** argv) {
     }
     SDL_Log("asset pack %s: %zu files; player folder %s", pack.root().c_str(), pack.manifest_size(),
             userdir.empty() ? "(none)" : userdir.c_str());
-    if (!opt.screen.empty() && !ui.show(opt.screen)) SDL_Log("no screen called '%s'", opt.screen.c_str());
+    // --screen setup: the sign-in screen with the first-launch Enhanced / Original box (test helper).
+    if (!opt.screen.empty() && opt.screen != "setup" && !ui.show(opt.screen)) SDL_Log("no screen called '%s'", opt.screen.c_str());
 
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) {
         log_error("SDL_Init");
@@ -383,6 +384,8 @@ int main(int argc, char** argv) {
     gh::Model lotdress_model;
     std::shared_ptr<gh::GpuModel> lotdress_gpu;
     std::shared_ptr<gh::GpuModel> salesign_gpu;  // FOR SALE / SOLD board by the car on show in the lot
+    std::shared_ptr<gh::GpuModel> windowcards_gpu;  // price cards behind a For Sale car's glass
+    std::string windowcards_for;
     std::string salesign_for;
     std::string lotdress_for;  // mechanic name it was built for
     std::vector<std::string> lotdress_hide;
@@ -820,6 +823,7 @@ int main(int argc, char** argv) {
     // click or key moves on; not in scripted runs); Splash\Loading2 while a mechanic's workshop loads.
     // Before it, the Mekada logo centred on black as the display starts (0x46b10c "MVM Logo").
     const bool startup = opt.screen.empty() && opt.clicks.empty();
+    bool ask_game = !settings.game_chosen && ((startup && opt.frames == 0) || opt.screen == "setup");
     Uint64 logo_until = startup ? SDL_GetTicks() + 1200 : 0;
     Uint64 splash_until = startup ? SDL_GetTicks() + 1200 + 2500 : 0;
     bool splash_sounds = false;
@@ -4820,6 +4824,12 @@ int main(int argc, char** argv) {
             for (int r = 0; r < gh::Mechanic::kMaxSlots; ++r)
                 if (gh::Button* b = ui.find_in("signin", "sandbox_" + std::to_string(r)))
                     b->hidden = !(settings.updated() && roster.at(r) && gh::badge_earned(*roster.at(r), "legend"));
+        // First launch: Enhanced or Original, asked once over the sign-in screen (not in scripted test runs).
+        if (ask_game && SDL_GetTicks() >= splash_until && pending_signin < 0 && ui.current_name() == "signin" &&
+            !menu.open() && !dlg.open()) {
+            ask_game = false;
+            menu.open_setup(gh::GameMenu::Look::signin, settings);
+        }
         if (pending_signin >= 0 && loading_shown) {
             sign_in(pending_signin);
             pending_signin = -1;
@@ -5644,6 +5654,21 @@ int main(int argc, char** argv) {
                         items.emplace_back();
                         items.back().model = salesign_gpu;
                         items.back().transform = car_place;
+                        if (!sold && car_state) {  // the asking price on cards behind the glass
+                            const int price = gh::asking_price(gh::car_value(*car_state) * gh::paint_value_factor(car_worn));
+                            std::string ckey = key + ":" + std::to_string(price);
+                            for (const auto& h : car_hidden) ckey += "|" + h;
+                            if (windowcards_for != ckey) {
+                                const gh::Model wc = gh::make_window_cards(car, car_state->def(), car_hidden, price);
+                                windowcards_gpu = wc.parts.empty() ? nullptr : r3d.upload(wc);
+                                windowcards_for = ckey;
+                            }
+                            if (windowcards_gpu) {
+                                items.emplace_back();
+                                items.back().model = windowcards_gpu;
+                                items.back().transform = car_place;
+                            }
+                        }
                     }
                 }
             }
@@ -6465,6 +6490,7 @@ int main(int argc, char** argv) {
     lotdress_gpu.reset();
     stage_gpu.reset();
     salesign_gpu.reset();
+    windowcards_gpu.reset();
     bidders_gpu.reset();
     hall_chairs_gpu.reset();
     if (hall_floor_tex) SDL_DestroyTexture(hall_floor_tex);

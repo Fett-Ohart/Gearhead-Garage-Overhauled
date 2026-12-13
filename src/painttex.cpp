@@ -229,7 +229,7 @@ void PaintTex::weather(const Model& m, const Rgb& c, float amount, uint32_t seed
                     const float sx = pos[0] / R, sy = pos[1] / R, sz = pos[2] / R;
                     const float n1 = noise3(sx * 3, sy * 3, sz * 3, seed);
                     const float n2 = noise3(sx * 7 + 11, sy * 7, sz * 7, seed + 1);
-                    const float n3 = 0.75f * noise3(sx * 3.5f + 23, sy * 3.5f, sz * 3.5f, seed + 2) + 0.25f * noise3(sx * 13, sy * 13 + 5, sz * 13, seed + 3);
+                    const float n3 = 0.65f * noise3(sx * 8 + 23, sy * 8, sz * 8, seed + 2) + 0.35f * noise3(sx * 22, sy * 22 + 5, sz * 22, seed + 3);  // small patches (big ones read as cow spots on pale paint)
                     float col[3] = {c[0], c[1], c[2]};
                     // Sun fade: chalky and paler on surfaces facing up.
                     const float fade = amount * (0.15f + 0.35f * std::max(0.0f, up)) * (0.55f + 0.45f * n1);
@@ -242,7 +242,7 @@ void PaintTex::weather(const Model& m, const Rgb& c, float amount, uint32_t seed
                     const float dirt[3] = {0.24f, 0.19f, 0.13f};
                     for (int k = 0; k < 3; ++k) col[k] += (dirt[k] - col[k]) * grime;
                     // Rust spots ringed with primer, more of them low down.
-                    const float t = 0.81f - 0.24f * amount - 0.08f * amount * (1 - h);
+                    const float t = 0.84f - 0.12f * amount - 0.16f * amount * (1 - h) * (1 - h);  // mostly low down: sills, arches, door bottoms
                     if (n3 > t) {
                         // Bright orange rust at a patch's edge, dark brown scale in its middle, speckled.
                         const float depth = std::clamp((n3 - t) / 0.08f, 0.0f, 1.0f);

@@ -215,3 +215,18 @@ TEST(auction_hall_seats) {
     const gh::Image fl = gh::hall_floor_image(1);
     CHECK(fl.width == int(gh::kHallFloorX1 - gh::kHallFloorX0) && fl.height == int(470 - gh::kHallFloorTop));
 }
+
+TEST(lot_lamps_fit_the_renderer) {
+    const gh::Scene none{};
+    const auto lamps = gh::lot_lamps(none);
+    CHECK(lamps.size() == 8);  // the renderer takes at most 8 (the far fence post made it 8)
+}
+
+TEST(lot_window_price_cards) {
+    CHECK(gh::asking_price(4812) == 4800);
+    CHECK(gh::asking_price(4826) == 4850);
+    CHECK(gh::asking_price(3) == 50);
+    gh::CarDef def;
+    const gh::Model none{};
+    CHECK(gh::make_window_cards(none, def, {}, 1000).parts.empty());  // no glass, no cards
+}
