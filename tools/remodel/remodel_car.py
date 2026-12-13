@@ -27,6 +27,16 @@ def set_mesh(p, P, N, U):
     c = np.array(p['pos'], float)
     p['mesh'] = {'pos': (P - c).ravel().round(4).tolist(), 'normal': N.ravel().round(4).tolist(), 'uv': U.ravel().round(5).tolist()}
 
+# spare nodes that are exact copies of a closed node (tinted-glass doors, windows): found before anything changes
+COPY_OF = {}
+_nodes = {}
+for p in pieces: _nodes.setdefault(p.get('node', ''), []).append(p)
+for n, ps in _nodes.items():
+    if not all(p.get('spare') for p in ps) or n == 'model': continue
+    for m, qs in _nodes.items():
+        if m == n or any(q.get('spare') for q in qs) or len(qs) != len(ps): continue
+        if all(world(a).shape == world(b).shape and np.abs(world(a) - world(b)).max() < 0.02 for a, b in zip(ps, qs)):
+            COPY_OF[n] = m; break
 _all = np.concatenate([world(p) for p in pieces if not p.get('spare') and p.get('node') != 'model'])
 ZC = float((_all[:, 2].min() + _all[:, 2].max()) / 2)   # the car's middle (left side is -z)
 HALFW = float((_all[:, 2].max() - _all[:, 2].min()) / 2)
@@ -427,14 +437,16 @@ def crease_segments(P):
     return segs, keys
 
 TARGET_EDGE = 2.2
+SPARE_PASS = False   # spare panels: no extra-dense louvered hood (they are bought parts, kept lighter)
+SPARE_CAP = 10
 CAP = 14
 CLAMP = CFG.get('clamp', 2.0)
 def remodel_group(names):
     P = np.concatenate([world(byname[n]) for n in names]); U = np.concatenate([uvs(byname[n]) for n in names])
     P3 = P.reshape(-1, 3, 3)
     longest = np.max(np.linalg.norm(P3 - np.roll(P3, 1, axis=1), axis=2))
-    hoodish = CFG.get('louvers') and kind_of(names[0]) == 'hood'
-    L = int(np.clip(math.ceil(longest / (1.4 if hoodish else TARGET_EDGE)), 2, 24 if hoodish else CAP))
+    hoodish = CFG.get('louvers') and kind_of(names[0]) == 'hood' and not SPARE_PASS
+    L = int(np.clip(math.ceil(longest / (1.4 if hoodish else TARGET_EDGE)), 2, 24 if hoodish else SPARE_CAP if SPARE_PASS else CAP))
     # long thin triangles don't need L everywhere; one L per panel keeps it simple and seam-safe
     segs, ckeys = crease_segments(P)
     V, UV, F = tessellate(P, U, min(L, 40), crease_keys=ckeys)
@@ -511,10 +523,55 @@ for n, ps in WHEEL_NODES.items():
         continue
     build_tyre(tyre, rim); rebuilt.add(tyre['name'])
     if rim is not None: build_rim(rim, tyre); rebuilt.add(rim['name'])
-# everything else: Model Creator detail 1 (engine bits 0); outlines and creases stay straight
+# spare body panels (custom hoods, roofs, wings...): rebuilt like the closed panels; a spare that is an exact copy
+# of a closed node (tinted-glass doors and windows) takes that node's rebuilt pieces as they are
+SPARE_PASS = True
+SPARE_GROUPS = {}
 for p in pieces:
-    if p['name'] in remodelled or p['name'] in rebuilt or p.get('hidden') or p.get('node') == 'model': continue
-    p['detail'] = CFG.get('detail_rest', 0)
+    if p.get('paint') and p.get('spare') and not p.get('hidden') and p.get('node', '').startswith('$') and p.get('mesh') \
+            and p.get('node') not in COPY_OF:
+        SPARE_GROUPS.setdefault(p['node'], []).append(p['name'])
+SPARE_GROUPS = {k: v for k, v in SPARE_GROUPS.items() if sum(len(byname[n]['mesh']['pos']) // 9 for n in v) >= 2}
+for gname, names in SPARE_GROUPS.items():
+    for n in names:   # their own corner normals where the closed car has none
+        P3 = world(byname[n]).reshape(-1, 3, 3); fn = np.cross(P3[:, 1] - P3[:, 0], P3[:, 2] - P3[:, 0])
+        own = {}
+        for t in range(len(P3)):
+            for c in range(3):
+                k = tuple(np.round(P3[t, c], 2)); own[k] = own.get(k, 0) + fn[t]
+        for k, v in own.items(): GNORM.setdefault(k, v)
+    t = remodel_group(names); total += t; remodelled.update(names)
+    print(f'{gname} (spare): {t} triangles')
+
+# everything else (engine, running gear, interior, glass, trim, spares, the photo model): smoothed where round,
+# crisp at real creases, per node (smooth_parts.py)
+sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+import smooth_parts
+rest = {}
+for p in pieces:
+    if p['name'] in remodelled or p['name'] in rebuilt or p.get('hidden') or not p.get('mesh'): continue
+    if p.get('node') in COPY_OF: continue
+    rest.setdefault(p.get('node', ''), []).append(p)
+if CFG.get('smooth_rest', True):
+    for node, ps in rest.items():
+        P = np.concatenate([world(p).reshape(-1, 3, 3) for p in ps]); U = np.concatenate([uvs(p).reshape(-1, 3, 2) for p in ps])
+        owner = np.concatenate([np.full(len(world(p)) // 3, i) for i, p in enumerate(ps)])
+        style = smooth_parts.node_style(node)
+        P2, N2, U2, SRC = smooth_parts.smooth_surface(P, U, style, tol=CFG.get('tol', smooth_parts.TOL))
+        for i, p in enumerate(ps):
+            sel = owner[SRC] == i
+            if not sel.any(): continue   # only degenerate triangles: leave the piece as it was
+            set_mesh(p, P2[sel].reshape(-1, 3), N2[sel].reshape(-1, 3), U2[sel].reshape(-1, 2)); p['detail'] = 0
+        print(f'{node}: {len(P)} -> {len(P2)} triangles')
+else:
+    for ps in rest.values():
+        for p in ps: p['detail'] = CFG.get('detail_rest', 0)
+for n, m in COPY_OF.items():   # exact copies take the closed node's result
+    for a, b in zip(_nodes[n], _nodes[m]):
+        a['mesh'] = {'pos': (world(b) - np.array(a['pos'], float)).ravel().round(4).tolist(),
+                     'normal': list(b['mesh']['normal']), 'uv': list(b['mesh']['uv'])}
+        a['hidden'] = b.get('hidden', False); a['detail'] = b.get('detail', 0)
+    print(f'{n}: copy of {m}')
 doc['name'] = (CAR or 'Car') + ' remodel'
 json.dump(doc, open(dst, 'w'))
 print('remodelled panels:', total, 'triangles')
