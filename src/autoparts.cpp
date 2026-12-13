@@ -645,4 +645,18 @@ void add_auto_meshes(const AssetPack& pack, const CarDef& def, Model& model) {
     }
 }
 
+int moved_part_id(const CarDef& from, int id, const CarDef& to) {
+    const PartDef* a = from.part(id);
+    if (!a || !a->custom) return -1;
+    if (!a->stance_step.empty()) {  // a class kit: the same step on a vehicle of the same class
+        const PartDef* b = to.part(id);
+        return b && b->stance_step == a->stance_step && b->lib == a->lib ? id : -1;
+    }
+    if (a->sizes || !a->stripe.empty() || (id >= 1100 && id <= 1189)) {  // tires and rims: the same kind at that wheel
+        const PartDef* b = to.part(id);
+        return b && b->name == a->name ? id : -1;
+    }
+    return -1;
+}
+
 }  // namespace gh

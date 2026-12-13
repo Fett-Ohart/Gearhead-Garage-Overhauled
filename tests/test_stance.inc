@@ -180,3 +180,21 @@ TEST(stance_tire_builder) {
     CHECK(!gh::tire_spec_from_json({{"rings", {{{"from", 0.9}, {"to", 0.8}}}}}, back, err));
     CHECK(gh::stripe_styles().size() == 6);
 }
+
+TEST(stance_kits_move_between_vehicles) {
+    gh::CarDef a = stance_car("work"), b = stance_car("work"), c = stance_car("muscle");
+    for (gh::CarDef* d : {&a, &b, &c}) {
+        for (const auto& step : gh::stance_steps_for(*d)) {
+            gh::PartDef p;
+            p.id = gh::kStanceKitId0 + int(std::find(std::begin(gh::kStanceSteps), std::end(gh::kStanceSteps), step) - std::begin(gh::kStanceSteps));
+            p.custom = true;
+            p.stance_step = step;
+            p.lib = "stance:" + step + ":" + gh::stance_class_label(*d);
+            d->parts.push_back(p);
+        }
+    }
+    CHECK(gh::moved_part_id(a, 1143, b) == 1143);   // truck lift to another truck
+    CHECK(gh::moved_part_id(a, 1143, c) == -1);     // not onto a muscle car (another class)
+    CHECK(gh::moved_part_id(a, 1144, c) == -1);
+    CHECK(gh::moved_part_id(a, 999, b) == -1);
+}

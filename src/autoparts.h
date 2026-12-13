@@ -40,6 +40,9 @@ std::vector<WheelSpot> wheel_spots(const AssetPack& pack, const CarDef& def);
 // Adds the records (load_cardef calls it when the kit is on). Also renames the older truck "Lift Kit" (shocks and
 // blocks that never raised anything) to "Lift Shocks" so it can't be mixed up with the real kits.
 void add_auto_parts(const AssetPack& pack, CarDef& def);
+// K2: the part id a class kit, tire or rim off one vehicle has on another (the Parts Bin or Storeroom moving it), or
+// -1 when it doesn't fit there: stance kits go to any vehicle of the same class, tires and rims to the same wheel.
+int moved_part_id(const CarDef& from, int id, const CarDef& to);
 // Adds their meshes to the vehicle's model (hidden unless fitted, like any aftermarket part).
 void add_auto_meshes(const AssetPack& pack, const CarDef& def, Model& model);
 
