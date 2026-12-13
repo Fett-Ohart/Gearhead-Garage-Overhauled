@@ -4,6 +4,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <map>
 
 #include "jobs.h"
 #include "kinds.h"
@@ -132,6 +133,117 @@ float car_resale_value(const Auto& car, bool enhanced) {
     return v;
 }
 
+// --- The starting figures (data/perf/vehicles.json) -------------------------------------------------------------------
+
+namespace {
+
+struct PerfTable {
+    bool loaded = false;
+    std::map<std::string, VehiclePerf> vehicles, classes;  // folder (lower case) / class name
+};
+PerfTable& perf_table() { static PerfTable t; return t; }
+
+// Built-in class starts: a pack without the table, and vehicles of our own whose class the table doesn't name.
+const std::map<std::string, VehiclePerf>& builtin_classes() {
+    static const std::map<std::string, VehiclePerf> m = {
+        {"economy", {"economy", 120, 50, 44, 48}},   {"family", {"family", 165, 48, 44, 58}},
+        {"luxury", {"luxury", 230, 46, 60, 68}},     {"sports", {"sports", 260, 80, 72, 40}},
+        {"muscle", {"muscle", 300, 58, 66, 44}},     {"suv", {"suv", 220, 38, 46, 56}},
+        {"truck", {"truck", 240, 34, 46, 46}},       {"van", {"van", 200, 30, 36, 56}},
+        {"race", {"race", 600, 94, 70, -1}},         {"special", {"special", 150, 60, 60, -1}},
+        {"scooter", {"scooter", 10, 54, 58, -1}},    {"bike_small", {"bike_small", 30, 64, 50, -1}},
+        {"bike_mid", {"bike_mid", 60, 60, 60, -1}},  {"bike_sport", {"bike_sport", 130, 84, 66, -1}},
+        {"bike_big", {"bike_big", 80, 46, 68, -1}},  {"semi", {"semi", 380, 18, 56, 40}},
+        {"rv", {"rv", 180, 30, 58, 64}},             {"camper", {"camper", -1, 50, 58, 54}},
+        {"atv", {"atv", 30, 50, 50, -1}},           {"sxs", {"sxs", 35, 40, 46, 40}},
+        {"kart", {"kart", 10, 58, 48, -1}},         {"minibike", {"minibike", 4, 48, 52, -1}},
+        {"buggy", {"buggy", 70, 62, 64, -1}},
+    };
+    return m;
+}
+
+const VehiclePerf* find_class(const std::string& c) {
+    const auto& t = perf_table().classes;
+    if (auto it = t.find(c); it != t.end()) return &it->second;
+    const auto& b = builtin_classes();
+    if (auto it = b.find(c); it != b.end()) return &it->second;
+    return nullptr;
+}
+
+// The Car Editor's "class" words (talk::vehicle_classes) and the vehicle types, in the table's classes.
+std::string class_for(const CarDef& def) {
+    const std::string c = lower(def.cls);
+    static const std::map<std::string, std::string> words = {
+        {"family", "family"}, {"work", "truck"}, {"muscle", "muscle"}, {"luxury", "luxury"}, {"cab", "family"},
+        {"hotrod", "muscle"}, {"race", "race"}, {"holiday", "special"}, {"cruiser", "bike_big"}, {"tourer", "bike_big"},
+        {"sport", "bike_sport"}, {"dirt", "bike_small"}, {"scooter", "scooter"}, {"standard", "bike_mid"},
+        {"police", "luxury"}, {"offroad", "buggy"}, {"atv", "atv"}, {"kart", "kart"}, {"minibike", "minibike"}, {"sxs", "sxs"}, {"camper", "camper"}, {"rig", "semi"}};
+    const KindProfile& k = kind_profile(def);
+    const bool bike = k.base == VehicleKind::bike;
+    if (!c.empty()) {
+        if (find_class(c)) return c;
+        if (auto it = words.find(c); it != words.end()) {
+            if (bike && (c == "police" || c == "family" || c == "work")) return "bike_big";
+            if (!bike && (c == "sport")) return "sports";
+            return it->second;
+        }
+    }
+    if (bike) return "bike_mid";
+    if (!k.engine) return "camper";
+    if (k.id == "rv") return "rv";  // (cars have an INTERIOR tab too: a living area is the RV type)
+    if (k.id == "rig" || k.id == "semi") return "semi";
+    if (k.id == "atv" || k.id == "kart") return k.id;
+    return "family";
+}
+
+}  // namespace
+
+void load_vehicle_perf(const AssetPack& pack) {
+    reset_vehicle_perf();
+    auto j = pack.load_json("perf/vehicles.json");
+    if (!j || !j->is_object()) return;
+    auto read = [](const nlohmann::json& e, VehiclePerf& v) {
+        if (!e.is_object()) return false;
+        v.cls = e.value("class", v.cls);
+        v.hp = e.value("hp", v.hp);
+        v.handling = std::clamp(e.value("handling", v.handling), 0, 100);
+        v.looks = std::clamp(e.value("looks", v.looks), 0, 100);
+        v.comfort = std::clamp(e.value("comfort", v.comfort), -1, 100);
+        return true;
+    };
+    auto& t = perf_table();
+    if (j->contains("classes") && (*j)["classes"].is_object())
+        for (const auto& [k, e] : (*j)["classes"].items()) {
+            VehiclePerf v;
+            v.cls = k;
+            if (read(e, v)) t.classes[k] = v;
+        }
+    if (j->contains("vehicles") && (*j)["vehicles"].is_object())
+        for (const auto& [k, e] : (*j)["vehicles"].items()) {
+            VehiclePerf v;
+            if (read(e, v)) t.vehicles[lower(k)] = v;
+        }
+    t.loaded = true;
+}
+
+void reset_vehicle_perf() { perf_table() = PerfTable{}; }
+bool vehicle_perf_loaded() { return perf_table().loaded; }
+
+VehiclePerf vehicle_perf(const CarDef& def) {
+    const auto& t = perf_table().vehicles;
+    if (auto it = t.find(lower(def.folder)); it != t.end()) return it->second;
+    const std::string c = class_for(def);
+    if (const VehiclePerf* v = find_class(c)) return *v;
+    VehiclePerf v;
+    v.cls = c;
+    return v;
+}
+
+std::string perf_class(const CarDef& def) {
+    const VehiclePerf v = vehicle_perf(def);
+    return v.cls.empty() ? class_for(def) : v.cls;
+}
+
 int stock_horsepower(const CarDef& def) {
     struct Hp { const char* folder; int hp; };
     static const Hp table[] = {{"mustang", 225}, {"torino", 250}, {"tbird", 300}, {"cammod", 290}, {"f150", 205},
@@ -141,10 +253,19 @@ int stock_horsepower(const CarDef& def) {
     const std::string f = lower(def.folder);
     for (const auto& t : table)
         if (f == t.folder) return t.hp;
-    float engine = 0;  // a car of our own: its stock engine parts' price says roughly how much engine it has
+    const VehiclePerf v = vehicle_perf(def);
+    if (v.hp > 0) return v.hp;
+    if (!kind_profile(def).engine) return -1;
+    // a vehicle of our own with no figure: its class's, nudged by how much its stock engine parts cost (so two
+    // home-made cars of one class don't read the same)
+    const VehiclePerf* c = find_class(class_for(def));
+    const int base = c && c->hp > 0 ? c->hp : 150;
+    float engine = 0;
     for (const auto& p : def.parts)
         if (!p.custom && p.region == Region::engine) engine += p.cost_max;
-    return int(std::lround(std::clamp(engine / 7.0f, 80.0f, 400.0f) / 5.0f)) * 5;
+    const float nudge = std::clamp((engine / 7.0f) / float(std::max(1, base)), 0.75f, 1.25f);
+    const int hp = int(std::lround(float(base) * nudge));
+    return base >= 40 ? std::max(5, hp / 5 * 5) : std::max(1, hp);
 }
 
 PerfGain perf_gain(const PartDef& d) {
@@ -166,8 +287,9 @@ PerfGain perf_gain(const PartDef& d) {
     if (has(n, "mud tire")) { g.handling = -1; g.looks = 3; return g; }
     if (!d.stripe.empty()) { g.handling = 1; g.looks = d.stripe == "portawall" ? 2 : 3; return g; }
     if (has(n, "big chrome") || has(n, "big alloy") || has(n, "big wire")) { g.handling = 1; g.looks = 4; return g; }
-    const bool wheelish = wheel_part_id(d.id) || d.sizes || has(n, " rim") || has(n, "tire") || has(n, "tyre") || has(n, "5-spoke");
-    // horsepower, as a share of the factory figure
+    const bool tire = has(n, "tyre") || has(n, "tire");
+    const bool wheelish = wheel_part_id(d.id) || d.sizes || has(n, " rim") || tire || has(n, "5-spoke");
+    // horsepower, as a share of the factory figure: engine parts only
     if (has(n, "nitrous bottle")) g.hp = 0.12f;
     else if (has(n, "nitrous")) g.hp = 0.04f;
     else if (has(n, "blower") || has(n, "supercharg") || has(n, "turbo")) g.hp = 0.20f;
@@ -175,55 +297,72 @@ PerfGain perf_gain(const PartDef& d) {
     else if (has(n, "carb") || has(n, "injection") || has(n, "intake")) g.hp = 0.08f;
     else if (has(n, "header")) g.hp = 0.06f;
     else if (has(n, "side pipe") || has(n, "exhaust") || has(n, "muffler")) g.hp = 0.04f;
-    else if (has(n, "air filter") || has(n, "radiator") || has(n, "scoop") || (has(n, "hood") && d.region == Region::body)) g.hp = 0.02f;
-    else if (d.region == Region::engine) g.hp = 0.05f;
-    // handling points
+    else if (has(n, "air filter") || has(n, "scoop")) g.hp = 0.02f;
+    else if (d.region == Region::engine && !has(n, "radiator") && !has(n, "chrome") && !has(n, "cover") && !has(n, "dress"))
+        g.hp = 0.04f;
+    // handling: brakes, suspension, wheels, tires and wings, in bigger steps
     if (wheelish) {
-        if (has(n, "low-profile")) g.handling = 3;
-        else if (has(n, "drag slick") || has(n, "raised letter")) g.handling = 1;
+        if (has(n, "low-profile") || has(n, "performance")) g.handling = 4;
+        else if (has(n, "slick")) g.handling = 3;
+        else if (has(n, "mud") || has(n, "all-terrain")) g.handling = -1;
         else if (has(n, "alloy") || has(n, "mag")) g.handling = 2;
-        else if (has(n, "5-spoke")) g.handling = 1;
-    } else if (has(n, "disc brake")) g.handling = 4;
-    else if (has(n, "monster")) g.handling = -4;
-    else if (has(n, "strut") || has(n, "shock")) g.handling = 4;
-    else if (has(n, "lift kit")) g.handling = -6;
-    else if (has(n, "spare")) g.handling = 0;
-    else if (has(n, "dune wheel")) g.handling = 2;
-    else if (has(n, "wheel") && (has(n, "sport") || has(n, "custom"))) g.handling = 3;
-    else if (has(n, "wheel")) g.handling = 1;
-    else if (has(n, "spoiler") || has(n, "wing 2000") || has(n, "front wing") || has(n, "aero")) g.handling = 3;
-    else if (has(n, "racing seat") || has(n, "bucket seat") || (has(n, "roll bar") && !has(n, "support"))) g.handling = 2;
-    else if (has(n, "tire cover")) g.handling = 1;
-    else if (d.region == Region::running_gear && g.hp == 0) g.handling = 2;
-    // looks points
+    } else if (has(n, "disc brake") || has(n, "big brake")) g.handling = 4;
+    else if (has(n, "monster")) g.handling = -10;
+    else if (has(n, "coilover") || has(n, "strut") || has(n, "shock") || has(n, "sway") || has(n, "lowering")) g.handling = 5;
+    else if (has(n, "lift kit")) g.handling = -8;
+    else if (has(n, "spoiler") || has(n, "wing 2000") || has(n, "front wing") || has(n, "aero") || has(n, "splitter")) g.handling = 6;
+    else if (has(n, "dune wheel") || (has(n, "wheel") && (has(n, "sport") || has(n, "custom")) && !has(n, "steering"))) g.handling = 3;
+    else if (d.region == Region::running_gear && g.hp == 0 && !has(n, "spare") && !has(n, "cover") && !has(n, "steering") &&
+             !has(n, "seat") && !has(n, "rack") && !has(n, "hitch") && !has(n, "bumper"))
+        g.handling = 2;
+    // comfort: what makes the inside nicer
+    if (has(n, "racing seat")) g.comfort = 0;
+    else if (has(n, "bucket seat")) g.comfort = 3;
+    else if (has(n, "seat") || has(n, "cushion") || has(n, "upholster")) g.comfort = 6;
+    else if (has(n, "air cond") || has(n, "a/c") || has(n, "heater")) g.comfort = 8;
+    else if (has(n, "stereo") || has(n, "radio") || has(n, "speaker") || has(n, "cd player") || has(n, "tape deck")) g.comfort = 5;
+    else if (has(n, "tint") || has(n, "carpet") || has(n, "curtain") || has(n, "awning") || has(n, "mattress") || has(n, "bed")) g.comfort = 4;
+    else if (has(n, "cb antenna") || has(n, "cb radio")) g.comfort = 2;
+    // looks
     if (wheelish) {
-        if (has(n, "tyre") || has(n, " tire")) g.looks = (has(n, "whitewall") || has(n, "raised letter")) ? 2 : 1;
+        if (tire) g.looks = (has(n, "whitewall") || has(n, "raised letter") || has(n, "white letter")) ? 2 : 1;
         else g.looks = has(n, "steel") ? 1 : 2;
-    } else if (has(n, "convertible") || has(n, "chop")) g.looks = 6;
-    else if (has(n, "lift kit") || has(n, "monster")) g.looks = 5;
+    } else if (has(n, "convertible") || has(n, "chop")) g.looks = 8;
+    else if (has(n, "lift kit") || has(n, "monster")) g.looks = 6;
     else if (has(n, "chrome") || has(n, "spoiler") || has(n, "wing") || has(n, "scoop") || has(n, "side pipe") ||
-             (has(n, "hood") && d.region == Region::body)) g.looks = 4;
+             (has(n, "hood") && d.region == Region::body)) g.looks = 5;
     else if (has(n, "spare")) g.looks = 1;
-    else if (has(n, "wheel")) g.looks = 2;
-    else if (has(n, "tint") || has(n, "seat") || has(n, "light bar") || has(n, "spot") || (has(n, "roll bar") && !has(n, "support")) ||
-             has(n, " fin")) g.looks = 2;
+    else if (has(n, "wheel") && !has(n, "steering")) g.looks = 3;
+    else if (has(n, "tint") || has(n, "seat") || has(n, "light bar") || has(n, "spot") || has(n, "roll bar") || has(n, " fin") ||
+             has(n, "steering")) g.looks = 3;
     else if (has(n, "dice") || has(n, "skirt") || has(n, "stripe") || has(n, "rack") || has(n, "hitch") || has(n, "antenna"))
-        g.looks = 1;
+        g.looks = 2;
     else if (d.region == Region::body) g.looks = 2;
+    else if (g.hp > 0) g.looks = 1;  // a shiny new engine part under the hood
     return g;
 }
 
+namespace {
+// Adds `pts` to a 0-100 score with less effect near the top: 40 points of parts close about two thirds of the gap.
+float ease_up(float score, float pts) {
+    if (pts <= 0) return score + pts;
+    return score + (100.0f - score) * (1.0f - std::exp(-pts / 40.0f));
+}
+}  // namespace
+
 Perf perf_scores(const Auto& car, const PerfPaint& paint) {
     const CarDef& def = car.def();
-    const float base = float(stock_horsepower(def));
+    const VehiclePerf start = vehicle_perf(def);
+    const int factory = stock_horsepower(def);
+    const float base = float(std::max(0, factory));
     Auto slots(def);
     slots.fill_stock(3);
     float hp = base * region_health(car, slots, Region::engine);
-    float handling = 50.0f * region_health(car, slots, Region::running_gear);
+    float handling = float(start.handling) * region_health(car, slots, Region::running_gear);
     static const float paint_pts[4] = {20, 12, 6, 2};
     static const float finish_pts[4] = {0, 4, 6, 3};
     // Inside parts (a camper's or an RV's) count for comfort, not looks: the outside body alone makes the looks.
-    float comfort = -1, inside_sum = 0, body_sum = 0;
+    float inside_sum = 0, body_sum = 0;
     int inside_n = 0, body_n = 0;
     if (!def.interior.empty()) {
         for (const auto& sf : slots.fitted()) {
@@ -234,12 +373,16 @@ Perf perf_scores(const Auto& car, const PerfPaint& paint) {
             else if (const FittedPart* f = replaced_by(car, *sp)) h = cond_factor(f->condition);
             if (def.is_interior(sp->mesh)) { inside_sum += h; ++inside_n; } else { body_sum += h; ++body_n; }
         }
-        comfort = 100.0f * (inside_n ? inside_sum / float(inside_n) : 1.0f);
     }
     const float body_health = def.interior.empty() ? region_health(car, slots, Region::body)
                                                    : (body_n ? body_sum / float(body_n) : 1.0f);
-    float looks = 40.0f * body_health + paint_pts[std::clamp(paint.worn, 0, 3)] +
+    const float inside_health = def.interior.empty() ? body_health : (inside_n ? inside_sum / float(inside_n) : 1.0f);
+    int start_comfort = start.comfort;
+    if (start_comfort < 0 && !def.interior.empty()) start_comfort = 60;  // a living area always has comfort
+    float comfort = start_comfort < 0 ? -1.0f : float(start_comfort) * inside_health;
+    float looks = float(std::max(0, start.looks - 20)) * body_health + paint_pts[std::clamp(paint.worn, 0, 3)] +
                   finish_pts[std::clamp(paint.finish, 0, 3)];
+    float looks_pts = 0, comfort_pts = 0;
     for (const auto& f : car.fitted()) {
         const PartDef* d = def.part(f.id);
         if (!d || !d->custom) continue;
@@ -247,16 +390,20 @@ Perf perf_scores(const Auto& car, const PerfPaint& paint) {
         const float c = cond_factor(f.condition);
         hp += base * g.hp * c;
         handling += float(g.handling) * c;
-        if (d->sizes) {  // G3: bigger tires look meaner, Huge ones handle worse, Wide ones grip
-            looks += float(f.size) * 0.5f * c;
-            handling += ((f.size >= 2 ? -1.0f : 0.0f) + (f.wide ? 1.0f : 0.0f)) * c;
+        if (d->sizes) {  // tire sizes: bigger looks meaner, Huge handles worse, Wide grips
+            looks_pts += float(f.size) * 1.0f * c;
+            handling += ((f.size >= 2 ? -2.0f : 0.0f) + (f.wide ? 2.0f : 0.0f)) * c;
         }
-        if (comfort >= 0 && def.is_interior(d->mesh)) comfort += float(g.looks) * c;
-        else looks += float(g.looks) * c;
+        if (comfort >= 0 && def.is_interior(d->mesh)) comfort_pts += float(std::max(g.looks, g.comfort)) * c;
+        else {
+            looks_pts += float(g.looks) * c;
+            comfort_pts += float(g.comfort) * c;
+        }
     }
+    looks = ease_up(looks, looks_pts);
     Perf p;
-    if (comfort >= 0) p.comfort = std::clamp(int(std::lround(comfort)), 0, 100);
-    if (!kind_profile(def).engine) hp = -1;
+    if (comfort >= 0) p.comfort = std::clamp(int(std::lround(ease_up(comfort, comfort_pts))), 0, 100);
+    if (factory < 0 || !kind_profile(def).engine) hp = -1;
     p.hp = hp < 0 ? -1 : std::max(0, int(std::lround(hp)));
     p.handling = std::clamp(int(std::lround(handling)), 0, 100);
     p.looks = std::clamp(int(std::lround(looks)), 0, 100);
@@ -269,6 +416,24 @@ Perf stock_perf(const CarDef& def) {
     return perf_scores(a);
 }
 
+float perf_stars(int score) {
+    const int halves = std::clamp(int(std::floor((float(score) + 5.0f) / 10.0f)), 1, 10);
+    return float(halves) * 0.5f;
+}
+
+int next_star_score(int score) {
+    const int halves = std::clamp(int(std::floor((float(score) + 5.0f) / 10.0f)), 1, 10);
+    return std::min(100, halves * 10 + 5);
+}
+
+std::string stars_text(int score) {
+    const float s = perf_stars(score);
+    char b[16];
+    if (s == std::floor(s)) std::snprintf(b, sizeof b, "%d", int(s));
+    else std::snprintf(b, sizeof b, "%.1f", double(s));
+    return b;
+}
+
 float perf_price_factor(const Perf& now, const Perf& stock) {
     float bonus = 0;
     if (stock.comfort > 0) bonus += 0.003f * float(std::max(0, now.comfort - stock.comfort));
@@ -279,12 +444,11 @@ float perf_price_factor(const Perf& now, const Perf& stock) {
 }
 
 std::string perf_line(const Perf& p) {
-    char b[96];
     std::string s;
-    if (p.hp >= 0) { std::snprintf(b, sizeof b, "HP %d  ", p.hp); s += b; }
-    if (p.comfort >= 0) { std::snprintf(b, sizeof b, "Comfort %d  ", p.comfort); s += b; }
-    std::snprintf(b, sizeof b, "Handling %d  Looks %d", p.handling, p.looks);
-    return s + b;
+    if (p.hp >= 0) s += "HP " + std::to_string(p.hp) + "  ";
+    s += "Handling " + stars_text(p.handling) + "  Looks " + stars_text(p.looks);
+    if (p.comfort >= 0) s += "  Comfort " + stars_text(p.comfort);
+    return s;
 }
 
 std::optional<std::vector<int>> upgrade_route(const Auto& stock, const std::vector<int>& want) {

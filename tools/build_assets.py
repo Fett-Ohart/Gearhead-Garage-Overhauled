@@ -163,6 +163,9 @@ def main():
                 kinds.append(f[:-5])
     with open(os.path.join(kdir, 'index.json'), 'w') as o:
         json.dump(kinds, o)
+    step('performance figures')  # Enhanced: each vehicle's own hp and star starts (tools/perf/make_vehicle_perf.py)
+    os.makedirs(os.path.join(out, 'perf'), exist_ok=True)
+    shutil.copy(os.path.join(ROOT, 'data', 'perf', 'vehicles.json'), os.path.join(out, 'perf', 'vehicles.json'))
     step('parts kits')   # Enhanced new parts per official car (tools/parts/make_kit.py writes data/parts/cars/<car>/)
     kits = os.path.join(ROOT, 'data', 'parts', 'cars')
     if os.path.isdir(kits):

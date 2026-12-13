@@ -13,6 +13,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "dyno.h"
 #include "decals.h"
 #include "carlook.h"
 
@@ -64,6 +65,7 @@ struct OwnedCar {
     bool kit = false;             // Enhanced parts kit: made with the kit's parts, or given the missing stock ones
     bool for_sale = false;        // Enhanced: marked For Sale in the lot (private buyers, buyers.h)
     int parked = 0;               // Enhanced: jobs paid while it sat in the lot (dust on the Updated lot)
+    DynoSheet dyno;               // Enhanced: its last dyno sheet (dyno.h); hp -1 = never on the dyno
     std::vector<OwnedPart> parts; // CAR_PART: fitted parts
 };
 
@@ -116,6 +118,7 @@ struct Mechanic {
     std::map<std::string, double> stats;
     std::map<std::string, std::string> dates;
     bool sandbox = false;  // a Legend's free-build garage (separate save in mechanics/sandbox): money never runs out
+    std::vector<DynoBest> dyno_wall;  // Enhanced dyno bay: the best sheets run in this shop (dyno.h), best first
     std::vector<std::string> titles;  // titles earned in Chapter 2, newest last (shown on the sign-in screen)
     int own_car_count() const;    // cars the mechanic owns (customers' cars left out)
     std::vector<OwnedCar*> lot_cars();  // own cars waiting in the lot (not on the workshop floor)

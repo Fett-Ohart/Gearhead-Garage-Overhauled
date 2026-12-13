@@ -292,8 +292,8 @@ std::string extra_label(const Job::Extra& e, const CarDef& def, const std::vecto
         case Job::Extra::rusty: return "Rusty paint for the rat rod look";
         case Job::Extra::wheels: return wheels_label(e, def);
         case Job::Extra::perf:
-            if (e.a == 1) std::snprintf(b, sizeof b, "Handling %d or better", e.b);
-            else std::snprintf(b, sizeof b, "At least %d horsepower", e.b);
+            if (e.a == 1) std::snprintf(b, sizeof b, "Handling %s stars or better", stars_text(e.b).c_str());
+            else std::snprintf(b, sizeof b, "At least %d horsepower (dyno tip)", e.b);
             return b;
     }
     return {};
@@ -559,15 +559,16 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
                 const auto up = upgraded_car(def, {p->id});
                 if (!up) continue;
                 const Perf u = perf_scores(*up);
+                // handling asks are in stars: the next half star up, which this part alone must reach
                 const int target = e.a == 0 ? int(std::floor((float(stock_scores.hp) + add * 0.8f) / 5.0f)) * 5
-                                            : stock_scores.handling + std::max(2, int(add * 0.75f));
+                                            : next_star_score(stock_scores.handling);
                 if ((e.a == 0 ? u.hp : u.handling) < target || !goes_with_asked({p->id}, e.a, target)) continue;
                 ways.push_back({p, add});
             }
             if (ways.empty()) continue;
             const auto [p, add] = ways[pick(ways.size())];
             if (e.a == 0) e.b = int(std::floor((float(stock_scores.hp) + add * 0.8f) / 5.0f)) * 5;
-            else e.b = stock_scores.handling + std::max(2, int(add * 0.75f));
+            else e.b = next_star_score(stock_scores.handling);
             if (e.b <= (e.a == 0 ? stock_scores.hp : stock_scores.handling)) continue;
             e.parts = {p->id};
             used_parts.push_back(p->id);
@@ -612,7 +613,7 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
                 sl["tires"] = t.substr(0, t.size() - 6);
             } else if (e.kind == Job::Extra::perf) {
                 k = e.a == 0 ? "hp" : "handling";
-                sl[k] = std::to_string(e.b);
+                sl[k] = e.a == 0 ? std::to_string(e.b) : stars_text(e.b) + " stars";
                 if (!e.parts.empty()) sl["upgrade"] = part_name(def, e.parts[0]);
             } else if (e.kind == Job::Extra::deadline) {
                 sl["minutes"] = std::to_string(e.minutes);
@@ -678,6 +679,14 @@ bool extras_done(const Job& job, const Auto& car, const Mechanic& m) {
     return true;
 }
 
+float dyno_tip(const Job& job, const DynoSheet& sheet, const Perf& now) {
+    if (!dyno_current(sheet, now)) return 0;
+    float tip = 0;
+    for (const auto& e : job.extras)
+        if (e.kind == Job::Extra::perf && e.a == 0 && sheet.hp >= e.b) tip += std::max(40.0f, std::round(e.pay * 0.25f));
+    return tip;
+}
+
 float extras_tip(const Job& job, int seconds_on_job) {
     float tip = 0;
     for (const auto& e : job.extras)
@@ -706,7 +715,7 @@ std::string extras_status(const Job& job, const Auto* car, const Mechanic& m, co
             if (e.kind == Job::Extra::perf && car) {  // where the car is now, and the upgrade that would do it
                 const Perf p = perf_scores(*car);
                 const bool done = extra_done(e, job, *car, m);
-                state += " (now " + std::to_string(e.a == 1 ? p.handling : p.hp);
+                state += " (now " + (e.a == 1 ? stars_text(p.handling) + " stars" : std::to_string(p.hp));
                 if (!e.parts.empty() && !done) state += "; try the " + part_name(def, e.parts[0]);
                 state += ")";
             }
