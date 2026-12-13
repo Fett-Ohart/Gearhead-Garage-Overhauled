@@ -86,7 +86,8 @@ struct Line {
 struct VehicleTag {
     int year = 0;
     std::string era = "older", cls = "family";
-    std::vector<std::string> owners;  // roles that especially bring it (vehicles.txt 4th column)
+    std::vector<std::string> owners;  // roles that especially bring it (vehicles.txt 4th column, or car.json "owner_roles")
+    std::string surprise;             // G5: car.json "surprise_owner": an odd owner who comes now and then, with a story
 };
 
 struct Library {

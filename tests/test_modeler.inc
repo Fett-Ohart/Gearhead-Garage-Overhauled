@@ -1510,12 +1510,17 @@ TEST(modeler_props) {
     gh::ModelCreator mc;
     mc.reset(d);
     bool listed = false;
-    for (const auto& r : mc.tool_rows()) listed |= r.id == "prop_place";
+    for (const auto& r : mc.all_tool_rows()) listed |= r.id == "prop_place";
     CHECK(listed);
     mc.run_tool("prop_spot");
     CHECK(mc.doc.spot == 1 && mc.dirty());
     mc.run_tool("prop_place");
+    CHECK(mc.doc.place == "lot2" && mc.doc.spot == 0);  // C2: by the second row, then the hall
+    mc.run_tool("prop_place");
     CHECK(mc.doc.place == "stage" && mc.doc.spot == 0);
+    mc.run_tool("prop_place");
+    CHECK(mc.doc.place == "hall" && gh::prop_spots("hall") == gh::kHallPropSpots);
+    CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err) && back.place == "hall");
     mc.run_tool("prop_place");
     CHECK(mc.doc.place.empty());
     mc.run_tool("prop_place");
@@ -1526,7 +1531,7 @@ TEST(modeler_props) {
     CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err) && back.place == "lot");
     // a vehicle model has no prop tools and no "prop" in its file
     mc.reset(gh::starter_model());
-    for (const auto& r : mc.tool_rows()) CHECK(r.id.rfind("prop_", 0) != 0);
+    for (const auto& r : mc.all_tool_rows()) CHECK(r.id.rfind("prop_", 0) != 0);
     CHECK(!gh::model_to_json(mc.doc).contains("prop"));
     // spots: on the ground, apart from each other
     std::vector<gh::Vec3> seen;
@@ -1696,7 +1701,7 @@ TEST(modeler_paint_zones_and_stripe_guide) {
     CHECK(body >= 0);
     mc.select(body);
     bool has_zone_row = false;
-    for (const auto& r : mc.tool_rows()) has_zone_row |= r.id == "zone";
+    for (const auto& r : mc.all_tool_rows()) has_zone_row |= r.id == "zone";
     CHECK(has_zone_row);
     CHECK(mc.run_tool("zone").empty());
     CHECK(mc.doc.pieces[size_t(body)].zone == "roof");
@@ -1777,7 +1782,7 @@ TEST(modeler_standard_parts_row) {
     gh::StandardResult r = gh::model_standard(mc.doc);
     CHECK(r.missing_stock.size() == 2);  // the starter has a Body, no battery, no seat
     bool row = false, warned = false;
-    for (const auto& t : mc.tool_rows()) row |= t.id == "standard_parts";
+    for (const auto& t : mc.all_tool_rows()) row |= t.id == "standard_parts";
     for (const auto& i : gh::check_model(mc.doc)) warned |= i.text.find("Missing standard part: Seat") != std::string::npos;
     CHECK(row && warned);
     CHECK(mc.run_tool("standard_parts").empty());
@@ -1785,4 +1790,72 @@ TEST(modeler_standard_parts_row) {
     CHECK(gh::model_standard(mc.doc).missing_stock.size() == 1);  // only the seat: no library part fills it
     CHECK(mc.status.find("Seat") != std::string::npos);
     gh::reset_kind_profiles();
+}
+
+TEST(modeler_tools_in_groups_beside_the_model) {
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    mc.select(0);
+    const auto all = mc.all_tool_rows();
+    const auto top = mc.tool_rows();
+    CHECK(top.size() < all.size() && top.size() <= 8);
+    size_t reached = 0;
+    for (const auto& r : top) if (r.id.rfind("group:", 0) != 0) ++reached;  // Redo stays on the first page
+    for (int g = 0; g < gh::ModelCreator::kToolGroups; ++g) {
+        mc.list_tools();
+        if (mc.run_tool("group:" + std::to_string(g)) != "relist_top") { CHECK(false); continue; }
+        const auto rows = mc.tool_rows();
+        CHECK(!rows.empty() && rows[0].id == "group_back");
+        reached += rows.size() - 1;
+    }
+    CHECK(reached == all.size());  // every tool is in exactly one place
+    CHECK(mc.tools_group == gh::ModelCreator::kToolGroups - 1 && mc.run_tool("group_back") == "relist_top" && mc.tools_group == -1);
+    mc.list_tools();
+    CHECK(mc.pick == gh::ModelCreator::Pick::tools && mc.picker_beside());
+    const SDL_Rect r = mc.picker_rect();
+    CHECK(r.x >= gh::ModelCreator::kView.x + gh::ModelCreator::kView.w / 2);  // the model's middle stays in sight
+}
+
+TEST(modeler_edges_corners_glass_band_and_triangle_budget) {
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    mc.add(gh::Shape::shell);
+    const int shell = mc.selected;
+    CHECK(mc.set_corners(0, 0.5f, 1));
+    const auto& secs = mc.doc.pieces[size_t(shell)].sections;
+    float lo = 1e9f, hi = -1e9f, rlo = -1, rhi = -1;
+    for (const auto& s : secs) {
+        if (s[0] < lo) { lo = s[0]; rlo = s[5]; }
+        if (s[0] > hi) { hi = s[0]; rhi = s[5]; }
+    }
+    CHECK(rlo < 0.01f && rhi > 0.99f);                      // sharp front, round back
+    CHECK(mc.set_edges(30, 6, 40, 0.1f));
+    const gh::MPiece& sp = mc.doc.pieces[size_t(shell)];
+    CHECK(sp.crease == 30 && sp.shoulder == 6 && sp.shoulder_y == 40 && sp.smooth);
+    // a glass box gets a black band round its big sides, of its own part
+    mc.add(gh::Shape::box);
+    gh::MPiece& g = mc.doc.pieces[size_t(mc.selected)];
+    g.finish = 4;
+    g.size = {3, 30, 100};
+    g.part = "Windshield";
+    const size_t before = mc.doc.pieces.size();
+    bool listed = false;
+    for (const auto& r : mc.all_tool_rows()) listed |= r.id == "glass_band";
+    CHECK(listed && mc.add_glass_band(2) && mc.doc.pieces.size() == before + 1);
+    const gh::MPiece& b = mc.doc.pieces.back();
+    CHECK(b.shape == gh::Shape::tube && b.part == "Windshield" && b.path.size() == 5 && b.size.x < 6 && b.size.z > 90);
+    mc.select(0);
+    CHECK(!mc.add_glass_band(2));                             // not glass
+    // the type's triangle budget: past it, the model check says so
+    gh::ModelDoc big = mc.doc;
+    gh::KindProfile k = gh::kind_profile("car");
+    k.tri_budget = 1000;
+    gh::set_kind_profile_for_tests(k);
+    bool warned = false;
+    for (const auto& i : gh::check_model(big)) warned |= i.text.rfind("Triangles:", 0) == 0;
+    CHECK(warned && gh::model_triangles(big) > 1000);
+    gh::reset_kind_profiles();
+    warned = false;
+    for (const auto& i : gh::check_model(big)) warned |= i.text.rfind("Triangles:", 0) == 0;
+    CHECK(!warned);
 }

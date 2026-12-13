@@ -125,6 +125,8 @@ std::vector<const CarInfo*> random_job_pool(const std::vector<CarInfo>& cars, in
 std::vector<const CarInfo*> auction_pool(const std::vector<CarInfo>& cars, int skill, bool enhanced);
 // M6: may the vehicle come up by itself (random jobs, auctions) for this mechanic? Its car.json "unlock": "" always,
 // "secret" never (only a story or reward hands it out), else a goal (styleunlock.h) met or an unlock key held.
+// G3: a vehicle with months set comes up by itself only in those months (month 0: unknown, always).
+bool vehicle_in_season(const CarInfo& c, int month);
 bool vehicle_open(const CarInfo& c, const Mechanic& m);
 // The goals offered in the Car Editor's Unlock setting (styleunlock.h ids), and what each asks.
 const std::vector<std::string>& vehicle_unlock_goals();

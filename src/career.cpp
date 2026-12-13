@@ -1028,6 +1028,9 @@ bool load_story(const AssetPack& pack, const std::vector<CarInfo>& cars, std::ve
 }  // namespace gh
 
 namespace gh {
+bool vehicle_in_season(const CarInfo& c, int month) {
+    return c.months.empty() || month <= 0 || std::find(c.months.begin(), c.months.end(), month) != c.months.end();
+}
 bool vehicle_open(const CarInfo& c, const Mechanic& m) {
     if (c.unlock.empty()) return true;
     if (c.unlock == "secret") return false;

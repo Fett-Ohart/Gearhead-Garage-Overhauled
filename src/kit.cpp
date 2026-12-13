@@ -52,6 +52,7 @@ nlohmann::json kit_to_json(const KitDoc& doc) {
         nlohmann::json e = {{"record", part_record(p)}};
         if (!p.stands_for.empty()) e["stands_for"] = p.stands_for;
         if (!p.about.empty()) e["about"] = p.about;
+        if (!p.unlock.empty()) e["unlock"] = p.unlock;
         if (p.has_perf) e["perf"] = {{"hp", p.perf_hp}, {"handling", p.perf_handling}, {"looks", p.perf_looks}};
         if (p.sizes) e["sizes"] = true;
         if (!p.stance_step.empty()) e["stance_step"] = p.stance_step;
@@ -69,6 +70,7 @@ nlohmann::json kit_to_json(const KitDoc& doc) {
     }
     nlohmann::json j = {{"car", doc.car}, {"about", doc.about}, {"parts", parts}, {"patch", patch}};
     if (!doc.removed.empty()) j["removed"] = doc.removed;
+    if (!doc.interior.empty()) j["interior"] = doc.interior;
     return j;
 }
 
@@ -83,7 +85,7 @@ void add_patch(std::vector<KitPatch>& patches, const KitPatch& p) {
 }
 
 bool same_part(const PartDef& a, const PartDef& b) {
-    return a.stands_for == b.stands_for && a.about == b.about && a.has_perf == b.has_perf &&
+    return a.stands_for == b.stands_for && a.about == b.about && a.unlock == b.unlock && a.has_perf == b.has_perf &&
            a.perf_hp == b.perf_hp && a.perf_handling == b.perf_handling && a.perf_looks == b.perf_looks && a.sizes == b.sizes &&
            a.stance_step == b.stance_step && a.stripe == b.stripe && a.lib == b.lib && part_record(a) == part_record(b);
 }
@@ -120,6 +122,9 @@ bool kit_from_json(const nlohmann::json& j, const std::string& car, KitDoc& out,
     if (j.contains("removed") && j["removed"].is_array())
         for (const auto& r : j["removed"])
             if (r.is_number_integer()) d.removed.push_back(r.get<int>());
+    if (auto in = j.find("interior"); in != j.end() && in->is_array())
+        for (const auto& e : *in)
+            if (e.is_string() && d.interior.size() < 400) d.interior.push_back(e.get<std::string>());
     out = std::move(d);
     return true;
 }
@@ -156,6 +161,12 @@ void apply_patches(CarDef& def, const std::vector<KitPatch>& patches) {
 
 const AssetPack* g_overlay = nullptr;
 
+// Enhanced INTERIOR tab: the kit's inside meshes join the car's own list (no doubles)
+void add_interior(CarDef& def, const std::vector<std::string>& meshes) {
+    for (const auto& m : meshes)
+        if (!def.is_interior(m) && def.interior.size() < 400) def.interior.push_back(m);
+}
+
 }  // namespace
 
 bool load_shipped_kit(const AssetPack& pack, const std::string& car, KitDoc& out, std::string* error) {
@@ -173,6 +184,7 @@ void merge_kit(CarDef& def, const KitDoc& kit) {
         def.parts.push_back(std::move(p));
     }
     apply_patches(def, kit.patches);
+    add_interior(def, kit.interior);
 }
 
 void drop_kit_parts(CarDef& def, const std::set<int>& ids) {
@@ -210,6 +222,7 @@ void merge_overlay(CarDef& def, const KitDoc& overlay, bool keep_removed) {
         d.remove_dep.erase(std::remove_if(d.remove_dep.begin(), d.remove_dep.end(), [&](int id) { return def.part(id) == nullptr; }),
                            d.remove_dep.end());
     apply_patches(def, overlay.patches);
+    add_interior(def, overlay.interior);
 }
 
 void set_overlay_pack(const AssetPack* custom) { g_overlay = custom; }

@@ -63,9 +63,9 @@
  "Motorcycles": "cb3ee743",
  "New cars": "2250d3f3",
  "Vehicle types": "f104681c",
- "Model Creator tools": "3e56fe46",
- "Props": "e22d1dc5",
- "Car Editor tools": "9276a9fe",
+ "Model Creator tools": "db23e656",
+ "Props": "c62af190",
+ "Car Editor tools": "54d4134c",
  "Shop Manual": "6ca0c979",
  "Tooltips": "8641ae94",
  "Enhanced or Original at first launch": "fd56b455",
@@ -93,5 +93,6 @@
  "Tire sizes and stance": "93ccf52b",
  "Holidays": "1119ec5a",
  "Class accessories": "61e221e8",
- "Off-road": "ab51ac6f"
+ "Off-road": "ab51ac6f",
+ "Car interiors": "93dce25d"
 }
