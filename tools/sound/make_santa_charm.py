@@ -63,3 +63,10 @@ if __name__ == "__main__":
     write("santa_smooth_c", mix(3.6, (0, at(lpf(snort(), 4000), B - 7)), (0.35, at(loose(), B - 10)), (0.6, at(soft_bells(13.0), B))))
     soft_snort = lambda: fade(lpf(cut(475480, 0, 0.586), 3500), 0.03, 0.25)
     write("santa_nostart_soft", mix(1.5, (0, at(soft_snort(), -19)), (0.35, at(fade(lpf(cut(369506, 0, 0.9), 5000), 0.05, 0.45), -26))), -20.5)
+    # round 3 (Fett 10:09 PM CT): won't-go a bit longer, the bell slower, deeper, sadder
+    from scipy.signal import resample
+    def slow(x, rate): return resample(x, int(len(x) / rate))
+    sad = fade(lpf(slow(cut(369506, 0, 0.9), 0.72), 4000), 0.06, 0.7)          # one tired, low jingle
+    sad2 = fade(lpf(slow(cut(691326, 0, 1.2), 0.75), 3500), 0.05, 0.8)
+    write("santa_nostart_sad_a", mix(2.2, (0, at(soft_snort(), -19)), (0.45, at(sad, -25))), -20.5)
+    write("santa_nostart_sad_b", mix(2.4, (0, at(soft_snort(), -19)), (0.40, at(sad2, -25)), (1.1, at(sad * 0.5, -31))), -20.5)

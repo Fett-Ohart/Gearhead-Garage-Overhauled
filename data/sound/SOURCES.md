@@ -1,6 +1,6 @@
 # Sources for the sound refresh
 
-All CC0 (public domain) recordings from Freesound, HQ previews downloaded 2026-12-12 and cut by tools/sound/make_refresh_sounds.py (variety, ambient, extra), tools/sound/make_group_starts.py and make_santa_charm.py (engine). No credit is required; listed so every clip can be traced. The car starts (engine/<group>_start_a) and big_false_a are the game's own Enhanced carstart.wav / false1.wav retuned; any_false_* are the game's false1 clunk running into recording 216531. Rudolph's nose (sleigh) is synthesized.
+All CC0 (public domain) recordings from Freesound, HQ previews downloaded 2026-12-12 and cut by tools/sound/make_refresh_sounds.py (variety, ambient, extra), tools/sound/make_group_starts.py and make_santa_charm.py (engine). No credit is required; listed so every clip can be traced. The car starts (engine/<group>_start_a) and big_false_a are the game's own ORIGINAL carstart.wav / false1.wav (not the AI copies) retuned; any_false_* are the game's false1 clunk running into recording 216531. Rudolph's nose (sleigh) is synthesized.
 
 | Freesound id | Author | Name | URL |
 |---|---|---|---|
@@ -96,3 +96,22 @@ engine/vtwin_*, inline4_*, ptwin_* (reuses two inline-four takes for now) and tw
 | twostroke | 448131 | derjuli | Vespa | https://freesound.org/people/derjuli/sounds/448131/ |
 | twostroke | 591372 | dif1891 | Aprilla SR-50 ( scooter sound ) | https://freesound.org/people/dif1891/sounds/591372/ |
 | twostroke | 378350 | 13FPanska_Mikova_Adela | 13FMikovaA_simson nechce chytnout.wav | https://freesound.org/people/13FPanska_Mikova_Adela/sounds/378350/ |
+
+## Round 3 (2026-12-12 late): third takes, sold bell, achievement options, far-off workshop sounds
+
+Cut, cleaned and tone-matched by tools/sound/make_round3_extras.py; kept variety takes re-matched by match_takes.py. All CC0.
+
+| Freesound id | Author | Name | URL |
+|---|---|---|---|
+| 475915 | Tompalompa | Vintage cash register.m4a | https://freesound.org/s/475915/ |
+| 582469 | JeroenWals | STICKIT.wav | https://freesound.org/s/582469/ |
+| 532751 | iwanPlays | hotel bell | https://freesound.org/s/532751/ |
+| 221515 | AlaskaRobotics | service bell ring | https://freesound.org/s/221515/ |
+| 685111 | tonmayster | desk bell center.mp3 | https://freesound.org/s/685111/ |
+| 479994 | craigsmith | R12-42-Old Car Horn.wav | https://freesound.org/s/479994/ |
+| 480002 | craigsmith | R18-31-Old Car Ahooga Horn.wav | https://freesound.org/s/480002/ |
+| 784152 | loganzsound | Metal Plate Hit 1 | https://freesound.org/s/784152/ |
+| 846266 | Autobot8299 | Distant Train Horn | https://freesound.org/s/846266/ |
+| 438775 | craigsmith | G48-07-Distant Steam Train Whistle.wav | https://freesound.org/s/438775/ |
+| 392481 | gpag1 | Plane flying overhead distant.wav | https://freesound.org/s/392481/ |
+| 669696 | vestibule-door | repetitive anvil hammering.wav | https://freesound.org/s/669696/ |
