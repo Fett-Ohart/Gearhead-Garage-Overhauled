@@ -6769,6 +6769,16 @@ int main(int argc, char** argv) {
 
         bool last = opt.frames && n + 1 >= opt.frames;
         if (last && !opt.screenshot.empty()) rc = save_screenshot(ren, opt.screenshot) ? 0 : 1;
+        if (!opt.record.empty() && n >= opt.record_from && (n - opt.record_from) % opt.record_every == 0) {
+            int k = (n - opt.record_from) / opt.record_every;  // Shop Manual clip frames (tools/manual_shots.py)
+            if (k < opt.record_count) {
+                char name[16];
+                std::snprintf(name, sizeof name, "/%03d.png", k);
+                std::error_code ec;
+                std::filesystem::create_directories(opt.record, ec);
+                if (!save_screenshot(ren, opt.record + name)) rc = 1;
+            }
+        }
         SDL_RenderPresent(ren);
         if (++frames_drawn == 60) loop_start_ns = SDL_GetTicksNS();  // speed is measured after start-up
         if (last) running = false;

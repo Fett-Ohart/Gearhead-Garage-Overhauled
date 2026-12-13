@@ -175,3 +175,16 @@ TEST(manual_first_launch_tick_and_tooltips) {
             CHECK(known);
         }
 }
+
+TEST(manual_record_option) {  // --record DIR:FROM:EVERY:COUNT, used by tools/manual_shots.py
+    auto o = gh::parse_options({"--record", "clips/x:200:3:40"});
+    CHECK(o.error.empty());
+    CHECK(o.record == "clips/x");
+    CHECK(o.record_from == 200 && o.record_every == 3 && o.record_count == 40);
+    CHECK(gh::parse_options({"--record", "c:/x:1:1:1"}).record == "c:/x");
+    CHECK(!gh::parse_options({"--record", "x:1:0:4"}).error.empty());
+    CHECK(!gh::parse_options({"--record", "x:1:2"}).error.empty());
+    CHECK(!gh::parse_options({"--record", ":1:2:3"}).error.empty());
+    CHECK(!gh::parse_options({"--record", "x:a:2:3"}).error.empty());
+    CHECK(gh::parse_options({}).record.empty());
+}
