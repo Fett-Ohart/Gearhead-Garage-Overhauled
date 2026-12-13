@@ -40,6 +40,12 @@ Vec3 lot_buyer_spot(const LotFootprint& car, Vec3 eye, float& yaw) {
 }
 
 const PersonLook* customer_for_face(const std::vector<PersonLook>& people, const std::string& face) {
+    if (face.rfind("faces/people/", 0) == 0) {  // a painted person (people.json): faces/people/<id>/<mood>.jpg
+        const std::string id = face.substr(13, face.find('/', 13) == std::string::npos ? std::string::npos : face.find('/', 13) - 13);
+        for (const auto& p : people)
+            if (p.id == id) return &p;
+        return nullptr;
+    }
     std::string n = face.substr(face.find_last_of('/') == std::string::npos ? 0 : face.find_last_of('/') + 1);
     n = n.substr(0, n.find_first_of("-."));
     std::transform(n.begin(), n.end(), n.begin(), [](unsigned char c) { return char(std::tolower(c)); });

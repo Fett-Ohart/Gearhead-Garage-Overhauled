@@ -55,6 +55,7 @@ struct ManualPage {
     std::string unlock;                      // "" = always; else a condition the game answers (spoilers)
     std::string live;                        // "" = plain; else rows from set_live(live, ...) on the right page
     std::string live_empty = "Nobody yet.";  // shown when the live list is empty
+    bool extra = false;                      // made by the game (set_extra_pages), not from manual.json
 };
 
 struct ManualTab {
@@ -77,6 +78,9 @@ public:
     const std::vector<ManualPage>& pages() const { return pages_; }
     const std::vector<ManualTab>& tabs() const { return tabs_; }
     const ManualPage* find_page(const std::string& id) const;
+    // Build check (F4): Changes list title -> the page that explains it ("none" = nothing to learn, e.g. cleaner
+    // sound). Every Changes entry must be listed (tests), so new features get a page or a decision.
+    const std::vector<std::pair<std::string, std::string>>& covers() const { return covers_; }
 
     // Spoiler guard: pages whose unlock the game says is not met yet are left out of everything.
     void set_unlocked(std::function<bool(const std::string&)> f) { unlocked_ = std::move(f); }
@@ -88,6 +92,10 @@ public:
         for (const auto& l : live_) if (l.first == name && l.second) return true;
         return false;
     }
+
+    // Pages the game makes (G3: owner's manual pages of the player's own vehicles). Each replaces the last set;
+    // a page whose tab or section is unknown, or whose id is taken, is left out. A picture may be a file on disk.
+    void set_extra_pages(std::vector<ManualPage> extra);
 
     // Live pages: rows the game makes when the page is shown (the right page lists them, TURN PAGE steps
     // through more than fit).
@@ -162,9 +170,11 @@ private:
 
     std::vector<ManualPage> pages_;
     std::vector<ManualTab> tabs_;
+    std::vector<std::pair<std::string, std::string>> covers_;
     std::function<bool(const std::string&)> unlocked_;
     std::vector<std::pair<std::string, std::function<std::vector<ManualEntry>()>>> live_;
     int live_at_ = 0;            // first live row shown
+    std::vector<int> live_back_; // where the spreads before started (TURN PAGE back)
     const Fonts* fonts_ = nullptr;
     std::string pack_root_;
     bool open_ = false;

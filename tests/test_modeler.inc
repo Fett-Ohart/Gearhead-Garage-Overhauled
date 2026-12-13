@@ -859,6 +859,49 @@ TEST(modeler_part_rules) {
     std::filesystem::remove_all(dir);
 }
 
+TEST(modeler_make_car_faces_like_the_official_cars) {
+    // The starter car is built facing +x; MAKE CAR turns it half round (front -x, like the official cars), its
+    // bolts with it. A model already facing -x is left as it is.
+    gh::ModelDoc doc = gh::starter_model();
+    CHECK(gh::model_faces_plus_x(doc));
+    gh::PartRule roof;
+    roof.bolts = {{10, 20, 5}};
+    roof.has_bolts = true;
+    doc.rules["Roof"] = roof;
+    const auto dir = std::filesystem::temp_directory_path() / "gh_facing";
+    std::filesystem::remove_all(dir);
+    std::string err;
+    CHECK(gh::write_model_car(doc, gh::u8str(dir), "facing", 1006, err));
+    gh::AssetPack made;
+    made.open(gh::u8str(dir));
+    gh::CarDef def;
+    CHECK(gh::load_cardef(made, "facing", def, err));
+    for (const auto& p : def.parts)
+        if (p.name == "Roof") {
+            CHECK(p.bolts.size() == 1);
+            if (p.bolts.size() == 1) CHECK(std::abs(p.bolts[0][0] + 10) < 0.01f && std::abs(p.bolts[0][2] + 5) < 0.01f);
+        }
+    {  // car.json "wheels" turn with the meshes: every road wheel point is the model's wheel turned half round
+        auto j = made.load_json("cars/facing/car.json");
+        CHECK(j && j->contains("wheels") && (*j)["wheels"].size() == gh::wheel_points(doc).size());
+        if (j && j->contains("wheels"))
+            for (const auto& w : (*j)["wheels"]) {
+                bool found = false;
+                for (const auto& wp : gh::wheel_points(doc))
+                    found |= w["node"] == wp.node && std::abs(w["at"][0].get<float>() + wp.at[0]) < 0.01f &&
+                             std::abs(w["at"][2].get<float>() + wp.at[2]) < 0.01f;
+                CHECK(found);
+            }
+    }
+    gh::ModelDoc back = doc;
+    for (auto& p : back.pieces) p.pos.x = -p.pos.x;
+    CHECK(!gh::model_faces_plus_x(back));
+    gh::ModelDoc bare = doc;  // no front / rear wheel names: the Model Creator's way
+    for (auto& p : bare.pieces) if (p.shape == gh::Shape::wheel) p.name = "Wheel " + std::to_string(&p - &bare.pieces[0]);
+    CHECK(gh::model_faces_plus_x(bare));
+    std::filesystem::remove_all(dir);
+}
+
 TEST(modeler_trims) {
     gh::ModelCreator mc;
     mc.reset(gh::starter_model());
@@ -915,6 +958,341 @@ TEST(modeler_trims) {
     mc.next_trim();
     CHECK(mc.doc.trim == -1);
     CHECK(mc.undo() && mc.doc.trims.size() == 2);
+}
+
+namespace {
+// A small 24-bit .bmp file's bytes (stb reads it like a PNG), w x h, every pixel (r, g, b).
+std::string test_bmp(int w, int h, uint8_t r, uint8_t g, uint8_t b) {
+    const int row = (w * 3 + 3) / 4 * 4, size = 54 + row * h;
+    std::string f(size_t(size), '\0');
+    auto put32 = [&](int at, uint32_t v) { for (int k = 0; k < 4; ++k) f[size_t(at + k)] = char(v >> (8 * k) & 0xff); };
+    f[0] = 'B'; f[1] = 'M';
+    put32(2, uint32_t(size)); put32(10, 54); put32(14, 40); put32(18, uint32_t(w)); put32(22, uint32_t(h));
+    f[26] = 1; f[28] = 24;
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x) {
+            const size_t o = size_t(54 + y * row + x * 3);
+            f[o] = char(b); f[o + 1] = char(g); f[o + 2] = char(r);
+        }
+    return f;
+}
+}  // namespace
+
+TEST(modeler_pictures_on_pieces) {
+    // base64 both ways (all lengths), and the built-in set
+    for (const std::string& s : std::vector<std::string>{"", "a", "ab", "abc", "abcd", std::string("\0\xff\x10\x80", 4)})
+        CHECK(gh::base64_decode(gh::base64_encode(s)) == s);
+    CHECK(gh::base64_encode("Man") == "TWFu" && gh::base64_encode("Ma") == "TWE=");
+    CHECK(gh::builtin_picture_names().size() >= 10);
+    for (const auto& n : gh::builtin_picture_names()) {
+        const gh::Image* im = gh::builtin_picture(n);
+        CHECK(im && im->width == 128 && im->height == 128 && im->rgba.size() == 128u * 128u * 4u);
+    }
+    CHECK(!gh::builtin_picture("Nothing Like It"));
+    gh::Image dec;
+    CHECK(gh::decode_picture(test_bmp(3, 2, 200, 10, 20), dec) && dec.width == 3 && dec.height == 2 && dec.rgba[0] == 200);
+    CHECK(!gh::decode_picture("not a picture", dec));
+
+    // uv: a plate facing +x reads the right way round from the front, and from the back on a plate facing -x
+    gh::MPiece plate;
+    plate.shape = gh::Shape::box;
+    plate.pos = {100, 0, 0};
+    plate.size = {1, 10, 20};
+    plate.uv = int(gh::PictureUV::front);
+    auto tris = gh::piece_triangles(plate);
+    CHECK(tris.size() == 1);
+    gh::picture_uvs(plate, tris[0]);
+    bool front_seen = false;
+    for (size_t t = 0; t + 2 < tris[0].size(); t += 3) {
+        const auto& v = tris[0];
+        if (v[t].normal[0] < 0.9f) continue;  // the +x face
+        front_seen = true;
+        for (size_t k = t; k < t + 3; ++k) {
+            CHECK(v[k].uv[0] >= -0.001f && v[k].uv[0] <= 1.001f && v[k].uv[1] >= -0.001f && v[k].uv[1] <= 1.001f);
+            if (v[k].pos[2] > 9) CHECK(v[k].uv[0] < 0.01f);   // +z is on the left seen from +x
+            if (v[k].pos[1] > 4) CHECK(v[k].uv[1] < 0.01f);   // the top row of the picture at the top
+        }
+    }
+    CHECK(front_seen);
+    plate.rot = {0, 180, 0};  // turned round: still upright and the right way round from the back
+    tris = gh::piece_triangles(plate);
+    gh::picture_uvs(plate, tris[0]);
+    for (size_t t = 0; t + 2 < tris[0].size(); t += 3)
+        if (tris[0][t].normal[0] < -0.9f)
+            for (size_t k = t; k < t + 3; ++k)
+                if (tris[0][k].pos[2] < -9) CHECK(tris[0][k].uv[0] < 0.01f);  // seen from -x, -z is on the left
+    // an outline drawn from above and stood up (turned 90 about x) still shows it upright from the front
+    gh::MPiece stood;
+    stood.shape = gh::Shape::outline;
+    stood.points = {{-1, -10}, {1, -10}, {1, 10}, {-1, 10}};  // x along, y across before turning
+    stood.size = {2, 20, 8};
+    stood.rot = {90, 0, 0};
+    stood.uv = int(gh::PictureUV::front);
+    auto st = gh::piece_triangles(stood);
+    gh::picture_uvs(stood, st[0]);
+    for (size_t t = 0; t + 2 < st[0].size(); t += 3)
+        if (st[0][t].normal[0] > 0.9f)
+            for (size_t k = t; k < t + 3; ++k) {
+                if (st[0][k].pos[1] > 3.9f) CHECK(st[0][k].uv[1] < 0.01f);
+                if (st[0][k].pos[2] > 9.9f) CHECK(st[0][k].uv[0] < 0.01f);
+            }
+    // fit: each face gets the whole picture
+    plate.rot = {0, 0, 0};
+    plate.uv = int(gh::PictureUV::fit);
+    tris = gh::piece_triangles(plate);
+    gh::picture_uvs(plate, tris[0]);
+    float umin = 9, umax = -9;
+    for (const auto& v : tris[0]) if (v.normal[2] > 0.9f) { umin = std::min(umin, v.uv[0]); umax = std::max(umax, v.uv[0]); }
+    CHECK(umin < 0.01f && umax > 0.99f);
+
+    // in the model file: embedded and beside the file
+    const auto dir = std::filesystem::temp_directory_path() / "gh_modeler_pictures";
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir);
+    gh::ModelDoc doc = gh::starter_model();
+    doc.name = "Picture Car";
+    gh::PiecePicture emb;
+    emb.name = "grille";
+    emb.png = test_bmp(4, 4, 250, 0, 0);
+    CHECK(gh::decode_picture(emb.png, emb.image));
+    doc.pictures.push_back(emb);
+    gh::PiecePicture side;
+    side.name = "plate";
+    side.file = "plate.bmp";
+    doc.pictures.push_back(side);
+    { std::ofstream(dir / "plate.bmp", std::ios::binary) << test_bmp(8, 4, 0, 0, 240); }
+    gh::MPiece g = gh::new_piece(gh::Shape::box, doc);
+    g.name = "Grille";
+    g.picture = "grille";
+    g.uv = int(gh::PictureUV::front);
+    g.paint = true;  // a picture wins over paint
+    g.color[0] = g.color[1] = g.color[2] = 1;
+    doc.pieces.push_back(g);
+    gh::MPiece pl = gh::new_piece(gh::Shape::box, doc);
+    pl.name = "Plate";
+    pl.picture = "plate";
+    pl.pos.y += 20;
+    doc.pieces.push_back(pl);
+    gh::MPiece hub = gh::new_piece(gh::Shape::wheel, doc);
+    hub.name = "Spare Wheel";
+    hub.picture = std::string(gh::kBuiltInPicture) + "Hubcap";
+    hub.pos.y += 40;
+    doc.pieces.push_back(hub);
+    const nlohmann::json j = gh::model_to_json(doc);
+    CHECK(j["pictures"].size() == 2 && j["pictures"][0].contains("png") && j["pictures"][1]["file"] == "plate.bmp");
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(j, back, err));
+    CHECK(back.pictures.size() == 2 && back.pictures[0].image.width == 4 && back.pictures[1].image.width == 0);
+    CHECK(back.pieces[back.pieces.size() - 3].picture == "grille" && back.pieces[back.pieces.size() - 3].uv == 1);
+    CHECK(!gh::piece_picture(back, back.pieces[back.pieces.size() - 2]));  // not read yet
+    CHECK(gh::resolve_piece_pictures(back, gh::u8str(dir)));
+    CHECK(gh::piece_picture(back, back.pieces[back.pieces.size() - 2])->width == 8);
+    CHECK(gh::piece_picture(back, back.pieces.back()) == gh::builtin_picture("Hubcap"));
+    {   // a file name with a path in it is refused; a missing file is reported
+        nlohmann::json bad = j;
+        bad["pictures"][1]["file"] = "../x.bmp";
+        gh::ModelDoc b2;
+        CHECK(gh::model_from_json(bad, b2, err) && b2.pictures.size() == 1);
+        bad["pictures"][1]["file"] = "gone.bmp";
+        CHECK(gh::model_from_json(bad, b2, err) && !gh::resolve_piece_pictures(b2, gh::u8str(dir)));
+        bad["pictures"][0]["png"] = "bm90IGEgcGljdHVyZQ==";  // not a picture: left out
+        CHECK(gh::model_from_json(bad, b2, err) && b2.pictures.size() == 1);
+    }
+    // drawn: each picture once as a texture, on its piece
+    const gh::Model drawn = gh::build_model(back, false);
+    int grille_tex = -1, hub_tex = -1;
+    for (const auto& p : drawn.parts) {
+        if (p.node == gh::piece_node(back.pieces[back.pieces.size() - 3])) { grille_tex = p.texture; CHECK(!p.paint); }
+        if (p.node == gh::piece_node(back.pieces.back()) && p.texture >= 0 && drawn.textures[size_t(p.texture)].width == 128) hub_tex = p.texture;
+    }
+    CHECK(grille_tex >= 0 && drawn.textures[size_t(grille_tex)].width == 4 && hub_tex >= 0);
+    // MAKE CAR writes the pictures into the car's textures
+    CHECK(gh::write_model_car(back, gh::u8str(dir), "picture_car", 1020, err));
+    gh::AssetPack made;
+    made.open(gh::u8str(dir));
+    gh::Model m;
+    CHECK(gh::load_model(made, "cars/picture_car/picture_car.gltf", m, err));
+    bool red = false, blue = false;
+    for (const auto& p : m.parts) {
+        if (p.texture < 0 || p.texture >= int(m.textures.size())) continue;
+        const auto& t = m.textures[size_t(p.texture)];
+        if (t.width == 4 && t.rgba[0] == 250) { red = true; CHECK(!p.paint); }
+        if (t.width == 8 && t.rgba[2] == 240) blue = true;
+    }
+    CHECK(red && blue);
+
+    // the piece panel: PIC lists the uv modes, None, the model's, the built-in set and files in pictures_dir
+    std::filesystem::create_directories(dir / "pics");
+    { std::ofstream(dir / "pics" / "badge.bmp", std::ios::binary) << test_bmp(2, 2, 10, 200, 10); }
+    gh::ModelCreator mc;
+    mc.reset(back);
+    mc.pictures_dir = gh::u8str(dir / "pics");
+    mc.select(0);
+    mc.list_pictures();
+    CHECK(mc.picker_open && mc.pick == gh::ModelCreator::Pick::pictures);
+    auto row = [&](const std::string& s) {
+        auto it = std::find(mc.picker_files.begin(), mc.picker_files.end(), s);
+        return it == mc.picker_files.end() ? -1 : int(it - mc.picker_files.begin());
+    };
+    CHECK(row("Lay: Side") >= 0 && row("No picture") >= 0 && row("Model: grille") >= 0 && row("Built-in: Headlight") >= 0 &&
+          row("File: badge.bmp") >= 0);
+    CHECK(mc.pick_row(row("Lay: Side")) && mc.picker_open && mc.doc.pieces[0].uv == int(gh::PictureUV::side));
+    CHECK(mc.pick_row(row("Built-in: Headlight")) && !mc.picker_open);
+    CHECK(mc.doc.pieces[0].picture == "Built-in: Headlight" && !mc.doc.pieces[0].paint && mc.doc.pieces[0].color[0] == 1.0f);
+    mc.list_pictures();
+    CHECK(mc.pick_row(row("File: badge.bmp")));
+    CHECK(mc.doc.pieces[0].picture == "badge" && mc.doc.pictures.size() == 3 && !mc.doc.pictures.back().png.empty());
+    mc.list_pictures();
+    CHECK(mc.pick_row(row("File: badge.bmp")) && mc.doc.pictures.size() == 3);  // the same file isn't added twice
+    mc.list_pictures();
+    CHECK(mc.pick_row(row("No picture")) && mc.doc.pieces[0].picture.empty());
+    CHECK(mc.undo() && mc.doc.pieces[0].picture == "badge");
+    mc.pick = gh::ModelCreator::Pick::models;
+    CHECK(!mc.pick_row(0));  // other lists are the caller's
+    std::filesystem::remove_all(dir);
+}
+
+TEST(modeler_outline_rounded_rim) {
+    // a door panel on the left (z > 0): its outer face's rim turns down in a quarter round, the inner face stays flat
+    gh::MPiece p;
+    p.shape = gh::Shape::outline;
+    p.points = {{-40, -20}, {40, -20}, {40, 20}, {-40, 20}};
+    p.pos = {0, 0, 60};
+    p.size = {80, 40, 10};
+    p.cuts = {{-40, -20, 12}};  // an arch cut-out at a corner
+    p.smooth = true;
+    const auto flat = gh::piece_triangles(p);
+    p.edge = 3;
+    const auto round = gh::piece_triangles(p);
+    CHECK(round.size() == 1 && round[0].size() > flat[0].size() && round[0].size() % 3 == 0);
+    // closed: every edge used twice (positions rounded)
+    std::map<std::array<long, 6>, int> edges;
+    auto key = [](const gh::Vertex& v) { return std::array<long, 3>{std::lround(v.pos[0] * 100), std::lround(v.pos[1] * 100), std::lround(v.pos[2] * 100)}; };
+    for (size_t t = 0; t + 2 < round[0].size(); t += 3)
+        for (int k = 0; k < 3; ++k) {
+            auto a = key(round[0][t + size_t(k)]), b = key(round[0][t + size_t((k + 1) % 3)]);
+            if (b < a) std::swap(a, b);
+            ++edges[{a[0], a[1], a[2], b[0], b[1], b[2]}];
+        }
+    int open = 0;
+    for (const auto& [e, n] : edges) open += n != 2;
+    CHECK(open == 0);
+    float zmax = -1e9f, zmin = 1e9f, xmax_top = -1e9f, xmax_bottom = -1e9f;
+    for (const auto& v : round[0]) { zmax = std::max(zmax, v.pos[2]); zmin = std::min(zmin, v.pos[2]); }
+    for (const auto& v : round[0]) {
+        if (v.pos[2] > zmax - 0.01f) xmax_top = std::max(xmax_top, v.pos[0]);
+        if (v.pos[2] < zmin + 0.01f) xmax_bottom = std::max(xmax_bottom, v.pos[0]);
+    }
+    CHECK(std::abs(zmax - 65) < 0.01f && std::abs(zmin - 55) < 0.01f);
+    CHECK(std::abs(xmax_top - 37) < 0.05f && std::abs(xmax_bottom - 40) < 0.05f);  // outer face 3 in, inner face full
+    // on the right (z < 0) the -z face is the outer one
+    p.pos.z = -60;
+    float xr = -1e9f;
+    const auto right = gh::piece_triangles(p);
+    for (const auto& v : right[0]) if (v.pos[2] < -64.99f) xr = std::max(xr, v.pos[0]);
+    CHECK(std::abs(xr - 37) < 0.05f);
+    // too tight for the round: the radius shrinks (still closed, never twisted), a sliver falls back to flat
+    gh::MPiece s = p;
+    s.points = {{-5, -0.5f}, {5, -0.5f}, {5, 0.5f}, {-5, 0.5f}};
+    s.cuts.clear();
+    s.size = {10, 1, 10};
+    CHECK(!gh::piece_triangles(s)[0].empty());
+}
+
+TEST(modeler_outline_crown) {
+    gh::MPiece p;
+    p.shape = gh::Shape::outline;
+    p.points = {{-40, -20}, {40, -20}, {40, 20}, {-40, 20}};
+    p.pos = {0, 0, 60};
+    p.size = {80, 40, 10};
+    p.crown = 20;
+    const auto t = gh::piece_triangles(p);
+    bool up = false, down = false, inner_flat = true;
+    for (const auto& v : t[0]) {
+        if (v.pos[2] > 64.9f && v.pos[1] > 19.9f) up = up || (v.normal[1] > 0.3f && v.normal[2] > 0.8f);
+        if (v.pos[2] > 64.9f && v.pos[1] < -19.9f) down = down || v.normal[1] < -0.3f;
+        if (v.pos[2] < 55.1f && v.normal[2] < -0.5f) inner_flat = inner_flat && std::abs(v.normal[1]) < 1e-4f;  // the inside face
+    }
+    CHECK(up && down && inner_flat);
+    gh::ModelDoc d;
+    d.pieces.push_back(p);
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(gh::model_to_json(d), back, err) && std::abs(back.pieces[0].crown - 20) < 1e-4f);
+}
+
+TEST(modeler_outline_bulge_and_bow) {
+    // a side panel on the left (+z): its outer face bows out across its height and along its length, the inner
+    // face keeps its rim; no cracks (every edge of the bent piece is shared by two triangles)
+    gh::MPiece p;
+    p.shape = gh::Shape::outline;
+    p.points = {{-40, -20}, {40, -20}, {40, 20}, {-40, 20}};
+    p.cuts = {{0, -20, 12}};
+    p.pos = {0, 0, 60};
+    p.size = {80, 40, 10};
+    p.edge = 2;
+    p.bulge = 3;
+    p.bow = 1.5;
+    p.bow_x = {-120, 120};
+    const auto t = gh::piece_triangles(p);
+    CHECK(t.size() == 1 && !t[0].empty());
+    if (t.size() != 1) return;
+    float mid = -1e9f, top = -1e9f, end_mid = -1e9f;
+    for (const auto& v : t[0]) {
+        if (std::abs(v.pos[1] - 8) < 3 && std::abs(v.pos[0] - 25) < 6) mid = std::max(mid, v.pos[2]);
+        if (v.pos[1] > 19.5f && std::abs(v.pos[0] - 25) < 6) top = std::max(top, v.pos[2]);
+        if (std::abs(v.pos[1] - 8) < 3 && v.pos[0] > 39.5f) end_mid = std::max(end_mid, v.pos[2]);
+    }
+    CHECK(mid > 65.0f + 2.0f);  // bowed out by about bulge + bow near the middle
+    CHECK(top < mid - 1.0f);    // the top edge tucks in
+    CHECK(end_mid > 65.0f);     // the end is still bowed (the bow's range is longer than the piece)
+    std::map<std::array<long, 6>, int> edges;
+    auto key = [](const gh::Vertex& a, const gh::Vertex& b) {
+        std::array<long, 3> x{std::lround(a.pos[0] * 100), std::lround(a.pos[1] * 100), std::lround(a.pos[2] * 100)};
+        std::array<long, 3> y{std::lround(b.pos[0] * 100), std::lround(b.pos[1] * 100), std::lround(b.pos[2] * 100)};
+        if (y < x) std::swap(x, y);
+        return std::array<long, 6>{x[0], x[1], x[2], y[0], y[1], y[2]};
+    };
+    for (size_t i = 0; i + 2 < t[0].size(); i += 3)
+        for (int k = 0; k < 3; ++k) {
+            const auto& a = t[0][i + k];
+            const auto& b = t[0][i + (k + 1) % 3];
+            if (std::abs(a.pos[0] - b.pos[0]) + std::abs(a.pos[1] - b.pos[1]) + std::abs(a.pos[2] - b.pos[2]) < 1e-3f) continue;
+            edges[key(a, b)]++;
+        }
+    int open = 0;
+    for (const auto& [e, n] : edges) open += n % 2;
+    CHECK(open == 0);
+    // the right side (-z) bows toward -z
+    gh::MPiece r = p;
+    r.pos.z = -60;
+    float rz = 1e9f;
+    const auto rt = gh::piece_triangles(r);
+    CHECK(rt.size() == 1);
+    if (rt.size() == 1)
+        for (const auto& v : rt[0])
+        if (std::abs(v.pos[1] - 8) < 3 && std::abs(v.pos[0] - 25) < 6) rz = std::min(rz, v.pos[2]);
+    CHECK(rz < -67.0f);
+    // shells: bulge bows the sides out, bow the top up
+    gh::MPiece sh;
+    sh.shape = gh::Shape::shell;
+    sh.sections = {{-30, -10, 10, 20, 20, 0.2f}, {30, -10, 10, 20, 20, 0.2f}};
+    sh.bulge = 2;
+    sh.bow = 1.5;
+    float side = 0, roof = 0;
+    const auto st = gh::piece_triangles(sh);
+    CHECK(st.size() == 1);
+    if (st.size() == 1)
+        for (const auto& v : st[0]) { side = std::max(side, v.pos[2]); roof = std::max(roof, v.pos[1]); }
+    CHECK(side > 21.5f && roof > 11.2f);
+    gh::ModelDoc d;
+    d.pieces = {p, sh};
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(gh::model_to_json(d), back, err) && back.pieces.size() == 2);
+    CHECK(std::abs(back.pieces[0].bulge - 3) < 1e-4f && std::abs(back.pieces[0].bow - 1.5f) < 1e-4f &&
+          std::abs(back.pieces[0].bow_x[1] - 120) < 1e-4f && std::abs(back.pieces[1].bow - 1.5f) < 1e-4f);
 }
 
 TEST(modeler_axles_redo_and_repeat) {

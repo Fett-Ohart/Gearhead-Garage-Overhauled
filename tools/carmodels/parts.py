@@ -138,6 +138,9 @@ class Model:
             doc["rules"] = self.rules
         if self.library:
             doc["library"] = self.library
+        if getattr(self, "pictures", None):  # piece pictures (dress.py / art.py): embedded PNG files
+            import base64
+            doc["pictures"] = [{"name": k, "png": base64.b64encode(v).decode()} for k, v in self.pictures.items()]
         with open(path, "w") as f:
             json.dump(doc, f, indent=1)
         return doc
@@ -176,6 +179,7 @@ def lower_body(m, *, xf, xr, axf, axr, R, tw, W, ys, yb, doors, core_name="Body"
         prof = Profile(xf=xf, xr=xr, hw=hw, ys=ys, yb=yb, xa=xf, xc=xr, nose_r=6, tail_r=6, lean=1.5)
     arch_f0, arch_f1 = axf - R - ARCH, axf + R + ARCH
     arch_r0, arch_r1 = axr - R - ARCH, axr + R + ARCH
+    prof.fit_ends(arch_f1, arch_r0)
     for ax in (axf, axr):  # an arch cut reaching the panel's top leaves the panel whole over the wheel: say so
         low = min(prof.top(ax + dx) for dx in (-(R + 3) * 0.6, 0, (R + 3) * 0.6))
         if low < G + 2 * R + 3 + 1.5:
@@ -240,9 +244,122 @@ def modernize(m):
                 p["part"] = "Grille"
 
 
-def door_handles(m, doors, y, z, color=CHROME):
-    """Small handles near the back edge of each door (pairs)."""
+def curve_sides(m):
+    """Every side outline still flat that leans with the body (doors, panels, strips a car added itself) gets the
+    Profile's curve (Profile.curve), so it lies on the curved side like the panels side_panel made."""
+    prof = getattr(m, "prof", None)
+    if prof is None or prof.lean < 0.3:
+        return
+    for p in m.pieces:
+        if p["shape"] != "Outline" or "bulge" in p or "Flare" in p["name"]:
+            continue
+        rx, ry, rz = p["rot"]
+        if abs(abs(rx) - prof.lean) < 0.02 and abs(ry) < 1e-6 and abs(rz) < 1e-6 and abs(p["pos"][2]) > 0.5 * prof.hw:
+            prof.curve(p)
+
+
+def euler(M):
+    """Model Creator angles (degrees, rotation() order: y, then x, then z) of the rotation matrix M."""
+    sx = max(-1.0, min(1.0, -M[1][2]))
+    return (math.degrees(math.asin(sx)), math.degrees(math.atan2(M[0][2], M[2][2])),
+            math.degrees(math.atan2(M[1][0], M[1][1])))
+
+
+def turn_z(p, deg, about=None):
+    """Turn a piece about the car's z axis (through `about`, default its own centre) by deg degrees."""
+    if abs(deg) < 1e-4:
+        return
+    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    Rz = [[c, -s, 0], [s, c, 0], [0, 0, 1]]
+    R = rotation(p["rot"])
+    M = [[sum(Rz[i][k] * R[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+    rx, ry, rz = euler(M)
+    p["rot"] = [round(rx, 3), round(ry, 3), round(rz, 3)]
+    if about is not None:
+        dx, dy = p["pos"][0] - about[0], p["pos"][1] - about[1]
+        p["pos"][0] = round(about[0] + c * dx - s * dy, 3)
+        p["pos"][1] = round(about[1] + s * dx + c * dy, 3)
+
+
+RAKE_SKIP = ("Bumper", "Guard", "Push Bar", "Bull Bar", "Spare Tire", "Hitch", "Winch", "Light Bar", "Mirror")
+
+
+def rake_face(m):
+    """Details on the nose and tail (lamps, grilles, badges, strips: anything whose outer side is at the end surface
+    as drawn) follow the raked face (Profile.face_rake / tail_rake, 12.29): moved back by the face's set-back over
+    their height and leaned with it. Pieces standing well out (bars, guards), bumpers and shells stay."""
+    prof = getattr(m, "prof", None)
+    if prof is None:
+        return
+    for front in (True, False):
+        if prof.rake(front) <= 0:
+            continue
+        sgn = 1 if front else -1
+        end = prof.xf if front else prof.xr
+        y_top = prof.top(end)
+        y_lo = prof.face_lo if front else prof.tail_lo
+        for p in m.pieces:
+            if p["shape"] in ("Wheel", "Shell") or p["region"] == ENGINE or p.get("bulge") or p.get("bow"):
+                continue
+            if any(w in p["name"] for w in RAKE_SKIP) or p.get("_raked"):
+                continue
+            lo, hi = piece_box(p)
+            if hi[1] <= y_lo + 0.3 or lo[1] > y_top + 1.0:
+                continue
+            outer = hi[0] if front else lo[0]
+            zq = 0.0 if lo[2] <= 0 <= hi[2] else min(abs(lo[2]), abs(hi[2]))
+            ex = prof.end_x(zq, front)[0]
+            if not -3.0 <= sgn * (outer - ex) <= 4.8:
+                continue
+            y0, y1 = min(lo[1], y_top), min(hi[1], y_top)
+            o0, o1 = prof.face_off(y0, front), prof.face_off(y1, front)
+            lean = math.degrees(math.atan2(o1 - o0, max(0.5, y1 - y0)))
+            turn_z(p, sgn * lean)
+            p["pos"][0] = round(p["pos"][0] - sgn * (o0 + o1) / 2, 3)
+            p["_raked"] = True
+    for p in m.pieces:
+        p.pop("_raked", None)
+
+
+def follow_side(m):
+    """Side details placed against the side's middle curve (Profile.side_z without x: pickups' tail lamps, slots,
+    mirrors, cladding boxes...) follow the side's curve along the car (bow, narrower toward the ends), so near the
+    tail they neither float nor sink (12.29). Curved panels, shells, wheels, the cabin and nose / tail details
+    stay."""
+    prof = getattr(m, "prof", None)
+    if prof is None or prof.bow <= 0:
+        return
+    for p in m.pieces:
+        if p["shape"] in ("Wheel", "Shell") or p.get("bulge") or p.get("bow") or p["region"] in (ENGINE, GEAR):
+            continue
+        if any(w in p["name"] for w in ("Wheel ", "Hub", "Tire", "Tyre", "Spare")) and "Wheel Liner" not in p["name"] \
+                and "Wheel Well" not in p["name"]:
+            continue
+        if p["shape"] == "Outline" and abs(abs(p["rot"][0]) - 90) < 1:  # drawn seen from above: nose / tail bands
+            continue
+        lo, hi = piece_box(p)
+        xc, yc, zc = ((lo[i] + hi[i]) / 2 for i in range(3))
+        if abs(zc) < 0.4 * prof.hw or yc > prof.top(xc) + 1.5 and "Mirror" not in p["name"]:
+            continue
+        if (prof.nose_r > 0 and xc > prof.xf - 0.8 * prof.nose_r) or (prof.tail_r > 0 and xc < prof.xr + 0.8 * prof.tail_r):
+            continue
+        zs = prof.side_z(yc)
+        zo = max(abs(lo[2]), abs(hi[2]))
+        zi = min(abs(lo[2]), abs(hi[2])) if lo[2] * hi[2] > 0 else 0.0
+        if not (zs - 3.0 <= zo <= zs + 9.0 and zi > zs - 9.0):
+            continue
+        dz = prof.bow_at(xc) - prof.bow  # <= 0: the side is narrower here than in the middle
+        if abs(dz) < 0.05:
+            continue
+        p["pos"][2] = round(p["pos"][2] + (dz if p["pos"][2] > 0 else -dz), 3)
+
+
+def door_handles(m, doors, y, z, color=CHROME, prof=None):
+    """Small handles near the back edge of each door (pairs); with a Profile on its curved side at height y
+    (z is then where the plain side would be, unused)."""
     for name, x0, x1 in doors:
+        if prof is not None:
+            z = prof.side_z(y) - 0.3  # follow_side moves it onto the curve at its x
         for side, sz in (("Left", 1), ("Right", -1)):
             m.add(f"{side} {name} Handle", "Box", (x0 + 9, y, sz * (z + 0.8)), (9, 2.5, 1.6), color=color, edge=0.7,
                   smooth=True, part=f"{side} {name}")
@@ -282,6 +399,11 @@ def greenhouse(m, *, xa, xrf, xrr, xc, yb, yr, Wc, b_pillars=(), pillar_color=No
     rk = {"paint": True} if roof_color is None else {"color": roof_color}
     gk = dict(color=GLASS, finish=GLASSF)
     belt = prof.top
+    # body shaping pass (12.28): a little more tumblehome, the roof a little more arched along the car, the glass
+    # and the roof curved across (shell bow)
+    tumble += 1.2
+    roof_arc += 0.8
+    ws_bow += 0.05
     L, xm = max(1.0, xrf - xrr), (xrf + xrr) / 2
     under = lambda x: yr - roof_t - roof_arc * min(1.0, (2 * (x - xm) / L) ** 2) - roof_fall * min(1.0, max(0.0, (xrf - x) / L))
     hzb = (lambda x: Wc / 2) if inset is None else (lambda x: prof.side_z(belt(x)) - inset)
@@ -299,7 +421,7 @@ def greenhouse(m, *, xa, xrf, xrr, xc, yb, yr, Wc, b_pillars=(), pillar_color=No
             f = u + bow * u * (1 - u) * 2
             t = b + 0.6 + (ytop_end - b - 0.6) * min(1.0, f)
             secs.append((x, b - 2, t, hz(x, b - 2), hz(x, t), 0.06))
-        shell(m, name, secs, **gk)
+        shell(m, name, secs, bow=1.2, **gk)
 
     sloped("Windshield", xa, xrf, ws_bow, under(xrf) + 0.8)
     xs = prof.xs(xrr, xrf, 30)
@@ -328,7 +450,7 @@ def greenhouse(m, *, xa, xrf, xrr, xc, yb, yr, Wc, b_pillars=(), pillar_color=No
         w0 = hz(min(max(x, xrr), xrf), u) + roof_over - (1.5 if end else 0)
         t = u + roof_t - (roof_t * 0.6 if end else 0)
         secs.append((x, u - 0.6, t, w0, max(2.0, w0 - roof_crown), 1.0))
-    shell(m, "Roof", secs, **rk)
+    shell(m, "Roof", secs, bow=round(min(2.4, 0.45 * roof_crown + 0.8), 3), **rk)
     # pillars on the glass
     def edge_bar(name, a, b, thick, depth, toward):
         """A pillar along the glass edge a-b, its outer edge on that line: shifted thick/2 towards `toward`
@@ -383,18 +505,21 @@ def _greenhouse_boxes(m, *, xa, xrf, xrr, xc, yb, yr, Wc, b_pillars=(), pillar_c
 
 
 def flare(m, name, ax, R, y_top, z0, z1, color=BLACK, edge=None, paint=False):
-    """A boxy fender flare over a wheel: flat top and two slanted ends (pairs). edge: rounding of the boxes (None:
-    modernize() picks; 0: sharp, the cheapest in triangles); paint: body colour (a painted wheel-arch bulge)."""
-    a = R * 0.55
-    kw = {} if edge is None else {"edge": edge}
+    """A fender flare over a wheel (pairs): a round arch band following the tyre, its top at y_top, a little past
+    level at both ends, pushed out from z0 to z1. edge: rounding of its rims (None: a small one; 0: sharp);
+    paint: body colour (a painted wheel-arch bulge)."""
+    import math
+    yc = y_top - R - 3  # the wheel's centre
+    r_in, r_out = R + 1.2, R + 6.5
+    a0, a1, n = math.radians(-12), math.radians(192), 9
+    outer = [(ax + r_out * math.cos(a0 + (a1 - a0) * i / n), yc + r_out * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)]
+    inner = [(ax + r_in * math.cos(a1 - (a1 - a0) * i / n), yc + r_in * math.sin(a1 - (a1 - a0) * i / n)) for i in range(n + 1)]
+    kw = {"edge": 1.0 if edge is None else edge}
+    if kw["edge"] > 0:
+        kw["steps"] = 1  # one rounding step: the band's many sides already read round
     if paint:
         kw["paint"] = True
-    m.pair(name, "Box", ax - a, ax + a, y_top, y_top + 5, z0, z1, color=color, **kw)
-    zc = (z0 + z1) / 2
-    slope_bar(m, name + " Front", ax + a, y_top + 2.5, ax + R + 7, y_top - R * 0.55, zc, thick=5, depth=z1 - z0, color=color,
-              **kw)
-    slope_bar(m, name + " Rear", ax - R - 7, y_top - R * 0.55, ax - a, y_top + 2.5, zc, thick=5, depth=z1 - z0, color=color,
-              **kw)
+    m.outline_pair(name, [(round(x, 2), round(y, 2)) for x, y in outer + inner], z0, z1, color=color, smooth=True, **kw)
 
 
 def engine_scale(ys, ytop):
@@ -497,14 +622,109 @@ def _catmull(secs):
     return out
 
 
-def _ring(s):
-    """section_ring(): a rounded trapezoid as (z, y) points, 4 corners x 5 points."""
+def _ring(s, bulge=0.0, bow=0.0):
+    """section_ring(): a rounded trapezoid as (z, y) points, 4 corners x 5 points; bulge bows the two straight
+    sides out, bow the top up and the bottom down, as parabolas (5 more points each, at most 12% of the side)."""
     y0, y1, w0, w1 = s[1], s[2], s[3], s[4]
     h = y1 - y0
     r = max(0.01, min(max(s[5], 0.0), 1.0) * 0.5 * min(h, 2 * w0, 2 * w1))
     cs = ((w0 - r, y0 + r, -math.pi / 2), (w1 - r, y1 - r, 0), (-(w1 - r), y1 - r, math.pi / 2), (-(w0 - r), y0 + r, math.pi))
-    return [(cz + r * math.cos(a0 + math.pi / 2 * k / 4), cy + r * math.sin(a0 + math.pi / 2 * k / 4)) for cz, cy, a0 in cs
-            for k in range(5)]
+    out = []
+
+    def side(a, b, amount, o):
+        ln = math.hypot(b[0] - a[0], b[1] - a[1])
+        d = max(-0.12 * ln, min(0.12 * ln, amount))
+        for k in range(1, 6):
+            t = k / 6
+            f = d * 4 * t * (1 - t)
+            out.append((a[0] + (b[0] - a[0]) * t + o[0] * f, a[1] + (b[1] - a[1]) * t + o[1] * f))
+    for ci, (cz, cy, a0) in enumerate(cs):
+        out += [(cz + r * math.cos(a0 + math.pi / 2 * k / 4), cy + r * math.sin(a0 + math.pi / 2 * k / 4)) for k in range(5)]
+        nz, ny, na = cs[(ci + 1) % 4]
+        b = (nz + r * math.cos(na), ny + r * math.sin(na))
+        if ci in (0, 2) and bulge:
+            side(out[-1], b, bulge, (1 if ci == 0 else -1, 0))
+        if ci in (1, 3) and bow:
+            side(out[-1], b, bow, (0, 1 if ci == 1 else -1))
+    return out
+
+
+def _densify(v, hx, hy):
+    out = []
+    for i in range(len(v)):
+        a, b = v[i], v[(i + 1) % len(v)]
+        out.append(a)
+        n = min(64, max(math.ceil(abs(b[0] - a[0]) / hx - 1e-3), math.ceil(abs(b[1] - a[1]) / hy - 1e-3)))
+        out += [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(1, n)]
+    return out
+
+
+def _refine(pts, tris, hx, hy):
+    """refine_face(): split inner edges (both triangles at once) until no edge crosses more than a band."""
+    pts, tris = list(pts), [list(t) for t in tris]
+    bad = lambda a, b: abs(pts[a][0] - pts[b][0]) > hx * 1.01 or abs(pts[a][1] - pts[b][1]) > hy * 1.01
+    for _ in range(24):
+        if len(tris) >= 4000:
+            break
+        edges = {}
+        for t, tr in enumerate(tris):
+            for k in range(3):
+                a, b = tr[k], tr[(k + 1) % 3]
+                edges.setdefault((min(a, b), max(a, b)), []).append(t)
+        used, add, anyc = set(), [], False
+        for (e0, e1), ts in sorted(edges.items()):
+            if len(ts) != 2 or not bad(e0, e1) or ts[0] in used or ts[1] in used:
+                continue
+            mi = len(pts)
+            pts.append(((pts[e0][0] + pts[e1][0]) / 2, (pts[e0][1] + pts[e1][1]) / 2))
+            for t in ts:
+                tr = tris[t]
+                for k in range(3):
+                    if {tr[k], tr[(k + 1) % 3]} == {e0, e1}:
+                        p0, p1, o = tr[k], tr[(k + 1) % 3], tr[(k + 2) % 3]
+                        tris[t] = [p0, mi, o]
+                        add.append([mi, p1, o])
+                        used.add(t)
+                        break
+            anyc = True
+        tris += add
+        if not anyc:
+            break
+    return pts, tris
+
+
+def _bulged_outline_tris(p):
+    """bulged_outline(): the outline (sharp edged) with its faces cut finer and bent out by bulge / bow."""
+    v = outline_shape(p)
+    xs_, ys_ = [q[0] for q in v], [q[1] for q in v]
+    by = p.get("bulge_y") or [0, 0]
+    bx = p.get("bow_x") or [0, 0]
+    by0, by1 = (min(by), max(by)) if by[0] != by[1] else (min(ys_), max(ys_))
+    bx0, bx1 = (min(bx), max(bx)) if bx[0] != bx[1] else (min(xs_), max(xs_))
+    bulge, bow = p.get("bulge", 0.0), p.get("bow", 0.0)
+    hy = max(1.5, (by1 - by0) / 10) if bulge else 1e9
+    hx = max(3.0, (bx1 - bx0) / 16) if bow else 1e9
+    v = _densify(v, max(hx, 3.0), hy)
+    h = max(p["size"][2], 1) / 2
+    pts, tris = _refine(v, _triangulate(v), hx, hy)
+    T = []
+    for a, b, c in tris:
+        T += [((*pts[a], h), (*pts[b], h), (*pts[c], h)), ((*pts[a], -h), (*pts[c], -h), (*pts[b], -h))]
+    for i in range(len(v)):
+        a, b = v[i], v[(i + 1) % len(v)]
+        T += [((*a, -h), (*b, -h), (*b, h)), ((*a, -h), (*b, h), (*a, h))]
+    R = rotation(p["rot"])
+    zdir_z = R[2][2]
+    pz = p["pos"][2]
+    sgn = 1.0 if abs(pz) < 1 or zdir_z * pz >= 0 else -1.0
+    ym, yh = (by0 + by1) / 2, max((by1 - by0) / 2, 0.5)
+    xm, xh = (bx0 + bx1) / 2, max((bx1 - bx0) / 2, 0.5)
+
+    def bend(q):
+        sy = max(-1.0, min(1.0, (q[1] - ym) / yh))
+        sx = max(-1.0, min(1.0, (q[0] - xm) / xh))
+        return (q[0], q[1], q[2] + sgn * (bulge * (1 - sy * sy) + bow * (1 - sx * sx)))
+    return [tuple(bend(q) for q in t) for t in T]
 
 
 def _chaikin(v, rounds):
@@ -609,7 +829,7 @@ def piece_tris(p):
     T = []
     if shape == "Shell":
         secs = _catmull(p["sections"]) if p.get("smooth") else sorted(p["sections"], key=lambda q: q[0])
-        rings = [[(s[0], y, z) for z, y in _ring(s)] for s in secs]
+        rings = [[(s[0], y, z) for z, y in _ring(s, p.get("bulge", 0.0), p.get("bow", 0.0))] for s in secs]
         n = len(rings[0])
         for i in range(len(rings) - 1):
             for k in range(n):
@@ -620,6 +840,8 @@ def piece_tris(p):
             mid = (s[0], (s[1] + s[2]) / 2, 0)
             for k in range(n):
                 T.append((mid, rings[i][k], rings[i][(k + 1) % n]))
+    elif shape == "Outline" and (p.get("bulge") or p.get("bow")):
+        T = _bulged_outline_tris(p)
     elif shape == "Outline":
         v = outline_shape(p)
         h = max(p["size"][2], 1) / 2
@@ -670,6 +892,18 @@ def surface_y(m, names, x, z, y_from=500.0):
     return None if t is None else y_from - t
 
 
+def surface_y_in(m, names, x, z, step=2.0):
+    """surface_y at (x, z), or nearer the middle line where the surface is narrower there: (y, z used)."""
+    sgn = 1 if z >= 0 else -1
+    zz = abs(z)
+    while zz >= 0:
+        y = surface_y(m, names, x, sgn * zz)
+        if y is not None:
+            return y, sgn * zz
+        zz -= step
+    return None, z
+
+
 def surface_x(m, names, y, z, front=True, far=2000.0):
     """The front (or back) surface of the named pieces along x at height y, side z."""
     x0 = far if front else -far
@@ -686,23 +920,84 @@ class Profile:
     (tumblehome: the side is widest at y_wide and leans in above it by `lean` degrees)."""
 
     def __init__(self, *, xf, xr, hw, ys, yb, xa, xc, belt_rise=0.0, nose_drop=0.0, tail_drop=0.0, nose_r=10.0,
-                 nose_flat=0.5, tail_r=8.0, tail_flat=0.55, lean=3.0, y_wide=None, hood_curve=1.7, deck_curve=1.7):
+                 nose_flat=0.5, tail_r=8.0, tail_flat=0.55, lean=3.0, y_wide=None, hood_curve=1.7, deck_curve=1.7,
+                 bulge=None, bow=None, roll=None, tail_roll=None, round_ends=True, face_rake=None, tail_rake=None,
+                 face_lo=None, tail_lo=None, shoulder=None):
         self.xf, self.xr, self.hw, self.ys, self.yb, self.xa, self.xc = xf, xr, hw, ys, yb, xa, xc
         self.belt_rise, self.nose_drop, self.tail_drop = belt_rise, nose_drop, tail_drop
+        self.nose_r0, self.tail_r0, self.nose_flat0, self.tail_flat0 = nose_r, tail_r, nose_flat, tail_flat
+        if round_ends:  # body shaping pass (12.28): rounder corners seen from above than the first cars had
+            if nose_r > 0:
+                nose_r, nose_flat = min(nose_r * 1.35 + 2.0, 0.30 * (xf - xr)), nose_flat * 0.88
+            if tail_r > 0:
+                tail_r, tail_flat = min(tail_r * 1.3 + 1.5, 0.25 * (xf - xr)), tail_flat * 0.9
         self.nose_r, self.nose_flat, self.tail_r, self.tail_flat = nose_r, nose_flat, tail_r, tail_flat
         self.lean = lean
         self.y_wide = ys + 0.3 * (yb - ys) if y_wide is None else y_wide
         self.hood_curve, self.deck_curve = hood_curve, deck_curve
+        H, L = max(1.0, yb - ys), max(1.0, xf - xr)
+        # curved sides (Model Creator bulge / bow): the side bows out across its height (widest a little under the
+        # middle, tucking in to the rocker and to the belt) and along the car (narrower at the ends)
+        self.bulge = min(3.4, max(1.4, 0.062 * H)) if bulge is None else bulge
+        # shoulder (12.29): how far under the belt the side's bulge runs out; 0 = the old curve (still a little bulge
+        # at the belt), higher = the side tucks in more as it rolls into the belt (rounder shoulders)
+        # (the whole curve moves down, so its height and the panels' triangle bands stay the same)
+        self.shoulder = (0.1 if round_ends else 0.0) if shoulder is None else shoulder
+        self.b_lo, self.b_hi = ys - (0.2 + self.shoulder) * H, yb + (0.1 - self.shoulder) * H
+        self.bow = min(2.4, max(0.9, 0.0062 * L)) if bow is None else bow
+        self.w_lo, self.w_hi = xr - 0.3 * L, xf + 0.3 * L
+        self.hp = hw - 0.75 * self.bulge - 0.8 * self.bow  # the leaning plane the curves stand on
+        # the hood's (deck's) edge rolls down into the nose (tail) over the last few units
+        self.roll = min(2.6, 0.05 * H) if roll is None else roll
+        self.tail_roll = min(2.0, 0.04 * H) if tail_roll is None else tail_roll
+        # raked face (12.29): under the hood (deck) edge the nose (tail) leans back by face_rake (tail_rake) degrees
+        # from face_lo (tail_lo) up, so lamps and grilles sit on a sloped face instead of a wall (0: upright)
+        # (upright by default: square noses (Wrangler), tails with little rounding (pickup tailgates, van doors))
+        self.face_rake = (0.0 if not round_ends else 4.0 if nose_flat >= 0.85 else 13.0) if face_rake is None else face_rake
+        self.tail_rake = (8.0 if round_ends and tail_r > 3 else 0.0) if tail_rake is None else tail_rake
+        self.face_lo = ys + 0.45 * (yb - nose_drop - ys) if face_lo is None else face_lo
+        self.tail_lo = ys + 0.45 * (yb + belt_rise - tail_drop - ys) if tail_lo is None else tail_lo
+
+    def fit_ends(self, x_front_in=None, x_rear_in=None):
+        """Keep the rounder ends (round_ends) inside the nose / tail shells: a corner may not reach back past where
+        the shell starts (x_front_in / x_rear_in), unless the car drew it so itself."""
+        if x_front_in is not None and self.nose_r > self.nose_r0:
+            room = self.xf - x_front_in - 1.0
+            if self.nose_r > room:
+                self.nose_r = max(self.nose_r0, room)
+        if x_rear_in is not None and self.tail_r > self.tail_r0:
+            room = x_rear_in - self.xr - 1.0
+            if self.tail_r > room:
+                self.tail_r = max(self.tail_r0, room)
+
+    def bulge_at(self, y):
+        s = max(-1.0, min(1.0, (y - (self.b_lo + self.b_hi) / 2) / max(0.5, (self.b_hi - self.b_lo) / 2)))
+        return self.bulge * (1 - s * s)
+
+    def bow_at(self, x=None):
+        if x is None:
+            return self.bow
+        s = max(-1.0, min(1.0, (x - (self.w_lo + self.w_hi) / 2) / max(0.5, (self.w_hi - self.w_lo) / 2)))
+        return self.bow * (1 - s * s)
+
+    def _roll(self, x):
+        for end, rl, sgn in ((self.xf, self.roll, 1), (self.xr, self.tail_roll, -1)):
+            ln = 3.2 * rl
+            d = (end - x) * sgn
+            if rl > 0 and d < ln:
+                u = 1 - max(0.0, d) / ln
+                return rl * (1 - math.sqrt(max(0.0, 1 - u * u)))
+        return 0.0
 
     def top(self, x):
         """The body's top line: hood at the front, belt along the cabin, deck at the back."""
         if x >= self.xa:
             f = min(1.0, (x - self.xa) / max(1.0, self.xf - self.xa))
-            return self.yb - self.nose_drop * f ** self.hood_curve
+            return self.yb - self.nose_drop * f ** self.hood_curve - self._roll(x)
         if x >= self.xc:
             return self.yb + self.belt_rise * (self.xa - x) / max(1.0, self.xa - self.xc)
         f = min(1.0, (self.xc - x) / max(1.0, self.xc - self.xr))
-        return self.yb + self.belt_rise - self.tail_drop * f ** self.deck_curve
+        return self.yb + self.belt_rise - self.tail_drop * f ** self.deck_curve - self._roll(x)
 
     def half(self, x):
         """Half width seen from above."""
@@ -713,10 +1008,13 @@ class Profile:
                 return self.hw * flat + self.hw * (1 - flat) * math.sqrt(max(0.0, 1 - u * u))
         return self.hw
 
-    def end_x(self, z, front=True):
-        """Where the nose (or tail) surface is at side z, seen from above, and its slope dx/dz there."""
+    def end_x(self, z, front=True, y=None):
+        """Where the nose (or tail) surface is at side z, seen from above, and its slope dx/dz there. y: at that
+        height on the raked face (None: the face's foot, as drawn seen from above)."""
         end, r, flat = (self.xf, self.nose_r, self.nose_flat) if front else (self.xr, self.tail_r, self.tail_flat)
         sgn = 1 if front else -1
+        if y is not None:
+            end -= sgn * self.face_off(y, front)
         a = self.hw * (1 - flat)
         t = (abs(z) - self.hw * flat) / max(a, 1e-6)
         if t <= 0 or r <= 0:
@@ -726,9 +1024,50 @@ class Profile:
         slope = r * t / math.sqrt(1 - t * t) / a  # d(back)/d|z|
         return end - sgn * back, -sgn * slope * (1 if z >= 0 else -1)
 
-    def side_z(self, y):
-        """The body side's outer z (left side) at height y."""
-        return self.hw - math.tan(math.radians(self.lean)) * (y - self.y_wide)
+    def rake(self, front=True):
+        return self.face_rake if front else self.tail_rake
+
+    def face_off(self, y, front=True):
+        """How far the raked nose (tail) face is set back from the end at height y."""
+        a, lo = (self.face_rake, self.face_lo) if front else (self.tail_rake, self.tail_lo)
+        if a <= 0 or y <= lo:
+            return 0.0
+        return math.tan(math.radians(a)) * (y - lo)
+
+    def face_y(self, d, front=True):
+        """The height at which the raked face is d in from the end (None: upright face)."""
+        a, lo = (self.face_rake, self.face_lo) if front else (self.tail_rake, self.tail_lo)
+        if a <= 0:
+            return None
+        return lo + d / math.tan(math.radians(a))
+
+    def half_y(self, x, y):
+        """Half width seen from above at x, at height y: the rounded ends move back up the raked faces."""
+        if x >= (self.xf + self.xr) / 2:
+            return self.half(min(self.xf, x + self.face_off(y, True)))
+        return self.half(max(self.xr, x - self.face_off(y, False)))
+
+    def plane_z(self, y):
+        """The leaning plane under the curved side (left side) at height y."""
+        return self.hp - math.tan(math.radians(self.lean)) * (y - self.y_wide)
+
+    def side_z(self, y, x=None):
+        """The body side's outer z (left side) at height y (at x along the car; None: the middle)."""
+        return self.plane_z(y) + self.bulge_at(y) + self.bow_at(x)
+
+    def shell_bulge(self, y0, y1, rnd):
+        """A shell's side bulge matching the curved side between y0 and y1 (corners rnd round)."""
+        r = max(0.0, min(1.0, rnd)) * 0.5 * (y1 - y0)
+        a, b = y0 + r, y1 - r
+        return max(0.0, self.bulge_at((a + b) / 2) - (self.bulge_at(a) + self.bulge_at(b)) / 2)
+
+    def curve(self, p):
+        """Give a side outline (leaning with the body, drawn in the side view) the side's bulge and bow, in its own
+        space, so every panel along the side lies on one curved surface."""
+        p["bulge"] = round(self.bulge, 3)
+        p["bulge_y"] = [round(self.b_lo - p["pos"][1], 2), round(self.b_hi - p["pos"][1], 2)]
+        p["bow"] = round(self.bow, 3)
+        p["bow_x"] = [round(self.w_lo - p["pos"][0], 2), round(self.w_hi - p["pos"][0], 2)]
 
     def xs(self, x0, x1, step=10.0):
         """Sample points from x0 to x1, closer near the rounded ends."""
@@ -767,7 +1106,7 @@ def lean_pos(prof, cy, h):
     (y_wide, hw): see Model.outline (the piece turns about its own centre)."""
     a = -math.radians(prof.lean)
     yl = (prof.y_wide - cy + math.sin(a) * h) / math.cos(a)
-    return prof.hw - math.cos(a) * h - math.sin(a) * yl
+    return prof.hp - math.cos(a) * h - math.sin(a) * yl
 
 
 def side_panel(m, name, x0, x1, prof, *, y0=None, top=None, depth=None, cuts=(), c=4.0, step=14.0, out=0.0, **kw):
@@ -786,8 +1125,8 @@ def side_panel(m, name, x0, x1, prof, *, y0=None, top=None, depth=None, cuts=(),
     depth = depth if depth is not None else 4.0
     zc = lean_pos(prof, cy, depth / 2) + out
     for side, sz in (("Left", 1), ("Right", -1)):
-        m.outline(f"{side} {name}", pts, sz * (zc - depth / 2), sz * (zc + depth / 2), cuts,
-                  rot=(-sz * prof.lean, 0, 0), smooth=True, **kw)
+        prof.curve(m.outline(f"{side} {name}", pts, sz * (zc - depth / 2), sz * (zc + depth / 2), cuts,
+                             rot=(-sz * prof.lean, 0, 0), smooth=True, **kw))
 
 
 def arc_pts(cx, cy, r0, r1, a0, a1, n=14):
@@ -819,8 +1158,8 @@ def wheel_arch(m, name, ax, R, prof, z_in, part=None, gap=3.0, lip=2.2, y_cut=No
         ycen = (min(ys_) + max(ys_)) / 2
         zc = lean_pos(prof, ycen, 0.9) + 0.9
         for side, sz in (("Left", 1), ("Right", -1)):
-            m.outline(f"{side} {name} Lip", lp, sz * (zc - 0.9), sz * (zc + 0.9), rot=(-sz * prof.lean, 0, 0), paint=True,
-                      smooth=True, part=f"{side} {part}")
+            prof.curve(m.outline(f"{side} {name} Lip", lp, sz * (zc - 0.9), sz * (zc + 0.9), rot=(-sz * prof.lean, 0, 0),
+                                 paint=True, smooth=True, part=f"{side} {part}"))
 
 
 def plan_band(m, name, pts, y0, y1, **kw):
@@ -847,55 +1186,102 @@ def nose_piece(m, name, prof, z0, z1, y0, y1, depth=2.0, proud=1.0, front=True, 
     plan_band(m, "Right " + name, [(x, -z) for x, z in pts], y0, y1, **kw)
 
 
-def end_shell(m, name, prof, x_in, *, front=True, y0=None, top=None, rnd=0.15, tuck=0.0, step=16.0, **kw):
+def end_shell(m, name, prof, x_in, *, front=True, y0=None, top=None, rnd=0.15, tuck=0.0, step=16.0, rnd_end=None,
+              **kw):
     """The body's nose (front=True) or tail as one shell from x_in to the end: full width at x_in, rounded corners
-    seen from above, top following prof.top, sides leaning with the body, the bottom tucking up by `tuck` at the end."""
+    seen from above, top following prof.top, sides leaning and curving with the body (prof.side_z, the shell's
+    bulge), the bottom tucking up by `tuck` at the end. The cross-section's corners round from rnd at x_in (to meet
+    the fenders' edges) to rnd_end at the end (default: a well rounded nose)."""
     end = prof.xf if front else prof.xr
     r = prof.nose_r if front else prof.tail_r
     y0 = prof.ys if y0 is None else y0
     top = prof.top if top is None else top
-    xs = prof.xs(x_in, end - (r if front else -r), step)[:-1]
-    xs += [end - (r if front else -r) * (1 - u) for u in (0.0, 0.5, 0.8, 0.95, 1.0)]
+    rnd_end = max(rnd, min(0.42, rnd + 0.25)) if rnd_end is None else rnd_end
+    if r > (prof.nose_r0 if front else prof.tail_r0):  # rounder than drawn: keep the corner inside the shell
+        r = max(prof.nose_r0 if front else prof.tail_r0, min(r, abs(end - x_in) - 0.5))
+    sgn = 1 if front else -1
+    xs = prof.xs(x_in, end - sgn * r, step)[:-1]
+    ds = [r * (1 - u) for u in (0.0, 0.5, 0.8, 0.95, 1.0)]
+    # the raked face (12.29): the top comes down the sloped face over the last few units; sections along it
+    off_top = prof.face_off(top(end), front)
+    if off_top > 0.4:
+        ds += [off_top + 1.2, off_top + 0.4] + [off_top * k for k in (0.85, 0.6, 0.35, 0.12)]
+    kf = max(1.5, min(4.0, 0.12 * (top(end) - y0)))  # the hood edge's roundness where it turns down the face
+    ds = sorted({round(d, 3) for d in ds if d < abs(end - x_in) - 0.5}, reverse=True)
+    xs += [end - sgn * d for d in ds]
     secs = []
     for x in xs:
+        d = abs(end - x)
         f = abs(x - x_in) / max(1.0, abs(end - x_in))
         b = y0 + tuck * f ** 3
         t = top(x)
-        k = prof.half(x) - prof.hw
-        secs.append((x, b, t, prof.side_z(b) + k, prof.side_z(t) + k, rnd))
-    return shell(m, name, secs, **kw)
+        fy = prof.face_y(d, front)
+        if fy is not None and fy - t < kf:  # on the raked face, its top edge rounded (smooth minimum)
+            h = max(0.0, min(1.0, 0.5 + 0.5 * (fy - t) / kf))
+            t = max(b + 2.0, fy * (1 - h) + t * h - kf * h * (1 - h))
+        kb = prof.half_y(x, b) - prof.hw
+        kt = prof.half_y(x, t) - prof.hw
+        rr = rnd + (rnd_end - rnd) * f ** 1.5
+        # the section's straight sides run between its corners' ends (r up / down from the bottom / top), so the
+        # widths are the curved side's there (12.29: the nose met the fenders up to 1.5 units in)
+        r_ = rr * 0.5 * (t - b)
+        secs.append((x, b, t, prof.side_z(b + r_, x) + kb, prof.side_z(t - r_, x) + kt, rr))
+    first = secs[0]  # the bulge that matches the fenders where the shell meets them
+    return shell(m, name, secs, bulge=round(prof.shell_bulge(first[1], first[2], first[5]), 3), **kw)
 
 
-def lid_shell(m, name, prof, x0, x1, *, rise=2.5, inset=1.5, crown=5.0, sink=8.0, rnd=1.0, end_drop=1.0, step=15.0, **kw):
-    """A crowned hood or deck lid from x0 to x1 on top of the body: follows prof.top and the rounded ends, its top
-    `crown` narrower than its bottom (rounded shoulders), `sink` deep into the body. The end nearer the car's end
-    drops by end_drop so its edge rolls over."""
+def lid_shell(m, name, prof, x0, x1, *, rise=2.5, inset=1.5, crown=5.0, sink=8.0, rnd=1.0, end_drop=1.0, step=15.0,
+              arch=None, **kw):
+    """A crowned hood or deck lid from x0 to x1 on top of the body: follows prof.top and the rounded ends (its edge
+    `inset` in from the curved side at the top), its top `crown` narrower than its bottom (rounded shoulders) and
+    arched across by `arch` (default from crown), `sink` deep into the body. The end nearer the car's end drops by
+    end_drop so its edge rolls over."""
     lo, hi = min(x0, x1), max(x0, x1)
+    front = abs(hi - prof.xf) < abs(lo - prof.xr)
+    # the lid ends where the raked face (12.29) starts under it
+    if front:
+        hi = min(hi, prof.xf - prof.face_off(prof.top(prof.xf), True) - 0.6)
+    else:
+        lo = max(lo, prof.xr + prof.face_off(prof.top(prof.xr), False) + 0.6)
     xs = prof.xs(lo, hi, step)
-    outer = hi if abs(hi - prof.xf) < abs(lo - prof.xr) else lo  # the end at the nose / tail
+    outer = hi if front else lo  # the end at the nose / tail
     secs = []
     for x in xs:
         e = end_drop if abs(x - outer) < 1e-6 else 0.0
         t = prof.top(x)
-        w = prof.half(x) - inset
+        w = prof.half_y(x, t) - prof.hw + prof.side_z(t, x) - inset
         secs.append((x, t - sink, t + rise - e, w - 0.6 * e, max(2.0, w - crown - e), rnd))
-    return shell(m, name, secs, paint=True, **kw)
+    arch = 0.32 * crown if arch is None else arch
+    return shell(m, name, secs, paint=True, bow=round(arch, 3), **kw)
 
 
 def bumper_shell(m, name, prof, y0, y1, *, front=True, depth=5.0, wrap=8.0, rnd=0.6, out=1.2, **kw):
-    """A wrap-round bumper: the nose (or tail) curve pushed out by `depth`, reaching `wrap` past the corner along
-    the sides, standing `out` from the body side."""
+    """A wrap-round bumper blended into the body: the nose (or tail) curve pushed out by `depth`, its corners
+    well rounded (at least rnd 0.6), running `wrap` (and a little more) past the corner along the sides and
+    easing back into the curved body side there instead of ending in a step."""
     sgn = 1 if front else -1
     end = prof.xf if front else prof.xr
     r = prof.nose_r if front else prof.tail_r
+    if front:
+        rnd, bulge, slope, top_in = max(rnd, 0.6), 0.6, 0.0, 0.6
+    else:  # 12.29: rear bumpers were thick tubes on hatchbacks / SUVs: a flatter face, its top leaning into the tail
+        rnd, bulge, slope, top_in = min(max(rnd, 0.42), 0.48), 0.25, 0.2, 1.4
+        out = min(out, 0.6)
+    wrap = wrap + 6.0
+    ym = (y0 + y1) / 2
     x_start = end - sgn * (r + wrap)
-    zs = prof.side_z((y0 + y1) / 2) - prof.hw + out
-    xs = [x_start, x_start + sgn * 2.5] + [end - sgn * r * (1 - u) + sgn * depth for u in (0.0, 0.5, 0.8, 0.95, 1.0)]
+    us = (0.0, 0.35, 0.7, 0.9, 1.0)
+    xs = [x_start, x_start + sgn * 4.0, x_start + sgn * wrap * 0.55] + \
+         [end - sgn * r * (1 - u) + sgn * depth * min(1.0, 0.35 + u) for u in us]
     secs = []
     for i, x in enumerate(xs):
-        w = prof.half(x - sgn * depth) + zs - (out + 0.6 if i == 0 else 0)
-        secs.append((x, y0, y1, w, w, rnd))
-    return shell(m, name, secs, **kw)
+        ease = (0.0, 0.45, 0.85)[i] if i < 3 else 1.0
+        u = 0.0 if i < 3 else us[i - 3]
+        xb = x - sgn * depth * (0 if i < 3 else min(1.0, 0.35 + u))
+        w = prof.half(xb) - prof.hw + prof.side_z(ym, xb) + out * ease - (0.8 if i == 0 else 0.0)
+        t = y1 - slope * (y1 - y0) * u ** 1.5
+        secs.append((x, y0, t, w, w - top_in, rnd))
+    return shell(m, name, secs, bulge=bulge, **kw)
 
 
 def belt_band(m, name, x0, x1, prof, y0, y1=None, height=2.4, part_pair=None, **kw):
@@ -908,7 +1294,8 @@ def belt_band(m, name, x0, x1, prof, y0, y1=None, height=2.4, part_pair=None, **
         k = dict(kw)
         if part_pair:
             k["part"] = f"{side} {part_pair}"
-        m.outline(f"{side} {name}", pts, sz * (zc - 0.6), sz * (zc + 0.6), rot=(-sz * prof.lean, 0, 0), smooth=True, **k)
+        prof.curve(m.outline(f"{side} {name}", pts, sz * (zc - 0.6), sz * (zc + 0.6), rot=(-sz * prof.lean, 0, 0),
+                             smooth=True, **k))
 
 
 # ---- whole bodies: the shared sedan / coupe and pickup builders ----
@@ -929,6 +1316,7 @@ def sedan(name, *, L, W, axf, axr, R, tw, ys, yb, yr, xa, xrf, xrr, xc, bx, four
     xf, xr = L / 2, -L / 2
     hw = W / 2
     prof = Profile(xf=xf, xr=xr, hw=hw, ys=ys, yb=yb, xa=xa, xc=xc, **shape)
+    m.prof = prof
     a0, a1 = axr + R + ARCH, axf - R - ARCH
     if four_doors:
         doors = [("Front Door", bx, a1), ("Rear Door", a0, bx)]
@@ -951,7 +1339,7 @@ def sedan(name, *, L, W, axf, axr, R, tw, ys, yb, yr, xa, xrf, xrr, xc, bx, four
               paint=pillar != BLACK)
     s = engine_scale(ys, yb) if eng_scale is None else eng_scale  # smaller: a lower engine under a low hood
     d = m.drivetrain(axf + eng_dx, ys + 2, axr, exhaust_z, cab_x, ys + seat_dy, seat_z, rwd=rwd, scale=s, x_tail=xr)
-    door_handles(m, doors, yb - 7, prof.side_z(yb - 7) - 0.3)
+    door_handles(m, doors, yb - 7, 0, prof=prof)
     wipers(m, xa, prof.top(xa) + hood_rise, hw - 10)
     door_parts = [f"{sd} {n}" for n, _, _ in doors for sd in ("Left", "Right")]
     front_door = "Front Door" if four_doors else "Door"
@@ -983,6 +1371,7 @@ def truck_cab(m, *, prof, axf, axr, R, tw, cab_back, bed_front, xa, xrf, yr, b_p
     xf, xr, hw, ys, yb = prof.xf, prof.xr, prof.hw, prof.ys, prof.yb
     s = tw + 4
     a1 = axf - R - ARCH
+    prof.fit_ends(axf + R + ARCH, None)
     m.span("Cab Floor", "Box", cab_back, axf + R + ARCH, ys, yb - 1, -(hw - s), hw - s, paint=True)
     end_shell(m, "Front End", prof, axf + R + ARCH, front=True, tuck=2.0, rnd=0.12, paint=True)
     side_panel(m, "Front Fender", axf - R - ARCH, axf + R + ARCH, prof, depth=s, cuts=[(axf, G + R, R + 3)], paint=True)
@@ -1027,7 +1416,9 @@ def two_box(name, *, L, W, axf, axr, R, tw, ys, yb, yr, xa, xrf, xrr, xc, doors,
     m = Model(name)
     xf, xr = L / 2, -L / 2
     hw = W / 2
+    shape.setdefault("tail_rake", 6.0 if liftgate else 0.0)  # two-box tails stand nearly upright
     prof = Profile(xf=xf, xr=xr, hw=hw, ys=ys, yb=yb, xa=xa, xc=xc, **shape)
+    m.prof = prof
     z = lower_body(m, xf=xf, xr=xr, axf=axf, axr=axr, R=R, tw=tw, W=W, ys=ys, yb=yb, doors=doors, prof=prof,
                    body_line=body_line, lips=lips)
     shell_ = list(SHELL)
@@ -1046,8 +1437,8 @@ def two_box(name, *, L, W, axf, axr, R, tw, ys, yb, yr, xa, xrf, xrr, xc, doors,
               color=BLACK if pillar == BLACK else GREY, paint=pillar != BLACK)
     s = engine_scale(ys, yb) if eng_scale is None else eng_scale  # smaller: a lower engine under a low hood
     d = m.drivetrain(axf + eng_dx, ys + 2, axr, exhaust_z, cab_x, ys + seat_dy, seat_z, rwd=rwd, scale=s, x_tail=xr)
-    door_handles(m, [q for q in doors if q[0].endswith("Door") and q[0] != "Sliding Door"], yb - 7, prof.side_z(yb - 7) - 0.3,
-                 color=BLACK if pillar == BLACK else CHROME)
+    door_handles(m, [q for q in doors if q[0].endswith("Door") and q[0] != "Sliding Door"], yb - 7, 0,
+                 color=BLACK if pillar == BLACK else CHROME, prof=prof)
     wipers(m, xa, prof.top(xa) + hood_rise, hw - 10)
     door_parts = [f"{sd} {n}" for n, _, _ in doors for sd in ("Left", "Right") if n.endswith("Door")]
     x0r, x1r, yrt, half = gh["roof"]
@@ -1159,22 +1550,22 @@ def pickup(name, *, L, W, axf, axr, R, tw, ys, yb, yr, xa, xrf, cab_back, b_pill
     bed_front = cab_back - 2
     shape.setdefault("tail_r", 0)
     prof = Profile(xf=xf, xr=xr, hw=hw, ys=ys, yb=yb, xa=xa, xc=cab_back, **shape)
+    m.prof = prof
     z, doors, gh = truck_cab(m, prof=prof, axf=axf, axr=axr, R=R, tw=tw, cab_back=cab_back, bed_front=bed_front, xa=xa,
                              xrf=xrf, yr=yr, b_pillar=b_pillar, rear_door=rear_door, lip=lip, tumble=tumble,
                              roof_arc=roof_arc, crown=crown, hood_rise=hood_rise, bed_floor=bed_floor,
                              tailgate_bottom=tailgate_bottom)
     if rear_bumper is not None:
-        m.span("Rear Bumper", "Box", xr - 8, xr, ys - 4, ys + 9, -(hw + 1), hw + 1, color=rear_bumper,
-               edge=3, steps=2, smooth=True)
+        step_bumper(m, "Rear Bumper", xr - 8, xr, ys - 4, ys + 9, prof.side_z(ys + 2, xr) + 1.0, color=rear_bumper)
     th, tt = tail
-    zt = prof.side_z(yb - tt - th / 2)
+    zt = prof.side_z(yb - tt - th / 2)  # follow_side moves them onto the curve at the tail
     m.pair("Tail Light", "Box", xr - 1.5, xr + 0.5, yb - tt - th, yb - tt, hw - s + 2, zt - 1.2, color=RED, finish=LIGHT)
     m.span("Tailgate Handle", "Box", xr - 1, xr, yb - 6, yb - 3, -8, 8, color=BLACK, part="Tailgate")
     zm = prof.side_z(yb)
     m.pair_at("Mirror", "Box", (xa - 10, yb + mirror[1] * 0.6, zm + mirror[2] / 2 - 0.5), mirror, color=mirror_color)
     sc = engine_scale(ys, yb) if eng_scale is None else eng_scale
     d = m.drivetrain(axf + eng_dx, ys + 4, axr, exhaust_z, cab_x, ys + seat_dy, seat_z, rwd=True, scale=sc, x_tail=xr)
-    door_handles(m, doors, yb - 10, prof.side_z(yb - 10) - 0.3, color=handle_color)
+    door_handles(m, doors, yb - 10, 0, color=handle_color, prof=prof)
     wipers(m, xa, prof.top(xa) + hood_rise, hw - 8)
     door_parts = [f"{sd} {n}" for n, _, _ in doors for sd in ("Left", "Right")]
     g = dict(kind="truck", axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=hw, core=hw - s,
@@ -1189,6 +1580,23 @@ def pickup(name, *, L, W, axf, axr, R, tw, ys, yb, yr, xa, xrf, cab_back, b_pill
     parts = {"Left Mirror": f"Left {doors[0][0]}", "Right Mirror": f"Right {doors[0][0]}",
              "Left Bed Rail Cap": "Left Bed Side", "Right Bed Rail Cap": "Right Bed Side"}
     return m, g, d, shell_, parts, prof
+
+
+def step_bumper(m, name, x0, x1, y0, y1, hz, front=False, **kw):
+    """A bar bumper (pickups, SUVs, vans) filling x0..x1, y0..y1, hz to each side, rounded and blended (12.29: these
+    were boxes): its outer face crowned, its corners round seen from above, wrapping back toward the body at the
+    ends, its outer edges rolled. kw: colour etc. (a box's edge / steps / smooth are dropped)."""
+    for k in ("edge", "steps", "smooth"):
+        kw.pop(k, None)
+    d, h = x1 - x0, y1 - y0
+    out, inn = (x1, x0) if front else (x0, x1)
+    sg = 1 if front else -1
+    c = min(6.0, 0.7 * d)  # how far the corners round back
+    rs = [(0.0, 1.5, 0.08), (0.12, 0.0, 0.0), (0.55, 0.0, 0.0), (0.85, c * 0.37, 0.04), (1.0, c, 0.1)]
+    secs = [(inn + sg * d * f, y0 + h * e, y1 - h * e, hz - w, hz - w - 0.5, 0.5) for f, w, e in rs]
+    if not front:
+        secs.reverse()
+    return shell(m, name, secs, bulge=round(min(0.6, 0.05 * h), 3), bow=round(min(0.8, 0.06 * h), 3), **kw)
 
 
 def cargo_van(name, *, L, W, axf, axr, R, tw, ys, yh, yb, yg, yr, xa, xw, xb, nose_drop=4.0, nose_r=10.0, nose_flat=0.6,
@@ -1208,7 +1616,9 @@ def cargo_van(name, *, L, W, axf, axr, R, tw, ys, yh, yb, yg, yr, xa, xw, xb, no
     top = yr - 4
     prof = Profile(xf=xf, xr=xr, hw=hw, ys=ys, yb=yh, xa=xa, xc=xr, nose_drop=nose_drop, hood_curve=hood_curve,
                    nose_r=nose_r, nose_flat=nose_flat, tail_r=3, tail_flat=0.9, lean=lean, y_wide=ys + 0.3 * (yb - ys))
+    m.prof = prof
     belt = lambda x: yb
+    prof.fit_ends(axf + R + ARCH, axr - R - ARCH)
     m.span("Engine Bay", "Box", xa, axf + R + ARCH, ys, yh - 1, -(hw - s), hw - s, paint=True)
     m.span("Body", "Box", axr - R - 2, xa, ys, yb, -(hw - s), hw - s, paint=True)
     end_shell(m, "Front End", prof, axf + R + ARCH, front=True, tuck=2.0, rnd=0.12, paint=True)
@@ -1272,7 +1682,7 @@ def cargo_van(name, *, L, W, axf, axr, R, tw, ys, yh, yb, yg, yr, xa, xw, xb, no
     m.pair_at("Mirror", "Box", (xa - 14, yb + mirror[1] / 2 + 2, zm + mirror[2] / 2 + 0.5), mirror, color=BLACK)
     sc = engine_scale(ys, yh) if eng_scale is None else eng_scale
     d = m.drivetrain(axf + eng_dx, ys + 2, axr, exhaust_z, cab_x, ys + seat_dy, seat_z, rwd=rwd, scale=sc, x_tail=xr)
-    door_handles(m, [("Front Door", xb, xa)], yb - 8, prof.side_z(yb - 8) - 0.3, color=BLACK)
+    door_handles(m, [("Front Door", xb, xa)], yb - 8, 0, color=BLACK, prof=prof)
     wipers(m, xa, yh + 3, hw - 8)
 
     def rear_door_bolts(mm, part):
@@ -1288,3 +1698,96 @@ def cargo_van(name, *, L, W, axf, axr, R, tw, ys, yh, yb, yg, yr, xa, xw, xb, no
     shell_ = ["Engine Bay", "Body", "Front End", "Rear End", "Cowl", "Cargo Box", "Roof", "Roof Front", "Left A Pillar",
               "Right A Pillar", "Left B Pillar", "Right B Pillar", "Left Side Panel", "Right Side Panel"]
     return m, g, d, shell_, parts, prof
+
+
+# ---- details shared by batches 8 on: truck hood domes, roof rails, running boards, slot grilles ----
+
+def drop(m, *names):
+    """Take pieces out again (a helper's door handles on doors that have none, ...)."""
+    m.pieces[:] = [p for p in m.pieces if p["name"] not in names]
+
+
+def hood_bulge(m, name, prof, xa, xf, yb, rise, w0, w1, fall=None):
+    """A raised middle on a hood (power dome): a crowned block from the cowl to the nose, `rise` over the belt at the
+    cowl, w0 wide at its foot and w1 on top (half widths). fall: how much it drops towards the nose (default rise).
+    Part of the Hood. Returns its top line."""
+    fall = rise if fall is None else fall
+    top = lambda x: yb + rise - fall * max(0.0, (x - xa) / (xf - xa)) ** 2
+    shell(m, name, [(x, prof.top(x) - 4, top(x), w0, w1, 1.0) for x in prof.xs(xa + 2, xf - 3, 30)], paint=True, part="Hood")
+    return top
+
+
+def roof_rails(m, g, *, color=(0.60, 0.60, 0.62), inset=3.0, trim=28.0, h=2.2, posts=False):
+    """Stock roof side rails along the roof's edges (the kit's roof rack crossbars sit on them). posts: raised rails
+    on end posts (older SUVs). Returns the piece names (for the shell)."""
+    x0r, x1r, yrt, half = g["roof"]
+    names = []
+    for side, sz in (("Left", 1), ("Right", -1)):
+        lift = 2.6 if posts else 0.0
+        m.add(f"{side} Roof Side Rail", "Box", ((x0r + x1r) / 2 - 4, yrt + 0.6 + lift, sz * (half - inset)),
+              (x1r - x0r - trim, h, 2.6), color=color, edge=0.9, steps=1, smooth=True)
+        names.append(f"{side} Roof Side Rail")
+        if posts:
+            for i, xx in enumerate(((x0r + x1r) / 2 - 4 - (x1r - x0r - trim) / 2 + 3, (x0r + x1r) / 2 - 4 + (x1r - x0r - trim) / 2 - 3)):
+                m.add(f"{side} Roof Rail Post {i + 1}", "Box", (xx, yrt + 1.2, sz * (half - inset)), (5, 3.4, 3), color=BLACK)
+                names.append(f"{side} Roof Rail Post {i + 1}")
+    return names
+
+
+def running_board(m, prof, x0, x1, y, *, color=BLACK, out=4.0, w=10.0, h=4.0):
+    """Running boards (pair) under the doors from x0 to x1, top at y. Returns the piece names (for the shell)."""
+    zr = prof.side_z(y)
+    m.pair("Running Board", "Box", x0, x1, y - h, y, zr - w + out, zr + out, color=color, edge=1.5, steps=1, smooth=True)
+    return ["Left Running Board", "Right Running Board"]
+
+
+def slot_grille(m, prof, z, y0, y1, n=7, *, bar=None, color=CHROME, mesh=(0.10, 0.10, 0.11), proud=1.2, name="Grille"):
+    """A grille of n upright slots (Jeep style): dark openings from -z to z, y0 to y1, with n + 1 posts between and
+    round them. Returns {piece: "Grille"} for finish_car's parts."""
+    front(m, prof, name, -z, z, y0, y1, proud=proud, pair=False, color=mesh, finish=GRILLE)
+    pitch = 2 * z / n
+    bar = pitch * 0.38 if bar is None else bar
+    out = {}
+    for i in range(n + 1):
+        zc = -z + i * pitch
+        nm = f"{name} Post {i + 1}"
+        front(m, prof, nm, zc - bar / 2, zc + bar / 2, y0 - 1, y1 + 1, proud=proud + 1.2, depth=2.0, pair=False, n=1,
+              color=color)
+        out[nm] = "Grille"
+    for nm, ya, yb_ in ((f"{name} Top", y1, y1 + 1.8), (f"{name} Low", y0 - 1.8, y0)):
+        front(m, prof, nm, -z - bar / 2, z + bar / 2, ya, yb_, proud=proud + 1.2, depth=2.0, pair=False, color=color)
+        out[nm] = "Grille"
+    return out
+
+
+def flares(m, prof, R, axf, axr, z0, z1, *, name="Fender Flare", rear="Rear Quarter Panel", **kw):
+    """flare() over both wheels; returns the parts mapping (front flares with the fenders, rear with `rear`). Painted
+    flares get a small rounding (one step) unless told: the default big rounding triples their triangles."""
+    kw.setdefault("edge", 1.0)
+    for where, ax in (("Front", axf), ("Rear", axr)):
+        flare(m, f"{where} {name}", ax, R, G + 2 * R + 3, z0, z1, **kw)
+    return {f"Left Front {name}*": "Left Front Fender", f"Right Front {name}*": "Right Front Fender",
+            f"Left Rear {name}*": f"Left {rear}", f"Right Rear {name}*": f"Right {rear}"}
+
+
+def spare_back_door(m, prof, R, *, frac=0.76, z=0.0, y=None, cover=None, tail=(24, 4)):
+    """A side-hinged back door (two_box(liftgate=False)) carrying the spare tyre, tail lamps in the corners beside it:
+    the door spans frac of the tail's half width, the spare at side z, height y (default yb - 16), cover: a colour
+    for a cover over it (None: a bare tyre), tail = (lamp height, from the belt). Returns the parts mapping; the
+    car's g wants bolt_counts {"Back Door": 2}."""
+    hw, ys, yb, xr = prof.hw, prof.ys, prof.yb, prof.xr
+    ytr = prof.top(xr)
+    y = yb - 16 if y is None else y
+    back(m, prof, "Back Door", -(hw * frac - 1), hw * frac - 1, ys + 12, ytr - 0.5, proud=0.7, depth=2, pair=False,
+         paint=True, n=8)
+    th, tt = tail
+    back(m, prof, "Tail Light", hw * frac, hw - 1, yb - tt - th, yb - tt, proud=1.0, n=1, color=RED, finish=LIGHT)
+    xb = prof.end_x(z, front=False)[0]
+    m.add("Spare Tire", "Wheel", (xb - 10, y, z), (2 * R - 6, 2 * R - 6, 15), color=GREY, rot=(0, 90, 0))
+    m.add("Spare Tire Carrier", "Box", (xb - 1.8, y, z), (3.4, 10, 10), color=BLACK)
+    out = {"Spare Tire Carrier": "Back Door"}
+    if cover is not None:
+        m.add("Spare Tire Cover", "Round", (xb - 10.5, y, z), (2 * R - 4, 16, 2 * R - 4), color=cover, rot=(0, 0, 90))
+        m.add("Spare Tire Cover Badge", "Round", (xb - 18.8, y, z), (10, 1, 10), color=CHROME, rot=(0, 0, 90))
+        out.update({"Spare Tire Cover": "Spare Tire", "Spare Tire Cover Badge": "Spare Tire"})
+    return out

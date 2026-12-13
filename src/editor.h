@@ -110,6 +110,9 @@ public:
     // off, Enter or "Keep it" saves with set_part_about). An add-on part's text goes in the overlay like its rules.
     int about_part = -1;
     std::string about_text;
+    // The same typing for the vehicle itself (own vehicles): its description (G2) and owner's manual page (G3).
+    static constexpr int kAboutVehicle = 1 << 20, kAboutOwners = (1 << 20) + 1;
+    static constexpr size_t kAboutMax = 200, kVehicleAboutMax = 150, kOwnersMax = 440;
     void open_about(int part);
     void show_about();  // the list again with about_text as typed
     void set_part_about(int part, const std::string& text);  // "" takes it out

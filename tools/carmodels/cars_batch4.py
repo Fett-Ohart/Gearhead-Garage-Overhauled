@@ -130,7 +130,7 @@ def toyota_tacoma():
     front(m, prof, "Front Lower Grille", -26, 26, ys - 3, ys + 6, proud=6.6, depth=2, pair=False, color=BLACK, finish=GRILLE)
     for where, ax in (("Front", axf), ("Rear", axr)):
         flare(m, f"{where} Fender Flare", ax, R, G + 2 * R + 3, hw - s + 2, hw + 3.5, color=GUN)
-    m.span("Rear Bumper", "Box", xr - 8, xr, ys - 4, ys + 9, -(hw + 1), hw + 1, color=CHROME, edge=3, steps=2, smooth=True)
+    step_bumper(m, "Rear Bumper", xr - 8, xr, ys - 4, ys + 9, hw + 1, color=CHROME, edge=3, steps=2, smooth=True)
     zt = prof.side_z(yb - 16)
     m.pair("Tail Light", "Box", xr - 1.5, xr + 0.5, yb - 30, yb - 2, hw - s + 2, zt - 1.2, color=RED, finish=LIGHT)
     m.span("Tailgate Handle", "Box", xr - 1, xr, yb - 6, yb - 3, -8, 8, color=BLACK, part="Tailgate")
@@ -138,7 +138,7 @@ def toyota_tacoma():
     m.pair_at("Mirror", "Box", (xa - 10, yb + 8, zm + 4.0), (6, 12, 9), color=BLACK)
     sc = engine_scale(ys, yb)
     d = m.drivetrain(axf - 18, ys + 4, axr, 34, 4, ys + 18, 28, rwd=True, scale=sc, x_tail=xr)
-    door_handles(m, doors, yb - 10, prof.side_z(yb - 10) - 0.3, color=BLACK)
+    door_handles(m, doors, yb - 10, 0, color=BLACK, prof=prof)
     wipers(m, xa, prof.top(xa) + 3, hw - 8)
     g = dict(kind="truck", axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=hw, core=hw - s,
              roof=gh["roof"], dice=(40 - 7, gh["under"](33) - 0.6), cb=(bed_front - 10, yb + 2, hw - s / 2), side_pipes=True,
@@ -161,12 +161,12 @@ def vw_jetta():
     with wide tail lamps."""
     L, W = 280, 111
     xf, xr = L / 2, -L / 2
-    ys, yb, yr = G + 12, G + 60, G + 93
+    ys, yb, yr = G + 12, G + 58, G + 92
     m, g, d, shl, parts, prof = sedan(
         "2002 Volkswagen Jetta", L=L, W=W, axf=84, axr=-77, R=19.5, tw=13, ys=ys, yb=yb, yr=yr, xa=68, xrf=22, xrr=-48,
         xc=-92, bx=-12, rwd=False, eng_dx=2, cab_x=-10, crown=6, body_line=(yb - 6, yb - 5),
         belt_rise=3, nose_drop=7, hood_curve=1.6, tail_drop=2, nose_r=10, nose_flat=0.55, tail_r=8, tail_flat=0.62,
-        lean=3.0, glass=dict(tumble=10, roof_arc=4.0, ws_bow=0.16, rw_bow=0.18, inset=3, c_thick=9, roof_crown=6))
+        lean=3.3, glass=dict(tumble=11, roof_arc=4.0, ws_bow=0.16, rw_bow=0.18, inset=3, c_thick=9, roof_crown=6))
     m.engine = "four_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)

@@ -31,6 +31,7 @@ std::vector<KindProfile> builtin() {
     bike.length = 140;
     car.id_first = 0;
     car.id_last = 499;
+    car.sets = {{"2000s", 0.6f, kFirstNewCarId, kLastNewCarId}};  // the 2002-2010 cars: 6 car picks in 10, the originals 4
     return {car, bike};
 }
 
@@ -100,6 +101,16 @@ bool kind_profile_from_json(const nlohmann::json& j, KindProfile& out, std::stri
     if (auto it = j.find("decal_spots"); it != j.end() && it->is_array())
         for (const auto& e : *it)
             if (e.is_string()) k.decal_spots.push_back(e.get<std::string>());
+    if (auto it = j.find("sets"); it != j.end() && it->is_array())
+        for (const auto& e : *it) {
+            if (!e.is_object() || !e.contains("id") || !e["id"].is_string()) continue;
+            KindSet ks;
+            ks.id = e["id"].get<std::string>();
+            ks.share = std::clamp(e.value("share", 0.0f), 0.0f, 1.0f);
+            ks.id_first = e.value("id_first", -1);
+            ks.id_last = e.value("id_last", -1);
+            k.sets.push_back(std::move(ks));
+        }
     out = std::move(k);
     return true;
 }
@@ -127,6 +138,11 @@ nlohmann::json kind_profile_to_json(const KindProfile& k) {
     j["hitch"] = k.hitch;
     if (k.interior) j["interior"] = true;
     j["decal_spots"] = k.decal_spots;
+    if (!k.sets.empty()) {
+        j["sets"] = nlohmann::json::array();
+        for (const auto& ks : k.sets)
+            j["sets"].push_back({{"id", ks.id}, {"share", ks.share}, {"id_first", ks.id_first}, {"id_last", ks.id_last}});
+    }
     return j;
 }
 
@@ -144,8 +160,12 @@ void load_kind_profiles(const AssetPack& pack) {
         if (!j || !kind_profile_from_json(*j, k, error)) continue;
         auto& v = profiles();
         auto it = std::find_if(v.begin(), v.end(), [&](const KindProfile& p) { return p.id == k.id; });
-        if (it != v.end()) *it = std::move(k);
-        else v.push_back(std::move(k));
+        if (it != v.end()) {
+            if (!j->contains("sets")) k.sets = it->sets;  // a pack from before sets: the built-in ones (the 2000s cars)
+            *it = std::move(k);
+        } else {
+            v.push_back(std::move(k));
+        }
     }
 }
 
