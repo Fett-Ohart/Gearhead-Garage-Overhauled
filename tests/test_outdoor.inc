@@ -271,3 +271,37 @@ TEST(lot_weather_days) {
     CHECK(oc.sun[0] + oc.sun[1] + oc.sun[2] < sun.sun[0] + sun.sun[1] + sun.sun[2]);
     CHECK(std::fabs(oc.sun[0] - oc.sun[2]) < std::fabs(sun.sun[0] - sun.sun[2]));  // the orange sunset goes flat
 }
+
+TEST(lot_second_row) {
+    // L9: blocks of four for $5,000 / $10,000 / $15,000, saved with the mechanic; the second row faces the first
+    CHECK(gh::lot_space_price(0) == 5000 && gh::lot_space_price(4) == 10000 && gh::lot_space_price(8) == 15000);
+    CHECK(gh::lot_space_price(12) == 0);
+    gh::Mechanic m;
+    CHECK(m.lot_size(true) == 12);
+    m.lot_spaces = 8;
+    CHECK(m.lot_size(true) == 20 && m.lot_size(false) == 12);  // Original: the lot as it was
+    m.name = "Fett";
+    auto back = gh::Mechanic::from_json(m.to_json());
+    CHECK(back && back->lot_spaces == 8);
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) return;
+    gh::Scene s; std::string err;
+    if (!gh::load_scene(p, "carlot", s, err)) return;
+    const auto slots = s.car_slots();
+    CHECK(slots.size() == 12);
+    for (int j = 0; j < gh::kLotRow2Spaces; ++j) {
+        const gh::Vec3 c = gh::lot_row2_centre(s, j);
+        CHECK(std::fabs(c.z - slots[size_t(11 - j)]->center.z) < 0.01f);  // across from space 12 - j
+        CHECK(c.x < slots[0]->center.x - 600);  // a lane between the rows
+    }
+    CHECK(gh::lot_carports(s, 0).size() == 1 && gh::lot_carports(s, 4).size() == 2 && gh::lot_carports(s, 12).size() == 3);
+    CHECK(gh::make_lot_row2_paint(s, 0).vertices.empty() && !gh::make_lot_row2_paint(s, 4).vertices.empty());
+    gh::Renderer3D::Env env;
+    gh::add_lot_roof_shade(env, s, 12);
+    CHECK(env.shadows.size() == 3);
+    for (const auto& sh : env.shadows) CHECK(sh.strength < 0);  // roofs: keep snow and rain off the ground under them
+    const gh::Model d = gh::make_lot_dressing(s, "Fett", 1, 12);
+    int ports = 0;
+    for (const auto& part : d.parts) ports += part.node.find(":sheet") != std::string::npos ? 1 : 0;
+    CHECK(ports == 3);
+}
