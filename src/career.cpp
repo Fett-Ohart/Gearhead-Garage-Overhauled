@@ -198,7 +198,7 @@ int give_kit_parts(Mechanic& m, const std::function<const CarDef*(int car_id)>& 
         if (!def || !has_kit(*def)) continue;
         Auto a(*def);
         std::vector<FittedPart> fitted;
-        for (const auto& p : c.parts) fitted.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out});
+        for (const auto& p : c.parts) fitted.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out, p.size, p.wide, p.lib});
         a.set_fitted(fitted);
         if (a.fit_missing_kit(3) > 0) ++changed;
         for (const auto& f : a.fitted())
@@ -438,7 +438,10 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
     };
     bool kinds[8] = {};
     // How often each kind comes up: upgrades (and the wheels and performance asks) more than the rest.
-    static const float weight[8] = {1.0f, 1.0f, 1.5f, 0.75f, 1.0f, 0.5f, 0.75f, 0.75f};
+    float weight[8] = {1.0f, 1.0f, 1.5f, 0.75f, 1.0f, 0.5f, 0.75f, 0.75f};
+    // Campers and RVs (Enhanced): road trips, so a back-by-then ask comes up twice as often
+    const bool road_trip = def.kind_id == "camper" || def.kind_id == "rv";
+    if (road_trip) weight[Job::Extra::deadline] = 2.0f;
     float total = 0;
     for (float w : weight) total += w;
     for (int tries = 0; tries < 30 && n > 0; ++tries) {
@@ -580,6 +583,12 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             if (e.pay < 25) e.pay = 25;
             char b[160];
             std::snprintf(b, sizeof b, "I need it back in %d minutes. There's a tip in it for you.", e.minutes);
+            if (road_trip) {
+                static const char* kTrip[3] = {"We leave on our road trip in %d minutes. Have it ready and there's a tip in it.",
+                                               "The campground holds our spot for %d more minutes. Make it and I'll tip you.",
+                                               "The family's packed and waiting. %d minutes, and a tip if you make it."};
+                std::snprintf(b, sizeof b, kTrip[pick(3)], e.minutes);
+            }
             line = b;
         }
         if (say) {  // the customer's own words (Enhanced talk)
@@ -610,7 +619,8 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             }
             const bool bike_upgrade = e.kind == Job::Extra::upgrade && def.kind == VehicleKind::bike && rnd() < 0.5f;
             const bool own_paint_ask = e.kind == Job::Extra::paint && (e.b >= 0 || e.style >= 0 || line.find("factory") != std::string::npos);
-            if (!bike_upgrade && !own_paint_ask) {  // a finish, style or factory colour ask keeps its own words  // half the bike upgrades keep the bike lines (loud pipes, the bobber look)
+            const bool trip_ask = road_trip && e.kind == Job::Extra::deadline;  // a road trip keeps its own words
+            if (!bike_upgrade && !own_paint_ask && !trip_ask) {  // a finish, style or factory colour ask keeps its own words  // half the bike upgrades keep the bike lines (loud pipes, the bobber look)
                 std::string own = say(k, sl, line);
                 if (!own.empty()) line = own;
             }

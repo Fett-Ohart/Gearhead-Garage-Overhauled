@@ -37,6 +37,7 @@ BADGES = [
     ('familiar_faces', 'faces', 1), ('turnaround', 'turn', 1), ('rush_hour', 'watch', 1), ('the_usual', 'mug', 0),
     ('finders_keepers', 'glass', 1), ('hard_bargain', 'tag', 1), ('word_of_mouth', 'talk', 0), ('holiday_spirit', 'gift', 1),
     ('know_everybody', 'book', 2), ('legends_mechanic', 'cup', 2), ('shafted_by_santa', 'IOU', 1),
+    ('every_holiday', 'cal', 2),
     ('mud_season', 'splat', 0), ('pull_starter', 'pull', 0), ('kart_kid', 'kart', 1), ('beach_ready', 'sun', 1),
     ('winch_hero', 'hook', 0), ('trail_fleet', '4', 1), ('six_wheels', '6x4', 1), ('mud_season_champion', 'IV', 2),
     ('legend', '♛', 3),
@@ -160,6 +161,13 @@ def draw_mark(d, m, ink):
         d.rounded_rectangle([k(26), k(30), k(70), k(60)], radius=k(9), fill=ink); d.polygon(P([(36, 56), (34, 72), (48, 58)]), fill=ink)
         for x in (38, 48, 58):
             d.ellipse([k(x - 3), k(42), k(x + 3), k(48)], fill=(0, 0, 0, 0))
+    elif m == 'cal':  # a calendar page with a star on it
+        d.rectangle([k(28), k(30), k(72), k(72)], fill=ink); d.rectangle([k(32), k(42), k(68), k(68)], fill=(0, 0, 0, 0))
+        for x in (38, 62):
+            d.rectangle([k(x - 3), k(24), k(x + 3), k(36)], fill=ink)
+        import math
+        pts = [(50 + (10 if i % 2 == 0 else 4.2) * math.sin(i * math.pi / 5), 55 - (10 if i % 2 == 0 else 4.2) * math.cos(i * math.pi / 5)) for i in range(10)]
+        d.polygon(P(pts), fill=ink)
     elif m == 'gift':
         d.rectangle([k(30), k(44), k(70), k(72)], fill=ink); d.rectangle([k(27), k(36), k(73), k(44)], fill=ink)
         d.rectangle([k(47), k(36), k(53), k(72)], fill=(0, 0, 0, 0))

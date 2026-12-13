@@ -76,7 +76,7 @@ Oh! {upgrade}. That's what it's missing.
 And {upgrade}, please. Life's too short.
 I want {upgrade}. I'll pay for it, don't worry.
 Put {upgrade} on it and I'll be your best customer.
-And {upgrade}. My {friend} says it's a must.
+And {upgrade}. {friend} says it's a must.
 And fit {upgrade}. I've been dreaming about it.
 And put {upgrade} on it. I've always wanted that.
 Also, {upgrade}. Don't ask why. I just need it.
@@ -178,5 +178,11 @@ I've got {minutes} minutes. Beat that and there's a tip.
 {minutes} minutes and I'll throw in a little extra.
 @extra_deadline age=senior
 My program starts in {minutes} minutes, dear. I'll tip if you hurry.
+My bridge club meets in {minutes} minutes. There's a little something in it for you.
+The pharmacy closes in {minutes} minutes, young man. I'll make it worth your while.
+I told my sister I'd be there in {minutes} minutes. Get me there and I'll tip.
 @extra_deadline age=teen
 I have to be home in {minutes} minutes. I'll tip! Like, a lot! Some!
+My shift starts in {minutes} minutes. I'll tip, I swear.
+Practice is in {minutes} minutes. Get it done and there's a tip.
+My curfew is in {minutes} minutes. Please? I'll tip.

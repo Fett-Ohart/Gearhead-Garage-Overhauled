@@ -1,0 +1,54 @@
+{
+ "format": 1,
+ "id": "acc_bed_liner",
+ "name": "Bed Liner",
+ "tab": "body",
+ "price": [
+  20.0,
+  260.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "bed_box",
+ "size": [
+  106.0,
+  26.0,
+  90.0
+ ],
+ "scale": "fit",
+ "mesh": "$acc_bed_liner",
+ "id_hint": 1242,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -51.55,
+   10.7,
+   -27.0
+  ],
+  [
+   -51.55,
+   10.7,
+   -9.0
+  ],
+  [
+   -51.55,
+   10.7,
+   9.0
+  ],
+  [
+   -51.55,
+   10.7,
+   27.0
+  ]
+ ],
+ "classes": [
+  "pickup"
+ ]
+}

@@ -1,6 +1,7 @@
 // Enhanced career pacing (career.h).
 #include "achievements.h"
 #include "career.h"
+#include "talk.h"
 #include "upgrades.h"
 
 namespace {
@@ -268,6 +269,12 @@ TEST(career_extra_paints) {
         for (const auto& e : gh::extra_paints()) {
             const auto& np = gh::naughty::paints();
             if (std::find(np.begin(), np.end(), std::string(e.key)) != np.end()) continue;
+            if (std::string(e.source).rfind("holiday:", 0) == 0) {  // holiday colours: a holiday that has a visitor (or the Sleigh)
+                CHECK(!gh::holiday_paints(std::string(e.source).substr(8)).empty());
+                const std::string h = std::string(e.source).substr(8);
+                CHECK(h == "christmas" || !gh::talk::visitor_cars(h).empty());
+                continue;
+            }
             if (*e.source) {  // badge colours (paint round 2): the badge must exist
                 const std::string id = std::string(e.source).substr(6);
                 CHECK(std::string(e.source).rfind("badge:", 0) == 0);

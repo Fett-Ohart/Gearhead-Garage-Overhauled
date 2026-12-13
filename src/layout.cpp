@@ -90,7 +90,10 @@ SDL_FRect Layout::design(SDL_FRect r) const {
 }
 
 SDL_FPoint Layout::map_pt(float x, float y) const {
-    if (!stack_.empty()) return {x + stack_.back().x, y + stack_.back().y};
+    if (!stack_.empty()) {
+        const Shift& t = stack_.back();
+        return {(x - t.cx) * t.k + t.cx + t.dx, (y - t.cy) * t.k + t.cy + t.dy};
+    }
     if (skinned()) {
         const SDL_FPoint d = design_pt(x, y);
         if (skin_wide()) return {d.x * skin_k(), d.y};
@@ -100,7 +103,10 @@ SDL_FPoint Layout::map_pt(float x, float y) const {
 }
 
 SDL_FRect Layout::map_rect(SDL_FRect r) const {
-    if (!stack_.empty()) return {r.x + stack_.back().x, r.y + stack_.back().y, r.w, r.h};
+    if (!stack_.empty()) {
+        const SDL_FPoint p = map_pt(r.x, r.y);
+        return {p.x, p.y, r.w * stack_.back().k, r.h * stack_.back().k};
+    }
     if (skinned()) {
         const SDL_FRect d = design(r);
         if (skin_wide()) return {d.x * skin_k(), d.y, d.w * skin_k(), d.h};

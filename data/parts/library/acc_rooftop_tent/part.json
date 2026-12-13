@@ -1,0 +1,64 @@
+{
+ "format": 1,
+ "id": "acc_rooftop_tent",
+ "name": "Rooftop Tent",
+ "tab": "body",
+ "price": [
+  90.0,
+  1100.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "roof_top",
+ "size": [
+  80.0,
+  8.0,
+  80.0
+ ],
+ "scale": "fit",
+ "mesh": "$acc_rooftop_tent",
+ "id_hint": 1212,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -24.0,
+   0.35,
+   -36.0
+  ],
+  [
+   -24.0,
+   0.35,
+   36.0
+  ],
+  [
+   24.0,
+   0.35,
+   -36.0
+  ],
+  [
+   24.0,
+   0.35,
+   36.0
+  ]
+ ],
+ "classes": [
+  "suv",
+  "pickup",
+  "offroad",
+  "wagon",
+  "van"
+ ],
+ "slot": "roof",
+ "slot_with": [
+  "Roof Rack"
+ ],
+ "conform": "top",
+ "conform_band": 4.0
+}

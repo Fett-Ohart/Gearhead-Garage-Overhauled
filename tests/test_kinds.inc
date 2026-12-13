@@ -481,3 +481,30 @@ TEST(chapter_five_big_rigs) {
     gh::award_badges(m, f, "x");
     CHECK(gh::badge_earned(m, "king_of_the_road") && gh::badge_earned(m, "best_of_show"));
 }
+
+// Road Trip jobs: camper and RV customers often want it back by a time, in their own road trip words.
+TEST(camper_road_trip_deadlines) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir()) || !p.exists("cars/airstream_bambi/car.json")) return;
+    gh::CommentBook book;
+    CHECK(gh::load_comments(p, book));
+    const auto decals = gh::load_decals(p);
+    uint32_t seed = 5;
+    auto rnd = [&] { seed = seed * 1664525u + 1013904223u; return float(seed >> 8) / float(1 << 24); };
+    int trips = 0, jobs = 0;
+    for (const char* folder : {"airstream_bambi", "winnebago_minnie_winnie"}) {
+        gh::CarDef def;
+        std::string err;
+        CHECK(gh::load_cardef(p, folder, def, err));
+        for (int n = 0; n < 40; ++n) {
+            auto j = gh::make_random_job(book, def, rnd, {4, true, true, true});
+            if (!j) continue;
+            gh::add_extras(*j, def, decals, 4, rnd);
+            ++jobs;
+            for (const auto& e : j->extras) trips += e.kind == gh::Job::Extra::deadline;
+            const std::string r = j->request();
+            if (r.find("road trip") != std::string::npos || r.find("campground") != std::string::npos) CHECK(r.find("minutes") != std::string::npos);
+        }
+    }
+    CHECK(jobs > 0 && trips * 5 >= jobs);  // about one job in three or more
+}

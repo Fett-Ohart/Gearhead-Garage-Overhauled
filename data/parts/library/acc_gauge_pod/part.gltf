@@ -1,0 +1,379 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Gauge Pod parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_gauge_pod",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_gauge_pod",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+},
+{
+"attributes": {
+"POSITION": 9,
+"NORMAL": 10,
+"TEXCOORD_0": 11
+},
+"material": 3
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 1764,
+"type": "VEC3",
+"min": [
+-2.200000047683716,
+-4.5,
+-2.4000000953674316
+],
+"max": [
+2.4000000953674316,
+4.5,
+2.5999999046325684
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 1764,
+"type": "VEC3",
+"min": [
+-0.999649167060852,
+-0.9991549849510193,
+-0.9995459914207458
+],
+"max": [
+0.999649167060852,
+0.9991549849510193,
+0.9995459914207458
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 1764,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 2304,
+"type": "VEC3",
+"min": [
+-2.75,
+-3.6941847801208496,
+-1.15170156955719
+],
+"max": [
+3.019188642501831,
+3.9599013328552246,
+2.528846025466919
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 2304,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.9969802498817444
+],
+"max": [
+1.0,
+1.0,
+0.9957088232040405
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 2304,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 432,
+"type": "VEC3",
+"min": [
+2.593407392501831,
+-3.132326602935791,
+-0.652803897857666
+],
+"max": [
+3.185323476791382,
+3.7041361331939697,
+2.2406771183013916
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 432,
+"type": "VEC3",
+"min": [
+-0.9841356873512268,
+-0.9824172854423523,
+-0.9941847920417786
+],
+"max": [
+0.9841356873512268,
+0.9824172854423523,
+0.9941847920417786
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 432,
+"type": "VEC2"
+},
+{
+"bufferView": 9,
+"componentType": 5126,
+"count": 864,
+"type": "VEC3",
+"min": [
+2.389719009399414,
+-3.4537525177001953,
+-0.9811661839485168
+],
+"max": [
+3.3102810382843018,
+4.013752460479736,
+2.561166286468506
+]
+},
+{
+"bufferView": 10,
+"componentType": 5126,
+"count": 864,
+"type": "VEC3",
+"min": [
+-0.8207715153694153,
+-0.8000277876853943,
+-0.7730737328529358
+],
+"max": [
+0.8209041357040405,
+0.8000277876853943,
+0.7731817960739136
+]
+},
+{
+"bufferView": 11,
+"componentType": 5126,
+"count": 864,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 21168,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 21168,
+"byteLength": 21168,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 42336,
+"byteLength": 14112,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 56448,
+"byteLength": 27648,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 84096,
+"byteLength": 27648,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 111744,
+"byteLength": 18432,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 130176,
+"byteLength": 5184,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 135360,
+"byteLength": 5184,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 140544,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 144000,
+"byteLength": 10368,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 154368,
+"byteLength": 10368,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 164736,
+"byteLength": 6912,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Leather",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Gauges",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 1
+}
+}
+},
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 2
+}
+}
+}
+],
+"textures": [
+{
+"source": 0
+},
+{
+"source": 1
+},
+{
+"source": 2
+}
+],
+"images": [
+{
+"uri": "acc_leather.png"
+},
+{
+"uri": "acc_gauges.png"
+},
+{
+"uri": "kit_chrome.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 171648
+}
+]
+}

@@ -1,5 +1,7 @@
 #include "editor.h"
 
+#include "autoparts.h"
+
 #include "autocar.h"
 
 #include "import.h"
@@ -166,6 +168,7 @@ bool CarEditor::open(const AssetPack& from, const EditorCar& car, std::string& e
                     if (const PartDef* p = m.part(id); p && p->kit && !ov.part(id)) opened_removed_.insert(id);
             }
         }
+        add_auto_parts(from, m);  // the stance kits, tire types and big rims the game adds (autoparts.h)
         opened_def_ = m;
         // the document: car.json's records with the official parts' rules as merged, then the add-ons as records
         auto set_field = [](nlohmann::json& e, int t, const nlohmann::json& v) {
@@ -193,6 +196,10 @@ bool CarEditor::open(const AssetPack& from, const EditorCar& car, std::string& e
                 if (!p.stands_for.empty()) e["stands_for"] = p.stands_for;
                 if (!p.about.empty()) e["about"] = p.about;
                 if (p.has_perf) e["perf"] = {{"hp", p.perf_hp}, {"handling", p.perf_handling}, {"looks", p.perf_looks}};
+                if (p.sizes) e["sizes"] = true;  // tire sizes, stance kits, whitewall styles (stance.h)
+                if (!p.stance_step.empty()) e["stance_step"] = p.stance_step;
+                if (!p.stripe.empty()) e["stripe"] = p.stripe;
+                if (!p.lib.empty()) e["lib"] = p.lib;
                 doc_["parts"].push_back(std::move(e));
             }
         doc_["_addons"] = {{"removed", opened_removed_}, {"place", nlohmann::json::object()},

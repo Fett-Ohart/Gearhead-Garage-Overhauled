@@ -310,9 +310,10 @@ void Draw2D::draw_background(const std::string& rel) {
 bool Draw2D::draw(const std::string& rel, float x, float y, Key key) {
     Tex t = texture(rel, key);
     if (!t.t) return false;
+    const float z = zoom();
     const float w = float(t.t->w) / t.scale, h = float(t.t->h) / t.scale;
     const SDL_FPoint p = place_pt(x, y + h / 2);
-    SDL_FRect dst{p.x, p.y - h / 2, w, h};
+    SDL_FRect dst{p.x, p.y - h * z / 2, w * z, h * z};
     return SDL_RenderTexture(r_, t.t, nullptr, &dst);
 }
 
@@ -330,8 +331,9 @@ bool Draw2D::draw_part(const std::string& rel, SDL_FRect src, float x, float y, 
         const SDL_FRect dst = layout.map_rect({x, y, src.w, src.h});
         return SDL_RenderTexture(r_, a.t, &s, &dst);
     }
+    const float z = zoom();
     const SDL_FPoint p = place_pt(x, y + src.h / 2);
-    SDL_FRect dst{p.x, p.y - src.h / 2, src.w, src.h};
+    SDL_FRect dst{p.x, p.y - src.h * z / 2, src.w * z, src.h * z};
     SDL_FRect s{src.x * t.scale, src.y * t.scale, src.w * t.scale, src.h * t.scale};
     return SDL_RenderTexture(r_, t.t, &s, &dst);
 }
@@ -340,9 +342,9 @@ bool Draw2D::draw_part_scaled(const std::string& rel, SDL_FRect src, float x, fl
     if (k == 1.0f) return draw_part(rel, src, x, y, key);
     Tex t = texture(rel, key);
     if (!t.t) return false;
-    const float w = src.w * k, h = src.h * k;
+    const float w = src.w * k, h = src.h * k, z = zoom();
     const SDL_FPoint p = place_pt(x, y + h / 2);
-    SDL_FRect dst{p.x, p.y - h / 2, w, h};
+    SDL_FRect dst{p.x, p.y - h * z / 2, w * z, h * z};
     SDL_FRect s{src.x * t.scale, src.y * t.scale, src.w * t.scale, src.h * t.scale};
     return SDL_RenderTexture(r_, t.t, &s, &dst);
 }

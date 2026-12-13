@@ -1,0 +1,39 @@
+{
+ "format": 1,
+ "id": "acc_dash_cam",
+ "name": "Dash Cam",
+ "tab": "body",
+ "price": [
+  6.0,
+  80.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "dash_cam",
+ "size": [
+  5.0,
+  5.0,
+  5.0
+ ],
+ "scale": "uniform",
+ "mesh": "$acc_dash_cam",
+ "id_hint": 1271,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   0.888,
+   1.687,
+   0.9
+  ]
+ ],
+ "classes": [
+  "modern"
+ ]
+}

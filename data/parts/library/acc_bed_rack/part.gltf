@@ -1,0 +1,273 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Bed Rack parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_bed_rack",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_bed_rack",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 6816,
+"type": "VEC3",
+"min": [
+-50.0,
+12.800000190734863,
+-49.0
+],
+"max": [
+50.0,
+37.400001525878906,
+49.0
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 6816,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-1.0
+],
+"max": [
+1.0,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 6816,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 576,
+"type": "VEC3",
+"min": [
+-49.14641189575195,
+13.600000381469727,
+-47.400001525878906
+],
+"max": [
+49.14641189575195,
+14.149999618530273,
+47.400001525878906
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 576,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 576,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC3",
+"min": [
+-42.79999923706055,
+35.400001525878906,
+-47.400001525878906
+],
+"max": [
+42.79999923706055,
+37.400001525878906,
+47.400001525878906
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC3",
+"min": [
+-0.9611952900886536,
+-0.9627751708030701,
+-0.9994721412658691
+],
+"max": [
+0.9611952900886536,
+0.9627751708030701,
+0.9994721412658691
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 81792,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 81792,
+"byteLength": 81792,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 163584,
+"byteLength": 54528,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 218112,
+"byteLength": 6912,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 225024,
+"byteLength": 6912,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 231936,
+"byteLength": 4608,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 236544,
+"byteLength": 43200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 279744,
+"byteLength": 43200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 322944,
+"byteLength": 28800,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Dark",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.2,
+0.21,
+0.22,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [],
+"images": [],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 351744
+}
+]
+}

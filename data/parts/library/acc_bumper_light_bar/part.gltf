@@ -1,0 +1,207 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Bumper Light Bar parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_bumper_light_bar",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_bumper_light_bar",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 3564,
+"type": "VEC3",
+"min": [
+-8.399999618530273,
+-4.960000038146973,
+-27.299999237060547
+],
+"max": [
+3.0,
+-1.7599999904632568,
+27.299999237060547
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 3564,
+"type": "VEC3",
+"min": [
+-0.999552309513092,
+-0.9997130036354065,
+-0.9996541738510132
+],
+"max": [
+0.999552309513092,
+0.9997130036354065,
+0.9996541738510132
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 3564,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 900,
+"type": "VEC3",
+"min": [
+-8.600000381469727,
+-4.460000038146973,
+-26.100000381469727
+],
+"max": [
+-8.199999809265137,
+-2.259999990463257,
+26.100000381469727
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 900,
+"type": "VEC3",
+"min": [
+-0.9999532103538513,
+-0.9633440971374512,
+-0.9629689455032349
+],
+"max": [
+0.9999532103538513,
+0.9633440971374512,
+0.9629689455032349
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 900,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 42768,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 42768,
+"byteLength": 42768,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 85536,
+"byteLength": 28512,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 114048,
+"byteLength": 10800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 124848,
+"byteLength": 10800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 135648,
+"byteLength": 7200,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "LedLens",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "acc_led.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 142848
+}
+]
+}

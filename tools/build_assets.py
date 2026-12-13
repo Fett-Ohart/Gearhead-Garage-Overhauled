@@ -203,6 +203,12 @@ def main():
     else:
         print('  no --gh-remodel given, skipped (tools/carmodels/ship_offroad.py adds them later)')
 
+    step('class accessories')  # Enhanced: the library's class accessories (tools/parts/make_accessories.py, ids 1200-1299)
+    if a.gh_remodel:           # fitted into the kit of every shipped vehicle whose class they suit
+        subprocess.run([a.gh_remodel, 'accessories', out], check=True)
+    else:
+        print('  no --gh-remodel given, skipped (gh_remodel accessories <assets> adds them later)')
+
     step('manifest')
     files = sorted(os.path.relpath(os.path.join(r, f), out) for r, _, fs in os.walk(out) for f in fs)
     with open(os.path.join(out, 'MANIFEST.txt'), 'w') as m:

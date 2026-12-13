@@ -1560,6 +1560,58 @@ def _(p, W):
     p.poly(star_pts(50, 50, 46, 9, n=4, rot=-90)); p.poly(star_pts(50, 50, 28, 6, n=4, rot=-45))
     fit_at(p, 50, 6, 'N', DJ, 10)
 
+# ---- Holiday picks K3: six more holiday stickers, on sale from the start. Appended at the very end of PACK so the
+# decal ids (6000 + k) of everything before them stay the same.
+HOLIDAY2 = []  # (image, name, price, copies, unlock)
+def hol(name, title, price=10, copies=5):
+    def wrap(fn):
+        assert name not in made, name
+        pen = Pen(); fn(pen); pen.save(name); HOLIDAY2.append((name, title, price, copies, '')); return fn
+    return wrap
+@hol('jack_o_lantern', "Jack-o'-Lantern")
+def _(p):  # a tall, lit-up jack-o'-lantern with a crooked toothy grin and glow lines
+    for dx, rx in ((-20, 18), (20, 18), (0, 22)): p.ell(50 + dx, 60, rx, 30)
+    p.blob([(46, 32), (44, 22), (46, 14), (52, 10), (56, 14), (54, 22), (54, 32), (46, 32)])
+    p.curve((54, 14), (62, 6), (72, 8), (76, 16), 2.5)
+    for sgn in (1, -1): p.poly([(50 + sgn * 6, 54), (50 + sgn * 24, 46), (50 + sgn * 22, 58)], fill=0)
+    p.poly([(46, 62), (54, 62), (50, 56)], fill=0)
+    p.blob([(26, 68), (40, 82), (60, 82), (74, 68), (60, 74), (40, 74), (26, 68)], fill=0)
+    for x in (38, 50, 62): p.poly([(x - 4, 70), (x + 4, 70), (x, 78)])
+    for a in (200, 240, 300, 340): p.line([(50 + 44 * math.cos(math.radians(a)), 58 + 40 * math.sin(math.radians(a))),
+                                          (50 + 52 * math.cos(math.radians(a)), 58 + 48 * math.sin(math.radians(a)))], 3)
+@hol('just_married', 'Just Married', 15, 4)
+def _(p):  # wedding script with two linked hearts
+    heart(p, 40, 30, 16); heart(p, 60, 30, 16); heart(p, 40, 30, 11, fill=0); heart(p, 60, 30, 11, fill=0)
+    fit_at(p, 50, 64, 'JUST', DJ, 22, 90); fit_at(p, 50, 86, 'MARRIED', DJ, 22, 96)
+@hol('baby_new_year', 'Baby New Year')
+def _(p):  # a baby in a top hat with the year's sash
+    p.rect(34, 2, 66, 26, r=2); p.rect(24, 24, 76, 30, r=2); p.rect(34, 18, 66, 22, fill=0)
+    p.ell(50, 52, 24, 22); p.ell(26, 52, 5); p.ell(74, 52, 5)
+    for sgn in (1, -1): p.ell(50 + sgn * 9, 48, 3, fill=0)
+    p.arc(50, 56, 8, 20, 160, 2.5, fill=0); p.ell(50, 34, 4, 3, fill=0)
+    p.blob([(30, 74), (40, 72), (60, 72), (70, 74), (76, 98), (24, 98), (30, 74)])
+    p.line([(30, 78), (72, 96)], 4, fill=0)
+@hol('groundhog', 'Groundhog')
+def _(p):  # popping out of its hole, checking for its shadow
+    p.ell(50, 92, 46, 9)
+    p.blob([(28, 92), (24, 64), (30, 40), (50, 36), (70, 40), (76, 64), (72, 92), (28, 92)])
+    p.ell(50, 34, 20, 17); p.ell(34, 22, 5); p.ell(66, 22, 5)
+    for sgn in (1, -1): p.ell(50 + sgn * 8, 30, 3, fill=0)
+    p.ell(50, 38, 5, 3.5, fill=0); p.rect(46, 43, 54, 50, fill=0); p.line([(50, 43), (50, 50)], 1.5)
+    p.ell(50, 66, 12, 16, fill=0); p.ell(50, 66, 9, 13)
+    p.ell(50, 92, 40, 5, fill=0)
+@hol('best_mom', 'Best Mom')
+def _(p):  # a big heart that says MOM, with a BEST ribbon across the top
+    heart(p, 50, 56, 38); fit_at(p, 50, 58, 'MOM', DJ, 24, 56, fill=0)
+    p.rect(8, 6, 92, 28, fill=0); p.poly([(4, 8), (96, 8), (90, 17), (96, 26), (4, 26), (10, 17)])
+    fit_at(p, 50, 17, 'BEST', DJ, 13, 60, fill=0)
+@hol('no1_dad', '#1 Dad')
+def _(p):  # a necktie under #1 DAD
+    fit_at(p, 50, 14, '#1 DAD', DJ, 22, 96)
+    p.poly([(42, 30), (58, 30), (55, 40), (45, 40)]); p.poly([(45, 42), (55, 42), (64, 84), (50, 98), (36, 84)])
+    for y in (54, 66, 78): p.line([(40, y + 4), (60, y - 4)], 2.5, fill=0)
+
+
 # The pack: id, name, price, copies, unlock key ("" = on sale from the start).
 PACK = [
     ('pinstripe_scroll', 'Pinstripe Scroll', 15, 4, ''),
@@ -1575,13 +1627,14 @@ PACK = [
     ('dice', 'Lucky Dice', 10, 5, 'decal:dice'),
     ('horseshoe', 'Horseshoe', 10, 5, 'decal:horseshoe'),
 ] + [(img, name, 10, 5, '') for img, name, section in EMBLEMS] + [
-    (img, name, 15 if sec == 'flags' else 10, 10 if sec == 'flags' else 5, '') for img, name, sec, rc in EXTRA2] + BIKE + RIG + OFFROAD  # new lists go last: ids are 6000 + place
+    (img, name, 15 if sec == 'flags' else 10, 10 if sec == 'flags' else 5, '') for img, name, sec, rc in EXTRA2] + BIKE + RIG + HOLIDAY2 + OFFROAD  # new lists go last: ids are 6000 + place
 RECOLOUR = {img: rc for img, name, sec, rc in EXTRA2}
 SECTION = {img: ('flags' if sec == 'shapes' else sec) for img, name, sec, rc in EXTRA2}
 SECTION.update({img: sec for img, name, sec in EMBLEMS})
 SECTION.update({img: 'bikes' for img, *_ in BIKE})
 SECTION.update({img: 'offroad' for img, *_ in OFFROAD})
 SECTION.update({img: 'rigs' for img, *_ in RIG})
+SECTION.update({img: 'holiday' for img, *_ in HOLIDAY2})
 def section_of(img, unlock):
     if unlock: return 'unlocked'
     if img.startswith('speedway_'): return 'numbers'

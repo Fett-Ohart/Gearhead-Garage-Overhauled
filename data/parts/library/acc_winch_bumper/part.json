@@ -1,0 +1,70 @@
+{
+ "format": 1,
+ "id": "acc_winch_bumper",
+ "name": "Winch Bumper",
+ "tab": "body",
+ "price": [
+  60.0,
+  900.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "front_bar",
+ "size": [
+  12.0,
+  66.0,
+  125.0
+ ],
+ "scale": "fit",
+ "mesh": "$acc_winch_bumper",
+ "id_hint": 1234,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   0.05,
+   -26.0,
+   -22.5
+  ],
+  [
+   0.05,
+   -26.0,
+   -37.5
+  ],
+  [
+   0.05,
+   -26.0,
+   22.5
+  ],
+  [
+   0.05,
+   -26.0,
+   37.5
+  ],
+  [
+   0.05,
+   -21.0,
+   -30.0
+  ],
+  [
+   0.05,
+   -21.0,
+   30.0
+  ]
+ ],
+ "classes": [
+  "pickup",
+  "suv",
+  "offroad"
+ ],
+ "slot": "front_bar",
+ "slot_with": [
+  "Push Bar"
+ ]
+}

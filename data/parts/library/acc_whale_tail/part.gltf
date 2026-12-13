@@ -1,0 +1,273 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Whale Tail parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_whale_tail",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_whale_tail",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 1644,
+"type": "VEC3",
+"min": [
+-8.5,
+-6.0,
+-44.0
+],
+"max": [
+9.5,
+-0.5208780169487,
+44.0
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 1644,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-1.0
+],
+"max": [
+1.0,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 1644,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 3312,
+"type": "VEC3",
+"min": [
+8.600000381469727,
+-1.3200000524520874,
+-44.0
+],
+"max": [
+10.399999618530273,
+0.47999998927116394,
+44.0
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 3312,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-1.0
+],
+"max": [
+1.0,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 3312,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-4.846410274505615,
+-6.0,
+-37.400001525878906
+],
+"max": [
+-4.153589725494385,
+-5.449999809265137,
+37.400001525878906
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 288,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 19728,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 19728,
+"byteLength": 19728,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 39456,
+"byteLength": 13152,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 52608,
+"byteLength": 39744,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 92352,
+"byteLength": 39744,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 132096,
+"byteLength": 26496,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 158592,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 162048,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 165504,
+"byteLength": 2304,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "MultiMatPaint",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+0.99,
+0.17,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Rubber",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.09,
+0.09,
+0.095,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [],
+"images": [],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 167808
+}
+]
+}

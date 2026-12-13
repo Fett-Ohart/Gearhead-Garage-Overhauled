@@ -29,6 +29,8 @@
 #include "test_kit.inc"
 #include "test_partlib.inc"
 #include "test_tyres.inc"
+#include "test_stance.inc"
+#include "test_accessories.inc"
 #include "test_upgrades.inc"
 #include "test_editor.inc"
 #include "test_kit_overlay.inc"

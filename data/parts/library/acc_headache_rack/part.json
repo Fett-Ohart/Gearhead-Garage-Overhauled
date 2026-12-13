@@ -1,0 +1,58 @@
+{
+ "format": 1,
+ "id": "acc_headache_rack",
+ "name": "Headache Rack",
+ "tab": "body",
+ "price": [
+  25.0,
+  300.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "bed_front",
+ "size": [
+  12.0,
+  26.0,
+  90.0
+ ],
+ "scale": "fit",
+ "mesh": "$acc_headache_rack",
+ "id_hint": 1244,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -5.5,
+   14.15,
+   -47.5
+  ],
+  [
+   -0.5,
+   14.15,
+   -47.5
+  ],
+  [
+   -5.5,
+   14.15,
+   47.5
+  ],
+  [
+   -0.5,
+   14.15,
+   47.5
+  ]
+ ],
+ "classes": [
+  "pickup"
+ ],
+ "slot": "bed_front",
+ "slot_with": [
+  "Roll Bar"
+ ]
+}

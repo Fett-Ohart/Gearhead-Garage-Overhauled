@@ -1,0 +1,70 @@
+{
+ "format": 1,
+ "id": "acc_running_boards",
+ "name": "Running Boards",
+ "tab": "body",
+ "price": [
+  25.0,
+  320.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "rockers",
+ "size": [
+  220.0,
+  50.0,
+  130.0
+ ],
+ "scale": "axles",
+ "mesh": "$acc_running_boards",
+ "id_hint": 1249,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -72.5,
+   -23.7,
+   61.5
+  ],
+  [
+   0.0,
+   -23.7,
+   61.5
+  ],
+  [
+   72.5,
+   -23.7,
+   61.5
+  ],
+  [
+   -72.5,
+   -23.7,
+   -61.5
+  ],
+  [
+   0.0,
+   -23.7,
+   -61.5
+  ],
+  [
+   72.5,
+   -23.7,
+   -61.5
+  ]
+ ],
+ "classes": [
+  "pickup",
+  "suv",
+  "van"
+ ],
+ "slot": "rocker",
+ "slot_with": [
+  "Running Board"
+ ]
+}
