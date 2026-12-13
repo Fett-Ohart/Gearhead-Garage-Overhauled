@@ -32,7 +32,7 @@ template <class Visible>
 float bay_floor(const Model& car, Visible visible, float fallback) {
     float fitted = 1e30f, smallest = -1e30f, any = 1e30f;
     for (const auto& p : car.parts) {
-        if (p.open_state || p.photo_model) continue;
+        if (p.photo_model) continue;
         std::string n;
         for (char c : p.node) n += char(c >= 'A' && c <= 'Z' ? c + 32 : c);
         const bool wheel = !n.empty() && n[0] == '^' &&
@@ -41,6 +41,9 @@ float bay_floor(const Model& car, Visible visible, float fallback) {
                             n.find("tire") != std::string::npos) &&  // bike tyres are their own parts
                            n.find("spare") == std::string::npos;     // a spare on a carrier is not what it stands on
         const bool shown = visible(p.node);
+        // open_state also marks aftermarket parts that only draw when fitted (upgrade wheels): a fitted
+        // upgrade wheel is what the car stands on; real opened panels are never wheels.
+        if (p.open_state && !(wheel && shown)) continue;
         if (!wheel && !shown) continue;
         float lo = 1e30f;
         for (uint32_t i = p.first; i < p.first + p.count && i < car.vertices.size(); ++i)
