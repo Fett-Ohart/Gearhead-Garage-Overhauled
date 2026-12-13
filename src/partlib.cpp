@@ -309,9 +309,9 @@ VehicleMounts guess_mounts(const Model& model, const CarDef& def, const nlohmann
         {"engine", "block"}, {"cab_roof", "roof"}};
     for (const auto& [spot, anchor] : node_spots)
         if (Box b = anchor_box(model, def, anchor); b.ok()) m.spots.push_back(spot_from_box(spot, b, "node"));
-    // A car built facing +x (front wheels at +x, left at +z: the Model Creator's and the code-made cars) is an
-    // official car turned half round: its spots turn with it (a left tyre's outer face still faces out) and the
-    // recipe's places inside an anchor are turned too.
+    // A car built facing +x (front wheels at +x, left at +z: cars made by MAKE CAR before it turned them to face -x
+    // like the official cars) is an official car turned half round: its spots turn with it (a left tyre's outer face
+    // still faces out) and the recipe's places inside an anchor are turned too.
     const MountSpot* fl = m.spot("wheel_fl");
     const MountSpot* bl = m.spot("wheel_bl");
     const bool turned = fl && bl && fl->pos.x > bl->pos.x;

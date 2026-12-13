@@ -167,8 +167,8 @@ from make_library.py: kit cars take the box of the kit part on each spot (exact)
 from their nodes; other cars a guess carried over from a kit car through an anchor (`parts/library/spots.json`:
 anchor + place inside it). The player's own (any vehicle) in `<userdata>/custom/parts/cars/<car>/mounts.json` win.
 A vehicle without one gets the same guess at load (`guess_mounts`; wheels found by role too, "Left Front Wheel"; a car
-built facing +x, front wheels at +x like the Model Creator's, gets every spot turned 180 degrees about y and the
-recipe's places turned with it). No spot = it can't take a part needing it.
+built facing +x, front wheels at +x (cars made before MAKE CAR turned Model Creator cars to face -x like the
+official cars), gets every spot turned 180 degrees about y and the recipe's places turned with it). No spot = it can't take a part needing it.
 Car spot names: radiator, battery, engine, carb, fuel_pump, water_pump, plug_wires, headers, hood, hood_top, roof,
 cab_roof, mirror, dash, seats_front, seats_back, trunk, trunk_lid, trunk_floor, antenna, windshield_f/r, headlights,
 taillights, bumper_f/r, hitch, bed, light_bar, fuel_tank, side_pipes, nitrous_lines, suspension, exhaust_l/r,
@@ -181,3 +181,8 @@ A Model Creator model file may list `"library": [ids]`: official library parts t
 makes (`write_model_car` with the library pack; `gh_remodel car` passes the asset pack), into the player's overlay of
 that car (custom/parts/cars/<car>/). tools/carmodels/kit.py lists the 40 tyres and rims (`tyres_rims`), so the
 code-made 2002-2010 cars get the same choices as the kit cars.
+
+Model files are built facing +x (front wheels at +x, left at +z, like the starter car). MAKE CAR turns a car whose
+front wheels (pieces named "... Front ...") are at +x, or whose wheels have no front/rear names, half round about y
+(meshes, rule bolts, pivots, spin axes) so it faces -x like the official cars (`model_faces_plus_x`); bikes are left
+as built. Bolts kept from the car editor on a car made again are in the made car's space and are not turned.
