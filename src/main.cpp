@@ -3806,6 +3806,10 @@ int main(int argc, char** argv) {
     Uint64 dyno_start = 0;
     gh::DynoSheet dyno_live;
     bool dyno_card = false;
+    // Enhanced dyno bay (D4, with the Workshop bay on): the room turns into the dyno cell from DYNO until BACK TO SHOP;
+    // dyno_bay_rev changes whenever the cell needs rebuilding (in or out, a new sheet on the monitor or the wall)
+    bool dyno_bay_on = false;
+    int dyno_bay_rev = 0, bay_dyno_rev = -1;
     constexpr float kDynoSecs = 7.5f, kDynoIdle = 0.9f, kDynoPull = 4.6f;  // as tools/sound/make_dyno_pulls.py
     auto dyno_shown = [&]() {
         // (car_is_workshop: the mechanic's workshop car; with nobody signed in, a --screen workshop preview)
@@ -3815,6 +3819,16 @@ int main(int argc, char** argv) {
     auto dyno_rect = [&]() -> SDL_FRect {
         const SDL_Rect& av = ui.current().view3d;
         return SDL_FRect{float(av.x + av.w - 92), float(av.y + 24), 88, 14};
+    };
+    auto dyno_back_rect = [&]() -> SDL_FRect {  // BACK TO SHOP, under RUN AGAIN in the dyno bay
+        SDL_FRect r = dyno_rect();
+        r.y += r.h + 4;
+        return r;
+    };
+    auto leave_dyno_bay = [&]() {
+        if (!dyno_bay_on) return;
+        dyno_bay_on = false;
+        ++dyno_bay_rev;
     };
     // "Dyno 315 hp (stock 225)" from a car's last sheet on a dark strip; "(old sheet)" once the car has changed since
     auto draw_dyno_note = [&](const gh::DynoSheet& d, float x, float y) {
@@ -3839,6 +3853,7 @@ int main(int argc, char** argv) {
         engine_sound_now = gh::engine_dyno_sound(pack, gh::engine_type(car_def), unsigned(SDL_rand(1 << 20)));
         sounds.play(engine_sound_now.empty() ? std::string("sound/Sound16/misc/carstart.wav") : engine_sound_now);
         engine_until = dyno_start + Uint64(kDynoSecs * 1000);
+        if (settings.workshop_bay() && !dyno_bay_on) { dyno_bay_on = true; ++dyno_bay_rev; }
         shop.status = "Strapped down on the dyno...";
         SDL_Log("dyno run: %d hp (factory %d)", dyno_live.hp, dyno_live.factory);
     };
@@ -5910,6 +5925,12 @@ int main(int argc, char** argv) {
             start_dyno();
             return;
         }
+        if (dyno_shown() && dyno_bay_on && in_rect(dyno_back_rect(), p)) {
+            leave_dyno_bay();
+            sounds.play(ui.click_sound());
+            shop.status.clear();
+            return;
+        }
         if (bin_foldable() && in_rect(bin_open ? bin_fold_rect : bin_unfold_rect, p)) {
             bin_open = !bin_open;
             bin_fold_click = true;
@@ -7846,12 +7867,12 @@ int main(int argc, char** argv) {
                 }
             }
             if (ui.current_name() == "workshop" && settings.workshop_bay() && r3d.ok()) {
-                if (bay_car != car_gpu.get() || bay_car_hidden != car_hidden || !bay_gpu) {
+                if (bay_car != car_gpu.get() || bay_car_hidden != car_hidden || !bay_gpu || bay_dyno_rev != dyno_bay_rev) {
                     const bool have_state = car_state != nullptr;
                     float fy = gh::bay_floor(car, [&](const std::string& node) {
                         return !have_state || std::find(car_hidden.begin(), car_hidden.end(), node) == car_hidden.end();
                     }, car.min.y);
-                    if (!bay_gpu || bay_car != car_gpu.get() || std::fabs(fy - bay_floor_y) > 0.5f) {
+                    if (!bay_gpu || bay_car != car_gpu.get() || std::fabs(fy - bay_floor_y) > 0.5f || bay_dyno_rev != dyno_bay_rev) {
                         bay_floor_y = fy;
                         std::vector<gh::Image> photos;  // Enhanced photo wall (D13): the latest finished customers
                         if (const gh::Mechanic* pm = mech(); pm && talk_on()) {
@@ -7861,7 +7882,22 @@ int main(int argc, char** argv) {
                                 if (auto im = pack.load_image(gh::talk::portrait(*met.person, mood, pack))) photos.push_back(std::move(*im));
                             }
                         }
-                        bay_model = gh::make_bay(car.min, car.max, fy, photos);
+                        gh::DynoBay cell;  // D4: the dyno cell while the car is on the rollers
+                        if (dyno_bay_on) {
+                            if (!gh::dyno_bay_wheels(car, car_hidden, cell)) {
+                                cell.drive_x = car.max.x - (car.max.x - car.min.x) * 0.2f;
+                                cell.wheel_r = std::max(8.0f, (car.max.y - fy) * 0.25f);
+                                cell.track_z0 = car.min.z;
+                                cell.track_z1 = car.max.z;
+                            }
+                            const gh::OwnedCar* oc = mech() ? mech()->workshop_car() : nullptr;
+                            cell.screen = gh::dyno_screen_picture(dyno_live.ran() ? dyno_live : oc ? oc->dyno : gh::DynoSheet{});
+                            if (const gh::Mechanic* pm = mech())
+                                for (size_t i = 0; i < pm->dyno_wall.size(); ++i)
+                                    cell.sheets.push_back(gh::dyno_sheet_picture(pm->dyno_wall[i].sheet, unsigned(pm->dyno_wall[i].car_id)));
+                        }
+                        bay_model = gh::make_bay(car.min, car.max, fy, dyno_bay_on ? std::vector<gh::Image>{} : photos, dyno_bay_on ? &cell : nullptr);
+                        bay_dyno_rev = dyno_bay_rev;
                         bay_gpu = r3d.upload(bay_model);
                     }
                     bay_car = car_gpu.get();
@@ -8707,19 +8743,27 @@ int main(int argc, char** argv) {
             dyno_start = 0;
             dyno_card = true;
             if (gh::Mechanic* m = mech())
-                if (gh::OwnedCar* c = m->workshop_car(); c && car_def.id == c->car_id) { c->dyno = dyno_live; save_mech(); }
+                if (gh::OwnedCar* c = m->workshop_car(); c && car_def.id == c->car_id) {
+                    c->dyno = dyno_live;
+                    gh::dyno_wall_add(m->dyno_wall, {car_def.id, car_def.name, dyno_live});  // the bay's wall of best pulls
+                    save_mech();
+                }
+            if (dyno_bay_on) ++dyno_bay_rev;  // the monitor shows the new curve
             shop.status = gh::dyno_line(dyno_live) + ".";
             sounds.play("sound/Sound16/dialog/dialog8.wav");
         }
+        if (!dyno_shown() && !dyno_start) leave_dyno_bay();  // another tab, the paint picker, the car gone: back in the shop
         if (dyno_shown() && !dyno_start && !dyno_card) {
-            const SDL_FRect r = dyno_rect();
-            const bool over = in_rect(r, mouse);
-            SDL_SetRenderDrawColor(ren, 0, 0, 0, 230);
-            fill_at(ren, draw, r);
-            SDL_SetRenderDrawColor(ren, over ? 255 : 214, over ? 210 : 165, over ? 80 : 33, 255);
-            rect_at(ren, draw, r);
-            const char* t = "DYNO";
-            font_tiny.draw(draw, t, r.x + (r.w - float(font_tiny.width(t))) / 2, r.y + (r.h - float(font_tiny.height())) / 2 + (over ? 1.0f : 0.0f));
+            auto plate = [&](SDL_FRect r, const char* t) {
+                const bool over = in_rect(r, mouse);
+                SDL_SetRenderDrawColor(ren, 0, 0, 0, 230);
+                fill_at(ren, draw, r);
+                SDL_SetRenderDrawColor(ren, over ? 255 : 214, over ? 210 : 165, over ? 80 : 33, 255);
+                rect_at(ren, draw, r);
+                font_tiny.draw(draw, t, r.x + (r.w - float(font_tiny.width(t))) / 2, r.y + (r.h - float(font_tiny.height())) / 2 + (over ? 1.0f : 0.0f));
+            };
+            plate(dyno_rect(), dyno_bay_on ? "RUN AGAIN" : "DYNO");
+            if (dyno_bay_on) plate(dyno_back_rect(), "BACK TO SHOP");
         }
         if ((dyno_start || dyno_card) && ui.current_name() == "workshop" && car_state) {
             const SDL_Rect& av = ui.current().view3d;

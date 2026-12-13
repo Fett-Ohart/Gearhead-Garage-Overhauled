@@ -1374,11 +1374,11 @@
     "Every vehicle has horsepower and handling, looks and comfort stars. Show Condition shows them. DYNO prints a sheet."
    ],
    "depth": [
-    "Engine parts add horsepower, brakes and wheels handling. Worn parts read low. Beating the factory figures sells for more."
+    "Engine parts add horsepower, brakes and wheels handling. Worn parts read low. Beating the factory figures sells for more. Your best sheets go up on the dyno bay wall."
    ],
    "pic": {
     "file": "manual/pics/dyno.png",
-    "caption": "A dyno sheet."
+    "caption": "On the rollers in the dyno bay."
    },
    "clip": {
     "file": "manual/clips/dyno_run",

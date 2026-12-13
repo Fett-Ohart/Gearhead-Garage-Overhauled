@@ -84,3 +84,69 @@ TEST(dyno_sheet_runs_and_saves) {
     gh::reset_vehicle_perf();
     gh::reset_kind_profiles();
 }
+
+#include "bay.h"
+
+// D4 dyno bay: the wall of best pulls keeps the best sheet per model, best gain first, eight at most, and survives a
+// save; the dyno cell has its rollers, straps, fan, console and a sheet on the wall for each best pull.
+TEST(dyno_bay_wall_and_cell) {
+    auto sheet = [](int hp, int factory) {
+        gh::DynoSheet s;
+        s.hp = hp;
+        s.factory = factory;
+        s.peak_rpm = 5000;
+        s.redline = 6000;
+        for (int i = 0; i < gh::kDynoPoints; ++i) s.curve.push_back(0.3f + 0.7f * float(i) / float(gh::kDynoPoints - 1));
+        return s;
+    };
+    std::vector<gh::DynoBest> wall;
+    CHECK(gh::dyno_wall_add(wall, {1, "A", sheet(250, 200)}));
+    CHECK(gh::dyno_wall_add(wall, {2, "B", sheet(300, 200)}));
+    CHECK(wall.size() == 2 && wall[0].car_id == 2);                       // the bigger gain first
+    CHECK(!gh::dyno_wall_add(wall, {1, "A", sheet(240, 200)}));           // a worse pull of the same model stays off
+    CHECK(gh::dyno_wall_add(wall, {1, "A", sheet(360, 200)}) && wall.size() == 2 && wall[0].car_id == 1);
+    CHECK(!gh::dyno_wall_add(wall, {9, "never", gh::DynoSheet{}}));
+    for (int i = 0; i < 12; ++i) gh::dyno_wall_add(wall, {10 + i, "X", sheet(200 + i * 3, 200)});
+    CHECK(wall.size() == gh::kDynoWall);
+    for (size_t i = 1; i < wall.size(); ++i)
+        CHECK(wall[i - 1].sheet.hp - wall[i - 1].sheet.factory >= wall[i].sheet.hp - wall[i].sheet.factory);
+    gh::Mechanic m;
+    m.name = "Wall";
+    m.dyno_wall = wall;
+    auto back = gh::Mechanic::from_json(m.to_json());
+    CHECK(back && back->dyno_wall.size() == wall.size());
+    if (back && !back->dyno_wall.empty()) CHECK(back->dyno_wall[0].name == wall[0].name && back->dyno_wall[0].sheet.hp == wall[0].sheet.hp);
+    CHECK(!gh::Mechanic().to_json().contains("dyno_wall"));
+    // pictures
+    const gh::Image pic = gh::dyno_sheet_picture(wall[0].sheet, 3), scr = gh::dyno_screen_picture(wall[0].sheet);
+    CHECK(pic.width == 96 && pic.height == 128 && pic.rgba.size() == size_t(96 * 128 * 4));
+    CHECK(scr.width == 128 && scr.height == 80 && gh::dyno_screen_picture(gh::DynoSheet{}).width == 128);
+    // the cell around a car-sized box
+    gh::DynoBay cell;
+    cell.drive_x = 100;
+    cell.wheel_r = 22;
+    cell.track_z0 = -60;
+    cell.track_z1 = 60;
+    cell.screen = scr;
+    for (size_t i = 0; i < 3; ++i) cell.sheets.push_back(pic);
+    const gh::Model bay = gh::make_bay({-160, 0, -70}, {160, 110, 70}, 0, {}, &cell);
+    auto count = [&](const std::string& node) {
+        int n = 0;
+        for (const auto& p : bay.parts) n += p.node == node;
+        return n;
+    };
+    for (const char* node : {"bay:floor:rollers", "bay:floor:straps", "bay:front:fanbody", "bay:left:screen", "bay:left:printer",
+                             "bay:back:sheetboard", "bay:floor:hazard"})
+        CHECK(count(node) >= 1);
+    CHECK(count("bay:back:sheets") == 3 && count("bay:right:benchtop") == 0 && count("bay:back:photos") == 0);
+    CHECK(bay.textures.size() == 4 + 1 + 3);                              // floor, blocks, door, pegboard + screen + sheets
+    // the rollers sit under the driven wheels, mostly below the floor
+    for (const auto& p : bay.parts)
+        if (p.node == "bay:floor:rollers") {
+            float lo = 1e9f, hi = -1e9f;
+            for (uint32_t i = p.first; i < p.first + p.count; ++i) { lo = std::min(lo, bay.vertices[i].pos[1]); hi = std::max(hi, bay.vertices[i].pos[1]); }
+            CHECK(hi > 0 && hi < 6 && lo < -10);
+        }
+    const gh::Model shop = gh::make_bay({-160, 0, -70}, {160, 110, 70}, 0);
+    for (const auto& p : shop.parts) CHECK(p.node != "bay:floor:rollers");
+}

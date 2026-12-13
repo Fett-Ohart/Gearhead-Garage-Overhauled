@@ -7,6 +7,9 @@
 #include <string>
 #include <vector>
 
+#include <nlohmann/json.hpp>
+
+#include "assets.h"
 #include "autocar.h"
 #include "upgrades.h"
 
@@ -39,5 +42,27 @@ bool dyno_current(const DynoSheet& s, const Perf& now);
 float dyno_price_factor(const DynoSheet& s, const Perf& now);
 // "Dyno 315 hp (stock 225)"; "" with no sheet.
 std::string dyno_line(const DynoSheet& s);
+
+// Saved form of a sheet ({} with no sheet), and back (hp -1 when broken: as if never run).
+nlohmann::json dyno_to_json(const DynoSheet& s);
+DynoSheet dyno_from_json(const nlohmann::json& j);
+
+// The dyno bay's wall of best pulls (Mechanic.dyno_wall): the shop's best sheets, one per vehicle model, the biggest
+// gain over the factory figure first (then the most hp).
+struct DynoBest {
+    int car_id = 0;
+    std::string name;
+    DynoSheet sheet;
+};
+inline constexpr size_t kDynoWall = 8;
+// Puts a new sheet on the wall when it earns a place; true when the wall changed.
+bool dyno_wall_add(std::vector<DynoBest>& wall, const DynoBest& b);
+nlohmann::json dyno_wall_to_json(const std::vector<DynoBest>& wall);
+std::vector<DynoBest> dyno_wall_from_json(const nlohmann::json& j);
+
+// Pictures for the dyno bay (bay.h): a printed sheet as pinned on the wall (paper, grid, red curve, the peak in big
+// digits, a green or red bar for the gain), and the console monitor showing a curve in amber on black.
+Image dyno_sheet_picture(const DynoSheet& s, unsigned seed = 0);
+Image dyno_screen_picture(const DynoSheet& s);
 
 }  // namespace gh
