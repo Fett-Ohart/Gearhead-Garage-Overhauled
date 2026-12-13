@@ -39,5 +39,6 @@
 #include "test_bikes.inc"
 #include "test_outdoor.inc"
 #include "test_kinds.inc"
+#include "test_talk.inc"
 
 int main() { return check::run_all(); }

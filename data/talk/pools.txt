@@ -1,0 +1,184 @@
+; Word pools for {slots} (Enhanced customer talk). One word or phrase per line.
+
+@pool fname
+Earl
+Darlene
+Vern
+Tammy
+Lou
+Gus
+Doreen
+Rusty
+Marge
+Dwayne
+Bev
+Hector
+Ruth
+Cletus
+Sheila
+Otis
+Wanda
+Chet
+Lorraine
+Moe
+Delbert
+Bonnie
+Floyd
+Peggy
+Lyle
+Trudy
+Wendell
+Arlene
+Skeeter
+Mabel
+Junior
+Rhonda
+
+@pool kid
+kid
+son
+daughter
+teenager
+oldest
+youngest
+
+@pool grandkid
+grandson
+granddaughter
+grandkid
+oldest grandson
+youngest granddaughter
+
+@pool parent
+dad
+mom
+stepdad
+old man
+mother
+father
+
+@pool parents
+parents
+folks
+mom and dad
+
+@pool spouse
+wife
+husband
+better half
+partner
+
+@pool sibling
+brother
+sister
+cousin
+brother-in-law
+big sister
+little brother
+
+@pool boss
+boss
+supervisor
+manager
+
+@pool place
+the Piggly Mart lot
+the bowling alley
+the county fairgrounds
+Main Street
+the drive-in
+the car wash
+the feed store
+the diner
+the gas station on Route 9
+the church parking lot
+the DMV
+the hardware store
+the bank drive-thru
+the mall
+the boat ramp
+the town dump
+the Burger Barn
+the laundromat
+the post office
+the video store
+the lumber yard
+the miniature golf place
+the water tower
+the high school lot
+
+@pool day
+yesterday
+last Tuesday
+the other day
+on Sunday
+this morning
+last weekend
+Friday night
+two days ago
+
+@pool critter
+raccoon
+deer
+possum
+goose
+squirrel
+cow
+wild turkey
+armadillo
+llama
+mailbox
+
+@pool snack
+a burrito
+a milkshake
+a plate of nachos
+a chili dog
+a box of jelly donuts
+a large coffee
+a family bucket of chicken
+a grape soda
+
+@pool pet
+dog
+cat
+parrot
+goat
+ferret
+pot-bellied pig
+
+@pool town
+Millbrook
+Cedar Falls
+Pine Hollow
+Dry Creek
+Elk Ridge
+Shady Grove
+
+@pool workplace
+the plant
+the office
+the warehouse
+the bank
+the cannery
+the call center
+the mill
+
+@pool school
+school
+the high school
+summer school
+driver's ed
+
+@pool coach
+coach
+gym teacher
+driving instructor
+
+@pool oldfriend
+my bridge club
+the fellas at the VFW
+my canasta ladies
+my bowling league
+my old army buddies
+the church choir

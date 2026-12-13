@@ -1,0 +1,229 @@
+; The last thing they say before you take the job (Enhanced): @close by mood; @rush for panicked rush jobs (the
+; timer comes with it); @haggle_ask asks for {offer} instead of {fee}; @angry_deadline (with {minutes}) and
+; @smug_paint (with {color}) are the mood's own wishes (B10).
+
+@close mood=neutral
+Can you take a look?
+Think you can handle it?
+Let me know what you can do.
+Whenever you're ready.
+I'll leave it in your hands.
+No rush. Well, a little rush.
+Do your thing.
+Should be easy for a pro, right?
+I'll be at the diner. Call when it's done.
+I trust you. Don't make me regret it.
+@close mood=neutral age=senior
+Take your time, dear. But not too much time.
+I'll wait right here. I brought a crossword.
+@close mood=neutral age=teen
+Is that, like, doable?
+Cool? Cool.
+
+@close mood=happy
+I know it's in good hands.
+Make it shine!
+You're the best. I can tell already.
+Have fun with it!
+I'm off to get ice cream. Want anything?
+
+@close mood=angry
+Just fix it. Please.
+I want it like it never happened.
+And don't take all week.
+Make it right. I'm counting on you.
+I'll be pacing outside.
+Fix it before I lose what's left of my temper.
+
+@close mood=worried
+Please tell me you can fix it.
+How bad is it? No, don't tell me. Just fix it.
+I'll be biting my nails in the waiting room.
+You can fix it, right? Right?
+Please be gentle with it. It's had a rough time.
+I'll pay whatever. Within reason. Mostly.
+
+@close mood=embarrassed
+Let's keep this between us.
+You don't have to tell anyone, right?
+Please don't laugh. Okay, you can laugh a little.
+If anyone asks, it was like this when I got it.
+I'll just stand over here and be embarrassed.
+
+@close mood=excited
+Make it awesome!
+I can't wait to see it!
+Go wild! Within the budget.
+Make it the best {vehicle} in town!
+I'm so excited I could honk!
+
+@close mood=sad,crying
+Take good care of it. Please.
+I'd really like it back the way it was.
+It means a lot to me.
+I know you'll do right by it.
+
+@close mood=smug
+I'll know if you cut corners.
+Only perfect will do.
+Treat it like it's worth a million bucks. It practically is.
+I'll be checking every inch.
+Don't scratch it. I'll know.
+
+@close mood=panicked
+Hurry! Please hurry!
+How fast can you go? Faster than that!
+Every second counts!
+
+@close mood=shocked
+Just make it stop doing that.
+I need to sit down. You fix.
+
+@close mood=shifty
+Cash is fine, right? Good.
+No receipts necessary.
+I'll be back. Or someone who looks like me will.
+Quick and quiet. That's all I ask.
+Forget you saw me. Not the {vehicle}. Me.
+
+@close mood=exhausted
+Wake me up when it's done.
+I'm going to lie down in your waiting room.
+Just make it go. Please.
+
+@close mood=unimpressed
+Let's see what you've got.
+I'll believe it when I see it.
+Impress me.
+Don't make me go to shop number five.
+
+; role closings (C3)
+@close mood=neutral,worried,unimpressed role=cop
+Don't make me write you a ticket.
+I need it back before my shift.
+Fix it by the book, now.
+@close mood=neutral,happy,worried role=granny age=senior
+I'll knit you something if you fix it. A scarf, maybe.
+You remind me of my {grandkid}. They never call.
+@close mood=neutral,happy,excited role=cowboy,farmer
+Fix 'er up and I'll owe you a steak dinner.
+Treat her right, partner.
+@close mood=neutral,happy,excited,smug role=biker
+Treat her like family. She is family.
+@close mood=neutral,happy,excited role=racer,daredevil
+Make it fast. Faster than fast.
+@close mood=neutral,worried role=doctor
+Doctor's orders: fix it.
+@close mood=neutral,happy role=sailor
+I ship out soon, so full speed ahead.
+@close mood=neutral,happy,excited role=musician
+I've got a gig tonight. Make it rock.
+@close mood=neutral,unimpressed role=trucker
+I've driven a million miles. I know a good mechanic. Prove it.
+@close mood=neutral,worried role=office
+I'll be on a conference call. Text me. Or don't. Just fix it.
+@close mood=neutral,smug role=rich,boss
+Send the bill to my assistant.
+
+; ---------------- rush jobs (B7) ----------------
+@rush
+I need it back in no time at all. There's extra in it for you!
+Please hurry! I'll pay extra, just be quick!
+Fast as you can! Seriously! Money's no object! Within reason!
+Can you do it in a flash? I'll make it worth your while!
+I'll pay more if it's done quick! Lots more! Some more!
+Go go go! I'm paying for speed!
+Every minute counts! I'll tip big!
+@rush age=senior
+Quick as you can, dear. I'll make it worth your while.
+@rush age=teen
+Please, please hurry! I'll give you all my birthday money!
+@rush age=adult,young
+I'll pay double for speed. Okay, not double. But more!
+
+; ---------------- haggling (D4) ----------------
+@haggle_ask
+Any chance you'd do it for {offer}?
+{fee}? How about {offer}?
+I was thinking more like {offer}.
+Could you knock it down to {offer}? I'm good for it.
+{offer}, and I'll tell all my friends about you.
+Tell you what. {offer}, final offer. Maybe.
+Can we call it {offer}? Round numbers are nice.
+I've only got {offer}. Okay, I have more. But I'd like to pay {offer}.
+That's steep. Would you take {offer}?
+My budget says {offer}. My budget is very firm.
+@haggle_ask age=senior
+I'm on a fixed income, dear. Would {offer} do?
+In my day this was a nickel. How about {offer}?
+@haggle_ask age=teen
+I only have {offer}. That's my whole allowance. And then some.
+Is there, like, a student discount? Like {offer}?
+@haggle_ask mood=shifty
+{offer}, cash, no questions. Deal?
+@haggle_ask mood=smug
+I happen to know it's worth {offer}. Tops.
+
+@haggle_yes
+You're a saint.
+Pleasure doing business.
+Knew you were reasonable.
+See? Everybody wins.
+Ha! I'm a great haggler.
+You won't regret it. Probably.
+@haggle_yes age=senior
+Bless you, dear.
+@haggle_yes age=teen
+No way! Thank you!
+
+@haggle_firm
+Fine. {fee} it is.
+Okay, okay. You drive a hard bargain.
+Worth a shot. {fee}, then.
+Alright. But I want the good wax.
+Fair enough. You're the expert.
+Hmph. Fine.
+I respect that. {fee} it is.
+@haggle_firm age=senior
+Well, I never. Oh, alright.
+@haggle_firm age=teen
+Ugh. Fine. I'll skip the movies this month.
+
+@haggle_walk
+Then I'll take it elsewhere.
+Forget it. I know a guy.
+No deal. See you around.
+Your loss, pal.
+I'll find someone cheaper. Somehow.
+Then I'll just drive it like this. Forever.
+@haggle_walk age=senior
+Well! I'll take my business elsewhere, young person.
+
+; ---------------- mood wishes (B10) ----------------
+@angry_deadline
+And I want it back in {minutes} minutes. Not a second more.
+You've got {minutes} minutes. There's a tip if you make it.
+{minutes} minutes. I'll be timing you.
+Get it done in {minutes} minutes and I'll calm down. And tip.
+I need it in {minutes} minutes. I mean it.
+
+@smug_paint
+And it has to be {color}. Exactly {color}.
+The judges love {color}. Make it {color}.
+{color}. Not almost {color}. {color}.
+Paint it {color}. It's the only color with class.
+I'll need it in {color}, naturally.
+It must be {color}. I've already told everyone.
+
+@close mood=crying
+Please save it. *sniff* Please.
+I'll wait as long as it takes. Just not too long.
+Be gentle with it. It's had a rough day too.
+Whatever it costs. I mean it. Mostly.
+Thank you for not laughing at me.
+I'll be okay. Will it be okay?
+@close mood=crying age=teen
+And if anyone calls asking, I was never here.
+I'll pay you back. I'll mow lawns. I'll mow ALL the lawns.
+@close mood=crying age=senior
+You're a kind soul for helping an old crybaby.

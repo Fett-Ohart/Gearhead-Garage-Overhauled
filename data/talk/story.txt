@@ -1,0 +1,390 @@
+; Why they're here: one line before the damage itself (Enhanced). Every line needs a mood.
+; then=<who>:<event> starts a follow-up some jobs later (see events.txt @follow): same (them again), teen, parent,
+; cop or other (someone else comes about it).
+
+; ---------------- neutral ----------------
+@story mood=neutral
+It's been acting funny for a while now.
+I figured I'd bring it in before it gets worse.
+I'm no expert, but something's not right.
+I'd like it back the way it was.
+Nothing dramatic. It just needs some love.
+I've been putting this off for months.
+It's due. Probably overdue.
+My {sibling} looked at it and shrugged, so here I am.
+I'd do it myself, but I don't own a wrench.
+It still runs. Technically.
+I tried turning it off and on again. No luck.
+Let's just say it's seen better days.
+It was fine until it wasn't.
+I just want it fixed right, no fuss.
+It started making a sound I can only describe as "expensive."
+@story mood=neutral age=senior
+I've had this {car} longer than you've been alive, I'd wager.
+The fellows at the coffee shop said to bring it to you.
+It's not as spry as it used to be. Neither am I.
+I only drive it to church and the pharmacy, but still.
+@story mood=neutral age=teen
+I saved up all summer for this {car}. It needs work.
+My {parent} said if I want to drive it, I fix it. So, um, you fix it.
+I'm saving up for a real {vehicle} someday, but this one first. then=same:grownup
+I bought it off a guy at {place}. He seemed honest. Ish.
+@story mood=neutral age=young,adult
+I need it for work, so the sooner the better.
+I bought it used. Turns out "used" meant "used up."
+I'm on a budget, but I'd rather do it once and do it right.
+@story mood=neutral age=adult
+Between work and my {kid}'s soccer practice, I haven't had time to deal with it.
+My {spouse} says I talk to it. I do not talk to it. Much.
+@story mood=neutral vehicle=bike
+I want her ready for riding season.
+It's been sitting in the garage all winter. It shows.
+@story mood=neutral vehicle=offroad
+It's been through a lot of mud. And a creek. Mostly mud.
+@story mood=neutral season=winter
+Winter's been rough on it.
+The cold just takes it out of the poor thing.
+@story mood=neutral season=summer
+The heat this summer has been murder on it.
+@story mood=neutral season=fall
+I want it in shape before the snow comes.
+@story mood=neutral season=spring
+Spring cleaning. Starting with the {vehicle}.
+
+; ---------------- happy ----------------
+@story mood=happy
+Got a raise! First thing I'm doing is fixing this.
+It's a good day. Let's keep it that way.
+I've finally got the money to fix it properly.
+I'm in a great mood, so don't worry, I won't yell.
+Lovely day for a repair, isn't it?
+Treat it nice. It's been good to me.
+I've been looking forward to this all week.
+@story mood=happy age=senior
+My {grandkid} is coming to visit, and I want the {car} looking sharp.
+I won the church raffle! Fifty dollars and a casserole dish.
+@story mood=happy age=teen
+I passed my driving test! On the third try, but still.
+I got a part-time job at {place}, so I can finally pay for this.
+@story mood=happy age=young,adult
+I just got engaged, and this {vehicle} is the only thing in my life that's falling apart.
+We're moving into a new place. The {car} needs to survive the move.
+@story mood=happy vehicle=bike
+The sun's out and I want to ride.
+@story mood=happy season=spring
+Spring is here. Time to get it road ready.
+@story mood=happy season=summer
+Summer road trip coming up. It has to be ready. then=same:roadtrip
+
+; ---------------- angry ----------------
+@story mood=angry
+I can't BELIEVE this.
+Somebody's going to hear about this. Not you. Somebody.
+I'm so mad I could spit motor oil.
+Don't even ask. Just look.
+I'm trying very hard to stay calm right now.
+The last shop "fixed" it. This is what fixed looks like, apparently.
+A guy in a shopping cart rolled into it. A SHOPPING CART.
+Some genius parked on my bumper.
+Someone backed into it at {place} and drove off.
+My neighbor backed into it. Then waved. WAVED. then=other:neighbor
+The car wash ate it. I didn't know that was possible.
+I just paid it off last month!
+It was perfect this morning. PERFECT.
+@story mood=angry age=adult
+My {kid} took it joyriding. LOOK at it! then=teen:joyride
+I lent it to my {kid} for ONE evening. One. then=teen:joyride
+My {kid} says "a deer jumped out." In the parking lot. At the mall.
+My {spouse} swears a pole "came out of nowhere."
+My {kid} used it to practice parallel parking. Against my other {vehicle}.
+@story mood=angry age=senior
+My {grandkid} borrowed it. Never again.
+These young people today drive like maniacs. One of them hit me.
+In fifty years of driving I never had a scratch. Now look.
+My {grandkid} took it to {place} and came back with THIS.
+@story mood=angry age=teen
+Somebody dinged it in the school lot and didn't leave a note.
+My {sibling} borrowed it without asking. I'm telling.
+@story mood=angry age=young
+My roommate "borrowed" it. Roommate is a strong word now.
+@story mood=angry vehicle=bike
+Some guy knocked her over in the parking lot. Didn't even pick her up.
+@story mood=angry weather=snow
+A snowplow took out half my {vehicle}. Then kept plowing.
+@story mood=angry weather=rain
+A tree fell on it in the storm. A whole tree.
+
+; ---------------- worried ----------------
+@story mood=worried
+It's making a noise and I need it for work tomorrow.
+I don't know much about {vehicles}, but this seems bad.
+It's probably nothing. Tell me it's probably nothing.
+I have a big trip this weekend and now this.
+I've heard horror stories about repair bills.
+Please don't tell me it's the engine. It's the engine, isn't it?
+I keep hearing a rattle. I think it's following me.
+I'm afraid to drive it, honestly.
+I've got a job interview tomorrow and it won't behave. then=same:interview
+It made a sound like a tuba falling down stairs.
+I smelled something burning. I hope it was my lunch.
+@story mood=worried age=senior
+I need it to get to my doctor's appointments.
+My {grandkid} says it's a death trap, but they say that about everything.
+I don't want to be stranded out on the county road again.
+@story mood=worried age=teen
+If I can't get it running, I can't get to {school}.
+My {parent} is going to ask why it sounds like this.
+It started smoking when I drove my friends home. They're not my friends anymore.
+@story mood=worried age=adult
+I need it to get my {kid} to school on Monday.
+My {spouse} needs it for work and I promised it'd be fine.
+@story mood=worried age=young,adult
+My {boss} says if I'm late one more time, that's it.
+@story mood=worried vehicle=bike
+She's been wobbling and I don't like it.
+@story mood=worried vehicle=offroad
+It died halfway up a trail. I had to push it back down.
+@story mood=worried season=winter
+I can't be stuck out in the snow with this thing.
+@story mood=worried season=fall
+I need it running before the first frost.
+@story mood=worried weather=rain
+The wipers quit in the storm. I drove home with my head out the window.
+@story mood=worried weather=cold
+It barely started this morning. I gave it a pep talk.
+@story mood=worried time=morning
+I'm on my way to work. Or I was.
+
+; ---------------- embarrassed ----------------
+@story mood=embarrassed
+I, uh, backed into my own mailbox. Twice. then=same:mailbox
+I may have used the {vehicle} to move a couch. Inside the {vehicle}.
+I tried to fix it myself. That's how we got here.
+There was a goose. I don't want to talk about it.
+I watched one video on how to fix it. One.
+I put the wrong fluid in. Like, very wrong.
+I drove over a curb trying to look cool.
+I forgot to put it in park. It went for a walk.
+I followed a shortcut on a map. It was a pond.
+I swerved for a {critter}. The {critter} was fine.
+Let's just say the garage door was closed at the time.
+I locked the keys in it, panicked, and things escalated.
+@story mood=embarrassed age=teen
+I took it to {place} and, um. Can you fix it before my {parent} finds out? then=parent:hidden
+Please fix it before my {parent} gets home. Please please please. then=parent:hidden
+I told my {parent} it was "just a little scratch." It's not a little scratch. then=parent:hidden
+I was showing off for someone at {place}. It didn't work. On them or the {vehicle}.
+I tried to do a donut. I got a pretzel.
+I learned to parallel park today. The hard way.
+@story mood=embarrassed age=young
+I let my friend drive. My friend can't drive.
+@story mood=embarrassed age=adult
+My {kid} saw the whole thing. I'll never hear the end of it.
+I told my {spouse} I knew what I was doing.
+@story mood=embarrassed age=senior
+I may have confused the gas and the brake. Just the once.
+My {grandkid} tried to teach me to use the radio. Here we are.
+@story mood=embarrassed vehicle=bike
+I tipped her over in front of the whole diner.
+I tried to pop a wheelie. The wheelie popped me.
+@story mood=embarrassed vehicle=offroad
+I got stuck in the mud. My friends took pictures. Lots of pictures.
+
+; ---------------- excited ----------------
+@story mood=excited
+Just bought it! Make it awesome!
+I got it for a song at {place}!
+This is the best purchase I've ever made. Probably.
+I've dreamed about owning one of these since I was a kid!
+It's going to be beautiful. I can feel it.
+I've got big plans for this {vehicle}. Big plans.
+Did you see it? Isn't it great? It's great.
+A guy was going to junk it! Can you imagine?
+I found it in a barn! A BARN!
+@story mood=excited age=teen
+Just bought my first {vehicle}! Make it awesome! then=same:firstcar
+It's my first {vehicle} ever! It needs, uh, everything. then=same:firstcar
+My {parents} said I could have it if I fix it up. So I'm fixing it up! With you!
+I'm taking it to prom! It has to look amazing! then=same:prom
+@story mood=excited age=young
+My first {vehicle} that isn't a hand-me-down! then=same:firstcar
+I'm driving it across the country next month! then=same:roadtrip
+@story mood=excited age=adult
+My {spouse} finally said yes to me buying it!
+I've wanted one since high school, and now I've got one!
+@story mood=excited age=senior
+I bought it back! Same model I courted my {spouse} in!
+At my age, why not? I deserve a fun {vehicle}.
+@story mood=excited vehicle=bike
+New bike day! Best day!
+I've been saving for this bike for three years!
+@story mood=excited vehicle=offroad
+I'm going to take this thing up every trail in the county!
+@story mood=excited season=summer
+Road trip season, baby!
+@story mood=excited holiday=christmas
+I'm giving it to my {sibling} for Christmas! They have no idea!
+
+; ---------------- sad ----------------
+@story mood=sad
+It was my late grandpa's. I want it running again. then=same:memory
+It's been in the family forever. I couldn't let it go.
+It's the {vehicle} I learned to drive in. It deserves better than this.
+It's been sitting since my old buddy passed. Time to wake it up.
+I almost sold it. I couldn't do it.
+It was a long week. The {vehicle} breaking was the cherry on top.
+My dog used to ride in the back seat. I miss him.
+I lost my job, but at least I can fix this.
+I know it's just a {vehicle}. But it's not just a {vehicle}.
+@story mood=sad age=teen,young,adult
+My dad and I used to work on this together. I'd like it running for him. then=same:memory
+@story mood=sad age=senior
+My late {spouse} loved this {car}. I'd like to see it shine again. then=same:memory
+We drove it on our honeymoon. That was a long time ago.
+@story mood=sad age=teen
+My {parents} are making me sell it if I can't fix it.
+My best friend moved away. We used to drive around in this.
+@story mood=sad age=adult
+My {kid} is leaving for college. I want them to take this with them.
+@story mood=sad weather=rain
+Rainy day, broken {vehicle}. It's fitting, really.
+
+; ---------------- smug ----------------
+@story mood=smug
+It's going in the county show. It has to be perfect. then=same:show
+I don't trust just anyone with it, you know.
+Do you know what this is worth? Neither do I, exactly. A lot.
+I'm told I have excellent taste.
+It's a classic. Treat it like one.
+Last year I took second at the car show. This year, first. then=same:show
+The other guys at the club are going to be so jealous.
+I could fix it myself, of course. I simply choose not to.
+Only the best for this beauty. That's you, I hope.
+@story mood=smug age=senior
+They don't make them like this anymore. Or people like me.
+@story mood=smug age=teen
+I'm going to be the coolest kid at {school}.
+@story mood=smug age=young,adult
+I'm entering it in the show at {place}. Second place is for losers. then=same:show
+@story mood=smug vehicle=bike
+She's the cleanest bike in the club. Was. Will be again.
+@story mood=smug role=rich,boss
+I have three of these. This one is my favorite. Don't tell the others.
+
+; ---------------- panicked ----------------
+@story mood=panicked
+My wedding is in an hour! then=same:wedding
+I'm supposed to pick up my date in thirty minutes!
+I have a flight to catch and it won't start!
+Help help help help.
+My in-laws are coming and the {vehicle} is in pieces!
+It was smoking. Then it was smoking MORE.
+I'm late, I'm late, I'm so very late.
+The parade starts soon and I'm the lead {vehicle}!
+@story mood=panicked age=adult,young
+My {spouse} is having the baby! Well, soon! Very soon! then=same:baby
+My {boss} is coming to dinner and I have to pick them up!
+@story mood=panicked age=adult
+I have to pick up my {kid} from school in an hour!
+@story mood=panicked age=teen
+My {parent} gets home at six! It's five-fifteen! then=parent:hidden
+I have a driving test in an hour and the {vehicle} has a hole in it!
+@story mood=panicked age=senior
+My bridge game starts at two, and I am the bridge game!
+@story mood=panicked vehicle=bike
+The rally leaves in an hour! Without me, at this rate!
+
+; ---------------- shocked ----------------
+@story mood=shocked
+You won't believe what the last shop wanted to charge me.
+I just found out what this {vehicle} is worth. I'm still shaking.
+It just... fell apart. On the highway. Pieces everywhere.
+I've never seen a {vehicle} do that. I didn't know they could.
+
+; ---------------- shifty ----------------
+@story mood=shifty
+Don't ask where the dents came from. Cash okay? then=cop:dents
+It was like this when I found it. I mean, bought it.
+Just fix it fast and nobody needs to know anything.
+Let's call it "an incident." A completely legal incident.
+Long story. Very long. Too long to tell, really.
+If anybody asks, I've had it all week.
+The other guy started it. There was no other guy.
+I didn't hit anything. Something hit me. Allegedly.
+I need it looking like nothing happened. Because nothing happened.
+@story mood=shifty age=teen
+My {parent} thinks I was at the library. I was not at the library. then=parent:hidden
+@story mood=shifty role=shady
+I'm sure it's a coincidence that the alarm went off.
+
+; ---------------- exhausted ----------------
+@story mood=exhausted
+I've been up all night with this thing.
+I pushed it the last half mile. Don't ask me to lift anything.
+It's been a week. A long one. With this {vehicle}.
+I worked a double. Then it broke down. Of course.
+I just want to go home and sleep for a year.
+@story mood=exhausted age=adult
+My {kid} kept me up all night, and then the {vehicle} quit on the way to work.
+@story mood=exhausted age=young,adult
+Night shift at {workplace}, then this. I'm running on fumes.
+@story mood=exhausted age=teen
+I had finals all week, and now this.
+
+; ---------------- unimpressed ----------------
+@story mood=unimpressed
+I've been to four shops. Let's see if you're any different.
+The dealer wanted a fortune. I said no.
+People say you're good. We'll see.
+I expect it done properly, not "done."
+I've seen better garages. I've also seen worse.
+My last mechanic charged me for a "blinker fluid" flush.
+Don't try to upsell me. I know that trick.
+@story mood=unimpressed age=senior
+In my day, a {vehicle} lasted forty years.
+I've been driving since before power steering. I know when I'm being had.
+@story mood=unimpressed role=cranky,grumpy
+I'll be watching. Closely.
+
+; ---------------- crying ----------------
+@story mood=crying
+It's the last thing I have of my grandpa. And now look at it. then=same:memory
+Somebody hit it in the parking lot and just drove off. Who DOES that?
+I swerved for a deer. The deer is fine. The {vehicle} is not.
+It's been with me through everything. Everything! And now it won't start.
+I was so careful with it. So careful. And then the tree fell.
+I scraped it on the way to {place}. I heard the noise. I'll hear that noise forever.
+I said goodbye to it at the junkyard and then I ran back and said no.
+*sob* It flooded in the storm. It sounded like it was gurgling at me.
+My dog chewed the seats and then I backed into the fence. Worst week ever.
+I'm sorry. It's just that it's the only thing in my life that ever worked.
+@story mood=crying age=teen
+My {parent} is going to ground me until I'm forty. Please help. then=parent:hidden
+*sob* I just got my license LAST WEEK. then=parent:hidden
+I only took it around the block! The block had a pole! then=parent:hidden
+My {parent} saved for two years for this {vehicle}. Two years! And I wrecked it in two days.
+I was supposed to drive my {sibling} to school in it tomorrow. They'll never let me forget this.
+My {parents} trusted me with it. That was a mistake. Their mistake. My fault.
+@story mood=crying age=young
+I just made the last payment on it. THE LAST ONE. And then this happened.
+*sob* It's the first thing I ever bought with my own money. It's ruined.
+I'm supposed to drive it to my new job on Monday. My new job! Monday!
+@story mood=crying age=adult
+This is the family {vehicle}. We brought the {kid} home from the hospital in it.
+My {kid} learned to drive in this. Now look at it. Crumpled like a soda can.
+I have to get to work, the {kid} to school, and the dog to the vet. All in this. Tomorrow.
+@story mood=crying age=senior
+My late {spouse} picked it out. Forty years, and it never let me down until today. then=same:memory
+I don't drive much anymore. But I drive this. On Sundays. It's all I've got left of the old days.
+My {grandkid} says I should just get a new one. A new one! I couldn't.
+@story mood=crying age=adult,senior
+We drove it to every family vacation. Every one. The kids carved their names in the dash.
+@story mood=crying vehicle=bike
+*sob* I laid it down on gravel. I'm okay. The bike is not okay.
+I've had this bike longer than I've had my apartment.
+@story mood=crying vehicle=offroad
+I flipped it in the creek. My pride drowned. So did the engine.
+@story mood=crying weather=rain
+I sat in it in the rain for an hour, crying. It still won't start.
+@story mood=crying holiday=christmas
+It broke down on the way to Grandma's. On Christmas Eve. In the snow.

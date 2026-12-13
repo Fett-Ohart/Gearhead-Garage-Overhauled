@@ -218,7 +218,42 @@ struct Builder {
 
 }  // namespace
 
-Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y) {
+Image instant_photo(const Image& face) {
+    const int W = 96, H = 116, S = 84, off = 6;
+    Image im;
+    im.width = W;
+    im.height = H;
+    im.rgba.assign(size_t(W * H * 4), 255);
+    for (int y = 0; y < H; ++y)  // warm off-white card, a touch darker at the edge
+        for (int x = 0; x < W; ++x) {
+            const bool edge = x == 0 || y == 0 || x == W - 1 || y == H - 1;
+            uint8_t* p = &im.rgba[size_t((y * W + x) * 4)];
+            p[0] = edge ? 214 : 246; p[1] = edge ? 210 : 243; p[2] = edge ? 200 : 234; p[3] = 255;
+        }
+    if (face.width <= 0 || face.height <= 0 || face.rgba.size() < size_t(face.width * face.height * 4)) return im;
+    // centre square of the face, box-sampled down into the photo's square
+    const int side = std::min(face.width, face.height), fx0 = (face.width - side) / 2, fy0 = (face.height - side) / 2;
+    for (int y = 0; y < S; ++y)
+        for (int x = 0; x < S; ++x) {
+            const int sx0 = fx0 + x * side / S, sx1 = std::max(sx0 + 1, fx0 + (x + 1) * side / S);
+            const int sy0 = fy0 + y * side / S, sy1 = std::max(sy0 + 1, fy0 + (y + 1) * side / S);
+            unsigned r = 0, g = 0, bl = 0, n = 0;
+            for (int yy = sy0; yy < sy1; ++yy)
+                for (int xx = sx0; xx < sx1; ++xx) {
+                    const uint8_t* q = &face.rgba[size_t((yy * face.width + xx) * 4)];
+                    r += q[0]; g += q[1]; bl += q[2]; ++n;
+                }
+            uint8_t* p = &im.rgba[size_t(((y + off) * W + x + off) * 4)];
+            // a faded print: a little warm and soft
+            p[0] = uint8_t(std::min(255u, r / n * 92 / 100 + 14));
+            p[1] = uint8_t(std::min(255u, g / n * 90 / 100 + 10));
+            p[2] = uint8_t(std::min(255u, bl / n * 86 / 100 + 6));
+            p[3] = 255;
+        }
+    return im;
+}
+
+Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Image>& photos) {
     const float M = kUnitsPerMetre;
     const float cx = (car_min.x + car_max.x) * 0.5f, cz = (car_min.z + car_max.z) * 0.5f;
     const float len = car_max.x - car_min.x, wid = car_max.z - car_min.z;
@@ -352,6 +387,37 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y) {
         b.cylinder({x1 - 0.5f * M, y0, z1 - 0.5f * M}, 0.29f * M, 0.88f * M, 20);
         b.begin("bay:back:drumrings", 0.17f, 0.24f, 0.31f);
         for (float h : {0.29f, 0.58f}) b.cylinder({x1 - 0.5f * M, y0 + h * M, z1 - 0.5f * M}, 0.295f * M, 2.5f, 20);
+    }
+
+    // Customer photo wall (Enhanced): a cork board on the back wall, pinned instant photos of finished customers.
+    if (!photos.empty()) {
+        const size_t n = std::min(photos.size(), kBayPhotos);
+        const float pw = 0.26f * M, ph = pw * 116.0f / 96.0f, gap = 0.07f * M;
+        const int cols = int(std::min<size_t>(n, 6)), rows = n > 6 ? 2 : 1;
+        const float bw = float(cols) * (pw + gap) + gap, bh = float(rows) * (ph + gap) + gap;
+        const float bz0 = cz - bw * 0.5f, by0 = band + 0.25f * M, x = x1 - 0.8f;
+        b.begin("bay:back:cork", 0.62f, 0.45f, 0.28f);
+        b.box({x - 1.2f, by0, bz0}, {x1, by0 + bh, bz0 + bw});
+        b.begin("bay:back:corkframe", 0.36f, 0.26f, 0.17f);
+        b.box({x - 1.8f, by0 - 2, bz0 - 2}, {x1, by0, bz0 + bw + 2});
+        b.box({x - 1.8f, by0 + bh, bz0 - 2}, {x1, by0 + bh + 2, bz0 + bw + 2});
+        b.box({x - 1.8f, by0, bz0 - 2}, {x1, by0 + bh, bz0});
+        b.box({x - 1.8f, by0, bz0 + bw}, {x1, by0 + bh, bz0 + bw + 2});
+        for (size_t i = 0; i < n; ++i) {
+            const int r = int(i) / 6, c = int(i) % 6;
+            const float zc = bz0 + gap + float(c) * (pw + gap) + pw * 0.5f;
+            const float yc = by0 + bh - gap - float(r) * (ph + gap) - ph * 0.5f;
+            const float tilt = (float((i * 7) % 5) - 2.0f) * 0.045f;  // each one pinned a little crooked
+            const float co = std::cos(tilt), si = std::sin(tilt);
+            auto at = [&](float dz, float dy) { return Vec3{x - 1.6f, yc + dz * si + dy * co, zc + dz * co - dy * si}; };
+            b.begin("bay:back:photos", 1, 1, 1, int(textures.size()));
+            textures.push_back(instant_photo(photos[i]));
+            // seen from inside the room (looking +x) z runs right to left, so the picture's left edge is at +z
+            b.quad(at(pw * 0.5f, -ph * 0.5f), at(-pw * 0.5f, -ph * 0.5f), at(-pw * 0.5f, ph * 0.5f), at(pw * 0.5f, ph * 0.5f), 0, 1, 1, 0);
+            b.begin("bay:back:pins", 0.75f, 0.12f, 0.1f);
+            const Vec3 pin = at(0, ph * 0.5f - 1.6f);
+            b.box({pin.x - 1.2f, pin.y - 0.8f, pin.z - 0.8f}, {pin.x, pin.y + 0.8f, pin.z + 0.8f});
+        }
     }
 
     Model m = b.finish("bay");
