@@ -727,16 +727,25 @@
     "MAKE A PART builds a part of your own inside the box of the spot it goes on, with its tab, price, bolts and rules."
    ],
    "depth": [
-    "Your parts go in your own parts library beside the official one. Fit to Cars puts a library part on as many cars as you tick: it snaps to the right spot on each and takes that spot's size."
+    "Your parts go in your own library beside the official one. Fit to Cars puts one on every car you tick, snapped to each car's spot.",
+    "TOOLS has a tire maker (tread, rubber, sidewall) that saves your tire for all four wheels, plus stance steps and classes."
    ],
    "see": [
     "addon_parts",
-    "new_parts"
+    "new_parts",
+    "tyres"
    ],
    "words": [
     "library",
-    "fit to cars"
-   ]
+    "fit to cars",
+    "tire maker",
+    "whitewall",
+    "classes"
+   ],
+   "pic": {
+    "file": "manual/pics/make_part_tire.png",
+    "caption": "A red-line tire from the tire maker."
+   }
   },
   {
    "id": "remodel",
