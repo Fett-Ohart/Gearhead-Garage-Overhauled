@@ -17,16 +17,6 @@ FORD_BLUE = (0.15, 0.25, 0.70)
 BEIGE = (0.66, 0.58, 0.45)
 
 
-def flares(m, prof, R, axf, axr, z0, z1, *, name="Fender Flare", rear="Rear Quarter Panel", **kw):
-    """flare() over both wheels; returns the parts mapping (front flares with the fenders, rear with `rear`). Painted
-    flares get a small rounding (one step) unless told: the default big rounding triples their triangles."""
-    kw.setdefault("edge", 1.0)
-    for where, ax in (("Front", axf), ("Rear", axr)):
-        flare(m, f"{where} {name}", ax, R, G + 2 * R + 3, z0, z1, **kw)
-    return {f"Left Front {name}*": "Left Front Fender", f"Right Front {name}*": "Right Front Fender",
-            f"Left Rear {name}*": f"Left {rear}", f"Right Rear {name}*": f"Right {rear}"}
-
-
 def chevrolet_trailblazer():
     """2002 Chevrolet TrailBlazer: the mid-size Chevy SUV. A tall nose with the two-tier grille split by a
     body-colour bar and the gold bowtie, big lamps wrapping the corners, a raised middle on the hood, squared

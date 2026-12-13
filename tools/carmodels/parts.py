@@ -1303,7 +1303,7 @@ def hood_bulge(m, name, prof, xa, xf, yb, rise, w0, w1, fall=None):
     Part of the Hood. Returns its top line."""
     fall = rise if fall is None else fall
     top = lambda x: yb + rise - fall * max(0.0, (x - xa) / (xf - xa)) ** 2
-    shell(m, name, [(x, prof.top(x) - 4, top(x), w0, w1, 1.0) for x in prof.xs(xa + 2, xf - 3, 18)], paint=True, part="Hood")
+    shell(m, name, [(x, prof.top(x) - 4, top(x), w0, w1, 1.0) for x in prof.xs(xa + 2, xf - 3, 30)], paint=True, part="Hood")
     return top
 
 
@@ -1347,4 +1347,37 @@ def slot_grille(m, prof, z, y0, y1, n=7, *, bar=None, color=CHROME, mesh=(0.10, 
     for nm, ya, yb_ in ((f"{name} Top", y1, y1 + 1.8), (f"{name} Low", y0 - 1.8, y0)):
         front(m, prof, nm, -z - bar / 2, z + bar / 2, ya, yb_, proud=proud + 1.2, depth=2.0, pair=False, color=color)
         out[nm] = "Grille"
+    return out
+
+
+def flares(m, prof, R, axf, axr, z0, z1, *, name="Fender Flare", rear="Rear Quarter Panel", **kw):
+    """flare() over both wheels; returns the parts mapping (front flares with the fenders, rear with `rear`). Painted
+    flares get a small rounding (one step) unless told: the default big rounding triples their triangles."""
+    kw.setdefault("edge", 1.0)
+    for where, ax in (("Front", axf), ("Rear", axr)):
+        flare(m, f"{where} {name}", ax, R, G + 2 * R + 3, z0, z1, **kw)
+    return {f"Left Front {name}*": "Left Front Fender", f"Right Front {name}*": "Right Front Fender",
+            f"Left Rear {name}*": f"Left {rear}", f"Right Rear {name}*": f"Right {rear}"}
+
+
+def spare_back_door(m, prof, R, *, frac=0.76, z=0.0, y=None, cover=None, tail=(24, 4)):
+    """A side-hinged back door (two_box(liftgate=False)) carrying the spare tyre, tail lamps in the corners beside it:
+    the door spans frac of the tail's half width, the spare at side z, height y (default yb - 16), cover: a colour
+    for a cover over it (None: a bare tyre), tail = (lamp height, from the belt). Returns the parts mapping; the
+    car's g wants bolt_counts {"Back Door": 2}."""
+    hw, ys, yb, xr = prof.hw, prof.ys, prof.yb, prof.xr
+    ytr = prof.top(xr)
+    y = yb - 16 if y is None else y
+    back(m, prof, "Back Door", -(hw * frac - 1), hw * frac - 1, ys + 12, ytr - 0.5, proud=0.7, depth=2, pair=False,
+         paint=True, n=8)
+    th, tt = tail
+    back(m, prof, "Tail Light", hw * frac, hw - 1, yb - tt - th, yb - tt, proud=1.0, n=1, color=RED, finish=LIGHT)
+    xb = prof.end_x(z, front=False)[0]
+    m.add("Spare Tire", "Wheel", (xb - 10, y, z), (2 * R - 6, 2 * R - 6, 15), color=GREY, rot=(0, 90, 0))
+    m.add("Spare Tire Carrier", "Box", (xb - 1.8, y, z), (3.4, 10, 10), color=BLACK)
+    out = {"Spare Tire Carrier": "Back Door"}
+    if cover is not None:
+        m.add("Spare Tire Cover", "Round", (xb - 10.5, y, z), (2 * R - 4, 16, 2 * R - 4), color=cover, rot=(0, 0, 90))
+        m.add("Spare Tire Cover Badge", "Round", (xb - 18.8, y, z), (10, 1, 10), color=CHROME, rot=(0, 0, 90))
+        out.update({"Spare Tire Cover": "Spare Tire", "Spare Tire Cover Badge": "Spare Tire"})
     return out
