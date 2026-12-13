@@ -803,6 +803,89 @@ Model make_bidders(const std::vector<BidderSpot>& spots, int bidders, uint32_t s
     return m;
 }
 
+Model make_hall_chairs(int n) {
+    // Director's chairs like the painted ones: pale wood frame, black canvas back band and seat, X legs front and back.
+    // Local: x to the chair's right, y up, the sitter faces -z (the camera sits behind, at +z).
+    Builder b;
+    const float hw = kChairBackUnits * 0.5f;
+    for (int k = 0; k < n; ++k) {
+        const float ox = float(k) * kCrowdCell;
+        auto box = [&](float x0, float y0, float z0, float x1, float y1, float z1) { b.box({ox + x0, y0, z0}, {ox + x1, y1, z1}); };
+        auto bar = [&](float x0, float y0, float x1, float y1, float z, float t) {  // a slanted bar in the x-y plane at depth z
+            const float dx = x1 - x0, dy = y1 - y0, l = std::sqrt(dx * dx + dy * dy), nx = -dy / l * t, ny = dx / l * t;
+            const Vec3 a{ox + x0 - nx, y0 - ny, z}, bb{ox + x1 - nx, y1 - ny, z}, c{ox + x1 + nx, y1 + ny, z}, d{ox + x0 + nx, y0 + ny, z};
+            b.quad(a, bb, c, d);
+            b.quad(bb, a, d, c);
+            const Vec3 a2{a.x, a.y, z - 2 * t}, d2{d.x, d.y, z - 2 * t}, b2{bb.x, bb.y, z - 2 * t}, c2{c.x, c.y, z - 2 * t};
+            b.quad(d, c, c2, d2);  // top edge
+            b.quad(b2, a2, a, bb);
+        };
+        const std::string id = "hallchair:" + std::to_string(k + 1);
+        b.begin(id + ":wood", 0.80f, 0.67f, 0.47f);
+        for (float sx : {-1.0f, 1.0f}) {
+            box(sx * hw - 2.5f, 42, 14, sx * hw + 2.5f, kChairBackTop + 3, 19);    // back posts
+            box(sx * hw - 2.5f, 42, -20, sx * hw + 2.5f, 64, -15);                // front posts up to the arms
+            box(sx * hw - 3, 61, -22, sx * hw + 3, 65, 19);                       // arm rests
+            box(sx * hw - 2, 40, -20, sx * hw + 2, 44, 19);                       // seat rails
+            box(sx * hw - 1.5f, 8, -18, sx * hw + 1.5f, 11, 17);                  // low side stretcher
+        }
+        for (float z : {19.0f, -15.0f}) {  // the X legs at the back and front, feet on the floor
+            bar(-hw, 0, hw, 42, z, 2.2f);
+            bar(hw, 0, -hw, 42, z, 2.2f);
+            box(-hw - 3, 0, z - 4, -hw + 3, 3, z);
+            box(hw - 3, 0, z - 4, hw + 3, 3, z);
+        }
+        b.begin(id + ":canvas", 0.10f, 0.10f, 0.11f);
+        box(-hw + 2, 66, 15.5f, hw - 2, kChairBackTop, 17.5f);  // back band
+        box(-hw + 2, 42.5f, -18, hw - 2, 44.5f, 16);           // seat
+        b.begin(id + ":pin", 0.55f, 0.56f, 0.58f);
+        b.shiny();
+        box(-2, 20, 19.5f, 2, 23, 20.5f);
+        box(-2, 20, -14.5f, 2, 23, -13.5f);
+    }
+    return b.finish("hallchairs");
+}
+
+Image hall_floor_image(int px) {
+    const float x0 = kHallFloorX0, x1 = kHallFloorX1, y0 = kHallFloorTop, y1 = 470;
+    const int w = int((x1 - x0) * float(px)), h = int((y1 - y0) * float(px));
+    Image im = blank(w, h);
+    const float vx = 268, vy = 175;  // where the floor's lines meet, above the stage
+    Noise fine(96, 701), blot(7, 703), mid(24, 705);
+    for (int j = 0; j < h; ++j)
+        for (int i = 0; i < w; ++i) {
+            const float sx = x0 + (i + 0.5f) / float(px), sy = y0 + (j + 0.5f) / float(px);
+            const float depth = 1.0f / std::max(1.0f, sy - vy);       // floor depth, larger far away
+            const float fz = 900.0f * depth, fx = (sx - vx) * fz * 0.012f;  // floor coordinates
+            const float u = fx * 0.4f, v = fz * 0.4f;
+            float k = 0.58f + 0.05f * fine.at(u * 3, v * 3) + 0.06f * blot.at(u * 0.5f, v * 0.5f) + 0.03f * mid.at(u, v);
+            // saw-cut joints: lines from the meeting point, and rows across
+            const float jx = std::fabs(fx - std::round(fx / 3.2f) * 3.2f), jz = std::fabs(fz - std::round(fz / 2.4f) * 2.4f);
+            const float jw = 0.014f / (fz * 0.02f + 0.2f);
+            if (jx < jw * 1.2f || jz < jw * 0.8f) k *= 0.88f;
+            float r = k, g = k * 0.99f, bl = k * 0.96f;
+            // yellow aisle lines, painted
+            for (float bx : {182.0f, 354.0f}) {
+                const float lx = vx + (bx - vx) * (sy - vy) / (470 - vy);
+                const float lw = 2.4f * (sy - vy) / (470 - vy);
+                if (std::fabs(sx - lx) < lw) { r = 0.80f * k / 0.6f; g = 0.66f * k / 0.6f; bl = 0.18f; }
+            }
+            // light from the hanging lamps: a little brighter in the middle, darker at the sides and close up
+            const float side = (sx - vx) / 260.0f, near = (sy - y0) / (y1 - y0);
+            float light = 1.02f - 0.18f * side * side - 0.10f * near;
+            // soft shadows under the chairs
+            for (const CrowdChair& c : kHallChairs) {
+                const float g = c.width / kChairBackUnits;
+                const float cx = c.x + c.width * 0.5f, cy = c.top + kChairBackTop * g - 6 * g;
+                const float dx = (sx - cx) / (c.width * 0.62f), dy = (sy - cy) / (12 * g);
+                const float d2 = dx * dx + dy * dy;
+                if (d2 < 1) light *= 1 - 0.45f * (1 - d2) * (1 - d2);
+            }
+            put(im, i, j, std::clamp(r * light, 0.0f, 1.0f), std::clamp(g * light, 0.0f, 1.0f), std::clamp(bl * light, 0.0f, 1.0f));
+        }
+    return im;
+}
+
 std::vector<std::string> bidders_hidden(int bidders, const std::vector<bool>& raised) {
     std::vector<std::string> out;
     for (int k = 0; k < bidders; ++k) {

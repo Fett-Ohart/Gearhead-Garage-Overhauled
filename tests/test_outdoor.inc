@@ -203,3 +203,15 @@ TEST(buyers_changes_and_saves) {
     auto m2 = gh::Mechanic::from_json(m.to_json());
     CHECK(m2 && m2->jobs_since_buyer == 3 && m2->buyer_deal.is_object() && !m2->cars.empty() && m2->cars[0].for_sale);
 }
+
+TEST(auction_hall_seats) {
+    const gh::Model m = gh::make_hall_chairs(int(gh::kHallChairs.size()));
+    CHECK(!m.parts.empty());
+    for (const auto& p : m.parts) CHECK(p.node.rfind("hallchair:", 0) == 0);
+    for (int k : gh::kHallChairOrder) CHECK(k >= 0 && k < int(gh::kHallChairs.size()));
+    for (size_t k = 0; k < gh::kAuctionChairs.size(); ++k) {  // the crowd sits in the first four
+        CHECK(gh::kHallChairs[k].x == gh::kAuctionChairs[k].x && gh::kHallChairs[k].top == gh::kAuctionChairs[k].top);
+    }
+    const gh::Image fl = gh::hall_floor_image(1);
+    CHECK(fl.width == int(gh::kHallFloorX1 - gh::kHallFloorX0) && fl.height == int(470 - gh::kHallFloorTop));
+}

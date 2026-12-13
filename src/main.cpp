@@ -390,6 +390,8 @@ int main(int argc, char** argv) {
     std::shared_ptr<gh::GpuModel> stage_gpu, turntable_gpu;
     std::string stage_for;  // what the stage dressing was built for (car, size, lot number)
     std::shared_ptr<gh::GpuModel> bidders_gpu;  // the floor in front of the stage
+    std::shared_ptr<gh::GpuModel> hall_chairs_gpu;  // the hall 3D chairs over the painted ones
+    SDL_Texture* hall_floor_tex = nullptr;
     std::vector<std::string> stage_hide, bidders_hide;
     float bid_raise[4] = {0, 0, 0, 0};  // seconds each floor bidder keeps the paddle up
     int stage_call = 0;                 // the call on the board (gh::kStageCalls, 0 none)
@@ -5727,6 +5729,50 @@ int main(int argc, char** argv) {
             if (SDL_Texture* t = r3d.draw(tw, th, in_yard ? yard_cam : cam, items, bg, sky, float(v3.h - 10) / float(v3.h))) {
                 SDL_FRect dst{float(v3.x), float(v3.y), float(v3.w), float(v3.h)};
                 SDL_RenderTexture(ren, t, nullptr, &dst);
+                if (outdoor && ui.current_name() == "auction" && stage_placed_updated && !std::getenv("GH_STAGE_STYLE")) {
+                    // The hall: a concrete floor and 3D director's chairs over the painted dirt and chairs (gh::kHallChairs)
+                    if (!hall_floor_tex) {
+                        const gh::Image fl = gh::hall_floor_image(3);
+                        hall_floor_tex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, fl.width, fl.height);
+                        if (hall_floor_tex) {
+                            SDL_UpdateTexture(hall_floor_tex, nullptr, fl.rgba.data(), fl.width * 4);
+                            SDL_SetTextureScaleMode(hall_floor_tex, SDL_SCALEMODE_LINEAR);
+                        }
+                    }
+                    if (!hall_chairs_gpu) hall_chairs_gpu = r3d.upload(gh::make_hall_chairs(int(gh::kHallChairs.size())));
+                    SDL_Rect clip{v3.x, 0, v3.w, 470};
+                    SDL_SetRenderClipRect(ren, &clip);
+                    if (hall_floor_tex) {
+                        SDL_FRect fd{gh::kHallFloorX0, gh::kHallFloorTop, gh::kHallFloorX1 - gh::kHallFloorX0, 470 - gh::kHallFloorTop};
+                        SDL_RenderTexture(ren, hall_floor_tex, nullptr, &fd);
+                    }
+                    if (hall_chairs_gpu) {
+                        std::vector<gh::Renderer3D::Item> chairs(1);
+                        chairs[0].model = hall_chairs_gpu;
+                        const int n = int(gh::kHallChairs.size());
+                        const float ppu = 1.7f * std::max(1.0f, scale);
+                        const int cw = int(std::lround(gh::kCrowdCell * ppu)), ch = int(std::lround(gh::kHallChairTop * ppu));
+                        gh::Camera cc;
+                        cc.yaw = 1.5708f;
+                        cc.pitch = gh::kCrowdPitch;
+                        cc.distance = 20000;
+                        cc.fov_y = 2 * std::atan(gh::kHallChairTop * 0.5f * std::cos(cc.pitch) / cc.distance);
+                        cc.target = {float(n - 1) * gh::kCrowdCell * 0.5f, gh::kHallChairTop * 0.5f, 0};
+                        const float clear0[4] = {0, 0, 0, 0};
+                        if (SDL_Texture* ct = r3d.draw(cw * n, ch, cc, chairs, clear0, nullptr, 1, 1)) {
+                            SDL_SetTextureBlendMode(ct, SDL_BLENDMODE_BLEND_PREMULTIPLIED);
+                            for (int k : gh::kHallChairOrder) {
+                                const gh::CrowdChair& c = gh::kHallChairs[size_t(k)];
+                                const float g = c.width / gh::kChairBackUnits;
+                                SDL_FRect src{float(k * cw), 0, float(cw), float(ch)};
+                                SDL_FRect dst{c.x + c.width * 0.5f - gh::kCrowdCell * 0.5f * g, c.top - (gh::kHallChairTop - gh::kChairBackTop) * g,
+                                              gh::kCrowdCell * g, gh::kHallChairTop * g};
+                                SDL_RenderTexture(ren, ct, &src, &dst);
+                            }
+                        }
+                    }
+                    SDL_SetRenderClipRect(ren, nullptr);
+                }
                 if (outdoor && ui.current_name() == "auction") {  // the painted chairs below the stage take the same light
                     const float* sn = env.sun;
                     auto c8 = [](float f) { return Uint8(std::clamp(f, 0.0f, 1.0f) * 255.0f + 0.5f); };
@@ -6417,6 +6463,8 @@ int main(int argc, char** argv) {
     stage_gpu.reset();
     salesign_gpu.reset();
     bidders_gpu.reset();
+    hall_chairs_gpu.reset();
+    if (hall_floor_tex) SDL_DestroyTexture(hall_floor_tex);
     blocks_cache.clear();
     sky_tinted.reset();
     turntable_gpu.reset();

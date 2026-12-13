@@ -79,6 +79,23 @@ inline constexpr float kCrowdHeight = 110;    // (the paddle reaches 181)
 inline constexpr float kCrowdPitch = 0.12f;   // seen from a little above, like the painted chairs
 inline constexpr float kChairBackTop = 85;    // figure height the chair back reaches
 inline constexpr float kChairBackUnits = 58;  // chair back width in figure units (shoulders are 38)
+// Enhanced auction hall: the painted dirt floor and chairs under the stage view are covered by a concrete floor
+// picture and 3D director's chairs, drawn like the crowd (one chair per cell, kCrowdCell apart, scaled into each
+// chair's rect). The first four are kAuctionChairs (the crowd sits in them); the rest stand empty at the edges.
+// Drawn in this order (back rows first).
+inline constexpr std::array<CrowdChair, 8> kHallChairs = {{
+    {102, 290, 70}, {365, 290, 67}, {46, 344, 94}, {404, 344, 94},
+    {-40, 290, 70}, {470, 290, 70}, {-43, 441, 115}, {470, 441, 115},
+}};
+inline constexpr int kHallChairOrder[8] = {4, 0, 1, 5, 2, 3, 6, 7};
+inline constexpr float kHallChairTop = 92;     // the chair picture covers figure heights 0..kHallChairTop
+inline constexpr float kHallFloorTop = 331;    // the hall floor picture covers screen y kHallFloorTop..470
+inline constexpr float kHallFloorX0 = 12, kHallFloorX1 = 513;
+Model make_hall_chairs(int n);
+// The hall floor under the chairs, seen from the seats: concrete, saw-cut joints and yellow aisle lines running
+// to the stage, soft shadows under each chair. Covers screen x kHallFloorX0..X1, y kHallFloorTop..470, at `px`
+// pixels per screen unit.
+Image hall_floor_image(int px);
 // The nodes to leave out so that bidder n (raised[n-1]) has the paddle up or the arm in the lap.
 std::vector<std::string> bidders_hidden(int bidders, const std::vector<bool>& raised);
 
