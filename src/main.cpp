@@ -4928,9 +4928,12 @@ int main(int argc, char** argv) {
             if (outdoor) {
                 env.on = true;
                 if (SDL_GetTicks() >= clock_checked) { read_clock(); clock_checked = SDL_GetTicks() + 5000; }
-                const gh::OutdoorLight light = gh::outdoor_light(clock_hour);
+                // the auction hall is lit the same day and night (its own lights); the lot follows the clock
+                const bool hall = ui.current_name() == "auction" && std::getenv("GH_STAGE_STYLE") == nullptr;
+                const gh::OutdoorLight light = gh::outdoor_light(hall ? 13.0f : clock_hour);
                 std::copy(std::begin(light.sun), std::end(light.sun), std::begin(env.sun));
                 env.lamp_strength = light.lamps * 0.85f;
+                if (hall) env.lamp_strength = 0.22f;
                 // the clouds picture tinted to match, made again when the light has moved on a little
                 char kb[64];
                 snprintf(kb, sizeof kb, "%s|%d|%.2f", ui.current().sky.c_str(), int(draw.upscaled()), std::round(clock_hour * 4) / 4);
@@ -5007,6 +5010,8 @@ int main(int argc, char** argv) {
                 gh::add_car_shadow(env, car.min, car.max, car_place, stage_turn);
                 for (float side : {-0.5f, 0.5f})  // the two spotlights, aimed at the car
                     env.lamps.push_back({stage_centre.x + side * stage_radius, stage_centre.y + 200, stage_centre.z, stage_radius * 2.4f});
+                if (std::getenv("GH_STAGE_STYLE") == nullptr)  // the hall's hanging lights, in pools on the floor
+                    for (float lx : {-700.0f, 0.0f, 700.0f}) env.lamps.push_back({lx, stage_centre.y + 380, stage_centre.z + 160, 520});
                 if (turntable_gpu) {
                     items.emplace_back();
                     items.back().model = turntable_gpu;

@@ -568,9 +568,10 @@ Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_n
     const float y = centre.y, cx = centre.x, cz = centre.z;
 
     // The stage goes on back behind the original's (same planks, same height), wide enough for any view
-    // Mockup only (GH_STAGE_STYLE=tent|hall): other settings for the stage, for Fett to choose from
+    // The setting round the stage: an auction hall (Fett's pick, 2026-12-12). GH_STAGE_STYLE=tent|wood (tests) shows
+    // the other mockups.
     const char* style_env = std::getenv("GH_STAGE_STYLE");
-    const std::string style = style_env ? style_env : "";
+    const std::string style = style_env ? style_env : "hall";  // the hall Fett chose; tent and wood stay for tests
     const float bz0 = cz - radius - 40, btop0 = y + std::max(car_height + 150, 230.0f);
     if (style == "tent") {
         tex.push_back(concrete_image()); const int tc = int(tex.size()) - 1;
@@ -597,10 +598,10 @@ Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_n
     } else if (style == "hall") {
         tex.push_back(carpet_image()); const int tp = int(tex.size()) - 1;
         tex.push_back(hall_wall_image()); const int tw = int(tex.size()) - 1;
-        tex.push_back(concrete_image()); const int tc = int(tex.size()) - 1;
-        const float hx = 1100, hz0 = bz0 - 260, hz1 = 900, roof = btop0 + 420;
-        b.begin("stage:hallfloor", 1, 1, 1, tc);
-        b.quad({-hx, y - 1.0f, hz1}, {hx, y - 1.0f, hz1}, {hx, y - 1.0f, hz0}, {-hx, y - 1.0f, hz0}, -hx / 200, hz1 / 200, hx / 200, hz0 / 200);
+        tex.push_back(dirt_image()); const int td = int(tex.size()) - 1;  // a sale barn's dirt floor, like the painted one
+        const float hx = 1100, hz0 = bz0 - 260, hz1 = 1400, roof = btop0 + 420;
+        b.begin("stage:hallfloor", 1, 1, 1, td);
+        b.quad({-hx, y - 1.0f, hz1}, {hx, y - 1.0f, hz1}, {hx, y - 1.0f, hz0}, {-hx, y - 1.0f, hz0}, -hx / 260, hz1 / 260, hx / 260, hz0 / 260);
         b.begin("stage:carpet", 1, 1, 1, tp);
         const float px0 = -560, px1 = 560, pz1 = -120, pz0 = bz0 - 120;
         b.quad({px0, y + 0.4f, pz1}, {px1, y + 0.4f, pz1}, {px1, y + 0.4f, pz0}, {px0, y + 0.4f, pz0}, px0 / 100, pz1 / 100, px1 / 100, pz0 / 100);
@@ -610,6 +611,7 @@ Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_n
         b.quad({-hx, y - 1, hz0}, {hx, y - 1, hz0}, {hx, roof, hz0}, {-hx, roof, hz0}, -hx / 128, 0, hx / 128, roof / 128);
         b.quad({-hx, y - 1, hz1}, {-hx, y - 1, hz0}, {-hx, roof, hz0}, {-hx, roof, hz1}, hz1 / 128, 0, hz0 / 128, roof / 128);
         b.quad({hx, y - 1, hz0}, {hx, y - 1, hz1}, {hx, roof, hz1}, {hx, roof, hz0}, hz0 / 128, 0, hz1 / 128, roof / 128);
+        b.quad({hx, y - 1, hz1}, {-hx, y - 1, hz1}, {-hx, roof, hz1}, {hx, roof, hz1}, hx / 128, 0, -hx / 128, roof / 128);  // behind the seats
         b.begin("stage:hallroof", 0.16f, 0.16f, 0.18f);
         b.quad({-hx, roof, hz0}, {hx, roof, hz0}, {hx, roof, hz1}, {-hx, roof, hz1});
         b.begin("stage:trusses", 0.30f, 0.30f, 0.33f);
