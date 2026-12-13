@@ -5,6 +5,7 @@
 #include "test_draw2d.inc"
 #include "test_ui.inc"
 #include "test_settings.inc"
+#include "test_layout.inc"
 #include "test_keys.inc"
 #include "test_saves.inc"
 #include "test_records.inc"
