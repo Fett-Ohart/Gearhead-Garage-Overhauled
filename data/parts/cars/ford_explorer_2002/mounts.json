@@ -1,0 +1,467 @@
+{
+ "car": "ford_explorer_2002",
+ "kind": "car",
+ "about": "Mount spots (tools/parts/make_library.py): pos = middle, size = box, rot = degrees about x, y, z; kit = the box of the kit part there, node = a node of the car, guess = carried over from a kit car",
+ "spots": [
+  {
+   "name": "battery",
+   "pos": [
+    -122.425,
+    -0.648,
+    -32.813
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    26.934,
+    25.18,
+    22.183
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by block"
+  },
+  {
+   "name": "bumper_f",
+   "pos": [
+    -157.672,
+    27.25,
+    0.028
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    39.992,
+    13.655,
+    135.827
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "bumper_r",
+   "pos": [
+    189.291,
+    45.317,
+    -0.255
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    4.15,
+    8.643,
+    122.417
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "carb",
+   "pos": [
+    -86.551,
+    7.25,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    79.049,
+    35.53,
+    48.294
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by carb"
+  },
+  {
+   "name": "dash",
+   "pos": [
+    -60.832,
+    45.753,
+    -34.638
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    101.944,
+    79.712,
+    33.119
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "engine",
+   "pos": [
+    -89.1,
+    7.25,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    59.84,
+    35.53,
+    41.14
+   ],
+   "mirror": false,
+   "from": "node"
+  },
+  {
+   "name": "fuel_pump",
+   "pos": [
+    -103.809,
+    9.439,
+    -6.788
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    28.466,
+    44.683,
+    6.603
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by block"
+  },
+  {
+   "name": "fuel_tank",
+   "pos": [
+    156.975,
+    31.172,
+    0.114
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    54.388,
+    75.482,
+    54.844
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "headers",
+   "pos": [
+    -68.593,
+    -9.812,
+    -0.601
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    71.892,
+    40.554,
+    90.434
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by block"
+  },
+  {
+   "name": "headlights",
+   "pos": [
+    -157.489,
+    44.609,
+    -0.156
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    1.946,
+    23.768,
+    124.248
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "hitch",
+   "pos": [
+    186.06,
+    13.868,
+    -0.156
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    32.39,
+    16.015,
+    93.399
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "hood",
+   "pos": [
+    -120.879,
+    40.866,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    83.358,
+    21.692,
+    124.021
+   ],
+   "mirror": false,
+   "from": "node"
+  },
+  {
+   "name": "hood_top",
+   "pos": [
+    -123.08,
+    51.213,
+    -0.446
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    22.807,
+    15.473,
+    27.359
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by hood"
+  },
+  {
+   "name": "nitrous_lines",
+   "pos": [
+    13.386,
+    42.194,
+    27.784
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    237.087,
+    66.33,
+    39.789
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "plug_wires",
+   "pos": [
+    -88.232,
+    25.747,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    35.898,
+    25.5,
+    50.187
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by block"
+  },
+  {
+   "name": "radiator",
+   "pos": [
+    -123.676,
+    8.28,
+    -0.823
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    26.336,
+    49.596,
+    54.523
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by block"
+  },
+  {
+   "name": "seats_back",
+   "pos": [
+    71.078,
+    28.14,
+    -0.156
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    42.893,
+    61.591,
+    89.056
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "seats_front",
+   "pos": [
+    13.386,
+    28.34,
+    -0.156
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    39.698,
+    61.972,
+    85.793
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "side_pipes",
+   "pos": [
+    -4.131,
+    -6.487,
+    -0.156
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    128.128,
+    17.304,
+    134.89
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "suspension",
+   "pos": [
+    98.952,
+    17.1,
+    -0.482
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    9.658,
+    51.768,
+    92.703
+   ],
+   "mirror": false,
+   "from": "guess from f150 by car"
+  },
+  {
+   "name": "taillights",
+   "pos": [
+    183.563,
+    60.805,
+    -0.156
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.093,
+    22.679,
+    114.684
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "trunk_floor",
+   "pos": [
+    138.136,
+    49.693,
+    46.345
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    24.678,
+    44.105,
+    16.787
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "water_pump",
+   "pos": [
+    -115.741,
+    6.401,
+    -10.647
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    7.869,
+    15.811,
+    9.627
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by block"
+  }
+ ]
+}

@@ -1,0 +1,467 @@
+{
+ "car": "toyota_sienna_2004",
+ "kind": "car",
+ "about": "Mount spots (tools/parts/make_library.py): pos = middle, size = box, rot = degrees about x, y, z; kit = the box of the kit part there, node = a node of the car, guess = carried over from a kit car",
+ "spots": [
+  {
+   "name": "battery",
+   "pos": [
+    -147.309,
+    -12.493,
+    -30.243
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    24.82,
+    23.208,
+    20.445
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by block"
+  },
+  {
+   "name": "bumper_f",
+   "pos": [
+    -165.568,
+    25.232,
+    0.03
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    41.867,
+    13.252,
+    141.225
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "bumper_r",
+   "pos": [
+    197.665,
+    42.766,
+    -0.266
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    4.344,
+    8.388,
+    127.283
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "carb",
+   "pos": [
+    -114.251,
+    -5.213,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    72.844,
+    32.747,
+    44.511
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by carb"
+  },
+  {
+   "name": "dash",
+   "pos": [
+    -64.187,
+    43.189,
+    -36.015
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    106.725,
+    77.361,
+    34.436
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "engine",
+   "pos": [
+    -116.6,
+    -5.213,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    55.143,
+    32.747,
+    37.917
+   ],
+   "mirror": false,
+   "from": "node"
+  },
+  {
+   "name": "fuel_pump",
+   "pos": [
+    -130.154,
+    -3.196,
+    -6.256
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    26.232,
+    41.183,
+    6.086
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by block"
+  },
+  {
+   "name": "fuel_tank",
+   "pos": [
+    163.833,
+    29.038,
+    0.118
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    56.938,
+    73.255,
+    57.024
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "headers",
+   "pos": [
+    -97.702,
+    -20.938,
+    -0.554
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    66.249,
+    37.377,
+    83.349
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by block"
+  },
+  {
+   "name": "headlights",
+   "pos": [
+    -165.375,
+    42.079,
+    -0.162
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.038,
+    23.067,
+    129.186
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "hitch",
+   "pos": [
+    194.282,
+    12.245,
+    -0.162
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    33.909,
+    15.543,
+    97.111
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "hood",
+   "pos": [
+    -132.99,
+    20.912,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    81.18,
+    30.404,
+    132.049
+   ],
+   "mirror": false,
+   "from": "node"
+  },
+  {
+   "name": "hood_top",
+   "pos": [
+    -135.133,
+    35.415,
+    -0.475
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    22.211,
+    21.687,
+    29.13
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by hood"
+  },
+  {
+   "name": "nitrous_lines",
+   "pos": [
+    13.511,
+    39.735,
+    28.888
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    248.204,
+    64.373,
+    41.37
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "plug_wires",
+   "pos": [
+    -115.8,
+    11.835,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    33.08,
+    23.503,
+    46.255
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by block"
+  },
+  {
+   "name": "radiator",
+   "pos": [
+    -148.462,
+    -4.263,
+    -0.758
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    24.268,
+    45.712,
+    50.251
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by block"
+  },
+  {
+   "name": "seats_back",
+   "pos": [
+    73.909,
+    26.096,
+    -0.162
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    44.904,
+    59.774,
+    92.596
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "seats_front",
+   "pos": [
+    13.511,
+    26.289,
+    -0.162
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    41.56,
+    60.144,
+    89.203
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "side_pipes",
+   "pos": [
+    -4.827,
+    -7.51,
+    -0.162
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    134.136,
+    16.794,
+    140.252
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "suspension",
+   "pos": [
+    103.089,
+    15.381,
+    -0.502
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    10.111,
+    50.24,
+    96.388
+   ],
+   "mirror": false,
+   "from": "guess from f150 by car"
+  },
+  {
+   "name": "taillights",
+   "pos": [
+    191.667,
+    57.798,
+    -0.162
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.191,
+    22.01,
+    119.242
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "trunk_floor",
+   "pos": [
+    144.11,
+    47.013,
+    48.187
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    25.835,
+    42.804,
+    17.454
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "water_pump",
+   "pos": [
+    -141.15,
+    -5.996,
+    -9.813
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    7.251,
+    14.572,
+    8.873
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by block"
+  }
+ ]
+}

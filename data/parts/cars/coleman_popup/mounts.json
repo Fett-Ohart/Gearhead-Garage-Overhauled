@@ -1,0 +1,367 @@
+{
+ "car": "coleman_popup",
+ "kind": "car",
+ "about": "Mount spots (tools/parts/make_library.py): pos = middle, size = box, rot = degrees about x, y, z; kit = the box of the kit part there, node = a node of the car, guess = carried over from a kit car",
+ "spots": [
+  {
+   "name": "antenna",
+   "pos": [
+    -69.855,
+    103.489,
+    36.366
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    29.833,
+    107.453,
+    4.211
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by trunk"
+  },
+  {
+   "name": "bed",
+   "pos": [
+    -118.306,
+    54.429,
+    -0.151
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    14.774,
+    6.391,
+    115.084
+   ],
+   "mirror": false,
+   "from": "guess from f150 by trunk"
+  },
+  {
+   "name": "bumper_f",
+   "pos": [
+    -147.269,
+    33.09,
+    4.025
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    41.273,
+    14.82,
+    143.57
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "bumper_r",
+   "pos": [
+    210.811,
+    52.7,
+    3.725
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    4.283,
+    9.381,
+    129.396
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "dash",
+   "pos": [
+    -47.326,
+    53.173,
+    -32.618
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    105.21,
+    86.518,
+    35.008
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "fuel_tank",
+   "pos": [
+    177.459,
+    37.347,
+    4.115
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    56.13,
+    81.926,
+    57.971
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "headlights",
+   "pos": [
+    -147.079,
+    51.931,
+    3.83
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.009,
+    25.798,
+    131.331
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "hitch",
+   "pos": [
+    207.475,
+    18.565,
+    3.83
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    33.428,
+    17.382,
+    98.723
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "light_bar",
+   "pos": [
+    -119.659,
+    58.213,
+    -0.139
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    17.48,
+    1.503,
+    63.023
+   ],
+   "mirror": false,
+   "from": "guess from f150 by trunk"
+  },
+  {
+   "name": "nitrous_lines",
+   "pos": [
+    29.269,
+    49.31,
+    33.363
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    244.682,
+    71.993,
+    42.057
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "seats_back",
+   "pos": [
+    88.81,
+    34.056,
+    3.83
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    44.267,
+    66.85,
+    94.134
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "seats_front",
+   "pos": [
+    29.269,
+    34.273,
+    3.83
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    40.97,
+    67.263,
+    90.684
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "side_pipes",
+   "pos": [
+    11.191,
+    -3.527,
+    3.83
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    132.233,
+    18.782,
+    142.58
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "suspension",
+   "pos": [
+    117.576,
+    22.073,
+    3.485
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    9.968,
+    56.188,
+    97.988
+   ],
+   "mirror": false,
+   "from": "guess from f150 by car"
+  },
+  {
+   "name": "taillights",
+   "pos": [
+    204.898,
+    69.51,
+    3.83
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.16,
+    24.615,
+    121.222
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "trunk",
+   "pos": [
+    31.0,
+    48.35,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    356.0,
+    7.0,
+    116.0
+   ],
+   "mirror": false,
+   "from": "node"
+  },
+  {
+   "name": "trunk_floor",
+   "pos": [
+    158.016,
+    57.449,
+    52.982
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    25.469,
+    47.871,
+    17.744
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "trunk_lid",
+   "pos": [
+    155.92,
+    58.263,
+    -0.197
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    98.185,
+    25.026,
+    111.685
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by trunk"
+  }
+ ]
+}

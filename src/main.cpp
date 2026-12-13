@@ -9018,7 +9018,11 @@ int main(int argc, char** argv) {
                 font_std.draw(draw, font_std.fit(m->name, 140), 392, 7);
                 std::string cash = gh::format_cash(m->cash);
                 cash.erase(std::remove(cash.begin(), cash.end(), ','), cash.end());
-                fonts.cash.draw(draw, cash, 628 - float(fonts.cash.width(cash)), 58);
+                const gh::Button* tab = ui.current_name() == "workshop" ? ui.find("view_interior") : nullptr;
+                if (tab && !tab->hidden)   // Enhanced: the INTERIOR tab sits where the money goes; it moves up a line
+                    font_std.draw(draw, cash, 628 - float(font_std.width(cash)), 31);
+                else
+                    fonts.cash.draw(draw, cash, 628 - float(fonts.cash.width(cash)), 58);
             }
         }
         if (ui.current_name() == "workshop" && paint_picker && mech()) {

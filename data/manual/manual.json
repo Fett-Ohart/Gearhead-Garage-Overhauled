@@ -706,7 +706,7 @@
     "TOOLS in the Model Creator: views, repeat, spin, taper, bend, measure, a size ghost, a model check (with missing standard parts) and earlier saves."
    ],
    "depth": [
-    "Hoods, doors, trunk lids and tailgates can move, and open on the auction turntable. Add decal spots, roof colour pieces, paint zones, a stripe guide, lamps, the hitch, the engine sound and a chrome shell over any piece. Mark a piece Inside for the INTERIOR tab of a car, semi, camper or RV.",
+    "Hoods, doors, trunk lids and tailgates can move, and open on the auction turntable. Add decal spots, roof colour pieces, paint zones, a stripe guide, lamps, the hitch, the engine sound and a chrome shell over any piece. Mark a piece Inside for the INTERIOR tab.",
     "Ctrl+click picks several pieces. Drag the handles to move and size them. Finishes like Wood, Canvas, Carbon, Plate and Rust give pieces painted detail."
    ],
    "see": [
@@ -1229,12 +1229,11 @@
    "section": "The Workshop",
    "title": "The Interior Tab",
    "basics": [
-    "Cars, semis, campers and RVs have an INTERIOR tab: dash, gauges, stereo, carpet, headliner, door panels and seats, or a camper's dinette, bed, galley and bath. The Body tab leaves them out."
+    "Cars, semis, campers and RVs have an INTERIOR tab: dash, carpet, headliner, door panels and seats, or a camper's furniture. The Body tab leaves them out."
    ],
    "depth": [
-    "Fix and swap the inside parts there like any other. Gauges and the stereo come off before the dash, the seats before the carpet, and the door panels before their doors.",
-    "The Catalog sells Sport Gauges, a Custom Stereo, Plush Carpet, a Suede Headliner, Custom Door Panels and three seat covers. Seat covers go on the stock seats.",
-    "Look down from above and the headliner steps aside so you can see in. The inside's state makes the Comfort rating in Show Condition, and a good inside adds to what the vehicle is worth."
+    "Fix and swap the inside parts like any other. Gauges and the stereo come off before the dash, the seats before the carpet.",
+    "The Catalog sells sport gauges, a custom stereo, plush carpet, a suede headliner, custom door panels and seat covers. Seen from above, the headliner steps aside. A good inside raises Comfort and value."
    ],
    "see": [
     "show_condition",

@@ -1,0 +1,267 @@
+{
+ "car": "kawasaki_klr650",
+ "kind": "car",
+ "about": "Mount spots (tools/parts/make_library.py): pos = middle, size = box, rot = degrees about x, y, z; kit = the box of the kit part there, node = a node of the car, guess = carried over from a kit car",
+ "spots": [
+  {
+   "name": "bumper_f",
+   "pos": [
+    -62.872,
+    -0.441,
+    0.01
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    15.388,
+    8.127,
+    47.477
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "bumper_r",
+   "pos": [
+    70.629,
+    10.311,
+    -0.089
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    1.597,
+    5.144,
+    42.79
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "dash",
+   "pos": [
+    -25.611,
+    10.57,
+    -12.107
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    39.225,
+    47.441,
+    11.577
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "fuel_tank",
+   "pos": [
+    58.195,
+    1.893,
+    0.04
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    20.927,
+    44.923,
+    19.17
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "headlights",
+   "pos": [
+    -62.801,
+    9.89,
+    -0.055
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.749,
+    14.146,
+    43.43
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "hitch",
+   "pos": [
+    69.386,
+    -8.406,
+    -0.055
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    12.463,
+    9.531,
+    32.647
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "nitrous_lines",
+   "pos": [
+    2.946,
+    8.452,
+    9.712
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    91.224,
+    39.477,
+    13.908
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "seats_back",
+   "pos": [
+    25.144,
+    0.088,
+    -0.055
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    16.504,
+    36.656,
+    31.129
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "seats_front",
+   "pos": [
+    2.946,
+    0.207,
+    -0.055
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    15.275,
+    36.883,
+    29.988
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "side_pipes",
+   "pos": [
+    -3.794,
+    -20.52,
+    -0.055
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    49.3,
+    10.299,
+    47.15
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "suspension",
+   "pos": [
+    35.869,
+    -6.482,
+    -0.169
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    3.716,
+    30.81,
+    32.404
+   ],
+   "mirror": false,
+   "from": "guess from f150 by car"
+  },
+  {
+   "name": "taillights",
+   "pos": [
+    68.425,
+    19.529,
+    -0.055
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.805,
+    13.497,
+    40.087
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "trunk_floor",
+   "pos": [
+    50.946,
+    12.916,
+    16.199
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    9.495,
+    26.249,
+    5.868
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  }
+ ]
+}

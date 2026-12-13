@@ -31,6 +31,7 @@ std::vector<KindProfile> builtin() {
     bike.length = 140;
     car.id_first = 0;
     car.id_last = 499;
+    car.interior = true;   // Enhanced INTERIOR tab (dash, carpet, seats...): the Model Creator Inside toggle
     car.sets = {{"2000s", 0.6f, kFirstNewCarId, kLastNewCarId}};  // the 2002-2010 cars: 6 car picks in 10, the originals 4
     return {car, bike};
 }
