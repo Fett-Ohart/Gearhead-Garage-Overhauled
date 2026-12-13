@@ -26,6 +26,7 @@
 #include "auction.h"
 #include "buyers.h"
 #include "outdoor.h"
+#include "lotlist.h"
 #include "autocar.h"
 #include "jobgen.h"
 #include "jobs.h"
@@ -874,6 +875,9 @@ int main(int argc, char** argv) {
     bool auto_yes = false;          // a confirm box the player ticked "Don't ask again" for: answer it at once
     bool photo_mode = false;        // P in the workshop: the car over the whole screen, no buttons; Space takes a photo
     Uint64 photo_mode_since = 0;
+    auto photo_room = [&] {  // photo mode: the workshop, and the Updated car lot (L10)
+        return ui.current_name() == "workshop" || (ui.current_name() == "carlot" && settings.lot_updated());
+    };
     SDL_Texture* photo_view = nullptr;  // that full-screen view, drawn last
     int photo_view_w = 0, photo_view_h = 0;
     bool paint_picker = false;      // Body Paint: the colour chart is open over the 3D view
@@ -1782,6 +1786,13 @@ int main(int argc, char** argv) {
     const SDL_FRect find_rect{210, 452, 150, 18}, order_rect{372, 452, 120, 18};
     const SDL_FRect inspect_rect{516, 442, 117, 24};  // Enhanced auction: under Skip Car
     const SDL_FRect forsale_rect{240, 452, 160, 20};  // Enhanced car lot: under the four boxes
+    const SDL_FRect lotlist_rect{420, 452, 110, 20};  // Updated car lot: the Lot List (L3), right of For Sale
+    const SDL_FRect lotphoto_rect{110, 452, 110, 20};  // and Photo (L10), left of it
+    bool lot_list_open = false;
+    bool lot_photo_wanted = false;
+    int lot_list_scroll = 0;
+    std::vector<gh::LotListRow> lot_rows;
+    std::map<int, gh::CarDef> lot_list_defs;  // by car id, for the list's condition and worth
     std::vector<int> order_list;
     auto order_missing_list = [&]() -> std::vector<int> {
         gh::Mechanic* m = mech();
@@ -2736,6 +2747,37 @@ int main(int argc, char** argv) {
     auto deal_for = [&](const gh::OwnedCar& c) {
         gh::Mechanic* m = mech();
         return m && m->buyer_deal.is_object() && gh::BuyerOffer::from_json(m->buyer_deal).car_num == c.career_num;
+    };
+    auto open_lot_list = [&]() {  // L3: every lot car with its condition and worth
+        gh::Mechanic* m = mech();
+        if (!m) return;
+        lot_rows.clear();
+        for (gh::OwnedCar* c : m->lot_cars()) {
+            gh::LotListRow r;
+            r.num = c->career_num;
+            r.status = deal_for(*c) ? 2 : c->for_sale ? 1 : 0;
+            const gh::CarInfo* info = gh::find_car(car_infos, c->car_id);
+            auto it = lot_list_defs.find(c->car_id);
+            if (it == lot_list_defs.end() && info) {
+                gh::CarDef d;
+                std::string err;
+                if (gh::load_cardef(pack_for(info->folder), info->folder, d, err)) it = lot_list_defs.emplace(c->car_id, std::move(d)).first;
+            }
+            if (it != lot_list_defs.end()) {
+                gh::Auto a(it->second);
+                std::vector<gh::FittedPart> parts;
+                for (const auto& p : c->parts) parts.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out});
+                a.set_fitted(parts);
+                r.name = it->second.name;
+                r.condition = gh::condition_percent(a);
+                r.worth = int(std::lround(gh::car_value(a) * gh::paint_value_factor(c->worn)));
+            } else {
+                r.name = info ? info->folder : "?";
+            }
+            lot_rows.push_back(std::move(r));
+        }
+        lot_list_scroll = std::clamp(int(lot_pos) - gh::kLotListRows / 2, 0, gh::lot_list_max_scroll(int(lot_rows.size())));
+        lot_list_open = true;
     };
     auto sell_private = [&](int num, float price) {  // the buyer pays and drives off
         gh::Mechanic* m = mech();
@@ -3783,9 +3825,13 @@ int main(int argc, char** argv) {
             place_bid();
         } else if (action == "skip_car") {
             skip_car();
-        } else if ((action == "next_car" || action == "prev_car") && mech()) {
+        } else if ((action == "next_car" || action == "prev_car" || action.rfind("lot_car:", 0) == 0) && mech()) {
             auto lot = mech()->lot_cars();
-            if (!lot.empty()) lot_pos = (lot_pos + (action == "next_car" ? 1 : lot.size() - 1)) % lot.size();
+            if (action.rfind("lot_car:", 0) == 0) {  // a row of the Lot List
+                const size_t k = size_t(std::max(0, std::atoi(action.c_str() + 8)));
+                if (k >= lot.size() || k == lot_pos) return;
+                lot_pos = k;
+            } else if (!lot.empty()) lot_pos = (lot_pos + (action == "next_car" ? 1 : lot.size() - 1)) % lot.size();
             if (lot.size() > 1) sounds.play("sound/Sound16/misc/footstep1.wav");  // walking to the next car (0x46d1dd)
             const gh::Camera before = cam;
             lot_overview = false;
@@ -4158,6 +4204,7 @@ int main(int argc, char** argv) {
         if (shop.ratchet_on()) return;  // the Air Ratchet holds the mouse until its bolts are done
         if (editor.picker_open && ui.current_name() == "editor") return;  // the Open Car list takes the click on release
         if (modeler.picker_open && ui.current_name() == "modeler") return;
+        if (lot_list_open && ui.current_name() == "carlot") return;  // the Lot List takes the click on release
         if (ui.current_name() == "modeler" && in_view3d(p)) {  // grab a point handle of the chosen piece
             if (int h = modeler_handle_at(p); h >= 0) {
                 modeler.commit_typing();
@@ -4213,6 +4260,15 @@ int main(int argc, char** argv) {
         }
         if (menu.open()) { menu_result(menu.mouse_up(p.x, p.y, settings)); return; }
         if (dlg.open()) { dialog_answer(dlg.mouse_up(p.x, p.y)); return; }
+        if (lot_list_open && ui.current_name() == "carlot") {
+            const int k = gh::lot_list_at(int(lot_rows.size()), lot_list_scroll, p.x, p.y);
+            if (k == -1) return;
+            lot_list_open = false;
+            ui.mouse_up(-1, -1);
+            if (k >= 0) act("lot_car:" + std::to_string(k));
+            else sounds.play(ui.click_sound());
+            return;
+        }
         if (ui.current_name() == "modeler") {
             if (modeler.picker_open) {
                 int i = modeler.picker_at(p.x, p.y);
@@ -4448,6 +4504,14 @@ int main(int argc, char** argv) {
         if (decal_mode != 0 && ui.current_name() == "workshop") {
             bool keep = decal_mode != 3;
             if (decal_click(p) || keep) { ui.mouse_up(-1, -1); return; }
+        }
+        if (ui.current_name() == "carlot" && settings.lot_updated() && mech() && !mech()->lot_cars().empty() &&
+            (in_rect(lotlist_rect, p) || (in_rect(lotphoto_rect, p) && !lot_overview))) {
+            ui.mouse_up(-1, -1);
+            sounds.play(ui.click_sound());
+            if (in_rect(lotlist_rect, p)) open_lot_list();
+            else lot_photo_wanted = true;  // run_shortcut comes later in the file
+            return;
         }
         if (ui.current_name() == "carlot" && settings.updated() && in_rect(forsale_rect, p) && mech() && !lot_overview) {
             ui.mouse_up(-1, -1);
@@ -4881,8 +4945,11 @@ int main(int argc, char** argv) {
         }
         if (id == "photo") {
             if (photo_mode) { photo_mode = false; return true; }
-            if (!ws || !car_state || shop.ratchet_on() || job_showcase_until) return false;
+            const bool lot_photo = ui.current_name() == "carlot" && settings.lot_updated() && !lot_overview && !lot_list_open;
+            if (!(ws || lot_photo) || !car_state || shop.ratchet_on() || job_showcase_until) return false;
             photo_mode = true;
+            photo_mode_since = SDL_GetTicks();
+            if (lot_photo) return true;  // the lot camera already looks at the car
             photo_mode_since = SDL_GetTicks();
             // turn about the middle of what is drawn (the car's bounds also hold hidden pieces)
             gh::Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
@@ -4925,12 +4992,14 @@ int main(int argc, char** argv) {
     // Window pixels -> 640x480 units. While a pop-up box or the menu is up, everything sits in the middle.
     auto to_view = [&](float wx, float wy) {
         const SDL_FPoint c = draw.window_to_canvas(wx, wy);
-        const bool list_up = (ui.current_name() == "editor" && editor.picker_open) || (ui.current_name() == "modeler" && modeler.picker_open);
+        const bool list_up = (ui.current_name() == "editor" && editor.picker_open) || (ui.current_name() == "modeler" && modeler.picker_open) ||
+                             (ui.current_name() == "carlot" && lot_list_open);
         if (dlg.open() || menu.open() || list_up) return SDL_FPoint{c.x - draw.layout.centre_dx(), c.y};
         return draw.layout.to_classic(c);
     };
     for (int n = 0; running; ++n) {
         sounds.update();
+        if (lot_photo_wanted) { lot_photo_wanted = false; run_shortcut("photo"); }
         if (ui.current_name() == "signin")  // Sandbox buttons follow the badge (and the game mode)
             for (int r = 0; r < gh::Mechanic::kMaxSlots; ++r)
                 if (gh::Button* b = ui.find_in("signin", "sandbox_" + std::to_string(r)))
@@ -5211,6 +5280,11 @@ int main(int argc, char** argv) {
                     SDL_FPoint p = to_view(ev.wheel.mouse_x, ev.wheel.mouse_y);
                     if (menu.open()) { menu.wheel(ev.wheel.y); break; }  // scrolls the Changes list; no zooming behind it
                     if (ui.current_name() == "modeler" && modeler.picker_open) { modeler.picker_scroll_by(ev.wheel.y > 0 ? -3 : 3); break; }
+                    if (ui.current_name() == "carlot" && lot_list_open) {
+                        lot_list_scroll = std::clamp(lot_list_scroll + (ev.wheel.y > 0 ? -1 : ev.wheel.y < 0 ? 1 : 0), 0,
+                                                     gh::lot_list_max_scroll(int(lot_rows.size())));
+                        break;
+                    }
                     if (ui.current_name() == "modeler" && modeler.row_at(p.x, p.y) >= -1 && p.x >= gh::ModelCreator::kList.x &&
                         p.y >= gh::ModelCreator::kList.y && p.y < gh::ModelCreator::kList.y + gh::ModelCreator::kList.h) {
                         modeler.scroll_by(ev.wheel.y > 0 ? -3 : 3);
@@ -5389,6 +5463,7 @@ int main(int argc, char** argv) {
                     switch (ev.key.key) {
                         case SDLK_ESCAPE:  // first leaves photo mode or puts down an Air Ratchet job, else quits
                             if (photo_mode) photo_mode = false;
+                            else if (lot_list_open && ui.current_name() == "carlot") lot_list_open = false;
                             else if (shop.ratchet_on() && car_state) { shop.cancel_ratchet(*car_state); ratchet_done(); save_mech(); }
                             else if (!settings.updated()) running = false;  // the original: Esc quits
                             else {  // the Esc menu: Resume, Settings, Quit
@@ -5883,7 +5958,8 @@ int main(int argc, char** argv) {
             // Sky first, like the original: stretched over the view except its bottom 10 pixels, 3D drawn on top.
             const std::string& sky_img = ui.current().sky;
             SDL_Texture* sky = (scene_gpu && !sky_img.empty()) ? draw.image(sky_img) : nullptr;
-            if (SDL_Texture* t = r3d.draw(tw, th, in_yard ? yard_cam : cam, items, bg, sky, float(v3.h - 10) / float(v3.h))) {
+            // photo mode covers the view with its own full-screen picture: no need to draw it twice
+            if (SDL_Texture* t = photo_mode && photo_room() ? nullptr : r3d.draw(tw, th, in_yard ? yard_cam : cam, items, bg, sky, float(v3.h - 10) / float(v3.h))) {
                 SDL_FRect dst{float(v3.x), float(v3.y), float(v3.w), float(v3.h)};
                 tex_at(ren, draw, t, nullptr, dst);
                 if (outdoor && ui.current_name() == "auction" && stage_placed_updated && !std::getenv("GH_STAGE_STYLE")) {
@@ -5980,7 +6056,7 @@ int main(int argc, char** argv) {
                     }
                 }
             }
-            if (photo_mode && ui.current_name() == "workshop") {  // the whole screen, kept for the end of the frame
+            if (photo_mode && photo_room()) {  // the whole screen, kept for the end of the frame
                 const float k = std::max(1.0f, scale);
                 const int pw = int(std::lround(640 * k)), ph = int(std::lround(480 * k));
                 if (!photo_view || photo_view_w != pw || photo_view_h != ph) {
@@ -5989,7 +6065,7 @@ int main(int argc, char** argv) {
                     photo_view_w = pw;
                     photo_view_h = ph;
                 }
-                if (SDL_Texture* t = photo_view ? r3d.draw(pw, ph, cam, items, bg, nullptr) : nullptr) {
+                if (SDL_Texture* t = photo_view ? r3d.draw(pw, ph, cam, items, bg, sky, sky ? float(ph - 10) / float(ph) : 1) : nullptr) {
                     SDL_Texture* before = SDL_GetRenderTarget(ren);
                     SDL_SetRenderTarget(ren, photo_view);
                     SDL_RenderTexture(ren, t, nullptr, nullptr);
@@ -6056,12 +6132,12 @@ int main(int argc, char** argv) {
             }
             // Camera (0x40d172): the car drawn over the whole 640x480 frame, the Mekada logo at 5,5, saved under
             // SnapShots/<mechanic>/NNN (first free number below 1000; Enhanced keeps going), then a white flash.
-            if (photo_pending && ui.current_name() == "workshop") {
+            if (photo_pending && photo_room()) {
                 photo_pending = false;
                 flash_until = SDL_GetTicks() + 250;
                 float k = std::max(1.0f, scale);
                 int pw = int(std::lround(640 * k)), ph = int(std::lround(480 * k));
-                SDL_Texture* shot = r3d.draw(pw, ph, cam, items, bg, nullptr);
+                SDL_Texture* shot = r3d.draw(pw, ph, cam, items, bg, sky, sky ? float(ph - 10) / float(ph) : 1);
                 SDL_Texture* frame = shot ? SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET, pw, ph) : nullptr;
                 if (frame) {
                     SDL_Texture* before = SDL_GetRenderTarget(ren);
@@ -6546,6 +6622,19 @@ int main(int argc, char** argv) {
                 font_std.draw(draw, t, forsale_rect.x + (forsale_rect.w - float(font_std.width(t))) / 2,
                               forsale_rect.y + std::floor((forsale_rect.h - float(font_std.height())) / 2));
             }
+            if (settings.lot_updated() && !lot.empty()) {  // Lot List and Photo, beside For Sale
+                for (int b = 0; b < 2; ++b) {
+                    if (b == 1 && lot_overview) continue;
+                    const SDL_FRect r = b == 0 ? lotlist_rect : lotphoto_rect;
+                    SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
+                    rect_at(ren, draw, r);
+                    SDL_SetRenderDrawColor(ren, 0, 0, 0, 220);
+                    SDL_FRect in{r.x + 1, r.y + 1, r.w - 2, r.h - 2};
+                    fill_at(ren, draw, in);
+                    const std::string t = font_std.fit(b == 0 ? "Lot List" : "Photo", int(r.w) - 6);
+                    font_std.draw(draw, t, r.x + (r.w - float(font_std.width(t))) / 2, r.y + std::floor((r.h - float(font_std.height())) / 2));
+                }
+            }
             if (settings.lot_updated() && !lot.empty() && car_state && v3.w > 0) {
                 // Updated lot: the car's condition in the view's corner, and a card with more when the pointer
                 // rests on the car
@@ -6627,7 +6716,8 @@ int main(int argc, char** argv) {
         }
         if (ui.current_name() == "workshop" && decal_mode == 3)
             if (const gh::DecalDef* d = gh::find_decal(decal_defs, decal_pick)) draw.draw_fit(d->image, mouse.x + 10, mouse.y + 10, 24, 24);
-        if (photo_mode && (ui.current_name() != "workshop" || !car_state || dlg.open())) photo_mode = false;
+        if (photo_mode && (!photo_room() || !car_state || dlg.open())) photo_mode = false;
+        if (lot_list_open && (ui.current_name() != "carlot" || dlg.open() || !mech())) lot_list_open = false;
         if (photo_mode && photo_view) {
             SDL_FRect all{0, 0, 640, 480};
             tex_at(ren, draw, photo_view, nullptr, all);
@@ -6642,6 +6732,45 @@ int main(int argc, char** argv) {
             }
         }
         draw.layout.push(draw.layout.centre_dx());  // pop-up boxes and the menu sit in the middle
+        if (lot_list_open && ui.current_name() == "carlot") {  // the Lot List (L3): black card, gold edge, like Coming Up
+            const int n = int(lot_rows.size());
+            const SDL_FRect c = gh::lot_list_card(n);
+            SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
+            SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
+            fill_at(ren, draw, c);
+            SDL_SetRenderDrawColor(ren, 0, 0, 0, 240);
+            SDL_FRect in{c.x + 1, c.y + 1, c.w - 2, c.h - 2};
+            fill_at(ren, draw, in);
+            const float cx[4] = {c.x + 10, c.x + 250, c.x + 330, c.x + 395};  // car, condition, worth, status
+            const float lh = float(font_std.height());
+            font_std.draw(draw, "Car Lot", cx[0], c.y + 7);
+            font_tiny.draw(draw, "Condition", cx[1], c.y + 11);
+            font_tiny.draw(draw, "Worth", cx[2], c.y + 11);
+            const int top = std::clamp(lot_list_scroll, 0, gh::lot_list_max_scroll(n));
+            const int hover = gh::lot_list_at(n, top, mouse.x, mouse.y);
+            for (int i = 0; i < std::min(n, gh::kLotListRows); ++i) {
+                const int k = top + i;
+                const gh::LotListRow& r = lot_rows[size_t(k)];
+                const SDL_FRect rr = gh::lot_list_row(n, i);
+                if (k == hover || k == int(lot_pos)) {
+                    SDL_SetRenderDrawColor(ren, 214, 165, 33, k == hover ? 90 : 45);
+                    fill_at(ren, draw, rr);
+                }
+                const float ty = rr.y + std::floor((rr.h - lh) / 2);
+                font_std.draw(draw, font_std.fit(std::to_string(r.num) + "  " + r.name, int(cx[1] - cx[0]) - 8), cx[0] - 4, ty);
+                font_std.draw(draw, std::to_string(r.condition) + "%", cx[1], ty);
+                font_std.draw(draw, "$" + std::to_string(r.worth), cx[2], ty);
+                font_std.draw(draw, font_std.fit(gh::lot_list_status(r.status), int(c.x + c.w - cx[3]) - 8), cx[3], ty);
+            }
+            if (gh::lot_list_max_scroll(n) > 0) {  // a thin bar on the right when the list is longer than the card
+                const SDL_FRect r0 = gh::lot_list_row(n, 0);
+                const float th = r0.h * float(gh::kLotListRows);
+                const float bh = th * float(gh::kLotListRows) / float(n), by = r0.y + (th - bh) * float(top) / float(gh::lot_list_max_scroll(n));
+                SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
+                SDL_FRect bar{c.x + c.w - 5, by, 2, bh};
+                fill_at(ren, draw, bar);
+            }
+        }
         dlg.draw(draw, fonts);
         menu.draw(draw, fonts, settings);
         draw.layout.pop();

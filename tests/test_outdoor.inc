@@ -242,3 +242,20 @@ TEST(lot_dust_builds_up) {
     const auto back = gh::Mechanic::from_json(m.to_json());
     CHECK(back && back->cars.size() == 1 && back->cars[0].parked == 7);
 }
+
+TEST(lot_list_rows) {
+    // the card sits inside the screen, a row maps back to its lot index (scroll counted), outside closes
+    for (int n : {1, 3, 8, 10, 14}) {
+        const SDL_FRect c = gh::lot_list_card(n);
+        CHECK(c.x >= 0 && c.y >= 0 && c.x + c.w <= 640 && c.y + c.h <= 452);  // clear of the buttons under the view
+        for (int i = 0; i < std::min(n, gh::kLotListRows); ++i) {
+            const SDL_FRect r = gh::lot_list_row(n, i);
+            CHECK(gh::lot_list_at(n, 0, r.x + 5, r.y + r.h / 2) == i);
+            CHECK(gh::lot_list_at(n, gh::lot_list_max_scroll(n), r.x + 5, r.y + r.h / 2) == i + gh::lot_list_max_scroll(n));
+        }
+        CHECK(gh::lot_list_at(n, 0, c.x - 1, c.y + 10) == -2);
+        CHECK(gh::lot_list_at(n, 0, c.x + 20, c.y + 4) == -1);  // the heading
+    }
+    CHECK(gh::lot_list_max_scroll(14) == 4 && gh::lot_list_max_scroll(8) == 0);
+    CHECK(std::string(gh::lot_list_status(2)) == "Buyer Waiting" && std::string(gh::lot_list_status(0)).empty());
+}
