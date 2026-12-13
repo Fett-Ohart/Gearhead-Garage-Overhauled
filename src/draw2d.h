@@ -35,6 +35,10 @@ public:
     // and sizes stay in the original image's pixels, so screens look the same, only sharper.
     void set_upscaled(bool on);
     bool upscaled() const { return upscaled_; }
+    // UI style (Enhanced, Settings "UI Style"): skins/<id>/<path> in the pack (made at 4x, with alpha) is used in
+    // place of the original art where it exists. "" = the original art.
+    void set_skin(const std::string& id);
+    const std::string& skin() const { return skin_; }
     void release();  // frees all textures; call before destroying the renderer
     void begin_frame();
     // Draws an image from the pack with its top-left corner at (x, y) in 640x480 coordinates.
@@ -95,6 +99,7 @@ private:
     SDL_Renderer* r_;
     bool raw_ = false;
     bool upscaled_ = false;
+    std::string skin_;
     const AssetPack& pack_;
     ScaleMode mode_ = ScaleMode::Sharp;
     std::unordered_map<std::string, Tex> cache_;

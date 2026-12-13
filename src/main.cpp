@@ -551,6 +551,23 @@ int main(int argc, char** argv) {
         if (!dpy || !SDL_GetDisplayBounds(dpy, &b)) b = {};
         menu.set_window_sizes(gh::window_sizes(b.w, b.h, settings.width, settings.height));
     };
+    {   // UI styles in the pack (made by tools/skins/make_skins.py)
+        std::vector<std::pair<std::string, std::string>> styles;
+        if (auto j = pack.load_json("skins/index.json"); j && j->is_array())
+            for (const auto& e : *j)
+                if (e.is_object() && e.value("id", std::string()).size() && e.value("name", std::string()).size())
+                    styles.emplace_back(e.value("id", std::string()), e.value("name", std::string()));
+        menu.set_styles(styles);
+    }
+    // The style drawn: the setting's, if the pack has it (else the original art).
+    std::map<std::string, bool> skin_have;  // looked up once per style
+    auto skin_now = [&]() -> std::string {
+        const std::string id = settings.skin();
+        if (id.empty()) return id;
+        auto it = skin_have.find(id);
+        if (it == skin_have.end()) it = skin_have.emplace(id, pack.exists("skins/" + id + "/gfx/Gfx24/workshop.png")).first;
+        return it->second ? id : std::string();
+    };
     int mech_slot = -1;
     bool car_is_workshop = false;  // the car loaded is the workshop car (not one in the lot or at the auction)
     // Sandbox (Enhanced, unlocked by the Legend badge): a free-build copy of the garage per sign-in row, kept apart in
@@ -5493,6 +5510,7 @@ int main(int argc, char** argv) {
             }
         }
 
+        draw.set_skin(skin_now());  // UI style (cheap when unchanged)
         {   // wide screens: the canvas for this window, and the current screen's plan
             int ww = 0, wh = 0;
             SDL_GetWindowSizeInPixels(win, &ww, &wh);

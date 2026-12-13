@@ -89,6 +89,11 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "wide_screen") {
             if (!to_bool(v, b)) { bad("bad wide_screen"); continue; }
             s.wide_screen = b;
+        } else if (k == "ui_style") {
+            bool ok = !v.empty() && v.size() <= 32;
+            for (char c : v) ok = ok && ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_');
+            if (!ok) { bad("bad ui_style"); continue; }
+            s.ui_style = v;
         } else if (k == "parts_bin") {
             if (v != "classic" && v != "tall") { bad("bad parts_bin"); continue; }
             s.parts_bin = v;
@@ -150,7 +155,9 @@ std::string Settings::to_text() const {
       << "# wide windows: wide screens (true) or the 640x480 screens with bars (false)\n"
       << "wide_screen = " << (wide_screen ? "true" : "false") << "\n"
       << "# Workshop Parts Bin: classic, or tall (bigger viewer, the bin opens from its tab)\n"
-      << "parts_bin = " << parts_bin << "\n";
+      << "parts_bin = " << parts_bin << "\n"
+      << "# UI style (Enhanced): classic (the original art) or a style from the pack's skins folder\n"
+      << "ui_style = " << ui_style << "\n";
     if (!no_ask.empty()) {
         o << "# boxes not asked any more (buy, repair, scrap)\nno_ask = ";
         for (size_t i = 0; i < no_ask.size(); ++i) o << (i ? "," : "") << no_ask[i];

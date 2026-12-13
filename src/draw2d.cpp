@@ -77,6 +77,12 @@ void Draw2D::set_upscaled(bool on) {
     release();  // reload everything from the other set
 }
 
+void Draw2D::set_skin(const std::string& id) {
+    if (id == skin_) return;
+    skin_ = id;
+    release();
+}
+
 Draw2D::Tex Draw2D::texture(const std::string& rel, Key keying) {
     const bool key_black = keying == Key::black;
     std::string key = (keying == Key::black ? "k:" : keying == Key::corner ? "c:" : "n:") + rel;
@@ -84,7 +90,11 @@ Draw2D::Tex Draw2D::texture(const std::string& rel, Key keying) {
     Tex out;
     std::optional<Image> img;
     bool hd = false;
-    if (upscaled_ && pack_.exists("hd/" + rel)) {
+    if (!skin_.empty() && pack_.exists("skins/" + skin_ + "/" + rel)) {  // the UI style's own art (4x, alpha)
+        img = pack_.load_image("skins/" + skin_ + "/" + rel);
+        hd = img.has_value();
+    }
+    if (!img && upscaled_ && pack_.exists("hd/" + rel)) {
         img = pack_.load_image("hd/" + rel);
         hd = img.has_value();
     }
