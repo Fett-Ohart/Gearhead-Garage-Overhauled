@@ -82,7 +82,8 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
             if (!to_int(v, i) || i < 0 || i > 100) { bad("bad " + k); continue; }
             (k == "sound_volume" ? s.sound_volume : s.music_volume) = i;
         } else if (k == "workshop") {
-            if (v != "bay" && v != "grey") { bad("bad workshop"); continue; }
+            if (v == "grey") v = "gray";  // settings saved before the American spelling
+            if (v != "bay" && v != "gray") { bad("bad workshop"); continue; }
             s.workshop = v;
         } else if (k == "carlot" || k == "auction") {
             if (v != "updated" && v != "classic") { bad("bad " + k); continue; }
@@ -198,13 +199,13 @@ std::string Settings::to_text() const {
       << "game_chosen = " << (game_chosen ? "true" : "false") << "\n"
       << "# 0 (off) to 100\n"
       << "sound_volume = " << sound_volume << "\nmusic_volume = " << music_volume << "\n";
-    o << "# comfort: pause while the window is in the background, bigger small text, colour-blind condition colours\n"
+    o << "# comfort: pause while the window is in the background, bigger small text, color-blind condition colors\n"
       << "pause_unfocused = " << (pause_unfocused ? "true" : "false") << "\n"
       << "large_text = " << (large_text ? "true" : "false") << "\n"
       << "# true: every letter bigger (Text Size: Large)\n"
       << "big_text = " << (big_text ? "true" : "false") << "\n"
       << "colorblind = " << (colorblind ? "true" : "false") << "\n"
-      << "# Workshop background: bay (a small garage) or grey (the original plain grey)\n"
+      << "# Workshop background: bay (a small garage) or gray (the original plain gray)\n"
       << "workshop = " << workshop << "\n"
       << "# Car Lot and Auction looks: updated or classic (the original's)\n"
       << "carlot = " << carlot << "\nauction = " << auction << "\n"

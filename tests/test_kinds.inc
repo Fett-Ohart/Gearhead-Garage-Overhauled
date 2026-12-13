@@ -10,8 +10,8 @@ namespace {
 gh::KindProfile atv_profile() {
     gh::KindProfile k;
     std::string err;
-    gh::kind_profile_from_json({{"id", "atv"}, {"label", "ATV"}, {"noun", "quad"}, {"share", 0.1}, {"tyres", "atv"},
-                                {"labour", {1.5, 1.5, 1.5, 1.5, 1.5}}, {"size", "small"}, {"length", 130}},
+    gh::kind_profile_from_json({{"id", "atv"}, {"label", "ATV"}, {"noun", "quad"}, {"share", 0.1}, {"tires", "atv"},
+                                {"labor", {1.5, 1.5, 1.5, 1.5, 1.5}}, {"size", "small"}, {"length", 130}},
                                k, err);
     return k;
 }
@@ -21,9 +21,9 @@ TEST(kinds_builtin_match_old_values) {
     gh::reset_kind_profiles();
     const auto& car = gh::kind_profile("car");
     const auto& bike = gh::kind_profile("bike");
-    CHECK(car.id == "car" && car.lean == 0 && car.share == 0 && car.labour[4] == 1.0f);
+    CHECK(car.id == "car" && car.lean == 0 && car.share == 0 && car.labor[4] == 1.0f);
     CHECK(bike.base == gh::VehicleKind::bike && bike.lean == 0.14f && bike.share == 0.25f);
-    CHECK(bike.labour[0] == 1.9f && bike.labour[3] == 2.0f && bike.labour[4] == 2.8f);
+    CHECK(bike.labor[0] == 1.9f && bike.labor[3] == 2.0f && bike.labor[4] == 2.8f);
     CHECK(bike.parts[0] == gh::kBikeParts[0] && bike.bolts[1] == gh::kBikeBolts[1]);
     CHECK(gh::bike_labour(4) == 2.8f);
     CHECK(gh::kind_profile("nonsense").id == "car");
@@ -138,7 +138,7 @@ TEST(kinds_with_noun) {
     CHECK(gh::with_noun("Fix the whole car please.", k) == "Fix the whole quad please.");
     CHECK(gh::with_noun("my cart and the cars", k) == "my cart and the cars");  // whole words only
     CHECK(gh::with_noun("Fix the whole car.", gh::kind_profile("car")) == "Fix the whole car.");
-    CHECK(gh::with_noun("Your car is ready", k) == "Your car is ready");  // capitalised: left alone
+    CHECK(gh::with_noun("Your car is ready", k) == "Your car is ready");  // capitalized: left alone
 }
 
 TEST(kinds_pick_vehicle_shares) {
@@ -174,8 +174,8 @@ TEST(kinds_pick_vehicle_shares) {
     CHECK(bikes > 2200 && bikes < 2800);
     CHECK(atvs > 750 && atvs < 1250);
     CHECK(cars > 6200 && cars < 6800);
-    // labour from the type
-    CHECK(gh::kind_profile("atv").labour[2] == 1.5f);
+    // labor from the type
+    CHECK(gh::kind_profile("atv").labor[2] == 1.5f);
     // a starter for it: the car starter set to its type
     gh::ModelDoc d = gh::starter_for_kind(p, "atv");
     CHECK(d.kind == "atv" && !d.pieces.empty() && d.name == "My ATV");
@@ -190,10 +190,10 @@ TEST(kinds_pick_vehicle_shares) {
 
 TEST(kinds_parts_and_tyres_never_cross) {
     gh::reset_kind_profiles();
-    gh::LibPart tyre;
-    tyre.name = "Whitewall Tyre";
-    tyre.spot = "wheel_lf";
-    tyre.fits = gh::Fits::car;
+    gh::LibPart tire;
+    tire.name = "Whitewall Tire";
+    tire.spot = "wheel_lf";
+    tire.fits = gh::Fits::car;
     gh::LibPart scoop;
     scoop.name = "Hood Scoop";
     scoop.spot = "hood_top";
@@ -201,10 +201,10 @@ TEST(kinds_parts_and_tyres_never_cross) {
     steering.name = "Steering Wheel";
     steering.spot = "dash";
     std::string why;
-    CHECK(gh::part_fits_kind(tyre, "car"));
-    CHECK(!gh::part_fits_kind(tyre, "bike", &why) && !why.empty());
-    CHECK(gh::wheel_part(tyre) && !gh::wheel_part(scoop) && !gh::wheel_part(steering));
-    // pretend an ATV type is installed: car parts go on, car tyres don't
+    CHECK(gh::part_fits_kind(tire, "car"));
+    CHECK(!gh::part_fits_kind(tire, "bike", &why) && !why.empty());
+    CHECK(gh::wheel_part(tire) && !gh::wheel_part(scoop) && !gh::wheel_part(steering));
+    // pretend an ATV type is installed: car parts go on, car tires don't
     namespace fs = std::filesystem;
     fs::path dir = fs::temp_directory_path() / "gh_kinds_test2";
     fs::remove_all(dir);
@@ -217,7 +217,7 @@ TEST(kinds_parts_and_tyres_never_cross) {
     gh::load_kind_profiles(p);
     CHECK(gh::part_fits_kind(scoop, "atv"));
     CHECK(gh::part_fits_kind(steering, "atv"));
-    CHECK(!gh::part_fits_kind(tyre, "atv", &why) && why.find("quad") != std::string::npos);
+    CHECK(!gh::part_fits_kind(tire, "atv", &why) && why.find("quad") != std::string::npos);
     gh::LibPart only_atv = scoop;
     only_atv.kinds = {"atv"};
     only_atv.id = "atv_scoop";

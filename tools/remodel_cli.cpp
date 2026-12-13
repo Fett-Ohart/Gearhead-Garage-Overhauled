@@ -5,7 +5,7 @@
 //   gh_remodel car <assets> <model.json> <custom root>     MAKE CAR for a new model (one car per trim) into
 //                                                          <custom root>/cars/, with the job-length check; GH_TRIS=1
 //                                                          also lists the triangles of each part; the model's
-//                                                          "library" parts (tyres and rims) are fitted to each car
+//                                                          "library" parts (tires and rims) are fitted to each car
 // The custom root is <userdata>/custom. Model files can be opened and changed in the Model Creator as usual.
 #include <cstdio>
 #include <cstdlib>

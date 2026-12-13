@@ -425,7 +425,7 @@ bool import_3ds(const std::string& path, ImportedModel& out, std::string& error)
     out.axes = std::move(axes);
     // CarMake (SpecEd's model step) mirrors x and moves the car near the middle: the converted official cars are
     // the 3ds pieces with x negated (checked against the Mustang: every piece matches up to one shift). Do the
-    // same, centred on the car without the photo model.
+    // same, centered on the car without the photo model.
     Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
     for (auto& im : out.meshes)
         for (auto& v : im.verts) {
@@ -875,7 +875,7 @@ bool write_car_model(const ImportedModel& m, const std::string& dir_s, const std
         }
         materials.push_back({{"name", im.paint ? std::string("MultiMatPaint") : im.name}, {"pbrMetallicRoughness", pbr}, {"doubleSided", true}});
     }
-    // Geometry: one node per piece name, stored around the piece's centre (so engine parts spin about it).
+    // Geometry: one node per piece name, stored around the piece's center (so engine parts spin about it).
     std::vector<std::string> names;
     for (const auto& im : m.meshes)
         if (std::find(names.begin(), names.end(), im.name) == names.end()) names.push_back(im.name);

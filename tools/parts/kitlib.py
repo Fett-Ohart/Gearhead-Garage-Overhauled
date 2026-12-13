@@ -134,7 +134,7 @@ def box(lo, hi):
 
 
 def obox(center, size, R, r=1.0):
-    """Rounded box of the given size centred on center, turned by matrix R."""
+    """Rounded box of the given size centered on center, turned by matrix R."""
     s = np.asarray(size, float) / 2
     return xf(rbox(-s, s, r), R, center)
 
@@ -383,7 +383,7 @@ class Kit:
 def sweep(profile, path, up=(0, 1, 0), per=1, caps=True, smooth=False):
     """Sweep a closed 2D profile [(n, u), ...] (counter-clockwise seen with the path coming at you) along a path.
     Local axes at each path point: u = `up` made square to the path, n = u x tangent (the outward side for a
-    path running towards -z on the car's front, towards +z at the back)."""
+    path running toward -z on the car's front, toward +z at the back)."""
     C = catmull(path, per) if smooth else np.asarray(path, float)
     T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]
     Pr = np.asarray(profile, float)

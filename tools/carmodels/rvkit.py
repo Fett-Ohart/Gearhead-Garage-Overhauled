@@ -84,7 +84,7 @@ def front_face(m, b, *, grille=(0.12, 0.12, 0.13), grille_w=0.5, lamps="round2",
 
 
 def cab(m, b, *, x_door, door_w=46, both_doors=True, ws_y=(0.48, 0.86), mirror_y=0.62):
-    """Cab doors with their windows, mirrors and wipers. x_door: cab door centre."""
+    """Cab doors with their windows, mirrors and wipers. x_door: cab door center."""
     s = b.s
     hgt = b.yt - b.yb
     for side, sz in (("Left", 1), ("Right", -1)):
@@ -143,7 +143,7 @@ def poptop(m, b, x0, x1, h, canvas=CANVAS_TAN, lid=None, part="Pop-top", tent_fr
 
 
 def high_top(m, b, x0, x1, h, color=None):
-    """A raised fibreglass roof over x0..x1 with rounded front and back."""
+    """A raised fiberglass roof over x0..x1 with rounded front and back."""
     secs = []
     for k in range(11):
         u = k / 10

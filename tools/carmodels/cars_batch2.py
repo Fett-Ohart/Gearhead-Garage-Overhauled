@@ -1,6 +1,6 @@
 """Batch 2 of the 2002-2010 cars (from the approved candidate list): 2005 Ford Mustang GT, 2007 Toyota Camry,
 2005 Chrysler PT Cruiser, 2003 Dodge Ram 1500, 2003 Hummer H2. Run: python3 -I cars_batch2.py <out dir>
-Scale: 64 game units per metre; real lengths, widths, heights and wheelbases."""
+Scale: 64 game units per meter; real lengths, widths, heights and wheelbases."""
 import os
 import sys
 
@@ -154,7 +154,7 @@ def dodge_ram():
     cab_back, bed_front = -60, -62
     xa = 92
     m.engine = "v8_modern"
-    # the fenders fall away from the hood: the body top drops 7 towards the nose at the sides
+    # the fenders fall away from the hood: the body top drops 7 toward the nose at the sides
     prof = Profile(xf=xf, xr=xr, hw=hw, ys=ys, yb=yb, xa=xa, xc=cab_back, nose_drop=9, hood_curve=1.3, nose_r=7,
                    nose_flat=0.72, tail_r=0, lean=1.2)
     z, doors, gh = truck_cab(m, prof=prof, axf=axf, axr=axr, R=R, tw=tw, cab_back=cab_back, bed_front=bed_front, xa=xa,
@@ -211,7 +211,7 @@ def dodge_ram():
 
 def hummer_h2():
     """2003 Hummer H2: all flat slabs: tall slab sides with hardly any lean, a short flat hood, an upright shallow
-    windshield under a flat roof, the seven-slot grille with round lamps, black flares over huge tyres, a brush
+    windshield under a flat roof, the seven-slot grille with round lamps, black flares over huge tires, a brush
     guard, the spare on the side-hinged back door."""
     L, W = 309, 132
     xf, xr = L / 2, -L / 2
@@ -242,7 +242,7 @@ def hummer_h2():
     m.span("Brush Guard Top", "Box", xf + 9, xf + 12, yt - 5, yt - 2, -30, 30, color=BLACK, edge=1, steps=1, smooth=True)
     step_bumper(m, "Rear Bumper", xr - 7, xr, ys - 6, ys + 6, hw + 1, color=BLACK, edge=2, steps=2, smooth=True)
     back(m, prof, "Tail Light", 54, 63, yb - 26, yb - 4, proud=0.9, n=2, color=RED, finish=LIGHT)
-    m.add("Spare Tire", "Wheel", (xr - 11, yb - 20, -8), (2 * R - 4, 2 * R - 4, 18), color=GREY, rot=(0, 90, 0))
+    m.add("Spare Tire", "Wheel", (xr - 11, yb - 20, -8), (2 * R - 4, 2 * R - 4, 18), color=GRAY, rot=(0, 90, 0))
     m.add("Spare Tire Carrier", "Box", (xr - 1.5, yb - 20, -8), (3, 10, 10), color=BLACK)
     g.update(spoiler=None, side_pipes=True, y_side_pipes=ys - 6,
              cb=(xr + 14, g["roof"][2] - 0.3, g["roof"][3] - 10))

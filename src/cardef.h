@@ -18,7 +18,7 @@ enum class Region { engine = 1, body = 2, running_gear = 3 };
 // What sort of vehicle a car.json describes ("kind": "car" | "bike"; missing = car, so the original cars and
 // old saves read as before). Parts never cross kinds: a part belongs to one model (OwnedPart.car_id).
 enum class VehicleKind { car = 0, bike = 1 };
-VehicleKind vehicle_kind_from(const std::string& s);  // the type's built-in behaviour (unknown: car)
+VehicleKind vehicle_kind_from(const std::string& s);  // the type's built-in behavior (unknown: car)
 const char* vehicle_kind_name(VehicleKind k);
 // Save ids: shipped cars below 500 (the official ones below 200, the 2002-2010 cars 200-299), shipped bikes 500-599,
 // the player's own vehicles 1000 and up.
@@ -60,7 +60,7 @@ struct PartDef {
     int perf_handling = 0, perf_looks = 0;
 };
 
-// Where a made vehicle's wheel sits (car.json "wheels", written by MAKE CAR): its node, centre (car space) and
+// Where a made vehicle's wheel sits (car.json "wheels", written by MAKE CAR): its node, center (car space) and
 // radius. The lot's cinder blocks and the auction stage use them; vehicles without the list are guessed by node names.
 struct WheelPoint {
     std::string node;
@@ -73,7 +73,7 @@ struct CarDef {
     std::string name;               // CD_NAME
     int id = -1;                    // CD_ID: the number saves use for this model
     int min_skill = 0;              // CD_MINSKILL: skill level needed before it shows up for sale
-    VehicleKind kind = VehicleKind::car;  // Enhanced: the built-in behaviour of its type (kinds.h)
+    VehicleKind kind = VehicleKind::car;  // Enhanced: the built-in behavior of its type (kinds.h)
     std::string kind_id = "car";          // Enhanced: "kind" in car.json (car, bike, or a type from data/kinds)
     bool upright = false;  // "upright" in car.json: a three-wheeler (sidecar rig, trike) never leans on a kickstand
     std::string engine;             // Enhanced engine sound type (car.json "engine", e.g. "v8_modern"); "" = none set
@@ -81,9 +81,9 @@ struct CarDef {
     std::vector<std::string> hidden_meshes;  // meshes of kit parts kept out (set_hidden_kit_parts): never drawn
     std::vector<std::string> roof;  // Enhanced: painted meshes the Roof two-tone repaints (car.json "roof"); empty: above the waist
     // Enhanced paint round 2 (M1-M4): car.json "paint_zones" {mesh: "roof"|"upper"|"lower"|"stripe"|"trim"|"wood"|"rim"|"glass"}
-    // (paint styles, trim, rim and glass colours follow these; meshes not named are guessed by height and name),
+    // (paint styles, trim, rim and glass colors follow these; meshes not named are guessed by height and name),
     // "stripe_guide" {"centre_z", "body_line_y"} (car space: racing stripes run along centre_z, side stripes and
-    // pinstripes along body_line_y) and "factory_colors" [paint chart indexes] (the model's factory colours).
+    // pinstripes along body_line_y) and "factory_colors" [paint chart indexes] (the model's factory colors).
     std::map<std::string, std::string> paint_zones;
     bool has_stripe_centre = false, has_body_line = false;
     float stripe_centre_z = 0, body_line_y = 0;
@@ -144,7 +144,7 @@ bool original_vehicle(const CarInfo& c);
 
 // Reads cars/<folder>/car.json. Returns false and sets error on failure. With the parts kit switched on
 // (set_parts_kit) and kit true, the car's kit (parts/cars/<folder>/parts.json in the pack) is merged in.
-// Paint round 2 (D2): the official vehicles' factory colours (paint chart indexes, era-correct picks from the
+// Paint round 2 (D2): the official vehicles' factory colors (paint chart indexes, era-correct picks from the
 // chart); empty for others. car.json "factory_colors" (Car Editor) wins.
 std::vector<int> default_factory_colors(const std::string& folder);
 bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, std::string& error, bool kit = true);
@@ -154,7 +154,7 @@ bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, 
 // Official car.json files stay untouched. Off by default; the game switches it with settings.updated().
 void set_parts_kit(bool on);
 bool parts_kit();
-// Part ids the kits use (engine 60-99, body 160-199, running gear 1060-1099, tyres and rims 1100-1139); official
+// Part ids the kits use (engine 60-99, body 160-199, running gear 1060-1099, tires and rims 1100-1139); official
 // cars stay below them.
 bool kit_part_id(int id);
 // Merges parts/cars/<folder>/parts.json into def (whatever set_parts_kit says). False if there is none or

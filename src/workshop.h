@@ -20,7 +20,7 @@ public:
     std::string status;            // one line of feedback under the 3D view
     std::string error;             // set by a refused click: the original's "Assembly Error!" box text (0x460b74)
     bool wrench = false;           // Impact Wrench picked up: clicks take bolts out / put them in
-    bool show_condition = false;   // parts drawn in their condition colour
+    bool show_condition = false;   // parts drawn in their condition color
 
     // The original's bin (0x41b43e): a 4 x 2 grid of slots, each showing its part in 3D; the arrows scroll a row.
     static constexpr int kBinColumns = 4, kBinRows = 8;  // the original's grid: kBinRows = slots shown
@@ -53,7 +53,7 @@ public:
         int mode = 0;          // 0 none, 1 taking bolts out, 2 putting bolts in
         int part = -1;         // the part being worked on
         uint32_t todo = 0;     // bolts still to turn
-        FittedPart from_bin;   // mode 2: the part as it was in the bin (for cancelling)
+        FittedPart from_bin;   // mode 2: the part as it was in the bin (for canceling)
         int bin_index = -1;    // mode 2: where it was in the bin
     };
     Ratchet ratchet;
@@ -69,9 +69,9 @@ public:
     // The original's Assembly Error text for a refused attach / remove (0x460b74). `part` is the first part in the
     // way or still needed; worn_out = the "too messed up" case.
     static std::string assembly_error(FitCheck::Code code, const std::string& part, bool worn_out = false);
-    // Condition colours for Show Condition: 0 grey, 1 red, 2 yellow, 3 green.
+    // Condition colors for Show Condition: 0 gray, 1 red, 2 yellow, 3 green.
     static const float* condition_color(int condition);
-    static bool colorblind;  // Enhanced setting: blue / yellow / orange / grey instead of green / yellow / red / grey
+    static bool colorblind;  // Enhanced setting: blue / yellow / orange / gray instead of green / yellow / red / gray
     // Text of bin row `row` (empty when there is none).
     std::string bin_label(const Auto& car, int row) const;
 

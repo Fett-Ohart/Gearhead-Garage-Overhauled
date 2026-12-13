@@ -20,7 +20,7 @@ struct FittedPart {
 };
 
 // What a part is worth and what fixing it costs (0x43e03a, 0x43e151, 0x43e0bc). Prices run from the part's
-// COSTMIN (worn out) towards COSTMAX (perfect), nudged by its own wiggle.
+// COSTMIN (worn out) toward COSTMAX (perfect), nudged by its own wiggle.
 float part_value(const PartDef& d, int condition, float wiggle);
 float repair_cost(const PartDef& d, int condition, float wiggle);  // half of what perfect would add
 float junk_value(const PartDef& d, int condition, float wiggle);   // what the junkyard pays

@@ -29,7 +29,7 @@ TEST(vehicle_kind_defaults_to_car) {
 TEST(vehicle_kind_from_json) {
     auto doc = [](const char* kind) {
         nlohmann::json j = {{"name", "Test"}, {"id", 500},
-                            {"parts", {{{"record", {{{"tag", 300}, {"value", 1}}, {{"tag", 301}, {"value", "Front Tyre"}}}}}}}};
+                            {"parts", {{{"record", {{{"tag", 300}, {"value", 1}}, {{"tag", 301}, {"value", "Front Tire"}}}}}}}};
         if (kind) j["kind"] = kind;
         return j;
     };
@@ -43,13 +43,13 @@ TEST(vehicle_kind_from_json) {
 }
 
 TEST(bike_parts_stay_with_their_model) {
-    // Spare parts are kept per model (PBANK_): a bike's tyre goes in the bike's bank, never a car's, even when
+    // Spare parts are kept per model (PBANK_): a bike's tire goes in the bike's bank, never a car's, even when
     // the part numbers are the same.
     gh::Mechanic m;
-    gh::OwnedPart tyre;
-    tyre.id = 1002;
-    tyre.car_id = 500;
-    m.bank(500).bin.push_back(tyre);
+    gh::OwnedPart tire;
+    tire.id = 1002;
+    tire.car_id = 500;
+    m.bank(500).bin.push_back(tire);
     gh::OwnedPart wheel;
     wheel.id = 1002;
     wheel.car_id = 1;
@@ -72,7 +72,7 @@ TEST(bike_kit_tube_and_spoked_wheel) {
     for (const auto& l : gh::piece_triangles(w)) solid += l.size();
     w.spokes = 36;
     for (const auto& l : gh::piece_triangles(w)) spoked += l.size();
-    CHECK(spoked > solid);  // a round tyre, rim and laced spokes
+    CHECK(spoked > solid);  // a round tire, rim and laced spokes
     // a 4 mm cable is allowed
     t.thick = gh::kMinPieceSize;
     n = 0;
@@ -120,8 +120,8 @@ TEST(bike_ready_parts_listed_by_kind) {
 }
 
 TEST(bike_part_prices_and_bolts) {
-    auto tyre = gh::suggest_bike_part("Front Tyre", 3);
-    CHECK(tyre.matched && tyre.cost_max > tyre.cost_min);
+    auto tire = gh::suggest_bike_part("Front Tire", 3);
+    CHECK(tire.matched && tire.cost_max > tire.cost_min);
     auto wheel = gh::suggest_bike_part("Front Wheel", 3);
     CHECK(wheel.matched && wheel.bolts >= 1);
     auto primary = gh::suggest_bike_part("Primary Cover", 1);
@@ -135,13 +135,13 @@ TEST(bike_tyre_split_and_engine_saved) {
     d.engine = "vtwin";
     gh::MPiece w = gh::new_piece(gh::Shape::wheel, d);
     w.spokes = 36;
-    size_t both = 0, tyre = 0, rim = 0;
+    size_t both = 0, tire = 0, rim = 0;
     for (const auto& l : gh::piece_triangles(w)) both += l.size();
-    w.tyre = 1;
-    for (const auto& l : gh::piece_triangles(w)) tyre += l.size();
-    w.tyre = 2;
+    w.tire = 1;
+    for (const auto& l : gh::piece_triangles(w)) tire += l.size();
+    w.tire = 2;
     for (const auto& l : gh::piece_triangles(w)) rim += l.size();
-    CHECK(tyre > 0 && rim > 0 && tyre + rim == both);
+    CHECK(tire > 0 && rim > 0 && tire + rim == both);
     w.spokes = 5;  // cast
     size_t cast = 0;
     for (const auto& l : gh::piece_triangles(w)) cast += l.size();
@@ -150,7 +150,7 @@ TEST(bike_tyre_split_and_engine_saved) {
     gh::ModelDoc back;
     std::string err;
     CHECK(gh::model_from_json(gh::model_to_json(d), back, err));
-    CHECK(back.engine == "vtwin" && back.pieces.back().tyre == 2 && back.pieces.back().spokes == 5);
+    CHECK(back.engine == "vtwin" && back.pieces.back().tire == 2 && back.pieces.back().spokes == 5);
 }
 
 TEST(shipped_bikes) {
@@ -171,10 +171,10 @@ TEST(shipped_bikes) {
             if (pd.custom) { ++custom; continue; }
             ++stock;
             stock_bolts += int(pd.bolts.size());
-            front_tyre |= pd.name == "Front Tyre";
-            rear_tyre |= pd.name == "Rear Tyre" || pd.name == "Left Rear Tyre";  // a trike has two
+            front_tyre |= pd.name == "Front Tire";
+            rear_tyre |= pd.name == "Rear Tire" || pd.name == "Left Rear Tire";  // a trike has two
         }
-        CHECK(front_tyre && rear_tyre);  // bike tyres are their own parts
+        CHECK(front_tyre && rear_tyre);  // bike tires are their own parts
         for (size_t a = 0; a < d.parts.size(); ++a)  // stock parts never swap with each other, or one of them is left off
             for (size_t b = a + 1; b < d.parts.size(); ++b)
                 if (!d.parts[a].custom && !d.parts[b].custom) CHECK((d.parts[a].mutex & d.parts[b].mutex) == 0);
@@ -241,7 +241,7 @@ TEST(made_vehicle_paint_patches_do_not_overlap) {
         boxes.push_back(b);
     }
     CHECK(boxes.size() >= 3);
-    // Patches are packed in rows, so a piece's whole box can overlap another's; check triangle centres instead:
+    // Patches are packed in rows, so a piece's whole box can overlap another's; check triangle centers instead:
     // no two painted pieces may own the same texel.
     std::vector<int> owner(256 * 256, -1);
     int clash = 0, idx = 0;
@@ -382,7 +382,7 @@ TEST(three_wheelers_stand_upright) {
         std::string err;
         CHECK(gh::load_cardef(p, ci.folder, d, err));
         int wheels = 0;
-        for (const auto& pd : d.parts) wheels += pd.name.find("Wheel") != std::string::npos && pd.name.find("Tyre") == std::string::npos &&
+        for (const auto& pd : d.parts) wheels += pd.name.find("Wheel") != std::string::npos && pd.name.find("Tire") == std::string::npos &&
                                                  !pd.custom && pd.name.find("Steering") == std::string::npos;
         CHECK(d.upright == (wheels >= 3));  // two wheels lean on the kickstand, three stand on their own
     }
@@ -620,7 +620,7 @@ TEST(editor_stock_parts_keep_their_own_swap_group) {
     std::filesystem::remove_all(gh::u8path(root).parent_path());
 }
 
-// Style pass: the bike ready parts carry the car-style detail textures and the cars' light grey chrome.
+// Style pass: the bike ready parts carry the car-style detail textures and the cars' light gray chrome.
 TEST(bike_parts_match_the_car_style) {
     CHECK(gh::kFinishes >= 10 && std::string(gh::finish_name(5)) == "Metal" && std::string(gh::finish_name(9)) == "Rubber");
     for (int f = 5; f < gh::kFinishes; ++f) CHECK(gh::finish_image(f).width == 64 && gh::finish_image(f).rgba.size() == 64 * 64 * 4);

@@ -29,7 +29,7 @@ TEST(achievements_list_and_awards) {
     CHECK(gh::award_badges(m, f, "Jan 1 2027").empty() && gh::badge_date(m, "handy_now") == "Dec 12 2026");  // once
     auto back = gh::Mechanic::from_json(m.to_json());  // kept in the save
     CHECK(back && gh::badges_earned(*back) == 5);
-    // story jobs by number; specials; the six story colours
+    // story jobs by number; specials; the six story colors
     for (int j : {101, 103, 105, 107, 109, 120, 141}) m.set_job_done(j);
     m.paints = {"ranger_green", "candy_apple_red", "primer_grey", "barn_red", "harvest_gold", "pit_crew_orange"};
     got = gh::award_badges(m, f, "d");
@@ -50,11 +50,11 @@ TEST(achievements_list_and_awards) {
     m.cars.push_back(c2);
     gh::award_badges(m, f, "d");
     CHECK(gh::badge_earned(m, "one_of_each"));
-    // counts with prefixes: 20 colours, 25 stickers
-    for (int i = 0; i < 19; ++i) m.stats["colour:" + std::to_string(i)] = 1;
+    // counts with prefixes: 20 colors, 25 stickers
+    for (int i = 0; i < 19; ++i) m.stats["color:" + std::to_string(i)] = 1;
     gh::award_badges(m, f, "d");
     CHECK(!gh::badge_earned(m, "rainbow"));
-    m.stats["colour:19"] = 1;
+    m.stats["color:19"] = 1;
     gh::award_badges(m, f, "d");
     CHECK(gh::badge_earned(m, "rainbow"));
 }

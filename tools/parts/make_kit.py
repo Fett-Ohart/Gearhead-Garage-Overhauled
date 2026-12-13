@@ -4,7 +4,7 @@ textures). build_assets copies data/parts into the pack (parts/cars/<car>/); the
 Usage: python3 -I tools/parts/make_kit.py <assets/out> <car folder> [out dir]
   needs numpy + Pillow; the car's spec is tools/parts/spec_<car>.py (build(kit, ctx)).
 After the spec, official LIBRARY parts are fitted into the kit by the library fitting (fitlib.py, like the game's
-fit_part): the tyres and rims of wheels.py on every kit car, or the spec's own LIBRARY list of library ids. They use
+fit_part): the tires and rims of wheels.py on every kit car, or the spec's own LIBRARY list of library ids. They use
 the car's mount spots (mounts.json, from make_library.py), so run make_wheels.py first.
 Checks (printed, non-zero exit on failure): every part touches what it is mounted on, every bolt sits on its
 part, ids in the kit ranges and not used by the car, prices and bolt totals against the official cars."""

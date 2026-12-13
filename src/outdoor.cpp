@@ -40,7 +40,7 @@ namespace {
 
 using namespace outdoor;
 
-// The original carlot scene (scenes/carlot): tarmac x -868..934, z -3434..3243 at y -12; a low brick wall
+// The original carlot scene (scenes/carlot): asphalt x -868..934, z -3434..3243 at y -12; a low brick wall
 // along x 934..999 (top 49); four bare poles at x 1027 (top 252); slots car_01..12 along x 526.
 constexpr float kGround = -12, kLotX0 = -868, kLotX1 = 934, kLotZ0 = -3434, kLotZ1 = 3243;
 constexpr float kPoleX = 1027, kPoleTop = 252;
@@ -65,19 +65,19 @@ int lot_space_price(int bought) {
 }
 
 Vec3 lot_prop_spot(int i, float& facing, bool row2) {
-    // behind the first 8 parking spaces (car_01..08 at z 2826, 2303, 1764, 1241, 723, 200, -339, -861), out towards
+    // behind the first 8 parking spaces (car_01..08 at z 2826, 2303, 1764, 1241, 723, 200, -339, -861), out toward
     // the fence and a little to one side, so the camera sees them past the car on show; fronts face the lane (+x)
     static const float slot_z[] = {2826, 2303, 1764, 1241, 723, 200, -339, -861};
     facing = 0;
     return {row2 ? -760.0f : -250.0f, kGround, slot_z[size_t(std::clamp(i, 0, 7))] - 250};
 }
 
-Vec3 stage_prop_spot(int i, Vec3 centre, float radius, float& facing) {
+Vec3 stage_prop_spot(int i, Vec3 center, float radius, float& facing) {
     const float r = radius;
     const float spots[][2] = {{-r - 150, -r * 0.5f}, {r + 150, -r * 0.5f}, {-r * 0.55f, -r - 90}, {r * 0.55f, -r - 90}};
     const auto& sp = spots[size_t(std::clamp(i, 0, 3))];
-    facing = -1.5707963f;  // the prop's front (+x) towards the crowd (+z)
-    return {centre.x + sp[0], centre.y, centre.z + sp[1]};
+    facing = -1.5707963f;  // the prop's front (+x) toward the crowd (+z)
+    return {center.x + sp[0], center.y, center.z + sp[1]};
 }
 
 namespace {
@@ -105,7 +105,7 @@ Image brick_image() {  // red brick, 4 bricks across, 8 courses up per tile
     return im;
 }
 
-Image chainlink_image() {  // galvanised wire diamonds; the holes are see-through (alpha 0)
+Image chainlink_image() {  // galvanized wire diamonds; the holes are see-through (alpha 0)
     const int n = 64;
     Image im = blank(n, n, 0);
     for (int j = 0; j < n; ++j)
@@ -166,7 +166,7 @@ Image numbers_image(int count) {  // white painted slot numbers 1..count, one 96
         const int px = 7;
         paint_text_soft(im, t, k * cw + (cw - text_width(t, px)) / 2, (ch - 7 * px) / 2, px, 0.92f, 0.92f, 0.88f);
     }
-    for (int j = 0; j < ch; ++j)  // scuffed paint: a few holes where tyres wore it away
+    for (int j = 0; j < ch; ++j)  // scuffed paint: a few holes where tires wore it away
         for (int i = 0; i < im.width; ++i) {
             uint8_t* p = &im.rgba[(size_t(j) * size_t(im.width) + size_t(i)) * 4];
             if (p[3] && wear.at(i / float(im.width) * 8, j / float(ch)) > 0.8f) p[3] = 0;
@@ -176,7 +176,7 @@ Image numbers_image(int count) {  // white painted slot numbers 1..count, one 96
 
 constexpr float kFarRadius = 11000, kFarHeight = 1500, kFarCentreX = 33, kFarCentreZ = 200;
 
-// The scene's own field grass (node yolo3) made into a sharp tiling picture in its colours.
+// The scene's own field grass (node yolo3) made into a sharp tiling picture in its colors.
 bool field_grass_image(const Scene& lot, Image& out, bool far = false) {
     for (const auto& p : lot.model.parts)
         if (p.node == "yolo3" && p.texture >= 0 && p.texture < int(lot.model.textures.size())) {
@@ -215,7 +215,7 @@ bool field_grass_image(const Scene& lot, Image& out, bool far = false) {
 }
 
 // The far-off band: tree line, farm buildings, a water tower, telephone poles; transparent above. 4096 x 192, wraps.
-// month: autumn colours in October and November, bare grey-brown trees and white fields in December to February.
+// month: autumn colors in October and November, bare gray-brown trees and white fields in December to February.
 Image backdrop_image(int month) {
     const int w = 4096, h = 192;
     Image im = blank(w, h, 0);
@@ -241,7 +241,7 @@ Image backdrop_image(int month) {
     for (int i = 0; i < 9; ++i) blds.push_back({int(float(i) / 9 * w + r.next() * 250), 0, 0, i % 5});
     for (auto& bl : blds) {
         const int base = ground_y + 2;
-        if (bl.kind == 0) {  // red barn with a grey gambrel roof
+        if (bl.kind == 0) {  // red barn with a gray gambrel roof
             const int bw = 70 + int(r.next() * 30), bh = 38 + int(r.next() * 10);
             for (int x = 0; x < bw; ++x) {
                 const float e = std::fabs(float(x) / bw - 0.5f) * 2;
@@ -470,7 +470,7 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
         auto wallx = [&](float xa, float xb, float ya, float yb) {  // a piece of the front wall (faces -z)
             b.quad({xb, ya, z0}, {xa, ya, z0}, {xa, yb, z0}, {xb, yb, z0}, xb / tile, yb / tile, xa / tile, ya / tile);
         };
-        wallx(x0, x1, g - 70, g);  // down into the grass, which lies lower than the tarmac
+        wallx(x0, x1, g - 70, g);  // down into the grass, which lies lower than the asphalt
         wallx(x0, dx0, g, top);
         wallx(dx1, x1, g, top);
         wallx(dx0, dx1, dtop, top);
@@ -566,7 +566,7 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
         b.box({x0 - 0.5f, wy - 14, z0 - 0.5f}, {x1 + 0.5f, wy - 6, z1 + 0.5f});
     }
 
-    // Painted slot numbers on the tarmac, at the lane end of each space, reading from the lane
+    // Painted slot numbers on the asphalt, at the lane end of each space, reading from the lane
     {
         b.begin("lot:numbers:paint", 1, 1, 1, 4);
         const int n = int(slots.size());
@@ -577,8 +577,8 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
         }
     }
 
-    // A steel carport over the three spaces at the booth end (the way the lot camera looks): posts, beams and a ribbed galvanised roof
-    // that falls a little towards the brick wall
+    // A steel carport over the three spaces at the booth end (the way the lot camera looks): posts, beams and a ribbed galvanized roof
+    // that falls a little toward the brick wall
     // xl: the edge over the lane (higher), xb: the back edge (lower); group "carport", "carport2", ...
     auto carport = [&](const std::string& group, float xl, float xb, float z0, float z1) {
         const float s = xb > xl ? 1.0f : -1.0f, ylo = g + 238, yhi = g + 262;
@@ -608,7 +608,7 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
         for (size_t k = 0; k < ports.size() && k < 3; ++k) carport(groups[k], ports[k].xl, ports[k].xb, ports[k].z0, ports[k].z1);
     }
 
-    // The field beyond the brick wall: a tiling grass picture in the colours of the scene's own grass, so it stays
+    // The field beyond the brick wall: a tiling grass picture in the colors of the scene's own grass, so it stays
     // sharp close up (the original stretches one picture over the whole field)
     {
         Image grass;
@@ -635,7 +635,7 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
             const Vec3 p0{kFarCentreX + std::cos(a0) * r, y0, kFarCentreZ + std::sin(a0) * r};
             const Vec3 p1{kFarCentreX + std::cos(a1) * r, y0, kFarCentreZ + std::sin(a1) * r};
             const Vec3 q0{p0.x, y1, p0.z}, q1{p1.x, y1, p1.z};
-            // mostly up with a little towards the lot, so the side facing the camera is always the lit one
+            // mostly up with a little toward the lot, so the side facing the camera is always the lit one
             const Vec3 n0 = normalize(Vec3{-std::cos(a0) * 0.25f, 1, -std::sin(a0) * 0.25f});
             const Vec3 n1 = normalize(Vec3{-std::cos(a1) * 0.25f, 1, -std::sin(a1) * 0.25f});
             b.vert(p0, n0, u0, 1); b.vert(p1, n1, u1, 1); b.vert(q1, n1, u1, 0);
@@ -741,7 +741,7 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
         }
     }
 
-    add_lot_trailer(b, tex, kLotTrailerCentre);  // parked on the neighbour's grass, outside the fence
+    add_lot_trailer(b, tex, kLotTrailerCentre);  // parked on the neighbor's grass, outside the fence
     Model m = b.finish("lotdress");
     m.textures = std::move(tex);
     return m;
@@ -939,7 +939,7 @@ Image carpet_image() {  // deep red carpet
     return im;
 }
 
-Image hall_wall_image() {  // a hall's back wall: grey steel panels with ribs
+Image hall_wall_image() {  // a hall's back wall: gray steel panels with ribs
     const int n = 128;
     Image im = blank(n, n);
     Noise fine(48, 241);
@@ -954,7 +954,7 @@ Image hall_wall_image() {  // a hall's back wall: grey steel panels with ribs
     return im;
 }
 
-Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_number, const Image* plank,
+Model make_stage_dressing(Vec3 center, float radius, float car_height, int lot_number, const Image* plank,
                           const std::string& banner) {
     Builder b;
     std::vector<Image> tex;
@@ -965,7 +965,7 @@ Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_n
     tex.push_back(chalkboard("GOING", "TWICE", 5, 5));
     tex.push_back(chalkboard("SOLD!", "", 7, 0));
     tex.push_back(chalkboard("NO", "SALE", 5, 5));
-    const float y = centre.y, cx = centre.x, cz = centre.z;
+    const float y = center.y, cx = center.x, cz = center.z;
 
     // The stage goes on back behind the original's (same planks, same height), wide enough for any view
     // The setting round the stage: an auction hall (Fett's pick, 2026-12-12). GH_STAGE_STYLE=tent|wood (tests) shows
@@ -1292,7 +1292,7 @@ bool wheel_node(const std::string& node) {
                                          n.find("tire") != std::string::npos || n.find("tyre") != std::string::npos);
 }
 
-Image block_face_image() {  // grey cast concrete, two hollow cores showing on the end
+Image block_face_image() {  // gray cast concrete, two hollow cores showing on the end
     const int n = 64;
     Image im = outdoor::blank(n, n);
     outdoor::Noise fine(32, 101);
@@ -1349,7 +1349,7 @@ Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidde
         auto& list = gone ? off : on;
         Vec3 c = (s.lo + s.hi) * 0.5f;
         bool merged = false;
-        for (auto& o : list) {  // tyre, rim and hub of one wheel are separate parts: one spot for them
+        for (auto& o : list) {  // tire, rim and hub of one wheel are separate parts: one spot for them
             Vec3 oc = (o.lo + o.hi) * 0.5f;
             if (std::fabs(oc.x - c.x) < 40 && std::fabs(oc.z - c.z) < 40) {
                 o.lo = {std::min(o.lo.x, s.lo.x), std::min(o.lo.y, s.lo.y), std::min(o.lo.z, s.lo.z)};
@@ -1387,7 +1387,7 @@ Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidde
             }
         }
         if (under < 1e29f) top = under;
-        const float bl = 26, bw = 12.4f, bh = 12.5f;   // a block: 16 x 8 x 8 inches at the cars' 64 units per metre
+        const float bl = 26, bw = 12.4f, bh = 12.5f;   // a block: 16 x 8 x 8 inches at the cars' 64 units per meter
         int k = 0;
         for (float y = ground; y < top - 1; y += bh, ++k) {
             const float h = std::min(bh, top - y);
@@ -1457,7 +1457,7 @@ OutdoorLight overcast(const OutdoorLight& l) {
     }
     o.lamps = std::min(1.0f, l.lamps * 1.2f + (l.lamps > 0.05f ? 0.1f : 0.0f));  // the lamps come on a little sooner
     o.stars = 0;  // no stars through the cloud
-    o.grey = 1;
+    o.gray = 1;
     return o;
 }
 
@@ -1478,10 +1478,10 @@ Image tint_sky(const Image& clouds, const OutdoorLight& light) {
         for (int i = 0; i < w; ++i) {
             uint8_t* p = &out.rgba[(size_t(j) * size_t(w) + size_t(i)) * 4];
             float c[3] = {p[0] / 255.0f, p[1] / 255.0f, p[2] / 255.0f};
-            if (light.grey > 0) {  // overcast: the blue gaps close up, the clouds go flat and grey
+            if (light.gray > 0) {  // overcast: the blue gaps close up, the clouds go flat and gray
                 const float lum = c[0] * 0.3f + c[1] * 0.59f + c[2] * 0.11f;
                 const float g = 0.52f + lum * 0.4f;
-                for (int k = 0; k < 3; ++k) c[k] += (g - c[k]) * light.grey * 0.9f;
+                for (int k = 0; k < 3; ++k) c[k] += (g - c[k]) * light.gray * 0.9f;
             }
             // the sunset glow is strongest near the horizon (the bottom of the picture)
             const float low = float(j) / float(std::max(1, h - 1));

@@ -69,7 +69,7 @@ void PaintTex::fill_part(const Model& m, const DrawPart& p, const Rgb& c) {
         if (std::fabs(area) < 1e-6f || x1 - x0 > 4 * img.width || y1 - y0 > 4 * img.height) continue;
         for (int y = y0; y <= y1; ++y)
             for (int x = x0; x <= x1; ++x) {
-                // Texel centre inside the triangle, with a one-texel margin so seams don't show.
+                // Texel center inside the triangle, with a one-texel margin so seams don't show.
                 float px = float(x) + 0.5f, py = float(y) + 0.5f;
                 float w0 = ((bx - px) * (cy - py) - (by - py) * (cx - px)) / area;
                 float w1 = ((cx - px) * (ay - py) - (cy - py) * (ax - px)) / area;

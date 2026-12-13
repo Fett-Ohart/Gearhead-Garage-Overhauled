@@ -1,4 +1,4 @@
-// Car paint colours, as the original picks them (paintcolors.cpp).
+// Car paint colors, as the original picks them (paintcolors.cpp).
 #pragma once
 
 #include <array>
@@ -11,12 +11,12 @@ namespace gh {
 
 using Rgb = std::array<float, 3>;
 
-// The paint chart, Gfx24/PaintColors: 27 colours, read pixel by pixel from the top row (byte / 256, as the original).
-// The extra colours (extra_paints) follow at 27 and up, so saved cars painted in them keep their colour.
+// The paint chart, Gfx24/PaintColors: 27 colors, read pixel by pixel from the top row (byte / 256, as the original).
+// The extra colors (extra_paints) follow at 27 and up, so saved cars painted in them keep their color.
 std::vector<Rgb> load_paint_colors(const AssetPack& pack);
 constexpr size_t kChartColors = 27;
 
-// Colours the original never had, unlocked by story rewards (Enhanced; Mechanic.paints holds the keys).
+// Colors the original never had, unlocked by story rewards (Enhanced; Mechanic.paints holds the keys).
 struct ExtraPaint {
     const char* key;   // as the story file and saves name it
     const char* name;  // as the player sees it
@@ -24,16 +24,16 @@ struct ExtraPaint {
     const char* source = "";  // "" a story reward (reward "paint"); "badge:<id>" opens with that badge (paint round 2, D3)
 };
 const std::vector<ExtraPaint>& extra_paints();
-int extra_paint_index(const std::string& key);  // its colour index (27 and up), or -1
+int extra_paint_index(const std::string& key);  // its color index (27 and up), or -1
 
-// Enhanced My Colours (colour mixer, D1): the signed-in mechanic's own mixed colours sit at these indexes, after a
+// Enhanced My Colors (color mixer, D1): the signed-in mechanic's own mixed colors sit at these indexes, after a
 // gap the extras will never reach, so saved cars keep pointing at the same slot.
 constexpr size_t kMyColorBase = 200, kMyColors = 12;
 
-// The colour's name as the player sees it (chart colours and extras), or "" past the end.
+// The color's name as the player sees it (chart colors and extras), or "" past the end.
 std::string paint_name(size_t index);
 
-// A new car gets a random colour from the chart (the original rolls 0..26 with an equal chance each).
+// A new car gets a random color from the chart (the original rolls 0..26 with an equal chance each).
 // roll: a number in [0, 1).
 size_t pick_paint(size_t count, float roll);
 

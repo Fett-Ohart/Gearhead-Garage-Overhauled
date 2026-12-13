@@ -8,7 +8,7 @@ parts work in the workshop, written into the model file's "rules" for MAKE CAR:
   (trucks/SUVs), fuzzy dice, CB antenna, tow hitch, roof rack
 - bolts at real spots (hinges, fender tops, lug nuts, engine tops...), counted so a job is as long as on the
   official cars (their stock parts carry 30-73 bolts)
-- the parts library's tyres and rims (tools/parts/wheels.py: 5 tyre types and 5 rim styles a wheel, any tyre on any
+- the parts library's tires and rims (tools/parts/wheels.py: 5 tire types and 5 rim styles a wheel, any tire on any
   rim, the pair swapping with the car's own wheel), listed in the model's "library" so MAKE CAR (gh_remodel car)
   fits the same parts the official kit cars carry; g["tyres_rims"] = False leaves them out
 """
@@ -17,7 +17,7 @@ import sys
 from parts import *  # noqa: F401,F403
 from dress import dress  # noqa: E402
 from depth import depth  # noqa: E402
-from parts import ENGINE, GEAR, BODY, G, ARCH, GREY, DARK, BLACK, CHROME, RED, WHITE, AMBER, GLASS, GLASSF, LIGHT, GRILLE  # noqa
+from parts import ENGINE, GEAR, BODY, G, ARCH, GRAY, DARK, BLACK, CHROME, RED, WHITE, AMBER, GLASS, GLASSF, LIGHT, GRILLE  # noqa
 
 TINT = (0.10, 0.12, 0.14)
 GUNMETAL = (0.24, 0.24, 0.27)
@@ -79,7 +79,7 @@ def brakes(m, g):
         for side, sz in (("Left", 1), ("Right", -1)):
             zc = sz * (wz - tw * 0.2)
             part = f"{side} {where} Brake"
-            m.add(f"{part} Disc", "Round", (ax, G + R, zc), (R * 1.2, 2, R * 1.2), GREY, region=GEAR, rot=(90, 0, 0), part=part)
+            m.add(f"{part} Disc", "Round", (ax, G + R, zc), (R * 1.2, 2, R * 1.2), GRAY, region=GEAR, rot=(90, 0, 0), part=part)
             m.add(f"{part} Caliper", "Box", (ax - R * 0.38, G + R * 1.22, zc), (7, 8, 5), RED, region=GEAR, part=part,
                   edge=1, steps=1, smooth=True)
             # the spindle it sits on, from inside the body out to the disc (stays on the car)
@@ -683,25 +683,25 @@ def group(m, mapping):
                 break
 
 
-def tyres_rims(m, tyres=None, rims=None):
-    """Offer the library's tyres and rims on this car: their ids go in the model's "library" list (fitted by MAKE
-    CAR). tyres / rims: the type / style keys to offer (default: all of them, as on the official kit cars). The car's
+def tyres_rims(m, tires=None, rims=None):
+    """Offer the library's tires and rims on this car: their ids go in the model's "library" list (fitted by MAKE
+    CAR). tires / rims: the type / style keys to offer (default: all of them, as on the official kit cars). The car's
     wheels and brakes ("Left Front Wheel", "Left Front Brake"...) are the roles they swap with and bolt to."""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'parts'))
     import wheels
-    want_t = set(tyres or [k for k, _, _ in wheels.TYRES])
-    want_r = set(rims or [k for k, _, _ in wheels.RIMS]) | {wheels.RIMS[0][0]}   # the anchor rim tyres need
-    ids = [p['id'] for p in wheels.all_parts() if p['key'] in (want_t if p['kind'] == 'tyre' else want_r)]
+    want_t = set(tires or [k for k, _, _ in wheels.TIRES])
+    want_r = set(rims or [k for k, _, _ in wheels.RIMS]) | {wheels.RIMS[0][0]}   # the anchor rim tires need
+    ids = [p['id'] for p in wheels.all_parts() if p['key'] in (want_t if p['kind'] == 'tire' else want_r)]
     used = 0
     for r in m.rules.values():
         used |= r.get("mutex", 0)
-    assert bin(used).count("1") + 4 <= 32, "no swap bits left for the tyres"
+    assert bin(used).count("1") + 4 <= 32, "no swap bits left for the tires"
     m.library = ids
     return ids
 
 
 def hood_clear(m, gap=0.3):
-    """Engine parts that stand up through the hood (a low nose over a tall engine) are a modelling mistake: say so
+    """Engine parts that stand up through the hood (a low nose over a tall engine) are a modeling mistake: say so
     (fix with the builder's eng_scale or eng_dx)."""
     if not has(m, "Hood"):
         return []
@@ -722,8 +722,8 @@ def hood_clear(m, gap=0.3):
     return bad
 
 
-# The official cars stand about 1.1x real size at 64 units a metre (wheelbases: Fairmont 1.16, Escort 1.13,
-# Bronco 1.13, Mustang, Torino and Thunderbird 1.09-1.10, F150 1.02; their tyres 47-50 units across), so a car
+# The official cars stand about 1.1x real size at 64 units a meter (wheelbases: Fairmont 1.16, Escort 1.13,
+# Bronco 1.13, Mustang, Torino and Thunderbird 1.09-1.10, F150 1.02; their tires 47-50 units across), so a car
 # drawn to its real size looked a size class smaller next to them (a 2002 Taurus shorter than a 1979 Fairmont).
 OFFICIAL_SCALE = 1.10
 

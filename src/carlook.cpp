@@ -31,13 +31,13 @@ LookClass look_class(const DrawPart& p, const CarDef* def) {
     const std::string n = lower(p.node);
     if (has(n, "wheel") || has(n, "rim")) return p.rubber ? LookClass::other : LookClass::rim;
     const bool body = !n.empty() && n[0] == '$';
-    if (near3(p.color, 0.59f, 0.86f, 0.86f, 0.03f)) return LookClass::glass;  // the original's window colour
+    if (near3(p.color, 0.59f, 0.86f, 0.86f, 0.03f)) return LookClass::glass;  // the original's window color
     if (body && p.texture < 0 && near3(p.color, 0, 0, 0, 0.01f)) return LookClass::glass;  // tinted windows
     if (body && p.texture < 0) {
         const float r = p.color[0], g = p.color[1], b = p.color[2];
-        const bool grey = std::fabs(r - g) < 0.04f && std::fabs(g - b) < 0.05f;
-        if (grey && r >= 0.55f && r <= 0.78f) return LookClass::strip;   // cowl, valance and trunk-edge fillers
-        if (grey && r > 0.78f && !has(n, "hose") && !has(n, "nit")) return LookClass::trim;  // bright trim
+        const bool gray = std::fabs(r - g) < 0.04f && std::fabs(g - b) < 0.05f;
+        if (gray && r >= 0.55f && r <= 0.78f) return LookClass::strip;   // cowl, valance and trunk-edge fillers
+        if (gray && r > 0.78f && !has(n, "hose") && !has(n, "nit")) return LookClass::trim;  // bright trim
     }
     if (!n.empty() && n[0] == '#' && (has(n, "block") || has(n, "filter") || has(n, "valve") || has(n, "cover") ||
                                       has(n, "aircl") || has(n, "intake") || has(n, "head")))
@@ -120,7 +120,7 @@ Model underglow_model() {
     img.width = img.height = 64;
     img.rgba.resize(64 * 64 * 4);
     for (int y = 0; y < 64; ++y)
-        for (int x = 0; x < 64; ++x) {  // a rounded box of light: full under the car, soft towards the edge
+        for (int x = 0; x < 64; ++x) {  // a rounded box of light: full under the car, soft toward the edge
             const float dx = std::max(0.0f, std::fabs((float(x) + 0.5f) / 32.0f - 1.0f) - 0.55f) / 0.45f;
             const float dz = std::max(0.0f, std::fabs((float(y) + 0.5f) / 32.0f - 1.0f) - 0.45f) / 0.55f;
             const float f = std::clamp(1.0f - std::sqrt(dx * dx + dz * dz), 0.0f, 1.0f);

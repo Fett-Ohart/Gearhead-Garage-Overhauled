@@ -1,5 +1,5 @@
 """Builds the shipped 2002-2010 cars into an asset pack: each car's model (cars_2000s.py, cars_batch1..15.py) goes through
-MAKE CAR (gh_remodel car, the Model Creator's own steps: one car per trim, the parts library's tyres and rims fitted as
+MAKE CAR (gh_remodel car, the Model Creator's own steps: one car per trim, the parts library's tires and rims fitted as
 the car's kit), then into <assets>/cars/<folder>/ (+ parts/cars/<folder>/, its kit) with its fixed save id (200-299) and
 a "set": "2000s" row in cars/index.json. The set takes its share of the car picks (data/kinds/car.json "sets"), so the 14
 official cars still come up in about 4 car jobs in 10. New cars are Enhanced only: the game hides them in Original mode.
@@ -189,10 +189,10 @@ def main(out, gh_remodel, only=()):
                 shutil.copytree(src, dst)
                 kdst = os.path.join(out, "parts", "cars", folder)
                 shutil.rmtree(kdst, ignore_errors=True)
-                if os.path.isdir(kit):  # its kit: the library's tyres and rims, merged in Enhanced like the official kits
+                if os.path.isdir(kit):  # its kit: the library's tires and rims, merged in Enhanced like the official kits
                     pj = os.path.join(kit, "parts.json")
                     k = json.load(open(pj))
-                    k["about"] = "Tyres and rims from the parts library for this shipped car (Enhanced)"
+                    k["about"] = "Tires and rims from the parts library for this shipped car (Enhanced)"
                     json.dump(k, open(pj, "w"), indent=1)
                     shutil.copytree(kit, kdst)
                 row = {"folder": folder, "name": real_name, "id": bid, "min_skill": skill, "set": SET}

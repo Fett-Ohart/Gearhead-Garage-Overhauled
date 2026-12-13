@@ -3,7 +3,7 @@ corners, a raised nose, a forward-leaning front), a plan rounding, a two-tone or
 placed on the real surface, then running gear (A-frame tongue, fifth-wheel pin box or truck-camper jacks; one or two
 axles), systems (ENGINE tab) and an interior laid out from a list of zones (INTERIOR tab).
 
-64 game units a metre, +x front (the tongue), +z the left (road) side, the door on the right (curb) side.
+64 game units a meter, +x front (the tongue), +z the left (road) side, the door on the right (curb) side.
 Every camper builder in rigs_campers.py fills a Spec and calls build(spec)."""
 import math
 import os
@@ -18,7 +18,7 @@ from rigkit import ALU, STEEL, RUBBER, lug_wheel, rules_with, dep_adder  # noqa:
 
 CREAM = (0.93, 0.91, 0.84)
 CANVAS_TAN = (0.80, 0.72, 0.56)
-SATIN = (0.68, 0.70, 0.72)       # riveted, unpolished aluminium
+SATIN = (0.68, 0.70, 0.72)       # riveted, unpolished aluminum
 
 # interior palettes by era: wood, counter, floor, cushion, curtain, wall, accent
 PALETTES = {
@@ -48,7 +48,7 @@ CAMPER_PRICES = {
     "Rear Window": (10, 120), "Door": (40, 320), "Screen Door": (10, 90), "Awning": (25, 240), "Roof Vent": (5, 60),
     "Tail Lights": (4, 50), "Marker Lights": (3, 30), "Entry Step": (5, 50), "Trim": (10, 120), "Wings": (10, 140),
     "Frame": (100, 800), "Tongue": (30, 260), "Coupler": (10, 90), "Safety Chains": (3, 30), "Tongue Jack": (10, 90),
-    "Stabiliser Jacks": (10, 120), "Axle": (40, 340), "Leaf Springs": (15, 120), "Left Hub": (8, 70),
+    "Stabilizer Jacks": (10, 120), "Axle": (40, 340), "Leaf Springs": (15, 120), "Left Hub": (8, 70),
     "Right Hub": (8, 70), "Left Brake": (10, 90), "Right Brake": (10, 90), "Left Wheel": (15, 150),
     "Right Wheel": (15, 150), "Propane Tank": (15, 120), "Regulator": (4, 40), "Plug and Wiring": (4, 50),
     "Spare Tire": (15, 120), "Rear Bumper": (8, 80), "Fenders": (10, 90), "Water Heater": (25, 220), "Floor": (20, 200),
@@ -69,7 +69,7 @@ BOLTS = {"Dinette": 3, "Bed": 3, "Stove": 2, "Icebox": 2, "Sink": 2, "Water Tank
          "Curtains": 0, "Inside Lights": 1, "Battery": 2, "Shell": 0, "Front Window": 2, "Side Windows": 2,
          "Rear Window": 2, "Door": 3, "Screen Door": 2, "Awning": 2, "Roof Vent": 2, "Tail Lights": 2,
          "Marker Lights": 1, "Entry Step": 2, "Trim": 1, "Wings": 2, "Frame": 0, "Tongue": 3, "Coupler": 2,
-         "Safety Chains": 1, "Tongue Jack": 2, "Stabiliser Jacks": 2, "Axle": 2, "Leaf Springs": 2, "Left Hub": 1,
+         "Safety Chains": 1, "Tongue Jack": 2, "Stabilizer Jacks": 2, "Axle": 2, "Leaf Springs": 2, "Left Hub": 1,
          "Right Hub": 1, "Left Brake": 2, "Right Brake": 2, "Propane Tank": 2, "Regulator": 1, "Plug and Wiring": 1,
          "Rear Bumper": 2, "Fenders": 2, "Water Heater": 2, "Floor": 0, "Hubcaps": 0, "Table": 1, "Fridge": 2,
          "Microwave": 2, "Bathroom": 2, "Sofa": 2, "Bunks": 2, "Canvas": 0, "Lift System": 2, "Pop-up Roof": 3,
@@ -109,22 +109,22 @@ class Spec:
     # skin
     paint: tuple = (0.20, 0.62, 0.62)
     top: tuple = CREAM
-    top_paint: bool = False     # upper shell painted too (one colour body)
-    polished: bool = False      # the shell is bare aluminium (not painted); the belt band carries the paint
+    top_paint: bool = False     # upper shell painted too (one color body)
+    polished: bool = False      # the shell is bare aluminum (not painted); the belt band carries the paint
     metal: tuple = ALU
     belt: float = 0.42          # belt line, fraction of the body height
     belt_trim: bool = True
-    seams: int = 0              # vertical panel seams (aluminium bodies)
-    stripes: list = field(default_factory=list)   # (y0, y1 over the body bottom, colour, painted)
-    swoosh: tuple = ()          # colours of the swoosh decal (modern trailers)
+    seams: int = 0              # vertical panel seams (aluminum bodies)
+    stripes: list = field(default_factory=list)   # (y0, y1 over the body bottom, color, painted)
+    swoosh: tuple = ()          # colors of the swoosh decal (modern trailers)
     # openings
-    front_window: str = "wide"  # wide | louvre | wrap | slant | pair | none
+    front_window: str = "wide"  # wide | louver | wrap | slant | pair | none
     fw_y: tuple = (0.50, 0.75)  # front window band (fractions of the body height)
     win_y: tuple = (0.50, 0.80)
-    left_windows: list = field(default_factory=list)   # (centre fraction 0 rear .. 1 front, width)
+    left_windows: list = field(default_factory=list)   # (center fraction 0 rear .. 1 front, width)
     right_windows: list = field(default_factory=list)
     rear_window: bool = True
-    door_at: float = 0.62       # door centre (fraction from the rear)
+    door_at: float = 0.62       # door center (fraction from the rear)
     door_w: float = 34.0
     door_round: bool = False    # teardrop "D" door
     door_color: tuple = None
@@ -144,14 +144,14 @@ class Spec:
     light_bar: bool = False
     galley_hatch: bool = False
     ramp_door: bool = False
-    slide_out: tuple = ()       # (centre fraction, length, depth) on the left side
+    slide_out: tuple = ()       # (center fraction, length, depth) on the left side
     nose_cap: bool = False
     # running gear
     hitch: str = "a"            # a (A-frame tongue) | fifth | none (truck camper on its jacks)
     axles: int = 1
     td: float = 40.0
     tyre_w: float = 14.0
-    ax_at: float = 0.45         # axle (group) centre, fraction from the rear
+    ax_at: float = 0.45         # axle (group) center, fraction from the rear
     wheels_out: bool = False    # wheels outside the body (teardrops)
     fender: str = "alu"         # alu | black | flare
     hubcaps: bool = True
@@ -349,7 +349,7 @@ def body(m, b, nm):
     if s.belt_trim:
         x0, x1 = b.flat_range(b.belt - 2, b.belt + 2)
         for side, sz in (("Left", 1), ("Right", -1)):
-            m.add(f"{side} Belt Moulding", "Box", ((x0 + x1) / 2, b.belt, sz * (b.hw + 0.4)), (x1 - x0, 3, 1.4),
+            m.add(f"{side} Belt Molding", "Box", ((x0 + x1) / 2, b.belt, sz * (b.hw + 0.4)), (x1 - x0, 3, 1.4),
                   s.paint if s.polished else ALU, paint=s.polished, region=BODY, part="Trim", edge=0.6, steps=1,
                   smooth=True)
     for k, (y0, y1, col, painted) in enumerate(s.stripes):
@@ -418,7 +418,7 @@ def openings(m, b, pal, nm):
             window_box(m, b, side, x - w / 2, x + w / 2, wy0, wy1, side, "Side Windows", pal["curtain"], nm)
     # front window(s) on the front surface
     fy0, fy1 = b.yb + s.fw_y[0] * hgt, b.yb + s.fw_y[1] * hgt
-    if s.front_window in ("wide", "louvre", "wrap", "pair"):
+    if s.front_window in ("wide", "louver", "wrap", "pair"):
         y = (fy0 + fy1) / 2
         x = b.surf_x(y, 1)
         ang = b.normal_deg(y, 1)
@@ -433,10 +433,10 @@ def openings(m, b, pal, nm):
         else:
             m.add("Front Window", "Box", (x + 0.6, y, 0), (2, th, width), GLASS, finish=GLASSF, region=BODY,
                   part="Front Window", rot=(0, 0, ang), edge=1, steps=2, smooth=True)
-        if s.front_window == "louvre":
+        if s.front_window == "louver":
             for k in range(4):
                 yy = fy0 + (k + 0.6) * (fy1 - fy0) / 4.2
-                m.add(f"Louvre {k + 1}", "Box", (b.surf_x(yy, 1) + 1.6, yy, 0), (1.2, 1.4, width - 2), ALU,
+                m.add(f"Louver {k + 1}", "Box", (b.surf_x(yy, 1) + 1.6, yy, 0), (1.2, 1.4, width - 2), ALU,
                       region=BODY, rot=(0, 0, b.normal_deg(yy, 1)), part="Front Window")
         if s.stone_guard:
             yy = fy0 - 6
@@ -735,8 +735,8 @@ def running_gear(m, b, nm):
         return
     if s.hitch == "a":
         for k, (x, sz) in enumerate(((b.xr + 14, 1), (b.xr + 14, -1), (b.xf - 14, 1), (b.xf - 14, -1))):
-            m.add(f"Stabiliser Jack {k + 1}", "Box", (x, yfr - 12, sz * (rail_z + 2)), (4, 18, 4), STEEL, region=GEAR,
-                  part="Stabiliser Jacks", rot=(0, 0, 25 if x > 0 else -25))
+            m.add(f"Stabilizer Jack {k + 1}", "Box", (x, yfr - 12, sz * (rail_z + 2)), (4, 18, 4), STEEL, region=GEAR,
+                  part="Stabilizer Jacks", rot=(0, 0, 25 if x > 0 else -25))
     # axles and wheels
     R = s.td / 2
     yw = G + R

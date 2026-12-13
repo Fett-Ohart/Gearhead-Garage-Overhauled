@@ -65,7 +65,7 @@ struct Person {
     std::string happy, sad;    // the old pictures (jobs/random/...), the fallback portraits
     std::string pre, post, thank;  // the old greeting lines (kept: now and then a regular says them as in 1999)
     std::string portraits;     // "faces/people/<id>" when the pack has pictures for them, else ""
-    std::string fav_color;     // a paint chart colour they love (D6), by name
+    std::string fav_color;     // a paint chart color they love (D6), by name
     bool has_role(const std::string& r) const;
     bool fits_vehicle(const std::string& v) const;
 };
@@ -114,7 +114,7 @@ VehicleTag vehicle_tag(const Library& lib, const CarInfo* car, const std::string
 float age_fit(const VehicleTag& v, Age a);
 // age_fit times the boost for roles that tend to own it: the weight for picking who brings it in.
 float owner_fit(const VehicleTag& v, const struct Person& p, Age a);
-// cast.txt lines: id | age | sex | roles (space separated) | call | fav colour | vehicles
+// cast.txt lines: id | age | sex | roles (space separated) | call | fav color | vehicles
 bool parse_cast(const std::string& text, Library& lib, std::string& error);
 // people.json (shared with the faces and crowd threads): fields id, name, age, sex, roles, vehicles, kind.
 void merge_people(const nlohmann::json& doc, const AssetPack& pack, Library& lib);
@@ -261,7 +261,7 @@ std::vector<std::string> mystery_hints(const Library& lib, State& st, const Job&
 // The car as it leaves (D6, B9).
 struct Pickup {
     int seconds = 0;               // time worked
-    int paint_in = -1, paint_out = -1;   // chart colours at the start and at the end (-1 unknown)
+    int paint_in = -1, paint_out = -1;   // chart colors at the start and at the end (-1 unknown)
     int worn_in = 0, worn_out = 0;
     int upgrades = 0;              // custom parts fitted that nobody asked for
     int decals = 0;                // stickers put on that nobody asked for

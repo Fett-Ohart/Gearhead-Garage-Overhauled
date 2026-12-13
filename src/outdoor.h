@@ -44,7 +44,7 @@ int lot_space_price(int bought);
 // three. xl: the edge over the lane, xb: the back edge.
 struct LotCarport { float xl, xb, z0, z1; };
 std::vector<LotCarport> lot_carports(const Scene& lot, int row2);
-// Their roofs as shade on the ground: under a roof the tarmac stays clear of snow and rain (render3d shadows with a
+// Their roofs as shade on the ground: under a roof the asphalt stays clear of snow and rain (render3d shadows with a
 // negative strength).
 // skip: carports left out (bit k = lot_carports()[k]), as lot_carport_blocked gives.
 void add_lot_roof_shade(Renderer3D::Env& env, const Scene& lot, int row2, int skip = 0);
@@ -52,7 +52,7 @@ void add_lot_roof_shade(Renderer3D::Env& env, const Scene& lot, int row2, int sk
 // left out of the lot (node groups carport, carport2, carport3) so nothing pokes through a roof. Vehicles: their world
 // bounding boxes (min, max).
 int lot_carport_blocked(const Scene& lot, int row2, const std::vector<std::pair<Vec3, Vec3>>& vehicles);
-constexpr float kCarportClearance = 220;  // from the tarmac up to the underside of the beams
+constexpr float kCarportClearance = 220;  // from the asphalt up to the underside of the beams
 // Fields round the lot out to the far-off tree line (make_lot_dressing's "lot:far" band), drawn as ground so car
 // shadows, snow and rain fall on them like the lot: the scene has no ground past the fence or the ends of the row.
 Model make_lot_surroundings(const Scene& lot);
@@ -70,19 +70,19 @@ namespace gh {
 // Auction stage dressing (Enhanced, Updated). The car stands on a round turntable whose front edge stays on
 // the original stage; the stage is extended backwards with the same planks, with an AUCTION banner on two
 // poles carrying spotlights behind it, the auctioneer's podium and gavel on the left and a LOT placard on the
-// right. centre: the car's centre at stage height (world); radius: the turntable's. plank: the stage's own
-// texture (nullptr: plain wood colour). Nodes "stage:<thing>".
+// right. center: the car's center at stage height (world); radius: the turntable's. plank: the stage's own
+// texture (nullptr: plain wood color). Nodes "stage:<thing>".
 // Prop spots (B17, Model Creator props): where a player's prop stands, its ground point (world) and which way its
-// front (+x) faces (radians about y). Lot: 8 spots behind parking spaces 1-8, towards the fence (modeler.h
+// front (+x) faces (radians about y). Lot: 8 spots behind parking spaces 1-8, toward the fence (modeler.h
 // kLotPropSpots); stage: 4 spots beside and behind the turntable, facing the crowd (kStagePropSpots).
 Vec3 lot_prop_spot(int i, float& facing, bool row2 = false);  // row2: behind the second row, by the fence
-Vec3 stage_prop_spot(int i, Vec3 centre, float radius, float& facing);
-Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_number, const Image* plank,
+Vec3 stage_prop_spot(int i, Vec3 center, float radius, float& facing);
+Model make_stage_dressing(Vec3 center, float radius, float car_height, int lot_number, const Image* plank,
                           const std::string& banner = "AUCTION");
-Model make_turntable(float radius, float height, const Image* plank);  // centred on 0, standing on y = 0
+Model make_turntable(float radius, float height, const Image* plank);  // centered on 0, standing on y = 0
 constexpr float kTurntableHeight = 7;
 constexpr float kStageFrontZ = -137;  // the original stage's front edge (scenes/auction floor)
-// Where the turntable's centre goes so its front stays on the stage: z of the car's centre, moved back if needed.
+// Where the turntable's center goes so its front stays on the stage: z of the car's center, moved back if needed.
 inline float stage_centre_z(float car_z, float radius) { return std::min(car_z, kStageFrontZ - 4 - radius); }
 // The auctioneer's calls chalked on the board by the LOT placard: 0 none, 1 going once, 2 going twice, 3 sold,
 // 4 no sale. The nodes to leave out of the stage dressing for a call.
@@ -90,7 +90,7 @@ inline constexpr const char* kStageCalls[4] = {"once", "twice", "sold", "nosale"
 std::vector<std::string> stage_hidden_calls(int call);
 // The floor in front of the stage: bidders (the first `bidders` spots, each with a numbered paddle) and the
 // rest who came to watch, seated on folding chairs. A spot: where the chair stands, the way the figure faces
-// (yaw 0 = towards -z) and its size (1 = full grown). Nodes "bidder:<n>:...".
+// (yaw 0 = toward -z) and its size (1 = full grown). Nodes "bidder:<n>:...".
 struct BidderSpot { Vec3 base; float yaw = 0, scale = 0.75f; };
 Model make_bidders(const std::vector<BidderSpot>& spots, int bidders, uint32_t seed);
 // The auction crowd sits in the director's chairs painted under the stage view (gfx/Gfx24/auction.png), backs to
@@ -140,7 +140,7 @@ Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidde
                          const std::vector<WheelPoint>* wheels = nullptr);
 // The height in the car's own space that stands on the ground: the lowest of what shows, and of the stock wheels
 // even when they are off (it then stands on cinder blocks at its own height). The whole model's bottom would count
-// upgrades that are not fitted, like a Bronco's big tyres, and leave the car floating. aftermarket: their meshes.
+// upgrades that are not fitted, like a Bronco's big tires, and leave the car floating. aftermarket: their meshes.
 float rest_height(const Model& car, const std::vector<std::string>& hidden, const std::vector<std::string>& aftermarket);
 // A FOR SALE (or SOLD) A-frame sign standing off the front corner of a car in the lot, in the car's model space.
 Model make_sale_sign(const Model& car, bool sold);
@@ -160,17 +160,17 @@ namespace gh {
 // Outdoor light for the Enhanced lot and stage, from the player's own clock: morning, day, an orange sunset,
 // night with the lamps lit, blending smoothly between them. hour: 0..24 local time.
 struct OutdoorLight {
-    float sun[3] = {1, 1, 1};  // light colour over the 3D
+    float sun[3] = {1, 1, 1};  // light color over the 3D
     float sky[3] = {1, 1, 1};  // multiplies the clouds picture
     float lamps = 0;           // lamp light strength
     float stars = 0;           // stars in the sky, 0..1
-    float grey = 0;            // overcast: how far the clouds picture goes to flat grey, 0..1
+    float gray = 0;            // overcast: how far the clouds picture goes to flat gray, 0..1
 };
 OutdoorLight outdoor_light(float hour);
 // Weather days on the Updated lot (L7, looks only): about one day in five is overcast, and wet with puddles unless
 // there is snow on the ground. Picked from the calendar date, so a day keeps its weather.
 bool weather_day(int year, int month, int day);
-OutdoorLight overcast(const OutdoorLight& l);  // the same hour under a grey sky: flatter, cooler, dimmer
+OutdoorLight overcast(const OutdoorLight& l);  // the same hour under a gray sky: flatter, cooler, dimmer
 float season_snow(int month);  // snow on the lot's ground for a month 1..12 (0 none .. 1)
 // The clouds picture tinted for the light, with a few stars when it is dark.
 Image tint_sky(const Image& clouds, const OutdoorLight& light);

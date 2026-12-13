@@ -46,13 +46,13 @@ const Line kLines[] = {
     {"styleopts", "Style Options"}, {"wide", "Wide Screen"}, {"bin", "Parts Bin"},
     {nullptr, "Sound"},   {"sound", "Sound Effects"}, {"music", "Music"},
     {nullptr, "Game"},    {"game", "Game"}, {"changes", "Changes List"}, {"keys", "Keys"}, {"away", "Pause When Away"},
-    {"text", "Text Size"}, {"colours", "Condition Colours"}, {"ask", "Ask Again"},
+    {"text", "Text Size"}, {"colors", "Condition Colors"}, {"ask", "Ask Again"},
     {"tips", "Tooltips"},
 };
 
 // The Style Options page (from the Settings row): the UI style and its extras, with a preview picture.
 const Line kStyleLines[] = {
-    {nullptr, "UI Style"}, {"style", "UI Style"}, {"accent", "Accent Colour"}, {"click", "Click Sound"},
+    {nullptr, "UI Style"}, {"style", "UI Style"}, {"accent", "Accent Color"}, {"click", "Click Sound"},
     {"pointer", "Pointer"}, {"unlocks", "Style Unlocks"},
 };
 constexpr float kPreviewW = 200, kPreviewH = 150;
@@ -278,7 +278,7 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "sound") return std::to_string(s.sound_volume);
     if (row == "music") return std::to_string(s.music_volume);
     if (row == "art") return s.art == "original" ? "Original" : "Upscaled";
-    if (row == "bay") return s.workshop == "grey" ? "Classic Grey" : "Bay";
+    if (row == "bay") return s.workshop == "gray" ? "Classic Gray" : "Bay";
     if (row == "lot") return s.carlot == "classic" ? "Classic" : "Updated";
     if (row == "stage") return s.auction == "classic" ? "Classic" : "Updated";
     if (row == "style") {
@@ -299,7 +299,7 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "keys") return "Change";
     if (row == "away") return s.pause_unfocused ? "On" : "Off";
     if (row == "text") return s.big_text ? "Large" : s.large_text ? "Large Hints" : "Normal";
-    if (row == "colours") return s.colorblind ? "Colour Blind" : "Original";
+    if (row == "colors") return s.colorblind ? "Color Blind" : "Original";
     if (row == "ask") return s.no_ask.empty() ? "Always" : "Reset";
     if (row == "tips") return s.tooltips ? "On" : "Off";
     return {};
@@ -357,7 +357,7 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
     } else if (row == "art") {
         s.art = s.art == "original" ? "upscaled" : "original";
     } else if (row == "bay") {
-        s.workshop = s.workshop == "grey" ? "bay" : "grey";
+        s.workshop = s.workshop == "gray" ? "bay" : "gray";
     } else if (row == "lot") {
         s.carlot = s.carlot == "classic" ? "updated" : "classic";
     } else if (row == "stage") {
@@ -405,7 +405,7 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
         const int to = (at + (dir > 0 ? 1 : 2)) % 3;
         s.large_text = to == 1;
         s.big_text = to == 2;
-    } else if (row == "colours") {
+    } else if (row == "colors") {
         s.colorblind = !s.colorblind;
     } else if (row == "tips") {
         s.tooltips = !s.tooltips;

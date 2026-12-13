@@ -8,8 +8,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bikekit import *  # noqa: E402,F401,F403
 from bikekit import BikeModel, shape, frame, fix, wheel, brakes, fork, swingarm, twin_shocks, mono_shock, chain, pegs, \
     floorboards, kickstand, bars, master_cylinder, headlight, mirrors, tail, tank, seat, fender, side_covers, engine_vtwin, \
-    engine_inline4, engine_single2t, add_rules, common_deps, parts_list, fork_point, lerp, PAINT, ALLOY, SILVER, TYRE  # noqa: E402
-from parts import G, BLACK, DARK, GREY, CHROME, WHITE, RED, GLASS, ENGINE, BODY, GEAR, GLASSF, LIGHT, part_box  # noqa: E402
+    engine_inline4, engine_single2t, add_rules, common_deps, parts_list, fork_point, lerp, PAINT, ALLOY, SILVER, TIRE  # noqa: E402
+from parts import G, BLACK, DARK, GRAY, CHROME, WHITE, RED, GLASS, ENGINE, BODY, GEAR, GLASSF, LIGHT, part_box  # noqa: E402
 
 
 def tally(m):
@@ -97,17 +97,17 @@ def shovelhead():
     for p in list(m.pieces):  # the stock primary cover is black on a Super Glide: the chrome one is the upgrade
         if p["name"] == "Primary Cover":
             p["color"] = list(DARK)
-    wheel(m, s, "Front", tyre_part="Front Whitewall Tyre", white=True, part="_ww_front")
-    wheel(m, s, "Rear", tyre_part="Rear Whitewall Tyre", white=True, part="_ww_rear")
-    m.pieces = [p for p in m.pieces if p.get("part") not in ("_ww_front", "_ww_rear")]  # only the tyres
+    wheel(m, s, "Front", tyre_part="Front Whitewall Tire", white=True, part="_ww_front")
+    wheel(m, s, "Rear", tyre_part="Rear Whitewall Tire", white=True, part="_ww_rear")
+    m.pieces = [p for p in m.pieces if p.get("part") not in ("_ww_front", "_ww_rear")]  # only the tires
     m.add("Performance Air Cleaner Body", "Ball", (s["crank"][0], s["crank"][1] + 21, -12), (16, 12, 4), CHROME, region=ENGINE,
           smooth=True, part="Performance Air Cleaner")
     custom = {"Drag Pipes", "Fishtail Mufflers", "Ape Hangers", "Solo Seat", "Sissy Bar", "Saddlebags", "Windshield",
-              "Chrome Primary Cover", "Front Whitewall Tyre", "Rear Whitewall Tyre", "Performance Air Cleaner"}
+              "Chrome Primary Cover", "Front Whitewall Tire", "Rear Whitewall Tire", "Performance Air Cleaner"}
     swaps = [(["Exhaust Headers", "Mufflers"], ["Drag Pipes"]), ("Mufflers", ["Fishtail Mufflers"]),
              ("Drag Pipes", ["Fishtail Mufflers"]), ("Handlebars", ["Ape Hangers"]), ("Seat", ["Solo Seat"]),
-             ("Primary Cover", ["Chrome Primary Cover"]), ("Front Tyre", ["Front Whitewall Tyre"]),
-             ("Rear Tyre", ["Rear Whitewall Tyre"]), ("Air Cleaner", ["Performance Air Cleaner"])]
+             ("Primary Cover", ["Chrome Primary Cover"]), ("Front Tire", ["Front Whitewall Tire"]),
+             ("Rear Tire", ["Rear Whitewall Tire"]), ("Air Cleaner", ["Performance Air Cleaner"])]
     add_rules(m, swaps, common_deps(m) + [("Fishtail Mufflers", "attach", ["Exhaust Headers"])], custom)
     return m
 
@@ -212,8 +212,8 @@ def ninja250r():
                 paint=True, region=BODY, part="Side Fairings")
     m.shell("Belly Pan Shell", (ex + 2, G + 8, 0), [(-12, -2, 3, 6, 9, 0.6), (8, -3, 4, 8, 11, 0.6), (14, 0, 6, 6, 10, 0.7)],
             color=BLACK, region=BODY, part="Belly Pan")
-    m.add("Windscreen Glass", "Box", (hx + 8, hy + 9, 0), (1, 12, 16), (0.30, 0.34, 0.38), region=BODY, finish=GLASSF,
-          rot=(0, 0, 50), edge=0.8, part="Windscreen")
+    m.add("Windshield Glass", "Box", (hx + 8, hy + 9, 0), (1, 12, 16), (0.30, 0.34, 0.38), region=BODY, finish=GLASSF,
+          rot=(0, 0, 50), edge=0.8, part="Windshield")
     x, y = fork_point(s, 0.86)
     m.add("Instrument Pod", "Box", (hx + 1, hy + 4, 0), (4, 4, 9), BLACK, region=BODY, rot=(0, 0, -30), edge=1, part="Speedometer")
     for side, z in (("Left", 1), ("Right", -1)):
@@ -233,25 +233,25 @@ def ninja250r():
           part="Slip-on Exhaust")
     m.shell("Double-Bubble Glass", (hx + 7, hy + 11, 0), [(-6, -3, 3, 7, 7, 0.9), (0, -4, 6, 8, 8, 0.9), (6, -4, 1, 8, 7, 0.9)],
             color=(0.25, 0.28, 0.32), finish=GLASSF, region=BODY, part="Double-Bubble Screen")
-    m.add("Tail Tidy Plate", "Box", (s["axr"] - 6, sy + 1, 0), (0.6, 6, 10), WHITE, region=BODY, rot=(0, 0, 30), part="Tail Tidy")
-    m.add("Tail Tidy Bracket", "Box", (s["axr"] - 4, sy + 4, 0), (6, 1, 8), BLACK, region=BODY, part="Tail Tidy")
+    m.add("Fender Eliminator Plate", "Box", (s["axr"] - 6, sy + 1, 0), (0.6, 6, 10), WHITE, region=BODY, rot=(0, 0, 30), part="Fender Eliminator")
+    m.add("Fender Eliminator Bracket", "Box", (s["axr"] - 4, sy + 4, 0), (6, 1, 8), BLACK, region=BODY, part="Fender Eliminator")
     for side, z in (("Left", 1), ("Right", -1)):
         m.tube(f"{side} Frame Slider", [(ex + 4, ey + 16, z * 11), (ex + 4, ey + 16, z * 16)], 2.6, BLACK, region=BODY,
                part="Frame Sliders")
     tx, ty = fork_point(s, 1.0)
     m.tube("Steering Damper Body", [(tx - 3, ty + 1, 3), (tx - 14, ty, 6)], 1.6, GOLDEN_RGB, part="Steering Damper")
-    wheel(m, s, "Front", tyre_part="Front Sport Tyre", part="_sp_f")
-    wheel(m, s, "Rear", tyre_part="Rear Sport Tyre", part="_sp_r")
+    wheel(m, s, "Front", tyre_part="Front Sport Tire", part="_sp_f")
+    wheel(m, s, "Rear", tyre_part="Rear Sport Tire", part="_sp_r")
     m.pieces = [p for p in m.pieces if p.get("part") not in ("_sp_f", "_sp_r")]
     for p in m.pieces:
-        if p.get("part") in ("Front Sport Tyre", "Rear Sport Tyre"):
+        if p.get("part") in ("Front Sport Tire", "Rear Sport Tire"):
             p["color"] = [0.10, 0.10, 0.11]
     m.add("Performance Filter", "Round", (hx_ - 16, hy_ + 3, 0), (7, 9, 7), RED, region=ENGINE, rot=(0, 0, 80), smooth=True,
           part="Performance Air Filter")
-    custom = {"Slip-on Exhaust", "Double-Bubble Screen", "Tail Tidy", "Frame Sliders", "Steering Damper", "Front Sport Tyre",
-              "Rear Sport Tyre", "Performance Air Filter"}
-    swaps = [("Muffler", ["Slip-on Exhaust"]), ("Windscreen", ["Double-Bubble Screen"]), ("License Plate Bracket", ["Tail Tidy"]),
-             ("Front Tyre", ["Front Sport Tyre"]), ("Rear Tyre", ["Rear Sport Tyre"]), ("Air Cleaner", ["Performance Air Filter"])]
+    custom = {"Slip-on Exhaust", "Double-Bubble Screen", "Fender Eliminator", "Frame Sliders", "Steering Damper", "Front Sport Tire",
+              "Rear Sport Tire", "Performance Air Filter"}
+    swaps = [("Muffler", ["Slip-on Exhaust"]), ("Windshield", ["Double-Bubble Screen"]), ("License Plate Bracket", ["Fender Eliminator"]),
+             ("Front Tire", ["Front Sport Tire"]), ("Rear Tire", ["Rear Sport Tire"]), ("Air Cleaner", ["Performance Air Filter"])]
     add_rules(m, swaps, common_deps(m) + [("Frame Sliders", "remove", []), ("Side Fairings", "remove", ["Frame Sliders"]),
                                           ("Frame Sliders", "attach", ["Side Fairings"])], custom,
               bolts={"Cylinder Head": 8, "Valve Cover": 4, "Cylinders": 4, "Oil Pan": 8, "Rear Fender": 3, "Side Fairings": 8,
@@ -264,7 +264,7 @@ GOLDEN_RGB = (0.80, 0.62, 0.22)
 
 def dt250():
     """1974 Yamaha DT250: 246 cc two-stroke single, kick start only, upswept expansion chamber, 21/18 in. wire wheels
-    with knobby tyres, drum brakes, number plates and a skid plate. Wheelbase 1.415 m."""
+    with knobby tires, drum brakes, license plates and a skid plate. Wheelbase 1.415 m."""
     s = shape(axf=46, axr=-45, Rf=22.7, Rr=21.4, wf=5.5, wr=7, head=(30, G + 80), rake=29, seat=(-26, G + 64),
               pivot=(-12, G + 29), crank=(4, G + 31), spokes=(36, 36), tread="knobby", front_brake="drum",
               rear_brake="drum", tank="dirt", seat_style="dirt", bars="mx", kick=True, starter=False)
@@ -279,7 +279,7 @@ def dt250():
            part="Expansion Chamber")
     m.add("Chamber Belly", "Ball", (ex - 2, ey + 13, -11), (22, 9, 9), BLACK, region=ENGINE, rot=(0, 0, -16), smooth=True,
           part="Expansion Chamber")
-    m.add("Silencer", "Round", (-36, s["seat"][1] - 4, -9.5), (4.6, 20, 4.6), GREY, region=ENGINE, rot=(0, 0, 80), smooth=True,
+    m.add("Muffler", "Round", (-36, s["seat"][1] - 4, -9.5), (4.6, 20, 4.6), GRAY, region=ENGINE, rot=(0, 0, 80), smooth=True,
           part="Expansion Chamber")
     tank(m, s)
     seat(m, s)
@@ -287,8 +287,8 @@ def dt250():
     fender(m, "Rear Fender", s["axr"], s["yr"], s["Rr"], 9, 30, 165, thick=1.4, gap=3.0, paint=False, color=CHROME)
     sx, sy = s["seat"]
     for side, z in (("Left", 1), ("Right", -1)):
-        m.add(f"{side} Number Plate", "Ball", (sx + 6, sy - 10, z * 8.5), (16, 12, 1.4), WHITE, region=BODY, smooth=True,
-              part="Number Plates")
+        m.add(f"{side} License Plate", "Ball", (sx + 6, sy - 10, z * 8.5), (16, 12, 1.4), WHITE, region=BODY, smooth=True,
+              part="License Plates")
     m.add("Skid Plate Body", "Box", (ex + 2, G + 10, 0), (22, 1.2, 12), ALLOY, region=BODY, rot=(0, 0, -6), edge=0.5,
           part="Skid Plate")
     ends = bars(m, s)
@@ -303,7 +303,7 @@ def dt250():
            part="Performance Expansion Chamber")
     m.add("Pro Chamber Belly", "Ball", (ex - 1, ey + 15, -12), (26, 10.5, 10.5), (0.55, 0.56, 0.58), region=ENGINE,
           rot=(0, 0, -14), smooth=True, part="Performance Expansion Chamber")
-    m.add("Pro Silencer", "Round", (-38, sy - 2, -10.5), (5.2, 22, 5.2), (0.25, 0.25, 0.28), region=ENGINE, rot=(0, 0, 78),
+    m.add("Pro Muffler", "Round", (-38, sy - 2, -10.5), (5.2, 22, 5.2), (0.25, 0.25, 0.28), region=ENGINE, rot=(0, 0, 78),
           smooth=True, part="Performance Expansion Chamber")
     mx = bars(m, s, style="mx", part="Motocross Bars")
     m.add("Bar Pad", "Round", ((ends[0] + mx[0]) / 2 + 2, mx[1] - 1, 0), (2.8, 10, 2.8), RED, region=GEAR, rot=(90, 0, 0),
@@ -326,7 +326,7 @@ def dt250():
     swaps = [("Expansion Chamber", ["Performance Expansion Chamber"]), ("Fuel Tank", ["Big Tank"]),
              ("Front Fender", ["High Front Fender"]), ("Handlebars", ["Motocross Bars"])]
     add_rules(m, swaps, common_deps(m) + [("Skid Plate", "remove", []), ("Crankcase", "remove", ["Skid Plate"]),
-                                          ("Silencer", "attach", [])], custom)
+                                          ("Muffler", "attach", [])], custom)
     return m
 
 

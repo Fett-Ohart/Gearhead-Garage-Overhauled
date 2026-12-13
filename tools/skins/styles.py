@@ -146,7 +146,7 @@ class Style:
     pointer_pixels = 0                          # > 0: blocky pointers, that many pixels across
     click = 'clank'                             # make_skins.click_wav kind
 
-    card = None  # own layout: tools shown on cards of this colour (None: moved as they are)
+    card = None  # own layout: tools shown on cards of this color (None: moved as they are)
 
     def card_frame(self, img, d, b):
         pass
@@ -387,7 +387,7 @@ class Pegboard(Style):
 
 
 class Chrome(Style):
-    """4. 2005 chrome and carbon: carbon-fibre weave, glossy chrome buttons, orange trim."""
+    """4. 2005 chrome and carbon: carbon-fiber weave, glossy chrome buttons, orange trim."""
     click = 'tick'
     pointer = ((200, 204, 214), (255, 140, 20))
     id, name = 'chrome', 'Chrome and Carbon'
@@ -712,7 +712,7 @@ def burst(d, b, fill, outline=(0, 0, 0), spikes=12):
 
 
 class Garage(Style):
-    """7. The UI is the garage: wood panelling, a clipboard checklist for the jobs, pegboard tools, folder tabs."""
+    """7. The UI is the garage: wood paneling, a clipboard checklist for the jobs, pegboard tools, folder tabs."""
     click = 'snap'
     pointer = ((214, 178, 120), (60, 44, 24))
     id, name = 'garage', 'Clipboard Garage'
@@ -980,7 +980,7 @@ TOY_COLS = [(236, 110, 20), (20, 150, 210), (130, 80, 220), (30, 160, 80), (226,
 
 
 class Toy(Style):
-    """17. Toy garage: chunky plastic pills in bright colours, rounded everything, a toy-box roof over the view."""
+    """17. Toy garage: chunky plastic pills in bright colors, rounded everything, a toy-box roof over the view."""
     click = 'squeak'
     pointer = ((255, 130, 30), (255, 255, 255))
     id, name = 'toy', 'Toy Box'
@@ -1008,7 +1008,7 @@ class Toy(Style):
     def texture(self, w, h):
         return noise(w, h, 4, (96, 196, 104), blur=1)
 
-    def colour(self, label):
+    def color(self, label):
         return TOY_COLS[sum(map(ord, label or 'x')) % len(TOY_COLS)]
 
     def pill(self, d, b, col, r=None):
@@ -1057,7 +1057,7 @@ class Toy(Style):
 
     def plate(self, img, d, b, label, pressed):
         x0, y0, x1, y1 = b
-        col = self.colour(label)
+        col = self.color(label)
         if pressed:
             col = tuple(max(0, c - 40) for c in col)
         self.pill(d, b, col)

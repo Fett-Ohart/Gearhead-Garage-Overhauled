@@ -50,7 +50,7 @@ public:
     const WidePlan* plan() const { return plan_; }
     // The UI style's layout for the current screen, or nullptr (the screen's own layout).
     void use_skin(const SkinScreen* s) { skin_ = s; }
-    // True while the style's layout is in use (it has moves for this canvas, or 640 moves shown centred).
+    // True while the style's layout is in use (it has moves for this canvas, or 640 moves shown centered).
     bool skinned() const;
     // True while the style's own 16:9 design is shown (its art drawn across the whole canvas).
     bool skin_wide() const { return extra_ > 0 && skin_ && !skin_->wide.empty() && stack_.empty(); }

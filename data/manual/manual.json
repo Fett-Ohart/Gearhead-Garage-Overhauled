@@ -4,7 +4,7 @@
    "id": "start",
    "label": "START",
    "side": "left",
-   "colour": [
+   "color": [
     150,
     190,
     140
@@ -21,7 +21,7 @@
    "id": "maker",
    "label": "MAKER",
    "side": "left",
-   "colour": [
+   "color": [
     150,
     170,
     210
@@ -38,7 +38,7 @@
    "id": "classic",
    "label": "1999",
    "side": "left",
-   "colour": [
+   "color": [
     200,
     190,
     170
@@ -52,7 +52,7 @@
    "id": "work",
    "label": "WORK",
    "side": "right",
-   "colour": [
+   "color": [
     220,
     150,
     140
@@ -71,7 +71,7 @@
    "id": "jobs",
    "label": "JOBS",
    "side": "right",
-   "colour": [
+   "color": [
     225,
     210,
     140
@@ -86,7 +86,7 @@
    "id": "lot",
    "label": "LOT",
    "side": "right",
-   "colour": [
+   "color": [
     140,
     170,
     200
@@ -276,7 +276,7 @@
    "depth": [
     "Display: Window Size, Screen, Scaling (sharp, smooth or pixel), VSync and Frame Cap.",
     "Look: Artwork, UI Style, Workshop, Car Lot, Auction, Wide Screen and Parts Bin.",
-    "Game: Enhanced or Original, the Changes List, Keys, Pause When Away, Small Text, Condition Colours, Ask Again and Tooltips."
+    "Game: Enhanced or Original, the Changes List, Keys, Pause When Away, Small Text, Condition Colors, Ask Again and Tooltips."
    ],
    "pic": {
     "file": "manual/pics/settings.png",
@@ -321,7 +321,7 @@
    "depth": [
     "11 styles, from Safety First hazard stripes to Blueprint shop drawings. Comic Book and Toy Box have their own layout.",
     "Style Unlocks shuts a style until any mechanic meets its goal, like 25 jobs or 30 badges.",
-    "Style Options: each style's accent colour, click sound and pointer, with a preview."
+    "Style Options: each style's accent color, click sound and pointer, with a preview."
    ],
    "see": [
     "settings",
@@ -364,11 +364,11 @@
    "section": "Settings",
    "title": "Comfort Settings",
    "basics": [
-    "Pause When Away stops the clock and the auction while the game is in the background. Condition Colours has a colour blind set."
+    "Pause When Away stops the clock and the auction while the game is in the background. Condition Colors has a color blind set."
    ],
    "depth": [
     "Text Size: Large Hints makes hints and hover info bigger. Large draws every letter about a quarter bigger, for a TV or across the room.",
-    "Ask Again brings back the Buy, Repair and Scrap boxes you ticked Dont ask again on.",
+    "Ask Again brings back the Buy, Repair and Scrap boxes you checked Dont ask again on.",
     "Tooltips On shows a button's name, what it does and its key when the pointer rests on it."
    ],
    "see": [
@@ -376,7 +376,7 @@
     "show_condition"
    ],
    "words": [
-    "colour blind",
+    "color blind",
     "text size",
     "pause",
     "tooltips"
@@ -434,7 +434,7 @@
    "section": "Records and Badges",
    "title": "The Sandbox",
    "basics": [
-    "A separate garage with every colour, finish and sticker open and a million dollars that tops itself up. Your career save is never touched."
+    "A separate garage with every color, finish and sticker open and a million dollars that tops itself up. Your career save is never touched."
    ],
    "depth": [
     "The SANDBOX button sits next to the mechanic on the sign-in screen. There are no badges, autosaves or Saves in the Sandbox."
@@ -473,13 +473,13 @@
    "section": "Tips",
    "title": "Shop Tips",
    "basics": [
-    "No ASSEMBLED tag in the Complete view means a part is still missing. Its colour is the worst part on the car.",
+    "No ASSEMBLED tag in the Complete view means a part is still missing. Its color is the worst part on the car.",
     "If a bolt is out of reach, turn the part until it faces you."
    ],
    "depth": [
     "Parts go into the Parts Bin in the order they come off, so put them back in reverse.",
-    "Parts that belong together often share a colour. The Junkyard is often cheaper than the Catalog.",
-    "The part colour is the paint on the part. The condition colour is what Show Condition shows."
+    "Parts that belong together often share a color. The Junkyard is often cheaper than the Catalog.",
+    "The part color is the paint on the part. The condition color is what Show Condition shows."
    ],
    "see": [
     "assembled",
@@ -553,7 +553,7 @@
     "TOOLS in the Car Editor holds the rest: try the car in a practice workshop, a take-apart check, vehicle settings, bolt tools and part descriptions."
    ],
    "depth": [
-    "Vehicle settings: year, how often it comes up, value, sale days, engine, horsepower, factory colours, unlock.",
+    "Vehicle settings: year, how often it comes up, value, sale days, engine, horsepower, factory colors, unlock.",
     "Bolt tools mirror, copy from the other side, place in a ring, spread or clear bolts. A live bolt count compares the car with a typical one of its type.",
     "Standard parts lists what a vehicle still lacks. Paint preview tries styles and finishes."
    ],
@@ -621,7 +621,7 @@
     "TOOLS in the Model Creator: views, repeat, spin, taper, bend, measure, a size ghost, a model check (with missing standard parts) and earlier saves."
    ],
    "depth": [
-    "Hoods, doors, trunk lids and tailgates can move, and open on the auction turntable. Add decal spots, roof colour pieces, paint zones, a stripe guide, lamps, the hitch, the engine sound and a chrome shell over any piece. Mark a piece Inside for the INTERIOR tab of a camper or RV.",
+    "Hoods, doors, trunk lids and tailgates can move, and open on the auction turntable. Add decal spots, roof color pieces, paint zones, a stripe guide, lamps, the hitch, the engine sound and a chrome shell over any piece. Mark a piece Inside for the INTERIOR tab of a camper or RV.",
     "Ctrl+click picks several pieces. Drag the handles to move and size them. Finishes like Wood, Canvas, Carbon, Plate and Rust give pieces painted detail."
    ],
    "see": [
@@ -643,7 +643,7 @@
     "MAKE A PART builds a part of your own inside the box of the spot it goes on, with its tab, price, bolts and rules."
    ],
    "depth": [
-    "Your parts go in your own parts library beside the official one. Fit to Cars puts a library part on as many cars as you tick: it snaps to the right spot on each and takes that spot's size."
+    "Your parts go in your own parts library beside the official one. Fit to Cars puts a library part on as many cars as you check: it snaps to the right spot on each and takes that spot's size."
    ],
    "see": [
     "addon_parts",
@@ -1048,7 +1048,7 @@
    "section": "The Workshop",
    "title": "Show Condition",
    "basics": [
-    "Show Condition colours every part by how good it is: green good, yellow okay, red damaged, black beyond repair. Press C or click it again to turn it off."
+    "Show Condition colors every part by how good it is: green good, yellow okay, red damaged, black beyond repair. Press C or click it again to turn it off."
    ],
    "depth": [
     "A key sits under the car with its scores beside the factory figures. Campers and RVs show Comfort."
@@ -1070,7 +1070,7 @@
    ],
    "words": [
     "condition",
-    "colours",
+    "colors",
     "damaged"
    ]
   },
@@ -1080,7 +1080,7 @@
    "section": "The Workshop",
    "title": "Assembled",
    "basics": [
-    "The ASSEMBLED tag in the Complete view means no part is missing. Its colour is the worst part on the car."
+    "The ASSEMBLED tag in the Complete view means no part is missing. Its color is the worst part on the car."
    ],
    "depth": [
     "A car is in mint condition when the tag is green."
@@ -1228,7 +1228,7 @@
     "Extras like a hood scoop, spoiler, nitrous kit or fuzzy dice bolt on. A part can need another part, or be blocked by one. Customers may ask for an upgrade on a job."
    ],
    "see": [
-    "tyres",
+    "tires",
     "performance",
     "make_part"
    ],
@@ -1239,15 +1239,15 @@
    ]
   },
   {
-   "id": "tyres",
+   "id": "tires",
    "tab": "work",
    "section": "Parts and the Catalog",
-   "title": "Tyres and Rims",
+   "title": "Tires and Rims",
    "basics": [
-    "Each wheel can take a rim and a tyre of your choice. The rim bolts to the brake and the tyre needs a rim."
+    "Each wheel can take a rim and a tire of your choice. The rim bolts to the brake and the tire needs a rim."
    ],
    "depth": [
-    "Rims: steel with a hubcap, chrome 5-spoke, wire, slotted mag or modern alloy. Tyres: whitewall, raised white letter, all-terrain, drag slick or low-profile, any tyre on any rim."
+    "Rims: steel with a hubcap, chrome 5-spoke, wire, slotted mag or modern alloy. Tires: whitewall, raised white letter, all-terrain, drag slick or low-profile, any tire on any rim."
    ],
    "see": [
     "new_parts"
@@ -1284,11 +1284,11 @@
    "section": "Paint and Decals",
    "title": "Body Paint",
    "basics": [
-    "In the Body view click Body Paint, pick a brush and a colour, then spray the car. Part paints a whole part, Car the whole car."
+    "In the Body view click Body Paint, pick a brush and a color, then spray the car. Part paints a whole part, Car the whole car."
    ],
    "depth": [
     "Roof and Lower spray the roof or the lower body in one go. The finish button (Gloss) opens the finish list: Worn, Weathered, Rusty, Metallic, Pearl, Matte, Metalflake and the finishes you have earned.",
-    "Story rewards unlock extra colours in a column beside the chart."
+    "Story rewards unlock extra colors in a column beside the chart."
    ],
    "pic": {
     "file": "manual/pics/paint.png",
@@ -1302,7 +1302,7 @@
    "words": [
     "candy",
     "chrome",
-    "colour",
+    "color",
     "finish",
     "flames",
     "spray",
@@ -1316,12 +1316,12 @@
    "section": "Paint and Decals",
    "title": "Styles and Extras",
    "basics": [
-    "The boxes 1, 2 and 3 above the finish button are your colours: the car colour, the stripe colour and the outline colour. Click a box, then a colour."
+    "The boxes 1, 2 and 3 above the finish button are your colors: the car color, the stripe color and the outline color. Click a box, then a color."
    ],
    "depth": [
-    "Styles paints stripes, flames, scallops, camo, a checker roof, woodgrain and more in your three colours.",
+    "Styles paints stripes, flames, scallops, camo, a checker roof, woodgrain and more in your three colors.",
     "Tape: click panels to mask them, and paint leaves them alone. Mirror sprays the other side too.",
-    "Extras: rim colours, body-colour strips, blackout trim, window tint and engine bay colours. Special finishes cost money."
+    "Extras: rim colors, body-color strips, blackout trim, window tint and engine bay colors. Special finishes cost money."
    ],
    "see": [
     "paint",
@@ -1340,13 +1340,13 @@
    "id": "paint_mix",
    "tab": "work",
    "section": "Paint and Decals",
-   "title": "Mixing Colours",
+   "title": "Mixing Colors",
    "basics": [
-    "From Handy, Mix opens the colour mixer: drag Hue, Strength and Brightness, then Keep puts the colour in My Colours, beside the chart."
+    "From Handy, Mix opens the color mixer: drag Hue, Strength and Brightness, then Keep puts the color in My Colors, beside the chart."
    ],
    "depth": [
-    "My Colours holds 12; a new one pushes out the oldest.",
-    "Badges add more colours to the chart, and a small corner badge marks the factory colours of the car in the workshop."
+    "My Colors holds 12; a new one pushes out the oldest.",
+    "Badges add more colors to the chart, and a small corner badge marks the factory colors of the car in the workshop."
    ],
    "see": [
     "paint",
@@ -1354,7 +1354,7 @@
    ],
    "words": [
     "mix",
-    "colour",
+    "color",
     "factory"
    ]
   },
@@ -1367,7 +1367,7 @@
     "Layers lists your paint steps, newest at the top. Undo (or Ctrl+Z) takes back the last one."
    ],
    "depth": [
-    "Click the x on a step to peel it off, even from the middle. Click a step, then a colour, to give it that colour.",
+    "Click the x on a step to peel it off, even from the middle. Click a step, then a color, to give it that color.",
     "A car that comes in with old paint starts from that paint.",
     "Pick a finish like Chrome, then a spray or Part: only that spot gets it, for a quarter of a respray. Gloss puts back the car's own."
    ],
@@ -1389,10 +1389,10 @@
    "section": "Paint and Decals",
    "title": "Paint Customers",
    "basics": [
-    "From Handy, some customers ask for paint: a factory colour, a finish like Satin, or a style like Flames. Paint the whole car first, then add the style."
+    "From Handy, some customers ask for paint: a factory color, a finish like Satin, or a style like Flames. Paint the whole car first, then add the style."
    ],
    "depth": [
-    "Private buyers who love a look pay a little more: flames for hot-rodders, a clean factory colour for collectors, candy for kids, camo for off-roaders, chrome and underglow for cruisers."
+    "Private buyers who love a look pay a little more: flames for hot-rodders, a clean factory color for collectors, candy for kids, camo for off-roaders, chrome and underglow for cruisers."
    ],
    "see": [
     "paint",
@@ -1432,10 +1432,10 @@
     "79 cars from 2002 to 2010 come in for jobs, go up for auction and turn up as reward cars from Handy up: sedans, coupes and muscle cars, pickups, SUVs, minivans and vans, sports cars, and a Crown Victoria as a sedan, a police car and a taxi."
    ],
    "depth": [
-    "They work like the original cars: their own stock parts with real bolts, upgrades, and the tyres and rims from the parts library. About 6 car jobs in 10 bring one, so the original cars still come up often. Bigger ones wait for Skilled or Expert. Original mode has only the original cars."
+    "They work like the original cars: their own stock parts with real bolts, upgrades, and the tires and rims from the parts library. About 6 car jobs in 10 bring one, so the original cars still come up often. Bigger ones wait for Skilled or Expert. Original mode has only the original cars."
    ],
    "see": [
-    "tyres",
+    "tires",
     "auction"
    ],
    "words": [
@@ -1450,7 +1450,7 @@
    "section": "More Vehicles",
    "title": "Motorcycles",
    "basics": [
-    "Bikes come in for jobs and up for auction from Handy up. They work like cars: their own parts, real bolts and tyres as their own parts."
+    "Bikes come in for jobs and up for auction from Handy up. They work like cars: their own parts, real bolts and tires as their own parts."
    ],
    "depth": [
     "Bikes stand on a stand in the Workshop and lean on their kickstand in the lot. Body Paint adds Metalflake, tank Stripe, Scallops, Tank Top and frame paint. The decal catalog has a Bike page."
@@ -1471,7 +1471,7 @@
    "section": "More Vehicles",
    "title": "Semis, Campers and RVs",
    "basics": [
-    "Semis, campers and RVs are vehicle types of their own, with their own parts, tyres and bolts."
+    "Semis, campers and RVs are vehicle types of their own, with their own parts, tires and bolts."
    ],
    "depth": [
     "Semis have the most parts and bolts. Campers have no engine. Fix their insides on the INTERIOR tab.",
@@ -1529,7 +1529,7 @@
     "Click Get A Job in the Workshop. Read the request, then OK takes the job. Fix what the customer asked for and the job ends."
    ],
    "depth": [
-    "The job box shows the difficulty and fee, and lists extra rules: a paint colour, a budget, or which tabs you may use. On a job you spend the job budget, not your own money."
+    "The job box shows the difficulty and fee, and lists extra rules: a paint color, a budget, or which tabs you may use. On a job you spend the job budget, not your own money."
    ],
    "pic": {
     "file": "manual/pics/job_request.png",
@@ -1567,7 +1567,7 @@
    "section": "Jobs",
    "title": "Job Extras",
    "basics": [
-    "From Handy up, customers sometimes want more than repairs: a sticker, a colour, an upgrade fitted, new rims and tyres, a figure to reach, or a deadline with a tip."
+    "From Handy up, customers sometimes want more than repairs: a sticker, a color, an upgrade fitted, new rims and tires, a figure to reach, or a deadline with a tip."
    ],
    "depth": [
     "Upgrades come up most. Now and then a customer short on cash pays with a car. Rare special customers bring a one of a kind job and leave something for good."
@@ -1590,7 +1590,7 @@
     "Story customers come one after another, with random customers in between. Each one teaches something new."
    ],
    "depth": [
-    "Story payoffs give titles, paint colours, sticker packs and now and then a car. Finishing the first story opens the next chapter."
+    "Story payoffs give titles, paint colors, sticker packs and now and then a car. Finishing the first story opens the next chapter."
    ],
    "see": [
     "mechanics",
@@ -1685,7 +1685,7 @@
     "Buy cars and sell yours at the Auction. Click Place Bid to bid the asking price. The highest bid when the clock runs out wins."
    ],
    "depth": [
-    "Auction Car in the Workshop puts the car up for sale. Inspect shows the car in its condition colours for 10 seconds, once per car.",
+    "Auction Car in the Workshop puts the car up for sale. Inspect shows the car in its condition colors for 10 seconds, once per car.",
     "Some days run a theme named on the banner, like Truck Day or Barn Finds. All sales are final."
    ],
    "pic": {
@@ -1783,7 +1783,7 @@
   "Fairmont job pays less": "none",
   "Job rules line": "jobs_basics",
   "Reward cars": "job_extras",
-  "Extra paint colours": "paint",
+  "Extra paint colors": "paint",
   "Paint finishes": "paint",
   "Two tone paint": "paint",
   "More stickers": "decals",
@@ -1818,11 +1818,11 @@
   "Sale days at the Auction": "auction",
   "For Sale and private buyers": "for_sale",
   "Inspect at the Auction": "auction",
-  "Remodelled cars": "remodel",
+  "Remodeled cars": "remodel",
   "New parts": "new_parts",
   "Make a part": "make_part",
   "Set up add-on parts": "addon_parts",
-  "Tyres and rims": "tyres",
+  "Tires and rims": "tires",
   "Upgrades sell for more": "tips_money",
   "Performance scores": "performance",
   "Used new parts at the junkyard": "junkyard",
@@ -1849,7 +1849,7 @@
   "Catalog helpers": "catalog",
   "Comfort settings": "comfort",
   "Hover info": "parts_bin",
-  "Condition colours key": "show_condition",
+  "Condition colors key": "show_condition",
   "Scroll everywhere": "keys",
   "Car Editor": "car_editor",
   "Import cars": "car_editor",

@@ -19,7 +19,7 @@ struct LotListRow {
 constexpr int kLotListRows = 10;     // rows shown at once; the wheel scrolls the rest
 constexpr float kLotListRowH = 19;
 
-// The card for n rows (gold edge included), centred in 640x480.
+// The card for n rows (gold edge included), centered in 640x480.
 SDL_FRect lot_list_card(int n);
 // Row i on screen (0..kLotListRows-1) of a card for n rows.
 SDL_FRect lot_list_row(int n, int i);

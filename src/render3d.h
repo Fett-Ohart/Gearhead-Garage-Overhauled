@@ -38,20 +38,20 @@ public:
     struct Item {
         std::shared_ptr<GpuModel> model;
         Mat4 transform;
-        float paint[4] = {0, 0, 0, 0};  // player paint colour for "paint" parts; alpha 0 = the model's own
+        float paint[4] = {0, 0, 0, 0};  // player paint color for "paint" parts; alpha 0 = the model's own
         SDL_GPUTexture* paint_tex = nullptr;  // when set, "paint" parts show this texture (PaintOnTex) instead
         int finish = 0;  // Enhanced paint finish on the "paint" parts: 0 the original's, 1 metallic, 2 pearl, 3 matte, 4 metalflake,
-                         // 5 candy, 6 colour-shift, 7 satin, 8 chrome, 9 brushed, 10 frost, 11 glow, 12 prism, 13 clear over patina
+                         // 5 candy, 6 color-shift, 7 satin, 8 chrome, 9 brushed, 10 frost, 11 glow, 12 prism, 13 clear over patina
         // Enhanced finish per panel (F3, src/painttex.h FinishMap): red = finish id + 1 per texel, 0 = `finish`.
         SDL_GPUTexture* finish_map = nullptr;
-        float paint2[3] = {-1, -1, -1};  // the car's second paint colour (colour-shift's edge colour); r < 0 = none
+        float paint2[3] = {-1, -1, -1};  // the car's second paint color (color-shift's edge color); r < 0 = none
         bool show_photo_model = false;  // draw the "model" node (Model in Photo)
         bool show_open = false;         // draw opened panels instead of closed ones
         // When set: the parts to leave out (nodes of parts not fitted), instead of the open/custom guess.
         const std::vector<std::string>* hidden_nodes = nullptr;
-        // When set: parts drawn in a flat colour instead of their own (Show Condition), by node name.
+        // When set: parts drawn in a flat color instead of their own (Show Condition), by node name.
         const std::map<std::string, std::array<float, 4>>* tints = nullptr;
-        // Enhanced part looks (src/carlook.h: rim colour, strips, blackout, tint, engine bay), one per model part.
+        // Enhanced part looks (src/carlook.h: rim color, strips, blackout, tint, engine bay), one per model part.
         const std::vector<PartLook>* looks = nullptr;
         // Moving parts (A5): these nodes drawn turned/slid open by `open` (0 shut .. 1 open).
         const std::vector<NodeMove>* moves = nullptr;
@@ -62,7 +62,7 @@ public:
         bool soft_glow = false;  // glow parts drawn as a soft, see-through pad (texture alpha = strength; the underglow)
         bool ground = false;  // takes the outdoor shadows and lamp pools (the car lot / auction scene)
     };
-    // Outdoor light for the Enhanced car lot and auction: soft shadows under cars on the ground, a light colour
+    // Outdoor light for the Enhanced car lot and auction: soft shadows under cars on the ground, a light color
     // over everything (time of day) and pools of lamp light. Off (on = false) everywhere else.
     struct Env {
         static constexpr int kShadows = 16, kLamps = 8;

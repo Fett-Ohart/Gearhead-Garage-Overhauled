@@ -25,7 +25,7 @@ Tag names and numbers: [tags.md](tags.md).
 | 0x447xxx-0x44axxx | blitfont.cpp, fixfont.cpp | fonts |
 | 0x44bxxx-0x450xxx | Job/globjob.cpp, jobgen.cpp | jobs and the random job generator |
 | 0x453xxx-0x45dxxx | vsound, sysdiags, cmdline, dialogbox, main | sound, diagnostics, command line, dialogs, main loop |
-| 0x4659b6 | paintcolors.cpp | paint colours |
+| 0x4659b6 | paintcolors.cpp | paint colors |
 | 0x466xxx-0x46dxxx | pastefuncs, resourcer, videosys, walkabout | 2D helpers, resources, video, camera |
 | after 0x46d201 | (3,269 functions) | renderer glue, 3D engine library, C runtime |
 

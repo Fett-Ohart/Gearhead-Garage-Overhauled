@@ -157,7 +157,7 @@ PerfGain perf_gain(const PartDef& d) {
         return g;
     }
     const std::string n = lower(d.name);
-    const bool wheelish = wheel_part_id(d.id) || has(n, " rim") || has(n, "tyre") || has(n, "5-spoke");
+    const bool wheelish = wheel_part_id(d.id) || has(n, " rim") || has(n, "tire") || has(n, "tyre") || has(n, "5-spoke");
     // horsepower, as a share of the factory figure
     if (has(n, "nitrous bottle")) g.hp = 0.12f;
     else if (has(n, "nitrous")) g.hp = 0.04f;
@@ -188,7 +188,7 @@ PerfGain perf_gain(const PartDef& d) {
     else if (d.region == Region::running_gear && g.hp == 0) g.handling = 2;
     // looks points
     if (wheelish) {
-        if (has(n, "tyre")) g.looks = (has(n, "whitewall") || has(n, "raised letter")) ? 2 : 1;
+        if (has(n, "tire") || has(n, "tyre")) g.looks = (has(n, "whitewall") || has(n, "raised letter")) ? 2 : 1;
         else g.looks = has(n, "steel") ? 1 : 2;
     } else if (has(n, "convertible") || has(n, "chop")) g.looks = 6;
     else if (has(n, "lift kit") || has(n, "monster")) g.looks = 5;

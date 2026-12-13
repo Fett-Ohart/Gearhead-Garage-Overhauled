@@ -2,7 +2,7 @@
 # One .car file name per line; the originals in gearhead.zip stay untouched. Delete a line to bring a car back.
 # Broken or very rough models
 s10.car          # about 8x too small
-ccab.car         # grey block covers the car
+ccab.car         # gray block covers the car
 57Chevy.car      # most of the body missing
 Bronco2.car      # back of the body missing
 Beetle.car       # tutorial sample, shell only

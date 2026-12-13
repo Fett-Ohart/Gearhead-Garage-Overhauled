@@ -13,10 +13,10 @@ import numpy as np
 from carmesh import _acc
 
 FILLER = {'the', 'a', 'of', 'stock', 'v8', 'v6', 'v12', 'cyl', 'inline'}
-SAME = {'rear': 'back', 'muffler': 'exhaust', 'mufflers': 'exhaust', 'exhausts': 'exhaust', 'bonnet': 'hood',
-        'windscreen': 'windshield', 'flatbed': 'trunk', 'boot': 'trunk', 'tyre': 'tire', 'tyres': 'tire'}
+SAME = {'rear': 'back', 'muffler': 'exhaust', 'mufflers': 'exhaust', 'exhausts': 'exhaust', 'hood': 'hood',
+        'windshield': 'windshield', 'flatbed': 'trunk', 'boot': 'trunk', 'tire': 'tire', 'tires': 'tire'}
 KIT_RANGES = {1: (60, 100), 2: (160, 200), 3: (1060, 1100)}
-WHEEL_RANGE = (1100, 1140)   # running gear: tyres and rims
+WHEEL_RANGE = (1100, 1140)   # running gear: tires and rims
 
 
 def role_words(name):

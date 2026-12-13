@@ -34,7 +34,7 @@ bool BitmapFont::load(const AssetPack& pack, const std::string& rel, const std::
             ink[size_t(x)] = diff > (dark_ink ? 120 : 3 * 64);  // dark ink on a light strip has less contrast
         }
     // Runs of ink columns; a glyph made of two parts (the '"' of DialogFont) shows up as two runs, so
-    // join the closest neighbours until there is one run per character.
+    // join the closest neighbors until there is one run per character.
     std::vector<std::pair<int, int>> runs;  // [start, end)
     for (int x = 0; x < img->width;) {
         if (!ink[size_t(x)]) { ++x; continue; }

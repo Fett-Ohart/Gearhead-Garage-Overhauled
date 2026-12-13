@@ -158,10 +158,10 @@ FittedPart* Workshop::bin_part(int row) {
 bool Workshop::colorblind = false;
 
 const float* Workshop::condition_color(int condition) {
-    // The tutorial jobs name them: GREY (worn out), RED, YELLOW, GREEN (excellent).
+    // The tutorial jobs name them: GRAY (worn out), RED, YELLOW, GREEN (excellent).
     static const float colors[4][4] = {{0.45f, 0.45f, 0.45f, 1}, {0.85f, 0.12f, 0.1f, 1}, {0.95f, 0.85f, 0.15f, 1},
                                        {0.2f, 0.8f, 0.25f, 1}};
-    // Colour-blind friendly (Okabe-Ito): grey, vermilion, yellow, blue.
+    // Color-blind friendly (Okabe-Ito): gray, vermilion, yellow, blue.
     static const float safe[4][4] = {{0.45f, 0.45f, 0.45f, 1}, {0.84f, 0.37f, 0.0f, 1}, {0.94f, 0.89f, 0.26f, 1},
                                      {0.0f, 0.45f, 0.70f, 1}};
     const int c = condition < 0 ? 0 : condition > 3 ? 3 : condition;

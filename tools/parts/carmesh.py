@@ -18,7 +18,7 @@ class CarMesh:
         buf = open(os.path.join(os.path.dirname(gltf_path), g['buffers'][0]['uri']), 'rb').read()
         self.g = g
         self.nodes = {}       # name -> (T,3,3) triangles
-        self.colors = {}      # name -> list of base colours / texture names per primitive
+        self.colors = {}      # name -> list of base colors / texture names per primitive
         self.uvs = {}         # name -> (T,3,2) texture coordinates
         for nd in g['nodes']:
             if 'mesh' not in nd: continue

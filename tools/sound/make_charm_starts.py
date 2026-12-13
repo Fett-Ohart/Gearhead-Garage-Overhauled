@@ -33,7 +33,7 @@ def level(x, db):
 CS_LEVEL = loud300(cs)  # the Enhanced carstart's own level
 
 def eq_match(x, ref, max_db=12):
-    """Give x the average tone colour of ref (one mic colour, so the join isn't heard): smoothed spectrum ratio as a FIR."""
+    """Give x the average tone color of ref (one mic color, so the join isn't heard): smoothed spectrum ratio as a FIR."""
     nf = 4096
     def spec(y):
         fr = [np.abs(np.fft.rfft(y[i:i + nf] * np.hanning(nf))) for i in range(0, len(y) - nf, nf // 2)]
@@ -51,7 +51,7 @@ def keycrank(rec_id, catch_at, total=5.0, xf=0.10, match=True):
     rec = load(rec_id)[int((catch_at - xf) * SR):]
     rec = sosfilt(butter(2, 30 / (SR / 2), "high", output="sos"), rec)
     rec = sosfilt(butter(1, 9000 / (SR / 2), output="sos"), rec)
-    if match:  # colour of the game's own running engine (carstart after the catch)
+    if match:  # color of the game's own running engine (carstart after the catch)
         rec = eq_match(rec[:int((total - CATCH + 0.3) * SR)], cs[int(1.6 * SR):int(4.5 * SR)])
     rec = rec[:int((total - CATCH) * SR)] * 10 ** ((CS_LEVEL - loud300(rec[:int(3 * SR)])) / 20)
     n = int(xf * SR); t = np.linspace(0, np.pi / 2, n)

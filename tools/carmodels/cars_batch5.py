@@ -1,6 +1,6 @@
 """Batch 5 of the 2002-2010 cars (from the approved candidate list): 2005 Ford F-250 Super Duty Crew Cab, 2007
 Chevrolet Tahoe, 2003 Honda Accord, 2004 Pontiac GTO, 2004 Chevrolet SSR. Run: python3 -I cars_batch5.py <out dir>
-Scale: 64 game units per metre; real lengths, widths, heights and wheelbases."""
+Scale: 64 game units per meter; real lengths, widths, heights and wheelbases."""
 import os
 import sys
 
@@ -16,7 +16,7 @@ FORD_BLUE = (0.15, 0.25, 0.70)
 def ford_super_duty():
     """2005 Ford F-250 Super Duty Crew Cab 4x4: the big work truck. A tall flat hood whose middle stands above the
     dropped front fenders, a huge upright chrome grille with three thick bars and the blue oval, tall headlamps
-    beside it, a massive chrome bumper, a tall four-door cab with tow mirrors, a long bed, big tyres."""
+    beside it, a massive chrome bumper, a tall four-door cab with tow mirrors, a long bed, big tires."""
     L, W = 404, 130
     xf, xr = L / 2, -L / 2
     axf, axr, R, tw = 141, -113, 26.5, 17
@@ -69,7 +69,7 @@ def ford_super_duty():
 
 def chevrolet_tahoe():
     """2007 Chevrolet Tahoe (GMT900): a tall square SUV. A blunt nose with the two-tier grille split by a wide
-    body-colour bar carrying the gold bowtie, big square headlamps level with it, flat slab sides with a straight
+    body-color bar carrying the gold bowtie, big square headlamps level with it, flat slab sides with a straight
     belt, a big glasshouse with a thick D pillar, tall tail lamps up the corners of the upright liftgate."""
     L, W = 328, 128
     xf, xr = L / 2, -L / 2
@@ -87,7 +87,7 @@ def chevrolet_tahoe():
     m.engine = "v8_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)
-    # the two-tier grille: dark mesh above and below a wide body-colour bar with the bowtie
+    # the two-tier grille: dark mesh above and below a wide body-color bar with the bowtie
     front(m, prof, "Grille", -34, 34, yt - 25, yt - 2, proud=1.0, pair=False, color=(0.12, 0.12, 0.13), finish=GRILLE)
     front(m, prof, "Grille Frame", -36, 36, yt - 2.6, yt - 0.4, proud=1.8, depth=2, pair=False, color=CHROME)
     front(m, prof, "Grille Bar", -hw + 4, hw - 4, yt - 15, yt - 9, proud=2.4, depth=3, pair=False, paint=True, n=12)
@@ -242,7 +242,7 @@ def chevrolet_ssr():
     yc = yb + 1.5
     m.span("Tonneau Cover", "Box", xr + 4, bed_front, yb - 1, yc, -(hw - s), hw - s, paint=True, edge=1.0, steps=1, smooth=True)
     for nm in ("Left Bed Rail Cap", "Right Bed Rail Cap"):
-        piece(m, nm).update(paint=True, color=list(GREY))
+        piece(m, nm).update(paint=True, color=list(GRAY))
     # running boards between the pods
     zr = prof.side_z(ys)
     m.pair("Running Board", "Box", axr + R + 16, axf - R - 20, ys - 4, ys + 1, zr - 4, hw + 6, paint=True, edge=1.5,

@@ -67,7 +67,7 @@ Image floor_image(float x0, float z0, float x1, float z1, float e, Vec3 car_min,
             const float u = (i + 0.5f) / n, v = (j + 0.5f) / n;
             const float x = x0 - e + (x1 - x0 + 2 * e) * u, z = z0 - e + (z1 - z0 + 2 * e) * v;
             float g = 0.80f + 0.08f * big.at(u, v) + 0.06f * mid.at(u, v) + 0.06f * fine.at(u, v);
-            // saw-cut joints on a 3 m grid, centred on the car
+            // saw-cut joints on a 3 m grid, centered on the car
             float jx = std::fabs(std::remainder(x - cx, joint)), jz = std::fabs(std::remainder(z - cz, joint));
             if (jx < 0.9f || jz < 0.9f) g *= 0.82f;
             // old oil stains, mostly under the engine end
@@ -181,7 +181,7 @@ struct Builder {
         quad(p[4], p[0], p[3], p[7]); quad(p[1], p[5], p[6], p[2]);
         quad(p[3], p[2], p[6], p[7]); quad(p[4], p[5], p[1], p[0]);
     }
-    // Upright cylinder; ring = true leaves a hole of radius inner (a tyre seen from above).
+    // Upright cylinder; ring = true leaves a hole of radius inner (a tire seen from above).
     void cylinder(Vec3 base, float r, float h, int segs, float inner = 0) {
         for (int i = 0; i < segs; ++i) {
             float a0 = 6.2831853f * i / segs, a1 = 6.2831853f * (i + 1) / segs;
@@ -231,7 +231,7 @@ Image instant_photo(const Image& face) {
             p[0] = edge ? 214 : 246; p[1] = edge ? 210 : 243; p[2] = edge ? 200 : 234; p[3] = 255;
         }
     if (face.width <= 0 || face.height <= 0 || face.rgba.size() < size_t(face.width * face.height * 4)) return im;
-    // centre square of the face, box-sampled down into the photo's square
+    // center square of the face, box-sampled down into the photo's square
     const int side = std::min(face.width, face.height), fx0 = (face.width - side) / 2, fy0 = (face.height - side) / 2;
     for (int y = 0; y < S; ++y)
         for (int x = 0; x < S; ++x) {
@@ -287,7 +287,7 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Imag
         b.begin("bay:" + id + ":upper", 0.66f, 0.66f, 0.64f, 1);
         b.quad(a + Vec3{0, band - y0, 0}, c + Vec3{0, band - y0, 0}, c + Vec3{0, hy, 0}, a + Vec3{0, hy, 0},
                0, (hy - (band - y0)) / tile, run / tile, 0);
-        // a thin trim line where the colours meet
+        // a thin trim line where the colors meet
         b.begin("bay:" + id + ":trim", 0.30f, 0.31f, 0.33f);
         Vec3 inward = normalize(cross(c - a, Vec3{0, 1, 0}));
         Vec3 lo = a + Vec3{0, band - y0 - 1.5f, 0} + inward * 0.6f, hi = c + Vec3{0, band - y0 + 1.5f, 0} + inward * 0.6f;
@@ -330,7 +330,7 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Imag
         b.box({lx - 0.6f * M, ly - 2.5f, cz + 0.02f * M}, {lx + 0.6f * M, ly, cz + 0.07f * M});
     }
 
-    // Workbench along the right wall (+z), towards the back, with a pegboard and a few tools
+    // Workbench along the right wall (+z), toward the back, with a pegboard and a few tools
     {
         const float bx0 = cx + hx * 0.05f, bx1 = bx0 + 2.0f * M, bz1 = z1 - 0.5f, bz0 = z1 - 0.7f * M, top = y0 + 0.9f * M;
         b.begin("bay:right:benchtop", 0.48f, 0.38f, 0.27f);
@@ -378,9 +378,9 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Imag
             for (float z : {tz0 + 3, tz1 - 7}) b.box({x, y0, z}, {x + 4, y0 + 6, z + 4});
     }
 
-    // Stack of old tyres in the back left corner, an oil drum in the back right
+    // Stack of old tires in the back left corner, an oil drum in the back right
     {
-        b.begin("bay:back:tyres", 0.11f, 0.11f, 0.11f);
+        b.begin("bay:back:tires", 0.11f, 0.11f, 0.11f);
         const Vec3 base{x1 - 0.55f * M, y0, z0 + 0.55f * M};
         for (int t = 0; t < 4; ++t) b.cylinder(base + Vec3{float(t % 2) * 1.5f, t * 0.21f * M, 0}, 0.34f * M, 0.2f * M, 20, 0.2f * M);
         b.begin("bay:back:drum", 0.24f, 0.33f, 0.42f);

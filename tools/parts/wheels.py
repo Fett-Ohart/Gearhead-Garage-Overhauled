@@ -1,20 +1,20 @@
-"""Tyres and rims (Enhanced): the shared tyre + rim system of the parts library.
+"""Tires and rims (Enhanced): the shared tire + rim system of the parts library.
 
 A wheel position (front left ... back right on cars; front / rear on bikes later) takes EITHER the car's own wheel
-(stock, custom or sport: tyre and rim in one part) OR a rim + a tyre bought separately, any rim with any tyre:
+(stock, custom or sport: tire and rim in one part) OR a rim + a tire bought separately, any rim with any tire:
 
   rim   swaps with the position's wheel (shares its mutex bit, so the stock wheel and every other rim are out),
         needs the position's brake (the hub it bolts to), 5 lug nuts. The Steel Hubcap Rim is the pair's anchor:
-        the other rims stand in for it (stands_for), so a tyre that needs "a rim" needs it.
-  tyre  needs the rim (the anchor role; any rim meets it), covers every rim of its position (the rim waits for the
-        tyre to come off), one mutex bit per position shared by its 5 types, no bolts (it sits on the rim).
+        the other rims stand in for it (stands_for), so a tire that needs "a rim" needs it.
+  tire  needs the rim (the anchor role; any rim meets it), covers every rim of its position (the rim waits for the
+        tire to come off), one mutex bit per position shared by its 5 types, no bolts (it sits on the rim).
 Both are aftermarket ("custom"), so stock part and bolt counts stay as they are. Ids: the running gear wheel range
-1100-1139, position p (fl 0, fr 1, bl 2, br 3): rims 1100 + 10p + style, tyres 1105 + 10p + type.
+1100-1139, position p (fl 0, fr 1, bl 2, br 3): rims 1100 + 10p + style, tires 1105 + 10p + type.
 
 Meshes are built in PART SPACE for a wheel spot of the reference size (48 x 48 x 18 units; origin = the wheel's
 middle, outer face at -z on the left, +z on the right) and fitted per axis to each vehicle's wheel_* spot, so the
-diameter and width follow the car. Every tyre seats on the same bead radius (BEAD) and every rim's lip sits there,
-so any tyre goes on any rim.
+diameter and width follow the car. Every tire seats on the same bead radius (BEAD) and every rim's lip sits there,
+so any tire goes on any rim.
 
 Used by tools/parts/make_wheels.py (writes the library parts), make_kit.py (fits them into the 5 kits through the
 library fitting, fitlib.py) and tools/carmodels/kit.py (the same choices on the code-made cars)."""
@@ -34,16 +34,16 @@ POSITIONS = [  # code, part-name prefix, library id prefix, spot, side (-1 left:
     ('bl', 'Back Left', 'back_left', 'wheel_bl', -1),
     ('br', 'Back Right', 'back_right', 'wheel_br', 1),
 ]
-# key, name, price factor (of the tyre / rim share of the official aftermarket wheel median)
-TYRES = [('whitewall', 'Whitewall Tyre', 1.0), ('letters', 'Raised Letter Tyre', 1.15),
-         ('allterrain', 'All-Terrain Tyre', 1.3), ('slick', 'Drag Slick Tyre', 1.7), ('lowpro', 'Low-Profile Tyre', 1.4)]
+# key, name, price factor (of the tire / rim share of the official aftermarket wheel median)
+TIRES = [('whitewall', 'Whitewall Tire', 1.0), ('letters', 'Raised Letter Tire', 1.15),
+         ('allterrain', 'All-Terrain Tire', 1.3), ('slick', 'Drag Slick Tire', 1.7), ('lowpro', 'Low-Profile Tire', 1.4)]
 RIMS = [('steel', 'Steel Hubcap Rim', 0.8), ('chrome5', 'Chrome 5-Spoke', 1.7), ('wire', 'Wire Rim', 1.9),
         ('mag', 'Slotted Mag Rim', 1.25), ('alloy', 'Alloy Rim', 1.35)]
 ANCHOR_RIM = 'Steel Hubcap Rim'
 TYRE_SHARE, RIM_SHARE = 0.45, 0.55
 REF = (48.0, 48.0, 18.0)          # the spot size the meshes are made for
-R, W = REF[1] / 2, REF[2]         # tyre radius, width
-BEAD = 0.6 * R                    # where every tyre seats and every rim's lip is
+R, W = REF[1] / 2, REF[2]         # tire radius, width
+BEAD = 0.6 * R                    # where every tire seats and every rim's lip is
 LUG_R = 3.8                       # lug circle (the kit brakes' studs)
 WHEEL_ID0 = 1100
 
@@ -62,8 +62,8 @@ def mesh_name(pos, kind, key):
 
 
 def all_parts():
-    """Every tyre and rim library part: dicts with the part.json fields (without bolts and prices) + build info.
-    Rims first, the anchor rim first of all (fitting order: a tyre needs a rim, the other rims stand for the anchor)."""
+    """Every tire and rim library part: dicts with the part.json fields (without bolts and prices) + build info.
+    Rims first, the anchor rim first of all (fitting order: a tire needs a rim, the other rims stand for the anchor)."""
     out = []
     for pi, pos in enumerate(POSITIONS):
         code, pre, _, spot, side = pos
@@ -72,10 +72,10 @@ def all_parts():
             out.append({'id': lib_id(pos, 'rim', key), 'name': f'{pre} {name}', 'kind': 'rim', 'key': key, 'factor': f,
                         'spot': spot, 'side': side, 'mesh': mesh_name(pos, 'rim', key), 'id_hint': rim_id(pi, ri),
                         'swaps': swaps, 'needs': [f'{pre} Brake'], 'blocked_by': [], 'off_first': [], 'covers': [], 'pos': pi})
-        for ti, (key, name, f) in enumerate(TYRES):
-            first = TYRES[0][1]
-            out.append({'id': lib_id(pos, 'tyre', key), 'name': f'{pre} {name}', 'kind': 'tyre', 'key': key, 'factor': f,
-                        'spot': spot, 'side': side, 'mesh': mesh_name(pos, 'tyre', key), 'id_hint': tyre_id(pi, ti),
+        for ti, (key, name, f) in enumerate(TIRES):
+            first = TIRES[0][1]
+            out.append({'id': lib_id(pos, 'tire', key), 'name': f'{pre} {name}', 'kind': 'tire', 'key': key, 'factor': f,
+                        'spot': spot, 'side': side, 'mesh': mesh_name(pos, 'tire', key), 'id_hint': tyre_id(pi, ti),
                         'swaps': [], 'needs': [f'{pre} {ANCHOR_RIM}'],
                         'blocked_by': [] if ti == 0 else [f'{pre} {first}'], 'off_first': [],
                         'covers': [f'{pre} {n}' for _, n, _ in RIMS], 'pos': pi})
@@ -83,7 +83,7 @@ def all_parts():
 
 
 def prices(official_rows):
-    """(tyre base, rim base) from the median of the official aftermarket wheels (tyre + rim in one part)."""
+    """(tire base, rim base) from the median of the official aftermarket wheels (tire + rim in one part)."""
     import statistics
     import re
     rows = [r for r in official_rows if r['custom'] and re.fullmatch(r'(Front|Back) (Left|Right) Wheel( \w+)?|Classic (Front|Back) (Left|Right) Wheel', r['name'])]
@@ -93,7 +93,7 @@ def prices(official_rows):
 
 
 def price_of(part, base):
-    share = TYRE_SHARE if part['kind'] == 'tyre' else RIM_SHARE
+    share = TYRE_SHARE if part['kind'] == 'tire' else RIM_SHARE
     return [round(base[0] * share * part['factor']), round(base[1] * share * part['factor'])]
 
 
@@ -173,7 +173,7 @@ def tex_tread(kind):
 
 
 def tex_cap(kind):
-    """Centre caps: a disc picture (u, v across the cap)."""
+    """Center caps: a disc picture (u, v across the cap)."""
     s = 64
     img = Image.new('RGB', (s, s), (210, 212, 216))
     d = ImageDraw.Draw(img)
@@ -280,7 +280,7 @@ class Mats:
         return self.k.material(name, rgb, tex=self.tex_of(tex) if tex else None)
 
 
-# ---- tyres
+# ---- tires
 
 def tyre_profile(kind):
     """(inner sidewall, crown, outer sidewall) profiles [(r, h)], h outboard; inner from the bead up, crown across
@@ -298,11 +298,11 @@ def tyre_profile(kind):
         b = 0.9
         side_in = [(BEAD, -hw + 0.3), (BEAD + 1.6, -hw - 0.5), (R * 0.78, -hw - b), (R - 3.2, -hw - 0.4), (R - 1.9, -hw + 0.6)]
         crown = [(R - 1.9, -hw + 0.6), (R - 1.5, -hw + 2.0), (R - 1.4, -hw + 3.0), (R - 1.4, hw - 3.0), (R - 1.5, hw - 2.0), (R - 1.9, hw - 0.6)]
-    else:                                    # whitewall / letters: round-shouldered street tyres with grooves
+    else:                                    # whitewall / letters: round-shouldered street tires with grooves
         b = 0.8 if kind == 'whitewall' else 0.6
         sh = 2.6 if kind == 'whitewall' else 2.0
         side_in = [(BEAD, -hw + 0.3), (BEAD + 1.6, -hw - 0.5), (R * 0.79, -hw - b), (R - sh, -hw - 0.3), (R - 0.7, -hw + 0.9)]
-        g = [-0.22, 0.0, 0.22] if kind == 'whitewall' else [-0.15, 0.15]   # groove centres (of the width)
+        g = [-0.22, 0.0, 0.22] if kind == 'whitewall' else [-0.15, 0.15]   # groove centers (of the width)
         crown = [(R - 0.7, -hw + 0.9), (R - 0.15, -hw + 2.0)]
         for c in g:
             z = c * W
@@ -313,7 +313,7 @@ def tyre_profile(kind):
 
 
 def build_tyre(kind, side, M, segs=36):
-    """[(tris, material, uv)] of one tyre (part space)."""
+    """[(tris, material, uv)] of one tire (part space)."""
     side_in, crown, side_out = tyre_profile(kind)
     hw = W / 2
     out = []
@@ -334,7 +334,7 @@ def build_tyre(kind, side, M, segs=36):
 
 
 def allterrain_blocks(side, M, n=20):
-    """Big staggered tread blocks: 2 centre rows + shoulder blocks running down onto the sidewall."""
+    """Big staggered tread blocks: 2 center rows + shoulder blocks running down onto the sidewall."""
     T = []
     hw = W / 2
     for i in range(n):
@@ -357,14 +357,14 @@ def allterrain_blocks(side, M, n=20):
 
 
 def rim_base(side, M, lip_mat, face_h, segs=32, barrel=None):
-    """Barrel (dark, inside the tyre), lip (at the bead, standing out past the tyre a little) and the hidden hub
+    """Barrel (dark, inside the tire), lip (at the bead, standing out past the tire a little) and the hidden hub
     pad that bolts to the brake (reaches back to the brake on every car)."""
     hw = W / 2
     out = []
     bar = barrel if barrel is not None else M.plain('RimBarrel', (0.20, 0.20, 0.22))
     # barrel: inside surface seen through the spokes (normals inward: profile listed outboard -> inboard)
     out.append((lathe_w([(BEAD - 0.6, hw + 0.2), (BEAD - 1.2, hw - 2.0), (BEAD - 0.6, -hw + 0.2)], side, 24), bar, None))
-    # lip: a rolled edge from inside the bead to just outside it, standing proud of the tyre
+    # lip: a rolled edge from inside the bead to just outside it, standing proud of the tire
     lip = [(BEAD - 0.9, hw - 0.2), (BEAD - 0.6, hw + 0.75), (BEAD + 0.2, hw + 1.05), (BEAD + 0.95, hw + 0.6), (BEAD + 0.5, hw - 0.6)][::-1]
     out.append((lathe_w(lip, side, segs), lip_mat, None))
     # inner lip (inboard edge of the barrel)
@@ -406,7 +406,7 @@ def spoke(p0, p1, w0, w1, t, side):
     for a, b, c, dd in quads:
         T += [[C[a], C[b], C[c]], [C[a], C[c], C[dd]]]
     T = np.array(T)
-    # outward winding check: the box centre must be behind each face
+    # outward winding check: the box center must be behind each face
     cen = C.mean(0)
     n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
     flip = np.einsum('ij,ij->i', n, T[:, 0] - cen) < 0
@@ -433,7 +433,7 @@ def build_rim(key, side, M):
             out.append((xf(box((-0.6, -1.3, -0.25), (0.6, 1.3, 0.25)), np.column_stack([rad, tan, ax]), c), M.plain('Dark', (0.06, 0.06, 0.07)), None))
     elif key == 'chrome5':
         out += rim_base(side, M, chrome, hw + 0.2)
-        # shallow dish behind the spokes (dark), hub, 5 wide tapered spokes, centre cap, chrome lug nuts
+        # shallow dish behind the spokes (dark), hub, 5 wide tapered spokes, center cap, chrome lug nuts
         out.append((lathe_w([(BEAD - 1.2, hw - 1.6), (6.0, hw - 1.4), (0.0, hw - 1.4)], side, 32), M.plain('RimBarrel', (0.20, 0.20, 0.22)), None))
         out.append((lathe_w([(0, hw - 1.0), (6.2, hw - 1.0), (6.6, hw - 0.2), (6.4, hw + 0.4), (0, hw + 0.4)], side, 32), chrome, None))
         for i in range(5):
@@ -464,7 +464,7 @@ def build_rim(key, side, M):
         mag = M.plain('Magnesium', (0.60, 0.61, 0.63))
         out += rim_base(side, M, chrome, hw + 0.2)
         out.append((lathe_w([(BEAD - 1.1, hw - 1.6), (0.0, hw - 1.6)], side, 30), M.plain('Dark', (0.06, 0.06, 0.07)), None))   # seen through the slots
-        # cast face: full centre disc and outer ring, 5 slotted sectors between them (the slots show the dark barrel)
+        # cast face: full center disc and outer ring, 5 slotted sectors between them (the slots show the dark barrel)
         n_slots = 5
         r_in, r_out = 7.2, BEAD - 2.0
         out.append((lathe_w([(0, hw - 0.2), (r_in + 0.3, hw - 0.2), (r_in + 0.3, hw + 0.4), (r_in - 0.6, hw + 0.9), (0, hw + 0.9)], side, 30), mag, None))
@@ -501,6 +501,6 @@ def build_rim(key, side, M):
 def build(part, k, out_dir):
     """Meshes of one library part into Kit k (node part['mesh'])."""
     M = Mats(k, out_dir)
-    pieces = build_tyre(part['key'], part['side'], M) if part['kind'] == 'tyre' else build_rim(part['key'], part['side'], M)
+    pieces = build_tyre(part['key'], part['side'], M) if part['kind'] == 'tire' else build_rim(part['key'], part['side'], M)
     k.mesh(part['mesh'], pieces)
     return pieces

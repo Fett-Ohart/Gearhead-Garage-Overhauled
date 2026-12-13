@@ -1,6 +1,6 @@
 // Buyers with taste (Enhanced paint round 2, E2): a private buyer now and then loves the car's look and pays a
-// little more for it: a hot-rodder for flames, scallops or pinstripes, a collector for a clean factory colour,
-// a kid for a candy, colour-shift, prism or glow finish, an off-roader for camo or matte, a lowrider fan for
+// little more for it: a hot-rodder for flames, scallops or pinstripes, a collector for a clean factory color,
+// a kid for a candy, color-shift, prism or glow finish, an off-roader for camo or matte, a lowrider fan for
 // chrome rims, underglow or chrome paint.
 #pragma once
 
@@ -12,7 +12,7 @@ struct OwnedCar;
 
 enum class PaintTaste { none, hot_rodder, collector, kid, off_roader, lowrider };
 
-// The tastes this car's look would please (factory: the model's factory colours).
+// The tastes this car's look would please (factory: the model's factory colors).
 std::vector<PaintTaste> paint_tastes(const OwnedCar& c, const std::vector<int>& factory);
 // A buyer with taste for this car, or none: roll in [0, 1); about half the time when the look pleases someone.
 PaintTaste roll_paint_taste(const OwnedCar& c, const std::vector<int>& factory, float roll);

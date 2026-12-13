@@ -396,7 +396,7 @@ TEST(talk_pickup_matches_the_work) {
     CHECK(cried && !gh::talk::positive_mood("crying"));
     p.seconds = 60;
     p.paint_in = 3;
-    p.paint_out = 11;  // Lilac: Grandma Rose's favourite (cast.txt)
+    p.paint_out = 11;  // Lilac: Grandma Rose's favorite (cast.txt)
     r = gh::talk::pickup(w.lib, st, j, p, in, rnd);
     CHECK(r.result == "great" && r.text.find("Lilac") != std::string::npos);
     j.talk["mood"] = "angry";

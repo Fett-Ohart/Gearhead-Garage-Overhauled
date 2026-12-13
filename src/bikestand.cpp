@@ -49,7 +49,7 @@ Model make_bike_stand(Vec3 lo, Vec3 hi, float floor_y, bool paddock) {
     for (float x : {cx - 9.0f, cx + 9.0f}) s.box({x - 1.5f, floor_y + 1.2f, cz - 1.5f}, {x + 1.5f, top - 1.0f, cz + 1.5f});
     s.begin("stand:cradle", 0.12f, 0.12f, 0.13f);  // rubber pad on top
     s.box({cx - 13, top - 1.0f, cz - 5}, {cx + 13, top, cz + 5});
-    if (paddock) {  // a wheel chock in front of the front tyre
+    if (paddock) {  // a wheel chock in front of the front tire
         const float fx = hi.x - len * 0.08f;
         s.begin("stand:chock", r, g, b);
         s.box({fx - 2, floor_y, cz - 9}, {fx + 12, floor_y + 1.2f, cz + 9});

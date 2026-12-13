@@ -97,7 +97,7 @@ TEST(outdoor_turntable_and_cinder_blocks) {
     gh::Model blocks = gh::make_cinder_blocks(car, {"^wheel_fl"}, car.min.y);
     CHECK(vertices_finite(blocks));
     for (const auto& v : blocks.vertices) CHECK(v.pos[0] < 0 && v.pos[2] > 0);  // only under the front left
-    // an unfitted big tyre reaching lower does not lift the car; fitted, it does; stock wheels count even when off
+    // an unfitted big tire reaching lower does not lift the car; fitted, it does; stock wheels count even when off
     add("^bigwheel_fl", -60, 40);
     for (uint32_t i = car.parts.back().first; i < car.parts.back().first + 8; ++i) car.vertices[i].pos[1] -= 20;
     CHECK(gh::rest_height(car, {"^bigwheel_fl"}, {"^bigwheel_fl"}) == 0);
@@ -262,12 +262,12 @@ TEST(lot_list_rows) {
 
 TEST(lot_weather_days) {
     // about one day in five, the same answer all day, and an overcast light that is greyer and dimmer
-    int grey = 0;
-    for (int d = 0; d < 365 * 3; ++d) grey += gh::weather_day(2026 + d / 365, 1 + (d / 31) % 12, 1 + d % 28) ? 1 : 0;
-    CHECK(grey > 365 * 3 / 8 && grey < 365 * 3 / 3);
+    int gray = 0;
+    for (int d = 0; d < 365 * 3; ++d) gray += gh::weather_day(2026 + d / 365, 1 + (d / 31) % 12, 1 + d % 28) ? 1 : 0;
+    CHECK(gray > 365 * 3 / 8 && gray < 365 * 3 / 3);
     CHECK(gh::weather_day(2026, 12, 13) == gh::weather_day(2026, 12, 13));
     const gh::OutdoorLight sun = gh::outdoor_light(18.3f), oc = gh::overcast(sun);
-    CHECK(oc.grey == 1 && oc.stars == 0);
+    CHECK(oc.gray == 1 && oc.stars == 0);
     CHECK(oc.sun[0] + oc.sun[1] + oc.sun[2] < sun.sun[0] + sun.sun[1] + sun.sun[2]);
     CHECK(std::fabs(oc.sun[0] - oc.sun[2]) < std::fabs(sun.sun[0] - sun.sun[2]));  // the orange sunset goes flat
 }
@@ -428,17 +428,17 @@ TEST(lot_people_buyer_and_browser) {
         CHECK(gh::customer_for_face(people, "jobs/random/nobody-h.jpg") == nullptr);
     }
     const gh::LotFootprint car = gh::lot_footprint({-200, 0, -80}, {200, 100, 80}, gh::translate({500, -12, 1000}));
-    CHECK(std::fabs(car.centre.x - 500) < 0.01f && std::fabs(car.half_x - 200) < 0.01f && std::fabs(car.half_z - 80) < 0.01f);
+    CHECK(std::fabs(car.center.x - 500) < 0.01f && std::fabs(car.half_x - 200) < 0.01f && std::fabs(car.half_z - 80) < 0.01f);
     float yaw = 0;
     const gh::Vec3 at = gh::lot_buyer_spot(car, {900, 200, 1600}, yaw);
-    CHECK(at.z > car.centre.z + car.half_z);  // on the side the camera sees
+    CHECK(at.z > car.center.z + car.half_z);  // on the side the camera sees
     const gh::Vec3 fwd{-std::sin(yaw), 0, -std::cos(yaw)};  // person_place: facing -z turned by yaw
     CHECK(fwd.z < -0.5f);  // facing the car
     const gh::PersonLook look = gh::person_look(5);
     bool walked = false, stopped = false;
     for (float t = 0; t < 60; t += 0.25f) {
         const gh::LotWalk w = gh::lot_browser_walk(car, look, t, 77);
-        const bool inside = std::fabs(w.at.x - car.centre.x) < car.half_x + 20 && std::fabs(w.at.z - car.centre.z) < car.half_z + 20;
+        const bool inside = std::fabs(w.at.x - car.center.x) < car.half_x + 20 && std::fabs(w.at.z - car.center.z) < car.half_z + 20;
         CHECK(!inside);
         walked |= w.walking;
         stopped |= !w.walking;

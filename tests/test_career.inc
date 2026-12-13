@@ -105,7 +105,7 @@ TEST(career_story_file) {
         {"id": 101, "car": "torino", "face": "granny", "fee": 500, "difficulty": "Medium",
          "request": "My Torino needs a new hood.", "hints": ["Body tab."], "thanks": "Lovely, dear.",
          "start": [{"part": "Hood", "cond": -1}, {"region": "engine", "cond": 1}], "tabs": ["body"],
-         "paint": 4, "budget": 400, "reward": {"title": "Favourite", "bonus": 500}},
+         "paint": 4, "budget": 400, "reward": {"title": "Favorite", "bonus": 500}},
         {"id": 100, "car": "Bronco", "fee": 300, "request": "Fix my Bronco.", "start": [{"part": "front left wheel"}],
          "complete": [{"region": "rgear", "cond": 2}], "reward": {"car": true}}
     ]})");
@@ -120,7 +120,7 @@ TEST(career_story_file) {
     CHECK(t.start.size() == 2 && t.start[0].type == 0 && t.start[0].condition == -1 && t.start[1].type == 1 && t.start[1].subject == 1);
     CHECK(t.complete.size() == 1 && t.complete[0].type == 1 && t.complete[0].subject == 0 && t.complete[0].condition == 3);
     CHECK(t.legal[0] && !t.legal[1] && t.legal[2] && !t.legal[3]);
-    CHECK(t.paint == 4 && t.budget == 400 && t.reward_title == "Favourite" && t.reward_bonus == 500 && !t.reward_car);
+    CHECK(t.paint == 4 && t.budget == 400 && t.reward_title == "Favorite" && t.reward_bonus == 500 && !t.reward_car);
     CHECK(out[0].reward_car && out[0].start[0].condition == 0 && out[0].complete[0].subject == 3 && out[0].complete[0].condition == 2);
     CHECK(out[0].legal[1] && out[0].legal[3]);  // no tabs given: all allowed
     // Mistakes are named.
@@ -250,7 +250,7 @@ TEST(career_extra_paints) {
     if (pack.open(GH_DEFAULT_ASSETS)) {
         const auto colors = gh::load_paint_colors(pack);
         CHECK(colors.size() == gh::kChartColors + gh::extra_paints().size());
-        // Every extra colour is its own, clearly apart from the chart and from each other.
+        // Every extra color is its own, clearly apart from the chart and from each other.
         for (size_t e = gh::kChartColors; e < colors.size(); ++e)
             for (size_t i = 0; i < e; ++i) {
                 float d = 0;
@@ -264,11 +264,11 @@ TEST(career_extra_paints) {
         bool hank = false;
         for (const auto& j : story) if (j.id == 120) hank = j.reward_paint == "barn_red";
         CHECK(hank);
-        // Each extra colour is unlocked by exactly one story job, with a short note (the naughty Sleigh's by the secret).
+        // Each extra color is unlocked by exactly one story job, with a short note (the naughty Sleigh's by the secret).
         for (const auto& e : gh::extra_paints()) {
             const auto& np = gh::naughty::paints();
             if (std::find(np.begin(), np.end(), std::string(e.key)) != np.end()) continue;
-            if (*e.source) {  // badge colours (paint round 2): the badge must exist
+            if (*e.source) {  // badge colors (paint round 2): the badge must exist
                 const std::string id = std::string(e.source).substr(6);
                 CHECK(std::string(e.source).rfind("badge:", 0) == 0);
                 bool there = false;
@@ -351,7 +351,7 @@ TEST(career_job_extras) {
             }
         }
     CHECK(by_skill[0] == 0 && by_skill[1] > 20 && by_skill[1] < 120 && by_skill[2] > 50 && by_skill[4] > by_skill[3]);
-    for (int k = 0; k < 6; ++k) CHECK(counts[k] > 10);  // every kind comes up (the Bronco has no rims and tyres)
+    for (int k = 0; k < 6; ++k) CHECK(counts[k] > 10);  // every kind comes up (the Bronco has no rims and tires)
     CHECK(counts[gh::Job::Extra::wheels] == 0);   // (the kit cars: upgrades_job_extras_on_kit_cars)
     // Tips and labels.
     gh::Job j;
@@ -386,7 +386,7 @@ TEST(decal_extra_pack) {
         ++added;
         locked += !d.unlock.empty();
         CHECK(d.id >= 6000 && p.exists(d.image));
-        if (d.name.size() > 0 && !d.recolor) CHECK(d.price >= 15);  // only the flags keep their own colours
+        if (d.name.size() > 0 && !d.recolor) CHECK(d.price >= 15);  // only the flags keep their own colors
     }
     CHECK(added >= 21 && locked >= 8);
     const auto original = gh::decals_on_sale(all, {}, false);
@@ -498,7 +498,7 @@ TEST(aged_cars) {
     for (const auto& j : story) barn += j.arrive_worn >= 2;
     CHECK(barn >= 6);
     // a bad worn value is an error
-    nlohmann::json doc = {{"jobs", {{{"id", 150}, {"car", "bronco"}, {"fee", 500}, {"worn", "mouldy"}, {"request", "x"},
+    nlohmann::json doc = {{"jobs", {{{"id", 150}, {"car", "bronco"}, {"fee", 500}, {"worn", "moldy"}, {"request", "x"},
                                      {"hints", {"y"}}, {"thanks", "z"}}}}};
     std::vector<gh::Job> one;
     CHECK(!gh::parse_story(doc, p, cars, one, err) && err.find("worn") != std::string::npos);

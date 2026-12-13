@@ -28,7 +28,7 @@ const std::vector<Badge>& badges() {
         {"chapter_one", "Chapter One", "Finish the original story", false, 1},
         {"back_for_more", "Back for More", "Open Chapter 2", false, 0},
         {"barn_red", "Barn Red", "Finish Old Hanks barn job", false, 1},
-        {"picketts_favourite", "Picketts Favourite", "Finish all of Mrs. Picketts jobs", false, 1},
+        {"picketts_favourite", "Picketts Favorite", "Finish all of Mrs. Picketts jobs", false, 1},
         {"pit_crew_legend", "Pit Crew Legend", "Earn the Pit Crew Legend title", false, 2},
         {"santas_helper", "Santas Helper", "Finish the Santa job in December", false, 1},
         {"every_last_job", "Every Last Job", "Finish all 33 Chapter 2 jobs", false, 2},
@@ -50,8 +50,8 @@ const std::vector<Badge>& badges() {
         {"fresh_coat", "Fresh Coat", "Do your first full repaint", false, 0},
         {"two_tone", "Two-Tone", "Paint a two-tone car", false, 0},
         {"finishing_school", "Finishing School", "Use Metallic, Pearl and Matte", false, 1},
-        {"rainbow", "Rainbow", "Use 20 different colours", false, 1},
-        {"rare_colours", "Rare Colours", "Unlock all 6 story colours", false, 2},
+        {"rainbow", "Rainbow", "Use 20 different colors", false, 1},
+        {"rare_colours", "Rare Colors", "Unlock all 6 story colors", false, 2},
         {"sticker_book", "Sticker Book", "Put 25 different decals on cars", false, 1},
         {"rat_rod", "Rat Rod", "Finish a rat rod job with Rusty paint", false, 0},
         {"special_guest", "Special Guest", "Serve a special customer", false, 0},
@@ -92,7 +92,7 @@ const std::vector<Badge>& badges() {
         {"legends_mechanic", "Legends Mechanic", "Fix the car of a racing legend", true, 2},
         {"shafted_by_santa", "Shafted by Santa", "Have a customer drive off in the night without paying", true, 1},
         // paint round 2: each opens a finish (paintunlock.h)
-        {"full_spectrum", "Full Spectrum", "Use every colour on the paint chart", true, 1},
+        {"full_spectrum", "Full Spectrum", "Use every color on the paint chart", true, 1},
         {"graveyard_shift", "Graveyard Shift", "Respray a whole car between midnight and 4 AM", true, 1},
         {"legend", "Legend", "Finish Chapter 2, reach Mekada, take a car bought as Junk to 100% on every part, and earn badges 1-50",
          true, 3},
@@ -160,7 +160,7 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "fresh_coat") return stat(m, "repaints") >= 1;
     if (id == "two_tone") return stat(m, "two_tone") >= 1;
     if (id == "finishing_school") return stat(m, "finish:1") >= 1 && stat(m, "finish:2") >= 1 && stat(m, "finish:3") >= 1;
-    if (id == "rainbow") return with_prefix(m, "colour:") >= 20;
+    if (id == "rainbow") return with_prefix(m, "color:") >= 20;
     if (id == "rare_colours") {
         for (const char* p : kStoryPaints) if (!has(m.paints, p)) return false;
         return true;
@@ -206,7 +206,7 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "legends_mechanic") return has(m.titles, "Legends Mechanic");
     if (id == "shafted_by_santa") return stat(m, "shafted_by_santa") >= 1;
     if (id == "full_spectrum") {
-        for (int i = 0; i < 27; ++i) if (stat(m, "colour:" + std::to_string(i)) < 1) return false;
+        for (int i = 0; i < 27; ++i) if (stat(m, "color:" + std::to_string(i)) < 1) return false;
         return true;
     }
     if (id == "graveyard_shift") return stat(m, "graveyard_paint") >= 1;

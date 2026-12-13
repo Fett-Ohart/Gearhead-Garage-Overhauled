@@ -25,7 +25,7 @@ TEST(modeler_shapes_are_closed_and_placed) {
             }
         }
         CHECK(outward);
-        // full sizes: x 40, y 20, z 10 around the centre (the wheel's hub sticks out a little in z)
+        // full sizes: x 40, y 20, z 10 around the center (the wheel's hub sticks out a little in z)
         CHECK(std::abs((hi.x - lo.x) - 40) < 0.5f && std::abs((hi.y - lo.y) - 20) < 0.5f);
         CHECK(std::abs((lo.x + hi.x) / 2 - 10) < 0.5f && std::abs((lo.y + hi.y) / 2 - 20) < 0.5f);
     }
@@ -100,7 +100,7 @@ TEST(modeler_makes_a_car) {
     eng.region = 1;
     doc.pieces.push_back(eng);
     gh::Model drawn = gh::build_model(doc);
-    CHECK(drawn.parts.size() == doc.pieces.size() + 4 + 1);  // wheels have a tyre and a hub; plus the ground grid
+    CHECK(drawn.parts.size() == doc.pieces.size() + 4 + 1);  // wheels have a tire and a hub; plus the ground grid
     CHECK(std::abs(drawn.min.y - gh::kGroundY) < 0.5f);
     gh::ImportedModel im = gh::to_imported(doc);
     gh::SpecFile spec = gh::spec_from_model(im, doc.name);
@@ -739,7 +739,7 @@ TEST(modeler_remodel_official_car) {
     mc.set_hidden(false);
     CHECK(!mc.doc.pieces[size_t(hood)].hidden);
     // original pieces keep their part and can't be saved as ready parts
-    mc.set_part("bonnet");
+    mc.set_part("hood");
     CHECK(gh::piece_node(mc.doc.pieces[size_t(hood)]) == "$hood");
 
     // Written as the Enhanced model: loads in place of the official one only while remodels are on
@@ -1565,7 +1565,7 @@ TEST(modeler_part6_cars_thread_tools) {
             for (const auto& v : t[0]) CHECK(std::isfinite(v.pos[0]) && std::isfinite(v.pos[1]));
         }
     }
-    // Fastback: the roof's top falls towards the back
+    // Fastback: the roof's top falls toward the back
     mc.select(1);
     CHECK(mc.set_shape_bend(1, 1, 0, 1.0f));
     {
@@ -1578,7 +1578,7 @@ TEST(modeler_part6_cars_thread_tools) {
         }
         CHECK(yb < yf - r.size.y * 0.8f);
     }
-    // Roof colour
+    // Roof color
     mc.set_roof(true);
     CHECK(mc.doc.pieces[1].roof);
     gh::ModelDoc back;

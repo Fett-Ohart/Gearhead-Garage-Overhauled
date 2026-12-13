@@ -110,12 +110,12 @@ std::vector<std::string> role_words(const std::string& name);
 // fewest others (stock before aftermarket). "A|B": the first alternative found. -1 if none.
 int find_role(const CarDef& def, const std::string& role, int skip_id = -1);
 // A free id for a new part on this vehicle: hint when free and fitting, else the region's kit range (engine 60-99,
-// body 160-199, running gear 1060-1099, then 1100-1139, the tyres and rims range); 180-189 / 1080-1089 only for
+// body 160-199, running gear 1060-1099, then 1100-1139, the tires and rims range); 180-189 / 1080-1089 only for
 // universal accessories. -1 if full.
 int alloc_kit_id(const CarDef& def, int region, bool universal, int hint = -1);
 uint32_t free_mutex_bit(const CarDef& def);  // 0 if all 32 are used
-bool fits_kind(Fits f, const std::string& kind);  // by the type's built-in behaviour (an ATV takes car parts)
-// The whole check: the part's own kinds list, else fits, and tyres/wheels only on types of their family. why: the reason.
+bool fits_kind(Fits f, const std::string& kind);  // by the type's built-in behavior (an ATV takes car parts)
+// The whole check: the part's own kinds list, else fits, and tires/wheels only on types of their family. why: the reason.
 bool part_fits_kind(const LibPart& p, const std::string& kind, std::string* why = nullptr);
 bool wheel_part(const LibPart& p);
 
