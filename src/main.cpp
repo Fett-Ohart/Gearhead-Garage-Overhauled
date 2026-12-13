@@ -447,6 +447,7 @@ int main(int argc, char** argv) {
     // Enhanced car lot dressing (Car Lot: Updated), built for the mechanic signed in (their name on the sign)
     gh::Model lotdress_model;
     std::shared_ptr<gh::GpuModel> lotdress_gpu;
+    std::shared_ptr<gh::GpuModel> lotfar_gpu;   // the fields round the lot
     std::shared_ptr<gh::GpuModel> lotrow2_gpu;  // the bigger lot: second-row lines and numbers (ground)
     std::shared_ptr<gh::GpuModel> salesign_gpu;  // FOR SALE / SOLD board by the car on show in the lot
     std::shared_ptr<gh::GpuModel> windowcards_gpu;  // price cards behind a For Sale car's glass
@@ -6510,6 +6511,15 @@ int main(int argc, char** argv) {
                     gh::Model paint = gh::make_lot_row2_paint(scene, lot_row2_shown);
                     lotrow2_gpu = paint.vertices.empty() ? nullptr : r3d.upload(paint);
                 }
+                if (!lotfar_gpu) {  // the fields out to the tree line (built once per scene)
+                    gh::Model far = gh::make_lot_surroundings(scene);
+                    if (!far.vertices.empty()) lotfar_gpu = r3d.upload(far);
+                }
+                if (lotfar_gpu) {
+                    items.emplace_back();
+                    items.back().model = lotfar_gpu;
+                    items.back().ground = true;
+                }
                 if (lotrow2_gpu) {  // the second row's lines and numbers, painted on the tarmac
                     items.emplace_back();
                     items.back().model = lotrow2_gpu;
@@ -7711,6 +7721,7 @@ int main(int argc, char** argv) {
     stand_gpu.reset();
     lotdress_gpu.reset();
     lotrow2_gpu.reset();
+    lotfar_gpu.reset();
     stage_gpu.reset();
     salesign_gpu.reset();
     windowcards_gpu.reset();
