@@ -28,6 +28,14 @@
     },
     "done": 31
    }
+  },
+  "lotbig": {
+   "from": "owned",
+   "edit": {
+    "set": {
+     "lot_spaces": 12
+    }
+   }
   }
  },
  "shots": [
@@ -108,10 +116,16 @@
    "frames": 500
   },
   {
-   "id": "carlot",
-   "setup": "owned",
-   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;580,162;wait:1500;580,342;wait:3000",
-   "frames": 700
+   "id": "lot_spaces",
+   "setup": "lotbig",
+   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;580,162;wait:1500;580,342;wait:3000;wheel:640,480,-10;wait:1200;wheel:640,480,-10;wait:2500",
+   "frames": 900,
+   "env": {
+    "GH_CLOCK": "16",
+    "GH_WEATHER": "0",
+    "GH_MONTH": "6",
+    "GH_BROWSER": "0"
+   }
   },
   {
    "id": "auction",
@@ -217,6 +231,34 @@
     105,
     260,
     160
+   ]
+  },
+  {
+   "id": "paint_flames",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;280,61;wait:800;446,200;wait:800;149,224;wait:400;107,204;wait:600;446,200;wait:800",
+   "frames": 600,
+   "crop": [
+    0,
+    86,
+    386,
+    186
+   ]
+  },
+  {
+   "id": "paint_layers_undo",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;160,172;wait:2500;319,300;wait:500;280,61;wait:800;446,200;wait:800;237,245;wait:300;324,224;wait:600;93,320;wait:200;200,191;wait:600;147,320;wait:200;140,198;wait:600;240,320;wait:200;273,200;wait:900;238,129;wait:900;238,129;wait:1500",
+   "record": [
+    6400,
+    120,
+    48
+   ],
+   "crop": [
+    90,
+    86,
+    300,
+    150
    ]
   }
  ]
