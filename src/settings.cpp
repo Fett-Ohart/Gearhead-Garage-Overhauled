@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "settings.h"
 #include "u8path.h"
 
@@ -132,6 +133,19 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "tooltips") {
             if (!to_bool(v, b)) { bad("bad tooltips"); continue; }
             s.tooltips = b;
+        } else if (k == "secrets") {
+            s.secrets.clear();
+            std::string item;
+            for (size_t i = 0; i <= v.size(); ++i) {
+                if (i == v.size() || v[i] == ',') {
+                    if (!item.empty() && s.secrets.size() < 64 &&
+                        std::find(s.secrets.begin(), s.secrets.end(), item) == s.secrets.end())
+                        s.secrets.push_back(item);
+                    item.clear();
+                } else if (v[i] != ' ') {
+                    item += v[i];
+                }
+            }
         } else if (k == "manual_marks") {
             s.manual_marks.clear();
             std::string item;
@@ -213,6 +227,11 @@ std::string Settings::to_text() const {
         o << "\n";
     }
     o << "";
+    if (!secrets.empty()) {
+        o << "secrets = ";
+        for (size_t i = 0; i < secrets.size(); ++i) o << (i ? "," : "") << secrets[i];
+        o << "\n";
+    }
     if (!manual_marks.empty()) {
         o << "# pages marked in the Shop Manual\nmanual_marks = ";
         for (size_t i = 0; i < manual_marks.size(); ++i) o << (i ? "," : "") << manual_marks[i];

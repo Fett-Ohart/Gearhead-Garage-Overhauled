@@ -94,7 +94,7 @@ bool write_custom_index(const std::string& custom_root, std::string& error) {
                         {{"folder", folder}, {"name", j.value("name", folder)}, {"id", j.value("id", -1)},
                          {"min_skill", j.value("min_skill", 0)}}});
         if (const std::string k = j.value("kind", std::string()); !k.empty() && k != "car") rows.back().second["kind"] = k;
-        for (const char* key : {"year", "often", "tags"})  // vehicle settings (C5, C11) the lists need
+        for (const char* key : {"year", "often", "tags", "class"})  // vehicle settings (C5, C11) the lists need
             if (j.contains(key)) rows.back().second[key] = j[key];
     }
     std::sort(rows.begin(), rows.end(), [](const auto& a, const auto& b) { return a.first < b.first; });

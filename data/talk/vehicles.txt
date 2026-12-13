@@ -1,0 +1,59 @@
+; What each vehicle is, for fitting who brings it in (Enhanced customers): folder | year | class | owner roles
+; Classes: family work muscle luxury cab hotrod race holiday cruiser tourer sport dirt scooter standard police
+; offroad camper rig. Era comes from the year: antique before 1945, classic to 1975, older to 1990, modern.
+; Vehicles not listed use the Car Editor's Year and Class, the year in their name, and their type.
+F350 | 1990 | work | contractor farmer rancher
+Indycar | 1995 | race | racer
+Mustang | 1967 | muscle | greaser
+bronco | 1978 | work | outdoors ranger hunter
+cab | 1977 | cab | worker
+dbuggy | 1970 | hotrod | daredevil hippie surfer
+ecoline | 1985 | work | contractor musician
+escort | 1987 | family | student college_kid
+f150 | 1977 | work | farmer cowboy
+fairmont | 1979 | family | office teacher
+tbird | 1964 | luxury | rich
+torino | 1972 | muscle | greaser
+santa | 1900 | holiday
+hd_super_glide | 1974 | cruiser
+honda_cb750 | 1970 | standard
+kawasaki_ninja_250r | 2008 | sport | college_kid
+yamaha_dt250 | 1974 | dirt
+hd_sportster_883 | 2004 | cruiser
+hd_fat_boy | 2005 | cruiser
+honda_shadow_vlx | 2005 | cruiser
+yamaha_vstar_650 | 2006 | cruiser
+honda_rebel_250 | 2005 | cruiser | student college_kid
+suzuki_m109r | 2007 | cruiser
+hd_softail_springer | 2008 | cruiser
+custom_chopper | 1970 | cruiser | rocker
+hd_electra_glide | 2005 | tourer
+hd_electra_glide_police | 2006 | police
+kawasaki_z1 | 1973 | standard | collector
+ducati_monster_696 | 2008 | sport
+suzuki_sv650 | 2005 | sport
+yamaha_fz6 | 2006 | sport
+honda_nighthawk_750 | 1995 | standard
+triumph_bonneville | 1969 | standard | collector
+norton_commando | 1972 | standard | collector
+triumph_thruxton | 2006 | standard
+kawasaki_kz1000_police | 1985 | police
+kawasaki_zx6r | 2005 | sport
+suzuki_gsxr750 | 2006 | sport
+suzuki_hayabusa | 2002 | sport
+yamaha_r1 | 2004 | sport
+honda_cbr600rr | 2005 | sport
+honda_cbr900rr | 1993 | sport
+kawasaki_gpz900r | 1984 | sport
+honda_xr650l | 2005 | dirt
+kawasaki_klr650 | 2008 | dirt | ranger outdoors
+honda_cr250r | 2002 | dirt
+suzuki_drz400sm | 2005 | dirt
+bmw_r1200gs | 2006 | tourer | outdoors
+honda_goldwing | 2006 | tourer
+bmw_r1200rt | 2007 | tourer
+vespa_gts250 | 2008 | scooter
+honda_ruckus | 2005 | scooter
+honda_super_cub | 1966 | scooter | collector
+ural_gear_up | 2008 | standard | outdoors
+hd_tri_glide | 2010 | tourer

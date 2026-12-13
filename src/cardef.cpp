@@ -50,11 +50,26 @@ bool has_kit(const CarDef& def) {
     return std::any_of(def.parts.begin(), def.parts.end(), [](const PartDef& p) { return p.kit; });
 }
 
+namespace {
+std::map<std::string, std::vector<int>> g_hidden_kit_parts;
+}
+
 bool apply_parts_kit(const AssetPack& pack, const std::string& folder, CarDef& def, std::string* error) {
     KitDoc kit;  // shipped kit (src/kit.*): records, stands_for and patches to official parts
     if (!load_shipped_kit(pack, folder, kit, error)) return false;
     merge_kit(def, kit);
+    if (auto it = g_hidden_kit_parts.find(folder); it != g_hidden_kit_parts.end()) {
+        const std::set<int> ids(it->second.begin(), it->second.end());
+        for (const auto& p : def.parts)
+            if (p.kit && ids.count(p.id) && !p.mesh.empty()) def.hidden_meshes.push_back(p.mesh);
+        drop_kit_parts(def, ids);
+    }
     return true;
+}
+
+void set_hidden_kit_parts(const std::string& folder, std::vector<int> ids) {
+    if (ids.empty()) g_hidden_kit_parts.erase(folder);
+    else g_hidden_kit_parts[folder] = std::move(ids);
 }
 
 bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, std::string& error, bool kit) {
@@ -134,6 +149,7 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
         out.start_view[2] = std::clamp((*sv)[2].get<float>(), 1.2f, 6.0f);
     }
     if (auto y = j->find("year"); y != j->end() && y->is_number_integer()) out.year = std::clamp(y->get<int>(), 0, 2030);
+    if (auto k = j->find("class"); k != j->end() && k->is_string()) out.cls = k->get<std::string>();
     if (auto o = j->find("often"); o != j->end() && o->is_number_integer()) out.often = clamp_often(o->get<int>());
     if (auto v = j->find("value"); v != j->end() && v->is_number()) out.value = clamp_value(v->get<float>());
     if (auto t = j->find("tags"); t != j->end() && t->is_array())
@@ -213,6 +229,7 @@ std::vector<CarInfo> list_cars(const AssetPack& pack) {
             c.kind = vehicle_kind_from(c.kind_id);
         }
         if (auto y = e.find("year"); y != e.end() && y->is_number_integer()) c.year = y->get<int>();
+        if (auto k = e.find("class"); k != e.end() && k->is_string()) c.cls = k->get<std::string>();
         if (auto o = e.find("often"); o != e.end() && o->is_number_integer()) c.often = clamp_often(o->get<int>());
         if (auto t = e.find("tags"); t != e.end() && t->is_array())
             for (const auto& v : *t)

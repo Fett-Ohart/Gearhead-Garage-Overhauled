@@ -34,7 +34,7 @@ BADGES = [
     ('track_day', 'flag', 1), ('kick_start', 'kick', 0), ('sidecar_sweethearts', '♥♥', 1), ('two_wheel_legend', 'III', 2),
     ('familiar_faces', 'faces', 1), ('turnaround', 'turn', 1), ('rush_hour', 'watch', 1), ('the_usual', 'mug', 0),
     ('finders_keepers', 'glass', 1), ('hard_bargain', 'tag', 1), ('word_of_mouth', 'talk', 0), ('holiday_spirit', 'gift', 1),
-    ('know_everybody', 'book', 2), ('legends_mechanic', 'cup', 2),
+    ('know_everybody', 'book', 2), ('legends_mechanic', 'cup', 2), ('shafted_by_santa', 'IOU', 1),
     ('legend', '♛', 3),
 ]
 

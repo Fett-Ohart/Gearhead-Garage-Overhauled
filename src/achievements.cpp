@@ -90,6 +90,7 @@ const std::vector<Badge>& badges() {
         {"holiday_spirit", "Holiday Spirit", "Finish 3 holiday jobs", false, 1},
         {"know_everybody", "Know Everybody", "Finish a job for every regular in town", true, 2},
         {"legends_mechanic", "Legends Mechanic", "Fix the car of a racing legend", true, 2},
+        {"shafted_by_santa", "Shafted by Santa", "Have a customer drive off in the night without paying", true, 1},
         {"legend", "Legend", "Finish Chapter 2, reach Mekada, take a car bought as Junk to 100% on every part, and earn badges 1-50",
          true, 3},
     };
@@ -200,6 +201,7 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "holiday_spirit") return stat(m, "holiday_jobs") >= 3;
     if (id == "know_everybody") return stat(m, "met_everyone") >= 1;
     if (id == "legends_mechanic") return has(m.titles, "Legends Mechanic");
+    if (id == "shafted_by_santa") return stat(m, "shafted_by_santa") >= 1;
     if (id == "legend") {
         if (!all_done(m, kChapter2First, kActs.back().last) || m.skill < 4 || stat(m, "junk_restored") < 1) return false;
         for (int i = 0; i < kLegendNeeds; ++i)
