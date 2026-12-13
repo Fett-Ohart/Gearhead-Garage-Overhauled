@@ -2226,7 +2226,8 @@ int main(int argc, char** argv) {
             gh::Vec3 lo, hi;
             if (!d || !part_box(d->mesh, lo, hi)) { lo = hi = {0, 0, 0}; }
             float width = std::max(10.0f, std::fabs(dot(hi - lo, dir)));
-            along += (k ? width * 0.55f : 0);
+            // Enhanced: the first part starts clear of the shelf's end post (the original put its middle on CamFocus)
+            along += (k ? width * 0.55f : settings.updated() ? width * 0.55f + 8.0f : 0);
             gh::Vec3 at = start->center + dir * along;
             along += width * 0.55f;
             // CamFocus sits on the shelf's front edge: the part goes just behind it, on the shelf.
@@ -2248,6 +2249,15 @@ int main(int argc, char** argv) {
             yard_cam.pitch = std::asin(std::clamp(off.y / dist, -1.0f, 1.0f));
             yard_cam.yaw = std::atan2(off.z, off.x);
             yard_cam.distance = std::max(dist, focus_r * 2.6f);
+            if (settings.updated()) {
+                // Enhanced: the scene camera's angle sits inside the shelf's end post and looks along the row, so
+                // the neighbours cover the part on show. Look at it face on from in front of the shelf instead,
+                // a little from above, far enough back to show it whole with its neighbours at the sides.
+                yard_cam.yaw = std::atan2(dir.x, -dir.z);  // across the row, toward the camera track's side
+                if (std::sin(yard_cam.yaw) * (p1->center.z - focus.z) < 0) yard_cam.yaw += 3.14159265f;
+                yard_cam.pitch = 0.5f;
+                yard_cam.distance = std::max(80.0f, focus_r * 4.0f);
+            }
         }
     };
     auto yard_answer = [&](const std::string& purpose, const std::string& button) {
