@@ -881,3 +881,181 @@ TEST(modeler_trims) {
     CHECK(mc.doc.trim == -1);
     CHECK(mc.undo() && mc.doc.trims.size() == 2);
 }
+
+namespace {
+// A small 24-bit .bmp file's bytes (stb reads it like a PNG), w x h, every pixel (r, g, b).
+std::string test_bmp(int w, int h, uint8_t r, uint8_t g, uint8_t b) {
+    const int row = (w * 3 + 3) / 4 * 4, size = 54 + row * h;
+    std::string f(size_t(size), '\0');
+    auto put32 = [&](int at, uint32_t v) { for (int k = 0; k < 4; ++k) f[size_t(at + k)] = char(v >> (8 * k) & 0xff); };
+    f[0] = 'B'; f[1] = 'M';
+    put32(2, uint32_t(size)); put32(10, 54); put32(14, 40); put32(18, uint32_t(w)); put32(22, uint32_t(h));
+    f[26] = 1; f[28] = 24;
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x) {
+            const size_t o = size_t(54 + y * row + x * 3);
+            f[o] = char(b); f[o + 1] = char(g); f[o + 2] = char(r);
+        }
+    return f;
+}
+}  // namespace
+
+TEST(modeler_pictures_on_pieces) {
+    // base64 both ways (all lengths), and the built-in set
+    for (const std::string& s : std::vector<std::string>{"", "a", "ab", "abc", "abcd", std::string("\0\xff\x10\x80", 4)})
+        CHECK(gh::base64_decode(gh::base64_encode(s)) == s);
+    CHECK(gh::base64_encode("Man") == "TWFu" && gh::base64_encode("Ma") == "TWE=");
+    CHECK(gh::builtin_picture_names().size() >= 10);
+    for (const auto& n : gh::builtin_picture_names()) {
+        const gh::Image* im = gh::builtin_picture(n);
+        CHECK(im && im->width == 128 && im->height == 128 && im->rgba.size() == 128u * 128u * 4u);
+    }
+    CHECK(!gh::builtin_picture("Nothing Like It"));
+    gh::Image dec;
+    CHECK(gh::decode_picture(test_bmp(3, 2, 200, 10, 20), dec) && dec.width == 3 && dec.height == 2 && dec.rgba[0] == 200);
+    CHECK(!gh::decode_picture("not a picture", dec));
+
+    // uv: a plate facing +x reads the right way round from the front, and from the back on a plate facing -x
+    gh::MPiece plate;
+    plate.shape = gh::Shape::box;
+    plate.pos = {100, 0, 0};
+    plate.size = {1, 10, 20};
+    plate.uv = int(gh::PictureUV::front);
+    auto tris = gh::piece_triangles(plate);
+    CHECK(tris.size() == 1);
+    gh::picture_uvs(plate, tris[0]);
+    bool front_seen = false;
+    for (size_t t = 0; t + 2 < tris[0].size(); t += 3) {
+        const auto& v = tris[0];
+        if (v[t].normal[0] < 0.9f) continue;  // the +x face
+        front_seen = true;
+        for (size_t k = t; k < t + 3; ++k) {
+            CHECK(v[k].uv[0] >= -0.001f && v[k].uv[0] <= 1.001f && v[k].uv[1] >= -0.001f && v[k].uv[1] <= 1.001f);
+            if (v[k].pos[2] > 9) CHECK(v[k].uv[0] < 0.01f);   // +z is on the left seen from +x
+            if (v[k].pos[1] > 4) CHECK(v[k].uv[1] < 0.01f);   // the top row of the picture at the top
+        }
+    }
+    CHECK(front_seen);
+    plate.rot = {0, 180, 0};  // turned round: the picture turns with it
+    tris = gh::piece_triangles(plate);
+    gh::picture_uvs(plate, tris[0]);
+    for (size_t t = 0; t + 2 < tris[0].size(); t += 3)
+        if (tris[0][t].normal[0] < -0.9f)
+            for (size_t k = t; k < t + 3; ++k)
+                if (tris[0][k].pos[2] < -9) CHECK(tris[0][k].uv[0] < 0.01f);  // seen from -x, -z is on the left
+    // fit: each face gets the whole picture
+    plate.rot = {0, 0, 0};
+    plate.uv = int(gh::PictureUV::fit);
+    tris = gh::piece_triangles(plate);
+    gh::picture_uvs(plate, tris[0]);
+    float umin = 9, umax = -9;
+    for (const auto& v : tris[0]) if (v.normal[2] > 0.9f) { umin = std::min(umin, v.uv[0]); umax = std::max(umax, v.uv[0]); }
+    CHECK(umin < 0.01f && umax > 0.99f);
+
+    // in the model file: embedded and beside the file
+    const auto dir = std::filesystem::temp_directory_path() / "gh_modeler_pictures";
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir);
+    gh::ModelDoc doc = gh::starter_model();
+    doc.name = "Picture Car";
+    gh::PiecePicture emb;
+    emb.name = "grille";
+    emb.png = test_bmp(4, 4, 250, 0, 0);
+    CHECK(gh::decode_picture(emb.png, emb.image));
+    doc.pictures.push_back(emb);
+    gh::PiecePicture side;
+    side.name = "plate";
+    side.file = "plate.bmp";
+    doc.pictures.push_back(side);
+    { std::ofstream(dir / "plate.bmp", std::ios::binary) << test_bmp(8, 4, 0, 0, 240); }
+    gh::MPiece g = gh::new_piece(gh::Shape::box, doc);
+    g.name = "Grille";
+    g.picture = "grille";
+    g.uv = int(gh::PictureUV::front);
+    g.paint = true;  // a picture wins over paint
+    g.color[0] = g.color[1] = g.color[2] = 1;
+    doc.pieces.push_back(g);
+    gh::MPiece pl = gh::new_piece(gh::Shape::box, doc);
+    pl.name = "Plate";
+    pl.picture = "plate";
+    pl.pos.y += 20;
+    doc.pieces.push_back(pl);
+    gh::MPiece hub = gh::new_piece(gh::Shape::wheel, doc);
+    hub.name = "Spare Wheel";
+    hub.picture = std::string(gh::kBuiltInPicture) + "Hubcap";
+    hub.pos.y += 40;
+    doc.pieces.push_back(hub);
+    const nlohmann::json j = gh::model_to_json(doc);
+    CHECK(j["pictures"].size() == 2 && j["pictures"][0].contains("png") && j["pictures"][1]["file"] == "plate.bmp");
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(j, back, err));
+    CHECK(back.pictures.size() == 2 && back.pictures[0].image.width == 4 && back.pictures[1].image.width == 0);
+    CHECK(back.pieces[back.pieces.size() - 3].picture == "grille" && back.pieces[back.pieces.size() - 3].uv == 1);
+    CHECK(!gh::piece_picture(back, back.pieces[back.pieces.size() - 2]));  // not read yet
+    CHECK(gh::resolve_piece_pictures(back, gh::u8str(dir)));
+    CHECK(gh::piece_picture(back, back.pieces[back.pieces.size() - 2])->width == 8);
+    CHECK(gh::piece_picture(back, back.pieces.back()) == gh::builtin_picture("Hubcap"));
+    {   // a file name with a path in it is refused; a missing file is reported
+        nlohmann::json bad = j;
+        bad["pictures"][1]["file"] = "../x.bmp";
+        gh::ModelDoc b2;
+        CHECK(gh::model_from_json(bad, b2, err) && b2.pictures.size() == 1);
+        bad["pictures"][1]["file"] = "gone.bmp";
+        CHECK(gh::model_from_json(bad, b2, err) && !gh::resolve_piece_pictures(b2, gh::u8str(dir)));
+        bad["pictures"][0]["png"] = "bm90IGEgcGljdHVyZQ==";  // not a picture: left out
+        CHECK(gh::model_from_json(bad, b2, err) && b2.pictures.size() == 1);
+    }
+    // drawn: each picture once as a texture, on its piece
+    const gh::Model drawn = gh::build_model(back, false);
+    int grille_tex = -1, hub_tex = -1;
+    for (const auto& p : drawn.parts) {
+        if (p.node == gh::piece_node(back.pieces[back.pieces.size() - 3])) { grille_tex = p.texture; CHECK(!p.paint); }
+        if (p.node == gh::piece_node(back.pieces.back()) && p.texture >= 0 && drawn.textures[size_t(p.texture)].width == 128) hub_tex = p.texture;
+    }
+    CHECK(grille_tex >= 0 && drawn.textures[size_t(grille_tex)].width == 4 && hub_tex >= 0);
+    // MAKE CAR writes the pictures into the car's textures
+    CHECK(gh::write_model_car(back, gh::u8str(dir), "picture_car", 1020, err));
+    gh::AssetPack made;
+    made.open(gh::u8str(dir));
+    gh::Model m;
+    CHECK(gh::load_model(made, "cars/picture_car/picture_car.gltf", m, err));
+    bool red = false, blue = false;
+    for (const auto& p : m.parts) {
+        if (p.texture < 0 || p.texture >= int(m.textures.size())) continue;
+        const auto& t = m.textures[size_t(p.texture)];
+        if (t.width == 4 && t.rgba[0] == 250) { red = true; CHECK(!p.paint); }
+        if (t.width == 8 && t.rgba[2] == 240) blue = true;
+    }
+    CHECK(red && blue);
+
+    // the piece panel: PIC lists the uv modes, None, the model's, the built-in set and files in pictures_dir
+    std::filesystem::create_directories(dir / "pics");
+    { std::ofstream(dir / "pics" / "badge.bmp", std::ios::binary) << test_bmp(2, 2, 10, 200, 10); }
+    gh::ModelCreator mc;
+    mc.reset(back);
+    mc.pictures_dir = gh::u8str(dir / "pics");
+    mc.select(0);
+    mc.list_pictures();
+    CHECK(mc.picker_open && mc.pick == gh::ModelCreator::Pick::pictures);
+    auto row = [&](const std::string& s) {
+        auto it = std::find(mc.picker_files.begin(), mc.picker_files.end(), s);
+        return it == mc.picker_files.end() ? -1 : int(it - mc.picker_files.begin());
+    };
+    CHECK(row("Lay: Side") >= 0 && row("No picture") >= 0 && row("Model: grille") >= 0 && row("Built-in: Headlight") >= 0 &&
+          row("File: badge.bmp") >= 0);
+    CHECK(mc.pick_row(row("Lay: Side")) && mc.picker_open && mc.doc.pieces[0].uv == int(gh::PictureUV::side));
+    CHECK(mc.pick_row(row("Built-in: Headlight")) && !mc.picker_open);
+    CHECK(mc.doc.pieces[0].picture == "Built-in: Headlight" && !mc.doc.pieces[0].paint && mc.doc.pieces[0].color[0] == 1.0f);
+    mc.list_pictures();
+    CHECK(mc.pick_row(row("File: badge.bmp")));
+    CHECK(mc.doc.pieces[0].picture == "badge" && mc.doc.pictures.size() == 3 && !mc.doc.pictures.back().png.empty());
+    mc.list_pictures();
+    CHECK(mc.pick_row(row("File: badge.bmp")) && mc.doc.pictures.size() == 3);  // the same file isn't added twice
+    mc.list_pictures();
+    CHECK(mc.pick_row(row("No picture")) && mc.doc.pieces[0].picture.empty());
+    CHECK(mc.undo() && mc.doc.pieces[0].picture == "badge");
+    mc.pick = gh::ModelCreator::Pick::models;
+    CHECK(!mc.pick_row(0));  // other lists are the caller's
+    std::filesystem::remove_all(dir);
+}

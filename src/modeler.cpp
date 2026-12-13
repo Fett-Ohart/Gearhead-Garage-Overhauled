@@ -17,6 +17,7 @@
 #include "u8path.h"
 #include "model.h"
 #include "editor.h"
+#include <stb/stb_image.h>
 
 namespace gh {
 
@@ -472,6 +473,382 @@ const Image& finish_image(int f) {
         }
     }
     return imgs[f >= 0 && f < kFinishes ? f : 0];
+}
+
+// ---------------- pictures on pieces ----------------
+
+const char* picture_uv_name(int uv) {
+    static const char* n[kPictureUVs] = {"Fit", "Front", "Side", "Top"};
+    return uv >= 0 && uv < kPictureUVs ? n[uv] : "Fit";
+}
+
+std::string base64_encode(const std::string& in) {
+    static const char* k = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::string out;
+    out.reserve((in.size() + 2) / 3 * 4);
+    size_t i = 0;
+    for (; i + 2 < in.size(); i += 3) {
+        const uint32_t n = uint32_t(uint8_t(in[i])) << 16 | uint32_t(uint8_t(in[i + 1])) << 8 | uint8_t(in[i + 2]);
+        out += k[n >> 18 & 63]; out += k[n >> 12 & 63]; out += k[n >> 6 & 63]; out += k[n & 63];
+    }
+    if (i + 1 == in.size()) {
+        const uint32_t n = uint32_t(uint8_t(in[i])) << 16;
+        out += k[n >> 18 & 63]; out += k[n >> 12 & 63]; out += "==";
+    } else if (i + 2 == in.size()) {
+        const uint32_t n = uint32_t(uint8_t(in[i])) << 16 | uint32_t(uint8_t(in[i + 1])) << 8;
+        out += k[n >> 18 & 63]; out += k[n >> 12 & 63]; out += k[n >> 6 & 63]; out += '=';
+    }
+    return out;
+}
+
+std::string base64_decode(const std::string& in) {
+    std::string out;
+    out.reserve(in.size() / 4 * 3);
+    uint32_t acc = 0;
+    int bits = 0;
+    for (char ch : in) {
+        int v;
+        if (ch >= 'A' && ch <= 'Z') v = ch - 'A';
+        else if (ch >= 'a' && ch <= 'z') v = ch - 'a' + 26;
+        else if (ch >= '0' && ch <= '9') v = ch - '0' + 52;
+        else if (ch == '+' || ch == '-') v = 62;
+        else if (ch == '/' || ch == '_') v = 63;
+        else continue;  // padding, line breaks
+        acc = acc << 6 | uint32_t(v);
+        bits += 6;
+        if (bits >= 8) { bits -= 8; out += char(acc >> bits & 0xff); }
+    }
+    return out;
+}
+
+bool decode_picture(const std::string& bytes, Image& out) {
+    if (bytes.empty() || bytes.size() > (32u << 20)) return false;
+    int w = 0, h = 0, n = 0;
+    uint8_t* px = stbi_load_from_memory(reinterpret_cast<const uint8_t*>(bytes.data()), int(bytes.size()), &w, &h, &n, 4);
+    if (!px) return false;
+    if (w <= 0 || h <= 0 || w > 2048 || h > 2048) { stbi_image_free(px); return false; }
+    out.width = w;
+    out.height = h;
+    out.rgba.assign(px, px + size_t(w) * size_t(h) * 4);
+    stbi_image_free(px);
+    return true;
+}
+
+namespace {
+// A small drawing canvas for the built-in pictures: soft shapes in linear 0..1 colour.
+struct Canvas {
+    int n;
+    std::vector<float> c;  // rgb
+    explicit Canvas(int size, std::array<float, 3> bg) : n(size), c(size_t(size) * size * 3) {
+        for (size_t i = 0; i < c.size(); ++i) c[i] = bg[i % 3];
+    }
+    void blend(int x, int y, std::array<float, 3> col, float a) {
+        if (x < 0 || y < 0 || x >= n || y >= n || a <= 0) return;
+        a = std::min(a, 1.0f);
+        float* p = &c[size_t(y * n + x) * 3];
+        for (int k = 0; k < 3; ++k) p[k] = p[k] * (1 - a) + col[k] * a;
+    }
+    // A shape given as a signed distance (negative inside, in pixels), with a one-pixel soft edge.
+    template <class F> void shape(F dist, std::array<float, 3> col, float alpha = 1) {
+        for (int y = 0; y < n; ++y)
+            for (int x = 0; x < n; ++x) {
+                const float d = dist(float(x) + 0.5f, float(y) + 0.5f);
+                if (d < 1) blend(x, y, col, alpha * std::clamp(0.5f - d, 0.0f, 1.0f));
+            }
+    }
+    void rect(float x0, float y0, float x1, float y1, std::array<float, 3> col, float r = 0, float alpha = 1) {
+        shape([=](float x, float y) {
+            const float cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hx = (x1 - x0) / 2 - r, hy = (y1 - y0) / 2 - r;
+            const float dx = std::max(std::abs(x - cx) - hx, 0.0f), dy = std::max(std::abs(y - cy) - hy, 0.0f);
+            const float out = std::sqrt(dx * dx + dy * dy) - r;
+            const float in = std::min(std::max(std::abs(x - cx) - hx, std::abs(y - cy) - hy), 0.0f);
+            return out + in;
+        }, col, alpha);
+    }
+    void ring(float cx, float cy, float r0, float r1, std::array<float, 3> col, float alpha = 1) {
+        shape([=](float x, float y) {
+            const float r = std::hypot(x - cx, y - cy);
+            return std::max(r0 - r, r - r1);
+        }, col, alpha);
+    }
+    // A vertical sheen: lighter at the top third, darker below (chrome).
+    void sheen(float x0, float y0, float x1, float y1, float lo, float hi) {
+        for (int y = int(y0); y < int(y1); ++y)
+            for (int x = int(x0); x < int(x1); ++x) {
+                const float t = (float(y) - y0) / std::max(1.0f, y1 - y0);
+                const float v = t < 0.3f ? lo + (hi - lo) * (t / 0.3f) : hi - (hi - lo) * 1.2f * (t - 0.3f);
+                blend(x, y, {v, v, v * 1.02f}, 1);
+            }
+    }
+    Image image() const {
+        Image im;
+        im.width = im.height = n;
+        im.rgba.resize(size_t(n) * n * 4);
+        for (int i = 0; i < n * n; ++i) {
+            for (int k = 0; k < 3; ++k) im.rgba[size_t(i) * 4 + k] = uint8_t(std::clamp(c[size_t(i) * 3 + k], 0.0f, 1.0f) * 255 + 0.5f);
+            im.rgba[size_t(i) * 4 + 3] = 255;
+        }
+        return im;
+    }
+};
+
+// 5x7 letters for plates and badges (digits, capitals, space and '-').
+const uint8_t* glyph(char ch) {
+    static const std::map<char, std::array<uint8_t, 7>> g = {
+        {'0', {14, 17, 19, 21, 25, 17, 14}}, {'1', {4, 12, 4, 4, 4, 4, 14}}, {'2', {14, 17, 1, 2, 4, 8, 31}},
+        {'3', {31, 2, 4, 2, 1, 17, 14}}, {'4', {2, 6, 10, 18, 31, 2, 2}}, {'5', {31, 16, 30, 1, 1, 17, 14}},
+        {'6', {6, 8, 16, 30, 17, 17, 14}}, {'7', {31, 1, 2, 4, 8, 8, 8}}, {'8', {14, 17, 17, 14, 17, 17, 14}},
+        {'9', {14, 17, 17, 15, 1, 2, 12}}, {'A', {14, 17, 17, 31, 17, 17, 17}}, {'B', {30, 17, 17, 30, 17, 17, 30}},
+        {'C', {14, 17, 16, 16, 16, 17, 14}}, {'D', {30, 17, 17, 17, 17, 17, 30}}, {'E', {31, 16, 16, 30, 16, 16, 31}},
+        {'G', {14, 17, 16, 23, 17, 17, 15}}, {'H', {17, 17, 17, 31, 17, 17, 17}}, {'K', {17, 18, 20, 24, 20, 18, 17}},
+        {'R', {30, 17, 17, 30, 20, 18, 17}}, {'S', {15, 16, 16, 14, 1, 1, 30}}, {'T', {31, 4, 4, 4, 4, 4, 4}},
+        {'-', {0, 0, 0, 31, 0, 0, 0}}};
+    auto it = g.find(ch);
+    return it == g.end() ? nullptr : it->second.data();
+}
+void text(Canvas& cv, const std::string& s, float x, float y, float px, std::array<float, 3> col) {
+    for (char ch : s) {
+        if (const uint8_t* rows = glyph(ch))
+            for (int r = 0; r < 7; ++r)
+                for (int k = 0; k < 5; ++k)
+                    if (rows[r] >> (4 - k) & 1) cv.rect(x + k * px, y + r * px, x + (k + 1) * px, y + (r + 1) * px, col);
+        x += 6 * px;
+    }
+}
+
+std::vector<std::pair<std::string, Image>> make_builtin_pictures() {
+    using C = std::array<float, 3>;
+    const C black{0.05f, 0.05f, 0.06f}, dark{0.13f, 0.13f, 0.14f}, chrome{0.86f, 0.87f, 0.90f}, grey{0.55f, 0.56f, 0.58f};
+    const int N = 128;
+    std::vector<std::pair<std::string, Image>> out;
+    {   // honeycomb-ish mesh behind a chrome surround
+        Canvas cv(N, black);
+        for (int y = 0; y < N; y += 8)
+            for (int x = (y / 8 % 2) * 6; x < N; x += 12) cv.rect(float(x) + 1, float(y) + 1, float(x) + 9, float(y) + 6, dark, 1.5f);
+        cv.rect(0, 0, N, 6, chrome); cv.rect(0, N - 6, N, N, grey); cv.rect(0, 0, 6, N, grey); cv.rect(N - 6, 0, N, N, grey);
+        out.push_back({"Grille Mesh", cv.image()});
+    }
+    {   // chrome bars
+        Canvas cv(N, black);
+        for (int k = 0; k < 6; ++k) { const float y = 10 + k * 20.0f; cv.sheen(4, y, N - 4, y + 9, 0.45f, 0.95f); }
+        cv.rect(0, 0, 5, N, grey); cv.rect(N - 5, 0, N, N, grey);
+        out.push_back({"Grille Bars", cv.image()});
+    }
+    {   // a clear lamp: chrome bowl, bulb, lens ribs
+        Canvas cv(N, {0.62f, 0.64f, 0.68f});
+        cv.rect(6, 10, 122, 118, {0.80f, 0.82f, 0.86f}, 14);
+        cv.ring(64, 64, 0, 44, {0.93f, 0.94f, 0.96f});
+        cv.ring(64, 64, 30, 44, {0.70f, 0.72f, 0.76f}, 0.7f);
+        cv.ring(64, 64, 0, 12, {1, 1, 0.97f});
+        for (int k = 0; k < 9; ++k) cv.rect(12.0f + k * 12, 14, 13.0f + k * 12, 114, {0.95f, 0.96f, 1}, 0, 0.35f);
+        cv.rect(14, 16, 60, 30, {1, 1, 1}, 6, 0.5f);
+        out.push_back({"Headlight", cv.image()});
+    }
+    {   // a round sealed beam
+        Canvas cv(N, dark);
+        cv.ring(64, 64, 0, 58, chrome);
+        cv.ring(64, 64, 0, 50, {0.88f, 0.90f, 0.93f});
+        cv.ring(64, 64, 20, 50, {0.76f, 0.78f, 0.82f}, 0.6f);
+        for (int k = -3; k <= 3; ++k) cv.rect(60.0f + k * 12, 18, 62.0f + k * 12, 110, {0.97f, 0.98f, 1}, 0, 0.3f);
+        cv.ring(64, 64, 0, 9, {1, 1, 0.96f});
+        out.push_back({"Round Headlight", cv.image()});
+    }
+    {   // a red lamp with a reverse block and reflector dots
+        Canvas cv(N, {0.40f, 0.03f, 0.03f});
+        cv.rect(4, 6, 124, 122, {0.80f, 0.10f, 0.08f}, 8);
+        cv.rect(10, 12, 118, 58, {0.95f, 0.30f, 0.24f}, 6);
+        cv.rect(76, 70, 118, 116, {0.94f, 0.94f, 0.92f}, 5);
+        for (int y = 72; y < 114; y += 8)
+            for (int x = 14; x < 70; x += 8) cv.ring(float(x) + 3, float(y) + 3, 0, 2.4f, {0.62f, 0.05f, 0.05f});
+        cv.rect(8, 8, 120, 16, {1, 0.75f, 0.7f}, 4, 0.45f);
+        out.push_back({"Tail Light", cv.image()});
+    }
+    {   // a licence plate
+        Canvas cv(N, {0.10f, 0.10f, 0.11f});
+        cv.rect(4, 30, 124, 98, {0.94f, 0.94f, 0.89f}, 5);
+        cv.rect(8, 34, 120, 44, {0.72f, 0.14f, 0.14f}, 2);
+        text(cv, "GH-2002", 12, 52, 2.6f, {0.12f, 0.18f, 0.44f});
+        out.push_back({"Licence Plate", cv.image()});
+    }
+    {   // a full wheel cover
+        Canvas cv(N, black);
+        cv.ring(64, 64, 0, 62, {0.16f, 0.16f, 0.17f});
+        cv.ring(64, 64, 0, 44, chrome);
+        cv.ring(64, 64, 34, 40, {0.62f, 0.63f, 0.66f});
+        for (int k = 0; k < 12; ++k) {
+            const float a = float(k) * kPi / 6, cx = 64 + 30 * std::cos(a), cy = 64 + 30 * std::sin(a);
+            cv.ring(cx, cy, 0, 3, {0.45f, 0.46f, 0.49f});
+        }
+        cv.ring(64, 64, 0, 12, {0.95f, 0.95f, 0.97f});
+        cv.ring(64, 64, 9, 12, grey);
+        out.push_back({"Hubcap", cv.image()});
+    }
+    {   // a five spoke alloy
+        Canvas cv(N, black);
+        cv.ring(64, 64, 0, 62, {0.15f, 0.15f, 0.16f});
+        cv.ring(64, 64, 0, 44, {0.74f, 0.76f, 0.80f});
+        for (int k = 0; k < 5; ++k) {
+            const float a = float(k) * 2 * kPi / 5 + kPi / 5;
+            cv.shape([=](float x, float y) {
+                const float dx = x - 64, dy = y - 64, r = std::hypot(dx, dy);
+                float d = std::atan2(dy, dx) - a;
+                while (d > kPi) d -= 2 * kPi;
+                while (d < -kPi) d += 2 * kPi;
+                return std::max({std::abs(d) * r - 11.0f, 15.0f - r, r - 38.0f});
+            }, {0.10f, 0.10f, 0.11f});
+        }
+        cv.ring(64, 64, 41, 44, {0.95f, 0.96f, 0.98f});
+        cv.ring(64, 64, 0, 9, {0.90f, 0.91f, 0.94f});
+        out.push_back({"Alloy Wheel", cv.image()});
+    }
+    {   // a black steel wheel with slots and a chrome cap
+        Canvas cv(N, black);
+        cv.ring(64, 64, 0, 62, {0.15f, 0.15f, 0.16f});
+        cv.ring(64, 64, 0, 42, {0.24f, 0.24f, 0.26f});
+        for (int k = 0; k < 8; ++k) {
+            const float a = float(k) * kPi / 4, cx = 64 + 28 * std::cos(a), cy = 64 + 28 * std::sin(a);
+            cv.ring(cx, cy, 0, 5, black);
+        }
+        cv.ring(64, 64, 0, 14, chrome);
+        out.push_back({"Steel Wheel", cv.image()});
+    }
+    {   // a tyre's side wall: grey band with raised letters
+        Canvas cv(N, {0.12f, 0.12f, 0.13f});
+        cv.ring(64, 64, 0, 62, {0.17f, 0.17f, 0.18f});
+        cv.ring(64, 64, 46, 56, {0.21f, 0.21f, 0.22f});
+        for (int k = 0; k < 22; ++k) {
+            if (k % 11 > 7) continue;
+            const float a = float(k) * 2 * kPi / 22, cx = 64 + 51 * std::cos(a), cy = 64 + 51 * std::sin(a);
+            cv.rect(cx - 2, cy - 2, cx + 2, cy + 2, {0.45f, 0.45f, 0.46f}, 1);
+        }
+        cv.ring(64, 64, 0, 44, {0.30f, 0.30f, 0.32f});
+        out.push_back({"Tyre Wall", cv.image()});
+    }
+    {   // chrome strip
+        Canvas cv(N, chrome);
+        cv.sheen(0, 0, N, N, 0.42f, 0.98f);
+        out.push_back({"Chrome", cv.image()});
+    }
+    {   // a door handle with a keyhole
+        Canvas cv(N, {0.50f, 0.51f, 0.54f});
+        cv.sheen(0, 0, N, N, 0.50f, 0.95f);
+        cv.rect(10, 70, 96, 90, {0.20f, 0.20f, 0.22f}, 8, 0.8f);
+        cv.ring(110, 64, 0, 10, {0.80f, 0.80f, 0.82f});
+        cv.rect(108, 58, 112, 70, black, 1);
+        out.push_back({"Door Handle", cv.image()});
+    }
+    {   // a chrome oval badge
+        Canvas cv(N, dark);
+        cv.shape([](float x, float y) { return std::hypot((x - 64) / 60, (y - 64) / 36) * 36 - 36; }, chrome);
+        cv.shape([](float x, float y) { return std::hypot((x - 64) / 54, (y - 64) / 30) * 30 - 30; }, {0.14f, 0.20f, 0.45f});
+        text(cv, "GH", 46, 50, 3.4f, chrome);
+        out.push_back({"Badge", cv.image()});
+    }
+    return out;
+}
+
+const std::vector<std::pair<std::string, Image>>& builtin_pictures() {
+    static const auto pics = make_builtin_pictures();
+    return pics;
+}
+}  // namespace
+
+const std::vector<std::string>& builtin_picture_names() {
+    static const std::vector<std::string> names = [] {
+        std::vector<std::string> n;
+        for (const auto& [k, v] : builtin_pictures()) n.push_back(k);
+        return n;
+    }();
+    return names;
+}
+
+const Image* builtin_picture(const std::string& name) {
+    for (const auto& [k, v] : builtin_pictures())
+        if (k == name) return &v;
+    return nullptr;
+}
+
+const Image* piece_picture(const ModelDoc& doc, const MPiece& p) {
+    if (p.picture.empty()) return nullptr;
+    const std::string pre = kBuiltInPicture;
+    if (p.picture.rfind(pre, 0) == 0) return builtin_picture(p.picture.substr(pre.size()));
+    for (const auto& pic : doc.pictures)
+        if (pic.name == p.picture) return pic.image.width > 0 ? &pic.image : nullptr;
+    return nullptr;
+}
+
+bool resolve_piece_pictures(ModelDoc& doc, const std::string& dir) {
+    bool all = true;
+    for (auto& pic : doc.pictures) {
+        if (pic.image.width > 0 || pic.file.empty()) continue;
+        std::ifstream f(u8path(dir) / u8path(pic.file), std::ios::binary);
+        std::string bytes((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+        if (!f.good() && bytes.empty()) { all = false; continue; }
+        if (!decode_picture(bytes, pic.image)) all = false;
+    }
+    return all;
+}
+
+std::string add_picture_file(ModelDoc& doc, const std::string& path) {
+    std::ifstream f(u8path(path), std::ios::binary);
+    std::string bytes((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    PiecePicture pic;
+    if (!decode_picture(bytes, pic.image)) return {};
+    for (const auto& q : doc.pictures)  // the same file again: the one already there
+        if (q.png == bytes) return q.name;
+    std::string stem = u8str(u8path(path).stem());
+    if (stem.empty()) stem = "Picture";
+    stem = stem.substr(0, 32);
+    std::string name = stem;
+    for (int k = 2;; ++k) {
+        bool taken = false;
+        for (const auto& q : doc.pictures) taken = taken || q.name == name;
+        if (!taken) break;
+        name = stem + " " + std::to_string(k);
+    }
+    pic.name = name;
+    pic.png = std::move(bytes);
+    doc.pictures.push_back(std::move(pic));
+    return name;
+}
+
+void picture_uvs(const MPiece& p, std::vector<Vertex>& v) {
+    if (v.size() < 3) return;
+    const M3 r = piece_rot(p);
+    auto local = [&](const Vertex& x) {  // r is a rotation: its inverse is its transpose
+        const Vec3 d = Vec3{x.pos[0], x.pos[1], x.pos[2]} - p.pos;
+        return Vec3{r.m[0][0] * d.x + r.m[1][0] * d.y + r.m[2][0] * d.z, r.m[0][1] * d.x + r.m[1][1] * d.y + r.m[2][1] * d.z,
+                    r.m[0][2] * d.x + r.m[1][2] * d.y + r.m[2][2] * d.z};
+    };
+    std::vector<Vec3> l(v.size());
+    Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+    for (size_t i = 0; i < v.size(); ++i) {
+        l[i] = local(v[i]);
+        lo = {std::min(lo.x, l[i].x), std::min(lo.y, l[i].y), std::min(lo.z, l[i].z)};
+        hi = {std::max(hi.x, l[i].x), std::max(hi.y, l[i].y), std::max(hi.z, l[i].z)};
+    }
+    const Vec3 ext{std::max(hi.x - lo.x, 1e-4f), std::max(hi.y - lo.y, 1e-4f), std::max(hi.z - lo.z, 1e-4f)};
+    const int mode = std::clamp(p.uv, 0, kPictureUVs - 1);
+    for (size_t t = 0; t + 2 < v.size(); t += 3) {
+        const Vec3 n = cross(l[t + 1] - l[t], l[t + 2] - l[t]);
+        int axis;  // the axis the picture is seen along: 0 front (x), 1 top (y), 2 side (z)
+        if (mode == int(PictureUV::fit)) {
+            const float ax = std::abs(n.x), ay = std::abs(n.y), az = std::abs(n.z);
+            axis = ax >= ay && ax >= az ? 0 : az >= ay ? 2 : 1;
+        } else {
+            axis = mode == int(PictureUV::front) ? 0 : mode == int(PictureUV::side) ? 2 : 1;
+        }
+        for (size_t k = t; k < t + 3; ++k) {
+            const Vec3 q = l[k];
+            const float nx = (q.x - lo.x) / ext.x, ny = (q.y - lo.y) / ext.y, nz = (q.z - lo.z) / ext.z;
+            float u, w;
+            if (axis == 0) { u = n.x > 0 ? 1 - nz : nz; w = 1 - ny; }       // seen from +x the right hand is -z
+            else if (axis == 2) { u = n.z < 0 ? 1 - nx : nx; w = 1 - ny; }  // seen from +z the right hand is +x
+            else { u = n.y < 0 ? 1 - nz : nz; w = 1 - nx; }                 // from above, front (+x) at the top
+            v[k].uv[0] = u;
+            v[k].uv[1] = w;
+        }
+    }
 }
 
 // Bike ready parts, placed for the starter bike: axles at x 50 (front) / -46 (rear), steering head at x 30, about
@@ -1477,6 +1854,13 @@ Model build_model(const ModelDoc& doc, bool ground, const Image* side, const Ima
         if (tex_of[f] < 0) { tex_of[f] = int(m.textures.size()); m.textures.push_back(finish_image(f)); }
         return tex_of[f];
     };
+    std::map<std::string, int> picture_of;  // pieces' pictures, by name, each loaded once
+    auto picture_tex = [&](const std::string& name, const Image& img) {
+        auto it = picture_of.find(name);
+        if (it != picture_of.end()) return it->second;
+        m.textures.push_back(img);
+        return picture_of[name] = int(m.textures.size()) - 1;
+    };
     int next_tex = -1;  // the texture for the next add()
     auto add = [&](const std::string& node, const std::vector<Vertex>& v, const float* col, bool paint, const MPiece* p) {
         if (v.empty()) return;
@@ -1523,7 +1907,18 @@ Model build_model(const ModelDoc& doc, bool ground, const Image* side, const Ima
             for (auto& [src, v] : apply_skin(all, srcs)) { next_tex = image_of(*src); add(piece_node(p), v, src->color, src->paint, &p); }
             continue;
         }
-        if (p.shape == Shape::wheel && tris.size() == 2) {
+        if (const Image* pic = piece_picture(doc, p)) {  // its own picture (never painted)
+            const int tex = picture_tex(p.picture, *pic);
+            if (p.shape == Shape::wheel && tris.size() == 2) {
+                next_tex = texture(3);
+                add(piece_node(p), tris[0], kTyre, false, &p);
+                picture_uvs(p, tris[1]);
+                next_tex = tex;
+                add(piece_node(p), tris[1], p.color, false, &p);
+            } else {
+                for (auto& t : tris) { picture_uvs(p, t); next_tex = tex; add(piece_node(p), t, p.color, false, &p); }
+            }
+        } else if (p.shape == Shape::wheel && tris.size() == 2) {
             next_tex = texture(3);  // tyres always have tread
             add(piece_node(p), tris[0], kTyre, false, &p);
             next_tex = texture(p.finish);
@@ -1694,9 +2089,24 @@ ImportedModel to_imported(const ModelDoc& doc) {
             }
             continue;
         }
+        const Image* pic = piece_picture(doc, p);
         for (size_t k = 0; k < tris.size(); ++k) {
             ImportMaterial mat;
             const bool tyre = p.shape == Shape::wheel && k == 0;
+            if (pic && !tyre) {  // its own picture: the colour shades it, never painted
+                picture_uvs(p, tris[k]);
+                mat.name = p.name + " picture";
+                mat.color[0] = p.color[0]; mat.color[1] = p.color[1]; mat.color[2] = p.color[2];
+                mat.image = *pic;
+                mat.image_key = "picture " + p.picture;
+                ImportMesh mesh;
+                mesh.name = piece_node(p);
+                mesh.verts = std::move(tris[k]);
+                mesh.material = int(im.materials.size());
+                im.materials.push_back(std::move(mat));
+                im.meshes.push_back(std::move(mesh));
+                continue;
+            }
             const float* c = tyre ? kTyre : (p.shape == Shape::wheel && !p.paint && p.color[0] == 0.7f && p.color[1] == 0.7f) ? kHub : p.color;
             mat.name = p.name + (tyre ? " tyre" : "");
             mat.color[0] = c[0]; mat.color[1] = c[1]; mat.color[2] = c[2];
@@ -1752,6 +2162,7 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
         if (p.shape == Shape::tube) { e["path"] = p.path; e["thick"] = p.thick; }
         if (p.spokes > 0) e["spokes"] = p.spokes;
         if (p.tyre > 0) e["tyre"] = p.tyre;
+        if (!p.picture.empty()) { e["picture"] = p.picture; e["uv"] = p.uv; }
         if (p.shape == Shape::mesh) {
             std::vector<float> pos, nrm, uv;
             for (const auto& v : p.mesh) {
@@ -1790,6 +2201,16 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
         j["rules"] = std::move(rules);
     }
     if (!doc.library.empty()) j["library"] = doc.library;
+    if (!doc.pictures.empty()) {
+        nlohmann::json pics = nlohmann::json::array();
+        for (const auto& pic : doc.pictures) {
+            nlohmann::json e = {{"name", pic.name}};
+            if (!pic.png.empty()) e["png"] = base64_encode(pic.png);
+            else e["file"] = pic.file;
+            pics.push_back(std::move(e));
+        }
+        j["pictures"] = std::move(pics);
+    }
     return j;
 }
 
@@ -1926,9 +2347,29 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
             p.tyre = std::clamp(e["tyre"].get<int>(), 0, 2);
         p.edge = e.contains("edge") && e["edge"].is_number() ? std::clamp(e["edge"].get<float>(), 0.0f, 1000.0f) : 0.0f;
         p.steps = std::clamp(e.value("steps", 0), 0, 8);
+        if (e.contains("picture") && e["picture"].is_string()) {
+            p.picture = e["picture"].get<std::string>().substr(0, 64);
+            p.uv = e.contains("uv") && e["uv"].is_number_integer() ? std::clamp(e["uv"].get<int>(), 0, kPictureUVs - 1) : 0;
+        }
         d.pieces.push_back(std::move(p));
         if (d.pieces.size() >= 400) break;
     }
+    if (j.contains("pictures") && j["pictures"].is_array())
+        for (const auto& e : j["pictures"]) {
+            if (!e.is_object() || !e.contains("name") || !e["name"].is_string() || d.pictures.size() >= 64) continue;
+            PiecePicture pic;
+            pic.name = e["name"].get<std::string>().substr(0, 64);
+            if (pic.name.empty()) continue;
+            if (e.contains("png") && e["png"].is_string()) {
+                pic.png = base64_decode(e["png"].get<std::string>());
+                if (!decode_picture(pic.png, pic.image)) continue;  // not a picture: left out
+            } else if (e.contains("file") && e["file"].is_string()) {
+                pic.file = e["file"].get<std::string>();
+                if (pic.file.find('/') != std::string::npos || pic.file.find('\\') != std::string::npos || pic.file.find("..") != std::string::npos)
+                    continue;  // plain names next to the model only
+            } else continue;
+            d.pictures.push_back(std::move(pic));
+        }
     if (j.contains("library") && j["library"].is_array())
         for (const auto& id : j["library"])
             if (id.is_string() && d.library.size() < 100) d.library.push_back(id.get<std::string>().substr(0, 60));
@@ -3040,6 +3481,79 @@ void ModelCreator::set_part(const std::string& part) {
     sync_partner(selected);
     done();
 }
+void ModelCreator::list_pictures() {
+    commit_typing();
+    pick = Pick::pictures;
+    picker_files.clear();
+    for (int k = 0; k < kPictureUVs; ++k) picker_files.push_back(std::string("Lay: ") + picture_uv_name(k));
+    picker_files.push_back("No picture");
+    for (const auto& pic : doc.pictures) picker_files.push_back("Model: " + pic.name);
+    for (const auto& n : builtin_picture_names()) picker_files.push_back(kBuiltInPicture + n);
+    if (!pictures_dir.empty()) {
+        std::error_code ec;
+        std::vector<std::string> files;
+        for (const auto& e : fs::directory_iterator(u8path(pictures_dir), ec)) {
+            std::string ext = u8str(e.path().extension());
+            for (auto& c : ext) c = char(std::tolower(static_cast<unsigned char>(c)));
+            if (e.is_regular_file(ec) && (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp"))
+                files.push_back(u8str(e.path().filename()));
+        }
+        std::sort(files.begin(), files.end());
+        for (const auto& f : files) picker_files.push_back("File: " + f);
+    }
+    picker_scroll = 0;
+    picker_open = true;
+}
+
+bool ModelCreator::pick_picture(int row) {
+    if (row < 0 || row >= int(picker_files.size())) return false;
+    const std::string it = picker_files[size_t(row)];
+    auto starts = [&](const char* pre) { return it.rfind(pre, 0) == 0; };
+    if (starts("Lay: ")) {
+        for (int k = 0; k < kPictureUVs; ++k)
+            if (it.substr(5) == picture_uv_name(k)) set_uv(k);
+        return true;  // the list stays open to pick the picture too
+    }
+    picker_open = false;
+    if (it == "No picture") set_picture("");
+    else if (starts("Model: ")) set_picture(it.substr(7));
+    else if (starts(kBuiltInPicture)) set_picture(it);
+    else if (starts("File: ")) {
+        const std::string name = add_picture_file(doc, u8str(u8path(pictures_dir) / u8path(it.substr(6))));
+        if (name.empty()) status = "Can't read that picture.";
+        else set_picture(name);
+    }
+    return true;
+}
+
+bool ModelCreator::pick_row(int row) {
+    if (pick == Pick::pictures) return pick_picture(row);
+    return false;
+}
+
+void ModelCreator::set_picture(const std::string& name) {
+    if (selected < 0 || selected >= int(doc.pieces.size())) return;
+    MPiece& p = doc.pieces[size_t(selected)];
+    begin_edit();
+    p.picture = name;
+    if (!name.empty()) {  // shown as drawn: white, and not painted
+        p.paint = false;
+        p.color[0] = p.color[1] = p.color[2] = 1.0f;
+    }
+    sync_partner(selected);
+    done();
+    status = name.empty() ? "Picture taken off." : "Picture: " + name + " (" + picture_uv_name(p.uv) + ").";
+}
+
+void ModelCreator::set_uv(int uv) {
+    if (selected < 0 || selected >= int(doc.pieces.size())) return;
+    MPiece& p = doc.pieces[size_t(selected)];
+    begin_edit();
+    p.uv = std::clamp(uv, 0, kPictureUVs - 1);
+    sync_partner(selected);
+    done();
+}
+
 void ModelCreator::list_ready() {
     pick = Pick::parts;
     picker_files.clear();
@@ -3166,6 +3680,7 @@ std::vector<ModelCreator::Hot> ModelCreator::hots() const {
         }
     for (int k = 0; k < int(palette().size()); ++k) h.push_back({{x + 54 + k * 18, row(5), 14, 16}, "color:" + std::to_string(k)});
     h.push_back({{x + 330, row(5), 16, 16}, "paint"});
+    if (doc.pieces[size_t(selected)].shape != Shape::mesh) h.push_back({{x + 352, row(5), 36, 16}, "picture"});
     h.push_back({{x + 40, row(6), 70, 16}, "finish"});
     h.push_back({{x + 170, row(6), 100, 16}, "special"});
     const Shape sel_shape = doc.pieces[size_t(selected)].shape;
@@ -3273,6 +3788,7 @@ bool ModelCreator::click(float px, float py) {
         else if (id == "paint" && selected >= 0) set_paint(!doc.pieces[size_t(selected)].paint);
         else if (id == "finish" && selected >= 0) set_finish(doc.pieces[size_t(selected)].finish + 1);
         else if (id == "special" && selected >= 0) set_special(doc.pieces[size_t(selected)].special + 1);
+        else if (id == "picture" && selected >= 0) list_pictures();
         else if (id == "ready") {
             list_ready();
             picker_scroll = 0;
@@ -3591,6 +4107,7 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
                 }
         label("Paint", 296, 5);
         button("paint", p.paint ? "X" : "");
+        button("picture", "PIC", !p.picture.empty());
         if (p.shape == Shape::mesh) {
             label("Keep", 0, 6);
             box("finish", p.hidden ? "No" : "Yes");
@@ -3652,7 +4169,8 @@ void ModelCreator::draw_picker(Draw2D& d, const Fonts& f) const {
     d.fill_rect({float(p.x), float(p.y), float(p.w), float(kHeaderH)}, kHeader);
     d.frame_rect(fr(p), kBlue);
     const char* title = pick == Pick::models ? "OPEN MODEL" : pick == Pick::parts ? "READY PARTS" : pick == Pick::library ? "PARTS LIBRARY"
-                      : pick == Pick::vehicles ? "FIT TO VEHICLES" : pick == Pick::kinds ? "NEW MODEL" : "BLUEPRINT";
+                      : pick == Pick::vehicles ? "FIT TO VEHICLES" : pick == Pick::kinds ? "NEW MODEL"
+                      : pick == Pick::pictures ? "PICTURE" : "BLUEPRINT";
     lt.draw(d, title, float(p.x + 6), float(p.y + (kHeaderH - lt.height()) / 2));
     const float top = float(p.y + kHeaderH + 4);
     if (pick == Pick::models && picker_files.empty()) lt.draw(d, "No saved models yet.", float(p.x + 8), top + 2);
@@ -3661,7 +4179,12 @@ void ModelCreator::draw_picker(Draw2D& d, const Fonts& f) const {
     for (int r = 0; r < picker_rows() && picker_scroll + r < int(picker_files.size()); ++r) {
         const float y = top + float(r * kRowH);
         const std::string& it = picker_files[size_t(picker_scroll + r)];
-        const bool on = pick == Pick::models ? it == file : pick == Pick::blueprints && (it == doc.blueprint_side || it == doc.blueprint_top);
+        bool on = pick == Pick::models ? it == file : pick == Pick::blueprints && (it == doc.blueprint_side || it == doc.blueprint_top);
+        if (pick == Pick::pictures && selected >= 0 && selected < int(doc.pieces.size())) {
+            const MPiece& sp = doc.pieces[size_t(selected)];
+            on = it == std::string("Lay: ") + picture_uv_name(sp.uv) || (sp.picture.empty() ? it == "No picture"
+                     : it == sp.picture || it == "Model: " + sp.picture);
+        }
         if (pick == Pick::vehicles) {  // a tick box, the vehicle, and why it can't take the part
             const size_t i = size_t(picker_scroll + r);
             const bool ticked = i < picker_ticked.size() && picker_ticked[i];
