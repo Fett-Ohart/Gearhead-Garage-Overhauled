@@ -589,3 +589,47 @@ TEST(career_vehicle_unlock_read_from_car_json_and_index) {
     CHECK(cars.size() == 1 && cars[0].unlock == "rival");
     std::filesystem::remove_all(dir);
 }
+
+TEST(career_vehicle_months_owners_steers_and_part_unlock) {
+    namespace fs = std::filesystem;
+    const auto dir = fs::temp_directory_path() / "gh_round2_pack";
+    fs::remove_all(dir);
+    fs::create_directories(dir / "cars" / "sleighish");
+    { std::ofstream o(dir / "cars" / "index.json");
+      o << R"([{"folder":"sleighish","name":"Sleighish","id":1201,"months":[12,11,12,13],"owner_roles":["collector","farmer"],"surprise_owner":"granny"}])"; }
+    { std::ofstream o(dir / "cars" / "sleighish" / "car.json");
+      o << R"({"name":"Sleighish","id":1201,"months":[12],"owner_roles":["collector"],"surprise_owner":"granny",
+               "steers":[{"node":"^lfwheel","pivot":[50,10,-30]}],
+               "parts":[{"record":[{"tag":300,"value":1},{"tag":301,"value":"Seat"}]},
+                        {"record":[{"tag":300,"value":2},{"tag":301,"value":"Gold Bell"}],"unlock":"secret"}]})"; }
+    { std::ofstream o(dir / "MANIFEST.txt");
+      o << std::string(64, '0') << "  cars/index.json\n" << std::string(64, '0') << "  cars/sleighish/car.json\n"; }
+    gh::AssetPack p;
+    CHECK(p.open(gh::u8str(dir)));
+    const auto cars = gh::list_cars(p);
+    CHECK(cars.size() == 1);
+    if (cars.size() != 1) return;
+    CHECK(cars[0].months == (std::vector<int>{12, 11}));                      // bad and repeated months left out
+    CHECK(gh::vehicle_in_season(cars[0], 12) && gh::vehicle_in_season(cars[0], 11) && !gh::vehicle_in_season(cars[0], 6));
+    CHECK(gh::vehicle_in_season(cars[0], 0));                                 // no clock: always
+    gh::talk::Library lib;
+    const gh::talk::VehicleTag t = gh::talk::vehicle_tag(lib, &cars[0], "car");
+    CHECK(t.owners == (std::vector<std::string>{"collector", "farmer"}) && t.surprise == "granny");
+    gh::CarDef def;
+    std::string err;
+    CHECK(gh::load_cardef(p, "sleighish", def, err, false));
+    CHECK(def.steers.size() == 1 && def.steers[0].node == "^lfwheel" && std::fabs(def.steers[0].angle) > 0.2f && def.steers[0].axis.y == 1);
+    CHECK(def.part(2) && def.part(2)->unlock == "secret");                    // read without the kit: all parts
+    // the game's load (with the kit): a locked part stays out until the check opens it
+    gh::set_parts_kit(true);
+    gh::set_part_unlock_check(nullptr);
+    gh::CarDef game;
+    CHECK(gh::load_cardef(p, "sleighish", game, err, true) && game.part(1) && !game.part(2));
+    gh::set_part_unlock_check([](const std::string& k, const std::string& f, const std::string& n) {
+        return k == "secret" && f == "sleighish" && n == "Gold Bell";
+    });
+    CHECK(gh::load_cardef(p, "sleighish", game, err, true) && game.part(2));
+    gh::set_part_unlock_check(nullptr);
+    gh::set_parts_kit(false);
+    fs::remove_all(dir);
+}

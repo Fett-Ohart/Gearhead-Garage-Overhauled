@@ -61,6 +61,7 @@ struct KindProfile {
     bool engine = true;            // has an engine (a trailer doesn't: no engine block or starter needed, no start sound)
     bool interior = false;         // has a living area: the Workshop shows an INTERIOR tab for the marked pieces (campers, RVs)
     StandardKit standard;          // the standard parts list (empty: no check)
+    int tri_budget = 60000;        // A3: triangles a made one should stay within (the Model Creator's meter, model check)
     std::vector<KindSet> sets;     // shipped sets with their own share of this type's picks (cars: the 2000s cars)
 };
 

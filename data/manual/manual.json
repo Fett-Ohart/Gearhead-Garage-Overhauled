@@ -565,8 +565,8 @@
     "TOOLS in the Car Editor holds the rest: try the car in a practice workshop, a take-apart check, vehicle settings, bolt tools and part descriptions."
    ],
    "depth": [
-    "Vehicle settings: year, class (who brings it in), how often it comes up, value, sale days, engine, horsepower, factory colours and what unlocks it.",
-    "Bolt tools mirror, copy from the other side, place in a ring, spread or clear bolts. A live bolt count compares it with a typical one of its type."
+    "Vehicle settings: year, class, who brings it in, a surprise owner, the months it comes up, how often, value, sale days, engine, horsepower, factory colors and unlocks.",
+    "Bolt tools mirror, copy, ring, spread or clear bolts. Unlock keeps any part out of the game as a secret or reward until it opens."
    ],
    "see": [
     "car_editor",
@@ -577,7 +577,9 @@
    "words": [
     "bolts",
     "practice",
-    "description"
+    "description",
+    "secret",
+    "months"
    ]
   },
   {
@@ -703,11 +705,11 @@
    "section": "Model Creator",
    "title": "Model Creator Tools",
    "basics": [
-    "TOOLS in the Model Creator: views, repeat, spin, taper, bend, measure, a size ghost, a model check (with missing standard parts) and earlier saves."
+    "TOOLS in the Model Creator opens beside the model, in groups: View, Shape, Paint, Parts, Vehicle and Checks."
    ],
    "depth": [
-    "Hoods, doors, trunk lids and tailgates can move, and open on the auction turntable. Add decal spots, roof colour pieces, paint zones, a stripe guide, lamps, the hitch, the engine sound and a chrome shell over any piece. Mark a piece Inside for the INTERIOR tab of a camper or RV.",
-    "Ctrl+click picks several pieces. Drag the handles to move and size them. Finishes like Wood, Canvas, Carbon, Plate and Rust give pieces painted detail."
+    "Shape: repeat, spin, taper, bend, crease and shoulder lines, sharp or round shell corners, axles, twin and steering wheels, and hoods and doors that open.",
+    "Paint: zones, a stripe guide and a black band round glass. Checks: the model check and earlier saves. By ADD A SHAPE, the triangle count against its budget."
    ],
    "see": [
     "model_creator",
@@ -716,8 +718,15 @@
    "words": [
     "taper",
     "mirror",
-    "extrude"
-   ]
+    "extrude",
+    "crease",
+    "triangles",
+    "steering"
+   ],
+   "pic": {
+    "file": "manual/pics/modeler_tools.png",
+    "caption": "The Shape tools beside the model."
+   }
   },
   {
    "id": "make_part",
@@ -769,7 +778,7 @@
    "section": "Model Creator",
    "title": "Props",
    "basics": [
-    "The Model Creator makes props too: signs, booths and other pieces that stand on the car lot or the auction stage at the spot you pick."
+    "The Model Creator makes props too: signs, booths and other pieces that stand on the car lot (either row) or in the auction hall at the spot you pick. A prop can wait until it unlocks."
    ],
    "see": [
     "model_creator",
