@@ -1,4 +1,5 @@
 #include "cardef.h"
+#include "autoparts.h"
 #include "kinds.h"
 
 #include <algorithm>
@@ -43,7 +44,7 @@ void set_parts_kit(bool on) { g_parts_kit = on; }
 bool parts_kit() { return g_parts_kit; }
 
 bool kit_part_id(int id) {
-    return (id >= 60 && id < 100) || (id >= 160 && id < 200) || (id >= 1060 && id < 1100) || (id >= 1100 && id < 1140);
+    return (id >= 60 && id < 100) || (id >= 160 && id < 200) || (id >= 1060 && id < 1100) || (id >= 1100 && id < 1200);  // 1140-1199: autoparts.h
 }
 
 bool has_kit(const CarDef& def) {
@@ -106,6 +107,7 @@ bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, 
         apply_parts_kit(pack, folder, out);
         // the player's own parts and changes (kit.h); never on the player's own cars (read from that pack)
         if (const AssetPack* o = overlay_pack(); o && takes_overlay(pack, *o)) apply_overlay(*o, folder, out);
+        add_auto_parts(pack, out);  // autoparts.h: stance kits by class
     }
     return true;
 }
