@@ -296,7 +296,7 @@ int main(int argc, char** argv) {
         cam.frame(car_place.point(c), car.radius());
         // Bikes are narrow: start from the left side, a little toward the front, so both wheels and the engine show.
         // Closer than a car (a bike is narrow, so it would look small), which also keeps the eye inside the bay.
-        if (show_bike && slots.empty()) { cam.yaw = 1.5708f - 0.45f; cam.pitch = 0.18f; cam.distance = car.radius() * 2.0f; }
+        if (show_bike && slots.empty()) { cam.yaw = 1.5708f - 0.45f; cam.pitch = 0.18f; cam.distance = car.radius() * 2.5f; }
     };
     auto set_scene = [&](const std::string& name) {
         if (name == scene_name) return;
@@ -1229,6 +1229,7 @@ int main(int argc, char** argv) {
         modeler.status = "Saved " + modeler.doc.name + ".";
         return true;
     };
+    int new_bike_type = 0;         // which bike starter NEW makes (gh::bike_starter_names)
     std::string modeler_made_car;  // folder of the car MAKE CAR just wrote, opened when the editor comes back
     std::string modeler_report;    // how the made car compares with the official ones
     std::optional<gh::OfficialStats> official_stats;  // read the first time a car is made
@@ -2835,13 +2836,18 @@ int main(int argc, char** argv) {
         if (action == "modelernewpart_go") action = "model_new:part";
         if (action == "model_new" && settings.updated()) {  // Enhanced: a car or a bike (bikes are Enhanced only)
             modeler.commit_typing();
-            modeler.picker_files = {"Car", "Bike"};
+            modeler.picker_files = {"Car"};  // then one starter per bike type
+            for (const auto& t : gh::bike_starter_names()) modeler.picker_files.push_back("Bike: " + t);
             modeler.pick = gh::ModelCreator::Pick::kinds;
             modeler.picker_scroll = 0;
             modeler.picker_open = true;
             return;
         }
         if (action == "model_new") action = "model_new:car";
+        if (action.rfind("model_new:bike:", 0) == 0) {  // a bike starter by type (gh::bike_starter_names)
+            new_bike_type = std::max(0, atoi(action.c_str() + 15));
+            action = "model_new:bike";
+        }
         if ((action == "model_new:car" || action == "model_new:bike") && modeler.dirty()) {
             dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Not Saved",
                                       "Your model " + modeler.doc.name + " isn't saved. Start a new one anyway?",
@@ -2931,7 +2937,7 @@ int main(int argc, char** argv) {
             return;
         }
         if (action == "model_new:car" || action == "model_new:bike") {
-            modeler.reset(action == "model_new:bike" ? gh::starter_bike() : gh::starter_model());
+            modeler.reset(action == "model_new:bike" ? gh::starter_bike(new_bike_type) : gh::starter_model());
             modeler_build(true);
             modeler.status.clear();
             return;
@@ -3178,7 +3184,10 @@ int main(int argc, char** argv) {
             float secs = sounds.play(!own.empty() ? own
                                      : r == gh::EngineStart::runs ? "sound/Sound16/misc/carstart.wav"
                                      : r == gh::EngineStart::false_start ? "sound/Sound16/engine/false1.wav"
-                                                                         : "sound/Sound16/engine/false2.wav");
+                                                                         : "sound/Sound16/engine/false2.wav",
+                                     own.empty() ? 1.0f  // the original plays as it was
+                                                 : gh::engine_start_pitch(gh::engine_condition(*car_state),
+                                                                          unsigned(SDL_rand(1 << 20))));
             engine_until = r == gh::EngineStart::runs ? SDL_GetTicks() + Uint64(std::max(secs, 1.5f) * 1000) : 0;
             if (r == gh::EngineStart::runs && settings.updated() && car_state->def().kind == gh::VehicleKind::bike) {  // Kick Start badge
                 bool starter = false;
@@ -3604,7 +3613,7 @@ int main(int argc, char** argv) {
                         return;
                     }
                     if (modeler.pick == gh::ModelCreator::Pick::blueprints) { modeler.set_blueprint(modeler.picker_files[size_t(i)]); return; }
-                    if (modeler.pick == gh::ModelCreator::Pick::kinds) { act(i == 1 ? "model_new:bike" : "model_new:car"); return; }
+                    if (modeler.pick == gh::ModelCreator::Pick::kinds) { act(i >= 1 ? "model_new:bike:" + std::to_string(i - 1) : std::string("model_new:car")); return; }
                     if (modeler.dirty())
                         dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Not Saved", "Your model " + modeler.doc.name +
                                                   " isn't saved. Open " + modeler.picker_files[size_t(i)] + " anyway?",

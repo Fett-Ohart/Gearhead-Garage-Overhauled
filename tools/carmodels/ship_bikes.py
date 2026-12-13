@@ -16,6 +16,7 @@ import bikes_batch3  # noqa: E402
 import bikes_batch4  # noqa: E402
 import bikes_batch5  # noqa: E402
 import bikes_batch6  # noqa: E402
+import bikestyle  # noqa: E402
 
 # (folder, save id, min skill (1 = Handy), builder). Ids never change once shipped: saves refer to them.
 SHIPPED = [
@@ -39,6 +40,8 @@ def main(out, gh_remodel, only=()):
         for folder, bid, skill, fn in [b for b in SHIPPED if b in rebuilt]:
             assert 500 <= bid <= 599 and bid not in ids, (folder, bid)
             m = fn()
+            if os.environ.get("GH_BIKE_STYLE", "1") != "0":
+                bikestyle.style(m)
             real_name = m.name
             m.name = folder  # the folder MAKE CAR picks comes from the name; the real name goes back in car.json
             path = os.path.join(tmp, folder + ".json")

@@ -248,7 +248,7 @@ std::vector<std::vector<Vertex>> spoked_wheel(Vec3 size, int spokes, int only = 
         if (only == 2) return {{}, metal};
         return {tyre, metal};
     }
-    const float sd = std::max(kMinPieceSize, R * 0.018f);  // spoke radius
+    const float sd = std::max(kMinPieceSize, R * 0.028f);  // spoke radius (chunky, like the cars)
     for (int i = 0; i < n; ++i) {
         // laced: alternate sides of the hub, each spoke leaving the hub a little off-centre (tangential)
         const float side = (i % 2 ? 1.0f : -1.0f) * hub_w * 0.42f;
@@ -442,9 +442,17 @@ float comp(const Vec3& v, int a) { return a == 0 ? v.x : a == 1 ? v.y : v.z; }
 }  // namespace
 
 const char* finish_name(int f) {
-    static const char* n[kFinishes] = {"Plain", "Grille", "Light", "Tread", "Glass"};
+    static const char* n[kFinishes] = {"Plain", "Grille", "Light", "Tread", "Glass", "Metal", "Cast", "Vinyl", "Gauge", "Rubber"};
     return f >= 0 && f < kFinishes ? n[f] : "Plain";
 }
+
+namespace {
+float grain(int x, int y) {  // a fixed speckle, 0..1, the same on every run
+    uint32_t h = uint32_t(x & 63) * 374761393u + uint32_t(y & 63) * 668265263u;
+    h = (h ^ (h >> 13)) * 1274126177u;
+    return float((h ^ (h >> 16)) & 0xffff) / 65535.0f;
+}
+}  // namespace
 
 const Image& finish_image(int f) {
     static Image imgs[kFinishes];
@@ -464,6 +472,19 @@ const Image& finish_image(int f) {
                         case 2: v = r < 22 ? 1.0f - r / 80 : r < 27 ? 0.55f : 0.8f; break;                     // lens
                         case 3: v = ((x + (y / 8 % 2) * 4) % 8 < 3) ? 0.25f : 0.6f; break;                      // tread
                         case 4: v = (std::abs(float(x - y) - 10) < 5 || std::abs(float(x - y) + 18) < 2) ? 1.0f : 0.72f; break;  // glass
+                        // The car-style ones look painted like the official cars' pictures: soft bands and a little grain.
+                        case 5: {  // metal: chrome reflecting sky over a dark horizon, like the cars' bumpers
+                            const float t = float(y) / 63;
+                            v = t < 0.42f ? 0.98f - t * 0.5f : t < 0.52f ? 0.5f : 0.62f + (t - 0.52f) * 0.55f;
+                            v += (grain(x, y) - 0.5f) * 0.025f;
+                            break;
+                        }
+                        case 6: v = 0.8f + (grain(x / 2, y / 2) - 0.5f) * 0.12f + (grain(x, y) - 0.5f) * 0.05f - (r > 40 ? 0.06f : 0); break;  // cast
+                        case 7: v = (y % 16 < 2 ? 0.62f : 0.86f) + (x % 6 < 1 && y % 16 == 2 ? -0.2f : 0) + (grain(x, y) - 0.5f) * 0.06f; break;  // vinyl
+                        case 8: v = r < 25 ? ((r > 20 && int(std::atan2(cy, cx) * 6) % 2 == 0) ? 0.25f : 0.95f -
+                                               (std::abs(cx + cy) < 1.5f && cx < 0 && r < 18 ? 0.75f : 0))
+                                           : r < 29 ? 0.55f : 0.8f; break;  // gauge: dial face, ticks, needle, bezel
+                        case 9: v = (x % 10 < 2 ? 0.55f : 0.85f) + (grain(x, y) - 0.5f) * 0.08f; break;  // rubber: fine grooves
                     }
                     uint8_t c = uint8_t(std::clamp(v, 0.0f, 1.0f) * 255);
                     uint8_t* px = &im.rgba[size_t(y * 64 + x) * 4];
@@ -549,6 +570,46 @@ void bike_cylinder(std::vector<MPiece>& v, const std::string& nm, float bx, floa
     v.back().edge = 2;
     v.push_back(bike_piece((nm + " Rocker Cover").c_str(), Shape::ball, 1, {bx + ux * (h + 4), by + uy * (h + 4), 0},
                            {bore - 0.5f, 5, bore - 2.5f}, cover, {0, 0, ang}));
+}
+}  // namespace
+
+namespace {
+// The same style pass as tools/carmodels/bikestyle.py (the shipped bikes), so made bikes sit with the Enhanced cars:
+// light grey chrome, soft blacks, chunkier tubes, fewer thicker spokes and fins, car-style detail textures.
+void bike_style(std::vector<MPiece>& v) {
+    auto grey = [](const float* c) { return std::max({c[0], c[1], c[2]}) - std::min({c[0], c[1], c[2]}) <= 0.05f; };
+    std::map<std::string, int> fins;
+    std::vector<MPiece> keep;
+    for (MPiece p : v) {
+        float* c = p.color;
+        const float lo = std::min({c[0], c[1], c[2]}), hi = std::max({c[0], c[1], c[2]});
+        const bool white = lo >= 0.94f;
+        if (!p.paint && p.finish != 2 && p.finish != 4) {
+            if (grey(c) && lo >= 0.8f && !white) { c[0] = 0.66f; c[1] = 0.66f; c[2] = 0.69f; }
+            else if (grey(c) && hi < 0.12f && p.tyre != 1) { c[0] = 0.17f; c[1] = 0.17f; c[2] = 0.18f; }
+            else if (grey(c) && lo >= 0.6f && lo < 0.8f) for (int k = 0; k < 3; ++k) c[k] *= 0.9f;
+        }
+        if (p.finish == 0 && !p.paint) {
+            const std::string& n = p.name;
+            const float l2 = std::min({c[0], c[1], c[2]}), h2 = std::max({c[0], c[1], c[2]});
+            if (p.tyre == 1 || (p.shape == Shape::wheel && p.spokes > 0 && h2 < 0.3f)) p.finish = 9;
+            else if (n.find("Speedometer") != std::string::npos || n.find("Gauge") != std::string::npos) {
+                p.finish = 8;
+                c[0] = 0.92f; c[1] = 0.92f; c[2] = 0.9f;
+            } else if (n.find("Seat") != std::string::npos && h2 < 0.6f && p.shape != Shape::tube) p.finish = 7;
+            else if (grey(c) && l2 >= 0.6f) p.finish = 5;
+            else if (p.region == 1 && grey(c) && l2 >= 0.25f && l2 < 0.6f) p.finish = 6;
+        }
+        if (p.shape == Shape::tube) { p.thick = std::max(p.thick * 1.25f, 2.2f); fit_tube_size(p); }
+        if (p.shape == Shape::wheel && p.spokes > 8) p.spokes = std::max(12, (p.spokes / 2) / 4 * 4);
+        if (auto k = p.name.find(" Fin "); k != std::string::npos) {
+            const int i = fins[p.name.substr(0, k)]++;
+            if (i % 2) continue;
+            p.size.y *= 2;
+        }
+        keep.push_back(std::move(p));
+    }
+    v = std::move(keep);
 }
 }  // namespace
 
@@ -791,20 +852,186 @@ const std::vector<ReadyPart>& bike_ready_parts() {
             scr.edge = 0.8f;
             v.push_back({"Sport Fairing", {fr, scr}, true});
         }
+        {  // sidecar on the right: a painted tub on a tube chassis, its own wheel outboard (needs "Stands on its own")
+            const float sz = -50, wz = -72, wx = -10, wr = 17, wy = g + wr;
+            std::vector<MPiece> s;
+            MPiece tub = bike_piece("Sidecar Tub", Shape::box, 2, {-4, g + 36, sz}, {62, 22, 28}, {0.7f, 0.7f, 0.7f}, {0, 0, 0}, "", false);
+            tub.paint = true;
+            tub.edge = 9;
+            s.push_back(tub);
+            MPiece nose = bike_piece("Sidecar Nose", Shape::ball, 2, {26, g + 36, sz}, {22, 20, 26}, {0.7f, 0.7f, 0.7f}, {0, 0, 0}, "Sidecar Tub");
+            nose.paint = true;
+            s.push_back(nose);
+            MPiece cush = bike_piece("Sidecar Seat", Shape::box, 2, {-14, g + 47.5f, sz}, {22, 3, 22}, black, {0, 0, 0}, "", false);
+            cush.edge = 1.2f;
+            s.push_back(cush);
+            MPiece scr = bike_piece("Sidecar Screen", Shape::box, 2, {12, g + 53, sz}, {2, 10, 22}, {0.55f, 0.75f, 0.85f}, {0, 0, 30}, "", false);
+            scr.finish = 4;
+            scr.edge = 0.6f;
+            s.push_back(scr);
+            MPiece sw = bike_piece("Sidecar Wheel", Shape::wheel, 3, {wx, wy, wz}, {2 * wr, 2 * wr, 7}, tyre, {0, 0, 0}, "", false);
+            sw.spokes = 36;
+            s.push_back(sw);
+            MPiece sf = bike_fender("Sidecar Fender", wx, wy, wr, 9, 15, 165);
+            sf.pos.z = wz;
+            s.push_back(sf);
+            s.push_back(bike_tube("Sidecar Front Strut", {{20, g + 12, -5}, {22, g + 20, sz + 8}}, 2.6f, black, 3, "Sidecar Chassis"));
+            s.push_back(bike_tube("Sidecar Rear Strut", {{-30, g + 14, -5}, {-30, g + 20, sz + 8}}, 2.6f, black, 3, "Sidecar Chassis"));
+            s.push_back(bike_tube("Sidecar Top Strut", {{-40, g + 56, -5}, {-28, g + 26, sz + 8}}, 2.2f, black, 3, "Sidecar Chassis"));
+            s.push_back(bike_tube("Sidecar Rail", {{30, g + 20, sz + 8}, {-36, g + 20, sz + 8}}, 2.8f, black, 3, "Sidecar Chassis"));
+            s.push_back(bike_tube("Sidecar Axle", {{wx, wy, sz + 8}, {wx, wy, wz - 4}}, 2.2f, chrome, 3, "Sidecar Wheel"));
+            v.push_back({"Sidecar (tub, chassis, wheel)", s, true});
+        }
+        {  // trike rear: an axle with two wheels and a painted body between them, in place of the rear wheel (needs "Stands on its own")
+            const float rx = kBXR, rr = 20, ry = g + rr, wz = 30;
+            std::vector<MPiece> t;
+            for (const auto& [side, z] : {std::pair<const char*, float>{"Left", 1.0f}, {"Right", -1.0f}}) {
+                const std::string sd = side;
+                MPiece w = bike_piece((sd + " Rear Wheel").c_str(), Shape::wheel, 3, {rx, ry, z * wz}, {2 * rr, 2 * rr, 12}, tyre, {0, 0, 0}, "", false);
+                w.spokes = 6;
+                t.push_back(w);
+                MPiece f = bike_fender((sd + " Rear Fender").c_str(), rx, ry, rr, 15, 10, 170);
+                f.pos.z = z * wz;
+                t.push_back(f);
+                MPiece tl = bike_piece((sd + " Tail Light").c_str(), Shape::box, 2, {rx - 26, g + 44, z * 16}, {3, 4, 8}, red, {0, 0, 0}, "", false);
+                tl.finish = 2;
+                tl.edge = 1;
+                t.push_back(tl);
+                t.push_back(bike_tube((sd + " Subframe").c_str(), {{-16, g + 25, z * 5}, {rx + 8, ry + 2, z * 16}}, 3, black, 3, "Rear Subframe"));
+            }
+            t.push_back(bike_piece("Rear Axle", Shape::round, 3, {rx, ry, 0}, {4, 2 * wz, 4}, dark, {90, 0, 0}));
+            t.push_back(bike_piece("Differential", Shape::ball, 3, {rx, ry, 0}, {12, 12, 12}, grey, {0, 0, 0}, "Rear Axle"));
+            MPiece body = bike_piece("Trike Body", Shape::box, 2, {rx - 4, g + 40, 0}, {46, 22, 44}, {0.7f, 0.7f, 0.7f}, {0, 0, 0}, "", false);
+            body.paint = true;
+            body.edge = 8;
+            t.push_back(body);
+            MPiece lid = bike_piece("Trunk Lid", Shape::box, 2, {rx - 6, g + 51.5f, 0}, {34, 2, 34}, {0.7f, 0.7f, 0.7f}, {0, 0, 0}, "", false);
+            lid.paint = true;
+            lid.edge = 1;
+            t.push_back(lid);
+            v.push_back({"Trike Rear (axle, wheels, body)", t, true});
+        }
+        {  // scooter: step-through body on small wheels, its engine swinging with the rear wheel
+            const float fx = 40, rx = -34, r = 12, y = g + r;
+            std::vector<MPiece> b;
+            const std::array<float, 3> body{0.7f, 0.7f, 0.7f};
+            auto painted = [&](MPiece p, float edge) { p.paint = true; p.edge = edge; return p; };
+            b.push_back(painted(bike_piece("Legshield", Shape::box, 2, {28, g + 40, 0}, {4, 46, 36}, body, {0, 0, -15}, "", false), 3));
+            b.push_back(painted(bike_piece("Floorboard", Shape::box, 2, {6, g + 16, 0}, {40, 3, 30}, body, {0, 0, 0}, "", false), 1));
+            b.push_back(bike_piece("Floor Mat", Shape::box, 2, {6, g + 17.8f, 0}, {34, 0.8f, 24}, black, {0, 0, 0}, "Floorboard", false));
+            b.push_back(painted(bike_piece("Rear Body", Shape::box, 2, {-30, g + 34, 0}, {44, 24, 34}, body, {0, 0, 0}, "", false), 10));
+            MPiece seat = bike_piece("Seat", Shape::box, 2, {-26, g + 49, 0}, {36, 6, 26}, black, {0, 0, 0}, "", false);
+            seat.edge = 3;
+            b.push_back(seat);
+            MPiece ff = bike_fender("Front Fender", fx, y, r, 9, 20, 160);
+            ff.paint = true;
+            b.push_back(ff);
+            MPiece tl = bike_piece("Tail Light", Shape::box, 2, {-53, g + 38, 0}, {3, 4, 10}, red, {0, 0, 0}, "", false);
+            tl.finish = 2;
+            tl.edge = 1;
+            b.push_back(tl);
+            b.push_back(bike_tube("Kickstand", {{-6, g + 8, 8}, {-3, g + 1, 16}}, 1.4f, black, 3));
+            v.push_back({"Scooter Body (legshield, floor, panels)", b, true});
+            std::vector<MPiece> w;
+            for (const auto& [nm, x, wd] : {std::tuple<const char*, float, float>{"Front Wheel", fx, 8}, {"Rear Wheel", rx, 9}}) {
+                MPiece p = bike_piece(nm, Shape::wheel, 3, {x, y, 0}, {2 * r, 2 * r, wd}, tyre, {0, 0, 0}, "", false);
+                p.spokes = 5;
+                w.push_back(p);
+            }
+            v.push_back({"Small Wheels (pair)", w, true});
+            std::vector<MPiece> e;
+            for (const auto& [side, z] : {std::pair<const char*, float>{"Left", 5}, {"Right", -5}})
+                e.push_back(bike_tube((std::string(side) + " Fork Leg").c_str(), {{fx, y, z}, {31, g + 50, z * 0.6f}}, 3, grey, 3, "Front Fork"));
+            e.push_back(bike_tube("Steering Column", {{31, g + 50, 0}, {27, g + 66, 0}}, 3.2f, grey, 3, "Front Fork"));
+            MPiece cowl = bike_piece("Handlebar Cowl", Shape::box, 2, {26, g + 70, 0}, {12, 8, 30}, body, {0, 0, 0}, "", false);
+            cowl.paint = true;
+            cowl.edge = 3;
+            e.push_back(cowl);
+            for (const auto& [side, z] : {std::pair<const char*, float>{"Left", 1.0f}, {"Right", -1.0f}})
+                e.push_back(bike_piece((std::string(side) + " Grip").c_str(), Shape::round, 3, {25, g + 70, z * 19}, {2.8f, 7, 2.8f}, black, {90, 0, 0},
+                                       "Handlebar Cowl"));
+            MPiece lens = bike_piece("Headlight", Shape::round, 2, {32.2f, g + 70, 0}, {7, 1.2f, 7}, white, {0, 0, -90}, "", false);
+            lens.finish = 2;
+            e.push_back(lens);
+            MPiece cs = bike_piece("Engine Case", Shape::box, 1, {-24, g + 14, -8}, {30, 12, 10}, grey, {0, 0, 0}, "", false);
+            cs.edge = 3;
+            cs.special = 1;
+            e.push_back(cs);
+            MPiece cvt = bike_piece("CVT Cover", Shape::box, 1, {-24, g + 14, -13.8f}, {28, 10, 1.6f}, chrome, {0, 0, 0}, "", false);
+            cvt.edge = 1;
+            e.push_back(cvt);
+            e.push_back(bike_piece("Muffler", Shape::round, 1, {-38, g + 12, 11}, {5, 18, 5}, chrome, {0, 0, 90}));
+            e.push_back(bike_tube("Rear Shock", {{-44, g + 14, -9}, {-38, g + 36, -9}}, 2.8f, chrome, 3));
+            e.push_back(bike_piece("Starter Motor", Shape::round, 1, {-14, g + 20, -6}, {4, 8, 4}, dark, {0, 0, 90}));
+            e.back().special = 2;
+            v.push_back({"Scooter Engine and Fork", e, true});
+        }
+        for (auto& rp : v) bike_style(rp.pieces);
         return v;
     }();
     return parts;
 }
 
-ModelDoc starter_bike() {
+const std::vector<std::string>& bike_starter_names() {
+    static const std::vector<std::string> names{"Cruiser", "Standard", "Sport", "Dirt", "Scooter", "Sidecar Rig", "Trike"};
+    return names;
+}
+
+ModelDoc starter_bike(int type) {
     ModelDoc d;
     d.name = "My Bike";
     d.kind = "bike";
-    for (const char* want : {"Frame (cradle, rails, kickstand, footpegs)", "Wire Wheels (pair)", "Front Fork", "Handlebars, Grips, Mirrors",
-                             "Teardrop Tank", "Dual Seat", "Headlight and Signals", "Tail Light", "Fenders", "V-Twin Engine",
-                             "Exhaust and Muffler", "Swingarm", "Coil Shocks (pair)", "Chain and Sprockets", "Battery and Side Cover"})
+    type = std::clamp(type, 0, int(bike_starter_names().size()) - 1);
+    const std::vector<const char*> cruiser{"Frame (cradle, rails, kickstand, footpegs)", "Wire Wheels (pair)", "Front Fork",
+                                           "Handlebars, Grips, Mirrors", "Teardrop Tank", "Dual Seat", "Headlight and Signals", "Tail Light",
+                                           "Fenders", "V-Twin Engine", "Exhaust and Muffler", "Swingarm", "Coil Shocks (pair)",
+                                           "Chain and Sprockets", "Battery and Side Cover"};
+    std::vector<const char*> want;
+    std::set<std::string> drop;  // pieces left out of the parts above
+    d.engine = "vtwin";
+    switch (type) {
+    case 1:
+        want = {"Frame (cradle, rails, kickstand, footpegs)", "Wire Wheels (pair)", "Front Fork", "Handlebars, Grips, Mirrors", "Teardrop Tank",
+                "Dual Seat", "Headlight and Signals", "Tail Light", "Fenders", "Inline-Four Engine", "Exhaust and Muffler", "Swingarm",
+                "Coil Shocks (pair)", "Chain and Sprockets", "Disc Brake", "Battery and Side Cover"};
+        d.engine = "inline4";
+        break;
+    case 2:
+        want = {"Frame (cradle, rails, kickstand, footpegs)", "Cast Wheels (pair)", "Front Fork", "Handlebars, Grips, Mirrors", "Sport Tank",
+                "Solo Seat", "Tail Light", "Fenders", "Inline-Four Engine", "Exhaust and Muffler", "Swingarm", "Coil Shocks (pair)",
+                "Chain and Sprockets", "Disc Brake", "Sport Fairing"};
+        d.engine = "inline4";
+        break;
+    case 3:
+        want = {"Frame (cradle, rails, kickstand, footpegs)", "Wire Wheels (pair)", "Front Fork", "Handlebars, Grips, Mirrors", "Sport Tank",
+                "Solo Seat", "Tail Light", "Fenders", "Single Engine (finned)", "Expansion Chamber", "Swingarm", "Coil Shocks (pair)",
+                "Chain and Sprockets", "Drum Brake"};
+        drop = {"Left Mirror", "Right Mirror", "Left Mirror Stem", "Right Mirror Stem"};
+        d.engine = "twostroke";
+        break;
+    case 4:
+        want = {"Scooter Body (legshield, floor, panels)", "Small Wheels (pair)", "Scooter Engine and Fork"};
+        d.engine = "twostroke";
+        break;
+    case 5:
+        want = cruiser;
+        want.push_back("Sidecar (tub, chassis, wheel)");
+        d.upright = true;
+        break;
+    case 6:  // the cruiser's front half on a trike rear
+        want = {"Frame (cradle, rails, kickstand, footpegs)", "Wire Wheels (pair)", "Front Fork", "Handlebars, Grips, Mirrors", "Teardrop Tank",
+                "Dual Seat", "Headlight and Signals", "Fenders", "V-Twin Engine", "Exhaust and Muffler", "Battery and Side Cover",
+                "Trike Rear (axle, wheels, body)"};
+        drop = {"Kickstand", "Rear Wheel", "Rear Fender"};
+        d.upright = true;
+        break;
+    default: want = cruiser;
+    }
+    for (const char* w : want)
         for (const auto& rp : bike_ready_parts())
-            if (rp.name == want) d.pieces.insert(d.pieces.end(), rp.pieces.begin(), rp.pieces.end());
+            if (rp.name == w)
+                for (const auto& p : rp.pieces)
+                    if (!drop.count(p.name)) d.pieces.push_back(p);
     return d;
 }
 
@@ -1774,6 +2001,7 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
             {"blueprint_side", doc.blueprint_side}, {"blueprint_top", doc.blueprint_top}, {"link_sides", doc.link_sides}};
     if (!doc.source_car.empty()) { j["remodel"] = doc.source_car; j["textures"] = doc.texture_files; }
     if (doc.kind == "bike") j["kind"] = "bike";
+    if (doc.kind == "bike" && doc.upright) j["upright"] = true;
     if (!doc.engine.empty()) j["engine"] = doc.engine;
     if (!doc.trims.empty()) { j["trims"] = doc.trims; j["trim_cars"] = doc.trim_cars; j["trim"] = doc.trim; }
     if (!doc.rules.empty()) {
@@ -1803,6 +2031,7 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
     d.blueprint_top = j.value("blueprint_top", std::string());
     d.link_sides = j.value("link_sides", true);
     d.kind = j.value("kind", std::string()) == "bike" ? "bike" : "car";
+    d.upright = d.kind == "bike" && j.contains("upright") && j["upright"].is_boolean() && j["upright"].get<bool>();
     d.source_car = j.value("remodel", std::string());
     if (j.contains("textures") && j["textures"].is_array())
         for (const auto& t : j["textures"]) d.texture_files.push_back(t.is_string() ? t.get<std::string>() : std::string());
@@ -2246,6 +2475,7 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
     SpecFile spec = spec_from_model(im, doc.name);
     spec.engine = doc.engine;  // import.cpp writes "engine" and "kind" into car.json (once) before the custom index
     spec.kind = doc.kind;
+    spec.upright = doc.kind == "bike" && doc.upright;
     // Suggestions for every part: price and bolts like the official parts most like it (kept parts overwrite them).
     if (stats && !stats->parts.empty()) {
         Vec3 carlo{1e9f, 1e9f, 1e9f}, carhi{-1e9f, -1e9f, -1e9f};
@@ -3040,6 +3270,8 @@ void ModelCreator::add_ready(int index) {
         taken.insert(p.name);
         doc.pieces.push_back(p);
     }
+    // a sidecar or a trike rear: the bike stands on its own wheels from now on (the switch can turn it back)
+    if (doc.kind == "bike" && (rp.name.rfind("Sidecar", 0) == 0 || rp.name.rfind("Trike Rear", 0) == 0)) doc.upright = true;
     select(int(doc.pieces.size()) - 1);
     done();
 }
@@ -3126,7 +3358,10 @@ std::vector<ModelCreator::Hot> ModelCreator::hots() const {
         h.push_back({{x + 258, row(6), 130, 16}, "p_covers"});
         return h;
     }
-    if (selected < 0) return h;
+    if (selected < 0) {
+        if (!part_mode && doc.kind == "bike") h.push_back({{x + 120, row(1), 16, 16}, "upright"});
+        return h;
+    }
     h.push_back({{x + 40, row(1), 120, 16}, "piece_name"});
     h.push_back({{x + 192, row(1), 100, 16}, "part_name"});
     h.push_back({{x + 316, row(1), 72, 16}, "region"});
@@ -3190,6 +3425,7 @@ bool ModelCreator::click(float px, float py) {
         else if (id == "trim" && fine && doc.trim >= 0) { field_ = Field::trim_name; buffer_ = doc.trims[size_t(doc.trim)]; fresh_ = true; }
         else if (id == "trim") next_trim();
         else if (id == "trim+") add_trim();
+        else if (id == "upright") { begin_edit(); doc.upright = !doc.upright; done(); }
         else if (id == "trim-") remove_trim();
         else if (id == "intrim" && selected >= 0) set_in_trim(!in_trim(doc.pieces[size_t(selected)], doc, doc.trim));
         else if (id == "piece_name" && selected >= 0) { field_ = Field::piece_name; buffer_ = doc.pieces[size_t(selected)].name; fresh_ = true; }
@@ -3524,6 +3760,11 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
     if (selected >= 0) {
         label("In", 352, 0);
         button("intrim", in_trim(doc.pieces[size_t(selected)], doc, doc.trim) ? "X" : "", false, doc.trim < 0);
+    }
+    if (selected < 0 && doc.kind == "bike") {  // a sidecar rig or a trike stands on its own wheels: no kickstand lean
+        label("Stands on its own", 0, 1);
+        button("upright", doc.upright ? "X" : "");
+        label("(sidecar rig, trike)", 142, 1);
     }
     }
     if (selected >= 0 && !(part_mode && part_setup)) {
