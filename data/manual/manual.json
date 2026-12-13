@@ -1327,20 +1327,30 @@
    "id": "tyres",
    "tab": "work",
    "section": "Parts and the Catalog",
-   "title": "Tyres and Rims",
+   "title": "Tires, Rims and Stance",
    "basics": [
-    "Each wheel can take a rim and a tyre of your choice. The rim bolts to the brake and the tyre needs a rim."
+    "Pick a rim and a tire for each wheel. The Tires button under the Catalog sets Stock, Big or Huge."
    ],
    "depth": [
-    "Rims: steel with a hubcap, chrome 5-spoke, wire, slotted mag or modern alloy. Tyres: whitewall, raised white letter, all-terrain, drag slick or low-profile, any tyre on any rim."
+    "Stance kits lower or raise the body. Huge tires need a lift. Low cars handle better, lifted ones look tougher."
    ],
    "see": [
-    "new_parts"
+    "new_parts",
+    "stance"
    ],
    "words": [
+    "lift",
+    "lowered",
+    "mud tire",
+    "slammed",
+    "tire size",
     "wheels",
     "whitewall"
-   ]
+   ],
+   "pic": {
+    "file": "manual/pics/stance.png",
+    "caption": "A pickup on a Lift Kit and Big mud tires."
+   }
   },
   {
    "id": "performance",
@@ -1952,6 +1962,7 @@
   "Paint customers": "paint_jobs",
   "Paint layers": "paint_layers",
   "Finish per panel": "paint_layers",
-  "Semis, campers and RVs": "rigs"
+  "Semis, campers and RVs": "rigs",
+  "Tire sizes and stance": "tyres"
  }
 }
