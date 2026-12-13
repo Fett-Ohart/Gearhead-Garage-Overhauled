@@ -13,6 +13,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "dyno.h"
 #include "decals.h"
 #include "carlook.h"
 
@@ -64,6 +65,7 @@ struct OwnedCar {
     bool kit = false;             // Enhanced parts kit: made with the kit's parts, or given the missing stock ones
     bool for_sale = false;        // Enhanced: marked For Sale in the lot (private buyers, buyers.h)
     int parked = 0;               // Enhanced: jobs paid while it sat in the lot (dust on the Updated lot)
+    DynoSheet dyno;               // Enhanced: its last dyno sheet (dyno.h); hp -1 = never on the dyno
     std::vector<OwnedPart> parts; // CAR_PART: fitted parts
 };
 
@@ -92,6 +94,7 @@ struct Mechanic {
     int rumour_act = -1;          // the last Chapter 2 act whose "who's hiring" line was told (once per act)
     bool chapter2_opened = false; // the Chapter 2 opening note was shown
     bool chapter3_opened = false; // the Chapter 3 ("Two Wheels") opening note was shown
+    bool chapter4_opened = false; // the Chapter 4 ("Mud Season") opening note was shown
     bool chapter5_opened = false; // the Chapter 5 ("Big Rigs") opening note was shown (and the semis opened)
     int jobs_since_special = 10;  // random jobs since the last special customer (they never come close together)
     int jobs_since_car = 0;       // jobs paid since the last reward car (they never come close together)
@@ -115,6 +118,7 @@ struct Mechanic {
     std::map<std::string, double> stats;
     std::map<std::string, std::string> dates;
     bool sandbox = false;  // a Legend's free-build garage (separate save in mechanics/sandbox): money never runs out
+    std::vector<DynoBest> dyno_wall;  // Enhanced dyno bay: the best sheets run in this shop (dyno.h), best first
     std::vector<std::string> titles;  // titles earned in Chapter 2, newest last (shown on the sign-in screen)
     int own_car_count() const;    // cars the mechanic owns (customers' cars left out)
     std::vector<OwnedCar*> lot_cars();  // own cars waiting in the lot (not on the workshop floor)

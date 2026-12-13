@@ -23,7 +23,10 @@
  "from": "f150 kit",
  "needs": [],
  "off_first": [
-  "Left Door"
+  "Left Door",
+  "Saddle Blanket Seat Covers",
+  "Sheepskin Seat Covers",
+  "Tuck & Roll Seat Covers"
  ],
  "swaps": [],
  "blocked_by": [],
@@ -31,22 +34,22 @@
  "bolts": [
   [
    -13.387,
-   -16.3869,
+   -16.3863,
    -38.0004
   ],
   [
    -13.387,
-   -16.3869,
+   -16.3863,
    37.9996
   ],
   [
    8.413,
-   -16.3869,
+   -16.3863,
    -38.0004
   ],
   [
    8.413,
-   -16.3869,
+   -16.3863,
    37.9996
   ]
  ]

@@ -1,5 +1,6 @@
 #include "check.h"
 #include "u8path.h"
+#include "kinds.h"
 #include "test_options.inc"
 #include "test_assets.inc"
 #include "test_draw2d.inc"
@@ -46,5 +47,6 @@
 #include "test_talk.inc"
 #include "test_faces.inc"
 #include "test_naughty.inc"
+#include "test_dyno.inc"
 
 int main() { return check::run_all(); }

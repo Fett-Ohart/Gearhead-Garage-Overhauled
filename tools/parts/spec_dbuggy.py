@@ -10,6 +10,9 @@ import numpy as np
 import kitparts as kp
 from kitlib import tube, rbox, cyl
 
+# INTERIOR tab (interior.py): an open frame buggy (no glass, doors, floor or roof): seat covers on its seats only
+CABIN = {'parts': ['covers']}
+
 SHOTS = {
     61: {'look': (-90, -16, -10, 60), 'camera': '230,50,0'},
     62: {'look': (66, -3, 14, 45), 'camera': '-60,30,0', 'tab': 1},

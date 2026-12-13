@@ -5,6 +5,7 @@
 #include <array>
 #include <cstdint>
 #include <map>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -24,6 +25,9 @@ const char* vehicle_kind_name(VehicleKind k);
 // the player's own vehicles 1000 and up.
 constexpr int kFirstBikeId = 500, kLastBikeId = 599;
 inline bool shipped_bike_id(int id) { return id >= kFirstBikeId && id <= kLastBikeId; }
+// Shipped minibikes (bike kind, ids 542-549) and dune buggies (car kind, 470-479, "enhanced"): the off-road line-up.
+inline bool minibike_id(int id) { return id >= 542 && id <= 549; }
+inline bool buggy_id(int id) { return id >= 470 && id <= 479; }
 constexpr int kFirstNewCarId = 200, kLastNewCarId = 299;  // the shipped 2002-2010 cars (tools/carmodels/ship_cars.py)
 inline bool shipped_new_car_id(int id) { return id >= kFirstNewCarId && id <= kLastNewCarId; }
 constexpr int kFirstRigId = 750, kLastRigId = 899;  // shipped semis 750-799, campers 800-849, RVs 850-899 (ship_rigs.py)
@@ -49,6 +53,7 @@ struct PartDef {
     bool kit = false;               // added by the kit, not in the official car.json
     std::vector<int> stands_for;    // fitted, this part also meets attach dependencies on these parts (a 4-barrel
                                     // carb carries the air filter like the stock carb it swaps with)
+    std::string unlock;             // D1/G4: "unlock" key: kept out of the game until it is open (part_unlock_open)
     std::string about;              // Enhanced (C6): a line or two shown under its name in the hover box ("about")
     // Enhanced: an upgrade's own scores set in the Car Editor ("perf": {"hp" share of the factory hp, "handling",
     // "looks"}), used instead of the guess from its name.
@@ -80,6 +85,7 @@ struct CarDef {
     int min_skill = 0;              // CD_MINSKILL: skill level needed before it shows up for sale
     VehicleKind kind = VehicleKind::car;  // Enhanced: the built-in behaviour of its type (kinds.h)
     std::string kind_id = "car";          // Enhanced: "kind" in car.json (car, bike, or a type from data/kinds)
+    bool enhanced = false;                // car.json "enhanced": a new car the Original game never had (Enhanced only)
     bool upright = false;  // "upright" in car.json: a three-wheeler (sidecar rig, trike) never leans on a kickstand
     std::string engine;             // Enhanced engine sound type (car.json "engine", e.g. "v8_modern"); "" = none set
     std::vector<PartDef> parts;     // in file order (the order the game shuffles from)
@@ -95,7 +101,7 @@ struct CarDef {
     std::vector<int> factory_colors;
     std::string zone_of(const std::string& mesh) const { auto it = paint_zones.find(mesh); return it == paint_zones.end() ? std::string() : it->second; }
     int hp = 0;                     // Enhanced: factory horsepower set in the Car Editor (car.json "hp"); 0 = worked out
-    std::vector<std::string> interior;     // Enhanced: meshes in the living area (car.json "interior"): the Workshop's INTERIOR tab
+    std::vector<std::string> interior;     // Enhanced: meshes inside (living area, cab) (car.json "interior"): the Workshop's INTERIOR tab
     bool is_interior(const std::string& node) const { return std::find(interior.begin(), interior.end(), node) != interior.end(); }
     std::vector<std::string> decal_spots;  // Enhanced (A7): meshes that take decals (car.json "decal_spots"); empty: the type's, else any
     std::vector<WheelPoint> wheels;  // Enhanced: made vehicles' wheels (car.json "wheels"); empty: guess by name
@@ -106,6 +112,7 @@ struct CarDef {
     std::vector<std::string> stance_steps;
     std::vector<std::string> with_wheel;
     std::vector<NodeMove> moves;     // Enhanced (A5): parts that hinge or slide open (car.json "moves")
+    std::vector<NodeMove> steers;    // C1: wheels that steer, as turns about the up axis (car.json "steers": node, pivot)
     // Enhanced (D2): where the Workshop camera starts ("start_view": [turn, height, distance in car sizes]).
     bool has_start_view = false;
     float start_view[3] = {0.6f, 0.3f, 2.6f};
@@ -120,6 +127,9 @@ struct CarDef {
     float value = 1.0f;
     std::vector<std::string> tags;
     std::map<std::string, std::string> kit_skip;  // car.json "kit_skip": standard parts rows it doesn't need {label: why} (standard.h)
+    std::vector<int> months;         // G3: car.json "months" (1-12) it comes up in by itself; empty: all year
+    std::vector<std::string> owner_roles;  // G5: car.json "owner_roles", who especially brings it in (talk roles)
+    std::string surprise_owner;      // G5: car.json "surprise_owner", an odd owner who comes now and then with a story
     std::string unlock;              // M6: car.json "unlock", a goal (styleunlock.h ids, an unlock key) before it comes up by itself; "secret": never
     std::string about;               // G2: car.json "about", what the vehicle is (Car Lot card, the Shop Manual)
     std::string owners;              // G3: car.json "owners", the owner's manual page text (the Shop Manual's Your Vehicles)
@@ -135,10 +145,18 @@ struct CarInfo {
     int year = 0, often = 2;  // as CarDef (cars/index.json carries them for own vehicles)
     std::string cls;          // car.json "class" (Car Editor, Enhanced customers): family, work, muscle... ("" not set)
     std::vector<std::string> tags;
+    bool enhanced = false;  // index "enhanced": a new car (the dune buggies) the Original game never had
     std::string unlock;  // as CarDef (cars/index.json carries it for own vehicles)
+    std::vector<int> months;              // G3, as CarDef
+    std::vector<std::string> owner_roles;  // G5, as CarDef
+    std::string surprise_owner;            // G5, as CarDef
     std::string set;  // cars/index.json "set": a shipped set inside its type ("2000s"), with its own share (kinds.h)
 };
 std::vector<CarInfo> list_cars(const AssetPack& pack);
+// Enhanced only: every type but car, and new cars flagged "enhanced" (Original mode hides them everywhere).
+bool enhanced_only(const CarInfo& c);
+// The off-road line-up: ATVs, side-by-sides, karts, minibikes and dune buggies (they can come in muddy).
+bool offroad_vehicle(const CarInfo& c);
 // A random job's or auction's vehicle (Enhanced): each type in the pool gets its share (kinds.h; bikes 1 in 4), however
 // many of each are installed, cars what is left; a pool of one type: any. nullptr for an empty pool.
 std::string kind_key(const CarInfo& c);  // its type id ("car", "bike", "atv"...), also for infos given only a kind
@@ -166,14 +184,19 @@ bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, 
 void set_parts_kit(bool on);
 bool parts_kit();
 // Part ids the kits use (engine 60-99, body 160-199, running gear 1060-1099, tyres and rims 1100-1139, class
-// accessories 1200-1299; 1140-1199 kept for tyre sizes); official
+// accessories 1200-1299; 1140-1199 kept for tyre sizes; INTERIOR tab parts 2100-2199, body region); official
 // cars stay below them.
+constexpr int kInteriorKitLo = 2100, kInteriorKitHi = 2200;
 bool kit_part_id(int id);
 // Merges parts/cars/<folder>/parts.json into def (whatever set_parts_kit says). False if there is none or
 // it can't be read; parts whose id the car already has are skipped.
 bool apply_parts_kit(const AssetPack& pack, const std::string& folder, CarDef& def, std::string* error = nullptr);
 // Shipped kit parts kept out of a car's catalog (secret parts not opened yet, naughty.h). Replaces the set.
 void set_hidden_kit_parts(const std::string& folder, std::vector<int> ids);
+// D1/G4: parts with an "unlock" key stay out of the game (Enhanced load_cardef with the kit) until this answers yes:
+// (unlock key, vehicle folder, part name). Unset: every locked part stays out. The Car Editor still lists them.
+void set_part_unlock_check(std::function<bool(const std::string&, const std::string&, const std::string&)> f);
+bool part_unlock_open(const std::string& unlock, const std::string& folder, const std::string& part);
 // True if def has parts from a kit.
 bool has_kit(const CarDef& def);
 // The same from car.json already read (the car editor keeps it and edits it).
