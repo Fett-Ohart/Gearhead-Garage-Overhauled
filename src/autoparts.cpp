@@ -255,7 +255,7 @@ constexpr int kTyreTypeCount = int(sizeof(kTyreTypes) / sizeof(kTyreTypes[0]));
 // The kit's tyre at a position: "^fltyre_whitewall" -> position 0..3 (fl fr bl br), or -1.
 int kit_tyre_pos(const PartDef& p) {
     static const char* pos[4] = {"fl", "fr", "bl", "br"};
-    if (!p.kit || !p.sizes || p.mesh.size() < 9 || p.mesh[0] != '^') return -1;
+    if (!p.kit || p.mesh.size() < 9 || p.mesh[0] != '^') return -1;
     for (int i = 0; i < 4; ++i)
         if (p.mesh.compare(1, 2, pos[i]) == 0 && p.mesh.compare(3, 5, "tyre_") == 0) return i;
     return -1;
@@ -263,9 +263,52 @@ int kit_tyre_pos(const PartDef& p) {
 
 bool mud_class(const std::string& label) { return label == "Truck" || label == "Off-Road"; }
 
+// R3 big rims: named styles, no sizes to match. The rim face is drawn bigger over the tyre, so whatever tyre is on
+// shows as a thin low-profile band around it.
+struct BigRim { const char* from; const char* name; int k; };
+const BigRim kBigRims[] = {{"rim_chrome5", "Big Chrome Rim", 6}, {"rim_alloy", "Big Alloy Rim", 7}, {"rim_wire", "Big Wire Rim", 8}};
+constexpr float kBigRimScale = 1.3f;
+
+int kit_rim_pos(const PartDef& p) {
+    static const char* pos[4] = {"fl", "fr", "bl", "br"};
+    if (!p.kit || p.mesh.size() < 8 || p.mesh[0] != '^') return -1;
+    for (int i = 0; i < 4; ++i)
+        if (p.mesh.compare(1, 2, pos[i]) == 0 && p.mesh.compare(3, 4, "rim_") == 0) return i;
+    return -1;
+}
+
+void add_big_rims(CarDef& def) {
+    std::vector<PartDef> added;
+    for (const auto& r : def.parts) {
+        const int pos = kit_rim_pos(r);
+        if (pos < 0) continue;
+        for (const auto& b : kBigRims) {
+            if (r.mesh.compare(3, std::string::npos, b.from) != 0) continue;
+            const int id = kTyreTypeId0 + 10 * pos + b.k;
+            if (def.part(id)) continue;
+            PartDef d = r;
+            d.id = id;
+            static const char* pre[4] = {"Front Left ", "Front Right ", "Back Left ", "Back Right "};
+            d.name = std::string(pre[pos]) + b.name;
+            d.mesh = "^" + r.mesh.substr(1, 2) + "bigrim_" + std::string(b.from).substr(4);
+            d.cost_min = float(int(r.cost_min * 1.6f));
+            d.cost_max = float(int(r.cost_max * 1.6f));
+            d.stands_for = r.stands_for;
+            d.stands_for.push_back(r.id);
+            d.about = "A big rim with a thin tyre band showing around it.";
+            added.push_back(std::move(d));
+            for (auto& o : def.parts)  // anything that waits for the small rim waits for this one too
+                if (std::find(o.remove_dep.begin(), o.remove_dep.end(), r.id) != o.remove_dep.end()) o.remove_dep.push_back(id);
+        }
+    }
+    for (auto& d : added) def.parts.push_back(std::move(d));
+}
+
 void add_tyre_types(const AssetPack& pack, CarDef& def) {
     const std::string label = stance_class_label(def, &pack);
     if (label.empty()) return;  // race cars, holiday sleighs, rigs and bikes keep their own
+    for (auto& p : def.parts)
+        if (kit_tyre_pos(p) >= 0) p.sizes = true;  // every kit tyre comes in sizes, whether or not its kit says so
     for (auto& p : def.parts)
         if (kit_tyre_pos(p) >= 0 && p.stripe.empty() && p.mesh.find("tyre_whitewall") != std::string::npos) p.stripe = "wide";
     std::vector<PartDef> added;
@@ -294,6 +337,7 @@ void add_tyre_types(const AssetPack& pack, CarDef& def) {
         }
     }
     for (auto& d : added) def.parts.push_back(std::move(d));
+    add_big_rims(def);
 }
 
 // A tyre around the axis z through c (radius r, width w, outer face toward side), plain rubber, smooth normals.
@@ -396,6 +440,13 @@ void grow_box(Vec3& lo, Vec3& hi, const Vertex& v) {
     hi = {std::max(hi.x, v.pos[0]), std::max(hi.y, v.pos[1]), std::max(hi.z, v.pos[2])};
 }
 
+const BigRim* big_rim_of(const PartDef& p) {
+    if (p.id < kTyreTypeId0 || p.id >= kTyreTypeId0 + 40) return nullptr;
+    const int k = (p.id - kTyreTypeId0) % 10;
+    for (const auto& b : kBigRims) if (b.k == k) return &b;
+    return nullptr;
+}
+
 const TyreType* tyre_type_of(const PartDef& p) {
     if (p.id < kTyreTypeId0 || p.id >= kTyreTypeId0 + 40) return nullptr;
     const int k = (p.id - kTyreTypeId0) % 10;
@@ -443,6 +494,44 @@ void add_auto_meshes(const AssetPack& pack, const CarDef& def, Model& model) {
         std::vector<Piece> pieces;
         build_tyre(*ty, c, (hi.y - lo.y) * 0.5f, hi.z - lo.z, side, pieces);
         push(p.mesh, pieces, true);
+    }
+    for (const auto& p : def.parts) {  // big rims: the small rim's mesh, grown out from the hub, face over the tyre
+        if (!big_rim_of(p) || p.stands_for.empty()) continue;
+        if (std::any_of(model.parts.begin(), model.parts.end(), [&](const DrawPart& d) { return d.node == p.mesh; })) continue;
+        const PartDef* r = def.part(p.stands_for.back());
+        if (!r) continue;
+        Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+        for (const auto& d : model.parts)
+            if (d.node == r->mesh)
+                for (uint32_t k = d.first; k < d.first + d.count && k < model.vertices.size(); ++k) grow_box(lo, hi, model.vertices[k]);
+        if (lo.x > hi.x) continue;
+        // the tyre at that wheel (the kit's whitewall), for where its outer wall is
+        Vec3 tlo = lo, thi = hi;
+        const std::string tyre_node = "^" + r->mesh.substr(1, 2) + "tyre_whitewall";
+        for (const auto& d : model.parts)
+            if (d.node == tyre_node)
+                for (uint32_t k = d.first; k < d.first + d.count && k < model.vertices.size(); ++k) grow_box(tlo, thi, model.vertices[k]);
+        const Vec3 c = (lo + hi) * 0.5f;
+        const float side = c.z < (model.min.z + model.max.z) * 0.5f ? -1.0f : 1.0f;
+        const float rim_out = side > 0 ? hi.z : lo.z, tyre_out = side > 0 ? thi.z : tlo.z;
+        const float push = (tyre_out - rim_out) + side * 0.25f;  // face just proud of the tyre wall
+        const size_t n0 = model.parts.size();
+        for (size_t i = 0; i < n0; ++i) {
+            const DrawPart src = model.parts[i];
+            if (src.node != r->mesh) continue;
+            DrawPart d = src;
+            d.node = p.mesh;
+            d.first = uint32_t(model.vertices.size());
+            d.open_state = true;
+            for (uint32_t k = src.first; k < src.first + src.count; ++k) {
+                Vertex v = model.vertices[k];
+                v.pos[0] = c.x + (v.pos[0] - c.x) * kBigRimScale;
+                v.pos[1] = c.y + (v.pos[1] - c.y) * kBigRimScale;
+                v.pos[2] += push;
+                model.vertices.push_back(v);
+            }
+            model.parts.push_back(d);
+        }
     }
     std::vector<WheelSpot> spots;
     for (const auto& p : def.parts) {
