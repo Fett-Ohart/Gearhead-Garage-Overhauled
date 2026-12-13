@@ -584,7 +584,7 @@ int main(int argc, char** argv) {
         if (!active_roster().save(*m)) SDL_Log("save: %s", active_roster().error().c_str());
         const auto& list = gh::badges();
         for (int i : got) SDL_Log("achievement: %s", list[size_t(i)].name);
-        sounds.play("sound/extra/achievement.wav");  // the old gas station bell (achievements are Enhanced only)
+        sounds.play("sound/extra/achievement.wav");  // a torque wrench clicking: done right (achievements are Enhanced only)
         std::vector<int> plain;
         for (int i : got) {
             if (std::string(list[size_t(i)].id) == "legend") {
