@@ -1,0 +1,117 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Roof Rack",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$roofrack",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$roofrack",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 8172,
+"type": "VEC3",
+"min": [
+-40.43183135986328,
+-3.645029306411743,
+-39.80005645751953
+],
+"max": [
+40.43183135986328,
+3.644395589828491,
+39.79994201660156
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 8172,
+"type": "VEC3",
+"min": [
+-0.9990140199661255,
+-1.0,
+-1.0
+],
+"max": [
+0.9990140199661255,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 8172,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 98064,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 98064,
+"byteLength": 98064,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 196128,
+"byteLength": 65376,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 261504
+}
+]
+}

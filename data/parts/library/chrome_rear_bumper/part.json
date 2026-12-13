@@ -1,0 +1,53 @@
+{
+ "format": 1,
+ "id": "chrome_rear_bumper",
+ "name": "Chrome Rear Bumper",
+ "tab": "body",
+ "price": [
+  16.0,
+  92.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "bumper_r",
+ "size": [
+  3.432,
+  4.8,
+  112.906
+ ],
+ "scale": "fit",
+ "mesh": "$cbumperr",
+ "id_hint": 174,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [],
+ "swaps": [
+  "Rear Bumper"
+ ],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   2.9675,
+   -0.4,
+   -39.8941
+  ],
+  [
+   2.9675,
+   -0.4,
+   -13.8941
+  ],
+  [
+   2.9675,
+   -0.4,
+   14.1059
+  ],
+  [
+   2.9675,
+   -0.4,
+   40.1059
+  ]
+ ]
+}

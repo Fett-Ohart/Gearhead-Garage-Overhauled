@@ -1,0 +1,30 @@
+{
+ "format": 1,
+ "id": "tail_lights",
+ "name": "Tail Lights",
+ "tab": "body",
+ "price": [
+  10.0,
+  102.0
+ ],
+ "aftermarket": false,
+ "fits": "car",
+ "spot": "taillights",
+ "size": [
+  1.811,
+  12.6,
+  105.6
+ ],
+ "scale": "fit",
+ "mesh": "$taillights",
+ "id_hint": 161,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": []
+}

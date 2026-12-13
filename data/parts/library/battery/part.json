@@ -1,0 +1,41 @@
+{
+ "format": 1,
+ "id": "battery",
+ "name": "Battery",
+ "tab": "engine",
+ "price": [
+  10.0,
+  45.0
+ ],
+ "aftermarket": false,
+ "fits": "car",
+ "spot": "battery",
+ "size": [
+  22.593,
+  16.702,
+  23.965
+ ],
+ "scale": "uniform",
+ "mesh": "#battery",
+ "id_hint": 61,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -2.497,
+   6.4493,
+   -7.6901
+  ],
+  [
+   -2.497,
+   6.4493,
+   6.3099
+  ]
+ ]
+}

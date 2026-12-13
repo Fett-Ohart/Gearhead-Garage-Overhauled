@@ -1,0 +1,284 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Light Bar",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$lightbar",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$lightbar",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 2700,
+"type": "VEC3",
+"min": [
+-2.450000047683716,
+-4.150002956390381,
+-34.00040054321289
+],
+"max": [
+3.549999952316284,
+4.150000095367432,
+33.99959945678711
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 2700,
+"type": "VEC3",
+"min": [
+-0.9997307658195496,
+-0.9997810125350952,
+-0.9998137354850769
+],
+"max": [
+0.9997307658195496,
+0.9997810125350952,
+0.9998137354850769
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 2700,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 4800,
+"type": "VEC3",
+"min": [
+-3.2499992847442627,
+-0.5499969720840454,
+-27.700397491455078
+],
+"max": [
+-2.450000047683716,
+3.849997043609619,
+27.699604034423828
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 4800,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.9972863793373108,
+-0.9972863793373108
+],
+"max": [
+1.0,
+0.9972863793373108,
+0.9972863793373108
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 4800,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 4800,
+"type": "VEC3",
+"min": [
+-3.5499985218048096,
+-0.15000304579734802,
+-27.300395965576172
+],
+"max": [
+-3.0499985218048096,
+3.450003147125244,
+27.299602508544922
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 4800,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.9962881207466125,
+-0.9962881207466125
+],
+"max": [
+1.0,
+0.9962881207466125,
+0.9962881207466125
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 4800,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 32400,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 32400,
+"byteLength": 32400,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 64800,
+"byteLength": 21600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 86400,
+"byteLength": 57600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 144000,
+"byteLength": 57600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 201600,
+"byteLength": 38400,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 240000,
+"byteLength": 57600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 297600,
+"byteLength": 57600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 355200,
+"byteLength": 38400,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Lamp",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+0.96,
+0.78,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 393600
+}
+]
+}

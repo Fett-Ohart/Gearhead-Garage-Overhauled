@@ -1,0 +1,207 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Front Seat",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$fseats",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$fseats",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 900,
+"type": "VEC3",
+"min": [
+-12.987000465393066,
+-17.886899948120117,
+-41.00040054321289
+],
+"max": [
+8.012999534606934,
+-7.886899471282959,
+40.99959945678711
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 900,
+"type": "VEC3",
+"min": [
+-0.9995958209037781,
+-0.9999406933784485,
+-0.999483048915863
+],
+"max": [
+0.9995958209037781,
+0.9999406933784485,
+0.999483048915863
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 900,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 1800,
+"type": "VEC3",
+"min": [
+-14.987000465393066,
+-7.886899471282959,
+-42.00040054321289
+],
+"max": [
+14.986067771911621,
+17.886213302612305,
+41.99959945678711
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 1800,
+"type": "VEC3",
+"min": [
+-0.9931703209877014,
+-0.9999517798423767,
+-0.9927043318748474
+],
+"max": [
+0.9931703209877014,
+0.9999517798423767,
+0.9927043318748474
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 1800,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 10800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 10800,
+"byteLength": 10800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 21600,
+"byteLength": 7200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 28800,
+"byteLength": 21600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 50400,
+"byteLength": 21600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 72000,
+"byteLength": 14400,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Dark",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.17,
+0.18,
+0.19,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Vinyl",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_vinyl.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 86400
+}
+]
+}

@@ -1,0 +1,207 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Headers",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "#headers",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "#headers",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 9600,
+"type": "VEC3",
+"min": [
+-30.149999618530273,
+-13.44999885559082,
+-47.99105453491211
+],
+"max": [
+30.149999618530273,
+13.449999809265137,
+48.00894546508789
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 9600,
+"type": "VEC3",
+"min": [
+-0.9989134073257446,
+-0.9989134073257446,
+-1.0
+],
+"max": [
+0.9989134073257446,
+0.9989134073257446,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 9600,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 11976,
+"type": "VEC3",
+"min": [
+-29.11122703552246,
+-12.906831741333008,
+-48.848236083984375
+],
+"max": [
+28.73122215270996,
+12.162434577941895,
+48.847660064697266
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 11976,
+"type": "VEC3",
+"min": [
+-0.9998499155044556,
+-0.9991883039474487,
+-0.9994744658470154
+],
+"max": [
+0.9999778270721436,
+0.9991808533668518,
+0.9994744658470154
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 11976,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 115200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 115200,
+"byteLength": 115200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 230400,
+"byteLength": 76800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 307200,
+"byteLength": 143712,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 450912,
+"byteLength": 143712,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 594624,
+"byteLength": 95808,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 690432
+}
+]
+}

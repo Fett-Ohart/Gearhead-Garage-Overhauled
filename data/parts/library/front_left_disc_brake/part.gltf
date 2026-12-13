@@ -1,0 +1,361 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Front Left Disc Brake",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "^fldisc",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "^fldisc",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+},
+{
+"attributes": {
+"POSITION": 9,
+"NORMAL": 10,
+"TEXCOORD_0": 11
+},
+"material": 3
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC3",
+"min": [
+-12.200383186340332,
+-12.200135231018066,
+-5.620400905609131
+],
+"max": [
+12.199610710144043,
+12.199865341186523,
+3.979597568511963
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC3",
+"min": [
+-0.9988847374916077,
+-0.9988847374916077,
+-1.0
+],
+"max": [
+0.9988847374916077,
+0.9988847374916077,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 2400,
+"type": "VEC3",
+"min": [
+-3.5246472358703613,
+-4.064149379730225,
+-7.620400905609131
+],
+"max": [
+4.249614238739014,
+4.063879489898682,
+-5.420400142669678
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 2400,
+"type": "VEC3",
+"min": [
+-0.9986092448234558,
+-0.9986092448234558,
+-1.0
+],
+"max": [
+0.9986092448234558,
+0.9986092448234558,
+1.0
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 2400,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 1200,
+"type": "VEC3",
+"min": [
+-12.600384712219238,
+-12.600132942199707,
+-0.6204008460044861
+],
+"max": [
+12.59961223602295,
+12.599865913391113,
+0.17959842085838318
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 1200,
+"type": "VEC3",
+"min": [
+-0.9988494515419006,
+-0.9988494515419006,
+-1.0
+],
+"max": [
+0.9988494515419006,
+0.9988494515419006,
+1.0
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 1200,
+"type": "VEC2"
+},
+{
+"bufferView": 9,
+"componentType": 5126,
+"count": 900,
+"type": "VEC3",
+"min": [
+6.078723430633545,
+-1.4067872762680054,
+-5.620400905609131
+],
+"max": [
+12.70795726776123,
+8.264474868774414,
+-0.42040005326271057
+]
+},
+{
+"bufferView": 10,
+"componentType": 5126,
+"count": 900,
+"type": "VEC3",
+"min": [
+-0.9994081258773804,
+-0.9994081258773804,
+-0.9985252618789673
+],
+"max": [
+0.9994081258773804,
+0.9994081258773804,
+0.9985252618789673
+]
+},
+{
+"bufferView": 11,
+"componentType": 5126,
+"count": 900,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 43200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 43200,
+"byteLength": 43200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 86400,
+"byteLength": 28800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 115200,
+"byteLength": 28800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 144000,
+"byteLength": 28800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 172800,
+"byteLength": 19200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 192000,
+"byteLength": 14400,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 206400,
+"byteLength": 14400,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 220800,
+"byteLength": 9600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 230400,
+"byteLength": 10800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 241200,
+"byteLength": 10800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 252000,
+"byteLength": 7200,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Iron",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Dark",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.17,
+0.18,
+0.19,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Red",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.74,
+0.09,
+0.07,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_iron.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 259200
+}
+]
+}

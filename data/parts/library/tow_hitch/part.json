@@ -1,0 +1,51 @@
+{
+ "format": 1,
+ "id": "tow_hitch",
+ "name": "Tow Hitch",
+ "tab": "running_gear",
+ "price": [
+  10.0,
+  100.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "hitch",
+ "size": [
+  28.3,
+  8.9,
+  86.0
+ ],
+ "scale": "uniform",
+ "mesh": "^towhitch",
+ "id_hint": 1080,
+ "universal": true,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -11.65,
+   -0.8505,
+   -40.0001
+  ],
+  [
+   -8.65,
+   -0.8505,
+   -40.0001
+  ],
+  [
+   -11.65,
+   -0.8505,
+   39.9999
+  ],
+  [
+   -8.65,
+   -0.8505,
+   39.9999
+  ]
+ ]
+}

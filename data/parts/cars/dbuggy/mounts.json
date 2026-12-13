@@ -1,0 +1,547 @@
+{
+ "car": "dbuggy",
+ "kind": "car",
+ "about": "Mount spots (tools/parts/make_library.py): pos = middle, size = box, rot = degrees about x, y, z; kit = the box of the kit part there, node = a node of the car, guess = carried over from a kit car",
+ "spots": [
+  {
+   "name": "antenna",
+   "pos": [
+    100.0,
+    59.606,
+    -36.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    3.8,
+    79.85,
+    3.8
+   ],
+   "mirror": false,
+   "from": "kit CB Antenna"
+  },
+  {
+   "name": "battery",
+   "pos": [
+    -4.662,
+    -10.328,
+    -9.127
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    190.213,
+    21.032,
+    16.446
+   ],
+   "mirror": false,
+   "from": "kit Battery"
+  },
+  {
+   "name": "bumper_f",
+   "pos": [
+    -150.971,
+    -13.469,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    9.25,
+    20.262,
+    65.868
+   ],
+   "mirror": false,
+   "from": "kit Front Bumper"
+  },
+  {
+   "name": "bumper_r",
+   "pos": [
+    119.747,
+    12.245,
+    -0.079
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.968,
+    6.467,
+    132.456
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "carb",
+   "pos": [
+    83.036,
+    -6.13,
+    0.039
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    37.977,
+    18.134,
+    35.243
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by carb"
+  },
+  {
+   "name": "dash",
+   "pos": [
+    -84.988,
+    2.925,
+    15.5
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    105.024,
+    38.546,
+    28.0
+   ],
+   "mirror": false,
+   "from": "kit Steering Wheel"
+  },
+  {
+   "name": "engine",
+   "pos": [
+    81.79,
+    -6.13,
+    0.039
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    28.578,
+    18.134,
+    30.022
+   ],
+   "mirror": false,
+   "from": "node"
+  },
+  {
+   "name": "fuel_pump",
+   "pos": [
+    70.217,
+    1.797,
+    15.344
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    16.699,
+    18.393,
+    9.488
+   ],
+   "mirror": false,
+   "from": "kit Fuel Pump"
+  },
+  {
+   "name": "fuel_tank",
+   "pos": [
+    95.694,
+    1.893,
+    0.335
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    41.281,
+    56.012,
+    59.246
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "headers",
+   "pos": [
+    91.981,
+    -14.833,
+    -0.399
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    34.899,
+    21.032,
+    65.994
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by block"
+  },
+  {
+   "name": "headlights",
+   "pos": [
+    -142.477,
+    11.715,
+    0.044
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    1.415,
+    17.783,
+    134.219
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "hitch",
+   "pos": [
+    111.9,
+    -18.543,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    24.8,
+    8.9,
+    30.0
+   ],
+   "mirror": false,
+   "from": "kit Tow Hitch"
+  },
+  {
+   "name": "mirror",
+   "pos": [
+    -43.0,
+    36.548,
+    12.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    5.353,
+    18.69,
+    10.0
+   ],
+   "mirror": false,
+   "from": "kit Fuzzy Dice"
+  },
+  {
+   "name": "nitrous_lines",
+   "pos": [
+    -12.863,
+    10.424,
+    30.149
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    179.107,
+    48.581,
+    42.829
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "plug_wires",
+   "pos": [
+    75.682,
+    3.101,
+    0.14
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    27.076,
+    15.872,
+    69.567
+   ],
+   "mirror": false,
+   "from": "kit Spark Plug Wires"
+  },
+  {
+   "name": "radiator",
+   "pos": [
+    65.24,
+    -5.285,
+    -0.561
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    12.786,
+    25.391,
+    39.788
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by block"
+  },
+  {
+   "name": "seats_back",
+   "pos": [
+    30.721,
+    0.235,
+    0.044
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    32.403,
+    46.081,
+    96.204
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "seats_front",
+   "pos": [
+    -3.105,
+    5.71,
+    0.125
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    41.789,
+    46.942,
+    68.775
+   ],
+   "mirror": false,
+   "from": "kit Racing Seats"
+  },
+  {
+   "name": "side_pipes",
+   "pos": [
+    -26.096,
+    -26.514,
+    0.044
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    96.794,
+    12.947,
+    145.716
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "suspension",
+   "pos": [
+    51.778,
+    -8.867,
+    -0.309
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    7.296,
+    38.731,
+    100.143
+   ],
+   "mirror": false,
+   "from": "guess from f150 by car"
+  },
+  {
+   "name": "taillights",
+   "pos": [
+    116.224,
+    23.833,
+    0.044
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    1.554,
+    16.968,
+    123.887
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "trunk_floor",
+   "pos": [
+    81.407,
+    15.369,
+    50.276
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    17.7,
+    31.993,
+    16.785
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by car"
+  },
+  {
+   "name": "water_pump",
+   "pos": [
+    69.539,
+    -6.424,
+    -7.731
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    3.821,
+    8.198,
+    7.025
+   ],
+   "mirror": false,
+   "from": "guess from Mustang by block"
+  },
+  {
+   "name": "wheel_bl",
+   "pos": [
+    56.051,
+    -22.037,
+    -51.309
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    59.616,
+    59.796,
+    21.872
+   ],
+   "mirror": false,
+   "from": "node"
+  },
+  {
+   "name": "wheel_br",
+   "pos": [
+    56.051,
+    -22.52,
+    51.605
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    57.832,
+    57.496,
+    21.305
+   ],
+   "mirror": false,
+   "from": "node"
+  },
+  {
+   "name": "wheel_fl",
+   "pos": [
+    -132.303,
+    -26.385,
+    -49.258
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    49.922,
+    49.1,
+    10.698
+   ],
+   "mirror": false,
+   "from": "node"
+  },
+  {
+   "name": "wheel_fr",
+   "pos": [
+    -132.303,
+    -26.385,
+    49.347
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    49.922,
+    49.1,
+    10.698
+   ],
+   "mirror": false,
+   "from": "node"
+  }
+ ]
+}

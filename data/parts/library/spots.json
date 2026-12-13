@@ -1,0 +1,411 @@
+{
+ "about": "How make_library.py guesses a spot on a car without a kit: the box of the anchor (engine block, carb, hood, trunk, roof, fwindow, bwindow or the whole car), rel_pos / rel_size inside it",
+ "spots": {
+  "radiator": {
+   "anchor": "block",
+   "from": "Mustang",
+   "rel_pos": [
+    -0.0791,
+    0.5466,
+    0.48
+   ],
+   "rel_size": [
+    0.4474,
+    1.4002,
+    1.3253
+   ]
+  },
+  "battery": {
+   "anchor": "block",
+   "from": "Mustang",
+   "rel_pos": [
+    -0.0578,
+    0.2821,
+    -0.2976
+   ],
+   "rel_size": [
+    0.4575,
+    0.7201,
+    0.5392
+   ]
+  },
+  "fuel_pump": {
+   "anchor": "block",
+   "from": "Mustang",
+   "rel_pos": [
+    0.2588,
+    0.5707,
+    0.335
+   ],
+   "rel_size": [
+    0.4827,
+    1.2778,
+    0.1605
+   ]
+  },
+  "water_pump": {
+   "anchor": "block",
+   "from": "Mustang",
+   "rel_pos": [
+    0.0713,
+    0.4838,
+    0.2412
+   ],
+   "rel_size": [
+    0.1337,
+    0.4521,
+    0.234
+   ]
+  },
+  "plug_wires": {
+   "anchor": "block",
+   "from": "Mustang",
+   "rel_pos": [
+    0.5235,
+    1.0227,
+    0.5001
+   ],
+   "rel_size": [
+    0.6086,
+    0.7007,
+    1.2199
+   ]
+  },
+  "carb": {
+   "anchor": "carb",
+   "from": "Mustang",
+   "rel_pos": [
+    0.5436,
+    0.5,
+    0.5
+   ],
+   "rel_size": [
+    1.3289,
+    1.0,
+    1.1739
+   ]
+  },
+  "headers": {
+   "anchor": "block",
+   "from": "Mustang",
+   "rel_pos": [
+    0.8566,
+    0.0201,
+    0.4854
+   ],
+   "rel_size": [
+    1.2212,
+    1.1598,
+    2.1982
+   ]
+  },
+  "trunk_floor": {
+   "anchor": "car",
+   "from": "Mustang",
+   "rel_pos": [
+    0.8603,
+    0.4992,
+    0.8266
+   ],
+   "rel_size": [
+    0.0638,
+    0.2355,
+    0.1095
+   ]
+  },
+  "nitrous_lines": {
+   "anchor": "car",
+   "from": "Mustang",
+   "rel_pos": [
+    0.5205,
+    0.4628,
+    0.6953
+   ],
+   "rel_size": [
+    0.6456,
+    0.3576,
+    0.2794
+   ]
+  },
+  "fuel_tank": {
+   "anchor": "car",
+   "from": "Mustang",
+   "rel_pos": [
+    0.9118,
+    0.4,
+    0.5008
+   ],
+   "rel_size": [
+    0.1488,
+    0.4123,
+    0.3865
+   ]
+  },
+  "suspension": {
+   "anchor": "car",
+   "from": "f150",
+   "rel_pos": [
+    0.7535,
+    0.3208,
+    0.4966
+   ],
+   "rel_size": [
+    0.0263,
+    0.2851,
+    0.6533
+   ]
+  },
+  "side_pipes": {
+   "anchor": "car",
+   "from": "Mustang",
+   "rel_pos": [
+    0.4728,
+    0.1909,
+    0.4989
+   ],
+   "rel_size": [
+    0.3489,
+    0.0953,
+    0.9506
+   ]
+  },
+  "headlights": {
+   "anchor": "car",
+   "from": "Mustang",
+   "rel_pos": [
+    0.0533,
+    0.4723,
+    0.4989
+   ],
+   "rel_size": [
+    0.0051,
+    0.1309,
+    0.8756
+   ]
+  },
+  "taillights": {
+   "anchor": "car",
+   "from": "Mustang",
+   "rel_pos": [
+    0.9858,
+    0.5615,
+    0.4989
+   ],
+   "rel_size": [
+    0.0056,
+    0.1249,
+    0.8082
+   ]
+  },
+  "bumper_f": {
+   "anchor": "car",
+   "from": "Mustang",
+   "rel_pos": [
+    0.0554,
+    0.3767,
+    0.5002
+   ],
+   "rel_size": [
+    0.1076,
+    0.0752,
+    0.9572
+   ]
+  },
+  "bumper_r": {
+   "anchor": "car",
+   "from": "Mustang",
+   "rel_pos": [
+    0.9985,
+    0.4762,
+    0.4981
+   ],
+   "rel_size": [
+    0.0107,
+    0.0476,
+    0.8641
+   ]
+  },
+  "seats_front": {
+   "anchor": "car",
+   "from": "Mustang",
+   "rel_pos": [
+    0.5205,
+    0.3889,
+    0.4989
+   ],
+   "rel_size": [
+    0.1081,
+    0.3413,
+    0.6046
+   ]
+  },
+  "seats_back": {
+   "anchor": "car",
+   "from": "Mustang",
+   "rel_pos": [
+    0.6776,
+    0.3878,
+    0.4989
+   ],
+   "rel_size": [
+    0.1168,
+    0.3392,
+    0.6276
+   ]
+  },
+  "dash": {
+   "anchor": "car",
+   "from": "Mustang",
+   "rel_pos": [
+    0.3184,
+    0.4786,
+    0.2559
+   ],
+   "rel_size": [
+    0.2776,
+    0.439,
+    0.2334
+   ]
+  },
+  "hood_top": {
+   "anchor": "hood",
+   "from": "Mustang",
+   "rel_pos": [
+    0.4736,
+    0.977,
+    0.4964
+   ],
+   "rel_size": [
+    0.2736,
+    0.7133,
+    0.2206
+   ]
+  },
+  "trunk_lid": {
+   "anchor": "trunk",
+   "from": "Mustang",
+   "rel_pos": [
+    0.8509,
+    1.9161,
+    0.4983
+   ],
+   "rel_size": [
+    0.2758,
+    3.5752,
+    0.9628
+   ]
+  },
+  "antenna": {
+   "anchor": "trunk",
+   "from": "Mustang",
+   "rel_pos": [
+    0.2167,
+    8.377,
+    0.8135
+   ],
+   "rel_size": [
+    0.0838,
+    15.3504,
+    0.0363
+   ]
+  },
+  "windshield_f": {
+   "anchor": "fwindow",
+   "from": "torino",
+   "rel_pos": [
+    0.4979,
+    0.5082,
+    0.5
+   ],
+   "rel_size": [
+    1.0003,
+    1.0007,
+    1.0019
+   ]
+  },
+  "windshield_r": {
+   "anchor": "bwindow",
+   "from": "torino",
+   "rel_pos": [
+    0.5038,
+    0.5123,
+    0.5
+   ],
+   "rel_size": [
+    1.0,
+    1.0,
+    1.0005
+   ]
+  },
+  "bed": {
+   "anchor": "trunk",
+   "from": "f150",
+   "rel_pos": [
+    0.0806,
+    1.3767,
+    0.4987
+   ],
+   "rel_size": [
+    0.0415,
+    0.9211,
+    0.992
+   ]
+  },
+  "light_bar": {
+   "anchor": "trunk",
+   "from": "f150",
+   "rel_pos": [
+    0.0768,
+    1.9219,
+    0.4988
+   ],
+   "rel_size": [
+    0.0491,
+    0.2162,
+    0.5433
+   ]
+  },
+  "mirror": {
+   "anchor": "roof",
+   "from": "Mustang",
+   "rel_pos": [
+    0.2014,
+    0.5817,
+    0.4984
+   ],
+   "rel_size": [
+    0.0379,
+    0.5499,
+    0.09
+   ]
+  },
+  "roof": {
+   "anchor": "roof",
+   "from": "Mustang",
+   "rel_pos": [
+    0.5272,
+    0.9562,
+    0.4984
+   ],
+   "rel_size": [
+    0.5727,
+    0.2145,
+    0.716
+   ]
+  },
+  "hitch": {
+   "anchor": "car",
+   "from": "Mustang",
+   "rel_pos": [
+    0.9907,
+    0.3039,
+    0.4989
+   ],
+   "rel_size": [
+    0.0882,
+    0.0882,
+    0.6582
+   ]
+  }
+ }
+}

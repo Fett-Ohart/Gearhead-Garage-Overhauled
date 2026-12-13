@@ -1,0 +1,32 @@
+{
+ "format": 1,
+ "id": "back_right_brake",
+ "name": "Back Right Brake",
+ "tab": "running_gear",
+ "price": [
+  10.0,
+  42.0
+ ],
+ "aftermarket": false,
+ "fits": "car",
+ "spot": "wheel_br",
+ "size": [
+  49.017,
+  49.017,
+  19.395
+ ],
+ "scale": "uniform",
+ "mesh": "^brbrake",
+ "id_hint": 1063,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [
+  "Back Right Wheel"
+ ],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": []
+}

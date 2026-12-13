@@ -1,0 +1,119 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_wheels.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Back Left All-Terrain Tyre parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "^bltyre_allterrain",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "^bltyre_allterrain",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 5220,
+"type": "VEC3",
+"min": [
+-24.098060607910156,
+-24.098060607910156,
+-9.899999618530273
+],
+"max": [
+24.098060607910156,
+24.098060607910156,
+9.899999618530273
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 5220,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-1.0
+],
+"max": [
+1.0,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 5220,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 62640,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 62640,
+"byteLength": 62640,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 125280,
+"byteLength": 41760,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Rubber",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.09,
+0.09,
+0.095,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [],
+"images": [],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 167040
+}
+]
+}

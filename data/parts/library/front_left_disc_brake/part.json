@@ -1,0 +1,45 @@
+{
+ "format": 1,
+ "id": "front_left_disc_brake",
+ "name": "Front Left Disc Brake",
+ "tab": "running_gear",
+ "price": [
+  20.0,
+  215.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "wheel_fl",
+ "size": [
+  48.651,
+  48.651,
+  13.922
+ ],
+ "scale": "uniform",
+ "mesh": "^fldisc",
+ "id_hint": 1065,
+ "universal": false,
+ "special": 0,
+ "from": "tbird kit",
+ "needs": [],
+ "off_first": [
+  "Front Left Wheel"
+ ],
+ "swaps": [
+  "Front Left Brake"
+ ],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   10.5592,
+   0.235,
+   -5.9204
+  ],
+  [
+   8.2275,
+   6.6227,
+   -5.9204
+  ]
+ ]
+}

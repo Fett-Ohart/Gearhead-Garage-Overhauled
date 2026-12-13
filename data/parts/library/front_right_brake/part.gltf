@@ -1,0 +1,284 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Front Right Brake",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "^frbrake",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "^frbrake",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 3300,
+"type": "VEC3",
+"min": [
+-12.332630157470703,
+-12.2001371383667,
+-5.172454357147217
+],
+"max": [
+12.57571029663086,
+12.199862480163574,
+0.027542419731616974
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 3300,
+"type": "VEC3",
+"min": [
+-0.9994081258773804,
+-0.9994081258773804,
+-1.0
+],
+"max": [
+0.9994081258773804,
+0.9994081258773804,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 3300,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 2400,
+"type": "VEC3",
+"min": [
+-3.6568946838378906,
+-4.06415319442749,
+-0.17245453596115112
+],
+"max": [
+4.117366790771484,
+4.063877582550049,
+2.0275423526763916
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 2400,
+"type": "VEC3",
+"min": [
+-0.9986092448234558,
+-0.9986092448234558,
+-1.0
+],
+"max": [
+0.9986092448234558,
+0.9986092448234558,
+1.0
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 2400,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 1200,
+"type": "VEC3",
+"min": [
+-12.73263168334961,
+-12.600138664245605,
+-5.772456645965576
+],
+"max": [
+12.467365264892578,
+12.599863052368164,
+-4.972457408905029
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 1200,
+"type": "VEC3",
+"min": [
+-0.9988494515419006,
+-0.9988494515419006,
+-1.0
+],
+"max": [
+0.9988494515419006,
+0.9988494515419006,
+1.0
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 1200,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 39600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 39600,
+"byteLength": 39600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 79200,
+"byteLength": 26400,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 105600,
+"byteLength": 28800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 134400,
+"byteLength": 28800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 163200,
+"byteLength": 19200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 182400,
+"byteLength": 14400,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 196800,
+"byteLength": 14400,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 211200,
+"byteLength": 9600,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Iron",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Dark",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.17,
+0.18,
+0.19,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_iron.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 220800
+}
+]
+}

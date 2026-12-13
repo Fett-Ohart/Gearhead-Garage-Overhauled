@@ -50,6 +50,8 @@ struct SpecFile {
     std::string name, model_file;
     int id = -1, min_skill = 0;
     std::vector<SpecPart> parts;
+    std::string engine;  // Enhanced engine sound type for car.json ("" = none)
+    std::string kind;    // "bike": car.json "kind" (and the custom index); anything else is a car
 };
 
 // A .png / .jpg / .bmp / .tga file as an image (empty if it can't be read).

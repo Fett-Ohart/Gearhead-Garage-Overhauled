@@ -1,0 +1,40 @@
+{
+ "format": 1,
+ "id": "cb_antenna",
+ "name": "CB Antenna",
+ "tab": "body",
+ "price": [
+  10.0,
+  40.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "antenna",
+ "size": [
+  3.8,
+  65.85,
+  3.8
+ ],
+ "scale": "uniform",
+ "mesh": "$cbantenna",
+ "id_hint": 181,
+ "universal": true,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [
+  "Trunk"
+ ],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [
+  "Trunk"
+ ],
+ "bolts": [
+  [
+   1.6,
+   -31.6249,
+   -0.0001
+  ]
+ ]
+}

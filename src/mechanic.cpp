@@ -48,7 +48,7 @@ std::vector<OwnedCar*> Mechanic::lot_cars() {
 PartsBank& Mechanic::bank(int car_id) {
     for (auto& b : banks)
         if (b.car_id == car_id) return b;
-    banks.push_back(PartsBank{car_id, {}, {}});
+    banks.push_back(PartsBank{car_id, {}, {}, false});
     return banks.back();
 }
 
@@ -160,8 +160,10 @@ json Mechanic::to_json() const {
     j["job_start_time"] = job_start_time;
     j["completed_jobs"] = completed_jobs;
     j["banks"] = json::array();
-    for (const auto& b : banks)
+    for (const auto& b : banks) {
         j["banks"].push_back({{"car", b.car_id}, {"bin", parts_json(b.bin)}, {"yard", parts_json(b.yard)}});
+        if (b.kit) j["banks"].back()["kit"] = true;
+    }
     j["cars"] = json::array();
     for (const auto& c : cars) {
         j["cars"].push_back({{"car", c.car_id}, {"in_workshop", c.in_workshop}, {"repair_time", c.repair_time},
@@ -238,7 +240,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         }
         if (j.contains("banks") && j["banks"].is_array())
             for (const auto& b : j["banks"])
-                if (b.is_object()) m.banks.push_back(PartsBank{b.value("car", -1), parts_from(b, "bin"), parts_from(b, "yard")});
+                if (b.is_object()) m.banks.push_back(PartsBank{b.value("car", -1), parts_from(b, "bin"), parts_from(b, "yard"), b.value("kit", false)});
         if (j.contains("cars") && j["cars"].is_array())
             for (const auto& c : j["cars"]) {
                 if (!c.is_object()) continue;

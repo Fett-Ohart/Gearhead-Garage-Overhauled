@@ -1,0 +1,77 @@
+{
+ "format": 1,
+ "id": "headers",
+ "name": "Headers",
+ "tab": "engine",
+ "price": [
+  22.0,
+  188.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "headers",
+ "size": [
+  60.3,
+  26.9,
+  97.696
+ ],
+ "scale": "fit",
+ "mesh": "#headers",
+ "id_hint": 72,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [
+  "Engine Block"
+ ],
+ "off_first": [
+  "Side Pipes"
+ ],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [
+  "Engine Block"
+ ],
+ "bolts": [
+  [
+   -25.15,
+   10.85,
+   -18.1589
+  ],
+  [
+   -17.15,
+   10.85,
+   -18.0184
+  ],
+  [
+   -9.15,
+   10.85,
+   -17.8779
+  ],
+  [
+   -1.15,
+   10.85,
+   -17.7373
+  ],
+  [
+   -25.15,
+   10.85,
+   19.4895
+  ],
+  [
+   -17.15,
+   10.85,
+   19.3499
+  ],
+  [
+   -9.15,
+   10.85,
+   19.2104
+  ],
+  [
+   -1.15,
+   10.85,
+   19.0708
+  ]
+ ]
+}

@@ -759,9 +759,11 @@ TEST(modeler_part_rules) {
     up.attach = {"Body", "Nothing Like It"};
     doc.rules["Roof"] = roof;
     doc.rules["Hood Scoop"] = up;
+    doc.engine = "v8_modern";
     gh::ModelDoc back;
     std::string err;
     CHECK(gh::model_from_json(gh::model_to_json(doc), back, err));
+    CHECK(back.engine == "v8_modern");
     CHECK(back.pieces[0].steps == 1 && back.rules.size() == 2 && back.rules["Hood Scoop"].custom && back.rules["Roof"].bolts.size() == 1);
     CHECK(back.rules["Roof"].cost_max == 200 && back.rules["Roof"].remove == std::vector<std::string>{"Body"});
     // fewer steps, fewer triangles
@@ -776,6 +778,7 @@ TEST(modeler_part_rules) {
     made.open(gh::u8str(dir));
     gh::CarDef def;
     CHECK(gh::load_cardef(made, "rules", def, err));
+    CHECK(def.engine == "v8_modern");  // the model's engine type goes on to the car (its sounds)
     const gh::PartDef *r = nullptr, *h = nullptr, *b = nullptr;
     for (const auto& p : def.parts) {
         if (p.name == "Roof") r = &p;

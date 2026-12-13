@@ -479,3 +479,37 @@ TEST(bike_badges) {
                            "two_wheel_legend", "bare_frame_bike"})
         CHECK(gh::badge_earned(m, id));
 }
+
+// Job extras on a bike (after the upgrades merge): bike upgrade asks still come (bolt-ons, in bike words), never a
+// wheels or performance ask (kit rims and the scores are a car's), and every ask can be done.
+TEST(bike_job_extras) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) return;
+    gh::CommentBook book;
+    CHECK(gh::load_comments(p, book));
+    const auto decals = gh::load_decals(p);
+    uint32_t seed = 11;
+    auto rnd = [&] { seed = seed * 1664525u + 1013904223u; return float(seed >> 8) / float(1 << 24); };
+    int bikes = 0, upgrades = 0;
+    for (const auto& ci : gh::list_cars(p)) {
+        if (ci.kind != gh::VehicleKind::bike || bikes >= 8) continue;
+        ++bikes;
+        gh::CarDef def;
+        std::string err;
+        CHECK(gh::load_cardef(p, ci.folder, def, err));
+        for (int n = 0; n < 60; ++n) {
+            auto j = gh::make_random_job(book, def, rnd, {4, true, true, true});
+            if (!j) continue;
+            gh::add_extras(*j, def, decals, 4, rnd);
+            for (const auto& e : j->extras) {
+                CHECK(e.kind != gh::Job::Extra::wheels && e.kind != gh::Job::Extra::perf);
+                if (e.kind != gh::Job::Extra::upgrade) continue;
+                ++upgrades;
+                gh::Auto stock(def);
+                stock.fill_stock(3);
+                CHECK(def.part(e.a) && def.part(e.a)->custom && stock.can_attach(e.a));  // a bolt-on
+            }
+        }
+    }
+    if (bikes) CHECK(upgrades > 0);
+}

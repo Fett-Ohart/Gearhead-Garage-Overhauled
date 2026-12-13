@@ -1,0 +1,130 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Chrome Rear Bumper",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$cbumperr",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$cbumperr",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 3852,
+"type": "VEC3",
+"min": [
+-1.7154258489608765,
+-8.899999618530273,
+-56.668209075927734
+],
+"max": [
+4.5674872398376465,
+6.099999904632568,
+56.58692932128906
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 3852,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.9965487718582153,
+-0.9974963665008545
+],
+"max": [
+0.9949731826782227,
+0.9965490102767944,
+0.9974963665008545
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 3852,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 46224,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 46224,
+"byteLength": 46224,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 92448,
+"byteLength": 30816,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 123264
+}
+]
+}

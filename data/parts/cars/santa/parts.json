@@ -1,0 +1,519 @@
+{
+ "car": "santa",
+ "about": "Enhanced parts kit, made by tools/parts/make_kit.py; merged by load_cardef while Enhanced is on",
+ "parts": [
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 75
+    },
+    {
+     "tag": 301,
+     "value": "Sleigh Bells"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 1
+    },
+    {
+     "tag": 304,
+     "value": "#bells"
+    },
+    {
+     "tag": 305,
+     "value": 15.0
+    },
+    {
+     "tag": 306,
+     "value": 56.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       10
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 190
+    },
+    {
+     "tag": 301,
+     "value": "Parachute"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$para"
+    },
+    {
+     "tag": 305,
+     "value": 15.0
+    },
+    {
+     "tag": 306,
+     "value": 150.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       118
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 191
+    },
+    {
+     "tag": 301,
+     "value": "Lanterns"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$lanterns"
+    },
+    {
+     "tag": 305,
+     "value": 18.0
+    },
+    {
+     "tag": 306,
+     "value": 130.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       101,
+       102
+      ],
+      "floats": [
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 192
+    },
+    {
+     "tag": 301,
+     "value": "Christmas Lights"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$xlights"
+    },
+    {
+     "tag": 305,
+     "value": 20.0
+    },
+    {
+     "tag": 306,
+     "value": 30.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       101,
+       102,
+       105,
+       106
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 193
+    },
+    {
+     "tag": 301,
+     "value": "Wreath"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$wreath"
+    },
+    {
+     "tag": 305,
+     "value": 10.0
+    },
+    {
+     "tag": 306,
+     "value": 15.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       107
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1090
+    },
+    {
+     "tag": 301,
+     "value": "Left Candy Cane Runner"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^lcandy"
+    },
+    {
+     "tag": 305,
+     "value": 16.0
+    },
+    {
+     "tag": 306,
+     "value": 96.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 1024
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ],
+   "stands_for": [
+    1001
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1091
+    },
+    {
+     "tag": 301,
+     "value": "Right Candy Cane Runner"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^rcandy"
+    },
+    {
+     "tag": 305,
+     "value": 16.0
+    },
+    {
+     "tag": 306,
+     "value": 96.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 2048
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ],
+   "stands_for": [
+    1002
+   ]
+  }
+ ],
+ "patch": [
+  {
+   "id": 1001,
+   "mutex": 1024
+  },
+  {
+   "id": 1002,
+   "mutex": 2048
+  },
+  {
+   "id": 10,
+   "remove_dep": [
+    75
+   ]
+  },
+  {
+   "id": 118,
+   "remove_dep": [
+    190
+   ]
+  },
+  {
+   "id": 101,
+   "remove_dep": [
+    191,
+    192
+   ]
+  },
+  {
+   "id": 102,
+   "remove_dep": [
+    191,
+    192
+   ]
+  },
+  {
+   "id": 105,
+   "remove_dep": [
+    192
+   ]
+  },
+  {
+   "id": 106,
+   "remove_dep": [
+    192
+   ]
+  },
+  {
+   "id": 107,
+   "remove_dep": [
+    193
+   ]
+  }
+ ]
+}

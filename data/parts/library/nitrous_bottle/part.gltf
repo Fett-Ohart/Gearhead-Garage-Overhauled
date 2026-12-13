@@ -1,0 +1,361 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Nitrous Bottle",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "#nitrous",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "#nitrous",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+},
+{
+"attributes": {
+"POSITION": 9,
+"NORMAL": 10,
+"TEXCOORD_0": 11
+},
+"material": 3
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 720,
+"type": "VEC3",
+"min": [
+-3.600006103515625,
+-3.3754966259002686,
+-12.699579238891602
+],
+"max": [
+3.600006103515625,
+3.8245041370391846,
+9.300420761108398
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 720,
+"type": "VEC3",
+"min": [
+-0.9985259175300598,
+-0.9985259175300598,
+-1.0
+],
+"max": [
+0.9985259175300598,
+0.9985259175300598,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 720,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 240,
+"type": "VEC3",
+"min": [
+-0.899993896484375,
+-0.6754959225654602,
+9.300420761108398
+],
+"max": [
+0.899993896484375,
+1.1245033740997314,
+11.500421524047852
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 240,
+"type": "VEC3",
+"min": [
+-0.9986092448234558,
+-0.9986092448234558,
+-1.0
+],
+"max": [
+0.9986092448234558,
+0.9986092448234558,
+1.0
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 240,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 1200,
+"type": "VEC3",
+"min": [
+-1.399993896484375,
+-1.1754958629608154,
+11.500421524047852
+],
+"max": [
+1.399993896484375,
+1.6245033740997314,
+12.700422286987305
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 1200,
+"type": "VEC3",
+"min": [
+-0.9988481402397156,
+-0.9988481402397156,
+-1.0
+],
+"max": [
+0.9988481402397156,
+0.9988481402397156,
+1.0
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 1200,
+"type": "VEC2"
+},
+{
+"bufferView": 9,
+"componentType": 5126,
+"count": 3528,
+"type": "VEC3",
+"min": [
+-4.350006103515625,
+-4.575495719909668,
+-11.399580001831055
+],
+"max": [
+4.350006103515625,
+4.5745038986206055,
+6.90041971206665
+]
+},
+{
+"bufferView": 10,
+"componentType": 5126,
+"count": 3528,
+"type": "VEC3",
+"min": [
+-0.9994887113571167,
+-0.9998813271522522,
+-1.0
+],
+"max": [
+0.9994887113571167,
+0.9998813271522522,
+1.0
+]
+},
+{
+"bufferView": 11,
+"componentType": 5126,
+"count": 3528,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 8640,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 8640,
+"byteLength": 8640,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 17280,
+"byteLength": 5760,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 23040,
+"byteLength": 2880,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 25920,
+"byteLength": 2880,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 28800,
+"byteLength": 1920,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 30720,
+"byteLength": 14400,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 45120,
+"byteLength": 14400,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 59520,
+"byteLength": 9600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 69120,
+"byteLength": 42336,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 111456,
+"byteLength": 42336,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 153792,
+"byteLength": 28224,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "NitrousBlue",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.05,
+0.29,
+0.58,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Red",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.74,
+0.09,
+0.07,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 182016
+}
+]
+}

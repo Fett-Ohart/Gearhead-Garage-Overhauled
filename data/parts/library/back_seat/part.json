@@ -1,0 +1,32 @@
+{
+ "format": 1,
+ "id": "back_seat",
+ "name": "Back Seat",
+ "tab": "body",
+ "price": [
+  15.0,
+  150.0
+ ],
+ "aftermarket": false,
+ "fits": "car",
+ "spot": "seats_back",
+ "size": [
+  37.482,
+  34.204,
+  82.0
+ ],
+ "scale": "fit",
+ "mesh": "$bseat",
+ "id_hint": 165,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [
+  "Left Door"
+ ],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": []
+}

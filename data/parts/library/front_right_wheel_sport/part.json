@@ -1,0 +1,58 @@
+{
+ "format": 1,
+ "id": "front_right_wheel_sport",
+ "name": "Front Right Wheel Sport",
+ "tab": "running_gear",
+ "price": [
+  25.0,
+  220.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "wheel_fr",
+ "size": [
+  48.651,
+  48.651,
+  20.542
+ ],
+ "scale": "fit",
+ "mesh": "^frwheelS",
+ "id_hint": 1076,
+ "universal": false,
+ "special": 0,
+ "from": "cammod kit",
+ "needs": [],
+ "off_first": [],
+ "swaps": [
+  "Front Right Wheel"
+ ],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   1.8605,
+   1.3521,
+   8.7705
+  ],
+  [
+   -0.7109,
+   2.1876,
+   8.7705
+  ],
+  [
+   -2.3002,
+   0.0002,
+   8.7705
+  ],
+  [
+   -0.7109,
+   -2.1872,
+   8.7705
+  ],
+  [
+   1.8605,
+   -1.3517,
+   8.7705
+  ]
+ ]
+}

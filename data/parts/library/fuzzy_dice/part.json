@@ -1,0 +1,34 @@
+{
+ "format": 1,
+ "id": "fuzzy_dice",
+ "name": "Fuzzy Dice",
+ "tab": "body",
+ "price": [
+  1.0,
+  6.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "mirror",
+ "size": [
+  5.353,
+  18.69,
+  10.0
+ ],
+ "scale": "uniform",
+ "mesh": "$dice",
+ "id_hint": 180,
+ "universal": true,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [
+  "Cab Roof"
+ ],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [
+  "Cab Roof"
+ ],
+ "bolts": []
+}

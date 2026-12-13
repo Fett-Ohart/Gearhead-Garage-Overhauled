@@ -32,6 +32,7 @@ struct PartsBank {
     int car_id = -1;
     std::vector<OwnedPart> bin;   // PBANK_INBINPART: in the workshop's parts bin
     std::vector<OwnedPart> yard;  // PBANK_INYARDPART: left at the junkyard
+    bool kit = false;             // Enhanced: the yard has had the model's parts kit stock parts put out (junkyard.h)
 };
 
 // A car the mechanic owns (CAR_).

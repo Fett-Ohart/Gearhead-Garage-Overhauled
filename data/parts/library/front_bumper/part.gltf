@@ -1,0 +1,117 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Front Bumper",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$fbumper",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$fbumper",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 162,
+"type": "VEC3",
+"min": [
+-6.005490303039551,
+-5.745416641235352,
+-64.90169525146484
+],
+"max": [
+6.0054731369018555,
+5.745620250701904,
+64.90139770507812
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 162,
+"type": "VEC3",
+"min": [
+-0.998428463935852,
+-0.9913684129714966,
+-0.9030475616455078
+],
+"max": [
+0.998428463935852,
+0.9913684129714966,
+0.9030475616455078
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 162,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 1944,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 1944,
+"byteLength": 1944,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 3888,
+"byteLength": 1296,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 5184
+}
+]
+}

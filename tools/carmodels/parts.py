@@ -28,6 +28,8 @@ class Model:
         self.pieces = []
         self.trims = []  # Model Creator 2 trims: names; pieces with only=[...] are in those trims alone
         self.rules = {}  # part name -> {custom, cost, bolts, attach, remove, mutex} (MAKE CAR's part setup)
+        self.library = []  # official library part ids MAKE CAR fits onto the car (tyres and rims, kit.tyres_rims)
+        self.engine = ""  # engine sound type (data/sound/model_engines.json): MAKE CAR writes it to car.json "engine"
 
     def add(self, name, shape, pos, size, color=GREY, paint=False, finish=PLAIN, region=BODY, special=0, rot=(0, 0, 0),
             **extra):
@@ -130,8 +132,12 @@ class Model:
         doc = {"format": 1, "name": self.name, "pieces": self.pieces, "car": "", "blueprint_side": "", "blueprint_top": ""}
         if self.trims:
             doc.update({"trims": self.trims, "trim_cars": [""] * len(self.trims), "trim": -1})
+        if self.engine:
+            doc["engine"] = self.engine
         if self.rules:
             doc["rules"] = self.rules
+        if self.library:
+            doc["library"] = self.library
         with open(path, "w") as f:
             json.dump(doc, f, indent=1)
         return doc
@@ -170,6 +176,12 @@ def lower_body(m, *, xf, xr, axf, axr, R, tw, W, ys, yb, doors, core_name="Body"
         prof = Profile(xf=xf, xr=xr, hw=hw, ys=ys, yb=yb, xa=xf, xc=xr, nose_r=6, tail_r=6, lean=1.5)
     arch_f0, arch_f1 = axf - R - ARCH, axf + R + ARCH
     arch_r0, arch_r1 = axr - R - ARCH, axr + R + ARCH
+    for ax in (axf, axr):  # an arch cut reaching the panel's top leaves the panel whole over the wheel: say so
+        low = min(prof.top(ax + dx) for dx in (-(R + 3) * 0.6, 0, (R + 3) * 0.6))
+        if low < G + 2 * R + 3 + 1.5:
+            import sys
+            print(f"WARNING {m.name}: the body top ({low - G:.1f} up) is too low over the wheel at x={ax} "
+                  f"(arch top {2 * R + 3:.1f} up): raise yb or ease nose_drop / tail_drop", file=sys.stderr)
     core = [(x, ys, prof.top(x) - 0.6, hw - s, hw - s, 0.0) for x in prof.xs(arch_r0, arch_f1, 40)]
     shell(m, core_name, core, paint=True, smooth=False)
     end_shell(m, front_name, prof, arch_f1, front=True, tuck=nose_tuck, rnd=end_rnd, paint=True)
@@ -251,13 +263,14 @@ def slope_bar(m, name, xa, ya, xb, yb, z, thick=4, depth=3, **kw):
 
 def greenhouse(m, *, xa, xrf, xrr, xc, yb, yr, Wc, b_pillars=(), pillar_color=None, roof_color=None, roof_t=4,
                prof=None, tumble=0.0, roof_arc=0.0, ws_bow=0.12, rw_bow=0.12, inset=None, a_thick=3.5, c_thick=4.0,
-               roof_crown=3.0, roof_over=1.0, b_color=BLACK):
+               roof_crown=3.0, roof_over=1.0, b_color=BLACK, quarter=False, roof_fall=0.0):
     """Glass cabin over the belt line: windshield (sloping from xrf back at the roof to xa at the belt), side
     windows, rear window (xrr at the roof down to xc at the belt), roof and pillars.
     With a Profile: lofted shells standing on the belt line (prof.top), the glass `inset` in from the body side
     (else Wc / 2 from the middle) and `tumble` narrower at the roof, the windshield and rear window bowed out
     (ws_bow / rw_bow), the roof arched along the car (roof_arc) and crowned across it (roof_crown), pillars
     lying on the glass (A and C pillars in pillar_color, else paint; B pillars and posts in b_color, None: paint).
+    roof_fall: the roof falls this much from its front to its back (fastbacks: the roof runs on into the rear window).
     Returns dict(under=roof underside line, hz=glass half width at the roof, roof=(x0, x1,
     top, half))."""
     if prof is None:
@@ -270,7 +283,7 @@ def greenhouse(m, *, xa, xrf, xrr, xc, yb, yr, Wc, b_pillars=(), pillar_color=No
     gk = dict(color=GLASS, finish=GLASSF)
     belt = prof.top
     L, xm = max(1.0, xrf - xrr), (xrf + xrr) / 2
-    under = lambda x: yr - roof_t - roof_arc * min(1.0, (2 * (x - xm) / L) ** 2)
+    under = lambda x: yr - roof_t - roof_arc * min(1.0, (2 * (x - xm) / L) ** 2) - roof_fall * min(1.0, max(0.0, (xrf - x) / L))
     hzb = (lambda x: Wc / 2) if inset is None else (lambda x: prof.side_z(belt(x)) - inset)
 
     def hz(x, y):
@@ -295,6 +308,17 @@ def greenhouse(m, *, xa, xrf, xrr, xc, yb, yr, Wc, b_pillars=(), pillar_color=No
     flat_back = xrr - xc <= 1
     if not flat_back:
         sloped("Rear Window", xc, xrr, rw_bow, under(xrr) + 0.8)
+    if quarter and not flat_back:  # hatchbacks: side glass under a long rear window, its top just under that glass
+        secs = []
+        for u in (0.12, 0.4, 0.7, 1.0):
+            x = xc + (xrr - xc) * u
+            b = belt(x)
+            f = u + rw_bow * u * (1 - u) * 2
+            t = b + 0.6 + (under(xrr) + 0.8 - b - 0.6) * min(1.0, f) - 1.6
+            if t > b + 1.5:
+                secs.append((x, b - 2, t, hz(x, b - 2) - 0.4, hz(x, t) - 0.4, 0.06))
+        if len(secs) >= 2:
+            shell(m, "Quarter Windows", secs, smooth=False, node=FRAME, **gk)
     # roof: overhangs the glass a little, crowned, its ends rolled over
     rx = [xrr - 1.5] + prof.xs(xrr + 1.5, xrf - 1.0, 25) + [xrf + 2.0]
     secs = []
@@ -358,13 +382,19 @@ def _greenhouse_boxes(m, *, xa, xrf, xrr, xc, yb, yr, Wc, b_pillars=(), pillar_c
         m.pair(nm, "Box", x - 2.5, x + 2.5, yb, top, hz - 1, hz + 1, **pk)
 
 
-def flare(m, name, ax, R, y_top, z0, z1, color=BLACK):
-    """A boxy fender flare over a wheel: flat top and two slanted ends (pairs)."""
+def flare(m, name, ax, R, y_top, z0, z1, color=BLACK, edge=None, paint=False):
+    """A boxy fender flare over a wheel: flat top and two slanted ends (pairs). edge: rounding of the boxes (None:
+    modernize() picks; 0: sharp, the cheapest in triangles); paint: body colour (a painted wheel-arch bulge)."""
     a = R * 0.55
-    m.pair(name, "Box", ax - a, ax + a, y_top, y_top + 5, z0, z1, color=color)
+    kw = {} if edge is None else {"edge": edge}
+    if paint:
+        kw["paint"] = True
+    m.pair(name, "Box", ax - a, ax + a, y_top, y_top + 5, z0, z1, color=color, **kw)
     zc = (z0 + z1) / 2
-    slope_bar(m, name + " Front", ax + a, y_top + 2.5, ax + R + 7, y_top - R * 0.55, zc, thick=5, depth=z1 - z0, color=color)
-    slope_bar(m, name + " Rear", ax - R - 7, y_top - R * 0.55, ax - a, y_top + 2.5, zc, thick=5, depth=z1 - z0, color=color)
+    slope_bar(m, name + " Front", ax + a, y_top + 2.5, ax + R + 7, y_top - R * 0.55, zc, thick=5, depth=z1 - z0, color=color,
+              **kw)
+    slope_bar(m, name + " Rear", ax - R - 7, y_top - R * 0.55, ax - a, y_top + 2.5, zc, thick=5, depth=z1 - z0, color=color,
+              **kw)
 
 
 def engine_scale(ys, ytop):
@@ -889,7 +919,7 @@ SHELL = ["Body", "Front End", "Rear End", "Roof", "Left A Pillar", "Right A Pill
 
 def sedan(name, *, L, W, axf, axr, R, tw, ys, yb, yr, xa, xrf, xrr, xc, bx, four_doors=True, rwd=True, eng_dx=-20,
           cab_x=-10, hood_rise=2.5, deck_rise=2.0, pillar=BLACK, side_pipes=False, spoiler="trunk", body_line=None,
-          crown=5.0, glass=None, exhaust_z=32, seat_dy=18, seat_z=26, **shape):
+          crown=5.0, glass=None, exhaust_z=32, seat_dy=18, seat_z=26, eng_scale=None, **shape):
     """The shared sedan / coupe body, shaped: a Profile (shape: belt_rise, nose_drop, tail_drop, nose_r, nose_flat,
     tail_r, tail_flat, lean...) gives the lower body (rounded nose and tail, leaning sides, round arches with lips,
     rocker, body line), crowned hood and trunk lid, and a lofted greenhouse (glass: tumble, roof_arc, ws_bow,
@@ -919,7 +949,7 @@ def sedan(name, *, L, W, axf, axr, R, tw, ys, yb, yr, xa, xrf, xrr, xc, bx, four
     zt = prof.side_z(prof.top(xm_))
     m.pair_at("Mirror", "Box", (xm_, prof.top(xm_) + 3.6, zt + 2.2), (9, 7, 6.4), color=BLACK if pillar == BLACK else GREY,
               paint=pillar != BLACK)
-    s = engine_scale(ys, yb)
+    s = engine_scale(ys, yb) if eng_scale is None else eng_scale  # smaller: a lower engine under a low hood
     d = m.drivetrain(axf + eng_dx, ys + 2, axr, exhaust_z, cab_x, ys + seat_dy, seat_z, rwd=rwd, scale=s, x_tail=xr)
     door_handles(m, doors, yb - 7, prof.side_z(yb - 7) - 0.3)
     wipers(m, xa, prof.top(xa) + hood_rise, hw - 10)
@@ -982,3 +1012,279 @@ def truck_cab(m, *, prof, axf, axr, R, tw, cab_back, bed_front, xa, xrf, yr, b_p
     z = hw - s / 2
     m.wheels(axf, axr, z, 2 * R, tw)
     return z, doors, gh
+
+
+def two_box(name, *, L, W, axf, axr, R, tw, ys, yb, yr, xa, xrf, xrr, xc, doors, rwd=True, kind="suv", eng_dx=-18,
+            cab_x=-10, hood_rise=2.5, hood_crown=5.0, hood_inset=1.5, pillar=BLACK, glass=None, exhaust_z=32, seat_dy=18,
+            seat_z=26, body_line=None, b_pillars=None, liftgate=True, mirror=(9, 7, 6.4), lips=True, eng_scale=None,
+            **shape):
+    """The shared two-box body (SUVs, wagons, hatchbacks, minivans), shaped like sedan(): a Profile (shape: belt_rise,
+    nose_drop, tail_drop, nose_r, nose_flat, tail_r, tail_flat, lean...) gives the lower body, a crowned hood and a
+    lofted greenhouse running back to an upright (xc close to xrr) or raked (xc well behind xrr) rear window; the
+    tail below it is a Liftgate panel (liftgate=True). doors: [(name, x0, x1)] between the arches (rear doors may be
+    "Sliding Door"). The Profile's xc is the rear window's foot, so the belt rises from xa to xc and the tail falls
+    behind it. Drivetrain, mirrors, handles, wipers. Returns (model, g, d, shell, parts, prof)."""
+    m = Model(name)
+    xf, xr = L / 2, -L / 2
+    hw = W / 2
+    prof = Profile(xf=xf, xr=xr, hw=hw, ys=ys, yb=yb, xa=xa, xc=xc, **shape)
+    z = lower_body(m, xf=xf, xr=xr, axf=axf, axr=axr, R=R, tw=tw, W=W, ys=ys, yb=yb, doors=doors, prof=prof,
+                   body_line=body_line, lips=lips)
+    shell_ = list(SHELL)
+    m.wheels(axf, axr, z, 2 * R, tw)
+    lid_shell(m, "Hood", prof, xa, xf - 0.8, rise=hood_rise, crown=hood_crown, inset=hood_inset)
+    bp = [q[1] for q in doors[:-1]] if b_pillars is None else b_pillars  # behind every door but the last
+    gh = greenhouse(m, xa=xa, xrf=xrf, xrr=xrr, xc=xc, yb=yb, yr=yr, Wc=W - 12, b_pillars=bp, b_color=pillar, prof=prof,
+                    **(glass or {}))
+    yt_r = prof.top(xr)
+    if liftgate:  # the tail panel under the rear window
+        nose_piece(m, "Liftgate", prof, -(hw * prof.tail_flat + 2), hw * prof.tail_flat + 2, ys + 17, yt_r - 0.5,
+                   depth=2.0, proud=0.7, front=False, pair=False, paint=True)
+    xm_ = xa - 8
+    zt = prof.side_z(prof.top(xm_))
+    m.pair_at("Mirror", "Box", (xm_, prof.top(xm_) + mirror[1] / 2, zt + mirror[2] / 2 - 1), mirror,
+              color=BLACK if pillar == BLACK else GREY, paint=pillar != BLACK)
+    s = engine_scale(ys, yb) if eng_scale is None else eng_scale  # smaller: a lower engine under a low hood
+    d = m.drivetrain(axf + eng_dx, ys + 2, axr, exhaust_z, cab_x, ys + seat_dy, seat_z, rwd=rwd, scale=s, x_tail=xr)
+    door_handles(m, [q for q in doors if q[0].endswith("Door") and q[0] != "Sliding Door"], yb - 7, prof.side_z(yb - 7) - 0.3,
+                 color=BLACK if pillar == BLACK else CHROME)
+    wipers(m, xa, prof.top(xa) + hood_rise, hw - 10)
+    door_parts = [f"{sd} {n}" for n, _, _ in doors for sd in ("Left", "Right") if n.endswith("Door")]
+    x0r, x1r, yrt, half = gh["roof"]
+    xb_ = cab_x - 30
+    g = dict(kind=kind, axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=hw, core=hw - tw - 4,
+             roof=gh["roof"], dice=(xrf - 7, gh["under"](xrf - 7) - 0.6),
+             cb=(x0r + 12, surface_y(m, ["Roof"], x0r + 12, half - 10) - 0.3, half - 10),
+             spoiler="roof", doors=door_parts, bolted_panels=["Left Front Fender", "Right Front Fender"],
+             rollbar=(xb_, prof.top(xb_) - 0.6, gh["under"](xb_) - 2.5, gh["hz"] - 7))
+    parts = {"Left Mirror": f"Left {doors[0][0]}", "Right Mirror": f"Right {doors[0][0]}"}
+    if liftgate:
+        g["bolt_counts"] = {"Liftgate": 2}
+    return m, g, d, shell_, parts, prof
+
+
+def pod_fender(m, name, ax, R, prof, *, z_in, z_out, x_back=None, x_front=None, y_low=None, thick=4.0, rnd=0.9,
+               part=None, n=9, flat=0.7, fall=0.0048, **kw):
+    """A retro pontoon fender (pair): a rounded pod arching over the wheel at ax from x_back to x_front, standing out
+    from z_in to z_out (left side), its underside following the wheel opening, its ends dropping to y_low. flat: the
+    top's width against the bottom's (lower: a rounder, more bulging pod); fall: how fast the top falls away from
+    over the wheel (lower: a longer, flatter crown like a 1940s truck)."""
+    cy = G + R
+    rr = R + 3.5
+    x_back = ax - R - 12 if x_back is None else x_back
+    x_front = ax + R + 12 if x_front is None else x_front
+    y_low = prof.ys + 4 if y_low is None else y_low
+    secs = []
+    for k in range(n + 1):
+        x = x_back + (x_front - x_back) * k / n
+        dx = x - ax
+        under = cy + math.sqrt(max(0.0, rr * rr - dx * dx)) if abs(dx) < rr else y_low
+        under = max(y_low, under)
+        top_ = max(under + thick, cy + rr + thick - fall * dx * dx)
+        end = k in (0, n)
+        hwid = (z_out - z_in) / 2 * (0.6 if end else 1.0)
+        secs.append((x, under, top_ - (thick * 0.5 if end else 0), hwid, hwid * flat, rnd))
+    for side, sz in (("Left", 1), ("Right", -1)):
+        k = dict(kw)
+        if part:
+            k["part"] = f"{side} {part}"
+        shell(m, f"{side} {name}", secs, z=sz * (z_in + z_out) / 2, **k)
+
+
+# ---- details shared by later cars (batches 5-7): round lamps, grille bars, cladding, side slots, the pickup builder ----
+
+def round_lamp(m, prof, name, z, y, dia, *, depth=1.6, proud=0.8, front=True, pair=True, **kw):
+    """A round lamp (or badge, fog lamp...) on the nose (front=True) or tail at side z, height y, set into the rounded
+    end so its face stands `proud` out of the body. pair: Left/Right copies (z > 0 is the left one), else one piece
+    named `name`. Colour and finish in kw (default white light)."""
+    kw.setdefault("color", WHITE)
+    kw.setdefault("finish", LIGHT)
+    x, _ = prof.end_x(z, front)
+    sgn = 1 if front else -1
+    pos = (x + sgn * (proud - depth / 2), y, z)
+    if pair:
+        return m.pair_at(name, "Round", pos, (dia, depth, dia), rot=(0, 0, 90), **kw)
+    return m.add(name, "Round", pos, (dia, depth, dia), rot=(0, 0, 90), **kw)
+
+
+def grille_bars(m, prof, name, z, ys_, *, h=1.6, proud=2.0, depth=1.6, color=CHROME, front=True):
+    """Horizontal bars across a grille (or a tail panel) from -z to z, one at each height in ys_, named
+    '<name> 1', '<name> 2'... Returns {piece: "Grille"} for finish_car's parts."""
+    out = {}
+    for i, y in enumerate(ys_):
+        nm = f"{name} {i + 1}"
+        nose_piece(m, nm, prof, -z, z, y - h / 2, y + h / 2, depth=depth, proud=proud, front=front, pair=False, color=color)
+        out[nm] = "Grille"
+    return out
+
+
+def cladding(m, prof, segments, top, *, color=(0.40, 0.40, 0.42), depth=1.0, out=0.9, y0=None):
+    """Plastic cladding along the bottom of the body sides: one thin leaning panel on each (name, x0, x1) segment, up
+    to height `top` (a number or a function of x). Returns {"<side> <name> Cladding": "<side> <name>"} so each
+    strip comes off with its door / panel."""
+    t = top if callable(top) else (lambda x: top)
+    res = {}
+    for n, x0, x1 in segments:
+        side_panel(m, n + " Cladding", x0 + 0.5, x1 - 0.5, prof, y0=y0, top=t, depth=depth, out=out, color=color, c=1.5)
+        for s in ("Left", "Right"):
+            res[f"{s} {n} Cladding"] = f"{s} {n}"
+    return res
+
+
+def side_slots(m, prof, name, x0, y0, y1, *, n=3, pitch=5.0, width=3.0, slant=-12, color=BLACK, **kw):
+    """Gills / vents on the body sides (pairs): n slots from x0 backwards, each `width` long, from y0 to y1, turned
+    `slant` degrees, lying on the leaning side. Returns the piece names (left and right)."""
+    zs = prof.side_z((y0 + y1) / 2)
+    names = []
+    for i in range(n):
+        x = x0 - i * pitch
+        m.pair(f"{name} {i + 1}", "Box", x - width, x, y0, y1, zs - 1.5, zs + 0.7, color=color, rot=(-prof.lean, 0, slant), **kw)
+        names += [f"Left {name} {i + 1}", f"Right {name} {i + 1}"]
+    return names
+
+
+def pickup(name, *, L, W, axf, axr, R, tw, ys, yb, yr, xa, xrf, cab_back, b_pillar=None, rear_door=None, lip=3.0,
+           tumble=5.0, roof_arc=0.6, crown=6.0, hood_rise=3.0, bed_floor=None, tailgate_bottom=None, eng_dx=-18, cab_x=0,
+           seat_dy=18, seat_z=28, exhaust_z=34, mirror=(6, 12, 9), mirror_color=BLACK, handle_color=BLACK,
+           rear_bumper=CHROME, tail=(32, 2), y_side_pipes=None, eng_scale=None, **shape):
+    """The shared pickup, whole: truck_cab() on a Profile (shape: nose_drop, hood_curve, nose_r, nose_flat, lean...;
+    xc is the cab back), a box rear bumper (rear_bumper: its colour, None: none), tail lamps up the bed corners
+    (tail = (height, from the top)), tailgate handle, mirrors on the doors, drivetrain, handles, wipers and the kit
+    shape g (truck: lift kit, roll bar in the bed, light bar on the cab). doors: rear_door x makes a crew cab.
+    Front details are each truck's own. Returns (model, g, d, shell, parts, prof) like sedan()."""
+    m = Model(name)
+    xf, xr = L / 2, -L / 2
+    hw = W / 2
+    s = tw + 4
+    bed_front = cab_back - 2
+    shape.setdefault("tail_r", 0)
+    prof = Profile(xf=xf, xr=xr, hw=hw, ys=ys, yb=yb, xa=xa, xc=cab_back, **shape)
+    z, doors, gh = truck_cab(m, prof=prof, axf=axf, axr=axr, R=R, tw=tw, cab_back=cab_back, bed_front=bed_front, xa=xa,
+                             xrf=xrf, yr=yr, b_pillar=b_pillar, rear_door=rear_door, lip=lip, tumble=tumble,
+                             roof_arc=roof_arc, crown=crown, hood_rise=hood_rise, bed_floor=bed_floor,
+                             tailgate_bottom=tailgate_bottom)
+    if rear_bumper is not None:
+        m.span("Rear Bumper", "Box", xr - 8, xr, ys - 4, ys + 9, -(hw + 1), hw + 1, color=rear_bumper,
+               edge=3, steps=2, smooth=True)
+    th, tt = tail
+    zt = prof.side_z(yb - tt - th / 2)
+    m.pair("Tail Light", "Box", xr - 1.5, xr + 0.5, yb - tt - th, yb - tt, hw - s + 2, zt - 1.2, color=RED, finish=LIGHT)
+    m.span("Tailgate Handle", "Box", xr - 1, xr, yb - 6, yb - 3, -8, 8, color=BLACK, part="Tailgate")
+    zm = prof.side_z(yb)
+    m.pair_at("Mirror", "Box", (xa - 10, yb + mirror[1] * 0.6, zm + mirror[2] / 2 - 0.5), mirror, color=mirror_color)
+    sc = engine_scale(ys, yb) if eng_scale is None else eng_scale
+    d = m.drivetrain(axf + eng_dx, ys + 4, axr, exhaust_z, cab_x, ys + seat_dy, seat_z, rwd=True, scale=sc, x_tail=xr)
+    door_handles(m, doors, yb - 10, prof.side_z(yb - 10) - 0.3, color=handle_color)
+    wipers(m, xa, prof.top(xa) + hood_rise, hw - 8)
+    door_parts = [f"{sd} {n}" for n, _, _ in doors for sd in ("Left", "Right")]
+    g = dict(kind="truck", axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=hw, core=hw - s,
+             roof=gh["roof"], dice=(xrf - 7, gh["under"](xrf - 7) - 0.6), cb=(bed_front - 10, yb + 2, hw - s / 2),
+             side_pipes=True, y_side_pipes=ys - 6 if y_side_pipes is None else y_side_pipes,
+             rollbar=(bed_front - 12, yb + 2, yb + 30, hw - s / 2), doors=door_parts,
+             bolted_panels=["Left Front Fender", "Right Front Fender"])
+    shell_ = ["Cab Floor", "Front End", "Roof", "Left A Pillar", "Right A Pillar", "Left C Pillar", "Right C Pillar",
+              "Bed Floor", "Frame", "Bed Front Wall", "Left Cab Corner", "Right Cab Corner"]
+    if b_pillar is not None:
+        shell_ += ["Left B Pillar", "Right B Pillar"]
+    parts = {"Left Mirror": f"Left {doors[0][0]}", "Right Mirror": f"Right {doors[0][0]}",
+             "Left Bed Rail Cap": "Left Bed Side", "Right Bed Rail Cap": "Right Bed Side"}
+    return m, g, d, shell_, parts, prof
+
+
+def cargo_van(name, *, L, W, axf, axr, R, tw, ys, yh, yb, yg, yr, xa, xw, xb, nose_drop=4.0, nose_r=10.0, nose_flat=0.6,
+              hood_curve=1.5, hood_rise=3.0, lean=1.0, slide=None, rear_glass=True, cab_x=10, seat_dy=26, seat_z=30,
+              eng_dx=-10, exhaust_z=40, rwd=True, mirror=(5, 18, 10), roof_over=0.8, roof_crown=4.0, cowl=True,
+              eng_scale=None):
+    """The shared full-size van (E-Series style, also high-roof Sprinter style): a short crowned hood (cowl top yh)
+    ahead of a tall box. The windshield rises from xa at the belt yb to xw at the glass top yg; the box and its roof go
+    up to yr (yr well above yg: a high roof whose front overhangs the windshield). Cab side glass from xb back to the
+    windshield, front doors from xb to the hood, a side panel behind, the sliding door (slide = (x0, x1)) on the right,
+    twin rear doors with windows (rear_glass). Returns (model, g, d, shell, parts, prof) like sedan(); the nose details
+    are each van's own."""
+    m = Model(name)
+    xf, xr = L / 2, -L / 2
+    s = tw + 4
+    hw = W / 2
+    top = yr - 4
+    prof = Profile(xf=xf, xr=xr, hw=hw, ys=ys, yb=yh, xa=xa, xc=xr, nose_drop=nose_drop, hood_curve=hood_curve,
+                   nose_r=nose_r, nose_flat=nose_flat, tail_r=3, tail_flat=0.9, lean=lean, y_wide=ys + 0.3 * (yb - ys))
+    belt = lambda x: yb
+    m.span("Engine Bay", "Box", xa, axf + R + ARCH, ys, yh - 1, -(hw - s), hw - s, paint=True)
+    m.span("Body", "Box", axr - R - 2, xa, ys, yb, -(hw - s), hw - s, paint=True)
+    end_shell(m, "Front End", prof, axf + R + ARCH, front=True, tuck=2.0, rnd=0.12, paint=True)
+    end_shell(m, "Rear End", prof, axr - R - ARCH, front=False, top=belt, tuck=1.5, rnd=0.1, paint=True)
+    side_panel(m, "Front Fender", xa, axf + R + ARCH, prof, depth=s, cuts=[(axf, G + R, R + 3)], paint=True)
+    side_panel(m, "Rear Quarter Panel", axr - R - ARCH, axr + R + ARCH, prof, top=belt, depth=s, cuts=[(axr, G + R, R + 3)],
+               paint=True)
+    side_panel(m, "Front Door", xb, xa, prof, top=belt, depth=s, paint=True, c=2.5)
+    side_panel(m, "Side Panel", axr + R + ARCH, xb, prof, top=belt, depth=s, paint=True, c=2.5)
+    wheel_arch(m, "Front Wheel", axf, R, prof, hw - s, part="Front Fender", lip=2.6)
+    wheel_arch(m, "Rear Wheel", axr, R, prof, hw - s, part="Rear Quarter Panel", lip=2.6)
+    lid_shell(m, "Hood", prof, xa, xf - 0.8, rise=hood_rise, crown=6, inset=2)
+    if cowl:
+        m.span("Cowl", "Box", xa - 4, xa + 6, yh, yb, -(hw - 2), hw - 2, color=BLACK, finish=GRILLE)
+    z = hw - s / 2
+    m.wheels(axf, axr, z, 2 * R, tw)
+    zb, zt = prof.side_z(yb - 1), prof.side_z(top)
+    gz = lambda y: prof.side_z(y) - 2.5  # cab glass a little in from the body side
+    # the box behind the cab glass, and over it when the roof is high
+    shell(m, "Cargo Box", [(xr, yb - 1, top, zb, zt, 0.22), (xb - 2.5, yb - 1, top, zb, zt, 0.22)], smooth=False, paint=True)
+    secs = []
+    for u in (0.0, 0.34, 0.67, 1.0):
+        x = xa + (xw - xa) * u
+        t = yb + 0.6 + (yg + 0.8 - yb - 0.6) * min(1.0, u + 0.16 * u * (1 - u))
+        secs.append((x, yb - 2, t, gz(yb - 2), gz(t), 0.06))
+    shell(m, "Windshield", secs, color=GLASS, finish=GLASSF)
+    shell(m, "Side Windows", [(xb - 2.5, yb - 2, yg + 1, gz(yb - 2), gz(yg + 1), 0.06), (xw, yb - 2, yg + 1, gz(yb - 2),
+                                                                                       gz(yg + 1), 0.06)],
+          smooth=False, color=GLASS, finish=GLASSF)
+    w0 = zt + roof_over
+    if top - yg > 6:  # high roof: a painted band over the cab glass reaching forward over the windshield
+        xh = xw - 4
+        shell(m, "Roof Front", [(xb - 3, yg + 0.5, top, gz(yg), zt, 0.2), (xw, yg + 0.5, top, gz(yg), zt, 0.2),
+                                (xh, yg + 3, top - 2, gz(yg) - 3, zt - 3, 0.6)], smooth=False, paint=True)
+        xroof = xh
+    else:
+        xroof = xw
+    shell(m, "Roof", [(xr, top - 1, yr - 1, w0, w0 - roof_crown, 1.0), (xr + 3, top - 1, yr, w0, w0 - roof_crown, 1.0),
+                      (xroof - 3, top - 1, yr, w0, w0 - roof_crown, 1.0),
+                      (xroof + 1.5, top - 1, yr - 2.2, w0 - 1.5, w0 - roof_crown - 1.5, 1.0)], paint=True)
+    bar3d_pair(m, "A Pillar", (xa - 1, yb + 0.3, gz(yb) + 0.5), (xw + 0.5, yg + 0.8, gz(yg) + 0.5), 4, 2.2, paint=True)
+    bar3d_pair(m, "B Pillar", (xb - 2.5, yb - 0.5, gz(yb) + 1.2), (xb - 2.5, yg + 0.8, gz(yg) + 1.2), 5, 2.6, paint=True)
+    zc = lean_pos(prof, (ys + top) / 2, 0.5) + 0.6
+    parts = {"Left Mirror": "Left Front Door", "Right Mirror": "Right Front Door"}
+    doors = ["Left Front Door", "Right Front Door"]
+    if slide:
+        x0, x1 = slide
+        m.outline("Right Sliding Door", corner_box(x0, x1, ys + 4, min(top - 6, yg + 4), 2.0), -(zc + 0.5), -(zc - 0.5),
+                  rot=(prof.lean, 0, 0), smooth=True, paint=True)
+        zh = prof.side_z(yb - 4.5)
+        m.span("Right Sliding Door Handle", "Box", x1 - 9, x1 - 3, yb - 6, yb - 3, -(zh + 2.2), -(zh + 1.0), color=BLACK)
+        parts["Right Sliding Door Handle"] = "Right Sliding Door"
+        doors.append("Right Sliding Door")
+    for side, sz in (("Left", 1), ("Right", -1)):
+        m.span(f"{side} Rear Door", "Box", xr - 1, xr, ys + 4, top - 4, *sorted((sz * 0.5, sz * (hw - 3))), paint=True)
+        if rear_glass:
+            m.span(f"{side} Rear Door Window", "Box", xr - 2, xr - 1, yb + 6, min(top - 14, yg), *sorted((sz * 5, sz * (hw - 9))),
+                   color=GLASS, finish=GLASSF)
+            parts[f"{side} Rear Door Window"] = f"{side} Rear Door"
+    zm = prof.side_z(yb + mirror[1] / 2)
+    m.pair_at("Mirror", "Box", (xa - 14, yb + mirror[1] / 2 + 2, zm + mirror[2] / 2 + 0.5), mirror, color=BLACK)
+    sc = engine_scale(ys, yh) if eng_scale is None else eng_scale
+    d = m.drivetrain(axf + eng_dx, ys + 2, axr, exhaust_z, cab_x, ys + seat_dy, seat_z, rwd=rwd, scale=sc, x_tail=xr)
+    door_handles(m, [("Front Door", xb, xa)], yb - 8, prof.side_z(yb - 8) - 0.3, color=BLACK)
+    wipers(m, xa, yh + 3, hw - 8)
+
+    def rear_door_bolts(mm, part):
+        from kit import face  # kit imports this module
+        lo, hi = part_box(mm, part, [part])
+        v = 0.92 if (lo[2] + hi[2]) > 0 else 0.08
+        return face(lo, hi, 0, -1, [(0.2, v), (0.8, v)])
+    g = dict(kind="van", axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=hw, core=hw - s,
+             roof=(xr, xroof + 1, yr, w0 - roof_crown), dice=(xw - 7, yg - 0.6),
+             cb=(xroof - 10, surface_y(m, ["Roof"], xroof - 10, hw - 12) - 0.3, hw - 12), side_pipes=True,
+             doors=doors, bolted_panels=["Left Front Fender", "Right Front Fender"],
+             extra_bolts={"Left Rear Door": rear_door_bolts, "Right Rear Door": rear_door_bolts})
+    shell_ = ["Engine Bay", "Body", "Front End", "Rear End", "Cowl", "Cargo Box", "Roof", "Roof Front", "Left A Pillar",
+              "Right A Pillar", "Left B Pillar", "Right B Pillar", "Left Side Panel", "Right Side Panel"]
+    return m, g, d, shell_, parts, prof

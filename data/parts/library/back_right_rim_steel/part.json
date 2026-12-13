@@ -1,0 +1,60 @@
+{
+ "format": 1,
+ "id": "back_right_rim_steel",
+ "name": "Back Right Steel Hubcap Rim",
+ "tab": "running_gear",
+ "price": [
+  11,
+  100
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "wheel_br",
+ "size": [
+  48.0,
+  48.0,
+  18.0
+ ],
+ "scale": "fit",
+ "mesh": "^brrim_steel",
+ "id_hint": 1130,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_wheels.py",
+ "needs": [
+  "Back Right Brake"
+ ],
+ "off_first": [],
+ "swaps": [
+  "Back Right Wheel"
+ ],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   0.0,
+   3.8,
+   11.0
+  ],
+  [
+   -3.614,
+   1.1743,
+   11.0
+  ],
+  [
+   -2.2336,
+   -3.0743,
+   11.0
+  ],
+  [
+   2.2336,
+   -3.0743,
+   11.0
+  ],
+  [
+   3.614,
+   1.1743,
+   11.0
+  ]
+ ]
+}

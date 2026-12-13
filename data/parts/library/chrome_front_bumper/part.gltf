@@ -1,0 +1,207 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Chrome Front Bumper",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$cbumperf",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$cbumperf",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 1890,
+"type": "VEC3",
+"min": [
+-18.318004608154297,
+-4.864999771118164,
+-62.980472564697266
+],
+"max": [
+17.407878875732422,
+7.635000228881836,
+62.98090744018555
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 1890,
+"type": "VEC3",
+"min": [
+-0.9948398470878601,
+-0.9944584965705872,
+-0.9984298348426819
+],
+"max": [
+0.9948398470878601,
+0.9905028939247131,
+0.9984298348426819
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 1890,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 1080,
+"type": "VEC3",
+"min": [
+-18.106441497802734,
+6.801784515380859,
+-19.079055786132812
+],
+"max": [
+-14.24087142944336,
+10.789861679077148,
+18.720943450927734
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 1080,
+"type": "VEC3",
+"min": [
+-0.9015384316444397,
+-0.9776130318641663,
+-0.9999967217445374
+],
+"max": [
+0.9987270832061768,
+0.9774869084358215,
+0.9999966621398926
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 1080,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 22680,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 22680,
+"byteLength": 22680,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 45360,
+"byteLength": 15120,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 60480,
+"byteLength": 12960,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 73440,
+"byteLength": 12960,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 86400,
+"byteLength": 8640,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Rubber",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.1,
+0.1,
+0.1,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 95040
+}
+]
+}

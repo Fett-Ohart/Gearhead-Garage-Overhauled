@@ -1,0 +1,58 @@
+{
+ "format": 1,
+ "id": "back_right_wheel_sport",
+ "name": "Back Right Wheel Sport",
+ "tab": "running_gear",
+ "price": [
+  25.0,
+  220.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "wheel_br",
+ "size": [
+  52.056,
+  52.056,
+  21.86
+ ],
+ "scale": "fit",
+ "mesh": "^brwheelS",
+ "id_hint": 1078,
+ "universal": false,
+ "special": 0,
+ "from": "cammod kit",
+ "needs": [],
+ "off_first": [],
+ "swaps": [
+  "Back Right Wheel"
+ ],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   1.8608,
+   1.3518,
+   9.4302
+  ],
+  [
+   -0.7107,
+   2.1873,
+   9.4302
+  ],
+  [
+   -2.3,
+   -0.0001,
+   9.4302
+  ],
+  [
+   -0.7107,
+   -2.1875,
+   9.4302
+  ],
+  [
+   1.8608,
+   -1.352,
+   9.4302
+  ]
+ ]
+}

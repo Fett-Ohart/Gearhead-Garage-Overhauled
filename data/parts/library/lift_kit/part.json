@@ -1,0 +1,44 @@
+{
+ "format": 1,
+ "id": "lift_kit",
+ "name": "Lift Kit",
+ "tab": "running_gear",
+ "price": [
+  15.0,
+  160.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "suspension",
+ "size": [
+  8.551,
+  35.112,
+  86.744
+ ],
+ "scale": "fit",
+ "mesh": "^liftkit",
+ "id_hint": 1079,
+ "universal": false,
+ "special": 0,
+ "from": "f150 kit",
+ "needs": [],
+ "off_first": [],
+ "swaps": [
+  "Left Shock",
+  "Right Shock"
+ ],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   2.2757,
+   -15.5557,
+   -41.4713
+  ],
+  [
+   2.2756,
+   -15.5557,
+   41.4723
+  ]
+ ]
+}
