@@ -141,6 +141,8 @@ bool kit_part_id(int id);
 // Merges parts/cars/<folder>/parts.json into def (whatever set_parts_kit says). False if there is none or
 // it can't be read; parts whose id the car already has are skipped.
 bool apply_parts_kit(const AssetPack& pack, const std::string& folder, CarDef& def, std::string* error = nullptr);
+// Shipped kit parts kept out of a car's catalog (secret parts not opened yet, naughty.h). Replaces the set.
+void set_hidden_kit_parts(const std::string& folder, std::vector<int> ids);
 // True if def has parts from a kit.
 bool has_kit(const CarDef& def);
 // The same from car.json already read (the car editor keeps it and edits it).

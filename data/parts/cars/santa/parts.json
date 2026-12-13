@@ -183,7 +183,7 @@
     },
     {
      "tag": 309,
-     "value": 0
+     "value": 4096
     },
     {
      "tag": 310,
@@ -460,6 +460,936 @@
    "stands_for": [
     1002
    ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 194
+    },
+    {
+     "tag": 301,
+     "value": "Krampus Horns"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$khorns"
+    },
+    {
+     "tag": 305,
+     "value": 20.0
+    },
+    {
+     "tag": 306,
+     "value": 30.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       107
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 195
+    },
+    {
+     "tag": 301,
+     "value": "Iron Spikes"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$kspikes"
+    },
+    {
+     "tag": 305,
+     "value": 12.0
+    },
+    {
+     "tag": 306,
+     "value": 45.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       101,
+       102,
+       105,
+       106
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 196
+    },
+    {
+     "tag": 301,
+     "value": "Krampus Chains"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$kchains"
+    },
+    {
+     "tag": 305,
+     "value": 14.0
+    },
+    {
+     "tag": 306,
+     "value": 35.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       101,
+       102
+      ],
+      "floats": [
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 197
+    },
+    {
+     "tag": 301,
+     "value": "Coal Bin"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$kcoalbin"
+    },
+    {
+     "tag": 305,
+     "value": 12.0
+    },
+    {
+     "tag": 306,
+     "value": 1200.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       108
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 198
+    },
+    {
+     "tag": 301,
+     "value": "Krampus Lanterns"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$klanterns"
+    },
+    {
+     "tag": 305,
+     "value": 23.0
+    },
+    {
+     "tag": 306,
+     "value": 169.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       101,
+       102
+      ],
+      "floats": [
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 4096
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 180
+    },
+    {
+     "tag": 301,
+     "value": "Krampus Masks"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 1
+    },
+    {
+     "tag": 304,
+     "value": "#kmasks"
+    },
+    {
+     "tag": 305,
+     "value": 20.0
+    },
+    {
+     "tag": 306,
+     "value": 50.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       7,
+       9
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 199
+    },
+    {
+     "tag": 301,
+     "value": "Sleigh Rod Blower"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$rblower"
+    },
+    {
+     "tag": 305,
+     "value": 150.0
+    },
+    {
+     "tag": 306,
+     "value": 1200.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       108
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1094
+    },
+    {
+     "tag": 301,
+     "value": "Chrome Side Pipes"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$rpipes"
+    },
+    {
+     "tag": 305,
+     "value": 5.0
+    },
+    {
+     "tag": 306,
+     "value": 1625.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       109
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1092
+    },
+    {
+     "tag": 301,
+     "value": "Left Chrome Rail"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^lrail"
+    },
+    {
+     "tag": 305,
+     "value": 18.0
+    },
+    {
+     "tag": 306,
+     "value": 108.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 1024
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ],
+   "stands_for": [
+    1001
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1093
+    },
+    {
+     "tag": 301,
+     "value": "Right Chrome Rail"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^rrail"
+    },
+    {
+     "tag": 305,
+     "value": 18.0
+    },
+    {
+     "tag": 306,
+     "value": 108.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 2048
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ],
+   "stands_for": [
+    1002
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 181
+    },
+    {
+     "tag": 301,
+     "value": "Red Underglow"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$sglow"
+    },
+    {
+     "tag": 305,
+     "value": 8.0
+    },
+    {
+     "tag": 306,
+     "value": 28.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       109
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 182
+    },
+    {
+     "tag": 301,
+     "value": "NAUGHTY Plate"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$splate"
+    },
+    {
+     "tag": 305,
+     "value": 4.0
+    },
+    {
+     "tag": 306,
+     "value": 14.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       108
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 183
+    },
+    {
+     "tag": 301,
+     "value": "Smoked Lanterns"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$slanterns"
+    },
+    {
+     "tag": 305,
+     "value": 18.0
+    },
+    {
+     "tag": 306,
+     "value": 130.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       101,
+       102
+      ],
+      "floats": [
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 4096
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 184
+    },
+    {
+     "tag": 301,
+     "value": "Sack of Coal"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$scoal"
+    },
+    {
+     "tag": 305,
+     "value": 10.0
+    },
+    {
+     "tag": 306,
+     "value": 1000.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       118
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 8192
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
   }
  ],
  "patch": [
@@ -480,39 +1410,70 @@
   {
    "id": 118,
    "remove_dep": [
-    190
+    190,
+    184
    ]
   },
   {
    "id": 101,
    "remove_dep": [
     191,
-    192
+    192,
+    195,
+    196,
+    198,
+    183
    ]
   },
   {
    "id": 102,
    "remove_dep": [
     191,
-    192
+    192,
+    195,
+    196,
+    198,
+    183
    ]
   },
   {
    "id": 105,
    "remove_dep": [
-    192
+    192,
+    195
    ]
   },
   {
    "id": 106,
    "remove_dep": [
-    192
+    192,
+    195
    ]
   },
   {
    "id": 107,
    "remove_dep": [
-    193
+    193,
+    194
+   ]
+  },
+  {
+   "id": 114,
+   "mutex": 8192
+  },
+  {
+   "id": 108,
+   "remove_dep": [
+    197,
+    199,
+    182
+   ]
+  },
+  {
+   "id": 109,
+   "remove_dep": [
+    1094,
+    181
    ]
   }
  ]

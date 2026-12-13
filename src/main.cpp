@@ -5,6 +5,7 @@
 #include <SDL3/SDL_main.h>
 
 #include <algorithm>
+#include <ctime>
 #include <array>
 #include <cstdlib>
 #include <cmath>
@@ -34,6 +35,7 @@
 #include "lotpeople.h"
 #include "autocar.h"
 #include "jobgen.h"
+#include "naughty.h"
 #include "talk.h"
 #include "jobs.h"
 #include "junkyard.h"
@@ -392,6 +394,11 @@ int main(int argc, char** argv) {
     gh::set_enhanced_3d(settings.updated());
     gh::load_kind_profiles(pack);  // vehicle types (pack kinds/; car and bike are built in)
     gh::set_parts_kit(settings.updated());  // Enhanced parts kit (pack parts/cars/<car>/), Original hides it
+    // the naughty Sleigh parts stay out of the catalog until Santa's secret is open on this computer (naughty.h)
+    auto refresh_secret_parts = [&] {
+        gh::set_hidden_kit_parts("santa", gh::naughty::open(settings) ? std::vector<int>{} : gh::naughty::part_ids());
+    };
+    refresh_secret_parts();
     gh::set_overlay_pack(settings.updated() ? &custom_pack : nullptr);  // the player's own parts (custom/parts/cars/<car>/)
     auto pack_for = [&](const std::string& folder) -> const gh::AssetPack& {
         return !pack.exists("cars/" + folder + "/" + folder + ".gltf") &&
@@ -938,11 +945,20 @@ int main(int argc, char** argv) {
             for (const char* p : {"ranger_green", "candy_apple_red", "primer_grey", "barn_red", "harvest_gold", "pit_crew_orange"})
                 if (std::find(m->paints.begin(), m->paints.end(), p) == m->paints.end()) m->paints.push_back(p);
             for (const auto& d : gh::load_decals(pack))
-                if (!d.unlock.empty() && std::find(m->unlocks.begin(), m->unlocks.end(), d.unlock) == m->unlocks.end())
+                if (!d.unlock.empty() && d.unlock != gh::naughty::kDecalUnlock &&
+                    std::find(m->unlocks.begin(), m->unlocks.end(), d.unlock) == m->unlocks.end())
                     m->unlocks.push_back(d.unlock);
             if (std::find(m->unlocks.begin(), m->unlocks.end(), "finish:pearl") == m->unlocks.end()) m->unlocks.push_back("finish:pearl");
             active_roster().save(*m);
         }
+        // Santa's secret: a mechanic who got the apology opens it on this computer too (a save brought from elsewhere);
+        // once open, every mechanic here has the naughty stickers and paints.
+        if (m->stats.count("naughty_sorry") && m->stats["naughty_sorry"] >= 1 && !gh::naughty::open(settings)) {
+            gh::naughty::open_for_good(settings);
+            save_settings();
+            refresh_secret_parts();
+        }
+        if (gh::naughty::open(settings) && gh::naughty::grant(*m)) active_roster().save(*m);
         {   // achievements: what the save can't tell
             namespace fs = std::filesystem;
             badge_facts = {};
@@ -2161,7 +2177,7 @@ int main(int argc, char** argv) {
     bool budget_warned = false;
     // Reward cars (Enhanced): a car for the lot, in random condition and always stock. Returns its name, or ""
     // when the lot is full or the car can't be read.
-    auto give_reward_car = [&](int car_id) -> std::string {
+    auto give_reward_car = [&](int car_id, const std::function<void(gh::Auto&, gh::OwnedCar&)>& shape = {}) -> std::string {
         gh::Mechanic* m = mech();
         const gh::CarInfo* info = gh::find_car(car_infos, car_id);
         if (!m || !info || m->own_car_count() >= m->lot_size(settings.updated())) return {};
@@ -2175,6 +2191,7 @@ int main(int argc, char** argv) {
         c.paint = paint_colors.empty() ? 0 : int(gh::pick_paint(std::min(paint_colors.size(), gh::kChartColors), SDL_randf()));
         c.career_num = ++m->last_car_num;
         ++m->career_cars;
+        if (shape) shape(a, c);
         for (const auto& f : a.fitted()) c.parts.push_back({f.id, car_id, f.condition, f.wiggle, true, 0});
         c.kit = gh::has_kit(def);
         c.worn = gh::worn_for_condition(a);  // the paint looks as tired as the car
@@ -2330,6 +2347,24 @@ int main(int argc, char** argv) {
             if (everyone > 0 && met >= everyone) m->stats["met_everyone"] = 1;
             m->talk = st.to_json();
         }
+        // Enhanced secret (naughty.h): very rarely, Santa comes for the Sleigh in the small hours and doesn't pay.
+        std::string santa_caption;
+        bool santa_took_it = false;
+        if (settings.updated() && random) {
+            const std::time_t now = std::time(nullptr);
+            const std::tm lt = *std::localtime(&now);
+            if (gh::naughty::takes_it(*m, j->car_id, lt.tm_mon + 1, lt.tm_hour, SDL_randf())) {
+                santa_took_it = true;
+                fee = 0;
+                talk_thanks = gh::naughty::tab_note(SDL_randf());
+                talk_note = "No payment. Just sleigh tracks in the snow.";
+                if (const gh::talk::Person* who = talk_lib.person("santa")) {
+                    talk_image = gh::talk::portrait(*who, "smug", pack);
+                    santa_caption = who->name;
+                }
+                gh::naughty::mark_taken(*m);
+            }
+        }
         // Enhanced rewards: a story payoff's title and bonus (or a car instead of the bonus), or a random
         // customer short on cash offering a car instead of the fee.
         int offer_car = -1;
@@ -2371,10 +2406,10 @@ int main(int argc, char** argv) {
                 reward_note += std::string(reward_note.empty() ? "" : "\n") + "Bonus: $" + money(j->reward_bonus) + ".";
             }
         }
-        if (settings.updated() && random && m->own_car_count() < m->lot_size(true) && gh::random_car_due(*m, SDL_randf()))
+        if (settings.updated() && random && !santa_took_it && m->own_car_count() < m->lot_size(true) && gh::random_car_due(*m, SDL_randf()))
             offer_car = gh::pick_reward_car(car_infos, *m, SDL_randf(), SDL_randf());
         if (settings.updated()) {  // a deadline extra met: the tip
-            const float tip = gh::extras_tip(*j, m->work_time - m->job_start_time);
+            const float tip = santa_took_it ? 0.0f : gh::extras_tip(*j, m->work_time - m->job_start_time);
             if (tip > 0) {
                 m->cash += tip;
                 gh::add_stat(*m, "earned", tip);
@@ -2400,7 +2435,7 @@ int main(int argc, char** argv) {
         sounds.play("sound/Sound16/misc/cashreg.wav");
         show(gh::Dialog::job("Job Complete!", !talk_thanks.empty() ? talk_thanks : thanks ? thanks->text : "",
                              !talk_image.empty() ? talk_image : thanks ? job_image(*j, thanks->image) : "",
-                             j->difficulty(), "$" + money(fee), "", {"ok"}, job_caption(*j)));
+                             j->difficulty(), "$" + money(fee), "", {"ok"}, !santa_caption.empty() ? santa_caption : job_caption(*j)));
         if (!talk_note.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, "Payment", talk_note));
         if (!reward_note.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, "Reward", reward_note));
         if (offer_car >= 0) {
@@ -2413,6 +2448,31 @@ int main(int argc, char** argv) {
                                      "Way to go. You've just completed your first job as a Virtual Mechanic."));
             show(gh::Dialog::message(gh::Dialog::Style::game, "The Future",
                                      "With any luck, more jobs will roll in until you can afford to buy your own cars."));
+        }
+        // ...and a few jobs later he makes up for it: the Krampus Sleigh in the lot, the naughty parts, stickers and
+        // paints open for good on this computer.
+        if (settings.updated() && gh::naughty::sorry_due(*m) && m->own_car_count() < m->lot_size(true)) {
+            const bool was_open = gh::naughty::open(settings);
+            gh::naughty::open_for_good(settings);
+            refresh_secret_parts();
+            const std::string car = give_reward_car(gh::kSantaCarId, [&](gh::Auto& a, gh::OwnedCar& c) {
+                gh::naughty::make_krampus(a);
+                if (const int pi = gh::extra_paint_index(gh::naughty::krampus_paint()); pi >= 0) c.paint = pi;
+            });
+            if (car.empty()) {
+                if (!was_open) { settings.secrets.erase(std::remove(settings.secrets.begin(), settings.secrets.end(), std::string(gh::naughty::kSecret)), settings.secrets.end()); refresh_secret_parts(); }
+            } else {
+                save_settings();
+                gh::naughty::mark_sorry(*m);
+                gh::naughty::grant(*m);
+                for (const auto& d : decal_defs)  // the stickers come with one free pack each
+                    if (d.unlock == gh::naughty::kDecalUnlock) gh::add_decals(m->decals, d.id, d.copies);
+                std::string img, cap;
+                if (const gh::talk::Person* who = talk_lib.person("santa")) { img = gh::talk::portrait(*who, "embarrassed", pack); cap = who->name; }
+                show(gh::Dialog::job("A Note on the Lot", gh::naughty::sorry_note(SDL_randf()), img, "", "", "", {"ok"}, cap));
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Reward",
+                                         "The Krampus Sleigh is parked in your Car Lot. Naughty parts, stickers and paints are in the catalog."));
+            }
         }
         shop.bin.clear();
         m->random_job = nullptr;

@@ -8,6 +8,7 @@
 #include "test_layout.inc"
 #include "test_keys.inc"
 #include "test_saves.inc"
+#include "naughty.h"
 #include "test_records.inc"
 #include "test_achievements.inc"
 #include "test_robustness.inc"
@@ -42,5 +43,6 @@
 #include "test_kinds.inc"
 #include "test_talk.inc"
 #include "test_faces.inc"
+#include "test_naughty.inc"
 
 int main() { return check::run_all(); }
