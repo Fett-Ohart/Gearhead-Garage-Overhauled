@@ -131,4 +131,9 @@ TEST(workshop_bay_room_and_setting) {
     CHECK(std::fabs(gh::bay_floor(car, shown, 0) + 30) < 0.01f);
     auto none = [](const std::string& n) { return n == "#block"; };
     CHECK(std::fabs(gh::bay_floor(car, none, 0) + 30) < 0.01f);
+    // every stock wheel swapped for an aftermarket one (kit parts carry open_state = draw only when fitted):
+    // the floor goes under the fitted upgrade wheels, not up to the body
+    tri("^Left Front Sport Wheel", -31); car.parts.back().open_state = true;
+    auto sport = [](const std::string& n) { return n == "#block" || n == "^Left Front Sport Wheel"; };
+    CHECK(std::fabs(gh::bay_floor(car, sport, 0) + 31) < 0.01f);
 }
