@@ -277,7 +277,7 @@ Don't worry, I'm not here to give anyone a ticket. Just get this fixed.
 I need it for house calls. Yes, some of us still do those.
 It's running about as well as my patients' diets.
 @story role=trucker
-Back home my rig's got a million miles on it. This thing quit at fifty thousand.
+Back home my eighteen-wheeler's got a million miles on it. This thing quit at fifty thousand.
 @story role=racer,daredevil
 I've got a race this weekend. It needs to be quick and alive.
 I jumped it. I shouldn't have jumped it.

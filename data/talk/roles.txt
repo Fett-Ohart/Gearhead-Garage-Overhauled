@@ -13,7 +13,7 @@ I visit folks all over the county in this. It's been a faithful servant. Until t
 @close role=pastor
 Bless you. And bless your wrenches.
 @story role=trucker
-I drive a big rig all week. This is my day off, and it picked today to quit.
+I drive an eighteen-wheeler all week. This is my day off, and it picked today to quit.
 Eighteen wheels I can handle. This little thing has me stumped.
 @close role=trucker
 Ten-four. I'll be at the diner.

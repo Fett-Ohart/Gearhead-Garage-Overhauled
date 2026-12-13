@@ -480,3 +480,18 @@ TEST(talk_people_json_adds_roles_and_variants_inherit) {
     const auto* q = lib.person("burgle_2");
     CHECK(q && q->name == "Sal" && q->age == gh::talk::Age::senior && q->has_role("shady"));  // the variant says the shady lines too
 }
+
+TEST(talk_rigs_and_campers_have_their_own_lines) {
+    CHECK(gh::talk::vehicle_group("rig") == "rig" && gh::talk::vehicle_group("rv") == "camper" && gh::talk::vehicle_group("trailer") == "camper");
+    CHECK(gh::talk::vehicle_group("camper") == "camper" && gh::talk::vehicle_group("car") == "car");
+    auto& w = talk_world();
+    if (!w.ok) { CHECK(false); return; }
+    for (const char* g : {"rig", "camper"}) {
+        int n = 0;
+        for (const auto& l : w.lib.lines("story")) {
+            auto it = l.filter.find("vehicle");
+            if (it != l.filter.end() && it->second.size() == 1 && it->second[0] == g) ++n;
+        }
+        CHECK(n >= 10);
+    }
+}
