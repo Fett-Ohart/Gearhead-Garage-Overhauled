@@ -26,6 +26,7 @@
 #include "auction.h"
 #include "buyers.h"
 #include "outdoor.h"
+#include "people.h"
 #include "lotlist.h"
 #include "autocar.h"
 #include "jobgen.h"
@@ -419,7 +420,19 @@ int main(int argc, char** argv) {
     gh::Model stage_model;
     std::shared_ptr<gh::GpuModel> stage_gpu, turntable_gpu;
     std::string stage_for;  // what the stage dressing was built for (car, size, lot number)
-    std::shared_ptr<gh::GpuModel> bidders_gpu;  // the floor in front of the stage
+    std::shared_ptr<gh::GpuModel> bidders_gpu;  // the floor in front of the stage (people, src/people.h)
+    // Enhanced hall people (src/people.h): the crowd in the seats (one cell each, drawn over the chairs) and the two
+    // auctioneers on the stage, the podium (gavel) and the ring worker who spots bids
+    struct CrowdSeat { int chair = 0; gh::PersonLook look; uint32_t seed = 0; float glance_t = 9, glance_dir = 0; };
+    std::vector<CrowdSeat> crowd_seats;
+    std::map<std::string, gh::Mat4> crowd_xf, staff_xf;
+    std::shared_ptr<gh::GpuModel> staff_gpu;
+    int staff_for = -1;          // which way round the staff model was built (staff_swap)
+    bool staff_swap = false;     // the woman runs the podium (rolled each visit)
+    gh::PersonLook staff_look[2];  // 0 at the podium, 1 the ring worker
+    gh::AuctionStaff staff;
+    int staff_call_seen = 0;
+    std::vector<gh::PersonLook> named_people;  // people/people.json
     std::shared_ptr<gh::GpuModel> hall_chairs_gpu;  // the hall 3D chairs over the painted ones
     SDL_Texture* hall_floor_tex = nullptr;
     std::vector<std::string> stage_hide, bidders_hide;
@@ -938,6 +951,55 @@ int main(int argc, char** argv) {
     auto view_aspect = [&](const SDL_Rect& v) {
         const SDL_FRect r = draw.place(SDL_FRect{float(v.x), float(v.y), float(v.w), float(v.h)});
         return r.h > 0 ? r.w / r.h : 1.0f;
+    };
+    // Enhanced hall people: where the two auctioneers stand (world; 0 behind the podium, 1 the ring worker on the
+    // stage front) and which way a spot is from them (radians, + to their left; they face the crowd, +z)
+    // The auctioneer stands right behind the podium as the stage view sees it (the podium between them and the
+    // view), the ring worker on the carpet stage right, behind the LOT board; both face the view's home position.
+    auto staff_spot = [&](int who) -> gh::Vec3 {
+        const gh::Vec3 eye = auction_home_cam.eye();
+        if (who == 0) {
+            const gh::Vec3 pod{stage_centre.x - stage_radius - 80, stage_centre.y, stage_centre.z - stage_radius * 0.15f};
+            gh::Vec3 away{pod.x - eye.x, 0, pod.z - eye.z};
+            away = gh::normalize(away);
+            return pod + away * 34.0f;
+        }
+        return {stage_centre.x + stage_radius + 30, stage_centre.y, stage_centre.z - stage_radius * 0.4f};
+    };
+    auto staff_facing = [&](int who) {  // the way they face, as a turn for gh::person_place
+        const gh::Vec3 p = staff_spot(who), eye = auction_home_cam.eye();
+        return std::atan2(-(eye.x - p.x), -(eye.z - p.z));
+    };
+    auto staff_dir = [&](int who, gh::Vec3 at) {  // + to their left
+        const gh::Vec3 p = staff_spot(who);
+        const float yaw = staff_facing(who);
+        const float fx = -std::sin(yaw), fz = -std::cos(yaw);  // facing
+        const float vx = at.x - p.x, vz = at.z - p.z;
+        return std::atan2(vx * fz - vz * fx, vx * fx + vz * fz);
+    };
+    // A seat in the rows below the stage view (gh::kHallChairs), as a spot in the hall the staff can point at
+    auto chair_world = [&](int chair) {
+        const gh::Camera& c = auction_home_cam;
+        const gh::Vec3 e = c.eye(), f = gh::normalize(c.target - e);
+        const gh::Vec3 r = gh::normalize(gh::cross(f, {0, 1, 0}));
+        const SDL_Rect& v = ui.current().view3d;
+        const gh::CrowdChair& ch = gh::kHallChairs[size_t(std::clamp(chair, 0, int(gh::kHallChairs.size()) - 1))];
+        const float nx = (ch.x + ch.width * 0.5f - (float(v.x) + float(v.w) * 0.5f)) / std::max(1.0f, float(v.w) * 0.5f);
+        // taken at the stage's depth so the arm reads on screen as pointing that side (nearer, it foreshortens)
+        const float d = gh::length(stage_centre - e) * 0.8f;
+        const float half = d * std::tan(c.fov_y * 0.5f) * view_aspect(v);
+        gh::Vec3 p = e + f * d + r * (nx * half);
+        p.y = stage_centre.y;
+        return p;
+    };
+    // On a wide screen, how far a hall chair (and the person in it) moves over: the chairs keep their size and go
+    // where the stretched hall floor and 3D view put that spot (the classic painted chairs follow the art's seam)
+    auto chair_dx = [&](const gh::CrowdChair& c) {
+        const float cx = c.x + c.width * 0.5f;
+        if (!draw.layout.wide()) return 0.0f;
+        if (std::getenv("GH_STAGE_STYLE")) return draw.layout.map_x(cx, 400) - cx;
+        const SDL_FRect fl = draw.layout.map_rect({gh::kHallFloorX0, gh::kHallFloorTop, gh::kHallFloorX1 - gh::kHallFloorX0, 470 - gh::kHallFloorTop});
+        return fl.x + (cx - gh::kHallFloorX0) * fl.w / (gh::kHallFloorX1 - gh::kHallFloorX0) - cx;
     };
     auto in_view3d = [&](SDL_FPoint p) {
         const SDL_Rect& v = ui.current().view3d;
@@ -2825,6 +2887,7 @@ int main(int argc, char** argv) {
             if (const char* t = std::getenv("GH_SALE_DAY"); t && settings.updated())  // tests: 0 none, 1 trucks, 2 muscle, 3 barn, 4 bikes
                 sale_day = gh::SaleDay(std::clamp(std::atoi(t), 0, 4));
             if (sale_day != was) auction_queue.clear();  // a new day, a new line-up
+            staff_swap = SDL_rand(2) == 0;  // who runs the podium today
             auction_next();
         }
     };
@@ -2854,6 +2917,7 @@ int main(int argc, char** argv) {
         if (settings.auction_updated() && scene_gpu) {
             stage_call = auction.has_bids() ? 3 : 4;
             if (auction.has_bids()) {
+                staff.sold();
                 sounds.play(SDL_rand(2) ? "sound/extra/gavel_a.wav" : "sound/extra/gavel_b.wav");
                 const auto bells = gh::sound_takes(pack, "extra", "sold_bell");  // and the SOLD bell
                 if (!bells.empty()) sounds.play(bells[size_t(SDL_rand(int(bells.size())))]);
@@ -2931,6 +2995,10 @@ int main(int argc, char** argv) {
         }
         if (lot_full()) { lot_full_msg(); return; }
         auction.player_bid();
+        if (settings.auction_updated() && scene_gpu) {  // the staff spot the player's bid
+            const gh::Vec3 eye = cam.eye();
+            staff.bid(staff_dir(0, eye), staff_dir(1, eye));
+        }
         auction_last_price = auction_my_bid = auction.price();
         sounds.play("sound/Sound16/auction/tone1.wav");
     };
@@ -5545,8 +5613,17 @@ int main(int argc, char** argv) {
                     sounds.play(std::string("sound/Sound16/auction/") + calls[size_t(SDL_rand(10))] + ".wav");
                     const int who = auction.high_bidder();
                     if (settings.auction_updated() && scene_gpu && who >= 1 && who <= 4) {  // that bidder's paddle goes up
-                        bid_raise[who - 1] = 1.4f;
+                        bid_raise[who - 1] = gh::kPaddleUp;
                         sounds.play("sound/extra/bid_paddle.wav");
+                        const gh::Vec3 at = chair_world(who - 1);  // the staff point at them, neighbours glance over
+                        staff.bid(staff_dir(0, at), staff_dir(1, at));
+                        const float bx = gh::kHallChairs[size_t(who - 1)].x + gh::kHallChairs[size_t(who - 1)].width * 0.5f;
+                        for (auto& cs : crowd_seats) {
+                            if (cs.chair == who - 1 || SDL_rand(10) < 4) continue;
+                            const float cx = gh::kHallChairs[size_t(cs.chair)].x + gh::kHallChairs[size_t(cs.chair)].width * 0.5f;
+                            cs.glance_t = 0;
+                            cs.glance_dir = (bx < cx ? 1.0f : -1.0f) * (0.45f + 0.3f * SDL_randf());
+                        }
                     }
                 }
                 auction_last_price = auction.price();
@@ -5558,6 +5635,34 @@ int main(int argc, char** argv) {
             if (!auction.open()) auction_closed();
         }
         for (float& t : bid_raise) t = std::max(0.0f, t - float(now - last_tick) / 1000.0f);
+        if (ui.current_name() == "auction" && settings.auction_updated() && !menu.open() && !away) {  // the hall's people
+            const float dt = std::min(float(now - last_tick) / 1000.0f, 0.1f);
+            for (auto& cs : crowd_seats) cs.glance_t += dt;
+            if (stage_call != staff_call_seen) {
+                staff_call_seen = stage_call;
+                if (stage_call == 1) staff.call(gh::AuctionStaff::Call::once);
+                else if (stage_call == 2) staff.call(gh::AuctionStaff::Call::twice);
+                else if (stage_call == 0) staff.call(gh::AuctionStaff::Call::none);
+            }
+            staff.talking = auction.open();
+            staff.tick(dt);
+            if (const char* demo = std::getenv("GH_AUCTION_POSE")) {  // screenshots: hold a moment (bidN, twice, sold)
+                const std::string d = demo;
+                if (d.rfind("bid", 0) == 0 && d.size() == 4) {
+                    const int k = std::clamp(d[3] - '1', 0, 3);
+                    bid_raise[k] = gh::kPaddleUp * 0.5f;
+                    if (staff.t - staff.point_at > 0.5f) {
+                        const gh::Vec3 at = chair_world(k);
+                        staff.bid(staff_dir(0, at), staff_dir(1, at));
+                        staff.point_at = staff.t - 0.5f;
+                    }
+                } else if (d == "twice") {
+                    staff.call(gh::AuctionStaff::Call::twice);
+                } else if (d == "sold" && staff.bang < 0 && staff.t > 2) {
+                    staff.sold();
+                }
+            }
+        }
         if (!dlg.open() && !menu.open() && mech() && (ui.current_name() == "workshop" || ui.current_name() == "carlot")) {
             if (buyer_moment && ui.current_name() == "workshop" && !job_showcase_until) {
                 buyer_moment = false;
@@ -6223,6 +6328,10 @@ int main(int argc, char** argv) {
                     }
                 }
             }
+            {
+                static bool first_cam = true;  // started straight on the auction screen (--screen): its own view
+                if (first_cam && ui.current_name() == "auction" && car_gpu) { first_cam = false; place_car(); auction_cam(); items[0].transform = car_place; }
+            }
             if (ui.current_name() == "auction" && stage_placed_updated != (settings.auction_updated() && scene_gpu != nullptr)) {
                 place_car();  // the Auction setting changed: move the car on or off the turntable
                 auction_cam();
@@ -6237,13 +6346,34 @@ int main(int argc, char** argv) {
                     stage_model = gh::make_stage_dressing(stage_centre, stage_radius, car.max.y - car.min.y, std::max(1, stage_lot), plank, banner);
                     stage_gpu = r3d.upload(stage_model);
                     turntable_gpu = r3d.upload(gh::make_turntable(stage_radius, gh::kTurntableHeight, plank));
-                    // the crowd sits in the painted chairs below the view: one figure per chair, side by side in a row
-                    // drawn on its own and laid over the chairs (gh::kAuctionChairs)
-                    std::vector<gh::BidderSpot> spots;
-                    for (size_t k = 0; k < gh::kAuctionChairs.size(); ++k)
-                        spots.push_back({{float(k) * gh::kCrowdCell, 0, 0}, 0, 1});
-                    bidders_gpu = r3d.upload(gh::make_bidders(spots, 4, uint32_t(stage_lot)));
+                    // the crowd sits in the chairs below the view: one person per chair, side by side in a row drawn on
+                    // its own and laid over the chairs (gh::kHallChairs; the first four bid). People come from 48
+                    // regulars, shuffled for each car; in the hall the two empty edge seats are taken now and then.
+                    {
+                        const bool hall_rows = std::getenv("GH_STAGE_STYLE") == nullptr;
+                        int pool[48];
+                        for (int k = 0; k < 48; ++k) pool[k] = k;
+                        for (int k = 47; k > 0; --k) std::swap(pool[k], pool[SDL_rand(k + 1)]);
+                        crowd_seats.clear();
+                        for (int c : {4, 0, 1, 5, 2, 3}) {  // back row first
+                            if (c >= 4 && (!hall_rows || SDL_rand(10) < 4)) continue;
+                            CrowdSeat cs;
+                            cs.chair = c;
+                            cs.seed = uint32_t(pool[crowd_seats.size()]) + 1;
+                            cs.look = gh::person_look(cs.seed);
+                            crowd_seats.push_back(cs);
+                        }
+                        gh::Model cm;
+                        cm.name = "crowd";
+                        for (size_t i = 0; i < crowd_seats.size(); ++i) {
+                            gh::PersonProps pp;
+                            if (crowd_seats[i].chair < 4) pp.paddle = 100 + int(SDL_rand(900));
+                            gh::add_person(cm, crowd_seats[i].look, "c" + std::to_string(i), pp);
+                        }
+                        bidders_gpu = r3d.upload(cm);
+                    }
                     stage_for = key;
+                    staff.car(staff_dir(0, stage_centre), staff_dir(1, stage_centre));  // a new car: the staff present it
                 }
                 const gh::Mat4 spin = gh::translate(stage_centre) * gh::rotate({0, 1, 0}, stage_turn) * gh::translate(stage_centre * -1.0f);
                 items[0].transform = spin * car_place;
@@ -6266,9 +6396,43 @@ int main(int argc, char** argv) {
                 if (settings.updated()) props_items(items, "stage", stage_centre, stage_radius);
                 if (stage_gpu) {
                     stage_hide = gh::stage_hidden_calls(stage_call);
+                    if (settings.updated()) stage_hide.push_back("stage:gavel");  // the auctioneer holds it
                     items.emplace_back();
                     items.back().model = stage_gpu;
                     items.back().hidden_nodes = &stage_hide;
+                }
+                if (settings.updated()) {  // the two auctioneers (Enhanced people)
+                    if (!staff_gpu || staff_for != int(staff_swap)) {
+                        if (named_people.empty())
+                            if (auto j = pack.exists("people/people.json") ? pack.load_json("people/people.json") : std::nullopt) named_people = gh::people_from_json(*j);
+                        auto named = [&](const char* id, bool woman) {
+                            for (const auto& p : named_people) if (p.id == id) return p;
+                            return gh::auctioneer_look(woman);
+                        };
+                        staff_look[0] = named(staff_swap ? "auctioneer_f" : "auctioneer_m", staff_swap);
+                        staff_look[1] = named(staff_swap ? "auctioneer_m" : "auctioneer_f", !staff_swap);
+                        gh::Model sm;
+                        sm.name = "staff";
+                        gh::PersonProps gavel;
+                        gavel.gavel = true;
+                        gh::add_person(sm, staff_look[0], "sp", gavel);
+                        gh::add_person(sm, staff_look[1], "sr");
+                        staff_gpu = r3d.upload(sm);
+                        staff_for = int(staff_swap);
+                    }
+                    staff_xf.clear();
+                    for (int who = 0; who < 2; ++who) {
+                        const std::string prefix = who == 0 ? "sp" : "sr";
+                        std::map<std::string, gh::Mat4> one;
+                        gh::person_pose_nodes(staff_look[who], prefix, who == 0 ? staff.podium_pose() : staff.ring_pose(), one);
+                        const gh::Vec3 at = staff_spot(who);
+                        const gh::Mat4 place = gh::person_place(at, staff_facing(who));  // facing the crowd
+                        for (auto& [node, mx] : one) staff_xf[node] = place * mx;
+                        env.shadows.push_back({at.x, at.z, 16, 12, stage_centre.y, 0, 0.35f, 10});
+                    }
+                    items.emplace_back();
+                    items.back().model = staff_gpu;
+                    items.back().node_xf = &staff_xf;
                 }
             }
             // cars with wheels off stand on cinder blocks (Enhanced, both looks: they stand at their wheels' height)
@@ -6349,7 +6513,9 @@ int main(int argc, char** argv) {
                                 SDL_FRect src{float(k * cw), 0, float(cw), float(ch)};
                                 SDL_FRect dst{c.x + c.width * 0.5f - gh::kCrowdCell * 0.5f * g, c.top - (gh::kHallChairTop - gh::kChairBackTop) * g,
                                               gh::kCrowdCell * g, gh::kHallChairTop * g};
+                                draw.layout.push(chair_dx(c));  // one piece, never stretched across the wide-screen room
                                 tex_at(ren, draw, ct, &src, dst);
+                                draw.layout.pop();
                             }
                         }
                     }
@@ -6367,16 +6533,30 @@ int main(int argc, char** argv) {
                         fill_at(ren, draw, below);
                         SDL_SetRenderDrawBlendMode(ren, old_mode);
                     }
-                    if (bidders_gpu && stage_placed_updated) {  // the crowd in the chairs, backs to us
-                        std::vector<bool> up;
-                        for (float t : bid_raise) up.push_back(t > 0);
-                        bidders_hide = gh::bidders_hidden(4, up);
-                        for (size_t k = 0; k < gh::kAuctionChairs.size(); ++k)
-                            bidders_hide.push_back("bidder:" + std::to_string(k + 1) + ":chair");
+                    if (bidders_gpu && stage_placed_updated && !crowd_seats.empty()) {  // the crowd in the chairs, backs to us
+                        // each person posed in their own cell of the row: seated, looking round now and then, glancing
+                        // at whoever bid, paddle up while bid_raise runs (gh::crowd_pose)
+                        const float t = float(SDL_GetTicks()) / 1000.0f;
+                        crowd_xf.clear();
+                        bidders_hide.clear();
+                        constexpr float kSeatScale = 0.88f;  // the crowd's size against the chairs
+                        for (size_t i = 0; i < crowd_seats.size(); ++i) {
+                            const CrowdSeat& cs = crowd_seats[i];
+                            const std::string prefix = "c" + std::to_string(i);
+                            const float raise = cs.chair < 4 ? bid_raise[cs.chair] : 0.0f;
+                            const float g = cs.glance_t;
+                            const float look = cs.glance_dir * (g < 0.25f ? g / 0.25f : g < 1.2f ? 1.0f : std::max(0.0f, 1 - (g - 1.2f) / 0.4f));
+                            std::map<std::string, gh::Mat4> one;
+                            gh::person_pose_nodes(cs.look, prefix, gh::crowd_pose(cs.look, 44.0f / kSeatScale, t, cs.seed, raise, look), one);
+                            const gh::Mat4 place = gh::person_place({float(i) * gh::kCrowdCell, 0, 0}, 0, kSeatScale);
+                            for (auto& [node, mx] : one) crowd_xf[node] = place * mx;
+                            if (raise <= 0) bidders_hide.push_back(gh::person_prop_node(prefix, "paddle"));
+                        }
                         std::vector<gh::Renderer3D::Item> crowd(1);
                         crowd[0].model = bidders_gpu;
                         crowd[0].hidden_nodes = &bidders_hide;
-                        const int n = int(gh::kAuctionChairs.size());
+                        crowd[0].node_xf = &crowd_xf;
+                        const int n = int(crowd_seats.size());
                         const float ppu = 1.7f * std::max(1.0f, scale);  // pixels per unit, about the front row's size
                         const int cw = int(std::lround(gh::kCrowdCell * ppu)), ch = int(std::lround(gh::kCrowdHeight * ppu));
                         gh::Camera cc;
@@ -6384,20 +6564,24 @@ int main(int argc, char** argv) {
                         cc.pitch = gh::kCrowdPitch;
                         cc.distance = 20000;
                         cc.fov_y = 2 * std::atan(gh::kCrowdHeight * 0.5f * std::cos(cc.pitch) / cc.distance);
+                        cc.ortho = gh::kCrowdHeight * 0.5f * std::cos(cc.pitch);  // flat: no depth fighting on faces
                         cc.target = {float(n - 1) * gh::kCrowdCell * 0.5f, gh::kCrowdBottom + gh::kCrowdHeight * 0.5f, 0};
                         const float clear0[4] = {0, 0, 0, 0};
                         if (SDL_Texture* ct = r3d.draw(cw * n, ch, cc, crowd, clear0, nullptr, 1, 1)) {
                             SDL_SetTextureBlendMode(ct, SDL_BLENDMODE_BLEND_PREMULTIPLIED);
-                            SDL_Rect clip{v3.x, 0, v3.w, 470};
+                            const SDL_FRect clip_f = draw.place(SDL_FRect{float(v3.x), 0, float(v3.w), 470});  // wide screens too
+                            SDL_Rect clip{int(clip_f.x), int(clip_f.y), int(clip_f.w), int(clip_f.h)};
                             SDL_SetRenderClipRect(ren, &clip);
                             for (int k = 0; k < n; ++k) {
-                                const gh::CrowdChair& c = gh::kAuctionChairs[size_t(k)];
+                                const gh::CrowdChair& c = gh::kHallChairs[size_t(crowd_seats[size_t(k)].chair)];
                                 const float g = c.width / gh::kChairBackUnits;  // screen units per figure unit
                                 const float vis = gh::kCrowdBottom + gh::kCrowdHeight - gh::kChairBackTop;  // above the chair back
                                 SDL_FRect src{float(k * cw), 0, float(cw), vis * ppu};
                                 SDL_FRect dst{c.x + c.width * 0.5f - gh::kCrowdCell * 0.5f * g, c.top - vis * g,
                                               gh::kCrowdCell * g, vis * g};
+                                draw.layout.push(chair_dx(c));  // sits in its chair on wide screens too
                                 tex_at(ren, draw, ct, &src, dst);
+                                draw.layout.pop();
                             }
                             SDL_SetRenderClipRect(ren, nullptr);
                         }
@@ -7214,6 +7398,7 @@ int main(int argc, char** argv) {
     salesign_gpu.reset();
     windowcards_gpu.reset();
     bidders_gpu.reset();
+    staff_gpu.reset();
     hall_chairs_gpu.reset();
     if (hall_floor_tex) SDL_DestroyTexture(hall_floor_tex);
     blocks_cache.clear();

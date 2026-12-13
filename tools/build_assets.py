@@ -137,6 +137,10 @@ def main():
         if f.endswith('.txt'):
             shutil.copy(os.path.join(ROOT, 'data', 'talk', f), os.path.join(tdir, f))
 
+    step('people')  # Enhanced: named characters' recipes, one per portrait and 3D body (src/people.h)
+    os.makedirs(os.path.join(out, 'people'), exist_ok=True)
+    shutil.copy(os.path.join(ROOT, 'data', 'people', 'people.json'), os.path.join(out, 'people', 'people.json'))
+
     step('shop manual')   # Enhanced in-game guide: art from the game's own plate and fonts, data/manual pages
     print('  ' + run('make_manual_art.py', out))
 
