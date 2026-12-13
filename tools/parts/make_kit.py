@@ -17,6 +17,7 @@ from carmesh import CarMesh, nearest_dist, uv_from      # noqa: E402
 from kitlib import Kit                                  # noqa: E402
 import kitlib, textures                                 # noqa: E402
 import fitlib, wheels                                   # noqa: E402
+import holiday_parts                                    # noqa: E402
 
 TOUCH = 0.8    # a part counts as touching its mount within this distance (units; 64 = 1 m)
 BOLT = 1.8     # a bolt must sit this close to its part's surface
@@ -165,6 +166,10 @@ def main():
     mod.build(kit, ctx)
     lib_ids = getattr(mod, 'LIBRARY', None)
     fit_library(kit, ctx, [p['id'] for p in wheels.all_parts()] if lib_ids is None else lib_ids)
+    mpath = os.path.join(out, 'mounts.json')
+    if os.path.exists(mpath):   # holiday picks P1-P6: after everything else, so earlier ids and swap bits stay put
+        made = holiday_parts.add(kit, ctx, json.load(open(mpath)))
+        if made: print(f'holiday: {len(made)} parts ({", ".join(made)})')
     tris = kit.write()
     good = check(kit, ctx)
     print(f'{car}: {len(kit.parts)} parts, {tris} triangles, written to {out}')

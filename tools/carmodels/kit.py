@@ -17,6 +17,7 @@ import sys
 from parts import *  # noqa: F401,F403
 from dress import dress  # noqa: E402
 from depth import depth  # noqa: E402
+import holiday_kit  # noqa: E402
 from parts import ENGINE, GEAR, BODY, G, ARCH, GREY, DARK, BLACK, CHROME, RED, WHITE, AMBER, GLASS, GLASSF, LIGHT, GRILLE  # noqa
 
 TINT = (0.10, 0.12, 0.14)
@@ -330,16 +331,19 @@ def add_kit(m, g, d):
     cb_antenna(m, g)
     tow_hitch(m, g)
     roof_rack(m, g)
+    holiday_kit.add_holiday(m, g)  # holiday picks P1-P6
 
 
 SWAPS = [("Radiator", ["Performance Radiator"]), ("Exhaust Manifold", ["Headers"]), ("Muffler", ["Side Pipes"]),
          ("Hood", ["Hood Scoop"]), ("Front Bumper", ["Front Chrome Bumper"]), ("Rear Bumper", ["Rear Chrome Bumper"]),
          ("Seats", ["Bucket Seats"]), ("Side Windows", ["Window Tint"]), ("Rear Window", ["Window Tint"]),
          ("Front Shocks", ["Lift Kit"]), ("Rear Shocks", ["Lift Kit"])] + \
-        [(w, [w.replace(" Wheel", " Sport Wheel")]) for w in WHEELS]
+        [(w, [w.replace(" Wheel", " Sport Wheel")]) for w in WHEELS] + holiday_kit.SWAPS
 CUSTOM = {"Performance Radiator", "Headers", "Side Pipes", "Hood Scoop", "Front Chrome Bumper", "Rear Chrome Bumper",
           "Bucket Seats", "Window Tint", "Lift Kit", "Rear Spoiler", "Roll Bar", "Light Bar", "Fuzzy Dice", "CB Antenna",
-          "Tow Hitch", "Roof Rack", "Nitrous Bottle", "Nitrous Lines"} | {w.replace(" Wheel", " Sport Wheel") for w in WHEELS}
+          "Tow Hitch", "Roof Rack", "Nitrous Bottle", "Nitrous Lines"} | {w.replace(" Wheel", " Sport Wheel") for w in WHEELS} | \
+         set(holiday_kit.PARTS)
+PRICES.update(holiday_kit.PRICES)
 
 
 def parts_of(m):
@@ -661,6 +665,11 @@ def add_rules(m, g):
     if g.get("spoiler") == "trunk":
         dep("Rear Spoiler", "attach", [g["trunk"]])
         dep(g["trunk"], "remove", ["Rear Spoiler"])
+    for part, stock in holiday_kit.ON.items():  # a holiday bolt-on comes off before the part it clips onto
+        if stock:
+            dep(stock, "remove", [part])
+            if stock == "Hood":
+                dep("Hood Scoop", "remove", [part])
     for part, kind, names in g.get("deps", []):
         dep(part, kind, names)
     m.rules = rules

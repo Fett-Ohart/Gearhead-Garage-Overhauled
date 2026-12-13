@@ -2460,11 +2460,18 @@ int main(int argc, char** argv) {
                     asked.insert(asked.end(), e.parts.begin(), e.parts.end());
                 }
                 for (const auto& f : car_state->fitted())
-                    if (const gh::PartDef* d = car_def.part(f.id); d && d->custom && std::find(asked.begin(), asked.end(), f.id) == asked.end()) ++p.upgrades;
+                    if (const gh::PartDef* d = car_def.part(f.id); d && d->custom && std::find(asked.begin(), asked.end(), f.id) == asked.end()) {
+                        if (!gh::talk::holiday_part_theme(d->name).empty()) p.holiday_part = d->name;  // T2: they spot it
+                        else ++p.upgrades;
+                    }
             }
             int decal_asks = 0;
             for (const auto& e : j->extras) decal_asks += e.kind == gh::Job::Extra::decal;
             p.decals = std::max(0, int(m->job_decals.size()) - decal_asks);
+            if (p.decals > 0)
+                for (const auto& jd : m->job_decals)
+                    for (const auto& dd : decal_defs)
+                        if (dd.id == jd[0] && dd.section == "holiday") p.holiday_decal = dd.name;
             const auto res = gh::talk::pickup(talk_lib, st, *j, p, in, talk_rnd);
             fee = std::round(fee * res.fee_factor);
             talk_thanks = res.text;

@@ -837,3 +837,36 @@ TEST(talk_message_boxes_grow_to_fit) {
     f.set_scale(1.0f);
 }
 
+
+TEST(talk_customers_spot_holiday_parts) {  // holiday pick T2: antlers in December, antlers in July, a holiday sticker
+    auto& w = talk_world();
+    if (!w.ok) { CHECK(false); return; }
+    CHECK(gh::talk::holiday_part_theme("Reindeer Antlers") == "christmas" && gh::talk::holiday_part_theme("Bunny Tail ") == "easter");
+    CHECK(gh::talk::holiday_part_theme("Roof Rack").empty());
+    std::mt19937 gen(7);
+    std::uniform_real_distribution<float> u(0.0f, 0.9999f);
+    auto rnd = [&] { return u(gen); };
+    gh::Job j;
+    j.id = gh::kRandomJobId;
+    j.start = {{0, 1, 1}, {0, 2, 1}};
+    j.phases = {{0, "Fix it.", 0}, {1, "Fix it.", 0}, {2, "Thanks.", 1}};
+    j.talk = {{"person", "granny"}, {"age", "senior"}, {"mood", "happy"}, {"car", "Mustang"}};
+    int spotted = 0, december = 0;
+    for (int i = 0; i < 20; ++i) {
+        gh::talk::State st;
+        gh::talk::DressInput in;
+        in.when.weather = "snow";
+        in.when.year = 2026; in.when.month = i % 2 ? 12 : 7; in.when.day = i % 2 ? 24 : 10;
+        gh::talk::Pickup p;
+        p.seconds = 300;
+        if (i < 16) p.holiday_part = "Reindeer Antlers"; else p.holiday_decal = "Snowman";
+        auto r = gh::talk::pickup(w.lib, st, j, p, in, rnd);
+        CHECK(r.text.find('{') == std::string::npos);
+        const bool says = r.text.find(i < 16 ? "antlers" : "Snowman") != std::string::npos ||
+                          r.text.find("snowman") != std::string::npos || r.text.find("December") != std::string::npos ||
+                          r.text.find("Christmas") != std::string::npos || r.text.find("holiday") != std::string::npos;
+        spotted += says;
+        december += i % 2 && i < 16 && r.text.find("not even December") != std::string::npos;
+    }
+    CHECK(spotted >= 16 && december == 0);  // never "it's not even December" on Christmas Eve
+}

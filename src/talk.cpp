@@ -455,7 +455,7 @@ const std::map<std::string, std::vector<Age>>& slot_ages() {
     static const std::vector<Age> all = {Age::teen, Age::young, Age::adult, Age::senior};
     static const std::map<std::string, std::vector<Age>> m = {
         {"car", all}, {"vehicle", all}, {"vehicles", all}, {"part", all}, {"minutes", all}, {"fee", all}, {"offer", all},
-        {"price", all}, {"pay", all}, {"decal", all}, {"color", all}, {"fav", all}, {"lastcar", all}, {"mycar", all},
+        {"price", all}, {"pay", all}, {"decal", all}, {"color", all}, {"fav", all}, {"thing", all}, {"lastcar", all}, {"mycar", all},
         {"player", all}, {"referrer", all}, {"wish", all}, {"upgrade", all}, {"rims", all}, {"tyres", all}, {"hp", all},
         {"handling", all}, {"where", all}, {"sibling", all}, {"friend", all}, {"pet", all},
         {"kid", {Age::adult}},
@@ -701,6 +701,18 @@ std::string say(const Library& lib, State& st, const std::string& cat, const Ctx
     remember(st, c.person ? c.person->id : std::string(), l->id);
     if (then) *then = l->then;
     return fill(lib, l->text, c, rnd);
+}
+
+std::string holiday_part_theme(const std::string& name) {
+    std::string n = name;
+    while (!n.empty() && n.back() == ' ') n.pop_back();
+    static const std::map<std::string, std::string> themes = {
+        {"Reindeer Antlers", "christmas"}, {"Reindeer Nose", "christmas"}, {"Roof String Lights", "christmas"},
+        {"Grille Wreath", "christmas"}, {"Pumpkin Hood Ornament", "halloween"}, {"Mirror Bat Wings", "halloween"},
+        {"Cobweb", "halloween"}, {"Parade Flags", "july4"}, {"Bunny Ears", "easter"}, {"Bunny Tail", "easter"},
+        {"Cupid Hood Ornament", "valentine"}, {"Heart Lights", "valentine"}};
+    auto it = themes.find(n);
+    return it == themes.end() ? std::string() : it->second;
 }
 
 std::string short_car_name(const std::string& name, int car_id) {
@@ -1445,8 +1457,18 @@ PickupResult pickup(const Library& lib, State& st, const Job& j, const Pickup& p
     if (!asked_paint && p.paint_out >= 0 && p.paint_in >= 0 && p.paint_out != p.paint_in)
         notice = p.paint_out == fav ? "paint_fav" : "paint_new";
     else if (p.worn_out < p.worn_in && !asked_paint) notice = "rust";
-    else if (p.upgrades > 0) notice = "upgrade";
-    else if (p.decals > 0) notice = "decal";
+    else if (!p.holiday_part.empty() && !holiday_part_theme(p.holiday_part).empty()) {  // holiday pick T2
+        notice = "holiday_" + holiday_part_theme(p.holiday_part);
+        std::string thing = p.holiday_part;
+        for (auto& ch : thing) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+        c.slots["thing"] = thing;
+    } else if (p.upgrades > 0) notice = "upgrade";
+    else if (!p.holiday_decal.empty()) {
+        notice = "holiday_decal";
+        std::string thing = p.holiday_decal;
+        for (auto& ch : thing) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+        c.slots["thing"] = thing;
+    } else if (p.decals > 0) notice = "decal";
     // How it went (B9).
     std::string result = "good";
     if (p.seconds > expect * 2) result = "slow";
