@@ -199,7 +199,7 @@ def ford_f150():
     front(m, prof, "Headlight", 37, 60, yt - 28, yt - 6, proud=0.9, color=WHITE, finish=LIGHT)
     bumper_shell(m, "Front Bumper", prof, ys - 4, ys + 12, depth=7, wrap=6, rnd=0.35, out=2.0, color=CHROME)
     m.span("Rear Bumper", "Box", xr - 8, xr, ys - 4, ys + 10, -(hw + 1), hw + 1, color=CHROME, edge=3, steps=2, smooth=True)
-    zt = prof.side_z(yb - 16)
+    zt = prof.side_z(yb - 16, xr)
     m.pair("Tail Light", "Box", xr - 1.5, xr + 0.5, yb - 30, yb - 2, hw - s + 2, zt - 1.2, color=RED, finish=LIGHT)
     zm = prof.side_z(yb)
     m.pair_at("Mirror", "Box", (xa - 10, yb + 10, zm + 4.4), (6, 14, 10), color=BLACK)

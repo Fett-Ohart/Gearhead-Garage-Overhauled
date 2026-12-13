@@ -2199,7 +2199,7 @@ std::vector<P2> section_ring(const Sec& s, float bulge = 0, float bow = 0) {
     struct C { float z, y, a0; };
     const C cs[4] = {{w0 - r, y0 + r, -kPi / 2}, {w1 - r, y1 - r, 0}, {-(w1 - r), y1 - r, kPi / 2}, {-(w0 - r), y0 + r, kPi}};
     std::vector<P2> ring;
-    auto side = [&](const P2& a, const P2& b, float amount, P2 out) {
+    auto side = [&](const P2 a, const P2 b, float amount, P2 out) {  // by value: ring grows below
         const float len = std::hypot(b[0] - a[0], b[1] - a[1]);
         const float d = std::clamp(amount, -0.12f * len, 0.12f * len);
         for (int k = 1; k <= kSideSteps; ++k) {

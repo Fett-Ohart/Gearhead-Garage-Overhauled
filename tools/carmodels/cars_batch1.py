@@ -122,7 +122,7 @@ def chevrolet_silverado():
     front(m, prof, "Front Valance", -(hw - 8), hw - 8, ys - 9, ys - 5, proud=2, depth=8, pair=False, color=BLACK)
     m.span("Rear Bumper", "Box", xr - 8, xr, ys - 4, ys + 8, -(hw + 1), hw + 1, color=CHROME, edge=3, steps=2, smooth=True)
     m.span("Rear Step", "Box", xr - 9, xr - 7, ys + 3, ys + 8, -18, 18, color=BLACK)
-    zt = prof.side_z(yb - 18)
+    zt = prof.side_z(yb - 18, xr)
     m.pair("Tail Light", "Box", xr - 1.5, xr + 0.5, yb - 32, yb - 2, hw - s + 2, zt - 1.2, color=RED, finish=LIGHT)
     zm = prof.side_z(yb)
     m.pair_at("Mirror", "Box", (xa - 10, yb + 10, zm + 4.4), (6, 15, 11), color=BLACK)

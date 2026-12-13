@@ -1394,7 +1394,7 @@ def pickup(name, *, L, W, axf, axr, R, tw, ys, yb, yr, xa, xrf, cab_back, b_pill
         m.span("Rear Bumper", "Box", xr - 8, xr, ys - 4, ys + 9, -(hw + 1), hw + 1, color=rear_bumper,
                edge=3, steps=2, smooth=True)
     th, tt = tail
-    zt = prof.side_z(yb - tt - th / 2)
+    zt = prof.side_z(yb - tt - th / 2, xr)
     m.pair("Tail Light", "Box", xr - 1.5, xr + 0.5, yb - tt - th, yb - tt, hw - s + 2, zt - 1.2, color=RED, finish=LIGHT)
     m.span("Tailgate Handle", "Box", xr - 1, xr, yb - 6, yb - 3, -8, 8, color=BLACK, part="Tailgate")
     zm = prof.side_z(yb)

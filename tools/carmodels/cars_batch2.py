@@ -181,7 +181,7 @@ def dodge_ram():
     front(m, prof, "Front Valance", -(hw - 8), hw - 8, ys - 10, ys - 6, proud=2, depth=8, pair=False, color=BLACK)
     m.span("Rear Bumper", "Box", xr - 8, xr, ys - 4, ys + 9, -(hw + 1), hw + 1, color=CHROME, edge=3, steps=2, smooth=True)
     m.span("Rear Step", "Box", xr - 9, xr - 7, ys + 3, ys + 8, -18, 18, color=BLACK)
-    zt = prof.side_z(yb - 18)
+    zt = prof.side_z(yb - 18, xr)
     m.pair("Tail Light", "Box", xr - 1.5, xr + 0.5, yb - 34, yb - 2, hw - s + 2, zt - 1.2, color=RED, finish=LIGHT)
     m.span("Tailgate Badge", "Box", xr - 1, xr, yb - 12, yb - 8, -14, 14, color=CHROME, part="Tailgate")
     zm = prof.side_z(yb)
