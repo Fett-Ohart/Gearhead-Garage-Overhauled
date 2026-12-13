@@ -1,0 +1,61 @@
+{
+ "format": 1,
+ "id": "acc_roof_beacon",
+ "name": "Roof Beacon",
+ "tab": "body",
+ "price": [
+  10.0,
+  110.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "roof_center",
+ "size": [
+  10.0,
+  8.0,
+  10.0
+ ],
+ "scale": "uniform",
+ "mesh": "$acc_roof_beacon",
+ "id_hint": 1230,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   2.282,
+   -1.85,
+   1.247
+  ],
+  [
+   -2.228,
+   -1.85,
+   1.34
+  ],
+  [
+   -0.032,
+   -1.85,
+   -2.6
+  ]
+ ],
+ "classes": [
+  "work",
+  "pickup",
+  "truck_md",
+  "semi",
+  "van"
+ ],
+ "slot": "roof_lights",
+ "slot_with": [
+  "Police Light Bar",
+  "Service Light",
+  "Taxi Sign"
+ ],
+ "conform": "top",
+ "conform_band": 0.0
+}

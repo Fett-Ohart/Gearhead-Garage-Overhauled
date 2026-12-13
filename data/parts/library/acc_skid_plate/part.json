@@ -1,0 +1,60 @@
+{
+ "format": 1,
+ "id": "acc_skid_plate",
+ "name": "Front Skid Plate",
+ "tab": "running_gear",
+ "price": [
+  15.0,
+  200.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "under_front",
+ "size": [
+  75.0,
+  4.0,
+  80.0
+ ],
+ "scale": "fit",
+ "mesh": "^acc_skid_plate",
+ "id_hint": 1236,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -15.0,
+   -2.45,
+   -32.0
+  ],
+  [
+   -15.0,
+   -2.45,
+   32.0
+  ],
+  [
+   30.0,
+   -2.45,
+   -32.0
+  ],
+  [
+   30.0,
+   -2.45,
+   32.0
+  ]
+ ],
+ "classes": [
+  "pickup",
+  "suv",
+  "offroad",
+  "rally"
+ ],
+ "slot_with": [
+  "Skid Plate"
+ ]
+}

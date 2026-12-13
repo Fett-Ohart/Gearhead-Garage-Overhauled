@@ -1,0 +1,80 @@
+{
+ "format": 1,
+ "id": "acc_fifth_wheel",
+ "name": "Fifth-Wheel Hitch",
+ "tab": "running_gear",
+ "price": [
+  60.0,
+  950.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "bed_box",
+ "size": [
+  106.0,
+  26.0,
+  90.0
+ ],
+ "scale": "uniform",
+ "mesh": "^acc_fifth_wheel",
+ "id_hint": 1251,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -8.0,
+   -10.85,
+   -36.0
+  ],
+  [
+   -8.0,
+   -10.85,
+   36.0
+  ],
+  [
+   8.0,
+   -10.85,
+   -36.0
+  ],
+  [
+   8.0,
+   -10.85,
+   36.0
+  ],
+  [
+   -8.0,
+   -10.85,
+   -22.5
+  ],
+  [
+   -8.0,
+   -10.85,
+   22.5
+  ],
+  [
+   8.0,
+   -10.85,
+   -22.5
+  ],
+  [
+   8.0,
+   -10.85,
+   22.5
+  ]
+ ],
+ "classes": [
+  "hd"
+ ],
+ "slot": "bed_hitch",
+ "clashes": [
+  "bed_top"
+ ],
+ "conform": "top",
+ "conform_band": 1.0
+}

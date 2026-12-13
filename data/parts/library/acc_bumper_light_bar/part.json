@@ -1,0 +1,47 @@
+{
+ "format": 1,
+ "id": "acc_bumper_light_bar",
+ "name": "Bumper Light Bar",
+ "tab": "body",
+ "price": [
+  20.0,
+  220.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "nose",
+ "size": [
+  10.0,
+  28.0,
+  130.0
+ ],
+ "scale": "fit",
+ "mesh": "$acc_bumper_light_bar",
+ "id_hint": 1225,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -5.8,
+   -1.76,
+   -24.3
+  ],
+  [
+   -5.8,
+   -1.76,
+   24.3
+  ]
+ ],
+ "classes": [
+  "pickup",
+  "suv",
+  "offroad",
+  "truck_md"
+ ]
+}

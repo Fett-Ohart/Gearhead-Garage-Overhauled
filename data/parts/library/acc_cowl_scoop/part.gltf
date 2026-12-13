@@ -1,0 +1,361 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Cowl Induction Scoop parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_cowl_scoop",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_cowl_scoop",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+},
+{
+"attributes": {
+"POSITION": 9,
+"NORMAL": 10,
+"TEXCOORD_0": 11
+},
+"material": 3
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 462,
+"type": "VEC3",
+"min": [
+-14.0,
+-5.0,
+-14.0
+],
+"max": [
+14.0,
+0.0,
+14.0
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 462,
+"type": "VEC3",
+"min": [
+-0.10541805624961853,
+-0.9999520778656006,
+-0.9838628172874451
+],
+"max": [
+0.21481479704380035,
+-0.14430561661720276,
+0.983901858329773
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 462,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 21,
+"type": "VEC3",
+"min": [
+14.0,
+-5.0,
+-11.0
+],
+"max": [
+14.0,
+0.0,
+11.0
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 21,
+"type": "VEC3",
+"min": [
+-1.0,
+0.0,
+0.0
+],
+"max": [
+-1.0,
+0.0,
+0.0
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 21,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+13.579999923706055,
+-4.190525531768799,
+-9.5
+],
+"max": [
+14.020000457763672,
+-0.9594743847846985,
+9.5
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-0.8660253882408142,
+-1.0,
+-1.0
+],
+"max": [
+0.8660253882408142,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 288,
+"type": "VEC2"
+},
+{
+"bufferView": 9,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-10.649518966674805,
+-4.5,
+-12.75
+],
+"max": [
+10.649518966674805,
+-3.8299999237060547,
+12.75
+]
+},
+{
+"bufferView": 10,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 11,
+"componentType": 5126,
+"count": 288,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 5544,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 5544,
+"byteLength": 5544,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 11088,
+"byteLength": 3696,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 14784,
+"byteLength": 252,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 15036,
+"byteLength": 252,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 15288,
+"byteLength": 168,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 15456,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 18912,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 22368,
+"byteLength": 2304,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 24672,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 28128,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 31584,
+"byteLength": 2304,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "MultiMatPaint",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+0.99,
+0.17,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 33888
+}
+]
+}

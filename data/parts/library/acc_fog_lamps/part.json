@@ -1,0 +1,65 @@
+{
+ "format": 1,
+ "id": "acc_fog_lamps",
+ "name": "Fog Lamps",
+ "tab": "body",
+ "price": [
+  10.0,
+  120.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "nose",
+ "size": [
+  10.0,
+  28.0,
+  130.0
+ ],
+ "scale": "pairs",
+ "mesh": "$acc_fog_lamps",
+ "id_hint": 1228,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -4.5,
+   -10.05,
+   51.4
+  ],
+  [
+   -4.5,
+   -3.95,
+   46.6
+  ],
+  [
+   -4.5,
+   -10.05,
+   -51.4
+  ],
+  [
+   -4.5,
+   -3.95,
+   -46.6
+  ]
+ ],
+ "classes": [
+  "sedan",
+  "coupe",
+  "hatch",
+  "wagon",
+  "convertible",
+  "suv",
+  "pickup",
+  "van",
+  "minivan",
+  "semi",
+  "truck_md",
+  "rv"
+ ]
+}

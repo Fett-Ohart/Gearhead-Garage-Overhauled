@@ -43,7 +43,8 @@ void set_parts_kit(bool on) { g_parts_kit = on; }
 bool parts_kit() { return g_parts_kit; }
 
 bool kit_part_id(int id) {
-    return (id >= 60 && id < 100) || (id >= 160 && id < 200) || (id >= 1060 && id < 1100) || (id >= 1100 && id < 1140);
+    return (id >= 60 && id < 100) || (id >= 160 && id < 200) || (id >= 1060 && id < 1100) || (id >= 1100 && id < 1140) ||
+           (id >= 1200 && id < 1300);  // 1200-1299: class accessories (parts/library acc_*)
 }
 
 bool has_kit(const CarDef& def) {

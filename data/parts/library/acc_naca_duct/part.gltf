@@ -1,0 +1,361 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "NACA Duct parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_naca_duct",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_naca_duct",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+},
+{
+"attributes": {
+"POSITION": 9,
+"NORMAL": 10,
+"TEXCOORD_0": 11
+},
+"material": 3
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 228,
+"type": "VEC3",
+"min": [
+-13.0,
+-5.0,
+-8.0
+],
+"max": [
+13.0,
+-4.0,
+8.0
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 228,
+"type": "VEC3",
+"min": [
+-0.9999417066574097,
+-1.0,
+-0.999984622001648
+],
+"max": [
+0.9999417066574097,
+1.0,
+0.999984622001648
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 228,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 324,
+"type": "VEC3",
+"min": [
+-10.0,
+-4.099999904632568,
+-6.0
+],
+"max": [
+8.0,
+-3.799999952316284,
+6.0
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 324,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.9993637204170227
+],
+"max": [
+1.0,
+1.0,
+0.9993637204170227
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 324,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 972,
+"type": "VEC3",
+"min": [
+-10.00784683227539,
+-3.940525531768799,
+-6.026689052581787
+],
+"max": [
+8.218375205993652,
+-3.559474468231201,
+6.026689052581787
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 972,
+"type": "VEC3",
+"min": [
+-0.8676230311393738,
+-1.0,
+-0.9356227517127991
+],
+"max": [
+0.8676230311393738,
+1.0,
+0.9356227517127991
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 972,
+"type": "VEC2"
+},
+{
+"bufferView": 9,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-11.433012962341309,
+-4.0,
+-6.5
+],
+"max": [
+11.433012962341309,
+-3.450000047683716,
+6.5
+]
+},
+{
+"bufferView": 10,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 11,
+"componentType": 5126,
+"count": 288,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 2736,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 2736,
+"byteLength": 2736,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 5472,
+"byteLength": 1824,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 7296,
+"byteLength": 3888,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 11184,
+"byteLength": 3888,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 15072,
+"byteLength": 2592,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 17664,
+"byteLength": 11664,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 29328,
+"byteLength": 11664,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 40992,
+"byteLength": 7776,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 48768,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 52224,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 55680,
+"byteLength": 2304,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "MultiMatPaint",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+0.99,
+0.17,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Dark",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.2,
+0.21,
+0.22,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 57984
+}
+]
+}
