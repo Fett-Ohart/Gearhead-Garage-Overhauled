@@ -148,6 +148,9 @@ constexpr float kGroundY = -41.15f;
 
 // A new model: a body and four wheels standing on the ground.
 ModelDoc starter_model();
+// A new model of another vehicle type (kinds.h): its starter file in the pack's kinds/ folder if it has one, else the
+// built-in car or the first bike starter, set to that type.
+ModelDoc starter_for_kind(const AssetPack& pack, const std::string& kind);
 // A new bike of one type (bike_starter_names(): 0 cruiser = frame, two spoked wheels, fork, tank, seat and a V-twin;
 // standard, sport, dirt, scooter, sidecar rig, trike), built from the bike ready parts with its engine sound set.
 const std::vector<std::string>& bike_starter_names();

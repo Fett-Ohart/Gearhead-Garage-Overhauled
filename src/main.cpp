@@ -1103,9 +1103,12 @@ int main(int argc, char** argv) {
                 const gh::Vec3 sz = modeler.spot_size();
                 cam.frame({0, 0, 0}, std::clamp(std::max({sz.x, sz.y, sz.z}) * 1.6f, 25.0f, 400.0f));
             } else {
-                const bool bike = modeler.doc.kind == "bike";  // bikes are about half a car: frame closer, from the side
-                gh::Vec3 c{0, gh::kGroundY + (bike ? 36.0f : 40.0f), 0};
-                cam.frame(c, bike ? 100.0f : 190.0f);
+                // framed by the type's typical length (a car 315 units: 190 away; bikes are about half a car: closer,
+                // from the side; big rigs further)
+                const gh::KindProfile& kp = gh::kind_profile(modeler.doc.kind);
+                const bool bike = kp.base == gh::VehicleKind::bike;
+                gh::Vec3 c{0, gh::kGroundY + (bike ? 36.0f : 40.0f) * std::max(1.0f, gh::size_class_scale(kp.size)), 0};
+                cam.frame(c, kp.id == "car" ? 190.0f : bike && kp.length <= 160 ? 100.0f : 40.0f + kp.length * 0.476f);
                 if (bike) { cam.yaw = 1.5708f - 0.5f; cam.pitch = 0.2f; }
             }
         }
@@ -1215,6 +1218,8 @@ int main(int argc, char** argv) {
         return true;
     };
     int new_bike_type = 0;         // which bike starter NEW makes (gh::bike_starter_names)
+    std::string new_kind;          // which other vehicle type NEW makes (gh::kind_profiles beyond car and bike)
+    std::vector<std::string> new_kind_rows;  // the NEW list's rows after the bikes: those types' ids
     std::string modeler_made_car;  // folder of the car MAKE CAR just wrote, opened when the editor comes back
     std::string modeler_report;    // how the made car compares with the official ones
     std::optional<gh::OfficialStats> official_stats;  // read the first time a car is made
@@ -2817,24 +2822,32 @@ int main(int argc, char** argv) {
             modeler.commit_typing();
             modeler.picker_files = {"Car"};  // then one starter per bike type
             for (const auto& t : gh::bike_starter_names()) modeler.picker_files.push_back("Bike: " + t);
+            new_kind_rows.clear();  // then every other vehicle type (data/kinds)
+            for (const auto& k : gh::kind_profiles())
+                if (k.id != "car" && k.id != "bike") { modeler.picker_files.push_back(k.label); new_kind_rows.push_back(k.id); }
             modeler.pick = gh::ModelCreator::Pick::kinds;
             modeler.picker_scroll = 0;
             modeler.picker_open = true;
             return;
         }
         if (action == "model_new") action = "model_new:car";
+        if (action.rfind("model_new:kind:", 0) == 0) {  // another vehicle type's starter
+            new_kind = action.substr(15);
+            action = "model_new:other";
+        }
         if (action.rfind("model_new:bike:", 0) == 0) {  // a bike starter by type (gh::bike_starter_names)
             new_bike_type = std::max(0, atoi(action.c_str() + 15));
             action = "model_new:bike";
         }
-        if ((action == "model_new:car" || action == "model_new:bike") && modeler.dirty()) {
+        if ((action == "model_new:car" || action == "model_new:bike" || action == "model_new:other") && modeler.dirty()) {
             dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Not Saved",
                                       "Your model " + modeler.doc.name + " isn't saved. Start a new one anyway?",
-                                      action == "model_new:bike" ? "modelernewbike" : "modelernew");
+                                      action == "model_new:bike" ? "modelernewbike" : action == "model_new:other" ? "modelernewother" : "modelernew");
             return;
         }
         if (action == "modelernew_go") action = "model_new:car";
         if (action == "modelernewbike_go") action = "model_new:bike";
+        if (action == "modelernewother_go") action = "model_new:other";
         if (action.rfind("modelopen:", 0) == 0 && action.ends_with("_go")) {
             size_t i = size_t(std::atoi(action.c_str() + 10));
             if (i < modeler.picker_files.size()) action = "modelload:" + modeler.picker_files[i];
@@ -2913,6 +2926,12 @@ int main(int argc, char** argv) {
             if (!modeler.save_to_library(custom_root, err)) modeler.status = "Couldn't save the part: " + err;
             custom_pack.open(custom_root);
             SDL_Log("modeler: %s", modeler.status.c_str());
+            return;
+        }
+        if (action == "model_new:other") {
+            modeler.reset(gh::starter_for_kind(pack, new_kind));
+            modeler_build(true);
+            modeler.status.clear();
             return;
         }
         if (action == "model_new:car" || action == "model_new:bike") {
@@ -3225,7 +3244,7 @@ int main(int argc, char** argv) {
         if (purpose == "jobexit" && button == "yes") act("jobexit_go");
         if ((purpose == "editorleave" || purpose.rfind("editoropen:", 0) == 0 ||
              purpose.rfind("editorimport:", 0) == 0 || purpose == "editortomodeler" || purpose == "modelerleave" ||
-             purpose == "modelernew" || purpose == "modelernewbike" || purpose == "modelernewpart" || purpose.rfind("modelopen:", 0) == 0 ||
+             purpose == "modelernew" || purpose == "modelernewbike" || purpose == "modelernewother" || purpose == "modelernewpart" || purpose.rfind("modelopen:", 0) == 0 ||
              purpose == "modelerpartmode" || purpose.rfind("partopen:", 0) == 0 || purpose == "editorresetaddons") && button == "yes") act(purpose + "_go");
         int slot = signin.answer(dlg, button);
         signin.update_buttons(ui);
@@ -3589,7 +3608,12 @@ int main(int argc, char** argv) {
                         return;
                     }
                     if (modeler.pick == gh::ModelCreator::Pick::blueprints) { modeler.set_blueprint(modeler.picker_files[size_t(i)]); return; }
-                    if (modeler.pick == gh::ModelCreator::Pick::kinds) { act(i >= 1 ? "model_new:bike:" + std::to_string(i - 1) : std::string("model_new:car")); return; }
+                    if (modeler.pick == gh::ModelCreator::Pick::kinds) {
+                        const int bikes = int(gh::bike_starter_names().size());
+                        if (i > bikes && size_t(i - bikes - 1) < new_kind_rows.size()) act("model_new:kind:" + new_kind_rows[size_t(i - bikes - 1)]);
+                        else act(i >= 1 ? "model_new:bike:" + std::to_string(i - 1) : std::string("model_new:car"));
+                        return;
+                    }
                     if (modeler.dirty())
                         dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Not Saved", "Your model " + modeler.doc.name +
                                                   " isn't saved. Open " + modeler.picker_files[size_t(i)] + " anyway?",

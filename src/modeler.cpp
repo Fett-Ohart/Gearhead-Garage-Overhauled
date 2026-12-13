@@ -1079,6 +1079,23 @@ std::string piece_node(const MPiece& p) {
     return std::string(1, pre) + (p.part.empty() ? p.name : p.part);
 }
 
+ModelDoc starter_for_kind(const AssetPack& pack, const std::string& kind) {
+    const KindProfile& k = kind_profile(kind);
+    ModelDoc d;
+    bool loaded = false;
+    if (!k.starter.empty()) {
+        if (auto j = pack.load_json("kinds/" + k.starter)) {
+            std::string err;
+            loaded = model_from_json(*j, d, err);
+        }
+    }
+    if (!loaded) d = k.base == VehicleKind::bike ? starter_bike(0) : starter_model();
+    d.kind = k.id;
+    d.name = "My " + k.label;
+    d.car_folder.clear();
+    return d;
+}
+
 ModelDoc starter_model() {
     ModelDoc d;
     MPiece body;
@@ -2414,7 +2431,7 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
     SpecFile spec = spec_from_model(im, doc.name);
     spec.engine = doc.engine;  // import.cpp writes "engine" and "kind" into car.json (once) before the custom index
     spec.kind = doc.kind;
-    spec.upright = doc.kind == "bike" && doc.upright;
+    spec.upright = kind_profile(doc.kind).lean > 0 && doc.upright;
     // Suggestions for every part: price and bolts like the official parts most like it (kept parts overwrite them).
     if (stats && !stats->parts.empty()) {
         Vec3 carlo{1e9f, 1e9f, 1e9f}, carhi{-1e9f, -1e9f, -1e9f};
@@ -3212,7 +3229,7 @@ void ModelCreator::add_ready(int index) {
         doc.pieces.push_back(p);
     }
     // a sidecar or a trike rear: the bike stands on its own wheels from now on (the switch can turn it back)
-    if (doc.kind == "bike" && (rp.name.rfind("Sidecar", 0) == 0 || rp.name.rfind("Trike Rear", 0) == 0)) doc.upright = true;
+    if (kind_profile(doc.kind).base == VehicleKind::bike && (rp.name.rfind("Sidecar", 0) == 0 || rp.name.rfind("Trike Rear", 0) == 0)) doc.upright = true;
     select(int(doc.pieces.size()) - 1);
     done();
 }
@@ -3300,7 +3317,7 @@ std::vector<ModelCreator::Hot> ModelCreator::hots() const {
         return h;
     }
     if (selected < 0) {
-        if (!part_mode && doc.kind == "bike") h.push_back({{x + 120, row(1), 16, 16}, "upright"});
+        if (!part_mode && kind_profile(doc.kind).lean > 0) h.push_back({{x + 120, row(1), 16, 16}, "upright"});
         return h;
     }
     h.push_back({{x + 40, row(1), 120, 16}, "piece_name"});
@@ -3702,7 +3719,7 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
         label("In", 352, 0);
         button("intrim", in_trim(doc.pieces[size_t(selected)], doc, doc.trim) ? "X" : "", false, doc.trim < 0);
     }
-    if (selected < 0 && doc.kind == "bike") {  // a sidecar rig or a trike stands on its own wheels: no kickstand lean
+    if (selected < 0 && kind_profile(doc.kind).lean > 0) {  // a sidecar rig or a trike stands on its own wheels: no kickstand lean
         label("Stands on its own", 0, 1);
         button("upright", doc.upright ? "X" : "");
         label("(sidecar rig, trike)", 142, 1);
