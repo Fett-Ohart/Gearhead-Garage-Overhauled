@@ -15,6 +15,7 @@ parts work in the workshop, written into the model file's "rules" for MAKE CAR:
 import os
 import sys
 from parts import *  # noqa: F401,F403
+from dress import dress  # noqa: E402
 from parts import ENGINE, GEAR, BODY, G, ARCH, GREY, DARK, BLACK, CHROME, RED, WHITE, AMBER, GLASS, GLASSF, LIGHT, GRILLE  # noqa
 
 TINT = (0.10, 0.12, 0.14)
@@ -718,6 +719,31 @@ def hood_clear(m, gap=0.3):
     return bad
 
 
+# The official cars stand about 1.1x real size at 64 units a metre (wheelbases: Fairmont 1.16, Escort 1.13,
+# Bronco 1.13, Mustang, Torino and Thunderbird 1.09-1.10, F150 1.02; their tyres 47-50 units across), so a car
+# drawn to its real size looked a size class smaller next to them (a 2002 Taurus shorter than a 1979 Fairmont).
+OFFICIAL_SCALE = 1.10
+
+
+def scale_model(m, k=OFFICIAL_SCALE):
+    """Scale the whole car about the ground under its middle (pieces, outlines, shells, rounding, bolts)."""
+    def pt(v):
+        return [round(v[0] * k, 3), round(G + (v[1] - G) * k, 3), round(v[2] * k, 3)]
+    for p in m.pieces:
+        p["pos"] = pt(p["pos"])
+        p["size"] = [round(v * k, 3) for v in p["size"]]
+        if "points" in p:
+            p["points"] = [[round(a * k, 3), round(b * k, 3)] for a, b in p["points"]]
+        if "cuts" in p:
+            p["cuts"] = [[round(a * k, 3), round(b * k, 3), round(r * k, 3)] for a, b, r in p["cuts"]]
+        if "sections" in p:
+            p["sections"] = [[round(v * k, 3) for v in sec[:5]] + list(sec[5:]) for sec in p["sections"]]
+        if "edge" in p:
+            p["edge"] = round(p["edge"] * k, 3)
+    for r in m.rules.values():
+        r["bolts"] = [pt(b) for b in r.get("bolts", [])]
+
+
 def finish_car(m, g, d, shell=(), parts=None):
     """The kit, the Model Creator 2 finish and the rules, on a car whose body is built: shell pieces join the fixed
     body (no workshop part), parts groups pieces into parts."""
@@ -727,10 +753,12 @@ def finish_car(m, g, d, shell=(), parts=None):
     if parts:
         group(m, parts)
     frame(m, *shell)
+    dress(m, g)
     hood_clear(m)
     add_kit(m, g, d)
     modernize(m)
     add_rules(m, g)
     if g.get("tyres_rims", True):
         tyres_rims(m)
+    scale_model(m, g.get("scale", OFFICIAL_SCALE))
     return m

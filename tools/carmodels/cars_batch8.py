@@ -262,7 +262,7 @@ def chevrolet_avalanche():
     zr = prof.side_z(ys - 4)
     m.pair("Running Board", "Box", cab_back + 4, a1 - 2, ys - 9, ys - 5, zr - 6, zr + 4, color=CLAD, edge=1.5, steps=1,
            smooth=True)
-    g["rollbar"] = (cab_back - 14, yb + 2, yb + 26, hw - s - 4)
+    g["rollbar"] = (cab_back - 14, yb, yb + 26, hw - s - 4)  # standing on the bed floor rail
     return finish_car(m, g, d, shell=shl + ["Left B Pillar", "Right B Pillar", "Left Sail Panel", "Right Sail Panel",
                                             "Grille Bar", "Left Running Board", "Right Running Board"],
                       parts={**parts, **clad, "Left Lower Lamp": "Headlights", "Right Lower Lamp": "Headlights",
