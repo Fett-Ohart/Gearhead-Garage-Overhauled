@@ -192,6 +192,7 @@ bool CarEditor::open(const AssetPack& from, const EditorCar& car, std::string& e
                 nlohmann::json e = {{"record", part_record(p)}};
                 if (!p.stands_for.empty()) e["stands_for"] = p.stands_for;
                 if (!p.about.empty()) e["about"] = p.about;
+                if (p.has_perf) e["perf"] = {{"hp", p.perf_hp}, {"handling", p.perf_handling}, {"looks", p.perf_looks}};
                 doc_["parts"].push_back(std::move(e));
             }
         doc_["_addons"] = {{"removed", opened_removed_}, {"place", nlohmann::json::object()},
@@ -826,6 +827,71 @@ int CarEditor::copy_addon(int part) {
     select(idx);
     status = "Made " + name + " (part " + std::to_string(id) + "). PLACE moves it.";
     return idx;
+}
+
+std::vector<std::string> CarEditor::unused_art() const {
+    std::vector<std::string> out;
+    if (!addons()) return out;
+    std::set<std::string> used{"model", kFrameNode};
+    for (const auto& p : def_.parts) { used.insert(p.mesh); used.insert(source_mesh(p.mesh)); }
+    for (const auto& dp : base_.parts) {
+        if (dp.open_state || dp.photo_model || used.count(dp.node) || dp.node.empty() || dp.count == 0) continue;
+        // numbered nodes ($01, ^02...) are the car's fixed body and frame, always drawn: never parts
+        int letters = 0;
+        for (char c : dp.node) letters += std::isalpha(static_cast<unsigned char>(c)) != 0;
+        if (letters < 2) continue;
+        if (std::find(out.begin(), out.end(), dp.node) == out.end()) out.push_back(dp.node);
+    }
+    return out;
+}
+
+int CarEditor::promote_art(const std::string& node) {
+    if (!addons()) { status = "Open an official car to use its unused art."; return -1; }
+    const auto un = unused_art();
+    if (std::find(un.begin(), un.end(), node) == un.end()) { status = "That art is a part already."; return -1; }
+    PartDef p;
+    p.region = node[0] == '#' ? Region::engine : node[0] == '^' ? Region::running_gear : Region::body;
+    const int lo = p.region == Region::engine ? 60 : p.region == Region::body ? 160 : 1060;
+    for (int k = lo; k < lo + 40 && p.id < 0; ++k)
+        if (!def_.part(k)) p.id = k;
+    if (p.id < 0) { status = "No free part numbers left on this tab (40 add-ons at most)."; return -1; }
+    // "$Nithose" -> "Nithose", "#turbo_2" -> "Turbo 2"
+    std::string name;
+    bool up = true;
+    for (char c : node) {
+        if (c == '$' || c == '#' || c == '^' || c == '&' || c == '@') continue;
+        if (c == '_' || c == '-' || c == ' ') { if (!name.empty() && name.back() != ' ') name += ' '; up = true; continue; }
+        name += up ? char(std::toupper(static_cast<unsigned char>(c))) : c;
+        up = false;
+    }
+    while (!name.empty() && name.back() == ' ') name.pop_back();
+    if (name.empty()) name = "Extra";
+    p.name = name.substr(0, 40);
+    p.mesh = node;
+    p.custom = true;  // an upgrade: bought, swapped in, hidden until fitted
+    p.cost_min = 40;
+    p.cost_max = 120;
+    Vec3 lo3, hi3;
+    if (mesh_box(base_, node, lo3, hi3)) {
+        const int region = p.region == Region::engine ? 1 : p.region == Region::body ? 2 : 3;
+        for (const Vec3& v : suggest_bolts(4, lo3, hi3, base_.min, base_.max, region, false)) p.bolts.push_back({v.x, v.y, v.z});
+    }
+    begin_edit();
+    doc_["parts"].push_back({{"record", part_record(p)}});
+    GH_EDIT_DONE;
+    const int idx = int(def_.parts.size()) - 1;
+    select(idx);
+    status = "Made " + p.name + " (part " + std::to_string(p.id) + ") from unused art: an upgrade. Set its price and rules, then SAVE.";
+    return idx;
+}
+
+void CarEditor::set_part_perf(int part, float hp, int handling, int looks, bool clear) {
+    GH_EDIT_GUARD(part);
+    begin_edit();
+    auto& e = doc_["parts"][doc_index_[size_t(part)]];
+    if (clear) e.erase("perf");
+    else e["perf"] = {{"hp", std::clamp(hp, -0.5f, 1.0f)}, {"handling", std::clamp(handling, -20, 20)}, {"looks", std::clamp(looks, -20, 20)}};
+    GH_EDIT_DONE;
 }
 
 void CarEditor::set_base_model(const Model& m) { base_ = m; }

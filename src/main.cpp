@@ -1315,8 +1315,9 @@ int main(int argc, char** argv) {
             const bool again = !was.empty() && custom_pack.exists("cars/" + was + "/car.json");
             const std::string folder = again ? was : gh::custom_folder_name(d.name, taken);
             std::string err, report;
-            if (!gh::write_model_car(d, custom_root, folder, id, err, &*official_stats, &report, &pack)) {
+            if (!gh::write_model_car(d, custom_root, folder, id, err, &*official_stats, &report, &pack, modeler.remake_fresh && again)) {
                 modeler.status = "Couldn't make the car: " + err;
+                modeler.remake_fresh = false;
                 return false;
             }
             SDL_Log("modeler: %s car %s: %s", again ? "remade" : "made", folder.c_str(), report.c_str());
@@ -1335,6 +1336,8 @@ int main(int argc, char** argv) {
             if (t >= 0) made_names += (made_names.empty() ? "" : ", ") + modeler.doc.trims[size_t(t)];
         }
         if (trims) modeler_report = std::to_string(trims) + " cars made (" + made_names + "). " + modeler_report;
+        if (modeler.remake_fresh) modeler_report = "Made fresh: the Car Editor's bolts, prices and rules were dropped. " + modeler_report;
+        modeler.remake_fresh = false;
         if (remember) modeler_save();
         custom_pack.open(custom_root);
         sounds.play("sound/Sound16/klunk/klunk13.wav");
@@ -3244,7 +3247,11 @@ int main(int argc, char** argv) {
                 if (editor.selected >= 0 && editor.can_edit(editor.selected)) {
                     row("bolts", "Bolt tools for " + editor.def().parts[size_t(editor.selected)].name + "...");
                     row("about", "Describe " + editor.def().parts[size_t(editor.selected)].name + " (shown when the pointer rests on it)...");
+                    if (editor.def().parts[size_t(editor.selected)].custom)
+                        row("perf", "Horsepower, handling and looks of " + editor.def().parts[size_t(editor.selected)].name + "...");
                 }
+                if (editor.addons() && !editor.unused_art().empty())
+                    row("art", "Make a part from unused original art (" + std::to_string(editor.unused_art().size()) + ")...");
             }
             if (rows.empty()) row("none", "Open a car first.");
             editor.open_list("TOOLS", rows, ids);
@@ -3303,6 +3310,55 @@ int main(int argc, char** argv) {
             }
             if (t.rfind("select:", 0) == 0) { editor.select(std::atoi(t.c_str() + 7)); return; }
             if (t == "about") { editor.open_about(editor.selected); return; }  // C6
+            if (t == "art" || t.rfind("art:", 0) == 0) {  // one click: unused original art -> an upgrade part
+                if (t == "art") {
+                    std::vector<std::string> rows, ids;
+                    for (const auto& n : editor.unused_art()) {
+                        rows.push_back(n + (n[0] == '#' ? "  (engine)" : n[0] == '^' ? "  (running gear)" : "  (body)"));
+                        ids.push_back("art:" + n);
+                    }
+                    editor.open_list("UNUSED ORIGINAL ART", rows, ids);
+                    return;
+                }
+                if (editor.promote_art(t.substr(4)) >= 0) {
+                    sounds.play(ui.click_sound());
+                    editor_refresh_hidden();
+                }
+                return;
+            }
+            if (t == "perf" || t.rfind("perf:", 0) == 0) {  // an upgrade's own scores (upgrades.h)
+                const int p = editor.selected;
+                if (p < 0 || !editor.can_edit(p) || !editor.def().parts[size_t(p)].custom) { editor.status = "Pick an upgrade part you can change."; return; }
+                const gh::PartDef& pd = editor.def().parts[size_t(p)];
+                const gh::PerfGain g = gh::perf_gain(pd);
+                const std::string what = t.size() > 5 ? t.substr(5) : std::string();
+                const size_t c = what.find(':');
+                const std::string key = what.substr(0, c);
+                if (!what.empty() && c == std::string::npos && key != "clear") {  // the choices for one score
+                    std::vector<std::string> rows, ids;
+                    auto num = [](int v) { return (v > 0 ? "+" : "") + std::to_string(v); };
+                    if (key == "hp") for (int v = 40; v >= -10; v -= 2) { rows.push_back(num(v) + "% horsepower"); ids.push_back("perf:hp:" + std::to_string(v)); }
+                    else for (int v = 15; v >= -15; --v) { rows.push_back(num(v) + (key == "handling" ? " handling" : " looks")); ids.push_back("perf:" + key + ":" + std::to_string(v)); }
+                    editor.open_list("CHOOSE", rows, ids);
+                    return;
+                }
+                if (key == "clear") editor.set_part_perf(p, 0, 0, 0, true);
+                else if (!key.empty()) {
+                    const int v = std::atoi(what.c_str() + c + 1);
+                    editor.set_part_perf(p, key == "hp" ? float(v) / 100.0f : g.hp, key == "handling" ? v : g.handling, key == "looks" ? v : g.looks);
+                    sounds.play(ui.click_sound());
+                }
+                const gh::PartDef& now = editor.def().parts[size_t(p)];
+                const gh::PerfGain n = gh::perf_gain(now);
+                char b[3][64];
+                std::snprintf(b[0], sizeof b[0], "Horsepower: %+d%% of the factory figure...", int(std::lround(n.hp * 100)));
+                std::snprintf(b[1], sizeof b[1], "Handling: %+d...", n.handling);
+                std::snprintf(b[2], sizeof b[2], "Looks: %+d...", n.looks);
+                std::vector<std::string> rows{b[0], b[1], b[2]}, ids{"perf:hp", "perf:handling", "perf:looks"};
+                if (now.has_perf) { rows.push_back("Back to the game's guess from its name"); ids.push_back("perf:clear"); }
+                editor.open_list("SCORES: " + now.name + (now.has_perf ? "" : " (the game's guess)"), rows, ids);
+                return;
+            }
             if (t == "light") {  // C12, shared with the Model Creator
                 modeler.light_preview = (modeler.light_preview + 1) % 4;
                 editor.status = std::string("Light: ") + gh::ModelCreator::light_name(modeler.light_preview) + ".";
@@ -3387,7 +3443,7 @@ int main(int argc, char** argv) {
                     const size_t c = what.find(':');
                     const std::string key = what.substr(0, c), val = c == std::string::npos ? std::string() : what.substr(c + 1);
                     if (key == "type") { editor.status = "A vehicle's type is chosen when it's made (Model Creator, NEW)."; return; }
-                    if (val.empty() && key != "engine") {  // the choices for one setting
+                    if (val.empty() && key != "engine" && key != "hp") {  // the choices for one setting
                         std::vector<std::string> rows, ids;
                         auto row = [&](const std::string& id, const std::string& text) { ids.push_back(id); rows.push_back(text); };
                         if (key == "year") {
@@ -3408,7 +3464,14 @@ int main(int argc, char** argv) {
                         editor.open_list("CHOOSE", rows, ids);
                         return;
                     }
-                    if (key == "year") { const int y = std::atoi(val.c_str()); editor.set_vehicle_field("year", y > 0 ? nlohmann::json(y) : nlohmann::json()); }
+                    if (key == "hp" && val.empty()) {
+                        std::vector<std::string> rows{"Worked out from its engine parts"}, ids{"set:hp:0"};
+                        for (int h = 1000; h >= 20; h -= 10) { rows.push_back(std::to_string(h) + " hp"); ids.push_back("set:hp:" + std::to_string(h)); }
+                        editor.open_list("FACTORY HORSEPOWER", rows, ids);
+                        return;
+                    }
+                    if (key == "hp") { const int h = std::atoi(val.c_str()); editor.set_vehicle_field("hp", h > 0 ? nlohmann::json(h) : nlohmann::json()); }
+                    else if (key == "year") { const int y = std::atoi(val.c_str()); editor.set_vehicle_field("year", y > 0 ? nlohmann::json(y) : nlohmann::json()); }
                     else if (key == "often") { const int o = gh::clamp_often(std::atoi(val.c_str())); editor.set_vehicle_field("often", o == 2 ? nlohmann::json() : nlohmann::json(o)); }
                     else if (key == "value") { const float v = gh::clamp_value(float(std::atoi(val.c_str())) / 10.0f); editor.set_vehicle_field("value", v == 1.0f ? nlohmann::json() : nlohmann::json(v)); }
                     else if (key == "tag") {
@@ -3449,6 +3512,8 @@ int main(int argc, char** argv) {
                 row("set:year", "Year: " + (def.year > 0 ? std::to_string(def.year) : std::string("not set")) + (own ? "..." : ""));
                 row("set:often", std::string("How often it comes up: ") + kOften[gh::clamp_often(def.often)] + (own ? "..." : ""));
                 row("set:value", std::string("Auction value: ") + vb + (own ? "..." : ""));
+                if (def.kind == gh::VehicleKind::car)
+                    row("set:hp", "Factory horsepower: " + std::to_string(gh::stock_horsepower(def)) + (def.hp > 0 ? "" : " (worked out)") + (own ? "..." : ""));
                 for (const auto& tg : gh::vehicle_tags()) {
                     const bool on = std::find(def.tags.begin(), def.tags.end(), tg) != def.tags.end();
                     row("set:tag:" + tg, std::string(on ? "[x] " : "[ ] ") + (tg == "truck" ? "Comes up on Truck Day" : "Comes up on Muscle Car Day") +
@@ -4025,7 +4090,8 @@ int main(int argc, char** argv) {
                     modeler.picker_open = false;
                     if (size_t(i) < modeler.tool_ids.size()) {
                         const std::string a = modeler.run_tool(modeler.tool_ids[size_t(i)]);
-                        if (!a.empty()) act("modeltool:" + a);
+                        if (a == "make_car") act("model_car");  // Remake fresh
+                        else if (!a.empty()) act("modeltool:" + a);
                     }
                 }
                 else if (i >= 0 && modeler.pick == gh::ModelCreator::Pick::check) {  // go to the piece
@@ -4301,6 +4367,11 @@ int main(int argc, char** argv) {
                     if (is_bike() && t == 3) car_frame = car_paint_index;
                     else if (is_bike()) paint_tex.fill_tank(car, c, t == 0 ? gh::PaintTex::TankStyle::stripe
                                                                   : t == 1 ? gh::PaintTex::TankStyle::scallops : gh::PaintTex::TankStyle::top);
+                    else if (t == 0 && !car_def.roof.empty()) {  // a made car's marked roof pieces, exactly
+                        for (const auto& dp : car.parts)
+                            if (dp.paint && std::find(car_def.roof.begin(), car_def.roof.end(), dp.node) != car_def.roof.end())
+                                paint_tex.fill_part(car, dp, c);
+                    }
                     else if (t == 0) paint_tex.fill_band(car, c, 0.62f, 1.01f);   // above the waist line
                     else paint_tex.fill_band(car, c, -0.01f, 0.25f);        // the lower body
                     paint_refresh();

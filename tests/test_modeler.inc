@@ -1092,3 +1092,120 @@ TEST(modeler_props) {
         seen.push_back(a);
     }
 }
+
+TEST(modeler_part6_cars_thread_tools) {
+    auto ready = [](const std::string& name) {
+        for (int i = 0; i < int(gh::ready_parts().size()); ++i) if (gh::ready_parts()[size_t(i)].name == name) return i;
+        return -1;
+    };
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    // New shapes: pontoon fenders and wrap-round bumpers
+    for (const char* n : {"Pontoon Fenders", "Wrap-round Bumpers"}) {
+        const int r = ready(n);
+        CHECK(r >= 0);
+        const size_t before = mc.doc.pieces.size();
+        mc.add_ready(r);
+        CHECK(mc.doc.pieces.size() > before);
+        for (size_t k = before; k < mc.doc.pieces.size(); ++k) {
+            const auto t = gh::piece_triangles(mc.doc.pieces[k]);
+            CHECK(!t.empty() && !t[0].empty());
+            for (const auto& v : t[0]) CHECK(std::isfinite(v.pos[0]) && std::isfinite(v.pos[1]));
+        }
+    }
+    // Fastback: the roof's top falls towards the back
+    mc.select(1);
+    CHECK(mc.set_shape_bend(1, 1, 0, 1.0f));
+    {
+        const auto& r = mc.doc.pieces[1];
+        const auto t = gh::piece_triangles(r);
+        float yf = -1e9f, yb = -1e9f;
+        for (const auto& v : t[0]) {
+            if (v.pos[0] > r.pos.x + r.size.x / 2 - 1) yf = std::max(yf, v.pos[1]);
+            if (v.pos[0] < r.pos.x - r.size.x / 2 + 1) yb = std::max(yb, v.pos[1]);
+        }
+        CHECK(yb < yf - r.size.y * 0.8f);
+    }
+    // Roof colour
+    mc.set_roof(true);
+    CHECK(mc.doc.pieces[1].roof);
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err));
+    CHECK(back.pieces[1].roof && back.pieces[1].fastback == 1.0f);
+    // Brakes behind each road wheel, each taken off after its wheel
+    CHECK(mc.add_brakes() == 4);
+    CHECK(mc.add_brakes() == 0);
+    CHECK(mc.doc.rules.count("Left Front Brake") && mc.doc.rules["Left Front Brake"].remove == std::vector<std::string>{"Left Front Wheel"});
+    // Chrome shell over the front bumper: an upgrade that swaps with it
+    int bumper = -1;
+    for (int i = 0; i < int(mc.doc.pieces.size()); ++i) if (mc.doc.pieces[size_t(i)].name == "Front Bumper") bumper = i;
+    CHECK(bumper >= 0);
+    mc.select(bumper);
+    CHECK(mc.chrome_shell());
+    CHECK(mc.doc.pieces.back().name == "Front Bumper Chrome");
+    CHECK(mc.doc.rules["Front Bumper Chrome"].custom && (mc.doc.rules["Front Bumper Chrome"].mutex & mc.doc.rules["Front Bumper"].mutex) != 0);
+    // Lamp on the body: a headlight buried in the nose comes out onto its face
+    const int hl = ready("Headlights");
+    CHECK(hl >= 0);
+    mc.add_ready(hl);
+    int lamp = -1;
+    for (int i = 0; i < int(mc.doc.pieces.size()); ++i) if (mc.doc.pieces[size_t(i)].name == "Left Headlight") lamp = i;
+    CHECK(lamp >= 0);
+    mc.doc.pieces[size_t(lamp)].pos.x = 110;  // the body's nose is at x 150
+    mc.select(lamp);
+    CHECK(mc.sit_on_body());
+    const float lx = mc.doc.pieces[size_t(lamp)].pos.x;
+    CHECK(lx > 149 && lx < 157);
+    if (const char* dump = std::getenv("GH_DUMP_PART6")) { std::ofstream o(dump); o << gh::model_to_json(mc.doc).dump(1); }
+    // Made: roof list, brake rules, chrome upgrade
+    const auto dir = std::filesystem::temp_directory_path() / "gh_part6";
+    std::filesystem::remove_all(dir);
+    std::string report;
+    CHECK(gh::write_model_car(mc.doc, gh::u8str(dir), "six", 1006, err, nullptr, &report));
+    gh::AssetPack made;
+    made.open(gh::u8str(dir));
+    gh::CarDef def;
+    CHECK(gh::load_cardef(made, "six", def, err));
+    CHECK(def.roof == std::vector<std::string>{"$Roof"});
+    const gh::PartDef *brake = nullptr, *wheel = nullptr, *chrome = nullptr, *orig = nullptr;
+    for (const auto& p : def.parts) {
+        if (p.name == "Left Front Brake") brake = &p;
+        if (p.name == "Left Front Wheel") wheel = &p;
+        if (p.name == "Front Bumper Chrome") chrome = &p;
+        if (p.name == "Front Bumper") orig = &p;
+    }
+    CHECK(brake && wheel && chrome && orig);
+    if (brake && wheel) CHECK(std::find(brake->remove_dep.begin(), brake->remove_dep.end(), wheel->id) != brake->remove_dep.end());
+    if (chrome && orig) CHECK(chrome->custom && !orig->custom && (chrome->mutex & orig->mutex) != 0);
+    // Remake: the Car Editor's bolts are kept and said so; Remake fresh drops them
+    {
+        nlohmann::json j;
+        { std::ifstream f(dir / "cars" / "six" / "car.json"); j = nlohmann::json::parse(f); }
+        for (auto& p : j["parts"]) {
+            bool hit = false;
+            for (auto& f : p["record"]) if (f["tag"] == 304 && f["value"] == "$Front Bumper") hit = true;
+            if (hit) p["record"].push_back({{"tag", 313}, {"value", {{"floats", {1.5, 2.5, 3.5}}}}});
+        }
+        std::ofstream o(dir / "cars" / "six" / "car.json");
+        o << j.dump();
+    }
+    auto bumper_bolts = [&]() {
+        gh::AssetPack pk;
+        pk.open(gh::u8str(dir));
+        gh::CarDef d;
+        std::string e;
+        gh::load_cardef(pk, "six", d, e);
+        for (const auto& p : d.parts) if (p.name == "Front Bumper") return p.bolts;
+        return std::vector<std::array<float, 3>>{};
+    };
+    report.clear();
+    CHECK(gh::write_model_car(mc.doc, gh::u8str(dir), "six", 1006, err, nullptr, &report));
+    auto kept = bumper_bolts();
+    CHECK(std::find(kept.begin(), kept.end(), std::array<float, 3>{1.5f, 2.5f, 3.5f}) != kept.end());
+    CHECK(report.find("Kept the Car Editor's bolts") != std::string::npos);
+    CHECK(gh::write_model_car(mc.doc, gh::u8str(dir), "six", 1006, err, nullptr, &report, nullptr, true));
+    auto fresh = bumper_bolts();
+    CHECK(std::find(fresh.begin(), fresh.end(), std::array<float, 3>{1.5f, 2.5f, 3.5f}) == fresh.end());
+    std::filesystem::remove_all(dir);
+}

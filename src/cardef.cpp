@@ -119,6 +119,10 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
         for (const auto& e : *ds)
             if (e.is_string() && out.decal_spots.size() < 200) out.decal_spots.push_back(e.get<std::string>());
     if (j->contains("engine") && (*j)["engine"].is_string()) out.engine = (*j)["engine"].get<std::string>();
+    if (auto r = j->find("roof"); r != j->end() && r->is_array())
+        for (const auto& e : *r)
+            if (e.is_string() && out.roof.size() < 64) out.roof.push_back(e.get<std::string>());
+    if (auto h = j->find("hp"); h != j->end() && h->is_number_integer()) out.hp = std::clamp(h->get<int>(), 0, 3000);
     if (auto y = j->find("year"); y != j->end() && y->is_number_integer()) out.year = std::clamp(y->get<int>(), 0, 2030);
     if (auto o = j->find("often"); o != j->end() && o->is_number_integer()) out.often = clamp_often(o->get<int>());
     if (auto v = j->find("value"); v != j->end() && v->is_number()) out.value = clamp_value(v->get<float>());
@@ -161,6 +165,12 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
             for (const auto& v : p["stands_for"])
                 if (v.is_number_integer()) d.stands_for.push_back(v.get<int>());
         if (auto ab = p.find("about"); ab != p.end() && ab->is_string()) d.about = ab->get<std::string>().substr(0, 200);
+        if (auto pf = p.find("perf"); pf != p.end() && pf->is_object()) {
+            d.has_perf = true;
+            d.perf_hp = std::clamp(pf->value("hp", 0.0f), -0.5f, 1.0f);
+            d.perf_handling = std::clamp(pf->value("handling", 0), -20, 20);
+            d.perf_looks = std::clamp(pf->value("looks", 0), -20, 20);
+        }
         if (d.id >= 0) out.parts.push_back(std::move(d));
     }
     if (out.parts.empty()) {

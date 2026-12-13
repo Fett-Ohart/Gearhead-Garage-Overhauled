@@ -166,6 +166,12 @@ public:
     void remove_addon(int part);        // shipped: hidden (restore brings it back); the player's own: deleted
     void restore_addon(int part);
     int copy_addon(int part);           // a new add-on part like this one (new id and mesh); its index, or -1
+    // Original art no part uses (the Mustang's nitrous, Santa's parachute): its mesh nodes, and one made into an
+    // add-on upgrade part (hidden until fitted, like the kit's); its index, or -1.
+    std::vector<std::string> unused_art() const;
+    int promote_art(const std::string& node);
+    // An upgrade's own horsepower / handling / looks (part "perf"); clear: back to the guess from its name.
+    void set_part_perf(int part, float hp, int handling, int looks, bool clear = false);
     PartPlace place(int part) const;
     void set_place(int part, const PartPlace& p);  // the part's bolts move with it
     void nudge(int part, int what, int axis, float amount);  // what: 0 move (units), 1 turn (degrees), 2 size (units)

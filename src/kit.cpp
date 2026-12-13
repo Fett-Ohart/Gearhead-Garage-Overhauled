@@ -52,6 +52,7 @@ nlohmann::json kit_to_json(const KitDoc& doc) {
         nlohmann::json e = {{"record", part_record(p)}};
         if (!p.stands_for.empty()) e["stands_for"] = p.stands_for;
         if (!p.about.empty()) e["about"] = p.about;
+        if (p.has_perf) e["perf"] = {{"hp", p.perf_hp}, {"handling", p.perf_handling}, {"looks", p.perf_looks}};
         parts.push_back(std::move(e));
     }
     for (const auto& pt : doc.patches) {
@@ -78,7 +79,8 @@ void add_patch(std::vector<KitPatch>& patches, const KitPatch& p) {
 }
 
 bool same_part(const PartDef& a, const PartDef& b) {
-    return a.stands_for == b.stands_for && a.about == b.about && part_record(a) == part_record(b);
+    return a.stands_for == b.stands_for && a.about == b.about && a.has_perf == b.has_perf &&
+           a.perf_hp == b.perf_hp && a.perf_handling == b.perf_handling && a.perf_looks == b.perf_looks && part_record(a) == part_record(b);
 }
 
 bool kit_from_json(const nlohmann::json& j, const std::string& car, KitDoc& out, std::string& error) {

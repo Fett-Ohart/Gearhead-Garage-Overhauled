@@ -361,3 +361,60 @@ TEST(editor_part_descriptions_and_share_files) {
     CHECK(!std::filesystem::exists(base / "friend" / "evil.txt"));
     std::filesystem::remove_all(base);
 }
+
+TEST(editor_scores_horsepower_and_unused_art) {
+    gh::CarDef d;
+    d.folder = "mine";
+    gh::PartDef up;
+    up.id = 160; up.name = "Fancy Thing"; up.custom = true; up.region = gh::Region::body;
+    const gh::PerfGain guess = gh::perf_gain(up);
+    up.has_perf = true; up.perf_hp = 0.1f; up.perf_handling = 3; up.perf_looks = 7;
+    const gh::PerfGain set = gh::perf_gain(up);
+    CHECK(set.hp == 0.1f && set.handling == 3 && set.looks == 7);
+    CHECK(guess.looks != 7 || guess.handling != 3);
+    const int worked = gh::stock_horsepower(d);
+    d.hp = 333;
+    CHECK(gh::stock_horsepower(d) == 333 && worked != 333);
+    // the kit file keeps the scores and descriptions
+    gh::KitDoc k;
+    k.car = "mine";
+    up.kit = true;
+    up.about = "Shiny";
+    k.parts.push_back(up);
+    gh::KitDoc back;
+    std::string err;
+    CHECK(gh::kit_from_json(gh::kit_to_json(k), "mine", back, err));
+    CHECK(back.parts.size() == 1 && back.parts[0].has_perf && back.parts[0].perf_looks == 7 && back.parts[0].about == "Shiny");
+    CHECK(gh::same_part(back.parts[0], up));
+    // Unused original art on an official car becomes an upgrade part
+    gh::AssetPack official;
+    if (!official.open(assets_dir())) return;
+    gh::AssetPack none;
+    bool tried = false;
+    const bool was_kit = gh::parts_kit();
+    gh::set_parts_kit(true);
+    for (const auto& ci : gh::list_cars(official)) {
+        if (ci.id >= 14 || tried) continue;
+        gh::CarEditor ed;
+        ed.refresh(official, none);
+        gh::EditorCar car;
+        for (const auto& c : ed.cars()) if (c.folder == ci.folder) car = c;
+        if (!ed.open(official, car, err) || !ed.addons()) continue;
+        gh::Model m;
+        if (!gh::load_model(official, "cars/" + ci.folder + "/" + ci.folder + ".gltf", m, err)) continue;
+        if (gh::parts_kit()) gh::add_kit_meshes(official, "cars/" + ci.folder + "/" + ci.folder + ".gltf", m, false);
+        ed.set_base_model(m);
+        const auto art = ed.unused_art();
+        if (std::getenv("GH_LIST_ART")) { std::printf("    %s:", ci.folder.c_str()); for (const auto& a : art) std::printf(" %s", a.c_str()); std::printf("\n"); continue; }
+        if (art.empty()) continue;
+        tried = true;
+        const size_t n = ed.def().parts.size();
+        const int idx = ed.promote_art(art[0]);
+        CHECK(idx == int(n) && ed.def().parts.size() == n + 1);
+        CHECK(ed.def().parts.back().custom && ed.def().parts.back().mesh == art[0] && gh::kit_part_id(ed.def().parts.back().id));
+        CHECK(ed.unused_art().size() == art.size() - 1);
+        CHECK(ed.promote_art(art[0]) < 0);  // only once
+        std::printf("    unused art on %s: %zu (%s made into %s)\n", ci.folder.c_str(), art.size(), art[0].c_str(), ed.def().parts.back().name.c_str());
+    }
+    gh::set_parts_kit(was_kit);
+}

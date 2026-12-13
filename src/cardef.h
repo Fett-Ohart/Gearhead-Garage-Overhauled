@@ -43,6 +43,11 @@ struct PartDef {
     std::vector<int> stands_for;    // fitted, this part also meets attach dependencies on these parts (a 4-barrel
                                     // carb carries the air filter like the stock carb it swaps with)
     std::string about;              // Enhanced (C6): a line or two shown under its name in the hover box ("about")
+    // Enhanced: an upgrade's own scores set in the Car Editor ("perf": {"hp" share of the factory hp, "handling",
+    // "looks"}), used instead of the guess from its name.
+    bool has_perf = false;
+    float perf_hp = 0;
+    int perf_handling = 0, perf_looks = 0;
 };
 
 // Where a made vehicle's wheel sits (car.json "wheels", written by MAKE CAR): its node, centre (car space) and
@@ -63,6 +68,8 @@ struct CarDef {
     bool upright = false;  // "upright" in car.json: a three-wheeler (sidecar rig, trike) never leans on a kickstand
     std::string engine;             // Enhanced engine sound type (car.json "engine", e.g. "v8_modern"); "" = none set
     std::vector<PartDef> parts;     // in file order (the order the game shuffles from)
+    std::vector<std::string> roof;  // Enhanced: painted meshes the Roof two-tone repaints (car.json "roof"); empty: above the waist
+    int hp = 0;                     // Enhanced: factory horsepower set in the Car Editor (car.json "hp"); 0 = worked out
     std::vector<std::string> decal_spots;  // Enhanced (A7): meshes that take decals (car.json "decal_spots"); empty: the type's, else any
     std::vector<WheelPoint> wheels;  // Enhanced: made vehicles' wheels (car.json "wheels"); empty: guess by name
     std::vector<NodeMove> moves;     // Enhanced (A5): parts that hinge or slide open (car.json "moves")

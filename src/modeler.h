@@ -80,6 +80,8 @@ struct MPiece {
     float bend = 0;
     int sides = 24;  // spin shapes (B6): points are {radius, height} of a side profile, turned round the piece's y axis
     int tyre = 0;    // spoked wheels: 0 tyre and rim, 1 the tyre alone, 2 the rim alone (bike tyres are their own part)
+    bool roof = false;    // painted roof: the Roof two-tone in Body Paint repaints exactly these pieces (car.json "roof")
+    float fastback = 0;   // 0..1: the top slopes down towards the back (1 = all the way to the bottom at the back end)
 };
 constexpr float kMinPieceSize = 0.25f;  // thinnest piece (spokes, cables): about 4 mm
 void fit_tube_size(MPiece& p);
@@ -231,7 +233,7 @@ std::vector<Vec3> suggest_bolts(int n, Vec3 lo, Vec3 hi, Vec3 carlo, Vec3 carhi,
 // overlay, fit_to_vehicles), and the report says how many went on.
 bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const std::string& folder, int id,
                      std::string& error, const OfficialStats* stats = nullptr, std::string* report = nullptr,
-                     const AssetPack* library = nullptr);
+                     const AssetPack* library = nullptr, bool fresh = false);
 // Model check (B13): what might go wrong in the game, each with the piece to look at (-1: the whole model).
 struct ModelIssue { int piece = -1; std::string text; };
 std::vector<ModelIssue> check_model(const ModelDoc& doc);
@@ -328,7 +330,15 @@ public:
     // Repeat (B5): copies of the chosen piece (and its other side) in a row or around a circle; one undo.
     bool repeat_row(int copies, float gap, int axis);     // axis 0 along, 1 up, 2 across; gap between copies
     bool repeat_ring(int total, float radius, int axis);  // total pieces round the circle incl. the chosen one
-    bool set_shape_bend(float taper_y, float taper_z, float bend);  // the chosen piece (and its other side)
+    bool set_shape_bend(float taper_y, float taper_z, float bend, float fastback = -1);  // the chosen piece (and its other side)
+    // Cars-thread tools (part 6): a lamp moved onto the body in front of it (or behind, at the back) and turned to
+    // follow its curve; a chrome copy of the chosen piece as an upgrade part that swaps with it; brake discs and
+    // calipers behind every road wheel (each wheel comes off first); the chosen pieces take the Roof two-tone.
+    bool sit_on_body();
+    bool chrome_shell();
+    int add_brakes();
+    void set_roof(bool on);
+    bool remake_fresh = false;  // the next MAKE CAR drops what the Car Editor set up (bolts, prices, rules) on the old car
     bool set_moves(int kind, float amount);     // A5: the chosen piece (and its other side) hinges or slides
     void set_decal_spot(bool on);              // A7: the chosen pieces take decals (and only marked pieces do)
     void set_engine(const std::string& type);  // the engine sound MAKE CAR writes (A6); "" = the original sounds
