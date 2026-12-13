@@ -28,6 +28,8 @@ class KindModel(BikeModel):
         self.kind = kind
 
     def save(self, path):
+        # the Model Creator reads at most 400 pieces (the rest would silently go missing from the vehicle)
+        assert len(self.pieces) <= 400, (self.name, len(self.pieces))
         doc = super().save(path)
         doc["kind"] = self.kind
         import json
@@ -78,7 +80,7 @@ def tyre_profile(R, w, rim_r, bulge=0.6):
             (rim_r + 0.4, -h + 0.8)]
 
 
-def wheel4(m, where, x, y, z, R, w, rim_r=None, *, rim=SILVER, style="steel", tread="knobby", knobs=18, part=None,
+def wheel4(m, where, x, y, z, R, w, rim_r=None, *, rim=SILVER, style="steel", tread="knobby", knobs=14, part=None,
            tyre_part=None, lugs=4, out=1):
     """One wheel of a four-wheeler: the rim (dish, barrel, lug nuts, cap) is `part`, the tyre `tyre_part`.
     out: +1 on the left (+z) side, -1 on the right, so the dish faces outwards."""
@@ -89,18 +91,17 @@ def wheel4(m, where, x, y, z, R, w, rim_r=None, *, rim=SILVER, style="steel", tr
     tyre_col = (0.15, 0.15, 0.16)
     m.spin(f"{tyre_part} Casing", (x, y, z), tyre_profile(R, w, rim_r), tyre_col, region=GEAR, sides=28,
            finish=TREAD if tread in ("knobby", "mud", "paddle") else 9, part=tyre_part)
-    if tread in ("knobby", "mud"):  # tread blocks across the crown, two staggered rows
+    if tread in ("knobby", "mud"):  # tread blocks across the crown, staggered left and right (one piece each: the 400-piece cap)
         big = tread == "mud"
         n = knobs if not big else max(10, knobs - 6)
-        for k in range(n):
-            for row in (0, 1):
-                a = 2 * math.pi * (k + 0.5 * row) / n
-                zz = z + (h * 0.30 if row == 0 else -h * 0.30)
-                dr = 0.9 if not big else 1.6
-                cx, cy = x + (R + dr * 0.4) * math.cos(a), y + (R + dr * 0.4) * math.sin(a)
-                m.add(f"{tyre_part} Knob {k + 1}{'ab'[row]}", "Box", (cx, cy, zz),
-                      (max(0.8, R * (0.16 if not big else 0.22)), dr * 1.2, h * (0.62 if not big else 0.8)), tyre_col,
-                      region=GEAR, rot=(0, 0, math.degrees(a) + 90 + (18 if big and row else -18 if big else 0)), part=tyre_part)
+        for kk in range(n):
+            a = 2 * math.pi * kk / n
+            zz = z + (h * 0.22 if kk % 2 == 0 else -h * 0.22)
+            dr = 0.9 if not big else 1.6
+            cx, cy = x + (R + dr * 0.4) * math.cos(a), y + (R + dr * 0.4) * math.sin(a)
+            m.add(f"{tyre_part} Knob {kk + 1}", "Box", (cx, cy, zz),
+                  (max(0.8, R * (0.17 if not big else 0.24)), dr * 1.2, h * (1.05 if not big else 1.2)), tyre_col,
+                  region=GEAR, rot=(0, (12 if kk % 2 else -12) if big else 0, math.degrees(a) + 90), part=tyre_part)
     elif tread == "paddle":  # sand paddles: tall cups straight across
         for k in range(10):
             a = 2 * math.pi * k / 10
@@ -114,8 +115,8 @@ def wheel4(m, where, x, y, z, R, w, rim_r=None, *, rim=SILVER, style="steel", tr
     if style == "steel":  # pressed steel dish with round holes (the holes are dark rounds)
         m.spin(f"{part} Dish", (x, y, zo - out * 1.6), [(0, 0), (rim_r * 0.35, 0), (rim_r * 0.5, out * 0.9), (rim_r * 0.8, out * 0.9),
                                                        (rim_r - 0.4, out * 2.2), (rim_r - 0.4, out * 2.4)][::1], rim, region=GEAR, part=part)
-        for k in range(6):
-            a = 2 * math.pi * k / 6 + 0.3
+        for k in range(4):
+            a = 2 * math.pi * k / 4 + 0.3
             m.rnd(f"{part} Hole {k + 1}", (x + rim_r * 0.66 * math.cos(a), y + rim_r * 0.66 * math.sin(a), zo - out * 0.6),
                   rim_r * 0.2, 0.4, (0.08, 0.08, 0.09), axis="z", region=GEAR, part=part)
     else:  # cast alloy: a few spokes
@@ -152,7 +153,7 @@ def coilover(m, name, a, b, d, spring=RED_SPRING, coils=7, part=None, region=GEA
         m.rnd(f"{name} {nm} Eye", q, d * 0.6, d * 0.7, DARK, axis="z", region=region, part=part)
 
 
-def rack(m, name, x0, x1, y, zw, *, color=BLACK, bars=4, rails=True, part=None, legs=()):
+def rack(m, name, x0, x1, y, zw, *, color=BLACK, bars=3, rails=True, part=None, legs=()):
     """A tube luggage rack: a hoop round the edge, cross bars, optional raised side rails and legs down to the body."""
     part = part or name
     m.tube(f"{name} Hoop", [(x0 + 3, y, zw), (x1 - 3, y, zw), (x1, y, zw - 3), (x1, y, -zw + 3), (x1 - 3, y, -zw), (x0 + 3, y, -zw),
@@ -160,7 +161,6 @@ def rack(m, name, x0, x1, y, zw, *, color=BLACK, bars=4, rails=True, part=None, 
     for k in range(1, bars + 1):
         x = x0 + (x1 - x0) * k / (bars + 1)
         m.tube(f"{name} Bar {k}", [(x, y, zw - 0.5), (x, y, -zw + 0.5)], 1.4, color, part=part, region=BODY)
-    m.tube(f"{name} Spine", [(x0 + 1, y, 0), (x1 - 1, y, 0)], 1.4, color, part=part, region=BODY)
     if rails:
         for sgn in (1, -1):
             m.tube(f"{name} Rail {'LR'[sgn < 0]}", [(x0 + 2, y, sgn * zw), (x0 + 5, y + 3.5, sgn * zw), (x1 - 5, y + 3.5, sgn * zw),
