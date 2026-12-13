@@ -339,7 +339,7 @@ TEST(career_job_extras) {
                       [](const gh::Job::Extra& e) { return e.kind == gh::Job::Extra::deadline; }));
                 for (const auto& e : j->extras) {
                     if (e.kind == gh::Job::Extra::decal) m.job_decals.push_back({e.a, e.b});
-                    if (e.kind == gh::Job::Extra::paint) m.job_paint = e.a;
+                    if (e.kind == gh::Job::Extra::paint) { m.job_paint = e.a; m.job_finish = e.b; m.job_style = e.style; }
                     if (e.kind == gh::Job::Extra::rusty) m.job_worn = 3;
                     if (e.kind == gh::Job::Extra::upgrade) CHECK(gh::fit_upgrades(car, {e.a}));   // a bolt-on, or a swap
                     if (e.kind == gh::Job::Extra::wheels || e.kind == gh::Job::Extra::perf) CHECK(gh::fit_upgrades(car, e.parts));

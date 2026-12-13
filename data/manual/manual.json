@@ -1355,6 +1355,28 @@
    ]
   },
   {
+   "id": "paint_layers",
+   "tab": "work",
+   "section": "Paint and Decals",
+   "title": "Paint Layers",
+   "basics": [
+    "Layers lists your paint steps, newest at the top. Undo (or Ctrl+Z) takes back the last one."
+   ],
+   "depth": [
+    "Click the x on a step to peel it off, even from the middle. Click a step, then a colour, to give it that colour.",
+    "A car that comes in with old paint starts from that paint."
+   ],
+   "see": [
+    "paint",
+    "paint_more"
+   ],
+   "words": [
+    "undo",
+    "layers",
+    "peel"
+   ]
+  },
+  {
    "id": "paint_jobs",
    "tab": "work",
    "section": "Paint and Decals",
@@ -1823,6 +1845,7 @@
   "Enhanced parts": "enhanced_original",
   "Customers": "customers",
   "More paint": "paint_more",
-  "Paint customers": "paint_jobs"
+  "Paint customers": "paint_jobs",
+  "Paint layers": "paint_layers"
  }
 }

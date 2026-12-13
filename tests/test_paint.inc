@@ -467,3 +467,85 @@ TEST(paint_collection_list) {
     for (const auto& u : gh::paint_collection(sand)) sand_open += u.open;
     CHECK(sand_open > open + 20);
 }
+
+#include "paintlayers.h"
+
+TEST(paint_layers_undo_peel_recolour) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::Model m; std::string err;
+    CHECK(gh::load_model(p, "cars/bronco/bronco.gltf", m, err));
+    gh::PaintReplay r;
+    r.model = &m;
+    gh::PaintTex t;
+    t.fill({0.2f, 0.2f, 0.8f});
+    gh::PaintLayers L;
+    CHECK(!L.active());
+    L.rebase(t.img);
+    const gh::Image start = t.img;
+    // three steps, painted as they happen
+    gh::PaintStep band;
+    band.kind = gh::PaintStep::Kind::band; band.c1 = {1, 0, 0}; band.a = 0.62f; band.b = 1.01f;
+    gh::PaintLayers::apply(t, band, r); L.push(band, r);
+    const gh::Image after_band = t.img;
+    gh::PaintStep spray;
+    spray.kind = gh::PaintStep::Kind::spray; spray.c1 = {0, 1, 0}; spray.dabs = {{0.3f, 0.3f, 6}, {0.32f, 0.3f, 6}};
+    gh::PaintLayers::apply(t, spray, r); L.push(spray, r);
+    gh::PaintStep style;
+    style.kind = gh::PaintStep::Kind::style; style.i = int(gh::PaintTex::Style::stripes); style.c1 = {0.2f, 0.2f, 0.8f}; style.c2 = {1, 1, 1};
+    gh::PaintLayers::apply(t, style, r); L.push(style, r);
+    const gh::Image all = t.img;
+    // replay gives the same picture
+    gh::PaintTex again;
+    L.replay(again, r);
+    CHECK(again.img.rgba == all.rgba);
+    // save and load keep it all
+    const auto dir = std::filesystem::temp_directory_path() / "gh_paint_layers";
+    std::filesystem::create_directories(dir);
+    const std::string png = (dir / "car.png").string();
+    CHECK(L.save(png));
+    gh::PaintLayers back;
+    CHECK(back.load(png, t.img.width) && back.steps.size() == 3 && back.steps[2].kind == gh::PaintStep::Kind::style);
+    gh::PaintTex t2;
+    back.replay(t2, r);
+    CHECK(t2.img.rgba == all.rgba);
+    CHECK(!back.load(png, t.img.width * 2));  // another paint size: no layers (the picture becomes the base)
+    // peel the spray from the middle: the band and stripes stay
+    CHECK(L.remove(1, t, r) && L.steps.size() == 2);
+    gh::PaintTex ref;
+    ref.img = after_band;
+    gh::PaintLayers::apply(ref, style, r);
+    CHECK(t.img.rgba == ref.img.rgba);
+    // recolour the band
+    CHECK(L.recolor(0, {1, 1, 0}, t, r));
+    int yellow = 0;
+    for (size_t i = 0; i < t.img.rgba.size(); i += 4) yellow += t.img.rgba[i] == 255 && t.img.rgba[i + 1] == 255 && t.img.rgba[i + 2] == 0;
+    CHECK(yellow > 300);
+    // undo everything: back to the start
+    CHECK(L.undo(t, r) && L.undo(t, r) && !L.undo(t, r));
+    CHECK(t.img.rgba == start.rgba);
+    // past the limit the oldest step is pressed into the base, and the picture is the same
+    gh::PaintTex big;
+    big.fill({0.5f, 0.5f, 0.5f});
+    gh::PaintLayers B;
+    B.rebase(big.img);
+    for (size_t k = 0; k < gh::PaintLayers::kMaxSteps + 5; ++k) {
+        gh::PaintStep s;
+        s.kind = gh::PaintStep::Kind::spray;
+        s.c1 = {float(k % 7) / 7.0f, 0.5f, 1.0f - float(k % 5) / 5.0f};
+        s.dabs = {{0.05f + 0.02f * float(k), 0.5f, 4}};
+        gh::PaintLayers::apply(big, s, r);
+        B.push(s, r);
+    }
+    CHECK(B.steps.size() == gh::PaintLayers::kMaxSteps);
+    gh::PaintTex rb;
+    B.replay(rb, r);
+    CHECK(rb.img.rgba == big.img.rgba);
+    // masking tape is part of a step
+    gh::PaintStep tf;
+    tf.kind = gh::PaintStep::Kind::fill; tf.c1 = {0, 0, 0};
+    for (const auto& dp : m.parts) if (dp.paint) { tf.taped = {dp.node}; break; }
+    const gh::PaintStep tb = gh::PaintStep::from_json(tf.to_json());
+    CHECK(tb.taped == tf.taped && tb.kind == gh::PaintStep::Kind::fill && !tb.label().empty());
+    std::filesystem::remove_all(dir);
+}

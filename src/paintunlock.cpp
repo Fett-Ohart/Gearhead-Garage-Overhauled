@@ -47,7 +47,7 @@ std::string finish_hint(int id) {
         case kFrost: return "Reach Handy";
         case kPrism: return "A special customer's trick";
         case kPatina: return "Finish a rat rod job";
-        default: return "";
+        default: return "Open from the start";
     }
 }
 
