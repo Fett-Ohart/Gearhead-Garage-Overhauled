@@ -436,13 +436,16 @@ int main(int argc, char** argv) {
     Uint64 clock_checked = 0;
     float clock_hour = 12;
     int clock_month = 6;
+    bool weather_today = false;  // L7: an overcast, wet day on the Updated lot (GH_WEATHER=0/1 for tests)
     auto read_clock = [&]() {
         SDL_Time t;
         SDL_DateTime dt;
         if (SDL_GetCurrentTime(&t) && SDL_TimeToDateTime(t, &dt, true)) {
             clock_hour = float(dt.hour) + float(dt.minute) / 60.0f;
             clock_month = dt.month;
+            weather_today = gh::weather_day(dt.year, dt.month, dt.day);
         }
+        if (const char* w = getenv("GH_WEATHER")) weather_today = atoi(w) != 0;
         if (const char* c = getenv("GH_CLOCK")) { int hh = 0, mm = 0; if (sscanf(c, "%d:%d", &hh, &mm) >= 1) clock_hour = float(hh) + float(mm) / 60.0f; }
         if (const char* c = getenv("GH_MONTH")) clock_month = std::clamp(atoi(c), 1, 12);
     };
@@ -5807,13 +5810,14 @@ int main(int argc, char** argv) {
                 if (SDL_GetTicks() >= clock_checked) { read_clock(); clock_checked = SDL_GetTicks() + 5000; }
                 // the auction hall is lit the same day and night (its own lights); the lot follows the clock
                 const bool hall = ui.current_name() == "auction" && std::getenv("GH_STAGE_STYLE") == nullptr;
-                const gh::OutdoorLight light = gh::outdoor_light(hall ? 13.0f : clock_hour);
+                const bool grey_day = weather_today && ui.current_name() == "carlot";
+                const gh::OutdoorLight light = grey_day ? gh::overcast(gh::outdoor_light(clock_hour)) : gh::outdoor_light(hall ? 13.0f : clock_hour);
                 std::copy(std::begin(light.sun), std::end(light.sun), std::begin(env.sun));
                 env.lamp_strength = light.lamps * 0.85f;
                 if (hall) env.lamp_strength = 0.22f;
                 // the clouds picture tinted to match, made again when the light has moved on a little
                 char kb[64];
-                snprintf(kb, sizeof kb, "%s|%d|%.2f", ui.current().sky.c_str(), int(draw.upscaled()), std::round(clock_hour * 4) / 4);
+                snprintf(kb, sizeof kb, "%s|%d|%.2f|%d", ui.current().sky.c_str(), int(draw.upscaled()), std::round(clock_hour * 4) / 4, int(grey_day));
                 if (sky_tinted_key != kb && !ui.current().sky.empty()) {
                     sky_tinted_key = kb;
                     sky_tinted.reset();
@@ -5855,6 +5859,7 @@ int main(int argc, char** argv) {
                     lotdress_for = key;
                 }
                 env.snow = gh::season_snow(clock_month);
+                env.wet = weather_today && env.snow <= 0 ? 1.0f : 0.0f;
                 if (lotdress_gpu) {
                     gh::lot_dressing_hidden(lotdress_model, cam.eye(), lotdress_hide);
                     items.emplace_back();
