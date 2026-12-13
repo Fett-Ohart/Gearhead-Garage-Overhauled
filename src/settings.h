@@ -20,6 +20,7 @@ struct Settings {
     int fps_cap = 0;                 // frames per second limit, 0 = none (the panel offers 60, 75, 120, 144, 240)
     std::string art = "upscaled";    // upscaled | original (F4); upscaled art is used where the pack has it
     bool original_game = false;      // true: every switched change (src/changes.cpp) goes back to the original's way
+    bool game_chosen = false;        // the first-launch Enhanced / Original box has been answered (asked once)
     int sound_volume = 100;          // 0..100, sound effects
     int music_volume = 100;          // 0..100, music
     bool pause_unfocused = true;     // the clock and auction stop while the window is in the background

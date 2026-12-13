@@ -27,7 +27,7 @@ std::vector<SDL_Point> window_sizes(int max_w, int max_h, int cur_w, int cur_h);
 class GameMenu {
 public:
     enum class Look { signin, game };
-    enum class Page { closed, menu, settings, changes, keys, saves, records };
+    enum class Page { closed, menu, settings, changes, keys, saves, records, setup };
     struct Spot {
         std::string id;  // menu: resume, settings, quit; settings: <row>- / <row>+ / ok
         SDL_FRect rect{};
@@ -35,6 +35,9 @@ public:
 
     void open_menu(Look l);
     void open_settings(Look l);  // straight to the panel (the sign-in screen's SETTINGS button)
+    // The first-launch box: Enhanced or Original, the current one marked. Clicking one (or Enter on the marked
+    // one) sets Settings::original_game and game_chosen, closes the box and returns "game". Esc does nothing.
+    void open_setup(Look l, const Settings& s);
     void close() { page_ = Page::closed; pressed_.clear(); }
     bool open() const { return page_ != Page::closed; }
     Page page() const { return page_; }

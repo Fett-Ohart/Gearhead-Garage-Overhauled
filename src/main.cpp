@@ -155,7 +155,8 @@ int main(int argc, char** argv) {
     }
     SDL_Log("asset pack %s: %zu files; player folder %s", pack.root().c_str(), pack.manifest_size(),
             userdir.empty() ? "(none)" : userdir.c_str());
-    if (!opt.screen.empty() && !ui.show(opt.screen)) SDL_Log("no screen called '%s'", opt.screen.c_str());
+    // --screen setup: the sign-in screen with the first-launch Enhanced / Original box (test helper).
+    if (!opt.screen.empty() && opt.screen != "setup" && !ui.show(opt.screen)) SDL_Log("no screen called '%s'", opt.screen.c_str());
 
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) {
         log_error("SDL_Init");
@@ -822,6 +823,7 @@ int main(int argc, char** argv) {
     // click or key moves on; not in scripted runs); Splash\Loading2 while a mechanic's workshop loads.
     // Before it, the Mekada logo centred on black as the display starts (0x46b10c "MVM Logo").
     const bool startup = opt.screen.empty() && opt.clicks.empty();
+    bool ask_game = !settings.game_chosen && ((startup && opt.frames == 0) || opt.screen == "setup");
     Uint64 logo_until = startup ? SDL_GetTicks() + 1200 : 0;
     Uint64 splash_until = startup ? SDL_GetTicks() + 1200 + 2500 : 0;
     bool splash_sounds = false;
@@ -4819,6 +4821,12 @@ int main(int argc, char** argv) {
             for (int r = 0; r < gh::Mechanic::kMaxSlots; ++r)
                 if (gh::Button* b = ui.find_in("signin", "sandbox_" + std::to_string(r)))
                     b->hidden = !(settings.updated() && roster.at(r) && gh::badge_earned(*roster.at(r), "legend"));
+        // First launch: Enhanced or Original, asked once over the sign-in screen (not in scripted test runs).
+        if (ask_game && SDL_GetTicks() >= splash_until && pending_signin < 0 && ui.current_name() == "signin" &&
+            !menu.open() && !dlg.open()) {
+            ask_game = false;
+            menu.open_setup(gh::GameMenu::Look::signin, settings);
+        }
         if (pending_signin >= 0 && loading_shown) {
             sign_in(pending_signin);
             pending_signin = -1;
