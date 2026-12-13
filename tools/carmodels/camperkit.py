@@ -403,6 +403,7 @@ class Names:
 
 def body(m, b, nm):
     s = b.s
+    b.std_shell = True  # skin() follows these shells
     lo, up = [], []
     for x in b.xs():
         a, c = b.sections(x)
@@ -457,7 +458,7 @@ def body(m, b, nm):
                       (0.62, 0.63, 0.66), region=BODY, part="Trim")
                 if yd - yc > 4:
                     zm, ln = b.skin(x, (yc + yd) / 2)
-                    if not b.std_shell:
+                    if not getattr(b, 'std_shell', False):
                         zm, ln = b.half(x) - s.tumble * ((yc + yd) / 2 - b.belt) / (b.yt - b.belt), math.degrees(lean)
                     m.add(f"{side} Upper Seam {k}", "Box", (x, (yc + yd) / 2, sz * (zm + 0.25)), (1.2, yd - yc, 1),
                           (0.62, 0.63, 0.66), region=BODY, part="Trim", rot=(-sz * ln, 0, 0))
