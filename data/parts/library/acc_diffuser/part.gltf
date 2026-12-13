@@ -1,0 +1,284 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Rear Diffuser parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_diffuser",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_diffuser",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 1284,
+"type": "VEC3",
+"min": [
+-8.0,
+1.100000023841858,
+-49.560001373291016
+],
+"max": [
+8.0,
+3.200000047683716,
+49.560001373291016
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 1284,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.9950371980667114,
+-1.0
+],
+"max": [
+1.0,
+0.9950371980667114,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 1284,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 180,
+"type": "VEC3",
+"min": [
+-6.0,
+-1.600000023841858,
+-38.060001373291016
+],
+"max": [
+8.0,
+1.7999999523162842,
+38.060001373291016
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 180,
+"type": "VEC3",
+"min": [
+-0.2606658637523651,
+-0.999687671661377,
+-1.0
+],
+"max": [
+1.0,
+0.9990829229354858,
+1.0
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 180,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-6.389711380004883,
+1.7999999523162842,
+-42.93000030517578
+],
+"max": [
+-5.610288619995117,
+2.3499999046325684,
+42.93000030517578
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 288,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 15408,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 15408,
+"byteLength": 15408,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 30816,
+"byteLength": 10272,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 41088,
+"byteLength": 2160,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 43248,
+"byteLength": 2160,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 45408,
+"byteLength": 1440,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 46848,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 50304,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 53760,
+"byteLength": 2304,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Carbon",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "acc_carbon.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 56064
+}
+]
+}

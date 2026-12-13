@@ -131,6 +131,7 @@ def main():
     os.makedirs(os.path.join(out, 'story'), exist_ok=True)
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter2.json'), os.path.join(out, 'story', 'chapter2.json'))
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter3.json'), os.path.join(out, 'story', 'chapter3.json'))
+    shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter4.json'), os.path.join(out, 'story', 'chapter4.json'))
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter5.json'), os.path.join(out, 'story', 'chapter5.json'))
 
     step('customer talk')  # Enhanced: data/talk/*.txt (src/talk.cpp): mood lines, events, who says what
@@ -195,6 +196,18 @@ def main():
         subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'tools', 'carmodels', 'ship_rigs.py'), out, a.gh_remodel], check=True)
     else:
         print('  no --gh-remodel given, skipped (tools/carmodels/ship_rigs.py adds them later)')
+
+    step('off-road')  # Enhanced only: tools/carmodels/offroad_batch*.py made with MAKE CAR (quads, side-by-sides, karts, minibikes, buggies)
+    if a.gh_remodel:
+        subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'tools', 'carmodels', 'ship_offroad.py'), out, a.gh_remodel], check=True)
+    else:
+        print('  no --gh-remodel given, skipped (tools/carmodels/ship_offroad.py adds them later)')
+
+    step('class accessories')  # Enhanced: the library's class accessories (tools/parts/make_accessories.py, ids 1200-1299)
+    if a.gh_remodel:           # fitted into the kit of every shipped vehicle whose class they suit
+        subprocess.run([a.gh_remodel, 'accessories', out], check=True)
+    else:
+        print('  no --gh-remodel given, skipped (gh_remodel accessories <assets> adds them later)')
 
     step('manifest')
     files = sorted(os.path.relpath(os.path.join(r, f), out) for r, _, fs in os.walk(out) for f in fs)

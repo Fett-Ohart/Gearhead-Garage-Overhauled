@@ -1,0 +1,60 @@
+{
+ "format": 1,
+ "id": "acc_side_exhaust",
+ "name": "Side Exhaust Tips",
+ "tab": "running_gear",
+ "price": [
+  15.0,
+  160.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "rockers",
+ "size": [
+  220.0,
+  50.0,
+  130.0
+ ],
+ "scale": "axles",
+ "mesh": "^acc_side_exhaust",
+ "id_hint": 1253,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   75.15,
+   -20.85,
+   57.0
+  ],
+  [
+   82.35,
+   -20.85,
+   57.0
+  ],
+  [
+   75.15,
+   -20.85,
+   -57.0
+  ],
+  [
+   82.35,
+   -20.85,
+   -57.0
+  ]
+ ],
+ "classes": [
+  "muscle",
+  "hotrod",
+  "sport"
+ ],
+ "slot": "side_exhaust",
+ "slot_with": [
+  "Side Pipes"
+ ]
+}

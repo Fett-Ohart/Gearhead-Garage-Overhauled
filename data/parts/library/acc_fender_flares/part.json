@@ -1,0 +1,97 @@
+{
+ "format": 1,
+ "id": "acc_fender_flares",
+ "name": "Fender Flare Kit",
+ "tab": "body",
+ "price": [
+  25.0,
+  300.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "arches",
+ "size": [
+  220.0,
+  50.0,
+  140.0
+ ],
+ "scale": "axles",
+ "mesh": "$acc_fender_flares",
+ "id_hint": 1238,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -138.181,
+   10.287,
+   74.8
+  ],
+  [
+   -110.0,
+   30.0,
+   74.8
+  ],
+  [
+   -81.819,
+   10.287,
+   74.8
+  ],
+  [
+   81.819,
+   10.287,
+   74.8
+  ],
+  [
+   110.0,
+   30.0,
+   74.8
+  ],
+  [
+   138.181,
+   10.287,
+   74.8
+  ],
+  [
+   -138.181,
+   10.287,
+   -74.8
+  ],
+  [
+   -110.0,
+   30.0,
+   -74.8
+  ],
+  [
+   -81.819,
+   10.287,
+   -74.8
+  ],
+  [
+   81.819,
+   10.287,
+   -74.8
+  ],
+  [
+   110.0,
+   30.0,
+   -74.8
+  ],
+  [
+   138.181,
+   10.287,
+   -74.8
+  ]
+ ],
+ "classes": [
+  "pickup",
+  "suv",
+  "offroad"
+ ],
+ "slot": "arches"
+}

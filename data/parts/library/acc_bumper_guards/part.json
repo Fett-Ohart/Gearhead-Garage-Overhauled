@@ -1,0 +1,57 @@
+{
+ "format": 1,
+ "id": "acc_bumper_guards",
+ "name": "Front Bumper Guards",
+ "tab": "body",
+ "price": [
+  8.0,
+  90.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "nose",
+ "size": [
+  10.0,
+  28.0,
+  130.0
+ ],
+ "scale": "pairs",
+ "mesh": "$acc_bumper_guards",
+ "id_hint": 1256,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -4.65,
+   -5.1,
+   39.0
+  ],
+  [
+   -4.65,
+   -11.0,
+   39.0
+  ],
+  [
+   -4.65,
+   -5.1,
+   -39.0
+  ],
+  [
+   -4.65,
+   -11.0,
+   -39.0
+  ]
+ ],
+ "classes": [
+  "classiccar",
+  "luxury",
+  "cab",
+  "oldtruck"
+ ]
+}

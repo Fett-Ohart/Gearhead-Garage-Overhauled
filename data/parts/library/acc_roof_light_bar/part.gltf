@@ -1,0 +1,361 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Roof Light Bar parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_roof_light_bar",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_roof_light_bar",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+},
+{
+"attributes": {
+"POSITION": 9,
+"NORMAL": 10,
+"TEXCOORD_0": 11
+},
+"material": 3
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 1836,
+"type": "VEC3",
+"min": [
+-2.799999952316284,
+-4.0,
+-43.0
+],
+"max": [
+2.799999952316284,
+3.200000047683716,
+43.0
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 1836,
+"type": "VEC3",
+"min": [
+-0.9995244741439819,
+-1.0,
+-1.0
+],
+"max": [
+0.9995244741439819,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 1836,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 900,
+"type": "VEC3",
+"min": [
+-3.0,
+-0.4000000059604645,
+-41.0
+],
+"max": [
+-2.5999999046325684,
+2.5999999046325684,
+41.0
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 900,
+"type": "VEC3",
+"min": [
+-0.9999771118164062,
+-0.9633452892303467,
+-0.9631413221359253
+],
+"max": [
+0.9999771118164062,
+0.9633452892303467,
+0.9631413221359253
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 900,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 1800,
+"type": "VEC3",
+"min": [
+-3.5,
+-4.300000190734863,
+-41.400001525878906
+],
+"max": [
+4.0,
+-3.5999999046325684,
+41.400001525878906
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 1800,
+"type": "VEC3",
+"min": [
+-0.9887769818305969,
+-0.9999698400497437,
+-0.9889936447143555
+],
+"max": [
+0.9887769818305969,
+0.9999698400497437,
+0.9889936447143555
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 1800,
+"type": "VEC2"
+},
+{
+"bufferView": 9,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-2.7897114753723145,
+-3.5999999046325684,
+-39.45000076293945
+],
+"max": [
+3.2897114753723145,
+-3.049999952316284,
+39.45000076293945
+]
+},
+{
+"bufferView": 10,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 11,
+"componentType": 5126,
+"count": 288,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 22032,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 22032,
+"byteLength": 22032,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 44064,
+"byteLength": 14688,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 58752,
+"byteLength": 10800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 69552,
+"byteLength": 10800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 80352,
+"byteLength": 7200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 87552,
+"byteLength": 21600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 109152,
+"byteLength": 21600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 130752,
+"byteLength": 14400,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 145152,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 148608,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 152064,
+"byteLength": 2304,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "LedLens",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Rubber",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.09,
+0.09,
+0.095,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "acc_led.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 154368
+}
+]
+}

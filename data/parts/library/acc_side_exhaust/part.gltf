@@ -1,0 +1,284 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Side Exhaust Tips parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "^acc_side_exhaust",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "^acc_side_exhaust",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 3936,
+"type": "VEC3",
+"min": [
+75.16999816894531,
+-25.916067123413086,
+-66.41107940673828
+],
+"max": [
+82.33000183105469,
+-20.94356346130371,
+66.41107940673828
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 3936,
+"type": "VEC3",
+"min": [
+-0.9999992847442627,
+-0.9842996597290039,
+-0.9833367466926575
+],
+"max": [
+0.9999992847442627,
+0.9842973351478577,
+0.9833367466926575
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 3936,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 1800,
+"type": "VEC3",
+"min": [
+74.25,
+-22.399999618530273,
+-58.0
+],
+"max": [
+83.25,
+-21.399999618530273,
+58.0
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 1800,
+"type": "VEC3",
+"min": [
+-0.9977580904960632,
+-0.9998147487640381,
+-0.998336672782898
+],
+"max": [
+0.9977580904960632,
+0.9998147487640381,
+0.998336672782898
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 1800,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+74.84689331054688,
+-21.399999618530273,
+-57.349998474121094
+],
+"max": [
+82.65310668945312,
+-20.850000381469727,
+57.349998474121094
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 288,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 47232,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 47232,
+"byteLength": 47232,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 94464,
+"byteLength": 31488,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 125952,
+"byteLength": 21600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 147552,
+"byteLength": 21600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 169152,
+"byteLength": 14400,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 183552,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 187008,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 190464,
+"byteLength": 2304,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Dark",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.2,
+0.21,
+0.22,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 192768
+}
+]
+}

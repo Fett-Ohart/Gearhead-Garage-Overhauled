@@ -31,6 +31,9 @@ struct PaintTex {
     // down, a few rust spots ringed with primer, fine grain. Worked out from each texel's place on the car, so it
     // runs on across panel seams. amount 0..1 (0 = plain fill); seed picks where the spots land.
     void weather(const Model& m, const Rgb& c, float amount, uint32_t seed);
+    // Mud on top of the paint as it is (off-road vehicles brought in from the trails): thick and splashed low down
+    // and round the wheels, flecks higher up. amount 0..1.
+    void mud(const Model& m, float amount, uint32_t seed);
     // Enhanced lot: dust settled on a car left parked a long time, thickest on the panels facing up (hood, roof,
     // trunk), patchy, over whatever paint is there. amount 0..1. Shown on the lot only, never saved.
     void dust(const Model& m, float amount, uint32_t seed);

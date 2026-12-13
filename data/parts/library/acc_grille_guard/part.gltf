@@ -1,0 +1,273 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Grille Guard parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_grille_guard",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_grille_guard",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 11520,
+"type": "VEC3",
+"min": [
+-7.122093677520752,
+-27.00743293762207,
+-59.054054260253906
+],
+"max": [
+8.0,
+33.484493255615234,
+59.054054260253906
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 11520,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-1.0
+],
+"max": [
+1.0,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 11520,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 36,
+"type": "VEC3",
+"min": [
+-6.5,
+-28.0,
+-26.5
+],
+"max": [
+-1.5,
+-24.0,
+26.5
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 36,
+"type": "VEC3",
+"min": [
+-0.9701424837112427,
+-1.0,
+-1.0
+],
+"max": [
+1.0,
+0.9701424837112427,
+1.0
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 36,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 432,
+"type": "VEC3",
+"min": [
+-2.976314067840576,
+-19.0,
+-25.549999237060547
+],
+"max": [
+4.976314067840576,
+-18.450000762939453,
+25.549999237060547
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 432,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 432,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 138240,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 138240,
+"byteLength": 138240,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 276480,
+"byteLength": 92160,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 368640,
+"byteLength": 432,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 369072,
+"byteLength": 432,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 369504,
+"byteLength": 288,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 369792,
+"byteLength": 5184,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 374976,
+"byteLength": 5184,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 380160,
+"byteLength": 3456,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Dark",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.2,
+0.21,
+0.22,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [],
+"images": [],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 383616
+}
+]
+}

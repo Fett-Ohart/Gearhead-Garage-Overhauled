@@ -1,0 +1,284 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Ditch Lights parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_ditch_lights",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_ditch_lights",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 3744,
+"type": "VEC3",
+"min": [
+-1.7999999523162842,
+-4.199999809265137,
+-63.0
+],
+"max": [
+1.5,
+1.0,
+63.0
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 3744,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.9999527335166931,
+-0.9989061951637268
+],
+"max": [
+1.0,
+0.9999527335166931,
+0.9989061951637268
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 3744,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 1800,
+"type": "VEC3",
+"min": [
+-2.0,
+-1.399999976158142,
+-62.599998474121094
+],
+"max": [
+-1.7000000476837158,
+0.6000000238418579,
+62.599998474121094
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 1800,
+"type": "VEC3",
+"min": [
+-0.999945878982544,
+-0.9631648659706116,
+-0.9630887508392334
+],
+"max": [
+0.999945878982544,
+0.9631648659706116,
+0.9630887508392334
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 1800,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-1.159807562828064,
+-3.700000047683716,
+-61.29999923706055
+],
+"max": [
+1.159807562828064,
+-3.1500000953674316,
+61.29999923706055
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 288,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 44928,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 44928,
+"byteLength": 44928,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 89856,
+"byteLength": 29952,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 119808,
+"byteLength": 21600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 141408,
+"byteLength": 21600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 163008,
+"byteLength": 14400,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 177408,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 180864,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 184320,
+"byteLength": 2304,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "LedLens",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "acc_led.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 186624
+}
+]
+}

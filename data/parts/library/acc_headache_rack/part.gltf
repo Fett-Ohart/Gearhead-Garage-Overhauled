@@ -1,0 +1,196 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Headache Rack parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_headache_rack",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_headache_rack",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 8532,
+"type": "VEC3",
+"min": [
+-7.0,
+12.800000190734863,
+-52.25367736816406
+],
+"max": [
+1.0,
+46.775001525878906,
+52.25367736816406
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 8532,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.9999775290489197
+],
+"max": [
+1.0,
+1.0,
+0.9999775290489197
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 8532,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-5.889711380004883,
+13.600000381469727,
+-47.95000076293945
+],
+"max": [
+-0.11028856784105301,
+14.149999618530273,
+47.95000076293945
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 288,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 102384,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 102384,
+"byteLength": 102384,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 204768,
+"byteLength": 68256,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 273024,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 276480,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 279936,
+"byteLength": 2304,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [],
+"images": [],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 282240
+}
+]
+}

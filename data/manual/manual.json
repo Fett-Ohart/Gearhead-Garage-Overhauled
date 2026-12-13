@@ -62,7 +62,6 @@
     "The Workshop",
     "Parts and the Catalog",
     "Paint and Decals",
-    "New Cars",
     "More Vehicles",
     "Parts Glossary"
    ]
@@ -728,16 +727,25 @@
     "MAKE A PART builds a part of your own inside the box of the spot it goes on, with its tab, price, bolts and rules."
    ],
    "depth": [
-    "Your parts go in your own parts library beside the official one. Fit to Cars puts a library part on as many cars as you tick: it snaps to the right spot on each and takes that spot's size."
+    "Your parts go in your own library beside the official one. Fit to Cars puts one on every car you tick, snapped to each car's spot.",
+    "TOOLS has a tire maker (tread, rubber, sidewall) that saves your tire for all four wheels, plus stance steps and classes."
    ],
    "see": [
     "addon_parts",
-    "new_parts"
+    "new_parts",
+    "tyres"
    ],
    "words": [
     "library",
-    "fit to cars"
-   ]
+    "fit to cars",
+    "tire maker",
+    "whitewall",
+    "classes"
+   ],
+   "pic": {
+    "file": "manual/pics/make_part_tire.png",
+    "caption": "A red-line tire from the tire maker."
+   }
   },
   {
    "id": "remodel",
@@ -1310,7 +1318,8 @@
     "Some cars have more parts than they show: radiator, battery, pumps, brakes, lights, bumpers and seats. Upgrades swap with stock parts, like headers for the exhausts."
    ],
    "depth": [
-    "Extras like a hood scoop, spoiler, nitrous kit or fuzzy dice bolt on. A part can need another part, or be blocked by one. Customers may ask for an upgrade on a job."
+    "Extras like a hood scoop, spoiler, nitrous kit or fuzzy dice bolt on. A part can need another part, or be blocked by one. Customers may ask for an upgrade on a job.",
+    "Class accessories suit one kind of vehicle, like scoops for muscle cars or bull bars for trucks. Two of a kind never go on together."
    ],
    "see": [
     "tyres",
@@ -1320,27 +1329,41 @@
    "words": [
     "upgrade",
     "headers",
-    "aftermarket"
+    "aftermarket",
+    "accessories",
+    "bull bar",
+    "roof rack",
+    "tonneau"
    ]
   },
   {
    "id": "tyres",
    "tab": "work",
    "section": "Parts and the Catalog",
-   "title": "Tyres and Rims",
+   "title": "Tires, Rims and Stance",
    "basics": [
-    "Each wheel can take a rim and a tyre of your choice. The rim bolts to the brake and the tyre needs a rim."
+    "Pick a rim and a tire for each wheel. The Tires button under the Catalog sets Stock, Big or Huge."
    ],
    "depth": [
-    "Rims: steel with a hubcap, chrome 5-spoke, wire, slotted mag or modern alloy. Tyres: whitewall, raised white letter, all-terrain, drag slick or low-profile, any tyre on any rim."
+    "Stance kits lower or raise the body. Huge tires need a lift. Low cars handle better, lifted ones look tougher."
    ],
    "see": [
-    "new_parts"
+    "new_parts",
+    "stance"
    ],
    "words": [
+    "lift",
+    "lowered",
+    "mud tire",
+    "slammed",
+    "tire size",
     "wheels",
     "whitewall"
-   ]
+   ],
+   "pic": {
+    "file": "manual/pics/stance.png",
+    "caption": "A pickup on a Lift Kit and Big mud tires."
+   }
   },
   {
    "id": "performance",
@@ -1519,7 +1542,7 @@
   {
    "id": "new_cars",
    "tab": "work",
-   "section": "New Cars",
+   "section": "More Vehicles",
    "title": "New Cars",
    "basics": [
     "79 cars from 2002 to 2010 come in for jobs, go up for auction and turn up as reward cars from Handy up: sedans, coupes and muscle cars, pickups, SUVs, minivans and vans, sports cars, and a Crown Victoria as a sedan, a police car and a taxi."
@@ -1556,6 +1579,39 @@
     "motorcycle",
     "chopper",
     "scooter"
+   ]
+  },
+  {
+   "id": "offroad",
+   "tab": "work",
+   "section": "More Vehicles",
+   "title": "Off-road Machines",
+   "basics": [
+    "Quads, side-by-sides, go-karts, minibikes and dune buggies come in for work, each with its own parts, tires and bolts."
+   ],
+   "depth": [
+    "Karts go up on a red stand. Off-road machines often come in muddy, most in their maker's colors.",
+    "The Catalog sells winches, plows, light bars, roofs, mud tires, roll cages and more for them.",
+    "The decal catalog has an Off-road page. The Model Creator has off-road starters."
+   ],
+   "see": [
+    "new_parts",
+    "decals",
+    "model_creator",
+    "ch4"
+   ],
+   "words": [
+    "atv",
+    "quad",
+    "side-by-side",
+    "utv",
+    "kart",
+    "go-kart",
+    "minibike",
+    "buggy",
+    "dune buggy",
+    "sand rail",
+    "off-road"
    ]
   },
   {
@@ -1723,15 +1779,29 @@
    "unlock": "chapter3"
   },
   {
+   "id": "ch4",
+   "tab": "jobs",
+   "section": "Story",
+   "title": "Chapter 4: Mud Season",
+   "basics": [
+    "Chapter 4 opens after Chapter 3, with off-road special customers, off-road badges and a sand rail at the end."
+   ],
+   "see": [
+    "ch3",
+    "offroad"
+   ],
+   "unlock": "chapter4"
+  },
+  {
    "id": "ch5",
    "tab": "jobs",
    "section": "Story",
    "title": "Chapter 5: Big Rigs",
    "basics": [
-    "Chapter 5 opens after Chapter 3, with semi, camper and RV jobs, five special customers and five badges. Semis start coming in by themselves once it opens."
+    "Chapter 5 opens after Chapter 4, with semi, camper and RV jobs, five special customers and five badges. Semis start coming in by themselves once it opens."
    ],
    "see": [
-    "ch3",
+    "ch4",
     "rigs"
    ],
    "unlock": "chapter5"
@@ -2008,6 +2078,9 @@
   "Paint layers": "paint_layers",
   "Finish per panel": "paint_layers",
   "Semis, campers and RVs": "rigs",
-  "Holidays": "holidays"
+  "Tire sizes and stance": "tyres",
+  "Holidays": "holidays",
+  "Class accessories": "new_parts",
+  "Off-road": "offroad"
  }
 }

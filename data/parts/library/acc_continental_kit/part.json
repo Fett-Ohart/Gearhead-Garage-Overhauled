@@ -1,0 +1,61 @@
+{
+ "format": 1,
+ "id": "acc_continental_kit",
+ "name": "Continental Kit",
+ "tab": "body",
+ "price": [
+  40.0,
+  520.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "tail",
+ "size": [
+  14.0,
+  46.0,
+  113.0
+ ],
+ "scale": "wheel",
+ "mesh": "$acc_continental_kit",
+ "id_hint": 1258,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   8.5,
+   -14.85,
+   -33.9
+  ],
+  [
+   8.5,
+   -14.85,
+   -13.56
+  ],
+  [
+   8.5,
+   -14.85,
+   13.56
+  ],
+  [
+   8.5,
+   -14.85,
+   33.9
+  ]
+ ],
+ "classes": [
+  "luxury",
+  "classiccar",
+  "hotrod"
+ ],
+ "slot": "tail_carrier",
+ "slot_with": [
+  "Spare Tire",
+  "Spare Wheel"
+ ]
+}

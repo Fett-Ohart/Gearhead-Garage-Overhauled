@@ -1,0 +1,284 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Gooseneck Hitch parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "^acc_gooseneck",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "^acc_gooseneck",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 900,
+"type": "VEC3",
+"min": [
+-5.0,
+-13.199999809265137,
+-5.0
+],
+"max": [
+5.0,
+-12.600000381469727,
+5.0
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 900,
+"type": "VEC3",
+"min": [
+-0.9632973074913025,
+-0.9999915957450867,
+-0.9632973074913025
+],
+"max": [
+0.9632973074913025,
+0.9999915957450867,
+0.9632973074913025
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 900,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 840,
+"type": "VEC3",
+"min": [
+-2.0,
+-12.600000381469727,
+-2.0
+],
+"max": [
+2.0,
+-7.599999904632568,
+2.0
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 840,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-1.0
+],
+"max": [
+1.0,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 840,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 1008,
+"type": "VEC3",
+"min": [
+-3.9464101791381836,
+-13.742705345153809,
+-8.842704772949219
+],
+"max": [
+3.9464101791381836,
+-11.057294845581055,
+8.842704772949219
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 1008,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.9960349798202515
+],
+"max": [
+1.0,
+1.0,
+0.9960349798202515
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 1008,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 10800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 10800,
+"byteLength": 10800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 21600,
+"byteLength": 7200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 28800,
+"byteLength": 10080,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 38880,
+"byteLength": 10080,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 48960,
+"byteLength": 6720,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 55680,
+"byteLength": 12096,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 67776,
+"byteLength": 12096,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 79872,
+"byteLength": 8064,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Dark",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.2,
+0.21,
+0.22,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 87936
+}
+]
+}
