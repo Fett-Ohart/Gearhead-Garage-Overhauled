@@ -80,6 +80,14 @@ Vec3 stage_prop_spot(int i, Vec3 centre, float radius, float& facing) {
     return {centre.x + sp[0], centre.y, centre.z + sp[1]};
 }
 
+Vec3 hall_prop_spot(int i, Vec3 centre, float radius, float& facing) {
+    const float r = radius;  // three each side, out past the stage spots, fronts towards the middle aisle
+    const float x = (i % 2 == 0 ? -1.0f : 1.0f) * (r + 420);
+    const float z = -r * 0.5f + float(std::clamp(i, 0, 5) / 2) * (r * 0.9f + 120);
+    facing = i % 2 == 0 ? 0.0f : 3.14159265f;
+    return {centre.x + x, centre.y, centre.z + z};
+}
+
 namespace {
 
 Image brick_image() {  // red brick, 4 bricks across, 8 courses up per tile

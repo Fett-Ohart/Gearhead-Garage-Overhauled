@@ -4,14 +4,14 @@
  "name": "Tail Lights",
  "tab": "body",
  "price": [
-  10.0,
-  102.0
+  5.0,
+  70.0
  ],
  "aftermarket": false,
  "fits": "car",
  "spot": "taillights",
  "size": [
-  1.811,
+  1.836,
   12.6,
   105.6
  ],

@@ -4,14 +4,14 @@
  "name": "Headlights",
  "tab": "body",
  "price": [
-  10.0,
-  75.0
+  20.0,
+  140.0
  ],
  "aftermarket": false,
  "fits": "car",
  "spot": "headlights",
  "size": [
-  1.626,
+  1.7,
   13.2,
   114.4
  ],

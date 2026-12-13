@@ -50,6 +50,7 @@ struct KitDoc {
     std::vector<PartDef> parts;      // records in car.json form; stands_for kept in PartDef
     std::vector<KitPatch> patches;
     std::vector<int> removed;        // overlay only: shipped kit parts it hides
+    std::vector<std::string> interior;  // meshes on the Workshop's INTERIOR tab (kit parts or the car's own), merged into CarDef::interior
     const PartDef* part(int id) const;
 };
 

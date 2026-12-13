@@ -23,7 +23,7 @@ without this folder plays the same. A car.json `"kind"` names a type; one the ga
 | decal_spots | words a mesh name must hold for decals to go on it, any case (empty: anywhere); a made vehicle's own marked pieces (car.json `decal_spots`) win |
 | engine | false: no engine (a trailer): the Model Creator's check doesn't ask for an engine block or starter |
 | hitch | true: one must have a hitch marked (a trailer's coupler), and the check says so |
-| interior | true: a living area (campers, RVs): pieces marked Inside show on the Workshop's INTERIOR tab (car.json "interior") |
+| interior | true: pieces marked Inside show on the Workshop's INTERIOR tab (car.json "interior"): campers and RVs (living area), cars and semis (dash, seats, carpet, trim) |
 | sets | shipped sets inside the type: `{"id", "share", "id_first", "id_last"}`. Vehicles whose cars/index.json row has that `"set"` take `share` of this type's random jobs, auctions and reward cars when installed; vehicles in no set get the rest |
 
 `car` has one set, `2000s`: the 79 shipped 2002-2010 cars (81 with the Crown Victoria's Sedan / Police / Taxi trims, ids
