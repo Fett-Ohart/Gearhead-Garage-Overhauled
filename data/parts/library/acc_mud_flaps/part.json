@@ -1,0 +1,84 @@
+{
+ "format": 1,
+ "id": "acc_mud_flaps",
+ "name": "Mud Flaps",
+ "tab": "body",
+ "price": [
+  6.0,
+  70.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "arches",
+ "size": [
+  220.0,
+  50.0,
+  140.0
+ ],
+ "scale": "axles",
+ "mesh": "$acc_mud_flaps",
+ "id_hint": 1247,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -80.65,
+   6.65,
+   58.0
+  ],
+  [
+   -80.65,
+   6.65,
+   68.0
+  ],
+  [
+   139.35,
+   6.65,
+   58.0
+  ],
+  [
+   139.35,
+   6.65,
+   68.0
+  ],
+  [
+   -80.65,
+   6.65,
+   -58.0
+  ],
+  [
+   -80.65,
+   6.65,
+   -68.0
+  ],
+  [
+   139.35,
+   6.65,
+   -58.0
+  ],
+  [
+   139.35,
+   6.65,
+   -68.0
+  ]
+ ],
+ "classes": [
+  "pickup",
+  "suv",
+  "offroad",
+  "van",
+  "rally",
+  "truck_md",
+  "rv",
+  "camper"
+ ],
+ "slot_with": [
+  "Mud Flaps"
+ ]
+}

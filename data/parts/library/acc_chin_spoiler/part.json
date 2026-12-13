@@ -1,0 +1,61 @@
+{
+ "format": 1,
+ "id": "acc_chin_spoiler",
+ "name": "Chin Spoiler",
+ "tab": "body",
+ "price": [
+  8.0,
+  95.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "chin",
+ "size": [
+  18.0,
+  4.0,
+  120.0
+ ],
+ "scale": "fit",
+ "mesh": "$acc_chin_spoiler",
+ "id_hint": 1218,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -3.645,
+   2.55,
+   -45.6
+  ],
+  [
+   -4.665,
+   2.55,
+   -15.6
+  ],
+  [
+   -4.665,
+   2.55,
+   15.6
+  ],
+  [
+   -3.645,
+   2.55,
+   45.6
+  ]
+ ],
+ "classes": [
+  "muscle",
+  "sport",
+  "tuner",
+  "coupe",
+  "sedan",
+  "hatch",
+  "police"
+ ],
+ "slot": "front_lip"
+}

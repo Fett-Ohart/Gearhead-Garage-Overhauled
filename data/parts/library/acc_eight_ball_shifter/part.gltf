@@ -1,0 +1,293 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "8-Ball Shifter parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_eight_ball_shifter",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_eight_ball_shifter",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 1620,
+"type": "VEC3",
+"min": [
+-4.0,
+-8.0,
+-3.5
+],
+"max": [
+4.0,
+6.628871917724609,
+3.5
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 1620,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.9999988079071045
+],
+"max": [
+1.0,
+1.0,
+0.9999988079071045
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 1620,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 378,
+"type": "VEC3",
+"min": [
+-2.954423189163208,
+-7.400000095367432,
+-3.0
+],
+"max": [
+2.954423189163208,
+-3.4000000953674316,
+3.0
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 378,
+"type": "VEC3",
+"min": [
+-0.9218373894691467,
+0.3709366023540497,
+-0.9273414611816406
+],
+"max": [
+0.9218373894691467,
+1.0,
+0.9273414611816406
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 378,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 864,
+"type": "VEC3",
+"min": [
+-0.5336619019508362,
+6.199999809265137,
+-2.166577100753784
+],
+"max": [
+3.7336618900299072,
+10.600000381469727,
+2.166577100753784
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 864,
+"type": "VEC3",
+"min": [
+-0.9713632464408875,
+-1.0,
+-0.9854156970977783
+],
+"max": [
+0.9713632464408875,
+1.0,
+0.9854156970977783
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 864,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 19440,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 19440,
+"byteLength": 19440,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 38880,
+"byteLength": 12960,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 51840,
+"byteLength": 4536,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 56376,
+"byteLength": 4536,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 60912,
+"byteLength": 3024,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 63936,
+"byteLength": 10368,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 74304,
+"byteLength": 10368,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 84672,
+"byteLength": 6912,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Rubber",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.09,
+0.09,
+0.095,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "EightBall",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 1
+}
+}
+}
+],
+"textures": [
+{
+"source": 0
+},
+{
+"source": 1
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+},
+{
+"uri": "acc_8ball.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 91584
+}
+]
+}

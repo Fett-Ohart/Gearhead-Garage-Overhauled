@@ -1,0 +1,46 @@
+{
+ "format": 1,
+ "id": "acc_curb_feelers",
+ "name": "Curb Feelers",
+ "tab": "body",
+ "price": [
+  3.0,
+  30.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "arches",
+ "size": [
+  220.0,
+  50.0,
+  140.0
+ ],
+ "scale": "axles",
+ "mesh": "$acc_curb_feelers",
+ "id_hint": 1261,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -87.5,
+   -2.8,
+   69.7
+  ],
+  [
+   132.5,
+   -2.8,
+   69.7
+  ]
+ ],
+ "classes": [
+  "classiccar",
+  "luxury",
+  "cab"
+ ]
+}

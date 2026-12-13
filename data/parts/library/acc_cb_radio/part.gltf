@@ -1,0 +1,361 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "CB Radio parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_cb_radio",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_cb_radio",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+},
+{
+"attributes": {
+"POSITION": 9,
+"NORMAL": 10,
+"TEXCOORD_0": 11
+},
+"material": 3
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 900,
+"type": "VEC3",
+"min": [
+-3.5,
+-1.600000023841858,
+-6.0
+],
+"max": [
+3.5,
+1.600000023841858,
+6.0
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 900,
+"type": "VEC3",
+"min": [
+-0.999882698059082,
+-0.9999766945838928,
+-0.9998649954795837
+],
+"max": [
+0.999882698059082,
+0.9999766945838928,
+0.9998649954795837
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 900,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 36,
+"type": "VEC3",
+"min": [
+3.5,
+-1.2999999523162842,
+-5.599999904632568
+],
+"max": [
+3.619999885559082,
+1.2999999523162842,
+5.599999904632568
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 36,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-1.0
+],
+"max": [
+1.0,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 36,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 6300,
+"type": "VEC3",
+"min": [
+-2.0,
+-8.199999809265137,
+-7.0
+],
+"max": [
+5.300000190734863,
+2.200000047683716,
+7.0
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 6300,
+"type": "VEC3",
+"min": [
+-0.9991350173950195,
+-0.9999862313270569,
+-0.9999813437461853
+],
+"max": [
+0.9991350173950195,
+0.9999862313270569,
+0.9999813437461853
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 6300,
+"type": "VEC2"
+},
+{
+"bufferView": 9,
+"componentType": 5126,
+"count": 144,
+"type": "VEC3",
+"min": [
+-0.30310890078544617,
+2.200000047683716,
+-5.849999904632568
+],
+"max": [
+0.30310890078544617,
+2.75,
+5.849999904632568
+]
+},
+{
+"bufferView": 10,
+"componentType": 5126,
+"count": 144,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 11,
+"componentType": 5126,
+"count": 144,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 10800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 10800,
+"byteLength": 10800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 21600,
+"byteLength": 7200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 28800,
+"byteLength": 432,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 29232,
+"byteLength": 432,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 29664,
+"byteLength": 288,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 29952,
+"byteLength": 75600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 105552,
+"byteLength": 75600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 181152,
+"byteLength": 50400,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 231552,
+"byteLength": 1728,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 233280,
+"byteLength": 1728,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 235008,
+"byteLength": 1152,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Dark",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.2,
+0.21,
+0.22,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "RadioFace",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "acc_cbface.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 236160
+}
+]
+}

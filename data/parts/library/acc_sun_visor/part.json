@@ -1,0 +1,52 @@
+{
+ "format": 1,
+ "id": "acc_sun_visor",
+ "name": "Sun Visor",
+ "tab": "body",
+ "price": [
+  12.0,
+  140.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "visor",
+ "size": [
+  14.0,
+  4.0,
+  120.0
+ ],
+ "scale": "fit",
+ "mesh": "$acc_sun_visor",
+ "id_hint": 1207,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   2.5,
+   -3.05,
+   -52.0
+  ],
+  [
+   2.5,
+   -3.05,
+   0.0
+  ],
+  [
+   2.5,
+   -3.05,
+   52.0
+  ]
+ ],
+ "classes": [
+  "antique",
+  "semi",
+  "oldtruck",
+  "truck_md"
+ ]
+}

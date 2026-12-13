@@ -1,0 +1,370 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Sport Steering Wheel parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_sport_wheel",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_sport_wheel",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 2
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 3
+},
+{
+"attributes": {
+"POSITION": 9,
+"NORMAL": 10,
+"TEXCOORD_0": 11
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 2400,
+"type": "VEC3",
+"min": [
+-0.9510565400123596,
+-13.300000190734863,
+-13.300000190734863
+],
+"max": [
+0.9510565400123596,
+13.300000190734863,
+13.300000190734863
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 2400,
+"type": "VEC3",
+"min": [
+-0.9525734782218933,
+-1.0,
+-1.0
+],
+"max": [
+0.9525734782218933,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 2400,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 396,
+"type": "VEC3",
+"min": [
+-1.399999976158142,
+-3.167428731918335,
+-3.200000047683716
+],
+"max": [
+1.0,
+3.167428731918335,
+3.200000047683716
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 396,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.9360910654067993,
+-0.9389997720718384
+],
+"max": [
+1.0,
+0.9360910654067993,
+0.9389997720718384
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 396,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 672,
+"type": "VEC3",
+"min": [
+-1.600000023841858,
+-2.1650636196136475,
+-2.5
+],
+"max": [
+-1.0,
+2.1650636196136475,
+2.5
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 672,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.9986092448234558
+],
+"max": [
+1.0,
+1.0,
+0.9986092448234558
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 672,
+"type": "VEC2"
+},
+{
+"bufferView": 9,
+"componentType": 5126,
+"count": 108,
+"type": "VEC3",
+"min": [
+-0.30000001192092896,
+-6.4562177658081055,
+-10.482497215270996
+],
+"max": [
+0.30000001192092896,
+11.699999809265137,
+10.482497215270996
+]
+},
+{
+"bufferView": 10,
+"componentType": 5126,
+"count": 108,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.9994570016860962
+],
+"max": [
+1.0,
+1.0,
+0.9994570016860962
+]
+},
+{
+"bufferView": 11,
+"componentType": 5126,
+"count": 108,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 28800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 28800,
+"byteLength": 28800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 57600,
+"byteLength": 19200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 76800,
+"byteLength": 4752,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 81552,
+"byteLength": 4752,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 86304,
+"byteLength": 3168,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 89472,
+"byteLength": 8064,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 97536,
+"byteLength": 8064,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 105600,
+"byteLength": 5376,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 110976,
+"byteLength": 1296,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 112272,
+"byteLength": 1296,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 113568,
+"byteLength": 864,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Leather",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Alu",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.8,
+0.82,
+0.85,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 1
+}
+}
+}
+],
+"textures": [
+{
+"source": 0
+},
+{
+"source": 1
+}
+],
+"images": [
+{
+"uri": "acc_leather.png"
+},
+{
+"uri": "kit_chrome.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 114432
+}
+]
+}

@@ -1,0 +1,81 @@
+{
+ "format": 1,
+ "id": "acc_racing_buckets",
+ "name": "Racing Bucket Seats",
+ "tab": "body",
+ "price": [
+  40.0,
+  520.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "front_seats",
+ "size": [
+  45.0,
+  42.0,
+  100.0
+ ],
+ "scale": "pairs",
+ "mesh": "$acc_racing_buckets",
+ "id_hint": 1262,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [
+  "Front Seats|Seats|Front Seat"
+ ],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -19.0,
+   -19.4,
+   29.0
+  ],
+  [
+   16.0,
+   -19.4,
+   45.0
+  ],
+  [
+   16.0,
+   -19.4,
+   29.0
+  ],
+  [
+   -19.0,
+   -19.4,
+   45.0
+  ],
+  [
+   -19.0,
+   -19.4,
+   -29.0
+  ],
+  [
+   16.0,
+   -19.4,
+   -45.0
+  ],
+  [
+   16.0,
+   -19.4,
+   -29.0
+  ],
+  [
+   -19.0,
+   -19.4,
+   -45.0
+  ]
+ ],
+ "classes": [
+  "sport",
+  "tuner",
+  "race",
+  "muscle",
+  "hotrod",
+  "rally"
+ ]
+}

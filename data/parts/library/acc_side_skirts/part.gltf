@@ -1,0 +1,196 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Side Skirts parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_side_skirts",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_side_skirts",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 864,
+"type": "VEC3",
+"min": [
+-82.0,
+-27.399999618530273,
+-65.0
+],
+"max": [
+82.0,
+-24.799999237060547,
+65.0
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 864,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.9960726499557495,
+-1.0
+],
+"max": [
+1.0,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 864,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 432,
+"type": "VEC3",
+"min": [
+-76.3464126586914,
+-25.350000381469727,
+-66.0
+],
+"max": [
+76.3464126586914,
+-24.799999237060547,
+66.0
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 432,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 432,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 10368,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 10368,
+"byteLength": 10368,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 20736,
+"byteLength": 6912,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 27648,
+"byteLength": 5184,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 32832,
+"byteLength": 5184,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 38016,
+"byteLength": 3456,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "MultiMatPaint",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+0.99,
+0.17,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [],
+"images": [],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 41472
+}
+]
+}

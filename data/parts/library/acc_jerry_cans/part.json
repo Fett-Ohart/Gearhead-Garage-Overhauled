@@ -1,0 +1,56 @@
+{
+ "format": 1,
+ "id": "acc_jerry_cans",
+ "name": "Jerry Can Mounts",
+ "tab": "body",
+ "price": [
+  12.0,
+  140.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "tail",
+ "size": [
+  14.0,
+  46.0,
+  113.0
+ ],
+ "scale": "pairs",
+ "mesh": "$acc_jerry_cans",
+ "id_hint": 1240,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   5.45,
+   -12.0,
+   50.5
+  ],
+  [
+   5.45,
+   -6.0,
+   50.5
+  ],
+  [
+   5.45,
+   -12.0,
+   -50.5
+  ],
+  [
+   5.45,
+   -6.0,
+   -50.5
+  ]
+ ],
+ "classes": [
+  "offroad",
+  "suv",
+  "camper"
+ ]
+}

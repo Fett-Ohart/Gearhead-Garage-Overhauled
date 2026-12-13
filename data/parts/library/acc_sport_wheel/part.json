@@ -1,0 +1,76 @@
+{
+ "format": 1,
+ "id": "acc_sport_wheel",
+ "name": "Sport Steering Wheel",
+ "tab": "body",
+ "price": [
+  15.0,
+  210.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "steering",
+ "size": [
+  3.4,
+  26.4,
+  26.4
+ ],
+ "scale": "fit",
+ "mesh": "$acc_sport_wheel",
+ "id_hint": 1268,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [
+  "Steering Wheel"
+ ],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -1.25,
+   0.0,
+   2.2
+  ],
+  [
+   -1.25,
+   1.905,
+   1.1
+  ],
+  [
+   -1.25,
+   1.905,
+   -1.1
+  ],
+  [
+   -1.25,
+   0.0,
+   -2.2
+  ],
+  [
+   -1.25,
+   -1.905,
+   -1.1
+  ],
+  [
+   -1.25,
+   -1.905,
+   1.1
+  ]
+ ],
+ "classes": [
+  "sport",
+  "tuner",
+  "race",
+  "muscle",
+  "rally",
+  "offroad",
+  "pickup",
+  "suv",
+  "hatch",
+  "sedan",
+  "coupe"
+ ]
+}

@@ -1,0 +1,284 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Tonneau Cover parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_tonneau",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_tonneau",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 1908,
+"type": "VEC3",
+"min": [
+-52.5,
+13.600000381469727,
+-47.0
+],
+"max": [
+52.5,
+14.497333526611328,
+47.0
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 1908,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.9999993443489075,
+-1.0
+],
+"max": [
+1.0,
+0.9999993443489075,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 1908,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC3",
+"min": [
+-53.0,
+12.600000381469727,
+-48.599998474121094
+],
+"max": [
+53.0,
+13.899999618530273,
+48.599998474121094
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC3",
+"min": [
+-0.9989482164382935,
+-0.9999234080314636,
+-0.9989486932754517
+],
+"max": [
+0.9989482164382935,
+0.9999234080314636,
+0.9989486932754517
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 432,
+"type": "VEC3",
+"min": [
+-35.723045349121094,
+13.899999618530273,
+-47.45000076293945
+],
+"max": [
+35.723045349121094,
+14.449999809265137,
+47.45000076293945
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 432,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 432,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 22896,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 22896,
+"byteLength": 22896,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 45792,
+"byteLength": 15264,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 61056,
+"byteLength": 43200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 104256,
+"byteLength": 43200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 147456,
+"byteLength": 28800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 176256,
+"byteLength": 5184,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 181440,
+"byteLength": 5184,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 186624,
+"byteLength": 3456,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Vinyl",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "acc_tonneau.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 190080
+}
+]
+}

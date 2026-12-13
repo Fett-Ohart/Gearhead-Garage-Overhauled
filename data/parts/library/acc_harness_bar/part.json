@@ -1,0 +1,59 @@
+{
+ "format": 1,
+ "id": "acc_harness_bar",
+ "name": "Harness Bar",
+ "tab": "body",
+ "price": [
+  15.0,
+  180.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "seat_backs",
+ "size": [
+  6.0,
+  27.0,
+  100.0
+ ],
+ "scale": "fit",
+ "mesh": "$acc_harness_bar",
+ "id_hint": 1263,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -1.4,
+   4.1,
+   -48.55
+  ],
+  [
+   1.4,
+   1.3,
+   -48.55
+  ],
+  [
+   -1.4,
+   4.1,
+   48.55
+  ],
+  [
+   1.4,
+   1.3,
+   48.55
+  ]
+ ],
+ "classes": [
+  "sport",
+  "tuner",
+  "race",
+  "muscle",
+  "rally"
+ ],
+ "slot": "cage"
+}

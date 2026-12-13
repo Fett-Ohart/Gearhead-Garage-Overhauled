@@ -1,0 +1,67 @@
+{
+ "format": 1,
+ "id": "acc_cowl_scoop",
+ "name": "Cowl Induction Scoop",
+ "tab": "body",
+ "price": [
+  25.0,
+  260.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "hood_rear",
+ "size": [
+  28.0,
+  10.0,
+  56.0
+ ],
+ "scale": "uniform",
+ "mesh": "$acc_cowl_scoop",
+ "id_hint": 1201,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [
+  "Hood"
+ ],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [
+  "Hood"
+ ],
+ "bolts": [
+  [
+   -10.0,
+   -3.83,
+   -12.0
+  ],
+  [
+   -10.0,
+   -3.83,
+   12.0
+  ],
+  [
+   10.0,
+   -3.95,
+   -10.4
+  ],
+  [
+   10.0,
+   -3.95,
+   10.4
+  ]
+ ],
+ "classes": [
+  "muscle",
+  "hotrod",
+  "sport",
+  "pickup"
+ ],
+ "slot": "hood_scoop",
+ "slot_with": [
+  "Hood Scoop"
+ ],
+ "conform": "top",
+ "conform_band": 0.0
+}

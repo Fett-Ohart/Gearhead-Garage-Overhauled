@@ -1,0 +1,207 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Continental Kit parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_continental_kit",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_continental_kit",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 6132,
+"type": "VEC3",
+"min": [
+5.0,
+-18.0,
+-40.68000030517578
+],
+"max": [
+18.700000762939453,
+30.677837371826172,
+40.68000030517578
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 6132,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.9999584555625916
+],
+"max": [
+1.0,
+1.0,
+0.9999584555625916
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 6132,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 900,
+"type": "VEC3",
+"min": [
+9.5,
+-15.368525505065918,
+-24.0
+],
+"max": [
+18.200000762939453,
+32.368526458740234,
+24.0
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 900,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.9975720047950745,
+-0.9993868470191956
+],
+"max": [
+1.0,
+0.9975720047950745,
+0.9993868470191956
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 900,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 73584,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 73584,
+"byteLength": 73584,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 147168,
+"byteLength": 49056,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 196224,
+"byteLength": 10800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 207024,
+"byteLength": 10800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 217824,
+"byteLength": 7200,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "MultiMatPaint",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+0.99,
+0.17,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 225024
+}
+]
+}

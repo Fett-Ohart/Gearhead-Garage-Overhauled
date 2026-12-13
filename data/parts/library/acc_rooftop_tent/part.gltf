@@ -1,0 +1,515 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Rooftop Tent parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_rooftop_tent",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_rooftop_tent",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+},
+{
+"attributes": {
+"POSITION": 9,
+"NORMAL": 10,
+"TEXCOORD_0": 11
+},
+"material": 3
+},
+{
+"attributes": {
+"POSITION": 12,
+"NORMAL": 13,
+"TEXCOORD_0": 14
+},
+"material": 4
+},
+{
+"attributes": {
+"POSITION": 15,
+"NORMAL": 16,
+"TEXCOORD_0": 17
+},
+"material": 5
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC3",
+"min": [
+-27.200000762939453,
+-4.300000190734863,
+-38.0
+],
+"max": [
+27.200000762939453,
+-3.5999999046325684,
+38.0
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC3",
+"min": [
+-0.9886391758918762,
+-0.9999547004699707,
+-0.98893141746521
+],
+"max": [
+0.9886391758918762,
+0.9999547004699707,
+0.98893141746521
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 5352,
+"type": "VEC3",
+"min": [
+-29.132869720458984,
+-3.5999999046325684,
+-42.05824279785156
+],
+"max": [
+29.132869720458984,
+15.362500190734863,
+42.05824279785156
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 5352,
+"type": "VEC3",
+"min": [
+-0.9980424642562866,
+-0.9999867677688599,
+-1.0
+],
+"max": [
+0.9980424642562866,
+0.9986297488212585,
+1.0
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 5352,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-24.476314544677734,
+0.0,
+-36.54999923706055
+],
+"max": [
+24.476314544677734,
+0.3499999940395355,
+36.54999923706055
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 288,
+"type": "VEC2"
+},
+{
+"bufferView": 9,
+"componentType": 5126,
+"count": 4500,
+"type": "VEC3",
+"min": [
+-38.400001525878906,
+-0.20000000298023224,
+-40.400001525878906
+],
+"max": [
+38.400001525878906,
+3.4000000953674316,
+40.400001525878906
+]
+},
+{
+"bufferView": 10,
+"componentType": 5126,
+"count": 4500,
+"type": "VEC3",
+"min": [
+-0.9932615160942078,
+-0.999999463558197,
+-0.9994721412658691
+],
+"max": [
+0.9932615160942078,
+0.999999463558197,
+0.9994721412658691
+]
+},
+{
+"bufferView": 11,
+"componentType": 5126,
+"count": 4500,
+"type": "VEC2"
+},
+{
+"bufferView": 12,
+"componentType": 5126,
+"count": 1764,
+"type": "VEC3",
+"min": [
+-37.599998474121094,
+3.200000047683716,
+-38.599998474121094
+],
+"max": [
+37.599998474121094,
+13.5,
+38.599998474121094
+]
+},
+{
+"bufferView": 13,
+"componentType": 5126,
+"count": 1764,
+"type": "VEC3",
+"min": [
+-0.9994684457778931,
+-0.9999947547912598,
+-0.999467670917511
+],
+"max": [
+0.9994684457778931,
+0.9999947547912598,
+0.999467670917511
+]
+},
+{
+"bufferView": 14,
+"componentType": 5126,
+"count": 1764,
+"type": "VEC2"
+},
+{
+"bufferView": 15,
+"componentType": 5126,
+"count": 408,
+"type": "VEC3",
+"min": [
+-30.950000762939453,
+4.0,
+40.04999923706055
+],
+"max": [
+30.950000762939453,
+12.0,
+41.150001525878906
+]
+},
+{
+"bufferView": 16,
+"componentType": 5126,
+"count": 408,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.9906023144721985
+],
+"max": [
+1.0,
+1.0,
+0.9906023144721985
+]
+},
+{
+"bufferView": 17,
+"componentType": 5126,
+"count": 408,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 43200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 43200,
+"byteLength": 43200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 86400,
+"byteLength": 28800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 115200,
+"byteLength": 64224,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 179424,
+"byteLength": 64224,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 243648,
+"byteLength": 42816,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 286464,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 289920,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 293376,
+"byteLength": 2304,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 295680,
+"byteLength": 54000,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 349680,
+"byteLength": 54000,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 403680,
+"byteLength": 36000,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 439680,
+"byteLength": 21168,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 460848,
+"byteLength": 21168,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 482016,
+"byteLength": 14112,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 496128,
+"byteLength": 4896,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 501024,
+"byteLength": 4896,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 505920,
+"byteLength": 3264,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Rubber",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.09,
+0.09,
+0.095,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Dark",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.2,
+0.21,
+0.22,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Canvas",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Alu",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.8,
+0.82,
+0.85,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "acc_canvas.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 509184
+}
+]
+}
