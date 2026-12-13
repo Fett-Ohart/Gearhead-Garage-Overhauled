@@ -247,3 +247,45 @@ TEST(rig_sounds_and_catalog_upgrades_installed) {
         if (up && !d.interior.empty()) CHECK(d.is_interior(up->mesh) == w.inside);
     }
 }
+
+TEST(rig_and_camper_customer_words) {
+    gh::JobRandom lo = [] { return 0.1f; }, hi = [] { return 0.9f; };
+    CHECK(gh::kind_words("My car is a mess. Cars, carpet and scar stay.", "rig", lo) == "My truck is a mess. Cars, carpet and scar stay.");
+    CHECK(gh::kind_words("Car trouble.", "camper", hi) == "Trailer trouble.");
+    CHECK(gh::kind_words("the car", "rv", lo) == "the RV" && gh::kind_words("the car", "car", lo) == "the car");
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::CommentBook book;
+    CHECK(gh::load_comments(p, book));
+    for (const char* g : {"rig", "camper"}) {
+        CHECK(book.kind_symptom.count(g) && book.kind_symptom[g].count("Engine") && book.kind_symptom[g].count("RGear"));
+        CHECK(book.kind_cause.count(g) && !book.kind_cause[g].empty());
+    }
+}
+
+TEST(standard_parts_check) {
+    nlohmann::json j = {{"id", "testkind"}, {"standard", {{"min_upgrades", 2},
+        {"stock", {{"Radiator", "radiator"}, {"Battery", "battery", "battery"}, {"Brakes", "brake|rotor"}}},
+        {"upgrades", {{"Exhaust upgrade", "header|side pipe", "headers"}}}}}};
+    gh::KindProfile k;
+    std::string why;
+    CHECK(gh::kind_profile_from_json(j, k, why));
+    CHECK(k.standard.min_upgrades == 2 && k.standard.stock.size() == 3 && k.standard.upgrades.size() == 1);
+    CHECK(k.standard.stock[1].lib == "battery");
+    gh::KindProfile back;
+    CHECK(gh::kind_profile_from_json(gh::kind_profile_to_json(k), back, why) && back.standard.stock.size() == 3);
+    // a stock row needs a stock part; an upgrade row an aftermarket one; distinct upgrades lose their side words
+    std::vector<std::pair<std::string, bool>> parts = {{"Performance Radiator", true}, {"Front Left Brake", false},
+                                                        {"Left Side Pipe", true}, {"Right Side Pipe", true}};
+    gh::StandardResult r = gh::check_standard(k.standard, parts);
+    CHECK(r.missing_stock.size() == 2);  // radiator (only an aftermarket one) and battery
+    CHECK(r.missing_upgrades.empty());
+    CHECK(r.upgrades == 2 && r.min_upgrades == 2);  // performance radiator + side pipe
+    CHECK(!r.ok() && gh::standard_summary(r).find("Radiator, Battery") != std::string::npos);
+    r = gh::check_standard(k.standard, parts, {{"Radiator", "air-cooled"}, {"Battery", "kick start"}});
+    CHECK(r.ok() && gh::standard_summary(r).empty());
+    CHECK(gh::check_standard(k.standard, {{"x", false}}, {}).missing_stock.size() == 3);
+    gh::StandardKit bad;
+    bad.stock.push_back({"Odd", "(unclosed", ""});
+    CHECK(gh::check_standard(bad, {{"An (Unclosed Thing", false}}).missing_stock.empty());  // a bad pattern: plain match
+}

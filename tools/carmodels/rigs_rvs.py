@@ -352,6 +352,7 @@ def class_c(name, *, L=468, W=152, cab_w=129, axf=173, wb=256, R=25, tw=16, yr=2
     for w in ("Left Rear Wheels", "Right Rear Wheels"):
         g["extra_bolts"][w] = lambda mm, part: lug_ring(mm, part, 8)
     modernize(m)
+    import rvkit; rvkit.trans_and_tank(m, axf - 10, ys + 2, sc, axr, R, W / 2)
     rules = rules_with(m, g, RV_PRICES)
     dep = dep_adder(rules)
     for s_ in ("Left", "Right"):

@@ -21,10 +21,32 @@ def part_name(p):
     return next((r["value"] for r in p.get("record", []) if r.get("tag") == 301), None)
 
 # (folder, save id, min skill, kind, builder, inside parts). Ids never change once shipped: saves refer to them.
-SHIPPED = [(stem, 750 + k, 1, "rig", fn, ()) for k, (stem, fn) in enumerate(rigs_semis.SEMIS)]
+SHIPPED = [(stem, 750 + k, 2, "rig", fn, ()) for k, (stem, fn) in enumerate(rigs_semis.SEMIS)]
 SHIPPED += [(stem, 800 + k, 0, "camper", fn, rigs_campers.INSIDE) for k, (stem, fn) in enumerate(rigs_campers.CAMPERS)]
 SHIPPED += [(stem, 850 + k, 1, "rv", fn, rigs_rvs.INSIDE) for k, (stem, fn) in enumerate(rigs_rvs.RVS)]
 RANGE = (750, 899)
+# Who comes in when (Enhanced): campers from the start, RVs once 25 jobs are done, semis once Chapter 5 "Big Rigs"
+# opens (it adds the "rigs" unlock); kinds "share" sets how often.
+UNLOCK = {"rig": "rigs", "rv": "jobs25", "camper": ""}
+# factory colours (paint chart indexes, src/paint.cpp) by kind and era: what a customer may want back
+FACTORY = {
+    "rig": [(1969, [6, 3, 24, 26, 0, 15, 2, 9]), (1989, [26, 6, 0, 1, 13, 15, 17, 24]), (9999, [26, 0, 13, 1, 3, 17, 6])],
+    "camper": [(1969, [25, 26, 22, 20, 23, 24, 10, 9]), (1989, [26, 25, 12, 9, 17, 13]), (9999, [26, 25, 13, 0])],
+    "rv": [(1969, [26, 25, 22, 23, 24]), (1989, [26, 25, 12, 9, 6, 17, 13]), (9999, [26, 25, 13, 1])],
+}
+
+
+def factory_colors(kind, name):
+    import re
+    yr = re.search(r"(19|20)\d\d", name)
+    y = int(yr.group(0)) if yr else 1980
+    return next(c for top, c in FACTORY[kind] if y <= top)
+
+
+# standard-parts checklist exceptions (car.json "kit_skip": {label: reason})
+KIT_SKIP = {"truck_camper": {"Axle": "sits in a pickup bed", "Wheels": "rides on the pickup", "Brakes": "the pickup brakes",
+                             "Hitch": "tied down in the bed, no hitch"},
+            "teardrop_1947": {"Windows": "porthole in the door"}}
 
 
 def main(out, gh_remodel, only=()):
@@ -50,6 +72,9 @@ def main(out, gh_remodel, only=()):
             cj = json.load(open(os.path.join(src, "car.json")))
             assert cj.get("kind") == kind, (folder, cj.get("kind"))
             cj.update({"id": vid, "name": real_name, "min_skill": skill})
+            cj["factory_colors"] = factory_colors(kind, real_name)
+            if folder in KIT_SKIP:
+                cj["kit_skip"] = KIT_SKIP[folder]
             mutex = {}
             for p in cj.get("parts", []):
                 rv = {x["tag"]: x["value"] for x in p.get("record", [])}
@@ -67,7 +92,10 @@ def main(out, gh_remodel, only=()):
             dst = os.path.join(out, "cars", folder)
             shutil.rmtree(dst, ignore_errors=True)
             shutil.copytree(src, dst)
-            index.append({"folder": folder, "name": real_name, "id": vid, "min_skill": skill, "kind": kind})
+            row = {"folder": folder, "name": real_name, "id": vid, "min_skill": skill, "kind": kind}
+            if UNLOCK[kind]:
+                row["unlock"] = UNLOCK[kind]
+            index.append(row)
             ids.add(vid)
             print(f"  {folder} ({vid}): {r.stdout.strip().split(': ', 1)[-1]}")
     json.dump(index, open(index_path, "w"), indent=1)

@@ -103,7 +103,35 @@ bool load_comments(const AssetPack& pack, CommentBook& book) {
         book.bike_symptom = std::move(more.symptom);
         book.bike_cause = std::move(more.cause);
     }
+    for (const char* k : {"rig", "camper"})
+        if (auto lines = pack.read_bytes(std::string("jobs/random/comments_") + k + ".txt")) {
+            CommentBook more;
+            parse_comments(std::string(lines->begin(), lines->end()), more);
+            book.kind_symptom[k] = std::move(more.symptom);
+            book.kind_cause[k] = std::move(more.cause);
+        }
     return true;
+}
+
+std::string kind_words(const std::string& text, const std::string& kind_id, const JobRandom& rnd) {
+    const char* a = nullptr; const char* b = nullptr;
+    if (kind_id == "rig") { a = "truck"; b = "rig"; }
+    else if (kind_id == "camper") { a = "camper"; b = "trailer"; }
+    else if (kind_id == "rv") { a = "RV"; b = "motorhome"; }
+    if (!a) return text;
+    auto is_word = [](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '\''; };
+    std::string out;
+    for (size_t i = 0; i < text.size();) {
+        bool hit = i + 3 <= text.size() && (i == 0 || !is_word(text[i - 1])) && (i + 3 == text.size() || !is_word(text[i + 3]));
+        if (hit)
+            for (size_t k = 0; k < 3 && hit; ++k) hit = std::tolower(static_cast<unsigned char>(text[i + k])) == "car"[k];
+        if (!hit) { out += text[i++]; continue; }
+        std::string w = rnd() < 0.7f ? a : b;
+        if (std::isupper(static_cast<unsigned char>(text[i]))) w[0] = char(std::toupper(static_cast<unsigned char>(w[0])));
+        out += w;
+        i += 3;
+    }
+    return out;
 }
 
 std::string bike_words(const std::string& text, const JobRandom& rnd) {
@@ -308,11 +336,17 @@ std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const J
     std::vector<std::string> said;
     static const std::vector<std::string> kNone;
     const bool bike = def.kind == VehicleKind::bike;
+    const std::string group = def.kind_id == "rig" ? "rig" : def.kind_id == "camper" || def.kind_id == "rv" ? "camper" : "";
     auto get = [&](const std::map<std::string, std::vector<std::string>>& m, const std::string& k) -> const std::vector<std::string>& {
         if (bike) {  // half the time a motorcycle line, when there is one
             const auto& alt = &m == &book.symptom ? book.bike_symptom : book.bike_cause;
             auto b = alt.find(k);
             if (b != alt.end() && !b->second.empty() && rnd() < 0.5f) return b->second;
+        }
+        if (!group.empty()) {  // semis, campers, RVs: mostly their own lines
+            const auto& by = &m == &book.symptom ? book.kind_symptom : book.kind_cause;
+            if (auto g = by.find(group); g != by.end())
+                if (auto b = g->second.find(k); b != g->second.end() && !b->second.empty() && rnd() < 0.65f) return b->second;
         }
         auto it = m.find(k);
         return it == m.end() ? kNone : it->second;
@@ -392,6 +426,10 @@ std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const J
     job.images = {"jobs/random/" + lower(who.sad), "jobs/random/" + lower(who.happy)};
     std::string thank = expand_comment(book, who.thank, {}, rnd);
     if (bike) { request = bike_words(request, rnd); comment = bike_words(comment, rnd); thank = bike_words(thank, rnd); }
+    else if (!group.empty()) {
+        request = kind_words(request, def.kind_id, rnd); comment = kind_words(comment, def.kind_id, rnd);
+        thank = kind_words(thank, def.kind_id, rnd);
+    }
     job.phases.push_back({0, request, 0});
     job.phases.push_back({1, comment, 0});
     job.phases.push_back({2, thank, 1});
