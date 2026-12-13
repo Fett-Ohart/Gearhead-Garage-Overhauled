@@ -64,8 +64,12 @@ int BitmapFont::width(const std::string& text) const {
 
 int BitmapFont::draw(Draw2D& d, const std::string& text, float x, float y) const {
     // A line of text moves as one piece on wide screens (its letters keep their spacing).
-    const bool group = !d.raw() && !d.layout.grouped() && d.layout.extra() > 0;
-    if (group) d.layout.push(d.layout.map_x(x, y + float(height_) / 2) - x);
+    const bool group = !d.raw() && !d.layout.grouped() && (d.layout.extra() > 0 || d.layout.skinned());
+    if (group) {
+        const float my = y + float(height_) / 2;
+        const SDL_FPoint p = d.layout.map_pt(x, my);
+        d.layout.push(p.x - x, p.y - my);
+    }
     struct Pop { Draw2D& d; bool on; ~Pop() { if (on) d.layout.pop(); } } pop{d, group};
     float cx = x;
     for (unsigned char c : text) {

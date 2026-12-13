@@ -101,3 +101,49 @@ TEST(layout_ui_styles_in_pack) {
     for (const char* id : {"steel", "hazard", "peg", "hotrod", "fifties", "chrome", "blueprint"})
         CHECK(ids.count(id));
 }
+
+// A UI style with its own layout: things move (and size) with their rectangle, clicks map back, and where
+// a moved thing used to be there is nothing; its 16:9 design is squeezed for 16:10; pop-ups are not moved.
+TEST(layout_skin_moves) {
+    gh::Layout l;
+    gh::SkinScreen s;
+    s.moves = {{{5, 85, 380, 257}, {100, 60, 400, 300}}, {{522, 103, 118, 30}, {10, 400, 118, 30}}};
+    s.wide = {{{5, 85, 380, 257}, {5, 60, 600, 300}}};
+    l.use(gh::wide_plan("workshop"));
+    l.use_skin(&s);
+    CHECK(l.skinned() && !l.skin_wide());
+    SDL_FRect v = l.map_rect({5, 85, 380, 257});
+    CHECK(std::fabs(v.x - 100) < 0.01f && std::fabs(v.y - 60) < 0.01f && std::fabs(v.w - 400) < 0.01f && std::fabs(v.h - 300) < 0.01f);
+    SDL_FRect b = l.map_rect({522, 103, 118, 30});
+    CHECK(b.x == 10 && b.y == 400 && b.w == 118);
+    SDL_FRect same = l.map_rect({401, 97, 89, 64});  // not moved
+    CHECK(same.x == 401 && same.y == 97);
+    SDL_FPoint c = l.to_classic({300, 210});  // the view's middle comes back as the classic view's middle
+    CHECK(std::fabs(c.x - 195) < 0.01f && std::fabs(c.y - 213.5f) < 0.01f);
+    CHECK(l.to_classic({600, 110}).x < -1000);  // where Show Condition was
+    SDL_FPoint t = l.to_classic({20, 410});
+    CHECK(std::fabs(t.x - 532) < 0.01f && std::fabs(t.y - 113) < 0.01f);
+    SDL_FPoint p = l.map_pt(530, 110);
+    CHECK(p.x == 18 && p.y == 407);
+    l.push(50);  // a pop-up box: only pushed, never moved
+    CHECK(l.map_rect({522, 103, 118, 30}).x == 572);
+    l.pop();
+    l.set_extra(gh::Layout::kFull);  // 16:9: the style's wide design, 1:1
+    CHECK(l.skin_wide());
+    v = l.map_rect({5, 85, 380, 257});
+    CHECK(std::fabs(v.w - 600) < 0.01f && std::fabs(v.y - 60) < 0.01f);
+    CHECK(l.to_classic({620, 110}).x > 520);  // not moved in the wide design: Show Condition is where it was
+    l.set_extra(128);  // 16:10: the 854 design squeezed to 768
+    v = l.map_rect({5, 85, 380, 257});
+    CHECK(std::fabs(v.w - 600.0f * 768 / 854) < 0.01f);
+    c = l.to_classic({v.x + v.w / 2, v.y + v.h / 2});
+    CHECK(std::fabs(c.x - 195) < 0.05f && std::fabs(c.y - 213.5f) < 0.05f);
+    gh::SkinScreen narrow_only;
+    narrow_only.moves = s.moves;
+    l.use_skin(&narrow_only);  // no wide design: the 640 layout sits in the middle
+    CHECK(l.skinned() && !l.skin_wide());
+    v = l.map_rect({5, 85, 380, 257});
+    CHECK(std::fabs(v.x - 164) < 0.01f);
+    l.use_skin(nullptr);
+    CHECK(!l.skinned());
+}
