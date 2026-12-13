@@ -2947,14 +2947,24 @@ int main(int argc, char** argv) {
             // The 3D view ends at the hall's rail: aim lower until the turntable's front edge (where a turning car's
             // nose comes) shows above the rail, so long or tall vehicles never dip behind it.
             const gh::Vec3 edge{stage_centre.x, stage_centre.y + gh::kTurntableHeight, stage_centre.z + stage_radius};
-            auto edge_ndc_y = [&]() {
+            auto ndc_y = [&](const gh::Vec3& pt) {
                 const gh::Vec3 eye = cam.eye(), f = gh::normalize(cam.target - eye);
                 const gh::Vec3 right = gh::normalize(gh::cross(f, {0, 1, 0})), up = gh::cross(right, f);
-                const gh::Vec3 d = edge - eye;
+                const gh::Vec3 d = pt - eye;
                 const float z = gh::dot(d, f);
                 return z > 1 ? gh::dot(d, up) / z / std::tan(cam.fov_y * 0.5f) : -1.0f;
             };
+            auto edge_ndc_y = [&]() { return ndc_y(edge); };
             for (int k = 0; k < 30 && edge_ndc_y() < kStageEdgeAboveRail; ++k) cam.target.y -= car.radius() * 0.02f;
+            // Tall vehicles (truck campers, fifth-wheels, RVs): back off until the roof shows under the hall's top
+            // edge too, then aim again for the turntable edge.
+            const float near_side = std::max(car.max.x - car.min.x, car.max.z - car.min.z) * 0.5f * 0.6f;
+            const gh::Vec3 roof{stage_centre.x, stage_centre.y + gh::kTurntableHeight + (car.max.y - car.min.y),
+                                stage_centre.z + near_side};
+            for (int k = 0; k < 40 && ndc_y(roof) > 0.80f; ++k) {
+                cam.distance *= 1.04f;
+                for (int j = 0; j < 30 && edge_ndc_y() < kStageEdgeAboveRail; ++j) cam.target.y -= car.radius() * 0.02f;
+            }
         }
         auction_home_cam = cam;
     };
