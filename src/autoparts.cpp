@@ -496,8 +496,8 @@ void add_bike_whitewalls(const AssetPack& pack, CarDef& def) {
 }  // namespace
 
 void add_auto_parts(const AssetPack& pack, CarDef& def) {
-    for (auto& p : def.parts)
-        if (p.kit && p.name == "Lift Kit") p.name = "Lift Shocks";
+    for (auto& p : def.parts)  // the shocks-only truck kit (kit file or a made car's own) isn't a lift
+        if (p.custom && p.name == "Lift Kit" && p.stance_step.empty()) p.name = "Lift Shocks";
     add_stance_kits(pack, def);
     add_tyre_types(pack, def);
     add_bike_whitewalls(pack, def);

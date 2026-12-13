@@ -234,6 +234,42 @@ void stance_draw(const Model& model, const CarDef& def, const StanceLook& look, 
     if (!bn) { bx = fx + 1; bg = fg; }
     float sf = 0, sb = 0;
     stance_step_rise(look.step, sf, sb);
+    if (sf < 0 || sb < 0) {  // a drop tucks the tire just inside the arch, never deep into the fender
+        std::map<std::string, bool> wheel_node;
+        for (const auto& sp : spots) for (const auto& n : sp.nodes) wheel_node[n] = true;
+        float gap[2] = {1e30f, 1e30f};  // front, back: the least room over a tire
+        for (const auto& sp : spots) {
+            if (sp.r <= 0) continue;
+            float lo_z = 1e30f, hi_z = -1e30f;
+            for (const auto& [n, b] : sp.boxes) { lo_z = std::min(lo_z, b.lo.z); hi_z = std::max(hi_z, b.hi.z); }
+            float arch = 1e30f;
+            for (const auto& p : model.parts) {
+                if (!p.paint || wheel_node.count(p.node) || custom_node.count(p.node)) continue;
+                for (uint32_t k = p.first; k < p.first + p.count && k < model.vertices.size(); ++k) {
+                    const float* v = model.vertices[k].pos;
+                    if (std::fabs(v[0] - sp.c.x) > 0.3f * sp.r || v[2] < lo_z || v[2] > hi_z || v[1] <= sp.c.y) continue;
+                    arch = std::min(arch, v[1]);
+                }
+            }
+            if (arch < 1e29f) {  // (no arch over it: the cap is left off)
+                float& g = gap[sp.front ? 0 : 1];
+                g = std::min(g, arch - (sp.c.y + sp.r + sp.grow));
+            }
+        }
+        float tire_r = 0;
+        for (const auto& sp : spots) tire_r = std::max(tire_r, sp.r);
+        const float kTuck = 0.14f * tire_r;  // a slammed tire tucks about a seventh of its height up inside the lip
+        // the room caps the deepest drop (Slammed); the others keep their share of it, so each step still shows
+        float slam_f = 0, slam_b = 0;
+        stance_step_rise("slammed", slam_f, slam_b);
+        auto cap = [&](float r, float g, float slam) {
+            if (r >= 0 || g >= 1e29f || slam >= 0) return r;
+            const float room = std::max(g + kTuck, 0.0f);
+            return -std::min(-r, room * (r / slam));
+        };
+        sf = cap(sf, gap[0], slam_f);
+        sb = cap(sb, gap[1], slam_b);
+    }
     const float rf = sf + fg, rb = sb + bg;
     // The body: lifted (or dropped) at each axle, a straight line between them (a slight tilt for a rake).
     Mat4 body;
