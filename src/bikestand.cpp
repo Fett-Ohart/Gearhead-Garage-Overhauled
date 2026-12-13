@@ -64,4 +64,36 @@ Model make_bike_stand(Vec3 lo, Vec3 hi, float floor_y, bool paddock) {
     return s.m;
 }
 
+Model make_kart_stand(Vec3 lo, Vec3 hi, float floor_y) {
+    Parts s;
+    const float cx = (lo.x + hi.x) * 0.5f, cz = (lo.z + hi.z) * 0.5f;
+    const float hl = std::max(18.0f, (hi.x - lo.x) * 0.30f);  // half length of the stand top
+    const float hw = std::max(8.0f, (hi.z - lo.z) * 0.18f);   // half width (under the kart's frame rails)
+    const float top = floor_y + kKartStandLift;
+    const float r = 0.72f, g = 0.09f, b = 0.07f;
+    s.begin("stand:wheels", 0.12f, 0.12f, 0.13f);  // four casters
+    for (float x : {cx - hl, cx + hl})
+        for (float z : {cz - hw - 3, cz + hw + 3}) s.box({x - 2.2f, floor_y, z - 1.2f}, {x + 2.2f, floor_y + 4.4f, z + 1.2f});
+    s.begin("stand:base", r * 0.8f, g * 0.8f, b * 0.8f);  // base frame
+    for (float z : {cz - hw - 3, cz + hw + 3}) s.box({cx - hl - 2, floor_y + 4.4f, z - 1.4f}, {cx + hl + 2, floor_y + 7.0f, z + 1.4f});
+    for (float x : {cx - hl, cx + hl}) s.box({x - 1.4f, floor_y + 4.4f, cz - hw - 3}, {x + 1.4f, floor_y + 7.0f, cz + hw + 3});
+    s.begin("stand:posts", r, g, b);  // scissor-style legs up to the top
+    for (float x : {cx - hl * 0.55f, cx + hl * 0.55f})
+        for (float z : {cz - hw, cz + hw}) s.box({x - 1.3f, floor_y + 7.0f, z - 1.3f}, {x + 1.3f, top - 2.2f, z + 1.3f});
+    s.box({cx - hl * 0.55f, floor_y + 18.0f, cz - hw - 1.0f}, {cx + hl * 0.55f, floor_y + 20.0f, cz - hw + 1.0f});
+    s.box({cx - hl * 0.55f, floor_y + 18.0f, cz + hw - 1.0f}, {cx + hl * 0.55f, floor_y + 20.0f, cz + hw + 1.0f});
+    s.begin("stand:top", r, g, b);  // top rails
+    for (float z : {cz - hw, cz + hw}) s.box({cx - hl, top - 2.2f, z - 1.6f}, {cx + hl, top - 0.6f, z + 1.6f});
+    for (float x : {cx - hl, cx + hl}) s.box({x - 1.6f, top - 2.2f, cz - hw}, {x + 1.6f, top - 0.6f, cz + hw});
+    s.begin("stand:pads", 0.12f, 0.12f, 0.13f);  // rubber pads the frame sits on
+    for (float x : {cx - hl * 0.8f, cx + hl * 0.8f})
+        for (float z : {cz - hw, cz + hw}) s.box({x - 3, top - 0.6f, z - 2}, {x + 3, top, z + 2});
+    for (const auto& v : s.m.vertices) {
+        s.m.min.x = std::min(s.m.min.x, v.pos[0]); s.m.min.y = std::min(s.m.min.y, v.pos[1]); s.m.min.z = std::min(s.m.min.z, v.pos[2]);
+        s.m.max.x = std::max(s.m.max.x, v.pos[0]); s.m.max.y = std::max(s.m.max.y, v.pos[1]); s.m.max.z = std::max(s.m.max.z, v.pos[2]);
+    }
+    s.m.name = "kart stand";
+    return s.m;
+}
+
 }  // namespace gh

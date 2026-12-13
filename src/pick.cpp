@@ -4,6 +4,12 @@
 
 namespace gh {
 
+namespace {
+const std::map<std::string, Mat4>* g_pose = nullptr;
+}
+
+void set_pick_pose(const std::map<std::string, Mat4>* pose) { g_pose = pose; }
+
 int pick_part(const Model& model, const Mat4& place, const Camera& cam, float aspect, float ndc_x, float ndc_y,
               const std::function<bool(const DrawPart&)>& usable, float* hit_uv, Vec3* hit_pos) {
     Vec3 eye = cam.eye();
@@ -15,10 +21,14 @@ int pick_part(const Model& model, const Mat4& place, const Camera& cam, float as
     for (size_t pi = 0; pi < model.parts.size(); ++pi) {
         const DrawPart& p = model.parts[pi];
         if (usable && !usable(p)) continue;
+        Mat4 posed;
+        const Mat4* pm = &place;
+        if (g_pose)
+            if (auto it = g_pose->find(p.node); it != g_pose->end()) { posed = place * it->second; pm = &posed; }
         for (uint32_t i = p.first; i + 2 < p.first + p.count && i + 2 < model.vertices.size(); i += 3) {
-            Vec3 a = place.point({model.vertices[i].pos[0], model.vertices[i].pos[1], model.vertices[i].pos[2]});
-            Vec3 b = place.point({model.vertices[i + 1].pos[0], model.vertices[i + 1].pos[1], model.vertices[i + 1].pos[2]});
-            Vec3 c = place.point({model.vertices[i + 2].pos[0], model.vertices[i + 2].pos[1], model.vertices[i + 2].pos[2]});
+            Vec3 a = pm->point({model.vertices[i].pos[0], model.vertices[i].pos[1], model.vertices[i].pos[2]});
+            Vec3 b = pm->point({model.vertices[i + 1].pos[0], model.vertices[i + 1].pos[1], model.vertices[i + 1].pos[2]});
+            Vec3 c = pm->point({model.vertices[i + 2].pos[0], model.vertices[i + 2].pos[1], model.vertices[i + 2].pos[2]});
             // Möller-Trumbore, both faces (the original's meshes are drawn double-sided).
             Vec3 e1 = b - a, e2 = c - a, h = cross(dir, e2);
             float det = dot(e1, h);

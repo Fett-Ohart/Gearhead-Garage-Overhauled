@@ -486,3 +486,82 @@ TEST(partlib_model_creator_part_mode) {
     mc.leave_part_mode();
     CHECK(!mc.part_mode && mc.doc.pieces.size() == 6);                        // the starter car again
 }
+
+TEST(partlib_model_creator_tire_maker) {
+    gh::ModelCreator mc;
+    mc.spot_sizes["hood_top"] = {24, 8, 20};
+    mc.new_part();
+    const std::string dir = lib_pack_dir();
+    gh::AssetPack pack;
+    const bool have_pack = !dir.empty() && pack.open(dir);
+    if (have_pack)
+        for (const auto& lp : gh::list_library(pack, nullptr))
+            if (lp.official && lp.id.ends_with("_tyre_whitewall")) mc.tire_templates.push_back(lp);
+    // TOOLS rows of a part: the wheel / stance / class setup
+    auto has_row = [&](const std::string& id) {
+        for (const auto& r : mc.tool_rows()) if (r.id == id) return true;
+        return false;
+    };
+    CHECK(has_row("part_tire") && has_row("part_sizes") && has_row("part_stance") && has_row("part_classes") && !has_row("part_stripe"));
+    CHECK(mc.run_tool("part_stance") == "relist" && mc.part.stance_step == "slammed");
+    CHECK(mc.run_tool("part_stance") == "relist" && mc.part.stance_step == "lowered");
+    mc.part.stance_step.clear();
+    mc.class_names = {"muscle", "pickup"};
+    CHECK(mc.run_tool("part_classes") == "relist_top" && mc.tools_classes && mc.tool_rows().size() == 4);
+    CHECK(mc.run_tool("cls:muscle") == "relist" && mc.part.classes == std::vector<std::string>{"muscle"});
+    CHECK(mc.run_tool("cls:*") == "relist" && mc.part.classes.empty());
+    mc.list_tools();
+    CHECK(!mc.tools_classes);
+    // the tire maker: a red-line street tire
+    CHECK(mc.run_tool("part_tire").empty() && mc.active_tool == "tire" && mc.tool_opts.size() == 3);
+    mc.tool_opts[0].value = 2;  // mud
+    mc.tool_opts[2].value = 4;  // 1 + "redline"
+    CHECK(mc.apply_tool() && mc.active_tool.empty());
+    CHECK(mc.part.tire.is_object() && mc.part.sizes && mc.part.stripe == "redline" && mc.part.region == 3 && mc.part.spot == "wheel_fl");
+    CHECK(mc.doc.name == "Red-line Tire" && mc.doc.pieces.size() >= 2 && mc.doc.pieces[0].shape == gh::Shape::mesh);
+    CHECK(has_row("part_stripe"));
+    const std::string custom = temp_custom("gh_tiremaker_custom");
+    std::string err;
+    CHECK(mc.save_to_library(custom, err) && !mc.dirty());
+    CHECK(mc.part.tire_set == "red_line_tire" && mc.part.id == "red_line_tire_fl");
+    gh::AssetPack cp;
+    CHECK(cp.open(custom));
+    gh::AssetPack none;
+    const auto lib = gh::list_library(none, &cp);
+    CHECK(lib.size() == 4);
+    const gh::LibPart* fl = lib_find(lib, "red_line_tire_fl");
+    const gh::LibPart* br = lib_find(lib, "red_line_tire_br");
+    CHECK(fl && br);
+    if (!fl || !br) return;
+    CHECK(fl->name == "Front Left Red-line Tire" && fl->spot == "wheel_fl" && fl->mesh == "^fltyre_red_line_tire");
+    CHECK(br->name == "Back Right Red-line Tire" && br->spot == "wheel_br" && br->mesh == "^brtyre_red_line_tire");
+    CHECK(fl->sizes && fl->stripe == "redline" && fl->tire.is_object() && fl->tire_set == "red_line_tire" && !fl->uniform);
+    // the two sides face out: the left tire's rings on its left (-z), the right's on its right
+    gh::Model ml, mr;
+    CHECK(gh::load_lib_mesh(cp, *fl, ml, err) && gh::load_lib_mesh(cp, *br, mr, err));
+    auto ring_z = [](const gh::Model& m) {  // the middle of the colored rings (every draw part after the rubber)
+        float z = 0; int n = 0;
+        for (size_t k = 1; k < m.parts.size(); ++k)
+            for (uint32_t i = m.parts[k].first; i < m.parts[k].first + m.parts[k].count; ++i) { z += m.vertices[i].pos[2]; ++n; }
+        return n ? z / float(n) : 0.0f;
+    };
+    CHECK(ml.parts.size() >= 2 && ring_z(ml) < 0 && ring_z(mr) > 0);
+    // opened again: the tire maker's tire (not shapes), and saving again keeps the same four parts
+    gh::ModelDoc d;
+    d.name = fl->name;
+    mc.start_part(*fl, d);
+    CHECK(mc.doc.name == "Red-line Tire" && mc.part.tire_set == "red_line_tire" && !mc.doc.pieces.empty());
+    CHECK(mc.save_to_library(custom, err));
+    cp.open(custom);
+    CHECK(gh::list_library(none, &cp).size() == 4);
+    if (!have_pack) return;
+    CHECK(fl->needs == lib_find(mc.tire_templates, "front_left_tyre_whitewall")->needs);
+    CHECK(fl->blocked_by == std::vector<std::string>{"Front Left Whitewall Tyre"});
+    // fitted to the Mustang: a tire to the game (sizes, its stripe), at the front left wheel
+    gh::CarDef merged;
+    gh::VehicleMounts mu;
+    CHECK(gh::load_merged_cardef(pack, nullptr, "Mustang", merged, err) && gh::load_mounts(pack, nullptr, "Mustang", mu));
+    const gh::FitResult r = gh::fit_part(*fl, ml, merged, mu);
+    if (!r.ok) std::printf("  tire fit: %s\n", r.why.c_str());
+    CHECK(r.ok && r.part.sizes && r.part.stripe == "redline" && r.part.mesh == "^fltyre_red_line_tire" && r.part.region == gh::Region::running_gear);
+}

@@ -24,6 +24,9 @@ const char* vehicle_kind_name(VehicleKind k);
 // the player's own vehicles 1000 and up.
 constexpr int kFirstBikeId = 500, kLastBikeId = 599;
 inline bool shipped_bike_id(int id) { return id >= kFirstBikeId && id <= kLastBikeId; }
+// Shipped minibikes (bike kind, ids 542-549) and dune buggies (car kind, 470-479, "enhanced"): the off-road line-up.
+inline bool minibike_id(int id) { return id >= 542 && id <= 549; }
+inline bool buggy_id(int id) { return id >= 470 && id <= 479; }
 constexpr int kFirstNewCarId = 200, kLastNewCarId = 299;  // the shipped 2002-2010 cars (tools/carmodels/ship_cars.py)
 inline bool shipped_new_car_id(int id) { return id >= kFirstNewCarId && id <= kLastNewCarId; }
 constexpr int kFirstRigId = 750, kLastRigId = 899;  // shipped semis 750-799, campers 800-849, RVs 850-899 (ship_rigs.py)
@@ -58,6 +61,11 @@ struct PartDef {
     bool has_bin_turn = false;
     float bin_turn[2] = {0.7f, -0.35f};
     int perf_handling = 0, perf_looks = 0;
+    // Enhanced wheels and stance (src/stance.h). part.json / kit entries "sizes", "stance_step", "stripe", "lib".
+    bool sizes = false;             // a tyre that comes in Stock / Big / Huge and Normal / Wide (OwnedPart.size, .wide)
+    std::string stance_step;        // a stance kit: "slammed", "lowered", "lifted", "biglift" ("" none)
+    std::string stripe;             // a whitewall tyre's stripe: "wide", "thin", "double", "redline", "goldline", "portawall"
+    std::string lib;                // the library part it was fitted from ("" none): class kits move between vehicles
 };
 
 // Where a made vehicle's wheel sits (car.json "wheels", written by MAKE CAR): its node, centre (car space) and
@@ -75,6 +83,7 @@ struct CarDef {
     int min_skill = 0;              // CD_MINSKILL: skill level needed before it shows up for sale
     VehicleKind kind = VehicleKind::car;  // Enhanced: the built-in behaviour of its type (kinds.h)
     std::string kind_id = "car";          // Enhanced: "kind" in car.json (car, bike, or a type from data/kinds)
+    bool enhanced = false;                // car.json "enhanced": a new car the Original game never had (Enhanced only)
     bool upright = false;  // "upright" in car.json: a three-wheeler (sidecar rig, trike) never leans on a kickstand
     std::string engine;             // Enhanced engine sound type (car.json "engine", e.g. "v8_modern"); "" = none set
     std::vector<PartDef> parts;     // in file order (the order the game shuffles from)
@@ -94,6 +103,12 @@ struct CarDef {
     bool is_interior(const std::string& node) const { return std::find(interior.begin(), interior.end(), node) != interior.end(); }
     std::vector<std::string> decal_spots;  // Enhanced (A7): meshes that take decals (car.json "decal_spots"); empty: the type's, else any
     std::vector<WheelPoint> wheels;  // Enhanced: made vehicles' wheels (car.json "wheels"); empty: guess by name
+    // Enhanced wheels and stance (src/stance.h): biggest tyre size without a lift (car.json "arch_room" 0 Stock,
+    // 1 Big, 2 Huge; -1 = by its kind), the stance steps it allows ("stance"; empty = by class) and the meshes that
+    // stay with the wheels when the body rises or drops ("with_wheel": axles, hubs, brakes; plus a name guess).
+    int arch_room = -1;
+    std::vector<std::string> stance_steps;
+    std::vector<std::string> with_wheel;
     std::vector<NodeMove> moves;     // Enhanced (A5): parts that hinge or slide open (car.json "moves")
     // Enhanced (D2): where the Workshop camera starts ("start_view": [turn, height, distance in car sizes]).
     bool has_start_view = false;
@@ -124,10 +139,15 @@ struct CarInfo {
     int year = 0, often = 2;  // as CarDef (cars/index.json carries them for own vehicles)
     std::string cls;          // car.json "class" (Car Editor, Enhanced customers): family, work, muscle... ("" not set)
     std::vector<std::string> tags;
+    bool enhanced = false;  // index "enhanced": a new car (the dune buggies) the Original game never had
     std::string unlock;  // as CarDef (cars/index.json carries it for own vehicles)
     std::string set;  // cars/index.json "set": a shipped set inside its type ("2000s"), with its own share (kinds.h)
 };
 std::vector<CarInfo> list_cars(const AssetPack& pack);
+// Enhanced only: every type but car, and new cars flagged "enhanced" (Original mode hides them everywhere).
+bool enhanced_only(const CarInfo& c);
+// The off-road line-up: ATVs, side-by-sides, karts, minibikes and dune buggies (they can come in muddy).
+bool offroad_vehicle(const CarInfo& c);
 // A random job's or auction's vehicle (Enhanced): each type in the pool gets its share (kinds.h; bikes 1 in 4), however
 // many of each are installed, cars what is left; a pool of one type: any. nullptr for an empty pool.
 std::string kind_key(const CarInfo& c);  // its type id ("car", "bike", "atv"...), also for infos given only a kind

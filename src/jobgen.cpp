@@ -364,7 +364,7 @@ std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const J
             static const char* ways[] = {"the %s are gone.", "there's no %s on the car.", "I'm missing the %s.",
                                          "somebody took the %s.", "the %s are missing, so they'll have to be replaced."};
             // A long list (a stripped car) names the first few, so the request still fits the job box
-            const bool long_list = gone_parts.size() > 12;
+            const bool long_list = gone_parts.size() > 10;
             std::string w = ways[long_list ? std::array<int, 4>{0, 2, 3, 4}[pick(4, rnd)] : pick(5, rnd)];
             std::vector<std::string> named = gone_parts;
             if (long_list) {

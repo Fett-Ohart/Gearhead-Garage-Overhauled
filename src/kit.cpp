@@ -53,6 +53,10 @@ nlohmann::json kit_to_json(const KitDoc& doc) {
         if (!p.stands_for.empty()) e["stands_for"] = p.stands_for;
         if (!p.about.empty()) e["about"] = p.about;
         if (p.has_perf) e["perf"] = {{"hp", p.perf_hp}, {"handling", p.perf_handling}, {"looks", p.perf_looks}};
+        if (p.sizes) e["sizes"] = true;
+        if (!p.stance_step.empty()) e["stance_step"] = p.stance_step;
+        if (!p.stripe.empty()) e["stripe"] = p.stripe;
+        if (!p.lib.empty()) e["lib"] = p.lib;
         parts.push_back(std::move(e));
     }
     for (const auto& pt : doc.patches) {
@@ -80,7 +84,8 @@ void add_patch(std::vector<KitPatch>& patches, const KitPatch& p) {
 
 bool same_part(const PartDef& a, const PartDef& b) {
     return a.stands_for == b.stands_for && a.about == b.about && a.has_perf == b.has_perf &&
-           a.perf_hp == b.perf_hp && a.perf_handling == b.perf_handling && a.perf_looks == b.perf_looks && part_record(a) == part_record(b);
+           a.perf_hp == b.perf_hp && a.perf_handling == b.perf_handling && a.perf_looks == b.perf_looks && a.sizes == b.sizes &&
+           a.stance_step == b.stance_step && a.stripe == b.stripe && a.lib == b.lib && part_record(a) == part_record(b);
 }
 
 bool kit_from_json(const nlohmann::json& j, const std::string& car, KitDoc& out, std::string& error) {

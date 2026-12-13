@@ -172,8 +172,10 @@ TEST(fonts_all_load) {
 TEST(car_index) {
     gh::AssetPack p;
     if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::load_kind_profiles(p);  // as the game does: ATVs and karts read as their own types
     auto cars = gh::list_cars(p);
-    CHECK(std::count_if(cars.begin(), cars.end(), [](const gh::CarInfo& c) { return c.kind == gh::VehicleKind::car && c.set.empty() && !gh::shipped_rig_id(c.id); }) == 14);  // + the 2000s cars
+    CHECK(std::count_if(cars.begin(), cars.end(), [](const gh::CarInfo& c) { return gh::original_vehicle(c) || c.id == gh::kSantaCarId; }) == 14);  // the 13 originals + the Sleigh, not the 2000s cars, rigs or off-road
+    gh::reset_kind_profiles();
     const gh::CarInfo* mustang = gh::find_car(cars, 4);
     CHECK(mustang && mustang->folder == "Mustang");
     std::set<int> ids;

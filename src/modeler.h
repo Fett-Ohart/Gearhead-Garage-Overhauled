@@ -263,6 +263,7 @@ std::vector<WheelPoint> wheel_points(const ModelDoc& doc);
 nlohmann::json wheel_points_json(const ModelDoc& doc);
 // A new model of another vehicle type (kinds.h): its starter file in the pack's kinds/ folder if it has one, else the
 // built-in car or the first bike starter, set to that type.
+// "atv#1" picks that type's second data starter (KindProfile::starters).
 ModelDoc starter_for_kind(const AssetPack& pack, const std::string& kind);
 // A new bike of one type (bike_starter_names(): 0 cruiser = frame, two spoked wheels, fork, tank, seat and a V-twin;
 // standard, sport, dirt, scooter, sidecar rig, trike), built from the bike ready parts with its engine sound set.
@@ -397,7 +398,7 @@ public:
     struct ToolRow { std::string id, label; };
     std::vector<ToolRow> tool_rows() const;        // what fits now (wheel tools only with a wheel chosen...)
     std::vector<std::string> tool_ids;             // the picker's rows (Pick::tools)
-    void list_tools();
+    void list_tools(bool again = false);  // again: the same list redrawn (a row changed), keeps its page
     // Runs a tool from the list. Returns "" when done here, or an action for the game ("view:front", "photo",
     // "ghost", "check", "backups") the game carries out.
     std::string run_tool(const std::string& id);
@@ -523,6 +524,16 @@ public:
     Vec3 spot_size() const;                   // the size box shown (part.size)
     // Saves the part to <custom_root>/partlib/<id>/ (an official part or a new one gets a new id). error: why not.
     bool save_to_library(const std::string& custom_root, std::string& error);
+    // Tire maker (Enhanced, tyregen.h): the part becomes a made tire (tread 0 smooth / 1 street / 2 mud, rubber
+    // kTireRubbers, sidewall 0 plain or 1 + stripe_styles()). Running gear, comes in tire sizes; SAVE PART writes one
+    // part per wheel ("<tire_set>_fl" ...), each set up like the official whitewall at that wheel (tire_templates).
+    bool make_tire_part(int tread, int rubber, int sidewall);
+    static constexpr int kTireRubbers = 4;
+    static const char* tire_rubber_name(int i);   // "Black", "Charcoal", "Gray", "Tan"
+    static std::string sidewall_name(const std::string& stripe);  // "Plain", "Wide whitewall", "Red-line"...
+    std::vector<LibPart> tire_templates;          // the official whitewall at each wheel (main.cpp fills it)
+    std::vector<std::string> class_names;         // every vehicle class for the Fits classes list (main.cpp)
+    bool tools_classes = false;                   // the TOOLS list shows the classes to tick
     // The Fit picker (pick == vehicles): ticked rows, a note per row, FIT button (picker_at -3).
     std::vector<bool> picker_ticked;
     std::vector<std::string> picker_notes;
