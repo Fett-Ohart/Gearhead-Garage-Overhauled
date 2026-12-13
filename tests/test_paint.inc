@@ -638,3 +638,27 @@ TEST(paint_finish_per_panel) {
     CHECK(live3.at(bu, bv) == 8 && live3.at(au, av) == -1);
     std::filesystem::remove_all(dir);
 }
+
+TEST(paint_mud_on_offroad_arrivals) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::Model m; std::string err;
+    CHECK(gh::load_model(p, "cars/bronco/bronco.gltf", m, err));
+    const gh::Rgb green{74 / 256.0f, 84 / 256.0f, 34 / 256.0f};
+    gh::PaintTex plain, muddy;
+    plain.fill(green);
+    muddy.fill(green);
+    muddy.mud(m, 0.6f, 3);
+    auto differs = [&](const gh::PaintTex& t) {
+        int n = 0;
+        for (size_t i = 0; i < t.img.rgba.size(); i += 4)
+            n += std::abs(int(t.img.rgba[i]) - int(plain.img.rgba[i])) + std::abs(int(t.img.rgba[i + 1]) - int(plain.img.rgba[i + 1])) > 12;
+        return n;
+    };
+    const int total = int(plain.img.rgba.size() / 4);
+    CHECK(differs(muddy) > total / 50 && differs(muddy) < total * 3 / 4); // mud low down, clean paint up top
+    gh::PaintTex none = plain;
+    none.mud(m, 0, 3);
+    CHECK(none.img.rgba == plain.img.rgba);  // no mud = untouched
+}
+

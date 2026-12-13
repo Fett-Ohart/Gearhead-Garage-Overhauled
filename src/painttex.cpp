@@ -277,6 +277,30 @@ void PaintTex::weather(const Model& m, const Rgb& c, float amount, uint32_t seed
     }
 }
 
+void PaintTex::mud(const Model& m, float amount, uint32_t seed) {
+    if (img.rgba.empty()) fill({1, 1, 1});
+    amount = std::clamp(amount, 0.0f, 1.0f);
+    if (amount <= 0) return;
+    const float R = std::max(1e-3f, m.radius());
+    float lo = 0, hi = 0;
+    for_painted_texels(m, img.width, img.height, lo, hi, [&](int x, int y, const float* pos, float up) {
+        const float h = std::clamp((pos[1] - lo) / std::max(1e-4f, hi - lo), 0.0f, 1.0f);
+        const float sx = pos[0] / R, sy = pos[1] / R, sz = pos[2] / R;
+        const float n = 0.6f * noise3(sx * 6, sy * 6, sz * 6, seed) + 0.4f * noise3(sx * 17, sy * 17, sz * 17, seed + 1);
+        // a splash line that rises and falls along the body, flecks above it, a dusty film on top surfaces
+        const float line = 0.25f + 0.35f * amount + 0.12f * (noise3(sx * 2, 0, sz * 2, seed + 2) - 0.5f);
+        float cover = 0;
+        if (h < line) cover = std::clamp((line - h) / 0.12f, 0.0f, 1.0f) * (0.55f + 0.45f * n);
+        else if (n > 0.86f - 0.12f * amount * (1 - h)) cover = 0.9f;  // flecks thrown up by the tyres
+        cover = std::max(cover, amount * 0.18f * std::max(0.0f, up) * n);
+        if (cover <= 0.02f) return;
+        const float wet = hash3(x, y, 11, seed);
+        const float mudc[3] = {0.27f + 0.06f * wet, 0.20f + 0.05f * wet, 0.12f + 0.03f * wet};
+        const uint8_t rgb[3] = {byte(mudc[0]), byte(mudc[1]), byte(mudc[2])};
+        blend(img, x, y, rgb, std::min(1.0f, cover));
+    });
+}
+
 void PaintTex::dust(const Model& m, float amount, uint32_t seed) {
     amount = std::clamp(amount, 0.0f, 1.0f);
     if (amount <= 0 || m.vertices.empty() || img.rgba.empty()) return;
