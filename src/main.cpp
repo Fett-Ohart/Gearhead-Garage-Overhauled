@@ -946,7 +946,7 @@ int main(int argc, char** argv) {
     // Enhanced hall people: where the two auctioneers stand (world; 0 behind the podium, 1 the ring worker on the
     // stage front) and which way a spot is from them (radians, + to their left; they face the crowd, +z)
     // The auctioneer stands right behind the podium as the stage view sees it (the podium between them and the
-    // view), the ring worker on the carpet off the turntable's front left; both face the view's home position.
+    // view), the ring worker on the carpet stage right, behind the LOT board; both face the view's home position.
     auto staff_spot = [&](int who) -> gh::Vec3 {
         const gh::Vec3 eye = auction_home_cam.eye();
         if (who == 0) {
@@ -955,7 +955,7 @@ int main(int argc, char** argv) {
             away = gh::normalize(away);
             return pod + away * 34.0f;
         }
-        return {stage_centre.x - stage_radius * 0.92f, stage_centre.y, stage_centre.z + stage_radius * 0.92f};
+        return {stage_centre.x + stage_radius + 30, stage_centre.y, stage_centre.z - stage_radius * 0.4f};
     };
     auto staff_facing = [&](int who) {  // the way they face, as a turn for gh::person_place
         const gh::Vec3 p = staff_spot(who), eye = auction_home_cam.eye();
@@ -6073,6 +6073,10 @@ int main(int argc, char** argv) {
                         }
                     }
                 }
+            }
+            {
+                static bool first_cam = true;  // started straight on the auction screen (--screen): its own view
+                if (first_cam && ui.current_name() == "auction" && car_gpu) { first_cam = false; place_car(); auction_cam(); items[0].transform = car_place; }
             }
             if (ui.current_name() == "auction" && stage_placed_updated != (settings.auction_updated() && scene_gpu != nullptr)) {
                 place_car();  // the Auction setting changed: move the car on or off the turntable
