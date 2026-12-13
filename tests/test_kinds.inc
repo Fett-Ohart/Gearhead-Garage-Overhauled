@@ -247,3 +247,18 @@ TEST(rig_sounds_and_catalog_upgrades_installed) {
         if (up && !d.interior.empty()) CHECK(d.is_interior(up->mesh) == w.inside);
     }
 }
+
+TEST(rig_and_camper_customer_words) {
+    gh::JobRandom lo = [] { return 0.1f; }, hi = [] { return 0.9f; };
+    CHECK(gh::kind_words("My car is a mess. Cars, carpet and scar stay.", "rig", lo) == "My truck is a mess. Cars, carpet and scar stay.");
+    CHECK(gh::kind_words("Car trouble.", "camper", hi) == "Trailer trouble.");
+    CHECK(gh::kind_words("the car", "rv", lo) == "the RV" && gh::kind_words("the car", "car", lo) == "the car");
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::CommentBook book;
+    CHECK(gh::load_comments(p, book));
+    for (const char* g : {"rig", "camper"}) {
+        CHECK(book.kind_symptom.count(g) && book.kind_symptom[g].count("Engine") && book.kind_symptom[g].count("RGear"));
+        CHECK(book.kind_cause.count(g) && !book.kind_cause[g].empty());
+    }
+}

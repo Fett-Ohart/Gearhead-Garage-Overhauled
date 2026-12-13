@@ -21,10 +21,13 @@ def part_name(p):
     return next((r["value"] for r in p.get("record", []) if r.get("tag") == 301), None)
 
 # (folder, save id, min skill, kind, builder, inside parts). Ids never change once shipped: saves refer to them.
-SHIPPED = [(stem, 750 + k, 1, "rig", fn, ()) for k, (stem, fn) in enumerate(rigs_semis.SEMIS)]
+SHIPPED = [(stem, 750 + k, 2, "rig", fn, ()) for k, (stem, fn) in enumerate(rigs_semis.SEMIS)]
 SHIPPED += [(stem, 800 + k, 0, "camper", fn, rigs_campers.INSIDE) for k, (stem, fn) in enumerate(rigs_campers.CAMPERS)]
 SHIPPED += [(stem, 850 + k, 1, "rv", fn, rigs_rvs.INSIDE) for k, (stem, fn) in enumerate(rigs_rvs.RVS)]
 RANGE = (750, 899)
+# Who comes in when (Enhanced): campers from the start, RVs once 25 jobs are done, semis once Chapter 5 "Big Rigs"
+# opens (it adds the "rigs" unlock); kinds "share" sets how often.
+UNLOCK = {"rig": "rigs", "rv": "jobs25", "camper": ""}
 
 
 def main(out, gh_remodel, only=()):
@@ -67,7 +70,10 @@ def main(out, gh_remodel, only=()):
             dst = os.path.join(out, "cars", folder)
             shutil.rmtree(dst, ignore_errors=True)
             shutil.copytree(src, dst)
-            index.append({"folder": folder, "name": real_name, "id": vid, "min_skill": skill, "kind": kind})
+            row = {"folder": folder, "name": real_name, "id": vid, "min_skill": skill, "kind": kind}
+            if UNLOCK[kind]:
+                row["unlock"] = UNLOCK[kind]
+            index.append(row)
             ids.add(vid)
             print(f"  {folder} ({vid}): {r.stdout.strip().split(': ', 1)[-1]}")
     json.dump(index, open(index_path, "w"), indent=1)
