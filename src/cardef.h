@@ -1,6 +1,7 @@
 // A car's definition from its .car file (autodata.cpp in the original): its parts and how they fit.
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <string>
@@ -73,6 +74,8 @@ struct CarDef {
     std::vector<PartDef> parts;     // in file order (the order the game shuffles from)
     std::vector<std::string> roof;  // Enhanced: painted meshes the Roof two-tone repaints (car.json "roof"); empty: above the waist
     int hp = 0;                     // Enhanced: factory horsepower set in the Car Editor (car.json "hp"); 0 = worked out
+    std::vector<std::string> interior;     // Enhanced: meshes in the living area (car.json "interior"): the Workshop's INTERIOR tab
+    bool is_interior(const std::string& node) const { return std::find(interior.begin(), interior.end(), node) != interior.end(); }
     std::vector<std::string> decal_spots;  // Enhanced (A7): meshes that take decals (car.json "decal_spots"); empty: the type's, else any
     std::vector<WheelPoint> wheels;  // Enhanced: made vehicles' wheels (car.json "wheels"); empty: guess by name
     std::vector<NodeMove> moves;     // Enhanced (A5): parts that hinge or slide open (car.json "moves")

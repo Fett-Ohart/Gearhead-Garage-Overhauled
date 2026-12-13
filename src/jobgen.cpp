@@ -471,6 +471,7 @@ nlohmann::json job_to_json(const Job& j) {
     if (j.paint >= 0) o["paint"] = j.paint;
     if (j.budget > 0) o["budget"] = j.budget;
     if (j.arrive_worn > 0) o["worn"] = j.arrive_worn;
+    if (j.talk.is_object()) o["talk"] = j.talk;
     return o;
 }
 
@@ -505,6 +506,7 @@ std::optional<Job> job_from_json(const nlohmann::json& o) {
         j.paint = o.value("paint", -1);
         j.budget = o.value("budget", 0.0f);
         j.arrive_worn = std::clamp(o.value("worn", 0), 0, 3);
+        if (o.contains("talk") && o["talk"].is_object()) j.talk = o["talk"];
         return j;
     } catch (const std::exception&) {
         return std::nullopt;

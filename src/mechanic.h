@@ -88,6 +88,7 @@ struct Mechanic {
     int lot_spaces = 0;           // Enhanced bigger lot (L9): spaces bought in the second row, 0..12 in fours
     int lot_size(bool enhanced) const { return kLotSize + (enhanced ? lot_spaces : 0); }
     int jobs_since_buyer = 0;     // Enhanced: jobs paid since the last private buyer came by (buyers.h)
+    nlohmann::json talk;          // Enhanced customer talk memory (talk::State): lines heard, people met, follow-ups
     nlohmann::json buyer_deal;    // a buyer waiting for a change on one of the cars (BuyerOffer), null when none
     int story_cars = 0;           // reward cars from Chapter 2 payoffs (two at most)
     int reward_cars = 0;          // reward cars of any kind
