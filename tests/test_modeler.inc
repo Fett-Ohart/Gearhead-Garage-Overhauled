@@ -850,3 +850,133 @@ TEST(modeler_trims) {
     CHECK(mc.doc.trim == -1);
     CHECK(mc.undo() && mc.doc.trims.size() == 2);
 }
+
+TEST(modeler_axles_redo_and_repeat) {
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    auto ax = mc.axles();
+    CHECK(ax.size() == 2);
+    for (const auto& a : ax) CHECK(a.size() == 2);
+    // the four road wheels become car.json "wheels"
+    CHECK(gh::wheel_points(mc.doc).size() == 4);
+    CHECK(gh::wheel_points_json(mc.doc).size() == 4);
+    int w = ax.back().front();
+    mc.select(w);
+    CHECK(mc.axle_of(w) == 1);
+    size_t n = mc.doc.pieces.size();
+    CHECK(mc.add_axle());
+    CHECK(mc.axles().size() == 3 && mc.doc.pieces.size() == n + 2);
+    CHECK(gh::wheel_points(mc.doc).size() == 6);
+    mc.select(mc.axles().back().front());
+    CHECK(mc.toggle_duals());
+    CHECK(mc.doc.pieces.size() == n + 4);
+    CHECK(mc.axles().size() == 3);  // twins stay on the same axle
+    CHECK(mc.toggle_duals() && mc.doc.pieces.size() == n + 2);
+    mc.select(mc.axles().back().front());
+    CHECK(mc.remove_axle() && mc.axles().size() == 2 && mc.doc.pieces.size() == n);
+    // one axle always stays
+    mc.select(mc.axles().front().front());
+    CHECK(mc.remove_axle() && mc.axles().size() == 1);
+    mc.select(mc.axles().front().front());
+    CHECK(!mc.remove_axle());
+    // undo / redo
+    CHECK(mc.undo() && mc.axles().size() == 2);
+    CHECK(mc.can_redo() && mc.redo() && mc.axles().size() == 1);
+    CHECK(!mc.redo());
+    CHECK(mc.undo());
+    mc.add(gh::Shape::box);
+    CHECK(!mc.can_redo());  // a new change clears redo
+    // repeat in a row: 3 copies, one undo
+    size_t before = mc.doc.pieces.size();
+    float x0 = mc.doc.pieces[mc.selected].pos.x, sx = mc.doc.pieces[mc.selected].size.x;
+    CHECK(mc.repeat_row(3, 5, 0));
+    CHECK(mc.doc.pieces.size() == before + 3);
+    CHECK(std::abs(mc.doc.pieces.back().pos.x - (x0 + 3 * (sx + 5))) < 0.1f);
+    CHECK(mc.undo() && mc.doc.pieces.size() == before);
+    // around a circle: 6 in all
+    CHECK(mc.repeat_ring(6, 30, 1) && mc.doc.pieces.size() == before + 5);
+    CHECK(mc.undo());
+    // the tool panel does the same
+    mc.run_tool("repeat_row");
+    if (!mc.active_tool.empty()) {
+        CHECK(!mc.tool_opts.empty());
+        CHECK(mc.apply_tool() && mc.doc.pieces.size() > before);
+        CHECK(mc.active_tool.empty());
+    }
+    auto rows = mc.tool_rows();
+    CHECK(!rows.empty());
+    for (const auto& r : rows) CHECK(!r.label.empty());
+}
+
+TEST(modeler_spin_taper_bend_and_measure) {
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    mc.add(gh::Shape::spin);
+    const auto& sp = mc.doc.pieces[mc.selected];
+    CHECK(sp.shape == gh::Shape::spin && sp.points.size() >= 3);
+    auto tri = gh::piece_triangles(sp);
+    CHECK(!tri.empty() && tri[0].size() >= size_t(3 * sp.sides));
+    // round: as wide as deep
+    float zmax = 0, xmax = 0;
+    for (const auto& v : tri[0]) { zmax = std::max(zmax, std::abs(v.pos[2] - sp.pos.z)); xmax = std::max(xmax, std::abs(v.pos[0] - sp.pos.x)); }
+    CHECK(std::abs(zmax - xmax) < 1.0f);
+    // the file keeps it
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err));
+    CHECK(back.pieces.back().shape == gh::Shape::spin && back.pieces.back().points == sp.points);
+    // taper: the front end narrower; bend keeps it whole
+    mc.add(gh::Shape::box);
+    mc.grow(0, 100);
+    CHECK(mc.set_shape_bend(0.5f, 0.5f, 0));
+    const auto& bx = mc.doc.pieces[mc.selected];
+    auto t2 = gh::piece_triangles(bx);
+    float yfront = 0, yback = 0;
+    for (const auto& v : t2[0]) {
+        if (v.pos[0] > bx.pos.x + bx.size.x / 2 - 0.5f) yfront = std::max(yfront, std::abs(v.pos[1] - bx.pos.y));
+        if (v.pos[0] < bx.pos.x - bx.size.x / 2 + 0.5f) yback = std::max(yback, std::abs(v.pos[1] - bx.pos.y));
+    }
+    CHECK(yfront < yback * 0.6f && yfront > 0);
+    CHECK(mc.set_shape_bend(1, 1, 40));
+    auto t3 = gh::piece_triangles(mc.doc.pieces[mc.selected]);
+    CHECK(t3[0].size() > t2[0].size());  // bent pieces are cut finer
+    for (const auto& v : t3[0]) CHECK(std::isfinite(v.pos[0]) && std::isfinite(v.pos[1]) && std::isfinite(v.pos[2]));
+    CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err));
+    CHECK(back.pieces.back().bend == 40);
+    // measure between the body and a wheel
+    std::string m = mc.measure(0, 1);
+    CHECK(!m.empty() && m.find("apart") != std::string::npos);
+}
+
+TEST(modeler_check_and_backups) {
+    gh::ModelDoc d = gh::starter_model();
+    auto issues = gh::check_model(d);
+    for (const auto& i : issues) CHECK(!i.text.empty());
+    // a piece under the ground is found
+    gh::MPiece low = gh::new_piece(gh::Shape::box, d);
+    low.pos.y = gh::kGroundY - 60;
+    d.pieces.push_back(low);
+    auto after = gh::check_model(d);
+    bool found = false;
+    for (const auto& i : after) if (i.piece == int(d.pieces.size()) - 1) found = true;
+    CHECK(found);
+    // backups: newest 5 kept
+    const auto dir = std::filesystem::temp_directory_path() / "gh_backups";
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir);
+    CHECK(!gh::backup_model_file(gh::u8str(dir), "van"));  // nothing to back up yet
+    for (int i = 0; i < 7; ++i) {
+        { std::ofstream f(dir / "van.json"); f << "{\"n\":" << i << "}"; }
+        CHECK(gh::backup_model_file(gh::u8str(dir), "van"));
+    }
+    auto b = gh::model_backups(gh::u8str(dir), "van");
+    CHECK(b.size() == 5);
+    {
+        std::ifstream f(dir / "backups" / "van" / b.front());
+        std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+        CHECK(text == "{\"n\":6}");  // newest first, even when saved in the same second
+    }
+    CHECK(gh::model_backups(gh::u8str(dir), "other").empty());
+    CHECK(gh::backup_label("20261212-165132.json") == "12 Dec 2026, 4:51 PM");
+    std::filesystem::remove_all(dir);
+}

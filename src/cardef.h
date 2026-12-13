@@ -43,6 +43,14 @@ struct PartDef {
                                     // carb carries the air filter like the stock carb it swaps with)
 };
 
+// Where a made vehicle's wheel sits (car.json "wheels", written by MAKE CAR): its node, centre (car space) and
+// radius. The lot's cinder blocks and the auction stage use them; vehicles without the list are guessed by node names.
+struct WheelPoint {
+    std::string node;
+    std::array<float, 3> at{0, 0, 0};
+    float radius = 0;
+};
+
 struct CarDef {
     std::string folder;             // folder in the pack, e.g. "Mustang"
     std::string name;               // CD_NAME
@@ -53,6 +61,7 @@ struct CarDef {
     bool upright = false;  // "upright" in car.json: a three-wheeler (sidecar rig, trike) never leans on a kickstand
     std::string engine;             // Enhanced engine sound type (car.json "engine", e.g. "v8_modern"); "" = none set
     std::vector<PartDef> parts;     // in file order (the order the game shuffles from)
+    std::vector<WheelPoint> wheels; // Enhanced: made vehicles' wheels (car.json "wheels"); empty: guess by name
     const PartDef* part(int id) const;
 };
 

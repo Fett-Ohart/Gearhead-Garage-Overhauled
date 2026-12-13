@@ -991,6 +991,9 @@ bool write_imported_car(const ImportedModel& m, const SpecFile& spec, int id, co
     if (!spec.engine.empty()) car["engine"] = spec.engine;
     if (!spec.kind.empty() && spec.kind != "car") car["kind"] = spec.kind;
     if (!spec.kind.empty() && spec.kind != "car" && spec.upright) car["upright"] = true;
+    if (spec.extra.is_object())
+        for (const auto& [k, v] : spec.extra.items())
+            if (!car.contains(k)) car[k] = v;
     std::ofstream o(dir / "car.json", std::ios::trunc);
     o << car.dump(1);
     if (!o) { error = "can't write car.json"; return false; }

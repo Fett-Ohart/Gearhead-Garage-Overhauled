@@ -39,6 +39,7 @@ struct KindProfile {
     std::vector<std::string> engines;  // engine sounds offered (empty: all)
     std::string starter;           // model file for New (in the pack's kinds/ folder); empty: built-in car / bike
     std::vector<std::string> decal_spots;  // where decals may go (A7); empty: anywhere, as the original game
+    bool engine = true;            // has an engine (a trailer doesn't: no engine block or starter needed, no start sound)
 };
 
 // The types: built-in car and bike, then data/kinds/*.json from the pack (a file with a built-in id replaces it).

@@ -13,6 +13,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "cardef.h"
 #include "import.h"
 #include "math3d.h"
 #include "model.h"
@@ -23,7 +24,7 @@ namespace gh {
 class Draw2D;
 struct Fonts;
 
-enum class Shape { box, round, wheel, wedge, ball, outline, shell, mesh, tube };
+enum class Shape { box, round, wheel, wedge, ball, outline, shell, mesh, tube, spin };
 const char* shape_name(Shape s);
 
 struct MPiece {
@@ -65,10 +66,18 @@ struct MPiece {
     std::vector<std::array<float, 3>> path;
     float thick = 4;
     int spokes = 0;  // wheels: 0 = a solid car wheel; more = a round tyre on a thin rim with this many wire spokes (8 or fewer: cast)
+    // Taper and bend (B8): the front end (+x) this many times as high (y) / wide (z), and a bend along x (degrees
+    // from end to end, + bends the ends down like an arch). Any shape but originals.
+    std::array<float, 2> taper{1, 1};
+    float bend = 0;
+    int sides = 24;  // spin shapes (B6): points are {radius, height} of a side profile, turned round the piece's y axis
     int tyre = 0;    // spoked wheels: 0 tyre and rim, 1 the tyre alone, 2 the rim alone (bike tyres are their own part)
 };
 constexpr float kMinPieceSize = 0.25f;  // thinnest piece (spokes, cables): about 4 mm
 void fit_tube_size(MPiece& p);
+void fit_spin_size(MPiece& p);
+void stretch_spin(MPiece& p, int axis, float new_size);
+bool deformed(const MPiece& p);  // tapered or bent
 void stretch_tube(MPiece& p, int axis, float new_size);  // scales the points along one axis
 void fit_shell_size(MPiece& p);
 void stretch_shell(MPiece& p, int axis, float new_size);
@@ -148,6 +157,10 @@ constexpr float kGroundY = -41.15f;
 
 // A new model: a body and four wheels standing on the ground.
 ModelDoc starter_model();
+// The road wheels of a model (wheel pieces touching the ground): car.json "wheels" for the lot's cinder blocks and the
+// auction stage (A9). A steering wheel or spare up off the ground is left out.
+std::vector<WheelPoint> wheel_points(const ModelDoc& doc);
+nlohmann::json wheel_points_json(const ModelDoc& doc);
 // A new model of another vehicle type (kinds.h): its starter file in the pack's kinds/ folder if it has one, else the
 // built-in car or the first bike starter, set to that type.
 ModelDoc starter_for_kind(const AssetPack& pack, const std::string& kind);
@@ -194,6 +207,14 @@ std::vector<Vec3> suggest_bolts(int n, Vec3 lo, Vec3 hi, Vec3 carlo, Vec3 carhi,
 bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const std::string& folder, int id,
                      std::string& error, const OfficialStats* stats = nullptr, std::string* report = nullptr,
                      const AssetPack* library = nullptr);
+// Model check (B13): what might go wrong in the game, each with the piece to look at (-1: the whole model).
+struct ModelIssue { int piece = -1; std::string text; };
+std::vector<ModelIssue> check_model(const ModelDoc& doc);
+// Backups (B14): before a save overwrites <dir>/<stem>.json the old file goes to <dir>/backups/<stem>/<time>.json;
+// the newest `keep` stay.
+bool backup_model_file(const std::string& dir, const std::string& stem, int keep = 5);
+std::vector<std::string> model_backups(const std::string& dir, const std::string& stem);  // file names, newest first
+std::string backup_label(const std::string& file);  // "20261212-165132.json" -> "12 Dec 2026, 4:51 PM"
 // The models saved in dir (file stems), sorted.
 std::vector<std::string> saved_models(const std::string& dir);
 
@@ -215,6 +236,7 @@ public:
     void reset(ModelDoc d, std::string file_stem = {});
     bool dirty() const { return dirty_; }
     void mark_saved() { dirty_ = false; }
+    void mark_unsaved() { dirty_ = true; }
     unsigned version() const { return version_; }  // goes up with every change (the game rebuilds the 3D model)
 
     // Changes (each can be undone).
@@ -242,6 +264,12 @@ public:
     void next_trim();             // shows the next trim (after the last: every piece)
     void rename_trim(const std::string& name);
     void set_in_trim(bool on);    // the chosen piece in the shown trim or not
+    // Axles (A2): road wheels standing in a row across the vehicle (same x) make one axle.
+    std::vector<std::vector<int>> axles() const;  // piece indexes per axle, front to back
+    int axle_of(int piece) const;                 // index into axles(), -1 if it isn't a road wheel
+    bool add_axle();      // a copy of the last axle behind it (a third axle for a truck, a trailer's second)
+    bool remove_axle();   // the chosen wheel's axle (one always stays)
+    bool toggle_duals();  // twin wheels on the chosen wheel's axle (a truck's rear), or back to single
     void add_ready(int index);           // one of ready_parts()
     // Your own ready parts: <parts_dir>/<name>.json, model files holding just those pieces.
     std::string parts_dir;
@@ -256,6 +284,30 @@ public:
     void set_part(const std::string& part);  // "" = its own part
     void set_model_name(const std::string& name);
     bool undo();
+    bool redo();  // what undo took away (until the next change)
+    bool can_redo() const { return !redo_.empty(); }
+
+    // Tools (TOOLS button): a list of model tools, some with settings shown in the fields panel before APPLY.
+    struct ToolRow { std::string id, label; };
+    std::vector<ToolRow> tool_rows() const;        // what fits now (wheel tools only with a wheel chosen...)
+    std::vector<std::string> tool_ids;             // the picker's rows (Pick::tools)
+    void list_tools();
+    // Runs a tool from the list. Returns "" when done here, or an action for the game ("view:front", "photo",
+    // "ghost", "check", "backups") the game carries out.
+    std::string run_tool(const std::string& id);
+    struct ToolOpt { std::string name; float value, lo, hi; bool whole = true; std::vector<std::string> choices; };
+    std::string active_tool;                       // a tool waiting for APPLY (its settings show in the fields)
+    std::vector<ToolOpt> tool_opts;
+    bool apply_tool();                             // false (and status says why) if it can't
+    void cancel_tool() { active_tool.clear(); tool_opts.clear(); }
+    // Repeat (B5): copies of the chosen piece (and its other side) in a row or around a circle; one undo.
+    bool repeat_row(int copies, float gap, int axis);     // axis 0 along, 1 up, 2 across; gap between copies
+    bool repeat_ring(int total, float radius, int axis);  // total pieces round the circle incl. the chosen one
+    bool set_shape_bend(float taper_y, float taper_z, float bend);  // the chosen piece (and its other side)
+    // Measure (B9): the next pieces clicked; the result shows in status.
+    bool measuring = false;
+    int measure_from = -1;
+    std::string measure(int a, int b) const;  // "Gap 1'2" front-back, 0" up...; centres 3'4" apart"
     void set_value(int row, int axis, float v);  // row 0 move, 1 turn, 2 size: a typed number
     bool snap = true;                             // Snap: moved pieces line up with faces they come close to
     int partner_of(int i) const;                  // the other side's piece ("Left Door" <-> "Right Door"), or -1
@@ -285,7 +337,8 @@ public:
     void commit_typing();
 
     // The list over the screen: saved models, ready parts or blueprint pictures.
-    enum class Pick { models, parts, blueprints, library, vehicles, kinds };  // kinds: NEW asks Car or Bike (Enhanced)
+    enum class Pick { models, parts, blueprints, library, vehicles, kinds, tools, ghosts, backups, check };
+    std::vector<int> check_pieces;  // Pick::check: the piece each row points at  // kinds: NEW asks Car or Bike (Enhanced)
     std::vector<int> ready_shown;  // Pick::parts: the ready_parts() index of each built-in row (cars or bikes)
     void list_ready();             // fills picker_files / ready_shown for the model's kind
     Pick pick = Pick::models;
@@ -325,7 +378,9 @@ public:
     static const std::vector<std::array<float, 3>>& palette();
 
 private:
-    enum class Field { none, model_name, piece_name, number, part_name, trim_name, cost_min, cost_max, swaps, needs, blocked, off_first, covers };
+    enum class Field { none, model_name, piece_name, number, part_name, trim_name, tool_opt, cost_min, cost_max, swaps, needs, blocked, off_first, covers };
+    int tool_opt_ = 0;
+    std::vector<ModelDoc> redo_;
     int num_row_ = 0, num_axis_ = 0;
     void sync_partner(int i);   // copies piece i, mirrored, onto its other-side piece when Link Sides is on
     void snap_piece(int i, int axis);

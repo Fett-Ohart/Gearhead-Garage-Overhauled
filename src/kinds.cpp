@@ -93,6 +93,7 @@ bool kind_profile_from_json(const nlohmann::json& j, KindProfile& out, std::stri
         for (const auto& e : *it)
             if (e.is_string()) k.engines.push_back(e.get<std::string>());
     k.starter = j.value("starter", std::string());
+    k.engine = j.value("engine", true);
     if (auto it = j.find("decal_spots"); it != j.end() && it->is_array())
         for (const auto& e : *it)
             if (e.is_string()) k.decal_spots.push_back(e.get<std::string>());
@@ -119,6 +120,7 @@ nlohmann::json kind_profile_to_json(const KindProfile& k) {
     j["length"] = k.length;
     j["engines"] = k.engines;
     if (!k.starter.empty()) j["starter"] = k.starter;
+    j["engine"] = k.engine;
     j["decal_spots"] = k.decal_spots;
     return j;
 }

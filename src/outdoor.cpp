@@ -691,8 +691,18 @@ Image block_face_image() {  // grey cast concrete, two hollow cores showing on t
 
 }  // namespace
 
-Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidden) {
+Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidden, const std::vector<WheelPoint>* wheels) {
     struct Spot { Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f}; };
+    std::vector<Spot> off, on;
+    if (wheels && !wheels->empty()) {  // the wheel points MAKE CAR wrote: any made vehicle, whatever its parts are called
+        for (const auto& w : *wheels) {
+            const bool gone = std::find(hidden.begin(), hidden.end(), w.node) != hidden.end();
+            Spot s;
+            s.lo = {w.at[0] - w.radius, w.at[1] - w.radius, w.at[2] - 1};
+            s.hi = {w.at[0] + w.radius, w.at[1] + w.radius, w.at[2] + 1};
+            (gone ? off : on).push_back(s);
+        }
+    }
     auto bounds = [&](const DrawPart& p) {
         Spot s;
         for (uint32_t i = p.first; i < p.first + p.count && i < car.vertices.size(); ++i) {
@@ -702,8 +712,8 @@ Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidde
         }
         return s;
     };
-    std::vector<Spot> off, on;
     for (const auto& p : car.parts) {
+        if (wheels && !wheels->empty()) break;
         if (p.open_state || p.photo_model || !wheel_node(p.node)) continue;
         const bool gone = std::find(hidden.begin(), hidden.end(), p.node) != hidden.end();
         Spot s = bounds(p);

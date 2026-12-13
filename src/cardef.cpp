@@ -2,6 +2,7 @@
 #include "kinds.h"
 
 #include <algorithm>
+#include <cmath>
 #include <map>
 
 #include "kit.h"
@@ -96,6 +97,16 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
         out.kind = vehicle_kind_from(out.kind_id);
     }
     out.upright = j->value("upright", false);
+    if (auto w = j->find("wheels"); w != j->end() && w->is_array())
+        for (const auto& e : *w) {
+            if (!e.is_object() || !e.contains("node") || !e["node"].is_string()) continue;
+            WheelPoint p;
+            p.node = e["node"].get<std::string>();
+            if (auto a = e.find("at"); a != e.end() && a->is_array() && a->size() == 3)
+                for (size_t i = 0; i < 3; ++i) p.at[i] = (*a)[i].is_number() ? (*a)[i].get<float>() : 0.0f;
+            p.radius = std::max(0.0f, e.value("radius", 0.0f));
+            if (p.radius > 0 && std::isfinite(p.at[0]) && std::isfinite(p.at[1]) && std::isfinite(p.at[2])) out.wheels.push_back(p);
+        }
     if (j->contains("engine") && (*j)["engine"].is_string()) out.engine = (*j)["engine"].get<std::string>();
     for (const auto& p : (*j)["parts"]) {
         if (!p.is_object() || !p.contains("record") || !p["record"].is_array()) continue;

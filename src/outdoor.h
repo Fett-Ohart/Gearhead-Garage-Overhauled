@@ -18,6 +18,7 @@ void add_car_shadow(Renderer3D::Env& env, Vec3 mn, Vec3 mx, const Mat4& place, f
 #include <array>
 #include <vector>
 
+#include "cardef.h"
 #include "scene.h"
 
 namespace gh {
@@ -83,7 +84,9 @@ namespace gh {
 // Cars on the Enhanced lot and auction stage look like their state: a car with a wheel off stands on a stack
 // of cinder blocks there (in the car's own model space, drawn with the car's transform). Empty model when
 // every wheel is on. hidden: the car's nodes not drawn (parts not fitted).
-Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidden);
+// wheels: the vehicle's wheel points (car.json "wheels") when it has them; otherwise wheels are found by node name.
+Model make_cinder_blocks(const Model& car, const std::vector<std::string>& hidden,
+                         const std::vector<WheelPoint>* wheels = nullptr);
 // A FOR SALE (or SOLD) A-frame sign standing off the front corner of a car in the lot, in the car's model space.
 Model make_sale_sign(const Model& car, bool sold);
 
