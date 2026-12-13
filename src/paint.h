@@ -21,9 +21,14 @@ struct ExtraPaint {
     const char* key;   // as the story file and saves name it
     const char* name;  // as the player sees it
     Rgb rgb;
+    const char* source = "";  // "" a story reward (reward "paint"); "badge:<id>" opens with that badge (paint round 2, D3)
 };
 const std::vector<ExtraPaint>& extra_paints();
 int extra_paint_index(const std::string& key);  // its colour index (27 and up), or -1
+
+// Enhanced My Colours (colour mixer, D1): the signed-in mechanic's own mixed colours sit at these indexes, after a
+// gap the extras will never reach, so saved cars keep pointing at the same slot.
+constexpr size_t kMyColorBase = 200, kMyColors = 12;
 
 // The colour's name as the player sees it (chart colours and extras), or "" past the end.
 std::string paint_name(size_t index);

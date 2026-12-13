@@ -26,6 +26,11 @@ int finish_cost(int id, bool booth);
 // The shop growth thread's paint booth (E3): false until that equipment exists in the game. When it does, it sets
 // the "equip:paint_booth" unlock and this turns true.
 bool paint_booth_in_game();
+// Extra chart colours (extra_paints index k): a story reward in Mechanic::paints, or a badge colour once the badge
+// is earned. Sandbox: every story and badge colour (the naughty secret's stay secret).
+bool extra_paint_open(const Mechanic& m, size_t k);
+// The colour mixer (D1) and My Colours: from Handy, or with the paint booth. Sandbox: open.
+bool mixer_open(const Mechanic& m);
 bool has_paint_booth(const Mechanic& m);
 
 }  // namespace gh

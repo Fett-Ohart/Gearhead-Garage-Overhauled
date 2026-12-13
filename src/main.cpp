@@ -419,7 +419,11 @@ int main(int argc, char** argv) {
     list_car_folders();
     size_t car_index = 0;
     // Paint: each car shown gets a random colour from the game's paint chart (--paint N fixes it for checks).
-    const std::vector<gh::Rgb> paint_colors = gh::load_paint_colors(pack);
+    std::vector<gh::Rgb> paint_colors = gh::load_paint_colors(pack);
+    // Enhanced My Colours (colour mixer) sit at kMyColorBase.. after a gap; sync_my_colors fills them from the
+    // signed-in mechanic.
+    if (paint_colors.size() > gh::kChartColors && paint_colors.size() < gh::kMyColorBase)
+        paint_colors.resize(gh::kMyColorBase + gh::kMyColors, gh::Rgb{0.5f, 0.5f, 0.5f});
     float car_paint[4] = {0, 0, 0, 0};
     int car_finish = 0;  // the shown car's paint finish (OwnedCar.finish; drawn in Enhanced only)
     int car_frame = -1;  // a bike's frame colour (OwnedCar.frame: paint chart index, -1 = as built)
@@ -439,6 +443,10 @@ int main(int argc, char** argv) {
     std::vector<std::string> taped;  // taped panels (nodes): sprays, presets, styles and resprays leave them alone
     bool style_menu = false;         // the paint styles list is open
     bool extras_menu = false;        // the Extras list (rims, strips, blackout, tint, engine bay, underglow) is open
+    int extra_page = 0;              // which page of extra colours shows when they don't all fit
+    bool mix_open = false;           // the colour mixer (D1) is open
+    float mix_hsv[3] = {0.0f, 0.8f, 0.8f};  // hue 0..1, strength, brightness
+    int mix_drag = -1;               // the bar being dragged
     auto new_paint = [&]() {
         if (paint_colors.empty()) return;
         size_t i = opt.paint >= 0 ? size_t(opt.paint) % paint_colors.size()
@@ -779,6 +787,13 @@ int main(int argc, char** argv) {
     auto mech = [&]() -> gh::Mechanic* {
         gh::Roster& r = active_roster();
         return mech_slot >= 0 && r.at(mech_slot) ? &*r.at(mech_slot) : nullptr;
+    };
+    auto sync_my_colors = [&]() {
+        if (paint_colors.size() < gh::kMyColorBase + gh::kMyColors) return;
+        const gh::Mechanic* m = mech();
+        for (size_t k = 0; k < gh::kMyColors; ++k)
+            paint_colors[gh::kMyColorBase + k] = m && k < m->my_colors.size() ? gh::Rgb{m->my_colors[k][0], m->my_colors[k][1], m->my_colors[k][2]}
+                                                                               : gh::Rgb{0.5f, 0.5f, 0.5f};
     };
     // Copies the workshop car and parts bin back into the mechanic and writes the save.
     std::function<void()> badge_hook;  // Enhanced achievements, checked after each save (set up further on)
@@ -4712,11 +4727,18 @@ int main(int argc, char** argv) {
     auto chart_colors = [&]() {
         std::vector<int> out;
         for (int i = 0; i < int(paint_colors.size()) && i < int(gh::kChartColors); ++i) out.push_back(i);
-        if (gh::Mechanic* m = mech(); m && settings.updated() && paint_colors.size() > gh::kChartColors)
-            for (const auto& key : m->paints) {
+        if (gh::Mechanic* m = mech(); m && settings.updated() && paint_colors.size() > gh::kChartColors) {
+            for (const auto& key : m->paints) {  // story colours in the order they were earned
                 const int i = gh::extra_paint_index(key);
                 if (i >= 0 && i < int(paint_colors.size()) && std::find(out.begin(), out.end(), i) == out.end()) out.push_back(i);
             }
+            for (size_t k = 0; k < gh::extra_paints().size(); ++k) {  // badge colours (and Sandbox's)
+                const int i = int(gh::kChartColors + k);
+                if (i < int(paint_colors.size()) && gh::extra_paint_open(*m, k) && std::find(out.begin(), out.end(), i) == out.end()) out.push_back(i);
+            }
+            if (paint_colors.size() >= gh::kMyColorBase + gh::kMyColors && gh::mixer_open(*m))
+                for (size_t k = 0; k < m->my_colors.size() && k < gh::kMyColors; ++k) out.push_back(int(gh::kMyColorBase + k));
+        }
         return out;
     };
     // The paint chart over the 3D view: 9 x 3 swatches; extra colours in more columns on the right, top down.
@@ -4728,9 +4750,27 @@ int main(int argc, char** argv) {
             const auto shown = chart_colors();
             pos = 0;
             for (size_t k = gh::kChartColors; k < shown.size(); ++k) if (shown[k] == i) pos = int(k - gh::kChartColors);
+            // Enhanced: as many columns as fit right of the chart; more than that page with the arrows
+            const int fit = std::max(1, int((float(v.x + v.w) - (x0 + 9 * 24) - 2) / 24));
+            const int cols = (int(shown.size() - gh::kChartColors) + 2) / 3;
+            if (settings.updated() && cols > fit) {
+                const int per = (fit - 1) * 3;  // the last column holds the arrows
+                const int page = std::clamp(extra_page, 0, std::max(0, (int(shown.size() - gh::kChartColors) - 1) / std::max(1, per)));
+                pos -= page * per;
+                if (pos < 0 || pos >= per) return SDL_FRect{-1000, -1000, 0, 0};
+            }
             return SDL_FRect{x0 + float(9 + pos / 3) * 24, y0 + float(pos % 3) * 24, 20, 20};
         }
         return SDL_FRect{x0 + float(pos % 9) * 24, y0 + float(pos / 9) * 24, 20, 20};
+    };
+    // The page arrows for extra colours (when they don't all fit): 0 up/back, 1 down/next; w = 0 when not needed.
+    auto extra_arrow_rect = [&](int a) {
+        const SDL_Rect& v = ui.current().view3d;
+        float x0 = float(v.x) + (float(v.w) - 9 * 24) / 2, y0 = float(v.y + v.h) - 3 * 24 - 8;
+        const int n = int(chart_colors().size()) - int(gh::kChartColors);
+        const int fit = std::max(1, int((float(v.x + v.w) - (x0 + 9 * 24) - 2) / 24));
+        if (!settings.updated() || (n + 2) / 3 <= fit) return SDL_FRect{0, 0, 0, 0};
+        return SDL_FRect{x0 + float(9 + fit - 1) * 24, y0 + float(a) * 36, 20, 32};
     };
     // Brush buttons above the chart: Small, Medium, Large, Part, Car.
     auto brush_rect = [&](int i) {
@@ -4773,6 +4813,32 @@ int main(int argc, char** argv) {
     };
     auto styles_shown = [&]() { return settings.updated(); };
     auto extras_rect = [&]() { return tool_rect(3); };
+    // The colour mixer (D1): Hue, Strength and Brightness bars, the mixed colour, Keep (into My Colours) and Close.
+    auto mix_shown = [&]() { const gh::Mechanic* pm = mech(); return settings.updated() && pm && gh::mixer_open(*pm); };
+    auto mix_rect = [&]() { return tool_rect(4); };
+    auto mix_panel = [&]() { const SDL_Rect& v = ui.current().view3d; return SDL_FRect{float(v.x) + 6, float(v.y) + 30, 216, 94}; };
+    auto mix_bar = [&](int r) { const SDL_FRect pn = mix_panel(); return SDL_FRect{pn.x + 66, pn.y + 8 + float(r) * 20, 100, 12}; };
+    auto mix_swatch = [&]() { const SDL_FRect pn = mix_panel(); return SDL_FRect{pn.x + 176, pn.y + 8, 32, 52}; };
+    auto mix_keep_rect = [&]() { const SDL_FRect pn = mix_panel(); return SDL_FRect{pn.x + 66, pn.y + 72, 60, 16}; };
+    auto mix_close_rect = [&]() { const SDL_FRect pn = mix_panel(); return SDL_FRect{pn.x + 136, pn.y + 72, 72, 16}; };
+    auto hsv_rgb = [](float h, float sat, float val) -> gh::Rgb {
+        h = (h - std::floor(h)) * 6.0f;
+        const int i = int(h) % 6;
+        const float f = h - std::floor(h), p0 = val * (1 - sat), q = val * (1 - sat * f), t = val * (1 - sat * (1 - f));
+        switch (i) {
+            case 0: return {val, t, p0};
+            case 1: return {q, val, p0};
+            case 2: return {p0, val, t};
+            case 3: return {p0, q, val};
+            case 4: return {t, p0, val};
+            default: return {val, p0, q};
+        }
+    };
+    auto mix_set = [&](SDL_FPoint p) {
+        if (mix_drag < 0 || mix_drag > 2) return;
+        const SDL_FRect b = mix_bar(mix_drag);
+        mix_hsv[mix_drag] = std::clamp((p.x - b.x) / b.w, 0.0f, 1.0f);
+    };
     // The Extras list: what each line does, and whether this mechanic has it open.
     struct ExtraItem { int id; std::string label; };
     auto extras_items = [&]() {
@@ -4857,6 +4923,8 @@ int main(int argc, char** argv) {
             for (int sl = 0; sl < 3; ++sl) if (in_rect(slot_rect(sl), p)) return true;
             if (in_rect(mirror_rect(), p)) return true;
             if (styles_shown() && (in_rect(style_btn_rect(), p) || in_rect(tape_rect(), p) || in_rect(extras_rect(), p))) return true;
+            if (mix_shown() && (in_rect(mix_rect(), p) || (mix_open && in_rect(mix_panel(), p)))) return true;
+            for (int a = 0; a < 2; ++a) if (in_rect(extra_arrow_rect(a), p)) return true;
             if (styles_shown() && extras_menu) {
                 const auto items = extras_items();
                 for (int n = 0; n < int(items.size()); ++n) if (in_rect(extras_item_rect(n, int(items.size())), p)) return true;
@@ -5214,6 +5282,9 @@ int main(int argc, char** argv) {
         ui.mouse_down(p.x, p.y);
         drag_row = bin_row_at(p);
         drag_from = p;
+        if (mix_open && mix_shown() && paint_picker && ui.current_name() == "workshop")
+            for (int r = 0; r < 3; ++r)
+                if (in_rect(mix_bar(r), p)) { mix_drag = r; mix_set(p); return; }
         if (decal_mode == 0 && paint_picker && tape_mode && settings.updated() && ui.current_name() == "workshop" && in_view3d(p) &&
             !in_picker(p) && !in_rect(decals_button(), p) && tape_at(p))
             return;
@@ -5225,6 +5296,7 @@ int main(int argc, char** argv) {
     };
     auto release = [&](SDL_FPoint p) {
         if (job_showcase_until) return;
+        if (mix_drag >= 0) { mix_set(p); mix_drag = -1; ui.mouse_up(-10000, -10000); return; }
         if (bin_fold_click) { bin_fold_click = false; ui.mouse_up(-10000, -10000); return; }
         if (modeler_drag >= 0) {  // a handle drag ends; the piece stays chosen
             modeler_drag_to(p);
@@ -5626,8 +5698,31 @@ int main(int argc, char** argv) {
                 for (int sl = 0; sl < 3; ++sl)
                     if (in_rect(slot_rect(sl), p)) { paint_slot = sl; sounds.play(ui.click_sound()); return; }
                 if (in_rect(mirror_rect(), p)) { mirror_brush = !mirror_brush; sounds.play(ui.click_sound()); return; }
+                if (mix_shown() && in_rect(mix_rect(), p)) { mix_open = !mix_open; sounds.play(ui.click_sound()); return; }
+                for (int a = 0; a < 2; ++a)
+                    if (in_rect(extra_arrow_rect(a), p)) {
+                        extra_page = std::max(0, extra_page + (a ? 1 : -1));
+                        const auto shown = chart_colors();  // past the last page: back to it
+                        int k = 0;
+                        while (k < 64 && paint_swatch(shown.back()).x < 0) { extra_page = std::max(0, extra_page - 1); ++k; }
+                        sounds.play(ui.click_sound());
+                        return;
+                    }
+                if (mix_open && mix_shown() && in_rect(mix_close_rect(), p)) { mix_open = false; sounds.play(ui.click_sound()); return; }
             }
             int picked_color = -1;
+            if (mix_open && mix_shown() && in_rect(mix_keep_rect(), p)) {  // the mixed colour into My Colours, and chosen
+                gh::Mechanic* pm = mech();
+                if (pm->my_colors.size() >= gh::kMyColors) pm->my_colors.erase(pm->my_colors.begin());
+                const gh::Rgb c = hsv_rgb(mix_hsv[0], mix_hsv[1], mix_hsv[2]);
+                pm->my_colors.push_back({c[0], c[1], c[2]});
+                sync_my_colors();
+                picked_color = int(gh::kMyColorBase + pm->my_colors.size() - 1);
+                gh::add_stat(*pm, "mixed_colours");
+                for (int k = 0; k < 64 && paint_swatch(picked_color).x < 0; ++k) ++extra_page;
+            } else if (mix_open && mix_shown() && in_rect(mix_panel(), p)) {
+                return;
+            }
             for (int k = 0; k < int(recent_colors.size()) && settings.updated(); ++k)
                 if (in_rect(recent_rect(k), p)) picked_color = recent_colors[size_t(k)];
             for (int i : chart_colors())
@@ -6434,6 +6529,7 @@ int main(int argc, char** argv) {
                     if (modeler_drag >= 0) modeler_drag_to(mouse);
                     if (modeler.picker_open && ui.current_name() == "modeler") modeler.picker_hover = modeler.picker_at(mouse.x, mouse.y);
                     if (spraying) spray_at(mouse);
+                    if (mix_drag >= 0) mix_set(mouse);
                     // Shaking the paint can (0x416ab7): moving the pointer down rattles the bead one way,
                     // back up the other.
                     if (paint_picker && !spraying && ui.current_name() == "workshop") {
@@ -6839,6 +6935,7 @@ int main(int argc, char** argv) {
             items[0].paint_tex = paint_gpu.get();
             items[0].finish = settings.updated() ? car_finish : 0;
             set_paint2(items[0].paint2);
+            sync_my_colors();
             car_looks = settings.updated() ? gh::build_part_looks(car, &car_def, car_look, {car_paint[0], car_paint[1], car_paint[2]}, paint_colors)
                                            : std::vector<gh::PartLook>{};
             if (!car_looks.empty()) items[0].looks = &car_looks;
@@ -7921,6 +8018,42 @@ int main(int argc, char** argv) {
                         button(style_btn_rect(), "Styles", style_menu);
                         button(tape_rect(), taped.empty() ? "Tape" : ("Tape " + std::to_string(taped.size())).c_str(), tape_mode);
                         button(extras_rect(), "Extras", extras_menu);
+                        if (mix_shown()) button(mix_rect(), "Mix", mix_open);
+                        for (int a = 0; a < 2; ++a) {
+                            const SDL_FRect ar = extra_arrow_rect(a);
+                            if (ar.w <= 0) continue;
+                            SDL_SetRenderDrawColor(ren, 30, 30, 30, 255);
+                            fill_at(ren, draw, ar);
+                            const char* t = a ? "v" : "^";
+                            font_tiny.draw(draw, t, ar.x + (ar.w - float(font_tiny.width(t))) / 2, ar.y + ar.h / 2 - 4);
+                        }
+                        if (mix_open && mix_shown()) {
+                            const SDL_FRect pn = mix_panel();
+                            SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
+                            fill_at(ren, draw, SDL_FRect{pn.x - 1, pn.y - 1, pn.w + 2, pn.h + 2});
+                            SDL_SetRenderDrawColor(ren, 30, 30, 30, 255);
+                            fill_at(ren, draw, pn);
+                            static const char* kBars[3] = {"Hue", "Strength", "Brightness"};
+                            for (int r = 0; r < 3; ++r) {
+                                const SDL_FRect b = mix_bar(r);
+                                font_tiny.draw(draw, kBars[r], pn.x + 6, b.y + 1);
+                                for (int x = 0; x < int(b.w); x += 2) {
+                                    const float t = (float(x) + 1) / b.w;
+                                    const gh::Rgb c = r == 0 ? hsv_rgb(t, 0.9f, 0.95f) : r == 1 ? hsv_rgb(mix_hsv[0], t, mix_hsv[2])
+                                                                                           : hsv_rgb(mix_hsv[0], mix_hsv[1], t);
+                                    SDL_SetRenderDrawColor(ren, Uint8(c[0] * 255), Uint8(c[1] * 255), Uint8(c[2] * 255), 255);
+                                    fill_at(ren, draw, SDL_FRect{b.x + float(x), b.y, 2, b.h});
+                                }
+                                const float kx = b.x + mix_hsv[r] * b.w;
+                                SDL_SetRenderDrawColor(ren, 255, 255, 255, 255);
+                                fill_at(ren, draw, SDL_FRect{kx - 1, b.y - 2, 3, b.h + 4});
+                            }
+                            const gh::Rgb mc = hsv_rgb(mix_hsv[0], mix_hsv[1], mix_hsv[2]);
+                            SDL_SetRenderDrawColor(ren, Uint8(mc[0] * 255), Uint8(mc[1] * 255), Uint8(mc[2] * 255), 255);
+                            fill_at(ren, draw, mix_swatch());
+                            button(mix_keep_rect(), "Keep", false);
+                            button(mix_close_rect(), "Close", false);
+                        }
                         if (extras_menu) {
                             const auto items = extras_items();
                             for (int n = 0; n < int(items.size()); ++n) {
@@ -7948,7 +8081,9 @@ int main(int argc, char** argv) {
                     for (int k = 0; k < int(recent_colors.size()); ++k) if (in_rect(recent_rect(k), mouse)) over = recent_colors[size_t(k)];
                     for (int sl = 0; sl < 3; ++sl) if (in_rect(slot_rect(sl), mouse)) over = slot_index(sl);
                     if (over >= 0) {
-                        const std::string n = gh::paint_name(size_t(over));
+                        std::string n = gh::paint_name(size_t(over));
+                        if (!n.empty() && std::find(car_def.factory_colors.begin(), car_def.factory_colors.end(), over) != car_def.factory_colors.end())
+                            n += " (factory)";
                         const SDL_FRect r5 = recent_rect(5);
                         if (!n.empty()) font_tiny.draw(draw, n, r5.x + 4, r5.y + 3);
                     }
@@ -7966,6 +8101,13 @@ int main(int argc, char** argv) {
                     const auto& c = paint_colors[size_t(i)];
                     SDL_SetRenderDrawColor(ren, Uint8(c[0] * 255), Uint8(c[1] * 255), Uint8(c[2] * 255), 255);
                     fill_at(ren, draw, r);
+                    if (settings.updated() && std::find(car_def.factory_colors.begin(), car_def.factory_colors.end(), i) != car_def.factory_colors.end()) {
+                        // a factory colour of this model: a small chrome badge in the corner
+                        SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
+                        fill_at(ren, draw, SDL_FRect{r.x + r.w - 6, r.y, 6, 6});
+                        SDL_SetRenderDrawColor(ren, 230, 230, 236, 255);
+                        fill_at(ren, draw, SDL_FRect{r.x + r.w - 5, r.y + 1, 4, 4});
+                    }
                 }
             }
             // Parts bin rows, and the last message along the top of the 3D view.

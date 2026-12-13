@@ -72,6 +72,20 @@ void set_hidden_kit_parts(const std::string& folder, std::vector<int> ids) {
     else g_hidden_kit_parts[folder] = std::move(ids);
 }
 
+std::vector<int> default_factory_colors(const std::string& folder) {
+    // chart: 0 Black, 2 Royal Blue, 6 Brick Red, 9 Safety Orange, 12 Olive Drab, 13 Gunmetal Grey, 15 Forest Green,
+    // 16 Deep Teal, 17 Lake Blue, 19 Sea Green, 21 Lime, 24 Canary Yellow, 25 Cream, 26 White
+    static const std::map<std::string, std::vector<int>> table = {
+        {"Mustang", {6, 2, 24, 26, 0, 15, 17}},  {"bronco", {25, 12, 6, 19, 26}},      {"F350", {26, 6, 17, 15, 13}},
+        {"f150", {26, 6, 17, 15, 24, 13}},       {"torino", {6, 17, 21, 24, 0, 26}},    {"tbird", {0, 26, 17, 16, 6}},
+        {"fairmont", {25, 13, 6, 17, 26}},       {"escort", {26, 6, 2, 13, 24}},       {"ecoline", {26, 17, 25, 15}},
+        {"cammod", {6, 26, 2, 0}},               {"cab", {24, 26}},                     {"dbuggy", {9, 21, 24, 2}},
+        {"Indycar", {9, 26, 2, 6}},              {"santa", {6, 15, 26}},
+    };
+    auto it = table.find(folder);
+    return it == table.end() ? std::vector<int>{} : it->second;
+}
+
 bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, std::string& error, bool kit) {
     auto j = pack.load_json("cars/" + folder + "/car.json");
     if (!j) {
@@ -158,6 +172,7 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
     if (auto fc = j->find("factory_colors"); fc != j->end() && fc->is_array())
         for (const auto& e : *fc)
             if (e.is_number_integer() && e.get<int>() >= 0 && e.get<int>() < 1000 && out.factory_colors.size() < 16) out.factory_colors.push_back(e.get<int>());
+    if (out.factory_colors.empty()) out.factory_colors = default_factory_colors(folder);
     if (auto h = j->find("hp"); h != j->end() && h->is_number_integer()) out.hp = std::clamp(h->get<int>(), 0, 3000);
     if (auto sv = j->find("start_view"); sv != j->end() && sv->is_array() && sv->size() == 3 && (*sv)[0].is_number() &&
         (*sv)[1].is_number() && (*sv)[2].is_number()) {

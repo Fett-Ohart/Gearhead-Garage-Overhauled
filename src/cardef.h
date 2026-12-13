@@ -141,6 +141,9 @@ bool original_vehicle(const CarInfo& c);
 
 // Reads cars/<folder>/car.json. Returns false and sets error on failure. With the parts kit switched on
 // (set_parts_kit) and kit true, the car's kit (parts/cars/<folder>/parts.json in the pack) is merged in.
+// Paint round 2 (D2): the official vehicles' factory colours (paint chart indexes, era-correct picks from the
+// chart); empty for others. car.json "factory_colors" (Car Editor) wins.
+std::vector<int> default_factory_colors(const std::string& folder);
 bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, std::string& error, bool kit = true);
 
 // Enhanced parts kit: new parts for the official cars kept beside them in the pack (parts/cars/<car>/:

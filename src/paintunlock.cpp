@@ -4,6 +4,8 @@
 
 #include "achievements.h"
 #include "mechanic.h"
+#include "naughty.h"
+#include "paint.h"
 
 namespace gh {
 
@@ -56,5 +58,21 @@ int finish_cost(int id, bool booth) {
 
 bool paint_booth_in_game() { return false; }
 bool has_paint_booth(const Mechanic& m) { return has_unlock(m, "equip:paint_booth"); }
+
+bool extra_paint_open(const Mechanic& m, size_t k) {
+    const auto& l = extra_paints();
+    if (k >= l.size()) return false;
+    const std::string key = l[k].key;
+    if (std::find(m.paints.begin(), m.paints.end(), key) != m.paints.end()) return true;
+    const std::string src = l[k].source;
+    if (src.rfind("badge:", 0) == 0 && badge_earned(m, src.substr(6))) return true;
+    if (m.sandbox) {
+        const auto& np = naughty::paints();
+        return std::find(np.begin(), np.end(), key) == np.end();
+    }
+    return false;
+}
+
+bool mixer_open(const Mechanic& m) { return m.sandbox || m.skill >= 2 || (paint_booth_in_game() && has_paint_booth(m)); }
 
 }  // namespace gh

@@ -1321,6 +1321,7 @@
    ],
    "see": [
     "paint",
+    "paint_mix",
     "decals"
    ],
    "words": [
@@ -1329,6 +1330,28 @@
     "tape",
     "rims",
     "tint"
+   ]
+  },
+  {
+   "id": "paint_mix",
+   "tab": "work",
+   "section": "Paint and Decals",
+   "title": "Mixing Colours",
+   "basics": [
+    "From Handy, Mix opens the colour mixer: drag Hue, Strength and Brightness, then Keep puts the colour in My Colours, beside the chart."
+   ],
+   "depth": [
+    "My Colours holds 12; a new one pushes out the oldest.",
+    "Badges add more colours to the chart, and a small corner badge marks the factory colours of the car in the workshop."
+   ],
+   "see": [
+    "paint",
+    "paint_more"
+   ],
+   "words": [
+    "mix",
+    "colour",
+    "factory"
    ]
   },
   {

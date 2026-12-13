@@ -338,3 +338,56 @@ TEST(paint_extras_part_looks) {
     oc.look = l;
     CHECK(oc.look == l);
 }
+
+TEST(paint_mixer_badge_and_factory_colours) {
+    // My Colours: saved with the mechanic, at most 12, clamped
+    gh::Mechanic m;
+    m.name = "Mix";
+    CHECK(!gh::mixer_open(m));
+    m.skill = 2;
+    CHECK(gh::mixer_open(m));
+    for (int k = 0; k < 3; ++k) m.my_colors.push_back({0.1f * float(k), 0.5f, 1.0f});
+    auto back = gh::Mechanic::from_json(nlohmann::json::parse(m.to_json().dump()));
+    CHECK(back && back->my_colors.size() == 3 && back->my_colors[2][0] == 0.2f && back->my_colors[2][2] == 1.0f);
+    nlohmann::json j = m.to_json();
+    j["my_colors"] = nlohmann::json::array();
+    for (int k = 0; k < 20; ++k) j["my_colors"].push_back({2.0, -1.0, 0.5});
+    j["my_colors"].push_back("junk");
+    auto odd = gh::Mechanic::from_json(j);
+    CHECK(odd && odd->my_colors.size() == 12 && odd->my_colors[0][0] == 1.0f && odd->my_colors[0][1] == 0.0f);
+    CHECK(gh::paint_name(gh::kMyColorBase) == "My Colour 1" && gh::paint_name(gh::kMyColorBase + 11) == "My Colour 12");
+    CHECK(gh::paint_name(gh::kMyColorBase + 12).empty());
+    CHECK(gh::kChartColors + gh::extra_paints().size() < gh::kMyColorBase);  // the extras never run into My Colours
+    // Badge colours: twenty, each opened by its badge only
+    int badge_colours = 0;
+    gh::Mechanic fresh;
+    for (size_t k = 0; k < gh::extra_paints().size(); ++k) {
+        const std::string src = gh::extra_paints()[k].source;
+        if (src.empty()) continue;
+        ++badge_colours;
+        CHECK(!gh::extra_paint_open(fresh, k));
+        gh::Mechanic earned;
+        earned.dates["badge:" + src.substr(6)] = "2026-12-13";
+        CHECK(gh::extra_paint_open(earned, k));
+    }
+    CHECK(badge_colours == 20);
+    gh::Mechanic story;
+    story.paints = {"barn_red"};
+    CHECK(gh::extra_paint_open(story, size_t(gh::extra_paint_index("barn_red") - int(gh::kChartColors))));
+    gh::Mechanic sand;
+    sand.sandbox = true;
+    CHECK(gh::extra_paint_open(sand, 0) && !gh::extra_paint_open(sand, size_t(gh::extra_paint_index("krampus_black") - int(gh::kChartColors))));
+    // Factory colours: every official vehicle has some, all on the chart; the car.json list wins
+    for (const char* f : {"Mustang", "bronco", "F350", "f150", "torino", "tbird", "fairmont", "escort", "ecoline", "cammod", "cab", "dbuggy",
+                          "Indycar", "santa"}) {
+        const auto fc = gh::default_factory_colors(f);
+        CHECK(fc.size() >= 2);
+        for (int i : fc) CHECK(i >= 0 && i < int(gh::kChartColors));
+    }
+    CHECK(gh::default_factory_colors("not_a_car").empty());
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::CarDef def; std::string err;
+    CHECK(gh::load_cardef(p, "Mustang", def, err));
+    CHECK(def.factory_colors == gh::default_factory_colors("Mustang"));
+}

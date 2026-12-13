@@ -154,6 +154,10 @@ json Mechanic::to_json() const {
     if (!dates.empty()) j["dates"] = dates;
     if (sandbox) j["sandbox"] = true;
     j["paints"] = paints;
+    if (!my_colors.empty()) {
+        j["my_colors"] = nlohmann::json::array();
+        for (const auto& c : my_colors) j["my_colors"].push_back({c[0], c[1], c[2]});
+    }
     j["unlocks"] = unlocks;
     j["new_unlocks"] = new_unlocks;
     j["job_paint"] = job_paint;
@@ -245,6 +249,11 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
             for (const auto& t : j["unlocks"]) if (t.is_string()) m.unlocks.push_back(t.get<std::string>());
         if (j.contains("paints") && j["paints"].is_array())
             for (const auto& t : j["paints"]) if (t.is_string()) m.paints.push_back(t.get<std::string>());
+        if (j.contains("my_colors") && j["my_colors"].is_array())
+            for (const auto& t : j["my_colors"])
+                if (t.is_array() && t.size() == 3 && t[0].is_number() && t[1].is_number() && t[2].is_number() && m.my_colors.size() < 12)
+                    m.my_colors.push_back({std::clamp(t[0].get<float>(), 0.0f, 1.0f), std::clamp(t[1].get<float>(), 0.0f, 1.0f),
+                                           std::clamp(t[2].get<float>(), 0.0f, 1.0f)});
         if (j.contains("stats") && j["stats"].is_object())
             for (const auto& [k, v] : j["stats"].items())
                 if (v.is_number() && std::isfinite(v.get<double>())) m.stats[k] = v.get<double>();
