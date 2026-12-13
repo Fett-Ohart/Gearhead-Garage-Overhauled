@@ -104,7 +104,7 @@ TEST(autocar_all_cars_stock) {
         gh::Auto a(d);
         a.fill_stock();
         CHECK(!a.fitted().empty());
-        if (d.kind == gh::VehicleKind::car && !gh::shipped_new_car_id(d.id)) ++cars;  // the 14 official cars (shipped bikes and 2000s cars load too)
+        if (d.kind == gh::VehicleKind::car && !gh::shipped_new_car_id(d.id) && !gh::shipped_rig_id(d.id)) ++cars;  // the 14 official cars (shipped bikes and 2000s cars load too)
     }
     CHECK(cars == 14);
 }
