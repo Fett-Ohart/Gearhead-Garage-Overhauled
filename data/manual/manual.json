@@ -1283,7 +1283,7 @@
     "In the Body view click Body Paint, pick a brush and a colour, then spray the car. Part paints a whole part, Car the whole car."
    ],
    "depth": [
-    "Roof and Lower spray the roof or the lower body in one go. The finish button (Gloss) gives Worn, Weathered, Rusty, Metallic, Pearl or Matte paint.",
+    "Roof and Lower spray the roof or the lower body in one go. The finish button (Gloss) opens the finish list: Worn, Weathered, Rusty, Metallic, Pearl, Matte, Metalflake and the finishes you have earned.",
     "Story rewards unlock extra colours in a column beside the chart."
    ],
    "pic": {
@@ -1291,13 +1291,110 @@
     "caption": "The Body Paint chart."
    },
    "see": [
+    "paint_more",
     "decals",
     "tools"
    ],
    "words": [
+    "candy",
+    "chrome",
     "colour",
     "finish",
-    "spray"
+    "flames",
+    "spray",
+    "stripes",
+    "tape"
+   ]
+  },
+  {
+   "id": "paint_more",
+   "tab": "work",
+   "section": "Paint and Decals",
+   "title": "Styles and Extras",
+   "basics": [
+    "The boxes 1, 2 and 3 above the finish button are your colours: the car colour, the stripe colour and the outline colour. Click a box, then a colour."
+   ],
+   "depth": [
+    "Styles paints stripes, flames, scallops, camo, a checker roof, woodgrain and more in your three colours.",
+    "Tape: click panels to mask them, and paint leaves them alone. Mirror sprays the other side too.",
+    "Extras: rim colours, body-colour strips, blackout trim, window tint and engine bay colours. Special finishes cost money."
+   ],
+   "see": [
+    "paint",
+    "paint_mix",
+    "decals"
+   ],
+   "words": [
+    "stripes",
+    "flames",
+    "tape",
+    "rims",
+    "tint"
+   ]
+  },
+  {
+   "id": "paint_mix",
+   "tab": "work",
+   "section": "Paint and Decals",
+   "title": "Mixing Colours",
+   "basics": [
+    "From Handy, Mix opens the colour mixer: drag Hue, Strength and Brightness, then Keep puts the colour in My Colours, beside the chart."
+   ],
+   "depth": [
+    "My Colours holds 12; a new one pushes out the oldest.",
+    "Badges add more colours to the chart, and a small corner badge marks the factory colours of the car in the workshop."
+   ],
+   "see": [
+    "paint",
+    "paint_more"
+   ],
+   "words": [
+    "mix",
+    "colour",
+    "factory"
+   ]
+  },
+  {
+   "id": "paint_layers",
+   "tab": "work",
+   "section": "Paint and Decals",
+   "title": "Paint Layers",
+   "basics": [
+    "Layers lists your paint steps, newest at the top. Undo (or Ctrl+Z) takes back the last one."
+   ],
+   "depth": [
+    "Click the x on a step to peel it off, even from the middle. Click a step, then a colour, to give it that colour.",
+    "A car that comes in with old paint starts from that paint."
+   ],
+   "see": [
+    "paint",
+    "paint_more"
+   ],
+   "words": [
+    "undo",
+    "layers",
+    "peel"
+   ]
+  },
+  {
+   "id": "paint_jobs",
+   "tab": "work",
+   "section": "Paint and Decals",
+   "title": "Paint Customers",
+   "basics": [
+    "From Handy, some customers ask for paint: a factory colour, a finish like Satin, or a style like Flames. Paint the whole car first, then add the style."
+   ],
+   "depth": [
+    "Private buyers who love a look pay a little more: flames for hot-rodders, a clean factory colour for collectors, candy for kids, camo for off-roaders, chrome and underglow for cruisers."
+   ],
+   "see": [
+    "paint",
+    "paint_more"
+   ],
+   "words": [
+    "factory",
+    "flames",
+    "buyers"
    ]
   },
   {
@@ -1746,6 +1843,9 @@
   "Model Creator": "model_creator",
   "Windows version": "none",
   "Enhanced parts": "enhanced_original",
-  "Customers": "customers"
+  "Customers": "customers",
+  "More paint": "paint_more",
+  "Paint customers": "paint_jobs",
+  "Paint layers": "paint_layers"
  }
 }

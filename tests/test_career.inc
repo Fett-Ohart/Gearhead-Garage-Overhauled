@@ -1,4 +1,5 @@
 // Enhanced career pacing (career.h).
+#include "achievements.h"
 #include "career.h"
 #include "upgrades.h"
 
@@ -267,6 +268,14 @@ TEST(career_extra_paints) {
         for (const auto& e : gh::extra_paints()) {
             const auto& np = gh::naughty::paints();
             if (std::find(np.begin(), np.end(), std::string(e.key)) != np.end()) continue;
+            if (*e.source) {  // badge colours (paint round 2): the badge must exist
+                const std::string id = std::string(e.source).substr(6);
+                CHECK(std::string(e.source).rfind("badge:", 0) == 0);
+                bool there = false;
+                for (const auto& b : gh::badges()) there = there || id == b.id;
+                CHECK(there);
+                continue;
+            }
             int n = 0;
             for (const auto& j : story)
                 if (j.reward_paint == e.key) { ++n; CHECK(!j.reward_note.empty() && j.reward_note.size() < 160); }
@@ -330,7 +339,7 @@ TEST(career_job_extras) {
                       [](const gh::Job::Extra& e) { return e.kind == gh::Job::Extra::deadline; }));
                 for (const auto& e : j->extras) {
                     if (e.kind == gh::Job::Extra::decal) m.job_decals.push_back({e.a, e.b});
-                    if (e.kind == gh::Job::Extra::paint) m.job_paint = e.a;
+                    if (e.kind == gh::Job::Extra::paint) { m.job_paint = e.a; m.job_finish = e.b; m.job_style = e.style; }
                     if (e.kind == gh::Job::Extra::rusty) m.job_worn = 3;
                     if (e.kind == gh::Job::Extra::upgrade) CHECK(gh::fit_upgrades(car, {e.a}));   // a bolt-on, or a swap
                     if (e.kind == gh::Job::Extra::wheels || e.kind == gh::Job::Extra::perf) CHECK(gh::fit_upgrades(car, e.parts));
@@ -394,12 +403,12 @@ TEST(decal_extra_pack) {
     for (const auto& j : story) {
         if (j.reward_unlock.empty()) continue;
         ++(j.special ? special_unlocks : unlocks);
-        bool found = j.reward_unlock == "finish:pearl";
+        bool found = j.reward_unlock.rfind("finish:", 0) == 0;
         for (const auto& d : all) found |= d.unlock == j.reward_unlock;
         CHECK(found);
     }
     const bool ch3 = p.exists("story/chapter3.json");  // Chapter 3 adds 4 story and 5 bike special unlocks
-    CHECK(unlocks == (ch3 ? 8 : 4) && special_unlocks == (ch3 ? 10 : 5));
+    CHECK(unlocks == (ch3 ? 9 : 5) && special_unlocks == (ch3 ? 10 : 5));  // + Chapter 2's Candy finish
     gh::Mechanic m; m.name = "U"; m.unlocks = {"decal:pit_crew"};
     auto back = gh::Mechanic::from_json(m.to_json());
     CHECK(back && back->unlocks.size() == 1 && back->unlocks[0] == "decal:pit_crew");

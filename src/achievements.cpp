@@ -91,6 +91,9 @@ const std::vector<Badge>& badges() {
         {"know_everybody", "Know Everybody", "Finish a job for every regular in town", true, 2},
         {"legends_mechanic", "Legends Mechanic", "Fix the car of a racing legend", true, 2},
         {"shafted_by_santa", "Shafted by Santa", "Have a customer drive off in the night without paying", true, 1},
+        // paint round 2: each opens a finish (paintunlock.h)
+        {"full_spectrum", "Full Spectrum", "Use every colour on the paint chart", true, 1},
+        {"graveyard_shift", "Graveyard Shift", "Respray a whole car between midnight and 4 AM", true, 1},
         {"legend", "Legend", "Finish Chapter 2, reach Mekada, take a car bought as Junk to 100% on every part, and earn badges 1-50",
          true, 3},
     };
@@ -202,6 +205,11 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "know_everybody") return stat(m, "met_everyone") >= 1;
     if (id == "legends_mechanic") return has(m.titles, "Legends Mechanic");
     if (id == "shafted_by_santa") return stat(m, "shafted_by_santa") >= 1;
+    if (id == "full_spectrum") {
+        for (int i = 0; i < 27; ++i) if (stat(m, "colour:" + std::to_string(i)) < 1) return false;
+        return true;
+    }
+    if (id == "graveyard_shift") return stat(m, "graveyard_paint") >= 1;
     if (id == "legend") {
         if (!all_done(m, kChapter2First, kActs.back().last) || m.skill < 4 || stat(m, "junk_restored") < 1) return false;
         for (int i = 0; i < kLegendNeeds; ++i)

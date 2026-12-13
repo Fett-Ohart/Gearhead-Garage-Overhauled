@@ -10,7 +10,7 @@ layout(set = 2, binding = 0) uniform sampler2D tex;
 layout(set = 3, binding = 0) uniform Material {
     vec4 color;         // base colour (multiplies the texture)
     vec4 light_dir;     // xyz: direction the light shines from; w: 1 = use texture
-    vec4 camera_pos;    // xyz: camera position, for a small highlight
+    vec4 camera_pos;    // xyz: camera position, for a small highlight; w: the second paint colour, packed (paint2_rgb)
     vec4 finish;        // x: paint finish of a painted panel (0 the original's, 1 metallic, 2 pearl, 3 matte, 4 metalflake); y: 1 = rubber (no highlight); z: 1 = Enhanced light; w: 1 = ground (takes car shadows and lamp pools), 2 = glows (bulbs: lit at night, whatever the light)
 };
 
@@ -27,6 +27,14 @@ layout(set = 3, binding = 1) uniform Env {
 layout(location = 0) out vec4 out_color;
 
 float env_hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+// The car's second paint colour (colour-shift), packed as r*65536 + g*256 + b in camera_pos.w; 0 = none (then the
+// hue turned a third of the way round).
+vec3 paint2_rgb(vec3 base) {
+    float v = camera_pos.w;
+    if (v < 0.5) return base.brg;
+    float r = floor(v / 65536.0), g = floor(mod(v, 65536.0) / 256.0), b = mod(v, 256.0);
+    return vec3(r, g, b) / 255.0;
+}
 float env_noise(vec2 p) {
     vec2 i = floor(p), f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
@@ -45,6 +53,12 @@ void main() {
     vec4 base = color;
     if (light_dir.w > 0.5) base *= texture(tex, v_uv);
     if (base.a < 0.05) discard;
+    if (finish.w > 2.5) {   // a soft glow (underglow): the texture's alpha says how strong, drawn as a fine screen dither
+        float th = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+        if (base.a < th) discard;
+        out_color = vec4(base.rgb * (0.75 + 0.35 * base.a), 1.0);
+        return;
+    }
     vec3 rgb = base.rgb * (0.35 + 0.75 * diffuse) + vec3(spec);
     if (finish.z > 0.5) {   // Enhanced light: sky/ground ambient, a soft fill, crisper highlight, faint sky sheen
         float up = n.y * 0.5 + 0.5;
@@ -59,7 +73,60 @@ void main() {
         rgb = base.rgb * (ambient + 0.72 * diffuse + fill) + vec3(spec2) + skyc * fres * 0.22;
     }
     float ndv = max(dot(n, to_cam), 0.0);
-    if (finish.x > 3.5) {          // metalflake: big chopper flakes, each catching the light on its own, over a deep gloss
+    if (finish.x > 4.5) {   // Enhanced finishes (paint round 2): 5 candy, 6 colour-shift, 7 satin, 8 chrome, 9 brushed, 10 frost, 11 glow, 12 prism flake, 13 clear over patina
+        vec3 r = reflect(-to_cam, n);
+        float hh = clamp(r.y * 3.0, -1.0, 1.0);
+        vec3 sky = mix(vec3(0.55, 0.62, 0.72), vec3(0.95, 0.97, 1.0), smoothstep(0.0, 1.0, hh));
+        vec3 grd = mix(vec3(0.12, 0.1, 0.09), vec3(0.35, 0.3, 0.26), smoothstep(-1.0, 0.0, hh));
+        vec3 env = hh > 0.0 ? sky : grd;
+        float sp = max(dot(reflect(-l, n), to_cam), 0.0);
+        float fr = pow(1.0 - ndv, 3.0);
+        int f = int(finish.x + 0.5);
+        if (f == 5) {        // candy: a deep see-through colour over a bright base, dark in the folds, wet gloss on top
+            float mx = max(max(base.r, base.g), base.b);
+            vec3 sat = clamp((base.rgb - mx) * 1.6 + mx, 0.0, 1.0);
+            vec3 deepc = sat * sat * sat;
+            float thick = pow(ndv, 1.4);
+            vec3 body = mix(deepc * 0.25, sat * 1.25, thick) * (0.30 + 0.85 * diffuse);
+            rgb = body + env * (0.04 + 0.6 * fr) + vec3(pow(sp, 90.0) * 1.5 + pow(sp, 16.0) * 0.10);
+        } else if (f == 6) { // colour-shift: face-on the colour, edge-on a second colour (here the hue turned a third)
+            vec3 c2 = paint2_rgb(base.rgb);
+            vec3 b = mix(base.rgb, c2, smoothstep(0.15, 0.85, 1.0 - ndv));
+            rgb = b * (0.3 + 0.7 * diffuse) + env * b * 0.35 + vec3(pow(sp, 50.0) * 0.9) + env * fr * 0.15;
+        } else if (f == 7) { // satin: soft wide sheen, no sharp highlight, between gloss and matte
+            rgb = base.rgb * (0.4 + 0.55 * diffuse) + base.rgb * pow(sp, 6.0) * 0.25 + vec3(pow(sp, 6.0) * 0.08) + env * fr * 0.08;
+        } else if (f == 8) { // chrome: a mirror, the colour only tints it
+            vec3 sky2 = mix(vec3(0.45, 0.52, 0.62), vec3(1.0), smoothstep(0.0, 0.6, hh));
+            vec3 grd2 = mix(vec3(0.05, 0.045, 0.04), vec3(0.42, 0.38, 0.33), smoothstep(-0.9, 0.0, hh));
+            vec3 e = hh > 0.0 ? sky2 : grd2;
+            float horizon = exp(-abs(hh) * 18.0);
+            rgb = e * mix(vec3(1.0), base.rgb, 0.35) * 1.05 + vec3(horizon * 0.25) + vec3(pow(sp, 120.0) * 1.5);
+        } else if (f == 9) { // brushed metal: grain along the length, a stretched highlight
+            float grain = env_noise(vec2(v_world.x * 0.08, v_world.y * 9.0 + v_world.z * 9.0)) * 0.18 - 0.09;
+            float aniso = pow(max(1.0 - abs(dot(normalize(cross(n, vec3(1.0, 0.0, 0.0))), normalize(l + to_cam))), 0.0), 6.0);
+            rgb = base.rgb * (0.35 + 0.55 * diffuse + grain) + env * base.rgb * 0.35 + vec3(aniso * 0.45);
+        } else if (f == 10) { // frost: matte metallic, a fine sparkle without the gloss
+            vec3 cell = floor(v_world * 9.0);
+            float rn = fract(sin(dot(cell, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+            float spark = step(0.93, rn) * pow(max(dot(n, normalize(l + to_cam)), 0.0), 3.0) * 0.6;
+            float lum = dot(base.rgb, vec3(0.3, 0.59, 0.11));
+            rgb = mix(base.rgb, vec3(lum), 0.15) * (0.45 + 0.4 * diffuse) + mix(base.rgb, vec3(1.0), 0.5) * spark;
+        } else if (f == 11) { // glow: lit from inside, as if after dark
+            rgb = base.rgb * (0.85 + 0.25 * diffuse) + base.rgb * 0.35 * (1.0 - fr);
+        } else if (f == 12) { // prism flake: tiny flakes that each throw a rainbow colour
+            vec3 cell = floor(v_world * 3.2);
+            vec3 rnd = fract(sin(vec3(dot(cell, vec3(127.1, 311.7, 74.7)), dot(cell, vec3(269.5, 183.3, 246.1)),
+                                      dot(cell, vec3(113.5, 271.9, 124.6)))) * 43758.5453) * 2.0 - 1.0;
+            vec3 fn = normalize(n + rnd * 0.5);
+            float fl = pow(max(dot(reflect(-l, fn), to_cam), 0.0), 18.0);
+            float hue = fract(dot(rnd, vec3(0.37, 0.29, 0.51)) + dot(n, to_cam) * 0.7);
+            vec3 rainbow = clamp(abs(fract(hue + vec3(0.0, 0.333, 0.667)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+            rgb = base.rgb * (0.3 + 0.6 * diffuse) + rainbow * fl * 1.6 + vec3(pow(sp, 60.0) * 0.8) + env * fr * 0.15;
+        } else {              // clear over patina: the worn paint kept under a wet gloss coat
+            rgb = base.rgb * (0.22 + 0.62 * diffuse) + env * (0.22 + 0.55 * fr) + vec3(pow(sp, 70.0) * 1.4 + pow(sp, 12.0) * 0.15);
+        }
+
+    } else if (finish.x > 3.5) {          // metalflake: big chopper flakes, each catching the light on its own, over a deep gloss
         vec3 cell = floor(v_world * 2.6);
         vec3 rnd = fract(sin(vec3(dot(cell, vec3(127.1, 311.7, 74.7)), dot(cell, vec3(269.5, 183.3, 246.1)),
                                   dot(cell, vec3(113.5, 271.9, 124.6)))) * 43758.5453) * 2.0 - 1.0;
