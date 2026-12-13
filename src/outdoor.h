@@ -44,6 +44,11 @@ namespace gh {
 // poles carrying spotlights behind it, the auctioneer's podium and gavel on the left and a LOT placard on the
 // right. centre: the car's centre at stage height (world); radius: the turntable's. plank: the stage's own
 // texture (nullptr: plain wood colour). Nodes "stage:<thing>".
+// Prop spots (B17, Model Creator props): where a player's prop stands, its ground point (world) and which way its
+// front (+x) faces (radians about y). Lot: 8 spots behind parking spaces 1-8, towards the fence (modeler.h
+// kLotPropSpots); stage: 4 spots beside and behind the turntable, facing the crowd (kStagePropSpots).
+Vec3 lot_prop_spot(int i, float& facing);
+Vec3 stage_prop_spot(int i, Vec3 centre, float radius, float& facing);
 Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_number, const Image* plank,
                           const std::string& banner = "AUCTION");
 Model make_turntable(float radius, float height, const Image* plank);  // centred on 0, standing on y = 0

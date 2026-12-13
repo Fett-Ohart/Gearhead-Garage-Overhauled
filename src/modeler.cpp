@@ -30,7 +30,7 @@ namespace fs = std::filesystem;
 
 namespace {
 constexpr SDL_Color kPage{242, 244, 252, 255}, kWhite{255, 255, 255, 255}, kBlue{92, 104, 200, 255},
-    kHeader{214, 220, 246, 255}, kPick{196, 206, 246, 255}, kInk{24, 24, 32, 255};
+    kHeader{214, 220, 246, 255}, kPick{196, 206, 246, 255}, kPickAlso{222, 228, 250, 255}, kInk{24, 24, 32, 255};
 constexpr int kRowStep = 19;
 // The shape panel: 3 buttons a row; slot = row * 3 + column. Rows 0-2 add things, rows 3-4 act on the chosen piece.
 struct ShapeButton { int slot; const char* id; const char* label; };
@@ -460,7 +460,8 @@ float comp(const Vec3& v, int a) { return a == 0 ? v.x : a == 1 ? v.y : v.z; }
 }  // namespace
 
 const char* finish_name(int f) {
-    static const char* n[kFinishes] = {"Plain", "Grille", "Light", "Tread", "Glass", "Metal", "Cast", "Vinyl", "Gauge", "Rubber"};
+    static const char* n[kFinishes] = {"Plain", "Grille", "Light", "Tread", "Glass", "Metal", "Cast", "Vinyl", "Gauge", "Rubber",
+                                          "Wood", "Canvas", "Carbon", "Plate", "Rust"};
     return f >= 0 && f < kFinishes ? n[f] : "Plain";
 }
 
@@ -503,6 +504,29 @@ const Image& finish_image(int f) {
                                                (std::abs(cx + cy) < 1.5f && cx < 0 && r < 18 ? 0.75f : 0))
                                            : r < 29 ? 0.55f : 0.8f; break;  // gauge: dial face, ticks, needle, bezel
                         case 9: v = (x % 10 < 2 ? 0.55f : 0.85f) + (grain(x, y) - 0.5f) * 0.08f; break;  // rubber: fine grooves
+                        case 10: {  // wood: planks with wavy grain lines and a dark seam
+                            const float w = std::sin((float(y) + std::sin(float(x) * 0.15f + float(y / 16) * 2.0f) * 2.5f) * 0.9f);
+                            v = (y % 16 == 0 ? 0.45f : 0.78f + w * 0.08f) + (grain(x / 4, y) - 0.5f) * 0.08f;
+                            break;
+                        }
+                        case 11: v = 0.8f + ((x + y) % 4 < 2 ? 0.05f : -0.05f) * ((x % 4 < 2) ? 1 : -1) + (grain(x, y) - 0.5f) * 0.1f; break;  // canvas weave
+                        case 12: {  // carbon fibre: a twill of small diagonal blocks with a soft sheen
+                            const bool a = ((x / 4) + (y / 4)) % 2 == 0;
+                            v = (a ? (0.35f + float(x % 4) * 0.06f) : (0.35f + float(y % 4) * 0.06f)) + float(y) / 63 * 0.12f;
+                            break;
+                        }
+                        case 13: {  // diamond plate: raised slanted bumps on bright metal
+                            const int gx = x % 16, gy = y % 16, hx = (x + 8) % 16, hy = (y + 8) % 16;
+                            const bool b1 = std::abs(gx - gy) < 2 && gx > 3 && gx < 12;
+                            const bool b2 = std::abs(hx - (15 - hy)) < 2 && hx > 3 && hx < 12;
+                            v = (b1 || b2) ? 0.98f : 0.7f + (grain(x, y) - 0.5f) * 0.05f;
+                            break;
+                        }
+                        case 14: {  // rust: blotchy patches and pits (pick a brown colour)
+                            const float n = grain(x / 8, y / 8) * 0.5f + grain(x / 3, y / 3) * 0.3f + grain(x, y) * 0.2f;
+                            v = 0.45f + n * 0.5f - (grain(x * 3, y * 5) > 0.93f ? 0.25f : 0);
+                            break;
+                        }
                     }
                     uint8_t c = uint8_t(std::clamp(v, 0.0f, 1.0f) * 255);
                     uint8_t* px = &im.rgba[size_t(y * 64 + x) * 4];
@@ -1198,6 +1222,29 @@ ModelDoc starter_model() {
         w.size = {48, 48, 20};
         w.pos = {i < 2 ? 100.0f : -100.0f, kGroundY + 24, (i % 2 == 0) ? 62.0f : -62.0f};
         d.pieces.push_back(w);
+    }
+    return d;
+}
+
+ModelDoc starter_prop() {
+    ModelDoc d;
+    d.name = "My Sign";
+    d.prop = true;
+    d.link_sides = false;
+    MPiece board;
+    board.name = "Board";
+    board.size = {4, 60, 140};
+    board.pos = {0, kGroundY + 70 + 30, 0};
+    board.color[0] = 0.92f; board.color[1] = 0.90f; board.color[2] = 0.84f;
+    d.pieces.push_back(board);
+    for (int i = 0; i < 2; ++i) {
+        MPiece post;
+        post.name = i ? "Right Post" : "Left Post";
+        post.size = {6, 100, 6};
+        post.pos = {-5, kGroundY + 50, i ? -60.0f : 60.0f};
+        post.color[0] = 0.45f; post.color[1] = 0.32f; post.color[2] = 0.2f;
+        post.finish = 10;  // wood
+        d.pieces.push_back(post);
     }
     return d;
 }
@@ -2132,6 +2179,7 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
     if (!doc.kind.empty() && doc.kind != "car") j["kind"] = doc.kind;
     if (!doc.kind.empty() && doc.kind != "car" && doc.upright) j["upright"] = true;
     if (!doc.engine.empty()) j["engine"] = doc.engine;
+    if (doc.prop) j["prop"] = {{"place", doc.place}, {"spot", doc.spot}, {"turn", doc.turn}};
     if (!doc.trims.empty()) { j["trims"] = doc.trims; j["trim_cars"] = doc.trim_cars; j["trim"] = doc.trim; }
     if (!doc.rules.empty()) {
         nlohmann::json rules = nlohmann::json::object();
@@ -2161,6 +2209,15 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
     d.link_sides = j.value("link_sides", true);
     d.kind = kind_profile(j.value("kind", std::string())).id;  // a type this game doesn't know: a car
     d.upright = d.kind != "car" && j.contains("upright") && j["upright"].is_boolean() && j["upright"].get<bool>();
+    if (j.contains("prop") && j["prop"].is_object()) {
+        const auto& pj = j["prop"];
+        d.prop = true;
+        d.place = pj.value("place", std::string("lot"));
+        if (d.place != "lot" && d.place != "stage") d.place.clear();
+        d.spot = std::clamp(pj.value("spot", 0), 0, 99);
+        d.turn = std::fmod(pj.value("turn", 0.0f), 360.0f);
+        d.kind = "car";
+    }
     d.source_car = j.value("remodel", std::string());
     if (j.contains("textures") && j["textures"].is_array())
         for (const auto& t : j["textures"]) d.texture_files.push_back(t.is_string() ? t.get<std::string>() : std::string());
@@ -3047,6 +3104,20 @@ std::vector<ModelCreator::Handle> ModelCreator::handles() const {
         for (size_t i = 0; i < p.path.size(); ++i)
             out.push_back({HandleKind::tube_point, int(i), W(p.path[i][0], p.path[i][1], p.path[i][2]), X, Y});
     }
+    // Drag handles (B3), after the point handles so those win where they meet: three move arrows out from the
+    // centre along the car's axes, and a size knob on each of the piece's + faces (not on originals).
+    const Vec3 ax[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+    for (int a = 0; a < 3; ++a) {  // just past the piece's own reach that way (turned pieces too)
+        const float reach = std::abs(X.x * (a == 0) + X.y * (a == 1) + X.z * (a == 2)) * p.size.x * 0.5f +
+                            std::abs(Y.x * (a == 0) + Y.y * (a == 1) + Y.z * (a == 2)) * p.size.y * 0.5f +
+                            std::abs(Z.x * (a == 0) + Z.y * (a == 1) + Z.z * (a == 2)) * p.size.z * 0.5f + 22;
+        out.push_back({HandleKind::move, a, p.pos + ax[a] * reach, ax[a], ax[(a + 1) % 3]});
+    }
+    if (p.shape != Shape::mesh && (p.shape != Shape::tube || p.path.empty())) {
+        const Vec3 lx[3] = {X, Y, Z};
+        const float half[3] = {p.size.x * 0.5f, p.size.y * 0.5f, p.size.z * 0.5f};
+        for (int a = 0; a < 3; ++a) out.push_back({HandleKind::size, a, p.pos + lx[a] * half[a], lx[a], lx[(a + 1) % 3]});
+    }
     return out;
 }
 
@@ -3059,10 +3130,33 @@ void ModelCreator::drag_handle(int hi, float du, float dv, bool record) {
     const auto hs = handles();
     if (hi < 0 || hi >= int(hs.size())) return;
     if (record) begin_edit();
-    MPiece& p = doc.pieces[size_t(selected)];
     const Handle& h = hs[size_t(hi)];
+    if (h.kind == HandleKind::move) {  // the chosen piece and the rest of a multi-pick, along one axis
+        for (int k : group()) {
+            MPiece& q = doc.pieces[size_t(k)];
+            float& v = h.index == 0 ? q.pos.x : h.index == 1 ? q.pos.y : q.pos.z;
+            v = std::clamp(v + du, -1000.0f, 1000.0f);
+            sync_partner(k);
+        }
+        done();
+        return;
+    }
+    if (h.kind == HandleKind::size) {
+        const bool keep = in_group_;
+        in_group_ = true;  // grow() without an undo of its own (the drag's one is already there)
+        auto keep_also = also;
+        also.clear();
+        grow(h.index, du, true);
+        also = keep_also;
+        in_group_ = keep;
+        done();
+        return;
+    }
+    MPiece& p = doc.pieces[size_t(selected)];
     const size_t i = size_t(h.index);
     switch (h.kind) {
+        case HandleKind::move:
+        case HandleKind::size: break;
         case HandleKind::point: p.points[i][0] += du; p.points[i][1] += dv; break;
         case HandleKind::cut_centre: p.cuts[i][0] += du; p.cuts[i][1] += dv; break;
         case HandleKind::cut_radius: p.cuts[i][2] = std::clamp(p.cuts[i][2] + du, 0.5f, 1000.0f); break;
@@ -3158,6 +3252,7 @@ void ModelCreator::reset(ModelDoc d, std::string file_stem) {
     doc = std::move(d);
     file = std::move(file_stem);
     selected = doc.pieces.empty() ? -1 : 0;
+    also.clear();
     scroll = 0;
     undo_.clear();
     redo_.clear();
@@ -3168,13 +3263,90 @@ void ModelCreator::reset(ModelDoc d, std::string file_stem) {
 }
 
 void ModelCreator::begin_edit() {
+    if (in_group_) return;  // a group change is one undo
     redo_.clear();
     undo_.push_back(doc);
     if (undo_.size() > 200) undo_.erase(undo_.begin());
 }
 void ModelCreator::done() {
+    if (in_group_) return;
     dirty_ = true;
     ++version_;
+}
+
+void ModelCreator::toggle_also(int i) {
+    if (i < 0 || i >= int(doc.pieces.size())) return;
+    if (selected < 0) { select(i); return; }
+    if (i == selected) {  // the main one leaves: the next in the group takes its place
+        if (also.empty()) { select(-1); return; }
+        const int next = also.front();
+        also.erase(also.begin());
+        auto keep = also;
+        select(next);
+        also = keep;
+        return;
+    }
+    auto it = std::find(also.begin(), also.end(), i);
+    if (it != also.end()) also.erase(it);
+    else also.push_back(i);
+    status = also.empty() ? "" : std::to_string(also.size() + 1) + " pieces chosen.";
+}
+
+std::vector<int> ModelCreator::group() const {
+    std::vector<int> v;
+    const int n = int(doc.pieces.size());
+    auto add = [&](int k) {
+        if (k < 0 || k >= n || std::find(v.begin(), v.end(), k) != v.end()) return;
+        if (doc.link_sides) {  // its other side follows it anyway
+            const int pt = partner_of(k);
+            if (pt >= 0 && std::find(v.begin(), v.end(), pt) != v.end()) return;
+        }
+        v.push_back(k);
+    };
+    add(selected);
+    for (int k : also) add(k);
+    return v;
+}
+
+bool ModelCreator::group_make(const std::function<void()>& f) {
+    if (also.empty() || in_group_ || selected < 0) return false;
+    const auto list = group();
+    if (list.size() < 2) return false;
+    begin_edit();
+    in_group_ = true;
+    std::vector<int> made;
+    for (int k : list) {
+        const size_t before = doc.pieces.size();
+        selected = k;
+        f();
+        if (doc.pieces.size() > before) made.push_back(int(doc.pieces.size()) - 1);
+    }
+    in_group_ = false;
+    selected = made.empty() ? -1 : made.front();
+    also.assign(made.begin() + (made.empty() ? 0 : 1), made.end());
+    status = std::to_string(made.size()) + " pieces made.";
+    done();
+    return true;
+}
+
+bool ModelCreator::in_group(int i) const {
+    return i >= 0 && (i == selected || std::find(also.begin(), also.end(), i) != also.end());
+}
+
+bool ModelCreator::group_run(const std::function<void()>& f) {
+    if (also.empty() || in_group_ || selected < 0) return false;
+    const auto list = group();
+    if (list.size() < 2) return false;
+    begin_edit();
+    in_group_ = true;
+    const int keep = selected;
+    const auto keep_also = also;
+    for (int k : list) { selected = k; f(); }
+    selected = keep;
+    also = keep_also;
+    in_group_ = false;
+    done();
+    return true;
 }
 
 namespace {
@@ -3296,6 +3468,12 @@ std::vector<ModelCreator::ToolRow> ModelCreator::tool_rows() const {
     const bool sel = selected >= 0;
     const bool wheel = sel && axle_of(selected) >= 0;
     if (can_redo()) v.push_back({"redo", "Redo (Ctrl+Y)"});
+    if (doc.prop) {  // where the prop stands (B17)
+        const char* where = doc.place == "lot" ? "the car lot" : doc.place == "stage" ? "the auction stage" : "nowhere (put away)";
+        v.push_back({"prop_place", std::string("Stands on: ") + where});
+        if (!doc.place.empty()) v.push_back({"prop_spot", "Spot " + std::to_string(doc.spot + 1) + " of " + std::to_string(prop_spots(doc.place)) + ": next spot"});
+        v.push_back({"prop_turn", "Turn it a quarter round"});
+    }
     v.push_back({"view:front", "View: front"});
     v.push_back({"view:side", "View: side"});
     v.push_back({"view:top", "View: top"});
@@ -3324,12 +3502,29 @@ void ModelCreator::list_tools() {
     for (const auto& r : tool_rows()) { picker_files.push_back(r.label); tool_ids.push_back(r.id); }
     picker_scroll = 0;
     picker_open = true;
+    picker_hover = -1;
 }
 
 std::string ModelCreator::run_tool(const std::string& id) {
     cancel_tool();
     const MPiece* p = selected >= 0 ? &doc.pieces[size_t(selected)] : nullptr;
     if (id == "redo") { if (!redo()) status = "Nothing to redo."; return {}; }
+    if (doc.prop && (id == "prop_place" || id == "prop_spot" || id == "prop_turn")) {
+        begin_edit();
+        if (id == "prop_place") {
+            doc.place = doc.place == "lot" ? "stage" : doc.place == "stage" ? "" : "lot";
+            doc.spot = 0;
+        } else if (id == "prop_spot" && prop_spots(doc.place) > 0) {
+            doc.spot = (doc.spot + 1) % prop_spots(doc.place);
+        } else if (id == "prop_turn") {
+            doc.turn = std::fmod(doc.turn + 90, 360.0f);
+        }
+        status = doc.place.empty() ? "Put away: it won't show anywhere."
+                                   : std::string(doc.place == "lot" ? "On the car lot" : "On the auction stage") + ", spot " +
+                                         std::to_string(doc.spot + 1) + ", turned " + std::to_string(int(doc.turn)) + ". Save to see it there.";
+        done();
+        return {};
+    }
     if (id == "axle_add") { add_axle(); return {}; }
     if (id == "axle_remove") { remove_axle(); return {}; }
     if (id == "duals") { toggle_duals(); return {}; }
@@ -3372,6 +3567,7 @@ bool ModelCreator::apply_tool() {
 
 bool ModelCreator::redo() {
     if (redo_.empty()) return false;
+    also.clear();
     undo_.push_back(doc);
     doc = std::move(redo_.back());
     redo_.pop_back();
@@ -3383,6 +3579,7 @@ bool ModelCreator::redo() {
 
 bool ModelCreator::undo() {
     if (undo_.empty()) return false;
+    also.clear();
     redo_.push_back(doc);
     if (redo_.size() > 200) redo_.erase(redo_.begin());
     doc = std::move(undo_.back());
@@ -3410,6 +3607,7 @@ void ModelCreator::add(Shape s) {
 }
 
 void ModelCreator::duplicate() {
+    if (group_make([&] { duplicate(); })) return;
     if (selected < 0 || doc.pieces.size() >= 400) return;
     begin_edit();
     MPiece p = doc.pieces[size_t(selected)];
@@ -3425,6 +3623,7 @@ void ModelCreator::duplicate() {
 }
 
 void ModelCreator::mirror() {
+    if (group_make([&] { mirror(); })) return;
     if (selected < 0 || doc.pieces.size() >= 400) return;
     begin_edit();
     MPiece p = doc.pieces[size_t(selected)];
@@ -3576,6 +3775,22 @@ bool ModelCreator::toggle_duals() {
 }
 
 void ModelCreator::remove() {
+    if (!also.empty() && !in_group_ && selected >= 0) {  // every chosen piece (and linked other sides), one undo
+        std::vector<int> gone;
+        for (int k : group()) {
+            gone.push_back(k);
+            if (doc.link_sides && partner_of(k) >= 0) gone.push_back(partner_of(k));
+        }
+        std::sort(gone.rbegin(), gone.rend());
+        gone.erase(std::unique(gone.begin(), gone.end()), gone.end());
+        begin_edit();
+        for (int k : gone) doc.pieces.erase(doc.pieces.begin() + k);
+        also.clear();
+        selected = -1;
+        status = std::to_string(gone.size()) + " pieces deleted.";
+        done();
+        return;
+    }
     if (selected < 0) return;
     begin_edit();
     const int partner = doc.link_sides ? partner_of(selected) : -1;
@@ -3589,6 +3804,7 @@ void ModelCreator::remove() {
 #define GH_PIECE if (selected < 0 || selected >= int(doc.pieces.size())) return; MPiece& p = doc.pieces[size_t(selected)]
 void ModelCreator::move(int axis, float by, bool snap_ok) {
     GH_PIECE;
+    if (group_run([&] { move(axis, by, false); })) return;
     begin_edit();
     float& v = axis == 0 ? p.pos.x : axis == 1 ? p.pos.y : p.pos.z;
     v = std::clamp(v + by, -1000.0f, 1000.0f);
@@ -3598,6 +3814,7 @@ void ModelCreator::move(int axis, float by, bool snap_ok) {
 }
 void ModelCreator::turn(int axis, float deg) {
     GH_PIECE;
+    if (group_run([&] { turn(axis, deg); })) return;
     begin_edit();
     float& v = axis == 0 ? p.rot.x : axis == 1 ? p.rot.y : p.rot.z;
     v = std::fmod(v + deg, 360.0f);
@@ -3608,6 +3825,7 @@ void ModelCreator::turn(int axis, float deg) {
 }
 void ModelCreator::grow(int axis, float by, bool one_side) {
     GH_PIECE;
+    if (group_run([&] { grow(axis, by, one_side); })) return;
     begin_edit();
     float& v = axis == 0 ? p.size.x : axis == 1 ? p.size.y : p.size.z;
     const float before = v;
@@ -3625,6 +3843,7 @@ void ModelCreator::grow(int axis, float by, bool one_side) {
 }
 void ModelCreator::set_finish(int finish) {
     GH_PIECE;
+    if (group_run([&] { set_finish(finish); })) return;
     begin_edit();
     p.finish = ((finish % kFinishes) + kFinishes) % kFinishes;
     sync_partner(selected);
@@ -3639,6 +3858,7 @@ void ModelCreator::set_special(int special) {
 }
 void ModelCreator::set_smooth(bool on) {
     GH_PIECE;
+    if (group_run([&] { set_smooth(on); })) return;
     begin_edit();
     p.smooth = on;
     sync_partner(selected);
@@ -3795,6 +4015,7 @@ void ModelCreator::remove_cut() {
 }
 void ModelCreator::set_color(const float rgb[3]) {
     GH_PIECE;
+    if (group_run([&] { set_color(rgb); })) return;
     begin_edit();
     std::copy(rgb, rgb + 3, p.color);
     p.paint = false;
@@ -3803,6 +4024,7 @@ void ModelCreator::set_color(const float rgb[3]) {
 }
 void ModelCreator::set_paint(bool on) {
     GH_PIECE;
+    if (group_run([&] { set_paint(on); })) return;
     begin_edit();
     p.paint = on;
     sync_partner(selected);
@@ -3810,6 +4032,7 @@ void ModelCreator::set_paint(bool on) {
 }
 void ModelCreator::set_region(int region) {
     GH_PIECE;
+    if (group_run([&] { set_region(region); })) return;
     begin_edit();
     p.region = std::clamp(region, 1, 3);
     sync_partner(selected);
@@ -3884,6 +4107,7 @@ void ModelCreator::add_pieces(const std::vector<MPiece>& pieces) {
 }
 
 void ModelCreator::set_part(const std::string& part) {
+    if (group_run([&] { set_part(part); })) return;
     if (selected < 0 || selected >= int(doc.pieces.size())) return;
     MPiece& p = doc.pieces[size_t(selected)];
     if (part == p.part || part == "(own)") return;
@@ -3969,6 +4193,7 @@ void ModelCreator::scroll_by(int rows) {
     scroll = std::clamp(scroll + rows, 0, std::max(0, int(doc.pieces.size()) - rows_shown()));
 }
 void ModelCreator::select(int i) {
+    if (!in_group_) also.clear();  // a plain pick starts over (Ctrl+click: toggle_also)
     const int was = selected;
     selected = (i >= 0 && i < int(doc.pieces.size())) ? i : -1;
     if (selected != was) active_handle = -1;
@@ -4183,6 +4408,7 @@ bool ModelCreator::click(float px, float py) {
             list_ready();
             picker_scroll = 0;
             picker_open = true;
+            picker_hover = -1;
         }
         else if (id.rfind("color:", 0) == 0) {
             size_t k = size_t(std::atoi(id.c_str() + 6));
@@ -4222,7 +4448,7 @@ void ModelCreator::key(SDL_Keycode k, bool shift) {
         return;
     }
     const float step = shift ? 1.0f : 5.0f;
-    if (active_handle >= 0 && active_handle < int(handles().size())) {
+    if (active_handle >= 0 && active_handle < int(handles().size()) && !gizmo(handles()[size_t(active_handle)].kind)) {
         switch (k) {
             case SDLK_LEFT: drag_handle(active_handle, -step, 0, true); return;
             case SDLK_RIGHT: drag_handle(active_handle, step, 0, true); return;
@@ -4353,6 +4579,7 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
         const MPiece& p = doc.pieces[size_t(i)];
         const float y = top + float(r * kRowH);
         if (i == selected) d.fill_rect({float(l.x + 1), y, float(l.w - 2), float(kRowH)}, kPick);
+        else if (in_group(i)) d.fill_rect({float(l.x + 1), y, float(l.w - 2), float(kRowH)}, kPickAlso);
         lt.draw(d, std::string(1, p.region == 1 ? 'E' : p.region == 3 ? 'R' : 'B'), float(l.x + 5), y + 2);
         lt.draw(d, lt.fit(p.name, l.w - 70), float(l.x + 18), y + 2);
         lt.draw(d, shape_name(p.shape), float(l.x + l.w - 46), y + 2);
@@ -4610,8 +4837,27 @@ void ModelCreator::draw_picker(Draw2D& d, const Fonts& f) const {
             if (i < picker_notes.size()) lt.draw(d, lt.fit(picker_notes[i], p.w - 240), float(p.x + 228), y + 2);
             continue;
         }
-        if (on) d.fill_rect({float(p.x + 1), y, float(p.w - 2), float(kRowH)}, kPick);
-        lt.draw(d, lt.fit(it.empty() ? "(none)" : it, p.w - 20), float(p.x + 8), y + 2);
+        const bool pics = pick == Pick::models && !thumb_dir.empty();
+        const int row_w = pics ? p.w - 186 : p.w - 2;
+        if (on) d.fill_rect({float(p.x + 1), y, float(row_w), float(kRowH)}, kPick);
+        else if (pics && picker_scroll + r == picker_hover) d.fill_rect({float(p.x + 1), y, float(row_w), float(kRowH)}, kPickAlso);
+        lt.draw(d, lt.fit(it.empty() ? "(none)" : it, row_w - 18), float(p.x + 8), y + 2);
+    }
+    if (pick == Pick::models && !thumb_dir.empty() && !picker_files.empty()) {  // the model's picture
+        int show = picker_hover >= 0 && picker_hover < int(picker_files.size()) ? picker_hover : -1;
+        for (int i = 0; show < 0 && i < int(picker_files.size()); ++i)
+            if (picker_files[size_t(i)] == file) show = i;
+        if (show < 0) show = 0;
+        const SDL_FRect box{float(p.x + p.w - 180), top + 2, 170, 128};
+        d.fill_rect(box, {77, 74, 77, 255});
+        d.frame_rect(box, kInk);
+        const std::string& row = picker_files[size_t(show)];
+        const std::string pic = row.rfind("Prop: ", 0) == 0 ? u8str(u8path(prop_thumb_dir) / u8path(row.substr(6) + ".png"))
+                                                            : u8str(u8path(thumb_dir) / u8path(row + ".png"));
+        const bool official = picker_files[size_t(show)].rfind("Official: ", 0) == 0;
+        if (!d.draw_file(pic, {box.x + 1, box.y + 1, box.w - 2, box.h - 2}))
+            lt.draw(d, lt.fit(official ? "Open it to see it." : "Save it to add a picture.", int(box.w) - 12), box.x + 6, box.y + box.h / 2 - 3);
+        lt.draw(d, lt.fit(picker_files[size_t(show)], int(box.w)), box.x, box.y + box.h + 4);
     }
     if (int(picker_files.size()) > picker_rows()) {  // a scroll bar when the list is longer than the box
         const float track = float(picker_rows() * kRowH);

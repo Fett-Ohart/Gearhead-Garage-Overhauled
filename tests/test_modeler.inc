@@ -125,6 +125,8 @@ TEST(modeler_makes_a_car) {
 TEST(modeler_finishes_ready_parts_extrude_blueprints) {
     CHECK(gh::finish_image(0).rgba.empty());
     for (int f = 1; f < gh::kFinishes; ++f) CHECK(gh::finish_image(f).width == 64 && gh::finish_image(f).rgba.size() == 64 * 64 * 4);
+    CHECK(gh::kFinishes == 15 && std::string(gh::finish_name(10)) == "Wood" && std::string(gh::finish_name(14)) == "Rust");
+    CHECK(std::string(gh::finish_name(9)) == "Rubber");  // shipped bikes store 5-9: they never move
     gh::ModelCreator mc;
     mc.reset(gh::starter_model());
     const size_t before = mc.doc.pieces.size();
@@ -452,12 +454,17 @@ TEST(modeler_point_editing) {
     gh::ModelCreator mc;
     mc.reset(gh::starter_model());
     mc.select(0);
-    CHECK(mc.handles().empty());  // boxes have none
+    using K = gh::ModelCreator::HandleKind;
+    auto points = [&] {
+        size_t n = 0;
+        for (const auto& h : mc.handles()) n += gh::ModelCreator::gizmo(h.kind) ? 0 : 1;
+        return n;
+    };
+    CHECK(points() == 0 && mc.handles().size() == 6);  // boxes: only the drag handles (3 move, 3 size)
     mc.add(gh::Shape::outline);   // 5 points
     mc.add_cut();
-    using K = gh::ModelCreator::HandleKind;
     auto hs = mc.handles();
-    CHECK(hs.size() == 5 + 2 && hs[0].kind == K::point && hs[5].kind == K::cut_centre && hs[6].kind == K::cut_radius);
+    CHECK(points() == 5 + 2 && hs.size() == 7 + 6 && hs[0].kind == K::point && hs[5].kind == K::cut_centre && hs[6].kind == K::cut_radius);
     // a drag is one undo step however many moves it has
     const auto before = mc.doc.pieces.back().points[1];
     mc.begin_drag();
@@ -482,12 +489,71 @@ TEST(modeler_point_editing) {
     CHECK(mc.doc.pieces.back().cuts.empty());
     // shells: 4 handles a section; the side handle changes the width
     mc.add(gh::Shape::shell);
-    CHECK(mc.active_handle == -1 && mc.handles().size() == 4 * 4);
+    CHECK(mc.active_handle == -1 && points() == 4 * 4);
     const float w = mc.doc.pieces.back().sections[0][4];
     mc.drag_handle(2, 6, 0, true);  // section 0, top side
     CHECK(mc.doc.pieces.back().sections[0][4] == w + 6);
     mc.drag_handle(0, 0, -1000, true);  // the top never goes under the bottom
     CHECK(mc.doc.pieces.back().sections[0][2] > mc.doc.pieces.back().sections[0][1]);
+}
+
+TEST(modeler_multi_select_and_drag_handles) {
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    mc.doc.link_sides = false;
+    mc.select(0);
+    mc.toggle_also(1);
+    mc.toggle_also(2);
+    CHECK(mc.group().size() == 3 && mc.in_group(2) && !mc.in_group(3));
+    const float x0 = mc.doc.pieces[0].pos.x, x1 = mc.doc.pieces[1].pos.x, x3 = mc.doc.pieces[3].pos.x;
+    mc.move(0, 10);
+    CHECK(mc.doc.pieces[0].pos.x == x0 + 10 && mc.doc.pieces[1].pos.x == x1 + 10 && mc.doc.pieces[3].pos.x == x3);
+    CHECK(mc.undo() && mc.doc.pieces[1].pos.x == x1 && mc.doc.pieces[0].pos.x == x0);  // one undo for all
+    CHECK(mc.also.empty());  // undo starts the pick over
+    mc.select(0);
+    mc.toggle_also(1);
+    mc.set_finish(10);
+    CHECK(mc.doc.pieces[0].finish == 10 && mc.doc.pieces[1].finish == 10);
+    float red[3] = {1, 0, 0};
+    mc.set_color(red);
+    CHECK(mc.doc.pieces[1].color[0] == 1 && mc.doc.pieces[1].color[1] == 0);
+    size_t n = mc.doc.pieces.size();
+    mc.duplicate();
+    CHECK(mc.doc.pieces.size() == n + 2 && mc.selected == int(n) && mc.also.size() == 1);  // the copies are the pick
+    mc.remove();
+    CHECK(mc.doc.pieces.size() == n && mc.selected == -1);
+    // Ctrl+click on the main one hands over to the next
+    mc.select(0);
+    mc.toggle_also(3);
+    mc.toggle_also(0);
+    CHECK(mc.selected == 3 && mc.also.empty());
+    // a plain pick clears the group
+    mc.toggle_also(4);
+    mc.select(5);
+    CHECK(mc.also.empty());
+    // drag handles: move arrows take the group along; size pulls one face
+    mc.select(0);
+    mc.toggle_also(1);
+    using K = gh::ModelCreator::HandleKind;
+    auto hs = mc.handles();
+    int mv = -1, sz = -1;
+    for (int i = 0; i < int(hs.size()); ++i) {
+        if (hs[size_t(i)].kind == K::move && hs[size_t(i)].index == 1) mv = i;
+        if (hs[size_t(i)].kind == K::size && hs[size_t(i)].index == 0) sz = i;
+    }
+    CHECK(mv >= 0 && sz >= 0);
+    const float y0 = mc.doc.pieces[0].pos.y, y1 = mc.doc.pieces[1].pos.y;
+    mc.begin_drag();
+    mc.drag_handle(mv, 4, 0);
+    mc.drag_handle(mv, 2, 0);
+    CHECK(mc.doc.pieces[0].pos.y == y0 + 6 && mc.doc.pieces[1].pos.y == y1 + 6);
+    CHECK(mc.undo() && mc.doc.pieces[0].pos.y == y0);
+    mc.select(0);
+    const float w = mc.doc.pieces[0].size.x, cx = mc.doc.pieces[0].pos.x;
+    mc.begin_drag();
+    mc.drag_handle(sz, 10, 0);
+    CHECK(std::abs(mc.doc.pieces[0].size.x - (w + 10)) < 0.01f && std::abs(mc.doc.pieces[0].pos.x - (cx + 5)) < 0.01f);
+    CHECK(mc.undo() && mc.doc.pieces[0].size.x == w);
 }
 
 TEST(modeler_grouped_parts) {
@@ -979,4 +1045,50 @@ TEST(modeler_check_and_backups) {
     CHECK(gh::model_backups(gh::u8str(dir), "other").empty());
     CHECK(gh::backup_label("20261212-165132.json") == "12 Dec 2026, 4:51 PM");
     std::filesystem::remove_all(dir);
+}
+
+TEST(modeler_props) {
+    gh::ModelDoc d = gh::starter_prop();
+    CHECK(d.prop && d.place == "lot" && d.pieces.size() == 3);
+    for (const auto& p : d.pieces) CHECK(p.pos.y - p.size.y / 2 >= gh::kGroundY - 0.01f);  // stands on the ground
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(gh::model_to_json(d), back, err));
+    CHECK(back.prop && back.place == "lot" && back.spot == 0);
+    gh::ModelCreator mc;
+    mc.reset(d);
+    bool listed = false;
+    for (const auto& r : mc.tool_rows()) listed |= r.id == "prop_place";
+    CHECK(listed);
+    mc.run_tool("prop_spot");
+    CHECK(mc.doc.spot == 1 && mc.dirty());
+    mc.run_tool("prop_place");
+    CHECK(mc.doc.place == "stage" && mc.doc.spot == 0);
+    mc.run_tool("prop_place");
+    CHECK(mc.doc.place.empty());
+    mc.run_tool("prop_place");
+    CHECK(mc.doc.place == "lot");
+    mc.run_tool("prop_turn");
+    CHECK(mc.doc.turn == 90);
+    CHECK(mc.undo() && mc.doc.turn == 0);
+    CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err) && back.place == "lot");
+    // a vehicle model has no prop tools and no "prop" in its file
+    mc.reset(gh::starter_model());
+    for (const auto& r : mc.tool_rows()) CHECK(r.id.rfind("prop_", 0) != 0);
+    CHECK(!gh::model_to_json(mc.doc).contains("prop"));
+    // spots: on the ground, apart from each other
+    std::vector<gh::Vec3> seen;
+    for (int i = 0; i < gh::kLotPropSpots; ++i) {
+        float f = 0;
+        gh::Vec3 a = gh::lot_prop_spot(i, f);
+        for (const auto& b : seen) CHECK(std::abs(a.x - b.x) + std::abs(a.z - b.z) > 100);
+        seen.push_back(a);
+    }
+    seen.clear();
+    for (int i = 0; i < gh::kStagePropSpots; ++i) {
+        float f = 0;
+        gh::Vec3 a = gh::stage_prop_spot(i, {0, 10, -400}, 150, f);
+        CHECK(a.y == 10 && std::hypot(a.x, a.z + 400) > 150);  // off the turntable
+        seen.push_back(a);
+    }
 }

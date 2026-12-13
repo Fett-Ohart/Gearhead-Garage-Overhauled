@@ -9,6 +9,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <functional>
 #include <vector>
 
 #include <nlohmann/json.hpp>
@@ -87,7 +88,8 @@ std::vector<std::array<float, 2>> outline_shape(const MPiece& p);
 void fit_outline_size(MPiece& p);                  // size.x / size.y from the points
 void stretch_outline(MPiece& p, int axis, float new_size);  // scales points and cuts to a new width / height
 const char* finish_name(int f);
-constexpr int kFinishes = 10;  // 5-9 (Metal, Cast, Vinyl, Gauge, Rubber): car-style detail, made for the bikes
+constexpr int kFinishes = 15;  // 5-9 (Metal, Cast, Vinyl, Gauge, Rubber): car-style detail, made for the bikes;
+                               // 10-14 (Wood, Canvas, Carbon, Plate, Rust): B10. Files store the number: never reorder.
 const Image& finish_image(int f);  // 64x64 grey texture, empty for plain
 
 // Ready-made groups of pieces (engine, seats, bumpers...), placed for a car of the starter model's size.
@@ -113,6 +115,12 @@ struct ModelDoc {
     std::string name = "My Car";
     std::string kind = "car";  // the vehicle type (kinds.h: car, bike, or one from data/kinds): car.json "kind"
     bool upright = false;      // not a car: stands on its own wheels (sidecar rig, trike), no kickstand lean: car.json "upright"
+    // Props (B17): a lot or auction stage piece (sign, booth, bidder), not a vehicle. Saved in <userdata>/props, never
+    // made into a car. place: "lot", "stage" or "" (put away); spot: one of the place's spots (outdoor.h); turn: degrees.
+    bool prop = false;
+    std::string place = "lot";
+    int spot = 0;
+    float turn = 0;
     std::string engine;        // Enhanced engine sound type (engine_sound.h: vtwin, inline4, v8_modern...): MAKE CAR writes car.json "engine" (empty: the original sounds)
     std::vector<MPiece> pieces;
     std::string car_folder;                     // the car MAKE CAR made from it last (made again in place)
@@ -157,6 +165,10 @@ constexpr float kGroundY = -41.15f;
 
 // A new model: a body and four wheels standing on the ground.
 ModelDoc starter_model();
+// A new prop (B17): a sign on two posts, on the lot's first spot.
+ModelDoc starter_prop();
+constexpr int kLotPropSpots = 8, kStagePropSpots = 4;  // where props can stand (outdoor.h lot_prop_spot / stage_prop_spot)
+inline int prop_spots(const std::string& place) { return place == "lot" ? kLotPropSpots : place == "stage" ? kStagePropSpots : 0; }
 // The road wheels of a model (wheel pieces touching the ground): car.json "wheels" for the lot's cinder blocks and the
 // auction stage (A9). A steering wheel or spare up off the ground is left out.
 std::vector<WheelPoint> wheel_points(const ModelDoc& doc);
@@ -314,7 +326,10 @@ public:
 
     // Point editing: the chosen outline's points and cut-outs, or the chosen shell's sections, as handles in the
     // 3D view. A handle moves in a plane given by two directions (car space, one unit each).
-    enum class HandleKind { point, cut_centre, cut_radius, top, bottom, side_top, side_bottom, tube_point };
+    enum class HandleKind { point, cut_centre, cut_radius, top, bottom, side_top, side_bottom, tube_point,
+                            move, size };  // drag handles (B3): index = axis; move along the car's axes (the whole
+                                           // multi-pick), size pulls the piece's own + face out (the - face stays)
+    static bool gizmo(HandleKind k) { return k == HandleKind::move || k == HandleKind::size; }
     struct Handle { HandleKind kind; int index; Vec3 at, u, v; };
     std::vector<Handle> handles() const;
     int active_handle = -1;                   // index into handles(), kept while the same piece stays chosen
@@ -328,6 +343,13 @@ public:
     void scroll_by(int rows);
     int rows_shown() const { return (kList.h - kHeaderH - 4) / kRowH; }
     void select(int i);
+    // Multi-select (B1): Ctrl+click adds or takes away pieces; move, turn, size, colour, finish, paint, tab, part,
+    // smooth, copy, mirror and delete then work on all of them as one change. `selected` stays the main one.
+    std::vector<int> also;
+    void toggle_also(int i);      // Ctrl+click
+    void clear_group() { also.clear(); }
+    std::vector<int> group() const;  // selected + also (valid, no repeats; a linked side's partner left out)
+    bool in_group(int i) const;
 
     // Panel and shape buttons. true if the click was taken.
     bool click(float x, float y);
@@ -344,6 +366,11 @@ public:
     Pick pick = Pick::models;
     bool picker_open = false;
     std::vector<std::string> picker_files;
+    // Open list pictures (B15): <thumb_dir>/<stem>.png, taken by the game on each save; the row under the pointer
+    // (picker_hover) or the open model shows beside the list. Empty thumb_dir: no pictures.
+    std::string thumb_dir;
+    std::string prop_thumb_dir;  // "Prop: <stem>" rows' pictures
+    int picker_hover = -1;
     std::string blueprint_dir;  // shown when there are no pictures yet
     int picker_at(float x, float y) const;  // index, -1 none, -2 Close, -3 Fit (vehicles)
     int picker_scroll = 0;  // first row shown
@@ -390,6 +417,9 @@ private:
     std::vector<Hot> hots() const;
     void begin_edit();
     void done();
+    bool in_group_ = false;
+    bool group_run(const std::function<void()>& f);  // f once per group piece (as `selected`), one undo
+    bool group_make(const std::function<void()>& f); // the same for copy/mirror: the new pieces become the group
     std::vector<ModelDoc> undo_;
     bool dirty_ = false;
     unsigned version_ = 0;

@@ -914,6 +914,39 @@ int main(int argc, char** argv) {
     const std::string blueprints_dir = gh::u8str(gh::u8path(userdir.empty() ? "." : userdir) / "blueprints");
     const std::string parts_dir = gh::u8str(gh::u8path(userdir.empty() ? "." : userdir) / "parts");
     modeler.parts_dir = parts_dir;
+    const std::string model_thumbs_dir = gh::u8str(gh::u8path(models_dir) / "thumbs");
+    const std::string props_dir = gh::u8str(gh::u8path(userdir.empty() ? "." : userdir) / "props");  // B17
+    const std::string prop_thumbs_dir = gh::u8str(gh::u8path(props_dir) / "thumbs");
+    unsigned props_version = 1, props_loaded = 0;  // props_version goes up when a prop is saved: reload them
+    struct PropOnShow { std::string place; int spot = 0; float turn = 0; float ground = 0; std::shared_ptr<gh::GpuModel> gpu; };
+    std::vector<PropOnShow> props_on_show;
+    auto props_refresh = [&] {  // the player's props (Model Creator, B17) that stand somewhere, built for drawing
+        if (props_loaded == props_version || !r3d.ok()) return;
+        props_loaded = props_version;
+        props_on_show.clear();
+        for (const auto& stem : gh::saved_models(props_dir)) {
+            std::ifstream in(gh::u8path(props_dir) / gh::u8path(stem + ".json"));
+            nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
+            gh::ModelDoc d;
+            std::string err;
+            if (j.is_discarded() || !gh::model_from_json(j, d, err) || !d.prop || d.place.empty() || d.pieces.empty()) continue;
+            PropOnShow ps{d.place, d.spot, d.turn, gh::kGroundY, r3d.upload(gh::build_model(d, false))};
+            if (ps.gpu) props_on_show.push_back(std::move(ps));
+        }
+    };
+    auto props_items = [&](std::vector<gh::Renderer3D::Item>& items, const std::string& place, gh::Vec3 centre, float radius) {
+        props_refresh();
+        for (const auto& ps : props_on_show) {
+            if (ps.place != place) continue;
+            float face = 0;
+            const gh::Vec3 at = place == "lot" ? gh::lot_prop_spot(ps.spot, face) : gh::stage_prop_spot(ps.spot, centre, radius, face);
+            items.emplace_back();
+            items.back().model = ps.gpu;
+            items.back().transform = gh::translate(at) * gh::rotate({0, 1, 0}, face + ps.turn * 3.14159265f / 180) *
+                                     gh::translate({0, -ps.ground, 0});
+        }
+    };
+    std::string modeler_thumb_pending;  // a model just saved: its Open list picture is taken next frame (B15)
     std::string bp_side_name, bp_top_name;  // the blueprint pictures loaded now
     gh::Image bp_side, bp_top;
     std::map<std::string, std::array<float, 4>> editor_tints;
@@ -1129,7 +1162,7 @@ int main(int argc, char** argv) {
     std::vector<std::string> fit_cars;
     auto modeler_part_labels = [&]() {
         if (gh::Button* b = ui.find_in("modeler", "model_partmode")) b->label = modeler.part_mode ? "MAKE A CAR" : "MAKE A PART";
-        if (gh::Button* b = ui.find_in("modeler", "model_car")) b->label = modeler.part_mode ? "FIT CARS" : "MAKE CAR";
+        if (gh::Button* b = ui.find_in("modeler", "model_car")) b->label = modeler.part_mode ? "FIT CARS" : modeler.doc.prop ? "PLACE IT" : "MAKE CAR";
     };
     auto fill_spot_sizes = [&]() {  // a size reference per spot: the Mustang's first, then the other cars'
         if (!modeler.spot_sizes.empty()) return;
@@ -1209,13 +1242,14 @@ int main(int argc, char** argv) {
     auto modeler_save = [&]() -> bool {
         modeler.commit_typing();
         std::error_code ec;
-        std::filesystem::create_directories(gh::u8path(models_dir), ec);
+        const std::string& dir = modeler.doc.prop ? props_dir : models_dir;  // props are kept apart (B17)
+        std::filesystem::create_directories(gh::u8path(dir), ec);
         if (modeler.file.empty()) {
-            std::vector<std::string> taken = gh::saved_models(models_dir);
+            std::vector<std::string> taken = gh::saved_models(dir);
             modeler.file = gh::custom_folder_name(modeler.doc.name, taken);
         }
-        const auto path = gh::u8path(models_dir) / gh::u8path(modeler.file + ".json");
-        if (settings.updated()) gh::backup_model_file(models_dir, modeler.file);  // the last 5 saves stay (Tools)
+        const auto path = gh::u8path(dir) / gh::u8path(modeler.file + ".json");
+        if (settings.updated()) gh::backup_model_file(dir, modeler.file);  // the last 5 saves stay (Tools)
         auto tmp = path;
         tmp += ".tmp";
         {
@@ -1227,6 +1261,8 @@ int main(int argc, char** argv) {
         if (ec) { modeler.status = "Couldn't save: " + ec.message(); return false; }
         modeler.mark_saved();
         modeler.status = "Saved " + modeler.doc.name + ".";
+        if (settings.updated()) modeler_thumb_pending = (modeler.doc.prop ? "Prop: " : "") + modeler.file;
+        if (modeler.doc.prop) ++props_version;
         return true;
     };
     int new_bike_type = 0;         // which bike starter NEW makes (gh::bike_starter_names)
@@ -2814,6 +2850,7 @@ int main(int argc, char** argv) {
             return;
         }
         if (action == "model_car" && modeler.part_mode) { modeler_fit_open(); return; }
+        if (action == "model_car" && modeler.doc.prop) { modeler.list_tools(); return; }  // a prop: where it stands (TOOLS)
         if (action == "model_car") {
             const bool remodel = !modeler.doc.source_car.empty();
             if (!modeler_make_car()) { SDL_Log("modeler: %s", modeler.status.c_str()); return; }
@@ -2837,6 +2874,7 @@ int main(int argc, char** argv) {
             new_kind_rows.clear();  // then every other vehicle type (data/kinds)
             for (const auto& k : gh::kind_profiles())
                 if (k.id != "car" && k.id != "bike") { modeler.picker_files.push_back(k.label); new_kind_rows.push_back(k.id); }
+            modeler.picker_files.push_back("Prop (a sign or stand for the lot or the auction)");  // B17
             modeler.pick = gh::ModelCreator::Pick::kinds;
             modeler.picker_scroll = 0;
             modeler.picker_open = true;
@@ -2851,10 +2889,18 @@ int main(int argc, char** argv) {
             new_bike_type = std::max(0, atoi(action.c_str() + 15));
             action = "model_new:bike";
         }
-        if ((action == "model_new:car" || action == "model_new:bike" || action == "model_new:other") && modeler.dirty()) {
+        if ((action == "model_new:car" || action == "model_new:bike" || action == "model_new:other" || action == "model_new:prop") && modeler.dirty()) {
             dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Not Saved",
                                       "Your model " + modeler.doc.name + " isn't saved. Start a new one anyway?",
-                                      action == "model_new:bike" ? "modelernewbike" : action == "model_new:other" ? "modelernewother" : "modelernew");
+                                      action == "model_new:bike" ? "modelernewbike" : action == "model_new:other" ? "modelernewother"
+                                      : action == "model_new:prop" ? "modelernewprop" : "modelernew");
+            return;
+        }
+        if (action == "modelernewprop_go") action = "model_new:prop";
+        if (action == "model_new:prop") {
+            modeler.reset(gh::starter_prop());
+            modeler_build(true);
+            modeler.status = "A prop: TOOLS sets where it stands.";
             return;
         }
         if (action == "modelernew_go") action = "model_new:car";
@@ -2880,8 +2926,10 @@ int main(int argc, char** argv) {
             return;
         }
         if (action.rfind("modelload:", 0) == 0) {
-            const std::string stem = action.substr(10);
-            std::ifstream in(gh::u8path(models_dir) / gh::u8path(stem + ".json"));
+            std::string stem = action.substr(10);
+            const bool is_prop = stem.rfind("Prop: ", 0) == 0;
+            if (is_prop) stem = stem.substr(6);
+            std::ifstream in(gh::u8path(is_prop ? props_dir : models_dir) / gh::u8path(stem + ".json"));
             gh::ModelDoc d;
             std::string err;
             nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
@@ -3057,6 +3105,8 @@ int main(int argc, char** argv) {
         if (action == "model_open") {
             modeler.commit_typing();
             modeler.picker_files = gh::saved_models(models_dir);
+            if (settings.updated())
+                for (const auto& d : gh::saved_models(props_dir)) modeler.picker_files.push_back("Prop: " + d);
             for (const auto& d : pack.list("cars"))  // official cars, opened as pieces to remodel (Enhanced model)
                 if (pack.exists("cars/" + d + "/" + d + ".gltf") && pack.exists("cars/" + d + "/car.json"))
                     modeler.picker_files.push_back("Official: " + d);
@@ -3361,7 +3411,7 @@ int main(int argc, char** argv) {
         if (purpose == "jobexit" && button == "yes") act("jobexit_go");
         if ((purpose == "editorleave" || purpose.rfind("editoropen:", 0) == 0 ||
              purpose.rfind("editorimport:", 0) == 0 || purpose == "editortomodeler" || purpose == "modelerleave" ||
-             purpose == "modelernew" || purpose == "modelernewbike" || purpose == "modelernewother" || purpose.rfind("modelbackup:", 0) == 0 || purpose == "modelernewpart" || purpose.rfind("modelopen:", 0) == 0 ||
+             purpose == "modelernew" || purpose == "modelernewbike" || purpose == "modelernewother" || purpose == "modelernewprop" || purpose.rfind("modelbackup:", 0) == 0 || purpose == "modelernewpart" || purpose.rfind("modelopen:", 0) == 0 ||
              purpose == "modelerpartmode" || purpose.rfind("partopen:", 0) == 0 || purpose == "editorresetaddons") && button == "yes") act(purpose + "_go");
         int slot = signin.answer(dlg, button);
         signin.update_buttons(ui);
@@ -3752,7 +3802,8 @@ int main(int argc, char** argv) {
                     if (modeler.pick == gh::ModelCreator::Pick::blueprints) { modeler.set_blueprint(modeler.picker_files[size_t(i)]); return; }
                     if (modeler.pick == gh::ModelCreator::Pick::kinds) {
                         const int bikes = int(gh::bike_starter_names().size());
-                        if (i > bikes && size_t(i - bikes - 1) < new_kind_rows.size()) act("model_new:kind:" + new_kind_rows[size_t(i - bikes - 1)]);
+                        if (i > bikes && size_t(i - bikes - 1) == new_kind_rows.size()) act("model_new:prop");
+                        else if (i > bikes && size_t(i - bikes - 1) < new_kind_rows.size()) act("model_new:kind:" + new_kind_rows[size_t(i - bikes - 1)]);
                         else act(i >= 1 ? "model_new:bike:" + std::to_string(i - 1) : std::string("model_new:car"));
                         return;
                     }
@@ -3768,7 +3819,11 @@ int main(int argc, char** argv) {
             if (!a.empty()) { modeler.commit_typing(); act(a); return; }
             if (modeler.click(p.x, p.y)) { sounds.play(ui.click_sound()); return; }
             modeler.commit_typing();
-            if (int r = modeler.row_at(p.x, p.y); r >= 0) { modeler.select(r == modeler.selected ? -1 : r); return; }
+            if (int r = modeler.row_at(p.x, p.y); r >= 0) {
+                if (SDL_GetModState() & SDL_KMOD_CTRL) modeler.toggle_also(r);  // more than one piece (B1)
+                else modeler.select(r == modeler.selected && modeler.also.empty() ? -1 : r);
+                return;
+            }
             if (in_view3d(p) && modeler.part_mode && modeler.bolt_mode) {  // a bolt on the part, or one taken off
                 if (int b = modeler_bolt_at(p); b >= 0) {
                     modeler.remove_part_bolt(b);
@@ -3789,10 +3844,15 @@ int main(int argc, char** argv) {
                 float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
                 int hit = gh::pick_part(car, car_place, cam, float(v.w) / float(v.h), nx, ny,
                                         [&](const gh::DrawPart& dp) { return dp.node.empty() || dp.node[0] != '~'; });
-                modeler.select(-1);
+                const bool ctrl = (SDL_GetModState() & SDL_KMOD_CTRL) != 0;
+                if (!ctrl) modeler.select(-1);
                 if (hit >= 0)
                     for (int k = 0; k < int(modeler.doc.pieces.size()); ++k)
-                        if (gh::piece_node(modeler.doc.pieces[size_t(k)]) == car.parts[size_t(hit)].node) { modeler.select(k); break; }
+                        if (gh::piece_node(modeler.doc.pieces[size_t(k)]) == car.parts[size_t(hit)].node) {
+                            if (ctrl) modeler.toggle_also(k);
+                            else modeler.select(k);
+                            break;
+                        }
             }
             return;
         }
@@ -4603,6 +4663,7 @@ int main(int argc, char** argv) {
                     ui.mouse_move(mouse.x, mouse.y);
                     if (turning) cam.drag(ev.motion.xrel, ev.motion.yrel);
                     if (modeler_drag >= 0) modeler_drag_to(mouse);
+                    if (modeler.picker_open && ui.current_name() == "modeler") modeler.picker_hover = modeler.picker_at(mouse.x, mouse.y);
                     if (spraying) spray_at(mouse);
                     // Shaking the paint can (0x416ab7): moving the pointer down rattles the bead one way,
                     // back up the other.
@@ -5011,6 +5072,8 @@ int main(int argc, char** argv) {
                 }
             if (ui.current_name() == "modeler") {  // the chosen piece stands out
                 modeler_tints.clear();
+                for (int k : modeler.also)  // the rest of a multi-pick, a softer orange
+                    if (k >= 0 && k < int(modeler.doc.pieces.size())) modeler_tints[gh::piece_node(modeler.doc.pieces[size_t(k)])] = {1.0f, 0.75f, 0.4f, 1};
                 if (modeler.selected >= 0) modeler_tints[gh::piece_node(modeler.doc.pieces[size_t(modeler.selected)])] = {1.0f, 0.55f, 0.1f, 1};
                 items[0].tints = &modeler_tints;
                 items[0].hidden_nodes = nullptr;
@@ -5121,6 +5184,7 @@ int main(int argc, char** argv) {
                     items.back().hidden_nodes = &lotdress_hide;
                 }
                 env.lamps = gh::lot_lamps(scene);
+                if (settings.updated()) props_items(items, "lot", {}, 0);
                 if (gh::Mechanic* m = mech(); m && settings.updated() && car_gpu) {  // the car on show is For Sale
                     auto lot = m->lot_cars();
                     if (lot_pos < lot.size() && (lot[lot_pos]->for_sale || deal_for(*lot[lot_pos]))) {
@@ -5170,6 +5234,7 @@ int main(int argc, char** argv) {
                     items.back().transform = gh::translate(stage_centre) * gh::rotate({0, 1, 0}, stage_turn);
                     items.back().ground = true;
                 }
+                if (settings.updated()) props_items(items, "stage", stage_centre, stage_radius);
                 if (stage_gpu) {
                     stage_hide = gh::stage_hidden_calls(stage_call);
                     items.emplace_back();
@@ -5275,6 +5340,36 @@ int main(int argc, char** argv) {
                     SDL_SetRenderTarget(ren, before);
                 }
             }
+            if (!modeler_thumb_pending.empty() && ui.current_name() == "modeler") {  // the Open list's picture (B15)
+                const std::string stem = modeler_thumb_pending;
+                modeler_thumb_pending.clear();
+                std::vector<std::string> grid{"model"};
+                std::vector<gh::Renderer3D::Item> shot_items = items;
+                if (!shot_items.empty()) { shot_items[0].hidden_nodes = &grid; shot_items[0].tints = nullptr; }
+                for (size_t k = 1; k < shot_items.size();)
+                    if (shot_items[k].model == ghost_gpu) shot_items.erase(shot_items.begin() + long(k)); else ++k;
+                constexpr int tw = 340, th = 256;  // twice the list's box, scaled down when drawn
+                SDL_Texture* shot = r3d.draw(tw, th, cam, shot_items, bg, nullptr);
+                SDL_Texture* frame = shot ? SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET, tw, th) : nullptr;
+                if (frame) {
+                    SDL_Texture* before = SDL_GetRenderTarget(ren);
+                    SDL_SetRenderTarget(ren, frame);
+                    SDL_RenderTexture(ren, shot, nullptr, nullptr);
+                    SDL_Surface* pix = SDL_RenderReadPixels(ren, nullptr);
+                    SDL_SetRenderTarget(ren, before);
+                    SDL_DestroyTexture(frame);
+                    std::error_code ec;
+                    const bool is_prop = stem.rfind("Prop: ", 0) == 0;  // props' pictures go with the props
+                    const std::string& tdir = is_prop ? prop_thumbs_dir : model_thumbs_dir;
+                    std::filesystem::create_directories(gh::u8path(tdir), ec);
+                    const std::string file = gh::u8str(gh::u8path(tdir) / gh::u8path((is_prop ? stem.substr(6) : stem) + ".png"));
+                    if (pix) {
+                        SDL_SavePNG(pix, file.c_str());
+                        SDL_DestroySurface(pix);
+                    }
+                    draw.forget_file(file);
+                }
+            }
             if (modeler_photo_pending && ui.current_name() == "modeler") {  // Photo tool: the model alone, no grid
                 modeler_photo_pending = false;
                 flash_until = SDL_GetTicks() + 250;
@@ -5363,6 +5458,22 @@ int main(int argc, char** argv) {
                 SDL_FPoint s;
                 if (!modeler_spot(hs[i].at, s) || !in_view3d(s)) continue;
                 const bool on = int(i) == modeler.active_handle;
+                if (gh::ModelCreator::gizmo(hs[i].kind)) {  // drag handles (B3): x red, y green, z blue
+                    const bool mv = hs[i].kind == gh::ModelCreator::HandleKind::move;
+                    const SDL_Color c = hs[i].index == 0 ? SDL_Color{220, 60, 50, 255} : hs[i].index == 1 ? SDL_Color{60, 170, 60, 255}
+                                                                                                  : SDL_Color{60, 90, 220, 255};
+                    SDL_FPoint o;
+                    if (mv && modeler.selected >= 0 && modeler_spot(modeler.doc.pieces[size_t(modeler.selected)].pos, o))
+                        for (int d = 1; d < 12; ++d) {  // a dotted stem from the centre
+                            const float t = float(d) / 12;
+                            draw.fill_rect({o.x + (s.x - o.x) * t - 0.5f, o.y + (s.y - o.y) * t - 0.5f, 1.5f, 1.5f}, c);
+                        }
+                    const float r = mv ? 4.0f : 3.0f;
+                    draw.fill_rect({s.x - r, s.y - r, r * 2, r * 2}, on ? SDL_Color{255, 220, 40, 255} : SDL_Color{40, 40, 50, 255});
+                    draw.fill_rect({s.x - r + 1, s.y - r + 1, r * 2 - 2, r * 2 - 2}, mv ? c : SDL_Color{255, 255, 255, 255});
+                    if (!mv) draw.fill_rect({s.x - 1, s.y - 1, 2, 2}, c);
+                    continue;
+                }
                 const bool cut = hs[i].kind == gh::ModelCreator::HandleKind::cut_radius;
                 draw.fill_rect({s.x - 3, s.y - 3, 6, 6}, on ? SDL_Color{255, 220, 40, 255} : SDL_Color{60, 60, 70, 255});
                 draw.fill_rect({s.x - 2, s.y - 2, 4, 4}, cut ? SDL_Color{240, 120, 40, 255} : SDL_Color{255, 255, 255, 255});
@@ -5376,6 +5487,8 @@ int main(int argc, char** argv) {
                 }
             modeler.draw(draw, fonts);
             ui.draw(draw);
+            modeler.thumb_dir = settings.updated() ? model_thumbs_dir : std::string();
+            modeler.prop_thumb_dir = prop_thumbs_dir;
             modeler.draw_picker(draw, fonts);
         }
         if (SDL_GetTicks() < flash_until) {  // the camera's flash
