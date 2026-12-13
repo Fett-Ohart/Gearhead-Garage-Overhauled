@@ -2,6 +2,8 @@
 #include <sstream>
 
 #include "changes.h"
+#include "editor.h"
+#include "gifwrite.h"
 #include "font.h"
 #include "keys.h"
 #include "manual.h"
@@ -253,4 +255,68 @@ TEST(manual_build_check_every_change_has_a_page) {  // F4: a Changes list entry 
     auto j = nlohmann::json::parse(R"({"tabs":[{"id":"a","sections":["S"]}],"pages":[{"id":"p","tab":"a","section":"S","title":"T"}],"covers":{"X":"q"}})");
     std::string why;
     CHECK(!m.load(j, &why) && why.find("unknown page") != std::string::npos);
+}
+
+TEST(gif_writer_makes_a_looping_gif) {  // G1: the Car Editor's turntable clip
+    const int w = 40, h = 30;
+    std::vector<std::vector<uint8_t>> frames;
+    for (int f = 0; f < 3; ++f) {
+        std::vector<uint8_t> px(size_t(w) * h * 4);
+        for (int i = 0; i < w * h; ++i) {
+            px[size_t(i) * 4] = uint8_t((i * 7 + f * 40) & 255);
+            px[size_t(i) * 4 + 1] = uint8_t((i / w) * 8);
+            px[size_t(i) * 4 + 2] = uint8_t(255 - f * 60);
+            px[size_t(i) * 4 + 3] = 255;
+        }
+        frames.push_back(px);
+    }
+    const auto g = gh::encode_gif(frames, w, h, 6);
+    CHECK(g.size() > 800 && std::string(g.begin(), g.begin() + 6) == "GIF89a" && g.back() == 0x3B);
+    CHECK(g[6] == w && g[8] == h);
+    CHECK(std::search(g.begin(), g.end(), std::begin("NETSCAPE2.0") , std::end("NETSCAPE2.0") - 1) != g.end());
+    CHECK(gh::encode_gif({}, w, h, 6).empty());
+    const auto big = gh::encode_gif({std::vector<uint8_t>(size_t(320) * 240 * 4, 128)}, 320, 240, 6);  // a long run fills the code table
+    CHECK(big.size() > 100 && big.back() == 0x3B);
+    const std::string path = gh::u8str(std::filesystem::temp_directory_path() / "gh_test_turntable.gif");
+    CHECK(gh::write_gif(path, frames, w, h, 6));
+    CHECK(std::filesystem::file_size(gh::u8path(path)) == g.size());
+}
+
+TEST(manual_extra_pages_for_own_vehicles) {  // G3: owner's manual pages made by the game
+    auto j = nlohmann::json::parse(R"({
+      "tabs":[{"id":"maker","label":"M","sections":["Car Editor","Your Vehicles"]},{"id":"work","label":"W","sections":["A"]}],
+      "pages":[{"id":"ed","tab":"maker","section":"Car Editor","title":"Editor","basics":["x"]},
+               {"id":"w","tab":"work","section":"A","title":"Work","basics":["y"]}]})");
+    gh::Manual m;
+    CHECK(m.load(j));
+    gh::ManualPage p;
+    p.id = "own:hotrod"; p.tab = "maker"; p.section = "Your Vehicles"; p.title = "My Hot Rod"; p.basics = {"Built in a weekend."};
+    p.depth = {"Check the oil before every drive."};
+    p.pic = {"/tmp/nowhere/owners.png", "My Hot Rod", 0, 100, {}};
+    gh::ManualPage bad = p;
+    bad.id = "own:bad"; bad.section = "Nope";
+    gh::ManualPage dup = p;
+    dup.id = "ed";
+    m.set_extra_pages({p, bad, dup});
+    CHECK(m.pages().size() == 3 && m.tab_pages("maker").size() == 2 && m.tab_pages("maker")[1]->id == "own:hotrod");
+    CHECK(m.search("oil").size() == 1);
+    m.open_page("own:hotrod");
+    CHECK(m.page_id() == "own:hotrod");
+    m.set_extra_pages({});  // the vehicle went away: its page too, and the book is still open somewhere sensible
+    CHECK(m.pages().size() == 2 && !m.find_page("own:hotrod") && m.page_id().empty());
+    gh::AssetPack pack;
+    if (!pack.open(GH_DEFAULT_ASSETS)) return;
+    gh::Fonts fonts;
+    CHECK(fonts.load(pack));
+    auto filler = [](size_t n) {  // ordinary words up to the editor's limit
+        std::string t;
+        while (t.size() < n) t += "Check the oil, the tyres and the brakes. ";
+        return t.substr(0, n);
+    };
+    p.basics = {filler(gh::CarEditor::kVehicleAboutMax)};
+    p.depth = {filler(gh::CarEditor::kOwnersMax)};
+    m.set_extra_pages({p});
+    std::string why;
+    CHECK(m.fits(fonts, &why));
+    if (!why.empty()) std::printf("  own page does not fit: %s\n", why.c_str());
 }

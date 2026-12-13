@@ -136,6 +136,8 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
     if (auto t = j->find("tags"); t != j->end() && t->is_array())
         for (const auto& e : *t)
             if (e.is_string() && out.tags.size() < 8) out.tags.push_back(e.get<std::string>());
+    if (auto a = j->find("about"); a != j->end() && a->is_string()) out.about = a->get<std::string>().substr(0, 150);
+    if (auto o = j->find("owners"); o != j->end() && o->is_string()) out.owners = o->get<std::string>().substr(0, 440);
     for (const auto& p : (*j)["parts"]) {
         if (!p.is_object() || !p.contains("record") || !p["record"].is_array()) continue;
         PartDef d;

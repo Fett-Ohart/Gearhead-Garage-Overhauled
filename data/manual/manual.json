@@ -30,7 +30,8 @@
    "sections": [
     "Car Editor",
     "Model Creator",
-    "Sharing"
+    "Sharing",
+    "Your Vehicles"
    ]
   },
   {
@@ -683,7 +684,7 @@
     "Save one of your own vehicles as a .ghshare file and give it to a friend. IMPORT in the Car Editor takes it in."
    ],
    "depth": [
-    "A share file holds the whole vehicle: model, textures, parts and rules."
+    "A share file holds the whole vehicle: model, textures, parts and rules, its description and its owner's manual page."
    ],
    "see": [
     "car_editor"
@@ -692,6 +693,28 @@
     "ghshare",
     "trade",
     "import"
+   ]
+  },
+  {
+   "id": "owners_manual",
+   "tab": "maker",
+   "section": "Sharing",
+   "title": "Owner's Manual and Turntable",
+   "basics": [
+    "TOOLS in the Car Editor: Describe gives your vehicle a line or two, shown on its Car Lot card. Owner's manual page writes its page here, under Your Vehicles."
+   ],
+   "depth": [
+    "Owner's manual picture uses the view shown in the editor. The page, its picture and the description travel in share files.",
+    "Turntable clip saves a spinning GIF of any vehicle in the clips folder, ready to show off."
+   ],
+   "see": [
+    "share_files",
+    "car_editor"
+   ],
+   "words": [
+    "gif",
+    "description",
+    "clip"
    ]
   },
   {

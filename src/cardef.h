@@ -88,6 +88,8 @@ struct CarDef {
     int often = 2;
     float value = 1.0f;
     std::vector<std::string> tags;
+    std::string about;               // G2: car.json "about", what the vehicle is (Car Lot card, the Shop Manual)
+    std::string owners;              // G3: car.json "owners", the owner's manual page text (the Shop Manual's Your Vehicles)
     const PartDef* part(int id) const;
 };
 

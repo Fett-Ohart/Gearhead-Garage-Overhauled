@@ -55,6 +55,7 @@ struct ManualPage {
     std::string unlock;                      // "" = always; else a condition the game answers (spoilers)
     std::string live;                        // "" = plain; else rows from set_live(live, ...) on the right page
     std::string live_empty = "Nobody yet.";  // shown when the live list is empty
+    bool extra = false;                      // made by the game (set_extra_pages), not from manual.json
 };
 
 struct ManualTab {
@@ -91,6 +92,10 @@ public:
         for (const auto& l : live_) if (l.first == name && l.second) return true;
         return false;
     }
+
+    // Pages the game makes (G3: owner's manual pages of the player's own vehicles). Each replaces the last set;
+    // a page whose tab or section is unknown, or whose id is taken, is left out. A picture may be a file on disk.
+    void set_extra_pages(std::vector<ManualPage> extra);
 
     // Live pages: rows the game makes when the page is shown (the right page lists them, TURN PAGE steps
     // through more than fit).

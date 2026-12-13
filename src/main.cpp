@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <memory>
 #include <map>
@@ -53,6 +54,7 @@
 #include "keys.h"
 #include "saves.h"
 #include "records.h"
+#include "gifwrite.h"
 #include "manual.h"
 #include "tooltips.h"
 #include "achievements.h"
@@ -892,6 +894,12 @@ int main(int argc, char** argv) {
     bool show_photo_model = false;  // "Model in Photo" in the workshop
     bool camera_mode = false;       // Camera tool: a click in the 3D view takes a photo (0x40d172)
     bool photo_pending = false;     // take the photo at this frame's 3D draw
+    std::string owners_pic_pending;  // Car Editor (G3): save the 3D view here at this frame's 3D draw
+    constexpr int kTurntableFrames = 48;  // Car Editor (G1): a full turn
+    int turntable_left = 0;
+    float turntable_yaw0 = 0;
+    std::string turntable_name;
+    std::vector<std::vector<uint8_t>> turntable_frames;
     bool modeler_photo_pending = false;  // the Model Creator's Photo tool: a clean picture of the model
     Uint64 flash_until = 0;         // white flash after a photo
     bool window_away = false;       // the window lost focus (Pause When Away)
@@ -3024,6 +3032,28 @@ int main(int argc, char** argv) {
     auto manual_on = [&]() { return settings.updated() && !manual.pages().empty(); };
     auto open_manual = [&]() {
         if (!manual_on()) return false;
+        {   // G3: the owner's manual pages of the player's own vehicles (Your Vehicles), read fresh each time
+            std::vector<gh::ManualPage> own;
+            for (const auto& folder : car_list) {
+                if (pack.exists("cars/" + folder + "/" + folder + ".gltf")) continue;
+                const auto j = custom_pack.load_json("cars/" + folder + "/car.json");
+                if (!j || !j->is_object() || !j->contains("owners") || !(*j)["owners"].is_string()) continue;
+                gh::ManualPage p;
+                p.id = "own:" + folder;
+                p.tab = "maker";
+                p.section = "Your Vehicles";
+                p.title = j->value("name", folder);
+                const std::string about = j->contains("about") && (*j)["about"].is_string() ? (*j)["about"].get<std::string>() : "";
+                p.basics = {about.empty() ? std::string("One of your own, made in the Model Creator.") : about.substr(0, gh::CarEditor::kVehicleAboutMax)};
+                p.depth = {(*j)["owners"].get<std::string>().substr(0, gh::CarEditor::kOwnersMax)};
+                const std::string pic = gh::u8str(gh::u8path(custom_root) / "cars" / gh::u8path(folder) / "owners.png");
+                std::error_code ec;
+                if (std::filesystem::is_regular_file(gh::u8path(pic), ec)) p.pic = {pic, p.title, 0, 100, {}};
+                p.words = {"your vehicles", "owner"};
+                own.push_back(std::move(p));
+            }
+            manual.set_extra_pages(std::move(own));
+        }
         manual.open(ui.current_name());
         sounds.play("sound/Sound16/dialog/dialog8.wav");
         return true;
@@ -3482,6 +3512,12 @@ int main(int argc, char** argv) {
                 row("light", std::string("Light: ") + gh::ModelCreator::light_name(modeler.light_preview) + " (click for the next)");
                 row("beside", ghost_gpu && ghost_in_editor ? "Side by side: take the other vehicle away" : "Side by side with an official vehicle...");
                 if (editor.editable()) row("share", "Make a share file (give it to another player for their IMPORT)");
+                row("turntable", "Turntable clip: a spinning GIF of this vehicle, saved in clips");
+                if (editor.editable()) {  // G2, G3: its own words, shown on the Car Lot card and in the Shop Manual
+                    row("vabout", "Describe " + editor.def().name + " (Car Lot card, Shop Manual)...");
+                    row("owners", "Owner's manual page (Shop Manual, Your Vehicles; goes in share files)...");
+                    row("owners_pic", "Owner's manual picture: use the view shown now");
+                }
                 if (editor.editable()) {
                     row("startview", "Workshop start view: use the view shown now");
                     if (editor.def().has_start_view) row("startview_clear", "Workshop start view: back to the usual one");
@@ -3672,6 +3708,22 @@ int main(int argc, char** argv) {
                 std::string nm = folder;
                 for (const auto& ci : gh::list_cars(pack)) if (ci.folder == folder) nm = ci.name;
                 editor.status = "Beside it: " + nm + b;
+                return;
+            }
+            if (t == "vabout" || t == "owners") {  // G2, G3: typed like a part's description
+                editor.open_about(t == "vabout" ? gh::CarEditor::kAboutVehicle : gh::CarEditor::kAboutOwners);
+                return;
+            }
+            if (t == "owners_pic") {  // G3: the view as it is now, into the vehicle's folder (so share files carry it)
+                owners_pic_pending = gh::u8str(gh::u8path(custom_root) / "cars" / gh::u8path(editor.car().folder) / "owners.png");
+                return;
+            }
+            if (t == "turntable") {  // G1: a spinning clip, recorded over the next frames
+                turntable_frames.clear();
+                turntable_left = kTurntableFrames;
+                turntable_yaw0 = cam.yaw;
+                turntable_name = editor.car().folder;
+                editor.status = "Recording the turntable clip...";
                 return;
             }
             if (t == "share") {  // C7: <userdata>/share/<folder>.ghshare
@@ -6261,6 +6313,55 @@ int main(int argc, char** argv) {
                     if (pix) SDL_DestroySurface(pix);
                 }
             }
+            if ((turntable_left > 0 || !owners_pic_pending.empty()) && ui.current_name() == "editor") {
+                // G1 / G3: the vehicle alone (no ghost), drawn off screen at 320x240 (picture: 480x360)
+                std::vector<gh::Renderer3D::Item> shot_items = items;
+                for (size_t k = 1; k < shot_items.size();)
+                    if (shot_items[k].model == ghost_gpu) shot_items.erase(shot_items.begin() + long(k)); else ++k;
+                if (!shot_items.empty()) shot_items[0].tints = nullptr;
+                const bool pic = !owners_pic_pending.empty();
+                const int pw = pic ? 480 : 320, ph = pic ? 360 : 240;
+                gh::Camera c = cam;
+                if (!pic) c.yaw = turntable_yaw0 + 6.2831853f * float(kTurntableFrames - turntable_left) / float(kTurntableFrames);
+                SDL_Texture* shot = r3d.draw(pw, ph, c, shot_items, bg, nullptr);
+                SDL_Texture* frame = shot ? SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET, pw, ph) : nullptr;
+                SDL_Surface* rgba = nullptr;
+                if (frame) {
+                    SDL_Texture* before = SDL_GetRenderTarget(ren);
+                    SDL_SetRenderTarget(ren, frame);
+                    SDL_RenderTexture(ren, shot, nullptr, nullptr);
+                    if (SDL_Surface* pix = SDL_RenderReadPixels(ren, nullptr)) {
+                        rgba = SDL_ConvertSurface(pix, SDL_PIXELFORMAT_RGBA32);
+                        SDL_DestroySurface(pix);
+                    }
+                    SDL_SetRenderTarget(ren, before);
+                    SDL_DestroyTexture(frame);
+                }
+                if (pic) {
+                    const std::string file = owners_pic_pending;
+                    owners_pic_pending.clear();
+                    flash_until = SDL_GetTicks() + 250;
+                    editor.status = rgba && SDL_SavePNG(rgba, file.c_str()) ? "Owner's manual picture saved." : "Couldn't save the picture.";
+                    draw.forget_file(file);
+                } else {
+                    if (rgba && rgba->w == pw && rgba->h == ph) {
+                        std::vector<uint8_t> px(size_t(pw) * size_t(ph) * 4);
+                        for (int y = 0; y < ph; ++y)
+                            std::memcpy(px.data() + size_t(y) * size_t(pw) * 4, static_cast<const uint8_t*>(rgba->pixels) + size_t(y) * size_t(rgba->pitch), size_t(pw) * 4);
+                        turntable_frames.push_back(std::move(px));
+                    }
+                    if (--turntable_left == 0) {
+                        const auto dir = gh::u8path(userdir.empty() ? "." : userdir) / "clips";
+                        std::error_code ec;
+                        std::filesystem::create_directories(dir, ec);
+                        const std::string file = gh::u8str(dir / gh::u8path(turntable_name + ".gif"));
+                        editor.status = gh::write_gif(file, turntable_frames, pw, ph, 6)
+                            ? "Saved clips/" + turntable_name + ".gif" : "Couldn't save the turntable clip.";
+                        turntable_frames.clear();
+                    }
+                }
+                if (rgba) SDL_DestroySurface(rgba);
+            }
             // Camera (0x40d172): the car drawn over the whole 640x480 frame, the Mekada logo at 5,5, saved under
             // SnapShots/<mechanic>/NNN (first free number below 1000; Enhanced keeps going), then a white flash.
             if (photo_pending && photo_room()) {
@@ -6785,14 +6886,16 @@ int main(int argc, char** argv) {
                     static const char* paints[4] = {"Fresh", "Worn", "Weathered", "Rusty"};
                     const float worth = gh::car_value(*car_state) * gh::paint_value_factor(car_worn);
                     const int missing = gh::missing_stock_parts(*car_state);
-                    const std::string lines[3] = {
+                    std::vector<std::string> lines = {
                         "Worth about $" + std::to_string(int(std::lround(worth))),
                         missing == 0 ? std::string("Nothing missing") : std::to_string(missing) + (missing == 1 ? " part missing" : " parts missing"),
                         std::string("Paint: ") + paints[std::clamp(car_worn, 0, 3)]};
+                    if (!car_def.about.empty())  // G2: the maker's own words, a line or two
+                        for (const auto& l : gh::Fonts::wrap(font_std, car_def.about, 240)) if (lines.size() < 5) lines.push_back(l);
                     float w = 0;
                     for (const auto& l : lines) w = std::max(w, float(font_std.width(l)));
                     w += 8;
-                    const float lh = float(font_std.height()), h = (lh + 1) * 3 + 7;
+                    const float lh = float(font_std.height()), h = (lh + 1) * float(lines.size()) + 7;
                     float x = mouse.x + 20, y = mouse.y + 18;
                     if (x + w > 638) x = mouse.x - w - 4;
                     if (y + h > 478) y = mouse.y - h - 4;
@@ -6801,7 +6904,7 @@ int main(int argc, char** argv) {
                     fill_at(ren, draw, edge);
                     SDL_SetRenderDrawColor(ren, 0, 0, 0, 235);
                     fill_at(ren, draw, box);
-                    for (int i = 0; i < 3; ++i) font_std.draw(draw, lines[i], x + 4, y + 4 + (lh + 1) * float(i));
+                    for (size_t i = 0; i < lines.size(); ++i) font_std.draw(draw, lines[i], x + 4, y + 4 + (lh + 1) * float(i));
                 }
             }
         }

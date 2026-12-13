@@ -146,6 +146,25 @@ bool Manual::load(const nlohmann::json& j, std::string* why) {
     return true;
 }
 
+void Manual::set_extra_pages(std::vector<ManualPage> extra) {
+    pages_.erase(std::remove_if(pages_.begin(), pages_.end(), [&](const ManualPage& p) { return p.extra; }), pages_.end());
+    for (auto& p : extra) {
+        const ManualTab* tab = nullptr;
+        for (const auto& t : tabs_) if (t.id == p.tab) tab = &t;
+        if (!tab || std::find(tab->sections.begin(), tab->sections.end(), p.section) == tab->sections.end() || find_page(p.id)) continue;
+        p.extra = true;
+        // After the last page of its tab and section, so the contents keep their order.
+        auto at = pages_.end();
+        for (auto it = pages_.begin(); it != pages_.end(); ++it)
+            if (it->tab == p.tab) {
+                const auto& s = tab->sections;
+                if (std::find(s.begin(), s.end(), it->section) <= std::find(s.begin(), s.end(), p.section)) at = it + 1;
+            }
+        pages_.insert(at, std::move(p));
+    }
+    if (!page_.empty() && !find_page(page_)) page_.clear();
+}
+
 void Manual::set_live(const std::string& name, std::function<std::vector<ManualEntry>()> f) {
     for (auto& [n, fn] : live_)
         if (n == name) { fn = std::move(f); return; }
@@ -618,7 +637,10 @@ void Manual::draw(Draw2D& d, const Fonts& f, uint64_t now) const {
     };
     auto media = [&](const ManualMedia& m, SDL_FRect r) {
         d.fill_rect({r.x - 2, r.y - 2, r.w + 4, r.h + 4}, {30, 30, 30, 255});
-        const bool ok = m.frames > 0 ? d.draw_file(pack_root_ + "/" + m.frame_path(now), r) : d.draw_fit(m.file, r.x, r.y, r.w, r.h);
+        const bool on_disk = !m.file.empty() && (m.file[0] == '/' || (m.file.size() > 2 && m.file[1] == ':'));  // a player's picture
+        const bool ok = m.frames > 0 ? d.draw_file(pack_root_ + "/" + m.frame_path(now), r)
+                        : on_disk    ? d.draw_file(m.file, r)
+                                     : d.draw_fit(m.file, r.x, r.y, r.w, r.h);
         if (!ok) d.fill_rect(r, {77, 74, 77, 255});
         for (const auto& c : m.callouts) {
             const float cx = r.x + c.x * r.w, cy = r.y + c.y * r.h;
