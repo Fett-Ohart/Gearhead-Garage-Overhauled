@@ -133,7 +133,8 @@
    "pic": {
     "file": "manual/pics/esc_menu.png",
     "caption": "The Esc menu in the Workshop."
-   }
+   },
+   "see": []
   },
   {
    "id": "air_ratchet",
@@ -186,16 +187,6 @@
    },
    "see": [
     "air_ratchet"
-   ]
-  },
-  {
-   "id": "ch2_secret",
-   "tab": "jobs",
-   "section": "Jobs and Story",
-   "title": "Chapter 2",
-   "unlock": "chapter2",
-   "basics": [
-    "A test page that only shows once Chapter 2 opens."
    ]
   }
  ]
