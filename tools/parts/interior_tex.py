@@ -236,9 +236,38 @@ def digital(out):
     return _save(img, out, 'int_digital.png')
 
 
+def rubber_mat(out):
+    """A black rubber floor mat: raised ribs across it and a plain border (open vehicles, side-by-sides and buggies)."""
+    W = 64
+    a = np.zeros((W, W, 3), np.float32) + (30, 30, 32)
+    for y in range(6, W - 6):
+        if (y // 3) % 2 == 0:
+            a[y, 6:W - 6] = (46, 46, 49)
+    a[:3, :], a[-3:, :], a[:, :3], a[:, -3:] = 20, 20, 20, 20
+    a = _noise(a, 4)
+    return _save(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), out, 'int_rubber_mat.png')
+
+
+def camo(out):
+    """Woodland camo cloth (side-by-side seat covers): soft blobs of olive, brown, tan and black."""
+    W = 64
+    a = np.zeros((W, W, 3), np.float32) + (96, 104, 60)
+    for col, n, r in (((112, 84, 52), 9, 7), ((176, 160, 112), 7, 5), ((34, 34, 28), 8, 4)):
+        for _ in range(n):
+            cx, cy = rng.integers(0, W, 2)
+            for y in range(W):
+                for x in range(W):
+                    dx, dy = min(abs(x - cx), W - abs(x - cx)), min(abs(y - cy), W - abs(y - cy))
+                    if (dx / 1.6) ** 2 + dy ** 2 < r * r:
+                        a[y, x] = col
+    a = _noise(a, 6)
+    img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.6))
+    return _save(img, out, 'int_camo.png')
+
+
 ALL = (gauge, gauge_white, cluster, radio, head_unit, carpet, plush, carpet_wide, plush_wide, headliner, suede, door_card, tuck_roll, tuck_roll_panel,
        tuck_roll_seat, sheepskin,
-       saddle_blanket, dash_vinyl, digital)
+       saddle_blanket, dash_vinyl, digital, rubber_mat, camo)
 
 
 def all_textures(out):
