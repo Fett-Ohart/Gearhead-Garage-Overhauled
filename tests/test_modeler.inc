@@ -1522,6 +1522,19 @@ TEST(modeler_props) {
     CHECK(mc.doc.place == "hall" && gh::prop_spots("hall") == gh::kHallPropSpots);
     CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err) && back.place == "hall");
     mc.run_tool("prop_place");
+    CHECK(mc.doc.place == "workshop" && gh::prop_spots("workshop") == gh::kBayPropSpots);  // D2: the workshop bay
+    CHECK(gh::model_from_json(gh::model_to_json(mc.doc), back, err) && back.place == "workshop");
+    {   // the bay spots stand inside the room, by the walls, off the car
+        const gh::Vec3 lo{-150, -40, -70}, hi{170, 40, 60};
+        for (int i = 0; i < gh::kBayPropSpots; ++i) {
+            float face = 0;
+            const char* wall = "";
+            const gh::Vec3 at = gh::bay_prop_spot(i, lo, hi, -46, face, wall);
+            CHECK(at.y == -46 && (at.z < lo.z - 40 || at.z > hi.z + 40 || at.x > hi.x + 40));
+            CHECK(std::string(wall) == (i == 0 ? "left" : i == 1 ? "right" : "back"));
+        }
+    }
+    mc.run_tool("prop_place");
     CHECK(mc.doc.place.empty());
     mc.run_tool("prop_place");
     CHECK(mc.doc.place == "lot");
@@ -1846,6 +1859,23 @@ TEST(modeler_edges_corners_glass_band_and_triangle_budget) {
     CHECK(b.shape == gh::Shape::tube && b.part == "Windshield" && b.path.size() == 5 && b.size.x < 6 && b.size.z > 90);
     mc.select(0);
     CHECK(!mc.add_glass_band(2));                             // not glass
+    // A4: a seam round a door panel, on its outer face (a left-side door: z below the middle)
+    mc.add(gh::Shape::box);
+    gh::MPiece& door = mc.doc.pieces[size_t(mc.selected)];
+    door.size = {60, 40, 3};
+    door.pos = {0, 30, -40};
+    door.part = "Left Door";
+    const int door_i = mc.selected;
+    bool seam_row = false;
+    for (const auto& r : mc.all_tool_rows()) seam_row |= r.id == "seam";
+    CHECK(seam_row && mc.add_seam_line(0.6f));
+    const gh::MPiece& sm = mc.doc.pieces.back();
+    CHECK(sm.shape == gh::Shape::tube && sm.part == "Left Door" && sm.path.size() == 5 && !sm.paint);
+    CHECK(std::fabs(sm.path[0][2] + 1.5f) < 0.01f);           // on the outer (left) face
+    CHECK(sm.color[0] < 0.05f && sm.thick < 1);
+    mc.select(int(before) - 1);                                // glass gets a band, not a seam
+    CHECK(mc.doc.pieces[size_t(mc.selected)].finish == 4 && !mc.add_seam_line(0.6f));
+    mc.select(door_i);
     // the type's triangle budget: past it, the model check says so
     gh::ModelDoc big = mc.doc;
     gh::KindProfile k = gh::kind_profile("car");

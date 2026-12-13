@@ -253,6 +253,21 @@ Image instant_photo(const Image& face) {
     return im;
 }
 
+Vec3 bay_prop_spot(int i, Vec3 car_min, Vec3 car_max, float floor_y, float& facing, const char*& wall) {
+    const float M = kUnitsPerMetre;  // the same room as make_bay
+    const float cx = (car_min.x + car_max.x) * 0.5f, cz = (car_min.z + car_max.z) * 0.5f;
+    const float len = car_max.x - car_min.x, wid = car_max.z - car_min.z;
+    const float hx = std::max(4.0f * M, len * 0.5f + 1.6f * M);
+    const float hz = std::max(3.0f * M, wid * 0.5f + 1.8f * M);
+    const float x1 = cx + hx, z0 = cz - hz, z1 = cz + hz;
+    switch (std::clamp(i, 0, kBayPropSpots - 1)) {
+    case 0: facing = -1.5707963f; wall = "left"; return {cx - hx * 0.45f, floor_y, z0 + 0.6f * M};
+    case 1: facing = 1.5707963f; wall = "right"; return {cx - hx * 0.45f, floor_y, z1 - 0.6f * M};
+    case 2: facing = 3.14159265f; wall = "back"; return {x1 - 0.6f * M, floor_y, cz - hz * 0.55f};
+    default: facing = 3.14159265f; wall = "back"; return {x1 - 0.6f * M, floor_y, cz + hz * 0.55f};
+    }
+}
+
 Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Image>& photos) {
     const float M = kUnitsPerMetre;
     const float cx = (car_min.x + car_max.x) * 0.5f, cz = (car_min.z + car_max.z) * 0.5f;

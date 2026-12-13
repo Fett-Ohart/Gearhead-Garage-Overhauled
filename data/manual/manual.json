@@ -708,7 +708,7 @@
    ],
    "depth": [
     "Shape: repeat, spin, taper, bend, crease and shoulder lines, sharp or round shell corners, axles, twin and steering wheels, and hoods and doors that open.",
-    "Paint: zones, a stripe guide and a black band round glass. Checks: the model check and earlier saves. By ADD A SHAPE, the triangle count against its budget."
+    "Paint: zones, a stripe guide, a black band round glass and seam lines round panels. Checks: the model check and earlier saves. By ADD A SHAPE, the triangle count against its budget."
    ],
    "see": [
     "model_creator",
@@ -777,7 +777,7 @@
    "section": "Model Creator",
    "title": "Props",
    "basics": [
-    "The Model Creator makes props too: signs, booths and other pieces that stand on the car lot (either row) or in the auction hall at the spot you pick. A prop can wait until it unlocks."
+    "The Model Creator makes props too: signs, booths, tool chests and other pieces that stand on the car lot (either row), in the auction hall or in the workshop bay at the spot you pick. A prop can wait until it unlocks."
    ],
    "see": [
     "model_creator",

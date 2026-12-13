@@ -18,6 +18,12 @@ namespace gh {
 // cork board on the back wall as pinned instant photos ("bay:back:photos", "bay:back:cork").
 inline constexpr size_t kBayPhotos = 12;
 Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Image>& photos = {});
+// Where the player's props (Model Creator, place "workshop", D2) stand in the bay: two along the side walls near
+// the door, two against the back wall either side of the cork board, clear of the bench, chest, tyres and drum.
+// facing turns the prop's front (+x) into the room. wall: the bay wall it stands by ("left", "right", "back"),
+// so it is left out with that wall when the camera moves past it.
+inline constexpr int kBayPropSpots = 4;
+Vec3 bay_prop_spot(int i, Vec3 car_min, Vec3 car_max, float floor_y, float& facing, const char*& wall);
 // A customer's face as an instant photo: white card, the picture in the square, a wider margin below.
 Image instant_photo(const Image& face);
 

@@ -3157,7 +3157,7 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
         d.prop = true;
         d.place = pj.value("place", std::string("lot"));
         if (pj.contains("unlock") && pj["unlock"].is_string()) d.prop_unlock = pj["unlock"].get<std::string>().substr(0, 64);
-        if (d.place != "lot" && d.place != "lot2" && d.place != "stage" && d.place != "hall") d.place.clear();
+        if (d.place != "lot" && d.place != "lot2" && d.place != "stage" && d.place != "hall" && d.place != "workshop") d.place.clear();
         d.spot = std::clamp(pj.value("spot", 0), 0, 99);
         d.turn = std::fmod(pj.value("turn", 0.0f), 360.0f);
         d.kind = "car";
@@ -4814,27 +4814,41 @@ bool ModelCreator::set_corners(float front, float middle, float back) {
     return true;
 }
 
-bool ModelCreator::add_glass_band(float width) {
-    if (selected < 0) { status = "Pick a glass piece first."; return false; }
+bool ModelCreator::add_glass_band(float width) { return add_edge_band(width, false); }
+bool ModelCreator::add_seam_line(float width) { return add_edge_band(width, true); }
+
+bool ModelCreator::add_edge_band(float width, bool seam) {
+    if (selected < 0) { status = seam ? "Pick a panel first." : "Pick a glass piece first."; return false; }
     const MPiece g = doc.pieces[size_t(selected)];
-    if (g.finish != 4 && g.zone != "glass") { status = "Only glass pieces get a band."; return false; }
-    if (g.shape != Shape::box && g.shape != Shape::outline) { status = "Bands go round box and outline glass."; return false; }
+    const bool glass = g.finish == 4 || g.zone == "glass";
+    if (!seam && !glass) { status = "Only glass pieces get a band."; return false; }
+    if (seam && glass) { status = "Glass gets a band, not a seam."; return false; }
+    if (g.shape != Shape::box && g.shape != Shape::outline) {
+        status = seam ? "Seams go round box and outline panels." : "Bands go round box and outline glass.";
+        return false;
+    }
     if (doc.pieces.size() >= kMaxPieces) { status = "Too many pieces."; return false; }
-    width = std::clamp(width, 0.5f, 8.0f);
+    width = seam ? std::clamp(width, 0.2f, 2.0f) : std::clamp(width, 0.5f, 8.0f);
     MPiece b = new_piece(Shape::tube, doc);
-    b.name = g.name + " Band";
+    b.name = g.name + (seam ? " Seam" : " Band");
     b.part = g.part;
     b.node = g.node;
     b.region = g.region;
     b.pos = g.pos;
     b.rot = g.rot;
-    b.color[0] = b.color[1] = b.color[2] = 0.04f;
+    b.color[0] = b.color[1] = b.color[2] = seam ? 0.02f : 0.04f;
     b.paint = false;
-    b.finish = 9;  // rubber
+    b.finish = seam ? 0 : 9;  // a seam is a plain dark gap; a band is rubber
     b.zone.clear();
     b.smooth = true;
     b.path.clear();
-    const float in = width * 0.5f;  // the band's middle sits just inside the glass's edge
+    // a band's middle sits just inside the glass's edge; a seam sits on the panel's edge, on its outer face
+    // (the side away from the middle of the vehicle), so it shows as a dark gap between this panel and the next
+    const float in = seam ? width * 0.25f : width * 0.5f;
+    auto outer = [&](int axis, float half) {
+        const float c = axis == 0 ? g.pos.x : axis == 1 ? g.pos.y : g.pos.z;
+        return seam ? (c < -1 ? -half : half) : 0.0f;
+    };
     if (g.shape == Shape::outline && g.points.size() >= 3) {
         float lx = 1e9f, hx = -1e9f, ly = 1e9f, hy = -1e9f;
         for (const auto& q : g.points) { lx = std::min(lx, q[0]); hx = std::max(hx, q[0]); ly = std::min(ly, q[1]); hy = std::max(hy, q[1]); }
@@ -4844,7 +4858,7 @@ bool ModelCreator::add_glass_band(float width) {
             float x = (q[0] - cx) * kx, y = (q[1] - cy) * ky;
             const float len = std::sqrt(x * x + y * y);
             if (len > in) { x -= x / len * in; y -= y / len * in; }
-            b.path.push_back({x, y, 0});
+            b.path.push_back({x, y, outer(2, g.size.z * 0.5f)});
         }
     } else {  // a box: round the edge of its two big sides (the thin axis is across the glass)
         const float s[3] = {g.size.x, g.size.y, g.size.z};
@@ -4857,17 +4871,18 @@ bool ModelCreator::add_glass_band(float width) {
             std::array<float, 3> q{0, 0, 0};
             q[size_t(a)] = k[0];
             q[size_t(c)] = k[1];
+            q[size_t(thin)] = outer(thin, s[thin] * 0.5f);
             b.path.push_back(q);
         }
     }
-    if (b.path.size() < 3) { status = "That glass has no edge to follow."; return false; }
+    if (b.path.size() < 3) { status = seam ? "That panel has no edge to follow." : "That glass has no edge to follow."; return false; }
     b.path.push_back(b.path.front());  // round the whole edge
     b.thick = width;
     fit_tube_size(b);
     begin_edit();
     doc.pieces.push_back(std::move(b));
     selected = int(doc.pieces.size()) - 1;
-    status = "Added a black band round the glass (it comes off with the glass).";
+    status = seam ? "Added a seam round the panel (it comes off with the panel)." : "Added a black band round the glass (it comes off with the glass).";
     done();
     return true;
 }
@@ -5053,7 +5068,7 @@ std::string class_label(const std::string& c) {
 
 const char* prop_place_name(const std::string& place) {
     return place == "lot" ? "the car lot" : place == "lot2" ? "the car lot, second row" : place == "stage" ? "the auction stage"
-         : place == "hall" ? "the auction hall" : "nowhere (put away)";
+         : place == "hall" ? "the auction hall" : place == "workshop" ? "the workshop bay" : "nowhere (put away)";
 }
 
 std::vector<ModelCreator::ToolRow> ModelCreator::all_tool_rows() const {
@@ -5154,6 +5169,9 @@ std::vector<ModelCreator::ToolRow> ModelCreator::all_tool_rows() const {
     if (sel && (doc.pieces[size_t(selected)].finish == 4 || doc.pieces[size_t(selected)].zone == "glass") &&
         (doc.pieces[size_t(selected)].shape == Shape::box || doc.pieces[size_t(selected)].shape == Shape::outline))
         v.push_back({"glass_band", "Black band round the glass..."});
+    if (sel && !doc.prop && doc.pieces[size_t(selected)].finish != 4 && doc.pieces[size_t(selected)].zone != "glass" &&
+        (doc.pieces[size_t(selected)].shape == Shape::box || doc.pieces[size_t(selected)].shape == Shape::outline))
+        v.push_back({"seam", "Seam line round this panel..."});
     v.push_back({"add:spin", "New spin shape (rims, lamps, tanks)"});
     if (!axles().empty()) v.push_back({"axle_add", "Add an axle behind the last one"});
     if (wheel) v.push_back({"axle_remove", "Remove this wheel's axle"});
@@ -5181,7 +5199,7 @@ int ModelCreator::tool_group_of(const std::string& id) {
     };
     if (is({"view:", "measure", "ghost", "photo", "show_open"})) return 0;
     if (is({"repeat_row", "repeat_ring", "shape", "edges", "corners", "add:spin", "axle_add", "axle_remove", "duals", "steering", "sit_on_body", "chrome_shell", "moves"})) return 1;
-    if (is({"roof", "zone", "glass_band", "stripe_line", "stripe_centre", "stripe_auto", "paint_preview"})) return 2;
+    if (is({"roof", "zone", "glass_band", "seam", "stripe_line", "stripe_centre", "stripe_auto", "paint_preview"})) return 2;
     if (is({"decal", "interior", "with_wheel", "hitch", "brakes", "standard_parts"})) return 3;
     if (is({"engine", "prop_place", "prop_spot", "prop_turn", "prop_unlock", "remake_fresh"})) return 4;
     if (is({"check", "backups"})) return 5;
@@ -5299,7 +5317,8 @@ std::string ModelCreator::run_tool(const std::string& id) {
     if (doc.prop && (id == "prop_place" || id == "prop_spot" || id == "prop_turn")) {
         begin_edit();
         if (id == "prop_place") {
-            doc.place = doc.place == "lot" ? "lot2" : doc.place == "lot2" ? "stage" : doc.place == "stage" ? "hall" : doc.place == "hall" ? "" : "lot";
+            doc.place = doc.place == "lot" ? "lot2" : doc.place == "lot2" ? "stage" : doc.place == "stage" ? "hall"
+                      : doc.place == "hall" ? "workshop" : doc.place == "workshop" ? "" : "lot";
             doc.spot = 0;
         } else if (id == "prop_spot" && prop_spots(doc.place) > 0) {
             doc.spot = (doc.spot + 1) % prop_spots(doc.place);
@@ -5430,6 +5449,12 @@ std::string ModelCreator::run_tool(const std::string& id) {
         status = "Corner roundness along the shell: 0 sharp, 100 round. Slices between blend.";
         return {};
     }
+    if (id == "seam" && p) {
+        active_tool = id;
+        tool_opts = {{"Seam width", 0.6f, 0.2f, 2, false}};
+        status = "A thin dark gap round the panel, so doors, hood and trunk read as separate panels.";
+        return {};
+    }
     if (id == "glass_band" && p) {
         active_tool = id;
         tool_opts = {{"Band width", 2, 1, 8}};
@@ -5463,6 +5488,7 @@ bool ModelCreator::apply_tool() {
     else if (active_tool == "edges") ok = set_edges(val(0), val(1), val(2), val(3) / 100);
     else if (active_tool == "corners") ok = set_corners(val(0) / 100, val(1) / 100, val(2) / 100);
     else if (active_tool == "glass_band") ok = add_glass_band(val(0));
+    else if (active_tool == "seam") ok = add_seam_line(val(0));
     else if (active_tool == "tire") ok = make_tire_part(int(val(0)), int(val(1)), int(val(2)));
     else if (active_tool == "moves") { ok = set_moves(int(val(0)), val(1)); if (ok && int(val(0)) > 0) { doc.show_open = true; ++version_; } }
     if (ok) cancel_tool();
@@ -6814,7 +6840,7 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
         const std::string title = active_tool == "repeat_row" ? "REPEAT IN A ROW" : active_tool == "repeat_ring" ? "REPEAT AROUND"
                                   : active_tool == "shape" ? "TAPER AND BEND" : active_tool == "tire" ? "TIRE MAKER"
                                   : active_tool == "edges" ? "CREASE AND SHOULDER" : active_tool == "corners" ? "CORNERS"
-                                  : active_tool == "glass_band" ? "GLASS BAND" : active_tool;
+                                  : active_tool == "glass_band" ? "GLASS BAND" : active_tool == "seam" ? "SEAM LINE" : active_tool;
         lt.draw(d, title, float(x), row(6) + 5);
         const bool two = tool_opts.size() > 4;
         for (int k = 0; k < int(tool_opts.size()) && k < (two ? 6 : 4); ++k) {

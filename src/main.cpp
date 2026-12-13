@@ -7913,6 +7913,23 @@ int main(int argc, char** argv) {
                     items.emplace_back();
                     items.back().model = bay_gpu;
                     items.back().hidden_nodes = &bay_hide;
+                    if (settings.updated()) {  // D2: the player's props in the bay, left out with a wall the camera is past
+                        const gh::Mat4 bay_at = items.back().transform;
+                        props_refresh();
+                        for (const auto& ps : props_on_show) {
+                            if (ps.place != "workshop") continue;
+                            float face = 0;
+                            const char* wall = "";
+                            const gh::Vec3 at = gh::bay_prop_spot(ps.spot, car.min, car.max, bay_floor_y, face, wall);
+                            const std::string pre = std::string("bay:") + wall + ":";
+                            if (std::any_of(bay_hide.begin(), bay_hide.end(), [&](const std::string& n) { return n.rfind(pre, 0) == 0; }))
+                                continue;
+                            items.emplace_back();
+                            items.back().model = ps.gpu;
+                            items.back().transform = bay_at * gh::translate(at) *
+                                                     gh::rotate({0, 1, 0}, face + ps.turn * 3.14159265f / 180) * gh::translate({0, -ps.ground, 0});
+                        }
+                    }
                 }
             }
             // Enhanced: a two-wheeler stands on a stand under its engine in the Workshop (red paddock stand once

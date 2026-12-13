@@ -258,8 +258,10 @@ constexpr int kMoveKinds = 6;
 // Where props can stand (outdoor.h lot_prop_spot / stage_prop_spot / hall_prop_spot). C2: "lot2" by the second row
 // (shows once it is bought), "hall" round the auction hall's walls.
 constexpr int kLotPropSpots = 8, kStagePropSpots = 4, kHallPropSpots = 6;
+constexpr int kWorkshopPropSpots = 4;  // D2: the workshop bay (bay.h kBayPropSpots)
 inline int prop_spots(const std::string& place) {
-    return place == "lot" || place == "lot2" ? kLotPropSpots : place == "stage" ? kStagePropSpots : place == "hall" ? kHallPropSpots : 0;
+    return place == "lot" || place == "lot2" ? kLotPropSpots : place == "stage" ? kStagePropSpots : place == "hall" ? kHallPropSpots
+         : place == "workshop" ? kWorkshopPropSpots : 0;
 }
 const char* prop_place_name(const std::string& place);  // "the car lot", "the second row", ...; "" = "nowhere (put away)"
 // The road wheels of a model (wheel pieces touching the ground): car.json "wheels" for the lot's cinder blocks and the
@@ -434,6 +436,8 @@ public:
     bool set_corners(float front, float middle, float back);
     // A5: a black rubber band round the edge of the chosen glass piece (a new tube piece of its part); width in units.
     bool add_glass_band(float width);
+    // A4: a thin dark seam round a box or outline panel's edge, on its outer face (same part and node).
+    bool add_seam_line(float width);
     bool set_curve(float bulge, float bow);  // outlines and shells: curved panels (bulge out, bow along), units -50..50
     bool sit_on_body();
     bool chrome_shell();
@@ -565,6 +569,7 @@ public:
     static const std::vector<std::array<float, 3>>& palette();
 
 private:
+    bool add_edge_band(float width, bool seam);
     enum class Field { none, model_name, piece_name, number, part_name, trim_name, tool_opt, cost_min, cost_max, swaps, needs, blocked, off_first, covers };
     int tool_opt_ = 0;
     std::vector<ModelDoc> redo_;
