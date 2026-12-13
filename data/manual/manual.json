@@ -1722,7 +1722,7 @@
     "Lot List shows every car with its condition, worth and sale status. Its footer buys 4 more spaces at a time, up to 12 more, in a second row across the lane."
    ],
    "pic": {
-    "file": "manual/pics/carlot.png",
+    "file": "manual/pics/lot_spaces.png",
     "caption": "The Car Lot."
    },
    "see": [
