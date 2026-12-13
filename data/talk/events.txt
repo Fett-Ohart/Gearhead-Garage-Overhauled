@@ -1,0 +1,205 @@
+; Customer events (Enhanced).
+
+; ---------------- two-part jobs (D1) and grow-ups (D2): @follow event=<name> ----------------
+; who comes is set by the line that started it (story.txt then=): same, teen, parent, cop or other.
+@follow event=joyride age=teen mood=embarrassed,sad
+Remember the joyride? My {parent} says I'm paying for this one myself.
+So, about my {parent}'s {vehicle}. I'm the joyrider. I'm here to make amends.
+My {parent} grounded me until I'm thirty. I'm working off the repair bill.
+I'm the kid who took the {car} for a spin. I'm sorry. I'm still sorry. Very sorry.
+@follow event=hidden age=adult mood=smug,shifty,unimpressed
+Funny thing. My kid's {vehicle} suddenly looks brand new. Know anything about that?
+My teenager says nothing happened to their {vehicle}. You wouldn't happen to know otherwise?
+I found a receipt with your shop's name on it in my kid's jacket. Interesting.
+So my kid "didn't hit anything." But you fixed it anyway? Mm-hm.
+@follow event=wedding mood=happy,excited
+Back from the honeymoon! The {car} got us there and back. Mostly.
+We made it! Married! The {car} even got a "Just Married" sign. And a dent.
+Remember the wedding rush? Best day ever. The {car} was a star.
+@follow event=firstcar mood=excited,embarrassed,happy
+Remember me? First {vehicle}? It's now also my first dented {vehicle}.
+It's me, the first {vehicle} kid! I love it so much I drove it into a hedge.
+My first {vehicle} is still going strong. Except for the part that isn't.
+@follow event=show mood=excited,happy
+Blue ribbon! First place! The {car} was the belle of the show.
+We won! The judges wept. Okay, one judge sniffled. Same thing.
+@follow event=show mood=unimpressed,sad
+Second place. The judge drives a station wagon. Says it all.
+We lost to a {vehicle} with fuzzy dice. FUZZY DICE.
+@follow event=memory mood=tears,happy
+I took Grandma for a drive in it. She cried. I cried. The {vehicle} purred.
+It's running again, just like the old days. I had to come say thanks. And, well, fix this.
+@follow event=dents role=cop mood=unimpressed,smug,neutral
+Seen a {car} around with suspiciously new paint? No reason. Just asking.
+Routine question. Anybody bring in a dented {car} lately? Anyway, mine broke.
+I'm not here on official business. But if I were, I'd ask about a certain {car}.
+@follow event=interview mood=happy,excited
+Got the job! Thanks to you I made the interview on time. Now I need this fixed for work.
+I start Monday! The {car} got me there. Now let's keep it that way.
+@follow event=neighbor age=young,adult,senior mood=embarrassed,shifty
+I'm the neighbor. The one who backed into... yes. Now mine needs fixing too.
+You fixed my neighbor's {vehicle}, right? Small world. I may have been involved.
+@follow event=mailbox mood=embarrassed,unimpressed
+The mailbox won. Again.
+I got a new mailbox. Brick. In hindsight, a mistake.
+@follow event=roadtrip mood=happy,excited,exhausted
+Made it to the Grand Canyon and back! The {car} only complained once.
+Three thousand miles! Seven states! One flat! And now this.
+We drove to the ocean! The {car} saw a whale. Probably.
+@follow event=baby mood=happy,exhausted,excited
+It's a {boy|girl}! Drove them home in the {car}. Smooth as butter.
+New baby, no sleep, and now the {vehicle}. It's a theme.
+@follow event=prom age=teen mood=happy,excited,embarrassed
+Prom was amazing! The {car} was the star. My date was second.
+We got crowned prom royalty! Well, honorable mention. The {car} helped.
+@follow event=grownup age=young,adult mood=happy,excited
+Remember me? I was the kid with the beat-up {vehicle}. Look, my own {car} now!
+I grew up, got a job, and bought this {car}. You were my first mechanic. You're still my mechanic.
+@follow event=grownup age=young mood=happy,excited
+It's me! I used to come in here with my {parent}'s keys. Now I've got my own {car}.
+@follow event=grownup age=adult mood=happy,excited
+Years later and I still remember you. This {car} is mine. All mine. Mostly the bank's.
+
+; ---------------- mid-job phone calls (D3) ----------------
+@call
+Hey, it's me. While you're at it, could you also do something?
+Hi, me again. Quick question. Big favor.
+It's me! I forgot one thing.
+Oh good, you picked up. Listen.
+Sorry to bother you. One more thing.
+You're still working on my {car}, right? Great. So.
+@call age=senior
+Hello? Is this the garage? It's me, dear. I've been thinking.
+@call age=teen
+Hey, it's me. Don't be mad. Can you also do something?
+@call age=adult
+My {kid} just reminded me of something.
+
+@call_pay
+I'll pay {pay} more for it.
+There's {pay} in it for you.
+How's {pay} extra sound?
+{pay} more. Deal?
+@call_pay age=senior
+I'll add {pay}, dear.
+
+; ---------------- mystery noise (D5): the request names a sound, not a part ----------------
+@mystery region=engine
+It goes clunk-clunk when I start it. Then it goes clunk. Then nothing.
+There's a whistle under the hood. Like a tiny train.
+It coughs like my uncle in the morning.
+It makes a sound like a cat in a dryer.
+It goes putt-putt-BANG. Mostly BANG.
+It smells like burnt toast when it's warm. I didn't make toast.
+It shakes when it idles. Like it's nervous.
+It hums a little tune. Not a good tune.
+It ticks. Like a clock. Like a countdown.
+@mystery region=rgear
+It goes clunk-clunk when I turn left.
+There's a squeak every time I hit a bump. Every. Single. Bump.
+It pulls to the right like it's trying to get somewhere without me.
+It wobbles over forty. Under forty it just shudders.
+Something rattles underneath, like a tin can full of marbles.
+It groans when I brake. I groan too.
+It bounces like a pogo stick over the railroad tracks.
+@mystery region=engine vehicle=bike
+She sputters at every stoplight like she's got hiccups.
+@mystery region=rgear vehicle=bike
+There's a clatter from the chain. Or the wheel. Or my imagination.
+
+@mystery_hint1 region=engine
+The noise is definitely coming from the front. Under the hood, I'd guess.
+I think it's the engine. It's always the engine, isn't it?
+It gets worse when I rev it.
+@mystery_hint1 region=rgear
+It's down low somewhere. Near the wheels.
+It only happens when the wheels are turning. So, always.
+My {sibling} crawled under it and came out looking worried.
+@mystery_hint2
+My {sibling} says it might be the {part}. They also said that about the toaster.
+I looked it up. Could it be the {part}?
+A guy at {place} said "sounds like the {part}" and walked away.
+I'm no expert, but I'd check the {part}.
+
+; ---------------- rare bad customers (D9): never too punishing ----------------
+@bad_short
+Oh, um, I'm a little short. That's all I've got. Sorry!
+I thought I brought more. Here's most of it?
+Huh. My wallet's lighter than I remembered. Is this okay?
+I'll owe you the rest. In spirit.
+@bad_short age=teen
+I emptied my piggy bank. It's, um, almost enough.
+@bad_check
+Here's a check. It's good. Probably.
+I'll write you a check. Don't cash it until Tuesday.
+@bad_check age=senior
+Let me write you a check, dear. I'm sure there's money in there somewhere.
+
+@payback
+A letter came with a money order and a note: "Sorry about the check. Here's all of it, plus a little extra."
+The customer whose check bounced dropped off an envelope. All the money, and a box of cookies.
+Someone slid an envelope under the door: the money from that bounced check, and an apology.
+A postcard arrived: "Sorry! Bank mix-up. Here's what I owe, plus interest." Cash was taped inside.
+
+; ---------------- find me a car (D8) ----------------
+@find_ask
+I'm looking for a {car}. Find one at the auction for {price} or less, and I'll pay you {fee} on top.
+Could you track down a {car} for me? Up to {price}, and {fee} for your trouble.
+I've always wanted a {car}. Get me one for {price} and I'll throw in {fee}.
+You go to the auctions, right? I need a {car}. {price}, plus {fee} for you.
+@find_ask age=senior
+I'd love a {car} like the one I had back in the day. I'll pay {price}, and {fee} for you, dear.
+@find_ask age=adult
+My {kid} wants a {car}. Find one for {price} and there's {fee} in it for you.
+@find_ask age=teen
+Can you find me a {car}? My {parents} gave me {price}. I'll give you {fee}. Somehow.
+
+@find_done
+You found one! A {car}! Here's {pay}. You're amazing.
+That's it! That's the one! {pay}, as promised.
+A {car}! Just like I dreamed! Here's your {pay}.
+You actually found one! {pay}, and my eternal gratitude.
+
+@find_expired
+About that {car}. I found one myself. Thanks anyway.
+Never mind the {car}. My {sibling} sold me theirs.
+I've given up on the {car}. Maybe I'll take up bowling.
+
+; ---------------- holiday visitors (D11) ----------------
+@holiday event=halloween
+Happy Halloween! I'm driving the haunted hayride this year and it can't break down mid-scream.
+It's for the haunted house! It has to look spooky but run perfectly.
+Trick or treat! The treat is you fixing this. The trick is the bill.
+I'm going as a mechanic for Halloween. Ironic, right? Anyway, it's broken.
+I'm leading the Halloween parade. Be scary fast!
+@holiday event=july4
+I'm in the Fourth of July parade! It's got to look patriotic and not catch fire.
+Fireworks tonight, and I'm driving the whole family to the lake!
+Happy Fourth! The parade float is hitched to this, so no pressure.
+I'm the grand marshal of the parade! Okay, assistant marshal.
+@holiday event=valentine
+Valentine's Day is coming. I'm taking my sweetheart for a drive. It has to be perfect.
+I'm proposing on Valentine's! In the {car}! It needs to be romantic. Currently it's not.
+Big date on Valentine's Day. The {car} has to make a good impression.
+I'm surprising my special someone with a drive. It can't break down halfway to the lookout.
+@holiday event=thanksgiving
+I'm driving to Grandma's for Thanksgiving. Three hundred miles and a pie on my lap.
+Thanksgiving dinner is at my place and I have to pick up the turkey. And the relatives.
+I need it for Thanksgiving. The stuffing won't drive itself.
+I'm on cranberry sauce duty. Can't let the family down.
+@holiday event=newyear
+New Year, new {vehicle}! Well, new to me.
+My resolution is to stop driving it like this. Help me keep it.
+I'm driving everyone home from the New Year's party. Responsible and on time.
+Big countdown party tonight and I'm the ride. Help!
+
+; ---------------- the rare legend visitor (D12) ----------------
+@legend
+Name's Dusty "Lightning" Vance. Three-time champion. This was my old racer. She's tired. So am I.
+Maybe you've heard of me. Won the Millbrook 500 back in the day. She was with me the whole way.
+I raced this {car} when you were in diapers. I'd like to hear her scream one more time.
+They told me you're the best. I've been the best. Let's see if you are.
+@legend_thank
+Listen to her! Just like the old days. You've got the gift, kid.
+I didn't think anyone could bring her back. You did. You're a legend now too.
+That's championship work. Here, I want you to have the title. Legend's Mechanic.

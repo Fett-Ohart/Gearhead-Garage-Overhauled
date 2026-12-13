@@ -396,3 +396,41 @@ TEST(people_poses_sit_raise_and_point) {
     const gh::PersonPose calm = st.podium_pose();
     CHECK(calm.arm_fwd[1] < 1.0f);
 }
+
+#include "lotpeople.h"
+
+TEST(lot_people_buyer_and_browser) {
+    // L4: a recipe for every customer picture, the buyer beside the car facing it, the browser never inside the car
+    gh::AssetPack p;
+    if (p.open(assets_dir()) && p.exists("people/customers.json")) {
+        auto j = p.load_json("people/customers.json");
+        CHECK(j.has_value());
+        const auto people = j ? gh::people_from_json(*j) : std::vector<gh::PersonLook>{};
+        CHECK(people.size() >= 30);
+        for (const auto& c : people) {
+            CHECK(c.id.rfind("customer_", 0) == 0);
+            const std::string name = c.id.substr(9);
+            CHECK(p.exists("jobs/random/" + name + "-h.jpg"));
+            CHECK(gh::customer_for_face(people, "jobs/random/" + name + "-s.jpg") == &c);
+        }
+        CHECK(gh::customer_for_face(people, "jobs/random/BIKER-h.jpg") != nullptr);
+        CHECK(gh::customer_for_face(people, "jobs/random/nobody-h.jpg") == nullptr);
+    }
+    const gh::LotFootprint car = gh::lot_footprint({-200, 0, -80}, {200, 100, 80}, gh::translate({500, -12, 1000}));
+    CHECK(std::fabs(car.centre.x - 500) < 0.01f && std::fabs(car.half_x - 200) < 0.01f && std::fabs(car.half_z - 80) < 0.01f);
+    float yaw = 0;
+    const gh::Vec3 at = gh::lot_buyer_spot(car, {900, 200, 1600}, yaw);
+    CHECK(at.z > car.centre.z + car.half_z);  // on the side the camera sees
+    const gh::Vec3 fwd{-std::sin(yaw), 0, -std::cos(yaw)};  // person_place: facing -z turned by yaw
+    CHECK(fwd.z < -0.5f);  // facing the car
+    const gh::PersonLook look = gh::person_look(5);
+    bool walked = false, stopped = false;
+    for (float t = 0; t < 60; t += 0.25f) {
+        const gh::LotWalk w = gh::lot_browser_walk(car, look, t, 77);
+        const bool inside = std::fabs(w.at.x - car.centre.x) < car.half_x + 20 && std::fabs(w.at.z - car.centre.z) < car.half_z + 20;
+        CHECK(!inside);
+        walked |= w.walking;
+        stopped |= !w.walking;
+    }
+    CHECK(walked && stopped);
+}

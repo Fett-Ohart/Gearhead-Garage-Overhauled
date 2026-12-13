@@ -27,7 +27,7 @@ public:
     static Dialog input(Style s, std::string title, std::string prompt, std::string purpose, size_t max_len = 20);
     // The job box (Overlays/Job/JobFrame): customer picture, difficulty, fee and the message.
     static Dialog job(std::string title, std::string text, std::string image, std::string difficulty, std::string fee,
-                      std::string purpose, std::vector<std::string> buttons);
+                      std::string purpose, std::vector<std::string> buttons, std::string caption = {});
 
     bool open() const { return open_; }
     // Enhanced: a "Don't ask again" tick line on a confirm box. skip(): it was ticked.
@@ -53,7 +53,7 @@ private:
     void layout();
     std::string finish(const std::string& id);
     Style style_ = Style::game;
-    std::string title_, text_, purpose_, typed_, image_, difficulty_, fee_;
+    std::string title_, text_, purpose_, typed_, image_, difficulty_, fee_, caption_;  // caption_: the customer's name under the face (Enhanced)
     bool open_ = false, input_ = false;
     size_t max_len_ = 20;
     std::vector<Btn> buttons_;

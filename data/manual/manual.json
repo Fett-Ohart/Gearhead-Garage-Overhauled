@@ -188,6 +188,46 @@
    "see": [
     "air_ratchet"
    ]
+  },
+  {
+   "id": "customers",
+   "tab": "jobs",
+   "section": "Jobs and Story",
+   "title": "Customers",
+   "basics": [
+    "Every customer has a mood. Angry ones want it fast, smug ones check the paint, excited ones tip. Quick, careful work sends them home happy."
+   ],
+   "depth": [
+    "Some phone mid-job with one more wish, some haggle, some only describe a noise (Job Help gets clearer each time).",
+    "Some want a car found: keep one in the lot and they pay the price plus a fee. Regulars remember you, and happy ones send friends."
+   ],
+   "see": [
+    "customer_book"
+   ],
+   "words": [
+    "mood",
+    "haggle",
+    "phone",
+    "call",
+    "find",
+    "noise",
+    "regular",
+    "holiday"
+   ]
+  },
+  {
+   "id": "customer_book",
+   "tab": "jobs",
+   "section": "Jobs and Story",
+   "title": "Customer Book",
+   "basics": [
+    "Everyone you've done a job for, newest first: how many jobs, and how they left last time."
+   ],
+   "see": [
+    "customers"
+   ],
+   "live": "customers",
+   "live_empty": "Nobody yet."
   }
  ]
 }
