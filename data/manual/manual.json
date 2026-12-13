@@ -1732,8 +1732,13 @@
    ],
    "depth": [
     "Some phone mid-job with one more wish, some haggle, some only describe a noise (Job Help gets clearer each time).",
-    "Some want a car found: keep one in the lot and they pay the price plus a fee. Regulars remember you, and happy ones send friends."
+    "Some want a car found: keep one in the lot and they pay the price plus a fee. Regulars remember you, and happy ones send friends.",
+    "Old cars mostly come with older owners. Now and then someone unexpected turns up with one, and there is always a story behind it."
    ],
+   "pic": {
+    "file": "manual/pics/job_twist.png",
+    "caption": "A young customer with an old car."
+   },
    "see": [
     "customer_book"
    ],
