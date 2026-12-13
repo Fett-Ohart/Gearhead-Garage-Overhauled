@@ -402,6 +402,32 @@ void CarEditor::toggle(int part, Relation rel, int other) {
         // Swap groups (PD_MUTEXCSET): parts sharing a bit replace each other. Joining: the other part takes
         // this part's group (a new group if it has none); leaving: the other part drops this part's groups.
         uint32_t am = a.mutex, bm = b.mutex;
+        // An upgrade joining a stock part (or the other way round): two stock parts must never share a group, or
+        // the game leaves one of them off a stock car. So when an upgrade swaps with several stock parts, each stock
+        // part gets a group of its own and the upgrade takes all of them.
+        if (!on && a.custom != b.custom) {
+            const bool a_up = a.custom;
+            const PartDef& up = a_up ? a : b;
+            const PartDef& stock = a_up ? b : a;
+            uint32_t other_stock = 0, used = 0;  // groups held by the other stock parts, and by any part
+            for (const auto& q : def_.parts) {
+                used |= q.mutex;
+                if (!q.custom && &q != &stock) other_stock |= q.mutex;
+            }
+            uint32_t bit = 0;
+            for (uint32_t m : {stock.mutex & ~other_stock, up.mutex & ~other_stock})
+                if (m) { bit = m & (~m + 1); break; }
+            if (!bit)
+                for (int k = 0; k < 32; ++k)
+                    if (!(used & (1u << k))) { bit = 1u << k; break; }
+            if (!bit) { undo_.pop_back(); status = "No free swap groups left on this car."; return; }
+            const bool own = (up.mutex & other_stock) != 0;  // the upgrade already swaps with another stock part
+            set_record(a_up ? part : other, tag::PD_MUTEXCSET, up.mutex | bit);
+            set_record(a_up ? other : part, tag::PD_MUTEXCSET, stock.mutex | bit);
+            if (own) status = stock.name + " gets its own swap group, so it never swaps with the other stock parts.";
+            GH_EDIT_DONE;
+            return;
+        }
         if (on) {
             bm &= ~am;
         } else {

@@ -103,6 +103,7 @@ struct PartRule {
 struct ModelDoc {
     std::string name = "My Car";
     std::string kind = "car";  // "car" or "bike": written to the car.json MAKE CAR makes (bikes: Enhanced only)
+    bool upright = false;      // bikes: stands on its own wheels (sidecar rig, trike), no kickstand lean: car.json "upright"
     std::string engine;        // Enhanced engine sound type (engine_sound.h: vtwin, inline4, v8_modern...): MAKE CAR writes car.json "engine" (empty: the original sounds)
     std::vector<MPiece> pieces;
     std::string car_folder;                     // the car MAKE CAR made from it last (made again in place)
@@ -147,8 +148,10 @@ constexpr float kGroundY = -41.15f;
 
 // A new model: a body and four wheels standing on the ground.
 ModelDoc starter_model();
-// A new bike: frame, two spoked wheels, fork, tank, seat and a V-twin, standing upright.
-ModelDoc starter_bike();
+// A new bike of one type (bike_starter_names(): 0 cruiser = frame, two spoked wheels, fork, tank, seat and a V-twin;
+// standard, sport, dirt, scooter, sidecar rig, trike), built from the bike ready parts with its engine sound set.
+const std::vector<std::string>& bike_starter_names();
+ModelDoc starter_bike(int type = 0);
 MPiece new_piece(Shape s, const ModelDoc& doc);  // a fresh piece with a free name, near the middle
 // The piece's mesh name in the car: tab prefix (# engine, $ body, ^ running gear) and its part name (or its own).
 std::string piece_node(const MPiece& p);
