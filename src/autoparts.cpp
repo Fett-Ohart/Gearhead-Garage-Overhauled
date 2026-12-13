@@ -328,7 +328,7 @@ void add_tyre_types(const AssetPack& pack, CarDef& def) {
             d.cost_min = float(int(t.cost_min * ty.price));
             d.cost_max = float(int(t.cost_max * ty.price));
             d.stripe = ty.stripe;
-            d.stands_for = {t.id};
+            d.stands_for.clear();  // a tire type of its own: nothing waits on the whitewall in particular
             d.about = ty.mud ? "Big chunky lugs. Best in Big or Huge." :
                       std::string(ty.stripe) == "portawall" ? "Snap-in white rings that turn a plain tire into a whitewall." : "";
             added.push_back(std::move(d));
@@ -479,9 +479,9 @@ void add_auto_meshes(const AssetPack& pack, const CarDef& def, Model& model) {
     };
     for (const auto& p : def.parts) {  // the extra tyre types: sized from the kit's own whitewall at that wheel
         const TyreType* ty = tyre_type_of(p);
-        if (!ty || p.stands_for.empty()) continue;
+        if (!ty) continue;
         if (std::any_of(model.parts.begin(), model.parts.end(), [&](const DrawPart& d) { return d.node == p.mesh; })) continue;
-        const PartDef* t = def.part(p.stands_for[0]);
+        const PartDef* t = def.part(1105 + 10 * ((p.id - kTyreTypeId0) / 10));  // the kit's whitewall at that wheel
         if (!t) continue;
         Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
         for (const auto& d : model.parts)

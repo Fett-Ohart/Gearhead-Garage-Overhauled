@@ -5132,6 +5132,13 @@ int main(int argc, char** argv) {
             v.push_back({12, "Underglow: Colour"});
             v.push_back({13, "Underglow: Off"});
         }
+        if (car_state && std::any_of(car_state->fitted().begin(), car_state->fitted().end(), [&](const gh::FittedPart& f) {
+                const gh::PartDef* d = car_def.part(f.id);
+                return d && (d->stripe == "wide" || d->stripe == "thin" || d->stripe == "double" || d->stripe == "portawall");
+            })) {  // W4: only with whitewalls on
+            v.push_back({14, "Whitewalls: Color"});
+            v.push_back({15, "Whitewalls: White"});
+        }
         return v;
     };
     auto extras_item_rect = [&](int n, int count) {
@@ -5154,6 +5161,8 @@ int main(int argc, char** argv) {
             case 11: l.bay = -1; l.bay_chrome = false; break;
             case 12: l.glow = ci; break;
             case 13: l.glow = -1; break;
+            case 14: l.stripe = ci; break;
+            case 15: l.stripe = -1; break;
             default: break;
         }
         if (gh::Mechanic* pm = mech()) gh::add_stat(*pm, "extras:" + std::to_string(id));
