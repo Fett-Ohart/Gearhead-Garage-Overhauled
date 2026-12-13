@@ -856,7 +856,7 @@ Model make_stage_dressing(Vec3 centre, float radius, float car_height, int lot_n
 
     // Auctioneer's podium and gavel, stage left, a little in front of the car
     {
-        const float px = cx - radius - 80, pz = cz - radius * 0.15f, w = 26, d = 20, h = 104;
+        const float px = cx - radius - 80, pz = cz - radius * 0.15f, w = 26, d = 20, h = 84;  // waist high on the auctioneer
         b.begin("stage:podium", 0.42f, 0.27f, 0.16f);
         b.box({px - w, y, pz - d}, {px + w, y + h - 12, pz + d});
         b.box({px - w - 4, y, pz - d - 4}, {px + w + 4, y + 6, pz + d + 4});  // plinth

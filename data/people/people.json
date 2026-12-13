@@ -1,0 +1,48 @@
+[
+ {
+  "id": "auctioneer_m",
+  "sex": "m",
+  "build": "heavy",
+  "age": "adult",
+  "skin": 1,
+  "hair": "short",
+  "hair_colour": "#5a4632",
+  "hat": "cowboy",
+  "hat_colour": "#d8cdb0",
+  "top": "blazer",
+  "top_colour": "#5e3a24",
+  "legs_colour": "#3a3e48",
+  "glasses": "none",
+  "beard": "moustache",
+  "beard_colour": "#6a5440",
+  "earrings": "none",
+  "name": "Buck Harlan",
+  "roles": [
+   "auctioneer"
+  ],
+  "kind": "regular"
+ },
+ {
+  "id": "auctioneer_f",
+  "sex": "f",
+  "build": "average",
+  "age": "adult",
+  "skin": 3,
+  "hair": "ponytail",
+  "hair_colour": "#24160e",
+  "hat": "none",
+  "hat_colour": "#8a2a20",
+  "top": "racing",
+  "top_colour": "#9a1e1a",
+  "legs_colour": "#24262c",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "gold",
+  "name": "Rita Vance",
+  "roles": [
+   "auctioneer",
+   "ringworker"
+  ],
+  "kind": "regular"
+ }
+]

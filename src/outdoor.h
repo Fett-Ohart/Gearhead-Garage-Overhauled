@@ -94,7 +94,7 @@ inline constexpr std::array<CrowdChair, 4> kAuctionChairs = {{
 }};
 inline constexpr float kCrowdCell = 120;      // figure units between figures in the row
 inline constexpr float kCrowdBottom = 78;     // the row picture covers figure heights kCrowdBottom..+kCrowdHeight
-inline constexpr float kCrowdHeight = 110;    // (the paddle reaches 181)
+inline constexpr float kCrowdHeight = 122;    // (a raised paddle reaches about 195)
 inline constexpr float kCrowdPitch = 0.12f;   // seen from a little above, like the painted chairs
 inline constexpr float kChairBackTop = 85;    // figure height the chair back reaches
 inline constexpr float kChairBackUnits = 58;  // chair back width in figure units (shoulders are 38)

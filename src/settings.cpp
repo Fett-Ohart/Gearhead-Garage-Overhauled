@@ -103,6 +103,20 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "pause_unfocused" || k == "large_text" || k == "colorblind") {
             if (!to_bool(v, b)) { bad("bad " + k); continue; }
             (k == "pause_unfocused" ? s.pause_unfocused : k == "large_text" ? s.large_text : s.colorblind) = b;
+        } else if (k == "tooltips") {
+            if (!to_bool(v, b)) { bad("bad tooltips"); continue; }
+            s.tooltips = b;
+        } else if (k == "manual_marks") {
+            s.manual_marks.clear();
+            std::string item;
+            for (size_t i = 0; i <= v.size(); ++i) {
+                if (i == v.size() || v[i] == ',') {
+                    if (!item.empty() && s.manual_marks.size() < 100) s.manual_marks.push_back(item);
+                    item.clear();
+                } else if (v[i] != ' ') {
+                    item += v[i];
+                }
+            }
         } else if (k == "no_ask") {
             s.no_ask.clear();
             std::string item;
@@ -156,8 +170,15 @@ std::string Settings::to_text() const {
       << "wide_screen = " << (wide_screen ? "true" : "false") << "\n"
       << "# Workshop Parts Bin: classic, or tall (bigger viewer, the bin opens from its tab)\n"
       << "parts_bin = " << parts_bin << "\n"
+      << "# tooltips on buttons and tools\n"
+      << "tooltips = " << (tooltips ? "true" : "false") << "\n"
       << "# UI style (Enhanced): classic (the original art) or a style from the pack's skins folder\n"
       << "ui_style = " << ui_style << "\n";
+    if (!manual_marks.empty()) {
+        o << "# pages marked in the Shop Manual\nmanual_marks = ";
+        for (size_t i = 0; i < manual_marks.size(); ++i) o << (i ? "," : "") << manual_marks[i];
+        o << "\n";
+    }
     if (!no_ask.empty()) {
         o << "# boxes not asked any more (buy, repair, scrap)\nno_ask = ";
         for (size_t i = 0; i < no_ask.size(); ++i) o << (i ? "," : "") << no_ask[i];
