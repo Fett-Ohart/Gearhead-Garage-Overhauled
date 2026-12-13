@@ -242,6 +242,16 @@ int main(int argc, char** argv) {
     bool show_small = false;  // its type's size class is small (data/kinds "size"): the camera comes in closer (A3)
     bool show_upright = false;  // ...and stands on three wheels (car.json "upright"): no kickstand lean
     float show_lean = 0;        // radians the vehicle on show leans when parked (its type's lean; 0 upright or level)
+    float car_rest = 0;  // the height in the car's space that stands on the ground (place_car)
+    std::function<float()> car_rest_fn;  // set once the car's state exists (below)
+    auto aftermarket_meshes = [](const gh::CarDef& def) {  // parts a new car does not come with (upgrades, alternatives)
+        gh::Auto stock(def);
+        stock.fill_stock(3);
+        std::vector<std::string> out;
+        for (const auto& p : def.parts)
+            if (!p.mesh.empty() && !stock.is_fitted(p.id)) out.push_back(p.mesh);
+        return out;
+    };
     // Enhanced auction stage (Auction: Updated): the car on a turntable, moved back so the turntable fits the stage
     bool stage_placed_updated = false;
     float stage_radius = 0, stage_turn = 0, stage_hold = 0;
@@ -260,6 +270,10 @@ int main(int argc, char** argv) {
     // Puts the car in the current screen's scene (its parking slot) and points the camera at it.
     auto place_car = [&]() {
         car_place = gh::Mat4{};
+        // Updated lot and auction: stand on what shows (and the stock wheels), not on unfitted upgrades
+        // (Enhanced, both looks: the Classic rows keep the old scenery, not the floating)
+        const bool outdoor_rest = settings.updated() && (scene_name == "carlot" || scene_name == "auction");
+        car_rest = outdoor_rest && car_rest_fn ? car_rest_fn() : car.min.y;
         auto slots = scene_gpu ? scene.car_slots() : std::vector<const gh::SceneMarker*>{};
         if (slots.empty() && scene_gpu)  // the auction stage has no parking slots: the car stands in its bounding box
             if (const gh::SceneMarker* bb = scene.marker("BoundBox")) slots.push_back(bb);
@@ -267,17 +281,17 @@ int main(int argc, char** argv) {
         if (!slots.empty()) {
             const gh::SceneMarker& s = *slots[size_t(std::clamp(place_slot, 0, int(slots.size()) - 1))];
             float ground = scene.ground_height(s.center.x, s.center.z, s.max.y, s.min.y);
-            car_place = gh::translate({s.center.x - c.x, ground - car.min.y, s.center.z - c.z});
+            car_place = gh::translate({s.center.x - c.x, ground - car_rest, s.center.z - c.z});
             // A parked bike leans over onto its kickstand (left side, +z), turning about the line where the tyres
             // touch the ground. In the workshop it stands upright on its stand.
             if (show_lean > 0)
-                car_place = car_place * gh::translate({0, car.min.y, c.z}) * gh::rotate({1, 0, 0}, show_lean) *
-                            gh::translate({0, -car.min.y, -c.z});
+                car_place = car_place * gh::translate({0, car_rest, c.z}) * gh::rotate({1, 0, 0}, show_lean) *
+                            gh::translate({0, -car_rest, -c.z});
         }
         stage_placed_updated = scene_name == "auction" && settings.auction_updated() && scene_gpu;
         if (stage_placed_updated) {
             stage_radius = std::max(car.max.x - car.min.x, car.max.z - car.min.z) * 0.53f + 6;
-            gh::Vec3 w = car_place.point({c.x, car.min.y, c.z});
+            gh::Vec3 w = car_place.point({c.x, car_rest, c.z});
             float dz = gh::stage_centre_z(w.z, stage_radius) - w.z;
             car_place = gh::translate({0, gh::kTurntableHeight, dz}) * car_place;
             stage_centre = {w.x, w.y, w.z + dz};
@@ -354,6 +368,9 @@ int main(int argc, char** argv) {
     // The car's part data and which parts are fitted (a full stock car for now).
     gh::CarDef car_def;
     std::unique_ptr<gh::Auto> car_state;
+    car_rest_fn = [&]() {
+        return car_state ? gh::rest_height(car, car_state->hidden_nodes(), aftermarket_meshes(car_def)) : car.min.y;
+    };
     std::vector<std::string> car_hidden;
     // Workshop bay (Enhanced, Workshop setting "bay"): rebuilt when the car or its floor height changes.
     std::shared_ptr<gh::GpuModel> bay_gpu;
@@ -402,13 +419,13 @@ int main(int argc, char** argv) {
     };
     std::map<std::string, std::shared_ptr<gh::GpuModel>> blocks_cache;  // cinder blocks per car and wheels off
     auto blocks_for = [&](const std::shared_ptr<gh::GpuModel>& gpu, const gh::Model& model, const std::vector<std::string>& hidden,
-                          const std::vector<gh::WheelPoint>* wheels) {
-        std::string key = std::to_string(reinterpret_cast<uintptr_t>(gpu.get()));
+                          float ground, const std::vector<gh::WheelPoint>* wheels) {
+        std::string key = std::to_string(reinterpret_cast<uintptr_t>(gpu.get())) + "@" + std::to_string(int(std::lround(ground * 10)));
         for (const auto& h : hidden) key += "|" + h;
         auto it = blocks_cache.find(key);
         if (it != blocks_cache.end()) return it->second;
         if (blocks_cache.size() > 64) blocks_cache.clear();
-        gh::Model m = gh::make_cinder_blocks(model, hidden, wheels);
+        gh::Model m = gh::make_cinder_blocks(model, hidden, ground, wheels);
         auto g = m.vertices.empty() ? nullptr : r3d.upload(m);
         blocks_cache[key] = g;
         return g;
@@ -578,7 +595,7 @@ int main(int argc, char** argv) {
         if (!active_roster().save(*m)) SDL_Log("save: %s", active_roster().error().c_str());
         const auto& list = gh::badges();
         for (int i : got) SDL_Log("achievement: %s", list[size_t(i)].name);
-        sounds.play("sound/extra/achievement.wav");  // the old gas station bell (achievements are Enhanced only)
+        sounds.play("sound/extra/achievement.wav");  // a torque wrench clicking: done right (achievements are Enhanced only)
         std::vector<int> plain;
         for (int i : got) {
             if (std::string(list[size_t(i)].id) == "legend") {
@@ -648,6 +665,7 @@ int main(int argc, char** argv) {
         std::vector<gh::FittedPart> parts;
         for (const auto& p : c->parts) parts.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out});
         car_state->set_fitted(parts);
+        if (!workshop) place_car();  // the lot: stands on what is fitted
         shop.bin.clear();
         if (workshop)
             for (const auto& p : m->bank(c->car_id).bin)
@@ -1709,7 +1727,7 @@ int main(int argc, char** argv) {
     bool find_typing = false;
     const SDL_FRect find_rect{210, 452, 150, 18}, order_rect{372, 452, 120, 18};
     const SDL_FRect inspect_rect{516, 442, 117, 24};  // Enhanced auction: under Skip Car
-    const SDL_FRect forsale_rect{262, 452, 116, 20};  // Enhanced car lot: under the four boxes
+    const SDL_FRect forsale_rect{240, 452, 160, 20};  // Enhanced car lot: under the four boxes
     std::vector<int> order_list;
     auto order_missing_list = [&]() -> std::vector<int> {
         gh::Mechanic* m = mech();
@@ -2256,6 +2274,7 @@ int main(int argc, char** argv) {
         int finish = 0;
         std::map<std::string, std::array<float, 4>> tints;  // a bike's painted frame
         gh::Vec3 mn, mx;  // the model's bounds, for its shadow
+        float rest = 0;   // what stands on the ground (gh::rest_height)
     };
     std::vector<LotCar> lot_extra;
     struct LotModel { gh::Model model; std::shared_ptr<gh::GpuModel> gpu; gh::CarDef def; bool def_ok = false; };
@@ -2292,10 +2311,11 @@ int main(int argc, char** argv) {
             const gh::SceneMarker& sm = *slots[k];
             float ground = scene.ground_height(sm.center.x, sm.center.z, sm.max.y, sm.min.y);
             gh::Vec3 mc = lm->model.center();
-            lc.place = gh::translate({sm.center.x - mc.x, ground - lm->model.min.y, sm.center.z - mc.z});
+            lc.rest = lm->def_ok && settings.updated() ? gh::rest_height(lm->model, lc.hidden, aftermarket_meshes(lm->def)) : lm->model.min.y;
+            lc.place = gh::translate({sm.center.x - mc.x, ground - lc.rest, sm.center.z - mc.z});
             if (const float lean = lm->def_ok && !lm->def.upright ? gh::kind_profile(lm->def).lean : 0.0f; lean > 0)  // parked bikes lean on the kickstand, as in place_car
-                lc.place = lc.place * gh::translate({0, lm->model.min.y, mc.z}) * gh::rotate({1, 0, 0}, lean) *
-                           gh::translate({0, -lm->model.min.y, -mc.z});
+                lc.place = lc.place * gh::translate({0, lc.rest, mc.z}) * gh::rotate({1, 0, 0}, lean) *
+                           gh::translate({0, -lc.rest, -mc.z});
             if (lm->def_ok && lm->def.kind == gh::VehicleKind::bike) {
                 if (c.frame >= 0 && !paint_colors.empty()) {
                     const auto& fc = paint_colors[size_t(c.frame % int(paint_colors.size()))];
@@ -2379,6 +2399,10 @@ int main(int argc, char** argv) {
         cam.pitch = 0.08f;
         cam.zoom(2);
         cam.target.y += car.radius() * 0.3f;
+        if (show_bike && stage_placed_updated) {  // a bike is small: back off so the stage and its banner show round it
+            cam.distance = car.radius() * 3.0f;
+            cam.target.y += car.radius() * 0.25f;
+        }
         auction_home_cam = cam;
     };
     // Enhanced (a gameplay change, so the Original switch turns it off): Inspect under Skip Car while bidding
@@ -2411,7 +2435,7 @@ int main(int argc, char** argv) {
             if (pass == 1) sale_day = gh::SaleDay::none;  // nothing on offer fits the theme: an ordinary day
             for (const auto& ci : car_infos)
                 if (ci.min_skill <= m->skill && (settings.updated() || (ci.id < 1000 && ci.kind == gh::VehicleKind::car)) &&  // own cars, bikes: Enhanced only
-                    gh::sale_day_fits(sale_day, ci.folder, ci.name, ci.tags))
+                    gh::sale_day_fits_tagged(sale_day, ci.folder, ci.name, ci.tags, ci.kind == gh::VehicleKind::bike))
                     pool.push_back(&ci);
         }
         auto random_pick = [&]() {  // Enhanced: ~1 in 4 a bike
@@ -2442,8 +2466,8 @@ int main(int argc, char** argv) {
                     if (c->folder == f) ci = c;
             }
             if (const char* f = std::getenv("GH_AUCTION_CAR"))  // tests: always this car on the block
-                for (const auto* c : pool)
-                    if (c->folder == f) ci = c;
+                for (const auto& c : car_infos)
+                    if (c.folder == f) ci = &c;
             car_is_workshop = false;
             if (!load_car(ci->folder) || !car_state || car_def.parts.empty()) continue;
             const gh::SkillLevel& lvl = gh::skill_level(m->skill);
@@ -2460,6 +2484,7 @@ int main(int argc, char** argv) {
                 paint_refresh();
             }
             refresh_hidden();
+            place_car();  // stands on what is fitted now
             auction_cam();
             auction.start(gh::Auction::Mode::buying, auction_worth(), rnd, 4, settings.updated());
             stage_lot = stage_lot ? stage_lot + 1 : 1 + int(SDL_rand(40));
@@ -2485,8 +2510,8 @@ int main(int argc, char** argv) {
         } else {
             const gh::SaleDay was = sale_day;
             sale_day = settings.updated() ? gh::roll_sale_day(SDL_randf(), SDL_randf()) : gh::SaleDay::none;
-            if (const char* t = std::getenv("GH_SALE_DAY"); t && settings.updated())  // tests: 0 none, 1 trucks, 2 muscle, 3 barn
-                sale_day = gh::SaleDay(std::clamp(std::atoi(t), 0, 3));
+            if (const char* t = std::getenv("GH_SALE_DAY"); t && settings.updated())  // tests: 0 none, 1 trucks, 2 muscle, 3 barn, 4 bikes
+                sale_day = gh::SaleDay(std::clamp(std::atoi(t), 0, 4));
             if (sale_day != was) auction_queue.clear();  // a new day, a new line-up
             auction_next();
         }
@@ -2516,7 +2541,11 @@ int main(int argc, char** argv) {
         if (!m) return;
         if (settings.auction_updated() && scene_gpu) {
             stage_call = auction.has_bids() ? 3 : 4;
-            if (auction.has_bids()) sounds.play(SDL_rand(2) ? "sound/extra/gavel_a.wav" : "sound/extra/gavel_b.wav");
+            if (auction.has_bids()) {
+                sounds.play(SDL_rand(2) ? "sound/extra/gavel_a.wav" : "sound/extra/gavel_b.wav");
+                const auto bells = gh::sound_takes(pack, "extra", "sold_bell");  // and the SOLD bell
+                if (!bells.empty()) sounds.play(bells[size_t(SDL_rand(int(bells.size())))]);
+            }
         }
         if (auction.mode() == gh::Auction::Mode::buying) {
             if (!auction.player_high() || !car_state) {
@@ -5540,9 +5569,12 @@ int main(int argc, char** argv) {
             if (outdoor) {
                 env.on = true;
                 if (SDL_GetTicks() >= clock_checked) { read_clock(); clock_checked = SDL_GetTicks() + 5000; }
-                const gh::OutdoorLight light = gh::outdoor_light(clock_hour);
+                // the auction hall is lit the same day and night (its own lights); the lot follows the clock
+                const bool hall = ui.current_name() == "auction" && std::getenv("GH_STAGE_STYLE") == nullptr;
+                const gh::OutdoorLight light = gh::outdoor_light(hall ? 13.0f : clock_hour);
                 std::copy(std::begin(light.sun), std::end(light.sun), std::begin(env.sun));
                 env.lamp_strength = light.lamps * 0.85f;
+                if (hall) env.lamp_strength = 0.22f;
                 // the clouds picture tinted to match, made again when the light has moved on a little
                 char kb[64];
                 snprintf(kb, sizeof kb, "%s|%d|%.2f", ui.current().sky.c_str(), int(draw.upscaled()), std::round(clock_hour * 4) / 4);
@@ -5642,6 +5674,8 @@ int main(int argc, char** argv) {
                 gh::add_car_shadow(env, car.min, car.max, car_place, stage_turn);
                 for (float side : {-0.5f, 0.5f})  // the two spotlights, aimed at the car
                     env.lamps.push_back({stage_centre.x + side * stage_radius, stage_centre.y + 200, stage_centre.z, stage_radius * 2.4f});
+                if (std::getenv("GH_STAGE_STYLE") == nullptr)  // the hall's hanging lights, in pools on the floor
+                    for (float lx : {-700.0f, 0.0f, 700.0f}) env.lamps.push_back({lx, stage_centre.y + 380, stage_centre.z + 160, 520});
                 if (turntable_gpu) {
                     items.emplace_back();
                     items.back().model = turntable_gpu;
@@ -5656,7 +5690,8 @@ int main(int argc, char** argv) {
                     items.back().hidden_nodes = &stage_hide;
                 }
             }
-            if (outdoor) {  // cars with wheels off stand on cinder blocks
+            // cars with wheels off stand on cinder blocks (Enhanced, both looks: they stand at their wheels' height)
+            if (scene_gpu && settings.updated() && (ui.current_name() == "carlot" || ui.current_name() == "auction")) {
                 const size_t n = items.size();
                 for (size_t i = 0; i < n; ++i) {
                     const auto& it = items[i];
@@ -5668,7 +5703,10 @@ int main(int argc, char** argv) {
                         for (const auto& [folder, lm] : lot_models)
                             if (lm && lm->gpu == it.model) { model = &lm->model; if (lm->def_ok) wheels = &lm->def.wheels; }
                     if (!model) continue;
-                    if (auto blocks = blocks_for(it.model, *model, *it.hidden_nodes, wheels)) {
+                    float ground = it.model == car_gpu ? car_rest : model->min.y;
+                    for (const auto& lc : lot_extra)
+                        if (&lc.hidden == it.hidden_nodes) ground = lc.rest;
+                    if (auto blocks = blocks_for(it.model, *model, *it.hidden_nodes, ground, wheels)) {
                         gh::Renderer3D::Item bi;
                         bi.model = blocks;
                         bi.transform = it.transform;

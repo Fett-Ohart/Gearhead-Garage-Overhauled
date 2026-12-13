@@ -634,3 +634,22 @@ TEST(bike_parts_match_the_car_style) {
         }
     for (int f : {5, 6, 7, 8, 9}) CHECK(used.count(f));
 }
+
+// Fett's approved bike starts: every bike engine type has start takes (and a no-start) in the pack, and the
+// scooters use the scooter takes.
+TEST(bike_engine_sounds_installed) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    const auto& types = gh::engine_types();
+    for (const char* t : {"vtwin", "inline4", "twostroke", "ptwin", "scooter"}) {
+        CHECK(std::find(types.begin(), types.end(), std::string(t)) != types.end());
+        CHECK(p.exists(std::string("hd/sound/engine/") + t + "_start_a.wav"));
+        CHECK(p.exists(std::string("hd/sound/engine/") + t + "_false_a.wav"));
+    }
+    for (const char* f : {"vespa_gts250", "honda_ruckus", "honda_super_cub"}) {
+        gh::CarDef d;
+        std::string err;
+        CHECK(gh::load_cardef(p, f, d, err) && gh::engine_type(d) == "scooter");
+    }
+    CHECK(gh::starter_bike(4).engine == "scooter");
+}

@@ -290,11 +290,11 @@ TEST(vehicle_often_weights_the_pick_and_tags_fit_sale_days) {
     CHECK(count[3] > count[1] + count[1] / 2 && count[1] == count[2]);
     for (auto& c : cars) c.often = 0;  // all never: still something
     CHECK(gh::pick_vehicle(pool, 0.9f, 0.5f) != nullptr);
-    CHECK(!gh::sale_day_fits(gh::SaleDay::trucks, "x", "Plain Thing", {}));
-    CHECK(gh::sale_day_fits(gh::SaleDay::trucks, "x", "Plain Thing", {"truck"}));
-    CHECK(!gh::sale_day_fits(gh::SaleDay::muscle, "x", "Plain Thing", {"truck"}));
-    CHECK(gh::sale_day_fits(gh::SaleDay::muscle, "x", "Plain Thing", {"muscle"}));
-    CHECK(gh::sale_day_fits(gh::SaleDay::muscle, "x", "Old Camaro", {}));
+    CHECK(!gh::sale_day_fits_tagged(gh::SaleDay::trucks, "x", "Plain Thing", {}));
+    CHECK(gh::sale_day_fits_tagged(gh::SaleDay::trucks, "x", "Plain Thing", {"truck"}));
+    CHECK(!gh::sale_day_fits_tagged(gh::SaleDay::muscle, "x", "Plain Thing", {"truck"}));
+    CHECK(gh::sale_day_fits_tagged(gh::SaleDay::muscle, "x", "Plain Thing", {"muscle"}));
+    CHECK(gh::sale_day_fits_tagged(gh::SaleDay::muscle, "x", "Old Camaro", {}));
 }
 
 TEST(editor_part_descriptions_and_share_files) {

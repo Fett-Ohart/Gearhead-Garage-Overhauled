@@ -54,7 +54,7 @@ TEST(engine_sound_picks) {
         CHECK(gh::engine_start_sound(p, "v8_modern", EngineStart::runs, 1, r).find("v8_start_") != std::string::npos);  // no rough take
         CHECK(gh::engine_start_sound(p, "four_small", EngineStart::runs, 3, r).find("small_start_") != std::string::npos);
         CHECK(gh::engine_start_sound(p, "v8_classic", EngineStart::no_starter, 3, r).empty());  // the original click
-        CHECK(gh::engine_start_sound(p, "sleigh", EngineStart::false_start, 3, r) == "sound/engine/sleigh_false_a.wav");
+        CHECK(gh::engine_start_sound(p, "sleigh", EngineStart::false_start, 3, r).find("sleigh_false_") != std::string::npos);
         CHECK(gh::engine_start_sound(p, "sleigh", EngineStart::no_starter, 3, r) == "sound/engine/sleigh_click_a.wav");
         CHECK(gh::engine_start_sound(p, "sleigh", EngineStart::runs, 3, r).find("sleigh_start_") != std::string::npos);
         CHECK(gh::engine_start_sound(p, "", EngineStart::runs, 3, r).empty());
@@ -65,14 +65,15 @@ TEST(engine_sound_picks) {
     // Big engines also get the deeper clunk; every car gets the clunk-and-crank takes.
     CHECK(v8no.size() == 4 && v8no.count("sound/engine/big_false_a.wav") == 1);
     CHECK(smallno.size() == 3 && smallno.count("sound/engine/any_false_a.wav") == 1);
-    CHECK(gh::sound_takes(p, "engine", "sleigh_start").size() == 8);
+    CHECK(gh::sound_takes(p, "engine", "sleigh_start").size() == 6);
     CHECK(gh::sound_takes(p, "engine", "v8_start").size() == 4 && gh::sound_takes(p, "engine", "truck_start").size() == 3);
-    // Every engine type has starts through its group, the bike ones too (placeholder bike takes until Fett picks).
+    // Every engine type has starts through its group, the bike ones too (Fett's approved bike takes).
     for (const auto& t : gh::engine_types()) CHECK(!gh::sound_takes(p, "engine", gh::engine_group(t) + "_start").empty());
-    CHECK(gh::sound_takes(p, "engine", "vtwin_start").size() == 4 && gh::sound_takes(p, "engine", "ptwin_start").size() == 2);
-    std::set<std::string> vt;  // a V-twin's own no-start joins the generic ones
+    CHECK(gh::sound_takes(p, "engine", "vtwin_start").size() == 3 && gh::sound_takes(p, "engine", "ptwin_start").size() == 3);
+    std::set<std::string> vt;  // a V-twin plays only its own no-starts, never the cars' clunk-and-crank takes
     for (unsigned r = 0; r < 12; ++r) vt.insert(gh::engine_start_sound(p, "vtwin", EngineStart::false_start, 3, r));
-    CHECK(vt.count("sound/engine/vtwin_false_a.wav") == 1);
+    CHECK(vt.count("sound/engine/vtwin_false_a.wav") == 1 && vt.size() == 3);
+    for (const auto& s : vt) CHECK(s.find("any_false") == std::string::npos);
     // Pitch: a few percent either way; a worn engine a little slower.
     for (unsigned r = 0; r < 2000; r += 37) {
         float good = gh::engine_start_pitch(3, r), worn = gh::engine_start_pitch(1, r);

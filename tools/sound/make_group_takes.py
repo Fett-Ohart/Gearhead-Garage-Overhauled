@@ -20,10 +20,24 @@ START_LUFS, FALSE_LUFS = -15.8, -23.0
 lp = lambda x, f: sosfilt(butter(2, f / (SR / 2), output="sos"), x)
 
 
+def clean_limit(x, ceil=10 ** (-1.5 / 20), hold=0.02, smooth=0.01):
+    """Look-ahead gain limiter: turns the whole sound down a little around a peak instead of bending the
+    waveform (the first takes used a soft clipper, which put 3-5 % of samples through it: Fett heard it as
+    harsh "peaking")."""
+    from scipy.ndimage import minimum_filter1d, uniform_filter1d
+    g = np.minimum(1.0, ceil / (np.abs(x) + 1e-12))
+    g = minimum_filter1d(g, int(hold * SR) * 2 + 1)
+    g = uniform_filter1d(g, int(smooth * SR) + 1)
+    return x * np.minimum(g, ceil / (np.abs(x) + 1e-12))
+
+
+cm.limit = clean_limit  # make_charm_starts.level() and everything built on it use the clean limiter too
+
+
 def lufs(x, db):
-    """Ear-weighted level like the game's own, peaks kept under -1 dBFS."""
+    """Ear-weighted level like the game's own, peaks kept under -1.5 dBFS without distortion."""
     for _ in range(4):
-        x = cm.limit(x * 10 ** ((db - METER.integrated_loudness(x)) / 20))
+        x = clean_limit(x * 10 ** ((db - METER.integrated_loudness(x)) / 20))
     return x
 
 
@@ -36,7 +50,7 @@ def modelled(rate, bass, rec_id, run_a, run_b, lope=0.6, total=3.5, top=None):
     y = body(rate, bass)
     catch = int((cm.CATCH / rate + 0.25) * SR)
     rec = cm.load(rec_id)[int(run_a * SR):int(run_b * SR)]
-    tail = cm.eq_match(y[catch:], rec, max_db=9)
+    tail = cm.eq_match(y[catch:], rec, max_db=6)
     env = lp(np.abs(rec), 25); env = np.clip(env / (env.mean() + 1e-9), 0.5, 1.6)  # the car's idle lope
     env = np.resize(env, len(tail))
     tail = tail * (1 + lope * (env - 1))
@@ -79,7 +93,7 @@ if __name__ == "__main__":
     write("v8_start_a", plain(0.90, 0.8))      # Fett's keep (Mustang, way 2)
     for g, (rate, bass, takes) in GROUPS.items():
         for t, rid, a, b, _ in takes:
-            write(f"{g}_start_{t}", modelled(rate, bass, rid, a, b, top=7000 if g == "diesel" else 8000))
+            write(f"{g}_start_{t}", modelled(rate, bass, rid, a, b, top=7000 if g in ("diesel", "small", "family") else 8000))
     # won't-starts at the game's false1 loudness
     for n in ("any_false_a", "any_false_b", "any_false_c", "big_false_a"):
         x, _ = sf.read(os.path.join(sys.argv[5] if len(sys.argv) > 5 else OUT, n + ".wav"))

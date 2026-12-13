@@ -9,6 +9,7 @@ import numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt, resample
 sys.path.insert(0, os.path.dirname(__file__))
 import make_charm_starts as cm  # load/loud300/limit/fade/level/eq_match (reads the same 4 arguments)
+from make_group_takes import clean_limit  # no soft clipping (sets cm.limit too)
 
 SR = cm.SR
 OUT = sys.argv[4]

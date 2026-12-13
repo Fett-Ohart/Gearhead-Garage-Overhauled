@@ -113,6 +113,9 @@ def add(path, level, fn, fade_out=0.5, fade_in=0.03, top=9000):
 # Engine starts moved to tools/sound/make_group_starts.py (one retune of the game's own start per group,
 # Fett 2026-12-12) and make_santa_charm.py (sleigh).
 
+# Round 3 (Fett, 2026-12-12 late): the variety takes and extras in data/sound were then cleaned and tone-matched
+# by match_takes.py and make_round3_extras.py; run those after this script.
+
 # --- C: variety takes (play now and then instead of the original; level of the original's Enhanced version) ---
 add("variety/ratchet23_a", -17.2, lambda: cut(386327, 0.0, 0.45), 0.08, 0.004)
 add("variety/ratchet23_b", -17.2, lambda: cut(386319, 0.0, 0.5), 0.08, 0.004)

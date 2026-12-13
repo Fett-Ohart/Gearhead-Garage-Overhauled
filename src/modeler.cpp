@@ -1055,7 +1055,7 @@ ModelDoc starter_bike(int type) {
         break;
     case 4:
         want = {"Scooter Body (legshield, floor, panels)", "Small Wheels (pair)", "Scooter Engine and Fork"};
-        d.engine = "twostroke";
+        d.engine = "scooter";
         break;
     case 5:
         want = cruiser;
