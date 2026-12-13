@@ -1,4 +1,5 @@
 #include "cardef.h"
+#include "kinds.h"
 
 #include <algorithm>
 #include <map>
@@ -9,7 +10,7 @@
 
 namespace gh {
 
-VehicleKind vehicle_kind_from(const std::string& s) { return s == "bike" ? VehicleKind::bike : VehicleKind::car; }
+VehicleKind vehicle_kind_from(const std::string& s) { return kind_profile(s).base; }
 const char* vehicle_kind_name(VehicleKind k) { return k == VehicleKind::bike ? "bike" : "car"; }
 
 const PartDef* CarDef::part(int id) const {
@@ -90,7 +91,10 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
     out.name = j->value("name", folder);
     out.id = j->value("id", -1);
     out.min_skill = j->value("min_skill", 0);
-    if (j->contains("kind") && (*j)["kind"].is_string()) out.kind = vehicle_kind_from((*j)["kind"].get<std::string>());
+    if (j->contains("kind") && (*j)["kind"].is_string()) {
+        out.kind_id = kind_profile((*j)["kind"].get<std::string>()).id;
+        out.kind = vehicle_kind_from(out.kind_id);
+    }
     out.upright = j->value("upright", false);
     if (j->contains("engine") && (*j)["engine"].is_string()) out.engine = (*j)["engine"].get<std::string>();
     for (const auto& p : (*j)["parts"]) {
@@ -148,17 +152,51 @@ std::vector<CarInfo> list_cars(const AssetPack& pack) {
         c.name = e.value("name", c.folder);
         c.id = e.value("id", -1);
         c.min_skill = e.value("min_skill", 0);
-        if (e.contains("kind") && e["kind"].is_string()) c.kind = vehicle_kind_from(e["kind"].get<std::string>());
+        if (e.contains("kind") && e["kind"].is_string()) {
+            c.kind_id = kind_profile(e["kind"].get<std::string>()).id;
+            c.kind = vehicle_kind_from(c.kind_id);
+        }
         if (!c.folder.empty()) out.push_back(std::move(c));
     }
     return out;
 }
 
+std::string kind_key(const CarInfo& c) {
+    return c.kind_id.empty() || c.kind_id == "car" ? std::string(vehicle_kind_name(c.kind)) : kind_profile(c.kind_id).id;
+}
+
 const CarInfo* pick_vehicle(const std::vector<const CarInfo*>& pool, float kind_roll, float roll) {
-    std::vector<const CarInfo*> bikes, cars;
-    for (const CarInfo* c : pool) (c->kind == VehicleKind::bike ? bikes : cars).push_back(c);
-    const auto& from = bikes.empty() ? cars : cars.empty() ? bikes : kind_roll < kBikeShare ? bikes : cars;
-    if (from.empty()) return nullptr;
+    // Group by type, in the order the types are listed (cars first); the other types take their share from the
+    // bottom of kind_roll, cars get the rest (car + bike: kind_roll under 0.25 = a bike, as before).
+    std::vector<std::vector<const CarInfo*>> by;
+    std::vector<float> share;
+    for (const auto& k : kind_profiles()) {
+        std::vector<const CarInfo*> v;
+        for (const CarInfo* c : pool)
+            if (kind_key(*c) == k.id) v.push_back(c);
+        if (v.empty()) continue;
+        share.push_back(k.id == "car" ? 0.0f : std::max(0.0f, k.share));
+        by.push_back(std::move(v));
+    }
+    if (by.empty()) return nullptr;
+    const std::vector<const CarInfo*>* pick = &by.front();
+    if (by.size() > 1) {
+        float sum = 0;
+        for (float s : share) sum += s;
+        const float scale = sum > 1.0f ? 1.0f / sum : 1.0f;  // shares over 1 in all: shrink them, no room for cars
+        float at = 0;
+        int car_group = -1;
+        for (size_t i = 0; i < by.size(); ++i)
+            if (kind_key(*by[i].front()) == "car") car_group = int(i);
+        pick = nullptr;
+        for (size_t i = 0; i < by.size() && !pick; ++i) {
+            if (int(i) == car_group) continue;
+            at += share[i] * scale;
+            if (kind_roll < at) pick = &by[i];
+        }
+        if (!pick) pick = car_group >= 0 ? &by[size_t(car_group)] : &by.back();
+    }
+    const auto& from = *pick;
     return from[std::min(from.size() - 1, size_t(std::max(0.0f, roll) * float(from.size())))];
 }
 

@@ -1,4 +1,5 @@
 #include "modeler.h"
+#include "kinds.h"
 
 #include <algorithm>
 #include <array>
@@ -1938,8 +1939,8 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
     nlohmann::json j = {{"format", 1}, {"name", doc.name}, {"pieces", pieces}, {"car", doc.car_folder},
             {"blueprint_side", doc.blueprint_side}, {"blueprint_top", doc.blueprint_top}, {"link_sides", doc.link_sides}};
     if (!doc.source_car.empty()) { j["remodel"] = doc.source_car; j["textures"] = doc.texture_files; }
-    if (doc.kind == "bike") j["kind"] = "bike";
-    if (doc.kind == "bike" && doc.upright) j["upright"] = true;
+    if (!doc.kind.empty() && doc.kind != "car") j["kind"] = doc.kind;
+    if (!doc.kind.empty() && doc.kind != "car" && doc.upright) j["upright"] = true;
     if (!doc.engine.empty()) j["engine"] = doc.engine;
     if (!doc.trims.empty()) { j["trims"] = doc.trims; j["trim_cars"] = doc.trim_cars; j["trim"] = doc.trim; }
     if (!doc.rules.empty()) {
@@ -1968,8 +1969,8 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
     d.blueprint_side = j.value("blueprint_side", std::string());
     d.blueprint_top = j.value("blueprint_top", std::string());
     d.link_sides = j.value("link_sides", true);
-    d.kind = j.value("kind", std::string()) == "bike" ? "bike" : "car";
-    d.upright = d.kind == "bike" && j.contains("upright") && j["upright"].is_boolean() && j["upright"].get<bool>();
+    d.kind = kind_profile(j.value("kind", std::string())).id;  // a type this game doesn't know: a car
+    d.upright = d.kind != "car" && j.contains("upright") && j["upright"].is_boolean() && j["upright"].get<bool>();
     d.source_car = j.value("remodel", std::string());
     if (j.contains("textures") && j["textures"].is_array())
         for (const auto& t : j["textures"]) d.texture_files.push_back(t.is_string() ? t.get<std::string>() : std::string());
@@ -2428,7 +2429,7 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
                 carhi = {std::max(carhi.x, p.x), std::max(carhi.y, p.y), std::max(carhi.z, p.z)};
             }
         }
-        const bool bike = doc.kind == "bike";
+        const bool bike = kind_profile(doc.kind).prices == "bike";
         for (auto& sp : spec.parts) {
             // bikes price and bolt their parts from motorcycle parts, never from the cars' (and the other way round)
             const PartSuggestion sug = bike ? suggest_bike_part(sp.name, sp.region) : suggest_part(*stats, sp.name, sp.region);
@@ -2517,7 +2518,8 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
             for (const auto& n : r->remove) if (auto it = id_of.find(n); it != id_of.end() && it->second != sp.id) sp.remove.push_back(it->second);
         }
     }
-    if (report && doc.kind == "bike") {  // bikes: against a typical real bike (about 45 parts, 100-160 bolts)
+    if (report && kind_profile(doc.kind).id != "car") {  // other types: against a typical one (bikes 35-55 parts, 100-160 bolts)
+        const KindProfile& kp = kind_profile(doc.kind);
         int bolts = 0, parts = 0;
         for (const auto& sp : spec.parts) {
             if (sp.custom) continue;
@@ -2525,9 +2527,10 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
             for (const auto& b : im.bolts) bolts += b.first == sp.mesh;
         }
         char buf[200];
-        SDL_snprintf(buf, sizeof buf, "Bike: %d parts, %d bolts (a typical bike %d-%d parts, %d-%d bolts): %s.", parts,
-                     bolts, kBikeParts[0], kBikeParts[1], kBikeBolts[0], kBikeBolts[1],
-                     bolts > kBikeBolts[1] ? "jobs will run long" : bolts < kBikeBolts[0] * 3 / 4 ? "jobs will be quick" : "jobs about as long as a real bike's");
+        SDL_snprintf(buf, sizeof buf, "%s: %d parts, %d bolts (a typical %s %d-%d parts, %d-%d bolts): %s.", kp.label.c_str(),
+                     parts, bolts, kp.noun.c_str(), kp.parts[0], kp.parts[1], kp.bolts[0], kp.bolts[1],
+                     bolts > kp.bolts[1] ? "jobs will run long" : bolts < kp.bolts[0] * 3 / 4 ? "jobs will be quick"
+                                                                  : (std::string("jobs about as long as a real ") + kp.noun + "'s").c_str());
         *report = buf;
     } else if (report && stats && stats->cars > 0) {  // the job-length check: bolts are most of a job's work
         int bolts = 0, parts = 0;
@@ -3186,7 +3189,7 @@ void ModelCreator::list_ready() {
     pick = Pick::parts;
     picker_files.clear();
     ready_shown.clear();
-    const bool bike = doc.kind == "bike";
+    const bool bike = kind_profile(doc.kind).base == VehicleKind::bike;
     for (size_t i = 0; i < ready_parts().size(); ++i)
         if (ready_parts()[i].bike == bike) {
             picker_files.push_back(ready_parts()[i].name);

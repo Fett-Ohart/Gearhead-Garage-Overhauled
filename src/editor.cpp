@@ -89,7 +89,7 @@ bool write_custom_index(const std::string& custom_root, std::string& error) {
         rows.push_back({lower(j.value("name", folder)),
                         {{"folder", folder}, {"name", j.value("name", folder)}, {"id", j.value("id", -1)},
                          {"min_skill", j.value("min_skill", 0)}}});
-        if (j.value("kind", std::string()) == "bike") rows.back().second["kind"] = "bike";
+        if (const std::string k = j.value("kind", std::string()); !k.empty() && k != "car") rows.back().second["kind"] = k;
     }
     std::sort(rows.begin(), rows.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
     for (auto& r : rows) index.push_back(std::move(r.second));

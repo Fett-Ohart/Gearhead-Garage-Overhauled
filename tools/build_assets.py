@@ -128,6 +128,17 @@ def main():
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter2.json'), os.path.join(out, 'story', 'chapter2.json'))
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter3.json'), os.path.join(out, 'story', 'chapter3.json'))
 
+    step('vehicle types')  # Enhanced: data/kinds/*.json (src/kinds.cpp) + index.json
+    kdir = os.path.join(out, 'kinds')
+    os.makedirs(kdir, exist_ok=True)
+    kinds = []
+    for f in sorted(os.listdir(os.path.join(ROOT, 'data', 'kinds'))):
+        if f.endswith('.json'):
+            shutil.copy(os.path.join(ROOT, 'data', 'kinds', f), os.path.join(kdir, f))
+            if not f.endswith('.model.json'):
+                kinds.append(f[:-5])
+    with open(os.path.join(kdir, 'index.json'), 'w') as o:
+        json.dump(kinds, o)
     step('parts kits')   # Enhanced new parts per official car (tools/parts/make_kit.py writes data/parts/cars/<car>/)
     kits = os.path.join(ROOT, 'data', 'parts', 'cars')
     if os.path.isdir(kits):

@@ -1,0 +1,67 @@
+// Vehicle types (Enhanced): what makes a car a car and a bike a bike, kept as data so a new type (ATV, go-kart,
+// trailer, tow truck...) is a file in data/kinds/ and a starter model instead of new code in many places.
+// "car" and "bike" are built in with the values the game used before, so a pack without kinds/ plays the same.
+// car.json "kind" names a type; one this game doesn't know reads as a car.
+#pragma once
+
+#include <array>
+#include <string>
+#include <vector>
+
+#include <nlohmann/json.hpp>
+
+#include "assets.h"
+#include "cardef.h"
+
+namespace gh {
+
+// How big a type is: the lot spot, the workshop bay and how far the camera starts (A3).
+enum class SizeClass { small = 0, normal = 1, large = 2, xlarge = 3 };
+SizeClass size_class_from(const std::string& s);
+const char* size_class_name(SizeClass s);
+// Camera distance and lot spacing next to a normal car (1.0).
+float size_class_scale(SizeClass s);
+
+struct KindProfile {
+    std::string id = "car";        // car.json "kind"
+    std::string label = "Car";     // shown in the Model Creator's New list and the editor
+    std::string noun = "car";      // customer text: "the whole car"
+    VehicleKind base = VehicleKind::car;  // the built-in behaviour it borrows (bike: stand, frame tints, badges)
+    float lean = 0;                // radians a parked one leans (bikes on the kickstand); 0 = stands level
+    std::array<float, 5> labour{1, 1, 1, 1, 1};  // job fee times this, by skill level
+    float share = 0;               // part of random jobs and auctions when installed (cars: what is left)
+    int id_first = -1, id_last = -1;  // ids shipped vehicles of this type use (-1: none set)
+    std::array<int, 2> parts{30, 73}, bolts{30, 73};  // a typical one: MAKE CAR's job-length report
+    std::string tyres = "car";     // tyre and rim family: parts of one family never fit another (A8)
+    std::string prices = "car";    // which price and bolt suggestions new parts get ("car" or "bike")
+    SizeClass size = SizeClass::normal;
+    float length = 315;            // a typical one's length in game units (blueprints are drawn this long)
+    std::vector<std::string> engines;  // engine sounds offered (empty: all)
+    std::string starter;           // model file for New (in the pack's kinds/ folder); empty: built-in car / bike
+    std::vector<std::string> decal_spots;  // where decals may go (A7); empty: anywhere, as the original game
+};
+
+// The types: built-in car and bike, then data/kinds/*.json from the pack (a file with a built-in id replaces it).
+void load_kind_profiles(const AssetPack& pack);
+void reset_kind_profiles();  // back to the two built in (tests)
+const std::vector<KindProfile>& kind_profiles();
+// The profile for a "kind" string ("" or unknown: car).
+const KindProfile& kind_profile(const std::string& id);
+// A vehicle's profile (a def given only kind = bike reads as the bike type).
+inline const KindProfile& kind_profile(const CarDef& def) {
+    return kind_profile(def.kind_id.empty() || def.kind_id == "car" ? std::string(vehicle_kind_name(def.kind)) : def.kind_id);
+}
+bool kind_profile_from_json(const nlohmann::json& j, KindProfile& out, std::string& error);
+nlohmann::json kind_profile_to_json(const KindProfile& k);
+
+// "the whole car" -> "the whole <noun>" (and "your car" etc.) for a job's customer text.
+std::string with_noun(std::string text, const KindProfile& k);
+
+// Engine sound types the game knows (A6): data/sound/engines.json in the pack, else the built-in list.
+struct EngineType { std::string id, label; };
+const std::vector<EngineType>& engine_list(const AssetPack* pack = nullptr);
+
+// Tyres and wheels: the family a part belongs to from its car's type. Parts carry it as "fits_kinds".
+bool kinds_match(const std::vector<std::string>& fits, const std::string& kind);
+
+}  // namespace gh

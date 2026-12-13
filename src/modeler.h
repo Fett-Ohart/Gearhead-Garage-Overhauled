@@ -102,8 +102,8 @@ struct PartRule {
 
 struct ModelDoc {
     std::string name = "My Car";
-    std::string kind = "car";  // "car" or "bike": written to the car.json MAKE CAR makes (bikes: Enhanced only)
-    bool upright = false;      // bikes: stands on its own wheels (sidecar rig, trike), no kickstand lean: car.json "upright"
+    std::string kind = "car";  // the vehicle type (kinds.h: car, bike, or one from data/kinds): car.json "kind"
+    bool upright = false;      // not a car: stands on its own wheels (sidecar rig, trike), no kickstand lean: car.json "upright"
     std::string engine;        // Enhanced engine sound type (engine_sound.h: vtwin, inline4, v8_modern...): MAKE CAR writes car.json "engine" (empty: the original sounds)
     std::vector<MPiece> pieces;
     std::string car_folder;                     // the car MAKE CAR made from it last (made again in place)
@@ -182,7 +182,7 @@ std::vector<std::string> part_words(const std::string& name);  // "Left Front Wh
 struct PartSuggestion { float cost_min = 10, cost_max = 100; int bolts = 0; bool matched = false; };
 PartSuggestion suggest_part(const OfficialStats& s, const std::string& name, int region);
 PartSuggestion suggest_bike_part(const std::string& name, int region);  // motorcycle parts (doc.kind "bike")
-constexpr int kBikeParts[2] = {35, 55}, kBikeBolts[2] = {100, 160};  // a typical real bike
+constexpr int kBikeParts[2] = {35, 55}, kBikeBolts[2] = {100, 160};  // a typical real bike (= the bike type's profile)
 // n bolt spots on the piece's outward face (box lo..hi in car space; the car's box carlo..carhi), a ring for wheels.
 std::vector<Vec3> suggest_bolts(int n, Vec3 lo, Vec3 hi, Vec3 carlo, Vec3 carhi, int region, bool wheel);
 // stats: new pieces get prices and bolts like similar official parts; report: how the car compares (job length).

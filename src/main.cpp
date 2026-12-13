@@ -38,6 +38,7 @@
 #include "upgrades.h"
 #include "import.h"
 #include "modeler.h"
+#include "kinds.h"
 #include "partlib.h"
 
 #include <fstream>
@@ -239,6 +240,7 @@ int main(int argc, char** argv) {
     int place_slot = 0;  // which parking slot the car on show stands in (the car lot: its place in the lot)
     bool show_bike = false;  // the vehicle on show is a motorcycle (car.json "kind": "bike", Enhanced only)
     bool show_upright = false;  // ...and stands on three wheels (car.json "upright"): no kickstand lean
+    float show_lean = 0;        // radians the vehicle on show leans when parked (its type's lean; 0 upright or level)
     // Enhanced auction stage (Auction: Updated): the car on a turntable, moved back so the turntable fits the stage
     bool stage_placed_updated = false;
     float stage_radius = 0, stage_turn = 0, stage_hold = 0;
@@ -267,8 +269,8 @@ int main(int argc, char** argv) {
             car_place = gh::translate({s.center.x - c.x, ground - car.min.y, s.center.z - c.z});
             // A parked bike leans over onto its kickstand (left side, +z), turning about the line where the tyres
             // touch the ground. In the workshop it stands upright on its stand.
-            if (show_bike && !show_upright)
-                car_place = car_place * gh::translate({0, car.min.y, c.z}) * gh::rotate({1, 0, 0}, gh::kBikeLean) *
+            if (show_lean > 0)
+                car_place = car_place * gh::translate({0, car.min.y, c.z}) * gh::rotate({1, 0, 0}, show_lean) *
                             gh::translate({0, -car.min.y, -c.z});
         }
         stage_placed_updated = scene_name == "auction" && settings.auction_updated() && scene_gpu;
@@ -303,6 +305,7 @@ int main(int argc, char** argv) {
     // Remodelled official cars (Model Creator) are in <userdata>/custom/hd/cars and only show in Enhanced.
     gh::set_remodel_pack(settings.updated() ? &custom_pack : nullptr);
     gh::set_enhanced_3d(settings.updated());
+    gh::load_kind_profiles(pack);  // vehicle types (pack kinds/; car and bike are built in)
     gh::set_parts_kit(settings.updated());  // Enhanced parts kit (pack parts/cars/<car>/), Original hides it
     gh::set_overlay_pack(settings.updated() ? &custom_pack : nullptr);  // the player's own parts (custom/parts/cars/<car>/)
     auto pack_for = [&](const std::string& folder) -> const gh::AssetPack& {
@@ -453,6 +456,7 @@ int main(int argc, char** argv) {
         }
         show_bike = car_state && car_def.kind == gh::VehicleKind::bike;
         show_upright = show_bike && car_def.upright;
+        show_lean = car_state && settings.updated() && !car_def.upright ? gh::kind_profile(car_def).lean : 0.0f;
         refresh_hidden();
         auto it = std::find(car_list.begin(), car_list.end(), folder);
         if (it != car_list.end()) car_index = size_t(it - car_list.begin());
@@ -1695,8 +1699,8 @@ int main(int argc, char** argv) {
             if (info && gh::load_cardef(pack_for(info->folder), info->folder, def, err))
                 r += (r.empty() ? "" : " ") + gh::extras_list(j, def, decal_defs);
         }
-        if (const gh::CarInfo* info = gh::find_car(car_infos, j.car_id); info && info->kind == gh::VehicleKind::bike)
-            for (size_t at; (at = r.find("the whole car")) != std::string::npos;) r.replace(at, 13, "the whole bike");
+        if (const gh::CarInfo* info = gh::find_car(car_infos, j.car_id); info && settings.updated())
+            r = gh::with_noun(r, gh::kind_profile(gh::kind_key(*info)));
         return r.empty() ? text : text + "\n\n" + r;
     };
     bool budget_warned = false;
@@ -2223,9 +2227,10 @@ int main(int argc, char** argv) {
             float ground = scene.ground_height(sm.center.x, sm.center.z, sm.max.y, sm.min.y);
             gh::Vec3 mc = lm->model.center();
             lc.place = gh::translate({sm.center.x - mc.x, ground - lm->model.min.y, sm.center.z - mc.z});
-            if (lm->def_ok && lm->def.kind == gh::VehicleKind::bike && !lm->def.upright) {  // parked bikes lean on the kickstand, as in place_car
-                lc.place = lc.place * gh::translate({0, lm->model.min.y, mc.z}) * gh::rotate({1, 0, 0}, gh::kBikeLean) *
+            if (const float lean = lm->def_ok && !lm->def.upright ? gh::kind_profile(lm->def).lean : 0.0f; lean > 0)  // parked bikes lean on the kickstand, as in place_car
+                lc.place = lc.place * gh::translate({0, lm->model.min.y, mc.z}) * gh::rotate({1, 0, 0}, lean) *
                            gh::translate({0, -lm->model.min.y, -mc.z});
+            if (lm->def_ok && lm->def.kind == gh::VehicleKind::bike) {
                 if (c.frame >= 0 && !paint_colors.empty()) {
                     const auto& fc = paint_colors[size_t(c.frame % int(paint_colors.size()))];
                     lc.tints[gh::kFrameNode] = {fc[0], fc[1], fc[2], 1};

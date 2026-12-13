@@ -989,8 +989,8 @@ bool write_imported_car(const ImportedModel& m, const SpecFile& spec, int id, co
     json car = {{"name", spec.name}, {"id", id}, {"min_skill", spec.min_skill}, {"sounds", json::object()},
                 {"source", spec.model_file.empty() ? "import" : spec.model_file}, {"parts", parts}};
     if (!spec.engine.empty()) car["engine"] = spec.engine;
-    if (spec.kind == "bike") car["kind"] = "bike";
-    if (spec.kind == "bike" && spec.upright) car["upright"] = true;
+    if (!spec.kind.empty() && spec.kind != "car") car["kind"] = spec.kind;
+    if (!spec.kind.empty() && spec.kind != "car" && spec.upright) car["upright"] = true;
     std::ofstream o(dir / "car.json", std::ios::trunc);
     o << car.dump(1);
     if (!o) { error = "can't write car.json"; return false; }

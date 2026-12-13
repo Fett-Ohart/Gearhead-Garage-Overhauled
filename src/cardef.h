@@ -15,7 +15,7 @@ enum class Region { engine = 1, body = 2, running_gear = 3 };
 // What sort of vehicle a car.json describes ("kind": "car" | "bike"; missing = car, so the original cars and
 // old saves read as before). Parts never cross kinds: a part belongs to one model (OwnedPart.car_id).
 enum class VehicleKind { car = 0, bike = 1 };
-VehicleKind vehicle_kind_from(const std::string& s);
+VehicleKind vehicle_kind_from(const std::string& s);  // the type's built-in behaviour (unknown: car)
 const char* vehicle_kind_name(VehicleKind k);
 // Save ids: shipped cars below 500, shipped bikes 500-599, the player's own vehicles 1000 and up.
 constexpr int kFirstBikeId = 500, kLastBikeId = 599;
@@ -48,7 +48,8 @@ struct CarDef {
     std::string name;               // CD_NAME
     int id = -1;                    // CD_ID: the number saves use for this model
     int min_skill = 0;              // CD_MINSKILL: skill level needed before it shows up for sale
-    VehicleKind kind = VehicleKind::car;  // Enhanced: "kind" in car.json
+    VehicleKind kind = VehicleKind::car;  // Enhanced: the built-in behaviour of its type (kinds.h)
+    std::string kind_id = "car";          // Enhanced: "kind" in car.json (car, bike, or a type from data/kinds)
     bool upright = false;  // "upright" in car.json: a three-wheeler (sidecar rig, trike) never leans on a kickstand
     std::string engine;             // Enhanced engine sound type (car.json "engine", e.g. "v8_modern"); "" = none set
     std::vector<PartDef> parts;     // in file order (the order the game shuffles from)
@@ -60,11 +61,12 @@ struct CarInfo {
     std::string folder, name;
     int id = -1, min_skill = 0;
     VehicleKind kind = VehicleKind::car;
+    std::string kind_id = "car";
 };
 std::vector<CarInfo> list_cars(const AssetPack& pack);
-// A random job's or auction's vehicle (Enhanced): about 1 in 4 a motorcycle when the pool has both kinds, however many
-// of each are installed; otherwise any. nullptr for an empty pool.
-inline constexpr float kBikeShare = 0.25f;
+// A random job's or auction's vehicle (Enhanced): each type in the pool gets its share (kinds.h; bikes 1 in 4), however
+// many of each are installed, cars what is left; a pool of one type: any. nullptr for an empty pool.
+std::string kind_key(const CarInfo& c);  // its type id ("car", "bike", "atv"...), also for infos given only a kind
 const CarInfo* pick_vehicle(const std::vector<const CarInfo*>& pool, float kind_roll, float roll);
 const CarInfo* find_car(const std::vector<CarInfo>& cars, int id);
 

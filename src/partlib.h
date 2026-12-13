@@ -37,6 +37,7 @@ struct LibPart {
     float cost_min = 10, cost_max = 100;
     bool aftermarket = true;             // PD_CUSTOM: bought and fitted, not on the stock car
     Fits fits = Fits::car;
+    std::vector<std::string> kinds;      // the vehicle types it fits, exactly (empty: by fits; kinds.h)
     std::string spot = "hood_top";       // the mount spot it attaches to
     Vec3 size{20, 10, 20};               // the spot size it was made for (scaled from this to each vehicle's spot)
     bool uniform = true;                 // scale the same on every axis (false: stretch to the spot's box)
@@ -113,7 +114,10 @@ int find_role(const CarDef& def, const std::string& role, int skip_id = -1);
 // universal accessories. -1 if full.
 int alloc_kit_id(const CarDef& def, int region, bool universal, int hint = -1);
 uint32_t free_mutex_bit(const CarDef& def);  // 0 if all 32 are used
-bool fits_kind(Fits f, const std::string& kind);
+bool fits_kind(Fits f, const std::string& kind);  // by the type's built-in behaviour (an ATV takes car parts)
+// The whole check: the part's own kinds list, else fits, and tyres/wheels only on types of their family. why: the reason.
+bool part_fits_kind(const LibPart& p, const std::string& kind, std::string* why = nullptr);
+bool wheel_part(const LibPart& p);
 
 // ---- fitting
 
