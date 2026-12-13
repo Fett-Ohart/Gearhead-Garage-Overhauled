@@ -553,7 +553,7 @@
     "TOOLS in the Car Editor holds the rest: try the car in a practice workshop, a take-apart check, vehicle settings, bolt tools and part descriptions."
    ],
    "depth": [
-    "Vehicle settings set the year, how often it comes up, its auction value, its sale days, its engine sound and factory horsepower.",
+    "Vehicle settings: year, how often it comes up, auction value, sale days, engine sound, horsepower, factory colours.",
     "Bolt tools mirror, copy from the other side, place in a ring, spread or clear bolts. A live bolt count compares the car with a typical one of its type.",
     "A part description shows when the pointer rests on that part in the game. Type to find a row in any list."
    ],
@@ -621,7 +621,7 @@
     "TOOLS in the Model Creator: views, repeat, spin, taper, bend, measure, a size ghost of any official vehicle, a model check and earlier saves."
    ],
    "depth": [
-    "Hoods, doors, trunk lids and tailgates can move, and open on the auction turntable. Add decal spots, roof colour pieces, lamps, the hitch, the engine sound and a chrome shell over any piece. Mark a piece Inside for the INTERIOR tab of a camper or RV.",
+    "Hoods, doors, trunk lids and tailgates can move, and open on the auction turntable. Add decal spots, roof colour pieces, paint zones, a stripe guide, lamps, the hitch, the engine sound and a chrome shell over any piece. Mark a piece Inside for the INTERIOR tab of a camper or RV.",
     "Ctrl+click picks several pieces. Drag the handles to move and size them. Finishes like Wood, Canvas, Carbon, Plate and Rust give pieces painted detail."
    ],
    "see": [

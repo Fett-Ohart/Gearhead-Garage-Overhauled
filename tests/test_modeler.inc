@@ -1686,3 +1686,54 @@ TEST(modeler_curve_sliders) {
     mc.cancel_tool();
     CHECK(!mc.set_curve(5, 5));
 }
+
+TEST(modeler_paint_zones_and_stripe_guide) {
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    int body = -1;
+    for (int i = 0; i < int(mc.doc.pieces.size()); ++i)
+        if (mc.doc.pieces[size_t(i)].paint && body < 0) body = i;
+    CHECK(body >= 0);
+    mc.select(body);
+    bool has_zone_row = false;
+    for (const auto& r : mc.tool_rows()) has_zone_row |= r.id == "zone";
+    CHECK(has_zone_row);
+    CHECK(mc.run_tool("zone").empty());
+    CHECK(mc.doc.pieces[size_t(body)].zone == "roof");
+    mc.set_zone("lower");
+    CHECK(mc.doc.pieces[size_t(body)].zone == "lower");
+    CHECK(mc.undo() && mc.doc.pieces[size_t(body)].zone == "roof");
+    mc.set_zone("upper");
+    CHECK(!mc.doc.stripe_set);
+    mc.stripe_guide(0);
+    CHECK(mc.doc.stripe_set);
+    mc.stripe_guide(1);
+    const float sy = mc.doc.stripe_y, sz = mc.doc.stripe_z;
+    // saved and loaded with the model
+    const auto j = gh::model_to_json(mc.doc);
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(j, back, err));
+    CHECK(back.stripe_set && back.stripe_y == sy && back.stripe_z == sz);
+    CHECK(back.pieces[size_t(body)].zone == "upper");
+    // made: car.json carries both (across flipped when the model is turned to face like the official cars)
+    const auto dir = std::filesystem::temp_directory_path() / "gh_paintzones";
+    std::filesystem::remove_all(dir);
+    CHECK(gh::write_model_car(mc.doc, gh::u8str(dir), "zones", 1007, err));
+    nlohmann::json cj;
+    { std::ifstream f(dir / "cars" / "zones" / "car.json"); cj = nlohmann::json::parse(f); }
+    CHECK(cj.contains("paint_zones") && cj["paint_zones"].is_object());
+    bool upper = false;
+    for (const auto& [k, v] : cj["paint_zones"].items()) upper |= v == "upper";
+    CHECK(upper);
+    CHECK(cj.contains("stripe_guide"));
+    CHECK(std::abs(cj["stripe_guide"]["body_line_y"].get<float>() - sy) < 0.01f);
+    CHECK(std::abs(std::abs(cj["stripe_guide"]["centre_z"].get<float>()) - std::abs(sz)) < 0.01f);
+    // back to automatic: gone from the next MAKE CAR
+    mc.stripe_guide(2);
+    CHECK(!mc.doc.stripe_set);
+    CHECK(gh::write_model_car(mc.doc, gh::u8str(dir), "zones", 1007, err));
+    { std::ifstream f(dir / "cars" / "zones" / "car.json"); cj = nlohmann::json::parse(f); }
+    CHECK(!cj.contains("stripe_guide"));
+    std::filesystem::remove_all(dir);
+}
