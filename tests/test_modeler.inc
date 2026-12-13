@@ -1915,3 +1915,53 @@ TEST(modeler_edges_corners_glass_band_and_triangle_budget) {
     for (const auto& i : gh::check_model(big)) warned |= i.text.rfind("Triangles:", 0) == 0;
     CHECK(!warned);
 }
+
+TEST(modeler_ready_parts_per_vehicle_type) {
+    // G1: semis, campers, RVs, trailers, ATVs and karts list their own ready parts first; cars and bikes don't
+    auto names = [](const std::string& kind) {
+        std::vector<std::string> v;
+        for (int i : gh::ready_parts_for(kind)) v.push_back(gh::ready_parts()[size_t(i)].name);
+        return v;
+    };
+    auto has = [](const std::vector<std::string>& v, const char* n) { return std::find(v.begin(), v.end(), n) != v.end(); };
+    gh::AssetPack p;
+    if (p.open(assets_dir())) gh::load_kind_profiles(p);
+    const auto rig = names("rig"), car = names("car"), bike = names("bike"), rv = names("rv"), trailer = names("trailer"), atv = names("atv");
+    CHECK(!rig.empty() && rig[0] == "Fifth Wheel" && has(rig, "Exhaust Stacks") && has(rig, "Bumpers"));
+    CHECK(!has(car, "Fifth Wheel") && !has(car, "Awning") && !has(bike, "Front Rack") && has(car, "Bumpers"));
+    CHECK(has(rv, "Awning") && has(rv, "Leveling Jacks") && !has(rv, "Tongue and Coupler"));
+    CHECK(has(trailer, "Tongue and Coupler") && has(trailer, "Trailer Fenders"));
+    CHECK(has(atv, "Winch") && has(atv, "Front Rack"));
+    // fit: an RV's awning lands along its side, wherever that is
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    mc.doc.kind = "rv";
+    for (auto& q : mc.doc.pieces) { q.pos.x *= 1.5f; q.pos.z *= 1.2f; if (q.shape != gh::Shape::wheel) { q.size.x *= 1.5f; q.size.z *= 1.2f; } }
+    float hz = 0, hx = 0;
+    for (const auto& q : mc.doc.pieces) { hz = std::max(hz, q.pos.z + q.size.z * 0.5f); hx = std::max(hx, q.pos.x + q.size.x * 0.5f); }
+    for (int i : gh::ready_parts_for("rv"))
+        if (gh::ready_parts()[size_t(i)].name == std::string("Awning")) mc.add_ready(i);
+    const gh::MPiece& roll = mc.doc.pieces[mc.doc.pieces.size() - 3];
+    CHECK(roll.name == "Awning Roll" && roll.part == "Awning" && std::fabs(roll.pos.z - hz) < 6 && roll.pos.y > gh::kGroundY + 40);
+    (void)hx;
+    // G2: truck wheels: steer pair, duals at the back (inner and outer), standing on the ground, hubs on the outer face
+    CHECK(has(rig, "Truck Steer Wheels") && has(rig, "Truck Dual Drive Wheels") && has(trailer, "Trailer Wheels") && !has(car, "Trailer Wheels"));
+    gh::ModelCreator tk;
+    tk.reset(gh::starter_model());
+    tk.doc.kind = "rig";
+    const size_t n0 = tk.doc.pieces.size();
+    for (int i : gh::ready_parts_for("rig"))
+        if (gh::ready_parts()[size_t(i)].name == std::string("Truck Dual Drive Wheels")) tk.add_ready(i);
+    int wheels = 0;
+    for (size_t i = n0; i < tk.doc.pieces.size(); ++i) {
+        const gh::MPiece& q = tk.doc.pieces[i];
+        if (q.shape == gh::Shape::wheel) {
+            ++wheels;
+            CHECK(std::fabs(q.pos.y - q.size.y * 0.5f - gh::kGroundY) < 0.5f);
+        }
+        CHECK(q.edge == 0 && q.bend == 0);
+        if (q.name == "Left Outer Drive Wheel Hub") CHECK(q.pos.z > tk.doc.pieces[n0].pos.z + 8);
+    }
+    CHECK(wheels == 4);
+    gh::reset_kind_profiles();
+}

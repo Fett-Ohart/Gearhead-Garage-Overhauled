@@ -168,7 +168,16 @@ struct ReadyPart {
     std::string name;
     std::vector<MPiece> pieces;
     bool bike = false;  // placed for the starter bike's size; listed only for bikes (car parts only for cars)
+    // G1: parts of other vehicle types (semis, campers, RVs, trailers, ATVs, karts): listed only for these types,
+    // first in the list. fit: x and z of each piece are shares (-1..1) of the model's half length and half width
+    // round its middle, y a share of its height above the ground (sizes stay as they are), so they land on any
+    // size of that vehicle.
+    std::vector<std::string> kinds;
+    bool fit = false;
+    bool ground = false;  // fit: y is units above the ground (wheels), not a share of the height
 };
+// G1: the ready parts listed for a vehicle type, in list order (indexes into ready_parts()).
+std::vector<int> ready_parts_for(const std::string& kind);
 const std::vector<ReadyPart>& ready_parts();       // car parts and bike parts (ReadyPart::bike)
 const std::vector<ReadyPart>& bike_ready_parts();  // the bike ones
 

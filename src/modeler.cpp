@@ -1570,6 +1570,129 @@ const std::vector<ReadyPart>& ready_parts() {
             v.push_back({"Wrap-round Bumpers", {wrap("Front Bumper", 156, 1), wrap("Rear Bumper", -156, -1)}});
         }
         for (const auto& bp : bike_ready_parts()) v.push_back(bp);
+        {   // G1: ready parts for the other vehicle types, placed by shares of the model's size (ReadyPart::fit)
+            const std::array<float, 3> steel{0.55f, 0.56f, 0.58f}, amber2{0.95f, 0.55f, 0.10f}, tint{0.12f, 0.14f, 0.16f},
+                canvas{0.80f, 0.74f, 0.60f}, propane{0.92f, 0.92f, 0.90f};
+            auto F = [&](const char* name, const char* part, Shape s, int region, Vec3 share, Vec3 size, std::array<float, 3> col,
+                         int finish = 0, Vec3 rot = {0, 0, 0}) {
+                MPiece p = P(name, s, region, share, size, col, finish, 0, rot);
+                p.part = part;
+                return p;
+            };
+            auto add = [&](const char* name, std::vector<std::string> kinds, std::vector<MPiece> pieces, bool ground = false) {
+                ReadyPart rp;
+                rp.name = name;
+                rp.kinds = std::move(kinds);
+                rp.fit = true;
+                rp.ground = ground;
+                rp.pieces = std::move(pieces);
+                v.push_back(std::move(rp));
+            };
+            const std::vector<std::string> rig{"rig"}, living{"camper", "rv"}, towed{"trailer", "camper"}, small{"atv", "kart"};
+            // semis
+            add("Fifth Wheel", rig, {F("Fifth Wheel", "Fifth Wheel", Shape::round, 3, {-0.62f, 0.27f, 0}, {48, 5, 48}, black),
+                                    F("Fifth Wheel Jaws", "Fifth Wheel", Shape::box, 3, {-0.68f, 0.30f, 0}, {14, 4, 10}, steel, 5),
+                                    F("Fifth Wheel Mount", "Fifth Wheel", Shape::box, 3, {-0.62f, 0.23f, 0}, {40, 8, 54}, dark)});
+            add("Exhaust Stacks", rig, {F("Left Exhaust Stack", "Exhaust Stacks", Shape::round, 1, {-0.12f, 0.72f, 0.78f}, {8, 150, 8}, chrome, 5),
+                                       F("Right Exhaust Stack", "Exhaust Stacks", Shape::round, 1, {-0.12f, 0.72f, -0.78f}, {8, 150, 8}, chrome, 5),
+                                       F("Left Stack Heat Shield", "Exhaust Stacks", Shape::round, 1, {-0.12f, 0.55f, 0.78f}, {10, 40, 10}, steel, 5),
+                                       F("Right Stack Heat Shield", "Exhaust Stacks", Shape::round, 1, {-0.12f, 0.55f, -0.78f}, {10, 40, 10}, steel, 5)});
+            add("Saddle Fuel Tanks", rig, {F("Left Fuel Tank", "Saddle Fuel Tanks", Shape::round, 3, {0.05f, 0.18f, 0.82f}, {26, 70, 26}, chrome, 5, {0, 0, 90}),
+                                          F("Right Fuel Tank", "Saddle Fuel Tanks", Shape::round, 3, {0.05f, 0.18f, -0.82f}, {26, 70, 26}, chrome, 5, {0, 0, 90})});
+            add("Air Horns", rig, {F("Left Air Horn", "Air Horns", Shape::round, 2, {0.10f, 0.99f, 0.25f}, {4, 34, 4}, chrome, 5, {0, 0, 90}),
+                                  F("Right Air Horn", "Air Horns", Shape::round, 2, {0.10f, 0.99f, -0.25f}, {4, 26, 4}, chrome, 5, {0, 0, 90})});
+            add("Sun Visor", rig, {F("Sun Visor", "Sun Visor", Shape::box, 2, {0.30f, 0.86f, 0}, {14, 3, 96}, black, 0, {0, 0, 12})});
+            add("Bug Deflector", rig, {F("Bug Deflector", "Bug Deflector", Shape::box, 2, {0.80f, 0.52f, 0}, {3, 10, 86}, tint, 4, {0, 0, 20})});
+            add("Cab Marker Lights", rig, {F("Cab Marker Light 1", "Cab Marker Lights", Shape::box, 2, {0.28f, 0.97f, 0.20f}, {4, 3, 6}, amber2, 2),
+                                          F("Cab Marker Light 2", "Cab Marker Lights", Shape::box, 2, {0.28f, 0.97f, 0.10f}, {4, 3, 6}, amber2, 2),
+                                          F("Cab Marker Light 3", "Cab Marker Lights", Shape::box, 2, {0.28f, 0.97f, 0}, {4, 3, 6}, amber2, 2),
+                                          F("Cab Marker Light 4", "Cab Marker Lights", Shape::box, 2, {0.28f, 0.97f, -0.10f}, {4, 3, 6}, amber2, 2),
+                                          F("Cab Marker Light 5", "Cab Marker Lights", Shape::box, 2, {0.28f, 0.97f, -0.20f}, {4, 3, 6}, amber2, 2)});
+            add("Truck Mud Flaps", rig, {F("Left Truck Mud Flap", "Truck Mud Flaps", Shape::box, 2, {-0.92f, 0.12f, 0.80f}, {1.5f, 34, 30}, black),
+                                        F("Right Truck Mud Flap", "Truck Mud Flaps", Shape::box, 2, {-0.92f, 0.12f, -0.80f}, {1.5f, 34, 30}, black),
+                                        F("Left Flap Weight", "Truck Mud Flaps", Shape::box, 2, {-0.92f, 0.03f, 0.80f}, {2, 3, 30}, chrome, 5),
+                                        F("Right Flap Weight", "Truck Mud Flaps", Shape::box, 2, {-0.92f, 0.03f, -0.80f}, {2, 3, 30}, chrome, 5)});
+            // campers and RVs
+            add("Awning", living, {F("Awning Roll", "Awning", Shape::round, 2, {0, 0.86f, 0.98f}, {7, 200, 7}, canvas, 11, {0, 0, 90}),
+                                   F("Awning Front Arm", "Awning", Shape::box, 2, {0.42f, 0.55f, 0.98f}, {2.5f, 70, 2.5f}, steel, 5),
+                                   F("Awning Rear Arm", "Awning", Shape::box, 2, {-0.42f, 0.55f, 0.98f}, {2.5f, 70, 2.5f}, steel, 5)});
+            add("Propane Bottles", living, {F("Left Propane Bottle", "Propane Bottles", Shape::round, 1, {0.92f, 0.32f, 0.22f}, {18, 30, 18}, propane),
+                                            F("Right Propane Bottle", "Propane Bottles", Shape::round, 1, {0.92f, 0.32f, -0.22f}, {18, 30, 18}, propane),
+                                            F("Propane Cover", "Propane Bottles", Shape::box, 1, {0.92f, 0.42f, 0}, {20, 4, 48}, black)});
+            add("Roof Air Conditioner", living, {F("Roof Air Conditioner", "Roof Air Conditioner", Shape::box, 1, {-0.05f, 1.0f, 0}, {48, 16, 40}, white, 0)});
+            add("Roof Vents", living, {F("Front Roof Vent", "Roof Vents", Shape::box, 2, {0.45f, 1.0f, 0}, {22, 5, 22}, white),
+                                       F("Rear Roof Vent", "Roof Vents", Shape::box, 2, {-0.55f, 1.0f, 0}, {22, 5, 22}, white)});
+            add("Rear Ladder", living, {F("Left Ladder Rail", "Rear Ladder", Shape::round, 2, {-1.01f, 0.55f, -0.30f}, {2.5f, 150, 2.5f}, steel, 5),
+                                        F("Right Ladder Rail", "Rear Ladder", Shape::round, 2, {-1.01f, 0.55f, -0.52f}, {2.5f, 150, 2.5f}, steel, 5),
+                                        F("Ladder Rungs", "Rear Ladder", Shape::box, 2, {-1.01f, 0.55f, -0.41f}, {2, 120, 14}, steel, 1)});
+            add("Spare Tire Carrier", living, {F("Spare Tire", "Spare Tire Carrier", Shape::wheel, 3, {-1.04f, 0.35f, 0}, {44, 44, 16}, black, 0, {0, 90, 0}),
+                                               F("Spare Tire Cover", "Spare Tire Carrier", Shape::round, 3, {-1.07f, 0.35f, 0}, {46, 3, 46}, white, 0, {0, 0, 90})});
+            add("Entry Step", living, {F("Entry Step", "Entry Step", Shape::box, 2, {0.10f, 0.06f, 0.98f}, {30, 3, 14}, steel, 5)});
+            add("Leveling Jacks", living, {F("Left Front Jack", "Leveling Jacks", Shape::box, 3, {0.70f, 0.08f, 0.70f}, {5, 26, 5}, dark),
+                                           F("Right Front Jack", "Leveling Jacks", Shape::box, 3, {0.70f, 0.08f, -0.70f}, {5, 26, 5}, dark),
+                                           F("Left Rear Jack", "Leveling Jacks", Shape::box, 3, {-0.85f, 0.08f, 0.70f}, {5, 26, 5}, dark),
+                                           F("Right Rear Jack", "Leveling Jacks", Shape::box, 3, {-0.85f, 0.08f, -0.70f}, {5, 26, 5}, dark)});
+            add("Corner Marker Lights", living, {F("Left Front Marker", "Corner Marker Lights", Shape::box, 2, {0.99f, 0.95f, 0.95f}, {3, 4, 6}, amber2, 2),
+                                                 F("Right Front Marker", "Corner Marker Lights", Shape::box, 2, {0.99f, 0.95f, -0.95f}, {3, 4, 6}, amber2, 2),
+                                                 F("Left Rear Marker", "Corner Marker Lights", Shape::box, 2, {-0.99f, 0.95f, 0.95f}, {3, 4, 6}, red, 2),
+                                                 F("Right Rear Marker", "Corner Marker Lights", Shape::box, 2, {-0.99f, 0.95f, -0.95f}, {3, 4, 6}, red, 2)});
+            // trailers and towed campers
+            add("Tongue and Coupler", towed, {F("Left Tongue Rail", "Tongue and Coupler", Shape::box, 3, {1.08f, 0.16f, 0.12f}, {70, 5, 5}, dark, 0, {0, 18, 0}),
+                                              F("Right Tongue Rail", "Tongue and Coupler", Shape::box, 3, {1.08f, 0.16f, -0.12f}, {70, 5, 5}, dark, 0, {0, -18, 0}),
+                                              F("Coupler", "Tongue and Coupler", Shape::box, 3, {1.30f, 0.17f, 0}, {14, 6, 7}, steel, 5)});
+            add("Tongue Jack", towed, {F("Tongue Jack", "Tongue Jack", Shape::round, 3, {1.15f, 0.12f, 0}, {5, 34, 5}, steel, 5),
+                                       F("Tongue Jack Foot", "Tongue Jack", Shape::round, 3, {1.15f, 0.0f, 0}, {9, 2, 9}, dark)});
+            add("Safety Chains", towed, {F("Left Safety Chain", "Safety Chains", Shape::box, 3, {1.22f, 0.13f, 0.05f}, {26, 1.5f, 1.5f}, steel, 5, {0, 0, -15}),
+                                         F("Right Safety Chain", "Safety Chains", Shape::box, 3, {1.22f, 0.13f, -0.05f}, {26, 1.5f, 1.5f}, steel, 5, {0, 0, -15})});
+            add("Trailer Fenders", {"trailer"}, {F("Left Trailer Fender", "Trailer Fenders", Shape::box, 2, {0, 0.36f, 0.95f}, {54, 3, 16}, steel, 5),
+                                                 F("Right Trailer Fender", "Trailer Fenders", Shape::box, 2, {0, 0.36f, -0.95f}, {54, 3, 16}, steel, 5)});
+            // G2: truck and trailer wheels (22.5 inch steel truck rims with hand holes, duals at the back; small
+            // trailer wheels). y is the height of the axle above the ground.
+            // a wheel with its hub and hand holes on the outer face (side +1 left, -1 right); y = axle height above the ground,
+            // dz shifts the face pieces out to the wheel's outer side (units, kept in Vec3 rot of the face pieces' size)
+            auto truck_wheel = [&](std::vector<MPiece>& out, const char* name, const char* part, float sx, float sz, float side,
+                                   float r, float w, bool holes) {
+                out.push_back(F(name, part, Shape::wheel, 3, {sx, r, sz}, {2 * r, 2 * r, w}, {0.62f, 0.62f, 0.64f}));
+                MPiece hub = F((std::string(name) + " Hub").c_str(), part, Shape::round, 3, {sx, r, sz}, {r * 0.7f, 3, r * 0.7f},
+                               holes ? steel : chrome, 5, {90, 0, 0});
+                hub.edge = side * (w * 0.5f + 0.5f);  // out to the face (add_ready moves it; fit pieces only)
+                out.push_back(hub);
+                for (int k = 0; holes && k < 5; ++k) {  // hand holes round the rim face
+                    const float a = float(k) * 72 * kPi / 180;
+                    MPiece hole = F((std::string(name) + " Hand Hole " + std::to_string(k + 1)).c_str(), part, Shape::round, 3,
+                                    {sx, r + r * 0.42f * std::cos(a), sz}, {5, 1, 5}, black, 0, {90, 0, 0});
+                    hole.edge = side * (w * 0.5f + 0.8f);
+                    hole.bend = r * 0.42f * std::sin(a);  // its place along x round the hub (add_ready moves it)
+                    out.push_back(hole);
+                }
+            };
+            {
+                std::vector<MPiece> st;
+                truck_wheel(st, "Left Steer Wheel", "Left Steer Wheel", 0.64f, 0.84f, 1, 32, 18, true);
+                truck_wheel(st, "Right Steer Wheel", "Right Steer Wheel", 0.64f, -0.84f, -1, 32, 18, true);
+                add("Truck Steer Wheels", rig, st, true);
+                std::vector<MPiece> dr;
+                truck_wheel(dr, "Left Outer Drive Wheel", "Left Drive Wheels", -0.62f, 0.86f, 1, 32, 18, true);
+                truck_wheel(dr, "Left Inner Drive Wheel", "Left Drive Wheels", -0.62f, 0.56f, 1, 32, 18, false);
+                truck_wheel(dr, "Right Outer Drive Wheel", "Right Drive Wheels", -0.62f, -0.86f, -1, 32, 18, true);
+                truck_wheel(dr, "Right Inner Drive Wheel", "Right Drive Wheels", -0.62f, -0.56f, -1, 32, 18, false);
+                add("Truck Dual Drive Wheels", rig, dr, true);
+                std::vector<MPiece> tw;
+                truck_wheel(tw, "Left Trailer Wheel", "Left Trailer Wheel", -0.1f, 0.84f, 1, 21, 13, false);
+                truck_wheel(tw, "Right Trailer Wheel", "Right Trailer Wheel", -0.1f, -0.84f, -1, 21, 13, false);
+                add("Trailer Wheels", {"trailer", "camper"}, tw, true);
+            }
+            // ATVs and karts
+            add("Front Rack", small, {F("Front Rack", "Front Rack", Shape::box, 2, {0.70f, 0.62f, 0}, {30, 2, 50}, black),
+                                      F("Front Rack Rail", "Front Rack", Shape::box, 2, {0.86f, 0.66f, 0}, {2, 6, 50}, black)});
+            add("Rear Rack", small, {F("Rear Rack", "Rear Rack", Shape::box, 2, {-0.72f, 0.64f, 0}, {34, 2, 52}, black),
+                                     F("Rear Rack Rail", "Rear Rack", Shape::box, 2, {-0.90f, 0.68f, 0}, {2, 6, 52}, black)});
+            add("Winch", small, {F("Winch Drum", "Winch", Shape::round, 3, {0.92f, 0.28f, 0}, {8, 22, 8}, dark, 0, {90, 0, 0}),
+                                 F("Winch Hook", "Winch", Shape::box, 3, {0.99f, 0.26f, 0}, {3, 4, 2}, red)});
+            add("Bumper Guard", small, {F("Bumper Guard", "Bumper Guard", Shape::box, 2, {1.0f, 0.30f, 0}, {4, 16, 44}, black, 0)});
+            add("Nerf Bars", small, {F("Left Nerf Bar", "Nerf Bars", Shape::round, 3, {0, 0.16f, 0.95f}, {3, 70, 3}, chrome, 5, {0, 0, 90}),
+                                     F("Right Nerf Bar", "Nerf Bars", Shape::round, 3, {0, 0.16f, -0.95f}, {3, 70, 3}, chrome, 5, {0, 0, 90})});
+        }
         v.push_back({"Four Wheels", {P("Left Front Wheel", Shape::wheel, 3, {100, g + 24, 62}, {48, 48, 20}, {0.7f, 0.7f, 0.7f}),
                                      P("Right Front Wheel", Shape::wheel, 3, {100, g + 24, -62}, {48, 48, 20}, {0.7f, 0.7f, 0.7f}),
                                      P("Left Rear Wheel", Shape::wheel, 3, {-100, g + 24, 62}, {48, 48, 20}, {0.7f, 0.7f, 0.7f}),
@@ -6209,16 +6332,26 @@ void ModelCreator::set_uv(int uv) {
     done();
 }
 
+std::vector<int> ready_parts_for(const std::string& kind) {
+    const KindProfile& k = kind_profile(kind);
+    const bool bike = k.base == VehicleKind::bike;
+    std::vector<int> out;
+    for (size_t i = 0; i < ready_parts().size(); ++i)  // the type's own parts first
+        if (!ready_parts()[i].kinds.empty() && std::find(ready_parts()[i].kinds.begin(), ready_parts()[i].kinds.end(), k.id) != ready_parts()[i].kinds.end())
+            out.push_back(int(i));
+    for (size_t i = 0; i < ready_parts().size(); ++i)
+        if (ready_parts()[i].kinds.empty() && ready_parts()[i].bike == bike) out.push_back(int(i));
+    return out;
+}
+
 void ModelCreator::list_ready() {
     pick = Pick::parts;
     picker_files.clear();
     ready_shown.clear();
-    const bool bike = kind_profile(doc.kind).base == VehicleKind::bike;
-    for (size_t i = 0; i < ready_parts().size(); ++i)
-        if (ready_parts()[i].bike == bike) {
-            picker_files.push_back(ready_parts()[i].name);
-            ready_shown.push_back(int(i));
-        }
+    for (int i : ready_parts_for(doc.kind)) {
+        picker_files.push_back(ready_parts()[size_t(i)].name);
+        ready_shown.push_back(i);
+    }
     for (const auto& own : own_parts()) picker_files.push_back("Yours: " + own);
 }
 
@@ -6229,7 +6362,35 @@ void ModelCreator::add_ready(int index) {
     begin_edit();
     std::set<std::string> taken;
     for (const auto& q : doc.pieces) taken.insert(q.name);
+    // fit: shares of this model's size (the vehicle's own pieces, props and the ground left out)
+    Vec3 lo{-150, kGroundY, -60}, hi{150, kGroundY + 100, 60};
+    if (rp.fit) {
+        // the body only: pieces of other fitted ready parts (stacks, awnings, horns) would make it look taller or wider
+        static const std::set<std::string> fitted = [] {
+            std::set<std::string> f;
+            for (const auto& r : ready_parts())
+                if (r.fit)
+                    for (const auto& q : r.pieces) f.insert(q.part.empty() ? q.name : q.part);
+            return f;
+        }();
+        Vec3 l{1e9f, 1e9f, 1e9f}, h{-1e9f, -1e9f, -1e9f};
+        for (const auto& q : doc.pieces) {
+            if (q.shape == Shape::mesh || fitted.count(q.part.empty() ? q.name : q.part)) continue;
+            const float r = 0.5f * std::max({q.size.x, q.size.y, q.size.z}) * (std::fabs(q.rot.x) + std::fabs(q.rot.y) + std::fabs(q.rot.z) > 1 ? 1.0f : 0.0f);
+            const Vec3 e = r > 0 ? Vec3{r, r, r} : Vec3{q.size.x * 0.5f, q.size.y * 0.5f, q.size.z * 0.5f};
+            l = {std::min(l.x, q.pos.x - e.x), std::min(l.y, q.pos.y - e.y), std::min(l.z, q.pos.z - e.z)};
+            h = {std::max(h.x, q.pos.x + e.x), std::max(h.y, q.pos.y + e.y), std::max(h.z, q.pos.z + e.z)};
+        }
+        if (h.x > l.x + 10 && h.y > l.y + 10) { lo = l; hi = h; lo.y = std::min(lo.y, kGroundY); }
+    }
     for (MPiece p : rp.pieces) {
+        if (rp.fit) {
+            // ground (wheels): the hub and hand holes carry their offsets out to the face (edge) and along x (bend)
+            const float out = rp.ground && p.shape != Shape::wheel ? p.edge : 0, along = rp.ground && p.shape != Shape::wheel ? p.bend : 0;
+            if (rp.ground && p.shape != Shape::wheel) { p.edge = 0; p.bend = 0; }
+            p.pos = {(lo.x + hi.x) * 0.5f + p.pos.x * (hi.x - lo.x) * 0.5f + along, rp.ground ? lo.y + p.pos.y : lo.y + p.pos.y * (hi.y - lo.y),
+                     (lo.z + hi.z) * 0.5f + p.pos.z * (hi.z - lo.z) * 0.5f + out};
+        }
         const std::string base = p.name;
         for (int n = 2; taken.count(p.name); ++n) p.name = base + " " + std::to_string(n);
         taken.insert(p.name);
