@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "talk.h"
 
 #include <algorithm>
@@ -964,7 +965,8 @@ const Person* pick_person(const Library& lib, State& st, const std::string& vehi
     // often than its other versions, and anyone met before is likelier to come back.
     // The vehicle leans who brings it (an antique: mostly seniors and collectors), and now and then someone who
     // doesn't fit at all turns up with it on purpose: they get a twist story (inherited it, won it in a raffle...).
-    if (tag && rnd() < 0.12f) {
+    const bool force_odd = std::getenv("GH_TWIST") != nullptr;  // tests/manual pictures: always the odd owner
+    if (tag && (rnd() < 0.12f || force_odd)) {
         std::vector<const Person*> odd;
         for (const auto* p : ok) if (age_fit(*tag, p->age) <= 0.3f) odd.push_back(p);
         if (!odd.empty()) return odd[pick(odd.size(), rnd)];
@@ -1669,10 +1671,10 @@ bool dress_visitor(const Library& lib, State& st, Job& job, const std::string& v
             {"valentine", {"Raspberry", "Dusty Rose", "Brick Red"}}, {"thanksgiving", {"Oxblood", "Safety Orange", "Olive Drab"}},
             {"newyear", {"Black", "White", "Midnight Blue"}}, {"stpatrick", {"Kelly Green", "Forest Green", "Lime"}},
             {"easter", {"Lilac", "Mint", "Canary Yellow", "Ice Blue"}}, {"mothersday", {"Dusty Rose", "Orchid", "Lilac"}},
-            {"fathersday", {"Midnight Blue", "Forest Green", "Gunmetal Grey"}}};
+            {"fathersday", {"Midnight Blue", "Forest Green", "Gunmetal Gray"}}};
         if (auto it = colors.find(visitor); it != colors.end()) {
             const std::string want = it->second[pick(it->second.size(), rnd)];
-            for (int k = 0; k < 27; ++k) if (want == paint_name(k)) job.paint = k;
+            for (int k = 0; k < 27; ++k) if (want == paint_name(k) || (want == "Gunmetal Gray" && paint_name(k) == "Gunmetal Grey")) job.paint = k;
         }
         st.holidays_done.insert(visitor + "-" + std::to_string(in.when.year));
     }
