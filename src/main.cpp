@@ -6811,6 +6811,7 @@ int main(int argc, char** argv) {
         if (id == "tab_engine") return ws && click_action("view_engine");
         if (id == "tab_body") return ws && click_action("view_body");
         if (id == "tab_gear") return ws && click_action("view_running_gear");
+        if (id == "tab_interior") return ws && car_state && settings.updated() && !car_def.interior.empty() && click_action("view_interior");
         if (id == "jobhelp") return ws && click_action("get_a_job");
         if (id == "workshop" || id == "catalog" || id == "carlot" || id == "junkyard" || id == "auction")
             return click_action("goto:" + id);

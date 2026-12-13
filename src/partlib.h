@@ -167,6 +167,9 @@ FitResult fit_part(const LibPart& lp, const Model& mesh, const CarDef& def, cons
                    const std::vector<LibPart>* lib = nullptr);
 // Every class accessory (a library part with classes) that suits the vehicle, fitted one after another into def
 // (each sees the ones before: ids, slot bits). Returns the fitted parts and the reasons the others were left off.
+// A class accessory spot inside the cab (racing seats, cage, gauges, shifter, steering wheel, CB, dash cam): those
+// accessories go on the INTERIOR tab.
+bool inside_spot(const std::string& spot);
 struct ClassFit { std::vector<FitResult> fitted; std::vector<std::pair<std::string, std::string>> skipped; };
 ClassFit fit_class_accessories(const AssetPack& lib_pack, const std::vector<LibPart>& lib, const CarDef& def,
                                const VehicleMounts& mounts);

@@ -333,17 +333,15 @@ def add(kit, c, spec_cabin=None):
                 y = r[0] if r and abs(r[0] - cab.floor) < 12 else None
                 if y is not None:
                     G[i, j] = (x, y, z)
-        def carpet_mesh(rug):
-            T_ = _slab(G, (0, 0.35, 0), 1.6 if rug else 1.0)
-            return T_
+        def carpet_mesh(rug):   # Plush Carpet lies on top of the stock carpet (no swap bit: the car has 32 at most)
+            return _slab(G, (0, 1.4, 0), 0.8) if rug else _slab(G, (0, 0.35, 0), 1.0)
         if not np.isnan(G).all():
-            m = bit('carpet')
             uv = _uv_planar(0, 2, (0, 0, 0), 18.0, 18.0, flip_v=False)
-            part('carpet', [(carpet_mesh(False), mat('Carpet', (1, 1, 1), T['carpet']), uv)], [cab.floor_node], mutex=m,
-                 remove=seat_ids)
+            part('carpet', [(carpet_mesh(False), mat('Carpet', (1, 1, 1), T['carpet']), uv)], [cab.floor_node],
+                 remove=list(seat_ids) + ([IDS['plush']] if 'plush' in want else []))
             if 'plush' in want:
-                part('plush', [(carpet_mesh(True), mat('Plush', (1, 1, 1), T['plush']), uv)], [cab.floor_node], custom=True,
-                     mutex=m, remove=seat_ids, stands_for=[IDS['carpet']])
+                part('plush', [(carpet_mesh(True), mat('Plush', (1, 1, 1), T['plush']), uv)], [NODES['carpet']], custom=True,
+                     attach=[IDS['carpet']], remove=seat_ids)
     # ---- Headliner: under the roof (ray cast up), between the windshield's top and the rear window
     roof_row = cab.rows.get(cab.roof) if cab.roof else None
     if 'headliner' in want and roof_row:
@@ -359,15 +357,14 @@ def add(kit, c, spec_cabin=None):
                 if r:
                     G[i, j] = (x, r[0], z)
         if not np.isnan(G).all():
-            m = bit('headliner')
             uv = _uv_planar(0, 2, (0, 0, 0), 16.0, 16.0)
             hl = _slab(G, (0, -0.35, 0), 0.9)
-            part('headliner', [(hl, mat('Headliner', (1, 1, 1), T['headliner']), uv)], [cab.roof], mutex=m,
-                 attach=[roof_row['id']])
-            if 'suede' in want:
-                part('suede', [(hl, mat('Suede', (1, 1, 1), T['suede']), uv)], [cab.roof], custom=True, mutex=m,
-                     attach=[roof_row['id']], stands_for=[IDS['headliner']])
-            kit.patch(roof_row['id'], remove_dep=[IDS['headliner']] + ([IDS['suede']] if 'suede' in want else []))
+            part('headliner', [(hl, mat('Headliner', (1, 1, 1), T['headliner']), uv)], [cab.roof],
+                 attach=[roof_row['id']], remove=[IDS['suede']] if 'suede' in want else ())
+            if 'suede' in want:   # the Suede Headliner covers the stock one from below (no swap bit)
+                part('suede', [(_slab(G, (0, -1.3, 0), 0.6), mat('Suede', (1, 1, 1), T['suede']), uv)], [NODES['headliner']],
+                     custom=True, attach=[IDS['headliner']])
+            kit.patch(roof_row['id'], remove_dep=[IDS['headliner']])
     # ---- Door panels: on each door's inner face (ray cast across), floor to the belt, with an arm rest
     if 'doors' in want and cab.doors:
         stock, custom, bolts_p = [], [], []
@@ -396,20 +393,24 @@ def add(kit, c, spec_cabin=None):
             uv = lambda P, N, ylo=float(np.nanmin(G[..., 1])), yhi=float(np.nanmax(G[..., 1])): np.column_stack(
                 [P[:, 0] / 16.0, (yhi - P[:, 1]) / max(yhi - ylo, 1.0)])
             stock += [(card, None, uv), (arm, None, 0.08)]
-            custom += [(card, None, lambda P, N: np.column_stack([P[:, 0] / 18.0, P[:, 1] / 22.0])), (arm, None, 0.08)]
+            # Custom Door Panels go over the stock ones (no swap bit): a card further in, a bigger arm rest round the old
+            card2 = _slab(G, (0, 0, -sgn * 1.25), 0.6)
+            arm2 = rbox((xm0 + (xm1 - xm0) * 0.3 - 0.4, ya - 2.0, min(zin, zin - sgn * 3.2) - 0.5),
+                        (xm1 - (xm1 - xm0) * 0.12 + 0.4, ya + 2.0, max(zin, zin - sgn * 3.2) + 0.5), 1.3)
+            custom += [(card2, None, lambda P, N: np.column_stack([P[:, 0] / 18.0, P[:, 1] / 22.0])), (arm2, None, 0.08)]
             bolts_p.append((xm0 + 3.0, ya, zin + sgn * 0.6))
         if stock:
-            m = bit('doors')
             card_m, tr_m = mat('DoorCard', (1, 1, 1), T['door_card']), mat('TuckRoll', (1, 1, 1), T['tuck_roll'])
             stock = [(t, card_m if k % 2 == 0 else dashm, u) for k, (t, _, u) in enumerate(stock)]
             custom = [(t, tr_m if k % 2 == 0 else chrome, u) for k, (t, _, u) in enumerate(custom)]
             door_ids = [cab.rows[d]['id'] for d in cab.doors]
-            part('doors', stock, list(cab.doors), bolts=bolts_p, mutex=m, attach=door_ids)
+            part('doors', stock, list(cab.doors), bolts=bolts_p, attach=door_ids,
+                 remove=[IDS['custom_doors']] if 'custom_doors' in want else ())
             if 'custom_doors' in want:
-                part('custom_doors', custom, list(cab.doors), bolts=bolts_p, custom=True, mutex=m, attach=door_ids,
-                     stands_for=[IDS['doors']])
+                part('custom_doors', custom, [NODES['doors']], bolts=[(b[0], b[1], b[2] - (-1 if b[2] < zc else 1) * 1.0) for b in bolts_p],
+                     custom=True, attach=[IDS['doors']])
             for did in door_ids:
-                kit.patch(did, remove_dep=[IDS['doors']] + ([IDS['custom_doors']] if 'custom_doors' in want else []))
+                kit.patch(did, remove_dep=[IDS['doors']])
     # ---- Seat covers: on the stock front seats (any of the three; they swap with each other)
     if 'covers' in want:
         seat = None

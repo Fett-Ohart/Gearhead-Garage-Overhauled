@@ -25,8 +25,10 @@ TONE = (0.20, 0.19, 0.19)
 
 STOCK = ["Dash", "Gauges", "Stereo", "Carpet", "Headliner", "Door Panels"]
 COVERS = ["Sheepskin Seat Covers", "Tuck & Roll Seat Covers", "Saddle Blanket Seat Covers"]
-SWAPS = [("Gauges", ["Sport Gauges"]), ("Stereo", ["Custom Stereo"]), ("Carpet", ["Plush Carpet"]),
-         ("Headliner", ["Suede Headliner"]), ("Door Panels", ["Custom Door Panels"])]
+SWAPS = [("Gauges", ["Sport Gauges"]), ("Stereo", ["Custom Stereo"])]
+# Plush Carpet, Suede Headliner and Custom Door Panels go OVER the stock ones (attach to them) rather than swapping:
+# a vehicle has 32 swap bits at most and the class accessories need theirs.
+OVER = [("Carpet", "Plush Carpet"), ("Headliner", "Suede Headliner"), ("Door Panels", "Custom Door Panels")]
 CUSTOM = {"Sport Gauges", "Custom Stereo", "Plush Carpet", "Suede Headliner", "Custom Door Panels"} | set(COVERS)
 PRICES = {"Dash": (20, 140), "Gauges": (10, 90), "Stereo": (8, 70), "Carpet": (10, 80), "Headliner": (8, 60),
           "Door Panels": (12, 90), "Sport Gauges": (40, 260), "Custom Stereo": (35, 240), "Plush Carpet": (25, 160),
@@ -150,12 +152,12 @@ def add(m, g, d):
     _bolts(m, ["Dash"], [(x_face, top - drop + 2.5, -hw + 4), (x_face, top - drop + 2.5, hw - 4)])
 
     # ---- Carpet: the cabin floor, dash to the back, a hump over the tunnel
-    for part, key, th in (("Carpet", "carpet_wide", 1.1), ("Plush Carpet", "plush_wide", 1.5)):
-        pre = "Plush " if part != "Carpet" else ""
-        p = m.span(pre + "Carpet Floor", "Box", x_rear, xa - 2.0, floor - 0.4, floor + th - 0.4, -hw, hw, color=(1, 1, 1),
-                   part=part, **rk)
+    for part, key, lift, tw in (("Carpet", "carpet_wide", 0.0, 7.0), ("Plush Carpet", "plush_wide", 1.15, 7.8)):
+        pre = "Plush " if part != "Carpet" else ""   # plush lies on top of the stock carpet
+        p = m.span(pre + "Carpet Floor", "Box", x_rear, xa - 2.0, floor - 0.4 + lift, floor + 0.7 + lift, -hw, hw,
+                   color=(1, 1, 1), part=part, **rk)
         _wear(m, p, key, UV_TOP)
-        p = m.span(pre + "Carpet Tunnel", "Box", x_rear + 8, xa - 4.0, floor + th - 0.6, floor + th + 4.0, -7.0, 7.0,
+        p = m.span(pre + "Carpet Tunnel", "Box", x_rear + 8, xa - 4.0, floor + 0.5 + lift, floor + 5.1 + lift * 0.7, -tw, tw,
                    color=(1, 1, 1), edge=2.5, steps=2, smooth=True, part=part, **rk)
         _wear(m, p, key, UV_TOP)
     added += ["Carpet", "Plush Carpet"]
@@ -183,8 +185,9 @@ def add(m, g, d):
             secs.append((x, y1 - 1.0, y1, zz - 1.2, zz - 1.2, 0.15))
         if len(secs) >= 2:
             from parts import shell
-            for part, key in (("Headliner", "headliner"), ("Suede Headliner", "suede")):
-                p = shell(m, ("Suede " if part != "Headliner" else "") + "Headliner Panel", secs, color=(1, 1, 1), part=part,
+            low = [(x, a - 1.05, b - 1.05, c - 0.4, d - 0.4, r) for x, a, b, c, d, r in secs]   # suede: just under it
+            for part, key, ss in (("Headliner", "headliner", secs), ("Suede Headliner", "suede", low)):
+                p = shell(m, ("Suede " if part != "Headliner" else "") + "Headliner Panel", ss, color=(1, 1, 1), part=part,
                           **rk)
                 _wear(m, p, key, UV_TOP)
             added += ["Headliner", "Suede Headliner"]
@@ -209,18 +212,21 @@ def add(m, g, d):
         zm = (za + zb) / 2 - sgn * 0.9
         side = dp.split()[0]
         tag = dp.replace("Left ", "").replace("Right ", "")
-        for part, key, strip in (("Door Panels", "door_card", TONE), ("Custom Door Panels", "tuck_roll_panel", CHROME)):
-            pre = "Custom " if part != "Door Panels" else ""
-            p = m.add(f"{side} {pre}{tag} Panel", "Box", (xm, (y0 + y1) / 2, zm), (x1 - x0, y1 - y0, 1.2), (1, 1, 1),
-                      rot=(-lean, 0, 0), edge=0.5, part=part, **rk)
+        for part, key, strip, inn, grow in (("Door Panels", "door_card", TONE, 0.0, 0.0),
+                                            ("Custom Door Panels", "tuck_roll_panel", CHROME, 1.15, 0.6)):
+            pre = "Custom " if part != "Door Panels" else ""   # the custom panel sits over the stock one
+            p = m.add(f"{side} {pre}{tag} Panel", "Box", (xm, (y0 + y1) / 2, zm - sgn * inn), (x1 - x0, y1 - y0, 1.2 - inn * 0.17),
+                      (1, 1, 1), rot=(-lean, 0, 0), edge=0.5, part=part, **rk)
             _wear(m, p, key, UV_SIDE)
             ya = y0 + (y1 - y0) * 0.55
-            m.add(f"{side} {pre}{tag} Arm Rest", "Box", (x0 + (x1 - x0) * 0.6, ya, zm - sgn * 1.9), ((x1 - x0) * 0.55, 3.0, 3.2),
-                  strip if part != "Door Panels" else TONE, rot=(-lean, 0, 0), edge=1.2, steps=1, smooth=True, part=part, **rk)
+            m.add(f"{side} {pre}{tag} Arm Rest", "Box", (x0 + (x1 - x0) * 0.6, ya, zm - sgn * (1.9 + inn)),
+                  ((x1 - x0) * 0.55 + grow, 3.0 + grow, 3.2 + grow), strip if part != "Door Panels" else TONE, rot=(-lean, 0, 0),
+                  edge=1.2, steps=1, smooth=True, part=part, **rk)
         door_parts.append((dp, (x0 + 3.0, y0 + (y1 - y0) * 0.55, zm - sgn * 0.6)))
     if door_parts:
         pts = [b for _, b in door_parts]
-        _bolts(m, ["Door Panels", "Custom Door Panels"], pts)
+        _bolts(m, ["Door Panels"], pts)
+        _bolts(m, ["Custom Door Panels"], [(x, y, z - (1 if z > 0 else -1) * 1.15) for x, y, z in pts])
         added += ["Door Panels", "Custom Door Panels"]
 
     # ---- Seat covers: over the stock seats, a little bigger
@@ -246,11 +252,10 @@ def add(m, g, d):
     _deps(m, [("Dash", "remove", ["Gauges", "Sport Gauges", "Stereo", "Custom Stereo"]),
              ("Gauges", "attach", ["Dash"]), ("Sport Gauges", "attach", ["Dash"]),
              ("Stereo", "attach", ["Dash"]), ("Custom Stereo", "attach", ["Dash"]),
-             ("Carpet", "remove", ["Seats", "Bucket Seats"]), ("Plush Carpet", "remove", ["Seats", "Bucket Seats"]),
-             ("Seats", "remove", list(COVERS))] + [(cv, "attach", ["Seats"]) for cv in COVERS])
+             ("Carpet", "remove", ["Seats", "Bucket Seats", "Plush Carpet"]), ("Plush Carpet", "remove", ["Seats", "Bucket Seats"]),
+             ("Seats", "remove", list(COVERS))] + [(cv, "attach", ["Seats"]) for cv in COVERS] + _over_deps())
     for dp, _ in door_parts:
-        _deps(m, [(dp, "remove", ["Door Panels", "Custom Door Panels"]), ("Door Panels", "attach", [dp]),
-                  ("Custom Door Panels", "attach", [dp])])
+        _deps(m, [(dp, "remove", ["Door Panels"]), ("Door Panels", "attach", [dp])])
     return added
 
 
@@ -260,6 +265,16 @@ def _bolts(m, parts, pts):
         m.cabin_bolts = {}
     for p in parts:
         m.cabin_bolts[p] = [tuple(b) for b in pts]
+
+
+def _over_deps():
+    """The upgrades that go over a stock part: they need it on, and it waits for them to come off."""
+    out = []
+    for stock, up in OVER:
+        out.append((up, "attach", [stock]))
+        if stock != "Carpet":   # the carpet's list is written with the seats
+            out.append((stock, "remove", [up]))
+    return out
 
 
 def _deps(m, deps):
@@ -343,9 +358,9 @@ def add_semi(m):
     added += ["Stereo", "Custom Stereo"]
     # ---- Carpet: the cab floor (to the back of the sleeper if there is one)
     x_back = _box(m, ["Sleeper Box"])[0][0] + 4 if has(m, "Sleeper Box") else xc + 2
-    for part, key, th in (("Carpet", "carpet_wide", 1.1), ("Plush Carpet", "plush_wide", 1.6)):
-        pre = "Plush " if part != "Carpet" else ""
-        p = m.span(pre + "Carpet Floor", "Box", x_back, x_face - 1, y_floor + 0.2, y_floor + 0.2 + th, -(cz - 5), cz - 5,
+    for part, key, lift in (("Carpet", "carpet_wide", 0.0), ("Plush Carpet", "plush_wide", 1.15)):
+        pre = "Plush " if part != "Carpet" else ""   # plush lies on top of the stock carpet
+        p = m.span(pre + "Carpet Floor", "Box", x_back, x_face - 1, y_floor + 0.2 + lift, y_floor + 1.3 + lift, -(cz - 5), cz - 5,
                    color=(1, 1, 1), part=part, **rk)
         _wear(m, p, key, UV_TOP)
     added += ["Carpet", "Plush Carpet"]
@@ -354,8 +369,9 @@ def add_semi(m):
         rlo, rhi = _box(m, ["Roof"])
         for part, key in (("Headliner", "headliner"), ("Suede Headliner", "suede")):
             pre = "Suede " if part != "Headliner" else ""
-            p = m.span(pre + "Headliner Panel", "Box", rlo[0] + 3, rhi[0] - 8, rlo[1] - 1.4, rlo[1] - 0.2, -(cz - 7), cz - 7,
-                       color=(1, 1, 1), edge=0.4, part=part, **rk)
+            dn = 1.25 if pre else 0.0   # suede: just under the stock headliner
+            p = m.span(pre + "Headliner Panel", "Box", rlo[0] + 3, rhi[0] - 8, rlo[1] - 1.4 - dn, rlo[1] - 0.2 - dn,
+                       -(cz - 7), cz - 7, color=(1, 1, 1), edge=0.4, part=part, **rk)
             _wear(m, p, key, UV_TOP)
         added += ["Headliner", "Suede Headliner"]
     # ---- Door panels on the inside of both doors
@@ -367,17 +383,19 @@ def add_semi(m):
         x0, x1 = lo[0] + 3, hi[0] - 3
         y0, y1 = y_floor + 4, y_belt - 2
         z = sgn * (cz - 4.8)
-        for part, key, arm in (("Door Panels", "door_card", TONE), ("Custom Door Panels", "tuck_roll_panel", CHROME)):
-            pre = "Custom " if part != "Door Panels" else ""
-            p = m.add(f"{dp.split()[0]} {pre}Door Panel", "Box", ((x0 + x1) / 2, (y0 + y1) / 2, z), (x1 - x0, y1 - y0, 1.2),
-                      (1, 1, 1), edge=0.5, part=part, **rk)
+        for part, key, arm, inn, grow in (("Door Panels", "door_card", TONE, 0.0, 0.0),
+                                          ("Custom Door Panels", "tuck_roll_panel", CHROME, 1.15, 0.6)):
+            pre = "Custom " if part != "Door Panels" else ""   # the custom panel sits over the stock one
+            p = m.add(f"{dp.split()[0]} {pre}Door Panel", "Box", ((x0 + x1) / 2, (y0 + y1) / 2, z - sgn * inn),
+                      (x1 - x0, y1 - y0, 1.2 - inn * 0.17), (1, 1, 1), edge=0.5, part=part, **rk)
             _wear(m, p, key, UV_SIDE)
             ya = y0 + (y1 - y0) * 0.55
-            m.add(f"{dp.split()[0]} {pre}Door Arm Rest", "Box", (x0 + (x1 - x0) * 0.6, ya, z - sgn * 2.0),
-                  ((x1 - x0) * 0.5, 3.0, 3.2), arm, edge=1.2, steps=1, smooth=True, part=part, **rk)
+            m.add(f"{dp.split()[0]} {pre}Door Arm Rest", "Box", (x0 + (x1 - x0) * 0.6, ya, z - sgn * (2.0 + inn)),
+                  ((x1 - x0) * 0.5 + grow, 3.0 + grow, 3.2 + grow), arm, edge=1.2, steps=1, smooth=True, part=part, **rk)
         pts.append((x0 + 4, y0 + (y1 - y0) * 0.55, z - sgn * 0.6))
     if pts:
-        _bolts(m, ["Door Panels", "Custom Door Panels"], pts)
+        _bolts(m, ["Door Panels"], pts)
+        _bolts(m, ["Custom Door Panels"], [(x, y, z - (1 if z > 0 else -1) * 1.15) for x, y, z in pts])
         added += ["Door Panels", "Custom Door Panels"]
     # ---- Seat covers on the stock seats
     for part, key in (("Sheepskin Seat Covers", "sheepskin"), ("Tuck & Roll Seat Covers", "tuck_roll_seat"),
@@ -395,9 +413,8 @@ def add_semi(m):
     _deps(m, [("Dash", "remove", ["Gauges", "Sport Gauges", "Stereo", "Custom Stereo"]),
               ("Gauges", "attach", ["Dash"]), ("Sport Gauges", "attach", ["Dash"]),
               ("Stereo", "attach", ["Dash"]), ("Custom Stereo", "attach", ["Dash"]),
-              ("Carpet", "remove", ["Seats", "Air-Ride Seats"]), ("Plush Carpet", "remove", ["Seats", "Air-Ride Seats"]),
-              ("Seats", "remove", list(COVERS))] + [(cv, "attach", ["Seats"]) for cv in COVERS])
+              ("Carpet", "remove", ["Seats", "Air-Ride Seats", "Plush Carpet"]), ("Plush Carpet", "remove", ["Seats", "Air-Ride Seats"]),
+              ("Seats", "remove", list(COVERS))] + [(cv, "attach", ["Seats"]) for cv in COVERS] + _over_deps())
     for dp in doors:
-        _deps(m, [(dp, "remove", ["Door Panels", "Custom Door Panels"]), ("Door Panels", "attach", [dp]),
-                  ("Custom Door Panels", "attach", [dp])])
+        _deps(m, [(dp, "remove", ["Door Panels"]), ("Door Panels", "attach", [dp])])
     return added
