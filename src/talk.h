@@ -80,7 +80,17 @@ struct Line {
     int line_no = 0;
 };
 
+// What kind of vehicle it is, for fitting its owner (talk/vehicles.txt rows, the Car Editor's Year and Class).
+// era: antique (before 1945) classic (to 1975) older (to 1990) modern. cls: family work muscle luxury cab hotrod
+// race holiday cruiser tourer sport dirt scooter standard police offroad camper rig.
+struct VehicleTag {
+    int year = 0;
+    std::string era = "older", cls = "family";
+    std::vector<std::string> owners;  // roles that especially bring it (vehicles.txt 4th column)
+};
+
 struct Library {
+    std::map<std::string, VehicleTag> vehicles;  // by folder, lower case
     std::map<std::string, std::vector<Line>> cats;
     std::map<std::string, std::vector<std::string>> pools;  // @pool name: words for {name} slots
     std::vector<Person> cast;
@@ -94,6 +104,16 @@ bool parse_library(const std::string& text, const std::string& file, Library& li
 // The cast: the old random customers (from comments.txt, tagged by talk/cast.txt) and people.json people with
 // portraits. Then the library files in talk/. false when there is no library (Enhanced talk stays off).
 bool load_library(const AssetPack& pack, const CommentBook& book, Library& lib, std::string& error);
+// vehicles.txt lines: folder | year | class | owner roles (space separated, optional)
+bool parse_vehicles(const std::string& text, Library& lib, std::string& error);
+std::string era_of(int year);
+const std::vector<std::string>& vehicle_classes();
+// The tag for a vehicle: its vehicles.txt row, the car.json year and class, the year in its name, its type.
+VehicleTag vehicle_tag(const Library& lib, const CarInfo* car, const std::string& kind_id);
+// How well a person of this age fits the vehicle (1 normal, below 0.3 an odd match that gets a twist story).
+float age_fit(const VehicleTag& v, Age a);
+// age_fit times the boost for roles that tend to own it: the weight for picking who brings it in.
+float owner_fit(const VehicleTag& v, const struct Person& p, Age a);
 // cast.txt lines: id | age | sex | roles (space separated) | call | fav colour | vehicles
 bool parse_cast(const std::string& text, Library& lib, std::string& error);
 // people.json (shared with the faces and crowd threads): fields id, name, age, sex, roles, vehicles, kind.
@@ -167,6 +187,8 @@ struct Ctx {
     std::string vehicle = "car";    // car bike offroad
     std::string noun = "car";       // car, bike, quad, kart...
     std::string car;                // short name ("Mustang")
+    std::string era, cls, model;    // the vehicle's era and class (VehicleTag), its folder (lines for one model)
+    std::string twist;              // why an odd owner has it (inherited raffle barn saved borrowed restoring late gift)
     std::string result, notice, event;
     bool back = false;              // met before
     When when;

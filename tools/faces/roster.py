@@ -11,9 +11,11 @@ Entries that are not customers (the auctioneers...) are kept as they are.
 import json, os, random, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen, roles, look3d, cast
+import holiday  # noqa: F401  registers Santa, Mrs. Claus, Jingles and the elf role
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 ONEOFFS = 300
+NORTH_POLE_ELVES = ["Twinkle Frost", "Pepper Mintz", "Sprocket Hollyberry", "Buttons McTinsel"]
 VERSIONS_ORIGINAL = 3   # each original face role: its regular + 2 more versions
 VERSIONS_NEW = 2        # each new role: its regular + 1 more version
 # The hand-made designs (rounds 1-4, Fett approved): (id, preset, name, sex, age, kind, role)
@@ -107,6 +109,20 @@ def make():
         p = gen.random_person(seed, role=role, **kw)
         out.append(entry(pid, p, names.fix(p["name"], p["sex"], p["age"], r), "regular", role,
                          {"role": role, "seed": seed} if role else {"seed": seed, "sex": p["sex"], "age": p["age"]}, r))
+    # The North Pole (December Sleigh jobs, story jobs 130-132): story kind, so they never bring anything else
+    for pid, preset, name, sex, age, role in (("santa", "santa", "Santa Claus", "m", "senior", "santa"),
+                                              ("mrs_claus", "mrs_claus", "Mrs. Claus", "f", "senior", "mrs_claus"),
+                                              ("jingles", "jingles", "Jingles", "m", "young", "elf")):
+        names.used.add(name)
+        e = entry(pid, preset_person(preset, sex, age), name, "story", role, {"preset": preset}, r)
+        e["roles"] = [role, "north_pole"]; e["vehicles"] = ["car"]
+        out.append(e)
+    for i, name in enumerate(NORTH_POLE_ELVES):
+        seed = 5000 + (i + 2) * 7919
+        p = gen.random_person(seed, role="elf")
+        e = entry(f"elf_{i + 2}", p, name, "story", "elf", {"role": "elf", "seed": seed}, r)
+        e["roles"] = ["elf", "north_pole"]; e["vehicles"] = ["car"]; names.used.add(name)
+        out.append(e)
     for i in range(ONEOFFS):
         seed = 100000 + i * 7
         p = gen.random_person(seed)

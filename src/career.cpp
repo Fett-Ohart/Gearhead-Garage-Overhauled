@@ -770,6 +770,8 @@ bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::ve
             const std::string face = e.value("face", std::string("joe"));
             job.images = {"jobs/random/" + face + "-s.jpg", "jobs/random/" + face + "-h.jpg"};
             if (e.contains("faces")) job.images = e["faces"].get<std::vector<std::string>>();  // e.g. a first-chapter customer's own
+            job.person = e.value("person", std::string());
+            job.person_mood = e.value("person_mood", std::string());  // Enhanced: their own painted portrait (Santa, Mrs. Claus...)
             if (job.images.size() != 2 || !pack.exists(job.images[0]) || !pack.exists(job.images[1])) { error = where + "no face " + face; return false; }
             job.phases.push_back({0, e.at("request").get<std::string>(), 0});
             for (const auto& h : e.value("hints", json::array())) job.phases.push_back({1, h.get<std::string>(), 0});

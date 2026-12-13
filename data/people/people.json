@@ -5112,6 +5112,213 @@
   }
  },
  {
+  "id": "santa",
+  "name": "Santa Claus",
+  "sex": "m",
+  "age": "senior",
+  "kind": "story",
+  "roles": [
+   "santa",
+   "north_pole"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "heavy",
+  "skin": 0,
+  "hair": "bald",
+  "hair_colour": "#f0ece4",
+  "hat": "beanie",
+  "top": "tshirt",
+  "top_colour": "#c8282a",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "full",
+  "earrings": "none",
+  "hat_colour": "#c8282a",
+  "beard_colour": "#f8f6f0",
+  "portrait": {
+   "preset": "santa"
+  }
+ },
+ {
+  "id": "mrs_claus",
+  "name": "Mrs. Claus",
+  "sex": "f",
+  "age": "senior",
+  "kind": "story",
+  "roles": [
+   "mrs_claus",
+   "north_pole"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 0,
+  "hair": "bun",
+  "hair_colour": "#4a3020",
+  "hat": "none",
+  "top": "blouse",
+  "top_colour": "#b02a2a",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "pearl",
+  "portrait": {
+   "preset": "mrs_claus"
+  }
+ },
+ {
+  "id": "jingles",
+  "name": "Jingles",
+  "sex": "m",
+  "age": "young",
+  "kind": "story",
+  "roles": [
+   "elf",
+   "north_pole"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 1,
+  "hair": "short",
+  "hair_colour": "#a8482a",
+  "hat": "beanie",
+  "top": "tshirt",
+  "top_colour": "#2a7a3a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "hat_colour": "#2a8a3a",
+  "portrait": {
+   "preset": "jingles"
+  }
+ },
+ {
+  "id": "elf_2",
+  "name": "Twinkle Frost",
+  "sex": "f",
+  "age": "adult",
+  "kind": "story",
+  "roles": [
+   "elf",
+   "north_pole"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 2,
+  "hair": "ponytail",
+  "hair_colour": "#7a5230",
+  "hat": "beanie",
+  "top": "tshirt",
+  "top_colour": "#b02a2a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "pearl",
+  "hat_colour": "#c8282a",
+  "portrait": {
+   "role": "elf",
+   "seed": 20838
+  }
+ },
+ {
+  "id": "elf_3",
+  "name": "Pepper Mintz",
+  "sex": "m",
+  "age": "adult",
+  "kind": "story",
+  "roles": [
+   "elf",
+   "north_pole"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 4,
+  "hair": "combover",
+  "hair_colour": "#7a5230",
+  "hat": "beanie",
+  "top": "tshirt",
+  "top_colour": "#b02a2a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "hat_colour": "#c8282a",
+  "portrait": {
+   "role": "elf",
+   "seed": 28757
+  }
+ },
+ {
+  "id": "elf_4",
+  "name": "Sprocket Hollyberry",
+  "sex": "m",
+  "age": "teen",
+  "kind": "story",
+  "roles": [
+   "elf",
+   "north_pole"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 2,
+  "hair": "short",
+  "hair_colour": "#2e1e14",
+  "hat": "beanie",
+  "top": "tshirt",
+  "top_colour": "#2a7a3a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "hat_colour": "#1f6b4a",
+  "portrait": {
+   "role": "elf",
+   "seed": 36676
+  }
+ },
+ {
+  "id": "elf_5",
+  "name": "Buttons McTinsel",
+  "sex": "f",
+  "age": "adult",
+  "kind": "story",
+  "roles": [
+   "elf",
+   "north_pole"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 2,
+  "hair": "ponytail",
+  "hair_colour": "#a8482a",
+  "hat": "beanie",
+  "top": "tshirt",
+  "top_colour": "#2a7a3a",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "gold",
+  "hat_colour": "#2a8a3a",
+  "portrait": {
+   "role": "elf",
+   "seed": 44595
+  }
+ },
+ {
   "id": "oneoff_001",
   "name": "Vern Tran",
   "sex": "m",

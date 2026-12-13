@@ -22,9 +22,13 @@ def kit_hash():
 
 def paint_one(job):
     entry, cache, khash = job
-    import roster, paint
+    import roster, paint  # roster imports holiday.py (Santa, elves)
     from PIL import Image
-    key = hashlib.sha1(json.dumps([entry.get("portrait"), entry.get("sex"), entry.get("age"), khash], sort_keys=True).encode()).hexdigest()[:16]
+    import holiday
+    parts = [entry.get("portrait"), entry.get("sex"), entry.get("age"), khash]
+    if holiday.uses_holiday(entry):  # only the people drawn with holiday.py repaint when it changes
+        parts.append(hashlib.sha1(open(os.path.join(HERE, "holiday.py"), "rb").read()).hexdigest()[:12])
+    key = hashlib.sha1(json.dumps(parts, sort_keys=True).encode()).hexdigest()[:16]
     d = os.path.join(cache, key)
     if all(os.path.exists(os.path.join(d, f"{m}.jpg")) and os.path.exists(os.path.join(d, f"{m}-hd.jpg")) for m in MOODS):
         return entry["id"], d, 0

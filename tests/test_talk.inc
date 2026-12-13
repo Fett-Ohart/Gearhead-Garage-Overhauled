@@ -5,6 +5,7 @@
 #include <random>
 #include <regex>
 
+#include "storyfaces.h"
 #include "talk.h"
 
 namespace {
@@ -31,6 +32,11 @@ struct TalkWorld {
             if (f.path().extension() != ".txt" || name == "cast.txt") continue;
             std::ifstream in(f.path(), std::ios::binary);
             std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            if (name == "vehicles.txt") {
+                lib.vehicles.clear();
+                if (!gh::talk::parse_vehicles(text, lib, err)) { std::printf("  %s\n", err.c_str()); return; }
+                continue;
+            }
             if (!gh::talk::parse_library(text, "talk/" + name, lib, err)) { std::printf("  %s\n", err.c_str()); return; }
         }
         {
@@ -494,4 +500,171 @@ TEST(talk_rigs_and_campers_have_their_own_lines) {
         }
         CHECK(n >= 10);
     }
+}
+
+TEST(talk_north_pole_brings_the_sleigh) {  // Santa, Mrs. Claus and the elves: their own lines, only on the Sleigh
+    auto& w = talk_world();
+    if (!w.ok) { CHECK(false); return; }
+    gh::talk::Library lib = w.lib;
+    for (const auto& [id, role, age, sex] : std::vector<std::tuple<const char*, const char*, gh::talk::Age, char>>{
+             {"santa", "santa", gh::talk::Age::senior, 'm'}, {"mrs_claus", "mrs_claus", gh::talk::Age::senior, 'f'},
+             {"jingles", "elf", gh::talk::Age::young, 'm'}, {"elf_2", "elf", gh::talk::Age::adult, 'f'}}) {
+        if (lib.person(id)) continue;  // the pack's people.json has them already
+        gh::talk::Person p;
+        p.id = id; p.name = id; p.call = id; p.age = age; p.sex = sex; p.kind = "story";
+        p.roles = {role, "north_pole"};
+        lib.cast.push_back(p);
+    }
+    // every category they're asked for at the counter has their own line, whatever the mood they come in with
+    for (const char* id : {"santa", "mrs_claus", "jingles"}) {
+        gh::talk::Ctx c;
+        c.person = lib.person(id);
+        CHECK(c.person != nullptr);
+        if (!c.person) continue;
+        c.age = c.person->age;
+        c.when.month = 12; c.when.day = 20;
+        gh::talk::State st;
+        auto rnd = [] { return 0.5f; };
+        for (const char* m : {"neutral", "happy", "excited", "smug", "worried", "panicked", "embarrassed", "sad", "crying", "exhausted", "angry", "unimpressed"}) {
+            c.mood = m;
+            const gh::talk::Line* l = gh::talk::pick_line(lib, st, "story", c, rnd);
+            CHECK(l && l->file == "talk/northpole.txt");
+        }
+        for (const char* cat : {"greet", "back", "close"}) {
+            const gh::talk::Line* l = gh::talk::pick_line(lib, st, cat, c, rnd);
+            CHECK(l && l->file == "talk/northpole.txt");
+        }
+        for (const char* r : {"great", "good", "slow", "sloppy"}) {
+            c.result = r;
+            const gh::talk::Line* l = gh::talk::pick_line(lib, st, "thank", c, rnd);
+            CHECK(l && l->file == "talk/northpole.txt");
+        }
+    }
+    // a December Sleigh job: always one of them, no bounced checks or follow-ups
+    const gh::CarInfo* sleigh = nullptr;
+    for (const auto& c : w.cars) if (c.id == gh::kSantaCarId) sleigh = &c;
+    CHECK(sleigh != nullptr);
+    if (!sleigh) return;
+    gh::CarDef def;
+    std::string err;
+    CHECK(gh::load_cardef(w.pack, sleigh->folder, def, err));
+    std::mt19937 gen(7);
+    std::uniform_real_distribution<float> u(0.0f, 0.9999f);
+    auto rnd = [&] { return u(gen); };
+    gh::talk::State st;
+    std::set<std::string> who_came;
+    std::string last;
+    int same_twice = 0, dressed = 0;
+    for (int i = 0; i < 80; ++i) {
+        auto job = gh::make_random_job(w.book, def, rnd, {3, true, true, true, true});
+        if (!job) continue;
+        gh::talk::DressInput in;
+        in.car = sleigh; in.kind_id = gh::kind_key(*sleigh); in.noun = gh::kind_profile(def).noun; in.skill = 3;
+        in.when.month = 12; in.when.day = 18; in.when.weather = "snow"; in.def = &def; in.pack = &w.pack;
+        if (!gh::talk::dress_job(lib, st, *job, in, rnd)) continue;
+        ++dressed;
+        const gh::talk::Person* p = lib.person(gh::talk::job_person(*job));
+        CHECK(p && p->has_role("north_pole"));
+        CHECK(!gh::talk::job_flag(*job, "bad") && !job->talk.contains("then"));
+        CHECK(gh::talk::job_mood(*job) != "shifty");
+        CHECK(job->request().find('{') == std::string::npos);
+        if (p) { who_came.insert(p->id); same_twice += p->id == last; last = p->id; }
+        gh::talk::Pickup pk;
+        pk.seconds = gh::talk::expected_seconds(*job);
+        gh::talk::pickup(lib, st, *job, pk, in, rnd);
+    }
+    CHECK(dressed >= 70);
+    CHECK(who_came.size() >= 4);
+    CHECK(same_twice == 0);
+    // and nobody from the North Pole turns up with anything else
+    const gh::CarInfo* stang = nullptr;
+    for (const auto& c : w.cars) if (c.id == 4) stang = &c;
+    gh::CarDef sdef;
+    if (!stang || !gh::load_cardef(w.pack, stang->folder, sdef, err)) { CHECK(false); return; }
+    gh::talk::State st2;
+    for (int i = 0; i < 120; ++i) {
+        auto job = gh::make_random_job(w.book, sdef, rnd, {3, true, true, true, true});
+        if (!job) continue;
+        gh::talk::DressInput in;
+        in.car = stang; in.kind_id = gh::kind_key(*stang); in.noun = "car"; in.skill = 3;
+        in.when.month = 12; in.when.day = 18; in.when.weather = "snow"; in.def = &sdef; in.pack = &w.pack;
+        if (!gh::talk::dress_job(lib, st2, *job, in, rnd)) continue;
+        const gh::talk::Person* p = lib.person(gh::talk::job_person(*job));
+        CHECK(!p || !p->has_role("north_pole"));
+    }
+}
+
+TEST(story_sleigh_jobs_show_their_own_people) {  // jobs 130-132: Jingles, Mrs. Claus, Santa (not borrowed regulars)
+    std::ifstream in(gh::u8path(GH_SOURCE_DIR) / "data" / "story" / "chapter2.json", std::ios::binary);
+    const auto story = nlohmann::json::parse(in);
+    std::map<int, std::string> want = {{130, "jingles"}, {131, "mrs_claus"}, {132, "santa"}}, got;
+    for (const auto& j : story.is_array() ? story : story.value("jobs", nlohmann::json::array()))
+        if (want.count(j.value("id", -1))) got[j["id"].get<int>()] = j.value("person", std::string());
+    CHECK(got == want);
+    auto has = [](const std::string& f) { return f == "faces/people/santa/excited.jpg" || f == "faces/people/santa/happy.jpg" ||
+                                                 f == "faces/people/santa/neutral.jpg"; };
+    CHECK(gh::painted_for_person("santa", "jobs/random/joe-s.jpg", has, "excited") == "faces/people/santa/excited.jpg");
+    CHECK(gh::painted_for_person("santa", "jobs/random/joe-h.jpg", has, "excited") == "faces/people/santa/happy.jpg");
+    CHECK(gh::painted_for_person("santa", "jobs/random/joe-s.jpg", has) == "faces/people/santa/neutral.jpg");  // no worried: falls back
+    CHECK(gh::painted_for_person("", "jobs/random/joe-s.jpg", has).empty());
+    CHECK(gh::painted_for_person("nobody", "jobs/random/joe-s.jpg", has).empty());
+    gh::Job j;
+    j.id = 132; j.person = "santa"; j.person_mood = "excited";
+    auto back = gh::job_from_json(gh::job_to_json(j));
+    CHECK(back && back->person == "santa" && back->person_mood == "excited");
+}
+
+TEST(talk_customers_fit_their_vehicle) {
+    auto& w = talk_world();
+    if (!w.ok) { CHECK(false); return; }
+    const gh::CarInfo* mustang = nullptr;
+    for (const auto& c : w.cars) if (c.folder == "Mustang") mustang = &c;
+    if (!mustang) { CHECK(false); return; }
+    const auto tag = gh::talk::vehicle_tag(w.lib, mustang, "car");
+    CHECK(tag.era == "classic" && tag.cls == "muscle" && tag.year == 1967);
+    CHECK(gh::talk::age_fit(tag, gh::talk::Age::teen) <= 0.3f && gh::talk::age_fit(tag, gh::talk::Age::adult) > 0.3f);
+    gh::CarInfo t = *mustang;  // a made-up 1915 tourer with no vehicles.txt row: era from the name, class from the editor
+    t.folder = "test_model_t";
+    t.name = "1915 Model T";
+    auto tt = gh::talk::vehicle_tag(w.lib, &t, "car");
+    CHECK(tt.era == "antique" && tt.cls == "family");
+    t.cls = "luxury";
+    t.year = 1928;
+    tt = gh::talk::vehicle_tag(w.lib, &t, "car");
+    CHECK(tt.era == "antique" && tt.cls == "luxury" && tt.year == 1928);
+    // Who brings an antique in: mostly older people, and the odd young one explains with a twist.
+    gh::CarDef def;
+    std::string err;
+    if (!gh::load_cardef(w.pack, mustang->folder, def, err)) { CHECK(false); return; }
+    std::mt19937 gen(5);
+    std::uniform_real_distribution<float> u(0.0f, 0.9999f);
+    auto rnd = [&] { return u(gen); };
+    gh::talk::State st;
+    int seniors = 0, young = 0, twists = 0, n = 0;
+    for (int i = 0; i < 400; ++i) {
+        auto job = gh::make_random_job(w.book, def, rnd, {3, true, true, true, true});
+        if (!job) continue;
+        gh::talk::DressInput in;
+        in.car = &t;
+        in.kind_id = "car";
+        in.noun = "car";
+        in.skill = 3;
+        in.when.weather = "clear";
+        in.def = &def;
+        in.pack = &w.pack;
+        if (!gh::talk::dress_job(w.lib, st, *job, in, rnd)) continue;
+        ++n;
+        const auto a = gh::talk::age_from(job->talk.value("age", std::string()));
+        if (a == gh::talk::Age::senior) ++seniors;
+        if (a == gh::talk::Age::teen || a == gh::talk::Age::young) ++young;
+        if (job->talk.contains("twist")) {
+            ++twists;
+            CHECK(a && gh::talk::age_fit(tt, *a) <= 0.3f);
+            CHECK(job->request().find('{') == std::string::npos);
+        }
+        st.people[job->talk.value("person", std::string())].jobs = 1;
+        st.people[job->talk.value("person", std::string())].last = st.counter;
+    }
+    std::printf("  antique owners: %d seniors, %d young, %d twists of %d\n", seniors, young, twists, n);
+    CHECK(n > 300 && seniors > young && twists >= 10);
 }

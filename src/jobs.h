@@ -62,6 +62,8 @@ struct Job {
         std::vector<int> parts;
     };
     std::vector<Extra> extras;
+    std::string person_mood;  // and the mood they ask in (empty: worried)
+    std::string person;    // Enhanced: a story job's own painted person (people.json id), in place of its old face
     nlohmann::json talk;   // Enhanced customer talk (talk.h): who, mood, events; null for story jobs and Original
     std::vector<int> has;  // parts already on the car when it comes in, in place of the stock part they swap with
 

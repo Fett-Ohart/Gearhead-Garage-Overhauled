@@ -63,7 +63,7 @@
     "Parts and the Catalog",
     "Paint and Decals",
     "New Cars",
-    "Bikes",
+    "More Vehicles",
     "Parts Glossary"
    ]
   },
@@ -253,8 +253,7 @@
     "Press Esc for the menu: Resume, Settings, Saves, Records, Manual and Quit."
    ],
    "depth": [
-    "The clock and the auction stop while the menu is open. Esc again goes back to the game.",
-    "Text Size in Settings: Large draws all the lettering bigger, for playing on a TV or across the room."
+    "The clock and the auction stop while the menu is open. Esc again goes back to the game."
    ],
    "pic": {
     "file": "manual/pics/esc_menu.png",
@@ -320,7 +319,9 @@
     "UI Style redraws the panels, buttons and lettering of every screen. Steel and Stencil is the Enhanced look. Classic is the original art."
    ],
    "depth": [
-    "More styles come with the game, from Safety First hazard stripes to Blueprint shop drawings. Pick one and every screen, box and this Manual follow it."
+    "11 styles, from Safety First hazard stripes to Blueprint shop drawings. Comic Book and Toy Box have their own layout.",
+    "Style Unlocks shuts a style until any mechanic meets its goal, like 25 jobs or 30 badges.",
+    "Style Options: each style's accent colour, click sound and pointer, with a preview."
    ],
    "see": [
     "settings",
@@ -329,7 +330,10 @@
    "words": [
     "skin",
     "theme",
-    "look"
+    "look",
+    "accent",
+    "pointer",
+    "unlock"
    ]
   },
   {
@@ -360,9 +364,10 @@
    "section": "Settings",
    "title": "Comfort Settings",
    "basics": [
-    "Pause When Away stops the clock and the auction while the game is in the background. Small Text Large makes hints and hover info bigger. Condition Colours has a colour blind set."
+    "Pause When Away stops the clock and the auction while the game is in the background. Condition Colours has a colour blind set."
    ],
    "depth": [
+    "Text Size: Large Hints makes hints and hover info bigger. Large draws every letter about a quarter bigger, for a TV or across the room.",
     "Ask Again brings back the Buy, Repair and Scrap boxes you ticked Dont ask again on.",
     "Tooltips On shows a button's name, what it does and its key when the pointer rests on it."
    ],
@@ -616,7 +621,7 @@
     "TOOLS in the Model Creator: views, repeat, spin, taper, bend, measure, a size ghost of any official vehicle, a model check and earlier saves."
    ],
    "depth": [
-    "Hoods, doors, trunk lids and tailgates can move, and open on the auction turntable. Add decal spots, roof colour pieces, lamps, the hitch, the engine sound and a chrome shell over any piece.",
+    "Hoods, doors, trunk lids and tailgates can move, and open on the auction turntable. Add decal spots, roof colour pieces, lamps, the hitch, the engine sound and a chrome shell over any piece. Mark a piece Inside for the INTERIOR tab of a camper or RV.",
     "Ctrl+click picks several pieces. Drag the handles to move and size them. Finishes like Wood, Canvas, Carbon, Plate and Rust give pieces painted detail."
    ],
    "see": [
@@ -1046,7 +1051,7 @@
     "Show Condition colours every part by how good it is: green good, yellow okay, red damaged, black beyond repair. Press C or click it again to turn it off."
    ],
    "depth": [
-    "A key sits under the car, with its horsepower, handling and looks beside the factory figures."
+    "A key sits under the car with its scores beside the factory figures. Campers and RVs show Comfort."
    ],
    "pic": {
     "file": "manual/pics/condition.png",
@@ -1125,11 +1130,56 @@
     "Every kind of car starts in its own way, and worn engines turn over slower. Some jobs end when the car starts."
    ],
    "see": [
-    "tools"
+    "tools",
+    "test_lights"
    ],
    "words": [
     "key",
     "engine"
+   ]
+  },
+  {
+   "id": "interior",
+   "tab": "work",
+   "section": "The Workshop",
+   "title": "The Interior Tab",
+   "basics": [
+    "Campers and RVs have an INTERIOR tab: the dinette, bed, galley, bath and cab seats. The Body tab leaves them out."
+   ],
+   "depth": [
+    "Fix and swap the inside parts there like any other. Their state makes the Comfort rating in Show Condition, and a good inside adds to what the vehicle is worth."
+   ],
+   "see": [
+    "show_condition",
+    "rigs"
+   ],
+   "words": [
+    "camper",
+    "rv",
+    "furniture",
+    "comfort",
+    "bed"
+   ]
+  },
+  {
+   "id": "test_lights",
+   "tab": "work",
+   "section": "The Workshop",
+   "title": "Test Lights",
+   "basics": [
+    "A vehicle with no engine has Test Lights where Start Engine sits. It names the lights that are dead or missing."
+   ],
+   "depth": [
+    "Only fitted lights count. A light worn to nothing counts as out."
+   ],
+   "see": [
+    "start_engine",
+    "interior"
+   ],
+   "words": [
+    "lights",
+    "lamps",
+    "camper"
    ]
   },
   {
@@ -1293,7 +1343,7 @@
   {
    "id": "bikes",
    "tab": "work",
-   "section": "Bikes",
+   "section": "More Vehicles",
    "title": "Motorcycles",
    "basics": [
     "Bikes come in for jobs and up for auction from Handy up. They work like cars: their own parts, real bolts and tyres as their own parts."
@@ -1309,6 +1359,32 @@
     "motorcycle",
     "chopper",
     "scooter"
+   ]
+  },
+  {
+   "id": "rigs",
+   "tab": "work",
+   "section": "More Vehicles",
+   "title": "Semis, Campers and RVs",
+   "basics": [
+    "Semis, campers and RVs are vehicle types of their own, with their own parts, tyres and bolts."
+   ],
+   "depth": [
+    "Semis run diesels and have the most parts and bolts. Campers have no engine and hitch up. Campers and RVs have an inside to fix on the INTERIOR tab.",
+    "In the Model Creator, mark the living area pieces Inside and they go on the INTERIOR tab."
+   ],
+   "see": [
+    "interior",
+    "test_lights",
+    "model_creator"
+   ],
+   "words": [
+    "semi",
+    "truck",
+    "rig",
+    "camper",
+    "rv",
+    "trailer"
    ]
   },
   {

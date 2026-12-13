@@ -950,6 +950,8 @@
   {
    "id": 130,
    "car": "santa",
+   "person": "jingles",
+   "person_mood": "panicked",
    "face": "pat",
    "difficulty": "Medium",
    "fee": 400,
@@ -980,6 +982,8 @@
   {
    "id": 131,
    "car": "santa",
+   "person": "mrs_claus",
+   "person_mood": "neutral",
    "face": "granny",
    "difficulty": "Hard",
    "fee": 8000,
@@ -999,6 +1003,8 @@
   {
    "id": 132,
    "car": "santa",
+   "person": "santa",
+   "person_mood": "excited",
    "face": "joe",
    "difficulty": "Medium",
    "fee": 2500,

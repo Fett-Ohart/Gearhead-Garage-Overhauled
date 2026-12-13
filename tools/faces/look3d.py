@@ -16,9 +16,9 @@ def _colours(fn):
 
 HAT = {"ball_cap": "cap", "cowboy_hat": "cowboy", "flat_cap": "flatcap", "knit_hat": "beanie", "straw_hat": "sunhat",
        "bandana": "bandana", "bandana_grey": "bandana", "police_cap": "police", "ranger_hat": "ranger", "hard_hat": "hardhat",
-       "sailor_cap": "beanie", "race_helmet": "cap"}
+       "sailor_cap": "beanie", "race_helmet": "cap", "santa_hat": "beanie", "elf_hat": "beanie"}
 HAT_COL = {"straw_hat": "#d8c088", "bandana": "#c8282a", "bandana_grey": "#6a6a72", "police_cap": "#24305e",
-           "ranger_hat": "#a8885a", "sailor_cap": "#f4f4f8", "chef_hat": "#f8f8f4"}
+           "ranger_hat": "#a8885a", "santa_hat": "#c8282a", "sailor_cap": "#f4f4f8", "chef_hat": "#f8f8f4"}
 HAIR = {"short_hair": "short", "slick_hair": "slick", "comb_over": "combover", "bob_front": "bob", "bob_back": "bob",
         "ponytail_front": "ponytail", "ponytail_back": "ponytail", "braid_back": "long", "granny_hair": "bun",
         "curly_hair": "curly", "mohawk": "mohawk", "afro_front": "curly", "afro_back": "curly", "flat_top": "short",

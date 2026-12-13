@@ -96,7 +96,6 @@ It smells a little fishy. That's normal. The smoke is not.
 Hook, line and sinker. Get it done.
 @story role=lawyer
 I'm due in court at nine. Objection, {vehicle}. Objection.
-I've read the warranty. Twice. It doesn't cover this.
 @close role=lawyer
 Let's get this settled out of court. By which I mean quickly.
 @story role=dentist
@@ -201,3 +200,6 @@ I patrol the park in this. The bears laughed at me today.
 It's got mud on it from three counties. That's not the problem.
 @close role=ranger
 Leave no trace. Except on the bill, I guess.
+
+@story role=lawyer era=older,modern
+I've read the warranty. Twice. It doesn't cover this.
