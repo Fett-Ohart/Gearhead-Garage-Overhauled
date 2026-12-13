@@ -272,6 +272,8 @@ def compose(st, screen, title, moves, wdt, src_img, btns, pressed, raw_img=None)
             st.arrow(img, d, t, kind.split(':')[1], pressed)
         elif kind.startswith('square:'):
             st.square(img, d, t, kind.split(':')[1])
+        elif kind == 'text':  # game text moved elsewhere (the cash): nothing to draw
+            continue
         elif kind == 'art' and st.card and raw_img is not None:
             # a tool on its own tile (the original dark panel, framed by the style)
             crop = recolour(raw_img.crop(px(fr)), st, panels=False)
@@ -299,6 +301,21 @@ def fresh_squares(st, img, d, pressed):
             st.arrow(img, d, r, kind, pressed)
         else:
             st.square(img, d, r, kind)
+
+
+def card_colours(st):
+    """The edge and fill of the cards and plates the game draws itself (Lot List, For Sale, hover cards):
+    the style's own pair, or its accent on a dark shade of its texture (the game's letters are light)."""
+    if getattr(st, 'card_pair', None):
+        return [int(v) for v in st.card_pair[0]] + [int(v) for v in st.card_pair[1]]
+    m = np.array(st.texture(64 * S, 64 * S)).astype(float)[..., :3].reshape(-1, 3).mean(0)
+    fill = np.clip(m * (60.0 / max(1.0, m.max())), 0, 60)  # dark enough for white and gold lettering
+    return [int(v) for v in st.accent] + [int(v) for v in fill]
+
+
+def write_index(path, have):
+    json.dump([{'id': s.id, 'name': s.name, 'unlock': s.unlock, 'accent': list(s.accent), 'card': card_colours(s)}
+               for s in have], open(path, 'w'), indent=1)
 
 
 def make_style(st, src, out, screens):
@@ -445,8 +462,7 @@ def main():
     idx_path = os.path.join(a.pack, 'skins', 'index.json')
     os.makedirs(os.path.dirname(idx_path), exist_ok=True)
     have = [s for s in styles.ALL if os.path.isdir(os.path.join(a.pack, 'skins', s.id))]
-    json.dump([{'id': s.id, 'name': s.name, 'unlock': s.unlock, 'accent': list(s.accent)} for s in have],
-              open(idx_path, 'w'), indent=1)
+    write_index(idx_path, have)
     sparkplug_pointer(a.pack)
     # The Shop Manual's header, plate and screen line in each style (tools/make_manual_art.py), so that
     # rebuilding the styles keeps them.

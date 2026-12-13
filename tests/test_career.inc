@@ -263,8 +263,10 @@ TEST(career_extra_paints) {
         bool hank = false;
         for (const auto& j : story) if (j.id == 120) hank = j.reward_paint == "barn_red";
         CHECK(hank);
-        // Each extra colour is unlocked by exactly one story job, with a short note.
+        // Each extra colour is unlocked by exactly one story job, with a short note (the naughty Sleigh's by the secret).
         for (const auto& e : gh::extra_paints()) {
+            const auto& np = gh::naughty::paints();
+            if (std::find(np.begin(), np.end(), std::string(e.key)) != np.end()) continue;
             int n = 0;
             for (const auto& j : story)
                 if (j.reward_paint == e.key) { ++n; CHECK(!j.reward_note.empty() && j.reward_note.size() < 160); }

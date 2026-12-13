@@ -50,11 +50,26 @@ bool has_kit(const CarDef& def) {
     return std::any_of(def.parts.begin(), def.parts.end(), [](const PartDef& p) { return p.kit; });
 }
 
+namespace {
+std::map<std::string, std::vector<int>> g_hidden_kit_parts;
+}
+
 bool apply_parts_kit(const AssetPack& pack, const std::string& folder, CarDef& def, std::string* error) {
     KitDoc kit;  // shipped kit (src/kit.*): records, stands_for and patches to official parts
     if (!load_shipped_kit(pack, folder, kit, error)) return false;
     merge_kit(def, kit);
+    if (auto it = g_hidden_kit_parts.find(folder); it != g_hidden_kit_parts.end()) {
+        const std::set<int> ids(it->second.begin(), it->second.end());
+        for (const auto& p : def.parts)
+            if (p.kit && ids.count(p.id) && !p.mesh.empty()) def.hidden_meshes.push_back(p.mesh);
+        drop_kit_parts(def, ids);
+    }
     return true;
+}
+
+void set_hidden_kit_parts(const std::string& folder, std::vector<int> ids) {
+    if (ids.empty()) g_hidden_kit_parts.erase(folder);
+    else g_hidden_kit_parts[folder] = std::move(ids);
 }
 
 bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, std::string& error, bool kit) {

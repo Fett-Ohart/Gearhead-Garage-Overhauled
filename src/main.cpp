@@ -5,6 +5,7 @@
 #include <SDL3/SDL_main.h>
 
 #include <algorithm>
+#include <ctime>
 #include <array>
 #include <cstdlib>
 #include <cmath>
@@ -34,6 +35,7 @@
 #include "lotpeople.h"
 #include "autocar.h"
 #include "jobgen.h"
+#include "naughty.h"
 #include "talk.h"
 #include "jobs.h"
 #include "junkyard.h"
@@ -280,6 +282,7 @@ int main(int argc, char** argv) {
         std::vector<std::string> out;
         for (const auto& p : def.parts)
             if (!p.mesh.empty() && !stock.is_fitted(p.id)) out.push_back(p.mesh);
+        out.insert(out.end(), def.hidden_meshes.begin(), def.hidden_meshes.end());
         return out;
     };
     // Enhanced auction stage (Auction: Updated): the car on a turntable, moved back so the turntable fits the stage
@@ -392,6 +395,11 @@ int main(int argc, char** argv) {
     gh::set_enhanced_3d(settings.updated());
     gh::load_kind_profiles(pack);  // vehicle types (pack kinds/; car and bike are built in)
     gh::set_parts_kit(settings.updated());  // Enhanced parts kit (pack parts/cars/<car>/), Original hides it
+    // the naughty Sleigh parts stay out of the catalog until Santa's secret is open on this computer (naughty.h)
+    auto refresh_secret_parts = [&] {
+        gh::set_hidden_kit_parts("santa", gh::naughty::open(settings) ? std::vector<int>{} : gh::naughty::part_ids());
+    };
+    refresh_secret_parts();
     gh::set_overlay_pack(settings.updated() ? &custom_pack : nullptr);  // the player's own parts (custom/parts/cars/<car>/)
     auto pack_for = [&](const std::string& folder) -> const gh::AssetPack& {
         return !pack.exists("cars/" + folder + "/" + folder + ".gltf") &&
@@ -642,6 +650,11 @@ int main(int argc, char** argv) {
     };
     std::vector<std::pair<std::string, std::string>> style_goals;  // style id, unlock goal ("" = always open)
     std::map<std::string, SDL_Color> style_accent_rgb;              // style id, its accent colour (Style Options)
+    std::map<std::string, std::pair<SDL_Color, SDL_Color>> style_card;  // style id, its pop-up card edge and fill
+    // The cards and plates the game draws itself (Lot List, Coming Up, For Sale, hover cards): the original's
+    // button yellow on black, or the UI style's edge and fill (pack skins/index.json "card").
+    SDL_Color card_edge{214, 165, 33, 255}, card_fill{0, 0, 0, 255};
+    auto set_rgba = [&](SDL_Color c, int a) { SDL_SetRenderDrawColor(ren, c.r, c.g, c.b, Uint8(a)); };
     {   // UI styles in the pack (made by tools/skins/make_skins.py)
         std::vector<std::pair<std::string, std::string>> styles;
         if (auto j = pack.load_json("skins/index.json"); j && j->is_array())
@@ -654,6 +667,11 @@ int main(int argc, char** argv) {
                         const auto& a = e["accent"];
                         style_accent_rgb[e.value("id", std::string())] =
                             SDL_Color{Uint8(a[0].get<int>()), Uint8(a[1].get<int>()), Uint8(a[2].get<int>()), 255};
+                    }
+                    if (e.contains("card") && e["card"].is_array() && e["card"].size() == 6) {
+                        const auto& c = e["card"];
+                        auto u = [&](size_t i) { return Uint8(std::clamp(c[i].is_number_integer() ? c[i].get<int>() : 0, 0, 255)); };
+                        style_card[e.value("id", std::string())] = {SDL_Color{u(0), u(1), u(2), 255}, SDL_Color{u(3), u(4), u(5), 255}};
                     }
                 }
         menu.set_styles(styles);
@@ -938,11 +956,20 @@ int main(int argc, char** argv) {
             for (const char* p : {"ranger_green", "candy_apple_red", "primer_grey", "barn_red", "harvest_gold", "pit_crew_orange"})
                 if (std::find(m->paints.begin(), m->paints.end(), p) == m->paints.end()) m->paints.push_back(p);
             for (const auto& d : gh::load_decals(pack))
-                if (!d.unlock.empty() && std::find(m->unlocks.begin(), m->unlocks.end(), d.unlock) == m->unlocks.end())
+                if (!d.unlock.empty() && d.unlock != gh::naughty::kDecalUnlock &&
+                    std::find(m->unlocks.begin(), m->unlocks.end(), d.unlock) == m->unlocks.end())
                     m->unlocks.push_back(d.unlock);
             if (std::find(m->unlocks.begin(), m->unlocks.end(), "finish:pearl") == m->unlocks.end()) m->unlocks.push_back("finish:pearl");
             active_roster().save(*m);
         }
+        // Santa's secret: a mechanic who got the apology opens it on this computer too (a save brought from elsewhere);
+        // once open, every mechanic here has the naughty stickers and paints.
+        if (m->stats.count("naughty_sorry") && m->stats["naughty_sorry"] >= 1 && !gh::naughty::open(settings)) {
+            gh::naughty::open_for_good(settings);
+            save_settings();
+            refresh_secret_parts();
+        }
+        if (gh::naughty::open(settings) && gh::naughty::grant(*m)) active_roster().save(*m);
         {   // achievements: what the save can't tell
             namespace fs = std::filesystem;
             badge_facts = {};
@@ -2161,7 +2188,7 @@ int main(int argc, char** argv) {
     bool budget_warned = false;
     // Reward cars (Enhanced): a car for the lot, in random condition and always stock. Returns its name, or ""
     // when the lot is full or the car can't be read.
-    auto give_reward_car = [&](int car_id) -> std::string {
+    auto give_reward_car = [&](int car_id, const std::function<void(gh::Auto&, gh::OwnedCar&)>& shape = {}) -> std::string {
         gh::Mechanic* m = mech();
         const gh::CarInfo* info = gh::find_car(car_infos, car_id);
         if (!m || !info || m->own_car_count() >= m->lot_size(settings.updated())) return {};
@@ -2175,6 +2202,7 @@ int main(int argc, char** argv) {
         c.paint = paint_colors.empty() ? 0 : int(gh::pick_paint(std::min(paint_colors.size(), gh::kChartColors), SDL_randf()));
         c.career_num = ++m->last_car_num;
         ++m->career_cars;
+        if (shape) shape(a, c);
         for (const auto& f : a.fitted()) c.parts.push_back({f.id, car_id, f.condition, f.wiggle, true, 0});
         c.kit = gh::has_kit(def);
         c.worn = gh::worn_for_condition(a);  // the paint looks as tired as the car
@@ -2330,6 +2358,24 @@ int main(int argc, char** argv) {
             if (everyone > 0 && met >= everyone) m->stats["met_everyone"] = 1;
             m->talk = st.to_json();
         }
+        // Enhanced secret (naughty.h): very rarely, Santa comes for the Sleigh in the small hours and doesn't pay.
+        std::string santa_caption;
+        bool santa_took_it = false;
+        if (settings.updated() && random) {
+            const std::time_t now = std::time(nullptr);
+            const std::tm lt = *std::localtime(&now);
+            if (gh::naughty::takes_it(*m, j->car_id, lt.tm_mon + 1, lt.tm_hour, SDL_randf())) {
+                santa_took_it = true;
+                fee = 0;
+                talk_thanks = gh::naughty::tab_note(SDL_randf());
+                talk_note = "No payment. Just sleigh tracks in the snow.";
+                if (const gh::talk::Person* who = talk_lib.person("santa")) {
+                    talk_image = gh::talk::portrait(*who, "smug", pack);
+                    santa_caption = who->name;
+                }
+                gh::naughty::mark_taken(*m);
+            }
+        }
         // Enhanced rewards: a story payoff's title and bonus (or a car instead of the bonus), or a random
         // customer short on cash offering a car instead of the fee.
         int offer_car = -1;
@@ -2371,10 +2417,10 @@ int main(int argc, char** argv) {
                 reward_note += std::string(reward_note.empty() ? "" : "\n") + "Bonus: $" + money(j->reward_bonus) + ".";
             }
         }
-        if (settings.updated() && random && m->own_car_count() < m->lot_size(true) && gh::random_car_due(*m, SDL_randf()))
+        if (settings.updated() && random && !santa_took_it && m->own_car_count() < m->lot_size(true) && gh::random_car_due(*m, SDL_randf()))
             offer_car = gh::pick_reward_car(car_infos, *m, SDL_randf(), SDL_randf());
         if (settings.updated()) {  // a deadline extra met: the tip
-            const float tip = gh::extras_tip(*j, m->work_time - m->job_start_time);
+            const float tip = santa_took_it ? 0.0f : gh::extras_tip(*j, m->work_time - m->job_start_time);
             if (tip > 0) {
                 m->cash += tip;
                 gh::add_stat(*m, "earned", tip);
@@ -2400,7 +2446,7 @@ int main(int argc, char** argv) {
         sounds.play("sound/Sound16/misc/cashreg.wav");
         show(gh::Dialog::job("Job Complete!", !talk_thanks.empty() ? talk_thanks : thanks ? thanks->text : "",
                              !talk_image.empty() ? talk_image : thanks ? job_image(*j, thanks->image) : "",
-                             j->difficulty(), "$" + money(fee), "", {"ok"}, job_caption(*j)));
+                             j->difficulty(), "$" + money(fee), "", {"ok"}, !santa_caption.empty() ? santa_caption : job_caption(*j)));
         if (!talk_note.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, "Payment", talk_note));
         if (!reward_note.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, "Reward", reward_note));
         if (offer_car >= 0) {
@@ -2413,6 +2459,31 @@ int main(int argc, char** argv) {
                                      "Way to go. You've just completed your first job as a Virtual Mechanic."));
             show(gh::Dialog::message(gh::Dialog::Style::game, "The Future",
                                      "With any luck, more jobs will roll in until you can afford to buy your own cars."));
+        }
+        // ...and a few jobs later he makes up for it: the Krampus Sleigh in the lot, the naughty parts, stickers and
+        // paints open for good on this computer.
+        if (settings.updated() && gh::naughty::sorry_due(*m) && m->own_car_count() < m->lot_size(true)) {
+            const bool was_open = gh::naughty::open(settings);
+            gh::naughty::open_for_good(settings);
+            refresh_secret_parts();
+            const std::string car = give_reward_car(gh::kSantaCarId, [&](gh::Auto& a, gh::OwnedCar& c) {
+                gh::naughty::make_krampus(a);
+                if (const int pi = gh::extra_paint_index(gh::naughty::krampus_paint()); pi >= 0) c.paint = pi;
+            });
+            if (car.empty()) {
+                if (!was_open) { settings.secrets.erase(std::remove(settings.secrets.begin(), settings.secrets.end(), std::string(gh::naughty::kSecret)), settings.secrets.end()); refresh_secret_parts(); }
+            } else {
+                save_settings();
+                gh::naughty::mark_sorry(*m);
+                gh::naughty::grant(*m);
+                for (const auto& d : decal_defs)  // the stickers come with one free pack each
+                    if (d.unlock == gh::naughty::kDecalUnlock) gh::add_decals(m->decals, d.id, d.copies);
+                std::string img, cap;
+                if (const gh::talk::Person* who = talk_lib.person("santa")) { img = gh::talk::portrait(*who, "embarrassed", pack); cap = who->name; }
+                show(gh::Dialog::job("A Note on the Lot", gh::naughty::sorry_note(SDL_randf()), img, "", "", "", {"ok"}, cap));
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Reward",
+                                         "The Krampus Sleigh is parked in your Car Lot. Naughty parts, stickers and paints are in the catalog."));
+            }
         }
         shop.bin.clear();
         m->random_job = nullptr;
@@ -5473,9 +5544,9 @@ int main(int argc, char** argv) {
         if (x + w > 638) x = mouse.x - w - 4;
         if (y + h > 478) y = mouse.y - h - 4;
         SDL_FRect edge{x, y, w, h}, box{x + 1, y + 1, w - 2, h - 2};
-        SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);  // the game's button yellow
+        set_rgba(card_edge, 255);  // the game's button yellow
         fill_at(ren, draw, edge);
-        SDL_SetRenderDrawColor(ren, 0, 0, 0, 235);
+        set_rgba(card_fill, 235);
         fill_at(ren, draw, box);
         small_font().draw(draw, hover_info.name, x + 4, y + 3);
         const float* c = gh::Workshop::condition_color(hover_info.condition);
@@ -6360,6 +6431,10 @@ int main(int argc, char** argv) {
             const bool story = ac == "barn_red" || ac == "gold" || ac == "camo";
             const bool on = fa != style_accent_rgb.end() && ta != kAccents.end() && (!story || style_extras.count(ac));
             draw.set_accent(on ? fa->second : SDL_Color{}, on, on ? ta->second : SDL_Color{}, on && ac == "camo");
+            auto sc = style_card.find(sk);
+            card_edge = sc != style_card.end() ? sc->second.first : SDL_Color{214, 165, 33, 255};
+            card_fill = sc != style_card.end() ? sc->second.second : SDL_Color{0, 0, 0, 255};
+            if (on && sc != style_card.end()) card_edge = ta->second;  // the player's accent colour edges the cards too
             const std::string click = "skins/" + sk + "/click.wav";
             ui.set_click_override(!sk.empty() && settings.style_click && pack.exists(click) ? click : std::string());
         }
@@ -7455,7 +7530,7 @@ int main(int argc, char** argv) {
                     const SDL_FRect r = bin_fold_rect;
                     SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
                     fill_at(ren, draw, r);
-                    SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
+                    set_rgba(card_edge, 255);
                     rect_at(ren, draw, r);
                     const char* t = "Fold Away";
                     font_tiny.draw(draw, t, r.x + (r.w - float(font_tiny.width(t))) / 2, r.y + (r.h - float(font_tiny.height())) / 2 + (over ? 1.0f : 0.0f));
@@ -7474,7 +7549,7 @@ int main(int argc, char** argv) {
                 for (int k = 0; k < shop.shown(); ++k)
                     if (std::find(bin_sel.begin(), bin_sel.end(), shop.bin_scroll + k) != bin_sel.end()) {
                         SDL_FRect r = bin_slot_rect(k);
-                        SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
+                        set_rgba(card_edge, 255);
                         rect_at(ren, draw, r);
                         SDL_FRect r2{r.x + 1, r.y + 1, r.w - 2, r.h - 2};
                         rect_at(ren, draw, r2);
@@ -7582,10 +7657,10 @@ int main(int argc, char** argv) {
             std::string pg = std::to_string(catalog.spread + 1) + " / " + std::to_string(catalog.spreads(car_def));
             fonts.tiny_black.draw(draw, pg, 320 - float(fonts.tiny_black.width(pg)) / 2, 440);
             // the Find box and Order Missing, on the strip under the book
-            SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
+            set_rgba(card_edge, 255);
             rect_at(ren, draw, find_rect);
             SDL_FRect fin{find_rect.x + 1, find_rect.y + 1, find_rect.w - 2, find_rect.h - 2};
-            SDL_SetRenderDrawColor(ren, 0, 0, 0, 220);
+            set_rgba(card_fill, 220);
             fill_at(ren, draw, fin);
             const bool blink = find_typing && (SDL_GetTicks() / 500) % 2 == 0;
             std::string ft = catalog.find.empty() && !find_typing ? "Find a part" : catalog.find + (blink ? "_" : "");
@@ -7593,9 +7668,9 @@ int main(int argc, char** argv) {
             if (!catalog.find.empty() && list.empty())
                 fonts.dialog.draw(draw, "No parts called that", 120, 120);
             if (!order_missing_list().empty()) {
-                SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
+                set_rgba(card_edge, 255);
                 rect_at(ren, draw, order_rect);
-                SDL_SetRenderDrawColor(ren, 0, 0, 0, 220);
+                set_rgba(card_fill, 220);
                 SDL_FRect oin{order_rect.x + 1, order_rect.y + 1, order_rect.w - 2, order_rect.h - 2};
                 fill_at(ren, draw, oin);
                 const std::string ot = "Order Missing";
@@ -7641,21 +7716,21 @@ int main(int argc, char** argv) {
                 const float lh = float(font_tiny.height()) + 2, cw = w + 10, chh = lh * 4 + 7;
                 const float cx = float(v3.x + v3.w) - 5 - cw, cy = float(v3.y) + 5;
                 SDL_FRect edge{cx, cy, cw, chh}, box{cx + 1, cy + 1, cw - 2, chh - 2};
-                SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
+                set_rgba(card_edge, 255);
                 fill_at(ren, draw, edge);
-                SDL_SetRenderDrawColor(ren, 0, 0, 0, 235);
+                set_rgba(card_fill, 235);
                 fill_at(ren, draw, box);
                 font_tiny.draw(draw, "Coming Up", cx + 5, cy + 4);
-                SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
+                set_rgba(card_edge, 255);
                 SDL_FRect rule{cx + 5, cy + 4 + lh - 1, cw - 10, 1};
                 fill_at(ren, draw, rule);
                 for (int i = 0; i < 3; ++i) font_tiny.draw(draw, names[i], cx + 5, cy + 4 + lh * float(i + 1) + 1);
             }
             if (inspect_shown()) {
                 const bool on = SDL_GetTicks() < inspect_until;
-                SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
+                set_rgba(card_edge, 255);
                 rect_at(ren, draw, inspect_rect);
-                SDL_SetRenderDrawColor(ren, 0, 0, 0, 220);
+                set_rgba(card_fill, 220);
                 SDL_FRect in{inspect_rect.x + 1, inspect_rect.y + 1, inspect_rect.w - 2, inspect_rect.h - 2};
                 fill_at(ren, draw, in);
                 const std::string t = on ? "Inspecting " + std::to_string(int((inspect_until - SDL_GetTicks()) / 1000) + 1)
@@ -7688,9 +7763,9 @@ int main(int argc, char** argv) {
             }
             if (settings.updated() && !lot.empty() && lot_pos < lot.size() && !lot_overview) {  // For Sale
                 const gh::OwnedCar& c = *lot[lot_pos];
-                SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
+                set_rgba(card_edge, 255);
                 rect_at(ren, draw, forsale_rect);
-                SDL_SetRenderDrawColor(ren, 0, 0, 0, 220);
+                set_rgba(card_fill, 220);
                 SDL_FRect in{forsale_rect.x + 1, forsale_rect.y + 1, forsale_rect.w - 2, forsale_rect.h - 2};
                 fill_at(ren, draw, in);
                 const std::string t = font_std.fit(deal_for(c) ? "Buyer Waiting" : c.for_sale ? "For Sale" : "Put Up For Sale",
@@ -7702,9 +7777,9 @@ int main(int argc, char** argv) {
                 for (int b = 0; b < 2; ++b) {
                     if (b == 1 && lot_overview) continue;
                     const SDL_FRect r = b == 0 ? lotlist_rect : lotphoto_rect;
-                    SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
+                    set_rgba(card_edge, 255);
                     rect_at(ren, draw, r);
-                    SDL_SetRenderDrawColor(ren, 0, 0, 0, 220);
+                    set_rgba(card_fill, 220);
                     SDL_FRect in{r.x + 1, r.y + 1, r.w - 2, r.h - 2};
                     fill_at(ren, draw, in);
                     const std::string t = font_std.fit(b == 0 ? "Lot List" : "Photo", int(r.w) - 6);
@@ -7744,9 +7819,9 @@ int main(int argc, char** argv) {
                     if (x + w > 638) x = mouse.x - w - 4;
                     if (y + h > 478) y = mouse.y - h - 4;
                     SDL_FRect edge{x, y, w, h}, box{x + 1, y + 1, w - 2, h - 2};
-                    SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);  // like the parts hover card
+                    set_rgba(card_edge, 255);  // like the parts hover card
                     fill_at(ren, draw, edge);
-                    SDL_SetRenderDrawColor(ren, 0, 0, 0, 235);
+                    set_rgba(card_fill, 235);
                     fill_at(ren, draw, box);
                     for (size_t i = 0; i < lines.size(); ++i) font_std.draw(draw, lines[i], x + 4, y + 4 + (lh + 1) * float(i));
                 }
@@ -7814,9 +7889,9 @@ int main(int argc, char** argv) {
             const int n = int(lot_rows.size());
             const SDL_FRect c = gh::lot_list_card(n);
             SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
-            SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
+            set_rgba(card_edge, 255);
             fill_at(ren, draw, c);
-            SDL_SetRenderDrawColor(ren, 0, 0, 0, 240);
+            set_rgba(card_fill, 240);
             SDL_FRect in{c.x + 1, c.y + 1, c.w - 2, c.h - 2};
             fill_at(ren, draw, in);
             const float cx[4] = {c.x + 10, c.x + 250, c.x + 330, c.x + 395};  // car, condition, worth, status
@@ -7831,7 +7906,7 @@ int main(int argc, char** argv) {
                 const gh::LotListRow& r = lot_rows[size_t(k)];
                 const SDL_FRect rr = gh::lot_list_row(n, i);
                 if (k == hover || k == int(lot_pos)) {
-                    SDL_SetRenderDrawColor(ren, 214, 165, 33, k == hover ? 90 : 45);
+                    set_rgba(card_edge, k == hover ? 90 : 45);
                     fill_at(ren, draw, rr);
                 }
                 const float ty = rr.y + std::floor((rr.h - lh) / 2);
@@ -7847,9 +7922,9 @@ int main(int argc, char** argv) {
                 font_std.draw(draw, used, cx[0] - 4, br.y + std::floor((br.h - lh) / 2));
                 if (const int price = gh::lot_space_price(m->lot_spaces); price > 0) {
                     const bool hot = hover == -3;
-                    SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
+                    set_rgba(card_edge, 255);
                     rect_at(ren, draw, br);
-                    if (hot) { SDL_SetRenderDrawColor(ren, 214, 165, 33, 90); SDL_FRect bi{br.x + 1, br.y + 1, br.w - 2, br.h - 2}; fill_at(ren, draw, bi); }
+                    if (hot) { set_rgba(card_edge, 90); SDL_FRect bi{br.x + 1, br.y + 1, br.w - 2, br.h - 2}; fill_at(ren, draw, bi); }
                     const std::string t = font_std.fit("4 More Spaces $" + std::to_string(price), int(br.w) - 6);
                     font_std.draw(draw, t, br.x + (br.w - float(font_std.width(t))) / 2, br.y + std::floor((br.h - lh) / 2));
                 }
@@ -7858,7 +7933,7 @@ int main(int argc, char** argv) {
                 const SDL_FRect r0 = gh::lot_list_row(n, 0);
                 const float th = r0.h * float(gh::kLotListRows);
                 const float bh = th * float(gh::kLotListRows) / float(n), by = r0.y + (th - bh) * float(top) / float(gh::lot_list_max_scroll(n));
-                SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
+                set_rgba(card_edge, 255);
                 SDL_FRect bar{c.x + c.w - 5, by, 2, bh};
                 fill_at(ren, draw, bar);
             }
@@ -7890,7 +7965,7 @@ int main(int argc, char** argv) {
                 float x = mc.x + 20, y = mc.y + 18;
                 if (x + w > float(draw.layout.width()) - 2) x = mc.x - w - 4;
                 if (y + h > 478) y = mc.y - h - 4;
-                draw.fill_rect({x, y, w, h}, {214, 165, 33, 255});  // the game's button yellow
+                draw.fill_rect({x, y, w, h}, card_edge);  // the game's button yellow
                 draw.fill_rect({x + 1, y + 1, w - 2, h - 2}, {0, 0, 0, 235});
                 sf.draw(draw, tip->name, x + 5, y + 3);
                 if (!key.empty()) {  // the key in a little cap at the right

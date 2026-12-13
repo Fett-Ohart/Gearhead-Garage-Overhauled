@@ -461,6 +461,7 @@ class Blueprint(Style):
     unlock = 'fit1000'
     accent = (225, 236, 255)
     contrast = 0.55
+    card_pair = ((230, 240, 255), (16, 40, 96))  # pop-up cards: edge, fill
     HAND, MONO = 'ArchitectsDaughter-Regular.ttf', 'ShareTechMono-Regular.ttf'
     paper, ink = (232, 240, 255), (22, 70, 140)
     BLUE, LINE = (22, 70, 140), (225, 236, 255)
@@ -681,11 +682,16 @@ REPAIR_R, SCRAP_R = (412, 370, 93, 50), (412, 425, 93, 50)
 EXIT_R = (591, 456, 49, 21)
 
 
-def ws_moves(tabs, btns, tools, view, binr, bin_up, bin_dn, repair, scrap, exit_r):
+CASH_R = (530, 50, 110, 34)  # where the game writes the cash (right-aligned at x 628, y 58)
+
+
+def ws_moves(tabs, btns, tools, view, binr, bin_up, bin_dn, repair, scrap, exit_r, cash=None):
     m = [('tab', a, b) for a, b in zip(TAB_R, tabs)] + [('plate', a, b) for a, b in zip(BTN_R, btns)]
     m += [('art', a, b) for a, b in zip(TOOL_R, tools)]
     m += [('square:repair', REPAIR_R, repair), ('square:scrap', SCRAP_R, scrap), ('plate', EXIT_R, exit_r),
           ('arrow:up', BIN_UP_R, bin_up), ('arrow:down', BIN_DN_R, bin_dn), ('view', VIEW_R, view), ('bin', BIN_R, binr)]
+    if cash:  # the cash readout (game text, nothing to draw): moved clear of the tools and tabs
+        m.append(('text', CASH_R, cash))
     return m
 
 
@@ -800,6 +806,7 @@ class Arcade(Style):
     unlock = 'badges30'
     accent = (255, 70, 200)
     contrast = 0.7
+    card_pair = ((40, 230, 255), (12, 8, 36))  # pop-up cards: edge, fill
     grunge, kclamp = 0.3, (0.75, 1.3)  # a clean fill: the old concrete's patches stay faint
     fresh_squares = True
     text_light = (170, 240, 255)
@@ -877,6 +884,7 @@ class Comic(Style):
     unlock = 'scrap150'
     accent = (230, 30, 40)
     contrast = 0.6
+    card_pair = ((255, 222, 60), (20, 20, 24))  # pop-up cards: edge, fill
     grunge, kclamp = 0.3, (0.75, 1.3)  # a clean fill: the old concrete's patches stay faint
     text_light = (24, 24, 24)
     BANG = 'Bangers-Regular.ttf'
@@ -887,11 +895,11 @@ class Comic(Style):
         'moves': ws_moves(grid([392, 516], 46, 30, 120, 26, 4), grid([392, 516], 110, 36, 120, 30, 8),
                           [(400, 254, 104, 58), (524, 254, 104, 58), (396, 318, 112, 40), (524, 316, 104, 58)],
                           (6, 46, 378, 300), (0, 352, 360, 128), (362, 370, 24, 36), (362, 440, 24, 36),
-                          (392, 384, 120, 44), (516, 384, 120, 44), (580, 8, 56, 24)),
+                          (392, 384, 120, 44), (516, 384, 120, 44), (580, 8, 56, 24), (526, 436, 110, 34)),
         'wide': ws_moves(grid([590, 722], 46, 32, 124, 28, 4), grid([590, 722], 116, 40, 124, 32, 8),
                          [(600, 280, 104, 66), (732, 280, 104, 66), (596, 350, 112, 46), (732, 348, 104, 66)],
                          (10, 48, 566, 306), (0, 358, 548, 122), (552, 370, 24, 40), (552, 432, 24, 40),
-                         (590, 420, 124, 52), (722, 420, 124, 52), (792, 8, 56, 24)),
+                         (590, 420, 124, 52), (722, 420, 124, 52), (792, 8, 56, 24), (500, 6, 110, 34)),
     }}
 
     def texture(self, w, h):
@@ -979,6 +987,7 @@ class Toy(Style):
     unlock = 'santa'
     accent = (255, 214, 30)
     contrast = 0.55
+    card_pair = ((250, 200, 40), (28, 48, 110))  # pop-up cards: edge, fill
     grunge, kclamp = 0.3, (0.75, 1.3)  # a clean fill: the old concrete's patches stay faint
     text_light = (255, 255, 255)
     F = 'Fredoka.ttf'
@@ -989,11 +998,11 @@ class Toy(Style):
         'moves': ws_moves([(6, 46 + i * 28, 112, 25) for i in range(4)], [(6, 162 + i * 28, 112, 25) for i in range(8)],
                           [(538, 46, 98, 70), (538, 118, 98, 70), (534, 190, 104, 44), (538, 236, 98, 70)],
                           (124, 46, 382, 272), (122, 326, 384, 126), (508, 334, 22, 40), (508, 408, 22, 40),
-                          (538, 316, 98, 52), (538, 374, 98, 52), (580, 8, 56, 24)),
+                          (538, 316, 98, 52), (538, 374, 98, 52), (580, 8, 56, 24), (526, 436, 110, 34)),
         'wide': ws_moves([(8, 48 + i * 34, 142, 30) for i in range(4)], [(8, 190 + i * 32, 142, 28) for i in range(8)],
                          [(712, 46, 112, 80), (712, 130, 112, 80), (704, 214, 128, 50), (712, 268, 112, 80)],
                          (162, 72, 520, 296), (162, 378, 500, 98), (666, 380, 22, 44), (666, 430, 22, 44),
-                         (696, 356, 150, 54), (696, 416, 150, 54), (792, 8, 56, 24)),
+                         (696, 356, 150, 54), (696, 416, 150, 54), (792, 8, 56, 24), (510, 4, 110, 34)),
     }}
 
     def texture(self, w, h):
@@ -1016,8 +1025,9 @@ class Toy(Style):
         self.pill(d, (6 * S, 4 * S, 210 * S, 34 * S), (230, 50, 50))
         text_c(d, (6 * S, 4 * S, 210 * S, 32 * S), 'Gearhead Garage', fit_font(d, 'Gearhead Garage', self.F, 22, 190 * S, 24 * S), (255, 255, 255))
         mech_label(d, 'Mechanic', font(self.F, 14), (30, 70, 150))
-        x1 = W - 70 * S if W > 2600 else 574 * S
-        tb = (x1 - 150 * S, 5 * S, x1, 33 * S)
+        # right of the mechanic's name (the game writes it from x 388); the Workshop keeps room for its Exit pill
+        x1 = W - 70 * S if W > 2600 else (574 if title.upper() == 'WORKSHOP' else 636) * S
+        tb = (x1 - (150 if W > 2600 else 94 if title.upper() == 'WORKSHOP' else 118) * S, 5 * S, x1, 33 * S)
         self.pill(d, tb, (250, 200, 40))
         text_c(d, (tb[0], tb[1], tb[2], tb[3] - 2 * S), title.title(), fit_font(d, title.title(), self.F, 20, 136 * S, 22 * S), (120, 70, 0))
 
