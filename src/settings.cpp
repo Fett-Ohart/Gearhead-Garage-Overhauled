@@ -71,6 +71,9 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "original_game") {
             if (!to_bool(v, b)) { bad("bad original_game"); continue; }
             s.original_game = b;
+        } else if (k == "game_chosen") {
+            if (!to_bool(v, b)) { bad("bad game_chosen"); continue; }
+            s.game_chosen = b;
         } else if (k == "art") {
             if (v != "upscaled" && v != "original") { bad("bad art"); continue; }
             s.art = v;
@@ -132,6 +135,8 @@ std::string Settings::to_text() const {
       << "art = " << art << "\n"
       << "# true: play it the way the original game did (see the Changes list in the settings panel)\n"
       << "original_game = " << (original_game ? "true" : "false") << "\n"
+      << "# false: ask Enhanced or Original when the game starts\n"
+      << "game_chosen = " << (game_chosen ? "true" : "false") << "\n"
       << "# 0 (off) to 100\n"
       << "sound_volume = " << sound_volume << "\nmusic_volume = " << music_volume << "\n";
     o << "# comfort: pause while the window is in the background, bigger small text, colour-blind condition colours\n"

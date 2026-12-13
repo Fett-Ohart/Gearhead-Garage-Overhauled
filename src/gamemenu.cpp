@@ -60,6 +60,10 @@ std::string menu_label(const std::string& id) { return id == "records" ? "Record
 constexpr float kRecW = 520;  // the Records page is wider, for three photos side by side
 constexpr float kThumbW = 144, kThumbH = 108, kThumbGap = 12;
 constexpr float kSaveRow = 36;
+constexpr float kSetupW = 400, kSetupH = 170, kSetupPlateW = 164, kSetupPlateH = 96;
+const char* const kSetupIds[2] = {"enhanced", "original"};
+const char* const kSetupNames[2] = {"Enhanced", "Original"};
+const char* const kSetupLines[2] = {"New cars, bikes and much more", "The game as it first came out"};
 std::string save_label(const std::string& id) {
     return (id.rfind("auto", 0) == 0 ? "Autosave " : "Slot ") + id.substr(4);
 }
@@ -135,7 +139,16 @@ void GameMenu::open_settings(Look l) {
     pressed_.clear();
 }
 
+void GameMenu::open_setup(Look l, const Settings& s) {
+    look_ = l;
+    page_ = Page::setup;
+    from_menu_ = false;
+    cursor_ = s.original_game ? 1 : 0;
+    pressed_.clear();
+}
+
 SDL_FRect GameMenu::frame() const {
+    if (page_ == Page::setup) return {float(int((640 - kSetupW) / 2)), float(int((480 - kSetupH) / 2)), kSetupW, kSetupH};
     SDL_FPoint sz = page_ == Page::settings || page_ == Page::changes || page_ == Page::keys || page_ == Page::saves
                         ? SDL_FPoint{kPanelW, kPanelH} : frame_art(look_).size;
     if (page_ == Page::records) sz = {kRecW, kPanelH};
@@ -146,7 +159,10 @@ SDL_FRect GameMenu::frame() const {
 std::vector<GameMenu::Spot> GameMenu::spots() const {
     std::vector<Spot> out;
     SDL_FRect f = frame();
-    if (page_ == Page::menu) {
+    if (page_ == Page::setup) {
+        const float gap = 24, x0 = std::round(f.x + (f.w - 2 * kSetupPlateW - gap) / 2);
+        for (int i = 0; i < 2; ++i) out.push_back({kSetupIds[i], {x0 + float(i) * (kSetupPlateW + gap), f.y + 50, kSetupPlateW, kSetupPlateH}});
+    } else if (page_ == Page::menu) {
         const bool si = look_ == Look::signin;
         float bw = si ? 140 : 108, bh = si ? 26 : 30, gap = si ? 10 : 8;
         float y = f.y + (si ? 46 : 42);
@@ -321,6 +337,13 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
 }
 
 std::string GameMenu::choose(const std::string& id, Settings& s) {
+    if (page_ == Page::setup) {
+        if (id != kSetupIds[0] && id != kSetupIds[1]) return {};
+        s.original_game = id == kSetupIds[1];
+        s.game_chosen = true;
+        close();
+        return "game";
+    }
     if (page_ == Page::records) {
         const int n = int(records_.photos.size()), pages = std::max(1, (n + kPhotosPerPage - 1) / kPhotosPerPage);
         if (id == "ok") {
@@ -424,6 +447,14 @@ std::string GameMenu::mouse_up(float x, float y, Settings& s) {
 
 std::string GameMenu::key(SDL_Keycode k, Settings& s) {
     if (!open()) return {};
+    if (page_ == Page::setup) {  // a choice has to be made: Esc does nothing here
+        if (k == SDLK_LEFT || k == SDLK_RIGHT || k == SDLK_TAB || k == SDLK_UP || k == SDLK_DOWN) {
+            cursor_ = 1 - (cursor_ & 1);
+            return "scroll";
+        }
+        if (k == SDLK_RETURN || k == SDLK_KP_ENTER || k == SDLK_SPACE) return choose(kSetupIds[cursor_ & 1], s);
+        return {};
+    }
     if (page_ == Page::saves) {
         if (k == SDLK_ESCAPE || k == SDLK_RETURN || k == SDLK_KP_ENTER) return choose("ok", s);
         return {};
@@ -525,12 +556,12 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
     const FrameArt fa = frame_art(look_);
     const SDL_FRect f = frame();
     if (page_ == Page::settings || page_ == Page::changes || page_ == Page::keys || page_ == Page::saves ||
-        page_ == Page::records || (page_ == Page::menu && menu_ids().size() > 3))
+        page_ == Page::records || page_ == Page::setup || (page_ == Page::menu && menu_ids().size() > 3))
         draw_frame9(d, fa.rel, fa.size, fa.inset, f);
     else d.draw(fa.rel, f.x, f.y);
     const BitmapFont& title_font = si ? fonts.signin : fonts.dialog_title;
     const BitmapFont& body = si ? fonts.signin : fonts.dialog;
-    const std::string title = page_ == Page::menu ? "Menu" : page_ == Page::changes ? "Changes" : page_ == Page::keys ? "Keys" : page_ == Page::saves ? "Saves" : page_ == Page::records ? "Garage Records" : "Settings";
+    const std::string title = page_ == Page::menu ? "Menu" : page_ == Page::changes ? "Changes" : page_ == Page::keys ? "Keys" : page_ == Page::saves ? "Saves" : page_ == Page::records ? "Garage Records" : page_ == Page::setup ? "Choose Your Game" : "Settings";
     title_font.draw(d, title, si ? f.x + 26 : f.x + 42, si ? f.y + 7 : f.y + 9);
 
     // A plain button: the sign-in screen's framed plate, or a dialog button with its word painted over.
@@ -557,6 +588,30 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
                 std::round(r.y + (r.h - float(bf.height())) / 2 + o));
     };
 
+    if (page_ == Page::setup) {  // two framed plates like the sign-in buttons: the name, then a line about it
+        const auto sp = spots();
+        const SDL_Color dark{24, 24, 32, 255};
+        for (size_t i = 0; i < sp.size(); ++i) {
+            const SDL_FRect r = sp[i].rect;
+            const bool down = pressed_ == sp[i].id, marked = int(i) == (cursor_ & 1);
+            const float o = down ? 1 : 0;
+            d.fill_rect(r, down || marked ? SDL_Color{196, 202, 238, 255} : SDL_Color{255, 255, 255, 255});
+            d.frame_rect(r, dark);
+            d.frame_rect({r.x + 2, r.y + 2, r.w - 4, r.h - 4}, dark);
+            if (marked) d.frame_rect({r.x + 4, r.y + 4, r.w - 8, r.h - 8}, {106, 112, 204, 255});
+            const std::string name = kSetupNames[i];
+            const float lh = float(body.height()) + 2;
+            title_font.draw(d, name, std::round(r.x + (r.w - float(title_font.width(name))) / 2 + o), r.y + 16 + o);
+            d.fill_rect({std::round(r.x + 30 + o), r.y + 20 + lh + o, r.w - 60, 1}, dark);
+            const auto lines = Fonts::wrap(body, kSetupLines[i], int(r.w - 24));
+            float y = r.y + 30 + lh;
+            for (const auto& l : lines) {
+                body.draw(d, l, std::round(r.x + (r.w - float(body.width(l))) / 2 + o), y + o);
+                y += lh;
+            }
+        }
+        return;
+    }
     if (page_ == Page::menu) {
         auto sp = spots();
         for (size_t i = 0; i < sp.size(); ++i) {

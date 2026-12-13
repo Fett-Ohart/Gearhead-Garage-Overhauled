@@ -126,3 +126,29 @@ TEST(gamemenu_game_switch_and_changes_list) {
         added_seen |= !c.switched;
     }
 }
+
+TEST(gamemenu_first_launch_choice) {
+    using P = gh::GameMenu::Page;
+    gh::Settings s;
+    CHECK(!s.game_chosen && !gh::Settings::parse("").game_chosen);
+    gh::GameMenu m;
+    m.open_setup(gh::GameMenu::Look::signin, s);
+    CHECK(m.page() == P::setup && m.spots().size() == 2);
+    const SDL_FRect f = m.frame();
+    for (const auto& sp : m.spots())  // both plates inside the box, the box inside the 640x480 view
+        CHECK(sp.rect.x >= f.x && sp.rect.y >= f.y && sp.rect.x + sp.rect.w <= f.x + f.w && sp.rect.y + sp.rect.h <= f.y + f.h);
+    CHECK(f.x >= 0 && f.y >= 0 && f.x + f.w <= 640 && f.y + f.h <= 480);
+    CHECK(m.key(SDLK_ESCAPE, s).empty() && m.open());  // a choice has to be made
+    CHECK(click(m, "original", s) == "game" && !m.open() && s.original_game && s.game_chosen);
+    auto back = gh::Settings::parse(s.to_text());  // remembered: asked only once
+    CHECK(back.game_chosen && back.original_game);
+    // Keys: the current game is marked; arrows move the mark, Enter takes it.
+    m.open_setup(gh::GameMenu::Look::signin, s);
+    CHECK(m.key(SDLK_RIGHT, s) == "scroll" && m.key(SDLK_RETURN, s) == "game" && !s.original_game && !m.open());
+    gh::Settings fresh;
+    m.open_setup(gh::GameMenu::Look::signin, fresh);
+    CHECK(m.key(SDLK_RETURN, fresh) == "game" && !fresh.original_game && fresh.game_chosen);  // Enter alone = Enhanced
+    std::vector<std::string> probs;
+    gh::Settings::parse("game_chosen = perhaps\n", &probs);
+    CHECK(probs.size() == 1);
+}

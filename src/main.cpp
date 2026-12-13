@@ -164,7 +164,8 @@ int main(int argc, char** argv) {
     }
     SDL_Log("asset pack %s: %zu files; player folder %s", pack.root().c_str(), pack.manifest_size(),
             userdir.empty() ? "(none)" : userdir.c_str());
-    if (!opt.screen.empty() && !ui.show(opt.screen)) SDL_Log("no screen called '%s'", opt.screen.c_str());
+    // --screen setup: the sign-in screen with the first-launch Enhanced / Original box (test helper).
+    if (!opt.screen.empty() && opt.screen != "setup" && !ui.show(opt.screen)) SDL_Log("no screen called '%s'", opt.screen.c_str());
 
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) {
         log_error("SDL_Init");
@@ -392,6 +393,8 @@ int main(int argc, char** argv) {
     gh::Model lotdress_model;
     std::shared_ptr<gh::GpuModel> lotdress_gpu;
     std::shared_ptr<gh::GpuModel> salesign_gpu;  // FOR SALE / SOLD board by the car on show in the lot
+    std::shared_ptr<gh::GpuModel> windowcards_gpu;  // price cards behind a For Sale car's glass
+    std::string windowcards_for;
     std::string salesign_for;
     std::string lotdress_for;  // mechanic name it was built for
     std::vector<std::string> lotdress_hide;
@@ -399,6 +402,8 @@ int main(int argc, char** argv) {
     std::shared_ptr<gh::GpuModel> stage_gpu, turntable_gpu;
     std::string stage_for;  // what the stage dressing was built for (car, size, lot number)
     std::shared_ptr<gh::GpuModel> bidders_gpu;  // the floor in front of the stage
+    std::shared_ptr<gh::GpuModel> hall_chairs_gpu;  // the hall 3D chairs over the painted ones
+    SDL_Texture* hall_floor_tex = nullptr;
     std::vector<std::string> stage_hide, bidders_hide;
     float bid_raise[4] = {0, 0, 0, 0};  // seconds each floor bidder keeps the paddle up
     int stage_call = 0;                 // the call on the board (gh::kStageCalls, 0 none)
@@ -829,6 +834,7 @@ int main(int argc, char** argv) {
     // click or key moves on; not in scripted runs); Splash\Loading2 while a mechanic's workshop loads.
     // Before it, the Mekada logo centred on black as the display starts (0x46b10c "MVM Logo").
     const bool startup = opt.screen.empty() && opt.clicks.empty();
+    bool ask_game = !settings.game_chosen && ((startup && opt.frames == 0) || opt.screen == "setup");
     Uint64 logo_until = startup ? SDL_GetTicks() + 1200 : 0;
     Uint64 splash_until = startup ? SDL_GetTicks() + 1200 + 2500 : 0;
     bool splash_sounds = false;
@@ -2437,8 +2443,8 @@ int main(int argc, char** argv) {
         cam.zoom(2);
         cam.target.y += car.radius() * 0.3f;
         if (show_bike && stage_placed_updated) {  // a bike is small: back off so the stage and its banner show round it
-            cam.distance = car.radius() * 3.0f;
-            cam.target.y += car.radius() * 0.25f;
+            cam.distance = car.radius() * 3.8f;
+            cam.target.y += car.radius() * 0.4f;
         }
         auction_home_cam = cam;
     };
@@ -4859,7 +4865,8 @@ int main(int argc, char** argv) {
     // Window pixels -> 640x480 units. While a pop-up box or the menu is up, everything sits in the middle.
     auto to_view = [&](float wx, float wy) {
         const SDL_FPoint c = draw.window_to_canvas(wx, wy);
-        if (dlg.open() || menu.open()) return SDL_FPoint{c.x - draw.layout.centre_dx(), c.y};
+        const bool list_up = (ui.current_name() == "editor" && editor.picker_open) || (ui.current_name() == "modeler" && modeler.picker_open);
+        if (dlg.open() || menu.open() || list_up) return SDL_FPoint{c.x - draw.layout.centre_dx(), c.y};
         return draw.layout.to_classic(c);
     };
     for (int n = 0; running; ++n) {
@@ -4868,6 +4875,12 @@ int main(int argc, char** argv) {
             for (int r = 0; r < gh::Mechanic::kMaxSlots; ++r)
                 if (gh::Button* b = ui.find_in("signin", "sandbox_" + std::to_string(r)))
                     b->hidden = !(settings.updated() && roster.at(r) && gh::badge_earned(*roster.at(r), "legend"));
+        // First launch: Enhanced or Original, asked once over the sign-in screen (not in scripted test runs).
+        if (ask_game && SDL_GetTicks() >= splash_until && pending_signin < 0 && ui.current_name() == "signin" &&
+            !menu.open() && !dlg.open()) {
+            ask_game = false;
+            menu.open_setup(gh::GameMenu::Look::signin, settings);
+        }
         if (pending_signin >= 0 && loading_shown) {
             sign_in(pending_signin);
             pending_signin = -1;
@@ -5709,6 +5722,21 @@ int main(int argc, char** argv) {
                         items.emplace_back();
                         items.back().model = salesign_gpu;
                         items.back().transform = car_place;
+                        if (!sold && car_state) {  // the asking price on cards behind the glass
+                            const int price = gh::asking_price(gh::car_value(*car_state) * gh::paint_value_factor(car_worn));
+                            std::string ckey = key + ":" + std::to_string(price);
+                            for (const auto& h : car_hidden) ckey += "|" + h;
+                            if (windowcards_for != ckey) {
+                                const gh::Model wc = gh::make_window_cards(car, car_state->def(), car_hidden, price);
+                                windowcards_gpu = wc.parts.empty() ? nullptr : r3d.upload(wc);
+                                windowcards_for = ckey;
+                            }
+                            if (windowcards_gpu) {
+                                items.emplace_back();
+                                items.back().model = windowcards_gpu;
+                                items.back().transform = car_place;
+                            }
+                        }
                     }
                 }
             }
@@ -5798,6 +5826,51 @@ int main(int argc, char** argv) {
             if (SDL_Texture* t = r3d.draw(tw, th, in_yard ? yard_cam : cam, items, bg, sky, float(v3.h - 10) / float(v3.h))) {
                 SDL_FRect dst{float(v3.x), float(v3.y), float(v3.w), float(v3.h)};
                 tex_at(ren, draw, t, nullptr, dst);
+                if (outdoor && ui.current_name() == "auction" && stage_placed_updated && !std::getenv("GH_STAGE_STYLE")) {
+                    // The hall: a concrete floor and 3D director's chairs over the painted dirt and chairs (gh::kHallChairs)
+                    if (!hall_floor_tex) {
+                        const gh::Image fl = gh::hall_floor_image(3);
+                        hall_floor_tex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, fl.width, fl.height);
+                        if (hall_floor_tex) {
+                            SDL_UpdateTexture(hall_floor_tex, nullptr, fl.rgba.data(), fl.width * 4);
+                            SDL_SetTextureScaleMode(hall_floor_tex, SDL_SCALEMODE_LINEAR);
+                        }
+                    }
+                    if (!hall_chairs_gpu) hall_chairs_gpu = r3d.upload(gh::make_hall_chairs(int(gh::kHallChairs.size())));
+                    const SDL_FRect clip_c = draw.place(SDL_FRect{float(v3.x), 0, float(v3.w), 470});
+                    SDL_Rect clip{int(clip_c.x), 0, int(clip_c.w), 470};
+                    SDL_SetRenderClipRect(ren, &clip);
+                    if (hall_floor_tex) {
+                        SDL_FRect fd{gh::kHallFloorX0, gh::kHallFloorTop, gh::kHallFloorX1 - gh::kHallFloorX0, 470 - gh::kHallFloorTop};
+                        tex_at(ren, draw, hall_floor_tex, nullptr, fd);
+                    }
+                    if (hall_chairs_gpu) {
+                        std::vector<gh::Renderer3D::Item> chairs(1);
+                        chairs[0].model = hall_chairs_gpu;
+                        const int n = int(gh::kHallChairs.size());
+                        const float ppu = 1.7f * std::max(1.0f, scale);
+                        const int cw = int(std::lround(gh::kCrowdCell * ppu)), ch = int(std::lround(gh::kHallChairTop * ppu));
+                        gh::Camera cc;
+                        cc.yaw = 1.5708f;
+                        cc.pitch = gh::kCrowdPitch;
+                        cc.distance = 20000;
+                        cc.fov_y = 2 * std::atan(gh::kHallChairTop * 0.5f * std::cos(cc.pitch) / cc.distance);
+                        cc.target = {float(n - 1) * gh::kCrowdCell * 0.5f, gh::kHallChairTop * 0.5f, 0};
+                        const float clear0[4] = {0, 0, 0, 0};
+                        if (SDL_Texture* ct = r3d.draw(cw * n, ch, cc, chairs, clear0, nullptr, 1, 1)) {
+                            SDL_SetTextureBlendMode(ct, SDL_BLENDMODE_BLEND_PREMULTIPLIED);
+                            for (int k : gh::kHallChairOrder) {
+                                const gh::CrowdChair& c = gh::kHallChairs[size_t(k)];
+                                const float g = c.width / gh::kChairBackUnits;
+                                SDL_FRect src{float(k * cw), 0, float(cw), float(ch)};
+                                SDL_FRect dst{c.x + c.width * 0.5f - gh::kCrowdCell * 0.5f * g, c.top - (gh::kHallChairTop - gh::kChairBackTop) * g,
+                                              gh::kCrowdCell * g, gh::kHallChairTop * g};
+                                tex_at(ren, draw, ct, &src, dst);
+                            }
+                        }
+                    }
+                    SDL_SetRenderClipRect(ren, nullptr);
+                }
                 if (outdoor && ui.current_name() == "auction") {  // the painted chairs below the stage take the same light
                     const float* sn = env.sun;
                     auto c8 = [](float f) { return Uint8(std::clamp(f, 0.0f, 1.0f) * 255.0f + 0.5f); };
@@ -5972,7 +6045,9 @@ int main(int argc, char** argv) {
                 }
             editor.draw(draw, fonts);
             ui.draw(draw);
+            if (editor.picker_open) draw.layout.push(draw.layout.centre_dx());  // its list sits in the middle
             editor.draw_picker(draw, fonts);
+            if (editor.picker_open) draw.layout.pop();
         }
         if (ui.current_name() == "modeler") {
             if (!car_gpu) draw.fill_rect({float(v3.x), float(v3.y), float(v3.w), float(v3.h)}, {77, 74, 77, 255});
@@ -6012,7 +6087,9 @@ int main(int argc, char** argv) {
             ui.draw(draw);
             modeler.thumb_dir = settings.updated() ? model_thumbs_dir : std::string();
             modeler.prop_thumb_dir = prop_thumbs_dir;
+            if (modeler.picker_open) draw.layout.push(draw.layout.centre_dx());  // its list sits in the middle
             modeler.draw_picker(draw, fonts);
+            if (modeler.picker_open) draw.layout.pop();
         }
         if (SDL_GetTicks() < flash_until) {  // the camera's flash
             float a = float(flash_until - SDL_GetTicks()) / 250.0f;
@@ -6511,7 +6588,10 @@ int main(int argc, char** argv) {
     lotdress_gpu.reset();
     stage_gpu.reset();
     salesign_gpu.reset();
+    windowcards_gpu.reset();
     bidders_gpu.reset();
+    hall_chairs_gpu.reset();
+    if (hall_floor_tex) SDL_DestroyTexture(hall_floor_tex);
     blocks_cache.clear();
     sky_tinted.reset();
     turntable_gpu.reset();

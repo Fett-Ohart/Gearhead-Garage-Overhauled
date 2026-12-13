@@ -42,10 +42,21 @@ WidePlan signin() {
     return p;
 }
 
+
+// Car Editor and Model Creator (drawn by our code on a plain page): the 3D view and the box under it grow,
+// the lists on the right move over, and the button row along the bottom moves right with them.
+WidePlan editor() {
+    WidePlan p;
+    p.bands = {{0, 440, {{300, 214, 296, 304}}}, {440, 480, {{96, 214, 0, 6}}}};
+    p.grow = {{10, 44, 400, 250}, {10, 300, 400, 138}};
+    return p;
+}
+
 }  // namespace
 
 const WidePlan* wide_plan(const std::string& screen) {
-    static const WidePlan ws = workshop(), cl = carlot(), au = auction(), jy = junkyard(), si = signin();
+    static const WidePlan ws = workshop(), cl = carlot(), au = auction(), jy = junkyard(), si = signin(), ed = editor();
+    if (screen == "editor" || screen == "modeler") return &ed;
     if (screen == "workshop") return &ws;
     if (screen == "carlot") return &cl;
     if (screen == "auction") return &au;

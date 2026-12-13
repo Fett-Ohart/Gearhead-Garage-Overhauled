@@ -1,5 +1,7 @@
 #include <cstdio>
 #include <cstdlib>
+#include <array>
+#include <cctype>
 #include "outdoor.h"
 
 #include <algorithm>
@@ -42,7 +44,7 @@ using namespace outdoor;
 constexpr float kGround = -12, kLotX0 = -868, kLotX1 = 934, kLotZ0 = -3434, kLotZ1 = 3243;
 constexpr float kPoleX = 1027, kPoleTop = 252;
 constexpr float kPoleZ[] = {-2456, -854, 733, 2274};
-constexpr float kFencePostZ[] = {-2000, 0, 2000};      // the new lamp posts by the fence
+constexpr float kFencePostZ[] = {-2000, 0, 2000, 3080};  // the new lamp posts by the fence
 constexpr float kGarageZ0 = 3245, kGarageZ1 = 3830, kGarageH = 420;
 constexpr float kBoothX0 = -660, kBoothX1 = -530, kBoothZ0 = -3300, kBoothZ1 = -3170, kBoothH = 235;
 
@@ -173,7 +175,8 @@ std::string sign_text(const std::string& mechanic) {
 std::vector<Renderer3D::Env::Lamp> lot_lamps(const Scene&) {
     std::vector<Renderer3D::Env::Lamp> out;
     for (float z : kPoleZ) out.push_back({kPoleX - 70, kPoleTop - 12, z, 560});
-    for (float z : kFencePostZ) out.push_back({kLotX0 + 75, kPoleTop - 12, z, 560});
+    for (int k = 0; k < 3; ++k) out.push_back({kLotX0 + 75, kPoleTop - 12, kFencePostZ[k], 560});
+    out.push_back({kLotX0 - 160, kGround + 600, kLotZ0 + 520, 420});  // the roadside sign's lamps (the renderer takes 8)
     return out;
 }
 
@@ -241,6 +244,7 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
         b.begin("lot:garage:doorlamp", 0.25f, 0.25f, 0.27f);
         b.box({-525, g + 225, z0 - 18}, {-505, g + 232, z0});
         b.begin("lot:garage:doorbulb", 1.3f, 1.2f, 0.95f);
+        b.glow();
         b.box({-522, g + 219, z0 - 15}, {-508, g + 225, z0 - 4});
     }
 
@@ -271,6 +275,7 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
             b.box({x + 52, kPoleTop - 14, z - 16}, {x + 98, kPoleTop - 2, z + 16});
         }
         b.begin("lot:lamps:lens", 1.15f, 1.10f, 0.95f);
+        b.glow();
         for (float z : kPoleZ) b.box({kPoleX - 97, kPoleTop - 16, z - 13}, {kPoleX - 58, kPoleTop - 14, z + 13});
         for (float z : kFencePostZ) b.box({kLotX0 + 69, kPoleTop - 16, z - 13}, {kLotX0 + 109, kPoleTop - 14, z + 13});
     }
@@ -339,6 +344,51 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
             b.quad({x0, y, z1}, {x1, y, z1}, {x1, y, z0}, {x0, y, z0}, x0 / tile, z1 / tile, x1 / tile, z0 / tile);
             break;
         }
+
+    // String lights, one string per side from lamp pole to lamp pole (never across the lot, so they never cross),
+    // and a tall roadside sign with the shop name by the lot entrance, its lamps lit
+    {
+        // string lights: one string per side, pole to pole along the brick wall and post to post along the fence
+        std::vector<std::vector<Vec3>> rows(1);  // the fence side only: a string by the brick wall hangs right in front of the camera
+        for (float z : kFencePostZ) rows[0].push_back({kLotX0 + 14, kPoleTop - 40, z});
+        b.begin("lot:lights:wire", 0.12f, 0.12f, 0.12f);
+        std::vector<Vec3> bulbs;
+        for (const auto& row : rows)
+            for (size_t s2 = 0; s2 + 1 < row.size(); ++s2) {
+                const Vec3 a = row[s2], c = row[s2 + 1];
+                const float len = std::fabs(c.z - a.z);
+                const int n = std::max(4, int(len / 12));
+                auto at = [&](float t) { return Vec3{a.x, a.y - 90 * 4 * t * (1 - t), a.z + (c.z - a.z) * t}; };
+                for (int i = 0; i < n; ++i) {
+                    const Vec3 p0 = at(float(i) / n), p1 = at(float(i + 1) / n);
+                    b.box({p0.x - 0.8f, std::min(p0.y, p1.y) - 0.8f, p0.z}, {p0.x + 0.8f, std::max(p0.y, p1.y) + 0.8f, p1.z});
+                }
+                const int nb = std::max(3, int(len / 45));
+                for (int i = 1; i < nb; ++i) bulbs.push_back(at(float(i) / nb));
+            }
+        b.begin("lot:lights:socket", 0.10f, 0.10f, 0.10f);
+        for (const Vec3& p : bulbs) b.box({p.x - 3, p.y - 6, p.z - 3}, {p.x + 3, p.y, p.z + 3});
+        b.begin("lot:lights:bulb", 1.9f, 1.55f, 0.85f);
+        b.glow();
+        for (const Vec3& p : bulbs) b.box({p.x - 5.5f, p.y - 18, p.z - 5.5f}, {p.x + 5.5f, p.y - 5, p.z + 5.5f});
+        // roadside sign: two steel legs, a big board with the shop name, a lamp bar on top
+        const float sx = kLotX0 - 220, sz = kLotZ0 + 520, legy = g + 400, w = 420, h = 170;
+        b.begin("lot:roadsign:legs", 0.45f, 0.46f, 0.48f);
+        b.shiny();
+        b.cylinder({sx, g - 60, sz - w * 0.35f}, 7, legy - g + 60 + h, 10);
+        b.cylinder({sx, g - 60, sz + w * 0.35f}, 7, legy - g + 60 + h, 10);
+        b.begin("lot:roadsign:frame", 0.55f, 0.18f, 0.14f);
+        b.box({sx - 8, legy - 8, sz - w / 2 - 8}, {sx + 8, legy + h + 8, sz + w / 2 + 8});
+        b.begin("lot:roadsign:board", 1, 1, 1, 3);
+        b.quad({sx + 9, legy, sz - w / 2}, {sx + 9, legy, sz + w / 2}, {sx + 9, legy + h, sz + w / 2}, {sx + 9, legy + h, sz - w / 2}, 1, 1, 0, 0);
+        b.quad({sx - 9, legy, sz + w / 2}, {sx - 9, legy, sz - w / 2}, {sx - 9, legy + h, sz - w / 2}, {sx - 9, legy + h, sz + w / 2}, 1, 1, 0, 0);
+        b.begin("lot:roadsign:lamps", 1.3f, 1.2f, 0.95f);
+        b.glow();
+        for (int k = 0; k < 3; ++k) {
+            const float z = sz - w / 3 + k * w / 3;
+            b.box({sx - 30, legy + h + 10, z - 10}, {sx + 30, legy + h + 16, z + 10});
+        }
+    }
 
     // The season: leaves blown against the fence and wall in autumn, snow banked along them in winter
     if (month == 10 || month == 11) {
@@ -803,6 +853,89 @@ Model make_bidders(const std::vector<BidderSpot>& spots, int bidders, uint32_t s
     return m;
 }
 
+Model make_hall_chairs(int n) {
+    // Director's chairs like the painted ones: pale wood frame, black canvas back band and seat, X legs front and back.
+    // Local: x to the chair's right, y up, the sitter faces -z (the camera sits behind, at +z).
+    Builder b;
+    const float hw = kChairBackUnits * 0.5f;
+    for (int k = 0; k < n; ++k) {
+        const float ox = float(k) * kCrowdCell;
+        auto box = [&](float x0, float y0, float z0, float x1, float y1, float z1) { b.box({ox + x0, y0, z0}, {ox + x1, y1, z1}); };
+        auto bar = [&](float x0, float y0, float x1, float y1, float z, float t) {  // a slanted bar in the x-y plane at depth z
+            const float dx = x1 - x0, dy = y1 - y0, l = std::sqrt(dx * dx + dy * dy), nx = -dy / l * t, ny = dx / l * t;
+            const Vec3 a{ox + x0 - nx, y0 - ny, z}, bb{ox + x1 - nx, y1 - ny, z}, c{ox + x1 + nx, y1 + ny, z}, d{ox + x0 + nx, y0 + ny, z};
+            b.quad(a, bb, c, d);
+            b.quad(bb, a, d, c);
+            const Vec3 a2{a.x, a.y, z - 2 * t}, d2{d.x, d.y, z - 2 * t}, b2{bb.x, bb.y, z - 2 * t}, c2{c.x, c.y, z - 2 * t};
+            b.quad(d, c, c2, d2);  // top edge
+            b.quad(b2, a2, a, bb);
+        };
+        const std::string id = "hallchair:" + std::to_string(k + 1);
+        b.begin(id + ":wood", 0.80f, 0.67f, 0.47f);
+        for (float sx : {-1.0f, 1.0f}) {
+            box(sx * hw - 2.5f, 42, 14, sx * hw + 2.5f, kChairBackTop + 3, 19);    // back posts
+            box(sx * hw - 2.5f, 42, -20, sx * hw + 2.5f, 64, -15);                // front posts up to the arms
+            box(sx * hw - 3, 61, -22, sx * hw + 3, 65, 19);                       // arm rests
+            box(sx * hw - 2, 40, -20, sx * hw + 2, 44, 19);                       // seat rails
+            box(sx * hw - 1.5f, 8, -18, sx * hw + 1.5f, 11, 17);                  // low side stretcher
+        }
+        for (float z : {19.0f, -15.0f}) {  // the X legs at the back and front, feet on the floor
+            bar(-hw, 0, hw, 42, z, 2.2f);
+            bar(hw, 0, -hw, 42, z, 2.2f);
+            box(-hw - 3, 0, z - 4, -hw + 3, 3, z);
+            box(hw - 3, 0, z - 4, hw + 3, 3, z);
+        }
+        b.begin(id + ":canvas", 0.10f, 0.10f, 0.11f);
+        box(-hw + 2, 66, 15.5f, hw - 2, kChairBackTop, 17.5f);  // back band
+        box(-hw + 2, 42.5f, -18, hw - 2, 44.5f, 16);           // seat
+        b.begin(id + ":pin", 0.55f, 0.56f, 0.58f);
+        b.shiny();
+        box(-2, 20, 19.5f, 2, 23, 20.5f);
+        box(-2, 20, -14.5f, 2, 23, -13.5f);
+    }
+    return b.finish("hallchairs");
+}
+
+Image hall_floor_image(int px) {
+    const float x0 = kHallFloorX0, x1 = kHallFloorX1, y0 = kHallFloorTop, y1 = 470;
+    const int w = int((x1 - x0) * float(px)), h = int((y1 - y0) * float(px));
+    Image im = blank(w, h);
+    const float vx = 268, vy = 175;  // where the floor's lines meet, above the stage
+    Noise fine(96, 701), blot(7, 703), mid(24, 705);
+    for (int j = 0; j < h; ++j)
+        for (int i = 0; i < w; ++i) {
+            const float sx = x0 + (i + 0.5f) / float(px), sy = y0 + (j + 0.5f) / float(px);
+            const float depth = 1.0f / std::max(1.0f, sy - vy);       // floor depth, larger far away
+            const float fz = 900.0f * depth, fx = (sx - vx) * fz * 0.012f;  // floor coordinates
+            const float u = fx * 0.4f, v = fz * 0.4f;
+            float k = 0.58f + 0.05f * fine.at(u * 3, v * 3) + 0.06f * blot.at(u * 0.5f, v * 0.5f) + 0.03f * mid.at(u, v);
+            // saw-cut joints: lines from the meeting point, and rows across
+            const float jx = std::fabs(fx - std::round(fx / 3.2f) * 3.2f), jz = std::fabs(fz - std::round(fz / 2.4f) * 2.4f);
+            const float jw = 0.014f / (fz * 0.02f + 0.2f);
+            if (jx < jw * 1.2f || jz < jw * 0.8f) k *= 0.88f;
+            float r = k, g = k * 0.99f, bl = k * 0.96f;
+            // yellow aisle lines, painted
+            for (float bx : {182.0f, 354.0f}) {
+                const float lx = vx + (bx - vx) * (sy - vy) / (470 - vy);
+                const float lw = 2.4f * (sy - vy) / (470 - vy);
+                if (std::fabs(sx - lx) < lw) { r = 0.80f * k / 0.6f; g = 0.66f * k / 0.6f; bl = 0.18f; }
+            }
+            // light from the hanging lamps: a little brighter in the middle, darker at the sides and close up
+            const float side = (sx - vx) / 260.0f, near = (sy - y0) / (y1 - y0);
+            float light = 1.02f - 0.18f * side * side - 0.10f * near;
+            // soft shadows under the chairs
+            for (const CrowdChair& c : kHallChairs) {
+                const float g = c.width / kChairBackUnits;
+                const float cx = c.x + c.width * 0.5f, cy = c.top + kChairBackTop * g - 6 * g;
+                const float dx = (sx - cx) / (c.width * 0.62f), dy = (sy - cy) / (12 * g);
+                const float d2 = dx * dx + dy * dy;
+                if (d2 < 1) light *= 1 - 0.45f * (1 - d2) * (1 - d2);
+            }
+            put(im, i, j, std::clamp(r * light, 0.0f, 1.0f), std::clamp(g * light, 0.0f, 1.0f), std::clamp(bl * light, 0.0f, 1.0f));
+        }
+    return im;
+}
+
 std::vector<std::string> bidders_hidden(int bidders, const std::vector<bool>& raised) {
     std::vector<std::string> out;
     for (int k = 0; k < bidders; ++k) {
@@ -1043,6 +1176,21 @@ Image sale_card_image(bool sold) {  // white card, red border, hand-painted lett
     }
     return im;
 }
+Image price_card_image(int price) {  // a dealer's window card: white, red border, FOR SALE over the price
+    const int w = 128, h = 80;
+    Image im = outdoor::blank(w, h);
+    for (int j = 0; j < h; ++j)
+        for (int i = 0; i < w; ++i) {
+            const bool edge = i < 4 || j < 4 || i >= w - 4 || j >= h - 4;
+            if (edge) outdoor::put(im, i, j, 0.70f, 0.10f, 0.08f);
+            else outdoor::put(im, i, j, 0.95f, 0.94f, 0.88f);
+        }
+    outdoor::paint_text_soft(im, "FOR SALE", (w - outdoor::text_width("FOR SALE", 2)) / 2, 10, 2, 0.70f, 0.10f, 0.08f);
+    const std::string t = "$" + std::to_string(price);
+    const int px = outdoor::text_width(t, 4) <= w - 12 ? 4 : 3;
+    outdoor::paint_text_soft(im, t, (w - outdoor::text_width(t, px)) / 2, 34, px, 0.10f, 0.10f, 0.12f);
+    return im;
+}
 }  // namespace
 
 Model make_sale_sign(const Model& car, bool sold) {
@@ -1065,6 +1213,63 @@ Model make_sale_sign(const Model& car, bool sold) {
     b.quad(P(w - 2, 4, -lean + 0.6f), P(-w + 2, 4, -lean + 0.6f), P(-w + 2, h - 2, -1.0f), P(w - 2, h - 2, -1.0f), along_z ? 0 : 1, 1, along_z ? 1 : 0, 0);
     Model m = b.finish("salesign");
     m.textures.push_back(sale_card_image(sold));
+    return m;
+}
+
+int asking_price(float worth) { return std::max(50, int(std::lround(worth / 50.0f)) * 50); }
+
+Model make_window_cards(const Model& car, const CarDef& def, const std::vector<std::string>& hidden, int price) {
+    outdoor::Builder b;
+    const bool along_z = car.max.z - car.min.z >= car.max.x - car.min.x;
+    const int A = along_z ? 2 : 0, C = along_z ? 0 : 2;  // along the car, across it
+    auto axis = [](const Vec3& v, int k) { return k == 0 ? v.x : k == 1 ? v.y : v.z; };
+    const float mid = (axis(car.min, A) + axis(car.max, A)) * 0.5f;
+    b.begin("windowcard", 1, 1, 1, 0);
+    bool any = false;
+    for (const auto& p : def.parts) {
+        std::string n = p.name;
+        for (char& ch : n) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+        const bool glass = n.find("windshield") != std::string::npos || n.find("window") != std::string::npos;
+        if (!glass || p.mesh.empty() || n.find("side") != std::string::npos || n.find("door") != std::string::npos) continue;
+        if (std::find(hidden.begin(), hidden.end(), p.mesh) != hidden.end()) continue;
+        Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+        for (const auto& mp : car.parts) {
+            if (mp.node != p.mesh) continue;
+            for (uint32_t i = mp.first; i < mp.first + mp.count; ++i) {
+                const auto& v = car.vertices[i];
+                lo = {std::min(lo.x, v.pos[0]), std::min(lo.y, v.pos[1]), std::min(lo.z, v.pos[2])};
+                hi = {std::max(hi.x, v.pos[0]), std::max(hi.y, v.pos[1]), std::max(hi.z, v.pos[2])};
+            }
+        }
+        if (lo.x > hi.x) continue;
+        const float wc = (axis(lo, A) + axis(hi, A)) * 0.5f;
+        if (std::fabs(wc - mid) < 1) continue;  // not at an end of the car
+        const float dir = wc > mid ? 1.0f : -1.0f;  // outward
+        const float depth = axis(hi, A) - axis(lo, A), height = hi.y - lo.y, width = axis(hi, C) - axis(lo, C);
+        if (height < 4 || width < 10) continue;
+        // the glass is opaque in this renderer, so the card sits just outside it, on the slope from the outer
+        // bottom edge to the inner top edge, low down on the passenger side
+        const float outer = dir > 0 ? axis(hi, A) : axis(lo, A);
+        const float slope = std::sqrt(depth * depth + height * height);
+        const float cw = std::min(width * 0.30f, slope * 0.8f), ch = cw * 80.0f / 128.0f;
+        const float cc = (axis(lo, C) + axis(hi, C)) * 0.5f + width * 0.2f * (dir > 0 ? 1 : -1);
+        const float t0 = 0.10f, t1 = std::min(0.95f, t0 + ch / slope);
+        auto P = [&](float across, float t) {
+            const float y = lo.y + t * height, al = outer - dir * t * depth + dir * 1.6f;
+            Vec3 v{0, y + 0.6f, 0};
+            if (A == 2) { v.z = al; v.x = across; } else { v.x = al; v.z = across; }
+            return v;
+        };
+        // right hand for a viewer outside looking back along -dir: +x (along z) or -z (along x) when dir > 0
+        const float rsign = (A == 2) ? dir : -dir;
+        const float l = cc - rsign * cw * 0.5f, r = cc + rsign * cw * 0.5f;
+        const float y0 = t0, y1 = t1;
+        b.quad(P(l, y0), P(r, y0), P(r, y1), P(l, y1), 0, 1, 1, 0);
+        any = true;
+    }
+    Model m = b.finish("windowcards");
+    if (any) m.textures.push_back(price_card_image(price));
+    else m.parts.clear();
     return m;
 }
 
