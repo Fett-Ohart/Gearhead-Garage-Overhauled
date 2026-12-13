@@ -190,7 +190,7 @@ std::string class_for(const CarDef& def) {
     }
     if (bike) return "bike_mid";
     if (!k.engine) return "camper";
-    if (k.interior) return "rv";
+    if (k.id == "rv") return "rv";  // (cars have an INTERIOR tab too: a living area is the RV type)
     if (k.id == "rig" || k.id == "semi") return "semi";
     if (k.id == "atv" || k.id == "kart") return k.id;
     return "family";
