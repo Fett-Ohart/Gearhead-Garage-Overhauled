@@ -47,7 +47,8 @@ bool parts_kit() { return g_parts_kit; }
 
 bool kit_part_id(int id) {
     return (id >= 60 && id < 100) || (id >= 160 && id < 200) || (id >= 1060 && id < 1100) || (id >= 1100 && id < 1200) ||
-           (id >= 1200 && id < 1300);  // 1140-1199: autoparts.h; 1200-1299: class accessories (parts/library acc_*)
+           (id >= 1200 && id < 1300) ||  // 1140-1199: autoparts.h; 1200-1299: class accessories (parts/library acc_*)
+           (id >= kInteriorKitLo && id < kInteriorKitHi);  // INTERIOR tab parts (body region)
 }
 
 bool has_kit(const CarDef& def) {

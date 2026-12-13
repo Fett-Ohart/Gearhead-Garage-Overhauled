@@ -101,7 +101,7 @@ struct CarDef {
     std::vector<int> factory_colors;
     std::string zone_of(const std::string& mesh) const { auto it = paint_zones.find(mesh); return it == paint_zones.end() ? std::string() : it->second; }
     int hp = 0;                     // Enhanced: factory horsepower set in the Car Editor (car.json "hp"); 0 = worked out
-    std::vector<std::string> interior;     // Enhanced: meshes in the living area (car.json "interior"): the Workshop's INTERIOR tab
+    std::vector<std::string> interior;     // Enhanced: meshes inside (living area, cab) (car.json "interior"): the Workshop's INTERIOR tab
     bool is_interior(const std::string& node) const { return std::find(interior.begin(), interior.end(), node) != interior.end(); }
     std::vector<std::string> decal_spots;  // Enhanced (A7): meshes that take decals (car.json "decal_spots"); empty: the type's, else any
     std::vector<WheelPoint> wheels;  // Enhanced: made vehicles' wheels (car.json "wheels"); empty: guess by name
@@ -184,8 +184,9 @@ bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, 
 void set_parts_kit(bool on);
 bool parts_kit();
 // Part ids the kits use (engine 60-99, body 160-199, running gear 1060-1099, tyres and rims 1100-1139, class
-// accessories 1200-1299; 1140-1199 kept for tyre sizes); official
+// accessories 1200-1299; 1140-1199 kept for tyre sizes; INTERIOR tab parts 2100-2199, body region); official
 // cars stay below them.
+constexpr int kInteriorKitLo = 2100, kInteriorKitHi = 2200;
 bool kit_part_id(int id);
 // Merges parts/cars/<folder>/parts.json into def (whatever set_parts_kit says). False if there is none or
 // it can't be read; parts whose id the car already has are skipped.

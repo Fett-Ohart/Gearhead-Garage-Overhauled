@@ -73,6 +73,13 @@ int fit_accessories(const gh::AssetPack& pack, const std::string& root, std::vec
                     if (std::find(it->remove_dep.begin(), it->remove_dep.end(), d) == it->remove_dep.end()) it->remove_dep.push_back(d);
             }
             gh::overlay_put(o, fr.part, fr.meshes, official);
+            // inside accessories (seats, cage, gauges, shifter, steering wheel, CB, dash cam) go on the INTERIOR tab
+            // of a vehicle that has one
+            const gh::LibPart* lp = nullptr;
+            for (const auto& l : lib) if (l.id_hint == fr.part.id || l.name == fr.part.name) lp = &l;
+            if (!def.interior.empty() && lp && gh::inside_spot(lp->spot) &&
+                std::find(o.doc.interior.begin(), o.doc.interior.end(), fr.part.mesh) == o.doc.interior.end())
+                o.doc.interior.push_back(fr.part.mesh);
             ids += " " + std::to_string(fr.part.id);
         }
         if (o.doc.about.empty() || o.doc.about.find("class accessories") == std::string::npos)

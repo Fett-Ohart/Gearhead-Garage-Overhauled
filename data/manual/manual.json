@@ -1154,7 +1154,7 @@
     "Show Condition colours every part by how good it is: green good, yellow okay, red damaged, black beyond repair. Press C or click it again to turn it off."
    ],
    "depth": [
-    "A key sits under the car with its scores beside the factory figures. Campers and RVs show Comfort."
+    "A key sits under the car with its scores beside the factory figures. Vehicles with an INTERIOR tab show Comfort."
    ],
    "pic": {
     "file": "manual/pics/condition.png",
@@ -1247,16 +1247,26 @@
    "section": "The Workshop",
    "title": "The Interior Tab",
    "basics": [
-    "Campers and RVs have an INTERIOR tab: the dinette, bed, galley, bath and cab seats. The Body tab leaves them out."
+    "Cars, semis, campers and RVs have an INTERIOR tab: dash, carpet, headliner, door panels and seats, or a camper's furniture. The Body tab leaves them out."
    ],
    "depth": [
-    "Fix and swap the inside parts there like any other. Their state makes the Comfort rating in Show Condition, and a good inside adds to what the vehicle is worth."
+    "Fix and swap the inside parts like any other. Gauges and the stereo come off before the dash, the seats before the carpet.",
+    "The Catalog sells sport gauges, a custom stereo, plush carpet, a suede headliner, custom door panels and seat covers. Seen from above, the headliner steps aside. A good inside raises Comfort and value."
    ],
    "see": [
     "show_condition",
     "rigs"
    ],
    "words": [
+    "interior",
+    "inside",
+    "dash",
+    "gauges",
+    "stereo",
+    "carpet",
+    "headliner",
+    "seat covers",
+    "door panels",
     "camper",
     "rv",
     "furniture",
@@ -1264,8 +1274,8 @@
     "bed"
    ],
    "pic": {
-    "file": "manual/pics/interior.png",
-    "caption": "A camper on the INTERIOR tab."
+    "file": "manual/pics/interior_tab.png",
+    "caption": "A car's INTERIOR tab."
    }
   },
   {
@@ -1379,13 +1389,23 @@
    "id": "performance",
    "tab": "work",
    "section": "Parts and the Catalog",
-   "title": "Performance Scores",
+   "title": "Performance and the Dyno",
    "basics": [
-    "Every car has a horsepower, handling and looks score from its parts and their condition. Show Condition shows them."
+    "Every vehicle has horsepower and handling, looks and comfort stars. Show Condition shows them. DYNO prints a sheet."
    ],
    "depth": [
-    "Looks also count the paint. Beating the factory figures raises what Auction buyers pay, by up to 15 percent. Some customers ask for a figure to reach."
+    "Engine parts add horsepower, brakes and wheels handling. Worn parts read low. Beating the factory figures sells for more. Your best sheets go up on the dyno bay wall."
    ],
+   "pic": {
+    "file": "manual/pics/dyno.png",
+    "caption": "On the rollers in the dyno bay."
+   },
+   "clip": {
+    "file": "manual/clips/dyno_run",
+    "frames": 40,
+    "ms": 150,
+    "caption": "A pull on the dyno."
+   },
    "see": [
     "show_condition",
     "tips_money"
@@ -1393,7 +1413,8 @@
    "words": [
     "horsepower",
     "handling",
-    "looks"
+    "looks",
+    "dyno"
    ]
   },
   {
@@ -2049,6 +2070,7 @@
   "Tyres and rims": "tyres",
   "Upgrades sell for more": "tips_money",
   "Performance scores": "performance",
+  "Dyno": "performance",
   "Used new parts at the junkyard": "junkyard",
   "Customers want upgrades": "ch2",
   "Motorcycles": "bikes",
@@ -2090,6 +2112,7 @@
   "Tire sizes and stance": "tyres",
   "Holidays": "holidays",
   "Class accessories": "new_parts",
-  "Off-road": "offroad"
+  "Off-road": "offroad",
+  "Car interiors": "interior"
  }
 }

@@ -22,7 +22,7 @@ class Workshop {
 public:
     // 0 = Complete (look only), else the Region of the tab.
     int tab = 0;
-    bool interior = false;         // Enhanced: the Body tab showing only the living area (campers, RVs: the INTERIOR tab)
+    bool interior = false;         // Enhanced: the Body tab showing only the inside (the INTERIOR tab)
     std::vector<FittedPart> bin;   // parts taken off, newest last
     int bin_scroll = 0;            // first bin slot shown (a multiple of bin_cols)
     std::string status;            // one line of feedback under the 3D view
