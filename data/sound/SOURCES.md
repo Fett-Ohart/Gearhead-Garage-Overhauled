@@ -116,4 +116,8 @@ Cut, cleaned and tone-matched by tools/sound/make_round3_extras.py; kept variety
 | 392481 | gpag1 | Plane flying overhead distant.wav | https://freesound.org/s/392481/ |
 | 669696 | vestibule-door | repetitive anvil hammering.wav | https://freesound.org/s/669696/ |
 
-Achievement options (round 5, not shipped until Fett picks): 524264 Flares.fr "Torque wrench", 192761 ryuuzan "Ryuuzan_shop_door_bell00.wav", 696039 dbache "Door Bell Old Store.wav" (all CC0, freesound.org/s/<id>/).
+Achievement (extra/achievement.wav, round 5 pick): 524264 Flares.fr "Torque wrench". Unpicked options: 192761 ryuuzan "Ryuuzan_shop_door_bell00.wav", 696039 dbache "Door Bell Old Store.wav" (all CC0, freesound.org/s/<id>/).
+| 383887 | deleted_user_7146007 | Ratcheting Air Wrench Gun | https://freesound.org/s/383887/ |
+| 386313 | ldezem | Impact wrench - Run on bench short | https://freesound.org/s/386313/ |
+| 590411 | MrFossy | SFX_STICKERRIPPER_palm_01.wav | https://freesound.org/s/590411/ |
+| 369915 | Mrthenoronha | Scotch Tape.wav | https://freesound.org/s/369915/ |
