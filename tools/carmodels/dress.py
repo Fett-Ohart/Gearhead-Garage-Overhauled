@@ -577,7 +577,8 @@ def soften(m):
             continue
         p["edge"] = round(min(0.55, depth * 0.12), 2)  # 12.33: was up to 1.2 (a soft bevel round every arch and seam)
         p.setdefault("steps", 1)  # a crisp bevel (12.32; flares set their own)
-        p["crown"] = 4
+        if not (p.get("bulge") or p.get("bow")):  # 12.35: a curved panel already shades as curved; the shading crown
+            p["crown"] = 4                        # leaned each panel to its own box and broke the light at every seam
         p["smooth"] = True
 
 
