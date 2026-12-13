@@ -405,6 +405,10 @@ public:
     // (SETUP) or the chosen piece (PIECE). Saved to the player's library (<userdata>/custom/partlib/<id>/), fitted to
     // many vehicles from the Fit picker (main.cpp: fit_to_vehicles into each vehicle's overlay).
     bool part_mode = false;
+    // C12: light the 3D view like the car lot (0 off: the workshop's light, 1 lot at noon, 2 lot in the evening, 3 lot
+    // at night under the lamps). The Car Editor shares it. Not saved.
+    int light_preview = 0;
+    static const char* light_name(int l);
     bool part_setup = true;                   // the panel shows the part's setup, not the chosen piece
     LibPart part;                             // name = doc.name; official: opened from the pack (saved as a copy)
     std::map<std::string, Vec3> spot_sizes;   // a size reference for each spot (an official car's), drawn as a box

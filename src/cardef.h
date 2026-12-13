@@ -42,6 +42,7 @@ struct PartDef {
     bool kit = false;               // added by the kit, not in the official car.json
     std::vector<int> stands_for;    // fitted, this part also meets attach dependencies on these parts (a 4-barrel
                                     // carb carries the air filter like the stock carb it swaps with)
+    std::string about;              // Enhanced (C6): a line or two shown under its name in the hover box ("about")
 };
 
 // Where a made vehicle's wheel sits (car.json "wheels", written by MAKE CAR): its node, centre (car space) and
@@ -63,10 +64,17 @@ struct CarDef {
     std::string engine;             // Enhanced engine sound type (car.json "engine", e.g. "v8_modern"); "" = none set
     std::vector<PartDef> parts;     // in file order (the order the game shuffles from)
     std::vector<std::string> decal_spots;  // Enhanced (A7): meshes that take decals (car.json "decal_spots"); empty: the type's, else any
-    std::vector<WheelPoint> wheels;
-    std::vector<NodeMove> moves;
-    bool has_hitch = false;         // Enhanced (A4): car.json "hitch" {"at"}: where it tows from / is towed by
-    float hitch[3] = {0, 0, 0};    // Enhanced (A5): parts that hinge or slide open (car.json "moves") // Enhanced: made vehicles' wheels (car.json "wheels"); empty: guess by name
+    std::vector<WheelPoint> wheels;  // Enhanced: made vehicles' wheels (car.json "wheels"); empty: guess by name
+    std::vector<NodeMove> moves;     // Enhanced (A5): parts that hinge or slide open (car.json "moves")
+    bool has_hitch = false;          // Enhanced (A4): car.json "hitch" {"at"}: where it tows from / is towed by
+    float hitch[3] = {0, 0, 0};
+    // Vehicle settings (C5, the player's own vehicles; Enhanced): car.json "year" (0 = not set), "often" (how often it
+    // comes up in random jobs and auctions: 0 never, 1 rarely, 2 as any other, 3 often), "value" (the auction floor's
+    // price times this, 0.5-2) and "tags" (C11: "truck", "muscle" put it in those sale days whatever its name).
+    int year = 0;
+    int often = 2;
+    float value = 1.0f;
+    std::vector<std::string> tags;
     const PartDef* part(int id) const;
 };
 
@@ -76,12 +84,19 @@ struct CarInfo {
     int id = -1, min_skill = 0;
     VehicleKind kind = VehicleKind::car;
     std::string kind_id = "car";
+    int year = 0, often = 2;  // as CarDef (cars/index.json carries them for own vehicles)
+    std::vector<std::string> tags;
 };
 std::vector<CarInfo> list_cars(const AssetPack& pack);
 // A random job's or auction's vehicle (Enhanced): each type in the pool gets its share (kinds.h; bikes 1 in 4), however
 // many of each are installed, cars what is left; a pool of one type: any. nullptr for an empty pool.
 std::string kind_key(const CarInfo& c);  // its type id ("car", "bike", "atv"...), also for infos given only a kind
+// Within a type, "often" weighs the pick (never / rarely / as any / often = 0 / 0.5 / 1 / 2; all "never": any).
 const CarInfo* pick_vehicle(const std::vector<const CarInfo*>& pool, float kind_roll, float roll);
+// The settings' allowed values (C5): year 0 or 1900-2030, often 0-3, value 0.5-2 in steps of 0.1, tags known ones.
+int clamp_often(int often);
+float clamp_value(float value);
+const std::vector<std::string>& vehicle_tags();  // "truck", "muscle"
 const CarInfo* find_car(const std::vector<CarInfo>& cars, int id);
 
 // Reads cars/<folder>/car.json. Returns false and sets error on failure. With the parts kit switched on

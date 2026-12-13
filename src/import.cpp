@@ -1030,6 +1030,8 @@ std::vector<std::string> importable_files(const std::string& dir) {
                 named_by_spec.insert(lower(u8str(e.path().parent_path() / u8path(s.model_file))));
         } else if (ext == ".3ds" || ext == ".gltf" || ext == ".glb" || ext == ".obj") {
             models.push_back(p);
+        } else if (ext == ".ghshare") {  // C7: a vehicle another player shared (the Car Editor's share file)
+            out.push_back(p);
         }
     }
     for (const auto& m : models)

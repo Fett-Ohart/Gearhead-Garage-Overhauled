@@ -53,6 +53,8 @@ private:
 enum class SaleDay { none, trucks, muscle, barn };
 SaleDay roll_sale_day(float roll, float theme);  // roll < 0.2: a theme day, theme picks which (both 0..1)
 bool sale_day_fits(SaleDay day, const std::string& folder, const std::string& name);
+// The same, and a vehicle the player tagged (C11: car.json "tags" "truck" / "muscle") fits that day whatever its name.
+bool sale_day_fits(SaleDay day, const std::string& folder, const std::string& name, const std::vector<std::string>& tags);
 const char* sale_day_banner(SaleDay day);       // "AUCTION" on an ordinary day
 
 }  // namespace gh

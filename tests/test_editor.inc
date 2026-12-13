@@ -195,3 +195,169 @@ TEST(editor_take_apart_check_every_vehicle) {
     const auto loop = gh::take_apart_check(d);
     CHECK(loop.size() >= 2 && loop[0].text.find("can't come off") != std::string::npos);
 }
+
+TEST(editor_bolt_tools_and_vehicle_settings) {
+    gh::AssetPack official;
+    if (!official.open(assets_dir())) { CHECK(false); return; }
+    const std::string root = gh::u8str(std::filesystem::temp_directory_path() / "gh_editor_test5") + "/custom";
+    std::filesystem::remove_all(gh::u8path(root).parent_path());
+    gh::AssetPack custom;
+    gh::CarEditor ed;
+    ed.refresh(official, custom);
+    gh::EditorCar mustang;
+    for (const auto& c : ed.cars()) if (c.id == 4) mustang = c;
+    std::string err, folder;
+    CHECK(ed.open(official, mustang, err));
+    ed.set_vehicle_field("year", 1967);  // official: read only
+    CHECK(!ed.dirty() && ed.def().year == 0);
+    CHECK(ed.save_copy(official, root, folder, err));
+    CHECK(custom.open(root));
+    ed.refresh(official, custom);
+    gh::EditorCar mine;
+    for (const auto& c : ed.cars()) if (c.custom) mine = c;
+    CHECK(ed.open(custom, mine, err));
+    gh::Model m;
+    CHECK(gh::load_model(custom, "cars/" + mine.folder + "/" + mine.folder + ".gltf", m, err) ||
+          gh::load_model(official, "cars/Mustang/Mustang.gltf", m, err));
+    ed.set_base_model(m);
+    // Partners by name, both ways
+    int left = -1, right = -1;
+    for (int i = 0; i < int(ed.def().parts.size()); ++i) {
+        const auto& nm = ed.def().parts[size_t(i)].name;
+        if (left < 0 && nm.find("Left") != std::string::npos) left = i;
+    }
+    if (left >= 0) {
+        right = ed.partner_part(left);
+        CHECK(right >= 0 && ed.partner_part(right) == left);
+        if (right >= 0 && !ed.def().parts[size_t(left)].bolts.empty()) {
+            CHECK(ed.bolt_tool(right, "other"));
+            const auto& a = ed.def().parts[size_t(left)].bolts;
+            const auto& b = ed.def().parts[size_t(right)].bolts;
+            CHECK(a.size() == b.size() && a[0][2] == -b[0][2] && a[0][0] == b[0][0]);
+        }
+    }
+    CHECK(ed.partner_part(-1) == -1);
+    // Clear, then ring and spread give the count asked for; mirror adds only missing other sides
+    CHECK(ed.bolt_tool(1, "clear"));
+    CHECK(ed.def().parts[1].bolts.empty());
+    CHECK(ed.bolt_tool(1, "ring", 5));
+    CHECK(ed.def().parts[1].bolts.size() == 5);
+    CHECK(ed.bolt_tool(1, "suggest", 4));
+    CHECK(ed.def().parts[1].bolts.size() == 4);
+    CHECK(ed.bolt_tool(1, "clear"));
+    CHECK(ed.add_bolt(1, {1, 2, 10}));
+    CHECK(ed.bolt_tool(1, "mirror"));
+    CHECK(ed.def().parts[1].bolts.size() == 2 && ed.def().parts[1].bolts[1][2] == -10);
+    CHECK(!ed.bolt_tool(1, "mirror"));  // nothing left to add
+    CHECK(!ed.bolt_tool(1, "nonsense"));
+    CHECK(ed.undo() && ed.def().parts[1].bolts.size() == 1);  // each tool is one change
+    // Settings: set, read back through car.json and the index, defaults take the key out
+    ed.set_vehicle_field("year", 1967);
+    ed.set_vehicle_field("often", 3);
+    ed.set_vehicle_field("value", 1.5f);
+    ed.set_vehicle_field("tags", nlohmann::json::array({"truck"}));
+    ed.set_vehicle_field("engine", "v8_muscle");
+    CHECK(ed.def().year == 1967 && ed.def().often == 3 && ed.def().value == 1.5f && ed.def().tags.size() == 1);
+    CHECK(ed.def().engine == "v8_muscle");
+    ed.set_vehicle_field("engine", nlohmann::json());
+    CHECK(!ed.doc().contains("engine"));
+    CHECK(ed.save(root, err));
+    gh::CarDef back;
+    CHECK(gh::load_cardef(custom, mine.folder, back, err));
+    CHECK(back.year == 1967 && back.often == 3 && back.value == 1.5f && back.tags == std::vector<std::string>{"truck"});
+    custom.open(root);
+    const auto infos = gh::list_cars(custom);
+    CHECK(!infos.empty() && infos.front().year == 1967 && infos.front().often == 3 && infos.front().tags.size() == 1);
+    // Clamped on load
+    CHECK(gh::clamp_value(9) == 2.0f && gh::clamp_value(0.1f) == 0.5f && gh::clamp_value(1.04f) == 1.0f);
+    CHECK(gh::clamp_often(-3) == 0 && gh::clamp_often(7) == 3);
+    std::filesystem::remove_all(gh::u8path(root).parent_path());
+}
+
+TEST(vehicle_often_weights_the_pick_and_tags_fit_sale_days) {
+    std::vector<gh::CarInfo> cars(4);
+    for (int i = 0; i < 4; ++i) { cars[size_t(i)].id = i; cars[size_t(i)].folder = "c" + std::to_string(i); }
+    std::vector<const gh::CarInfo*> pool;
+    for (const auto& c : cars) pool.push_back(&c);
+    // All "as any other": the old even split, roll for roll
+    for (float r : {0.0f, 0.1f, 0.3f, 0.5f, 0.74f, 0.76f, 0.99f})
+        CHECK(gh::pick_vehicle(pool, 0.9f, r) == pool[std::min<size_t>(3, size_t(r * 4))]);
+    cars[0].often = 0;  // never
+    cars[3].often = 3;  // often: twice as likely
+    int count[4] = {0, 0, 0, 0};
+    for (int i = 0; i < 1000; ++i) ++count[gh::pick_vehicle(pool, 0.9f, (float(i) + 0.5f) / 1000.0f)->id];
+    CHECK(count[0] == 0);
+    CHECK(count[3] > count[1] + count[1] / 2 && count[1] == count[2]);
+    for (auto& c : cars) c.often = 0;  // all never: still something
+    CHECK(gh::pick_vehicle(pool, 0.9f, 0.5f) != nullptr);
+    CHECK(!gh::sale_day_fits(gh::SaleDay::trucks, "x", "Plain Thing", {}));
+    CHECK(gh::sale_day_fits(gh::SaleDay::trucks, "x", "Plain Thing", {"truck"}));
+    CHECK(!gh::sale_day_fits(gh::SaleDay::muscle, "x", "Plain Thing", {"truck"}));
+    CHECK(gh::sale_day_fits(gh::SaleDay::muscle, "x", "Plain Thing", {"muscle"}));
+    CHECK(gh::sale_day_fits(gh::SaleDay::muscle, "x", "Old Camaro", {}));
+}
+
+TEST(editor_part_descriptions_and_share_files) {
+    gh::AssetPack official;
+    if (!official.open(assets_dir())) { CHECK(false); return; }
+    const auto base = std::filesystem::temp_directory_path() / "gh_editor_test6";
+    std::filesystem::remove_all(base);
+    const std::string root = gh::u8str(base / "custom"), root2 = gh::u8str(base / "friend" / "custom");
+    gh::AssetPack custom;
+    gh::CarEditor ed;
+    ed.refresh(official, custom);
+    gh::EditorCar mustang;
+    for (const auto& c : ed.cars()) if (c.id == 4) mustang = c;
+    std::string err, folder, file;
+    CHECK(ed.open(official, mustang, err));
+    CHECK(!ed.export_share(root, gh::u8str(base / "share"), file, err));  // official: no
+    CHECK(ed.save_copy(official, root, folder, err));
+    CHECK(custom.open(root));
+    ed.refresh(official, custom);
+    gh::EditorCar mine;
+    for (const auto& c : ed.cars()) if (c.custom) mine = c;
+    CHECK(ed.open(custom, mine, err));
+    // Typing a description in the list: letters, Backspace, keep
+    ed.open_about(3);
+    CHECK(ed.about_part == 3 && ed.picker_open);
+    for (const char* c : {"S", "t", "o", "c", "k", " ", "p", "a", "n", "x"}) ed.find_type(c);
+    ed.find_type("\\b");
+    CHECK(ed.about_text == "Stock pan");
+    CHECK(ed.list_title.find("DESCRIBE") == 0 && ed.list_rows.front() == "Stock pan_");
+    ed.set_part_about(ed.about_part, ed.about_text + "  ");
+    ed.close_picker();
+    CHECK(ed.def().parts[3].about == "Stock pan");
+    std::string longer(300, 'a');
+    ed.set_part_about(4, longer);
+    CHECK(ed.def().parts[4].about.size() == 200);
+    ed.set_part_about(4, "");
+    CHECK(ed.def().parts[4].about.empty());
+    ed.set_vehicle_field("year", 1968);
+    CHECK(!ed.export_share(root, gh::u8str(base / "share"), file, err));  // not saved yet
+    CHECK(ed.save(root, err));
+    CHECK(ed.export_share(root, gh::u8str(base / "share"), file, err));
+    CHECK(std::filesystem::exists(gh::u8path(file)));
+    CHECK(gh::importable_files(gh::u8str(base / "share")).size() == 1);
+    // A friend takes it in: a new vehicle of theirs, same parts, model and settings
+    gh::AssetPack none;
+    gh::CarEditor fr;
+    fr.refresh(official, none);
+    std::string got;
+    CHECK(fr.import_car(file, root2, got, err));
+    gh::AssetPack theirs;
+    CHECK(theirs.open(root2));
+    gh::CarDef a, b;
+    CHECK(gh::load_cardef(custom, mine.folder, a, err));
+    CHECK(gh::load_cardef(theirs, got, b, err));
+    CHECK(a.parts.size() == b.parts.size() && b.parts[3].about == "Stock pan" && b.year == 1968);
+    CHECK(b.id >= 1000 && theirs.exists("cars/" + got + "/" + got + ".gltf"));
+    CHECK(gh::list_cars(theirs).size() == 1);
+    // Damaged or hostile files are refused
+    {
+        std::ofstream o(base / "share" / "bad.ghshare");
+        o << R"({"gearhead_share":1,"folder":"x","files":{"cars/../../evil.txt":"QUJD","cars/car.json":"e30="}})";
+    }
+    CHECK(!fr.import_car(gh::u8str(base / "share" / "bad.ghshare"), root2, got, err));
+    CHECK(!std::filesystem::exists(base / "friend" / "evil.txt"));
+    std::filesystem::remove_all(base);
+}

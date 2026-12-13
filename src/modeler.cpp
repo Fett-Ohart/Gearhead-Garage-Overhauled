@@ -3623,6 +3623,11 @@ bool ModelCreator::repeat_ring(int total, float radius, int axis) {
     return true;
 }
 
+const char* ModelCreator::light_name(int l) {
+    static const char* n[4] = {"workshop", "car lot at noon", "car lot in the evening", "car lot at night"};
+    return n[std::clamp(l, 0, 3)];
+}
+
 std::vector<ModelCreator::ToolRow> ModelCreator::tool_rows() const {
     std::vector<ToolRow> v;
     const bool sel = selected >= 0;
@@ -3640,6 +3645,7 @@ std::vector<ModelCreator::ToolRow> ModelCreator::tool_rows() const {
     v.push_back({"view:back", "View: back"});
     v.push_back({"view:flat", "View: flat on/off (lines up with blueprints)"});
     if (sel) v.push_back({"view:solo", "View: only this part on/off"});
+    v.push_back({"view:light", std::string("Light: ") + light_name(light_preview) + " (click for the next)"});
     if (sel && !doc.prop)
         v.push_back({"hitch", doc.pieces[size_t(selected)].hitch ? "This is the hitch (tow ball or coupler): on" : "This is the hitch (tow ball or coupler): off"});
     if (sel && !doc.prop)

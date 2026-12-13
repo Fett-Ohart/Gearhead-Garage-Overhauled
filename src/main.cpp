@@ -916,6 +916,7 @@ int main(int argc, char** argv) {
     std::shared_ptr<gh::GpuModel> ghost_gpu;
     gh::Model ghost_model;
     std::string ghost_name;
+    bool ghost_in_editor = false;  // C10: the ghost was picked in the Car Editor (side by side), not the Model Creator
     std::vector<std::string> ghost_folders;
     std::vector<std::string> backup_files;  // the Model Creator's earlier saves, newest first
     std::map<std::string, std::array<float, 4>> ghost_tints;
@@ -2387,7 +2388,8 @@ int main(int argc, char** argv) {
     auto auction_worth = [&]() -> float {
         if (!car_state) return 0;
         if (!settings.updated()) return gh::car_value(*car_state);
-        const float parts = gh::car_resale_value(*car_state, true);  // every part, cars and bikes alike (as car_value)
+        // every part, cars and bikes alike (as car_value); an own vehicle's "value" setting (C5) scales it
+        const float parts = gh::car_resale_value(*car_state, true) * car_state->def().value;
         if (car_state->def().kind == gh::VehicleKind::bike) return parts;  // the scores are a car's: bikes sell on parts
         const gh::Perf now = gh::perf_scores(*car_state, {car_worn, car_finish});
         return parts * gh::perf_price_factor(now, gh::stock_perf(car_state->def()));
@@ -2406,7 +2408,7 @@ int main(int argc, char** argv) {
             if (pass == 1) sale_day = gh::SaleDay::none;  // nothing on offer fits the theme: an ordinary day
             for (const auto& ci : car_infos)
                 if (ci.min_skill <= m->skill && (settings.updated() || (ci.id < 1000 && ci.kind == gh::VehicleKind::car)) &&  // own cars, bikes: Enhanced only
-                    gh::sale_day_fits(sale_day, ci.folder, ci.name))
+                    gh::sale_day_fits(sale_day, ci.folder, ci.name, ci.tags))
                     pool.push_back(&ci);
         }
         auto random_pick = [&]() {  // Enhanced: ~1 in 4 a bike
@@ -3034,6 +3036,10 @@ int main(int argc, char** argv) {
                 else if (v == "back") { cam.yaw = 3.14159f; cam.pitch = 0; }
                 else if (v == "top") { cam.yaw = 1.5708f; cam.pitch = 1.5f; }
                 modeler.status.clear();
+                if (v == "light") {  // C12
+                    modeler.light_preview = (modeler.light_preview + 1) % 4;
+                    modeler.status = std::string("Light: ") + gh::ModelCreator::light_name(modeler.light_preview) + ".";
+                }
             } else if (t == "ghost") {
                 modeler.picker_files.clear();
                 ghost_folders.clear();
@@ -3118,6 +3124,7 @@ int main(int argc, char** argv) {
             ghost_gpu.reset();
             ghost_tints.clear();
             ghost_name.clear();
+            ghost_in_editor = false;
             if (folder.empty()) { modeler.status = "Ghost gone."; return; }
             std::string err;
             if (!gh::load_model(pack, "cars/" + folder + "/" + folder + ".gltf", ghost_model, err, draw.upscaled())) {
@@ -3230,11 +3237,28 @@ int main(int argc, char** argv) {
             if (editor.has_car()) {
                 row("practice", "Try it in the workshop (practice: nothing is kept)");
                 row("takeapart", "Take-apart check (can every part come off and go back on?)");
+                row("settings", "Vehicle settings (year, how often it comes up, value, sale days, engine)...");
+                row("light", std::string("Light: ") + gh::ModelCreator::light_name(modeler.light_preview) + " (click for the next)");
+                row("beside", ghost_gpu && ghost_in_editor ? "Side by side: take the other vehicle away" : "Side by side with an official vehicle...");
+                if (editor.editable()) row("share", "Make a share file (give it to another player for their IMPORT)");
+                if (editor.selected >= 0 && editor.can_edit(editor.selected)) {
+                    row("bolts", "Bolt tools for " + editor.def().parts[size_t(editor.selected)].name + "...");
+                    row("about", "Describe " + editor.def().parts[size_t(editor.selected)].name + " (shown when the pointer rests on it)...");
+                }
             }
             if (rows.empty()) row("none", "Open a car first.");
             editor.open_list("TOOLS", rows, ids);
         } else if (action.rfind("editortool:", 0) == 0) {
             const std::string t = action.substr(11);
+            if (t.rfind("about:", 0) == 0) {  // C6: the description being typed
+                if (t == "about:type") return;  // a text row: keep typing
+                const int part = editor.about_part;
+                const std::string text = t == "about:keep" ? editor.about_text : std::string();
+                editor.close_picker();
+                editor.set_part_about(part, text);
+                sounds.play(ui.click_sound());
+                return;
+            }
             editor.close_picker();
             if (t == "practice") {
                 if (editor.dirty()) { editor.status = "Save your changes first, then try it."; return; }
@@ -3278,6 +3302,163 @@ int main(int argc, char** argv) {
                 return;
             }
             if (t.rfind("select:", 0) == 0) { editor.select(std::atoi(t.c_str() + 7)); return; }
+            if (t == "about") { editor.open_about(editor.selected); return; }  // C6
+            if (t == "light") {  // C12, shared with the Model Creator
+                modeler.light_preview = (modeler.light_preview + 1) % 4;
+                editor.status = std::string("Light: ") + gh::ModelCreator::light_name(modeler.light_preview) + ".";
+                return;
+            }
+            if (t == "beside" || t.rfind("beside:", 0) == 0) {  // C10: an official vehicle next to this one
+                if (t == "beside" && ghost_gpu && ghost_in_editor) {
+                    ghost_gpu.reset();
+                    ghost_in_editor = false;
+                    editor.status = "Just this one again.";
+                    return;
+                }
+                if (t == "beside") {
+                    std::vector<std::string> rows, ids;
+                    for (const auto& ci : gh::list_cars(pack)) {
+                        if (ci.kind == gh::VehicleKind::bike && !settings.updated()) continue;
+                        rows.push_back(ci.name);
+                        ids.push_back("beside:" + ci.folder);
+                    }
+                    editor.open_list("SIDE BY SIDE WITH", rows, ids);
+                    return;
+                }
+                const std::string folder = t.substr(7);
+                std::string err;
+                ghost_gpu.reset();
+                if (!gh::load_model(pack, "cars/" + folder + "/" + folder + ".gltf", ghost_model, err, draw.upscaled())) {
+                    editor.status = "Can't show that one.";
+                    return;
+                }
+                ghost_tints.clear();
+                ghost_gpu = r3d.ok() ? r3d.upload(ghost_model) : nullptr;
+                ghost_name = folder;
+                ghost_in_editor = true;
+                const float w = std::max(car.max.z - car.min.z, 40.0f), gw = ghost_model.max.z - ghost_model.min.z;
+                cam.frame(car_place.point({car.center().x, car.center().y, car.center().z - (w + gw) * 0.25f - 15}),
+                          std::max(car.radius(), ghost_model.radius()) * 1.15f);
+                char b[96];
+                std::snprintf(b, sizeof b, " (%s long; this one %s)", gh::feet_inches(ghost_model.max.x - ghost_model.min.x).c_str(),
+                              gh::feet_inches(car.max.x - car.min.x).c_str());
+                std::string nm = folder;
+                for (const auto& ci : gh::list_cars(pack)) if (ci.folder == folder) nm = ci.name;
+                editor.status = "Beside it: " + nm + b;
+                return;
+            }
+            if (t == "share") {  // C7: <userdata>/share/<folder>.ghshare
+                std::string file, err;
+                const std::string dir = gh::u8str(gh::u8path(userdir.empty() ? "." : userdir) / "share");
+                if (!editor.export_share(custom_root, dir, file, err)) { editor.status = err; return; }
+                editor.status = "Share file saved: share/" + gh::u8str(gh::u8path(file).filename());
+                sounds.play(ui.click_sound());
+                return;
+            }
+            if (t == "bolts") {  // C4: bolt tools for the chosen part
+                const int p = editor.selected;
+                if (p < 0 || !editor.can_edit(p)) { editor.status = "Pick a part you can change first."; return; }
+                std::vector<std::string> rows, ids;
+                auto row = [&](const std::string& id, const std::string& text) { ids.push_back(id); rows.push_back(text); };
+                const auto& pd = editor.def().parts[size_t(p)];
+                row("bolt:mirror", "Mirror: add the other side's copy of each bolt");
+                if (const int o = editor.partner_part(p); o >= 0)
+                    row("bolt:other", "Copy the bolts of " + editor.def().parts[size_t(o)].name + " across");
+                for (int n : {4, 5, 6, 8}) row("bolt:ring:" + std::to_string(n), "Ring of " + std::to_string(n) + " (wheels, hubs, rotors)");
+                for (int n : {2, 4, 6, 8}) row("bolt:suggest:" + std::to_string(n), "Spread " + std::to_string(n) + " over it");
+                row("bolt:clear", "Take all " + std::to_string(pd.bolts.size()) + " bolts off");
+                editor.open_list("BOLT TOOLS: " + pd.name, rows, ids);
+                return;
+            }
+            if (t.rfind("bolt:", 0) == 0) {
+                const std::string rest = t.substr(5);
+                const size_t c = rest.find(':');
+                const std::string tool = rest.substr(0, c);
+                const int n = c == std::string::npos ? 0 : std::atoi(rest.c_str() + c + 1);
+                if (editor.bolt_tool(editor.selected, tool, n)) sounds.play(ui.click_sound());
+                return;
+            }
+            if (t == "settings" || t.rfind("set:", 0) == 0) {  // C5, C11: the vehicle's settings
+                const nlohmann::json& d = editor.doc();
+                const bool own = editor.editable();
+                if (t.rfind("set:", 0) == 0) {
+                    if (!own) { editor.status = "Official vehicles keep their settings: SAVE AS OWN makes a copy to change."; return; }
+                    const std::string what = t.substr(4);
+                    const size_t c = what.find(':');
+                    const std::string key = what.substr(0, c), val = c == std::string::npos ? std::string() : what.substr(c + 1);
+                    if (key == "type") { editor.status = "A vehicle's type is chosen when it's made (Model Creator, NEW)."; return; }
+                    if (val.empty() && key != "engine") {  // the choices for one setting
+                        std::vector<std::string> rows, ids;
+                        auto row = [&](const std::string& id, const std::string& text) { ids.push_back(id); rows.push_back(text); };
+                        if (key == "year") {
+                            row("set:year:0", "Not set");
+                            for (int y = 2030; y >= 1900; --y) row("set:year:" + std::to_string(y), std::to_string(y));
+                        } else if (key == "often") {
+                            row("set:often:0", "Never (only when a job or story asks for it)");
+                            row("set:often:1", "Rarely");
+                            row("set:often:2", "As often as any other");
+                            row("set:often:3", "Often");
+                        } else if (key == "value") {
+                            for (int v = 5; v <= 20; ++v) {
+                                char b[48];
+                                std::snprintf(b, sizeof b, "x%.1f%s", v / 10.0, v == 10 ? " (what its parts are worth)" : "");
+                                row("set:value:" + std::to_string(v), b);
+                            }
+                        }
+                        editor.open_list("CHOOSE", rows, ids);
+                        return;
+                    }
+                    if (key == "year") { const int y = std::atoi(val.c_str()); editor.set_vehicle_field("year", y > 0 ? nlohmann::json(y) : nlohmann::json()); }
+                    else if (key == "often") { const int o = gh::clamp_often(std::atoi(val.c_str())); editor.set_vehicle_field("often", o == 2 ? nlohmann::json() : nlohmann::json(o)); }
+                    else if (key == "value") { const float v = gh::clamp_value(float(std::atoi(val.c_str())) / 10.0f); editor.set_vehicle_field("value", v == 1.0f ? nlohmann::json() : nlohmann::json(v)); }
+                    else if (key == "tag") {
+                        std::vector<std::string> tags;
+                        if (d.contains("tags") && d["tags"].is_array())
+                            for (const auto& e : d["tags"]) if (e.is_string()) tags.push_back(e.get<std::string>());
+                        if (auto it = std::find(tags.begin(), tags.end(), val); it != tags.end()) tags.erase(it);
+                        else tags.push_back(val);
+                        editor.set_vehicle_field("tags", tags.empty() ? nlohmann::json() : nlohmann::json(tags));
+                    } else if (key == "engine") {
+                        if (c == std::string::npos) {  // the list of engines this type may have
+                            const gh::KindProfile& kp = gh::kind_profile(editor.def().kind_id);
+                            std::vector<std::string> rows{"The original sounds"}, ids{"set:engine:-"};
+                            for (const auto& e : gh::engine_list(&pack)) {
+                                if (!kp.engines.empty() && std::find(kp.engines.begin(), kp.engines.end(), e.id) == kp.engines.end()) continue;
+                                rows.push_back(e.label);
+                                ids.push_back("set:engine:" + e.id);
+                            }
+                            editor.open_list("ENGINE SOUND", rows, ids);
+                            return;
+                        }
+                        editor.set_vehicle_field("engine", val == "-" ? nlohmann::json() : nlohmann::json(val));
+                        if (val != "-") {
+                            const std::string snd = gh::engine_start_sound(pack, val, gh::EngineStart::runs, 3.0f, unsigned(SDL_rand(1 << 30)));
+                            if (!snd.empty()) sounds.play(snd);
+                        }
+                    }
+                    sounds.play(ui.click_sound());
+                }
+                // The settings list (shown again after each change)
+                const gh::CarDef& def = editor.def();
+                std::vector<std::string> rows, ids;
+                auto row = [&](const std::string& id, const std::string& text) { ids.push_back(id); rows.push_back(text); };
+                static const char* kOften[4] = {"Never", "Rarely", "As any other", "Often"};
+                char vb[16];
+                std::snprintf(vb, sizeof vb, "x%.1f", double(def.value));
+                const std::string eng = gh::engine_type(def);
+                row("set:year", "Year: " + (def.year > 0 ? std::to_string(def.year) : std::string("not set")) + (own ? "..." : ""));
+                row("set:often", std::string("How often it comes up: ") + kOften[gh::clamp_often(def.often)] + (own ? "..." : ""));
+                row("set:value", std::string("Auction value: ") + vb + (own ? "..." : ""));
+                for (const auto& tg : gh::vehicle_tags()) {
+                    const bool on = std::find(def.tags.begin(), def.tags.end(), tg) != def.tags.end();
+                    row("set:tag:" + tg, std::string(on ? "[x] " : "[ ] ") + (tg == "truck" ? "Comes up on Truck Day" : "Comes up on Muscle Car Day") +
+                                             (on ? "" : " (or by its name)"));
+                }
+                row("set:engine", "Engine sound: " + (eng.empty() ? std::string("the original sounds") : gh::engine_type_name(eng)) + (own ? "..." : ""));
+                row("set:type", "Type: " + gh::kind_profile(def.kind_id).label + " (set when it's made)");
+                editor.open_list(own ? "VEHICLE SETTINGS" : "VEHICLE SETTINGS (OFFICIAL: READ ONLY)", rows, ids);
+                return;
+            }
             return;
         } else if (action == "editor_open") {
             editor.close_picker();
@@ -4286,7 +4467,7 @@ int main(int argc, char** argv) {
     std::vector<std::map<std::string, std::array<float, 4>>> bin_tints(gh::Workshop::kBinRows);
     // Hover info: the part under the pointer (on the car or in the Parts Bin), its condition and what it is worth.
     // Shows once the pointer rests on the same part for a moment.
-    struct HoverInfo { int key = -1; Uint64 since = 0; std::string name; int condition = 0; float value = 0; };
+    struct HoverInfo { int key = -1; Uint64 since = 0; std::string name; int condition = 0; float value = 0; std::vector<std::string> about; };
     HoverInfo hover_info;
     int lot_card_key = -1;  // Updated car lot: the car card under the pointer
     Uint64 lot_card_since = 0;
@@ -4320,6 +4501,19 @@ int main(int argc, char** argv) {
         if (!hd || !hf) { hover_info.key = -1; return; }
         if (key != hover_info.key) { hover_info.key = key; hover_info.since = SDL_GetTicks(); }
         hover_info.name = hd->name;
+        hover_info.about.clear();
+        if (settings.updated() && !hd->about.empty()) {  // C6: the maker's description, wrapped to 220 px
+            std::string line, word;
+            auto flush = [&]() {
+                if (!line.empty() && small_font().width(line + " " + word) > 220) { hover_info.about.push_back(line); line.clear(); }
+                line += (line.empty() ? "" : " ") + word;
+                word.clear();
+            };
+            for (char c : hd->about) { if (c == ' ') flush(); else word += c; }
+            flush();
+            if (!line.empty()) hover_info.about.push_back(line);
+            if (hover_info.about.size() > 5) hover_info.about.resize(5);
+        }
         hover_info.condition = std::clamp(hf->condition, 0, 3);
         hover_info.value = gh::resale_value(*hd, hf->condition, hf->wiggle, settings.updated());  // Enhanced: upgrades sell above cost
     };
@@ -4327,8 +4521,9 @@ int main(int argc, char** argv) {
         if (hover_info.key < 0 || SDL_GetTicks() - hover_info.since < 350) return;
         static const char* words[4] = {"Worn Out", "Poor", "Good", "Excellent"};
         const std::string line2 = std::string(words[hover_info.condition]) + "   $" + std::to_string(int(std::lround(hover_info.value)));
-        const float w = float(std::max(small_font().width(hover_info.name), small_font().width(line2) + 10)) + 8;
-        const float h = float(small_font().height()) * 2 + 8;
+        float w = float(std::max(small_font().width(hover_info.name), small_font().width(line2) + 10)) + 8;
+        for (const auto& l : hover_info.about) w = std::max(w, float(small_font().width(l)) + 8);
+        const float h = float(small_font().height()) * float(2 + hover_info.about.size()) + 8;
         float x = mouse.x + 20, y = mouse.y + 18;
         if (x + w > 638) x = mouse.x - w - 4;
         if (y + h > 478) y = mouse.y - h - 4;
@@ -4343,6 +4538,8 @@ int main(int argc, char** argv) {
         SDL_SetRenderDrawColor(ren, Uint8(c[0] * 255), Uint8(c[1] * 255), Uint8(c[2] * 255), 255);
         SDL_RenderFillRect(ren, &sw);
         small_font().draw(draw, line2, x + 14, y + 4 + float(small_font().height()));
+        for (size_t i = 0; i < hover_info.about.size(); ++i)
+            small_font().draw(draw, hover_info.about[i], x + 4, y + 5 + float(small_font().height()) * float(2 + i));
     };
     // Show Condition is on: a small key to the colours along the bottom of the 3D view.
     auto draw_condition_key = [&](const SDL_Rect& v3, bool backed = false) {
@@ -4935,6 +5132,10 @@ int main(int argc, char** argv) {
                             if (k == SDLK_ESCAPE) { editor.place_mode = false; break; }
                         }
                         if (ev.key.key == SDLK_BACKSPACE && editor.picker_open) { editor.find_type("\\b"); break; }
+                        if ((ev.key.key == SDLK_RETURN || ev.key.key == SDLK_KP_ENTER) && editor.picker_open && editor.about_part >= 0) {
+                            act("editortool:about:keep");
+                            break;
+                        }
                         if (ev.key.key == SDLK_ESCAPE && (editor.picker_open || editor.rel_mode != gh::CarEditor::Relation::none)) {
                             editor.close_picker();
                             editor.rel_mode = gh::CarEditor::Relation::none;
@@ -5195,7 +5396,7 @@ int main(int argc, char** argv) {
                         if (dp.node != keep && dp.node != "model") modeler_solo_hidden.push_back(dp.node);
                     items[0].hidden_nodes = &modeler_solo_hidden;
                 }
-                if (ghost_gpu && !modeler.part_mode) {  // the size ghost stands beside the model, pale blue
+                if (ghost_gpu && !ghost_in_editor && !modeler.part_mode) {  // the size ghost stands beside the model, pale blue
                     gh::Renderer3D::Item g;
                     g.model = ghost_gpu;
                     const float w = std::max(car.max.z - car.min.z, 40.0f);
@@ -5209,6 +5410,15 @@ int main(int argc, char** argv) {
                 if (editor.selected >= 0) editor_tints[editor.def().parts[size_t(editor.selected)].mesh] = {1.0f, 0.55f, 0.1f, 1};
                 items[0].tints = &editor_tints;
                 items[0].hidden_nodes = &editor_hidden;
+                if (ghost_gpu && ghost_in_editor) {  // C10: side by side, in its own colours, on the same floor
+                    gh::Renderer3D::Item g;
+                    g.model = ghost_gpu;
+                    const float w = std::max(car.max.z - car.min.z, 40.0f);
+                    g.transform = car_place * gh::translate({car.center().x - ghost_model.center().x, car.min.y - ghost_model.min.y,
+                                                             -(w * 0.5f + (ghost_model.max.z - ghost_model.min.z) * 0.5f + 30) - ghost_model.center().z + car.center().z});
+                    std::copy(std::begin(items[0].paint), std::end(items[0].paint), std::begin(g.paint));
+                    items.push_back(g);
+                }
             }
             if (ui.current_name() == "workshop" && settings.workshop_bay() && r3d.ok()) {
                 if (bay_car != car_gpu.get() || bay_car_hidden != car_hidden || !bay_gpu) {
@@ -5278,6 +5488,24 @@ int main(int argc, char** argv) {
                 if (car_gpu) gh::add_car_shadow(env, car.min, car.max, car_place);
                 if (ui.current_name() == "carlot")
                     for (const auto& lc : lot_extra) gh::add_car_shadow(env, lc.mn, lc.mx, lc.place);
+            } else if (modeler.light_preview > 0 && (ui.current_name() == "modeler" || ui.current_name() == "editor")) {
+                // C12: the lot's light on the model (noon, evening, night), with its shadow; no sky or scenery
+                static constexpr float kHour[4] = {12, 12.5f, 19.0f, 22.5f};
+                const gh::OutdoorLight light = gh::outdoor_light(kHour[modeler.light_preview]);
+                env.on = true;
+                std::copy(std::begin(light.sun), std::end(light.sun), std::begin(env.sun));
+                env.lamp_strength = light.lamps * 0.85f;
+                if (modeler.light_preview == 3) {  // two lot lamps either side, as the lot's poles stand
+                    const float r = std::max(car.radius(), 60.0f);
+                    const gh::Vec3 c = car_place.point(car.center());
+                    env.lamps = {{c.x - r * 1.4f, car.max.y + r * 1.2f, c.z - r * 1.6f, r * 5},
+                                 {c.x + r * 1.4f, car.max.y + r * 1.2f, c.z + r * 1.6f, r * 5}};
+                }
+                if (car_gpu) gh::add_car_shadow(env, car.min, car.max, car_place);
+                static float lit_bg[4];  // the grey behind it takes the sky's colour (dark at night)
+                for (int k = 0; k < 3; ++k) lit_bg[k] = grey[k] * std::clamp(light.sky[k], 0.15f, 1.0f);
+                lit_bg[3] = grey[3];
+                bg = lit_bg;
             }
             if (outdoor && ui.current_name() == "carlot") {
                 const std::string who = mech() ? mech()->name : std::string();
