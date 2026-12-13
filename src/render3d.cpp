@@ -64,7 +64,7 @@ public:
 namespace {
 
 bool g_enhanced3d = false;
-struct VertUniforms { float view_proj[16]; float model[16]; };
+struct VertUniforms { float view_proj[16]; float model[16]; float deform[8] = {0, 0, 0, 0, 1, 1, 0, 0}; };  // deform: stance.h TyreDeform
 struct FragUniforms { float color[4]; float light_dir[4]; float camera_pos[4]; float finish[4]; };
 struct EnvUniforms { float shadow[16][4]; float shadow_b[16][4]; float lamp[8][4]; float counts[4]; float sun[4]; float lamp_color[4]; };
 
@@ -417,14 +417,22 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
                 auto f = it.node_xf->find(p.node);
                 if (f != it.node_xf->end()) posed = &f->second;
             }
-            if (mv || posed) {  // this node opened or posed: its own model matrix, then back to the item's
+            const std::array<float, 8>* dfm = nullptr;
+            if (it.deform) {
+                auto f = it.deform->find(p.node);
+                if (f != it.deform->end()) dfm = &f->second;
+            }
+            if (mv || posed || dfm) {  // this node opened, posed or a sized tyre: its own uniforms, then back to the item's
                 VertUniforms mu = vu;
-                const Mat4 mm = posed ? it.transform * *posed : it.transform * node_move_matrix(*mv, it.open);
-                std::memcpy(mu.model, mm.m, sizeof mu.model);
+                if (mv || posed) {
+                    const Mat4 mm = posed ? it.transform * *posed : it.transform * node_move_matrix(*mv, it.open);
+                    std::memcpy(mu.model, mm.m, sizeof mu.model);
+                }
+                if (dfm) std::memcpy(mu.deform, dfm->data(), sizeof mu.deform);
                 SDL_PushGPUVertexUniformData(cmd, 0, &mu, sizeof mu);
             }
             SDL_DrawGPUPrimitives(pass, p.count, 1, p.first, 0);
-            if (mv || posed) SDL_PushGPUVertexUniformData(cmd, 0, &vu, sizeof vu);
+            if (mv || posed || dfm) SDL_PushGPUVertexUniformData(cmd, 0, &vu, sizeof vu);
         }
     }
     SDL_EndGPURenderPass(pass);

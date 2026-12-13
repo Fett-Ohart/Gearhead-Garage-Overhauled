@@ -196,7 +196,7 @@ int give_kit_parts(Mechanic& m, const std::function<const CarDef*(int car_id)>& 
         if (!def || !has_kit(*def)) continue;
         Auto a(*def);
         std::vector<FittedPart> fitted;
-        for (const auto& p : c.parts) fitted.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out});
+        for (const auto& p : c.parts) fitted.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out, p.size, p.wide, p.lib});
         a.set_fitted(fitted);
         if (a.fit_missing_kit(3) > 0) ++changed;
         for (const auto& f : a.fitted())

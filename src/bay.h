@@ -32,7 +32,8 @@ template <class Visible>
 float bay_floor(const Model& car, Visible visible, float fallback) {
     float fitted = 1e30f, smallest = -1e30f, any = 1e30f;
     for (const auto& p : car.parts) {
-        if (p.open_state || p.photo_model) continue;
+        if (p.photo_model) continue;
+        if (p.open_state && !visible(p.node)) continue;  // aftermarket parts (kit tyres) count when they are fitted
         std::string n;
         for (char c : p.node) n += char(c >= 'A' && c <= 'Z' ? c + 32 : c);
         const bool wheel = !n.empty() && n[0] == '^' &&

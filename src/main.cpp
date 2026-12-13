@@ -72,6 +72,7 @@
 #include "paintunlock.h"
 #include "painttex.h"
 #include "pick.h"
+#include "stance.h"
 #include "workshop.h"
 #include "render3d.h"
 #include "scene.h"
@@ -510,6 +511,39 @@ int main(int argc, char** argv) {
     // The car's part data and which parts are fitted (a full stock car for now).
     gh::CarDef car_def;
     std::unique_ptr<gh::Auto> car_state;
+    // Enhanced wheels and stance (stance.h): the car on screen drawn lifted / lowered with its tyre sizes; picking
+    // and bolts follow. Worked out again when the car or its fitted parts change.
+    gh::StanceDraw car_stance;
+    std::string car_stance_key;
+    auto refresh_car_stance = [&]() {
+        std::string key;
+        if (car_state && settings.updated()) {
+            key = car_def.folder + "|" + std::to_string(car.parts.size());
+            for (const auto& f : car_state->fitted())
+                if (const gh::PartDef* d = car_def.part(f.id); d && (d->sizes || !d->stance_step.empty()))
+                    key += "|" + std::to_string(f.id) + ":" + std::to_string(f.size) + (f.wide ? "w" : "");
+        }
+        if (key == car_stance_key) return;
+        car_stance_key = key;
+        car_stance = gh::StanceDraw{};
+        if (!key.empty()) {
+            std::vector<gh::OwnedPart> fitted;
+            for (const auto& f : car_state->fitted()) {
+                gh::OwnedPart o;
+                o.id = f.id; o.size = f.size; o.wide = f.wide;
+                fitted.push_back(o);
+            }
+            gh::stance_draw(car, car_def, gh::stance_of(car_def, fitted), car_stance);
+            if (getenv("GH_STANCE_DEBUG")) {
+                { auto lk = gh::stance_of(car_def, fitted); SDL_Log("look step '%s' tyres %zu", lk.step.c_str(), lk.tyres.size());
+                  for (const auto& f : fitted) if (const gh::PartDef* d = car_def.part(f.id); d && f.size) SDL_Log("  fitted %d %s sizes %d mesh %s", f.id, d->name.c_str(), int(d->sizes), d->mesh.c_str()); }
+                SDL_Log("stance: %zu xf, %zu deform, top %.1f", car_stance.node_xf.size(), car_stance.deform.size(), car_stance.top_rise);
+                for (const auto& [n, m] : car_stance.node_xf) if (n[0] == '^') SDL_Log("  %s y+%.2f slope %.4f", n.c_str(), m.m[13], m.m[1]);
+                for (const auto& [n, t] : gh::stance_of(car_def, fitted).tyres) SDL_Log("  tyre %s size %d", n.c_str(), t.size);
+            }
+        }
+        gh::set_pick_pose(car_stance.any ? &car_stance.node_xf : nullptr);
+    };
     car_rest_fn = [&]() {
         return car_state ? gh::rest_height(car, car_state->hidden_nodes(), aftermarket_meshes(car_def)) : car.min.y;
     };
@@ -841,7 +875,7 @@ int main(int argc, char** argv) {
             std::copy_if(c->parts.begin(), c->parts.end(), std::back_inserter(kept), unknown);
             c->parts = kept;
             for (const auto& f : car_state->fitted())
-                c->parts.push_back({f.id, c->car_id, f.condition, f.wiggle, f.bolted, f.bolts_out});
+                c->parts.push_back({f.id, c->car_id, f.condition, f.wiggle, f.bolted, f.bolts_out, f.size, f.wide, f.lib});
             c->paint = car_paint_index;
             c->finish = car_finish;
             c->worn = car_worn;
@@ -960,7 +994,7 @@ int main(int argc, char** argv) {
         }
         car_is_workshop = workshop;
         std::vector<gh::FittedPart> parts;
-        for (const auto& p : c->parts) parts.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out});
+        for (const auto& p : c->parts) parts.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out, p.size, p.wide, p.lib});
         car_state->set_fitted(parts);
         if (!workshop) place_car();  // the lot: stands on what is fitted
         shop.bin.clear();
@@ -1123,6 +1157,11 @@ int main(int argc, char** argv) {
                 }), f.end());
                 gh::FittedPart np;
                 np.id = id;
+                if (size_t c = item.find(':'); c != std::string::npos) {  // "+1105:2w": a Huge, Wide tyre (stance.h)
+                    for (size_t k = c + 1; k < item.size(); ++k)
+                        if (item[k] >= '0' && item[k] <= '2') np.size = item[k] - '0';
+                        else if (item[k] == 'w') np.wide = true;
+                }
                 f.push_back(np);
             }
             car_state->set_fitted(f);
@@ -1825,7 +1864,8 @@ int main(int argc, char** argv) {
             if (!d || f.id != shop.ratchet.part) continue;
             for (size_t b = 0; b < d->bolts.size() && b < 32; ++b) {
                 float nx = 0, ny = 0;
-                if (!gh::project_point(car_place, cam, aspect, {d->bolts[b][0], d->bolts[b][1], d->bolts[b][2]}, nx, ny)) continue;
+                const gh::Vec3 bp = gh::stance_point(car_stance, d->mesh, {d->bolts[b][0], d->bolts[b][1], d->bolts[b][2]});
+                if (!gh::project_point(car_place, cam, aspect, bp, nx, ny)) continue;
                 SDL_FPoint at{float(v.x) + (nx + 1) * 0.5f * float(v.w), float(v.y) + (1 - ny) * 0.5f * float(v.h)};
                 if (at.x < v.x || at.y < v.y || at.x >= v.x + v.w || at.y >= v.y + v.h) continue;
                 out.push_back({f.id, int(b), at, !((f.bolts_out >> b) & 1u), ((shop.ratchet.todo >> b) & 1u) != 0});
@@ -3009,6 +3049,7 @@ int main(int argc, char** argv) {
         gh::Vec3 mn, mx;  // the model's bounds, for its shadow
         float rest = 0;   // what stands on the ground (gh::rest_height)
         size_t k = 0;     // its place in the lot
+        std::shared_ptr<gh::StanceDraw> stance;  // Enhanced wheels and stance (stance.h), when it has any
     };
     std::vector<LotCar> lot_extra;
     struct LotModel { gh::Model model; std::shared_ptr<gh::GpuModel> gpu; gh::CarDef def; bool def_ok = false; };
@@ -3038,7 +3079,7 @@ int main(int argc, char** argv) {
             if (lm->def_ok) {
                 gh::Auto a(lm->def);
                 std::vector<gh::FittedPart> parts;
-                for (const auto& p : c.parts) parts.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out});
+                for (const auto& p : c.parts) parts.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out, p.size, p.wide, p.lib});
                 a.set_fitted(parts);
                 lc.hidden = a.hidden_nodes();
             }
@@ -3058,6 +3099,11 @@ int main(int argc, char** argv) {
             }
             lc.mn = lm->model.min;
             lc.mx = lm->model.max;
+            if (lm->def_ok && settings.updated()) {  // lifted, lowered, big tyres (stance.h)
+                auto sd = std::make_shared<gh::StanceDraw>();
+                gh::stance_draw(lm->model, lm->def, gh::stance_of(lm->def, c.parts), *sd);
+                if (sd->any) { lc.mx.y += sd->top_rise; lc.stance = sd; }
+            }
             if (!paint_colors.empty()) {
                 const auto& col = paint_colors[size_t(c.paint % int(paint_colors.size()))];
                 lc.paint[0] = col[0]; lc.paint[1] = col[1]; lc.paint[2] = col[2]; lc.paint[3] = 1;
@@ -3339,7 +3385,7 @@ int main(int argc, char** argv) {
             c.career_num = ++m->last_car_num;
             ++m->career_cars;
             c.in_workshop = m->workshop_car() == nullptr;
-            for (const auto& f : car_state->fitted()) c.parts.push_back({f.id, c.car_id, f.condition, f.wiggle, f.bolted, f.bolts_out});
+            for (const auto& f : car_state->fitted()) c.parts.push_back({f.id, c.car_id, f.condition, f.wiggle, f.bolted, f.bolts_out, f.size, f.wide, f.lib});
             c.kit = gh::has_kit(car_def);
             m->cars.push_back(c);
             gh::note_car_bought(*m, c, float(price));
@@ -3431,7 +3477,7 @@ int main(int argc, char** argv) {
         if (!gh::load_cardef(pack_for(info->folder), info->folder, def, err)) return false;
         gh::Auto a(def);
         std::vector<gh::FittedPart> parts;
-        for (const auto& p : c.parts) parts.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out});
+        for (const auto& p : c.parts) parts.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out, p.size, p.wide, p.lib});
         a.set_fitted(parts);
         fn(a, def);
         return true;
@@ -3465,7 +3511,7 @@ int main(int argc, char** argv) {
             if (it != lot_list_defs.end()) {
                 gh::Auto a(it->second);
                 std::vector<gh::FittedPart> parts;
-                for (const auto& p : c->parts) parts.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out});
+                for (const auto& p : c->parts) parts.push_back({p.id, p.condition, p.bolted, p.wiggle, p.bolts_out, p.size, p.wide, p.lib});
                 a.set_fitted(parts);
                 r.name = it->second.name;
                 r.condition = gh::condition_percent(a);
@@ -7330,6 +7376,11 @@ int main(int argc, char** argv) {
                                            : std::vector<gh::PartLook>{};
             if (!car_looks.empty()) items[0].looks = &car_looks;
             if (car_state) items[0].hidden_nodes = &car_hidden;
+            refresh_car_stance();
+            if (car_stance.any && !in_yard) {
+                items[0].node_xf = &car_stance.node_xf;
+                items[0].deform = &car_stance.deform;
+            }
             if (in_yard && !shelf_place.empty()) {  // every part on the shelf, one copy of the car each
                 gh::Renderer3D::Item base = items[0];
                 items.clear();
@@ -7442,6 +7493,7 @@ int main(int argc, char** argv) {
                     it.hidden_nodes = &lc.hidden;
                     if (settings.updated() && !lc.tints.empty()) it.tints = &lc.tints;
                     if (settings.updated() && !lc.looks.empty()) it.looks = &lc.looks;
+                    if (lc.stance) { it.node_xf = &lc.stance->node_xf; it.deform = &lc.stance->deform; }
                     items.push_back(it);
                 }
             if (ui.current_name() == "modeler") {  // the chosen piece stands out
@@ -7571,7 +7623,7 @@ int main(int argc, char** argv) {
                         }
                         boxes.push_back({lo, hi});
                     };
-                    if (car_gpu) world_box(car.min, car.max, car_place);
+                    if (car_gpu) world_box(car.min, car.max + gh::Vec3{0, car_stance.top_rise, 0}, car_place);
                     for (const auto& lc : lot_extra) world_box(lc.mn, lc.mx, lc.place);
                     lot_carport_tall = gh::lot_carport_blocked(scene, lot_row2_shown, boxes);
                     gh::add_lot_roof_shade(env, scene, lot_row2_shown, lot_carport_tall);

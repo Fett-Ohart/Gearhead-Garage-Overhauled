@@ -10,6 +10,12 @@
 
 namespace gh {
 
+class Auto;
+struct PartDef;
+struct FittedPart;
+// Enhanced wheels and stance fit rule (stance.h) for putting part d (as p) on the car: "" fits, else why not.
+std::string stance_fit_problem(const Auto& car, const PartDef& d, const FittedPart& p);
+
 class Workshop {
 public:
     // 0 = Complete (look only), else the Region of the tab.

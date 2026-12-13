@@ -4,7 +4,24 @@
 
 #include <algorithm>
 
+#include "stance.h"
+
 namespace gh {
+
+// Enhanced fit rule for wheels and stance (stance.h): a Huge tyre needs a lift, slammed takes Stock tyres only.
+std::string stance_fit_problem(const Auto& car, const PartDef& d, const FittedPart& p) {
+    if (!d.sizes && d.stance_step.empty()) return "";
+    std::string step;
+    int biggest = 0;
+    for (const auto& f : car.fitted()) {
+        const PartDef* fd = car.def().part(f.id);
+        if (!fd) continue;
+        if (!fd->stance_step.empty() && !(d.stance_step.size() && fd->mutex & d.mutex)) step = fd->stance_step;
+        if (fd->sizes) biggest = std::max(biggest, f.size);
+    }
+    if (!d.stance_step.empty()) return tyre_fit_problem(car.def(), d.stance_step, biggest);
+    return tyre_fit_problem(car.def(), step, p.size);
+}
 
 std::string Workshop::names(const Auto& car, const std::vector<int>& ids) {
     std::string out;
@@ -90,8 +107,18 @@ bool Workshop::click_bin(Auto& car, int row) {
         else status = d->name + " is already on";
         return false;
     }
+    if (std::string why = stance_fit_problem(car, *d, p); !why.empty()) {  // Enhanced: Huge tyres need a lift
+        status = why;
+        error = why;
+        return false;
+    }
     car.attach(p.id, p.condition, p.wiggle);
-    if (FittedPart* on = car.find(p.id)) on->bolts_out = all_bolts(*d);  // goes on loose; the wrench bolts it in
+    if (FittedPart* on = car.find(p.id)) {
+        on->bolts_out = all_bolts(*d);  // goes on loose; the wrench bolts it in
+        on->size = p.size;
+        on->wide = p.wide;
+        on->lib = p.lib;
+    }
     bin.erase(bin.begin() + i);
     scroll(0);
     status = "Fitted " + d->name;

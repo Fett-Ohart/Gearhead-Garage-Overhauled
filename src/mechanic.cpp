@@ -91,6 +91,9 @@ json part_json(const OwnedPart& p) {
     json j = {{"id", p.id}, {"car", p.car_id}, {"condition", p.condition}, {"wiggle", p.wiggle}};
     if (!p.bolted) j["bolted"] = false;
     if (p.bolts_out) j["bolts_out"] = p.bolts_out;
+    if (p.size) j["size"] = p.size;
+    if (p.wide) j["wide"] = true;
+    if (!p.lib.empty()) j["lib"] = p.lib;
     return j;
 }
 
@@ -102,6 +105,9 @@ OwnedPart part_from(const json& j) {
     p.wiggle = j.value("wiggle", 0.0f);
     p.bolted = j.value("bolted", true);
     p.bolts_out = j.value("bolts_out", uint32_t(0));
+    p.size = std::clamp(j.value("size", 0), 0, 2);
+    p.wide = j.value("wide", false);
+    if (auto l = j.find("lib"); l != j.end() && l->is_string()) p.lib = l->get<std::string>().substr(0, 64);
     return p;
 }
 
