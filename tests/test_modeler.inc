@@ -635,7 +635,7 @@ TEST(modeler_detail_kit) {
     // the whole kit fits in one model and the picker scrolls to the end of the list
     mc.reset(gh::starter_model());
     for (int i = 0; i < int(gh::ready_parts().size()); ++i) mc.add_ready(i);
-    CHECK(mc.doc.pieces.size() < 400);
+    CHECK(mc.doc.pieces.size() < gh::kMaxPieces);  // every ready part of every type at once still fits
 }
 
 TEST(modeler_remodel_official_car) {
@@ -1963,5 +1963,13 @@ TEST(modeler_ready_parts_per_vehicle_type) {
         if (q.name == "Left Outer Drive Wheel Hub") CHECK(q.pos.z > tk.doc.pieces[n0].pos.z + 8);
     }
     CHECK(wheels == 4);
+    // D3: the pre-war kit is in every car-type list; spokes sit just outside the tire's face
+    for (const char* n : {"Wood Spoke Wheels", "Wire Wheels", "Running Boards", "Separate Fenders", "Crank Handle", "Brass Lamps",
+                          "Brass Radiator Shell", "Bulb Horn", "Side-Mount Spare"})
+        CHECK(has(car, n) && has(rig, n) && !has(bike, n));
+    for (const auto& rp : gh::ready_parts())
+        if (rp.name == "Wood Spoke Wheels")
+            for (const auto& q : rp.pieces)
+                if (q.name == "Left Front Wheel Spoke 1") CHECK(q.pos.z > 62 + 7 && q.part == "Left Front Wheel");
     gh::reset_kind_profiles();
 }

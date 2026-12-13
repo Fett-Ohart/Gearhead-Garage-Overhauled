@@ -1569,6 +1569,72 @@ const std::vector<ReadyPart>& ready_parts() {
             };
             v.push_back({"Wrap-round Bumpers", {wrap("Front Bumper", 156, 1), wrap("Rear Bumper", -156, -1)}});
         }
+        {   // D3: pre-war parts kit (Model T era): wood and wire spoke wheels, running boards, separate fenders, crank,
+            // brass lamps, radiator shell and bulb horn, placed for the starter model's size
+            const std::array<float, 3> brass{0.80f, 0.62f, 0.26f}, wood{0.55f, 0.36f, 0.18f}, cream{0.90f, 0.86f, 0.74f};
+            const char* wn[4] = {"Left Front Wheel", "Right Front Wheel", "Left Rear Wheel", "Right Rear Wheel"};
+            auto spoked = [&](bool wire) {
+                std::vector<MPiece> w;
+                for (int i = 0; i < 4; ++i) {
+                    const float x = i < 2 ? 100.0f : -100.0f, side = i % 2 == 0 ? 1.0f : -1.0f, y = g + 24;
+                    MPiece tire = P(wn[i], Shape::wheel, 3, {x, y, 62 * side}, {48, 48, 14}, wire ? cream : black);
+                    w.push_back(tire);
+                    const int n = wire ? 16 : 12;
+                    for (int k = 0; k < n; ++k) {
+                        const float a = float(k) * 360.0f / float(n), ar = a * kPi / 180;
+                        const float face = 62 * side + side * (wire ? 7.4f : 7.8f);  // just outside the tire's face (width 14)
+                        MPiece sp = wire ? R(P((std::string(wn[i]) + " Spoke " + std::to_string(k + 1)).c_str(), Shape::round, 3,
+                                                 {x + 8.5f * std::sin(ar), y + 8.5f * std::cos(ar), face}, {0.7f, 15, 0.7f}, chrome, 5, 0,
+                                                 {0, 0, -a + (k % 2 ? 8.0f : -8.0f)}), 0, wn[i])
+                                         : R(P((std::string(wn[i]) + " Spoke " + std::to_string(k + 1)).c_str(), Shape::box, 3,
+                                                 {x + 8 * std::sin(ar), y + 8 * std::cos(ar), face}, {2.6f, 14, 2.2f}, wood, 10, 0, {0, 0, -a}), 0.4f, wn[i]);
+                        w.push_back(sp);
+                    }
+                    w.push_back(R(P((std::string(wn[i]) + " Hub").c_str(), Shape::round, 3, {x, y, 62 * side + side * 8.6f}, {6, 3, 6},
+                                    wire ? chrome : brass, 5, 0, {90, 0, 0}), 0, wn[i], true));
+                }
+                return w;
+            };
+            v.push_back({"Wood Spoke Wheels", spoked(false)});
+            v.push_back({"Wire Wheels", spoked(true)});
+            v.push_back({"Running Boards", {R(P("Left Running Board", Shape::box, 2, {0, g + 16, 66}, {130, 2, 14}, black, 9), 0.5f),
+                                            R(P("Right Running Board", Shape::box, 2, {0, g + 16, -66}, {130, 2, 14}, black, 9), 0.5f)}});
+            {   // separate fenders: a thin arch over each wheel; the fronts sweep back and down to the running boards
+                std::vector<MPiece> f;
+                const char* fnm[4] = {"Left Front Fender", "Right Front Fender", "Left Rear Fender", "Right Rear Fender"};
+                for (int i = 0; i < 4; ++i) {
+                    const bool fr = i < 2;
+                    const float side = i % 2 == 0 ? 1.0f : -1.0f;
+                    MPiece p = P(fnm[i], Shape::shell, 2, {fr ? 92.0f : -100.0f, g + 40, 64 * side}, {80, 22, 18}, black);
+                    p.paint = true;
+                    p.smooth = true;
+                    if (fr) p.sections = {{-40, -24, -22, 8, 8, 0.6f}, {-26, -16, -12, 8, 8, 0.6f}, {-10, -2, 4, 8, 8, 0.7f},
+                                          {6, 2, 8, 8, 8, 0.7f}, {22, -2, 4, 8, 8, 0.7f}, {34, -10, -6, 7, 7, 0.7f}};
+                    else p.sections = {{-34, -10, -6, 7, 7, 0.7f}, {-22, -2, 4, 8, 8, 0.7f}, {-6, 2, 8, 8, 8, 0.7f},
+                                       {10, -2, 4, 8, 8, 0.7f}, {26, -16, -12, 8, 8, 0.6f}, {36, -24, -22, 8, 8, 0.6f}};
+                    fit_shell_size(p);
+                    f.push_back(p);
+                }
+                v.push_back({"Separate Fenders", f});
+            }
+            {
+                MPiece crank = bike_tube("Crank Handle", {{140, g + 30, 0}, {152, g + 30, 0}, {152, g + 22, 0}, {152, g + 22, 6}}, 1.6f, dark, 1);
+                v.push_back({"Crank Handle", {crank, R(P("Crank Grip", Shape::round, 1, {152, g + 22, 9}, {3, 7, 3}, wood, 10, 0, {90, 0, 0}), 0, "Crank Handle", true)}});
+            }
+            v.push_back({"Brass Lamps", {R(P("Left Headlight", Shape::round, 2, {150, g + 62, 46}, {16, 12, 16}, brass, 5, 0, {0, 0, 90}), 0, "", true),
+                                         R(P("Left Headlight Lens", Shape::round, 2, {156.5f, g + 62, 46}, {13, 1, 13}, white, 2, 0, {0, 0, 90}), 0, "Left Headlight", true),
+                                         R(P("Right Headlight", Shape::round, 2, {150, g + 62, -46}, {16, 12, 16}, brass, 5, 0, {0, 0, 90}), 0, "", true),
+                                         R(P("Right Headlight Lens", Shape::round, 2, {156.5f, g + 62, -46}, {13, 1, 13}, white, 2, 0, {0, 0, 90}), 0, "Right Headlight", true),
+                                         R(P("Left Cowl Lamp", Shape::round, 2, {40, g + 70, 60}, {7, 9, 7}, brass, 5), 0, "Cowl Lamps", true),
+                                         R(P("Right Cowl Lamp", Shape::round, 2, {40, g + 70, -60}, {7, 9, 7}, brass, 5), 0, "Cowl Lamps", true)}});
+            v.push_back({"Brass Radiator Shell", {R(P("Radiator Shell", Shape::box, 1, {148, g + 62, 0}, {6, 46, 42}, brass, 5), 1.5f),
+                                                  R(P("Radiator Core", Shape::box, 1, {151, g + 60, 0}, {1, 38, 34}, dark, 1), 0, "Radiator Shell"),
+                                                  R(P("Radiator Cap", Shape::round, 1, {148, g + 88, 0}, {6, 4, 6}, brass, 5), 0, "Radiator Shell", true)}});
+            v.push_back({"Bulb Horn", {R(P("Horn Trumpet", Shape::round, 2, {70, g + 70, 58}, {4, 34, 4}, brass, 5, 0, {0, 0, 80}), 0, "Bulb Horn", true),
+                                       R(P("Horn Bulb", Shape::ball, 2, {52, g + 72, 58}, {9, 9, 9}, black, 9), 0, "Bulb Horn", true)}});
+            v.push_back({"Side-Mount Spare", {R(P("Side-Mount Spare", Shape::wheel, 3, {70, g + 40, 70}, {44, 44, 12}, black, 0, 0, {0, 0, 0}), 0),
+                                              R(P("Spare Strap", Shape::box, 3, {70, g + 62, 70}, {3, 2, 13}, dark), 0, "Side-Mount Spare")}});
+        }
         for (const auto& bp : bike_ready_parts()) v.push_back(bp);
         {   // G1: ready parts for the other vehicle types, placed by shares of the model's size (ReadyPart::fit)
             const std::array<float, 3> steel{0.55f, 0.56f, 0.58f}, amber2{0.95f, 0.55f, 0.10f}, tint{0.12f, 0.14f, 0.16f},
