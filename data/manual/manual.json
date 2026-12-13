@@ -592,6 +592,10 @@
     "In the Model Creator give each piece a paint zone: roof, upper or lower body, stripe, trim, wood panel, rim or glass. Two tone and stripes follow the zones.",
     "A stripe guide sets where racing and side stripes run. Factory colours in vehicle settings pick the colours it comes in."
    ],
+   "pic": {
+    "file": "manual/pics/editor_paint.png",
+    "caption": "Racing stripes tried on in the Car Editor."
+   },
    "see": [
     "paint_more",
     "modeler_tools",
