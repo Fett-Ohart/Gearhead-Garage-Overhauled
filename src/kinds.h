@@ -30,6 +30,16 @@ struct KindSet {
     int id_first = -1, id_last = -1;  // the save ids its vehicles use
 };
 
+// The parts every vehicle of a type should have (data/kinds "standard", Fett's full-parts rule): rows of
+// [label, regex, library part id?]; the regex (any case, searched in part names) must match a stock part for a
+// stock row and an aftermarket part for an upgrade row; min_upgrades distinct aftermarket parts in all.
+struct StandardRow { std::string label, regex, lib; };
+struct StandardKit {
+    int min_upgrades = 0;
+    std::vector<StandardRow> stock, upgrades;
+    bool empty() const { return stock.empty() && upgrades.empty() && min_upgrades == 0; }
+};
+
 struct KindProfile {
     std::string id = "car";        // car.json "kind"
     std::string label = "Car";     // shown in the Model Creator's New list and the editor
@@ -50,12 +60,14 @@ struct KindProfile {
     bool hitch = false;  // A4: one of these needs a hitch marked (a trailer's coupler): the Model Creator's check says so
     bool engine = true;            // has an engine (a trailer doesn't: no engine block or starter needed, no start sound)
     bool interior = false;         // has a living area: the Workshop shows an INTERIOR tab for the marked pieces (campers, RVs)
+    StandardKit standard;          // the standard parts list (empty: no check)
     std::vector<KindSet> sets;     // shipped sets with their own share of this type's picks (cars: the 2000s cars)
 };
 
 // The types: built-in car and bike, then data/kinds/*.json from the pack (a file with a built-in id replaces it).
 void load_kind_profiles(const AssetPack& pack);
 void reset_kind_profiles();  // back to the two built in (tests)
+void set_kind_profile_for_tests(const KindProfile& k);  // adds or replaces one type (tests)
 const std::vector<KindProfile>& kind_profiles();
 // The profile for a "kind" string ("" or unknown: car).
 const KindProfile& kind_profile(const std::string& id);

@@ -555,7 +555,7 @@
    "depth": [
     "Vehicle settings: year, how often it comes up, value, sale days, engine, horsepower, factory colours, unlock.",
     "Bolt tools mirror, copy from the other side, place in a ring, spread or clear bolts. A live bolt count compares the car with a typical one of its type.",
-    "Paint preview tries every style and finish. Part descriptions show when the pointer rests on a part."
+    "Standard parts lists what a vehicle still lacks. Paint preview tries styles and finishes."
    ],
    "see": [
     "car_editor",
@@ -618,7 +618,7 @@
    "section": "Model Creator",
    "title": "Model Creator Tools",
    "basics": [
-    "TOOLS in the Model Creator: views, repeat, spin, taper, bend, measure, a size ghost of any official vehicle, a model check and earlier saves."
+    "TOOLS in the Model Creator: views, repeat, spin, taper, bend, measure, a size ghost, a model check (with missing standard parts) and earlier saves."
    ],
    "depth": [
     "Hoods, doors, trunk lids and tailgates can move, and open on the auction turntable. Add decal spots, roof colour pieces, paint zones, a stripe guide, lamps, the hitch, the engine sound and a chrome shell over any piece. Mark a piece Inside for the INTERIOR tab of a camper or RV.",
