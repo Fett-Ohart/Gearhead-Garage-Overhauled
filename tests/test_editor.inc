@@ -172,3 +172,26 @@ TEST(editor_bolts_and_hit_point) {
     CHECK(at.x >= m.min.x - 0.01f && at.x <= m.max.x + 0.01f && at.y >= m.min.y - 0.01f && at.y <= m.max.y + 0.01f);
     std::filesystem::remove_all(gh::u8path(root).parent_path());
 }
+
+TEST(editor_take_apart_check_every_vehicle) {
+    gh::AssetPack p;
+    if (!p.open(GH_DEFAULT_ASSETS)) return;
+    int checked = 0;
+    for (const auto& ci : gh::list_cars(p)) {
+        gh::CarDef def;
+        std::string err;
+        if (!gh::load_cardef(p, ci.folder, def, err)) continue;
+        const auto issues = gh::take_apart_check(def);
+        for (const auto& is : issues) std::printf("    take-apart %s: %s\n", ci.folder.c_str(), is.text.c_str());
+        CHECK(issues.empty());
+        ++checked;
+    }
+    CHECK(checked > 10);
+    // a part that waits on itself through another never comes off; the check names it
+    gh::CarDef d;
+    d.parts.resize(2);
+    d.parts[0].id = 100; d.parts[0].name = "Hood"; d.parts[0].remove_dep = {101};
+    d.parts[1].id = 101; d.parts[1].name = "Latch"; d.parts[1].remove_dep = {100};
+    const auto loop = gh::take_apart_check(d);
+    CHECK(loop.size() >= 2 && loop[0].text.find("can't come off") != std::string::npos);
+}

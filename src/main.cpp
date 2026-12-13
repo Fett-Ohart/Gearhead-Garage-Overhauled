@@ -511,7 +511,11 @@ int main(int argc, char** argv) {
     gh::Roster sandbox_roster(gh::u8path(userdir.empty() ? "." : userdir) / "mechanics" / "sandbox");
     sandbox_roster.load();
     bool in_sandbox = false;
-    auto active_roster = [&]() -> gh::Roster& { return in_sandbox ? sandbox_roster : roster; };
+    // The Car Editor's practice workshop (C1): one throwaway mechanic whose workshop holds the car being edited.
+    gh::Roster practice_roster(gh::u8path(userdir.empty() ? "." : userdir) / "mechanics" / "practice");
+    practice_roster.load();
+    bool in_practice = false;
+    auto active_roster = [&]() -> gh::Roster& { return in_practice ? practice_roster : in_sandbox ? sandbox_roster : roster; };
     auto mech = [&]() -> gh::Mechanic* {
         gh::Roster& r = active_roster();
         return mech_slot >= 0 && r.at(mech_slot) ? &*r.at(mech_slot) : nullptr;
@@ -600,7 +604,8 @@ int main(int argc, char** argv) {
     // Each owned car's paint texture: mechanics/paint/<row>-<car number>.png (the customer's car: <row>-job.png).
     auto paint_path = [&](const gh::OwnedCar& c) {
         gh::Mechanic* m = mech();
-        auto dir = gh::u8path(userdir.empty() ? "." : userdir) / "mechanics" / (in_sandbox ? "sandbox/paint" : "paint");
+        auto dir = gh::u8path(userdir.empty() ? "." : userdir) / "mechanics" /
+                   (in_practice ? "practice/paint" : in_sandbox ? "sandbox/paint" : "paint");
         return gh::u8str(dir / (std::to_string(m ? m->slot : 0) + "-" + (c.job_car ? std::string("job") : std::to_string(c.career_num)) + ".png"));
     };
     auto save_paint_for = [&](const gh::OwnedCar& c) {
@@ -858,6 +863,7 @@ int main(int argc, char** argv) {
             b.hotspot = false; b.text = true;
             return b;
         };
+        es.buttons.push_back(text_button("editor_tools", "TOOLS", "editor_tools", {100, 446, 84, 24}));
         es.buttons.push_back(text_button("editor_import", "IMPORT", "editor_import", {188, 446, 80, 24}));
         es.buttons.push_back(text_button("editor_open", "OPEN CAR", "editor_open", {272, 446, 104, 24}));
         es.buttons.push_back(text_button("editor_save_own", "SAVE", "editor_save_own", {380, 446, 64, 24}));
@@ -2818,6 +2824,12 @@ int main(int argc, char** argv) {
                  "If you leave now, you'll have to restart this job when you return!", "jobexit"));
             return;
         }
+        if (in_practice && action.rfind("goto:", 0) == 0 && action != "goto:workshop" && action != "goto:catalog" &&
+            action != "goto:junkyard") {  // C1: leaving the practice workshop goes back to the Car Editor
+            sign_out();
+            in_practice = false;
+            action = "goto:editor";
+        }
         if (action == "goto:signin" && ui.current_name() == "editor" && editor.dirty()) {
             dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Not Saved",
                                       "Your changes to " + editor.def().name + " aren't saved. Leave anyway?", "editorleave");
@@ -3211,7 +3223,64 @@ int main(int argc, char** argv) {
             paint_reset();
             modeler_build(true);
             SDL_Log("screen: modeler");
+        } else if (action == "editor_tools") {  // the Car Editor's TOOLS list (C1-C12)
+            editor.commit_typing();
+            std::vector<std::string> rows, ids;
+            auto row = [&](const std::string& id, const std::string& text) { ids.push_back(id); rows.push_back(text); };
+            if (editor.has_car()) {
+                row("practice", "Try it in the workshop (practice: nothing is kept)");
+                row("takeapart", "Take-apart check (can every part come off and go back on?)");
+            }
+            if (rows.empty()) row("none", "Open a car first.");
+            editor.open_list("TOOLS", rows, ids);
+        } else if (action.rfind("editortool:", 0) == 0) {
+            const std::string t = action.substr(11);
+            editor.close_picker();
+            if (t == "practice") {
+                if (editor.dirty()) { editor.status = "Save your changes first, then try it."; return; }
+                int car_id = -1;
+                for (const auto& ci : car_infos) if (ci.folder == editor.car().folder) { car_id = ci.id; break; }
+                gh::CarDef def;
+                std::string err;
+                if (car_id < 0 || !gh::load_cardef(pack_for(editor.car().folder), editor.car().folder, def, err) || def.parts.empty()) {
+                    editor.status = "Can't try this one in the workshop.";
+                    return;
+                }
+                if (!practice_roster.at(0)) practice_roster.create(0, "Practice");
+                gh::Mechanic* pm = practice_roster.at(0) ? &*practice_roster.at(0) : nullptr;
+                if (!pm) { editor.status = "Can't set up the practice workshop."; return; }
+                pm->sandbox = true;  // money never runs out; nothing counts towards records or badges
+                pm->cars.clear();
+                pm->job = -1;
+                gh::Auto a(def);
+                a.fill_stock();
+                gh::OwnedCar c;
+                c.car_id = car_id;
+                c.in_workshop = true;
+                c.career_num = 1;
+                c.complete_shown = true;  // no "Car Complete" box: it's whole on purpose
+                for (const auto& f : a.fitted()) c.parts.push_back({f.id, car_id, 3, 0, true, 0});
+                c.kit = gh::has_kit(def);
+                pm->cars.push_back(c);
+                practice_roster.save(*pm);
+                sounds.play(ui.click_sound());
+                in_sandbox = false;
+                in_practice = true;
+                pending_signin = 0;
+                return;
+            }
+            if (t == "takeapart") {  // C2
+                const auto issues = gh::take_apart_check(editor.live_def());
+                if (issues.empty()) { editor.status = "Take-apart check: every part comes off and goes back on."; return; }
+                std::vector<std::string> rows, ids;
+                for (const auto& is : issues) { rows.push_back(is.text); ids.push_back("select:" + std::to_string(is.part)); }
+                editor.open_list("TAKE-APART CHECK: " + std::to_string(issues.size()) + " TO LOOK AT", rows, ids);
+                return;
+            }
+            if (t.rfind("select:", 0) == 0) { editor.select(std::atoi(t.c_str() + 7)); return; }
+            return;
         } else if (action == "editor_open") {
+            editor.close_picker();
             editor.picker_import = false;
             editor.refresh(pack, custom_pack);
             editor.picker_open = true;
@@ -3221,6 +3290,7 @@ int main(int argc, char** argv) {
             std::error_code ec;
             std::filesystem::create_directories(gh::u8path(editor.import_dir), ec);
             editor.import_files = gh::importable_files(editor.import_dir);
+            editor.close_picker();
             editor.picker_import = true;
             editor.picker_scroll = 0;
             editor.picker_open = true;
@@ -3432,7 +3502,7 @@ int main(int argc, char** argv) {
              purpose == "modelerpartmode" || purpose.rfind("partopen:", 0) == 0 || purpose == "editorresetaddons") && button == "yes") act(purpose + "_go");
         int slot = signin.answer(dlg, button);
         signin.update_buttons(ui);
-        if (slot >= 0) { in_sandbox = false; pending_signin = slot; }  // after one frame of the loading screen
+        if (slot >= 0) { in_sandbox = false; in_practice = false; pending_signin = slot; }  // after one frame of the loading screen
         for (int r = 0; r < gh::Mechanic::kMaxSlots; ++r)  // a deleted mechanic takes its sandbox with it
             if (!roster.at(r) && sandbox_roster.at(r)) {
                 sandbox_roster.remove(r);
@@ -3888,10 +3958,16 @@ int main(int argc, char** argv) {
         }
         if (ui.current_name() == "editor" && editor.picker_open) {
             int i = editor.picker_at(p.x, p.y);
-            if (i == -2) { editor.picker_open = false; sounds.play(ui.click_sound()); }
+            if (i == -2) { editor.close_picker(); sounds.play(ui.click_sound()); }
+            else if (i >= 0 && !editor.list_rows.empty()) {  // TOOLS and its lists
+                sounds.play(ui.click_sound());
+                const std::string id = size_t(i) < editor.list_ids.size() ? editor.list_ids[size_t(i)] : std::string();
+                act("editortool:" + id);
+            }
             else if (i >= 0) {
                 sounds.play(ui.click_sound());
                 editor.picker_open = false;
+                editor.picker_find.clear();
                 if (editor.picker_import) {
                     const std::string file = editor.import_files[size_t(i)];
                     if (editor.dirty())
@@ -4185,7 +4261,7 @@ int main(int argc, char** argv) {
             click_bin(p);
             if (ui.current_name() == "signin") {
                 int r = signin.row_at(p.x, p.y);
-                if (r >= 0) { sounds.play(ui.click_sound()); in_sandbox = false; pending_signin = r; }
+                if (r >= 0) { sounds.play(ui.click_sound()); in_sandbox = false; in_practice = false; pending_signin = r; }
             }
         }
         act(a);
@@ -4582,7 +4658,8 @@ int main(int argc, char** argv) {
             ratchet_done();
         }
         // Typing only while a box asks for it.
-        bool want_text = (dlg.open() && dlg.purpose().rfind("new:", 0) == 0) || (ui.current_name() == "editor" && editor.typing()) ||
+        bool want_text = (dlg.open() && dlg.purpose().rfind("new:", 0) == 0) || (ui.current_name() == "editor" && (editor.typing() || editor.picker_open)) ||
+                         (ui.current_name() == "modeler" && modeler.picker_open && settings.updated()) ||
                          (ui.current_name() == "modeler" && modeler.typing()) || (ui.current_name() == "catalog" && find_typing);
         if (ui.current_name() != "catalog" && (find_typing || !catalog.find.empty())) { find_typing = false; catalog.find.clear(); }
         if (ui.current_name() == "modeler" && modeler_built != modeler.version()) modeler_build(false);
@@ -4793,6 +4870,8 @@ int main(int argc, char** argv) {
                         break;
                     }
                     if (dlg.open()) dlg.type(ev.text.text);
+                    else if (ui.current_name() == "editor" && editor.picker_open) editor.find_type(ev.text.text);  // C9
+                    else if (ui.current_name() == "modeler" && modeler.picker_open) modeler.find_type(ev.text.text);
                     else if (ui.current_name() == "editor") editor.type(ev.text.text);
                     else if (ui.current_name() == "modeler") modeler.type(ev.text.text);
                     break;
@@ -4814,6 +4893,7 @@ int main(int argc, char** argv) {
                             (ev.key.key == SDLK_Z && (ev.key.mod & SDL_KMOD_CTRL) && (ev.key.mod & SDL_KMOD_SHIFT))) { modeler.redo(); break; }
                         if (ev.key.key == SDLK_Z && (ev.key.mod & SDL_KMOD_CTRL)) { modeler.undo(); break; }
                         if (ev.key.key == SDLK_ESCAPE && modeler.picker_open) { modeler.picker_open = false; break; }
+                        if (ev.key.key == SDLK_BACKSPACE && modeler.picker_open) { modeler.find_type("\\b"); break; }
                         if (ev.key.key == SDLK_ESCAPE && !modeler.active_tool.empty()) { modeler.cancel_tool(); break; }
                         if (ev.key.key == SDLK_ESCAPE && modeler.measuring) { modeler.measuring = false; modeler.measure_from = -1; modeler.status.clear(); break; }
                         if ((ev.key.key == SDLK_ESCAPE || ev.key.key == SDLK_INSERT) && modeler.active_handle >= 0) {
@@ -4854,8 +4934,9 @@ int main(int argc, char** argv) {
                             if (axis >= 0) { editor.nudge(editor.selected, 0, axis, amount); break; }
                             if (k == SDLK_ESCAPE) { editor.place_mode = false; break; }
                         }
+                        if (ev.key.key == SDLK_BACKSPACE && editor.picker_open) { editor.find_type("\\b"); break; }
                         if (ev.key.key == SDLK_ESCAPE && (editor.picker_open || editor.rel_mode != gh::CarEditor::Relation::none)) {
-                            editor.picker_open = false;
+                            editor.close_picker();
                             editor.rel_mode = gh::CarEditor::Relation::none;
                             break;
                         }

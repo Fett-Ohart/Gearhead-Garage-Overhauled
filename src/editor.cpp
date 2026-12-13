@@ -1,9 +1,12 @@
 #include "editor.h"
 
+#include "autocar.h"
+
 #include "import.h"
 #include "modeler.h"
 
 #include <algorithm>
+#include <functional>
 #include <cctype>
 #include <cstring>
 #include <filesystem>
@@ -1077,6 +1080,124 @@ void CarEditor::select_mesh(const std::string& mesh) {
     selected = -1;
 }
 
+void CarEditor::open_list(std::string title, std::vector<std::string> rows, std::vector<std::string> ids) {
+    list_title = std::move(title);
+    list_rows = std::move(rows);
+    list_ids = std::move(ids);
+    list_ids.resize(list_rows.size());
+    picker_import = false;
+    picker_scroll = 0;
+    picker_find.clear();
+    picker_open = true;
+}
+
+std::string CarEditor::picker_row_text(int i) const {
+    if (i < 0 || i >= picker_count()) return {};
+    if (!list_rows.empty()) return list_rows[size_t(i)];
+    if (picker_import) return u8str(u8path(import_files[size_t(i)]).filename());
+    return cars_[size_t(i)].name;
+}
+
+void CarEditor::find_type(const std::string& text) {
+    if (text == "\\b") { if (!picker_find.empty()) picker_find.pop_back(); }
+    else if (picker_find.size() < 24) picker_find += text;
+    if (picker_find.empty()) return;
+    const std::string want = lower(picker_find);
+    for (int i = 0; i < picker_count(); ++i)
+        if (lower(picker_row_text(i)).find(want) != std::string::npos) {
+            picker_scroll = std::clamp(i, 0, std::max(0, picker_count() - picker_rows()));
+            return;
+        }
+}
+
+std::vector<TakeApartIssue> take_apart_check(const CarDef& def) {
+    std::vector<TakeApartIssue> out;
+    auto index_of = [&](int id) {
+        for (size_t i = 0; i < def.parts.size(); ++i) if (def.parts[i].id == id) return int(i);
+        return -1;
+    };
+    auto name_of = [&](int id) { const PartDef* p = def.part(id); return p ? p->name : "part " + std::to_string(id); };
+    Auto a(def);
+    a.fill_stock();
+    std::vector<int> stock;
+    for (const auto& f : a.fitted()) stock.push_back(f.id);
+    if (stock.empty()) { out.push_back({-1, "No stock parts: nothing goes on the car."}); return out; }
+    // Can a part go on at all? From a bare car, fit what it needs first (deepest
+    // first), taking off whatever is in the way of each step.
+    std::function<bool(Auto&, int, int)> fit = [&](Auto& c, int id, int depth) -> bool {
+        if (c.is_fitted(id)) return true;
+        const PartDef* d = def.part(id);
+        if (!d || depth > 12) return false;
+        for (int dep : d->attach_dep) {
+            if (c.can_attach(id) || c.is_fitted(dep)) continue;
+            if (d->amea) {  // any part sharing the dependency's mutex bits will do: try them in turn
+                bool any = fit(c, dep, depth + 1);
+                const PartDef* dd = def.part(dep);
+                for (const auto& q : def.parts)
+                    if (!any && dd && q.id != dep && (q.mutex & dd->mutex)) any = fit(c, q.id, depth + 1);
+                if (!any) return false;
+            } else if (!fit(c, dep, depth + 1)) {
+                return false;
+            }
+        }
+        for (int tries = 0; tries < 64 && c.conflict(id); ++tries) {  // what it swaps with comes off (and what blocks that)
+            const int other = c.conflict(id)->id;
+            if (c.remove(other)) continue;
+            bool took = false;
+            for (const auto& f : std::vector<FittedPart>(c.fitted()))
+                if (f.id != other && c.remove(f.id)) { took = true; break; }
+            if (!took) return false;
+        }
+        return c.attach(id, 3);
+    };
+    for (const auto& p : def.parts) {  // a stock part not on the stock car (nor swapping with one) must go on some way
+        if (p.custom || a.is_fitted(p.id) || a.conflict(p.id)) continue;
+        Auto c(def);
+        if (fit(c, p.id, 0)) continue;  // it sits on an upgrade (the original's Hemi or monster kits)
+        const FitCheck why = c.can_attach(p.id);
+        std::string need;
+        for (int o : why.parts) need += (need.empty() ? "" : " and ") + name_of(o);
+        out.push_back({index_of(p.id), p.name + " can never go on" + (need.empty() ? "." : ": it needs " + need + " too.")});
+    }
+    // off, as many passes as it takes
+    for (bool more = true; more;) {
+        more = false;
+        for (int id : stock)
+            if (a.is_fitted(id) && a.remove(id)) more = true;
+    }
+    for (int id : stock)
+        if (a.is_fitted(id)) {
+            const FitCheck c = a.can_remove(id);
+            std::string why;
+            for (int o : c.parts) why += (why.empty() ? "" : ", ") + name_of(o);
+            out.push_back({index_of(id), name_of(id) + " can't come off" + (why.empty() ? "." : " (waits on " + why + ").")});
+        }
+    // and back on
+    for (bool more = true; more;) {
+        more = false;
+        for (int id : stock)
+            if (!a.is_fitted(id) && a.attach(id, 3)) more = true;
+    }
+    for (int id : stock)
+        if (!a.is_fitted(id)) {
+            const FitCheck c = a.can_attach(id);
+            std::string why;
+            for (int o : c.parts) why += (why.empty() ? "" : ", ") + name_of(o);
+            out.push_back({index_of(id), name_of(id) + " can't go back on" + (why.empty() ? "." : " (needs " + why + ").")});
+        }
+    for (const auto& p : def.parts) {
+        if (!p.custom) continue;
+        Auto c(def);
+        if (!fit(c, p.id, 0)) {
+            const FitCheck why = c.can_attach(p.id);
+            std::string need;
+            for (int o : why.parts) need += (need.empty() ? "" : " and ") + name_of(o);
+            out.push_back({index_of(p.id), p.name + " (aftermarket) can never go on" + (need.empty() ? "." : ": it needs " + need + " too.")});
+        }
+    }
+    return out;
+}
+
 int CarEditor::picker_at(float x, float y) const {
     const SDL_Rect& p = kPicker;
     if (x >= p.x + p.w - 80 && x < p.x + p.w - 10 && y >= p.y + p.h - 24 && y < p.y + p.h - 6) return -2;
@@ -1281,9 +1402,23 @@ void CarEditor::draw_picker(Draw2D& d, const Fonts& f) const {
         d.fill_rect(fr(p), kWhite);
         d.fill_rect({float(p.x), float(p.y), float(p.w), float(kHeaderH)}, kHeader);
         d.frame_rect(fr(p), kBlue);
-        f.tiny_black.draw(d, picker_import ? "IMPORT CAR" : "OPEN CAR", float(p.x + 6), float(p.y + (kHeaderH - f.tiny_black.height()) / 2));
+        f.tiny_black.draw(d, !list_rows.empty() ? list_title : picker_import ? "IMPORT CAR" : "OPEN CAR", float(p.x + 6),
+                          float(p.y + (kHeaderH - f.tiny_black.height()) / 2));
+        if (!picker_find.empty()) {  // C9: what's been typed, and the rows that hold it are marked
+            const std::string t = "Find: " + picker_find;
+            f.tiny_black.draw(d, t, float(p.x + p.w - 10 - f.tiny_black.width(t)), float(p.y + (kHeaderH - f.tiny_black.height()) / 2));
+        } else if (!list_rows.empty() || picker_count() > picker_rows()) {
+            const std::string t = "Type to find";
+            f.tiny_black.draw(d, t, float(p.x + p.w - 10 - f.tiny_black.width(t)), float(p.y + (kHeaderH - f.tiny_black.height()) / 2));
+        }
         const float ptop = float(p.y + kHeaderH + 4);
-        if (picker_import) {
+        const std::string want = lower(picker_find);
+        for (int r = 0; !want.empty() && r < picker_rows() && picker_scroll + r < picker_count(); ++r)
+            if (lower(picker_row_text(picker_scroll + r)).find(want) != std::string::npos)
+                d.fill_rect({float(p.x + 1), ptop + float(r * kRowH), 4, float(kRowH)}, kBlue);
+        for (int r = 0; !list_rows.empty() && r < picker_rows() && picker_scroll + r < int(list_rows.size()); ++r)
+            f.tiny_black.draw(d, f.tiny_black.fit(list_rows[size_t(picker_scroll + r)], p.w - 20), float(p.x + 8), ptop + float(r * kRowH) + 2);
+        if (picker_import && list_rows.empty()) {
             if (import_files.empty()) {
                 f.tiny_black.draw(d, "No .spec, .3ds, .gltf, .glb or .obj files in", float(p.x + 8), ptop + 2);
                 f.tiny_black.draw(d, f.tiny_black.fit(import_dir, p.w - 16), float(p.x + 8), ptop + 2 + kRowH);
@@ -1300,7 +1435,7 @@ void CarEditor::draw_picker(Draw2D& d, const Fonts& f) const {
                 f.tiny_black.draw(d, kind, float(p.x + p.w - 100), y + 2);
             }
         }
-        for (int r = 0; !picker_import && r < picker_rows() && picker_scroll + r < int(cars_.size()); ++r) {
+        for (int r = 0; !picker_import && list_rows.empty() && r < picker_rows() && picker_scroll + r < int(cars_.size()); ++r) {
             const EditorCar& c = cars_[size_t(picker_scroll + r)];
             float y = ptop + float(r * kRowH);
             if (has_car_ && c.folder == car_.folder && c.custom == car_.custom)

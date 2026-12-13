@@ -962,6 +962,18 @@ bool write_imported_car(const ImportedModel& m, const SpecFile& spec, int id, co
     std::map<std::string, std::string> real_name;
     for (const auto& n : names) real_name[lower(n)] = n;
     json parts = json::array();
+    // AMEA ("either will do"): when a part needs two parts that swap with each other (handlebars or clip-ons, the
+    // cylinder or the big bore kit), either one meets it; without the flag it could never go on (take-apart check).
+    auto either_will_do = [&](const SpecPart& p) {
+        std::vector<uint32_t> bits;
+        for (int dep : p.attach)
+            for (const auto& q : spec.parts)
+                if (q.id == dep) { bits.push_back(q.mutex); break; }
+        for (size_t i = 0; i < bits.size(); ++i)
+            for (size_t k = i + 1; k < bits.size(); ++k)
+                if (bits[i] & bits[k]) return true;
+        return false;
+    };
     for (const auto& p : spec.parts) {
         std::string mesh = real_name.count(lower(p.mesh)) ? real_name[lower(p.mesh)] : p.mesh;
         auto ids = [](const std::vector<int>& v) -> json {
@@ -973,7 +985,7 @@ bool write_imported_car(const ImportedModel& m, const SpecFile& spec, int id, co
                                 {{"tag", tag::PD_MESHNAME}, {"value", mesh}}, {{"tag", tag::PD_COSTMIN}, {"value", double(p.cost_min)}},
                                 {{"tag", tag::PD_COSTMAX}, {"value", double(p.cost_max)}}, {{"tag", tag::PD_ATTACHDEP}, {"value", ids(p.attach)}},
                                 {{"tag", tag::PD_REMOVEDEP}, {"value", ids(p.remove)}}, {{"tag", tag::PD_MUTEXCSET}, {"value", p.mutex}},
-                                {{"tag", tag::PD_AMEA}, {"value", 0}}, {{"tag", tag::PD_VIC}, {"value", p.vic ? 1 : 0}},
+                                {{"tag", tag::PD_AMEA}, {"value", either_will_do(p) ? 1 : 0}}, {{"tag", tag::PD_VIC}, {"value", p.vic ? 1 : 0}},
                                 {{"tag", tag::PD_SPECIAL}, {"value", p.special}}});
         int nb = 0;
         for (const auto& [parent, at] : m.bolts) {

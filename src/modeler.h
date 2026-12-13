@@ -387,6 +387,9 @@ public:
     // (picker_hover) or the open model shows beside the list. Empty thumb_dir: no pictures.
     std::string thumb_dir;
     std::string prop_thumb_dir;  // "Prop: <stem>" rows' pictures
+    // Type to find (C9): letters typed while a list is open jump to the first row holding them; "\b" takes one off.
+    std::string picker_find;
+    void find_type(const std::string& text);
     int picker_hover = -1;
     std::string blueprint_dir;  // shown when there are no pictures yet
     int picker_at(float x, float y) const;  // index, -1 none, -2 Close, -3 Fit (vehicles)

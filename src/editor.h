@@ -47,6 +47,10 @@ struct PartPlace {
 };
 // "Stock car 49 parts, 77 bolts (official 32-49 parts, 30-73 bolts): jobs as long as theirs." (stock parts only)
 std::string job_length_report(const CarDef& def, const OfficialStats& s);
+// Take-apart check (C2): strips the stock car part by part as a player would, then builds it back. Each problem has
+// the part's index in def.parts (-1: the whole car). Empty: every stock part comes off and goes back on.
+struct TakeApartIssue { int part = -1; std::string text; };
+std::vector<TakeApartIssue> take_apart_check(const CarDef& def);
 
 class CarEditor {
 public:
@@ -93,7 +97,19 @@ public:
     bool picker_import = false;
     std::string import_dir;
     std::vector<std::string> import_files;
-    int picker_count() const { return int(picker_import ? import_files.size() : cars_.size()); }
+    int picker_count() const {
+        return int(!list_rows.empty() ? list_rows.size() : picker_import ? import_files.size() : cars_.size());
+    }
+    // A plain list in the picker (TOOLS and its sub-lists): rows shown, an id per row the game acts on
+    // ("editortool:<id>"), and the header. Empty list_rows: the Open Car / Import list as before.
+    std::vector<std::string> list_rows, list_ids;
+    std::string list_title;
+    void open_list(std::string title, std::vector<std::string> rows, std::vector<std::string> ids);
+    void close_picker() { picker_open = false; list_rows.clear(); list_ids.clear(); picker_find.clear(); }
+    // Type to find (C9): letters typed while a list is open jump to the first row holding them (any case).
+    std::string picker_find;
+    void find_type(const std::string& text);
+    std::string picker_row_text(int i) const;
     // Brings a SpecEd / 3ds / glTF / OBJ file in as a new car of the player's (id 1000+), then rewrites the
     // custom index. out_folder: the new car's folder.
     bool import_car(const std::string& file, const std::string& custom_root, std::string& out_folder, std::string& error);

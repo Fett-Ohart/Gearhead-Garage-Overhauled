@@ -3676,6 +3676,7 @@ void ModelCreator::list_tools() {
     picker_scroll = 0;
     picker_open = true;
     picker_hover = -1;
+    picker_find.clear();
 }
 
 std::string ModelCreator::run_tool(const std::string& id) {
@@ -4713,6 +4714,19 @@ void ModelCreator::commit_typing() {
     else set_name(text);
 }
 
+void ModelCreator::find_type(const std::string& text) {
+    if (text == "\\b") { if (!picker_find.empty()) picker_find.pop_back(); }
+    else if (picker_find.size() < 24) picker_find += text;
+    if (picker_find.empty()) return;
+    auto low = [](std::string s) { for (auto& c : s) c = char(std::tolower(static_cast<unsigned char>(c))); return s; };
+    const std::string want = low(picker_find);
+    for (int i = 0; i < int(picker_files.size()); ++i)
+        if (low(picker_files[size_t(i)]).find(want) != std::string::npos) {
+            picker_scroll = std::clamp(i, 0, std::max(0, int(picker_files.size()) - picker_rows()));
+            return;
+        }
+}
+
 int ModelCreator::picker_at(float x, float y) const {
     const SDL_Rect& p = kPicker;
     if (x >= p.x + p.w - 80 && x < p.x + p.w - 10 && y >= p.y + p.h - 24 && y < p.y + p.h - 6) return -2;
@@ -5014,6 +5028,19 @@ void ModelCreator::draw_picker(Draw2D& d, const Fonts& f) const {
                       : pick == Pick::vehicles ? "FIT TO VEHICLES" : pick == Pick::kinds ? "NEW MODEL" : pick == Pick::tools ? "TOOLS" : pick == Pick::ghosts ? "SIZE GHOST" : pick == Pick::backups ? "EARLIER SAVES" : pick == Pick::check ? "MODEL CHECK" : pick == Pick::engines ? "ENGINE SOUND" : "BLUEPRINT";
     lt.draw(d, title, float(p.x + 6), float(p.y + (kHeaderH - lt.height()) / 2));
     const float top = float(p.y + kHeaderH + 4);
+    if (!picker_find.empty() || int(picker_files.size()) > picker_rows()) {  // C9: type to find
+        const std::string t = picker_find.empty() ? std::string("Type to find") : "Find: " + picker_find;
+        lt.draw(d, t, float(p.x + p.w - 10 - lt.width(t)), float(p.y + (kHeaderH - lt.height()) / 2));
+    }
+    if (!picker_find.empty()) {
+        std::string want = picker_find;
+        for (auto& c : want) c = char(std::tolower(static_cast<unsigned char>(c)));
+        for (int r = 0; r < picker_rows() && picker_scroll + r < int(picker_files.size()); ++r) {
+            std::string row = picker_files[size_t(picker_scroll + r)];
+            for (auto& c : row) c = char(std::tolower(static_cast<unsigned char>(c)));
+            if (row.find(want) != std::string::npos) d.fill_rect({float(p.x + 1), top + float(r * kRowH), 4, float(kRowH)}, kBlue);
+        }
+    }
     if (pick == Pick::models && picker_files.empty()) lt.draw(d, "No saved models yet.", float(p.x + 8), top + 2);
     if (pick == Pick::blueprints && picker_files.size() <= 1)
         lt.draw(d, lt.fit("Pictures (.png, .jpg) go in " + blueprint_dir, p.w - 16), float(p.x + 8), top + 2 + 2 * kRowH);
