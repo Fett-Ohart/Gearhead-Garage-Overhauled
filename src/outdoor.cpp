@@ -359,8 +359,25 @@ std::vector<LotCarport> lot_carports(const Scene& lot, int row2) {
     return out;
 }
 
-void add_lot_roof_shade(Renderer3D::Env& env, const Scene& lot, int row2) {
-    for (const auto& p : lot_carports(lot, row2)) {
+int lot_carport_blocked(const Scene& lot, int row2, const std::vector<std::pair<Vec3, Vec3>>& vehicles) {
+    int mask = 0;
+    const auto ports = lot_carports(lot, row2);
+    for (size_t k = 0; k < ports.size(); ++k) {
+        const auto& p = ports[k];
+        const float x0 = std::min(p.xl, p.xb), x1 = std::max(p.xl, p.xb);
+        for (const auto& [lo, hi] : vehicles) {
+            const float cx = (lo.x + hi.x) * 0.5f, cz = (lo.z + hi.z) * 0.5f;
+            if (cx > x0 && cx < x1 && cz > p.z0 && cz < p.z1 && hi.y > kGround + kCarportClearance) mask |= 1 << k;
+        }
+    }
+    return mask;
+}
+
+void add_lot_roof_shade(Renderer3D::Env& env, const Scene& lot, int row2, int skip) {
+    const auto ports = lot_carports(lot, row2);
+    for (size_t k = 0; k < ports.size(); ++k) {
+        if (skip & (1 << k)) continue;
+        const auto& p = ports[k];
         Renderer3D::Env::Shadow s;
         s.x = (p.xl + p.xb) * 0.5f;
         s.z = (p.z0 + p.z1) * 0.5f;
@@ -630,11 +647,17 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
     // and a tall roadside sign with the shop name by the lot entrance, its lamps lit
     {
         // string lights: one string per side, pole to pole along the brick wall and post to post along the fence
-        std::vector<std::vector<Vec3>> rows(1);  // the fence side only: a string by the brick wall hangs right in front of the camera
+        // the fence side, and along the brick wall pole to pole ("lot:wlights", left out while the camera stands
+        // out past the wall, where it would hang right in front of it: lot_dressing_hidden)
+        std::vector<std::vector<Vec3>> rows(2);
         for (float z : kFencePostZ) rows[0].push_back({kLotX0 + 14, kPoleTop - 40, z});
-        b.begin("lot:lights:wire", 0.12f, 0.12f, 0.12f);
-        std::vector<Vec3> bulbs;
-        for (const auto& row : rows)
+        for (float z : kPoleZ) rows[1].push_back({kPoleX - 12, kPoleTop - 40, z});
+        static const char* groups[2] = {"lot:lights:", "lot:wlights:"};
+        for (int r = 0; r < 2; ++r) {
+            const auto& row = rows[size_t(r)];
+            const std::string gname = groups[r];
+            b.begin(gname + "wire", 0.12f, 0.12f, 0.12f);
+            std::vector<Vec3> bulbs;
             for (size_t s2 = 0; s2 + 1 < row.size(); ++s2) {
                 const Vec3 a = row[s2], c = row[s2 + 1];
                 const float len = std::fabs(c.z - a.z);
@@ -642,16 +665,17 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
                 auto at = [&](float t) { return Vec3{a.x, a.y - 90 * 4 * t * (1 - t), a.z + (c.z - a.z) * t}; };
                 for (int i = 0; i < n; ++i) {
                     const Vec3 p0 = at(float(i) / n), p1 = at(float(i + 1) / n);
-                    b.box({p0.x - 0.8f, std::min(p0.y, p1.y) - 0.8f, p0.z}, {p0.x + 0.8f, std::max(p0.y, p1.y) + 0.8f, p1.z});
+                    b.box({p0.x - 0.8f, std::min(p0.y, p1.y) - 0.8f, std::min(p0.z, p1.z)}, {p0.x + 0.8f, std::max(p0.y, p1.y) + 0.8f, std::max(p0.z, p1.z)});
                 }
                 const int nb = std::max(3, int(len / 45));
                 for (int i = 1; i < nb; ++i) bulbs.push_back(at(float(i) / nb));
             }
-        b.begin("lot:lights:socket", 0.10f, 0.10f, 0.10f);
-        for (const Vec3& p : bulbs) b.box({p.x - 3, p.y - 6, p.z - 3}, {p.x + 3, p.y, p.z + 3});
-        b.begin("lot:lights:bulb", 1.9f, 1.55f, 0.85f);
-        b.glow();
-        for (const Vec3& p : bulbs) b.box({p.x - 5.5f, p.y - 18, p.z - 5.5f}, {p.x + 5.5f, p.y - 5, p.z + 5.5f});
+            b.begin(gname + "socket", 0.10f, 0.10f, 0.10f);
+            for (const Vec3& p : bulbs) b.box({p.x - 3, p.y - 6, p.z - 3}, {p.x + 3, p.y, p.z + 3});
+            b.begin(gname + "bulb", 1.9f, 1.55f, 0.85f);
+            b.glow();
+            for (const Vec3& p : bulbs) b.box({p.x - 5.5f, p.y - 18, p.z - 5.5f}, {p.x + 5.5f, p.y - 5, p.z + 5.5f});
+        }
         // roadside sign: two steel legs, a big board with the shop name, a lamp bar on top
         const float sx = kLotX0 - 220, sz = kLotZ0 + 520, legy = g + 400, w = 420, h = 170;
         b.begin("lot:roadsign:legs", 0.45f, 0.46f, 0.48f);
@@ -705,7 +729,11 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
         b.begin("lot:snow:roofs", 0.90f, 0.92f, 0.96f);  // snow on the garage roof and the booth
         b.box({kLotX0 - 4, g + kGarageH + 0.5f, kGarageZ0 + 10}, {kLotX1 + 61, g + kGarageH + 9, kGarageZ1});
         b.box({kBoothX0 - 14, g + kBoothH + 12, kBoothZ0 - 14}, {kBoothX1 + 14, g + kBoothH + 20, kBoothZ1 + 14});
-        for (const auto& p : lot_carports(lot, row2)) {  // and on the carport roofs (as their sheet falls to the back)
+        const auto snow_ports = lot_carports(lot, row2);
+        static const char* snow_groups[3] = {"lot:carport:snow", "lot:carport2:snow", "lot:carport3:snow"};
+        for (size_t k = 0; k < snow_ports.size() && k < 3; ++k) {  // and on the carport roofs (as their sheet falls to the back)
+            const auto& p = snow_ports[k];
+            b.begin(snow_groups[k], 0.90f, 0.92f, 0.96f);
             const float s0 = p.xb > p.xl ? 1.0f : -1.0f, ea = p.xl - 20 * s0, eb = p.xb + 6 * s0;
             auto ry = [&](float x) { return g + 262 + (238 - 262) * (x - p.xl) / (p.xb - p.xl) + 4; };
             b.quad({ea, ry(ea), p.z0 + 4}, {ea, ry(ea), p.z1 - 4}, {eb, ry(eb), p.z1 - 4}, {eb, ry(eb), p.z0 + 4});
@@ -727,6 +755,7 @@ void lot_dressing_hidden(const Model& dressing, Vec3 eye, std::vector<std::strin
     };
     if (eye.z > kGarageZ0 - 20) hide_group("garage");
     if (eye.x < kLotX0 + 20) hide_group("fence");
+    if (eye.x > kLotX1 - 250) hide_group("wlights");  // the camera out past the brick wall (the first row's view)
     for (const char* group : {"carport", "carport2", "carport3"}) {  // a carport, when the camera is under its roof
         Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
         const std::string sheet = std::string("lot:") + group + ":sheet";

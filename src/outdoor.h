@@ -46,7 +46,13 @@ struct LotCarport { float xl, xb, z0, z1; };
 std::vector<LotCarport> lot_carports(const Scene& lot, int row2);
 // Their roofs as shade on the ground: under a roof the tarmac stays clear of snow and rain (render3d shadows with a
 // negative strength).
-void add_lot_roof_shade(Renderer3D::Env& env, const Scene& lot, int row2);
+// skip: carports left out (bit k = lot_carports()[k]), as lot_carport_blocked gives.
+void add_lot_roof_shade(Renderer3D::Env& env, const Scene& lot, int row2, int skip = 0);
+// Carports a tall vehicle stands under (semis, RVs: taller than the roof's beams): bit k = lot_carports()[k]. Those are
+// left out of the lot (node groups carport, carport2, carport3) so nothing pokes through a roof. Vehicles: their world
+// bounding boxes (min, max).
+int lot_carport_blocked(const Scene& lot, int row2, const std::vector<std::pair<Vec3, Vec3>>& vehicles);
+constexpr float kCarportClearance = 220;  // from the tarmac up to the underside of the beams
 // Fields round the lot out to the far-off tree line (make_lot_dressing's "lot:far" band), drawn as ground so car
 // shadows, snow and rain fall on them like the lot: the scene has no ground past the fence or the ends of the row.
 Model make_lot_surroundings(const Scene& lot);

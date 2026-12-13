@@ -452,6 +452,7 @@ int main(int argc, char** argv) {
     gh::Model lotdress_model;
     std::shared_ptr<gh::GpuModel> lotdress_gpu;
     std::shared_ptr<gh::GpuModel> lotfar_gpu;   // the fields round the lot
+    int lot_carport_tall = 0;  // carports left out over a tall vehicle (gh::lot_carport_blocked)
     std::shared_ptr<gh::GpuModel> lotrow2_gpu;  // the bigger lot: second-row lines and numbers (ground)
     std::shared_ptr<gh::GpuModel> salesign_gpu;  // FOR SALE / SOLD board by the car on show in the lot
     std::shared_ptr<gh::GpuModel> windowcards_gpu;  // price cards behind a For Sale car's glass
@@ -6615,7 +6616,22 @@ int main(int argc, char** argv) {
                 }
                 if (sky_tinted) r3d.set_sky_override(sky_tinted.get(), sky_w_tinted, sky_h_tinted);
                 if (car_gpu) gh::add_car_shadow(env, car.min, car.max, car_place);
-                if (ui.current_name() == "carlot") gh::add_lot_roof_shade(env, scene, lot_row2_shown);  // carports keep the snow off
+                if (ui.current_name() == "carlot") {  // carports keep the snow off; one over a tall vehicle is left out
+                    std::vector<std::pair<gh::Vec3, gh::Vec3>> boxes;
+                    auto world_box = [&](gh::Vec3 mn, gh::Vec3 mx, const gh::Mat4& place) {
+                        gh::Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+                        for (float x : {mn.x, mx.x}) for (float y : {mn.y, mx.y}) for (float z : {mn.z, mx.z}) {
+                            const gh::Vec3 w = place.point({x, y, z});
+                            lo = {std::min(lo.x, w.x), std::min(lo.y, w.y), std::min(lo.z, w.z)};
+                            hi = {std::max(hi.x, w.x), std::max(hi.y, w.y), std::max(hi.z, w.z)};
+                        }
+                        boxes.push_back({lo, hi});
+                    };
+                    if (car_gpu) world_box(car.min, car.max, car_place);
+                    for (const auto& lc : lot_extra) world_box(lc.mn, lc.mx, lc.place);
+                    lot_carport_tall = gh::lot_carport_blocked(scene, lot_row2_shown, boxes);
+                    gh::add_lot_roof_shade(env, scene, lot_row2_shown, lot_carport_tall);
+                }
                 if (ui.current_name() == "carlot") {  // nearest first: the renderer takes 16 shadows
                     std::vector<const LotCar*> near;
                     for (const auto& lc : lot_extra) near.push_back(&lc);
@@ -6673,6 +6689,11 @@ int main(int argc, char** argv) {
                 env.wet = weather_today && env.snow <= 0 ? 1.0f : 0.0f;
                 if (lotdress_gpu) {
                     gh::lot_dressing_hidden(lotdress_model, cam.eye(), lotdress_hide);
+                    static const char* kPorts[3] = {"lot:carport:", "lot:carport2:", "lot:carport3:"};
+                    for (int k = 0; k < 3; ++k)  // over a tall vehicle (lot_carport_blocked)
+                        if (lot_carport_tall & (1 << k))
+                            for (const auto& part : lotdress_model.parts)
+                                if (part.node.rfind(kPorts[k], 0) == 0) lotdress_hide.push_back(part.node);
                     items.emplace_back();
                     items.back().model = lotdress_gpu;
                     items.back().hidden_nodes = &lotdress_hide;
