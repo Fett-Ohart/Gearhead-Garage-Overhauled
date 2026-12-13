@@ -945,13 +945,28 @@ int main(int argc, char** argv) {
     };
     // Enhanced hall people: where the two auctioneers stand (world; 0 behind the podium, 1 the ring worker on the
     // stage front) and which way a spot is from them (radians, + to their left; they face the crowd, +z)
+    // The auctioneer stands right behind the podium as the stage view sees it (the podium between them and the
+    // view), the ring worker on the carpet off the turntable's front left; both face the view's home position.
     auto staff_spot = [&](int who) -> gh::Vec3 {
-        if (who == 0) return {stage_centre.x - stage_radius - 80, stage_centre.y, stage_centre.z - stage_radius * 0.15f - 37};
-        return {stage_centre.x - stage_radius - 30, stage_centre.y, stage_centre.z + stage_radius * 0.72f};
+        const gh::Vec3 eye = auction_home_cam.eye();
+        if (who == 0) {
+            const gh::Vec3 pod{stage_centre.x - stage_radius - 80, stage_centre.y, stage_centre.z - stage_radius * 0.15f};
+            gh::Vec3 away{pod.x - eye.x, 0, pod.z - eye.z};
+            away = gh::normalize(away);
+            return pod + away * 34.0f;
+        }
+        return {stage_centre.x - stage_radius * 0.92f, stage_centre.y, stage_centre.z + stage_radius * 0.92f};
     };
-    auto staff_dir = [&](int who, gh::Vec3 at) {
+    auto staff_facing = [&](int who) {  // the way they face, as a turn for gh::person_place
+        const gh::Vec3 p = staff_spot(who), eye = auction_home_cam.eye();
+        return std::atan2(-(eye.x - p.x), -(eye.z - p.z));
+    };
+    auto staff_dir = [&](int who, gh::Vec3 at) {  // + to their left
         const gh::Vec3 p = staff_spot(who);
-        return std::atan2(at.x - p.x, at.z - p.z);
+        const float yaw = staff_facing(who);
+        const float fx = -std::sin(yaw), fz = -std::cos(yaw);  // facing
+        const float vx = at.x - p.x, vz = at.z - p.z;
+        return std::atan2(vx * fz - vz * fx, vx * fx + vz * fz);
     };
     // A seat in the rows below the stage view (gh::kHallChairs), as a spot in the hall the staff can point at
     auto chair_world = [&](int chair) {
@@ -967,6 +982,15 @@ int main(int argc, char** argv) {
         gh::Vec3 p = e + f * d + r * (nx * half);
         p.y = stage_centre.y;
         return p;
+    };
+    // On a wide screen, how far a hall chair (and the person in it) moves over: the chairs keep their size and go
+    // where the stretched hall floor and 3D view put that spot (the classic painted chairs follow the art's seam)
+    auto chair_dx = [&](const gh::CrowdChair& c) {
+        const float cx = c.x + c.width * 0.5f;
+        if (!draw.layout.wide()) return 0.0f;
+        if (std::getenv("GH_STAGE_STYLE")) return draw.layout.map_x(cx, 400) - cx;
+        const SDL_FRect fl = draw.layout.map_rect({gh::kHallFloorX0, gh::kHallFloorTop, gh::kHallFloorX1 - gh::kHallFloorX0, 470 - gh::kHallFloorTop});
+        return fl.x + (cx - gh::kHallFloorX0) * fl.w / (gh::kHallFloorX1 - gh::kHallFloorX0) - cx;
     };
     auto in_view3d = [&](SDL_FPoint p) {
         const SDL_Rect& v = ui.current().view3d;
@@ -6144,7 +6168,7 @@ int main(int argc, char** argv) {
                         std::map<std::string, gh::Mat4> one;
                         gh::person_pose_nodes(staff_look[who], prefix, who == 0 ? staff.podium_pose() : staff.ring_pose(), one);
                         const gh::Vec3 at = staff_spot(who);
-                        const gh::Mat4 place = gh::person_place(at, 3.14159265f);  // facing the crowd
+                        const gh::Mat4 place = gh::person_place(at, staff_facing(who));  // facing the crowd
                         for (auto& [node, mx] : one) staff_xf[node] = place * mx;
                         env.shadows.push_back({at.x, at.z, 16, 12, stage_centre.y, 0, 0.35f, 10});
                     }
@@ -6231,7 +6255,9 @@ int main(int argc, char** argv) {
                                 SDL_FRect src{float(k * cw), 0, float(cw), float(ch)};
                                 SDL_FRect dst{c.x + c.width * 0.5f - gh::kCrowdCell * 0.5f * g, c.top - (gh::kHallChairTop - gh::kChairBackTop) * g,
                                               gh::kCrowdCell * g, gh::kHallChairTop * g};
+                                draw.layout.push(chair_dx(c));  // one piece, never stretched across the wide-screen room
                                 tex_at(ren, draw, ct, &src, dst);
+                                draw.layout.pop();
                             }
                         }
                     }
@@ -6295,7 +6321,9 @@ int main(int argc, char** argv) {
                                 SDL_FRect src{float(k * cw), 0, float(cw), vis * ppu};
                                 SDL_FRect dst{c.x + c.width * 0.5f - gh::kCrowdCell * 0.5f * g, c.top - vis * g,
                                               gh::kCrowdCell * g, vis * g};
+                                draw.layout.push(chair_dx(c));  // sits in its chair on wide screens too
                                 tex_at(ren, draw, ct, &src, dst);
+                                draw.layout.pop();
                             }
                             SDL_SetRenderClipRect(ren, nullptr);
                         }
