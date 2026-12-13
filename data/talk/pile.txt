@@ -1,0 +1,63 @@
+; Sell pile (Enhanced, new UI): now and then someone asks for a spare part in your pile. Slots: {part} the part,
+; {price} what they offer, {vehicle} their vehicle word. pile_ask = the ask, pile_sold = when you sell, pile_kept = when you keep it.
+
+@pile_ask
+Is that a {part} on your pile? I'll give you {price} for it.
+I've been hunting for a {part} for weeks. {price}, cash, right now?
+That {part} in your pile. Is it for sale? I can do {price}.
+You've got a {part} just sitting there. {price} and it's mine?
+I'll be honest, I need that {part} more than you do. {price}?
+My {vehicle} ate its {part}. Yours looks just right. {price}?
+A {part}! The parts store wants twice that. How about {price}?
+I'm not here for a job, I'm here for that {part}. {price}, deal?
+Saw your {part} through the door. Would {price} do it?
+Every yard in the county is out of a {part}. Except you. {price}?
+I'll trade you {price} for that {part}. Cash, no questions.
+That {part} would save my weekend. {price}?
+Don't sell that {part} to anyone else. I've got {price} right here.
+Hey, is that {part} spoken for? {price} says it isn't.
+I need a {part} by Friday. {price} if it's still good.
+@pile_ask age=teen
+Is that a {part}? I've saved up {price}. Is that enough?
+I need a {part} and I'm broke. Well, I've got {price}. Please?
+If I bring home a {part} my dad says I can fix it myself. {price}?
+My friend says you've got a {part}. I've got {price} in birthday money.
+@pile_ask age=senior
+I haven't seen a {part} that clean in years. {price}, young one?
+They don't make a {part} like that anymore. I'll give you {price}.
+My old {vehicle} needs a {part}. Would {price} be fair?
+@pile_ask age=adult
+My {kid} broke our {part}. Don't tell them I said so. {price}?
+@pile_ask role=farmer,rancher,contractor,worker
+My work {vehicle} threw its {part}. I'll pay {price} to get it running today.
+Can't haul anything without a {part}. {price}, and I'll take it now.
+@pile_ask role=racer,daredevil
+I blew my {part} on the last run. {price} for yours?
+That {part} could win me a trophy. {price}?
+@pile_ask role=rich
+I'll pay {price} for that {part}. I could pay more, but let's not tell anyone.
+@pile_ask role=cop
+Off duty. That {part} would fit my own {vehicle}. {price}?
+@pile_ask vehicle=bike
+My {vehicle} needs a {part}. I'll give you {price} for yours.
+
+@pile_sold
+Pleasure doing business.
+You just saved my weekend.
+I owe you one.
+Perfect. I'll be back for more.
+That's going straight in tonight.
+Best {price} I ever spent.
+@pile_sold age=teen
+Yes! My dad is going to freak out.
+Thank you! I'm doing it myself this time.
+@pile_sold age=senior
+Thank you kindly. That takes me back.
+
+@pile_kept
+Fair enough. If you change your mind, you know where I am.
+No hard feelings. I'll keep looking.
+Ah, you're saving it. Can't blame you.
+Okay. It's a good {part}, I get it.
+@pile_kept age=teen
+Aw. Okay. I'll keep saving.
