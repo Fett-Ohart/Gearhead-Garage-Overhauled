@@ -1246,11 +1246,11 @@
    "section": "The Workshop",
    "title": "The Interior Tab",
    "basics": [
-    "Cars, semis, campers and RVs have an INTERIOR tab: dash, carpet, headliner, door panels and seats, or a camper's furniture. The Body tab leaves them out."
+    "Cars, semis, side-by-sides, buggies, campers and RVs have an INTERIOR tab: dash, seats and carpet, or a camper's furniture. The Body tab leaves them out."
    ],
    "depth": [
     "Fix and swap the inside parts like any other. Gauges and the stereo come off before the dash, the seats before the carpet.",
-    "The Catalog sells sport gauges, a custom stereo, plush carpet, a suede headliner, custom door panels and seat covers. Seen from above, the headliner steps aside. A good inside raises Comfort and value."
+    "The Catalog sells sport gauges, a custom stereo, plush carpet, a suede headliner, custom door panels, seat covers and racing harnesses. From above, the headliner steps aside. A good inside raises Comfort and value."
    ],
    "see": [
     "show_condition",
@@ -1270,7 +1270,11 @@
     "rv",
     "furniture",
     "comfort",
-    "bed"
+    "bed",
+    "harness",
+    "floor mats",
+    "side-by-side",
+    "buggy"
    ],
    "pic": {
     "file": "manual/pics/interior_tab.png",

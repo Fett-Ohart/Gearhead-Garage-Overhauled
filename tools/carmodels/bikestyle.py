@@ -20,7 +20,7 @@ def style(m):
     fins = {}
     for p in m.pieces:
         c = tuple(p["color"])
-        if not p.get("paint") and p.get("finish") not in (LIGHT, GLASSF):
+        if not p.get("paint") and p.get("finish") not in (LIGHT, GLASSF) and not p.get("picture"):  # (pictured pieces keep white)
             if _grey(c) and min(c) >= 0.8 and c != tuple(WHITE):
                 p["color"] = list(CHROME_TO)
             elif _grey(c) and max(c) < 0.12 and p.get("tyre", 0) != 1:
@@ -28,7 +28,7 @@ def style(m):
             elif _grey(c) and 0.6 <= min(c) < 0.8:
                 p["color"] = [round(v * METAL_SCALE, 3) for v in c]
         c = tuple(p["color"])
-        if p.get("finish", PLAIN) == PLAIN and not p.get("paint"):
+        if p.get("finish", PLAIN) == PLAIN and not p.get("paint") and not p.get("picture"):
             nm = p["name"]
             if p.get("tyre", 0) == 1:
                 p["finish"] = RUBBER
@@ -41,7 +41,7 @@ def style(m):
                 p["finish"] = METAL
             elif p.get("region") == ENGINE and _grey(c) and 0.25 <= min(c) < 0.6:
                 p["finish"] = CAST
-        if "thick" in p:
+        if "thick" in p and not p.pop("keep_thick", False):  # (keep_thick: belts and straps stay thin)
             p["thick"] = round(max(p["thick"] * 1.25, 2.2), 2)
         if p.get("shape") == "Wheel" and p.get("spokes", 0) > 8:
             p["spokes"] = max(12, (p["spokes"] // 2) // 4 * 4)

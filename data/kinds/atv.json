@@ -6,5 +6,5 @@
  "tyres": "atv", "prices": "bike", "size": "small", "length": 150,
  "engines": ["vtwin", "twostroke", "ptwin", "inline4"],
  "starters": [{"label": "Quad", "file": "atv.model.json"}, {"label": "Side-by-side", "file": "sxs.model.json"}],
- "decal_spots": []
+ "decal_spots": [], "interior": true
 }
