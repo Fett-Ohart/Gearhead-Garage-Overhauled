@@ -1222,6 +1222,79 @@ TEST(modeler_outline_crown) {
     CHECK(gh::model_from_json(gh::model_to_json(d), back, err) && std::abs(back.pieces[0].crown - 20) < 1e-4f);
 }
 
+TEST(modeler_outline_bulge_and_bow) {
+    // a side panel on the left (+z): its outer face bows out across its height and along its length, the inner
+    // face keeps its rim; no cracks (every edge of the bent piece is shared by two triangles)
+    gh::MPiece p;
+    p.shape = gh::Shape::outline;
+    p.points = {{-40, -20}, {40, -20}, {40, 20}, {-40, 20}};
+    p.cuts = {{0, -20, 12}};
+    p.pos = {0, 0, 60};
+    p.size = {80, 40, 10};
+    p.edge = 2;
+    p.bulge = 3;
+    p.bow = 1.5;
+    p.bow_x = {-120, 120};
+    const auto t = gh::piece_triangles(p);
+    CHECK(t.size() == 1 && !t[0].empty());
+    if (t.size() != 1) return;
+    float mid = -1e9f, top = -1e9f, end_mid = -1e9f;
+    for (const auto& v : t[0]) {
+        if (std::abs(v.pos[1] - 8) < 3 && std::abs(v.pos[0] - 25) < 6) mid = std::max(mid, v.pos[2]);
+        if (v.pos[1] > 19.5f && std::abs(v.pos[0] - 25) < 6) top = std::max(top, v.pos[2]);
+        if (std::abs(v.pos[1] - 8) < 3 && v.pos[0] > 39.5f) end_mid = std::max(end_mid, v.pos[2]);
+    }
+    CHECK(mid > 65.0f + 2.0f);  // bowed out by about bulge + bow near the middle
+    CHECK(top < mid - 1.0f);    // the top edge tucks in
+    CHECK(end_mid > 65.0f);     // the end is still bowed (the bow's range is longer than the piece)
+    std::map<std::array<long, 6>, int> edges;
+    auto key = [](const gh::Vertex& a, const gh::Vertex& b) {
+        std::array<long, 3> x{std::lround(a.pos[0] * 100), std::lround(a.pos[1] * 100), std::lround(a.pos[2] * 100)};
+        std::array<long, 3> y{std::lround(b.pos[0] * 100), std::lround(b.pos[1] * 100), std::lround(b.pos[2] * 100)};
+        if (y < x) std::swap(x, y);
+        return std::array<long, 6>{x[0], x[1], x[2], y[0], y[1], y[2]};
+    };
+    for (size_t i = 0; i + 2 < t[0].size(); i += 3)
+        for (int k = 0; k < 3; ++k) {
+            const auto& a = t[0][i + k];
+            const auto& b = t[0][i + (k + 1) % 3];
+            if (std::abs(a.pos[0] - b.pos[0]) + std::abs(a.pos[1] - b.pos[1]) + std::abs(a.pos[2] - b.pos[2]) < 1e-3f) continue;
+            edges[key(a, b)]++;
+        }
+    int open = 0;
+    for (const auto& [e, n] : edges) open += n % 2;
+    CHECK(open == 0);
+    // the right side (-z) bows toward -z
+    gh::MPiece r = p;
+    r.pos.z = -60;
+    float rz = 1e9f;
+    const auto rt = gh::piece_triangles(r);
+    CHECK(rt.size() == 1);
+    if (rt.size() == 1)
+        for (const auto& v : rt[0])
+        if (std::abs(v.pos[1] - 8) < 3 && std::abs(v.pos[0] - 25) < 6) rz = std::min(rz, v.pos[2]);
+    CHECK(rz < -67.0f);
+    // shells: bulge bows the sides out, bow the top up
+    gh::MPiece sh;
+    sh.shape = gh::Shape::shell;
+    sh.sections = {{-30, -10, 10, 20, 20, 0.2f}, {30, -10, 10, 20, 20, 0.2f}};
+    sh.bulge = 2;
+    sh.bow = 1.5;
+    float side = 0, roof = 0;
+    const auto st = gh::piece_triangles(sh);
+    CHECK(st.size() == 1);
+    if (st.size() == 1)
+        for (const auto& v : st[0]) { side = std::max(side, v.pos[2]); roof = std::max(roof, v.pos[1]); }
+    CHECK(side > 21.5f && roof > 11.2f);
+    gh::ModelDoc d;
+    d.pieces = {p, sh};
+    gh::ModelDoc back;
+    std::string err;
+    CHECK(gh::model_from_json(gh::model_to_json(d), back, err) && back.pieces.size() == 2);
+    CHECK(std::abs(back.pieces[0].bulge - 3) < 1e-4f && std::abs(back.pieces[0].bow - 1.5f) < 1e-4f &&
+          std::abs(back.pieces[0].bow_x[1] - 120) < 1e-4f && std::abs(back.pieces[1].bow - 1.5f) < 1e-4f);
+}
+
 TEST(modeler_axles_redo_and_repeat) {
     gh::ModelCreator mc;
     mc.reset(gh::starter_model());

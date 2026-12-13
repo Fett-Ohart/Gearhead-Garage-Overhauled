@@ -87,6 +87,16 @@ struct MPiece {
     // Outlines: the outer face shaded as if crowned by this many degrees at its rim (a door's gentle curve), from
     // its middle out to its edges, without moving a corner (so seams and bolts stay put). 0 = flat.
     float crown = 0;
+    // Curved panels (real shape, not shading): outlines bow their faces out (toward the side away from the car's
+    // middle line) by `bulge` at the middle of the piece's own height range bulge_y (lo, hi; equal = the drawing's
+    // height), falling off as a parabola to 0 at lo and hi, plus `bow` along x over bow_x (equal = the drawing's
+    // length); both in the piece's own space, so panels side by side given the same car-space ranges meet smoothly.
+    // Shells: `bulge` bows the straight sides of every cross-section out, `bow` its top up and its bottom down
+    // (at most 12% of a side's length).
+    float bulge = 0;
+    std::array<float, 2> bulge_y{0, 0};
+    float bow = 0;
+    std::array<float, 2> bow_x{0, 0};
     int uv = 0;      // how the picture lies on the piece: a PictureUV
     bool roof = false;    // painted roof: the Roof two-tone in Body Paint repaints exactly these pieces (car.json "roof")
     float fastback = 0;   // 0..1: the top slopes down towards the back (1 = all the way to the bottom at the back end)

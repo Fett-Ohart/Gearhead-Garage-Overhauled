@@ -191,7 +191,7 @@ def dodge_ram():
            smooth=True)
     sc = engine_scale(ys, yb)
     d = m.drivetrain(axf - 18, ys + 4, axr, 36, 0, ys + 20, 30, rwd=True, scale=sc, x_tail=xr)
-    door_handles(m, doors, yb - 10, prof.side_z(yb - 10) - 0.3, color=BLACK)
+    door_handles(m, doors, yb - 10, 0, color=BLACK, prof=prof)
     wipers(m, xa, prof.top(xa) + 3, hw - 8)
     g = dict(kind="truck", axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=hw, core=hw - s,
              roof=gh["roof"], dice=(62 - 7, gh["under"](55) - 0.6), cb=(bed_front - 10, yb + 2, hw - s / 2), side_pipes=True,

@@ -78,9 +78,10 @@ def pontiac_firebird():
     back(m, prof, "Tail Panel", -8, 8, ytr - 9, ytr - 1, proud=0.7, depth=2, pair=False, color=BLACK)
     bumper_shell(m, "Rear Bumper", prof, ys - 1, ys + 15, front=False, depth=5, wrap=9, rnd=0.6, paint=True)
     xw = xr + 8
-    yl = max(surface_y(m, ["Trunk Lid"], xw, hw - 10), surface_y(m, ["Trunk Lid"], xw, -(hw - 10))) - 0.5
+    y1, zp = surface_y_in(m, ["Trunk Lid"], xw, hw - 10)
+    yl = max(y1, surface_y_in(m, ["Trunk Lid"], xw, -zp)[0]) - 0.5
     for side, sz in (("Left", 1), ("Right", -1)):
-        m.add(f"{side} Deck Wing Post", "Box", (xw, yl + 3.5, sz * (hw - 10)), (8, 7, 4), paint=True, part="Trunk Lid",
+        m.add(f"{side} Deck Wing Post", "Box", (xw, yl + 3.5, sz * zp), (8, 7, 4), paint=True, part="Trunk Lid",
               edge=1, steps=1, smooth=True)
     m.add("Deck Wing", "Box", (xw - 1, yl + 7.5, 0), (11, 2.2, 2 * hw - 12), paint=True, part="Trunk Lid", rot=(0, 0, -4),
           edge=1.0, steps=2, smooth=True)
@@ -123,12 +124,13 @@ def plymouth_prowler():
     m.pair("Rocker", "Box", axr + R + ARCH - 2, a1 + 2, ys - 3.5, ys + 3, zr - 6, zr - 1.4, paint=True, edge=2.4, steps=2,
            smooth=True, node=FRAME)
     beak = Profile(xf=xf, xr=xr, hw=30, ys=ys + 4, yb=yb - 2, xa=8, xc=xr, nose_drop=12, hood_curve=1.5, nose_r=100,
-                   nose_flat=0.38, tail_r=0, lean=4.0)
+                   nose_flat=0.38, tail_r=0, lean=4.0, round_ends=False, bulge=0, bow=0)
     end_shell(m, "Front End", beak, a1 - 2, front=True, tuck=3.0, rnd=0.35, paint=True)
     lid_shell(m, "Hood", beak, 8, xf - 0.8, rise=2.0, crown=5, inset=1.2)
     # the cowl between the full-width cockpit and the beak
     end_shell(m, "Cowl", Profile(xf=a1 + 22, xr=xr, hw=hw, ys=ys, yb=yb, xa=a1 + 22, xc=xr, nose_r=22, nose_flat=0.48,
-                                 tail_r=0, lean=3.0), a1 - 4, front=True, rnd=0.3, paint=True)
+                                 tail_r=0, lean=3.0, round_ends=False, bulge=0, bow=0), a1 - 4,
+             front=True, rnd=0.3, paint=True)
     zw = hw - 15 / 2 - 4  # the wheels' middle (lower_body: hw - s / 2)
     zw = g["wz"]
     pod_fender(m, "Front Fender", axf, R, prof, z_in=zw - 9, z_out=zw + 9, x_back=axf - R - 4, x_front=axf + R + 6,

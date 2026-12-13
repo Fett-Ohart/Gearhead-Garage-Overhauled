@@ -24,6 +24,7 @@ def scion_xb():
     hw = W / 2
     prof = Profile(xf=xf, xr=xr, hw=hw, ys=ys, yb=yb, xa=xa, xc=xr + 1, nose_drop=5, hood_curve=1.6, nose_r=8,
                    nose_flat=0.55, tail_r=5, tail_flat=0.72, lean=1.5)
+    m.prof = prof
     doors = [("Front Door", -8, axf - R - ARCH), ("Rear Door", axr + R + ARCH, -8)]
     z = lower_body(m, xf=xf, xr=xr, axf=axf, axr=axr, R=R, tw=tw, W=W, ys=ys, yb=yb, doors=doors, prof=prof,
                    body_line=yb - 8, tail_tuck=2)
@@ -45,7 +46,7 @@ def scion_xb():
     m.pair_at("Mirror", "Box", (xa - 6, prof.top(xa - 6) + 4, zm + 2.2), (8, 8, 6.4), color=BLACK)
     s = engine_scale(ys, yb)
     d = m.drivetrain(axf + 6, ys + 2, axr, 30, -10, ys + 22, 24, rwd=False, scale=s, x_tail=xr)
-    door_handles(m, doors, yb - 8, prof.side_z(yb - 8) - 0.3)
+    door_handles(m, doors, yb - 8, 0, prof=prof)
     wipers(m, xa, prof.top(xa) + 2, W / 2 - 6)
     g = dict(kind="car", axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=W / 2, core=W / 2 - tw - 4,
              roof=gh["roof"], dice=(38 - 7, gh["under"](31) - 0.6), cb=(xr + 14, gh["roof"][2], -(gh["roof"][3] - 9)),
@@ -123,6 +124,7 @@ def jeep_wrangler():
     hw = W / 2
     prof = Profile(xf=xf, xr=xr, hw=hw, ys=ys, yb=yb, xa=xa, xc=xr + 2, nose_drop=1.5, nose_r=4, nose_flat=0.88, tail_r=4,
                    tail_flat=0.85, lean=0.6)
+    m.prof = prof
     z = lower_body(m, xf=xf, xr=xr, axf=axf, axr=axr, R=R, tw=tw, W=W, ys=ys, yb=yb, core_name="Tub", prof=prof, lips=False,
                    rocker=False, nose_tuck=1, tail_tuck=1, end_rnd=0.1,
                    doors=[("Door", -12, axf - R - ARCH), ("Tub Side", axr + R + ARCH, -12)])
@@ -152,7 +154,7 @@ def jeep_wrangler():
     m.pair_at("Windshield Hinge", "Box", (xa - 1, yb + 2, W / 2 - 4), (5, 4, 4), color=BLACK)
     s = engine_scale(ys, yb)
     d = m.drivetrain(axf - 18, ys + 2, axr, 30, -26, ys + 18, 24, rwd=True, scale=s, x_tail=xr)
-    door_handles(m, [("Door", -12, axf - R - ARCH)], yb - 8, prof.side_z(yb - 8) - 0.3, color=BLACK)
+    door_handles(m, [("Door", -12, axf - R - ARCH)], yb - 8, 0, color=BLACK, prof=prof)
     wipers(m, xa, yb + 3, W / 2 - 8)
     hz = (W - 4) / 2
     g = dict(kind="suv", axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=W / 2, core=W / 2 - tw - 4,
@@ -182,6 +184,7 @@ def ford_f150():
     xa = 89
     prof = Profile(xf=xf, xr=xr, hw=hw, ys=ys, yb=yb, xa=xa, xc=cab_back, nose_drop=4, hood_curve=1.8, nose_r=8,
                    nose_flat=0.66, tail_r=0, lean=1.5)
+    m.prof = prof
     z, doors, gh = truck_cab(m, prof=prof, axf=axf, axr=axr, R=R, tw=tw, cab_back=cab_back, bed_front=bed_front, xa=xa,
                              xrf=58, yr=yr, b_pillar=-14, rear_door=-14, lip=3.0, tumble=6, crown=6,
                              bed_floor=G + 54, tailgate_bottom=ys + 4)
@@ -205,7 +208,7 @@ def ford_f150():
            smooth=True)
     sc = engine_scale(ys, yb)
     d = m.drivetrain(axf - 18, ys + 4, axr, 36, 0, ys + 20, 30, rwd=True, scale=sc, x_tail=xr)
-    door_handles(m, doors, yb - 10, prof.side_z(yb - 10) - 0.3)
+    door_handles(m, doors, yb - 10, 0, prof=prof)
     wipers(m, xa, prof.top(xa) + 3, hw - 8)
     g = dict(kind="truck", axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=hw, core=hw - s,
              roof=gh["roof"], dice=(58 - 7, gh["under"](51) - 0.6), cb=(bed_front - 10, yb + 2, hw - s / 2), side_pipes=True,
@@ -237,6 +240,7 @@ def ford_econoline():
     top = yr - 4
     prof = Profile(xf=xf, xr=xr, hw=hw, ys=ys, yb=yh, xa=xa, xc=xr, nose_drop=4, hood_curve=1.5, nose_r=10, nose_flat=0.6,
                    tail_r=3, tail_flat=0.9, lean=1.0, y_wide=ys + 0.3 * (yb - ys))
+    m.prof = prof
     belt = lambda x: yb
     m.span("Engine Bay", "Box", xa, axf + R + ARCH, ys, yh - 1, -(hw - s), hw - s, paint=True)
     m.span("Body", "Box", axr - R - 2, xa, ys, yb, -(hw - s), hw - s, paint=True)
@@ -294,7 +298,7 @@ def ford_econoline():
     m.pair_at("Mirror", "Box", (xa - 14, yb + 16, zm + 5.5), (5, 18, 10), color=BLACK)
     sc = engine_scale(ys, yh)
     d = m.drivetrain(axf - 10, ys + 2, axr, 40, 10, ys + 26, 30, rwd=True, scale=sc, x_tail=xr)
-    door_handles(m, [("Front Door", xb, xa)], yb - 8, prof.side_z(yb - 8) - 0.3, color=BLACK)
+    door_handles(m, [("Front Door", xb, xa)], yb - 8, 0, color=BLACK, prof=prof)
     wipers(m, xa, yh + 3, hw - 8)
 
     def rear_door_bolts(mm, part):

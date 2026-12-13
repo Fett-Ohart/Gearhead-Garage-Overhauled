@@ -154,11 +154,13 @@ def rear_spoiler(m, g):
         t = piece(m, g["trunk"])
         y0 = top(t)
         x = t["pos"][0] - t["size"][0] / 2 + 7
-        if t["shape"] == "Shell":  # posts stand on the lid's surface, the wing level above the higher one
-            ys_ = [surface_y(m, [g["trunk"]], x, hw - 18) - 0.5, surface_y(m, [g["trunk"]], x, hw - 18 + 0) - 0.5]
-            y0 = max(ys_)
+        zp = hw - 18
+        if t["shape"] == "Shell":  # posts stand on the lid's surface (in from a narrow, rounded tail), the wing level
+            yl, zp = surface_y_in(m, [g["trunk"]], x, hw - 18)
+            yr, _ = surface_y_in(m, [g["trunk"]], x, -zp)
+            y0 = max(yl, yr) - 0.5
         for side, sz in (("Left", 1), ("Right", -1)):
-            m.add(f"{side} Spoiler Post", "Box", (x, y0 + 4, sz * (hw - 18)), (6, 8, 3), paint=True, part="Rear Spoiler",
+            m.add(f"{side} Spoiler Post", "Box", (x, y0 + 4, sz * zp), (6, 8, 3), paint=True, part="Rear Spoiler",
                   edge=1, steps=1, smooth=True)
         m.add("Spoiler Wing", "Box", (x - 1, y0 + 9, 0), (13, 2.5, 2 * hw - 16), paint=True, part="Rear Spoiler",
               rot=(0, 0, -6), edge=1.1, steps=2, smooth=True)
@@ -740,6 +742,12 @@ def scale_model(m, k=OFFICIAL_SCALE):
             p["sections"] = [[round(v * k, 3) for v in sec[:5]] + list(sec[5:]) for sec in p["sections"]]
         if "edge" in p:
             p["edge"] = round(p["edge"] * k, 3)
+        for f in ("bulge", "bow"):
+            if f in p:
+                p[f] = round(p[f] * k, 3)
+        for f in ("bulge_y", "bow_x"):
+            if f in p:
+                p[f] = [round(v * k, 3) for v in p[f]]
     for r in m.rules.values():
         r["bolts"] = [pt(b) for b in r.get("bolts", [])]
 
@@ -753,6 +761,7 @@ def finish_car(m, g, d, shell=(), parts=None):
     if parts:
         group(m, parts)
     frame(m, *shell)
+    curve_sides(m)
     dress(m, g)
     hood_clear(m)
     add_kit(m, g, d)

@@ -128,7 +128,7 @@ def chevrolet_silverado():
     m.pair_at("Mirror", "Box", (xa - 10, yb + 10, zm + 4.4), (6, 15, 11), color=BLACK)
     sc = engine_scale(ys, yb)
     d = m.drivetrain(axf - 16, ys + 4, axr, 36, 0, ys + 20, 30, rwd=True, scale=sc, x_tail=xr)
-    door_handles(m, doors, yb - 10, prof.side_z(yb - 10) - 0.3, color=BLACK)
+    door_handles(m, doors, yb - 10, 0, color=BLACK, prof=prof)
     wipers(m, xa, prof.top(xa) + 3, hw - 8)
     x0, x1, yrt, half = gh["roof"]
     g = dict(kind="truck", axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=hw, core=hw - s,

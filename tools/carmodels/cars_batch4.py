@@ -138,7 +138,7 @@ def toyota_tacoma():
     m.pair_at("Mirror", "Box", (xa - 10, yb + 8, zm + 4.0), (6, 12, 9), color=BLACK)
     sc = engine_scale(ys, yb)
     d = m.drivetrain(axf - 18, ys + 4, axr, 34, 4, ys + 18, 28, rwd=True, scale=sc, x_tail=xr)
-    door_handles(m, doors, yb - 10, prof.side_z(yb - 10) - 0.3, color=BLACK)
+    door_handles(m, doors, yb - 10, 0, color=BLACK, prof=prof)
     wipers(m, xa, prof.top(xa) + 3, hw - 8)
     g = dict(kind="truck", axf=axf, axr=axr, R=R, tw=tw, wz=z, ys=ys, yb=yb, hw=hw, core=hw - s,
              roof=gh["roof"], dice=(40 - 7, gh["under"](33) - 0.6), cb=(bed_front - 10, yb + 2, hw - s / 2), side_pipes=True,
