@@ -123,6 +123,9 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "scale") {
             if (v != "sharp" && v != "smooth" && v != "pixel") { bad("bad scale"); continue; }
             s.scale = v;
+        } else if (k == "big_text") {
+            if (!to_bool(v, b)) { bad("bad big_text"); continue; }
+            s.big_text = b;
         } else if (k == "pause_unfocused" || k == "large_text" || k == "colorblind") {
             if (!to_bool(v, b)) { bad("bad " + k); continue; }
             (k == "pause_unfocused" ? s.pause_unfocused : k == "large_text" ? s.large_text : s.colorblind) = b;
@@ -184,6 +187,8 @@ std::string Settings::to_text() const {
     o << "# comfort: pause while the window is in the background, bigger small text, colour-blind condition colours\n"
       << "pause_unfocused = " << (pause_unfocused ? "true" : "false") << "\n"
       << "large_text = " << (large_text ? "true" : "false") << "\n"
+      << "# true: every letter bigger (Text Size: Large)\n"
+      << "big_text = " << (big_text ? "true" : "false") << "\n"
       << "colorblind = " << (colorblind ? "true" : "false") << "\n"
       << "# Workshop background: bay (a small garage) or grey (the original plain grey)\n"
       << "workshop = " << workshop << "\n"

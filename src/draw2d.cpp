@@ -336,6 +336,17 @@ bool Draw2D::draw_part(const std::string& rel, SDL_FRect src, float x, float y, 
     return SDL_RenderTexture(r_, t.t, &s, &dst);
 }
 
+bool Draw2D::draw_part_scaled(const std::string& rel, SDL_FRect src, float x, float y, float k, Key key) {
+    if (k == 1.0f) return draw_part(rel, src, x, y, key);
+    Tex t = texture(rel, key);
+    if (!t.t) return false;
+    const float w = src.w * k, h = src.h * k;
+    const SDL_FPoint p = place_pt(x, y + h / 2);
+    SDL_FRect dst{p.x, p.y - h / 2, w, h};
+    SDL_FRect s{src.x * t.scale, src.y * t.scale, src.w * t.scale, src.h * t.scale};
+    return SDL_RenderTexture(r_, t.t, &s, &dst);
+}
+
 bool Draw2D::draw_part_fit(const std::string& rel, SDL_FRect src, SDL_FRect dst) {
     Tex t = texture(rel, Key::none);
     if (!t.t) return false;

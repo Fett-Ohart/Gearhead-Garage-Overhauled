@@ -1137,6 +1137,7 @@ int main(int argc, char** argv) {
     };
     gh::Fonts fonts;
     if (!fonts.load(pack)) SDL_Log("some fonts are missing");
+    std::vector<gh::BitmapFont::Drawn> text_seen;  // --text-audit
     // The Shop Manual (Enhanced): pages from manual/manual.json in the pack.
     gh::Manual manual;
     if (auto mj = pack.load_json("manual/manual.json")) {
@@ -6356,6 +6357,11 @@ int main(int argc, char** argv) {
             ui.set_click_override(!sk.empty() && settings.style_click && pack.exists(click) ? click : std::string());
         }
         draw.set_skin(skin_now());  // UI style (cheap when unchanged)
+        fonts.set_scale(settings.text_scale());  // Text Size
+        if (!opt.text_audit.empty()) {
+            text_seen.clear();
+            gh::BitmapFont::audit = &text_seen;
+        }
         {   // wide screens: the canvas for this window, and the current screen's plan
             int ww = 0, wh = 0;
             SDL_GetWindowSizeInPixels(win, &ww, &wh);
@@ -7556,8 +7562,12 @@ int main(int argc, char** argv) {
                 if (i >= list.size()) break;
                 SDL_FRect r = gh::Catalog::row_rect(s);
                 const gh::PartDef& d = *list[i];
-                fonts.dialog.draw(draw, fonts.dialog.fit(d.name, int(r.w)), r.x, r.y);
                 std::string price = "$" + money(gh::Catalog::price(d));
+                {   // Large text: a long name shrinks back before it runs into the price under its end
+                    const std::string nm = fonts.dialog.fit(d.name, int(r.w));
+                    const int room = int(r.w) - fonts.dialog.width(price) - 4;
+                    fonts.dialog.draw(draw, fonts.dialog.width(nm) > room ? fonts.dialog.fit_large(d.name, std::min(room, int(r.w))) : nm, r.x, r.y);
+                }
                 bool have = car_state->is_fitted(d.id);
                 fonts.tiny_black.draw(draw, have ? "on the car" : (d.custom ? "aftermarket" : "stock"), r.x, r.y + 19);
                 fonts.dialog.draw(draw, price, r.x + r.w - float(fonts.dialog.width(price)), r.y + 17);
@@ -7906,6 +7916,13 @@ int main(int argc, char** argv) {
 
         bool last = opt.frames && n + 1 >= opt.frames;
         if (last && !opt.screenshot.empty()) rc = save_screenshot(ren, opt.screenshot) ? 0 : 1;
+        if (last && !opt.text_audit.empty()) {  // text x y w h (normal size) then x y w h (as drawn), 640 design coordinates
+            std::ofstream ta(opt.text_audit);
+            ta << "canvas " << draw.layout.width() << " 480 " << ui.current_name() << " " << (dlg.open() ? "dialog" : "-") << "\n";
+            for (const auto& t : text_seen)
+                ta << t.normal.x << ' ' << t.normal.y << ' ' << t.normal.w << ' ' << t.normal.h << ' ' << t.drawn.x << ' ' << t.drawn.y
+                   << ' ' << t.drawn.w << ' ' << t.drawn.h << '\t' << t.text << "\n";
+        }
         if (!opt.record.empty()) {  // Shop Manual clip frames (tools/manual_shots.py), timed like the --clicks waits
             static const uint64_t rec_start = SDL_GetTicks();
             static int rec_next = 0;

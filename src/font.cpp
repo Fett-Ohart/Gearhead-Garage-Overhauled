@@ -1,5 +1,8 @@
 #include "font.h"
 
+#include <algorithm>
+#include <cmath>
+
 #include <cstdlib>
 #include <utility>
 
@@ -56,13 +59,38 @@ bool BitmapFont::load(const AssetPack& pack, const std::string& rel, const std::
     return runs.size() == chars.size();
 }
 
-int BitmapFont::width(const std::string& text) const {
+std::vector<BitmapFont::Drawn>* BitmapFont::audit = nullptr;
+
+float BitmapFont::size_of(const std::string& text, size_t& start) const {
+    start = 0;
+    if (text.size() >= 2 && text[0] == kSizeMark) {
+        start = 2;
+        return float(static_cast<unsigned char>(text[1]) - 100) / 100.0f;
+    }
+    return eff();
+}
+
+int BitmapFont::raw_width(const std::string& text, size_t start) const {
     int w = 0;
-    for (unsigned char c : text) w += (c == ' ' || !glyphs_[c].w) ? space_ : glyphs_[c].w - 1 + gap_;
+    for (size_t i = start; i < text.size(); ++i) {
+        const unsigned char c = static_cast<unsigned char>(text[i]);
+        w += (c == ' ' || !glyphs_[c].w) ? space_ : glyphs_[c].w - 1 + gap_;
+    }
     return w;
 }
 
+int BitmapFont::width(const std::string& text) const {
+    size_t start = 0;
+    const float k = size_of(text, start);
+    const int w = raw_width(text, start);
+    return k == 1.0f ? w : int(std::ceil(float(w) * k));
+}
+
 int BitmapFont::draw(Draw2D& d, const std::string& text, float x, float y) const {
+    size_t start = 0;
+    const float k = size_of(text, start);
+    const float dy = (k - 1.0f) * float(height_) / 2;  // bigger letters grow up and down from the line's middle
+    const float h = float(height_) * k;
     // A line of text moves as one piece on wide screens (its letters keep their spacing).
     const bool group = !d.raw() && !d.layout.grouped() && (d.layout.extra() > 0 || d.layout.skinned());
     if (group) {
@@ -72,17 +100,31 @@ int BitmapFont::draw(Draw2D& d, const std::string& text, float x, float y) const
     }
     struct Pop { Draw2D& d; bool on; ~Pop() { if (on) d.layout.pop(); } } pop{d, group};
     float cx = x;
-    for (unsigned char c : text) {
+    for (size_t i = start; i < text.size(); ++i) {
+        const unsigned char c = static_cast<unsigned char>(text[i]);
         const Glyph& g = glyphs_[c];
-        if (c == ' ' || !g.w) { cx += float(space_); continue; }
-        d.draw_part(rel_, SDL_FRect{float(g.x), 0, float(g.w), float(height_)}, cx, y, dark_ink_ ? Key::corner : Key::black);
-        cx += float(g.w - 1 + gap_);
+        if (c == ' ' || !g.w) { cx += float(space_) * k; continue; }
+        d.draw_part_scaled(rel_, SDL_FRect{float(g.x), 0, float(g.w), float(height_)}, cx, y - dy, k,
+                           dark_ink_ ? Key::corner : Key::black);
+        cx += float(g.w - 1 + gap_) * k;
+    }
+    if (audit && cx > x) {
+        const float nw = float(raw_width(text, start));
+        audit->push_back({text.substr(start), SDL_FRect{x, y, nw, float(height_)}, SDL_FRect{x, y - dy, cx - x, h}});
     }
     return int(cx - x);
 }
 
 std::string BitmapFont::fit(const std::string& text, int max_width) const {
     if (width(text) <= max_width) return text;
+    const float k = eff();
+    if (k > 1.0f && !text.empty() && text[0] != kSizeMark) {  // Large text: a smaller size before cutting
+        const int w = raw_width(text, 0);
+        if (w <= max_width) {
+            const int pct = std::max(100, int(std::floor(float(max_width) / float(w) * 100.0f)));
+            if (pct < int(k * 100.0f + 0.5f)) return std::string(1, kSizeMark) + char(100 + pct) + text;
+        }
+    }
     std::string s = text;
     while (!s.empty() && width(s + "...") > max_width) s.pop_back();
     return s + "...";
@@ -99,6 +141,10 @@ bool Fonts::load(const AssetPack& pack) {
     ok &= signin.load(pack, dir + "signinfont.png", BitmapFont::kSignInChars, 8, true);
     ok &= cash.load(pack, dir + "cashfont.png", BitmapFont::kCashChars, 8);
     return ok;
+}
+
+void Fonts::set_scale(float k) {
+    for (BitmapFont* f : {&standard, &tiny_white, &tiny_black, &dialog, &dialog_title, &signin}) f->set_scale(k);
 }
 
 std::vector<std::string> Fonts::wrap(const BitmapFont& f, const std::string& text, int max_width) {

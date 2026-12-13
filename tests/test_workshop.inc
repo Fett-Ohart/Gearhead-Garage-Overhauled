@@ -284,3 +284,42 @@ TEST(order_missing_lists_what_a_job_still_needs) {
     CHECK(gh::parts_to_order(single, a, {}) == std::vector<int>{off});
     CHECK(gh::parts_to_order(single, a, {{off, 3, true, 0}}).empty());
 }
+
+TEST(font_large_text_size) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::BitmapFont f;
+    CHECK(f.load(p, "gfx/Gfx24/fonts/standard.png", gh::BitmapFont::kAllChars));
+    const std::string t = "Front Windshield";
+    const int w = f.width(t), h = f.height();
+    f.set_scale(1.25f);
+    CHECK(f.width(t) >= w * 5 / 4 && f.width(t) <= w * 5 / 4 + 1);
+    CHECK(f.height() == int(float(h) * 1.25f + 0.5f));
+    CHECK(f.normal_width(t) == w);
+    // a line with a little too little room shrinks back (never below normal) instead of being cut
+    std::string s = f.fit(t, w + 5);
+    CHECK(s.size() == t.size() + 2 && s[0] == gh::BitmapFont::kSizeMark && s.substr(2) == t);
+    CHECK(f.width(s) <= w + 5 && f.width(s) >= w);
+    // too little room even at normal: cut as before
+    std::string c = f.fit(t, w - 10);
+    CHECK(c.substr(c.size() - 3) == "..." && f.width(c) <= w - 10);
+    // fit_large never cuts what fits at the normal size
+    CHECK(f.width(f.fit_large(t, 10)) == w);
+    {
+        const gh::BitmapFont::Cap cap(1.0f);  // a tight list keeps the normal size
+        CHECK(f.width(t) == w && f.height() == h);
+    }
+    CHECK(f.width(t) > w);
+    f.set_scale(1.0f);
+    CHECK(f.fit(t, w + 5) == t && f.width(t) == w);
+}
+
+TEST(settings_text_size) {
+    gh::Settings s;
+    CHECK(s.text_scale() == 1.0f);
+    s.big_text = true;
+    CHECK(s.text_scale() == 1.25f);
+    CHECK(gh::Settings::parse(s.to_text()).big_text);
+    s.original_game = true;  // the master switch puts the letters back too
+    CHECK(s.text_scale() == 1.0f);
+}

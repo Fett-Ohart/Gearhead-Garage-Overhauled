@@ -253,7 +253,8 @@
     "Press Esc for the menu: Resume, Settings, Saves, Records, Manual and Quit."
    ],
    "depth": [
-    "The clock and the auction stop while the menu is open. Esc again goes back to the game."
+    "The clock and the auction stop while the menu is open. Esc again goes back to the game.",
+    "Text Size in Settings: Large draws all the lettering bigger, for playing on a TV or across the room."
    ],
    "pic": {
     "file": "manual/pics/esc_menu.png",

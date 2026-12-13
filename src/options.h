@@ -13,6 +13,7 @@ struct Options {
     std::string assets;       // asset pack folder (default: found next to the program, see settings.h)
     std::string userdir;      // settings/saves folder override (default: see settings.h)
     bool size_set = false, fullscreen_set = false, scale_set = false;  // given on the command line
+    std::string text_audit;   // tool helper: every line of text in the last frame written here (tools/check_text_fit.py)
     std::string screenshot;   // save the last frame here (PNG/BMP), for checks without a screen
     std::string car = "Mustang";      // car shown in the workshop until the game loop picks one (folder in cars/)
     std::string screen;               // start on this screen instead of sign-in (test helper)
