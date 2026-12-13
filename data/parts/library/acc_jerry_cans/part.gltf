@@ -1,0 +1,273 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Jerry Can Mounts parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_jerry_cans",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_jerry_cans",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 4740,
+"type": "VEC3",
+"min": [
+7.300000190734863,
+-17.0,
+-56.0
+],
+"max": [
+14.100000381469727,
+3.5828697681427,
+56.0
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 4740,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-1.0
+],
+"max": [
+1.0,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 4740,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 3720,
+"type": "VEC3",
+"min": [
+6.0,
+-18.0,
+-56.70000076293945
+],
+"max": [
+14.5,
+-3.0,
+56.70000076293945
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 3720,
+"type": "VEC3",
+"min": [
+-0.9999334812164307,
+-0.9999902248382568,
+-1.0
+],
+"max": [
+1.0,
+0.9999902248382568,
+1.0
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 3720,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+5.449999809265137,
+-12.346409797668457,
+-50.900001525878906
+],
+"max": [
+6.0,
+-5.653589725494385,
+50.900001525878906
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 288,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 56880,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 56880,
+"byteLength": 56880,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 113760,
+"byteLength": 37920,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 151680,
+"byteLength": 44640,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 196320,
+"byteLength": 44640,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 240960,
+"byteLength": 29760,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 270720,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 274176,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 277632,
+"byteLength": 2304,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Olive",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.3,
+0.34,
+0.2,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [],
+"images": [],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 279936
+}
+]
+}

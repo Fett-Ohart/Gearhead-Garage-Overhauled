@@ -1,0 +1,47 @@
+{
+ "format": 1,
+ "id": "acc_hood_ornament",
+ "name": "Hood Ornament",
+ "tab": "body",
+ "price": [
+  6.0,
+  75.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "hood_front",
+ "size": [
+  26.0,
+  10.0,
+  110.0
+ ],
+ "scale": "uniform",
+ "mesh": "$acc_hood_ornament",
+ "id_hint": 1206,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [
+  "Hood"
+ ],
+ "bolts": [
+  [
+   -7.8,
+   -4.3,
+   0.0
+  ]
+ ],
+ "classes": [
+  "classic",
+  "antique",
+  "luxury",
+  "cab",
+  "semi"
+ ],
+ "conform": "top",
+ "conform_band": 0.0
+}

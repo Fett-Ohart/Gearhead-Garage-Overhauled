@@ -1,0 +1,207 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Bed Liner parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_bed_liner",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_bed_liner",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 8244,
+"type": "VEC3",
+"min": [
+-52.5,
+-12.600000381469727,
+-45.20000076293945
+],
+"max": [
+52.5,
+13.199999809265137,
+45.20000076293945
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 8244,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-1.0
+],
+"max": [
+1.0,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 8244,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-52.099998474121094,
+10.35359001159668,
+-27.399999618530273
+],
+"max": [
+-51.54999923706055,
+11.04641056060791,
+27.399999618530273
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 288,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 98928,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 98928,
+"byteLength": 98928,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 197856,
+"byteLength": 65952,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 263808,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 267264,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 270720,
+"byteLength": 2304,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Liner",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "acc_liner.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 273024
+}
+]
+}

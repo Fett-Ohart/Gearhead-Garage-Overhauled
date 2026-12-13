@@ -2,6 +2,8 @@
 
 #include "engine_sound.h"
 #include "kinds.h"
+#include "stance.h"
+#include "tyregen.h"
 
 #include <algorithm>
 #include <cstring>
@@ -4875,11 +4877,95 @@ const char* ModelCreator::light_name(int l) {
     return n[std::clamp(l, 0, 3)];
 }
 
+namespace {
+constexpr float kTireRubber[ModelCreator::kTireRubbers][3] = {
+    {0.075f, 0.075f, 0.08f}, {0.17f, 0.17f, 0.18f}, {0.36f, 0.36f, 0.37f}, {0.44f, 0.33f, 0.21f}};
+
+// A made tire (tyregen.h) as original-style (mesh) pieces, each around its own middle: the rubber, then each ring.
+void tire_pieces(const TireSpec& spec, Vec3 size, float side, const std::string& node, ModelDoc& d) {
+    int n = 0;
+    for (auto& tp : make_tire(spec, {0, 0, 0}, size.y * 0.5f, size.z, side)) {
+        if (tp.verts.size() < 3) continue;
+        MPiece p;
+        p.shape = Shape::mesh;
+        p.node = node;
+        p.region = 3;
+        p.part = node.size() > 1 ? node.substr(1) : node;
+        p.name = tp.rubber ? std::string("Rubber") : "Ring " + std::to_string(++n);
+        Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+        for (const auto& v : tp.verts) {
+            lo = {std::min(lo.x, v.pos[0]), std::min(lo.y, v.pos[1]), std::min(lo.z, v.pos[2])};
+            hi = {std::max(hi.x, v.pos[0]), std::max(hi.y, v.pos[1]), std::max(hi.z, v.pos[2])};
+        }
+        const Vec3 c = (lo + hi) * 0.5f;
+        p.pos = c;
+        p.base = {std::max(hi.x - lo.x, 0.01f), std::max(hi.y - lo.y, 0.01f), std::max(hi.z - lo.z, 0.01f)};
+        p.size = p.base;
+        for (auto v : tp.verts) {
+            v.pos[0] -= c.x; v.pos[1] -= c.y; v.pos[2] -= c.z;
+            p.mesh.push_back(v);
+        }
+        for (int k = 0; k < 3; ++k) p.color[k] = std::clamp(tp.color[k], 0.0f, 1.0f);
+        d.pieces.push_back(std::move(p));
+    }
+}
+
+constexpr const char* kWheelPos[4] = {"fl", "fr", "bl", "br"};
+constexpr const char* kWheelPre[4] = {"Front Left ", "Front Right ", "Back Left ", "Back Right "};
+std::string without_wheel_prefix(std::string n) {
+    for (const char* pre : kWheelPre)
+        if (n.rfind(pre, 0) == 0) return n.substr(std::strlen(pre));
+    return n;
+}
+float wheel_side(const std::string& spot) { return spot.size() > 7 && spot[7] == 'r' ? 1.0f : -1.0f; }  // wheel_fr
+
+std::string class_label(const std::string& c) {
+    static const std::map<std::string, std::string> names = {
+        {"classiccar", "classic car"}, {"oldtruck", "old truck"}, {"truck_md", "medium truck"}, {"hd", "heavy duty"},
+        {"rv", "RV"}, {"suv", "SUV"}, {"hotrod", "hot rod"}};
+    const auto it = names.find(c);
+    return it != names.end() ? it->second : c;
+}
+}  // namespace
+
 std::vector<ModelCreator::ToolRow> ModelCreator::tool_rows() const {
     std::vector<ToolRow> v;
     const bool sel = selected >= 0;
     const bool wheel = sel && axle_of(selected) >= 0;
+    if (part_mode && tools_classes) {  // Fits classes: tick the vehicle classes the part is made for
+        v.push_back({"classes_back", "< Back to the tools"});
+        v.push_back({"cls:*", part.classes.empty() ? "[x] Any vehicle" : "[ ] Any vehicle (clears the ticks)"});
+        for (const auto& c : class_names) {
+            const bool on = std::find(part.classes.begin(), part.classes.end(), c) != part.classes.end();
+            v.push_back({"cls:" + c, std::string(on ? "[x] " : "[ ] ") + class_label(c)});
+        }
+        return v;
+    }
     if (can_redo()) v.push_back({"redo", "Redo (Ctrl+Y)"});
+    if (part_mode) {  // the part's own setup that the SETUP panel has no room for, then the shape tools
+        v.push_back({"part_tire", part.tire.is_object() ? "Tire maker: change the tread, rubber and sidewall..."
+                                                        : "Tire maker: make this part a tire (tread, rubber, sidewall)..."});
+        v.push_back({"part_sizes", std::string("Comes in tire sizes (Stock, Big, Huge, Wide): ") + (part.sizes ? "on" : "off")});
+        if (part.sizes) v.push_back({"part_stripe", "Whitewall style: " + sidewall_name(part.stripe) + " (click for the next)"});
+        v.push_back({"part_stance", std::string("Stance kit step: ") + (part.stance_step.empty() ? "none" : stance_step_label(part.stance_step)) +
+                                        " (click for the next)"});
+        std::string cls;
+        for (size_t i = 0; i < part.classes.size() && i < 3; ++i) cls += (i ? ", " : "") + class_label(part.classes[i]);
+        if (part.classes.size() > 3) cls += " +" + std::to_string(part.classes.size() - 3);
+        v.push_back({"part_classes", "Fits classes: " + (cls.empty() ? std::string("any vehicle") : cls) + "..."});
+        v.push_back({"view:front", "View: front"});
+        v.push_back({"view:side", "View: side"});
+        v.push_back({"view:top", "View: top"});
+        v.push_back({"view:flat", "View: flat on/off"});
+        v.push_back({"view:light", std::string("Light: ") + light_name(light_preview) + " (click for the next)"});
+        if (sel) v.push_back({"repeat_row", "Repeat in a row..."});
+        if (sel) v.push_back({"repeat_ring", "Repeat around a circle..."});
+        if (sel) v.push_back({"shape", "Taper and bend..."});
+        v.push_back({"add:spin", "New spin shape (rims, lamps, tanks)"});
+        v.push_back({"measure", "Measure between two pieces"});
+        v.push_back({"photo", "Photo of the part"});
+        return v;
+    }
     if (doc.prop) {  // where the prop stands (B17)
         const char* where = doc.place == "lot" ? "the car lot" : doc.place == "stage" ? "the auction stage" : "nowhere (put away)";
         v.push_back({"prop_place", std::string("Stands on: ") + where});
@@ -4949,12 +5035,14 @@ std::vector<ModelCreator::ToolRow> ModelCreator::tool_rows() const {
     return v;
 }
 
-void ModelCreator::list_tools() {
+void ModelCreator::list_tools(bool again) {
+    const int keep = picker_scroll;
+    if (!again) tools_classes = false;
     pick = Pick::tools;
     picker_files.clear();
     tool_ids.clear();
     for (const auto& r : tool_rows()) { picker_files.push_back(r.label); tool_ids.push_back(r.id); }
-    picker_scroll = 0;
+    picker_scroll = again ? std::clamp(keep, 0, std::max(0, int(picker_files.size()) - 1)) : 0;
     picker_open = true;
     picker_hover = -1;
     picker_find.clear();
@@ -4964,6 +5052,65 @@ std::string ModelCreator::run_tool(const std::string& id) {
     cancel_tool();
     const MPiece* p = selected >= 0 ? &doc.pieces[size_t(selected)] : nullptr;
     if (id == "redo") { if (!redo()) status = "Nothing to redo."; return {}; }
+    if (part_mode) {  // the part's wheel, stance and class setup (library part fields; kit entries carry them)
+        auto changed = [&](const std::string& s) { status = s; dirty_ = true; ++version_; };
+        if (id == "part_classes") { tools_classes = true; return "relist_top"; }
+        if (id == "classes_back") { tools_classes = false; return "relist_top"; }
+        if (id.rfind("cls:", 0) == 0) {
+            const std::string c = id.substr(4);
+            if (c == "*") part.classes.clear();
+            else if (auto it = std::find(part.classes.begin(), part.classes.end(), c); it != part.classes.end()) part.classes.erase(it);
+            else part.classes.push_back(c);
+            changed(part.classes.empty() ? "Fits any vehicle." : "Fits only the ticked classes.");
+            return "relist";
+        }
+        if (id == "part_sizes") {
+            part.sizes = !part.sizes;
+            if (!part.sizes) part.stripe.clear();
+            changed(part.sizes ? "Comes in Stock, Big and Huge, Normal and Wide, like the game's tires." : "One size only.");
+            return "relist";
+        }
+        if (id == "part_stripe") {
+            const auto& st = stripe_styles();
+            auto it = std::find(st.begin(), st.end(), part.stripe);
+            part.stripe = it == st.end() ? st.front() : it + 1 == st.end() ? std::string() : *(it + 1);
+            changed("Whitewall style: " + sidewall_name(part.stripe) + ".");
+            return "relist";
+        }
+        if (id == "part_stance") {
+            std::vector<std::string> steps{""};
+            for (const char* k : kStanceSteps) steps.push_back(k);
+            auto it = std::find(steps.begin(), steps.end(), part.stance_step);
+            part.stance_step = it == steps.end() || it + 1 == steps.end() ? std::string() : *(it + 1);
+            changed(part.stance_step.empty() ? "Not a stance kit." : std::string("A stance kit: ") + stance_step_label(part.stance_step) + ".");
+            return "relist";
+        }
+        if (id == "part_tire") {
+            int tread = 1, rubber = 0, side = 0;
+            TireSpec t;
+            std::string err;
+            if (part.tire.is_object() && tire_spec_from_json(part.tire, t, err)) {
+                tread = int(t.tread);
+                float best = 1e9f;  // the nearest of the rubbers
+                for (int i = 0; i < kTireRubbers; ++i) {
+                    float dd = 0;
+                    for (int k = 0; k < 3; ++k) dd += (t.rubber[k] - kTireRubber[i][k]) * (t.rubber[k] - kTireRubber[i][k]);
+                    if (dd < best) { best = dd; rubber = i; }
+                }
+            }
+            const auto& st = stripe_styles();
+            if (auto it = std::find(st.begin(), st.end(), part.stripe); it != st.end()) side = 1 + int(it - st.begin());
+            std::vector<std::string> rubbers, sides{"Plain"};
+            for (int i = 0; i < kTireRubbers; ++i) rubbers.push_back(tire_rubber_name(i));
+            for (const auto& s : st) sides.push_back(sidewall_name(s));
+            active_tool = "tire";
+            tool_opts = {{"Tread", float(tread), 0, 2, true, {"Smooth", "Street", "Mud"}},
+                         {"Rubber", float(rubber), 0, float(kTireRubbers - 1), true, rubbers},
+                         {"Sidewall", float(side), 0, float(sides.size() - 1), true, sides}};
+            status = "Tire maker: pick the tread, rubber and sidewall, then APPLY. It replaces the part's shapes.";
+            return {};
+        }
+    }
     if (doc.prop && (id == "prop_place" || id == "prop_spot" || id == "prop_turn")) {
         begin_edit();
         if (id == "prop_place") {
@@ -5099,6 +5246,7 @@ bool ModelCreator::apply_tool() {
         ok = set_shape_bend(val(0) / 100, val(1) / 100, val(2), val(3) / 100);
         if (ok && tool_opts.size() >= 6) ok = set_curve(val(4), val(5));
     }
+    else if (active_tool == "tire") ok = make_tire_part(int(val(0)), int(val(1)), int(val(2)));
     else if (active_tool == "moves") { ok = set_moves(int(val(0)), val(1)); if (ok && int(val(0)) > 0) { doc.show_open = true; ++version_; } }
     if (ok) cancel_tool();
     return ok;
@@ -5846,6 +5994,18 @@ std::vector<ModelCreator::Hot> ModelCreator::hots() const {
         const int y0 = kShapes.y + shape_row_y(r);
         h.push_back({{kShapes.x + 6 + (b.slot % 3) * 67, y0, 63, 18}, b.id});
     }
+    if (!active_tool.empty()) {  // a tool's settings, then APPLY / CANCEL
+        const bool two = tool_opts.size() > 4;  // more than four: two columns of three (Taper and bend's curve sliders)
+        for (int k = 0; k < int(tool_opts.size()) && k < (two ? 6 : 4); ++k) {
+            const int r = two ? 1 + k % 3 : 1 + k, cx = two ? x + (k / 3) * 196 + 82 : x + 140, bw = two ? 60 : 90;
+            h.push_back({{cx, row(r), 14, 16}, "topt-:" + std::to_string(k)});
+            h.push_back({{cx + 18, row(r), bw, 16}, "toptv:" + std::to_string(k)});
+            h.push_back({{cx + 22 + bw, row(r), 14, 16}, "topt+:" + std::to_string(k)});
+        }
+        h.push_back({{x + 140, row(6), 70, 16}, "tapply"});
+        h.push_back({{x + 218, row(6), 70, 16}, "tcancel"});
+        return h;
+    }
     if (part_mode && part_setup) {
         h.push_back({{x + 40, row(1), 70, 16}, "p_tab"});
         h.push_back({{x + 150, row(1), 50, 16}, "p_fits"});
@@ -5862,18 +6022,6 @@ std::vector<ModelCreator::Hot> ModelCreator::hots() const {
         h.push_back({{x + 70, row(5), 318, 16}, "p_blocked"});
         h.push_back({{x + 70, row(6), 140, 16}, "p_off"});
         h.push_back({{x + 258, row(6), 130, 16}, "p_covers"});
-        return h;
-    }
-    if (!part_mode && !active_tool.empty()) {  // a tool's settings, then APPLY / CANCEL
-        const bool two = tool_opts.size() > 4;  // more than four: two columns of three (Taper and bend's curve sliders)
-        for (int k = 0; k < int(tool_opts.size()) && k < (two ? 6 : 4); ++k) {
-            const int r = two ? 1 + k % 3 : 1 + k, cx = two ? x + (k / 3) * 196 + 82 : x + 140, bw = two ? 60 : 90;
-            h.push_back({{cx, row(r), 14, 16}, "topt-:" + std::to_string(k)});
-            h.push_back({{cx + 18, row(r), bw, 16}, "toptv:" + std::to_string(k)});
-            h.push_back({{cx + 22 + bw, row(r), 14, 16}, "topt+:" + std::to_string(k)});
-        }
-        h.push_back({{x + 140, row(6), 70, 16}, "tapply"});
-        h.push_back({{x + 218, row(6), 70, 16}, "tcancel"});
         return h;
     }
     if (selected < 0) {
@@ -6416,10 +6564,10 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
             lt.draw(d, e, float(x + 344) - float(lt.width(e)) / 2, row(6) + 5);
         } else label(shape_name(p.shape), 320, 6);
     }
-    if (!part_mode && !active_tool.empty()) {  // the tool's settings over the piece's fields
+    if (!active_tool.empty()) {  // the tool's settings over the piece's fields (or the part's setup)
         d.fill_rect({float(in.x + 2), row(1) - 2, float(in.w - 4), float(in.h - (row(1) - 2 - float(in.y)) - 2)}, kWhite);
         const std::string title = active_tool == "repeat_row" ? "REPEAT IN A ROW" : active_tool == "repeat_ring" ? "REPEAT AROUND"
-                                  : active_tool == "shape" ? "TAPER AND BEND" : active_tool;
+                                  : active_tool == "shape" ? "TAPER AND BEND" : active_tool == "tire" ? "TIRE MAKER" : active_tool;
         lt.draw(d, title, float(x), row(6) + 5);
         const bool two = tool_opts.size() > 4;
         for (int k = 0; k < int(tool_opts.size()) && k < (two ? 6 : 4); ++k) {
@@ -6544,6 +6692,15 @@ void ModelCreator::start_part(const LibPart& p, ModelDoc d) {
     d.trim = -1;
     d.source_car.clear();
     d.car_folder.clear();
+    if (p.tire.is_object()) {  // a made tire opens as the tire maker made it (one wheel shown)
+        TireSpec t;
+        std::string err;
+        if (tire_spec_from_json(p.tire, t, err)) {
+            d.pieces.clear();
+            tire_pieces(t, p.size, 1, "^tire", d);
+            d.name = without_wheel_prefix(d.name);
+        }
+    }
     reset(std::move(d), {});
     part_mode = true;
     part_setup = true;
@@ -6603,9 +6760,122 @@ void ModelCreator::remove_part_bolt(int i) {
     ++version_;
 }
 
+const char* ModelCreator::tire_rubber_name(int i) {
+    static const char* n[kTireRubbers] = {"Black", "Charcoal", "Gray", "Tan"};
+    return n[std::clamp(i, 0, kTireRubbers - 1)];
+}
+
+std::string ModelCreator::sidewall_name(const std::string& stripe) {
+    if (stripe == "wide") return "Wide whitewall";
+    if (stripe == "thin") return "Thin whitewall";
+    if (stripe == "double") return "Double whitewall";
+    if (stripe == "redline") return "Red-line";
+    if (stripe == "goldline") return "Gold-line";
+    if (stripe == "portawall") return "Port-a-wall";
+    return "Plain";
+}
+
+bool ModelCreator::make_tire_part(int tread, int rubber, int sidewall) {
+    if (!part_mode) return false;
+    TireSpec spec;
+    spec.tread = TireTread(std::clamp(tread, 0, 2));
+    rubber = std::clamp(rubber, 0, kTireRubbers - 1);
+    for (int k = 0; k < 3; ++k) spec.rubber[k] = kTireRubber[rubber][k];
+    std::string stripe;
+    const auto& st = stripe_styles();
+    if (sidewall > 0 && sidewall <= int(st.size())) {
+        stripe = st[size_t(sidewall - 1)];
+        spec = stripe_spec(stripe, spec);
+    }
+    begin_edit();
+    if (part.spot.rfind("wheel_", 0) != 0) part.spot = "wheel_fl";
+    part.size = {48, 48, 18};  // the official tires' size, scaled to each vehicle's wheels when fitted
+    if (auto it = spot_sizes.find(part.spot); it != spot_sizes.end()) part.size = it->second;
+    for (const auto& t : tire_templates)
+        if (t.spot == part.spot) {  // set up like the official whitewall at this wheel (SAVE PART does each wheel)
+            part.size = t.size;
+            part.needs = t.needs;
+            part.covers = t.covers;
+            part.off_first = t.off_first;
+            part.blocked_by = {t.name};
+        }
+    const bool named = !(doc.name.empty() || doc.name == "My Part" || part.tire.is_object());
+    doc.pieces.clear();
+    tire_pieces(spec, part.size, 1, "^tire", doc);  // its outer face toward the view (each wheel is made on SAVE PART)
+    part.region = 3;
+    part.uniform = false;
+    part.anchor.clear();
+    part.sizes = true;
+    part.stripe = stripe;
+    part.tire = tire_spec_to_json(spec);
+    part.bolts.clear();
+    part.model = nlohmann::json();
+    if (!named) {
+        const char* tr[3] = {"Smooth", "Street", "Mud"};
+        doc.name = stripe.empty() ? std::string(tr[spec.tread == TireTread::smooth ? 0 : spec.tread == TireTread::mud ? 2 : 1]) + " Tire"
+                                  : sidewall_name(stripe) + " Tire";
+        if (rubber > 0) doc.name = std::string(tire_rubber_name(rubber)) + " " + doc.name;
+    }
+    part.name = doc.name;
+    selected = -1;
+    also.clear();
+    part_setup = true;
+    status = "A made tire. SAVE PART keeps it for all four wheels, in every tire size.";
+    done();
+    return true;
+}
+
 bool ModelCreator::save_to_library(const std::string& custom_root, std::string& error) {
     commit_typing();
     if (doc.pieces.empty()) { error = "Add some shapes first."; return false; }
+    bool made_tire = part.tire.is_object();
+    for (const auto& p : doc.pieces) made_tire &= p.shape == Shape::mesh;  // shapes added: a part of its own now
+    if (part.tire.is_object() && !made_tire) { part.tire = nlohmann::json(); part.tire_set.clear(); }
+    if (made_tire) {  // one part per wheel, each set up like the official whitewall there
+        TireSpec spec;
+        if (!tire_spec_from_json(part.tire, spec, error)) return false;
+        const std::string name = without_wheel_prefix(doc.name);
+        if (part.official || part.tire_set.empty()) {
+            if (part.official) part.from = "Official library: " + part.id;
+            const std::string b = free_lib_id(custom_root, name);
+            std::error_code ec;
+            std::string id = b;
+            for (int n = 2; fs::exists(u8path(custom_root) / "partlib" / u8path(id + "_fl"), ec); ++n) id = b + "_" + std::to_string(n);
+            part.tire_set = id;
+        }
+        LibPart shown;
+        for (int i = 0; i < 4; ++i) {
+            LibPart q = part;
+            q.official = false;
+            q.id = part.tire_set + "_" + kWheelPos[i];
+            q.name = kWheelPre[i] + name;
+            q.spot = std::string("wheel_") + kWheelPos[i];
+            q.mesh = std::string("^") + kWheelPos[i] + "tyre_" + part.tire_set;  // a tire to the game (sizes, stance)
+            q.model = nlohmann::json();
+            q.region = 3;
+            q.uniform = false;
+            q.sizes = true;
+            q.id_hint = -1;
+            for (const auto& t : tire_templates)
+                if (t.spot == q.spot) {
+                    q.size = t.size;
+                    q.needs = t.needs;
+                    q.covers = t.covers;
+                    q.off_first = t.off_first;
+                    q.blocked_by = {t.name};  // one tire at a wheel: shares the whitewall's place
+                }
+            ModelDoc one;
+            tire_pieces(spec, q.size, wheel_side(q.spot), q.mesh, one);
+            if (!save_lib_part(custom_root, q, to_imported(one), error)) return false;
+            if (q.spot == part.spot || i == 0) shown = q;
+        }
+        part = shown;
+        doc.name = name;
+        part.name = name;
+        dirty_ = false;
+        status = "Saved " + name + " to your parts library, for all four wheels.";
+        return true;
+    }
     part.name = doc.name;
     if (part.official || part.id.empty()) {  // official parts stay as they are: yours is a copy
         if (part.official) part.from = "Official library: " + part.id;

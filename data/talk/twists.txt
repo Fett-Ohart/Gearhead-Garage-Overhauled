@@ -48,7 +48,7 @@ I don't want a new one. They don't make them like this anymore. I checked.
 ; ---------------- borrowed ----------------
 @twist twist=borrowed
 It's my neighbor's. He lets me drive it if I fix it. So I need it fixed. Fast.
-It belongs to my {friend}'s grandpa. He doesn't know it's broken yet. Let's keep it that way.
+It belongs to {friend}'s grandpa. He doesn't know it's broken yet. Let's keep it that way.
 I'm house-sitting. The {car} was part of the house. Kind of.
 
 ; ---------------- restoring it together ----------------

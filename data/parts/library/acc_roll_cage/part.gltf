@@ -1,0 +1,196 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Roll Cage parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_roll_cage",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_roll_cage",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 11736,
+"type": "VEC3",
+"min": [
+-54.094539642333984,
+-39.599998474121094,
+-54.25498962402344
+],
+"max": [
+53.599998474121094,
+43.859130859375,
+54.25498962402344
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 11736,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-1.0
+],
+"max": [
+1.0,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 11736,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 576,
+"type": "VEC3",
+"min": [
+-52.9464111328125,
+-39.0,
+-51.5
+],
+"max": [
+52.9464111328125,
+-38.45000076293945,
+51.5
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 576,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 576,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 140832,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 140832,
+"byteLength": 140832,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 281664,
+"byteLength": 93888,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 375552,
+"byteLength": 6912,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 382464,
+"byteLength": 6912,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 389376,
+"byteLength": 4608,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Dark",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.2,
+0.21,
+0.22,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [],
+"images": [],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 393984
+}
+]
+}

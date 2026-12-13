@@ -1,0 +1,56 @@
+{
+ "format": 1,
+ "id": "acc_rock_lights",
+ "name": "Rock Lights",
+ "tab": "body",
+ "price": [
+  12.0,
+  150.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "wheels",
+ "size": [
+  220.0,
+  50.0,
+  140.0
+ ],
+ "scale": "axles",
+ "mesh": "$acc_rock_lights",
+ "id_hint": 1229,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -86.3,
+   3.95,
+   56.0
+  ],
+  [
+   88.7,
+   3.95,
+   56.0
+  ],
+  [
+   -86.3,
+   3.95,
+   -56.0
+  ],
+  [
+   88.7,
+   3.95,
+   -56.0
+  ]
+ ],
+ "classes": [
+  "pickup",
+  "suv",
+  "offroad"
+ ]
+}

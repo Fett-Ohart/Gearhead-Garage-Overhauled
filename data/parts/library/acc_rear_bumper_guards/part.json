@@ -1,0 +1,57 @@
+{
+ "format": 1,
+ "id": "acc_rear_bumper_guards",
+ "name": "Rear Bumper Guards",
+ "tab": "body",
+ "price": [
+  8.0,
+  90.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "tail_low",
+ "size": [
+  16.0,
+  5.0,
+  118.0
+ ],
+ "scale": "pairs",
+ "mesh": "$acc_rear_bumper_guards",
+ "id_hint": 1257,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   7.65,
+   -3.55,
+   33.0
+  ],
+  [
+   7.65,
+   -6.0,
+   33.0
+  ],
+  [
+   7.65,
+   -3.55,
+   -33.0
+  ],
+  [
+   7.65,
+   -6.0,
+   -33.0
+  ]
+ ],
+ "classes": [
+  "classiccar",
+  "luxury",
+  "cab",
+  "oldtruck"
+ ]
+}

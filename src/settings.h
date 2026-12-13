@@ -25,6 +25,7 @@ struct Settings {
     int music_volume = 100;          // 0..100, music
     bool pause_unfocused = true;     // the clock and auction stop while the window is in the background
     bool large_text = false;         // the small white text (hints, status line, hover info) in the bigger font
+    bool big_popups = true;          // Enhanced: pop-up boxes wider, as tall as their text, drawn bigger (Style Options)
     bool big_text = false;           // Enhanced: every letter drawn bigger (Text Size: Large), shrunk where room is short
     bool colorblind = false;
     std::string workshop = "bay";    // bay | grey: the Workshop background in Enhanced (grey = the original plain grey)         // Show Condition colours that do not lean on red and green
@@ -44,6 +45,7 @@ struct Settings {
     bool style_unlocks = false;      // Enhanced: styles with a goal stay locked until a mechanic meets it (styleunlock.h)
     bool wide_screen = true;         // Enhanced: wide windows get wide screens (layout.h) instead of black bars
     std::string parts_bin = "classic";  // classic | tall: Enhanced Workshop, tall = taller viewer, bin folds to its tab
+    std::string holidays = "full";   // Holiday Events (Enhanced): full, lines (customer lines only) or off
     bool tooltips = false;           // name, one line and the key when the pointer rests on a button (Enhanced)
     std::vector<std::string> manual_marks;  // Shop Manual pages marked by the player
     std::vector<std::string> secrets;       // Enhanced secrets opened on this computer (naughty.h), for every mechanic
@@ -61,6 +63,7 @@ struct Settings {
     bool lot_updated() const { return carlot == "updated" && !original_game; }
     bool auction_updated() const { return auction == "updated" && !original_game; }
     bool wide() const { return wide_screen && !original_game; }
+    bool big_boxes() const { return big_popups && !original_game; }
     float text_scale() const { return big_text && !original_game ? 1.25f : 1.0f; }
     // The UI style in use: "" = the original art (Classic, or Original game).
     std::string skin() const { return original_game || ui_style == "classic" ? std::string() : ui_style; }

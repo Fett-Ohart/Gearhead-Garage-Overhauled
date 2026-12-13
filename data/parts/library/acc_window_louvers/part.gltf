@@ -1,0 +1,196 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Rear Window Louvers parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_window_louvers",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_window_louvers",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 612,
+"type": "VEC3",
+"min": [
+-13.800000190734863,
+-10.187047958374023,
+-50.29999923706055
+],
+"max": [
+13.89720630645752,
+13.300000190734863,
+50.29999923706055
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 612,
+"type": "VEC3",
+"min": [
+-0.9906023144721985,
+-0.9906023144721985,
+-1.0
+],
+"max": [
+0.9906023144721985,
+0.9906023144721985,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 612,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-14.350000381469727,
+-9.976313591003418,
+-49.95000076293945
+],
+"max": [
+14.449999809265137,
+12.976313591003418,
+49.95000076293945
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 288,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 7344,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 7344,
+"byteLength": 7344,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 14688,
+"byteLength": 4896,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 19584,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 23040,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 26496,
+"byteLength": 2304,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [],
+"images": [],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 28800
+}
+]
+}

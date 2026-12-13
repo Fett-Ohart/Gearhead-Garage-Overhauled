@@ -1,0 +1,130 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Hood Ornament parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_hood_ornament",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_hood_ornament",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 1764,
+"type": "VEC3",
+"min": [
+-16.026933670043945,
+-5.0,
+-5.041773796081543
+],
+"max": [
+-6.800000190734863,
+1.5400930643081665,
+5.041773796081543
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 1764,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.9986092448234558
+],
+"max": [
+1.0,
+1.0,
+0.9986092448234558
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 1764,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 21168,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 21168,
+"byteLength": 21168,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 42336,
+"byteLength": 14112,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 56448
+}
+]
+}

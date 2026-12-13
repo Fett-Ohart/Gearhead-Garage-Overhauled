@@ -1,0 +1,63 @@
+{
+ "format": 1,
+ "id": "acc_bull_bar",
+ "name": "Bull Bar",
+ "tab": "body",
+ "price": [
+  25.0,
+  320.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "front_bar",
+ "size": [
+  12.0,
+  66.0,
+  125.0
+ ],
+ "scale": "fit",
+ "mesh": "$acc_bull_bar",
+ "id_hint": 1231,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   4.0,
+   -17.45,
+   -30.0
+  ],
+  [
+   0.0,
+   -17.45,
+   -30.0
+  ],
+  [
+   4.0,
+   -17.45,
+   30.0
+  ],
+  [
+   0.0,
+   -17.45,
+   30.0
+  ]
+ ],
+ "classes": [
+  "pickup",
+  "suv",
+  "offroad",
+  "van",
+  "semi",
+  "truck_md"
+ ],
+ "slot": "front_bar",
+ "slot_with": [
+  "Push Bar"
+ ]
+}

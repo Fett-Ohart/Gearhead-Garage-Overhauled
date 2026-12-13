@@ -1,0 +1,284 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Side Steps parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_side_steps",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_side_steps",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 12360,
+"type": "VEC3",
+"min": [
+-89.50054931640625,
+-28.19124984741211,
+-71.3312759399414
+],
+"max": [
+89.50054931640625,
+-24.0,
+71.3312759399414
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 12360,
+"type": "VEC3",
+"min": [
+-0.9997263550758362,
+-0.99997478723526,
+-0.999869704246521
+],
+"max": [
+0.9997263550758362,
+0.99997478723526,
+0.999869704246521
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 12360,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC3",
+"min": [
+-46.0,
+-26.100000381469727,
+-70.9000015258789
+],
+"max": [
+38.0,
+-25.399999618530273,
+70.9000015258789
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC3",
+"min": [
+-0.9626120924949646,
+-0.9998906254768372,
+-0.9632993340492249
+],
+"max": [
+0.9626120924949646,
+0.9998906254768372,
+0.9632993340492249
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 432,
+"type": "VEC3",
+"min": [
+-74.38970947265625,
+-24.0,
+-61.45000076293945
+],
+"max": [
+74.38970947265625,
+-23.700000762939453,
+61.45000076293945
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 432,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 432,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 148320,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 148320,
+"byteLength": 148320,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 296640,
+"byteLength": 98880,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 395520,
+"byteLength": 43200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 438720,
+"byteLength": 43200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 481920,
+"byteLength": 28800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 510720,
+"byteLength": 5184,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 515904,
+"byteLength": 5184,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 521088,
+"byteLength": 3456,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Rubber",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "acc_ribs.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 524544
+}
+]
+}

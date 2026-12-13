@@ -1,0 +1,78 @@
+{
+ "format": 1,
+ "id": "acc_bed_rack",
+ "name": "Bed Rack",
+ "tab": "body",
+ "price": [
+  40.0,
+  480.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "bed_box",
+ "size": [
+  106.0,
+  26.0,
+  90.0
+ ],
+ "scale": "fit",
+ "mesh": "$acc_bed_rack",
+ "id_hint": 1245,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -48.8,
+   14.15,
+   -47.0
+  ],
+  [
+   -45.2,
+   14.15,
+   -47.0
+  ],
+  [
+   -48.8,
+   14.15,
+   47.0
+  ],
+  [
+   -45.2,
+   14.15,
+   47.0
+  ],
+  [
+   45.2,
+   14.15,
+   -47.0
+  ],
+  [
+   48.8,
+   14.15,
+   -47.0
+  ],
+  [
+   45.2,
+   14.15,
+   47.0
+  ],
+  [
+   48.8,
+   14.15,
+   47.0
+  ]
+ ],
+ "classes": [
+  "pickup"
+ ],
+ "slot": "bed_top",
+ "clashes": [
+  "bed_front"
+ ]
+}

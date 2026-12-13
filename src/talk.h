@@ -159,6 +159,7 @@ struct State {
     Wanted wanted;
     std::set<std::string> holidays_done;   // "halloween-2026"
     bool legend_done = false;
+    nlohmann::json again;                  // Groundhog Day: Weather Wally's job, to come in again just the same
     std::map<std::string, int> repeat_cats;  // not saved: the same, by category
     int repeats = 0;  // not saved: lines a person said again (the variety check counts them)
     int last_call = -100, last_haggle = -100, last_bad = -100, last_find = -100, last_mystery = -100;
@@ -168,11 +169,20 @@ struct State {
 inline constexpr size_t kRecent = 400;   // shop-wide memory
 inline constexpr size_t kPerPerson = 600;
 
+// Settings "Holiday Events": everything (visitors, lines, story), lines only, or off (no holiday at all).
+enum class HolidayMode { full, lines, off };
+void set_holiday_mode(HolidayMode m);
+HolidayMode holiday_mode();
+int easter_day_of_year(int year);
+
+constexpr float kSleighNorthPole = 0.72f;  // December Sleigh jobs brought by Santa, Mrs. Claus or an elf (else a townsperson)
+constexpr float kElfErrand = 0.05f;        // December car jobs (to the 24th) an elf brings in
+
 // When and where (C6, C7): the real date and hour, and the day's weather (rolled from the date, by season).
 struct When {
-    int year = 2000, month = 6, day = 15, hour = 12;
+    int year = 2000, month = 6, day = 25, hour = 12;  // an ordinary summer day, no holiday
     std::string season() const;     // winter spring summer fall
-    std::string holiday() const;    // "" or valentine july4 halloween thanksgiving christmas newyear
+    std::string holiday() const;    // "" or groundhog valentine stpatrick easter mothersday fathersday july4 halloween thanksgiving christmas newyear
     std::string time() const;       // morning afternoon evening night
     std::string weather;            // clear rain snow hot cold
     static When now();
@@ -297,6 +307,8 @@ std::string find_expired_text(const Library& lib, State& st, const DressInput& i
 std::string visitor_due(const State& st, const When& w, int skill, const Rng& rnd);
 // Cars a visitor likes to come in (official car ids, best first; any car when none of them is installed).
 std::vector<int> visitor_cars(const std::string& visitor);
+// Groundhog Day: Weather Wally's job once more, word for word (the job after his); nullopt when none is waiting.
+std::optional<Job> groundhog_again(State& st);
 bool dress_visitor(const Library& lib, State& st, Job& job, const std::string& visitor, const DressInput& in, const Rng& rnd);
 
 // The Customer Book (D14) and photo wall (D13): everyone met, most recent first.

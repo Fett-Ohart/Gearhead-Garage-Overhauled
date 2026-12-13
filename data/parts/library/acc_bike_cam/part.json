@@ -1,0 +1,39 @@
+{
+ "format": 1,
+ "id": "acc_bike_cam",
+ "name": "Handlebar Camera",
+ "tab": "body",
+ "price": [
+  6.0,
+  80.0
+ ],
+ "aftermarket": true,
+ "fits": "bike",
+ "spot": "bike_bars",
+ "size": [
+  18.0,
+  6.0,
+  44.0
+ ],
+ "scale": "uniform",
+ "mesh": "$acc_bike_cam",
+ "id_hint": 1274,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   0.0,
+   3.1,
+   0.0
+  ]
+ ],
+ "classes": [
+  "modern"
+ ]
+}

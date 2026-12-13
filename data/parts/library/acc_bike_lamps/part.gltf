@@ -1,0 +1,207 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Driving Lamps parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_bike_lamps",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_bike_lamps",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 3048,
+"type": "VEC3",
+"min": [
+-4.236476898193359,
+-14.877845764160156,
+-14.90999984741211
+],
+"max": [
+1.75,
+-6.1221537590026855,
+14.90999984741211
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 3048,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-1.0
+],
+"max": [
+1.0,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 3048,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 396,
+"type": "VEC3",
+"min": [
+-4.869999885559082,
+-14.075235366821289,
+-14.112000465393066
+],
+"max": [
+-3.819999933242798,
+-6.924765110015869,
+14.112000465393066
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 396,
+"type": "VEC3",
+"min": [
+0.0,
+-0.9954994320869446,
+-0.9988535046577454
+],
+"max": [
+1.0,
+0.9954994320869446,
+0.9988535046577454
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 396,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 36576,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 36576,
+"byteLength": 36576,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 73152,
+"byteLength": 24384,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 97536,
+"byteLength": 4752,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 102288,
+"byteLength": 4752,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 107040,
+"byteLength": 3168,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Lamp",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+0.97,
+0.82,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 110208
+}
+]
+}

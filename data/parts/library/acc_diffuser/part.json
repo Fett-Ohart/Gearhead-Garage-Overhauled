@@ -1,0 +1,61 @@
+{
+ "format": 1,
+ "id": "acc_diffuser",
+ "name": "Rear Diffuser",
+ "tab": "body",
+ "price": [
+  20.0,
+  280.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "tail_low",
+ "size": [
+  16.0,
+  5.0,
+  118.0
+ ],
+ "scale": "fit",
+ "mesh": "$acc_diffuser",
+ "id_hint": 1222,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -6.0,
+   2.35,
+   -42.48
+  ],
+  [
+   -6.0,
+   2.35,
+   -14.16
+  ],
+  [
+   -6.0,
+   2.35,
+   14.16
+  ],
+  [
+   -6.0,
+   2.35,
+   42.48
+  ]
+ ],
+ "classes": [
+  "sport",
+  "tuner",
+  "race",
+  "muscle"
+ ],
+ "slot": "under_rear",
+ "slot_with": [
+  "Tow Hitch"
+ ]
+}
