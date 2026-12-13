@@ -619,3 +619,18 @@ TEST(editor_stock_parts_keep_their_own_swap_group) {
         }
     std::filesystem::remove_all(gh::u8path(root).parent_path());
 }
+
+// Style pass: the bike ready parts carry the car-style detail textures and the cars' light grey chrome.
+TEST(bike_parts_match_the_car_style) {
+    CHECK(gh::kFinishes == 10 && std::string(gh::finish_name(5)) == "Metal" && std::string(gh::finish_name(9)) == "Rubber");
+    for (int f = 5; f < gh::kFinishes; ++f) CHECK(gh::finish_image(f).width == 64 && gh::finish_image(f).rgba.size() == 64 * 64 * 4);
+    std::set<int> used;
+    for (const auto& rp : gh::bike_ready_parts())
+        for (const auto& p : rp.pieces) {
+            used.insert(p.finish);
+            const float lo = std::min({p.color[0], p.color[1], p.color[2]});
+            if (!p.paint && p.finish != 2 && p.finish != 4 && p.finish != 8) CHECK(!(lo >= 0.8f && lo < 0.94f));  // no white-hot chrome
+            if (p.shape == gh::Shape::wheel && p.spokes > 8) CHECK(p.spokes <= 24);
+        }
+    for (int f : {5, 6, 7, 8, 9}) CHECK(used.count(f));
+}
