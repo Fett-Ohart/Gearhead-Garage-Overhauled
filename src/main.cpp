@@ -572,6 +572,38 @@ int main(int argc, char** argv) {
         if (it == skin_have.end()) it = skin_have.emplace(id, pack.exists("skins/" + id + "/gfx/Gfx24/workshop.png")).first;
         return it->second ? id : std::string();
     };
+    // A style with its own layout (skins/<id>/layout.json): per screen, the 640 moves and the 16:9 design's.
+    std::map<std::string, std::map<std::string, gh::SkinScreen>> skin_layouts;  // read once per style
+    auto skin_layout = [&](const std::string& screen) -> const gh::SkinScreen* {
+        const std::string id = skin_now();
+        if (id.empty()) return nullptr;
+        auto it = skin_layouts.find(id);
+        if (it == skin_layouts.end()) {
+            it = skin_layouts.emplace(id, std::map<std::string, gh::SkinScreen>{}).first;
+            if (auto j = pack.load_json("skins/" + id + "/layout.json"); j && j->is_object()) {
+                auto read = [](const nlohmann::json& a, std::vector<gh::SkinMove>& out) {
+                    if (!a.is_array()) return;
+                    for (const auto& m : a) {
+                        if (!m.is_array() || m.size() != 8) continue;
+                        float v[8];
+                        bool ok = true;
+                        for (int k = 0; k < 8; ++k) ok &= m[size_t(k)].is_number() && (v[k] = m[size_t(k)].get<float>(), true);
+                        if (ok && v[2] > 0 && v[3] > 0 && v[6] > 0 && v[7] > 0)
+                            out.push_back({{v[0], v[1], v[2], v[3]}, {v[4], v[5], v[6], v[7]}});
+                    }
+                };
+                for (auto s = j->begin(); s != j->end(); ++s) {
+                    if (!s->is_object()) continue;
+                    gh::SkinScreen sc;
+                    if (s->contains("moves")) read((*s)["moves"], sc.moves);
+                    if (s->contains("wide")) read((*s)["wide"], sc.wide);
+                    if (!sc.moves.empty()) it->second[s.key()] = sc;  // the 640 layout is a must
+                }
+            }
+        }
+        auto f = it->second.find(screen);
+        return f == it->second.end() ? nullptr : &f->second;
+    };
     int mech_slot = -1;
     bool car_is_workshop = false;  // the car loaded is the workshop car (not one in the lot or at the auction)
     // Sandbox (Enhanced, unlocked by the Legend badge): a free-build copy of the garage per sign-in row, kept apart in
@@ -1605,7 +1637,9 @@ int main(int argc, char** argv) {
     bool bin_fold_click = false;  // the press folded or opened the bin: its release does nothing else
     const SDL_FRect bin_fold_rect{126, 358, 62, 11};       // "Fold Away" beside the Parts Bin tab, bin open
     const SDL_FRect bin_unfold_rect{5, 460, 190, 15};      // the tab along the bottom, bin folded
-    auto bin_foldable = [&]() { return ui.current_name() == "workshop" && settings.updated() && settings.bin_tall(); };
+    auto bin_foldable = [&]() {
+        return ui.current_name() == "workshop" && settings.updated() && settings.bin_tall() && !skin_layout("workshop");
+    };
     auto bin_folded = [&]() { return bin_foldable() && !bin_open; };
     auto bin_row_at = [&](SDL_FPoint p) {
         if (!car_state || ui.current_name() != "workshop" || bin_folded() || !in_rect(bin_rect, p)) return -1;
@@ -5594,6 +5628,7 @@ int main(int argc, char** argv) {
             SDL_GetWindowSizeInPixels(win, &ww, &wh);
             draw.layout.set_extra(gh::Layout::extra_for(ww, wh, settings.wide()));
             draw.layout.use(gh::wide_plan(ui.current_name()));
+            draw.layout.use_skin(skin_layout(ui.current_name()));
             // Enhanced: the junkyard's Purchase Bin fills its whole box; wide bins show more columns
             bin_rect = ui.current_name() == "junkyard" && settings.updated() ? gh::kJunkyardBin : gh::kWorkshopBin;
             {
@@ -6798,7 +6833,7 @@ int main(int argc, char** argv) {
         menu.draw(draw, fonts, settings);
         draw.layout.pop();
         // The game's own pointer inside the view; the system pointer over the side bars.
-        const SDL_FPoint mc = fixed_pointer || !mouse_c_set ? SDL_FPoint{draw.place_x(mouse.x, mouse.y), mouse.y} : mouse_c;
+        const SDL_FPoint mc = fixed_pointer || !mouse_c_set ? draw.place_pt(mouse.x, mouse.y) : mouse_c;
         bool in_view = mc.x >= 0 && mc.y >= 0 && mc.x < float(draw.layout.width()) && mc.y < gh::Draw2D::kHeight;
         if (drag_row >= 0 && car_state) {  // the part being dragged follows the pointer
             std::string label = shop.bin_label(*car_state, drag_row);

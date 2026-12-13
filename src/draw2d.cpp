@@ -152,6 +152,30 @@ void Draw2D::begin_frame() {
     SDL_RenderClear(r_);
 }
 
+Draw2D::Tex Draw2D::wide_texture(const std::string& rel) {
+    const std::string key = "w:" + rel;
+    if (auto it = cache_.find(key); it != cache_.end()) return it->second;
+    Tex out;
+    const std::string path = "skins/" + skin_ + "/wide/" + rel;
+    std::optional<Image> img;
+    if (!skin_.empty() && pack_.exists(path)) img = pack_.load_image(path);
+    auto orig = pack_.image_size(rel);
+    if (img && orig && orig->second > 0 && img->height % orig->second == 0) {
+        if (SDL_Texture* t = SDL_CreateTexture(r_, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STATIC, img->width, img->height)) {
+            if (SDL_UpdateTexture(t, nullptr, img->rgba.data(), img->width * 4)) {
+                SDL_SetTextureBlendMode(t, SDL_BLENDMODE_NONE);
+                SDL_SetTextureScaleMode(t, sdl_mode(mode_));
+                out.t = t;
+                out.scale = float(img->height / orig->second);  // NOLINT(bugprone-integer-division): exact, checked
+            } else {
+                SDL_DestroyTexture(t);
+            }
+        }
+    }
+    cache_[key] = out;
+    return out;
+}
+
 void Draw2D::draw_wall(SDL_FRect c) {
     Tex t = texture("gfx/Gfx24/carlot.png", Key::none);
     if (!t.t || c.w <= 0) return;
@@ -181,8 +205,15 @@ void Draw2D::draw_background(const std::string& rel) {
     if (!t.t) return;
     const float iw = float(t.t->w) / t.scale, ih = float(t.t->h) / t.scale;
     const WidePlan* plan = layout.plan();
+    if (!raw_ && !layout.grouped() && iw >= 600 && layout.skin_wide()) {
+        if (Tex w = wide_texture(rel); w.t) {  // the style's own 16:9 design, across the whole canvas
+            SDL_FRect d{0, 0, float(layout.width()), float(kHeight)};
+            SDL_RenderTexture(r_, w.t, nullptr, &d);
+            return;
+        }
+    }
     if (raw_ || layout.extra() == 0 || layout.grouped() || iw < 600) { draw(rel, 0, 0); return; }
-    if (!plan) {
+    if (!plan || layout.skinned()) {
         const float dx = layout.centre_dx();
         draw_wall({0, 0, dx, float(kHeight)});
         draw_wall({dx + iw, 0, float(layout.width()) - dx - iw, float(kHeight)});
@@ -220,14 +251,27 @@ bool Draw2D::draw(const std::string& rel, float x, float y, Key key) {
     Tex t = texture(rel, key);
     if (!t.t) return false;
     const float w = float(t.t->w) / t.scale, h = float(t.t->h) / t.scale;
-    SDL_FRect dst{place_x(x, y + h / 2), y, w, h};
+    const SDL_FPoint p = place_pt(x, y + h / 2);
+    SDL_FRect dst{p.x, p.y - h / 2, w, h};
     return SDL_RenderTexture(r_, t.t, nullptr, &dst);
 }
 
 bool Draw2D::draw_part(const std::string& rel, SDL_FRect src, float x, float y, Key key) {
     Tex t = texture(rel, key);
     if (!t.t) return false;
-    SDL_FRect dst{place_x(x, y + src.h / 2), y, src.w, src.h};
+    if (!raw_ && !layout.grouped() && layout.skinned() && float(t.t->w) / t.scale >= 600 && float(t.t->h) / t.scale >= 470) {
+        // A piece of a screen's art (a button's up or down look) in a UI style with its own layout: the
+        // piece is cut where the style drew it, and shown where the layout puts the button.
+        Tex a = t;
+        if (layout.skin_wide())
+            if (Tex w = wide_texture(rel); w.t) a = w;
+        const SDL_FRect d = layout.design({x, y, src.w, src.h});
+        const SDL_FRect s{d.x * a.scale, d.y * a.scale, d.w * a.scale, d.h * a.scale};
+        const SDL_FRect dst = layout.map_rect({x, y, src.w, src.h});
+        return SDL_RenderTexture(r_, a.t, &s, &dst);
+    }
+    const SDL_FPoint p = place_pt(x, y + src.h / 2);
+    SDL_FRect dst{p.x, p.y - src.h / 2, src.w, src.h};
     SDL_FRect s{src.x * t.scale, src.y * t.scale, src.w * t.scale, src.h * t.scale};
     return SDL_RenderTexture(r_, t.t, &s, &dst);
 }
