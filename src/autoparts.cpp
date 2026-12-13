@@ -415,6 +415,36 @@ void add_bike_whitewalls(const AssetPack& pack, CarDef& def) {
     for (auto& d : added) def.parts.push_back(std::move(d));
 }
 
+// W3: campers get whitewall wheels with chrome dog-dish caps: each stock "<Side> Wheel(s)" gets a
+// "<Side> Whitewall Wheel(s)" that swaps with it, drawn as that wheel with a white ring and a chrome cap on each wheel.
+void add_camper_whitewalls(CarDef& def) {
+    if (def.kind_id != "camper" || def.wheels.empty()) return;
+    std::vector<PartDef> added;
+    int slot = 0;
+    for (const auto& w : def.parts) {
+        if (w.custom || slot >= 4) continue;
+        const bool one = w.name.size() > 6 && w.name.compare(w.name.size() - 6, 6, " Wheel") == 0;
+        const bool two = w.name.size() > 7 && w.name.compare(w.name.size() - 7, 7, " Wheels") == 0;
+        if ((!one && !two) || w.name.find("Steering") != std::string::npos) continue;
+        if (!std::any_of(def.wheels.begin(), def.wheels.end(), [&](const WheelPoint& p) { return p.node == w.mesh; })) continue;
+        const int id = kCamperWhitewallId0 + slot++;
+        if (def.part(id)) continue;
+        PartDef d = w;
+        d.id = id;
+        d.name = w.name.substr(0, w.name.rfind(' ')) + " Whitewall" + (two ? " Wheels" : " Wheel");
+        d.custom = true;
+        d.kit = true;
+        d.mesh = w.mesh + " Whitewall Auto";
+        d.cost_min = float(int(w.cost_min * 1.6f));
+        d.cost_max = float(int(w.cost_max * 1.6f));
+        d.stripe = "wide";
+        d.stands_for = {w.id};
+        d.about = "Wide whitewalls with chrome dog-dish caps.";
+        added.push_back(std::move(d));
+    }
+    for (auto& d : added) def.parts.push_back(std::move(d));
+}
+
 }  // namespace
 
 void add_auto_parts(const AssetPack& pack, CarDef& def) {
@@ -423,6 +453,7 @@ void add_auto_parts(const AssetPack& pack, CarDef& def) {
     add_stance_kits(pack, def);
     add_tyre_types(pack, def);
     add_bike_whitewalls(pack, def);
+    add_camper_whitewalls(def);
 }
 
 void add_auto_meshes(const AssetPack& pack, const CarDef& def, Model& model) {
@@ -548,6 +579,60 @@ void add_auto_meshes(const AssetPack& pack, const CarDef& def, Model& model) {
             rings.push_back(std::move(pc));
         }
         push(p.mesh, rings, false);
+    }
+    for (const auto& p : def.parts) {  // camper whitewalls: the stock wheel plus a white ring and a chrome cap per wheel
+        if (p.id < kCamperWhitewallId0 || p.id >= kCamperWhitewallId0 + 4 || p.stands_for.empty()) continue;
+        if (std::any_of(model.parts.begin(), model.parts.end(), [&](const DrawPart& d) { return d.node == p.mesh; })) continue;
+        const PartDef* w = def.part(p.stands_for[0]);
+        if (!w) continue;
+        const size_t n0 = model.parts.size();
+        for (size_t i = 0; i < n0; ++i) {
+            const DrawPart src = model.parts[i];
+            if (src.node != w->mesh) continue;
+            DrawPart d = src;
+            d.node = p.mesh;
+            d.first = uint32_t(model.vertices.size());
+            d.open_state = true;
+            for (uint32_t k = src.first; k < src.first + src.count; ++k) model.vertices.push_back(model.vertices[k]);
+            model.parts.push_back(d);
+        }
+        const float mid_z = (model.min.z + model.max.z) * 0.5f;
+        std::vector<Piece> pieces;
+        Piece white{{}, {0.93f, 0.92f, 0.88f, 1}}, chrome{{}, {0.86f, 0.86f, 0.9f, 1}};
+        for (const auto& wp : def.wheels) {
+            if (wp.node != w->mesh) continue;
+            const Vec3 c{wp.at[0], wp.at[1], wp.at[2]};
+            const float r = wp.radius, side = c.z < mid_z ? -1.0f : 1.0f;
+            float out = 0, cap = 0;  // the outer wall where the white goes, and the rim face for the cap
+            for (size_t i = n0; i < model.parts.size(); ++i)
+                for (uint32_t k = model.parts[i].first; k < model.parts[i].first + model.parts[i].count; ++k) {
+                    const float* v = model.vertices[k].pos;
+                    const float dx = v[0] - c.x, dy = v[1] - c.y, rr = std::sqrt(dx * dx + dy * dy);
+                    if (rr > 1.05f * r || (v[2] - c.z) * side <= 0) continue;
+                    const float dz = (v[2] - c.z) * side;
+                    if (rr >= 0.6f * r && rr <= 0.9f * r) out = std::max(out, dz);
+                    if (rr < 0.5f * r) cap = std::max(cap, dz);
+                }
+            if (out <= 0) continue;
+            auto ring = [&](Piece& pc, float r0, float r1, float z) {
+                const int segs = 32;
+                for (int s2 = 0; s2 < segs; ++s2) {
+                    const float a0 = 6.2831853f * float(s2) / segs, a1 = 6.2831853f * float(s2 + 1) / segs;
+                    const Vec3 p00{c.x + std::cos(a0) * r0 * r, c.y + std::sin(a0) * r0 * r, z},
+                        p01{c.x + std::cos(a0) * r1 * r, c.y + std::sin(a0) * r1 * r, z},
+                        p10{c.x + std::cos(a1) * r0 * r, c.y + std::sin(a1) * r0 * r, z},
+                        p11{c.x + std::cos(a1) * r1 * r, c.y + std::sin(a1) * r1 * r, z};
+                    if (side > 0) pc.mesh.quad(p00, p10, p11, p01);
+                    else pc.mesh.quad(p00, p01, p11, p10);
+                }
+            };
+            ring(white, 0.66f, 0.86f, c.z + side * (out + 0.12f));
+            const float cz = c.z + side * (std::max(cap, out * 0.5f) + 0.6f);  // a shallow chrome dome over the hub
+            ring(chrome, 0.0f, 0.42f, cz);
+            ring(chrome, 0.42f, 0.5f, cz - side * 0.3f);
+        }
+        if (!white.mesh.v.empty()) { pieces.push_back(std::move(white)); pieces.push_back(std::move(chrome)); }
+        push(p.mesh, pieces, false);
     }
     std::vector<WheelSpot> spots;
     for (const auto& p : def.parts) {

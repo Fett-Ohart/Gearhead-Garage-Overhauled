@@ -8,6 +8,7 @@
 //   More tyre types, ids 1150-1195 (1150 + 10 * position + type): Mud (trucks, off-road), Thin Whitewall, Red-Line,
 //   Double Whitewall, Gold-Line, Port-a-Wall. Cloned from the kit's whitewall at each wheel (same rules, sizes),
 //   meshes made at load to the size of that whitewall.
+//   Camper whitewall wheels with chrome dog-dish caps, ids 1194-1197.
 //   Bike whitewalls, ids 1190-1193: cruisers, tourers and scooters without whitewalls get "<Pos> Whitewall Tire".
 #pragma once
 
@@ -23,6 +24,7 @@ namespace gh {
 constexpr int kStanceKitId0 = 1140;  // + index in kStanceSteps
 constexpr int kTyreTypeId0 = 1150;   // + 10 * position (fl fr bl br) + type: mud, thin, red-line, double, gold, port-a-wall
 constexpr int kBikeWhitewallId0 = 1190;  // + the bike's stock tire (front, rear...): W2 bike whitewalls
+constexpr int kCamperWhitewallId0 = 1194;  // + the camper's stock wheel part (left, right): W3 camper whitewalls
 constexpr int kAutoIdFirst = 1140, kAutoIdLast = 1199;
 inline bool auto_part_id(int id) { return id >= kAutoIdFirst && id <= kAutoIdLast; }
 
