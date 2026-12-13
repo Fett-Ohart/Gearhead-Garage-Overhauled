@@ -79,6 +79,12 @@ const std::vector<Badge>& badges() {
         {"kick_start", "Kick Start", "Start a bike that only has a kick lever", false, 0},
         {"sidecar_sweethearts", "Sidecar Sweethearts", "Get the anniversary sidecar ready", true, 1},
         {"two_wheel_legend", "Two-Wheel Legend", "Finish Chapter 3", false, 2},
+        // Chapter 5, Big Rigs
+        {"breaker_one_nine", "Breaker One-Nine", "Fix your first big rig for a trucker", false, 0},
+        {"road_trip_ready", "Road Trip Ready", "Send a family off on a road trip", false, 1},
+        {"best_of_show", "Best of Show", "Win the truck show", false, 1},
+        {"home_on_the_road", "Home on the Road", "Turn a sleeper cab into a home", false, 1},
+        {"king_of_the_road", "King of the Road", "Finish Chapter 5", false, 2},
         // customers (Enhanced): who comes through the door
         {"familiar_faces", "Familiar Faces", "Finish jobs for 25 different customers", false, 1},
         {"turnaround", "Turnaround", "Send 10 grumpy customers home smiling", false, 1},
@@ -194,6 +200,11 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "kick_start") return stat(m, "kick_start") >= 1;
     if (id == "sidecar_sweethearts") return m.job_done(210);
     if (id == "two_wheel_legend") return all_done(m, kChapter3First, kChapter3Last);
+    if (id == "breaker_one_nine") return m.job_done(kChapter5First);
+    if (id == "road_trip_ready") return m.job_done(265);
+    if (id == "best_of_show") return m.job_done(268);
+    if (id == "home_on_the_road") return m.job_done(270);
+    if (id == "king_of_the_road") return all_done(m, kChapter5First, kChapter5Last);
     if (id == "familiar_faces") return stat(m, "people_met") >= 25;
     if (id == "turnaround") return stat(m, "turned_around") >= 10;
     if (id == "rush_hour") return stat(m, "rush_on_time") >= 5;

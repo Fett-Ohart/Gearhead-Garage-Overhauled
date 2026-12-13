@@ -321,7 +321,7 @@
    "depth": [
     "11 styles, from Safety First hazard stripes to Blueprint shop drawings. Comic Book and Toy Box have their own layout.",
     "Style Unlocks shuts a style until any mechanic meets its goal, like 25 jobs or 30 badges.",
-    "Style Options: each style's accent colour, click sound and pointer, with a preview."
+    "Style Options: each style's accent colour, click sound and pointer, with a preview. Pop-up Boxes: Big draws job and message boxes larger, Classic keeps the 1999 sizes."
    ],
    "pic": {
     "file": "manual/pics/ui_style_hazard.png",
@@ -1429,7 +1429,11 @@
     "tape",
     "rims",
     "tint"
-   ]
+   ],
+   "pic": {
+    "file": "manual/pics/paint_flames.png",
+    "caption": "Flames from the Styles menu."
+   }
   },
   {
    "id": "paint_mix",
@@ -1459,12 +1463,10 @@
    "section": "Paint and Decals",
    "title": "Paint Layers",
    "basics": [
-    "Layers lists your paint steps, newest at the top. Undo (or Ctrl+Z) takes back the last one."
+    "Layers lists your paint steps. Undo (or Ctrl+Z) takes back the last one."
    ],
    "depth": [
-    "Click the x on a step to peel it off, even from the middle. Click a step, then a colour, to give it that colour.",
-    "A car that comes in with old paint starts from that paint.",
-    "Pick a finish like Chrome, then a spray or Part: only that spot gets it, for a quarter of a respray. Gloss puts back the car's own."
+    "Click a step's x to peel it off. A finish like Chrome on a spray or Part goes on that spot only."
    ],
    "see": [
     "paint",
@@ -1476,7 +1478,13 @@
     "peel",
     "finish",
     "panel"
-   ]
+   ],
+   "clip": {
+    "file": "manual/clips/paint_layers_undo",
+    "frames": 48,
+    "ms": 120,
+    "caption": "A panel painted, then Undo."
+   }
   },
   {
    "id": "paint_jobs",
@@ -1577,7 +1585,8 @@
    "see": [
     "interior",
     "test_lights",
-    "model_creator"
+    "model_creator",
+    "ch5"
    ],
    "words": [
     "semi",
@@ -1724,6 +1733,20 @@
    "unlock": "chapter3"
   },
   {
+   "id": "ch5",
+   "tab": "jobs",
+   "section": "Story",
+   "title": "Chapter 5: Big Rigs",
+   "basics": [
+    "Chapter 5 opens after Chapter 3, with semi, camper and RV jobs, five special customers and five badges. Semis start coming in by themselves once it opens."
+   ],
+   "see": [
+    "ch3",
+    "rigs"
+   ],
+   "unlock": "chapter5"
+  },
+  {
    "id": "car_lot",
    "tab": "lot",
    "section": "Car Lot",
@@ -1736,7 +1759,7 @@
     "Lot List shows every car with its condition, worth and sale status. Its footer buys 4 more spaces at a time, up to 12 more, in a second row across the lane."
    ],
    "pic": {
-    "file": "manual/pics/carlot.png",
+    "file": "manual/pics/lot_spaces.png",
     "caption": "The Car Lot."
    },
    "see": [
@@ -1949,6 +1972,7 @@
   "Parts Bin sorting": "parts_bin",
   "Catalog helpers": "catalog",
   "Comfort settings": "comfort",
+  "Big pop-up boxes": "ui_styles",
   "Hover info": "parts_bin",
   "Condition colours key": "show_condition",
   "Scroll everywhere": "keys",

@@ -13,7 +13,7 @@ Oh, one more thing. Rusty paint. All of it.
 Make it look like it sat behind a barn since the moon landing. Rusty paint, please.
 I want Rusty paint. New paint is for people with nothing to prove.
 And make it Rusty. Brand new rust. Is that a thing? Make it a thing.
-Rusty paint, top to bottom. My {friend} will lose their mind.
+Rusty paint, top to bottom. {friend} will lose their mind.
 And don't make it shiny. Make it Rusty. Shiny is boring.
 Oh, and I saw a Rusty one at the show. Like that, please.
 And the paint should be Rusty. I want it to look old and mean.
@@ -102,7 +102,7 @@ I knitted you a- no. Here's cash. The scarf is for next time.
 And {upgrade}. I've been dreaming about it.
 Oh, and since it's in pieces anyway, {upgrade}.
 And {upgrade}, please. I deserve a treat.
-One more: {upgrade}. My {friend} said it's worth it.
+One more: {upgrade}. {friend} said it's worth it.
 And {upgrade}. Don't tell my bank.
 Throw in {upgrade} while you're at it.
 And {upgrade}. I read about it in a magazine.
@@ -126,7 +126,7 @@ And slap a {decal} sticker {where}.
 Oh, and a {decal} sticker {where}. It's my thing.
 I want a {decal} sticker {where}. It'll tie the whole look together.
 And the {decal} sticker, {where}. Not crooked, please.
-Add a {decal} sticker {where}. My {friend} has the same one.
+Add a {decal} sticker {where}. {friend} has the same one.
 And a {decal} sticker {where}. Don't ask. It's personal.
 One {decal} sticker {where}. Just one. Okay, one.
 And a {decal} sticker {where}, for luck.
@@ -144,7 +144,7 @@ And a fresh coat of {color}. Make it pop.
 And I'm thinking {color}. No, I'm sure. {Color}.
 New paint. {Color}. Like the one I had as a kid.
 I want it {color}. It'll match my jacket.
-And go {color}. My {friend} bet me I wouldn't.
+And go {color}. {friend} bet me I wouldn't.
 @extra_paint age=teen
 And paint it {color}. My {parent} will never recognize it. Wait, that's bad.
 @extra_paint age=senior
@@ -162,9 +162,9 @@ Put it on {rims} rims and {tyres} tyres. Then I'll be happy.
 And the wheels look sad. {rims} rims, {tyres} tyres, please.
 Oh, and I've had my eye on {rims} rims with {tyres} tyres.
 And {rims} rims on {tyres} tyres. Every corner.
-And {rims} rims, please, with {tyres} tyres. My {friend} has them. I want them more.
+And {rims} rims, please, with {tyres} tyres. {friend} has them. I want them more.
 @extra_hp
-And give it {hp} horsepower. My {friend} keeps passing me.
+And give it {hp} horsepower. {friend} keeps passing me.
 Oh, and power. {hp} horsepower or better. The {upgrade}, maybe.
 I want {hp} horsepower. I'm tired of being passed by a minivan.
 And make it quick. {hp} horsepower. The {upgrade} sounds right.

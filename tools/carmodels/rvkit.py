@@ -96,9 +96,15 @@ def cab(m, b, *, x_door, door_w=46, both_doors=True, ws_y=(0.48, 0.86), mirror_y
         if x_door + door_w / 2 > fx1:
             x_door = fx1 - door_w / 2
         y1 = min(y1, b.top(x_door + door_w / 2) - 6, b.top(x_door - door_w / 2) - 6)
-        z, lean = b.skin(x_door, (y0 + y1) / 2)
-        m.add(f"{side} Cab Door Panel", "Box", (x_door, (y0 + y1) / 2, sz * (z + 0.3)), (door_w, y1 - y0, 1.6), s.top,
+        # two-tone bodies: the door is painted below the belt and takes the upper shell colour above it
+        yb_ = b.belt if (not s.top_paint and y0 + 6 < b.belt < y1 - 6) else y1
+        z, lean = b.skin(x_door, (y0 + yb_) / 2)
+        m.add(f"{side} Cab Door Panel", "Box", (x_door, (y0 + yb_) / 2, sz * (z + 0.3)), (door_w, yb_ - y0, 1.6), s.paint,
               paint=True, region=BODY, part=f"{side} Cab Door", edge=0.8, steps=2, smooth=True)
+        if yb_ < y1:
+            zu, lu = b.skin(x_door, (yb_ + y1) / 2)
+            m.add(f"{side} Cab Door Upper", "Box", (x_door, (yb_ + y1) / 2, sz * (zu + 0.3)), (door_w, y1 - yb_, 1.6),
+                  s.top, region=BODY, part=f"{side} Cab Door", edge=0.8, steps=2, smooth=True, rot=(-sz * lu, 0, 0))
         ya, yc = b.yb + ws_y[0] * hgt, y1 - 3
         z2, l2 = b.skin(x_door, (ya + yc) / 2)
         m.add(f"{side} Cab Window", "Box", (x_door + 2, (ya + yc) / 2, sz * (z2 + 1.2)), (door_w - 10, yc - ya, 1),
