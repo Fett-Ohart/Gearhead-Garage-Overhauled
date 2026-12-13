@@ -28,7 +28,7 @@ BADGES = [
     ('rainbow', 'rainbow', 1), ('rare_colours', '◆', 2), ('sticker_book', '✿', 1), ('rat_rod', '☠', 0),
     ('special_guest', '☆', 0), ('all_the_specials', '✪', 2), ('above_and_beyond', '✓', 0), ('clean_sheet', '✓10', 2),
     ('ahead_of_schedule', '»', 1), ('reward_car', 'key', 0), ('lucky_break', '☘', 1), ('designer', '✎', 0),
-    ('model_maker', '✂', 1), ('road_test', '⚐', 1), ('new_kid', '☺', 0), ('read_the_manual', '⚠', 0),
+    ('model_maker', '✂', 1), ('road_test', '⚐', 1), ('private_seller', 'SOLD', 0), ('new_kid', '☺', 0), ('read_the_manual', '⚠', 0),
     ('night_owl', '☾', 0), ('doom_driver', '☢', 1), ('open_wheel', '◎', 1),
     ('first_bike_job', 'bike', 0), ('bare_frame_bike', 'frame', 2), ('loud_pipes', 'pipes', 0), ('two_wheel_collector', '5B', 1),
     ('track_day', 'flag', 1), ('kick_start', 'kick', 0), ('sidecar_sweethearts', '♥♥', 1), ('two_wheel_legend', 'III', 2),

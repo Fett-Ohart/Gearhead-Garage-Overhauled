@@ -64,6 +64,7 @@ const std::vector<Badge>& badges() {
         {"designer", "Designer", "Save your own car in the Car Editor", false, 0},
         {"model_maker", "Model Maker", "Make a car in the Model Creator", false, 1},
         {"road_test", "Road Test", "See your own car in a job or at auction", false, 1},
+        {"private_seller", "Private Seller", "Sell a car to a buyer who came by your lot", false, 0},
         {"new_kid", "New Kid", "Meet the new teen customer", true, 0},
         {"read_the_manual", "Read the Manual", "Get 25 Assembly Error boxes", true, 0},
         {"night_owl", "Night Owl", "Play past 2 AM on your clock", true, 0},
@@ -125,6 +126,7 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "six_figures") return m.cash >= 100000.0f;
     if (id == "big_spender") return stat(m, "spent_parts") >= 10000;
     if (id == "top_dollar") return stat(m, "best_sale") >= 10000;
+    if (id == "private_seller") return stat(m, "private_sales") >= 1;
     if (id == "auction_hawk") return stat(m, "cars_bought") >= 10;
     if (id == "bargain_hunter") return stat(m, "cheap_wins") >= 1;
     if (id == "full_lot") return m.own_car_count() >= Mechanic::kLotSize;

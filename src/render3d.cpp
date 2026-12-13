@@ -66,6 +66,7 @@ namespace {
 bool g_enhanced3d = false;
 struct VertUniforms { float view_proj[16]; float model[16]; };
 struct FragUniforms { float color[4]; float light_dir[4]; float camera_pos[4]; float finish[4]; };
+struct EnvUniforms { float shadow[16][4]; float shadow_b[16][4]; float lamp[8][4]; float counts[4]; float sun[4]; float lamp_color[4]; };
 
 SDL_GPUTexture* make_texture(SDL_GPUDevice* dev, int w, int h, const uint8_t* rgba) {
     SDL_GPUTextureCreateInfo ti{};
@@ -113,6 +114,7 @@ Renderer3D::Renderer3D(SDL_Renderer* r2d) : r2d_(r2d) {
     SDL_GPUShaderCreateInfo fs = vs;
     fs.stage = SDL_GPU_SHADERSTAGE_FRAGMENT;
     fs.num_samplers = 1;
+    fs.num_uniform_buffers = 2;
     std::vector<uint8_t> vs_dxbc, fs_dxbc;  // must outlive SDL_CreateGPUShader
     if (formats & SDL_GPU_SHADERFORMAT_SPIRV) {
         vs.code = model_vert_spv_bytes();
@@ -294,12 +296,14 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
     SDL_FColor bg{clear[0], clear[1], clear[2], clear[3]};
     auto* sky_tex = sky ? static_cast<SDL_GPUTexture*>(
         SDL_GetPointerProperty(SDL_GetTextureProperties(sky), SDL_PROP_TEXTURE_GPU_TEXTURE_POINTER, nullptr)) : nullptr;
+    int sky_w = sky ? sky->w : 0, sky_h = sky ? sky->h : 0;
+    if (sky && sky_override_) { sky_tex = sky_override_; sky_w = sky_w_; sky_h = sky_h_; }
     if (sky_tex) {
         // Same command buffer as the 3D pass, so the sky is always underneath it.
         SDL_GPUBlitInfo bi{};
         bi.source.texture = sky_tex;
-        bi.source.w = Uint32(sky->w);
-        bi.source.h = Uint32(sky->h);
+        bi.source.w = Uint32(sky_w);
+        bi.source.h = Uint32(sky_h);
         bi.destination.texture = target;
         bi.destination.w = Uint32(fw);
         bi.destination.h = Uint32(std::clamp(int(std::lround(fh * sky_frac)), 1, fh));
@@ -324,6 +328,25 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
     SDL_BindGPUGraphicsPipeline(pass, pipe_);
 
     Vec3 light = normalize({0.4f, 0.9f, 0.5f});
+    {
+        EnvUniforms eu{};
+        if (env_.on) {
+            int ns = std::min(int(env_.shadows.size()), Env::kShadows), nl = std::min(int(env_.lamps.size()), Env::kLamps);
+            for (int i = 0; i < ns; ++i) {
+                const auto& sh = env_.shadows[size_t(i)];
+                eu.shadow[i][0] = sh.x; eu.shadow[i][1] = sh.z; eu.shadow[i][2] = sh.half_x; eu.shadow[i][3] = sh.half_z;
+                eu.shadow_b[i][0] = sh.ground; eu.shadow_b[i][1] = sh.turn; eu.shadow_b[i][2] = sh.strength; eu.shadow_b[i][3] = sh.soft;
+            }
+            for (int i = 0; i < nl; ++i) {
+                const auto& l = env_.lamps[size_t(i)];
+                eu.lamp[i][0] = l.x; eu.lamp[i][1] = l.y; eu.lamp[i][2] = l.z; eu.lamp[i][3] = l.reach;
+            }
+            eu.counts[0] = float(ns); eu.counts[1] = float(nl); eu.counts[2] = 1; eu.counts[3] = env_.snow;
+            for (int k = 0; k < 3; ++k) { eu.sun[k] = env_.sun[k]; eu.lamp_color[k] = env_.lamp_color[k]; }
+            eu.lamp_color[3] = env_.lamp_strength;
+        }
+        SDL_PushGPUFragmentUniformData(cmd, 1, &eu, sizeof eu);
+    }
     for (const auto& it : items) {
         if (!it.model) continue;
         VertUniforms vu;
@@ -360,6 +383,7 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
             fu.finish[0] = p.paint && c != p.color && !(it.tints && it.tints->count(p.node)) ? float(it.finish) : 0.f;
             fu.finish[1] = p.rubber ? 1.f : 0.f;
             fu.finish[2] = g_enhanced3d ? 1.f : 0.f;
+            fu.finish[3] = it.ground ? 1.f : 0.f;
             SDL_PushGPUFragmentUniformData(cmd, 0, &fu, sizeof fu);
             SDL_DrawGPUPrimitives(pass, p.count, 1, p.first, 0);
         }

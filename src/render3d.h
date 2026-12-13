@@ -46,7 +46,27 @@ public:
         const std::vector<std::string>* hidden_nodes = nullptr;
         // When set: parts drawn in a flat colour instead of their own (Show Condition), by node name.
         const std::map<std::string, std::array<float, 4>>* tints = nullptr;
+        bool ground = false;  // takes the outdoor shadows and lamp pools (the car lot / auction scene)
     };
+    // Outdoor light for the Enhanced car lot and auction: soft shadows under cars on the ground, a light colour
+    // over everything (time of day) and pools of lamp light. Off (on = false) everywhere else.
+    struct Env {
+        static constexpr int kShadows = 16, kLamps = 8;
+        struct Shadow { float x = 0, z = 0, half_x = 0, half_z = 0, ground = 0, turn = 0, strength = 0.5f, soft = 30; };
+        struct Lamp { float x = 0, y = 0, z = 0, reach = 300; };
+        bool on = false;
+        std::vector<Shadow> shadows;  // first kShadows used
+        std::vector<Lamp> lamps;      // first kLamps used
+        float sun[3] = {1, 1, 1};
+        float lamp_color[3] = {1.0f, 0.85f, 0.55f};
+        float lamp_strength = 0;
+        float snow = 0;  // snow on the ground items, 0..1
+    };
+    // A sky picture already on the GPU to use instead of the one passed to draw (the Enhanced lot's sky tinted
+    // for the time of day). nullptr: off.
+    void set_sky_override(SDL_GPUTexture* t, int w, int h) { sky_override_ = t; sky_w_ = w; sky_h_ = h; }
+    void set_env(const Env& e) { env_ = e; }
+    const Env& env() const { return env_; }
     // Draws the items into a w x h texture (made or resized as needed) and returns it as an SDL texture
     // for the 2D layer, or nullptr on failure.
     // sky: optional 2D image stretched over the top sky_frac of the view before the 3D is drawn
@@ -57,6 +77,9 @@ public:
 private:
     bool make_targets(int w, int h, int ss);
     SDL_Renderer* r2d_;
+    Env env_;
+    SDL_GPUTexture* sky_override_ = nullptr;
+    int sky_w_ = 0, sky_h_ = 0;
     SDL_GPUDevice* dev_ = nullptr;
     SDL_GPUGraphicsPipeline* pipe_ = nullptr;
     SDL_GPUSampler* sampler_ = nullptr;

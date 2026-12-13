@@ -80,6 +80,9 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "workshop") {
             if (v != "bay" && v != "grey") { bad("bad workshop"); continue; }
             s.workshop = v;
+        } else if (k == "carlot" || k == "auction") {
+            if (v != "updated" && v != "classic") { bad("bad " + k); continue; }
+            (k == "carlot" ? s.carlot : s.auction) = v;
         } else if (k == "scale") {
             if (v != "sharp" && v != "smooth" && v != "pixel") { bad("bad scale"); continue; }
             s.scale = v;
@@ -130,7 +133,9 @@ std::string Settings::to_text() const {
       << "large_text = " << (large_text ? "true" : "false") << "\n"
       << "colorblind = " << (colorblind ? "true" : "false") << "\n"
       << "# Workshop background: bay (a small garage) or grey (the original plain grey)\n"
-      << "workshop = " << workshop << "\n";
+      << "workshop = " << workshop << "\n"
+      << "# Car Lot and Auction looks: updated or classic (the original's)\n"
+      << "carlot = " << carlot << "\nauction = " << auction << "\n";
     if (!no_ask.empty()) {
         o << "# boxes not asked any more (buy, repair, scrap)\nno_ask = ";
         for (size_t i = 0; i < no_ask.size(); ++i) o << (i ? "," : "") << no_ask[i];

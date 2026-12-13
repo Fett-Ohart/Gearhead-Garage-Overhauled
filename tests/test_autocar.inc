@@ -108,3 +108,22 @@ TEST(autocar_all_cars_stock) {
     }
     CHECK(cars == 14);
 }
+
+TEST(autocar_condition_percent_and_missing) {
+    gh::CarDef d;
+    CHECK(load_def("Mustang", d));
+    gh::Auto car(d);
+    CHECK(gh::condition_percent(car) == 0);
+    car.fill_stock(3);
+    CHECK(gh::condition_percent(car) == 100 && gh::missing_stock_parts(car) == 0);
+    gh::Auto worn(d);
+    worn.fill_stock(1);
+    const int p = gh::condition_percent(worn);
+    CHECK(p > 0 && p < 100 && gh::missing_stock_parts(worn) == 0);
+    // take off a part nothing depends on: one missing, worth a bit less
+    int removed = -1;
+    for (const auto& f : car.fitted())
+        if (car.can_remove(f.id).code == gh::FitCheck::ok) { removed = f.id; break; }
+    CHECK(removed >= 0 && car.remove(removed));
+    CHECK(gh::missing_stock_parts(car) == 1 && gh::condition_percent(car) < 100);
+}
