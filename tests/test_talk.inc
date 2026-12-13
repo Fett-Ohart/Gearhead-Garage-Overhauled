@@ -464,3 +464,19 @@ TEST(talk_memory_in_the_save) {
     auto o = gh::Mechanic::from_json(old.to_json());
     CHECK(o && !o->talk.is_object() && gh::talk::State::from_json(o->talk).counter == 0);
 }
+
+TEST(talk_people_json_adds_roles_and_variants_inherit) {
+    auto& w = talk_world();
+    if (!w.ok) { CHECK(false); return; }
+    gh::talk::Library lib;
+    gh::talk::Person a; a.id = "burgle"; a.roles = {"shady"};
+    gh::talk::Person b; b.id = "burgle_2";
+    lib.cast = {a, b};
+    gh::talk::merge_people(nlohmann::json::parse(R"({"people":[{"id":"burgle","name":"Vinnie","roles":["burgle"]},
+        {"id":"burgle_2","name":"Sal","age":"senior","roles":["burgle"]},{"id":"nobody_seen","roles":["x"]}]})"), w.pack, lib);
+    CHECK(lib.cast.size() == 2);  // no pictures and not in the cast: left out
+    const auto* p = lib.person("burgle");
+    CHECK(p && p->name == "Vinnie" && p->has_role("shady") && p->has_role("burgle"));
+    const auto* q = lib.person("burgle_2");
+    CHECK(q && q->name == "Sal" && q->age == gh::talk::Age::senior && q->has_role("shady"));  // the variant says the shady lines too
+}

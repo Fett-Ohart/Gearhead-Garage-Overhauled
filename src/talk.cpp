@@ -228,10 +228,22 @@ void merge_people(const nlohmann::json& doc, const AssetPack& pack, Library& lib
             out.clear();
             for (const auto& s : e[k]) if (s.is_string()) out.push_back(s.get<std::string>());
         };
-        strings("roles", p->roles);
+        std::vector<std::string> roles;  // roles add to the ones cast.txt gave (shady, student...), never replace them
+        strings("roles", roles);
+        for (const auto& r : roles) if (!contains(p->roles, r)) p->roles.push_back(r);
         strings("vehicles", p->vehicles);
         if (e.contains("kind") && e["kind"].is_string()) p->kind = e["kind"].get<std::string>();
         if (e.contains("fav_color") && e["fav_color"].is_string()) p->fav_color = e["fav_color"].get<std::string>();
+    }
+    // A role named after another person ("cop" on cop_2, "burgle" on burgle_3) brings that person's roles along,
+    // so variants say the same role lines as the face they're a version of.
+    for (auto& q : lib.cast) {
+        std::vector<std::string> add;
+        for (const auto& r : q.roles)
+            if (r != q.id)
+                for (const auto& o : lib.cast)
+                    if (o.id == r) for (const auto& x : o.roles) if (!contains(q.roles, x) && !contains(add, x)) add.push_back(x);
+        q.roles.insert(q.roles.end(), add.begin(), add.end());
     }
 }
 

@@ -1947,6 +1947,11 @@ int main(int argc, char** argv) {
     };
     auto job_fee = [&](const gh::Job& j) { return gh::story_fee(j, settings.updated()); };
     auto talk_on = [&] { return settings.updated() && !talk_lib.cats.empty(); };
+    auto job_caption = [&](const gh::Job& j) {  // Enhanced: the customer's name under their face
+        if (!talk_on() || !j.talk.is_object()) return std::string();
+        const gh::talk::Person* p = talk_lib.person(j.talk.value("person", std::string()));
+        return p ? (!p->name.empty() ? p->name : p->call) : std::string();
+    };
     auto talk_rnd = [] { return SDL_randf(); };
     // What the talk needs to know about the shop and the vehicle (Enhanced).
     auto talk_input = [&](const gh::CarInfo* ci, const gh::CarDef* def) {
@@ -2232,7 +2237,7 @@ int main(int argc, char** argv) {
         sounds.play("sound/Sound16/misc/cashreg.wav");
         show(gh::Dialog::job("Job Complete!", !talk_thanks.empty() ? talk_thanks : thanks ? thanks->text : "",
                              !talk_image.empty() ? talk_image : thanks ? job_image(*j, thanks->image) : "",
-                             j->difficulty(), "$" + money(fee), "", {"ok"}));
+                             j->difficulty(), "$" + money(fee), "", {"ok"}, job_caption(*j)));
         if (!talk_note.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, "Payment", talk_note));
         if (!reward_note.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, "Reward", reward_note));
         if (offer_car >= 0) {
@@ -2282,7 +2287,7 @@ int main(int argc, char** argv) {
                 text += "\n\n" + gh::extras_status(*j, &*car_state, *m, car_def, decal_defs);
             show(gh::Dialog::job("Job Update", with_rules(*j, text) + "\n\nHit OK to continue or RESTART to restart this job.",
                                  request_image(*j), j->difficulty(), "$" + money(job_fee(*j)), "jobupdate:" + std::to_string(j->id),
-                                 {"ok", "restart"}));
+                                 {"ok", "restart"}, job_caption(*j)));
             return;
         }
         if (talk_on()) {  // Enhanced: a check paid back, a find-me-a-car order (D9, D8)
@@ -2404,7 +2409,7 @@ int main(int argc, char** argv) {
         }
         sounds.play("sound/Sound16/job/bepbeep.wav");  // a new customer (0x44ee7c)
         show(gh::Dialog::job("Job Request", with_rules(*j, j->request()) + "\n\nHit OK to begin the job.", request_image(*j), j->difficulty(),
-                             "$" + money(job_fee(*j)), "job:" + std::to_string(j->id), {"ok", "cancel"}));
+                             "$" + money(job_fee(*j)), "job:" + std::to_string(j->id), {"ok", "cancel"}, job_caption(*j)));
     };
     auto job_answer = [&](const std::string& purpose, const std::string& button) {
         if (purpose.rfind("carreward:", 0) == 0) {  // a random customer's car instead of the fee
