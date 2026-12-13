@@ -239,6 +239,7 @@ int main(int argc, char** argv) {
     gh::Mat4 car_place;
     int place_slot = 0;  // which parking slot the car on show stands in (the car lot: its place in the lot)
     bool show_bike = false;  // the vehicle on show is a motorcycle (car.json "kind": "bike", Enhanced only)
+    bool show_kart = false;  // a go-kart (car.json "kind": "kart"): up on the kart stand in the Workshop (Enhanced)
     bool show_small = false;  // its type's size class is small (data/kinds "size"): the camera comes in closer (A3)
     bool show_upright = false;  // ...and stands on three wheels (car.json "upright"): no kickstand lean
     float show_lean = 0;        // radians the vehicle on show leans when parked (its type's lean; 0 upright or level)
@@ -278,6 +279,9 @@ int main(int argc, char** argv) {
         if (slots.empty() && scene_gpu)  // the auction stage has no parking slots: the car stands in its bounding box
             if (const gh::SceneMarker* bb = scene.marker("BoundBox")) slots.push_back(bb);
         gh::Vec3 c = car.center();
+        // Enhanced: a go-kart is worked on up on its stand in the Workshop
+        if (slots.empty() && show_kart && settings.updated() && scene_name.empty() && ui.current_name() == "workshop")
+            car_place = gh::translate({0, gh::kKartStandLift, 0});
         if (!slots.empty()) {
             const gh::SceneMarker& s = *slots[size_t(std::clamp(place_slot, 0, int(slots.size()) - 1))];
             float ground = scene.ground_height(s.center.x, s.center.z, s.max.y, s.min.y);
@@ -378,6 +382,7 @@ int main(int argc, char** argv) {
     const void* stand_car = nullptr;
     float stand_floor_y = 0;
     bool stand_paddock = false;
+    bool stand_kart = false;  // stand_gpu is the kart stand
     gh::Model bay_model;
     // Enhanced car lot dressing (Car Lot: Updated), built for the mechanic signed in (their name on the sign)
     gh::Model lotdress_model;
@@ -475,6 +480,7 @@ int main(int argc, char** argv) {
             }
         }
         show_bike = car_state && car_def.kind == gh::VehicleKind::bike;
+        show_kart = car_state && gh::kind_profile(car_def).id == "kart";
         show_small = car_state && gh::kind_profile(car_def).size == gh::SizeClass::small;
         show_upright = show_bike && car_def.upright;
         show_lean = car_state && settings.updated() && !car_def.upright ? gh::kind_profile(car_def).lean : 0.0f;
@@ -2059,7 +2065,7 @@ int main(int argc, char** argv) {
             for (const auto& ci : car_infos) {
                 if (ci.min_skill > m->skill) continue;
                 if (!settings.updated() && ci.id >= 1000) continue;  // own cars: Enhanced only
-                if (!settings.updated() && ci.kind == gh::VehicleKind::bike) continue;  // motorcycles: Enhanced only
+                if (!settings.updated() && gh::kind_key(ci) != "car") continue;  // motorcycles, ATVs, karts...: Enhanced only
                 if (settings.updated() && ci.id == gh::kSantaCarId && !december) continue;  // Santa's Sleigh: December only
                 pool.push_back(&ci);
             }
@@ -2417,7 +2423,7 @@ int main(int argc, char** argv) {
         if (!settings.updated()) return gh::car_value(*car_state);
         // every part, cars and bikes alike (as car_value); an own vehicle's "value" setting (C5) scales it
         const float parts = gh::car_resale_value(*car_state, true) * car_state->def().value;
-        if (car_state->def().kind == gh::VehicleKind::bike) return parts;  // the scores are a car's: bikes sell on parts
+        if (gh::kind_profile(car_state->def()).id != "car") return parts;  // the scores are a car's: bikes, ATVs, karts sell on parts
         const gh::Perf now = gh::perf_scores(*car_state, {car_worn, car_finish});
         return parts * gh::perf_price_factor(now, gh::stock_perf(car_state->def()));
     };
@@ -2434,7 +2440,7 @@ int main(int argc, char** argv) {
         for (int pass = 0; pass < 2 && pool.empty(); ++pass) {
             if (pass == 1) sale_day = gh::SaleDay::none;  // nothing on offer fits the theme: an ordinary day
             for (const auto& ci : car_infos)
-                if (ci.min_skill <= m->skill && (settings.updated() || (ci.id < 1000 && ci.kind == gh::VehicleKind::car)) &&  // own cars, bikes: Enhanced only
+                if (ci.min_skill <= m->skill && (settings.updated() || (ci.id < 1000 && gh::kind_key(ci) == "car")) &&  // own cars, bikes: Enhanced only
                     gh::sale_day_fits_tagged(sale_day, ci.folder, ci.name, ci.tags, ci.kind == gh::VehicleKind::bike))
                     pool.push_back(&ci);
         }
@@ -2921,8 +2927,18 @@ int main(int argc, char** argv) {
             modeler.picker_files = {"Car"};  // then one starter per bike type
             for (const auto& t : gh::bike_starter_names()) modeler.picker_files.push_back("Bike: " + t);
             new_kind_rows.clear();  // then every other vehicle type (data/kinds)
-            for (const auto& k : gh::kind_profiles())
-                if (k.id != "car" && k.id != "bike") { modeler.picker_files.push_back(k.label); new_kind_rows.push_back(k.id); }
+            for (size_t n = 0; n < gh::kind_profile("bike").starters.size(); ++n) {  // bike starters from data (minibike)
+                modeler.picker_files.push_back("Bike: " + gh::kind_profile("bike").starters[n].first);
+                new_kind_rows.push_back("bike#" + std::to_string(n));
+            }
+            for (const auto& k : gh::kind_profiles()) {
+                if (k.id == "car" || k.id == "bike") continue;
+                if (k.starters.empty()) { modeler.picker_files.push_back(k.label); new_kind_rows.push_back(k.id); continue; }
+                for (size_t n = 0; n < k.starters.size(); ++n) {  // one row per starter: "ATV: Side-by-side"
+                    modeler.picker_files.push_back(k.label + ": " + k.starters[n].first);
+                    new_kind_rows.push_back(k.id + "#" + std::to_string(n));
+                }
+            }
             modeler.picker_files.push_back("Prop (a sign or stand for the lot or the auction)");  // B17
             modeler.pick = gh::ModelCreator::Pick::kinds;
             modeler.picker_scroll = 0;
@@ -3077,7 +3093,7 @@ int main(int argc, char** argv) {
                 ghost_folders.clear();
                 if (ghost_gpu) { modeler.picker_files.push_back("(No ghost)"); ghost_folders.push_back(""); }
                 for (const auto& ci : gh::list_cars(pack)) {
-                    if (ci.kind == gh::VehicleKind::bike && !settings.updated()) continue;
+                    if (gh::kind_key(ci) != "car" && !settings.updated()) continue;
                     modeler.picker_files.push_back(ci.name);
                     ghost_folders.push_back(ci.folder);
                 }
@@ -3403,7 +3419,7 @@ int main(int argc, char** argv) {
                 if (t == "beside") {
                     std::vector<std::string> rows, ids;
                     for (const auto& ci : gh::list_cars(pack)) {
-                        if (ci.kind == gh::VehicleKind::bike && !settings.updated()) continue;
+                        if (gh::kind_key(ci) != "car" && !settings.updated()) continue;
                         rows.push_back(ci.name);
                         ids.push_back("beside:" + ci.folder);
                     }
@@ -5543,6 +5559,22 @@ int main(int argc, char** argv) {
             }
             // Enhanced: a two-wheeler stands on a stand under its engine in the Workshop (red paddock stand once
             // the first Chapter 3 act is done)
+            if (ui.current_name() == "workshop" && settings.updated() && r3d.ok() && show_kart) {
+                const bool have_state = car_state != nullptr;
+                const float fy = gh::bay_floor(car, [&](const std::string& node) {
+                    return !have_state || std::find(car_hidden.begin(), car_hidden.end(), node) == car_hidden.end();
+                }, car.min.y);
+                if (!stand_gpu || stand_car != car_gpu.get() || std::fabs(fy - stand_floor_y) > 0.5f || !stand_kart) {
+                    stand_gpu = r3d.upload(gh::make_kart_stand(car.min, car.max, fy));
+                    stand_car = car_gpu.get();
+                    stand_floor_y = fy;
+                    stand_kart = true;
+                }
+                if (stand_gpu) {
+                    items.emplace_back();
+                    items.back().model = stand_gpu;
+                }
+            }
             if (ui.current_name() == "workshop" && settings.updated() && r3d.ok() && show_bike && !show_upright) {
                 const gh::Mechanic* sm = mech();
                 const bool paddock = sm && sm->job_done(202);
@@ -5550,11 +5582,12 @@ int main(int argc, char** argv) {
                 const float fy = gh::bay_floor(car, [&](const std::string& node) {
                     return !have_state || std::find(car_hidden.begin(), car_hidden.end(), node) == car_hidden.end();
                 }, car.min.y);
-                if (!stand_gpu || stand_car != car_gpu.get() || std::fabs(fy - stand_floor_y) > 0.5f || paddock != stand_paddock) {
+                if (!stand_gpu || stand_car != car_gpu.get() || std::fabs(fy - stand_floor_y) > 0.5f || paddock != stand_paddock || stand_kart) {
                     stand_gpu = r3d.upload(gh::make_bike_stand(car.min, car.max, fy, paddock));
                     stand_car = car_gpu.get();
                     stand_floor_y = fy;
                     stand_paddock = paddock;
+                    stand_kart = false;
                 }
                 if (stand_gpu) {
                     items.emplace_back();

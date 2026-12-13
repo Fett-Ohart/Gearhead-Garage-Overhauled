@@ -38,6 +38,9 @@ struct KindProfile {
     float length = 315;            // a typical one's length in game units (blueprints are drawn this long)
     std::vector<std::string> engines;  // engine sounds offered (empty: all)
     std::string starter;           // model file for New (in the pack's kinds/ folder); empty: built-in car / bike
+    // More starters, one NEW list row each ("ATV: Side-by-side"): {label, model file in kinds/}. For bikes they
+    // come after the built-in bike starters; for other types they replace the single starter row.
+    std::vector<std::pair<std::string, std::string>> starters;
     std::vector<std::string> decal_spots;  // where decals may go (A7); empty: anywhere, as the original game
     bool hitch = false;  // A4: one of these needs a hitch marked (a trailer's coupler): the Model Creator's check says so
     bool engine = true;            // has an engine (a trailer doesn't: no engine block or starter needed, no start sound)

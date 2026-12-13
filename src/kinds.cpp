@@ -29,6 +29,7 @@ std::vector<KindProfile> builtin() {
     bike.prices = "bike";
     bike.size = SizeClass::small;
     bike.length = 140;
+    bike.starters = {{"Minibike", "minibike.model.json"}};  // after the built-in bike starters (bike.json says the same)
     car.id_first = 0;
     car.id_last = 499;
     return {car, bike};
@@ -94,6 +95,10 @@ bool kind_profile_from_json(const nlohmann::json& j, KindProfile& out, std::stri
         for (const auto& e : *it)
             if (e.is_string()) k.engines.push_back(e.get<std::string>());
     k.starter = j.value("starter", std::string());
+    if (auto it = j.find("starters"); it != j.end() && it->is_array())
+        for (const auto& e : *it)
+            if (e.is_object() && e.contains("label") && e.contains("file") && e["label"].is_string() && e["file"].is_string())
+                k.starters.emplace_back(e["label"].get<std::string>(), e["file"].get<std::string>());
     k.engine = j.value("engine", true);
     k.hitch = j.value("hitch", false);
     if (auto it = j.find("decal_spots"); it != j.end() && it->is_array())
@@ -122,6 +127,10 @@ nlohmann::json kind_profile_to_json(const KindProfile& k) {
     j["length"] = k.length;
     j["engines"] = k.engines;
     if (!k.starter.empty()) j["starter"] = k.starter;
+    if (!k.starters.empty()) {
+        j["starters"] = nlohmann::json::array();
+        for (const auto& [label, file] : k.starters) j["starters"].push_back({{"label", label}, {"file", file}});
+    }
     j["engine"] = k.engine;
     j["hitch"] = k.hitch;
     j["decal_spots"] = k.decal_spots;

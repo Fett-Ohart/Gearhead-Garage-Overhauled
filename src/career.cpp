@@ -8,6 +8,7 @@
 #include <map>
 #include <set>
 
+#include "kinds.h"
 #include "upgrades.h"
 
 namespace gh {
@@ -292,6 +293,24 @@ std::string bike_upgrade_line(const std::string& part, const std::function<float
     return many ? "And put " + it + " on it. I've always wanted some." : "And put " + it + " on it. I've always wanted one.";
 }
 
+// ATVs, side-by-sides and karts (Enhanced): what their customers say when they want an upgrade.
+std::string offroad_upgrade_line(const std::string& part, const std::string& noun, const std::function<float()>& rnd) {
+    auto has = [&](const char* w) { return part.find(w) != std::string::npos; };
+    const bool many = !part.empty() && part.back() == 's';
+    const std::string it = "the " + part;
+    if (has("Winch")) return "I keep getting stuck down by the creek. Put " + it + " on it.";
+    if (has("Plow")) return "Winter's coming and I've got a long driveway. Put " + it + " on it.";
+    if (has("Light Bar") || has("Lights")) return "I ride after dark a lot. Put " + it + " on it.";
+    if (has("Mud") || has("Paddle") || has("Knobby")) return "The trails out back are a swamp. Put " + it + " on it.";
+    if (has("Slick") || has("Racing") || has("Big-Bore") || has("Big Bore") || has("Header") || has("Torque Converter") || has("212"))
+        return rnd() < 0.5f ? "There's a race at the track Saturday. Put " + it + " on it."
+                            : "My buddy's " + noun + " keeps beating mine. Put " + it + " on it.";
+    if (has("Gun") || has("Storage") || has("Box") || has("Rack")) return "Hunting season starts soon. Put " + it + " on it.";
+    if (has("Roof") || has("Windshield") || has("Door")) return "I'm out there in all weather. Put " + it + " on it.";
+    if (has("Exhaust") || has("Muffler") || has("Pipe")) return "I want it to sound mean. Put " + it + " on it.";
+    return many ? "And put " + it + " on it. I've always wanted some." : "And put " + it + " on it. I've always wanted one.";
+}
+
 void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals, int skill, const std::function<float()>& rnd) {
     int n = 0;
     if (skill == 1) n = rnd() < 0.25f ? 1 : 0;  // Novice: now and then a customer wants one upgrade, nothing else
@@ -307,7 +326,7 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
     // wheels) and the rims and tyres are left to the wheels extra.
     // Bikes (Enhanced): bolt-on upgrades only, as before the swaps came in; their scores and kit wheels are a car's,
     // so no wheels or performance asks on a bike.
-    const bool bike = def.kind == VehicleKind::bike;
+    const bool bike = kind_profile(def).id != "car";  // ATVs, karts and other types too
     Auto stock(def);
     stock.fill_stock(3);
     std::vector<int> wheel_slots;  // the stock wheels kit rims go in place of
@@ -430,6 +449,7 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
                 line = "And put a set of " + p->name + " on it. I've always wanted some.";
                 if (p->name.empty() || p->name.back() != 's') line = "And put a " + p->name + " on it. I've always wanted one.";
                 if (def.kind == VehicleKind::bike) line = bike_upgrade_line(p->name, rnd);
+                else if (kind_profile(def).id != "car") line = offroad_upgrade_line(p->name, kind_profile(def).noun, rnd);
                 job.allow_custom = true;
             } else {
                 e.pay = 40;
@@ -439,6 +459,7 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             if (job.paint >= 0 || kinds[Job::Extra::paint]) continue;  // one paint wish at a time
             e.pay = 150;
             line = def.kind == VehicleKind::bike ? "And I'm going for the rat bike look. Make the paint Rusty, the more the better."
+                   : kind_profile(def).id != "car" ? "And make it look like it's been through a few seasons. Rusty paint, the more the better."
                                                  : "And I'm going for the rat rod look. Make the paint Rusty, the more the better.";
         } else if (e.kind == Job::Extra::wheels) {
             std::vector<std::pair<std::string, std::string>> sets;  // rim style, tyre type, on every position

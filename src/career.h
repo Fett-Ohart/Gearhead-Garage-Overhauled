@@ -121,6 +121,7 @@ float paint_value_factor(int worn);
 // Hood."). Deadlines pay a tip instead of being required.
 // A bike customer's words for an upgrade extra: loud pipes, the bobber look, a track day, chrome, a long ride.
 std::string bike_upgrade_line(const std::string& part, const std::function<float()>& rnd);
+std::string offroad_upgrade_line(const std::string& part, const std::string& noun, const std::function<float()>& rnd);
 void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals, int skill, const std::function<float()>& rnd);
 // Parts to put on the car before it comes in (the ones a "take it off" extra asks about).
 void extras_setup(const Job& job, Auto& car);

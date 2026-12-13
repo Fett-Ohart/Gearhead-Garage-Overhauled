@@ -3,6 +3,8 @@
 #include "partlib.h"
 #include "modeler.h"
 #include "jobgen.h"
+#include "bikestand.h"
+#include "career.h"
 
 namespace {
 gh::KindProfile atv_profile() {
@@ -225,4 +227,61 @@ TEST(kinds_parts_and_tyres_never_cross) {
     CHECK(gh::lib_part_from_json(gh::lib_part_to_json(only_atv), back, why) && back.kinds == only_atv.kinds);
     gh::reset_kind_profiles();
     fs::remove_all(dir);
+}
+
+TEST(kinds_offroad_types_and_starters) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::load_kind_profiles(p);
+    const gh::KindProfile atv = gh::kind_profile("atv");
+    const gh::KindProfile kart = gh::kind_profile("kart");
+    CHECK(atv.id == "atv" && atv.base == gh::VehicleKind::car && atv.lean == 0 && atv.tyres == "atv");
+    CHECK(atv.id_first == 650 && atv.id_last == 699 && atv.size == gh::SizeClass::small);
+    CHECK(atv.starters.size() == 2 && atv.starters[1].first == "Side-by-side");
+    CHECK(kart.id == "kart" && kart.tyres == "kart" && kart.id_first == 700 && kart.starters.size() == 1);
+    CHECK(gh::kind_profile("bike").starters.size() == 1);
+    // ids never overlap: car 0-499, bike 500-599, trailer 600-649, ATV 650-699, kart 700-749
+    std::vector<std::pair<int, int>> r;
+    for (const auto& k : gh::kind_profiles()) r.push_back({k.id_first, k.id_last});
+    std::sort(r.begin(), r.end());
+    for (size_t i = 1; i < r.size(); ++i) CHECK(r[i].first > r[i - 1].second);
+    // round trip keeps the starters
+    gh::KindProfile back;
+    std::string err;
+    CHECK(gh::kind_profile_from_json(gh::kind_profile_to_json(atv), back, err) && back.starters == atv.starters);
+    // each starter row opens its own model, named after the starter, of that type
+    for (size_t n = 0; n < atv.starters.size(); ++n) {
+        const gh::ModelDoc d = gh::starter_for_kind(p, "atv#" + std::to_string(n));
+        CHECK(d.kind == "atv" && d.name == "My " + atv.starters[n].first && !d.pieces.empty());
+    }
+    const gh::ModelDoc k0 = gh::starter_for_kind(p, "kart#0");
+    CHECK(k0.kind == "kart" && !k0.pieces.empty());
+    const gh::ModelDoc mb = gh::starter_for_kind(p, "bike#0");
+    CHECK(mb.kind == "bike" && mb.name == "My Minibike" && !mb.pieces.empty());
+    // a bad row number falls back to the type's plain starter
+    CHECK(gh::starter_for_kind(p, "kart#9").kind == "kart");
+    // ATV and kart tyres never fit cars, bikes or each other
+    gh::LibPart tyre;
+    tyre.name = "Front Tyre";
+    tyre.kinds = {"atv"};
+    CHECK(gh::part_fits_kind(tyre, "atv", nullptr) && !gh::part_fits_kind(tyre, "kart", nullptr) &&
+          !gh::part_fits_kind(tyre, "car", nullptr) && !gh::part_fits_kind(tyre, "bike", nullptr));
+    gh::LibPart car_tyre;
+    car_tyre.name = "Tyre";
+    CHECK(!gh::part_fits_kind(car_tyre, "atv", nullptr) && !gh::part_fits_kind(car_tyre, "kart", nullptr));
+    // customer text: "the whole machine", "your kart"
+    CHECK(gh::with_noun("Fix the whole car.", atv) == "Fix the whole machine.");
+    CHECK(gh::with_noun("Is your car ready?", kart) == "Is your kart ready?");
+    gh::reset_kind_profiles();
+}
+
+TEST(kinds_kart_stand_and_offroad_lines) {
+    const gh::Model st = gh::make_kart_stand({-50, -41.15f, -30}, {50, -10, 30}, -41.15f);
+    CHECK(!st.vertices.empty() && std::fabs(st.max.y - (-41.15f + gh::kKartStandLift)) < 0.01f && st.min.y >= -41.16f);
+    CHECK(st.max.x < 50 && st.min.x > -50);  // under the kart, not sticking out past it
+    auto r = [] { return 0.2f; };
+    CHECK(gh::offroad_upgrade_line("Winch", "machine", r).find("stuck") != std::string::npos);
+    CHECK(gh::offroad_upgrade_line("Snow Plow", "machine", r).find("Winter") != std::string::npos);
+    CHECK(gh::offroad_upgrade_line("Racing Slicks", "kart", r).find("race") != std::string::npos);
+    CHECK(gh::offroad_upgrade_line("Fuzzy Dice", "kart", r).find("Fuzzy Dice") != std::string::npos);
 }
