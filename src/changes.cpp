@@ -11,7 +11,7 @@ const std::vector<Change>& changes() {
         {"Pay grows with skill", "Random jobs pay more as your skill level goes up, and never less than $25. Original: always the price of the parts plus 25%, as low as $2.", true},
         {"Bigger jobs at higher skill", "Random jobs with more broken and missing parts come along more often as your skill level goes up. Original: the same mix of jobs at every level.", true},
         {"Tidier customer requests", "Fixes the odd words in what random customers say, and names missing parts in one sentence instead of one line each. Original: the old wording.", true},
-        {"American spelling", "All the words in the game use American spelling: tire, color, gray, center, aluminum, license plate, hood and windshield. The tutorial says GRAY for worn-out parts. Original: GREY in the tutorial.", true},
+        {"American spelling", "All the words in the game use American spelling: tire, color, gray, center, aluminum, license plate, hood and windshield. The tutorial says GRAY for worn-out parts. Original: the tutorial spells it the British way.", true},
         {"Santa Sleigh in December", "The Santa Sleigh only comes in for random jobs in December. Keep an eye on it late at night. Original: all year round.", true},
         {"Longer career", "Each skill level needs story jobs, money and random jobs together, and owning lots of cars no longer counts. Original: any one goal moves you up.", true},
         {"Random jobs between story jobs", "After the first few story jobs, one or two random customers come in before the next story customer. Original: story customers one after another.", true},

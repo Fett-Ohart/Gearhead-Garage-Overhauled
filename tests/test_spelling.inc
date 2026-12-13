@@ -11,7 +11,7 @@
 namespace {
 const std::regex& british_words() {
     static const std::regex rx(
-        R"((^|[^A-Za-z0-9_])(tyres?|colou?rs?|colou?red|colourful|recolou?r\w*|grey|greys|greyed|greyer|centre|centres|centred|aluminium|licen[cs]e|favourite|favourites|bonnets?|windscreens?|silencers?|mudguards?|tarmac|kerbs?|fibreglass|fibre|mouldings?|moulded|mould|metres?|litres?|labour|behaviour|neighbours?|rumours?|cancelled|cancelling|remodelled|remodelling|modelled|modelling|louvres?|louvred|stabilisers?|number plates?|tail tid(y|ies))([^A-Za-z0-9_]|$))",
+        R"((^|[^A-Za-z0-9_])(tyres?|colours?|coloured|colourful|recolour\w*|grey|greys|greyed|greyer|centre|centres|centred|aluminium|licen[cs]e|favourite|favourites|bonnets?|windscreens?|silencers?|mudguards?|tarmac|kerbs?|fibreglass|fibre|mouldings?|moulded|mould|metres?|litres?|labour|behaviour|neighbours?|rumours?|cancelled|cancelling|remodelled|remodelling|modelled|modelling|louvres?|louvred|stabilisers?|number plates?|tail tid(y|ies))([^A-Za-z0-9_]|$))",
         std::regex::icase);
     return rx;
 }
@@ -38,7 +38,7 @@ TEST(spelling_american_in_the_pack) {
         if (ec) break;
         const fs::path& p = it->path();
         const std::string rel = gh::u8str(fs::relative(p, root, ec));
-        if (rel.rfind("scenes", 0) == 0 || rel.rfind("jobs/tutorial", 0) == 0) continue;  // the original's own text
+        if (rel.rfind("scenes", 0) == 0 || rel.rfind("jobs/tutorial", 0) == 0 || rel == "MANIFEST.txt") continue;  // the original's own text and file names
         const std::string ext = p.extension().string();
         if (!it->is_regular_file(ec) || (ext != ".json" && ext != ".txt")) continue;
         std::ifstream f(p, std::ios::binary);
