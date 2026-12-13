@@ -691,7 +691,7 @@ def tyres_rims(m, tires=None, rims=None):
     import wheels
     want_t = set(tires or [k for k, _, _ in wheels.TIRES])
     want_r = set(rims or [k for k, _, _ in wheels.RIMS]) | {wheels.RIMS[0][0]}   # the anchor rim tires need
-    ids = [p['id'] for p in wheels.all_parts() if p['key'] in (want_t if p['kind'] == 'tyre' else want_r)]
+    ids = [p['id'] for p in wheels.all_parts() if p['key'] in (want_t if p['kind'] == 'tyre' else want_r)]  # american-spelling: keep (library ids and node names say tyre)
     used = 0
     for r in m.rules.values():
         used |= r.get("mutex", 0)

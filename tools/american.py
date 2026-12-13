@@ -4,7 +4,7 @@
 #        python3 -I tools/american.py <repo> --apply    fixes them in place
 # Whole words only: parts of identifiers and node names (^fltyre_whitewall, kTyre, hair_colour) are never touched.
 # A line that already holds the American word next to the British one (an alias for old saves, like
-# {"tyre", "tire"}) is left as it is. A file with the text "american-spelling: skip-file" is skipped.
+# {"tyre", "tire"}) is left as it is, and so is a line marked "american-spelling: keep" (ids, node names). A file with the text "american-spelling: skip-file" is skipped.
 # Word list: tools/american_words.json (British -> American, from the breame list, MIT; disc, gauge,
 # fillet, aesthetic, dialogue kept since Americans use them too), plus UK car words: bonnet -> hood,
 # windscreen -> windshield, silencer -> muffler, mudguard -> fender, number plate -> license plate,
@@ -54,7 +54,7 @@ if __name__ == '__main__':
             lines = t.split('\n'); out = []
             for line in lines:
                 l3 = collections.Counter(); nl = fix(line, l3)
-                if nl != line and any(b.lower() in line.lower() for (a, b) in l3):  # an alias line: keeps both spellings
+                if nl != line and ('american-spelling: keep' in line or any(b.lower() in line.lower() for (a, b) in l3)):  # an alias line: keeps both spellings
                     out.append(line); continue
                 l2.update(l3); out.append(nl)
             n = '\n'.join(out)
@@ -62,4 +62,5 @@ if __name__ == '__main__':
                 per[os.path.relpath(p, root)] = sum(l2.values()); log.update(l2)
                 if apply: open(p, 'w', encoding='utf-8').write(n)
     for k, c in log.most_common(): print(c, k)
+    for p, c in sorted(per.items()): print(' ', p, c)
     print(len(per), 'files', sum(per.values()), 'changes')
