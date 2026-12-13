@@ -1,5 +1,7 @@
 // The "Shafted by Santa" secret (src/naughty.h): when Santa takes the Sleigh, the apology, the secret parts.
 
+#include <cstdio>
+#include <fstream>
 #include <set>
 
 #include "achievements.h"
@@ -64,6 +66,18 @@ TEST(naughty_notes_and_the_secret_for_good) {
     CHECK(gh::extra_paint_index(gh::naughty::krampus_paint()) >= 0);
 }
 
+TEST(naughty_parts_in_the_shipped_sleigh_kit) {  // the source kit (data/parts) has every naughty part
+    std::ifstream in(gh::u8path(GH_SOURCE_DIR) / "data" / "parts" / "cars" / "santa" / "parts.json", std::ios::binary);
+    const auto kit = nlohmann::json::parse(in, nullptr, false);
+    CHECK(kit.is_object() && kit.contains("parts"));
+    std::set<int> ids;
+    if (kit.is_object() && kit.contains("parts"))
+        for (const auto& part : kit["parts"])
+            for (const auto& f : part.value("record", nlohmann::json::array()))
+                if (f.value("tag", 0) == 300 && f["value"].is_number_integer()) ids.insert(f["value"].get<int>());
+    for (int id : gh::naughty::part_ids()) CHECK(ids.count(id) == 1);
+}
+
 TEST(naughty_parts_hidden_until_open_and_the_krampus_sleigh) {
     gh::AssetPack p;
     if (!p.open(assets_dir()) || !p.exists("parts/cars/santa/parts.json")) return;
@@ -73,6 +87,11 @@ TEST(naughty_parts_hidden_until_open_and_the_krampus_sleigh) {
     gh::CarDef open_def, hidden_def;
     gh::set_hidden_kit_parts("santa", {});
     CHECK(gh::load_cardef(p, "santa", open_def, err));
+    if (!open_def.part(gh::naughty::part_ids().front())) {  // a pack built before the naughty parts: rebuild it to test these
+        std::printf("  (skipped: this pack's Sleigh kit has no naughty parts yet)\n");
+        gh::set_parts_kit(was_kit);
+        return;
+    }
     for (int id : gh::naughty::part_ids()) CHECK(open_def.part(id) != nullptr);
     gh::set_hidden_kit_parts("santa", gh::naughty::part_ids());
     CHECK(gh::load_cardef(p, "santa", hidden_def, err));
