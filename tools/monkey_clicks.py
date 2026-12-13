@@ -12,6 +12,7 @@ for name, sc in d['screens'].items():
             x1, y1, x2, y2 = b['rect']; spots.append(((x1 + x2) // 2, (y1 + y2) // 2))
         else:
             spots.append((b['pos'][0] + 10, b['pos'][1] + 8))
+spots += [(320, 462), (574, 453)]  # Enhanced: For Sale on the lot, Inspect at the auction
 dialog = [(260, 300), (370, 300), (260, 365), (320, 365), (380, 365), (320, 300)]
 c = ['300,172', '1,1', '1,1']
 # Esc menu buttons (both looks) and settings panel arrows/values and OK.

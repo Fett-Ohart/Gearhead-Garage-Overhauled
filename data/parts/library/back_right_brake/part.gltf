@@ -1,0 +1,207 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Back Right Brake",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "^brbrake",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "^brbrake",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 2976,
+"type": "VEC3",
+"min": [
+-13.399699211120605,
+-13.400312423706055,
+-9.502766609191895
+],
+"max": [
+13.400303840637207,
+13.399689674377441,
+0.0972355380654335
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 2976,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-1.0
+],
+"max": [
+1.0,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 2976,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 2400,
+"type": "VEC3",
+"min": [
+-3.5239593982696533,
+-4.064325332641602,
+-0.10276522487401962
+],
+"max": [
+4.250302314758301,
+4.063703536987305,
+2.0972354412078857
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 2400,
+"type": "VEC3",
+"min": [
+-0.9986092448234558,
+-0.9986092448234558,
+-1.0
+],
+"max": [
+0.9986092448234558,
+0.9986092448234558,
+1.0
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 2400,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 35712,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 35712,
+"byteLength": 35712,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 71424,
+"byteLength": 23808,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 95232,
+"byteLength": 28800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 124032,
+"byteLength": 28800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 152832,
+"byteLength": 19200,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Iron",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_iron.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 172032
+}
+]
+}

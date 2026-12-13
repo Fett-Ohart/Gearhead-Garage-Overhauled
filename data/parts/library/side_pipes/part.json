@@ -1,0 +1,53 @@
+{
+ "format": 1,
+ "id": "side_pipes",
+ "name": "Side Pipes",
+ "tab": "running_gear",
+ "price": [
+  32.0,
+  244.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "side_pipes",
+ "size": [
+  111.93,
+  9.607,
+  124.2
+ ],
+ "scale": "fit",
+ "mesh": "^sidepipes",
+ "id_hint": 1072,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [
+  "Headers"
+ ],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -21.035,
+   2.8874,
+   -55.5001
+  ],
+  [
+   22.965,
+   3.404,
+   -55.5001
+  ],
+  [
+   -21.035,
+   1.7264,
+   55.4999
+  ],
+  [
+   22.965,
+   2.4128,
+   55.4999
+  ]
+ ]
+}

@@ -4,17 +4,23 @@
 
 namespace gh {
 
-void stock_yard(const CarDef& car, PartsBank& bank, const std::function<float()>& rnd) {
-    if (!bank.yard.empty()) return;
+int stock_yard(const CarDef& car, PartsBank& bank, const std::function<float()>& rnd) {
+    const bool kit = has_kit(car);
+    const bool top_up = !bank.yard.empty() && kit && !bank.kit;  // an older yard: the kit's stock parts only
+    if (!bank.yard.empty() && !top_up) return 0;
+    int n = 0;
     for (const auto& p : car.parts) {
-        if (p.custom || rnd() >= 0.5f) continue;
+        if (p.custom || (top_up && !p.kit) || rnd() >= 0.5f) continue;
         OwnedPart o;
         o.id = p.id;
         o.car_id = car.id;
         o.condition = std::clamp(int(rnd() * 3.0f), 0, 2);
         o.wiggle = rnd() * 0.2f - 0.1f;
         bank.yard.push_back(o);
+        ++n;
     }
+    if (kit) bank.kit = true;
+    return n;
 }
 
 std::vector<size_t> yard_parts(const CarDef& car, const PartsBank& bank, int region) {

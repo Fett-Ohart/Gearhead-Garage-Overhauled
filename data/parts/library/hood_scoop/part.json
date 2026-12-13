@@ -1,0 +1,55 @@
+{
+ "format": 1,
+ "id": "hood_scoop",
+ "name": "Hood Scoop",
+ "tab": "body",
+ "price": [
+  8.0,
+  85.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "hood_top",
+ "size": [
+  28.35,
+  8.896,
+  19.312
+ ],
+ "scale": "uniform",
+ "mesh": "$hoodscoop",
+ "id_hint": 170,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [
+  "Hood"
+ ],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [
+  "Hood"
+ ],
+ "bolts": [
+  [
+   -9.825,
+   -2.3719,
+   -6.8641
+  ],
+  [
+   -9.825,
+   -2.3541,
+   7.1359
+  ],
+  [
+   8.175,
+   -1.1267,
+   -6.8641
+  ],
+  [
+   8.175,
+   -1.1087,
+   7.1359
+  ]
+ ]
+}

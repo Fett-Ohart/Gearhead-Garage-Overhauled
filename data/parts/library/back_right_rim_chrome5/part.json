@@ -1,0 +1,61 @@
+{
+ "format": 1,
+ "id": "back_right_rim_chrome5",
+ "name": "Back Right Chrome 5-Spoke",
+ "tab": "running_gear",
+ "price": [
+  23,
+  213
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "wheel_br",
+ "size": [
+  48.0,
+  48.0,
+  18.0
+ ],
+ "scale": "fit",
+ "mesh": "^brrim_chrome5",
+ "id_hint": 1131,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_wheels.py",
+ "needs": [
+  "Back Right Brake"
+ ],
+ "off_first": [],
+ "swaps": [
+  "Back Right Wheel",
+  "Back Right Steel Hubcap Rim"
+ ],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   0.0,
+   3.8,
+   10.4
+  ],
+  [
+   -3.614,
+   1.1743,
+   10.4
+  ],
+  [
+   -2.2336,
+   -3.0743,
+   10.4
+  ],
+  [
+   2.2336,
+   -3.0743,
+   10.4
+  ],
+  [
+   3.614,
+   1.1743,
+   10.4
+  ]
+ ]
+}

@@ -32,6 +32,7 @@ FrameArt frame_art(GameMenu::Look l) {
 }
 
 constexpr float kPanelW = 360, kPanelH = 446, kLine = 19;
+constexpr float kRowLine = 17;  // settings page lines (21 rows fit the panel)
 constexpr int kListRows = 8;  // Changes list lines shown at once
 constexpr int kKeyRows = 13;  // Keys page lines shown at once
 
@@ -41,7 +42,7 @@ struct Line {
 };
 const Line kLines[] = {
     {nullptr, "Display"}, {"size", "Window Size"}, {"screen", "Screen"}, {"scale", "Scaling"}, {"vsync", "VSync"}, {"fps", "Frame Cap"},
-    {"art", "Artwork"},   {"bay", "Workshop"},
+    {"art", "Artwork"},   {"bay", "Workshop"}, {"lot", "Car Lot"}, {"stage", "Auction"},
     {nullptr, "Sound"},   {"sound", "Sound Effects"}, {"music", "Music"},
     {nullptr, "Game"},    {"game", "Game"}, {"changes", "Changes List"}, {"keys", "Keys"}, {"away", "Pause When Away"},
     {"text", "Small Text"}, {"colours", "Condition Colours"}, {"ask", "Ask Again"},
@@ -205,10 +206,10 @@ std::vector<GameMenu::Spot> GameMenu::spots() const {
         float y = f.y + 40;
         for (const auto& l : kLines) {
             if (l.row) {
-                out.push_back({std::string(l.row) + "-", {f.x + 176, y, 22, kLine}});
-                out.push_back({std::string(l.row) + "+", {f.x + 200, y, 140, kLine}});  // the value and the right arrow
+                out.push_back({std::string(l.row) + "-", {f.x + 176, y, 22, kRowLine}});
+                out.push_back({std::string(l.row) + "+", {f.x + 200, y, 140, kRowLine}});  // the value and the right arrow
             }
-            y += kLine;
+            y += kRowLine;
         }
         SDL_FPoint b = look_ == Look::signin ? SDL_FPoint{90, 26} : SDL_FPoint{108, 30};
         out.push_back({"ok", {std::round(f.x + (f.w - b.x) / 2), f.y + f.h - b.y - 10, b.x, b.y}});
@@ -226,6 +227,8 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "music") return std::to_string(s.music_volume);
     if (row == "art") return s.art == "original" ? "Original" : "Upscaled";
     if (row == "bay") return s.workshop == "grey" ? "Classic Grey" : "Bay";
+    if (row == "lot") return s.carlot == "classic" ? "Classic" : "Updated";
+    if (row == "stage") return s.auction == "classic" ? "Classic" : "Updated";
     if (row == "game") return s.original_game ? "Original" : "Enhanced";
     if (row == "changes") return "View";
     if (row == "keys") return "Change";
@@ -289,6 +292,10 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
         s.art = s.art == "original" ? "upscaled" : "original";
     } else if (row == "bay") {
         s.workshop = s.workshop == "grey" ? "bay" : "grey";
+    } else if (row == "lot") {
+        s.carlot = s.carlot == "classic" ? "updated" : "classic";
+    } else if (row == "stage") {
+        s.auction = s.auction == "classic" ? "updated" : "classic";
     } else if (row == "game") {
         s.original_game = !s.original_game;
     } else if (row == "away") {
@@ -764,17 +771,17 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
     for (const auto& l : kLines) {
         if (!l.row) {
             body.draw(d, l.label, f.x + 18, y + 2);
-            d.fill_rect({f.x + 18, y + kLine - 2, f.w - 36, 1}, ink);
+            d.fill_rect({f.x + 18, y + kRowLine - 2, f.w - 36, 1}, ink);
         } else {
-            if (row_i == cursor_) d.fill_rect({f.x + 24, y + 1, f.w - 44, kLine - 2}, mark);
-            body.draw(d, l.label, f.x + 30, std::round(y + (kLine - float(body.height())) / 2));
+            if (row_i == cursor_) d.fill_rect({f.x + 24, y + 1, f.w - 44, kRowLine - 2}, mark);
+            body.draw(d, l.label, f.x + 30, std::round(y + (kRowLine - float(body.height())) / 2));
             std::string v = value_text(l.row, s);
-            body.draw(d, v, std::round(f.x + 262 - float(body.width(v)) / 2), std::round(y + (kLine - float(body.height())) / 2));
-            arrow(f.x + 187, y + kLine / 2, -1, pressed_ == std::string(l.row) + "-");
-            arrow(f.x + 331, y + kLine / 2, 1, pressed_ == std::string(l.row) + "+");
+            body.draw(d, v, std::round(f.x + 262 - float(body.width(v)) / 2), std::round(y + (kRowLine - float(body.height())) / 2));
+            arrow(f.x + 187, y + kRowLine / 2, -1, pressed_ == std::string(l.row) + "-");
+            arrow(f.x + 331, y + kRowLine / 2, 1, pressed_ == std::string(l.row) + "+");
             ++row_i;
         }
-        y += kLine;
+        y += kRowLine;
     }
     const Spot ok = spots().back();
     d.draw(std::string(si ? kSignInDir : kDialogDir) + (pressed_ == "ok" ? "okdn.png" : "okup.png"), ok.rect.x, ok.rect.y);

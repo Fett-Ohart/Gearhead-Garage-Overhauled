@@ -1,0 +1,59 @@
+{
+ "format": 1,
+ "id": "four_barrel_carb",
+ "name": "4-Barrel Carb",
+ "tab": "engine",
+ "price": [
+  40.0,
+  440.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "carb",
+ "size": [
+  19.801,
+  4.131,
+  13.504
+ ],
+ "scale": "uniform",
+ "mesh": "#carb4",
+ "id_hint": 71,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [
+  "Intake Manifold"
+ ],
+ "off_first": [
+  "Air Filter",
+  "Nitrous Lines",
+  "Performance Air Filter"
+ ],
+ "swaps": [
+  "Carb"
+ ],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -8.4007,
+   -0.6652,
+   -6.0515
+  ],
+  [
+   7.0999,
+   -0.6652,
+   -6.0515
+  ],
+  [
+   -8.4007,
+   -0.6652,
+   6.0525
+  ],
+  [
+   7.0999,
+   -0.6652,
+   6.0525
+  ]
+ ]
+}

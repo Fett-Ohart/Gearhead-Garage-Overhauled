@@ -126,18 +126,29 @@ def main():
     step('story')
     os.makedirs(os.path.join(out, 'story'), exist_ok=True)
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter2.json'), os.path.join(out, 'story', 'chapter2.json'))
+    shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter3.json'), os.path.join(out, 'story', 'chapter3.json'))
 
     step('parts kits')   # Enhanced new parts per official car (tools/parts/make_kit.py writes data/parts/cars/<car>/)
     kits = os.path.join(ROOT, 'data', 'parts', 'cars')
     if os.path.isdir(kits):
         shutil.copytree(kits, os.path.join(out, 'parts', 'cars'))
         print('  ' + ', '.join(sorted(os.listdir(kits))))
+    lib = os.path.join(ROOT, 'data', 'parts', 'library')   # the official parts library (tools/parts/make_library.py)
+    if os.path.isdir(lib):
+        shutil.copytree(lib, os.path.join(out, 'parts', 'library'))
+        print(f'  library: {len([d for d in os.listdir(lib) if os.path.isdir(os.path.join(lib, d))])} parts')
 
     step('Enhanced look of the official cars')
     if a.gh_remodel:
         subprocess.run(['sh', os.path.join(ROOT, 'tools', 'remodel', 'remodel_all.sh'), out, a.gh_remodel], check=True)
     else:
         print('  no --gh-remodel given, skipped (tools/remodel/remodel_all.sh adds it later)')
+
+    step('motorcycles')  # Enhanced only: the shipped bikes (tools/carmodels/bikes_batch*.py) made with MAKE CAR, ids 500-599
+    if a.gh_remodel:
+        subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'tools', 'carmodels', 'ship_bikes.py'), out, a.gh_remodel], check=True)
+    else:
+        print('  no --gh-remodel given, skipped (tools/carmodels/ship_bikes.py adds them later)')
 
     step('manifest')
     files = sorted(os.path.relpath(os.path.join(r, f), out) for r, _, fs in os.walk(out) for f in fs)

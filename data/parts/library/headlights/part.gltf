@@ -1,0 +1,216 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Headlights",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$headlights",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$headlights",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 1680,
+"type": "VEC3",
+"min": [
+-0.8129478693008423,
+-6.599999904632568,
+-57.20005798339844
+],
+"max": [
+0.712664008140564,
+6.600000381469727,
+57.19994354248047
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 1680,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.9695321321487427,
+-0.9695321321487427
+],
+"max": [
+0.9922690391540527,
+0.9695321321487427,
+0.9695321321487427
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 1680,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 1176,
+"type": "VEC3",
+"min": [
+-0.5629478693008423,
+-5.199999809265137,
+-55.80005645751953
+],
+"max": [
+0.8126624822616577,
+5.199999809265137,
+55.79994201660156
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 1176,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.9992954730987549,
+-0.9992954730987549
+],
+"max": [
+0.0,
+0.9992954730987549,
+0.9992954730987549
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 1176,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 20160,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 20160,
+"byteLength": 20160,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 40320,
+"byteLength": 13440,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 53760,
+"byteLength": 14112,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 67872,
+"byteLength": 14112,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 81984,
+"byteLength": 9408,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "HeadLens",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 1
+}
+}
+}
+],
+"textures": [
+{
+"source": 0
+},
+{
+"source": 1
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+},
+{
+"uri": "kit_headlens.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 91392
+}
+]
+}

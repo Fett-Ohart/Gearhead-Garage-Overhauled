@@ -24,9 +24,15 @@
 #include "test_career.inc"
 #include "test_story.inc"
 #include "test_kit.inc"
+#include "test_partlib.inc"
+#include "test_tyres.inc"
+#include "test_upgrades.inc"
 #include "test_editor.inc"
+#include "test_kit_overlay.inc"
 #include "test_import.inc"
 #include "test_gamemenu.inc"
 #include "test_modeler.inc"
+#include "test_bikes.inc"
+#include "test_outdoor.inc"
 
 int main() { return check::run_all(); }

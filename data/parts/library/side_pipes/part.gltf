@@ -1,0 +1,293 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Side Pipes",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "^sidepipes",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "^sidepipes",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 4128,
+"type": "VEC3",
+"min": [
+-55.96466064453125,
+-4.803401470184326,
+-61.68623352050781
+],
+"max": [
+55.96500015258789,
+2.3400824069976807,
+61.68611526489258
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 4128,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.9998874068260193,
+-0.9991159439086914
+],
+"max": [
+1.0,
+0.9999256730079651,
+0.9970425963401794
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 4128,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 240,
+"type": "VEC3",
+"min": [
+-33.03499984741211,
+-2.7280004024505615,
+-62.100059509277344
+],
+"max": [
+36.96500015258789,
+1.871999979019165,
+62.09994125366211
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 240,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.9981684684753418,
+-0.9486833214759827
+],
+"max": [
+1.0,
+0.9981684684753418,
+0.9486833214759827
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 240,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC3",
+"min": [
+-22.635000228881836,
+1.2719995975494385,
+-58.500057220458984
+],
+"max": [
+24.565000534057617,
+4.803978443145752,
+58.499942779541016
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC3",
+"min": [
+-0.9998647570610046,
+-0.9998379349708557,
+-0.9997753500938416
+],
+"max": [
+0.9998647570610046,
+0.9998379349708557,
+0.9997753500938416
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 49536,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 49536,
+"byteLength": 49536,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 99072,
+"byteLength": 33024,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 132096,
+"byteLength": 2880,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 134976,
+"byteLength": 2880,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 137856,
+"byteLength": 1920,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 139776,
+"byteLength": 43200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 182976,
+"byteLength": 43200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 226176,
+"byteLength": 28800,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Perforated",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 1
+}
+}
+},
+{
+"name": "Dark",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.17,
+0.18,
+0.19,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+},
+{
+"source": 1
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+},
+{
+"uri": "kit_perf.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 254976
+}
+]
+}

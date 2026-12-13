@@ -1,0 +1,36 @@
+{
+ "format": 1,
+ "id": "steering_wheel",
+ "name": "Steering Wheel",
+ "tab": "body",
+ "price": [
+  10.0,
+  65.0
+ ],
+ "aftermarket": false,
+ "fits": "car",
+ "spot": "dash",
+ "size": [
+  89.031,
+  44.271,
+  30.5
+ ],
+ "scale": "uniform",
+ "mesh": "$steering",
+ "id_hint": 166,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   39.1848,
+   12.4179,
+   2.7499
+  ]
+ ]
+}

@@ -16,13 +16,14 @@
 #include "import.h"
 #include "math3d.h"
 #include "model.h"
+#include "partlib.h"
 
 namespace gh {
 
 class Draw2D;
 struct Fonts;
 
-enum class Shape { box, round, wheel, wedge, ball, outline, shell, mesh };
+enum class Shape { box, round, wheel, wedge, ball, outline, shell, mesh, tube };
 const char* shape_name(Shape s);
 
 struct MPiece {
@@ -59,7 +60,16 @@ struct MPiece {
     bool spare = false;                  // an alternative copy (open hood, opened door, photo model): shown when chosen
     int detail = 0;                      // 0-3: each step splits every triangle in 4, bent to the smooth surface
     std::vector<std::string> only;       // the trims this piece is in (empty: all of them)
+    // Tubes (bike frames, pipes, bars): a round pipe through these points (piece's own space, around its centre,
+    // full size), `thick` across. Smooth rounds the bends. size is the points' box plus the thickness.
+    std::vector<std::array<float, 3>> path;
+    float thick = 4;
+    int spokes = 0;  // wheels: 0 = a solid car wheel; more = a round tyre on a thin rim with this many wire spokes (8 or fewer: cast)
+    int tyre = 0;    // spoked wheels: 0 tyre and rim, 1 the tyre alone, 2 the rim alone (bike tyres are their own part)
 };
+constexpr float kMinPieceSize = 0.25f;  // thinnest piece (spokes, cables): about 4 mm
+void fit_tube_size(MPiece& p);
+void stretch_tube(MPiece& p, int axis, float new_size);  // scales the points along one axis
 void fit_shell_size(MPiece& p);
 void stretch_shell(MPiece& p, int axis, float new_size);
 std::vector<std::array<float, 6>> shell_sections(const MPiece& p);  // as built (smooth: extra blended sections)
@@ -75,8 +85,10 @@ const Image& finish_image(int f);  // 64x64 grey texture, empty for plain
 struct ReadyPart {
     std::string name;
     std::vector<MPiece> pieces;
+    bool bike = false;  // placed for the starter bike's size; listed only for bikes (car parts only for cars)
 };
-const std::vector<ReadyPart>& ready_parts();
+const std::vector<ReadyPart>& ready_parts();       // car parts and bike parts (ReadyPart::bike)
+const std::vector<ReadyPart>& bike_ready_parts();  // the bike ones
 
 // How a part of a made car works in the workshop, set in the model file ("rules").
 struct PartRule {
@@ -90,6 +102,9 @@ struct PartRule {
 
 struct ModelDoc {
     std::string name = "My Car";
+    std::string kind = "car";  // "car" or "bike": written to the car.json MAKE CAR makes (bikes: Enhanced only)
+    bool upright = false;      // bikes: stands on its own wheels (sidecar rig, trike), no kickstand lean: car.json "upright"
+    std::string engine;        // Enhanced engine sound type (engine_sound.h: vtwin, inline4, v8_modern...): MAKE CAR writes car.json "engine" (empty: the original sounds)
     std::vector<MPiece> pieces;
     std::string car_folder;                     // the car MAKE CAR made from it last (made again in place)
     std::string blueprint_side, blueprint_top;  // pictures in the blueprints folder shown behind / under the model
@@ -105,6 +120,9 @@ struct ModelDoc {
     // Part rules written by the car-building code (tools/carmodels), keyed by part name (the mesh node without its
     // tab prefix). MAKE CAR uses them for new parts instead of the suggestions; the car editor's own setup still wins.
     std::map<std::string, PartRule> rules;
+    // Official library parts MAKE CAR fits onto the made car (the player's overlay of it), by library id: the code-made
+    // cars offer the library's tyres and rims this way (tools/carmodels/kit.py). Needs the library (write_model_car).
+    std::vector<std::string> library;
 };
 bool in_trim(const MPiece& p, const ModelDoc& doc, int trim);  // trim -1: always
 // The model as one trim's car: only its pieces, named "<model> <trim>", made into that trim's car.
@@ -112,6 +130,8 @@ ModelDoc doc_for_trim(const ModelDoc& doc, int trim);
 
 // An official car as pieces to remodel: one mesh piece per part of its model, with its own pictures.
 bool model_from_car(const AssetPack& pack, const std::string& folder, ModelDoc& out, std::string& error, bool upscaled);
+// A library part's mesh (part space) as original pieces to change (part mode).
+ModelDoc doc_from_mesh(const Model& m, const std::string& name);
 // The pictures of a remodel (after reading the model file).
 void load_model_images(const AssetPack& pack, ModelDoc& doc, bool upscaled);
 // Writes a remodel as the car's Enhanced model: <custom_root>/hd/cars/<car>/<car>.gltf (+ .bin, pictures, car.json
@@ -128,6 +148,10 @@ constexpr float kGroundY = -41.15f;
 
 // A new model: a body and four wheels standing on the ground.
 ModelDoc starter_model();
+// A new bike of one type (bike_starter_names(): 0 cruiser = frame, two spoked wheels, fork, tank, seat and a V-twin;
+// standard, sport, dirt, scooter, sidecar rig, trike), built from the bike ready parts with its engine sound set.
+const std::vector<std::string>& bike_starter_names();
+ModelDoc starter_bike(int type = 0);
 MPiece new_piece(Shape s, const ModelDoc& doc);  // a fresh piece with a free name, near the middle
 // The piece's mesh name in the car: tab prefix (# engine, $ body, ^ running gear) and its part name (or its own).
 std::string piece_node(const MPiece& p);
@@ -157,11 +181,16 @@ std::vector<std::string> part_words(const std::string& name);  // "Left Front Wh
 // Price and bolt count of the official parts most like this one (same words, same tab first).
 struct PartSuggestion { float cost_min = 10, cost_max = 100; int bolts = 0; bool matched = false; };
 PartSuggestion suggest_part(const OfficialStats& s, const std::string& name, int region);
+PartSuggestion suggest_bike_part(const std::string& name, int region);  // motorcycle parts (doc.kind "bike")
+constexpr int kBikeParts[2] = {35, 55}, kBikeBolts[2] = {100, 160};  // a typical real bike
 // n bolt spots on the piece's outward face (box lo..hi in car space; the car's box carlo..carhi), a ring for wheels.
 std::vector<Vec3> suggest_bolts(int n, Vec3 lo, Vec3 hi, Vec3 carlo, Vec3 carhi, int region, bool wheel);
 // stats: new pieces get prices and bolts like similar official parts; report: how the car compares (job length).
+// library: the pack holding the official parts library; doc.library's parts are then fitted to the new car (Enhanced
+// overlay, fit_to_vehicles), and the report says how many went on.
 bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const std::string& folder, int id,
-                     std::string& error, const OfficialStats* stats = nullptr, std::string* report = nullptr);
+                     std::string& error, const OfficialStats* stats = nullptr, std::string* report = nullptr,
+                     const AssetPack* library = nullptr);
 // The models saved in dir (file stems), sorted.
 std::vector<std::string> saved_models(const std::string& dir);
 
@@ -200,6 +229,8 @@ public:
     void remove_cut();   // the last one added
     void add_section();      // shells: a new cross-section in the middle of the longest gap
     void remove_section();   // the last one in the list (at least two stay)
+    void set_thick(float t);   // tubes
+    void set_spokes(int n);    // wheels: 0 = solid
     void set_edge(float radius);  // boxes only; kept under half the smallest side
     void set_detail(int level);   // original pieces: 0-3
     void set_hidden(bool on);     // original pieces: left out of the car
@@ -228,7 +259,7 @@ public:
 
     // Point editing: the chosen outline's points and cut-outs, or the chosen shell's sections, as handles in the
     // 3D view. A handle moves in a plane given by two directions (car space, one unit each).
-    enum class HandleKind { point, cut_centre, cut_radius, top, bottom, side_top, side_bottom };
+    enum class HandleKind { point, cut_centre, cut_radius, top, bottom, side_top, side_bottom, tube_point };
     struct Handle { HandleKind kind; int index; Vec3 at, u, v; };
     std::vector<Handle> handles() const;
     int active_handle = -1;                   // index into handles(), kept while the same piece stays chosen
@@ -251,12 +282,14 @@ public:
     void commit_typing();
 
     // The list over the screen: saved models, ready parts or blueprint pictures.
-    enum class Pick { models, parts, blueprints };
+    enum class Pick { models, parts, blueprints, library, vehicles, kinds };  // kinds: NEW asks Car or Bike (Enhanced)
+    std::vector<int> ready_shown;  // Pick::parts: the ready_parts() index of each built-in row (cars or bikes)
+    void list_ready();             // fills picker_files / ready_shown for the model's kind
     Pick pick = Pick::models;
     bool picker_open = false;
     std::vector<std::string> picker_files;
     std::string blueprint_dir;  // shown when there are no pictures yet
-    int picker_at(float x, float y) const;  // index, -1 none, -2 Close
+    int picker_at(float x, float y) const;  // index, -1 none, -2 Close, -3 Fit (vehicles)
     int picker_scroll = 0;  // first row shown
     int picker_rows() const { return (kPicker.h - kHeaderH - 30) / kRowH; }
     void picker_scroll_by(int rows);
@@ -264,10 +297,32 @@ public:
     void draw(Draw2D& d, const Fonts& f) const;
     void draw_picker(Draw2D& d, const Fonts& f) const;
 
+    // Part mode (Enhanced parts library): the pieces make ONE part for the library, built around the middle of the
+    // mount spot it attaches to (the origin), inside the spot's size box. The fields panel shows the part's setup
+    // (SETUP) or the chosen piece (PIECE). Saved to the player's library (<userdata>/custom/partlib/<id>/), fitted to
+    // many vehicles from the Fit picker (main.cpp: fit_to_vehicles into each vehicle's overlay).
+    bool part_mode = false;
+    bool part_setup = true;                   // the panel shows the part's setup, not the chosen piece
+    LibPart part;                             // name = doc.name; official: opened from the pack (saved as a copy)
+    std::map<std::string, Vec3> spot_sizes;   // a size reference for each spot (an official car's), drawn as a box
+    bool bolt_mode = false;                   // clicks on the part in the 3D view add bolts, on a bolt take it off
+    void start_part(const LibPart& p, ModelDoc d);  // into part mode with this part (d: its pieces, part space)
+    void new_part();                          // a fresh part: one box at the spot's middle
+    void leave_part_mode();
+    void set_spot(const std::string& spot);   // also takes the spot's size reference
+    bool add_part_bolt(Vec3 at);              // false at 32
+    void remove_part_bolt(int i);
+    Vec3 spot_size() const;                   // the size box shown (part.size)
+    // Saves the part to <custom_root>/partlib/<id>/ (an official part or a new one gets a new id). error: why not.
+    bool save_to_library(const std::string& custom_root, std::string& error);
+    // The Fit picker (pick == vehicles): ticked rows, a note per row, FIT button (picker_at -3).
+    std::vector<bool> picker_ticked;
+    std::vector<std::string> picker_notes;
+
     static const std::vector<std::array<float, 3>>& palette();
 
 private:
-    enum class Field { none, model_name, piece_name, number, part_name, trim_name };
+    enum class Field { none, model_name, piece_name, number, part_name, trim_name, cost_min, cost_max, swaps, needs, blocked, off_first, covers };
     int num_row_ = 0, num_axis_ = 0;
     void sync_partner(int i);   // copies piece i, mirrored, onto its other-side piece when Link Sides is on
     void snap_piece(int i, int axis);

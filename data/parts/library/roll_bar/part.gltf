@@ -1,0 +1,117 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Roll Bar",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$rollbar",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$rollbar",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 4524,
+"type": "VEC3",
+"min": [
+-3.0,
+-17.68121910095215,
+-62.07548522949219
+],
+"max": [
+3.0,
+17.680997848510742,
+62.07639694213867
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 4524,
+"type": "VEC3",
+"min": [
+-0.9982913136482239,
+-1.0,
+-0.999984085559845
+],
+"max": [
+0.9982913136482239,
+1.0,
+0.999984085559845
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 4524,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 54288,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 54288,
+"byteLength": 54288,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 108576,
+"byteLength": 36192,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 144768
+}
+]
+}

@@ -32,6 +32,7 @@ struct PartsBank {
     int car_id = -1;
     std::vector<OwnedPart> bin;   // PBANK_INBINPART: in the workshop's parts bin
     std::vector<OwnedPart> yard;  // PBANK_INYARDPART: left at the junkyard
+    bool kit = false;             // Enhanced: the yard has had the model's parts kit stock parts put out (junkyard.h)
 };
 
 // A car the mechanic owns (CAR_).
@@ -43,14 +44,16 @@ struct OwnedCar {
     float purchase_cost = 0;      // CAR_PURCHASECOST
     int career_num = 0;           // CAR_CAREERNUM: the mechanic's nth car
     int paint = 0;                // CAR_PAINTONTEX: index into the paint chart
-    int finish = 0;               // Enhanced paint finish: 0 the original's gloss, 1 metallic, 2 pearl, 3 matte
+    int finish = 0;               // Enhanced paint finish: 0 the original's gloss, 1 metallic, 2 pearl, 3 matte, 4 metalflake
     int worn = 0;                 // Enhanced: how aged the paint is, 0 fresh, 1 worn, 2 weathered, 3 rusty
+    int frame = -1;               // Enhanced, bikes: the frame's powder-coat colour (paint chart index), -1 = as built
     bool job_car = false;         // a customer's car (not the mechanic's to sell)
     bool complete_shown = false;  // the "Car Complete" message was shown for it
     // Enhanced: the workshop view last used on this car (view_dist 0 = never looked at, start from the default view)
     float view_yaw = 0, view_pitch = 0, view_dist = 0;
     int view_tab = 0;
     bool kit = false;             // Enhanced parts kit: made with the kit's parts, or given the missing stock ones
+    bool for_sale = false;        // Enhanced: marked For Sale in the lot (private buyers, buyers.h)
     std::vector<OwnedPart> parts; // CAR_PART: fitted parts
 };
 
@@ -78,8 +81,11 @@ struct Mechanic {
     float story_roll = 0;
     int rumour_act = -1;          // the last Chapter 2 act whose "who's hiring" line was told (once per act)
     bool chapter2_opened = false; // the Chapter 2 opening note was shown
+    bool chapter3_opened = false; // the Chapter 3 ("Two Wheels") opening note was shown
     int jobs_since_special = 10;  // random jobs since the last special customer (they never come close together)
     int jobs_since_car = 0;       // jobs paid since the last reward car (they never come close together)
+    int jobs_since_buyer = 0;     // Enhanced: jobs paid since the last private buyer came by (buyers.h)
+    nlohmann::json buyer_deal;    // a buyer waiting for a change on one of the cars (BuyerOffer), null when none
     int story_cars = 0;           // reward cars from Chapter 2 payoffs (two at most)
     int reward_cars = 0;          // reward cars of any kind
     int job_worn = -1;            // the finish the job car was last sprayed with this job (0 fresh .. 3 rusty; -1 none)

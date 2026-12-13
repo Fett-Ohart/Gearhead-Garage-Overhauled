@@ -1,0 +1,40 @@
+{
+ "format": 1,
+ "id": "front_left_tyre_letters",
+ "name": "Front Left Raised Letter Tyre",
+ "tab": "running_gear",
+ "price": [
+  13,
+  118
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "wheel_fl",
+ "size": [
+  48.0,
+  48.0,
+  18.0
+ ],
+ "scale": "fit",
+ "mesh": "^fltyre_letters",
+ "id_hint": 1106,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_wheels.py",
+ "needs": [
+  "Front Left Steel Hubcap Rim"
+ ],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [
+  "Front Left Whitewall Tyre"
+ ],
+ "covers": [
+  "Front Left Steel Hubcap Rim",
+  "Front Left Chrome 5-Spoke",
+  "Front Left Wire Rim",
+  "Front Left Slotted Mag Rim",
+  "Front Left Alloy Rim"
+ ],
+ "bolts": []
+}

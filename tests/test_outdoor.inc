@@ -1,0 +1,193 @@
+#include "outdoor.h"
+#include "outdoor_build.h"
+#include "auction.h"
+
+namespace {
+bool has_node(const gh::Model& m, const std::string& n) {
+    for (const auto& p : m.parts)
+        if (p.node == n) return true;
+    return false;
+}
+bool vertices_finite(const gh::Model& m) {
+    for (const auto& v : m.vertices)
+        for (float f : v.pos)
+            if (!std::isfinite(f)) return false;
+    return !m.vertices.empty();
+}
+}  // namespace
+
+TEST(outdoor_light_follows_the_clock) {
+    const gh::OutdoorLight noon = gh::outdoor_light(12), night = gh::outdoor_light(1), sunset = gh::outdoor_light(18.3f);
+    CHECK(noon.lamps == 0 && night.lamps > 0.5f);         // lamps lit only in the dark
+    CHECK(night.sun[0] < noon.sun[0] && night.stars > 0 && noon.stars == 0);
+    CHECK(sunset.sun[0] > sunset.sun[2]);                 // an orange sunset
+    for (float h = 0; h <= 24; h += 0.25f) {              // smooth and in range all day
+        const gh::OutdoorLight a = gh::outdoor_light(h), b = gh::outdoor_light(h + 0.25f);
+        for (int c = 0; c < 3; ++c) {
+            CHECK(a.sun[c] >= 0 && a.sun[c] <= 1.5f);
+            CHECK(std::fabs(a.sun[c] - b.sun[c]) < 0.25f);
+        }
+    }
+    CHECK(gh::season_snow(1) > 0 && gh::season_snow(12) > 0 && gh::season_snow(7) == 0 && gh::season_snow(0) == 0);
+}
+
+TEST(outdoor_stage_dressing_and_calls) {
+    gh::Model st = gh::make_stage_dressing({0, 22, -300}, 160, 120, 7, nullptr);
+    CHECK(vertices_finite(st));
+    for (const char* n : {"stage:banner", "stage:podium", "stage:placard", "stage:call:once", "stage:call:twice",
+                          "stage:call:sold", "stage:call:nosale"})
+        CHECK(has_node(st, n));
+    for (const auto& p : st.parts) CHECK(p.texture < int(st.textures.size()));
+    // one call at a time: every other call board hidden, none shown for 0
+    CHECK(gh::stage_hidden_calls(0).size() == 4);
+    for (int c = 1; c <= 4; ++c) {
+        auto h = gh::stage_hidden_calls(c);
+        CHECK(h.size() == 3);
+        CHECK(std::find(h.begin(), h.end(), std::string("stage:call:") + gh::kStageCalls[c - 1]) == h.end());
+    }
+    CHECK(gh::stage_centre_z(0, 100) < gh::kStageFrontZ);  // the turntable's front stays on the stage
+}
+
+TEST(outdoor_bidders_and_paddles) {
+    std::vector<gh::BidderSpot> spots;
+    for (int k = 0; k < 7; ++k) spots.push_back({{float(k) * 60, 0, 0}, 0.3f * float(k), 0.7f});
+    gh::Model m = gh::make_bidders(spots, 4, 12);
+    CHECK(vertices_finite(m));
+    CHECK(m.textures.size() == 4);  // a numbered paddle each for the four bidders
+    CHECK(has_node(m, "bidder:4:up:paddle") && !has_node(m, "bidder:5:up:paddle") && has_node(m, "bidder:7:head"));
+    for (const auto& p : m.parts) CHECK(p.texture < int(m.textures.size()));
+    auto h = gh::bidders_hidden(4, {false, true, false, false});
+    auto hidden = [&](const std::string& n) { return std::find(h.begin(), h.end(), n) != h.end(); };
+    CHECK(hidden("bidder:1:up") && hidden("bidder:1:up:paddle") && !hidden("bidder:1:down"));
+    CHECK(!hidden("bidder:2:up") && !hidden("bidder:2:up:paddle") && hidden("bidder:2:down"));
+    CHECK(gh::bidders_hidden(4, {}).size() == 12);  // nobody bidding: every paddle down
+    // the same lot number gives the same crowd
+    gh::Model again = gh::make_bidders(spots, 4, 12);
+    CHECK(again.vertices.size() == m.vertices.size());
+}
+
+TEST(outdoor_turntable_and_cinder_blocks) {
+    gh::Model t = gh::make_turntable(150, gh::kTurntableHeight, nullptr);
+    CHECK(vertices_finite(t) && !t.textures.empty());
+    float top = -1e9f, reach = 0;
+    for (const auto& v : t.vertices) {
+        top = std::max(top, v.pos[1]);
+        reach = std::max(reach, std::hypot(v.pos[0], v.pos[2]));
+    }
+    CHECK(top >= gh::kTurntableHeight && top < gh::kTurntableHeight + 2 && reach <= 151);  // brass strip on top
+    // a car: body plus four wheels; one wheel off -> blocks under that corner only
+    gh::Model car;
+    auto add = [&](const std::string& node, float x, float z) {
+        gh::DrawPart p;
+        p.node = node;
+        p.first = uint32_t(car.vertices.size());
+        for (int i = 0; i < 8; ++i) {
+            gh::Vertex v;
+            v.pos[0] = x + ((i & 1) ? 12 : -12); v.pos[1] = (i & 2) ? 30 : 0; v.pos[2] = z + ((i & 4) ? 6 : -6);
+            car.vertices.push_back(v);
+        }
+        p.count = 8;
+        car.parts.push_back(p);
+    };
+    add("body", 0, 0);
+    car.min = {-72, 0, -46};
+    car.max = {72, 30, 46};
+    add("^wheel_fl", -60, 40); add("^wheel_fr", 60, 40); add("^wheel_rl", -60, -40); add("^wheel_rr", 60, -40);
+    CHECK(gh::make_cinder_blocks(car, {}).vertices.empty());
+    gh::Model blocks = gh::make_cinder_blocks(car, {"^wheel_fl"});
+    CHECK(vertices_finite(blocks));
+    for (const auto& v : blocks.vertices) CHECK(v.pos[0] < 0 && v.pos[2] > 0);  // only under the front left
+}
+
+TEST(auction_sale_days) {
+    CHECK(gh::roll_sale_day(0.5f, 0.1f) == gh::SaleDay::none);  // most visits are ordinary
+    CHECK(gh::roll_sale_day(0.1f, 0.1f) == gh::SaleDay::trucks);
+    CHECK(gh::roll_sale_day(0.1f, 0.5f) == gh::SaleDay::muscle);
+    CHECK(gh::roll_sale_day(0.1f, 0.9f) == gh::SaleDay::barn);
+    CHECK(gh::sale_day_fits(gh::SaleDay::trucks, "f150", "Ford F150") && !gh::sale_day_fits(gh::SaleDay::trucks, "Mustang", "1967 Ford Mustang"));
+    CHECK(gh::sale_day_fits(gh::SaleDay::trucks, "my_truck", "2005 Chevrolet Silverado"));
+    CHECK(gh::sale_day_fits(gh::SaleDay::muscle, "cammod", "CamMod") && gh::sale_day_fits(gh::SaleDay::muscle, "x", "2008 Dodge Challenger"));
+    CHECK(!gh::sale_day_fits(gh::SaleDay::muscle, "escort", "Ford Escort"));
+    CHECK(gh::sale_day_fits(gh::SaleDay::barn, "escort", "Ford Escort") && gh::sale_day_fits(gh::SaleDay::none, "escort", "Ford Escort"));
+    CHECK(std::string(gh::sale_day_banner(gh::SaleDay::none)) == "AUCTION");
+    for (gh::SaleDay d : {gh::SaleDay::none, gh::SaleDay::trucks, gh::SaleDay::muscle, gh::SaleDay::barn}) {
+        const std::string b = gh::sale_day_banner(d);
+        for (char c : b) CHECK(gh::outdoor::has_glyph(c));  // the banner can paint every letter
+    }
+}
+
+#include "buyers.h"
+
+TEST(buyers_offers_are_a_gamble) {
+    // odds 35 / 40 / 20 / 5 and the price ranges Fett set
+    int n[4] = {0, 0, 0, 0};
+    for (int i = 0; i < 1000; ++i) ++n[int(gh::roll_buyer_kind((float(i) + 0.5f) / 1000))];
+    CHECK(n[0] == 350 && n[1] == 400 && n[2] == 200 && n[3] == 50);
+    auto near = [](float a, float b) { return std::fabs(a - b) < 1e-4f; };
+    CHECK(near(gh::buyer_factor(gh::BuyerKind::lowball, 0), 0.30f) && near(gh::buyer_factor(gh::BuyerKind::lowball, 1), 0.65f));
+    CHECK(near(gh::buyer_factor(gh::BuyerKind::fair, 0), 0.80f) && near(gh::buyer_factor(gh::BuyerKind::fair, 1), 1.10f));
+    CHECK(near(gh::buyer_factor(gh::BuyerKind::generous, 0), 1.20f) && near(gh::buyer_factor(gh::BuyerKind::generous, 1), 1.60f));
+    CHECK(gh::buyer_factor(gh::BuyerKind::bonehead, 1) <= 2.0f + 1e-4f && gh::buyer_factor(gh::BuyerKind::bonehead, 0) > 1.5f);
+    // rare: never two jobs running, then about one calm moment in eight
+    CHECK(!gh::buyer_comes(0, 0) && !gh::buyer_comes(1, 0) && gh::buyer_comes(2, 0.1f) && !gh::buyer_comes(5, 0.2f));
+}
+
+TEST(buyers_changes_and_saves) {
+    gh::CarDef d;
+    gh::AssetPack p;
+    std::string err;
+    CHECK(p.open(assets_dir()) && gh::load_cardef(p, "Mustang", d, err));
+    gh::Auto car(d);
+    car.fill_stock(2);  // every part a bit worn: a fix-up can be asked for
+    gh::OwnedCar c;
+    c.career_num = 7;
+    c.worn = 1;
+    const float est = gh::auction_estimate(car, c.worn);
+    CHECK(est > 0);
+    // a straight fair offer: within 80-110% (rounded to $5)
+    gh::BuyerOffer o = gh::make_buyer_offer_with(car, c, 0.5f, 0.5f, 0.9f, 0, 0);
+    CHECK(o.kind == gh::BuyerKind::fair && o.change == gh::BuyerChange::none && o.car_num == 7);
+    CHECK(o.amount >= est * 0.8f - 5 && o.amount <= est * 1.1f + 5 && o.as_is == o.amount);
+    // a change: pays more for the car as it will be, less as it is
+    gh::BuyerOffer ch = gh::make_buyer_offer_with(car, c, 0.5f, 0.5f, 0.1f, 0, 0);
+    CHECK(ch.change == gh::BuyerChange::fix_part && ch.part >= 0);
+    CHECK(ch.amount > ch.as_is);
+    CHECK(!gh::buyer_change_done(ch, car, c.worn));
+    gh::Auto fixed(d);
+    fixed.fill_stock(2);
+    std::vector<gh::FittedPart> parts = fixed.fitted();
+    for (auto& f : parts) if (f.id == ch.part) f.condition = 3;
+    fixed.set_fitted(parts);
+    CHECK(gh::buyer_change_done(ch, fixed, c.worn));
+    gh::BuyerOffer paint = gh::make_buyer_offer_with(car, c, 0.5f, 0.5f, 0.1f, 0.999f, 0);  // the last ask: fresh paint
+    CHECK(paint.change == gh::BuyerChange::fresh_paint && !gh::buyer_change_done(paint, car, 1) && gh::buyer_change_done(paint, car, 0));
+    // the words name the car, the price and the change
+    const std::string t = gh::buyer_text(ch, "1967 Ford Mustang", "Carb");
+    CHECK(t.find("1967 Ford Mustang") != std::string::npos && t.find("Carb") != std::string::npos &&
+          t.find("$" + std::to_string(int(std::lround(ch.amount)))) != std::string::npos);
+    CHECK(std::string(gh::buyer_work(ch)) != "None" && std::string(gh::buyer_work(paint)) == "Easy");
+    {  // every change offer fits the card's box in the big letters: the longest words, a long car and part name
+        gh::BuyerOffer lng = ch;
+        for (int k = 0; k < 4; ++k)
+            for (int w = 0; w < 3; ++w) {
+                lng.kind = gh::BuyerKind(k);
+                lng.words = w;
+                lng.amount = 12345;
+                const size_t n = gh::buyer_text(lng, "1970 Plymouth Road Runner", "Front Right Wheel").size() + 14;
+                CHECK(n <= 175);
+            }
+    }
+    // a deal survives the save
+    gh::BuyerOffer back = gh::BuyerOffer::from_json(ch.to_json());
+    CHECK(back.kind == ch.kind && back.change == ch.change && back.part == ch.part && back.car_num == 7 &&
+          std::fabs(back.amount - ch.amount) < 0.01f);
+    CHECK(gh::BuyerOffer::from_json(nlohmann::json("junk")).car_num == 0);
+    gh::Mechanic m;
+    m.jobs_since_buyer = 3;
+    m.buyer_deal = ch.to_json();
+    gh::OwnedCar oc;
+    oc.for_sale = true;
+    m.cars.push_back(oc);
+    auto m2 = gh::Mechanic::from_json(m.to_json());
+    CHECK(m2 && m2->jobs_since_buyer == 3 && m2->buyer_deal.is_object() && !m2->cars.empty() && m2->cars[0].for_sale);
+}

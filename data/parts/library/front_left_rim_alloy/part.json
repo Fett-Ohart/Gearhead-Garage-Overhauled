@@ -1,0 +1,61 @@
+{
+ "format": 1,
+ "id": "front_left_rim_alloy",
+ "name": "Front Left Alloy Rim",
+ "tab": "running_gear",
+ "price": [
+  19,
+  169
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "wheel_fl",
+ "size": [
+  48.0,
+  48.0,
+  18.0
+ ],
+ "scale": "fit",
+ "mesh": "^flrim_alloy",
+ "id_hint": 1104,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_wheels.py",
+ "needs": [
+  "Front Left Brake"
+ ],
+ "off_first": [],
+ "swaps": [
+  "Front Left Wheel",
+  "Front Left Steel Hubcap Rim"
+ ],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   0.0,
+   3.8,
+   -10.7
+  ],
+  [
+   -3.614,
+   1.1743,
+   -10.7
+  ],
+  [
+   -2.2336,
+   -3.0743,
+   -10.7
+  ],
+  [
+   2.2336,
+   -3.0743,
+   -10.7
+  ],
+  [
+   3.614,
+   1.1743,
+   -10.7
+  ]
+ ]
+}

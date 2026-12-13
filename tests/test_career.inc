@@ -1,5 +1,6 @@
 // Enhanced career pacing (career.h).
 #include "career.h"
+#include "upgrades.h"
 
 namespace {
 std::vector<gh::Job> career_jobs() {
@@ -294,7 +295,7 @@ TEST(career_job_extras) {
     auto rnd = [&] { return U(g); };
     gh::CommentBook book;
     CHECK(gh::load_comments(pack, book));
-    int counts[6] = {}, by_skill[5] = {};
+    int counts[8] = {}, by_skill[5] = {};
     for (int skill = 0; skill <= 4; ++skill)
         for (int n = 0; n < 300; ++n) {
             auto j = gh::make_random_job(book, def, rnd, {skill, true, true, true});
@@ -307,9 +308,11 @@ TEST(career_job_extras) {
             by_skill[skill] += int(j->extras.size());
             CHECK(std::fabs(j->fee - fee0 - pay) < 0.01f);
             CHECK(j->extras.empty() ? j->request() == req0 : j->request().size() > req0.size());
-            if (skill <= 1) CHECK(j->extras.empty());
-            if (skill == 3) CHECK(j->extras.size() >= 1 && j->extras.size() <= 2);
-            if (skill == 4) CHECK(j->extras.size() >= 2 && j->extras.size() <= 3);
+            if (skill == 0) CHECK(j->extras.empty());
+            if (skill == 1) CHECK(j->extras.size() <= 1 && (j->extras.empty() || j->extras[0].kind == gh::Job::Extra::upgrade));
+            if (skill == 3) CHECK(j->extras.size() <= 2 && (j->extras.size() >= 1 || j->request().size() > 250));
+            if (skill == 4) CHECK(j->extras.size() <= 3 && (j->extras.size() >= 2 || j->request().size() > 250));  // long ones: fewer
+            CHECK(j->extras.empty() || j->request().size() <= 320);           // fits the job box
             // Kept in the save while the job runs.
             auto back = gh::job_from_json(gh::job_to_json(*j));
             CHECK(back && back->extras.size() == j->extras.size());
@@ -327,7 +330,8 @@ TEST(career_job_extras) {
                     if (e.kind == gh::Job::Extra::decal) m.job_decals.push_back({e.a, e.b});
                     if (e.kind == gh::Job::Extra::paint) m.job_paint = e.a;
                     if (e.kind == gh::Job::Extra::rusty) m.job_worn = 3;
-                    if (e.kind == gh::Job::Extra::upgrade) CHECK(car.attach(e.a, 3));
+                    if (e.kind == gh::Job::Extra::upgrade) CHECK(gh::fit_upgrades(car, {e.a}));   // a bolt-on, or a swap
+                    if (e.kind == gh::Job::Extra::wheels || e.kind == gh::Job::Extra::perf) CHECK(gh::fit_upgrades(car, e.parts));
                     if (e.kind == gh::Job::Extra::remove) CHECK(car.remove(e.a));
                 }
                 CHECK(gh::extras_done(*j, car, m));
@@ -335,8 +339,9 @@ TEST(career_job_extras) {
                 CHECK(st.find("still to do") == std::string::npos);
             }
         }
-    CHECK(by_skill[0] == 0 && by_skill[1] == 0 && by_skill[2] > 50 && by_skill[4] > by_skill[3]);
-    for (int k = 0; k < 6; ++k) CHECK(counts[k] > 10);  // every kind comes up
+    CHECK(by_skill[0] == 0 && by_skill[1] > 20 && by_skill[1] < 120 && by_skill[2] > 50 && by_skill[4] > by_skill[3]);
+    for (int k = 0; k < 6; ++k) CHECK(counts[k] > 10);  // every kind comes up (the Bronco has no rims and tyres)
+    CHECK(counts[gh::Job::Extra::wheels] == 0);   // (the kit cars: upgrades_job_extras_on_kit_cars)
     // Tips and labels.
     gh::Job j;
     j.extras.push_back({gh::Job::Extra::deadline, -1, -1, 20, 60});
@@ -391,7 +396,8 @@ TEST(decal_extra_pack) {
         for (const auto& d : all) found |= d.unlock == j.reward_unlock;
         CHECK(found);
     }
-    CHECK(unlocks == 4 && special_unlocks == 5);
+    const bool ch3 = p.exists("story/chapter3.json");  // Chapter 3 adds 4 story and 5 bike special unlocks
+    CHECK(unlocks == (ch3 ? 8 : 4) && special_unlocks == (ch3 ? 10 : 5));
     gh::Mechanic m; m.name = "U"; m.unlocks = {"decal:pit_crew"};
     auto back = gh::Mechanic::from_json(m.to_json());
     CHECK(back && back->unlocks.size() == 1 && back->unlocks[0] == "decal:pit_crew");
@@ -441,7 +447,7 @@ TEST(special_customers) {
     CHECK(gh::load_story(p, cars, story, err));
     int specials = 0;
     for (const auto& j : story) specials += j.special;
-    CHECK(specials == 5);
+    CHECK(specials == (p.exists("story/chapter3.json") ? 10 : 5));  // 5 car and 5 bike special customers
     gh::Mechanic m;
     m.skill = 1;
     CHECK(!gh::special_due(m, 0.0f));  // not before Handy
@@ -454,7 +460,7 @@ TEST(special_customers) {
     CHECK(gh::story_next(story, m, cars, true, true) == nullptr);
     // each one only once, then a 10 random job gap
     std::set<int> seen;
-    for (int k = 0; k < 5; ++k) {
+    for (int k = 0; k < specials; ++k) {
         const gh::Job* s = gh::pick_special(story, m, cars, 0.99f);
         CHECK(s && s->special && !seen.count(s->id));
         if (!s) break;

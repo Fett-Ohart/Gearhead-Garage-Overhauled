@@ -1,0 +1,5620 @@
+{
+ "car": "cab",
+ "about": "Enhanced parts kit, made by tools/parts/make_kit.py; merged by load_cardef while Enhanced is on",
+ "parts": [
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 71
+    },
+    {
+     "tag": 301,
+     "value": "4-Barrel Carb"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 1
+    },
+    {
+     "tag": 304,
+     "value": "#carb4"
+    },
+    {
+     "tag": 305,
+     "value": 40.0
+    },
+    {
+     "tag": 306,
+     "value": 440.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       4
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       8
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 1048576
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -76.2119,
+       10.438,
+       -24.0945
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -59.9219,
+       10.438,
+       -24.0945
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -76.2119,
+       10.438,
+       -11.3305
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -59.9219,
+       10.438,
+       -11.3305
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    5
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 72
+    },
+    {
+     "tag": 301,
+     "value": "Headers"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 1
+    },
+    {
+     "tag": 304,
+     "value": "#headers"
+    },
+    {
+     "tag": 305,
+     "value": 22.0
+    },
+    {
+     "tag": 306,
+     "value": 188.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       0
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1072
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -94.0525,
+       -6.3,
+       21.8436
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -85.6089,
+       -6.3,
+       21.8436
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -77.1652,
+       -6.3,
+       21.8436
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -68.7215,
+       -6.3,
+       21.8436
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -60.2779,
+       -6.3,
+       21.8436
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -51.8342,
+       -6.3,
+       21.8436
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 170
+    },
+    {
+     "tag": 301,
+     "value": "Hood Scoop"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$hoodscoop"
+    },
+    {
+     "tag": 305,
+     "value": 8.0
+    },
+    {
+     "tag": 306,
+     "value": 85.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       104
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -103.5,
+       28.0238,
+       -7.0837
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -103.5,
+       27.9647,
+       6.9163
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -84.0,
+       29.8349,
+       -7.0837
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -84.0,
+       29.8746,
+       6.9163
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 172
+    },
+    {
+     "tag": 301,
+     "value": "Bucket Seats"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$rseats"
+    },
+    {
+     "tag": 305,
+     "value": 24.0
+    },
+    {
+     "tag": 306,
+     "value": 252.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 8388608
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -17.5,
+       -23.7234,
+       -30.0837
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       5.5,
+       -23.7234,
+       -14.0837
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -17.5,
+       -23.7234,
+       13.9163
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       5.5,
+       -23.7234,
+       29.9163
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    115
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 173
+    },
+    {
+     "tag": 301,
+     "value": "Chrome Front Bumper"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$cbumperf"
+    },
+    {
+     "tag": 305,
+     "value": 16.0
+    },
+    {
+     "tag": 306,
+     "value": 92.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -140.3952,
+       -16.0,
+       -42.0837
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -140.3952,
+       -16.0,
+       41.9163
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 174
+    },
+    {
+     "tag": 301,
+     "value": "Chrome Rear Bumper"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$cbumperr"
+    },
+    {
+     "tag": 305,
+     "value": 16.0
+    },
+    {
+     "tag": 306,
+     "value": 92.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       192.4935,
+       -12.0,
+       -44.0837
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       192.4935,
+       -12.0,
+       43.9163
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 175
+    },
+    {
+     "tag": 301,
+     "value": "Front Windshield Tinted"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$fwindowt"
+    },
+    {
+     "tag": 305,
+     "value": 1.0
+    },
+    {
+     "tag": 306,
+     "value": 125.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       114
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 16777216
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ],
+   "stands_for": [
+    109
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 176
+    },
+    {
+     "tag": 301,
+     "value": "Back Windshield Tinted"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$rwindowt"
+    },
+    {
+     "tag": 305,
+     "value": 1.0
+    },
+    {
+     "tag": 306,
+     "value": 125.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       114
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 33554432
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ],
+   "stands_for": [
+    110
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 180
+    },
+    {
+     "tag": 301,
+     "value": "Fuzzy Dice"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$dice"
+    },
+    {
+     "tag": 305,
+     "value": 1.0
+    },
+    {
+     "tag": 306,
+     "value": 6.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       114
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 181
+    },
+    {
+     "tag": 301,
+     "value": "CB Antenna"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$cbantenna"
+    },
+    {
+     "tag": 305,
+     "value": 10.0
+    },
+    {
+     "tag": 306,
+     "value": 40.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       105
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       161.6,
+       26.8615,
+       35.9163
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 182
+    },
+    {
+     "tag": 301,
+     "value": "Roof Rack"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$roofrack"
+    },
+    {
+     "tag": 305,
+     "value": 5.0
+    },
+    {
+     "tag": 306,
+     "value": 40.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       114
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       31.2,
+       62.6985,
+       -33.9837
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       101.2,
+       59.1352,
+       -33.9837
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       31.2,
+       62.6666,
+       33.8163
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       101.2,
+       59.1401,
+       33.8163
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1060
+    },
+    {
+     "tag": 301,
+     "value": "Front Left Brake"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^flbrake"
+    },
+    {
+     "tag": 305,
+     "value": 15.0
+    },
+    {
+     "tag": 306,
+     "value": 68.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1004
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -73.9205,
+       -23.4769,
+       -53.8919
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1061
+    },
+    {
+     "tag": 301,
+     "value": "Front Right Brake"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^frbrake"
+    },
+    {
+     "tag": 305,
+     "value": 15.0
+    },
+    {
+     "tag": 306,
+     "value": 68.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1005
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -73.9205,
+       -23.4769,
+       53.7246
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1062
+    },
+    {
+     "tag": 301,
+     "value": "Back Left Brake"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^blbrake"
+    },
+    {
+     "tag": 305,
+     "value": 10.0
+    },
+    {
+     "tag": 306,
+     "value": 42.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1006
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 2097152
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1063
+    },
+    {
+     "tag": 301,
+     "value": "Back Right Brake"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^brbrake"
+    },
+    {
+     "tag": 305,
+     "value": 10.0
+    },
+    {
+     "tag": 306,
+     "value": 42.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1007
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 4194304
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1070
+    },
+    {
+     "tag": 301,
+     "value": "Back Left Disc Brake"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^bldisc"
+    },
+    {
+     "tag": 305,
+     "value": 20.0
+    },
+    {
+     "tag": 306,
+     "value": 215.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1006
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 2097152
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       126.2063,
+       -23.4769,
+       -53.8919
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       123.8746,
+       -17.0892,
+       -53.8919
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1062
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1071
+    },
+    {
+     "tag": 301,
+     "value": "Back Right Disc Brake"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^brdisc"
+    },
+    {
+     "tag": 305,
+     "value": 20.0
+    },
+    {
+     "tag": 306,
+     "value": 215.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1007
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 4194304
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       126.2063,
+       -23.4769,
+       53.7246
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       123.8746,
+       -17.0892,
+       53.7246
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1063
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1072
+    },
+    {
+     "tag": 301,
+     "value": "Side Pipes"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^sidepipes"
+    },
+    {
+     "tag": 305,
+     "value": 25.0
+    },
+    {
+     "tag": 306,
+     "value": 188.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       72
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -20.0,
+       -28.295,
+       52.9163
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       50.0,
+       -27.7881,
+       52.9163
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1080
+    },
+    {
+     "tag": 301,
+     "value": "Tow Hitch"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^towhitch"
+    },
+    {
+     "tag": 305,
+     "value": 10.0
+    },
+    {
+     "tag": 306,
+     "value": 100.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       173.0,
+       -18.9627,
+       -26.0837
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       176.0,
+       -18.9627,
+       -26.0837
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       173.0,
+       -18.9627,
+       25.9163
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       176.0,
+       -18.9627,
+       25.9163
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1100
+    },
+    {
+     "tag": 301,
+     "value": "Front Left Steel Hubcap Rim"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^flrim_steel"
+    },
+    {
+     "tag": 305,
+     "value": 11.0
+    },
+    {
+     "tag": 306,
+     "value": 100.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1060
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1105,
+       1106,
+       1107,
+       1108,
+       1109
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 131072
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -84.292,
+       -19.728,
+       -60.4108
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -88.0154,
+       -22.4332,
+       -60.4108
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -86.5932,
+       -26.8104,
+       -60.4108
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -81.9908,
+       -26.8104,
+       -60.4108
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -80.5686,
+       -22.4332,
+       -60.4108
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1004
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1101
+    },
+    {
+     "tag": 301,
+     "value": "Front Left Chrome 5-Spoke"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^flrim_chrome5"
+    },
+    {
+     "tag": 305,
+     "value": 23.0
+    },
+    {
+     "tag": 306,
+     "value": 213.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1060
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1105,
+       1106,
+       1107,
+       1108,
+       1109
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 131072
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -84.292,
+       -19.728,
+       -59.9824
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -88.0154,
+       -22.4332,
+       -59.9824
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -86.5932,
+       -26.8104,
+       -59.9824
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -81.9908,
+       -26.8104,
+       -59.9824
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -80.5686,
+       -22.4332,
+       -59.9824
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1004,
+    1100
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1102
+    },
+    {
+     "tag": 301,
+     "value": "Front Left Wire Rim"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^flrim_wire"
+    },
+    {
+     "tag": 305,
+     "value": 26.0
+    },
+    {
+     "tag": 306,
+     "value": 238.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1060
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1105,
+       1106,
+       1107,
+       1108,
+       1109
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 131072
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -84.292,
+       -19.728,
+       -59.1972
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -88.0154,
+       -22.4332,
+       -59.1972
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -86.5932,
+       -26.8104,
+       -59.1972
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -81.9908,
+       -26.8104,
+       -59.1972
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -80.5686,
+       -22.4332,
+       -59.1972
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1004,
+    1100
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1103
+    },
+    {
+     "tag": 301,
+     "value": "Front Left Slotted Mag Rim"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^flrim_mag"
+    },
+    {
+     "tag": 305,
+     "value": 17.0
+    },
+    {
+     "tag": 306,
+     "value": 156.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1060
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1105,
+       1106,
+       1107,
+       1108,
+       1109
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 131072
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -84.292,
+       -19.728,
+       -60.3394
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -88.0154,
+       -22.4332,
+       -60.3394
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -86.5932,
+       -26.8104,
+       -60.3394
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -81.9908,
+       -26.8104,
+       -60.3394
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -80.5686,
+       -22.4332,
+       -60.3394
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1004,
+    1100
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1104
+    },
+    {
+     "tag": 301,
+     "value": "Front Left Alloy Rim"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^flrim_alloy"
+    },
+    {
+     "tag": 305,
+     "value": 19.0
+    },
+    {
+     "tag": 306,
+     "value": 169.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1060
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1105,
+       1106,
+       1107,
+       1108,
+       1109
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 131072
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -84.292,
+       -19.728,
+       -60.1966
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -88.0154,
+       -22.4332,
+       -60.1966
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -86.5932,
+       -26.8104,
+       -60.1966
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -81.9908,
+       -26.8104,
+       -60.1966
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -80.5686,
+       -22.4332,
+       -60.1966
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1004,
+    1100
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1105
+    },
+    {
+     "tag": 301,
+     "value": "Front Left Whitewall Tyre"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^fltyre_whitewall"
+    },
+    {
+     "tag": 305,
+     "value": 11.0
+    },
+    {
+     "tag": 306,
+     "value": 102.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1100
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 8
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1106
+    },
+    {
+     "tag": 301,
+     "value": "Front Left Raised Letter Tyre"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^fltyre_letters"
+    },
+    {
+     "tag": 305,
+     "value": 13.0
+    },
+    {
+     "tag": 306,
+     "value": 118.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1100
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 8
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1107
+    },
+    {
+     "tag": 301,
+     "value": "Front Left All-Terrain Tyre"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^fltyre_allterrain"
+    },
+    {
+     "tag": 305,
+     "value": 15.0
+    },
+    {
+     "tag": 306,
+     "value": 133.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1100
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 8
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1108
+    },
+    {
+     "tag": 301,
+     "value": "Front Left Drag Slick Tyre"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^fltyre_slick"
+    },
+    {
+     "tag": 305,
+     "value": 19.0
+    },
+    {
+     "tag": 306,
+     "value": 174.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1100
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 8
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1109
+    },
+    {
+     "tag": 301,
+     "value": "Front Left Low-Profile Tyre"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^fltyre_lowpro"
+    },
+    {
+     "tag": 305,
+     "value": 16.0
+    },
+    {
+     "tag": 306,
+     "value": 143.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1100
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 8
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1110
+    },
+    {
+     "tag": 301,
+     "value": "Front Right Steel Hubcap Rim"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^frrim_steel"
+    },
+    {
+     "tag": 305,
+     "value": 11.0
+    },
+    {
+     "tag": 306,
+     "value": 100.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1061
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1115,
+       1116,
+       1117,
+       1118,
+       1119
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 65536
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -84.292,
+       -19.728,
+       60.2438
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -88.0154,
+       -22.4332,
+       60.2438
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -86.5932,
+       -26.8104,
+       60.2438
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -81.9908,
+       -26.8104,
+       60.2438
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -80.5686,
+       -22.4332,
+       60.2438
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1005
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1111
+    },
+    {
+     "tag": 301,
+     "value": "Front Right Chrome 5-Spoke"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^frrim_chrome5"
+    },
+    {
+     "tag": 305,
+     "value": 23.0
+    },
+    {
+     "tag": 306,
+     "value": 213.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1061
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1115,
+       1116,
+       1117,
+       1118,
+       1119
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 65536
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -84.292,
+       -19.728,
+       59.8154
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -88.0154,
+       -22.4332,
+       59.8154
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -86.5932,
+       -26.8104,
+       59.8154
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -81.9908,
+       -26.8104,
+       59.8154
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -80.5686,
+       -22.4332,
+       59.8154
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1005,
+    1110
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1112
+    },
+    {
+     "tag": 301,
+     "value": "Front Right Wire Rim"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^frrim_wire"
+    },
+    {
+     "tag": 305,
+     "value": 26.0
+    },
+    {
+     "tag": 306,
+     "value": 238.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1061
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1115,
+       1116,
+       1117,
+       1118,
+       1119
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 65536
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -84.292,
+       -19.728,
+       59.0302
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -88.0154,
+       -22.4332,
+       59.0302
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -86.5932,
+       -26.8104,
+       59.0302
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -81.9908,
+       -26.8104,
+       59.0302
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -80.5686,
+       -22.4332,
+       59.0302
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1005,
+    1110
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1113
+    },
+    {
+     "tag": 301,
+     "value": "Front Right Slotted Mag Rim"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^frrim_mag"
+    },
+    {
+     "tag": 305,
+     "value": 17.0
+    },
+    {
+     "tag": 306,
+     "value": 156.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1061
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1115,
+       1116,
+       1117,
+       1118,
+       1119
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 65536
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -84.292,
+       -19.728,
+       60.1724
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -88.0154,
+       -22.4332,
+       60.1724
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -86.5932,
+       -26.8104,
+       60.1724
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -81.9908,
+       -26.8104,
+       60.1724
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -80.5686,
+       -22.4332,
+       60.1724
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1005,
+    1110
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1114
+    },
+    {
+     "tag": 301,
+     "value": "Front Right Alloy Rim"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^frrim_alloy"
+    },
+    {
+     "tag": 305,
+     "value": 19.0
+    },
+    {
+     "tag": 306,
+     "value": 169.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1061
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1115,
+       1116,
+       1117,
+       1118,
+       1119
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 65536
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -84.292,
+       -19.728,
+       60.0296
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -88.0154,
+       -22.4332,
+       60.0296
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -86.5932,
+       -26.8104,
+       60.0296
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -81.9908,
+       -26.8104,
+       60.0296
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -80.5686,
+       -22.4332,
+       60.0296
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1005,
+    1110
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1115
+    },
+    {
+     "tag": 301,
+     "value": "Front Right Whitewall Tyre"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^frtyre_whitewall"
+    },
+    {
+     "tag": 305,
+     "value": 11.0
+    },
+    {
+     "tag": 306,
+     "value": 102.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1110
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 16
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1116
+    },
+    {
+     "tag": 301,
+     "value": "Front Right Raised Letter Tyre"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^frtyre_letters"
+    },
+    {
+     "tag": 305,
+     "value": 13.0
+    },
+    {
+     "tag": 306,
+     "value": 118.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1110
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 16
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1117
+    },
+    {
+     "tag": 301,
+     "value": "Front Right All-Terrain Tyre"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^frtyre_allterrain"
+    },
+    {
+     "tag": 305,
+     "value": 15.0
+    },
+    {
+     "tag": 306,
+     "value": 133.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1110
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 16
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1118
+    },
+    {
+     "tag": 301,
+     "value": "Front Right Drag Slick Tyre"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^frtyre_slick"
+    },
+    {
+     "tag": 305,
+     "value": 19.0
+    },
+    {
+     "tag": 306,
+     "value": 174.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1110
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 16
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1119
+    },
+    {
+     "tag": 301,
+     "value": "Front Right Low-Profile Tyre"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^frtyre_lowpro"
+    },
+    {
+     "tag": 305,
+     "value": 16.0
+    },
+    {
+     "tag": 306,
+     "value": 143.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1110
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 16
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1120
+    },
+    {
+     "tag": 301,
+     "value": "Back Left Steel Hubcap Rim"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^blrim_steel"
+    },
+    {
+     "tag": 305,
+     "value": 11.0
+    },
+    {
+     "tag": 306,
+     "value": 100.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1062
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1125,
+       1126,
+       1127,
+       1128,
+       1129
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 32768
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       115.835,
+       -19.728,
+       -60.4108
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       112.1116,
+       -22.4332,
+       -60.4108
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       113.5338,
+       -26.8104,
+       -60.4108
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       118.1362,
+       -26.8104,
+       -60.4108
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       119.5584,
+       -22.4332,
+       -60.4108
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1006
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1121
+    },
+    {
+     "tag": 301,
+     "value": "Back Left Chrome 5-Spoke"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^blrim_chrome5"
+    },
+    {
+     "tag": 305,
+     "value": 23.0
+    },
+    {
+     "tag": 306,
+     "value": 213.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1062
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1125,
+       1126,
+       1127,
+       1128,
+       1129
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 32768
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       115.835,
+       -19.728,
+       -59.9824
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       112.1116,
+       -22.4332,
+       -59.9824
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       113.5338,
+       -26.8104,
+       -59.9824
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       118.1362,
+       -26.8104,
+       -59.9824
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       119.5584,
+       -22.4332,
+       -59.9824
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1006,
+    1120
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1122
+    },
+    {
+     "tag": 301,
+     "value": "Back Left Wire Rim"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^blrim_wire"
+    },
+    {
+     "tag": 305,
+     "value": 26.0
+    },
+    {
+     "tag": 306,
+     "value": 238.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1062
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1125,
+       1126,
+       1127,
+       1128,
+       1129
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 32768
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       115.835,
+       -19.728,
+       -59.1972
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       112.1116,
+       -22.4332,
+       -59.1972
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       113.5338,
+       -26.8104,
+       -59.1972
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       118.1362,
+       -26.8104,
+       -59.1972
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       119.5584,
+       -22.4332,
+       -59.1972
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1006,
+    1120
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1123
+    },
+    {
+     "tag": 301,
+     "value": "Back Left Slotted Mag Rim"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^blrim_mag"
+    },
+    {
+     "tag": 305,
+     "value": 17.0
+    },
+    {
+     "tag": 306,
+     "value": 156.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1062
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1125,
+       1126,
+       1127,
+       1128,
+       1129
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 32768
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       115.835,
+       -19.728,
+       -60.3394
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       112.1116,
+       -22.4332,
+       -60.3394
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       113.5338,
+       -26.8104,
+       -60.3394
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       118.1362,
+       -26.8104,
+       -60.3394
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       119.5584,
+       -22.4332,
+       -60.3394
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1006,
+    1120
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1124
+    },
+    {
+     "tag": 301,
+     "value": "Back Left Alloy Rim"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^blrim_alloy"
+    },
+    {
+     "tag": 305,
+     "value": 19.0
+    },
+    {
+     "tag": 306,
+     "value": 169.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1062
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1125,
+       1126,
+       1127,
+       1128,
+       1129
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 32768
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       115.835,
+       -19.728,
+       -60.1966
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       112.1116,
+       -22.4332,
+       -60.1966
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       113.5338,
+       -26.8104,
+       -60.1966
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       118.1362,
+       -26.8104,
+       -60.1966
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       119.5584,
+       -22.4332,
+       -60.1966
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1006,
+    1120
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1125
+    },
+    {
+     "tag": 301,
+     "value": "Back Left Whitewall Tyre"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^bltyre_whitewall"
+    },
+    {
+     "tag": 305,
+     "value": 11.0
+    },
+    {
+     "tag": 306,
+     "value": 102.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1120
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 32
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1126
+    },
+    {
+     "tag": 301,
+     "value": "Back Left Raised Letter Tyre"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^bltyre_letters"
+    },
+    {
+     "tag": 305,
+     "value": 13.0
+    },
+    {
+     "tag": 306,
+     "value": 118.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1120
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 32
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1127
+    },
+    {
+     "tag": 301,
+     "value": "Back Left All-Terrain Tyre"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^bltyre_allterrain"
+    },
+    {
+     "tag": 305,
+     "value": 15.0
+    },
+    {
+     "tag": 306,
+     "value": 133.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1120
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 32
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1128
+    },
+    {
+     "tag": 301,
+     "value": "Back Left Drag Slick Tyre"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^bltyre_slick"
+    },
+    {
+     "tag": 305,
+     "value": 19.0
+    },
+    {
+     "tag": 306,
+     "value": 174.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1120
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 32
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1129
+    },
+    {
+     "tag": 301,
+     "value": "Back Left Low-Profile Tyre"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^bltyre_lowpro"
+    },
+    {
+     "tag": 305,
+     "value": 16.0
+    },
+    {
+     "tag": 306,
+     "value": 143.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1120
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 32
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1130
+    },
+    {
+     "tag": 301,
+     "value": "Back Right Steel Hubcap Rim"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^brrim_steel"
+    },
+    {
+     "tag": 305,
+     "value": 11.0
+    },
+    {
+     "tag": 306,
+     "value": 100.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1063
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1135,
+       1136,
+       1137,
+       1138,
+       1139
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 16384
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       115.835,
+       -19.728,
+       60.2438
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       112.1116,
+       -22.4332,
+       60.2438
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       113.5338,
+       -26.8104,
+       60.2438
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       118.1362,
+       -26.8104,
+       60.2438
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       119.5584,
+       -22.4332,
+       60.2438
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1007
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1131
+    },
+    {
+     "tag": 301,
+     "value": "Back Right Chrome 5-Spoke"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^brrim_chrome5"
+    },
+    {
+     "tag": 305,
+     "value": 23.0
+    },
+    {
+     "tag": 306,
+     "value": 213.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1063
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1135,
+       1136,
+       1137,
+       1138,
+       1139
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 16384
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       115.835,
+       -19.728,
+       59.8154
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       112.1116,
+       -22.4332,
+       59.8154
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       113.5338,
+       -26.8104,
+       59.8154
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       118.1362,
+       -26.8104,
+       59.8154
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       119.5584,
+       -22.4332,
+       59.8154
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1007,
+    1130
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1132
+    },
+    {
+     "tag": 301,
+     "value": "Back Right Wire Rim"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^brrim_wire"
+    },
+    {
+     "tag": 305,
+     "value": 26.0
+    },
+    {
+     "tag": 306,
+     "value": 238.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1063
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1135,
+       1136,
+       1137,
+       1138,
+       1139
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 16384
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       115.835,
+       -19.728,
+       59.0302
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       112.1116,
+       -22.4332,
+       59.0302
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       113.5338,
+       -26.8104,
+       59.0302
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       118.1362,
+       -26.8104,
+       59.0302
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       119.5584,
+       -22.4332,
+       59.0302
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1007,
+    1130
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1133
+    },
+    {
+     "tag": 301,
+     "value": "Back Right Slotted Mag Rim"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^brrim_mag"
+    },
+    {
+     "tag": 305,
+     "value": 17.0
+    },
+    {
+     "tag": 306,
+     "value": 156.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1063
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1135,
+       1136,
+       1137,
+       1138,
+       1139
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 16384
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       115.835,
+       -19.728,
+       60.1724
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       112.1116,
+       -22.4332,
+       60.1724
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       113.5338,
+       -26.8104,
+       60.1724
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       118.1362,
+       -26.8104,
+       60.1724
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       119.5584,
+       -22.4332,
+       60.1724
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1007,
+    1130
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1134
+    },
+    {
+     "tag": 301,
+     "value": "Back Right Alloy Rim"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^brrim_alloy"
+    },
+    {
+     "tag": 305,
+     "value": 19.0
+    },
+    {
+     "tag": 306,
+     "value": 169.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1063
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1135,
+       1136,
+       1137,
+       1138,
+       1139
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 16384
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       115.835,
+       -19.728,
+       60.0296
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       112.1116,
+       -22.4332,
+       60.0296
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       113.5338,
+       -26.8104,
+       60.0296
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       118.1362,
+       -26.8104,
+       60.0296
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       119.5584,
+       -22.4332,
+       60.0296
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    1007,
+    1130
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1135
+    },
+    {
+     "tag": 301,
+     "value": "Back Right Whitewall Tyre"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^brtyre_whitewall"
+    },
+    {
+     "tag": 305,
+     "value": 11.0
+    },
+    {
+     "tag": 306,
+     "value": 102.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1130
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 64
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1136
+    },
+    {
+     "tag": 301,
+     "value": "Back Right Raised Letter Tyre"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^brtyre_letters"
+    },
+    {
+     "tag": 305,
+     "value": 13.0
+    },
+    {
+     "tag": 306,
+     "value": 118.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1130
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 64
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1137
+    },
+    {
+     "tag": 301,
+     "value": "Back Right All-Terrain Tyre"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^brtyre_allterrain"
+    },
+    {
+     "tag": 305,
+     "value": 15.0
+    },
+    {
+     "tag": 306,
+     "value": 133.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1130
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 64
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1138
+    },
+    {
+     "tag": 301,
+     "value": "Back Right Drag Slick Tyre"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^brtyre_slick"
+    },
+    {
+     "tag": 305,
+     "value": 19.0
+    },
+    {
+     "tag": 306,
+     "value": 174.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1130
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 64
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 1139
+    },
+    {
+     "tag": 301,
+     "value": "Back Right Low-Profile Tyre"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^brtyre_lowpro"
+    },
+    {
+     "tag": 305,
+     "value": 16.0
+    },
+    {
+     "tag": 306,
+     "value": 143.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1130
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 64
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  }
+ ],
+ "patch": [
+  {
+   "id": 5,
+   "mutex": 1048576
+  },
+  {
+   "id": 115,
+   "mutex": 8388608
+  },
+  {
+   "id": 109,
+   "mutex": 16777216
+  },
+  {
+   "id": 110,
+   "mutex": 33554432
+  },
+  {
+   "id": 104,
+   "remove_dep": [
+    170
+   ]
+  },
+  {
+   "id": 105,
+   "remove_dep": [
+    181
+   ]
+  },
+  {
+   "id": 114,
+   "remove_dep": [
+    180,
+    182,
+    175,
+    176
+   ]
+  },
+  {
+   "id": 0,
+   "remove_dep": [
+    72
+   ]
+  }
+ ]
+}

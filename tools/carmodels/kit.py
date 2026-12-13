@@ -8,7 +8,12 @@ parts work in the workshop, written into the model file's "rules" for MAKE CAR:
   (trucks/SUVs), fuzzy dice, CB antenna, tow hitch, roof rack
 - bolts at real spots (hinges, fender tops, lug nuts, engine tops...), counted so a job is as long as on the
   official cars (their stock parts carry 30-73 bolts)
+- the parts library's tyres and rims (tools/parts/wheels.py: 5 tyre types and 5 rim styles a wheel, any tyre on any
+  rim, the pair swapping with the car's own wheel), listed in the model's "library" so MAKE CAR (gh_remodel car)
+  fits the same parts the official kit cars carry; g["tyres_rims"] = False leaves them out
 """
+import os
+import sys
 from parts import *  # noqa: F401,F403
 from parts import ENGINE, GEAR, BODY, G, ARCH, GREY, DARK, BLACK, CHROME, RED, WHITE, AMBER, GLASS, GLASSF, LIGHT, GRILLE  # noqa
 
@@ -33,6 +38,8 @@ PRICES = {
     "Rear Spoiler": (8, 120), "Window Tint": (15, 150), "Front Chrome Bumper": (30, 220), "Rear Chrome Bumper": (30, 220),
     "Bucket Seats": (40, 300), "Lift Kit": (60, 450), "Roll Bar": (25, 160), "Light Bar": (15, 120), "Fuzzy Dice": (1, 6),
     "CB Antenna": (5, 45), "Tow Hitch": (10, 90), "Roof Rack": (5, 60),
+    "Nitrous Bottle": (28, 215), "Nitrous Lines": (5, 45),  # the official library's nitrous kit (torino)
+    "Liftgate": (25, 180), "Back Door": (25, 180), "Sliding Door": (25, 180), "Spare Tire Carrier": (10, 70),
 }
 for _w in WHEELS:
     PRICES[_w] = (20, 180)
@@ -254,6 +261,39 @@ def tow_hitch(m, g):
     m.add("Hitch Ball", "Ball", (xb - 10, y + 4.5, 0), (4.5, 4.5, 4.5), CHROME, region=GEAR, part="Tow Hitch")
 
 
+def nitrous(m, g, d):
+    """Muscle cars: the nitrous kit (like the official library's, from the Torino kit): a bottle lying across the
+    cabin floor behind the front seats, strapped down, and the feed line along the tunnel, through the firewall and
+    forward to the air filter."""
+    xb, yb_, zb = g["nitrous"]  # the bottle's middle; yb_ = the floor it lies on
+    L, dia = 24.0, 7.5
+    m.add("Nitrous Bottle", "Round", (xb, yb_ + dia / 2, zb), (dia, L, dia), RED, region=ENGINE, rot=(90, 0, 0),
+          part="Nitrous Bottle")
+    m.add("Nitrous Valve", "Round", (xb, yb_ + dia / 2, zb + L / 2 + 1.5), (3.2, 3, 3.2), CHROME, region=ENGINE, rot=(90, 0, 0),
+          part="Nitrous Bottle")
+    for i, zz in enumerate((-L * 0.3, L * 0.3)):
+        m.add(f"Nitrous Strap {i + 1}", "Box", (xb, yb_ + dia / 2, zb + zz), (dia + 1.2, dia + 1.2, 2), BLACK, region=ENGINE,
+              part="Nitrous Bottle")
+    # the line: from the valve along the floor to the firewall, up, forward over the engine to the air filter
+    e, b, s = d["e"], d["b"], d["s"]
+    xf_wall = g["firewall"]
+    zl = zb + L / 2 + 3.5
+    yl = yb_ + 0.8
+    ya = b + 55 * s  # air filter middle
+    xa_end = e - 18 * s + 1
+    blue = (0.20, 0.30, 0.90)
+    m.span("Nitrous Line Valve", "Box", xb - 0.8, xb + 0.8, yl - 0.8, yb_ + dia / 2 + 0.8, zb + L / 2 + 2.5, zl + 0.8,
+           color=blue, region=ENGINE, part="Nitrous Lines")
+    m.span("Nitrous Line Floor", "Box", xb - 0.8, xf_wall + 0.8, yl - 0.8, yl + 0.8, zl - 0.8, zl + 0.8, color=blue, region=ENGINE,
+           part="Nitrous Lines")
+    m.span("Nitrous Line Riser", "Box", xf_wall - 0.8, xf_wall + 0.8, min(yl, ya) - 0.8, max(yl, ya) + 0.8, zl - 0.8, zl + 0.8,
+           color=blue, region=ENGINE, part="Nitrous Lines")
+    m.span("Nitrous Line Engine", "Box", xf_wall - 0.8, xa_end, ya - 0.8, ya + 0.8, zl - 0.8, zl + 0.8, color=blue,
+           region=ENGINE, part="Nitrous Lines")
+    m.span("Nitrous Line Nozzle", "Box", xa_end - 0.5, xa_end + 1.5, ya - 0.8, ya + 0.8, 0, zl + 0.8, color=blue,
+           region=ENGINE, part="Nitrous Lines")
+
+
 # ---- the whole set ----
 
 def add_kit(m, g, d):
@@ -271,6 +311,8 @@ def add_kit(m, g, d):
     hood_scoop(m, g)
     if g.get("spoiler"):
         rear_spoiler(m, g)
+    if g.get("nitrous"):
+        nitrous(m, g, d)
     sport_wheels(m)
     window_tint(m)
     chrome_bumpers(m)
@@ -293,7 +335,7 @@ SWAPS = [("Radiator", ["Performance Radiator"]), ("Exhaust Manifold", ["Headers"
         [(w, [w.replace(" Wheel", " Sport Wheel")]) for w in WHEELS]
 CUSTOM = {"Performance Radiator", "Headers", "Side Pipes", "Hood Scoop", "Front Chrome Bumper", "Rear Chrome Bumper",
           "Bucket Seats", "Window Tint", "Lift Kit", "Rear Spoiler", "Roll Bar", "Light Bar", "Fuzzy Dice", "CB Antenna",
-          "Tow Hitch", "Roof Rack"} | {w.replace(" Wheel", " Sport Wheel") for w in WHEELS}
+          "Tow Hitch", "Roof Rack", "Nitrous Bottle", "Nitrous Lines"} | {w.replace(" Wheel", " Sport Wheel") for w in WHEELS}
 
 
 def parts_of(m):
@@ -474,6 +516,17 @@ def bolts_for(m, g, part):
             lo, hi = box([f"Roof Crossbar {i}"])
             out += face(lo, hi, 1, 1, [(0.04, 0.5), (0.96, 0.5)], inset=1)
         return out
+    if part == "Nitrous Bottle":
+        out = []
+        for i in (1, 2):
+            lo, hi = box([f"Nitrous Strap {i}"])
+            out += face(lo, hi, 1, 1, [(0.5, 0.5)], inset=0.5)
+        return out
+    if part == "Nitrous Lines":
+        lo, hi = box(["Nitrous Line Floor"])
+        a = face(lo, hi, 1, 1, [(0.5, 0.1)], inset=0.3)
+        lo, hi = box(["Nitrous Line Nozzle"])
+        return a + face(lo, hi, 0, 1, [(0.5, 0.3)], inset=0.3)
     if part == "CB Antenna":
         lo, hi = box(["CB Antenna Base"])
         return face(lo, hi, 0, 1, [(0.5, 0.5)], inset=0.5)
@@ -596,6 +649,9 @@ def add_rules(m, g):
     dep("Fuel Tank", "remove", ["Fuel Pump"])
     dep("Muffler", "attach", ["Exhaust Pipe"])
     dep("Exhaust Pipe", "remove", ["Muffler"])
+    dep("Nitrous Lines", "attach", ["Nitrous Bottle", "Air Filter"])
+    dep("Nitrous Bottle", "remove", ["Nitrous Lines"])
+    dep("Air Filter", "remove", ["Nitrous Lines"])
     dep("Driveshaft", "attach", ["Rear Axle"])
     dep("Rear Axle", "remove", ["Driveshaft"])
     if g.get("spoiler") == "trunk":
@@ -623,6 +679,45 @@ def group(m, mapping):
                 break
 
 
+def tyres_rims(m, tyres=None, rims=None):
+    """Offer the library's tyres and rims on this car: their ids go in the model's "library" list (fitted by MAKE
+    CAR). tyres / rims: the type / style keys to offer (default: all of them, as on the official kit cars). The car's
+    wheels and brakes ("Left Front Wheel", "Left Front Brake"...) are the roles they swap with and bolt to."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'parts'))
+    import wheels
+    want_t = set(tyres or [k for k, _, _ in wheels.TYRES])
+    want_r = set(rims or [k for k, _, _ in wheels.RIMS]) | {wheels.RIMS[0][0]}   # the anchor rim tyres need
+    ids = [p['id'] for p in wheels.all_parts() if p['key'] in (want_t if p['kind'] == 'tyre' else want_r)]
+    used = 0
+    for r in m.rules.values():
+        used |= r.get("mutex", 0)
+    assert bin(used).count("1") + 4 <= 32, "no swap bits left for the tyres"
+    m.library = ids
+    return ids
+
+
+def hood_clear(m, gap=0.3):
+    """Engine parts that stand up through the hood (a low nose over a tall engine) are a modelling mistake: say so
+    (fix with the builder's eng_scale or eng_dx)."""
+    if not has(m, "Hood"):
+        return []
+    bad = []
+    hood = [p["name"] for p in m.pieces if part_of(p) == "Hood"]
+    for p in m.pieces:
+        if p["region"] != ENGINE or p.get("node", "").startswith("$0"):
+            continue
+        lo, hi = piece_box(p)
+        for fx, fz in ((0.5, 0.5), (0.2, 0.5), (0.8, 0.5), (0.5, 0.2), (0.5, 0.8)):
+            x, z = lo[0] + (hi[0] - lo[0]) * fx, lo[2] + (hi[2] - lo[2]) * fz
+            yh = surface_y(m, hood, x, z)
+            if yh is not None and hi[1] > yh - gap:
+                bad.append(p["name"])
+                break
+    if bad:
+        print(f"WARNING {m.name}: through the hood: {', '.join(bad)}", file=sys.stderr)
+    return bad
+
+
 def finish_car(m, g, d, shell=(), parts=None):
     """The kit, the Model Creator 2 finish and the rules, on a car whose body is built: shell pieces join the fixed
     body (no workshop part), parts groups pieces into parts."""
@@ -632,7 +727,10 @@ def finish_car(m, g, d, shell=(), parts=None):
     if parts:
         group(m, parts)
     frame(m, *shell)
+    hood_clear(m)
     add_kit(m, g, d)
     modernize(m)
     add_rules(m, g)
+    if g.get("tyres_rims", True):
+        tyres_rims(m)
     return m

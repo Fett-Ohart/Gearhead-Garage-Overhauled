@@ -1,0 +1,53 @@
+{
+ "format": 1,
+ "id": "front_seats",
+ "name": "Front Seats",
+ "tab": "body",
+ "price": [
+  15.0,
+  158.0
+ ],
+ "aftermarket": false,
+ "fits": "car",
+ "spot": "seats_front",
+ "size": [
+  34.681,
+  34.421,
+  79.0
+ ],
+ "scale": "fit",
+ "mesh": "$fseats",
+ "id_hint": 164,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [
+  "Left Door"
+ ],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -14.84,
+   -15.611,
+   -36.5001
+  ],
+  [
+   10.16,
+   -15.611,
+   -21.5001
+  ],
+  [
+   -14.84,
+   -15.611,
+   21.4999
+  ],
+  [
+   10.16,
+   -15.611,
+   36.4999
+  ]
+ ]
+}

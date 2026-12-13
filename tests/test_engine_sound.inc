@@ -67,10 +67,12 @@ TEST(engine_sound_picks) {
     CHECK(smallno.size() == 3 && smallno.count("sound/engine/any_false_a.wav") == 1);
     CHECK(gh::sound_takes(p, "engine", "sleigh_start").size() == 8);
     CHECK(gh::sound_takes(p, "engine", "v8_start").size() == 4 && gh::sound_takes(p, "engine", "truck_start").size() == 3);
-    // Every car engine type has a start (bike types come from the motorcycle work).
-    for (const auto& t : gh::engine_types())
-        if (t != "vtwin" && t != "inline4" && t != "twostroke" && t != "ptwin")
-            CHECK(!gh::sound_takes(p, "engine", gh::engine_group(t) + "_start").empty());
+    // Every engine type has starts through its group, the bike ones too (placeholder bike takes until Fett picks).
+    for (const auto& t : gh::engine_types()) CHECK(!gh::sound_takes(p, "engine", gh::engine_group(t) + "_start").empty());
+    CHECK(gh::sound_takes(p, "engine", "vtwin_start").size() == 4 && gh::sound_takes(p, "engine", "ptwin_start").size() == 2);
+    std::set<std::string> vt;  // a V-twin's own no-start joins the generic ones
+    for (unsigned r = 0; r < 12; ++r) vt.insert(gh::engine_start_sound(p, "vtwin", EngineStart::false_start, 3, r));
+    CHECK(vt.count("sound/engine/vtwin_false_a.wav") == 1);
     // Pitch: a few percent either way; a worn engine a little slower.
     for (unsigned r = 0; r < 2000; r += 37) {
         float good = gh::engine_start_pitch(3, r), worn = gh::engine_start_pitch(1, r);

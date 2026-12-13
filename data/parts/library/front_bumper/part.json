@@ -1,0 +1,51 @@
+{
+ "format": 1,
+ "id": "front_bumper",
+ "name": "Front Bumper",
+ "tab": "body",
+ "price": [
+  10.0,
+  58.0
+ ],
+ "aftermarket": false,
+ "fits": "car",
+ "spot": "bumper_f",
+ "size": [
+  12.011,
+  11.491,
+  129.803
+ ],
+ "scale": "fit",
+ "mesh": "$fbumper",
+ "id_hint": 162,
+ "universal": false,
+ "special": 0,
+ "from": "f150 kit",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -3.9684,
+   2.875,
+   -44.1564
+  ],
+  [
+   -5.7127,
+   2.875,
+   -16.1564
+  ],
+  [
+   -5.7322,
+   2.875,
+   15.8436
+  ],
+  [
+   -3.9878,
+   2.875,
+   43.8436
+  ]
+ ]
+}

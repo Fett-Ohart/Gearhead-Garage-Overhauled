@@ -292,21 +292,25 @@ TEST(kit_story_jobs_still_pay) {
         if (!gh::apply_parts_kit(kitp, info->folder, def)) continue;   // cars with a kit
         // original-chapter jobs the plain take-off/put-on solver can't finish without the kit either (they need
         // a custom chain the solver doesn't pick, like the T-bird's HotRod Blower job 51) are left out
-        if (j.id < gh::kChapter2First && !solve_story_job(j, plain).ok) continue;
+        const StorySolve ps = solve_story_job(j, plain);
+        if (j.id < gh::kChapter2First && !ps.ok) continue;
         const StorySolve s = solve_story_job(j, def);
         const float ratio = s.cost > 0 ? j.fee / s.cost : 99;
+        // a few original-chapter jobs already pay under cost for this plain solver without the kit (escort 22 and
+        // 24, cab 32: new body parts the solver buys outright): there the kit must not make it worse
+        const float plain_ratio = ps.cost > 0 ? j.fee / ps.cost : 99;
         if (std::getenv("GH_STORY_REPORT")) std::printf("  kit: job %d %s fee %.0f cost %.0f (x%.1f)%s\n", j.id, info->folder.c_str(),
                                                         double(j.fee), double(s.cost), double(ratio), s.ok ? "" : (" FAIL " + s.why).c_str());
         CHECK(s.ok);
         CHECK(j.budget <= 0 || s.cost <= j.budget);
-        CHECK(j.id >= gh::kChapter2First ? ratio >= 1.4f : ratio >= 1.0f);
+        CHECK(ratio >= std::min(j.id >= gh::kChapter2First ? 1.4f : 1.0f, plain_ratio - 0.001f));
         ++checked;
     }
     CHECK(checked > 0);
 }
 
 TEST(kit_every_car) {
-    // the same rules for every car with a kit (batch 2: torino, tbird, cammod, f150), checked generically
+    // the same rules for every car with a kit (batch 2: torino, tbird, cammod, f150; batch 3: the other 9), checked generically
     const std::string dir = kit_pack_dir();
     if (dir.empty()) return;
     KitOff guard;
@@ -382,7 +386,9 @@ TEST(kit_every_car) {
         CHECK(back && !back->cars[0].kit);
         const size_t before = back->cars[0].parts.size();
         auto def_of = [&](int id) { return id == on.id ? &on : nullptr; };
-        CHECK(gh::give_kit_parts(*back, def_of) == 1 && back->cars[0].kit && back->cars[0].parts.size() > before);
+        // (the sleigh's kit is all upgrades: nothing to give, the save is still marked)
+        CHECK(gh::give_kit_parts(*back, def_of) == (kit_stock > 0 ? 1 : 0) && back->cars[0].kit);
+        CHECK(kit_stock > 0 ? back->cars[0].parts.size() > before : back->cars[0].parts.size() == before);
         CHECK(gh::give_kit_parts(*back, def_of) == 0);
         gh::Auto orig(off);
         std::vector<gh::FittedPart> fp;
@@ -396,5 +402,5 @@ TEST(kit_every_car) {
         r.random_fill(gh::skill_level(3), [&] { return u(g); });
         for (const auto& f : r.fitted()) CHECK(on.part(f.id) && !on.part(f.id)->custom);
     }
-    CHECK(cars >= 5);
+    CHECK(cars == 14);   // every official car has a kit
 }

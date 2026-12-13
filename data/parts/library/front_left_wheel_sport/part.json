@@ -1,0 +1,58 @@
+{
+ "format": 1,
+ "id": "front_left_wheel_sport",
+ "name": "Front Left Wheel Sport",
+ "tab": "running_gear",
+ "price": [
+  25.0,
+  220.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "wheel_fl",
+ "size": [
+  48.651,
+  48.651,
+  20.542
+ ],
+ "scale": "fit",
+ "mesh": "^flwheelS",
+ "id_hint": 1075,
+ "universal": false,
+ "special": 0,
+ "from": "cammod kit",
+ "needs": [],
+ "off_first": [],
+ "swaps": [
+  "Front Left Wheel"
+ ],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   1.8605,
+   1.3521,
+   -8.771
+  ],
+  [
+   -0.711,
+   2.1876,
+   -8.771
+  ],
+  [
+   -2.3002,
+   0.0002,
+   -8.771
+  ],
+  [
+   -0.711,
+   -2.1872,
+   -8.771
+  ],
+  [
+   1.8605,
+   -1.3517,
+   -8.771
+  ]
+ ]
+}

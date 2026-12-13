@@ -1,0 +1,37 @@
+{
+ "format": 1,
+ "id": "front_windshield_tinted",
+ "name": "Front Windshield Tinted",
+ "tab": "body",
+ "price": [
+  1.0,
+  125.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "windshield_f",
+ "size": [
+  55.135,
+  25.766,
+  113.397
+ ],
+ "scale": "fit",
+ "mesh": "$fwindowt",
+ "id_hint": 175,
+ "universal": false,
+ "special": 0,
+ "from": "torino kit",
+ "needs": [
+  "Cab Roof"
+ ],
+ "off_first": [],
+ "swaps": [
+  "Front Windshield"
+ ],
+ "blocked_by": [],
+ "covers": [
+  "Cab Roof",
+  "Convertible"
+ ],
+ "bolts": []
+}

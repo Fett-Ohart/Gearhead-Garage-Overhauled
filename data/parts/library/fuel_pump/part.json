@@ -1,0 +1,45 @@
+{
+ "format": 1,
+ "id": "fuel_pump",
+ "name": "Fuel Pump",
+ "tab": "engine",
+ "price": [
+  5.0,
+  50.0
+ ],
+ "aftermarket": false,
+ "fits": "car",
+ "spot": "fuel_pump",
+ "size": [
+  23.834,
+  29.638,
+  7.134
+ ],
+ "scale": "uniform",
+ "mesh": "#fuelpump",
+ "id_hint": 62,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [
+  "Engine Block"
+ ],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [
+  "Engine Block"
+ ],
+ "bolts": [
+  [
+   -7.7174,
+   -14.019,
+   -2.7667
+  ],
+  [
+   -7.7174,
+   -8.819,
+   2.4333
+  ]
+ ]
+}

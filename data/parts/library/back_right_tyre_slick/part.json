@@ -1,0 +1,40 @@
+{
+ "format": 1,
+ "id": "back_right_tyre_slick",
+ "name": "Back Right Drag Slick Tyre",
+ "tab": "running_gear",
+ "price": [
+  19,
+  174
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "wheel_br",
+ "size": [
+  48.0,
+  48.0,
+  18.0
+ ],
+ "scale": "fit",
+ "mesh": "^brtyre_slick",
+ "id_hint": 1138,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_wheels.py",
+ "needs": [
+  "Back Right Steel Hubcap Rim"
+ ],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [
+  "Back Right Whitewall Tyre"
+ ],
+ "covers": [
+  "Back Right Steel Hubcap Rim",
+  "Back Right Chrome 5-Spoke",
+  "Back Right Wire Rim",
+  "Back Right Slotted Mag Rim",
+  "Back Right Alloy Rim"
+ ],
+ "bolts": []
+}

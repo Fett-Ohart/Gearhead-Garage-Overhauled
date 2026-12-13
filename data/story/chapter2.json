@@ -1028,6 +1028,128 @@
    }
   },
   {
+   "id": 133,
+   "after": 105,
+   "kit": true,
+   "car": "torino",
+   "face": "pickett",
+   "difficulty": "Medium",
+   "fee": 1250,
+   "tabs": [
+    "rgear"
+   ],
+   "request": "Walter always drove us to church on white walls, with the chrome caps shining. I'd like that again, dear. Whitewall Tyres on Steel Hubcap Rims, all four. Nothing else.",
+   "hints": [
+    "In RUNNING GEAR mode, take off each Wheel. A Steel Hubcap Rim goes on in its place, then a Whitewall Tyre on the rim.",
+    "The rims and the tyres are in the RUNNING GEAR pages of the catalog.",
+    "All four have to be on and GREEN, sweetie."
+   ],
+   "thanks": "She looks like Sunday morning in 1970. Walter would tip his hat to you, dear.",
+   "fit": [
+    "Front Left Steel Hubcap Rim",
+    "Front Right Steel Hubcap Rim",
+    "Back Left Steel Hubcap Rim",
+    "Back Right Steel Hubcap Rim",
+    "Front Left Whitewall Tyre",
+    "Front Right Whitewall Tyre",
+    "Back Left Whitewall Tyre",
+    "Back Right Whitewall Tyre"
+   ]
+  },
+  {
+   "id": 134,
+   "after": 110,
+   "kit": true,
+   "car": "cammod",
+   "face": "raul",
+   "difficulty": "Medium",
+   "fee": 950,
+   "tabs": [
+    "engine",
+    "rgear"
+   ],
+   "request": "Night Owl again. I'm done with Vinnie. I want Headers and Side Pipes, so the whole strip hears me coming. And I want 315 horsepower, not a horse less.",
+   "hints": [
+    "The Headers go on in ENGINE mode in place of both Exhausts. The Exhausts come off in RUNNING GEAR mode first.",
+    "The Side Pipes bolt onto the Headers.",
+    "Turn on Show Condition to see the horsepower."
+   ],
+   "thanks": "Listen to that! They heard me three blocks away. Vinnie's going to hate this.",
+   "fit": [
+    "Headers",
+    "Side Pipes"
+   ],
+   "extras": [
+    {
+     "horsepower": 315
+    }
+   ]
+  },
+  {
+   "id": 135,
+   "after": 124,
+   "kit": true,
+   "car": "tbird",
+   "faces": [
+    "jobs/tbird/img000.png",
+    "jobs/tbird/img001.png"
+   ],
+   "difficulty": "Medium",
+   "fee": 950,
+   "tabs": [
+    "rgear"
+   ],
+   "request": "She's beautiful, but she stops like a freight train. My wife says no more drum brakes up front. Disc Brakes on both front wheels, please. She should handle like new, too.",
+   "hints": [
+    "In RUNNING GEAR mode, take off the Front Left Wheel and the Front Right Wheel to get at the brakes.",
+    "The Front Left Disc Brake and Front Right Disc Brake go on in place of the old brakes. Then the wheels go back on.",
+    "Turn on Show Condition to see the handling."
+   ],
+   "thanks": "Stops on a dime now. My wife says thank you, and so do I.",
+   "fit": [
+    "Front Left Disc Brake",
+    "Front Right Disc Brake"
+   ],
+   "extras": [
+    {
+     "handling": 56
+    }
+   ]
+  },
+  {
+   "id": 136,
+   "after": 127,
+   "kit": true,
+   "car": "f150",
+   "face": "cigar",
+   "difficulty": "Hard",
+   "fee": 2800,
+   "tabs": [
+    "body",
+    "rgear"
+   ],
+   "request": "Max Throttle again. The team needs a chase truck for the desert rally. Lift Kit, a Roll Bar with a Light Bar on it, and All-Terrain Tyres on Slotted Mag Rims all round.",
+   "hints": [
+    "The Lift Kit and the rims and tyres are on the RUNNING GEAR tab. Each Wheel comes off for a Slotted Mag Rim, then an All-Terrain Tyre goes on the rim.",
+    "The Roll Bar is on the BODY tab, and the Light Bar sits on it.",
+    "Everything has to be GREEN."
+   ],
+   "thanks": "That truck will follow us anywhere. Send the bill to the sponsors, kid.",
+   "fit": [
+    "Lift Kit",
+    "Roll Bar",
+    "Light Bar",
+    "Front Left Slotted Mag Rim",
+    "Front Right Slotted Mag Rim",
+    "Back Left Slotted Mag Rim",
+    "Back Right Slotted Mag Rim",
+    "Front Left All-Terrain Tyre",
+    "Front Right All-Terrain Tyre",
+    "Back Left All-Terrain Tyre",
+    "Back Right All-Terrain Tyre"
+   ]
+  },
+  {
    "id": 140,
    "special": true,
    "car": "Mustang",

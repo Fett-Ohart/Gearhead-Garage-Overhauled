@@ -1,0 +1,117 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Back Windshield Tinted",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$rwindowt",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$rwindowt",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 48,
+"type": "VEC3",
+"min": [
+-15.823946952819824,
+-8.90618896484375,
+-49.112430572509766
+],
+"max": [
+15.824414253234863,
+8.905817031860352,
+49.11164855957031
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 48,
+"type": "VEC3",
+"min": [
+-0.48280373215675354,
+-0.8775135278701782,
+-0.0961444079875946
+],
+"max": [
+0.48280373215675354,
+0.8775135278701782,
+0.0961444079875946
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 48,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 576,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 576,
+"byteLength": 576,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 1152,
+"byteLength": 384,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Tint",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.1,
+0.12,
+0.14,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 1536
+}
+]
+}

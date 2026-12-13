@@ -3,6 +3,9 @@ textures). build_assets copies data/parts into the pack (parts/cars/<car>/); the
 
 Usage: python3 -I tools/parts/make_kit.py <assets/out> <car folder> [out dir]
   needs numpy + Pillow; the car's spec is tools/parts/spec_<car>.py (build(kit, ctx)).
+After the spec, official LIBRARY parts are fitted into the kit by the library fitting (fitlib.py, like the game's
+fit_part): the tyres and rims of wheels.py on every kit car, or the spec's own LIBRARY list of library ids. They use
+the car's mount spots (mounts.json, from make_library.py), so run make_wheels.py first.
 Checks (printed, non-zero exit on failure): every part touches what it is mounted on, every bolt sits on its
 part, ids in the kit ranges and not used by the car, prices and bolt totals against the official cars."""
 import importlib.util, json, os, statistics, sys
@@ -13,6 +16,7 @@ sys.path.insert(0, HERE)
 from carmesh import CarMesh, nearest_dist, uv_from      # noqa: E402
 from kitlib import Kit                                  # noqa: E402
 import kitlib, textures                                 # noqa: E402
+import fitlib, wheels                                   # noqa: E402
 
 TOUCH = 0.8    # a part counts as touching its mount within this distance (units; 64 = 1 m)
 BOLT = 1.8     # a bolt must sit this close to its part's surface
@@ -107,7 +111,7 @@ def check(kit, ctx):
         if T is None:
             print('  no mesh', p['mesh']); ok = False; continue
         msg = []
-        if p['id'] in used or not (60 <= p['id'] < 100 or 160 <= p['id'] < 200 or 1060 <= p['id'] < 1100):
+        if p['id'] in used or not (60 <= p['id'] < 100 or 160 <= p['id'] < 200 or 1060 <= p['id'] < 1100 or 1100 <= p['id'] < 1140):
             msg.append('BAD ID'); ok = False
         V = T.reshape(-1, 3)
         if len(V) > 4000: V = V[np.random.default_rng(1).choice(len(V), 4000, replace=False)]
@@ -133,18 +137,34 @@ def check(kit, ctx):
     return ok
 
 
+def fit_library(kit, ctx, lib_ids, lib=None):
+    """Fits official library parts into the kit (fitlib.py): each is mounted on the parts it needs."""
+    lib = lib or os.path.join(HERE, '..', '..', 'data', 'parts', 'library')
+    mounts = json.load(open(os.path.join(ctx.out, 'mounts.json')))
+    parts = fitlib.car_parts(ctx, kit)
+    for lid in lib_ids:
+        lp = fitlib.load_library_part(lib, lid)
+        needs = [fitlib.find_role(parts, r) for r in lp.get('needs', [])]
+        on = [q['mesh'] for q in parts if q['id'] in needs and q['mesh']]
+        fitlib.add_to_kit(kit, ctx, lp, parts, mounts, on)
+    if lib_ids: print(f'library: {len(lib_ids)} parts fitted')
+
+
 def main():
     assets, car = sys.argv[1], sys.argv[2]
     out = sys.argv[3] if len(sys.argv) > 3 else os.path.join(HERE, '..', '..', 'data', 'parts', 'cars', car)
     out = os.path.abspath(out)
     os.makedirs(out, exist_ok=True)
-    for f in os.listdir(out): os.remove(os.path.join(out, f))
+    for f in os.listdir(out):
+        if f != 'mounts.json': os.remove(os.path.join(out, f))   # mount spots: tools/parts/make_library.py
     ctx = Ctx(assets, car, out)
     spec_path = os.path.join(HERE, f'spec_{car}.py')
     spec = importlib.util.spec_from_file_location('spec', spec_path); mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     kit = Kit(car, out)
     mod.build(kit, ctx)
+    lib_ids = getattr(mod, 'LIBRARY', None)
+    fit_library(kit, ctx, [p['id'] for p in wheels.all_parts()] if lib_ids is None else lib_ids)
     tris = kit.write()
     good = check(kit, ctx)
     print(f'{car}: {len(kit.parts)} parts, {tris} triangles, written to {out}')

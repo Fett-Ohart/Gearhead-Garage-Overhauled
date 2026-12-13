@@ -38,8 +38,26 @@ cbuffer Material : register(b0, space3) {
     float4 color;       // base colour (multiplies the texture)
     float4 light_dir;   // xyz: direction the light shines from; w: 1 = use texture
     float4 camera_pos;  // xyz: camera position, for a small highlight
-    float4 finish;      // x: paint finish of a painted panel (0 the original's, 1 metallic, 2 pearl, 3 matte); y: 1 = rubber (no highlight); z: 1 = Enhanced light
+    float4 finish;      // x: paint finish of a painted panel (0 the original's, 1 metallic, 2 pearl, 3 matte, 4 metalflake); y: 1 = rubber (no highlight); z: 1 = Enhanced light; w: 1 = ground (takes car shadows and lamp pools)
 };
+
+// Outdoor scenes (Enhanced car lot / auction): soft car shadows on the ground, time-of-day light, lamp pools.
+cbuffer Env : register(b1, space3) {
+    float4 shadow[16];     // xy: centre (x, z); zw: half size (x, z)
+    float4 shadow_b[16];   // x: ground height; y: turn (radians); z: strength; w: softness (units)
+    float4 lamp[8];        // xyz: lamp position; w: reach
+    float4 env_counts;     // x: shadows; y: lamps; z: 1 = on; w: snow on the ground (0..1)
+    float4 env_sun;        // rgb: light colour over everything
+    float4 env_lamp;       // rgb: lamp colour; w: lamp strength
+};
+
+float env_hash(float2 p) { return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }
+float env_noise(float2 p) {
+    float2 i = floor(p), f = frac(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = env_hash(i), b = env_hash(i + float2(1.0, 0.0)), c = env_hash(i + float2(0.0, 1.0)), d = env_hash(i + float2(1.0, 1.0));
+    return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
+}
 
 float4 PSMain(VsOut i) : SV_Target0 {
     float3 n = normalize(i.normal);
@@ -65,7 +83,16 @@ float4 PSMain(VsOut i) : SV_Target0 {
         rgb = base.rgb * (ambient + 0.72 * diffuse + fill) + float3(spec2, spec2, spec2) + skyc * fres * 0.22;
     }
     float ndv = max(dot(n, to_cam), 0.0);
-    if (finish.x > 2.5) {          // matte: almost no shading, darker and greyer, no highlight
+    if (finish.x > 3.5) {          // metalflake: big chopper flakes, each catching the light on its own, over a deep gloss
+        float3 cell = floor(i.world * 2.6);
+        float3 rnd = frac(sin(float3(dot(cell, float3(127.1, 311.7, 74.7)), dot(cell, float3(269.5, 183.3, 246.1)),
+                                     dot(cell, float3(113.5, 271.9, 124.6)))) * 43758.5453) * 2.0 - 1.0;
+        float3 fn = normalize(n + rnd * 0.55);
+        float flake = pow(max(dot(reflect(-l, fn), to_cam), 0.0), 40.0) * 0.85;
+        float gloss = pow(max(dot(reflect(-l, n), to_cam), 0.0), 60.0) * 0.9;
+        float3 deep = base.rgb * (0.28 + 0.62 * diffuse);
+        rgb = deep + lerp(base.rgb, float3(1.0, 1.0, 1.0), 0.3) * flake + float3(gloss, gloss, gloss);
+    } else if (finish.x > 2.5) {          // matte: almost no shading, darker and greyer, no highlight
         float lum = dot(base.rgb, float3(0.3, 0.59, 0.11));
         rgb = lerp(base.rgb, float3(lum, lum, lum), 0.3) * (0.5 + 0.18 * diffuse);
     } else if (finish.x > 1.5) {   // pearl: keeps its colour, the hue drifts at glancing angles, soft glow
@@ -84,6 +111,31 @@ float4 PSMain(VsOut i) : SV_Target0 {
         float broad = pow(max(dot(reflect(-l, n), to_cam), 0.0), 12.0) * 0.5;
         float s = pow(max(dot(reflect(-l, n), to_cam), 0.0), 50.0) * 1.2;
         rgb = base.rgb * (0.2 + 0.6 * diffuse) + env * base.rgb * 0.75 + env * 0.12 + float3(broad + s, broad + s, broad + s);
+    }
+    if (env_counts.z > 0.5) {
+        float sh = 1.0;
+        if (finish.w > 0.5 && n.y > 0.6) {
+            for (int k = 0; k < int(env_counts.x); ++k) {
+                if (abs(i.world.y - shadow_b[k].x) > 40.0) continue;
+                float2 p = i.world.xz - shadow[k].xy;
+                float c = cos(shadow_b[k].y), s = sin(shadow_b[k].y);
+                p = float2(c * p.x + s * p.y, -s * p.x + c * p.y);
+                float2 q = abs(p) - shadow[k].zw;
+                float d = length(max(q, float2(0.0, 0.0))) + min(max(q.x, q.y), 0.0);
+                sh *= 1.0 - shadow_b[k].z * (1.0 - smoothstep(-shadow_b[k].w * 0.4, shadow_b[k].w, d));
+            }
+        }
+        if (env_counts.w > 0.0 && finish.w > 0.5 && n.y > 0.6) {  // patchy snow on the ground, thin in the tyre tracks
+            float nz = env_noise(i.world.xz / 90.0) * 0.65 + env_noise(i.world.xz / 23.0) * 0.35;
+            float m = smoothstep(0.50, 0.68, nz + (env_counts.w - 0.5) * 0.6) * min(1.0, env_counts.w * 1.2);
+            rgb = lerp(rgb, float3(0.86, 0.88, 0.92) * (0.62 + 0.45 * diffuse), m);
+        }
+        rgb = rgb * env_sun.rgb * sh;
+        for (int k = 0; k < int(env_counts.y); ++k) {
+            float d = length(i.world.xz - lamp[k].xz);
+            float g = clamp(1.0 - d / lamp[k].w, 0.0, 1.0);
+            rgb += base.rgb * env_lamp.rgb * (g * g * env_lamp.w);
+        }
     }
     return float4(rgb, 1.0);
 }

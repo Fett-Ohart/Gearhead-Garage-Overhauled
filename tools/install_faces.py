@@ -19,7 +19,8 @@ for f in sorted(src.glob('*.jpg')):
     im.save(out / f.name, quality=95)
     im.resize((804, 804), Image.LANCZOS).save(hd / f.name, quality=95)
     n += 1
-extra = src / 'comments_extra.txt'
-if extra.exists():
-    shutil.copyfile(extra, out / 'comments_extra.txt')
+for name in ('comments_extra.txt', 'comments_bike.txt'):  # added customers; motorcycle lines
+    extra = src / name
+    if extra.exists():
+        shutil.copyfile(extra, out / name)
 print(f'{n} face pictures')

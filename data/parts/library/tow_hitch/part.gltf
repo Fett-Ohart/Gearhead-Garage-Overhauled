@@ -1,0 +1,284 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Tow Hitch",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "^towhitch",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "^towhitch",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC3",
+"min": [
+-14.149999618530273,
+-3.750450849533081,
+-43.000057220458984
+],
+"max": [
+8.850000381469727,
+2.7495481967926025,
+42.999942779541016
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC3",
+"min": [
+-0.9996242523193359,
+-0.9999625086784363,
+-0.9998158812522888
+],
+"max": [
+0.9996242523193359,
+0.9999625086784363,
+0.9998158812522888
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 3600,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 1812,
+"type": "VEC3",
+"min": [
+6.849999904632568,
+-4.450451374053955,
+-2.300055742263794
+],
+"max": [
+14.150003433227539,
+4.449549198150635,
+2.2999444007873535
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 1812,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-1.0
+],
+"max": [
+1.0,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 1812,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 240,
+"type": "VEC3",
+"min": [
+2.049996852874756,
+-2.5504519939422607,
+2.199944496154785
+],
+"max": [
+3.650002956390381,
+-0.9504515528678894,
+3.7999446392059326
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 240,
+"type": "VEC3",
+"min": [
+-0.9986092448234558,
+-0.9986092448234558,
+-1.0
+],
+"max": [
+0.9986092448234558,
+0.9986092448234558,
+1.0
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 240,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 43200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 43200,
+"byteLength": 43200,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 86400,
+"byteLength": 28800,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 115200,
+"byteLength": 21744,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 136944,
+"byteLength": 21744,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 158688,
+"byteLength": 14496,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 173184,
+"byteLength": 2880,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 176064,
+"byteLength": 2880,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 178944,
+"byteLength": 1920,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Chrome",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "kit_chrome.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 180864
+}
+]
+}

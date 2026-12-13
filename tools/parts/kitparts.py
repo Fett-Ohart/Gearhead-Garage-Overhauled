@@ -629,3 +629,117 @@ def wheel_hub(cm, node, s):
     h = cm.ray((cx, cy + 4.0, zfar), (0, 0, -s), names=[node])
     zd = float(h[1][2]) if h else (lo[2] + hi[2]) / 2
     return cx, cy, zd - s * 0.5
+
+# ---------------------------------------------------------------- batch 3 (F350, Indycar, Bronco, Checker, Doom Buggy,
+# Econoline, Escort, Fairmont, Santa's sleigh): builders for inline and flat engines, lamps that follow the body,
+# parts laid over a car's own art, and the sleigh's themed parts. The batch 2 builders above stay as they were, so the
+# five earlier kits come out the same.
+
+
+def surface_lamp(m, c, names, from_x, y0, y1, z0, z1, lens, out=0.35, depth=0.9, steps=(5, 9), bezel=True, uv_scale=None):
+    """A lamp lens that follows the body: the (y, z) rectangle is cast along x from from_x onto the named nodes, lifted
+    `out` off the surface and `depth` thick, with a chrome bezel tube round its edge. from_x < 0: a front lamp."""
+    sx = -1.0 if from_x < 0 else 1.0     # outward along x
+    ys = np.linspace(y0, y1, steps[0]); zs = np.linspace(z0, z1, steps[1])
+    G = np.zeros((len(ys), len(zs), 3))
+    for i, y in enumerate(ys):
+        for j, z in enumerate(zs):
+            x = c.hit_x(y, z, from_x, names=names)
+            G[i, j] = (x + sx * out if x is not None else np.nan, y, z)
+    if np.isnan(G).any():   # fill misses from the row/column mean
+        G[..., 0] = np.where(np.isnan(G[..., 0]), np.nanmean(G[..., 0]), G[..., 0])
+    F = G.copy(); F[..., 0] += sx * depth
+    face = grid_tris(F, flip=sx > 0)
+    back = grid_tris(G, flip=sx < 0)
+    ring_b = np.concatenate([G[0, :], G[1:, -1], G[-1, ::-1][1:], G[::-1, 0][1:]])
+    ring_f = np.concatenate([F[0, :], F[1:, -1], F[-1, ::-1][1:], F[::-1, 0][1:]])
+    side = grid_tris(np.stack([ring_b, ring_f]), flip=sx > 0)
+    w, h = (z1 - z0), (y1 - y0)
+    uv = uv_scale or (lambda P_, N_: np.column_stack([(P_[:, 2] - z0) / w, (P_[:, 1] - y0) / h]))
+    P = [(clean(np.concatenate([face, side, back])), lens, uv)]
+    if bezel:
+        rb = ring_f.copy(); rb[:, 0] -= sx * depth * 0.4
+        P.append((tube([tuple(p) for p in rb], 0.45, segs=8, smooth=False, caps=False), m.chrome, None))
+    return P
+
+
+def plug_wires_inline(m, dist_top, plugs, cap=False, r_cap=2.6):
+    """Wires from the distributor cap (top centre dist_top) to plugs [(point on the head, outward axis)], arching over
+    the head. cap=True draws a cap (cars whose distributor is under something)."""
+    dcx, dtop, dcz = dist_top
+    P = []
+    if cap:
+        P.append((lathe([(0, -3.0), (r_cap, -3.0), (r_cap + 0.3, -1.6), (r_cap, 0.2), (1.2, 0.8), (0, 0.9)], (dcx, dtop, dcz), (0, 1, 0), 18), m.black, None))
+    n = len(plugs)
+    for i, (pt, ax) in enumerate(plugs):
+        ax = np.asarray(ax, float); ax /= np.linalg.norm(ax)
+        b0 = np.asarray(pt, float); b1 = b0 + ax * 3.2
+        P.append((cyl(tuple(b0), tuple(ax), 0.95, 3.2, fillet=0.3), m.wire, None))
+        th = 2 * math.pi * (i + 0.5) / n
+        p0 = (dcx + 1.8 * math.cos(th), dtop - 0.2, dcz + 1.8 * math.sin(th))
+        top = max(dtop, b1[1]) + 2.0 + 0.3 * i
+        mid = ((p0[0] + b1[0]) / 2, top, (p0[2] + b1[2]) / 2)
+        P.append((tube([p0, (p0[0], dtop + 1.5, p0[2]), mid, tuple(b1 + ax * 1.6 + np.array([0, 1.0, 0])), tuple(b1 - ax * 0.2)], 0.42, segs=8), m.wire, None))
+    return P
+
+
+def headers_ports(m, ports, axis, coll, exit_pts, r=1.2, flange=(5.0, 4.6)):
+    """Tube headers for an inline or flat engine: a flange and a primary from each port (points on the head face, axis =
+    outward) into one collector at coll, then the pipe along exit_pts. Returns pieces, bolts (one per port), outlet."""
+    a = np.asarray(axis, float); a /= np.linalg.norm(a)
+    P, bolts = [], []
+    k = int(np.argmax(np.abs(a)))
+    for p in ports:
+        p = np.asarray(p, float)
+        size = [flange[0], flange[1], flange[0]]; size[k] = 1.0
+        P.append((obox(p + a * 0.5, tuple(size), np.eye(3), 0.3), m.steel, None))
+        p1 = p + a * 3.5
+        mid = (p1 + np.asarray(coll, float)) / 2 + a * 2.0
+        P.append((tube([tuple(p), tuple(p1), tuple(mid), tuple(coll)], r, segs=12), m.chrome, None))
+        side = np.array([0.0, 1.0, 0.0]) if k != 1 else np.array([1.0, 0.0, 0.0])
+        bolts.append(tuple(p + a * 1.1 + side * (flange[1] / 2 - 0.6)))
+    pts = [tuple(coll)] + [tuple(q) for q in exit_pts]
+    P.append((tube(pts, r * 1.8, segs=14), m.chrome, None))
+    e = np.asarray(exit_pts[-1], float); d = e - np.asarray(pts[-2], float); d /= np.linalg.norm(d)
+    P.append((cyl(tuple(e), tuple(d), r * 2.3, 1.0, fillet=0.2), m.steel, None))
+    return P, bolts, tuple(e)
+
+
+def shell_over(m, c, node, mat, d=0.5, keep=None, uv=1 / 14.0):
+    """A copy of (part of) a car node pushed out by d, both faces: a bumper or trim laid over the car's own art.
+    keep(centres) -> bool mask picks the triangles."""
+    T = c.cm.nodes[node]
+    if keep is not None: T = T[keep(T.mean(1))]
+    S = offset_shell(T, d)
+    return [(np.concatenate([S, S[:, ::-1]]), mat, uv)]
+
+
+def turbo(m, ctr, r=4.2, outlet=None, inlet=None):
+    """A turbocharger: compressor and turbine snails either side of a centre section along z, intake trumpet, pipes."""
+    x, y, z = ctr
+    P = [(cyl((x, y, z - 2.0), (0, 0, 1), r * 0.45, 4.0, fillet=0.4), m.steel, None),
+         (lathe([(0, -2.2), (r, -2.2), (r * 1.12, -1.0), (r * 1.12, 1.0), (r, 2.2), (0, 2.2)], (x, y, z - 4.4), (0, 0, 1), 26), m.alu, None),
+         (lathe([(0, -2.2), (r * 0.95, -2.2), (r * 1.05, -1.0), (r * 1.05, 1.0), (r * 0.95, 2.2), (0, 2.2)], (x, y, z + 4.4), (0, 0, 1), 26), m.iron, None),
+         (cyl((x, y, z - 6.6), (0, 0, -1), r * 0.55, 2.4, fillet=0.3, r2=r * 0.7), m.alu, None)]
+    if outlet: P.append((tube([(x, y + r, z - 4.4)] + list(outlet), 1.4), m.alu, None))
+    if inlet: P.append((tube([(x, y - r * 0.8, z + 4.4)] + list(inlet), 1.6), m.iron, None))
+    return P
+
+
+def hub_link(m, cm, hub, node, r=1.3, inboard=None):
+    """A short steel arm from a hub point to the nearest corner of a chassis node (the brake's backing plate bracket),
+    so a brake on a car whose axle art stops short still sits on something."""
+    C = cm.nodes[node].reshape(-1, 3)
+    h = np.asarray(hub, float)
+    if inboard is not None:   # only corners inboard of the hub (s = -1 left: larger z)
+        C = C[(C[:, 2] - h[2]) * -inboard > 0] if len(C[(C[:, 2] - h[2]) * -inboard > 0]) else C
+    q = C[np.argmin(np.linalg.norm(C - h, axis=1))]
+    e = q + (q - h) / max(np.linalg.norm(q - h), 1e-6) * 0.6
+    return [(tube([tuple(h), tuple(e)], r, segs=10, smooth=False), m.iron, None)]
+
+
+def bench_on(m, z0, z1, floor_y, xa, xb, base_z, base_h=9.0, back_h=24.0, rake=-0.28):
+    """A bench (as bench()) whose base is only base_z = (z0, z1) wide: for a floor that drops away at the sides."""
+    P = bench(m, z0, z1, floor_y, xa, xb, base_h, back_h, rake)
+    P[0] = (rbox((xa + 2, floor_y, base_z[0]), (xb, floor_y + base_h + 0.5, base_z[1]), 2.0), m.dark, None)
+    return P

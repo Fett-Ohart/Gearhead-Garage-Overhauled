@@ -20,6 +20,7 @@ StorySolve solve_story_job(const gh::Job& j, const gh::CarDef& def) {
     for (const auto& r : j.complete) if (r.type == 0) need.insert(r.subject);
     for (const auto& e : j.extras) {
         if (e.kind == gh::Job::Extra::upgrade) need.insert(e.a);
+        if (e.kind == gh::Job::Extra::wheels || e.kind == gh::Job::Extra::perf) need.insert(e.parts.begin(), e.parts.end());
         if (e.kind == gh::Job::Extra::remove) forbid.insert(e.a);
     }
     std::set<int> drop(forbid.begin(), forbid.end());
@@ -43,7 +44,7 @@ StorySolve solve_story_job(const gh::Job& j, const gh::CarDef& def) {
     stock.fill_stock(3);
     auto clashes_with_need = [&](int id) {
         const gh::PartDef* d = def.part(id);
-        for (int n : need) if (n != id && d->mutex && (def.part(n)->mutex & d->mutex)) return true;
+        for (int n : need) if (n != id && d->mutex && def.part(n) && (def.part(n)->mutex & d->mutex)) return true;
         return false;
     };
     for (int pass = 0; pass < 400; ++pass) {
@@ -63,7 +64,8 @@ StorySolve solve_story_job(const gh::Job& j, const gh::CarDef& def) {
         out.cost += it == start.end() ? gh::Catalog::price(*d) : gh::repair_cost(*d, it->second, f.wiggle);
         car.find(f.id)->condition = 3;
     }
-    for (int n : need) if (!car.is_fitted(n)) out.why += "can't fit " + def.part(n)->name + "; ";
+    for (int n : need)  // a kit job on a car without its kit (a pack with parts/, the plain car) has no such part
+        if (!car.is_fitted(n)) out.why += "can't fit " + (def.part(n) ? def.part(n)->name : "part " + std::to_string(n)) + "; ";
     if (!gh::job_done(j, car)) out.why += "not done; ";
     gh::Mechanic m;
     for (const auto& e : j.extras) {
@@ -91,6 +93,7 @@ TEST(story_jobs_can_be_finished) {
         const gh::CarInfo* info = gh::find_car(cars, j.car_id);
         gh::CarDef def;
         if (!info || !gh::load_cardef(pack, info->folder, def, err)) { CHECK(false); continue; }
+        gh::apply_parts_kit(pack, info->folder, def);  // as load_story does: kit jobs want kit parts (a pack with parts/)
         gh::Auto in(def);
         gh::setup_job_car(j, in);
         gh::Mechanic fresh;

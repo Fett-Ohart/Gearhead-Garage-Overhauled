@@ -1,6 +1,7 @@
 #include "autocar.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace gh {
 
@@ -177,6 +178,23 @@ float car_value(const Auto& car) {
     for (const auto& f : car.fitted())
         if (const PartDef* d = car.def().part(f.id)) v += part_value(*d, f.condition, f.wiggle);
     return v;
+}
+
+int missing_stock_parts(const Auto& car) {
+    Auto full(car.def());
+    full.fill_stock(3);
+    int n = 0;
+    for (const auto& f : full.fitted())
+        if (!car.is_fitted(f.id) && !car.conflict(f.id) && !car.stood_in(f.id)) ++n;
+    return n;
+}
+
+int condition_percent(const Auto& car) {
+    Auto full(car.def());
+    full.fill_stock(3);
+    const float perfect = car_value(full);
+    if (perfect <= 0) return 0;
+    return std::clamp(int(std::lround(car_value(car) / perfect * 100)), 0, 100);
 }
 
 }  // namespace gh

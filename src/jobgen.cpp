@@ -96,7 +96,51 @@ bool load_comments(const AssetPack& pack, CommentBook& book) {
                 book.customers.push_back(c);
             }
     }
+    if (auto bike = pack.read_bytes("jobs/random/comments_bike.txt")) {
+        CommentBook more;
+        parse_comments(std::string(bike->begin(), bike->end()), more);  // symptoms and causes only
+        book.bike_symptom = std::move(more.symptom);
+        book.bike_cause = std::move(more.cause);
+    }
     return true;
+}
+
+std::string bike_words(const std::string& text, const JobRandom& rnd) {
+    struct Swap { const char* from; const char* to; };
+    static const Swap kPhrases[] = {{"fender bender", "spill"}, {"wheels and suspension", "wheels and forks"},
+                                    {"previous driver", "previous rider"}};
+    static const Swap kWords[] = {{"cars", "bikes"}, {"vehicle", "motorcycle"}, {"driver", "rider"}, {"drive", "ride"},
+                                  {"driving", "riding"}, {"drove", "rode"}, {"driven", "ridden"}};
+    std::string s = text;
+    auto is_word = [](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '\''; };
+    auto swap_all = [&](const std::string& from, const std::function<std::string()>& to) {
+        std::string out;
+        for (size_t i = 0; i < s.size();) {
+            bool hit = i + from.size() <= s.size() && (i == 0 || !is_word(s[i - 1])) &&
+                       (i + from.size() == s.size() || !is_word(s[i + from.size()]));
+            if (hit)
+                for (size_t k = 0; k < from.size() && hit; ++k)
+                    hit = std::tolower(static_cast<unsigned char>(s[i + k])) == from[k];
+            if (!hit) { out += s[i++]; continue; }
+            std::string w = to();
+            if (std::isupper(static_cast<unsigned char>(s[i]))) w[0] = char(std::toupper(static_cast<unsigned char>(w[0])));
+            out += w;
+            i += from.size();
+        }
+        s = out;
+    };
+    for (const auto& p : kPhrases) swap_all(p.from, [&] { return std::string(p.to); });
+    for (const auto& w : kWords) swap_all(w.from, [&] { return std::string(w.to); });
+    swap_all("car", [&] { return std::string(rnd() < 0.25f ? "motorcycle" : "bike"); });
+    return s;
+}
+
+bool bike_face(const std::string& happy_picture) {
+    std::string f;
+    for (char c : happy_picture) f += char(std::tolower(static_cast<unsigned char>(c)));
+    for (const char* k : {"biker-", "fonz-", "cop-", "teen-", "biff-", "damage-", "meat-", "cap-"})
+        if (f.rfind(k, 0) == 0) return true;
+    return false;
 }
 
 std::string expand_comment(const CommentBook& book, const std::string& text, const CommentContext& ctx, const JobRandom& rnd) {
@@ -249,6 +293,8 @@ std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const J
     if (job.start.empty()) return std::nullopt;
     job.fee = std::round(fee * 1.25f);
     if (t.pay) job.fee = std::max(kMinFee, std::round(fee * 1.25f * pay_factor(t.skill)));
+    // Bikes: cheaper parts but about twice the bolts per part (pace sim: half the pay per bolt), so the labour pays more.
+    if (t.pay && def.kind == VehicleKind::bike) job.fee = std::round(job.fee * bike_labour(t.skill));
     job.complete.push_back({1, 0, 3});
     int n_parts = int(job.start.size());
     job.anxiety = n_parts <= 2 ? 0 : n_parts <= 5 ? 1 : n_parts <= 10 ? 2 : 3;
@@ -256,7 +302,13 @@ std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const J
     // What the customer says (0x450c8c).
     std::vector<std::string> said;
     static const std::vector<std::string> kNone;
+    const bool bike = def.kind == VehicleKind::bike;
     auto get = [&](const std::map<std::string, std::vector<std::string>>& m, const std::string& k) -> const std::vector<std::string>& {
+        if (bike) {  // half the time a motorcycle line, when there is one
+            const auto& alt = &m == &book.symptom ? book.bike_symptom : book.bike_cause;
+            auto b = alt.find(k);
+            if (b != alt.end() && !b->second.empty() && rnd() < 0.5f) return b->second;
+        }
         auto it = m.find(k);
         return it == m.end() ? kNone : it->second;
     };
@@ -316,8 +368,12 @@ std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const J
     }
 
     std::vector<const CommentBook::Customer*> people;  // the original's customers, plus ours when allowed
+    const bool bikers = bike && rnd() < 0.7f;  // most bike jobs come from bike people
     for (const auto& c : book.customers)
-        if (!c.added || t.new_customers) people.push_back(&c);
+        if ((!c.added || t.new_customers) && (!bikers || bike_face(c.happy))) people.push_back(&c);
+    if (people.empty())
+        for (const auto& c : book.customers)
+            if (!c.added || t.new_customers) people.push_back(&c);
     const CommentBook::Customer& who = *people[pick(people.size(), rnd)];
     std::string request;
     if (rnd() > 0.5f && !who.pre.empty()) request = expand_comment(book, who.pre, {}, rnd) + " ";
@@ -329,9 +385,11 @@ std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const J
     }
     auto lower = [](std::string f) { for (char& c : f) c = char(std::tolower(static_cast<unsigned char>(c))); return f; };
     job.images = {"jobs/random/" + lower(who.sad), "jobs/random/" + lower(who.happy)};
+    std::string thank = expand_comment(book, who.thank, {}, rnd);
+    if (bike) { request = bike_words(request, rnd); comment = bike_words(comment, rnd); thank = bike_words(thank, rnd); }
     job.phases.push_back({0, request, 0});
     job.phases.push_back({1, comment, 0});
-    job.phases.push_back({2, expand_comment(book, who.thank, {}, rnd), 1});
+    job.phases.push_back({2, thank, 1});
     return job;
 }
 
@@ -339,6 +397,11 @@ std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const J
 
 float pay_factor(int skill) {
     static const float f[] = {1.0f, 1.2f, 1.4f, 1.6f, 1.8f};  // gentle: the career is meant to take a while
+    return f[std::clamp(skill, 0, 4)];
+}
+
+float bike_labour(int skill) {
+    static const float f[5] = {1.9f, 1.9f, 1.9f, 2.0f, 2.8f};
     return f[std::clamp(skill, 0, 4)];
 }
 
@@ -399,7 +462,10 @@ nlohmann::json job_to_json(const Job& j) {
     for (const auto& p : j.phases) o["phases"].push_back({{"type", p.type}, {"text", p.text}, {"image", p.image}});
     for (const auto& r : j.start) o["start"].push_back({r.type, r.subject, r.condition});
     for (const auto& r : j.complete) o["complete"].push_back({r.type, r.subject, r.condition});
-    for (const auto& e : j.extras) o["extras"].push_back({int(e.kind), e.a, e.b, e.minutes, e.pay});
+    for (const auto& e : j.extras) {
+        o["extras"].push_back({int(e.kind), e.a, e.b, e.minutes, e.pay});
+        if (!e.parts.empty()) o["extras"].back().push_back(e.parts);
+    }
     if (j.paint >= 0) o["paint"] = j.paint;
     if (j.budget > 0) o["budget"] = j.budget;
     if (j.arrive_worn > 0) o["worn"] = j.arrive_worn;
@@ -429,8 +495,9 @@ std::optional<Job> job_from_json(const nlohmann::json& o) {
         if (o.contains("extras"))
             for (const auto& e : o["extras"]) {
                 Job::Extra x;
-                x.kind = Job::Extra::Kind(std::clamp(e.at(0).get<int>(), 0, int(Job::Extra::rusty)));
+                x.kind = Job::Extra::Kind(std::clamp(e.at(0).get<int>(), 0, int(Job::Extra::perf)));
                 x.a = e.at(1).get<int>(); x.b = e.at(2).get<int>(); x.minutes = e.at(3).get<int>(); x.pay = e.at(4).get<float>();
+                if (e.size() > 5) x.parts = e.at(5).get<std::vector<int>>();
                 j.extras.push_back(x);
             }
         j.paint = o.value("paint", -1);

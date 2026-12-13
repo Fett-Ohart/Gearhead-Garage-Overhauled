@@ -1,0 +1,207 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_wheels.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Front Right Drag Slick Tyre parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "^frtyre_slick",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "^frtyre_slick",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 2784,
+"type": "VEC3",
+"min": [
+-24.0,
+-24.0,
+-10.600000381469727
+],
+"max": [
+24.0,
+24.0,
+9.600000381469727
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 2784,
+"type": "VEC3",
+"min": [
+-0.999532163143158,
+-0.999532163143158,
+-0.9785405397415161
+],
+"max": [
+0.999532163143158,
+0.999532163143158,
+0.5299448370933533
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 2784,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 864,
+"type": "VEC3",
+"min": [
+-22.600000381469727,
+-22.600000381469727,
+8.699999809265137
+],
+"max": [
+22.600000381469727,
+22.600000381469727,
+10.600000381469727
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 864,
+"type": "VEC3",
+"min": [
+-0.4689580202102661,
+-0.4689580202102661,
+0.8832176923751831
+],
+"max": [
+0.4689580202102661,
+0.4689580202102661,
+0.9785405397415161
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 864,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 33408,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 33408,
+"byteLength": 33408,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 66816,
+"byteLength": 22272,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 89088,
+"byteLength": 10368,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 99456,
+"byteLength": 10368,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 109824,
+"byteLength": 6912,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Rubber",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.09,
+0.09,
+0.095,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Rubber",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "wheel_sw_slick.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 116736
+}
+]
+}

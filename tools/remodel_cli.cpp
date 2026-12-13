@@ -1,9 +1,11 @@
 // Remodel helper (no window): the same steps as Model Creator > OPEN "Official: <car>" and MAKE CAR.
 //   gh_remodel export <assets> <car folder> <model.json>   official car -> Model Creator model file
 //   gh_remodel make <assets> <model.json> <custom root>    model file -> <custom root>/hd/cars/<car>/ (Enhanced model)
+//   gh_remodel starter <assets> <bike type 0-6> <model.json>   a Model Creator NEW bike starter (gh::bike_starter_names)
 //   gh_remodel car <assets> <model.json> <custom root>     MAKE CAR for a new model (one car per trim) into
 //                                                          <custom root>/cars/, with the job-length check; GH_TRIS=1
-//                                                          also lists the triangles of each part
+//                                                          also lists the triangles of each part; the model's
+//                                                          "library" parts (tyres and rims) are fitted to each car
 // The custom root is <userdata>/custom. Model files can be opened and changed in the Model Creator as usual.
 #include <cstdio>
 #include <cstdlib>
@@ -23,6 +25,12 @@ int main(int argc, char** argv) {
     if (!pack.open(argv[2])) { std::fprintf(stderr, "no asset pack at %s\n", argv[2]); return 1; }
     std::string err;
     gh::ModelDoc doc;
+    if (mode == "starter") {
+        doc = gh::starter_bike(std::atoi(argv[3]));
+        std::ofstream(argv[4]) << gh::model_to_json(doc).dump();
+        std::printf("%zu pieces\n", doc.pieces.size());
+        return 0;
+    }
     if (mode == "export") {
         if (!gh::model_from_car(pack, argv[3], doc, err, true)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
         std::ofstream(argv[4]) << gh::model_to_json(doc).dump();
@@ -51,7 +59,7 @@ int main(int argc, char** argv) {
             const std::string folder = gh::custom_folder_name(d.name, taken);
             taken.push_back(folder);
             std::string report;
-            if (!gh::write_model_car(d, argv[4], folder, 1000 + int(std::hash<std::string>{}(folder) % 8000), err, &stats, &report)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
+            if (!gh::write_model_car(d, argv[4], folder, 1000 + int(std::hash<std::string>{}(folder) % 8000), err, &stats, &report, &pack)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
             std::printf("%s: %zu triangles, %s\n", folder.c_str(), gh::model_triangles(d), report.c_str());
             if (std::getenv("GH_TRIS")) {
                 std::map<std::string, size_t> per;

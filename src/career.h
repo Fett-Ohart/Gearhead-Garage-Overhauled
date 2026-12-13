@@ -30,7 +30,13 @@ inline constexpr std::array<Act, 5> kActs{{
     {125, 129, 4},  // Act 5: race season
 }};
 inline constexpr int kDecemberFirst = 130, kDecemberLast = 132;
+// Chapter 3 "Two Wheels" (story/chapter3.json, Enhanced): opens once Chapter 2 is done. Four acts of three.
+inline constexpr int kChapter3First = 200, kChapter3Last = 211;
+bool chapter3_job(int id);
 
+// Where a story job sits in the story: its own number, or for a job placed with "after" the number it follows (so it
+// belongs to that job's act and comes right after it).
+int story_slot(const Job& j);
 // Every story job in the list with a number below the act (or chapter) done. Jobs not in the list count as done.
 bool chapter1_done(const Mechanic& m, const std::vector<Job>& jobs);
 bool act_done(const Mechanic& m, const std::vector<Job>& jobs, int act);
@@ -45,15 +51,20 @@ std::optional<std::string> check_skill_enhanced(Mechanic& m, const std::vector<J
 float story_fee(const Job& j, bool enhanced);
 
 // Random jobs needed before the next story customer turns up (Enhanced): none for the first three story
-// jobs, then 1-2 in Chapter 1 and 2-4 in Chapter 2. The roll is kept on the mechanic so it stays put.
+// jobs, then 1-2 in Chapter 1 and 2-4 in Chapter 2 (1 before a job placed "after" another). The roll is kept on the
+// mechanic so it stays put.
 int story_gap(const Mechanic& m, const Job& next);
 bool story_ready(const Mechanic& m, const Job& next);
 
 // Chapter 2 jobs from story/chapter2.json: a readable list (car by folder, parts by name, faces from the random
 // customers' pictures) turned into ordinary jobs. Fails with a message on any unknown car, part or field.
+// Cars are read with their Enhanced parts kit merged whatever the switch says (from kits, else from pack), so a job may
+// name kit parts. A job marked "kit": true that names a part its car doesn't have (no kit for it) is left out quietly.
+// "after": <job number> places a job in the story right after that one (story_slot).
 bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::vector<CarInfo>& cars, std::vector<Job>& out,
-                 std::string& error);
-bool load_story(const AssetPack& pack, const std::vector<CarInfo>& cars, std::vector<Job>& out, std::string& error);
+                 std::string& error, const AssetPack* kits = nullptr);
+bool load_story(const AssetPack& pack, const std::vector<CarInfo>& cars, std::vector<Job>& out, std::string& error,
+                const AssetPack* kits = nullptr);
 
 // The next story job. Original: the lowest undone job below 100, like the original. Enhanced: the December jobs
 // first in December (once Chapter 1 is done), then Chapter 1, then Chapter 2 act by act; when the next act
@@ -66,6 +77,8 @@ const char* gate_rumour(int act);
 // The note before the first Chapter 2 job.
 extern const char* const kChapter2Title;
 extern const char* const kChapter2Note;
+extern const char* const kChapter3Title;
+extern const char* const kChapter3Note;
 
 // The paint chart's 27 colours by name, as customers ask for them ("Forest Green"); "" out of range.
 const char* paint_name(int index);
@@ -106,6 +119,8 @@ float paint_value_factor(int worn);
 // Job extras (Enhanced): none at Learning and Novice, sometimes one at Handy, one or two at Expert, two or three at
 // Mekada. Each adds to the fee and a sentence to the request ("Oh, and my kid wants the Flames sticker on the
 // Hood."). Deadlines pay a tip instead of being required.
+// A bike customer's words for an upgrade extra: loud pipes, the bobber look, a track day, chrome, a long ride.
+std::string bike_upgrade_line(const std::string& part, const std::function<float()>& rnd);
 void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals, int skill, const std::function<float()>& rnd);
 // Parts to put on the car before it comes in (the ones a "take it off" extra asks about).
 void extras_setup(const Job& job, Auto& car);

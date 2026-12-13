@@ -6,6 +6,7 @@
 #include <SDL3/SDL.h>
 
 #include <array>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -13,6 +14,8 @@
 
 #include "assets.h"
 #include "cardef.h"
+#include "kit.h"
+#include "model.h"
 
 namespace gh {
 
@@ -32,6 +35,19 @@ std::string custom_folder_name(const std::string& name, const std::vector<std::s
 // Rewrites <custom_root>/cars/index.json and MANIFEST.txt from the car folders there.
 bool write_custom_index(const std::string& custom_root, std::string& error);
 
+struct OfficialStats;
+
+// Where an add-on part sits, relative to its mesh as loaded: moved (units), turned (degrees about x, y, z through the
+// middle of its box, z first) and sized (factor per axis, about the same middle).
+struct PartPlace {
+    std::array<float, 3> move{0, 0, 0}, turn{0, 0, 0}, size{1, 1, 1};
+    bool identity() const;
+    Mat4 matrix(Vec3 pivot) const;
+    Mat4 inverse(Vec3 pivot) const;
+};
+// "Stock car 49 parts, 77 bolts (official 32-49 parts, 30-73 bolts): jobs as long as theirs." (stock parts only)
+std::string job_length_report(const CarDef& def, const OfficialStats& s);
+
 class CarEditor {
 public:
     // Screen layout (640x480).
@@ -45,7 +61,9 @@ public:
     void refresh(const AssetPack& official, const AssetPack& custom);
     const std::vector<EditorCar>& cars() const { return cars_; }
 
-    // Loads a car's definition (its car.json as is, and the parts read from it).
+    // Loads a car's definition (its car.json as is, and the parts read from it). An official car opened while the
+    // parts kit is on (Enhanced) also brings its add-on parts: the shipped kit (parts/cars/<car>/ in from) and the
+    // player's overlay (overlay_pack()); those can be changed, the official parts stay read only.
     bool open(const AssetPack& from, const EditorCar& car, std::string& error);
     bool has_car() const { return has_car_; }
     const EditorCar& car() const { return car_; }
@@ -104,6 +122,36 @@ public:
     // Writes the open car's car.json back to its folder in custom_root (own cars only).
     bool save(const std::string& custom_root, std::string& error);
 
+    // ---- Add-on parts of an official car (Enhanced parts kit + the player's overlay) ----
+    bool addons() const { return has_car_ && addons_; }
+    bool is_addon(int part) const;      // a kit part (shipped or the player's), green in the list
+    bool is_removed(int part) const;    // a shipped kit part the player took out (shown to restore)
+    bool is_shipped(int part) const;    // in the shipped kit (removing hides it; the player's own are deleted)
+    bool can_edit(int part) const;      // own car's part, or an add-on part still in
+    void remove_addon(int part);        // shipped: hidden (restore brings it back); the player's own: deleted
+    void restore_addon(int part);
+    int copy_addon(int part);           // a new add-on part like this one (new id and mesh); its index, or -1
+    PartPlace place(int part) const;
+    void set_place(int part, const PartPlace& p);  // the part's bolts move with it
+    void nudge(int part, int what, int axis, float amount);  // what: 0 move (units), 1 turn (degrees), 2 size (units)
+    bool move_bolt(int part, int bolt, const std::array<float, 3>& at);
+    // The car's geometry as loaded (removed parts' meshes included) and the shown one: copies and placements applied.
+    void set_base_model(const Model& m);
+    void build_model(Model& out) const;
+    std::string geometry_key() const;   // changes whenever build_model would give something else
+    // The car as the game will have it: removed parts left out with every rule naming them.
+    CarDef live_def() const;
+    // The changes made since the car was opened, put into an overlay read from disk (kit.h open_overlay): changed or
+    // new add-ons (overlay_put; moved / copied ones with their meshes from the shown model), deleted ones
+    // (overlay_remove), taken out / restored shipped ones (overlay_take_out / overlay_restore) and official parts'
+    // changed rules ("set" patches). Entries it didn't touch (other tools': FIT CARS) stay as they are.
+    void apply_changes(PlayerOverlay& o, const Model& shown) const;
+    // SAVE for an official car: open_overlay + apply_changes + save_overlay (custom index rewritten).
+    bool save_addons(const std::string& custom_root, const Model& shown, std::string& error);
+    bool place_mode = false;  // the fields panel shows Move / Turn / Size for the chosen add-on part
+    int held_bolt = -1;       // bolt mode: the bolt picked up (the next click on the part puts it there)
+    std::string pending;      // a panel button the game carries out ("reset_addons": asks, then reset_overlay)
+
     // The fields panel (kInfo) and typing into its boxes.
     Relation rel_mode = Relation::none;  // while set, clicks in the parts list tick that relation for the chosen part
     bool click(float x, float y);        // true if the panel took the click
@@ -119,6 +167,10 @@ private:
     enum class Field { none, car_name, part_name, cost_min, cost_max };
     struct Hot { SDL_Rect r; std::string id; };
     std::vector<Hot> hots() const;
+    Vec3 pivot_of(const std::string& mesh) const;
+    Vec3 extent_of(const std::string& mesh) const;
+    std::string source_mesh(const std::string& mesh) const;  // a copy's original mesh
+    std::set<int> removed_ids() const;
     void begin_edit();
     void reparse();
     void set_record(int part, int tag, const nlohmann::json& v);
@@ -133,6 +185,12 @@ private:
     EditorCar car_;
     CarDef def_;
     nlohmann::json doc_;
+    nlohmann::json plain_doc_;   // car.json as is (SAVE COPY of an official car copies only that)
+    CarDef base_def_;            // car.json + the shipped kit (is_shipped)
+    CarDef opened_def_;          // + the overlay, removed parts kept: what SAVE measures changes against
+    std::set<int> opened_removed_;
+    bool addons_ = false;
+    Model base_;                 // geometry as loaded
     bool has_car_ = false;
 };
 

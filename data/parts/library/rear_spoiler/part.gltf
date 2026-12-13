@@ -1,0 +1,194 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Rear Spoiler",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$spoiler",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$spoiler",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 5472,
+"type": "VEC3",
+"min": [
+-6.25,
+-7.668639183044434,
+-50.40005874633789
+],
+"max": [
+6.25,
+7.668000221252441,
+50.39994430541992
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 5472,
+"type": "VEC3",
+"min": [
+-0.9991316795349121,
+-0.9999709725379944,
+-1.0
+],
+"max": [
+0.9991316795349121,
+0.9999709725379944,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 5472,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 1800,
+"type": "VEC3",
+"min": [
+-2.25,
+-7.668639183044434,
+-38.20005798339844
+],
+"max": [
+4.75,
+-6.656067848205566,
+38.19994354248047
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 1800,
+"type": "VEC3",
+"min": [
+-0.9926270842552185,
+-0.9999281764030457,
+-0.9929376244544983
+],
+"max": [
+0.9926270842552185,
+0.9999281764030457,
+0.9929376244544983
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 1800,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 65664,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 65664,
+"byteLength": 65664,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 131328,
+"byteLength": 43776,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 175104,
+"byteLength": 21600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 196704,
+"byteLength": 21600,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 218304,
+"byteLength": 14400,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "MultiMatPaint",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+0.99,
+0.17,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 232704
+}
+]
+}
