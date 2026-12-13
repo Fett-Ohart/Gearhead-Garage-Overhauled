@@ -17,7 +17,7 @@ Rusty paint, top to bottom. My {friend} will lose their mind.
 And don't make it shiny. Make it Rusty. Shiny is boring.
 Oh, and I saw a Rusty one at the show. Like that, please.
 And the paint should be Rusty. I want it to look old and mean.
-And I'm going Rusty. Everyone else at {place} has shiny.
+And I'm going Rusty. Everyone else in town has shiny.
 Make it Rusty, please. Then nobody will want to steal it.
 @extra_rusty age=senior
 And give it Rusty paint. Back in my day it came that way for free.
