@@ -74,7 +74,7 @@ def chevrolet_tahoe():
     L, W = 328, 128
     xf, xr = L / 2, -L / 2
     ys, yb, yr = G + 26, G + 82, G + 122
-    axf, axr, R = 104, -85, 24.5
+    axf, axr, R = 104, -85, 25.7  # 265/70R17 (803 mm; was 24.5, 12.33)
     a1 = axf - R - ARCH
     a0 = axr + R + ARCH
     doors = [("Front Door", 6, a1), ("Rear Door", a0, 6)]

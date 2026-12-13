@@ -66,7 +66,7 @@ def ford_expedition():
     L, W = 335, 128
     xf, xr = L / 2, -L / 2
     ys, yb, yr = G + 28, G + 84, G + 124
-    axf, axr, R = 108, -85, 25
+    axf, axr, R = 108, -85, 25.5  # 265/70R17 (803 mm; was 25, 12.33)
     a1, a0 = axf - R - ARCH, axr + R + ARCH
     doors = [("Front Door", 4, a1), ("Rear Door", a0, 4)]
     m, g, d, shl, parts, prof = two_box(
@@ -208,7 +208,7 @@ def toyota_4runner():
     L, W = 307, 120
     xf, xr = L / 2, -L / 2
     ys, yb, yr = G + 28, G + 80, G + 115
-    axf, axr, R = 94, -85, 24
+    axf, axr, R = 94, -85, 24.75  # 265/70R16 (777 mm; was 24, 12.33)
     a1, a0 = axf - R - ARCH, axr + R + ARCH
     doors = [("Front Door", -6, a1), ("Rear Door", a0, -6)]
     m, g, d, shl, parts, prof = two_box(
