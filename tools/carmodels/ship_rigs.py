@@ -14,6 +14,11 @@ import rigs_semis  # noqa: E402
 import rigs_campers  # noqa: E402
 import rigs_rvs  # noqa: E402
 from rigkit import save_kind  # noqa: E402
+from rig_upgrades import PERF  # noqa: E402
+
+
+def part_name(p):
+    return next((r["value"] for r in p.get("record", []) if r.get("tag") == 301), None)
 
 # (folder, save id, min skill, kind, builder, inside parts). Ids never change once shipped: saves refer to them.
 SHIPPED = [(stem, 750 + k, 1, "rig", fn, ()) for k, (stem, fn) in enumerate(rigs_semis.SEMIS)]
@@ -45,6 +50,19 @@ def main(out, gh_remodel, only=()):
             cj = json.load(open(os.path.join(src, "car.json")))
             assert cj.get("kind") == kind, (folder, cj.get("kind"))
             cj.update({"id": vid, "name": real_name, "min_skill": skill})
+            mutex = {}
+            for p in cj.get("parts", []):
+                rv = {x["tag"]: x["value"] for x in p.get("record", [])}
+                mutex[rv.get(300)] = rv.get(309, 0)
+            for p in cj.get("parts", []):  # an attach on a part that has an upgrade is met by the upgrade (AMEA)
+                rec = {x["tag"]: x for x in p.get("record", [])}
+                deps = (rec.get(307, {}).get("value") or {}).get("ints", [])
+                if 310 in rec and any(mutex.get(d) for d in deps):
+                    rec[310]["value"] = 1
+            for p in cj.get("parts", []):  # catalog upgrades: their HP / handling / looks (comfort inside)
+                pf = PERF.get(part_name(p))
+                if pf:
+                    p["perf"] = {"hp": pf[0], "handling": pf[1], "looks": pf[2]}
             json.dump(cj, open(os.path.join(src, "car.json"), "w"), indent=1)
             dst = os.path.join(out, "cars", folder)
             shutil.rmtree(dst, ignore_errors=True)
