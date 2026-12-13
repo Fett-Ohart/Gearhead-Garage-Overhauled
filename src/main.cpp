@@ -29,6 +29,7 @@
 #include "lotlist.h"
 #include "autocar.h"
 #include "jobgen.h"
+#include "talk.h"
 #include "jobs.h"
 #include "junkyard.h"
 #include "career.h"
@@ -539,6 +540,14 @@ int main(int argc, char** argv) {
     gh::CommentBook comment_book;
     if (!gh::load_comments(pack, comment_book)) SDL_Log("no random jobs (jobs/random/comments.txt)");
     std::optional<gh::Job> random_job, job_offer;
+    gh::talk::Library talk_lib;  // Enhanced customer talk (talk.h): who says what, moods, events
+    {
+        std::string err;
+        if (!gh::talk::load_library(pack, comment_book, talk_lib, err)) SDL_Log("customer talk: %s", err.empty() ? "none in the pack" : err.c_str());
+        else SDL_Log("customer talk: %zu lines, %zu people", talk_lib.size(), talk_lib.cast.size());
+    }
+    std::optional<gh::talk::FindOffer> find_order;  // a find-me-a-car order being offered
+    std::optional<gh::Job> call_job;                // the job as it would be after a phone call's wish
     auto job_by_id = [&](int id) -> const gh::Job* {
         if (id != gh::kRandomJobId) return gh::find_job(jobs, id);
         return random_job ? &*random_job : job_offer ? &*job_offer : nullptr;
@@ -1875,6 +1884,35 @@ int main(int argc, char** argv) {
         return std::string();
     };
     auto job_fee = [&](const gh::Job& j) { return gh::story_fee(j, settings.updated()); };
+    auto talk_on = [&] { return settings.updated() && !talk_lib.cats.empty(); };
+    auto talk_rnd = [] { return SDL_randf(); };
+    // What the talk needs to know about the shop and the vehicle (Enhanced).
+    auto talk_input = [&](const gh::CarInfo* ci, const gh::CarDef* def) {
+        gh::talk::DressInput in;
+        gh::Mechanic* m = mech();
+        in.car = ci;
+        if (ci) in.kind_id = gh::kind_key(*ci);
+        in.noun = def ? gh::kind_profile(*def).noun : gh::kind_profile(in.kind_id).noun;
+        in.skill = m ? m->skill : 0;
+        if (m) {
+            in.player = m->name;
+            for (const gh::OwnedCar* oc : m->lot_cars())
+                if (const gh::CarInfo* li = gh::find_car(car_infos, oc->car_id)) in.lot.push_back(gh::talk::short_car_name(li->name, li->id));
+        }
+        in.when = gh::talk::When::now();
+        in.def = def;
+        in.pack = &pack;
+        in.value_of = [&](int id) {
+            const gh::CarInfo* vi = gh::find_car(car_infos, id);
+            gh::CarDef vd;
+            std::string err;
+            if (!vi || !gh::load_cardef(pack_for(vi->folder), vi->folder, vd, err) || vd.parts.empty()) return 1500.0f;
+            gh::Auto a(vd);
+            a.fill_stock(2);
+            return gh::car_value(a);
+        };
+        return in;
+    };
     // Enhanced: the job's extra rules (paint, budget, tabs) on a line under the request.
     auto with_rules = [&](const gh::Job& j, const std::string& text) {
         if (!settings.updated()) return text;
@@ -1949,6 +1987,7 @@ int main(int argc, char** argv) {
         else m->job_start_bin = bank.bin;
         if (j.id == gh::kRandomJobId) {
             gh::Job copy = j;  // j may be the offer itself
+            if (copy.talk.is_object()) copy.talk["paint_in"] = c.paint;  // what the customer notices at pickup
             m->random_job = gh::job_to_json(copy);
             random_job = std::move(copy);
             job_offer.reset();
@@ -2005,7 +2044,7 @@ int main(int argc, char** argv) {
         gh::Mechanic* m = mech();
         const gh::Job* j = m ? job_by_id(m->job) : nullptr;
         if (!j) return;
-        const float fee = job_fee(*j);
+        float fee = job_fee(*j);
         const bool random = j->id == gh::kRandomJobId;
         if (j->id != gh::kRandomJobId) m->set_job_done(j->id);
         gh::count_job(*m, random, SDL_randf(), j->special);
@@ -2014,9 +2053,55 @@ int main(int argc, char** argv) {
             gh::note_job_paid(*m, *j, car_is_workshop && car_state ? car_state.get() : nullptr, m->work_time - m->job_start_time,
                               ji ? ji->folder : std::string());
         }
+        // Enhanced customer talk: what they say and the face they make as the car leaves, a tip or a short payment.
+        std::string talk_thanks, talk_image, talk_note, reward_note;
+        if (talk_on() && random && j->talk.is_object()) {
+            auto st = gh::talk::State::from_json(m->talk);
+            const gh::CarInfo* ji = gh::find_car(car_infos, j->car_id);
+            const bool here = car_state && car_def.id == j->car_id;
+            auto in = talk_input(ji, here ? &car_def : nullptr);
+            gh::talk::Pickup p;
+            p.seconds = m->work_time - m->job_start_time;
+            p.paint_in = j->talk.value("paint_in", -1);
+            p.paint_out = m->job_paint >= 0 ? m->job_paint : p.paint_in;
+            p.worn_in = j->arrive_worn;
+            p.worn_out = m->job_worn >= 0 ? m->job_worn : p.worn_in;
+            if (here) {  // custom parts nobody asked for (D6)
+                std::vector<int> asked = j->has;
+                for (const auto& e : j->extras) {
+                    if (e.kind == gh::Job::Extra::upgrade) asked.push_back(e.a);
+                    asked.insert(asked.end(), e.parts.begin(), e.parts.end());
+                }
+                for (const auto& f : car_state->fitted())
+                    if (const gh::PartDef* d = car_def.part(f.id); d && d->custom && std::find(asked.begin(), asked.end(), f.id) == asked.end()) ++p.upgrades;
+            }
+            int decal_asks = 0;
+            for (const auto& e : j->extras) decal_asks += e.kind == gh::Job::Extra::decal;
+            p.decals = std::max(0, int(m->job_decals.size()) - decal_asks);
+            const auto res = gh::talk::pickup(talk_lib, st, *j, p, in, talk_rnd);
+            fee = std::round(fee * res.fee_factor);
+            talk_thanks = res.text;
+            if (const gh::talk::Person* who = talk_lib.person(gh::talk::job_person(*j))) talk_image = gh::talk::portrait(*who, res.mood, pack);
+            talk_note = res.note;
+            if (!res.title.empty() && std::find(m->titles.begin(), m->titles.end(), res.title) == m->titles.end()) {
+                m->titles.push_back(res.title);
+                reward_note = "You've earned the title \"" + res.title + "\".";
+            }
+            // achievements (D15)
+            if (res.turned_around) gh::add_stat(*m, "turned_around");
+            if (gh::talk::job_flag(*j, "rush") && gh::extras_tip(*j, p.seconds) > 0) gh::add_stat(*m, "rush_on_time");
+            if (j->talk.value("referred", false)) gh::add_stat(*m, "referrals");
+            if (!j->talk.value("visitor", std::string()).empty() && j->talk.value("visitor", std::string()) != "legend") gh::add_stat(*m, "holiday_jobs");
+            int met = 0, everyone = 0, most = 0;
+            for (const auto& [id, l] : st.people) { met += l.jobs > 0; most = std::max(most, l.jobs); }
+            for (const auto& pp : talk_lib.cast) everyone += pp.kind != "story";
+            gh::best_stat(*m, "people_met", met);
+            gh::best_stat(*m, "best_regular", most);
+            if (everyone > 0 && met >= everyone) m->stats["met_everyone"] = 1;
+            m->talk = st.to_json();
+        }
         // Enhanced rewards: a story payoff's title and bonus (or a car instead of the bonus), or a random
         // customer short on cash offering a car instead of the fee.
-        std::string reward_note;
         int offer_car = -1;
         if (settings.updated() && !random) {
             if (!j->reward_title.empty()) {
@@ -2083,8 +2168,10 @@ int main(int argc, char** argv) {
         m->job_start_bin.clear();
         const gh::JobPhase* thanks = j->thanks();
         sounds.play("sound/Sound16/misc/cashreg.wav");
-        show(gh::Dialog::job("Job Complete!", thanks ? thanks->text : "", thanks ? job_image(*j, thanks->image) : "",
+        show(gh::Dialog::job("Job Complete!", !talk_thanks.empty() ? talk_thanks : thanks ? thanks->text : "",
+                             !talk_image.empty() ? talk_image : thanks ? job_image(*j, thanks->image) : "",
                              j->difficulty(), "$" + money(fee), "", {"ok"}));
+        if (!talk_note.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, "Payment", talk_note));
         if (!reward_note.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, "Reward", reward_note));
         if (offer_car >= 0) {
             const gh::CarInfo* ci = gh::find_car(car_infos, offer_car);
@@ -2136,6 +2223,34 @@ int main(int argc, char** argv) {
                                  {"ok", "restart"}));
             return;
         }
+        if (talk_on()) {  // Enhanced: a check paid back, a find-me-a-car order (D9, D8)
+            auto st = gh::talk::State::from_json(m->talk);
+            auto in = talk_input(nullptr, nullptr);
+            if (auto a = gh::talk::before_next(talk_lib, st, in, talk_rnd)) {
+                m->cash += a->cash;
+                gh::add_stat(*m, "earned", a->cash);
+                show(gh::Dialog::message(gh::Dialog::Style::game, a->title, a->text + (a->cash > 0 ? "\n\n$" + money(a->cash) : std::string())));
+            }
+            if (st.wanted.active() && st.counter > st.wanted.until) {
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Find Me a Car", gh::talk::find_expired_text(talk_lib, st, in, talk_rnd)));
+            } else if (st.wanted.active()) {
+                for (const gh::OwnedCar* oc : m->lot_cars())
+                    if (oc->car_id == st.wanted.car_id) {
+                        show(gh::Dialog::confirm(gh::Dialog::Style::game, "Find Me a Car", gh::talk::find_handover_text(talk_lib, st, in, talk_rnd) +
+                                                 "\n\nHand over your " + st.wanted.car + " for $" + money(st.wanted.max_price + st.wanted.fee) + "?", "findgive"));
+                        break;
+                    }
+            } else {
+                std::vector<const gh::CarInfo*> wish;
+                for (const auto& ci : car_infos)
+                    if (ci.min_skill <= m->skill && ci.id < 1000 && ci.id != gh::kSantaCarId && ci.kind != gh::VehicleKind::bike) wish.push_back(&ci);
+                if (auto f = gh::talk::find_offer(talk_lib, st, wish, in, talk_rnd)) {
+                    find_order = *f;
+                    show(gh::Dialog::confirm(gh::Dialog::Style::game, "Find Me a Car", f->text + "\n\nTake the order?", "findorder"));
+                }
+            }
+            m->talk = st.to_json();
+        }
         const bool december = [] {
             SDL_Time t = 0;
             SDL_DateTime dt{};
@@ -2168,9 +2283,16 @@ int main(int argc, char** argv) {
                 if (settings.updated() && ci.id == gh::kSantaCarId && !december) continue;  // Santa's Sleigh: December only
                 pool.push_back(&ci);
             }
+            std::string visitor;  // Enhanced: a holiday visitor or the racing legend (D11, D12)
+            if (talk_on() && rumour.empty()) visitor = gh::talk::visitor_due(gh::talk::State::from_json(m->talk), gh::talk::When::now(), m->skill, talk_rnd);
+            std::vector<const gh::CarInfo*> liked;
+            for (int id : gh::talk::visitor_cars(visitor))
+                for (const auto* ci : pool) if (ci->id == id) liked.push_back(ci);
+            if (visitor == "legend" && liked.empty()) visitor.clear();  // no race car to bring
             for (int tries = 0; tries < 10 && !pool.empty() && !j; ++tries) {
                 const gh::CarInfo* ci = settings.updated() ? gh::pick_vehicle(pool, SDL_randf(), SDL_randf())
                                                            : pool[std::min(pool.size() - 1, size_t(SDL_randf() * float(pool.size())))];
+                if (!liked.empty() && tries < 5) ci = liked[std::min(liked.size() - 1, size_t(SDL_randf() * float(liked.size())))];
                 gh::CarDef def;
                 std::string err;
                 if (!gh::load_cardef(pack_for(ci->folder), ci->folder, def, err) || def.parts.empty()) continue;
@@ -2179,7 +2301,7 @@ int main(int argc, char** argv) {
                 job_offer = gh::make_random_job(comment_book, def, [] { return SDL_randf(); }, tune);
                 if (job_offer && settings.updated()) {
                     if (ci->id >= 1000) gh::add_stat(*m, "road_test");
-                    for (const auto& who : comment_book.customers) {  // one of our added customers (the teen)
+                    if (!talk_on()) for (const auto& who : comment_book.customers) {  // one of our added customers (the teen)
                         std::string sad = who.sad;
                         for (char& ch : sad) ch = char(std::tolower(static_cast<unsigned char>(ch)));
                         if (who.added && !job_offer->images.empty() && job_offer->images[0] == "jobs/random/" + sad) gh::add_stat(*m, "new_kid");
@@ -2187,7 +2309,23 @@ int main(int argc, char** argv) {
                 }
                 if (job_offer && settings.updated()) {
                     sale_refresh();  // customers only ask for stickers the catalog sells
-                    gh::add_extras(*job_offer, def, decal_sale, m->skill, [] { return SDL_randf(); });
+                    bool talked = false;
+                    if (talk_on()) {  // Enhanced customer talk: who, the mood, events, the wishes in their words
+                        auto st = gh::talk::State::from_json(m->talk);
+                        auto in = talk_input(ci, &def);
+                        talked = visitor.empty() ? gh::talk::dress_job(talk_lib, st, *job_offer, in, talk_rnd)
+                                                 : gh::talk::dress_visitor(talk_lib, st, *job_offer, visitor, in, talk_rnd);
+                        if (talked) {
+                            gh::Job& offer = *job_offer;
+                            gh::add_extras(offer, def, decal_sale, m->skill, talk_rnd,
+                                           [&](const std::string& k, const std::map<std::string, std::string>& sl, const std::string& line) {
+                                               return gh::talk::extra_line(talk_lib, st, offer, k, sl, line, talk_rnd); });
+                            gh::talk::mood_deal(talk_lib, st, offer, in, talk_rnd);
+                            if (gh::talk::job_person(offer) == "teen") gh::add_stat(*m, "new_kid");
+                        }
+                        m->talk = st.to_json();
+                    }
+                    if (!talked) gh::add_extras(*job_offer, def, decal_sale, m->skill, [] { return SDL_randf(); });
                     job_offer->arrive_worn = gh::random_arrival_worn(SDL_randf());
                 }
                 if (job_offer && !rumour.empty())
@@ -2222,8 +2360,64 @@ int main(int argc, char** argv) {
             check_skill();
             return;
         }
+        if (purpose == "findorder" || purpose == "findgive" || purpose == "phonecall" || purpose == "haggle") {
+            gh::Mechanic* m = mech();
+            if (!m) return;
+            auto st = gh::talk::State::from_json(m->talk);
+            if (purpose == "findorder" && button == "yes" && find_order) gh::talk::accept_find(st, *find_order);
+            if (purpose == "findorder") find_order.reset();
+            if (purpose == "findgive" && button == "yes" && st.wanted.active()) {  // the customer pays and drives it away
+                for (size_t i = 0; i < m->cars.size(); ++i) {
+                    gh::OwnedCar& oc = m->cars[i];
+                    if (oc.car_id != st.wanted.car_id || oc.in_workshop || oc.job_car) continue;
+                    const float price = st.wanted.max_price + st.wanted.fee;
+                    m->cash += price;
+                    gh::add_stat(*m, "earned", price);
+                    gh::note_car_sold(*m, oc, price);
+                    gh::add_stat(*m, "found_cars");
+                    m->cars.erase(m->cars.begin() + long(i));
+                    sounds.play("sound/Sound16/misc/cashreg.wav");
+                    st.wanted = gh::talk::Wanted{};
+                    break;
+                }
+            }
+            if (purpose == "phonecall" && random_job) {  // asked either way; a yes takes the wish on
+                if (button == "yes" && call_job) random_job = *call_job;
+                random_job->talk["called"] = true;
+                m->random_job = gh::job_to_json(*random_job);
+                call_job.reset();
+            }
+            if (purpose == "haggle" && job_offer) {  // D4: the lower price, or stand firm (and maybe lose them)
+                auto in = talk_input(gh::find_car(car_infos, job_offer->car_id), nullptr);
+                job_offer->talk["haggle"] = false;
+                if (button == "yes") {
+                    std::string said = gh::talk::haggle_answer(talk_lib, st, *job_offer, true, in, talk_rnd).text;
+                    job_offer->fee = gh::talk::haggle_price(*job_offer);
+                    if (!said.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, "Deal", said));
+                    m->talk = st.to_json();
+                    start_job(*job_offer, false);
+                } else {
+                    auto a = gh::talk::haggle_answer(talk_lib, st, *job_offer, false, in, talk_rnd);
+                    if (!a.text.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, a.walk ? "No Deal" : "Deal", a.text));
+                    m->talk = st.to_json();
+                    if (!a.walk) { gh::add_stat(*m, "firm_kept"); start_job(*job_offer, false); }
+                    else job_offer.reset();
+                }
+                save_mech_raw();
+                return;
+            }
+            m->talk = st.to_json();
+            save_mech_raw();
+            return;
+        }
         if (purpose.rfind("job:", 0) == 0 && button == "ok") {
-            if (const gh::Job* j = job_by_id(std::atoi(purpose.c_str() + 4))) start_job(*j, false);
+            const gh::Job* j = job_by_id(std::atoi(purpose.c_str() + 4));
+            if (j && talk_on() && j == (job_offer ? &*job_offer : nullptr) && gh::talk::job_flag(*j, "haggle")) {
+                show(gh::Dialog::confirm(gh::Dialog::Style::game, "Haggle", "Take $" + money(gh::talk::haggle_price(*j)) + " instead of $" +
+                                         money(job_fee(*j)) + "?", "haggle"));
+                return;
+            }
+            if (j) start_job(*j, false);
         } else if (purpose.rfind("jobupdate:", 0) == 0 && button == "restart") {
             if (const gh::Job* j = job_by_id(std::atoi(purpose.c_str() + 10))) start_job(*j, true);
         }
@@ -2983,6 +3177,22 @@ int main(int argc, char** argv) {
         if (u.rfind("skill:", 0) == 0) return m->skill >= std::atoi(u.c_str() + 6);
         if (u.rfind("badge:", 0) == 0) return gh::badge_earned(*m, u.substr(6));
         return false;
+    });
+    manual.set_live("customers", [&] {  // the Customer Book (D14): everyone met, newest first
+        std::vector<gh::ManualEntry> rows;
+        const gh::Mechanic* m = mech();
+        if (!m || !talk_on()) return rows;
+        const auto st = gh::talk::State::from_json(m->talk);
+        for (const auto& met : gh::talk::met_people(talk_lib, st)) {
+            gh::ManualEntry e;
+            const std::string mood = met.log.moods.empty() ? std::string("happy") : met.log.moods.back();
+            e.face = gh::talk::portrait(*met.person, mood, pack);
+            e.name = !met.person->name.empty() ? met.person->name : met.person->call;
+            e.lines.push_back(std::to_string(met.log.jobs) + (met.log.jobs == 1 ? " job" : " jobs") + ". Left " + gh::talk::mood_words(mood) + " last time.");
+            if (!met.log.last_car.empty()) e.lines.push_back("Last car: " + met.log.last_car);
+            rows.push_back(std::move(e));
+        }
+        return rows;
     });
     auto manual_on = [&]() { return settings.updated() && !manual.pages().empty(); };
     auto open_manual = [&]() {
@@ -5273,6 +5483,41 @@ int main(int argc, char** argv) {
                 time_ms -= 1000;
                 ++m->work_time;
                 if (gh::OwnedCar* c = m->workshop_car(); c && ui.current_name() == "workshop") ++c->repair_time;
+            }
+        }
+        // Enhanced: the customer phones mid-job with one more wish (D3), once per job.
+        if (talk_on() && !dlg.open() && !menu.open() && random_job && car_state && car_def.id == random_job->car_id &&
+            ui.current_name() == "workshop" && !job_showcase_until && !job_car_leaving) {
+            gh::Mechanic* m = mech();
+            if (m && m->job == gh::kRandomJobId && gh::talk::call_due(*random_job, m->work_time - m->job_start_time)) {
+                random_job->talk["called"] = true;  // whatever comes of it, they only call once
+                m->random_job = gh::job_to_json(*random_job);
+                auto st = gh::talk::State::from_json(m->talk);
+                sale_refresh();
+                std::optional<gh::Job> wish;
+                for (int tries = 0; tries < 6 && !wish; ++tries) {
+                    gh::Job c = *random_job;
+                    const size_t n = c.extras.size();
+                    const std::string before = c.request();
+                    gh::add_extras(c, car_def, decal_sale, std::max(m->skill, 2), talk_rnd,
+                                   [&](const std::string& k, const std::map<std::string, std::string>& sl, const std::string& line) {
+                                       return gh::talk::extra_line(talk_lib, st, c, k, sl, line, talk_rnd); }, 1);
+                    if (c.extras.size() == n) continue;
+                    const auto kind = c.extras.back().kind;  // something to do now: not a part that should have come fitted, not a timer
+                    if (kind == gh::Job::Extra::remove || kind == gh::Job::Extra::deadline) continue;
+                    if (kind == gh::Job::Extra::upgrade || kind == gh::Job::Extra::wheels || kind == gh::Job::Extra::perf) c.allow_custom = true;
+                    wish = c;
+                    std::string said = c.request().size() > before.size() ? c.request().substr(before.size()) : std::string();
+                    while (!said.empty() && said[0] == ' ') said.erase(0, 1);
+                    const float pay = c.extras.back().pay;
+                    for (auto& ph : wish->phases) if (ph.type == 0) { ph.text = before; break; }  // the request stays as it was asked
+                    call_job = wish;
+                    auto in = talk_input(gh::find_car(car_infos, c.car_id), &car_def);
+                    sounds.play("sound/Sound16/job/bepbeep.wav");
+                    show(gh::Dialog::confirm(gh::Dialog::Style::game, "Phone Call", gh::talk::call_text(talk_lib, st, c, said, pay, in, talk_rnd), "phonecall"));
+                }
+                m->talk = st.to_json();
+                save_mech_raw();
             }
         }
         if (glide_t < 1) {  // the lot camera gliding to its next view

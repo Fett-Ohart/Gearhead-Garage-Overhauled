@@ -144,6 +144,7 @@ json Mechanic::to_json() const {
     j["jobs_since_car"] = jobs_since_car;
     j["jobs_since_buyer"] = jobs_since_buyer;
     if (buyer_deal.is_object()) j["buyer_deal"] = buyer_deal;
+    if (talk.is_object()) j["talk"] = talk;
     j["jobs_since_special"] = jobs_since_special;
     j["story_cars"] = story_cars;
     j["reward_cars"] = reward_cars;
@@ -209,6 +210,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         if (j.contains("jobs_since_buyer") && j["jobs_since_buyer"].is_number_integer())
             m.jobs_since_buyer = std::max(0, j["jobs_since_buyer"].get<int>());
         if (j.contains("buyer_deal") && j["buyer_deal"].is_object()) m.buyer_deal = j["buyer_deal"];
+        if (j.contains("talk") && j["talk"].is_object()) m.talk = j["talk"];
         m.jobs_since_special = std::max(0, j.value("jobs_since_special", 10));
         m.story_cars = std::max(0, j.value("story_cars", 0));
         m.reward_cars = std::max(0, j.value("reward_cars", 0));

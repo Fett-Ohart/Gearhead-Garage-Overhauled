@@ -1,0 +1,457 @@
+// Enhanced customer talk (src/talk.*): the line library, who may say what (C1-C8), the memory that keeps lines
+// fresh, mood jobs (B1-B10) and the customer events (D1-D15).
+#include <filesystem>
+#include <fstream>
+#include <random>
+#include <regex>
+
+#include "talk.h"
+
+namespace {
+
+struct TalkWorld {
+    gh::AssetPack pack;
+    gh::CommentBook book;
+    gh::talk::Library lib;
+    std::vector<gh::CarInfo> cars;
+    std::vector<gh::DecalDef> decals;
+    bool ok = false;
+    TalkWorld() {
+        if (!pack.open(assets_dir()) || !gh::load_comments(pack, book)) return;
+        gh::load_kind_profiles(pack);
+        std::string err;
+        // the library from the repository, so the test sees the lines as written (the pack may be older)
+        gh::talk::Library from_pack;
+        if (!gh::talk::load_library(pack, book, from_pack, err)) {}
+        lib = from_pack;
+        lib.cats.clear();
+        lib.pools.clear();
+        for (const auto& f : std::filesystem::directory_iterator(gh::u8path(GH_SOURCE_DIR) / "data" / "talk")) {
+            const std::string name = gh::u8str(f.path().filename());
+            if (f.path().extension() != ".txt" || name == "cast.txt") continue;
+            std::ifstream in(f.path(), std::ios::binary);
+            std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            if (!gh::talk::parse_library(text, "talk/" + name, lib, err)) { std::printf("  %s\n", err.c_str()); return; }
+        }
+        {
+            std::ifstream in(gh::u8path(GH_SOURCE_DIR) / "data" / "talk" / "cast.txt", std::ios::binary);
+            std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            if (!gh::talk::parse_cast(text, lib, err)) return;
+            for (auto& p : lib.cast) if (p.call.empty()) p.call = p.name;
+        }
+        cars = gh::list_cars(pack);
+        decals = gh::load_decals(pack);
+        ok = !lib.cats.empty() && !lib.cast.empty();
+    }
+};
+TalkWorld& talk_world() { static TalkWorld w; return w; }
+
+// One random customer from start to pickup, as main.cpp does it.
+struct Visit { gh::Job job; gh::talk::PickupResult res; const gh::CarInfo* car = nullptr; };
+std::optional<Visit> talk_visit(TalkWorld& w, gh::talk::State& st, const std::function<float()>& rnd, int skill = 3,
+                                gh::talk::When when = {}) {
+    std::vector<const gh::CarInfo*> pool;
+    for (const auto& c : w.cars) if (c.id != gh::kSantaCarId && c.id < 1000 || c.kind == gh::VehicleKind::bike) pool.push_back(&c);
+    for (int tries = 0; tries < 10; ++tries) {
+        const gh::CarInfo* ci = gh::pick_vehicle(pool, rnd(), rnd());
+        gh::CarDef def;
+        std::string err;
+        if (!ci || !gh::load_cardef(w.pack, ci->folder, def, err) || def.parts.empty()) continue;
+        auto job = gh::make_random_job(w.book, def, rnd, {skill, true, true, true, true});
+        if (!job) continue;
+        gh::talk::DressInput in;
+        in.car = ci;
+        in.kind_id = gh::kind_key(*ci);
+        in.noun = gh::kind_profile(def).noun;
+        in.skill = skill;
+        in.when = when;
+        if (in.when.weather.empty()) in.when.weather = "clear";
+        in.def = &def;
+        in.pack = &w.pack;
+        in.lot = {"Torino"};
+        if (!gh::talk::dress_job(w.lib, st, *job, in, rnd)) return std::nullopt;
+        gh::Job& j = *job;
+        gh::add_extras(j, def, w.decals, skill, rnd, [&](const std::string& k, const std::map<std::string, std::string>& sl, const std::string& line) {
+            return gh::talk::extra_line(w.lib, st, j, k, sl, line, rnd); });
+        gh::talk::mood_deal(w.lib, st, j, in, rnd);
+        gh::talk::Pickup p;
+        p.seconds = int(float(gh::talk::expected_seconds(j)) * (0.4f + 2.0f * rnd()));
+        Visit v;
+        v.res = gh::talk::pickup(w.lib, st, j, p, in, rnd);
+        v.job = j;
+        v.car = ci;
+        return v;
+    }
+    return std::nullopt;
+}
+
+bool has_phrase(const std::string& text, const std::string& phrase) {
+    std::string t = text, p = phrase;
+    for (char& c : t) c = char(std::tolower(static_cast<unsigned char>(c)));
+    for (char& c : p) c = char(std::tolower(static_cast<unsigned char>(c)));
+    return std::regex_search(t, std::regex("(^|[^a-z])" + p + "($|[^a-z])"));
+}
+
+}  // namespace
+
+TEST(talk_parse_and_fill) {
+    gh::talk::Library lib;
+    std::string err;
+    CHECK(gh::talk::parse_library("; c\n@pool fname\nEarl\n@story mood=angry age=adult\nMy {kid} took the {car}. then=teen:joyride\n"
+                                  "@close mood=happy,excited\n{Bye|See you} later.\n", "t.txt", lib, err));
+    CHECK(lib.lines("story").size() == 1 && lib.lines("story")[0].then == "teen:joyride");
+    CHECK(lib.lines("story")[0].text == "My {kid} took the {car}.");
+    CHECK(lib.lines("close")[0].filter.at("mood").size() == 2);
+    CHECK(lib.pools["fname"].size() == 1);
+    gh::talk::Library bad;
+    CHECK(!gh::talk::parse_library("@nonsense\nHi.\n", "b.txt", bad, err) && err.find("unknown category") != std::string::npos);
+    CHECK(!gh::talk::parse_library("@story moood=angry\nHi.\n", "b.txt", bad, err) && err.find("unknown filter") != std::string::npos);
+    CHECK(!gh::talk::parse_library("Hi.\n", "b.txt", bad, err));
+    // Filling: slots, choices, a/an, capitals.
+    gh::talk::Ctx c;
+    c.car = "Escort";
+    c.slots["kid"] = "son";
+    auto rnd = [] { return 0.0f; };
+    CHECK(gh::talk::fill(lib, "my {kid} hit a {car}. it hurt.", c, rnd) == "My son hit an Escort. It hurt.");
+    CHECK(gh::talk::fill(lib, "{Bye|See you} {friend}.", c, rnd) == "Bye Earl.");
+    CHECK(gh::talk::fill(lib, "a F-350 and a {car} and a unicorn.", c, rnd) == "An F-350 and an Escort and a unicorn.");
+    // A line that needs a job slot ({offer}) is skipped when the job has none.
+    gh::talk::Library l2;
+    CHECK(gh::talk::parse_library("@haggle_ask\nHow about {offer}?\n", "h.txt", l2, err));
+    gh::talk::State st;
+    CHECK(gh::talk::pick_line(l2, st, "haggle_ask", c, rnd) == nullptr);
+    c.slots["offer"] = "$90";
+    CHECK(gh::talk::say(l2, st, "haggle_ask", c, rnd) == "How about $90?");
+}
+
+TEST(talk_fit_rules) {
+    gh::talk::Library lib;
+    std::string err;
+    CHECK(gh::talk::parse_library("@story mood=angry age=teen\nTeen line.\n@story mood=angry role=cop\nCop line.\n"
+                                  "@story mood=angry vehicle=bike\nBike line.\n@story mood=angry holiday=halloween\nSpooky line.\n",
+                                  "f.txt", lib, err));
+    gh::talk::Person cop;
+    cop.id = "cop";
+    cop.roles = {"cop"};
+    gh::talk::Ctx c;
+    c.person = &cop;
+    c.mood = "angry";
+    c.age = gh::talk::Age::adult;
+    const auto& L = lib.lines("story");
+    CHECK(!gh::talk::fits(L[0], c) && gh::talk::fits(L[1], c) && !gh::talk::fits(L[2], c) && !gh::talk::fits(L[3], c));
+    c.age = gh::talk::Age::teen;
+    c.vehicle = "bike";
+    c.when.month = 10;
+    c.when.day = 31;
+    CHECK(gh::talk::fits(L[0], c) && gh::talk::fits(L[2], c) && gh::talk::fits(L[3], c));
+    c.mood = "happy";
+    CHECK(!gh::talk::fits(L[0], c));
+    // When: seasons, holidays, time of day, a day's weather is the same all day.
+    gh::talk::When w;
+    w.month = 7; w.day = 3; w.hour = 9;
+    CHECK(w.season() == "summer" && w.holiday() == "july4" && w.time() == "morning");
+    w.month = 12; w.day = 30; w.hour = 23;
+    CHECK(w.season() == "winter" && w.holiday() == "newyear" && w.time() == "night");
+    CHECK(gh::talk::When::weather_for(2026, 1, 5) == gh::talk::When::weather_for(2026, 1, 5));
+    for (int d = 1; d <= 28; ++d) CHECK(gh::talk::When::weather_for(2026, 7, d) != "snow");
+    CHECK(gh::talk::short_car_name("1967 Ford Mustang", 4) == "Mustang");
+    CHECK(gh::talk::short_car_name("2004 Honda Civic Si", 900) == "Civic Si");
+    CHECK(gh::talk::vehicle_group("bike") == "bike" && gh::talk::vehicle_group("atv") == "offroad" && gh::talk::vehicle_group("car") == "car");
+}
+
+TEST(talk_checker_catches_misfits) {  // C8: the checker flags each kind of mistake
+    gh::talk::Library lib;
+    std::string err;
+    CHECK(gh::talk::parse_library("@story mood=angry\nMy kid wrecked it.\n"          // a teen could say it
+                                  "@story mood=angry age=teen\nMy {kid} wrecked it.\n"  // {kid} for a teen
+                                  "@story mood=sad age=senior\nBefore my dad finds out, fix it.\n"
+                                  "@story mood=neutral\nMy car is broken.\n"         // "car" said for any vehicle
+                                  "@story mood=neutral\nThis {nonsense} is broken.\n"
+                                  "@story mood=neutral\nWhat the hell.\n"
+                                  "@story mood=nervous\nHi.\n"
+                                  "@story mood=neutral\nNo full stop\n"
+                                  "@story mood=neutral vehicle=car\nMy car is fine.\n"
+                                  "@story mood=neutral\nIt goes to the car wash.\n", "bad.txt", lib, err));
+    const auto bad = gh::talk::check_library(lib);
+    auto flagged = [&](int line, const char* what) {
+        for (const auto& b : bad) if (b.find("bad.txt:" + std::to_string(line) + ":") == 0 && b.find(what) != std::string::npos) return true;
+        return false;
+    };
+    CHECK(flagged(2, "teen can't say 'my kid'"));
+    CHECK(flagged(4, "{kid} can't be said by a teen"));
+    CHECK(flagged(6, "senior can't say 'before my dad finds out'"));
+    CHECK(flagged(8, "says 'car'"));
+    CHECK(flagged(10, "unknown slot"));
+    CHECK(flagged(12, "not family-friendly"));
+    CHECK(flagged(14, "unknown mood"));
+    CHECK(flagged(16, "doesn't end a sentence"));
+    for (const auto& b : bad) CHECK(b.find("bad.txt:18:") != 0 && b.find("bad.txt:20:") != 0);  // fine as written
+}
+
+TEST(talk_library_passes_checks) {
+    auto& w = talk_world();
+    if (!w.ok) { CHECK(false); return; }
+    const auto bad = gh::talk::check_library(w.lib);
+    for (const auto& b : bad) std::printf("  %s\n", b.c_str());
+    CHECK(bad.empty());
+    CHECK(w.lib.size() >= 900);
+    CHECK(w.lib.cast.size() >= 30);
+    // Every mood a story can start from has lines, and every mood the pickup can end in has a thank-you.
+    for (const auto& m : gh::talk::moods()) {
+        if (m == "tears" || m == "starstruck") continue;
+        gh::talk::Ctx c;
+        c.mood = m;
+        int n = 0;
+        for (const auto& l : w.lib.lines("story")) n += gh::talk::fits(l, c);
+        if (m != "shocked") CHECK(n >= 6);
+    }
+    for (const char* r : {"great", "good", "slow", "sloppy"}) {
+        gh::talk::Ctx c;
+        c.result = r;
+        int n = 0;
+        for (const auto& l : w.lib.lines("thank")) n += gh::talk::fits(l, c);
+        CHECK(n >= 6);
+    }
+}
+
+TEST(talk_memory_keeps_lines_fresh) {
+    gh::talk::Library lib;
+    std::string err;
+    std::string text = "@close mood=neutral\n";
+    for (int i = 0; i < 10; ++i) text += "Line number " + std::to_string(i) + ".\n";
+    CHECK(gh::talk::parse_library(text, "m.txt", lib, err));
+    gh::talk::Person a, b;
+    a.id = "a";
+    b.id = "b";
+    gh::talk::State st;
+    std::mt19937 gen(5);
+    std::uniform_real_distribution<float> u(0.0f, 0.9999f);
+    auto rnd = [&] { return u(gen); };
+    gh::talk::Ctx c;
+    c.person = &a;
+    std::set<std::string> said;
+    for (int i = 0; i < 10; ++i) said.insert(gh::talk::say(lib, st, "close", c, rnd));
+    CHECK(said.size() == 10);  // ten visits, ten different lines
+    CHECK(st.repeats == 0);
+    c.person = &b;  // someone else avoids what the shop heard lately too: nothing fresh is left, so the oldest comes back
+    std::string s = gh::talk::say(lib, st, "close", c, rnd);
+    CHECK(!s.empty());
+    c.person = &a;  // a has said them all: the one said longest ago comes back first
+    const uint32_t first = st.said["a"].front();
+    gh::talk::say(lib, st, "close", c, rnd);
+    CHECK(st.said["a"].back() == first);
+    // The memory goes in the save and comes back.
+    auto back = gh::talk::State::from_json(nlohmann::json::parse(st.to_json().dump()));
+    CHECK(back.said["a"] == st.said["a"] && back.recent.size() == st.recent.size());
+}
+
+TEST(talk_jobs_fit_the_customer) {
+    auto& w = talk_world();
+    if (!w.ok) { CHECK(false); return; }
+    std::mt19937 gen(11);
+    std::uniform_real_distribution<float> u(0.0f, 0.9999f);
+    auto rnd = [&] { return u(gen); };
+    gh::talk::State st;
+    int teens = 0, seniors = 0, bikes = 0, moods_seen = 0;
+    std::set<std::string> moods, flags;
+    for (int i = 0; i < 400; ++i) {
+        gh::talk::When when;
+        when.month = 1 + i % 12;
+        when.day = 1 + (i * 7) % 28;
+        when.hour = (i * 5) % 24;
+        when.weather = gh::talk::When::weather_for(2026, when.month, when.day);
+        auto v = talk_visit(w, st, rnd, 1 + i % 4, when);
+        if (!v) continue;
+        const gh::Job& j = v->job;
+        const std::string req = j.request(), thanks = v->res.text;
+        const std::string age = j.talk.value("age", "");
+        CHECK(!req.empty() && !thanks.empty());
+        CHECK(req.find('{') == std::string::npos && thanks.find('{') == std::string::npos);
+        CHECK(req.size() <= 330);
+        CHECK(req.find("  ") == std::string::npos);
+        const gh::talk::Person* who = w.lib.person(gh::talk::job_person(j));
+        CHECK(who != nullptr);
+        moods.insert(gh::talk::job_mood(j));
+        for (const char* f : {"plain", "rush", "haggle", "call", "bad", "mystery", "back", "follow", "referred"})
+            if (j.talk.contains(f) && j.talk[f] != false) flags.insert(f);
+        if (age == "teen") {  // no teen with kids or a spouse
+            ++teens;
+            for (const char* p : {"my kid", "my son", "my daughter", "my wife", "my husband", "my grandson", "my granddaughter", "my teenager"}) {
+                CHECK(!has_phrase(req, p));
+                CHECK(!has_phrase(thanks, p));
+            }
+        }
+        if (age == "senior") {
+            ++seniors;
+            for (const char* p : {"before my dad finds out", "before my mom finds out", "my parents", "homework"}) CHECK(!has_phrase(req, p));
+        }
+        if (v->car && v->car->kind == gh::VehicleKind::bike) {  // bike customers talk about bikes
+            ++bikes;
+            CHECK(!has_phrase(req, "car") || req.find("car wash") != std::string::npos || req.find("car show") != std::string::npos);
+        }
+        if (gh::talk::job_flag(j, "haggle")) CHECK(gh::talk::haggle_price(j) < j.fee);
+        if (gh::talk::job_flag(j, "rush")) {
+            bool timer = false;
+            for (const auto& e : j.extras) timer |= e.kind == gh::Job::Extra::deadline;
+            CHECK(timer);
+        }
+        if (gh::talk::job_flag(j, "mystery")) CHECK(j.hints().size() >= 2);
+        if (v->res.result == "slow") CHECK(!gh::talk::positive_mood(v->res.mood));
+        { auto back = gh::job_from_json(gh::job_to_json(j)); CHECK(back && back->talk == j.talk); }
+    }
+    moods_seen = int(moods.size());
+    CHECK(moods_seen >= 11);
+    CHECK(teens > 0 && seniors > 0 && bikes > 0);
+    for (const char* f : {"plain", "rush", "haggle", "call", "mystery", "back"}) CHECK(flags.count(f));
+    CHECK(!st.people.empty());
+}
+
+TEST(talk_variety_over_a_week) {  // Fett's rule: a customer met again and again never says the same line
+    auto& w = talk_world();
+    if (!w.ok) { CHECK(false); return; }
+    for (unsigned seed : {1u, 2u, 3u}) {
+        std::mt19937 gen(seed);
+        std::uniform_real_distribution<float> u(0.0f, 0.9999f);
+        auto rnd = [&] { return u(gen); };
+        gh::talk::State st;
+        int visits = 0;
+        for (int i = 0; i < 120; ++i) visits += talk_visit(w, st, rnd).has_value();
+        CHECK(visits >= 110);
+        int most = 0;
+        for (const auto& [id, l] : st.people) most = std::max(most, l.jobs);
+        CHECK(most >= 5);  // plenty of the same faces
+        if (st.repeats > 0) for (const auto& [k, n] : st.repeat_cats) std::printf("  seed %u: %s said again %d\n", seed, k.c_str(), n);
+        CHECK(st.repeats == 0);
+    }
+}
+
+TEST(talk_follow_ups_and_word_of_mouth) {
+    auto& w = talk_world();
+    if (!w.ok) { CHECK(false); return; }
+    std::mt19937 gen(21);
+    std::uniform_real_distribution<float> u(0.0f, 0.9999f);
+    auto rnd = [&] { return u(gen); };
+    gh::talk::State st;
+    std::set<std::string> follows;
+    int referred = 0, queued = 0;
+    for (int i = 0; i < 600; ++i) {
+        auto v = talk_visit(w, st, rnd);
+        if (!v) continue;
+        if (v->job.talk.contains("follow")) follows.insert(v->job.talk["follow"].get<std::string>());
+        if (v->job.talk.value("referred", false)) ++referred;
+        if (v->job.talk.contains("then")) ++queued;
+    }
+    CHECK(queued > 10);
+    CHECK(follows.size() >= 4);
+    CHECK(referred > 0);
+    // A teen's hidden damage brings the parent in later, never the teen saying "my kid".
+    gh::talk::State s2;
+    s2.counter = 10;
+    s2.pending.push_back({"parent:hidden", "teen", "Escort", 5, 30, 0});
+    for (int i = 0; i < 30 && !s2.pending.empty(); ++i) {
+        auto v = talk_visit(w, s2, rnd);
+        if (v && v->job.talk.value("follow", "") == "hidden") {
+            const gh::talk::Person* p = w.lib.person(gh::talk::job_person(v->job));
+            CHECK(p && p->age == gh::talk::Age::adult);
+            break;
+        }
+    }
+}
+
+TEST(talk_pickup_matches_the_work) {
+    auto& w = talk_world();
+    if (!w.ok) { CHECK(false); return; }
+    std::mt19937 gen(31);
+    std::uniform_real_distribution<float> u(0.0f, 0.9999f);
+    auto rnd = [&] { return u(gen); };
+    gh::talk::State st;
+    gh::Job j;
+    j.id = gh::kRandomJobId;
+    j.start = {{0, 1, 1}, {0, 2, 1}};
+    j.phases = {{0, "Fix it.", 0}, {1, "Fix it.", 0}, {2, "Thanks.", 1}};
+    j.talk = {{"person", "granny"}, {"age", "senior"}, {"mood", "sad"}, {"car", "Mustang"}};
+    gh::talk::DressInput in;
+    in.when.weather = "clear";
+    gh::talk::Pickup p;
+    p.seconds = 30;  // very fast
+    auto r = gh::talk::pickup(w.lib, st, j, p, in, rnd);
+    CHECK(r.result == "great" && gh::talk::positive_mood(r.mood) && !r.text.empty());
+    p.seconds = gh::talk::expected_seconds(j) * 3;  // very slow
+    r = gh::talk::pickup(w.lib, st, j, p, in, rnd);
+    CHECK(r.result == "slow" && !gh::talk::positive_mood(r.mood));
+    p.seconds = 60;
+    p.paint_in = 3;
+    p.paint_out = 11;  // Lilac: Grandma Rose's favourite (cast.txt)
+    r = gh::talk::pickup(w.lib, st, j, p, in, rnd);
+    CHECK(r.result == "great" && r.text.find("Lilac") != std::string::npos);
+    j.talk["mood"] = "angry";
+    p = {};
+    p.seconds = 60;
+    r = gh::talk::pickup(w.lib, st, j, p, in, rnd);
+    CHECK(r.turned_around);
+    // A bad payer: short, or a check that bounces and is paid back a few customers later.
+    j.talk["bad"] = true;
+    bool bounced = false, shorted = false;
+    for (int i = 0; i < 20; ++i) {
+        r = gh::talk::pickup(w.lib, st, j, p, in, rnd);
+        CHECK(!r.note.empty() && r.fee_factor < 1.0f);
+        if (r.fee_factor == 0) bounced = true;
+        else { shorted = true; CHECK(r.fee_factor >= 0.8f); }
+    }
+    CHECK(bounced && shorted);
+    st.counter += 10;
+    bool paid = false;
+    for (auto& pend : st.pending) if (pend.event == "payback") pend.money = 100;
+    if (auto a = gh::talk::before_next(w.lib, st, in, rnd)) paid = a->cash == 100 && !a->text.empty();
+    CHECK(paid);
+    CHECK(st.people["granny"].jobs >= 5);
+    const auto met = gh::talk::met_people(w.lib, st);
+    CHECK(!met.empty() && met[0].person->id == "granny");
+}
+
+TEST(talk_find_me_a_car_and_visitors) {
+    auto& w = talk_world();
+    if (!w.ok) { CHECK(false); return; }
+    std::mt19937 gen(41);
+    std::uniform_real_distribution<float> u(0.0f, 0.9999f);
+    auto rnd = [&] { return u(gen); };
+    gh::talk::State st;
+    st.counter = 50;
+    std::vector<const gh::CarInfo*> pool;
+    for (const auto& c : w.cars) if (c.id == 4 || c.id == 20) pool.push_back(&c);
+    gh::talk::DressInput in;
+    in.skill = 3;
+    in.when.weather = "clear";
+    in.value_of = [](int) { return 2000.0f; };
+    std::optional<gh::talk::FindOffer> f;
+    for (int i = 0; i < 400 && !f; ++i) { f = gh::talk::find_offer(w.lib, st, pool, in, rnd); st.last_find = -100; }
+    CHECK(f.has_value());
+    if (!f) return;
+    CHECK(f->max_price >= 2000 && f->fee >= 150 && f->text.find('$') != std::string::npos);
+    gh::talk::accept_find(st, *f);
+    CHECK(st.wanted.active() && !gh::talk::find_offer(w.lib, st, pool, in, rnd));
+    CHECK(gh::talk::find_handover_text(w.lib, st, in, rnd).find('$') != std::string::npos);
+    CHECK(!gh::talk::find_expired_text(w.lib, st, in, rnd).empty() && !st.wanted.active());
+    // Holiday visitors: once a year each, in their days; the legend once per career.
+    gh::talk::When hw;
+    hw.year = 2026; hw.month = 10; hw.day = 30;
+    std::string v;
+    for (int i = 0; i < 50 && v.empty(); ++i) v = gh::talk::visitor_due(st, hw, 2, rnd);
+    CHECK(v == "halloween");
+    st.holidays_done.insert("halloween-2026");
+    for (int i = 0; i < 50; ++i) CHECK(gh::talk::visitor_due(st, hw, 2, rnd) != "halloween");
+    CHECK(!gh::talk::visitor_cars("legend").empty());
+}
+
+TEST(talk_memory_in_the_save) {
+    gh::Mechanic m;
+    m.name = "Talky";
+    m.talk = gh::talk::State{}.to_json();
+    m.talk["n"] = 7;
+    auto back = gh::Mechanic::from_json(m.to_json());
+    CHECK(back && back->talk.value("n", 0) == 7);
+    gh::Mechanic old;  // a save from before: no talk at all
+    old.name = "Old";
+    auto o = gh::Mechanic::from_json(old.to_json());
+    CHECK(o && !o->talk.is_object() && gh::talk::State::from_json(o->talk).counter == 0);
+}

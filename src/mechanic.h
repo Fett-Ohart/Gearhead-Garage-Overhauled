@@ -86,6 +86,7 @@ struct Mechanic {
     int jobs_since_special = 10;  // random jobs since the last special customer (they never come close together)
     int jobs_since_car = 0;       // jobs paid since the last reward car (they never come close together)
     int jobs_since_buyer = 0;     // Enhanced: jobs paid since the last private buyer came by (buyers.h)
+    nlohmann::json talk;          // Enhanced customer talk memory (talk::State): lines heard, people met, follow-ups
     nlohmann::json buyer_deal;    // a buyer waiting for a change on one of the cars (BuyerOffer), null when none
     int story_cars = 0;           // reward cars from Chapter 2 payoffs (two at most)
     int reward_cars = 0;          // reward cars of any kind

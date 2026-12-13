@@ -51,6 +51,8 @@ std::optional<Age> age_from(const std::string& s);
 // back to the happy / sad picture.
 const std::vector<std::string>& moods();
 bool positive_mood(const std::string& mood);
+// How a mood reads in a sentence ("in happy tears", "worn out").
+std::string mood_words(const std::string& mood);
 
 struct Person {
     std::string id;            // save key (people.json id, or the old face's file name: "granny")

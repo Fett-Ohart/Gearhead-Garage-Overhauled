@@ -95,6 +95,13 @@ bool positive_mood(const std::string& m) {
     return m == "happy" || m == "excited" || m == "smug" || m == "tears" || m == "starstruck";
 }
 
+std::string mood_words(const std::string& m) {
+    if (m == "tears") return "in happy tears";
+    if (m == "exhausted") return "worn out";
+    if (m == "panicked") return "in a panic";
+    return m.empty() ? std::string("happy") : m;
+}
+
 bool Person::has_role(const std::string& r) const { return contains(roles, r); }
 bool Person::fits_vehicle(const std::string& v) const { return vehicles.empty() || contains(vehicles, v); }
 
@@ -937,7 +944,10 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
     } else {
         t["mood"] = c.mood;
         if (said.empty()) {
-            if (!referrer.empty()) said.push_back(say(lib, st, referral_bad ? "refer_bad" : "refer", c, rnd));
+            if (!referrer.empty()) {
+                said.push_back(say(lib, st, referral_bad ? "refer_bad" : "refer", c, rnd));
+                if (!referral_bad) t["referred"] = true;
+            }
             else if (c.back && rnd() < 0.65f) said.push_back(say(lib, st, "back", c, rnd));
             else if (rnd() < 0.7f) said.push_back(say(lib, st, "greet", c, rnd));
         }
