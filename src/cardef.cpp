@@ -239,6 +239,7 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
     if (auto ks = j->find("kit_skip"); ks != j->end() && ks->is_object())
         for (const auto& [k, v] : ks->items()) out.kit_skip[k] = v.is_string() ? v.get<std::string>() : std::string("not needed");
     if (auto o = j->find("often"); o != j->end() && o->is_number_integer()) out.often = clamp_often(o->get<int>());
+    if (auto en = j->find("enhanced"); en != j->end() && en->is_boolean()) out.enhanced = en->get<bool>();
     if (auto v = j->find("value"); v != j->end() && v->is_number()) out.value = clamp_value(v->get<float>());
     if (auto t = j->find("tags"); t != j->end() && t->is_array())
         for (const auto& e : *t)
@@ -329,6 +330,7 @@ std::vector<CarInfo> list_cars(const AssetPack& pack) {
         if (auto t = e.find("tags"); t != e.end() && t->is_array())
             for (const auto& v : *t)
                 if (v.is_string()) c.tags.push_back(v.get<std::string>());
+        if (auto en = e.find("enhanced"); en != e.end() && en->is_boolean()) c.enhanced = en->get<bool>();
         if (auto st = e.find("set"); st != e.end() && st->is_string()) c.set = st->get<std::string>();
         if (!c.folder.empty()) out.push_back(std::move(c));
     }
@@ -340,8 +342,15 @@ std::string kind_key(const CarInfo& c) {
 }
 
 bool original_vehicle(const CarInfo& c) {
-    return c.id >= 0 && c.id < 1000 && c.kind == VehicleKind::car && kind_key(c) == "car" && c.set.empty() &&
-           !shipped_new_car_id(c.id) && !shipped_bike_id(c.id) && !shipped_rig_id(c.id);
+    return c.id >= 0 && c.id < 1000 && c.kind == VehicleKind::car && kind_key(c) == "car" && c.set.empty() && !c.enhanced &&
+           !buggy_id(c.id) && !shipped_new_car_id(c.id) && !shipped_bike_id(c.id) && !shipped_rig_id(c.id);
+}
+
+bool enhanced_only(const CarInfo& c) { return !original_vehicle(c); }
+
+bool offroad_vehicle(const CarInfo& c) {
+    const std::string k = kind_key(c);
+    return k == "atv" || k == "kart" || (k == "bike" && minibike_id(c.id)) || (k == "car" && buggy_id(c.id) && c.enhanced);
 }
 
 const CarInfo* pick_vehicle(const std::vector<const CarInfo*>& pool, float kind_roll, float roll) {
