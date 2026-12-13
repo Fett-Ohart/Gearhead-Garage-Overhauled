@@ -79,6 +79,7 @@ bool Manual::load(const nlohmann::json& j, std::string* why) {
     auto fail = [&](const std::string& w) { if (why) *why = w; return false; };
     pages_.clear();
     tabs_.clear();
+    covers_.clear();
     if (!j.is_object() || !j.contains("tabs") || !j.contains("pages")) return fail("needs tabs and pages");
     std::set<std::string> ids;
     for (const auto& t : j["tabs"]) {
@@ -124,6 +125,12 @@ bool Manual::load(const nlohmann::json& j, std::string* why) {
     for (const auto& p : pages_)
         for (const auto& s : p.see)
             if (!find_page(s)) return fail(p.id + ": see unknown page " + s);
+    if (j.contains("covers") && j["covers"].is_object())
+        for (const auto& [title, page] : j["covers"].items()) {
+            const std::string id = page.is_string() ? page.get<std::string>() : "";
+            if (id != "none" && !find_page(id)) return fail("covers '" + title + "': unknown page " + id);
+            covers_.push_back({title, id});
+        }
     // Pages keep the order of their tab's sections, then the file's order.
     std::stable_sort(pages_.begin(), pages_.end(), [&](const ManualPage& a, const ManualPage& b) {
         auto ti = [&](const ManualPage& p) {

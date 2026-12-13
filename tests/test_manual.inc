@@ -1,6 +1,7 @@
 #include <fstream>
 #include <sstream>
 
+#include "changes.h"
 #include "font.h"
 #include "keys.h"
 #include "manual.h"
@@ -232,4 +233,24 @@ TEST(manual_live_page_rows) {  // the Customer book style page: rows from the ga
     CHECK(m.live_at() == second);
     manual_click(m, "prev");
     CHECK(m.live_at() == 0 && m.page_id() == "people");
+}
+
+TEST(manual_build_check_every_change_has_a_page) {  // F4: a Changes list entry without a Manual page fails the build
+    gh::Manual m;
+    CHECK(m.load(manual_json()));
+    for (const auto& c : gh::changes()) {
+        bool listed = false;
+        for (const auto& [title, page] : m.covers()) listed = listed || title == c.name;
+        if (!listed) std::printf("  Changes entry '%s' has no Manual page: add one, or list it under covers in data/manual/manual.json\n", c.name);
+        CHECK(listed);
+    }
+    for (const auto& [title, page] : m.covers()) {  // and no stale names
+        bool there = false;
+        for (const auto& c : gh::changes()) there = there || title == c.name;
+        if (!there) std::printf("  covers lists '%s', which is not in the Changes list\n", title.c_str());
+        CHECK(there);
+    }
+    auto j = nlohmann::json::parse(R"({"tabs":[{"id":"a","sections":["S"]}],"pages":[{"id":"p","tab":"a","section":"S","title":"T"}],"covers":{"X":"q"}})");
+    std::string why;
+    CHECK(!m.load(j, &why) && why.find("unknown page") != std::string::npos);
 }

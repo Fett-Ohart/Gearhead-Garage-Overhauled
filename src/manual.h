@@ -77,6 +77,9 @@ public:
     const std::vector<ManualPage>& pages() const { return pages_; }
     const std::vector<ManualTab>& tabs() const { return tabs_; }
     const ManualPage* find_page(const std::string& id) const;
+    // Build check (F4): Changes list title -> the page that explains it ("none" = nothing to learn, e.g. cleaner
+    // sound). Every Changes entry must be listed (tests), so new features get a page or a decision.
+    const std::vector<std::pair<std::string, std::string>>& covers() const { return covers_; }
 
     // Spoiler guard: pages whose unlock the game says is not met yet are left out of everything.
     void set_unlocked(std::function<bool(const std::string&)> f) { unlocked_ = std::move(f); }
@@ -162,6 +165,7 @@ private:
 
     std::vector<ManualPage> pages_;
     std::vector<ManualTab> tabs_;
+    std::vector<std::pair<std::string, std::string>> covers_;
     std::function<bool(const std::string&)> unlocked_;
     std::vector<std::pair<std::string, std::function<std::vector<ManualEntry>()>>> live_;
     int live_at_ = 0;            // first live row shown
