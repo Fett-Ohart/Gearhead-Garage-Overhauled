@@ -397,3 +397,33 @@ TEST(crew_replies_get_painted_faces_never_twice) {
     gh::crew::weekly_ads(m, 15, false, 0, false, seq({0.9f, 0.1f, 0.2f, 0.3f}), {}, faces);
     for (const auto& a : gh::crew::ads(m)) CHECK(a.who.person.rfind("seed:", 0) == 0 || a.until == 18);  // out of faces: made-up people
 }
+
+#include "career.h"
+#include "shopplans.h"
+
+TEST(shopplans_steps_need_rank_and_cash_and_open_things) {
+    gh::Mechanic m;
+    m.cash = 100;
+    const auto all = gh::plans::steps(m);
+    CHECK(gh::plans::find(all, "bay") && gh::plans::find(all, "heavy_bay") && gh::plans::find(all, "air_tools") && gh::plans::find(all, "paint_booth"));
+    CHECK(gh::plans::can_buy(m, "air_tools") == gh::plans::Can::rank);
+    m.skill = 1;
+    CHECK(gh::plans::can_buy(m, "air_tools") == gh::plans::Can::cash);
+    m.cash = 3000;
+    CHECK(!gh::plans::air_tools(m) && gh::plans::buy(m, "air_tools") && gh::plans::air_tools(m) && int(m.cash) == 500);
+    CHECK(gh::plans::can_buy(m, "air_tools") == gh::plans::Can::owned && !gh::plans::buy(m, "air_tools"));
+    CHECK(gh::plans::can_buy(m, "nope") == gh::plans::Can::none);
+    // the Heavy Bay opens RVs (and Chapter 5's semis)
+    gh::CarInfo rv;
+    rv.kind_id = "rv";
+    CHECK(!gh::vehicle_open(rv, m));
+    m.skill = 3;
+    m.cash = 50000;
+    CHECK(gh::plans::buy(m, "heavy_bay") && gh::plans::heavy_bay(m) && gh::vehicle_open(rv, m));
+    // the next bay is a step too
+    m.skill = 2;
+    m.cash = 1e6f;
+    CHECK(gh::plans::buy(m, "bay") && m.bays == 2);
+    auto back = gh::Mechanic::from_json(m.to_json());
+    CHECK(back && gh::plans::heavy_bay(*back) && gh::plans::air_tools(*back));
+}

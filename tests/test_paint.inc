@@ -212,7 +212,7 @@ TEST(paint_finish_unlocks_and_costs) {
     CHECK(gh::finish_cost(gh::kGloss, false) == 0 && gh::finish_cost(gh::kChrome, false) > gh::finish_cost(gh::kSatin, false));
     CHECK(gh::finish_cost(gh::kChrome, true) < gh::finish_cost(gh::kChrome, false));
     CHECK(std::string(gh::finish_label(gh::kPatina)) == "Patina" && gh::finish_hint(gh::kShift) == "???");
-    CHECK(!gh::paint_booth_in_game());
+    CHECK(gh::paint_booth_in_game());  // shop growth: the Paint Booth is a Shop Plans step
 }
 
 TEST(paint_slots_saved) {
