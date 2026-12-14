@@ -40,8 +40,14 @@ int Mechanic::own_car_count() const {
 
 std::vector<OwnedCar*> Mechanic::lot_cars() {
     std::vector<OwnedCar*> out;
-    for (auto& c : cars)
-        if (!c.job_car && !c.in_workshop && c.parked_bay < 0) out.push_back(&c);
+    for (auto& c : cars) {
+        if (c.job_car || c.in_workshop || c.parked_bay >= 0) continue;
+        bool riding = false;  // hitched behind another own car in the lot: it parks with that one (hitch.h)
+        if (c.towed_by > 0)
+            for (const auto& t : cars)
+                if (&t != &c && !t.job_car && !t.in_workshop && t.parked_bay < 0 && t.career_num == c.towed_by) { riding = true; break; }
+        if (!riding) out.push_back(&c);
+    }
     return out;
 }
 
@@ -164,6 +170,7 @@ json Mechanic::to_json() const {
     if (yard_jobs) j["yard_jobs"] = yard_jobs;
     if (yard_stamp) j["yard_stamp"] = yard_stamp;
     if (yard_seen) j["yard_seen"] = yard_seen;
+    if (yard_day) j["yard_day"] = yard_day;
     if (!sell_pile.empty()) {
         j["sell_pile"] = json::array();
         for (const auto& it : sell_pile) {
@@ -189,6 +196,14 @@ json Mechanic::to_json() const {
         j["store_notes"] = json::array();
         for (const auto& n : store_notes)
             j["store_notes"].push_back({{"who", n.who}, {"text", n.text}, {"part", n.part}, {"job", n.job}, {"state", n.state}, {"reply", n.reply}});
+    }
+    if (!wishlist.empty()) {
+        j["wishlist"] = json::array();
+        for (const auto& w : wishlist) {
+            json e = {{"car", w.car_id}, {"part", w.part_id}};
+            if (!w.told.empty()) e["told"] = w.told;
+            j["wishlist"].push_back(e);
+        }
     }
     if (buyer_deal.is_object()) j["buyer_deal"] = buyer_deal;
     if (talk.is_object()) j["talk"] = talk;
@@ -276,6 +291,7 @@ json Mechanic::to_json() const {
         }
         if (c.for_sale) j["cars"].back()["for_sale"] = true;
         if (c.parked > 0) j["cars"].back()["parked"] = c.parked;
+        if (c.towed_by > 0) j["cars"].back()["towed_by"] = c.towed_by;
     }
     j["decals"] = nlohmann::json::array();
     for (const auto& d : decals) j["decals"].push_back({d.id, d.copies});
@@ -329,6 +345,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         m.yard_jobs = std::max(0, j.value("yard_jobs", 0));
         m.yard_stamp = std::max(0, j.value("yard_stamp", 0));
         m.yard_seen = std::max(0, j.value("yard_seen", 0));
+        m.yard_day = std::clamp(j.value("yard_day", 0), 0, 4);
         if (j.contains("sell_pile") && j["sell_pile"].is_array())
             for (const auto& e : j["sell_pile"]) {
                 if (!e.is_object()) continue;
@@ -364,6 +381,15 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 n.state = std::clamp(e.value("state", 0), 0, 3);
                 n.reply = e.value("reply", std::string());
                 if (!n.text.empty()) m.store_notes.push_back(n);
+            }
+        if (j.contains("wishlist") && j["wishlist"].is_array())
+            for (const auto& e : j["wishlist"]) {
+                if (!e.is_object()) continue;
+                WishPart w;
+                w.car_id = e.value("car", -1);
+                w.part_id = e.value("part", -1);
+                w.told = e.value("told", std::string());
+                if (w.car_id >= 0 && w.part_id >= 0) m.wishlist.push_back(w);
             }
         if (j.contains("jobs_since_buyer") && j["jobs_since_buyer"].is_number_integer())
             m.jobs_since_buyer = std::max(0, j["jobs_since_buyer"].get<int>());
@@ -499,6 +525,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 }
                 o.for_sale = c.contains("for_sale") && c["for_sale"].is_boolean() && c["for_sale"].get<bool>();
                 if (c.contains("parked") && c["parked"].is_number_integer()) o.parked = std::clamp(c["parked"].get<int>(), 0, 99);
+                if (c.contains("towed_by") && c["towed_by"].is_number_integer()) o.towed_by = std::max(0, c["towed_by"].get<int>());
                 o.parts = parts_from(c, "parts");
                 if (auto v = c.find("view"); v != c.end() && v->is_array() && v->size() == 4 && (*v)[2].is_number() &&
                                              (*v)[2].get<float>() > 0) {

@@ -1493,6 +1493,30 @@
    ]
   },
   {
+   "id": "wishlist",
+   "tab": "work",
+   "section": "Parts and the Catalog",
+   "title": "Parts Wishlist",
+   "basics": [
+    "Click the star beside a price in the Catalog to put that part on your wishlist.",
+    "When one turns up, a paper tag says where."
+   ],
+   "depth": [
+    "Tags come from the JunkYard wrecks, cars on the Auction block and leftovers moved onto your StoreRoom shelf.",
+    "The JunkYard brings in wrecks of starred models a little more often.",
+    "The Wishlist tab on the stock sheet lists your stars and where each turned up. Up to 24 stars."
+   ],
+   "pic": {
+    "file": "manual/pics/wishlist.png",
+    "caption": "Stars in the Catalog."
+   },
+   "see": [
+    "catalog",
+    "storeroom",
+    "junkyard"
+   ]
+  },
+  {
    "id": "paint",
    "tab": "work",
    "section": "Paint and Decals",
@@ -1924,7 +1948,8 @@
    ],
    "depth": [
     "Each car shows what you paid, your time on it and your repair costs. Resting the pointer on a car shows its worth, missing parts and paint.",
-    "Lot List shows every car with its condition, worth and sale status. Its footer buys 4 more spaces at a time, up to 12 more, in a second row across the lane."
+    "Lot List shows every car with its condition, worth and sale status. Its footer buys 4 more spaces at a time, up to 12 more, in a second row across the lane.",
+    "Hitch Up parks a camper behind a pickup, SUV or RV in one space."
    ],
    "pic": {
     "file": "manual/pics/lot_spaces.png",
@@ -2000,8 +2025,9 @@
     "Used parts off the wrecks in the yard. The arrows walk your model's wrecks and the part for sale lights up gold. Engine, Body and Running Gear pick the area."
    ],
    "depth": [
-    "You pay for everything in the Purchase Bin when you leave. Click a part in the bin to put it back on the shelf. A part you scrapped may turn up here, at a markup.",
-    "Some days your model isn't in, and pulled parts are gone. New wrecks roll in every few jobs."
+    "You pay for the Purchase Bin when you leave; click a part there to put it back. Scrapped parts may turn up here, marked up.",
+    "Some days your model isn't in. New wrecks come twice a week, some with a yard day: half price, body, engine or barn finds.",
+    "Buy Whole Wreck tows one to your Car Lot, parts and all, cheap. Or click any wreck in the yard."
    ],
    "pic": {
     "file": "manual/pics/junkyard.png",
@@ -2202,6 +2228,8 @@
  ],
  "covers": {
   "JunkYard wrecks": "junkyard",
+  "JunkYard days and rare finds": "junkyard",
+  "Buy a whole wreck": "junkyard",
   "Pay grows with skill": "tips_money",
   "Bigger jobs at higher skill": "mechanics",
   "Tidier customer requests": "none",
@@ -2313,6 +2341,7 @@
   "StoreRoom": "storeroom",
   "Keys sheet": "keys",
   "Drag Lock": "comfort",
-  "Continue plate": "mechanics"
+  "Continue plate": "mechanics",
+  "Parts wishlist": "wishlist"
  }
 }

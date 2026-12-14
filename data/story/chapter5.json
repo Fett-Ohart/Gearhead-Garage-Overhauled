@@ -79,7 +79,7 @@
    "face": "hank",
    "difficulty": "Hard",
    "worn": "rusty",
-   "fee": 10200,
+   "fee": 12100,
    "tabs": [
     "engine"
    ],
@@ -148,7 +148,7 @@
    "car": "airstream_bambi",
    "face": "julie",
    "difficulty": "Medium",
-   "fee": 2900,
+   "fee": 3400,
    "request": "I bought an old Airstream to live in this summer. The inside is a mess. New cabinets in wood and one of those mint retro fridges, please.",
    "hints": [
     "Open the INTERIOR tab. Wood Cabinets and the Retro Fridge are in the catalog.",
@@ -209,7 +209,7 @@
    "car": "peterbilt_379",
    "face": "cowboy",
    "difficulty": "Medium",
-   "fee": 11700,
+   "fee": 13900,
    "tabs": [
     "body",
     "rgear"
@@ -259,7 +259,7 @@
    "car": "peterbilt_379",
    "face": "cowboy",
    "difficulty": "Hard",
-   "fee": 5000,
+   "fee": 5900,
    "tabs": [
     "body",
     "rgear"
@@ -287,7 +287,7 @@
    "face": "mort",
    "difficulty": "Hard",
    "worn": "weathered",
-   "fee": 4800,
+   "fee": 5700,
    "request": "This GMC was my wife's dream. Front-wheel drive, low as a car. She's gone now, and I want to drive it to the coast like we planned. All of it, running.",
    "hints": [
     "The engine and the running gear are worn through. REPAIR them to GREEN.",
@@ -318,7 +318,7 @@
    "car": "freightliner_century",
    "face": "jack",
    "difficulty": "Hard",
-   "fee": 5000,
+   "fee": 5900,
    "request": "I live in this sleeper three weeks out of four. Air-ride seats, a fridge, a TV and a microwave. Make it home.",
    "hints": [
     "The Air-Ride Seats, Sleeper Fridge, Sleeper TV and Sleeper Microwave are in the catalog.",
@@ -460,7 +460,7 @@
    "car": "kenworth_k100",
    "face": "cap",
    "difficulty": "Medium",
-   "fee": 2200,
+   "fee": 2600,
    "tabs": [
     "engine"
    ],
@@ -540,7 +540,7 @@
    "car": "international_transtar",
    "face": "meat",
    "difficulty": "Medium",
-   "fee": 4500,
+   "fee": 5300,
    "tabs": [
     "body",
     "rgear"
