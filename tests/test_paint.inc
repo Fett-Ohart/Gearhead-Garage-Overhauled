@@ -212,7 +212,7 @@ TEST(paint_finish_unlocks_and_costs) {
     CHECK(gh::finish_cost(gh::kGloss, false) == 0 && gh::finish_cost(gh::kChrome, false) > gh::finish_cost(gh::kSatin, false));
     CHECK(gh::finish_cost(gh::kChrome, true) < gh::finish_cost(gh::kChrome, false));
     CHECK(std::string(gh::finish_label(gh::kPatina)) == "Patina" && gh::finish_hint(gh::kShift) == "???");
-    CHECK(!gh::paint_booth_in_game());
+    CHECK(gh::paint_booth_in_game());  // shop growth: the Paint Booth is a Shop Plans step
 }
 
 TEST(paint_slots_saved) {
@@ -364,7 +364,7 @@ TEST(paint_mixer_badge_and_factory_colours) {
     for (size_t k = 0; k < gh::extra_paints().size(); ++k) {
         const std::string src = gh::extra_paints()[k].source;
         if (src.empty()) continue;
-        if (src.rfind("holiday:", 0) == 0) {  // holiday colors: kept in Mechanic::paints once earned
+        if (src.rfind("holiday:", 0) == 0 || src == "diag:hard") {  // holiday and diagnose colors: kept in Mechanic::paints once earned
             CHECK(!gh::extra_paint_open(fresh, k));
             gh::Mechanic got;
             got.paints = {gh::extra_paints()[k].key};

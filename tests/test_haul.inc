@@ -78,6 +78,25 @@ TEST(haul_trip_runs_and_reports) {
         }
     CHECK(home == 2 && cash > 0 && !gh::haul::on_road(m, 11));
     const auto r = gh::haul::weekly(m, 20);
-    CHECK(r.loads == 2 && r.lines.size() == 2 && r.net >= -gh::haul::kWeekLossCap && r.gross >= 8000);
+    CHECK(r.loads == 2 && r.lines.size() == 2 && r.net >= -gh::haul::kWeekLossCap && r.gross >= 6000);  // two 4000 loads in borrowed trailers (20% less)
     CHECK(gh::haul::weekly(m, 27).loads == 0);  // the tally starts over
+}
+
+TEST(haul_driver_ads_hire_and_fire) {
+    gh::Mechanic m;
+    m.chapter5_opened = true;
+    HaulRng rnd;
+    const std::vector<std::pair<std::string, std::string>> faces = {{"drv_001", "Dale"}, {"drv_002", "Rosa"}, {"drv_003", "Earl"}};
+    int seen = 0;
+    for (int w = 0; w < 8 && gh::haul::driver_ads(m).empty(); ++w) gh::haul::weekly_driver_ads(m, 1 + 7 * w, [&] { return rnd(); }, faces);
+    auto ads = gh::haul::driver_ads(m);
+    CHECK(!ads.empty() && ads.size() <= 3);
+    for (const auto& a : ads) { CHECK(a.who.role == gh::StaffRole::driver && !a.who.name.empty() && a.who.base_pay > 0); seen += 1; }
+    const std::string id = ads[0].who.id, person = ads[0].who.person;
+    CHECK(gh::haul::hire_driver(m, 0, 10) && gh::haul::drivers(m).size() == 1 && m.staff[0].hired_day == 10);
+    for (int w = 0; w < 6; ++w) gh::haul::weekly_driver_ads(m, 20 + 7 * w, [&] { return rnd(); }, faces);
+    for (const auto& a : gh::haul::driver_ads(m)) CHECK(a.who.person != person && a.who.id != id);  // no repeats
+    gh::haul::assign(m, id, 11);
+    gh::haul::fire_driver(m, id);
+    CHECK(gh::haul::drivers(m).empty() && gh::haul::driver_of(m, 11).empty() && seen > 0);
 }

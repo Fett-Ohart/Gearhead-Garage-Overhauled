@@ -24,7 +24,8 @@ using Rng = std::function<float()>;  // 0..1
 // Trailer types (C1): what a load needs. A semi trailer's folder decides its type (trailer_type).
 // "van", "reefer", "flatbed", "step", "lowboy", "tanker", "bulk", "car", "livestock", "dump", "hopper"
 std::string trailer_type(const std::string& folder);
-// The types a trailer can also take (a reefer takes dry van freight, a step deck flatbed loads...).
+// The types a trailer can also take (a reefer takes dry van freight, a step deck flatbed loads...). "any": the
+// shipper's own trailer, for a rig with no trailer of yours hitched (the load pays 20% less).
 bool takes(const std::string& trailer, const std::string& load_type);
 // What a type is called on the board ("Dry van", "Reefer").
 std::string type_label(const std::string& type);
@@ -119,5 +120,19 @@ constexpr float kWeekLossCap = 1500.0f;
 // The driver for a rig, "" none.
 std::string driver_of(const Mechanic& m, int rig);
 void assign(Mechanic& m, const std::string& driver, int rig);
+
+// Driver Help Wanted (B1): 0-2 replies a week once hauling is open, from the painted driver faces not yet on the
+// payroll (`faces`: person id -> name). Mostly fair asks, sometimes far too much. Replies go stale after 10 days.
+struct DriverAd { Staff who; int until = 0; };
+std::vector<DriverAd> driver_ads(const Mechanic& m);
+void set_driver_ads(Mechanic& m, const std::vector<DriverAd>& a);
+void weekly_driver_ads(Mechanic& m, int day, const Rng& rnd, const std::vector<std::pair<std::string, std::string>>& faces);
+// Puts reply k on the payroll as a driver. False when it's gone.
+bool hire_driver(Mechanic& m, size_t k, int day);
+// Lets a driver go (their trip, if any, comes home with the load dropped).
+void fire_driver(Mechanic& m, const std::string& id);
+std::vector<Staff*> drivers(Mechanic& m);
+// The fair base pay per load for a driver (what a sensible one asks), plus share.
+constexpr float kFairBase = 250.0f, kFairShare = 0.25f;
 
 }  // namespace gh::haul

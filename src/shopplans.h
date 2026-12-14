@@ -1,0 +1,35 @@
+// Enhanced shop growth: the Shop Plans list (G3). Every step the shop can take, in one list: its price, the rank it
+// needs and what it opens. Bays come from shopbays.h; the rest are kept as unlock keys "equip:<id>" (the paint
+// booth's key is shared with paintunlock.h). Other threads add their steps here (StoreRoom racks, the office PC).
+#pragma once
+
+#include <string>
+#include <vector>
+
+#include "mechanic.h"
+
+namespace gh::plans {
+
+struct Step {
+    std::string id;     // "bay", "heavy_bay", "air_tools" ...
+    std::string name;   // "Heavy Bay"
+    std::string what;   // one line: what it does
+    int cost = 0;       // dollars (the next bay's price for "bay")
+    int rank = 0;       // Mechanic::skill needed
+};
+
+// Every step, in the order the board shows them. "bay" is the next bay while the shop can grow.
+std::vector<Step> steps(const Mechanic& m);
+const Step* find(const std::vector<Step>& all, const std::string& id);
+// Already built or bought ("bay": false while another bay can be built).
+bool has(const Mechanic& m, const std::string& id);
+enum class Can { yes, owned, rank, cash, none };
+Can can_buy(const Mechanic& m, const std::string& id);
+// Pays and builds it; false when it can't be bought now.
+bool buy(Mechanic& m, const std::string& id);
+
+// What the steps do, for the rest of the game.
+bool heavy_bay(const Mechanic& m);   // semis, campers and RVs come in (G4; Chapter 5 waits for it)
+bool air_tools(const Mechanic& m);   // each bolt click turns two bolts (E2)
+
+}  // namespace gh::plans
