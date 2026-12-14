@@ -533,7 +533,7 @@ constexpr int kShadowSize = 2048, kCubeSize = 256, kCubeMips = 9;  // 256 .. 1
 constexpr float kSceneRadius = 1200;
 
 struct FragUniforms3 { float color[4]; float light_dir[4]; float camera_pos[4]; float finish[4]; float surface[4]; };
-struct Look3Uniforms { float shadow_vp[16]; float l3a[4]; float l3b[4]; float sky_top[4]; float sky_low[4]; };
+struct Look3Uniforms { float shadow_vp[16]; float l3a[4]; float l3b[4]; float sky_top[4]; float sky_low[4]; float shadow_dir[4]; };
 struct PostUniforms { float p[4]; float texel[4]; float texel2[4]; float bg[4]; };
 
 // The view-projection of one face of a cube map (GL/Vulkan/D3D face layout, row 0 at the top): x = sc, y = -tc, w = ma.
@@ -1033,6 +1033,7 @@ SDL_Texture* Renderer3D::draw_look3(int w, int h, const Camera& cam, const std::
         const float above = (hi.y - mid.y) + (outdoor ? 600.0f : 40.0f);
         const float dist = above / std::max(0.2f, sl.y);
         const Vec3 leye = mid + sl * dist;
+        lu.shadow_dir[0] = sl.x; lu.shadow_dir[1] = sl.y; lu.shadow_dir[2] = sl.z;
         const float depth = dist + rad + 3000;
         const Mat4 svp = orthographic(rad, rad, 0.0f, depth) * look_at(leye, mid, {0, 1, 0});
         std::memcpy(lu.shadow_vp, svp.m, sizeof lu.shadow_vp);

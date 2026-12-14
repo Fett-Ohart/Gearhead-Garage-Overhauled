@@ -25,6 +25,7 @@ layout(set = 3, binding = 2) uniform Look3 {
     vec4 l3b;           // x: shadow softness (uv radius); y: depth bias; z: largest reflection mip; w: normal offset
     vec4 sky_top;       // rgb: zenith color of the sky dome (cube faces outdoors); w: reflection strength
     vec4 sky_low;       // rgb: horizon color; w: highlight strength (HDR)
+    vec4 shadow_dir;    // xyz: direction toward the light that casts the shadow map (sun, or the shop's ceiling lights)
 };
 
 vec3 look3_env(vec3 r, vec3 fallback, float fx);
@@ -50,7 +51,10 @@ float l3_shadow(vec3 n, vec3 l) {
         float d = sqrt((float(k) + 0.5) / 16.0);
         lit += textureLod(shadowmap, vec3(uv + vec2(cos(a), sin(a)) * d * l3b.x, z), 0.0);
     }
-    return lit / 16.0;
+    // surfaces turned away from (or edge-on to) the shadow's light are already dark from their shading: fading the
+    // shadow there keeps them from being darkened twice, and from the speckle a grazing shadow map gives
+    float facing = dot(n, normalize(shadow_dir.xyz));
+    return mix(1.0, lit / 16.0, smoothstep(0.02, 0.25, facing));
 }
 
 vec3 l3_cube(vec3 r, float mip) { return textureLod(envcube, r, min(mip, l3b.z)).rgb; }

@@ -283,6 +283,7 @@
    },
    "see": [
     "enhanced_original",
+    "look_3d",
     "ui_styles",
     "comfort",
     "keys"
@@ -301,12 +302,42 @@
     "Some looks have their own row as well, like Workshop, Car Lot and Auction, so you can keep one classic and the rest new."
    ],
    "see": [
-    "settings"
+    "settings",
+    "look_3d"
    ],
    "words": [
     "classic",
     "changes",
     "original game"
+   ]
+  },
+  {
+   "id": "look_3d",
+   "tab": "start",
+   "section": "Settings",
+   "title": "The 3D Look",
+   "basics": [
+    "Enhanced draws every 3D scene with real light: paint has a clear coat that reflects the room or the lot, chrome is a mirror, tires stay matte, and windows are tinted glass you can see the seats through."
+   ],
+   "depth": [
+    "Cars, bikes, rigs and people cast real shadows on the floor and on each other, softer at night when the lamps take over.",
+    "Each scene has its own reflections, so the paint finishes show the real surroundings: candy and chrome sharp, satin and brushed metal soft.",
+    "Darker window tints let less through. Original keeps the 1999 3D."
+   ],
+   "pic": {
+    "file": "manual/pics/workshop.png",
+    "caption": "Clear coat, chrome and tinted glass in the bay."
+   },
+   "see": [
+    "enhanced_original",
+    "settings"
+   ],
+   "words": [
+    "graphics",
+    "shadows",
+    "reflections",
+    "glass",
+    "chrome"
    ]
   },
   {
@@ -2118,6 +2149,7 @@
   "Holidays": "holidays",
   "Class accessories": "new_parts",
   "Off-road": "offroad",
-  "Car interiors": "interior"
+  "Car interiors": "interior",
+  "New 3D engine": "look_3d"
  }
 }
