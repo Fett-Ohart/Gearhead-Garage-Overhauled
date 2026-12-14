@@ -64,7 +64,7 @@ TEST(saves_page_asks_before_loading_or_overwriting) {
             if (sp.id == id) { m.mouse_down(sp.rect.x + 1, sp.rect.y + 1); return m.mouse_up(sp.rect.x + 1, sp.rect.y + 1, s); }
         return std::string("missing");
     };
-    CHECK(m.spots().size() == 4);  // Resume, Settings, Saves, Quit
+    CHECK(m.spots().size() == 5);  // Resume, Settings, Saves, Keys, Quit
     CHECK(click("saves") == "changes" && m.page() == gh::GameMenu::Page::saves);
     CHECK(click("save:slot2") == "save:slot2");                       // empty slot: saves at once
     CHECK(click("save:slot1") == "scroll" && click("save:slot1") == "save:slot1");  // used: asks first
@@ -73,5 +73,5 @@ TEST(saves_page_asks_before_loading_or_overwriting) {
     CHECK(click("save:auto1") == "missing");                          // autosaves are not saved by hand
     CHECK(click("ok") == "back" && m.page() == gh::GameMenu::Page::menu);
     m.set_saves({});
-    CHECK(m.spots().size() == 3);
+    CHECK(m.spots().size() == 4);
 }

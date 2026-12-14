@@ -8,6 +8,7 @@
 #include "test_settings.inc"
 #include "test_layout.inc"
 #include "test_keys.inc"
+#include "test_keypicture.inc"
 #include "test_saves.inc"
 #include "naughty.h"
 #include "test_records.inc"

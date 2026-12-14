@@ -75,6 +75,7 @@
 #include "font.h"
 #include "gamemenu.h"
 #include "keys.h"
+#include "keypicture.h"
 #include "saves.h"
 #include "records.h"
 #include "gifwrite.h"
@@ -844,6 +845,8 @@ int main(int argc, char** argv) {
     signin.update_buttons(ui);
     gh::Dialog dlg;
     gh::GameMenu menu;  // Esc menu and settings panel (not in the original)
+    gh::KeyPicture keypic;  // the keyboard and mouse picture (Settings > Keys > Picture, Esc menu Keys)
+    bool keypic_save = false;  // Save Picture: written after the next frame is drawn
     // Window sizes offered: the ones that fit the screen the window is on.
     auto menu_sizes = [&] {
         SDL_Rect b{};
@@ -7892,6 +7895,11 @@ int main(int argc, char** argv) {
         if (r.empty()) return;
         if (r == "quit") { running = false; return; }
         if (r == "manual") { open_manual(); return; }
+        if (r == "keypicture") {
+            keypic.open(!settings.updated(), gh::keypic_tab_for_screen(ui.current_name(), photo_mode));
+            sounds.play(ui.click_sound());
+            return;
+        }
         if (r == "game" && menu.take_manual_request()) open_manual();  // the first-launch tick (Enhanced was picked)
         if (r == "resume" || r == "back") { sounds.play(menu.open() ? ui.click_sound() : "sound/Sound16/dialog/dialog9.wav"); return; }
         if (r == "settings") { menu_sizes(); sounds.play(ui.click_sound()); return; }
@@ -7947,6 +7955,7 @@ int main(int argc, char** argv) {
         if (SDL_GetTicks() < splash_until) { splash_until = 0; return; }  // a click ends the loading screen
         if (job_showcase_until) return;  // the finished car is on show
         if (recap_roll.is_open()) { if (recap_roll.can_skip(SDL_GetTicks())) recap_roll.close(); return; }  // a click ends the recap
+        if (keypic.is_open()) return;  // its clicks land on release
         if (manual.is_open()) { manual.mouse_down(p.x, p.y); return; }
         if (menu.open()) { menu.mouse_down(p.x, p.y); return; }
         if (dlg.open()) { dlg.mouse_down(p.x, p.y); return; }
@@ -8037,6 +8046,13 @@ int main(int argc, char** argv) {
             modeler_drag_to(p);
             modeler.end_drag();
             modeler_drag = -1;
+            return;
+        }
+        if (keypic.is_open()) {
+            const std::string r = keypic.click(p.x, p.y, float(draw.layout.width()), settings);
+            if (r == "save") keypic_save = true;
+            if (r == "bound") save_settings();
+            if (!r.empty()) sounds.play(ui.click_sound());
             return;
         }
         if (manual.is_open()) { manual_result(manual.mouse_up(p.x, p.y)); return; }
@@ -9427,6 +9443,7 @@ int main(int argc, char** argv) {
     // Window pixels -> 640x480 units. While a pop-up box or the menu is up, everything sits in the middle.
     auto to_view = [&](float wx, float wy) {
         const SDL_FPoint c = draw.window_to_canvas(wx, wy);
+        if (keypic.is_open()) return c;  // the keyboard picture is laid out on the whole canvas
         const bool list_up = (ui.current_name() == "editor" && editor.picker_open) || (ui.current_name() == "modeler" && modeler.picker_open && !modeler.picker_beside()) ||
                              (ui.current_name() == "carlot" && lot_list_open) || stock_open;
         if (dlg.open() || menu.open() || manual.is_open() || list_up) return SDL_FPoint{c.x - draw.layout.centre_dx(), c.y};
@@ -9833,6 +9850,7 @@ int main(int argc, char** argv) {
                         mouse_c_set = true;
                     }
                     ui.mouse_move(mouse.x, mouse.y);
+                    keypic.mouse_move(mouse.x, mouse.y);
                     if (turning) cam.drag(ev.motion.xrel, ev.motion.yrel);
                     if (modeler_drag >= 0) modeler_drag_to(mouse);
                     if (modeler.picker_open && ui.current_name() == "modeler") modeler.picker_hover = modeler.picker_at(mouse.x, mouse.y);
@@ -9966,7 +9984,15 @@ int main(int argc, char** argv) {
                         if (ev.key.key == SDLK_ESCAPE && recap_roll.can_skip(SDL_GetTicks())) recap_roll.close();
                         break;
                     }
-                    if (manual.is_open()) {  // like the menu: the scaling, art and fullscreen keys still work over it
+                    if (keypic.is_open()) {  // every key lights up on the picture; the display keys still work unless it waits for one
+                        const SDL_Keycode k = ev.key.key;
+                        if (ev.key.repeat) break;
+                        const bool display = k == SDLK_F1 || k == SDLK_F2 || k == SDLK_F3 || k == SDLK_F4 || k == SDLK_F11;
+                        const std::string r = keypic.key(k, settings, SDL_GetTicks());
+                        SDL_Log("keypic key %d -> %s", int(k), r.c_str());
+                        if (r == "bound") save_settings();
+                        if (!display || keypic.waiting()) break;
+                    } else if (manual.is_open()) {  // like the menu: the scaling, art and fullscreen keys still work over it
                         const SDL_Keycode k = ev.key.key;
                         if (manual.typing() || (k != SDLK_F1 && k != SDLK_F2 && k != SDLK_F3 && k != SDLK_F4 && k != SDLK_F11)) {
                             const bool own = k == SDLK_ESCAPE || k == SDLK_LEFT || k == SDLK_RIGHT || k == SDLK_UP || k == SDLK_DOWN ||
@@ -12568,6 +12594,7 @@ int main(int argc, char** argv) {
         dlg.draw(draw, fonts);
         manual.draw(draw, fonts, SDL_GetTicks());
         menu.draw(draw, fonts, settings);
+        { gh::Draw2D::RawScope raw(draw); keypic.draw(draw, fonts, settings, float(draw.layout.width()), SDL_GetTicks()); }
         if (static bool recap_env = false; !recap_env && mech() && std::getenv("GH_RECAP")) {  // screenshots
             recap_env = true;
             start_recap(unsigned(std::max(0, std::atoi(std::getenv("GH_RECAP")))));
@@ -12659,6 +12686,11 @@ int main(int argc, char** argv) {
             cursor_shown ? SDL_ShowCursor() : SDL_HideCursor();
         }
 
+        if (keypic_save) {  // Save Picture: this frame, keyboard and all, as keyboard.png in the player folder
+            keypic_save = false;
+            const bool ok = !userdir.empty() && save_screenshot(ren, userdir + "/keyboard.png");
+            keypic.set_saved_note(ok ? "Saved keyboard.png in your player folder" : "Couldn't save the picture", SDL_GetTicks());
+        }
         bool last = opt.frames && n + 1 >= opt.frames;
         if (last && !opt.screenshot.empty()) rc = save_screenshot(ren, opt.screenshot) ? 0 : 1;
         if (last && !opt.text_audit.empty()) {  // text x y w h (normal size) then x y w h (as drawn), 640 design coordinates
