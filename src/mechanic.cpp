@@ -152,6 +152,18 @@ json Mechanic::to_json() const {
     j["jobs_since_car"] = jobs_since_car;
     j["jobs_since_buyer"] = jobs_since_buyer;
     if (lot_spaces > 0) j["lot_spaces"] = lot_spaces;
+    if (!wrecks.empty()) {
+        j["wrecks"] = json::array();
+        for (const auto& w : wrecks) {
+            json e = {{"car", w.car_id}, {"slot", w.slot}, {"arrived", w.arrived}, {"parts", json::array()}};
+            if (w.rare) e["rare"] = true;
+            for (const auto& p : w.parts) e["parts"].push_back(part_json(p));
+            j["wrecks"].push_back(e);
+        }
+    }
+    if (yard_jobs) j["yard_jobs"] = yard_jobs;
+    if (yard_stamp) j["yard_stamp"] = yard_stamp;
+    if (yard_seen) j["yard_seen"] = yard_seen;
     if (!sell_pile.empty()) {
         j["sell_pile"] = json::array();
         for (const auto& it : sell_pile) {
@@ -256,6 +268,24 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         m.jobs_since_car = std::max(0, j.value("jobs_since_car", 0));
         if (j.contains("lot_spaces") && j["lot_spaces"].is_number_integer())
             m.lot_spaces = std::clamp(j["lot_spaces"].get<int>() / 4 * 4, 0, 12);
+        if (j.contains("wrecks") && j["wrecks"].is_array())
+            for (const auto& e : j["wrecks"]) {
+                if (!e.is_object() || m.wrecks.size() >= 40) continue;
+                YardWreck w;
+                w.car_id = e.value("car", -1);
+                w.slot = std::max(0, e.value("slot", 0));
+                w.arrived = std::max(0, e.value("arrived", 0));
+                w.rare = e.value("rare", false);
+                if (e.contains("parts") && e["parts"].is_array())
+                    for (const auto& pe : e["parts"]) if (pe.is_object()) {
+                        OwnedPart p = part_from(pe);
+                        if (p.id >= 0) w.parts.push_back(p);
+                    }
+                if (w.car_id >= 0) m.wrecks.push_back(std::move(w));
+            }
+        m.yard_jobs = std::max(0, j.value("yard_jobs", 0));
+        m.yard_stamp = std::max(0, j.value("yard_stamp", 0));
+        m.yard_seen = std::max(0, j.value("yard_seen", 0));
         if (j.contains("sell_pile") && j["sell_pile"].is_array())
             for (const auto& e : j["sell_pile"]) {
                 if (!e.is_object()) continue;
