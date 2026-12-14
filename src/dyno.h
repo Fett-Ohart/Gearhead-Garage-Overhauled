@@ -53,10 +53,18 @@ struct DynoBest {
     int car_id = 0;
     std::string name;
     DynoSheet sheet;
+    bool pinned = false;  // PIN TO THE WALL: stays up whatever beats it (taken down only by UNPIN)
 };
 inline constexpr size_t kDynoWall = 8;
-// Puts a new sheet on the wall when it earns a place; true when the wall changed.
+// Puts a new sheet on the wall when it earns a place; true when the wall changed. Pinned sheets are never pushed off
+// (nor replaced by a better pull of the same model).
 bool dyno_wall_add(std::vector<DynoBest>& wall, const DynoBest& b);
+// PIN TO THE WALL: puts this sheet up pinned (in place of the model's sheet there); false when the wall is all pinned.
+bool dyno_wall_pin(std::vector<DynoBest>& wall, const DynoBest& b);
+// UNPIN: the model's sheet stays up only while it still earns its place.
+void dyno_wall_unpin(std::vector<DynoBest>& wall, int car_id);
+// The model's sheet on the wall is pinned.
+bool dyno_wall_pinned(const std::vector<DynoBest>& wall, int car_id);
 nlohmann::json dyno_wall_to_json(const std::vector<DynoBest>& wall);
 std::vector<DynoBest> dyno_wall_from_json(const nlohmann::json& j);
 

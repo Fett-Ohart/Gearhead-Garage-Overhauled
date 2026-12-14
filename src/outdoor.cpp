@@ -866,6 +866,59 @@ Image paddle_image(int number) {  // a bidder's paddle: cream card, black number
 
 }  // namespace
 
+Model make_parts_crate(const Image* plank, int parts) {
+    Builder b;
+    const float w = 170, d = 110, h = 62, t = 5;
+    b.begin("crate:boards", 0.92f, 0.82f, 0.66f, 0);
+    auto wall = [&](Vec3 a, Vec3 c, float hh) {  // one side, planks along it (outside and inside faces)
+        const float L = length(c - a);
+        b.quad(a, c, c + Vec3{0, hh, 0}, a + Vec3{0, hh, 0}, 0, hh / 64, L / 64, 0);
+        b.quad(c, a, a + Vec3{0, hh, 0}, c + Vec3{0, hh, 0}, 0, hh / 64, L / 64, 0);
+    };
+    wall({-w / 2, 0, -d / 2}, {w / 2, 0, -d / 2}, h);
+    wall({w / 2, 0, d / 2}, {-w / 2, 0, d / 2}, h);
+    wall({-w / 2, 0, d / 2}, {-w / 2, 0, -d / 2}, h);
+    wall({w / 2, 0, -d / 2}, {w / 2, 0, d / 2}, h);
+    b.quad({-w / 2, 2, d / 2}, {w / 2, 2, d / 2}, {w / 2, 2, -d / 2}, {-w / 2, 2, -d / 2}, 0, 0, w / 64, d / 64);
+    b.begin("crate:battens", 0.55f, 0.40f, 0.26f);  // dark corner posts and a rim
+    for (float x : {-w / 2, w / 2})
+        for (float z : {-d / 2, d / 2}) b.box({x - t, 0, z - t}, {x + t, h + 2, z + t});
+    b.box({-w / 2 - t, h - 6, -d / 2 - t}, {w / 2 + t, h, -d / 2 + 1});
+    b.box({-w / 2 - t, h - 6, d / 2 - 1}, {w / 2 + t, h, d / 2 + t});
+    // a heap of parts showing over the top: a tire, a drum, a hood panel, boxes; more parts, more of the heap
+    const int n = std::clamp(parts, 1, 12);
+    uint32_t seed = 7;
+    auto r = [&]() { seed = seed * 1664525u + 1013904223u; return float(seed >> 8) / 16777216.0f; };
+    for (int i = 0; i < n; ++i) {
+        const float x = -w / 2 + 22 + r() * (w - 44), z = -d / 2 + 20 + r() * (d - 40), y = h - 24 + r() * 14 + float(i / 4) * 6;
+        switch (i % 4) {
+        case 0:
+            b.begin("crate:tire", 0.10f, 0.10f, 0.10f);
+            b.cylinder({x, y, z}, 26, 16, 20, 14);
+            b.cylinder({x, y, z}, 14, 14, 16);
+            break;
+        case 1:
+            b.begin("crate:steel", 0.55f, 0.56f, 0.58f);
+            b.shiny();
+            b.cylinder({x, y, z}, 13, 26, 14);
+            break;
+        case 2:
+            b.begin("crate:panel", 0.62f, 0.15f, 0.10f);
+            b.shiny();
+            b.quad({x - 34, y + 22, z - 20}, {x + 34, y + 30, z - 20}, {x + 34, y + 18, z + 22}, {x - 34, y + 10, z + 22});
+            b.quad({x + 34, y + 30, z - 20}, {x - 34, y + 22, z - 20}, {x - 34, y + 10, z + 22}, {x + 34, y + 18, z + 22});
+            break;
+        default:
+            b.begin("crate:box", 0.30f, 0.30f, 0.32f);
+            b.box({x - 14, y, z - 10}, {x + 14, y + 20, z + 10});
+            break;
+        }
+    }
+    Model m = b.finish("crate");
+    m.textures.push_back(plank && plank->width > 0 ? *plank : plank_image());
+    return m;
+}
+
 Model make_turntable(float radius, float height, const Image* plank) {
     Builder b;
     b.begin("stage:turntable:top", 1, 1, 1, 0);

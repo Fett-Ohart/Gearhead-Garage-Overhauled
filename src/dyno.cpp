@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 
 #include "engine_sound.h"
 #include "jobs.h"
@@ -114,26 +115,63 @@ bool better(const DynoBest& a, const DynoBest& b) {
 }
 }  // namespace
 
+namespace {
+// best first, pinned sheets kept: past kDynoWall the worst unpinned ones go
+void wall_trim(std::vector<DynoBest>& wall) {
+    std::stable_sort(wall.begin(), wall.end(), better);
+    while (wall.size() > kDynoWall) {
+        auto it = std::find_if(wall.rbegin(), wall.rend(), [](const DynoBest& w) { return !w.pinned; });
+        if (it == wall.rend()) break;
+        wall.erase(std::next(it).base());
+    }
+}
+}  // namespace
+
 bool dyno_wall_add(std::vector<DynoBest>& wall, const DynoBest& b) {
     if (!b.sheet.ran()) return false;
     for (auto& w : wall)
-        if (w.car_id == b.car_id) {  // one sheet per model: the better one stays
-            if (!better(b, w)) return false;
+        if (w.car_id == b.car_id) {  // one sheet per model: the better one stays, a pinned one stays put
+            if (w.pinned || !better(b, w)) return false;
             w = b;
-            std::stable_sort(wall.begin(), wall.end(), better);
+            wall_trim(wall);
             return true;
         }
-    if (wall.size() >= kDynoWall && !better(b, wall.back())) return false;
     wall.push_back(b);
-    std::stable_sort(wall.begin(), wall.end(), better);
-    if (wall.size() > kDynoWall) wall.resize(kDynoWall);
+    wall_trim(wall);
+    return std::any_of(wall.begin(), wall.end(), [&](const DynoBest& w) { return w.car_id == b.car_id; });
+}
+
+bool dyno_wall_pin(std::vector<DynoBest>& wall, const DynoBest& b) {
+    if (!b.sheet.ran()) return false;
+    DynoBest p = b;
+    p.pinned = true;
+    for (auto& w : wall)
+        if (w.car_id == b.car_id) { w = p; wall_trim(wall); return true; }
+    if (std::count_if(wall.begin(), wall.end(), [](const DynoBest& w) { return w.pinned; }) >= long(kDynoWall)) return false;
+    wall.push_back(p);
+    wall_trim(wall);
     return true;
+}
+
+void dyno_wall_unpin(std::vector<DynoBest>& wall, int car_id) {
+    for (auto& w : wall)
+        if (w.car_id == car_id) w.pinned = false;
+    wall_trim(wall);
+}
+
+bool dyno_wall_pinned(const std::vector<DynoBest>& wall, int car_id) {
+    for (const auto& w : wall)
+        if (w.car_id == car_id) return w.pinned;
+    return false;
 }
 
 nlohmann::json dyno_wall_to_json(const std::vector<DynoBest>& wall) {
     nlohmann::json a = nlohmann::json::array();
     for (const auto& w : wall)
-        if (w.sheet.ran()) a.push_back({{"car", w.car_id}, {"name", w.name}, {"sheet", dyno_to_json(w.sheet)}});
+        if (w.sheet.ran()) {
+            a.push_back({{"car", w.car_id}, {"name", w.name}, {"sheet", dyno_to_json(w.sheet)}});
+            if (w.pinned) a.back()["pinned"] = true;
+        }
     return a;
 }
 
@@ -146,7 +184,8 @@ std::vector<DynoBest> dyno_wall_from_json(const nlohmann::json& j) {
         b.car_id = e.value("car", 0);
         b.name = e.value("name", std::string());
         if (e.contains("sheet")) b.sheet = dyno_from_json(e["sheet"]);
-        dyno_wall_add(wall, b);
+        if (e.value("pinned", false)) dyno_wall_pin(wall, b);
+        else dyno_wall_add(wall, b);
     }
     return wall;
 }
