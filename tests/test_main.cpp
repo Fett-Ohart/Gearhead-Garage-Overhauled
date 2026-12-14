@@ -63,6 +63,7 @@
 #include "test_credits.inc"
 #include "test_original_mode.inc"
 #include "test_spelling.inc"
+#include "test_timers.inc"
 #include "test_material.inc"
 
 int main() { return check::run_all(); }

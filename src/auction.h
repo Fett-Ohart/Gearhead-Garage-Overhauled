@@ -5,6 +5,7 @@
 // limit around what the car's parts are worth; when nobody has bid for a while the hammer falls.
 #pragma once
 
+#include <algorithm>
 #include <functional>
 #include <string>
 #include <vector>
@@ -36,6 +37,10 @@ public:
     int high_bidder() const { return high_; }  // -1 nobody yet, 0 the player, 1.. a bidder on the floor
     float time_left() const { return time_left_; }
     float value() const { return value_; }
+    // Job Timers Relaxed or Off (gap check A2): the floor thinks and the hammer waits this many times longer (1 to 3).
+    void set_pace(float p) { pace_ = std::clamp(p, 1.0f, 3.0f); }
+    float pace() const { return pace_; }
+    float going() const { return kGoing * pace_; }  // seconds without a new bid before it's sold, at this pace
     int override_fee() const { return round5(float(price_) * 0.05f); }  // canceling a sale (5%)
 
 private:
@@ -45,6 +50,7 @@ private:
     int high_ = -1;   // -1 nobody yet, 0 the player, 1.. a bidder on the floor
     bool open_ = false;
     float time_left_ = 0, think_ = 0;
+    float pace_ = 1;
     std::vector<float> limits_;
 };
 

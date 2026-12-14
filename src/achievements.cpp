@@ -58,7 +58,7 @@ const std::vector<Badge>& badges() {
         {"all_the_specials", "All the Specials", "Serve all 5 special customers", false, 2},
         {"above_and_beyond", "Above and Beyond", "Finish a job with every extra done", false, 0},
         {"clean_sheet", "Clean Sheet", "Finish 10 jobs in a row with every extra done", false, 2},
-        {"ahead_of_schedule", "Ahead of Schedule", "Finish a deadline job in half the time", false, 1},
+        {"ahead_of_schedule", "Ahead of Schedule", "Finish a deadline job in half the time (Job Timers: Normal)", false, 1},
         {"reward_car", "Reward Car", "Get a reward car", false, 0},
         {"lucky_break", "Lucky Break", "Get two reward cars in one career", false, 1},
         {"designer", "Designer", "Save your own car in the Car Editor", false, 0},
@@ -88,7 +88,7 @@ const std::vector<Badge>& badges() {
         // customers (Enhanced): who comes through the door
         {"familiar_faces", "Familiar Faces", "Finish jobs for 25 different customers", false, 1},
         {"turnaround", "Turnaround", "Send 10 grumpy customers home smiling", false, 1},
-        {"rush_hour", "Rush Hour", "Finish 5 rush jobs in time", false, 1},
+        {"rush_hour", "Rush Hour", "Finish 5 rush jobs in time (Job Timers: Normal)", false, 1},
         {"the_usual", "The Usual", "Finish 5 jobs for the same customer", false, 0},
         {"finders_keepers", "Finders Keepers", "Find 3 cars for customers who asked", false, 1},
         {"hard_bargain", "Hard Bargain", "Stand firm on your price 5 times", false, 1},
@@ -378,8 +378,10 @@ void note_job_extras(Mechanic& m, const Job& j, const Auto* car, int seconds_on_
     bool all = extras_done(j, *car, m), rusty = false;
     for (const auto& e : j.extras) {
         if (e.kind == Job::Extra::deadline) {
-            if (seconds_on_job > e.minutes * 60) all = false;
-            else if (seconds_on_job * 2 <= e.minutes * 60) m.stats["half_time"] += 1;
+            const int mins = deadline_minutes(j, e);
+            if (mins <= 0) continue;  // Job Timers: Off
+            if (seconds_on_job > mins * 60) all = false;
+            else if (seconds_on_job * 2 <= mins * 60 && job_timers() == JobTimers::normal) m.stats["half_time"] += 1;
         }
         if (e.kind == Job::Extra::rusty && extra_done(e, j, *car, m)) rusty = true;
     }
