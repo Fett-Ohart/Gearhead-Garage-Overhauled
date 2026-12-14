@@ -267,7 +267,7 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
                 case tag::PD_COSTMAX: if (v.is_number()) d.cost_max = v.get<float>(); break;
                 case tag::PD_ATTACHDEP: d.attach_dep = id_list(v); break;
                 case tag::PD_REMOVEDEP: d.remove_dep = id_list(v); break;
-                case tag::PD_MUTEXCSET: if (v.is_number_integer()) d.mutex = v.get<uint32_t>(); break;
+                case tag::PD_MUTEXCSET: if (v.is_number_integer()) d.mutex = v.get<uint64_t>(); break;
                 case tag::PD_AMEA: if (v.is_number_integer()) d.amea = v.get<int>() != 0; break;
                 case tag::PD_VIC: if (v.is_number_integer()) d.vic = v.get<int>() != 0; break;
                 case tag::PD_SPECIAL: if (v.is_number_integer()) d.special = v.get<int>(); break;

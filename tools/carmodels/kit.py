@@ -778,7 +778,7 @@ def add_rules(m, g):
         for cv in covers:
             rules[cv]["mutex"] = rules[cv].get("mutex", 0) | (1 << bit)
         bit += 1
-    assert bit <= 32
+    assert bit <= 64
 
     def dep(part, kind, names):
         names = [n for n in names if n in present and n != part]
@@ -857,7 +857,7 @@ def tyres_rims(m, tires=None, rims=None):
     used = 0
     for r in m.rules.values():
         used |= r.get("mutex", 0)
-    assert bin(used).count("1") + 4 <= 32, "no swap bits left for the tires"
+    assert bin(used).count("1") + 4 <= 64, "no swap bits left for the tires"
     m.library = ids
     return ids
 

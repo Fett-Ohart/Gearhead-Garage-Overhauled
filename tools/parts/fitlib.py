@@ -78,7 +78,7 @@ def alloc_kit_id(parts, region, universal, hint=-1):
 def free_mutex_bit(parts):
     used = 0
     for p in parts: used |= p['mutex']
-    for b in range(32):
+    for b in range(64):
         if not used & (1 << b): return 1 << b
     return 0
 

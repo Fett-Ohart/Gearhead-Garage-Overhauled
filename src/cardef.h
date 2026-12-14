@@ -44,7 +44,7 @@ struct PartDef {
     float cost_min = 0, cost_max = 0;
     std::vector<int> attach_dep;    // PD_ATTACHDEP: parts that must be fitted before this one
     std::vector<int> remove_dep;    // PD_REMOVEDEP: parts that must come off before this one
-    uint32_t mutex = 0;             // PD_MUTEXCSET: parts sharing a bit can't be fitted together
+    uint64_t mutex = 0;             // PD_MUTEXCSET (64 bits; the original files use the low 32): parts sharing a bit can't be fitted together
     bool amea = false;              // PD_AMEA: an attach dependency also counts as met by a part sharing its mutex bits
     bool vic = false;               // PD_VIC
     int special = 0;                // PD_SPECIAL
