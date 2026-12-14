@@ -229,6 +229,36 @@
      ]
     }
    }
+  },
+  "office": {
+   "from": "owned",
+   "edit": {
+    "set": {
+     "bays": 3,
+     "unlocks": [
+      "equip:office_pc"
+     ],
+     "office": {
+      "wallpaper": "lighthouse",
+      "mail": [
+       {
+        "day": 3,
+        "from": "Bits and Bytes Computers",
+        "subject": "Your new office PC",
+        "body": "Thanks for shopping with us!",
+        "read": false
+       },
+       {
+        "day": 4,
+        "from": "Shop Floor",
+        "subject": "Help Wanted: 2 replies to your ad",
+        "body": "Help Wanted: 2 replies to your ad.",
+        "read": false
+       }
+      ]
+     }
+    }
+   }
   }
  },
  "shots": [
@@ -574,12 +604,12 @@
    ]
   },
   {
-    "id": "shop_looks",
-    "setup": "looks",
-    "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;wait:800",
-    "frames": 400
-   },
-   {
+   "id": "shop_looks",
+   "setup": "looks",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;wait:800",
+   "frames": 400
+  },
+  {
    "id": "wishlist",
    "setup": "wishlist",
    "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;580,293;wait:1500",
@@ -630,6 +660,12 @@
     100,
     36
    ]
+  },
+  {
+   "id": "office_desk",
+   "setup": "office",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:1300;162,140;wait:2000",
+   "frames": 400
   }
  ]
 }

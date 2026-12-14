@@ -41,7 +41,7 @@ BADGES = [
     ('mud_season', 'splat', 0), ('pull_starter', 'pull', 0), ('kart_kid', 'kart', 1), ('beach_ready', 'sun', 1),
     ('winch_hero', 'hook', 0), ('trail_fleet', '4', 1), ('six_wheels', '6x4', 1), ('mud_season_champion', 'IV', 2),
     ('first_pull', 'hp', 0), ('three_hundred_club', '300', 1), ('big_rig_regular', '18', 1), ('every_wheel', '◎', 1),
-    ('room_to_grow', '+1', 0), ('four_bay_garage', '4B', 2), ('clean_sweep', '12', 1),
+    ('room_to_grow', '+1', 0), ('four_bay_garage', '4B', 2), ('clean_sweep', '12', 1), ('big_score', '$$$', 1), ('money_pit', '-$', 0),
     ('swap_meet', '⇄', 1), ('fair_trade', '$$', 0), ('phoenix', 'flame', 2), ('thanks_for_everything', '☺', 2),
     ('swap_meet', '⇄', 1), ('fair_trade', '$$', 0), ('phoenix', 'flame', 2),
     ('scavenger', '25', 1), ('crusher_fodder', 'hook', 0), ('knuckle_buster', '10', 1), ('rare_find', '◆', 1),

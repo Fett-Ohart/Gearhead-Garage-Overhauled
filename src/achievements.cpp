@@ -118,6 +118,9 @@ const std::vector<Badge>& badges() {
         {"room_to_grow", "Room to Grow", "Build a second bay", false, 0},
         {"four_bay_garage", "Four-Bay Garage", "Build all four bays", false, 2},
         {"clean_sweep", "Clean Sweep", "Sell a full pile of 12 parts at once", false, 1},
+        // crew flips (Enhanced, flips.h)
+        {"big_score", "Big Score", "A crew flip clears $5,000 profit", false, 1},
+        {"money_pit", "Money Pit", "Lose $1,500 or more on a crew flip", false, 0},
         // trades (Enhanced, trades.h)
         {"swap_meet", "Swap Meet", "Take 10 trades from customers", false, 1},
         {"fair_trade", "Fair Trade", "Turn down 10 trades for the cash", false, 0},
@@ -297,6 +300,8 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "four_bay_garage") return m.bays - (m.bike_bay >= 1 && m.bike_bay < m.bays ? 1 : 0) >= 4;  // full bays (the bike bay is extra)
     if (id == "clean_sweep") return stat(m, "pile_best") >= 12;
     if (id == "swap_meet") return stat(m, "trades") >= 10;
+    if (id == "big_score") return stat(m, "flip_big_score") >= 1;
+    if (id == "money_pit") return stat(m, "flip_money_pit") >= 1;
     if (id == "fair_trade") return stat(m, "trades_declined") >= 10;
     if (id == "phoenix") return stat(m, "phoenix") >= 1;
     if (id == "thanks_for_everything") return stat(m, "finale") >= 1;
