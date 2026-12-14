@@ -4255,6 +4255,8 @@ int main(int argc, char** argv) {
         const gh::PartDef* d = car_def.part(op.id);
         if (!d || !spend(yard_cost(*d, op))) return;
         if (settings.updated() && list[k] < enh_src.size()) {
+            if (enh_src[list[k]].first < mech()->wrecks.size() && mech()->wrecks[enh_src[list[k]].first].rare && d->custom)
+                gh::add_stat(*mech(), "yard_rares");  // J7: a rare find bought
             gh::yardstock::take(*mech(), enh_src[list[k]].first, enh_src[list[k]].second);
             gather_yard();
         } else {
@@ -4910,8 +4912,10 @@ int main(int argc, char** argv) {
         const gh::yardstock::Pull pl = yard_pull;
         yard_pull = {};
         if (!spend(pl.price)) return;
+        const bool rare_wreck = pl.wreck < m->wrecks.size() && m->wrecks[pl.wreck].rare;
         gh::OwnedPart op = gh::yardstock::take(*m, pl.wreck, pl.part);
         if (op.id < 0) return;
+        if (const gh::PartDef* pd = car_def.part(op.id); rare_wreck && pd && pd->custom) gh::add_stat(*m, "yard_rares");
         if (pl.snapped) op.condition = std::max(0, op.condition - 1);
         shop.bin.push_back({op.id, op.condition, true, op.wiggle, 0});
         gh::add_stat(*m, "parts_bought");

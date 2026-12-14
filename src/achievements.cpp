@@ -122,6 +122,11 @@ const std::vector<Badge>& badges() {
         {"swap_meet", "Swap Meet", "Take 10 trades from customers", false, 1},
         {"fair_trade", "Fair Trade", "Turn down 10 trades for the cash", false, 0},
         {"phoenix", "Phoenix", "Bring a traded junk chassis back to 100% on every part", false, 2},
+        // JunkYard (Enhanced, yardstock.h)
+        {"scavenger", "Scavenger", "Buy 25 parts at the JunkYard", false, 1},
+        {"crusher_fodder", "Crusher Fodder", "Tow a whole wreck home from the JunkYard", false, 0},
+        {"knuckle_buster", "Knuckle Buster", "Pull 10 parts off JunkYard wrecks yourself", false, 1},
+        {"rare_find", "Rare Find", "Buy a rare find at the JunkYard", false, 1},
         // diagnose jobs (Enhanced, gap check N5, diagnose.h)
         {"good_ear", "Good Ear", "Find the fault in a diagnose job without a wrong part", false, 0},
         {"master_diagnostician", "Master Diagnostician", "Get 10 diagnose jobs spot on", false, 2},
@@ -276,6 +281,10 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "swap_meet") return stat(m, "trades") >= 10;
     if (id == "fair_trade") return stat(m, "trades_declined") >= 10;
     if (id == "phoenix") return stat(m, "phoenix") >= 1;
+    if (id == "scavenger") return stat(m, "yard_parts") >= 25;
+    if (id == "crusher_fodder") return stat(m, "yard_wrecks") >= 1;
+    if (id == "knuckle_buster") return stat(m, "yard_pulls") >= 10;
+    if (id == "rare_find") return stat(m, "yard_rares") >= 1;
     if (id == "good_ear") return stat(m, "diag_spot_on") >= 1;
     if (id == "master_diagnostician") return stat(m, "diag_spot_on") >= 10;
     if (id == "not_fooled") return stat(m, "diag_not_fooled") >= 5;
