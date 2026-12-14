@@ -558,7 +558,7 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Imag
     // Daylight outside the door: seen only while the door is rolled up (a finished car drives out, N10)
     b.begin("bay:front:sky", 0.93f, 0.95f, 0.98f);
     b.cur->part.glow = true;
-    b.quad({x0 - 2.5f * M, y0 - 2, dz1 + 1.2f * M}, {x0 - 2.5f * M, y0 - 2, dz0 - 1.2f * M},
+    b.quad({x0 - 2.5f * M, y0, dz1 + 1.2f * M}, {x0 - 2.5f * M, y0, dz0 - 1.2f * M},
            {x0 - 2.5f * M, y0 + dh + 1.0f * M, dz0 - 1.2f * M}, {x0 - 2.5f * M, y0 + dh + 1.0f * M, dz1 + 1.2f * M});
     b.begin("bay:front:door", 0.80f, 0.81f, 0.82f, 2);
     b.quad({x0 + 1.5f, y0, dz1}, {x0 + 1.5f, y0, dz0}, {x0 + 1.5f, y0 + dh, dz0}, {x0 + 1.5f, y0 + dh, dz1}, 0, 1, 1, 0);
