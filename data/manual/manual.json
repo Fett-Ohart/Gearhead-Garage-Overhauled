@@ -1214,12 +1214,34 @@
    "see": [
     "tools",
     "parts_bin",
-    "camera"
+    "camera",
+    "bolts"
    ],
    "words": [
     "bolts",
     "remove",
     "air ratchet"
+   ]
+  },
+  {
+   "id": "bolts",
+   "tab": "work",
+   "section": "The Workshop",
+   "title": "Bolts",
+   "basics": [
+    "Every bolt on a part comes out before the part does, and goes back in before it counts as fitted."
+   ],
+   "depth": [
+    "Bolts sit where a mechanic expects them: 4 to 6 lug nuts on a car wheel, 8 to 10 on a semi, about 4 on hoods, doors, fenders, bumpers and seats, and at least 2 on small parts. Glass, stickers and tires have none."
+   ],
+   "see": [
+    "impact_wrench",
+    "tools",
+    "job_extras"
+   ],
+   "words": [
+    "bolts",
+    "lug nuts"
    ]
   },
   {
@@ -1444,6 +1466,26 @@
     "bull bar",
     "roof rack",
     "tonneau"
+   ]
+  },
+  {
+   "id": "part_looks",
+   "tab": "work",
+   "section": "Parts and the Catalog",
+   "title": "Detailed Parts",
+   "basics": [
+    "Engine and running gear parts are detailed: finned alternators, ribbed valve covers, carbs with their barrels, coil spring shocks."
+   ],
+   "depth": [
+    "An engine looks like its type: V8, straight six, four, diesel or bike twin. Original mode keeps the 1999 shapes."
+   ],
+   "see": [
+    "new_parts",
+    "bolts"
+   ],
+   "words": [
+    "detailed",
+    "engine look"
    ]
   },
   {
@@ -2708,6 +2750,8 @@
   "More bays": "shop_bays",
   "Shop bills": "bills",
   "Owner mode": "bills",
+  "Detailed parts": "part_looks",
+  "Realistic bolt counts": "bolts",
   "Save safety": "saves",
   "Credits and Licenses": "credits",
   "Hired crew": "crew",

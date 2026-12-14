@@ -406,6 +406,8 @@ def main():
         write_part(os.path.join(lib, lid), info, car, p, sp)
         made.append(f'{lid} ({car.car})')
     print(f'library: {len(made)} parts: ' + ', '.join(made))
+    import library_bolt_pass
+    library_bolt_pass.run(lib)   # bolt standard (data/parts/bolt_standard.json)
     print('mounts: ' + ', '.join(f'{n} {len(c.spots)}' for n, c in cars.items()))
 
 
