@@ -95,7 +95,7 @@ int main(int argc, char** argv) {
     auto story_left = [&](const Mechanic& m, int chapter) {
         int n = 0;
         for (const auto& j : jobs)
-            if (!j.special && !is_december_job(j.id) && chapter_of(j.id) == chapter && !m.job_done(j.id)) ++n;
+            if (!j.special && !is_december_job(j.id) && !holiday_job(j.id) && chapter_of(j.id) == chapter && !m.job_done(j.id)) ++n;
         return n;
     };
 

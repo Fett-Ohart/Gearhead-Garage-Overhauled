@@ -4,6 +4,7 @@ Kept out of kit.py / cast.py / roles.py on purpose, so adding them does not repa
 make_faces.py adds this file's hash to the cache key of only the people drawn with it (HOLIDAY_IDS).
 Importing this module registers the presets in cast.CH and the "elf" role in roles.ROLES.
 """
+import math
 import kit, cast, roles
 from cast import G
 
@@ -82,7 +83,121 @@ JINGLES = dict(skin="light", shirt="#2a7a3a", young=True, hrx=96, hry=110, jaw=0
 WEATHER_WALLY = dict(skin="light", shirt="#f4f2ec", suit="#2a3a6a", tie="#e8b820", hrx=108, hry=118, jaw=0.05, nose=24,
                      lid=0.12, eyescale=1.05, pupil=5.5, stache="#5a3820", brow="#5a3820", broww=8, browtilt=3, look=2,
                      front=[cast.slick_hair("#7a5230", "#3e2814", "#b0865a")])
-cast.CH.update(santa=SANTA, mrs_claus=MRS_CLAUS, jingles=JINGLES, weather_wally=WEATHER_WALLY)
+# Count Vladimir: a retired horror-film actor who runs the town haunted house and never breaks character. Swept-back
+# black hair to a sharp widow's peak, arched brows, a thin mustache, a tall stand-up cape collar (black, red lining)
+# and a big gold medallion.
+def count_cape(f, cx, cy, hrx, hry):
+    for sg in (-1, 1):  # the stand-up collar wings behind the head: red lining inside, black outside
+        f.shape([(cx + sg * 70, 330), (cx + sg * (hrx + 70), 250), (cx + sg * (hrx + 96), 120), (cx + sg * (hrx + 52), 150),
+                 (cx + sg * (hrx + 10), 270), (cx + sg * 40, 316)], G(f, "#14121a", "#050408", "#3a3644"), 6)
+        f.shape([(cx + sg * 74, 322), (cx + sg * (hrx + 56), 246), (cx + sg * (hrx + 78), 150), (cx + sg * (hrx + 50), 172),
+                 (cx + sg * (hrx + 14), 272), (cx + sg * 46, 312)], G(f, "#a8141e", "#5a060c", "#e0404a"), 3)
+
+def count_front(f, cx, cy, hrx, hry):
+    # the cape over the shoulders (the collar's black front), a white shirt V, the gold medallion on a red ribbon
+    for sg in (-1, 1):
+        f.shape([(cx + sg * 30, 330), (cx + sg * 150, 352), (cx + sg * 170, 420), (cx + sg * 40, 420)],
+                G(f, "#14121a", "#050408", "#3a3644"), 5)
+    f.line([(cx - 34, 334), (cx, 384), (cx + 34, 334)], 5, "#a8141e")
+    f.shape(f.blob(cx, 392, 17, 17, 12, 0.05), f.grad("#e8c050", "#8a6418", "#fff0b0", 0.35, 0.3), 4)
+    f.shape(f.blob(cx, 392, 7, 7, 8, 0.05), "#a8141e", 3)
+
+def count_hair(f, cx, cy, hrx, hry):
+    # combed straight back, gleaming, coming down to a sharp widow's peak in the middle of the brow
+    pts = [(cx - hrx, cy - 10), (cx - hrx - 6, cy - 96), (cx - 70, cy - 160), (cx, cy - 176), (cx + 70, cy - 160),
+           (cx + hrx + 6, cy - 96), (cx + hrx, cy - 10), (cx + hrx - 14, cy - 70), (cx + 46, cy - 104), (cx, cy - 72),
+           (cx - 46, cy - 104), (cx - hrx + 14, cy - 70)]
+    f.shape(pts, G(f, "#141218", "#050408", "#4a4656"), 5)
+    for k in (-2, -1, 0, 1, 2):
+        f.line([(cx + k * 22, cy - 90 - abs(k) * 6), (cx + k * 30, cy - 160 + abs(k) * 6)], 2.5, "#5a5666")
+
+COUNT_VLADIMIR = dict(skin="pale", shirt="#f4f2ec", hrx=100, hry=126, jaw=0.22, nose=25, nosetype="long", lid=0.2,
+                      eyescale=1.0, pupil=5, brow="#141218", broww=7, browtilt=-9, mouth="smirk",
+                      mouthw=20, neck=38, look=-2, old=True, back=[count_cape], front=[count_hair, count_front])
+# The Easter Bunny: a cheerful man inside a fluffy bunny suit, face showing through the hood, tall ears, pink nose dab.
+def bunny_hood_back(f, cx, cy, hrx, hry):
+    for sg, tilt in ((-1, -18), (1, 30)):  # two tall ears, the right one flopping a little
+        x = cx + sg * 58
+        f.shape([(x - 24, cy - 140), (x - 30 + tilt * 0.2, cy - 200), (x - 12 + tilt * 0.6, cy - 248), (x + 12 + tilt * 0.6, cy - 244),
+                 (x + 28 + tilt * 0.3, cy - 196), (x + 24, cy - 140)], f.grad("#fbfaf6", "#c9c6c0", "#ffffff", 0.4, 0.3), 6)
+        f.shape([(x - 11, cy - 150), (x - 15 + tilt * 0.2, cy - 198), (x - 4 + tilt * 0.55, cy - 232), (x + 8 + tilt * 0.55, cy - 228),
+                 (x + 14 + tilt * 0.3, cy - 194), (x + 11, cy - 150)], G(f, "#f4b0c4", "#c87090", "#ffd8e4"), 3)
+    f.shape(f.blob(cx, cy + 10, hrx + 54, hry + 60, 16, 0.08), f.grad("#fbfaf6", "#c9c6c0", "#ffffff", 0.4, 0.3), 6)
+
+def bunny_suit_front(f, cx, cy, hrx, hry):
+    # the suit's fluffy chest, a bow tie, and the face opening's furry rim (drawn as tufts round the face)
+    f.shape([(cx - 170, 400), (cx - 140, 320), (cx, 300), (cx + 140, 320), (cx + 170, 400)],
+            f.grad("#fbfaf6", "#c9c6c0", "#ffffff", 0.4, 0.3), 5)
+    f.shape([(cx - 40, 316), (cx - 4, 330), (cx - 40, 344)], G(f, "#7ac0e8", "#2a6a9a", "#c8e8ff"), 3)
+    f.shape([(cx + 40, 316), (cx + 4, 330), (cx + 40, 344)], G(f, "#7ac0e8", "#2a6a9a", "#c8e8ff"), 3)
+    f.ell(cx, 330, 7, 7, "#2a6a9a")
+    f.shape(f.blob(cx + 4, cy + 40, 12, 9, 10, 0.05), "#f08aa8", 3)
+
+EASTER_BUNNY = dict(skin="light", shirt="#fbfaf6", hrx=96, hry=112, jaw=0.25, nose=20, nosetype="button", lid=0.04,
+                    eyescale=1.15, pupil=6, brow="#7a5230", broww=6, browtilt=4, blush=1.0, mouth="smile", mouthw=24,
+                    neck=40, look=2, back=[bunny_hood_back], front=[bunny_suit_front])
+
+# Mayor Hollis: the town's mayor for 30 years, gray walrus mustache, red-white-blue sash and rosette, a straw boater.
+def mayor_sash(f, cx, cy, hrx, hry):
+    f.shape([(cx - 150, 326), (cx - 120, 318), (cx + 120, 400), (cx + 80, 400)], G(f, "#f4f2ec", "#c9c6c0", "#ffffff"), 3)
+    f.shape([(cx - 146, 330), (cx - 130, 326), (cx + 96, 400), (cx + 86, 400)], "#c8282a", 0)
+    f.shape([(cx - 126, 322), (cx - 114, 320), (cx + 116, 400), (cx + 104, 400)], "#2a3a8a", 0)
+    for r, col in ((26, "#2a3a8a"), (19, "#f4f2ec"), (12, "#c8282a")):
+        f.shape(f.blob(cx - 92, 350, r, r, 12, 0.18), col, 3)
+
+def boater(f, cx, cy, hrx, hry):
+    f.shape(f.blob(cx, cy - 84, hrx + 70, 22, 16, 0.02), G(f, "#e8d08a", "#a88a40", "#fff0b8", 0.5, 0.2), 5)
+    f.shape([(cx - hrx + 6, cy - 88), (cx - hrx + 10, cy - 150), (cx + hrx - 10, cy - 150), (cx + hrx - 6, cy - 88)],
+            G(f, "#e8d08a", "#a88a40", "#fff0b8"), 5)
+    f.shape([(cx - hrx + 8, cy - 96), (cx + hrx - 8, cy - 96), (cx + hrx - 8, cy - 116), (cx - hrx + 8, cy - 116)], "#2a3a8a", 3)
+    f.line([(cx - hrx + 8, cy - 106), (cx + hrx - 8, cy - 106)], 3, "#c8282a")
+
+MAYOR_HOLLIS = dict(skin="pale", shirt="#f4f2ec", suit="#3a3a46", tie="#c8282a", old=True, fat=True, hrx=114, hry=122,
+                    jaw=-0.02, nose=28, nosetype="bulb", lid=0.22, stache="#c8c4bc", brow="#c8c4bc", broww=9, browtilt=-2,
+                    blush=0.8, mouth="smile", neck=52, look=-1, haircol="#c8c4bc", back=[mayor_sash], front=[boater])
+
+# Tammy, the marching-band kid (drum major): a tall plumed shako, braid, big grin.
+def shako(f, cx, cy, hrx, hry):
+    f.shape([(cx - hrx + 4, cy - 60), (cx - hrx + 14, cy - 210), (cx + hrx - 14, cy - 210), (cx + hrx - 4, cy - 60)],
+            G(f, "#c8282a", "#6e1010", "#ec6058"), 6)
+    f.shape([(cx - hrx + 2, cy - 74), (cx + hrx - 2, cy - 74), (cx + hrx + 4, cy - 40), (cx - hrx - 4, cy - 40)],
+            G(f, "#1a1a1a", "#000", "#555", 0.5, 0.2), 5)
+    f.line([(cx - hrx + 10, cy - 120), (cx, cy - 92), (cx + hrx - 10, cy - 120)], 4, "#e0b84a")
+    f.shape(f.blob(cx, cy - 150, 20, 20, 10, 0.05), G(f, "#e0b84a", "#8a6a1a", "#fff2b0"), 4)
+    f.shape([(cx - 8, cy - 206), (cx - 30, cy - 270), (cx - 4, cy - 320), (cx + 22, cy - 280), (cx + 10, cy - 206)],
+            f.grad("#fbfaf6", "#c9c6c0", "#ffffff", 0.4, 0.3), 5)
+
+def band_jacket(f, cx, cy, hrx, hry):
+    for x in (-60, -30, 0, 30, 60):
+        f.line([(cx + x - 14, 350), (cx + x + 14, 350)], 4, "#e0b84a")
+    for sg in (-1, 1):
+        f.shape([(cx + sg * 130, 330), (cx + sg * 170, 340), (cx + sg * 168, 356), (cx + sg * 128, 346)], "#e0b84a", 3)
+
+BAND_KID = dict(skin="dark", shirt="#c8282a", young=True, female=True, hrx=94, hry=108, jaw=0.34, nose=18, nosetype="button",
+                lid=0.04, eyescale=1.2, pupil=6, brow="#2a1a10", broww=5, mouth="smile", mouthw=24, blush=0.7,
+                neck=34, look=3, lips="#a8505a", back=[band_jacket], front=[shako])
+
+# Seamus O'Riley: a small, spry old fellow with a red beard, a green hat with a gold buckle, a clay pipe.
+def leprechaun_hat(f, cx, cy, hrx, hry):
+    f.shape(f.blob(cx, cy - 76, hrx + 46, 18, 14, 0.02), G(f, "#1f7a3a", "#0a3a18", "#4ac06a", 0.5, 0.2), 5)
+    f.shape([(cx - hrx + 10, cy - 80), (cx - hrx + 26, cy - 200), (cx + hrx - 26, cy - 200), (cx + hrx - 10, cy - 80)],
+            G(f, "#1f7a3a", "#0a3a18", "#4ac06a"), 6)
+    f.shape([(cx - hrx + 14, cy - 92), (cx + hrx - 14, cy - 92), (cx + hrx - 16, cy - 118), (cx - hrx + 16, cy - 118)], "#1a1a1a", 3)
+    f.shape([(cx - 18, cy - 90), (cx + 18, cy - 90), (cx + 18, cy - 120), (cx - 18, cy - 120)], "#e0b84a", 3)
+    f.shape([(cx - 9, cy - 98), (cx + 9, cy - 98), (cx + 9, cy - 112), (cx - 9, cy - 112)], "#1a1a1a", 0)
+    f.shape([(cx + hrx - 40, cy - 118), (cx + hrx - 10, cy - 150), (cx + hrx - 30, cy - 160)], "#2a9a4a", 3)  # a shamrock leaf
+
+def clay_pipe(f, cx, cy, hrx, hry):
+    f.line([(cx + 30, cy + 92), (cx + 110, cy + 108)], 6, "#e8e0d0")
+    f.shape([(cx + 100, cy + 70), (cx + 124, cy + 70), (cx + 122, cy + 112), (cx + 102, cy + 112)], G(f, "#e8e0d0", "#a89a80", "#fff"), 3)
+
+SEAMUS = dict(skin="pale", shirt="#1f7a3a", vest="#2a9a4a", old=True, hrx=98, hry=112, jaw=0.1, nose=24, nosetype="bulb", lid=0.2,
+              eyescale=1.1, pupil=5.5, beard="#c85a28", stache="#c85a28", brow="#c85a28", broww=8, browtilt=-4, blush=1.0,
+              mouth="smirk", neck=40, look=-3, haircol="#c85a28", front=[leprechaun_hat])
+
+cast.CH.update(santa=SANTA, mrs_claus=MRS_CLAUS, jingles=JINGLES, weather_wally=WEATHER_WALLY,
+               count_vladimir=COUNT_VLADIMIR, easter_bunny=EASTER_BUNNY, mayor_hollis=MAYOR_HOLLIS, band_kid=BAND_KID,
+               seamus=SEAMUS)
 
 # Other elves: role "elf", several looks picked by seed (people.json elf_2, elf_3...).
 @roles.R(["teen", "young", "adult"])
@@ -97,7 +212,8 @@ def elf(P, c):
     for k in ("stubble", "stache", "goatee", "beard"): P.pop(k, None)
 
 HOLIDAY_ROLES = {"elf"}
-HOLIDAY_PRESETS = {"santa", "mrs_claus", "jingles", "weather_wally"}
+HOLIDAY_PRESETS = {"santa", "mrs_claus", "jingles", "weather_wally", "count_vladimir", "easter_bunny", "mayor_hollis",
+                   "band_kid", "seamus"}
 
 def uses_holiday(entry):
     pt = entry.get("portrait") or {}

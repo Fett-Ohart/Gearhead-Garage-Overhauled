@@ -146,6 +146,7 @@ def main():
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter3.json'), os.path.join(out, 'story', 'chapter3.json'))
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter4.json'), os.path.join(out, 'story', 'chapter4.json'))
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter5.json'), os.path.join(out, 'story', 'chapter5.json'))
+    shutil.copy(os.path.join(ROOT, 'data', 'story', 'holidays.json'), os.path.join(out, 'story', 'holidays.json'))  # holiday arcs
 
     step('customer talk')  # Enhanced: data/talk/*.txt (src/talk.cpp): mood lines, events, who says what
     tdir = os.path.join(out, 'talk')
@@ -210,6 +211,12 @@ def main():
         subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'tools', 'carmodels', 'ship_cars.py'), out, a.gh_remodel], check=True)
     else:
         print('  no --gh-remodel given, skipped (tools/carmodels/ship_cars.py adds them later)')
+
+    step('holiday vehicles')  # Enhanced only: tools/carmodels/cars_holiday.py (the Coachman hearse...), ids 400-419, in season
+    if a.gh_remodel:
+        subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'tools', 'carmodels', 'ship_holiday.py'), out, a.gh_remodel], check=True)
+    else:
+        print('  no --gh-remodel given, skipped (tools/carmodels/ship_holiday.py adds them later)')
 
     step('semis, campers, RVs')  # Enhanced only: tools/carmodels/rigs_*.py made with MAKE CAR, ids 750-899
     if a.gh_remodel:

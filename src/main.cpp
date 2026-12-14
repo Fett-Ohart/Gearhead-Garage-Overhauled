@@ -3833,6 +3833,8 @@ int main(int argc, char** argv) {
         }();
         int gate_act = -1;
         const gh::Job* j = gh::story_next(jobs, *m, car_infos, settings.updated(), december, &gate_act);
+        if (settings.updated())  // a holiday arc's next job comes first on its holiday (Holiday Events: Full)
+            if (const gh::Job* hj = gh::holiday_next(jobs, *m, car_infos, gh::holidaydeco::today())) j = hj;
         if (j && settings.updated() && !gh::story_ready(*m, *j)) j = nullptr;  // Enhanced: random jobs in between
         auto held = [&](const gh::Job* x) {  // shop growth: that customer's car already sits in another bay
             const auto h = gh::bays::held_jobs(*m);
@@ -3846,7 +3848,7 @@ int main(int argc, char** argv) {
             rumor = gh::gate_rumour(gate_act);
             m->rumour_act = gate_act;
         }
-        if (j && j->id >= gh::kChapter2First && !gh::is_december_job(j->id) && !gh::chapter3_job(j->id) && !gh::chapter4_job(j->id) &&
+        if (j && j->id >= gh::kChapter2First && !gh::is_december_job(j->id) && !gh::holiday_job(j->id) && !gh::chapter3_job(j->id) && !gh::chapter4_job(j->id) &&
             !gh::chapter5_job(j->id) && !m->chapter2_opened) {
             m->chapter2_opened = true;
             show(gh::Dialog::message(gh::Dialog::Style::game, gh::kChapter2Title, gh::kChapter2Note));

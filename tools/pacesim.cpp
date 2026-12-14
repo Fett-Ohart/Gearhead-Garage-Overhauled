@@ -63,7 +63,7 @@ int main(int argc, char** argv) {
         std::string err;
         std::vector<Job> story;
         if (!load_story(pack, cars, story, err)) { std::printf("chapter 2: %s\n", err.c_str()); return 1; }
-        for (auto& j : story) if (!is_december_job(j.id)) jobs.push_back(j);  // (special customers counted as story jobs, as before)
+        for (auto& j : story) if (!is_december_job(j.id) && !holiday_job(j.id)) jobs.push_back(j);  // (special customers counted as story jobs, as before)
         // story order: a job placed "after" another comes right after it (career.h story_slot)
         std::stable_sort(jobs.begin(), jobs.end(), [](const Job& a, const Job& b) {
             if (story_slot(a) != story_slot(b)) return story_slot(a) < story_slot(b);

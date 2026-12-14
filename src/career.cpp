@@ -92,7 +92,8 @@ float story_fee(const Job& j, bool enhanced) {
 
 int story_gap(const Mechanic& m, const Job& next) {
     if (m.completed_job_count() < 3) return 0;
-    if (next.after >= 0) return 1;  // a customer sent over by the last one: comes after one random job
+    if (next.after >= 0 || holiday_job(next.id)) return 1;  // a customer sent over by the last one, or a holiday arc (short
+                                                          // seasons): comes after one random job
     const float r = std::clamp(m.story_roll, 0.0f, 0.999f);
     return next.id < kChapter2First ? 1 + int(r * 2.0f) : 2 + int(r * 3.0f);
 }
@@ -782,6 +783,7 @@ std::string extras_status(const Job& job, const Auto* car, const Mechanic& m, co
 }
 
 bool is_december_job(int id) { return id >= kDecemberFirst && id <= kDecemberLast; }
+bool holiday_job(int id) { return id >= kHolidayFirst && id <= kHolidayLast; }
 bool chapter3_job(int id) { return id >= kChapter3First && id <= kChapter3Last; }
 bool chapter4_job(int id) { return id >= kChapter4First && id <= kChapter4Last; }
 bool chapter5_job(int id) { return id >= kChapter5First && id <= kChapter5Last; }
@@ -835,7 +837,7 @@ const Job* story_next(const std::vector<Job>& jobs, const Mechanic& m, const std
     });
     for (const Job* jp : order) {
         const Job& j = *jp;
-        if (is_december_job(j.id) || !usable(j)) continue;
+        if (is_december_job(j.id) || holiday_job(j.id) || !usable(j)) continue;
         const int slot = story_slot(j);
         if (chapter3_job(j.id) && !range_done(m, jobs, kChapter2First, kActs.back().last)) return nullptr;
         if (chapter4_job(j.id) && !range_done(m, jobs, kChapter3First, kChapter3Last)) return nullptr;
@@ -854,6 +856,14 @@ const Job* story_next(const std::vector<Job>& jobs, const Mechanic& m, const std
         }
         return &j;
     }
+    return nullptr;
+}
+
+const Job* holiday_next(const std::vector<Job>& jobs, const Mechanic& m, const std::vector<CarInfo>& cars,
+                        const std::string& holiday) {
+    if (holiday.empty() || !chapter1_done(m, jobs)) return nullptr;
+    for (const auto& j : jobs)  // (the list is sorted by number)
+        if (holiday_job(j.id) && j.holiday == holiday && !j.special && !m.job_done(j.id) && find_car(cars, j.car_id)) return &j;
     return nullptr;
 }
 
@@ -1015,6 +1025,13 @@ bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::ve
             job.paint = e.value("paint", -1);
             job.special = e.value("special", false);
             job.after = e.value("after", -1);
+            job.holiday = e.value("holiday", std::string());
+            if (holiday_job(job.id) != !job.holiday.empty()) {
+                error = where + "holiday jobs (and only they) are numbered " + std::to_string(kHolidayFirst) + " to " +
+                        std::to_string(kHolidayLast) + " and name their holiday";
+                return false;
+            }
+            if (!job.holiday.empty() && (job.after >= 0 || job.special)) { error = where + "a holiday job can't be placed or special"; return false; }
             if (job.after >= 0 && (job.after < kChapter2First || job.after >= 5000 || is_december_job(job.after) || job.special)) {
                 error = where + "after must be a Chapter 2 story job number (not December, not a special customer)";
                 return false;
@@ -1069,8 +1086,8 @@ bool load_story(const AssetPack& pack, const std::vector<CarInfo>& cars, std::ve
     if (!doc) { error = "story/chapter2.json won't parse"; return false; }
     if (!parse_story(*doc, pack, cars, out, error, kits)) return false;
     // Chapters 3 and 5 need the shipped bikes / rigs; a pack without them (or without the file) just skips the chapter
-    for (const char* ch : {"3", "4", "5"}) {
-        const std::string file = std::string("story/chapter") + ch + ".json";
+    for (const char* ch : {"3", "4", "5", "holidays"}) {
+        const std::string file = ch[1] ? std::string("story/") + ch + ".json" : std::string("story/chapter") + ch + ".json";
         if (!pack.exists(file)) continue;
         auto doc3 = pack.load_json(file);
         if (!doc3) { error = file + " won't parse"; return false; }

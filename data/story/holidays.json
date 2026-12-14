@@ -1,0 +1,586 @@
+{
+ "about": "Holiday arcs (Enhanced, Holiday Events = Full): short runs of story jobs with a holiday's own people, only offered on their holiday (talk When::holiday ids), in number order, once Chapter 1 is done. Numbers 1500-1599: Halloween 1500-1502 (Count Vladimir's Midnight Hearse), July 4 1510-1512 (Mayor Hollis's Grand Marshal), Thanksgiving 1520-1521 (Over the River), St. Patrick's 1530-1532 (Seamus's Pot of Gold), Valentine's 1540-1542 (Danny and Rosa), Easter 1550-1552, Mother's Day 1560, Father's Day 1570.",
+ "jobs": [
+  {
+   "id": 1500,
+   "holiday": "halloween",
+   "car": "coachman_hearse",
+   "person": "count_vladimir",
+   "person_mood": "smug",
+   "face": "mort",
+   "difficulty": "Easy",
+   "fee": 1600,
+   "worn": "worn",
+   "tabs": [
+    "engine"
+   ],
+   "request": "Good evening. I am Count Vladimir, master of the haunted house on Hollow Road. My coach refuses to rise from its slumber, and the children arrive at dusk. Make it live again!",
+   "hints": [
+    "In ENGINE mode, the Battery is dead and the Spark Plug Wires are shot. Swap them.",
+    "REPAIR the Starter while you're down there."
+   ],
+   "thanks": "It lives! IT LIVES! Ahem. Splendid work. I shall return.",
+   "start": [
+    {
+     "part": "Battery",
+     "cond": 0
+    },
+    {
+     "part": "Spark Plug Wires",
+     "cond": 0
+    },
+    {
+     "part": "Starter",
+     "cond": 1
+    }
+   ]
+  },
+  {
+   "id": 1501,
+   "holiday": "halloween",
+   "car": "coachman_hearse",
+   "person": "count_vladimir",
+   "person_mood": "excited",
+   "face": "mort",
+   "difficulty": "Medium",
+   "fee": 1600,
+   "paint": 0,
+   "request": "My coach must look the part. Black as a moonless night, bats and cobwebs, and lamps that glow purple like the eyes of my ancestors. The children must tremble, but not too much. Their parents pay for the tickets.",
+   "hints": [
+    "Spray the whole hearse Black with Body Paint and the big brush.",
+    "The Purple Coach Lamps go on the landau panels. The Cobweb goes in the rear window.",
+    "The Bat and Spider Web stickers are in the catalog."
+   ],
+   "thanks": "Magnificent. Positively ghoulish. Even I am frightened, and I have been dead for 300 years.",
+   "fit": [
+    "Purple Coach Lamps",
+    "Cobweb"
+   ],
+   "extras": [
+    {
+     "decal": "Bat",
+     "pay": 60
+    },
+    {
+     "decal": "Spider Web",
+     "pay": 60
+    }
+   ]
+  },
+  {
+   "id": 1502,
+   "holiday": "halloween",
+   "car": "coachman_hearse",
+   "person": "count_vladimir",
+   "person_mood": "panicked",
+   "face": "mort",
+   "difficulty": "Hard",
+   "fee": 2400,
+   "request": "Disaster! My coach boiled over on the way to the Midnight Parade and now it glows red from the wrong end. I lead the parade at the stroke of midnight. Do not make me walk. Counts do not walk.",
+   "hints": [
+    "In ENGINE mode the Radiator is cracked, the Water Pump is worn and the Coolant is gone.",
+    "The Tail Lights are out too. Midnight waits for no one, so be quick."
+   ],
+   "thanks": "The bells! Midnight! We made it! You have the hands of a surgeon and the soul of a ghoul. I mean that as the highest praise.",
+   "start": [
+    {
+     "part": "Radiator",
+     "cond": 0
+    },
+    {
+     "part": "Water Pump",
+     "cond": 1
+    },
+    {
+     "part": "Coolant",
+     "cond": -1
+    },
+    {
+     "part": "Tail Lights",
+     "cond": 0
+    }
+   ],
+   "extras": [
+    {
+     "minutes": 30,
+     "pay": 400
+    }
+   ],
+   "reward": {
+    "title": "Creature of the Night",
+    "paint": "graveyard_purple",
+    "vehicle": "coachman_hearse",
+    "note": "The Count left a can of Graveyard Purple and a spare coach in your Car Lot. \"A coach must never stand still, my friend. Muah ha ha.\""
+   }
+  },
+  {
+   "id": 1510,
+   "holiday": "july4",
+   "car": "parade_convertible",
+   "person": "mayor_hollis",
+   "person_mood": "worried",
+   "face": "joe",
+   "difficulty": "Easy",
+   "fee": 1600,
+   "worn": "weathered",
+   "tabs": [
+    "engine"
+   ],
+   "request": "Mayor Hollis here. This old parade car has led every Fourth of July parade for thirty years, and this year it won't even turn over. The town's counting on it, and so am I. Bless you.",
+   "hints": [
+    "In ENGINE mode the Battery is flat and the Fuel Pump has quit.",
+    "The Spark Plugs are fouled from a year of sitting. REPAIR them."
+   ],
+   "thanks": "Listen to her purr! I could kiss you. I won't, it's an election year.",
+   "start": [
+    {
+     "part": "Battery",
+     "cond": 0
+    },
+    {
+     "part": "Fuel Pump",
+     "cond": 0
+    },
+    {
+     "part": "Spark Plugs",
+     "cond": 1
+    }
+   ]
+  },
+  {
+   "id": 1511,
+   "holiday": "july4",
+   "car": "parade_convertible",
+   "person": "band_kid",
+   "person_mood": "excited",
+   "face": "julie",
+   "difficulty": "Medium",
+   "fee": 1700,
+   "paint": 26,
+   "request": "Hi! I'm Tammy, drum major for the high school band. The mayor said I get to dress up the parade car! White all over, flags on the fenders, and stars and stripes and fireworks stickers. Make it look like the Fourth of July exploded on it. In a good way!",
+   "hints": [
+    "Spray the whole car White with Body Paint and the big brush.",
+    "The Parade Flags are in the BODY pages of the catalog.",
+    "The Stars and Stripes and Firework stickers are in the catalog."
+   ],
+   "thanks": "It's PERFECT! The tubas are going to cry. I'm going to cry. Okay, I'm crying.",
+   "fit": [
+    "Parade Flags"
+   ],
+   "extras": [
+    {
+     "decal": "Stars and Stripes",
+     "pay": 60
+    },
+    {
+     "decal": "Firework",
+     "pay": 60
+    }
+   ]
+  },
+  {
+   "id": 1512,
+   "holiday": "july4",
+   "car": "parade_convertible",
+   "person": "mayor_hollis",
+   "person_mood": "panicked",
+   "face": "joe",
+   "difficulty": "Hard",
+   "fee": 2300,
+   "request": "Parade's in half an hour and the brakes went soft coming down Main Street hill. I nearly took out the kettle corn stand! Front brakes, new pads, and the tail lights while you're at it. The grand marshal can't be late to his own parade!",
+   "hints": [
+    "In RUNNING GEAR mode the Front Brake Pads are worn through and both front brakes need REPAIR.",
+    "The Tail Lights are cracked. Swap them in BODY mode. The parade won't wait, so be quick."
+   ],
+   "thanks": "Right on time, with the band playing! Folks will be talking about this parade for years. You're the real grand marshal today.",
+   "start": [
+    {
+     "part": "Front Brake Pads",
+     "cond": 0
+    },
+    {
+     "part": "Left Front Brake",
+     "cond": 1
+    },
+    {
+     "part": "Right Front Brake",
+     "cond": 1
+    },
+    {
+     "part": "Tail Lights",
+     "cond": 0
+    }
+   ],
+   "extras": [
+    {
+     "minutes": 30,
+     "pay": 400
+    }
+   ],
+   "reward": {
+    "title": "Grand Marshal",
+    "paint": "old_glory_blue",
+    "bonus": 1776,
+    "note": "The mayor pinned a rosette on your shirt and left a can of Old Glory Blue. \"Same time next year?\""
+   }
+  },
+  {
+   "id": 1520,
+   "holiday": "thanksgiving",
+   "car": "wood_panel_wagon",
+   "person": "gloria_henderson",
+   "person_mood": "worried",
+   "face": "julie",
+   "difficulty": "Medium",
+   "fee": 1700,
+   "budget": 1100,
+   "worn": "worn",
+   "request": "Gloria Henderson. Every Thanksgiving this wagon carries nine of us and a twenty-pound turkey three hundred miles to Grandma's, and it drags its tail the whole way. New shocks front and back and a tune-up, please. We're not made of money, so keep it under $1,100.",
+   "hints": [
+    "In RUNNING GEAR mode the Front Shocks and Rear Shocks are worn out. Swap them.",
+    "In ENGINE mode the Spark Plugs and Air Filter need REPAIR.",
+    "Watch the budget: REPAIR where you can instead of buying new."
+   ],
+   "thanks": "It rides like a sofa again. Uncle Ray can sleep the whole way, which is a blessing for everyone.",
+   "start": [
+    {
+     "part": "Front Shocks",
+     "cond": 0
+    },
+    {
+     "part": "Rear Shocks",
+     "cond": 0
+    },
+    {
+     "part": "Spark Plugs",
+     "cond": 1
+    },
+    {
+     "part": "Air Filter",
+     "cond": 1
+    }
+   ]
+  },
+  {
+   "id": 1521,
+   "holiday": "thanksgiving",
+   "car": "wood_panel_wagon",
+   "person": "gloria_henderson",
+   "person_mood": "panicked",
+   "face": "julie",
+   "difficulty": "Medium",
+   "fee": 1900,
+   "budget": 1300,
+   "request": "We made it to Grandma's and the radiator blew in her driveway. Steam everywhere, the turkey's fine. We leave Sunday with everyone and the leftovers, so I need it cooled down and a roof rack on top for the luggage. Under $1,300, Thanksgiving's expensive enough.",
+   "hints": [
+    "In ENGINE mode the Radiator is cracked and the Coolant is gone. The Water Pump needs REPAIR.",
+    "The Roof Rack is in the BODY pages of the catalog."
+   ],
+   "thanks": "Leftovers for days and a car that doesn't boil over. Here, take a pie. No, take two. Happy Thanksgiving!",
+   "start": [
+    {
+     "part": "Radiator",
+     "cond": 0
+    },
+    {
+     "part": "Coolant",
+     "cond": -1
+    },
+    {
+     "part": "Water Pump",
+     "cond": 1
+    }
+   ],
+   "fit": [
+    "Roof Rack"
+   ],
+   "reward": {
+    "title": "Over the River",
+    "paint": "cranberry",
+    "note": "Gloria left two pies and a can of Cranberry for the paint chart."
+   }
+  },
+  {
+   "id": 1530,
+   "holiday": "stpatrick",
+   "car": "gold_roadster",
+   "person": "seamus",
+   "person_mood": "smug",
+   "face": "mort",
+   "difficulty": "Easy",
+   "fee": 1600,
+   "worn": "worn",
+   "request": "Top o' the mornin'! Seamus O'Riley's the name, and this is me lucky roadster. She's been coughin' like a piper with the flu. I'll pay in gold, mind you. Real gold coins, every one.",
+   "hints": [
+    "In ENGINE mode the Spark Plug Wires are frayed and the Fuel Pump is weak. Swap them.",
+    "REPAIR the Starter while you're in there."
+   ],
+   "thanks": "She purrs like a cat in a creamery! There's your gold. Don't bite them, they're real. Mostly.",
+   "start": [
+    {
+     "part": "Spark Plug Wires",
+     "cond": 0
+    },
+    {
+     "part": "Fuel Pump",
+     "cond": 0
+    },
+    {
+     "part": "Starter",
+     "cond": 1
+    }
+   ]
+  },
+  {
+   "id": 1531,
+   "holiday": "stpatrick",
+   "car": "gold_roadster",
+   "person": "seamus",
+   "person_mood": "excited",
+   "face": "mort",
+   "difficulty": "Medium",
+   "fee": 1700,
+   "paint": 18,
+   "request": "The parade's Saturday and me roadster's the wrong color entirely. Green, lad, green as the hills! A Lucky Clover on her, a Pot of Gold and a Rainbow. A man has to look his luckiest.",
+   "hints": [
+    "Spray the whole roadster Green with Body Paint and the big brush.",
+    "The Lucky Clover, Pot of Gold and Rainbow stickers are in the catalog."
+   ],
+   "thanks": "Would you look at her! Greener than me Aunt Fiona's jealousy. Grand job.",
+   "extras": [
+    {
+     "decal": "Lucky Clover",
+     "pay": 60
+    },
+    {
+     "decal": "Pot of Gold",
+     "pay": 60
+    },
+    {
+     "decal": "Rainbow",
+     "pay": 60
+    }
+   ]
+  },
+  {
+   "id": 1532,
+   "holiday": "stpatrick",
+   "car": "gold_roadster",
+   "person": "seamus",
+   "person_mood": "panicked",
+   "face": "mort",
+   "difficulty": "Hard",
+   "fee": 2200,
+   "request": "Disaster, lad! I hit a pothole the size of a pot of gold on the way to the parade. Front end's all wonky and the headlights are smashed. Parade starts in half an hour and I'm in the front row!",
+   "hints": [
+    "In RUNNING GEAR mode the Front Shocks are bent and the Left Front Wheel is damaged.",
+    "The Headlights and Front Bumper are smashed. Swap them in BODY mode."
+   ],
+   "thanks": "Front row and shinin'! You're a lucky charm, you are. Here's a can of me special green. Don't tell anyone where you got it.",
+   "start": [
+    {
+     "part": "Front Shocks",
+     "cond": 0
+    },
+    {
+     "part": "Left Front Wheel",
+     "cond": 1
+    },
+    {
+     "part": "Headlights",
+     "cond": 0
+    },
+    {
+     "part": "Front Bumper",
+     "cond": 0
+    }
+   ],
+   "extras": [
+    {
+     "minutes": 30,
+     "pay": 400
+    }
+   ],
+   "reward": {
+    "title": "Luck of the Irish",
+    "paint": "lucky_green",
+    "bonus": 317,
+    "note": "Seamus left a can of Lucky Green and a little pot of gold coins."
+   }
+  },
+  {
+   "id": 1540,
+   "holiday": "valentine",
+   "car": "chrysler_300",
+   "person": "danny_reyes",
+   "person_mood": "worried",
+   "face": "joe",
+   "difficulty": "Medium",
+   "fee": 1500,
+   "paint": 7,
+   "request": "Hey, I'm Danny. I'm asking Rosa to marry me on Valentine's Day, in this car, at the lookout where we had our first date. It's got to be perfect. Raspberry paint, Heart Lights in the back window, a Cupid on the hood and a Two Hearts sticker. Please don't tell her.",
+   "hints": [
+    "Spray the whole car Raspberry with Body Paint and the big brush.",
+    "The Heart Lights and the Cupid Hood Ornament are in the BODY pages of the catalog.",
+    "The Two Hearts sticker is in the catalog."
+   ],
+   "thanks": "It's perfect. If she says no, I'm keeping the Cupid anyway.",
+   "fit": [
+    "Heart Lights",
+    "Cupid Hood Ornament"
+   ],
+   "extras": [
+    {
+     "decal": "Two Hearts",
+     "pay": 60
+    }
+   ]
+  },
+  {
+   "id": 1541,
+   "holiday": "valentine",
+   "car": "chrysler_300",
+   "person": "rosa_kim",
+   "person_mood": "excited",
+   "face": "julie",
+   "difficulty": "Medium",
+   "fee": 1500,
+   "request": "SHE SAID YES! I mean, I'm she. I said yes! I'm Rosa. Danny told me you made the proposal car. The wedding's this weekend, so we need it ready to drive away in: running perfectly, and a Love Letter sticker on the trunk.",
+   "hints": [
+    "In ENGINE mode the Battery and Alternator are tired. Swap them.",
+    "The Love Letter sticker is in the catalog."
+   ],
+   "thanks": "I'm going to cry on this car in three days and I want you to know it's your fault.",
+   "start": [
+    {
+     "part": "Battery",
+     "cond": 0
+    },
+    {
+     "part": "Alternator",
+     "cond": 1
+    }
+   ],
+   "extras": [
+    {
+     "decal": "Love Letter",
+     "pay": 60
+    }
+   ]
+  },
+  {
+   "id": 1542,
+   "holiday": "valentine",
+   "car": "chrysler_300",
+   "person": "danny_reyes",
+   "person_mood": "embarrassed",
+   "face": "joe",
+   "difficulty": "Hard",
+   "fee": 2400,
+   "request": "So. Funny story. I took the wedding car out to practice the drive away and I backed it into a fire hydrant. The wedding is in thirty minutes. Rosa doesn't know. Rosa can never know. Please.",
+   "hints": [
+    "In BODY mode the Rear Bumper and Trunk Lid are smashed and the Tail Lights are broken.",
+    "Thirty minutes. Rosa can never know."
+   ],
+   "thanks": "Not a scratch, and she didn't notice a thing. We'll be back on our anniversary. You're invited to everything, forever.",
+   "start": [
+    {
+     "part": "Rear Bumper",
+     "cond": 0
+    },
+    {
+     "part": "Trunk Lid",
+     "cond": 0
+    },
+    {
+     "part": "Tail Lights",
+     "cond": 0
+    }
+   ],
+   "extras": [
+    {
+     "minutes": 30,
+     "pay": 400
+    }
+   ],
+   "reward": {
+    "title": "Happily Ever After",
+    "paint": "sweetheart_red",
+    "bonus": 214,
+    "note": "Danny and Rosa left a slice of wedding cake and a can of Sweetheart Red."
+   }
+  },
+  {
+   "id": 1560,
+   "holiday": "mothersday",
+   "car": "tbird",
+   "person": "june_alvarez",
+   "person_mood": "sad",
+   "face": "granny",
+   "difficulty": "Hard",
+   "fee": 5200,
+   "paint": 25,
+   "worn": "rusty",
+   "request": "My name is June Alvarez. My Eddie courted me in this Thunderbird in 1964. He always said he'd fix her up again someday. He's been gone six years now, and someday never came. My kids are all coming home for Mother's Day. Could you make her the way she was? Cream, like the day he picked me up.",
+   "hints": [
+    "Bring the whole car back to green, every part.",
+    "Spray it Cream with Body Paint and the big brush."
+   ],
+   "thanks": "Oh. Oh, look at her. That's exactly how she looked. Eddie would have honked the horn twice, just like he used to. Thank you, sweetheart. Happy tears, I promise.",
+   "start": [
+    {
+     "part": "Battery",
+     "cond": -1
+    },
+    {
+     "region": "engine",
+     "cond": 1
+    },
+    {
+     "region": "body",
+     "cond": 1
+    }
+   ],
+   "reward": {
+    "title": "Happy Tears",
+    "note": "June left a photo of her and Eddie with the car in 1964. It's pinned up over your workbench."
+   }
+  },
+  {
+   "id": 1570,
+   "holiday": "fathersday",
+   "car": "f150",
+   "person": "walt_jensen",
+   "person_mood": "neutral",
+   "face": "granny",
+   "difficulty": "Hard",
+   "fee": 4800,
+   "paint": 2,
+   "worn": "weathered",
+   "request": "Walt Jensen. This is the pickup I taught my daughter to drive in. She stalled it forty times in the church parking lot and never let me forget it. She's flying home for Father's Day with my granddaughter, who's sixteen now. I'd like her to learn in this same truck. Royal Blue, like it was.",
+   "hints": [
+    "Bring the whole truck back to green, every part.",
+    "Spray it Royal Blue with Body Paint and the big brush."
+   ],
+   "thanks": "Well, I'll be. She looks better than when I bought her. My granddaughter's going to stall it forty times and I'm going to love every one of them.",
+   "start": [
+    {
+     "region": "engine",
+     "cond": 1
+    },
+    {
+     "region": "rgear",
+     "cond": 1
+    },
+    {
+     "region": "body",
+     "cond": 1
+    }
+   ],
+   "reward": {
+    "title": "Three Generations",
+    "note": "Walt left a photo of three generations in the truck. It's pinned up over your workbench."
+   }
+  }
+ ]
+}

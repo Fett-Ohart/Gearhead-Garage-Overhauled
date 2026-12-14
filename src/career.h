@@ -32,6 +32,14 @@ inline constexpr std::array<Act, 5> kActs{{
     {125, 129, 4},  // Act 5: race season
 }};
 inline constexpr int kDecemberFirst = 130, kDecemberLast = 132;
+// Holiday arcs (story/holidays.json, Enhanced, Holiday Events = Full): short runs of jobs with a holiday's own people
+// (Count Vladimir's Midnight Hearse at Halloween...). Each job is only offered on its holiday (by the PC date), in
+// number order, once Chapter 1 is done; a run left unfinished picks up again the next year.
+inline constexpr int kHolidayFirst = 1500, kHolidayLast = 1599;  // (under 2048: Mechanic::completed_jobs has a bit for each)
+bool holiday_job(int id);
+// The next undone holiday arc job for this holiday ("" none), or nullptr.
+const Job* holiday_next(const std::vector<Job>& jobs, const Mechanic& m, const std::vector<CarInfo>& cars,
+                        const std::string& holiday);
 // Chapter 3 "Two Wheels" (story/chapter3.json, Enhanced): opens once Chapter 2 is done. Four acts of three.
 inline constexpr int kChapter3First = 200, kChapter3Last = 211;
 bool chapter3_job(int id);

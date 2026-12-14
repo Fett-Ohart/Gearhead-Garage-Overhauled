@@ -49,6 +49,7 @@ struct Job {
     std::string reward_vehicle; // Chapter 3: a car or bike (folder) left in the lot, always (when there's room)
     int arrive_worn = 0;       // Enhanced: how aged the paint is when the car comes in (OwnedCar.worn)
     bool special = false;      // a rare special customer (Enhanced): never a story step, comes in place of a random job
+    std::string holiday;       // a holiday arc job (story/holidays.json): only offered on that holiday (talk When::holiday id)
     int after = -1;            // Chapter 2: offered right after this story job, as part of its act (career.h story_slot)
     // Job extras (Enhanced, career.h): asked for besides the repair. kind: decal (a = decal id, b = part id or -1
     // for anywhere), paint (a = chart color, whole car), upgrade (a = part to fit), remove (a = part to take

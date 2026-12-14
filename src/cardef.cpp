@@ -347,7 +347,7 @@ std::string kind_key(const CarInfo& c) {
 
 bool original_vehicle(const CarInfo& c) {
     return c.id >= 0 && c.id < 1000 && c.kind == VehicleKind::car && kind_key(c) == "car" && c.set.empty() && !c.enhanced &&
-           !buggy_id(c.id) && !shipped_new_car_id(c.id) && !shipped_bike_id(c.id) && !shipped_rig_id(c.id);
+           !buggy_id(c.id) && !shipped_new_car_id(c.id) && !holiday_car_id(c.id) && !shipped_bike_id(c.id) && !shipped_rig_id(c.id);
 }
 
 bool enhanced_only(const CarInfo& c) { return !original_vehicle(c); }
