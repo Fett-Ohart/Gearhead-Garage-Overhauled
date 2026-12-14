@@ -53,7 +53,12 @@ int fit_accessories(const gh::AssetPack& pack, const std::string& root, std::vec
         if (!gh::load_merged_cardef(pack, nullptr, folder, def, err)) { std::fprintf(stderr, "%s: %s\n", folder.c_str(), err.c_str()); return 1; }
         if (!gh::load_mounts(pack, nullptr, folder, mounts, true)) { std::printf("  %s: no mount spots\n", folder.c_str()); continue; }
         const gh::ClassFit cf = gh::fit_class_accessories(pack, lib, def, mounts);
-        if (cf.fitted.empty()) { std::printf("  %s: none\n", folder.c_str()); continue; }
+        if (cf.fitted.empty()) {
+            std::printf("  %s: none\n", folder.c_str());
+            if (std::getenv("GH_ACC_WHY"))
+                for (const auto& [id, why] : cf.skipped) std::printf("      %s: %s\n", id.c_str(), why.c_str());
+            continue;
+        }
         std::error_code ec;
         fs::remove_all(scratch, ec);
         const fs::path kit = fs::path(root) / "parts" / "cars" / folder, tmp = scratch / "parts" / "cars" / folder;

@@ -2733,7 +2733,7 @@ static std::vector<Vertex> bulged_outline(const MPiece& p) {
 }
 
 // Smooth curved outlines (12.35): the triangles of both faces get the curved surface's own normals, worked out from
-// the bend, instead of an average of their neighbours. Panels side by side on one curved side (the same car-space
+// the bend, instead of an average of their neighbors. Panels side by side on one curved side (the same car-space
 // bulge and bow ranges) then have the same normal on both sides of their seam, so a reflection runs straight across
 // a door gap, and no triangle pattern shows in the shading. Walls and rounded rims keep their smoothed normals.
 static void bulge_normals(const MPiece& p, std::vector<Vertex>& v) {

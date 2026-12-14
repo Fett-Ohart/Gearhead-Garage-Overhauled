@@ -1,7 +1,7 @@
 """Parts kit of the 1967 Ford Mustang (folder Mustang), approved list (owner, 2026-12-12):
 A stock systems hidden behind existing parts, B aftermarket upgrades swapping with a stock part, C the nitrous kit
 from the car's own unused meshes, E universal extras. Built by make_kit.py; coordinates are car space of the
-Enhanced remodel (x front negative, y up, z left negative; 64 units = 1 m)."""
+Enhanced remodel (x front negative, y up, z right negative: the driver sits on +z; 64 units = 1 m)."""
 import math
 import numpy as np
 from kitlib import (box, rbox, cyl, lathe, round_profile, torus, sphere, tube, sweep, extrude, rounded_rect,
@@ -16,7 +16,7 @@ SHOTS = {
     74: {'look': (20, 0, 20, 230), 'camera': '450,60,0', 'tab': 1, 'parts': '+73,+74'},
     164: {'look': (20, 0, -30, 110), 'camera': '60,60,0', 'parts': '+164,' + _INTERIOR},
     165: {'look': (70, 0, -4, 110), 'camera': '60,60,0', 'parts': '+165,' + _INTERIOR},
-    166: {'look': (-5, 8, -33, 70), 'camera': '40,40,0', 'parts': '+166,' + _INTERIOR},
+    166: {'look': (-5, 8, 25, 70), 'camera': '40,40,0', 'parts': '+166,' + _INTERIOR},
     172: {'look': (20, 0, -30, 110), 'camera': '60,60,0', 'parts': '+172,' + _INTERIOR},
     180: {'look': (-1, 36, -4, 75), 'camera': '430,-32,0', 'parts': '+180,-113'},
     170: {'look': (-90, 20, -4, 110), 'camera': '230,50,0'},
@@ -350,7 +350,8 @@ def build(k, c):
     c.mount('$bseat', '$03')
 
     # ---- Steering wheel: 3-spoke wheel, column down through the bay to the steering box on the frame
-    sw_c = np.array([-5.0, 13.5, seat_zL]); ax = np.array([1.0, 0.62, 0.0]); ax /= np.linalg.norm(ax)
+    drv_z = seat_zR   # US left-hand drive: the driver sits on +z (right-handed glTF), -z is the car's right
+    sw_c = np.array([-5.0, 13.5, drv_z]); ax = np.array([1.0, 0.62, 0.0]); ax /= np.linalg.norm(ax)
     a_, u_, v_ = frame(ax)
     sw = [(torus(tuple(sw_c), tuple(ax), 11.5, 1.0, segs=40, rsegs=10), black, None),
           (lathe([(0, -1.6), (3.0, -1.4), (3.4, 0.0), (2.6, 1.2), (0, 1.5)], tuple(sw_c), tuple(ax), 20), black, None),
@@ -358,8 +359,8 @@ def build(k, c):
     for ang in (math.pi * 0.5 + 0.0, math.pi * 1.25, math.pi * 1.75):
         d = u_ * math.cos(ang) + v_ * math.sin(ang)
         sw.append((tube([sw_c + d * 2.8, sw_c + d * 7.0 - ax * 0.4, sw_c + d * 10.8], 0.55, smooth=False), steel, None))
-    col_end = np.array([-84.0, -17.0, zc - 44.5])
-    sw.append((tube([sw_c - ax * 1.5, sw_c - ax * 14.0, (-40.0, -6.0, zc - 41.0), (-66.0, -13.0, zc - 44.0), col_end], 1.1), black, None))
+    col_end = np.array([-84.0, -17.0, zc + 44.5])
+    sw.append((tube([sw_c - ax * 1.5, sw_c - ax * 14.0, (-40.0, -6.0, zc + 41.0), (-66.0, -13.0, zc + 44.0), col_end], 1.1), black, None))
     sw.append((rbox(col_end + (-3.0, -3.0, -2.5), col_end + (3.0, 2.5, 3.0), 0.8), iron, None))   # steering box
     k.mesh('$steering', sw)
     c.mount('$steering', '^01')
