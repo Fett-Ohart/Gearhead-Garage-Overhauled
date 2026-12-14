@@ -1,6 +1,6 @@
 """Make new variety takes sound like the same recording quality as the game's own (Fett, 2026-12-12 10:18 PM CT:
 "the quality is worse than the own"). The game's own sounds play as their AI-cleaned copies (part 5.8), so every
-new take gets the same kind of cleanup (noise reduction) and then the tone colour of the sound it stands in for
+new take gets the same kind of cleanup (noise reduction) and then the tone color of the sound it stands in for
 (smoothed EQ match), at that sound's level. Takes Fett wanted "similar in design to the own" are made from the
 game's own sound itself, retuned a little.
 usage: match_takes.py <repo data/sound> <pack hd/sound/Sound16> <out dir>

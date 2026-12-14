@@ -17,7 +17,7 @@ namespace gh {
 
 enum class ScaleMode { Sharp, Smooth, Pixel };  // Sharp = crisp pixel-art scaling (default)
 
-// Which colour of an image is see-through: none, pure black (pointers, overlays), or the colour of its
+// Which color of an image is see-through: none, pure black (pointers, overlays), or the color of its
 // top-left pixel, faded by distance (fonts with dark letters on a light strip).
 enum class Key { none, black, corner };
 
@@ -38,7 +38,7 @@ public:
     // UI style (Enhanced, Settings "UI Style"): skins/<id>/<path> in the pack (made at 4x, with alpha) is used in
     // place of the original art where it exists. "" = the original art.
     void set_skin(const std::string& id);
-    // Style Options accent: the style's own accent colour (from) shown as another (to: an RGB, or camo when
+    // Style Options accent: the style's own accent color (from) shown as another (to: an RGB, or camo when
     // camo is true). Off when to_on is false. Changing it reloads the style's art.
     void set_accent(SDL_Color from, bool to_on, SDL_Color to, bool camo);
     const std::string& skin() const { return skin_; }
@@ -94,7 +94,7 @@ public:
     float place_x(float x, float y) const { return raw_ ? x : layout.map_x(x, y); }
     SDL_FPoint place_pt(float x, float y) const { return raw_ ? SDL_FPoint{x, y} : layout.map_pt(x, y); }
     float zoom() const { return raw_ ? 1.0f : layout.zoom(); }  // big pop-up boxes: sizes drawn this much bigger
-    // The screen's 640x480 background, widened by its plan (or centred, garage wall beside it).
+    // The screen's 640x480 background, widened by its plan (or centered, garage wall beside it).
     void draw_background(const std::string& rel);
     // Garage wall (the car lot's plain block wall art, tiled) in a canvas rectangle.
     void draw_wall(SDL_FRect canvas_rect);

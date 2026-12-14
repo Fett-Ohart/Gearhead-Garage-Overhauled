@@ -398,7 +398,7 @@
    "node": "$0Body"
   },
   {
-   "name": "Left Front Tyre Casing",
+   "name": "Left Front Tire Casing",
    "shape": "Spin",
    "region": 3,
    "pos": [
@@ -463,11 +463,11 @@
     ]
    ],
    "sides": 28,
-   "part": "Left Front Tyre",
+   "part": "Left Front Tire",
    "smooth": true
   },
   {
-   "name": "Left Front Tyre Knob 1",
+   "name": "Left Front Tire Knob 1",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -493,10 +493,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Front Tyre"
+   "part": "Left Front Tire"
   },
   {
-   "name": "Left Front Tyre Knob 2",
+   "name": "Left Front Tire Knob 2",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -522,10 +522,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Front Tyre"
+   "part": "Left Front Tire"
   },
   {
-   "name": "Left Front Tyre Knob 3",
+   "name": "Left Front Tire Knob 3",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -551,10 +551,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Front Tyre"
+   "part": "Left Front Tire"
   },
   {
-   "name": "Left Front Tyre Knob 4",
+   "name": "Left Front Tire Knob 4",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -580,10 +580,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Front Tyre"
+   "part": "Left Front Tire"
   },
   {
-   "name": "Left Front Tyre Knob 5",
+   "name": "Left Front Tire Knob 5",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -609,10 +609,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Front Tyre"
+   "part": "Left Front Tire"
   },
   {
-   "name": "Left Front Tyre Knob 6",
+   "name": "Left Front Tire Knob 6",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -638,10 +638,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Front Tyre"
+   "part": "Left Front Tire"
   },
   {
-   "name": "Left Front Tyre Knob 7",
+   "name": "Left Front Tire Knob 7",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -667,10 +667,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Front Tyre"
+   "part": "Left Front Tire"
   },
   {
-   "name": "Left Front Tyre Knob 8",
+   "name": "Left Front Tire Knob 8",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -696,10 +696,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Front Tyre"
+   "part": "Left Front Tire"
   },
   {
-   "name": "Left Front Tyre Knob 9",
+   "name": "Left Front Tire Knob 9",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -725,10 +725,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Front Tyre"
+   "part": "Left Front Tire"
   },
   {
-   "name": "Left Front Tyre Knob 10",
+   "name": "Left Front Tire Knob 10",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -754,10 +754,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Front Tyre"
+   "part": "Left Front Tire"
   },
   {
-   "name": "Left Front Tyre Knob 11",
+   "name": "Left Front Tire Knob 11",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -783,10 +783,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Front Tyre"
+   "part": "Left Front Tire"
   },
   {
-   "name": "Left Front Tyre Knob 12",
+   "name": "Left Front Tire Knob 12",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -812,10 +812,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Front Tyre"
+   "part": "Left Front Tire"
   },
   {
-   "name": "Left Front Tyre Knob 13",
+   "name": "Left Front Tire Knob 13",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -841,10 +841,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Front Tyre"
+   "part": "Left Front Tire"
   },
   {
-   "name": "Left Front Tyre Knob 14",
+   "name": "Left Front Tire Knob 14",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -870,7 +870,7 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Front Tyre"
+   "part": "Left Front Tire"
   },
   {
    "name": "Left Front Wheel Barrel",
@@ -1307,7 +1307,7 @@
    "part": "Left Front Wheel"
   },
   {
-   "name": "Right Front Tyre Casing",
+   "name": "Right Front Tire Casing",
    "shape": "Spin",
    "region": 3,
    "pos": [
@@ -1372,11 +1372,11 @@
     ]
    ],
    "sides": 28,
-   "part": "Right Front Tyre",
+   "part": "Right Front Tire",
    "smooth": true
   },
   {
-   "name": "Right Front Tyre Knob 1",
+   "name": "Right Front Tire Knob 1",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -1402,10 +1402,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Front Tyre"
+   "part": "Right Front Tire"
   },
   {
-   "name": "Right Front Tyre Knob 2",
+   "name": "Right Front Tire Knob 2",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -1431,10 +1431,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Front Tyre"
+   "part": "Right Front Tire"
   },
   {
-   "name": "Right Front Tyre Knob 3",
+   "name": "Right Front Tire Knob 3",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -1460,10 +1460,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Front Tyre"
+   "part": "Right Front Tire"
   },
   {
-   "name": "Right Front Tyre Knob 4",
+   "name": "Right Front Tire Knob 4",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -1489,10 +1489,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Front Tyre"
+   "part": "Right Front Tire"
   },
   {
-   "name": "Right Front Tyre Knob 5",
+   "name": "Right Front Tire Knob 5",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -1518,10 +1518,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Front Tyre"
+   "part": "Right Front Tire"
   },
   {
-   "name": "Right Front Tyre Knob 6",
+   "name": "Right Front Tire Knob 6",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -1547,10 +1547,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Front Tyre"
+   "part": "Right Front Tire"
   },
   {
-   "name": "Right Front Tyre Knob 7",
+   "name": "Right Front Tire Knob 7",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -1576,10 +1576,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Front Tyre"
+   "part": "Right Front Tire"
   },
   {
-   "name": "Right Front Tyre Knob 8",
+   "name": "Right Front Tire Knob 8",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -1605,10 +1605,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Front Tyre"
+   "part": "Right Front Tire"
   },
   {
-   "name": "Right Front Tyre Knob 9",
+   "name": "Right Front Tire Knob 9",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -1634,10 +1634,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Front Tyre"
+   "part": "Right Front Tire"
   },
   {
-   "name": "Right Front Tyre Knob 10",
+   "name": "Right Front Tire Knob 10",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -1663,10 +1663,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Front Tyre"
+   "part": "Right Front Tire"
   },
   {
-   "name": "Right Front Tyre Knob 11",
+   "name": "Right Front Tire Knob 11",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -1692,10 +1692,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Front Tyre"
+   "part": "Right Front Tire"
   },
   {
-   "name": "Right Front Tyre Knob 12",
+   "name": "Right Front Tire Knob 12",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -1721,10 +1721,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Front Tyre"
+   "part": "Right Front Tire"
   },
   {
-   "name": "Right Front Tyre Knob 13",
+   "name": "Right Front Tire Knob 13",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -1750,10 +1750,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Front Tyre"
+   "part": "Right Front Tire"
   },
   {
-   "name": "Right Front Tyre Knob 14",
+   "name": "Right Front Tire Knob 14",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -1779,7 +1779,7 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Front Tyre"
+   "part": "Right Front Tire"
   },
   {
    "name": "Right Front Wheel Barrel",
@@ -2216,7 +2216,7 @@
    "part": "Right Front Wheel"
   },
   {
-   "name": "Left Rear Tyre Casing",
+   "name": "Left Rear Tire Casing",
    "shape": "Spin",
    "region": 3,
    "pos": [
@@ -2281,11 +2281,11 @@
     ]
    ],
    "sides": 28,
-   "part": "Left Rear Tyre",
+   "part": "Left Rear Tire",
    "smooth": true
   },
   {
-   "name": "Left Rear Tyre Knob 1",
+   "name": "Left Rear Tire Knob 1",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -2311,10 +2311,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Rear Tyre"
+   "part": "Left Rear Tire"
   },
   {
-   "name": "Left Rear Tyre Knob 2",
+   "name": "Left Rear Tire Knob 2",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -2340,10 +2340,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Rear Tyre"
+   "part": "Left Rear Tire"
   },
   {
-   "name": "Left Rear Tyre Knob 3",
+   "name": "Left Rear Tire Knob 3",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -2369,10 +2369,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Rear Tyre"
+   "part": "Left Rear Tire"
   },
   {
-   "name": "Left Rear Tyre Knob 4",
+   "name": "Left Rear Tire Knob 4",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -2398,10 +2398,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Rear Tyre"
+   "part": "Left Rear Tire"
   },
   {
-   "name": "Left Rear Tyre Knob 5",
+   "name": "Left Rear Tire Knob 5",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -2427,10 +2427,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Rear Tyre"
+   "part": "Left Rear Tire"
   },
   {
-   "name": "Left Rear Tyre Knob 6",
+   "name": "Left Rear Tire Knob 6",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -2456,10 +2456,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Rear Tyre"
+   "part": "Left Rear Tire"
   },
   {
-   "name": "Left Rear Tyre Knob 7",
+   "name": "Left Rear Tire Knob 7",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -2485,10 +2485,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Rear Tyre"
+   "part": "Left Rear Tire"
   },
   {
-   "name": "Left Rear Tyre Knob 8",
+   "name": "Left Rear Tire Knob 8",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -2514,10 +2514,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Rear Tyre"
+   "part": "Left Rear Tire"
   },
   {
-   "name": "Left Rear Tyre Knob 9",
+   "name": "Left Rear Tire Knob 9",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -2543,10 +2543,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Rear Tyre"
+   "part": "Left Rear Tire"
   },
   {
-   "name": "Left Rear Tyre Knob 10",
+   "name": "Left Rear Tire Knob 10",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -2572,10 +2572,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Rear Tyre"
+   "part": "Left Rear Tire"
   },
   {
-   "name": "Left Rear Tyre Knob 11",
+   "name": "Left Rear Tire Knob 11",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -2601,10 +2601,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Rear Tyre"
+   "part": "Left Rear Tire"
   },
   {
-   "name": "Left Rear Tyre Knob 12",
+   "name": "Left Rear Tire Knob 12",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -2630,10 +2630,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Rear Tyre"
+   "part": "Left Rear Tire"
   },
   {
-   "name": "Left Rear Tyre Knob 13",
+   "name": "Left Rear Tire Knob 13",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -2659,10 +2659,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Rear Tyre"
+   "part": "Left Rear Tire"
   },
   {
-   "name": "Left Rear Tyre Knob 14",
+   "name": "Left Rear Tire Knob 14",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -2688,7 +2688,7 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Left Rear Tyre"
+   "part": "Left Rear Tire"
   },
   {
    "name": "Left Rear Wheel Barrel",
@@ -3125,7 +3125,7 @@
    "part": "Left Rear Wheel"
   },
   {
-   "name": "Right Rear Tyre Casing",
+   "name": "Right Rear Tire Casing",
    "shape": "Spin",
    "region": 3,
    "pos": [
@@ -3190,11 +3190,11 @@
     ]
    ],
    "sides": 28,
-   "part": "Right Rear Tyre",
+   "part": "Right Rear Tire",
    "smooth": true
   },
   {
-   "name": "Right Rear Tyre Knob 1",
+   "name": "Right Rear Tire Knob 1",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -3220,10 +3220,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Rear Tyre"
+   "part": "Right Rear Tire"
   },
   {
-   "name": "Right Rear Tyre Knob 2",
+   "name": "Right Rear Tire Knob 2",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -3249,10 +3249,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Rear Tyre"
+   "part": "Right Rear Tire"
   },
   {
-   "name": "Right Rear Tyre Knob 3",
+   "name": "Right Rear Tire Knob 3",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -3278,10 +3278,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Rear Tyre"
+   "part": "Right Rear Tire"
   },
   {
-   "name": "Right Rear Tyre Knob 4",
+   "name": "Right Rear Tire Knob 4",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -3307,10 +3307,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Rear Tyre"
+   "part": "Right Rear Tire"
   },
   {
-   "name": "Right Rear Tyre Knob 5",
+   "name": "Right Rear Tire Knob 5",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -3336,10 +3336,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Rear Tyre"
+   "part": "Right Rear Tire"
   },
   {
-   "name": "Right Rear Tyre Knob 6",
+   "name": "Right Rear Tire Knob 6",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -3365,10 +3365,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Rear Tyre"
+   "part": "Right Rear Tire"
   },
   {
-   "name": "Right Rear Tyre Knob 7",
+   "name": "Right Rear Tire Knob 7",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -3394,10 +3394,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Rear Tyre"
+   "part": "Right Rear Tire"
   },
   {
-   "name": "Right Rear Tyre Knob 8",
+   "name": "Right Rear Tire Knob 8",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -3423,10 +3423,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Rear Tyre"
+   "part": "Right Rear Tire"
   },
   {
-   "name": "Right Rear Tyre Knob 9",
+   "name": "Right Rear Tire Knob 9",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -3452,10 +3452,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Rear Tyre"
+   "part": "Right Rear Tire"
   },
   {
-   "name": "Right Rear Tyre Knob 10",
+   "name": "Right Rear Tire Knob 10",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -3481,10 +3481,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Rear Tyre"
+   "part": "Right Rear Tire"
   },
   {
-   "name": "Right Rear Tyre Knob 11",
+   "name": "Right Rear Tire Knob 11",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -3510,10 +3510,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Rear Tyre"
+   "part": "Right Rear Tire"
   },
   {
-   "name": "Right Rear Tyre Knob 12",
+   "name": "Right Rear Tire Knob 12",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -3539,10 +3539,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Rear Tyre"
+   "part": "Right Rear Tire"
   },
   {
-   "name": "Right Rear Tyre Knob 13",
+   "name": "Right Rear Tire Knob 13",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -3568,10 +3568,10 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Rear Tyre"
+   "part": "Right Rear Tire"
   },
   {
-   "name": "Right Rear Tyre Knob 14",
+   "name": "Right Rear Tire Knob 14",
    "shape": "Box",
    "region": 3,
    "pos": [
@@ -3597,7 +3597,7 @@
    "paint": false,
    "finish": 0,
    "special": 0,
-   "part": "Right Rear Tyre"
+   "part": "Right Rear Tire"
   },
   {
    "name": "Right Rear Wheel Barrel",
@@ -10758,7 +10758,7 @@
  "blueprint_top": "",
  "engine": "vtwin",
  "rules": {
-  "Left Front Tyre": {
+  "Left Front Tire": {
    "custom": false,
    "cost": [
     18,
@@ -10798,13 +10798,13 @@
     ]
    ],
    "remove": [
-    "Left Front Tyre"
+    "Left Front Tire"
    ],
    "attach": [
     "Left Front A-Arms"
    ]
   },
-  "Right Front Tyre": {
+  "Right Front Tire": {
    "custom": false,
    "cost": [
     18,
@@ -10844,13 +10844,13 @@
     ]
    ],
    "remove": [
-    "Right Front Tyre"
+    "Right Front Tire"
    ],
    "attach": [
     "Right Front A-Arms"
    ]
   },
-  "Left Rear Tyre": {
+  "Left Rear Tire": {
    "custom": false,
    "cost": [
     20,
@@ -10890,13 +10890,13 @@
     ]
    ],
    "remove": [
-    "Left Rear Tyre"
+    "Left Rear Tire"
    ],
    "attach": [
     "Left Rear A-Arms"
    ]
   },
-  "Right Rear Tyre": {
+  "Right Rear Tire": {
    "custom": false,
    "cost": [
     20,
@@ -10936,7 +10936,7 @@
     ]
    ],
    "remove": [
-    "Right Rear Tyre"
+    "Right Rear Tire"
    ],
    "attach": [
     "Right Rear A-Arms"

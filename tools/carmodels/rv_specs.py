@@ -1,7 +1,7 @@
 """The motorhome line-up after the E-350 Class C (rigs_rvs.py ships them, ids 851+ in RV_BUILDERS order).
 
-Fett's variety rule: three Class C's that differ (rounded 1970s fibreglass, small Toyota, sloped no-bunk LeSharo),
-five Class A's (rounded front-drive GMC, boxy Brave, fibreglass Travco, modern gas Class A, polished Airstream) and
+Fett's variety rule: three Class C's that differ (rounded 1970s fiberglass, small Toyota, sloped no-bunk LeSharo),
+five Class A's (rounded front-drive GMC, boxy Brave, fiberglass Travco, modern gas Class A, polished Airstream) and
 four vans (VW pop-top, high-top Roadtrek, flat-nose Econoline, the low Vixen)."""
 import math
 import os
@@ -26,7 +26,7 @@ OFFWHITE = (0.94, 0.93, 0.90)
 
 # ---------------------------------------------------------------- Class C variants ---------------------------------
 def minnie_winnie_1976():
-    """1976 Winnebago Minnie Winnie: rounded fibreglass Class C on a 1970s Dodge cab: a big round cab-over, a round
+    """1976 Winnebago Minnie Winnie: rounded fiberglass Class C on a 1970s Dodge cab: a big round cab-over, a round
     back, our own wave stripe in brown and gold, single rear wheels, 1970s wood and plaid inside."""
     p = PALETTES["70s"]
     return _cc("1976 Winnebago Minnie Winnie", L=420, W=148, cab_w=124, axf=150, wb=232, R=22, tw=13,
@@ -37,7 +37,7 @@ def minnie_winnie_1976():
 
 
 def sunrader_1985():
-    """1985 Toyota Sunrader: a small fibreglass motorhome on a Toyota pickup: narrow cab, small wheels, a moulded
+    """1985 Toyota Sunrader: a small fiberglass motorhome on a Toyota pickup: narrow cab, small wheels, a molded
     rounded coach with a cab-over, three rainbow bands, no ladder."""
     p = PALETTES["80s"]
     return _cc("1985 Toyota Sunrader", L=360, W=140, cab_w=108, axf=124, wb=184, R=18, tw=11, yr=188,
@@ -49,7 +49,7 @@ def sunrader_1985():
 
 def lesharo_1986():
     """1986 Winnebago LeSharo: the small front-drive Class C: no bunk over the cab, a sloped fairing from the low
-    cab up to the coach roof, single rear wheels, grey and red bands, 1980s inside."""
+    cab up to the coach roof, single rear wheels, gray and red bands, 1980s inside."""
     p = PALETTES["80s"]
     return _cc("1986 Winnebago LeSharo", L=380, W=140, cab_w=120, axf=150, wb=210, R=20, tw=12, yr=184,
                             engine="four_small", coach=(0.86, 0.86, 0.84), stripe=(0.55, 0.12, 0.12),
@@ -94,7 +94,7 @@ def winnebago_brave_1972():
 
 
 def dodge_travco_1966():
-    """1966 Dodge Travco 270: the fibreglass "loaf": rounded front and back, a wrap windshield, a turquoise band
+    """1966 Dodge Travco 270: the fiberglass "loaf": rounded front and back, a wrap windshield, a turquoise band
     with a polished belt, 1960s inside."""
     s = rv_spec("1966 Dodge Travco 270", era="60s", L=440, W=148, H=182, floor=26, fr=76, fb=56, rr=64, rb=56,
                 br_f=14, br_r=12, plan_r=56, plan_k=0.16, round_lo=0.30, round_up=0.56, tumble=10,
@@ -110,7 +110,7 @@ def dodge_travco_1966():
 
 
 def gas_class_a_2006():
-    """2006 short gas Class A 26: the modern one: a moulded front cap with a huge sloped windshield, a road-side
+    """2006 short gas Class A 26: the modern one: a molded front cap with a huge sloped windshield, a road-side
     slide-out, swoosh graphics, roof air, electric awning, ladder, modern inside."""
     s = rv_spec("2006 Gas Class A 26", era="00s", L=500, W=156, H=214, floor=34, fr=54, fb=110, rr=10, rb=172,
                 br_f=16, br_r=6, round_lo=0.06, round_up=0.14, tumble=2, paint=OFFWHITE, top=OFFWHITE,
@@ -128,7 +128,7 @@ def gas_class_a_2006():
 
 
 def airstream_motorhome_1980():
-    """1980 Airstream motorhome 280: polished aluminium Class A: curved both ways at both ends like the trailers, a
+    """1980 Airstream motorhome 280: polished aluminum Class A: curved both ways at both ends like the trailers, a
     wrap windshield, riveted seams, dual rear wheels."""
     s = rv_spec("1980 Airstream Motorhome 280", era="80s", L=500, W=150, H=184, floor=28, fr=110, fb=40, rr=100,
                 rb=12, br_f=16, br_r=16, plan_r=90, plan_k=0.28, round_lo=0.40, round_up=0.56, tumble=9,
@@ -170,7 +170,7 @@ def westfalia_1978():
 
 
 def roadtrek_1998():
-    """1998 Roadtrek 190: a Dodge van with a moulded high top: a short hood, the high top rising behind the
+    """1998 Roadtrek 190: a Dodge van with a molded high top: a short hood, the high top rising behind the
     windshield, swoosh graphics, a rear spare, a modern little galley and fold-out bed."""
     s = rv_spec("1998 Roadtrek 190", era="90s", L=360, W=128, H=134, floor=24, fr=10, fb=36, rr=12, rb=100,
                 br_f=8, br_r=6, hood=(66, 58, 44), round_lo=0.12, round_up=0.30, tumble=4, paint=OFFWHITE,
@@ -211,7 +211,7 @@ def econoline_1965():
 
 def vixen_1987():
     """1987 Vixen 21: the low, sports-car-like motorhome: a long sloping nose, a fast windshield, a low roof with a
-    pop-up over the back, square lamps, dark grey with a red line, the diesel four."""
+    pop-up over the back, square lamps, dark gray with a red line, the diesel four."""
     s = rv_spec("1987 Vixen 21", era="80s", L=410, W=136, H=118, floor=20, fr=14, fb=24, rr=60, rb=48,
                 br_f=8, br_r=10, hood=(90, 40, 80), round_lo=0.14, round_up=0.36, tumble=5,
                 paint=(0.24, 0.25, 0.27), top=(0.24, 0.25, 0.27), top_paint=True, belt=0.42, belt_trim=False,

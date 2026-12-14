@@ -27,7 +27,7 @@ namespace gh {
 namespace fs = std::filesystem;
 
 namespace {
-// The sign-in screen's colours: white page, blue rules, dark ink.
+// The sign-in screen's colors: white page, blue rules, dark ink.
 constexpr SDL_Color kPage{242, 244, 252, 255}, kWhite{255, 255, 255, 255}, kBlue{92, 104, 200, 255},
     kHeader{214, 220, 246, 255}, kPick{196, 206, 246, 255}, kInk{24, 24, 32, 255}, kAddon{226, 244, 226, 255};
 
@@ -1620,10 +1620,10 @@ void CarEditor::draw(Draw2D& d, const Fonts& f) const {
     d.fill_rect({0, float(v.y), float(v.x), float(v.h)}, kPage);
     d.fill_rect({float(v.x + v.w), float(v.y), float(640 - v.x - v.w), float(v.h)}, kPage);
     d.fill_rect({0, float(v.y + v.h), 640, float(480 - v.y - v.h)}, kPage);
-    f.signin.draw(d, "CAR EDITOR", 12, 14);
+    // the title is the CAR EDITOR mode tab (G7: the Editors' tabs along the top, drawn by the game)
     if (has_car_) {
         std::string t = def_.name + (car_.custom ? "" : "  (official)");
-        f.dialog.draw(d, f.dialog.fit(t, 250), float(220), float(18));
+        f.dialog.draw(d, f.dialog.fit(t, 228), float(406), float(18));
     }
     d.frame_rect({float(v.x - 1), float(v.y - 1), float(v.w + 2), float(v.h + 2)}, kBlue);
 

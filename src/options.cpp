@@ -110,7 +110,7 @@ Options parse_options(const std::vector<std::string>& args) {
             o.look_set = true;
         } else if (a == "--paint") {
             if (!value(v)) break;
-            if (!to_int(v, o.paint) || o.paint < 0) { o.error = "bad --paint '" + v + "' (a colour number from 0)"; break; }
+            if (!to_int(v, o.paint) || o.paint < 0) { o.error = "bad --paint '" + v + "' (a color number from 0)"; break; }
         } else if (a == "--scale") {
             if (!value(o.scale)) break;
             if (o.scale != "sharp" && o.scale != "smooth" && o.scale != "pixel") {

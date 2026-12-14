@@ -47,7 +47,8 @@ bool parts_kit() { return g_parts_kit; }
 
 bool kit_part_id(int id) {
     return (id >= 60 && id < 100) || (id >= 160 && id < 200) || (id >= 1060 && id < 1100) || (id >= 1100 && id < 1200) ||
-           (id >= 1200 && id < 1300);  // 1140-1199: autoparts.h; 1200-1299: class accessories (parts/library acc_*)
+           (id >= 1200 && id < 1300) ||  // 1140-1199: autoparts.h; 1200-1299: class accessories (parts/library acc_*)
+           (id >= kInteriorKitLo && id < kInteriorKitHi);  // INTERIOR tab parts (body region)
 }
 
 bool has_kit(const CarDef& def) {
@@ -109,7 +110,7 @@ void set_hidden_kit_parts(const std::string& folder, std::vector<int> ids) {
 }
 
 std::vector<int> default_factory_colors(const std::string& folder) {
-    // chart: 0 Black, 2 Royal Blue, 6 Brick Red, 9 Safety Orange, 12 Olive Drab, 13 Gunmetal Grey, 15 Forest Green,
+    // chart: 0 Black, 2 Royal Blue, 6 Brick Red, 9 Safety Orange, 12 Olive Drab, 13 Gunmetal Gray, 15 Forest Green,
     // 16 Deep Teal, 17 Lake Blue, 19 Sea Green, 21 Lime, 24 Canary Yellow, 25 Cream, 26 White
     static const std::map<std::string, std::vector<int>> table = {
         {"Mustang", {6, 2, 24, 26, 0, 15, 17}},  {"bronco", {25, 12, 6, 19, 26}},      {"F350", {26, 6, 17, 15, 13}},
@@ -129,7 +130,7 @@ bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, 
         return false;
     }
     if (!cardef_from_json(*j, folder, out, error)) return false;
-    // Enhanced: a remodelled car (car.json beside its remodel, see remodel_file) brings its own bolt spots,
+    // Enhanced: a remodeled car (car.json beside its remodel, see remodel_file) brings its own bolt spots,
     // moved onto the new panels. Only bolt positions change, and only where the bolt count matches.
     if (auto [rp, path] = remodel_file(pack, "cars/" + folder + "/car.json"); rp) {
         CarDef re;

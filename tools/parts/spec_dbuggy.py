@@ -10,6 +10,9 @@ import numpy as np
 import kitparts as kp
 from kitlib import tube, rbox, cyl
 
+# INTERIOR tab (interior.py): an open frame buggy (no glass, doors, floor or roof): seat covers on its seats only
+CABIN = {'parts': ['covers']}
+
 SHOTS = {
     61: {'look': (-90, -16, -10, 60), 'camera': '230,50,0'},
     62: {'look': (66, -3, 14, 45), 'camera': '-60,30,0', 'tab': 1},
@@ -42,8 +45,8 @@ def build(k, c):
         raise ValueError(f'no rail at x {x} z {z_guess}')
 
     # ================================================================ A: engine
-    # ---- Battery up front on the passenger (-z) side, on the centre rail and a strap to the outer rail; the cable
-    # runs back along the centre rails to the starter on the engine
+    # ---- Battery up front on the passenger (-z) side, on the center rail and a strap to the outer rail; the cable
+    # runs back along the center rails to the starter on the engine
     bbx0, bbx1, bbz0, bbz1 = -97.0, -85.0, -16.0, -4.5
     tray = max(rail_top(x, -4.5) for x in (bbx0, bbx1))
     slo, shi = cm.box('#starter')
@@ -109,7 +112,7 @@ def build(k, c):
         rs += P
     k.mesh('$rseats', rs); c.mount('$rseats', '$01')
 
-    # ---- Aluminium skid plate under the nose, between the frame rails
+    # ---- Aluminum skid plate under the nose, between the frame rails
     sk = []
     xs0, xs1 = -116.0, -84.0
     rails = [(x, rail_at(x, s * (10.0 if x < -110 else 4.5))[0]) for x in (xs0 + 4.0, xs1 - 2.0) for s in (-1, 1)]

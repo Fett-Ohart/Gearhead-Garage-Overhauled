@@ -36,7 +36,7 @@ public:
     int high_bidder() const { return high_; }  // -1 nobody yet, 0 the player, 1.. a bidder on the floor
     float time_left() const { return time_left_; }
     float value() const { return value_; }
-    int override_fee() const { return round5(float(price_) * 0.05f); }  // cancelling a sale (5%)
+    int override_fee() const { return round5(float(price_) * 0.05f); }  // canceling a sale (5%)
 
 private:
     Mode mode_ = Mode::buying;

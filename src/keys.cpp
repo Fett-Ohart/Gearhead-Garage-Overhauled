@@ -12,6 +12,7 @@ const std::vector<KeyAction>& key_actions() {
         {"tab_engine", "Engine Tab", SDLK_2},
         {"tab_body", "Body Tab", SDLK_3},
         {"tab_gear", "Running Gear Tab", SDLK_4},
+        {"tab_interior", "Interior Tab", SDLK_5},  // Enhanced: cars, semis, campers and RVs
         {"workshop", "Workshop", SDLK_W},
         {"catalog", "Catalog", SDLK_B},
         {"carlot", "Car Lot", SDLK_L},

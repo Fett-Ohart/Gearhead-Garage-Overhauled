@@ -9,14 +9,14 @@ G = -41.15  # ground
 
 BLACK = (0.09, 0.09, 0.10)
 DARK = (0.30, 0.30, 0.32)
-GREY = (0.55, 0.55, 0.58)
+GRAY = (0.55, 0.55, 0.58)
 CHROME = (0.85, 0.85, 0.88)
 WHITE = (0.95, 0.95, 0.95)
 RED = (0.75, 0.12, 0.10)
 AMBER = (0.95, 0.50, 0.10)
 GLASS = (0.55, 0.75, 0.85)
 TAN = (0.55, 0.38, 0.22)
-HUB = (0.70, 0.70, 0.70)  # the model creator's default wheel colour: drawn as a light chrome hub
+HUB = (0.70, 0.70, 0.70)  # the model creator's default wheel color: drawn as a light chrome hub
 
 PLAIN, GRILLE, LIGHT, TREAD, GLASSF = 0, 1, 2, 3, 4
 ENGINE, BODY, GEAR = 1, 2, 3
@@ -28,10 +28,10 @@ class Model:
         self.pieces = []
         self.trims = []  # Model Creator 2 trims: names; pieces with only=[...] are in those trims alone
         self.rules = {}  # part name -> {custom, cost, bolts, attach, remove, mutex} (MAKE CAR's part setup)
-        self.library = []  # official library part ids MAKE CAR fits onto the car (tyres and rims, kit.tyres_rims)
+        self.library = []  # official library part ids MAKE CAR fits onto the car (tires and rims, kit.tyres_rims)
         self.engine = ""  # engine sound type (data/sound/model_engines.json): MAKE CAR writes it to car.json "engine"
 
-    def add(self, name, shape, pos, size, color=GREY, paint=False, finish=PLAIN, region=BODY, special=0, rot=(0, 0, 0),
+    def add(self, name, shape, pos, size, color=GRAY, paint=False, finish=PLAIN, region=BODY, special=0, rot=(0, 0, 0),
             **extra):
         """extra: Model Creator 2 fields: edge (rounded box edges), smooth, part (group into one car part),
         points/cuts (outline), sections (shell), only (trims)."""
@@ -61,7 +61,7 @@ class Model:
 
     def span(self, name, shape, x0, x1, y0, y1, z0, z1, **kw):
         """A piece filling the box x0..x1, y0..y1, z0..z1 (shape's own axes)."""
-        self.add(name, shape, ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2),
+        return self.add(name, shape, ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2),
                  (abs(x1 - x0), abs(y1 - y0), abs(z1 - z0)), **kw)
 
     def pair(self, name, shape, x0, x1, y0, y1, za, zb, **kw):
@@ -93,13 +93,13 @@ class Model:
         self.add("Air Filter", "Round", (e, b + 55 * s, 0), (36 * s, 9 * s, 36 * s), CHROME, region=ENGINE)
         self.add("Fan", "Wheel", (e + 40 * s, b + 22 * s, 0), (32 * s, 32 * s, 4), DARK, region=ENGINE, special=3, rot=(0, 90, 0))
         self.add("Starter", "Round", (e - 20 * s, b + 6 * s, 28 * s), (11 * s, 24 * s, 11 * s), DARK, region=ENGINE, special=2, rot=(0, 0, 90))
-        self.add("Alternator", "Round", (e + 30 * s, b + 38 * s, -24 * s), (14 * s, 12 * s, 14 * s), GREY, region=ENGINE, rot=(0, 0, 90))
+        self.add("Alternator", "Round", (e + 30 * s, b + 38 * s, -24 * s), (14 * s, 12 * s, 14 * s), GRAY, region=ENGINE, rot=(0, 0, 90))
         self.add("Radiator", "Box", (e + 52 * s, b + 24 * s, 0), (5, 40 * s, 66 * s), DARK, finish=GRILLE, region=ENGINE)
         # on the radiator support, behind the radiator on the left (clear of the fan)
         self.add("Battery", "Box", (e + 43 * s - 2.5, b + 36 * s, 27.5 * s), (18 * s, 15 * s, 15 * s), BLACK, region=ENGINE)
         # behind the fan on the front of the block
         lp = max(1.5, min(5.0, 8 * s - 2.6))
-        self.add("Water Pump", "Round", (e + 32 * s + lp / 2, b + 15 * s, 0), (12 * s, lp, 12 * s), GREY, region=ENGINE, rot=(0, 0, 90))
+        self.add("Water Pump", "Round", (e + 32 * s + lp / 2, b + 15 * s, 0), (12 * s, lp, 12 * s), GRAY, region=ENGINE, rot=(0, 0, 90))
         # down the outside of each head, joined by a loom along the top
         for side, sz in (("Left", 1), ("Right", -1)):
             zo = sz * (25 * s + 0.8)
@@ -156,15 +156,15 @@ import math
 TIGHT_END, TIGHT_LID = 0.2, 0.22
 
 ARCH = 10  # Model Creator 2 cars: fenders reach this far past the wheel on each side, with a round arch cut out
-# 12.33: the arch cut-out's gap round the tyre (was 3: the tyres looked small and lost in their arches; real cars
-# show about 3-4 cm of gap at the top of the arch, 2.4 units at 64 a metre and the 1.1 official scale)
+# 12.33: the arch cut-out's gap round the tire (was 3: the tires looked small and lost in their arches; real cars
+# show about 3-4 cm of gap at the top of the arch, 2.4 units at 64 a meter and the 1.1 official scale)
 AG = 2.4
-WHEEL_INSET = 0.6  # 12.33: the tyre's outer side wall this far inside the body side over the wheel (was about 2-4)
+WHEEL_INSET = 0.6  # 12.33: the tire's outer side wall this far inside the body side over the wheel (was about 2-4)
 
 
 def flush_z(prof, R, tw, axs, z_old):
-    """The wheels' centre z (left side) with the tyres' outer side walls WHEEL_INSET inside the body side over the
-    wheels, like a real car's tyres filling their arches (12.33; z_old: the builder's old inset z, never moved in)."""
+    """The wheels' center z (left side) with the tires' outer side walls WHEEL_INSET inside the body side over the
+    wheels, like a real car's tires filling their arches (12.33; z_old: the builder's old inset z, never moved in)."""
     if prof is None:
         return z_old
     face = min(prof.side_z(G + 1.6 * R, ax) for ax in axs) - WHEEL_INSET
@@ -316,7 +316,7 @@ def euler(M):
 
 
 def turn_z(p, deg, about=None):
-    """Turn a piece about the car's z axis (through `about`, default its own centre) by deg degrees."""
+    """Turn a piece about the car's z axis (through `about`, default its own center) by deg degrees."""
     if abs(deg) < 1e-4:
         return
     c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
@@ -382,7 +382,7 @@ def follow_side(m):
     for p in m.pieces:
         if p["shape"] in ("Wheel", "Shell") or p.get("bulge") or p.get("bow") or p["region"] in (ENGINE, GEAR):
             continue
-        if any(w in p["name"] for w in ("Wheel ", "Hub", "Tire", "Tyre", "Spare")) and "Wheel Liner" not in p["name"] \
+        if any(w in p["name"] for w in ("Wheel ", "Hub", "Tire", "Tire", "Spare")) and "Wheel Liner" not in p["name"] \
                 and "Wheel Well" not in p["name"]:
             continue
         if p["shape"] == "Outline" and abs(abs(p["rot"][0]) - 90) < 1:  # drawn seen from above: nose / tail bands
@@ -506,7 +506,7 @@ def greenhouse(m, *, xa, xrf, xrr, xc, yb, yr, Wc, b_pillars=(), pillar_color=No
     shell(m, "Roof", secs, bow=round(min(1.8, 0.32 * roof_crown + 0.6), 3), **rk)
     # pillars on the glass
     def edge_bar(name, a, b, thick, depth, toward):
-        """A pillar along the glass edge a-b, its outer edge on that line: shifted thick/2 towards `toward`
+        """A pillar along the glass edge a-b, its outer edge on that line: shifted thick/2 toward `toward`
         (a point on the side-window side) and stopped short of the roof by the same."""
         dx, dy = b[0] - a[0], b[1] - a[1]
         ln = math.hypot(dx, dy)
@@ -558,11 +558,11 @@ def _greenhouse_boxes(m, *, xa, xrf, xrr, xc, yb, yr, Wc, b_pillars=(), pillar_c
 
 
 def flare(m, name, ax, R, y_top, z0, z1, color=BLACK, edge=None, paint=False):
-    """A fender flare over a wheel (pairs): a round arch band following the tyre, its top at y_top, a little past
+    """A fender flare over a wheel (pairs): a round arch band following the tire, its top at y_top, a little past
     level at both ends, pushed out from z0 to z1. edge: rounding of its rims (None: a small one; 0: sharp);
-    paint: body colour (a painted wheel-arch bulge)."""
+    paint: body color (a painted wheel-arch bulge)."""
     import math
-    yc = y_top - R - 3  # the wheel's centre
+    yc = y_top - R - 3  # the wheel's center
     r_in, r_out = R + 1.2, R + 6.5
     a0, a1, n = math.radians(-12), math.radians(192), 9
     outer = [(ax + r_out * math.cos(a0 + (a1 - a0) * i / n), yc + r_out * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)]
@@ -649,7 +649,7 @@ def part_box(m, part, names=None):
     return lo, hi
 
 
-# ---- the game's own shapes, rebuilt here (same maths as src/modeler.cpp) for placing things on curved surfaces ----
+# ---- the game's own shapes, rebuilt here (same math as src/modeler.cpp) for placing things on curved surfaces ----
 
 def _catmull(secs):
     """shell_sections(): 3 extra sections between each pair on a Catmull-Rom curve (smooth shells)."""
@@ -1147,7 +1147,7 @@ def bar3d_pair(m, name, a, b, thick=4, depth=3, **kw):
 
 def shell(m, name, secs, z=0.0, smooth=True, **kw):
     """A SHELL piece from cross-sections given in car space: (x, bottom y, top y, half width bottom, half width top,
-    roundness 0..1). The piece is centred on the sections, so its box is the box round them."""
+    roundness 0..1). The piece is centered on the sections, so its box is the box round them."""
     x0, x1 = min(s[0] for s in secs), max(s[0] for s in secs)
     y0, y1 = min(s[1] for s in secs), max(s[2] for s in secs)
     hz = max(max(s[3], s[4]) for s in secs)
@@ -1158,8 +1158,8 @@ def shell(m, name, secs, z=0.0, smooth=True, **kw):
 
 
 def lean_pos(prof, cy, h):
-    """Outline centre z for a left side panel leaning by prof.lean whose outer face passes through
-    (y_wide, hw): see Model.outline (the piece turns about its own centre)."""
+    """Outline center z for a left side panel leaning by prof.lean whose outer face passes through
+    (y_wide, hw): see Model.outline (the piece turns about its own center)."""
     a = -math.radians(prof.lean)
     yl = (prof.y_wide - cy + math.sin(a) * h) / math.cos(a)
     return prof.hp - math.cos(a) * h - math.sin(a) * yl
@@ -1393,7 +1393,7 @@ def sedan(name, *, L, W, axf, axr, R, tw, ys, yb, yr, xa, xrf, xrr, xc, bx, four
                     b_color=pillar, prof=prof, **(glass or {}))
     xm_ = xa - 8
     zt = prof.side_z(prof.top(xm_))
-    m.pair_at("Mirror", "Box", (xm_, prof.top(xm_) + 3.6, zt + 2.2), (9, 7, 6.4), color=BLACK if pillar == BLACK else GREY,
+    m.pair_at("Mirror", "Box", (xm_, prof.top(xm_) + 3.6, zt + 2.2), (9, 7, 6.4), color=BLACK if pillar == BLACK else GRAY,
               paint=pillar != BLACK)
     s = engine_scale(ys, yb) if eng_scale is None else eng_scale  # smaller: a lower engine under a low hood
     d = m.drivetrain(axf + eng_dx, ys + 2, axr, exhaust_z, cab_x, ys + seat_dy, seat_z, rwd=rwd, scale=s, x_tail=xr)
@@ -1492,7 +1492,7 @@ def two_box(name, *, L, W, axf, axr, R, tw, ys, yb, yr, xa, xrf, xrr, xc, doors,
     xm_ = xa - 8
     zt = prof.side_z(prof.top(xm_))
     m.pair_at("Mirror", "Box", (xm_, prof.top(xm_) + mirror[1] / 2, zt + mirror[2] / 2 - 1), mirror,
-              color=BLACK if pillar == BLACK else GREY, paint=pillar != BLACK)
+              color=BLACK if pillar == BLACK else GRAY, paint=pillar != BLACK)
     s = engine_scale(ys, yb) if eng_scale is None else eng_scale  # smaller: a lower engine under a low hood
     d = m.drivetrain(axf + eng_dx, ys + 2, axr, exhaust_z, cab_x, ys + seat_dy, seat_z, rwd=rwd, scale=s, x_tail=xr)
     door_handles(m, [q for q in doors if q[0].endswith("Door") and q[0] != "Sliding Door"], yb - 7, 0,
@@ -1545,7 +1545,7 @@ def pod_fender(m, name, ax, R, prof, *, z_in, z_out, x_back=None, x_front=None, 
 def round_lamp(m, prof, name, z, y, dia, *, depth=1.6, proud=0.8, front=True, pair=True, **kw):
     """A round lamp (or badge, fog lamp...) on the nose (front=True) or tail at side z, height y, set into the rounded
     end so its face stands `proud` out of the body. pair: Left/Right copies (z > 0 is the left one), else one piece
-    named `name`. Colour and finish in kw (default white light)."""
+    named `name`. Color and finish in kw (default white light)."""
     kw.setdefault("color", WHITE)
     kw.setdefault("finish", LIGHT)
     x, _ = prof.end_x(z, front)
@@ -1597,7 +1597,7 @@ def pickup(name, *, L, W, axf, axr, R, tw, ys, yb, yr, xa, xrf, cab_back, b_pill
            seat_dy=18, seat_z=28, exhaust_z=34, mirror=(6, 12, 9), mirror_color=BLACK, handle_color=BLACK,
            rear_bumper=CHROME, tail=(32, 2), y_side_pipes=None, eng_scale=None, **shape):
     """The shared pickup, whole: truck_cab() on a Profile (shape: nose_drop, hood_curve, nose_r, nose_flat, lean...;
-    xc is the cab back), a box rear bumper (rear_bumper: its colour, None: none), tail lamps up the bed corners
+    xc is the cab back), a box rear bumper (rear_bumper: its color, None: none), tail lamps up the bed corners
     (tail = (height, from the top)), tailgate handle, mirrors on the doors, drivetrain, handles, wipers and the kit
     shape g (truck: lift kit, roll bar in the bed, light bar on the cab). doors: rear_door x makes a crew cab.
     Front details are each truck's own. Returns (model, g, d, shell, parts, prof) like sedan()."""
@@ -1643,7 +1643,7 @@ def pickup(name, *, L, W, axf, axr, R, tw, ys, yb, yr, xa, xrf, cab_back, b_pill
 def step_bumper(m, name, x0, x1, y0, y1, hz, front=False, **kw):
     """A bar bumper (pickups, SUVs, vans) filling x0..x1, y0..y1, hz to each side, rounded and blended (12.29: these
     were boxes): its outer face crowned, its corners round seen from above, wrapping back toward the body at the
-    ends, its outer edges rolled. kw: colour etc. (a box's edge / steps / smooth are dropped)."""
+    ends, its outer edges rolled. kw: color etc. (a box's edge / steps / smooth are dropped)."""
     for k in ("edge", "steps", "smooth"):
         kw.pop(k, None)
     d, h = x1 - x0, y1 - y0
@@ -1767,7 +1767,7 @@ def drop(m, *names):
 
 def hood_bulge(m, name, prof, xa, xf, yb, rise, w0, w1, fall=None):
     """A raised middle on a hood (power dome): a crowned block from the cowl to the nose, `rise` over the belt at the
-    cowl, w0 wide at its foot and w1 on top (half widths). fall: how much it drops towards the nose (default rise).
+    cowl, w0 wide at its foot and w1 on top (half widths). fall: how much it drops toward the nose (default rise).
     Part of the Hood. Returns its top line."""
     fall = rise if fall is None else fall
     top = lambda x: yb + rise - fall * max(0.0, (x - xa) / (xf - xa)) ** 2
@@ -1829,9 +1829,9 @@ def flares(m, prof, R, axf, axr, z0, z1, *, name="Fender Flare", rear="Rear Quar
 
 
 def spare_back_door(m, prof, R, *, frac=0.76, z=0.0, y=None, cover=None, tail=(24, 4)):
-    """A side-hinged back door (two_box(liftgate=False)) carrying the spare tyre, tail lamps in the corners beside it:
-    the door spans frac of the tail's half width, the spare at side z, height y (default yb - 16), cover: a colour
-    for a cover over it (None: a bare tyre), tail = (lamp height, from the belt). Returns the parts mapping; the
+    """A side-hinged back door (two_box(liftgate=False)) carrying the spare tire, tail lamps in the corners beside it:
+    the door spans frac of the tail's half width, the spare at side z, height y (default yb - 16), cover: a color
+    for a cover over it (None: a bare tire), tail = (lamp height, from the belt). Returns the parts mapping; the
     car's g wants bolt_counts {"Back Door": 2}."""
     hw, ys, yb, xr = prof.hw, prof.ys, prof.yb, prof.xr
     ytr = prof.top(xr)
@@ -1841,7 +1841,7 @@ def spare_back_door(m, prof, R, *, frac=0.76, z=0.0, y=None, cover=None, tail=(2
     th, tt = tail
     back(m, prof, "Tail Light", hw * frac, hw - 1, yb - tt - th, yb - tt, proud=1.0, n=1, color=RED, finish=LIGHT)
     xb = prof.end_x(z, front=False)[0]
-    m.add("Spare Tire", "Wheel", (xb - 10, y, z), (2 * R - 6, 2 * R - 6, 15), color=GREY, rot=(0, 90, 0))
+    m.add("Spare Tire", "Wheel", (xb - 10, y, z), (2 * R - 6, 2 * R - 6, 15), color=GRAY, rot=(0, 90, 0))
     m.add("Spare Tire Carrier", "Box", (xb - 1.8, y, z), (3.4, 10, 10), color=BLACK)
     out = {"Spare Tire Carrier": "Back Door"}
     if cover is not None:

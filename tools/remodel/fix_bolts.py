@@ -28,7 +28,7 @@ def nearest(q, T):
 
 def signed(q, T):
     """Height of q over the nearest surface (negative under it), the nearest point and the surface normal there
-    (the mean of the faces touching that point that face q; two-sided sheets count their side towards q)."""
+    (the mean of the faces touching that point that face q; two-sided sheets count their side toward q)."""
     a, b, c = T[:, 0], T[:, 1], T[:, 2]; n = np.cross(b - a, c - a); n = n / (np.linalg.norm(n, axis=1)[:, None] + 1e-12)
     p, d = nearest(q, T)
     near = np.array([np.linalg.norm(nearest(p, T[i:i + 1])[0] - p) < 1e-4 for i in range(len(T))])

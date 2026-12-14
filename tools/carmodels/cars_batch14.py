@@ -1,7 +1,7 @@
 """Batch 14 of the 2002-2010 cars (from the approved candidate list), the rest of the compacts and the retro Ford:
 2002 Ford Focus ZX3, 2003 Pontiac Sunfire coupe, 2004 Mazda3 hatchback, 2007 Nissan Sentra, 2002 Ford Thunderbird.
 Run: python3 -I cars_batch14.py <out dir>
-Scale: 64 game units per metre; real lengths, widths, heights and wheelbases."""
+Scale: 64 game units per meter; real lengths, widths, heights and wheelbases."""
 import os
 import sys
 
@@ -60,7 +60,7 @@ def ford_focus():
 
 def pontiac_sunfire():
     """2003 Pontiac Sunfire coupe (the facelift): the cheap sporty Pontiac. A pointed nose with the twin-port grille
-    split by a body-colour beak with the red arrowhead, big lamps swept back, long doors, ribbed side cladding, a
+    split by a body-color beak with the red arrowhead, big lamps swept back, long doors, ribbed side cladding, a
     low coupe roof falling into a long rear window, the stock deck spoiler, tail lamps across the tail."""
     L, W = 296, 111
     xf, xr = L / 2, -L / 2
@@ -74,7 +74,7 @@ def pontiac_sunfire():
     m.engine = "four_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)
-    # twin ports either side of a body-colour beak carrying the arrowhead
+    # twin ports either side of a body-color beak carrying the arrowhead
     for side, z0, z1 in (("Left", 4, 18), ("Right", -18, -4)):
         front(m, prof, f"{side} Grille Port", z0, z1, ys + 10, ys + 17, proud=5.4, depth=2, pair=False, color=MESH,
               finish=GRILLE, part="Grille")
@@ -196,7 +196,7 @@ def nissan_sentra():
 
 def ford_thunderbird():
     """2002 Ford Thunderbird: the retro two-seater. A wide oval egg-crate mouth, round lamps under clear covers, the
-    bonnet scoop, a long hood over a short cabin, the white porthole hardtop, the belt rising to a short deck with
+    hood scoop, a long hood over a short cabin, the white porthole hardtop, the belt rising to a short deck with
     round tail lamps."""
     L, W = 303, 117
     xf, xr = L / 2, -L / 2
@@ -223,11 +223,11 @@ def ford_thunderbird():
     round_lamp(m, prof, "Headlight", hw - 17, yt - 6, 11, proud=0.8, depth=1.6)
     front(m, prof, "Headlight Cover", hw - 26, hw - 6, yt - 12, yt + 0.5, proud=1.4, depth=1.0, color=CLEAR,
           finish=LIGHT)
-    # the bonnet scoop
+    # the hood scoop
     xs_ = 70
     ysc = surface_y(m, ["Hood"], xs_, 0) - 0.4
-    m.add("Bonnet Scoop", "Box", (xs_, ysc + 2.0, 0), (24, 4.0, 22), paint=True, part="Hood", edge=1.6, steps=2, smooth=True)
-    m.add("Bonnet Scoop Mouth", "Box", (xs_ + 12.2, ysc + 2.2, 0), (1, 2.4, 17), color=BLACK, finish=GRILLE, part="Hood")
+    m.add("Hood Scoop", "Box", (xs_, ysc + 2.0, 0), (24, 4.0, 22), paint=True, part="Hood", edge=1.6, steps=2, smooth=True)
+    m.add("Hood Scoop Mouth", "Box", (xs_ + 12.2, ysc + 2.2, 0), (1, 2.4, 17), color=BLACK, finish=GRILLE, part="Hood")
     bumper_shell(m, "Front Bumper", prof, ys - 1, ys + 6, depth=5, wrap=10, rnd=0.7, paint=True)
     # the hardtop's portholes
     zp = prof.side_z(yb + 16) - 6

@@ -1,5 +1,5 @@
 """Minibikes (bike kind, ids 542-549): the 1970s backyard classics (Rupp, Taco), today's pull-start pit bikes (Baja
-Doodle Bug, Coleman CT200U) and Honda's little Z50 Monkey. Units as the cars: 64 per metre, +x front, +z left.
+Doodle Bug, Coleman CT200U) and Honda's little Z50 Monkey. Units as the cars: 64 per meter, +x front, +z left.
 
 minibike(name, sound, spec) builds the stock bike; mini_upgrades adds the upgrades (six or more); mini_rules the order
 of work. Small horizontal-shaft engines come from offroadkit.small_engine; the Z50 has its own little OHC single with
@@ -23,23 +23,23 @@ MINI_PRICES = {
     "Engine Block": (40, 230), "Cylinder Head": (15, 90), "Recoil Starter": (6, 35), "Engine Shroud": (8, 45), "Air Filter": (3, 18),
     "Carburetor": (12, 70), "Muffler": (8, 50), "Exhaust Headers": (8, 50), "Fuel Tank": (12, 80), "Spark Plug": (2, 8),
     "Clutch": (12, 60), "Chain": (6, 30), "Sprockets": (6, 35), "Rear Brake": (10, 60), "Fork Legs": (20, 120),
-    "Triple Clamp": (10, 60), "Handlebars": (8, 50), "Seat": (10, 70), "Front Fender": (8, 50), "Rear Fender": (8, 55), "Number Plate": (4, 20), "Skid Plate": (8, 45),
+    "Triple Clamp": (10, 60), "Handlebars": (8, 50), "Seat": (10, 70), "Front Fender": (8, 50), "Rear Fender": (8, 55), "License Plate": (4, 20), "Skid Plate": (8, 45),
     "Headlight": (8, 45), "Tail Light": (4, 25), "Kickstand": (3, 15), "Swingarm": (20, 110), "Rear Shocks": (15, 90),
-    "Front Wheel": (12, 70), "Rear Wheel": (14, 80), "Front Tyre": (6, 35), "Rear Tyre": (7, 40), "Crankcase": (60, 300),
+    "Front Wheel": (12, 70), "Rear Wheel": (14, 80), "Front Tire": (6, 35), "Rear Tire": (7, 40), "Crankcase": (60, 300),
     "Cylinder": (20, 110), "Kick Lever": (4, 20), "Spark Plugs": (2, 8), "Air Cleaner": (4, 25), "Chain Guard": (4, 25),
     # upgrades
-    "Front Knobby Tyre": (8, 45), "Rear Knobby Tyre": (9, 50), "Big Carb": (20, 110), "Performance Air Filter": (4, 25),
+    "Front Knobby Tire": (8, 45), "Rear Knobby Tire": (9, 50), "Big Carb": (20, 110), "Performance Air Filter": (4, 25),
     "Header Pipe": (15, 90), "Padded Seat": (15, 90), "Sissy Bar": (12, 70), "Chrome Fenders": (20, 120), "Headlight Kit": (12, 70),
 }
 
 MINI_BOLTS = {
     "Engine Block": 4, "Cylinder Head": 4, "Recoil Starter": 3, "Engine Shroud": 3, "Air Filter": 1, "Carburetor": 2, "Muffler": 2,
     "Exhaust Headers": 2, "Fuel Tank": 2, "Spark Plug": 0, "Clutch": 1, "Chain": 1, "Sprockets": ("ring", 4), "Rear Brake": 2,
-    "Fork Legs": 2, "Triple Clamp": 2, "Handlebars": 4, "Seat": 2, "Front Fender": 2, "Rear Fender": 2, "Number Plate": 2, "Skid Plate": 3, "Headlight": 2,
+    "Fork Legs": 2, "Triple Clamp": 2, "Handlebars": 4, "Seat": 2, "Front Fender": 2, "Rear Fender": 2, "License Plate": 2, "Skid Plate": 3, "Headlight": 2,
     "Tail Light": 2, "Kickstand": 1, "Swingarm": 2, "Rear Shocks": 4, "Front Wheel": ("axle", 1), "Rear Wheel": ("axle", 1),
-    "Front Tyre": 0, "Rear Tyre": 0, "Crankcase": 6, "Cylinder": 4, "Kick Lever": 1, "Spark Plugs": 0, "Air Cleaner": 2,
+    "Front Tire": 0, "Rear Tire": 0, "Crankcase": 6, "Cylinder": 4, "Kick Lever": 1, "Spark Plugs": 0, "Air Cleaner": 2,
     "Chain Guard": 2, "Valve Cover": 2,
-    "Front Knobby Tyre": 0, "Rear Knobby Tyre": 0, "Big Carb": 2, "Performance Air Filter": 1, "Header Pipe": 2, "Padded Seat": 2,
+    "Front Knobby Tire": 0, "Rear Knobby Tire": 0, "Big Carb": 2, "Performance Air Filter": 1, "Header Pipe": 2, "Padded Seat": 2,
     "Sissy Bar": 2, "Chrome Fenders": 4, "Headlight Kit": 2,
 }
 
@@ -95,7 +95,7 @@ def minibike(name, sound, s):
     # wheels
     for where, x, rr, w in (("Front", xf, R, s["wf"]), ("Rear", xr, Rr, s["wr"])):
         wheel4(m, where, x, G + rr, 0, rr, w, rr * 0.55, rim=s["rim_color"], style=s["rim_style"], out=1, tread=s["tread"], knobs=12,
-               lugs=3, part=f"{where} Wheel", tyre_part=f"{where} Tyre")
+               lugs=3, part=f"{where} Wheel", tyre_part=f"{where} Tire")
     # fork and bars
     a = math.radians(s["rake"])
     for side, z in (("Left", s["wf"] / 2 + 1.8), ("Right", -(s["wf"] / 2 + 1.8))):
@@ -181,9 +181,9 @@ def minibike(name, sound, s):
     if s["rear_rack"]:  # small flat carrier behind the seat
         rack(m, "Rear Carrier", xr - Rr * 0.4, sx - sl / 2 + 1, sy - 2, 6, color=CHROME, bars=2, rails=False, part="Rear Fender",
              legs=[(xr - Rr * 0.2, 5, G + Rr + 4), (xr - Rr * 0.2, -5, G + Rr + 4)])
-    if s["front_plate"]:  # dirt-bike number plate on the bars
-        m.box("Number Plate Board", (hx + 4, hy + 3, 0), (1.0, 9, 11), (0.95, 0.95, 0.92), region=BODY, edge=1.5, rot=(0, 0, -20), decal=True,
-              part="Number Plate")
+    if s["front_plate"]:  # dirt-bike license plate on the bars
+        m.box("License Plate Board", (hx + 4, hy + 3, 0), (1.0, 9, 11), (0.95, 0.95, 0.92), region=BODY, edge=1.5, rot=(0, 0, -20), decal=True,
+              part="License Plate")
     if s["skid"]:
         m.box("Skid Plate", (ex, low - 2.2, 0), (20, 1.2, 10), SILVER, region=GEAR, edge=0.4, finish=5, rot=(0, 0, 4), part="Skid Plate")
     if s["kickstand"]:
@@ -201,13 +201,13 @@ def mini_upgrades(m):
     xf, xr, R, Rr = s["axf"], s["axr"], s["R"], s["Rr"]
     sx, sy, sl = s["seat"][0], G + s["seat"][1], s["seat"][2]
     ups = []
-    # knobby tyres (bigger blocks when the stock tyres are already knobbies)
+    # knobby tires (bigger blocks when the stock tires are already knobbies)
     tread = "mud" if s["tread"] in ("knobby", "mud") else "knobby"
     for where, x, rr, w in (("Front", xf, R, s["wf"]), ("Rear", xr, Rr, s["wr"])):
         wheel4(m, where, x, G + rr, 0, rr + 0.4, w + 0.5, rr * 0.55, rim=s["rim_color"], style=s["rim_style"], out=1, tread=tread, knobs=12,
-               lugs=3, part=f"_up_rim_{where}", tyre_part=f"{where} Knobby Tyre")
+               lugs=3, part=f"_up_rim_{where}", tyre_part=f"{where} Knobby Tire")
     m.pieces = [p for p in m.pieces if not p.get("part", "").startswith("_up_rim_")]
-    ups += ["Front Knobby Tyre", "Rear Knobby Tyre"]
+    ups += ["Front Knobby Tire", "Rear Knobby Tire"]
     carb = [p for p in m.pieces if p.get("part") == "Carburetor"]
     if carb:
         p0 = carb[0]
@@ -248,12 +248,12 @@ def mini_upgrades(m):
 
 
 def mini_rules(m, ups):
-    swaps = [("Front Tyre", ["Front Knobby Tyre"]), ("Rear Tyre", ["Rear Knobby Tyre"]), ("Carburetor", ["Big Carb"]),
+    swaps = [("Front Tire", ["Front Knobby Tire"]), ("Rear Tire", ["Rear Knobby Tire"]), ("Carburetor", ["Big Carb"]),
              (["Air Filter", "Air Cleaner"], ["Performance Air Filter"]), ("Muffler", ["Header Pipe"]), ("Seat", ["Padded Seat"]),
              (["Front Fender", "Rear Fender"], ["Chrome Fenders"])]
     deps = common_deps(m) + [
-        ("Front Knobby Tyre", "attach", ["Front Wheel"]), ("Rear Knobby Tyre", "attach", ["Rear Wheel"]),
-        ("Front Wheel", "remove", ["Front Tyre", "Front Knobby Tyre"]), ("Rear Wheel", "remove", ["Rear Tyre", "Rear Knobby Tyre", "Rear Brake"]),
+        ("Front Knobby Tire", "attach", ["Front Wheel"]), ("Rear Knobby Tire", "attach", ["Rear Wheel"]),
+        ("Front Wheel", "remove", ["Front Tire", "Front Knobby Tire"]), ("Rear Wheel", "remove", ["Rear Tire", "Rear Knobby Tire", "Rear Brake"]),
         ("Rear Brake", "attach", ["Rear Wheel"]), ("Clutch", "remove", ["Chain"]),
         ("Engine Block", "remove", ["Cylinder Head", "Recoil Starter", "Engine Shroud", "Clutch", "Carburetor", "Big Carb", "Exhaust Headers",
                                     "Header Pipe"]),
@@ -268,7 +268,7 @@ def mini_rules(m, ups):
         ("Sissy Bar", "attach", ["Seat", "Padded Seat"]),
         ("Headlight Kit", "attach", ["Triple Clamp"]), ("Headlight", "attach", ["Triple Clamp"]),
         ("Triple Clamp", "remove", ["Headlight Kit"]), ("Chrome Fenders", "remove", ["Tail Light"]),
-        ("Rear Shocks", "attach", ["Swingarm"]), ("Number Plate", "attach", ["Triple Clamp"]), ("Triple Clamp", "remove", ["Number Plate"]),
+        ("Rear Shocks", "attach", ["Swingarm"]), ("License Plate", "attach", ["Triple Clamp"]), ("Triple Clamp", "remove", ["License Plate"]),
         ("Skid Plate", "remove", ["Engine Block"]),
     ]
     return add_rules(m, swaps, deps, set(ups), bolts=MINI_BOLTS, prices=MINI_PRICES)
