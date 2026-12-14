@@ -1,0 +1,98 @@
+#include "yardstock.h"
+
+#include <algorithm>
+
+namespace gh::yardstock {
+
+YardWreck make_wreck(const CarDef& def, const Rnd& rnd) {
+    YardWreck w;
+    w.car_id = def.id;
+    for (const auto& p : def.parts) {
+        if (p.custom || rnd() >= kPartOdds) continue;
+        OwnedPart o;
+        o.id = p.id;
+        o.car_id = def.id;
+        o.condition = std::clamp(int(rnd() * 3.0f), 0, 2);
+        o.wiggle = rnd() * 0.2f - 0.1f;
+        w.parts.push_back(o);
+    }
+    return w;
+}
+
+int free_slot(const Mechanic& m) {
+    for (int s = 0; s < kSlots; ++s)
+        if (std::none_of(m.wrecks.begin(), m.wrecks.end(), [&](const YardWreck& w) { return w.slot == s; })) return s;
+    return -1;
+}
+
+int bring_in(Mechanic& m, const std::vector<const CarInfo*>& pool, const DefFor& def, int count, const Rnd& rnd,
+             const std::vector<int>& wanted) {
+    int n = 0;
+    for (int i = 0; i < count; ++i) {
+        const int slot = free_slot(m);
+        if (slot < 0) break;
+        const float kr = rnd(), r = rnd();
+        const CarDef* d = nullptr;
+        if (!wanted.empty() && rnd() < kWantedOdds) d = def(wanted[std::min(wanted.size() - 1, size_t(rnd() * float(wanted.size())))]);
+        if (!d) {
+            const CarInfo* c = pick_vehicle(pool, kr, r);
+            d = c ? def(c->id) : nullptr;
+        }
+        if (!d) continue;
+        YardWreck w = make_wreck(*d, rnd);
+        w.slot = slot;
+        w.arrived = m.yard_stamp;
+        m.wrecks.push_back(std::move(w));
+        ++n;
+    }
+    return n;
+}
+
+int restock(Mechanic& m, const std::vector<const CarInfo*>& pool, const DefFor& def, const Rnd& rnd,
+            const std::vector<int>& wanted) {
+    if (m.wrecks.empty()) {
+        m.yard_jobs = 0;
+        return bring_in(m, pool, def, kStartWrecks, rnd, wanted);
+    }
+    if (m.yard_jobs < kRestockJobs) return 0;
+    m.yard_jobs = 0;
+    ++m.yard_stamp;
+    // The most picked-over go first (fewest parts left; older first on a tie).
+    const int out = 2 + int(rnd() * 2.0f);
+    for (int i = 0; i < out && !m.wrecks.empty(); ++i) {
+        auto it = std::min_element(m.wrecks.begin(), m.wrecks.end(), [](const YardWreck& a, const YardWreck& b) {
+            return a.parts.size() != b.parts.size() ? a.parts.size() < b.parts.size() : a.arrived < b.arrived;
+        });
+        m.wrecks.erase(it);
+    }
+    return bring_in(m, pool, def, 2 + int(rnd() * 3.0f), rnd, wanted);
+}
+
+bool is_new(const Mechanic& m, const YardWreck& w) { return m.yard_stamp > 0 && w.arrived == m.yard_stamp && m.yard_seen < m.yard_stamp; }
+
+int new_count(const Mechanic& m) {
+    return int(std::count_if(m.wrecks.begin(), m.wrecks.end(), [&](const YardWreck& w) { return is_new(m, w); }));
+}
+
+std::vector<size_t> by_slot(const Mechanic& m) {
+    std::vector<size_t> out(m.wrecks.size());
+    for (size_t i = 0; i < out.size(); ++i) out[i] = i;
+    std::sort(out.begin(), out.end(), [&](size_t a, size_t b) { return m.wrecks[a].slot < m.wrecks[b].slot; });
+    return out;
+}
+
+std::vector<size_t> wrecks_of(const Mechanic& m, int car_id) {
+    std::vector<size_t> out;
+    for (size_t i : by_slot(m)) if (m.wrecks[i].car_id == car_id) out.push_back(i);
+    return out;
+}
+
+OwnedPart take(Mechanic& m, size_t wreck, size_t part) {
+    if (wreck >= m.wrecks.size() || part >= m.wrecks[wreck].parts.size()) return {};
+    auto& v = m.wrecks[wreck].parts;
+    OwnedPart p = v[part];
+    v.erase(v.begin() + long(part));
+    return p;
+}
+
+}  // namespace gh::yardstock

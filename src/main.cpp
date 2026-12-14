@@ -41,6 +41,7 @@
 #include "talk.h"
 #include "jobs.h"
 #include "junkyard.h"
+#include "yardstock.h"
 #include "sellpile.h"
 #include "career.h"
 #include "standard.h"
@@ -2815,6 +2816,7 @@ int main(int argc, char** argv) {
         buyer_moment = true;
         for (auto& oc : m->cars)  // the cars waiting in the lot gather dust (Updated lot)
             if (!oc.in_workshop && !oc.job_car) oc.parked = std::min(99, oc.parked + 1);
+        m->yard_jobs = std::min(99, m->yard_jobs + 1);  // Enhanced JunkYard restocks every few paid jobs
         m->cars.erase(std::remove_if(m->cars.begin(), m->cars.end(), [](const gh::OwnedCar& c) { return c.job_car; }),
                       m->cars.end());
         m->job_start_bin.clear();
@@ -3124,10 +3126,27 @@ int main(int argc, char** argv) {
     gh::Camera yard_cam;
     std::vector<std::string> yard_hidden;  // every node except the part on show
     auto yard_scene = [&]() { static const char* n[3] = {"jyengine", "jybody", "jyrgear"}; return std::string(n[std::clamp(yard_area, 1, 3) - 1]); };
+    // Enhanced (yardstock.h): the yard is rows of wrecks of any model; what's on offer for the workshop car is the
+    // parts left on its model's wrecks, gathered here (enh_src: which wreck and part each came from).
+    gh::PartsBank enh_yard;
+    std::vector<std::pair<size_t, size_t>> enh_src;
+    auto yard_bank = [&]() -> gh::PartsBank& { return settings.updated() ? enh_yard : mech()->bank(car_def.id); };
+    auto gather_yard = [&]() {
+        enh_yard = {};
+        enh_yard.car_id = car_def.id;
+        enh_src.clear();
+        gh::Mechanic* m = mech();
+        if (!m || !car_state) return;
+        for (size_t w : gh::yardstock::wrecks_of(*m, car_def.id))
+            for (size_t i = 0; i < m->wrecks[w].parts.size(); ++i) {
+                enh_yard.yard.push_back(m->wrecks[w].parts[i]);
+                enh_src.push_back({w, i});
+            }
+    };
     auto yard_list = [&]() -> std::vector<size_t> {
         gh::Mechanic* m = mech();
         if (!m || !car_state) return {};
-        return gh::yard_parts(car_def, m->bank(car_def.id), yard_area);
+        return gh::yard_parts(car_def, yard_bank(), yard_area);
     };
     // The junkyard (Scenes JYEngine / JYBody / JYRGear): the area's used parts lie in a row on the ground from the
     // CamFocus marker, along the camera's track (play_01 to play_02); the camera looks at the current one from
@@ -3184,7 +3203,7 @@ int main(int argc, char** argv) {
         auto list = yard_list();
         if (list.empty()) return;
         yard_pos = std::min(yard_pos, list.size() - 1);
-        const auto& yard = mech()->bank(car_def.id).yard;
+        const auto& yard = yard_bank().yard;
         const gh::SceneMarker* p1 = scene_gpu ? scene.marker("play_01") : nullptr;
         const gh::SceneMarker* p2 = scene_gpu ? scene.marker("play_02") : nullptr;
         if (!p1 || !p2) {  // no shelf: the part on its own on black
@@ -3245,12 +3264,17 @@ int main(int argc, char** argv) {
         if (purpose.rfind("yard:", 0) != 0 || button != "yes" || !car_state || !mech()) return;
         auto list = yard_list();
         size_t k = size_t(std::atoi(purpose.c_str() + 5));
-        auto& yard = mech()->bank(car_def.id).yard;
+        auto& yard = yard_bank().yard;
         if (k >= list.size() || list[k] >= yard.size()) return;
         gh::OwnedPart op = yard[list[k]];
         const gh::PartDef* d = car_def.part(op.id);
         if (!d || !spend(gh::yard_price(*d, op))) return;
-        yard.erase(yard.begin() + long(list[k]));
+        if (settings.updated() && list[k] < enh_src.size()) {
+            gh::yardstock::take(*mech(), enh_src[list[k]].first, enh_src[list[k]].second);
+            gather_yard();
+        } else {
+            yard.erase(yard.begin() + long(list[k]));
+        }
         shop.bin.push_back({op.id, op.condition, true, op.wiggle, 0});
         gh::add_stat(*mech(), "parts_bought");
         gh::add_stat(*mech(), "yard_parts");
@@ -5607,7 +5631,23 @@ int main(int argc, char** argv) {
             refresh_hidden();
             if (ui.current_name() == "junkyard" && mech() && car_state) {
                 set_scene(yard_scene());
-                gh::stock_yard(car_def, mech()->bank(car_def.id), [] { return SDL_randf(); });
+                if (settings.updated()) {  // Enhanced: rows of wrecks of any model (yardstock.h)
+                    gh::Mechanic* m = mech();
+                    std::vector<const gh::CarInfo*> pool;
+                    for (const gh::CarInfo* ci : gh::auction_pool(car_infos, m->skill, true))
+                        if (gh::vehicle_open(*ci, *m) && gh::vehicle_in_season(*ci, current_month())) pool.push_back(ci);
+                    std::vector<int> wanted;  // the models on the lot and in the workshop
+                    for (const auto& oc : m->cars) if (!oc.job_car && std::find(wanted.begin(), wanted.end(), oc.car_id) == wanted.end()) wanted.push_back(oc.car_id);
+                    if (std::find(wanted.begin(), wanted.end(), car_def.id) == wanted.end()) wanted.push_back(car_def.id);
+                    const int came = gh::yardstock::restock(*m, pool, pile_def, [] { return SDL_randf(); }, wanted);
+                    const int fresh = gh::yardstock::new_count(*m);
+                    m->yard_seen = m->yard_stamp;
+                    gather_yard();
+                    SDL_Log("junkyard: %d wrecks (%d came in, %d new), %d parts for the %s", int(m->wrecks.size()), came, fresh,
+                            int(enh_yard.yard.size()), car_def.name.c_str());
+                } else {
+                    gh::stock_yard(car_def, mech()->bank(car_def.id), [] { return SDL_randf(); });
+                }
                 save_mech();
                 yard_pos = 0;
                 yard_show();
@@ -7127,7 +7167,7 @@ int main(int argc, char** argv) {
         if (a.empty() && ui.current_name() == "junkyard" && car_state && mech() && in_view3d(p)) {
             auto list = yard_list();
             if (!list.empty()) {
-                const gh::OwnedPart& op = mech()->bank(car_def.id).yard[list[yard_pos]];
+                const gh::OwnedPart& op = yard_bank().yard[list[yard_pos]];
                 if (const gh::PartDef* d = car_def.part(op.id))
                     dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Buy Part", "This " + d->name + " will cost you $" +
                                               money(gh::yard_price(*d, op)) + ". Do you want to buy it?",
@@ -9337,8 +9377,14 @@ int main(int argc, char** argv) {
         }
         if (in_yard && mech() && car_state) {
             auto list = yard_list();
-            auto& yard = mech()->bank(car_def.id).yard;
-            if (list.empty()) {
+            auto& yard = yard_bank().yard;
+            if (list.empty() && settings.updated()) {
+                const bool none = enh_yard.yard.empty();
+                std::string line = none ? "No " + car_def.name + " in the yard today." : "Nothing left in this area on the " + car_def.name + " wrecks.";
+                font_std.draw(draw, font_std.fit(line, v3.w - 16), float(v3.x) + 8, float(v3.y) + 6);
+                font_tiny.draw(draw, font_tiny.fit(std::to_string(mech()->wrecks.size()) + " wrecks in the rows. New ones come in every few jobs.", v3.w - 16),
+                               float(v3.x) + 8, float(v3.y) + 26);
+            } else if (list.empty()) {
                 font_std.draw(draw, "Nothing on these shelves.", float(v3.x) + 8, float(v3.y) + 8);
             } else {
                 const gh::OwnedPart& op = yard[list[yard_pos]];
