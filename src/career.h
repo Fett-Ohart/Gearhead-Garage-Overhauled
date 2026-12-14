@@ -50,6 +50,8 @@ bool chapter5_special(int id);
 int story_slot(const Job& j);
 // Every story job in the list with a number below the act (or chapter) done. Jobs not in the list count as done.
 bool chapter1_done(const Mechanic& m, const std::vector<Job>& jobs);
+// Every non-special story job placed in first..last is done.
+bool story_range_done(const Mechanic& m, const std::vector<Job>& jobs, int first, int last);
 bool act_done(const Mechanic& m, const std::vector<Job>& jobs, int act);
 
 // Which levels the Enhanced rules have reached (index 1..4; 0 unused). Each level needs all of its goals:
