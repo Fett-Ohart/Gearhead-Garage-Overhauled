@@ -172,6 +172,24 @@ json Mechanic::to_json() const {
             j["sell_pile"].push_back(e);
         }
     }
+    if (store_level > 0 || !store.empty()) {
+        j["store_level"] = store_level;
+        j["store_low"] = store_low;
+        j["store"] = json::array();
+        for (const auto& it : store) {
+            json e = part_json(it.part);
+            e["stored_at"] = it.stored_at;
+            if (it.from != "bin") e["from"] = it.from;
+            if (it.keep) e["keep"] = true;
+            j["store"].push_back(e);
+        }
+        if (!store_racks.empty()) j["store_racks"] = store_racks;
+    }
+    if (!store_notes.empty()) {
+        j["store_notes"] = json::array();
+        for (const auto& n : store_notes)
+            j["store_notes"].push_back({{"who", n.who}, {"text", n.text}, {"part", n.part}, {"job", n.job}, {"state", n.state}, {"reply", n.reply}});
+    }
     if (buyer_deal.is_object()) j["buyer_deal"] = buyer_deal;
     if (talk.is_object()) j["talk"] = talk;
     j["jobs_since_special"] = jobs_since_special;
@@ -183,6 +201,11 @@ json Mechanic::to_json() const {
     if (!dates.empty()) j["dates"] = dates;
     if (sandbox) j["sandbox"] = true;
     if (owner) j["owner"] = true;
+    if (!staff.empty()) {
+        j["staff"] = json::array();
+        for (const auto& st : staff) j["staff"].push_back(st.to_json());
+    }
+    if (crew.is_object() && !crew.empty()) j["crew"] = crew;
     {
         const ShopBills& b = bills;
         if (b.owed > 0 || b.late_since || b.last_chance_used || b.loan > 0 || b.over || b.fresh_starts || b.power_cut)
@@ -314,6 +337,34 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 it.keep_ok = e.value("keep_ok", false);
                 if (it.part.id >= 0 && it.part.car_id >= 0 && m.sell_pile.size() < 12) m.sell_pile.push_back(it);  // sellpile::kCap
             }
+        if (j.contains("store_level") && j["store_level"].is_number_integer()) m.store_level = std::clamp(j["store_level"].get<int>(), 0, 5);
+        if (j.contains("store_low") && j["store_low"].is_number_integer()) m.store_low = std::clamp(j["store_low"].get<int>(), 0, 4);
+        if (j.contains("store") && j["store"].is_array())
+            for (const auto& e : j["store"]) {
+                if (!e.is_object()) continue;
+                StoredPart it;
+                it.part = part_from(e);
+                it.stored_at = std::max(0, e.value("stored_at", 0));
+                it.from = e.value("from", std::string("bin"));
+                it.keep = e.value("keep", false);
+                if (it.part.id >= 0 && it.part.car_id >= 0) m.store.push_back(it);
+            }
+        if (j.contains("store_racks") && j["store_racks"].is_array())
+            for (const auto& e : j["store_racks"])
+                if (e.is_array() && e.size() == 3 && e[0].is_number_integer() && e[1].is_number_integer() && e[2].is_number_integer())
+                    m.store_racks.push_back({e[0].get<int>(), e[1].get<int>(), e[2].get<int>() & 1});
+        if (j.contains("store_notes") && j["store_notes"].is_array())
+            for (const auto& e : j["store_notes"]) {
+                if (!e.is_object()) continue;
+                StoreNote n;
+                n.who = e.value("who", std::string());
+                n.text = e.value("text", std::string());
+                n.part = e.value("part", std::string());
+                n.job = e.value("job", 0);
+                n.state = std::clamp(e.value("state", 0), 0, 3);
+                n.reply = e.value("reply", std::string());
+                if (!n.text.empty()) m.store_notes.push_back(n);
+            }
         if (j.contains("jobs_since_buyer") && j["jobs_since_buyer"].is_number_integer())
             m.jobs_since_buyer = std::max(0, j["jobs_since_buyer"].get<int>());
         if (j.contains("buyer_deal") && j["buyer_deal"].is_object()) m.buyer_deal = j["buyer_deal"];
@@ -347,6 +398,12 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                     m.stats[k.rfind("colour:", 0) == 0 ? "color:" + k.substr(7) : k] += v.get<double>();
         m.sandbox = j.value("sandbox", false);
         m.owner = j.value("owner", false);
+        if (j.contains("crew") && j["crew"].is_object()) m.crew = j["crew"];
+        if (j.contains("staff") && j["staff"].is_array())
+            for (const auto& sj : j["staff"]) {
+                Staff st = Staff::from_json(sj);
+                if (!st.id.empty()) m.staff.push_back(std::move(st));
+            }
         if (j.contains("bills") && j["bills"].is_object()) {
             const auto& b = j["bills"];
             ShopBills& o = m.bills;

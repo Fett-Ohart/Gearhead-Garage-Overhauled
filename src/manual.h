@@ -39,10 +39,15 @@ struct ManualMedia {
 };
 
 // A row on a live page (filled by the game from the save, e.g. the customers you have met).
+// Parts Glossary pictures (L2): data/manual/parts/<slug>.png, kGlossaryFrames square frames side by side.
+constexpr int kGlossaryFrames = 24;
+std::string glossary_slug(const std::string& part_name);  // "Fuel Pump (Mech.)" -> "fuel_pump_mech"
+
 struct ManualEntry {
     std::string face;                // pack path of a picture (drawn small), "" = none
     std::string name;
     std::vector<std::string> lines;  // short lines under the name (one or two fit)
+    int face_frames = 0;             // > 1: the picture is a strip of that many square frames, played in a loop
 };
 
 struct ManualPage {
@@ -155,7 +160,8 @@ private:
     struct Layout {
         std::vector<Line> lines;
         SDL_FRect pic{}, clip{};
-        std::vector<std::pair<std::string, SDL_FRect>> faces;  // live rows' pictures
+        struct Face { std::string file; SDL_FRect r; int frames = 0; };
+        std::vector<Face> faces;  // live rows' pictures
         int live_shown = 0, live_total = 0;
         float bottom = 0, limit = 0;  // lowest point used, lowest allowed
         bool over = false;
