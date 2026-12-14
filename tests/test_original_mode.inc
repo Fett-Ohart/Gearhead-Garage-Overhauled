@@ -16,7 +16,7 @@ TEST(original_mode_shows_nothing_new) {
         ++originals;
         CHECK(!gh::enhanced_only(c));
     }
-    if (originals != 14) {
+    if (originals != 13) {
         std::printf("  original vehicles: %d (want 13):", originals);
         for (const auto& c : cars) if (gh::original_vehicle(c)) std::printf(" %s(%d)", c.folder.c_str(), c.id);
         std::printf("\n");
