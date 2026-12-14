@@ -4225,6 +4225,7 @@ int main(int argc, char** argv) {
     float ty_glide = 1;  // 0..1 along a camera move
     Uint64 ty_glide_at = 0;  // the ticks it was last moved on
     int ty_bay = -1;     // the bay the camera is on, -1 = the overview
+    bool ty_walk = false;  // Walk Around: the side view along the rig in that bay
     std::vector<std::string> yard_hidden;  // every node except the part on show
     auto yard_scene = [&]() { static const char* n[3] = {"jyengine", "jybody", "jyrgear"}; return std::string(n[std::clamp(yard_area, 1, 3) - 1]); };
     // Enhanced (yardstock.h): the yard is rows of wrecks of any model; what's on offer for the workshop car is the
@@ -4938,6 +4939,7 @@ int main(int argc, char** argv) {
     };
     auto ty_go = [&](int bay) {
         ty_bay = bay;
+        ty_walk = false;
         ty_from = ty_cam;
         ty_want = bay < 0 ? gh::truckyard::overview(mech() ? mech()->truck_bays : 4) : gh::truckyard::bay_view(bay);
         ty_glide = 0;
@@ -9639,6 +9641,18 @@ int main(int argc, char** argv) {
                 haul_office(*mech(), *c);
                 return;
             }
+            if (c && in_rect(lotlist_rect, p)) {  // Walk Around / Bay View
+                ui.mouse_up(-1, -1);
+                sounds.play("sound/Sound16/misc/footstep1.wav");
+                ty_walk = !ty_walk;
+                float len = 0;
+                for (const TyDraw& d : ty_draws) if (d.bay == ty_bay) len += d.mx.x - d.mn.x;
+                ty_from = ty_cam;
+                ty_want = ty_walk ? gh::truckyard::walk_view(ty_bay, len) : gh::truckyard::bay_view(ty_bay);
+                ty_glide = 0;
+                ty_glide_at = SDL_GetTicks();
+                return;
+            }
             if (c && in_rect(hitch_rect, p) && !ty_hitch_label().empty()) {
                 ui.mouse_up(-1, -1);
                 sounds.play(ui.click_sound());
@@ -13398,6 +13412,7 @@ int main(int argc, char** argv) {
                 button(forsale_rect, deal_for(*c) ? "Buyer Waiting" : c->for_sale ? "For Sale" : "Put Up For Sale");
                 if (haul_is_rig(*c) && gh::haul::open(*mech())) button(lotphoto_rect, "Haul Board");
                 if (const std::string h = ty_hitch_label(); !h.empty()) button(hitch_rect, h);
+                button(lotlist_rect, ty_walk ? "Bay View" : "Walk Around");
             }
         if (ui.current_name() == "workshop" && car_state) {
             // Air Ratchet: the part's bolts (white = in, black = out, as the original colors its bolt meshes), the
