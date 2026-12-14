@@ -3402,8 +3402,8 @@ int main(int argc, char** argv) {
             if (p.x < pl.r.x || p.x >= pl.r.x + pl.r.w || p.y < pl.r.y || p.y >= pl.r.y + pl.r.h || pl.bay < 0) continue;
             const gh::Staff* s = gh::crew::in_bay(*m, pl.bay);
             if (!s) return false;
-            show(gh::Dialog::confirm(gh::Dialog::Style::game, "Crew", "Let " + s->name + " go? Whatever is in Bay " + std::to_string(pl.bay + 1) + " waits for you.",
-                                     "crewfire:" + s->id));
+            show(gh::Dialog::confirm(gh::Dialog::Style::game, "Crew", s->name + ", " + gh::crew::rank_name(s->rank) + ", " + std::to_string(s->jobs) +
+                                     (s->jobs == 1 ? " job" : " jobs") + " in Bay " + std::to_string(pl.bay + 1) + ".\nLet them go?", "crewletgo:" + s->id));
             return true;
         }
         return false;
@@ -6665,6 +6665,15 @@ int main(int argc, char** argv) {
                     if (s.id == arg) {
                         if (button == "yes") { s.share = std::max(s.share, gh::crew::fair_share(s.rank)); s.loyalty = std::min(1.0f, s.loyalty + 0.1f); }
                         else s.loyalty = std::max(0.0f, s.loyalty - 0.15f);
+                    }
+            if (kind == "crewletgo" && button == "yes")  // a second box: Enter and Esc both keep them, only a click on Yes lets go
+                for (const auto& s : m->staff)
+                    if (s.id == arg) {
+                        gh::Dialog d = gh::Dialog::confirm(gh::Dialog::Style::game, "Crew", "Sure? " + s.name + " won't come back. Whatever is in Bay " +
+                                                           std::to_string(s.bay + 1) + " waits for you.", "crewfire:" + s.id);
+                        d.careful();
+                        show(std::move(d));
+                        break;
                     }
             if (kind == "crewfire" && button == "yes") gh::crew::fire(*m, arg);
             if (kind == "crewmag") {

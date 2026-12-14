@@ -370,3 +370,14 @@ TEST(crew_slip_ups_ranks_raises_and_leaving) {
     gh::crew::fit_bays(m);
     CHECK(gh::crew::crew(m).empty() && gh::crew::former(m).size() == 2);
 }
+
+#include "dialog.h"
+
+TEST(crew_letting_go_needs_a_click_on_yes) {
+    gh::Dialog d = gh::Dialog::confirm(gh::Dialog::Style::game, "Crew", "Sure?", "crewfire:crew_1");
+    d.careful();
+    CHECK(d.key(SDLK_RETURN) == "no");  // Enter keeps them
+    gh::Dialog e = gh::Dialog::confirm(gh::Dialog::Style::game, "Crew", "Sure?", "crewfire:crew_1");
+    e.careful();
+    CHECK(e.key(SDLK_ESCAPE) == "no");
+}
