@@ -3556,6 +3556,9 @@ int main(int argc, char** argv) {
                 t += ".";
             }
             if (full) { t += "\nEvery bay has someone in it."; show(gh::Dialog::message(gh::Dialog::Style::game, "Help Wanted", t)); }
+            else if (const gh::talk::Person* face = talk_lib.person(a.who.person); face && !face->portraits.empty())  // a painted face
+                show(gh::Dialog::job("Help Wanted", t + "\nHire them?", gh::talk::portrait(*face, a.ask > float(fair + 10) / 100.0f ? "smug" : "happy", pack),
+                                     "", std::to_string(ask) + "%", "crewhire:" + a.who.id, {"yes", "no"}, a.who.name));
             else show(gh::Dialog::confirm(gh::Dialog::Style::game, "Help Wanted", t + "\nHire them?", "crewhire:" + a.who.id));
         }
         const bool mag = m.crew.is_object() && m.crew.value("magazine", false);
@@ -9500,7 +9503,11 @@ int main(int argc, char** argv) {
             if (gh::load_own_person(people_dir, stem, pl, err) && gh::person_in_crew(pl)) own.push_back({stem, gh::person_name(pl)});
         }
         const size_t before = gh::crew::ads(m).size();
-        if (m.bays > 1) gh::crew::weekly_ads(m, d, magazine, rating, crew_winter(), [] { return SDL_randf(); }, own);
+        std::vector<gh::crew::Face> faces;  // the painted crew roster (rare hires come their own way)
+        for (const auto& p : talk_lib.cast)
+            if (p.kind == "crew" && p.has_role("crew") && !p.has_role("rare") && !p.portraits.empty())
+                faces.push_back({p.id, p.name, p.has_role("seasoned")});
+        if (m.bays > 1) gh::crew::weekly_ads(m, d, magazine, rating, crew_winter(), [] { return SDL_randf(); }, own, faces);
         const size_t now_ads = gh::crew::ads(m).size();
         int fresh = 0;
         for (const auto& a : gh::crew::ads(m)) fresh += a.until == d + 10;
