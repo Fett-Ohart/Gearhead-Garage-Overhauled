@@ -230,6 +230,7 @@ struct Mechanic {
     bool owner = false;  // Owner mode (G19): the shop can go under for good; picked when the mechanic is made
     int bays = 1;
     int bay = 0;
+    int bike_bay = -1;  // shopbays.h: the bike side bay's index (G9), -1 none
     std::vector<BayJob> bay_jobs;
     int cal_day = 0;
     int cal_pc_month = 0;

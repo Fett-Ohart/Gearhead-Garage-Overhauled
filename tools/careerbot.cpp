@@ -262,9 +262,9 @@ int main(int argc, char** argv) {
             bills::settle(m);
             check_skill_enhanced(m, jobs);
             // --- grow the shop like a careful player
-            if (m.chapter2_opened && bays::count(m, true) < bays::kMaxBays) {
-                const int price = bays::build_price(m.bays);
-                if (m.cash >= 3.0f * float(price) && m.skill >= bays::build_rank(m.bays) && bays::build(m)) ++c.bays_built;
+            if (m.chapter2_opened && bays::full(m) < bays::kMaxBays) {
+                const int price = bays::build_price(bays::full(m));
+                if (m.cash >= 3.0f * float(price) && m.skill >= bays::build_rank(bays::full(m)) && bays::build(m)) ++c.bays_built;
             }
             if (!plans::heavy_bay(m) && m.cash >= 2.0f * 40000.0f && plans::can_buy(m, "heavy_bay") == plans::Can::yes && plans::buy(m, "heavy_bay"))
                 mark("Heavy bay");

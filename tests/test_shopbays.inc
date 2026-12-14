@@ -428,6 +428,46 @@ TEST(shopplans_steps_need_rank_and_cash_and_open_things) {
     CHECK(back && gh::plans::heavy_bay(*back) && gh::plans::air_tools(*back));
 }
 
+TEST(shopplans_bike_bay_is_a_small_extra_bay) {
+    gh::Mechanic m;
+    m.cash = 100000;
+    m.skill = 0;
+    CHECK(gh::plans::can_buy(m, "bike_bay") == gh::plans::Can::rank);
+    m.skill = gh::bays::kBikeBayRank;
+    CHECK(gh::plans::buy(m, "bike_bay"));
+    CHECK(m.bays == 2 && m.bike_bay == 1 && gh::bays::full(m) == 1 && gh::bays::is_bike_bay(m, 1));
+    CHECK(int(m.cash) == 100000 - gh::bays::kBikeBayPrice);
+    CHECK(gh::plans::can_buy(m, "bike_bay") == gh::plans::Can::owned);
+    CHECK(gh::bays::info(m, 1).label == "Bike Bay" && gh::bays::info(m, 0).label == "Bay 1");
+    // bikes, ATVs and karts fit; cars and rigs don't; the big bays take anything
+    CHECK(gh::bays::fits(m, 1, "bike") && gh::bays::fits(m, 1, "atv") && gh::bays::fits(m, 1, "kart"));
+    CHECK(!gh::bays::fits(m, 1, "car") && !gh::bays::fits(m, 1, "rig") && gh::bays::fits(m, 0, "car"));
+    // the next full bay is still priced as the second one, and all four full bays still come
+    CHECK(gh::plans::find(gh::plans::steps(m), "bay")->cost == gh::bays::build_price(1));
+    m.skill = 4;
+    m.cash = 1e7f;
+    while (gh::bays::build(m)) {}
+    CHECK(gh::bays::full(m) == gh::bays::kMaxBays && m.bays == gh::bays::kMaxBays + 1);
+    CHECK(gh::bays::count(m, true) == gh::bays::kMaxBays + 1);
+    // half bills, and it saves
+    gh::Mechanic one;
+    const auto base = gh::bills::costs(one);
+    gh::Mechanic bike;
+    bike.bays = 2;
+    bike.bike_bay = 1;
+    gh::Mechanic two;
+    two.bays = 2;
+    CHECK(gh::bills::costs(bike).rent - base.rent == (gh::bills::costs(two).rent - base.rent) / 2);
+    auto back = gh::Mechanic::from_json(m.to_json());
+    CHECK(back && back->bike_bay == 1 && back->bays == 5);
+    // sold back for half; selling the bike bay clears it
+    gh::Mechanic s;
+    s.bays = 2;
+    s.bike_bay = 1;
+    s.cash = 0;
+    CHECK(gh::bills::sell_newest_bay(s) == float(gh::bays::kBikeBayPrice) / 2 && s.bays == 1 && s.bike_bay == -1);
+}
+
 #include "bay.h"
 
 TEST(shopplans_looks_dress_the_bay) {

@@ -241,6 +241,7 @@ json Mechanic::to_json() const {
     if (bays > 1) {
         j["bays"] = bays;
         j["bay"] = bay;
+        if (bike_bay >= 0) j["bike_bay"] = bike_bay;
         j["bay_jobs"] = json::array();
         for (const auto& b : bay_jobs)
             j["bay_jobs"].push_back({{"job", b.job}, {"random_job", b.random_job}, {"spent", b.spent}, {"start_bin", parts_json(b.start_bin)},
@@ -471,7 +472,10 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
             o.over = b.value("over", false);
             o.fresh_starts = std::max(0, b.value("fresh_starts", 0));
         }
-        m.bays = std::clamp(j.value("bays", 1), 1, 4);
+        m.bays = std::clamp(j.value("bays", 1), 1, 5);
+        m.bike_bay = j.value("bike_bay", -1);
+        if (m.bike_bay < 1 || m.bike_bay >= m.bays) m.bike_bay = -1;
+        if (m.bike_bay < 0) m.bays = std::min(m.bays, 4);
         m.bay = std::clamp(j.value("bay", 0), 0, m.bays - 1);
         if (j.contains("bay_jobs") && j["bay_jobs"].is_array())
             for (const auto& b : j["bay_jobs"]) {

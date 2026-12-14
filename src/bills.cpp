@@ -27,8 +27,9 @@ void reset_late(ShopBills& b) {
 }  // namespace
 
 Costs costs(const Mechanic& m) {
-    const int extra = std::max(0, m.bays - 1);
-    return {75 + 60 * extra, 400 + 350 * extra};
+    const int extra = std::max(0, bays::full(m) - 1);
+    const int bike = bays::has_bike_bay(m) ? 1 : 0;  // the bike side bay runs at half a full bay's bills
+    return {75 + 60 * extra + 30 * bike, 400 + 350 * extra + 175 * bike};
 }
 
 bool power_on(const Mechanic& m) { return !m.bills.power_cut; }
@@ -124,6 +125,7 @@ void fresh_start(Mechanic& m) {
     m.cars.clear();  // the lot, the bays, the customers' cars: gone with the shop
     m.bays = 1;
     m.bay = 0;
+    m.bike_bay = -1;
     m.bay_jobs.clear();
     m.job = -1;
     m.random_job = nullptr;
@@ -139,7 +141,7 @@ void fresh_start(Mechanic& m) {
 float sell_newest_bay(Mechanic& m) {
     if (m.bays <= 1 || m.bay == m.bays - 1) return 0;
     const int gone = m.bays - 1;
-    const float money = float(bays::build_price(gone)) / 2;
+    const float money = bays::sell_value(m, gone);
     m.cash += money;
     for (auto it = m.cars.begin(); it != m.cars.end();) {
         if (it->parked_bay == gone) {
@@ -148,6 +150,7 @@ float sell_newest_bay(Mechanic& m) {
         }
         ++it;
     }
+    if (m.bike_bay == gone) m.bike_bay = -1;
     --m.bays;
     m.bay_jobs.resize(size_t(m.bays));
     return money;

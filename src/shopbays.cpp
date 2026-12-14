@@ -17,14 +17,37 @@ int bay_of(const Mechanic& m, const OwnedCar& c) {
 
 int count(const Mechanic& m, bool enhanced) {
     if (!enhanced || m.sandbox) return 1;
-    return std::clamp(m.bays, 1, kMaxBays);
+    return std::clamp(m.bays, 1, kMaxBays + (has_bike_bay(m) ? 1 : 0));
+}
+
+bool has_bike_bay(const Mechanic& m) { return m.bike_bay >= 1 && m.bike_bay < m.bays; }
+bool is_bike_bay(const Mechanic& m, int bay) { return has_bike_bay(m) && bay == m.bike_bay; }
+int full(const Mechanic& m) { return std::max(1, m.bays - (has_bike_bay(m) ? 1 : 0)); }
+
+bool build_bike_bay(Mechanic& m) {
+    if (has_bike_bay(m) || m.cash < float(kBikeBayPrice) || m.skill < kBikeBayRank) return false;
+    m.cash -= float(kBikeBayPrice);
+    m.bike_bay = m.bays;
+    ++m.bays;
+    ensure(m);
+    return true;
+}
+
+bool fits_bike_bay(const std::string& k) { return k == "bike" || k == "atv" || k == "kart"; }
+bool fits(const Mechanic& m, int bay, const std::string& k) { return !is_bike_bay(m, bay) || fits_bike_bay(k); }
+
+float sell_value(const Mechanic& m, int bay) {
+    if (is_bike_bay(m, bay)) return float(kBikeBayPrice) / 2;
+    int full_before = 0;  // full bays ahead of this one: its build price was build_price(full_before)
+    for (int b = 0; b < bay; ++b) if (!is_bike_bay(m, b)) ++full_before;
+    return float(build_price(full_before)) / 2;
 }
 
 int current(const Mechanic& m) { return std::max(0, m.bay); }
 
 Info info(const Mechanic& m, int bay, bool late) {
     Info out;
-    out.label = "Bay " + std::to_string(bay + 1);
+    out.label = is_bike_bay(m, bay) ? std::string("Bike Bay") : "Bay " + std::to_string(bay + 1);
     for (const auto& c : m.cars) {
         if (bay_of(m, c) != bay) continue;
         out.car_id = c.car_id;
@@ -114,8 +137,8 @@ int build_rank(int bays_now) {
 }
 
 bool build(Mechanic& m) {
-    const int price = build_price(m.bays);
-    if (price <= 0 || m.cash < float(price) || m.skill < build_rank(m.bays)) return false;
+    const int price = build_price(full(m));
+    if (price <= 0 || m.cash < float(price) || m.skill < build_rank(full(m))) return false;
     m.cash -= float(price);
     ++m.bays;
     ensure(m);

@@ -3781,7 +3781,7 @@ int main(int argc, char** argv) {
             const gh::Staff* s = gh::crew::in_bay(*m, pl.bay);
             if (!s) return false;
             show(gh::Dialog::confirm(gh::Dialog::Style::game, "Crew", s->name + ", " + gh::crew::rank_name(s->rank) + ", " + std::to_string(s->jobs) +
-                                     (s->jobs == 1 ? " job" : " jobs") + " in Bay " + std::to_string(pl.bay + 1) + ".\nLet them go?", "crewletgo:" + s->id));
+                                     (s->jobs == 1 ? " job" : " jobs") + " in the " + gh::bays::info(*m, pl.bay).label + ".\nLet them go?", "crewletgo:" + s->id));
             return true;
         }
         return false;
@@ -3840,9 +3840,16 @@ int main(int argc, char** argv) {
         int gate_act = -1;
         const gh::Job* j = gh::story_next(jobs, *m, car_infos, settings.updated(), december, &gate_act);
         if (j && settings.updated() && !gh::story_ready(*m, *j)) j = nullptr;  // Enhanced: random jobs in between
+        // shop growth G9: the bike side bay only takes bikes, ATVs and karts
+        const bool bike_bay_here = settings.updated() && gh::bays::is_bike_bay(*m, m->bay);
+        auto bay_fits = [&](const gh::Job* x) {
+            if (!bike_bay_here || !x) return true;
+            const gh::CarInfo* ci = gh::find_car(car_infos, x->car_id);
+            return ci && gh::bays::fits_bike_bay(gh::kind_key(*ci));
+        };
         auto held = [&](const gh::Job* x) {  // shop growth: that customer's car already sits in another bay
             const auto h = gh::bays::held_jobs(*m);
-            return x && std::find(h.begin(), h.end(), x->id) != h.end();
+            return x && (std::find(h.begin(), h.end(), x->id) != h.end() || !bay_fits(x));
         };
         if (held(j)) j = nullptr;
         const char* force_car = std::getenv("GH_JOB_CAR");  // tests/manual pictures: a random customer with this vehicle
@@ -3880,7 +3887,9 @@ int main(int argc, char** argv) {
                 pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const gh::CarInfo* ci) {
                     return !gh::vehicle_open(*ci, *m) || !gh::vehicle_in_season(*ci, current_month()); }), pool.end());
             if (force_car) pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const gh::CarInfo* ci) { return ci->folder != force_car; }), pool.end());
-            if (talk_on() && rumor.empty() && !force_car) {  // Groundhog Day: the job just done comes in again, word for word
+            if (bike_bay_here)
+                pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const gh::CarInfo* ci) { return !gh::bays::fits_bike_bay(gh::kind_key(*ci)); }), pool.end());
+            if (talk_on() && rumor.empty() && !force_car && !bike_bay_here) {  // Groundhog Day: the job just done comes in again, word for word
                 auto st = gh::talk::State::from_json(m->talk);
                 if (auto again = gh::talk::groundhog_again(st)) {
                     m->talk = st.to_json();
@@ -3888,7 +3897,7 @@ int main(int argc, char** argv) {
                     j = &*job_offer;
                 }
             }
-            if (talk_on() && rumor.empty() && !force_car && !j && m->diag_comeback.is_object() && m->diag_comeback.value("wait", 0) <= 0) {
+            if (talk_on() && rumor.empty() && !force_car && !j && !bike_bay_here && m->diag_comeback.is_object() && m->diag_comeback.value("wait", 0) <= 0) {
                 // Enhanced diagnose job: the customer whose chain reaction was half fixed is back
                 if (auto back = gh::job_from_json(m->diag_comeback.value("job", nlohmann::json())); back && gh::find_car(car_infos, back->car_id)) {
                     job_offer = std::move(back);
@@ -3988,6 +3997,10 @@ int main(int argc, char** argv) {
                         if (ph.type == 0) { ph.text += " " + rumor; break; }
                 if (job_offer) j = &*job_offer;
             }
+        }
+        if (!j && bike_bay_here) {
+            show(gh::Dialog::message(gh::Dialog::Style::game, "Bike Bay", "No bike, ATV or kart work is waiting just now. Try one of the big bays."));
+            return;
         }
         if (!j) {
             show(gh::Dialog::message(gh::Dialog::Style::game, "No More Jobs.",
@@ -4895,6 +4908,11 @@ int main(int argc, char** argv) {
         size_t k = size_t(std::atoi(purpose.c_str() + 4));
         if (k >= lot.size()) return;
         gh::OwnedCar* want = lot[k];
+        if (const gh::CarInfo* ci = gh::find_car(car_infos, want->car_id);
+            settings.updated() && ci && !gh::bays::fits(*m, m->bay, gh::kind_key(*ci))) {  // G9: the bike side bay is too small
+            show(gh::Dialog::message(gh::Dialog::Style::game, "Car Lot", "That won't fit in the Bike Bay. Step into one of the big bays first."));
+            return;
+        }
         if (gh::OwnedCar* w = m->workshop_car()) {
             if (w->job_car) {
                 show(gh::Dialog::message(gh::Dialog::Style::game, "Car Lot",
@@ -7926,6 +7944,7 @@ int main(int argc, char** argv) {
                 ++dyno_bay_rev;  // the bay is built again with the new look
                 std::string note = "Done: " + name + ".";
                 if (id == "heavy_bay") note += " Word will get around to the truckers.";
+                if (id == "bike_bay") note += " Bikes, ATVs and karts only. Use the BIKE plate over the view, or [ and ], to step in.";
                 show(gh::Dialog::message(gh::Dialog::Style::game, "Shop Plans", note));
             }
         }
@@ -7969,7 +7988,7 @@ int main(int argc, char** argv) {
         }
         if (purpose == "buildbay" && button == "yes" && mech()) {  // shop growth: another bay (G1)
             gh::Mechanic* m = mech();
-            const int price = gh::bays::build_price(m->bays);
+            const int price = gh::bays::build_price(gh::bays::full(*m));
             if (gh::bays::build(*m)) {
                 gh::add_stat(*m, "spent", float(price));
                 gh::first_date(*m, "bay" + std::to_string(m->bays), gh::date_today());
@@ -9955,7 +9974,7 @@ int main(int argc, char** argv) {
                     struct Sale { int num; int car_id; bool bought; float value; };  // by career number: selling bays changes m.cars
                     std::vector<Sale> cars;
                     float can = 0;
-                    for (int b = m.bays - 1; b >= 1; --b) can += float(gh::bays::build_price(b)) / 2;
+                    for (int b = m.bays - 1; b >= 1; --b) can += gh::bays::sell_value(m, b);
                     for (auto& c : m.cars) {
                         if (c.job_car) continue;
                         float v = 0;
@@ -9970,9 +9989,9 @@ int main(int argc, char** argv) {
                     std::vector<std::string> sold;
                     if (m.bays > 1 && m.bay != 0 && m.cash < m.bills.owed) switch_bay(0);
                     while (m.cash < m.bills.owed && m.bays > 1) {
-                        const int n = m.bays;
+                        const std::string name = gh::bays::info(m, m.bays - 1).label;
                         if (gh::bills::sell_newest_bay(m) <= 0) break;
-                        sold.push_back("Bay " + std::to_string(n));
+                        sold.push_back(name);
                     }
                     // bought cars first, cheapest first; reward and story cars only when nothing else is left
                     std::sort(cars.begin(), cars.end(), [](const Sale& x, const Sale& y) {
@@ -10035,7 +10054,8 @@ int main(int argc, char** argv) {
         if (bay < 0 || bay >= m.bays || bay == m.bay) return false;
         std::vector<const gh::CarInfo*> pool = gh::random_job_pool(car_infos, std::min(who.rank, m.skill), true, current_month() == 12);
         pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const gh::CarInfo* ci) {
-            return !gh::vehicle_open(*ci, m) || !gh::vehicle_in_season(*ci, current_month()) || ci->id == gh::kSantaCarId; }), pool.end());
+            return !gh::vehicle_open(*ci, m) || !gh::vehicle_in_season(*ci, current_month()) || ci->id == gh::kSantaCarId ||
+                   !gh::bays::fits(m, bay, gh::kind_key(*ci)); }), pool.end());
         for (int tries = 0; tries < 6 && !pool.empty(); ++tries) {
             const gh::CarInfo* ci = gh::pick_vehicle(pool, SDL_randf(), SDL_randf());
             gh::CarDef def;
@@ -12691,7 +12711,7 @@ int main(int argc, char** argv) {
                 set_rgba(cur || hot ? card_edge : SDL_Color{120, 120, 120, 255}, 255);
                 rect_at(ren, draw, pl.r);
                 if (cur) { SDL_FRect in{pl.r.x + 1, pl.r.y + 1, pl.r.w - 2, pl.r.h - 2}; rect_at(ren, draw, in); }  // the bay you're in: a double gold edge
-                std::string t = pl.bay >= 0 ? "BAY " + std::to_string(pl.bay + 1) : pl.bay == -2 ? "CREW" : "PLANS";
+                std::string t = pl.bay >= 0 ? (gh::bays::is_bike_bay(*m, pl.bay) ? std::string("BIKE") : "BAY " + std::to_string(pl.bay + 1)) : pl.bay == -2 ? "CREW" : "PLANS";
                 const float tx = pl.r.x + (pl.r.w - float(font_tiny.width(t))) / 2 - (pl.bay >= 0 ? 4 : 0);
                 font_tiny.draw(draw, t, tx, pl.r.y + std::floor((pl.r.h - float(font_tiny.height())) / 2));
                 if (pl.bay >= 0) {  // the bay's state: gray empty, yellow working, green done, red late
