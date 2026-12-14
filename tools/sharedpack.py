@@ -423,6 +423,49 @@ def check_steps():
                  'update vehicle_cmds() in tools/sharedpack.py (and bump VERSION)')
 
 
+SHARED_REPO = os.environ.get('GH_SHARED_REPO', '/mnt/project-files/gearhead-rebuild')
+# Pack files the vehicle steps read come from these repo paths (data/parts -> parts/, data/kinds -> kinds/, the
+# official cars from the game zip via build_assets.py and its converters).
+VEHICLE_PACK_SOURCES = ('data/parts', 'data/kinds', 'tools/build_assets.py', 'tools/convert_', 'reference/')
+
+
+def _git(*args, check=True):
+    return subprocess.run(['git', '-C', ROOT, *args], capture_output=True, text=True, check=check).stdout
+
+
+def branch_changes():
+    """Files this checkout changes compared with the shared main: (merge-base..HEAD) + uncommitted + untracked."""
+    _git('fetch', '-q', SHARED_REPO, '+main:refs/sharedpack/main')
+    mb = _git('merge-base', 'HEAD', 'refs/sharedpack/main').strip()
+    files = set(_git('diff', '--name-only', mb, 'HEAD').split())
+    files |= set(_git('diff', '--name-only', 'HEAD').split())
+    files |= set(_git('ls-files', '-o', '--exclude-standard').split())
+    return {f for f in files if not IGNORE.search(f)}
+
+
+def find_nearest(out, memo):
+    """The newest vehicles entry built from a commit of main that this checkout contains, when everything that
+    differs from it comes from main and nothing from this branch. Returns (entry, stale repo files) or (None, why)."""
+    mine = branch_changes()
+    touched = sorted(f for f in mine if f.startswith(VEHICLE_PACK_SOURCES))
+    why = []
+    for e in entries('vehicles'):
+        c = e.get('commit', '')
+        if not c or subprocess.run(['git', '-C', ROOT, 'merge-base', '--is-ancestor', c, 'refs/sharedpack/main']).returncode \
+                or subprocess.run(['git', '-C', ROOT, 'merge-base', '--is-ancestor', c, 'HEAD']).returncode:
+            continue   # built on a branch, or not in this checkout
+        stale = [d for d in e['deps'] + e.get('src', []) if deps_match([d], out, memo) is not None]
+        ours = sorted({d[1] for d in stale if d[0] == 'repo' and d[1] in mine})
+        if ours:
+            why.append(f'{e["key"]}: this branch changes {", ".join(ours[:5])}')
+            continue
+        if any(d[0] == 'pack' for d in stale) and touched:
+            why.append(f'{e["key"]}: this branch changes {", ".join(touched[:5])} (vehicle inputs in the pack)')
+            continue
+        return e, sorted({d[1] for d in stale if d[0] != 'pack'}) + [f'pack:{d[1]}' for d in stale if d[0] == 'pack'][:3]
+    return None, '; '.join(why) or 'no vehicles entry built from main'
+
+
 def cmd_get(a):
     check_steps()
     out = os.path.abspath(a.out)
@@ -440,7 +483,7 @@ def cmd_get(a):
     stamp = json.load(open(stamp_path)) if os.path.exists(stamp_path) else {}
     if os.path.exists(stamp_path):
         os.unlink(stamp_path)
-    if not a.rebuild and stamp.get('base') == binputs and os.path.isfile(os.path.join(out, 'MANIFEST.txt')) \
+    if not a.rebuild and not stamp.get('nearest') and stamp.get('base') == binputs and os.path.isfile(os.path.join(out, 'MANIFEST.txt')) \
             and deps_match(stamp.get('vehicle_repo_deps', [['repo', '.', 'never']]), out, {}) is None:
         with open(stamp_path, 'w') as f:
             json.dump(stamp, f)
@@ -470,8 +513,19 @@ def cmd_get(a):
             if deps_match(e['deps'] + e.get('src', []), out, memo) is None:
                 veh = e
                 break
+    stale = None
+    if not veh and getattr(a, 'nearest', False) and not a.rebuild:
+        veh, stale = find_nearest(out, memo)
+        if veh:
+            log(f'vehicles: --nearest uses entry {veh["key"]} (built from main {veh["commit"][:8]}); it is stale only in '
+                f'what main changed since, not in anything of this branch: {", ".join(stale[:8])}'
+                + (' ...' if len(stale) > 8 else ''))
+            log('  (tests about those newer vehicle changes may fail here; they are main\'s, not this branch\'s)')
+        else:
+            log(f'vehicles: --nearest found nothing usable ({stale})')
     if veh:
-        log(f'vehicles: cached entry {veh["key"]} (built from {veh["commit"][:8]}) matches')
+        if not stale:
+            log(f'vehicles: cached entry {veh["key"]} (built from {veh["commit"][:8]}) matches')
         if fetch(veh, out):
             for rel in veh.get('removed', []):
                 try:
@@ -493,8 +547,8 @@ def cmd_get(a):
             publish('vehicles', out, changed, deps, {'removed': removed, 'src': rsrc})
             prune('vehicles', a.keep)
     with open(stamp_path, 'w') as f:
-        json.dump({'base': binputs, 'vehicle_repo_deps': [d for d in deps if d[0] != 'pack'] + rsrc,
-                   'time': time.time()}, f)
+        json.dump({'base': binputs, 'time': time.time(), 'nearest': bool(stale),
+                   'vehicle_repo_deps': [d for d in deps if d[0] != 'pack'] + (veh.get('src', rsrc) if stale else rsrc)}, f)
     log(f'asset pack ready in {out} ({time.time() - t_start:.0f} s)')
 
 
@@ -521,13 +575,26 @@ def _drop(e):
         _unlink(p)
 
 
+def main_entry(stage):
+    """The newest entry built from a commit that is on the shared main (what --nearest and most threads use)."""
+    for e in entries(stage):
+        c = e.get('commit', '')
+        if c and subprocess.run(['git', '-C', SHARED_REPO, 'merge-base', '--is-ancestor', c, 'main'],
+                                capture_output=True).returncode == 0:
+            return e
+    return None
+
+
 def prune(stage, keep, cap=CAP):
     """Keeps the store small, whatever other threads did:
-    - this version's stage keeps its newest `keep` entries;
+    - this version's stage keeps its newest `keep` entries, plus the newest one built from main (main_entry);
     - every entry of an older VERSION (v1 < v2 ...) goes (newer code superseded it);
     - leftover pieces with no deps.json and .part files older than 30 min go (an upload that died);
     - then the oldest entries of any version go until the whole store is under `cap` bytes."""
+    protect = main_entry(stage)
     for e in entries(stage)[keep:]:
+        if protect and e['key'] == protect['key']:
+            continue
         _drop(e)
         log(f'pruned {stage} {e["key"]}')
     if not os.path.isdir(STORE):
@@ -561,9 +628,12 @@ def prune(stage, keep, cap=CAP):
             for st in os.listdir(os.path.join(STORE, v)):
                 allents += entries(st, v)
     total = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(STORE) for f in fs)
+    keep_keys = {e['key'] for e in (protect, entries(stage)[:1][0] if entries(stage) else None) if e}
     for e in sorted(allents, key=lambda e: e.get('time', 0)):
         if total <= cap:
             break
+        if e['key'] in keep_keys:
+            continue
         _drop(e)
         total -= e.get('tar_size', 0)
         log(f'pruned {e["stage"]} {e["key"]} (store over {cap / 1e9:.1f} GB)')
@@ -614,6 +684,9 @@ def main():
     g.add_argument('--out', default=os.path.join(ROOT, 'assets', 'out'))
     g.add_argument('--no-publish', action='store_true')
     g.add_argument('--rebuild', action='store_true')
+    g.add_argument('--nearest', action='store_true',
+                   help="if nothing matches exactly, reuse the newest vehicles built from main when this branch "
+                        "changes none of their inputs (no 20-60 min rebuild; stale only in main's newer vehicle changes)")
     g.add_argument('--keep', type=int, default=KEEP)
     s = sub.add_parser('status')
     s.add_argument('--out', default=os.path.join(ROOT, 'assets', 'out'))
