@@ -1155,6 +1155,108 @@
     "Back Right All-Terrain Tire"
    ]
   },
+ {
+  "id": 137,
+  "after": 112,
+  "kit": true,
+  "car": "Mustang",
+  "face": "fonz",
+  "difficulty": "Medium",
+  "fee": 1100,
+  "tabs": [
+   "body"
+  ],
+  "request": "Cruise night is Saturday and the outside of this pony is done. The inside is still a grocery getter. Tuck & Roll Seat Covers, Custom Door Panels, a Chain Steering Wheel, and a Hula Girl on the dash.",
+  "hints": [
+   "It all goes on in INTERIOR mode. The Tuck & Roll Seat Covers go over the Front Seats.",
+   "The Chain Steering Wheel goes on in place of the Steering Wheel. The Hula Girl sits on top of the Dash.",
+   "Everything has to be GREEN, man."
+  ],
+  "thanks": "Now that's a cruiser. The girls at the drive-in won't even look at the paint.",
+  "fit": [
+   "Tuck & Roll Seat Covers",
+   "Custom Door Panels",
+   "Chain Steering Wheel",
+   "Hula Girl"
+  ]
+ },
+ {
+  "id": 138,
+  "after": 118,
+  "kit": true,
+  "car": "f150",
+  "face": "sneed",
+  "difficulty": "Medium",
+  "fee": 1350,
+  "tabs": [
+   "body"
+  ],
+  "start": [
+   {
+    "part": "Carpet",
+    "cond": 0
+   },
+   {
+    "part": "Front Seat",
+    "cond": 0
+   },
+   {
+    "part": "Headliner",
+    "cond": 1
+   }
+  ],
+  "request": "I haul hot shot loads and this truck is my home six days a week. The seat's split, the carpet's rotten and it smells like a gym bag. Make it livable: Sheepskin Seat Covers, Custom Floor Mats, a Custom Stereo and a Pine Tree Air Freshener.",
+  "hints": [
+   "In INTERIOR mode, the worn Carpet, Front Seat and Headliner have to come back to GREEN first.",
+   "The Sheepskin Seat Covers go over the Front Seat, and the Custom Floor Mats lie on the Floor Mats.",
+   "The Custom Stereo goes in place of the Stereo. Hang the Pine Tree Air Freshener last."
+  ],
+  "thanks": "Smells like a forest in there. I might just sleep in it tonight.",
+  "fit": [
+   "Sheepskin Seat Covers",
+   "Custom Floor Mats",
+   "Custom Stereo",
+   "Pine Tree Air Freshener"
+  ]
+ },
+ {
+  "id": 139,
+  "after": 125,
+  "kit": true,
+  "car": "ecoline",
+  "face": "annie",
+  "difficulty": "Hard",
+  "fee": 1600,
+  "tabs": [
+   "body"
+  ],
+  "start": [
+   {
+    "part": "Carpet",
+    "cond": 0
+   },
+   {
+    "part": "Headliner",
+    "cond": 0
+   },
+   {
+    "part": "Door Panels",
+    "cond": 1
+   }
+  ],
+  "request": "Three kids, two dogs and a juice box explosion. The inside of this van is a crime scene. We drive to Grandma's in two weeks: Plush Carpet, a Suede Headliner, and a Subwoofer Box so they can't hear each other fight.",
+  "hints": [
+   "The worn Carpet, Headliner and Door Panels have to be GREEN again. Check them in INTERIOR mode.",
+   "The Plush Carpet goes on top of the Carpet, and the Suede Headliner goes under the Headliner.",
+   "The Subwoofer Box goes in the back, behind the seats."
+  ],
+  "thanks": "It looks brand new in there. Let's see how long that lasts. Thank you, really.",
+  "fit": [
+   "Plush Carpet",
+   "Suede Headliner",
+   "Subwoofer Box"
+  ]
+ },
   {
    "id": 140,
    "special": true,

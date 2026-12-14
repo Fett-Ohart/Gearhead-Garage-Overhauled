@@ -202,6 +202,8 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
     if (auto in = j->find("interior"); in != j->end() && in->is_array())
         for (const auto& e : *in)
             if (e.is_string() && out.interior.size() < 400) out.interior.push_back(e.get<std::string>());
+    if (auto ic = j->find("interior_color"); ic != j->end() && ic->is_number_integer())
+        out.interior_color = std::clamp(ic->get<int>(), -1, 255);
     if (j->contains("engine") && (*j)["engine"].is_string()) out.engine = (*j)["engine"].get<std::string>();
     if (auto r = j->find("roof"); r != j->end() && r->is_array())
         for (const auto& e : *r)

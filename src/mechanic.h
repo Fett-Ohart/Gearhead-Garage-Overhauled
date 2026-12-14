@@ -66,6 +66,16 @@ struct SellItem {
     bool keep_ok = false;
 };
 
+// Enhanced JunkYard (yardstock.h): one wreck in the rows, any model or type. parts: what nobody has pulled yet.
+// arrived: the restock it came in with (Mechanic.yard_stamp), for the "new" tag. rare: a rare find (J7).
+struct YardWreck {
+    int car_id = -1;
+    int slot = 0;  // row * yardstock::kPerRow + place in the row
+    int arrived = 0;
+    bool rare = false;
+    std::vector<OwnedPart> parts;
+};
+
 // A car the mechanic owns (CAR_).
 struct OwnedCar {
     int car_id = -1;              // CAR_ID: CD_ID of the model
@@ -134,6 +144,10 @@ struct Mechanic {
     int store_low = 2;
     std::vector<std::array<int, 3>> store_racks;
     std::vector<StoreNote> store_notes;
+    std::vector<YardWreck> wrecks;  // Enhanced JunkYard rows (yardstock.h)
+    int yard_jobs = 0;   // paid jobs since the yard last restocked
+    int yard_stamp = 0;  // restocks so far (a wreck's arrived)
+    int yard_seen = 0;   // the restock the player last walked the yard after (new tags)
     std::vector<SellItem> sell_pile;  // Enhanced sell pile (sellpile.h), any car models, at most sellpile::kCap
     int jobs_since_buyer = 0;     // Enhanced: jobs paid since the last private buyer came by (buyers.h)
     nlohmann::json talk;          // Enhanced customer talk memory (talk::State): lines heard, people met, follow-ups

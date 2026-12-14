@@ -73,6 +73,8 @@ def main(out, gh_remodel, only=()):
             assert cj.get("kind") == kind, (folder, cj.get("kind"))
             cj.update({"id": vid, "name": real_name, "min_skill": skill})
             cj["factory_colors"] = factory_colors(kind, real_name)
+            if kind == "rig":   # factory interior color (L3): black, gray, oxblood or cream cabs
+                cj["interior_color"] = (0, 13, 3, 25)[sum(map(ord, folder)) % 4]
             # tire sizes (stance.h): Stock / Big on every wheel part; Huge only where it isn't silly (off-road teardrop)
             wheel_nodes = {w["node"].lstrip("^") for w in cj.get("wheels", [])}
             for p in cj.get("parts", []):

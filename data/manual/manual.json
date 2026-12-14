@@ -564,7 +564,7 @@
     "TOOLS in the Car Editor holds the rest: try the car in a practice workshop, a take-apart check, vehicle settings, bolt tools and part descriptions."
    ],
    "depth": [
-    "Vehicle settings: year, class, who brings it in, a surprise owner, the months it comes up, how often, value, sale days, engine, horsepower, factory colors and unlocks.",
+    "Vehicle settings: year, class, who brings it in, a surprise owner, the months it comes up, how often, value, sale days, engine, horsepower, factory and interior colors, unlocks.",
     "Bolt tools mirror, copy, ring, spread or clear bolts. Unlock keeps any part out of the game as a secret or reward until it opens."
    ],
    "see": [
@@ -713,8 +713,7 @@
    ],
    "see": [
     "model_creator",
-    "props"
-   ],
+    "props", "remodel"],
    "words": [
     "taper",
     "mirror",
@@ -766,7 +765,8 @@
     "Open an official car in the Model Creator to remodel it. Each piece keeps its pictures, part and bolts."
    ],
    "depth": [
-    "Move, size and add detail to any piece. New shapes given one of its parts take that part and its look. Make Car saves it as that car in Enhanced."
+    "Move, size and add detail to any piece. New shapes given one of its parts take that part and its look. Make Car saves it as that car in Enhanced.",
+        "TOOLS, Paint: what each piece is made of (chrome, glass, rubber and more), which lamp it is and how see-through its glass is. The model check flags faces that flicker in the light."
    ],
    "see": [
     "model_creator"
@@ -1253,8 +1253,8 @@
     "Cars, semis, side-by-sides, buggies, campers and RVs have an INTERIOR tab: dash, seats and carpet, or a camper's furniture. The Body tab leaves them out."
    ],
    "depth": [
-    "Fix and swap the inside parts like any other. Gauges and the stereo come off before the dash, the seats before the carpet.",
-    "The Catalog sells sport gauges, a custom stereo, plush carpet, a suede headliner, custom door panels, seat covers and racing harnesses. From above, the headliner steps aside. A good inside raises Comfort and value."
+    "Fix and swap the inside parts like any other. Gauges and the stereo come off before the dash.",
+    "The Catalog sells gauges, stereos, carpet, headliners, door panels, seat covers, mats, harnesses, a chain wheel, dash toppers and a subwoofer. Body Paint Extras dyes it. Good insides raise Comfort."
    ],
    "see": [
     "show_condition",
@@ -1278,7 +1278,14 @@
     "harness",
     "floor mats",
     "side-by-side",
-    "buggy"
+    "buggy",
+    "subwoofer",
+    "hula girl",
+    "bobblehead",
+    "air freshener",
+    "chain steering wheel",
+    "interior color",
+    "dash trim"
    ],
    "pic": {
     "file": "manual/pics/interior_tab.png",
@@ -1346,7 +1353,8 @@
    ],
    "depth": [
     "Extras like a hood scoop, spoiler, nitrous kit or fuzzy dice bolt on. A part can need another part, or be blocked by one. Customers may ask for an upgrade on a job.",
-    "Class accessories suit one kind of vehicle, like scoops for muscle cars or bull bars for trucks. Two of a kind never go on together."
+    "Class accessories suit one kind of vehicle, like scoops for muscle cars or bull bars for trucks. Two of a kind never go on together.",
+    "Every vehicle has the parts it sensibly should: the newer cars have a transmission, oil pan, shocks and big brakes to work on, and each vehicle type has a standard parts list."
    ],
    "see": [
     "tires",
@@ -1782,7 +1790,8 @@
     "From Handy up, customers sometimes want more than repairs: a sticker, a color, an upgrade fitted, new rims and tires, a figure to reach, or a deadline with a tip."
    ],
    "depth": [
-    "Upgrades come up most. Now and then a customer short on cash pays with a car. Rare special customers bring a one of a kind job and leave something for good."
+    "Upgrades come up most. Now and then a customer short on cash pays with a car. Rare special customers bring a one of a kind job and leave something for good.",
+    "A deadline gives more minutes on a vehicle with more to unbolt, up to four times as long on a semi."
    ],
    "see": [
     "jobs_basics",
@@ -1951,10 +1960,11 @@
    "section": "Junkyard",
    "title": "The Junkyard",
    "basics": [
-    "Used parts for less. Walk the shelves with the arrows, pick Engine, Body or Running Gear, and click a part to put it in the Purchase Bin."
+    "Used parts for less, off the wrecks in the yard. Walk the shelves with the arrows, pick Engine, Body or Running Gear, and click a part to put it in the Purchase Bin."
    ],
    "depth": [
-    "You pay for everything in the Purchase Bin when you leave. Click a part in the bin to put it back on the shelf. A part you scrapped may turn up here, at a markup."
+    "You pay for everything in the Purchase Bin when you leave. Click a part in the bin to put it back on the shelf. A part you scrapped may turn up here, at a markup.",
+    "The yard holds wrecks of every make and type. Some days none is your model, and parts other buyers pulled are gone. New wrecks roll in every few jobs."
    ],
    "pic": {
     "file": "manual/pics/junkyard.png",
@@ -2049,6 +2059,7 @@
   }
  ],
  "covers": {
+  "JunkYard wrecks": "junkyard",
   "Pay grows with skill": "tips_money",
   "Bigger jobs at higher skill": "mechanics",
   "Tidier customer requests": "none",
@@ -2146,6 +2157,8 @@
   "Class accessories": "new_parts",
   "Off-road": "offroad",
   "Car interiors": "interior",
+  "Full parts range": "new_parts",
+  "Deadlines grow with the work": "job_extras",
   "StoreRoom": "storeroom"
  }
 }
