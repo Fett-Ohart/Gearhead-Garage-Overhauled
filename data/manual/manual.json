@@ -208,7 +208,7 @@
    "section": "Getting Started",
    "title": "Keyboard Shortcuts",
    "basics": [
-    "1 to 4 pick the Workshop tabs. W Workshop, B Catalog, L Car Lot, J Junkyard, A Auction, H Get A Job or Job Help, C Show Condition, P Photo mode, R Records, M this Manual, O a vehicle's Logbook. Hold K to see every key for the screen you are on."
+    "1 to 4 pick the Workshop tabs. W Workshop, B Catalog, L Car Lot, J Junkyard, A Auction, H Get A Job or Job Help, C Show Condition, P Photo mode, R Records, M this Manual, O a vehicle's Logbook. Hold K for this screen's keys, or pick Keys on the Esc menu for a keyboard and mouse picture."
    ],
    "depth": [
     "Change any key on the Keys page in Settings (Keys tab). The new key shows in the tooltips, on the keys sheet and here in the game.",
@@ -223,7 +223,9 @@
     "shortcut",
     "bind",
     "keys sheet",
-    "cheat sheet"
+    "cheat sheet",
+    "keyboard picture",
+    "mouse buttons"
    ]
   },
   {
@@ -1820,7 +1822,7 @@
    ],
    "depth": [
     "The job box shows the difficulty and fee, and lists extra rules: a paint color, a budget, or which tabs you may use. On a job you spend the job budget, not your own money.",
-    "When the job is done the bay door rolls up and the customer drives off. Click to skip it."
+    "When the job is done the bay door rolls up and the customer drives off in one of three send-offs. Click to skip it."
    ],
    "pic": {
     "file": "manual/pics/job_request.png",
@@ -2194,13 +2196,17 @@
    "tab": "jobs",
    "section": "Jobs",
    "title": "Holidays",
+   "pic": {
+    "file": "manual/pics/holiday_lot.png",
+    "caption": "The car lot at Christmas."
+   },
    "basics": [
     "The shop keeps your computer's calendar. Around a holiday, customers talk about it and a holiday visitor may drop by."
    ],
    "depth": [
-    "Eleven holidays, from Groundhog Day to New Year's. Some visitors leave a new paint color.",
-    "On Groundhog Day, a weatherman's job comes in twice.",
-    "In December, Santa's folks or a customer who borrowed it bring the Sleigh. An elf may bring a present that went for a joyride.",
+    "Eleven holidays, from Groundhog Day to New Year's. Some visitors leave a new paint color, and on Groundhog Day a weatherman's job comes in twice.",
+    "In December the Sleigh comes in, and an elf may bring a gift that went joyriding.",
+    "The Body tab sells holiday bolt-ons. The lot and the Workshop dress up, and the wall calendar marks the days.",
     "Settings, Holiday Events: Full, Lines Only or Off."
    ],
    "see": [
@@ -2269,6 +2275,31 @@
     "hire",
     "help wanted",
     "mechanic"
+   ]
+  },
+  {
+   "id": "keyboard",
+   "tab": "work",
+   "section": "The Workshop",
+   "title": "Keyboard Picture",
+   "pic": {
+    "file": "manual/pics/keyboard.png",
+    "caption": "The keyboard picture, Workshop tab."
+   },
+   "basics": [
+    "Pick Keys on the Esc menu (or Picture on the Keys page in Settings) to see your keys drawn on a keyboard, with what each mouse button does beside it."
+   ],
+   "depth": [
+    "The tabs show only the keys one screen uses. Point at a key to read what it does. Click a key, then press another, to move that job. Any key you press lights up. Save Picture puts keyboard.png in your player folder."
+   ],
+   "see": [
+    "keys",
+    "settings"
+   ],
+   "words": [
+    "keyboard picture",
+    "mouse buttons",
+    "controls"
    ]
   },
   {
@@ -2551,6 +2582,7 @@
   "Quick service jobs": "service_jobs",
   "StoreRoom": "storeroom",
   "Keys sheet": "keys",
+  "Keyboard picture": "keyboard",
   "Drag Lock": "comfort",
   "Continue plate": "mechanics",
   "Parts wishlist": "wishlist",

@@ -1,0 +1,32 @@
+{
+ "format": 1,
+ "id": "pumpkin_hood_ornament",
+ "name": "Pumpkin Hood Ornament",
+ "tab": "body",
+ "price": [
+  2.0,
+  14.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "hood_top",
+ "size": [
+  28.35,
+  8.896,
+  19.312
+ ],
+ "scale": "uniform",
+ "mesh": "$pumpkin_hood_ornament",
+ "id_hint": 176,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [
+  "Cupid Hood Ornament"
+ ],
+ "covers": [],
+ "bolts": []
+}

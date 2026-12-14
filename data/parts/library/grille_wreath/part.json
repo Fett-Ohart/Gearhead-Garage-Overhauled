@@ -1,0 +1,32 @@
+{
+ "format": 1,
+ "id": "grille_wreath",
+ "name": "Grille Wreath",
+ "tab": "body",
+ "price": [
+  2.0,
+  14.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "radiator",
+ "size": [
+  22.092,
+  32.899,
+  58.9
+ ],
+ "scale": "uniform",
+ "mesh": "$grille_wreath",
+ "id_hint": 175,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [
+  "Reindeer Nose"
+ ],
+ "covers": [],
+ "bolts": []
+}

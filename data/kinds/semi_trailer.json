@@ -6,5 +6,13 @@
  "tires": "rig", "prices": "car", "size": "xlarge", "length": 1000,
  "engine": false, "hitch": true,
  "tabs": {"engine": "UTILITY"},
- "engines": [], "decal_spots": []
+ "engines": [], "decal_spots": [],
+ "standard": {"min_upgrades": 5, "stock": [
+   ["Kingpin and coupler", "kingpin|upper coupler"], ["Landing gear", "landing gear"], ["Air lines", "gladhand|air tank"],
+   ["Light cord", "light plug"], ["Axles", "axle"], ["Suspension", "air ride|leaf spring"], ["Slider", "slider"],
+   ["Wheels", "wheel"], ["Brakes", "brake"], ["Mud flaps", "mud flap"], ["Rear bumper", "bumper"],
+   ["Tail lights", "tail ?light"], ["Marker lights", "marker"], ["Reflective tape", "reflective"],
+   ["Body or deck", "floor|deck|tank|dump body|hopper|side panel"]],
+  "upgrades": [["Wheels", "polished wheel"], ["Brakes", "disc brake"], ["Landing gear", "landing gear"], ["Lights", "light"],
+   ["Body upgrade", "headboard|tarp|reefer|polished tank|air ride|stainless|oak|catwalk"]]}
 }
