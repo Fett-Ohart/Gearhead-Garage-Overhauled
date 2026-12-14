@@ -47,6 +47,7 @@
 #include "test_talk.inc"
 #include "test_faces.inc"
 #include "test_naughty.inc"
+#include "test_partsrange.inc"
 #include "test_dyno.inc"
 #include "test_sellpile.inc"
 #include "test_yardstock.inc"

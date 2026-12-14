@@ -499,6 +499,332 @@
    "record": [
     {
      "tag": 300,
+     "value": 62
+    },
+    {
+     "tag": 301,
+     "value": "Fuel Pump"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "^fuelpump"
+    },
+    {
+     "tag": 305,
+     "value": 5.0
+    },
+    {
+     "tag": 306,
+     "value": 50.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1064
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       55.2,
+       -27.0225,
+       -38.1079
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       50.8,
+       -27.0225,
+       -38.1079
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 71
+    },
+    {
+     "tag": 301,
+     "value": "Cold Air Intake"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 1
+    },
+    {
+     "tag": 304,
+     "value": "#coldair"
+    },
+    {
+     "tag": 305,
+     "value": 21.0
+    },
+    {
+     "tag": 306,
+     "value": 255.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       4
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -86.3014,
+       10.3342,
+       0.0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 173
+    },
+    {
+     "tag": 301,
+     "value": "Sport Front Bumper"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$sbumperf"
+    },
+    {
+     "tag": 305,
+     "value": 14.0
+    },
+    {
+     "tag": 306,
+     "value": 80.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 16384
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -142.0384,
+       -10.0,
+       -31.8079
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -142.0431,
+       -10.0,
+       28.1921
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    162
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 174
+    },
+    {
+     "tag": 301,
+     "value": "Sport Rear Bumper"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$sbumperr"
+    },
+    {
+     "tag": 305,
+     "value": 14.0
+    },
+    {
+     "tag": 306,
+     "value": 80.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 32768
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       161.1613,
+       -9.0,
+       -35.8079
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       161.1635,
+       -9.0,
+       32.1921
+      ]
+     }
+    }
+   ],
+   "stands_for": [
+    163
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
      "value": 160
     },
     {
@@ -639,11 +965,11 @@
     },
     {
      "tag": 305,
-     "value": 12.0
+     "value": 10.0
     },
     {
      "tag": 306,
-     "value": 70.0
+     "value": 58.0
     },
     {
      "tag": 307,
@@ -719,11 +1045,11 @@
     },
     {
      "tag": 305,
-     "value": 12.0
+     "value": 10.0
     },
     {
      "tag": 306,
-     "value": 70.0
+     "value": 58.0
     },
     {
      "tag": 307,
@@ -1753,7 +2079,7 @@
     },
     {
      "tag": 305,
-     "value": 15.0
+     "value": 20.0
     },
     {
      "tag": 306,
@@ -1768,7 +2094,12 @@
     {
      "tag": 308,
      "value": {
-      "bytes": 0
+      "ints": [
+       62
+      ],
+      "floats": [
+       0.0
+      ]
      }
     },
     {
@@ -7689,6 +8020,12 @@
    "id": 7,
    "remove_dep": [
     64
+   ]
+  },
+  {
+   "id": 4,
+   "remove_dep": [
+    71
    ]
   },
   {

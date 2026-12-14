@@ -82,7 +82,7 @@ TEST(kit_merges_only_when_switched_on) {
         for (int dep : d.remove_dep) CHECK(on.part(dep) != nullptr);
     }
     for (const auto& d : on.parts) if (!d.custom) { ++stock; bolts += int(d.bolts.size()); }
-    CHECK(stock <= 64 && bolts <= 92);   // the inside parts added ~10 parts; job timers scale with bolts (Fett: no 73 cap)
+    CHECK(stock <= 80 && bolts <= 120);   // inside parts + the full-range stock systems; job timers scale with bolts (Fett: no 73 cap)
     // the parts Fett approved, with real bolt counts
     const gh::PartDef* rad = on.part(60);
     CHECK(rad && rad->name == "Radiator" && rad->region == gh::Region::engine && !rad->custom && rad->bolts.size() == 4);
@@ -342,9 +342,10 @@ TEST(kit_every_car) {
             for (int sf : d.stands_for) CHECK(on.part(sf) != nullptr);
         }
         // realistic but sane job length: the INTERIOR tab added ~10 parts and ~8 bolts a car; deadlines scale with
-        // stock bolts (career work_time_scale), so the old 73-bolt cap is gone (Fett, Dec 13)
-        CHECK(bolts <= 92);
-        CHECK(stock <= 64);
+        // stock bolts (career work_time_scale), so the old 73-bolt cap is gone (Fett, Dec 13); the full-parts rule then
+        // put every car's missing stock systems in (F-350, Bronco, Cab ~100 bolts): a sanity ceiling only
+        CHECK(bolts <= 120);
+        CHECK(stock <= 80);
         // every kit part has its mesh, upgrades start hidden
         gh::Model model;
         CHECK(gh::load_model(p, "cars/" + folder + "/" + folder + ".gltf", model, err));
