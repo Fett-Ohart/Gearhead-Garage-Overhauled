@@ -161,6 +161,8 @@ std::vector<CarInfo> list_cars(const AssetPack& pack);
 bool enhanced_only(const CarInfo& c);
 // The off-road line-up: ATVs, side-by-sides, karts, minibikes and dune buggies (they can come in muddy).
 bool offroad_vehicle(const CarInfo& c);
+// Farm tractors (kind "tractor", ids 900-949).
+bool tractor_vehicle(const CarInfo& c);
 // A random job's or auction's vehicle (Enhanced): each type in the pool gets its share (kinds.h; bikes 1 in 4), however
 // many of each are installed, cars what is left; a pool of one type: any. nullptr for an empty pool.
 std::string kind_key(const CarInfo& c);  // its type id ("car", "bike", "atv"...), also for infos given only a kind

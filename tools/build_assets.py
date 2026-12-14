@@ -212,6 +212,12 @@ def main():
     else:
         print('  no --gh-remodel given, skipped (tools/carmodels/ship_offroad.py adds them later)')
 
+    step('tractors')  # Enhanced only: tools/carmodels/tractor_lineup.py made with MAKE CAR, ids 900-949
+    if a.gh_remodel:
+        subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'tools', 'carmodels', 'ship_tractors.py'), out, a.gh_remodel], check=True)
+    else:
+        print('  no --gh-remodel given, skipped (tools/carmodels/ship_tractors.py adds them later)')
+
     step('class accessories')  # Enhanced: the library's class accessories (tools/parts/make_accessories.py, ids 1200-1299)
     if a.gh_remodel:           # fitted into the kit of every shipped vehicle whose class they suit
         subprocess.run([a.gh_remodel, 'accessories', out], check=True)

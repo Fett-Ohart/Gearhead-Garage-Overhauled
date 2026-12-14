@@ -538,3 +538,29 @@ TEST(camper_road_trip_deadlines) {
     }
     CHECK(jobs > 0 && trips * 5 >= jobs);  // about one job in three or more
 }
+
+TEST(kinds_tractor_type_and_starters) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::load_kind_profiles(p);
+    const gh::KindProfile t = gh::kind_profile("tractor");
+    CHECK(t.id == "tractor" && t.base == gh::VehicleKind::car && t.lean == 0 && t.tires == "tractor" && t.engine);
+    CHECK(t.id_first == 900 && t.id_last == 949 && t.size == gh::SizeClass::normal && t.share == 0);
+    CHECK(t.starters.size() == 4 && t.starters[0].first == "Row-crop" && t.starters[3].first == "Puller");
+    CHECK(!t.standard.empty() && t.standard.min_upgrades == 8);
+    for (size_t n = 0; n < t.starters.size(); ++n) {
+        const gh::ModelDoc d = gh::starter_for_kind(p, "tractor#" + std::to_string(n));
+        CHECK(d.kind == "tractor" && d.name == "My " + t.starters[n].first && d.pieces.size() > 150);
+    }
+    // tractor tires never fit cars, and car tires never fit tractors
+    gh::LibPart tire;
+    tire.name = "Left Rear Tire";
+    tire.kinds = {"tractor"};
+    CHECK(gh::part_fits_kind(tire, "tractor", nullptr) && !gh::part_fits_kind(tire, "car", nullptr) &&
+          !gh::part_fits_kind(tire, "atv", nullptr));
+    gh::LibPart car_tyre;
+    car_tyre.name = "Tire";
+    CHECK(!gh::part_fits_kind(car_tyre, "tractor", nullptr));
+    CHECK(gh::with_noun("Fix the whole car.", t) == "Fix the whole tractor.");
+    gh::reset_kind_profiles();
+}

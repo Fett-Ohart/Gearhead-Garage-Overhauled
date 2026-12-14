@@ -357,6 +357,8 @@ bool offroad_vehicle(const CarInfo& c) {
     return k == "atv" || k == "kart" || (k == "bike" && minibike_id(c.id)) || (k == "car" && buggy_id(c.id) && c.enhanced);
 }
 
+bool tractor_vehicle(const CarInfo& c) { return kind_key(c) == "tractor"; }
+
 const CarInfo* pick_vehicle(const std::vector<const CarInfo*>& pool, float kind_roll, float roll) {
     // Group by type, in the order the types are listed (cars first); the other types take their share from the
     // bottom of kind_roll, cars get the rest (car + bike: kind_roll under 0.25 = a bike, as before).

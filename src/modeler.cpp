@@ -1890,6 +1890,17 @@ const std::vector<ReadyPart>& ready_parts() {
                 truck_wheel(tw, "Right Trailer Wheel", "Right Trailer Wheel", -0.1f, -0.84f, -1, 21, 13, false);
                 add("Trailer Wheels", {"trailer", "camper"}, tw, true);
             }
+            // tractors: weights as their own parts (M3), so made tractors can carry them
+            const std::vector<std::string> farm{"tractor"};
+            add("Front Weights", farm, {F("Weight Bracket", "Weight Bracket", Shape::box, 2, {1.02f, 0.26f, 0}, {10, 6, 30}, dark),
+                                        F("Suitcase Weights", "Front Weights", Shape::box, 2, {1.08f, 0.34f, 0}, {14, 16, 28}, dark)});
+            add("Wheel Weights", farm, {F("Left Wheel Weight", "Wheel Weights", Shape::round, 3, {-0.40f, 0.36f, 0.86f}, {60, 4, 60}, dark, 0, {90, 0, 0}),
+                                        F("Right Wheel Weight", "Wheel Weights", Shape::round, 3, {-0.40f, 0.36f, -0.86f}, {60, 4, 60}, dark, 0, {90, 0, 0})});
+            add("Canopy", farm, {F("Canopy Roof", "Canopy", Shape::box, 2, {-0.40f, 1.05f, 0}, {70, 2, 90}, black),
+                                 F("Left ROPS Post", "ROPS Frame", Shape::round, 2, {-0.62f, 0.75f, 0.70f}, {3, 90, 3}, black),
+                                 F("Right ROPS Post", "ROPS Frame", Shape::round, 2, {-0.62f, 0.75f, -0.70f}, {3, 90, 3}, black)});
+            add("Exhaust Stack", farm, {F("Stack Pipe", "Exhaust Stack", Shape::round, 1, {0.40f, 0.92f, -0.10f}, {5, 40, 5}, black),
+                                        F("Rain Cap", "Exhaust Stack", Shape::box, 1, {0.41f, 1.08f, -0.10f}, {6, 1, 6}, dark, 0, {0, 0, 25})});
             // ATVs and karts
             add("Front Rack", small, {F("Front Rack", "Front Rack", Shape::box, 2, {0.70f, 0.62f, 0}, {30, 2, 50}, black),
                                       F("Front Rack Rail", "Front Rack", Shape::box, 2, {0.86f, 0.66f, 0}, {2, 6, 50}, black)});
@@ -6383,7 +6394,8 @@ std::string ModelCreator::run_tool(const std::string& id) {
             for (int i = 0; i < kTireRubbers; ++i) rubbers.push_back(tire_rubber_name(i));
             for (const auto& s : st) sides.push_back(sidewall_name(s));
             active_tool = "tire";
-            tool_opts = {{"Tread", float(tread), 0, 2, true, {"Smooth", "Street", "Mud"}},
+            tool_opts = {{"Tread", float(tread), 0, float(kTireTreads - 1), true,
+                          {"Smooth", "Street", "Mud", "Bar Lug", "Ribbed", "Turf", "Pulling", "Steel Spade"}},
                          {"Rubber", float(rubber), 0, float(kTireRubbers - 1), true, rubbers},
                          {"Sidewall", float(side), 0, float(sides.size() - 1), true, sides}};
             status = "Tire maker: pick the tread, rubber and sidewall, then APPLY. It replaces the part's shapes.";
@@ -8278,7 +8290,7 @@ std::string ModelCreator::sidewall_name(const std::string& stripe) {
 bool ModelCreator::make_tire_part(int tread, int rubber, int sidewall) {
     if (!part_mode) return false;
     TireSpec spec;
-    spec.tread = TireTread(std::clamp(tread, 0, 2));
+    spec.tread = TireTread(std::clamp(tread, 0, kTireTreads - 1));
     rubber = std::clamp(rubber, 0, kTireRubbers - 1);
     for (int k = 0; k < 3; ++k) spec.rubber[k] = kTireRubber[rubber][k];
     std::string stripe;
@@ -8311,8 +8323,7 @@ bool ModelCreator::make_tire_part(int tread, int rubber, int sidewall) {
     part.bolts.clear();
     part.model = nlohmann::json();
     if (!named) {
-        const char* tr[3] = {"Smooth", "Street", "Mud"};
-        doc.name = stripe.empty() ? std::string(tr[spec.tread == TireTread::smooth ? 0 : spec.tread == TireTread::mud ? 2 : 1]) + " Tire"
+        doc.name = stripe.empty() ? std::string(tire_tread_name(spec.tread)) + " Tire"
                                   : sidewall_name(stripe) + " Tire";
         if (rubber > 0) doc.name = std::string(tire_rubber_name(rubber)) + " " + doc.name;
     }

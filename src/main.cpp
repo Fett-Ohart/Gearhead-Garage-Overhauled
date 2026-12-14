@@ -1106,11 +1106,15 @@ int main(int argc, char** argv) {
             save_mech();
         }
     };
-    // Off-road vehicles a customer brings in (ATVs, karts, minibikes, buggies) come in muddy two times in three.
+    // Off-road vehicles a customer brings in (ATVs, karts, minibikes, buggies) come in muddy two times in three, farm
+    // tractors one time in two.
     auto muddy_arrival = [&](const gh::Mechanic& mm, const gh::OwnedCar& oc) {
         const gh::CarInfo* info = gh::find_car(car_infos, oc.car_id);
-        if (!info || !gh::offroad_vehicle(*info)) return false;
-        return (uint32_t(mm.job) * 2654435761u + uint32_t(oc.car_id) * 40503u) % 3u != 0;
+        if (!info) return false;
+        const uint32_t h = uint32_t(mm.job) * 2654435761u + uint32_t(oc.car_id) * 40503u;
+        if (gh::tractor_vehicle(*info)) return h % 2u == 0;  // farm tractors: straight from the field one time in two
+        if (!gh::offroad_vehicle(*info)) return false;
+        return h % 3u != 0;
     };
     // Loads one of the mechanic's cars (or nothing): the workshop car with its parts bin, or a car in the lot.
     auto show_owned = [&](gh::OwnedCar* c, bool workshop) {
@@ -1164,6 +1168,9 @@ int main(int argc, char** argv) {
             const uint32_t seed = uint32_t(c->career_num * 7919 + c->car_id);
             if (c->worn > 0) paint_tex.weather(car, {car_paint[0], car_paint[1], car_paint[2]}, age[std::clamp(c->worn, 0, 3)], seed);
             else paint_tex.fill({car_paint[0], car_paint[1], car_paint[2]});
+            // Barn-find patina: a tractor that sat for years in a shed is dusty over its faded, rusty paint.
+            if (const gh::CarInfo* ti = gh::find_car(car_infos, c->car_id); ti && gh::tractor_vehicle(*ti) && c->worn >= 2)
+                paint_tex.dust(car, c->worn >= 3 ? 0.8f : 0.5f, seed + 17u);
             if (muddy) paint_tex.mud(car, 0.35f + 0.5f * float((seed ^ uint32_t(m->job * 2654435761u)) % 100) / 100.0f, seed + uint32_t(m->job));
             paint_refresh();
             layers.rebase(paint_tex.img, fin_map.img);
@@ -2777,7 +2784,7 @@ int main(int argc, char** argv) {
         gh::reward_condition(a, [] { return SDL_randf(); });
         gh::OwnedCar c;
         c.car_id = car_id;
-        c.paint = paint_colors.empty() ? 0 : int(gh::pick_arrival_paint(settings.updated() && gh::offroad_vehicle(*info) ? def.factory_colors : std::vector<int>{}, std::min(paint_colors.size(), gh::kChartColors), SDL_randf(), SDL_randf()));
+        c.paint = paint_colors.empty() ? 0 : int(gh::pick_arrival_paint(settings.updated() && (gh::offroad_vehicle(*info) || gh::tractor_vehicle(*info)) ? def.factory_colors : std::vector<int>{}, std::min(paint_colors.size(), gh::kChartColors), SDL_randf(), SDL_randf()));
         c.career_num = ++m->last_car_num;
         ++m->career_cars;
         if (shape) shape(a, c);
@@ -2856,7 +2863,7 @@ int main(int argc, char** argv) {
         c.car_id = j.car_id;
         c.in_workshop = true;
         c.job_car = true;
-        c.paint = paint_colors.empty() ? 0 : int(gh::pick_arrival_paint(settings.updated() && gh::offroad_vehicle(*info) ? def.factory_colors : std::vector<int>{}, std::min(paint_colors.size(), gh::kChartColors), SDL_randf(), SDL_randf()));
+        c.paint = paint_colors.empty() ? 0 : int(gh::pick_arrival_paint(settings.updated() && (gh::offroad_vehicle(*info) || gh::tractor_vehicle(*info)) ? def.factory_colors : std::vector<int>{}, std::min(paint_colors.size(), gh::kChartColors), SDL_randf(), SDL_randf()));
         if (settings.updated()) c.worn = j.arrive_worn;  // barn finds come in weathered or rusty
         for (const auto& f : a.fitted()) c.parts.push_back({f.id, j.car_id, f.condition, f.wiggle, true, 0});
         c.kit = gh::has_kit(def);

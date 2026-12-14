@@ -1613,6 +1613,88 @@ def _(p):  # a necktie under #1 DAD
 
 
 # The pack: id, name, price, copies, unlock key ("" = on sale from the start).
+# Farm decals (tractor thread, Dec 14 2026, pick P1): barn, rooster, wheat, corn, horseshoe, sunflower, a tractor
+# silhouette, fair ribbon, made-up makes' and seed companies' logos, pulling sponsors. Shared with every vehicle type.
+FARM = []  # (image, name, price, copies, unlock)
+def frm(name, title, w=96, h=96, price=10, copies=5, unlock=''):
+    def wrap(fn):
+        assert name not in made, name
+        pen = Pen(w, h)
+        if w != h: pen.k = S * h / 100.0; pen.ox, pen.oy = 0, 0
+        fn(pen, w * 100.0 / h); pen.save(name); FARM.append((name, title, price, copies, unlock)); return fn
+    return wrap
+def wordlogo(p, W, text, path=DJ, size=60, box=False):
+    if box: p.rect(2, 8, W - 2, 92, r=10); p.rect(7, 13, W - 7, 87, fill=0, r=7)
+    f = ImageFont.truetype(path, int(size * p.k))
+    bb = p.d.textbbox((0, 0), text, font=f)
+    while bb[2] - bb[0] > (W - 16) * p.k and size > 12:
+        size -= 2; f = ImageFont.truetype(path, int(size * p.k)); bb = p.d.textbbox((0, 0), text, font=f)
+    x = p.ox + (W * p.k - (bb[2] - bb[0])) / 2 - bb[0]; y = p.oy + (100 * p.k - (bb[3] - bb[1])) / 2 - bb[1]
+    p.d.text((x, y), text, font=f, fill=255)
+@frm('red_barn', 'Barn', 96, 96)
+def _(p, W):
+    p.poly([(14, 44), (50, 14), (86, 44), (86, 92), (14, 92)])
+    p.poly([(36, 92), (36, 58), (64, 58), (64, 92)], fill=0)
+    p.line([(36, 58), (64, 92)], 4, fill=255); p.line([(64, 58), (36, 92)], 4, fill=255)
+    p.rect(42, 30, 58, 44, fill=0)
+@frm('rooster', 'Rooster', 96, 96)
+def _(p, W):
+    p.ell(48, 58, 22, 18); p.ell(34, 34, 10); p.poly([(24, 32), (16, 36), (24, 38)])
+    p.poly([(30, 22), (34, 14), (38, 22), (42, 16), (42, 26)])
+    p.poly([(64, 50), (90, 22), (84, 46), (96, 40), (80, 64)]); p.rect(42, 74, 46, 92); p.rect(54, 74, 58, 92)
+@frm('wheat_sheaf', 'Wheat Sheaf', 96, 96)
+def _(p, W):
+    for a in (-24, -12, 0, 12, 24):
+        r = math.radians(a); x0, y0 = 50, 92; x1, y1 = 50 + 70 * math.sin(r), 92 - 70 * math.cos(r)
+        p.line([(x0, y0), (x1, y1)], 3)
+        for i in range(5):
+            t = 0.55 + i * 0.09; cx, cy = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+            p.ell(cx - 4, cy, 3.4, 5); p.ell(cx + 4, cy, 3.4, 5)
+    p.rect(36, 66, 64, 72, r=3)
+@frm('corn_ear', 'Corn', 96, 96)
+def _(p, W):
+    p.ell(50, 46, 16, 34)
+    for r in range(7):
+        for c in (-1, 0, 1): p.ell(50 + c * 9, 20 + r * 8, 3.6, 3.2, fill=0)
+    p.poly([(34, 60), (14, 92), (46, 78)]); p.poly([(66, 60), (86, 92), (54, 78)])
+@frm('farm_horseshoe', 'Lucky Horseshoe', 96, 96)
+def _(p, W):
+    p.arc(50, 48, 30, 150, 390, 14)
+    for a in (160, 200, 240, 300, 340, 20):
+        r = math.radians(a); p.ell(50 + 30 * math.cos(r), 48 + 30 * math.sin(r), 2.4, fill=0)
+@frm('sunflower', 'Sunflower', 96, 96)
+def _(p, W):
+    for i in range(16):
+        a = 2 * math.pi * i / 16; p.ell(50 + 26 * math.cos(a), 50 + 26 * math.sin(a), 9, 9)
+    p.ell(50, 50, 20, fill=0); p.ell(50, 50, 16)
+@frm('tractor_silhouette', 'Tractor', 128, 80)
+def _(p, W):
+    p.ell(38, 62, 30); p.ell(38, 62, 14, fill=0); p.ell(108, 78, 14); p.ell(108, 78, 6, fill=0)
+    p.rect(30, 28, 120, 52, r=4); p.rect(52, 6, 58, 30); p.rect(18, 20, 44, 34, r=3)
+@frm('blue_ribbon', 'Blue Ribbon', 80, 96)
+def _(p, W):
+    p.poly([(28, 52), (14, 96), (30, 86), (40, 98), (40, 56)]); p.poly([(52, 52), (66, 96), (50, 86), (40, 98), (40, 56)])
+    for i in range(14):
+        a = 2 * math.pi * i / 14; p.ell(40 + 22 * math.cos(a), 34 + 22 * math.sin(a), 7)
+    p.ell(40, 34, 18, fill=0); wordlogo(p, 80, '1st', DJ, 22)
+@frm('full_pull', 'Full Pull', 128, 48, 12, 5)
+def _(p, W): wordlogo(p, W, 'FULL PULL', OBL, 64, box=True)
+@frm('county_fair', 'County Fair', 128, 48, 12, 5)
+def _(p, W): wordlogo(p, W, 'COUNTY FAIR', DJ, 52, box=True)
+@frm('golden_kernel_seed', 'Golden Kernel Seed', 128, 48, 12, 5)
+def _(p, W): wordlogo(p, W, 'GOLDEN KERNEL', FS, 56, box=True)
+@frm('earls_feed_seed', "Earl's Feed and Seed", 128, 48, 12, 5)
+def _(p, W): wordlogo(p, W, "EARL'S FEED & SEED", DJ, 40)
+@frm('farm_fresh', 'Farm Fresh', 128, 48, 10, 5)
+def _(p, W): wordlogo(p, W, 'Farm Fresh', SERIF_BI, 64)
+@frm('diesel_power', 'Diesel Power', 128, 48, 12, 5)
+def _(p, W): wordlogo(p, W, 'DIESEL POWER', OBL, 56)
+@frm('pto_power', 'PTO Power', 128, 48, 12, 5)
+def _(p, W): wordlogo(p, W, 'PTO POWER', DJ, 56, box=True)
+for _mk, _txt, _fnt in (('ironwood', 'IRONWOOD', FS), ('prairie', 'PRAIRIE', DJ), ('hayfield', 'Hayfield', SERIF_BI), ('granger', 'GRANGER', DJ),
+                        ('sunrise', 'SUNRISE', DJ), ('cornbelt', 'CORNBELT', DJ), ('homestead', 'Homestead', SERIF_BI), ('big_valley', 'BIG VALLEY', DJ)):
+    frm('make_' + _mk, _txt.title() + ' Logo', 128, 48, 12, 5)(lambda p, W, t=_txt, f=_fnt: wordlogo(p, W, t, f, 64))
+
 PACK = [
     ('pinstripe_scroll', 'Pinstripe Scroll', 15, 4, ''),
     ('pinstripe_double', 'Pinstripe Line', 10, 6, ''),
@@ -1627,12 +1709,13 @@ PACK = [
     ('dice', 'Lucky Dice', 10, 5, 'decal:dice'),
     ('horseshoe', 'Horseshoe', 10, 5, 'decal:horseshoe'),
 ] + [(img, name, 10, 5, '') for img, name, section in EMBLEMS] + [
-    (img, name, 15 if sec == 'flags' else 10, 10 if sec == 'flags' else 5, '') for img, name, sec, rc in EXTRA2] + BIKE + RIG + HOLIDAY2 + OFFROAD  # new lists go last: ids are 6000 + place
+    (img, name, 15 if sec == 'flags' else 10, 10 if sec == 'flags' else 5, '') for img, name, sec, rc in EXTRA2] + BIKE + RIG + HOLIDAY2 + OFFROAD + FARM  # new lists go last: ids are 6000 + place
 RECOLOUR = {img: rc for img, name, sec, rc in EXTRA2}
 SECTION = {img: ('flags' if sec == 'shapes' else sec) for img, name, sec, rc in EXTRA2}
 SECTION.update({img: sec for img, name, sec in EMBLEMS})
 SECTION.update({img: 'bikes' for img, *_ in BIKE})
 SECTION.update({img: 'offroad' for img, *_ in OFFROAD})
+SECTION.update({img: 'farm' for img, *_ in FARM})
 SECTION.update({img: 'rigs' for img, *_ in RIG})
 SECTION.update({img: 'holiday' for img, *_ in HOLIDAY2})
 def section_of(img, unlock):
