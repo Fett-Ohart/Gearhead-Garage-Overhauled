@@ -1,5 +1,5 @@
 {
- "Hauling": "6f27840e",
+ "Hauling": "910b0ecc",
  "Pay grows with skill": "4b5e3c62",
  "Bigger jobs at higher skill": "c4aad8db",
  "Tidier customer requests": "4acb64eb",
@@ -103,11 +103,13 @@
  "Full parts range": "5bd5ae24",
  "Deadlines grow with the work": "82622108",
  "Tuner and heavy-duty parts": "03b8a154",
- "Service parts": "85642290",
+ "Service parts": "aa01a30e",
  "JunkYard wrecks": "592356a0",
  "More bays": "f285e464",
  "Shop bills": "297f49e7",
  "Owner mode": "a4c04805",
+ "Detailed parts": "44372993",
+ "Realistic bolt counts": "7bb02753",
  "Save safety": "f6407441",
  "Credits and Licenses": "da16f115",
  "Hired crew": "1902f70b",
@@ -130,5 +132,6 @@
  "Shop Plans": "9b306bb8",
  "Car shows": "7cf16083",
  "Diagnose jobs": "d1c749f1",
- "Shop looks": "d4373765"
+ "Shop looks": "d4373765",
+ "Farm tractors": "23a76dc6"
 }

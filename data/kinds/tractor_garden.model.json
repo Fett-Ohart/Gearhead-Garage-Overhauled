@@ -1,0 +1,10855 @@
+{
+ "format": 1,
+ "name": "Garden",
+ "pieces": [
+  {
+   "name": "Left Rear Tire Casing",
+   "shape": "Spin",
+   "region": 3,
+   "pos": [
+    -27.04,
+    -21.39,
+    23.92
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    37.96,
+    11.23,
+    37.96
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 3,
+   "special": 0,
+   "points": [
+    [
+     10.61,
+     -4.78
+    ],
+    [
+     14.26,
+     -5.62
+    ],
+    [
+     17.44,
+     -5.1
+    ],
+    [
+     18.98,
+     -2.86
+    ],
+    [
+     18.98,
+     2.86
+    ],
+    [
+     17.44,
+     5.1
+    ],
+    [
+     14.26,
+     5.62
+    ],
+    [
+     10.61,
+     4.78
+    ],
+    [
+     10.61,
+     -4.78
+    ]
+   ],
+   "sides": 32,
+   "part": "Left Rear Tire",
+   "smooth": true
+  },
+  {
+   "name": "Left Rear Tire Lug 1A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -7.8,
+    -21.39,
+    25.48
+   ],
+   "rot": [
+    0,
+    32,
+    90.0
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 1B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -8.0,
+    -18.65,
+    22.36
+   ],
+   "rot": [
+    0,
+    -32,
+    98.18
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 2A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -8.58,
+    -15.97,
+    25.48
+   ],
+   "rot": [
+    0,
+    32,
+    106.36
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 2B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -9.54,
+    -13.4,
+    22.36
+   ],
+   "rot": [
+    0,
+    -32,
+    114.55
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 3A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -10.85,
+    -10.99,
+    25.48
+   ],
+   "rot": [
+    0,
+    32,
+    122.73
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 3B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -12.5,
+    -8.79,
+    22.36
+   ],
+   "rot": [
+    0,
+    -32,
+    130.91
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 4A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -14.44,
+    -6.85,
+    25.48
+   ],
+   "rot": [
+    0,
+    32,
+    139.09
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 4B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -16.64,
+    -5.2,
+    22.36
+   ],
+   "rot": [
+    0,
+    -32,
+    147.27
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 5A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -19.05,
+    -3.89,
+    25.48
+   ],
+   "rot": [
+    0,
+    32,
+    155.45
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 5B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -21.62,
+    -2.93,
+    22.36
+   ],
+   "rot": [
+    0,
+    -32,
+    163.64
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 6A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -24.3,
+    -2.35,
+    25.48
+   ],
+   "rot": [
+    0,
+    32,
+    171.82
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 6B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -27.04,
+    -2.15,
+    22.36
+   ],
+   "rot": [
+    0,
+    -32,
+    180.0
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 7A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -29.78,
+    -2.35,
+    25.48
+   ],
+   "rot": [
+    0,
+    32,
+    188.18
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 7B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -32.46,
+    -2.93,
+    22.36
+   ],
+   "rot": [
+    0,
+    -32,
+    196.36
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 8A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -35.03,
+    -3.89,
+    25.48
+   ],
+   "rot": [
+    0,
+    32,
+    204.55
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 8B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -37.44,
+    -5.2,
+    22.36
+   ],
+   "rot": [
+    0,
+    -32,
+    212.73
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 9A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -39.64,
+    -6.85,
+    25.48
+   ],
+   "rot": [
+    0,
+    32,
+    220.91
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 9B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -41.58,
+    -8.79,
+    22.36
+   ],
+   "rot": [
+    0,
+    -32,
+    229.09
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 10A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -43.23,
+    -10.99,
+    25.48
+   ],
+   "rot": [
+    0,
+    32,
+    237.27
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 10B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -44.54,
+    -13.4,
+    22.36
+   ],
+   "rot": [
+    0,
+    -32,
+    245.45
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 11A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -45.5,
+    -15.97,
+    25.48
+   ],
+   "rot": [
+    0,
+    32,
+    253.64
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 11B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -46.08,
+    -18.65,
+    22.36
+   ],
+   "rot": [
+    0,
+    -32,
+    261.82
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 12A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -46.28,
+    -21.39,
+    25.48
+   ],
+   "rot": [
+    0,
+    32,
+    270.0
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 12B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -46.08,
+    -24.13,
+    22.36
+   ],
+   "rot": [
+    0,
+    -32,
+    278.18
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 13A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -45.5,
+    -26.81,
+    25.48
+   ],
+   "rot": [
+    0,
+    32,
+    286.36
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 13B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -44.54,
+    -29.38,
+    22.36
+   ],
+   "rot": [
+    0,
+    -32,
+    294.55
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 14A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -43.23,
+    -31.79,
+    25.48
+   ],
+   "rot": [
+    0,
+    32,
+    302.73
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 14B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -41.58,
+    -33.99,
+    22.36
+   ],
+   "rot": [
+    0,
+    -32,
+    310.91
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 15A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -39.64,
+    -35.93,
+    25.48
+   ],
+   "rot": [
+    0,
+    32,
+    319.09
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 15B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -37.44,
+    -37.58,
+    22.36
+   ],
+   "rot": [
+    0,
+    -32,
+    327.27
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 16A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -35.03,
+    -38.89,
+    25.48
+   ],
+   "rot": [
+    0,
+    32,
+    335.45
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 16B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -32.46,
+    -39.85,
+    22.36
+   ],
+   "rot": [
+    0,
+    -32,
+    343.64
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 17A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -29.78,
+    -40.43,
+    25.48
+   ],
+   "rot": [
+    0,
+    32,
+    351.82
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 17B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -27.04,
+    -40.63,
+    22.36
+   ],
+   "rot": [
+    0,
+    -32,
+    360.0
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 18A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -24.3,
+    -40.43,
+    25.48
+   ],
+   "rot": [
+    0,
+    32,
+    368.18
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 18B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -21.62,
+    -39.85,
+    22.36
+   ],
+   "rot": [
+    0,
+    -32,
+    376.36
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 19A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -19.05,
+    -38.89,
+    25.48
+   ],
+   "rot": [
+    0,
+    32,
+    384.55
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 19B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -16.64,
+    -37.58,
+    22.36
+   ],
+   "rot": [
+    0,
+    -32,
+    392.73
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 20A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -14.44,
+    -35.93,
+    25.48
+   ],
+   "rot": [
+    0,
+    32,
+    400.91
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 20B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -12.5,
+    -33.99,
+    22.36
+   ],
+   "rot": [
+    0,
+    -32,
+    409.09
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 21A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -10.85,
+    -31.79,
+    25.48
+   ],
+   "rot": [
+    0,
+    32,
+    417.27
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 21B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -9.54,
+    -29.38,
+    22.36
+   ],
+   "rot": [
+    0,
+    -32,
+    425.45
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 22A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -8.58,
+    -26.81,
+    25.48
+   ],
+   "rot": [
+    0,
+    32,
+    433.64
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Tire Lug 22B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -8.0,
+    -24.13,
+    22.36
+   ],
+   "rot": [
+    0,
+    -32,
+    441.82
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Left Rear Tire"
+  },
+  {
+   "name": "Left Rear Wheel Rim",
+   "shape": "Spin",
+   "region": 3,
+   "pos": [
+    -27.04,
+    -21.39,
+    23.92
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    22.05,
+    9.15,
+    22.05
+   ],
+   "color": [
+    0.95,
+    0.78,
+    0.12
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "points": [
+    [
+     10.4,
+     -4.42
+    ],
+    [
+     11.02,
+     -4.58
+    ],
+    [
+     11.02,
+     -3.95
+    ],
+    [
+     10.24,
+     -3.54
+    ],
+    [
+     10.24,
+     3.54
+    ],
+    [
+     11.02,
+     3.95
+    ],
+    [
+     11.02,
+     4.58
+    ],
+    [
+     10.4,
+     4.42
+    ],
+    [
+     9.98,
+     4.42
+    ],
+    [
+     9.98,
+     -4.42
+    ],
+    [
+     10.4,
+     -4.42
+    ]
+   ],
+   "sides": 32,
+   "part": "Left Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Rear Wheel Center",
+   "shape": "Spin",
+   "region": 3,
+   "pos": [
+    -27.04,
+    -21.39,
+    25.56
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    20.18,
+    1.25,
+    20.18
+   ],
+   "color": [
+    0.95,
+    0.78,
+    0.12
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "points": [
+    [
+     0.0,
+     0.0
+    ],
+    [
+     4.68,
+     0.0
+    ],
+    [
+     5.72,
+     -0.62
+    ],
+    [
+     10.09,
+     -0.83
+    ],
+    [
+     10.09,
+     -1.25
+    ],
+    [
+     0.0,
+     -1.25
+    ]
+   ],
+   "sides": 28,
+   "part": "Left Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Rear Wheel Hole 1",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -19.6,
+    -19.41,
+    25.09
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    1.66,
+    0.31,
+    1.66
+   ],
+   "color": [
+    0.07,
+    0.07,
+    0.08
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Rear Wheel Hole 2",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -29.02,
+    -13.95,
+    25.09
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    1.66,
+    0.31,
+    1.66
+   ],
+   "color": [
+    0.07,
+    0.07,
+    0.08
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Rear Wheel Hole 3",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -34.48,
+    -23.37,
+    25.09
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    1.66,
+    0.31,
+    1.66
+   ],
+   "color": [
+    0.07,
+    0.07,
+    0.08
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Rear Wheel Hole 4",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -25.06,
+    -28.83,
+    25.09
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    1.66,
+    0.31,
+    1.66
+   ],
+   "color": [
+    0.07,
+    0.07,
+    0.08
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Rear Wheel Hub",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -27.04,
+    -21.39,
+    25.87
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    4.37,
+    1.35,
+    4.37
+   ],
+   "color": [
+    0.95,
+    0.78,
+    0.12
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Rear Wheel Lug Nut 1",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -25.47,
+    -21.39,
+    26.7
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.44,
+    0.62,
+    0.44
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Rear Wheel Lug Nut 2",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -25.93,
+    -20.28,
+    26.7
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.44,
+    0.62,
+    0.44
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Rear Wheel Lug Nut 3",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -27.04,
+    -19.82,
+    26.7
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.44,
+    0.62,
+    0.44
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Rear Wheel Lug Nut 4",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -28.15,
+    -20.28,
+    26.7
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.44,
+    0.62,
+    0.44
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Rear Wheel Lug Nut 5",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -28.61,
+    -21.39,
+    26.7
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.44,
+    0.62,
+    0.44
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Rear Wheel Lug Nut 6",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -28.15,
+    -22.5,
+    26.7
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.44,
+    0.62,
+    0.44
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Rear Wheel Lug Nut 7",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -27.04,
+    -22.96,
+    26.7
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.44,
+    0.62,
+    0.44
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Rear Wheel Lug Nut 8",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -25.93,
+    -22.5,
+    26.7
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.44,
+    0.62,
+    0.44
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Rear Wheel Cap",
+   "shape": "Ball",
+   "region": 3,
+   "pos": [
+    -27.04,
+    -21.39,
+    26.81
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    1.84,
+    1.84,
+    1.25
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "smooth": true,
+   "part": "Left Rear Wheel"
+  },
+  {
+   "name": "Right Rear Tire Casing",
+   "shape": "Spin",
+   "region": 3,
+   "pos": [
+    -27.04,
+    -21.39,
+    -23.92
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    37.96,
+    11.23,
+    37.96
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 3,
+   "special": 0,
+   "points": [
+    [
+     10.61,
+     -4.78
+    ],
+    [
+     14.26,
+     -5.62
+    ],
+    [
+     17.44,
+     -5.1
+    ],
+    [
+     18.98,
+     -2.86
+    ],
+    [
+     18.98,
+     2.86
+    ],
+    [
+     17.44,
+     5.1
+    ],
+    [
+     14.26,
+     5.62
+    ],
+    [
+     10.61,
+     4.78
+    ],
+    [
+     10.61,
+     -4.78
+    ]
+   ],
+   "sides": 32,
+   "part": "Right Rear Tire",
+   "smooth": true
+  },
+  {
+   "name": "Right Rear Tire Lug 1A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -7.8,
+    -21.39,
+    -22.36
+   ],
+   "rot": [
+    0,
+    32,
+    90.0
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 1B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -8.0,
+    -18.65,
+    -25.48
+   ],
+   "rot": [
+    0,
+    -32,
+    98.18
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 2A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -8.58,
+    -15.97,
+    -22.36
+   ],
+   "rot": [
+    0,
+    32,
+    106.36
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 2B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -9.54,
+    -13.4,
+    -25.48
+   ],
+   "rot": [
+    0,
+    -32,
+    114.55
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 3A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -10.85,
+    -10.99,
+    -22.36
+   ],
+   "rot": [
+    0,
+    32,
+    122.73
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 3B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -12.5,
+    -8.79,
+    -25.48
+   ],
+   "rot": [
+    0,
+    -32,
+    130.91
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 4A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -14.44,
+    -6.85,
+    -22.36
+   ],
+   "rot": [
+    0,
+    32,
+    139.09
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 4B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -16.64,
+    -5.2,
+    -25.48
+   ],
+   "rot": [
+    0,
+    -32,
+    147.27
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 5A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -19.05,
+    -3.89,
+    -22.36
+   ],
+   "rot": [
+    0,
+    32,
+    155.45
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 5B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -21.62,
+    -2.93,
+    -25.48
+   ],
+   "rot": [
+    0,
+    -32,
+    163.64
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 6A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -24.3,
+    -2.35,
+    -22.36
+   ],
+   "rot": [
+    0,
+    32,
+    171.82
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 6B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -27.04,
+    -2.15,
+    -25.48
+   ],
+   "rot": [
+    0,
+    -32,
+    180.0
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 7A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -29.78,
+    -2.35,
+    -22.36
+   ],
+   "rot": [
+    0,
+    32,
+    188.18
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 7B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -32.46,
+    -2.93,
+    -25.48
+   ],
+   "rot": [
+    0,
+    -32,
+    196.36
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 8A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -35.03,
+    -3.89,
+    -22.36
+   ],
+   "rot": [
+    0,
+    32,
+    204.55
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 8B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -37.44,
+    -5.2,
+    -25.48
+   ],
+   "rot": [
+    0,
+    -32,
+    212.73
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 9A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -39.64,
+    -6.85,
+    -22.36
+   ],
+   "rot": [
+    0,
+    32,
+    220.91
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 9B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -41.58,
+    -8.79,
+    -25.48
+   ],
+   "rot": [
+    0,
+    -32,
+    229.09
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 10A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -43.23,
+    -10.99,
+    -22.36
+   ],
+   "rot": [
+    0,
+    32,
+    237.27
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 10B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -44.54,
+    -13.4,
+    -25.48
+   ],
+   "rot": [
+    0,
+    -32,
+    245.45
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 11A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -45.5,
+    -15.97,
+    -22.36
+   ],
+   "rot": [
+    0,
+    32,
+    253.64
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 11B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -46.08,
+    -18.65,
+    -25.48
+   ],
+   "rot": [
+    0,
+    -32,
+    261.82
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 12A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -46.28,
+    -21.39,
+    -22.36
+   ],
+   "rot": [
+    0,
+    32,
+    270.0
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 12B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -46.08,
+    -24.13,
+    -25.48
+   ],
+   "rot": [
+    0,
+    -32,
+    278.18
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 13A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -45.5,
+    -26.81,
+    -22.36
+   ],
+   "rot": [
+    0,
+    32,
+    286.36
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 13B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -44.54,
+    -29.38,
+    -25.48
+   ],
+   "rot": [
+    0,
+    -32,
+    294.55
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 14A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -43.23,
+    -31.79,
+    -22.36
+   ],
+   "rot": [
+    0,
+    32,
+    302.73
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 14B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -41.58,
+    -33.99,
+    -25.48
+   ],
+   "rot": [
+    0,
+    -32,
+    310.91
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 15A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -39.64,
+    -35.93,
+    -22.36
+   ],
+   "rot": [
+    0,
+    32,
+    319.09
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 15B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -37.44,
+    -37.58,
+    -25.48
+   ],
+   "rot": [
+    0,
+    -32,
+    327.27
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 16A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -35.03,
+    -38.89,
+    -22.36
+   ],
+   "rot": [
+    0,
+    32,
+    335.45
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 16B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -32.46,
+    -39.85,
+    -25.48
+   ],
+   "rot": [
+    0,
+    -32,
+    343.64
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 17A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -29.78,
+    -40.43,
+    -22.36
+   ],
+   "rot": [
+    0,
+    32,
+    351.82
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 17B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -27.04,
+    -40.63,
+    -25.48
+   ],
+   "rot": [
+    0,
+    -32,
+    360.0
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 18A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -24.3,
+    -40.43,
+    -22.36
+   ],
+   "rot": [
+    0,
+    32,
+    368.18
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 18B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -21.62,
+    -39.85,
+    -25.48
+   ],
+   "rot": [
+    0,
+    -32,
+    376.36
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 19A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -19.05,
+    -38.89,
+    -22.36
+   ],
+   "rot": [
+    0,
+    32,
+    384.55
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 19B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -16.64,
+    -37.58,
+    -25.48
+   ],
+   "rot": [
+    0,
+    -32,
+    392.73
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 20A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -14.44,
+    -35.93,
+    -22.36
+   ],
+   "rot": [
+    0,
+    32,
+    400.91
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 20B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -12.5,
+    -33.99,
+    -25.48
+   ],
+   "rot": [
+    0,
+    -32,
+    409.09
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 21A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -10.85,
+    -31.79,
+    -22.36
+   ],
+   "rot": [
+    0,
+    32,
+    417.27
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 21B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -9.54,
+    -29.38,
+    -25.48
+   ],
+   "rot": [
+    0,
+    -32,
+    425.45
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 22A",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -8.58,
+    -26.81,
+    -22.36
+   ],
+   "rot": [
+    0,
+    32,
+    433.64
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Tire Lug 22B",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -8.0,
+    -24.13,
+    -25.48
+   ],
+   "rot": [
+    0,
+    -32,
+    441.82
+   ],
+   "size": [
+    1.14,
+    1.66,
+    4.94
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.26,
+   "steps": 1,
+   "part": "Right Rear Tire"
+  },
+  {
+   "name": "Right Rear Wheel Rim",
+   "shape": "Spin",
+   "region": 3,
+   "pos": [
+    -27.04,
+    -21.39,
+    -23.92
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    22.05,
+    9.15,
+    22.05
+   ],
+   "color": [
+    0.95,
+    0.78,
+    0.12
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "points": [
+    [
+     10.4,
+     -4.42
+    ],
+    [
+     11.02,
+     -4.58
+    ],
+    [
+     11.02,
+     -3.95
+    ],
+    [
+     10.24,
+     -3.54
+    ],
+    [
+     10.24,
+     3.54
+    ],
+    [
+     11.02,
+     3.95
+    ],
+    [
+     11.02,
+     4.58
+    ],
+    [
+     10.4,
+     4.42
+    ],
+    [
+     9.98,
+     4.42
+    ],
+    [
+     9.98,
+     -4.42
+    ],
+    [
+     10.4,
+     -4.42
+    ]
+   ],
+   "sides": 32,
+   "part": "Right Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Rear Wheel Center",
+   "shape": "Spin",
+   "region": 3,
+   "pos": [
+    -27.04,
+    -21.39,
+    -25.56
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    20.18,
+    1.25,
+    20.18
+   ],
+   "color": [
+    0.95,
+    0.78,
+    0.12
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "points": [
+    [
+     0.0,
+     0.0
+    ],
+    [
+     4.68,
+     0.0
+    ],
+    [
+     5.72,
+     0.62
+    ],
+    [
+     10.09,
+     0.83
+    ],
+    [
+     10.09,
+     1.25
+    ],
+    [
+     0.0,
+     1.25
+    ]
+   ],
+   "sides": 28,
+   "part": "Right Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Rear Wheel Hole 1",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -19.6,
+    -19.41,
+    -25.09
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    1.66,
+    0.31,
+    1.66
+   ],
+   "color": [
+    0.07,
+    0.07,
+    0.08
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Rear Wheel Hole 2",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -29.02,
+    -13.95,
+    -25.09
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    1.66,
+    0.31,
+    1.66
+   ],
+   "color": [
+    0.07,
+    0.07,
+    0.08
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Rear Wheel Hole 3",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -34.48,
+    -23.37,
+    -25.09
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    1.66,
+    0.31,
+    1.66
+   ],
+   "color": [
+    0.07,
+    0.07,
+    0.08
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Rear Wheel Hole 4",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -25.06,
+    -28.83,
+    -25.09
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    1.66,
+    0.31,
+    1.66
+   ],
+   "color": [
+    0.07,
+    0.07,
+    0.08
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Rear Wheel Hub",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -27.04,
+    -21.39,
+    -25.87
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    4.37,
+    1.35,
+    4.37
+   ],
+   "color": [
+    0.95,
+    0.78,
+    0.12
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Rear Wheel Lug Nut 1",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -25.47,
+    -21.39,
+    -26.7
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.44,
+    0.62,
+    0.44
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Rear Wheel Lug Nut 2",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -25.93,
+    -20.28,
+    -26.7
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.44,
+    0.62,
+    0.44
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Rear Wheel Lug Nut 3",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -27.04,
+    -19.82,
+    -26.7
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.44,
+    0.62,
+    0.44
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Rear Wheel Lug Nut 4",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -28.15,
+    -20.28,
+    -26.7
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.44,
+    0.62,
+    0.44
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Rear Wheel Lug Nut 5",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -28.61,
+    -21.39,
+    -26.7
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.44,
+    0.62,
+    0.44
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Rear Wheel Lug Nut 6",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -28.15,
+    -22.5,
+    -26.7
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.44,
+    0.62,
+    0.44
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Rear Wheel Lug Nut 7",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -27.04,
+    -22.96,
+    -26.7
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.44,
+    0.62,
+    0.44
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Rear Wheel Lug Nut 8",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -25.93,
+    -22.5,
+    -26.7
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.44,
+    0.62,
+    0.44
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Rear Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Rear Wheel Cap",
+   "shape": "Ball",
+   "region": 3,
+   "pos": [
+    -27.04,
+    -21.39,
+    -26.81
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    1.84,
+    1.84,
+    1.25
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "smooth": true,
+   "part": "Right Rear Wheel"
+  },
+  {
+   "name": "Transmission Case",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -9.36,
+    -15.15,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    34.32,
+    17.68,
+    15.6
+   ],
+   "color": [
+    0.2,
+    0.2,
+    0.21
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "edge": 2.08,
+   "steps": 2,
+   "part": "Transmission"
+  },
+  {
+   "name": "Differential Housing",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -27.04,
+    -21.91,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    17.68,
+    20.8,
+    18.72
+   ],
+   "color": [
+    0.2,
+    0.2,
+    0.21
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "edge": 3.12,
+   "steps": 2,
+   "part": "Differential"
+  },
+  {
+   "name": "Rockshaft Housing",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -23.92,
+    -9.95,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    13.52,
+    4.16,
+    12.48
+   ],
+   "color": [
+    0.2,
+    0.2,
+    0.21
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "edge": 1.04,
+   "part": "Hydraulic Lift",
+   "steps": 2
+  },
+  {
+   "name": "Left Final Drive Case",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -27.04,
+    -21.39,
+    16.64
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    11.44,
+    8.32,
+    11.44
+   ],
+   "color": [
+    0.2,
+    0.2,
+    0.21
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Final Drive",
+   "smooth": true
+  },
+  {
+   "name": "Left Axle Shaft",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -27.04,
+    -21.39,
+    17.68
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    4.68,
+    7.28,
+    4.68
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Final Drive",
+   "smooth": true
+  },
+  {
+   "name": "Left Brake Drum",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -24.96,
+    -24.51,
+    11.44
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    9.36,
+    3.12,
+    9.36
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Brake",
+   "smooth": true
+  },
+  {
+   "name": "Right Final Drive Case",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -27.04,
+    -21.39,
+    -16.64
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    11.44,
+    8.32,
+    11.44
+   ],
+   "color": [
+    0.2,
+    0.2,
+    0.21
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Final Drive",
+   "smooth": true
+  },
+  {
+   "name": "Right Axle Shaft",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -27.04,
+    -21.39,
+    -17.68
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    4.68,
+    7.28,
+    4.68
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Final Drive",
+   "smooth": true
+  },
+  {
+   "name": "Right Brake Drum",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -24.96,
+    -24.51,
+    -11.44
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    9.36,
+    3.12,
+    9.36
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Brake",
+   "smooth": true
+  },
+  {
+   "name": "Clutch Housing",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    12.22,
+    -16.19,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    11.96,
+    15.6,
+    13.52
+   ],
+   "color": [
+    0.2,
+    0.2,
+    0.21
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "edge": 2.08,
+   "part": "Clutch",
+   "steps": 2
+  },
+  {
+   "name": "Engine Block Body",
+   "shape": "Box",
+   "region": 1,
+   "pos": [
+    33.28,
+    -15.67,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    33.28,
+    15.6,
+    11.44
+   ],
+   "color": [
+    0.2,
+    0.2,
+    0.21
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 1,
+   "edge": 1.56,
+   "part": "Engine Block",
+   "steps": 2
+  },
+  {
+   "name": "Oil Pan",
+   "shape": "Box",
+   "region": 1,
+   "pos": [
+    33.28,
+    -24.51,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    30.16,
+    4.16,
+    10.4
+   ],
+   "color": [
+    0.2,
+    0.2,
+    0.21
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "edge": 1.04,
+   "steps": 2
+  },
+  {
+   "name": "Cylinder Head Body",
+   "shape": "Box",
+   "region": 1,
+   "pos": [
+    33.28,
+    -5.79,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    31.2,
+    4.68,
+    9.88
+   ],
+   "color": [
+    0.2,
+    0.2,
+    0.21
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "edge": 1.04,
+   "part": "Cylinder Head",
+   "steps": 2
+  },
+  {
+   "name": "Valve Cover Body",
+   "shape": "Box",
+   "region": 1,
+   "pos": [
+    33.28,
+    -2.15,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    27.04,
+    2.6,
+    7.8
+   ],
+   "color": [
+    0.2,
+    0.2,
+    0.21
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "edge": 1.04,
+   "part": "Valve Cover",
+   "steps": 2
+  },
+  {
+   "name": "Oil Filler",
+   "shape": "Round",
+   "region": 1,
+   "pos": [
+    21.84,
+    0.45,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.08,
+    2.08,
+    2.08
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Valve Cover",
+   "smooth": true
+  },
+  {
+   "name": "Intake Manifold",
+   "shape": "Box",
+   "region": 1,
+   "pos": [
+    33.28,
+    -9.95,
+    7.02
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    23.92,
+    2.6,
+    2.6
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.78,
+   "steps": 2
+  },
+  {
+   "name": "Carburetor Body",
+   "shape": "Box",
+   "region": 1,
+   "pos": [
+    33.28,
+    -14.11,
+    8.84
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    4.16,
+    4.68,
+    3.64
+   ],
+   "color": [
+    0.7,
+    0.66,
+    0.55
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.62,
+   "part": "Carburetor",
+   "steps": 2
+  },
+  {
+   "name": "Magneto Body",
+   "shape": "Box",
+   "region": 1,
+   "pos": [
+    44.72,
+    -13.07,
+    7.8
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    4.68,
+    5.2,
+    3.64
+   ],
+   "color": [
+    0.12,
+    0.12,
+    0.13
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.78,
+   "part": "Magneto",
+   "steps": 2
+  },
+  {
+   "name": "Magneto Cap",
+   "shape": "Round",
+   "region": 1,
+   "pos": [
+    44.72,
+    -9.69,
+    7.8
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    3.12,
+    1.56,
+    3.12
+   ],
+   "color": [
+    0.45,
+    0.2,
+    0.1
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Magneto",
+   "smooth": true
+  },
+  {
+   "name": "Plug Wire 1",
+   "shape": "Tube",
+   "region": 1,
+   "pos": [
+    32.76,
+    -5.79,
+    6.37
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    24.39,
+    6.71,
+    3.33
+   ],
+   "color": [
+    0.09,
+    0.09,
+    0.1
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     11.96,
+     -3.12,
+     1.43
+    ],
+    [
+     -11.96,
+     3.12,
+     -0.65
+    ],
+    [
+     -11.96,
+     1.04,
+     -1.43
+    ]
+   ],
+   "thick": 0.47,
+   "part": "Spark Plug Wires",
+   "smooth": true
+  },
+  {
+   "name": "Spark Plug 1",
+   "shape": "Round",
+   "region": 1,
+   "pos": [
+    20.8,
+    -5.27,
+    5.1
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.83,
+    1.56,
+    0.83
+   ],
+   "color": [
+    0.95,
+    0.95,
+    0.95
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Spark Plugs",
+   "smooth": true
+  },
+  {
+   "name": "Plug Wire 2",
+   "shape": "Tube",
+   "region": 1,
+   "pos": [
+    36.92,
+    -5.79,
+    6.37
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    16.07,
+    6.71,
+    3.33
+   ],
+   "color": [
+    0.09,
+    0.09,
+    0.1
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     7.8,
+     -3.12,
+     1.43
+    ],
+    [
+     -7.8,
+     3.12,
+     -0.65
+    ],
+    [
+     -7.8,
+     1.04,
+     -1.43
+    ]
+   ],
+   "thick": 0.47,
+   "part": "Spark Plug Wires",
+   "smooth": true
+  },
+  {
+   "name": "Spark Plug 2",
+   "shape": "Round",
+   "region": 1,
+   "pos": [
+    29.12,
+    -5.27,
+    5.1
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.83,
+    1.56,
+    0.83
+   ],
+   "color": [
+    0.95,
+    0.95,
+    0.95
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Spark Plugs",
+   "smooth": true
+  },
+  {
+   "name": "Plug Wire 3",
+   "shape": "Tube",
+   "region": 1,
+   "pos": [
+    41.08,
+    -5.79,
+    6.37
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    7.75,
+    6.71,
+    3.33
+   ],
+   "color": [
+    0.09,
+    0.09,
+    0.1
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     3.64,
+     -3.12,
+     1.43
+    ],
+    [
+     -3.64,
+     3.12,
+     -0.65
+    ],
+    [
+     -3.64,
+     1.04,
+     -1.43
+    ]
+   ],
+   "thick": 0.47,
+   "part": "Spark Plug Wires",
+   "smooth": true
+  },
+  {
+   "name": "Spark Plug 3",
+   "shape": "Round",
+   "region": 1,
+   "pos": [
+    37.44,
+    -5.27,
+    5.1
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.83,
+    1.56,
+    0.83
+   ],
+   "color": [
+    0.95,
+    0.95,
+    0.95
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Spark Plugs",
+   "smooth": true
+  },
+  {
+   "name": "Plug Wire 4",
+   "shape": "Tube",
+   "region": 1,
+   "pos": [
+    45.24,
+    -5.79,
+    6.37
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    1.51,
+    6.71,
+    3.33
+   ],
+   "color": [
+    0.09,
+    0.09,
+    0.1
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     -0.52,
+     -3.12,
+     1.43
+    ],
+    [
+     0.52,
+     3.12,
+     -0.65
+    ],
+    [
+     0.52,
+     1.04,
+     -1.43
+    ]
+   ],
+   "thick": 0.47,
+   "part": "Spark Plug Wires",
+   "smooth": true
+  },
+  {
+   "name": "Spark Plug 4",
+   "shape": "Round",
+   "region": 1,
+   "pos": [
+    45.76,
+    -5.27,
+    5.1
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.83,
+    1.56,
+    0.83
+   ],
+   "color": [
+    0.95,
+    0.95,
+    0.95
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Spark Plugs",
+   "smooth": true
+  },
+  {
+   "name": "Exhaust Manifold",
+   "shape": "Box",
+   "region": 1,
+   "pos": [
+    33.28,
+    -10.99,
+    -7.02
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    26.0,
+    3.12,
+    2.6
+   ],
+   "color": [
+    0.35,
+    0.26,
+    0.22
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.78,
+   "steps": 2
+  },
+  {
+   "name": "Generator Body",
+   "shape": "Round",
+   "region": 1,
+   "pos": [
+    45.76,
+    -8.91,
+    -7.8
+   ],
+   "rot": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    4.68,
+    10.4,
+    4.68
+   ],
+   "color": [
+    0.14,
+    0.14,
+    0.15
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Generator",
+   "smooth": true
+  },
+  {
+   "name": "Starter Body",
+   "shape": "Round",
+   "region": 1,
+   "pos": [
+    18.72,
+    -19.31,
+    -7.8
+   ],
+   "rot": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    4.16,
+    8.32,
+    4.16
+   ],
+   "color": [
+    0.14,
+    0.14,
+    0.15
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 2,
+   "part": "Starter",
+   "smooth": true
+  },
+  {
+   "name": "Oil Filter Can",
+   "shape": "Round",
+   "region": 1,
+   "pos": [
+    26.0,
+    -18.27,
+    -7.8
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    4.16,
+    6.24,
+    4.16
+   ],
+   "color": [
+    0.85,
+    0.75,
+    0.2
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Oil Filter",
+   "smooth": true
+  },
+  {
+   "name": "Fan Blades",
+   "shape": "Wheel",
+   "region": 1,
+   "pos": [
+    52.0,
+    -9.95,
+    0.0
+   ],
+   "rot": [
+    0,
+    90,
+    0
+   ],
+   "size": [
+    12.48,
+    12.48,
+    1.56
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.32
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 3,
+   "part": "Fan"
+  },
+  {
+   "name": "Water Pump Body",
+   "shape": "Round",
+   "region": 1,
+   "pos": [
+    50.44,
+    -13.07,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    4.16,
+    2.6,
+    4.16
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Water Pump",
+   "smooth": true
+  },
+  {
+   "name": "Radiator Core",
+   "shape": "Box",
+   "region": 1,
+   "pos": [
+    55.12,
+    -7.87,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    3.12,
+    22.88,
+    12.48
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.32
+   ],
+   "paint": false,
+   "finish": 1,
+   "special": 0,
+   "part": "Radiator",
+   "edge": 0.78,
+   "steps": 2
+  },
+  {
+   "name": "Radiator Cap",
+   "shape": "Round",
+   "region": 1,
+   "pos": [
+    55.12,
+    7.73,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.6,
+    1.56,
+    2.6
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Radiator",
+   "smooth": true
+  },
+  {
+   "name": "Upper Hose",
+   "shape": "Tube",
+   "region": 1,
+   "pos": [
+    51.74,
+    -1.11,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    5.3,
+    8.94,
+    1.66
+   ],
+   "color": [
+    0.09,
+    0.09,
+    0.1
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     -1.82,
+     -3.64,
+     0.0
+    ],
+    [
+     1.82,
+     3.64,
+     0.0
+    ]
+   ],
+   "thick": 1.66,
+   "part": "Radiator Hoses",
+   "smooth": true
+  },
+  {
+   "name": "Lower Hose",
+   "shape": "Tube",
+   "region": 1,
+   "pos": [
+    51.74,
+    -17.23,
+    2.08
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    5.3,
+    1.66,
+    1.66
+   ],
+   "color": [
+    0.09,
+    0.09,
+    0.1
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     -1.82,
+     0.0,
+     0.0
+    ],
+    [
+     1.82,
+     0.0,
+     0.0
+    ]
+   ],
+   "thick": 1.66,
+   "part": "Radiator Hoses",
+   "smooth": true
+  },
+  {
+   "name": "Battery Box",
+   "shape": "Box",
+   "region": 1,
+   "pos": [
+    46.8,
+    -18.27,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    6.24,
+    6.24,
+    9.36
+   ],
+   "color": [
+    0.09,
+    0.09,
+    0.1
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.62,
+   "part": "Battery",
+   "steps": 2
+  },
+  {
+   "name": "Hood Top",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    28.6,
+    3.05,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    59.28,
+    7.28,
+    15.6
+   ],
+   "color": [
+    0.95,
+    0.95,
+    0.92
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "edge": 1.56,
+   "steps": 2,
+   "part": "Hood"
+  },
+  {
+   "name": "Grille Frame",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    59.8,
+    -7.87,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    3.12,
+    29.12,
+    15.6
+   ],
+   "color": [
+    0.95,
+    0.95,
+    0.92
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "edge": 1.3,
+   "part": "Grille",
+   "steps": 2
+  },
+  {
+   "name": "Grille Mesh",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    61.46,
+    -7.87,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.52,
+    21.84,
+    12.48
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "paint": false,
+   "finish": 1,
+   "special": 0,
+   "part": "Grille",
+   "edge": 0.16,
+   "steps": 1
+  },
+  {
+   "name": "Left Hood Panel",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    31.72,
+    -4.75,
+    7.38
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    43.68,
+    6.24,
+    0.83
+   ],
+   "color": [
+    0.95,
+    0.95,
+    0.92
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.31,
+   "part": "Side Panels",
+   "steps": 1
+  },
+  {
+   "name": "Left Louver 1",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    42.64,
+    -4.75,
+    7.85
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.08,
+    4.68,
+    0.31
+   ],
+   "color": [
+    0.12,
+    0.12,
+    0.12
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.1,
+   "steps": 1,
+   "part": "Side Panels"
+  },
+  {
+   "name": "Left Louver 2",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    39.0,
+    -4.75,
+    7.85
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.08,
+    4.68,
+    0.31
+   ],
+   "color": [
+    0.12,
+    0.12,
+    0.12
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.1,
+   "steps": 1,
+   "part": "Side Panels"
+  },
+  {
+   "name": "Left Louver 3",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    35.36,
+    -4.75,
+    7.85
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.08,
+    4.68,
+    0.31
+   ],
+   "color": [
+    0.12,
+    0.12,
+    0.12
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.1,
+   "steps": 1,
+   "part": "Side Panels"
+  },
+  {
+   "name": "Left Louver 4",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    31.72,
+    -4.75,
+    7.85
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.08,
+    4.68,
+    0.31
+   ],
+   "color": [
+    0.12,
+    0.12,
+    0.12
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.1,
+   "steps": 1,
+   "part": "Side Panels"
+  },
+  {
+   "name": "Right Hood Panel",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    31.72,
+    -4.75,
+    -7.38
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    43.68,
+    6.24,
+    0.83
+   ],
+   "color": [
+    0.95,
+    0.95,
+    0.92
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.31,
+   "part": "Side Panels",
+   "steps": 1
+  },
+  {
+   "name": "Right Louver 1",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    42.64,
+    -4.75,
+    -7.85
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.08,
+    4.68,
+    0.31
+   ],
+   "color": [
+    0.12,
+    0.12,
+    0.12
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.1,
+   "steps": 1,
+   "part": "Side Panels"
+  },
+  {
+   "name": "Right Louver 2",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    39.0,
+    -4.75,
+    -7.85
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.08,
+    4.68,
+    0.31
+   ],
+   "color": [
+    0.12,
+    0.12,
+    0.12
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.1,
+   "steps": 1,
+   "part": "Side Panels"
+  },
+  {
+   "name": "Right Louver 3",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    35.36,
+    -4.75,
+    -7.85
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.08,
+    4.68,
+    0.31
+   ],
+   "color": [
+    0.12,
+    0.12,
+    0.12
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.1,
+   "steps": 1,
+   "part": "Side Panels"
+  },
+  {
+   "name": "Right Louver 4",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    31.72,
+    -4.75,
+    -7.85
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.08,
+    4.68,
+    0.31
+   ],
+   "color": [
+    0.12,
+    0.12,
+    0.12
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.1,
+   "steps": 1,
+   "part": "Side Panels"
+  },
+  {
+   "name": "Fuel Cap",
+   "shape": "Round",
+   "region": 2,
+   "pos": [
+    10.4,
+    7.31,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    3.12,
+    1.25,
+    3.12
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Fuel Tank",
+   "smooth": true
+  },
+  {
+   "name": "Fuel Tank Body",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    14.56,
+    2.01,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    26.0,
+    6.24,
+    13.52
+   ],
+   "color": [
+    0.95,
+    0.95,
+    0.92
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "edge": 1.56,
+   "part": "Fuel Tank",
+   "steps": 2
+  },
+  {
+   "name": "Sediment Bowl Valve",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    6.24,
+    -2.15,
+    3.12
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    1.56,
+    1.56,
+    1.56
+   ],
+   "color": [
+    0.7,
+    0.62,
+    0.3
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Fuel Tank",
+   "edge": 0.47,
+   "steps": 2
+  },
+  {
+   "name": "Sediment Bowl",
+   "shape": "Round",
+   "region": 2,
+   "pos": [
+    6.24,
+    -4.23,
+    3.12
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    1.87,
+    2.08,
+    1.87
+   ],
+   "color": [
+    0.55,
+    0.75,
+    0.85
+   ],
+   "paint": false,
+   "finish": 4,
+   "special": 0,
+   "part": "Fuel Tank",
+   "smooth": true
+  },
+  {
+   "name": "Left Light Bracket",
+   "shape": "Tube",
+   "region": 2,
+   "pos": [
+    51.48,
+    0.45,
+    9.36
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    1.77,
+    2.81,
+    3.85
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     -0.52,
+     -1.04,
+     -1.56
+    ],
+    [
+     0.52,
+     1.04,
+     1.56
+    ]
+   ],
+   "thick": 0.73,
+   "part": "Headlights",
+   "smooth": true
+  },
+  {
+   "name": "Left Headlight Housing",
+   "shape": "Round",
+   "region": 2,
+   "pos": [
+    52.52,
+    2.53,
+    11.44
+   ],
+   "rot": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    4.68,
+    3.64,
+    4.68
+   ],
+   "color": [
+    0.95,
+    0.95,
+    0.92
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "part": "Headlights",
+   "smooth": true
+  },
+  {
+   "name": "Left Headlight Lens",
+   "shape": "Round",
+   "region": 2,
+   "pos": [
+    54.5,
+    2.53,
+    11.44
+   ],
+   "rot": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    3.85,
+    0.42,
+    3.85
+   ],
+   "color": [
+    0.96,
+    0.95,
+    0.86
+   ],
+   "paint": false,
+   "finish": 2,
+   "special": 0,
+   "part": "Headlights",
+   "smooth": true
+  },
+  {
+   "name": "Right Light Bracket",
+   "shape": "Tube",
+   "region": 2,
+   "pos": [
+    51.48,
+    0.45,
+    -9.36
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    1.77,
+    2.81,
+    3.85
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     -0.52,
+     -1.04,
+     1.56
+    ],
+    [
+     0.52,
+     1.04,
+     -1.56
+    ]
+   ],
+   "thick": 0.73,
+   "part": "Headlights",
+   "smooth": true
+  },
+  {
+   "name": "Right Headlight Housing",
+   "shape": "Round",
+   "region": 2,
+   "pos": [
+    52.52,
+    2.53,
+    -11.44
+   ],
+   "rot": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    4.68,
+    3.64,
+    4.68
+   ],
+   "color": [
+    0.95,
+    0.95,
+    0.92
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "part": "Headlights",
+   "smooth": true
+  },
+  {
+   "name": "Right Headlight Lens",
+   "shape": "Round",
+   "region": 2,
+   "pos": [
+    54.5,
+    2.53,
+    -11.44
+   ],
+   "rot": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    3.85,
+    0.42,
+    3.85
+   ],
+   "color": [
+    0.96,
+    0.95,
+    0.86
+   ],
+   "paint": false,
+   "finish": 2,
+   "special": 0,
+   "part": "Headlights",
+   "smooth": true
+  },
+  {
+   "name": "Front Bolster",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    49.92,
+    -20.35,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    9.36,
+    7.28,
+    12.48
+   ],
+   "color": [
+    0.2,
+    0.2,
+    0.21
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "edge": 1.56,
+   "part": "Front Bolster",
+   "steps": 2
+  },
+  {
+   "name": "Axle Beam",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    47.84,
+    -26.59,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    4.16,
+    3.64,
+    33.28
+   ],
+   "color": [
+    0.2,
+    0.2,
+    0.21
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "edge": 1.04,
+   "part": "Front Axle",
+   "steps": 2
+  },
+  {
+   "name": "Left Spindle",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    47.84,
+    -27.63,
+    17.16
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.08,
+    6.24,
+    2.08
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Front Axle",
+   "smooth": true
+  },
+  {
+   "name": "Right Spindle",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    47.84,
+    -27.63,
+    -17.16
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.08,
+    6.24,
+    2.08
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Front Axle",
+   "smooth": true
+  },
+  {
+   "name": "Tie Rod Bar",
+   "shape": "Tube",
+   "region": 3,
+   "pos": [
+    43.68,
+    -28.67,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.83,
+    0.83,
+    34.11
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     0.0,
+     0.0,
+     16.64
+    ],
+    [
+     0.0,
+     0.0,
+     -16.64
+    ]
+   ],
+   "thick": 0.83,
+   "part": "Tie Rod",
+   "smooth": true
+  },
+  {
+   "name": "Left Front Tire Casing",
+   "shape": "Spin",
+   "region": 3,
+   "pos": [
+    47.84,
+    -29.71,
+    20.8
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    22.05,
+    4.68,
+    22.05
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 3,
+   "special": 0,
+   "points": [
+    [
+     6.19,
+     -1.66
+    ],
+    [
+     8.25,
+     -2.34
+    ],
+    [
+     10.11,
+     -1.98
+    ],
+    [
+     11.02,
+     -1.14
+    ],
+    [
+     11.02,
+     1.14
+    ],
+    [
+     10.11,
+     1.98
+    ],
+    [
+     8.25,
+     2.34
+    ],
+    [
+     6.19,
+     1.66
+    ],
+    [
+     6.19,
+     -1.66
+    ]
+   ],
+   "sides": 28,
+   "part": "Left Front Tire",
+   "smooth": true
+  },
+  {
+   "name": "Left Front Tire Rib 1",
+   "shape": "Spin",
+   "region": 3,
+   "pos": [
+    47.84,
+    -29.71,
+    19.64
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    22.88,
+    0.73,
+    22.88
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "points": [
+    [
+     10.14,
+     -0.36
+    ],
+    [
+     11.44,
+     -0.21
+    ],
+    [
+     11.44,
+     0.21
+    ],
+    [
+     10.14,
+     0.36
+    ]
+   ],
+   "sides": 32,
+   "part": "Left Front Tire",
+   "smooth": true
+  },
+  {
+   "name": "Left Front Tire Rib 2",
+   "shape": "Spin",
+   "region": 3,
+   "pos": [
+    47.84,
+    -29.71,
+    20.8
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    22.88,
+    0.73,
+    22.88
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "points": [
+    [
+     10.14,
+     -0.36
+    ],
+    [
+     11.44,
+     -0.21
+    ],
+    [
+     11.44,
+     0.21
+    ],
+    [
+     10.14,
+     0.36
+    ]
+   ],
+   "sides": 32,
+   "part": "Left Front Tire",
+   "smooth": true
+  },
+  {
+   "name": "Left Front Tire Rib 3",
+   "shape": "Spin",
+   "region": 3,
+   "pos": [
+    47.84,
+    -29.71,
+    21.96
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    22.88,
+    0.73,
+    22.88
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "points": [
+    [
+     10.14,
+     -0.36
+    ],
+    [
+     11.44,
+     -0.21
+    ],
+    [
+     11.44,
+     0.21
+    ],
+    [
+     10.14,
+     0.36
+    ]
+   ],
+   "sides": 32,
+   "part": "Left Front Tire",
+   "smooth": true
+  },
+  {
+   "name": "Left Front Wheel Rim",
+   "shape": "Spin",
+   "region": 3,
+   "pos": [
+    47.84,
+    -29.71,
+    20.8
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    13.21,
+    3.33,
+    13.21
+   ],
+   "color": [
+    0.95,
+    0.78,
+    0.12
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "points": [
+    [
+     5.98,
+     -1.51
+    ],
+    [
+     6.6,
+     -1.66
+    ],
+    [
+     6.6,
+     -1.04
+    ],
+    [
+     5.82,
+     -0.62
+    ],
+    [
+     5.82,
+     0.62
+    ],
+    [
+     6.6,
+     1.04
+    ],
+    [
+     6.6,
+     1.66
+    ],
+    [
+     5.98,
+     1.51
+    ],
+    [
+     5.56,
+     1.51
+    ],
+    [
+     5.56,
+     -1.51
+    ],
+    [
+     5.98,
+     -1.51
+    ]
+   ],
+   "sides": 32,
+   "part": "Left Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Front Wheel Center",
+   "shape": "Spin",
+   "region": 3,
+   "pos": [
+    47.84,
+    -29.71,
+    21.42
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    11.34,
+    1.25,
+    11.34
+   ],
+   "color": [
+    0.95,
+    0.78,
+    0.12
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "points": [
+    [
+     0.0,
+     0.0
+    ],
+    [
+     2.69,
+     0.0
+    ],
+    [
+     3.29,
+     -0.62
+    ],
+    [
+     5.67,
+     -0.83
+    ],
+    [
+     5.67,
+     -1.25
+    ],
+    [
+     0.0,
+     -1.25
+    ]
+   ],
+   "sides": 28,
+   "part": "Left Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Front Wheel Hole 1",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    52.11,
+    -28.57,
+    20.95
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.96,
+    0.31,
+    0.96
+   ],
+   "color": [
+    0.07,
+    0.07,
+    0.08
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Front Wheel Hole 2",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    46.7,
+    -25.44,
+    20.95
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.96,
+    0.31,
+    0.96
+   ],
+   "color": [
+    0.07,
+    0.07,
+    0.08
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Front Wheel Hole 3",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    43.57,
+    -30.85,
+    20.95
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.96,
+    0.31,
+    0.96
+   ],
+   "color": [
+    0.07,
+    0.07,
+    0.08
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Front Wheel Hole 4",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    48.98,
+    -33.98,
+    20.95
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.96,
+    0.31,
+    0.96
+   ],
+   "color": [
+    0.07,
+    0.07,
+    0.08
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Front Wheel Hub",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    47.84,
+    -29.71,
+    21.73
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    3.12,
+    1.35,
+    3.12
+   ],
+   "color": [
+    0.95,
+    0.78,
+    0.12
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Front Wheel Lug Nut 1",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    48.96,
+    -29.71,
+    22.56
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.42,
+    0.62,
+    0.42
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Front Wheel Lug Nut 2",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    48.4,
+    -28.74,
+    22.56
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.42,
+    0.62,
+    0.42
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Front Wheel Lug Nut 3",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    47.28,
+    -28.74,
+    22.56
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.42,
+    0.62,
+    0.42
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Front Wheel Lug Nut 4",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    46.72,
+    -29.71,
+    22.56
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.42,
+    0.62,
+    0.42
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Front Wheel Lug Nut 5",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    47.28,
+    -30.68,
+    22.56
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.42,
+    0.62,
+    0.42
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Front Wheel Lug Nut 6",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    48.4,
+    -30.68,
+    22.56
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.42,
+    0.62,
+    0.42
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Left Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Left Front Wheel Cap",
+   "shape": "Ball",
+   "region": 3,
+   "pos": [
+    47.84,
+    -29.71,
+    22.67
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    1.31,
+    1.31,
+    1.25
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "smooth": true,
+   "part": "Left Front Wheel"
+  },
+  {
+   "name": "Right Front Tire Casing",
+   "shape": "Spin",
+   "region": 3,
+   "pos": [
+    47.84,
+    -29.71,
+    -20.8
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    22.05,
+    4.68,
+    22.05
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 3,
+   "special": 0,
+   "points": [
+    [
+     6.19,
+     -1.66
+    ],
+    [
+     8.25,
+     -2.34
+    ],
+    [
+     10.11,
+     -1.98
+    ],
+    [
+     11.02,
+     -1.14
+    ],
+    [
+     11.02,
+     1.14
+    ],
+    [
+     10.11,
+     1.98
+    ],
+    [
+     8.25,
+     2.34
+    ],
+    [
+     6.19,
+     1.66
+    ],
+    [
+     6.19,
+     -1.66
+    ]
+   ],
+   "sides": 28,
+   "part": "Right Front Tire",
+   "smooth": true
+  },
+  {
+   "name": "Right Front Tire Rib 1",
+   "shape": "Spin",
+   "region": 3,
+   "pos": [
+    47.84,
+    -29.71,
+    -21.96
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    22.88,
+    0.73,
+    22.88
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "points": [
+    [
+     10.14,
+     -0.36
+    ],
+    [
+     11.44,
+     -0.21
+    ],
+    [
+     11.44,
+     0.21
+    ],
+    [
+     10.14,
+     0.36
+    ]
+   ],
+   "sides": 32,
+   "part": "Right Front Tire",
+   "smooth": true
+  },
+  {
+   "name": "Right Front Tire Rib 2",
+   "shape": "Spin",
+   "region": 3,
+   "pos": [
+    47.84,
+    -29.71,
+    -20.8
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    22.88,
+    0.73,
+    22.88
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "points": [
+    [
+     10.14,
+     -0.36
+    ],
+    [
+     11.44,
+     -0.21
+    ],
+    [
+     11.44,
+     0.21
+    ],
+    [
+     10.14,
+     0.36
+    ]
+   ],
+   "sides": 32,
+   "part": "Right Front Tire",
+   "smooth": true
+  },
+  {
+   "name": "Right Front Tire Rib 3",
+   "shape": "Spin",
+   "region": 3,
+   "pos": [
+    47.84,
+    -29.71,
+    -19.64
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    22.88,
+    0.73,
+    22.88
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "points": [
+    [
+     10.14,
+     -0.36
+    ],
+    [
+     11.44,
+     -0.21
+    ],
+    [
+     11.44,
+     0.21
+    ],
+    [
+     10.14,
+     0.36
+    ]
+   ],
+   "sides": 32,
+   "part": "Right Front Tire",
+   "smooth": true
+  },
+  {
+   "name": "Right Front Wheel Rim",
+   "shape": "Spin",
+   "region": 3,
+   "pos": [
+    47.84,
+    -29.71,
+    -20.8
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    13.21,
+    3.33,
+    13.21
+   ],
+   "color": [
+    0.95,
+    0.78,
+    0.12
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "points": [
+    [
+     5.98,
+     -1.51
+    ],
+    [
+     6.6,
+     -1.66
+    ],
+    [
+     6.6,
+     -1.04
+    ],
+    [
+     5.82,
+     -0.62
+    ],
+    [
+     5.82,
+     0.62
+    ],
+    [
+     6.6,
+     1.04
+    ],
+    [
+     6.6,
+     1.66
+    ],
+    [
+     5.98,
+     1.51
+    ],
+    [
+     5.56,
+     1.51
+    ],
+    [
+     5.56,
+     -1.51
+    ],
+    [
+     5.98,
+     -1.51
+    ]
+   ],
+   "sides": 32,
+   "part": "Right Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Front Wheel Center",
+   "shape": "Spin",
+   "region": 3,
+   "pos": [
+    47.84,
+    -29.71,
+    -21.42
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    11.34,
+    1.25,
+    11.34
+   ],
+   "color": [
+    0.95,
+    0.78,
+    0.12
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "points": [
+    [
+     0.0,
+     0.0
+    ],
+    [
+     2.69,
+     0.0
+    ],
+    [
+     3.29,
+     0.62
+    ],
+    [
+     5.67,
+     0.83
+    ],
+    [
+     5.67,
+     1.25
+    ],
+    [
+     0.0,
+     1.25
+    ]
+   ],
+   "sides": 28,
+   "part": "Right Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Front Wheel Hole 1",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    52.11,
+    -28.57,
+    -20.95
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.96,
+    0.31,
+    0.96
+   ],
+   "color": [
+    0.07,
+    0.07,
+    0.08
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Front Wheel Hole 2",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    46.7,
+    -25.44,
+    -20.95
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.96,
+    0.31,
+    0.96
+   ],
+   "color": [
+    0.07,
+    0.07,
+    0.08
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Front Wheel Hole 3",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    43.57,
+    -30.85,
+    -20.95
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.96,
+    0.31,
+    0.96
+   ],
+   "color": [
+    0.07,
+    0.07,
+    0.08
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Front Wheel Hole 4",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    48.98,
+    -33.98,
+    -20.95
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.96,
+    0.31,
+    0.96
+   ],
+   "color": [
+    0.07,
+    0.07,
+    0.08
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Front Wheel Hub",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    47.84,
+    -29.71,
+    -21.73
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    3.12,
+    1.35,
+    3.12
+   ],
+   "color": [
+    0.95,
+    0.78,
+    0.12
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Front Wheel Lug Nut 1",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    48.96,
+    -29.71,
+    -22.56
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.42,
+    0.62,
+    0.42
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Front Wheel Lug Nut 2",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    48.4,
+    -28.74,
+    -22.56
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.42,
+    0.62,
+    0.42
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Front Wheel Lug Nut 3",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    47.28,
+    -28.74,
+    -22.56
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.42,
+    0.62,
+    0.42
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Front Wheel Lug Nut 4",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    46.72,
+    -29.71,
+    -22.56
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.42,
+    0.62,
+    0.42
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Front Wheel Lug Nut 5",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    47.28,
+    -30.68,
+    -22.56
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.42,
+    0.62,
+    0.42
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Front Wheel Lug Nut 6",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    48.4,
+    -30.68,
+    -22.56
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "size": [
+    0.42,
+    0.62,
+    0.42
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Right Front Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Right Front Wheel Cap",
+   "shape": "Ball",
+   "region": 3,
+   "pos": [
+    47.84,
+    -29.71,
+    -22.67
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    1.31,
+    1.31,
+    1.25
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "smooth": true,
+   "part": "Right Front Wheel"
+  },
+  {
+   "name": "Platform Deck",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    -28.08,
+    -10.99,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    28.08,
+    1.25,
+    33.28
+   ],
+   "color": [
+    0.18,
+    0.18,
+    0.19
+   ],
+   "paint": false,
+   "finish": 1,
+   "special": 0,
+   "edge": 0.31,
+   "part": "Platform",
+   "steps": 1
+  },
+  {
+   "name": "Left Fender Arc",
+   "shape": "Outline",
+   "region": 2,
+   "pos": [
+    -27.04,
+    -3.23,
+    23.92
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    34.66,
+    8.92,
+    13.52
+   ],
+   "color": [
+    0.95,
+    0.95,
+    0.92
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "points": [
+    [
+     17.33,
+     -3.62
+    ],
+    [
+     14.54,
+     -0.83
+    ],
+    [
+     11.31,
+     1.42
+    ],
+    [
+     7.74,
+     3.09
+    ],
+    [
+     3.93,
+     4.11
+    ],
+    [
+     0.0,
+     4.46
+    ],
+    [
+     -3.93,
+     4.11
+    ],
+    [
+     -7.74,
+     3.09
+    ],
+    [
+     -11.31,
+     1.42
+    ],
+    [
+     -14.54,
+     -0.83
+    ],
+    [
+     -17.33,
+     -3.62
+    ],
+    [
+     -16.33,
+     -4.46
+    ],
+    [
+     -13.7,
+     -1.83
+    ],
+    [
+     -10.66,
+     0.3
+    ],
+    [
+     -7.29,
+     1.87
+    ],
+    [
+     -3.7,
+     2.83
+    ],
+    [
+     0.0,
+     3.16
+    ],
+    [
+     3.7,
+     2.83
+    ],
+    [
+     7.29,
+     1.87
+    ],
+    [
+     10.66,
+     0.3
+    ],
+    [
+     13.7,
+     -1.83
+    ],
+    [
+     16.33,
+     -4.46
+    ]
+   ],
+   "cuts": [],
+   "part": "Left Fender"
+  },
+  {
+   "name": "Left Pedal Arm",
+   "shape": "Tube",
+   "region": 2,
+   "pos": [
+    -10.92,
+    -12.55,
+    9.36
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    3.95,
+    10.19,
+    1.87
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     -1.56,
+     -4.68,
+     -0.52
+    ],
+    [
+     1.56,
+     4.68,
+     0.52
+    ]
+   ],
+   "thick": 0.83,
+   "part": "Pedals",
+   "smooth": true
+  },
+  {
+   "name": "Left Pedal Pad",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    -8.84,
+    -7.35,
+    9.88
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.6,
+    0.62,
+    2.6
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.16,
+   "part": "Pedals",
+   "steps": 1
+  },
+  {
+   "name": "Left Step",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    -11.44,
+    -20.35,
+    15.6
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    6.24,
+    0.73,
+    5.2
+   ],
+   "color": [
+    0.18,
+    0.18,
+    0.19
+   ],
+   "paint": false,
+   "finish": 1,
+   "special": 0,
+   "edge": 0.16,
+   "part": "Platform",
+   "steps": 1
+  },
+  {
+   "name": "Right Fender Arc",
+   "shape": "Outline",
+   "region": 2,
+   "pos": [
+    -27.04,
+    -3.23,
+    -23.92
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    34.66,
+    8.92,
+    13.52
+   ],
+   "color": [
+    0.95,
+    0.95,
+    0.92
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "points": [
+    [
+     17.33,
+     -3.62
+    ],
+    [
+     14.54,
+     -0.83
+    ],
+    [
+     11.31,
+     1.42
+    ],
+    [
+     7.74,
+     3.09
+    ],
+    [
+     3.93,
+     4.11
+    ],
+    [
+     0.0,
+     4.46
+    ],
+    [
+     -3.93,
+     4.11
+    ],
+    [
+     -7.74,
+     3.09
+    ],
+    [
+     -11.31,
+     1.42
+    ],
+    [
+     -14.54,
+     -0.83
+    ],
+    [
+     -17.33,
+     -3.62
+    ],
+    [
+     -16.33,
+     -4.46
+    ],
+    [
+     -13.7,
+     -1.83
+    ],
+    [
+     -10.66,
+     0.3
+    ],
+    [
+     -7.29,
+     1.87
+    ],
+    [
+     -3.7,
+     2.83
+    ],
+    [
+     0.0,
+     3.16
+    ],
+    [
+     3.7,
+     2.83
+    ],
+    [
+     7.29,
+     1.87
+    ],
+    [
+     10.66,
+     0.3
+    ],
+    [
+     13.7,
+     -1.83
+    ],
+    [
+     16.33,
+     -4.46
+    ]
+   ],
+   "cuts": [],
+   "part": "Right Fender"
+  },
+  {
+   "name": "Right Pedal Arm",
+   "shape": "Tube",
+   "region": 2,
+   "pos": [
+    -10.92,
+    -12.55,
+    -9.36
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    3.95,
+    10.19,
+    1.87
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     -1.56,
+     -4.68,
+     0.52
+    ],
+    [
+     1.56,
+     4.68,
+     -0.52
+    ]
+   ],
+   "thick": 0.83,
+   "part": "Pedals",
+   "smooth": true
+  },
+  {
+   "name": "Right Pedal Pad",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    -8.84,
+    -7.35,
+    -9.88
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.6,
+    0.62,
+    2.6
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.16,
+   "part": "Pedals",
+   "steps": 1
+  },
+  {
+   "name": "Right Step",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    -11.44,
+    -20.35,
+    -15.6
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    6.24,
+    0.73,
+    5.2
+   ],
+   "color": [
+    0.18,
+    0.18,
+    0.19
+   ],
+   "paint": false,
+   "finish": 1,
+   "special": 0,
+   "edge": 0.16,
+   "part": "Platform",
+   "steps": 1
+  },
+  {
+   "name": "Seat Spring Bar",
+   "shape": "Tube",
+   "region": 2,
+   "pos": [
+    -29.12,
+    -1.89,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    17.89,
+    17.37,
+    1.25
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     8.32,
+     -8.06,
+     0.0
+    ],
+    [
+     -5.2,
+     6.5,
+     0.0
+    ],
+    [
+     -8.32,
+     8.06,
+     0.0
+    ]
+   ],
+   "thick": 1.25,
+   "part": "Seat",
+   "smooth": true
+  },
+  {
+   "name": "Seat Pan",
+   "shape": "Spin",
+   "region": 2,
+   "pos": [
+    -38.48,
+    8.77,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    -4
+   ],
+   "size": [
+    13.52,
+    3.12,
+    13.52
+   ],
+   "color": [
+    0.15,
+    0.15,
+    0.16
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "smooth": true,
+   "points": [
+    [
+     0.0,
+     -1.04
+    ],
+    [
+     5.72,
+     -1.04
+    ],
+    [
+     6.76,
+     0.0
+    ],
+    [
+     7.02,
+     2.08
+    ],
+    [
+     6.24,
+     2.08
+    ],
+    [
+     5.2,
+     0.26
+    ],
+    [
+     0.0,
+     0.26
+    ]
+   ],
+   "sides": 28,
+   "part": "Seat"
+  },
+  {
+   "name": "Seat Cushion",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    -38.48,
+    9.55,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    9.36,
+    1.25,
+    10.4
+   ],
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.52,
+   "part": "Seat",
+   "steps": 1
+  },
+  {
+   "name": "Steering Shaft",
+   "shape": "Tube",
+   "region": 2,
+   "pos": [
+    12.48,
+    13.32,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    69.78,
+    12.84,
+    1.14
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     34.32,
+     -5.85,
+     0.0
+    ],
+    [
+     -11.44,
+     -5.07,
+     0.0
+    ],
+    [
+     -34.32,
+     5.85,
+     0.0
+    ]
+   ],
+   "thick": 1.14,
+   "part": "Steering Column",
+   "smooth": true
+  },
+  {
+   "name": "Steering Wheel Rim",
+   "shape": "Spin",
+   "region": 2,
+   "pos": [
+    -23.92,
+    20.21,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    40
+   ],
+   "size": [
+    11.13,
+    1.25,
+    11.13
+   ],
+   "color": [
+    0.09,
+    0.09,
+    0.1
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "smooth": true,
+   "points": [
+    [
+     5.56,
+     0.0
+    ],
+    [
+     5.38,
+     0.44
+    ],
+    [
+     4.94,
+     0.62
+    ],
+    [
+     4.5,
+     0.44
+    ],
+    [
+     4.32,
+     0.0
+    ],
+    [
+     4.5,
+     -0.44
+    ],
+    [
+     4.94,
+     -0.62
+    ],
+    [
+     5.38,
+     -0.44
+    ],
+    [
+     5.56,
+     -0.0
+    ]
+   ],
+   "sides": 24,
+   "part": "Steering Wheel"
+  },
+  {
+   "name": "Steering Hub",
+   "shape": "Round",
+   "region": 2,
+   "pos": [
+    -23.92,
+    20.21,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    40
+   ],
+   "size": [
+    1.77,
+    1.14,
+    1.77
+   ],
+   "color": [
+    0.09,
+    0.09,
+    0.1
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Steering Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Steering Spoke 1",
+   "shape": "Tube",
+   "region": 2,
+   "pos": [
+    -23.92,
+    20.21,
+    2.34
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.47,
+    0.47,
+    5.15
+   ],
+   "color": [
+    0.09,
+    0.09,
+    0.1
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     0.0,
+     0.0,
+     -2.34
+    ],
+    [
+     0.0,
+     0.0,
+     2.34
+    ]
+   ],
+   "thick": 0.47,
+   "part": "Steering Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Steering Spoke 2",
+   "shape": "Tube",
+   "region": 2,
+   "pos": [
+    -25.47,
+    18.9,
+    -1.17
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    3.57,
+    3.07,
+    2.81
+   ],
+   "color": [
+    0.09,
+    0.09,
+    0.1
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     1.55,
+     1.31,
+     1.17
+    ],
+    [
+     -1.55,
+     -1.31,
+     -1.17
+    ]
+   ],
+   "thick": 0.47,
+   "part": "Steering Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Steering Spoke 3",
+   "shape": "Tube",
+   "region": 2,
+   "pos": [
+    -22.37,
+    21.52,
+    -1.17
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    3.57,
+    3.07,
+    2.81
+   ],
+   "color": [
+    0.09,
+    0.09,
+    0.1
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     -1.55,
+     -1.31,
+     1.17
+    ],
+    [
+     1.55,
+     1.31,
+     -1.17
+    ]
+   ],
+   "thick": 0.47,
+   "part": "Steering Wheel",
+   "smooth": true
+  },
+  {
+   "name": "Dash Panel",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    0.0,
+    1.49,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    1.04,
+    8.32,
+    14.56
+   ],
+   "color": [
+    0.95,
+    0.95,
+    0.92
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.31,
+   "part": "Dash",
+   "steps": 1
+  },
+  {
+   "name": "Gauge 1",
+   "shape": "Round",
+   "region": 2,
+   "pos": [
+    -0.73,
+    3.05,
+    -3.12
+   ],
+   "rot": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    2.29,
+    0.52,
+    2.29
+   ],
+   "color": [
+    0.95,
+    0.95,
+    0.95
+   ],
+   "paint": false,
+   "finish": 2,
+   "special": 0,
+   "part": "Gauges",
+   "smooth": true
+  },
+  {
+   "name": "Gauge 2",
+   "shape": "Round",
+   "region": 2,
+   "pos": [
+    -0.73,
+    3.05,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    2.29,
+    0.52,
+    2.29
+   ],
+   "color": [
+    0.95,
+    0.95,
+    0.95
+   ],
+   "paint": false,
+   "finish": 2,
+   "special": 0,
+   "part": "Gauges",
+   "smooth": true
+  },
+  {
+   "name": "Gauge 3",
+   "shape": "Round",
+   "region": 2,
+   "pos": [
+    -0.73,
+    3.05,
+    3.12
+   ],
+   "rot": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    2.29,
+    0.52,
+    2.29
+   ],
+   "color": [
+    0.95,
+    0.95,
+    0.95
+   ],
+   "paint": false,
+   "finish": 2,
+   "special": 0,
+   "part": "Gauges",
+   "smooth": true
+  },
+  {
+   "name": "Gear Shift Lever",
+   "shape": "Tube",
+   "region": 2,
+   "pos": [
+    -5.72,
+    -2.15,
+    2.6
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    3.8,
+    12.12,
+    1.72
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     1.56,
+     -5.72,
+     -0.52
+    ],
+    [
+     -1.56,
+     5.72,
+     0.52
+    ]
+   ],
+   "thick": 0.68,
+   "part": "Gear Shift",
+   "smooth": true
+  },
+  {
+   "name": "Shift Knob",
+   "shape": "Ball",
+   "region": 2,
+   "pos": [
+    -7.28,
+    4.09,
+    3.12
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    1.56,
+    1.56,
+    1.56
+   ],
+   "color": [
+    0.09,
+    0.09,
+    0.1
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "smooth": true,
+   "part": "Gear Shift"
+  },
+  {
+   "name": "Hydraulic Lever",
+   "shape": "Tube",
+   "region": 3,
+   "pos": [
+    -22.88,
+    -5.79,
+    -6.24
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.7,
+    6.86,
+    2.7
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     -1.04,
+     -3.12,
+     1.04
+    ],
+    [
+     1.04,
+     3.12,
+     -1.04
+    ]
+   ],
+   "thick": 0.62,
+   "part": "Hydraulic Lift",
+   "smooth": true
+  },
+  {
+   "name": "Hydraulic Knob",
+   "shape": "Ball",
+   "region": 3,
+   "pos": [
+    -21.84,
+    -2.15,
+    -7.28
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    1.35,
+    1.35,
+    1.35
+   ],
+   "color": [
+    0.75,
+    0.12,
+    0.1
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "smooth": true,
+   "part": "Hydraulic Lift"
+  },
+  {
+   "name": "Toolbox Body",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    -3.12,
+    -13.07,
+    -8.32
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    6.24,
+    4.16,
+    3.12
+   ],
+   "color": [
+    0.95,
+    0.95,
+    0.92
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.52,
+   "part": "Toolbox",
+   "steps": 2
+  },
+  {
+   "name": "Drawbar Bar",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -38.48,
+    -27.63,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    22.88,
+    1.25,
+    3.12
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.31,
+   "part": "Drawbar",
+   "steps": 1
+  },
+  {
+   "name": "Drawbar Pin",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -47.84,
+    -26.59,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    1.04,
+    2.6,
+    1.04
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "Drawbar",
+   "smooth": true
+  },
+  {
+   "name": "Left Lower Link",
+   "shape": "Tube",
+   "region": 3,
+   "pos": [
+    -37.44,
+    -25.03,
+    8.06
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    26.31,
+    4.47,
+    3.95
+   ],
+   "color": [
+    0.2,
+    0.2,
+    0.21
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     12.48,
+     1.56,
+     -1.3
+    ],
+    [
+     -12.48,
+     -1.56,
+     1.3
+    ]
+   ],
+   "thick": 1.35,
+   "part": "Three-Point Hitch",
+   "smooth": true
+  },
+  {
+   "name": "Left Lift Rod",
+   "shape": "Tube",
+   "region": 3,
+   "pos": [
+    -37.96,
+    -17.23,
+    6.76
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    10.19,
+    15.39,
+    3.95
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     4.68,
+     7.28,
+     -1.56
+    ],
+    [
+     -4.68,
+     -7.28,
+     1.56
+    ]
+   ],
+   "thick": 0.83,
+   "part": "Three-Point Hitch",
+   "smooth": true
+  },
+  {
+   "name": "Left Lift Arm",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -30.16,
+    -8.91,
+    5.2
+   ],
+   "rot": [
+    0,
+    0,
+    -20
+   ],
+   "size": [
+    8.32,
+    1.56,
+    1.56
+   ],
+   "color": [
+    0.2,
+    0.2,
+    0.21
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.42,
+   "part": "Hydraulic Lift"
+  },
+  {
+   "name": "Right Lower Link",
+   "shape": "Tube",
+   "region": 3,
+   "pos": [
+    -37.44,
+    -25.03,
+    -8.06
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    26.31,
+    4.47,
+    3.95
+   ],
+   "color": [
+    0.2,
+    0.2,
+    0.21
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     12.48,
+     1.56,
+     1.3
+    ],
+    [
+     -12.48,
+     -1.56,
+     -1.3
+    ]
+   ],
+   "thick": 1.35,
+   "part": "Three-Point Hitch",
+   "smooth": true
+  },
+  {
+   "name": "Right Lift Rod",
+   "shape": "Tube",
+   "region": 3,
+   "pos": [
+    -37.96,
+    -17.23,
+    -6.76
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    10.19,
+    15.39,
+    3.95
+   ],
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     4.68,
+     7.28,
+     1.56
+    ],
+    [
+     -4.68,
+     -7.28,
+     -1.56
+    ]
+   ],
+   "thick": 0.83,
+   "part": "Three-Point Hitch",
+   "smooth": true
+  },
+  {
+   "name": "Right Lift Arm",
+   "shape": "Box",
+   "region": 3,
+   "pos": [
+    -30.16,
+    -8.91,
+    -5.2
+   ],
+   "rot": [
+    0,
+    0,
+    -20
+   ],
+   "size": [
+    8.32,
+    1.56,
+    1.56
+   ],
+   "color": [
+    0.2,
+    0.2,
+    0.21
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "edge": 0.42,
+   "part": "Hydraulic Lift"
+  },
+  {
+   "name": "Top Link",
+   "shape": "Tube",
+   "region": 3,
+   "pos": [
+    -41.6,
+    -19.31,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    15.81,
+    7.49,
+    1.25
+   ],
+   "color": [
+    0.95,
+    0.78,
+    0.12
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "path": [
+    [
+     7.28,
+     3.12,
+     0.0
+    ],
+    [
+     -7.28,
+     -3.12,
+     0.0
+    ]
+   ],
+   "thick": 1.25,
+   "part": "Three-Point Hitch",
+   "smooth": true
+  },
+  {
+   "name": "PTO Stub",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -39.52,
+    -20.35,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    2.08,
+    5.2,
+    2.08
+   ],
+   "color": [
+    0.85,
+    0.85,
+    0.88
+   ],
+   "paint": false,
+   "finish": 0,
+   "special": 0,
+   "part": "PTO Shaft",
+   "smooth": true
+  },
+  {
+   "name": "PTO Shield",
+   "shape": "Round",
+   "region": 3,
+   "pos": [
+    -37.44,
+    -18.27,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    90
+   ],
+   "size": [
+    6.24,
+    3.12,
+    6.24
+   ],
+   "color": [
+    0.2,
+    0.2,
+    0.21
+   ],
+   "paint": true,
+   "finish": 0,
+   "special": 0,
+   "part": "PTO Shaft",
+   "smooth": true
+  },
+  {
+   "name": "Tail Light Body",
+   "shape": "Box",
+   "region": 2,
+   "pos": [
+    -31.2,
+    -6.57,
+    -24.18
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    2.08,
+    2.08,
+    1.56
+   ],
+   "color": [
+    0.75,
+    0.12,
+    0.1
+   ],
+   "paint": false,
+   "finish": 2,
+   "special": 0,
+   "edge": 0.31,
+   "part": "Tail Light",
+   "steps": 2
+  }
+ ],
+ "car": "",
+ "blueprint_side": "",
+ "blueprint_top": "",
+ "engine": "scooter",
+ "rules": {
+  "Left Rear Tire": {
+   "custom": false,
+   "cost": [
+    120,
+    700
+   ],
+   "bolts": [],
+   "attach": [
+    "Left Rear Wheel"
+   ]
+  },
+  "Left Rear Wheel": {
+   "custom": false,
+   "cost": [
+    80,
+    420
+   ],
+   "bolts": [
+    [
+     -19.32,
+     -18.13,
+     28.9
+    ],
+    [
+     -23.89,
+     -13.63,
+     28.9
+    ],
+    [
+     -30.3,
+     -13.67,
+     28.9
+    ],
+    [
+     -34.8,
+     -18.24,
+     28.9
+    ],
+    [
+     -34.76,
+     -24.65,
+     28.9
+    ],
+    [
+     -30.19,
+     -29.15,
+     28.9
+    ],
+    [
+     -23.78,
+     -29.11,
+     28.9
+    ],
+    [
+     -19.28,
+     -24.54,
+     28.9
+    ]
+   ],
+   "remove": [
+    "Left Rear Tire"
+   ],
+   "attach": [
+    "Left Final Drive"
+   ]
+  },
+  "Right Rear Tire": {
+   "custom": false,
+   "cost": [
+    120,
+    700
+   ],
+   "bolts": [],
+   "attach": [
+    "Right Rear Wheel"
+   ]
+  },
+  "Right Rear Wheel": {
+   "custom": false,
+   "cost": [
+    80,
+    420
+   ],
+   "bolts": [
+    [
+     -19.32,
+     -18.13,
+     -28.9
+    ],
+    [
+     -23.89,
+     -13.63,
+     -28.9
+    ],
+    [
+     -30.3,
+     -13.67,
+     -28.9
+    ],
+    [
+     -34.8,
+     -18.24,
+     -28.9
+    ],
+    [
+     -34.76,
+     -24.65,
+     -28.9
+    ],
+    [
+     -30.19,
+     -29.15,
+     -28.9
+    ],
+    [
+     -23.78,
+     -29.11,
+     -28.9
+    ],
+    [
+     -19.28,
+     -24.54,
+     -28.9
+    ]
+   ],
+   "remove": [
+    "Right Rear Tire"
+   ],
+   "attach": [
+    "Right Final Drive"
+   ]
+  },
+  "Transmission": {
+   "custom": false,
+   "cost": [
+    400,
+    2400
+   ],
+   "bolts": [
+    [
+     -27.02,
+     -22.19,
+     0.0
+    ],
+    [
+     -27.02,
+     -20.18,
+     0.0
+    ],
+    [
+     -27.02,
+     -18.17,
+     0.0
+    ],
+    [
+     -27.02,
+     -16.16,
+     0.0
+    ],
+    [
+     -27.02,
+     -14.15,
+     0.0
+    ],
+    [
+     -27.02,
+     -12.14,
+     0.0
+    ],
+    [
+     -27.02,
+     -10.13,
+     0.0
+    ],
+    [
+     -27.02,
+     -8.12,
+     0.0
+    ]
+   ],
+   "remove": [
+    "Gear Shift",
+    "Clutch",
+    "Platform"
+   ]
+  },
+  "Differential": {
+   "custom": false,
+   "cost": [
+    300,
+    1800
+   ],
+   "bolts": [
+    [
+     -36.38,
+     -30.31,
+     0.0
+    ],
+    [
+     -36.38,
+     -27.91,
+     0.0
+    ],
+    [
+     -36.38,
+     -25.51,
+     0.0
+    ],
+    [
+     -36.38,
+     -23.11,
+     0.0
+    ],
+    [
+     -36.38,
+     -20.71,
+     0.0
+    ],
+    [
+     -36.38,
+     -18.31,
+     0.0
+    ],
+    [
+     -36.38,
+     -15.91,
+     0.0
+    ],
+    [
+     -36.38,
+     -13.51,
+     0.0
+    ]
+   ],
+   "remove": [
+    "Left Final Drive",
+    "Right Final Drive",
+    "Hydraulic Lift",
+    "Drawbar",
+    "PTO Shaft"
+   ]
+  },
+  "Hydraulic Lift": {
+   "custom": false,
+   "cost": [
+    120,
+    700
+   ],
+   "bolts": [
+    [
+     -34.84,
+     -6.75,
+     -6.11
+    ],
+    [
+     -34.84,
+     -6.75,
+     -4.01
+    ],
+    [
+     -34.84,
+     -6.75,
+     -1.91
+    ],
+    [
+     -34.84,
+     -6.75,
+     0.19
+    ],
+    [
+     -34.84,
+     -6.75,
+     2.29
+    ],
+    [
+     -34.84,
+     -6.75,
+     4.39
+    ]
+   ],
+   "remove": [
+    "Three-Point Hitch"
+   ]
+  },
+  "Left Final Drive": {
+   "custom": false,
+   "cost": [
+    150,
+    900
+   ],
+   "bolts": [
+    [
+     -23.04,
+     -19.7,
+     21.72
+    ],
+    [
+     -26.5,
+     -17.08,
+     21.72
+    ],
+    [
+     -30.51,
+     -18.77,
+     21.72
+    ],
+    [
+     -31.04,
+     -23.08,
+     21.72
+    ],
+    [
+     -27.58,
+     -25.7,
+     21.72
+    ],
+    [
+     -23.57,
+     -24.01,
+     21.72
+    ]
+   ],
+   "remove": [
+    "Left Rear Wheel",
+    "Left Brake",
+    "Left Fender"
+   ]
+  },
+  "Left Brake": {
+   "custom": false,
+   "cost": [
+    20,
+    140
+   ],
+   "bolts": [
+    [
+     -26.9,
+     -24.51,
+     13.5
+    ],
+    [
+     -23.02,
+     -24.51,
+     13.5
+    ]
+   ],
+   "remove": [
+    "Left Rear Wheel"
+   ]
+  },
+  "Right Final Drive": {
+   "custom": false,
+   "cost": [
+    150,
+    900
+   ],
+   "bolts": [
+    [
+     -23.04,
+     -19.7,
+     -21.72
+    ],
+    [
+     -26.5,
+     -17.08,
+     -21.72
+    ],
+    [
+     -30.51,
+     -18.77,
+     -21.72
+    ],
+    [
+     -31.04,
+     -23.08,
+     -21.72
+    ],
+    [
+     -27.58,
+     -25.7,
+     -21.72
+    ],
+    [
+     -23.57,
+     -24.01,
+     -21.72
+    ]
+   ],
+   "remove": [
+    "Right Rear Wheel",
+    "Right Brake",
+    "Right Fender"
+   ]
+  },
+  "Right Brake": {
+   "custom": false,
+   "cost": [
+    20,
+    140
+   ],
+   "bolts": [
+    [
+     -26.9,
+     -24.51,
+     -13.5
+    ],
+    [
+     -23.02,
+     -24.51,
+     -13.5
+    ]
+   ],
+   "remove": [
+    "Right Rear Wheel"
+   ]
+  },
+  "Clutch": {
+   "custom": false,
+   "cost": [
+    60,
+    380
+   ],
+   "bolts": [
+    [
+     12.22,
+     -24.49,
+     -4.97
+    ],
+    [
+     12.22,
+     -24.49,
+     -2.98
+    ],
+    [
+     12.22,
+     -24.49,
+     -0.99
+    ],
+    [
+     12.22,
+     -24.49,
+     0.99
+    ],
+    [
+     12.22,
+     -24.49,
+     2.98
+    ],
+    [
+     12.22,
+     -24.49,
+     4.97
+    ]
+   ],
+   "remove": [
+    "Gear Shift",
+    "Pedals"
+   ]
+  },
+  "Engine Block": {
+   "custom": false,
+   "cost": [
+    300,
+    1600
+   ],
+   "bolts": [
+    [
+     50.42,
+     -21.5,
+     0.0
+    ],
+    [
+     50.42,
+     -19.17,
+     0.0
+    ],
+    [
+     50.42,
+     -16.84,
+     0.0
+    ],
+    [
+     50.42,
+     -14.5,
+     0.0
+    ],
+    [
+     50.42,
+     -12.17,
+     0.0
+    ],
+    [
+     50.42,
+     -9.84,
+     0.0
+    ]
+   ],
+   "remove": [
+    "Cylinder Head",
+    "Oil Pan",
+    "Starter",
+    "Generator",
+    "Oil Filter",
+    "Water Pump",
+    "Magneto",
+    "Carburetor"
+   ]
+  },
+  "Oil Pan": {
+   "custom": false,
+   "cost": [
+    30,
+    180
+   ],
+   "bolts": [
+    [
+     34.74,
+     -23.89,
+     5.6
+    ],
+    [
+     33.87,
+     -23.05,
+     5.6
+    ],
+    [
+     32.66,
+     -23.05,
+     5.6
+    ],
+    [
+     31.82,
+     -23.92,
+     5.6
+    ],
+    [
+     31.82,
+     -25.13,
+     5.6
+    ],
+    [
+     32.69,
+     -25.97,
+     5.6
+    ],
+    [
+     33.9,
+     -25.97,
+     5.6
+    ],
+    [
+     34.74,
+     -25.1,
+     5.6
+    ]
+   ],
+   "attach": [
+    "Engine Block"
+   ]
+  },
+  "Cylinder Head": {
+   "custom": false,
+   "cost": [
+    120,
+    700
+   ],
+   "bolts": [
+    [
+     49.38,
+     -5.79,
+     -3.62
+    ],
+    [
+     49.38,
+     -5.79,
+     -2.59
+    ],
+    [
+     49.38,
+     -5.79,
+     -1.55
+    ],
+    [
+     49.38,
+     -5.79,
+     -0.52
+    ],
+    [
+     49.38,
+     -5.79,
+     0.52
+    ],
+    [
+     49.38,
+     -5.79,
+     1.55
+    ],
+    [
+     49.38,
+     -5.79,
+     2.59
+    ],
+    [
+     49.38,
+     -5.79,
+     3.62
+    ]
+   ],
+   "remove": [
+    "Valve Cover",
+    "Spark Plugs",
+    "Intake Manifold",
+    "Exhaust Manifold",
+    "Radiator Hoses"
+   ],
+   "attach": [
+    "Engine Block"
+   ]
+  },
+  "Valve Cover": {
+   "custom": false,
+   "cost": [
+    15,
+    90
+   ],
+   "bolts": [
+    [
+     47.3,
+     -0.98,
+     -2.32
+    ],
+    [
+     47.3,
+     -0.98,
+     -0.77
+    ],
+    [
+     47.3,
+     -0.98,
+     0.77
+    ],
+    [
+     47.3,
+     -0.98,
+     2.32
+    ]
+   ],
+   "attach": [
+    "Cylinder Head"
+   ]
+  },
+  "Intake Manifold": {
+   "custom": false,
+   "cost": [
+    30,
+    160
+   ],
+   "bolts": [
+    [
+     45.74,
+     -10.34,
+     7.02
+    ],
+    [
+     45.74,
+     -10.08,
+     7.02
+    ],
+    [
+     45.74,
+     -9.82,
+     7.02
+    ],
+    [
+     45.74,
+     -9.56,
+     7.02
+    ]
+   ],
+   "remove": [
+    "Carburetor"
+   ]
+  },
+  "Carburetor": {
+   "custom": false,
+   "cost": [
+    40,
+    260
+   ],
+   "bolts": [
+    [
+     35.86,
+     -14.88,
+     8.84
+    ],
+    [
+     35.86,
+     -13.34,
+     8.84
+    ]
+   ]
+  },
+  "Magneto": {
+   "custom": false,
+   "cost": [
+    60,
+    380
+   ],
+   "bolts": [
+    [
+     47.56,
+     -13.58,
+     7.8
+    ],
+    [
+     47.56,
+     -11.0,
+     7.8
+    ]
+   ],
+   "remove": [
+    "Spark Plug Wires"
+   ]
+  },
+  "Spark Plug Wires": {
+   "custom": false,
+   "cost": [
+    8,
+    45
+   ],
+   "bolts": [],
+   "attach": [
+    "Magneto"
+   ]
+  },
+  "Spark Plugs": {
+   "custom": false,
+   "cost": [
+    4,
+    24
+   ],
+   "bolts": [],
+   "remove": [
+    "Spark Plug Wires"
+   ]
+  },
+  "Exhaust Manifold": {
+   "custom": false,
+   "cost": [
+    40,
+    220
+   ],
+   "bolts": [
+    [
+     46.78,
+     -11.56,
+     -7.02
+    ],
+    [
+     46.78,
+     -11.18,
+     -7.02
+    ],
+    [
+     46.78,
+     -10.8,
+     -7.02
+    ],
+    [
+     46.78,
+     -10.42,
+     -7.02
+    ]
+   ]
+  },
+  "Generator": {
+   "custom": false,
+   "cost": [
+    40,
+    240
+   ],
+   "bolts": [
+    [
+     51.46,
+     -8.91,
+     -8.57
+    ],
+    [
+     51.46,
+     -8.91,
+     -7.03
+    ]
+   ]
+  },
+  "Starter": {
+   "custom": false,
+   "cost": [
+    40,
+    260
+   ],
+   "bolts": [
+    [
+     17.04,
+     -19.31,
+     -10.38
+    ],
+    [
+     20.4,
+     -19.31,
+     -10.38
+    ]
+   ],
+   "attach": [
+    "Engine Block"
+   ]
+  },
+  "Oil Filter": {
+   "custom": false,
+   "cost": [
+    4,
+    20
+   ],
+   "bolts": []
+  },
+  "Fan": {
+   "custom": false,
+   "cost": [
+    15,
+    90
+   ],
+   "bolts": [
+    [
+     53.31,
+     -9.95,
+     -4.08
+    ],
+    [
+     53.31,
+     -9.95,
+     -1.36
+    ],
+    [
+     53.31,
+     -9.95,
+     1.36
+    ],
+    [
+     53.31,
+     -9.95,
+     4.08
+    ]
+   ],
+   "remove": [
+    "Radiator"
+   ],
+   "attach": [
+    "Water Pump"
+   ]
+  },
+  "Water Pump": {
+   "custom": false,
+   "cost": [
+    30,
+    180
+   ],
+   "bolts": [
+    [
+     52.24,
+     -14.03,
+     0.0
+    ],
+    [
+     52.24,
+     -13.39,
+     0.0
+    ],
+    [
+     52.24,
+     -12.75,
+     0.0
+    ],
+    [
+     52.24,
+     -12.11,
+     0.0
+    ]
+   ],
+   "remove": [
+    "Fan"
+   ]
+  },
+  "Radiator": {
+   "custom": false,
+   "cost": [
+    80,
+    480
+   ],
+   "bolts": [
+    [
+     57.18,
+     -15.23,
+     0.0
+    ],
+    [
+     57.18,
+     -8.68,
+     0.0
+    ],
+    [
+     57.18,
+     -2.12,
+     0.0
+    ],
+    [
+     57.18,
+     4.43,
+     0.0
+    ]
+   ],
+   "remove": [
+    "Grille",
+    "Radiator Hoses"
+   ]
+  },
+  "Radiator Hoses": {
+   "custom": false,
+   "cost": [
+    8,
+    45
+   ],
+   "bolts": [
+    [
+     54.89,
+     -12.3,
+     1.04
+    ],
+    [
+     54.89,
+     -2.39,
+     1.04
+    ]
+   ],
+   "attach": [
+    "Radiator"
+   ]
+  },
+  "Battery": {
+   "custom": false,
+   "cost": [
+    30,
+    140
+   ],
+   "bolts": [
+    [
+     50.42,
+     -18.27,
+     -1.94
+    ],
+    [
+     50.42,
+     -18.27,
+     1.94
+    ]
+   ]
+  },
+  "Hood": {
+   "custom": false,
+   "cost": [
+    120,
+    800
+   ],
+   "bolts": [
+    [
+     58.74,
+     3.05,
+     -5.25
+    ],
+    [
+     58.74,
+     3.05,
+     -1.75
+    ],
+    [
+     58.74,
+     3.05,
+     1.75
+    ],
+    [
+     58.74,
+     3.05,
+     5.25
+    ]
+   ],
+   "remove": [
+    "Steering Column"
+   ]
+  },
+  "Grille": {
+   "custom": false,
+   "cost": [
+    40,
+    320
+   ],
+   "bolts": [
+    [
+     62.22,
+     -18.19,
+     0.0
+    ],
+    [
+     62.22,
+     -11.31,
+     0.0
+    ],
+    [
+     62.22,
+     -4.43,
+     0.0
+    ],
+    [
+     62.22,
+     2.45,
+     0.0
+    ]
+   ],
+   "remove": [
+    "Headlights"
+   ]
+  },
+  "Side Panels": {
+   "custom": false,
+   "cost": [
+    40,
+    260
+   ],
+   "bolts": [
+    [
+     54.06,
+     -4.75,
+     -5.4
+    ],
+    [
+     54.06,
+     -4.75,
+     -1.8
+    ],
+    [
+     54.06,
+     -4.75,
+     1.8
+    ],
+    [
+     54.06,
+     -4.75,
+     5.4
+    ]
+   ],
+   "attach": [
+    "Hood"
+   ]
+  },
+  "Fuel Tank": {
+   "custom": false,
+   "cost": [
+    60,
+    380
+   ],
+   "bolts": [
+    [
+     5.41,
+     8.43,
+     0.0
+    ],
+    [
+     11.51,
+     8.43,
+     0.0
+    ],
+    [
+     17.61,
+     8.43,
+     0.0
+    ],
+    [
+     23.71,
+     8.43,
+     0.0
+    ]
+   ],
+   "remove": [
+    "Hood"
+   ]
+  },
+  "Headlights": {
+   "custom": false,
+   "cost": [
+    15,
+    110
+   ],
+   "bolts": [
+    [
+     55.21,
+     1.96,
+     -6.49
+    ],
+    [
+     55.21,
+     1.96,
+     6.49
+    ]
+   ],
+   "attach": [
+    "Grille",
+    "Hood"
+   ]
+  },
+  "Front Bolster": {
+   "custom": false,
+   "cost": [
+    80,
+    520
+   ],
+   "bolts": [
+    [
+     55.1,
+     -20.35,
+     -4.53
+    ],
+    [
+     55.1,
+     -20.35,
+     -2.72
+    ],
+    [
+     55.1,
+     -20.35,
+     -0.91
+    ],
+    [
+     55.1,
+     -20.35,
+     0.91
+    ],
+    [
+     55.1,
+     -20.35,
+     2.72
+    ],
+    [
+     55.1,
+     -20.35,
+     4.53
+    ]
+   ],
+   "remove": [
+    "Front Axle"
+   ]
+  },
+  "Front Axle": {
+   "custom": false,
+   "cost": [
+    80,
+    520
+   ],
+   "bolts": [
+    [
+     50.42,
+     -27.63,
+     -13.05
+    ],
+    [
+     50.42,
+     -27.63,
+     -4.35
+    ],
+    [
+     50.42,
+     -27.63,
+     4.35
+    ],
+    [
+     50.42,
+     -27.63,
+     13.05
+    ]
+   ],
+   "remove": [
+    "Left Front Wheel",
+    "Right Front Wheel",
+    "Tie Rod"
+   ]
+  },
+  "Tie Rod": {
+   "custom": false,
+   "cost": [
+    12,
+    80
+   ],
+   "bolts": [
+    [
+     44.59,
+     -28.67,
+     -8.13
+    ],
+    [
+     44.59,
+     -28.67,
+     8.13
+    ]
+   ]
+  },
+  "Left Front Tire": {
+   "custom": false,
+   "cost": [
+    30,
+    180
+   ],
+   "bolts": [],
+   "attach": [
+    "Left Front Wheel"
+   ]
+  },
+  "Left Front Wheel": {
+   "custom": false,
+   "cost": [
+    30,
+    160
+   ],
+   "bolts": [
+    [
+     52.46,
+     -27.76,
+     23.7
+    ],
+    [
+     48.46,
+     -24.73,
+     23.7
+    ],
+    [
+     43.84,
+     -26.68,
+     23.7
+    ],
+    [
+     43.22,
+     -31.66,
+     23.7
+    ],
+    [
+     47.22,
+     -34.69,
+     23.7
+    ],
+    [
+     51.84,
+     -32.74,
+     23.7
+    ]
+   ],
+   "remove": [
+    "Left Front Tire"
+   ],
+   "attach": [
+    "Front Axle"
+   ]
+  },
+  "Right Front Tire": {
+   "custom": false,
+   "cost": [
+    30,
+    180
+   ],
+   "bolts": [],
+   "attach": [
+    "Right Front Wheel"
+   ]
+  },
+  "Right Front Wheel": {
+   "custom": false,
+   "cost": [
+    30,
+    160
+   ],
+   "bolts": [
+    [
+     52.46,
+     -27.76,
+     -23.7
+    ],
+    [
+     48.46,
+     -24.73,
+     -23.7
+    ],
+    [
+     43.84,
+     -26.68,
+     -23.7
+    ],
+    [
+     43.22,
+     -31.66,
+     -23.7
+    ],
+    [
+     47.22,
+     -34.69,
+     -23.7
+    ],
+    [
+     51.84,
+     -32.74,
+     -23.7
+    ]
+   ],
+   "remove": [
+    "Right Front Tire"
+   ],
+   "attach": [
+    "Front Axle"
+   ]
+  },
+  "Platform": {
+   "custom": false,
+   "cost": [
+    30,
+    200
+   ],
+   "bolts": [
+    [
+     -42.62,
+     -15.54,
+     -13.05
+    ],
+    [
+     -42.62,
+     -15.54,
+     -4.35
+    ],
+    [
+     -42.62,
+     -15.54,
+     4.35
+    ],
+    [
+     -42.62,
+     -15.54,
+     13.05
+    ]
+   ],
+   "remove": [
+    "Seat",
+    "Pedals"
+   ]
+  },
+  "Left Fender": {
+   "custom": false,
+   "cost": [
+    60,
+    360
+   ],
+   "bolts": [
+    [
+     -39.44,
+     -3.23,
+     31.18
+    ],
+    [
+     -31.17,
+     -3.23,
+     31.18
+    ],
+    [
+     -22.91,
+     -3.23,
+     31.18
+    ],
+    [
+     -14.64,
+     -3.23,
+     31.18
+    ]
+   ]
+  },
+  "Pedals": {
+   "custom": false,
+   "cost": [
+    15,
+    90
+   ],
+   "bolts": [
+    [
+     -13.39,
+     -12.34,
+     -5.19
+    ],
+    [
+     -13.39,
+     -12.34,
+     5.19
+    ]
+   ]
+  },
+  "Right Fender": {
+   "custom": false,
+   "cost": [
+    60,
+    360
+   ],
+   "bolts": [
+    [
+     -39.44,
+     -3.23,
+     -31.18
+    ],
+    [
+     -31.17,
+     -3.23,
+     -31.18
+    ],
+    [
+     -22.91,
+     -3.23,
+     -31.18
+    ],
+    [
+     -14.64,
+     -3.23,
+     -31.18
+    ]
+   ],
+   "remove": [
+    "Tail Light"
+   ]
+  },
+  "Seat": {
+   "custom": false,
+   "cost": [
+    25,
+    180
+   ],
+   "bolts": [
+    [
+     -45.83,
+     -4.83,
+     0.0
+    ],
+    [
+     -45.83,
+     5.05,
+     0.0
+    ]
+   ],
+   "attach": [
+    "Platform"
+   ]
+  },
+  "Steering Column": {
+   "custom": false,
+   "cost": [
+    40,
+    260
+   ],
+   "bolts": [
+    [
+     -4.56,
+     20.24,
+     0.0
+    ],
+    [
+     29.53,
+     20.24,
+     0.0
+    ]
+   ],
+   "remove": [
+    "Steering Wheel"
+   ]
+  },
+  "Steering Wheel": {
+   "custom": false,
+   "cost": [
+    15,
+    120
+   ],
+   "bolts": [
+    [
+     -23.92,
+     24.77,
+     0.0
+    ]
+   ],
+   "attach": [
+    "Steering Column"
+   ]
+  },
+  "Dash": {
+   "custom": false,
+   "cost": [
+    20,
+    140
+   ],
+   "bolts": [
+    [
+     0.0,
+     6.15,
+     -4.86
+    ],
+    [
+     0.0,
+     6.15,
+     -1.62
+    ],
+    [
+     0.0,
+     6.15,
+     1.62
+    ],
+    [
+     0.0,
+     6.15,
+     4.86
+    ]
+   ],
+   "remove": [
+    "Gauges",
+    "Steering Column"
+   ]
+  },
+  "Gauges": {
+   "custom": false,
+   "cost": [
+    10,
+    80
+   ],
+   "bolts": [
+    [
+     -0.73,
+     4.7,
+     -1.73
+    ],
+    [
+     -0.73,
+     4.7,
+     1.73
+    ]
+   ],
+   "attach": [
+    "Dash"
+   ]
+  },
+  "Gear Shift": {
+   "custom": false,
+   "cost": [
+    8,
+    50
+   ],
+   "bolts": [
+    [
+     -6.6,
+     5.37,
+     2.82
+    ],
+    [
+     -5.28,
+     5.37,
+     2.82
+    ]
+   ]
+  },
+  "Toolbox": {
+   "custom": false,
+   "cost": [
+    8,
+    60
+   ],
+   "bolts": [
+    [
+     -4.28,
+     -13.07,
+     -10.38
+    ],
+    [
+     -1.96,
+     -13.07,
+     -10.38
+    ]
+   ]
+  },
+  "Drawbar": {
+   "custom": false,
+   "cost": [
+    15,
+    110
+   ],
+   "bolts": [
+    [
+     -50.42,
+     -26.77,
+     -0.38
+    ],
+    [
+     -50.42,
+     -26.77,
+     0.38
+    ]
+   ]
+  },
+  "Three-Point Hitch": {
+   "custom": false,
+   "cost": [
+    60,
+    420
+   ],
+   "bolts": [
+    [
+     -51.09,
+     -18.4,
+     -6.93
+    ],
+    [
+     -51.09,
+     -18.4,
+     -2.31
+    ],
+    [
+     -51.09,
+     -18.4,
+     2.31
+    ],
+    [
+     -51.09,
+     -18.4,
+     6.93
+    ]
+   ],
+   "attach": [
+    "Hydraulic Lift"
+   ]
+  },
+  "PTO Shaft": {
+   "custom": false,
+   "cost": [
+    40,
+    260
+   ],
+   "bolts": [
+    [
+     -42.62,
+     -19.43,
+     0.0
+    ],
+    [
+     -42.62,
+     -17.11,
+     0.0
+    ]
+   ]
+  },
+  "Tail Light": {
+   "custom": false,
+   "cost": [
+    5,
+    40
+   ],
+   "bolts": [
+    [
+     -31.41,
+     -6.57,
+     -25.46
+    ],
+    [
+     -30.99,
+     -6.57,
+     -25.46
+    ]
+   ],
+   "attach": [
+    "Right Fender"
+   ]
+  }
+ },
+ "kind": "tractor"
+}

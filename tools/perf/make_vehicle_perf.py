@@ -121,6 +121,18 @@ V = {
  "honda_z50_monkey": ("minibike", 2, 52, 64, -1),
  "meyers_manx": ("buggy", 60, 64, 72, -1), "long_travel_sand_rail": ("buggy", 180, 70, 66, -1),
  "vw_baja_bug": ("buggy", 70, 56, 62, 34), "empi_imp": ("buggy", 54, 62, 64, -1),
+ # farm tractors (made-up makes; drawbar-era figures, the puller is built for the county fair)
+ "ironwood_1918": ("tractor", 20, 18, 56, -1), "ironwood_1929": ("tractor", 24, 20, 58, -1),
+ "prairie_r_1939": ("tractor", 30, 24, 62, -1), "hayfield_twin_1947": ("tractor", 28, 22, 64, -1),
+ "granger_utility_1949": ("tractor", 27, 28, 56, -1), "sunrise_wd_1952": ("tractor", 34, 24, 60, -1),
+ "prairie_w9_1956": ("tractor", 52, 20, 58, -1), "cornbelt_industrial_1958": ("tractor", 45, 26, 44, -1),
+ "hayfield_orchard_1963": ("tractor", 38, 30, 54, -1), "homestead_garden_1965": ("garden", 10, 42, 52, -1),
+ "homestead_rider_1968": ("garden", 12, 44, 48, -1), "granger_4000_1972": ("tractor", 55, 28, 50, -1),
+ "bigvalley_4440_1978": ("tractor", 130, 26, 58, 52), "bigvalley_8650_1986": ("tractor", 290, 16, 56, 58),
+ "granger_1720_1995": ("tractor", 75, 32, 48, -1), "bigvalley_7720_2004": ("tractor", 160, 30, 56, 62),
+ "earls_pulling_tractor": ("puller", 620, 28, 72, -1), "mower_racer": ("garden", 22, 52, 60, -1),
+ "ironwood_crawler_1946": ("tractor", 42, 16, 52, -1),
+ "supermod_puller": ("puller", 1650, 22, 92, -1),
  "aframe_camper": ("camper", -1, 50, 50, 48), "hilo_trailer": ("camper", -1, 50, 46, 52),
  "scamp_13": ("camper", -1, 50, 54, 40), "fleetwood_prowler": ("camper", -1, 50, 42, 60),
  "jayco_jay_flight": ("camper", -1, 50, 46, 70), "airstream_safari": ("camper", -1, 50, 78, 72),
@@ -137,7 +149,7 @@ CLASSES = {
  "race": [600, 94, 70, -1], "special": [150, 60, 60, -1], "scooter": [10, 54, 58, -1], "bike_small": [30, 64, 50, -1],
  "bike_mid": [60, 60, 60, -1], "bike_sport": [130, 84, 66, -1], "bike_big": [80, 46, 68, -1], "semi": [380, 18, 56, 40],
  "rv": [180, 30, 58, 64], "camper": [-1, 50, 58, 54],
- "atv": [30, 50, 50, -1], "sxs": [35, 40, 46, 40], "kart": [10, 58, 48, -1], "minibike": [4, 48, 52, -1],
+ "atv": [30, 50, 50, -1], "sxs": [35, 40, 46, 40], "kart": [10, 58, 48, -1], "minibike": [4, 48, 52, -1], "tractor": [40, 24, 52, -1], "garden": [12, 40, 50, -1], "puller": [600, 30, 70, -1],
  "buggy": [70, 62, 64, -1],
 }
 

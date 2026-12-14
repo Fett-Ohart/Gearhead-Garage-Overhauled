@@ -409,10 +409,11 @@ TEST(decal_extra_pack) {
     std::vector<gh::Job> story;
     std::string err;
     CHECK(gh::load_story(p, gh::list_cars(p), story, err));
-    int unlocks = 0, special_unlocks = 0;
+    int unlocks = 0, special_unlocks = 0, farm_unlocks = 0;
     for (const auto& j : story) {
         if (j.reward_unlock.empty()) continue;
-        ++(j.special ? special_unlocks : unlocks);
+        if (j.special && j.id >= 300 && j.id <= 310) ++farm_unlocks;  // Farmer Earl and the farm specials
+        else ++(j.special ? special_unlocks : unlocks);
         bool found = j.reward_unlock.rfind("finish:", 0) == 0;
         for (const auto& d : all) found |= d.unlock == j.reward_unlock;
         CHECK(found);
@@ -420,6 +421,7 @@ TEST(decal_extra_pack) {
     const bool ch3 = p.exists("story/chapter3.json");  // Chapter 3 adds 4 story and 5 bike special unlocks
     const bool ch4 = p.exists("story/chapter4.json");  // Chapter 4: 4 decals, 1 special
     CHECK(unlocks == (ch3 ? 9 : 5) + (ch4 ? 4 : 0) && special_unlocks == (ch3 ? 10 : 5) + (ch4 ? 1 : 0));  // + Chapter 2's Candy finish
+    CHECK(farm_unlocks == 0 || farm_unlocks == 3);  // best in show, full pull champ, parade star
     gh::Mechanic m; m.name = "U"; m.unlocks = {"decal:pit_crew"};
     auto back = gh::Mechanic::from_json(m.to_json());
     CHECK(back && back->unlocks.size() == 1 && back->unlocks[0] == "decal:pit_crew");
@@ -469,14 +471,16 @@ TEST(special_customers) {
     CHECK(gh::load_story(p, cars, story, err));
     int specials = 0;
     for (const auto& j : story) specials += j.special;
-    int rig_specials = 0, offroad_specials = 0;  // Chapters 4 and 5, when the pack has the vehicles they need
+    int rig_specials = 0, offroad_specials = 0, farm_specials = 0;  // Chapters 4 and 5 and the farm, when the pack has the vehicles
     for (const auto& j : story) {
         rig_specials += j.special && gh::chapter5_special(j.id);
         offroad_specials += j.special && j.id >= 250 && j.id <= 254;  // Chapter 4 specials
+        farm_specials += j.special && j.id >= 300 && j.id <= 310;     // Farmer Earl and the farm specials (story/farm.json)
     }
     CHECK(rig_specials == 0 || rig_specials == 5);
     CHECK(offroad_specials == 0 || offroad_specials == 5);
-    CHECK(specials == (p.exists("story/chapter3.json") ? 10 : 5) + offroad_specials + rig_specials);  // 5 car, 5 bike, 5 off-road and 5 rig special customers
+    CHECK(farm_specials == 0 || farm_specials == 11);
+    CHECK(specials == (p.exists("story/chapter3.json") ? 10 : 5) + offroad_specials + rig_specials + farm_specials);  // 5 car, 5 bike, 5 off-road and 5 rig special customers
     gh::Mechanic m;
     m.skill = 1;
     CHECK(!gh::special_due(m, 0.0f));  // not before Handy
@@ -642,4 +646,39 @@ TEST(career_vehicle_months_owners_steers_and_part_unlock) {
     gh::set_part_unlock_check(nullptr);
     gh::set_parts_kit(false);
     fs::remove_all(dir);
+}
+
+TEST(farm_specials_wait_for_their_month_and_earl) {
+    gh::AssetPack p;
+    if (!p.open(GH_DEFAULT_ASSETS) || !p.exists("story/farm.json")) return;
+    const auto cars = gh::list_cars(p);
+    std::vector<gh::Job> story;
+    std::string err;
+    CHECK(gh::load_story(p, cars, story, err));
+    auto find = [&](int id) -> const gh::Job* { for (const auto& j : story) if (j.id == id) return &j; return nullptr; };
+    const gh::Job* earl2 = find(301);
+    const gh::Job* parade = find(303);
+    CHECK(earl2 && earl2->needs == 300 && earl2->min_skill == 2);
+    CHECK(parade && parade->months.size() == 2);
+    gh::Mechanic m;
+    m.skill = 4;
+    for (const auto& j : story) if (j.special && (j.id < 300 || j.id > 310)) m.set_job_done(j.id);  // only the farm ones left
+    auto offered = [&](int id) {
+        for (int k = 0; k < 40; ++k) {
+            const gh::Job* s = gh::pick_special(story, m, cars, (float(k) + 0.5f) / 40.0f);
+            if (s && s->id == id) return true;
+        }
+        return false;
+    };
+    gh::set_pick_month(1);
+    CHECK(!offered(301));  // Earl's second job waits for the first
+    CHECK(!offered(303) && offered(307));  // no July 4 parade in January, snow jobs yes
+    m.set_job_done(300);
+    CHECK(offered(301));
+    gh::set_pick_month(7);
+    CHECK(offered(303) && !offered(307));
+    m.skill = 1;
+    CHECK(!offered(302));  // the county fair pull wants a seasoned mechanic
+    gh::set_pick_month(0);
+    CHECK(gh::farm_season(4) && gh::farm_season(10) && !gh::farm_season(7) && !gh::farm_season(1));
 }

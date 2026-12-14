@@ -105,6 +105,8 @@ struct MPiece {
     // middle line) by `bulge` at the middle of the piece's own height range bulge_y (lo, hi; equal = the drawing's
     // height), falling off as a parabola to 0 at lo and hi, plus `bow` along x over bow_x (equal = the drawing's
     // length); both in the piece's own space, so panels side by side given the same car-space ranges meet smoothly.
+    // Smooth curved outlines (12.35): the outward face is cut into even triangles and both faces shade with the
+    // curved surface's own normals (worked out from the bend), so panels on one side meet without a light step.
     // Shells: `bulge` bows the straight sides of every cross-section out, `bow` its top up and its bottom down
     // (at most 12% of a side's length).
     float bulge = 0;
@@ -332,7 +334,7 @@ std::vector<std::string> part_words(const std::string& name);  // "Left Front Wh
 struct PartSuggestion { float cost_min = 10, cost_max = 100; int bolts = 0; bool matched = false; };
 PartSuggestion suggest_part(const OfficialStats& s, const std::string& name, int region);
 PartSuggestion suggest_bike_part(const std::string& name, int region);  // motorcycle parts (doc.kind "bike")
-constexpr int kBikeParts[2] = {35, 55}, kBikeBolts[2] = {100, 160};  // a typical real bike (= the bike type's profile)
+constexpr int kBikeParts[2] = {35, 55}, kBikeBolts[2] = {100, 190};  // a typical bike with the bolt standard (= the bike type's profile)
 // n bolt spots on the piece's outward face (box lo..hi in car space; the car's box carlo..carhi), a ring for wheels.
 std::vector<Vec3> suggest_bolts(int n, Vec3 lo, Vec3 hi, Vec3 carlo, Vec3 carhi, int region, bool wheel);
 // A model built facing +x (its front wheels, by name, at +x; the Model Creator's way, so also a model without named

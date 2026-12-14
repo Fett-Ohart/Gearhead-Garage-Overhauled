@@ -82,14 +82,14 @@ TEST(kit_merges_only_when_switched_on) {
         for (int dep : d.remove_dep) CHECK(on.part(dep) != nullptr);
     }
     for (const auto& d : on.parts) if (!d.custom) { ++stock; bolts += int(d.bolts.size()); }
-    CHECK(stock <= 80 && bolts <= 120);   // inside parts + the full-range stock systems; job timers scale with bolts (Fett: no 73 cap)
+    CHECK(stock <= 80 && bolts <= 140);   // inside parts + the full-range stock systems + the bolt standard; job timers scale with bolts (Fett: no 73 cap)
     // the parts Fett approved, with real bolt counts
     const gh::PartDef* rad = on.part(60);
     CHECK(rad && rad->name == "Radiator" && rad->region == gh::Region::engine && !rad->custom && rad->bolts.size() == 4);
-    CHECK(rad && rad->remove_dep.size() == 1 && rad->remove_dep[0] == 10);   // behind the cooling fan
+    CHECK(rad && !rad->remove_dep.empty() && rad->remove_dep[0] == 10);   // behind the cooling fan (then the coolant bottle)
     const gh::PartDef* brake = on.part(1060);
-    CHECK(brake && brake->bolts.size() == 2 && brake->remove_dep.size() == 1 && brake->remove_dep[0] == 1002);  // behind the wheel
-    CHECK(on.part(166) && on.part(166)->bolts.size() == 1);           // steering wheel nut
+    CHECK(brake && brake->bolts.size() == 2 && !brake->remove_dep.empty() && brake->remove_dep[0] == 1002);  // behind the wheel (then the pads)
+    CHECK(on.part(166) && on.part(166)->bolts.size() == 2);           // bolt standard: small parts at least 2
     CHECK(on.part(64) && on.part(64)->bolts.empty());                 // plug wires clip on
     CHECK(on.part(73) && on.part(73)->mesh == "$nitro" && on.part(73)->custom);   // the car's own unused nitrous art
     // patches: the stock carb now swaps with the 4-barrel; official parts that carry add-ons wait for them
@@ -343,8 +343,9 @@ TEST(kit_every_car) {
         }
         // realistic but sane job length: the INTERIOR tab added ~10 parts and ~8 bolts a car; deadlines scale with
         // stock bolts (career work_time_scale), so the old 73-bolt cap is gone (Fett, Dec 13); the full-parts rule then
-        // put every car's missing stock systems in (F-350, Bronco, Cab ~100 bolts): a sanity ceiling only
-        CHECK(bolts <= 120);
+        // put every car's missing stock systems in (F-350, Bronco, Cab ~100 bolts), and the bolt standard
+        // (data/parts/bolt_standard.json) adds more: a sanity ceiling only
+        CHECK(bolts <= 140);
         CHECK(stock <= 80);
         // every kit part has its mesh, upgrades start hidden
         gh::Model model;

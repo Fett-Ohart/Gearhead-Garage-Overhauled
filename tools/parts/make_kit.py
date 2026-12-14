@@ -18,6 +18,7 @@ from kitlib import Kit                                  # noqa: E402
 import kitlib, textures                                 # noqa: E402
 import fitlib, wheels                                   # noqa: E402
 import interior                                         # noqa: E402
+import service_parts                                    # noqa: E402
 import holiday_parts                                    # noqa: E402
 
 TOUCH = 0.8    # a part counts as touching its mount within this distance (units; 64 = 1 m)
@@ -113,7 +114,7 @@ def check(kit, ctx):
         if T is None:
             print('  no mesh', p['mesh']); ok = False; continue
         msg = []
-        if p['id'] in used or not (60 <= p['id'] < 100 or 160 <= p['id'] < 200 or 1060 <= p['id'] < 1100 or 1100 <= p['id'] < 1140 or 2100 <= p['id'] < 2200):
+        if p['id'] in used or not (60 <= p['id'] < 100 or 160 <= p['id'] < 200 or 1060 <= p['id'] < 1100 or 1100 <= p['id'] < 1140 or 2100 <= p['id'] < 2200 or 2300 <= p['id'] < 2310):
             msg.append('BAD ID'); ok = False
         V = T.reshape(-1, 3)
         if len(V) > 4000: V = V[np.random.default_rng(1).choice(len(V), 4000, replace=False)]
@@ -167,6 +168,7 @@ def main():
     mod.build(kit, ctx)
     lib_ids = getattr(mod, 'LIBRARY', None)
     fit_library(kit, ctx, [p['id'] for p in wheels.all_parts()] if lib_ids is None else lib_ids)
+    service_parts.add(kit, ctx)   # oil filter, engine oil, coolant, brake pads (service_parts.py)
     interior.add(kit, ctx, getattr(mod, 'CABIN', None))   # the INTERIOR tab parts (interior.py)
     mpath = os.path.join(out, 'mounts.json')
     if os.path.exists(mpath):   # holiday picks P1-P6: after everything else, so earlier ids and swap bits stay put
@@ -174,6 +176,10 @@ def main():
         if made: print(f'holiday: {len(made)} parts ({", ".join(made)})')
     tris = kit.write()
     interior.prune(out)
+    import kit_bolt_pass
+    kit_bolt_pass.run(assets, car, out)   # bolt standard (data/parts/bolt_standard.json)
+    for p, rec in zip(kit.parts, json.load(open(os.path.join(out, 'parts.json')))['parts']):
+        p['bolts'] = [e['value']['floats'][:3] for e in rec['record'] if e['tag'] == 313]
     good = check(kit, ctx)
     print(f'{car}: {len(kit.parts)} parts, {tris} triangles, written to {out}')
     sys.exit(0 if good else 1)

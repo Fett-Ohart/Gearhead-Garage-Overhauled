@@ -12,11 +12,13 @@ parts work in the workshop, written into the model file's "rules" for MAKE CAR:
   rim, the pair swapping with the car's own wheel), listed in the model's "library" so MAKE CAR (gh_remodel car)
   fits the same parts the official kit cars carry; g["tyres_rims"] = False leaves them out
 """
+import re
 import os
 import sys
 from parts import *  # noqa: F401,F403
 from dress import dress  # noqa: E402
-from depth import depth  # noqa: E402
+from depth import depth, flush_lamps  # noqa: E402
+from under import under  # noqa: E402
 import cabin  # noqa: E402
 import holiday_kit  # noqa: E402
 import tuner  # noqa: E402
@@ -32,6 +34,7 @@ WHEELS = [f"{s} {w} Wheel" for w in ("Front", "Rear") for s in ("Left", "Right")
 # Prices (min, max) like the official parts of the same kind.
 PRICES = {
     "Engine Block": (100, 420), "Left Cylinder Head": (25, 180), "Right Cylinder Head": (25, 180), "Air Filter": (1, 12),
+    "Cylinder Head": (35, 240), "Intake Manifold": (15, 140),
     "Fan": (8, 85), "Starter": (5, 45), "Alternator": (10, 65), "Radiator": (15, 150), "Battery": (10, 90),
     "Water Pump": (8, 70), "Spark Plug Wires": (2, 30), "Exhaust Manifold": (15, 120), "Driveshaft": (15, 110),
     "Rear Axle": (25, 160), "Exhaust Pipe": (10, 80), "Muffler": (10, 100), "Fuel Tank": (15, 160), "Fuel Pump": (8, 90),
@@ -132,6 +135,10 @@ def perf_brakes(m, g):
                   rot=(90, 0, 0), part=part)
             m.add(f"{part} Caliper", "Box", (ax - R * 0.46, G + R * 1.28, zc), (10, 11, 6.5), col, region=GEAR, part=part,
                   edge=1, steps=1, smooth=True)
+            if not hasattr(m, "lib_bolts"):
+                m.lib_bolts = {}
+            # the caliper's two mounting bolts, on its outer face (a round disc's edge is not where a bolt goes)
+            m.lib_bolts[part] = [[round(ax - R * 0.46, 2), round(G + R * 1.28 + dy, 2), round(zc + sz * 3.6, 2)] for dy in (-3.0, 3.0)]
 
 
 def transmission_oilpan(m, d):
@@ -526,6 +533,9 @@ def bolts_for(m, g, part):
     n_override = g.get("bolt_counts", {})
     if part in n_override and n_override[part] == 0:
         return []
+    lib = getattr(m, "lib_bolts", {}).get(part)
+    if lib:  # a parts library part (partlib.py) knows its own mounting spots
+        return [list(map(float, b)) for b in lib]
     box = lambda names=None: part_box(m, part, names)
     if part in WHEELS or part.endswith("Sport Wheel"):
         return lug_ring(m, part)
@@ -743,7 +753,7 @@ def snap_bolts(m, part, bolts, gap=0.5):
     """Bolts placed on a part's box faces, moved onto its real surface when the part has curved or turned pieces
     (shells, outlines, turned boxes): to the nearest surface point, `gap` out from it."""
     import numpy as np
-    pcs = [p for p in m.pieces if part_of(p) == part and p["shape"] in ("Box", "Shell", "Outline")]
+    pcs = [p for p in m.pieces if part_of(p) == part and p["shape"] in ("Box", "Shell", "Outline", "Original")]
     if not bolts or not any(p["shape"] != "Box" or any(abs(r) > 1e-6 for r in p["rot"]) for p in pcs):
         return bolts
     T = np.concatenate([piece_tris(p) for p in pcs])
@@ -802,8 +812,10 @@ def add_rules(m, g):
         names = [n for n in names if n in present and n != part]
         if part in present and names:
             rules[part].setdefault(kind, []).extend(n for n in names if n not in rules[part].get(kind, []))
-    heads = ["Left Cylinder Head", "Right Cylinder Head"]
-    dep("Engine Block", "remove", heads + ["Starter", "Alternator", "Water Pump", "Fan", "Exhaust Manifold", "Air Filter"])
+    heads = ["Left Cylinder Head", "Right Cylinder Head", "Cylinder Head"]  # inline engines (partlib): one head
+    dep("Engine Block", "remove", heads + ["Intake Manifold", "Starter", "Alternator", "Water Pump", "Fan", "Exhaust Manifold", "Air Filter"])
+    dep("Intake Manifold", "attach", ["Cylinder Head"])
+    dep("Cylinder Head", "remove", ["Intake Manifold"])
     for h in heads:
         dep(h, "attach", ["Engine Block"])
         dep(h, "remove", ["Spark Plug Wires"])
@@ -863,6 +875,10 @@ def add_rules(m, g):
                 if stock in r.get(kind, []) and up not in r[kind]:
                     r[kind].append(up)
     m.rules = rules
+    if g.get("bolt_standard", True):   # every part's bolt count in its range (data/parts/bolt_standard.json)
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "parts"))
+        import bolt_standard
+        bolt_standard.enforce(m, g.get("kind", "car"), rules)
     return rules
 
 
@@ -970,14 +986,49 @@ def finish_car(m, g, d, shell=(), parts=None):
     curve_sides(m)
     follow_side(m)
     rake_face(m)
+    flush_lamps(m)  # 12.36: lamps set into the body, not standing out of it (depth.py)
     dress(m, g)
     hood_clear(m)
     add_kit(m, g, d)
+    under(m, g, d)  # 12.36: engine bay and running gear detail on the parts they belong to (under.py)
     modernize(m)
     crisp(m, g)
+    if g.get("parts_library", True):
+        import partlib
+        partlib.detail_engine(m, g)  # 12.13 parts remake: the engine bay in the library's detailed parts
+        partlib.detail_running(m, g)
+        partlib.detail_interior(m, g)
+        partlib.refresh_swap_copies(m)   # tuner upgrades copied from a stock part get its detailed look too
     add_rules(m, g)
     cabin.mark(m)
     if g.get("tyres_rims", True):
         tyres_rims(m)
+    swap_sides(m)
     scale_model(m, g.get("scale", OFFICIAL_SCALE))
     return m
+
+
+_SIDE = re.compile(r"\b(Left|Right)\b")
+
+
+def _swap(v):
+    if isinstance(v, str):
+        return _SIDE.sub(lambda k: "Right" if k.group(1) == "Left" else "Left", v)
+    if isinstance(v, list):
+        return [_swap(x) for x in v]
+    if isinstance(v, dict):
+        return {_swap(a): _swap(b) for a, b in v.items()}
+    return v
+
+
+def swap_sides(m):
+    """12.36: the builders put "Left" pieces on +z, which the game (right-handed glTF) shows on the car's RIGHT; so
+    every Left / Right in piece, part and rule names swaps here, at the end, and each name says the side it is seen
+    on. The geometry stays: the driver's seat (Steering Wheel, parts.drivetrain) is on -z, the car's left."""
+    for p in m.pieces:
+        for key in ("name", "part", "node", "picture"):
+            if isinstance(p.get(key), str):
+                p[key] = _swap(p[key])
+    m.rules = _swap(m.rules)
+    if getattr(m, "pictures", None):
+        m.pictures = {_swap(a): b for a, b in m.pictures.items()}
