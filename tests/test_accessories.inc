@@ -194,35 +194,88 @@ TEST(accessories_classes_and_fit) {
 }
 
 TEST(accessories_fleet) {
-    // the shipped vehicles (full pack only): every car, truck and rig of a class gets some, bikes get bike parts only
+    // the shipped vehicles (full pack only): every car, truck and rig of a class gets some, bikes get bike parts only.
+    // What counts as enough depends on the kind: a semi takes the few car accessories that suit a big rig (grille guard
+    // or bull bar, roof lights, fog lamps, CB, dash cam, a hood ornament where it has a hood) and keeps its own mud
+    // flaps, visor and fifth wheel; a cab-over (no hood) gets fewer.
     const std::string dir = lib_pack_dir();
     if (dir.empty()) return;
     gh::AssetPack lp, vp;
     CHECK(lp.open(dir));
     if (!vp.open(assets_dir()) || !vp.exists("cars/ford_f150_2004/car.json")) return;
+    struct KindsBack { ~KindsBack() { gh::reset_kind_profiles(); } } kinds_back;
+    gh::load_kind_profiles(vp);  // as gh_remodel accessories and the game do: rigs read as rigs (class "semi")
     const auto lib = gh::list_library(lp, nullptr);
     std::string err;
+    // the accessories a vehicle has: in its kit (a pack built with them), else fitted here (an older pack)
+    auto fitted = [&](const std::string& car, std::vector<std::pair<std::string, std::string>>* skipped) {
+        std::vector<std::string> names;
+        gh::CarDef d;
+        gh::VehicleMounts m;
+        CHECK(gh::load_merged_cardef(vp, nullptr, car, d, err));
+        CHECK(gh::load_mounts(vp, nullptr, car, m, true));
+        m.classes = gh::vehicle_classes(lp, d);  // the repository's class table (the pack may be older)
+        for (const auto& q : d.parts) if (q.id >= 1200 && q.id < 1300) names.push_back(q.name);
+        if (names.empty()) {
+            gh::ClassFit cf = gh::fit_class_accessories(lp, lib, d, m);
+            for (const auto& fr : cf.fitted) names.push_back(fr.part.name);
+            if (skipped) *skipped = std::move(cf.skipped);
+        }
+        return names;
+    };
+    auto has = [](const std::vector<std::string>& v, const char* n) { return std::find(v.begin(), v.end(), n) != v.end(); };
     struct Want { const char* car; int min; const char* must; const char* never; };
     for (const Want& w : {Want{"ford_f150_2004", 25, "Tonneau Cover", "Shaker Scoop"}, Want{"honda_civic", 15, "Front Lip", "Bull Bar"},
                           Want{"chevrolet_tahoe_2007", 20, "Rooftop Tent", "Tonneau Cover"}, Want{"jeep_wrangler", 20, "Snorkel", "GT Wing"},
                           Want{"ford_e150_van", 8, "Grille Guard", "Racing Bucket Seats"},
-                          Want{"peterbilt_379", 4, "Grille Guard", "Rooftop Tent"},
+                          Want{"peterbilt_379", 5, "Grille Guard", "Rooftop Tent"},
                           Want{"hd_electra_glide", 2, "Driving Lamps", "Bull Bar"}}) {
         if (!vp.exists(std::string("cars/") + w.car + "/car.json")) continue;
-        gh::CarDef d;
-        gh::VehicleMounts m;
-        CHECK(gh::load_merged_cardef(vp, nullptr, w.car, d, err));
-        CHECK(gh::load_mounts(vp, nullptr, w.car, m, true));
-        m.classes = gh::vehicle_classes(lp, d);  // the repository's class table (the pack may be older)
-        // a pack built with them has them in each kit already; an older pack: fit them here
-        std::vector<std::string> names;
-        for (const auto& q : d.parts) if (q.id >= 1200 && q.id < 1300) names.push_back(q.name);
-        if (names.empty())
-            for (const auto& fr : gh::fit_class_accessories(lp, lib, d, m).fitted) names.push_back(fr.part.name);
-        const bool must = std::find(names.begin(), names.end(), w.must) != names.end();
-        const bool never = std::find(names.begin(), names.end(), w.never) != names.end();
-        if ((int)names.size() < w.min || !must || never)
+        std::vector<std::pair<std::string, std::string>> skipped;
+        const auto names = fitted(w.car, &skipped);
+        const bool ok = (int)names.size() >= w.min && has(names, w.must) && !has(names, w.never);
+        if (!ok) {
             std::printf("  %s: %zu accessories (want %d, %s yes, %s no)\n", w.car, names.size(), w.min, w.must, w.never);
-        CHECK((int)names.size() >= w.min && must && !never);
+            for (const auto& [id, why] : skipped)
+                if (why.find("not made for") == std::string::npos && why.find("a bike part") == std::string::npos)
+                    std::printf("      %s: %s\n", id.c_str(), why.c_str());
+        }
+        CHECK(ok);
     }
+    // per kind, every shipped one: semis (min 3: a cab-over has no hood for an ornament and often its own roof lights)
+    // take a front guard and a CB and none of the car-only parts; campers / RVs never get car aero or performance parts
+    struct KindWant { const char* kind; int min; std::vector<const char*> must, never; };
+    const std::vector<KindWant> kinds = {
+        {"rig", 3, {"CB Radio"}, {"Rooftop Tent", "GT Wing", "Mud Flaps", "Tonneau Cover", "Racing Bucket Seats", "Shaker Scoop"}},
+        {"rv", 0, {}, {"GT Wing", "Shaker Scoop", "Front Lip", "Racing Bucket Seats"}},
+        {"camper", 0, {}, {"GT Wing", "Shaker Scoop", "Front Lip", "Racing Bucket Seats", "Grille Guard"}}};
+    const auto idx = vp.load_json("cars/index.json");
+    int rigs = 0;
+    if (idx && idx->is_array())
+        for (const auto& e : *idx) {
+            if (!e.is_object() || !e.contains("folder") || !e["folder"].is_string()) continue;
+            const std::string car = e["folder"].get<std::string>();
+            gh::CarDef d;
+            if (!gh::load_cardef(vp, car, d, err, false)) continue;
+            const std::string kind = gh::kind_profile(d).id;
+            for (const auto& kw : kinds) {
+                if (kind != kw.kind) continue;
+                const auto names = fitted(car, nullptr);
+                bool ok = (int)names.size() >= kw.min;
+                for (const char* n : kw.must) ok = ok && has(names, n);
+                for (const char* n : kw.never) ok = ok && !has(names, n);
+                if (kind == "rig") {
+                    ok = ok && (has(names, "Grille Guard") || has(names, "Bull Bar"));
+                    ++rigs;
+                }
+                if (!ok) {
+                    std::string list;
+                    for (const auto& n : names) list += (list.empty() ? "" : ", ") + n;
+                    std::printf("  %s (%s): %zu accessories, want %d+ of its kind: %s\n", car.c_str(), kw.kind, names.size(), kw.min,
+                                list.c_str());
+                }
+                CHECK(ok);
+            }
+        }
+    if (vp.exists("cars/peterbilt_379/car.json")) CHECK(rigs >= 20);
 }

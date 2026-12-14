@@ -1369,6 +1369,63 @@ TEST(modeler_outline_bulge_and_bow) {
           std::abs(back.pieces[0].bow_x[1] - 120) < 1e-4f && std::abs(back.pieces[1].bow - 1.5f) < 1e-4f);
 }
 
+TEST(modeler_curved_panels_shade_as_one_surface) {
+    // 12.35: two smooth leaning side panels on one curved side (the same car-space bulge / bow ranges, a door gap
+    // between them): the outward face's normals are the curved surface's own, so across the gap they match, and
+    // the face is cut into even triangles (no ear-clipped slivers) at a sane count
+    auto panel = [](float x0, float x1) {
+        gh::MPiece p;
+        p.shape = gh::Shape::outline;
+        p.smooth = true;
+        p.crease = 40;
+        const float cx = (x0 + x1) / 2, h = (x1 - x0) / 2;
+        p.points = {{-h, -24}, {h, -24}, {h, 20}, {h - 6, 24}, {-h + 6, 24}, {-h, 20}};
+        if (x0 > 0) p.cuts = {{0, -24, 18}};  // the front one has a wheel arch
+        p.pos = {cx, 0, 50};
+        p.size = {x1 - x0, 48, 12};
+        p.rot = {-3, 0, 0};
+        p.bulge = 1.8f;
+        p.bulge_y = {-38, 24};
+        p.bow = 1.3f;
+        p.bow_x = {-370 - cx, 170 - cx};
+        return p;
+    };
+    const gh::MPiece fender = panel(66, 134), door = panel(-14, 65.5f);
+    const auto tf = gh::piece_triangles(fender), td = gh::piece_triangles(door);
+    CHECK(tf.size() == 1 && td.size() == 1);
+    if (tf.size() != 1 || td.size() != 1) return;
+    auto outward = [](const std::vector<gh::Vertex>& v, float x, float y) {  // the face corner nearest (x, y)
+        float best = 1e9f;
+        gh::Vec3 n{0, 0, 0};
+        for (const auto& c : v) {
+            if (c.normal[2] < 0.8f) continue;
+            const float d = std::hypot(c.pos[0] - x, c.pos[1] - y);
+            if (d < best) { best = d; n = {c.normal[0], c.normal[1], c.normal[2]}; }
+        }
+        return n;
+    };
+    float worst = 1;
+    for (float y : {-15.0f, -5.0f, 5.0f, 15.0f}) {
+        const gh::Vec3 a = outward(tf[0], 66, y), b = outward(td[0], 65.5f, y);
+        worst = std::min(worst, a.x * b.x + a.y * b.y + a.z * b.z);
+    }
+    CHECK(worst > 0.9995f);  // within about 2 degrees across the seam
+    // even triangles on the outward face: no sliver much thinner than its longest edge
+    int faces = 0, slivers = 0;
+    for (size_t i = 0; i + 2 < tf[0].size(); i += 3) {
+        if (tf[0][i].normal[2] < 0.8f || tf[0][i + 1].normal[2] < 0.8f || tf[0][i + 2].normal[2] < 0.8f) continue;
+        const gh::Vec3 a{tf[0][i].pos[0], tf[0][i].pos[1], tf[0][i].pos[2]}, b{tf[0][i + 1].pos[0], tf[0][i + 1].pos[1], tf[0][i + 1].pos[2]},
+                       c{tf[0][i + 2].pos[0], tf[0][i + 2].pos[1], tf[0][i + 2].pos[2]};
+        const gh::Vec3 n = gh::cross(b - a, c - a);
+        const float area = std::sqrt(gh::dot(n, n)) / 2;
+        const float lmax = std::max({gh::length(b - a), gh::length(c - b), gh::length(a - c)});
+        ++faces;
+        if (area < 0.05f * lmax * lmax) ++slivers;
+    }
+    CHECK(faces > 40 && faces < 1200);
+    CHECK(slivers * 20 < faces);
+}
+
 TEST(modeler_axles_redo_and_repeat) {
     gh::ModelCreator mc;
     mc.reset(gh::starter_model());

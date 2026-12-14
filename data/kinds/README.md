@@ -35,3 +35,7 @@ coupler marked as its hitch.
 
 `rig` (semi tractors, ids 750-799, xlarge, truck tires), `camper` (ids 800-849, no engine, hitch, interior: the Workshop tests the lights in
 Start Engine's place) and `rv` (motorhomes, ids 850-899, large, interior) are the Big Rigs and Road Trip types; share 0 until their vehicles ship.
+
+`tractor` (farm tractors, ids 950-999, normal size, its own "tractor" tire family so tractor wheels never fit cars) has
+starters Row-crop, Utility, Garden and Puller (tools/carmodels/tractor_starters.py) and a standard parts list for the kit
+checker. Share 0 until its tractors ship.

@@ -146,6 +146,7 @@ def main():
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter3.json'), os.path.join(out, 'story', 'chapter3.json'))
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter4.json'), os.path.join(out, 'story', 'chapter4.json'))
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'chapter5.json'), os.path.join(out, 'story', 'chapter5.json'))
+    shutil.copy(os.path.join(ROOT, 'data', 'story', 'farm.json'), os.path.join(out, 'story', 'farm.json'))  # tractor specials
     shutil.copy(os.path.join(ROOT, 'data', 'story', 'holidays.json'), os.path.join(out, 'story', 'holidays.json'))  # holiday arcs
 
     step('customer talk')  # Enhanced: data/talk/*.txt (src/talk.cpp): mood lines, events, who says what
@@ -178,6 +179,11 @@ def main():
     with open(os.path.join(kdir, 'index.json'), 'w') as o:
         json.dump(kinds, o)
     print('  ' + run(os.path.join('skins', 'make_kind_tabs.py'), out))  # renamed workshop tabs (data/kinds "tabs")
+    step('ready-made props')  # Enhanced: farm implements (tools/carmodels/tractor_props.py), opened from the Model Creator
+    os.makedirs(os.path.join(out, 'props'), exist_ok=True)
+    for f in sorted(os.listdir(os.path.join(ROOT, 'data', 'props'))):
+        if f.endswith('.json'):
+            shutil.copy(os.path.join(ROOT, 'data', 'props', f), os.path.join(out, 'props', f))
     step('performance figures')  # Enhanced: each vehicle's own hp and star starts (tools/perf/make_vehicle_perf.py)
     os.makedirs(os.path.join(out, 'perf'), exist_ok=True)
     shutil.copy(os.path.join(ROOT, 'data', 'perf', 'vehicles.json'), os.path.join(out, 'perf', 'vehicles.json'))
@@ -229,6 +235,12 @@ def main():
         subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'tools', 'carmodels', 'ship_offroad.py'), out, a.gh_remodel], check=True)
     else:
         print('  no --gh-remodel given, skipped (tools/carmodels/ship_offroad.py adds them later)')
+
+    step('tractors')  # Enhanced only: tools/carmodels/tractor_lineup.py made with MAKE CAR, ids 950-999
+    if a.gh_remodel:
+        subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'tools', 'carmodels', 'ship_tractors.py'), out, a.gh_remodel], check=True)
+    else:
+        print('  no --gh-remodel given, skipped (tools/carmodels/ship_tractors.py adds them later)')
 
     step('class accessories')  # Enhanced: the library's class accessories (tools/parts/make_accessories.py, ids 1200-1299)
     if a.gh_remodel:           # fitted into the kit of every shipped vehicle whose class they suit

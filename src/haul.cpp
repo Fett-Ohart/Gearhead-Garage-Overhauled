@@ -55,6 +55,10 @@ Staff* find_staff(Mechanic& m, const std::string& id) {
     for (auto& s : m.staff) if (s.id == id) return &s;
     return nullptr;
 }
+std::string lower_first(std::string s) {  // "Canned soup" in the middle of a sentence
+    if (!s.empty() && s[0] >= 'A' && s[0] <= 'Z' && !(s.size() > 1 && s[1] >= 'A' && s[1] <= 'Z')) s[0] = char(s[0] - 'A' + 'a');
+    return s;
+}
 int pick(const Rng& rnd, int n) { return std::clamp(int(rnd() * float(n)), 0, n - 1); }
 
 }  // namespace
@@ -215,14 +219,30 @@ bool start(Mechanic& m, const std::string& driver, int rig, int trailer, int loa
     if (trailer == 0) tr.load.pay = std::round(tr.load.pay * 0.8f / 25.0f) * 25.0f;  // the shipper's trailer: they keep a cut
     b.erase(it);
     t.push_back(tr);
+    state(m)["first_done"] = true;  // A3 is over once a driver has run a load
     set_board(m, b);
     set_trips(m, t);
     return true;
 }
 
 std::vector<Event> day(Mechanic& m, int d, const Rng& rnd, const std::function<float(int)>& condition,
-                       const std::function<bool(int)>& lights_ok) {
+                       const std::function<bool(int)>& lights_ok, const std::function<float(int)>& fuel_cut) {
     std::vector<Event> out;
+    // skipped check-ins: the driver answers for you (their first choice, the sensible one)
+    for (auto& s : m.staff)
+        if (s.role == StaffRole::driver)
+            for (const auto& e : staff::expire(s, d)) {
+                Event ev = settle(m, s.id, e, rnd);
+                ev.text = s.name + " didn't hear back and decided: " + ev.text;
+                out.push_back(ev);
+            }
+    // parked rigs and trailers lose a little grime each day (rain)
+    {
+        auto& dirt = state(m)["dirt"];
+        if (dirt.is_object())
+            for (auto it = dirt.begin(); it != dirt.end(); ++it)
+                if (!on_road(m, std::atoi(it.key().c_str()))) it.value() = std::max(0.0f, it.value().get<float>() - 0.01f);
+    }
     auto t = trips(m);
     auto& wk = state(m)["week"];
     if (!wk.is_object()) wk = nlohmann::json::object();
@@ -240,24 +260,65 @@ std::vector<Event> day(Mechanic& m, int d, const Rng& rnd, const std::function<f
         }
         // D1/D3: odds of a breakdown or delay rise as the rig wears (gentle: a good rig almost never)
         const float risk = 0.01f + 0.10f * (1.0f - cond) * (1.0f - cond) + 0.03f * rough;
-        if (!tr.broke_down && rnd() < risk * 0.35f) {
+        if (!tr.broke_down && rnd() < risk * 0.35f) {  // D3: a breakdown call, your pick (or the driver's)
             tr.broke_down = true;
             tr.late += 1;
-            out.push_back({Event::Kind::breakdown, tr.driver, tr.rig, s->name + " broke down near " + tr.load.to + ". A road call cost $600.", -600.0f, 0});
-            wk["repairs"] = wk.value("repairs", 0.0f) + 600.0f;
+            StaffDecision q;
+            q.id = "brk_" + std::to_string(d) + "_" + std::to_string(tr.rig);
+            q.question = s->name + " broke down near " + tr.load.to + ". Pay $600 for a road call? (No: you send parts, $250, two more days.)";
+            q.choices = {{"Road call", "", {{"cash", -600}, {"repair", true}, {"say", "a road call got the rig going again for $600."}}},
+                         {"Send parts", "", {{"cash", -250}, {"repair", true}, {"late", 2}, {"say", "you sent parts for $250 and the rig is two more days out."}}}};
+            q.due_day = d + 1;
+            s->waiting.push_back(q);
+            out.push_back({Event::Kind::breakdown, tr.driver, tr.rig, s->name + " broke down near " + tr.load.to + " and is waiting on you at the Haul Board.", 0, 0});
             wk["breakdowns"] = wk.value("breakdowns", 0) + 1;
             keep.push_back(tr);
             continue;
+        }
+        // E2: a check-in now and then (one at a time per driver)
+        if (s->waiting.empty() && rnd() < 0.07f) {
+            StaffDecision q;
+            q.id = "ask_" + std::to_string(d) + "_" + std::to_string(tr.rig);
+            q.due_day = d + 1;
+            switch (pick(rnd, 5)) {
+            case 0:
+                q.question = s->name + ": storm coming in ahead of " + tr.load.to + ". Wait it out a day?";
+                q.choices = {{"Wait", "", {{"late", 1}, {"say", "they waited out the storm, a day late but safe."}}},
+                             {"Push on", "", {{"gamble", 0.35}, {"wear", 0.15}, {"say", "they pushed through the storm."}}}};
+                break;
+            case 1:
+                q.question = s->name + ": a shortcut over the hills saves a day, but the grades are steep. Stay on the highway?";
+                q.choices = {{"Highway", "", {{"say", "they stayed on the highway."}}},
+                             {"Shortcut", "", {{"due", -1}, {"wear", 0.15}, {"say", "they took the shortcut and saved a day, hard on the brakes."}}}};
+                break;
+            case 2:
+                q.question = s->name + ": a shipper in " + tr.load.to + " has a cheap load home for $400. It adds a day. Take it?";
+                q.choices = {{"Take it", "", {{"pay", 400}, {"late", 1}, {"say", "they took the load home for $400 more."}}},
+                             {"Come home empty", "", {{"say", "they came home empty."}}}};
+                break;
+            case 3:
+                q.question = s->name + ": a marker light is out and there's a scale house ahead. Fix it at the truck stop for $60?";
+                q.choices = {{"Fix it", "", {{"cash", -60}, {"say", "they fixed the light for $60."}}},
+                             {"Chance it", "", {{"fine", 0.5}, {"say", "they chanced the scale house."}}}};
+                break;
+            default:
+                q.question = s->name + ": the customer pays $300 more if the " + lower_first(tr.load.cargo) + " gets there a day early. Stick to the log book anyway?";
+                q.choices = {{"Keep it safe", "", {{"say", "they kept to the speed limit and the log book."}}},
+                             {"Drive on", "", {{"pay", 300}, {"due", -1}, {"wear", 0.1}, {"gamble", 0.25}, {"say", "they drove through the night for $300 more."}}}};
+                break;
+            }
+            s->waiting.push_back(q);
+            out.push_back({Event::Kind::check_in, tr.driver, tr.rig, s->name + " has a question for you at the Haul Board.", 0, 0});
         }
         if (rnd() < risk) { tr.late += 1; out.push_back({Event::Kind::late, tr.driver, tr.rig, s->name + " is running a day late.", 0, 0}); }
         if (d < tr.due + tr.late) { keep.push_back(tr); continue; }
         // back home: the shop's money, the driver's pay, the week's tally
         const bool on_time = tr.late == 0;
-        const Money mo = money(tr.load, *s, 0.0f, on_time);
+        const Money mo = money(tr.load, *s, fuel_cut ? fuel_cut(tr.rig) : 0.0f, on_time);
         float padded = 0;  // B2: a dishonest driver pads the fuel receipts
         if (s->honesty < 0.5f && rnd() < (0.5f - s->honesty) * 1.5f) padded = std::round(mo.fuel * 0.25f);
         Event e{Event::Kind::back, tr.driver, tr.rig, "", mo.yours - padded, tr.wear};
-        e.text = s->name + " is back from " + tr.load.to + " with the " + tr.load.cargo + (on_time ? ", on time" : ", " + std::to_string(tr.late) + (tr.late == 1 ? " day late" : " days late")) + ".";
+        e.text = s->name + " is back from " + tr.load.to + " with the " + lower_first(tr.load.cargo) + (on_time ? ", on time" : ", " + std::to_string(tr.late) + (tr.late == 1 ? " day late" : " days late")) + ".";
         out.push_back(e);
         s->jobs += 1;
         wk["loads"] = wk.value("loads", 0) + 1;
@@ -270,9 +331,100 @@ std::vector<Event> day(Mechanic& m, int d, const Rng& rnd, const std::function<f
         per["loads"] = per.value("loads", 0) + 1;
         per["late"] = per.value("late", 0) + (on_time ? 0 : 1);
         per["padded"] = per.value("padded", 0.0f) + padded;
+        // road grime on the rig and its trailer (P1)
+        auto& dirt = state(m)["dirt"];
+        if (!dirt.is_object()) dirt = nlohmann::json::object();
+        for (int cn : {tr.rig, tr.trailer})
+            if (cn > 0) {
+                const std::string k = std::to_string(cn);
+                dirt[k] = std::min(0.85f, dirt.value(k, 0.0f) + 0.06f * float(tr.load.days + tr.late) + 0.3f * tr.wear);
+            }
     }
     set_trips(m, keep);
     return out;
+}
+
+Event settle(Mechanic& m, const std::string& driver, const nlohmann::json& e, const Rng& rnd) {
+    Event ev{Event::Kind::check_in, driver, 0, e.value("say", std::string("they carried on.")), e.value("cash", 0.0f), 0};
+    auto& wk = state(m)["week"];
+    if (!wk.is_object()) wk = nlohmann::json::object();
+    if (ev.cash < 0) wk["repairs"] = wk.value("repairs", 0.0f) - ev.cash;
+    auto t = trips(m);
+    for (auto& tr : t) {
+        if (tr.driver != driver) continue;
+        ev.rig = tr.rig;
+        tr.late += e.value("late", 0);
+        tr.due += e.value("due", 0);
+        tr.wear = std::min(1.0f, tr.wear + e.value("wear", 0.0f));
+        tr.load.pay += e.value("pay", 0.0f);
+        if (e.value("gamble", 0.0f) > 0 && rnd() < e.value("gamble", 0.0f)) {  // it didn't pay off
+            tr.late += 1;
+            tr.wear = std::min(1.0f, tr.wear + 0.1f);
+            ev.text += " It cost them a day anyway.";
+        }
+        if (e.value("fine", 0.0f) > 0 && rnd() < e.value("fine", 0.0f)) {
+            ev.cash -= 250.0f;
+            wk["fines"] = wk.value("fines", 0.0f) + 250.0f;
+            ev.text += " They got a $250 fine.";
+        }
+        break;
+    }
+    set_trips(m, t);
+    return ev;
+}
+
+float fuel_cut_for(const std::vector<std::string>& rig_parts, const std::vector<std::string>& trailer_parts) {
+    float cut = 0;
+    for (const auto& p : rig_parts) if (p.find("Fairing") != std::string::npos) { cut += 0.08f; break; }
+    for (const auto& p : rig_parts) if (p.find("Side Skirt") != std::string::npos || p.find("Chassis Skirt") != std::string::npos) { cut += 0.04f; break; }
+    for (const auto& p : trailer_parts) if (p.find("Skirt") != std::string::npos) { cut += 0.07f; break; }
+    return std::min(cut, 0.3f);
+}
+
+float grime(const Mechanic& m, int cn) {
+    const auto& s = cstate(m);
+    if (!s.contains("dirt") || !s["dirt"].is_object()) return 0.0f;
+    return std::clamp(s["dirt"].value(std::to_string(cn), 0.0f), 0.0f, 0.85f);
+}
+void wash(Mechanic& m, int cn) {
+    auto& dirt = state(m)["dirt"];
+    if (dirt.is_object()) dirt.erase(std::to_string(cn));
+}
+
+bool first_load_due(const Mechanic& m) {
+    return open(m) && !cstate(m).value("first_done", false) && trips(m).empty();
+}
+Load first_load(Mechanic& /*m*/, int d, const std::string& trailer, const Rng& rnd) {
+    const std::string type = trailer == "any" || trailer.empty() ? "van" : trailer;
+    const TypeRow* row = &types().front();
+    for (const auto& r : types()) if (type == r.key) row = &r;
+    Load l;
+    l.id = -1;
+    l.type = type;
+    l.cargo = row->cargo[size_t(pick(rnd, int(row->cargo.size())))];
+    l.from = "Millbrook";
+    l.to = kTowns[1 + pick(rnd, kTownCount - 1)];
+    l.run = Run::short_run;
+    l.days = 1;
+    l.pay = 1400.0f;
+    l.until = d;
+    return l;
+}
+Event finish_first_load(Mechanic& m, const Load& l, bool stop, const Rng& rnd) {
+    float cash = l.pay - 150.0f * float(l.days);
+    std::string t = "You drove the " + lower_first(l.cargo) + " to " + l.to + " yourself. ";
+    if (stop) {
+        cash -= 60.0f;
+        t += "You pulled in at the truck stop and fixed the marker light for $60, and the scale house waved you through.";
+    } else if (rnd() < 0.5f) {
+        cash -= 250.0f;
+        t += "The scale house caught the dead marker light: a $250 fine.";
+    } else {
+        t += "You rolled past the scale house with the marker light out, and nobody noticed.";
+    }
+    t += " After fuel the shop made $" + std::to_string(int(std::lround(cash))) + ". From here on, hired drivers run the loads.";
+    state(m)["first_done"] = true;
+    return {Event::Kind::back, "", 0, t, cash, 0.05f};
 }
 
 Report weekly(Mechanic& m, int d) {

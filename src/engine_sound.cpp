@@ -15,6 +15,8 @@ const TypeInfo kTypes[] = {
     {"four_modern", "Modern four"},   {"diesel_modern", "Modern diesel"}, {"hybrid", "Hybrid"},
     {"sleigh", "Sleigh bells"},       {"vtwin", "V-twin"},             {"inline4", "Inline four (bike)"},
     {"twostroke", "Two-stroke"}, {"ptwin", "Parallel twin (bike)"}, {"scooter", "Scooter"},
+    // Farm tractors: an old two-cylinder pop, a hand-cranked starter, a diesel brought to life by its pony motor.
+    {"tractor_twin", "Two-cylinder tractor"}, {"tractor_crank", "Hand-crank tractor"}, {"tractor_pony", "Pony-start diesel"},
 };
 // The official cars (their car.json stays as it was).
 const std::map<std::string, std::string> kOfficial = {
@@ -30,7 +32,9 @@ const std::map<std::string, std::string> kGroup = {
     {"v8_oldtruck", "truck"}, {"diesel", "diesel"},     {"diesel_modern", "diesel"},
     {"flat4_vw", "buggy"},    {"race", "race"},
 };
-bool big(const std::string& group) { return group == "v8" || group == "truck" || group == "diesel"; }
+bool big(const std::string& group) {
+    return group == "v8" || group == "truck" || group == "diesel" || group == "tractor_twin" || group == "tractor_pony";
+}
 // Bikes have their own no-starts (Fett's picks); the cars' clunk-and-crank takes are not mixed in.
 bool bike(const std::string& group) {
     return group == "vtwin" || group == "inline4" || group == "twostroke" || group == "ptwin" || group == "scooter";

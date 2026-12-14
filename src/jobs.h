@@ -51,6 +51,11 @@ struct Job {
     bool special = false;      // a rare special customer (Enhanced): never a story step, comes in place of a random job
     std::string holiday;       // a holiday arc job (story/holidays.json): only offered on that holiday (talk When::holiday id)
     int after = -1;            // Chapter 2: offered right after this story job, as part of its act (career.h story_slot)
+    // Special customers only (Enhanced, story files): needs: comes only once that job is done (a regular's next
+    // visit, Farmer Earl); months: only in these months 1-12 by the PC's clock (empty: any); min_skill: from this level.
+    int needs = -1;
+    std::vector<int> months;
+    int min_skill = 0;
     // Job extras (Enhanced, career.h): asked for besides the repair. kind: decal (a = decal id, b = part id or -1
     // for anywhere), paint (a = chart color, whole car), upgrade (a = part to fit), remove (a = part to take
     // off), deadline (minutes of work; pay = the tip for making it), wheels (parts: a rim and a tire for every wheel, all

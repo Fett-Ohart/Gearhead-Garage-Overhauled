@@ -55,7 +55,8 @@ def pull(src, sr, top):
     return out
 
 TOPS = {"small": 2.3, "family": 2.2, "v8": 2.1, "truck": 1.9, "diesel": 1.7, "buggy": 2.3, "race": 2.8,
-        "inline4": 2.9, "ptwin": 2.4, "vtwin": 2.0, "twostroke": 2.8, "scooter": 2.2, "sleigh": 1.6}
+        "inline4": 2.9, "ptwin": 2.4, "vtwin": 2.0, "twostroke": 2.8, "scooter": 2.2, "sleigh": 1.6,
+        "tractor_twin": 1.6, "tractor_crank": 1.5, "tractor_pony": 1.6}
 
 def main(d):
     for f in sorted(os.listdir(d)):

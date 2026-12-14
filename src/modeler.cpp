@@ -353,15 +353,26 @@ std::vector<Vertex> rounded_box(Vec3 size, float r, int seg = 4) {
 
 // Smooth shading: each corner gets the average normal of the faces around its position that bend less than
 // crease degrees away from its own face; sharper bends keep their own normal.
+// Each corner's normal: the faces round it that meet its own face at less than crease_deg, weighted by the angle
+// each face has at that corner (12.35: was a plain average, so a fan of thin triangles on one side of a corner
+// out-voted one big triangle on the other and curved panels shaded lumpy wherever the triangles were uneven).
 void smooth_normals(std::vector<Vertex>& v, float crease_deg = 50.0f) {
     const float cos_limit = std::cos(crease_deg * kPi / 180.0f);
     std::vector<Vec3> face(v.size() / 3);
+    std::vector<float> corner(v.size(), 0.0f);
     for (size_t t = 0; t + 2 < v.size(); t += 3) {
         const Vec3 a{v[t].pos[0], v[t].pos[1], v[t].pos[2]}, b{v[t + 1].pos[0], v[t + 1].pos[1], v[t + 1].pos[2]},
             c{v[t + 2].pos[0], v[t + 2].pos[1], v[t + 2].pos[2]};
         Vec3 n = cross(b - a, c - a);
         const float len = std::sqrt(dot(n, n));
         face[t / 3] = len > 1e-9f ? n * (1.0f / len) : Vec3{0, 1, 0};
+        if (len <= 1e-9f) continue;  // a degenerate triangle has no say
+        const Vec3 p[3] = {a, b, c};
+        for (int k = 0; k < 3; ++k) {
+            const Vec3 e1 = p[(k + 1) % 3] - p[k], e2 = p[(k + 2) % 3] - p[k];
+            const float l = std::sqrt(dot(e1, e1) * dot(e2, e2));
+            corner[t + size_t(k)] = l > 1e-12f ? std::acos(std::clamp(dot(e1, e2) / l, -1.0f, 1.0f)) : 0.0f;
+        }
     }
     std::map<std::array<int, 3>, std::vector<size_t>> at;
     auto key = [&](const Vertex& x) {
@@ -373,7 +384,7 @@ void smooth_normals(std::vector<Vertex>& v, float crease_deg = 50.0f) {
         const Vec3 fi = face[i / 3];
         Vec3 sum{0, 0, 0};
         for (size_t j : at[key(v[i])])
-            if (dot(face[j / 3], fi) >= cos_limit) sum = sum + face[j / 3];
+            if (dot(face[j / 3], fi) >= cos_limit) sum = sum + face[j / 3] * corner[j];
         const float len = std::sqrt(dot(sum, sum));
         out[i] = len > 1e-9f ? sum * (1.0f / len) : fi;
     }
@@ -1890,6 +1901,17 @@ const std::vector<ReadyPart>& ready_parts() {
                 truck_wheel(tw, "Right Trailer Wheel", "Right Trailer Wheel", -0.1f, -0.84f, -1, 21, 13, false);
                 add("Trailer Wheels", {"trailer", "camper"}, tw, true);
             }
+            // tractors: weights as their own parts (M3), so made tractors can carry them
+            const std::vector<std::string> farm{"tractor"};
+            add("Front Weights", farm, {F("Weight Bracket", "Weight Bracket", Shape::box, 2, {1.02f, 0.26f, 0}, {10, 6, 30}, dark),
+                                        F("Suitcase Weights", "Front Weights", Shape::box, 2, {1.08f, 0.34f, 0}, {14, 16, 28}, dark)});
+            add("Wheel Weights", farm, {F("Left Wheel Weight", "Wheel Weights", Shape::round, 3, {-0.40f, 0.36f, 0.86f}, {60, 4, 60}, dark, 0, {90, 0, 0}),
+                                        F("Right Wheel Weight", "Wheel Weights", Shape::round, 3, {-0.40f, 0.36f, -0.86f}, {60, 4, 60}, dark, 0, {90, 0, 0})});
+            add("Canopy", farm, {F("Canopy Roof", "Canopy", Shape::box, 2, {-0.40f, 1.05f, 0}, {70, 2, 90}, black),
+                                 F("Left ROPS Post", "ROPS Frame", Shape::round, 2, {-0.62f, 0.75f, 0.70f}, {3, 90, 3}, black),
+                                 F("Right ROPS Post", "ROPS Frame", Shape::round, 2, {-0.62f, 0.75f, -0.70f}, {3, 90, 3}, black)});
+            add("Exhaust Stack", farm, {F("Stack Pipe", "Exhaust Stack", Shape::round, 1, {0.40f, 0.92f, -0.10f}, {5, 40, 5}, black),
+                                        F("Rain Cap", "Exhaust Stack", Shape::box, 1, {0.41f, 1.08f, -0.10f}, {6, 1, 6}, dark, 0, {0, 0, 25})});
             // ATVs and karts
             add("Front Rack", small, {F("Front Rack", "Front Rack", Shape::box, 2, {0.70f, 0.62f, 0}, {30, 2, 50}, black),
                                       F("Front Rack Rail", "Front Rack", Shape::box, 2, {0.86f, 0.66f, 0}, {2, 6, 50}, black)});
@@ -2251,7 +2273,7 @@ namespace {
 // looking out to the side get normals leaning up by p.shoulder degrees.
 void shoulder_normals(const MPiece& p, std::vector<Vertex>& v) {
     const float k = std::tan(std::clamp(p.shoulder, -45.0f, 45.0f) * kPi / 180.0f);
-    auto side = [](const Vertex& x) { return std::abs(x.normal[2]) >= 0.5f && x.normal[2] * x.pos[2] > 0; };
+    auto side = [](const Vertex& x) { return std::abs(x.normal[2]) >= 0.35f && x.normal[2] * x.pos[2] > 0; };
     auto dist = [&](const Vertex& x) { return x.pos[1] - (p.shoulder_y + p.shoulder_slope * x.pos[0]); };
     auto lerp = [](const Vertex& a, const Vertex& b, float t) {
         Vertex r = a;
@@ -2262,8 +2284,13 @@ void shoulder_normals(const MPiece& p, std::vector<Vertex>& v) {
         return r;
     };
     auto lean = [&](Vertex& x) {
-        if (!side(x)) return;
-        const Vec3 n = normalize(Vec3{x.normal[0], x.normal[1] + k * std::hypot(x.normal[0], x.normal[2]), x.normal[2]});
+        // 12.35: the lean fades in as a face turns to the side (|z| of its normal 0.35..0.65) instead of switching on
+        // at 0.5, so a rounded top or rim doesn't show a dark seam where it crosses that angle
+        if (x.normal[2] * x.pos[2] <= 0) return;
+        float w = std::clamp((std::abs(x.normal[2]) - 0.35f) / 0.3f, 0.0f, 1.0f);
+        w = w * w * (3 - 2 * w);
+        if (w <= 0) return;
+        const Vec3 n = normalize(Vec3{x.normal[0], x.normal[1] + w * k * std::hypot(x.normal[0], x.normal[2]), x.normal[2]});
         x.normal[0] = n.x; x.normal[1] = n.y; x.normal[2] = n.z;
     };
     // corners within half a unit of the line move onto it (every copy of a corner moves the same way, so nothing
@@ -2316,10 +2343,12 @@ void shoulder_normals(const MPiece& p, std::vector<Vertex>& v) {
 }
 }  // namespace
 
+static void bulge_normals(const MPiece& p, std::vector<Vertex>& v);
+
 std::vector<std::vector<Vertex>> piece_triangles(const MPiece& p) {
     std::vector<std::vector<Vertex>> out = shape_triangles(p);
     if (p.smooth)
-        for (auto& t : out) smooth_normals(t, p.crease > 0.01f ? p.crease : 50.0f);
+        for (auto& t : out) { smooth_normals(t, p.crease > 0.01f ? p.crease : 50.0f); bulge_normals(p, t); }
     if (p.shape == Shape::outline && p.crown > 0.01f)
         for (auto& t : out) crown_normals(p, t);
     if (std::abs(p.shoulder) > 0.01f)
@@ -2857,22 +2886,77 @@ std::vector<P2> densify_outline(const std::vector<P2>& v, float hx, float hy) {
     }
     return out;
 }
-void refine_face(std::vector<P2>& pts, std::vector<std::array<size_t, 3>>& tris, float hx, float hy) {
-    auto bad = [&](size_t a, size_t b) {
-        return std::abs(pts[a][0] - pts[b][0]) > hx * 1.01f || std::abs(pts[a][1] - pts[b][1]) > hy * 1.01f;
+}  // namespace
+
+namespace {
+// Lawson flips (12.35): every inside edge whose two triangles break the empty-circle rule is turned to the other
+// diagonal of their quad (when the quad is convex), so ear-clipped fans and long slivers become near-even triangles.
+// The rim (edges with one triangle) never changes, so the face still meets the piece's walls and rounded rim.
+void delaunay_flips(const std::vector<P2>& pts, std::vector<std::array<size_t, 3>>& tris) {
+    auto cr = [&](size_t a, size_t b, size_t c) {
+        return (double(pts[b][0]) - pts[a][0]) * (double(pts[c][1]) - pts[a][1]) - (double(pts[b][1]) - pts[a][1]) * (double(pts[c][0]) - pts[a][0]);
     };
-    for (int pass = 0; pass < 24 && tris.size() < 4000; ++pass) {
+    auto in_circle = [&](size_t a, size_t b, size_t c, size_t d) {  // d strictly inside the circle through a, b, c (ccw)
+        const double ax = pts[a][0] - double(pts[d][0]), ay = pts[a][1] - double(pts[d][1]);
+        const double bx = pts[b][0] - double(pts[d][0]), by = pts[b][1] - double(pts[d][1]);
+        const double cx = pts[c][0] - double(pts[d][0]), cy = pts[c][1] - double(pts[d][1]);
+        const double det = (ax * ax + ay * ay) * (bx * cy - cx * by) - (bx * bx + by * by) * (ax * cy - cx * ay) +
+                           (cx * cx + cy * cy) * (ax * by - bx * ay);
+        const double scale = (ax * ax + ay * ay + bx * bx + by * by + cx * cx + cy * cy);
+        return det > 1e-9 * scale * scale;
+    };
+    for (int pass = 0; pass < 64; ++pass) {
+        std::map<std::pair<size_t, size_t>, std::vector<std::pair<size_t, int>>> edges;  // edge -> (triangle, corner)
+        for (size_t t = 0; t < tris.size(); ++t)
+            for (int k = 0; k < 3; ++k) {
+                const size_t a = tris[t][k], b = tris[t][(k + 1) % 3];
+                edges[{std::min(a, b), std::max(a, b)}].push_back({t, k});
+            }
+        std::vector<char> used(tris.size(), 0);
+        bool any = false;
+        for (const auto& [e, ts] : edges) {
+            if (ts.size() != 2 || used[ts[0].first] || used[ts[1].first]) continue;
+            auto& t1 = tris[ts[0].first];
+            auto& t2 = tris[ts[1].first];
+            const size_t a = t1[ts[0].second], b = t1[(ts[0].second + 1) % 3], c = t1[(ts[0].second + 2) % 3];
+            const size_t d = t2[(ts[1].second + 2) % 3];  // t2 runs b, a, d
+            if (t2[ts[1].second] != b || t2[(ts[1].second + 1) % 3] != a) continue;  // mixed winding: leave it
+            if (cr(a, b, c) <= 0 || !in_circle(a, b, c, d)) continue;
+            if (cr(a, d, c) <= 1e-9 || cr(d, b, c) <= 1e-9) continue;  // the quad a d b c is not convex
+            t1 = {a, d, c};
+            t2 = {d, b, c};
+            used[ts[0].first] = used[ts[1].first] = 1;
+            any = true;
+        }
+        if (!any) break;
+    }
+}
+// Splits inside edges longer than h (or crossing more than one band hx / hy) at their middles, both triangles at
+// once, re-flipping after every round, until the face is covered by even triangles about h across.
+void even_face(std::vector<P2>& pts, std::vector<std::array<size_t, 3>>& tris, float h, float hx, float hy) {
+    delaunay_flips(pts, tris);
+    auto bad = [&](size_t a, size_t b) {
+        const float dx = std::abs(pts[a][0] - pts[b][0]), dy = std::abs(pts[a][1] - pts[b][1]);
+        return dx > hx * 1.01f || dy > hy * 1.01f || dx * dx + dy * dy > h * h * 1.02f;
+    };
+    for (int pass = 0; pass < 32 && tris.size() < 6000; ++pass) {
+        std::vector<std::pair<float, std::pair<size_t, size_t>>> todo;
         std::map<std::pair<size_t, size_t>, std::vector<size_t>> edges;
         for (size_t t = 0; t < tris.size(); ++t)
             for (int k = 0; k < 3; ++k) {
                 const size_t a = tris[t][k], b = tris[t][(k + 1) % 3];
                 edges[{std::min(a, b), std::max(a, b)}].push_back(t);
             }
+        for (const auto& [e, ts] : edges)
+            if (ts.size() == 2 && bad(e.first, e.second))
+                todo.push_back({std::hypot(pts[e.first][0] - pts[e.second][0], pts[e.first][1] - pts[e.second][1]), e});
+        if (todo.empty()) break;
+        std::sort(todo.begin(), todo.end(), [](const auto& x, const auto& y) { return x.first > y.first; });  // longest first
         std::vector<char> used(tris.size(), 0);
         std::vector<std::array<size_t, 3>> add;
-        bool any = false;
-        for (const auto& [e, ts] : edges) {
-            if (ts.size() != 2 || !bad(e.first, e.second) || used[ts[0]] || used[ts[1]]) continue;
+        for (const auto& [len, e] : todo) {
+            const auto& ts = edges[e];
+            if (used[ts[0]] || used[ts[1]]) continue;
             const size_t m = pts.size();
             pts.push_back({(pts[e.first][0] + pts[e.second][0]) / 2, (pts[e.first][1] + pts[e.second][1]) / 2});
             for (size_t t : ts) {
@@ -2885,26 +2969,57 @@ void refine_face(std::vector<P2>& pts, std::vector<std::array<size_t, 3>>& tris,
                 add.push_back({m, p1, o});
                 used[t] = 1;
             }
-            any = true;
         }
         tris.insert(tris.end(), add.begin(), add.end());
-        if (!any) break;
+        delaunay_flips(pts, tris);
     }
+}
+// The bend of a curved outline (MPiece bulge / bow) in the piece's own space: how far a point of the drawing at
+// (x, y) moves out along the piece's z, and the slope of that move, so the faces' normals can be the curved
+// surface's own instead of an average of its flat triangles.
+struct BulgeField {
+    float sgn = 1, ym = 0, yh = 1, xm = 0, xh = 1, bulge = 0, bow = 0;
+    float at(float x, float y) const {
+        const float sy = std::clamp((y - ym) / yh, -1.0f, 1.0f), sx = std::clamp((x - xm) / xh, -1.0f, 1.0f);
+        return sgn * (bulge * (1 - sy * sy) + bow * (1 - sx * sx));
+    }
+    std::array<float, 2> slope(float x, float y) const {  // d(at)/dx, d(at)/dy
+        const float sy = (y - ym) / yh, sx = (x - xm) / xh;
+        return {std::abs(sx) < 1 ? sgn * bow * -2 * sx / xh : 0.0f, std::abs(sy) < 1 ? sgn * bulge * -2 * sy / yh : 0.0f};
+    }
+};
+struct BulgeBox { float by0, by1, bx0, bx1; };
+BulgeBox bulge_box(const MPiece& p, const std::vector<P2>& v) {
+    float lx = 1e9f, hxx = -1e9f, ly = 1e9f, hyy = -1e9f;
+    for (const auto& q : v) { lx = std::min(lx, q[0]); hxx = std::max(hxx, q[0]); ly = std::min(ly, q[1]); hyy = std::max(hyy, q[1]); }
+    return {p.bulge_y[0] != p.bulge_y[1] ? std::min(p.bulge_y[0], p.bulge_y[1]) : ly,
+            p.bulge_y[0] != p.bulge_y[1] ? std::max(p.bulge_y[0], p.bulge_y[1]) : hyy,
+            p.bow_x[0] != p.bow_x[1] ? std::min(p.bow_x[0], p.bow_x[1]) : lx,
+            p.bow_x[0] != p.bow_x[1] ? std::max(p.bow_x[0], p.bow_x[1]) : hxx};
+}
+BulgeField bulge_field(const MPiece& p, const BulgeBox& b) {
+    const Vec3 zdir = piece_rot(p) * Vec3{0, 0, 1};
+    BulgeField f;
+    f.sgn = std::abs(p.pos.z) < 1.0f || zdir.z * p.pos.z >= 0 ? 1.0f : -1.0f;
+    f.ym = (b.by0 + b.by1) / 2; f.yh = std::max((b.by1 - b.by0) / 2, 0.5f);
+    f.xm = (b.bx0 + b.bx1) / 2; f.xh = std::max((b.bx1 - b.bx0) / 2, 0.5f);
+    f.bulge = p.bulge; f.bow = p.bow;
+    return f;
 }
 }  // namespace
 
 static std::vector<Vertex> bulged_outline(const MPiece& p) {
     std::vector<P2> v = outline_shape(p);
     if (v.size() < 3) return {};
+    const BulgeBox bb = bulge_box(p, v);
     float lx = 1e9f, hxx = -1e9f, ly = 1e9f, hyy = -1e9f;
     for (const auto& q : v) { lx = std::min(lx, q[0]); hxx = std::max(hxx, q[0]); ly = std::min(ly, q[1]); hyy = std::max(hyy, q[1]); }
-    const float by0 = p.bulge_y[0] != p.bulge_y[1] ? std::min(p.bulge_y[0], p.bulge_y[1]) : ly;
-    const float by1 = p.bulge_y[0] != p.bulge_y[1] ? std::max(p.bulge_y[0], p.bulge_y[1]) : hyy;
-    const float bx0 = p.bow_x[0] != p.bow_x[1] ? std::min(p.bow_x[0], p.bow_x[1]) : lx;
-    const float bx1 = p.bow_x[0] != p.bow_x[1] ? std::max(p.bow_x[0], p.bow_x[1]) : hxx;
-    const float hy = p.bulge != 0 ? std::max(1.5f, (by1 - by0) / 10) : 1e9f;
-    const float hx = p.bow != 0 ? std::max(3.0f, (bx1 - bx0) / 16) : 1e9f;
-    v = densify_outline(v, std::max(hx, 3.0f), hy);
+    const float hy = p.bulge != 0 ? std::max(1.5f, (bb.by1 - bb.by0) / 10) : 1e9f;
+    const float hx = p.bow != 0 ? std::max(3.0f, (bb.bx1 - bb.bx0) / 16) : 1e9f;
+    // 12.35: the outward face is cut into even triangles about h across (it was split only where an edge crossed a
+    // band, which left ear-clipped fans and slivers: lumpy normals and streaky shading on doors and fenders)
+    const float h = std::clamp(std::max(hxx - lx, hyy - ly) / 12, 3.0f, 8.0f);
+    v = densify_outline(v, std::min(std::max(hx, 3.0f), h), std::min(hy, h));
     // the piece as an unbulged outline from the denser drawing, then its flat faces cut again finer
     std::vector<Vertex> out;
     const float depth = std::max(p.size.z, 1.0f);
@@ -2945,7 +3060,7 @@ static std::vector<Vertex> bulged_outline(const MPiece& p) {
     for (int top = 0; top < 2; ++top) {
         std::vector<P2> pts = face_ring(top == 1);
         auto tris = triangulate(pts);
-        if (outer & (top ? 1 : 2)) refine_face(pts, tris, hx, hy);  // the face toward the car's middle stays coarse
+        if (outer & (top ? 1 : 2)) even_face(pts, tris, h, hx, hy);  // the face toward the car's middle stays coarse
         const float z = top ? depth / 2 : -depth / 2;
         for (const auto& t : tris) {
             const P2 &a = pts[t[0]], &b = pts[t[1]], &c = pts[t[2]];
@@ -2954,13 +3069,8 @@ static std::vector<Vertex> bulged_outline(const MPiece& p) {
         }
     }
     // bend out: toward the side away from the car's middle line
-    const Vec3 zdir = piece_rot(p) * Vec3{0, 0, 1};
-    const float sgn = std::abs(p.pos.z) < 1.0f || zdir.z * p.pos.z >= 0 ? 1.0f : -1.0f;
-    const float ym = (by0 + by1) / 2, yh = std::max((by1 - by0) / 2, 0.5f), xm = (bx0 + bx1) / 2, xh = std::max((bx1 - bx0) / 2, 0.5f);
-    for (auto& x : keep) {
-        const float sy = std::clamp((x.pos[1] - ym) / yh, -1.0f, 1.0f), sx = std::clamp((x.pos[0] - xm) / xh, -1.0f, 1.0f);
-        x.pos[2] += sgn * (p.bulge * (1 - sy * sy) + p.bow * (1 - sx * sx));
-    }
+    const BulgeField f = bulge_field(p, bb);
+    for (auto& x : keep) x.pos[2] += f.at(x.pos[0], x.pos[1]);
     for (size_t i = 0; i + 2 < keep.size(); i += 3) {
         const Vec3 a{keep[i].pos[0], keep[i].pos[1], keep[i].pos[2]}, b{keep[i + 1].pos[0], keep[i + 1].pos[1], keep[i + 1].pos[2]},
                    c{keep[i + 2].pos[0], keep[i + 2].pos[1], keep[i + 2].pos[2]};
@@ -2970,6 +3080,41 @@ static std::vector<Vertex> bulged_outline(const MPiece& p) {
         for (size_t k = 0; k < 3; ++k) { keep[i + k].normal[0] = n.x; keep[i + k].normal[1] = n.y; keep[i + k].normal[2] = n.z; }
     }
     return keep;
+}
+
+// Smooth curved outlines (12.35): the triangles of both faces get the curved surface's own normals, worked out from
+// the bend, instead of an average of their neighbors. Panels side by side on one curved side (the same car-space
+// bulge and bow ranges) then have the same normal on both sides of their seam, so a reflection runs straight across
+// a door gap, and no triangle pattern shows in the shading. Walls and rounded rims keep their smoothed normals.
+static void bulge_normals(const MPiece& p, std::vector<Vertex>& v) {
+    if (p.shape != Shape::outline || (p.bulge == 0 && p.bow == 0) || deformed(p) || v.empty()) return;
+    const std::vector<P2> drawing = outline_shape(p);
+    if (drawing.size() < 3) return;
+    const BulgeField f = bulge_field(p, bulge_box(p, drawing));
+    const float half = std::max(p.size.z, 1.0f) / 2;
+    const M3 r = piece_rot(p);
+    auto to_local = [&](Vec3 d) {
+        return Vec3{r.m[0][0] * d.x + r.m[1][0] * d.y + r.m[2][0] * d.z, r.m[0][1] * d.x + r.m[1][1] * d.y + r.m[2][1] * d.z,
+                    r.m[0][2] * d.x + r.m[1][2] * d.y + r.m[2][2] * d.z};
+    };
+    const float tol = std::max(1e-3f, half * 2e-4f);
+    for (size_t i = 0; i + 2 < v.size(); i += 3) {
+        Vec3 q[3];
+        int face = 0;  // +1: all three corners on the +z face, -1: on the -z face
+        for (int k = 0; k < 3; ++k) {
+            q[k] = to_local(Vec3{v[i + k].pos[0], v[i + k].pos[1], v[i + k].pos[2]} - p.pos);
+            const float z0 = q[k].z - f.at(q[k].x, q[k].y);
+            const int on = std::abs(z0 - half) < tol ? 1 : std::abs(z0 + half) < tol ? -1 : 0;
+            if (on == 0 || (k > 0 && on != face)) { face = 0; break; }
+            face = on;
+        }
+        if (face == 0) continue;
+        for (int k = 0; k < 3; ++k) {
+            const auto s = f.slope(q[k].x, q[k].y);
+            const Vec3 n = r * normalize(Vec3{-s[0], -s[1], 1.0f} * float(face));
+            v[i + k].normal[0] = n.x; v[i + k].normal[1] = n.y; v[i + k].normal[2] = n.z;
+        }
+    }
 }
 
 std::vector<std::vector<Vertex>> shape_triangles(const MPiece& p) {
@@ -6383,7 +6528,8 @@ std::string ModelCreator::run_tool(const std::string& id) {
             for (int i = 0; i < kTireRubbers; ++i) rubbers.push_back(tire_rubber_name(i));
             for (const auto& s : st) sides.push_back(sidewall_name(s));
             active_tool = "tire";
-            tool_opts = {{"Tread", float(tread), 0, 2, true, {"Smooth", "Street", "Mud"}},
+            tool_opts = {{"Tread", float(tread), 0, float(kTireTreads - 1), true,
+                          {"Smooth", "Street", "Mud", "Bar Lug", "Ribbed", "Turf", "Pulling", "Steel Spade"}},
                          {"Rubber", float(rubber), 0, float(kTireRubbers - 1), true, rubbers},
                          {"Sidewall", float(side), 0, float(sides.size() - 1), true, sides}};
             status = "Tire maker: pick the tread, rubber and sidewall, then APPLY. It replaces the part's shapes.";
@@ -8278,7 +8424,7 @@ std::string ModelCreator::sidewall_name(const std::string& stripe) {
 bool ModelCreator::make_tire_part(int tread, int rubber, int sidewall) {
     if (!part_mode) return false;
     TireSpec spec;
-    spec.tread = TireTread(std::clamp(tread, 0, 2));
+    spec.tread = TireTread(std::clamp(tread, 0, kTireTreads - 1));
     rubber = std::clamp(rubber, 0, kTireRubbers - 1);
     for (int k = 0; k < 3; ++k) spec.rubber[k] = kTireRubber[rubber][k];
     std::string stripe;
@@ -8311,8 +8457,7 @@ bool ModelCreator::make_tire_part(int tread, int rubber, int sidewall) {
     part.bolts.clear();
     part.model = nlohmann::json();
     if (!named) {
-        const char* tr[3] = {"Smooth", "Street", "Mud"};
-        doc.name = stripe.empty() ? std::string(tr[spec.tread == TireTread::smooth ? 0 : spec.tread == TireTread::mud ? 2 : 1]) + " Tire"
+        doc.name = stripe.empty() ? std::string(tire_tread_name(spec.tread)) + " Tire"
                                   : sidewall_name(stripe) + " Tire";
         if (rubber > 0) doc.name = std::string(tire_rubber_name(rubber)) + " " + doc.name;
     }

@@ -12,11 +12,13 @@ parts work in the workshop, written into the model file's "rules" for MAKE CAR:
   rim, the pair swapping with the car's own wheel), listed in the model's "library" so MAKE CAR (gh_remodel car)
   fits the same parts the official kit cars carry; g["tyres_rims"] = False leaves them out
 """
+import re
 import os
 import sys
 from parts import *  # noqa: F401,F403
 from dress import dress  # noqa: E402
-from depth import depth  # noqa: E402
+from depth import depth, flush_lamps  # noqa: E402
+from under import under  # noqa: E402
 import cabin  # noqa: E402
 import holiday_kit  # noqa: E402
 import tuner  # noqa: E402
@@ -970,14 +972,43 @@ def finish_car(m, g, d, shell=(), parts=None):
     curve_sides(m)
     follow_side(m)
     rake_face(m)
+    flush_lamps(m)  # 12.36: lamps set into the body, not standing out of it (depth.py)
     dress(m, g)
     hood_clear(m)
     add_kit(m, g, d)
+    under(m, g, d)  # 12.36: engine bay and running gear detail on the parts they belong to (under.py)
     modernize(m)
     crisp(m, g)
     add_rules(m, g)
     cabin.mark(m)
     if g.get("tyres_rims", True):
         tyres_rims(m)
+    swap_sides(m)
     scale_model(m, g.get("scale", OFFICIAL_SCALE))
     return m
+
+
+_SIDE = re.compile(r"\b(Left|Right)\b")
+
+
+def _swap(v):
+    if isinstance(v, str):
+        return _SIDE.sub(lambda k: "Right" if k.group(1) == "Left" else "Left", v)
+    if isinstance(v, list):
+        return [_swap(x) for x in v]
+    if isinstance(v, dict):
+        return {_swap(a): _swap(b) for a, b in v.items()}
+    return v
+
+
+def swap_sides(m):
+    """12.36: the builders put "Left" pieces on +z, which the game (right-handed glTF) shows on the car's RIGHT; so
+    every Left / Right in piece, part and rule names swaps here, at the end, and each name says the side it is seen
+    on. The geometry stays: the driver's seat (Steering Wheel, parts.drivetrain) is on -z, the car's left."""
+    for p in m.pieces:
+        for key in ("name", "part", "node", "picture"):
+            if isinstance(p.get(key), str):
+                p[key] = _swap(p[key])
+    m.rules = _swap(m.rules)
+    if getattr(m, "pictures", None):
+        m.pictures = {_swap(a): b for a, b in m.pictures.items()}

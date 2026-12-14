@@ -53,7 +53,7 @@ Image blank(int w, int h) {
     return im;
 }
 
-namespace { float g_painted_shadow = 0.45f; }  // how dark the shadow painted into the floor is under the car
+namespace { float g_painted_shadow = 0.45f; unsigned g_trophies = 0; }  // how dark the shadow painted into the floor is under the car
 
 // Concrete covering the whole floor (u along x, v along z), with saw-cut joints, faint stains, a soft
 // shadow under the car and darker corners along the walls.
@@ -216,6 +216,19 @@ struct Builder {
             vert({x, y, z0}, {0, 0, -1}, 0, 0); vert(p0, {0, 0, -1}, 0, 0); vert(p1, {0, 0, -1}, 0, 0);
         }
     }
+    // Cylinder lying along x from x0 to x1 with closed ends (a driveshaft, the PTO dyno's drum).
+    void cylx(float y, float z, float r, float x0, float x1, int segs) {
+        for (int i = 0; i < segs; ++i) {
+            const float a0 = 6.2831853f * float(i) / float(segs), a1 = 6.2831853f * float(i + 1) / float(segs);
+            const Vec3 d0{0, std::cos(a0), std::sin(a0)}, d1{0, std::cos(a1), std::sin(a1)};
+            const Vec3 p0{x0, y + d0.y * r, z + d0.z * r}, p1{x0, y + d1.y * r, z + d1.z * r};
+            const Vec3 q0{x1, p0.y, p0.z}, q1{x1, p1.y, p1.z};
+            vert(p0, d0, 0, 0); vert(q1, d1, 1, 1); vert(q0, d0, 1, 0);
+            vert(p0, d0, 0, 0); vert(p1, d1, 0, 1); vert(q1, d1, 1, 1);
+            vert({x1, y, z}, {1, 0, 0}, 0, 0); vert(q0, {1, 0, 0}, 0, 0); vert(q1, {1, 0, 0}, 0, 0);
+            vert({x0, y, z}, {-1, 0, 0}, 0, 0); vert(p1, {-1, 0, 0}, 0, 0); vert(p0, {-1, 0, 0}, 0, 0);
+        }
+    }
     // Ring standing upright facing x (the fan's shroud): outer r, inner ri, depth along x.
     void ringx(Vec3 c, float r, float ri, float depth, int segs) {
         for (int i = 0; i < segs; ++i) {
@@ -259,6 +272,24 @@ void add_dyno_cell(Builder& b, std::vector<Image>& textures, const DynoBay& d, V
                    float z0, float z1, float y0, float y1, float band) {
     const float M = kUnitsPerMetre;
     const float cz = (car_min.z + car_max.z) * 0.5f, len = car_max.x - car_min.x, ht = car_max.y - y0;
+    if (d.pto) {  // farm tractors (D1): the absorber stands behind the tractor, its shaft on the PTO stub
+        const float py = y0 + d.wheel_r * 0.62f, ux0 = car_max.x + 0.45f * M, ux1 = ux0 + 0.7f * M, uw = 0.28f * M, uh = 0.32f * M;
+        b.begin("bay:floor:ptoframe", 0.16f, 0.16f, 0.18f);  // frame and casters
+        b.box({ux0 - 4, y0 + 6, cz - uw - 4}, {ux1 + 4, y0 + 10, cz + uw + 4});
+        for (float x : {ux0, ux1 - 6})
+            for (float z : {cz - uw - 2, cz + uw - 4}) b.cylz(x + 3, y0 + 3, 3, z, z + 6, 12);
+        for (float x : {ux0 + 6, ux1 - 12}) b.box({x, y0 + 10, cz - 4}, {x + 6, py - uh, cz + 4});
+        b.begin("bay:floor:ptounit", 0.20f, 0.36f, 0.62f);  // the absorber: a drum in a housing
+        b.box({ux0 + 0.2f * M, py - uh, cz - uw}, {ux1, py + uh, cz + uw});
+        b.cylx(py, cz, uh * 0.95f, ux0, ux0 + 0.2f * M, 28);
+        b.begin("bay:floor:ptogauge", 0.85f, 0.85f, 0.80f);  // the load gauge on top
+        b.box({ux0 + 0.35f * M, py + uh, cz - 7}, {ux0 + 0.55f * M, py + uh + 12, cz + 7});
+        b.begin("bay:floor:ptoshaft", 0.62f, 0.63f, 0.66f);  // the driveshaft, its guard and the coupler
+        b.rubber_off();
+        b.cylx(py, cz, 2.2f, car_max.x - 0.12f * M, ux0, 16);
+        b.begin("bay:floor:ptoguard", 0.93f, 0.70f, 0.08f);
+        b.cylx(py, cz, 4.5f, car_max.x + 0.05f * M, ux0 - 0.08f * M, 16);
+    } else {
     // Rollers: a pair under the driven wheels, just touching the tire, mostly below the floor
     const float R = d.wheel_r, rr = std::max(4.0f, R * 0.45f), poke = rr * 0.28f;
     const float vy = R + rr - poke, dx = std::sqrt(std::max(0.0f, (R + rr) * (R + rr) - vy * vy));
@@ -287,6 +318,7 @@ void add_dyno_cell(Builder& b, std::vector<Image>& textures, const DynoBay& d, V
             b.box({ex0, y0, za}, {ex1, y0 + 0.4f, zb});
         }
     }
+    }  // rollers and pit (not on the PTO dyno)
     // Straps: from each corner of the car down and out to an anchor in the floor
     const float zin0 = car_min.z + (car_max.z - car_min.z) * 0.18f, zin1 = car_max.z - (car_max.z - car_min.z) * 0.18f;
     for (int end = 0; end < 2; ++end)
@@ -481,6 +513,7 @@ Vec3 bay_prop_spot(int i, Vec3 car_min, Vec3 car_max, float floor_y, float& faci
 }
 
 void set_bay_painted_shadow(float depth) { g_painted_shadow = depth; }
+void set_bay_trophies(unsigned flags) { g_trophies = flags; }
 
 BayDoor bay_door(Vec3 car_min, Vec3 car_max, float floor_y) {  // the same sizes as make_bay
     const float M = kUnitsPerMetre;
@@ -498,7 +531,7 @@ BayDoor bay_door(Vec3 car_min, Vec3 car_max, float floor_y) {  // the same sizes
 }
 
 Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Image>& photos, const DynoBay* dyno,
-               const std::string& holiday, const Image* calendar) {
+               const std::string& holiday, const Image* calendar, const BayLooks& looks) {
     const float M = kUnitsPerMetre;
     const float cx = (car_min.x + car_max.x) * 0.5f, cz = (car_min.z + car_max.z) * 0.5f;
     const float len = car_max.x - car_min.x, wid = car_max.z - car_min.z;
@@ -512,6 +545,16 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Imag
     std::vector<Image> textures;
     const float apron = 4.0f * M;
     textures.push_back(floor_image(x0, z0, x1, z1, apron, car_min, car_max));  // 0
+    if (looks.floor_paint && !dyno) {  // shop looks: a gray epoxy floor (the joints and shadow stay)
+        Image& f = textures.back();
+        for (size_t i = 0; i + 3 < f.rgba.size(); i += 4) {
+            const float l = (0.30f * f.rgba[i] + 0.59f * f.rgba[i + 1] + 0.11f * f.rgba[i + 2]) / 255.0f;
+            const float v = 0.25f + 0.55f * l;
+            f.rgba[i] = uint8_t(std::clamp(v * 150.0f, 0.0f, 255.0f));
+            f.rgba[i + 1] = uint8_t(std::clamp(v * 162.0f, 0.0f, 255.0f));
+            f.rgba[i + 2] = uint8_t(std::clamp(v * 172.0f, 0.0f, 255.0f));
+        }
+    }
     textures.push_back(block_image());                                  // 1
     textures.push_back(door_image());                                   // 2
     textures.push_back(peg_image());                                    // 3
@@ -618,6 +661,21 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Imag
         }
         b.begin("bay:right:vise", 0.28f, 0.32f, 0.36f);
         b.box({bx1 - 22, top, bz0 + 6}, {bx1 - 8, top + 8, bz0 + 18});
+        if (g_trophies & kTrophyPedalTractor) {  // L4: a kid's pedal tractor at the bench's front end, red with cream wheels
+            const float px = bx0 + 18, pz = (bz0 + bz1) * 0.5f, py = top;
+            b.begin("bay:right:pedaltractor", 0.72f, 0.10f, 0.08f);
+            b.box({px - 4, py + 5, pz - 3}, {px + 12, py + 11, pz + 3});      // hood
+            b.box({px - 12, py + 5, pz - 4}, {px - 3, py + 8, pz + 4});       // seat deck
+            b.box({px - 13, py + 8, pz - 3}, {px - 10, py + 14, pz + 3});     // seat back
+            b.begin("bay:right:pedalwheels", 0.92f, 0.88f, 0.78f);
+            for (float s : {-1.0f, 1.0f}) {
+                b.cylz(px - 9, py + 6, 6, pz + s * 5 - (s < 0 ? 2.5f : 0), pz + s * 5 + (s > 0 ? 2.5f : 0), 18);  // rear wheels
+                b.cylz(px + 9, py + 3, 3, pz + s * 3.5f - (s < 0 ? 1.5f : 0), pz + s * 3.5f + (s > 0 ? 1.5f : 0), 14);  // fronts
+            }
+            b.begin("bay:right:pedalwheel", 0.12f, 0.12f, 0.13f);
+            b.box({px - 1, py + 11, pz - 0.6f}, {px, py + 15, pz + 0.6f});    // steering post
+            b.box({px - 1.5f, py + 15, pz - 2.5f}, {px + 0.5f, py + 15.6f, pz + 2.5f});  // wheel
+        }
     }
 
     // Rolling tool chest on the left wall (-z), muted red with drawer lines and chrome handles
@@ -650,6 +708,116 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Imag
         b.cylinder({x1 - 0.5f * M, y0, z1 - 0.5f * M}, 0.29f * M, 0.88f * M, 20);
         b.begin("bay:back:drumrings", 0.17f, 0.24f, 0.31f);
         for (float h : {0.29f, 0.58f}) b.cylinder({x1 - 0.5f * M, y0 + h * M, z1 - 0.5f * M}, 0.295f * M, 2.5f, 20);
+    }
+
+    // Shop looks (Shop Plans, looks only). Each piece is named after its wall so it goes with the wall.
+    {
+        const float bx0 = cx + hx * 0.05f, bz0 = z1 - 0.7f * M, top = y0 + 0.9f * M;  // the bench, as above
+        if (looks.radio) {  // an old shop radio at the bench's door end, its antenna up
+            b.begin("bay:right:radio", 0.42f, 0.30f, 0.20f);
+            b.box({bx0 + 8, top, bz0 + 14}, {bx0 + 30, top + 13, bz0 + 26});
+            b.begin("bay:right:radiogrille", 0.15f, 0.15f, 0.15f);
+            b.box({bx0 + 10, top + 3, bz0 + 13.4f}, {bx0 + 19, top + 11, bz0 + 14});
+            b.begin("bay:right:radiodial", 0.85f, 0.75f, 0.45f);
+            b.box({bx0 + 21, top + 6, bz0 + 13.4f}, {bx0 + 28, top + 9, bz0 + 14});
+            b.begin("bay:right:antenna", 0.75f, 0.75f, 0.78f);
+            b.box({bx0 + 27, top + 13, bz0 + 22}, {bx0 + 27.6f, top + 40, bz0 + 22.6f});
+        }
+        if (looks.coffee) {  // a coffee maker and a couple of mugs mid-bench
+            const float mx = bx0 + 0.9f * M;
+            b.begin("bay:right:coffee", 0.12f, 0.12f, 0.13f);
+            b.box({mx, top, bz0 + 16}, {mx + 14, top + 22, bz0 + 30});
+            b.begin("bay:right:carafe", 0.30f, 0.18f, 0.10f);
+            b.cylinder({mx + 7, top + 1, bz0 + 12}, 4, 9, 12);
+            b.begin("bay:right:mugs", 0.80f, 0.20f, 0.15f);
+            b.cylinder({mx + 22, top, bz0 + 14}, 2.6f, 5, 10);
+            b.begin("bay:right:mugs2", 0.92f, 0.90f, 0.85f);
+            b.cylinder({mx + 29, top, bz0 + 18}, 2.6f, 5, 10);
+        }
+        if (looks.fridge) {  // a round-shouldered shop fridge on the left wall by the door
+            const float fx0 = cx - hx * 0.62f, fx1 = fx0 + 0.7f * M, fz0 = z0 + 0.5f, fz1 = z0 + 0.68f * M, fh = 1.45f * M;
+            b.begin("bay:left:fridge", 0.86f, 0.84f, 0.78f);
+            b.box({fx0, y0, fz0}, {fx1, y0 + fh, fz1});
+            b.begin("bay:left:fridgeline", 0.55f, 0.54f, 0.50f);
+            b.box({fx0 + 2, y0 + fh * 0.66f, fz1}, {fx1 - 2, y0 + fh * 0.66f + 1, fz1 + 0.4f});
+            b.begin("bay:left:fridgehandle", 0.80f, 0.80f, 0.82f);
+            b.rubber_off();
+            b.box({fx1 - 9, y0 + fh * 0.42f, fz1 + 0.4f}, {fx1 - 6, y0 + fh * 0.6f, fz1 + 2.2f});
+            b.box({fx1 - 9, y0 + fh * 0.72f, fz1 + 0.4f}, {fx1 - 6, y0 + fh * 0.86f, fz1 + 2.2f});
+        }
+        if (looks.posters) {  // two posters on the left wall over the chest: a hot rod sunset and a tire ad
+            auto poster = [&](uint8_t r0, uint8_t g0, uint8_t b0, uint8_t r1, uint8_t g1, uint8_t b1, int kind) {
+                Image im;
+                im.width = 64; im.height = 96;
+                im.rgba.resize(size_t(im.width * im.height * 4));
+                for (int y = 0; y < im.height; ++y)
+                    for (int x = 0; x < im.width; ++x) {
+                        const float t = float(y) / float(im.height - 1);
+                        float r = r0 + (r1 - r0) * t, g = g0 + (g1 - g0) * t, bl = b0 + (b1 - b0) * t;
+                        const bool border = x < 3 || x >= im.width - 3 || y < 3 || y >= im.height - 3;
+                        if (kind == 0) {  // a sun over a dark road, a car shape on it
+                            const float dx = float(x) - 32, dy = float(y) - 40;
+                            if (dx * dx + dy * dy < 170) { r = 250; g = 200; bl = 70; }
+                            if (y > 62) { r *= 0.25f; g *= 0.22f; bl *= 0.25f; }
+                            if (y > 54 && y < 62 && x > 14 && x < 50 && !(y < 58 && (x < 22 || x > 42))) { r = 20; g = 20; bl = 25; }
+                        } else {  // a tire on a bold field, a stripe of "lettering"
+                            const float dx = float(x) - 32, dy = float(y) - 44, d = std::sqrt(dx * dx + dy * dy);
+                            if (d < 22 && d > 9) { r = 25; g = 25; bl = 25; }
+                            if (d <= 9) { r = 190; g = 190; bl = 195; }
+                            if (y > 74 && y < 84 && x > 10 && x < 54 && (x / 3) % 3 != 2) { r = 245; g = 240; bl = 220; }
+                        }
+                        if (border) { r = 240; g = 236; bl = 222; }
+                        uint8_t* p = &im.rgba[size_t((y * im.width + x) * 4)];
+                        p[0] = uint8_t(std::clamp(r, 0.0f, 255.0f)); p[1] = uint8_t(std::clamp(g, 0.0f, 255.0f));
+                        p[2] = uint8_t(std::clamp(bl, 0.0f, 255.0f)); p[3] = 255;
+                    }
+                return im;
+            };
+            const float pw = 0.5f * M, ph = pw * 1.5f, yc = band + 0.75f * M, z = z0 + 0.8f;
+            const float xs[2] = {cx + hx * 0.30f + 0.1f * M, cx - hx * 0.15f};
+            for (int k = 0; k < 2; ++k) {
+                textures.push_back(k == 0 ? poster(240, 120, 60, 120, 40, 90, 0) : poster(200, 30, 30, 120, 10, 10, 1));
+                b.begin("bay:left:poster" + std::to_string(k), 1, 1, 1, int(textures.size()) - 1);
+                const float xc = xs[k];
+                // seen from inside the room (looking -z) x runs left to right... the left wall faces +z
+                b.quad({xc - pw / 2, yc - ph / 2, z}, {xc + pw / 2, yc - ph / 2, z}, {xc + pw / 2, yc + ph / 2, z}, {xc - pw / 2, yc + ph / 2, z}, 1, 1, 0, 0);
+            }
+        }
+        if (looks.lights) {  // two more fluorescent fixtures along the side walls
+            for (int k = 0; k < 2; ++k) {
+                const float lz = k ? z1 - 0.9f * M : z0 + 0.9f * M, ly = y1 - 0.35f * M;
+                b.begin("bay:ceiling:extralight" + std::to_string(k), 0.34f, 0.35f, 0.37f);
+                b.box({cx - 0.9f * M, ly, lz - 0.12f * M}, {cx + 0.9f * M, ly + 4, lz + 0.12f * M});
+                b.box({cx - 0.4f * M, ly + 4, lz - 0.4f}, {cx - 0.4f * M + 0.8f, y1, lz + 0.4f});
+                b.box({cx + 0.4f * M, ly + 4, lz - 0.4f}, {cx + 0.4f * M + 0.8f, y1, lz + 0.4f});
+                b.begin("bay:ceiling:extratube" + std::to_string(k), 1.25f, 1.25f, 1.2f);
+                b.box({cx - 0.85f * M, ly - 2.5f, lz - 0.07f * M}, {cx + 0.85f * M, ly, lz - 0.02f * M});
+                b.box({cx - 0.85f * M, ly - 2.5f, lz + 0.02f * M}, {cx + 0.85f * M, ly, lz + 0.07f * M});
+            }
+        }
+        if (looks.trophies) {  // a glass-front trophy cabinet on the back wall, gold cups on two shelves
+            const float tz0 = cz + 1.1f * M, tz1 = tz0 + 0.85f * M, tx0 = x1 - 0.45f * M, th = 1.7f * M;  // between the cork board and the drum
+            if (tz1 <= z1 - 0.82f * M) {
+                b.begin("bay:back:cabinet", 0.36f, 0.24f, 0.15f);
+                b.box({tx0, y0, tz0}, {x1 - 0.5f, y0 + 0.5f * M, tz1});            // cupboard below
+                b.box({tx0, y0 + th - 4, tz0}, {x1 - 0.5f, y0 + th, tz1});         // top
+                b.box({tx0, y0 + 0.5f * M, tz0}, {x1 - 0.5f, y0 + th, tz0 + 3});    // sides
+                b.box({tx0, y0 + 0.5f * M, tz1 - 3}, {x1 - 0.5f, y0 + th, tz1});
+                b.begin("bay:back:shelves", 0.80f, 0.85f, 0.88f);
+                for (float sy : {0.9f, 1.3f}) b.box({tx0 + 2, y0 + sy * M, tz0 + 3}, {x1 - 1, y0 + sy * M + 1.2f, tz1 - 3});
+                b.begin("bay:back:cups", 0.85f, 0.66f, 0.20f);
+                b.rubber_off();
+                for (int sh = 0; sh < 3; ++sh) {
+                    const float sy = y0 + (sh == 0 ? 0.5f : sh == 1 ? 0.9f : 1.3f) * M + 1.2f;
+                    for (int c = 0; c < 3; ++c) {
+                        const float zc = tz0 + 0.18f * M + float(c) * 0.27f * M, xc = x1 - 0.25f * M;
+                        b.cylinder({xc, sy, zc}, 3.5f, 2, 10);                      // base
+                        b.cylinder({xc, sy + 2, zc}, 1.2f, 7 + 3 * float((c + sh) % 2), 8);  // stem
+                        b.cylinder({xc, sy + 9 + 3 * float((c + sh) % 2), zc}, 5, 7, 12);    // cup
+                    }
+                }
+            }
+        }
     }
 
     // Customer photo wall (Enhanced): a cork board on the back wall, pinned instant photos of finished customers.
