@@ -1,5 +1,6 @@
 // Enhanced hauling (src/haul.h): trailer types, the board, money per run, trips, events, the weekly report, save.
 #include "haul.h"
+#include "haulmap.h"
 
 namespace {
 struct HaulRng {
@@ -196,4 +197,21 @@ TEST(haul_driver_ranks_moving_on_and_dispatcher) {
     CHECK(back && gh::haul::dispatcher(*back));
     gh::haul::fire_dispatcher(m, 3500);
     CHECK(!gh::haul::dispatcher(m));
+}
+
+TEST(haul_road_map) {
+    // every town on the loads has a place on the map, inside the paper
+    for (const auto& name : gh::haulmap::towns()) {
+        const auto s = gh::haulmap::town(name);
+        CHECK(s.x > 0.03f && s.x < 0.97f && s.y > 0.05f && s.y < 0.97f);
+    }
+    CHECK(gh::haulmap::towns().size() >= 14 && gh::haulmap::towns()[0] == "Millbrook");
+    for (const auto& [a, b] : gh::haulmap::roads()) CHECK(a != b && a < int(gh::haulmap::towns().size()) && b < int(gh::haulmap::towns().size()));
+    // a trip starts and ends at the shop, halfway is out on the road
+    const auto h = gh::haulmap::town("Millbrook"), s0 = gh::haulmap::along("Harlan", "Iron Hill", 0), s1 = gh::haulmap::along("Harlan", "Iron Hill", 1);
+    CHECK(s0.x == h.x && s0.y == h.y && std::fabs(s1.x - h.x) < 1e-4f && std::fabs(s1.y - h.y) < 1e-4f);
+    const auto mid = gh::haulmap::along("Harlan", "Iron Hill", 0.5f);
+    CHECK(std::hypot(mid.x - h.x, mid.y - h.y) > 0.1f);
+    const gh::Image img = gh::haulmap::paper(128, 90);
+    CHECK(img.width == 128 && img.height == 90 && img.rgba.size() == size_t(128 * 90 * 4));
 }
