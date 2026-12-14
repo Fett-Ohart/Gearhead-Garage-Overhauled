@@ -34,6 +34,21 @@ struct Parts {
         quad(p[4], p[0], p[3], p[7]); quad(p[1], p[5], p[6], p[2]);
         quad(p[3], p[2], p[6], p[7]); quad(p[4], p[5], p[1], p[0]);
     }
+    // A flat beam in the floor plane from a to b (y is a.y, from y0 to y1), w wide.
+    void beam(Vec3 a, Vec3 b, float w, float y0, float y1) {
+        Vec3 d = b - a;
+        d.y = 0;
+        const float len = length(d);
+        if (len < 0.01f) return;
+        d = d * (1 / len);
+        const Vec3 pv{-d.z * w * 0.5f, 0, d.x * w * 0.5f};
+        auto at = [&](float u, int v, float y) { return Vec3{a.x + d.x * u + pv.x * float(v), y, a.z + d.z * u + pv.z * float(v)}; };
+        Vec3 p[8] = {at(0, -1, y0), at(len, -1, y0), at(len, -1, y1), at(0, -1, y1),
+                     at(0, 1, y0),  at(len, 1, y0),  at(len, 1, y1),  at(0, 1, y1)};
+        quad(p[0], p[1], p[2], p[3]); quad(p[5], p[4], p[7], p[6]);
+        quad(p[4], p[0], p[3], p[7]); quad(p[1], p[5], p[6], p[2]);
+        quad(p[3], p[2], p[6], p[7]); quad(p[4], p[5], p[1], p[0]);
+    }
 };
 
 }  // namespace
@@ -93,6 +108,46 @@ Model make_kart_stand(Vec3 lo, Vec3 hi, float floor_y) {
         s.m.max.x = std::max(s.m.max.x, v.pos[0]); s.m.max.y = std::max(s.m.max.y, v.pos[1]); s.m.max.z = std::max(s.m.max.z, v.pos[2]);
     }
     s.m.name = "kart stand";
+    return s.m;
+}
+
+Model make_car_lift(Vec3 lo, Vec3 hi, float floor_y) {
+    Parts s;
+    const float cx = (lo.x + hi.x) * 0.5f, cz = (lo.z + hi.z) * 0.5f;
+    const float len = hi.x - lo.x, wid = hi.z - lo.z, tall = std::max(40.0f, hi.y - floor_y);
+    const float post = 9.0f, gap = 10.0f;                         // posts about 14 cm square, a hand's width off the car
+    const float pz[2] = {lo.z - gap - post * 0.5f, hi.z + gap + post * 0.5f};
+    const float top = floor_y + tall + kLiftRaise + 18;          // tall enough to clear the roof with the car up
+    const float sill = floor_y + std::clamp(tall * 0.14f, 7.0f, 30.0f);  // the pads meet the body just over the floor line
+    const float r = 0.16f, g = 0.30f, b = 0.56f;                  // shop-lift blue
+    s.begin("lift:base", 0.22f, 0.22f, 0.24f);                    // steel base plates bolted to the floor
+    for (float z : pz) s.box({cx - post * 1.4f, floor_y, z - post * 1.1f}, {cx + post * 1.4f, floor_y + 1.0f, z + post * 1.1f});
+    s.begin("lift:posts", r, g, b);
+    for (float z : pz) s.box({cx - post * 0.5f, floor_y + 1.0f, z - post * 0.5f}, {cx + post * 0.5f, top, z + post * 0.5f});
+    s.begin("lift:beam", r * 0.85f, g * 0.85f, b * 0.85f);         // the overhead bar between the posts
+    s.box({cx - post * 0.4f, top - 6, pz[0]}, {cx + post * 0.4f, top, pz[1]});
+    s.begin("lift:arms", 0.78f, 0.62f, 0.12f);                     // carriages and arms in safety yellow
+    for (float z : pz) {
+        const float in = z < cz ? z + post * 0.5f : z - post * 0.5f;  // the post's face toward the car
+        const float dir = z < cz ? 1.0f : -1.0f;
+        s.box({cx - post * 0.6f, sill - 14, std::min(in, in + dir * 4)}, {cx + post * 0.6f, sill + 2, std::max(in, in + dir * 4)});
+        for (float sx : {-1.0f, 1.0f}) {  // two arms swing in from each carriage to the jacking points
+            const Vec3 from{cx, sill - 4, in + dir * 3};
+            const Vec3 to{cx + sx * len * 0.27f, sill - 4, cz - dir * wid * 0.30f};
+            s.beam(from, to, 4.0f, sill - 5, sill - 2);
+        }
+    }
+    s.begin("lift:pads", 0.12f, 0.12f, 0.13f);                     // rubber pads under the body
+    for (float sx : {-1.0f, 1.0f})
+        for (float sz : {-1.0f, 1.0f}) {
+            const float x = cx + sx * len * 0.27f, z = cz + sz * wid * 0.30f;
+            s.box({x - 3, sill - 2, z - 3}, {x + 3, sill, z + 3});
+        }
+    for (const auto& v : s.m.vertices) {
+        s.m.min.x = std::min(s.m.min.x, v.pos[0]); s.m.min.y = std::min(s.m.min.y, v.pos[1]); s.m.min.z = std::min(s.m.min.z, v.pos[2]);
+        s.m.max.x = std::max(s.m.max.x, v.pos[0]); s.m.max.y = std::max(s.m.max.y, v.pos[1]); s.m.max.z = std::max(s.m.max.z, v.pos[2]);
+    }
+    s.m.name = "car lift";
     return s.m;
 }
 

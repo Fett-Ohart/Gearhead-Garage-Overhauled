@@ -32,6 +32,8 @@ bool buy(Mechanic& m, const std::string& id);
 // What the steps do, for the rest of the game.
 bool heavy_bay(const Mechanic& m);   // semis, campers and RVs come in (G4; Chapter 5 waits for it)
 bool air_tools(const Mechanic& m);   // each bolt click turns two bolts (E2)
+// The Workshop car lift (E1): LIFT over the view raises the car; the camera can go under it.
+bool lift(const Mechanic& m);
 // The bay's looks bought (make_bay's BayLooks fields by id: radio, coffee, fridge, posters, floor_paint, lights, trophies).
 bool look(const Mechanic& m, const std::string& id);
 

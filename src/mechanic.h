@@ -196,6 +196,8 @@ struct Mechanic {
     std::vector<std::array<int, 3>> store_racks;
     std::vector<StoreNote> store_notes;
     std::vector<YardWreck> wrecks;  // Enhanced JunkYard rows (yardstock.h)
+    int truck_bays = 4;  // Enhanced Truck Yard bays (truckyard.h): 4 at start, +2 up to 10
+    std::vector<std::pair<int, int>> ty_sold;  // Truck Yard used rigs bought: (stall id, calendar day), empty a week
     int yard_jobs = 0;   // paid jobs since the yard last restocked
     int yard_stamp = 0;  // restocks so far (a wreck's arrived)
     int yard_seen = 0;   // the restock the player last walked the yard after (new tags)
@@ -231,6 +233,7 @@ struct Mechanic {
     bool owner = false;  // Owner mode (G19): the shop can go under for good; picked when the mechanic is made
     int bays = 1;
     int bay = 0;
+    int bike_bay = -1;  // shopbays.h: the bike side bay's index (G9), -1 none
     std::vector<BayJob> bay_jobs;
     int cal_day = 0;
     int cal_pc_month = 0;

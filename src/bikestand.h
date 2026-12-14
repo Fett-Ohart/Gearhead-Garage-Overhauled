@@ -14,4 +14,11 @@ Model make_bike_stand(Vec3 bike_min, Vec3 bike_max, float floor_y, bool paddock)
 constexpr float kKartStandLift = 34.0f;  // about 53 cm
 Model make_kart_stand(Vec3 kart_min, Vec3 kart_max, float floor_y);
 
+// The Workshop car lift (shop growth E1, a Shop Plans step): a two-post lift either side of the car. Built on
+// floor_y around a car spanning car_min..car_max. The posts ("lift:posts", "lift:base", "lift:beam") stand on the
+// floor; the carriages, arms and pads ("lift:arms") sit under the car's sills, so the game moves them with the car
+// (node_xf) while the room drops by up to kLiftRaise. Looks and comfort only: the camera can go under the car.
+constexpr float kLiftRaise = 72.0f;  // about 1.1 m
+Model make_car_lift(Vec3 car_min, Vec3 car_max, float floor_y);
+
 }  // namespace gh

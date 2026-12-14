@@ -4,6 +4,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 #include "cardef.h"
 
@@ -36,6 +37,10 @@ bool is_towable(const CarDef& trailer);
 bool is_yard_vehicle(const std::string& kind_id);
 inline bool is_yard_vehicle(const CarInfo& c) { return is_yard_vehicle(c.kind_id); }
 inline bool is_yard_vehicle(const CarDef& d) { return is_yard_vehicle(d.kind_id); }
+// The car ids of every yard vehicle, set once the car list is read (main.cpp), so code that only has an OwnedCar
+// (Mechanic::lot_cars, the yard's bays) can tell them apart.
+void set_yard_car_ids(const std::vector<int>& ids);
+bool is_yard_car_id(int car_id);
 
 // The car hitched behind `tow` (both in the lot), or nullptr.
 OwnedCar* towed_behind(Mechanic& m, const OwnedCar& tow);

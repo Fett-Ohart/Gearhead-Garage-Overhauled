@@ -1,6 +1,7 @@
 #include "mechanic.h"
 
 #include "haul.h"
+#include "hitch.h"
 
 #include <SDL3/SDL_log.h>
 
@@ -48,6 +49,7 @@ std::vector<OwnedCar*> Mechanic::lot_cars() {
     std::vector<OwnedCar*> out;
     for (auto& c : cars) {
         if (c.job_car || c.in_workshop || c.parked_bay >= 0 || haul::on_road(*this, c.career_num)) continue;  // out hauling (haul.h)
+        if (is_yard_car_id(c.car_id)) continue;  // semis and their trailers park in the Truck Yard (truckyard.h)
         bool riding = false;  // hitched behind another own car in the lot: it parks with that one (hitch.h)
         if (c.towed_by > 0)
             for (const auto& t : cars)
@@ -179,6 +181,8 @@ json Mechanic::to_json() const {
     if (yard_stamp) j["yard_stamp"] = yard_stamp;
     if (yard_seen) j["yard_seen"] = yard_seen;
     if (yard_day) j["yard_day"] = yard_day;
+    if (truck_bays != 4) j["truck_bays"] = truck_bays;
+    for (const auto& [stall, day] : ty_sold) j["ty_sold"].push_back({stall, day});
     if (!sell_pile.empty()) {
         j["sell_pile"] = json::array();
         for (const auto& it : sell_pile) {
@@ -242,6 +246,7 @@ json Mechanic::to_json() const {
     if (bays > 1) {
         j["bays"] = bays;
         j["bay"] = bay;
+        if (bike_bay >= 0) j["bike_bay"] = bike_bay;
         j["bay_jobs"] = json::array();
         for (const auto& b : bay_jobs)
             j["bay_jobs"].push_back({{"job", b.job}, {"random_job", b.random_job}, {"spent", b.spent}, {"start_bin", parts_json(b.start_bin)},
@@ -368,6 +373,11 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         m.yard_stamp = std::max(0, j.value("yard_stamp", 0));
         m.yard_seen = std::max(0, j.value("yard_seen", 0));
         m.yard_day = std::clamp(j.value("yard_day", 0), 0, 4);
+        m.truck_bays = std::clamp(j.value("truck_bays", 4), 4, 10);
+        if (j.contains("ty_sold") && j["ty_sold"].is_array())
+            for (const auto& e : j["ty_sold"])
+                if (e.is_array() && e.size() == 2 && e[0].is_number_integer() && e[1].is_number_integer())
+                    m.ty_sold.push_back({e[0].get<int>(), e[1].get<int>()});
         if (j.contains("sell_pile") && j["sell_pile"].is_array())
             for (const auto& e : j["sell_pile"]) {
                 if (!e.is_object()) continue;
@@ -473,7 +483,10 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
             o.over = b.value("over", false);
             o.fresh_starts = std::max(0, b.value("fresh_starts", 0));
         }
-        m.bays = std::clamp(j.value("bays", 1), 1, 4);
+        m.bays = std::clamp(j.value("bays", 1), 1, 5);
+        m.bike_bay = j.value("bike_bay", -1);
+        if (m.bike_bay < 1 || m.bike_bay >= m.bays) m.bike_bay = -1;
+        if (m.bike_bay < 0) m.bays = std::min(m.bays, 4);
         m.bay = std::clamp(j.value("bay", 0), 0, m.bays - 1);
         if (j.contains("bay_jobs") && j["bay_jobs"].is_array())
             for (const auto& b : j["bay_jobs"]) {

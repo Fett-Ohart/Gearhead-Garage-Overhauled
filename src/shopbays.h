@@ -41,11 +41,28 @@ bool other_bay_free(const Mechanic& m, bool enhanced);
 int free_bay(const Mechanic& m, bool enhanced);
 
 // Building more bays (Shop Plans, G1/G3): the price of the next bay, 0 when the shop is as big as it gets.
+// bays_now counts full bays only (full(m)); the bike side bay is priced on its own.
 int build_price(int bays_now);
 // The rank (Mechanic::skill) the next bay needs.
 int build_rank(int bays_now);
 // Adds a bay when there is cash and rank; false otherwise.
 bool build(Mechanic& m);
+
+// The bike side bay (G9): a cheaper, smaller bay that only takes bikes, ATVs and karts. One per shop, on top of
+// the four full bays. Mechanic::bike_bay holds its index (-1 none).
+constexpr int kBikeBayPrice = 6000;
+constexpr int kBikeBayRank = 1;  // Novice
+bool has_bike_bay(const Mechanic& m);
+bool is_bike_bay(const Mechanic& m, int bay);
+// Full-size bays (all bays less the bike bay).
+int full(const Mechanic& m);
+bool build_bike_bay(Mechanic& m);
+// The vehicle types the bike bay takes (a kind_key: "bike", "atv", "kart").
+bool fits_bike_bay(const std::string& kind_key);
+// True when a vehicle of this type may sit in this bay.
+bool fits(const Mechanic& m, int bay, const std::string& kind_key);
+// What a bay fetches when it is sold off (half its build price).
+float sell_value(const Mechanic& m, int bay);
 
 // The file name part of a job car's paint ("job" in bay 1, "job2" in bay 2 ...).
 std::string job_paint_name(const Mechanic& m, const OwnedCar& c);

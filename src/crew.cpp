@@ -6,6 +6,7 @@
 
 #include "autocar.h"
 #include "personmaker.h"
+#include "shopbays.h"
 
 namespace gh::crew {
 
@@ -176,8 +177,9 @@ bool hire(Mechanic& m, size_t k, int day) {
     std::vector<Ad> v = ads(m);
     if (k >= v.size() || int(crew(m).size()) >= max_crew(m)) return false;
     int bay = -1;
-    for (int b = m.bays - 1; b >= 0 && bay < 0; --b)
-        if (!in_bay(m, b)) bay = b;
+    for (int pass = 0; pass < 2 && bay < 0; ++pass)  // a full bay first; the bike side bay (G9) when it's the only one free
+        for (int b = m.bays - 1; b >= 0 && bay < 0; --b)
+            if (!in_bay(m, b) && (pass == 1 || !bays::is_bike_bay(m, b))) bay = b;
     if (bay < 0) return false;
     Staff s = v[k].who;
     s.id = staff::next_id(m.staff, StaffRole::crew);
