@@ -13,16 +13,16 @@ TEST(shortcut_keys_bind_swap_and_save) {
         CHECK(gh::bindable(a.def));
         CHECK(gh::key_action(s, a.def) == a.id);
     }
-    gh::bind_key(s, "catalog", SDLK_K);
-    CHECK(gh::bound_key(s, "catalog") == SDLK_K && gh::key_action(s, SDLK_B).empty());
-    gh::bind_key(s, "catalog", SDLK_L);  // L was the Car Lot's: it takes the catalog's old key K
-    CHECK(gh::bound_key(s, "catalog") == SDLK_L && gh::bound_key(s, "carlot") == SDLK_K);
+    gh::bind_key(s, "catalog", SDLK_N);
+    CHECK(gh::bound_key(s, "catalog") == SDLK_N && gh::key_action(s, SDLK_B).empty());
+    gh::bind_key(s, "catalog", SDLK_L);  // L was the Car Lot's: it takes the catalog's old key N
+    CHECK(gh::bound_key(s, "catalog") == SDLK_L && gh::bound_key(s, "carlot") == SDLK_N);
     gh::bind_key(s, "catalog", SDLK_ESCAPE);  // refused
     CHECK(gh::bound_key(s, "catalog") == SDLK_L);
     gh::bind_key(s, "nope", SDLK_Q);  // unknown action: nothing
     CHECK(gh::key_action(s, SDLK_Q).empty());
     auto back = gh::Settings::parse(s.to_text());
-    CHECK(back.keys == s.keys && gh::bound_key(back, "carlot") == SDLK_K);
+    CHECK(back.keys == s.keys && gh::bound_key(back, "carlot") == SDLK_N);
     gh::bind_key(s, "catalog", SDLK_B);  // back to its default: no longer stored
     CHECK(!s.keys.count("catalog"));
     gh::reset_keys(s);
