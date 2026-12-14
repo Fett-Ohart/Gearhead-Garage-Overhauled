@@ -168,7 +168,9 @@ def classify(paths, pack, before):
             continue
         if p == pack or p.startswith(pack + '/'):
             rel = os.path.relpath(p, pack)
-            if rel in before:          # read an input file the earlier stage made (its hash from before this stage)
+            if rel == 'MANIFEST.txt':  # src/assets.cpp only checks it lists files (checksums unused; any code change
+                deps[('pack', rel)] = 'e:f'   # there is caught by the src list), so new pack files don't count
+            elif rel in before:        # read an input file the earlier stage made (its hash from before this stage)
                 deps[('pack', rel)] = 'f:' + before[rel][2]
             continue
         if p == ROOT or p.startswith(ROOT + '/'):
