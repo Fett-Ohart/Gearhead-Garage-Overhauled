@@ -3,6 +3,8 @@ The Fairmont already has a Roof Rack, wood trim, a Dual Muffler and the booster 
 out. Its bumpers are part of the body mesh ($03): the chrome bumpers are shells laid over them (aftermarket, no stock
 bumper parts, which keeps the job length at 49 stock parts). It has no seats or steering wheel: a front bench and a
 wheel are added (no back seat, same reason). No rear spoiler (a wagon), no nitrous (muscle cars only), no truck parts.
+Full-range pass (owner, 2026-12-13: realistic bolt counts, timers grow with the work): stock bumpers are parts now,
+painted steel shells over the body's bumper band (the chrome ones swap them).
 Car space of the Enhanced remodel (x front negative, y up, z sideways; the driver sits on +z)."""
 import numpy as np
 import kitparts as kp
@@ -37,7 +39,7 @@ BLOCK, ALT, CARB, FILTER, INTAKE, FAN, DIST = 1, 2, 6, 8, 9, 10, 12
 FLD, FRD, FWIN, BWIN, ROOF, HOOD = 105, 106, 110, 111, 112, 114
 FLW, FRW, BLW, BRW = 1004, 1007, 1008, 1009
 
-(MX_RAD, MX_CARB, MX_BLB, MX_BRB, MX_SEAT, MX_FWIN, MX_BWIN, MX_W1, MX_W2, MX_W3, MX_W4) = (1 << b for b in range(10, 21))
+(MX_RAD, MX_CARB, MX_BLB, MX_BRB, MX_SEAT, MX_FWIN, MX_BWIN, MX_W1, MX_W2, MX_W3, MX_W4, MX_FBUMP, MX_RBUMP) = (1 << b for b in range(10, 23))
 HIDE = ['$rboost&', '$lboost&', '$bsupp', '$rack', '$rwing', '$lwing', '$openrof&', '$ltrim', '$rtrim']
 
 
@@ -142,6 +144,12 @@ def build(k, c):
     k.mesh('$cbumperr', rb); c.mount('$cbumperr', '$03')
     fbump_bolts = [(c.hit_x(-17.0, z, -220, names=['$03']) - 0.6, -17.0, z) for z in (zc - 40.0, zc + 40.0)]
     rbump_bolts = [(c.hit_x(-20.0, z, 260, names=['$03']) + 0.6, -20.0, z) for z in (zc - 40.0, zc + 40.0)]
+    k.mesh('$fbumper', kp.shell_over(m, c, '$03', m.steel, 0.35, keep=lambda C: (C[:, 0] < -158.0) & (C[:, 1] > -29.0) & (C[:, 1] < -7.0)))
+    c.mount('$fbumper', '$03')
+    k.mesh('$rbumper', kp.shell_over(m, c, '$03', m.steel, 0.35, keep=lambda C: (C[:, 0] > 184.0) & (C[:, 1] > -29.0) & (C[:, 1] < -11.0)))
+    c.mount('$rbumper', '$03')
+    fbump_bolts_s = [(x + 0.25, y, z) for x, y, z in fbump_bolts]
+    rbump_bolts_s = [(x - 0.25, y, z) for x, y, z in rbump_bolts]
 
     # ================================================================ running gear
     brk = {}
@@ -207,8 +215,11 @@ def build(k, c):
     k.part(170, 'Hood Scoop', 2, '$hoodscoop', Pr('Hot-Rod Hood', 'Hood Panel', 'Grille Bar', 'Spoiler'), custom=True, attach=[HOOD], bolts=scoop_bolts)
     k.part(172, 'Bucket Seats', 2, '$rseats', Pr('Front Seats', scale=1.6), custom=True, mutex=MX_SEAT, remove=[FLD], bolts=rs_bolts, stands_for=[164])
     bumpc = Pr('Grille Bar', 'Front Panel', 'Back Panel', 'Front Lights', scale=1.6)
-    k.part(173, 'Chrome Front Bumper', 2, '$cbumperf', bumpc, custom=True, bolts=fbump_bolts)
-    k.part(174, 'Chrome Rear Bumper', 2, '$cbumperr', bumpc, custom=True, bolts=rbump_bolts)
+    bump = Pr('Grille Bar', 'Front Panel', 'Back Panel', 'Front Lights')
+    k.part(162, 'Front Bumper', 2, '$fbumper', bump, mutex=MX_FBUMP, bolts=fbump_bolts_s)
+    k.part(163, 'Rear Bumper', 2, '$rbumper', bump, mutex=MX_RBUMP, bolts=rbump_bolts_s)
+    k.part(173, 'Chrome Front Bumper', 2, '$cbumperf', bumpc, custom=True, mutex=MX_FBUMP, bolts=fbump_bolts, stands_for=[162])
+    k.part(174, 'Chrome Rear Bumper', 2, '$cbumperr', bumpc, custom=True, mutex=MX_RBUMP, bolts=rbump_bolts, stands_for=[163])
     tint = Pr('Front Windshield Tinted', 'Back Windshield Tinted')
     k.part(175, 'Front Windshield Tinted', 2, '$fwindowt', tint, custom=True, mutex=MX_FWIN, attach=[ROOF], stands_for=[FWIN])
     k.part(176, 'Back Windshield Tinted', 2, '$rwindowt', tint, custom=True, mutex=MX_BWIN, attach=[ROOF], stands_for=[BWIN])

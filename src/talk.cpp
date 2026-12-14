@@ -1360,11 +1360,11 @@ void mood_deal(const Library& lib, State& st, Job& job, const DressInput& in, co
     for (auto& e : job.extras) if (e.kind == Job::Extra::deadline) deadline = &e;
     if (job_flag(job, "rush")) {  // B7: a short timer and a bigger fee
         job.fee = std::round(job.fee * 1.3f);
-        if (deadline) { deadline->minutes = std::min(deadline->minutes, 15); deadline->pay = std::round(deadline->pay * 1.5f); }
+        if (deadline) { deadline->minutes = std::min(deadline->minutes, job_minutes(15, in.def)); deadline->pay = std::round(deadline->pay * 1.5f); }
         else {
             Job::Extra e;
             e.kind = Job::Extra::deadline;
-            e.minutes = 10 + 5 * int(rnd() * 2.999f);
+            e.minutes = job_minutes(10 + 5 * int(rnd() * 2.999f), in.def);
             e.pay = std::max(40.0f, std::round(job.fee * 0.35f));
             job.extras.push_back(e);  // the rush line already says it
         }
@@ -1373,7 +1373,7 @@ void mood_deal(const Library& lib, State& st, Job& job, const DressInput& in, co
     if (mood == "angry" && !deadline && rnd() < 0.6f) {  // B10: strict on time
         Job::Extra e;
         e.kind = Job::Extra::deadline;
-        e.minutes = 20 + 5 * int(rnd() * 2.999f);
+        e.minutes = job_minutes(20 + 5 * int(rnd() * 2.999f), in.def);
         e.pay = std::max(25.0f, std::round(job.fee * 0.2f));
         c.slots["minutes"] = std::to_string(e.minutes);
         if (add_line(say(lib, st, "angry_deadline", c, rnd))) job.extras.push_back(e);

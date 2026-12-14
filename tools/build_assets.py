@@ -176,6 +176,9 @@ def main():
     if os.path.isdir(lib):
         shutil.copytree(lib, os.path.join(out, 'parts', 'library'))
         print(f'  library: {len([d for d in os.listdir(lib) if os.path.isdir(os.path.join(lib, d))])} parts')
+    skip = os.path.join(ROOT, 'data', 'parts', 'kit_skip.json')   # standard parts a vehicle can't have (tools/kitcheck.py)
+    if os.path.exists(skip):
+        shutil.copy(skip, os.path.join(out, 'parts', 'kit_skip.json'))
 
     step('Enhanced look of the official cars')
     if a.gh_remodel:
