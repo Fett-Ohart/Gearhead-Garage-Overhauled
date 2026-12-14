@@ -36,6 +36,7 @@
 #include "lotlist.h"
 #include "hitch.h"
 #include "haul.h"
+#include "haulmap.h"
 #include "stocksheet.h"
 #include "storeroom.h"
 #include "wishlist.h"
@@ -2879,6 +2880,8 @@ int main(int argc, char** argv) {
     size_t hitch_next = 0;                              // H1: the next lot car Hitch Up tries first (cycles)
     const SDL_FRect haul_rect{6, 452, 98, 20};         // G3 hauling: Haul Board, left of Photo, on an own semi
     bool lot_list_open = false;
+    bool haul_map_open = false;          // G2 hauling road map card (haulmap.h)
+    SDL_Texture* haul_map_tex = nullptr;  // its paper, made once
     bool lot_photo_wanted = false;
     int lot_list_scroll = 0;
     std::vector<gh::LotListRow> lot_rows;
@@ -4748,9 +4751,9 @@ int main(int argc, char** argv) {
     };
     // The Haul Board box chain for the semi on show: who drives it and what's on the road, then driver replies to
     // hire, a driver for this rig, loads to pick (when you pick them yourself), and the pick switch.
-    auto haul_office = [&](gh::Mechanic& m, gh::OwnedCar& rig) {
+    auto haul_office = [&](gh::Mechanic& m, gh::OwnedCar* rigp) {  // rigp: the rig on show, nullptr = the yard office
         const int day = gh::cal::day(m);
-        const std::string drv = gh::haul::driver_of(m, rig.career_num);
+        const std::string drv = rigp ? gh::haul::driver_of(m, rigp->career_num) : std::string();
         std::string t;
         for (const auto& tr : gh::haul::trips(m)) {
             std::string who = tr.driver;
@@ -4760,15 +4763,15 @@ int main(int argc, char** argv) {
         if (t.empty()) t = "No rigs on the road.";
         const gh::Staff* me = nullptr;
         for (const auto& s : m.staff) if (s.id == drv) me = &s;
-        t += "\n" + std::string(me ? me->name + " drives this rig. " + gh::staff::skill_hint(*me, std::max(0, day - me->hired_day)) : "Nobody drives this rig yet.");
+        if (rigp) t += "\n" + std::string(me ? me->name + " drives this rig. " + gh::staff::skill_hint(*me, std::max(0, day - me->hired_day)) : "Nobody drives this rig yet.");
         int tcn = 0;
-        const std::string tt = haul_trailer(m, rig, tcn);
-        t += tt == "any" ? " No trailer of yours is hitched, so it hauls in the shipper's trailer (they keep a cut)." : " It pulls a " + gh::haul::type_label(tt) + ".";
-        if (!haul_ready(rig)) t += "\nIt isn't road ready: every stock part has to be on, and in fair shape.";
+        const std::string tt = rigp ? haul_trailer(m, *rigp, tcn) : std::string("any");
+        if (rigp) t += tt == "any" ? " No trailer of yours is hitched, so it hauls in the shipper's trailer (they keep a cut)." : " It pulls a " + gh::haul::type_label(tt) + ".";
+        if (rigp && !haul_ready(*rigp)) t += "\nIt isn't road ready: every stock part has to be on, and in fair shape.";
         const size_t nb = gh::haul::board(m).size(), nd = gh::haul::drivers(m).size();
         t += "\n" + std::to_string(nb) + (nb == 1 ? " load" : " loads") + " on the board. " + std::to_string(nd) + (nd == 1 ? " driver" : " drivers") + " on the payroll.";
         if (const gh::Staff* dsp = gh::haul::dispatcher(m)) t += " " + dsp->name + " runs dispatch.";
-        show(gh::Dialog::message(gh::Dialog::Style::game, "Haul Board", t));
+        show(gh::Dialog::confirm(gh::Dialog::Style::game, "Haul Board", t + "\nOpen the road map?", "haulmap"));
         for (const auto* s : gh::haul::drivers(m))  // E2/D3: check-ins waiting on you (yes = the first answer)
             for (const auto& q : s->waiting) {
                 const std::string purpose = "haulask:" + s->id + ":" + q.id;
@@ -4777,11 +4780,11 @@ int main(int argc, char** argv) {
                                          purpose, {"yes", "no"}, s->name));
                 else show(gh::Dialog::confirm(gh::Dialog::Style::game, "Check-in", q.question, purpose));
             }
-        if (gh::haul::first_load_due(m) && gh::haul::drivers(m).empty() && haul_ready(rig) && !gh::haul::on_road(m, rig.career_num)) {
+        if (gh::haul::first_load_due(m) && gh::haul::drivers(m).empty() && (rigp && haul_ready(*rigp)) && !gh::haul::on_road(m, rigp->career_num)) {
             haul_first = gh::haul::first_load(m, day, tt, [] { return SDL_randf(); });
             show(gh::Dialog::confirm(gh::Dialog::Style::game, "Your first load", "A shipper in Millbrook needs " + (haul_first.cargo.empty() ? std::string() : char(std::tolower(haul_first.cargo[0])) + haul_first.cargo.substr(1)) + " taken to " + haul_first.to +
                                      " today, and no driver is on the payroll yet. It pays $" + money(haul_first.pay) + ".\nDrive it yourself?",
-                                     "haulfirst:" + std::to_string(rig.career_num)));
+                                     "haulfirst:" + std::to_string(rigp->career_num)));
         }
         if (const auto da = gh::haul::dispatcher_ads(m); !da.empty() && !gh::haul::dispatcher(m)) {  // F3
             const auto& a = da.front();
@@ -4800,22 +4803,22 @@ int main(int argc, char** argv) {
                                      "haulhire:" + a.who.id, {"yes", "no"}, a.who.name));
             else show(gh::Dialog::confirm(gh::Dialog::Style::game, "Help Wanted", q, "haulhire:" + a.who.id));
         }
-        if (!me)
+        if (!me && rigp)
             for (const auto* s : gh::haul::drivers(m))
                 if (std::none_of(m.cars.begin(), m.cars.end(), [&](const gh::OwnedCar& c) { return gh::haul::driver_of(m, c.career_num) == s->id; })) {
-                    show(gh::Dialog::confirm(gh::Dialog::Style::game, "Haul Board", "Put " + s->name + " in this rig?", "haulassign:" + s->id + ":" + std::to_string(rig.career_num)));
+                    show(gh::Dialog::confirm(gh::Dialog::Style::game, "Haul Board", "Put " + s->name + " in this rig?", "haulassign:" + s->id + ":" + std::to_string(rigp->career_num)));
                     break;
                 }
-        if (me && gh::haul::player_picks(m) && !gh::haul::dispatcher(m) && !gh::haul::on_road(m, rig.career_num) && haul_ready(rig)) {
+        if (me && rigp && gh::haul::player_picks(m) && !gh::haul::dispatcher(m) && !gh::haul::on_road(m, rigp->career_num) && haul_ready(*rigp)) {
             auto b = gh::haul::board(m);
-            const bool sleeper = haul_sleeper(rig);
+            const bool sleeper = haul_sleeper(*rigp);
             for (int k = 0; k < 3; ++k) {
                 const int i = gh::haul::best_load(b, tt, sleeper);
                 if (i < 0) break;
                 const auto& l = b[size_t(i)];
                 show(gh::Dialog::confirm(gh::Dialog::Style::game, "Haul Board", std::string(gh::haul::run_label(l.run)) + " run, " + std::to_string(l.days) +
                      (l.days == 1 ? " day: " : " days: ") + l.cargo + " from " + l.from + " to " + l.to + (l.kind.empty() ? "" : " (" + l.kind + ")") +
-                     ". Pays $" + money(l.pay) + ".\nSend " + me->name + "?", "haulload:" + std::to_string(rig.career_num) + ":" + std::to_string(l.id)));
+                     ". Pays $" + money(l.pay) + ".\nSend " + me->name + "?", "haulload:" + std::to_string(rigp->career_num) + ":" + std::to_string(l.id)));
                 b.erase(b.begin() + i);
             }
         }
@@ -8117,6 +8120,7 @@ int main(int argc, char** argv) {
                     }
             }
             if (kind == "haulpick" && button == "yes") gh::haul::set_player_picks(*m, !gh::haul::player_picks(*m));
+            if (kind == "haulmap" && button == "yes") haul_map_open = true;  // shows once the Haul Board boxes are done
             if (kind == "hauldsp" && button == "yes" && gh::haul::hire_dispatcher(*m, 0, day))
                 show(gh::Dialog::message(gh::Dialog::Style::game, "Haul Board", gh::haul::dispatcher(*m)->name + " runs dispatch now: every load and every call from the road."));
             if (kind == "haulask") {  // a check-in answered: yes = the first choice
@@ -8952,6 +8956,7 @@ int main(int argc, char** argv) {
         if (editor.picker_open && ui.current_name() == "editor") return;  // the Open Car list takes the click on release
         if (modeler.picker_open && ui.current_name() == "modeler") return;
         if (lot_list_open && ui.current_name() == "carlot") return;  // the Lot List takes the click on release
+        if (haul_map_open) return;  // the road map closes on release
         if (stock_open) return;  // the StoreRoom stock sheet takes the click on release
         if (ui.current_name() == "modeler" && in_view3d(p)) {  // grab a point handle of the chosen piece
             if (int h = modeler_handle_at(p); h >= 0) {
@@ -9069,6 +9074,7 @@ int main(int argc, char** argv) {
             if (h.row == gh::kStockOutside) stock_open = false;
             return;
         }
+        if (haul_map_open) { haul_map_open = false; ui.mouse_up(-1, -1); sounds.play(ui.click_sound()); return; }
         if (plans_click(p.x, p.y)) { ui.mouse_up(-1, -1); return; }
         if (bay_plate_click(p.x, p.y)) { ui.mouse_up(-1, -1); return; }
         if (lot_list_open && ui.current_name() == "carlot") {
@@ -9354,7 +9360,7 @@ int main(int argc, char** argv) {
         if (ui.current_name() == "carlot" && in_rect(haul_rect, p) && haul_rig_shown()) {  // G3: the Haul Board
             ui.mouse_up(-1, -1);
             sounds.play(ui.click_sound());
-            haul_office(*mech(), *haul_car_of);
+            haul_office(*mech(), haul_car_of);
             return;
         }
         if (ui.current_name() == "carlot" && in_rect(hitch_rect, p) && hitch_shown()) {
@@ -10559,7 +10565,7 @@ int main(int argc, char** argv) {
         const SDL_FPoint c = draw.window_to_canvas(wx, wy);
         if (keypic.is_open()) return c;  // the keyboard picture is laid out on the whole canvas
         const bool list_up = (ui.current_name() == "editor" && editor.picker_open) || (ui.current_name() == "modeler" && modeler.picker_open && !modeler.picker_beside()) ||
-                             (ui.current_name() == "carlot" && lot_list_open) || stock_open;
+                             (ui.current_name() == "carlot" && lot_list_open) || stock_open || haul_map_open;
         if (dlg.open() || menu.open() || manual.is_open() || list_up) return SDL_FPoint{c.x - draw.layout.centre_dx(), c.y};
         return draw.layout.to_classic(c);
     };
@@ -11322,6 +11328,7 @@ int main(int argc, char** argv) {
                             if (drag_held) { drag_row = -1; drag_held = false; }  // Drag Lock: lets go of the part
                             else if (photo_mode) photo_mode = false;
                             else if (lot_list_open && ui.current_name() == "carlot") lot_list_open = false;
+                            else if (haul_map_open) haul_map_open = false;
                             else if (shop.ratchet_on() && car_state) { shop.cancel_ratchet(*car_state); ratchet_done(); save_mech(); }
                             else if (!settings.updated()) running = false;  // the original: Esc quits
                             else {  // the Esc menu: Resume, Settings, Quit
@@ -13786,6 +13793,58 @@ int main(int argc, char** argv) {
             }
         }
         draw.layout.push(draw.layout.centre_dx());  // pop-up boxes and the menu sit in the middle
+        if (haul_map_open && (!mech() || !settings.updated() || ui.current_name() == "signin")) haul_map_open = false;
+        if (haul_map_open && !dlg.open()) {  // G2: the road map, each rig on the road as a pencil route and a pin
+            gh::Mechanic* m = mech();
+            const SDL_FRect c{30, 34, 580, 412};
+            SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
+            set_rgba(card_edge, 255);
+            fill_at(ren, draw, c);
+            const SDL_FRect pr{c.x + 3, c.y + 3, c.w - 6, c.h - 6};
+            if (!haul_map_tex) {
+                const gh::Image img = gh::haulmap::paper(1152, 812);
+                haul_map_tex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, img.width, img.height);
+                if (haul_map_tex) {
+                    SDL_UpdateTexture(haul_map_tex, nullptr, img.rgba.data(), img.width * 4);
+                    SDL_SetTextureScaleMode(haul_map_tex, SDL_SCALEMODE_LINEAR);
+                }
+            }
+            if (haul_map_tex) tex_at(ren, draw, haul_map_tex, nullptr, pr);
+            auto at = [&](gh::haulmap::Spot s) { return SDL_FPoint{pr.x + s.x * pr.w, pr.y + s.y * pr.h}; };
+            const gh::BitmapFont& ink = fonts.tiny_black;
+            for (const auto& name : gh::haulmap::towns()) {
+                const SDL_FPoint q = at(gh::haulmap::town(name));
+                ink.draw(draw, name == "Millbrook" ? name + " (shop)" : name, q.x + 5, q.y - float(ink.height()) - 1);
+            }
+            fonts.dialog.draw(draw, "Road Map", pr.x + 8, pr.y + 6);
+            const int today = gh::cal::day(*m);
+            const auto trips = gh::haul::trips(*m);
+            float ly = pr.y + pr.h - 6 - float(ink.height() + 1) * float(std::max<size_t>(1, trips.size()));
+            if (trips.empty()) ink.draw(draw, "No rigs on the road.", pr.x + 8, ly);
+            for (const auto& tr : trips) {
+                std::string who = tr.driver;
+                for (const auto& s : m->staff) if (s.id == tr.driver) who = s.name;
+                // the route in pencil: shop, pickup, delivery, back home
+                const gh::haulmap::Spot pts[4] = {gh::haulmap::town("Millbrook"), gh::haulmap::town(tr.load.from), gh::haulmap::town(tr.load.to), gh::haulmap::town("Millbrook")};
+                SDL_SetRenderDrawColor(ren, 70, 70, 75, 200);
+                for (int i = 0; i < 3; ++i) {
+                    const SDL_FPoint a = at(pts[i]), b = at(pts[i + 1]);
+                    const SDL_FRect pa = draw.place(SDL_FRect{a.x, a.y, 0, 0}), pb = draw.place(SDL_FRect{b.x, b.y, 0, 0});
+                    for (int o = -1; o <= 1; ++o) SDL_RenderLine(ren, pa.x + float(o) * 0.5f, pa.y, pb.x + float(o) * 0.5f, pb.y);
+                }
+                const int span = std::max(1, tr.due + tr.late - tr.left);
+                const float t = std::clamp((float(today - tr.left) + 0.5f) / float(span), 0.0f, 1.0f);
+                const SDL_FPoint pin = at(gh::haulmap::along(tr.load.from, tr.load.to, t));
+                SDL_SetRenderDrawColor(ren, 40, 30, 25, 255);
+                fill_at(ren, draw, SDL_FRect{pin.x - 4, pin.y - 4, 8, 8});
+                SDL_SetRenderDrawColor(ren, 205, 40, 35, 255);
+                fill_at(ren, draw, SDL_FRect{pin.x - 3, pin.y - 3, 6, 6});
+                ink.draw(draw, who, pin.x + 6, pin.y + 2);
+                ink.draw(draw, ink.fit(who + ": " + tr.load.cargo + ", " + tr.load.from + " to " + tr.load.to + ", home day " + std::to_string(tr.due + tr.late) +
+                                       (tr.late > 0 ? " (late)" : ""), int(pr.w) - 16), pr.x + 8, ly);
+                ly += float(ink.height() + 1);
+            }
+        }
         if (lot_list_open && ui.current_name() == "carlot") {  // the Lot List (L3): black card, gold edge, like Coming Up
             const int n = int(lot_rows.size());
             const SDL_FRect c = gh::lot_list_card(n);
