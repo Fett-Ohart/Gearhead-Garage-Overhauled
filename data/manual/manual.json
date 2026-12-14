@@ -2007,6 +2007,32 @@
    "live_empty": "Nobody yet."
   },
   {
+   "id": "trades",
+   "tab": "jobs",
+   "section": "Jobs",
+   "title": "Trades",
+   "basics": [
+    "A customer short on cash may offer a trade for part of the fee: a used part, four tires or rims, decals, or a rare color. Take it or the cash."
+   ],
+   "depth": [
+    "Parts can fit vehicles you don't own yet. Regulars trade better, hagglers may add a part, sell pile buyers may swap.",
+    "Rarely, a regular offers a junked chassis. Restore it to 100% for a badge and a wall photo."
+   ],
+   "pic": {
+    "file": "manual/pics/job_trade.png",
+    "caption": "Cash, or a part and less cash."
+   },
+   "see": [
+    "customers"
+   ],
+   "words": [
+    "trade",
+    "swap",
+    "chassis",
+    "barter"
+   ]
+  },
+  {
    "id": "holidays",
    "tab": "jobs",
    "section": "Jobs",
@@ -2195,6 +2221,7 @@
   "Deadlines grow with the work": "job_extras",
   "More bays": "shop_bays",
   "Shop bills": "bills",
-  "Owner mode": "bills"
+  "Owner mode": "bills",
+  "Trades": "trades"
  }
 }
