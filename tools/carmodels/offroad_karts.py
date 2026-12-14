@@ -129,7 +129,7 @@ def kart(name, sound, s):
             coilover(m, f"{side} Front Shock", (xf - 1, G + R + 1, kz - sgn * 2), (xf - 4, G + 2 * R + 6, sgn * (W - 4)), 2.8, spring=s["spring"])
         else:
             m.tube(f"{side} Front Axle Stub", [(xf, fy, sgn * (W - 2)), (xf, G + R, kz)], 2.2, fc, part="Spindles")
-    sz = 0.0 if s["seats"] == 1 and st != "sprint" else (4.0 if st == "sprint" else 12.0)  # driver's seat center (left of middle)
+    sz = 0.0 if s["seats"] == 1 and st != "sprint" else (-4.0 if st == "sprint" else -12.0)  # driver seat: builder -z is the left side in game
     dash_y = G + (24 if st == "sprint" else 2 * R + 14 if caged else 30)
     wx = xf - (12 if st == "sprint" else 16)
     _steering_wheel(m, (wx, dash_y, sz), 11 if st == "sprint" else 12, 55 if st == "sprint" else 42)
