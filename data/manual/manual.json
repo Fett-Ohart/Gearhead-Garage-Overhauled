@@ -1299,6 +1299,7 @@
    ],
    "depth": [
     "Fix and swap the inside parts like any other. Gauges and the stereo come off before the dash.",
+    "Look down from above and the inside is cut away at one height, like a dollhouse.",
     "The Catalog sells gauges, stereos, carpet, headliners, door panels, seat covers, mats, harnesses, a chain wheel, dash toppers and a subwoofer. Body Paint Extras dyes it. Good insides raise Comfort."
    ],
    "see": [
@@ -2082,7 +2083,7 @@
    "depth": [
     "You pay for the Purchase Bin when you leave; click a part there to put it back. Scrapped parts may turn up here, marked up.",
     "Some days your model isn't in. New wrecks come twice a week, some with a yard day: half price, body, engine or barn finds.",
-    "Buy Whole Wreck tows one to your Car Lot, parts and all, cheap. Or click any wreck in the yard."
+    "Buy Whole Wreck tows one to your Car Lot, parts and all. Pull It: unbolt it yourself for about half; rusty bolts fight back."
    ],
    "pic": {
     "file": "manual/pics/junkyard.png",
@@ -2404,6 +2405,7 @@
   "JunkYard wrecks": "junkyard",
   "JunkYard days and rare finds": "junkyard",
   "Buy a whole wreck": "junkyard",
+  "Pull it yourself": "junkyard",
   "Pay grows with skill": "tips_money",
   "Bigger jobs at higher skill": "mechanics",
   "Tidier customer requests": "none",
