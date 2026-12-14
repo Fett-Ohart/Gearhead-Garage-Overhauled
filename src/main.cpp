@@ -40,6 +40,7 @@
 #include "talk.h"
 #include "jobs.h"
 #include "junkyard.h"
+#include "sellpile.h"
 #include "career.h"
 #include "standard.h"
 #include "catalog.h"
@@ -3392,6 +3393,29 @@ int main(int argc, char** argv) {
     // Auction.
     gh::Auction auction;
     bool auction_selling = false;
+    // Enhanced sell pile (sellpile.h): on a sale day the pile goes up as one Parts Lot, second on the block.
+    bool parts_lot = false;          // the Parts Lot is on the block now
+    bool parts_lot_today = false;    // it has had its turn this visit
+    int auction_lots_today = 0;      // lots on the block since walking in
+    std::shared_ptr<gh::GpuModel> crate_gpu;
+    std::string crate_for;
+    std::map<int, gh::CarDef> pile_defs;  // car models of the pile's parts, loaded as needed
+    const gh::sellpile::DefFor pile_def = [&](int car_id) -> const gh::CarDef* {
+        auto it = pile_defs.find(car_id);
+        if (it != pile_defs.end()) return &it->second;
+        const gh::CarInfo* info = gh::find_car(car_infos, car_id);
+        gh::CarDef d;
+        std::string err;
+        if (!info || !gh::load_cardef(pack_for(info->folder), info->folder, d, err)) return nullptr;
+        return &pile_defs.emplace(car_id, std::move(d)).first->second;
+    };
+    auto pile_count = [&](bool include_keep) {
+        gh::Mechanic* m = mech();
+        int n = 0;
+        if (m)
+            for (const auto& it : m->sell_pile) n += include_keep || it.keep_ok || !gh::sellpile::keep_flag(pile_def, it.part);
+        return n;
+    };
     std::string auction_note;  // what happened to the last car, along the top of the view
     int auction_last_price = 0;
     int auction_my_bid = 0;  // the player's last bid on this car
@@ -3461,6 +3485,20 @@ int main(int argc, char** argv) {
         if (!m || !r3d.ok()) return;
         inspect_until = 0;
         inspect_used = false;
+        parts_lot = false;
+        ++auction_lots_today;
+        // Sale days: the sell pile goes up as one Parts Lot, as the second lot of the visit
+        if (settings.auction_updated() && sale_day != gh::SaleDay::none && !parts_lot_today && auction_lots_today == 2 &&
+            pile_count(false) > 0) {
+            parts_lot = parts_lot_today = true;
+            // the floor's limits land the hammer around 60-80% of what the parts are worth, plus the pile bonus
+            auction.start(gh::Auction::Mode::selling, gh::sellpile::offer(pile_def, *m, 0.75f, false) / 0.9f, rnd, 4, true);
+            stage_lot = stage_lot ? stage_lot + 1 : 1 + int(SDL_rand(40));
+            auction_last_price = auction.price();
+            auction_my_bid = 0;
+            SDL_Log("auction: parts lot of %d, worth about $%.0f", pile_count(false), double(auction.value()));
+            return;
+        }
         std::vector<const gh::CarInfo*> pool;
         if (!settings.updated()) sale_day = gh::SaleDay::none;
         for (int pass = 0; pass < 2 && pool.empty(); ++pass) {
@@ -3545,6 +3583,12 @@ int main(int argc, char** argv) {
             if (const char* t = std::getenv("GH_SALE_DAY"); t && settings.updated())  // tests: 0 none, 1 trucks, 2 muscle, 3 barn, 4 bikes
                 sale_day = gh::SaleDay(std::clamp(std::atoi(t), 0, 4));
             if (sale_day != was) auction_queue.clear();  // a new day, a new line-up
+            parts_lot = parts_lot_today = false;
+            auction_lots_today = 0;
+            if (const char* n = std::getenv("GH_SELLPILE"); n && car_state && mech() && mech()->sell_pile.empty())  // tests: a pile of N parts
+                for (const auto& f : car_state->fitted())
+                    if (int(mech()->sell_pile.size()) < std::min(std::atoi(n), gh::sellpile::kCap))
+                        mech()->sell_pile.push_back({gh::OwnedPart{f.id, car_def.id, 2, f.wiggle}, false});
             staff_swap = SDL_rand(2) == 0;  // who runs the podium today
             auction_next();
         }
@@ -3580,6 +3624,24 @@ int main(int argc, char** argv) {
                 const auto bells = gh::sound_takes(pack, "extra", "sold_bell");  // and the SOLD bell
                 if (!bells.empty()) sounds.play(bells[size_t(SDL_rand(int(bells.size())))]);
             }
+        }
+        if (parts_lot) {  // the sell pile's Parts Lot
+            parts_lot = false;
+            if (!auction.has_bids()) {
+                auction_note = "Nobody bid on your parts lot.";
+                auction_after_hammer();
+                return;
+            }
+            const float price = float(auction.price());
+            const int n = gh::sellpile::sell_all(*m, pile_def, price, false);
+            gh::add_stat(*m, "earned", price);
+            save_mech_raw();
+            sounds.play("sound/Sound16/misc/cashreg.wav");
+            show(gh::Dialog::message(gh::Dialog::Style::game, "Sold!", "Your parts lot of " + std::to_string(n) +
+                                     (n == 1 ? " part" : " parts") + " went for $" + money(price) + "."));
+            auction_note.clear();
+            auction_after_hammer();
+            return;
         }
         if (auction.mode() == gh::Auction::Mode::buying) {
             if (!auction.player_high() || !car_state) {
@@ -3643,7 +3705,7 @@ int main(int argc, char** argv) {
         gh::Mechanic* m = mech();
         if (!m || !auction.open()) return;
         if (auction.mode() == gh::Auction::Mode::selling) {
-            show(gh::Dialog::message(gh::Dialog::Style::game, "Auction", "You can't bid on your own car."));
+            show(gh::Dialog::message(gh::Dialog::Style::game, "Auction", parts_lot ? "You can't bid on your own parts." : "You can't bid on your own car."));
             return;
         }
         if (auction.player_high()) return;
@@ -3678,6 +3740,7 @@ int main(int argc, char** argv) {
                  "You've overridden the auction. You were charged a service fee of $" + std::to_string(fee) + "."));
         auction = gh::Auction{};
         auction_selling = false;
+        parts_lot = false;  // a pulled Parts Lot stays on the pile
         auction_next();
     };
     // Private buyers (Enhanced, buyers.h): cars marked For Sale in the lot draw a buyer now and then at a calm
@@ -8569,7 +8632,19 @@ int main(int argc, char** argv) {
                 }
                 const gh::Mat4 spin = gh::translate(stage_centre) * gh::rotate({0, 1, 0}, stage_turn) * gh::translate(stage_centre * -1.0f);
                 items[0].transform = spin * car_place;
-                if (car_state && (!car_state->def().moves.empty() || !car_state->def().steers.empty())) {
+                gh::Vec3 crate_lo{-90, 0, -60}, crate_hi{90, 100, 60};
+                if (parts_lot) {  // the sell pile's Parts Lot: a crate of parts on the turntable instead of the car
+                    const std::string ck = std::to_string(pile_count(false));
+                    if (!crate_gpu || crate_for != ck) {
+                        const gh::Image* plank = scene.model.textures.empty() ? nullptr : &scene.model.textures[0];
+                        crate_gpu = r3d.upload(gh::make_parts_crate(plank, pile_count(false)));
+                        crate_for = ck;
+                    }
+                    items[0] = gh::Renderer3D::Item{};
+                    items[0].model = crate_gpu;
+                    items[0].transform = gh::translate(stage_centre + gh::Vec3{0, gh::kTurntableHeight, 0}) * gh::rotate({0, 1, 0}, stage_turn + 0.5f);
+                }
+                if (!parts_lot && car_state && (!car_state->def().moves.empty() || !car_state->def().steers.empty())) {
                     // A5: made vehicles show off with hood and doors open; C1: front wheels turned, like a showroom car
                     static std::vector<gh::NodeMove> stage_moves;
                     stage_moves = car_state->def().moves;
@@ -8578,7 +8653,8 @@ int main(int argc, char** argv) {
                     items[0].open = 1;
                 }
                 env.shadows.clear();
-                gh::add_car_shadow(env, car.min, car.max, car_place, stage_turn);
+                if (parts_lot) gh::add_car_shadow(env, crate_lo, crate_hi, items[0].transform, stage_turn + 0.5f);
+                else gh::add_car_shadow(env, car.min, car.max, car_place, stage_turn);
                 for (float side : {-0.5f, 0.5f})  // the two spotlights, aimed at the car
                     env.lamps.push_back({stage_centre.x + side * stage_radius, stage_centre.y + 200, stage_centre.z, stage_radius * 2.4f});
                 if (std::getenv("GH_STAGE_STYLE") == nullptr)  // the hall's hanging lights, in pools on the floor
@@ -9540,8 +9616,9 @@ int main(int argc, char** argv) {
                     tex_at(ren, draw, t, &src, dst);
                 }
             }
-            std::string line = auction.mode() == gh::Auction::Mode::selling ? "Your " + car_def.name + " is on the block."
-                                                                             : car_state ? car_def.name : std::string();
+            std::string line = parts_lot ? "Your parts lot is on the block (" + std::to_string(pile_count(false)) + " parts)."
+                             : auction_selling ? "Your " + car_def.name + " is on the block."
+                             : auction.mode() == gh::Auction::Mode::buying && car_state ? car_def.name : std::string();
             if (!line.empty()) font_std.draw(draw, font_std.fit(line, v3.w - 16), float(v3.x) + 8, float(v3.y) + 6);
             if (!auction_note.empty()) font_tiny.draw(draw, font_tiny.fit(auction_note, v3.w - 16), float(v3.x) + 8, float(v3.y) + 26);
             if (settings.auction_updated() && auction_queue.size() >= 3 && auction.mode() == gh::Auction::Mode::buying) {
@@ -9904,6 +9981,7 @@ int main(int argc, char** argv) {
     lotrow2_gpu.reset();
     lotfar_gpu.reset();
     stage_gpu.reset();
+    crate_gpu.reset();
     salesign_gpu.reset();
     windowcards_gpu.reset();
     bidders_gpu.reset();
