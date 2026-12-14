@@ -6,8 +6,8 @@ Each function returns a PIL RGB image; dress.py puts them on pieces as Model Cre
   Jeep / Hummer slots...), with the make's emblem in the middle when the car has no badge piece of its own
 - emblem(make): round / oval badges (Ford oval, bowtie, Toyota ovals, Honda H, Dodge shield, Jeep lettering...)
 - headlamp(w, h, kind), taillamp(w, h, kind): reflector bowls, lens ribs, amber / reverse sections
-- plate(text), script(text): licence plates and model name plates with lettering
-- wheel(style, hub_frac): the whole wheel face: tyre side wall with raised lettering, rim lip, hubcap or alloy
+- plate(text), script(text): license plates and model name plates with lettering
+- wheel(style, hub_frac): the whole wheel face: tire side wall with raised lettering, rim lip, hubcap or alloy
 - chrome(w, h), handle(): chrome trim with its highlight, a door handle with its keyhole
 All drawing is supersampled and softened; the seed comes from the text so every car is the same each run.
 """
@@ -153,7 +153,7 @@ MAKE_COLORS = {"Ford": (24, 52, 140), "Subaru": (20, 50, 140), "Kia": (170, 20, 
                "Pontiac": (190, 20, 25)}
 
 
-KEY = (1, 254, 3)  # a colour no badge uses: where it is left, the badge isn't (emblem_mask)
+KEY = (1, 254, 3)  # a color no badge uses: where it is left, the badge isn't (emblem_mask)
 
 
 def emblem(make, w=128, h=None, seed=0, keyed=False):
@@ -264,7 +264,7 @@ def grille(make, w, h, badge=True, seed=0, surround=True):
             y += cell * 0.7
             row += 1
     elif make == "Chevrolet":
-        # two openings of horizontal slats split by a wide body-colour-ish bar carrying the bowtie
+        # two openings of horizontal slats split by a wide body-color-ish bar carrying the bowtie
         n = max(3, int(h / 6))
         for k in range(n):
             y0 = rim + (h - 2 * rim) * k / n
@@ -405,7 +405,7 @@ def taillamp(w, h, kind="wide", seed=0):
 # ---------------- plates and lettering ----------------
 
 def plate(text, band="GEARHEAD", seed=0):
-    """A licence plate: off-white with a red band and dark blue embossed characters, in a dark frame with bolts."""
+    """A license plate: off-white with a red band and dark blue embossed characters, in a dark frame with bolts."""
     w, h = 256, 128
     p = Pic(w, h, (14, 14, 16), seed or seed_of("plate", text))
     p.box(4, 4, w - 4, h - 4, (236, 236, 226), r=10)
@@ -433,7 +433,7 @@ def script(text, w=256, h=48, seed=0):
 # ---------------- wheels ----------------
 
 def _arc_text(p, cx, cy, r, text, size, color, start=-90.0, bottom=False):
-    """Letters round a circle, centred on start degrees: clockwise over the top, or (bottom) counter-clockwise
+    """Letters round a circle, centered on start degrees: clockwise over the top, or (bottom) counter-clockwise
     under the bottom so they read left to right there too."""
     f = font(p.S(size), FONT_COND)
     widths = [f.getlength(ch) / p.S(1) for ch in text]
@@ -453,7 +453,7 @@ def _arc_text(p, cx, cy, r, text, size, color, start=-90.0, bottom=False):
 
 
 def wheel(style="alloy5", hub_frac=0.62, brand="GEARHEAD", size_text="P215/60R16", seed=0):
-    """The whole wheel face (the disc covers the tyre): side wall with raised lettering, rim lip, then the wheel.
+    """The whole wheel face (the disc covers the tire): side wall with raised lettering, rim lip, then the wheel.
     styles: alloy5, alloy7, alloy_multi (many thin spokes), steel_cover (a full hubcap like the officials'),
     truck_chrome (a chrome 6-slot truck wheel), steel_black."""
     w = 256

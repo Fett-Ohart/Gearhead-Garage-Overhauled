@@ -29,21 +29,21 @@ struct Job {
     int car_id = -1;                 // JOB_CARID
     int anxiety = 0;                 // JOB_ANXIETY: shown as the difficulty
     float fee = 0;                   // JOB_FEE
-    std::array<float, 3> color{};    // JOB_CARCOLOR (all 0 = the car's own random colour)
+    std::array<float, 3> color{};    // JOB_CARCOLOR (all 0 = the car's own random color)
     std::array<bool, 4> legal{{true, true, true, true}};  // JOB_LEGALMODES: tabs usable (complete, engine, body, rgear)
     bool allow_custom = false;       // JOB_ALLOWCUSTOMPARTS
     std::vector<JobPhase> phases;
     std::vector<JobReq> start, complete;
     std::vector<std::string> images;  // pack-relative paths of the phase pictures
     // Chapter 2 rules (not in the original's job format; story/chapter2.json, career.h). paint: the paint chart
-    // colour the car must be handed back in (-1 none); budget: the most of the player's money the job may use
+    // color the car must be handed back in (-1 none); budget: the most of the player's money the job may use
     // (0 none); reward: a title, a cash bonus, and whether this payoff may include a reward car.
     int paint = -1;
     float budget = 0;
     std::string reward_title;
     float reward_bonus = 0;
     bool reward_car = false;
-    std::string reward_paint;  // an extra paint colour unlocked (ExtraPaint key)
+    std::string reward_paint;  // an extra paint color unlocked (ExtraPaint key)
     std::string reward_unlock; // another unlock key ("decal:bar_h_brand"); a decal also comes with one free pack
     std::string reward_note;   // what the customer says about it
     std::string reward_vehicle; // Chapter 3: a car or bike (folder) left in the lot, always (when there's room)
@@ -51,13 +51,13 @@ struct Job {
     bool special = false;      // a rare special customer (Enhanced): never a story step, comes in place of a random job
     int after = -1;            // Chapter 2: offered right after this story job, as part of its act (career.h story_slot)
     // Job extras (Enhanced, career.h): asked for besides the repair. kind: decal (a = decal id, b = part id or -1
-    // for anywhere), paint (a = chart colour, whole car), upgrade (a = part to fit), remove (a = part to take
-    // off), deadline (minutes of work; pay = the tip for making it), wheels (parts: a rim and a tyre for every wheel, all
+    // for anywhere), paint (a = chart color, whole car), upgrade (a = part to fit), remove (a = part to take
+    // off), deadline (minutes of work; pay = the tip for making it), wheels (parts: a rim and a tire for every wheel, all
     // to be fitted), perf (a = 0 horsepower or 1 handling, b = the score wanted at least; parts: an upgrade that gets
     // there, for the hint). pay is what the extra adds to the fee.
     struct Extra {
         enum Kind { decal, paint, upgrade, remove, deadline, rusty, wheels, perf, inside } kind = decal;  // inside: interior color (a)
-        int a = -1, b = -1, minutes = 0;  // paint (Enhanced paint round 2, E1): a the colour, b the finish wanted (-1 any)
+        int a = -1, b = -1, minutes = 0;  // paint (Enhanced paint round 2, E1): a the color, b the finish wanted (-1 any)
         float pay = 0;
         int style = -1;                    // paint: the paint style wanted (PaintTex::Style), -1 none
         std::vector<int> parts;

@@ -161,7 +161,7 @@ TEST(editor_bolts_and_hit_point) {
     gh::CarDef back;
     CHECK(gh::load_cardef(custom, mine.folder, back, err));
     CHECK(back.parts[2].bolts.size() == 32 && back.parts[1].bolts.size() == before);
-    // The pick's hit point lands on the model: a ray straight down the camera's middle at the car's centre.
+    // The pick's hit point lands on the model: a ray straight down the camera's middle at the car's center.
     gh::Model m;
     CHECK(gh::load_model(official, "cars/Mustang/Mustang.gltf", m, err));
     gh::Camera cam;

@@ -44,13 +44,13 @@ struct KindProfile {
     std::string id = "car";        // car.json "kind"
     std::string label = "Car";     // shown in the Model Creator's New list and the editor
     std::string noun = "car";      // customer text: "the whole car"
-    VehicleKind base = VehicleKind::car;  // the built-in behaviour it borrows (bike: stand, frame tints, badges)
+    VehicleKind base = VehicleKind::car;  // the built-in behavior it borrows (bike: stand, frame tints, badges)
     float lean = 0;                // radians a parked one leans (bikes on the kickstand); 0 = stands level
-    std::array<float, 5> labour{1, 1, 1, 1, 1};  // job fee times this, by skill level
+    std::array<float, 5> labor{1, 1, 1, 1, 1};  // job fee times this, by skill level
     float share = 0;               // part of random jobs and auctions when installed (cars: what is left)
     int id_first = -1, id_last = -1;  // ids shipped vehicles of this type use (-1: none set)
     std::array<int, 2> parts{30, 73}, bolts{30, 73};  // a typical one: MAKE CAR's job-length report
-    std::string tyres = "car";     // tyre and rim family: parts of one family never fit another (A8)
+    std::string tires = "car";     // tire and rim family: parts of one family never fit another (A8)
     std::string prices = "car";    // which price and bolt suggestions new parts get ("car" or "bike")
     SizeClass size = SizeClass::normal;
     float length = 315;            // a typical one's length in game units (blueprints are drawn this long)
@@ -65,6 +65,10 @@ struct KindProfile {
     bool interior = false;         // has an inside: the Workshop shows an INTERIOR tab for the marked pieces (campers, RVs, cars, semis)
     StandardKit standard;          // the standard parts list (empty: no check)
     int tri_budget = 60000;        // A3: triangles a made one should stay within (the Model Creator's meter, model check)
+    // E1: the workshop's ENGINE, BODY and RUNNING GEAR tabs renamed for this type ("" = the original words). The
+    // pictures come from tools/skins/make_kind_tabs.py; classic art has only the tabs' own letters
+    // (A B C D E G I L M N O P R T U Y), so the pack build stops on any other.
+    std::array<std::string, 3> tabs;
     std::vector<KindSet> sets;     // shipped sets with their own share of this type's picks (cars: the 2000s cars)
 };
 
@@ -75,6 +79,8 @@ void set_kind_profile_for_tests(const KindProfile& k);  // adds or replaces one 
 const std::vector<KindProfile>& kind_profiles();
 // The profile for a "kind" string ("" or unknown: car).
 const KindProfile& kind_profile(const std::string& id);
+// The pack picture of a renamed tab: gfx/Gfx24/tabs/<slot>_<word>_{up,dn}.png (word lower case, spaces as _).
+std::string kind_tab_picture(const std::string& slot, const std::string& word, bool down);
 // A vehicle's profile (a def given only kind = bike reads as the bike type).
 inline const KindProfile& kind_profile(const CarDef& def) {
     return kind_profile(def.kind_id.empty() || def.kind_id == "car" ? std::string(vehicle_kind_name(def.kind)) : def.kind_id);
@@ -89,7 +95,7 @@ std::string with_noun(std::string text, const KindProfile& k);
 struct EngineType { std::string id, label; };
 const std::vector<EngineType>& engine_list(const AssetPack* pack = nullptr);
 
-// Tyres and wheels: the family a part belongs to from its car's type. Parts carry it as "fits_kinds".
+// Tires and wheels: the family a part belongs to from its car's type. Parts carry it as "fits_kinds".
 // A7: may a decal go on this mesh? The vehicle's own car.json "decal_spots" (exact meshes), else its type's
 // (words a mesh name must hold, any case: "tank", "fender"), else anywhere.
 bool decal_spot_ok(const CarDef& def, const std::string& node);

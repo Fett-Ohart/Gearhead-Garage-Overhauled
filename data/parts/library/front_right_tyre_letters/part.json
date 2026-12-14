@@ -1,7 +1,7 @@
 {
  "format": 1,
  "id": "front_right_tyre_letters",
- "name": "Front Right Raised Letter Tyre",
+ "name": "Front Right Raised Letter Tire",
  "tab": "running_gear",
  "price": [
   13,
@@ -27,7 +27,7 @@
  "off_first": [],
  "swaps": [],
  "blocked_by": [
-  "Front Right Whitewall Tyre"
+  "Front Right Whitewall Tire"
  ],
  "covers": [
   "Front Right Steel Hubcap Rim",

@@ -95,7 +95,7 @@ extern const char* const kChapter4Note;
 extern const char* const kChapter5Title;
 extern const char* const kChapter5Note;
 
-// The paint chart's 27 colours by name, as customers ask for them ("Forest Green"); "" out of range.
+// The paint chart's 27 colors by name, as customers ask for them ("Forest Green"); "" out of range.
 const char* paint_name(int index);
 // The extra rules under a job's request ("Paint: the whole car Forest Green. Budget: $400. Engine only."), or "".
 std::string job_rules(const Job& j);

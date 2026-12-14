@@ -66,7 +66,7 @@ Dims dims(const PersonLook& p) {
 struct Ring { Vec3 c; float ru, rv; };
 using Keep = std::function<bool(Vec3)>;
 
-// A tube through rings (each an ellipse about its centre, radius ru along U and rv along V), angles a0..a1 around.
+// A tube through rings (each an ellipse about its center, radius ru along U and rv along V), angles a0..a1 around.
 // Smooth normals. keep: a quad is made only when all four corners pass. urep/vrep: texture repeats.
 void loft(Builder& b, const std::vector<Ring>& rings, Vec3 U, Vec3 V, int segs, const Keep& keep = nullptr,
           float a0 = 0, float a1 = 2 * kPi, float urep = 1, float vrep = 1) {
@@ -124,7 +124,7 @@ void ellipsoid(Builder& b, Vec3 c, float rx, float ry, float rz, int segs = 14, 
     loft(b, rs, {1, 0, 0}, {0, 0, 1}, segs, keep);
 }
 
-// An upright tube: (y, centre x offset, centre z offset, rx, rz) per ring, about x0.
+// An upright tube: (y, center x offset, center z offset, rx, rz) per ring, about x0.
 struct VRing { float y, dz, rx, rz; };
 void vtube(Builder& b, float x0, const std::vector<VRing>& rs, int segs = 12, const Keep& keep = nullptr, float urep = 1, float vrep = 1) {
     std::vector<Ring> rings;
@@ -362,7 +362,7 @@ void add_person(Model& into, const PersonLook& p, const std::string& prefix, con
     const float bulk = jacket ? 1.2f : 0.4f;  // clothes stand off the body a little
     const Rgb shoe = p.hat == "cowboy" ? Rgb{0.36f, 0.22f, 0.12f} : (p.woman ? Rgb{0.16f, 0.12f, 0.10f} : Rgb{0.20f, 0.15f, 0.11f});
 
-    // -- pelvis: hips and seat, in the trousers' colour
+    // -- pelvis: hips and seat, in the trousers' color
     begin(b, N("pelvis"), legs);
     vtube(b, 0, {{d.hip - 9, 0.5f, d.hip_hw * 0.8f, 8.0f},
                  {d.hip - 4, 0.8f, d.hip_hw * 0.98f, 9.6f + d.belly * 0.2f},
@@ -370,7 +370,7 @@ void add_person(Model& into, const PersonLook& p, const std::string& prefix, con
                  {d.waist - 3, -d.belly * 0.3f, (d.hip_hw + d.waist_hw) * 0.5f, 10.0f + d.belly * 0.6f},
                  {d.waist + 3, -d.belly * 0.55f, d.waist_hw, 9.5f + d.belly}}, 16);
 
-    // -- spine: chest and shoulders in the top's colour
+    // -- spine: chest and shoulders in the top's color
     {
         const float sb = bulk;
         std::vector<VRing> rs;
@@ -909,7 +909,7 @@ PersonPose AuctionStaff::podium_pose() const {
         q.head_yaw += (dir * 0.7f - q.head_yaw) * pk;
         q.yaw += dir * 0.2f * pk;
     }
-    // sweeping the free hand towards the car on the block
+    // sweeping the free hand toward the car on the block
     const float sk = bump(t - sweep_at, 0.0f, 0.3f, 1.5f, 2.1f);
     if (sk > 0) {
         const float dir = sweep_dir_p;

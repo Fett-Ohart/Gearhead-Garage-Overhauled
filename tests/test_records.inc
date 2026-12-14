@@ -63,17 +63,17 @@ TEST(records_photo_folder_and_order) {
 TEST(records_page_in_esc_menu) {
     gh::GameMenu m;
     gh::Settings s;
-    auto centre = [&](const std::string& id) {
+    auto center = [&](const std::string& id) {
         for (const auto& sp : m.spots())
             if (sp.id == id) return SDL_FPoint{sp.rect.x + sp.rect.w / 2, sp.rect.y + sp.rect.h / 2};
         return SDL_FPoint{-100, -100};
     };
     auto click = [&](const std::string& id) {
-        SDL_FPoint p = centre(id);
+        SDL_FPoint p = center(id);
         m.mouse_down(p.x, p.y);
         return m.mouse_up(p.x, p.y, s);
     };
-    auto has = [&](const std::string& id) { return centre(id).x > -100; };
+    auto has = [&](const std::string& id) { return center(id).x > -100; };
     m.open_menu(gh::GameMenu::Look::game);
     CHECK(!has("records"));  // nobody signed in / Original game: no button
     gh::GameMenu::Records r;

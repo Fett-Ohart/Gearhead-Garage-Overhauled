@@ -58,7 +58,7 @@ TEST(gamemenu_settings_rows_change_settings) {
     for (int want : {60, 75, 120, 144, 240, 0}) CHECK(click(m, "fps+", s) == "fps" && s.fps_cap == want);
     CHECK(click(m, "fps-", s) == "fps" && s.fps_cap == 240);
     CHECK(m.value_text("fps", s) == "240 fps");
-    s.fps_cap = 100;  // typed into settings.ini: steps to its neighbours
+    s.fps_cap = 100;  // typed into settings.ini: steps to its neighbors
     CHECK(click(m, "fps+", s) == "fps" && s.fps_cap == 120);
     s.fps_cap = 100;
     CHECK(click(m, "fps-", s) == "fps" && s.fps_cap == 75);

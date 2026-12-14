@@ -1,7 +1,7 @@
 """Mustang pilot remodel (option C) on a Model Creator remodel file.
 In:  model file from `gh_remodel export` (one 'Original' mesh piece per draw part, car space = piece mesh + pos)
-Out: the same model with the outer panels rebuilt dense and sculpted, round tyres and rims, and Model Creator
-     detail 2 on the rest. Node names, parts, colours, paint flags, pivots and spin axes are untouched, so
+Out: the same model with the outer panels rebuilt dense and sculpted, round tires and rims, and Model Creator
+     detail 2 on the rest. Node names, parts, colors, paint flags, pivots and spin axes are untouched, so
      write_remodel keeps every part, rule and bolt.
 Usage: python3 -I remodel_mustang.py <in.json> <out.json>"""
 import json, math, sys
@@ -107,7 +107,7 @@ def unindex(V, UV, F, crease=0.8):
 
 # ---------------- wheels ----------------
 def wheel_info(name):
-    P = world(byname[name + ' 2'])           # tyre
+    P = world(byname[name + ' 2'])           # tire
     lo, hi = P.min(0), P.max(0); c = (lo + hi) / 2
     return c, (hi[0] - lo[0]) / 2, lo[2], hi[2]
 
@@ -120,7 +120,7 @@ def build_tyre(name):
     R = (hi[0] - lo[0] + hi[1] - lo[1]) / 4
     RP = world(rim); r_in = (RP.max(0)[0] - RP.min(0)[0]) / 2 * 0.98
     z0, z1 = lo[2], hi[2]; w = z1 - z0; sh = min(4.0, w * 0.25)
-    # cross-section (radius, z) going round the tyre: inner bead -> sidewall -> rounded shoulder -> tread -> back
+    # cross-section (radius, z) going round the tire: inner bead -> sidewall -> rounded shoulder -> tread -> back
     prof = [(r_in, z0 + 1.0)]
     for k in range(5):  # shoulder 1
         a = k / 4 * math.pi / 2
@@ -141,7 +141,7 @@ def build_tyre(name):
             a, b, cc, d = i * m + k, j * m + k, j * m + k + 1, i * m + k + 1
             F += [[a, b, cc], [a, cc, d]]
     V = np.array(V); F = np.array(F)
-    # facing out: the tyre's outward normals should point away from the axle
+    # facing out: the tire's outward normals should point away from the axle
     test = vnormals(V, F)[m * 0 + 6]; radial = V[6] - np.array([c[0], c[1], V[6][2]])
     if test @ radial < 0: F = F[:, ::-1]
     UV = np.zeros((len(V), 2))
@@ -150,7 +150,7 @@ def build_tyre(name):
 
 def build_rim(name):
     p = byname[name]; P = world(p); U = uvs(p)
-    tyre = world(byname[name + ' 2']); c2 = (tyre.min(0) + tyre.max(0)) / 2
+    tire = world(byname[name + ' 2']); c2 = (tire.min(0) + tire.max(0)) / 2
     # UV is a flat projection of the face: fit u, v = A [x, y, 1]
     X = np.c_[P[:, 0], P[:, 1], np.ones(len(P))]
     A, *_ = np.linalg.lstsq(X, U, rcond=None)
@@ -185,18 +185,18 @@ GROUPS = {   # node pieces merged into one surface (the others are then left out
     'blfender&': ['blfender&'], 'brfender&': ['brfender&'], 'trunk': ['trunk'],
     'cabroof 3': ['cabroof 2', 'cabroof 3'], 'cabroof 5': ['cabroof 4', 'cabroof 5'],
 }
-remodelled = set(n for g in GROUPS.values() for n in g)
+remodeled = set(n for g in GROUPS.values() for n in g)
 
 # outline points shared with pieces we don't remodel stay pinned (their displacement fades to 0 near them)
-other_pts = np.concatenate([world(p) for p in pieces if p['name'] not in remodelled and not p.get('spare')
+other_pts = np.concatenate([world(p) for p in pieces if p['name'] not in remodeled and not p.get('spare')
                             and p['name'] not in ('model',)])
 
-_tris = np.concatenate([world(p).reshape(-1, 3, 3) for p in pieces if p['name'] not in remodelled and not p.get('spare') and p['name'] != 'model'])
+_tris = np.concatenate([world(p).reshape(-1, 3, 3) for p in pieces if p['name'] not in remodeled and not p.get('spare') and p['name'] != 'model'])
 OTHER_SEG = (np.concatenate([_tris[:, 0], _tris[:, 1], _tris[:, 2]]), np.concatenate([_tris[:, 1], _tris[:, 2], _tris[:, 0]]))
 def pinned_weight(V, outline_ids):
     if not len(outline_ids): return np.ones(len(V))
     O = V[outline_ids]
-    # outline points lying on an edge of a non-remodelled piece
+    # outline points lying on an edge of a non-remodeled piece
     d = np.full(len(O), 1e9)
     A, Bv = OTHER_SEG
     for k in range(0, len(A), 3000):
@@ -223,7 +223,7 @@ def sculpt(group, V, N):
     bl = 0.8 * gauss(y - 12.0, 1.6) - 0.4 * gauss(y - 9.0, 1.9)
     # lower body rolls under
     roll = -1.2 * (1 - smoothstep(-24, -12, y))
-    # 1967 side scoop on the rear quarter, in front of the rear wheel: a cove that opens towards the front
+    # 1967 side scoop on the rear quarter, in front of the rear wheel: a cove that opens toward the front
     sx = (x - 52) / 30; sy = (y - (-3.5)) / 7.5
     cove = np.clip(1 - np.maximum(np.abs(sx - 0.5) * 2, np.abs(sy)), 0, 1)
     cove = np.clip(cove * 4, 0, 1) * smoothstep(0.0, 0.35, sx) * (group in ('blfender&', 'brfender&'))
@@ -248,7 +248,7 @@ def sculpt(group, V, N):
         up = 1.6 * (1 - ((z - ZC) / W) ** 2) * smoothstep(xmin, xmin + 8, x)
         up += 0.45 * gauss(z - ZC, 2.5) * smoothstep(xmin, xmin + 10, x)
         up += -1.4 * gauss(x - xmin, 4.5)
-        for sgn in (-1, 1):   # twin louver pods by the windscreen, 4 slats each
+        for sgn in (-1, 1):   # twin louver pods by the windshield, 4 slats each
             cx, cz, hx, hz = xmax - 16, ZC + sgn * 15, 9, 3.2
             ins = np.clip(1 - np.maximum(np.abs(x - cx) / hx, np.abs(z - cz) / hz), 0, 1)
             pod = np.clip(ins * 5, 0, 1)
@@ -262,10 +262,10 @@ def sculpt(group, V, N):
         D[:, 1] += 1.4 * np.clip(1 - ((z - ZC) / 52) ** 2, 0, 1) * topw
     return D
 
-# one shared normal per corner position over every remodelled panel, so curved seams between them line up
+# one shared normal per corner position over every remodeled panel, so curved seams between them line up
 def _gnorm():
     G = {}
-    for n in remodelled:
+    for n in remodeled:
         P = world(byname[n]); P3 = P.reshape(-1, 3, 3)
         fn = np.cross(P3[:, 1] - P3[:, 0], P3[:, 2] - P3[:, 0])
         for t in range(len(P3)):
@@ -374,10 +374,10 @@ for w in ('flwheel', 'frwheel', 'blwheel', 'brwheel', 'flwheelS', 'frwheelS', 'b
         build_tyre(w); build_rim(w)
 # everything else: Model Creator detail 2 (engine bits 1), outlines and creases stay straight
 for p in pieces:
-    if p['name'] in remodelled or p.get('hidden') or p['name'].rstrip(' 2').endswith('wheel') or 'wheelS' in p['name']:
+    if p['name'] in remodeled or p.get('hidden') or p['name'].rstrip(' 2').endswith('wheel') or 'wheelS' in p['name']:
         continue
     if p['name'] == 'model': continue
     p['detail'] = 0 if p['node'].startswith('#') else 1
 doc['name'] = 'Mustang remodel'
 json.dump(doc, open(dst, 'w'))
-print('remodelled panels:', total, 'triangles')
+print('remodeled panels:', total, 'triangles')

@@ -1,5 +1,5 @@
 """Builders for the off-road line-up: utility and sport quads (atv), side-by-sides (sxs), go-karts (kart),
-minibikes (minibike) and dune buggies (buggy). Each takes a spec dict (real sizes, 64 units per metre) and returns
+minibikes (minibike) and dune buggies (buggy). Each takes a spec dict (real sizes, 64 units per meter) and returns
 a KindModel with its stock parts, upgrades and rules. The line-up files (offroad_batch*.py) call these with each real
 vehicle's numbers and add what makes it itself."""
 import math
@@ -7,8 +7,8 @@ import math
 from offroadkit import *  # noqa: F401,F403
 from offroadkit import KindModel, wheel4, coilover, rack, lamp, grips_and_levers, small_engine, add_rules, tally, \
     wheel_deps, mirror_z, LAMP, ORANGE, YELLOW_SPRING, RED_SPRING, CORNERS  # noqa: F401
-from bikekit import engine_single4t, engine_single2t, engine_vtwin, finned_cylinder, fix, ALLOY, SILVER, TYRE  # noqa: F401
-from parts import G, BLACK, DARK, GREY, CHROME, WHITE, RED, AMBER, GLASS, LIGHT, GLASSF, GRILLE, TREAD, ENGINE, BODY, GEAR, \
+from bikekit import engine_single4t, engine_single2t, engine_vtwin, finned_cylinder, fix, ALLOY, SILVER, TIRE  # noqa: F401
+from parts import G, BLACK, DARK, GRAY, CHROME, WHITE, RED, AMBER, GLASS, LIGHT, GLASSF, GRILLE, TREAD, ENGINE, BODY, GEAR, \
     FRAME  # noqa: F401
 
 PLASTIC_BLACK = (0.16, 0.16, 0.17)
@@ -124,9 +124,9 @@ def _atv_body(m, s):
     k = s["scale"]
     xf, xr, R = s["axf"], s["axr"], s["R"]
     tf, tr = s["tf"], s["tr"]
-    top_f = G + 2 * R + 6 * k  # fender crown just over the tyre
+    top_f = G + 2 * R + 6 * k  # fender crown just over the tire
     fl = s["fender_flare"]
-    pl = s["plastics"]  # plastic colour (None: paint)
+    pl = s["plastics"]  # plastic color (None: paint)
     kw = dict(paint=pl is None, color=pl or (0.7, 0.7, 0.7), region=BODY, smooth=True)
     # front fenders: a shell over each front wheel, joined by the hood
     for sgn, side in ((1, "Left"), (-1, "Right")):
@@ -356,7 +356,7 @@ def _atv_engine(m, s, top_f):
         for sgn, nm in ((1, "Left"), (-1, "Right")):
             m.tube(f"{nm} Chamber Pipe", [(ex + 9, ey + 10, sgn * 5), (ex + 16, ey + 6, sgn * 7), (ex + 8, ey - 2, sgn * 12), (xr + R + 10, top_f - 12, sgn * 10)],
                    4.8, SILVER, region=ENGINE, part="Expansion Chamber")
-            m.rnd(f"{nm} Silencer", (xr + 4, top_f - 10, sgn * 10), 4.6, 16, SILVER, axis="x", region=ENGINE, part="Mufflers")
+            m.rnd(f"{nm} Muffler", (xr + 4, top_f - 10, sgn * 10), 4.6, 16, SILVER, axis="x", region=ENGINE, part="Mufflers")
     else:
         m.tube("Header Pipe", ex_pts[:3], 3.2 * k, SILVER, region=ENGINE, part="Exhaust Headers")
         m.tube("Mid Pipe", ex_pts[2:4], 3.2 * k, SILVER, region=ENGINE, part="Exhaust Headers")
@@ -379,7 +379,7 @@ def atv(name, engine_sound, s):
     _atv_engine(m, s, top_f)
     xf, xr, R = s["axf"], s["axr"], s["R"]
     rs = s["rack_style"]
-    if s["racks"] and rs == "flat":  # Polaris-style: moulded black plastic rack decks with tie-down slots
+    if s["racks"] and rs == "flat":  # Polaris-style: molded black plastic rack decks with tie-down slots
         for nm, x0, x1, y, zw in (("Front Rack", xf - 6 * k, xf + R + 4 * k, top_f + 4 * k, 19 * k),
                                   ("Rear Rack", xr - R - 2 * k, xr + 8 * k, top_f + 5 * k, 22 * k)):
             m.box(f"{nm} Deck", ((x0 + x1) / 2, y, 0), (x1 - x0, 2.2 * k, 2 * zw), PLASTIC_BLACK, region=BODY, edge=0.8, finish=GRILLE, part=nm)
@@ -412,12 +412,12 @@ def atv(name, engine_sound, s):
                region=BODY, part="Front Bumper")
         m.box("Bumper Skid Plate", (xf + R + 10 * k, G + 15 * k, 0), (14 * k, 1.4 * k, 22 * k), SILVER, region=BODY, finish=5, rot=(0, 0, 12),
               part="Front Bumper")
-    elif s["bumper"] == "guard":  # square guard with a centre plate
+    elif s["bumper"] == "guard":  # square guard with a center plate
         m.tube("Front Bumper Bar", [(xf + R + 4 * k, G + 19 * k, 14 * k), (xf + R + 14 * k, G + 21 * k, 13 * k), (xf + R + 15 * k, G + 33 * k, 12 * k),
                                     (xf + R + 15 * k, G + 33 * k, -12 * k), (xf + R + 14 * k, G + 21 * k, -13 * k), (xf + R + 4 * k, G + 19 * k, -14 * k)],
                3.0 * k, fc, region=BODY, part="Front Bumper")
-        m.box("Bumper Centre Plate", (xf + R + 15 * k, G + 26 * k, 0), (1.4 * k, 10 * k, 12 * k), fc, region=BODY, edge=0.4, finish=5, part="Front Bumper")
-    elif s["bumper"] == "wide":  # flat moulded bumper across the nose with tow loops
+        m.box("Bumper Center Plate", (xf + R + 15 * k, G + 26 * k, 0), (1.4 * k, 10 * k, 12 * k), fc, region=BODY, edge=0.4, finish=5, part="Front Bumper")
+    elif s["bumper"] == "wide":  # flat molded bumper across the nose with tow loops
         m.box("Front Bumper Beam", (xf + R + 14 * k, G + 24 * k, 0), (5 * k, 6 * k, 30 * k), PLASTIC_BLACK, region=BODY, edge=1.5, part="Front Bumper")
         for sgn in (1, -1):
             m.tube(f"{'LR'[sgn < 0]} Tow Loop", [(xf + R + 16 * k, G + 22 * k, sgn * 8 * k), (xf + R + 19 * k, G + 24 * k, sgn * 8 * k),
@@ -431,9 +431,9 @@ def atv(name, engine_sound, s):
                3.0 * k, s["frame_color"], region=BODY, part="Front Bumper")
     elif s["bumper"] == "nerf":
         pass
-    if s["style"] == "sport":  # front number plate on the bumper, grab bar behind the seat
-        m.box("Number Plate Board", (xf + R + 13 * k, G + 34 * k, 0), (1.2 * k, 9 * k, 13 * k), (0.95, 0.95, 0.95), region=BODY, edge=0.5,
-              rot=(0, 0, -12), decal=True, part="Number Plate")
+    if s["style"] == "sport":  # front license plate on the bumper, grab bar behind the seat
+        m.box("License Plate Board", (xf + R + 13 * k, G + 34 * k, 0), (1.2 * k, 9 * k, 13 * k), (0.95, 0.95, 0.95), region=BODY, edge=0.5,
+              rot=(0, 0, -12), decal=True, part="License Plate")
         m.tube("Grab Bar", [(xr - 2 * k, top_f + 1 * k, 10 * k), (xr - R + 2 * k, top_f + 3 * k, 8 * k), (xr - R + 2 * k, top_f + 3 * k, -8 * k),
                             (xr - 2 * k, top_f + 1 * k, -10 * k)], 2.4 * k, s["frame_color"], region=BODY, part="Rear Bumper")
     m.box("Rear Hitch Receiver", (xr - R - 6 * k, G + 20 * k, 0), (8 * k, 3 * k, 3 * k), s["frame_color"], region=GEAR, hitch=True, part="Rear Hitch")
@@ -446,7 +446,7 @@ def atv(name, engine_sound, s):
 
 
 def atv_upgrades(m, *, utility=True):
-    """The quad upgrade list: utility (winch, plow, light bar, gun boot, storage box, brush guard, mud tyres, big
+    """The quad upgrade list: utility (winch, plow, light bar, gun boot, storage box, brush guard, mud tires, big
     bore, slip-on, skid plates, air filter, hand guards) or sport (nerf bars, paddles, slip-on, big bore...)."""
     s, k, top_f = m.s, m.s["scale"], m.top_f
     xf, xr, R, Rr = s["axf"], s["axr"], s["R"], s["Rr"] or s["R"]
@@ -497,17 +497,17 @@ def atv_upgrades(m, *, utility=True):
         ups += ["Nerf Bars"]
         for sgn, side in ((1, "Left"), (-1, "Right")):
             wheel4(m, f"{side} Rear", xr, G + Rr, sgn * s["tr"], Rr + 0.5, s["wr"] + 1, s["rim"] * k, rim=s["rim_color"], style=s["rim_style"],
-                   out=sgn, tread="paddle", part=f"_paddle_rim_{side}", tyre_part=f"{side} Rear Paddle Tyre")
+                   out=sgn, tread="paddle", part=f"_paddle_rim_{side}", tyre_part=f"{side} Rear Paddle Tire")
         m.pieces = [p for p in m.pieces if not p.get("part", "").startswith("_paddle_rim_")]
-        ups += ["Left Rear Paddle Tyre", "Right Rear Paddle Tyre"]
-    # every quad: mud tyres (utility) or slicks no; big bore, slip-on, skid plates, air filter, hand guards
+        ups += ["Left Rear Paddle Tire", "Right Rear Paddle Tire"]
+    # every quad: mud tires (utility) or slicks no; big bore, slip-on, skid plates, air filter, hand guards
     if utility:
         for c, x, y, w, z in (("Left Front", xf, G + R, s["wf"], s["tf"]), ("Right Front", xf, G + R, s["wf"], -s["tf"]),
                               ("Left Rear", xr, G + Rr, s["wr"], s["tr"]), ("Right Rear", xr, G + Rr, s["wr"], -s["tr"])):
             wheel4(m, c, x, y, z, (R if "Front" in c else Rr) + 1.0, w + 1, s["rim"] * k, rim=s["rim_color"], style=s["rim_style"],
-                   out=1 if z > 0 else -1, tread="mud", part=f"_mud_rim_{c}", tyre_part=f"{c} Mud Tyre")
+                   out=1 if z > 0 else -1, tread="mud", part=f"_mud_rim_{c}", tyre_part=f"{c} Mud Tire")
         m.pieces = [p for p in m.pieces if not p.get("part", "").startswith("_mud_rim_")]
-        ups += [f"{c} Mud Tyre" for c in CORNERS]
+        ups += [f"{c} Mud Tire" for c in CORNERS]
     cyl = [p for p in m.pieces if p.get("part") == "Cylinder"]
     if cyl:  # big-bore kit: a fatter, black-finned barrel in the same place
         for p in cyl:
@@ -527,12 +527,12 @@ def atv_upgrades(m, *, utility=True):
               region=ENGINE, part="Slip-on Exhaust")
         ups.append("Slip-on Exhaust")
     m.box("Alloy Skid Front", (s["axf"] - 4 * k, G + 9 * k, 0), (30 * k, 1.4 * k, 26 * k), (0.72, 0.74, 0.78), region=GEAR, finish=13,
-          part="Aluminium Skid Plates")
+          part="Aluminum Skid Plates")
     m.box("Alloy Skid Middle", (-4 * k, G + 8.6 * k, 0), (50 * k, 1.4 * k, 22 * k), (0.72, 0.74, 0.78), region=GEAR, finish=13,
-          part="Aluminium Skid Plates")
+          part="Aluminum Skid Plates")
     m.box("Alloy Skid Rear", (s["axr"] + 4 * k, G + 9 * k, 0), (28 * k, 1.4 * k, 22 * k), (0.72, 0.74, 0.78), region=GEAR, finish=13,
-          part="Aluminium Skid Plates")
-    ups.append("Aluminium Skid Plates")
+          part="Aluminum Skid Plates")
+    ups.append("Aluminum Skid Plates")
     ab = [p for p in m.pieces if p.get("part") == "Air Cleaner"]
     if ab:
         p0 = ab[0]
@@ -550,9 +550,9 @@ def atv_upgrades(m, *, utility=True):
 
 def atv_rules(m, ups, extra_swaps=(), extra_deps=()):
     swaps = [("Cylinder", ["Big-Bore Kit"]), ("Muffler", ["Slip-on Exhaust"]), ("Mufflers", ["Slip-on Exhaust"]),
-             ("Skid Plate", ["Aluminium Skid Plates"]), ("Air Cleaner", ["Performance Air Filter"]),
-             ("Front Bumper", ["Brush Guard"])] + [(f"{c} Tyre", [f"{c} Mud Tyre"]) for c in CORNERS] + \
-        [(f"{c} Tyre", [f"{c} Paddle Tyre"]) for c in ("Left Rear", "Right Rear")] + list(extra_swaps)
+             ("Skid Plate", ["Aluminum Skid Plates"]), ("Air Cleaner", ["Performance Air Filter"]),
+             ("Front Bumper", ["Brush Guard"])] + [(f"{c} Tire", [f"{c} Mud Tire"]) for c in CORNERS] + \
+        [(f"{c} Tire", [f"{c} Paddle Tire"]) for c in ("Left Rear", "Right Rear")] + list(extra_swaps)
     # X "remove" [Y]: Y comes off before X can; X "attach" [Y]: X goes onto Y (any of them when they swap)
     deps = wheel_deps() + [
         ("Tank Cover", "remove", ["Seat"]), ("Fuel Tank", "remove", ["Tank Cover"]),
@@ -573,7 +573,7 @@ def atv_rules(m, ups, extra_swaps=(), extra_deps=()):
         ("Carburetor", "remove", ["Air Cleaner", "Performance Air Filter", "Fuel Tank"]),
         ("Air Cleaner", "attach", ["Carburetor"]), ("Performance Air Filter", "attach", ["Carburetor"]),
         ("Crankcase", "remove", ["Cylinder", "Big-Bore Kit", "Front Cylinder", "Rear Cylinder", "CVT Cover", "Clutch Cover", "Stator Cover",
-                                 "Starter Motor", "Oil Filter", "Front Drive Shaft", "Rear Drive Shaft", "Skid Plate", "Aluminium Skid Plates",
+                                 "Starter Motor", "Oil Filter", "Front Drive Shaft", "Rear Drive Shaft", "Skid Plate", "Aluminum Skid Plates",
                                  "Primary Cover", "Cam Cover", "Kick Lever"]),
         ("Cylinder", "attach", ["Crankcase"]), ("Big-Bore Kit", "attach", ["Crankcase"]),
         ("Handlebars", "remove", ["Master Cylinder", "Instrument Pod", "Handlebar Light", "Light Bar", "Hand Guards"]),
@@ -584,7 +584,7 @@ def atv_rules(m, ups, extra_swaps=(), extra_deps=()):
         ("Right Front A-Arms", "remove", ["Right Front Wheel", "Right Front CV Axle", "Right Front Shock"]),
         ("Left Front Wheel", "attach", ["Left Front A-Arms"]), ("Right Front Wheel", "attach", ["Right Front A-Arms"]),
         ("Front Brakes", "remove", ["Left Front Wheel", "Right Front Wheel"]),
-        ("Front Differential", "remove", ["Left Front CV Axle", "Right Front CV Axle", "Front Drive Shaft", "Skid Plate", "Aluminium Skid Plates"]),
+        ("Front Differential", "remove", ["Left Front CV Axle", "Right Front CV Axle", "Front Drive Shaft", "Skid Plate", "Aluminum Skid Plates"]),
         ("Left Front CV Axle", "remove", ["Left Front Wheel"]), ("Right Front CV Axle", "remove", ["Right Front Wheel"]),
         ("Swingarm", "remove", ["Rear Axle", "Rear Shock"]), ("Rear Axle", "attach", ["Swingarm"]),
         ("Rear Axle", "remove", ["Left Rear Wheel", "Right Rear Wheel", "Rear Brakes", "Rear Differential"]),
@@ -811,7 +811,7 @@ def sxs(name, engine_sound, s):
                   part="Cargo Bed", **bkw)
             m.box(f"{side} Bed Rail Cap", ((bx0 + bx1) / 2, by + bh + 0.5, sgn * (W - 3.8)), (bx0 - bx1, 1.4, 2.6 if bst == "steel" else 4.0), BLACK,
                   region=BODY, part="Cargo Bed")
-            if bst == "plastic":  # moulded stake pockets along the top
+            if bst == "plastic":  # molded stake pockets along the top
                 for j in range(2):
                     m.box(f"{side} Stake Pocket {j + 1}", (bx0 - 6 - j * (bx0 - bx1 - 12), by + bh + 1.4, sgn * (W - 3.8)), (3, 1.0, 3), (0.08, 0.08, 0.09),
                           region=BODY, part="Cargo Bed")
@@ -885,9 +885,9 @@ def sxs_upgrades(m, *, sport=False):
         x = xf if "Front" in c else xr
         w = s["wf"] if "Front" in c else s["wr"]
         wheel4(m, c, x, G + R, z, R + 1.0, w + 1, s["rim"], rim=s["rim_color"], style=s["rim_style"], out=1 if z > 0 else -1, tread="mud",
-               part=f"_mud_rim_{c}", tyre_part=f"{c} Mud Tyre")
+               part=f"_mud_rim_{c}", tyre_part=f"{c} Mud Tire")
     m.pieces = [p for p in m.pieces if not p.get("part", "").startswith("_mud_rim_")]
-    ups += [f"{c} Mud Tyre" for c in CORNERS]
+    ups += [f"{c} Mud Tire" for c in CORNERS]
     m.tube("Brush Guard Hoop", [(hx0 + 2, G + 20, 20), (hx0 + 10, G + 24, 18), (hx0 + 11, G + 42, 16), (hx0 + 8, G + 48, 10), (hx0 + 8, G + 48, -10),
                                 (hx0 + 11, G + 42, -16), (hx0 + 10, G + 24, -18), (hx0 + 2, G + 20, -20)], 3.2, BLACK, region=BODY, part="Brush Guard")
     ups.append("Brush Guard")
@@ -902,8 +902,8 @@ def sxs_upgrades(m, *, sport=False):
 
 def sxs_rules(m, ups):
     swaps = [("Muffler", ["Slip-on Exhaust"]), ("Front Bumper", ["Brush Guard"]), ("Bench Seat", ["Racing Seats"]),
-             ("Seat Backs", ["Racing Seats"]), ("Skid Plate", ["Aluminium Skid Plates"])] + \
-        [(f"{c} Tyre", [f"{c} Mud Tyre"]) for c in CORNERS]
+             ("Seat Backs", ["Racing Seats"]), ("Skid Plate", ["Aluminum Skid Plates"])] + \
+        [(f"{c} Tire", [f"{c} Mud Tire"]) for c in CORNERS]
     corners = CORNERS + (("Left Middle", "Right Middle") if m.s["six_wheel"] else ())
     deps = wheel_deps(corners) + [
         ("Hood", "remove", ["Front Fenders"]) and ("Front Fenders", "remove", ["Hood"]),

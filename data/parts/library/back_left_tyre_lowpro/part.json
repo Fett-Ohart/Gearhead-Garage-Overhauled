@@ -1,7 +1,7 @@
 {
  "format": 1,
  "id": "back_left_tyre_lowpro",
- "name": "Back Left Low-Profile Tyre",
+ "name": "Back Left Low-Profile Tire",
  "tab": "running_gear",
  "price": [
   16,
@@ -27,7 +27,7 @@
  "off_first": [],
  "swaps": [],
  "blocked_by": [
-  "Back Left Whitewall Tyre"
+  "Back Left Whitewall Tire"
  ],
  "covers": [
   "Back Left Steel Hubcap Rim",

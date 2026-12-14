@@ -1,5 +1,5 @@
 """Campers (kind "camper", ids 800-849: no engine, a hitch, an INTERIOR tab). Run: python3 -I rigs_campers.py <out> [stem]
-64 game units a metre, +x front (the tongue), +z the left (road) side; the door is on the right (curb) side.
+64 game units a meter, +x front (the tongue), +z the left (road) side; the door is on the right (curb) side.
 
 Workshop tabs on a camper: ENGINE holds its systems (battery, propane, water, furnace, wiring, brakes controller),
 BODY the outside (shell, windows, door, awning, lights, trim), RUNNING GEAR the frame, tongue, axle and wheels, and
@@ -29,7 +29,7 @@ from camperkit import Spec, build, CAMPER_PRICES, INSIDE, CANVAS_TAN, SATIN, Bod
 def canned_ham(name, *, paint=TURQ, L_body=250, W=124, H=150, tongue=52, front_r=60, rear_r=44, floor=30,
                wings=True, belt=None, top_color=CREAM):
     """A classic canned-ham travel trailer: a rounded front sloping back to a flat-topped roof, a rounder rear, the
-    body two-tone (painted lower, cream upper) split by a polished belt moulding, a big front window, a curb-side door,
+    body two-tone (painted lower, cream upper) split by a polished belt molding, a big front window, a curb-side door,
     a single axle under the middle, an A-frame tongue with a propane bottle and the jack. wings: the little polished
     wings on the rear upper corners."""
     m = Model(name)
@@ -39,7 +39,7 @@ def canned_ham(name, *, paint=TURQ, L_body=250, W=124, H=150, tongue=52, front_r
     yb = G + floor                                # body bottom
     yt = G + H                                    # roof top
     belt = yb + 0.42 * (yt - yb) if belt is None else belt
-    td = 40                                       # 15 in. tyres on a small trailer
+    td = 40                                       # 15 in. tires on a small trailer
     R = td / 2
     ax = (xf + xr) / 2 - 12                       # axle a little behind the middle
     yw = G + R
@@ -79,22 +79,22 @@ def canned_ham(name, *, paint=TURQ, L_body=250, W=124, H=150, tongue=52, front_r
     shell(m, "Lower Shell", lo, paint=True, color=paint, part="Shell")
     shell(m, "Upper Shell", up, color=top_color, part="Shell", roof=True)
     # end caps where the ends drop below the belt line
-    # polished belt moulding all round (sides as strips, ends follow the shell)
+    # polished belt molding all round (sides as strips, ends follow the shell)
     for side, sz in (("Left", 1), ("Right", -1)):
-        m.add(f"{side} Belt Moulding", "Box", ((xf + xr) / 2, belt, sz * (hw + 0.4)), (xf - xr - 18, 3, 1.4), ALU,
+        m.add(f"{side} Belt Molding", "Box", ((xf + xr) / 2, belt, sz * (hw + 0.4)), (xf - xr - 18, 3, 1.4), ALU,
               region=BODY, part="Trim", edge=0.6, steps=1, smooth=True)
         m.add(f"{side} Drip Rail", "Box", ((xf + xr) / 2 - 6, yt - 10, sz * (hw - 1.5)), (xf - xr - front_r - rear_r + 26,
               1.6, 1.4), ALU, region=BODY, part="Trim")
         m.add(f"{side} Badge", "Box", (xf - front_r + 4, belt + 10, sz * (hw + 0.3)), (26, 6, 1), ALU, region=BODY,
               part="Trim", rot=(0, 0, 8))
-    # front window: a wide, curved, louvred window on the front slope
+    # front window: a wide, curved, louvered window on the front slope
     yfw0, yfw1 = belt + 6, belt + 34
     xfw = lambda y: xf - front_r + front_r * math.sqrt(max(0.0, 1 - ((y - yb - 26) / (yt - yb - 26)) ** 2))
     m.add("Front Window", "Box", (xfw((yfw0 + yfw1) / 2) + 0.6, (yfw0 + yfw1) / 2, 0), (2, yfw1 - yfw0, 2 * hw - 30),
           GLASS, finish=GLASSF, region=BODY, rot=(0, 0, 52), edge=1, steps=2, smooth=True)
     for k in range(4):
         y = yfw0 + 4 + k * 7
-        m.add(f"Louvre {k + 1}", "Box", (xfw(y) + 1.6, y, 0), (1.2, 1.4, 2 * hw - 32), ALU, region=BODY,
+        m.add(f"Louver {k + 1}", "Box", (xfw(y) + 1.6, y, 0), (1.2, 1.4, 2 * hw - 32), ALU, region=BODY,
               rot=(0, 0, 52), part="Front Window")
     # side windows (left: two, right: one by the door), rear window
     for side, sz, wins in (("Left", 1, ((xr + 50, xr + 90), (xf - front_r - 16, xf - front_r + 18))),
@@ -166,8 +166,8 @@ def canned_ham(name, *, paint=TURQ, L_body=250, W=124, H=150, tongue=52, front_r
     m.add("Jack Crank", "Box", (xf + tongue - 22, yfr + 27, 4), (2, 2, 10), BLACK, region=GEAR, part="Tongue Jack")
     m.add("Jack Foot", "Round", (xf + tongue - 22, G + 2, 0), (12, 3, 12), BLACK, region=GEAR, part="Tongue Jack")
     for k, (x, sz) in enumerate(((xr + 14, 1), (xr + 14, -1), (xf - 14, 1), (xf - 14, -1))):
-        m.add(f"Stabiliser Jack {k + 1}", "Box", (x, yfr - 12, sz * (hw - 12)), (4, 18, 4), STEEL, region=GEAR,
-              part="Stabiliser Jacks", rot=(0, 0, 25 if x > 0 else -25))
+        m.add(f"Stabilizer Jack {k + 1}", "Box", (x, yfr - 12, sz * (hw - 12)), (4, 18, 4), STEEL, region=GEAR,
+              part="Stabilizer Jacks", rot=(0, 0, 25 if x > 0 else -25))
     m.add("Axle Tube", "Round", (ax, yw, 0), (6, 2 * hw - 20, 6), DARK, region=GEAR, rot=(90, 0, 0), part="Axle")
     for side, sz in (("Left", 1), ("Right", -1)):
         m.span(f"{side} Leaf Spring", "Box", ax - 24, ax + 24, yw + 3, yw + 7, sz * (hw - 14), sz * (hw - 9), color=DARK,
@@ -258,7 +258,7 @@ def canned_ham(name, *, paint=TURQ, L_body=250, W=124, H=150, tongue=52, front_r
                "Cabinets": 3, "Curtains": 0, "Inside Lights": 2, "Battery": 2, "Shell": 0, "Front Window": 2,
                "Side Windows": 3, "Rear Window": 2, "Door": 3, "Screen Door": 2, "Awning": 3, "Roof Vent": 2,
                "Tail Lights": 2, "Marker Lights": 2, "Entry Step": 2, "Trim": 2, "Wings": 2, "Frame": 0, "Tongue": 4,
-               "Coupler": 2, "Safety Chains": 2, "Tongue Jack": 3, "Stabiliser Jacks": 4, "Axle": 2,
+               "Coupler": 2, "Safety Chains": 2, "Tongue Jack": 3, "Stabilizer Jacks": 4, "Axle": 2,
                "Leaf Springs": 4, "Left Hub": 1, "Right Hub": 1, "Left Brake": 2, "Right Brake": 2,
                "Propane Tank": 2, "Regulator": 1, "Plug and Wiring": 1, "Rear Bumper": 2, "Fenders": 2,
                "Water Heater": 2, "Floor": 0, "Hubcaps": 0, "Table": 2})
@@ -291,7 +291,7 @@ def canned_ham(name, *, paint=TURQ, L_body=250, W=124, H=150, tongue=52, front_r
 
 def shasta_airflyte():
     """1961 Shasta Airflyte 16: the canned ham with the little rear wings: turquoise lower, cream upper, a polished
-    belt moulding, a louvred front window, chrome hubcaps."""
+    belt molding, a louvered front window, chrome hubcaps."""
     return canned_ham("1961 Shasta Airflyte", paint=TURQ, wings=True)
 
 

@@ -112,7 +112,7 @@ void hue_sat(float r, float g, float b, float& h, float& s, float& mx) {
 void Draw2D::apply_accent(Image& img, float scale) const {
     float fh = 0, fs = 0, fm = 0;
     hue_sat(accent_from_.r / 255.f, accent_from_.g / 255.f, accent_from_.b / 255.f, fh, fs, fm);
-    if (fs < 0.15f || fm <= 0) return;  // a grey accent can't be told from the panels
+    if (fs < 0.15f || fm <= 0) return;  // a gray accent can't be told from the panels
     static const SDL_Color camo[] = {{86, 98, 52, 255}, {120, 108, 70, 255}, {54, 66, 38, 255}, {150, 140, 96, 255}};
     for (int y = 0; y < img.height; ++y)
         for (int x = 0; x < img.width; ++x) {
@@ -181,7 +181,7 @@ Draw2D::Tex Draw2D::texture(const std::string& rel_in, Key keying) {
             if (img->rgba[i] == 0 && img->rgba[i + 1] == 0 && img->rgba[i + 2] == 0) img->rgba[i + 3] = 0;
     }
     if (keying == Key::corner && !img->rgba.empty()) {
-        // Fade out pixels near the strip's background colour (its top-left pixel).
+        // Fade out pixels near the strip's background color (its top-left pixel).
         const int br = img->rgba[0], bg = img->rgba[1], bb = img->rgba[2];
         for (size_t i = 0; i < img->rgba.size(); i += 4) {
             int d = std::abs(img->rgba[i] - br) + std::abs(img->rgba[i + 1] - bg) + std::abs(img->rgba[i + 2] - bb);

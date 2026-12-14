@@ -1,7 +1,7 @@
 """Batch 9 of the 2002-2010 cars (from the approved candidate list), truck-based SUVs: 2002 Chevrolet TrailBlazer,
 2003 Ford Expedition Eddie Bauer, 2005 Jeep Grand Cherokee, 2002 Jeep Liberty, 2003 Toyota 4Runner.
 Run: python3 -I cars_batch9.py <out dir>
-Scale: 64 game units per metre; real lengths, widths, heights and wheelbases."""
+Scale: 64 game units per meter; real lengths, widths, heights and wheelbases."""
 import os
 import sys
 
@@ -19,8 +19,8 @@ BEIGE = (0.66, 0.58, 0.45)
 
 def chevrolet_trailblazer():
     """2002 Chevrolet TrailBlazer: the mid-size Chevy SUV. A tall nose with the two-tier grille split by a
-    body-colour bar and the gold bowtie, big lamps wrapping the corners, a raised middle on the hood, squared
-    body-colour flares, roof rails, tall tail lamps either side of the liftgate."""
+    body-color bar and the gold bowtie, big lamps wrapping the corners, a raised middle on the hood, squared
+    body-color flares, roof rails, tall tail lamps either side of the liftgate."""
     L, W = 312, 122
     xf, xr = L / 2, -L / 2
     ys, yb, yr = G + 25, G + 80, G + 116
@@ -61,7 +61,7 @@ def chevrolet_trailblazer():
 
 def ford_expedition():
     """2003 Ford Expedition Eddie Bauer: the big Ford SUV in its two-tone. A tall blunt nose with a chrome
-    egg-crate grille and the blue oval, big square lamps, the beige lower body and bumpers under the body colour,
+    egg-crate grille and the blue oval, big square lamps, the beige lower body and bumpers under the body color,
     running boards, a long glasshouse with a thick D pillar, roof rails on posts, tall tail lamps."""
     L, W = 335, 128
     xf, xr = L / 2, -L / 2
@@ -117,7 +117,7 @@ def ford_expedition():
 
 def jeep_grand_cherokee():
     """2005 Jeep Grand Cherokee (WK): the rounder Jeep. The seven-slot chrome grille between rounded-square lamps,
-    a long hood falling to the nose, the trapezoid wheel arches in body colour, a rounded roof and a raked liftgate
+    a long hood falling to the nose, the trapezoid wheel arches in body color, a rounded roof and a raked liftgate
     with the glass sloping forward, wide tail lamps wrapping the corners."""
     L, W = 304, 119
     xf, xr = L / 2, -L / 2
@@ -156,7 +156,7 @@ def jeep_grand_cherokee():
 
 def jeep_liberty():
     """2002 Jeep Liberty: the short, tall little Jeep. Big round lamps either side of a rounded-top seven-slot grille,
-    a short rounded nose, black trapezoid flares, an upright glasshouse, the spare tyre on a side-hinged back door,
+    a short rounded nose, black trapezoid flares, an upright glasshouse, the spare tire on a side-hinged back door,
     roof rails, small upright tail lamps."""
     L, W = 284, 117
     xf, xr = L / 2, -L / 2
@@ -185,7 +185,7 @@ def jeep_liberty():
     back(m, prof, "Back Door", -(hw * 0.76 - 1), hw * 0.76 - 1, ys + 12, ytr - 0.5, proud=0.7, depth=2, pair=False,
          paint=True, n=8)
     back(m, prof, "Tail Light", hw * 0.76, hw - 1, yb - 24, yb - 4, proud=1.0, n=1, color=RED, finish=LIGHT)
-    m.add("Spare Tire", "Wheel", (xr - 10, yb - 16, 0), (2 * R - 6, 2 * R - 6, 15), color=GREY, rot=(0, 90, 0))
+    m.add("Spare Tire", "Wheel", (xr - 10, yb - 16, 0), (2 * R - 6, 2 * R - 6, 15), color=GRAY, rot=(0, 90, 0))
     m.add("Spare Tire Carrier", "Box", (xr - 1.8, yb - 16, 0), (3.4, 10, 10), color=BLACK)
     m.add("Spare Tire Cover", "Round", (xr - 18, yb - 16, 0), (2 * R - 5, 1.2, 2 * R - 5), color=BLACK, rot=(0, 0, 90))
     bumper_shell(m, "Rear Bumper", prof, ys - 6, ys + 11, front=False, depth=6, wrap=7, rnd=0.4, out=1.8, color=GUN)
@@ -203,7 +203,7 @@ def jeep_liberty():
 
 def toyota_4runner():
     """2003 Toyota 4Runner (fourth generation): the chunky Toyota. A big chrome-framed grille with heavy bars and the
-    badge, angular lamps, the bonnet scoop, big grey flares and grey lower cladding, a wide body with the rear side
+    badge, angular lamps, the hood scoop, big gray flares and gray lower cladding, a wide body with the rear side
     glass kinking up at the back, a power liftgate glass, tall tail lamps."""
     L, W = 307, 120
     xf, xr = L / 2, -L / 2
@@ -226,8 +226,8 @@ def toyota_4runner():
                    paint=True, rot=(-prof.lean, 0, 0))
     xs_ = 104
     ysc = surface_y(m, ["Hood"], xs_, 0) - 0.4
-    m.add("Bonnet Scoop", "Box", (xs_, ysc + 2.2, 0), (24, 4.6, 26), paint=True, part="Hood", edge=1.8, steps=2, smooth=True)
-    m.add("Bonnet Scoop Mouth", "Box", (xs_ + 12.2, ysc + 2.4, 0), (1, 2.6, 20), color=BLACK, finish=GRILLE, part="Hood")
+    m.add("Hood Scoop", "Box", (xs_, ysc + 2.2, 0), (24, 4.6, 26), paint=True, part="Hood", edge=1.8, steps=2, smooth=True)
+    m.add("Hood Scoop Mouth", "Box", (xs_ + 12.2, ysc + 2.4, 0), (1, 2.6, 20), color=BLACK, finish=GRILLE, part="Hood")
     clad = cladding(m, prof, doors, ys + 13, color=CLAD)
     fl = flares(m, prof, R, axf, axr, hw - 14 - 3, hw + 3.4, color=CLAD, edge=0)
     front(m, prof, "Grille", -29, 29, yt - 18, yt - 2, proud=1.0, pair=False, color=MESH, finish=GRILLE)

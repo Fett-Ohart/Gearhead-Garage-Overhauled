@@ -27,7 +27,7 @@ struct OwnedPart {
     float wiggle = 0;     // PART_VALUEWIGGLE: this part's price offset (about -0.1 .. 0.1)
     bool bolted = true;   // bolts in (only for parts on a car)
     uint32_t bolts_out = 0;  // bolts taken out, one bit per PD_BOLT (only for parts on a car)
-    // Enhanced wheels (src/stance.h): a tyre's size (0 Stock, 1 Big, 2 Huge) and width (Wide), for parts that
+    // Enhanced wheels (src/stance.h): a tire's size (0 Stock, 1 Big, 2 Huge) and width (Wide), for parts that
     // "sizes"; the library part a class kit came from, so it can go on another vehicle of its class ("" none).
     int size = 0;
     bool wide = false;
@@ -42,6 +42,13 @@ struct PartsBank {
     bool kit = false;             // Enhanced: the yard has had the model's parts kit stock parts put out (junkyard.h)
 };
 
+// Enhanced sell pile (sellpile.h): a spare part set aside to sell in one go. keep_ok: the player said "sell it
+// anyway" to a part the keep? check flags (rare).
+struct SellItem {
+    OwnedPart part;
+    bool keep_ok = false;
+};
+
 // A car the mechanic owns (CAR_).
 struct OwnedCar {
     int car_id = -1;              // CAR_ID: CD_ID of the model
@@ -54,9 +61,9 @@ struct OwnedCar {
     int finish = 0;               // Enhanced paint finish: 0 the original's gloss, 1 metallic, 2 pearl, 3 matte, 4 metalflake
     int worn = 0;                 // Enhanced: how aged the paint is, 0 fresh, 1 worn, 2 weathered, 3 rusty
     CarLook look;
-    std::string style;            // Enhanced: the last paint style put on (PaintTex::style_name, "Donor Panels"), "" none                 // Enhanced: rim colour, strips, blackout, tint, engine bay, underglow ("look")
-    int paint2 = -1, paint3 = -1; // Enhanced: the second and third paint colours (stripes, styles; chart index, -1 = not set)
-    int frame = -1;               // Enhanced, bikes: the frame's powder-coat colour (paint chart index), -1 = as built
+    std::string style;            // Enhanced: the last paint style put on (PaintTex::style_name, "Donor Panels"), "" none                 // Enhanced: rim color, strips, blackout, tint, engine bay, underglow ("look")
+    int paint2 = -1, paint3 = -1; // Enhanced: the second and third paint colors (stripes, styles; chart index, -1 = not set)
+    int frame = -1;               // Enhanced, bikes: the frame's powder-coat color (paint chart index), -1 = as built
     bool job_car = false;         // a customer's car (not the mechanic's to sell)
     bool complete_shown = false;  // the "Car Complete" message was shown for it
     // Enhanced: the workshop view last used on this car (view_dist 0 = never looked at, start from the default view)
@@ -100,6 +107,7 @@ struct Mechanic {
     int jobs_since_car = 0;       // jobs paid since the last reward car (they never come close together)
     int lot_spaces = 0;           // Enhanced bigger lot (L9): spaces bought in the second row, 0..12 in fours
     int lot_size(bool enhanced) const { return kLotSize + (enhanced ? lot_spaces : 0); }
+    std::vector<SellItem> sell_pile;  // Enhanced sell pile (sellpile.h), any car models, at most sellpile::kCap
     int jobs_since_buyer = 0;     // Enhanced: jobs paid since the last private buyer came by (buyers.h)
     nlohmann::json talk;          // Enhanced customer talk memory (talk::State): lines heard, people met, follow-ups
     nlohmann::json buyer_deal;    // a buyer waiting for a change on one of the cars (BuyerOffer), null when none
@@ -109,9 +117,9 @@ struct Mechanic {
     int job_paint = -1;
     int job_finish = -1, job_style = -1;  // Enhanced: the finish and paint style put on the job car this job (-1 none)
     std::vector<std::array<int, 2>> job_decals;  // stickers put on the job car: decal id, part id (-1 unknown)
-    int job_start_time = 0;       // work_time when the job came in (deadline extras)           // the colour last sprayed over the whole job car (Body Paint, whole-car brush)
-    std::vector<std::array<float, 3>> my_colors;  // Enhanced colour mixer: My Colours, oldest first (at most 12)
-    std::vector<std::string> paints;  // extra paint colours unlocked by story rewards (ExtraPaint keys)
+    int job_start_time = 0;       // work_time when the job came in (deadline extras)           // the color last sprayed over the whole job car (Body Paint, whole-car brush)
+    std::vector<std::array<float, 3>> my_colors;  // Enhanced color mixer: My Colors, oldest first (at most 12)
+    std::vector<std::string> paints;  // extra paint colors unlocked by story rewards (ExtraPaint keys)
     std::vector<std::string> unlocks; // other unlocks ("decal:pit_crew", "finish:pearl"), kept for good
     std::vector<std::string> new_unlocks;  // unlocks not yet seen in the catalog (NEW tag)
     // Garage Records (Enhanced, records.h): running counts ("earned", "cars_sold", ...) and dates ("since").

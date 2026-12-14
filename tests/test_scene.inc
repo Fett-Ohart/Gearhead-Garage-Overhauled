@@ -11,7 +11,7 @@ TEST(scene_carlot) {
     CHECK(s.marker("CamFocus") != nullptr);
     CHECK(s.marker("nope") == nullptr);
     if (slots.empty()) return;
-    // The tarmac sits just under the parking slots (y -12.5 after the keyframer placement).
+    // The asphalt sits just under the parking slots (y -12.5 after the keyframer placement).
     float g = s.ground_height(slots[0]->center.x, slots[0]->center.z, slots[0]->max.y, 999);
     CHECK(g > -13.f && g < -9.f);
     // Nothing under a point far outside the scene: the fallback comes back.

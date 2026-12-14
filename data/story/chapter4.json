@@ -14,7 +14,7 @@
         "In ENGINE mode, REPAIR the Carburetor and swap the Spark Plugs and the Battery.",
         "The Seat comes off before the Battery, same as on a bike."
       ],
-      "thanks": "Runs like the day I bought it. I'll tell the neighbours. Every farm out here has a quad.",
+      "thanks": "Runs like the day I bought it. I'll tell the neighbors. Every farm out here has a quad.",
       "start": [
         {
           "part": "Spark Plugs",
@@ -40,19 +40,19 @@
         "body",
         "rgear"
       ],
-      "request": "Hauled one bale too many. Both middle tyres on the Gator blew out, the chain's jumping and the bed's caved in.",
+      "request": "Hauled one bale too many. Both middle tires on the Gator blew out, the chain's jumping and the bed's caved in.",
       "hints": [
-        "The middle Tyres are gone. Buy new ones in the RUNNING GEAR pages, and REPAIR the Chain.",
+        "The middle Tires are gone. Buy new ones in the RUNNING GEAR pages, and REPAIR the Chain.",
         "REPAIR the Cargo Bed in BODY mode. The Tailgate comes off first."
       ],
       "thanks": "Back to hauling. My wife says I can't overload it again. We'll see.",
       "start": [
         {
-          "part": "Left Middle Tyre",
+          "part": "Left Middle Tire",
           "cond": -1
         },
         {
-          "part": "Right Middle Tyre",
+          "part": "Right Middle Tire",
           "cond": -1
         },
         {
@@ -71,19 +71,19 @@
       "face": "jack",
       "difficulty": "Medium",
       "fee": 2600,
-      "request": "Opening day is next week and the deer camp's at the end of a swamp road. I want a Winch, a Gun Boot and Mud Tyres on all four corners.",
+      "request": "Opening day is next week and the deer camp's at the end of a swamp road. I want a Winch, a Gun Boot and Mud Tires on all four corners.",
       "hints": [
-        "The Winch and the Gun Boot are in the BODY pages of the catalog, the Mud Tyres in RUNNING GEAR.",
+        "The Winch and the Gun Boot are in the BODY pages of the catalog, the Mud Tires in RUNNING GEAR.",
         "The Gun Boot goes on the Rear Rack. The Winch goes on the Front Bumper."
       ],
       "thanks": "That winch pulled my brother-in-law's truck out of the creek. Twice. Here's something for the shop.",
       "fit": [
         "Winch",
         "Gun Boot",
-        "Left Front Mud Tyre",
-        "Right Front Mud Tyre",
-        "Left Rear Mud Tyre",
-        "Right Rear Mud Tyre"
+        "Left Front Mud Tire",
+        "Right Front Mud Tire",
+        "Left Rear Mud Tire",
+        "Right Rear Mud Tire"
       ],
       "reward": {
         "bonus": 600,
@@ -134,7 +134,7 @@
         "engine",
         "body"
       ],
-      "request": "This Rupp was my dad's in 1971. I want my boy to ride it. Get the carb going, fix the fenders and put a Padded Seat and a Sissy Bar on it, like the catalogue picture.",
+      "request": "This Rupp was my dad's in 1971. I want my boy to ride it. Get the carb going, fix the fenders and put a Padded Seat and a Sissy Bar on it, like the catalog picture.",
       "hints": [
         "REPAIR the Carburetor in ENGINE mode and the Front Fender and Rear Fender in BODY mode.",
         "The Padded Seat takes the place of the Seat. The Sissy Bar goes on the seat."
@@ -165,23 +165,23 @@
       "face": "biff",
       "difficulty": "Hard",
       "fee": 1500,
-      "request": "My kid's racing the regional kart final Saturday and the forecast says rain. Rain Tyres all round, a Data Display and a Chain Guard. And a Kart Number Plate on the nose.",
+      "request": "My kid's racing the regional kart final Saturday and the forecast says rain. Rain Tires all round, a Data Display and a Chain Guard. And a Kart License Plate on the nose.",
       "hints": [
-        "The Rain Tyres, the Data Display and the Chain Guard are in the catalog. The Data Display goes on the Steering Wheel.",
-        "The Kart Number Plate is on the Off-road page of the Decals tab. Put it on the Nose Cone."
+        "The Rain Tires, the Data Display and the Chain Guard are in the catalog. The Data Display goes on the Steering Wheel.",
+        "The Kart License Plate is on the Off-road page of the Decals tab. Put it on the Nose Cone."
       ],
       "thanks": "Second place in the wet! The kid wants to be a mechanic now. Like you.",
       "fit": [
-        "Left Front Rain Tyre",
-        "Right Front Rain Tyre",
-        "Left Rear Rain Tyre",
-        "Right Rear Rain Tyre",
+        "Left Front Rain Tire",
+        "Right Front Rain Tire",
+        "Left Rear Rain Tire",
+        "Right Rear Rain Tire",
         "Data Display",
         "Chain Guard"
       ],
       "extras": [
         {
-          "decal": "Kart Number Plate",
+          "decal": "Kart License Plate",
           "part": "Nose Cone",
           "pay": 40
         }
@@ -232,16 +232,16 @@
       "face": "sailor",
       "difficulty": "Hard",
       "fee": 1900,
-      "request": "Taking the Baja Bug out to the big dunes. It needs a Full Roll Cage, Paddle Tyres on the back and a Light Bar for the night runs.",
+      "request": "Taking the Baja Bug out to the big dunes. It needs a Full Roll Cage, Paddle Tires on the back and a Light Bar for the night runs.",
       "hints": [
-        "The Full Roll Cage and the Light Bar are in the BODY pages, the Paddle Tyres in RUNNING GEAR.",
-        "The Paddle Tyres take the place of the rear Tyres."
+        "The Full Roll Cage and the Light Bar are in the BODY pages, the Paddle Tires in RUNNING GEAR.",
+        "The Paddle Tires take the place of the rear Tires."
       ],
       "thanks": "Flew off the top of Big Bertha and landed it. The cage didn't even get a scratch.",
       "fit": [
         "Full Roll Cage",
-        "Left Rear Paddle Tyre",
-        "Right Rear Paddle Tyre",
+        "Left Rear Paddle Tire",
+        "Right Rear Paddle Tire",
         "Light Bar"
       ]
     },
@@ -329,10 +329,10 @@
       "face": "meat",
       "difficulty": "Hard",
       "fee": 2900,
-      "request": "The county Mud Bog is Saturday. My RZR needs a Roof, a Windshield and a Light Bar, Mud Tyres on all four corners and a Winch for when I get stuck.",
+      "request": "The county Mud Bog is Saturday. My RZR needs a Roof, a Windshield and a Light Bar, Mud Tires on all four corners and a Winch for when I get stuck.",
       "hints": [
         "The Roof, the Windshield, the Light Bar and the Winch are in the BODY pages. The Roof and the Light Bar go on the Roll Cage.",
-        "The Mud Tyres are in RUNNING GEAR. The Winch goes on the Front Bumper."
+        "The Mud Tires are in RUNNING GEAR. The Winch goes on the Front Bumper."
       ],
       "thanks": "Deepest run of the day, and I winched out three other guys. They're all coming to you now.",
       "fit": [
@@ -340,10 +340,10 @@
         "Windshield",
         "Light Bar",
         "Winch",
-        "Left Front Mud Tyre",
-        "Right Front Mud Tyre",
-        "Left Rear Mud Tyre",
-        "Right Rear Mud Tyre"
+        "Left Front Mud Tire",
+        "Right Front Mud Tire",
+        "Left Rear Mud Tire",
+        "Right Rear Mud Tire"
       ],
       "reward": {
         "bonus": 1200,
@@ -440,10 +440,10 @@
         "engine",
         "rgear"
       ],
-      "request": "My grandson found his father's little Honda in my attic. The kick start won't kick and the tyres are cracked right through.",
+      "request": "My grandson found his father's little Honda in my attic. The kick start won't kick and the tires are cracked right through.",
       "hints": [
         "REPAIR the Kick Lever and the Carburetor in ENGINE mode.",
-        "Fit new Front and Rear Tyres in RUNNING GEAR. The Wheels come off first."
+        "Fit new Front and Rear Tires in RUNNING GEAR. The Wheels come off first."
       ],
       "thanks": "He rides it up and down the drive all day, just like his father did. Thank you, dear.",
       "start": [
@@ -456,11 +456,11 @@
           "cond": 0
         },
         {
-          "part": "Front Tyre",
+          "part": "Front Tire",
           "cond": -1
         },
         {
-          "part": "Rear Tyre",
+          "part": "Rear Tire",
           "cond": -1
         }
       ],
@@ -475,16 +475,16 @@
       "face": "jack",
       "difficulty": "Medium",
       "fee": 800,
-      "request": "I ride this little Coleman out to my tree stand before sunrise. It needs a Headlight Kit, and Knobby Tyres for the mud.",
+      "request": "I ride this little Coleman out to my tree stand before sunrise. It needs a Headlight Kit, and Knobby Tires for the mud.",
       "hints": [
         "The Headlight Kit is in the BODY pages. It goes on the Triple Clamp.",
-        "The Front Knobby Tyre and the Rear Knobby Tyre are in RUNNING GEAR."
+        "The Front Knobby Tire and the Rear Knobby Tire are in RUNNING GEAR."
       ],
       "thanks": "Got to the stand an hour early. Got a ten-pointer, too.",
       "fit": [
         "Headlight Kit",
-        "Front Knobby Tyre",
-        "Rear Knobby Tyre"
+        "Front Knobby Tire",
+        "Rear Knobby Tire"
       ],
       "reward": {
         "bonus": 300
@@ -531,15 +531,15 @@
         "body",
         "rgear"
       ],
-      "request": "I clipped a stump on the trail. The front left tyre is torn, the front brakes grind and a headlight is cracked.",
+      "request": "I clipped a stump on the trail. The front left tire is torn, the front brakes grind and a headlight is cracked.",
       "hints": [
-        "Fit a new Left Front Tyre and REPAIR the Front Brakes in RUNNING GEAR.",
+        "Fit a new Left Front Tire and REPAIR the Front Brakes in RUNNING GEAR.",
         "REPAIR the Headlights in BODY mode."
       ],
       "thanks": "Smooth as silk. I'll watch for stumps.",
       "start": [
         {
-          "part": "Left Front Tyre",
+          "part": "Left Front Tire",
           "cond": -1
         },
         {

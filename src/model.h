@@ -30,11 +30,11 @@ struct DrawPart {
     uint32_t first = 0, count = 0;  // vertex range
     int texture = -1;            // index into Model::textures, or -1
     float color[4] = {0.7f, 0.7f, 0.7f, 1};
-    bool paint = false;          // "MultiMatPaint": the player's paint colour
+    bool paint = false;          // "MultiMatPaint": the player's paint color
     bool photo_model = false;    // node "model": the figure/backdrop shown only with "Model in Photo"
     bool open_state = false;     // "Open Hood", "Open L Door"...: the opened copy of a panel, hidden normally
-    bool glow = false;           // a bulb or lamp lens: shines in its own colour at night (Enhanced outdoor scenes)
-    bool rubber = false;         // a remodel's tyre (dark, plain, on a wheel node): drawn matte, no highlight
+    bool glow = false;           // a bulb or lamp lens: shines in its own color at night (Enhanced outdoor scenes)
+    bool rubber = false;         // a remodel's tire (dark, plain, on a wheel node): drawn matte, no highlight
     Vec3 pivot;                  // the node's own origin and z axis in car space (spinning engine parts turn
     Vec3 axis{0, 0, 1};          // around them, like the original's 0.628 rad steps about the part's z)
 };
@@ -54,7 +54,7 @@ struct Model {
 bool load_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, std::string& error,
                 bool upscaled = false);
 
-// Remodelled official cars (Model Creator, Enhanced only): while a pack is set, load_model takes
+// Remodeled official cars (Model Creator, Enhanced only): while a pack is set, load_model takes
 // "cars/<car>/<car>.gltf" from that pack's "hd/cars/<car>/<car>.gltf" when it has one. nullptr = off.
 void set_remodel_pack(const AssetPack* pack);
 const AssetPack* remodel_pack();

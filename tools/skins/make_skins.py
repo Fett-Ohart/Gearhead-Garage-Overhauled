@@ -9,7 +9,7 @@ original. The layout stays the original's (buttons where they always were); a st
   - the panels and backgrounds (the original concrete re-textured, its shading kept),
   - the header (title, screen name, Mechanic label) in the style's lettering,
   - the plate buttons, tabs and arrows (drawn fresh with their labels),
-  - the original yellow (icons, curved tool labels, dialog art) in the style's accent colour.
+  - the original yellow (icons, curved tool labels, dialog art) in the style's accent color.
 <pack>/skins/index.json lists the styles (id, name) for the Settings row. Needs numpy + Pillow.
 """
 import argparse, json, os, sys
@@ -31,7 +31,7 @@ SCREENS = {
     'junkyard': ('gfx/Gfx24/junkyardup.png', 'gfx/Gfx24/junkyardup.png', 'gfx/Gfx24/junkyarddn.png', 'JUNKYARD'),
     'auction': ('gfx/Gfx24/auction.png', 'gfx/Gfx24/auctionup.png', 'gfx/Gfx24/auctiondn.png', 'AUCTION'),
 }
-# Buttons drawn fresh as plates (the rest keep their original drawing, re-coloured).
+# Buttons drawn fresh as plates (the rest keep their original drawing, re-colored).
 PLATES = {
     'workshop': ['go_carlot', 'go_junkyard', 'go_auction', 'exit', 'show_condition', 'put_car_in_lot', 'auction_car',
                  'catalog', 'get_a_job'],
@@ -41,7 +41,7 @@ TABS = {'workshop': ['view_complete', 'view_engine', 'view_body', 'view_running_
 ARROWS = {'workshop': {'bin_up': 'up', 'bin_down': 'down'}, 'junkyard': {'bin_up': 'up', 'bin_down': 'down'},
           'carlot': {'next_car': 'right', 'prev_car': 'left'}}
 ARROWS['junkyard'].update({'next_part': 'right', 'prev_part': 'left'})
-# Overlays: re-coloured; the dialog buttons are drawn fresh as plates with these labels.
+# Overlays: re-colored; the dialog buttons are drawn fresh as plates with these labels.
 DIALOG_BUTTONS = {'ok': 'OK', 'yes': 'Yes', 'no': 'No', 'cancel': 'Cancel', 'restart': 'Restart'}
 OVERLAYS = ['overlays/dialog/frame.png', 'overlays/job/jobframe.png', 'overlays/job/jobtab.png', 'overlays/partsbin.png',
             'overlays/cameraup.png', 'overlays/cameradn.png', 'overlays/decalsup.png', 'overlays/decalsdn.png',
@@ -63,7 +63,7 @@ def load(src, rel):
 
 
 def classes(a):
-    """Masks of the original art: grey panels, the mustard yellow, black."""
+    """Masks of the original art: gray panels, the mustard yellow, black."""
     rgb = a[..., :3] / 255.0
     mx, mn = rgb.max(2), rgb.min(2)
     sat = (mx - mn) / (mx + 1e-6)
@@ -71,16 +71,16 @@ def classes(a):
     d = mx - mn + 1e-6
     hue = np.where(mx == r, ((g - b) / d) % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) * 60
     lum = 0.299 * r + 0.587 * g + 0.114 * b
-    grey = (sat < 0.2) & (mx > 0.10) & (mx < 0.66)  # not the white paper (catalog pages, labels)
+    gray = (sat < 0.2) & (mx > 0.10) & (mx < 0.66)  # not the white paper (catalog pages, labels)
     # flat dark fills (the icons' round backs) are art, not concrete: the panels have grain, these don't
     L = Image.fromarray((lum * 255).astype('uint8'))
     m1 = np.array(L.filter(ImageFilter.BoxBlur(2 * S))).astype(float) / 255
     m2 = np.array(Image.fromarray((lum * lum * 255).astype('uint8')).filter(ImageFilter.BoxBlur(2 * S))).astype(float) / 255
     # (below the concrete's own darkest flat patches, mx 0.17-0.24, which are panel and take the texture)
     flat = (np.sqrt(np.clip(m2 - m1 * m1, 0, 1)) < 0.012) & (mx < 0.17)
-    grey &= ~flat
+    gray &= ~flat
     yellow = (hue > 34) & (hue < 58) & (sat > 0.35) & (mx > 0.25)
-    return grey, yellow, lum
+    return gray, yellow, lum
 
 
 class _Flat:
@@ -93,10 +93,10 @@ class _Flat:
 
 
 def recolour(img, st, panels=True):
-    """The original art in the style: grey panels take its texture (keeping their light and shade), the mustard
-    yellow becomes its accent. panels=False: only the yellow (icons and buttons keep their own greys)."""
+    """The original art in the style: gray panels take its texture (keeping their light and shade), the mustard
+    yellow becomes its accent. panels=False: only the yellow (icons and buttons keep their own grays)."""
     a = np.array(img).astype(float)
-    grey, yellow, lum = classes(a)
+    gray, yellow, lum = classes(a)
     out = a[..., :3].copy()
     if panels:
         tex = np.array(st.texture(img.width, img.height)).astype(float)
@@ -112,19 +112,19 @@ def recolour(img, st, panels=True):
             pl = broad + g * (lum - broad)
         lo, hi = getattr(st, 'kclamp', (0, 3.2))
         k = np.clip((np.maximum(pl, 1e-3) / mean) ** st.contrast, lo, hi)[..., None]
-        out = np.where(grey[..., None], np.clip(tex * k, 0, 255), out)
-        # Painted lettering (the light grey hints like "Select a car ...") stands out from its panel: plain
+        out = np.where(gray[..., None], np.clip(tex * k, 0, 255), out)
+        # Painted lettering (the light gray hints like "Select a car ...") stands out from its panel: plain
         # light ink instead of the texture, so a busy texture (pegboard holes, grid) never breaks it up.
         li = Image.fromarray((lum * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(5 * S))
         lift = lum - np.array(li).astype(float) / 255.0
-        txt = grey & (lift > 0.12) & (lum > 0.38)
+        txt = gray & (lift > 0.12) & (lum > 0.38)
         ink = np.array(st.text_light, float) * np.clip(lum / 0.6, 0.6, 1.1)[..., None]
         if g < 1.0:  # calmed panels also flatten the lettering's edge: a soft mask keeps it whole
-            soft = np.clip((lift - 0.04) / 0.08, 0, 1) * np.clip((lum - 0.30) / 0.08, 0, 1) * grey
+            soft = np.clip((lift - 0.04) / 0.08, 0, 1) * np.clip((lum - 0.30) / 0.08, 0, 1) * gray
             out = out * (1 - soft[..., None]) + np.clip(ink, 0, 255) * soft[..., None]
             # ... and its dark outline / drop shadow stays dark, so light ink still reads on a light fill
             near = np.array(Image.fromarray((soft * 255).astype('uint8')).filter(ImageFilter.MaxFilter(2 * S + 1))) > 128
-            sh = np.clip((-lift - 0.03) / 0.08, 0, 1) * near * grey
+            sh = np.clip((-lift - 0.03) / 0.08, 0, 1) * near * gray
             out = out * (1 - 0.7 * sh[..., None])
         else:
             out = np.where(txt[..., None], np.clip(ink, 0, 255), out)
@@ -224,7 +224,7 @@ def sparkplug_pointer(out):
 
 
 def make_pointer(st, im):
-    """A pointer (black shape, white rim) in the style's colours: st.pointer = (fill, rim); pixel styles are
+    """A pointer (black shape, white rim) in the style's colors: st.pointer = (fill, rim); pixel styles are
     made blocky (st.pointer_pixels > 0: that many pixels across)."""
     fill, rim = st.pointer
     a = np.array(im.convert('RGBA')).astype(float)
@@ -293,7 +293,7 @@ def compose(st, screen, title, moves, wdt, src_img, btns, pressed, raw_img=None)
 
 
 def fresh_squares(st, img, d, pressed):
-    """REPAIR / SCRAP and the Parts Bin arrows drawn in the style (not the old grey boxes)."""
+    """REPAIR / SCRAP and the Parts Bin arrows drawn in the style (not the old gray boxes)."""
     for kind, rr in (('repair', styles.REPAIR_R), ('scrap', styles.SCRAP_R), ('up', styles.BIN_UP_R), ('down', styles.BIN_DN_R)):
         r = (rr[0] * S, rr[1] * S, (rr[0] + rr[2]) * S, (rr[1] + rr[3]) * S)
         img.paste(st.texture(r[2] - r[0], r[3] - r[1]).convert(img.mode), r[:2])  # clean panel under it
@@ -364,7 +364,7 @@ def make_style(st, src, out, screens):
                 img = bg.copy()
                 raw = load(src, rel)
                 orig = recolour(raw, st, panels=False)
-                # Every button: its original drawing, re-coloured, but only where it differs from the
+                # Every button: its original drawing, re-colored, but only where it differs from the
                 # background art: the panel around it keeps the style's texture (no box behind the key).
                 diff = np.abs(np.array(raw).astype(int)[..., :3] - np.array(bg_raw).astype(int)[..., :3]).sum(2)
                 mask = Image.fromarray(np.clip((diff - 40) * 6, 0, 255).astype('uint8')).filter(ImageFilter.MaxFilter(3))
@@ -472,6 +472,8 @@ def main():
         print(make_manual_art.skins(a.pack, make_manual_art.Font(src, 'standard.png', 8)))
     except Exception as e:  # noqa: BLE001 (the styles are done; the Manual falls back to the classic art)
         print('shop manual art skipped:', e)
+    import make_kind_tabs  # vehicle types' own tab words in every style (data/kinds "tabs")
+    print(make_kind_tabs.make(a.pack))
 
 
 if __name__ == '__main__':

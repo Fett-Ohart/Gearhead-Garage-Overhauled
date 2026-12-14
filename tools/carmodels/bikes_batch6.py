@@ -1,5 +1,5 @@
 """Bike batch 6: scooters and step-throughs, the sidecar rig and the trike (bikes_types.scooter, sidecar_rig, trike).
-Real sizes, 64 units per metre. Run: python3 -I bikes_batch6.py <out dir>
+Real sizes, 64 units per meter. Run: python3 -I bikes_batch6.py <out dir>
 Engine sounds: scooters use the two-stroke takes (small and buzzy), the Ural boxer the ptwin takes."""
 import os
 import sys
@@ -19,8 +19,8 @@ def vespa_gts():
 
 
 def ruckus():
-    """2005 Honda Ruckus: 49 cc four-stroke on a bare tube frame, fat 10 in. tyres, twin square lamps: the scooter
-    everyone customises. Wheelbase 1.24 m."""
+    """2005 Honda Ruckus: 49 cc four-stroke on a bare tube frame, fat 10 in. tires, twin square lamps: the scooter
+    everyone customizes. Wheelbase 1.24 m."""
     s = shape(axf=40, axr=-40, Rf=15.3, Rr=15.6, wf=7.7, wr=8.3, head=(28, G + 56), rake=28, seat=(-16, G + 42),
               pivot=(-8, G + 18), crank=(-12, G + 13), wheels="cast", spokes=(6, 6), front_brake="drum", rear_brake="drum",
               frame_color=BLACK, bars="flat", floor=G + 17, red_spring=True)
@@ -47,7 +47,7 @@ def ural():
 
 def tri_glide():
     """2010 Harley-Davidson Tri Glide Ultra: the Electra Glide's front half with a batwing fairing, a car-like rear
-    body and trunk, two 15 in. car tyres on a solid axle. Wheelbase 1.67 m, rear track 1.12 m."""
+    body and trunk, two 15 in. car tires on a solid axle. Wheelbase 1.67 m, rear track 1.12 m."""
     s = shape(axf=54, axr=-53, Rf=20.5, Rr=20.7, wf=7, wr=13, head=(32, G + 72), rake=29, seat=(-26, G + 54),
               pivot=(-14, G + 24), crank=(2, G + 26), wheels="cast", spokes=(6, 6), front_brake="disc", rear_brake="disc",
               tank="fatbob", bars="pullback", floorboards=True, rim=None, track=72)

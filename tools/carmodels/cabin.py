@@ -322,7 +322,7 @@ def _box(m, names):
 def add_semi(m):
     """The semis' INTERIOR tab set (called from rig_upgrades.semi_interior): the dash's gauges become their own part,
     a stereo and CB radio, a floor carpet, a headliner, door panels, the upgrades and the seat covers, measured from
-    the cab's own pieces (Dash Panel, seats, Roof, doors). Bolt counts are the rigs' (rig.json labour)."""
+    the cab's own pieces (Dash Panel, seats, Roof, doors). Bolt counts are the rigs' (rig.json labor)."""
     if not has(m, "Dash Panel") or not has(m, "Left Seat"):
         return []
     rk = dict(region=BODY)

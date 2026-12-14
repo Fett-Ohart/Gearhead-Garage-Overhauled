@@ -19,7 +19,7 @@ def _noise(a, s):
 
 
 def gauge(out, name='int_gauge.png', face=(18, 18, 20), mark=(225, 225, 215), needle=(240, 110, 30), ring=None):
-    """One round dial: ticks round 270 degrees, a needle at about a third, a small hub. ring: a bezel colour."""
+    """One round dial: ticks round 270 degrees, a needle at about a third, a small hub. ring: a bezel color."""
     S = 64
     img = Image.new('RGB', (S, S), face)
     d = ImageDraw.Draw(img)
@@ -84,7 +84,7 @@ def head_unit(out):
     d = ImageDraw.Draw(img)
     d.rectangle((1, 1, W - 2, H - 2), outline=(70, 70, 78))
     d.rectangle((40, 9, 110, 27), fill=(30, 110, 230))
-    for i in range(10):  # equaliser bars
+    for i in range(10):  # equalizer bars
         h = int(4 + 9 * abs(math.sin(i * 1.7)))
         d.rectangle((44 + i * 6, 25 - h, 47 + i * 6, 25), fill=(170, 230, 255))
     d.rectangle((40, 33, 110, 36), fill=(8, 8, 10))           # disc slot

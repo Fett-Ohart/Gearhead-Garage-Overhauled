@@ -1,6 +1,6 @@
-"""Dune buggies (car kind, ids 470-479, "enhanced": Enhanced only): a Manx-style fibreglass tub, a long-travel sand
+"""Dune buggies (car kind, ids 470-479, "enhanced": Enhanced only): a Manx-style fiberglass tub, a long-travel sand
 rail, a Baja Bug and a street buggy, all on the air-cooled VW flat four (engine sound flat4_vw, the Doom Buggy's).
-Units as the cars: 64 per metre, +x front, +z left, ground G.
+Units as the cars: 64 per meter, +x front, +z left, ground G.
 
 buggy(name, spec) builds the stock buggy; buggy_upgrades adds eight or more upgrades; buggy_rules the order of work.
 """
@@ -31,22 +31,22 @@ BUGGY_PRICES = {
     "Battery": (10, 60), "Front Bumper": (15, 90), "Rear Bumper": (15, 90), "Roll Cage": (80, 420), "Roll Bar": (40, 220),
     "Windshield": (30, 160), "Fiberglass Front": (90, 480), "Rear Deck Lid": (40, 220), "Front Panel": (20, 110),
     "Floor Panels": (20, 110), "Left Front A-Arms": (40, 220), "Right Front A-Arms": (40, 220), "Left Rear Trailing Arm": (40, 220),
-    "Right Rear Trailing Arm": (40, 220), "Rear Fender Flares": (40, 220), "Spare Tyre": (25, 120),
+    "Right Rear Trailing Arm": (40, 220), "Rear Fender Flares": (40, 220), "Spare Tire": (25, 120),
     # upgrades
     "Racing Exhaust": (30, 170), "Dual Carbs": (50, 280), "Performance Air Filter": (8, 45), "Bucket Seats": (60, 320),
     "Big-Bore Kit": (90, 450), "Whip Flag": (3, 20), "Light Bar": (25, 140), "Full Roll Cage": (120, 600), "Nerf Bars": (25, 140),
-    "Left Rear Paddle Tyre": (40, 200), "Right Rear Paddle Tyre": (40, 200),
+    "Left Rear Paddle Tire": (40, 200), "Right Rear Paddle Tire": (40, 200),
 }
 for _c in CORNERS:
     BUGGY_PRICES.setdefault(f"{_c} Wheel", (25, 140))
-    BUGGY_PRICES.setdefault(f"{_c} Tyre", (20, 110))
+    BUGGY_PRICES.setdefault(f"{_c} Tire", (20, 110))
 
 # cars keep to 30-73 bolts: one or two on most parts
 BUGGY_BOLTS = {k: 1 for k in BUGGY_PRICES}
 BUGGY_BOLTS.update({"Crankcase": 2, "Transaxle": 2, "Body Tub": 2, "Roll Cage": 2, "Full Roll Cage": 2, "Front Beam": 2,
                     "Left Front Wheel": ("ring", 4), "Right Front Wheel": ("ring", 4), "Left Rear Wheel": ("ring", 4),
-                    "Right Rear Wheel": ("ring", 4), "Left Front Tyre": 0, "Right Front Tyre": 0, "Left Rear Tyre": 0,
-                    "Right Rear Tyre": 0, "Left Rear Paddle Tyre": 0, "Right Rear Paddle Tyre": 0, "Spark Plugs": 0, "Fan Belt": 0})
+                    "Right Rear Wheel": ("ring", 4), "Left Front Tire": 0, "Right Front Tire": 0, "Left Rear Tire": 0,
+                    "Right Rear Tire": 0, "Left Rear Paddle Tire": 0, "Right Rear Paddle Tire": 0, "Spark Plugs": 0, "Fan Belt": 0})
 
 
 def vw_engine(m, xr, ay, big=False, prefix=""):
@@ -54,7 +54,7 @@ def vw_engine(m, xr, ay, big=False, prefix=""):
     out to each side, heads and valve covers, the tall fan shroud with the generator standing on it, carb on top with
     the round oil-bath air cleaner, distributor, oil cooler, starter; the transaxle sits in front, on the axle line."""
     k = 1.08 if big else 1.0
-    cx = xr - 26  # crankcase centre
+    cx = xr - 26  # crankcase center
     cy = ay + 2
     m.box(prefix + "Crankcase Body", (cx, cy, 0), (34, 14, 18), SILVER, region=ENGINE, special=1, edge=4, part="Crankcase")
     m.add(prefix + "Crank Pulley", "Round", (cx - 20, cy, 0), (10, 2, 10), DARK, region=ENGINE, rot=(0, 0, 90), smooth=True, part="Fan Belt")
@@ -249,7 +249,7 @@ def buggy(name, s):
         nose = xf + R + 12
         roof = G + 96
         top_f = G + 2 * R + 10
-        # the Beetle's body stays (fixed); a fibreglass front and cut-away rear make it a Baja Bug
+        # the Beetle's body stays (fixed); a fiberglass front and cut-away rear make it a Baja Bug
         first = len(m.pieces)
         m.shell("Body Cabin", (0, 0, 0), [(xf - R - 4, G + 30, G + 56, W - 2, W - 8, 0.85), (xf - R - 14, G + 30, G + 64, W - 1, W - 6, 0.85),
                                           (sx + 30, G + 30, roof - 6, W, W - 6, 0.95), (sx + 6, G + 30, roof, W, W - 7, 0.95),
@@ -284,7 +284,7 @@ def buggy(name, s):
                                     (nose + 6, G + 24, -(W - 12)), (nose - 4, G + 22, -(W - 6))], 3.0, fc, region=BODY, part="Front Bumper")
         m.tube("Rear Bumper Bar", [(xr - 30, G + 30, W - 10), (xr - 46, G + 32, W - 14), (xr - 46, G + 32, -(W - 14)), (xr - 30, G + 30, -(W - 10))], 3.0, fc,
                region=BODY, part="Rear Bumper")
-    else:  # rail: aluminium nose and floor, spare tyre on the back
+    else:  # rail: aluminum nose and floor, spare tire on the back
         m.shell("Front Panel Shell", (0, 0, 0), [(xf + R + 14, G + 26, G + 32, 12, 10, 0.4), (xf + 4, G + 22, G + 46, 18, 16, 0.4), (xf - R - 16, G + 22, G + 52, 22, 20, 0.4)],
                 (0.72, 0.74, 0.78), region=BODY, finish=13, part="Front Panel")
         m.box("Floor Sheet", ((xf - R - 16 + xr + Rr + 10) / 2, G + 15, 0), (xf - R - 16 - (xr + Rr + 10), 1.0, 50), (0.72, 0.74, 0.78), region=GEAR, finish=13,
@@ -293,10 +293,10 @@ def buggy(name, s):
             m.box(f"{side} Headlight Body", (xf + 6, G + 50, sgn * 12), (5, 6, 7), BLACK, region=BODY, edge=1.5, part="Headlights")
             m.box(f"{side} Headlight Lens", (xf + 8.6, G + 50, sgn * 12), (0.4, 5, 6), LAMP, region=BODY, finish=LIGHT, part="Headlights")
             m.box(f"{side} Tail Light", (xr - Rr - 18, G + 38, sgn * 16), (1.4, 3, 4), (0.85, 0.08, 0.06), region=BODY, finish=LIGHT, part="Tail Lights")
-        m.add("Spare Tyre Casing", "Round", (xr - 8, G + 80, 0), (2 * Rr * 0.9, s["wr"] * 0.8, 2 * Rr * 0.9), (0.15, 0.15, 0.16), region=BODY, smooth=True,
-              rot=(0, 0, 70), finish=3, part="Spare Tyre")
-        m.add("Spare Tyre Rim", "Round", (xr - 7.4, G + 80, 0), (Rr, s["wr"] * 0.82, Rr), s["rim_color"], region=BODY, smooth=True, rot=(0, 0, 70),
-              part="Spare Tyre")
+        m.add("Spare Tire Casing", "Round", (xr - 8, G + 80, 0), (2 * Rr * 0.9, s["wr"] * 0.8, 2 * Rr * 0.9), (0.15, 0.15, 0.16), region=BODY, smooth=True,
+              rot=(0, 0, 70), finish=3, part="Spare Tire")
+        m.add("Spare Tire Rim", "Round", (xr - 7.4, G + 80, 0), (Rr, s["wr"] * 0.82, Rr), s["rim_color"], region=BODY, smooth=True, rot=(0, 0, 70),
+              part="Spare Tire")
     m.s, m.sx, m.fy, m.wheel_xy, m.engine_c = s, sx, fy, (wx, wy), (cx, cy)
     return m
 
@@ -344,9 +344,9 @@ def buggy_upgrades(m):
     ups.append("Light Bar")
     for sgn, side in ((1, "Left"), (-1, "Right")):
         wheel4(m, f"{side} Rear", xr, G + Rr, sgn * s["tr"], Rr + 0.6, s["wr"] + 1, Rr * 0.55, rim=s["rim_color"], style=s["rim_style"], out=sgn,
-               tread="paddle", part=f"_paddle_{side}", tyre_part=f"{side} Rear Paddle Tyre")
+               tread="paddle", part=f"_paddle_{side}", tyre_part=f"{side} Rear Paddle Tire")
     m.pieces = [p for p in m.pieces if not p.get("part", "").startswith("_paddle_")]
-    ups += ["Left Rear Paddle Tyre", "Right Rear Paddle Tyre"]
+    ups += ["Left Rear Paddle Tire", "Right Rear Paddle Tire"]
     if st != "rail":  # a full roll cage over the tub or the bug
         cf, cr, ch = sx + 40, sx - 14, G + (100 if st != "bug" else 104)
         fc = s["frame_color"]
@@ -369,7 +369,7 @@ def buggy_upgrades(m):
 def buggy_rules(m, ups):
     swaps = [("Muffler", ["Racing Exhaust"]), ("Exhaust Headers", ["Racing Exhaust"]), ("Carburetor", ["Dual Carbs"]),
              ("Air Cleaner", ["Performance Air Filter"]), ("Seats", ["Bucket Seats"]),
-             ("Left Rear Tyre", ["Left Rear Paddle Tyre"]), ("Right Rear Tyre", ["Right Rear Paddle Tyre"])]
+             ("Left Rear Tire", ["Left Rear Paddle Tire"]), ("Right Rear Tire", ["Right Rear Paddle Tire"])]
     deps = wheel_deps() + [
         ("Left Front Wheel", "attach", ["Front Beam", "Left Front A-Arms"]), ("Right Front Wheel", "attach", ["Front Beam", "Right Front A-Arms"]),
         ("Front Beam", "remove", ["Left Front Wheel", "Right Front Wheel", "Left Front Shock", "Right Front Shock", "Tie Rods", "Front Brakes"]),
@@ -392,7 +392,7 @@ def buggy_rules(m, ups):
         ("Hood", "remove", ["Headlights"]), ("Fiberglass Front", "remove", ["Headlights", "Front Bumper"]),
         ("Body Tub", "remove", ["Seats", "Bucket Seats", "Hood", "Windshield", "Rear Deck Lid", "Tail Lights", "Full Roll Cage", "Headlights"]),
         ("Rear Fender Flares", "remove", ["Tail Lights"]), ("Whip Flag", "attach", ["Rear Bumper"]),
-        ("Light Bar", "attach", ["Hood", "Fiberglass Front", "Front Panel"]), ("Muffler", "remove", ["Spare Tyre"]),
+        ("Light Bar", "attach", ["Hood", "Fiberglass Front", "Front Panel"]), ("Muffler", "remove", ["Spare Tire"]),
     ]
     import opencab  # the INTERIOR tab set (gauges, floor mats, seat covers, harness)
     oc = opencab.add(m, "buggy")
