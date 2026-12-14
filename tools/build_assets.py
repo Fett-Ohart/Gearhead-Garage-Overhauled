@@ -111,6 +111,8 @@ def main():
     run('make_decals.py', out)
     step('achievement badges')
     run('make_badges.py', out)
+    step('finale keepsakes')  # the regulars' gifts for the bay photo wall (recap.h)
+    run('make_keepsakes.py', out)
     step('new customer faces')
     run('install_faces.py', out)
     step('painted customer portraits')  # Enhanced: every person in data/people/people.json, all moods (tools/faces, cached)
