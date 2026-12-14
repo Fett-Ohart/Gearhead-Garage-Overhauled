@@ -1493,6 +1493,30 @@
    ]
   },
   {
+   "id": "wishlist",
+   "tab": "work",
+   "section": "Parts and the Catalog",
+   "title": "Parts Wishlist",
+   "basics": [
+    "Click the star beside a price in the Catalog to put that part on your wishlist.",
+    "When one turns up, a paper tag says where."
+   ],
+   "depth": [
+    "Tags come from the JunkYard wrecks, cars on the Auction block and leftovers moved onto your StoreRoom shelf.",
+    "The JunkYard brings in wrecks of starred models a little more often.",
+    "The Wishlist tab on the stock sheet lists your stars and where each turned up. Up to 24 stars."
+   ],
+   "pic": {
+    "file": "manual/pics/wishlist.png",
+    "caption": "Stars in the Catalog."
+   },
+   "see": [
+    "catalog",
+    "storeroom",
+    "junkyard"
+   ]
+  },
+  {
    "id": "paint",
    "tab": "work",
    "section": "Paint and Decals",
@@ -2313,6 +2337,7 @@
   "StoreRoom": "storeroom",
   "Keys sheet": "keys",
   "Drag Lock": "comfort",
-  "Continue plate": "mechanics"
+  "Continue plate": "mechanics",
+  "Parts wishlist": "wishlist"
  }
 }

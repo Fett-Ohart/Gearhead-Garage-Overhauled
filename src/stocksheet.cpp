@@ -6,13 +6,13 @@ namespace gh {
 
 namespace {
 constexpr float kTabX = 84, kTabY = 76, kTabH = 16;
-constexpr float kTabW[kStockTabs] = {34, 52, 42, 86, 86, 48};
+constexpr float kTabW[kStockTabs] = {34, 52, 42, 86, 86, 60, 48};
 constexpr float kRowX = 84, kRowY = 110, kRowW = 464;
 bool in(const SDL_FRect& r, float x, float y) { return x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h; }
 }  // namespace
 
 const char* stock_tab_name(int i) {
-    static const char* names[kStockTabs] = {"All", "Engine", "Body", "Running Gear", "Fits My Cars", "Notes"};
+    static const char* names[kStockTabs] = {"All", "Engine", "Body", "Running Gear", "Fits My Cars", "Wishlist", "Notes"};
     return i >= 0 && i < kStockTabs ? names[i] : "";
 }
 
