@@ -39,6 +39,13 @@ ON = {"Reindeer Nose": "Grille", "Grille Wreath": "Grille", "Pumpkin Hood Orname
       "Mirror Bat Wings": None, "Cobweb": "Rear Window", "Heart Lights": "Rear Window"}
 
 
+_PART_MODE = [False]   # rigs: a stock part is found by its part name (their pieces have their own names)
+
+
+def _has(m, name):
+    return has(m, name) or (_PART_MODE[0] and any(part_of(p) == name for p in m.pieces))
+
+
 def _body_names(m):
     """The car's own outside: pieces that are not kit add-ons (roof rack, light bar...) or glass-only trims."""
     skip = {"Roof Rack", "Light Bar", "CB Antenna", "Fuzzy Dice", "Rear Spoiler", "Roll Bar", "Hood Scoop", "Window Tint",
@@ -114,7 +121,7 @@ def antlers(m, g, body):
 
 
 def nose(m, g, body):
-    if not has(m, "Grille"):
+    if not _has(m, "Grille"):
         return False
     lo, hi = part_box(m, "Grille")
     y, z = (lo[1] + hi[1]) / 2, 0.0
@@ -134,7 +141,7 @@ def roof_lights(m, g, body):
     inset = 3.0
     xa, xb, zr = x0 + inset + 2, x1 - inset - 2, half - inset
     ring = []
-    n_long, n_wide = 7, 5
+    n_long, n_wide = max(7, round((xb - xa) / 16)), max(5, round(2 * zr / 16))   # a bulb about every 16 units
     for i in range(n_long + 1):
         ring.append((xb - (xb - xa) * i / n_long, zr))
     for i in range(1, n_wide + 1):
@@ -157,7 +164,7 @@ def roof_lights(m, g, body):
 
 
 def wreath(m, g, body):
-    if not has(m, "Grille"):
+    if not _has(m, "Grille"):
         return False
     lo, hi = part_box(m, "Grille")
     y, z = (lo[1] + hi[1]) / 2, 0.0
@@ -186,12 +193,21 @@ def wreath(m, g, body):
 
 # ---- hood ornaments (P3, P6) ----
 
+def _part_piece(m, name):
+    """The piece called name, or (rigs) a box standing for every piece of the part; with the names to ray against."""
+    if has(m, name):
+        return piece(m, name), [name]
+    lo, hi = part_box(m, name)
+    return ({"pos": [(a + b) / 2 for a, b in zip(lo, hi)], "size": [b - a for a, b in zip(lo, hi)]},
+            [p["name"] for p in m.pieces if part_of(p) == name])
+
+
 def _hood_spot(m, body):
-    if not has(m, "Hood"):
+    if not _has(m, "Hood") or has(m, "Hood Ornament"):   # a semi's own chrome ornament keeps its spot
         return None
-    h = piece(m, "Hood")
+    h, names = _part_piece(m, "Hood")
     x = h["pos"][0] + h["size"][0] / 2 - min(14.0, h["size"][0] * 0.16)
-    y = surface_y(m, ["Hood"], x, 0)
+    y = surface_y(m, names, x, 0)
     return None if y is None else (x, y)
 
 
@@ -236,9 +252,9 @@ def bat_wings(m, g, body):
                  (5.2, -1.2), (2.8, -2.6), (2.0, -0.6)]])
     for side, sz in (("Left", 1), ("Right", -1)):
         mn = f"{side} Mirror"
-        if not has(m, mn):
+        if not _has(m, mn):
             continue
-        lo, hi = piece_box(piece(m, mn))
+        lo, hi = piece_box(piece(m, mn)) if has(m, mn) else part_box(m, mn)
         y = (lo[1] + hi[1]) / 2
         zf = hi[2] if sz > 0 else lo[2]
         x = (lo[0] + hi[0]) / 2 - 1.0
@@ -251,7 +267,7 @@ def bat_wings(m, g, body):
 
 
 def _rear_glass(m):
-    if not has(m, "Rear Window"):
+    if not _has(m, "Rear Window"):
         return None
     names = [p["name"] for p in m.pieces if part_of(p) == "Rear Window"]
     lo, hi = part_box(m, "Rear Window")
@@ -326,9 +342,9 @@ def heart_lights(m, g, body):
 # ---- P4 ----
 
 def parade_flags(m, g, body):
-    if not has(m, "Hood"):
+    if not _has(m, "Hood"):
         return False
-    h = piece(m, "Hood")
+    h, _ = _part_piece(m, "Hood")
     x = h["pos"][0] + h["size"][0] / 2 - 6
     made = 0
     for side, sz in (("Left", 1), ("Right", -1)):
@@ -367,7 +383,7 @@ def bunny_ears(m, g, body):
 
 
 def bunny_tail(m, g, body):
-    if not has(m, "Rear Bumper"):
+    if not _has(m, "Rear Bumper"):
         return False
     lo, hi = part_box(m, "Rear Bumper")
     y = hi[1] + 7
@@ -386,17 +402,77 @@ MAKERS = [("Reindeer Antlers", antlers), ("Reindeer Nose", nose), ("Roof String 
           ("Cupid Hood Ornament", cupid), ("Heart Lights", heart_lights)]
 
 
-def add_holiday(m, g):
-    """Adds every holiday bolt-on this car has a spot for; returns the names added."""
+ROOF_PARTS = {"Reindeer Antlers", "Roof String Lights", "Bunny Ears"}
+# what suits each kind of rig (rigkit): a camper has no grille, hood or mirrors of its own; a semi gets no bunny tail
+RIG_PARTS = {
+    "rig": ["Reindeer Antlers", "Reindeer Nose", "Roof String Lights", "Grille Wreath", "Pumpkin Hood Ornament",
+            "Mirror Bat Wings", "Parade Flags", "Cupid Hood Ornament"],   # no bunny ears: the air horns stand there
+    "rv": PARTS,
+    "camper": ["Roof String Lights", "Cobweb", "Bunny Tail", "Heart Lights"],
+}
+
+
+SHELLS = {None, "Shell", "Upper Shell", "Pop-top", "Pop-up Roof", "Roof Panels", "Top Section"}
+
+
+def _has_part(m, name):
+    return any(part_of(p) == name for p in m.pieces)
+
+
+def rig_roof(m, kind):
+    """g["roof"] (x0, x1, top y, half width) for a rig: a semi's cab roof behind the windshield, else the coach roof
+    (the shell's flat top, found by rays, so a rounded Airstream or a pop-top works too)."""
+    names = [p["name"] for p in m.pieces if part_of(p) in SHELLS and p.get("region", BODY) == BODY and p["shape"] != "Tube"]
+    if not names:
+        return None
+    if kind == "rig":
+        if not _has_part(m, "Windshield"):
+            return None
+        lo, hi = part_box(m, "Windshield")
+        x1 = lo[0] - 3
+        yt = surface_y(m, names, x1 - 8, 0)
+        if yt is None:
+            return None
+        x0 = x1 - 8
+        while x0 > x1 - 60 and (surface_y(m, names, x0 - 4, 0) or -1e9) < yt + 4 and (surface_y(m, names, x0 - 4, 0) or -1e9) > yt - 6:
+            x0 -= 4
+        return (x0, x1, yt, (hi[2] - lo[2]) / 2 - 4)
+    lo = [min(piece_box(p)[0][i] for p in m.pieces if p["name"] in names) for i in range(3)]
+    hi = [max(piece_box(p)[1][i] for p in m.pieces if p["name"] in names) for i in range(3)]
+    xs = [lo[0] + (hi[0] - lo[0]) * i / 40 for i in range(41)]
+    ys = [surface_y(m, names, x, 0) for x in xs]
+    top = max(y for y in ys if y is not None)
+    flat = [x for x, y in zip(xs, ys) if y is not None and y >= top - 6]
+    x0, x1 = min(flat), max(flat)
+    xm = (x0 + x1) / 2
+    half = 0
+    for i in range(1, 60):
+        z = hi[2] * i / 60
+        y = surface_y(m, names, xm, z)
+        if y is None or y < top - 8:
+            break
+        half = z
+    if half < 12 or x1 - x0 < 30:
+        return None
+    return (x0 + 4, x1 - 4, top, half - 3)
+
+
+def add_holiday(m, g, only=None, by_part=False):
+    """Adds every holiday bolt-on this car has a spot for (of `only`, if given); returns the names added.
+    by_part: find stock parts by part name, not piece name (rigs)."""
     if g.get("holiday") is False:
         return []
+    _PART_MODE[0] = by_part
     body = _body_names(m)
     added = []
     for name, fn in MAKERS:
+        if (only is not None and name not in only) or (name in ROOF_PARTS and not g.get("roof")):
+            continue
         before = len(m.pieces)
         ok = fn(m, g, body)
         if not ok:  # a half-made part (one side found, the other not): take it back out
             del m.pieces[before:]
             continue
         added.append(name)
+    _PART_MODE[0] = False
     return added

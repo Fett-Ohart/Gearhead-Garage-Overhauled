@@ -517,3 +517,13 @@ TEST(perf_figures_every_vehicle_its_own) {
     gh::reset_vehicle_perf();
     gh::reset_kind_profiles();
 }
+
+TEST(perf_holiday_bolt_ons_are_only_a_little_looks) {
+    // "Mirror Bat Wings" must not count as a wing, a hood ornament not as a hood
+    for (const char* name : {"Mirror Bat Wings", "Pumpkin Hood Ornament", "Cupid Hood Ornament", "Reindeer Antlers", "Heart Lights"}) {
+        gh::PartDef d;
+        d.id = 180; d.name = name; d.custom = true; d.region = gh::Region::body;
+        const gh::PerfGain g = gh::perf_gain(d);
+        CHECK(g.hp == 0 && g.handling == 0 && g.comfort == 0 && g.looks == 1);
+    }
+}

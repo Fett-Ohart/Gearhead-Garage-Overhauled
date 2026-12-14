@@ -112,6 +112,13 @@ def rules_with(m, g, prices):
     """kit.add_rules with these prices and the rig/camper bolt rules (g["extra_bolts"], then g["bolt_counts"])."""
     import rig_upgrades
     up = rig_upgrades.apply(m)
+    if not getattr(m, "holiday_done", False):   # holiday picks P1-P6: the bolt-ons that suit this rig, after its upgrades
+        import holiday_kit
+        k = rig_upgrades.kind_of(m)
+        roof = holiday_kit.rig_roof(m, k)
+        holiday_kit.add_holiday(m, dict(g, roof=roof) if roof else {k_: v for k_, v in g.items() if k_ != "roof"},
+                                holiday_kit.RIG_PARTS[k], by_part=True)
+        m.holiday_done = True
     saved = dict(kit.PRICES)
     saved_swaps = list(kit.SWAPS)
     kit.PRICES.update(prices)
