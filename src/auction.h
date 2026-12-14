@@ -56,7 +56,9 @@ private:
 
 // Enhanced themed sale days: now and then the floor sells only one kind of car for a whole visit (the banner
 // names it). Barn Finds: any car, but rusty, more worn and with more missing, so cheaper.
-enum class SaleDay { none, trucks, muscle, barn, bikes };
+// Farm Auction (tractor thread, L2): only tractors, now and then at planting and harvest (main.cpp rolls it);
+// sale_day_fits can't tell a tractor from its name, so the caller checks the type (tractor_vehicle).
+enum class SaleDay { none, trucks, muscle, barn, bikes, farm };
 SaleDay roll_sale_day(float roll, float theme);  // roll < 0.2: a theme day, theme picks which (both 0..1)
 // Bike Day takes only motorcycles; the other theme days only cars (barn finds and ordinary days take both).
 bool sale_day_fits(SaleDay day, const std::string& folder, const std::string& name, bool bike = false);

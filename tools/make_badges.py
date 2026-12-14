@@ -50,6 +50,8 @@ BADGES = [
     ('good_ear', '♫', 0), ('master_diagnostician', 'Dx', 2), ('not_fooled', '?!', 1), ('root_cause', '↯', 1),
     ('no_comebacks', '25', 2), ('sherlock', '?', 2),
     ('full_spectrum', '27', 1), ('graveyard_shift', '☾', 1),  # paint badges that had no art yet
+    ('plowed_ahead', 'barn', 0), ('field_day', '10T', 1), ('rain_check', '☂', 1), ('rusty_gold', 'key', 0),
+    ('old_iron', 'OLD', 1), ('full_pull', 'FULL', 2), ('old_friend', '♥', 2), ('mower_madness', '#7', 1),  # farm tractors
     ('legend', '♛', 3),
 ]
 

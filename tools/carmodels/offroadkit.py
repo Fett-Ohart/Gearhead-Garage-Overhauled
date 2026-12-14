@@ -7,6 +7,7 @@ Types (data/kinds): "atv" (quads and side-by-sides, ids 650-699), "kart" (ids 70
 542-549) and dune buggies are cars (ids 470-479). Tires are each wheel's own part, so a tire job is a real job, and
 they are fat balloon tires turned from a side profile (Spin pieces) with knobs, not the bikes' round tires.
 """
+import re
 import math
 
 from parts import G, BLACK, DARK, GRAY, CHROME, WHITE, RED, AMBER, GLASS, TAN, PLAIN, GRILLE, LIGHT, TREAD, \
@@ -41,6 +42,9 @@ class KindModel(BikeModel):
                 p["region"] = regions[p["part"]].most_common(1)[0][0]
         doc = super().save(path)
         doc["kind"] = self.kind
+        # The builders put "Left" parts on +z, but the game (right-handed glTF) shows +z on the vehicle's RIGHT side,
+        # so the names are swapped here: a "Left Front Wheel" then sits on the left in game, as on the official cars.
+        doc = swap_sides(doc)
         import json
         with open(path, "w") as f:
             json.dump(doc, f, indent=1)
@@ -71,6 +75,20 @@ class KindModel(BikeModel):
         kw.setdefault("smooth", True)
         return self.add(name, "Spin", pos, (2 * r, max(hi - lo, 0.25), 2 * r), color, rot=rot,
                         points=[[round(a, 2), round(b, 2)] for a, b in profile], sides=sides, **kw)
+
+
+_SIDE = re.compile(r"\b(Left|Right)\b")
+
+
+def swap_sides(v):
+    """Every "Left" word becomes "Right" and back, in all strings (keys too) of a model document."""
+    if isinstance(v, str):
+        return _SIDE.sub(lambda mt: "Right" if mt.group(1) == "Left" else "Left", v)
+    if isinstance(v, list):
+        return [swap_sides(x) for x in v]
+    if isinstance(v, dict):
+        return {swap_sides(k): swap_sides(x) for k, x in v.items()}
+    return v
 
 
 def mirror_z(pts):

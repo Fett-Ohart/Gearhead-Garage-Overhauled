@@ -51,11 +51,14 @@ def pontiac_firebird():
     # the pop-up lamps shut: body-color doors with a dark seam, on the nose's shoulders
     for side, sz in (("Left", 1), ("Right", -1)):
         zl = hw - 20
-        x = prof.end_x(zl)[0] - 14
-        y = surface_y(m, ["Hood", "Front End"], x, sz * zl) or prof.top(x)
-        m.add(f"{side} Headlight", "Box", (x, y + 0.2, sz * zl), (16, 1.6, 15), paint=True, rot=(0, 0, -14), edge=0.6,
-              steps=1, smooth=True)
-        m.add(f"{side} Headlight Seam", "Box", (x, y - 0.1, sz * zl), (17, 1.4, 16), color=BLACK, rot=(0, 0, -14),
+        x = prof.end_x(zl)[0] - 26  # on the shoulder behind the nose's roll-over, where a flat door can lie flush
+        # laid on the nose's own slope (surface_tilt), the door's face just proud of it and the dark seam showing
+        # round it as a shut line, not a slab standing on the nose
+        fit = surface_tilt(m, ["Hood", "Front End"], x, sz * zl, 16, 15)
+        y, (rx, _, rz) = fit if fit else (prof.top(x), (0, 0, -8))
+        m.add(f"{side} Headlight", "Box", (x, y - 0.2, sz * zl), (16, 1.0, 15), paint=True, rot=(rx, 0, rz),
+              edge=0.35, steps=1, smooth=True)
+        m.add(f"{side} Headlight Seam", "Box", (x, y - 0.38, sz * zl), (17, 1.0, 16), color=BLACK, rot=(rx, 0, rz),
               part="Headlights")
     # twin nostrils low in the nose, the arrowhead between, amber corner lamps
     for side, z0, z1 in (("Left", 5, 19), ("Right", -19, -5)):
