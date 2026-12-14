@@ -48,6 +48,7 @@
 #include "bills.h"
 #include "crew.h"
 #include "shopplans.h"
+#include "ranks.h"
 #include "sellpile.h"
 #include "talk.h"
 #include "trades.h"
@@ -1216,6 +1217,15 @@ int main(int argc, char** argv) {
             if (cut != std::string::npos)
                 show(gh::Dialog::message(gh::Dialog::Style::game, "Available Cars", msg->substr(cut + 1)));
             save_mech();
+        }
+        if (settings.updated() && !m->sandbox) {  // R1/R2: a new step inside the rank, or Master and Grand Mekada
+            const int tier_before = gh::ranks::tier(*m);
+            if (auto line = gh::ranks::check(*m, jobs)) {
+                if (gh::ranks::tier(*m) > tier_before) gh::first_date(*m, "rank" + std::to_string(gh::ranks::tier(*m)), gh::date_today());
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Rank", *line + " A new certificate is on the bay wall."));
+                ++dyno_bay_rev;  // the certificate is redrawn
+                save_mech();
+            }
         }
     };
     // Off-road vehicles a customer brings in (ATVs, karts, minibikes, buggies) come in muddy two times in three, farm
@@ -2810,6 +2820,8 @@ int main(int argc, char** argv) {
     auto catalog_price = [&](const gh::PartDef& d) {
         float f = gh::Catalog::price(d);
         if (d.sizes && settings.updated()) f = float(int(f * gh::tyre_price_factor(choice_size[tyre_choice], choice_wide[tyre_choice])));
+        if (const gh::Mechanic* rm = mech(); rm && settings.updated() && !rm->sandbox)  // R5: a small discount for each rank step
+            f = std::round(f * (1.0f - gh::ranks::catalog_discount(*rm)));
         return f;
     };
     auto catalog_answer = [&](const std::string& purpose, const std::string& button) {
@@ -8786,6 +8798,8 @@ int main(int argc, char** argv) {
         gh::GameMenu::Records r;
         r.photos = gh::list_photos(gh::photo_dir(userdir, m->name));
         r.stats = gh::stat_lines(*m, r.photos.size());
+        if (!settings.updated())  // Original: no ranks past the five skill levels, no shop rank
+            r.stats.erase(std::remove_if(r.stats.begin(), r.stats.end(), [](const auto& l) { return l.first == "Rank" || l.first == "Shop"; }), r.stats.end());
         for (const auto& b : gh::badges()) {
             gh::GameMenu::Records::BadgeRow row;
             row.earned = gh::badge_earned(*m, b.id);
@@ -11796,6 +11810,8 @@ int main(int argc, char** argv) {
                             looks.floor_paint = gh::plans::look(*pm, "floor_paint");
                             looks.lights = gh::plans::look(*pm, "lights");
                             looks.trophies = gh::plans::look(*pm, "trophies");
+                            looks.certificate = gh::ranks::tier(*pm);  // R4: framed on the bay wall from Novice up
+                            looks.cert_step = gh::ranks::step(*pm);
                         }
                         bay_model = gh::make_bay(car.min, car.max, fy, dyno_bay_on ? std::vector<gh::Image>{} : photos, dyno_bay_on ? &cell : nullptr,
                                                  gh::holidaydeco::today(), &calendar, looks);
@@ -13306,6 +13322,8 @@ int main(int argc, char** argv) {
                 // Enhanced: a Chapter 2 title takes the skill's place when it fits (the sign-in font has no apostrophes).
                 std::string title = c->title;
                 title.erase(std::remove(title.begin(), title.end(), '\''), title.end());
+                if (settings.updated() && fonts.signin.width(c->rank) <= int(gh::SignIn::kCols[1][1] - gh::SignIn::kCols[1][0]) - 6)
+                    c->skill = c->rank;  // R1: the rank and its step ("Handy II")
                 if (settings.updated() && !title.empty() &&
                     fonts.signin.width(title) <= int(gh::SignIn::kCols[1][1] - gh::SignIn::kCols[1][0]) - 6) c->skill = title;
                 const std::string* text[5] = {&c->name, &c->skill, &c->time, &c->cars, &c->cash};

@@ -46,7 +46,8 @@ BayDoor bay_door(Vec3 car_min, Vec3 car_max, float floor_y);
 // Shop looks bought on the Shop Plans sheet (shop growth E7/W4): things that dress the bay, looks only.
 struct BayLooks {
     bool radio = false, coffee = false, fridge = false, posters = false, floor_paint = false, lights = false, trophies = false;
-    bool any() const { return radio || coffee || fridge || posters || floor_paint || lights || trophies; }
+    int certificate = -1, cert_step = 0;  // R4: the rank certificate on the left wall (ranks.h tier, step), -1 none
+    bool any() const { return radio || coffee || fridge || posters || floor_paint || lights || trophies || certificate >= 1; }
 };
 Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Image>& photos = {}, const DynoBay* dyno = nullptr,
                const std::string& holiday = "", const Image* calendar = nullptr, const BayLooks& looks = {});
