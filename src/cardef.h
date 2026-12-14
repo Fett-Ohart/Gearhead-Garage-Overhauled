@@ -103,6 +103,7 @@ struct CarDef {
     int hp = 0;                     // Enhanced: factory horsepower set in the Car Editor (car.json "hp"); 0 = worked out
     std::vector<std::string> interior;     // Enhanced: meshes inside (living area, cab) (car.json "interior"): the Workshop's INTERIOR tab
     bool is_interior(const std::string& node) const { return std::find(interior.begin(), interior.end(), node) != interior.end(); }
+    int interior_color = -1;  // Enhanced (L3, M2): factory interior color, a paint chart index (car.json "interior_color"); -1 none
     std::vector<std::string> decal_spots;  // Enhanced (A7): meshes that take decals (car.json "decal_spots"); empty: the type's, else any
     std::vector<WheelPoint> wheels;  // Enhanced: made vehicles' wheels (car.json "wheels"); empty: guess by name
     // Enhanced wheels and stance (src/stance.h): biggest tire size without a lift (car.json "arch_room" 0 Stock,

@@ -1620,10 +1620,10 @@ void CarEditor::draw(Draw2D& d, const Fonts& f) const {
     d.fill_rect({0, float(v.y), float(v.x), float(v.h)}, kPage);
     d.fill_rect({float(v.x + v.w), float(v.y), float(640 - v.x - v.w), float(v.h)}, kPage);
     d.fill_rect({0, float(v.y + v.h), 640, float(480 - v.y - v.h)}, kPage);
-    f.signin.draw(d, "CAR EDITOR", 12, 14);
+    // the title is the CAR EDITOR mode tab (G7: the Editors' tabs along the top, drawn by the game)
     if (has_car_) {
         std::string t = def_.name + (car_.custom ? "" : "  (official)");
-        f.dialog.draw(d, f.dialog.fit(t, 250), float(220), float(18));
+        f.dialog.draw(d, f.dialog.fit(t, 228), float(406), float(18));
     }
     d.frame_rect({float(v.x - 1), float(v.y - 1), float(v.w + 2), float(v.h + 2)}, kBlue);
 

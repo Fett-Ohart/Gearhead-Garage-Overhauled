@@ -36,6 +36,12 @@ void dyno_rpm(const CarDef& def, int& peak_rpm, int& redline);
 DynoSheet dyno_run(const Auto& car, const PerfPaint& paint, unsigned seed, int work_time);
 // The power at a point of the pull (0..1 from 1000 rpm to redline), for drawing the live curve: curve sampled.
 float dyno_curve_at(const DynoSheet& s, float x);
+// The rpm at a point of the pull, and the torque there (lb-ft): hp x 5252 / rpm, softened at the bottom so it rises to
+// its peak well before peak power and falls away after, as on a real sheet.
+float dyno_rpm_at(const DynoSheet& s, float x);
+float dyno_torque_at(const DynoSheet& s, float x);
+// Peak torque and where (sampled along the pull); 0 with no sheet.
+int dyno_peak_torque(const DynoSheet& s, int* at_rpm = nullptr);
 // The sheet still tells the truth: the car scores what the sheet says (nothing changed since the run).
 bool dyno_current(const DynoSheet& s, const Perf& now);
 // Buyers trust a current sheet: x1.03 on top of the performance markup (1 with no current sheet).
@@ -53,10 +59,18 @@ struct DynoBest {
     int car_id = 0;
     std::string name;
     DynoSheet sheet;
+    bool pinned = false;  // PIN TO THE WALL: stays up whatever beats it (taken down only by UNPIN)
 };
 inline constexpr size_t kDynoWall = 8;
-// Puts a new sheet on the wall when it earns a place; true when the wall changed.
+// Puts a new sheet on the wall when it earns a place; true when the wall changed. Pinned sheets are never pushed off
+// (nor replaced by a better pull of the same model).
 bool dyno_wall_add(std::vector<DynoBest>& wall, const DynoBest& b);
+// PIN TO THE WALL: puts this sheet up pinned (in place of the model's sheet there); false when the wall is all pinned.
+bool dyno_wall_pin(std::vector<DynoBest>& wall, const DynoBest& b);
+// UNPIN: the model's sheet stays up only while it still earns its place.
+void dyno_wall_unpin(std::vector<DynoBest>& wall, int car_id);
+// The model's sheet on the wall is pinned.
+bool dyno_wall_pinned(const std::vector<DynoBest>& wall, int car_id);
 nlohmann::json dyno_wall_to_json(const std::vector<DynoBest>& wall);
 std::vector<DynoBest> dyno_wall_from_json(const nlohmann::json& j);
 

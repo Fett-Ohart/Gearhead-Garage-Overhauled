@@ -20,6 +20,8 @@ struct ImportMaterial {
     Image image;          // empty = no texture
     bool paint = false;   // the player's paint color (MultiMatPaint in the original)
     std::string image_key;  // materials with the same key share one picture file (written once)
+    std::string tag;        // Model Creator F1: extras "gh_material" (the Enhanced renderer's material), "" = its guess
+    std::string lamp;       // Model Creator F2: extras "gh_lamp" (head, tail, brake, marker, reverse)
 };
 struct ImportMesh {       // one piece of the model with one material; several may share a name
     std::string name;
