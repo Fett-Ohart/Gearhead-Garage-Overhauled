@@ -1533,6 +1533,29 @@
    ]
   },
   {
+   "id": "storeroom_walk",
+   "tab": "lot",
+   "section": "StoreRoom",
+   "title": "Walk In",
+   "basics": [
+    "Walk In on the stock sheet steps into the room. Every stored part sits on its shelf.",
+    "Click a part, or use the arrows, to see its card."
+   ],
+   "depth": [
+    "Each shelving step adds rack sets along the walls. Big parts sit on the low shelves.",
+    "Tires and rims stack four high by the door.",
+    "Take to Bin sends the part on show to its Parts Bin. Stock Sheet opens the sheet on that part."
+   ],
+   "pic": {
+    "file": "manual/pics/storeroom_walk.png",
+    "caption": "A tire stack by the door."
+   },
+   "see": [
+    "storeroom",
+    "parts_bin"
+   ]
+  },
+  {
    "id": "wishlist",
    "tab": "work",
    "section": "Parts and the Catalog",

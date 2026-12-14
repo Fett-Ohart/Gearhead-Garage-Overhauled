@@ -113,3 +113,58 @@ TEST(storeroom_buy_space_moves_and_save) {
     fresh.sandbox = true;
     CHECK(st::spots(fresh) == 160 && !st::next_step(fresh));
 }
+
+// The walk-in room (storescene.h): spots match each shelving step, big parts take a low shelf pair, tires stack
+// four high by the door, no two parts share a spot, and every placed part stands inside the room.
+#include "storescene.h"
+#include "camera.h"
+#include <cmath>
+#include <map>
+TEST(storeroom_walkin_layout_and_places) {
+    static const int kSpots[] = {8, 24, 48, 96, 160};
+    for (int lvl = 1; lvl <= 5; ++lvl) {
+        const gh::StoreLayout lay = gh::store_layout(lvl);
+        int shelf = 0, tires = 0;
+        for (const auto& s : lay.spots) {
+            (s.tire ? tires : shelf) += 1;
+            CHECK(s.at.x > -lay.width / 2 && s.at.x < lay.width / 2 && s.at.z > 0 && s.at.z < lay.depth);
+        }
+        CHECK(shelf == kSpots[lvl - 1]);
+        CHECK(tires >= 4);
+        const gh::Model room = gh::make_store_room(lay);
+        CHECK(!room.vertices.empty() && room.max.z <= lay.depth + 30 && room.min.x >= -lay.width / 2 - 30);
+        // a full room: shelves of small parts, a few big ones and a set of tires
+        std::vector<int> q;
+        std::vector<bool> tire;
+        for (int i = 0; i < 4; ++i) { q.push_back(1); tire.push_back(true); }
+        q.push_back(8); tire.push_back(false);
+        for (int i = 0; i < kSpots[lvl - 1] - 3; ++i) { q.push_back(4); tire.push_back(false); }
+        std::vector<int> stack;
+        const std::vector<int> at = gh::store_assign(lay, q, tire, &stack);
+        CHECK(at.size() == q.size());
+        std::map<int, int> per;
+        for (size_t i = 0; i < at.size(); ++i) {
+            CHECK(at[i] >= 0);
+            if (at[i] < 0) continue;
+            ++per[at[i]];
+            if (tire[i]) CHECK(lay.spots[size_t(at[i])].tire && stack[i] < gh::kTireStack);
+            if (q[i] > 4) CHECK(lay.spots[size_t(at[i])].low);
+        }
+        for (const auto& [s, n] : per) CHECK(n == 1 || lay.spots[size_t(s)].tire);
+        // a hood (wide, flat) stands on edge inside its spot; a part is never grown
+        const gh::ShelfSpot& s0 = lay.spots[2];
+        const gh::Mat4 hood = gh::store_part_place(s0, {-70, 0, -60}, {70, 8, 60});
+        const gh::Vec3 a = hood.point({-70, 0, -60}), b = hood.point({70, 8, 60});
+        CHECK(std::min(a.y, b.y) >= s0.at.y - 0.5f && std::max(a.y, b.y) <= s0.at.y + s0.h + 0.5f);
+        const gh::Mat4 small = gh::store_part_place(s0, {0, 0, 0}, {10, 10, 10});
+        CHECK(std::fabs(gh::length(small.point({10, 0, 0}) - small.point({0, 0, 0})) - 10) < 0.01f);
+        // the camera looks at a spot from inside the room
+        gh::Vec3 t;
+        float yaw = 0, pitch = 0, dist = 0;
+        gh::store_view(lay, s0, t, yaw, pitch, dist);
+        gh::Camera c;
+        c.target = t; c.yaw = yaw; c.pitch = pitch; c.distance = dist;
+        const gh::Vec3 e = c.eye();
+        CHECK(e.x > -lay.width / 2 && e.x < lay.width / 2 && e.z > 0 && e.z < lay.depth && e.y > 0 && e.y < lay.height);
+    }
+}

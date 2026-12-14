@@ -43,6 +43,7 @@ SDL_FRect stock_btn_rect(StockBtn b) {
         case StockBtn::low_plus: return {380, 426, 18, 20};
         case StockBtn::clean: return {444, 404, 104, 18};
         case StockBtn::close: return {488, 426, 60, 20};
+        case StockBtn::walk: return {406, 426, 76, 20};
         default: return {0, 0, 0, 0};
     }
 }
