@@ -160,8 +160,10 @@ bool special_due(const Mechanic& m, float roll) {
 const Job* pick_special(const std::vector<Job>& jobs, const Mechanic& m, const std::vector<CarInfo>& cars, float roll) {
     std::vector<const Job*> left;
     for (const auto& j : jobs)
-        if (j.special && !m.job_done(j.id) && find_car(cars, j.car_id) && (!chapter5_special(j.id) || m.chapter5_opened))
-            left.push_back(&j);
+        if (j.special && !m.job_done(j.id) && find_car(cars, j.car_id) && (!chapter5_special(j.id) || m.chapter5_opened) &&
+            (j.needs < 0 || m.job_done(j.needs)) && m.skill >= j.min_skill &&
+            (j.months.empty() || pick_month() <= 0 || std::find(j.months.begin(), j.months.end(), pick_month()) != j.months.end()))
+            left.push_back(&j);  // month 0 = no clock set (tests, Original): any month
     if (left.empty()) return nullptr;
     return left[std::min(left.size() - 1, size_t(roll * float(left.size())))];
 }
@@ -486,6 +488,10 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
     // Campers and RVs (Enhanced): road trips, so a back-by-then ask comes up twice as often
     const bool road_trip = def.kind_id == "camper" || def.kind_id == "rv";
     if (road_trip) weight[Job::Extra::deadline] = 2.0f;
+    // Tractors at planting and harvest (F3): the weather won't wait, so a before-the-rain ask comes up twice as often
+    const int mo = pick_month();
+    const bool farm_rush = def.kind_id == "tractor" && farm_season(mo);
+    if (farm_rush) weight[Job::Extra::deadline] = 2.0f;
     float total = 0;
     for (float w : weight) total += w;
     for (int tries = 0; tries < 30 && n > 0; ++tries) {
@@ -640,6 +646,12 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
                                                "The campground holds our spot for %d more minutes. Make it and I'll tip you.",
                                                "The family's packed and waiting. %d minutes, and a tip if you make it."};
                 std::snprintf(b, sizeof b, kTrip[pick(3)], e.minutes);
+            } else if (farm_rush) {
+                static const char* kRain[4] = {"Rain's coming in %d minutes and the field isn't done. Beat it and I'll tip you.",
+                                               "I need it back before the rain, %d minutes tops. There's a tip in it.",
+                                               "The hay's down and a storm's coming. %d minutes, and a tip if you make it.",
+                                               "Planting can't wait. Have it back in %d minutes and I'll make it worth your while."};
+                std::snprintf(b, sizeof b, kRain[pick(4)], e.minutes);
             }
             line = b;
         }
@@ -671,7 +683,7 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             }
             const bool bike_upgrade = e.kind == Job::Extra::upgrade && def.kind == VehicleKind::bike && rnd() < 0.5f;
             const bool own_paint_ask = e.kind == Job::Extra::paint && (e.b >= 0 || e.style >= 0 || line.find("factory") != std::string::npos);
-            const bool trip_ask = road_trip && e.kind == Job::Extra::deadline;  // a road trip keeps its own words
+            const bool trip_ask = (road_trip || farm_rush) && e.kind == Job::Extra::deadline;  // a road trip or the rain keeps its own words
             if (!bike_upgrade && !own_paint_ask && !trip_ask) {  // a finish, style or factory color ask keeps its own words  // half the bike upgrades keep the bike lines (loud pipes, the bobber look)
                 std::string own = say(k, sl, line);
                 if (!own.empty()) line = own;
@@ -1021,6 +1033,17 @@ bool parse_story(const nlohmann::json& doc, const AssetPack& pack, const std::ve
             job.paint = e.value("paint", -1);
             job.special = e.value("special", false);
             job.after = e.value("after", -1);
+            job.needs = e.value("needs", -1);
+            job.min_skill = std::clamp(e.value("min_skill", 0), 0, 4);
+            for (const auto& mo : e.value("months", json::array())) {
+                const int v = mo.get<int>();
+                if (v < 1 || v > 12) { error = where + "months must be 1 to 12"; return false; }
+                job.months.push_back(v);
+            }
+            if ((job.needs >= 0 || !job.months.empty() || job.min_skill > 0) && !job.special) {
+                error = where + "needs, months and min_skill are for special customers";
+                return false;
+            }
             if (job.after >= 0 && (job.after < kChapter2First || job.after >= 5000 || is_december_job(job.after) || job.special)) {
                 error = where + "after must be a Chapter 2 story job number (not December, not a special customer)";
                 return false;
@@ -1075,8 +1098,8 @@ bool load_story(const AssetPack& pack, const std::vector<CarInfo>& cars, std::ve
     if (!doc) { error = "story/chapter2.json won't parse"; return false; }
     if (!parse_story(*doc, pack, cars, out, error, kits)) return false;
     // Chapters 3 and 5 need the shipped bikes / rigs; a pack without them (or without the file) just skips the chapter
-    for (const char* ch : {"3", "4", "5"}) {
-        const std::string file = std::string("story/chapter") + ch + ".json";
+    for (const char* ch : {"3", "4", "5", "farm"}) {  // farm: Farmer Earl and the tractor specials (no chapter)
+        const std::string file = std::string(ch) == "farm" ? std::string("story/farm.json") : std::string("story/chapter") + ch + ".json";
         if (!pack.exists(file)) continue;
         auto doc3 = pack.load_json(file);
         if (!doc3) { error = file + " won't parse"; return false; }

@@ -1844,6 +1844,42 @@
    ]
   },
   {
+   "id": "tractors",
+   "tab": "lot",
+   "section": "More Vehicles",
+   "title": "Farm Tractors",
+   "basics": [
+    "Farm tractors come in for work, from steel-wheeled antiques to cab tractors and pullers, each with its own parts and ag tires."
+   ],
+   "depth": [
+    "They come up most in spring and fall, and farmers want them back before the rain.",
+    "The Catalog sells farm gear and a hot rod line: twin turbos, blower, chrome stacks, nitrous and monster wheels.",
+    "Tractors run on the PTO dyno. Farmer Earl and other farm customers are special customers."
+   ],
+   "see": [
+    "performance",
+    "auction",
+    "junkyard",
+    "decals",
+    "model_creator"
+   ],
+   "words": [
+    "tractor",
+    "farm",
+    "puller",
+    "tractor pull",
+    "mower",
+    "garden tractor",
+    "pto",
+    "barn find",
+    "earl"
+   ],
+   "pic": {
+    "file": "manual/pics/tractors.png",
+    "caption": "A cab tractor, a two-cylinder, Earl's puller and a riding mower."
+   }
+  },
+  {
    "id": "glossary",
    "tab": "work",
    "section": "Parts Glossary",
@@ -2730,6 +2766,7 @@
   "Money sheet": "money",
   "Story fees": "money",
   "Diagnose jobs": "diagnose",
-  "Shop looks": "shop_looks"
+  "Shop looks": "shop_looks",
+  "Farm tractors": "tractors"
  }
 }

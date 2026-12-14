@@ -48,6 +48,12 @@ struct KindProfile {
     float lean = 0;                // radians a parked one leans (bikes on the kickstand); 0 = stands level
     std::array<float, 5> labor{1, 1, 1, 1, 1};  // the labor part of a job's fee times this, by skill level (economy I2)
     float share = 0;               // part of random jobs and auctions when installed (cars: what is left)
+    // Seasons (tractors: busy at planting and harvest, quiet in winter): the share for each month 1-12 by the PC's
+    // clock, in place of share (empty: share all year). json "share_by_month": [12 numbers].
+    std::vector<float> share_by_month;
+    float share_in(int month) const {  // month 1-12 (0: unknown: share)
+        return month >= 1 && month <= 12 && share_by_month.size() == 12 ? share_by_month[size_t(month - 1)] : share;
+    }
     int id_first = -1, id_last = -1;  // ids shipped vehicles of this type use (-1: none set)
     std::array<int, 2> parts{30, 73}, bolts{30, 73};  // a typical one: MAKE CAR's job-length report
     std::string tires = "car";     // tire and rim family: parts of one family never fit another (A8)

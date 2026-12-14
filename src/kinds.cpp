@@ -86,6 +86,9 @@ bool kind_profile_from_json(const nlohmann::json& j, KindProfile& out, std::stri
         for (size_t i = 0; i < 5 && i < it->size(); ++i)
             if ((*it)[i].is_number()) k.labor[i] = (*it)[i].get<float>();
     k.share = std::clamp(j.value("share", 0.0f), 0.0f, 1.0f);
+    k.share_by_month.clear();
+    if (j.contains("share_by_month") && j["share_by_month"].is_array() && j["share_by_month"].size() == 12)
+        for (const auto& e : j["share_by_month"]) k.share_by_month.push_back(e.is_number() ? std::clamp(e.get<float>(), 0.0f, 1.0f) : k.share);
     k.id_first = j.value("id_first", -1);
     k.id_last = j.value("id_last", -1);
     auto pair = [&](const char* key, std::array<int, 2>& v) {
@@ -154,6 +157,7 @@ nlohmann::json kind_profile_to_json(const KindProfile& k) {
     j["lean"] = k.lean;
     j["labor"] = k.labor;
     j["share"] = k.share;
+    if (k.share_by_month.size() == 12) j["share_by_month"] = k.share_by_month;
     j["id_first"] = k.id_first;
     j["id_last"] = k.id_last;
     j["parts"] = k.parts;

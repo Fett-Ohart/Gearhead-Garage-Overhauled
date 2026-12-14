@@ -427,6 +427,7 @@ TEST(rig_and_camper_customer_words) {
     CHECK(gh::kind_words("My car is a mess. Cars, carpet and scar stay.", "rig", lo) == "My truck is a mess. Cars, carpet and scar stay.");
     CHECK(gh::kind_words("Car trouble.", "camper", hi) == "Trailer trouble.");
     CHECK(gh::kind_words("the car", "rv", lo) == "the RV" && gh::kind_words("the car", "car", lo) == "the car");
+    CHECK(gh::kind_words("Fix my car.", "tractor", lo) == "Fix my tractor." && gh::kind_words("Car trouble.", "tractor", hi) == "Machine trouble.");
     gh::AssetPack p;
     if (!p.open(assets_dir())) { CHECK(false); return; }
     gh::CommentBook book;
@@ -540,4 +541,49 @@ TEST(camper_road_trip_deadlines) {
         }
     }
     CHECK(jobs > 0 && trips * 5 >= jobs);  // about one job in three or more
+}
+
+TEST(kinds_tractor_type_and_starters) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::load_kind_profiles(p);
+    const gh::KindProfile t = gh::kind_profile("tractor");
+    CHECK(t.id == "tractor" && t.base == gh::VehicleKind::car && t.lean == 0 && t.tires == "tractor" && t.engine);
+    CHECK(t.id_first == 950 && t.id_last == 999 && t.size == gh::SizeClass::normal && t.share == 0.05f);
+    CHECK(t.share_in(4) > 0.1f && t.share_in(10) > 0.1f && t.share_in(1) < 0.05f && t.share_in(0) == t.share);  // F2 seasons
+    CHECK(t.starters.size() == 4 && t.starters[0].first == "Row-crop" && t.starters[3].first == "Puller");
+    CHECK(!t.standard.empty() && t.standard.min_upgrades == 8);
+    for (size_t n = 0; n < t.starters.size(); ++n) {
+        const gh::ModelDoc d = gh::starter_for_kind(p, "tractor#" + std::to_string(n));
+        CHECK(d.kind == "tractor" && d.name == "My " + t.starters[n].first && d.pieces.size() > 150);
+    }
+    // tractor tires never fit cars, and car tires never fit tractors
+    gh::LibPart tire;
+    tire.name = "Left Rear Tire";
+    tire.kinds = {"tractor"};
+    CHECK(gh::part_fits_kind(tire, "tractor", nullptr) && !gh::part_fits_kind(tire, "car", nullptr) &&
+          !gh::part_fits_kind(tire, "atv", nullptr));
+    gh::LibPart car_tyre;
+    car_tyre.name = "Tire";
+    CHECK(!gh::part_fits_kind(car_tyre, "tractor", nullptr));
+    CHECK(gh::with_noun("Fix the whole car.", t) == "Fix the whole tractor.");
+    gh::reset_kind_profiles();
+}
+
+TEST(kinds_share_by_month_moves_the_pick) {
+    gh::KindProfile k;
+    k.id = "tractor"; k.share = 0.05f;
+    k.share_by_month = {0.02f, 0.02f, 0.12f, 0.125f, 0.12f, 0.06f, 0.05f, 0.06f, 0.12f, 0.125f, 0.08f, 0.03f};
+    gh::set_kind_profile_for_tests(k);
+    std::vector<gh::CarInfo> cars(2);
+    cars[0].id = 1; cars[0].folder = "car";
+    cars[1].id = 950; cars[1].folder = "tractor"; cars[1].kind_id = "tractor";
+    std::vector<const gh::CarInfo*> pool = {&cars[0], &cars[1]};
+    gh::set_pick_month(4);  // April: planting, 1 in 8
+    CHECK(gh::pick_vehicle(pool, 0.10f, 0.5f)->id == 950);
+    gh::set_pick_month(1);  // January: quiet
+    CHECK(gh::pick_vehicle(pool, 0.10f, 0.5f)->id == 1 && gh::pick_vehicle(pool, 0.01f, 0.5f)->id == 950);
+    gh::set_pick_month(0);  // unknown: the plain share
+    CHECK(gh::pick_vehicle(pool, 0.04f, 0.5f)->id == 950 && gh::pick_vehicle(pool, 0.06f, 0.5f)->id == 1);
+    gh::reset_kind_profiles();
 }

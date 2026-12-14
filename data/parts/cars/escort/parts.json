@@ -6356,6 +6356,434 @@
    "record": [
     {
      "tag": 300,
+     "value": 2300
+    },
+    {
+     "tag": 301,
+     "value": "Oil Filter"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 1
+    },
+    {
+     "tag": 304,
+     "value": "#oilfilter"
+    },
+    {
+     "tag": 305,
+     "value": 1.0
+    },
+    {
+     "tag": 306,
+     "value": 14.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -93.8805,
+       -6.7594,
+       -17.7896
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -93.8805,
+       -11.9594,
+       -17.7896
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2301
+    },
+    {
+     "tag": 301,
+     "value": "Engine Oil"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 1
+    },
+    {
+     "tag": 304,
+     "value": "#oilcap"
+    },
+    {
+     "tag": 305,
+     "value": 2.0
+    },
+    {
+     "tag": 306,
+     "value": 18.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -96.719,
+       15.1132,
+       -5.2516
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -99.919,
+       15.1132,
+       -5.2516
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2302
+    },
+    {
+     "tag": 301,
+     "value": "Coolant"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 1
+    },
+    {
+     "tag": 304,
+     "value": "#coolant"
+    },
+    {
+     "tag": 305,
+     "value": 1.0
+    },
+    {
+     "tag": 306,
+     "value": 16.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -122.3,
+       5.9112,
+       -21.7279
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -122.3,
+       1.9112,
+       -21.7279
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2303
+    },
+    {
+     "tag": 301,
+     "value": "Front Brake Pads"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "#pads_front"
+    },
+    {
+     "tag": 305,
+     "value": 2.0
+    },
+    {
+     "tag": 306,
+     "value": 24.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1060,
+       1061
+      ],
+      "floats": [
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1004,
+       1005
+      ],
+      "floats": [
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -78.7352,
+       -12.3673,
+       -51.5852
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       -78.7351,
+       -12.3673,
+       47.9694
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2304
+    },
+    {
+     "tag": 301,
+     "value": "Rear Brake Pads"
+    },
+    {
+     "tag": 302,
+     "value": 0
+    },
+    {
+     "tag": 303,
+     "value": 3
+    },
+    {
+     "tag": 304,
+     "value": "#pads_rear"
+    },
+    {
+     "tag": 305,
+     "value": 2.0
+    },
+    {
+     "tag": 306,
+     "value": 24.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       1062,
+       1063
+      ],
+      "floats": [
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "ints": [
+       1006,
+       1007
+      ],
+      "floats": [
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       94.9496,
+       -12.3075,
+       -50.5645
+      ]
+     }
+    },
+    {
+     "tag": 313,
+     "value": {
+      "floats": [
+       94.9496,
+       -12.3076,
+       46.9141
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
      "value": 2100
     },
     {
@@ -8202,66 +8630,6 @@
     },
     {
      "tag": 301,
-     "value": "Grille Wreath"
-    },
-    {
-     "tag": 302,
-     "value": 1
-    },
-    {
-     "tag": 303,
-     "value": 2
-    },
-    {
-     "tag": 304,
-     "value": "$grille_wreath"
-    },
-    {
-     "tag": 305,
-     "value": 2.0
-    },
-    {
-     "tag": 306,
-     "value": 14.0
-    },
-    {
-     "tag": 307,
-     "value": {
-      "bytes": 0
-     }
-    },
-    {
-     "tag": 308,
-     "value": {
-      "bytes": 0
-     }
-    },
-    {
-     "tag": 309,
-     "value": 0
-    },
-    {
-     "tag": 310,
-     "value": 0
-    },
-    {
-     "tag": 311,
-     "value": 1
-    },
-    {
-     "tag": 312,
-     "value": 0
-    }
-   ]
-  },
-  {
-   "record": [
-    {
-     "tag": 300,
-     "value": 169
-    },
-    {
-     "tag": 301,
      "value": "Pumpkin Hood Ornament"
     },
     {
@@ -8298,7 +8666,7 @@
     },
     {
      "tag": 309,
-     "value": 1
+     "value": 8388608
     },
     {
      "tag": 310,
@@ -8318,7 +8686,7 @@
    "record": [
     {
      "tag": 300,
-     "value": 171
+     "value": 169
     },
     {
      "tag": 301,
@@ -8378,7 +8746,7 @@
    "record": [
     {
      "tag": 300,
-     "value": 177
+     "value": 171
     },
     {
      "tag": 301,
@@ -8438,7 +8806,7 @@
    "record": [
     {
      "tag": 300,
-     "value": 178
+     "value": 177
     },
     {
      "tag": 301,
@@ -8498,7 +8866,7 @@
    "record": [
     {
      "tag": 300,
-     "value": 179
+     "value": 178
     },
     {
      "tag": 301,
@@ -8558,7 +8926,7 @@
    "record": [
     {
      "tag": 300,
-     "value": 190
+     "value": 179
     },
     {
      "tag": 301,
@@ -8598,7 +8966,7 @@
     },
     {
      "tag": 309,
-     "value": 1
+     "value": 8388608
     },
     {
      "tag": 310,
@@ -8618,7 +8986,7 @@
    "record": [
     {
      "tag": 300,
-     "value": 191
+     "value": 190
     },
     {
      "tag": 301,
