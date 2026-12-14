@@ -973,11 +973,11 @@ def finish_car(m, g, d, shell=(), parts=None):
     follow_side(m)
     rake_face(m)
     flush_lamps(m)  # 12.36: lamps set into the body, not standing out of it (depth.py)
+    open_bay(m)  # 12.37: before the kit, so parts set on the body (flags, scoops) find the real surface
     dress(m, g)
     hood_clear(m)
     add_kit(m, g, d)
     under(m, g, d)  # 12.36: engine bay and running gear detail on the parts they belong to (under.py)
-    open_bay(m)
     modernize(m)
     crisp(m, g)
     add_rules(m, g)
@@ -998,7 +998,11 @@ def open_bay(m):
     if not hood or not block:
         return
     hx0 = min(piece_box(p)[0][0] for p in hood)
+    hx1 = max(piece_box(p)[1][0] for p in hood)
     blo = [piece_box(p) for p in block]
+    bx = sum(lo[0] + hi[0] for lo, hi in blo) / (2 * len(blo))
+    if not hx0 < bx < hx1:
+        return  # mid / rear engine (Ford GT): the hood is a front trunk lid
     floor = min(lo[1] for lo, hi in blo) - 1.0
     ex0, ex1 = min(lo[0] for lo, hi in blo), max(hi[0] for lo, hi in blo)
     for p in m.pieces:
