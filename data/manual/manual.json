@@ -2026,7 +2026,7 @@
    "section": "The Workshop",
    "title": "More Bays",
    "basics": [
-    "Build more bays with the + BAY plate over the Workshop view. Each bay holds its own car and its own job."
+    "Build more bays with the ADD BAY plate over the Workshop view. Each bay holds its own car and its own job."
    ],
    "depth": [
     "Click a BAY plate, or press [ and ], to move between bays. A job waits in its bay while you work another.",
@@ -2055,15 +2055,12 @@
    "section": "Jobs",
    "title": "Bills and Owner Mode",
    "basics": [
-    "The shop pays power every week and rent every month. Bills pay themselves when the cash is there."
+    "Power is due every week and rent every month. Bills pay themselves when you have the cash."
    ],
    "depth": [
-    "A game day passes every 8 minutes of play. More bays mean bigger bills.",
-    "Short on cash? A late notice comes first, with a week's grace. Then a late fee, and the power is cut until you pay.",
-    "After Chapter 1, three weeks behind, the bank takes a car from your lot. A month behind, the bank wants a word.",
-    "Standard mode: going under closes the shop, but you keep your rank, badges and story, and start over in Old Hank's barn.",
-    "Owner mode, picked when you make a mechanic: the bank gives one last chance, a loan paid back from your fees. Go under again and it's over for good.",
-    "Never mid-job and never in Chapter 1."
+    "A game day is 8 minutes of play. Short on cash: a late notice, then a late fee and the power cut.",
+    "After Chapter 1, the bank takes a lot car, then closes the shop.",
+    "Standard: start over in Old Hank's barn. Owner: one last-chance loan, then it's over."
    ],
    "see": [
     "shop_bays",
@@ -2075,9 +2072,7 @@
     "power",
     "owner",
     "bank",
-    "loan",
-    "bankrupt",
-    "late"
+    "loan"
    ]
   }
  ],

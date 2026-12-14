@@ -2920,8 +2920,8 @@ int main(int argc, char** argv) {
         const SDL_Rect& v = ui.current().view3d;
         constexpr float w = 58, h = 18, gap = 4;
         const int plates = n + (grow ? 1 : 0);
-        float x = float(v.x) + std::floor((float(v.w) - (float(plates) * (w + gap) - gap)) / 2);
-        for (int b = 0; b < plates; ++b, x += w + gap) out.push_back({SDL_FRect{x, float(v.y) + 4, w, h}, b < n ? b : -1});
+        float x = float(v.x) + 4;  // under the "Use arrow keys" strip, clear of ASSEMBLED and the dyno badge on the right
+        for (int b = 0; b < plates; ++b, x += w + gap) out.push_back({SDL_FRect{x, float(v.y) + 24, w, h}, b < n ? b : -1});
         return out;
     };
     auto bay_plate_click = [&](float x, float y) {
@@ -9397,11 +9397,12 @@ int main(int argc, char** argv) {
             for (const auto& pl : plates) {
                 const bool cur = pl.bay == m->bay;
                 const bool hot = mouse.x >= pl.r.x && mouse.x < pl.r.x + pl.r.w && mouse.y >= pl.r.y && mouse.y < pl.r.y + pl.r.h;
-                set_rgba(cur ? card_edge : SDL_Color{0, 0, 0, 255}, cur ? 230 : hot ? 220 : 170);
+                set_rgba(SDL_Color{0, 0, 0, 255}, cur ? 235 : hot ? 210 : 150);  // white text stays readable on every plate
                 fill_at(ren, draw, pl.r);
-                set_rgba(cur ? SDL_Color{0, 0, 0, 255} : card_edge, 255);
+                set_rgba(cur || hot ? card_edge : SDL_Color{120, 120, 120, 255}, 255);
                 rect_at(ren, draw, pl.r);
-                std::string t = pl.bay >= 0 ? "BAY " + std::to_string(pl.bay + 1) : "+ BAY";
+                if (cur) { SDL_FRect in{pl.r.x + 1, pl.r.y + 1, pl.r.w - 2, pl.r.h - 2}; rect_at(ren, draw, in); }  // the bay you're in: a double gold edge
+                std::string t = pl.bay >= 0 ? "BAY " + std::to_string(pl.bay + 1) : "ADD BAY";
                 const float tx = pl.r.x + (pl.r.w - float(font_tiny.width(t))) / 2 - (pl.bay >= 0 ? 4 : 0);
                 font_tiny.draw(draw, t, tx, pl.r.y + std::floor((pl.r.h - float(font_tiny.height())) / 2));
                 if (pl.bay >= 0) {  // the bay's state: gray empty, yellow working, green done, red late
