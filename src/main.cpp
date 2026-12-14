@@ -4273,7 +4273,7 @@ int main(int argc, char** argv) {
                 else para("Hires work their flip while their bay has no customer job. They get their share of a profit and none of a loss.");
                 y += 2;
                 for (const gh::Staff* hs : hires) {
-                    if (y + bh * 2 + 4 > body.y + body.h) break;
+                    if (y + bh * 2 + lh + 4 > body.y + body.h) break;
                     const std::string who = hs->name.substr(0, hs->name.find(' '));
                     const auto f = gh::flips::of(*m, hs->id);
                     const float x0 = body.x, bw = 74;
@@ -4301,7 +4301,9 @@ int main(int argc, char** argv) {
                         }
                     } else {
                         const int pct = int(gh::flips::progress(*f) * 100);
-                        if (drawing) text(f->name + ", paid $" + std::to_string(int(f->paid)) + ", " + std::to_string(pct) + "% done. " + f->hint, x0, y + 3, body.w - bw * (f->state == gh::flips::State::working ? 1 : 2) - 8);
+                        if (drawing) text(f->name + ", paid $" + std::to_string(int(f->paid)) + ", " + std::to_string(pct) + "% done.", x0, y, body.w);
+                        y += lh;
+                        if (drawing) text(f->hint, x0, y + 3, body.w - bw * (f->state == gh::flips::State::working ? 1 : 2) - 8);
                         if (f->state == gh::flips::State::needs_ok) {
                             if (button({x0 + body.w - bw * 2 - 4, y, bw, bh}, "Pay $" + std::to_string(int(f->extra)))) {
                                 const float was = m->cash;

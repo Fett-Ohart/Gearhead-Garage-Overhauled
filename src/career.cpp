@@ -782,6 +782,7 @@ std::string extras_list(const Job& job, const CarDef& def, const std::vector<Dec
         if (e.kind != Job::Extra::deadline) { out += (out.empty() ? "Extras: " : "; ") + extra_label(e, def, decals); continue; }
         Job::Extra timed = e;  // the minutes as they play now (Job Timers)
         if ((timed.minutes = deadline_minutes(job, e)) <= 0) continue;
+        if (e.pay <= 0) continue;  // a plain time limit (the rank test car): the request already says it, no "$0 tip"
         out += (out.empty() ? "Extras: " : "; ") + extra_label(timed, def, decals);
     }
     return out.empty() ? out : out + ".";

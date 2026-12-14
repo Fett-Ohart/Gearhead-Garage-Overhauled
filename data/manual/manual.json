@@ -181,7 +181,11 @@
     "trade school",
     "specialty",
     "specialties"
-   ]
+   ],
+   "pic": {
+    "file": "manual/pics/ranks.png",
+    "caption": "The trade school's test car."
+   }
   },
   {
    "id": "first_job",
