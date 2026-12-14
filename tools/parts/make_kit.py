@@ -18,6 +18,7 @@ from kitlib import Kit                                  # noqa: E402
 import kitlib, textures                                 # noqa: E402
 import fitlib, wheels                                   # noqa: E402
 import interior                                         # noqa: E402
+import service_parts                                    # noqa: E402
 
 TOUCH = 0.8    # a part counts as touching its mount within this distance (units; 64 = 1 m)
 BOLT = 1.8     # a bolt must sit this close to its part's surface
@@ -112,7 +113,7 @@ def check(kit, ctx):
         if T is None:
             print('  no mesh', p['mesh']); ok = False; continue
         msg = []
-        if p['id'] in used or not (60 <= p['id'] < 100 or 160 <= p['id'] < 200 or 1060 <= p['id'] < 1100 or 1100 <= p['id'] < 1140 or 2100 <= p['id'] < 2200):
+        if p['id'] in used or not (60 <= p['id'] < 100 or 160 <= p['id'] < 200 or 1060 <= p['id'] < 1100 or 1100 <= p['id'] < 1140 or 2100 <= p['id'] < 2200 or 2300 <= p['id'] < 2310):
             msg.append('BAD ID'); ok = False
         V = T.reshape(-1, 3)
         if len(V) > 4000: V = V[np.random.default_rng(1).choice(len(V), 4000, replace=False)]
@@ -166,6 +167,7 @@ def main():
     mod.build(kit, ctx)
     lib_ids = getattr(mod, 'LIBRARY', None)
     fit_library(kit, ctx, [p['id'] for p in wheels.all_parts()] if lib_ids is None else lib_ids)
+    service_parts.add(kit, ctx)   # oil filter, engine oil, coolant, brake pads (service_parts.py)
     interior.add(kit, ctx, getattr(mod, 'CABIN', None))   # the INTERIOR tab parts (interior.py)
     tris = kit.write()
     interior.prune(out)
