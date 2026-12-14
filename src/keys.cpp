@@ -29,6 +29,7 @@ const std::vector<KeyAction>& key_actions() {
         {"view_reset", "Start View", SDLK_HOME},
         {"records", "Garage Records", SDLK_R},
         {"manual", "Shop Manual", SDLK_M},
+        {"stock_sheet", "StoreRoom Stock Sheet", SDLK_Y},  // Enhanced StoreRoom (stocksheet.h)
         {"bay_prev", "Previous Bay", SDLK_LEFTBRACKET},
         {"bay_next", "Next Bay", SDLK_RIGHTBRACKET},
         {"keysheet", "Keys Sheet (hold)", SDLK_K},  // Enhanced: lists the keys for the screen while held

@@ -22,7 +22,8 @@ struct ExtraPaint {
     const char* name;  // as the player sees it
     Rgb rgb;
     const char* source = "";  // "" a story reward (reward "paint"); "badge:<id>" opens with that badge (paint round 2, D3);
-                              // "holiday:<name>" a holiday reward, kept in Mechanic::paints like a story one
+                              // "holiday:<name>" a holiday reward, kept in Mechanic::paints like a story one;
+                              // "trade" only a customer's trade brings it (trades.h, K5), kept in Mechanic::paints
 };
 const std::vector<ExtraPaint>& extra_paints();
 // The holiday colors a holiday's visitor job (or, for "christmas", the first December Sleigh job) puts on the chart.
