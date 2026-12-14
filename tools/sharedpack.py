@@ -30,7 +30,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 STORE = os.environ.get('GH_SHARED_PACK', '/mnt/project-files/gearhead-rebuild-builds/shared-pack')
 ZIPS = ['/mnt/project-files/gearhead.zip', '/mnt/project-files/gearhead-sounds-ai.zip']
-VERSION = 1   # bump when the entry format or the stage commands change
+VERSION = 2   # bump when the entry format or the stage commands change
 CHUNK = 400 * 1000 * 1000
 KEEP = 1   # entries kept per stage: the project folder has a total size limit (about 10 GB), keep one copy
 SRC_LIST = os.path.join(HERE, 'sharedpack_remodel_src.txt')
@@ -400,7 +400,7 @@ def base_cmds(out):
 def vehicle_cmds(out, rm):
     cm = os.path.join(HERE, 'carmodels')
     return ([['sh', os.path.join(HERE, 'remodel', 'remodel_all.sh'), out, rm]] +
-            [[sys.executable, '-I', os.path.join(cm, f'ship_{s}.py'), out, rm] for s in ('bikes', 'cars', 'rigs', 'offroad')] +
+            [[sys.executable, '-I', os.path.join(cm, f'ship_{s}.py'), out, rm] for s in ('bikes', 'cars', 'rigs', 'offroad', 'tractors')] +
             [[rm, 'accessories', out]])
 
 
@@ -412,7 +412,7 @@ def check_steps():
     """The vehicle steps here must be the ones build_assets.py runs with --gh-remodel (same scripts, same order)."""
     src = open(os.path.join(HERE, 'build_assets.py')).read()
     theirs = re.findall(r"(remodel_all\.sh|ship_\w+\.py|'accessories')", src[src.index("step('Enhanced look of the official cars')"):])
-    mine = ['remodel_all.sh'] + [f'ship_{s}.py' for s in ('bikes', 'cars', 'rigs', 'offroad')] + ["'accessories'"]
+    mine = ['remodel_all.sh'] + [f'ship_{s}.py' for s in ('bikes', 'cars', 'rigs', 'offroad', 'tractors')] + ["'accessories'"]
     seen = []
     for t in theirs:
         if t not in seen:

@@ -679,7 +679,7 @@ PRICES = {
     "Loader Bucket": (150, 900), "Left Dual Tire": (120, 700), "Right Dual Tire": (120, 700), "Left Dual Wheel": (80, 420),
     "Right Dual Wheel": (80, 420), "Wheel Weights": (60, 360), "Weight Bracket": (30, 180), "Front Weights": (80, 480),
     "Twin Turbos": (600, 3200), "Intercooler": (150, 800), "Blower": (900, 4800), "Blower Scoop": (60, 360), "Chrome Stacks": (120, 700),
-    "Stack Flames": (60, 300), "Nitrous Kit": (300, 1600), "Pulling Hitch": (120, 700), "Wheelie Bars": (150, 800), "Kill Switch": (20, 120),
+    "Stack Flames": (60, 300), "Nitrous Kit": (300, 1600), "Pulling Hitch": (120, 700), "Hay Wagon": (250, 1400), "Wheelie Bars": (150, 800), "Kill Switch": (20, 120),
     "Party Stereo": (150, 800), "Pinstripes": (40, 240), "Bobblehead": (5, 30),
 }
 
@@ -700,7 +700,7 @@ BOLTS = {
     "Canopy": 4, "Cab Roof": 6, "Cab Glass": 4, "Cab Doors": 4, "Mirrors": 2, "Light Bar": 2, "Amber Beacon": 2, "Work Lights": 2,
     "Loader Frame": 6, "Loader Arms": 4, "Loader Bucket": 4, "Left Dual Tire": 0, "Right Dual Tire": 0, "Left Dual Wheel": ("ring", 8),
     "Right Dual Wheel": ("ring", 8), "Wheel Weights": ("ring", 6), "Weight Bracket": 4, "Front Weights": 2, "Twin Turbos": 6,
-    "Intercooler": 4, "Blower": 8, "Blower Scoop": 4, "Chrome Stacks": 4, "Stack Flames": 0, "Nitrous Kit": 4, "Pulling Hitch": 4,
+    "Intercooler": 4, "Blower": 8, "Blower Scoop": 4, "Chrome Stacks": 4, "Stack Flames": 0, "Nitrous Kit": 4, "Pulling Hitch": 4, "Hay Wagon": 4,
     "Wheelie Bars": 4, "Kill Switch": 2, "Party Stereo": 4, "Pinstripes": 0, "Bobblehead": 0,
 }
 
@@ -740,6 +740,7 @@ DEPS = [
     ("Front Axle", "remove", ["Left Front Wheel", "Right Front Wheel", "Tie Rod"]), ("Front Pedestal", "remove", ["Front Axle"]),
     ("Front Bolster", "remove", ["Front Axle", "Loader Frame"]), ("Loader Frame", "remove", ["Loader Arms"]),
     ("Loader Arms", "remove", ["Loader Bucket"]), ("Loader Bucket", "attach", ["Loader Arms"]),
+    ("Drawbar", "remove", ["Hay Wagon"]), ("Hay Wagon", "attach", ["Drawbar"]),
 ]
 for _s in SIDES:
     DEPS += [
@@ -830,6 +831,36 @@ def up_plow(m):
               part="Plow")
         m.tube(f"Plow Shank {k + 1}", [(xr - 60 - k * 12, G + 14, zz), (xr - 60 - k * 12, G + 26, zz)], 2, (0.75, 0.12, 0.10), region=GEAR,
                part="Plow")
+
+
+HAY = (0.86, 0.74, 0.36)
+BOARD = (0.55, 0.36, 0.20)
+
+
+def up_hay_wagon(m):
+    """Hay Wagon (holiday thread's Halloween hayride, and job 308's hay rides): a short flatbed wagon on the Drawbar,
+    with plank rails and three bales. Holiday parts (pumpkins, scarecrow, lanterns) attach to it."""
+    s = m.s
+    xr = s["axr"]
+    x0, x1, w = xr - 74, xr - 190, 34          # bed front/back (+x front), half width
+    xm, deck = (x0 + x1) / 2, G + 26
+    m.tube("Wagon Tongue", [(xr - 40, G + 28, 0), (x0 + 4, deck - 4, 0)], 2.2, CAST, region=GEAR, part="Hay Wagon")
+    m.box("Wagon Frame", (xm, deck - 5, 0), (x0 - x1 - 10, 4, 2 * w - 8), CAST, region=GEAR, edge=0.8, part="Hay Wagon")
+    m.box("Wagon Bed", (xm, deck, 0), (x0 - x1, 3, 2 * w), BOARD, region=GEAR, edge=0.6, part="Hay Wagon")
+    for k, xx in enumerate((x0 - 16, x1 + 16)):
+        for side, sg in (("Left", 1), ("Right", -1)):
+            m.rnd(f"Wagon Tire {k + 1}{side[0]}", (xx, G + 11, sg * (w - 2)), 11, 6, RUBBER, axis="z", region=GEAR, part="Hay Wagon")
+            m.rnd(f"Wagon Hub {k + 1}{side[0]}", (xx, G + 11, sg * (w + 1.5)), 5, 2, RED, axis="z", region=GEAR, part="Hay Wagon")
+    for side, sg in (("Left", 1), ("Right", -1)):
+        m.box(f"{side} Wagon Rail", (xm, deck + 16, sg * (w - 1)), (x0 - x1 - 4, 3, 2), BOARD, region=GEAR, edge=0.4, part="Hay Wagon")
+        for j in range(4):
+            xx = x1 + 4 + j * (x0 - x1 - 8) / 3
+            m.box(f"{side} Wagon Post {j + 1}", (xx, deck + 9, sg * (w - 1)), (2.4, 16, 2.4), BOARD, region=GEAR, edge=0.3, part="Hay Wagon")
+    m.box("Wagon Rail Back", (x1 + 1, deck + 16, 0), (2, 3, 2 * w - 2), BOARD, region=GEAR, edge=0.4, part="Hay Wagon")
+    for j, (bx, bz, by) in enumerate(((xm + 26, 12, 0), (xm + 26, -12, 0), (xm - 20, 0, 0))):
+        m.box(f"Hay Bale {j + 1}", (bx, deck + 8 + by, bz), (36, 13, 20), HAY, region=GEAR, edge=2.5, part="Hay Wagon")
+        m.box(f"Hay Bale {j + 1} Twine", (bx, deck + 8 + by, bz), (2, 13.4, 20.4), (0.55, 0.40, 0.20), region=GEAR, edge=0.2,
+              part="Hay Wagon")
 
 
 def up_racing_seat(m):
@@ -943,6 +974,7 @@ def full_kit(m, *, cab=False, loader=True, duals=True, hot=True, show=True, gard
         up_remotes(m)
         up_snow_blade(m)
         up_plow(m)
+        up_hay_wagon(m)
     if loader and not garden:
         up_loader(m)
     if duals and not garden:
@@ -971,7 +1003,7 @@ def full_kit(m, *, cab=False, loader=True, duals=True, hot=True, show=True, gard
     mark_custom(m, n)
     swaps = [("Exhaust Stack", ["Chrome Stacks"]), ("Seat", ["Racing Seat"]), ("Turbocharger", ["Twin Turbos"]),
              ("Air Cleaner", ["Blower"]), ("Weight Bracket", ["Loader Frame"]), ("Drawbar", ["Pulling Hitch", "Quick Hitch"]),
-             ("Snow Blade", ["Plow", "Wheelie Bars"]), ("Seat Umbrella", ["Canopy", "Cab Roof"]), ("Left Dual Wheel", ["Left Rear Monster Tire"]),
+             ("Snow Blade", ["Plow", "Wheelie Bars"]), ("Hay Wagon", ["Plow", "Snow Blade", "Wheelie Bars", "Pulling Hitch"]), ("Seat Umbrella", ["Canopy", "Cab Roof"]), ("Left Dual Wheel", ["Left Rear Monster Tire"]),
              ("Right Dual Wheel", ["Right Rear Monster Tire"])]
     if "cab" in stock:  # no umbrella or canopy over a cab
         swaps = [x for x in swaps if x[0] != "Seat Umbrella"]
