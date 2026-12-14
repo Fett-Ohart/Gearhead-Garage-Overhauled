@@ -987,6 +987,7 @@ def finish_car(m, g, d, shell=(), parts=None):
     follow_side(m)
     rake_face(m)
     flush_lamps(m)  # 12.36: lamps set into the body, not standing out of it (depth.py)
+    open_bay(m)  # 12.37: before the kit, so parts set on the body (flags, scoops) find the real surface
     dress(m, g)
     hood_clear(m)
     add_kit(m, g, d)
@@ -1006,6 +1007,66 @@ def finish_car(m, g, d, shell=(), parts=None):
     swap_sides(m)
     scale_model(m, g.get("scale", OFFICIAL_SCALE))
     return m
+
+
+def open_bay(m):
+    """12.37: the body core (and a truck's Engine Bay box) ran solid up to the hood, so with the hood off the engine
+    sat under a painted lid. Under the hood's own length the body drops to a floor just under the engine block; the
+    steps at the hood's ends are the firewalls. Works for a rear engine cover too (Ford GT). A cab-over (no Hood
+    part) keeps its engine under the cab."""
+    hood = [p for p in m.pieces if part_of(p) == "Hood"]
+    block = [p for p in m.pieces if p["name"] == "Engine Block"]
+    if not hood or not block:
+        return
+    main = max(hood, key=lambda p: p["size"][0] * p["size"][2])  # the lid itself, not its vents or slats
+    hx0, hx1 = piece_box(main)[0][0], piece_box(main)[1][0]
+    blo = [piece_box(p) for p in block]
+    bx = sum(lo[0] + hi[0] for lo, hi in blo) / (2 * len(blo))
+    if not hx0 < bx < hx1:
+        return  # the engine is not under the hood (the hood is a trunk lid)
+    floor = min(lo[1] for lo, hi in blo) - 1.0
+    ex0, ex1 = min(lo[0] for lo, hi in blo), max(hi[0] for lo, hi in blo)
+    for p in m.pieces:
+        if not p.get("node", "").startswith("$0") or p["shape"] not in ("Shell", "Box") or any(p.get("rot") or [0]):
+            continue
+        lo, hi = piece_box(p)
+        if not (lo[0] < ex1 and hi[0] > ex0 and lo[2] < 0 < hi[2] and hi[1] > floor + 2):
+            continue
+        cx, cy = p["pos"][0], p["pos"][1]
+        fy = floor - cy
+        if p["shape"] == "Box":
+            if lo[0] < hx0 - 2 or hi[0] > hx1 + 2:
+                continue  # a box running past the hood is not a bay
+            y0 = lo[1]
+            p["size"][1] = round(max(1.0, floor - y0), 3)
+            p["pos"][1] = round(y0 + p["size"][1] / 2, 3)
+            continue
+        c0, c1 = hx0 + 0.5 - cx, hx1 - 0.5 - cx
+        inside = lambda x: c0 <= x <= c1
+        secs = [list(s) for s in p["sections"]]
+        if not any(inside(s[0]) for s in secs) and not any(a[0] < c0 and b_[0] > c1 for a, b_ in zip(secs, secs[1:])):
+            continue
+
+        def at(x):
+            for a, b_ in zip(secs, secs[1:]):
+                if a[0] <= x <= b_[0]:
+                    t = (x - a[0]) / max(1e-6, b_[0] - a[0])
+                    return [round(a[k] + (b_[k] - a[k]) * t, 3) for k in range(6)] + list(a[6:])
+            return None
+
+        def low(s):
+            s = list(s)
+            s[2] = round(max(s[1] + 1.0, min(s[2], fy)), 3)
+            return s
+        out = []
+        for x_edge, inward in ((c0, 1), (c1, -1)):
+            full, cut = at(x_edge - inward * 1.0), at(x_edge)
+            if full is not None and cut is not None:
+                full[0], cut[0] = round(x_edge - inward * 1.0, 3), round(x_edge, 3)
+                out += [full, low(cut)]
+        out += [low(s) if inside(s[0]) else s for s in secs]
+        out.sort(key=lambda s: s[0])
+        p["sections"] = out
 
 
 _SIDE = re.compile(r"\b(Left|Right)\b")
