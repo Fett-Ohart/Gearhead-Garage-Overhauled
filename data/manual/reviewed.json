@@ -69,7 +69,7 @@
  "Shop Manual": "6ca0c979",
  "Tooltips": "8641ae94",
  "Enhanced or Original at first launch": "fd56b455",
- "Settings panel": "fd1a8475",
+ "Settings panel": "a350cdf5",
  "Modern screens": "79b82a0d",
  "Frame rate cap": "7c1f9e3c",
  "Keyboard shortcuts": "169ff294",
@@ -96,6 +96,8 @@
  "Off-road": "072f20fc",
  "Car interiors": "be2c91e7",
  "American spelling": "7a4026c5",
+ "New 3D engine": "dc86bc92",
+ "Drive-out": "1ef3090b",
  "Full parts range": "5bd5ae24",
  "Deadlines grow with the work": "82622108",
  "Tuner and heavy-duty parts": "d80c9517",
@@ -104,5 +106,10 @@
  "Shop bills": "297f49e7",
  "Owner mode": "a4c04805",
  "Detailed parts": "44372993",
- "Realistic bolt counts": "ad0576ab"
+ "Realistic bolt counts": "ad0576ab",
+ "Trades": "b908f791",
+ "StoreRoom": "7722c757",
+ "Keys sheet": "131e2ad8",
+ "Continue plate": "e6104639",
+ "Drag Lock": "905fafac"
 }

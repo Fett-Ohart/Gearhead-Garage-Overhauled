@@ -131,7 +131,7 @@
    "section": "Getting Started",
    "title": "Mechanics and Skill",
    "basics": [
-    "Click NEW and type a name to start a mechanic. Click a name to play. DELETE frees a slot for good."
+    "Click NEW and type a name to start a mechanic. Click a name to play. DELETE frees a slot for good. CONTINUE signs in the mechanic who played last."
    ],
    "depth": [
     "Skill climbs from Learning to Novice, Handy, Expert and Mekada as you finish story jobs, earn money and do random jobs. Higher skill brings tougher jobs, better pay and rarer cars.",
@@ -205,10 +205,10 @@
    "section": "Getting Started",
    "title": "Keyboard Shortcuts",
    "basics": [
-    "1 to 4 pick the Workshop tabs. W Workshop, B Catalog, L Car Lot, J Junkyard, A Auction, H Get A Job or Job Help, C Show Condition, P Photo mode, R Records, M this Manual."
+    "1 to 4 pick the Workshop tabs. W Workshop, B Catalog, L Car Lot, J Junkyard, A Auction, H Get A Job or Job Help, C Show Condition, P Photo mode, R Records, M this Manual. Hold K to see every key for the screen you are on."
    ],
    "depth": [
-    "Change any key on the Keys page in Settings. The new key shows in the tooltips and here in the game.",
+    "Change any key on the Keys page in Settings (Keys tab). The new key shows in the tooltips, on the keys sheet and here in the game.",
     "Page Up and Page Down step through the Parts Bin, catalog, junkyard, car lot and lists. The mouse wheel scrolls the Parts Bin and turns catalog pages."
    ],
    "see": [
@@ -218,7 +218,9 @@
    "words": [
     "hotkeys",
     "shortcut",
-    "bind"
+    "bind",
+    "keys sheet",
+    "cheat sheet"
    ]
   },
   {
@@ -270,12 +272,12 @@
    "section": "Settings",
    "title": "Settings",
    "basics": [
-    "Settings sets the window, scaling, frame cap, sound and music, and how the game looks and plays. Open it from the sign-in screen or the Esc menu."
+    "Settings sets the window, scaling, frame cap, sound and music, and how the game looks and plays. Open it from the sign-in screen or the Esc menu. Its five tabs are Look, Sound, Game, Keys and Access."
    ],
    "depth": [
-    "Display: Window Size, Screen, Scaling (sharp, smooth or pixel), VSync and Frame Cap.",
-    "Look: Artwork, UI Style, Workshop, Car Lot, Auction, Wide Screen and Parts Bin.",
-    "Game: Enhanced or Original, the Changes List, Keys, Pause When Away, Small Text, Condition Colors, Ask Again, Tooltips and Holiday Events."
+    "Look: Window Size, Screen, Scaling (sharp, smooth or pixel), VSync, Frame Cap, Artwork, UI Style, Workshop, Car Lot, Auction, Wide Screen and Parts Bin.",
+    "Sound: Sound Effects and Music. Game: Enhanced or Original, the Changes List, Pause When Away, Ask Again and Holiday Events. Keys: the Keys page and Drag Lock. Access: Text Size, Condition Colors and Tooltips.",
+    "Reset puts the tab shown back to how it came; the window size and Enhanced or Original stay. Start typing to find a setting on any tab; Backspace or Esc clears it. Tab steps through the tabs."
    ],
    "pic": {
     "file": "manual/pics/settings.png",
@@ -283,6 +285,7 @@
    },
    "see": [
     "enhanced_original",
+    "look_3d",
     "ui_styles",
     "comfort",
     "keys"
@@ -301,12 +304,41 @@
     "Some looks have their own row as well, like Workshop, Car Lot and Auction, so you can keep one classic and the rest new."
    ],
    "see": [
-    "settings"
+    "settings",
+    "look_3d"
    ],
    "words": [
     "classic",
     "changes",
     "original game"
+   ]
+  },
+  {
+   "id": "look_3d",
+   "tab": "start",
+   "section": "Settings",
+   "title": "The 3D Look",
+   "basics": [
+    "Enhanced draws every 3D scene with real light: paint has a clear coat, chrome is a mirror, and windows are tinted glass you can see the seats through."
+   ],
+   "depth": [
+    "Cars, bikes, rigs and people cast real shadows, softer at night when the lamps take over.",
+    "Paint finishes reflect the real surroundings: candy and chrome sharp, satin soft. Original keeps the 1999 3D."
+   ],
+   "pic": {
+    "file": "manual/pics/workshop.png",
+    "caption": "Clear coat, chrome and tinted glass in the bay."
+   },
+   "see": [
+    "enhanced_original",
+    "settings"
+   ],
+   "words": [
+    "graphics",
+    "shadows",
+    "reflections",
+    "glass",
+    "chrome"
    ]
   },
   {
@@ -376,7 +408,8 @@
    "depth": [
     "Text Size: Large Hints makes hints and hover info bigger. Large draws every letter about a quarter bigger, for a TV or across the room.",
     "Ask Again brings back the Buy, Repair and Scrap boxes you checked Dont ask again on.",
-    "Tooltips On shows a button's name, what it does and its key when the pointer rests on it."
+    "Tooltips On shows a button's name, what it does and its key when the pointer rests on it.",
+    "Drag Lock On (Keys tab): click a Parts Bin part to pick it up, then click where it goes. Right-click or Esc lets go."
    ],
    "pic": {
     "file": "manual/pics/large_text.png",
@@ -390,7 +423,8 @@
     "color blind",
     "text size",
     "pause",
-    "tooltips"
+    "tooltips",
+    "drag lock"
    ]
   },
   {
@@ -1458,6 +1492,30 @@
    ]
   },
   {
+   "id": "storeroom",
+   "tab": "work",
+   "section": "Parts and the Catalog",
+   "title": "The StoreRoom",
+   "basics": [
+    "Spare parts of any car wait here for later. Buy it for $400 after a few jobs.",
+    "Drag parts onto STORE. The wall clipboard or Y opens the stock sheet."
+   ],
+   "depth": [
+    "Tires share a spot four to one. Blocks, hoods and frames take more, on the low shelves.",
+    "It starts with 8 spots. More shelving grows it to 24, 48, 96 and 160.",
+    "Leftover parts move here when the last car of a model leaves."
+   ],
+   "pic": {
+    "file": "manual/pics/storeroom.png",
+    "caption": "The stock sheet on its clipboard."
+   },
+   "see": [
+    "parts_bin",
+    "catalog",
+    "junkyard"
+   ]
+  },
+  {
    "id": "paint",
    "tab": "work",
    "section": "Paint and Decals",
@@ -1750,7 +1808,8 @@
     "Click Get A Job in the Workshop. Read the request, then OK takes the job. Fix what the customer asked for and the job ends."
    ],
    "depth": [
-    "The job box shows the difficulty and fee, and lists extra rules: a paint color, a budget, or which tabs you may use. On a job you spend the job budget, not your own money."
+    "The job box shows the difficulty and fee, and lists extra rules: a paint color, a budget, or which tabs you may use. On a job you spend the job budget, not your own money.",
+    "When the job is done the bay door rolls up and the customer drives off. Click to skip it."
    ],
    "pic": {
     "file": "manual/pics/job_request.png",
@@ -2030,6 +2089,32 @@
    "live_empty": "Nobody yet."
   },
   {
+   "id": "trades",
+   "tab": "jobs",
+   "section": "Jobs",
+   "title": "Trades",
+   "basics": [
+    "A customer short on cash may offer a trade for part of the fee: a used part, four tires or rims, decals, or a rare color. Take it or the cash."
+   ],
+   "depth": [
+    "Parts can fit vehicles you don't own yet. Regulars trade better, hagglers may add a part, sell pile buyers may swap.",
+    "Rarely, a regular offers a junked chassis. Restore it to 100% for a badge and a wall photo."
+   ],
+   "pic": {
+    "file": "manual/pics/job_trade.png",
+    "caption": "Cash, or a part and less cash."
+   },
+   "see": [
+    "customers"
+   ],
+   "words": [
+    "trade",
+    "swap",
+    "chassis",
+    "barter"
+   ]
+  },
+  {
    "id": "holidays",
    "tab": "jobs",
    "section": "Jobs",
@@ -2213,6 +2298,8 @@
   "Class accessories": "new_parts",
   "Off-road": "offroad",
   "Car interiors": "interior",
+  "New 3D engine": "look_3d",
+  "Drive-out": "jobs_basics",
   "Full parts range": "new_parts",
   "Tuner and heavy-duty parts": "new_parts",
   "Deadlines grow with the work": "job_extras",
@@ -2220,6 +2307,11 @@
   "Shop bills": "bills",
   "Owner mode": "bills",
   "Detailed parts": "new_parts",
-  "Realistic bolt counts": "bolts"
+  "Realistic bolt counts": "bolts",
+  "Trades": "trades",
+  "StoreRoom": "storeroom",
+  "Keys sheet": "keys",
+  "Drag Lock": "comfort",
+  "Continue plate": "mechanics"
  }
 }
