@@ -131,7 +131,7 @@ Renderer3D::Renderer3D(SDL_Renderer* r2d) : r2d_(r2d) {
     if (!dev_) { error_ = "no GPU device (3D needs the Vulkan or Direct3D 12 renderer)"; return; }
     if (const char* c = std::getenv("GH_TEST_CLIP")) {  // test switch: a cutaway plane "a,b,c,d" on the cars
         float v[4] = {0, 0, 0, 1};
-        if (std::sscanf(c, "%f,%f,%f,%f", &v[0], &v[1], &v[2], &v[3]) == 4) set_clip(true, v[0], v[1], v[2], v[3]);
+        if (std::sscanf(c, "%f,%f,%f,%f", &v[0], &v[1], &v[2], &v[3]) == 4) { set_clip(true, v[0], v[1], v[2], v[3]); clip_test_ = true; }
     }
     const SDL_GPUShaderFormat formats = SDL_GetGPUShaderFormats(dev_);
 
@@ -441,7 +441,7 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
         VertUniforms vu;
         std::memcpy(vu.view_proj, vp.m, sizeof vu.view_proj);
         std::memcpy(vu.model, it.transform.m, sizeof vu.model);
-        if (clip_on_ && it.model->vehicle) std::memcpy(vu.clip, clip_, sizeof vu.clip);
+        if (clip_on_ && (it.clip || (clip_test_ && it.model->vehicle))) std::memcpy(vu.clip, clip_, sizeof vu.clip);
         SDL_PushGPUVertexUniformData(cmd, 0, &vu, sizeof vu);
         SDL_GPUBufferBinding vbind{it.model->vbuf, 0};
         SDL_BindGPUVertexBuffers(pass, 0, &vbind, 1);
@@ -962,7 +962,7 @@ SDL_Texture* Renderer3D::draw_look3(int w, int h, const Camera& cam, const std::
             VertUniforms vu;
             std::memcpy(vu.view_proj, view_proj.m, sizeof vu.view_proj);
             std::memcpy(vu.model, it.transform.m, sizeof vu.model);
-            if (clip_on_ && it.model->vehicle) std::memcpy(vu.clip, clip_, sizeof vu.clip);
+            if (clip_on_ && (it.clip || (clip_test_ && it.model->vehicle))) std::memcpy(vu.clip, clip_, sizeof vu.clip);
             vu.misc[0] = pi < it.model->depth_push.size() ? it.model->depth_push[pi] * kDepthPush : 0.0f;
             VertUniforms pu;
             SDL_PushGPUVertexUniformData(cmd, 0, part_vertex_uniforms(it, p, vu, pu) ? &pu : &vu, sizeof vu);
