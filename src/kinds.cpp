@@ -45,6 +45,12 @@ std::vector<KindProfile>& profiles() {
 
 }  // namespace
 
+std::string kind_tab_picture(const std::string& slot, const std::string& word, bool down) {
+    std::string w = word;
+    for (char& c : w) c = c == ' ' ? '_' : char(std::tolower(static_cast<unsigned char>(c)));
+    return "gfx/Gfx24/tabs/" + slot + "_" + w + (down ? "_dn.png" : "_up.png");
+}
+
 SizeClass size_class_from(const std::string& s) {
     if (s == "small") return SizeClass::small;
     if (s == "large") return SizeClass::large;
@@ -106,6 +112,11 @@ bool kind_profile_from_json(const nlohmann::json& j, KindProfile& out, std::stri
     k.hitch = j.value("hitch", false);
     k.interior = j.value("interior", false);
     if (j.contains("tri_budget") && j["tri_budget"].is_number_integer()) k.tri_budget = std::max(1000, j["tri_budget"].get<int>());
+    if (j.contains("tabs") && j["tabs"].is_object()) {
+        static const char* keys[3] = {"engine", "body", "gear"};
+        for (int i = 0; i < 3; ++i)
+            if (j["tabs"].contains(keys[i]) && j["tabs"][keys[i]].is_string()) k.tabs[size_t(i)] = j["tabs"][keys[i]].get<std::string>();
+    }
     if (auto it = j.find("decal_spots"); it != j.end() && it->is_array())
         for (const auto& e : *it)
             if (e.is_string()) k.decal_spots.push_back(e.get<std::string>());
@@ -162,6 +173,12 @@ nlohmann::json kind_profile_to_json(const KindProfile& k) {
     j["hitch"] = k.hitch;
     if (k.interior) j["interior"] = true;
     j["tri_budget"] = k.tri_budget;
+    if (!k.tabs[0].empty() || !k.tabs[1].empty() || !k.tabs[2].empty()) {
+        static const char* keys[3] = {"engine", "body", "gear"};
+        auto& t = j["tabs"] = nlohmann::json::object();
+        for (int i = 0; i < 3; ++i)
+            if (!k.tabs[size_t(i)].empty()) t[keys[i]] = k.tabs[size_t(i)];
+    }
     j["decal_spots"] = k.decal_spots;
     if (!k.standard.empty()) {
         auto rows = [](const std::vector<StandardRow>& v) {

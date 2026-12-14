@@ -65,6 +65,10 @@ struct KindProfile {
     bool interior = false;         // has an inside: the Workshop shows an INTERIOR tab for the marked pieces (campers, RVs, cars, semis)
     StandardKit standard;          // the standard parts list (empty: no check)
     int tri_budget = 60000;        // A3: triangles a made one should stay within (the Model Creator's meter, model check)
+    // E1: the workshop's ENGINE, BODY and RUNNING GEAR tabs renamed for this type ("" = the original words). The
+    // pictures come from tools/skins/make_kind_tabs.py; classic art has only the tabs' own letters
+    // (A B C D E G I L M N O P R T U Y), so the pack build stops on any other.
+    std::array<std::string, 3> tabs;
     std::vector<KindSet> sets;     // shipped sets with their own share of this type's picks (cars: the 2000s cars)
 };
 
@@ -75,6 +79,8 @@ void set_kind_profile_for_tests(const KindProfile& k);  // adds or replaces one 
 const std::vector<KindProfile>& kind_profiles();
 // The profile for a "kind" string ("" or unknown: car).
 const KindProfile& kind_profile(const std::string& id);
+// The pack picture of a renamed tab: gfx/Gfx24/tabs/<slot>_<word>_{up,dn}.png (word lower case, spaces as _).
+std::string kind_tab_picture(const std::string& slot, const std::string& word, bool down);
 // A vehicle's profile (a def given only kind = bike reads as the bike type).
 inline const KindProfile& kind_profile(const CarDef& def) {
     return kind_profile(def.kind_id.empty() || def.kind_id == "car" ? std::string(vehicle_kind_name(def.kind)) : def.kind_id);

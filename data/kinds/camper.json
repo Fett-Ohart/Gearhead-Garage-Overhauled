@@ -5,5 +5,6 @@
  "parts": [30, 50], "bolts": [50, 100],
  "tyres": "camper", "prices": "car", "size": "normal", "length": 320,
  "engine": false, "hitch": true, "interior": true,
+ "tabs": {"engine": "UTILITY"},
  "engines": [], "decal_spots": []
 }

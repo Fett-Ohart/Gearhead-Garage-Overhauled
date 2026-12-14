@@ -137,6 +137,34 @@ TEST(kinds_json_round_trip_and_errors) {
     CHECK(back.share == 1.0f && back.length >= 20);
 }
 
+TEST(kinds_tab_names) {
+    // E1: a type renames the workshop tabs; the pictures come from tools/skins/make_kind_tabs.py
+    gh::KindProfile k;
+    std::string err;
+    CHECK(gh::kind_profile_from_json({{"id", "x"}, {"tabs", {{"engine", "UTILITY"}, {"gear", "RUNNING GEAR"}}}}, k, err));
+    CHECK(k.tabs[0] == "UTILITY" && k.tabs[1].empty() && k.tabs[2] == "RUNNING GEAR");
+    gh::KindProfile back;
+    CHECK(gh::kind_profile_from_json(gh::kind_profile_to_json(k), back, err) && back.tabs == k.tabs);
+    CHECK(!gh::kind_profile_to_json(gh::kind_profile("car")).contains("tabs"));  // the car keeps the original words
+    CHECK(gh::kind_tab_picture("gear", "Running Gear", true) == "gfx/Gfx24/tabs/gear_running_gear_dn.png");
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::load_kind_profiles(p);
+    CHECK(gh::kind_profile("camper").tabs[0] == "UTILITY" && gh::kind_profile("trailer").tabs[0] == "UTILITY");
+    CHECK(gh::kind_profile("rv").tabs[0].empty());  // an RV has an engine
+    static const char* slots[3] = {"engine", "body", "gear"};
+    for (const char* id : {"camper", "trailer", "rv", "rig", "atv", "kart", "bike", "car"})
+        for (int i = 0; i < 3; ++i)
+            if (const std::string& w = gh::kind_profile(id).tabs[size_t(i)]; !w.empty())
+                for (bool down : {false, true}) {
+                    const std::string pic = gh::kind_tab_picture(slots[i], w, down);
+                    CHECK(p.exists(pic));
+                    for (const char* style : {"steel", "garage", "comic"})
+                        CHECK(p.exists(std::string("skins/") + style + "/" + pic));
+                }
+    gh::reset_kind_profiles();
+}
+
 TEST(kinds_with_noun) {
     gh::KindProfile k = atv_profile();
     CHECK(gh::with_noun("Fix the whole car please.", k) == "Fix the whole quad please.");
