@@ -25,7 +25,6 @@ The brakes squeal every time I stop. The whole street knows I'm coming.
 There's a grinding noise when I hit the brakes. That can't be good.
 It takes a little longer to stop than it used to.
 The pedal feels soft and I'd like to keep stopping.
-I can hear metal on metal when I brake. I'm told that means pads.
 @service event=brakes age=teen
 My mom heard the brakes squeal in the driveway and sent me straight here.
 @service event=brakes age=senior
@@ -33,7 +32,7 @@ I don't stop as fast as I used to. Neither do my brakes.
 @service event=brakes mood=worried,panicked
 I almost didn't stop in time yesterday. Please do the brakes.
 @service event=brakes vehicle=rig,camper
-Hauling that much weight, I want good brake pads under me.
+Hauling that much weight, I want good brakes under me.
 
 @service event=battery
 It won't start on cold mornings. I've been getting jumps from the neighbor.
@@ -95,3 +94,5 @@ My buddy rode with me and grabbed the door handle at every light.
 I saw steam coming out from under the hood. I pulled right over.
 @service event=battery
 I left the lights on overnight. Twice. The battery's done.
+@service event=brakes vehicle=car,bike,camper
+I can hear metal on metal when I brake. I'm told that means pads.
