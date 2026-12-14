@@ -151,6 +151,33 @@
    ]
   },
   {
+   "id": "ranks",
+   "tab": "start",
+   "section": "Getting Started",
+   "title": "Ranks and Steps",
+   "basics": [
+    "Each skill has three steps, I, II and III, earned with jobs. Your rank shows on the sign-in screen."
+   ],
+   "depth": [
+    "Past Mekada come Master Mekada (Chapters 3 and 4 done at Mekada III) and Grand Mekada (Chapter 5 done at Master III).",
+    "Every step takes a little off Catalog prices, and a framed certificate on the bay wall shows your rank. Garage Records also names your shop: Corner Shop, Garage, Auto Center or Big Garage."
+   ],
+   "see": [
+    "mechanics",
+    "shop_bays"
+   ],
+   "words": [
+    "rank",
+    "ranks",
+    "step",
+    "steps",
+    "master mekada",
+    "grand mekada",
+    "certificate",
+    "shop rank"
+   ]
+  },
+  {
    "id": "first_job",
    "tab": "start",
    "section": "Getting Started",
@@ -1861,7 +1888,7 @@
    ],
    "depth": [
     "Semis have the most parts and bolts. Campers have no engine, so their ENGINE tab reads UTILITY. Fix their insides on the INTERIOR tab.",
-    "Campers come from the start. RVs need 25 jobs and a Heavy Bay, semis Chapter 5.",
+    "Campers come from the start. RVs need 25 jobs and a Heavy Bay, rigs Chapter 5.",
     "The Catalog sells upgrades for them, and its decals have a Rigs page.",
     "In the Model Creator, mark living area pieces Inside for the INTERIOR tab."
    ],
@@ -2840,6 +2867,7 @@
   "Story fees": "money",
   "Diagnose jobs": "diagnose",
   "Shop looks": "shop_looks",
+  "Ranks": "ranks",
   "Farm tractors": "tractors"
  }
 }

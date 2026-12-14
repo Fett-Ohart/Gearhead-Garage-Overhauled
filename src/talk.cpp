@@ -64,10 +64,10 @@ const std::vector<std::string> kCats = {
     "angry_deadline", "haggle_ask", "haggle_yes", "haggle_firm", "haggle_walk", "call", "call_pay", "mystery", "mystery_hint1",
     "mystery_hint2", "bad_short", "bad_check", "payback", "find_ask", "find_done", "find_expired", "holiday", "legend",
     "legend_thank", "grownup", "tip", "extra_hp", "extra_handling", "twist", "pile_ask", "pile_sold", "pile_kept", "trade_ask", "trade_ask_goods", "trade_took", "trade_cash", "haggle_trade", "haggle_trade_goods", "pile_swap",
-    "pile_swap_goods", "pile_swap_took", "chassis_ask", "chassis_took", "service",
+    "pile_swap_goods", "pile_swap_took", "chassis_ask", "chassis_took", "service", "twin",
     "diag_symptom", "diag_where", "diag_hint1", "diag_hint2", "diag_hint3", "diag_listen", "diag_spot_on", "diag_ok", "diag_fumble",
     "diag_tell", "diag_cold", "diag_last_shop", "diag_guess", "diag_comeback", "diag_comeback_done", "diag_root"};
-const std::vector<std::string> kJobSlots = {"lastcar", "mycar", "referrer", "part", "minutes", "fee", "offer", "price", "pay", "decal",
+const std::vector<std::string> kJobSlots = {"twin", "lastcar", "mycar", "referrer", "part", "minutes", "fee", "offer", "price", "pay", "decal",
                                             "color", "wish", "upgrade", "rims", "tires", "hp", "handling", "where"};
 
 }  // namespace
@@ -240,6 +240,7 @@ void merge_people(const nlohmann::json& doc, const AssetPack& pack, Library& lib
         strings("vehicles", p->vehicles);
         if (e.contains("kind") && e["kind"].is_string()) p->kind = e["kind"].get<std::string>();
         if (e.contains("fav_color") && e["fav_color"].is_string()) p->fav_color = e["fav_color"].get<std::string>();
+        if (e.contains("twin") && e["twin"].is_string()) p->twin = e["twin"].get<std::string>();
     }
     // A role named after another person ("cop" on cop_2, "burgle" on burgle_3) brings that person's roles along,
     // so variants say the same role lines as the face they're a version of.
@@ -465,7 +466,7 @@ const std::map<std::string, std::vector<Age>>& slot_ages() {
         {"car", all}, {"vehicle", all}, {"vehicles", all}, {"part", all}, {"minutes", all}, {"fee", all}, {"offer", all},
         {"price", all}, {"fits", all}, {"mine", all}, {"pay", all}, {"decal", all}, {"color", all}, {"fav", all}, {"thing", all}, {"lastcar", all}, {"mycar", all},
         {"player", all}, {"referrer", all}, {"wish", all}, {"upgrade", all}, {"rims", all}, {"tires", all}, {"hp", all},
-        {"handling", all}, {"where", all}, {"sibling", all}, {"friend", all}, {"pet", all},
+        {"handling", all}, {"where", all}, {"sibling", all}, {"friend", all}, {"pet", all}, {"twin", all},
         {"kid", {Age::adult}},
         {"grandkid", {Age::senior}},
         {"parent", {Age::teen, Age::young}},
@@ -753,7 +754,7 @@ std::string short_car_name(const std::string& name, int car_id) {
 std::string vehicle_group(const std::string& kind_id) {
     if (kind_id == "bike") return "bike";
     if (kind_id == "atv" || kind_id == "kart" || kind_id == "offroad" || kind_id == "minibike") return "offroad";
-    if (kind_id == "rig") return "rig";
+    if (kind_id == "rig" || kind_id == "semi_trailer") return "rig";
     if (kind_id == "camper" || kind_id == "rv" || kind_id == "trailer") return "camper";
     return "car";
 }
@@ -1158,6 +1159,14 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
     if (!in.lot.empty()) c.slots["mycar"] = in.lot[pick(in.lot.size(), rnd)];
     if (!referrer.empty()) c.slots["referrer"] = referrer;
     fix_family(lib, c, rnd);
+    bool twin_met = false;  // twins (people.json "twin"): {twin} is the other one's first name
+    if (const Person* tw = who->twin.empty() ? nullptr : lib.person(who->twin)) {
+        std::string n = !tw->name.empty() ? tw->name : tw->call;
+        if (size_t sp = n.find(' '); sp != std::string::npos) n.resize(sp);
+        c.slots["twin"] = n;
+        auto tl = st.people.find(tw->id);
+        twin_met = tl != st.people.end() && tl->second.jobs > 0 && !c.back && rnd() < 0.7f;
+    }
     c.mood = pick_mood(*who, c, rnd);
     if (referral_bad && rnd() < 0.6f) c.mood = "unimpressed";
 
@@ -1283,6 +1292,7 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
                 if (tw.empty()) { tc.mood = m; tw = say(lib, st, "twist", tc, rnd, &story_then); }
             story = tw;
         }
+        if (story.empty() && follow.empty() && twin_met) story = say(lib, st, "twin", c, rnd);  // the other twin was in before
         if (story.empty() && follow.empty() && !service.empty()) {  // a service: why it's due, never a wreck story
             c.event = service;
             story = say(lib, st, "service", c, rnd);

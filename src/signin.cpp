@@ -1,5 +1,7 @@
 #include "signin.h"
 
+#include "ranks.h"
+
 #include "skill.h"
 
 namespace gh {
@@ -62,7 +64,8 @@ std::optional<SignIn::Cells> SignIn::cells(int row) const {
     const auto& m = roster_.at(row);
     if (!m) return std::nullopt;
     return Cells{m->name, skill_level(m->skill).name, format_time(m->work_time), std::to_string(m->own_car_count()),
-                 format_cash(m->cash), m->titles.empty() ? (m->owner ? std::string("Owner Mode") : std::string()) : title_on_show(*m)};
+                 format_cash(m->cash), m->titles.empty() ? (m->owner ? std::string("Owner Mode") : std::string()) : title_on_show(*m),
+                 ranks::name(*m)};
 }
 
 }  // namespace gh

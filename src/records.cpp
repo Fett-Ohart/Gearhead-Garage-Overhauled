@@ -1,5 +1,7 @@
 #include "records.h"
 
+#include "ranks.h"
+
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -62,6 +64,8 @@ std::vector<std::pair<std::string, std::string>> stat_lines(const Mechanic& m, s
     auto it = m.dates.find("since");
     return {
         {"Skill", skill_level(m.skill).name},
+        {"Rank", ranks::name(m)},
+        {"Shop", ranks::shop_rank(m)},
         {"Time In The Garage", hours(m.work_time)},
         {"Story Jobs Done", whole(m.completed_job_count())},
         {"Customer Jobs Done", whole(m.random_done)},

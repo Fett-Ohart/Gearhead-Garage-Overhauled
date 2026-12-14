@@ -27,7 +27,7 @@ public:
     // The filled row under the point, or -1.
     int row_at(float x, float y) const;
 
-    struct Cells { std::string name, skill, time, cars, cash, title; };  // title: the newest Chapter 2 title, or ""
+    struct Cells { std::string name, skill, time, cars, cash, title, rank; };  // rank: Enhanced rank and step (ranks.h)  // title: the newest Chapter 2 title, or ""
     std::optional<Cells> cells(int row) const;
 
 private:
