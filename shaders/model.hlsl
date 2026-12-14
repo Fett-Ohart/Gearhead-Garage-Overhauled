@@ -8,6 +8,7 @@ cbuffer Matrices : register(b0, space1) {
     column_major float4x4 model;
     float4 deform_a;  // Enhanced tyre sizes (src/stance.h): centre xyz, bead radius
     float4 deform_b;  // outward factor, width factor, on (> 0.5), z of the inner face (widening pivot)
+    float4 clip;      // cutaway plane (world), as model.vert
 };
 
 struct VsIn {
@@ -21,6 +22,7 @@ struct VsOut {
     float2 uv : TEXCOORD1;
     float3 world : TEXCOORD2;
     float4 pos : SV_Position;
+    float clip : SV_ClipDistance0;
 };
 
 VsOut VSMain(VsIn i) {
@@ -40,6 +42,7 @@ VsOut VSMain(VsIn i) {
     o.normal = mul((float3x3)model, n);
     o.uv = i.uv;
     o.pos = mul(view_proj, world);
+    o.clip = dot(clip.xyz, world.xyz) + clip.w;
     return o;
 }
 
