@@ -85,4 +85,27 @@ std::string value_text(const Offer& o);
 bool take(Mechanic& m, const Offer& o);
 bool bin_has_room(const Mechanic& m, int car_id, int parts = 1);
 
+// Rare chassis (C1-C5): very rarely a regular offers a junked rolling chassis of a pricey vehicle instead of the
+// whole fee: the body shell and wheels, rough, everything else missing. Earned, not rolled (C2): from Handy up, a
+// customer with 5 or more jobs done, at most once every 40 jobs. Restored to 100% it earns Phoenix (C5).
+constexpr float kChassisChance = 0.15f;  // of pickups where one is earned
+constexpr int kChassisGap = 40;          // jobs between two chassis offers
+constexpr int kChassisRegular = 5;       // jobs the customer has had from you
+bool chassis_earned(int skill, int regular_jobs, int jobs_now, int last_chassis);
+// The parts a chassis arrives with: body panels (no glass, seats or lights) and the wheels.
+bool chassis_keeps(const PartDef& d);
+struct Chassis {
+    int car_id = -1;
+    std::string car;
+    float worth_done = 0;  // every stock part at 100%
+    float parts_new = 0;   // the missing stock parts, new from the catalog
+    float fee = 0;
+};
+// stock: the parts a stock car of that model has fitted (Auto(def).fitted()).
+Chassis chassis_estimate(const CarDef& def, const std::vector<int>& stock, float fee);
+// C3: the pricier vehicles: the top third of these estimates by worth, one at random (nullopt when none).
+std::optional<Chassis> pick_chassis(const std::vector<Chassis>& options, const Rng& rnd);
+// C4: the box's line: what it is, roughly what it's worth done and what the parts cost.
+std::string chassis_text(const Chassis& c);
+
 }  // namespace gh::trades

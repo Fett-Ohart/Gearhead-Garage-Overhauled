@@ -40,6 +40,7 @@ BADGES = [
     ('every_holiday', 'cal', 2),
     ('mud_season', 'splat', 0), ('pull_starter', 'pull', 0), ('kart_kid', 'kart', 1), ('beach_ready', 'sun', 1),
     ('winch_hero', 'hook', 0), ('trail_fleet', '4', 1), ('six_wheels', '6x4', 1), ('mud_season_champion', 'IV', 2),
+    ('swap_meet', '⇄', 1), ('fair_trade', '$$', 0), ('phoenix', 'flame', 2),
     ('legend', '♛', 3),
 ]
 
@@ -117,6 +118,11 @@ def draw_mark(d, m, ink):
     elif m == 'kick':
         d.line(P([(40, 30), (40, 54), (64, 70)]), fill=ink, width=int(k(7))); d.rectangle([k(60), k(66), k(74), k(74)], fill=ink)
         d.ellipse([k(32), k(24), k(48), k(40)], fill=ink)
+    elif m == 'flame':  # Phoenix: a flame rising with spread wings
+        d.polygon(P([(50, 20), (60, 38), (64, 54), (58, 70), (50, 76), (42, 70), (36, 54), (40, 38)]), fill=ink)
+        d.polygon(P([(42, 52), (24, 36), (28, 50), (20, 46), (30, 62), (40, 64)]), fill=ink)
+        d.polygon(P([(58, 52), (76, 36), (72, 50), (80, 46), (70, 62), (60, 64)]), fill=ink)
+        d.polygon(P([(50, 44), (55, 56), (50, 68), (45, 56)]), fill=(0, 0, 0, 0))
     elif m == 'splat':
         pts = []
         for i in range(18):

@@ -1,5 +1,7 @@
 // Enhanced trades (src/trades.h): fair value, part plus cash, any vehicle, regulars, shifty, the bin.
 #include "trades.h"
+#include "achievements.h"
+#include "autocar.h"
 
 namespace {
 gh::CarDef trades_car(int id, const char* name) {
@@ -141,4 +143,59 @@ TEST(trades_sets_aftermarket_and_goods) {
     for (size_t k = 0; k < gh::extra_paints().size(); ++k)
         if (std::string(gh::extra_paints()[k].source) == "trade") ++trade_colors;
     CHECK(trade_colors == 6);
+}
+
+TEST(trades_rare_chassis) {
+    namespace tr = gh::trades;
+    // earned, not rolled (C2): Handy and up, a regular with 5 jobs, at most once every 40 jobs
+    CHECK(tr::chassis_earned(1, 5, 100, 60) && !tr::chassis_earned(0, 9, 100, -100) && !tr::chassis_earned(2, 4, 100, -100));
+    CHECK(!tr::chassis_earned(3, 9, 100, 61) && tr::chassis_earned(3, 9, 100, 60));
+    gh::PartDef fender, glass, seat, block, wheel, shock;
+    fender.name = "Front Left Fender"; fender.region = gh::Region::body;
+    glass.name = "Front Windshield"; glass.region = gh::Region::body;
+    seat.name = "Front Seats"; seat.region = gh::Region::body;
+    block.name = "V8 block"; block.region = gh::Region::engine;
+    wheel.name = "Front Left Wheel"; wheel.region = gh::Region::running_gear;
+    shock.name = "Left Shock"; shock.region = gh::Region::running_gear;
+    CHECK(tr::chassis_keeps(fender) && tr::chassis_keeps(wheel));
+    CHECK(!tr::chassis_keeps(glass) && !tr::chassis_keeps(seat) && !tr::chassis_keeps(block) && !tr::chassis_keeps(shock));
+    // the estimate (C4): every stock part at 100%, and the missing ones new
+    gh::CarDef d;
+    d.id = 7;
+    d.name = "1964 Thunderbird";
+    const gh::PartDef* src[] = {&fender, &glass, &block, &wheel};
+    const float prices[] = {170, 100, 450, 210};
+    for (int i = 0; i < 4; ++i) {
+        gh::PartDef p = *src[i];
+        p.id = i;
+        p.cost_min = prices[i] * 0.3f;
+        p.cost_max = prices[i];
+        d.parts.push_back(p);
+    }
+    const tr::Chassis c = tr::chassis_estimate(d, {0, 1, 2, 3}, 900);
+    CHECK(c.car_id == 7 && c.parts_new == 550 && c.worth_done > c.parts_new && c.fee == 900);
+    const std::string t = tr::chassis_text(c);
+    CHECK(t.find("1964 Thunderbird") != std::string::npos && t.find("Done: about $") != std::string::npos && t.find("$900") != std::string::npos);
+    // C3: the pricier ones (the top third)
+    std::vector<tr::Chassis> opts(9);
+    for (int i = 0; i < 9; ++i) { opts[size_t(i)].car_id = i; opts[size_t(i)].worth_done = float(1000 * (i + 1)); }
+    std::mt19937 gen(5);
+    std::uniform_real_distribution<float> u(0.0f, 0.9999f);
+    auto rnd = [&] { return u(gen); };
+    for (int i = 0; i < 100; ++i) { auto p = tr::pick_chassis(opts, rnd); CHECK(p && p->car_id >= 6); }
+    CHECK(!tr::pick_chassis({}, rnd));
+    // C5: Phoenix when a traded chassis is back to 100% on every part
+    gh::Auto car(d);
+    car.fill_stock(3);
+    gh::OwnedCar oc;
+    oc.career_num = 12;
+    gh::Mechanic m;
+    gh::note_workshop_car(m, oc, car);
+    CHECK(!gh::badge_earned(m, "phoenix") && !m.stats.count("phoenix"));
+    m.stats["chassis:12"] = 1;
+    gh::note_workshop_car(m, oc, car);
+    gh::note_workshop_car(m, oc, car);  // once per car
+    CHECK(m.stats["phoenix"] == 1 && m.stats["phoenix_last"] == 12);
+    gh::award_badges(m, {}, "2026-12-14");
+    CHECK(gh::badge_earned(m, "phoenix"));
 }

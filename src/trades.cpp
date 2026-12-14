@@ -236,4 +236,47 @@ bool take(Mechanic& m, const Offer& o) {
     return true;
 }
 
+bool chassis_earned(int skill, int regular_jobs, int jobs_now, int last_chassis) {
+    return skill >= 1 && regular_jobs >= kChassisRegular && jobs_now - last_chassis >= kChassisGap;
+}
+
+bool chassis_keeps(const PartDef& d) {
+    const std::string& n = d.name;
+    auto has = [&](const char* w) { return n.find(w) != std::string::npos; };
+    if (d.region == Region::running_gear) return has("Wheel") || has("Tire") || has("Rim");
+    if (d.region != Region::body) return false;
+    for (const char* w : {"Windshield", "Window", "Glass", "Seat", "Light", "Lamp", "Mirror", "Lens", "Stereo", "Gauge"})
+        if (has(w)) return false;
+    return true;
+}
+
+Chassis chassis_estimate(const CarDef& def, const std::vector<int>& stock, float fee) {
+    Chassis c;
+    c.car_id = def.id;
+    c.car = def.name;
+    c.fee = fee;
+    for (int id : stock) {
+        const PartDef* d = def.part(id);
+        if (!d) continue;
+        c.worth_done += part_value(*d, 3, 0);
+        if (!chassis_keeps(*d)) c.parts_new += d->cost_max;
+    }
+    return c;
+}
+
+std::optional<Chassis> pick_chassis(const std::vector<Chassis>& options, const Rng& rnd) {
+    std::vector<const Chassis*> v;
+    for (const auto& c : options) if (c.worth_done > 0) v.push_back(&c);
+    if (v.empty()) return std::nullopt;
+    std::sort(v.begin(), v.end(), [](const Chassis* a, const Chassis* b) { return a->worth_done > b->worth_done; });
+    const size_t top = std::max<size_t>(1, (v.size() + 2) / 3);
+    return *v[std::min(top - 1, size_t(rnd() * float(top)))];
+}
+
+std::string chassis_text(const Chassis& c) {
+    auto round100 = [](float v) { return money0(std::round(v / 100.0f) * 100.0f); };
+    return "Trade: a junked " + c.car + " (shell and wheels, rough). Done: about $" + round100(c.worth_done) + ". Parts: about $" +
+           round100(c.parts_new) + ".\nCash: $" + money0(c.fee) + ".";
+}
+
 }  // namespace gh::trades
