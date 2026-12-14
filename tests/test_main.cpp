@@ -51,10 +51,16 @@
 #include "test_partsrange.inc"
 #include "test_dyno.inc"
 #include "test_sellpile.inc"
+#include "test_logbook.inc"
+#include "test_hitch.inc"
+#include "test_storeroom.inc"
+#include "test_wishlist.inc"
+#include "test_trades.inc"
 #include "test_yardstock.inc"
 #include "test_savesafety.inc"
 #include "test_credits.inc"
 #include "test_original_mode.inc"
 #include "test_spelling.inc"
+#include "test_material.inc"
 
 int main() { return check::run_all(); }

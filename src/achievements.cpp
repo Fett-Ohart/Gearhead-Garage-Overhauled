@@ -118,6 +118,10 @@ const std::vector<Badge>& badges() {
         {"room_to_grow", "Room to Grow", "Build a second bay", false, 0},
         {"four_bay_garage", "Four-Bay Garage", "Build all four bays", false, 2},
         {"clean_sweep", "Clean Sweep", "Sell a full pile of 12 parts at once", false, 1},
+        // trades (Enhanced, trades.h)
+        {"swap_meet", "Swap Meet", "Take 10 trades from customers", false, 1},
+        {"fair_trade", "Fair Trade", "Turn down 10 trades for the cash", false, 0},
+        {"phoenix", "Phoenix", "Bring a traded junk chassis back to 100% on every part", false, 2},
         {"legend", "Legend", "Finish Chapter 2, reach Mekada, take a car bought as Junk to 100% on every part, and earn badges 1-50",
          true, 3},
     };
@@ -262,6 +266,9 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "room_to_grow") return m.bays >= 2;
     if (id == "four_bay_garage") return m.bays >= 4;
     if (id == "clean_sweep") return stat(m, "pile_best") >= 12;
+    if (id == "swap_meet") return stat(m, "trades") >= 10;
+    if (id == "fair_trade") return stat(m, "trades_declined") >= 10;
+    if (id == "phoenix") return stat(m, "phoenix") >= 1;
     if (id == "legend") {
         if (!all_done(m, kChapter2First, kActs.back().last) || m.skill < 4 || stat(m, "junk_restored") < 1) return false;
         for (int i = 0; i < kLegendNeeds; ++i)
@@ -323,6 +330,11 @@ void note_workshop_car(Mechanic& m, const OwnedCar& c, const Auto& car) {
         if (p.condition < 3) return;
     m.stats["like_new"] = 1;
     if (m.stats.count("rusty:" + n)) m.stats["junk_restored"] = 1;
+    if (m.stats.count("chassis:" + n) && !m.stats.count("phoenix:" + n)) {  // a traded junk chassis back to 100% (trades C5)
+        m.stats["phoenix:" + n] = 1;
+        m.stats["phoenix"] += 1;
+        m.stats["phoenix_last"] = double(c.career_num);  // the car whose photo goes on the bay wall
+    }
 }
 
 void note_job_paid(Mechanic& m, const Job& j, const Auto* car, int seconds_on_job, const std::string& car_folder) {

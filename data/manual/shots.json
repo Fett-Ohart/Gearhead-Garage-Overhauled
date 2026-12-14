@@ -37,11 +37,151 @@
     }
    }
   },
+  "storeroom": {
+   "from": "owned",
+   "edit": {
+    "set": {
+     "store_level": 2,
+     "store_low": 2,
+     "store": [
+      {
+       "id": 6,
+       "car": 4,
+       "condition": 2,
+       "wiggle": 0,
+       "stored_at": 3
+      },
+      {
+       "id": 1,
+       "car": 4,
+       "condition": 3,
+       "wiggle": 0,
+       "stored_at": 5,
+       "from": "trade",
+       "keep": true
+      },
+      {
+       "id": 1002,
+       "car": 4,
+       "condition": 3,
+       "wiggle": 0,
+       "stored_at": 5
+      },
+      {
+       "id": 1001,
+       "car": 4,
+       "condition": 3,
+       "wiggle": 0,
+       "stored_at": 5
+      },
+      {
+       "id": 1004,
+       "car": 4,
+       "condition": 3,
+       "wiggle": 0,
+       "stored_at": 5
+      },
+      {
+       "id": 1003,
+       "car": 4,
+       "condition": 3,
+       "wiggle": 0,
+       "stored_at": 5
+      },
+      {
+       "id": 109,
+       "car": 37,
+       "condition": 1,
+       "wiggle": 0,
+       "stored_at": 8,
+       "from": "leftover"
+      },
+      {
+       "id": 5,
+       "car": 37,
+       "condition": 2,
+       "wiggle": 0,
+       "stored_at": 10
+      },
+      {
+       "id": 9,
+       "car": 33,
+       "condition": 3,
+       "wiggle": 0,
+       "stored_at": 12,
+       "from": "junkyard"
+      },
+      {
+       "id": 12,
+       "car": 33,
+       "condition": 3,
+       "wiggle": 0,
+       "stored_at": 12,
+       "from": "catalog"
+      },
+      {
+       "id": 1002,
+       "car": 33,
+       "condition": 0,
+       "wiggle": 0,
+       "stored_at": 14
+      },
+      {
+       "id": 12,
+       "car": 37,
+       "condition": 2,
+       "wiggle": 0,
+       "stored_at": 20,
+       "from": "trade"
+      }
+     ],
+     "store_notes": [
+      {
+       "who": "Hank",
+       "text": "Got a 302 block out back if you want to trade for it.",
+       "part": "Engine Block",
+       "job": 28,
+       "state": 0,
+       "reply": ""
+      },
+      {
+       "who": "Ranger Rita",
+       "text": "My brother has a spare Bronco hood.",
+       "part": "Hood",
+       "job": 24,
+       "state": 3,
+       "reply": ""
+      }
+     ]
+    }
+   }
+  },
   "bays": {
    "from": "owned",
    "edit": {
     "set": {
      "bays": 3
+    }
+   }
+  },
+  "wishlist": {
+   "from": "owned",
+   "edit": {
+    "set": {
+     "wishlist": [
+      {
+       "car": 4,
+       "part": 4
+      },
+      {
+       "car": 4,
+       "part": 9
+      },
+      {
+       "car": 4,
+       "part": 8
+      }
+     ]
     }
    }
   }
@@ -67,6 +207,17 @@
    "env": {
     "GH_JOB_CAR": "Mustang",
     "GH_TWIST": "1"
+   }
+  },
+  {
+   "id": "job_trade",
+   "setup": "mechanic",
+   "clicks": "10,10;wait:500;160,172;wait:2500;580,205;wait:1500;key:Return;wait:4000;key:Return;wait:2000",
+   "frames": 1000,
+   "env": {
+    "GH_JOB_CAR": "Mustang",
+    "GH_FINISH": "1",
+    "GH_TRADE": "part"
    }
   },
   {
@@ -329,10 +480,34 @@
    "frames": 450
   },
   {
+   "id": "storeroom",
+   "setup": "storeroom",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;580,118;wait:1500;key:y;wait:800;160,128;wait:800",
+   "frames": 300,
+   "crop": [
+    40,
+    24,
+    592,
+    444
+   ]
+  },
+  {
    "id": "shop_bays",
    "setup": "bays",
    "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;wait:800",
    "frames": 400
+  },
+  {
+   "id": "wishlist",
+   "setup": "wishlist",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;580,293;wait:1500",
+   "frames": 300,
+   "crop": [
+    40,
+    90,
+    560,
+    360
+   ]
   }
  ]
 }

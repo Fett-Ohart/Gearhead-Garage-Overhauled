@@ -156,7 +156,7 @@ def canned_ham(name, *, paint=TURQ, L_body=250, W=124, H=150, tongue=52, front_r
                region=GEAR, part="Frame")
     xc = xf + tongue + 4
     m.add("Coupler Body", "Box", (xc, yfr - 3, 0), (18, 9, 10), BLACK, region=GEAR, part="Coupler", edge=1.5, steps=1)
-    m.add("Coupler Ball Cup", "Ball", (xc + 8, yfr - 6, 0), (10, 8, 10), STEEL, region=GEAR, part="Coupler")
+    m.add("Coupler Ball Cup", "Ball", (xc + 8, yfr - 6, 0), (10, 8, 10), STEEL, region=GEAR, part="Coupler", hitch=True)
     m.add("Coupler Latch", "Box", (xc + 2, yfr + 2, 0), (10, 2, 4), (0.85, 0.15, 0.10), region=GEAR, part="Coupler")
     for side, sz in (("Left", 1), ("Right", -1)):
         m.add(f"{side} Safety Chain", "Box", (xc - 6, yfr - 12, sz * 4), (18, 1.5, 1.5), STEEL, region=GEAR,
