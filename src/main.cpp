@@ -7953,6 +7953,7 @@ int main(int argc, char** argv) {
                                 if (auto im = pack.load_image(gh::talk::portrait(*met.person, mood, pack))) photos.push_back(std::move(*im));
                             }
                         }
+                        gh::set_bay_painted_shadow(gh::look3_active() ? 0.12f : 0.45f);  // look 3: the real shadow does it
                         bay_model = gh::make_bay(car.min, car.max, fy, photos);
                         bay_gpu = r3d.upload(bay_model);
                     }

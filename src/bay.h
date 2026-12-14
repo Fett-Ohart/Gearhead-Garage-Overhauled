@@ -17,6 +17,9 @@ namespace gh {
 // photos (Enhanced customer photo wall): faces of customers whose jobs are done, newest first; up to kBayPhotos go on a
 // cork board on the back wall as pinned instant photos ("bay:back:photos", "bay:back:cork").
 inline constexpr size_t kBayPhotos = 12;
+// How dark the soft shadow painted into the floor under the car is (0..1; 0.45 normally). Look 3 draws a real
+// shadow, so it keeps only a faint contact shade there.
+void set_bay_painted_shadow(float depth);
 Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Image>& photos = {});
 // A customer's face as an instant photo: white card, the picture in the square, a wider margin below.
 Image instant_photo(const Image& face);

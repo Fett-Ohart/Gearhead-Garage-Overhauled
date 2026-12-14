@@ -35,6 +35,8 @@ struct DrawPart {
     bool open_state = false;     // "Open Hood", "Open L Door"...: the opened copy of a panel, hidden normally
     bool glow = false;           // a bulb or lamp lens: shines in its own colour at night (Enhanced outdoor scenes)
     bool rubber = false;         // a remodel's tyre (dark, plain, on a wheel node): drawn matte, no highlight
+    std::string material;        // the model file's material name ("MultiMatPaint", "Rubber", "Glass" ...)
+    int material_tag = -1;       // Enhanced look 3 material set in the model file (src/material.h Material), -1 = guess
     Vec3 pivot;                  // the node's own origin and z axis in car space (spinning engine parts turn
     Vec3 axis{0, 0, 1};          // around them, like the original's 0.628 rad steps about the part's z)
 };

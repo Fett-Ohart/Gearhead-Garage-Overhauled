@@ -22,6 +22,11 @@ class GpuModel;  // a Model uploaded to the GPU
 // crisper highlight with a faint sky sheen, and smooth edges (the view is drawn at twice the size and scaled down).
 void set_enhanced_3d(bool on);
 bool enhanced_3d();
+// Enhanced look 3 (2007-2010 era engine, src/material.h tags): on whenever Enhanced 3D is on and the GPU made its
+// pipelines; HDR light with a filmic tone map and soft bloom, 4x MSAA, a real shadow map, a reflection map of each
+// scene, a clear coat on paint, mirror chrome and see-through tinted glass. There is no setting: Original mode keeps
+// the original look, Enhanced always gets this one (it falls back to the earlier Enhanced light if the GPU cannot).
+bool look3_active();
 
 class Renderer3D {
 public:
@@ -94,6 +99,23 @@ public:
 
 private:
     bool make_targets(int w, int h, int ss);
+    // look 3
+    bool init_look3();
+    void release_look3();
+    bool make_look3_targets(int w, int h);
+    SDL_Texture* draw_look3(int w, int h, const Camera& cam, const std::vector<Item>& items, const float clear[4],
+                            SDL_GPUTexture* sky_tex, float sky_frac, SDL_GPUTexture* out_tex);
+    SDL_GPUGraphicsPipeline* make_look3_pipeline(int kind);  // 0 scene (MSAA), 1 glass (MSAA, blended), 2 cube face, 3 shadow, 4 post
+    bool look3_ok_ = false;
+    int l3_samples_ = 1;  // 4 when the GPU takes 4x MSAA on the HDR format, else 1 (then drawn at 2x and filtered)
+    SDL_GPUTextureFormat l3_depth_fmt_ = SDL_GPU_TEXTUREFORMAT_D16_UNORM, l3_shadow_fmt_ = SDL_GPU_TEXTUREFORMAT_D16_UNORM;
+    SDL_GPUGraphicsPipeline *l3_scene_ = nullptr, *l3_glass_ = nullptr, *l3_cube_pipe_ = nullptr, *l3_shadow_pipe_ = nullptr,
+                            *l3_post_ = nullptr;
+    SDL_GPUSampler *l3_clamp_ = nullptr, *l3_cmp_ = nullptr, *l3_mip_ = nullptr;
+    SDL_GPUTexture *l3_shadow_ = nullptr, *l3_cube_ = nullptr, *l3_cube_depth_ = nullptr, *l3_no_cube_ = nullptr,
+                   *l3_no_shadow_ = nullptr, *l3_black_ = nullptr;
+    std::shared_ptr<GpuModel> l3_dome_;  // sky dome behind the reflection map's faces outdoors
+    std::string l3_cube_key_;            // what the reflection map shows now (re-taken when it changes)
     SDL_Renderer* r2d_;
     Env env_;
     SDL_GPUTexture* sky_override_ = nullptr;
@@ -108,6 +130,9 @@ private:
         SDL_Texture* color = nullptr;   // render target, owned by the 2D renderer
         SDL_GPUTexture* depth = nullptr;
         SDL_GPUTexture* big = nullptr;  // Enhanced smooth edges: the scene at ss x the size, scaled down into color
+        // look 3: HDR scene (MSAA), its resolve, its depth, and the bloom chain (1/2, 1/4, 1/8, 1/16)
+        SDL_GPUTexture *hdr_ms = nullptr, *hdr = nullptr, *depth3 = nullptr, *bl[4] = {nullptr, nullptr, nullptr, nullptr};
+        int w3 = 0, h3 = 0;
         int w = 0, h = 0, ss = 1;
     };
     Target targets_[2];  // 0: the main 3D view; 1: the parts bin's little views (drawn in the same frame)

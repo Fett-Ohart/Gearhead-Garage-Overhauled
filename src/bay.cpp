@@ -52,6 +52,8 @@ Image blank(int w, int h) {
     return im;
 }
 
+namespace { float g_painted_shadow = 0.45f; }  // how dark the shadow painted into the floor is under the car
+
 // Concrete covering the whole floor (u along x, v along z), with saw-cut joints, faint stains, a soft
 // shadow under the car and darker corners along the walls.
 // The floor reaches e past the walls, so a wall left out (the camera outside it) shows no edge.
@@ -76,7 +78,7 @@ Image floor_image(float x0, float z0, float x1, float z1, float e, Vec3 car_min,
             // soft shadow: distance outside the car's footprint, rounded
             float dx = std::max(std::fabs(x - cx) - hx * 0.92f, 0.0f), dz = std::max(std::fabs(z - cz) - hz * 0.85f, 0.0f);
             float d = std::sqrt(dx * dx + dz * dz);
-            float shade = 0.55f + 0.45f * std::clamp(d / 55.0f, 0.0f, 1.0f);
+            float shade = 1.0f - g_painted_shadow + g_painted_shadow * std::clamp(d / 55.0f, 0.0f, 1.0f);
             shade = shade * shade * (3 - 2 * shade);
             // darker along the walls
             float w = std::min(std::min(std::fabs(x - x0), std::fabs(x1 - x)), std::min(std::fabs(z - z0), std::fabs(z1 - z)));
@@ -252,6 +254,8 @@ Image instant_photo(const Image& face) {
         }
     return im;
 }
+
+void set_bay_painted_shadow(float depth) { g_painted_shadow = depth; }
 
 Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Image>& photos) {
     const float M = kUnitsPerMetre;
