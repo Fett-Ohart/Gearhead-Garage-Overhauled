@@ -99,12 +99,12 @@ I only have {offer}. But I've got a {part}. Please?
 @pile_swap
 Short on cash. Would you swap the {mine} for a {part}? It fits a {fits}.
 I could pay for the {mine}, or trade you a {part} for a {fits}.
-How about a swap? My {part} for a {fits}, your {mine}.
+How about a swap? My {part} for your {mine}. It fits a {fits}.
 I've got a {part} off a {fits} doing nothing. Trade for the {mine}?
 @pile_swap age=teen
 I don't have much money. Would you take a {part} for a {fits} for the {mine}?
 @pile_swap age=senior
-Let's do it the old way. My {part} for a {fits}, your {mine}.
+Let's do it the old way. My {part} for your {mine}. It fits a {fits}.
 @pile_swap_goods
 Short on cash. Would you swap the {mine} for a {part}?
 I could pay for the {mine}, or trade you a {part}.
