@@ -812,9 +812,15 @@
      "tag": 308,
      "value": {
       "ints": [
-       101
+       101,
+       2115,
+       2116,
+       2117
       ],
       "floats": [
+       0.0,
+       0.0,
+       0.0,
        0.0
       ]
      }
@@ -6973,7 +6979,7 @@
     },
     {
      "tag": 309,
-     "value": 131072
+     "value": 2097152
     },
     {
      "tag": 310,
@@ -6993,7 +6999,7 @@
       "floats": [
        -38.1148,
        33.1456,
-       -23.149
+       22.1098
       ]
      }
     }
@@ -7048,7 +7054,7 @@
     },
     {
      "tag": 309,
-     "value": 131072
+     "value": 2097152
     },
     {
      "tag": 310,
@@ -7068,7 +7074,7 @@
       "floats": [
        -38.1148,
        33.1456,
-       -23.149
+       22.1098
       ]
      }
     }
@@ -7126,7 +7132,7 @@
     },
     {
      "tag": 309,
-     "value": 262144
+     "value": 4194304
     },
     {
      "tag": 310,
@@ -7201,7 +7207,7 @@
     },
     {
      "tag": 309,
-     "value": 262144
+     "value": 4194304
     },
     {
      "tag": 310,
@@ -7270,9 +7276,15 @@
      "tag": 308,
      "value": {
       "ints": [
+       164,
+       165,
+       172,
        2112
       ],
       "floats": [
+       0.0,
+       0.0,
+       0.0,
        0.0
       ]
      }
@@ -7339,7 +7351,16 @@
     {
      "tag": 308,
      "value": {
-      "bytes": 0
+      "ints": [
+       164,
+       165,
+       172
+      ],
+      "floats": [
+       0.0,
+       0.0,
+       0.0
+      ]
      }
     },
     {
@@ -7671,6 +7692,201 @@
      }
     }
    ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2115
+    },
+    {
+     "tag": 301,
+     "value": "Sheepskin Seat Covers"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_sheepskin"
+    },
+    {
+     "tag": 305,
+     "value": 20.0
+    },
+    {
+     "tag": 306,
+     "value": 120.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       164
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 8388608
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2116
+    },
+    {
+     "tag": 301,
+     "value": "Tuck & Roll Seat Covers"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_tuck_roll"
+    },
+    {
+     "tag": 305,
+     "value": 35.0
+    },
+    {
+     "tag": 306,
+     "value": 200.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       164
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 8388608
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 2117
+    },
+    {
+     "tag": 301,
+     "value": "Saddle Blanket Seat Covers"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$int_saddle"
+    },
+    {
+     "tag": 305,
+     "value": 15.0
+    },
+    {
+     "tag": 306,
+     "value": 90.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "ints": [
+       164
+      ],
+      "floats": [
+       0.0
+      ]
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 8388608
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
   }
  ],
  "patch": [
@@ -7778,6 +7994,13 @@
   "$int_suede",
   "$int_doors",
   "$int_custom_doors",
+  "$int_sheepskin",
+  "$int_tuck_roll",
+  "$int_saddle",
+  "$fseats",
+  "$bseats",
+  "$steering",
+  "$rseats",
   "$dice"
  ]
 }

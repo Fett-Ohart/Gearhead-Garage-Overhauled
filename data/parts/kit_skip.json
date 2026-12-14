@@ -46,7 +46,11 @@
   "Bumper upgrade": "an open-wheel race car",
   "Towing or carrying": "an open-wheel race car",
   "Interior bolt-on": "an open-wheel race car",
-  "Hood upgrade": "an open-wheel race car"
+  "Hood upgrade": "an open-wheel race car",
+  "Alternator": "a race car: it runs its battery for the race",
+  "Suspension": "inboard pushrod dampers inside the bodywork, no shock parts",
+  "Exhaust upgrade": "its own tuned racing exhausts",
+  "Seat upgrade": "already a molded racing seat"
  },
  "dbuggy": {
   "Radiator": "air-cooled engine",
@@ -55,6 +59,37 @@
   "Glass": "open frame, no glass",
   "Bumper upgrade": "tube bumpers only",
   "Windshield": "open frame, no glass",
-  "Doors": "door frames only"
+  "Doors": "door frames only",
+  "Alternator": "a VW flat-4: the generator is part of its cooling shroud",
+  "Hood": "an open tube frame: its Hood Panel is an add-on",
+  "Headlights": "its lights are bolt-on buggy kit parts (Front Lights, Front and Roof Spots)",
+  "Tail lights": "its tail lights are a bolt-on buggy kit part",
+  "Exhaust upgrade": "headers and a muffler come stock on it",
+  "Intake or fuel upgrade": "twin carbs come stock on it",
+  "Aero": "an open dune buggy"
+ },
+ "f150": {
+  "Aero": "a truck: no trunk lid to carry a wing"
+ },
+ "F350": {
+  "Aero": "a truck: no trunk lid to carry a wing"
+ },
+ "bronco": {
+  "Aero": "a truck: no trunk lid to carry a wing"
+ },
+ "ecoline": {
+  "Aero": "a van: no trunk lid to carry a wing",
+  "Hood upgrade": "the engine sits back under the doghouse; the hood is only a small service lid",
+  "Bumper upgrade": "its bumpers are chrome from the factory"
+ },
+ "cab": {
+  "Aero": "a taxi: a wing on a Checker makes no sense"
+ },
+ "cammod": {
+  "Bumpers": "smooth one-piece nose and tail panels: no bumpers in its art",
+  "Bumper upgrade": "smooth one-piece nose and tail panels: no bumpers in its art"
+ },
+ "tbird": {
+  "Bumper upgrade": "its rear bumper is already the chrome one, the front is part of the front end"
  }
 }
