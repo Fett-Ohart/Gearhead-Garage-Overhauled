@@ -19,6 +19,7 @@ import offroad_batch1  # noqa: E402
 import offroad_colors  # noqa: E402
 import bikeart  # noqa: E402
 import partlib_bike  # noqa: E402
+import bike_upgrades  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "parts"))
 import bolt_standard  # noqa: E402
 
@@ -79,6 +80,8 @@ def main(out, gh_remodel, only=()):
             assert vid not in ids, (folder, vid)
             m = fn()
             assert m.kind == kind, (folder, m.kind, kind)
+            if kind == "bike":
+                bike_upgrades.complete(m)  # minibikes: the bikes' full parts range (data/kinds/bike.json)
             if os.environ.get("GH_BIKE_STYLE", "1") != "0":
                 bikestyle.style(m)
             offroad_art(m)  # painted picture art: maker badges, lamp lenses, license plates (as the bikes)
@@ -101,6 +104,8 @@ def main(out, gh_remodel, only=()):
                 cj["factory_colors"] = offroad_colors.COLORS[folder]  # factory paint
             if folder in getattr(offroad_colors, "MONTHS", {}):
                 cj["months"] = offroad_colors.MONTHS[folder]  # a seasonal vehicle (the holiday buggies)
+            if getattr(m, "kit_skip", None):
+                cj["kit_skip"] = m.kit_skip  # standard items it can't sensibly have, with the reason
             if kind == "car":
                 cj["enhanced"] = True  # buggies: Enhanced only, like the other new vehicles
             json.dump(cj, open(os.path.join(src, "car.json"), "w"), indent=1)

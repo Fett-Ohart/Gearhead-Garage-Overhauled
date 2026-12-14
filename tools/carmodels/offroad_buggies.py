@@ -363,7 +363,79 @@ def buggy_upgrades(m):
             m.tube(f"{side} Nerf Bar", [(xf - R - 4, G + 18, sgn * 26), (xf - R - 8, G + 18, sgn * (s["tf"] - 2)), (xr + Rr + 8, G + 18, sgn * (s["tr"] - 4)),
                                         (xr + Rr + 4, G + 18, sgn * 26)], 2.8, SILVER, region=BODY, part="Nerf Bars")
         ups.append("Nerf Bars")
+    full_range(m, ups)
     return ups
+
+
+def _part_pieces(m, part):
+    return [p for p in m.pieces if (p.get("part") or p["name"]) == part and not p.get("node", "").startswith("$0")]
+
+
+def _copy_as(m, stock, up, color, scale=1.0):
+    import copy
+    src = _part_pieces(m, stock)
+    for p in src:
+        q = copy.deepcopy(p)
+        q["name"] = f"{up} {p['name']}" if p["name"] != stock else up
+        q.pop("node", None)
+        q["part"] = up
+        q["color"] = list(color)
+        q["paint"] = False
+        if scale != 1.0:
+            q["size"] = [round(v * scale, 2) for v in q["size"]]
+        m.pieces.append(q)
+    return bool(src)
+
+
+# Upgrades that swap with a stock part (full_range): they stand where it stood (buggy_rules copies its rules).
+RANGE_SWAPS = [("Oil Cooler", "Big Oil Cooler"), ("Front Brakes", "Disc Brake Kit"), ("Front Bumper", "Tube Bumper")]
+BUGGY_PRICES.update({"Fuel Pump": (10, 60), "Big Oil Cooler": (30, 170), "Disc Brake Kit": (60, 340), "Tube Bumper": (30, 180),
+                     "Hood Pins": (5, 30), "Tow Hitch": (15, 90)})
+# What a VW-powered buggy can't sensibly have (tools/kitcheck.py skip reasons, car.json "kit_skip").
+AIR_COOLED = "an air-cooled VW flat four: no radiator or water pump"
+KIT_SKIP = {"Radiator": AIR_COOLED, "Water pump": AIR_COOLED,
+            "Oil pan": "a VW flat four has no oil pan: the sump is part of the crankcase",
+            "Doors": "an open dune buggy: no doors", "Aero": "a dune buggy: no aero parts",
+            "Glass": "an open dune buggy: no glass to tint"}
+
+
+def full_range(m, ups):
+    """The full parts range (Fett, 2026-12-13): the VW fuel pump, a bigger oil cooler, a front disc brake kit, a tube
+    bumper (or bolt-on front hoop), hood pins and a tow hitch, plus kit_skip reasons for what an open, air-cooled buggy
+    can't have."""
+    s, xf, xr, R, Rr, W = m.s, m.s["axf"], m.s["axr"], m.s["R"], m.s["Rr"], m.s["width"]
+    cx, cy = m.engine_c
+    # stock: the mechanical fuel pump on the crankcase, next to the distributor
+    m.rnd("Fuel Pump Body", (cx + 6, cy + 10, -4), 2.6, 4, DARK, region=ENGINE, part="Fuel Pump")
+    m.tube("Fuel Pump Line", [(cx + 6, cy + 12, -4), (cx + 10, cy + 16, -2)], 0.7, BLACK, region=ENGINE, part="Fuel Pump")
+    if _copy_as(m, "Oil Cooler", "Big Oil Cooler", (0.14, 0.14, 0.15), scale=1.25):
+        ups.append("Big Oil Cooler")
+    if _copy_as(m, "Front Brakes", "Disc Brake Kit", (0.75, 0.12, 0.10)):
+        ups.append("Disc Brake Kit")
+    if _copy_as(m, "Front Bumper", "Tube Bumper", s["frame_color"], scale=1.08):
+        ups.append("Tube Bumper")
+    else:  # no stock bumper (sand rail): a bolt-on front hoop
+        m.tube("Tube Bumper Hoop", [(xf + R + 4, G + 18, W - 14), (xf + R + 10, G + 20, W - 18), (xf + R + 10, G + 20, -(W - 18)),
+                                    (xf + R + 4, G + 18, -(W - 14))], 2.8, s["frame_color"], region=BODY, part="Tube Bumper")
+        ups.append("Tube Bumper")
+    front = next((p for p in ("Hood", "Fiberglass Front", "Front Panel") if _part_pieces(m, p)), None)
+    if front:
+        lo = [min(q["pos"][i] for q in _part_pieces(m, front)) for i in range(3)]
+        hi = [max(q["pos"][i] + q["size"][i] / 2 for q in _part_pieces(m, front)) for i in range(3)]
+        for sgn, side in ((1, "Left"), (-1, "Right")):
+            m.rnd(f"{side} Hood Pin", (hi[0] - 2, hi[1] + 0.6, sgn * min(10.0, max(4.0, hi[2] * 0.6))), 1.2, 1.4, CHROME, region=BODY,
+                  part="Hood Pins")
+        ups.append("Hood Pins")
+    m.box("Tow Hitch Receiver", (xr - Rr - 14, G + 16, 0), (8, 3, 3), BLACK, region=BODY, edge=0.6, part="Tow Hitch")
+    m.rnd("Tow Hitch Ball", (xr - Rr - 18.5, G + 18, 0), 1.6, 2, CHROME, region=BODY, part="Tow Hitch")
+    ups.append("Tow Hitch")
+    m.kit_skip = dict(KIT_SKIP)
+    if not _part_pieces(m, "Windshield"):
+        m.kit_skip["Windshield"] = "an open dune buggy: no windshield"
+    if not any(_part_pieces(m, b) for b in ("Front Bumper", "Rear Bumper")):
+        m.kit_skip["Bumpers"] = "a sand rail: its tube frame is the bumper"
+    if not front:
+        m.kit_skip["Hood"] = "a sand rail: no hood"
 
 
 def buggy_rules(m, ups):
@@ -399,4 +471,23 @@ def buggy_rules(m, ups):
     rules = add_rules(m, swaps + oc["swaps"], deps + oc["deps"], set(ups) | set(oc["ups"]), bolts=dict(BUGGY_BOLTS, **oc["bolts"]),
                       prices=dict(BUGGY_PRICES, **oc["prices"]))
     opencab.mark(m)
+    for stock, up in RANGE_SWAPS:  # the swap upgrades take the stock part's place in every rule
+        if stock in rules and up in rules:
+            bit = next(b for b in range(64) if not any(int(r.get("mutex", 0)) >> b & 1 for r in rules.values()))
+            rules[stock]["mutex"] = int(rules[stock].get("mutex", 0)) | 1 << bit
+            rules[up]["mutex"] = int(rules[up].get("mutex", 0)) | 1 << bit
+            for k in ("attach", "remove"):
+                if rules[stock].get(k):
+                    rules[up][k] = list(rules[stock][k])
+            for n, r in rules.items():
+                if n != up and stock in r.get("remove", []) and up not in r["remove"]:
+                    r["remove"].append(up)
+    hosts = [("Fuel Pump", "Crankcase"), ("Tow Hitch", "Rear Bumper")]
+    hosts.append(("Hood Pins", next((h for h in ("Hood", "Fiberglass Front", "Front Panel") if h in rules), None)))
+    if "Front Bumper" not in rules:  # the bolt-on hoop of a sand rail sits on its front panel
+        hosts.append(("Tube Bumper", "Front Panel"))
+    for part, host in hosts:  # goes on its host; the host can't come off under it
+        if part in rules and host in rules:
+            rules[part].setdefault("attach", []).append(host)
+            rules[host].setdefault("remove", []).append(part)
     return rules

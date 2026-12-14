@@ -2249,7 +2249,7 @@
    ],
    "depth": [
     "Auction Car in the Workshop puts the car up for sale. Inspect shows the car in its condition colors for 10 seconds, once per car.",
-    "Coming Up lists the next cars on the block. Some days run a theme named on the banner: Truck Day, Muscle Car Day, Bike Day or Barn Finds."
+    "Coming Up lists the next cars on the block. Some days run a theme named on the banner: Truck Day, Muscle Car Day, Bike Day, Barn Finds or a Farm Auction of tractors."
    ],
    "pic": {
     "file": "manual/pics/auction.png",
@@ -2431,7 +2431,7 @@
    ],
    "depth": [
      "Eleven holidays, Groundhog Day to New Year's. Visitors may leave a paint color.",
-     "December brings the Sleigh and joyriding elves.",
+     "December brings the Sleigh and joyriding elves. A hearse, a parade car, an ice cream truck, a wood wagon and a gold roadster come in only around their holiday.",
      "After Chapter 1, most holidays bring a short story and a badge.",
      "Easter: click hidden painted eggs for a tip. Winter: snow, salt and battery jobs.",
      "The Body tab sells holiday bolt-ons. Settings, Holiday Events: Full, Lines Only or Off."
@@ -2448,7 +2448,9 @@
     "groundhog",
     "santa",
     "sleigh",
-    "elf"
+    "elf",
+    "hearse",
+    "ice cream truck"
    ]
   },
   {

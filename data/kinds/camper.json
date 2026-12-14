@@ -12,7 +12,7 @@
    ["Door", "door"],
    ["Windows", "window"],
    ["Axle", "axle"],
-   ["Wheels", "wheel"],
+   ["Wheels", "^(?!steering wheel).*wheel"],
    ["Brakes", "brake"],
    ["Hitch", "coupler|tongue|pin box|hitch|jacks"],
    ["Lights", "tail ?light|marker"],

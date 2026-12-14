@@ -20,7 +20,7 @@
    ["Transmission", "transmission|transaxle"],
    ["Axles or suspension", "axle|shock|spring"],
    ["Brakes", "brake"],
-   ["Wheels", "wheel"],
+   ["Wheels", "^(?!steering wheel).*wheel"],
    ["Headlights", "headlight"],
    ["Tail lights", "tail ?light"],
    ["Bumpers", "bumper"],

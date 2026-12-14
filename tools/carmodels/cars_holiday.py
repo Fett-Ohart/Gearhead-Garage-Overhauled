@@ -238,6 +238,7 @@ def parade_convertible():
 
 
 kit.PRICES.setdefault("Jingle Chimes", (4, 40))       # the ice-cream truck's tune box and roof horn
+kit.PRICES.setdefault("Bumper Guards", (10, 80))      # and its rubber bumper guards
 
 
 def ice_cream_truck():
@@ -291,9 +292,15 @@ def ice_cream_truck():
     m.add("Chime Horn", "Round", (30, top + 4.5, 0), (7, 9, 7), color=CHROME, rot=(0, 0, 90), part="Jingle Chimes")
     m.add("Chime Box", "Box", (40, top + 3, 0), (10, 5, 12), color=(0.95, 0.45, 0.62), part="Jingle Chimes", edge=1,
           steps=2, smooth=True)
-    g.update(classic=True, custom={"Jingle Chimes"},
+    # the bumper upgrade: black rubber guards on the chrome front bumper (curbside stops all day)
+    blo, bhi = part_box(m, "Front Bumper")
+    for side, sgn in (("Left", 1), ("Right", -1)):
+        m.add(f"{side} Bumper Guard", "Box", (bhi[0] + 0.6, (blo[1] + bhi[1]) / 2, sgn * hw * 0.42), (3, bhi[1] - blo[1] + 3, 6),
+              color=(0.08, 0.08, 0.09), part="Bumper Guards", edge=1)
+    g.update(classic=True, custom={"Jingle Chimes", "Bumper Guards"},
              extra_bolts={**g.get("extra_bolts", {}),
                           "Jingle Chimes": _bolts_on(["Chime Box"], axis=1, fracs=((0.25, 0.5), (0.75, 0.5))),
+                          "Bumper Guards": _bolts_on(["Left Bumper Guard", "Right Bumper Guard"], axis=0, fracs=((0.5, 0.3), (0.5, 0.7))),
                           # the bolt standard counts "Roof" parts as panels (4 or more): the base plate's four corners
                           "Roof Cone": _bolts_on(["Roof Cone Base"], axis=1, fracs=((0.1, 0.1), (0.9, 0.1), (0.9, 0.9), (0.1, 0.9)))})
     parts.update({"Left Headlight Ring": "Headlights", "Right Headlight Ring": "Headlights"})

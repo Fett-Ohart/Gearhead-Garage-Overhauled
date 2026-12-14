@@ -166,7 +166,7 @@ def mower_racer():  # T19 riding mower turned racer
                   side_panels=False, fenders="none", lugs=20, Rr=30, wr=22, rim_r=16, Rf=20, wf=12, rim_f=10, track_r=44, hood_top=64,
                   hood_x1=80, axf=70, sound="twostroke", lights=False)
     T.scale_model(m, 0.5)
-    return done(m, garden=True, loader=False, duals=False)
+    return done(m, garden=True, loader=False, duals=False, racer=True)
 
 
 def crawler_1946():  # B4 crawler: diesel with a pony motor, tracks instead of wheels, dozer blade as an upgrade

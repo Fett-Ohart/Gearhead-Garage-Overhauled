@@ -144,6 +144,14 @@ V = {
  "ice_cream_truck": ("van", 145, 30, 58, 40), "wood_panel_wagon": ("family", 195, 40, 58, 66),
  "gold_roadster": ("special", 115, 72, 76, 30),
  "bunny_buggy": ("buggy", 50, 60, 78, -1),
+ # 53 ft trailers and the other semi trailers (no engine; handling is how it tows, looks its shine)
+ "wabash_dry_van": ("trailer", -1, 52, 44, -1), "utility_reefer": ("trailer", -1, 50, 50, -1),
+ "fontaine_flatbed": ("trailer", -1, 56, 48, -1), "transcraft_step_deck": ("trailer", -1, 54, 46, -1),
+ "trail_king_lowboy": ("trailer", -1, 44, 52, -1), "heil_fuel_tanker": ("trailer", -1, 46, 64, -1),
+ "cottrell_car_hauler": ("trailer", -1, 42, 54, -1), "wilson_livestock": ("trailer", -1, 48, 42, -1),
+ "mac_end_dump": ("trailer", -1, 40, 58, -1), "fruehauf_40ft_van": ("trailer", -1, 50, 56, -1),
+ "timpte_hopper": ("trailer", -1, 46, 50, -1), "dry_bulk_tanker": ("trailer", -1, 44, 60, -1),
+ "pup_trailer": ("trailer", -1, 58, 40, -1),
 }
 
 # Classes for vehicles a player makes, and for anything not in the list: the starting points (the Car Editor's
@@ -153,7 +161,7 @@ CLASSES = {
  "muscle": [300, 58, 66, 44], "suv": [220, 38, 46, 56], "truck": [240, 34, 46, 46], "van": [200, 30, 36, 56],
  "race": [600, 94, 70, -1], "special": [150, 60, 60, -1], "scooter": [10, 54, 58, -1], "bike_small": [30, 64, 50, -1],
  "bike_mid": [60, 60, 60, -1], "bike_sport": [130, 84, 66, -1], "bike_big": [80, 46, 68, -1], "semi": [380, 18, 56, 40],
- "rv": [180, 30, 58, 64], "camper": [-1, 50, 58, 54],
+ "rv": [180, 30, 58, 64], "camper": [-1, 50, 58, 54], "trailer": [-1, 48, 50, -1],
  "atv": [30, 50, 50, -1], "sxs": [35, 40, 46, 40], "kart": [10, 58, 48, -1], "minibike": [4, 48, 52, -1], "tractor": [40, 24, 52, -1], "garden": [12, 40, 50, -1], "puller": [600, 30, 70, -1],
  "buggy": [70, 62, 64, -1],
 }

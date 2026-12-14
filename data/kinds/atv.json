@@ -6,5 +6,28 @@
  "tires": "atv", "prices": "bike", "size": "small", "length": 150,
  "engines": ["vtwin", "twostroke", "ptwin", "inline4"],
  "starters": [{"label": "Quad", "file": "atv.model.json"}, {"label": "Side-by-side", "file": "sxs.model.json"}],
- "decal_spots": [], "interior": true
+ "decal_spots": [], "interior": true,
+ "standard": {"min_upgrades": 6, "stock": [
+   ["Engine", "crankcase|cylinder|engine block"],
+   ["Carburetor or injection", "carb|injection|throttle body"],
+   ["Air cleaner", "air cleaner|air filter|airbox"],
+   ["Ignition", "spark plug|coil|ignition"],
+   ["Starter", "starter|kick lever|recoil"],
+   ["Exhaust", "exhaust|muffler|header|expansion"],
+   ["Fuel tank", "fuel tank"],
+   ["Wheels", "^(?!steering wheel).*wheel"],
+   ["Tires", "t[iy]re"],
+   ["Brakes", "brake"],
+   ["Suspension", "shock|a-arm|swingarm"],
+   ["Steering", "handlebar|steering"],
+   ["Seat", "seat"],
+   ["Headlights", "headlight|light"],
+   ["Final drive", "cv axle|drive ?shaft|chain|axle"]], "upgrades": [
+   ["Exhaust upgrade", "exhaust|pipe|muffler"],
+   ["Intake upgrade", "air filter|air cleaner|big bore|big-bore|carb"],
+   ["Tires", "t[iy]re"],
+   ["Lights", "light"],
+   ["Protection", "guard|skid|nerf|bumper"],
+   ["Work or sport gear", "winch|plow|rack|box|boot|bed|hitch|grab bar"],
+   ["Comfort", "seat|roof|windshield|harness|door"]]}
 }

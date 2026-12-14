@@ -33,6 +33,10 @@ bikeart.MAKES.update({
 })
 
 
+# Earl's own puller (farm job 302) and the Triple Threat (job 310 reward) only come from the story.
+STORY_ONLY = {"earls_pulling_tractor", "supermod_puller"}
+
+
 def tractor_art(m):
     """Wordmarks on both sides of the hood (the side panels when there are, else the hood itself)."""
     make = bikeart.make_of(m.name)
@@ -93,11 +97,18 @@ def main(out, gh_remodel, only=()):
             assert cj.get("kind") == "tractor", (folder, cj.get("kind"))
             cj.update({"id": vid, "name": real_name, "min_skill": skill})
             cj["factory_colors"] = tractor_lineup.COLORS[folder]
+            if folder in STORY_ONLY:
+                cj["unlock"] = "secret"  # a story customer's own machine / a reward: never random
+            if getattr(m, "kit_skip", None):
+                cj["kit_skip"] = m.kit_skip  # standard items it can't sensibly have, with the reason
             json.dump(cj, open(os.path.join(src, "car.json"), "w"), indent=1)
             dst = os.path.join(out, "cars", folder)
             shutil.rmtree(dst, ignore_errors=True)
             shutil.copytree(src, dst)
-            index.append({"folder": folder, "name": real_name, "id": vid, "min_skill": skill, "kind": "tractor"})
+            row = {"folder": folder, "name": real_name, "id": vid, "min_skill": skill, "kind": "tractor"}
+            if folder in STORY_ONLY:
+                row["unlock"] = "secret"
+            index.append(row)
             ids.add(vid)
             print(f"  {folder} ({vid}): {r.stdout.strip().split(': ', 1)[-1]}")
     json.dump(index, open(index_path, "w"), indent=1)
