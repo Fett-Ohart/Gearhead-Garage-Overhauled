@@ -18,7 +18,15 @@ std::vector<Step> steps(const Mechanic& m) {
         v.push_back({"bay", "Bays", "The shop has all four bays.", 0, 0});
     v.push_back({"air_tools", "Air Tools", "A compressor and air ratchets: every bolt click turns two bolts.", 2500, 1});
     v.push_back({"paint_booth", "Paint Booth", "Opens the Brushed finish early; special finishes cost a quarter less.", 8000, 2});
-    v.push_back({"heavy_bay", "Heavy Bay", "A tall bay with a heavy lift. Semis, campers and RVs come in once it's built.", 40000, 3});
+    v.push_back({"heavy_bay", "Heavy Bay", "A tall bay with a heavy lift. RVs come in, and Chapter 5's semis.", 40000, 3});
+    // Shop looks (E7, money page W4): looks only, shown in the bay
+    v.push_back({"posters", "Posters", "A hot rod sunset and a tire ad for the wall over the chest.", 300, 0, "looks"});
+    v.push_back({"radio", "Shop Radio", "An old radio on the bench, antenna up.", 400, 0, "looks"});
+    v.push_back({"coffee", "Coffee Maker", "A coffee maker and a couple of mugs on the bench.", 500, 0, "looks"});
+    v.push_back({"fridge", "Shop Fridge", "A round-shouldered fridge by the door.", 900, 0, "looks"});
+    v.push_back({"floor_paint", "Epoxy Floor", "The concrete floor painted a clean shop gray.", 1500, 0, "looks"});
+    v.push_back({"lights", "More Lights", "Two more fluorescent fixtures along the walls.", 2500, 0, "looks"});
+    v.push_back({"trophies", "Trophy Cabinet", "A glass-front cabinet of gold cups on the back wall.", 4000, 0, "looks"});
     return v;
 }
 
@@ -53,5 +61,6 @@ bool buy(Mechanic& m, const std::string& id) {
 
 bool heavy_bay(const Mechanic& m) { return unlocked(m, "equip:heavy_bay"); }
 bool air_tools(const Mechanic& m) { return unlocked(m, "equip:air_tools"); }
+bool look(const Mechanic& m, const std::string& id) { return unlocked(m, "equip:" + id); }
 
 }  // namespace gh::plans
