@@ -447,6 +447,7 @@ def add_kit(m, g, d):
     else:
         roof_rack(m, g)
     tuner.add(m, g, d)   # bolt-on tuner and heavy-duty parts (tuner.py)
+    tuner.add_swaps(m, g, d)   # HID lights, billet grilles, cold air intake, LSD... (copies of the stock part)
     cabin.add(m, g, d)   # the INTERIOR tab parts (cabin.py)
 
 
@@ -456,7 +457,8 @@ SWAPS = [("Radiator", ["Performance Radiator"]), ("Exhaust Manifold", ["Headers"
          ("Seats", ["Bucket Seats"]), ("Side Windows", ["Window Tint"]), ("Rear Window", ["Window Tint"]),
          ("Front Shocks", ["Lift Kit"]), ("Rear Shocks", ["Lift Kit"])] + \
         [(w, [w.replace(" Wheel", " Sport Wheel")]) for w in WHEELS] + \
-        [(w.replace(" Wheel", " Brake"), [w.replace(" Wheel", " Big Brake")]) for w in WHEELS] + cabin.SWAPS
+        [(w.replace(" Wheel", " Brake"), [w.replace(" Wheel", " Big Brake")]) for w in WHEELS] + cabin.SWAPS + \
+        tuner.swap_pairs()
 CUSTOM = {"Performance Radiator", "Headers", "Side Pipes", "Hood Scoop", "Front Chrome Bumper", "Rear Chrome Bumper",
           "Bucket Seats", "Window Tint", "Lift Kit", "Rear Spoiler", "Roll Bar", "Light Bar", "Fuzzy Dice", "CB Antenna",
           "Tow Hitch", "Roof Rack", "Nitrous Bottle", "Nitrous Lines", "Front Carbon Bumper", "Rear Carbon Bumper",
@@ -681,6 +683,8 @@ def bolts_for(m, g, part):
     if part == "Tow Hitch":
         lo, hi = box(["Hitch Receiver"])
         return face(lo, hi, 2, 1, [(0.75, 0.5)], inset=0.5) + face(lo, hi, 2, -1, [(0.75, 0.5)], inset=0.5)
+    if part in tuner.SWAP_OF:   # a copy of the stock part: the stock part's bolt spots
+        return bolts_for(m, g, tuner.SWAP_OF[part])
     tb = tuner.bolts(m, part, face, box)
     if tb is not None:
         return tb
@@ -765,7 +769,11 @@ def add_rules(m, g):
         rules[p] = r
     # mutex: one bit per swap that exists on this car
     bit = 0
+    grouped = {}   # one bit per stock part: all its upgrades swap with it and with each other
     for stock, ups in SWAPS:
+        grouped.setdefault(stock, [])
+        grouped[stock] += [u for u in ups if u not in grouped[stock]]
+    for stock, ups in grouped.items():
         ups = [u for u in ups if u in present]
         if stock not in present or not ups:
             continue
@@ -823,8 +831,21 @@ def add_rules(m, g):
         dep("Rear Spoiler", "attach", [g["trunk"]])
         dep(g["trunk"], "remove", ["Rear Spoiler"])
     tuner.deps(dep, g)
+    tuner.swap_deps(dep)
     for part, kind, names in list(g.get("deps", [])) + list(getattr(m, "cabin_deps", [])):
         dep(part, kind, names)
+    # a swap copy stands where its stock part stood: the same parts before it and after it
+    for up, stock in tuner.SWAP_OF.items():
+        if up not in present or stock not in present:
+            continue
+        for kind in ("attach", "remove"):
+            dep(up, kind, rules[stock].get(kind, []))
+        for other, r in rules.items():
+            if other == up:
+                continue
+            for kind in ("attach", "remove"):
+                if stock in r.get(kind, []) and up not in r[kind]:
+                    r[kind].append(up)
     m.rules = rules
     return rules
 
