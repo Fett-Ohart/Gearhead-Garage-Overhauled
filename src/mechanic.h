@@ -16,6 +16,7 @@
 #include "dyno.h"
 #include "decals.h"
 #include "carlook.h"
+#include "staff.h"
 
 namespace gh {
 
@@ -167,6 +168,7 @@ struct Mechanic {
     // Enhanced shop growth (shopbays.h, calendar.h): bays built, the bay you are in, the other bays' jobs;
     // the last game day the calendar ran its hooks for and the PC month it last saw.
     ShopBills bills;
+    std::vector<Staff> staff;  // Enhanced shop growth (staff.h): crew, managers and drivers on the payroll
     bool owner = false;  // Owner mode (G19): the shop can go under for good; picked when the mechanic is made
     int bays = 1;
     int bay = 0;

@@ -212,3 +212,38 @@ TEST(bills_owner_gets_one_last_chance_then_game_over) {
     auto back = gh::Mechanic::from_json(m.to_json());
     CHECK(back && back->owner && back->bills.last_chance_used && back->bills.loan > 0);
 }
+
+#include "staff.h"
+
+TEST(staff_saves_hints_loyalty_and_decisions) {
+    gh::Mechanic m;
+    gh::Staff s;
+    s.id = gh::staff::next_id(m.staff, gh::StaffRole::crew);
+    CHECK(s.id == "crew_1");
+    s.name = "Dale";
+    s.skill = 0.9f;
+    s.honesty = 0.2f;
+    s.nature = gh::StaffNature::lifer;
+    s.traits = {"careful"};
+    s.waiting.push_back({"lift", "The lift is acting up. Fix it now?", {{"Fix it", "$400", {{"cash", -400}}}, {"Wait", "", {{"risk", 1}}}}, 20});
+    m.staff.push_back(s);
+    CHECK(gh::staff::next_id(m.staff, gh::StaffRole::crew) == "crew_2");
+    CHECK(gh::staff::next_id(m.staff, gh::StaffRole::manager) == "mgr_1");
+    auto back = gh::Mechanic::from_json(m.to_json());
+    CHECK(back && back->staff.size() == 1);
+    if (!back) return;
+    gh::Staff& b = back->staff[0];
+    CHECK(b.name == "Dale" && b.nature == gh::StaffNature::lifer && b.traits.size() == 1 && b.waiting.size() == 1);
+    CHECK(gh::staff::skill_hint(b, 2) == "Too soon to tell.");
+    CHECK(gh::staff::skill_hint(b, 40) != gh::staff::skill_hint(b, 2));
+    CHECK(gh::staff::honesty_hint(b, 40) == "Something's off.");
+    const float before = b.loyalty;
+    gh::staff::week_loyalty(b, gh::staff::fair_pay(b.rank) * 1.2f, gh::staff::fair_pay(b.rank));
+    CHECK(b.loyalty > before);
+    gh::staff::week_loyalty(b, 0, gh::staff::fair_pay(b.rank));
+    CHECK(b.loyalty < before + 0.1f);
+    gh::Staff c = b;
+    CHECK(gh::staff::expire(c, 21).size() == 1 && c.waiting.empty());  // skipped: the hire decides
+    CHECK(gh::staff::answer(b, "lift", 0).value("cash", 0) == -400);
+    CHECK(b.waiting.empty());
+}
