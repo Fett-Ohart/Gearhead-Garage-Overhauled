@@ -31,6 +31,8 @@ enum class SpotKind {
     crane,        // the tip of a crane boom: a star, a big heart, or a string of bulbs hanging down
     table,        // a bench or table top: small things (a mini tree, a pumpkin, a vase of flowers)
     banner,       // where the holiday's words board hangs: pos = top middle of the board, width = room across
+    bunting,      // a run of pennants in the holiday's colors: pos = middle of the line at hang height, width = its length
+                  // (keep runs off the lines a place's light strings already hang on, so they never double up)
 };
 
 struct Spot {

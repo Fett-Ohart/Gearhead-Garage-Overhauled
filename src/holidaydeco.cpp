@@ -404,6 +404,31 @@ struct Kit {
         card(b, fr, x, y + (stake ? size * 0.08f : 0), z, size, size);
         ++placed;
     }
+    // A line of pennants (bunting) from a to c, sagging, in the holiday's colors by turns; size = pennant width.
+    void bunting(Vec3 a, Vec3 c, float sag, float size, const std::array<Vec3, 4>& cols, Vec3 facing) {
+        const float len = length(c - a);
+        const int n = std::max(3, int(len / (size * 1.25f)));
+        auto at = [&](float t) { return a + (c - a) * t - Vec3{0, sag * 4 * t * (1 - t), 0}; };
+        begin("buntingline", {0.85f, 0.83f, 0.78f});
+        for (int i = 0; i < n * 2; ++i) {
+            const Vec3 p0 = at(float(i) / (n * 2)), p1 = at(float(i + 1) / (n * 2));
+            b.box({std::min(p0.x, p1.x) - 0.5f, std::min(p0.y, p1.y) - 0.5f, std::min(p0.z, p1.z) - 0.5f},
+                  {std::max(p0.x, p1.x) + 0.5f, std::max(p0.y, p1.y) + 0.5f, std::max(p0.z, p1.z) + 0.5f});
+        }
+        Vec3 f{facing.x, 0, facing.z};
+        f = length(f) > 1e-4f ? normalize(f) : Vec3{0, 0, -1};
+        for (int k = 0; k < 4; ++k) {
+            begin("bunting", cols[size_t(k)]);
+            for (int i = k; i < n; i += 4) {
+                const Vec3 l = at((i + 0.1f) / n), r = at((i + 0.9f) / n), tip = at((i + 0.5f) / n) - Vec3{0, size * 1.1f, 0};
+                const bool flip = dot(cross(r - l, tip - l), f) < 0;  // the front faces the viewer
+                const Vec3 a1 = flip ? r : l, a2 = flip ? l : r;
+                b.quad(a1, a2, tip, tip);                                                   // front
+                b.quad(a2 - f * 0.4f, a1 - f * 0.4f, tip - f * 0.4f, tip - f * 0.4f);    // back
+            }
+        }
+        ++placed;
+    }
     void board(const std::string& text, const Frame& fr, float x, float y, float z, float height, Vec3 paint, Vec3 letters) {
         const int t = texture("board:" + text, [&] { return board_image(text, paint, letters); });
         const float w = height * float(tex[size_t(t)].width) / float(tex[size_t(t)].height);
@@ -872,9 +897,14 @@ int add(outdoor::Builder& b, std::vector<Image>& tex, const std::string& place, 
             case SpotKind::crane: dress_crane(k, holiday, s); break;
             case SpotKind::table: dress_table(k, holiday, s); break;
             case SpotKind::banner: break;
+            case SpotKind::bunting: {
+                const Frame fr = frame_of(s.pos, s.facing);
+                k.bunting(fr.at(-s.width / 2, 0, 1), fr.at(s.width / 2, 0, 1), std::min(40.0f, s.width * 0.06f), 9 * s.scale, bulb_colors(holiday), s.facing);
+                break;
+            }
         }
         // grow the spot's props about its point (never along a light string: edges keep their bulb size)
-        if (s.scale != 1 && s.kind != SpotKind::roof_edge && s.kind != SpotKind::canopy_edge) {
+        if (s.scale != 1 && s.kind != SpotKind::roof_edge && s.kind != SpotKind::canopy_edge && s.kind != SpotKind::bunting) {
             for (size_t i = first_piece ? first_piece - 1 : 0; i < b.pieces.size(); ++i)
                 for (size_t j = (first_piece && i == first_piece - 1) ? first_vert : 0; j < b.pieces[i].v.size(); ++j) {
                     float* p = b.pieces[i].v[j].pos;

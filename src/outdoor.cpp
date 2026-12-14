@@ -475,6 +475,9 @@ std::vector<holidaydeco::Spot> lot_holiday_spots() {
     s.push_back({SpotKind::roof_edge, {(kLotX0 + kLotX1 + 65) / 2, g + kGarageH + 10, z0 - 7}, out_front, kLotX1 + 65 - kLotX0 - 40, big});
     s.push_back({SpotKind::ground, {kLotX0 + 110, g, kBoothZ0 + 120}, in_lot, 180, big});
     s.push_back({SpotKind::ground, {kLotX0 + 110, g, z0 - 230}, in_lot, 180, big});
+    // bunting across the garage front over the office (the roof's edge has the bulbs, the fence the light strings)
+    s.push_back({SpotKind::bunting, {-560, g + 335, z0 - 9}, out_front, 560, big});
+    s.push_back({SpotKind::bunting, {10, g + 335, z0 - 9}, out_front, 520, big});
     // the words board hangs under the roadside sign's board, between its legs (seen from the road and the lot)
     s.push_back({SpotKind::banner, {kLotX0 - 210, g + 388, kLotZ0 + 520}, in_lot, 280});
     return s;

@@ -10,7 +10,7 @@ TEST(holidaydeco_every_holiday_dresses_every_spot_kind) {
     using gh::holidaydeco::SpotKind;
     const std::vector<SpotKind> kinds = {SpotKind::fence, SpotKind::door, SpotKind::sign, SpotKind::post, SpotKind::ground,
                                          SpotKind::wall_in, SpotKind::window, SpotKind::roof_edge, SpotKind::stack,
-                                         SpotKind::canopy_edge, SpotKind::crane, SpotKind::table};
+                                         SpotKind::canopy_edge, SpotKind::crane, SpotKind::table, SpotKind::bunting};
     CHECK((gh::holidaydeco::holidays().size()) == (size_t(11)));
     for (const auto& h : gh::holidaydeco::holidays()) {
         for (SpotKind k : kinds) {
@@ -85,7 +85,7 @@ TEST(holidaydeco_lot_spots_cover_fence_garage_and_sign) {
     std::set<gh::holidaydeco::SpotKind> kinds;
     for (const auto& s : gh::lot_holiday_spots()) kinds.insert(s.kind);
     using K = gh::holidaydeco::SpotKind;
-    for (K k : {K::fence, K::post, K::door, K::window, K::sign, K::roof_edge, K::ground, K::banner}) CHECK(kinds.count(k));
+    for (K k : {K::fence, K::post, K::door, K::window, K::sign, K::roof_edge, K::ground, K::banner, K::bunting}) CHECK(kinds.count(k));
 }
 
 TEST(holidaydeco_wall_calendar_marks_the_holidays) {

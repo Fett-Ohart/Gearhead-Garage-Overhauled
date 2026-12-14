@@ -145,7 +145,8 @@ TEST(upgrades_perf_scores_and_routes) {
             CHECK(r && r->empty());
         }
         const int rim = named(d, "Front Left Chrome 5-Spoke"), tire = named(d, "Front Left Whitewall Tire");
-        if (named(d, "Front Left Wheel") >= 0) {  // every car with wheels (not the Sleigh) takes rims and tires
+        // every car with wheels (not the Sleigh) takes rims and tires; the Indycar racing ones only (no whitewalls: test_tyres)
+        if (named(d, "Front Left Wheel") >= 0 && folder != "Indycar") {
             if (rim < 0 || tire < 0) std::printf("  %s: no chrome rim or whitewall tire\n", folder.c_str());
             CHECK(rim >= 0 && tire >= 0);
             if (rim >= 0 && tire >= 0) {

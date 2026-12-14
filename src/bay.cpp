@@ -681,6 +681,10 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Imag
         std::vector<Spot> back = {{SpotKind::roof_edge, {x1 - 3, y1 - 0.25f * M, cz}, to_front, hz * 2 - 60}};
         std::vector<Spot> front = {{SpotKind::wall_in, {x0 + 1, eye, (z0 + dz0) * 0.5f}, to_back, std::max(40.0f, dz0 - z0 - 30)}};
         std::vector<Spot> left, right;
+        // bunting high along the side walls, under the ceiling (the back wall has the bulbs)
+        const float bunt_y = y1 - 0.35f * M;
+        left.push_back({SpotKind::bunting, {cx, bunt_y, z0 + 3}, to_right, hx * 1.5f});
+        right.push_back({SpotKind::bunting, {cx, bunt_y, z1 - 3}, to_left, hx * 1.5f});
         if (!dyno) {
             back.push_back({SpotKind::stack, {x1 - 0.55f * M, y0 + 0.83f * M, z0 + 0.55f * M}, to_front, 60});
             back.push_back({SpotKind::wall_in, {x1 - 1, eye, z0 + 0.9f * M}, to_front, 1.2f * M});
