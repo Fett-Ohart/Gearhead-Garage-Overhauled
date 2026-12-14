@@ -41,7 +41,11 @@ Staff* in_bay(Mechanic& m, int bay);
 // `rating` 0..1 from the shop's record (P5 word of mouth), `winter` fewer replies (P4). Old replies go stale.
 // own_people: the player's own made people marked for crew ads (Model Creator person maker): stem and name.
 struct OwnPerson { std::string stem, name; };
-void weekly_ads(Mechanic& m, int day, bool magazine, float rating, bool winter, const Rng& rnd, const std::vector<OwnPerson>& own_people = {});
+// faces: the painted crew roster (people.json kind "crew", not the rare hires): each reply gets one not yet seen this
+// career, a seasoned face for Handy and up, a rookie face below; made-up people once they run out.
+struct Face { std::string id, name; bool seasoned = false; };
+void weekly_ads(Mechanic& m, int day, bool magazine, float rating, bool winter, const Rng& rnd, const std::vector<OwnPerson>& own_people = {},
+                const std::vector<Face>& faces = {});
 constexpr float kMagazineCost = 120.0f;  // per week while the trade ad runs
 
 // Hires ad k into the first bay with nobody in it (none: false). Shares above fair make them happy.
