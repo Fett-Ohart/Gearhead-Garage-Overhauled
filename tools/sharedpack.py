@@ -406,7 +406,22 @@ def entry_key(stage, deps):
     return hashlib.sha1(json.dumps([VERSION, stage, deps], sort_keys=True).encode()).hexdigest()[:20]
 
 
+def check_steps():
+    """The vehicle steps here must be the ones build_assets.py runs with --gh-remodel (same scripts, same order)."""
+    src = open(os.path.join(HERE, 'build_assets.py')).read()
+    theirs = re.findall(r"(remodel_all\.sh|ship_\w+\.py|'accessories')", src[src.index("step('Enhanced look of the official cars')"):])
+    mine = ['remodel_all.sh'] + [f'ship_{s}.py' for s in ('bikes', 'cars', 'rigs', 'offroad')] + ["'accessories'"]
+    seen = []
+    for t in theirs:
+        if t not in seen:
+            seen.append(t)
+    if seen != mine:
+        sys.exit(f'tools/build_assets.py runs {seen} after the base, tools/sharedpack.py runs {mine}: '
+                 'update vehicle_cmds() in tools/sharedpack.py (and bump VERSION)')
+
+
 def cmd_get(a):
+    check_steps()
     out = os.path.abspath(a.out)
     rm = os.path.abspath(a.gh_remodel)
     if not os.access(rm, os.X_OK):
