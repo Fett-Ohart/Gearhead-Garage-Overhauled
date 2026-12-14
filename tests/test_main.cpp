@@ -53,6 +53,7 @@
 #include "test_sellpile.inc"
 #include "test_hitch.inc"
 #include "test_storeroom.inc"
+#include "test_wishlist.inc"
 #include "test_trades.inc"
 #include "test_yardstock.inc"
 #include "test_spelling.inc"

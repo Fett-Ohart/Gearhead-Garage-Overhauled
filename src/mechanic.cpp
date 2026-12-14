@@ -196,6 +196,14 @@ json Mechanic::to_json() const {
         for (const auto& n : store_notes)
             j["store_notes"].push_back({{"who", n.who}, {"text", n.text}, {"part", n.part}, {"job", n.job}, {"state", n.state}, {"reply", n.reply}});
     }
+    if (!wishlist.empty()) {
+        j["wishlist"] = json::array();
+        for (const auto& w : wishlist) {
+            json e = {{"car", w.car_id}, {"part", w.part_id}};
+            if (!w.told.empty()) e["told"] = w.told;
+            j["wishlist"].push_back(e);
+        }
+    }
     if (buyer_deal.is_object()) j["buyer_deal"] = buyer_deal;
     if (talk.is_object()) j["talk"] = talk;
     j["jobs_since_special"] = jobs_since_special;
@@ -371,6 +379,15 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                 n.state = std::clamp(e.value("state", 0), 0, 3);
                 n.reply = e.value("reply", std::string());
                 if (!n.text.empty()) m.store_notes.push_back(n);
+            }
+        if (j.contains("wishlist") && j["wishlist"].is_array())
+            for (const auto& e : j["wishlist"]) {
+                if (!e.is_object()) continue;
+                WishPart w;
+                w.car_id = e.value("car", -1);
+                w.part_id = e.value("part", -1);
+                w.told = e.value("told", std::string());
+                if (w.car_id >= 0 && w.part_id >= 0) m.wishlist.push_back(w);
             }
         if (j.contains("jobs_since_buyer") && j["jobs_since_buyer"].is_number_integer())
             m.jobs_since_buyer = std::max(0, j["jobs_since_buyer"].get<int>());

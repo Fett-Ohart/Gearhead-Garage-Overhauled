@@ -60,6 +60,13 @@ struct StoreNote {
     std::string reply;
 };
 
+// Enhanced parts wishlist (wishlist.h): a part the player starred, any car model. told: where it was last
+// reported found (a paper tag), so the same find is not told twice.
+struct WishPart {
+    int car_id = -1, part_id = -1;
+    std::string told;
+};
+
 // Enhanced sell pile (sellpile.h): a spare part set aside to sell in one go. keep_ok: the player said "sell it
 // anyway" to a part the keep? check flags (rare).
 struct SellItem {
@@ -173,6 +180,7 @@ struct Mechanic {
     int yard_jobs = 0;   // paid jobs since the yard last restocked
     int yard_stamp = 0;  // restocks so far (a wreck's arrived)
     int yard_seen = 0;   // the restock the player last walked the yard after (new tags)
+    std::vector<WishPart> wishlist;  // Enhanced parts wishlist (wishlist.h), shared by the JunkYard, Auction, sell pile asks and StoreRoom
     std::vector<SellItem> sell_pile;  // Enhanced sell pile (sellpile.h), any car models, at most sellpile::kCap
     int jobs_since_buyer = 0;     // Enhanced: jobs paid since the last private buyer came by (buyers.h)
     nlohmann::json talk;          // Enhanced customer talk memory (talk::State): lines heard, people met, follow-ups
