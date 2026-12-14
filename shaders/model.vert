@@ -17,6 +17,7 @@ out gl_PerVertex { vec4 gl_Position; float gl_ClipDistance[1]; };
 layout(location = 0) out vec3 v_normal;
 layout(location = 1) out vec2 v_uv;
 layout(location = 2) out vec3 v_world;
+layout(location = 3) out vec3 v_local;  // look 3: the model-space point (grime stays put as the vehicle turns)
 
 void main() {
     vec3 p = in_pos;
@@ -31,6 +32,7 @@ void main() {
     }
     vec4 world = model * vec4(p, 1.0);
     v_world = world.xyz;
+    v_local = p;
     v_normal = mat3(model) * n;
     v_uv = in_uv;
     gl_Position = view_proj * world;
