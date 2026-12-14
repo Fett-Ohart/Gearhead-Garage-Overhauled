@@ -267,3 +267,175 @@ Leave no trace. Except on the rust.
 
 @story role=lawyer era=older,modern
 I've read the warranty. Twice. It doesn't cover this.
+
+; New painted customers (faces-3): car people, working folks, teens, the King, people over 90.
+@story role=hot_rodder vehicle=car
+I chopped the top myself. The rest I'd rather leave to a pro.
+It's got more engine than sense. Kind of like me.
+I'm taking it to the cruise night Friday. It has to rumble, not rattle.
+@close role=hot_rodder vehicle=car
+Don't touch the pinstripes. I did those by hand.
+Make it loud. Well, louder.
+@story role=lowrider vehicle=car
+It's supposed to sit low, not drag. There's a difference.
+The hydraulics work fine. It's everything else that's tired.
+Sunday cruise down the boulevard. It has to look perfect going slow.
+@close role=lowrider vehicle=car
+Low and slow, that's the rule. Take your time.
+Careful with the paint. That's a lot of layers of candy.
+@story role=drag_racer vehicle=car
+It ran a quarter mile in eleven seconds last week. Then something went bang.
+I need it ready for test and tune on Thursday. Every tenth of a second counts.
+I launched it a little hard. Okay, a lot hard.
+@close role=drag_racer vehicle=car
+Quick as you can. I mean that both ways.
+If it's not fast, it's not done.
+@story role=derby_driver vehicle=car
+I know it looks bad. It's supposed to look bad. It just needs to run one more night.
+I won my heat. The fender didn't.
+They call it a demolition derby for a reason.
+@close role=derby_driver vehicle=car
+Don't make it pretty. Make it tough.
+Weld it if you have to. Nobody's judging the looks.
+@story role=tow_driver
+I tow everybody else in here. Figured my own ride deserved the same.
+Twenty years on the hook, and today I'm the one who needed a tow.
+I bring you half your work. Return the favor?
+@close role=tow_driver
+I'll be out on a call. Radio me when it's done.
+Keep your phone on. I'll have three more for you by lunch.
+@story role=repo_man vehicle=car
+The bank wants it sold by Friday. Make it worth something.
+Don't ask how I got it. It's all legal, I promise. Mostly paperwork.
+The last owner stopped paying, and apparently stopped changing the oil too.
+@close role=repo_man vehicle=car
+Fast and cheap. The bank isn't paying for fancy.
+Just enough to pass a test drive.
+@story role=car_salesman
+It needs to look like a million bucks for about twenty minutes. That's all I ask.
+It's going on the front row Saturday. Shine is what sells.
+Low miles, one owner, never been in a ledge. Well, one small ledge.
+@close role=car_salesman
+Make it shine. Nobody looks under the hood on a Saturday.
+Have it ready by the weekend sale and I'll send you buyers.
+@story role=adjuster
+The claim covers the damage and not one penny more. I have a spreadsheet.
+I've seen a thousand fender benders. This one's average, if that helps.
+The insurance company sent me. Please keep the receipts.
+@close role=adjuster
+Itemize everything. I mean everything.
+Under budget would make my whole week.
+@story role=tuner_kid vehicle=car
+I put a big wing on it. My neighbors were not impressed.
+The exhaust is supposed to be that loud. The rattle isn't.
+I saw this build online. Mine doesn't look like that yet.
+@close role=tuner_kid vehicle=car
+Can you make it louder while you're in there?
+Do you do neon? Asking for me.
+@story role=tradesman
+My whole toolbox rides in this thing. If it's down, I'm down.
+I fix pipes all day. I don't fix whatever this is.
+Three jobs booked today and no way to get to them.
+@close role=tradesman
+I bill by the hour too, so I understand. Just make it count.
+My tools are still in the back. Please don't borrow the good ones.
+@story role=baker
+It smells like cinnamon rolls inside. That part is working fine.
+I deliver bread at five in the morning. It didn't start at five this morning.
+The wedding cake goes out Saturday. Please let it be ready by Saturday.
+@close role=baker
+I brought muffins. Consider it a tip.
+Gentle on the corners. I carry cakes in that.
+@story role=florist
+It's full of petals. I'm sorry about the petals.
+Valentine's week is coming, and I can't deliver roses on foot.
+It started making a noise right after the funeral order. Bad timing.
+@close role=florist
+I left a little bouquet on your desk.
+Flowers wilt fast, so I need it back fast.
+@story role=cab_driver vehicle=car
+Three hundred thousand miles and counting. Most of them in traffic.
+Every hour it sits here, I'm not making a dime.
+A passenger said it sounded funny. Then another one. Then all of them.
+@close role=cab_driver vehicle=car
+Meter's running, friend. Mine, not yours.
+I'll take the bus. Ironic, I know.
+@story role=bus_driver
+I drive forty kids to school every day. This one's my own, and it's in worse shape than the bus.
+After a day of school routes, I'd like my own ride to work.
+I take the bus to work. Then I drive the bus. Then I take the bus home.
+@close role=bus_driver
+I've got a route at three. Please be done by three.
+I'm used to waiting at stops. I'll wait.
+@story role=soldier age=young,adult
+I've been deployed a year. It sat in my mom's driveway the whole time.
+I'm home on leave for two weeks and I'd like to drive it for both of them.
+I fixed a lot of trucks overseas. I'd rather not fix my own on leave.
+@close role=soldier age=young,adult
+I appreciate it. It's good to be home.
+I ship out again soon. Let's make the most of the time.
+@story role=teen_athlete age=teen,young
+Practice is at six every morning. I can't run there. Well, I could, but coach makes us run enough.
+My parents got me this so I'd stop missing practice.
+I've got a game Friday. Scouts are coming.
+@close role=teen_athlete age=teen,young
+Go team! I mean, thanks.
+I'll be at practice. Call me after.
+@story role=band_kid
+I've got a tuba in the back. It doesn't fit anywhere else.
+Marching band has a competition this weekend. Drums don't carry themselves.
+It makes a noise in B flat. I checked.
+@close role=band_kid
+If it's ready before the concert, I'll get you tickets.
+Please don't move the trombone. It's in a very specific spot.
+@story role=prom_date age=teen,young vehicle=car
+Prom is Saturday. The car is the second most important thing after the outfit.
+My date and I are splitting the cost. Please keep it reasonable.
+Everyone's going to see us pull up. It has to be perfect.
+@close role=prom_date age=teen,young vehicle=car
+Saturday. Not Sunday. Saturday.
+If it's ready, I'll put you in the prom pictures. Kind of.
+@story role=student_driver
+I just got my permit. I promise I didn't hit it that hard.
+My instructor says I brake too much. Now the brakes agree.
+I parallel parked into something. It was very parallel.
+@close role=student_driver
+Please don't tell anyone how it happened.
+I'll practice in the lot while I wait. Kidding. Mostly.
+@story role=impersonator vehicle=car
+Thank you, thank you very much. Now, about this car.
+It's my touring car. It needs to look good for the show in Vegas.
+A hunk of burning love, they called it. Turned out the burning part was literal.
+@close role=impersonator vehicle=car
+You ain't nothing but a fine mechanic, friend.
+Love me tender, treat her gentle.
+I'll be in the building. Then I'll leave the building.
+@story role=nonagenarian
+I'm ninety-three and it's still my daily driver. One of us has to keep going.
+My doctor says I'm in great shape. Can't say the same for the engine.
+I remember when this was the fastest thing on the road. That was a while ago.
+@story role=nonagenarian era=older,modern
+I bought it new. That was the easy part.
+@close role=nonagenarian
+Take your time. I've got plenty of it. Well, some of it.
+I'll sit right here. I'm good at sitting.
+Don't rush. Nobody rushes me either.
+@story role=twin sex=m vehicle=car
+People mix me up with my brother {twin} all the time. I'm the handsome one.
+If {twin} comes in saying this is his, don't believe him.
+@story role=twin sex=f vehicle=car
+People mix me up with my sister {twin} all the time. I'm the one who pays on time.
+If {twin} comes in saying this is hers, don't believe her.
+@close role=twin vehicle=car
+Only give the keys to me. Not my twin. Me.
+If someone with my face asks for it, check the name.
+
+; A twin whose twin has been in before (talk.cpp: cat "twin"): the mix-up.
+@twin sex=m vehicle=car
+Hi. No, I'm not {twin}. I'm his twin. Yes, we get that a lot.
+You fixed my brother {twin}'s car, right? He said you'd recognize me. Didn't think you would.
+I'm the other one. {twin} sent me. He said you'd give me a discount for being family.
+@twin sex=f vehicle=car
+Before you say it, no, I'm not {twin}. I'm her twin sister.
+My sister {twin} says you're the best. She also says she's the better twin. She's wrong.
+You fixed {twin}'s car last time. Same face, different car, different problems.

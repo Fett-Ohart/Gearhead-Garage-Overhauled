@@ -66,6 +66,7 @@ struct Person {
     std::string pre, post, thank;  // the old greeting lines (kept: now and then a regular says them as in 1999)
     std::string portraits;     // "faces/people/<id>" when the pack has pictures for them, else ""
     std::string fav_color;     // a paint chart color they love (D6), by name
+    std::string twin;          // people.json "twin": the other twin's id (same face, different name)
     bool has_role(const std::string& r) const;
     // A customer at all: story people, shop staff (crew) and one-of-a-kind visitors (unique) never walk in at random.
     bool walks_in() const { return kind != "story" && kind != "crew" && kind != "unique"; }
