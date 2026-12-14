@@ -47,6 +47,7 @@
 #include "test_outdoor.inc"
 #include "test_kinds.inc"
 #include "test_talk.inc"
+#include "test_diagnose.inc"
 #include "test_faces.inc"
 #include "test_naughty.inc"
 #include "test_holidaydeco.inc"

@@ -29,10 +29,10 @@ TEST(records_counts_dates_and_save) {
     bad["dates"] = {{"since", 5}};
     auto b2 = gh::Mechanic::from_json(bad);
     CHECK(b2 && b2->stats.size() == 1 && gh::stat(*b2, "cars_sold") == 3 && b2->dates.empty());
-    // the Stats page: 32 lines (10 more from the gap check L3, 2 car shows), numbers with commas, the start date last
+    // the Stats page: 34 lines (10 more from the gap check L3, 2 car shows, 2 diagnose jobs), numbers with commas, the start date last
     gh::add_stat(m, "spent", 1234567);
     auto lines = gh::stat_lines(m, 7);
-    CHECK(lines.size() == 32 && lines.front().first == "Skill" && lines.front().second == "Learning");
+    CHECK(lines.size() == 34 && lines.front().first == "Skill" && lines.front().second == "Learning");
     bool spent = false, photos = false;
     for (const auto& [k, v] : lines) {
         if (k == "Money Spent") spent = v == "$1,234,567";
@@ -104,7 +104,8 @@ TEST(records_page_in_esc_menu) {
     // fewer photos after a load: the page and the big photo stay in range
     m.open_records(gh::GameMenu::Look::game);
     CHECK(m.records_tab() == 2);  // the tab last looked at
-    CHECK(m.key(SDLK_TAB, s) == "scroll" && m.records_tab() == 3);  // Money (economy B3)
+    CHECK(m.key(SDLK_TAB, s) == "scroll" && m.records_tab() == 3);  // Titles
+    CHECK(m.key(SDLK_TAB, s) == "scroll" && m.records_tab() == 4);  // Money (economy B3)
     CHECK(m.key(SDLK_TAB, s) == "scroll" && m.records_tab() == 0 && m.key(SDLK_TAB, s) == "scroll" && m.records_tab() == 1);
     CHECK(m.key(SDLK_TAB, s) == "scroll" && m.records_tab() == 2);
     m.key(SDLK_RIGHT, s);  // page 2 of 2
