@@ -90,7 +90,7 @@ Money money(const Load& l, const Staff& d, float fuel_cut = 0, bool on_time = tr
 // (`sleeper`), -1 = none fits.
 int best_load(const std::vector<Load>& b, const std::string& trailer, bool sleeper);
 
-// Sends a rig out with a load (takes it off the board). False when the load is gone or the driver is busy.
+// Sends a rig out with a load (takes it off the board). With a dispatcher the pay moves by dispatch_pay. False when the load is gone or the driver is busy.
 bool start(Mechanic& m, const std::string& driver, int rig, int trailer, int load_id, int day);
 
 // What happened on the road today, for main to tell the player (one line each) and act on.
@@ -153,5 +153,23 @@ void fire_driver(Mechanic& m, const std::string& id);
 std::vector<Staff*> drivers(Mechanic& m);
 // The fair base pay per load for a driver (what a sensible one asks), plus share.
 constexpr float kFairBase = 250.0f, kFairShare = 0.25f;
+
+// B5: drivers rank up as they run loads (steps like crew, three steps a rank), and once a week the ambitious ones
+// at Veteran or better may leave to buy their own rig, lifers retire after long service. Leavers go to the Former crew
+// list; an owner-operator now and then sends a load your way (on the board, kind "friend"). Returns the news lines.
+const char* driver_rank_name(int rank);  // "Rookie", "Driver", "Road Hand", "Veteran", "Million-Miler"
+std::vector<std::string> weekly_people(Mechanic& m, int d, const Rng& rnd);
+
+// F3: a dispatcher, once you own 3 or more rigs. They pick every driver's load, answer check-ins the day they come
+// up, and are paid by the week. A good one finds better paying loads, a poor one books bad runs.
+constexpr float kDispatcherWeek = 400.0f;
+const Staff* dispatcher(const Mechanic& m);
+std::vector<DriverAd> dispatcher_ads(const Mechanic& m);
+// 0-1 replies a week while you own `rigs` >= 3 and have no dispatcher (from `faces`: person id -> name).
+void weekly_dispatcher_ads(Mechanic& m, int d, int rigs, const Rng& rnd, const std::vector<std::pair<std::string, std::string>>& faces);
+bool hire_dispatcher(Mechanic& m, size_t k, int d);
+void fire_dispatcher(Mechanic& m, int d);
+// How the dispatcher changes a load's pay: about +8% good, -10% poor, 0 without one.
+float dispatch_pay(const Mechanic& m);
 
 }  // namespace gh::haul

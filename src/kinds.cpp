@@ -24,7 +24,7 @@ std::vector<KindProfile> builtin() {
     bike.id_first = 500;
     bike.id_last = 599;
     bike.parts = {35, 55};
-    bike.bolts = {100, 160};
+    bike.bolts = {100, 190};
     bike.tires = "bike";
     bike.prices = "bike";
     bike.size = SizeClass::small;
