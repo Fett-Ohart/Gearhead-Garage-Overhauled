@@ -15,6 +15,7 @@ struct Camera {
     float fov_y = 0.75f;
     float ortho = 0;  // > 0: drawn flat (orthographic), this many units from the middle of the view to its top
     float min_distance = 1, max_distance = 1e6f;
+    float min_pitch = kMinPitch;  // lower while the car is up on the Workshop lift (shop growth E1)
 
     Vec3 eye() const {
         float cp = std::cos(pitch);
@@ -38,7 +39,7 @@ struct Camera {
     void drag(float dx, float dy) {
         yaw += dx * kTurnPerPixel;
         yaw = std::remainder(yaw, 6.2831853f);
-        pitch = std::clamp(pitch + dy * kTurnPerPixel, kMinPitch, kMaxPitch);
+        pitch = std::clamp(pitch + dy * kTurnPerPixel, std::min(min_pitch, kMinPitch), kMaxPitch);
     }
     // Mouse wheel: positive = zoom in.
     void zoom(float wheel) {

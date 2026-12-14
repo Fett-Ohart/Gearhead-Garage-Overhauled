@@ -290,9 +290,9 @@ Career run(const World& w, const Options& o, unsigned seed) {
         }
         check_skill_enhanced(m, jobs);
         // --- grow the shop
-        if (m.chapter2_opened && bays::count(m, true) < bays::kMaxBays) {
-            const int price = bays::build_price(m.bays);
-            if (m.cash >= who.build_at * float(price) && m.skill >= bays::build_rank(m.bays) && bays::build(m)) {
+        if (m.chapter2_opened && bays::full(m) < bays::kMaxBays) {
+            const int price = bays::build_price(bays::full(m));
+            if (m.cash >= who.build_at * float(price) && m.skill >= bays::build_rank(bays::full(m)) && bays::build(m)) {
                 ++c.bays_built;
                 L.bays += price;
             }

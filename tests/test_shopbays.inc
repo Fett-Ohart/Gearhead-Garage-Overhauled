@@ -442,6 +442,79 @@ TEST(shopplans_steps_need_rank_and_cash_and_open_things) {
     CHECK(back && gh::plans::heavy_bay(*back) && gh::plans::air_tools(*back));
 }
 
+TEST(shopplans_bike_bay_is_a_small_extra_bay) {
+    gh::Mechanic m;
+    m.cash = 100000;
+    m.skill = 0;
+    CHECK(gh::plans::can_buy(m, "bike_bay") == gh::plans::Can::rank);
+    m.skill = gh::bays::kBikeBayRank;
+    CHECK(gh::plans::buy(m, "bike_bay"));
+    CHECK(m.bays == 2 && m.bike_bay == 1 && gh::bays::full(m) == 1 && gh::bays::is_bike_bay(m, 1));
+    CHECK(int(m.cash) == 100000 - gh::bays::kBikeBayPrice);
+    CHECK(gh::plans::can_buy(m, "bike_bay") == gh::plans::Can::owned);
+    CHECK(gh::bays::info(m, 1).label == "Bike Bay" && gh::bays::info(m, 0).label == "Bay 1");
+    // bikes, ATVs and karts fit; cars and rigs don't; the big bays take anything
+    CHECK(gh::bays::fits(m, 1, "bike") && gh::bays::fits(m, 1, "atv") && gh::bays::fits(m, 1, "kart"));
+    CHECK(!gh::bays::fits(m, 1, "car") && !gh::bays::fits(m, 1, "rig") && gh::bays::fits(m, 0, "car"));
+    // the next full bay is still priced as the second one, and all four full bays still come
+    CHECK(gh::plans::find(gh::plans::steps(m), "bay")->cost == gh::bays::build_price(1));
+    m.skill = 4;
+    m.cash = 1e7f;
+    while (gh::bays::build(m)) {}
+    CHECK(gh::bays::full(m) == gh::bays::kMaxBays && m.bays == gh::bays::kMaxBays + 1);
+    CHECK(gh::bays::count(m, true) == gh::bays::kMaxBays + 1);
+    // half bills, and it saves
+    gh::Mechanic one;
+    const auto base = gh::bills::costs(one);
+    gh::Mechanic bike;
+    bike.bays = 2;
+    bike.bike_bay = 1;
+    gh::Mechanic two;
+    two.bays = 2;
+    CHECK(gh::bills::costs(bike).rent - base.rent == (gh::bills::costs(two).rent - base.rent) / 2);
+    auto back = gh::Mechanic::from_json(m.to_json());
+    CHECK(back && back->bike_bay == 1 && back->bays == 5);
+    // sold back for half; selling the bike bay clears it
+    gh::Mechanic s;
+    s.bays = 2;
+    s.bike_bay = 1;
+    s.cash = 0;
+    CHECK(gh::bills::sell_newest_bay(s) == float(gh::bays::kBikeBayPrice) / 2 && s.bays == 1 && s.bike_bay == -1);
+}
+
+#include "bikestand.h"
+#include "camera.h"
+
+TEST(shopplans_car_lift_stands_clear_and_lets_the_camera_under) {
+    gh::Mechanic m;
+    m.cash = 10000;
+    m.skill = 1;
+    CHECK(!gh::plans::lift(m) && gh::plans::buy(m, "lift") && gh::plans::lift(m));
+    const gh::Vec3 lo{-220, 0, -90}, hi{220, 130, 90};
+    const gh::Model lift = gh::make_car_lift(lo, hi, 0);
+    bool posts = false, arms = false, pads = false;
+    for (const auto& p : lift.parts) {
+        posts |= p.node == "lift:posts";
+        arms |= p.node == "lift:arms";
+        pads |= p.node == "lift:pads";
+        if (p.node != "lift:posts") continue;
+        for (uint32_t i = p.first; i < p.first + p.count; ++i) {  // the posts stand outside the car's sides
+            const float z = lift.vertices[i].pos[2];
+            CHECK(z < lo.z || z > hi.z);
+        }
+    }
+    CHECK(posts && arms && pads);
+    CHECK(lift.max.y > hi.y + gh::kLiftRaise);  // tall enough to clear the roof with the car up
+    CHECK(lift.min.y >= -0.01f);
+    gh::Camera cam;
+    cam.pitch = 0;
+    cam.drag(0, -1000);
+    CHECK(cam.pitch == gh::Camera::kMinPitch);
+    cam.min_pitch = -0.8f;  // up on the lift
+    cam.drag(0, -1000);
+    CHECK(cam.pitch < -0.79f && cam.pitch > -0.81f);
+}
+
 #include "bay.h"
 
 TEST(shopplans_looks_dress_the_bay) {

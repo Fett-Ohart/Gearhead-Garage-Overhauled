@@ -30,6 +30,16 @@ bool pickup_or_suv(const CarDef& d, bool pickup_only, const AssetPack* pack) {
 
 bool is_yard_vehicle(const std::string& kind_id) { return kind_id == "rig" || kind_id == "semi_trailer"; }
 
+namespace {
+std::vector<int>& yard_ids() { static std::vector<int> ids; return ids; }
+}  // namespace
+
+void set_yard_car_ids(const std::vector<int>& ids) {
+    yard_ids() = ids;
+    std::sort(yard_ids().begin(), yard_ids().end());
+}
+bool is_yard_car_id(int car_id) { return std::binary_search(yard_ids().begin(), yard_ids().end(), car_id); }
+
 bool is_towable(const CarDef& t) {
     if (t.kind_id == "semi_trailer") return true;
     if (t.kind_id == "camper") return t.folder != "truck_camper";

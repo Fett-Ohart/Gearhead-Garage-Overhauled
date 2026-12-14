@@ -294,7 +294,7 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "every_wheel")
         return stat(m, "car_jobs") >= 1 && stat(m, "bike_jobs") >= 1 && stat(m, "offroad_jobs") >= 1 && stat(m, "rig_jobs") >= 1;
     if (id == "room_to_grow") return m.bays >= 2;
-    if (id == "four_bay_garage") return m.bays >= 4;
+    if (id == "four_bay_garage") return m.bays - (m.bike_bay >= 1 && m.bike_bay < m.bays ? 1 : 0) >= 4;  // full bays (the bike bay is extra)
     if (id == "clean_sweep") return stat(m, "pile_best") >= 12;
     if (id == "swap_meet") return stat(m, "trades") >= 10;
     if (id == "fair_trade") return stat(m, "trades_declined") >= 10;
