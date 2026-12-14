@@ -504,13 +504,13 @@ TEST(diag_titles_explained_and_secrets_counted) {  // Fett: Records says how eac
     CHECK(back && gh::title_info(*back, "Pit Crew Legend").date == "Dec 1 2026");
     // secrets: every secret badge counts, the line says found and left
     gh::Mechanic sm;
-    const auto c0 = gh::secret_count(sm);
-    CHECK(c0.found == 0 && c0.total == 16);
+    const auto c0 = gh::secret_count(sm);  // + 2 farm secrets (Old Friend, Mower Madness)
+    CHECK(c0.found == 0 && c0.total == 18);
     sm.stats["diag_sherlock"] = 1;
     gh::BadgeFacts f;
     const auto got = gh::award_badges(sm, f, "Dec 5 2026");
     CHECK(got.size() == 1 && std::string(gh::badges()[size_t(got.front())].id) == "sherlock" && gh::badges()[size_t(got.front())].secret);
-    CHECK(gh::secret_line(sm) == "Secret 1 of 16 found, 15 left.");
+    CHECK(gh::secret_line(sm) == "Secret 1 of 18 found, 17 left.");
     // the diagnose badges
     gh::Mechanic d;
     d.stats = {{"diag_spot_on", 10}, {"diag_not_fooled", 5}, {"diag_root", 5}, {"diag_best_streak", 25}};

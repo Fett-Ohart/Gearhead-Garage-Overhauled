@@ -19,7 +19,7 @@ for f in sorted(src.glob('*.jpg')):
     im.save(out / f.name, quality=95)
     im.resize((804, 804), Image.LANCZOS).save(hd / f.name, quality=95)
     n += 1
-for name in ('comments_extra.txt', 'comments_bike.txt', 'comments_rig.txt', 'comments_camper.txt'):  # added customers; bike/rig/camper lines
+for name in ('comments_extra.txt', 'comments_bike.txt', 'comments_rig.txt', 'comments_camper.txt', 'comments_tractor.txt'):  # added customers; bike/rig/camper lines
     extra = src / name
     if extra.exists():
         shutil.copyfile(extra, out / name)
