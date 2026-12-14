@@ -264,7 +264,7 @@ void Dialog::draw(Draw2D& d, const Fonts& fonts) const {
         }
         fonts.dialog_title.draw(d, fonts.dialog_title.fit(title_, int(f.w) - 60), f.x + 40, f.y + 6);
         if (!image_.empty()) d.draw_fit(image_, f.x + 12, f.y + 36, 75, 75);  // job pictures are 75x75; customers' faces bigger
-        auto centre = [&](const std::string& s, float cx, float y) {
+        auto center = [&](const std::string& s, float cx, float y) {
             std::string t = fonts.standard.fit(s, 70);
             fonts.standard.draw(d, t, cx - float(fonts.standard.width(t)) / 2, y);
         };
@@ -272,8 +272,8 @@ void Dialog::draw(Draw2D& d, const Fonts& fonts) const {
             const std::string t = fonts.tiny_white.fit(caption_, 76);
             fonts.tiny_white.draw(d, t, f.x + 50 - float(fonts.tiny_white.width(t)) / 2, f.y + 113);
         }
-        if (!difficulty_.empty()) centre(difficulty_, f.x + 51, f.y + 146);
-        if (!fee_.empty()) centre(fee_, f.x + 50, f.y + 202);
+        if (!difficulty_.empty()) center(difficulty_, f.x + 51, f.y + 146);
+        if (!fee_.empty()) center(fee_, f.x + 50, f.y + 202);
         // The message fills the big box; smaller letters only when it is long.
         const SDL_FRect tr = job_text_rect();
         std::vector<std::string> lines;

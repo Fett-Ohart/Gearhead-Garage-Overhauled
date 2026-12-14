@@ -1,10 +1,10 @@
-"""Writes the tyre and rim parts of the official parts LIBRARY (data/parts/library/<id>/), 5 tyre types and 5 rim
+"""Writes the tire and rim parts of the official parts LIBRARY (data/parts/library/<id>/), 5 tire types and 5 rim
 styles for each wheel position of a car (40 parts). See wheels.py for the rules and the shapes.
 
 Usage: python3 -I tools/parts/make_wheels.py <assets/out> [data/parts/library]
   <assets/out>: an asset pack with the official cars (the prices come from their aftermarket wheels).
 Then make_kit.py fits them into the 5 kits (fitlib.py) and make_library.py leaves them alone.
-Prints each part's triangle count; fails if a tyre + rim pair would pass MAX_TRIS."""
+Prints each part's triangle count; fails if a tire + rim pair would pass MAX_TRIS."""
 import json, os, shutil, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -13,7 +13,7 @@ import wheels                      # noqa: E402
 from kitlib import Kit             # noqa: E402
 from make_kit import official_parts   # noqa: E402
 
-MAX_TRIS = 3000   # one tyre + one rim
+MAX_TRIS = 3000   # one tire + one rim
 
 
 def write_part(lib, part, base):
@@ -51,7 +51,7 @@ def main():
         tris[part['id']] = t
         print(f'{part["id"]:34s} {part["name"]:32s} {info["price"][0]:4d}-{info["price"][1]:<4d} {len(info["bolts"])} bolts {t:5d} tris')
     worst = max(tris[a] + tris[b] for a in tris if '_tyre_' in a for b in tris if '_rim_' in b)
-    print(f'{len(tris)} parts; heaviest tyre + rim {worst} triangles')
+    print(f'{len(tris)} parts; heaviest tire + rim {worst} triangles')
     sys.exit(0 if worst <= MAX_TRIS else 1)
 
 

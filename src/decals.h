@@ -13,7 +13,7 @@ struct DecalDef {
     int id = -1;            // DECAL_ID (1100)
     std::string name;       // 1101
     float price = 0;        // 1102: for a pack
-    bool recolor = false;   // 1103: white stickers take the chosen paint colour
+    bool recolor = false;   // 1103: white stickers take the chosen paint color
     int copies = 1;         // 1104: how many come in a pack
     std::string image;      // pack-relative picture; black = see-through
     std::string unlock;     // 1106 (ours): kept out of the catalog until the mechanic has this unlock key

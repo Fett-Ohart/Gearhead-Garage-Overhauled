@@ -69,7 +69,7 @@ void PaintTex::fill_part(const Model& m, const DrawPart& p, const Rgb& c) {
         if (std::fabs(area) < 1e-6f || x1 - x0 > 4 * img.width || y1 - y0 > 4 * img.height) continue;
         for (int y = y0; y <= y1; ++y)
             for (int x = x0; x <= x1; ++x) {
-                // Texel centre inside the triangle, with a one-texel margin so seams don't show.
+                // Texel center inside the triangle, with a one-texel margin so seams don't show.
                 float px = float(x) + 0.5f, py = float(y) + 0.5f;
                 float w0 = ((bx - px) * (cy - py) - (by - py) * (cx - px)) / area;
                 float w1 = ((cx - px) * (ay - py) - (cy - py) * (ax - px)) / area;
@@ -291,7 +291,7 @@ void PaintTex::mud(const Model& m, float amount, uint32_t seed) {
         const float line = 0.25f + 0.35f * amount + 0.12f * (noise3(sx * 2, 0, sz * 2, seed + 2) - 0.5f);
         float cover = 0;
         if (h < line) cover = std::clamp((line - h) / 0.12f, 0.0f, 1.0f) * (0.55f + 0.45f * n);
-        else if (n > 0.86f - 0.12f * amount * (1 - h)) cover = 0.9f;  // flecks thrown up by the tyres
+        else if (n > 0.86f - 0.12f * amount * (1 - h)) cover = 0.9f;  // flecks thrown up by the tires
         cover = std::max(cover, amount * 0.18f * std::max(0.0f, up) * n);
         if (cover <= 0.02f) return;
         const float wet = hash3(x, y, 11, seed);

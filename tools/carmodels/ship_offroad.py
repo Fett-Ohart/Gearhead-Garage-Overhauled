@@ -78,7 +78,7 @@ def main(out, gh_remodel, only=()):
             assert m.kind == kind, (folder, m.kind, kind)
             if os.environ.get("GH_BIKE_STYLE", "1") != "0":
                 bikestyle.style(m)
-            offroad_art(m)  # painted picture art: maker badges, lamp lenses, number plates (as the bikes)
+            offroad_art(m)  # painted picture art: maker badges, lamp lenses, license plates (as the bikes)
             real_name = m.name
             m.name = folder
             path = os.path.join(tmp, folder + ".json")

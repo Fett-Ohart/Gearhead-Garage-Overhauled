@@ -108,7 +108,7 @@ int main(int argc, char** argv) {
             for (int l = 0; l < 5; ++l) r.work_level[l] = -1;
             r.work_level[0] = 0;
             for (int step = 0; step < 3000 && m.skill < 4 + 1; ++step) {
-                // next story job, honouring act skill gates (Enhanced) and gaps
+                // next story job, honoring act skill gates (Enhanced) and gaps
                 const Job* sj = nullptr;
                 for (auto& j : jobs) {
                     if (m.job_done(j.id)) continue;

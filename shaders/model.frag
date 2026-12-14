@@ -9,26 +9,26 @@ layout(set = 2, binding = 0) uniform sampler2D tex;
 layout(set = 2, binding = 1) uniform sampler2D finish_map;   // F3: red = finish id + 1 per texel, 0 = the panel's own
 
 layout(set = 3, binding = 0) uniform Material {
-    vec4 color;         // base colour (multiplies the texture)
+    vec4 color;         // base color (multiplies the texture)
     vec4 light_dir;     // xyz: direction the light shines from; w: 1 = use texture
-    vec4 camera_pos;    // xyz: camera position, for a small highlight; w: the second paint colour, packed (paint2_rgb)
+    vec4 camera_pos;    // xyz: camera position, for a small highlight; w: the second paint color, packed (paint2_rgb)
     vec4 finish;        // x: paint finish of a painted panel (0 the original's, 1 metallic, 2 pearl, 3 matte, 4 metalflake); y: 1 = rubber (no highlight); z: 1 = Enhanced light; w: 1 = ground (takes car shadows and lamp pools), 2 = glows (bulbs: lit at night, whatever the light)
 };
 
 // Outdoor scenes (Enhanced car lot / auction): soft car shadows on the ground, time-of-day light, lamp pools.
 layout(set = 3, binding = 1) uniform Env {
-    vec4 shadow[16];     // xy: centre (x, z); zw: half size (x, z)
+    vec4 shadow[16];     // xy: center (x, z); zw: half size (x, z)
     vec4 shadow_b[16];   // x: ground height; y: turn (radians); z: strength; w: softness (units)
     vec4 lamp[8];        // xyz: lamp position; w: reach
     vec4 env_counts;     // x: shadows; y: lamps; z: 1 = on; w: snow on the ground (0..1)
-    vec4 env_sun;        // rgb: light colour over everything
-    vec4 env_lamp;       // rgb: lamp colour; w: lamp strength
+    vec4 env_sun;        // rgb: light color over everything
+    vec4 env_lamp;       // rgb: lamp color; w: lamp strength
 };
 
 layout(location = 0) out vec4 out_color;
 
 float env_hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-// The car's second paint colour (colour-shift), packed as r*65536 + g*256 + b in camera_pos.w; 0 = none (then the
+// The car's second paint color (color-shift), packed as r*65536 + g*256 + b in camera_pos.w; 0 = none (then the
 // hue turned a third of the way round).
 vec3 paint2_rgb(vec3 base) {
     float v = camera_pos.w;
@@ -80,7 +80,7 @@ void main() {
         rgb = base.rgb * (ambient + 0.72 * diffuse + fill) + vec3(spec2) + skyc * fres * 0.22;
     }
     float ndv = max(dot(n, to_cam), 0.0);
-    if (fx > 4.5) {   // Enhanced finishes (paint round 2): 5 candy, 6 colour-shift, 7 satin, 8 chrome, 9 brushed, 10 frost, 11 glow, 12 prism flake, 13 clear over patina
+    if (fx > 4.5) {   // Enhanced finishes (paint round 2): 5 candy, 6 color-shift, 7 satin, 8 chrome, 9 brushed, 10 frost, 11 glow, 12 prism flake, 13 clear over patina
         vec3 r = reflect(-to_cam, n);
         float hh = clamp(r.y * 3.0, -1.0, 1.0);
         vec3 sky = mix(vec3(0.55, 0.62, 0.72), vec3(0.95, 0.97, 1.0), smoothstep(0.0, 1.0, hh));
@@ -89,20 +89,20 @@ void main() {
         float sp = max(dot(reflect(-l, n), to_cam), 0.0);
         float fr = pow(1.0 - ndv, 3.0);
         int f = int(fx + 0.5);
-        if (f == 5) {        // candy: a deep see-through colour over a bright base, dark in the folds, wet gloss on top
+        if (f == 5) {        // candy: a deep see-through color over a bright base, dark in the folds, wet gloss on top
             float mx = max(max(base.r, base.g), base.b);
             vec3 sat = clamp((base.rgb - mx) * 1.6 + mx, 0.0, 1.0);
             vec3 deepc = sat * sat * sat;
             float thick = pow(ndv, 1.4);
             vec3 body = mix(deepc * 0.25, sat * 1.25, thick) * (0.30 + 0.85 * diffuse);
             rgb = body + env * (0.04 + 0.6 * fr) + vec3(pow(sp, 90.0) * 1.5 + pow(sp, 16.0) * 0.10);
-        } else if (f == 6) { // colour-shift: face-on the colour, edge-on a second colour (here the hue turned a third)
+        } else if (f == 6) { // color-shift: face-on the color, edge-on a second color (here the hue turned a third)
             vec3 c2 = paint2_rgb(base.rgb);
             vec3 b = mix(base.rgb, c2, smoothstep(0.15, 0.85, 1.0 - ndv));
             rgb = b * (0.3 + 0.7 * diffuse) + env * b * 0.35 + vec3(pow(sp, 50.0) * 0.9) + env * fr * 0.15;
         } else if (f == 7) { // satin: soft wide sheen, no sharp highlight, between gloss and matte
             rgb = base.rgb * (0.4 + 0.55 * diffuse) + base.rgb * pow(sp, 6.0) * 0.25 + vec3(pow(sp, 6.0) * 0.08) + env * fr * 0.08;
-        } else if (f == 8) { // chrome: a mirror, the colour only tints it
+        } else if (f == 8) { // chrome: a mirror, the color only tints it
             vec3 sky2 = mix(vec3(0.45, 0.52, 0.62), vec3(1.0), smoothstep(0.0, 0.6, hh));
             vec3 grd2 = mix(vec3(0.05, 0.045, 0.04), vec3(0.42, 0.38, 0.33), smoothstep(-0.9, 0.0, hh));
             vec3 e = hh > 0.0 ? sky2 : grd2;
@@ -120,7 +120,7 @@ void main() {
             rgb = mix(base.rgb, vec3(lum), 0.15) * (0.45 + 0.4 * diffuse) + mix(base.rgb, vec3(1.0), 0.5) * spark;
         } else if (f == 11) { // glow: lit from inside, as if after dark
             rgb = base.rgb * (0.85 + 0.25 * diffuse) + base.rgb * 0.35 * (1.0 - fr);
-        } else if (f == 12) { // prism flake: tiny flakes that each throw a rainbow colour
+        } else if (f == 12) { // prism flake: tiny flakes that each throw a rainbow color
             vec3 cell = floor(v_world * 3.2);
             vec3 rnd = fract(sin(vec3(dot(cell, vec3(127.1, 311.7, 74.7)), dot(cell, vec3(269.5, 183.3, 246.1)),
                                       dot(cell, vec3(113.5, 271.9, 124.6)))) * 43758.5453) * 2.0 - 1.0;
@@ -145,7 +145,7 @@ void main() {
     } else if (fx > 2.5) {          // matte: almost no shading, darker and greyer, no highlight
         float lum = dot(base.rgb, vec3(0.3, 0.59, 0.11));
         rgb = mix(base.rgb, vec3(lum, lum, lum), 0.3) * (0.5 + 0.18 * diffuse);
-    } else if (fx > 1.5) {   // pearl: keeps its colour, the hue drifts at glancing angles, soft glow
+    } else if (fx > 1.5) {   // pearl: keeps its color, the hue drifts at glancing angles, soft glow
         float edge = pow(1.0 - ndv, 1.5);
         vec3 shifted = base.gbr * 0.85 + base.rgb * 0.15 + 0.08;
         vec3 b = mix(base.rgb, shifted, edge * 0.45);
@@ -178,7 +178,7 @@ void main() {
                 if (shadow_b[i].z < 0.0) roof = max(roof, cov);  // a roof (negative strength): no snow or rain under it
             }
         }
-        if (env_counts.w > 0.0 && finish.w > 0.5 && finish.w < 1.5 && n.y > 0.6) {  // patchy snow on the ground, thin in the tyre tracks
+        if (env_counts.w > 0.0 && finish.w > 0.5 && finish.w < 1.5 && n.y > 0.6) {  // patchy snow on the ground, thin in the tire tracks
             float nz = env_noise(v_world.xz / 90.0) * 0.65 + env_noise(v_world.xz / 23.0) * 0.35;
             float m = smoothstep(0.50, 0.68, nz + (env_counts.w - 0.5) * 0.6) * min(1.0, env_counts.w * 1.2) * (1.0 - roof);
             rgb = mix(rgb, vec3(0.86, 0.88, 0.92) * (0.62 + 0.45 * diffuse), m);
@@ -200,7 +200,7 @@ void main() {
             rgb += base.rgb * env_lamp.rgb * (g * g * env_lamp.w);
         }
 
-        if (finish.w > 1.5) {  // a bulb: as the light falls it shines in its own colour
+        if (finish.w > 1.5) {  // a bulb: as the light falls it shines in its own color
             float night = clamp(1.0 - dot(env_sun.rgb, vec3(0.333)) * 1.25, 0.0, 1.0);
             rgb = mix(rgb, min(base.rgb, vec3(1.0)), clamp(0.25 + night * 1.5, 0.0, 1.0));
         }

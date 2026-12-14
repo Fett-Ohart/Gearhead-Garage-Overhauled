@@ -28,7 +28,7 @@ RANGE = (750, 899)
 # Who comes in when (Enhanced): campers from the start, RVs once 25 jobs are done, semis once Chapter 5 "Big Rigs"
 # opens (it adds the "rigs" unlock); kinds "share" sets how often.
 UNLOCK = {"rig": "rigs", "rv": "jobs25", "camper": ""}
-# factory colours (paint chart indexes, src/paint.cpp) by kind and era: what a customer may want back
+# factory colors (paint chart indexes, src/paint.cpp) by kind and era: what a customer may want back
 FACTORY = {
     "rig": [(1969, [6, 3, 24, 26, 0, 15, 2, 9]), (1989, [26, 6, 0, 1, 13, 15, 17, 24]), (9999, [26, 0, 13, 1, 3, 17, 6])],
     "camper": [(1969, [25, 26, 22, 20, 23, 24, 10, 9]), (1989, [26, 25, 12, 9, 17, 13]), (9999, [26, 25, 13, 0])],

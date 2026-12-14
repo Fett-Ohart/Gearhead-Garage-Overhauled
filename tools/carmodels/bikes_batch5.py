@@ -1,5 +1,5 @@
 """Bike batch 5: dual-sports, a motocrosser, a supermoto, an adventure bike and two full tourers (bikes_types.dirt and
-bikes_types.tourer). Real sizes, 64 units per metre. Run: python3 -I bikes_batch5.py <out dir>
+bikes_types.tourer). Real sizes, 64 units per meter. Run: python3 -I bikes_batch5.py <out dir>
 Engine sounds: four-stroke singles use the vtwin takes and boxers the ptwin takes until they get their own types."""
 import os
 import sys
@@ -30,7 +30,7 @@ def klr650():
 
 
 def cr250r():
-    """2002 Honda CR250R: 249 cc two-stroke motocrosser: no lights, red shrouds and number plates, aluminium frame,
+    """2002 Honda CR250R: 249 cc two-stroke motocrosser: no lights, red shrouds and license plates, aluminum frame,
     big expansion chamber. Wheelbase 1.48 m."""
     s = shape(axf=48, axr=-46, Rf=22.7, Rr=21.4, wf=5.5, wr=7.5, head=(30, G + 88), rake=27, seat=(-26, G + 70),
               pivot=(-12, G + 33), crank=(4, G + 32), spokes=(36, 36), plastic=RED, frame_color=SILVER, starter=False,
@@ -39,7 +39,7 @@ def cr250r():
 
 
 def drz400sm():
-    """2005 Suzuki DR-Z400SM: 398 cc liquid-cooled single on 17 in. street wheels and tyres, inverted fork,
+    """2005 Suzuki DR-Z400SM: 398 cc liquid-cooled single on 17 in. street wheels and tires, inverted fork,
     yellow plastics: a supermoto. Wheelbase 1.46 m."""
     s = shape(axf=47, axr=-46, Rf=19.2, Rr=19.8, wf=7, wr=9.5, head=(30, G + 80), rake=26, seat=(-26, G + 64),
               pivot=(-12, G + 29), crank=(4, G + 28), spokes=(36, 36), plastic=(0.95, 0.80, 0.10), frame_color=BLACK,
@@ -66,7 +66,7 @@ def goldwing():
 
 
 def r1200rt():
-    """2007 BMW R1200RT: 1170 cc boxer sport-tourer, electric screen, colour-matched bags, no trunk as stock.
+    """2007 BMW R1200RT: 1170 cc boxer sport-tourer, electric screen, color-matched bags, no trunk as stock.
     Wheelbase 1.485 m."""
     s = shape(axf=48, axr=-47, Rf=19.6, Rr=20.4, wf=7.5, wr=11, head=(31, G + 72), rake=27, seat=(-26, G + 58),
               pivot=(-12, G + 28), crank=(6, G + 26), wheels="cast", spokes=(5, 5), front_brake="disc", rear_brake="disc",

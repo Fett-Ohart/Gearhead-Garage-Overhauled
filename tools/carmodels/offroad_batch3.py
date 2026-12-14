@@ -1,4 +1,4 @@
-"""Off-road batch 3: go-karts (kind "kart", ids 700-704). Real sizes, 64 units per metre.
+"""Off-road batch 3: go-karts (kind "kart", ids 700-704). Real sizes, 64 units per meter.
 Run: python3 -I offroad_batch3.py <out dir>
 Engine sounds (reusing the new takes): small four-strokes -> scooter, the 100 cc racing two-stroke -> twostroke."""
 import os
@@ -53,7 +53,7 @@ def sprint():
 
 def yard():
     """1996 backyard fun kart: a low tube frame, a 5 hp pull-start engine behind the seat, a centrifugal clutch, turf
-    tyres 13x5-6 and wrap-round bumpers. The first kart for a lot of kids."""
+    tires 13x5-6 and wrap-round bumpers. The first kart for a lot of kids."""
     return _done(kart("1996 Backyard Fun Kart", "scooter", dict(style="yard", wb=70, R=9.5, Rr=10, wf=8, wr=10, tf=27, tr=29, seats=1,
                                                                tread="turf", nose=True, frame_color=(0.10, 0.10, 0.11))))
 

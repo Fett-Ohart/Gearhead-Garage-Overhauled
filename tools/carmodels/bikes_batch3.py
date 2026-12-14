@@ -1,5 +1,5 @@
 """Bike batch 3: standards, nakeds, cafe racers and British twins (bikes_types.standard). Real sizes, 64 units per
-metre. Run: python3 -I bikes_batch3.py <out dir>"""
+meter. Run: python3 -I bikes_batch3.py <out dir>"""
 import os
 import sys
 
@@ -28,7 +28,7 @@ def monster696():
 
 
 def sv650():
-    """2005 Suzuki SV650: liquid-cooled 90-degree V-twin, aluminium twin-spar frame, 17 in. cast wheels, one can on
+    """2005 Suzuki SV650: liquid-cooled 90-degree V-twin, aluminum twin-spar frame, 17 in. cast wheels, one can on
     the right, mono shock. Wheelbase 1.43 m."""
     s = shape(axf=46, axr=-45, Rf=19.2, Rr=19.9, wf=7.5, wr=10, head=(29, G + 69), rake=25, seat=(-24, G + 56),
               pivot=(-11, G + 27), crank=(4, G + 25), wheels="cast", spokes=(3, 3), front_brake="disc", rear_brake="disc",
@@ -38,7 +38,7 @@ def sv650():
 
 
 def fz6():
-    """2006 Yamaha FZ6: 600 cc liquid-cooled four from the R6, half fairing, aluminium frame, 17 in. cast wheels,
+    """2006 Yamaha FZ6: 600 cc liquid-cooled four from the R6, half fairing, aluminum frame, 17 in. cast wheels,
     mono shock. Wheelbase 1.44 m."""
     s = shape(axf=46, axr=-46, Rf=19.2, Rr=20.0, wf=7.5, wr=11, head=(29, G + 70), rake=25, seat=(-24, G + 57),
               pivot=(-11, G + 27), crank=(5, G + 25), wheels="cast", spokes=(5, 5), front_brake="disc", rear_brake="disc",

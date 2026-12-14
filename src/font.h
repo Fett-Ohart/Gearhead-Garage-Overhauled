@@ -1,5 +1,5 @@
 // The original's bitmap fonts (blitfont.cpp): a strip image of glyphs in a fixed character order, split
-// where the columns go back to the background colour.
+// where the columns go back to the background color.
 #pragma once
 
 #include <string>
@@ -13,7 +13,7 @@ namespace gh {
 class BitmapFont {
 public:
     // chars: the order of the glyphs in the strip (the original passes it with each font).
-    // dark_ink: dark letters on a light strip (SignInFont, DialogFont, TinyBlack); the strip's own colour is
+    // dark_ink: dark letters on a light strip (SignInFont, DialogFont, TinyBlack); the strip's own color is
     // then made see-through instead of black.
     bool load(const AssetPack& pack, const std::string& rel, const std::string& chars, int space_width = 6,
               bool dark_ink = false);

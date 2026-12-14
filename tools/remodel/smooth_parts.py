@@ -10,7 +10,7 @@ tessellated with curved (Phong-style) triangles:
   * open edges and edges shared by more than two faces stay straight, so every seam with other pieces stays closed.
 Original vertices never move; every new point lies inside its own original triangle's curved patch. The patch of a
 triangle is p(u) = sum u_i P_i + alpha * sum_edges u_i u_j E_ij, where E_ij depends only on the edge's two ends,
-so neighbouring triangles always meet exactly. Each connected surface gets one split level L (L*L triangles per
+so neighboring triangles always meet exactly. Each connected surface gets one split level L (L*L triangles per
 original one), from how far its edges bend."""
 import math
 import numpy as np
@@ -287,7 +287,7 @@ def smooth_surface(P, U, style, tol=TOL, lmax=LMAX):
     if not outP:
         return np.zeros((0, 3, 3)), np.zeros((0, 3, 3)), np.zeros((0, 3, 2)), np.zeros(0, int)
     P2 = np.concatenate(outP); U2 = np.concatenate(outU); VID = np.concatenate(outVid); SRC = np.concatenate(outSrc)
-    # one exact position per shading vertex AND per position (no hairline cracks between neighbours)
+    # one exact position per shading vertex AND per position (no hairline cracks between neighbors)
     pos_first = {}
     for tt in range(len(P2)):
         for c in range(3):

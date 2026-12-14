@@ -1,17 +1,17 @@
 """ATVs, side-by-sides, go-karts, minibikes and dune buggies from code: shared pieces, the parts sets with real prices
 and bolt counts, and the order of work. Like bikekit.py for the bikes: every vehicle is a Model Creator file that
 MAKE CAR (gh_remodel car) turns into a vehicle; the style pass (bikestyle.style) makes them sit with the Enhanced
-cars. Units as the cars: 64 per metre, +x front, +z left, ground G.
+cars. Units as the cars: 64 per meter, +x front, +z left, ground G.
 
 Types (data/kinds): "atv" (quads and side-by-sides, ids 650-699), "kart" (ids 700-749). Minibikes are bikes (ids
-542-549) and dune buggies are cars (ids 470-479). Tyres are each wheel's own part, so a tyre job is a real job, and
-they are fat balloon tyres turned from a side profile (Spin pieces) with knobs, not the bikes' round tyres.
+542-549) and dune buggies are cars (ids 470-479). Tires are each wheel's own part, so a tire job is a real job, and
+they are fat balloon tires turned from a side profile (Spin pieces) with knobs, not the bikes' round tires.
 """
 import math
 
-from parts import G, BLACK, DARK, GREY, CHROME, WHITE, RED, AMBER, GLASS, TAN, PLAIN, GRILLE, LIGHT, TREAD, \
+from parts import G, BLACK, DARK, GRAY, CHROME, WHITE, RED, AMBER, GLASS, TAN, PLAIN, GRILLE, LIGHT, TREAD, \
     GLASSF, ENGINE, BODY, GEAR, FRAME, part_box, piece_box  # noqa: F401
-from bikekit import BikeModel, bolt_spots, parts_list, finned_cylinder, ALLOY, SILVER, TYRE, PAINT  # noqa: F401
+from bikekit import BikeModel, bolt_spots, parts_list, finned_cylinder, ALLOY, SILVER, TIRE, PAINT  # noqa: F401
 
 LAMP = (0.95, 0.95, 0.88)
 ORANGE = (0.95, 0.45, 0.08)
@@ -51,19 +51,19 @@ class KindModel(BikeModel):
             kw["color"] = color
         return super().shell(name, pos, sections, **kw)
 
-    def box(self, name, pos, size, color=GREY, **kw):
+    def box(self, name, pos, size, color=GRAY, **kw):
         """A box with softly rounded edges (2 steps per quarter round: the cars' budget, not the 4-step default)."""
         kw.setdefault("edge", min(1.2, min(size) * 0.3))
         kw.setdefault("steps", 1 if min(size) < 3 else 2)
         return self.add(name, "Box", pos, size, color, **kw)
 
-    def rnd(self, name, pos, d, length, color=GREY, axis="y", **kw):
+    def rnd(self, name, pos, d, length, color=GRAY, axis="y", **kw):
         """A cylinder along x, y or z."""
         rot = kw.pop("rot", None) or {"x": (0, 0, 90), "y": (0, 0, 0), "z": (90, 0, 0)}[axis]
         kw.setdefault("smooth", True)
         return self.add(name, "Round", pos, (d, length, d), color, rot=rot, **kw)
 
-    def spin(self, name, pos, profile, color=GREY, axis="z", sides=24, **kw):
+    def spin(self, name, pos, profile, color=GRAY, axis="z", sides=24, **kw):
         """A shape turned from a side profile [(radius, height)...] round the given axis."""
         r = max(q[0] for q in profile)
         lo, hi = min(q[1] for q in profile), max(q[1] for q in profile)
@@ -78,10 +78,10 @@ def mirror_z(pts):
 
 
 # ------------------------------------------------------------------------------------------------------------------
-# Balloon tyres and small wheels
+# Balloon tires and small wheels
 
 def tyre_profile(R, w, rim_r, bulge=0.6):
-    """Side profile of a fat low-pressure tyre: bead at the rim, rounded sidewall, flat-ish tread. Closed loop."""
+    """Side profile of a fat low-pressure tire: bead at the rim, rounded sidewall, flat-ish tread. Closed loop."""
     h = w / 2
     sh = R - (R - rim_r) * 0.18  # shoulder radius
     return [(rim_r + 0.4, -h + 0.8), (rim_r + (R - rim_r) * 0.45, -h - bulge), (sh, -h + 0.2), (R, -h * 0.55),
@@ -91,11 +91,11 @@ def tyre_profile(R, w, rim_r, bulge=0.6):
 
 def wheel4(m, where, x, y, z, R, w, rim_r=None, *, rim=SILVER, style="steel", tread="knobby", knobs=14, part=None,
            tyre_part=None, lugs=4, out=1):
-    """One wheel of a four-wheeler: the rim (dish, barrel, lug nuts, cap) is `part`, the tyre `tyre_part`.
+    """One wheel of a four-wheeler: the rim (dish, barrel, lug nuts, cap) is `part`, the tire `tyre_part`.
     out: +1 on the left (+z) side, -1 on the right, so the dish faces outwards."""
     rim_r = rim_r or R * 0.52
     part = part or f"{where} Wheel"
-    tyre_part = tyre_part or f"{where} Tyre"
+    tyre_part = tyre_part or f"{where} Tire"
     h = w / 2
     tyre_col = (0.15, 0.15, 0.16)
     m.spin(f"{tyre_part} Casing", (x, y, z), tyre_profile(R, w, rim_r), tyre_col, region=GEAR, sides=28,
@@ -252,7 +252,7 @@ PRICES = {
     "Grille": (15, 90), "Dash": (30, 180), "Steering Wheel": (15, 110), "Bench Seat": (40, 240), "Seat Backs": (20, 140),
     "Roll Cage": (80, 420), "Cargo Bed": (90, 480), "Tailgate": (20, 140), "Side Nets": (10, 60), "Floor Panels": (20, 120),
     "Nose Cone": (20, 140), "Side Pods": (25, 160), "Front Panel": (15, 90), "Rear Bumper": (15, 110), "Nerf Bars": (25, 150),
-    "Number Plate": (4, 25), "Fiberglass Body": (200, 1100), "Body Tub": (200, 1100),
+    "License Plate": (4, 25), "Fiberglass Body": (200, 1100), "Body Tub": (200, 1100),
     # running gear
     "Left Front A-Arms": (30, 180), "Right Front A-Arms": (30, 180), "Left Rear A-Arms": (30, 180), "Right Rear A-Arms": (30, 180),
     "Left Front Shock": (25, 160), "Right Front Shock": (25, 160), "Left Rear Shock": (25, 160), "Right Rear Shock": (25, 160),
@@ -260,21 +260,21 @@ PRICES = {
     "Front Brakes": (20, 130), "Rear Brakes": (20, 130), "Rear Brake": (12, 80), "Brake Disc": (10, 60), "Swingarm": (35, 200),
     "Chain": (8, 50), "Sprockets": (8, 45), "Skid Plate": (10, 70), "Front Axle": (25, 150), "Rear Axle Bearings": (8, 50),
     "Left Front Wheel": (25, 140), "Right Front Wheel": (25, 140), "Left Rear Wheel": (25, 150), "Right Rear Wheel": (25, 150),
-    "Left Front Tyre": (18, 95), "Right Front Tyre": (18, 95), "Left Rear Tyre": (20, 110), "Right Rear Tyre": (20, 110),
-    "Left Middle Wheel": (25, 150), "Right Middle Wheel": (25, 150), "Left Middle Tyre": (20, 110), "Right Middle Tyre": (20, 110),
+    "Left Front Tire": (18, 95), "Right Front Tire": (18, 95), "Left Rear Tire": (20, 110), "Right Rear Tire": (20, 110),
+    "Left Middle Wheel": (25, 150), "Right Middle Wheel": (25, 150), "Left Middle Tire": (20, 110), "Right Middle Tire": (20, 110),
     "Pedals": (8, 50), "Seat": (12, 90),
     # upgrades
     "Winch": (60, 380), "Snow Plow": (90, 520), "Big-Bore Kit": (80, 460), "Slip-on Exhaust": (60, 340), "Light Bar": (30, 190),
     "Gun Boot": (25, 150), "Storage Box": (25, 160), "Brush Guard": (30, 180), "Rear Bumper Guard": (25, 150),
-    "Aluminium Skid Plates": (40, 240), "Performance Air Filter": (20, 120), "Hand Guards": (15, 90),
-    "Left Front Mud Tyre": (40, 200), "Right Front Mud Tyre": (40, 200), "Left Rear Mud Tyre": (45, 220), "Right Rear Mud Tyre": (45, 220),
-    "Left Rear Paddle Tyre": (50, 260), "Right Rear Paddle Tyre": (50, 260),
+    "Aluminum Skid Plates": (40, 240), "Performance Air Filter": (20, 120), "Hand Guards": (15, 90),
+    "Left Front Mud Tire": (40, 200), "Right Front Mud Tire": (40, 200), "Left Rear Mud Tire": (45, 220), "Right Rear Mud Tire": (45, 220),
+    "Left Rear Paddle Tire": (50, 260), "Right Rear Paddle Tire": (50, 260),
     "Left Front Racing Slick": (25, 120), "Right Front Racing Slick": (25, 120), "Left Rear Racing Slick": (30, 140), "Right Rear Racing Slick": (30, 140),
     "Roof": (50, 300), "Windshield": (40, 240), "Doors": (60, 360), "Power Dump Bed": (120, 620), "Racing Seats": (60, 340),
     "Long-Travel A-Arms": (120, 640), "Big Engine": (120, 520), "Header Pipe": (20, 120), "Big Carb": (25, 140),
     "Padded Seat": (20, 120), "Chrome Fenders": (25, 140), "Headlight Kit": (15, 90), "Sissy Bar": (20, 120),
     "Dual Carbs": (90, 480), "Chrome Bumpers": (30, 180), "Full Roll Cage": (90, 480), "Bucket Seats": (60, 340),
-    "Racing Exhaust": (60, 340), "Front Knobby Tyre": (25, 120), "Rear Knobby Tyre": (25, 130),
+    "Racing Exhaust": (60, 340), "Front Knobby Tire": (25, 120), "Rear Knobby Tire": (25, 130),
 }
 
 BOLTS = {
@@ -286,23 +286,23 @@ BOLTS = {
     "Instrument Pod": 2, "Left Footwell": 4, "Right Footwell": 4, "Front Bumper": 4, "Rear Hitch": 2, "Mud Flaps": 2, "Hood": 4,
     "Grille": 4, "Dash": 6, "Steering Wheel": 1, "Bench Seat": 4, "Seat Backs": 4, "Roll Cage": 8, "Cargo Bed": 6, "Tailgate": 2,
     "Side Nets": 4, "Floor Panels": 6, "Nose Cone": 3, "Side Pods": 4, "Front Panel": 2, "Rear Bumper": 4, "Nerf Bars": 4,
-    "Number Plate": 2, "Fiberglass Body": 12, "Body Tub": 12,
+    "License Plate": 2, "Fiberglass Body": 12, "Body Tub": 12,
     "Left Front A-Arms": 4, "Right Front A-Arms": 4, "Left Rear A-Arms": 4, "Right Rear A-Arms": 4, "Left Front Shock": 2,
     "Right Front Shock": 2, "Left Rear Shock": 2, "Right Rear Shock": 2, "Rear Shock": 2, "Steering Stem": 3, "Steering Column": 3,
     "Tie Rods": 4, "Spindles": 4, "Front Brakes": 4, "Rear Brakes": 4, "Rear Brake": 2, "Brake Disc": ("ring", 4), "Swingarm": 2,
     "Chain": 1, "Sprockets": ("ring", 4), "Skid Plate": 4, "Front Axle": 2, "Rear Axle Bearings": 4,
     "Left Front Wheel": ("ring", 4), "Right Front Wheel": ("ring", 4), "Left Rear Wheel": ("ring", 4), "Right Rear Wheel": ("ring", 4),
     "Left Middle Wheel": ("ring", 4), "Right Middle Wheel": ("ring", 4),
-    "Left Front Tyre": 0, "Right Front Tyre": 0, "Left Rear Tyre": 0, "Right Rear Tyre": 0, "Left Middle Tyre": 0, "Right Middle Tyre": 0,
+    "Left Front Tire": 0, "Right Front Tire": 0, "Left Rear Tire": 0, "Right Rear Tire": 0, "Left Middle Tire": 0, "Right Middle Tire": 0,
     "Pedals": 2, "Seat": 2,
     "Winch": 4, "Snow Plow": 4, "Big-Bore Kit": 4, "Slip-on Exhaust": 2, "Light Bar": 2, "Gun Boot": 4, "Storage Box": 4,
-    "Brush Guard": 4, "Rear Bumper Guard": 4, "Aluminium Skid Plates": 8, "Performance Air Filter": 1, "Hand Guards": 4,
-    "Left Front Mud Tyre": 0, "Right Front Mud Tyre": 0, "Left Rear Mud Tyre": 0, "Right Rear Mud Tyre": 0,
-    "Left Rear Paddle Tyre": 0, "Right Rear Paddle Tyre": 0, "Left Front Racing Slick": 0, "Right Front Racing Slick": 0,
+    "Brush Guard": 4, "Rear Bumper Guard": 4, "Aluminum Skid Plates": 8, "Performance Air Filter": 1, "Hand Guards": 4,
+    "Left Front Mud Tire": 0, "Right Front Mud Tire": 0, "Left Rear Mud Tire": 0, "Right Rear Mud Tire": 0,
+    "Left Rear Paddle Tire": 0, "Right Rear Paddle Tire": 0, "Left Front Racing Slick": 0, "Right Front Racing Slick": 0,
     "Left Rear Racing Slick": 0, "Right Rear Racing Slick": 0, "Roof": 6, "Windshield": 4, "Doors": 6, "Power Dump Bed": 6,
     "Racing Seats": 4, "Long-Travel A-Arms": 8, "Big Engine": 4, "Header Pipe": 2, "Big Carb": 2, "Padded Seat": 2,
     "Chrome Fenders": 4, "Headlight Kit": 2, "Sissy Bar": 2, "Dual Carbs": 4, "Chrome Bumpers": 8, "Full Roll Cage": 10,
-    "Bucket Seats": 4, "Racing Exhaust": 4, "Front Knobby Tyre": 0, "Rear Knobby Tyre": 0,
+    "Bucket Seats": 4, "Racing Exhaust": 4, "Front Knobby Tire": 0, "Rear Knobby Tire": 0,
 }
 
 
@@ -354,11 +354,11 @@ def tally(m):
 CORNERS = ("Left Front", "Right Front", "Left Rear", "Right Rear")
 
 
-def wheel_deps(corners=CORNERS, extra_tyres=("Mud Tyre", "Paddle Tyre", "Racing Slick")):
+def wheel_deps(corners=CORNERS, extra_tyres=("Mud Tire", "Paddle Tire", "Racing Slick")):
     d = []
     for c in corners:
-        tyres = [f"{c} Tyre"] + [f"{c} {t}" for t in extra_tyres]
-        for t in tyres:
+        tires = [f"{c} Tire"] + [f"{c} {t}" for t in extra_tyres]
+        for t in tires:
             d.append((t, "attach", [f"{c} Wheel"]))
-        d.append((f"{c} Wheel", "remove", tyres))
+        d.append((f"{c} Wheel", "remove", tires))
     return d

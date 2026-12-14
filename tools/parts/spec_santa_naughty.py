@@ -4,7 +4,7 @@ shafted_by_santa). Three sets on Santa's Sleigh (folder santa), called from spec
            with red eyes and horns for the reindeer.
   Sleigh Rod: a blower with flame stacks, chrome side pipes, chrome rails in place of the skis.
   Naughty List: a red underglow, the NAUGHTY plate, smoked lanterns, a sack of coal in place of the toys.
-Car space (x front negative, y up, z sideways); the reindeer pull towards -x."""
+Car space (x front negative, y up, z sideways); the reindeer pull toward -x."""
 import math
 import numpy as np
 from kitlib import tube, cyl, sphere, torus, lathe, rbox, catmull

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# Achievement badges (Enhanced): round medals in the game's dialog colours, a rim by tier (bronze, silver, gold,
-# Legend) and a dark mark in the middle. Writes gfx/badges/<id>.png (40x40, earned), <id>_off.png (grey, not yet
+# Achievement badges (Enhanced): round medals in the game's dialog colors, a rim by tier (bronze, silver, gold,
+# Legend) and a dark mark in the middle. Writes gfx/badges/<id>.png (40x40, earned), <id>_off.png (gray, not yet
 # earned), secret.png (??? for secret ones), and 4x copies under hd/ for the upscaled art.
 # Usage: python3 tools/make_badges.py <out dir>
 import math, os, sys
