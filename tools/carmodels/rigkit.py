@@ -112,6 +112,9 @@ def rules_with(m, g, prices):
     """kit.add_rules with these prices and the rig/camper bolt rules (g["extra_bolts"], then g["bolt_counts"])."""
     import rig_upgrades
     up = rig_upgrades.apply(m)
+    if g.get("parts_library", True) and os.environ.get("GH_PARTS_LIBRARY", "1") != "0":
+        import partlib_rig  # detailed library parts in place of the plain stand-ins (their own bolt spots)
+        partlib_rig.detail_rig(m, g.get("kind", "rig"))
     saved = dict(kit.PRICES)
     saved_swaps = list(kit.SWAPS)
     kit.PRICES.update(prices)
@@ -124,6 +127,9 @@ def rules_with(m, g, prices):
         extra = gg.get("extra_bolts", {}).get(part)
         if extra:
             return extra(mm, part)
+        lib = getattr(mm, "lib_bolts", {}).get(part)
+        if lib:
+            return [tuple(b) for b in lib]
         if part in gg.get("bolt_counts", {}):
             return _spread(mm, part, gg["bolt_counts"][part])
         return car_bolts(mm, gg, part)
