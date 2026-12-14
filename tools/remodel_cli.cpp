@@ -148,6 +148,7 @@ int main(int argc, char** argv) {
             size_t b = names.find(';', a);
             if (b == std::string::npos) b = names.size();
             const std::string n = names.substr(a, b - a);
+            if (n == "@interior") std::printf("standard interior: %d parts (%s)\n", mc.add_standard_interior(), mc.status.c_str());
             for (int i : gh::ready_parts_for(mc.doc.kind))
                 if (gh::ready_parts()[size_t(i)].name == n) mc.add_ready(i);
             a = b + 1;

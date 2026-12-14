@@ -1973,3 +1973,76 @@ TEST(modeler_ready_parts_per_vehicle_type) {
                 if (q.name == "Left Front Wheel Spoke 1") CHECK(q.pos.z > 62 + 7 && q.part == "Left Front Wheel");
     gh::reset_kind_profiles();
 }
+
+TEST(modeler_standard_interior_and_cabin_check) {
+    // M1: the standard INTERIOR tab set, measured from the windshield, seats, roof and doors; M3: cabin rows
+    gh::ModelCreator mc;
+    mc.reset(gh::starter_model());
+    auto ready = [&](const char* n) {
+        for (size_t i = 0; i < gh::ready_parts().size(); ++i)
+            if (gh::ready_parts()[i].name == std::string(n)) mc.add_ready(int(i));
+    };
+    auto rows = [&](const char* word) {
+        int n = 0;
+        for (const auto& is : gh::check_model(mc.doc)) n += is.text.find(word) != std::string::npos;
+        return n;
+    };
+    CHECK(mc.add_standard_interior() == 0);  // nothing to measure from yet
+    ready("Windshield");
+    CHECK(rows("No dash") == 1);
+    CHECK(rows("No seats") == 1);
+    ready("Seats");
+    ready("Steering Wheel");
+    gh::MPiece door;
+    door.name = "Left Door";
+    door.pos = {10, gh::kGroundY + 50, 63};
+    door.size = {80, 36, 4};
+    door.paint = true;
+    mc.doc.pieces.push_back(door);
+    door.name = "Right Door";
+    door.pos.z = -63;
+    mc.doc.pieces.push_back(door);
+    const size_t before = mc.doc.pieces.size();
+    const int made = mc.add_standard_interior();
+    CHECK(made == 14);
+    std::set<std::string> parts;
+    bool pictures = true, inside = true;
+    for (size_t i = before; i < mc.doc.pieces.size(); ++i) {
+        const auto& p = mc.doc.pieces[i];
+        parts.insert(p.part);
+        inside &= p.interior;
+        if (!p.picture.empty()) pictures &= gh::piece_picture(mc.doc, p) != nullptr;
+    }
+    CHECK(inside && pictures);
+    for (const auto& n : gh::standard_interior_parts()) CHECK(parts.count(n) == 1);
+    for (const auto& p : mc.doc.pieces)
+        if (p.name == "Left Seat" || p.name == "Steering Wheel") CHECK(p.interior);
+    auto& R = mc.doc.rules;
+    CHECK(R["Dash"].cost_min == 20 && R["Dash"].cost_max == 140 && !R["Dash"].custom && R["Dash"].bolts.size() >= 2);
+    CHECK(R["Sport Gauges"].custom && (R["Gauges"].mutex & R["Sport Gauges"].mutex) != 0);
+    CHECK((R["Stereo"].mutex & R["Custom Stereo"].mutex) != 0 && (R["Stereo"].mutex & R["Gauges"].mutex) == 0);
+    CHECK((R["Sheepskin Seat Covers"].mutex & R["Saddle Blanket Seat Covers"].mutex) != 0);
+    CHECK(R["Door Panels"].bolts.size() == 4);  // two per door
+    auto in = [](const std::vector<std::string>& v, const char* n) { return std::find(v.begin(), v.end(), n) != v.end(); };
+    CHECK(in(R["Dash"].remove, "Gauges") && in(R["Gauges"].attach, "Dash") && in(R["Plush Carpet"].attach, "Carpet"));
+    CHECK(in(R["Left Door"].remove, "Door Panels") && in(R["Left Seat"].remove, "Tuck & Roll Seat Covers") && in(R["Sheepskin Seat Covers"].attach, "Right Seat Back"));
+    // the headliner sits just under the roof's top (the starter's roof is a solid box from the belt up)
+    for (const auto& p : mc.doc.pieces)
+        if (p.name == "Headliner Panel") CHECK(p.pos.y > gh::kGroundY + 90 && p.pos.y < gh::kGroundY + 98);
+    CHECK(rows("No dash") == 0);
+    CHECK(mc.add_standard_interior() == 0);  // all there
+    CHECK(mc.undo());
+    CHECK(mc.doc.pieces.size() == before);
+    // a seat poking out through a door and up through the roof
+    for (auto& p : mc.doc.pieces)
+        if (p.name == "Left Seat") p.size.z = 90;
+    CHECK(rows("pokes out through") >= 1);
+    for (auto& p : mc.doc.pieces)
+        if (p.name == "Left Seat") { p.size.z = 34; p.size.y = 120; }
+    CHECK(rows("pokes up through") >= 1);
+    // bikes have no INTERIOR tab: no row, no check
+    mc.doc.kind = "bike";
+    bool row = false;
+    for (const auto& r : mc.all_tool_rows()) row |= r.id == "std_interior";
+    CHECK(!row);
+}
