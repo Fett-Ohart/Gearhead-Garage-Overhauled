@@ -5,6 +5,7 @@
 // One switch (Settings::original_game) puts every "switched" change back to how the original game did it.
 // "Added" entries are extras the original didn't have (they don't change how it plays) and stay available.
 #pragma once
+#include <string>
 #include <vector>
 
 namespace gh {
@@ -16,5 +17,9 @@ struct Change {
 };
 
 const std::vector<Change>& changes();
+
+// Enhanced: the original's few British spellings in American spelling ("GREY" -> "GRAY" in the tutorial), whole
+// words only, keeping capitals. The Original switch shows the old text untouched (callers skip this).
+std::string american_spelling(std::string text);
 
 }  // namespace gh

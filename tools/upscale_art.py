@@ -10,7 +10,7 @@ rebuilds hd/ from them after unzipping into <work>/out with the matching map.jso
     upscale_art.py finish <pack> <work>               check sizes, write <pack>/hd/<same path>, update MANIFEST
     upscale_art.py mix <in> <anime out> <photo out> <dst>   blend "5" for grainy textures (see below)
 
-Grainy textures (tarmac, dirt, concrete, fabric, tread, mesh: 46 images, the ones whose fine detail
+Grainy textures (asphalt, dirt, concrete, fabric, tread, mesh: 46 images, the ones whose fine detail
 dropped below 55% after upscaling) use blend "5", half style B, half
 realesrgan-x4plus (photo model), plus the original's grain layered back on where the blend lost it.
 
@@ -18,7 +18,7 @@ prepare/finish need Pillow; run only needs the realesrgan binary, so it can happ
 (copy <work>/in there, run the binary, bring <work>/out back).
 
 The engine looks for hd/<path> beside each original. 2D art (gfx/) gets an alpha channel made from the
-original's pure-black pixels (the game's see-through colour), smoothed, so pointers and overlays keep
+original's pure-black pixels (the game's see-through color), smoothed, so pointers and overlays keep
 clean edges after upscaling. 3D textures stay opaque.
 """
 import hashlib

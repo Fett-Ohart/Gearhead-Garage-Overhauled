@@ -152,6 +152,14 @@ json Mechanic::to_json() const {
     j["jobs_since_car"] = jobs_since_car;
     j["jobs_since_buyer"] = jobs_since_buyer;
     if (lot_spaces > 0) j["lot_spaces"] = lot_spaces;
+    if (!sell_pile.empty()) {
+        j["sell_pile"] = json::array();
+        for (const auto& it : sell_pile) {
+            json e = part_json(it.part);
+            if (it.keep_ok) e["keep_ok"] = true;
+            j["sell_pile"].push_back(e);
+        }
+    }
     if (buyer_deal.is_object()) j["buyer_deal"] = buyer_deal;
     if (talk.is_object()) j["talk"] = talk;
     j["jobs_since_special"] = jobs_since_special;
@@ -245,6 +253,14 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         m.jobs_since_car = std::max(0, j.value("jobs_since_car", 0));
         if (j.contains("lot_spaces") && j["lot_spaces"].is_number_integer())
             m.lot_spaces = std::clamp(j["lot_spaces"].get<int>() / 4 * 4, 0, 12);
+        if (j.contains("sell_pile") && j["sell_pile"].is_array())
+            for (const auto& e : j["sell_pile"]) {
+                if (!e.is_object()) continue;
+                SellItem it;
+                it.part = part_from(e);
+                it.keep_ok = e.value("keep_ok", false);
+                if (it.part.id >= 0 && it.part.car_id >= 0 && m.sell_pile.size() < 12) m.sell_pile.push_back(it);  // sellpile::kCap
+            }
         if (j.contains("jobs_since_buyer") && j["jobs_since_buyer"].is_number_integer())
             m.jobs_since_buyer = std::max(0, j["jobs_since_buyer"].get<int>());
         if (j.contains("buyer_deal") && j["buyer_deal"].is_object()) m.buyer_deal = j["buyer_deal"];
@@ -274,7 +290,8 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                                            std::clamp(t[2].get<float>(), 0.0f, 1.0f)});
         if (j.contains("stats") && j["stats"].is_object())
             for (const auto& [k, v] : j["stats"].items())
-                if (v.is_number() && std::isfinite(v.get<double>())) m.stats[k] = v.get<double>();
+                if (v.is_number() && std::isfinite(v.get<double>()))  // old saves: "colour:N" is now "color:N"
+                    m.stats[k.rfind("colour:", 0) == 0 ? "color:" + k.substr(7) : k] += v.get<double>();
         m.sandbox = j.value("sandbox", false);
         if (j.contains("dates") && j["dates"].is_object())
             for (const auto& [k, v] : j["dates"].items())

@@ -1,6 +1,6 @@
 """Batch 10 of the 2002-2010 cars (from the approved candidate list), SUVs and crossovers: 2004 Dodge Durango, 2007
 Honda CR-V, 2006 Toyota RAV4, 2005 Chevrolet Equinox, 2009 Honda Pilot. Run: python3 -I cars_batch10.py <out dir>
-Scale: 64 game units per metre; real lengths, widths, heights and wheelbases."""
+Scale: 64 game units per meter; real lengths, widths, heights and wheelbases."""
 import os
 import sys
 
@@ -106,7 +106,7 @@ def honda_crv():
 
 def toyota_rav4():
     """2006 Toyota RAV4 (third generation): the long, flat-sided little Toyota. A slim grille with two bars between
-    big swept lamps, gently flared arches with grey lips, grey lower cladding, a long flat glasshouse, the spare in a
+    big swept lamps, gently flared arches with gray lips, gray lower cladding, a long flat glasshouse, the spare in a
     cover on the side-hinged back door, small upright tail lamps."""
     L, W = 294, 116
     xf, xr = L / 2, -L / 2
@@ -147,7 +147,7 @@ def toyota_rav4():
 def chevrolet_equinox():
     """2005 Chevrolet Equinox: the long-wheelbase small Chevy. A rounded nose with a chrome bar across the grille
     carrying the gold bowtie, tall lamps swept back, the wheels pushed to the corners, a long cabin with black pillars,
-    a gently raked liftgate, tall tail lamps, the bumpers in body colour."""
+    a gently raked liftgate, tall tail lamps, the bumpers in body color."""
     L, W = 307, 116
     xf, xr = L / 2, -L / 2
     ys, yb, yr = G + 22, G + 72, G + 109

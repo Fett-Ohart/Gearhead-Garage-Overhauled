@@ -1,7 +1,7 @@
 """Batch 8 of the 2002-2010 cars (from the approved candidate list), the rest of the pickups: 2007 Toyota Tundra
 Double Cab, 2004 Chevrolet Colorado Extended Cab, 2005 Dodge Dakota Quad Cab, 2005 Nissan Frontier King Cab, 2002
 Chevrolet Avalanche. Run: python3 -I cars_batch8.py <out dir>
-Scale: 64 game units per metre; real lengths, widths, heights and wheelbases."""
+Scale: 64 game units per meter; real lengths, widths, heights and wheelbases."""
 import os
 import sys
 
@@ -18,7 +18,7 @@ MESH = (0.12, 0.12, 0.13)
 
 def toyota_tundra():
     """2007 Toyota Tundra Double Cab: the big new Toyota. A tall blunt nose with a huge chrome grille of three thick
-    bars, big lamps swept up and back into the fenders, a power dome on the high hood, bulging arches over big tyres, a
+    bars, big lamps swept up and back into the fenders, a power dome on the high hood, bulging arches over big tires, a
     four-door cab, the tailgate with a spoiler lip, tall tail lamps."""
     L, W = 372, 130
     xf, xr = L / 2, -L / 2
@@ -78,7 +78,7 @@ def toyota_tundra():
 
 def chevrolet_colorado():
     """2004 Chevrolet Colorado Extended Cab: the plain mid-size Chevy. A short nose with the two-tier grille split by
-    a body-colour bar and the gold bowtie, wide lamps with amber corners, squared flares on the fenders, a long cab
+    a body-color bar and the gold bowtie, wide lamps with amber corners, squared flares on the fenders, a long cab
     with small rear-hinged back doors (no handles, no B pillar) and a little window behind them, a long bed."""
     L, W = 337, 110
     xf, xr = L / 2, -L / 2
@@ -99,7 +99,7 @@ def chevrolet_colorado():
     zq = prof.side_z(yb + 6)
     m.pair("Quarter Post", "Box", 8, 12, yb, yr - 6, zq - 4.5, zq - 2.2, color=BLACK, rot=(-prof.lean, 0, 0))
     yt = prof.top(xf)
-    # the two-tier grille, the body-colour bar with the gold bowtie
+    # the two-tier grille, the body-color bar with the gold bowtie
     front(m, prof, "Grille", -26, 26, yt - 20, yt - 1.5, proud=1.0, pair=False, color=MESH, finish=GRILLE)
     front(m, prof, "Grille Frame", -28, 28, yt - 2, yt + 0.2, proud=1.8, depth=2, pair=False, color=CHROME)
     front(m, prof, "Grille Bar", -29, 29, yt - 13, yt - 8, proud=2.4, depth=2.6, pair=False, paint=True, n=8)
@@ -123,7 +123,7 @@ def chevrolet_colorado():
 def dodge_dakota():
     """2005 Dodge Dakota Quad Cab: the mid-size Dodge, rounder than the Ram. A rounded nose with a smaller crosshair
     grille in a thick chrome surround, tall lamps with the signals on top, a power bulge on the hood, the fender tops
-    swelling over the wheels, a four-door cab, a body-colour bumper with fog lamps, a short bed."""
+    swelling over the wheels, a four-door cab, a body-color bumper with fog lamps, a short bed."""
     L, W = 356, 117
     xf, xr = L / 2, -L / 2
     axf, axr, R, tw = 118, -96, 24, 15
@@ -148,7 +148,7 @@ def dodge_dakota():
     bumper_shell(m, "Front Bumper", prof, ys - 6, ys + 16, depth=6, wrap=7, rnd=0.45, out=1.8, paint=True)
     front(m, prof, "Front Lower Grille", -26, 26, ys - 2, ys + 7, proud=6.6, depth=2, pair=False, color=BLACK, finish=GRILLE)
     round_lamp(m, prof, "Fog Light", 40, ys + 3, 7, proud=6.4, depth=1)
-    # the fender tops swelling over the wheels (body colour)
+    # the fender tops swelling over the wheels (body color)
     for where, ax in (("Front", axf), ("Rear", axr)):
         flare(m, f"{where} Arch Bulge", ax, R, G + 2 * R + 3, hw - s + 2, hw + 2.0, paint=True)
     m.span("Rear Bumper Pad", "Box", xr - 8.5, xr - 6, ys + 6, ys + 9.2, -20, 20, color=BLACK)
@@ -163,7 +163,7 @@ def dodge_dakota():
 
 def nissan_frontier():
     """2005 Nissan Frontier King Cab: the tough-looking small Nissan. A tall nose with the thick chrome grille frame
-    round a dark grille with two bars and the big badge, tall swept lamps, big boxy black flares over big tyres, a
+    round a dark grille with two bars and the big badge, tall swept lamps, big boxy black flares over big tires, a
     long cab with rear-hinged back doors and the window line kinking up behind them, a tube step, tall bed with the
     raised rear corners and tail lamps."""
     L, W = 334, 118
@@ -221,8 +221,8 @@ def nissan_frontier():
 
 
 def chevrolet_avalanche():
-    """2002 Chevrolet Avalanche: the pickup-SUV mix. A crew cab whose roof runs back into big grey sail panels
-    reaching down to the short bed's tail, grey plastic cladding over the whole lower body and round the arches,
+    """2002 Chevrolet Avalanche: the pickup-SUV mix. A crew cab whose roof runs back into big gray sail panels
+    reaching down to the short bed's tail, gray plastic cladding over the whole lower body and round the arches,
     the Silverado-style nose with a chrome bar and bowtie across the grille, stacked lamps."""
     L, W = 360, 129
     xf, xr = L / 2, -L / 2

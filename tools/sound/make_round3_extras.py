@@ -35,7 +35,7 @@ if __name__ == "__main__":
     W("ambient/workshop_f", mt.at(mt.fade(far(cut(438775, 1.0, 3.5)), 0.2, 0.8), -38.0))   # steam whistle
     W("ambient/workshop_g", mt.at(mt.fade(far(cut(392481, 6.0, 9.0)), 0.8, 0.8), -38.0))   # plane going over
     W("ambient/workshop_h", mt.at(mt.fade(far(cut(669696, 0.4, 3.4)), 0.05, 0.6), -37.0))  # someone hammering
-    # Model Creator "piece added": same colour as "piece removed"
+    # Model Creator "piece added": same color as "piece removed"
     rem, _ = sf.read(os.path.join(mt.DATA, "extra", "modeler_remove.wav"))
     add, _ = sf.read(os.path.join(mt.DATA, "extra", "modeler_add.wav"))
     W("extra/modeler_add", mt.at(mt.fade(mt.eq_match(clean(add, 0.6), rem), 0.001, 0.05), -24.0))

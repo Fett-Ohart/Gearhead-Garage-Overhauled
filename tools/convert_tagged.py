@@ -2,7 +2,7 @@
 
 Every record is [u16 tag][u16 type][u32 length][data] (same as .car, see docs/formats.md).
 Any container holding 1000 width / 1001 height / 1002 bits / 1003 pixels is saved as a PNG next to
-the JSON and replaced by {"image": "<file>.png"}. Big raw blobs are summarised by size.
+the JSON and replaced by {"image": "<file>.png"}. Big raw blobs are summarized by size.
 Usage: python3 -I convert_tagged.py <file> <out_dir>
 """
 import json, os, struct, sys
