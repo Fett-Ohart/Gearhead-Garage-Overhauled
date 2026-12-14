@@ -193,3 +193,17 @@ TEST(shipped_new_cars_check_car_clean) {
     if (!clean && std::system((cmd + " | grep -B1 PROBLEM").c_str()) != 0) std::puts("  check_car failed");  // name what is wrong
     CHECK(clean);
 }
+
+// The bolt standard (data/parts/bolt_standard.json, Fett: realistic for the game): every shipped vehicle's parts in
+// Enhanced (new cars, bikes, rigs, campers, RVs, off-road, the official cars' Enhanced copy) have a sensible bolt
+// count for their kind of part. tools/parts/bolt_standard.py does the check; skipped without python3.
+TEST(bolt_standard_every_vehicle) {
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    if (new_cars(gh::list_cars(p)).empty()) return;  // a pack without the shipped vehicles
+    if (std::system("python3 -I -c 'import json' >/dev/null 2>&1") != 0) { std::puts("  skip: no python3"); return; }
+    const std::string cmd = "python3 -I '" GH_SOURCE_DIR "/tools/parts/bolt_standard.py' '" + assets_dir() + "'";
+    const bool ok = std::system((cmd + " > /dev/null").c_str()) == 0;
+    if (!ok && std::system((cmd + " --all | head -40").c_str()) != 0) std::puts("  bolt_standard failed");
+    CHECK(ok);
+}
