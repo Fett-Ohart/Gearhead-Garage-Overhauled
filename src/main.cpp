@@ -1112,21 +1112,26 @@ int main(int argc, char** argv) {
         for (int i : got) {
             if (std::string(list[size_t(i)].id) == "legend") {
                 show(gh::Dialog::message(gh::Dialog::Style::game, "* Legend *",
-                     "You've earned the Legend badge. There's nothing left this garage can teach you.\nYour Sandbox garage is open on the sign-in screen: every car, color and sticker, and money that never runs out."));
+                     "You've earned the Legend badge. There's nothing left this garage can teach you.\nYour Sandbox garage is open on the sign-in screen: every car, color and sticker, and money that never runs out.\n" +
+                     gh::secret_line(*m)));
             } else {
                 plain.push_back(i);
             }
         }
         if (plain.size() <= 2) {
             for (int i : plain)
-                show(gh::Dialog::message(gh::Dialog::Style::game, "Achievement!",
-                     std::string(list[size_t(i)].name) + "\n" + list[size_t(i)].goal + "."));
+                show(gh::Dialog::message(gh::Dialog::Style::game, list[size_t(i)].secret ? "Secret Found!" : "Achievement!",
+                     std::string(list[size_t(i)].name) + "\n" + list[size_t(i)].goal + "." +
+                     (list[size_t(i)].secret ? "\n" + gh::secret_line(*m) : std::string())));
         } else {
             std::string names;
             for (size_t k = 0; k < plain.size() && k < 6; ++k) names += std::string(k ? ", " : "") + list[size_t(plain[k])].name;
             if (plain.size() > 6) names += " and " + std::to_string(plain.size() - 6) + " more";
+            bool any_secret = false;
+            for (int i : plain) any_secret = any_secret || list[size_t(i)].secret;
             show(gh::Dialog::message(gh::Dialog::Style::game, "Achievements!",
-                 "You've earned " + std::to_string(plain.size()) + " achievements: " + names + "."));
+                 "You've earned " + std::to_string(plain.size()) + " achievements: " + names + "." +
+                 (any_secret ? "\n" + gh::secret_line(*m) : std::string())));
         }
         sounds.play("sound/Sound16/misc/gamego.wav");
     };
@@ -3237,7 +3242,12 @@ int main(int argc, char** argv) {
                     const auto rw = gh::diag::hard_reward(*j, m->unlocks, m->paints, m->titles, SDL_randf(), SDL_randf());
                     auto add_line = [&](const std::string& l) { reward_note += std::string(reward_note.empty() ? "" : "\n") + l; };
                     if (rw.kind == "tip") { fee += rw.cash; add_line("They were so impressed they added $" + money(rw.cash) + "."); }
-                    else if (rw.kind == "title") { m->titles.push_back(rw.key); add_line("You've earned the title \"" + rw.key + "\"."); }
+                    else if (rw.kind == "title") {  // titles are never taken away: say whether it's the one on show now
+                        gh::earn_title(*m, rw.key, "A rare reward for cracking a hard diagnose job", gh::date_today());
+                        add_line("You've earned the rare title \"" + rw.key + "\"." +
+                                 (gh::title_on_show(*m) == rw.key ? " It's on your sign-in now; pick any title in Garage Records."
+                                                                  : " Pick it in Garage Records to wear it."));
+                    }
                     else if (rw.kind == "paint") {
                         m->paints.push_back(rw.key);
                         add_line("New color on the paint chart: " + gh::paint_name(size_t(gh::extra_paint_index(rw.key))) + ".");
@@ -3257,10 +3267,8 @@ int main(int argc, char** argv) {
             if (const gh::talk::Person* who = talk_lib.person(gh::talk::job_person(*j))) talk_image = gh::talk::portrait(*who, face, pack);
             talk_note = res.note;
             if (!diag_note.empty()) talk_note += std::string(talk_note.empty() ? "" : "\n") + diag_note;
-            if (!res.title.empty() && std::find(m->titles.begin(), m->titles.end(), res.title) == m->titles.end()) {
-                m->titles.push_back(res.title);
+            if (gh::earn_title(*m, res.title, "", gh::date_today()))
                 reward_note = "You've earned the title \"" + res.title + "\".";
-            }
             // achievements (D15)
             if (res.turned_around) gh::add_stat(*m, "turned_around");
             if (gh::talk::job_flag(*j, "rush") && gh::extras_tip(*j, p.seconds) > 0 && gh::job_timers() == gh::JobTimers::normal) gh::add_stat(*m, "rush_on_time");
@@ -3308,7 +3316,7 @@ int main(int argc, char** argv) {
         int offer_car = -1;
         if (settings.updated() && !random) {
             if (!j->reward_title.empty()) {
-                m->titles.push_back(j->reward_title);
+                gh::earn_title(*m, j->reward_title, gh::story_title_how(j->id), gh::date_today());
                 reward_note = "You've earned the title \"" + j->reward_title + "\".";
             }
             std::string car;
@@ -8011,6 +8019,15 @@ int main(int argc, char** argv) {
             row.image = std::string("gfx/badges/") + (hidden ? "secret" : std::string(b.id) + (row.earned ? "" : "_off")) + ".png";
             r.badges.push_back(std::move(row));
         }
+        if (const auto sc = gh::secret_count(*m); sc.total > 0) r.secrets = std::to_string(sc.found) + " of " + std::to_string(sc.total) + " secrets";
+        const std::string worn = gh::title_on_show(*m);
+        for (auto it = m->titles.rbegin(); it != m->titles.rend(); ++it) {  // newest first
+            const gh::TitleInfo ti = gh::title_info(*m, *it);
+            gh::GameMenu::Records::TitleRow row;
+            row.name = ti.name; row.how = ti.how; row.date = ti.date; row.note = ti.note;
+            row.rare = ti.rare; row.secret = ti.secret; row.shown = *it == worn;
+            r.titles.push_back(std::move(row));
+        }
         menu.set_records(std::move(r), true);
     };
     // What the Esc menu or the settings panel did.
@@ -8022,6 +8039,15 @@ int main(int argc, char** argv) {
         if (r == "resume" || r == "back") { sounds.play(menu.open() ? ui.click_sound() : "sound/Sound16/dialog/dialog9.wav"); return; }
         if (r == "settings") { menu_sizes(); sounds.play(ui.click_sound()); return; }
         if (r == "changes" || r == "scroll") { sounds.play(ui.click_sound()); return; }
+        if (r.rfind("title:", 0) == 0) {  // Garage Records Titles: wear this one ("" = the best earned again)
+            if (gh::Mechanic* m = mech()) {
+                m->shown_title = r.substr(6);
+                if (!active_roster().save(*m)) SDL_Log("save: %s", active_roster().error().c_str());
+                records_refresh();
+            }
+            sounds.play(ui.click_sound());
+            return;
+        }
         if (r == "folder") {  // Saves page: open this mechanic's save folder in the file manager (gap check P4)
             if (!mech()) return;
             std::error_code fec;

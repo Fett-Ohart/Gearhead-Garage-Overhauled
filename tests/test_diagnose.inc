@@ -1,6 +1,9 @@
 // Diagnose jobs (src/diagnose.*, gap check N5): a hidden fault, the symptom in the customer's words, the clues and
 // what the hunt pays. Uses talk_world() from test_talk.inc.
 #include "diagnose.h"
+#include "achievements.h"
+#include "gamemenu.h"
+#include "settings.h"
 
 namespace {
 
@@ -482,4 +485,59 @@ TEST(diag_titles_are_never_taken_away) {  // Fett: a rare title stays on show wh
     m.shown_title = "Pit Crew Legend";
     auto back = gh::Mechanic::from_json(m.to_json());
     CHECK(back && back->shown_title == "Pit Crew Legend" && back->titles.size() == 3);
+}
+
+TEST(diag_titles_explained_and_secrets_counted) {  // Fett: Records says how each title came, Rare / Secret + congrats
+    gh::Mechanic m;
+    CHECK(gh::earn_title(m, "Pit Crew Legend", gh::story_title_how(31), "Dec 1 2026"));
+    CHECK(!gh::earn_title(m, "Pit Crew Legend", "again", "Dec 2 2026") && m.titles.size() == 1);  // once, never twice
+    CHECK(gh::earn_title(m, gh::diag::kWhispererTitle, "A rare reward for cracking a hard diagnose job", "Dec 3 2026"));
+    CHECK(gh::earn_title(m, "Legends Mechanic", "", "Dec 4 2026"));
+    const auto a = gh::title_info(m, "Pit Crew Legend");
+    CHECK(a.how == "Finished a Chapter 1 story job" && a.date == "Dec 1 2026" && !a.rare && !a.secret && a.note.empty());
+    const auto w = gh::title_info(m, gh::diag::kWhispererTitle);
+    CHECK(w.rare && !w.secret && w.note.find("Congratulations") != std::string::npos && w.how.find("diagnose") != std::string::npos);
+    const auto l = gh::title_info(m, "Legends Mechanic");  // its badge is a secret one
+    CHECK(l.secret && !l.rare && l.note.find("Congratulations") != std::string::npos && l.how == "Fixed the car of a racing legend");
+    CHECK(gh::story_title_how(205) == "Finished a Chapter 3 story job" && gh::story_title_how(266) == "Finished a Chapter 5 story job");
+    auto back = gh::Mechanic::from_json(m.to_json());  // how and when are kept with the save
+    CHECK(back && gh::title_info(*back, "Pit Crew Legend").date == "Dec 1 2026");
+    // secrets: every secret badge counts, the line says found and left
+    gh::Mechanic sm;
+    const auto c0 = gh::secret_count(sm);
+    CHECK(c0.found == 0 && c0.total == 15);
+    sm.stats["diag_sherlock"] = 1;
+    gh::BadgeFacts f;
+    const auto got = gh::award_badges(sm, f, "Dec 5 2026");
+    CHECK(got.size() == 1 && std::string(gh::badges()[size_t(got.front())].id) == "sherlock" && gh::badges()[size_t(got.front())].secret);
+    CHECK(gh::secret_line(sm) == "Secret 1 of 15 found, 14 left.");
+    // the diagnose badges
+    gh::Mechanic d;
+    d.stats = {{"diag_spot_on", 10}, {"diag_not_fooled", 5}, {"diag_root", 5}, {"diag_best_streak", 25}};
+    gh::award_badges(d, f, "Dec 5 2026");
+    for (const char* id : {"good_ear", "master_diagnostician", "not_fooled", "root_cause", "no_comebacks"}) CHECK(gh::badge_earned(d, id));
+    CHECK(!gh::badge_earned(d, "sherlock"));
+    // the Titles tab: newest first, a click wears one, a click on the worn one goes back to the best earned
+    gh::GameMenu menu;
+    gh::GameMenu::Records r;
+    r.titles = {{"Legends Mechanic", "Fixed the car of a racing legend", "Dec 4 2026", "Secret!", false, true, false},
+                {"The Car Whisperer", "A rare reward", "Dec 3 2026", "Rare!", true, false, true},
+                {"A", "x", "", "", false, false, false}, {"B", "x", "", "", false, false, false}, {"C", "x", "", "", false, false, false}};
+    menu.set_records(r, true);
+    menu.open_records(gh::GameMenu::Look::game);
+    gh::Settings s;
+    auto click = [&](const std::string& id) {
+        for (const auto& sp : menu.spots())
+            if (sp.id == id) { menu.mouse_down(sp.rect.x + 2, sp.rect.y + 2); return menu.mouse_up(sp.rect.x + 2, sp.rect.y + 2, s); }
+        return std::string("none");
+    };
+    auto has = [&](const std::string& id) { for (const auto& sp : menu.spots()) if (sp.id == id) return true; return false; };
+    CHECK(click("tab3") == "scroll" && menu.records_tab() == gh::GameMenu::kTitlesTab);
+    CHECK(has("title0") && has("title3") && !has("title4"));  // four a page
+    CHECK(click("title0") == "title:Legends Mechanic" && click("title1") == "title:");
+    CHECK(click("tnext") == "scroll" && has("title4") && !has("title0"));
+    for (const auto& sp : menu.spots()) {
+        const SDL_FRect g = menu.frame();
+        CHECK(sp.rect.x >= g.x && sp.rect.y >= g.y && sp.rect.x + sp.rect.w <= g.x + g.w && sp.rect.y + sp.rect.h <= g.y + g.h);
+    }
 }

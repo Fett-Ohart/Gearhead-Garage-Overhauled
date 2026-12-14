@@ -421,4 +421,48 @@ void note_car_sold(Mechanic& m, const OwnedCar& c, float price) {
     if (m.stats.count("rusty:" + num(c.career_num)) && c.worn < 3) m.stats["barn_finds"] += 1;
 }
 
+SecretCount secret_count(const Mechanic& m) {
+    SecretCount c;
+    for (const auto& b : badges())
+        if (b.secret) { ++c.total; c.found += badge_earned(m, b.id) ? 1 : 0; }
+    return c;
+}
+
+std::string secret_line(const Mechanic& m) {
+    const SecretCount c = secret_count(m);
+    return "Secret " + std::to_string(c.found) + " of " + std::to_string(c.total) + " found, " +
+           std::to_string(c.total - c.found) + " left.";
+}
+
+bool earn_title(Mechanic& m, const std::string& name, const std::string& how, const std::string& date) {
+    if (name.empty() || std::find(m.titles.begin(), m.titles.end(), name) != m.titles.end()) return false;
+    m.titles.push_back(name);
+    m.dates["title:" + name] = date;
+    if (!how.empty()) m.dates["title_how:" + name] = how;
+    return true;
+}
+
+std::string story_title_how(int job_id) {
+    const int ch = job_id >= kChapter5First ? 5 : job_id >= kChapter4First ? 4 : job_id >= kChapter3First ? 3
+                 : job_id >= kChapter2First ? 2 : 1;
+    return "Finished a Chapter " + std::to_string(ch) + " story job";
+}
+
+TitleInfo title_info(const Mechanic& m, const std::string& name) {
+    TitleInfo t;
+    t.name = name;
+    if (auto it = m.dates.find("title:" + name); it != m.dates.end()) t.date = it->second;
+    if (auto it = m.dates.find("title_how:" + name); it != m.dates.end()) t.how = it->second;
+    t.rare = title_rank(name) >= 3;
+    for (const auto& b : badges()) t.secret = t.secret || (b.secret && name == b.name);
+    if (t.how.empty())
+        t.how = name == "The Car Whisperer" ? "A rare reward for cracking a hard diagnose job"
+              : name == "Legends Mechanic"  ? "Fixed the car of a racing legend"
+                                            : "A story job reward";
+    if (t.rare && t.secret) t.note = "Rare and secret! Hardly anyone finds this one. Congratulations!";
+    else if (t.rare) t.note = "Rare! Only a lucky few ever earn it. Congratulations!";
+    else if (t.secret) t.note = "Secret! You found a hidden one. Congratulations!";
+    return t;
+}
+
 }  // namespace gh
