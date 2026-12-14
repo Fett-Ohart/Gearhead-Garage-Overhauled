@@ -15,7 +15,7 @@
    ["Fuel tank", "fuel tank|tank"],
    ["Exhaust", "exhaust|muffler|pipe|header"],
    ["Wheels", "wheel"],
-   ["Tires", "tyre|tire"],
+   ["Tires", "t[iy]re"],
    ["Brakes", "brake"],
    ["Front suspension", "fork|leading link|front shock"],
    ["Rear suspension", "shock|swingarm|suspension"],
@@ -32,5 +32,5 @@
    ["Lights", "light|lamp"],
    ["Luggage or rack", "bag|pannier|case|rack|trunk|basket|tour pack"],
    ["Protection", "crash|slider|guard|skid|brace"],
-   ["Tires or wheels", "tyre|tire|wheel"]]}
+   ["Tires or wheels", "t[iy]re|wheel"]]}
 }
