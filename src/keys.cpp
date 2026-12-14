@@ -30,6 +30,7 @@ const std::vector<KeyAction>& key_actions() {
         {"records", "Garage Records", SDLK_R},
         {"manual", "Shop Manual", SDLK_M},
         {"logbook", "Vehicle Logbook", SDLK_K},  // Enhanced (C4)
+        {"stock_sheet", "StoreRoom Stock Sheet", SDLK_Y},  // Enhanced StoreRoom (stocksheet.h)
         {"bay_prev", "Previous Bay", SDLK_LEFTBRACKET},
         {"bay_next", "Next Bay", SDLK_RIGHTBRACKET},
     };
