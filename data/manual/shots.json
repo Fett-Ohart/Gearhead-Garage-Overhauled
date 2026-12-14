@@ -320,7 +320,7 @@
   {
    "id": "lot_spaces",
    "setup": "lotbig",
-   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;580,162;wait:1500;580,342;wait:3000;wheel:640,480,-10;wait:1200;wheel:640,480,-10;wait:2500",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;580,162;wait:1500;580,342;wait:4000",
    "frames": 900,
    "env": {
     "GH_CLOCK": "16",
@@ -551,6 +551,35 @@
     560,
     360
    ]
+  },
+  {
+   "id": "holiday_lot",
+   "setup": "lotbig",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;580,162;wait:1500;580,342;wait:4000",
+   "frames": 700,
+   "env": {
+    "GH_CLOCK": "16",
+    "GH_WEATHER": "0",
+    "GH_MONTH": "12",
+    "GH_BROWSER": "0",
+    "GH_HOLIDAY": "christmas"
+   },
+   "crop": [
+    83,
+    99,
+    464,
+    288
+   ]
+  },
+  {
+   "id": "car_show",
+   "setup": "owned",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:1500;key:Return;wait:800;key:Return;wait:800;key:Return;wait:4200",
+   "frames": 1000,
+   "env": {
+    "GH_CAR_SHOW": "1",
+    "GH_SHOW_HOLD": "1"
+   }
   }
  ]
 }

@@ -1,0 +1,30 @@
+{
+ "format": 1,
+ "id": "heart_lights",
+ "name": "Heart Lights",
+ "tab": "body",
+ "price": [
+  3.0,
+  22.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "windshield_r",
+ "size": [
+  24.408,
+  19.606,
+  100.498
+ ],
+ "scale": "fit",
+ "mesh": "$heart_lights",
+ "id_hint": 192,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": []
+}

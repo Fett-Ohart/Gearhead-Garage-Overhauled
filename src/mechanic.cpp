@@ -1,5 +1,7 @@
 #include "mechanic.h"
 
+#include "haul.h"
+
 #include <SDL3/SDL_log.h>
 
 #include "saves.h"
@@ -45,7 +47,7 @@ int Mechanic::own_car_count() const {
 std::vector<OwnedCar*> Mechanic::lot_cars() {
     std::vector<OwnedCar*> out;
     for (auto& c : cars) {
-        if (c.job_car || c.in_workshop || c.parked_bay >= 0) continue;
+        if (c.job_car || c.in_workshop || c.parked_bay >= 0 || haul::on_road(*this, c.career_num)) continue;  // out hauling (haul.h)
         bool riding = false;  // hitched behind another own car in the lot: it parks with that one (hitch.h)
         if (c.towed_by > 0)
             for (const auto& t : cars)
@@ -226,6 +228,7 @@ json Mechanic::to_json() const {
     }
     if (crew.is_object() && !crew.empty()) j["crew"] = crew;
     if (money.is_object() && !money.empty()) j["money"] = money;
+    if (haul.is_object() && !haul.empty()) j["haul"] = haul;
     {
         const ShopBills& b = bills;
         if (b.owed > 0 || b.late_since || b.last_chance_used || b.loan > 0 || b.over || b.fresh_starts || b.power_cut)
@@ -284,6 +287,8 @@ json Mechanic::to_json() const {
             j["cars"].back()["log_snap"] = {{"parts", s.parts}, {"paint", s.paint}, {"paint2", s.paint2}, {"finish", s.finish},
                                             {"worn", s.worn}, {"frame", s.frame}, {"dyno_best", s.dyno_best}, {"style", s.style}};
         }
+        if (c.show_trophies > 0) j["cars"].back()["show_trophies"] = c.show_trophies;
+        if (c.show_best > 0) j["cars"].back()["show_best"] = c.show_best;
         if (c.frame >= 0) j["cars"].back()["frame"] = c.frame;
         if (c.paint2 >= 0) j["cars"].back()["paint2"] = c.paint2;
         if (c.paint3 >= 0) j["cars"].back()["paint3"] = c.paint3;
@@ -440,6 +445,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         m.owner = j.value("owner", false);
         if (j.contains("crew") && j["crew"].is_object()) m.crew = j["crew"];
         if (j.contains("money") && j["money"].is_object()) m.money = j["money"];
+        if (j.contains("haul") && j["haul"].is_object()) m.haul = j["haul"];
         if (j.contains("staff") && j["staff"].is_array())
             for (const auto& sj : j["staff"]) {
                 Staff st = Staff::from_json(sj);
@@ -541,6 +547,8 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
                     t.dyno_best = s.value("dyno_best", 0);
                     t.style = s.contains("style") && s["style"].is_string() ? s["style"].get<std::string>() : std::string();
                 }
+                o.show_trophies = std::clamp(c.value("show_trophies", 0), 0, 9999);
+                o.show_best = std::clamp(c.value("show_best", 0), 0, 100);
                 o.frame = std::max(-1, c.value("frame", -1));
                 o.paint2 = std::max(-1, c.value("paint2", -1));
                 o.paint3 = std::max(-1, c.value("paint3", -1));

@@ -127,6 +127,8 @@ struct OwnedCar {
     int dyno_runs = 0;            // Enhanced: pulls it has made on the dyno, and its best peak ever (0 = none)
     int dyno_best = 0;
     std::vector<OwnedPart> parts; // CAR_PART: fitted parts
+    int show_trophies = 0;        // Enhanced car shows (carshow.h): trophies won (1st-3rd in class) and its best score
+    int show_best = 0;
     int parked_bay = -1;          // Enhanced shop growth: the bay (0-based) whose floor it waits on while you work another bay, -1 none
     std::vector<LogEntry> log;    // Enhanced vehicle logbook (logbook.h), oldest first
     LogSnap log_snap;
@@ -223,6 +225,7 @@ struct Mechanic {
     std::vector<Staff> staff;  // Enhanced shop growth (staff.h): crew, managers and drivers on the payroll
     nlohmann::json crew;       // crew.h: Help Wanted replies, hires' bay work, former crew
     nlohmann::json money;      // economy.h: the weekly In and Out sheets (Records)
+    nlohmann::json haul;       // haul.h: the Haul Board, rigs on the road, who drives what, the week's tally
     bool owner = false;  // Owner mode (G19): the shop can go under for good; picked when the mechanic is made
     int bays = 1;
     int bay = 0;
