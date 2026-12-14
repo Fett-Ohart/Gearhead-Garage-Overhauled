@@ -201,6 +201,9 @@ def rules_with(m, g, prices):
     import rig_service
     service = rig_service.add(m, rig_upgrades.kind_of(m))  # oil, coolant, wipers, brake linings (quick service jobs)
     up = rig_upgrades.apply(m)
+    if g.get("parts_library", True) and os.environ.get("GH_PARTS_LIBRARY", "1") != "0":
+        import partlib_rig  # detailed library parts in place of the plain stand-ins (their own bolt spots)
+        partlib_rig.detail_rig(m, g.get("kind", "rig"))
     if not getattr(m, "holiday_done", False) and rig_upgrades.kind_of(m) in __import__("holiday_kit").RIG_PARTS:  # holiday picks P1-P6: the bolt-ons that suit this rig, after its upgrades
         import holiday_kit
         k = rig_upgrades.kind_of(m)
@@ -221,6 +224,9 @@ def rules_with(m, g, prices):
         extra = gg.get("extra_bolts", {}).get(part)
         if extra:
             return extra(mm, part)
+        lib = getattr(mm, "lib_bolts", {}).get(part)
+        if lib:
+            return [tuple(b) for b in lib]
         if part in gg.get("bolt_counts", {}):
             return _spread(mm, part, gg["bolt_counts"][part])
         return car_bolts(mm, gg, part)

@@ -334,7 +334,7 @@ std::vector<std::string> part_words(const std::string& name);  // "Left Front Wh
 struct PartSuggestion { float cost_min = 10, cost_max = 100; int bolts = 0; bool matched = false; };
 PartSuggestion suggest_part(const OfficialStats& s, const std::string& name, int region);
 PartSuggestion suggest_bike_part(const std::string& name, int region);  // motorcycle parts (doc.kind "bike")
-constexpr int kBikeParts[2] = {35, 55}, kBikeBolts[2] = {100, 160};  // a typical real bike (= the bike type's profile)
+constexpr int kBikeParts[2] = {35, 55}, kBikeBolts[2] = {100, 190};  // a typical bike with the bolt standard (= the bike type's profile)
 // n bolt spots on the piece's outward face (box lo..hi in car space; the car's box carlo..carhi), a ring for wheels.
 std::vector<Vec3> suggest_bolts(int n, Vec3 lo, Vec3 hi, Vec3 carlo, Vec3 carhi, int region, bool wheel);
 // A model built facing +x (its front wheels, by name, at +x; the Model Creator's way, so also a model without named

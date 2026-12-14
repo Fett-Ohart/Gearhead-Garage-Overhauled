@@ -1,5 +1,7 @@
 #include "haul.h"
 
+#include "crew.h"
+
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -58,6 +60,14 @@ Staff* find_staff(Mechanic& m, const std::string& id) {
 std::string lower_first(std::string s) {  // "Canned soup" in the middle of a sentence
     if (!s.empty() && s[0] >= 'A' && s[0] <= 'Z' && !(s.size() > 1 && s[1] >= 'A' && s[1] <= 'Z')) s[0] = char(s[0] - 'A' + 'a');
     return s;
+}
+// the rig a driver is assigned to, as its career number text ("0" none)
+std::string driver_rig_key(const Mechanic& m, const std::string& id) {
+    const auto& s = m.haul.is_object() ? m.haul : nlohmann::json::object();
+    if (s.contains("assign") && s["assign"].is_object())
+        for (auto it = s["assign"].begin(); it != s["assign"].end(); ++it)
+            if (it.value() == id) return it.key();
+    return "0";
 }
 int pick(const Rng& rnd, int n) { return std::clamp(int(rnd() * float(n)), 0, n - 1); }
 
@@ -181,6 +191,17 @@ void daily_board(Mechanic& m, int day, int month, const Rng& rnd, const std::vec
             l.run = Run::medium; l.days = 2; l.pay = 3900; l.until = day + 3;
             b.push_back(l);
         }
+    // B5: drivers who left to run their own rig now and then pass a load your way
+    if (const auto& s = cstate(m); s.contains("owner_ops") && s["owner_ops"].is_array() && !s["owner_ops"].empty() && b.size() < 12 && rnd() < 0.1f) {
+        const auto& who = s["owner_ops"][size_t(pick(rnd, int(s["owner_ops"].size())))];
+        Load l;
+        l.id = next++; l.type = "van"; l.kind = "friend";
+        l.cargo = "Overflow freight from " + who.get<std::string>();
+        const int a = pick(rnd, kTownCount);
+        l.from = kTowns[a]; l.to = kTowns[(a + 3) % kTownCount];
+        l.run = Run::medium; l.days = 2; l.pay = 4100; l.until = day + 3;
+        b.push_back(l);
+    }
     state(m)["next_load"] = next;
     set_board(m, b);
 }
@@ -217,6 +238,7 @@ bool start(Mechanic& m, const std::string& driver, int rig, int trailer, int loa
     tr.driver = driver; tr.rig = rig; tr.trailer = trailer; tr.load = *it;
     tr.left = d; tr.due = d + it->days;
     if (trailer == 0) tr.load.pay = std::round(tr.load.pay * 0.8f / 25.0f) * 25.0f;  // the shipper's trailer: they keep a cut
+    if (const float dp = dispatch_pay(m); dp != 0) tr.load.pay = std::round(tr.load.pay * (1.0f + dp) / 25.0f) * 25.0f;
     b.erase(it);
     t.push_back(tr);
     state(m)["first_done"] = true;  // A3 is over once a driver has run a load
@@ -308,7 +330,15 @@ std::vector<Event> day(Mechanic& m, int d, const Rng& rnd, const std::function<f
                 break;
             }
             s->waiting.push_back(q);
-            out.push_back({Event::Kind::check_in, tr.driver, tr.rig, s->name + " has a question for you at the Haul Board.", 0, 0});
+            if (const Staff* dsp = dispatcher(m)) {  // F3: the dispatcher answers (the safe answer, or a coin flip if poor)
+                const int k = dsp->skill >= 0.5f ? 0 : pick(rnd, 2);
+                const nlohmann::json e = staff::answer(*s, q.id, k);
+                Event ev = settle(m, s->id, e, rnd);
+                ev.text = dsp->name + " handled a call from " + s->name + ": " + ev.text;
+                out.push_back(ev);
+            } else {
+                out.push_back({Event::Kind::check_in, tr.driver, tr.rig, s->name + " has a question for you at the Haul Board.", 0, 0});
+            }
         }
         if (rnd() < risk) { tr.late += 1; out.push_back({Event::Kind::late, tr.driver, tr.rig, s->name + " is running a day late.", 0, 0}); }
         if (d < tr.due + tr.late) { keep.push_back(tr); continue; }
@@ -319,8 +349,20 @@ std::vector<Event> day(Mechanic& m, int d, const Rng& rnd, const std::function<f
         if (s->honesty < 0.5f && rnd() < (0.5f - s->honesty) * 1.5f) padded = std::round(mo.fuel * 0.25f);
         Event e{Event::Kind::back, tr.driver, tr.rig, "", mo.yours - padded, tr.wear};
         e.text = s->name + " is back from " + tr.load.to + " with the " + lower_first(tr.load.cargo) + (on_time ? ", on time" : ", " + std::to_string(tr.late) + (tr.late == 1 ? " day late" : " days late")) + ".";
-        out.push_back(e);
         s->jobs += 1;
+        // B5: steps inside a rank, three steps a rank (Million-Miler caps it)
+        const int per_step = 2 + 2 * s->rank;
+        if (s->jobs % per_step == 0 && s->rank < 4) {
+            if (++s->steps >= 3) {
+                s->steps = 0;
+                ++s->rank;
+                s->skill = std::min(0.97f, s->skill + 0.08f);
+                e.text += " " + s->name + " is a " + driver_rank_name(s->rank) + " now.";
+            } else {
+                s->skill = std::min(0.97f, s->skill + 0.02f);
+            }
+        }
+        out.push_back(e);
         wk["loads"] = wk.value("loads", 0) + 1;
         wk["late"] = wk.value("late", 0) + (on_time ? 0 : 1);
         wk["gross"] = wk.value("gross", 0.0f) + mo.gross;
@@ -533,6 +575,107 @@ std::vector<Staff*> drivers(Mechanic& m) {
     std::vector<Staff*> out;
     for (auto& s : m.staff) if (s.role == StaffRole::driver) out.push_back(&s);
     return out;
+}
+
+const char* driver_rank_name(int rank) {
+    static const char* n[] = {"Rookie", "Driver", "Road Hand", "Veteran", "Million-Miler"};
+    return n[std::clamp(rank, 0, 4)];
+}
+
+std::vector<std::string> weekly_people(Mechanic& m, int d, const Rng& rnd) {
+    std::vector<std::string> news;
+    std::vector<std::pair<std::string, std::string>> going;  // id, why
+    for (auto& s : m.staff) {
+        if (s.role != StaffRole::driver) continue;
+        const float paid_share = s.share + s.base_pay / 4000.0f, fair = kFairShare + (kFairBase + 50.0f * float(s.rank)) / 4000.0f;
+        staff::week_loyalty(s, paid_share, fair);
+        if (d - s.hired_day < 14 || on_road(m, std::atoi(driver_rig_key(m, s.id).c_str()))) continue;
+        if (s.nature == StaffNature::lifer && s.rank >= 4 && d - s.hired_day >= 336) { going.push_back({s.id, "retired"}); continue; }
+        float chance = 0;
+        if (s.nature == StaffNature::ambitious && s.rank >= 3) chance = 0.05f * (1.0f - s.loyalty);
+        else if (s.nature == StaffNature::steady && s.rank >= 2 && s.loyalty < 0.25f) chance = 0.03f;
+        if (chance > 0 && rnd() < chance) going.push_back({s.id, "bought their own rig"});
+    }
+    for (const auto& [id, why] : going) {
+        const Staff* s = find_staff(m, id);
+        if (!s) continue;
+        const std::string name = s->name;
+        if (why == "retired") news.push_back(name + " retired after " + std::to_string(s->jobs) + " loads. The drivers chipped in for a cake.");
+        else {
+            news.push_back(name + " bought a rig of their own and moved on. They said they'd send loads your way.");
+            auto& ops = state(m)["owner_ops"];
+            if (!ops.is_array()) ops = nlohmann::json::array();
+            ops.push_back(name);
+            while (ops.size() > 6) ops.erase(ops.begin());
+        }
+        assign(m, id, 0);
+        crew::leave(m, id, why, d);
+    }
+    // the dispatcher's week
+    if (const Staff* dsp = dispatcher(m)) {
+        auto& wk = state(m)["week"];
+        if (!wk.is_object()) wk = nlohmann::json::object();
+        wk["wages"] = wk.value("wages", 0.0f) + kDispatcherWeek;
+        news.push_back(dsp->name + " ran dispatch this week ($" + std::to_string(int(kDispatcherWeek)) + ").");
+    }
+    return news;
+}
+
+const Staff* dispatcher(const Mechanic& m) {
+    static thread_local Staff cache;
+    const auto& s = cstate(m);
+    if (!s.contains("dispatcher") || !s["dispatcher"].is_object()) return nullptr;
+    cache = Staff::from_json(s["dispatcher"]);
+    return &cache;
+}
+std::vector<DriverAd> dispatcher_ads(const Mechanic& m) {
+    std::vector<DriverAd> out;
+    const auto& s = cstate(m);
+    if (s.contains("dsp_ads") && s["dsp_ads"].is_array())
+        for (const auto& j : s["dsp_ads"]) out.push_back({Staff::from_json(j.value("who", nlohmann::json::object())), j.value("until", 0)});
+    return out;
+}
+void weekly_dispatcher_ads(Mechanic& m, int d, int rigs, const Rng& rnd, const std::vector<std::pair<std::string, std::string>>& faces) {
+    auto ads = dispatcher_ads(m);
+    ads.erase(std::remove_if(ads.begin(), ads.end(), [&](const DriverAd& a) { return a.until < d; }), ads.end());
+    if (rigs >= 3 && !dispatcher(m) && ads.empty() && !faces.empty() && rnd() < 0.6f) {
+        const auto& f = faces[size_t(pick(rnd, int(faces.size())))];
+        Staff s;
+        s.id = "dsp_" + std::to_string(d);
+        s.role = StaffRole::manager;  // paid by the week; kept in the haul data, not the staff list
+        s.person = f.first;
+        s.name = f.second;
+        s.skill = 0.2f + 0.75f * rnd();
+        s.honesty = 0.6f + 0.4f * rnd();
+        s.base_pay = kDispatcherWeek;
+        ads.push_back({s, d + 10});
+    }
+    auto arr = nlohmann::json::array();
+    for (const auto& x : ads) arr.push_back({{"who", x.who.to_json()}, {"until", x.until}});
+    state(m)["dsp_ads"] = arr;
+}
+bool hire_dispatcher(Mechanic& m, size_t k, int d) {
+    auto ads = dispatcher_ads(m);
+    if (k >= ads.size() || dispatcher(m)) return false;
+    Staff s = ads[k].who;
+    s.hired_day = d;
+    state(m)["dispatcher"] = s.to_json();
+    state(m)["dsp_ads"] = nlohmann::json::array();
+    return true;
+}
+void fire_dispatcher(Mechanic& m, int d) {
+    auto& s = state(m);
+    if (!s.contains("dispatcher")) return;
+    const Staff dsp = Staff::from_json(s["dispatcher"]);
+    auto& f = s["former_dispatchers"];
+    if (!f.is_array()) f = nlohmann::json::array();
+    f.push_back({{"name", dsp.name}, {"day", d}});
+    s.erase("dispatcher");
+}
+float dispatch_pay(const Mechanic& m) {
+    const Staff* d = dispatcher(m);
+    if (!d) return 0.0f;
+    return d->skill >= 0.6f ? 0.08f : d->skill >= 0.4f ? 0.0f : -0.10f;
 }
 
 }  // namespace gh::haul
