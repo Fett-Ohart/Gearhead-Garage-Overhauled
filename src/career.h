@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "dyno.h"
 #include "assets.h"
 #include "autocar.h"
 #include "cardef.h"
@@ -102,7 +103,7 @@ extern const char* const kChapter4Note;
 extern const char* const kChapter5Title;
 extern const char* const kChapter5Note;
 
-// The paint chart's 27 colours by name, as customers ask for them ("Forest Green"); "" out of range.
+// The paint chart's 27 colors by name, as customers ask for them ("Forest Green"); "" out of range.
 const char* paint_name(int index);
 // The extra rules under a job's request ("Paint: the whole car Forest Green. Budget: $400. Engine only."), or "".
 std::string job_rules(const Job& j);
@@ -175,6 +176,9 @@ bool extra_done(const Job::Extra& e, const Job& job, const Auto& car, const Mech
 bool extras_done(const Job& job, const Auto& car, const Mechanic& m);
 // The tip earned on time (0 when late or none asked).
 float extras_tip(const Job& job, int seconds_on_job);
+// Enhanced dyno: a horsepower ask the car's current dyno sheet proves (dyno.h) earns a tip on top: a quarter of that
+// extra's pay, at least $40. 0 without a current sheet or when the sheet falls short.
+float dyno_tip(const Job& job, const DynoSheet& sheet, const Perf& now);
 // The extras in short, for the job box ("Extras: Flames sticker on the Hood; Fit the Spotlights."), or "".
 std::string extras_list(const Job& job, const CarDef& def, const std::vector<DecalDef>& decals);
 // One line per extra for the Job Help box, each with "done" or "still to do"; "" when there are none.

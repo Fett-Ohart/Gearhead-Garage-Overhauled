@@ -19,7 +19,7 @@ def clean(x, sr):
     out = np.empty_like(x)
     for c in range(x.shape[1]):
         out[:, c] = nr.reduce_noise(y=x[:, c], sr=sr, stationary=True, prop_decrease=0.6, n_fft=1024)
-    # Soften clicks: a 3-sample median only where a sample jumps far from both neighbours.
+    # Soften clicks: a 3-sample median only where a sample jumps far from both neighbors.
     for c in range(out.shape[1]):
         y = out[:, c]
         med = signal.medfilt(y, 3)

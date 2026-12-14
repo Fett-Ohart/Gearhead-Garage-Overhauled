@@ -25,17 +25,17 @@ float face_towards(Vec3 from, Vec3 to) { return std::atan2(-(to.x - from.x), -(t
 Vec3 lot_buyer_spot(const LotFootprint& car, Vec3 eye, float& yaw) {
     // the long sides of the car: lot cars are longer along x, so the sides are at +-z
     const bool along_x = car.half_x >= car.half_z;
-    Vec3 at = car.centre;
+    Vec3 at = car.center;
     if (along_x) {
-        const float s = eye.z >= car.centre.z ? 1.0f : -1.0f;
+        const float s = eye.z >= car.center.z ? 1.0f : -1.0f;
         at.z += s * (car.half_z + 45);
         at.x += car.half_x * 0.25f;  // by the front door, not in the middle
     } else {
-        const float s = eye.x >= car.centre.x ? 1.0f : -1.0f;
+        const float s = eye.x >= car.center.x ? 1.0f : -1.0f;
         at.x += s * (car.half_x + 45);
         at.z += car.half_z * 0.25f;
     }
-    yaw = face_towards(at, car.centre);
+    yaw = face_towards(at, car.center);
     return at;
 }
 
@@ -57,10 +57,10 @@ const PersonLook* customer_for_face(const std::vector<PersonLook>& people, const
 
 LotWalk lot_browser_walk(const LotFootprint& car, const PersonLook& look, float t, uint32_t seed) {
     const float m = kLotWalkMargin;
-    const Vec3 c[4] = {{car.centre.x - car.half_x - m, car.centre.y, car.centre.z - car.half_z - m},
-                       {car.centre.x + car.half_x + m, car.centre.y, car.centre.z - car.half_z - m},
-                       {car.centre.x + car.half_x + m, car.centre.y, car.centre.z + car.half_z + m},
-                       {car.centre.x - car.half_x - m, car.centre.y, car.centre.z + car.half_z + m}};
+    const Vec3 c[4] = {{car.center.x - car.half_x - m, car.center.y, car.center.z - car.half_z - m},
+                       {car.center.x + car.half_x + m, car.center.y, car.center.z - car.half_z - m},
+                       {car.center.x + car.half_x + m, car.center.y, car.center.z + car.half_z + m},
+                       {car.center.x - car.half_x - m, car.center.y, car.center.z + car.half_z + m}};
     const float stride = person_stride(look) * kPersonScale;  // lot units per stride
     const float stride_time = 1.15f;                           // an unhurried walk
     const float speed = stride / stride_time, pause = 2.6f;
@@ -85,13 +85,13 @@ LotWalk lot_browser_walk(const LotFootprint& car, const PersonLook& look, float 
             w.walking = true;
         } else {  // stopped at the corner, looking the car over
             w.at = b;
-            w.yaw = face_towards(b, car.centre);
+            w.yaw = face_towards(b, car.center);
             w.pose = pose_standing(t, seed);
         }
         return w;
     }
     w.at = c[0];
-    w.yaw = face_towards(c[0], car.centre);
+    w.yaw = face_towards(c[0], car.center);
     w.pose = pose_standing(t, seed);
     return w;
 }

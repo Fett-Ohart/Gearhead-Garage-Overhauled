@@ -14,8 +14,8 @@ namespace {
 gh::KindProfile atv_profile() {
     gh::KindProfile k;
     std::string err;
-    gh::kind_profile_from_json({{"id", "atv"}, {"label", "ATV"}, {"noun", "quad"}, {"share", 0.1}, {"tyres", "atv"},
-                                {"labour", {1.5, 1.5, 1.5, 1.5, 1.5}}, {"size", "small"}, {"length", 130}},
+    gh::kind_profile_from_json({{"id", "atv"}, {"label", "ATV"}, {"noun", "quad"}, {"share", 0.1}, {"tires", "atv"},
+                                {"labor", {1.5, 1.5, 1.5, 1.5, 1.5}}, {"size", "small"}, {"length", 130}},
                                k, err);
     return k;
 }
@@ -25,9 +25,9 @@ TEST(kinds_builtin_match_old_values) {
     gh::reset_kind_profiles();
     const auto& car = gh::kind_profile("car");
     const auto& bike = gh::kind_profile("bike");
-    CHECK(car.id == "car" && car.lean == 0 && car.share == 0 && car.labour[4] == 1.0f);
+    CHECK(car.id == "car" && car.lean == 0 && car.share == 0 && car.labor[4] == 1.0f);
     CHECK(bike.base == gh::VehicleKind::bike && bike.lean == 0.14f && bike.share == 0.25f);
-    CHECK(bike.labour[0] == 1.9f && bike.labour[3] == 2.0f && bike.labour[4] == 2.8f);
+    CHECK(bike.labor[0] == 1.9f && bike.labor[3] == 2.0f && bike.labor[4] == 2.8f);
     CHECK(bike.parts[0] == gh::kBikeParts[0] && bike.bolts[1] == gh::kBikeBolts[1]);
     CHECK(gh::bike_labour(4) == 2.8f);
     CHECK(gh::kind_profile("nonsense").id == "car");
@@ -139,12 +139,40 @@ TEST(kinds_json_round_trip_and_errors) {
     CHECK(back.share == 1.0f && back.length >= 20);
 }
 
+TEST(kinds_tab_names) {
+    // E1: a type renames the workshop tabs; the pictures come from tools/skins/make_kind_tabs.py
+    gh::KindProfile k;
+    std::string err;
+    CHECK(gh::kind_profile_from_json({{"id", "x"}, {"tabs", {{"engine", "UTILITY"}, {"gear", "RUNNING GEAR"}}}}, k, err));
+    CHECK(k.tabs[0] == "UTILITY" && k.tabs[1].empty() && k.tabs[2] == "RUNNING GEAR");
+    gh::KindProfile back;
+    CHECK(gh::kind_profile_from_json(gh::kind_profile_to_json(k), back, err) && back.tabs == k.tabs);
+    CHECK(!gh::kind_profile_to_json(gh::kind_profile("car")).contains("tabs"));  // the car keeps the original words
+    CHECK(gh::kind_tab_picture("gear", "Running Gear", true) == "gfx/Gfx24/tabs/gear_running_gear_dn.png");
+    gh::AssetPack p;
+    if (!p.open(assets_dir())) { CHECK(false); return; }
+    gh::load_kind_profiles(p);
+    CHECK(gh::kind_profile("camper").tabs[0] == "UTILITY" && gh::kind_profile("trailer").tabs[0] == "UTILITY");
+    CHECK(gh::kind_profile("rv").tabs[0].empty());  // an RV has an engine
+    static const char* slots[3] = {"engine", "body", "gear"};
+    for (const char* id : {"camper", "trailer", "rv", "rig", "atv", "kart", "bike", "car"})
+        for (int i = 0; i < 3; ++i)
+            if (const std::string& w = gh::kind_profile(id).tabs[size_t(i)]; !w.empty())
+                for (bool down : {false, true}) {
+                    const std::string pic = gh::kind_tab_picture(slots[i], w, down);
+                    CHECK(p.exists(pic));
+                    for (const char* style : {"steel", "garage", "comic"})
+                        CHECK(p.exists(std::string("skins/") + style + "/" + pic));
+                }
+    gh::reset_kind_profiles();
+}
+
 TEST(kinds_with_noun) {
     gh::KindProfile k = atv_profile();
     CHECK(gh::with_noun("Fix the whole car please.", k) == "Fix the whole quad please.");
     CHECK(gh::with_noun("my cart and the cars", k) == "my cart and the cars");  // whole words only
     CHECK(gh::with_noun("Fix the whole car.", gh::kind_profile("car")) == "Fix the whole car.");
-    CHECK(gh::with_noun("Your car is ready", k) == "Your car is ready");  // capitalised: left alone
+    CHECK(gh::with_noun("Your car is ready", k) == "Your car is ready");  // capitalized: left alone
 }
 
 TEST(kinds_pick_vehicle_shares) {
@@ -180,8 +208,8 @@ TEST(kinds_pick_vehicle_shares) {
     CHECK(bikes > 2200 && bikes < 2800);
     CHECK(atvs > 750 && atvs < 1250);
     CHECK(cars > 6200 && cars < 6800);
-    // labour from the type
-    CHECK(gh::kind_profile("atv").labour[2] == 1.5f);
+    // labor from the type
+    CHECK(gh::kind_profile("atv").labor[2] == 1.5f);
     // a starter for it: the car starter set to its type
     gh::ModelDoc d = gh::starter_for_kind(p, "atv");
     CHECK(d.kind == "atv" && !d.pieces.empty() && d.name == "My ATV");
@@ -196,10 +224,10 @@ TEST(kinds_pick_vehicle_shares) {
 
 TEST(kinds_parts_and_tyres_never_cross) {
     gh::reset_kind_profiles();
-    gh::LibPart tyre;
-    tyre.name = "Whitewall Tyre";
-    tyre.spot = "wheel_lf";
-    tyre.fits = gh::Fits::car;
+    gh::LibPart tire;
+    tire.name = "Whitewall Tire";
+    tire.spot = "wheel_lf";
+    tire.fits = gh::Fits::car;
     gh::LibPart scoop;
     scoop.name = "Hood Scoop";
     scoop.spot = "hood_top";
@@ -207,10 +235,10 @@ TEST(kinds_parts_and_tyres_never_cross) {
     steering.name = "Steering Wheel";
     steering.spot = "dash";
     std::string why;
-    CHECK(gh::part_fits_kind(tyre, "car"));
-    CHECK(!gh::part_fits_kind(tyre, "bike", &why) && !why.empty());
-    CHECK(gh::wheel_part(tyre) && !gh::wheel_part(scoop) && !gh::wheel_part(steering));
-    // pretend an ATV type is installed: car parts go on, car tyres don't
+    CHECK(gh::part_fits_kind(tire, "car"));
+    CHECK(!gh::part_fits_kind(tire, "bike", &why) && !why.empty());
+    CHECK(gh::wheel_part(tire) && !gh::wheel_part(scoop) && !gh::wheel_part(steering));
+    // pretend an ATV type is installed: car parts go on, car tires don't
     namespace fs = std::filesystem;
     fs::path dir = fs::temp_directory_path() / "gh_kinds_test2";
     fs::remove_all(dir);
@@ -223,7 +251,7 @@ TEST(kinds_parts_and_tyres_never_cross) {
     gh::load_kind_profiles(p);
     CHECK(gh::part_fits_kind(scoop, "atv"));
     CHECK(gh::part_fits_kind(steering, "atv"));
-    CHECK(!gh::part_fits_kind(tyre, "atv", &why) && why.find("quad") != std::string::npos);
+    CHECK(!gh::part_fits_kind(tire, "atv", &why) && why.find("quad") != std::string::npos);
     gh::LibPart only_atv = scoop;
     only_atv.kinds = {"atv"};
     only_atv.id = "atv_scoop";
@@ -241,10 +269,10 @@ TEST(kinds_offroad_types_and_starters) {
     gh::load_kind_profiles(p);
     const gh::KindProfile atv = gh::kind_profile("atv");
     const gh::KindProfile kart = gh::kind_profile("kart");
-    CHECK(atv.id == "atv" && atv.base == gh::VehicleKind::car && atv.lean == 0 && atv.tyres == "atv");
+    CHECK(atv.id == "atv" && atv.base == gh::VehicleKind::car && atv.lean == 0 && atv.tires == "atv");
     CHECK(atv.id_first == 650 && atv.id_last == 699 && atv.size == gh::SizeClass::small);
     CHECK(atv.starters.size() == 2 && atv.starters[1].first == "Side-by-side");
-    CHECK(kart.id == "kart" && kart.tyres == "kart" && kart.id_first == 700 && kart.starters.size() == 1);
+    CHECK(kart.id == "kart" && kart.tires == "kart" && kart.id_first == 700 && kart.starters.size() == 1);
     CHECK(gh::kind_profile("bike").starters.size() == 1);
     // ids never overlap: car 0-499, bike 500-599, trailer 600-649, ATV 650-699, kart 700-749
     std::vector<std::pair<int, int>> r;
@@ -266,14 +294,14 @@ TEST(kinds_offroad_types_and_starters) {
     CHECK(mb.kind == "bike" && mb.name == "My Minibike" && !mb.pieces.empty());
     // a bad row number falls back to the type's plain starter
     CHECK(gh::starter_for_kind(p, "kart#9").kind == "kart");
-    // ATV and kart tyres never fit cars, bikes or each other
-    gh::LibPart tyre;
-    tyre.name = "Front Tyre";
-    tyre.kinds = {"atv"};
-    CHECK(gh::part_fits_kind(tyre, "atv", nullptr) && !gh::part_fits_kind(tyre, "kart", nullptr) &&
-          !gh::part_fits_kind(tyre, "car", nullptr) && !gh::part_fits_kind(tyre, "bike", nullptr));
+    // ATV and kart tires never fit cars, bikes or each other
+    gh::LibPart tire;
+    tire.name = "Front Tire";
+    tire.kinds = {"atv"};
+    CHECK(gh::part_fits_kind(tire, "atv", nullptr) && !gh::part_fits_kind(tire, "kart", nullptr) &&
+          !gh::part_fits_kind(tire, "car", nullptr) && !gh::part_fits_kind(tire, "bike", nullptr));
     gh::LibPart car_tyre;
-    car_tyre.name = "Tyre";
+    car_tyre.name = "Tire";
     CHECK(!gh::part_fits_kind(car_tyre, "atv", nullptr) && !gh::part_fits_kind(car_tyre, "kart", nullptr));
     // customer text: "the whole machine", "your kart"
     CHECK(gh::with_noun("Fix the whole car.", atv) == "Fix the whole machine.");
@@ -371,7 +399,7 @@ TEST(offroad_factory_colours) {
         CHECK(c < 27);
         factory += std::find(d.factory_colors.begin(), d.factory_colors.end(), int(c)) != d.factory_colors.end();
     }
-    CHECK(factory >= 280 && factory < 400);  // 3 in 4 factory, the rest any colour
+    CHECK(factory >= 280 && factory < 400);  // 3 in 4 factory, the rest any color
     CHECK(gh::pick_arrival_paint({}, 27, 0.1f, 0.5f) == gh::pick_paint(27, 0.5f));
 }
 

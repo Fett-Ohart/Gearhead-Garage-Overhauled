@@ -8,7 +8,7 @@ def nohat(c): c["hat"]=[]
 def clear_clothes(P):
     for k in ("plaid","stripes","vest","suit","coverall","patch","collar","outfit","jacketstripe","neckerchief"): P.pop(k,None)
 def bald(c): c["hair"]=[]; c["back"]=[]
-def grey(c): return ("#cfcac0","#8f8a80","#f0ece4")
+def gray(c): return ("#cfcac0","#8f8a80","#f0ece4")
 def R(ages,sex="mf"):
     def d(fn): ROLES[fn.__name__.strip("_")]=dict(ages=ages,sex=sex,fn=fn); return fn
     return d
@@ -83,7 +83,7 @@ def granny(P,c):
     P["collar"]=True; P["glasses"]=pk(c,["#3b2b2b",None])
 @R(["senior"],"f")
 def granny2(P,c):
-    g=grey(c); v=c["r"].randrange(3)
+    g=gray(c); v=c["r"].randrange(3)
     if v==0: c["back"]=[bob_back(g[0],g[1])]; c["hair"]=[bob_front(g[0],g[1])]
     elif v==1: c["back"]=[braid_back]; c["hair"]=[short_hair(g[0],g[1])]
     else: c["hair"]=[side_buns(g[0],g[1])]; c["back"]=[]
@@ -160,10 +160,10 @@ def college_kid(P,c):
     tidy(P); nohat(c); P["outfit"]="hoodie"; P["shirt"]=pk(c,["#8a2a2a","#2a3a6a","#5a5e68","#2a6a3a"]); P.pop("stache",None); P.pop("goatee",None)
 @R(["adult","senior"])
 def hippie(P,c):
-    longhair(c, grey(c) if c["old"] else c["hc"]); c["hat"]=[headband(pk(c,["#c83a3a","#7a5aa6","#3a8a5a"]))]; P["glasses"]="#8a6a3a"; tidy(P); P["shirt"]=pk(c,["#d88a3a","#7a5aa6","#5ec4a8"])
+    longhair(c, gray(c) if c["old"] else c["hc"]); c["hat"]=[headband(pk(c,["#c83a3a","#7a5aa6","#3a8a5a"]))]; P["glasses"]="#8a6a3a"; tidy(P); P["shirt"]=pk(c,["#d88a3a","#7a5aa6","#5ec4a8"])
 @R(["senior"],"m")
 def colonel(P,c):
-    g=grey(c); c["hair"]=[flat_top(g[0],g[1])]; c["back"]=[]; nohat(c); tidy(P); P["shirt"]="#5a6a3a"; P["patch"]=True; P.update(lid=0.3,browtilt=-4,mouth="flat"); P["stache"]=g[0]
+    g=gray(c); c["hair"]=[flat_top(g[0],g[1])]; c["back"]=[]; nohat(c); tidy(P); P["shirt"]="#5a6a3a"; P["patch"]=True; P.update(lid=0.3,browtilt=-4,mouth="flat"); P["stache"]=g[0]
 @R(["adult"],"f")
 def realtor(P,c):
     tidy(P); nohat(c); hc=c["hc"]; c["back"]=[bob_back(hc[0],hc[1])]; c["hair"]=[bob_front(hc[0],hc[1])]; P["suit"]=pk(c,["#c8282a","#2a3048","#7a2a5a"]); P["shirt"]="#f4f2ec"; P["tie"]=P["suit"]; P["earring"]="#f4f2ec"; P["lips"]="#c83a4a"; P["mouth"]="smirk"
@@ -219,7 +219,7 @@ def paramedic(P,c): tidy(P); nohat(c); P["shirt"]="#2a3048"; P["patch"]=True; P[
 @R(["senior"],"m")
 def mayor(P,c): bald(c); nohat(c); tidy(P); P.update(fat=True,hrx=P["hrx"]+14,jaw=-0.14,neck=74); P["suit"]="#5a5e68"; P["shirt"]="#f4f2ec"; P["tie"]="#2a4a8a"; P["mouth"]="smirk"
 @R(["senior"],"f")
-def librarian(P,c): tidy(P); nohat(c); g=grey(c); c["back"]=[]; c["hair"]=[kit.curly_hair(*g)]; P["glasses"]="#3b2b2b"; P["vest"]=pk(c,["#7a5aa6","#4d6b3a"]); P["shirt"]="#f2f0ea"
+def librarian(P,c): tidy(P); nohat(c); g=gray(c); c["back"]=[]; c["hair"]=[kit.curly_hair(*g)]; P["glasses"]="#3b2b2b"; P["vest"]=pk(c,["#7a5aa6","#4d6b3a"]); P["shirt"]="#f2f0ea"
 @R(["adult","senior"],"m")
 def bowler(P,c): tidy(P); c["hair"]=[comb_over]; c["back"]=[]; nohat(c); P["shirt"]=pk(c,["#5ec4a8","#d8a030","#c8282a"]); P["jacketstripe"]="#1d1d26"
 @R(["young"],"m")
@@ -227,7 +227,7 @@ def gamer(P,c): tidy(P); nohat(c); P["glasses"]="#222"; P["skin"]="pale"; P["shi
 @R(["young"])
 def surfer(P,c): longhair(c,("#e8d08a","#a8904a")); nohat(c); tidy(P); P["shirt"]=pk(c,["#5ec4a8","#f4c430","#2ab8e8"]); P["skin"]=pk(c,["tan","olive","tan"])
 @R(["senior"],"m")
-def collector(P,c): tidy(P); nohat(c); g=grey(c); c["hair"]=[slick_hair(g[0],g[1],g[2])]; c["back"]=[]; P["suit"]="#4a3a2a"; P["shirt"]="#f4f2ec"; P["neckerchief"]="#9a2a5a"; P["mouth"]="smirk"; P["lid"]=0.3
+def collector(P,c): tidy(P); nohat(c); g=gray(c); c["hair"]=[slick_hair(g[0],g[1],g[2])]; c["back"]=[]; P["suit"]="#4a3a2a"; P["shirt"]="#f4f2ec"; P["neckerchief"]="#9a2a5a"; P["mouth"]="smirk"; P["lid"]=0.3
 @R(["young","adult"])
 def mechanic(P,c):
     tidy(P); P.update(coverall=True,patch=True,shirt=pk(c,["#3a5f8a","#4d6b3a","#5a5e68"])); 

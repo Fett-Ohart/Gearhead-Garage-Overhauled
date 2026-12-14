@@ -1,6 +1,6 @@
 """Batch 4 of the 2002-2010 cars (from the approved candidate list): 2008 Dodge Grand Caravan, 2006 Chevrolet HHR,
 2005 Toyota Tacoma Double Cab, 2002 Volkswagen Jetta, 2002 Subaru Impreza WRX. Run: python3 -I cars_batch4.py <out dir>
-Scale: 64 game units per metre; real lengths, widths, heights and wheelbases."""
+Scale: 64 game units per meter; real lengths, widths, heights and wheelbases."""
 import os
 import sys
 
@@ -100,7 +100,7 @@ def chevrolet_hhr():
 
 def toyota_tacoma():
     """2005 Toyota Tacoma Double Cab 4x4: a mid-size pickup, the nose sloping down to a honeycomb grille between
-    swept lamps, the bonnet scoop, bulging flares over big tyres, a four-door cab and a short bed."""
+    swept lamps, the hood scoop, bulging flares over big tires, a four-door cab and a short bed."""
     m = Model("2005 Toyota Tacoma Double Cab")
     m.engine = "v6_modern"
     L, W = 338, 121
@@ -116,11 +116,11 @@ def toyota_tacoma():
     z, doors, gh = truck_cab(m, prof=prof, axf=axf, axr=axr, R=R, tw=tw, cab_back=cab_back, bed_front=bed_front, xa=xa,
                              xrf=40, yr=yr, b_pillar=-6, rear_door=-6, lip=4.0, tumble=7, crown=6, hood_rise=2.5,
                              bed_floor=G + 58, tailgate_bottom=ys + 4)
-    # the bonnet scoop (stock on the V6)
+    # the hood scoop (stock on the V6)
     xs_ = 112
     ysc = surface_y(m, ["Hood"], xs_, 0) - 0.4
-    m.add("Bonnet Scoop", "Box", (xs_, ysc + 2.4, 0), (24, 5, 26), paint=True, part="Hood", edge=2.0, steps=2, smooth=True)
-    m.add("Bonnet Scoop Mouth", "Box", (xs_ + 12.2, ysc + 2.6, 0), (1, 2.8, 20), color=BLACK, finish=GRILLE, part="Hood")
+    m.add("Hood Scoop", "Box", (xs_, ysc + 2.4, 0), (24, 5, 26), paint=True, part="Hood", edge=2.0, steps=2, smooth=True)
+    m.add("Hood Scoop Mouth", "Box", (xs_ + 12.2, ysc + 2.6, 0), (1, 2.8, 20), color=BLACK, finish=GRILLE, part="Hood")
     yt = prof.top(xf)
     front(m, prof, "Grille", -26, 26, yt - 18, yt - 2, proud=1.0, pair=False, color=GUN, finish=GRILLE)
     front(m, prof, "Grille Surround", -28, 28, yt - 3, yt - 0.5, proud=1.8, depth=2, pair=False, color=CHROME)
@@ -192,7 +192,7 @@ def vw_jetta():
 
 def subaru_wrx():
     """2002 Subaru Impreza WRX sedan (the bug-eye): a small rally sedan, round headlamps in a rounded nose, the big
-    stock bonnet scoop, a tall boot wing, gold wheels, fog lamps in the bumper's corners."""
+    stock hood scoop, a tall trunk wing, gold wheels, fog lamps in the bumper's corners."""
     L, W = 285, 111
     xf, xr = L / 2, -L / 2
     ys, yb, yr = G + 13, G + 58, G + 92
@@ -207,11 +207,11 @@ def subaru_wrx():
     for p in m.pieces:  # gold wheels
         if p["shape"] == "Wheel" and p["name"].endswith(" Wheel"):
             p["color"] = list(GOLD)
-    # the big stock bonnet scoop
+    # the big stock hood scoop
     xs_ = 104
     ysc = surface_y(m, ["Hood"], xs_, 0) - 0.4
-    m.add("Bonnet Scoop", "Box", (xs_, ysc + 2.6, 0), (26, 5.4, 30), paint=True, part="Hood", edge=2.2, steps=2, smooth=True)
-    m.add("Bonnet Scoop Mouth", "Box", (xs_ + 13.2, ysc + 2.8, 0), (1, 3.2, 24), color=BLACK, finish=GRILLE, part="Hood")
+    m.add("Hood Scoop", "Box", (xs_, ysc + 2.6, 0), (26, 5.4, 30), paint=True, part="Hood", edge=2.2, steps=2, smooth=True)
+    m.add("Hood Scoop Mouth", "Box", (xs_ + 13.2, ysc + 2.8, 0), (1, 3.2, 24), color=BLACK, finish=GRILLE, part="Hood")
     # round bug-eye lamps, small grille between them
     for side, sz in (("Left", 1), ("Right", -1)):
         x, _ = prof.end_x(38)
@@ -226,13 +226,13 @@ def subaru_wrx():
         m.add(f"{side} Fog Light", "Round", (x + 5.2, ys + 8, sz * 42), (7, 1, 7), color=WHITE, finish=LIGHT, rot=(0, 0, 90))
     back(m, prof, "Tail Light", 22, 53, ytr - 11, ytr + 1, proud=0.9, color=RED, finish=LIGHT)
     bumper_shell(m, "Rear Bumper", prof, ys - 1, ys + 17, front=False, depth=5, wrap=8, paint=True)
-    # the tall boot wing (stock), standing on the lid
+    # the tall trunk wing (stock), standing on the lid
     xw = xr + 14
     yl = max(surface_y(m, ["Trunk Lid"], xw, hw - 16), surface_y(m, ["Trunk Lid"], xw, -(hw - 16))) - 0.5
     for side, sz in (("Left", 1), ("Right", -1)):
-        m.add(f"{side} Boot Wing Post", "Box", (xw, yl + 5, sz * (hw - 16)), (7, 10, 3), paint=True, part="Trunk Lid",
+        m.add(f"{side} Trunk Wing Post", "Box", (xw, yl + 5, sz * (hw - 16)), (7, 10, 3), paint=True, part="Trunk Lid",
               edge=1, steps=1, smooth=True)
-    m.add("Boot Wing", "Box", (xw - 1, yl + 11, 0), (14, 2.5, 2 * hw - 18), paint=True, part="Trunk Lid", rot=(0, 0, -5),
+    m.add("Trunk Wing", "Box", (xw - 1, yl + 11, 0), (14, 2.5, 2 * hw - 18), paint=True, part="Trunk Lid", rot=(0, 0, -5),
           edge=1.1, steps=2, smooth=True)
     g.update(spoiler=None)
     return finish_car(m, g, d, shell=shl,

@@ -255,7 +255,7 @@ std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const J
                     if ((r == 0 || region_of(id) == r) && !taken(id)) { seed = id; break; }
                 }
                 if (seed < 0) break;
-                // The part and its neighbours: what it sits on and what sits on it.
+                // The part and its neighbors: what it sits on and what sits on it.
                 std::vector<int> group{seed};
                 const PartDef* sd = def.part(seed);
                 for (int d : sd->attach_dep) if (car.is_fitted(d)) group.push_back(d);
@@ -323,11 +323,11 @@ std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const J
     if (job.start.empty()) return std::nullopt;
     job.fee = std::round(fee * 1.25f);
     if (t.pay) job.fee = std::max(kMinFee, std::round(fee * 1.25f * pay_factor(t.skill)));
-    // Bikes: cheaper parts but about twice the bolts per part (pace sim: half the pay per bolt), so the labour pays more.
-    // Other types: their own labour (kinds.h).
+    // Bikes: cheaper parts but about twice the bolts per part (pace sim: half the pay per bolt), so the labor pays more.
+    // Other types: their own labor (kinds.h).
     if (t.pay) {
-        const float labour = kind_profile(def).labour[size_t(std::clamp(t.skill, 0, 4))];
-        if (labour != 1.0f) job.fee = std::round(job.fee * labour);
+        const float labor = kind_profile(def).labor[size_t(std::clamp(t.skill, 0, 4))];
+        if (labor != 1.0f) job.fee = std::round(job.fee * labor);
     }
     job.complete.push_back({1, 0, 3});
     int n_parts = int(job.start.size());
@@ -451,7 +451,7 @@ float pay_factor(int skill) {
     return f[std::clamp(skill, 0, 4)];
 }
 
-float bike_labour(int skill) { return kind_profile("bike").labour[size_t(std::clamp(skill, 0, 4))]; }
+float bike_labour(int skill) { return kind_profile("bike").labor[size_t(std::clamp(skill, 0, 4))]; }
 
 float big_job_chance(int skill) {
     static const float c[] = {0.0f, 0.1f, 0.2f, 0.3f, 0.4f};

@@ -18,7 +18,7 @@ std::string lower(const std::string& s) {
 
 bool has(const std::string& n, const char* w) { return n.find(w) != std::string::npos; }
 
-// A mesh node that is part of a wheel: tyre, rim, the stock wheel (chassis nodes "^...").
+// A mesh node that is part of a wheel: tire, rim, the stock wheel (chassis nodes "^...").
 bool wheel_like(const std::string& node) {
     const std::string n = lower(node);
     return !n.empty() && n[0] == '^' &&
@@ -57,7 +57,7 @@ struct Spot {
     Vec3 c;
     float r = 0;
     bool front = false;
-    float grow = 0;             // how much the tyre's outer radius grew: the axle rises by this
+    float grow = 0;             // how much the tire's outer radius grew: the axle rises by this
     std::vector<std::string> nodes;
     std::map<std::string, Box> boxes;  // each node's own box
 };
@@ -123,7 +123,7 @@ StanceLook stance_of(const CarDef& def, const std::vector<OwnedPart>& fitted) {
         const PartDef* d = def.part(f.id);
         if (!d) continue;
         if (!d->stance_step.empty() && stance_step_known(d->stance_step)) look.step = d->stance_step;
-        if (d->sizes && !d->mesh.empty()) look.tyres[d->mesh] = {std::clamp(f.size, 0, 2), f.wide};
+        if (d->sizes && !d->mesh.empty()) look.tires[d->mesh] = {std::clamp(f.size, 0, 2), f.wide};
     }
     return look;
 }
@@ -131,7 +131,7 @@ StanceLook stance_of(const CarDef& def, const std::vector<OwnedPart>& fitted) {
 void stance_draw(const Model& model, const CarDef& def, const StanceLook& look, StanceDraw& out) {
     out = StanceDraw{};
     if (!look.any()) return;
-    // Sized tyre nodes and stance kit nodes (kits are drawn where they belong when fitted: they never move).
+    // Sized tire nodes and stance kit nodes (kits are drawn where they belong when fitted: they never move).
     std::map<std::string, bool> sized_node, kit_node, custom_node;
     for (const auto& p : def.parts) {
         if (p.custom && !p.mesh.empty()) custom_node[p.mesh] = true;
@@ -188,7 +188,7 @@ void stance_draw(const Model& model, const CarDef& def, const StanceLook& look, 
     }
     mean_x /= float(spots.size());
     const float mid_z = model.center().z;
-    // Tyres: grow from the bead, widen along the axle; rims beside a wide tyre widen too.
+    // Tires: grow from the bead, widen along the axle; rims beside a wide tire widen too.
     for (auto& s : spots) {
         s.front = s.c.x < mean_x;  // x runs to the back
         if (s.r <= 0) continue;
@@ -197,10 +197,10 @@ void stance_draw(const Model& model, const CarDef& def, const StanceLook& look, 
         // Where the wheel stands: the bottom of the vehicle's own wheel (the car rests on it).
         float ground = 1e30f, low = 1e30f;
         for (const auto& n : s.nodes)
-            if (!look.tyres.count(n) && !sized_node.count(n) && !custom_node.count(n)) ground = std::min(ground, s.boxes[n].lo.y);
+            if (!look.tires.count(n) && !sized_node.count(n) && !custom_node.count(n)) ground = std::min(ground, s.boxes[n].lo.y);
         for (const auto& n : s.nodes) {
-            auto t = look.tyres.find(n);
-            if (t == look.tyres.end()) continue;
+            auto t = look.tires.find(n);
+            if (t == look.tires.end()) continue;
             const Box& tb = s.boxes[n];
             const Vec3 tc = tb.mid();
             const float tr = (tb.hi.y - tb.lo.y) * 0.5f;
@@ -215,7 +215,7 @@ void stance_draw(const Model& model, const CarDef& def, const StanceLook& look, 
             sized = true;
             wide |= t->second.wide;
         }
-        // The axle rises until the (grown) tyre stands where the wheel stood.
+        // The axle rises until the (grown) tire stands where the wheel stood.
         if (sized) s.grow = (ground < 1e29f ? ground : s.c.y - s.r) - low;
         if (wide)
             for (const auto& n : s.nodes)

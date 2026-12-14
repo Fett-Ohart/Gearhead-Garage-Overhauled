@@ -291,7 +291,7 @@
    "node": "$0Body"
   },
   {
-   "name": "Left Front Tyre Casing",
+   "name": "Left Front Tire Casing",
    "shape": "Spin",
    "region": 3,
    "pos": [
@@ -356,7 +356,7 @@
     ]
    ],
    "sides": 28,
-   "part": "Left Front Tyre",
+   "part": "Left Front Tire",
    "smooth": true
   },
   {
@@ -764,7 +764,7 @@
    "part": "Left Front Wheel"
   },
   {
-   "name": "Right Front Tyre Casing",
+   "name": "Right Front Tire Casing",
    "shape": "Spin",
    "region": 3,
    "pos": [
@@ -829,7 +829,7 @@
     ]
    ],
    "sides": 28,
-   "part": "Right Front Tyre",
+   "part": "Right Front Tire",
    "smooth": true
   },
   {
@@ -1237,7 +1237,7 @@
    "part": "Right Front Wheel"
   },
   {
-   "name": "Left Rear Tyre Casing",
+   "name": "Left Rear Tire Casing",
    "shape": "Spin",
    "region": 3,
    "pos": [
@@ -1302,7 +1302,7 @@
     ]
    ],
    "sides": 28,
-   "part": "Left Rear Tyre",
+   "part": "Left Rear Tire",
    "smooth": true
   },
   {
@@ -1710,7 +1710,7 @@
    "part": "Left Rear Wheel"
   },
   {
-   "name": "Right Rear Tyre Casing",
+   "name": "Right Rear Tire Casing",
    "shape": "Spin",
    "region": 3,
    "pos": [
@@ -1775,7 +1775,7 @@
     ]
    ],
    "sides": 28,
-   "part": "Right Rear Tyre",
+   "part": "Right Rear Tire",
    "smooth": true
   },
   {
@@ -4290,7 +4290,7 @@
  "blueprint_top": "",
  "engine": "scooter",
  "rules": {
-  "Left Front Tyre": {
+  "Left Front Tire": {
    "custom": false,
    "cost": [
     6,
@@ -4325,13 +4325,13 @@
     ]
    ],
    "remove": [
-    "Left Front Tyre"
+    "Left Front Tire"
    ],
    "attach": [
     "Spindles"
    ]
   },
-  "Right Front Tyre": {
+  "Right Front Tire": {
    "custom": false,
    "cost": [
     6,
@@ -4366,13 +4366,13 @@
     ]
    ],
    "remove": [
-    "Right Front Tyre"
+    "Right Front Tire"
    ],
    "attach": [
     "Spindles"
    ]
   },
-  "Left Rear Tyre": {
+  "Left Rear Tire": {
    "custom": false,
    "cost": [
     8,
@@ -4407,13 +4407,13 @@
     ]
    ],
    "remove": [
-    "Left Rear Tyre"
+    "Left Rear Tire"
    ],
    "attach": [
     "Rear Axle"
    ]
   },
-  "Right Rear Tyre": {
+  "Right Rear Tire": {
    "custom": false,
    "cost": [
     8,
@@ -4448,7 +4448,7 @@
     ]
    ],
    "remove": [
-    "Right Rear Tyre"
+    "Right Rear Tire"
    ],
    "attach": [
     "Rear Axle"

@@ -1,6 +1,6 @@
 """Batch 1 of the 2002-2010 cars (from the approved candidate list): Chrysler 300, Chevrolet Impala, Chevrolet
 Silverado, Honda Civic, Chevrolet Cobalt. Run: python3 -I cars_batch1.py <out dir>
-Scale: 64 game units per metre; real lengths, widths, heights and wheelbases."""
+Scale: 64 game units per meter; real lengths, widths, heights and wheelbases."""
 import os
 import sys
 
@@ -53,7 +53,7 @@ def chrysler_300():
 
 def chevrolet_impala():
     """2006 Chevrolet Impala: long plain front-drive sedan, soft rounded nose, a tall arched greenhouse with a
-    rounded roof, the belt rising to a tall trunk; split grille with the body-colour bowtie bar."""
+    rounded roof, the belt rising to a tall trunk; split grille with the body-color bowtie bar."""
     L, W = 326, 118
     xf, xr = L / 2, -L / 2
     ys, yb, yr = G + 12, G + 57, G + 95
@@ -65,7 +65,7 @@ def chevrolet_impala():
     m.engine = "v6_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)
-    # body-colour bar with the gold bowtie between an upper and a lower grille, wide headlights
+    # body-color bar with the gold bowtie between an upper and a lower grille, wide headlights
     front(m, prof, "Grille", -24, 24, yt - 8, yt - 1.5, proud=0.8, pair=False, color=BLACK, finish=GRILLE)
     front(m, prof, "Grille Bar", -30, 30, yt - 13, yt - 8, proud=1.6, depth=3, pair=False, paint=True)
     front(m, prof, "Grille Bowtie", -5.5, 5.5, yt - 12.5, yt - 8.5, proud=2.4, depth=1.2, pair=False, color=GOLD, part="Grille")

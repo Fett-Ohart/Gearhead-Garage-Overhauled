@@ -103,7 +103,7 @@ inline void paint_text(Image& im, const std::string& text, int x, int y, int px,
 }
 
 // Like paint_text but with soft, rounded edges (brush paint rather than pixels): the letters are drawn into a
-// mask, blurred, and the colour laid on by the mask (transparent images get the mask as their alpha).
+// mask, blurred, and the color laid on by the mask (transparent images get the mask as their alpha).
 inline void paint_text_soft(Image& im, const std::string& text, int x, int y, int px, float r, float g, float b, int blur = 0) {
     const int w = im.width, h = im.height;
     std::vector<float> mask(size_t(w) * size_t(h), 0.0f), tmp(mask.size());
@@ -142,7 +142,7 @@ inline void paint_text_soft(Image& im, const std::string& text, int x, int y, in
             uint8_t* p = &im.rgba[(size_t(j) * size_t(w) + size_t(i)) * 4];
             float a = p[3] / 255.0f;
             float nr = p[0] / 255.0f * (1 - m) + r * m, ng = p[1] / 255.0f * (1 - m) + g * m, nb = p[2] / 255.0f * (1 - m) + b * m;
-            if (a < 0.5f) { nr = r; ng = g; nb = b; }  // transparent: take the paint colour, alpha from the mask
+            if (a < 0.5f) { nr = r; ng = g; nb = b; }  // transparent: take the paint color, alpha from the mask
             put(im, i, j, nr, ng, nb, std::max(a, m > 0.5f ? 1.0f : 0.0f));
         }
 }

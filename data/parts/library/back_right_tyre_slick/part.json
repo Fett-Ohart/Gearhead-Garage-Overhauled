@@ -1,7 +1,7 @@
 {
  "format": 1,
  "id": "back_right_tyre_slick",
- "name": "Back Right Drag Slick Tyre",
+ "name": "Back Right Drag Slick Tire",
  "tab": "running_gear",
  "price": [
   19,
@@ -27,7 +27,7 @@
  "off_first": [],
  "swaps": [],
  "blocked_by": [
-  "Back Right Whitewall Tyre"
+  "Back Right Whitewall Tire"
  ],
  "covers": [
   "Back Right Steel Hubcap Rim",
