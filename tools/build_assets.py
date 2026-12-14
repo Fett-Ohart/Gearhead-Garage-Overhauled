@@ -19,6 +19,15 @@ def run(tool, *args):
     return r.stdout.strip()
 
 
+def run_cached(name, tool, *args):
+    """A slow step that tools/sharedpack.py may reuse from the shared cache (GH_STEP_CACHE=1, set by sharedpack get)."""
+    if os.environ.get('GH_STEP_CACHE') != '1':
+        return run(tool, *args)
+    sys.path.insert(0, HERE)
+    import sharedpack
+    return sharedpack.cached_step(name, [sys.executable, '-I', os.path.join(HERE, tool), *args], args[0]).strip()
+
+
 def step(msg):
     print(f'[{time.strftime("%H:%M:%S")}] {msg}', flush=True)
 
@@ -111,7 +120,7 @@ def main():
     step('extra dialog buttons')  # CASH / TRADE / KEEP for trades, before the UI styles draw theirs
     run('make_dialog_buttons.py', out)
     step('UI styles')   # Enhanced Settings "UI Style" (tools/skins); run it again after upscale_art.py for crisper art
-    print('  ' + run(os.path.join('skins', 'make_skins.py'), out).replace('\n', ', '))
+    print('  ' + run_cached('skins', os.path.join('skins', 'make_skins.py'), out).replace('\n', ', '))
 
     step('improved sounds')
     if os.path.exists(a.sounds):
