@@ -1,0 +1,58 @@
+{
+ "format": 1,
+ "id": "acc_ditch_lights",
+ "name": "Ditch Lights",
+ "tab": "body",
+ "price": [
+  12.0,
+  140.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "cowl",
+ "size": [
+  8.0,
+  8.0,
+  130.0
+ ],
+ "scale": "pairs",
+ "mesh": "$acc_ditch_lights",
+ "id_hint": 1226,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -0.9,
+   -3.15,
+   61.0
+  ],
+  [
+   0.9,
+   -3.15,
+   61.0
+  ],
+  [
+   -0.9,
+   -3.15,
+   -61.0
+  ],
+  [
+   0.9,
+   -3.15,
+   -61.0
+  ]
+ ],
+ "classes": [
+  "pickup",
+  "suv",
+  "offroad"
+ ],
+ "conform": "top",
+ "conform_band": 0.0
+}

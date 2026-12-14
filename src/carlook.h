@@ -29,7 +29,8 @@ struct CarLook {
     int bay = -1;          // engine dress-up parts colour (chart index)
     bool bay_chrome = false;
     int glow = -1;         // underglow colour (chart index), -1 off
-    bool any() const { return rim >= 0 || rim_special || strips || blackout || tint || bay >= 0 || bay_chrome || glow >= 0; }
+    int stripe = -1;       // whitewall stripe colour (chart index), -1 white (W4: wide, thin, double, port-a-wall)
+    bool any() const { return rim >= 0 || rim_special || strips || blackout || tint || bay >= 0 || bay_chrome || glow >= 0 || stripe >= 0; }
     bool operator==(const CarLook&) const = default;
 };
 

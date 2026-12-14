@@ -1,0 +1,80 @@
+{
+ "format": 1,
+ "id": "acc_roll_cage",
+ "name": "Roll Cage",
+ "tab": "body",
+ "price": [
+  80.0,
+  900.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "cabin",
+ "size": [
+  110.0,
+  80.0,
+  105.0
+ ],
+ "scale": "fit",
+ "mesh": "$acc_roll_cage",
+ "id_hint": 1264,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -52.6,
+   -38.45,
+   -51.1
+  ],
+  [
+   -49.4,
+   -38.45,
+   -47.9
+  ],
+  [
+   -52.6,
+   -38.45,
+   47.9
+  ],
+  [
+   -49.4,
+   -38.45,
+   51.1
+  ],
+  [
+   49.4,
+   -38.45,
+   -51.1
+  ],
+  [
+   52.6,
+   -38.45,
+   -47.9
+  ],
+  [
+   49.4,
+   -38.45,
+   47.9
+  ],
+  [
+   52.6,
+   -38.45,
+   51.1
+  ]
+ ],
+ "classes": [
+  "sport",
+  "tuner",
+  "race",
+  "muscle",
+  "rally",
+  "offroad"
+ ],
+ "slot": "cage"
+}

@@ -97,9 +97,19 @@ const std::vector<Badge>& badges() {
         {"know_everybody", "Know Everybody", "Finish a job for every regular in town", true, 2},
         {"legends_mechanic", "Legends Mechanic", "Fix the car of a racing legend", true, 2},
         {"shafted_by_santa", "Shafted by Santa", "Have a customer drive off in the night without paying", true, 1},
+        {"every_holiday", "Every Holiday", "Finish a job on every holiday of the year", true, 2},
         // paint round 2: each opens a finish (paintunlock.h)
         {"full_spectrum", "Full Spectrum", "Use every colour on the paint chart", true, 1},
         {"graveyard_shift", "Graveyard Shift", "Respray a whole car between midnight and 4 AM", true, 1},
+        // off-road (Enhanced, Chapter 4): after the bike badges, so Legend still means badges 1-50
+        {"mud_season", "Mud Season", "Finish a job on an ATV, kart, minibike or dune buggy", false, 0},
+        {"pull_starter", "Pull Starter", "Finish a job on a machine with a pull start", false, 0},
+        {"kart_kid", "Kart Kid", "Get the kart ready for the regional final", false, 1},
+        {"beach_ready", "Beach Ready", "Win the beach parade", false, 1},
+        {"winch_hero", "Winch Hero", "Send a machine home with a winch", false, 0},
+        {"trail_fleet", "Trail Fleet", "Own an ATV, a kart, a minibike and a dune buggy at once", false, 1},
+        {"six_wheels", "Six Wheels", "Finish a job on the six-wheeled Gator", true, 1},
+        {"mud_season_champion", "Mud Season Champion", "Finish Chapter 4", false, 2},
         {"legend", "Legend", "Finish Chapter 2, reach Mekada, take a car bought as Junk to 100% on every part, and earn badges 1-50",
          true, 3},
     };
@@ -107,6 +117,9 @@ const std::vector<Badge>& badges() {
 }
 
 namespace {
+// Every Holiday (secret): a job finished on each of these (talk When::holiday()), counted as stats "holiday:<name>".
+const char* kHolidays[] = {"groundhog", "valentine", "stpatrick", "easter", "mothersday", "fathersday",
+                           "july4", "halloween", "thanksgiving", "christmas", "newyear"};
 const char* kStoryPaints[] = {"ranger_green", "candy_apple_red", "primer_grey", "barn_red", "harvest_gold", "pit_crew_orange"};
 int with_prefix(const Mechanic& m, const std::string& prefix) {
     int n = 0;
@@ -216,11 +229,23 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "know_everybody") return stat(m, "met_everyone") >= 1;
     if (id == "legends_mechanic") return has(m.titles, "Legends Mechanic");
     if (id == "shafted_by_santa") return stat(m, "shafted_by_santa") >= 1;
+    if (id == "every_holiday") {
+        for (const char* h : kHolidays) if (stat(m, std::string("holiday:") + h) < 1) return false;
+        return true;
+    }
     if (id == "full_spectrum") {
         for (int i = 0; i < 27; ++i) if (stat(m, "colour:" + std::to_string(i)) < 1) return false;
         return true;
     }
     if (id == "graveyard_shift") return stat(m, "graveyard_paint") >= 1;
+    if (id == "mud_season") return stat(m, "offroad_jobs") >= 1;
+    if (id == "pull_starter") return stat(m, "pull_start") >= 1;
+    if (id == "kart_kid") return m.job_done(235);
+    if (id == "beach_ready") return m.job_done(238);
+    if (id == "winch_hero") return stat(m, "winch_jobs") >= 1;
+    if (id == "trail_fleet") return stat(m, "fleet:atv") > 0 && stat(m, "fleet:kart") > 0 && stat(m, "fleet:mini") > 0 && stat(m, "fleet:buggy") > 0;
+    if (id == "six_wheels") return stat(m, "job_car:john_deere_gator_6x4") >= 1;
+    if (id == "mud_season_champion") return all_done(m, kChapter4First, kChapter4Last);
     if (id == "legend") {
         if (!all_done(m, kChapter2First, kActs.back().last) || m.skill < 4 || stat(m, "junk_restored") < 1) return false;
         for (int i = 0; i < kLegendNeeds; ++i)
@@ -248,6 +273,15 @@ std::vector<int> award_badges(Mechanic& m, const BadgeFacts& f, const std::strin
     // the cars owned now count toward One of Each; the fullest Parts Bin seen toward Hoarder is kept by the caller
     for (const auto& c : m.cars)
         if (!c.job_car && c.car_id >= 0) m.stats["car:" + num(c.car_id)] = 1;
+    // Trail Fleet: the off-road kinds owned right now (ATV and side-by-side ids 650-699, karts 700-749)
+    for (const char* k : {"fleet:atv", "fleet:kart", "fleet:mini", "fleet:buggy"}) m.stats.erase(k);
+    for (const auto& c : m.cars) {
+        if (c.job_car) continue;
+        if (c.car_id >= 650 && c.car_id <= 699) m.stats["fleet:atv"] = 1;
+        else if (c.car_id >= 700 && c.car_id <= 749) m.stats["fleet:kart"] = 1;
+        else if (minibike_id(c.car_id)) m.stats["fleet:mini"] = 1;
+        else if (buggy_id(c.car_id)) m.stats["fleet:buggy"] = 1;
+    }
     std::vector<int> out;
     const auto& list = badges();
     for (size_t i = 0; i < list.size(); ++i) {  // in order, so Legend sees badges earned this same check
@@ -279,6 +313,19 @@ void note_job_paid(Mechanic& m, const Job& j, const Auto* car, int seconds_on_jo
     std::string folder = car_folder;
     for (char& ch : folder) ch = char(std::tolower(static_cast<unsigned char>(ch)));
     if (!folder.empty()) m.stats["job_car:" + folder] += 1;
+    if (car) {  // off-road: ATVs, karts, minibikes and the dune buggies; pull starts and winches
+        const CarDef& d = car->def();
+        if (d.kind_id == "atv" || d.kind_id == "kart" || (d.kind == VehicleKind::bike && minibike_id(d.id)) || (d.enhanced && buggy_id(d.id)))
+            m.stats["offroad_jobs"] += 1;
+        bool pull = false, winch = false;
+        for (const auto& f : car->fitted())
+            if (const PartDef* pd = d.part(f.id)) {
+                pull |= pd->name == "Recoil Starter";
+                winch |= pd->name == "Winch";
+            }
+        if (pull) m.stats["pull_start"] += 1;
+        if (winch) m.stats["winch_jobs"] += 1;
+    }
     if (car && car->def().kind == VehicleKind::bike) {  // a bike job; louder pipes = any exhaust upgrade on it
         m.stats["bike_jobs"] += 1;
         for (const auto& f : car->fitted()) {

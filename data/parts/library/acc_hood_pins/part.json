@@ -1,0 +1,65 @@
+{
+ "format": 1,
+ "id": "acc_hood_pins",
+ "name": "Hood Pins",
+ "tab": "body",
+ "price": [
+  4.0,
+  45.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "hood_front",
+ "size": [
+  26.0,
+  10.0,
+  110.0
+ ],
+ "scale": "pairs",
+ "mesh": "$acc_hood_pins",
+ "id_hint": 1204,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [
+  "Hood"
+ ],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [
+  "Hood"
+ ],
+ "bolts": [
+  [
+   -1.15,
+   -4.1,
+   43.0
+  ],
+  [
+   1.15,
+   -4.1,
+   43.0
+  ],
+  [
+   -1.15,
+   -4.1,
+   -43.0
+  ],
+  [
+   1.15,
+   -4.1,
+   -43.0
+  ]
+ ],
+ "classes": [
+  "sport",
+  "tuner",
+  "race",
+  "muscle",
+  "hotrod",
+  "rally"
+ ],
+ "conform": "top",
+ "conform_band": 0.0
+}

@@ -1,6 +1,7 @@
 // Enhanced career pacing (career.h).
 #include "achievements.h"
 #include "career.h"
+#include "talk.h"
 #include "upgrades.h"
 
 namespace {
@@ -268,6 +269,12 @@ TEST(career_extra_paints) {
         for (const auto& e : gh::extra_paints()) {
             const auto& np = gh::naughty::paints();
             if (std::find(np.begin(), np.end(), std::string(e.key)) != np.end()) continue;
+            if (std::string(e.source).rfind("holiday:", 0) == 0) {  // holiday colours: a holiday that has a visitor (or the Sleigh)
+                CHECK(!gh::holiday_paints(std::string(e.source).substr(8)).empty());
+                const std::string h = std::string(e.source).substr(8);
+                CHECK(h == "christmas" || !gh::talk::visitor_cars(h).empty());
+                continue;
+            }
             if (*e.source) {  // badge colours (paint round 2): the badge must exist
                 const std::string id = std::string(e.source).substr(6);
                 CHECK(std::string(e.source).rfind("badge:", 0) == 0);
@@ -408,7 +415,8 @@ TEST(decal_extra_pack) {
         CHECK(found);
     }
     const bool ch3 = p.exists("story/chapter3.json");  // Chapter 3 adds 4 story and 5 bike special unlocks
-    CHECK(unlocks == (ch3 ? 9 : 5) && special_unlocks == (ch3 ? 10 : 5));  // + Chapter 2's Candy finish
+    const bool ch4 = p.exists("story/chapter4.json");  // Chapter 4: 4 decals, 1 special
+    CHECK(unlocks == (ch3 ? 9 : 5) + (ch4 ? 4 : 0) && special_unlocks == (ch3 ? 10 : 5) + (ch4 ? 1 : 0));  // + Chapter 2's Candy finish
     gh::Mechanic m; m.name = "U"; m.unlocks = {"decal:pit_crew"};
     auto back = gh::Mechanic::from_json(m.to_json());
     CHECK(back && back->unlocks.size() == 1 && back->unlocks[0] == "decal:pit_crew");
@@ -438,7 +446,7 @@ TEST(decal_catalog_sections) {
         if (std::string(gh::decal_sections()[k].key) == "unlocked") continue;
         int n = 0;
         for (const auto& d : sale) n += d.section == gh::decal_sections()[k].key;
-        CHECK(n >= 12);
+        CHECK(n == 0 || n >= 12);  // an older pack may not have a newer section yet
     }
     // holiday stickers have no date limit: all on sale
     int hol = 0;
@@ -458,8 +466,14 @@ TEST(special_customers) {
     CHECK(gh::load_story(p, cars, story, err));
     int specials = 0;
     for (const auto& j : story) specials += j.special;
-    const bool ch5 = p.exists("story/chapter5.json") && p.exists("cars/peterbilt_351/car.json");
-    CHECK(specials == (p.exists("story/chapter3.json") ? 10 : 5) + (ch5 ? 5 : 0));  // 5 car, 5 bike and 5 rig special customers
+    int rig_specials = 0, offroad_specials = 0;  // Chapters 4 and 5, when the pack has the vehicles they need
+    for (const auto& j : story) {
+        rig_specials += j.special && gh::chapter5_special(j.id);
+        offroad_specials += j.special && j.id >= 250 && j.id <= 254;  // Chapter 4 specials
+    }
+    CHECK(rig_specials == 0 || rig_specials == 5);
+    CHECK(offroad_specials == 0 || offroad_specials == 5);
+    CHECK(specials == (p.exists("story/chapter3.json") ? 10 : 5) + offroad_specials + rig_specials);  // 5 car, 5 bike, 5 off-road and 5 rig special customers
     gh::Mechanic m;
     m.skill = 1;
     CHECK(!gh::special_due(m, 0.0f));  // not before Handy
@@ -581,4 +595,48 @@ TEST(career_vehicle_unlock_read_from_car_json_and_index) {
     const auto cars = gh::list_cars(p);
     CHECK(cars.size() == 1 && cars[0].unlock == "rival");
     std::filesystem::remove_all(dir);
+}
+
+TEST(career_vehicle_months_owners_steers_and_part_unlock) {
+    namespace fs = std::filesystem;
+    const auto dir = fs::temp_directory_path() / "gh_round2_pack";
+    fs::remove_all(dir);
+    fs::create_directories(dir / "cars" / "sleighish");
+    { std::ofstream o(dir / "cars" / "index.json");
+      o << R"([{"folder":"sleighish","name":"Sleighish","id":1201,"months":[12,11,12,13],"owner_roles":["collector","farmer"],"surprise_owner":"granny"}])"; }
+    { std::ofstream o(dir / "cars" / "sleighish" / "car.json");
+      o << R"({"name":"Sleighish","id":1201,"months":[12],"owner_roles":["collector"],"surprise_owner":"granny",
+               "steers":[{"node":"^lfwheel","pivot":[50,10,-30]}],
+               "parts":[{"record":[{"tag":300,"value":1},{"tag":301,"value":"Seat"}]},
+                        {"record":[{"tag":300,"value":2},{"tag":301,"value":"Gold Bell"}],"unlock":"secret"}]})"; }
+    { std::ofstream o(dir / "MANIFEST.txt");
+      o << std::string(64, '0') << "  cars/index.json\n" << std::string(64, '0') << "  cars/sleighish/car.json\n"; }
+    gh::AssetPack p;
+    CHECK(p.open(gh::u8str(dir)));
+    const auto cars = gh::list_cars(p);
+    CHECK(cars.size() == 1);
+    if (cars.size() != 1) return;
+    CHECK(cars[0].months == (std::vector<int>{12, 11}));                      // bad and repeated months left out
+    CHECK(gh::vehicle_in_season(cars[0], 12) && gh::vehicle_in_season(cars[0], 11) && !gh::vehicle_in_season(cars[0], 6));
+    CHECK(gh::vehicle_in_season(cars[0], 0));                                 // no clock: always
+    gh::talk::Library lib;
+    const gh::talk::VehicleTag t = gh::talk::vehicle_tag(lib, &cars[0], "car");
+    CHECK(t.owners == (std::vector<std::string>{"collector", "farmer"}) && t.surprise == "granny");
+    gh::CarDef def;
+    std::string err;
+    CHECK(gh::load_cardef(p, "sleighish", def, err, false));
+    CHECK(def.steers.size() == 1 && def.steers[0].node == "^lfwheel" && std::fabs(def.steers[0].angle) > 0.2f && def.steers[0].axis.y == 1);
+    CHECK(def.part(2) && def.part(2)->unlock == "secret");                    // read without the kit: all parts
+    // the game's load (with the kit): a locked part stays out until the check opens it
+    gh::set_parts_kit(true);
+    gh::set_part_unlock_check(nullptr);
+    gh::CarDef game;
+    CHECK(gh::load_cardef(p, "sleighish", game, err, true) && game.part(1) && !game.part(2));
+    gh::set_part_unlock_check([](const std::string& k, const std::string& f, const std::string& n) {
+        return k == "secret" && f == "sleighish" && n == "Gold Bell";
+    });
+    CHECK(gh::load_cardef(p, "sleighish", game, err, true) && game.part(2));
+    gh::set_part_unlock_check(nullptr);
+    gh::set_parts_kit(false);
+    fs::remove_all(dir);
 }

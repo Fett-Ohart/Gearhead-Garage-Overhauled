@@ -2,8 +2,11 @@
 
 #include "engine_sound.h"
 #include "kinds.h"
+#include "stance.h"
+#include "tyregen.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <cstring>
 #include <cstdio>
 #include <ctime>
@@ -1566,7 +1569,196 @@ const std::vector<ReadyPart>& ready_parts() {
             };
             v.push_back({"Wrap-round Bumpers", {wrap("Front Bumper", 156, 1), wrap("Rear Bumper", -156, -1)}});
         }
+        {   // D3: pre-war parts kit (Model T era): wood and wire spoke wheels, running boards, separate fenders, crank,
+            // brass lamps, radiator shell and bulb horn, placed for the starter model's size
+            const std::array<float, 3> brass{0.80f, 0.62f, 0.26f}, wood{0.55f, 0.36f, 0.18f}, cream{0.90f, 0.86f, 0.74f};
+            const char* wn[4] = {"Left Front Wheel", "Right Front Wheel", "Left Rear Wheel", "Right Rear Wheel"};
+            auto spoked = [&](bool wire) {
+                std::vector<MPiece> w;
+                for (int i = 0; i < 4; ++i) {
+                    const float x = i < 2 ? 100.0f : -100.0f, side = i % 2 == 0 ? 1.0f : -1.0f, y = g + 24;
+                    MPiece tire = P(wn[i], Shape::wheel, 3, {x, y, 62 * side}, {48, 48, 14}, wire ? cream : black);
+                    w.push_back(tire);
+                    const int n = wire ? 16 : 12;
+                    for (int k = 0; k < n; ++k) {
+                        const float a = float(k) * 360.0f / float(n), ar = a * kPi / 180;
+                        const float face = 62 * side + side * (wire ? 7.4f : 7.8f);  // just outside the tire's face (width 14)
+                        MPiece sp = wire ? R(P((std::string(wn[i]) + " Spoke " + std::to_string(k + 1)).c_str(), Shape::round, 3,
+                                                 {x + 8.5f * std::sin(ar), y + 8.5f * std::cos(ar), face}, {0.7f, 15, 0.7f}, chrome, 5, 0,
+                                                 {0, 0, -a + (k % 2 ? 8.0f : -8.0f)}), 0, wn[i])
+                                         : R(P((std::string(wn[i]) + " Spoke " + std::to_string(k + 1)).c_str(), Shape::box, 3,
+                                                 {x + 8 * std::sin(ar), y + 8 * std::cos(ar), face}, {2.6f, 14, 2.2f}, wood, 10, 0, {0, 0, -a}), 0.4f, wn[i]);
+                        w.push_back(sp);
+                    }
+                    w.push_back(R(P((std::string(wn[i]) + " Hub").c_str(), Shape::round, 3, {x, y, 62 * side + side * 8.6f}, {6, 3, 6},
+                                    wire ? chrome : brass, 5, 0, {90, 0, 0}), 0, wn[i], true));
+                }
+                return w;
+            };
+            v.push_back({"Wood Spoke Wheels", spoked(false)});
+            v.push_back({"Wire Wheels", spoked(true)});
+            v.push_back({"Running Boards", {R(P("Left Running Board", Shape::box, 2, {0, g + 16, 66}, {130, 2, 14}, black, 9), 0.5f),
+                                            R(P("Right Running Board", Shape::box, 2, {0, g + 16, -66}, {130, 2, 14}, black, 9), 0.5f)}});
+            {   // separate fenders: a thin arch over each wheel; the fronts sweep back and down to the running boards
+                std::vector<MPiece> f;
+                const char* fnm[4] = {"Left Front Fender", "Right Front Fender", "Left Rear Fender", "Right Rear Fender"};
+                for (int i = 0; i < 4; ++i) {
+                    const bool fr = i < 2;
+                    const float side = i % 2 == 0 ? 1.0f : -1.0f;
+                    MPiece p = P(fnm[i], Shape::shell, 2, {fr ? 92.0f : -100.0f, g + 40, 64 * side}, {80, 22, 18}, black);
+                    p.paint = true;
+                    p.smooth = true;
+                    if (fr) p.sections = {{-40, -24, -22, 8, 8, 0.6f}, {-26, -16, -12, 8, 8, 0.6f}, {-10, -2, 4, 8, 8, 0.7f},
+                                          {6, 2, 8, 8, 8, 0.7f}, {22, -2, 4, 8, 8, 0.7f}, {34, -10, -6, 7, 7, 0.7f}};
+                    else p.sections = {{-34, -10, -6, 7, 7, 0.7f}, {-22, -2, 4, 8, 8, 0.7f}, {-6, 2, 8, 8, 8, 0.7f},
+                                       {10, -2, 4, 8, 8, 0.7f}, {26, -16, -12, 8, 8, 0.6f}, {36, -24, -22, 8, 8, 0.6f}};
+                    fit_shell_size(p);
+                    f.push_back(p);
+                }
+                v.push_back({"Separate Fenders", f});
+            }
+            {
+                MPiece crank = bike_tube("Crank Handle", {{140, g + 30, 0}, {152, g + 30, 0}, {152, g + 22, 0}, {152, g + 22, 6}}, 1.6f, dark, 1);
+                v.push_back({"Crank Handle", {crank, R(P("Crank Grip", Shape::round, 1, {152, g + 22, 9}, {3, 7, 3}, wood, 10, 0, {90, 0, 0}), 0, "Crank Handle", true)}});
+            }
+            v.push_back({"Brass Lamps", {R(P("Left Headlight", Shape::round, 2, {150, g + 62, 46}, {16, 12, 16}, brass, 5, 0, {0, 0, 90}), 0, "", true),
+                                         R(P("Left Headlight Lens", Shape::round, 2, {156.5f, g + 62, 46}, {13, 1, 13}, white, 2, 0, {0, 0, 90}), 0, "Left Headlight", true),
+                                         R(P("Right Headlight", Shape::round, 2, {150, g + 62, -46}, {16, 12, 16}, brass, 5, 0, {0, 0, 90}), 0, "", true),
+                                         R(P("Right Headlight Lens", Shape::round, 2, {156.5f, g + 62, -46}, {13, 1, 13}, white, 2, 0, {0, 0, 90}), 0, "Right Headlight", true),
+                                         R(P("Left Cowl Lamp", Shape::round, 2, {40, g + 70, 60}, {7, 9, 7}, brass, 5), 0, "Cowl Lamps", true),
+                                         R(P("Right Cowl Lamp", Shape::round, 2, {40, g + 70, -60}, {7, 9, 7}, brass, 5), 0, "Cowl Lamps", true)}});
+            v.push_back({"Brass Radiator Shell", {R(P("Radiator Shell", Shape::box, 1, {148, g + 62, 0}, {6, 46, 42}, brass, 5), 1.5f),
+                                                  R(P("Radiator Core", Shape::box, 1, {151, g + 60, 0}, {1, 38, 34}, dark, 1), 0, "Radiator Shell"),
+                                                  R(P("Radiator Cap", Shape::round, 1, {148, g + 88, 0}, {6, 4, 6}, brass, 5), 0, "Radiator Shell", true)}});
+            v.push_back({"Bulb Horn", {R(P("Horn Trumpet", Shape::round, 2, {70, g + 70, 58}, {4, 34, 4}, brass, 5, 0, {0, 0, 80}), 0, "Bulb Horn", true),
+                                       R(P("Horn Bulb", Shape::ball, 2, {52, g + 72, 58}, {9, 9, 9}, black, 9), 0, "Bulb Horn", true)}});
+            v.push_back({"Side-Mount Spare", {R(P("Side-Mount Spare", Shape::wheel, 3, {70, g + 40, 70}, {44, 44, 12}, black, 0, 0, {0, 0, 0}), 0),
+                                              R(P("Spare Strap", Shape::box, 3, {70, g + 62, 70}, {3, 2, 13}, dark), 0, "Side-Mount Spare")}});
+        }
         for (const auto& bp : bike_ready_parts()) v.push_back(bp);
+        {   // G1: ready parts for the other vehicle types, placed by shares of the model's size (ReadyPart::fit)
+            const std::array<float, 3> steel{0.55f, 0.56f, 0.58f}, amber2{0.95f, 0.55f, 0.10f}, tint{0.12f, 0.14f, 0.16f},
+                canvas{0.80f, 0.74f, 0.60f}, propane{0.92f, 0.92f, 0.90f};
+            auto F = [&](const char* name, const char* part, Shape s, int region, Vec3 share, Vec3 size, std::array<float, 3> col,
+                         int finish = 0, Vec3 rot = {0, 0, 0}) {
+                MPiece p = P(name, s, region, share, size, col, finish, 0, rot);
+                p.part = part;
+                return p;
+            };
+            auto add = [&](const char* name, std::vector<std::string> kinds, std::vector<MPiece> pieces, bool ground = false) {
+                ReadyPart rp;
+                rp.name = name;
+                rp.kinds = std::move(kinds);
+                rp.fit = true;
+                rp.ground = ground;
+                rp.pieces = std::move(pieces);
+                v.push_back(std::move(rp));
+            };
+            const std::vector<std::string> rig{"rig"}, living{"camper", "rv"}, towed{"trailer", "camper"}, small{"atv", "kart"};
+            // semis
+            add("Fifth Wheel", rig, {F("Fifth Wheel", "Fifth Wheel", Shape::round, 3, {-0.62f, 0.27f, 0}, {48, 5, 48}, black),
+                                    F("Fifth Wheel Jaws", "Fifth Wheel", Shape::box, 3, {-0.68f, 0.30f, 0}, {14, 4, 10}, steel, 5),
+                                    F("Fifth Wheel Mount", "Fifth Wheel", Shape::box, 3, {-0.62f, 0.23f, 0}, {40, 8, 54}, dark)});
+            add("Exhaust Stacks", rig, {F("Left Exhaust Stack", "Exhaust Stacks", Shape::round, 1, {-0.12f, 0.72f, 0.78f}, {8, 150, 8}, chrome, 5),
+                                       F("Right Exhaust Stack", "Exhaust Stacks", Shape::round, 1, {-0.12f, 0.72f, -0.78f}, {8, 150, 8}, chrome, 5),
+                                       F("Left Stack Heat Shield", "Exhaust Stacks", Shape::round, 1, {-0.12f, 0.55f, 0.78f}, {10, 40, 10}, steel, 5),
+                                       F("Right Stack Heat Shield", "Exhaust Stacks", Shape::round, 1, {-0.12f, 0.55f, -0.78f}, {10, 40, 10}, steel, 5)});
+            add("Saddle Fuel Tanks", rig, {F("Left Fuel Tank", "Saddle Fuel Tanks", Shape::round, 3, {0.05f, 0.18f, 0.82f}, {26, 70, 26}, chrome, 5, {0, 0, 90}),
+                                          F("Right Fuel Tank", "Saddle Fuel Tanks", Shape::round, 3, {0.05f, 0.18f, -0.82f}, {26, 70, 26}, chrome, 5, {0, 0, 90})});
+            add("Air Horns", rig, {F("Left Air Horn", "Air Horns", Shape::round, 2, {0.10f, 0.99f, 0.25f}, {4, 34, 4}, chrome, 5, {0, 0, 90}),
+                                  F("Right Air Horn", "Air Horns", Shape::round, 2, {0.10f, 0.99f, -0.25f}, {4, 26, 4}, chrome, 5, {0, 0, 90})});
+            add("Sun Visor", rig, {F("Sun Visor", "Sun Visor", Shape::box, 2, {0.30f, 0.86f, 0}, {14, 3, 96}, black, 0, {0, 0, 12})});
+            add("Bug Deflector", rig, {F("Bug Deflector", "Bug Deflector", Shape::box, 2, {0.80f, 0.52f, 0}, {3, 10, 86}, tint, 4, {0, 0, 20})});
+            add("Cab Marker Lights", rig, {F("Cab Marker Light 1", "Cab Marker Lights", Shape::box, 2, {0.28f, 0.97f, 0.20f}, {4, 3, 6}, amber2, 2),
+                                          F("Cab Marker Light 2", "Cab Marker Lights", Shape::box, 2, {0.28f, 0.97f, 0.10f}, {4, 3, 6}, amber2, 2),
+                                          F("Cab Marker Light 3", "Cab Marker Lights", Shape::box, 2, {0.28f, 0.97f, 0}, {4, 3, 6}, amber2, 2),
+                                          F("Cab Marker Light 4", "Cab Marker Lights", Shape::box, 2, {0.28f, 0.97f, -0.10f}, {4, 3, 6}, amber2, 2),
+                                          F("Cab Marker Light 5", "Cab Marker Lights", Shape::box, 2, {0.28f, 0.97f, -0.20f}, {4, 3, 6}, amber2, 2)});
+            add("Truck Mud Flaps", rig, {F("Left Truck Mud Flap", "Truck Mud Flaps", Shape::box, 2, {-0.92f, 0.12f, 0.80f}, {1.5f, 34, 30}, black),
+                                        F("Right Truck Mud Flap", "Truck Mud Flaps", Shape::box, 2, {-0.92f, 0.12f, -0.80f}, {1.5f, 34, 30}, black),
+                                        F("Left Flap Weight", "Truck Mud Flaps", Shape::box, 2, {-0.92f, 0.03f, 0.80f}, {2, 3, 30}, chrome, 5),
+                                        F("Right Flap Weight", "Truck Mud Flaps", Shape::box, 2, {-0.92f, 0.03f, -0.80f}, {2, 3, 30}, chrome, 5)});
+            // campers and RVs
+            add("Awning", living, {F("Awning Roll", "Awning", Shape::round, 2, {0, 0.86f, 0.98f}, {7, 200, 7}, canvas, 11, {0, 0, 90}),
+                                   F("Awning Front Arm", "Awning", Shape::box, 2, {0.42f, 0.55f, 0.98f}, {2.5f, 70, 2.5f}, steel, 5),
+                                   F("Awning Rear Arm", "Awning", Shape::box, 2, {-0.42f, 0.55f, 0.98f}, {2.5f, 70, 2.5f}, steel, 5)});
+            add("Propane Bottles", living, {F("Left Propane Bottle", "Propane Bottles", Shape::round, 1, {0.92f, 0.32f, 0.22f}, {18, 30, 18}, propane),
+                                            F("Right Propane Bottle", "Propane Bottles", Shape::round, 1, {0.92f, 0.32f, -0.22f}, {18, 30, 18}, propane),
+                                            F("Propane Cover", "Propane Bottles", Shape::box, 1, {0.92f, 0.42f, 0}, {20, 4, 48}, black)});
+            add("Roof Air Conditioner", living, {F("Roof Air Conditioner", "Roof Air Conditioner", Shape::box, 1, {-0.05f, 1.0f, 0}, {48, 16, 40}, white, 0)});
+            add("Roof Vents", living, {F("Front Roof Vent", "Roof Vents", Shape::box, 2, {0.45f, 1.0f, 0}, {22, 5, 22}, white),
+                                       F("Rear Roof Vent", "Roof Vents", Shape::box, 2, {-0.55f, 1.0f, 0}, {22, 5, 22}, white)});
+            add("Rear Ladder", living, {F("Left Ladder Rail", "Rear Ladder", Shape::round, 2, {-1.01f, 0.55f, -0.30f}, {2.5f, 150, 2.5f}, steel, 5),
+                                        F("Right Ladder Rail", "Rear Ladder", Shape::round, 2, {-1.01f, 0.55f, -0.52f}, {2.5f, 150, 2.5f}, steel, 5),
+                                        F("Ladder Rungs", "Rear Ladder", Shape::box, 2, {-1.01f, 0.55f, -0.41f}, {2, 120, 14}, steel, 1)});
+            add("Spare Tire Carrier", living, {F("Spare Tire", "Spare Tire Carrier", Shape::wheel, 3, {-1.04f, 0.35f, 0}, {44, 44, 16}, black, 0, {0, 90, 0}),
+                                               F("Spare Tire Cover", "Spare Tire Carrier", Shape::round, 3, {-1.07f, 0.35f, 0}, {46, 3, 46}, white, 0, {0, 0, 90})});
+            add("Entry Step", living, {F("Entry Step", "Entry Step", Shape::box, 2, {0.10f, 0.06f, 0.98f}, {30, 3, 14}, steel, 5)});
+            add("Leveling Jacks", living, {F("Left Front Jack", "Leveling Jacks", Shape::box, 3, {0.70f, 0.08f, 0.70f}, {5, 26, 5}, dark),
+                                           F("Right Front Jack", "Leveling Jacks", Shape::box, 3, {0.70f, 0.08f, -0.70f}, {5, 26, 5}, dark),
+                                           F("Left Rear Jack", "Leveling Jacks", Shape::box, 3, {-0.85f, 0.08f, 0.70f}, {5, 26, 5}, dark),
+                                           F("Right Rear Jack", "Leveling Jacks", Shape::box, 3, {-0.85f, 0.08f, -0.70f}, {5, 26, 5}, dark)});
+            add("Corner Marker Lights", living, {F("Left Front Marker", "Corner Marker Lights", Shape::box, 2, {0.99f, 0.95f, 0.95f}, {3, 4, 6}, amber2, 2),
+                                                 F("Right Front Marker", "Corner Marker Lights", Shape::box, 2, {0.99f, 0.95f, -0.95f}, {3, 4, 6}, amber2, 2),
+                                                 F("Left Rear Marker", "Corner Marker Lights", Shape::box, 2, {-0.99f, 0.95f, 0.95f}, {3, 4, 6}, red, 2),
+                                                 F("Right Rear Marker", "Corner Marker Lights", Shape::box, 2, {-0.99f, 0.95f, -0.95f}, {3, 4, 6}, red, 2)});
+            // trailers and towed campers
+            add("Tongue and Coupler", towed, {F("Left Tongue Rail", "Tongue and Coupler", Shape::box, 3, {1.08f, 0.16f, 0.12f}, {70, 5, 5}, dark, 0, {0, 18, 0}),
+                                              F("Right Tongue Rail", "Tongue and Coupler", Shape::box, 3, {1.08f, 0.16f, -0.12f}, {70, 5, 5}, dark, 0, {0, -18, 0}),
+                                              F("Coupler", "Tongue and Coupler", Shape::box, 3, {1.30f, 0.17f, 0}, {14, 6, 7}, steel, 5)});
+            add("Tongue Jack", towed, {F("Tongue Jack", "Tongue Jack", Shape::round, 3, {1.15f, 0.12f, 0}, {5, 34, 5}, steel, 5),
+                                       F("Tongue Jack Foot", "Tongue Jack", Shape::round, 3, {1.15f, 0.0f, 0}, {9, 2, 9}, dark)});
+            add("Safety Chains", towed, {F("Left Safety Chain", "Safety Chains", Shape::box, 3, {1.22f, 0.13f, 0.05f}, {26, 1.5f, 1.5f}, steel, 5, {0, 0, -15}),
+                                         F("Right Safety Chain", "Safety Chains", Shape::box, 3, {1.22f, 0.13f, -0.05f}, {26, 1.5f, 1.5f}, steel, 5, {0, 0, -15})});
+            add("Trailer Fenders", {"trailer"}, {F("Left Trailer Fender", "Trailer Fenders", Shape::box, 2, {0, 0.36f, 0.95f}, {54, 3, 16}, steel, 5),
+                                                 F("Right Trailer Fender", "Trailer Fenders", Shape::box, 2, {0, 0.36f, -0.95f}, {54, 3, 16}, steel, 5)});
+            // G2: truck and trailer wheels (22.5 inch steel truck rims with hand holes, duals at the back; small
+            // trailer wheels). y is the height of the axle above the ground.
+            // a wheel with its hub and hand holes on the outer face (side +1 left, -1 right); y = axle height above the ground,
+            // dz shifts the face pieces out to the wheel's outer side (units, kept in Vec3 rot of the face pieces' size)
+            auto truck_wheel = [&](std::vector<MPiece>& out, const char* name, const char* part, float sx, float sz, float side,
+                                   float r, float w, bool holes) {
+                out.push_back(F(name, part, Shape::wheel, 3, {sx, r, sz}, {2 * r, 2 * r, w}, {0.62f, 0.62f, 0.64f}));
+                MPiece hub = F((std::string(name) + " Hub").c_str(), part, Shape::round, 3, {sx, r, sz}, {r * 0.7f, 3, r * 0.7f},
+                               holes ? steel : chrome, 5, {90, 0, 0});
+                hub.edge = side * (w * 0.5f + 0.5f);  // out to the face (add_ready moves it; fit pieces only)
+                out.push_back(hub);
+                for (int k = 0; holes && k < 5; ++k) {  // hand holes round the rim face
+                    const float a = float(k) * 72 * kPi / 180;
+                    MPiece hole = F((std::string(name) + " Hand Hole " + std::to_string(k + 1)).c_str(), part, Shape::round, 3,
+                                    {sx, r + r * 0.42f * std::cos(a), sz}, {5, 1, 5}, black, 0, {90, 0, 0});
+                    hole.edge = side * (w * 0.5f + 0.8f);
+                    hole.bend = r * 0.42f * std::sin(a);  // its place along x round the hub (add_ready moves it)
+                    out.push_back(hole);
+                }
+            };
+            {
+                std::vector<MPiece> st;
+                truck_wheel(st, "Left Steer Wheel", "Left Steer Wheel", 0.64f, 0.84f, 1, 32, 18, true);
+                truck_wheel(st, "Right Steer Wheel", "Right Steer Wheel", 0.64f, -0.84f, -1, 32, 18, true);
+                add("Truck Steer Wheels", rig, st, true);
+                std::vector<MPiece> dr;
+                truck_wheel(dr, "Left Outer Drive Wheel", "Left Drive Wheels", -0.62f, 0.86f, 1, 32, 18, true);
+                truck_wheel(dr, "Left Inner Drive Wheel", "Left Drive Wheels", -0.62f, 0.56f, 1, 32, 18, false);
+                truck_wheel(dr, "Right Outer Drive Wheel", "Right Drive Wheels", -0.62f, -0.86f, -1, 32, 18, true);
+                truck_wheel(dr, "Right Inner Drive Wheel", "Right Drive Wheels", -0.62f, -0.56f, -1, 32, 18, false);
+                add("Truck Dual Drive Wheels", rig, dr, true);
+                std::vector<MPiece> tw;
+                truck_wheel(tw, "Left Trailer Wheel", "Left Trailer Wheel", -0.1f, 0.84f, 1, 21, 13, false);
+                truck_wheel(tw, "Right Trailer Wheel", "Right Trailer Wheel", -0.1f, -0.84f, -1, 21, 13, false);
+                add("Trailer Wheels", {"trailer", "camper"}, tw, true);
+            }
+            // ATVs and karts
+            add("Front Rack", small, {F("Front Rack", "Front Rack", Shape::box, 2, {0.70f, 0.62f, 0}, {30, 2, 50}, black),
+                                      F("Front Rack Rail", "Front Rack", Shape::box, 2, {0.86f, 0.66f, 0}, {2, 6, 50}, black)});
+            add("Rear Rack", small, {F("Rear Rack", "Rear Rack", Shape::box, 2, {-0.72f, 0.64f, 0}, {34, 2, 52}, black),
+                                     F("Rear Rack Rail", "Rear Rack", Shape::box, 2, {-0.90f, 0.68f, 0}, {2, 6, 52}, black)});
+            add("Winch", small, {F("Winch Drum", "Winch", Shape::round, 3, {0.92f, 0.28f, 0}, {8, 22, 8}, dark, 0, {90, 0, 0}),
+                                 F("Winch Hook", "Winch", Shape::box, 3, {0.99f, 0.26f, 0}, {3, 4, 2}, red)});
+            add("Bumper Guard", small, {F("Bumper Guard", "Bumper Guard", Shape::box, 2, {1.0f, 0.30f, 0}, {4, 16, 44}, black, 0)});
+            add("Nerf Bars", small, {F("Left Nerf Bar", "Nerf Bars", Shape::round, 3, {0, 0.16f, 0.95f}, {3, 70, 3}, chrome, 5, {0, 0, 90}),
+                                     F("Right Nerf Bar", "Nerf Bars", Shape::round, 3, {0, 0.16f, -0.95f}, {3, 70, 3}, chrome, 5, {0, 0, 90})});
+        }
         v.push_back({"Four Wheels", {P("Left Front Wheel", Shape::wheel, 3, {100, g + 24, 62}, {48, 48, 20}, {0.7f, 0.7f, 0.7f}),
                                      P("Right Front Wheel", Shape::wheel, 3, {100, g + 24, -62}, {48, 48, 20}, {0.7f, 0.7f, 0.7f}),
                                      P("Left Rear Wheel", Shape::wheel, 3, {-100, g + 24, 62}, {48, 48, 20}, {0.7f, 0.7f, 0.7f}),
@@ -1590,19 +1782,28 @@ std::string piece_node(const MPiece& p) {
     return std::string(1, pre) + (p.part.empty() ? p.name : p.part);
 }
 
-ModelDoc starter_for_kind(const AssetPack& pack, const std::string& kind) {
+ModelDoc starter_for_kind(const AssetPack& pack, const std::string& kind_in) {
+    std::string kind = kind_in, file;
+    std::string label;
+    if (const size_t hash = kind_in.find('#'); hash != std::string::npos) {
+        kind = kind_in.substr(0, hash);
+        const KindProfile& kp = kind_profile(kind);
+        const int n = std::atoi(kind_in.c_str() + hash + 1);
+        if (n >= 0 && size_t(n) < kp.starters.size()) { label = kp.starters[size_t(n)].first; file = kp.starters[size_t(n)].second; }
+    }
     const KindProfile& k = kind_profile(kind);
+    if (file.empty()) file = k.starter;
     ModelDoc d;
     bool loaded = false;
-    if (!k.starter.empty()) {
-        if (auto j = pack.load_json("kinds/" + k.starter)) {
+    if (!file.empty()) {
+        if (auto j = pack.load_json("kinds/" + file)) {
             std::string err;
             loaded = model_from_json(*j, d, err);
         }
     }
     if (!loaded) d = k.id == "trailer" ? starter_trailer() : k.base == VehicleKind::bike ? starter_bike(0) : starter_model();
     d.kind = k.id;
-    d.name = "My " + k.label;
+    d.name = "My " + (label.empty() ? k.label : label);
     d.car_folder.clear();
     return d;
 }
@@ -1838,7 +2039,14 @@ void stretch_spin(MPiece& p, int axis, float new_size) {
 
 bool deformed(const MPiece& p) {
     return p.shape != Shape::mesh && (std::fabs(p.taper[0] - 1) > 1e-4f || std::fabs(p.taper[1] - 1) > 1e-4f || std::fabs(p.bend) > 1e-3f ||
-                                      p.fastback > 1e-3f);
+                                      p.fastback > 1e-3f || p.rake > 1e-3f);
+}
+
+float rake_drop(const MPiece& p, float px, float py, float rake) {
+    // the top falls away from 35% back from the front (+x) end; the bottom stays put
+    const float len = std::max(p.size.x, 0.01f), h = std::max(p.size.y, 0.01f), x0 = len * 0.15f;
+    const float s = std::clamp((px - x0) / (len * 0.5f - x0), 0.0f, 1.0f);
+    return std::clamp(rake, 0.0f, 1.0f) * 0.6f * std::max(0.0f, py + h * 0.5f) * s * s;  // steepest at the nose
 }
 
 namespace {
@@ -1846,7 +2054,7 @@ namespace {
 // the bend is smooth, then flat normals (smoothing, when on, runs after).
 void deform_local(std::vector<Vertex>& v, const MPiece& p) {
     const float len = std::max(p.size.x, 0.01f);
-    if (std::fabs(p.bend) > 1e-3f || p.fastback > 1e-3f) {
+    if (std::fabs(p.bend) > 1e-3f || p.fastback > 1e-3f || p.rake > 1e-3f) {
         for (int pass = 0; pass < (std::fabs(p.bend) > 1e-3f ? 3 : 2) && v.size() < 60000; ++pass) {
             std::vector<Vertex> out;
             out.reserve(v.size() * 4);
@@ -1872,6 +2080,7 @@ void deform_local(std::vector<Vertex>& v, const MPiece& p) {
             const float s = std::clamp((x0 - px) / (x0 + len * 0.5f), 0.0f, 1.0f);
             py -= std::min(p.fastback, 1.0f) * 0.98f * (py + h * 0.5f) * s;
         }
+        if (p.rake > 1e-3f) py -= rake_drop(p, px, py, p.rake);  // A6
         const float t = std::clamp(px / len + 0.5f, 0.0f, 1.0f);
         py *= 1 + (p.taper[0] - 1) * t;
         pz *= 1 + (p.taper[1] - 1) * t;
@@ -3056,6 +3265,7 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
         if (p.taper[0] != 1 || p.taper[1] != 1) e["taper"] = p.taper;
         if (p.bend != 0) e["bend"] = p.bend;
         if (p.fastback > 0) e["fastback"] = p.fastback;
+        if (p.rake > 0) e["rake"] = p.rake;
         if (p.roof) e["roof"] = true;
         if (!p.zone.empty()) e["zone"] = p.zone;
         if (p.with_wheel) e["with_wheel"] = true;
@@ -3063,6 +3273,7 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
         if (p.interior) e["interior"] = true;
         if (p.moves > 0) { e["moves"] = p.moves; e["move_amount"] = p.move_amount; }
         if (p.hitch) e["hitch"] = true;
+        if (p.steers) e["steers"] = true;
         if (p.spokes > 0) e["spokes"] = p.spokes;
         if (p.tyre > 0) e["tyre"] = p.tyre;
         if (!p.picture.empty()) { e["picture"] = p.picture; e["uv"] = p.uv; }
@@ -3095,7 +3306,10 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
     if (!doc.kind.empty() && doc.kind != "car") j["kind"] = doc.kind;
     if (!doc.kind.empty() && doc.kind != "car" && doc.upright) j["upright"] = true;
     if (!doc.engine.empty()) j["engine"] = doc.engine;
-    if (doc.prop) j["prop"] = {{"place", doc.place}, {"spot", doc.spot}, {"turn", doc.turn}};
+    if (doc.prop) {
+        j["prop"] = {{"place", doc.place}, {"spot", doc.spot}, {"turn", doc.turn}};
+        if (!doc.prop_unlock.empty()) j["prop"]["unlock"] = doc.prop_unlock;
+    }
     if (doc.stripe_set) j["stripe_guide"] = {{"centre_z", doc.stripe_z}, {"body_line_y", doc.stripe_y}};
     if (!doc.trims.empty()) { j["trims"] = doc.trims; j["trim_cars"] = doc.trim_cars; j["trim"] = doc.trim; }
     if (!doc.rules.empty()) {
@@ -3140,7 +3354,8 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
         const auto& pj = j["prop"];
         d.prop = true;
         d.place = pj.value("place", std::string("lot"));
-        if (d.place != "lot" && d.place != "stage") d.place.clear();
+        if (pj.contains("unlock") && pj["unlock"].is_string()) d.prop_unlock = pj["unlock"].get<std::string>().substr(0, 64);
+        if (d.place != "lot" && d.place != "lot2" && d.place != "stage" && d.place != "hall" && d.place != "workshop") d.place.clear();
         d.spot = std::clamp(pj.value("spot", 0), 0, 99);
         d.turn = std::fmod(pj.value("turn", 0.0f), 360.0f);
         d.kind = "car";
@@ -3232,7 +3447,9 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
             for (const char* z : kPaintZones)
                 if (*z && e["zone"].get<std::string>() == z) p.zone = z;
         p.fastback = std::clamp(e.value("fastback", 0.0f), 0.0f, 1.0f);
+        p.rake = std::clamp(e.value("rake", 0.0f), 0.0f, 1.0f);
         p.hitch = e.value("hitch", false);
+        p.steers = e.value("steers", false);
         p.moves = std::clamp(e.value("moves", 0), 0, kMoveKinds - 1);
         p.move_amount = std::clamp(e.value("move_amount", 0.0f), -400.0f, 400.0f);
         if (e.contains("part") && e["part"].is_string()) p.part = e["part"].get<std::string>().substr(0, 40);
@@ -3546,6 +3763,7 @@ OfficialStats official_stats(const AssetPack& pack) {
         if (info.kind != VehicleKind::car) continue;  // cars are guessed from cars only (bikes: suggest_bike_part)
         if (!info.kind_id.empty() && info.kind_id != "car") continue;  // semis, campers, RVs...: not cars to measure by
         if (!info.set.empty() || shipped_new_car_id(info.id) || shipped_rig_id(info.id)) continue;  // the 2002-2010 cars were measured by these
+        if (info.enhanced || buggy_id(info.id) || (info.id >= kFirstBikeId && info.id < 1000)) continue;  // not the buggies, nor ATVs or karts read before their types load
         CarDef def;
         std::string err;
         if (!load_cardef(pack, info.folder, def, err, false)) continue;  // the official cars as shipped
@@ -3747,6 +3965,14 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
                            {"angle", m.angle}, {"slide", {m.slide.x, m.slide.y, m.slide.z}}});
         spec.extra["moves"] = arr;
     }
+    {  // C1: the wheels that steer, each turning about its own middle
+        nlohmann::json arr = nlohmann::json::array();
+        std::set<std::string> seen;
+        for (const auto& p : doc.pieces)
+            if (p.steers && p.shape == Shape::wheel && !p.hidden && seen.insert(piece_node(p)).second)
+                arr.push_back({{"node", piece_node(p)}, {"pivot", {p.pos.x, p.pos.y, p.pos.z}}});
+        if (!arr.empty()) spec.extra["steers"] = arr;
+    }
     {  // A7: where decals may go (the marked pieces' meshes)
         std::vector<std::string> spots;
         for (const auto& p : doc.pieces)
@@ -3805,6 +4031,8 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
         if (auto it = spec.extra.find("wheels"); it != spec.extra.end() && it->is_array())
             for (auto& w : *it) if (w.is_object() && w.contains("at")) turn_json(w["at"]);
         if (auto it = spec.extra.find("hitch"); it != spec.extra.end() && it->is_object() && it->contains("at")) turn_json((*it)["at"]);
+        if (auto it = spec.extra.find("steers"); it != spec.extra.end() && it->is_array())
+            for (auto& w : *it) if (w.is_object() && w.contains("pivot")) turn_json(w["pivot"]);
         if (auto it = spec.extra.find("stripe_guide"); it != spec.extra.end() && it->is_object())  // turned: across flips
             (*it)["centre_z"] = -(*it)["centre_z"].get<float>();
         if (auto it = spec.extra.find("moves"); it != spec.extra.end() && it->is_array())
@@ -3822,7 +4050,7 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
         if (auto oj = old_pack.load_json("cars/" + folder + "/car.json"); oj && oj->is_object())  // the editor's own fields
             for (const auto& [k, v] : oj->items())
                 if (k != "name" && k != "id" && k != "min_skill" && k != "sounds" && k != "source" && k != "parts" &&
-                    k != "engine" && k != "kind" && k != "upright" && k != "wheels" && k != "decal_spots" && k != "interior" && k != "moves" && k != "hitch" && k != "roof" &&
+                    k != "engine" && k != "kind" && k != "upright" && k != "wheels" && k != "decal_spots" && k != "interior" && k != "moves" && k != "hitch" && k != "roof" && k != "steers" &&
                     k != "paint_zones" && k != "stripe_guide" && k != "with_wheel")
                     spec.extra[k] = v;
         id = old.id;
@@ -3961,6 +4189,10 @@ StandardResult model_standard(const ModelDoc& doc) {
 
 std::vector<ModelIssue> check_model(const ModelDoc& doc) {
     std::vector<ModelIssue> out;
+    if (!doc.prop && doc.source_car.empty()) {  // A3: within its type's triangle budget
+        const size_t n = model_triangles(doc), most = size_t(kind_profile(doc.kind).tri_budget);
+        if (n > most) out.push_back({-1, "Triangles: " + std::to_string(n) + " of " + std::to_string(most) + " (lower Detail or Steps on big pieces)"});
+    }
     if (!doc.prop) {  // Fett's rule: every vehicle gets its standard stock parts and upgrades
         const StandardResult sr = model_standard(doc);
         for (const auto* r : sr.missing_stock)
@@ -4747,6 +4979,113 @@ int ModelCreator::add_brakes() {
     return int(rules.size());
 }
 
+bool ModelCreator::set_edges(float crease, float shoulder, float sy, float slope) {
+    if (selected < 0) { status = "Pick a piece first."; return false; }
+    if (doc.pieces[size_t(selected)].shape == Shape::mesh) { status = "Original pieces keep their shape."; return false; }
+    begin_edit();
+    MPiece& p = doc.pieces[size_t(selected)];
+    p.crease = std::clamp(crease, 0.0f, 89.0f);
+    p.shoulder = std::clamp(shoulder, 0.0f, 30.0f);
+    p.shoulder_y = sy;
+    p.shoulder_slope = std::clamp(slope, -1.0f, 1.0f);
+    if (p.crease > 0 || p.shoulder > 0) p.smooth = true;  // the lines only show on smooth pieces
+    sync_partner(selected);
+    status = p.shoulder > 0 ? "Shoulder line set (the same height on every panel that has one)." : "Edges set.";
+    done();
+    return true;
+}
+
+bool ModelCreator::set_corners(float front, float middle, float back) {
+    if (selected < 0 || doc.pieces[size_t(selected)].shape != Shape::shell) { status = "Pick a shell piece first."; return false; }
+    begin_edit();
+    MPiece& p = doc.pieces[size_t(selected)];
+    float lo = 1e9f, hi = -1e9f;
+    for (const auto& s : p.sections) { lo = std::min(lo, s[0]); hi = std::max(hi, s[0]); }
+    const float mid = (lo + hi) * 0.5f, half = std::max(1e-3f, (hi - lo) * 0.5f);
+    front = std::clamp(front, 0.0f, 1.0f); middle = std::clamp(middle, 0.0f, 1.0f); back = std::clamp(back, 0.0f, 1.0f);
+    for (auto& s : p.sections) {  // the piece's +x end is its front (front wheels are at +x)
+        const float t = (s[0] - mid) / half;
+        s[5] = t > 0 ? middle + (front - middle) * t : middle + (back - middle) * -t;
+    }
+    sync_partner(selected);
+    status = "Corners set: sharp ends read crisp, round ones soft.";
+    done();
+    return true;
+}
+
+bool ModelCreator::add_glass_band(float width) { return add_edge_band(width, false); }
+bool ModelCreator::add_seam_line(float width) { return add_edge_band(width, true); }
+
+bool ModelCreator::add_edge_band(float width, bool seam) {
+    if (selected < 0) { status = seam ? "Pick a panel first." : "Pick a glass piece first."; return false; }
+    const MPiece g = doc.pieces[size_t(selected)];
+    const bool glass = g.finish == 4 || g.zone == "glass";
+    if (!seam && !glass) { status = "Only glass pieces get a band."; return false; }
+    if (seam && glass) { status = "Glass gets a band, not a seam."; return false; }
+    if (g.shape != Shape::box && g.shape != Shape::outline) {
+        status = seam ? "Seams go round box and outline panels." : "Bands go round box and outline glass.";
+        return false;
+    }
+    if (doc.pieces.size() >= kMaxPieces) { status = "Too many pieces."; return false; }
+    width = seam ? std::clamp(width, 0.2f, 2.0f) : std::clamp(width, 0.5f, 8.0f);
+    MPiece b = new_piece(Shape::tube, doc);
+    b.name = g.name + (seam ? " Seam" : " Band");
+    b.part = g.part;
+    b.node = g.node;
+    b.region = g.region;
+    b.pos = g.pos;
+    b.rot = g.rot;
+    b.color[0] = b.color[1] = b.color[2] = seam ? 0.02f : 0.04f;
+    b.paint = false;
+    b.finish = seam ? 0 : 9;  // a seam is a plain dark gap; a band is rubber
+    b.zone.clear();
+    b.smooth = true;
+    b.path.clear();
+    // a band's middle sits just inside the glass's edge; a seam sits on the panel's edge, on its outer face
+    // (the side away from the middle of the vehicle), so it shows as a dark gap between this panel and the next
+    const float in = seam ? width * 0.25f : width * 0.5f;
+    auto outer = [&](int axis, float half) {
+        const float c = axis == 0 ? g.pos.x : axis == 1 ? g.pos.y : g.pos.z;
+        return seam ? (c < -1 ? -half : half) : 0.0f;
+    };
+    if (g.shape == Shape::outline && g.points.size() >= 3) {
+        float lx = 1e9f, hx = -1e9f, ly = 1e9f, hy = -1e9f;
+        for (const auto& q : g.points) { lx = std::min(lx, q[0]); hx = std::max(hx, q[0]); ly = std::min(ly, q[1]); hy = std::max(hy, q[1]); }
+        const float kx = g.size.x / std::max(1e-3f, hx - lx), ky = g.size.y / std::max(1e-3f, hy - ly);
+        const float cx = (lx + hx) * 0.5f, cy = (ly + hy) * 0.5f;
+        for (const auto& q : g.points) {
+            float x = (q[0] - cx) * kx, y = (q[1] - cy) * ky;
+            const float len = std::sqrt(x * x + y * y);
+            if (len > in) { x -= x / len * in; y -= y / len * in; }
+            b.path.push_back({x, y, outer(2, g.size.z * 0.5f)});
+        }
+    } else {  // a box: round the edge of its two big sides (the thin axis is across the glass)
+        const float s[3] = {g.size.x, g.size.y, g.size.z};
+        int thin = 0;
+        for (int k = 1; k < 3; ++k) if (s[k] < s[thin]) thin = k;
+        const int a = thin == 0 ? 1 : 0, c = thin == 2 ? 1 : 2;
+        const float ha = std::max(0.5f, s[a] * 0.5f - in), hc = std::max(0.5f, s[c] * 0.5f - in);
+        const float corner[4][2] = {{-ha, -hc}, {ha, -hc}, {ha, hc}, {-ha, hc}};
+        for (const auto& k : corner) {
+            std::array<float, 3> q{0, 0, 0};
+            q[size_t(a)] = k[0];
+            q[size_t(c)] = k[1];
+            q[size_t(thin)] = outer(thin, s[thin] * 0.5f);
+            b.path.push_back(q);
+        }
+    }
+    if (b.path.size() < 3) { status = seam ? "That panel has no edge to follow." : "That glass has no edge to follow."; return false; }
+    b.path.push_back(b.path.front());  // round the whole edge
+    b.thick = width;
+    fit_tube_size(b);
+    begin_edit();
+    doc.pieces.push_back(std::move(b));
+    selected = int(doc.pieces.size()) - 1;
+    status = seam ? "Added a seam round the panel (it comes off with the panel)." : "Added a black band round the glass (it comes off with the glass).";
+    done();
+    return true;
+}
+
 bool ModelCreator::set_curve(float bulge, float bow) {
     if (selected < 0) { status = "Pick a piece first."; return false; }
     MPiece& p0 = doc.pieces[size_t(selected)];
@@ -4775,6 +5114,50 @@ bool ModelCreator::set_shape_bend(float ty, float tz, float bend, float fastback
     if (fastback >= 0) p.fastback = std::clamp(fastback, 0.0f, 1.0f);
     sync_partner(selected);
     status = deformed(p) ? "Shaped." : "Back to straight.";
+    done();
+    return true;
+}
+
+bool ModelCreator::set_rake(float rake) {
+    if (selected < 0) { status = "Pick a body piece first."; return false; }
+    if (doc.pieces[size_t(selected)].shape == Shape::mesh) { status = "Original pieces keep their shape."; return false; }
+    rake = std::clamp(rake, 0.0f, 1.0f);
+    const MPiece body = doc.pieces[size_t(selected)];
+    if (std::fabs(body.rake - rake) < 1e-4f) return true;
+    begin_edit();
+    doc.pieces[size_t(selected)].rake = rake;
+    // the lamps, grille and badges on the nose follow it down and tip with the slope
+    int moved = 0;
+    const bool square = std::fabs(body.rot.x) < 0.01f && std::fabs(body.rot.y) < 0.01f && std::fabs(body.rot.z) < 0.01f;
+    for (size_t i = 0; i < doc.pieces.size() && square; ++i) {
+        if (int(i) == selected) continue;
+        MPiece& q = doc.pieces[i];
+        std::string n = q.name + " " + q.part;
+        for (char& c : n) c = char(std::tolower(static_cast<unsigned char>(c)));
+        const bool nose = n.find("lamp") != std::string::npos || n.find("light") != std::string::npos ||
+                          n.find("grille") != std::string::npos || n.find("badge") != std::string::npos ||
+                          n.find("emblem") != std::string::npos || q.finish == 1 || q.finish == 2;
+        if (!nose) continue;
+        const float lx = q.pos.x - body.pos.x, ly = q.pos.y - body.pos.y, lz = q.pos.z - body.pos.z;
+        if (std::fabs(lz) > body.size.z * 0.5f + 4 || lx < body.size.x * 0.15f || lx > body.size.x * 0.5f + 8) continue;
+        // where it sat before any rake (the drop grows with height, so undo the old one first)
+        const float xr = std::min(lx, body.size.x * 0.5f), h2 = body.size.y * 0.5f;
+        const float k_old = rake_drop(body, xr, 1 - h2, body.rake);  // drop per unit of height there
+        const float y0 = k_old < 0.99f ? (ly + k_old * h2) / (1 - k_old) : ly;
+        const float before = rake_drop(body, xr, y0, body.rake);
+        const float after = rake_drop(body, xr, y0, rake);
+        if (std::fabs(after - before) < 1e-3f) continue;
+        // the slope there (how much more it drops a little further forward) tips the piece
+        auto slope = [&](float r) {
+            const float x = std::min(lx, body.size.x * 0.5f - 1);
+            return std::atan(rake_drop(body, x + 1, y0, r) - rake_drop(body, x, y0, r)) * 180 / kPi;
+        };
+        q.pos.y -= after - before;
+        q.rot.z -= slope(rake) - slope(body.rake);
+        ++moved;
+    }
+    sync_partner(selected);
+    status = rake > 0 ? "Raked nose" + std::string(moved ? ": the lamps and grille follow." : ".") : "Nose level again.";
     done();
     return true;
 }
@@ -4875,16 +5258,105 @@ const char* ModelCreator::light_name(int l) {
     return n[std::clamp(l, 0, 3)];
 }
 
-std::vector<ModelCreator::ToolRow> ModelCreator::tool_rows() const {
+namespace {
+constexpr float kTireRubber[ModelCreator::kTireRubbers][3] = {
+    {0.075f, 0.075f, 0.08f}, {0.17f, 0.17f, 0.18f}, {0.36f, 0.36f, 0.37f}, {0.44f, 0.33f, 0.21f}};
+
+// A made tire (tyregen.h) as original-style (mesh) pieces, each around its own middle: the rubber, then each ring.
+void tire_pieces(const TireSpec& spec, Vec3 size, float side, const std::string& node, ModelDoc& d) {
+    int n = 0;
+    for (auto& tp : make_tire(spec, {0, 0, 0}, size.y * 0.5f, size.z, side)) {
+        if (tp.verts.size() < 3) continue;
+        MPiece p;
+        p.shape = Shape::mesh;
+        p.node = node;
+        p.region = 3;
+        p.part = node.size() > 1 ? node.substr(1) : node;
+        p.name = tp.rubber ? std::string("Rubber") : "Ring " + std::to_string(++n);
+        Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+        for (const auto& v : tp.verts) {
+            lo = {std::min(lo.x, v.pos[0]), std::min(lo.y, v.pos[1]), std::min(lo.z, v.pos[2])};
+            hi = {std::max(hi.x, v.pos[0]), std::max(hi.y, v.pos[1]), std::max(hi.z, v.pos[2])};
+        }
+        const Vec3 c = (lo + hi) * 0.5f;
+        p.pos = c;
+        p.base = {std::max(hi.x - lo.x, 0.01f), std::max(hi.y - lo.y, 0.01f), std::max(hi.z - lo.z, 0.01f)};
+        p.size = p.base;
+        for (auto v : tp.verts) {
+            v.pos[0] -= c.x; v.pos[1] -= c.y; v.pos[2] -= c.z;
+            p.mesh.push_back(v);
+        }
+        for (int k = 0; k < 3; ++k) p.color[k] = std::clamp(tp.color[k], 0.0f, 1.0f);
+        d.pieces.push_back(std::move(p));
+    }
+}
+
+constexpr const char* kWheelPos[4] = {"fl", "fr", "bl", "br"};
+constexpr const char* kWheelPre[4] = {"Front Left ", "Front Right ", "Back Left ", "Back Right "};
+std::string without_wheel_prefix(std::string n) {
+    for (const char* pre : kWheelPre)
+        if (n.rfind(pre, 0) == 0) return n.substr(std::strlen(pre));
+    return n;
+}
+float wheel_side(const std::string& spot) { return spot.size() > 7 && spot[7] == 'r' ? 1.0f : -1.0f; }  // wheel_fr
+
+std::string class_label(const std::string& c) {
+    static const std::map<std::string, std::string> names = {
+        {"classiccar", "classic car"}, {"oldtruck", "old truck"}, {"truck_md", "medium truck"}, {"hd", "heavy duty"},
+        {"rv", "RV"}, {"suv", "SUV"}, {"hotrod", "hot rod"}};
+    const auto it = names.find(c);
+    return it != names.end() ? it->second : c;
+}
+}  // namespace
+
+const char* prop_place_name(const std::string& place) {
+    return place == "lot" ? "the car lot" : place == "lot2" ? "the car lot, second row" : place == "stage" ? "the auction stage"
+         : place == "hall" ? "the auction hall" : place == "workshop" ? "the workshop bay" : "nowhere (put away)";
+}
+
+std::vector<ModelCreator::ToolRow> ModelCreator::all_tool_rows() const {
     std::vector<ToolRow> v;
     const bool sel = selected >= 0;
     const bool wheel = sel && axle_of(selected) >= 0;
+    if (part_mode && tools_classes) {  // Fits classes: tick the vehicle classes the part is made for
+        v.push_back({"classes_back", "< Back to the tools"});
+        v.push_back({"cls:*", part.classes.empty() ? "[x] Any vehicle" : "[ ] Any vehicle (clears the ticks)"});
+        for (const auto& c : class_names) {
+            const bool on = std::find(part.classes.begin(), part.classes.end(), c) != part.classes.end();
+            v.push_back({"cls:" + c, std::string(on ? "[x] " : "[ ] ") + class_label(c)});
+        }
+        return v;
+    }
     if (can_redo()) v.push_back({"redo", "Redo (Ctrl+Y)"});
+    if (part_mode) {  // the part's own setup that the SETUP panel has no room for, then the shape tools
+        v.push_back({"part_tire", part.tire.is_object() ? "Tire maker: change the tread, rubber and sidewall..."
+                                                        : "Tire maker: make this part a tire (tread, rubber, sidewall)..."});
+        v.push_back({"part_sizes", std::string("Comes in tire sizes (Stock, Big, Huge, Wide): ") + (part.sizes ? "on" : "off")});
+        if (part.sizes) v.push_back({"part_stripe", "Whitewall style: " + sidewall_name(part.stripe) + " (click for the next)"});
+        v.push_back({"part_stance", std::string("Stance kit step: ") + (part.stance_step.empty() ? "none" : stance_step_label(part.stance_step)) +
+                                        " (click for the next)"});
+        std::string cls;
+        for (size_t i = 0; i < part.classes.size() && i < 3; ++i) cls += (i ? ", " : "") + class_label(part.classes[i]);
+        if (part.classes.size() > 3) cls += " +" + std::to_string(part.classes.size() - 3);
+        v.push_back({"part_classes", "Fits classes: " + (cls.empty() ? std::string("any vehicle") : cls) + "..."});
+        v.push_back({"view:front", "View: front"});
+        v.push_back({"view:side", "View: side"});
+        v.push_back({"view:top", "View: top"});
+        v.push_back({"view:flat", "View: flat on/off"});
+        v.push_back({"view:light", std::string("Light: ") + light_name(light_preview) + " (click for the next)"});
+        if (sel) v.push_back({"repeat_row", "Repeat in a row..."});
+        if (sel) v.push_back({"repeat_ring", "Repeat around a circle..."});
+        if (sel) v.push_back({"shape", "Taper and bend..."});
+        v.push_back({"add:spin", "New spin shape (rims, lamps, tanks)"});
+        v.push_back({"measure", "Measure between two pieces"});
+        v.push_back({"photo", "Photo of the part"});
+        return v;
+    }
     if (doc.prop) {  // where the prop stands (B17)
-        const char* where = doc.place == "lot" ? "the car lot" : doc.place == "stage" ? "the auction stage" : "nowhere (put away)";
-        v.push_back({"prop_place", std::string("Stands on: ") + where});
+        v.push_back({"prop_place", std::string("Stands on: ") + prop_place_name(doc.place)});
         if (!doc.place.empty()) v.push_back({"prop_spot", "Spot " + std::to_string(doc.spot + 1) + " of " + std::to_string(prop_spots(doc.place)) + ": next spot"});
         v.push_back({"prop_turn", "Turn it a quarter round"});
+        v.push_back({"prop_unlock", std::string("Shows: ") + (doc.prop_unlock.empty() ? "always" : doc.prop_unlock == "secret" ? "once the game hands it out" : "after a goal (" + doc.prop_unlock + ")") + " (click for the next)"});
     }
     v.push_back({"view:front", "View: front"});
     v.push_back({"view:side", "View: side"});
@@ -4935,10 +5407,20 @@ std::vector<ModelCreator::ToolRow> ModelCreator::tool_rows() const {
     if (sel) v.push_back({"repeat_row", "Repeat in a row..."});
     if (sel) v.push_back({"repeat_ring", "Repeat around a circle..."});
     if (sel) v.push_back({"shape", "Taper and bend..."});
+    if (sel && doc.pieces[size_t(selected)].shape != Shape::mesh) v.push_back({"edges", "Crease and shoulder line..."});
+    if (sel && !doc.prop && doc.pieces[size_t(selected)].shape != Shape::mesh) v.push_back({"rake", "Raked nose..."});
+    if (sel && doc.pieces[size_t(selected)].shape == Shape::shell) v.push_back({"corners", "Corners: sharp or round at each end..."});
+    if (sel && (doc.pieces[size_t(selected)].finish == 4 || doc.pieces[size_t(selected)].zone == "glass") &&
+        (doc.pieces[size_t(selected)].shape == Shape::box || doc.pieces[size_t(selected)].shape == Shape::outline))
+        v.push_back({"glass_band", "Black band round the glass..."});
+    if (sel && !doc.prop && doc.pieces[size_t(selected)].finish != 4 && doc.pieces[size_t(selected)].zone != "glass" &&
+        (doc.pieces[size_t(selected)].shape == Shape::box || doc.pieces[size_t(selected)].shape == Shape::outline))
+        v.push_back({"seam", "Seam line round this panel..."});
     v.push_back({"add:spin", "New spin shape (rims, lamps, tanks)"});
     if (!axles().empty()) v.push_back({"axle_add", "Add an axle behind the last one"});
     if (wheel) v.push_back({"axle_remove", "Remove this wheel's axle"});
     if (wheel) v.push_back({"duals", "Twin wheels on this axle on/off"});
+    if (wheel) v.push_back({"steering", doc.pieces[size_t(selected)].steers ? "This axle steers: on (turned on the auction stage)" : "This axle steers: off"});
     if (!doc.prop)
         v.push_back({"engine", "Engine sound: " + (doc.engine.empty() ? std::string("the original") : engine_type_name(doc.engine)) + "..."});
     v.push_back({"measure", "Measure between two pieces"});
@@ -4949,12 +5431,53 @@ std::vector<ModelCreator::ToolRow> ModelCreator::tool_rows() const {
     return v;
 }
 
-void ModelCreator::list_tools() {
+const char* ModelCreator::tool_group_name(int g) {
+    static const char* n[kToolGroups] = {"View", "Shape", "Paint", "Parts", "Vehicle", "Checks"};
+    return n[std::clamp(g, 0, kToolGroups - 1)];
+}
+
+int ModelCreator::tool_group_of(const std::string& id) {
+    auto is = [&](std::initializer_list<const char*> l) {
+        for (const char* k : l) if (id == k || (k[std::strlen(k) - 1] == ':' && id.rfind(k, 0) == 0)) return true;
+        return false;
+    };
+    if (is({"view:", "measure", "ghost", "photo", "show_open"})) return 0;
+    if (is({"repeat_row", "repeat_ring", "shape", "edges", "rake", "corners", "add:spin", "axle_add", "axle_remove", "duals", "steering", "sit_on_body", "chrome_shell", "moves"})) return 1;
+    if (is({"roof", "zone", "glass_band", "seam", "stripe_line", "stripe_centre", "stripe_auto", "paint_preview"})) return 2;
+    if (is({"decal", "interior", "with_wheel", "hitch", "brakes", "standard_parts"})) return 3;
+    if (is({"engine", "prop_place", "prop_spot", "prop_turn", "prop_unlock", "remake_fresh"})) return 4;
+    if (is({"check", "backups"})) return 5;
+    return -1;  // stays on the first page (Redo)
+}
+
+std::vector<ModelCreator::ToolRow> ModelCreator::tool_rows() const {
+    std::vector<ToolRow> all = all_tool_rows();
+    if (part_mode) return all;
+    std::vector<ToolRow> v;
+    if (tools_group >= 0) {
+        v.push_back({"group_back", std::string("< ") + tool_group_name(tools_group) + ": back to the groups"});
+        for (const auto& r : all) if (tool_group_of(r.id) == tools_group) v.push_back(r);
+        return v;
+    }
+    int count[kToolGroups] = {};
+    for (const auto& r : all) {
+        const int g = tool_group_of(r.id);
+        if (g < 0) v.push_back(r);
+        else ++count[g];
+    }
+    for (int g = 0; g < kToolGroups; ++g)
+        if (count[g] > 0) v.push_back({"group:" + std::to_string(g), std::string(tool_group_name(g)) + " (" + std::to_string(count[g]) + ")..."});
+    return v;
+}
+
+void ModelCreator::list_tools(bool again) {
+    const int keep = picker_scroll;
+    if (!again) { tools_classes = false; tools_group = -1; }
     pick = Pick::tools;
     picker_files.clear();
     tool_ids.clear();
     for (const auto& r : tool_rows()) { picker_files.push_back(r.label); tool_ids.push_back(r.id); }
-    picker_scroll = 0;
+    picker_scroll = again ? std::clamp(keep, 0, std::max(0, int(picker_files.size()) - 1)) : 0;
     picker_open = true;
     picker_hover = -1;
     picker_find.clear();
@@ -4964,10 +5487,82 @@ std::string ModelCreator::run_tool(const std::string& id) {
     cancel_tool();
     const MPiece* p = selected >= 0 ? &doc.pieces[size_t(selected)] : nullptr;
     if (id == "redo") { if (!redo()) status = "Nothing to redo."; return {}; }
+    if (id.rfind("group:", 0) == 0) { tools_group = std::clamp(std::atoi(id.c_str() + 6), 0, kToolGroups - 1); return "relist_top"; }
+    if (id == "group_back") { tools_group = -1; return "relist_top"; }
+    if (part_mode) {  // the part's wheel, stance and class setup (library part fields; kit entries carry them)
+        auto changed = [&](const std::string& s) { status = s; dirty_ = true; ++version_; };
+        if (id == "part_classes") { tools_classes = true; return "relist_top"; }
+        if (id == "classes_back") { tools_classes = false; return "relist_top"; }
+        if (id.rfind("cls:", 0) == 0) {
+            const std::string c = id.substr(4);
+            if (c == "*") part.classes.clear();
+            else if (auto it = std::find(part.classes.begin(), part.classes.end(), c); it != part.classes.end()) part.classes.erase(it);
+            else part.classes.push_back(c);
+            changed(part.classes.empty() ? "Fits any vehicle." : "Fits only the ticked classes.");
+            return "relist";
+        }
+        if (id == "part_sizes") {
+            part.sizes = !part.sizes;
+            if (!part.sizes) part.stripe.clear();
+            changed(part.sizes ? "Comes in Stock, Big and Huge, Normal and Wide, like the game's tires." : "One size only.");
+            return "relist";
+        }
+        if (id == "part_stripe") {
+            const auto& st = stripe_styles();
+            auto it = std::find(st.begin(), st.end(), part.stripe);
+            part.stripe = it == st.end() ? st.front() : it + 1 == st.end() ? std::string() : *(it + 1);
+            changed("Whitewall style: " + sidewall_name(part.stripe) + ".");
+            return "relist";
+        }
+        if (id == "part_stance") {
+            std::vector<std::string> steps{""};
+            for (const char* k : kStanceSteps) steps.push_back(k);
+            auto it = std::find(steps.begin(), steps.end(), part.stance_step);
+            part.stance_step = it == steps.end() || it + 1 == steps.end() ? std::string() : *(it + 1);
+            changed(part.stance_step.empty() ? "Not a stance kit." : std::string("A stance kit: ") + stance_step_label(part.stance_step) + ".");
+            return "relist";
+        }
+        if (id == "part_tire") {
+            int tread = 1, rubber = 0, side = 0;
+            TireSpec t;
+            std::string err;
+            if (part.tire.is_object() && tire_spec_from_json(part.tire, t, err)) {
+                tread = int(t.tread);
+                float best = 1e9f;  // the nearest of the rubbers
+                for (int i = 0; i < kTireRubbers; ++i) {
+                    float dd = 0;
+                    for (int k = 0; k < 3; ++k) dd += (t.rubber[k] - kTireRubber[i][k]) * (t.rubber[k] - kTireRubber[i][k]);
+                    if (dd < best) { best = dd; rubber = i; }
+                }
+            }
+            const auto& st = stripe_styles();
+            if (auto it = std::find(st.begin(), st.end(), part.stripe); it != st.end()) side = 1 + int(it - st.begin());
+            std::vector<std::string> rubbers, sides{"Plain"};
+            for (int i = 0; i < kTireRubbers; ++i) rubbers.push_back(tire_rubber_name(i));
+            for (const auto& s : st) sides.push_back(sidewall_name(s));
+            active_tool = "tire";
+            tool_opts = {{"Tread", float(tread), 0, 2, true, {"Smooth", "Street", "Mud"}},
+                         {"Rubber", float(rubber), 0, float(kTireRubbers - 1), true, rubbers},
+                         {"Sidewall", float(side), 0, float(sides.size() - 1), true, sides}};
+            status = "Tire maker: pick the tread, rubber and sidewall, then APPLY. It replaces the part's shapes.";
+            return {};
+        }
+    }
+    if (doc.prop && id == "prop_unlock") {  // D1: always, secret, then each goal
+        std::vector<std::string> keys{"", "secret"};
+        for (const char* g : {"jobs25", "rival", "pickett", "trackday", "santa", "scrap150", "fit1000", "badges30", "chapters"}) keys.push_back(g);
+        auto it = std::find(keys.begin(), keys.end(), doc.prop_unlock);
+        begin_edit();
+        doc.prop_unlock = it == keys.end() || it + 1 == keys.end() ? std::string() : *(it + 1);
+        status = doc.prop_unlock.empty() ? "Shows always." : "Kept away until it opens.";
+        done();
+        return "relist";
+    }
     if (doc.prop && (id == "prop_place" || id == "prop_spot" || id == "prop_turn")) {
         begin_edit();
         if (id == "prop_place") {
-            doc.place = doc.place == "lot" ? "stage" : doc.place == "stage" ? "" : "lot";
+            doc.place = doc.place == "lot" ? "lot2" : doc.place == "lot2" ? "stage" : doc.place == "stage" ? "hall"
+                      : doc.place == "hall" ? "workshop" : doc.place == "workshop" ? "" : "lot";
             doc.spot = 0;
         } else if (id == "prop_spot" && prop_spots(doc.place) > 0) {
             doc.spot = (doc.spot + 1) % prop_spots(doc.place);
@@ -4975,7 +5570,7 @@ std::string ModelCreator::run_tool(const std::string& id) {
             doc.turn = std::fmod(doc.turn + 90, 360.0f);
         }
         status = doc.place.empty() ? "Put away: it won't show anywhere."
-                                   : std::string(doc.place == "lot" ? "On the car lot" : "On the auction stage") + ", spot " +
+                                   : std::string("On ") + prop_place_name(doc.place) + ", spot " +
                                          std::to_string(doc.spot + 1) + ", turned " + std::to_string(int(doc.turn)) + ". Save to see it there.";
         done();
         return {};
@@ -5049,6 +5644,7 @@ std::string ModelCreator::run_tool(const std::string& id) {
     }
     if (id == "axle_remove") { remove_axle(); return {}; }
     if (id == "duals") { toggle_duals(); return {}; }
+    if (id == "steering") { toggle_steering(); return {}; }
     if (id == "add:spin") { add(Shape::spin); return {}; }
     if (id == "measure") { measure_from = selected; status = selected >= 0 ? "Now click the other piece." : "Click the first piece."; measuring = true; return {}; }
     if (id == "repeat_row" && p) {
@@ -5075,6 +5671,46 @@ std::string ModelCreator::run_tool(const std::string& id) {
         status = "How it opens. The whole part moves; the game opens it on the auction stage.";
         return {};
     }
+    if (id == "edges" && p) {
+        active_tool = id;
+        tool_opts = {{"Crease degrees", p->crease, 0, 89}, {"Shoulder degrees", p->shoulder, 0, 30},
+                     {"Shoulder height", p->shoulder > 0 ? p->shoulder_y : p->pos.y, -500, 500, false},
+                     {"Shoulder slope %", p->shoulder_slope * 100, -100, 100}};
+        status = "Crease: how sharp an angle stays a hard line (0 = usual). Shoulder: a lit character line along the side.";
+        return {};
+    }
+    if (id == "corners" && p && p->shape == Shape::shell && !p->sections.empty()) {
+        active_tool = id;
+        const auto secs = p->sections;
+        float lo = 1e9f, hi = -1e9f;
+        for (const auto& s : secs) { lo = std::min(lo, s[0]); hi = std::max(hi, s[0]); }
+        auto at = [&](float x) {  // the section nearest x
+            float best = 1e9f, r = 0.5f;
+            for (const auto& s : secs) if (std::fabs(s[0] - x) < best) { best = std::fabs(s[0] - x); r = s[5]; }
+            return r * 100;
+        };
+        tool_opts = {{"Front end %", at(hi), 0, 100}, {"Middle %", at((lo + hi) * 0.5f), 0, 100}, {"Back end %", at(lo), 0, 100}};
+        status = "Corner roundness along the shell: 0 sharp, 100 round. Slices between blend.";
+        return {};
+    }
+    if (id == "rake" && p) {
+        active_tool = id;
+        tool_opts = {{"Rake %", p->rake * 100, 0, 100}};
+        status = "Slopes the top of the front down; lamps, grille and badges on the nose follow it.";
+        return {};
+    }
+    if (id == "seam" && p) {
+        active_tool = id;
+        tool_opts = {{"Seam width", 0.6f, 0.2f, 2, false}};
+        status = "A thin dark gap round the panel, so doors, hood and trunk read as separate panels.";
+        return {};
+    }
+    if (id == "glass_band" && p) {
+        active_tool = id;
+        tool_opts = {{"Band width", 2, 1, 8}};
+        status = "A black rubber band round the edge of the glass, as on real cars.";
+        return {};
+    }
     if (id == "shape" && p) {
         active_tool = id;
         tool_opts = {{"End height %", p->taper[0] * 100, 5, 300}, {"End width %", p->taper[1] * 100, 5, 300},
@@ -5099,6 +5735,12 @@ bool ModelCreator::apply_tool() {
         ok = set_shape_bend(val(0) / 100, val(1) / 100, val(2), val(3) / 100);
         if (ok && tool_opts.size() >= 6) ok = set_curve(val(4), val(5));
     }
+    else if (active_tool == "edges") ok = set_edges(val(0), val(1), val(2), val(3) / 100);
+    else if (active_tool == "corners") ok = set_corners(val(0) / 100, val(1) / 100, val(2) / 100);
+    else if (active_tool == "glass_band") ok = add_glass_band(val(0));
+    else if (active_tool == "seam") ok = add_seam_line(val(0));
+    else if (active_tool == "rake") ok = set_rake(val(0) / 100);
+    else if (active_tool == "tire") ok = make_tire_part(int(val(0)), int(val(1)), int(val(2)));
     else if (active_tool == "moves") { ok = set_moves(int(val(0)), val(1)); if (ok && int(val(0)) > 0) { doc.show_open = true; ++version_; } }
     if (ok) cancel_tool();
     return ok;
@@ -5218,6 +5860,18 @@ int ModelCreator::axle_of(int piece) const {
     for (int a = 0; a < int(ax.size()); ++a)
         if (std::find(ax[size_t(a)].begin(), ax[size_t(a)].end(), piece) != ax[size_t(a)].end()) return a;
     return -1;
+}
+
+bool ModelCreator::toggle_steering() {
+    const int a = selected >= 0 ? axle_of(selected) : -1;
+    if (a < 0) { status = "Pick a wheel first."; return false; }
+    const auto ax = axles();
+    const bool on = !doc.pieces[size_t(selected)].steers;
+    begin_edit();
+    for (int i : ax[size_t(a)]) doc.pieces[size_t(i)].steers = on;
+    status = on ? "This axle steers." : "This axle doesn't steer.";
+    done();
+    return true;
 }
 
 bool ModelCreator::add_axle() {
@@ -5744,16 +6398,26 @@ void ModelCreator::set_uv(int uv) {
     done();
 }
 
+std::vector<int> ready_parts_for(const std::string& kind) {
+    const KindProfile& k = kind_profile(kind);
+    const bool bike = k.base == VehicleKind::bike;
+    std::vector<int> out;
+    for (size_t i = 0; i < ready_parts().size(); ++i)  // the type's own parts first
+        if (!ready_parts()[i].kinds.empty() && std::find(ready_parts()[i].kinds.begin(), ready_parts()[i].kinds.end(), k.id) != ready_parts()[i].kinds.end())
+            out.push_back(int(i));
+    for (size_t i = 0; i < ready_parts().size(); ++i)
+        if (ready_parts()[i].kinds.empty() && ready_parts()[i].bike == bike) out.push_back(int(i));
+    return out;
+}
+
 void ModelCreator::list_ready() {
     pick = Pick::parts;
     picker_files.clear();
     ready_shown.clear();
-    const bool bike = kind_profile(doc.kind).base == VehicleKind::bike;
-    for (size_t i = 0; i < ready_parts().size(); ++i)
-        if (ready_parts()[i].bike == bike) {
-            picker_files.push_back(ready_parts()[i].name);
-            ready_shown.push_back(int(i));
-        }
+    for (int i : ready_parts_for(doc.kind)) {
+        picker_files.push_back(ready_parts()[size_t(i)].name);
+        ready_shown.push_back(i);
+    }
     for (const auto& own : own_parts()) picker_files.push_back("Yours: " + own);
 }
 
@@ -5764,7 +6428,35 @@ void ModelCreator::add_ready(int index) {
     begin_edit();
     std::set<std::string> taken;
     for (const auto& q : doc.pieces) taken.insert(q.name);
+    // fit: shares of this model's size (the vehicle's own pieces, props and the ground left out)
+    Vec3 lo{-150, kGroundY, -60}, hi{150, kGroundY + 100, 60};
+    if (rp.fit) {
+        // the body only: pieces of other fitted ready parts (stacks, awnings, horns) would make it look taller or wider
+        static const std::set<std::string> fitted = [] {
+            std::set<std::string> f;
+            for (const auto& r : ready_parts())
+                if (r.fit)
+                    for (const auto& q : r.pieces) f.insert(q.part.empty() ? q.name : q.part);
+            return f;
+        }();
+        Vec3 l{1e9f, 1e9f, 1e9f}, h{-1e9f, -1e9f, -1e9f};
+        for (const auto& q : doc.pieces) {
+            if (q.shape == Shape::mesh || fitted.count(q.part.empty() ? q.name : q.part)) continue;
+            const float r = 0.5f * std::max({q.size.x, q.size.y, q.size.z}) * (std::fabs(q.rot.x) + std::fabs(q.rot.y) + std::fabs(q.rot.z) > 1 ? 1.0f : 0.0f);
+            const Vec3 e = r > 0 ? Vec3{r, r, r} : Vec3{q.size.x * 0.5f, q.size.y * 0.5f, q.size.z * 0.5f};
+            l = {std::min(l.x, q.pos.x - e.x), std::min(l.y, q.pos.y - e.y), std::min(l.z, q.pos.z - e.z)};
+            h = {std::max(h.x, q.pos.x + e.x), std::max(h.y, q.pos.y + e.y), std::max(h.z, q.pos.z + e.z)};
+        }
+        if (h.x > l.x + 10 && h.y > l.y + 10) { lo = l; hi = h; lo.y = std::min(lo.y, kGroundY); }
+    }
     for (MPiece p : rp.pieces) {
+        if (rp.fit) {
+            // ground (wheels): the hub and hand holes carry their offsets out to the face (edge) and along x (bend)
+            const float out = rp.ground && p.shape != Shape::wheel ? p.edge : 0, along = rp.ground && p.shape != Shape::wheel ? p.bend : 0;
+            if (rp.ground && p.shape != Shape::wheel) { p.edge = 0; p.bend = 0; }
+            p.pos = {(lo.x + hi.x) * 0.5f + p.pos.x * (hi.x - lo.x) * 0.5f + along, rp.ground ? lo.y + p.pos.y : lo.y + p.pos.y * (hi.y - lo.y),
+                     (lo.z + hi.z) * 0.5f + p.pos.z * (hi.z - lo.z) * 0.5f + out};
+        }
         const std::string base = p.name;
         for (int n = 2; taken.count(p.name); ++n) p.name = base + " " + std::to_string(n);
         taken.insert(p.name);
@@ -5846,6 +6538,18 @@ std::vector<ModelCreator::Hot> ModelCreator::hots() const {
         const int y0 = kShapes.y + shape_row_y(r);
         h.push_back({{kShapes.x + 6 + (b.slot % 3) * 67, y0, 63, 18}, b.id});
     }
+    if (!active_tool.empty()) {  // a tool's settings, then APPLY / CANCEL
+        const bool two = tool_opts.size() > 4;  // more than four: two columns of three (Taper and bend's curve sliders)
+        for (int k = 0; k < int(tool_opts.size()) && k < (two ? 6 : 4); ++k) {
+            const int r = two ? 1 + k % 3 : 1 + k, cx = two ? x + (k / 3) * 196 + 82 : x + 140, bw = two ? 60 : 90;
+            h.push_back({{cx, row(r), 14, 16}, "topt-:" + std::to_string(k)});
+            h.push_back({{cx + 18, row(r), bw, 16}, "toptv:" + std::to_string(k)});
+            h.push_back({{cx + 22 + bw, row(r), 14, 16}, "topt+:" + std::to_string(k)});
+        }
+        h.push_back({{x + 140, row(6), 70, 16}, "tapply"});
+        h.push_back({{x + 218, row(6), 70, 16}, "tcancel"});
+        return h;
+    }
     if (part_mode && part_setup) {
         h.push_back({{x + 40, row(1), 70, 16}, "p_tab"});
         h.push_back({{x + 150, row(1), 50, 16}, "p_fits"});
@@ -5862,18 +6566,6 @@ std::vector<ModelCreator::Hot> ModelCreator::hots() const {
         h.push_back({{x + 70, row(5), 318, 16}, "p_blocked"});
         h.push_back({{x + 70, row(6), 140, 16}, "p_off"});
         h.push_back({{x + 258, row(6), 130, 16}, "p_covers"});
-        return h;
-    }
-    if (!part_mode && !active_tool.empty()) {  // a tool's settings, then APPLY / CANCEL
-        const bool two = tool_opts.size() > 4;  // more than four: two columns of three (Taper and bend's curve sliders)
-        for (int k = 0; k < int(tool_opts.size()) && k < (two ? 6 : 4); ++k) {
-            const int r = two ? 1 + k % 3 : 1 + k, cx = two ? x + (k / 3) * 196 + 82 : x + 140, bw = two ? 60 : 90;
-            h.push_back({{cx, row(r), 14, 16}, "topt-:" + std::to_string(k)});
-            h.push_back({{cx + 18, row(r), bw, 16}, "toptv:" + std::to_string(k)});
-            h.push_back({{cx + 22 + bw, row(r), 14, 16}, "topt+:" + std::to_string(k)});
-        }
-        h.push_back({{x + 140, row(6), 70, 16}, "tapply"});
-        h.push_back({{x + 218, row(6), 70, 16}, "tcancel"});
         return h;
     }
     if (selected < 0) {
@@ -6149,7 +6841,7 @@ void ModelCreator::find_type(const std::string& text) {
 }
 
 int ModelCreator::picker_at(float x, float y) const {
-    const SDL_Rect& p = kPicker;
+    const SDL_Rect p = picker_rect();
     if (x >= p.x + p.w - 80 && x < p.x + p.w - 10 && y >= p.y + p.h - 24 && y < p.y + p.h - 6) return -2;
     if (pick == Pick::vehicles && x >= p.x + p.w - 160 && x < p.x + p.w - 90 && y >= p.y + p.h - 24 && y < p.y + p.h - 6) return -3;
     const float top = float(p.y + kHeaderH + 4);
@@ -6194,6 +6886,17 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
         size_text_ = doc.pieces.empty() ? std::string() : feet_inches(all.hi.x - all.lo.x) + " x " + feet_inches(all.hi.z - all.lo.z) +
                                                             " x " + feet_inches(all.hi.y - all.lo.y);
         tris_text_.clear();
+        meter_text_.clear();
+        if (doc.source_car.empty() && !doc.pieces.empty()) {  // A3: the triangle meter against the type's budget
+            auto thousands = [](size_t n) {
+                std::string t = std::to_string(n);
+                for (int i = int(t.size()) - 3; i > 0; i -= 3) t.insert(size_t(i), ",");
+                return t;
+            };
+            const size_t n = model_triangles(doc), most = size_t(kind_profile(doc.kind).tri_budget);
+            meter_text_ = thousands(n) + " / " + thousands(most) + " tris";
+            meter_over_ = n > most;
+        }
         if (!doc.source_car.empty()) {  // remodels: the triangle count to stay within
             const size_t n = model_triangles(doc);
             tris_text_ = std::to_string(n) + " triangles";
@@ -6229,6 +6932,11 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
     d.frame_rect(fr(s), kBlue);
     d.fill_rect({float(s.x), float(s.y + kHeaderH), float(s.w), 1}, kBlue);
     lt.draw(d, "ADD A SHAPE", float(s.x + 6), float(s.y + (kHeaderH - lt.height()) / 2));
+    if (!meter_text_.empty()) {  // A3: triangles against the budget, red past it
+        const float mx = float(s.x + s.w - 6 - lt.width(meter_text_));
+        if (meter_over_) d.fill_rect({mx - 3, float(s.y + 2), float(lt.width(meter_text_) + 6), float(kHeaderH - 4)}, {236, 120, 110, 255});
+        lt.draw(d, meter_text_, mx, float(s.y + (kHeaderH - lt.height()) / 2));
+    }
     const std::vector<Hot> hs = hots();
     auto button = [&](const std::string& id, const std::string& label, bool on = false, bool grey = false) {
         for (const auto& hot : hs)
@@ -6416,10 +7124,12 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
             lt.draw(d, e, float(x + 344) - float(lt.width(e)) / 2, row(6) + 5);
         } else label(shape_name(p.shape), 320, 6);
     }
-    if (!part_mode && !active_tool.empty()) {  // the tool's settings over the piece's fields
+    if (!active_tool.empty()) {  // the tool's settings over the piece's fields (or the part's setup)
         d.fill_rect({float(in.x + 2), row(1) - 2, float(in.w - 4), float(in.h - (row(1) - 2 - float(in.y)) - 2)}, kWhite);
         const std::string title = active_tool == "repeat_row" ? "REPEAT IN A ROW" : active_tool == "repeat_ring" ? "REPEAT AROUND"
-                                  : active_tool == "shape" ? "TAPER AND BEND" : active_tool;
+                                  : active_tool == "shape" ? "TAPER AND BEND" : active_tool == "tire" ? "TIRE MAKER"
+                                  : active_tool == "edges" ? "CREASE AND SHOULDER" : active_tool == "corners" ? "CORNERS"
+                                  : active_tool == "glass_band" ? "GLASS BAND" : active_tool == "seam" ? "SEAM LINE" : active_tool == "rake" ? "RAKED NOSE" : active_tool;
         lt.draw(d, title, float(x), row(6) + 5);
         const bool two = tool_opts.size() > 4;
         for (int k = 0; k < int(tool_opts.size()) && k < (two ? 6 : 4); ++k) {
@@ -6442,9 +7152,9 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
 
 void ModelCreator::draw_picker(Draw2D& d, const Fonts& f) const {
     if (!picker_open) return;
-    const SDL_Rect p = kPicker;
+    const SDL_Rect p = picker_rect();
     const BitmapFont& lt = f.tiny_black;
-    { Draw2D::RawScope raw(d); d.fill_rect({0, 0, float(d.layout.width()), 480}, {0, 0, 0, 90}); }  // the whole (wide) screen
+    if (!picker_beside()) { Draw2D::RawScope raw(d); d.fill_rect({0, 0, float(d.layout.width()), 480}, {0, 0, 0, 90}); }  // the whole (wide) screen
     d.fill_rect(fr(p), kWhite);
     d.fill_rect({float(p.x), float(p.y), float(p.w), float(kHeaderH)}, kHeader);
     d.frame_rect(fr(p), kBlue);
@@ -6544,6 +7254,15 @@ void ModelCreator::start_part(const LibPart& p, ModelDoc d) {
     d.trim = -1;
     d.source_car.clear();
     d.car_folder.clear();
+    if (p.tire.is_object()) {  // a made tire opens as the tire maker made it (one wheel shown)
+        TireSpec t;
+        std::string err;
+        if (tire_spec_from_json(p.tire, t, err)) {
+            d.pieces.clear();
+            tire_pieces(t, p.size, 1, "^tire", d);
+            d.name = without_wheel_prefix(d.name);
+        }
+    }
     reset(std::move(d), {});
     part_mode = true;
     part_setup = true;
@@ -6603,9 +7322,122 @@ void ModelCreator::remove_part_bolt(int i) {
     ++version_;
 }
 
+const char* ModelCreator::tire_rubber_name(int i) {
+    static const char* n[kTireRubbers] = {"Black", "Charcoal", "Gray", "Tan"};
+    return n[std::clamp(i, 0, kTireRubbers - 1)];
+}
+
+std::string ModelCreator::sidewall_name(const std::string& stripe) {
+    if (stripe == "wide") return "Wide whitewall";
+    if (stripe == "thin") return "Thin whitewall";
+    if (stripe == "double") return "Double whitewall";
+    if (stripe == "redline") return "Red-line";
+    if (stripe == "goldline") return "Gold-line";
+    if (stripe == "portawall") return "Port-a-wall";
+    return "Plain";
+}
+
+bool ModelCreator::make_tire_part(int tread, int rubber, int sidewall) {
+    if (!part_mode) return false;
+    TireSpec spec;
+    spec.tread = TireTread(std::clamp(tread, 0, 2));
+    rubber = std::clamp(rubber, 0, kTireRubbers - 1);
+    for (int k = 0; k < 3; ++k) spec.rubber[k] = kTireRubber[rubber][k];
+    std::string stripe;
+    const auto& st = stripe_styles();
+    if (sidewall > 0 && sidewall <= int(st.size())) {
+        stripe = st[size_t(sidewall - 1)];
+        spec = stripe_spec(stripe, spec);
+    }
+    begin_edit();
+    if (part.spot.rfind("wheel_", 0) != 0) part.spot = "wheel_fl";
+    part.size = {48, 48, 18};  // the official tires' size, scaled to each vehicle's wheels when fitted
+    if (auto it = spot_sizes.find(part.spot); it != spot_sizes.end()) part.size = it->second;
+    for (const auto& t : tire_templates)
+        if (t.spot == part.spot) {  // set up like the official whitewall at this wheel (SAVE PART does each wheel)
+            part.size = t.size;
+            part.needs = t.needs;
+            part.covers = t.covers;
+            part.off_first = t.off_first;
+            part.blocked_by = {t.name};
+        }
+    const bool named = !(doc.name.empty() || doc.name == "My Part" || part.tire.is_object());
+    doc.pieces.clear();
+    tire_pieces(spec, part.size, 1, "^tire", doc);  // its outer face toward the view (each wheel is made on SAVE PART)
+    part.region = 3;
+    part.uniform = false;
+    part.anchor.clear();
+    part.sizes = true;
+    part.stripe = stripe;
+    part.tire = tire_spec_to_json(spec);
+    part.bolts.clear();
+    part.model = nlohmann::json();
+    if (!named) {
+        const char* tr[3] = {"Smooth", "Street", "Mud"};
+        doc.name = stripe.empty() ? std::string(tr[spec.tread == TireTread::smooth ? 0 : spec.tread == TireTread::mud ? 2 : 1]) + " Tire"
+                                  : sidewall_name(stripe) + " Tire";
+        if (rubber > 0) doc.name = std::string(tire_rubber_name(rubber)) + " " + doc.name;
+    }
+    part.name = doc.name;
+    selected = -1;
+    also.clear();
+    part_setup = true;
+    status = "A made tire. SAVE PART keeps it for all four wheels, in every tire size.";
+    done();
+    return true;
+}
+
 bool ModelCreator::save_to_library(const std::string& custom_root, std::string& error) {
     commit_typing();
     if (doc.pieces.empty()) { error = "Add some shapes first."; return false; }
+    bool made_tire = part.tire.is_object();
+    for (const auto& p : doc.pieces) made_tire &= p.shape == Shape::mesh;  // shapes added: a part of its own now
+    if (part.tire.is_object() && !made_tire) { part.tire = nlohmann::json(); part.tire_set.clear(); }
+    if (made_tire) {  // one part per wheel, each set up like the official whitewall there
+        TireSpec spec;
+        if (!tire_spec_from_json(part.tire, spec, error)) return false;
+        const std::string name = without_wheel_prefix(doc.name);
+        if (part.official || part.tire_set.empty()) {
+            if (part.official) part.from = "Official library: " + part.id;
+            const std::string b = free_lib_id(custom_root, name);
+            std::error_code ec;
+            std::string id = b;
+            for (int n = 2; fs::exists(u8path(custom_root) / "partlib" / u8path(id + "_fl"), ec); ++n) id = b + "_" + std::to_string(n);
+            part.tire_set = id;
+        }
+        LibPart shown;
+        for (int i = 0; i < 4; ++i) {
+            LibPart q = part;
+            q.official = false;
+            q.id = part.tire_set + "_" + kWheelPos[i];
+            q.name = kWheelPre[i] + name;
+            q.spot = std::string("wheel_") + kWheelPos[i];
+            q.mesh = std::string("^") + kWheelPos[i] + "tyre_" + part.tire_set;  // a tire to the game (sizes, stance)
+            q.model = nlohmann::json();
+            q.region = 3;
+            q.uniform = false;
+            q.sizes = true;
+            q.id_hint = -1;
+            for (const auto& t : tire_templates)
+                if (t.spot == q.spot) {
+                    q.size = t.size;
+                    q.needs = t.needs;
+                    q.covers = t.covers;
+                    q.off_first = t.off_first;
+                    q.blocked_by = {t.name};  // one tire at a wheel: shares the whitewall's place
+                }
+            ModelDoc one;
+            tire_pieces(spec, q.size, wheel_side(q.spot), q.mesh, one);
+            if (!save_lib_part(custom_root, q, to_imported(one), error)) return false;
+            if (q.spot == part.spot || i == 0) shown = q;
+        }
+        part = shown;
+        doc.name = name;
+        part.name = name;
+        dirty_ = false;
+        status = "Saved " + name + " to your parts library, for all four wheels.";
+        return true;
+    }
     part.name = doc.name;
     if (part.official || part.id.empty()) {  // official parts stay as they are: yours is a copy
         if (part.official) part.from = "Official library: " + part.id;

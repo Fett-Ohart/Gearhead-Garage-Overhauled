@@ -275,6 +275,7 @@ class Kit:
         self.textures = []     # file names
         self.parts = []
         self.patches = {}
+        self.interior = []     # meshes on the Workshop's INTERIOR tab (parts.json "interior"; kit or the car's own)
 
     def material(self, name, rgb, tex=None, rubber=False, paint=False, env=False):
         """env: texture looked up by the surface normal (sky above, horizon, ground below): reads as chrome."""
@@ -376,6 +377,8 @@ class Kit:
         json.dump(g, open(os.path.join(self.dir, 'parts.gltf'), 'w'), indent=0)
         doc = {'car': self.car, 'about': 'Enhanced parts kit, made by tools/parts/make_kit.py; merged by load_cardef while Enhanced is on',
                'parts': self.records(), 'patch': list(self.patches.values())}
+        if self.interior:
+            doc['interior'] = list(dict.fromkeys(self.interior))
         json.dump(doc, open(os.path.join(self.dir, 'parts.json'), 'w'), indent=1)
         return tri_count
 

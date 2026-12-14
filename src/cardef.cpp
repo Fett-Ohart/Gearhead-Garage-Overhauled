@@ -1,4 +1,7 @@
 #include "cardef.h"
+
+#include <set>
+#include "autoparts.h"
 #include "kinds.h"
 
 #include <algorithm>
@@ -43,7 +46,9 @@ void set_parts_kit(bool on) { g_parts_kit = on; }
 bool parts_kit() { return g_parts_kit; }
 
 bool kit_part_id(int id) {
-    return (id >= 60 && id < 100) || (id >= 160 && id < 200) || (id >= 1060 && id < 1100) || (id >= 1100 && id < 1140);
+    return (id >= 60 && id < 100) || (id >= 160 && id < 200) || (id >= 1060 && id < 1100) || (id >= 1100 && id < 1200) ||
+           (id >= 1200 && id < 1300) ||  // 1140-1199: autoparts.h; 1200-1299: class accessories (parts/library acc_*)
+           (id >= kInteriorKitLo && id < kInteriorKitHi);  // INTERIOR tab parts (body region)
 }
 
 bool has_kit(const CarDef& def) {
@@ -52,6 +57,38 @@ bool has_kit(const CarDef& def) {
 
 namespace {
 std::map<std::string, std::vector<int>> g_hidden_kit_parts;
+std::function<bool(const std::string&, const std::string&, const std::string&)> g_part_unlock;
+
+// G3 / G5: car.json (and cars/index.json) "months", "owner_roles", "surprise_owner".
+void read_season_owners(const nlohmann::json& j, std::vector<int>& months, std::vector<std::string>& roles, std::string& surprise) {
+    if (auto m = j.find("months"); m != j.end() && m->is_array())
+        for (const auto& v : *m)
+            if (v.is_number_integer() && v.get<int>() >= 1 && v.get<int>() <= 12 &&
+                std::find(months.begin(), months.end(), v.get<int>()) == months.end()) months.push_back(v.get<int>());
+    if (auto r = j.find("owner_roles"); r != j.end() && r->is_array())
+        for (const auto& v : *r) if (v.is_string() && roles.size() < 8) roles.push_back(v.get<std::string>().substr(0, 24));
+    if (auto s = j.find("surprise_owner"); s != j.end() && s->is_string()) surprise = s->get<std::string>().substr(0, 24);
+}
+
+// D1/G4: locked parts out, their meshes never drawn, rules that named them scrubbed.
+void drop_locked_parts(CarDef& def) {
+    std::set<int> ids;
+    for (const auto& p : def.parts)
+        if (!p.unlock.empty() && !part_unlock_open(p.unlock, def.folder, p.name)) {
+            ids.insert(p.id);
+            if (!p.mesh.empty()) def.hidden_meshes.push_back(p.mesh);
+        }
+    if (ids.empty()) return;
+    std::erase_if(def.parts, [&](const PartDef& p) { return ids.count(p.id) != 0; });
+    auto scrub = [&](std::vector<int>& v) { std::erase_if(v, [&](int id) { return ids.count(id) != 0; }); };
+    for (auto& p : def.parts) { scrub(p.attach_dep); scrub(p.remove_dep); scrub(p.stands_for); }
+}
+}
+
+void set_part_unlock_check(std::function<bool(const std::string&, const std::string&, const std::string&)> f) { g_part_unlock = std::move(f); }
+bool part_unlock_open(const std::string& unlock, const std::string& folder, const std::string& part) {
+    if (unlock.empty()) return true;
+    return g_part_unlock ? g_part_unlock(unlock, folder, part) : false;
 }
 
 bool apply_parts_kit(const AssetPack& pack, const std::string& folder, CarDef& def, std::string* error) {
@@ -106,6 +143,8 @@ bool load_cardef(const AssetPack& pack, const std::string& folder, CarDef& out, 
         apply_parts_kit(pack, folder, out);
         // the player's own parts and changes (kit.h); never on the player's own cars (read from that pack)
         if (const AssetPack* o = overlay_pack(); o && takes_overlay(pack, *o)) apply_overlay(*o, folder, out);
+        add_auto_parts(pack, out);  // autoparts.h: stance kits by class
+        drop_locked_parts(out);     // D1/G4: parts still locked stay out
     }
     return true;
 }
@@ -144,9 +183,22 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
         }
     }
     if (auto mv = j->find("moves"); mv != j->end()) out.moves = node_moves_from_json(*mv);
+    if (auto st = j->find("steers"); st != j->end() && st->is_array()) {  // C1: about 20 degrees to the left
+        nlohmann::json arr = nlohmann::json::array();
+        for (const auto& w : *st)
+            if (w.is_object() && w.contains("node")) arr.push_back({{"node", w["node"]}, {"pivot", w.value("pivot", nlohmann::json::array({0, 0, 0}))}, {"axis", {0, 1, 0}}, {"angle", 0.35}});
+        out.steers = node_moves_from_json(arr);
+    }
     if (auto ds = j->find("decal_spots"); ds != j->end() && ds->is_array())
         for (const auto& e : *ds)
             if (e.is_string() && out.decal_spots.size() < 200) out.decal_spots.push_back(e.get<std::string>());
+    if (auto a = j->find("arch_room"); a != j->end() && a->is_number_integer()) out.arch_room = std::clamp(a->get<int>(), 0, 2);
+    if (auto st = j->find("stance"); st != j->end() && st->is_array())
+        for (const auto& e : *st)
+            if (e.is_string() && out.stance_steps.size() < 8) out.stance_steps.push_back(e.get<std::string>().substr(0, 16));
+    if (auto ww = j->find("with_wheel"); ww != j->end() && ww->is_array())
+        for (const auto& e : *ww)
+            if (e.is_string() && out.with_wheel.size() < 400) out.with_wheel.push_back(e.get<std::string>());
     if (auto in = j->find("interior"); in != j->end() && in->is_array())
         for (const auto& e : *in)
             if (e.is_string() && out.interior.size() < 400) out.interior.push_back(e.get<std::string>());
@@ -184,9 +236,11 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
     if (auto y = j->find("year"); y != j->end() && y->is_number_integer()) out.year = std::clamp(y->get<int>(), 0, 2030);
     if (auto k = j->find("class"); k != j->end() && k->is_string()) out.cls = k->get<std::string>();
     if (auto u = j->find("unlock"); u != j->end() && u->is_string()) out.unlock = u->get<std::string>().substr(0, 48);
+    read_season_owners(*j, out.months, out.owner_roles, out.surprise_owner);
     if (auto ks = j->find("kit_skip"); ks != j->end() && ks->is_object())
         for (const auto& [k, v] : ks->items()) out.kit_skip[k] = v.is_string() ? v.get<std::string>() : std::string("not needed");
     if (auto o = j->find("often"); o != j->end() && o->is_number_integer()) out.often = clamp_often(o->get<int>());
+    if (auto en = j->find("enhanced"); en != j->end() && en->is_boolean()) out.enhanced = en->get<bool>();
     if (auto v = j->find("value"); v != j->end() && v->is_number()) out.value = clamp_value(v->get<float>());
     if (auto t = j->find("tags"); t != j->end() && t->is_array())
         for (const auto& e : *t)
@@ -229,11 +283,16 @@ bool cardef_from_json(const nlohmann::json& doc, const std::string& folder, CarD
             for (const auto& v : p["stands_for"])
                 if (v.is_number_integer()) d.stands_for.push_back(v.get<int>());
         if (auto ab = p.find("about"); ab != p.end() && ab->is_string()) d.about = ab->get<std::string>().substr(0, 200);
+        if (auto ul = p.find("unlock"); ul != p.end() && ul->is_string()) d.unlock = ul->get<std::string>().substr(0, 64);
         if (auto bt = p.find("bin_turn"); bt != p.end() && bt->is_array() && bt->size() == 2 && (*bt)[0].is_number() && (*bt)[1].is_number()) {
             d.has_bin_turn = true;
             d.bin_turn[0] = std::remainder((*bt)[0].get<float>(), 6.2831853f);
             d.bin_turn[1] = std::clamp((*bt)[1].get<float>(), -1.6f, 1.6f);
         }
+        d.sizes = p.value("sizes", false);
+        if (auto v = p.find("stance_step"); v != p.end() && v->is_string()) d.stance_step = v->get<std::string>().substr(0, 16);
+        if (auto v = p.find("stripe"); v != p.end() && v->is_string()) d.stripe = v->get<std::string>().substr(0, 16);
+        if (auto v = p.find("lib"); v != p.end() && v->is_string()) d.lib = v->get<std::string>().substr(0, 64);
         if (auto pf = p.find("perf"); pf != p.end() && pf->is_object()) {
             d.has_perf = true;
             d.perf_hp = std::clamp(pf->value("hp", 0.0f), -0.5f, 1.0f);
@@ -267,10 +326,12 @@ std::vector<CarInfo> list_cars(const AssetPack& pack) {
         if (auto y = e.find("year"); y != e.end() && y->is_number_integer()) c.year = y->get<int>();
         if (auto k = e.find("class"); k != e.end() && k->is_string()) c.cls = k->get<std::string>();
         if (auto u = e.find("unlock"); u != e.end() && u->is_string()) c.unlock = u->get<std::string>().substr(0, 48);
+        read_season_owners(e, c.months, c.owner_roles, c.surprise_owner);
         if (auto o = e.find("often"); o != e.end() && o->is_number_integer()) c.often = clamp_often(o->get<int>());
         if (auto t = e.find("tags"); t != e.end() && t->is_array())
             for (const auto& v : *t)
                 if (v.is_string()) c.tags.push_back(v.get<std::string>());
+        if (auto en = e.find("enhanced"); en != e.end() && en->is_boolean()) c.enhanced = en->get<bool>();
         if (auto st = e.find("set"); st != e.end() && st->is_string()) c.set = st->get<std::string>();
         if (!c.folder.empty()) out.push_back(std::move(c));
     }
@@ -282,8 +343,15 @@ std::string kind_key(const CarInfo& c) {
 }
 
 bool original_vehicle(const CarInfo& c) {
-    return c.id >= 0 && c.id < 1000 && c.kind == VehicleKind::car && kind_key(c) == "car" && c.set.empty() &&
-           !shipped_new_car_id(c.id) && !shipped_bike_id(c.id) && !shipped_rig_id(c.id);
+    return c.id >= 0 && c.id < 1000 && c.kind == VehicleKind::car && kind_key(c) == "car" && c.set.empty() && !c.enhanced &&
+           !buggy_id(c.id) && !shipped_new_car_id(c.id) && !shipped_bike_id(c.id) && !shipped_rig_id(c.id);
+}
+
+bool enhanced_only(const CarInfo& c) { return !original_vehicle(c); }
+
+bool offroad_vehicle(const CarInfo& c) {
+    const std::string k = kind_key(c);
+    return k == "atv" || k == "kart" || (k == "bike" && minibike_id(c.id)) || (k == "car" && buggy_id(c.id) && c.enhanced);
 }
 
 const CarInfo* pick_vehicle(const std::vector<const CarInfo*>& pool, float kind_roll, float roll) {

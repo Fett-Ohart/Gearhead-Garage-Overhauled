@@ -26,7 +26,8 @@ std::string original_section(const std::string& group, const DecalDef& d) {
 const std::vector<DecalSection>& decal_sections() {
     static const std::vector<DecalSection> list = {
         {"animals", "Animals"}, {"symbols", "Symbols"}, {"letters", "Letters"}, {"numbers", "Numbers"}, {"stripes", "Stripes"},
-        {"flames", "Flames"}, {"flags", "Flags"}, {"holiday", "Holiday"}, {"rigs", "Rigs"}, {"bikes", "Bike"}, {"unlocked", "Unlocked"}};
+        {"flames", "Flames"}, {"flags", "Flags"}, {"holiday", "Holiday"}, {"offroad", "Off-road"}, {"rigs", "Rigs"}, {"bikes", "Bike"},
+        {"unlocked", "Unlocked"}};
     return list;
 }
 

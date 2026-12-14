@@ -1,6 +1,7 @@
 #include "model.h"
 
 #include "cardef.h"
+#include "autoparts.h"
 #include "kit.h"
 
 #include <algorithm>
@@ -76,6 +77,14 @@ bool load_model(const AssetPack& pack, const std::string& gltf_rel, Model& out, 
     if (parts_kit()) {
         add_kit_meshes(pack, gltf_rel, out, upscaled);
         if (const AssetPack* o = overlay_pack()) add_overlay_meshes(pack, *o, gltf_rel, out, upscaled);  // kit.h
+        // parts every vehicle of its class gets (autoparts.h): stance kits made from its wheel spots
+        if (gltf_rel.rfind("cars/", 0) == 0) {
+            const std::string rest = gltf_rel.substr(5);
+            const std::string folder = rest.substr(0, rest.find('/'));
+            CarDef d;
+            std::string derr;
+            if (!folder.empty() && load_cardef(pack, folder, d, derr)) add_auto_meshes(pack, d, out);
+        }
     }
     return true;
 }

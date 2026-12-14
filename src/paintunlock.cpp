@@ -98,6 +98,13 @@ std::vector<PaintUnlock> paint_collection(const Mechanic& m) {
                 if (std::string(e.source).substr(6) == b.id) hint = std::string("Badge: ") + (b.secret && !open ? "???" : b.name);
         }
         if (naughty) hint = "A secret";
+        if (std::string(e.source).rfind("holiday:", 0) == 0) {
+            const std::string h = std::string(e.source).substr(8);
+            hint = h == "christmas" ? "Holiday: fix Santa's Sleigh in December"
+                 : h == "halloween" ? "Holiday: a Halloween visitor"
+                 : h == "stpatrick" ? "Holiday: a St. Patrick's Day visitor"
+                 : h == "easter"    ? "Holiday: an Easter visitor" : "A holiday visitor";
+        }
         out.push_back({"Colours", e.name, open, hint});
     }
     out.push_back({"Colours", "Colour Mixer", mixer_open(m), "Reach Handy"});

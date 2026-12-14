@@ -1,0 +1,69 @@
+{
+ "format": 1,
+ "id": "acc_wood_wheel",
+ "name": "Wood Steering Wheel",
+ "tab": "body",
+ "price": [
+  20.0,
+  260.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "steering",
+ "size": [
+  3.4,
+  26.4,
+  26.4
+ ],
+ "scale": "fit",
+ "mesh": "$acc_wood_wheel",
+ "id_hint": 1269,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [
+  "Steering Wheel"
+ ],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -1.25,
+   0.0,
+   2.2
+  ],
+  [
+   -1.25,
+   1.905,
+   1.1
+  ],
+  [
+   -1.25,
+   1.905,
+   -1.1
+  ],
+  [
+   -1.25,
+   0.0,
+   -2.2
+  ],
+  [
+   -1.25,
+   -1.905,
+   -1.1
+  ],
+  [
+   -1.25,
+   -1.905,
+   1.1
+  ]
+ ],
+ "classes": [
+  "classiccar",
+  "luxury",
+  "hotrod",
+  "oldtruck"
+ ]
+}

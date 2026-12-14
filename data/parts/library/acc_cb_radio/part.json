@@ -1,0 +1,54 @@
+{
+ "format": 1,
+ "id": "acc_cb_radio",
+ "name": "CB Radio",
+ "tab": "body",
+ "price": [
+  10.0,
+  120.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "under_dash",
+ "size": [
+  10.0,
+  4.0,
+  14.0
+ ],
+ "scale": "uniform",
+ "mesh": "$acc_cb_radio",
+ "id_hint": 1270,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   0.0,
+   2.75,
+   -5.5
+  ],
+  [
+   0.0,
+   2.75,
+   5.5
+  ]
+ ],
+ "classes": [
+  "work",
+  "pickup",
+  "semi",
+  "truck_md",
+  "van",
+  "offroad",
+  "rv",
+  "cab"
+ ],
+ "slot_with": [
+  "Radio Box"
+ ]
+}

@@ -10,7 +10,9 @@ namespace gh {
 
 struct OwnedCar;
 
-enum class PaintTaste { none, hot_rodder, collector, kid, off_roader, lowrider };
+// Wheels and stance (G3, src/stance.h) bring three more: a truck fan for a lift or mud and Huge tires, a lowrider
+// fan for a slammed or lowered stance, a classic fan for whitewalls.
+enum class PaintTaste { none, hot_rodder, collector, kid, off_roader, lowrider, lift_fan, low_fan, whitewall_fan };
 
 // The tastes this car's look would please (factory: the model's factory colours).
 std::vector<PaintTaste> paint_tastes(const OwnedCar& c, const std::vector<int>& factory);

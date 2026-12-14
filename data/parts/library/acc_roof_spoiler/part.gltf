@@ -1,0 +1,196 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Roof Spoiler parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_roof_spoiler",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_roof_spoiler",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 1872,
+"type": "VEC3",
+"min": [
+-6.5,
+-3.9000000953674316,
+-45.400001525878906
+],
+"max": [
+9.25,
+-1.2000000476837158,
+45.400001525878906
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 1872,
+"type": "VEC3",
+"min": [
+-0.9858609437942505,
+-0.9997233152389526,
+-1.0
+],
+"max": [
+0.9858609437942505,
+0.9980525970458984,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 1872,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-4.43301248550415,
+-3.700000047683716,
+-30.5
+],
+"max": [
+-3.5669872760772705,
+-3.1500000953674316,
+30.5
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 288,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 22464,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 22464,
+"byteLength": 22464,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 44928,
+"byteLength": 14976,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 59904,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 63360,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 66816,
+"byteLength": 2304,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "MultiMatPaint",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+0.99,
+0.17,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [],
+"images": [],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 69120
+}
+]
+}

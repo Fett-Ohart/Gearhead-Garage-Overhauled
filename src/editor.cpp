@@ -1,5 +1,7 @@
 #include "editor.h"
 
+#include "autoparts.h"
+
 #include "autocar.h"
 
 #include "import.h"
@@ -94,7 +96,7 @@ bool write_custom_index(const std::string& custom_root, std::string& error) {
                         {{"folder", folder}, {"name", j.value("name", folder)}, {"id", j.value("id", -1)},
                          {"min_skill", j.value("min_skill", 0)}}});
         if (const std::string k = j.value("kind", std::string()); !k.empty() && k != "car") rows.back().second["kind"] = k;
-        for (const char* key : {"year", "often", "tags", "class", "unlock"})  // vehicle settings (C5, C11) the lists need
+        for (const char* key : {"year", "often", "tags", "class", "unlock", "months", "owner_roles", "surprise_owner"})  // vehicle settings (C5, C11) the lists need
             if (j.contains(key)) rows.back().second[key] = j[key];
     }
     std::sort(rows.begin(), rows.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
@@ -166,6 +168,7 @@ bool CarEditor::open(const AssetPack& from, const EditorCar& car, std::string& e
                     if (const PartDef* p = m.part(id); p && p->kit && !ov.part(id)) opened_removed_.insert(id);
             }
         }
+        add_auto_parts(from, m);  // the stance kits, tire types and big rims the game adds (autoparts.h)
         opened_def_ = m;
         // the document: car.json's records with the official parts' rules as merged, then the add-ons as records
         auto set_field = [](nlohmann::json& e, int t, const nlohmann::json& v) {
@@ -192,7 +195,12 @@ bool CarEditor::open(const AssetPack& from, const EditorCar& car, std::string& e
                 nlohmann::json e = {{"record", part_record(p)}};
                 if (!p.stands_for.empty()) e["stands_for"] = p.stands_for;
                 if (!p.about.empty()) e["about"] = p.about;
+                if (!p.unlock.empty()) e["unlock"] = p.unlock;
                 if (p.has_perf) e["perf"] = {{"hp", p.perf_hp}, {"handling", p.perf_handling}, {"looks", p.perf_looks}};
+                if (p.sizes) e["sizes"] = true;  // tire sizes, stance kits, whitewall styles (stance.h)
+                if (!p.stance_step.empty()) e["stance_step"] = p.stance_step;
+                if (!p.stripe.empty()) e["stripe"] = p.stripe;
+                if (!p.lib.empty()) e["lib"] = p.lib;
                 doc_["parts"].push_back(std::move(e));
             }
         doc_["_addons"] = {{"removed", opened_removed_}, {"place", nlohmann::json::object()},
@@ -1459,6 +1467,16 @@ void CarEditor::set_part_about(int part, const std::string& text) {
     auto& e = doc_["parts"][doc_index_[size_t(part)]];
     if (t.empty()) e.erase("about");
     else e["about"] = t;
+    GH_EDIT_DONE;
+}
+
+void CarEditor::set_part_unlock(int part, const std::string& unlock) {
+    GH_EDIT_GUARD(part);
+    if (unlock == def_.parts[size_t(part)].unlock) return;
+    begin_edit();
+    auto& e = doc_["parts"][doc_index_[size_t(part)]];
+    if (unlock.empty()) e.erase("unlock");
+    else e["unlock"] = unlock.substr(0, 64);
     GH_EDIT_DONE;
 }
 

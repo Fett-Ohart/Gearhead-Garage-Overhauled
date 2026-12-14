@@ -29,8 +29,11 @@ std::vector<KindProfile> builtin() {
     bike.prices = "bike";
     bike.size = SizeClass::small;
     bike.length = 140;
+    bike.tri_budget = 30000;
+    bike.starters = {{"Minibike", "minibike.model.json"}};  // after the built-in bike starters (bike.json says the same)
     car.id_first = 0;
     car.id_last = 499;
+    car.interior = true;   // Enhanced INTERIOR tab (dash, carpet, seats...): the Model Creator Inside toggle
     car.sets = {{"2000s", 0.6f, kFirstNewCarId, kLastNewCarId}};  // the 2002-2010 cars: 6 car picks in 10, the originals 4
     return {car, bike};
 }
@@ -41,6 +44,12 @@ std::vector<KindProfile>& profiles() {
 }
 
 }  // namespace
+
+std::string kind_tab_picture(const std::string& slot, const std::string& word, bool down) {
+    std::string w = word;
+    for (char& c : w) c = c == ' ' ? '_' : char(std::tolower(static_cast<unsigned char>(c)));
+    return "gfx/Gfx24/tabs/" + slot + "_" + w + (down ? "_dn.png" : "_up.png");
+}
 
 SizeClass size_class_from(const std::string& s) {
     if (s == "small") return SizeClass::small;
@@ -95,9 +104,19 @@ bool kind_profile_from_json(const nlohmann::json& j, KindProfile& out, std::stri
         for (const auto& e : *it)
             if (e.is_string()) k.engines.push_back(e.get<std::string>());
     k.starter = j.value("starter", std::string());
+    if (auto it = j.find("starters"); it != j.end() && it->is_array())
+        for (const auto& e : *it)
+            if (e.is_object() && e.contains("label") && e.contains("file") && e["label"].is_string() && e["file"].is_string())
+                k.starters.emplace_back(e["label"].get<std::string>(), e["file"].get<std::string>());
     k.engine = j.value("engine", true);
     k.hitch = j.value("hitch", false);
     k.interior = j.value("interior", false);
+    if (j.contains("tri_budget") && j["tri_budget"].is_number_integer()) k.tri_budget = std::max(1000, j["tri_budget"].get<int>());
+    if (j.contains("tabs") && j["tabs"].is_object()) {
+        static const char* keys[3] = {"engine", "body", "gear"};
+        for (int i = 0; i < 3; ++i)
+            if (j["tabs"].contains(keys[i]) && j["tabs"][keys[i]].is_string()) k.tabs[size_t(i)] = j["tabs"][keys[i]].get<std::string>();
+    }
     if (auto it = j.find("decal_spots"); it != j.end() && it->is_array())
         for (const auto& e : *it)
             if (e.is_string()) k.decal_spots.push_back(e.get<std::string>());
@@ -146,9 +165,20 @@ nlohmann::json kind_profile_to_json(const KindProfile& k) {
     j["length"] = k.length;
     j["engines"] = k.engines;
     if (!k.starter.empty()) j["starter"] = k.starter;
+    if (!k.starters.empty()) {
+        j["starters"] = nlohmann::json::array();
+        for (const auto& [label, file] : k.starters) j["starters"].push_back({{"label", label}, {"file", file}});
+    }
     j["engine"] = k.engine;
     j["hitch"] = k.hitch;
     if (k.interior) j["interior"] = true;
+    j["tri_budget"] = k.tri_budget;
+    if (!k.tabs[0].empty() || !k.tabs[1].empty() || !k.tabs[2].empty()) {
+        static const char* keys[3] = {"engine", "body", "gear"};
+        auto& t = j["tabs"] = nlohmann::json::object();
+        for (int i = 0; i < 3; ++i)
+            if (!k.tabs[size_t(i)].empty()) t[keys[i]] = k.tabs[size_t(i)];
+    }
     j["decal_spots"] = k.decal_spots;
     if (!k.standard.empty()) {
         auto rows = [](const std::vector<StandardRow>& v) {

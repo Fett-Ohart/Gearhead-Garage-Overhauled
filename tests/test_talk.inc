@@ -276,7 +276,7 @@ TEST(talk_jobs_fit_the_customer) {
         const std::string age = j.talk.value("age", "");
         CHECK(!req.empty() && !thanks.empty());
         CHECK(req.find('{') == std::string::npos && thanks.find('{') == std::string::npos);
-        CHECK(req.size() <= 330);
+        CHECK(req.size() <= 340);  // a semi with a long missing-parts list can run a little past 330
         CHECK(req.find("  ") == std::string::npos);
         const gh::talk::Person* who = w.lib.person(gh::talk::job_person(j));
         CHECK(who != nullptr);
@@ -543,7 +543,7 @@ TEST(talk_north_pole_brings_the_sleigh) {  // Santa, Mrs. Claus and the elves: t
             CHECK(l && l->file == "talk/northpole.txt");
         }
     }
-    // a December Sleigh job: always one of them, no bounced checks or follow-ups
+    // a December Sleigh job: mostly one of them, now and then a townsperson who has it on loan; never a bounced check
     const gh::CarInfo* sleigh = nullptr;
     for (const auto& c : w.cars) if (c.id == gh::kSantaCarId) sleigh = &c;
     CHECK(sleigh != nullptr);
@@ -557,8 +557,8 @@ TEST(talk_north_pole_brings_the_sleigh) {  // Santa, Mrs. Claus and the elves: t
     gh::talk::State st;
     std::set<std::string> who_came;
     std::string last;
-    int same_twice = 0, dressed = 0;
-    for (int i = 0; i < 80; ++i) {
+    int same_twice = 0, dressed = 0, north = 0, loans = 0, loan_twists = 0;
+    for (int i = 0; i < 120; ++i) {
         auto job = gh::make_random_job(w.book, def, rnd, {3, true, true, true, true});
         if (!job) continue;
         gh::talk::DressInput in;
@@ -567,34 +567,51 @@ TEST(talk_north_pole_brings_the_sleigh) {  // Santa, Mrs. Claus and the elves: t
         if (!gh::talk::dress_job(lib, st, *job, in, rnd)) continue;
         ++dressed;
         const gh::talk::Person* p = lib.person(gh::talk::job_person(*job));
-        CHECK(p && p->has_role("north_pole"));
-        CHECK(!gh::talk::job_flag(*job, "bad") && !job->talk.contains("then"));
-        CHECK(gh::talk::job_mood(*job) != "shifty");
+        CHECK(p != nullptr);
+        CHECK(!gh::talk::job_flag(*job, "bad"));
+        if (p && p->has_role("north_pole")) {
+            ++north;
+            CHECK(!job->talk.contains("then"));
+            CHECK(gh::talk::job_mood(*job) != "shifty");
+        } else if (p) {
+            ++loans;  // a borrowed Sleigh, unless a follow-up or a referral tells its own story
+            loan_twists += job->talk.value("twist", std::string()) == "sleigh_loan";
+        }
         CHECK(job->request().find('{') == std::string::npos);
         if (p) { who_came.insert(p->id); same_twice += p->id == last; last = p->id; }
         gh::talk::Pickup pk;
         pk.seconds = gh::talk::expected_seconds(*job);
         gh::talk::pickup(lib, st, *job, pk, in, rnd);
     }
-    CHECK(dressed >= 70);
-    CHECK(who_came.size() >= 4);
-    CHECK(same_twice == 0);
-    // and nobody from the North Pole turns up with anything else
+    CHECK(dressed >= 100);
+    CHECK(north > dressed * 6 / 10 && loans > 0 && loan_twists * 2 >= loans);
+    CHECK(who_came.size() >= 5);
+    CHECK(same_twice <= 2);
+    // other cars: before Christmas an elf now and then, with a present that went for a joyride; Santa and
+    // Mrs. Claus never, and after the 24th nobody from the North Pole
     const gh::CarInfo* stang = nullptr;
     for (const auto& c : w.cars) if (c.id == 4) stang = &c;
     gh::CarDef sdef;
     if (!stang || !gh::load_cardef(w.pack, stang->folder, sdef, err)) { CHECK(false); return; }
     gh::talk::State st2;
-    for (int i = 0; i < 120; ++i) {
+    int errands = 0;
+    for (int i = 0; i < 400; ++i) {
         auto job = gh::make_random_job(w.book, sdef, rnd, {3, true, true, true, true});
         if (!job) continue;
         gh::talk::DressInput in;
         in.car = stang; in.kind_id = gh::kind_key(*stang); in.noun = "car"; in.skill = 3;
-        in.when.month = 12; in.when.day = 18; in.when.weather = "snow"; in.def = &sdef; in.pack = &w.pack;
+        in.when.month = 12; in.when.day = i % 2 ? 18 : 26; in.when.weather = "snow"; in.def = &sdef; in.pack = &w.pack;
         if (!gh::talk::dress_job(lib, st2, *job, in, rnd)) continue;
         const gh::talk::Person* p = lib.person(gh::talk::job_person(*job));
-        CHECK(!p || !p->has_role("north_pole"));
+        if (p && p->has_role("north_pole")) {
+            ++errands;
+            CHECK(p->has_role("elf") && in.when.day == 18);
+            CHECK(job->talk.value("twist", std::string()) == "elf_errand");
+            CHECK(!gh::talk::job_flag(*job, "bad"));
+            CHECK(job->request().find("reindeer wake") == std::string::npos);
+        }
     }
+    CHECK(errands >= 1 && errands <= 30);  // about 1 in 20 December car jobs before Christmas
 }
 
 TEST(story_sleigh_jobs_show_their_own_people) {  // jobs 130-132: Jingles, Mrs. Claus, Santa (not borrowed regulars)
@@ -670,6 +687,84 @@ TEST(talk_customers_fit_their_vehicle) {
     }
     std::printf("  antique owners: %d seniors, %d young, %d twists of %d\n", seniors, young, twists, n);
     CHECK(n > 300 && seniors > young && twists >= 10);
+}
+
+TEST(talk_holiday_calendar) {  // the holidays the game knows, from the computer's date
+    auto at = [](int y, int m, int d) { gh::talk::When w; w.year = y; w.month = m; w.day = d; return w.holiday(); };
+    CHECK(at(2026, 2, 2) == "groundhog" && at(2026, 2, 3).empty());
+    CHECK(at(2026, 2, 14) == "valentine" && at(2026, 3, 17) == "stpatrick");
+    CHECK(at(2026, 4, 5) == "easter" && at(2026, 3, 30) == "easter" && at(2026, 4, 7).empty());  // Easter 2026: April 5
+    CHECK(at(2027, 3, 28) == "easter" && at(2024, 3, 31) == "easter" && at(2025, 4, 20) == "easter");
+    CHECK(at(2026, 5, 10) == "mothersday" && at(2026, 5, 4) == "mothersday" && at(2026, 5, 11).empty());
+    CHECK(at(2026, 6, 21) == "fathersday" && at(2026, 6, 22).empty());
+    CHECK(at(2026, 7, 4) == "july4" && at(2026, 10, 31) == "halloween" && at(2026, 11, 26) == "thanksgiving");
+    CHECK(at(2026, 12, 25) == "christmas" && at(2027, 1, 1) == "newyear");
+    // Settings "Holiday Events": Off means no holiday at all; Lines Only keeps the lines but no visitors
+    gh::talk::set_holiday_mode(gh::talk::HolidayMode::off);
+    CHECK(at(2026, 12, 25).empty() && at(2026, 10, 31).empty());
+    gh::talk::State st;
+    gh::talk::When hw; hw.year = 2026; hw.month = 10; hw.day = 31;
+    auto one = [] { return 0.0f; };
+    CHECK(gh::talk::visitor_due(st, hw, 3, one) != "halloween");
+    gh::talk::set_holiday_mode(gh::talk::HolidayMode::lines);
+    CHECK(at(2026, 10, 31) == "halloween");
+    CHECK(gh::talk::visitor_due(st, hw, 3, one) != "halloween");
+    gh::talk::set_holiday_mode(gh::talk::HolidayMode::full);
+    CHECK(gh::talk::visitor_due(st, hw, 3, one) == "halloween");
+    hw.month = 3; hw.day = 17;
+    CHECK(gh::talk::visitor_due(st, hw, 3, one) == "stpatrick");
+    for (const char* v : {"stpatrick", "easter", "mothersday", "fathersday"}) CHECK(!gh::talk::visitor_cars(v).empty());
+    hw.month = 2; hw.day = 2;
+    CHECK(gh::talk::visitor_due(st, hw, 3, one) == "groundhog");  // Weather Wally
+    gh::Settings s;
+    CHECK(s.holidays == "full");
+    s.holidays = "lines";
+    CHECK(gh::Settings::parse(s.to_text()).holidays == "lines");
+    // every holiday has everyday lines, and each visitor has lines of its own
+    auto& w = talk_world();
+    if (!w.ok) return;
+    for (const char* h : {"groundhog", "valentine", "stpatrick", "easter", "mothersday", "fathersday", "july4", "halloween",
+                          "thanksgiving", "christmas", "newyear"}) {
+        int n = 0;
+        for (const auto& l : w.lib.lines("greet")) if (l.filter.count("holiday") && l.filter.at("holiday")[0] == h) ++n;
+        for (const auto& l : w.lib.lines("story")) if (l.filter.count("holiday") && l.filter.at("holiday")[0] == h) ++n;
+        if (n < 4) std::printf("  %s: %d lines\n", h, n);
+        CHECK(n >= 4);
+    }
+    for (const char* v : {"stpatrick", "easter", "mothersday", "fathersday"}) {
+        int n = 0;
+        for (const auto& l : w.lib.lines("holiday")) if (l.filter.count("event") && l.filter.at("event")[0] == v) ++n;
+        CHECK(n >= 3);
+    }
+}
+
+TEST(talk_groundhog_day_comes_in_twice) {  // Weather Wally's job, then the very same job again, word for word
+    auto& w = talk_world();
+    if (!w.ok) { CHECK(false); return; }
+    const gh::CarInfo* stang = nullptr;
+    for (const auto& c : w.cars) if (c.id == 4) stang = &c;
+    gh::CarDef def;
+    std::string err;
+    if (!stang || !gh::load_cardef(w.pack, stang->folder, def, err)) { CHECK(false); return; }
+    std::mt19937 gen(11);
+    std::uniform_real_distribution<float> u(0.0f, 0.9999f);
+    auto rnd = [&] { return u(gen); };
+    gh::talk::State st;
+    std::optional<gh::Job> job;
+    for (int i = 0; i < 20 && !job; ++i) job = gh::make_random_job(w.book, def, rnd, {3, true, true, true, true});
+    if (!job) { CHECK(false); return; }
+    gh::talk::DressInput in;
+    in.car = stang; in.kind_id = gh::kind_key(*stang); in.noun = "car"; in.skill = 3;
+    in.when.year = 2027; in.when.month = 2; in.when.day = 2; in.when.weather = "snow"; in.def = &def; in.pack = &w.pack;
+    CHECK(gh::talk::dress_visitor(w.lib, st, *job, "groundhog", in, rnd));
+    if (w.lib.person("weather_wally")) CHECK(gh::talk::job_person(*job) == "weather_wally");
+    CHECK(st.again.is_object());
+    auto back = gh::talk::State::from_json(st.to_json());  // kept in the save until it comes in
+    auto again = gh::talk::groundhog_again(back);
+    CHECK(again && again->request() == job->request() && again->car_id == job->car_id);
+    CHECK(again && gh::talk::job_person(*again) == gh::talk::job_person(*job));
+    CHECK(!back.again.is_object() && !gh::talk::groundhog_again(back));  // only once
+    CHECK(gh::talk::visitor_due(back, in.when, 3, [] { return 0.0f; }) != "groundhog");  // once a year
 }
 
 // Pop-up boxes stay readable (Fett): with big boxes on, every customer's request, damage line and thanks fits

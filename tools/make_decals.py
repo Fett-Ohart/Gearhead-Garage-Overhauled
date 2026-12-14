@@ -1046,6 +1046,349 @@ def _(p, W):
     p.poly(star_pts(50, 50, 38, 30, n=12)); p.ell(50, 50, 27, fill=0)
     text_at(p, 50, 50, '7', DJ, 34)
 
+
+# ---- Off-road decals (Mud Season): mud, tracks, the outdoors, trail slogans, kart plates, made-up badges, and 5 story
+# rewards (Chapter 4). All made up: no real maker's names or logos. Their own "Off-road" bookmark.
+OFFROAD = []  # (image, name, price, copies, unlock)
+def orx(name, title, w=96, h=96, price=10, copies=5, unlock=''):
+    def wrap(fn):
+        assert name not in made, name
+        pen = Pen(w, h)
+        if w != h: pen.k = S * h / 100.0; pen.ox, pen.oy = 0, 0
+        fn(pen, w * 100.0 / h); pen.save(name); OFFROAD.append((name, title, price, copies, unlock)); return fn
+    return wrap
+def splat(p, cx, cy, r, n=11, seed=3):
+    import random
+    rnd = random.Random(seed); pts = []
+    for i in range(n * 2):
+        a = 2 * math.pi * i / (n * 2); rr = r * (1.0 if i % 2 == 0 else 0.62) * (0.8 + 0.4 * rnd.random())
+        pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
+    p.poly(pts)
+    for i in range(6):
+        a = rnd.random() * 2 * math.pi; d = r * (1.15 + 0.4 * rnd.random()); p.ell(cx + d * math.cos(a), cy + d * math.sin(a), r * (0.06 + 0.07 * rnd.random()))
+def pine(p, x, y, h):
+    for i in range(3):
+        w = h * (0.42 - i * 0.1); top = y - h + i * h * 0.22
+        p.poly([(x, top), (x + w, top + h * 0.42), (x - w, top + h * 0.42)])
+    p.rect(x - h * 0.05, y - h * 0.18, x + h * 0.05, y)
+def knobby(p, cx, cy, r):
+    p.ell(cx, cy, r); p.ell(cx, cy, r * 0.58, fill=0); p.ell(cx, cy, r * 0.42)
+    for i in range(16):
+        a = 2 * math.pi * i / 16; c, s = math.cos(a), math.sin(a)
+        w = r * 0.13
+        p.poly([(cx + (r - 1) * c - w * s, cy + (r - 1) * s + w * c), (cx + (r + r * 0.14) * c - w * s, cy + (r + r * 0.14) * s + w * c),
+                (cx + (r + r * 0.14) * c + w * s, cy + (r + r * 0.14) * s - w * c), (cx + (r - 1) * c + w * s, cy + (r - 1) * s - w * c)])
+    for i in range(5):
+        a = 2 * math.pi * i / 5; p.ell(cx + r * 0.25 * math.cos(a), cy + r * 0.25 * math.sin(a), r * 0.05, fill=0)
+
+@orx('mud_splat', 'Mud Splat', 96, 96, 8, 6)
+def _(p, W):
+    splat(p, 50, 46, 34, 9, 5)
+    for x, l in ((36, 26), (52, 34), (64, 20)): p.rect(x - 3, 60, x + 3, 60 + l, r=3); p.ell(x, 60 + l, 4.5)
+@orx('mud_flecks', 'Mud Flecks', 128, 48, 8, 6)
+def _(p, W):
+    import random
+    rnd = random.Random(9)
+    for i in range(26):
+        x = rnd.random() * (W - 10) + 5; y = 50 + (rnd.random() - 0.5) * 70 * (1 - abs(x - W / 2) / W)
+        splat(p, x, y, 3 + rnd.random() * 9, 6, i)
+@orx('tire_tracks', 'Tyre Tracks', 128, 32, 10, 5)
+def _(p, W):
+    for y0 in (8, 58):
+        for i in range(int(W / 12)):
+            x = 4 + i * 12; p.poly([(x, y0), (x + 7, y0), (x + 10, y0 + 16), (x + 3, y0 + 16)]); p.poly([(x + 3, y0 + 18), (x + 10, y0 + 18), (x + 7, y0 + 34), (x, y0 + 34)])
+@orx('knobby_tyre', 'Knobby Tyre', 96, 96)
+def _(p, W): knobby(p, 50, 50, 38)
+@orx('mountains', 'Mountains', 128, 64)
+def _(p, W):
+    p.poly([(2, 96), (40, 22), (60, 50), (84, 8), (W - 2, 96)])
+    p.poly([(74, 28), (84, 8), (94, 28), (88, 24), (84, 30), (80, 24)], fill=0)
+    p.poly([(32, 38), (40, 22), (48, 36), (42, 33), (38, 38)], fill=0)
+@orx('pine_trees', 'Pine Trees', 128, 64)
+def _(p, W):
+    for x, h in ((30, 70), (W / 2, 96), (W - 30, 78)): pine(p, x, 98, h)
+@orx('buck', 'Buck', 96, 96)
+def _(p, W):
+    p.blob([(50, 92), (40, 84), (36, 60), (40, 48), (44, 40), (56, 40), (60, 48), (64, 60), (60, 84), (50, 92)])
+    p.ell(50, 44, 12, 9)
+    for sgn in (1, -1):
+        p.poly([(50 + sgn * 10, 40), (50 + sgn * 22, 36), (50 + sgn * 26, 40), (50 + sgn * 14, 46)])  # ears
+        p.line([(50 + sgn * 6, 36), (50 + sgn * 16, 22), (50 + sgn * 30, 14), (50 + sgn * 40, 4)], 3.4)
+        for t, l in ((0.35, 12), (0.65, 14)):
+            x, y = 50 + sgn * (16 + 14 * t), 22 - 8 * t; p.line([(x, y), (x + sgn * 2, y - l)], 2.8)
+@orx('bear_head', 'Bear', 96, 96)
+def _(p, W):
+    p.ell(50, 54, 34, 30); p.ell(24, 28, 11); p.ell(76, 28, 11); p.ell(24, 28, 5, fill=0); p.ell(76, 28, 5, fill=0)
+    p.ell(50, 66, 14, 11, fill=0); p.ell(50, 61, 6, 4); p.ell(38, 46, 4, fill=0); p.ell(62, 46, 4, fill=0)
+@orx('trail_sign', 'Trail Sign', 128, 64)
+def _(p, W):
+    p.rect(W / 2 - 4, 40, W / 2 + 4, 98)
+    p.poly([(14, 10), (W - 34, 10), (W - 8, 30), (W - 34, 50), (14, 50)]); p.poly([(20, 16), (W - 36, 16), (W - 16, 30), (W - 36, 44), (20, 44)], fill=0)
+    text_at(p, W * 0.46, 30, 'TRAIL', DJ, 22)
+@orx('compass', 'Compass', 96, 96)
+def _(p, W):
+    p.ell(50, 50, 46); p.ell(50, 50, 40, fill=0)
+    p.poly(star_pts(50, 50, 38, 9, n=4)); p.poly(star_pts(50, 50, 22, 6, n=4, rot=-45))
+    text_at(p, 50, 7, 'N', DJ, 10, fill=0)
+@orx('sunrise', 'Sunrise', 128, 64)
+def _(p, W):
+    p.ell(W / 2, 92, 30)
+    for i in range(9):
+        a = math.radians(180 + 20 * i + 10); p.line([(W / 2 + 38 * math.cos(a), 92 + 38 * math.sin(a)), (W / 2 + 62 * math.cos(a), 92 + 62 * math.sin(a))], 4)
+    p.rect(0, 94, W, 100)
+@orx('four_by_four', '4x4', 128, 64)
+def _(p, W):
+    p.rect(4, 8, W - 4, 92, r=12); p.rect(10, 14, W - 10, 86, r=9, fill=0)
+    text_at(p, W / 2, 52, '4X4', OBL, 58)
+@orx('off_road_script', 'Off Road', 128, 48)
+def _(p, W):
+    text_at(p, W / 2, 46, 'OFF ROAD', OBL, 44)
+    p.line([(10, 86), (W - 10, 86)], 5); p.line([(30, 96), (W - 30, 96)], 3)
+@orx('send_it', 'Send It', 128, 48)
+def _(p, W):
+    p.poly([(4, 6), (W - 4, 6), (W - 18, 94), (18, 94)]); p.poly([(12, 14), (W - 12, 14), (W - 24, 86), (24, 86)], fill=0)
+    text_at(p, W / 2, 50, 'SEND IT', OBL, 50)
+@orx('dirt_life', 'Dirt Life', 128, 48)
+def _(p, W):
+    text_at(p, W / 2, 40, 'DIRT LIFE', DJ, 48)
+    splat(p, 18, 84, 10, 7, 2); splat(p, W - 22, 80, 8, 7, 4)
+@orx('mud_hog', 'Mud Hog', 96, 96)
+def _(p, W):
+    p.ell(50, 54, 36, 30); p.ell(50, 64, 15, 11, fill=0); p.ell(50, 64, 11, 8); p.ell(44, 64, 2.4, fill=0); p.ell(56, 64, 2.4, fill=0)
+    p.poly([(22, 34), (16, 8), (38, 26)]); p.poly([(78, 34), (84, 8), (62, 26)]); p.ell(38, 44, 4, fill=0); p.ell(62, 44, 4, fill=0)
+    p.rect(8, 88, 92, 100, r=4); text_at(p, 50, 94, 'MUD HOG', DJ, 10, fill=0)
+@orx('trail_ready', 'Trail Ready', 128, 64)
+def _(p, W):
+    p.ell(W / 2, 50, W / 2 - 4, 46); p.ell(W / 2, 50, W / 2 - 10, 40, fill=0)
+    text_at(p, W / 2, 38, 'TRAIL', DJ, 26); text_at(p, W / 2, 66, 'READY', DJ, 22)
+@orx('kart_plate', 'Kart Number Plate', 96, 96, 10, 5)
+def _(p, W):
+    p.ell(50, 50, 46, 40); p.ell(50, 50, 40, 34, fill=0); text_at(p, 50, 52, '00', DJ, 44)
+@orx('crossed_flags', 'Crossed Flags', 128, 64)
+def _(p, W):
+    for sgn in (1, -1):
+        bx = W / 2 - sgn * 40
+        p.line([(W / 2 + sgn * 12, 96), (bx, 6)], 3)
+        for i in range(4):
+            for j in range(3):
+                if (i + j) % 2 == 0:
+                    x0 = bx + sgn * (2 + i * 9); p.poly([(x0, 6 + j * 9), (x0 + sgn * 9, 6 + j * 9 + 2), (x0 + sgn * 9, 15 + j * 9 + 2), (x0, 15 + j * 9)])
+@orx('hazard_stripes', 'Hazard Stripes', 128, 32)
+def _(p, W):
+    for i in range(-2, int(W / 20) + 2):
+        x = i * 20; p.poly([(x, 100), (x + 10, 100), (x + 30, 0), (x + 20, 0)])
+@orx('topo_lines', 'Topo Lines', 96, 96)
+def _(p, W):
+    for i, r in enumerate((44, 36, 28, 20, 12, 5)):
+        pts = [(50 + r * (1 + 0.12 * math.sin(3 * a + i)) * math.cos(a), 50 + r * 0.82 * (1 + 0.1 * math.cos(2 * a + i)) * math.sin(a)) for a in [k * math.pi / 30 for k in range(61)]]
+        p.line(pts, 2.2)
+@orx('camo_patch', 'Camo Patch', 96, 96)
+def _(p, W):
+    import random
+    rnd = random.Random(21)
+    for i in range(9):
+        cx, cy, r = 20 + rnd.random() * 58, 20 + rnd.random() * 58, 9 + rnd.random() * 8
+        p.blob([(cx - r, cy), (cx - r, cy - r * 0.9), (cx + r * 0.2, cy - r * 1.1), (cx + r, cy - r * 0.2), (cx + r * 1.2, cy + r * 0.6), (cx, cy + r),
+                (cx - r * 0.6, cy + r * 0.7), (cx - r, cy)])
+@orx('dunes', 'Dunes', 128, 64)
+def _(p, W):
+    p.ell(W - 30, 26, 14)
+    p.blob([(0, 100), (0, 70), (30, 40), (60, 66), (80, 80), (100, 52), (W, 62), (W, 100), (W, 100), (0, 100), (0, 100), (0, 100)])
+@orx('cactus', 'Cactus', 64, 96)
+def _(p, W):
+    p.rect(W / 2 - 9, 10, W / 2 + 9, 98, r=9)
+    p.rect(W / 2 - 30, 36, W / 2 - 18, 66, r=6); p.rect(W / 2 - 30, 58, W / 2, 68, r=4)
+    p.rect(W / 2 + 18, 24, W / 2 + 30, 52, r=6); p.rect(W / 2, 46, W / 2 + 30, 56, r=4)
+@orx('tow_hook', 'Tow Hook', 64, 96)
+def _(p, W):
+    p.rect(W / 2 - 6, 2, W / 2 + 6, 46); p.ell(W / 2, 8, 9); p.ell(W / 2, 8, 4, fill=0)
+    p.arc(W / 2 + 4, 66, 22, 0, 200, 10); p.poly([(W / 2 + 26, 66), (W / 2 + 34, 52), (W / 2 + 18, 56)])
+@orx('gas_can', 'Gas Can', 96, 96)
+def _(p, W):
+    p.rect(20, 26, 80, 94, r=8); p.rect(28, 34, 72, 86, r=4, fill=0)
+    p.line([(30, 36), (70, 84)], 5); p.line([(70, 36), (30, 84)], 5)
+    p.rect(30, 12, 54, 22, r=3); p.poly([(64, 26), (72, 6), (80, 8), (74, 28)])
+@orx('pull_start', 'Pull Start', 96, 96)
+def _(p, W):
+    p.ell(40, 56, 30); p.ell(40, 56, 22, fill=0); p.ell(40, 56, 8)
+    p.line([(40, 56), (64, 32), (82, 14)], 3); p.rect(76, 4, 96, 14, r=4)
+@orx('winch_drum', 'Winch', 128, 64)
+def _(p, W):
+    p.rect(30, 20, 98, 80, r=6); p.rect(36, 26, 92, 74, r=4, fill=0)
+    for i in range(6): p.rect(40 + i * 9, 28, 46 + i * 9, 72, r=2)
+    p.line([(98, 50), (W - 18, 50)], 4); p.arc(W - 12, 58, 8, 200, 90, 4)
+@orx('grass_blades', 'Grass', 128, 32)
+def _(p, W):
+    import random
+    rnd = random.Random(4)
+    for i in range(34):
+        x = 2 + i * (W - 4) / 34; h = 50 + rnd.random() * 46; lean = (rnd.random() - 0.5) * 18
+        p.poly([(x - 2.4, 100), (x + 2.4, 100), (x + lean, 100 - h)])
+
+@orx('paw_prints', 'Paw Prints', 128, 48)
+def _(p, W):
+    n = 5
+    for i in range(n):
+        x, y, s = 26 + i * (W - 52) / (n - 1), (66 if i % 2 == 0 else 38), 1.7
+        p.ell(x, y + 8 * s, 9 * s, 8 * s)
+        for dx, dy in ((-10, -6), (-4, -13), (4, -13), (10, -6)): p.ell(x + dx * s, y + dy * s, 3.6 * s)
+@orx('howling_moon', 'Howling Moon', 96, 96)
+def _(p, W):
+    p.ell(56, 40, 34); p.ell(56, 40, 30, fill=0)
+    p.poly([(14, 98), (20, 70), (28, 52), (30, 36), (36, 26), (40, 32), (44, 38), (46, 56), (54, 72), (60, 98)])
+    p.poly([(30, 36), (24, 22), (34, 30)])
+@orx('flying_ducks', 'Flying Ducks', 128, 64)
+def _(p, W):
+    for x, y, s in ((40, 74, 1.6), (W / 2, 44, 1.9), (W - 40, 26, 1.5)):
+        p.poly([(x - 22 * s, y - 10 * s), (x, y + 6 * s), (x + 22 * s, y - 10 * s), (x + 8 * s, y - 2 * s), (x, y - 4 * s), (x - 8 * s, y - 2 * s)])
+        p.ell(x + 4 * s, y - 2 * s, 4 * s)
+@orx('jumping_fish', 'Jumping Fish', 128, 64)
+def _(p, W):
+    p.blob([(20, 60), (40, 22), (80, 18), (100, 46), (80, 74), (40, 80), (20, 60), (20, 60), (20, 60), (20, 60)])
+    p.poly([(98, 46), (W - 4, 20), (W - 12, 48), (W - 4, 78)]); p.ell(36, 46, 4, fill=0)
+    p.line([(10, 96), (40, 88), (70, 96), (100, 88), (W - 4, 96)], 3)
+@orx('campfire', 'Campfire', 96, 96)
+def _(p, W):
+    p.blob([(50, 6), (64, 30), (72, 50), (66, 72), (50, 78), (34, 72), (28, 50), (36, 30), (50, 6), (50, 6)])
+    p.blob([(50, 36), (58, 50), (60, 64), (50, 72), (40, 64), (42, 50), (50, 36), (50, 36), (50, 36), (50, 36)], fill=0)
+    p.line([(12, 94), (88, 80)], 9); p.line([(12, 80), (88, 94)], 9)
+@orx('tent', 'Tent', 128, 64)
+def _(p, W):
+    p.poly([(14, 94), (W / 2, 8), (W - 14, 94)]); p.poly([(W / 2 - 14, 94), (W / 2, 46), (W / 2 + 14, 94)], fill=0)
+    p.line([(W / 2, 8), (W / 2, 2)], 3); p.rect(0, 94, W, 100)
+@orx('log_cabin', 'Log Cabin', 128, 64)
+def _(p, W):
+    p.poly([(16, 46), (W / 2, 8), (W - 30, 46)]); p.rect(24, 46, W - 38, 96)
+    for i in range(4): p.line([(24, 54 + i * 11), (W - 38, 54 + i * 11)], 2, fill=0)
+    p.rect(W / 2 - 8, 66, W / 2 + 8, 96, fill=0); pine(p, W - 16, 98, 60)
+@orx('river_waves', 'River Waves', 128, 32)
+def _(p, W):
+    for y in (24, 56, 88):
+        p.line([(x, y + 8 * math.sin(x / 9.0 + y)) for x in range(0, int(W) + 1, 3)], 6)
+@orx('sun_burst', 'Sun Burst', 96, 96)
+def _(p, W):
+    p.poly(star_pts(50, 50, 46, 30, n=16)); p.ell(50, 50, 24, fill=0); p.ell(50, 50, 18)
+@orx('mud_drips', 'Mud Drips', 128, 32)
+def _(p, W):
+    import random
+    rnd = random.Random(12)
+    p.rect(0, 0, W, 20)
+    for i in range(14):
+        x = 4 + i * (W - 8) / 13; l = 20 + rnd.random() * 60
+        p.rect(x - 3, 10, x + 3, 10 + l, r=3); p.ell(x, 10 + l, 5)
+@orx('trail_checker_band', 'Checker Strip', 128, 32)
+def _(p, W):
+    for i in range(int(W / 12.5) + 1):
+        for j in range(4):
+            if (i + j) % 2 == 0: p.rect(i * 12.5, j * 25, i * 12.5 + 12.5, j * 25 + 25)
+@orx('race_number_23', 'Race Number 23', 96, 96)
+def _(p, W):
+    p.rect(6, 10, 94, 90, r=10); p.rect(12, 16, 88, 84, r=7, fill=0); text_at(p, 50, 52, '23', DJ, 52)
+@orx('tread_strip', 'Tread Strip', 128, 32)
+def _(p, W):
+    for i in range(int(W / 14) + 1):
+        x = i * 14; p.poly([(x, 6), (x + 8, 6), (x + 14, 50), (x + 6, 50)]); p.poly([(x + 6, 50), (x + 14, 50), (x + 8, 94), (x, 94)])
+@orx('trail_spark_plug', 'Spark Plug Art', 64, 96)
+def _(p, W):
+    c = W / 2
+    p.rect(c - 5, 2, c + 5, 14, r=2); p.rect(c - 9, 14, c + 9, 44, r=6)
+    for y in (18, 26, 34): p.rect(c - 10, y, c + 10, y + 3, fill=0)
+    p.poly([(c - 13, 46), (c + 13, 46), (c + 13, 60), (c - 13, 60)]); p.rect(c - 8, 60, c + 8, 84)
+    for y in (64, 70, 76): p.line([(c - 8, y), (c + 8, y + 3)], 1.6, fill=0)
+    p.rect(c - 2, 84, c + 2, 92); p.rect(c - 2, 92, c + 8, 96)
+@orx('piston', 'Piston', 96, 96)
+def _(p, W):
+    p.rect(22, 8, 78, 50, r=6)
+    for y in (14, 22, 30): p.rect(22, y, 78, y + 3, fill=0)
+    p.ell(50, 40, 7, fill=0); p.poly([(44, 46), (56, 46), (60, 84), (40, 84)]); p.ell(50, 88, 12); p.ell(50, 88, 5, fill=0)
+@orx('crossed_wrenches', 'Crossed Wrenches', 96, 96)
+def _(p, W):
+    for sgn in (1, -1):
+        a, b = (50 - sgn * 34, 84), (50 + sgn * 30, 16)
+        p.line([a, b], 9)
+        p.ell(b[0], b[1], 13); p.poly([(b[0] - 5, b[1] - 16), (b[0] + 5, b[1] - 16), (b[0] + 4, b[1]), (b[0] - 4, b[1])], fill=0)
+        p.ell(a[0], a[1], 9); p.ell(a[0], a[1], 4, fill=0)
+@orx('goggle_skull', 'Goggle Skull', 96, 96)
+def _(p, W):
+    p.ell(50, 44, 34, 32); p.rect(32, 60, 68, 88, r=6)
+    p.rect(14, 34, 86, 52, r=9, fill=0); p.ell(36, 43, 11, 7); p.ell(64, 43, 11, 7)
+    p.poly([(46, 60), (54, 60), (50, 68)], fill=0)
+    for x in (40, 50, 60): p.rect(x - 2, 76, x + 2, 88, fill=0)
+@orx('dust_devil', 'Dust Devil', 96, 96)
+def _(p, W):
+    for i in range(7):
+        y = 10 + i * 12; w = 40 - i * 5; dx = 6 * math.sin(i)
+        p.ell(50 + dx, y, w, 5)
+        p.ell(50 + dx, y, max(w - 5, 2), 2.4, fill=0)
+@orx('mud_bog_text', 'Mud Bog', 128, 48)
+def _(p, W):
+    text_at(p, W / 2, 44, 'MUD BOG', OBL, 50); splat(p, 12, 86, 8, 7, 7); splat(p, W - 14, 88, 9, 7, 8)
+@orx('quad_squad', 'Quad Squad', 128, 48)
+def _(p, W):
+    p.rect(4, 6, W - 4, 94, r=14); p.rect(10, 12, W - 10, 88, r=10, fill=0); text_at(p, W / 2, 52, 'QUAD SQUAD', DJ, 34)
+@orx('king_of_the_dunes', 'King of the Dunes', 128, 64)
+def _(p, W):
+    p.poly([(W / 2 - 22, 30), (W / 2 - 22, 8), (W / 2 - 11, 20), (W / 2, 4), (W / 2 + 11, 20), (W / 2 + 22, 8), (W / 2 + 22, 30)])
+    text_at(p, W / 2, 50, 'KING OF THE', DJ, 16); text_at(p, W / 2, 78, 'DUNES', DJ, 34)
+@orx('braaap', 'Braaap', 128, 48)
+def _(p, W):
+    text_at(p, W / 2 + 6, 50, 'BRAAAP', OBL, 54)
+    for y in (30, 50, 70): p.line([(2, y), (16, y)], 5)
+@orx('backwoods', 'Backwoods', 128, 48)
+def _(p, W):
+    pine(p, 12, 96, 60); pine(p, W - 12, 96, 60); text_at(p, W / 2, 56, 'BACKWOODS', DJ, 30)
+@orx('get_muddy', 'Get Muddy', 128, 48)
+def _(p, W):
+    text_at(p, W / 2, 46, 'GET MUDDY', DJ, 50); splat(p, 16, 88, 9, 7, 11); splat(p, W / 2, 92, 6, 7, 12); splat(p, W - 18, 86, 10, 7, 13)
+@orx('no_road', 'No Road No Problem', 128, 64)
+def _(p, W):
+    p.rect(4, 4, W - 4, 96, r=8); p.rect(10, 10, W - 10, 90, r=5, fill=0)
+    text_at(p, W / 2, 34, 'NO ROAD', DJ, 26); text_at(p, W / 2, 68, 'NO PROBLEM', DJ, 20)
+@orx('mountain_badge', 'Mountain Badge', 96, 96)
+def _(p, W):
+    p.ell(50, 50, 46); p.ell(50, 50, 40, fill=0)
+    p.poly([(16, 70), (38, 34), (50, 52), (64, 26), (84, 70)]); p.rect(16, 70, 84, 76)
+    text_at(p, 50, 85, 'EST 04', DJ, 9)
+@orx('chevrons', 'Chevrons', 128, 32)
+def _(p, W):
+    for i in range(5):
+        x = 8 + i * 24; p.poly([(x, 4), (x + 12, 4), (x + 28, 50), (x + 12, 96), (x, 96), (x + 16, 50)])
+@orx('dune_rat', 'Dune Rat', 128, 48)
+def _(p, W):
+    p.blob([(0, 100), (0, 86), (30, 70), (60, 86), (90, 74), (W, 84), (W, 100), (W, 100), (0, 100), (0, 100)])
+    text_at(p, W / 2, 38, 'DUNE RAT', OBL, 44)
+@orx('star_band', 'Star Band', 128, 32)
+def _(p, W):
+    p.rect(0, 0, W, 12); p.rect(0, 88, W, 100)
+    for i in range(5): p.poly(star_pts(14 + i * (W - 28) / 4, 50, 26, 11))
+
+# Story rewards (Chapter 4 "Mud Season"): stay out of the catalog until earned
+@orx('reward_mud_season', 'Mud Season', 100, 100, 10, 5, 'decal:reward_mud_season')
+def _(p, W):
+    p.ell(50, 50, 48); p.ell(50, 50, 43, fill=0); knobby(p, 50, 52, 20)
+    arc_text(p, 50, 50, 36, 'MUD SEASON', DJ, 11, -90); arc_text(p, 50, 50, 36, 'CHAPTER 4', DJ, 8, 90, inside=True)
+@orx('reward_winch_hero', 'Winch Hero', 128, 64, 10, 5, 'decal:reward_winch_hero')
+def _(p, W):
+    p.poly([(6, 10), (W - 6, 10), (W - 16, 50), (W - 6, 90), (6, 90), (16, 50)]); p.poly([(14, 18), (W - 14, 18), (W - 23, 50), (W - 14, 82), (14, 82), (23, 50)], fill=0)
+    text_at(p, W / 2, 50, 'WINCH HERO', DJ, 20)
+@orx('reward_beach_ready', 'Beach Ready', 100, 100, 10, 5, 'decal:reward_beach_ready')
+def _(p, W):
+    p.ell(50, 40, 22)
+    for i in range(12):
+        a = 2 * math.pi * i / 12; p.line([(50 + 28 * math.cos(a), 40 + 28 * math.sin(a)), (50 + 36 * math.cos(a), 40 + 36 * math.sin(a))], 3)
+    for k in range(2): p.line([(4 + x, 80 + k * 10 + 4 * math.sin(x / 8)) for x in range(0, 93, 3)], 3)
+    text_at(p, 50, 40, 'BEACH', DJ, 11, fill=0)
+@orx('reward_kart_kid', 'Kart Kid', 100, 100, 10, 5, 'decal:reward_kart_kid')
+def _(p, W):
+    p.rect(6, 6, 94, 94, r=12); p.rect(12, 12, 88, 88, r=8, fill=0)
+    for x in (26, 74): p.ell(x, 62, 10); p.ell(x, 62, 4, fill=0)
+    p.line([(16, 56), (84, 56)], 4); p.rect(42, 40, 56, 56, r=3); p.ell(48, 34, 6)
+    text_at(p, 50, 82, 'KART KID', DJ, 11)
+@orx('reward_pull_starter', 'Pull Starter', 128, 64, 10, 5, 'decal:reward_pull_starter')
+def _(p, W):
+    p.rect(4, 8, W - 4, 92, r=46); p.rect(10, 14, W - 10, 86, r=40, fill=0)
+    p.ell(28, 50, 18); p.ell(28, 50, 11, fill=0); p.ell(28, 50, 4)
+    text_at(p, W * 0.6, 50, 'PULL STARTER', DJ, 17)
 # ---- The Naughty Sleigh secret (src/naughty.h): eight stickers, for every mechanic once Santa has said sorry.
 NAUGHTY = 'decal:naughty_sleigh'
 @bk('naughty_krampus', 'Krampus', 96, 96, 15, 4, NAUGHTY)
@@ -1217,6 +1560,58 @@ def _(p, W):
     p.poly(star_pts(50, 50, 46, 9, n=4, rot=-90)); p.poly(star_pts(50, 50, 28, 6, n=4, rot=-45))
     fit_at(p, 50, 6, 'N', DJ, 10)
 
+# ---- Holiday picks K3: six more holiday stickers, on sale from the start. Appended at the very end of PACK so the
+# decal ids (6000 + k) of everything before them stay the same.
+HOLIDAY2 = []  # (image, name, price, copies, unlock)
+def hol(name, title, price=10, copies=5):
+    def wrap(fn):
+        assert name not in made, name
+        pen = Pen(); fn(pen); pen.save(name); HOLIDAY2.append((name, title, price, copies, '')); return fn
+    return wrap
+@hol('jack_o_lantern', "Jack-o'-Lantern")
+def _(p):  # a tall, lit-up jack-o'-lantern with a crooked toothy grin and glow lines
+    for dx, rx in ((-20, 18), (20, 18), (0, 22)): p.ell(50 + dx, 60, rx, 30)
+    p.blob([(46, 32), (44, 22), (46, 14), (52, 10), (56, 14), (54, 22), (54, 32), (46, 32)])
+    p.curve((54, 14), (62, 6), (72, 8), (76, 16), 2.5)
+    for sgn in (1, -1): p.poly([(50 + sgn * 6, 54), (50 + sgn * 24, 46), (50 + sgn * 22, 58)], fill=0)
+    p.poly([(46, 62), (54, 62), (50, 56)], fill=0)
+    p.blob([(26, 68), (40, 82), (60, 82), (74, 68), (60, 74), (40, 74), (26, 68)], fill=0)
+    for x in (38, 50, 62): p.poly([(x - 4, 70), (x + 4, 70), (x, 78)])
+    for a in (200, 240, 300, 340): p.line([(50 + 44 * math.cos(math.radians(a)), 58 + 40 * math.sin(math.radians(a))),
+                                          (50 + 52 * math.cos(math.radians(a)), 58 + 48 * math.sin(math.radians(a)))], 3)
+@hol('just_married', 'Just Married', 15, 4)
+def _(p):  # wedding script with two linked hearts
+    heart(p, 40, 30, 16); heart(p, 60, 30, 16); heart(p, 40, 30, 11, fill=0); heart(p, 60, 30, 11, fill=0)
+    fit_at(p, 50, 64, 'JUST', DJ, 22, 90); fit_at(p, 50, 86, 'MARRIED', DJ, 22, 96)
+@hol('baby_new_year', 'Baby New Year')
+def _(p):  # a baby in a top hat with the year's sash
+    p.rect(34, 2, 66, 26, r=2); p.rect(24, 24, 76, 30, r=2); p.rect(34, 18, 66, 22, fill=0)
+    p.ell(50, 52, 24, 22); p.ell(26, 52, 5); p.ell(74, 52, 5)
+    for sgn in (1, -1): p.ell(50 + sgn * 9, 48, 3, fill=0)
+    p.arc(50, 56, 8, 20, 160, 2.5, fill=0); p.ell(50, 34, 4, 3, fill=0)
+    p.blob([(30, 74), (40, 72), (60, 72), (70, 74), (76, 98), (24, 98), (30, 74)])
+    p.line([(30, 78), (72, 96)], 4, fill=0)
+@hol('groundhog', 'Groundhog')
+def _(p):  # popping out of its hole, checking for its shadow
+    p.ell(50, 92, 46, 9)
+    p.blob([(28, 92), (24, 64), (30, 40), (50, 36), (70, 40), (76, 64), (72, 92), (28, 92)])
+    p.ell(50, 34, 20, 17); p.ell(34, 22, 5); p.ell(66, 22, 5)
+    for sgn in (1, -1): p.ell(50 + sgn * 8, 30, 3, fill=0)
+    p.ell(50, 38, 5, 3.5, fill=0); p.rect(46, 43, 54, 50, fill=0); p.line([(50, 43), (50, 50)], 1.5)
+    p.ell(50, 66, 12, 16, fill=0); p.ell(50, 66, 9, 13)
+    p.ell(50, 92, 40, 5, fill=0)
+@hol('best_mom', 'Best Mom')
+def _(p):  # a big heart that says MOM, with a BEST ribbon across the top
+    heart(p, 50, 56, 38); fit_at(p, 50, 58, 'MOM', DJ, 24, 56, fill=0)
+    p.rect(8, 6, 92, 28, fill=0); p.poly([(4, 8), (96, 8), (90, 17), (96, 26), (4, 26), (10, 17)])
+    fit_at(p, 50, 17, 'BEST', DJ, 13, 60, fill=0)
+@hol('no1_dad', '#1 Dad')
+def _(p):  # a necktie under #1 DAD
+    fit_at(p, 50, 14, '#1 DAD', DJ, 22, 96)
+    p.poly([(42, 30), (58, 30), (55, 40), (45, 40)]); p.poly([(45, 42), (55, 42), (64, 84), (50, 98), (36, 84)])
+    for y in (54, 66, 78): p.line([(40, y + 4), (60, y - 4)], 2.5, fill=0)
+
+
 # The pack: id, name, price, copies, unlock key ("" = on sale from the start).
 PACK = [
     ('pinstripe_scroll', 'Pinstripe Scroll', 15, 4, ''),
@@ -1232,12 +1627,14 @@ PACK = [
     ('dice', 'Lucky Dice', 10, 5, 'decal:dice'),
     ('horseshoe', 'Horseshoe', 10, 5, 'decal:horseshoe'),
 ] + [(img, name, 10, 5, '') for img, name, section in EMBLEMS] + [
-    (img, name, 15 if sec == 'flags' else 10, 10 if sec == 'flags' else 5, '') for img, name, sec, rc in EXTRA2] + BIKE + RIG
+    (img, name, 15 if sec == 'flags' else 10, 10 if sec == 'flags' else 5, '') for img, name, sec, rc in EXTRA2] + BIKE + RIG + HOLIDAY2 + OFFROAD  # new lists go last: ids are 6000 + place
 RECOLOUR = {img: rc for img, name, sec, rc in EXTRA2}
 SECTION = {img: ('flags' if sec == 'shapes' else sec) for img, name, sec, rc in EXTRA2}
 SECTION.update({img: sec for img, name, sec in EMBLEMS})
 SECTION.update({img: 'bikes' for img, *_ in BIKE})
+SECTION.update({img: 'offroad' for img, *_ in OFFROAD})
 SECTION.update({img: 'rigs' for img, *_ in RIG})
+SECTION.update({img: 'holiday' for img, *_ in HOLIDAY2})
 def section_of(img, unlock):
     if unlock: return 'unlocked'
     if img.startswith('speedway_'): return 'numbers'

@@ -21,9 +21,12 @@ struct ExtraPaint {
     const char* key;   // as the story file and saves name it
     const char* name;  // as the player sees it
     Rgb rgb;
-    const char* source = "";  // "" a story reward (reward "paint"); "badge:<id>" opens with that badge (paint round 2, D3)
+    const char* source = "";  // "" a story reward (reward "paint"); "badge:<id>" opens with that badge (paint round 2, D3);
+                              // "holiday:<name>" a holiday reward, kept in Mechanic::paints like a story one
 };
 const std::vector<ExtraPaint>& extra_paints();
+// The holiday colours a holiday's visitor job (or, for "christmas", the first December Sleigh job) puts on the chart.
+std::vector<std::string> holiday_paints(const std::string& holiday);
 int extra_paint_index(const std::string& key);  // its colour index (27 and up), or -1
 
 // Enhanced My Colours (colour mixer, D1): the signed-in mechanic's own mixed colours sit at these indexes, after a
@@ -36,5 +39,9 @@ std::string paint_name(size_t index);
 // A new car gets a random colour from the chart (the original rolls 0..26 with an equal chance each).
 // roll: a number in [0, 1).
 size_t pick_paint(size_t count, float roll);
+
+// Enhanced: a vehicle with factory colours (car.json "colors") arrives in one of them 3 times in 4, otherwise any
+// chart colour. roll_any picks "factory or any", roll the colour itself.
+size_t pick_arrival_paint(const std::vector<int>& factory, size_t count, float roll_any, float roll);
 
 }  // namespace gh

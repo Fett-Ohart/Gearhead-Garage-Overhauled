@@ -1,0 +1,284 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_accessories.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "GT Wing parts kit",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$acc_gt_wing",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$acc_gt_wing",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 1920,
+"type": "VEC3",
+"min": [
+-5.699999809265137,
+2.299999952316284,
+-48.29999923706055
+],
+"max": [
+7.300000190734863,
+8.300000190734863,
+48.29999923706055
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 1920,
+"type": "VEC3",
+"min": [
+-0.9632266163825989,
+-0.9995043873786926,
+-1.0
+],
+"max": [
+0.9632266163825989,
+0.9999446272850037,
+1.0
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 1920,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 1872,
+"type": "VEC3",
+"min": [
+-3.200000047683716,
+-6.199999809265137,
+-30.0
+],
+"max": [
+3.200000047683716,
+4.300000190734863,
+30.0
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 1872,
+"type": "VEC3",
+"min": [
+-0.9992467761039734,
+-1.0,
+-1.0
+],
+"max": [
+0.9969972968101501,
+1.0,
+1.0
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 1872,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-2.5897114276885986,
+-5.5,
+-29.75
+],
+"max": [
+2.5897114276885986,
+-4.949999809265137,
+29.75
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 288,
+"type": "VEC3",
+"min": [
+-1.0,
+-1.0,
+-0.8660253882408142
+],
+"max": [
+1.0,
+1.0,
+0.8660253882408142
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 288,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 23040,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 23040,
+"byteLength": 23040,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 46080,
+"byteLength": 15360,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 61440,
+"byteLength": 22464,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 83904,
+"byteLength": 22464,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 106368,
+"byteLength": 14976,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 121344,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 124800,
+"byteLength": 3456,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 128256,
+"byteLength": 2304,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Carbon",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+1.0,
+1.0,
+1.0,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8,
+"baseColorTexture": {
+"index": 0
+}
+}
+},
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.56,
+0.57,
+0.59,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"textures": [
+{
+"source": 0
+}
+],
+"images": [
+{
+"uri": "acc_carbon.png"
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 130560
+}
+]
+}
