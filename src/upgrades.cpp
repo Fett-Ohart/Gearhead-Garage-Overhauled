@@ -329,7 +329,7 @@ PerfGain perf_gain(const PartDef& d) {
         else g.looks = has(n, "steel") ? 1 : 2;
     } else if (has(n, "convertible") || has(n, "chop")) g.looks = 8;
     else if (has(n, "lift kit") || has(n, "monster")) g.looks = 6;
-    else if (has(n, "chrome") || has(n, "spoiler") || has(n, "wing") || has(n, "scoop") || has(n, "side pipe") ||
+    else if (has(n, "chrome") || has(n, "carbon") || has(n, "spoiler") || has(n, "wing") || has(n, "scoop") || has(n, "side pipe") ||
              (has(n, "hood") && d.region == Region::body)) g.looks = 5;
     else if (has(n, "spare")) g.looks = 1;
     else if (has(n, "wheel") && !has(n, "steering")) g.looks = 3;

@@ -7856,6 +7856,21 @@ int main(int argc, char** argv) {
             continue;
         }
         ui.draw(draw);
+        if (ui.current_name() == "workshop" && car_state && settings.updated()) {
+            // E1: the vehicle type's own tab words (tools/skins/make_kind_tabs.py: the classic tab made from the
+            // tabs' own letters, and each UI style's tab drawn fresh)
+            const auto& names = gh::kind_profile(car_def).tabs;
+            static const char* ids[3] = {"view_engine", "view_body", "view_running_gear"};
+            static const char* slots[3] = {"engine", "body", "gear"};
+            for (int i = 0; i < 3; ++i) {
+                const gh::Button* b = names[size_t(i)].empty() ? nullptr : ui.find(ids[i]);
+                if (!b || b->hidden) continue;
+                const int st = ui.state(*b);
+                if (st == 2) continue;  // a shut tab is the empty plate already
+                draw.draw_fit(gh::kind_tab_picture(slots[i], names[size_t(i)], st == 1),
+                              float(b->rect.x), float(b->rect.y), float(b->rect.w), float(b->rect.h));
+            }
+        }
         if (ui.current_name() == "workshop")
             if (const gh::Button* tl = ui.find("test_lights"); tl && !tl->hidden) {
                 // the key stays; the arched "Start Engine" under and beside it gives way to the screen's own base
@@ -8094,6 +8109,23 @@ int main(int argc, char** argv) {
                     items.emplace_back();
                     items.back().model = bay_gpu;
                     items.back().hidden_nodes = &bay_hide;
+                    if (settings.updated()) {  // D2: the player's props in the bay, left out with a wall the camera is past
+                        const gh::Mat4 bay_at = items.back().transform;
+                        props_refresh();
+                        for (const auto& ps : props_on_show) {
+                            if (ps.place != "workshop") continue;
+                            float face = 0;
+                            const char* wall = "";
+                            const gh::Vec3 at = gh::bay_prop_spot(ps.spot, car.min, car.max, bay_floor_y, face, wall);
+                            const std::string pre = std::string("bay:") + wall + ":";
+                            if (std::any_of(bay_hide.begin(), bay_hide.end(), [&](const std::string& n) { return n.rfind(pre, 0) == 0; }))
+                                continue;
+                            items.emplace_back();
+                            items.back().model = ps.gpu;
+                            items.back().transform = bay_at * gh::translate(at) *
+                                                     gh::rotate({0, 1, 0}, face + ps.turn * 3.14159265f / 180) * gh::translate({0, -ps.ground, 0});
+                        }
+                    }
                 }
             }
             // Enhanced: a two-wheeler stands on a stand under its engine in the Workshop (red paddock stand once

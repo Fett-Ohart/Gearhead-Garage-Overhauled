@@ -942,7 +942,12 @@ def sxs_rules(m, ups):
     deps += [("Left Front Shock", "remove", ["Hood"]), ("Right Front Shock", "remove", ["Hood"]),
              ("Left Rear Shock", "remove", ["Cargo Bed"]), ("Right Rear Shock", "remove", ["Cargo Bed"])]
     deps = [d for d in deps if isinstance(d, tuple)]
-    return add_rules(m, swaps, deps, set(ups), bolts=SXS_BOLTS)
+    import opencab  # the INTERIOR tab set (gauges, floor mats, seat covers, harness, sound bar)
+    oc = opencab.add(m, "sxs")
+    rules = add_rules(m, swaps + oc["swaps"], deps + oc["deps"], set(ups) | set(oc["ups"]), bolts=dict(SXS_BOLTS, **oc["bolts"]),
+                      prices=oc["prices"])
+    opencab.mark(m)
+    return rules
 
 
 SXS_BOLTS = dict(ATV_BOLTS, **{"Roll Cage": 8, "Cargo Bed": 4, "Hood": 2, "Dash": 4, "Bench Seat": 4, "Seat Backs": 4,
