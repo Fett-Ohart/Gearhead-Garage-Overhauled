@@ -175,6 +175,7 @@ json Mechanic::to_json() const {
     if (yard_stamp) j["yard_stamp"] = yard_stamp;
     if (yard_seen) j["yard_seen"] = yard_seen;
     if (yard_day) j["yard_day"] = yard_day;
+    if (truck_bays != 4) j["truck_bays"] = truck_bays;
     if (!sell_pile.empty()) {
         j["sell_pile"] = json::array();
         for (const auto& it : sell_pile) {
@@ -360,6 +361,7 @@ std::optional<Mechanic> Mechanic::from_json(const json& j) {
         m.yard_stamp = std::max(0, j.value("yard_stamp", 0));
         m.yard_seen = std::max(0, j.value("yard_seen", 0));
         m.yard_day = std::clamp(j.value("yard_day", 0), 0, 4);
+        m.truck_bays = std::clamp(j.value("truck_bays", 4), 4, 10);
         if (j.contains("sell_pile") && j["sell_pile"].is_array())
             for (const auto& e : j["sell_pile"]) {
                 if (!e.is_object()) continue;

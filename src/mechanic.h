@@ -194,6 +194,7 @@ struct Mechanic {
     std::vector<std::array<int, 3>> store_racks;
     std::vector<StoreNote> store_notes;
     std::vector<YardWreck> wrecks;  // Enhanced JunkYard rows (yardstock.h)
+    int truck_bays = 4;  // Enhanced Truck Yard bays (truckyard.h): 4 at start, +2 up to 10
     int yard_jobs = 0;   // paid jobs since the yard last restocked
     int yard_stamp = 0;  // restocks so far (a wreck's arrived)
     int yard_seen = 0;   // the restock the player last walked the yard after (new tags)

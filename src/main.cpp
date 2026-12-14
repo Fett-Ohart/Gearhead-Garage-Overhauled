@@ -55,6 +55,7 @@
 #include "junkyard.h"
 #include "yardstock.h"
 #include "yardscene.h"
+#include "truckyard.h"
 #include "sellpile.h"
 #include "career.h"
 #include "standard.h"
@@ -1608,6 +1609,18 @@ int main(int argc, char** argv) {
             b.hidden = true;
             ui.add_button("signin", b);
         }
+        // Enhanced Truck Yard (truckyard.h): the car lot's frame around its own 3D yard; the arrows walk your bays
+        if (std::find(ui.screen_names().begin(), ui.screen_names().end(), "carlot") != ui.screen_names().end()) {
+            gh::Screen ts;
+            ts.name = "truckyard";
+            ts.background = ts.up = "gfx/Gfx24/carlot.png";
+            ts.dn = "gfx/Gfx24/carlotdn.png";
+            ts.view3d = {83, 97, 465, 288};
+            ts.sky = "scenes/clouds.jpg";
+            for (const char* id : {"back", "next_car", "prev_car"})
+                if (const gh::Button* lb = ui.find_in("carlot", id)) ts.buttons.push_back(*lb);
+            ui.add_screen(ts);
+        }
     }
     // Settings (not in the original): the game's unused SETTINGS button art goes in the sign-in OPTIONS box,
     // between Credits and Exit, which move up and down a little to make room.
@@ -2821,6 +2834,7 @@ int main(int argc, char** argv) {
     const SDL_FRect lotlist_rect{420, 452, 110, 20};  // Updated car lot: the Lot List (L3), right of For Sale
     const SDL_FRect lotphoto_rect{110, 452, 110, 20};  // and Photo (L10), left of it
     const SDL_FRect hitch_rect{540, 452, 90, 20};      // H1: Hitch Up / Unhitch, right of the Lot List (Enhanced)
+    const SDL_FRect ty_toggle_rect{89, 103, 100, 20};  // Enhanced: Truck Yard (on the car lot) / Car Lot (in the yard)
     size_t hitch_next = 0;                              // H1: the next lot car Hitch Up tries first (cycles)
     bool lot_list_open = false;
     bool lot_photo_wanted = false;
@@ -3983,6 +3997,16 @@ int main(int argc, char** argv) {
     int yard_area = 1;
     size_t yard_pos = 0;
     gh::Camera yard_cam;
+    // Enhanced Truck Yard (truckyard.h): its dressing, the rigs standing in it, and its camera.
+    struct TyDraw { std::shared_ptr<gh::GpuModel> gpu; gh::Mat4 place; std::vector<std::string> hidden; float paint[4] = {0, 0, 0, 0};
+                    gh::Vec3 mn, mx; int bay = -1; int car_num = 0; };
+    std::vector<TyDraw> ty_draws;
+    std::shared_ptr<gh::GpuModel> ty_dress_gpu;
+    std::map<int, std::shared_ptr<gh::GpuModel>> ty_vans;  // code-built trailers by stripe color (until trailer models ship)
+    gh::Camera ty_cam = gh::truckyard::overview(gh::truckyard::kStartBays), ty_from, ty_want;
+    float ty_glide = 1;  // 0..1 along a camera move
+    Uint64 ty_glide_at = 0;  // the ticks it was last moved on
+    int ty_bay = -1;     // the bay the camera is on, -1 = the overview
     std::vector<std::string> yard_hidden;  // every node except the part on show
     auto yard_scene = [&]() { static const char* n[3] = {"jyengine", "jybody", "jyrgear"}; return std::string(n[std::clamp(yard_area, 1, 3) - 1]); };
     // Enhanced (yardstock.h): the yard is rows of wrecks of any model; what's on offer for the workshop car is the
@@ -4433,6 +4457,96 @@ int main(int argc, char** argv) {
             lm->gpu = r3d.upload(lm->model);
         }
         return lm->gpu && lm->def_ok ? lm.get() : nullptr;
+    };
+    // Enhanced Truck Yard: the dressing, other haulers' rigs and trailers in their stalls, your rigs in your bays.
+    auto ty_van = [&](int stripe) {
+        auto& v = ty_vans[stripe];
+        if (!v) v = r3d.upload(gh::truckyard::make_van(stripe));
+        return v;
+    };
+    auto ty_build = [&]() {
+        namespace ty = gh::truckyard;
+        gh::Mechanic* m = mech();
+        ty_draws.clear();
+        if (!m || !r3d.ok()) return;
+        ty_dress_gpu = r3d.upload(ty::make_dressing(m->truck_bays));
+        static const float paints[8][3] = {{0.62f, 0.1f, 0.1f}, {0.12f, 0.25f, 0.55f}, {0.9f, 0.9f, 0.92f}, {0.08f, 0.08f, 0.09f},
+                                           {0.15f, 0.4f, 0.22f}, {0.85f, 0.55f, 0.1f}, {0.45f, 0.47f, 0.5f}, {0.55f, 0.1f, 0.35f}};
+        std::vector<const gh::CarInfo*> rigs;
+        for (const auto& ci : car_infos) if (ci.kind_id == "rig") rigs.push_back(&ci);
+        auto stock_hidden = [&](const LotModel& lm) {
+            gh::Auto a(lm.def);
+            std::vector<gh::FittedPart> parts;
+            for (const auto& d : lm.def.parts) if (!d.custom) parts.push_back({d.id, 3, true, 0, 0});
+            a.set_fitted(parts);
+            return a.hidden_nodes();
+        };
+        auto add_van = [&](int row, int k, float behind, int stripe, bool towed) {
+            TyDraw d;
+            d.gpu = ty_van(stripe);
+            const gh::Vec3 mn{-500, 0, -78}, mx{500, 252, 78};
+            d.place = towed ? ty::behind_place(row, k, behind, mn, mx, 0, 20) : ty::stall_place(row, k, mn, mx, 0);
+            d.mn = mn; d.mx = mx;
+            ty_draws.push_back(d);
+        };
+        auto add_rig = [&](const gh::CarInfo& info, int row, int k, const float* col, const gh::OwnedCar* own) -> float {
+            LotModel* lm = lot_model(info);
+            if (!lm) return 0;
+            TyDraw d;
+            d.gpu = lm->gpu;
+            d.mn = lm->model.min; d.mx = lm->model.max;
+            d.place = ty::stall_place(row, k, d.mn, d.mx, lm->model.min.y);
+            if (own) {
+                gh::Auto a(lm->def);
+                std::vector<gh::FittedPart> parts;
+                for (const auto& p : own->parts) parts.push_back({p.id, p.condition, true, p.wiggle, 0, p.size, p.wide, p.lib});
+                a.set_fitted(parts);
+                d.hidden = a.hidden_nodes();
+                if (own->paint >= 0 && size_t(own->paint) < paint_colors.size())
+                    for (int c = 0; c < 3; ++c) d.paint[c] = paint_colors[size_t(own->paint)][size_t(c)];
+                d.paint[3] = 1;
+                d.bay = k;
+                d.car_num = own->career_num;
+            } else {
+                d.hidden = stock_hidden(*lm);
+                for (int c = 0; c < 3; ++c) d.paint[c] = col[c];
+                d.paint[3] = 1;
+            }
+            ty_draws.push_back(d);
+            return d.mx.x - d.mn.x;
+        };
+        // your rigs and trailers, in bay order (a trailer hitched to a rig parks behind it)
+        int bay = 0;
+        for (auto& c : m->cars) {
+            if (c.in_workshop || c.towed_by != 0 || bay >= m->truck_bays) continue;
+            const gh::CarInfo* info = gh::find_car(car_infos, c.car_id);
+            if (!info || !gh::is_yard_vehicle(*info)) continue;
+            const float len = add_rig(*info, 0, bay, paints[0], &c);
+            for (auto& t : m->cars)
+                if (t.towed_by == c.career_num)
+                    if (const gh::CarInfo* ti = gh::find_car(car_infos, t.car_id)) {
+                        if (LotModel* tl = lot_model(*ti)) {
+                            TyDraw d;
+                            d.gpu = tl->gpu;
+                            d.mn = tl->model.min; d.mx = tl->model.max;
+                            d.place = ty::behind_place(0, bay, len, d.mn, d.mx, tl->model.min.y, 20);
+                            d.car_num = t.career_num;
+                            d.bay = bay;
+                            ty_draws.push_back(d);
+                        }
+                    }
+            ++bay;
+        }
+        // other haulers' rigs as scenery (the same every visit)
+        for (int row = 0; row < 2; ++row)
+            for (int k = 0; k < ty::kStalls; ++k) {
+                const ty::Scenery sc = ty::scenery_at(row, k, m->truck_bays);
+                if (sc.kind == 0) continue;
+                if (sc.kind == 3 || rigs.empty()) { add_van(row, k, 0, sc.van, false); continue; }
+                const float len = add_rig(*rigs[size_t(row * 31 + k * 7) % rigs.size()], row, k, paints[sc.paint], nullptr);
+                if (sc.kind == 1 && len > 0) add_van(row, k, len, sc.van, true);
+            }
+        SDL_Log("truck yard: %d bays, %zu draws, %zu rig models", m->truck_bays, ty_draws.size(), rigs.size());
     };
     auto yard_wreck_hidden = [&](const LotModel& lm, const gh::YardWreck& w) {
         gh::Auto a(lm.def);
@@ -5873,6 +5987,18 @@ int main(int argc, char** argv) {
     };
     auto act = [&](std::string action) {
         if (action.empty()) return;
+        if (ui.current_name() == "truckyard" && (action == "next_car" || action == "prev_car")) {  // walk your bays, then the overview
+            std::vector<int> bays{-1};
+            for (const auto& d : ty_draws) if (d.bay >= 0 && std::find(bays.begin(), bays.end(), d.bay) == bays.end()) bays.push_back(d.bay);
+            size_t at = size_t(std::find(bays.begin(), bays.end(), ty_bay) - bays.begin()) % bays.size();
+            at = action == "next_car" ? (at + 1) % bays.size() : (at + bays.size() - 1) % bays.size();
+            ty_bay = bays[at];
+            ty_from = ty_cam;
+            ty_want = ty_bay < 0 ? gh::truckyard::overview(mech() ? mech()->truck_bays : 4) : gh::truckyard::bay_view(ty_bay);
+            ty_glide = 0;
+            ty_glide_at = SDL_GetTicks();
+            return;
+        }
         if (ui.current_name() == "catalog" && !seen_unlocks.empty()) {  // NEW tags go once their page was looked at
             if (gh::Mechanic* sm = mech())
                 for (const auto& k : seen_unlocks) sm->new_unlocks.erase(std::remove(sm->new_unlocks.begin(), sm->new_unlocks.end(), k), sm->new_unlocks.end());
@@ -7083,7 +7209,7 @@ int main(int argc, char** argv) {
                 custom_pack.open(custom_root);
                 list_car_folders();
                 list_car_infos();
-                lot_models.clear(); yard_draws.clear();
+                lot_models.clear(); yard_draws.clear(); ty_draws.clear();
             }
             if (action == "goto:signin") sign_out();
             else save_mech();
@@ -7103,6 +7229,12 @@ int main(int argc, char** argv) {
             if (car_gpu) place_car();
             if (to == "auction") auction_cam();
             refresh_hidden();
+            if (to == "truckyard" && mech()) {  // Enhanced Truck Yard: built fresh each visit, the overview first
+                ty_build();
+                ty_bay = -1;
+                ty_cam = gh::truckyard::overview(mech()->truck_bays);
+                ty_glide = 1;
+            }
             if (ui.current_name() == "junkyard" && mech() && car_state) {
                 set_scene(yard_scene());
                 if (settings.updated()) {  // Enhanced: rows of wrecks of any model (yardstock.h)
@@ -8029,7 +8161,7 @@ int main(int argc, char** argv) {
                     }
                 }
             }
-            lot_models.clear(); yard_draws.clear();
+            lot_models.clear(); yard_draws.clear(); ty_draws.clear();
             if (ui.current_name() == "carlot" && mech()) lot_build_extra(mech()->lot_cars());
         }
         SDL_Log("art: %s", settings.art.c_str());
@@ -8539,6 +8671,13 @@ int main(int argc, char** argv) {
             sounds.play(ui.click_sound());
             if (in_rect(lotlist_rect, p)) open_lot_list();
             else lot_photo_wanted = true;  // run_shortcut comes later in the file
+            return;
+        }
+        if (((ui.current_name() == "carlot" && settings.lot_updated() && !lot_overview) || ui.current_name() == "truckyard") && mech() &&
+            in_rect(ty_toggle_rect, p)) {  // Enhanced: between the car lot and the Truck Yard
+            ui.mouse_up(-1, -1);
+            sounds.play(ui.click_sound());
+            act(ui.current_name() == "truckyard" ? "goto:carlot" : "goto:truckyard");
             return;
         }
         if (ui.current_name() == "carlot" && in_rect(hitch_rect, p) && hitch_shown()) {
@@ -10423,7 +10562,7 @@ int main(int argc, char** argv) {
                             break;
                         }
                         case SDLK_LEFT: case SDLK_RIGHT: case SDLK_UP: case SDLK_DOWN: {  // arrow keys turn the view
-                            gh::Camera& c = ui.current_name() == "junkyard" ? yard_cam : cam;
+                            gh::Camera& c = ui.current_name() == "junkyard" ? yard_cam : ui.current_name() == "truckyard" ? ty_cam : cam;
                             float dx = ev.key.key == SDLK_LEFT ? -12.0f : ev.key.key == SDLK_RIGHT ? 12.0f : 0.0f;
                             float dy = ev.key.key == SDLK_UP ? -8.0f : ev.key.key == SDLK_DOWN ? 8.0f : 0.0f;
                             c.drag(dx, dy);
@@ -10595,7 +10734,14 @@ int main(int argc, char** argv) {
         const SDL_Rect& v3 = ui.current().view3d;
         const bool in_yard = ui.current_name() == "junkyard";
         const bool yard_rows = in_yard && settings.updated();  // Enhanced: the wreck rows (yardscene.h)
-        if (v3.w > 0 && car_gpu && (!in_yard || yard_rows || !yard_list().empty())) {
+        const bool ty_on = ui.current_name() == "truckyard";  // Enhanced Truck Yard (truckyard.h)
+        if (ty_on && ty_glide < 1) {  // a camera move under way
+            const Uint64 now = SDL_GetTicks();
+            ty_glide = std::min(1.0f, ty_glide + float(now - std::min(now, ty_glide_at)) / 1100.0f);  // about a second
+            ty_glide_at = now;
+            ty_cam = gh::truckyard::glide(ty_from, ty_want, ty_glide);
+        }
+        if (v3.w > 0 && (car_gpu || ty_on) && (!in_yard || yard_rows || !yard_list().empty())) {
             // Draw at the real pixel size of the view window, then place it in 640x480 coordinates.
             int ow = 0, oh = 0;
             SDL_GetCurrentRenderOutputSize(ren, &ow, &oh);
@@ -10973,6 +11119,23 @@ int main(int argc, char** argv) {
                     items.back().model = stand_gpu;
                 }
             }
+            if (ty_on) {  // the Truck Yard's dressing and every rig and trailer in it
+                items.clear();
+                if (ty_dress_gpu) {
+                    items.emplace_back();
+                    items.back().model = ty_dress_gpu;
+                    items.back().ground = true;
+                }
+                for (const TyDraw& d : ty_draws) {
+                    gh::Renderer3D::Item it;
+                    it.model = d.gpu;
+                    it.transform = d.place;
+                    if (!d.hidden.empty()) it.hidden_nodes = &d.hidden;
+                    std::copy(std::begin(d.paint), std::end(d.paint), std::begin(it.paint));
+                    it.ground = true;
+                    items.push_back(it);
+                }
+            }
             if (yard_rows) {  // the yard's dressing and every wreck in place of the workshop car
                 items.clear();
                 if (yard_dress_gpu) {
@@ -11000,8 +11163,8 @@ int main(int argc, char** argv) {
                 }
             }
             // Enhanced car lot / auction (Updated): car shadows on the ground and outdoor light.
-            const bool outdoor = scene_gpu && ((ui.current_name() == "carlot" && settings.lot_updated()) ||
-                                               (ui.current_name() == "auction" && settings.auction_updated()) || yard_rows);
+            const bool outdoor = ty_on || (scene_gpu && ((ui.current_name() == "carlot" && settings.lot_updated()) ||
+                                               (ui.current_name() == "auction" && settings.auction_updated()) || yard_rows));
             gh::Renderer3D::Env env;
             r3d.set_sky_override(nullptr, 0, 0);
             if (outdoor) {
@@ -11027,7 +11190,15 @@ int main(int argc, char** argv) {
                     sky_h_tinted = img ? img->height : 0;
                 }
                 if (sky_tinted) r3d.set_sky_override(sky_tinted.get(), sky_w_tinted, sky_h_tinted);
-                if (car_gpu && !yard_rows) gh::add_car_shadow(env, car.min, car.max, car_place);
+                if (car_gpu && !yard_rows && !ty_on) gh::add_car_shadow(env, car.min, car.max, car_place);
+                if (ty_on) {  // the rigs nearest the camera cast the renderer's 16 shadows
+                    std::vector<const TyDraw*> near;
+                    for (const auto& d : ty_draws) near.push_back(&d);
+                    const gh::Vec3 eye = ty_cam.eye();
+                    auto dist = [&](const TyDraw* d) { const gh::Vec3 p = d->place.point((d->mn + d->mx) * 0.5f); return gh::length(p - eye); };
+                    std::sort(near.begin(), near.end(), [&](const TyDraw* a, const TyDraw* b) { return dist(a) < dist(b); });
+                    for (const TyDraw* d : near) gh::add_car_shadow(env, d->mn, d->mx, d->place);
+                }
                 if (yard_rows) {  // the wrecks nearest the camera cast the renderer's 16 shadows
                     std::vector<const YardDraw*> near;
                     for (const auto& yd : yard_draws) near.push_back(&yd);
@@ -11383,7 +11554,7 @@ int main(int argc, char** argv) {
                 }
             }
             r3d.set_env(env);
-            if (scene_gpu && !yard_rows) {
+            if (scene_gpu && !yard_rows && !ty_on) {
                 items.emplace_back();
                 items.back().model = scene_gpu;
                 items.back().ground = outdoor;
@@ -11392,9 +11563,9 @@ int main(int argc, char** argv) {
             int tw = int(std::lround(v3c.w * scale)), th = int(std::lround(v3c.h * scale));
             // Sky first, like the original: stretched over the view except its bottom 10 pixels, 3D drawn on top.
             const std::string& sky_img = ui.current().sky;
-            SDL_Texture* sky = (scene_gpu && !sky_img.empty()) ? draw.image(sky_img) : nullptr;
+            SDL_Texture* sky = ((scene_gpu || ty_on) && !sky_img.empty()) ? draw.image(sky_img) : nullptr;
             // photo mode covers the view with its own full-screen picture: no need to draw it twice
-            if (SDL_Texture* t = photo_mode && photo_room() ? nullptr : r3d.draw(tw, th, in_yard ? yard_cam : cam, items, bg, sky, float(v3.h - 10) / float(v3.h))) {
+            if (SDL_Texture* t = photo_mode && photo_room() ? nullptr : r3d.draw(tw, th, in_yard ? yard_cam : ty_on ? ty_cam : cam, items, bg, sky, float(v3.h - 10) / float(v3.h))) {
                 SDL_FRect dst{float(v3.x), float(v3.y), float(v3.w), float(v3.h)};
                 tex_at(ren, draw, t, nullptr, dst);
                 if (drive_out_at && drive_style == 1 && ui.current_name() == "workshop" && !in_yard) {
@@ -12051,6 +12222,16 @@ int main(int argc, char** argv) {
             // "Use arrow keys to rotate view" in the view's top left corner, always on (0x410563, black see-through).
             const SDL_Rect& uv = ui.current().view3d;
             draw.draw("gfx/Gfx24/overlays/usekeys.png", float(uv.x), float(uv.y), true);
+        }
+        if (((ui.current_name() == "carlot" && settings.lot_updated() && !lot_overview) || ui.current_name() == "truckyard") && mech()) {
+            const SDL_FRect r = ty_toggle_rect;  // Truck Yard / Car Lot, the card button look
+            set_rgba(card_edge, 255);
+            rect_at(ren, draw, r);
+            set_rgba(card_fill, 220);
+            SDL_FRect in{r.x + 1, r.y + 1, r.w - 2, r.h - 2};
+            fill_at(ren, draw, in);
+            const std::string t = font_std.fit(ui.current_name() == "truckyard" ? "Car Lot" : "Truck Yard", int(r.w) - 6);
+            font_std.draw(draw, t, r.x + (r.w - float(font_std.width(t))) / 2, r.y + std::floor((r.h - float(font_std.height())) / 2));
         }
         if (ui.current_name() == "workshop" && car_state) {
             // Air Ratchet: the part's bolts (white = in, black = out, as the original colors its bolt meshes), the
@@ -13146,6 +13327,8 @@ int main(int argc, char** argv) {
     crate_gpu.reset();
     yard_draws.clear();
     yard_dress_gpu.reset();
+    ty_dress_gpu.reset();
+    ty_vans.clear();
     yard_tex.clear();
     salesign_gpu.reset();
     windowcards_gpu.reset();
@@ -13157,7 +13340,7 @@ int main(int argc, char** argv) {
     sky_tinted.reset();
     turntable_gpu.reset();
     lot_extra.clear();   // GPU things must go before the renderer does
-    lot_models.clear(); yard_draws.clear();
+    lot_models.clear(); yard_draws.clear(); ty_draws.clear();
     r3d.release();
     draw.release();
     SDL_DestroyRenderer(ren);

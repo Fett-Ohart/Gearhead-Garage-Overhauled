@@ -63,6 +63,7 @@
 #include "test_recap.inc"
 #include "test_service.inc"
 #include "test_yardstock.inc"
+#include "test_truckyard.inc"
 #include "test_savesafety.inc"
 #include "test_credits.inc"
 #include "test_original_mode.inc"
