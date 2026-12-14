@@ -42,7 +42,7 @@ BADGES = [
     ('winch_hero', 'hook', 0), ('trail_fleet', '4', 1), ('six_wheels', '6x4', 1), ('mud_season_champion', 'IV', 2),
     ('first_pull', 'hp', 0), ('three_hundred_club', '300', 1), ('big_rig_regular', '18', 1), ('every_wheel', '◎', 1),
     ('room_to_grow', '+1', 0), ('four_bay_garage', '4B', 2), ('clean_sweep', '12', 1),
-    ('swap_meet', '⇄', 1), ('fair_trade', '$$', 0), ('phoenix', 'flame', 2),
+    ('swap_meet', '⇄', 1), ('fair_trade', '$$', 0), ('phoenix', 'flame', 2), ('thanks_for_everything', '☺', 2),
     ('full_spectrum', '27', 1), ('graveyard_shift', '☾', 1),  # paint badges that had no art yet
     ('legend', '♛', 3),
 ]

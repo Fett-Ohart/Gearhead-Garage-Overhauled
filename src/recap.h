@@ -1,7 +1,8 @@
-// Enhanced finale (gap-check N11): once every story chapter is done, the regulars say goodbye in a few closing
-// boxes, then a recap of the career scrolls up the screen with the credits, and free play goes on.
+// Enhanced finale (gap-check N11): once every story chapter is done, the regulars throw a send-off party in a few
+// boxes and leave keepsakes, then a recap of the career scrolls up the screen with the credits, and free play goes on.
 #pragma once
 
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -22,9 +23,24 @@ bool story_finished(const Mechanic& m, const std::vector<Job>& jobs);
 bool finale_due(const Mechanic& m, const std::vector<Job>& jobs);
 void mark_seen(Mechanic& m);
 
-// A closing box: who says it (story face id for the picture, "" for none) and their line.
-struct Farewell { std::string name, face, text; };
+// The send-off party: each regular raises a glass (face = their picture id) and leaves a keepsake for the bay wall
+// (ui/keepsakes/<face>.png, stats "keepsake:<face>"). Story regulars come when any of their story jobs is done;
+// a random regular (no story jobs) only when you served them (jobs_with).
+struct Farewell {
+    std::string name, face, text;
+    std::vector<int> story_jobs;  // empty: a random customer
+    std::vector<std::string> back;  // what they say when they come back with a job after the story (Regulars stay regulars)
+};
 const std::vector<Farewell>& farewells();
+std::vector<const Farewell*> party(const Mechanic& m, const std::function<int(const std::string& face)>& jobs_with);
+const Farewell* regular(const std::string& face);
+// A toast from one of your own best repeat customers who joins the party (name = what they're called).
+std::string guest_toast(const std::string& name, float roll);
+// The keepsakes on the wall, oldest first: the faces whose "keepsake:<face>" stat is set.
+std::vector<std::string> keepsakes(const Mechanic& m);
+void give_keepsake(Mechanic& m, const std::string& face);
+// After the finale, now and then a party regular comes back as a random customer (1 in 10 jobs).
+constexpr float kRegularBack = 0.1f;
 
 // What the save alone can't tell.
 struct Facts {

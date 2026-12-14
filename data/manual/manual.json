@@ -1979,12 +1979,12 @@
    "id": "finale",
    "tab": "jobs",
    "section": "Story",
-   "title": "After the Last Chapter",
+   "title": "The Send-Off Party",
    "basics": [
-    "When the last story job is done, a few old faces drop by to say goodbye. Then your career rolls past: vehicles sent home, money, best dyno pull, people and keepsakes."
+    "After the last story job, the regulars you worked for throw a send-off party and leave keepsakes for your photo wall. Then your career rolls past."
    ],
    "depth": [
-    "Click or press Esc to end the roll. The garage stays open: random jobs, the lot and the auction carry on."
+    "Click or Esc ends the roll. Free play goes on, and party regulars still drop by with jobs."
    ],
    "pic": {
     "file": "manual/pics/finale_recap.png",
