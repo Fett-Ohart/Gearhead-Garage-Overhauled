@@ -1,4 +1,5 @@
 #include <cstdlib>
+#include <cstdio>
 #include "talk.h"
 
 #include <algorithm>
@@ -702,7 +703,10 @@ std::string say(const Library& lib, State& st, const std::string& cat, const Ctx
     const Line* l = pick_line(lib, st, cat, c, rnd);
     if (!l) return {};
     if (c.person) if (auto it = st.said.find(c.person->id); it != st.said.end() && std::find(it->second.begin(), it->second.end(), l->id) != it->second.end())
+    {
         ++st.repeat_cats[cat];
+        if (std::getenv("GH_TALK_WHY")) std::printf("  again: %s %s: %s\n", c.person->id.c_str(), cat.c_str(), l->text.c_str());
+    }
     remember(st, c.person ? c.person->id : std::string(), l->id);
     if (then) *then = l->then;
     return fill(lib, l->text, c, rnd);
