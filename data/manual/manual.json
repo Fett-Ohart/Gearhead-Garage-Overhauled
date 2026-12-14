@@ -1042,7 +1042,8 @@
    "see": [
     "c_freeplay",
     "c_auction"
-   ]
+   ],
+   "depth": []
   },
   {
    "id": "c_auction",
@@ -1834,7 +1835,7 @@
    ],
    "depth": [
     "Semis have the most parts and bolts. Campers have no engine, so their ENGINE tab reads UTILITY. Fix their insides on the INTERIOR tab.",
-    "Campers come up in jobs from the start, RVs after 25 jobs, semis with Chapter 5.",
+    "Campers come from the start. RVs need 25 jobs and a Heavy Bay, semis Chapter 5.",
     "The Catalog sells upgrades for them, and its decals have a Rigs page.",
     "In the Model Creator, mark living area pieces Inside for the INTERIOR tab."
    ],
@@ -2013,7 +2014,8 @@
     "ch2",
     "bikes"
    ],
-   "unlock": "chapter3"
+   "unlock": "chapter3",
+   "depth": []
   },
   {
    "id": "ch4",
@@ -2027,7 +2029,8 @@
     "ch3",
     "offroad"
    ],
-   "unlock": "chapter4"
+   "unlock": "chapter4",
+   "depth": []
   },
   {
    "id": "ch5",
@@ -2035,24 +2038,25 @@
    "section": "Story",
    "title": "Chapter 5: Big Rigs",
    "basics": [
-    "Chapter 5 opens after Chapter 4, with semi, camper and RV jobs, five special customers and five badges. Semis start coming in by themselves once it opens."
+    "Chapter 5 opens after Chapter 4 once your shop has a Heavy Bay (Shop Plans), with semi, camper and RV jobs, five special customers and five badges. Semis start coming in by themselves once it opens."
    ],
    "see": [
     "ch4",
     "rigs"
    ],
-   "unlock": "chapter5"
+   "unlock": "chapter5",
+   "depth": []
   },
   {
    "id": "finale",
    "tab": "jobs",
    "section": "Story",
-   "title": "After the Last Chapter",
+   "title": "The Send-Off Party",
    "basics": [
-    "When the last story job is done, a few old faces drop by to say goodbye. Then your career rolls past: vehicles sent home, money, best dyno pull, people and keepsakes."
+    "After the last story job, the regulars you worked for throw a send-off party and leave keepsakes for your photo wall. Then your career rolls past."
    ],
    "depth": [
-    "Click or press Esc to end the roll. The garage stays open: random jobs, the lot and the auction carry on."
+    "Click or Esc ends the roll. Free play goes on, and party regulars still drop by with jobs."
    ],
    "pic": {
     "file": "manual/pics/finale_recap.png",
@@ -2272,7 +2276,8 @@
     "customers"
    ],
    "live": "customers",
-   "live_empty": "Nobody yet."
+   "live_empty": "Nobody yet.",
+   "depth": []
   },
   {
    "id": "service_jobs",
@@ -2353,15 +2358,13 @@
    "id": "shop_bays",
    "tab": "work",
    "section": "The Workshop",
-   "title": "More Bays",
+   "title": "Bays and Shop Plans",
    "basics": [
-    "Build more bays with the ADD BAY plate over the Workshop view. Each bay holds its own car and its own job."
+    "PLANS over the Workshop view opens the Shop Plans sheet: more bays, Air Tools, a Paint Booth and a Heavy Bay."
    ],
    "depth": [
-    "Click a BAY plate, or press [ and ], to move between bays. A job waits in its bay while you work another.",
-    "The dot on a plate shows the bay: gray empty, yellow working, green done.",
-    "Bay 2 needs a Handy mechanic, bay 3 Expert and bay 4 Mekada. Each costs more than the last.",
-    "RESTART in a bay gives back only what that job cost."
+    "Each needs cash and a rank. The Heavy Bay brings RVs and Chapter 5.",
+    "Click a BAY plate, or press [ and ], to change bays."
    ],
    "see": [
     "bills",
@@ -2371,11 +2374,17 @@
     "bay",
     "bays",
     "shop plans",
-    "build"
+    "build",
+    "plans",
+    "heavy bay",
+    "air tools",
+    "paint booth"
    ],
-   "pic": {
-    "file": "manual/pics/shop_bays.png",
-    "caption": "BAY plates over the view: the dot shows what each bay holds."
+   "clip": {
+    "file": "manual/clips/shop_plans",
+    "frames": 36,
+    "ms": 100,
+    "caption": "Opening Shop Plans."
    }
   },
   {
@@ -2692,6 +2701,7 @@
   "Vehicle logbook": "logbook",
   "Attach Glow": "parts_bin",
   "Job Timers": "job_extras",
+  "Shop Plans": "shop_bays",
   "Hauling": "hauling",
   "Car shows": "car_shows",
   "Diagnose jobs": "diagnose"

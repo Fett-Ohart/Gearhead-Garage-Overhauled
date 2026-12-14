@@ -16,7 +16,7 @@ namespace gh::service {
 // The services, in the order they are offered: "oil", "brakes", "battery", "wipers", "coolant", "plugs".
 const std::vector<std::string>& keys();
 // Which service a part belongs to ("" none): the part's own "service" tag when the data has one, else its name
-// ("Oil Filter" and "Engine Oil" are both "oil", "Front Brake Pads" is "brakes").
+// ("Oil Filter" and "Engine Oil" are both "oil", "Front Brake Pads" and a semi's "Front Brake Shoes" are "brakes").
 std::string of(const PartDef& d);
 // The services this model can have: each needs at least one stock part.
 std::vector<std::string> offered(const CarDef& def);

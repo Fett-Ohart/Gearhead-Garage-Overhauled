@@ -38,15 +38,75 @@ void mark_seen(Mechanic& m) { m.stats["finale"] = 1; }
 
 const std::vector<Farewell>& farewells() {
     static const std::vector<Farewell> f = {
-        {"Old Hank", "hank", "The convoy made it. Every rig in three counties, and half of them went through your shop. My father would have liked you."},
-        {"Mrs. Pickett", "pickett", "Walter would have liked you too, dear. You never once touched anything I didn't ask you to."},
-        {"Ranger Rita", "foxy", "The bear says hello. I told the county you're the only mechanic I trust with a park truck."},
-        {"Mort", "mort", "Old Number 7 still starts on the first kick. So do I, most mornings."},
-        {"Max Throttle", "cigar", "If you ever get bored of all this, there's a pit box with your name on it."},
-        {"", "teen", "I'm opening my own shop someday. Don't worry. I'll send you the hard ones."},
+        {"Old Hank", "hank", "The convoy made it. Here's to the next ten years of rigs through that door. I brought you the photo.",
+         {117, 118, 119, 120, 262, 271},
+         {"My grandson bought his first truck. Told him there's only one shop in the county.",
+          "Harvest again. Same truck, same trouble, same mechanic.",
+          "The convoy's doing it again next spring. Better get her ready."}},
+        {"Mrs. Pickett", "pickett", "Walter would have raised a glass to you, dear, so I will. My pie recipe is for your wall.",
+         {101, 103, 105, 107, 109, 133},
+         {"Tyler borrowed the car again. I'm told that's why it looks like this.",
+          "I brought pie. And the car. Mostly the pie.",
+          "Walter's old car still turns heads at church. Let's keep it that way."}},
+        {"Ranger Rita", "foxy", "To the only mechanic I trust with a park truck! The bear sent you a sticker.",
+         {100, 102, 104, 106, 108},
+         {"The bear is back. So am I.",
+          "New trail, new rocks, same ranger.",
+          "The county finally gave me a budget. I'm spending it here."}},
+        {"Mort", "mort", "Old Number 7 still starts on the first kick. Here's my lucky wrench. It's turned enough bolts for me.",
+         {224, 269},
+         {"Number 7's fine. This one's my neighbor's. He doesn't know I'm here.",
+          "Still got that wrench? Good. You'll need it.",
+          "Don't tell anyone, but I miss this place."}},
+        {"Max Throttle", "cigar", "To the best pit crew I never had! Keep the flag. You earned the checkers.",
+         {125, 127, 129, 136},
+         {"New season, new car, same mechanic. Don't let me down.",
+          "The team's chase truck needs you. So do I.",
+          "Pit box is still open, you know. No? Fine. Fix this then."}},
+        {"Kyle", "teen", "Got my first paycheck at a real garage. I framed the stub for you. You taught me most of it.",
+         {},
+         {"I'm a real mechanic now. This one's still too hard for me.",
+          "My boss says hi. Okay, he doesn't know you. But hi.",
+          "I saved up for my own car. It's already broken."}},
     };
     return f;
 }
+
+const Farewell* regular(const std::string& face) {
+    for (const auto& f : farewells())
+        if (f.face == face) return &f;
+    return nullptr;
+}
+
+std::vector<const Farewell*> party(const Mechanic& m, const std::function<int(const std::string&)>& jobs_with) {
+    std::vector<const Farewell*> out;
+    for (const auto& f : farewells()) {
+        bool came = false;
+        for (int id : f.story_jobs) came = came || m.job_done(id);
+        if (f.story_jobs.empty()) came = jobs_with && jobs_with(f.face) > 0;
+        if (came) out.push_back(&f);
+    }
+    return out;
+}
+
+std::string guest_toast(const std::string& name, float roll) {
+    static const char* t[] = {"%s here. You fixed every car I ever wrecked. Cheers to that.",
+                              "%s raises a glass. To the shop that never once said no to me.",
+                              "%s here. I've been back more times than I can count. Here's to more.",
+                              "%s says: best mechanic in town, and I've tried them all."};
+    std::string s = t[std::min(3, int(roll * 4.0f))];
+    s.replace(s.find("%s"), 2, name);
+    return s;
+}
+
+std::vector<std::string> keepsakes(const Mechanic& m) {
+    std::vector<std::string> out;
+    for (const auto& f : farewells())
+        if (stat(m, ("keepsake:" + f.face).c_str()) > 0) out.push_back(f.face);
+    return out;
+}
+
+void give_keepsake(Mechanic& m, const std::string& face) { m.stats["keepsake:" + face] = 1; }
 
 std::vector<Line> lines(const Mechanic& m, const Facts& f) {
     std::vector<Line> out;
@@ -121,10 +181,12 @@ std::vector<Line> lines(const Mechanic& m, const Facts& f) {
     add(Line::gap, "");
     add(Line::head, "The bay lights stay on.");
     add(Line::text, "There's always another car.");
+    add(Line::gap, "");
+    add(Line::head, "Open for business.");
     // a heading with nothing under it (a short career) is left out
     std::vector<Line> kept;
     for (size_t i = 0; i < out.size(); ++i)
-        if (out[i].kind != Line::head || (i + 1 < out.size() && out[i + 1].kind == Line::text)) kept.push_back(out[i]);
+        if (out[i].kind != Line::head || i + 1 == out.size() || out[i + 1].kind == Line::text) kept.push_back(out[i]);
     return kept;
 }
 
