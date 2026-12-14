@@ -36,6 +36,7 @@
 #include "autocar.h"
 #include "jobgen.h"
 #include "naughty.h"
+#include "sellpile.h"
 #include "talk.h"
 #include "jobs.h"
 #include "junkyard.h"
@@ -799,6 +800,7 @@ int main(int argc, char** argv) {
         else SDL_Log("customer talk: %zu lines, %zu people", talk_lib.size(), talk_lib.cast.size());
     }
     std::optional<gh::talk::FindOffer> find_order;  // a find-me-a-car order being offered
+    std::optional<gh::talk::PileAsk> pile_offer;     // someone asking to buy one part from the sell pile
     std::optional<gh::Job> call_job;                // the job as it would be after a phone call's wish
     auto job_by_id = [&](int id) -> const gh::Job* {
         if (id != gh::kRandomJobId) return gh::find_job(jobs, id);
@@ -3840,6 +3842,51 @@ int main(int argc, char** argv) {
             }
         }
     };
+    // Sell pile (Enhanced customer talk): at a calm moment someone may ask to buy one part from the pile.
+    auto pile_def = [&](int car_id) -> const gh::CarDef* {  // the car models of pile parts, loaded once
+        static std::map<int, gh::CarDef> defs;
+        if (auto it = defs.find(car_id); it != defs.end()) return &it->second;
+        for (const auto& ci : car_infos)
+            if (ci.id == car_id) {
+                gh::CarDef def;
+                std::string err;
+                if (!gh::load_cardef(pack_for(ci.folder), ci.folder, def, err)) return nullptr;
+                return &defs.emplace(car_id, std::move(def)).first->second;
+            }
+        return nullptr;
+    };
+    auto pile_check = [&]() {
+        gh::Mechanic* m = mech();
+        if (!m || !talk_on() || m->sandbox || m->job >= 0 || !m->random_job.is_null() || m->sell_pile.empty() || dlg.open()) return;
+        const bool force = std::getenv("GH_PILE") != nullptr;  // tests: an ask at every calm moment
+        if (!force && SDL_randf() >= 0.25f) return;
+        std::vector<gh::talk::PileItem> items;
+        const gh::sellpile::DefFor def = pile_def;
+        for (const auto& it : m->sell_pile) {
+            gh::talk::PileItem pi;
+            const gh::CarDef* d = pile_def(it.part.car_id);
+            if (const gh::PartDef* pd = d ? d->part(it.part.id) : nullptr) pi.part = pd->name;
+            for (const auto& ci : car_infos)
+                if (ci.id == it.part.car_id) pi.vehicle = gh::talk::vehicle_group(gh::kind_key(ci));
+            pi.worth = gh::sellpile::part_worth(def, it.part);
+            pi.keep = gh::sellpile::keep_flag(def, it.part) && !it.keep_ok;
+            items.push_back(pi);
+        }
+        auto st = gh::talk::State::from_json(m->talk);
+        if (force) st.last_pile = -100;
+        pile_offer = gh::talk::pile_ask(talk_lib, st, items, gh::talk::When::now(), talk_rnd);
+        m->talk = st.to_json();
+        save_mech_raw();
+        if (!pile_offer) return;
+        std::string face, name;
+        if (const gh::talk::Person* who = talk_lib.person(pile_offer->person)) {
+            face = gh::talk::portrait(*who, "excited", pack);
+            name = who->name;
+        }
+        sounds.play("sound/Sound16/job/bepbeep.wav");
+        show(gh::Dialog::job("Sell Pile", pile_offer->text + "\n\nSell it?", face, "",
+                             "$" + money(pile_offer->price), "pileask", {"yes", "no"}, name));
+    };
     auto deal_check = [&]() {  // a waiting buyer: is their change done, with the car back in the lot?
         gh::Mechanic* m = mech();
         if (!m || !m->buyer_deal.is_object() || dlg.open()) return;
@@ -5400,6 +5447,17 @@ int main(int argc, char** argv) {
         yard_answer(purpose, button);
         lot_answer(purpose, button);
         buyer_answer(purpose, button);
+        if (purpose == "pileask" && pile_offer && mech()) {  // the sell pile: one part to someone who asked
+            const gh::talk::PileAsk a = *pile_offer;
+            pile_offer.reset();
+            if (button == "yes" && gh::sellpile::sell_one(*mech(), size_t(a.index), a.price)) {
+                sounds.play("sound/Sound16/misc/cashreg.wav");
+                save_mech_raw();
+                if (!a.sold.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, "Sold", a.sold));
+            } else if (button != "yes" && !a.kept.empty()) {
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Sell Pile", a.kept));
+            }
+        }
         if (purpose == "lotspaces" && button == "yes" && mech()) {  // the bigger lot (L9)
             gh::Mechanic* m = mech();
             const int price = gh::lot_space_price(m->lot_spaces);
@@ -7442,6 +7500,7 @@ int main(int argc, char** argv) {
             if (buyer_moment && ui.current_name() == "workshop" && !job_showcase_until) {
                 buyer_moment = false;
                 buyer_check();
+                if (!dlg.open()) pile_check();  // no buyer: maybe someone wants a part from the sell pile
             }
             static Uint64 deal_last = 0;  // a waiting buyer comes for the car once its change is done
             if (now - deal_last > 1000) { deal_last = now; deal_check(); }
