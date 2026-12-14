@@ -1042,11 +1042,11 @@ int alloc_kit_id(const CarDef& def, int region, bool universal, int hint) {
     return -1;
 }
 
-uint32_t free_mutex_bit(const CarDef& def) {
-    uint32_t used = 0;
+uint64_t free_mutex_bit(const CarDef& def) {
+    uint64_t used = 0;
     for (const auto& p : def.parts) used |= p.mutex;
-    for (int b = 0; b < 32; ++b)
-        if (!(used & (1u << b))) return 1u << b;
+    for (int b = 0; b < 64; ++b)
+        if (!(used & (uint64_t(1) << b))) return uint64_t(1) << b;
     return 0;
 }
 
@@ -1144,7 +1144,7 @@ FitResult fit_part(const LibPart& lp, const Model& mesh, const CarDef& def_in, c
         if (!t) return true;
         if (stands && std::find(p.stands_for.begin(), p.stands_for.end(), id) == p.stands_for.end()) p.stands_for.push_back(id);
         if (t->mutex & p.mutex) return true;  // already can't go together
-        uint32_t bit = 0;
+        uint64_t bit = 0;
         if (t->mutex) { bit = t->mutex & (~t->mutex + 1); }  // its lowest bit: whatever swaps with it already
         else {
             CarDef with = def;
@@ -1196,7 +1196,7 @@ FitResult fit_part(const LibPart& lp, const Model& mesh, const CarDef& def_in, c
             with.parts.push_back(p);
             return free_mutex_bit(with);
         };
-        auto give = [&](PartDef* q, uint32_t bit) {
+        auto give = [&](PartDef* q, uint64_t bit) {
             q->mutex |= bit;
             KitPatch pt;
             pt.id = q->id;
@@ -1208,13 +1208,13 @@ FitResult fit_part(const LibPart& lp, const Model& mesh, const CarDef& def_in, c
             // bit with the new part, so a left and a right fender skirt still go on together
             std::vector<PartDef*> acc, own;
             for (auto& q : def.parts) if (in_slot(q, slot)) (lib_of(q) ? acc : own).push_back(&q);
-            uint32_t others = 0;  // bits of the parts outside the slot
+            uint64_t others = 0;  // bits of the parts outside the slot
             for (const auto& q : def.parts) if (!in_slot(q, slot) && q.id != p.id) others |= q.mutex;
             if (!acc.empty()) {
-                uint32_t common = ~0u, own_bits = 0;
+                uint64_t common = ~uint64_t(0), own_bits = 0;
                 for (auto* q : acc) common &= q->mutex;
                 for (auto* q : own) own_bits |= q->mutex;
-                uint32_t bit = common & ~others & ~own_bits;
+                uint64_t bit = common & ~others & ~own_bits;
                 bit &= ~bit + 1;
                 if (!bit) {
                     bit = new_bit();
@@ -1225,9 +1225,9 @@ FitResult fit_part(const LibPart& lp, const Model& mesh, const CarDef& def_in, c
             }
             for (auto* q : own) {
                 if (q->mutex & p.mutex & ~others) continue;  // already can't go together
-                uint32_t mates = 0;  // bits of the slot's other own parts
+                uint64_t mates = 0;  // bits of the slot's other own parts
                 for (auto* o : own) if (o != q) mates |= o->mutex;
-                uint32_t bit = q->mutex & ~others & ~mates;
+                uint64_t bit = q->mutex & ~others & ~mates;
                 bit &= ~bit + 1;
                 if (!bit) {
                     bit = new_bit();

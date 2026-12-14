@@ -95,7 +95,8 @@
     "Auction",
     "Junkyard",
     "StoreRoom",
-    "More Vehicles"
+    "More Vehicles",
+    "Logbooks"
    ]
   }
  ],
@@ -206,7 +207,7 @@
    "section": "Getting Started",
    "title": "Keyboard Shortcuts",
    "basics": [
-    "1 to 4 pick the Workshop tabs. W Workshop, B Catalog, L Car Lot, J Junkyard, A Auction, H Get A Job or Job Help, C Show Condition, P Photo mode, R Records, M this Manual. Hold K to see every key for the screen you are on."
+    "1 to 4 pick the Workshop tabs. W Workshop, B Catalog, L Car Lot, J Junkyard, A Auction, H Get A Job or Job Help, C Show Condition, P Photo mode, R Records, M this Manual, O a vehicle's Logbook. Hold K to see every key for the screen you are on."
    ],
    "depth": [
     "Change any key on the Keys page in Settings (Keys tab). The new key shows in the tooltips, on the keys sheet and here in the game.",
@@ -277,7 +278,7 @@
    ],
    "depth": [
     "Look: window, scaling, frame cap, artwork, UI Style and the screen looks. Sound: effects and music.",
-    "Game: Enhanced or Original, the Changes List, Pause When Away, Ask Again and holidays. Access: Text Size, Condition Colors and Tooltips.",
+    "Game: Enhanced or Original, the Changes List, Pause When Away, Ask Again, holidays, Job Timers. Access: Text Size, Condition Colors, Tooltips, Attach Glow.",
     "Reset puts the tab shown back as it came. Start typing to find a setting; Tab steps through the tabs."
    ],
    "pic": {
@@ -424,7 +425,11 @@
     "text size",
     "pause",
     "tooltips",
-    "drag lock"
+    "drag lock",
+    "attach glow",
+    "job timers",
+    "deadline",
+    "relaxed"
    ]
   },
   {
@@ -1242,7 +1247,7 @@
    "section": "The Workshop",
    "title": "The Parts Bin",
    "basics": [
-    "Parts you take off or buy wait in the Parts Bin. Drag one onto Repair to fix it, onto Scrap to throw it away, or back onto the car."
+    "Parts you take off or buy wait in the Parts Bin. Drag one onto Repair to fix it, onto Scrap to throw it away, or back onto the car (Attach Glow lights its spot)."
    ],
    "depth": [
     "Click Sort to sort by name, condition or tab. Ctrl+click picks several parts, then drag one onto Repair or Scrap to do them all.",
@@ -1390,7 +1395,7 @@
    "depth": [
     "Extras like a hood scoop, spoiler, nitrous kit or fuzzy dice bolt on. A part can need another part, or be blocked by one.",
     "Class accessories suit one kind of vehicle, like scoops for muscle cars or bull bars for trucks. Two of a kind never go on together.",
-    "Newer cars have a transmission, oil pan, shocks and big brakes to work on. Each vehicle type has a standard parts list."
+    "Newer cars have a transmission, oil pan, shocks, big brakes and turbo kits to work on. Each vehicle type has a standard parts list."
    ],
    "see": [
     "tires",
@@ -1852,7 +1857,7 @@
    ],
    "depth": [
     "Upgrades come up most. Now and then a customer short on cash pays with a car. Rare special customers bring a one of a kind job and leave something for good.",
-    "A deadline gives more minutes on a vehicle with more to unbolt, up to four times as long on a semi."
+    "A deadline gives more minutes on a vehicle with more to unbolt, up to four times as long on a semi. Settings Job Timers can make deadlines longer or turn them off."
    ],
    "see": [
     "jobs_basics",
@@ -1939,6 +1944,27 @@
    "unlock": "chapter5"
   },
   {
+   "id": "finale",
+   "tab": "jobs",
+   "section": "Story",
+   "title": "After the Last Chapter",
+   "basics": [
+    "When the last story job is done, a few old faces drop by to say goodbye. Then your career rolls past: vehicles sent home, money, best dyno pull, people and keepsakes."
+   ],
+   "depth": [
+    "Click or press Esc to end the roll. The garage stays open: random jobs, the lot and the auction carry on."
+   ],
+   "pic": {
+    "file": "manual/pics/finale_recap.png",
+    "caption": "Your career rolls past."
+   },
+   "see": [
+    "ch5",
+    "achievements"
+   ],
+   "unlock": "finale"
+  },
+  {
    "id": "car_lot",
    "tab": "lot",
    "section": "Car Lot",
@@ -1948,7 +1974,8 @@
    ],
    "depth": [
     "Each car shows what you paid, your time on it and your repair costs. Resting the pointer on a car shows its worth, missing parts and paint.",
-    "Lot List shows every car with its condition, worth and sale status. Its footer buys 4 more spaces at a time, up to 12 more, in a second row across the lane."
+    "Lot List shows every car with its condition, worth and sale status. Its footer buys 4 more spaces at a time, up to 12 more, in a second row across the lane.",
+    "Hitch Up parks a camper behind a pickup, SUV or RV in one space."
    ],
    "pic": {
     "file": "manual/pics/lot_spaces.png",
@@ -1985,6 +2012,31 @@
    "words": [
     "sell",
     "offer"
+   ]
+  },
+  {
+   "id": "logbook",
+   "tab": "lot",
+   "section": "Car Lot",
+   "title": "Vehicle Logbook",
+   "basics": [
+    "Every vehicle you own keeps a logbook: who owned it before you, how it came to you, and the work you do on it. Press O in the Workshop or the Car Lot to read it."
+   ],
+   "depth": [
+    "New parts, parts fixed up or taken off, tires, paint and a new dyno best go in when the vehicle leaves the Workshop, along with trips to the Auction.",
+    "Resting the pointer on a car in the lot shows its newest entry. Each entry of your own work adds 1% to what buyers and the Auction pay, up to 4% for a full logbook.",
+    "Every logbook has its own page here, under Logbooks."
+   ],
+   "see": [
+    "car_lot",
+    "for_sale"
+   ],
+   "words": [
+    "logbook",
+    "history",
+    "owners",
+    "service",
+    "record"
    ]
   },
   {
@@ -2089,6 +2141,22 @@
    ],
    "live": "customers",
    "live_empty": "Nobody yet."
+  },
+  {
+   "id": "service_jobs",
+   "tab": "jobs",
+   "section": "Jobs",
+   "title": "Quick Service",
+   "basics": [
+    "Some customers only need a quick service: an oil change, brake pads, a battery, wiper blades, a coolant flush or spark plugs. A few parts, a small fee, done in minutes."
+   ],
+   "depth": [
+    "New mechanics see them more often. Swap the worn parts for new ones and the job is done."
+   ],
+   "see": [
+    "trades",
+    "customers"
+   ]
   },
   {
    "id": "trades",
@@ -2337,11 +2405,15 @@
   "Owner mode": "bills",
   "Hired crew": "crew",
   "Trades": "trades",
-  "Trades": "trades",
+  "The finale": "finale",
+  "Quick service jobs": "service_jobs",
   "StoreRoom": "storeroom",
   "Keys sheet": "keys",
   "Drag Lock": "comfort",
   "Continue plate": "mechanics",
-  "Parts wishlist": "wishlist"
+  "Parts wishlist": "wishlist",
+  "Vehicle logbook": "logbook",
+  "Attach Glow": "parts_bin",
+  "Job Timers": "job_extras"
  }
 }
