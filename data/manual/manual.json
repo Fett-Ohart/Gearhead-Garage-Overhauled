@@ -276,7 +276,7 @@
    ],
    "depth": [
     "Look: Window Size, Screen, Scaling (sharp, smooth or pixel), VSync, Frame Cap, Artwork, UI Style, Workshop, Car Lot, Auction, Wide Screen and Parts Bin.",
-    "Sound: Sound Effects and Music. Game: Enhanced or Original, the Changes List, Pause When Away, Ask Again, Holiday Events and Job Timers. Keys: the Keys page and Drag Lock. Access: Text Size, Condition Colors, Tooltips and Attach Glow.",
+    "Sound: Sound Effects and Music. Game: Enhanced or Original, the Changes List, Pause When Away, Ask Again, Holiday Events, Job Timers. Keys: Keys, Drag Lock. Access: Text Size, Condition Colors, Tooltips, Attach Glow.",
     "Reset puts the tab shown back to how it came; the window size and Enhanced or Original stay. Start typing to find a setting on any tab; Backspace or Esc clears it. Tab steps through the tabs."
    ],
    "pic": {
@@ -410,8 +410,7 @@
     "Ask Again brings back the Buy, Repair and Scrap boxes you checked Dont ask again on.",
     "Tooltips On shows a button's name, what it does and its key when the pointer rests on it.",
     "Drag Lock On (Keys tab): click a Parts Bin part to pick it up, then click where it goes. Right-click or Esc lets go.",
-    "Attach Glow On: while you drag a part from the Parts Bin, its spot on the vehicle glows, gold when it can go on now, pale blue when something is missing or in the way.",
-    "Job Timers: Relaxed gives deadlines half as long again and a slower auction. Off: no deadlines or rush jobs. Owner mode always plays Normal."
+    "Attach Glow: a dragged part's spot glows gold, or pale blue if something is in the way. Job Timers: Relaxed gives longer deadlines and a slower auction; Off has none (Owner mode: Normal)."
    ],
    "pic": {
     "file": "manual/pics/large_text.png",
