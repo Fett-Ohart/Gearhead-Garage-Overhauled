@@ -119,7 +119,7 @@ def _surface(m, part):
                     q = a + (b - a) * t
                     C.append(q + np.array([0, r, 0])); N.append(np.array([0, 1.0, 0])); A.append(r * np.linalg.norm(b - a) / 3)
             continue
-        if p['shape'] == 'Shell':   # a body tub: bolts along its bottom edges (sections: x, y low, y high, widths)
+        if p['shape'] == 'Shell' and not len(piece_tris(p)):   # no mesh here: bolts along its bottom edges
             c = np.array(p['pos'], float)
             for s in p.get('sections', []):
                 w = min(s[3], s[4])
@@ -190,8 +190,15 @@ def enforce(m, kind='car', rules_=None):
         C, N, A = S
         out = np.einsum('ij,ij->i', N, C - mid) > 0
         big = A >= np.percentile(A, 30) if len(A) > 4 else np.ones(len(A), bool)
-        sel = out & big
-        if sel.sum() < want:
+        # not on the far ends of the part's long axis: rounded ends and end caps come out smaller in the made car
+        lo_, hi_ = C.min(0), C.max(0)
+        ax = int(np.argmax(hi_ - lo_))
+        span = hi_[ax] - lo_[ax]
+        inner = (C[:, ax] > lo_[ax] + 0.12 * span) & (C[:, ax] < hi_[ax] - 0.12 * span)
+        sel = out & big & inner
+        if sel.sum() < want - n:
+            sel = out & big
+        if sel.sum() < want - n:
             sel = big if big.sum() >= want else np.ones(len(A), bool)
         pts, nrm = C[sel], N[sel]
         idx = _spread(pts, bolts, want - n)
