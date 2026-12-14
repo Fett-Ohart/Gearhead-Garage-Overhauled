@@ -333,6 +333,7 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
 // Model check (B13): what might go wrong in the game, each with the piece to look at (-1: the whole model).
 struct ModelIssue { int piece = -1; std::string text; };
 std::vector<ModelIssue> check_model(const ModelDoc& doc);
+const std::vector<std::string>& standard_interior_parts();  // the part names add_standard_interior makes
 // The standard parts check on a model (standard.h): its parts (part name, aftermarket by its rules) against its
 // type's list; rows a library part in doc.library fills count as there.
 StandardResult model_standard(const ModelDoc& doc);
@@ -456,6 +457,10 @@ public:
     bool sit_on_body();
     bool chrome_shell();
     int add_brakes();
+    // M1: the standard INTERIOR tab set (as the code-made cars have): Dash, Gauges, Stereo, Carpet, Headliner, Door
+    // Panels and their upgrades plus three seat covers, measured from the windshield, seats, roof and doors; prices,
+    // bolts, swaps and what comes off first set in the rules. Parts already there are left alone. Returns parts added.
+    int add_standard_interior();
     void set_roof(bool on);
     void set_zone(const std::string& zone);   // the selected piece's paint zone (kPaintZones)
     void stripe_guide(int what);              // 0: side stripe line at the piece's middle height, 1: center on it, 2: automatic

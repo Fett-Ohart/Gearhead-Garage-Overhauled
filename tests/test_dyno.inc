@@ -110,6 +110,21 @@ TEST(dyno_bay_wall_and_cell) {
     CHECK(wall.size() == gh::kDynoWall);
     for (size_t i = 1; i < wall.size(); ++i)
         CHECK(wall[i - 1].sheet.hp - wall[i - 1].sheet.factory >= wall[i].sheet.hp - wall[i].sheet.factory);
+    // PIN TO WALL: a pinned sheet stays up whatever beats it, and isn't replaced by a better pull of its model
+    const int low = wall.back().car_id;
+    CHECK(gh::dyno_wall_pin(wall, {99, "Pinned", sheet(150, 200)}) && gh::dyno_wall_pinned(wall, 99) && wall.size() == gh::kDynoWall);
+    CHECK(std::none_of(wall.begin(), wall.end(), [&](const gh::DynoBest& w) { return w.car_id == low; }));  // the worst went
+    for (int i = 0; i < 6; ++i) gh::dyno_wall_add(wall, {40 + i, "Y", sheet(400, 200)});
+    CHECK(gh::dyno_wall_pinned(wall, 99) && wall.size() == gh::kDynoWall);
+    CHECK(!gh::dyno_wall_add(wall, {99, "Pinned", sheet(500, 200)}));
+    gh::Mechanic pm;
+    pm.dyno_wall = wall;
+    auto pback = gh::Mechanic::from_json(pm.to_json());
+    CHECK(pback && gh::dyno_wall_pinned(pback->dyno_wall, 99));
+    gh::dyno_wall_unpin(wall, 99);
+    CHECK(!gh::dyno_wall_pinned(wall, 99));
+    gh::dyno_wall_add(wall, {77, "Z", sheet(390, 200)});
+    CHECK(std::none_of(wall.begin(), wall.end(), [](const gh::DynoBest& w) { return w.car_id == 99; }));  // the next better pull takes its place
     gh::Mechanic m;
     m.name = "Wall";
     m.dyno_wall = wall;
