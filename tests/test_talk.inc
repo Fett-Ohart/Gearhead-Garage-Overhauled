@@ -869,4 +869,37 @@ TEST(talk_customers_spot_holiday_parts) {  // holiday pick T2: antlers in Decemb
         december += i % 2 && i < 16 && r.text.find("not even December") != std::string::npos;
     }
     CHECK(spotted >= 16 && december == 0);  // never "it's not even December" on Christmas Eve
+// Sell pile: someone now and then asks for a spare part in the pile, at a good price, never for a part kept safe.
+TEST(talk_sell_pile_asks) {
+    auto& w = talk_world();
+    if (!w.ok) { CHECK(false); return; }
+    std::mt19937 gen(3);
+    std::uniform_real_distribution<float> u(0.0f, 0.9999f);
+    auto rnd = [&] { return u(gen); };
+    gh::talk::State st;
+    std::vector<gh::talk::PileItem> pile = {{"Carb", "car", 200, false}, {"Gold Chrome Rim", "car", 900, true}, {"Fork", "bike", 120, false}};
+    gh::talk::When when;
+    int asks = 0;
+    std::set<std::string> texts;
+    for (int i = 0; i < 200; ++i) {
+        st.counter += 3;
+        auto a = gh::talk::pile_ask(w.lib, st, pile, when, rnd);
+        if (!a) continue;
+        ++asks;
+        CHECK(a->index == 0 || a->index == 2);  // the kept rim is never asked for
+        const auto& it = pile[size_t(a->index)];
+        CHECK(a->price >= it.worth * 0.8f - 5 && a->price <= it.worth * 0.95f + 5 && std::fmod(a->price, 5.0f) == 0);
+        CHECK(a->text.find(it.part) != std::string::npos && a->text.find('$') != std::string::npos);
+        CHECK(a->text.find('{') == std::string::npos && !a->sold.empty() && !a->kept.empty());
+        texts.insert(a->text);
+        const int again = st.last_pile;
+        CHECK(!gh::talk::pile_ask(w.lib, st, pile, when, rnd));  // not twice in a row
+        CHECK(st.last_pile == again);
+    }
+    CHECK(asks > 150 && texts.size() > 40);
+    pile[0].keep = pile[2].keep = true;
+    st.counter += 10;
+    CHECK(!gh::talk::pile_ask(w.lib, st, pile, when, rnd));
+    st.last_pile = 7;
+    CHECK(gh::talk::State::from_json(st.to_json()).last_pile == 7);
 }
