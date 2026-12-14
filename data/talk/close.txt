@@ -102,28 +102,55 @@ Don't make me go to shop number five.
 Don't make me write you a ticket.
 I need it back before my shift.
 Fix it by the book, now.
+I'll swing by after patrol.
+Keep it road legal, please.
+Call the station when it's ready.
 @close mood=neutral,happy,worried role=granny age=senior
 I'll knit you something if you fix it. A scarf, maybe.
 You remind me of my {grandkid}. They never call.
+I baked cookies for the waiting room. Help yourself.
+Be gentle with it. It's older than you are.
+I'll sit right here with my knitting.
 @close mood=neutral,happy,excited role=cowboy,farmer
 Fix 'er up and I'll owe you a steak dinner.
 Treat her right, partner.
+I'll be back come sundown.
+Don't spook her none.
+She's carried a lot of feed. Go easy.
 @close mood=neutral,happy,excited,smug role=biker
 Treat her like family. She is family.
+The road's calling. Don't keep it waiting.
+Keep the rumble. Lose the rattle.
+I'll be at the bar across the street.
 @close mood=neutral,happy,excited role=racer,daredevil
 Make it fast. Faster than fast.
+Race day is coming. Clock's ticking.
+Every tenth of a second counts.
+Tune it like you mean it.
 @close mood=neutral,worried role=doctor
 Doctor's orders: fix it.
+I'm on call, so page me.
+Gentle hands, like surgery.
 @close mood=neutral,happy role=sailor
 I ship out soon, so full speed ahead.
+Steady as she goes.
+All hands on deck for this one.
 @close mood=neutral,happy,excited role=musician
 I've got a gig tonight. Make it rock.
+Keep it in tune, okay?
+I'll put you on the guest list.
 @close mood=neutral,unimpressed role=trucker
 I've driven a million miles. I know a good mechanic. Prove it.
+I've got a load waiting. Don't keep me long.
+Keep the wheels turning, okay?
 @close mood=neutral,worried role=office
 I'll be on a conference call. Text me. Or don't. Just fix it.
+I'll put it on my calendar.
+Circle back when it's done.
 @close mood=neutral,smug role=rich,boss
 Send the bill to my assistant.
+Spare no expense. Within reason.
+I expect the very best.
 
 ; ---------------- rush jobs (B7) ----------------
 @rush

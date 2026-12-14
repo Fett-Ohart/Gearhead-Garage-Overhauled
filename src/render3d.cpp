@@ -667,7 +667,7 @@ SDL_GPUGraphicsPipeline* Renderer3D::make_look3_pipeline(int kind) {
     vs.num_uniform_buffers = post ? 0 : 1;
     SDL_GPUShaderCreateInfo fs{};
     fs.stage = SDL_GPU_SHADERSTAGE_FRAGMENT;
-    fs.num_samplers = post ? 5 : shadow ? 0 : 4;
+    fs.num_samplers = post ? 5 : shadow ? 0 : 5;  // look 3: + the grime pattern
     fs.num_uniform_buffers = post ? 1 : shadow ? 0 : 3;
     std::vector<uint8_t> vbin, fbin;  // must outlive SDL_CreateGPUShader
     if (formats & SDL_GPU_SHADERFORMAT_SPIRV) {
@@ -762,6 +762,52 @@ SDL_GPUGraphicsPipeline* Renderer3D::make_look3_pipeline(int kind) {
     return pipe;
 }
 
+// look 3's built-in grime: tiling value-noise blotches (red) and vertical streaks (green), seamless at the edges
+static std::vector<uint8_t> grime_pattern(int n) {
+    auto hash = [](int x, int y, int s) {
+        uint32_t h = uint32_t(x) * 374761393u + uint32_t(y) * 668265263u + uint32_t(s) * 2246822519u;
+        h = (h ^ (h >> 13)) * 1274126177u;
+        return float((h ^ (h >> 16)) & 0xffff) / 65535.0f;
+    };
+    auto noise = [&](float x, float y, int cells, int s) {  // wraps every `cells`
+        const int x0 = int(std::floor(x)), y0 = int(std::floor(y));
+        const float fx = x - float(x0), fy = y - float(y0);
+        const float ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+        auto at = [&](int i, int j) { return hash(((i % cells) + cells) % cells, ((j % cells) + cells) % cells, s); };
+        const float a = at(x0, y0), b = at(x0 + 1, y0), c = at(x0, y0 + 1), d = at(x0 + 1, y0 + 1);
+        return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+    };
+    std::vector<uint8_t> px(size_t(n) * size_t(n) * 4);
+    for (int y = 0; y < n; ++y)
+        for (int x = 0; x < n; ++x) {
+            const float u = float(x) / float(n), v = float(y) / float(n);
+            float dirt = 0, amp = 0.5f, tot = 0;
+            for (int o = 0, cells = 4; o < 5; ++o, cells *= 2, amp *= 0.5f) {
+                dirt += amp * noise(u * float(cells), v * float(cells), cells, o);
+                tot += amp;
+            }
+            dirt = std::clamp((dirt / tot - 0.35f) * 1.8f, 0.0f, 1.0f);
+            // streaks: thin columns that fade in and out down the panel
+            const float col = noise(u * 64.0f, v * 4.0f, 64, 9) * noise(u * 32.0f, v * 2.0f, 32, 10);
+            const float streak = std::clamp((col - 0.25f) * 2.5f, 0.0f, 1.0f);
+            uint8_t* p = &px[(size_t(y) * size_t(n) + size_t(x)) * 4];
+            p[0] = uint8_t(dirt * 255.0f + 0.5f);
+            p[1] = uint8_t(streak * 255.0f + 0.5f);
+            p[2] = 0;
+            p[3] = 255;
+        }
+    return px;
+}
+
+void Renderer3D::set_grime_texture(int w, int h, const uint8_t* rgba) {
+    if (!dev_ || w <= 0 || h <= 0 || !rgba) return;
+    SDL_GPUTexture* t = make_texture(dev_, w, h, rgba);
+    if (!t) return;
+    SDL_WaitForGPUIdle(dev_);
+    if (l3_grime_) SDL_ReleaseGPUTexture(dev_, l3_grime_);
+    l3_grime_ = t;
+}
+
 bool Renderer3D::init_look3() {
     if (std::getenv("GH_NO_LOOK3")) return false;
     const auto ds = SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
@@ -806,7 +852,12 @@ bool Renderer3D::init_look3() {
     l3_cube_depth_ = make_gpu_texture(dev_, SDL_GPU_TEXTURETYPE_2D, l3_depth_fmt_, kCubeSize, kCubeSize, 1, 1,
                                       SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET);
     l3_black_ = make_gpu_texture(dev_, SDL_GPU_TEXTURETYPE_2D, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, 1, 1, 1, 1, rt);
-    if (!l3_clamp_ || !l3_cmp_ || !l3_mip_ || !l3_shadow_ || !l3_no_shadow_ || !l3_cube_ || !l3_no_cube_ || !l3_cube_depth_ || !l3_black_)
+    if (!l3_grime_) {
+        const std::vector<uint8_t> g = grime_pattern(256);
+        l3_grime_ = make_texture(dev_, 256, 256, g.data());
+    }
+    if (!l3_clamp_ || !l3_cmp_ || !l3_mip_ || !l3_shadow_ || !l3_no_shadow_ || !l3_cube_ || !l3_no_cube_ || !l3_cube_depth_ || !l3_black_ ||
+        !l3_grime_)
         return false;
     // clear the stand-ins once (no shadow: depth 1; no reflection map: black)
     SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(dev_);
@@ -845,7 +896,7 @@ void Renderer3D::release_look3() {
         if (*p) { SDL_ReleaseGPUGraphicsPipeline(dev_, *p); *p = nullptr; }
     for (SDL_GPUSampler** p : {&l3_clamp_, &l3_cmp_, &l3_mip_})
         if (*p) { SDL_ReleaseGPUSampler(dev_, *p); *p = nullptr; }
-    for (SDL_GPUTexture** p : {&l3_shadow_, &l3_cube_, &l3_cube_depth_, &l3_no_cube_, &l3_no_shadow_, &l3_black_})
+    for (SDL_GPUTexture** p : {&l3_shadow_, &l3_cube_, &l3_cube_depth_, &l3_no_cube_, &l3_no_shadow_, &l3_black_, &l3_grime_})
         if (*p) { SDL_ReleaseGPUTexture(dev_, *p); *p = nullptr; }
     l3_cube_key_.clear();
     look3_ok_ = false;
@@ -973,11 +1024,12 @@ SDL_Texture* Renderer3D::draw_look3(int w, int h, const Camera& cam, const std::
             const bool painted = p.paint && it.paint_tex;
             if (painted) tex = it.paint_tex;
             const bool fin_map = painted && it.finish_map;
-            SDL_GPUTextureSamplerBinding sb[4] = {{tex, sampler_},
+            SDL_GPUTextureSamplerBinding sb[5] = {{tex, sampler_},
                                                    {fin_map ? it.finish_map : no_finish_, nearest_},
                                                    {use_shadow && mode != 2 ? l3_shadow_ : l3_no_shadow_, l3_cmp_},
-                                                   {use_cube && mode != 2 ? l3_cube_ : l3_no_cube_, l3_mip_}};
-            SDL_BindGPUFragmentSamplers(pass, 0, sb, 4);
+                                                   {use_cube && mode != 2 ? l3_cube_ : l3_no_cube_, l3_mip_},
+                                                   {l3_grime_, sampler_}};
+            SDL_BindGPUFragmentSamplers(pass, 0, sb, 5);
             FragUniforms3 fu{};
             const float* c = painted ? kWhite : (p.paint && it.paint[3] > 0) ? it.paint : p.color;
             bool use_tex = tex != white_;
@@ -1005,6 +1057,8 @@ SDL_Texture* Renderer3D::draw_look3(int w, int h, const Camera& cam, const std::
             fu.surface[0] = tinted ? float(Material::plain) : float(mat);
             fu.surface[1] = mode == 2 ? 1.f : 0.f;
             fu.surface[2] = mode == 1 ? 1.f : 0.f;
+            static const float test_grime = std::getenv("GH_TEST_GRIME") ? float(std::atof(std::getenv("GH_TEST_GRIME"))) : -1.0f;
+            fu.surface[3] = it.model->vehicle ? std::clamp(test_grime >= 0 ? test_grime : it.grime, 0.0f, 1.0f) : 0.f;
             SDL_PushGPUFragmentUniformData(cmd, 0, &fu, sizeof fu);
             SDL_DrawGPUPrimitives(pass, p.count, 1, p.first, 0);
         };
@@ -1144,8 +1198,8 @@ SDL_Texture* Renderer3D::draw_look3(int w, int h, const Camera& cam, const std::
                     SDL_PushGPUVertexUniformData(cmd, 0, &vu, sizeof vu);
                     SDL_GPUBufferBinding vbind{l3_dome_->vbuf, 0};
                     SDL_BindGPUVertexBuffers(pass, 0, &vbind, 1);
-                    SDL_GPUTextureSamplerBinding sb[4] = {{white_, sampler_}, {no_finish_, nearest_}, {l3_no_shadow_, l3_cmp_}, {l3_no_cube_, l3_mip_}};
-                    SDL_BindGPUFragmentSamplers(pass, 0, sb, 4);
+                    SDL_GPUTextureSamplerBinding sb[5] = {{white_, sampler_}, {no_finish_, nearest_}, {l3_no_shadow_, l3_cmp_}, {l3_no_cube_, l3_mip_}, {l3_grime_, sampler_}};
+                    SDL_BindGPUFragmentSamplers(pass, 0, sb, 5);
                     FragUniforms3 fu{};
                     fu.color[0] = fu.color[1] = fu.color[2] = fu.color[3] = 1;
                     fu.camera_pos[0] = ce.x; fu.camera_pos[1] = ce.y; fu.camera_pos[2] = ce.z;

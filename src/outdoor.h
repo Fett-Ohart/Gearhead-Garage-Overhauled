@@ -20,6 +20,7 @@ void add_car_shadow(Renderer3D::Env& env, Vec3 mn, Vec3 mx, const Mat4& place, f
 
 #include "cardef.h"
 #include "scene.h"
+#include "holidaydeco.h"
 
 namespace gh {
 
@@ -30,7 +31,11 @@ namespace gh {
 // month 1..12 adds the season: fallen leaves in October and November, snow banked along the fence and wall
 // from December to February (0 = none).
 // row2: spaces bought in the second row (L9); a carport goes over the first three and the last three of them.
-Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month = 0, int row2 = 0);
+// holiday: a holidaydeco id ("" = none): the lot's string lights take the holiday's colors and its props go on
+// lot_holiday_spots() (nodes "lot:holiday:<thing>").
+Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month = 0, int row2 = 0,
+                        const std::string& holiday = "");
+std::vector<holidaydeco::Spot> lot_holiday_spots();
 // The bigger lot (L9, Updated): spaces bought with cash make a second row across the lane from the first, the cars
 // facing them. Second-row space j (0..11) is across from first-row space 12-j, so walking along the lot goes
 // down one row and back up the other. Spaces come in blocks of four.

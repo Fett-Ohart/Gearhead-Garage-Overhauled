@@ -180,6 +180,14 @@ private:
     std::function<bool(const std::string&)> unlocked_;
     std::vector<std::pair<std::string, std::function<std::vector<ManualEntry>()>>> live_;
     int live_at_ = 0;            // first live row shown
+    // Contents / results / marked lists that run past one spread: the first row shown, for the list named by
+    // list_for_ (tab, search words, marked); another list starts at its top.
+    int list_at_ = 0;
+    std::string list_for_;
+    std::vector<int> list_back_;
+    std::string list_key() const;
+    int list_from() const { return list_for_ == list_key() ? list_at_ : 0; }
+    std::vector<Spot> list_spots(int from, int* shown) const;
     std::vector<int> live_back_; // where the spreads before started (TURN PAGE back)
     const Fonts* fonts_ = nullptr;
     std::string pack_root_;
