@@ -679,6 +679,7 @@
    ],
    "depth": [
     "Open it from the Car Editor. NEW has a starter for each type. Pieces that share a part name make one part of the car. Linked sides change both sides at once and Snap lines pieces up.",
+    "Each type has its own ready parts, plus a pre-war kit.",
     "Make Car prices and bolts each part like similar official parts and says how long its jobs will be."
    ],
    "pic": {
@@ -707,8 +708,8 @@
     "TOOLS in the Model Creator opens beside the model, in groups: View, Shape, Paint, Parts, Vehicle and Checks."
    ],
    "depth": [
-    "Shape: repeat, spin, taper, bend, crease and shoulder lines, sharp or round shell corners, axles, twin and steering wheels, and hoods and doors that open.",
-    "Paint: zones, a stripe guide and a black band round glass. Checks: the model check and earlier saves. By ADD A SHAPE, the triangle count against its budget."
+    "Shape: repeat, spin, taper, bend, a raked nose, crease and shoulder lines, sharp or round shell corners, axles, twin and steering wheels, and hoods and doors that open.",
+    "Paint: zones, a stripe guide, a black band round glass and seam lines round panels. Checks: the model check and earlier saves. By ADD A SHAPE, the triangle count against its budget."
    ],
    "see": [
     "model_creator",
@@ -777,7 +778,7 @@
    "section": "Model Creator",
    "title": "Props",
    "basics": [
-    "The Model Creator makes props too: signs, booths and other pieces that stand on the car lot (either row) or in the auction hall at the spot you pick. A prop can wait until it unlocks."
+    "The Model Creator makes props too: signs, booths, tool chests and other pieces that stand on the car lot (either row), in the auction hall or in the workshop bay at the spot you pick. A prop can wait until it unlocks."
    ],
    "see": [
     "model_creator",
@@ -1657,7 +1658,7 @@
     "Semis, campers and RVs are vehicle types of their own, with their own parts, tires and bolts."
    ],
    "depth": [
-    "Semis have the most parts and bolts. Campers have no engine. Fix their insides on the INTERIOR tab.",
+    "Semis have the most parts and bolts. Campers have no engine, so their ENGINE tab reads UTILITY. Fix their insides on the INTERIOR tab.",
     "Campers come up in jobs from the start, RVs after 25 jobs, semis with Chapter 5.",
     "The Catalog sells upgrades for them, and its decals have a Rigs page.",
     "In the Model Creator, mark living area pieces Inside for the INTERIOR tab."

@@ -1572,7 +1572,196 @@ const std::vector<ReadyPart>& ready_parts() {
             };
             v.push_back({"Wrap-round Bumpers", {wrap("Front Bumper", 156, 1), wrap("Rear Bumper", -156, -1)}});
         }
+        {   // D3: pre-war parts kit (Model T era): wood and wire spoke wheels, running boards, separate fenders, crank,
+            // brass lamps, radiator shell and bulb horn, placed for the starter model's size
+            const std::array<float, 3> brass{0.80f, 0.62f, 0.26f}, wood{0.55f, 0.36f, 0.18f}, cream{0.90f, 0.86f, 0.74f};
+            const char* wn[4] = {"Left Front Wheel", "Right Front Wheel", "Left Rear Wheel", "Right Rear Wheel"};
+            auto spoked = [&](bool wire) {
+                std::vector<MPiece> w;
+                for (int i = 0; i < 4; ++i) {
+                    const float x = i < 2 ? 100.0f : -100.0f, side = i % 2 == 0 ? 1.0f : -1.0f, y = g + 24;
+                    MPiece tire = P(wn[i], Shape::wheel, 3, {x, y, 62 * side}, {48, 48, 14}, wire ? cream : black);
+                    w.push_back(tire);
+                    const int n = wire ? 16 : 12;
+                    for (int k = 0; k < n; ++k) {
+                        const float a = float(k) * 360.0f / float(n), ar = a * kPi / 180;
+                        const float face = 62 * side + side * (wire ? 7.4f : 7.8f);  // just outside the tire's face (width 14)
+                        MPiece sp = wire ? R(P((std::string(wn[i]) + " Spoke " + std::to_string(k + 1)).c_str(), Shape::round, 3,
+                                                 {x + 8.5f * std::sin(ar), y + 8.5f * std::cos(ar), face}, {0.7f, 15, 0.7f}, chrome, 5, 0,
+                                                 {0, 0, -a + (k % 2 ? 8.0f : -8.0f)}), 0, wn[i])
+                                         : R(P((std::string(wn[i]) + " Spoke " + std::to_string(k + 1)).c_str(), Shape::box, 3,
+                                                 {x + 8 * std::sin(ar), y + 8 * std::cos(ar), face}, {2.6f, 14, 2.2f}, wood, 10, 0, {0, 0, -a}), 0.4f, wn[i]);
+                        w.push_back(sp);
+                    }
+                    w.push_back(R(P((std::string(wn[i]) + " Hub").c_str(), Shape::round, 3, {x, y, 62 * side + side * 8.6f}, {6, 3, 6},
+                                    wire ? chrome : brass, 5, 0, {90, 0, 0}), 0, wn[i], true));
+                }
+                return w;
+            };
+            v.push_back({"Wood Spoke Wheels", spoked(false)});
+            v.push_back({"Wire Wheels", spoked(true)});
+            v.push_back({"Running Boards", {R(P("Left Running Board", Shape::box, 2, {0, g + 16, 66}, {130, 2, 14}, black, 9), 0.5f),
+                                            R(P("Right Running Board", Shape::box, 2, {0, g + 16, -66}, {130, 2, 14}, black, 9), 0.5f)}});
+            {   // separate fenders: a thin arch over each wheel; the fronts sweep back and down to the running boards
+                std::vector<MPiece> f;
+                const char* fnm[4] = {"Left Front Fender", "Right Front Fender", "Left Rear Fender", "Right Rear Fender"};
+                for (int i = 0; i < 4; ++i) {
+                    const bool fr = i < 2;
+                    const float side = i % 2 == 0 ? 1.0f : -1.0f;
+                    MPiece p = P(fnm[i], Shape::shell, 2, {fr ? 92.0f : -100.0f, g + 40, 64 * side}, {80, 22, 18}, black);
+                    p.paint = true;
+                    p.smooth = true;
+                    if (fr) p.sections = {{-40, -24, -22, 8, 8, 0.6f}, {-26, -16, -12, 8, 8, 0.6f}, {-10, -2, 4, 8, 8, 0.7f},
+                                          {6, 2, 8, 8, 8, 0.7f}, {22, -2, 4, 8, 8, 0.7f}, {34, -10, -6, 7, 7, 0.7f}};
+                    else p.sections = {{-34, -10, -6, 7, 7, 0.7f}, {-22, -2, 4, 8, 8, 0.7f}, {-6, 2, 8, 8, 8, 0.7f},
+                                       {10, -2, 4, 8, 8, 0.7f}, {26, -16, -12, 8, 8, 0.6f}, {36, -24, -22, 8, 8, 0.6f}};
+                    fit_shell_size(p);
+                    f.push_back(p);
+                }
+                v.push_back({"Separate Fenders", f});
+            }
+            {
+                MPiece crank = bike_tube("Crank Handle", {{140, g + 30, 0}, {152, g + 30, 0}, {152, g + 22, 0}, {152, g + 22, 6}}, 1.6f, dark, 1);
+                v.push_back({"Crank Handle", {crank, R(P("Crank Grip", Shape::round, 1, {152, g + 22, 9}, {3, 7, 3}, wood, 10, 0, {90, 0, 0}), 0, "Crank Handle", true)}});
+            }
+            v.push_back({"Brass Lamps", {R(P("Left Headlight", Shape::round, 2, {150, g + 62, 46}, {16, 12, 16}, brass, 5, 0, {0, 0, 90}), 0, "", true),
+                                         R(P("Left Headlight Lens", Shape::round, 2, {156.5f, g + 62, 46}, {13, 1, 13}, white, 2, 0, {0, 0, 90}), 0, "Left Headlight", true),
+                                         R(P("Right Headlight", Shape::round, 2, {150, g + 62, -46}, {16, 12, 16}, brass, 5, 0, {0, 0, 90}), 0, "", true),
+                                         R(P("Right Headlight Lens", Shape::round, 2, {156.5f, g + 62, -46}, {13, 1, 13}, white, 2, 0, {0, 0, 90}), 0, "Right Headlight", true),
+                                         R(P("Left Cowl Lamp", Shape::round, 2, {40, g + 70, 60}, {7, 9, 7}, brass, 5), 0, "Cowl Lamps", true),
+                                         R(P("Right Cowl Lamp", Shape::round, 2, {40, g + 70, -60}, {7, 9, 7}, brass, 5), 0, "Cowl Lamps", true)}});
+            v.push_back({"Brass Radiator Shell", {R(P("Radiator Shell", Shape::box, 1, {148, g + 62, 0}, {6, 46, 42}, brass, 5), 1.5f),
+                                                  R(P("Radiator Core", Shape::box, 1, {151, g + 60, 0}, {1, 38, 34}, dark, 1), 0, "Radiator Shell"),
+                                                  R(P("Radiator Cap", Shape::round, 1, {148, g + 88, 0}, {6, 4, 6}, brass, 5), 0, "Radiator Shell", true)}});
+            v.push_back({"Bulb Horn", {R(P("Horn Trumpet", Shape::round, 2, {70, g + 70, 58}, {4, 34, 4}, brass, 5, 0, {0, 0, 80}), 0, "Bulb Horn", true),
+                                       R(P("Horn Bulb", Shape::ball, 2, {52, g + 72, 58}, {9, 9, 9}, black, 9), 0, "Bulb Horn", true)}});
+            v.push_back({"Side-Mount Spare", {R(P("Side-Mount Spare", Shape::wheel, 3, {70, g + 40, 70}, {44, 44, 12}, black, 0, 0, {0, 0, 0}), 0),
+                                              R(P("Spare Strap", Shape::box, 3, {70, g + 62, 70}, {3, 2, 13}, dark), 0, "Side-Mount Spare")}});
+        }
         for (const auto& bp : bike_ready_parts()) v.push_back(bp);
+        {   // G1: ready parts for the other vehicle types, placed by shares of the model's size (ReadyPart::fit)
+            const std::array<float, 3> steel{0.55f, 0.56f, 0.58f}, amber2{0.95f, 0.55f, 0.10f}, tint{0.12f, 0.14f, 0.16f},
+                canvas{0.80f, 0.74f, 0.60f}, propane{0.92f, 0.92f, 0.90f};
+            auto F = [&](const char* name, const char* part, Shape s, int region, Vec3 share, Vec3 size, std::array<float, 3> col,
+                         int finish = 0, Vec3 rot = {0, 0, 0}) {
+                MPiece p = P(name, s, region, share, size, col, finish, 0, rot);
+                p.part = part;
+                return p;
+            };
+            auto add = [&](const char* name, std::vector<std::string> kinds, std::vector<MPiece> pieces, bool ground = false) {
+                ReadyPart rp;
+                rp.name = name;
+                rp.kinds = std::move(kinds);
+                rp.fit = true;
+                rp.ground = ground;
+                rp.pieces = std::move(pieces);
+                v.push_back(std::move(rp));
+            };
+            const std::vector<std::string> rig{"rig"}, living{"camper", "rv"}, towed{"trailer", "camper"}, small{"atv", "kart"};
+            // semis
+            add("Fifth Wheel", rig, {F("Fifth Wheel", "Fifth Wheel", Shape::round, 3, {-0.62f, 0.27f, 0}, {48, 5, 48}, black),
+                                    F("Fifth Wheel Jaws", "Fifth Wheel", Shape::box, 3, {-0.68f, 0.30f, 0}, {14, 4, 10}, steel, 5),
+                                    F("Fifth Wheel Mount", "Fifth Wheel", Shape::box, 3, {-0.62f, 0.23f, 0}, {40, 8, 54}, dark)});
+            add("Exhaust Stacks", rig, {F("Left Exhaust Stack", "Exhaust Stacks", Shape::round, 1, {-0.12f, 0.72f, 0.78f}, {8, 150, 8}, chrome, 5),
+                                       F("Right Exhaust Stack", "Exhaust Stacks", Shape::round, 1, {-0.12f, 0.72f, -0.78f}, {8, 150, 8}, chrome, 5),
+                                       F("Left Stack Heat Shield", "Exhaust Stacks", Shape::round, 1, {-0.12f, 0.55f, 0.78f}, {10, 40, 10}, steel, 5),
+                                       F("Right Stack Heat Shield", "Exhaust Stacks", Shape::round, 1, {-0.12f, 0.55f, -0.78f}, {10, 40, 10}, steel, 5)});
+            add("Saddle Fuel Tanks", rig, {F("Left Fuel Tank", "Saddle Fuel Tanks", Shape::round, 3, {0.05f, 0.18f, 0.82f}, {26, 70, 26}, chrome, 5, {0, 0, 90}),
+                                          F("Right Fuel Tank", "Saddle Fuel Tanks", Shape::round, 3, {0.05f, 0.18f, -0.82f}, {26, 70, 26}, chrome, 5, {0, 0, 90})});
+            add("Air Horns", rig, {F("Left Air Horn", "Air Horns", Shape::round, 2, {0.10f, 0.99f, 0.25f}, {4, 34, 4}, chrome, 5, {0, 0, 90}),
+                                  F("Right Air Horn", "Air Horns", Shape::round, 2, {0.10f, 0.99f, -0.25f}, {4, 26, 4}, chrome, 5, {0, 0, 90})});
+            add("Sun Visor", rig, {F("Sun Visor", "Sun Visor", Shape::box, 2, {0.30f, 0.86f, 0}, {14, 3, 96}, black, 0, {0, 0, 12})});
+            add("Bug Deflector", rig, {F("Bug Deflector", "Bug Deflector", Shape::box, 2, {0.80f, 0.52f, 0}, {3, 10, 86}, tint, 4, {0, 0, 20})});
+            add("Cab Marker Lights", rig, {F("Cab Marker Light 1", "Cab Marker Lights", Shape::box, 2, {0.28f, 0.97f, 0.20f}, {4, 3, 6}, amber2, 2),
+                                          F("Cab Marker Light 2", "Cab Marker Lights", Shape::box, 2, {0.28f, 0.97f, 0.10f}, {4, 3, 6}, amber2, 2),
+                                          F("Cab Marker Light 3", "Cab Marker Lights", Shape::box, 2, {0.28f, 0.97f, 0}, {4, 3, 6}, amber2, 2),
+                                          F("Cab Marker Light 4", "Cab Marker Lights", Shape::box, 2, {0.28f, 0.97f, -0.10f}, {4, 3, 6}, amber2, 2),
+                                          F("Cab Marker Light 5", "Cab Marker Lights", Shape::box, 2, {0.28f, 0.97f, -0.20f}, {4, 3, 6}, amber2, 2)});
+            add("Truck Mud Flaps", rig, {F("Left Truck Mud Flap", "Truck Mud Flaps", Shape::box, 2, {-0.92f, 0.12f, 0.80f}, {1.5f, 34, 30}, black),
+                                        F("Right Truck Mud Flap", "Truck Mud Flaps", Shape::box, 2, {-0.92f, 0.12f, -0.80f}, {1.5f, 34, 30}, black),
+                                        F("Left Flap Weight", "Truck Mud Flaps", Shape::box, 2, {-0.92f, 0.03f, 0.80f}, {2, 3, 30}, chrome, 5),
+                                        F("Right Flap Weight", "Truck Mud Flaps", Shape::box, 2, {-0.92f, 0.03f, -0.80f}, {2, 3, 30}, chrome, 5)});
+            // campers and RVs
+            add("Awning", living, {F("Awning Roll", "Awning", Shape::round, 2, {0, 0.86f, 0.98f}, {7, 200, 7}, canvas, 11, {0, 0, 90}),
+                                   F("Awning Front Arm", "Awning", Shape::box, 2, {0.42f, 0.55f, 0.98f}, {2.5f, 70, 2.5f}, steel, 5),
+                                   F("Awning Rear Arm", "Awning", Shape::box, 2, {-0.42f, 0.55f, 0.98f}, {2.5f, 70, 2.5f}, steel, 5)});
+            add("Propane Bottles", living, {F("Left Propane Bottle", "Propane Bottles", Shape::round, 1, {0.92f, 0.32f, 0.22f}, {18, 30, 18}, propane),
+                                            F("Right Propane Bottle", "Propane Bottles", Shape::round, 1, {0.92f, 0.32f, -0.22f}, {18, 30, 18}, propane),
+                                            F("Propane Cover", "Propane Bottles", Shape::box, 1, {0.92f, 0.42f, 0}, {20, 4, 48}, black)});
+            add("Roof Air Conditioner", living, {F("Roof Air Conditioner", "Roof Air Conditioner", Shape::box, 1, {-0.05f, 1.0f, 0}, {48, 16, 40}, white, 0)});
+            add("Roof Vents", living, {F("Front Roof Vent", "Roof Vents", Shape::box, 2, {0.45f, 1.0f, 0}, {22, 5, 22}, white),
+                                       F("Rear Roof Vent", "Roof Vents", Shape::box, 2, {-0.55f, 1.0f, 0}, {22, 5, 22}, white)});
+            add("Rear Ladder", living, {F("Left Ladder Rail", "Rear Ladder", Shape::round, 2, {-1.01f, 0.55f, -0.30f}, {2.5f, 150, 2.5f}, steel, 5),
+                                        F("Right Ladder Rail", "Rear Ladder", Shape::round, 2, {-1.01f, 0.55f, -0.52f}, {2.5f, 150, 2.5f}, steel, 5),
+                                        F("Ladder Rungs", "Rear Ladder", Shape::box, 2, {-1.01f, 0.55f, -0.41f}, {2, 120, 14}, steel, 1)});
+            add("Spare Tire Carrier", living, {F("Spare Tire", "Spare Tire Carrier", Shape::wheel, 3, {-1.04f, 0.35f, 0}, {44, 44, 16}, black, 0, {0, 90, 0}),
+                                               F("Spare Tire Cover", "Spare Tire Carrier", Shape::round, 3, {-1.07f, 0.35f, 0}, {46, 3, 46}, white, 0, {0, 0, 90})});
+            add("Entry Step", living, {F("Entry Step", "Entry Step", Shape::box, 2, {0.10f, 0.06f, 0.98f}, {30, 3, 14}, steel, 5)});
+            add("Leveling Jacks", living, {F("Left Front Jack", "Leveling Jacks", Shape::box, 3, {0.70f, 0.08f, 0.70f}, {5, 26, 5}, dark),
+                                           F("Right Front Jack", "Leveling Jacks", Shape::box, 3, {0.70f, 0.08f, -0.70f}, {5, 26, 5}, dark),
+                                           F("Left Rear Jack", "Leveling Jacks", Shape::box, 3, {-0.85f, 0.08f, 0.70f}, {5, 26, 5}, dark),
+                                           F("Right Rear Jack", "Leveling Jacks", Shape::box, 3, {-0.85f, 0.08f, -0.70f}, {5, 26, 5}, dark)});
+            add("Corner Marker Lights", living, {F("Left Front Marker", "Corner Marker Lights", Shape::box, 2, {0.99f, 0.95f, 0.95f}, {3, 4, 6}, amber2, 2),
+                                                 F("Right Front Marker", "Corner Marker Lights", Shape::box, 2, {0.99f, 0.95f, -0.95f}, {3, 4, 6}, amber2, 2),
+                                                 F("Left Rear Marker", "Corner Marker Lights", Shape::box, 2, {-0.99f, 0.95f, 0.95f}, {3, 4, 6}, red, 2),
+                                                 F("Right Rear Marker", "Corner Marker Lights", Shape::box, 2, {-0.99f, 0.95f, -0.95f}, {3, 4, 6}, red, 2)});
+            // trailers and towed campers
+            add("Tongue and Coupler", towed, {F("Left Tongue Rail", "Tongue and Coupler", Shape::box, 3, {1.08f, 0.16f, 0.12f}, {70, 5, 5}, dark, 0, {0, 18, 0}),
+                                              F("Right Tongue Rail", "Tongue and Coupler", Shape::box, 3, {1.08f, 0.16f, -0.12f}, {70, 5, 5}, dark, 0, {0, -18, 0}),
+                                              F("Coupler", "Tongue and Coupler", Shape::box, 3, {1.30f, 0.17f, 0}, {14, 6, 7}, steel, 5)});
+            add("Tongue Jack", towed, {F("Tongue Jack", "Tongue Jack", Shape::round, 3, {1.15f, 0.12f, 0}, {5, 34, 5}, steel, 5),
+                                       F("Tongue Jack Foot", "Tongue Jack", Shape::round, 3, {1.15f, 0.0f, 0}, {9, 2, 9}, dark)});
+            add("Safety Chains", towed, {F("Left Safety Chain", "Safety Chains", Shape::box, 3, {1.22f, 0.13f, 0.05f}, {26, 1.5f, 1.5f}, steel, 5, {0, 0, -15}),
+                                         F("Right Safety Chain", "Safety Chains", Shape::box, 3, {1.22f, 0.13f, -0.05f}, {26, 1.5f, 1.5f}, steel, 5, {0, 0, -15})});
+            add("Trailer Fenders", {"trailer"}, {F("Left Trailer Fender", "Trailer Fenders", Shape::box, 2, {0, 0.36f, 0.95f}, {54, 3, 16}, steel, 5),
+                                                 F("Right Trailer Fender", "Trailer Fenders", Shape::box, 2, {0, 0.36f, -0.95f}, {54, 3, 16}, steel, 5)});
+            // G2: truck and trailer wheels (22.5 inch steel truck rims with hand holes, duals at the back; small
+            // trailer wheels). y is the height of the axle above the ground.
+            // a wheel with its hub and hand holes on the outer face (side +1 left, -1 right); y = axle height above the ground,
+            // dz shifts the face pieces out to the wheel's outer side (units, kept in Vec3 rot of the face pieces' size)
+            auto truck_wheel = [&](std::vector<MPiece>& out, const char* name, const char* part, float sx, float sz, float side,
+                                   float r, float w, bool holes) {
+                out.push_back(F(name, part, Shape::wheel, 3, {sx, r, sz}, {2 * r, 2 * r, w}, {0.62f, 0.62f, 0.64f}));
+                MPiece hub = F((std::string(name) + " Hub").c_str(), part, Shape::round, 3, {sx, r, sz}, {r * 0.7f, 3, r * 0.7f},
+                               holes ? steel : chrome, 5, {90, 0, 0});
+                hub.edge = side * (w * 0.5f + 0.5f);  // out to the face (add_ready moves it; fit pieces only)
+                out.push_back(hub);
+                for (int k = 0; holes && k < 5; ++k) {  // hand holes round the rim face
+                    const float a = float(k) * 72 * kPi / 180;
+                    MPiece hole = F((std::string(name) + " Hand Hole " + std::to_string(k + 1)).c_str(), part, Shape::round, 3,
+                                    {sx, r + r * 0.42f * std::cos(a), sz}, {5, 1, 5}, black, 0, {90, 0, 0});
+                    hole.edge = side * (w * 0.5f + 0.8f);
+                    hole.bend = r * 0.42f * std::sin(a);  // its place along x round the hub (add_ready moves it)
+                    out.push_back(hole);
+                }
+            };
+            {
+                std::vector<MPiece> st;
+                truck_wheel(st, "Left Steer Wheel", "Left Steer Wheel", 0.64f, 0.84f, 1, 32, 18, true);
+                truck_wheel(st, "Right Steer Wheel", "Right Steer Wheel", 0.64f, -0.84f, -1, 32, 18, true);
+                add("Truck Steer Wheels", rig, st, true);
+                std::vector<MPiece> dr;
+                truck_wheel(dr, "Left Outer Drive Wheel", "Left Drive Wheels", -0.62f, 0.86f, 1, 32, 18, true);
+                truck_wheel(dr, "Left Inner Drive Wheel", "Left Drive Wheels", -0.62f, 0.56f, 1, 32, 18, false);
+                truck_wheel(dr, "Right Outer Drive Wheel", "Right Drive Wheels", -0.62f, -0.86f, -1, 32, 18, true);
+                truck_wheel(dr, "Right Inner Drive Wheel", "Right Drive Wheels", -0.62f, -0.56f, -1, 32, 18, false);
+                add("Truck Dual Drive Wheels", rig, dr, true);
+                std::vector<MPiece> tw;
+                truck_wheel(tw, "Left Trailer Wheel", "Left Trailer Wheel", -0.1f, 0.84f, 1, 21, 13, false);
+                truck_wheel(tw, "Right Trailer Wheel", "Right Trailer Wheel", -0.1f, -0.84f, -1, 21, 13, false);
+                add("Trailer Wheels", {"trailer", "camper"}, tw, true);
+            }
+            // ATVs and karts
+            add("Front Rack", small, {F("Front Rack", "Front Rack", Shape::box, 2, {0.70f, 0.62f, 0}, {30, 2, 50}, black),
+                                      F("Front Rack Rail", "Front Rack", Shape::box, 2, {0.86f, 0.66f, 0}, {2, 6, 50}, black)});
+            add("Rear Rack", small, {F("Rear Rack", "Rear Rack", Shape::box, 2, {-0.72f, 0.64f, 0}, {34, 2, 52}, black),
+                                     F("Rear Rack Rail", "Rear Rack", Shape::box, 2, {-0.90f, 0.68f, 0}, {2, 6, 52}, black)});
+            add("Winch", small, {F("Winch Drum", "Winch", Shape::round, 3, {0.92f, 0.28f, 0}, {8, 22, 8}, dark, 0, {90, 0, 0}),
+                                 F("Winch Hook", "Winch", Shape::box, 3, {0.99f, 0.26f, 0}, {3, 4, 2}, red)});
+            add("Bumper Guard", small, {F("Bumper Guard", "Bumper Guard", Shape::box, 2, {1.0f, 0.30f, 0}, {4, 16, 44}, black, 0)});
+            add("Nerf Bars", small, {F("Left Nerf Bar", "Nerf Bars", Shape::round, 3, {0, 0.16f, 0.95f}, {3, 70, 3}, chrome, 5, {0, 0, 90}),
+                                     F("Right Nerf Bar", "Nerf Bars", Shape::round, 3, {0, 0.16f, -0.95f}, {3, 70, 3}, chrome, 5, {0, 0, 90})});
+        }
         v.push_back({"Four Wheels", {P("Left Front Wheel", Shape::wheel, 3, {100, g + 24, 62}, {48, 48, 20}, {0.7f, 0.7f, 0.7f}),
                                      P("Right Front Wheel", Shape::wheel, 3, {100, g + 24, -62}, {48, 48, 20}, {0.7f, 0.7f, 0.7f}),
                                      P("Left Rear Wheel", Shape::wheel, 3, {-100, g + 24, 62}, {48, 48, 20}, {0.7f, 0.7f, 0.7f}),
@@ -1853,7 +2042,14 @@ void stretch_spin(MPiece& p, int axis, float new_size) {
 
 bool deformed(const MPiece& p) {
     return p.shape != Shape::mesh && (std::fabs(p.taper[0] - 1) > 1e-4f || std::fabs(p.taper[1] - 1) > 1e-4f || std::fabs(p.bend) > 1e-3f ||
-                                      p.fastback > 1e-3f);
+                                      p.fastback > 1e-3f || p.rake > 1e-3f);
+}
+
+float rake_drop(const MPiece& p, float px, float py, float rake) {
+    // the top falls away from 35% back from the front (+x) end; the bottom stays put
+    const float len = std::max(p.size.x, 0.01f), h = std::max(p.size.y, 0.01f), x0 = len * 0.15f;
+    const float s = std::clamp((px - x0) / (len * 0.5f - x0), 0.0f, 1.0f);
+    return std::clamp(rake, 0.0f, 1.0f) * 0.6f * std::max(0.0f, py + h * 0.5f) * s * s;  // steepest at the nose
 }
 
 namespace {
@@ -1861,7 +2057,7 @@ namespace {
 // the bend is smooth, then flat normals (smoothing, when on, runs after).
 void deform_local(std::vector<Vertex>& v, const MPiece& p) {
     const float len = std::max(p.size.x, 0.01f);
-    if (std::fabs(p.bend) > 1e-3f || p.fastback > 1e-3f) {
+    if (std::fabs(p.bend) > 1e-3f || p.fastback > 1e-3f || p.rake > 1e-3f) {
         for (int pass = 0; pass < (std::fabs(p.bend) > 1e-3f ? 3 : 2) && v.size() < 60000; ++pass) {
             std::vector<Vertex> out;
             out.reserve(v.size() * 4);
@@ -1887,6 +2083,7 @@ void deform_local(std::vector<Vertex>& v, const MPiece& p) {
             const float s = std::clamp((x0 - px) / (x0 + len * 0.5f), 0.0f, 1.0f);
             py -= std::min(p.fastback, 1.0f) * 0.98f * (py + h * 0.5f) * s;
         }
+        if (p.rake > 1e-3f) py -= rake_drop(p, px, py, p.rake);  // A6
         const float t = std::clamp(px / len + 0.5f, 0.0f, 1.0f);
         py *= 1 + (p.taper[0] - 1) * t;
         pz *= 1 + (p.taper[1] - 1) * t;
@@ -3071,6 +3268,7 @@ nlohmann::json model_to_json(const ModelDoc& doc) {
         if (p.taper[0] != 1 || p.taper[1] != 1) e["taper"] = p.taper;
         if (p.bend != 0) e["bend"] = p.bend;
         if (p.fastback > 0) e["fastback"] = p.fastback;
+        if (p.rake > 0) e["rake"] = p.rake;
         if (p.roof) e["roof"] = true;
         if (!p.zone.empty()) e["zone"] = p.zone;
         if (p.with_wheel) e["with_wheel"] = true;
@@ -3160,7 +3358,7 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
         d.prop = true;
         d.place = pj.value("place", std::string("lot"));
         if (pj.contains("unlock") && pj["unlock"].is_string()) d.prop_unlock = pj["unlock"].get<std::string>().substr(0, 64);
-        if (d.place != "lot" && d.place != "lot2" && d.place != "stage" && d.place != "hall") d.place.clear();
+        if (d.place != "lot" && d.place != "lot2" && d.place != "stage" && d.place != "hall" && d.place != "workshop") d.place.clear();
         d.spot = std::clamp(pj.value("spot", 0), 0, 99);
         d.turn = std::fmod(pj.value("turn", 0.0f), 360.0f);
         d.kind = "car";
@@ -3252,6 +3450,7 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
             for (const char* z : kPaintZones)
                 if (*z && e["zone"].get<std::string>() == z) p.zone = z;
         p.fastback = std::clamp(e.value("fastback", 0.0f), 0.0f, 1.0f);
+        p.rake = std::clamp(e.value("rake", 0.0f), 0.0f, 1.0f);
         p.hitch = e.value("hitch", false);
         p.steers = e.value("steers", false);
         p.moves = std::clamp(e.value("moves", 0), 0, kMoveKinds - 1);
@@ -4807,9 +5006,9 @@ bool ModelCreator::set_corners(float front, float middle, float back) {
     for (const auto& s : p.sections) { lo = std::min(lo, s[0]); hi = std::max(hi, s[0]); }
     const float mid = (lo + hi) * 0.5f, half = std::max(1e-3f, (hi - lo) * 0.5f);
     front = std::clamp(front, 0.0f, 1.0f); middle = std::clamp(middle, 0.0f, 1.0f); back = std::clamp(back, 0.0f, 1.0f);
-    for (auto& s : p.sections) {  // the piece's -x end is its front
+    for (auto& s : p.sections) {  // the piece's +x end is its front (front wheels are at +x)
         const float t = (s[0] - mid) / half;
-        s[5] = t < 0 ? middle + (front - middle) * -t : middle + (back - middle) * t;
+        s[5] = t > 0 ? middle + (front - middle) * t : middle + (back - middle) * -t;
     }
     sync_partner(selected);
     status = "Corners set: sharp ends read crisp, round ones soft.";
@@ -4817,27 +5016,41 @@ bool ModelCreator::set_corners(float front, float middle, float back) {
     return true;
 }
 
-bool ModelCreator::add_glass_band(float width) {
-    if (selected < 0) { status = "Pick a glass piece first."; return false; }
+bool ModelCreator::add_glass_band(float width) { return add_edge_band(width, false); }
+bool ModelCreator::add_seam_line(float width) { return add_edge_band(width, true); }
+
+bool ModelCreator::add_edge_band(float width, bool seam) {
+    if (selected < 0) { status = seam ? "Pick a panel first." : "Pick a glass piece first."; return false; }
     const MPiece g = doc.pieces[size_t(selected)];
-    if (g.finish != 4 && g.zone != "glass") { status = "Only glass pieces get a band."; return false; }
-    if (g.shape != Shape::box && g.shape != Shape::outline) { status = "Bands go round box and outline glass."; return false; }
+    const bool glass = g.finish == 4 || g.zone == "glass";
+    if (!seam && !glass) { status = "Only glass pieces get a band."; return false; }
+    if (seam && glass) { status = "Glass gets a band, not a seam."; return false; }
+    if (g.shape != Shape::box && g.shape != Shape::outline) {
+        status = seam ? "Seams go round box and outline panels." : "Bands go round box and outline glass.";
+        return false;
+    }
     if (doc.pieces.size() >= kMaxPieces) { status = "Too many pieces."; return false; }
-    width = std::clamp(width, 0.5f, 8.0f);
+    width = seam ? std::clamp(width, 0.2f, 2.0f) : std::clamp(width, 0.5f, 8.0f);
     MPiece b = new_piece(Shape::tube, doc);
-    b.name = g.name + " Band";
+    b.name = g.name + (seam ? " Seam" : " Band");
     b.part = g.part;
     b.node = g.node;
     b.region = g.region;
     b.pos = g.pos;
     b.rot = g.rot;
-    b.color[0] = b.color[1] = b.color[2] = 0.04f;
+    b.color[0] = b.color[1] = b.color[2] = seam ? 0.02f : 0.04f;
     b.paint = false;
-    b.finish = 9;  // rubber
+    b.finish = seam ? 0 : 9;  // a seam is a plain dark gap; a band is rubber
     b.zone.clear();
     b.smooth = true;
     b.path.clear();
-    const float in = width * 0.5f;  // the band's middle sits just inside the glass's edge
+    // a band's middle sits just inside the glass's edge; a seam sits on the panel's edge, on its outer face
+    // (the side away from the middle of the vehicle), so it shows as a dark gap between this panel and the next
+    const float in = seam ? width * 0.25f : width * 0.5f;
+    auto outer = [&](int axis, float half) {
+        const float c = axis == 0 ? g.pos.x : axis == 1 ? g.pos.y : g.pos.z;
+        return seam ? (c < -1 ? -half : half) : 0.0f;
+    };
     if (g.shape == Shape::outline && g.points.size() >= 3) {
         float lx = 1e9f, hx = -1e9f, ly = 1e9f, hy = -1e9f;
         for (const auto& q : g.points) { lx = std::min(lx, q[0]); hx = std::max(hx, q[0]); ly = std::min(ly, q[1]); hy = std::max(hy, q[1]); }
@@ -4847,7 +5060,7 @@ bool ModelCreator::add_glass_band(float width) {
             float x = (q[0] - cx) * kx, y = (q[1] - cy) * ky;
             const float len = std::sqrt(x * x + y * y);
             if (len > in) { x -= x / len * in; y -= y / len * in; }
-            b.path.push_back({x, y, 0});
+            b.path.push_back({x, y, outer(2, g.size.z * 0.5f)});
         }
     } else {  // a box: round the edge of its two big sides (the thin axis is across the glass)
         const float s[3] = {g.size.x, g.size.y, g.size.z};
@@ -4860,17 +5073,18 @@ bool ModelCreator::add_glass_band(float width) {
             std::array<float, 3> q{0, 0, 0};
             q[size_t(a)] = k[0];
             q[size_t(c)] = k[1];
+            q[size_t(thin)] = outer(thin, s[thin] * 0.5f);
             b.path.push_back(q);
         }
     }
-    if (b.path.size() < 3) { status = "That glass has no edge to follow."; return false; }
+    if (b.path.size() < 3) { status = seam ? "That panel has no edge to follow." : "That glass has no edge to follow."; return false; }
     b.path.push_back(b.path.front());  // round the whole edge
     b.thick = width;
     fit_tube_size(b);
     begin_edit();
     doc.pieces.push_back(std::move(b));
     selected = int(doc.pieces.size()) - 1;
-    status = "Added a black band round the glass (it comes off with the glass).";
+    status = seam ? "Added a seam round the panel (it comes off with the panel)." : "Added a black band round the glass (it comes off with the glass).";
     done();
     return true;
 }
@@ -4903,6 +5117,50 @@ bool ModelCreator::set_shape_bend(float ty, float tz, float bend, float fastback
     if (fastback >= 0) p.fastback = std::clamp(fastback, 0.0f, 1.0f);
     sync_partner(selected);
     status = deformed(p) ? "Shaped." : "Back to straight.";
+    done();
+    return true;
+}
+
+bool ModelCreator::set_rake(float rake) {
+    if (selected < 0) { status = "Pick a body piece first."; return false; }
+    if (doc.pieces[size_t(selected)].shape == Shape::mesh) { status = "Original pieces keep their shape."; return false; }
+    rake = std::clamp(rake, 0.0f, 1.0f);
+    const MPiece body = doc.pieces[size_t(selected)];
+    if (std::fabs(body.rake - rake) < 1e-4f) return true;
+    begin_edit();
+    doc.pieces[size_t(selected)].rake = rake;
+    // the lamps, grille and badges on the nose follow it down and tip with the slope
+    int moved = 0;
+    const bool square = std::fabs(body.rot.x) < 0.01f && std::fabs(body.rot.y) < 0.01f && std::fabs(body.rot.z) < 0.01f;
+    for (size_t i = 0; i < doc.pieces.size() && square; ++i) {
+        if (int(i) == selected) continue;
+        MPiece& q = doc.pieces[i];
+        std::string n = q.name + " " + q.part;
+        for (char& c : n) c = char(std::tolower(static_cast<unsigned char>(c)));
+        const bool nose = n.find("lamp") != std::string::npos || n.find("light") != std::string::npos ||
+                          n.find("grille") != std::string::npos || n.find("badge") != std::string::npos ||
+                          n.find("emblem") != std::string::npos || q.finish == 1 || q.finish == 2;
+        if (!nose) continue;
+        const float lx = q.pos.x - body.pos.x, ly = q.pos.y - body.pos.y, lz = q.pos.z - body.pos.z;
+        if (std::fabs(lz) > body.size.z * 0.5f + 4 || lx < body.size.x * 0.15f || lx > body.size.x * 0.5f + 8) continue;
+        // where it sat before any rake (the drop grows with height, so undo the old one first)
+        const float xr = std::min(lx, body.size.x * 0.5f), h2 = body.size.y * 0.5f;
+        const float k_old = rake_drop(body, xr, 1 - h2, body.rake);  // drop per unit of height there
+        const float y0 = k_old < 0.99f ? (ly + k_old * h2) / (1 - k_old) : ly;
+        const float before = rake_drop(body, xr, y0, body.rake);
+        const float after = rake_drop(body, xr, y0, rake);
+        if (std::fabs(after - before) < 1e-3f) continue;
+        // the slope there (how much more it drops a little further forward) tips the piece
+        auto slope = [&](float r) {
+            const float x = std::min(lx, body.size.x * 0.5f - 1);
+            return std::atan(rake_drop(body, x + 1, y0, r) - rake_drop(body, x, y0, r)) * 180 / kPi;
+        };
+        q.pos.y -= after - before;
+        q.rot.z -= slope(rake) - slope(body.rake);
+        ++moved;
+    }
+    sync_partner(selected);
+    status = rake > 0 ? "Raked nose" + std::string(moved ? ": the lamps and grille follow." : ".") : "Nose level again.";
     done();
     return true;
 }
@@ -5056,7 +5314,7 @@ std::string class_label(const std::string& c) {
 
 const char* prop_place_name(const std::string& place) {
     return place == "lot" ? "the car lot" : place == "lot2" ? "the car lot, second row" : place == "stage" ? "the auction stage"
-         : place == "hall" ? "the auction hall" : "nowhere (put away)";
+         : place == "hall" ? "the auction hall" : place == "workshop" ? "the workshop bay" : "nowhere (put away)";
 }
 
 std::vector<ModelCreator::ToolRow> ModelCreator::all_tool_rows() const {
@@ -5153,10 +5411,14 @@ std::vector<ModelCreator::ToolRow> ModelCreator::all_tool_rows() const {
     if (sel) v.push_back({"repeat_ring", "Repeat around a circle..."});
     if (sel) v.push_back({"shape", "Taper and bend..."});
     if (sel && doc.pieces[size_t(selected)].shape != Shape::mesh) v.push_back({"edges", "Crease and shoulder line..."});
+    if (sel && !doc.prop && doc.pieces[size_t(selected)].shape != Shape::mesh) v.push_back({"rake", "Raked nose..."});
     if (sel && doc.pieces[size_t(selected)].shape == Shape::shell) v.push_back({"corners", "Corners: sharp or round at each end..."});
     if (sel && (doc.pieces[size_t(selected)].finish == 4 || doc.pieces[size_t(selected)].zone == "glass") &&
         (doc.pieces[size_t(selected)].shape == Shape::box || doc.pieces[size_t(selected)].shape == Shape::outline))
         v.push_back({"glass_band", "Black band round the glass..."});
+    if (sel && !doc.prop && doc.pieces[size_t(selected)].finish != 4 && doc.pieces[size_t(selected)].zone != "glass" &&
+        (doc.pieces[size_t(selected)].shape == Shape::box || doc.pieces[size_t(selected)].shape == Shape::outline))
+        v.push_back({"seam", "Seam line round this panel..."});
     v.push_back({"add:spin", "New spin shape (rims, lamps, tanks)"});
     if (!axles().empty()) v.push_back({"axle_add", "Add an axle behind the last one"});
     if (wheel) v.push_back({"axle_remove", "Remove this wheel's axle"});
@@ -5183,8 +5445,8 @@ int ModelCreator::tool_group_of(const std::string& id) {
         return false;
     };
     if (is({"view:", "measure", "ghost", "photo", "show_open"})) return 0;
-    if (is({"repeat_row", "repeat_ring", "shape", "edges", "corners", "add:spin", "axle_add", "axle_remove", "duals", "steering", "sit_on_body", "chrome_shell", "moves"})) return 1;
-    if (is({"roof", "zone", "glass_band", "stripe_line", "stripe_centre", "stripe_auto", "paint_preview"})) return 2;
+    if (is({"repeat_row", "repeat_ring", "shape", "edges", "rake", "corners", "add:spin", "axle_add", "axle_remove", "duals", "steering", "sit_on_body", "chrome_shell", "moves"})) return 1;
+    if (is({"roof", "zone", "glass_band", "seam", "stripe_line", "stripe_centre", "stripe_auto", "paint_preview"})) return 2;
     if (is({"decal", "interior", "with_wheel", "hitch", "brakes", "standard_parts"})) return 3;
     if (is({"engine", "prop_place", "prop_spot", "prop_turn", "prop_unlock", "remake_fresh"})) return 4;
     if (is({"check", "backups"})) return 5;
@@ -5302,7 +5564,8 @@ std::string ModelCreator::run_tool(const std::string& id) {
     if (doc.prop && (id == "prop_place" || id == "prop_spot" || id == "prop_turn")) {
         begin_edit();
         if (id == "prop_place") {
-            doc.place = doc.place == "lot" ? "lot2" : doc.place == "lot2" ? "stage" : doc.place == "stage" ? "hall" : doc.place == "hall" ? "" : "lot";
+            doc.place = doc.place == "lot" ? "lot2" : doc.place == "lot2" ? "stage" : doc.place == "stage" ? "hall"
+                      : doc.place == "hall" ? "workshop" : doc.place == "workshop" ? "" : "lot";
             doc.spot = 0;
         } else if (id == "prop_spot" && prop_spots(doc.place) > 0) {
             doc.spot = (doc.spot + 1) % prop_spots(doc.place);
@@ -5429,8 +5692,20 @@ std::string ModelCreator::run_tool(const std::string& id) {
             for (const auto& s : secs) if (std::fabs(s[0] - x) < best) { best = std::fabs(s[0] - x); r = s[5]; }
             return r * 100;
         };
-        tool_opts = {{"Front end %", at(lo), 0, 100}, {"Middle %", at((lo + hi) * 0.5f), 0, 100}, {"Back end %", at(hi), 0, 100}};
+        tool_opts = {{"Front end %", at(hi), 0, 100}, {"Middle %", at((lo + hi) * 0.5f), 0, 100}, {"Back end %", at(lo), 0, 100}};
         status = "Corner roundness along the shell: 0 sharp, 100 round. Slices between blend.";
+        return {};
+    }
+    if (id == "rake" && p) {
+        active_tool = id;
+        tool_opts = {{"Rake %", p->rake * 100, 0, 100}};
+        status = "Slopes the top of the front down; lamps, grille and badges on the nose follow it.";
+        return {};
+    }
+    if (id == "seam" && p) {
+        active_tool = id;
+        tool_opts = {{"Seam width", 0.6f, 0.2f, 2, false}};
+        status = "A thin dark gap round the panel, so doors, hood and trunk read as separate panels.";
         return {};
     }
     if (id == "glass_band" && p) {
@@ -5466,6 +5741,8 @@ bool ModelCreator::apply_tool() {
     else if (active_tool == "edges") ok = set_edges(val(0), val(1), val(2), val(3) / 100);
     else if (active_tool == "corners") ok = set_corners(val(0) / 100, val(1) / 100, val(2) / 100);
     else if (active_tool == "glass_band") ok = add_glass_band(val(0));
+    else if (active_tool == "seam") ok = add_seam_line(val(0));
+    else if (active_tool == "rake") ok = set_rake(val(0) / 100);
     else if (active_tool == "tire") ok = make_tire_part(int(val(0)), int(val(1)), int(val(2)));
     else if (active_tool == "moves") { ok = set_moves(int(val(0)), val(1)); if (ok && int(val(0)) > 0) { doc.show_open = true; ++version_; } }
     if (ok) cancel_tool();
@@ -6124,16 +6401,26 @@ void ModelCreator::set_uv(int uv) {
     done();
 }
 
+std::vector<int> ready_parts_for(const std::string& kind) {
+    const KindProfile& k = kind_profile(kind);
+    const bool bike = k.base == VehicleKind::bike;
+    std::vector<int> out;
+    for (size_t i = 0; i < ready_parts().size(); ++i)  // the type's own parts first
+        if (!ready_parts()[i].kinds.empty() && std::find(ready_parts()[i].kinds.begin(), ready_parts()[i].kinds.end(), k.id) != ready_parts()[i].kinds.end())
+            out.push_back(int(i));
+    for (size_t i = 0; i < ready_parts().size(); ++i)
+        if (ready_parts()[i].kinds.empty() && ready_parts()[i].bike == bike) out.push_back(int(i));
+    return out;
+}
+
 void ModelCreator::list_ready() {
     pick = Pick::parts;
     picker_files.clear();
     ready_shown.clear();
-    const bool bike = kind_profile(doc.kind).base == VehicleKind::bike;
-    for (size_t i = 0; i < ready_parts().size(); ++i)
-        if (ready_parts()[i].bike == bike) {
-            picker_files.push_back(ready_parts()[i].name);
-            ready_shown.push_back(int(i));
-        }
+    for (int i : ready_parts_for(doc.kind)) {
+        picker_files.push_back(ready_parts()[size_t(i)].name);
+        ready_shown.push_back(i);
+    }
     for (const auto& own : own_parts()) picker_files.push_back("Yours: " + own);
 }
 
@@ -6144,7 +6431,35 @@ void ModelCreator::add_ready(int index) {
     begin_edit();
     std::set<std::string> taken;
     for (const auto& q : doc.pieces) taken.insert(q.name);
+    // fit: shares of this model's size (the vehicle's own pieces, props and the ground left out)
+    Vec3 lo{-150, kGroundY, -60}, hi{150, kGroundY + 100, 60};
+    if (rp.fit) {
+        // the body only: pieces of other fitted ready parts (stacks, awnings, horns) would make it look taller or wider
+        static const std::set<std::string> fitted = [] {
+            std::set<std::string> f;
+            for (const auto& r : ready_parts())
+                if (r.fit)
+                    for (const auto& q : r.pieces) f.insert(q.part.empty() ? q.name : q.part);
+            return f;
+        }();
+        Vec3 l{1e9f, 1e9f, 1e9f}, h{-1e9f, -1e9f, -1e9f};
+        for (const auto& q : doc.pieces) {
+            if (q.shape == Shape::mesh || fitted.count(q.part.empty() ? q.name : q.part)) continue;
+            const float r = 0.5f * std::max({q.size.x, q.size.y, q.size.z}) * (std::fabs(q.rot.x) + std::fabs(q.rot.y) + std::fabs(q.rot.z) > 1 ? 1.0f : 0.0f);
+            const Vec3 e = r > 0 ? Vec3{r, r, r} : Vec3{q.size.x * 0.5f, q.size.y * 0.5f, q.size.z * 0.5f};
+            l = {std::min(l.x, q.pos.x - e.x), std::min(l.y, q.pos.y - e.y), std::min(l.z, q.pos.z - e.z)};
+            h = {std::max(h.x, q.pos.x + e.x), std::max(h.y, q.pos.y + e.y), std::max(h.z, q.pos.z + e.z)};
+        }
+        if (h.x > l.x + 10 && h.y > l.y + 10) { lo = l; hi = h; lo.y = std::min(lo.y, kGroundY); }
+    }
     for (MPiece p : rp.pieces) {
+        if (rp.fit) {
+            // ground (wheels): the hub and hand holes carry their offsets out to the face (edge) and along x (bend)
+            const float out = rp.ground && p.shape != Shape::wheel ? p.edge : 0, along = rp.ground && p.shape != Shape::wheel ? p.bend : 0;
+            if (rp.ground && p.shape != Shape::wheel) { p.edge = 0; p.bend = 0; }
+            p.pos = {(lo.x + hi.x) * 0.5f + p.pos.x * (hi.x - lo.x) * 0.5f + along, rp.ground ? lo.y + p.pos.y : lo.y + p.pos.y * (hi.y - lo.y),
+                     (lo.z + hi.z) * 0.5f + p.pos.z * (hi.z - lo.z) * 0.5f + out};
+        }
         const std::string base = p.name;
         for (int n = 2; taken.count(p.name); ++n) p.name = base + " " + std::to_string(n);
         taken.insert(p.name);
@@ -6817,7 +7132,7 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
         const std::string title = active_tool == "repeat_row" ? "REPEAT IN A ROW" : active_tool == "repeat_ring" ? "REPEAT AROUND"
                                   : active_tool == "shape" ? "TAPER AND BEND" : active_tool == "tire" ? "TIRE MAKER"
                                   : active_tool == "edges" ? "CREASE AND SHOULDER" : active_tool == "corners" ? "CORNERS"
-                                  : active_tool == "glass_band" ? "GLASS BAND" : active_tool;
+                                  : active_tool == "glass_band" ? "GLASS BAND" : active_tool == "seam" ? "SEAM LINE" : active_tool == "rake" ? "RAKED NOSE" : active_tool;
         lt.draw(d, title, float(x), row(6) + 5);
         const bool two = tool_opts.size() > 4;
         for (int k = 0; k < int(tool_opts.size()) && k < (two ? 6 : 4); ++k) {

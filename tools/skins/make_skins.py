@@ -472,6 +472,8 @@ def main():
         print(make_manual_art.skins(a.pack, make_manual_art.Font(src, 'standard.png', 8)))
     except Exception as e:  # noqa: BLE001 (the styles are done; the Manual falls back to the classic art)
         print('shop manual art skipped:', e)
+    import make_kind_tabs  # vehicle types' own tab words in every style (data/kinds "tabs")
+    print(make_kind_tabs.make(a.pack))
 
 
 if __name__ == '__main__':
