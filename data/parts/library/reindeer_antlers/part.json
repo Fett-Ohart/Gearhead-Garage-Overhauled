@@ -1,0 +1,30 @@
+{
+ "format": 1,
+ "id": "reindeer_antlers",
+ "name": "Reindeer Antlers",
+ "tab": "body",
+ "price": [
+  2.0,
+  15.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "roof",
+ "size": [
+  80.864,
+  7.289,
+  79.6
+ ],
+ "scale": "fit",
+ "mesh": "$reindeer_antlers",
+ "id_hint": 167,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": []
+}

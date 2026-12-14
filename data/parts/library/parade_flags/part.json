@@ -1,0 +1,30 @@
+{
+ "format": 1,
+ "id": "parade_flags",
+ "name": "Parade Flags",
+ "tab": "body",
+ "price": [
+  2.0,
+  16.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "bumper_f",
+ "size": [
+  34.936,
+  7.585,
+  125.066
+ ],
+ "scale": "fit",
+ "mesh": "$parade_flags",
+ "id_hint": 178,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": []
+}

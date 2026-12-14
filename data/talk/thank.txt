@@ -174,3 +174,51 @@ I thought you'd forgotten about it. About me.
 My {parent} already found out. You were my only hope, and you were SLOW.
 @thank result=slow mood=crying age=senior,adult
 I had to take the bus all week. In the rain. With groceries.
+
+; ---------------- holiday bolt-ons and stickers they spot (holiday pick T2) ----------------
+@notice notice=holiday_christmas holiday=christmas
+The {thing}! Now it's Christmas!
+You put {thing} on it? The neighbors are going to be so jealous.
+Oh, the {thing}! I'm going to drive around just to look at the lights.
+Is that {thing}? You've got the spirit, I'll give you that.
+Ho ho ho! The {thing} is perfect.
+@notice notice=holiday_christmas
+The {thing}? It's not even December!
+Why is there {thing} on it? I mean, I'm keeping it.
+Christmas came early, I see. The {thing} stays.
+You know it's not the holidays, right? I love the {thing} anyway.
+@notice notice=holiday_halloween holiday=halloween
+The {thing}! Spooky! I love it!
+Is that {thing}? Perfect for trick-or-treat night.
+Ooh, creepy. The {thing} is just right.
+Everybody on my street is going to scream. Good.
+@notice notice=holiday_halloween
+The {thing}? Halloween is months away!
+Why does it have {thing} on it? It's a little spooky. I like it.
+I'll be the only one with {thing} at the grocery store.
+@notice notice=holiday_july4 holiday=july4
+Flags! Now I'm ready for the parade!
+You put the {thing} on? That's the Fourth of July spirit!
+Look at those flags flying! I'm getting a hot dog.
+@notice notice=holiday_july4
+The {thing}? Is there a parade I don't know about?
+You put flags on it. I'm feeling patriotic all of a sudden.
+@notice notice=holiday_easter holiday=easter
+Bunny ears! Everybody is going to love it!
+The {thing}! Happy Easter to me!
+Is that {thing}? It's adorable. Don't tell anyone I said that.
+@notice notice=holiday_easter
+Why does it have {thing}? I'm not mad, just confused.
+The {thing}? Easter is a long way off, but okay.
+@notice notice=holiday_valentine holiday=valentine
+Hearts! My sweetheart is going to melt.
+The {thing}! Very romantic. You're a softie, huh?
+You put {thing} on it? I've got a date tonight!
+@notice notice=holiday_valentine
+Hearts? In this season? Somebody's in love.
+The {thing}? Somebody is going to ask who the hearts are for.
+@notice notice=holiday_decal
+The {thing} sticker! Festive!
+Is that a {thing} sticker? It puts me in a holiday mood.
+You put a {thing} sticker on it? Ha! I love it.
+A {thing} sticker! Now it really feels like the holidays.
