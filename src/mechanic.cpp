@@ -1,5 +1,7 @@
 #include "mechanic.h"
 
+#include "haul.h"
+
 #include <SDL3/SDL_log.h>
 
 #include "saves.h"
@@ -45,7 +47,7 @@ int Mechanic::own_car_count() const {
 std::vector<OwnedCar*> Mechanic::lot_cars() {
     std::vector<OwnedCar*> out;
     for (auto& c : cars) {
-        if (c.job_car || c.in_workshop || c.parked_bay >= 0) continue;
+        if (c.job_car || c.in_workshop || c.parked_bay >= 0 || haul::on_road(*this, c.career_num)) continue;  // out hauling (haul.h)
         bool riding = false;  // hitched behind another own car in the lot: it parks with that one (hitch.h)
         if (c.towed_by > 0)
             for (const auto& t : cars)
