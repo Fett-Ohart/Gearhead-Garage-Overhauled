@@ -1,0 +1,97 @@
+; Quick service jobs (gap-check N4, service.h): why it's due, said before the plain ask ("It's due for an oil change").
+; event = the service: oil, brakes, battery, wipers, coolant, plugs. One short sentence each; never a wreck story.
+
+@service event=oil
+It's been a while since the last oil change. A long while.
+I checked the dipstick and it came out black as tar.
+The oil light keeps winking at me.
+I try to keep up with it. This time I'm only a little late.
+I'm about to go on a long drive and want fresh oil first.
+I do my own oil changes, but my back says not today.
+I'd rather pay you than crawl under {car} in my driveway.
+@service event=oil age=teen,young
+My dad always said change it every three thousand miles. I listen to him on this one.
+My dad said if I don't get the oil changed he's taking the keys.
+I didn't know you had to change the oil. Apparently you do.
+@service event=oil age=senior
+Every three months like clockwork. I've done it that way for fifty years.
+@service event=oil role=farmer,rancher,contractor,worker
+It works hard all week. It's earned some clean oil.
+@service event=oil vehicle=bike
+The oil's due before the riding season starts.
+
+@service event=brakes
+The brakes squeal every time I stop. The whole street knows I'm coming.
+There's a grinding noise when I hit the brakes. That can't be good.
+It takes a little longer to stop than it used to.
+The pedal feels soft and I'd like to keep stopping.
+I can hear metal on metal when I brake. I'm told that means pads.
+@service event=brakes age=teen
+My mom heard the brakes squeal in the driveway and sent me straight here.
+@service event=brakes age=senior
+I don't stop as fast as I used to. Neither do my brakes.
+@service event=brakes mood=worried,panicked
+I almost didn't stop in time yesterday. Please do the brakes.
+@service event=brakes vehicle=rig,camper
+Hauling that much weight, I want good brake pads under me.
+
+@service event=battery
+It won't start on cold mornings. I've been getting jumps from the neighbor.
+The battery's dead again. I had to push it here with a friend.
+It clicks when I turn the key and does nothing else.
+I'm tired of carrying jumper cables everywhere.
+@service event=battery season=winter
+The cold snap finished off my battery.
+@service event=battery age=teen
+I left the dome light on all night. Please don't tell my parents.
+@service event=battery age=senior
+That battery has been in there for years. Time for a new one.
+It turns over slower than I get out of bed. That's saying something.
+@service event=battery mood=embarrassed
+I left the radio on in the parking lot for three hours. The battery gave up.
+
+@service event=wipers
+The wipers smear more than they wipe.
+It rained yesterday and I drove with my head out the window.
+The wipers squeak like a mouse on every pass.
+One of the wiper blades is flapping around loose.
+I can't see a thing when it rains. New wipers, please.
+@service event=wipers season=winter
+The ice tore my wiper blades to ribbons.
+@service event=wipers season=spring
+Spring showers are coming and my wipers aren't ready.
+@service event=wipers age=teen
+I tried to fix the wipers with tape. It didn't go well.
+
+@service event=coolant
+The temperature needle keeps creeping up.
+It ran hot in traffic yesterday. I'd like to keep it cool.
+The coolant looks more like mud than antifreeze.
+There's a sweet smell after I drive it. I'm told that's coolant.
+I've never had the coolant changed. Never.
+@service event=coolant season=summer
+It's been a hot summer and it's running hot too.
+@service event=coolant season=winter
+I want proper antifreeze in it before the deep freeze.
+@service event=coolant mood=worried,panicked
+
+@service event=plugs
+It's been running rough and hesitating when I step on it.
+It's missing on one cylinder. I can feel it at idle.
+It takes three tries to start most mornings.
+The mileage dropped off and it sounds tired.
+It sputters at stop lights like it's out of breath.
+@service event=plugs age=senior
+The plugs haven't been changed since I bought it. That was a while ago.
+@service event=plugs role=racer,daredevil
+It's not pulling like it should. Fresh plugs should wake it up.
+@service event=plugs vehicle=bike
+It coughs at low revs. I think the plugs are fouled.
+@service event=oil vehicle=car,rig,camper
+The sticker on the windshield says I'm way past due.
+@service event=brakes vehicle=car,rig,camper
+My buddy rode with me and grabbed the door handle at every light.
+@service event=coolant vehicle=car,rig,camper mood=worried,panicked
+I saw steam coming out from under the hood. I pulled right over.
+@service event=battery
+I left the lights on overnight. Twice. The battery's done.

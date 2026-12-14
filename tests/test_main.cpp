@@ -54,6 +54,7 @@
 #include "test_storeroom.inc"
 #include "test_trades.inc"
 #include "test_recap.inc"
+#include "test_service.inc"
 #include "test_yardstock.inc"
 #include "test_spelling.inc"
 #include "test_material.inc"

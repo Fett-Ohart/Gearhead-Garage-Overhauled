@@ -46,6 +46,7 @@
 #include "talk.h"
 #include "trades.h"
 #include "recap.h"
+#include "service.h"
 #include "jobs.h"
 #include "junkyard.h"
 #include "yardstock.h"
@@ -3470,7 +3471,14 @@ int main(int argc, char** argv) {
                 if (!gh::load_cardef(pack_for(ci->folder), ci->folder, def, err) || def.parts.empty()) continue;
                 gh::JobTuning tune;
                 if (settings.updated()) tune = {m->skill, true, true, true, true};
-                job_offer = gh::make_random_job(comment_book, def, [] { return SDL_randf(); }, tune);
+                job_offer.reset();
+                if (talk_on() && visitor.empty() && rumor.empty()) {  // N4: now and then just an oil change or new brake pads
+                    const char* sv = std::getenv("GH_SERVICE");  // tests/pictures: always a service ("1" any, or a key)
+                    if (sv || SDL_randf() < gh::service::chance(m->skill))
+                        job_offer = gh::service::make(comment_book, def, [] { return SDL_randf(); }, tune,
+                                                      sv && std::string(sv) != "1" ? std::string(sv) : std::string());
+                }
+                if (!job_offer) job_offer = gh::make_random_job(comment_book, def, [] { return SDL_randf(); }, tune);
                 if (job_offer && settings.updated()) {
                     if (ci->id >= 1000) gh::add_stat(*m, "road_test");
                     if (!talk_on()) for (const auto& who : comment_book.customers) {  // one of our added customers (the teen)
@@ -3487,7 +3495,7 @@ int main(int argc, char** argv) {
                         auto in = talk_input(ci, &def);
                         talked = visitor.empty() ? gh::talk::dress_job(talk_lib, st, *job_offer, in, talk_rnd)
                                                  : gh::talk::dress_visitor(talk_lib, st, *job_offer, visitor, in, talk_rnd);
-                        if (talked) {
+                        if (talked && gh::service::job_services(*job_offer).empty()) {  // a service has no extra wishes
                             gh::Job& offer = *job_offer;
                             gh::add_extras(offer, def, decal_sale, m->skill, talk_rnd,
                                            [&](const std::string& k, const std::map<std::string, std::string>& sl, const std::string& line) {
@@ -3498,7 +3506,7 @@ int main(int argc, char** argv) {
                         m->talk = st.to_json();
                         save_mech_raw();  // the lines on screen count as heard, even if the job is turned down
                     }
-                    if (!talked) gh::add_extras(*job_offer, def, decal_sale, m->skill, [] { return SDL_randf(); });
+                    if (!talked && gh::service::job_services(*job_offer).empty()) gh::add_extras(*job_offer, def, decal_sale, m->skill, [] { return SDL_randf(); });
                     job_offer->arrive_worn = gh::random_arrival_worn(SDL_randf());
                 }
                 if (job_offer && !rumor.empty())

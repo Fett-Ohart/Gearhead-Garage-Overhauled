@@ -2083,6 +2083,22 @@
    "live_empty": "Nobody yet."
   },
   {
+   "id": "service_jobs",
+   "tab": "jobs",
+   "section": "Jobs",
+   "title": "Quick Service",
+   "basics": [
+    "Some customers only need a quick service: an oil change, brake pads, a battery, wiper blades, a coolant flush or spark plugs. A few parts, a small fee, done in minutes."
+   ],
+   "depth": [
+    "New mechanics see them more often. Swap the worn parts for new ones and the job is done."
+   ],
+   "see": [
+    "trades",
+    "customers"
+   ]
+  },
+  {
    "id": "trades",
    "tab": "jobs",
    "section": "Jobs",
@@ -2302,6 +2318,7 @@
   "Owner mode": "bills",
   "Trades": "trades",
   "The finale": "finale",
+  "Quick service jobs": "service_jobs",
   "StoreRoom": "storeroom"
  }
 }
