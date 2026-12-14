@@ -82,6 +82,7 @@ StorySolve solve_story_job(const gh::Job& j, const gh::CarDef& def) {
 TEST(story_jobs_can_be_finished) {
     gh::AssetPack pack;
     if (!pack.open(GH_DEFAULT_ASSETS)) return;
+    gh::load_vehicle_perf(pack);  // as the game does: horsepower asks are checked against each vehicle's own figure
     const auto cars = gh::list_cars(pack);
     std::vector<gh::Job> jobs;
     std::string err;
@@ -112,4 +113,5 @@ TEST(story_jobs_can_be_finished) {
         if (gh::is_december_job(j.id)) CHECK(j.car_id == gh::kSantaCarId);
     }
     if (std::getenv("GH_STORY_REPORT")) std::printf("  %zu story jobs\n", shipped.size());
+    gh::reset_vehicle_perf();
 }

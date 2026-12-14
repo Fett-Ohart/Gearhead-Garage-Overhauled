@@ -329,7 +329,7 @@ def bunny_tail(P, M, sp):
 MAKERS = [("Reindeer Antlers", antlers), ("Reindeer Nose", nose), ("Roof String Lights", roof_lights),
           ("Grille Wreath", wreath), ("Pumpkin Hood Ornament", pumpkin), ("Cobweb", cobweb), ("Parade Flags", parade_flags),
           ("Bunny Ears", bunny_ears), ("Bunny Tail", bunny_tail), ("Cupid Hood Ornament", cupid), ("Heart Lights", heart_lights)]
-# official kits are short of the 32 swap bits once the INTERIOR tab and class accessories take theirs: the reindeer nose
+# official kits are short of the 64 swap bits once the INTERIOR tab and class accessories take theirs: the reindeer nose
 # and the wreath go on together (the nose shows through the ring: a Rudolph wreath), only the two hood ornaments swap,
 # and a car left with fewer than KEEP_FREE bits gets no cupid ornament at all (no bit spent)
 SWAP_GROUP = ("Pumpkin Hood Ornament", "Cupid Hood Ornament")
@@ -359,7 +359,7 @@ def add(kit, ctx, mounts):
     if len(group) > 1:
         used = 0
         for q in fitlib.car_parts(ctx, kit): used |= q["mutex"]
-        if 32 - bin(used).count("1") < KEEP_FREE + 1:   # no bit to spare: leave the cupid out
+        if 64 - bin(used).count("1") < KEEP_FREE + 1:   # no bit to spare: leave the cupid out
             cupid = ids["Cupid Hood Ornament"]
             kit.parts[:] = [p for p in kit.parts if p["id"] != cupid]
             made = [(n, i) for n, i in made if i != cupid]

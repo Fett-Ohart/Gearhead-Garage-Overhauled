@@ -1,0 +1,26 @@
+; Farm tractor lines (Enhanced only), mixed in with comments.txt on tractor jobs. Same format as comments.txt;
+; the other customers' words get farm words too ("car" -> "tractor" or "machine").
+
+Symptom: Engine: "%My tractor won't pull a load up the hill anymore."
+Symptom: Engine: "the magneto quit and now it won't fire at all."
+Symptom: Engine: "the radiator boils over halfway down a row."
+Symptom: Engine: "the clutch is stuck and it creeps forward when I stop."
+Symptom: Engine: "it blows black smoke every time I drop the plow."
+Symptom: Engine: "the PTO won't engage, so the baler just sits there."
+Symptom: Engine: "it takes half the morning to get it started."
+Symptom: Body: "%My hood and fenders are %Somewhat1 %Damaged."
+Symptom: Body: "the sheet metal looks like it lost a fight with a fence post."
+Symptom: Body: "the lights and the seat are %Somewhat1 %Damaged."
+Symptom: RGear: "the hydraulics won't lift the hitch."
+Symptom: RGear: "the brakes are so weak it rolls right through the gate."
+Symptom: RGear: "the steering is loose and the tires are %Somewhat2 worn."
+Symptom: Complete: "this tractor needs everything from the grille back."
+Symptom: Complete: "it's been sitting in the back of the barn for years."
+
+Cause: Engine: "I ran it all through harvest without changing the oil."
+Cause: Engine: "a mouse made a nest in the air cleaner."
+Cause: Body: "the cows used it as a back scratcher all winter."
+Cause: Body: "I backed it into the grain bin %TheOtherDay."
+Cause: RGear: "I dropped a wheel into the irrigation ditch."
+Cause: RGear: "my nephew tried to pull a stump out with it."
+Cause: Complete: "Grandpa parked it in the barn the day he retired."
