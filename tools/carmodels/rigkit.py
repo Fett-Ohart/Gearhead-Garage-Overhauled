@@ -32,18 +32,18 @@ RIG_PRICES = {
     "Alternator": (60, 420), "Starter": (60, 380), "Batteries": (80, 520), "Air Compressor": (150, 900),
     "Air Dryer": (60, 420), "Injection Pump": (300, 2200), "Fuel Filters": (8, 60), "Oil Filter": (6, 40),
     "Air Cleaners": (30, 260), "Exhaust Manifold": (80, 500), "Engine Brake": (200, 1300), "Exhaust Stacks": (60, 600),
-    "Hood": (400, 3200), "Grille": (80, 900), "Front Bumper": (120, 1100), "Headlights": (20, 260),
-    "Cab Marker Lights": (5, 60), "Left Front Fender": (60, 500), "Right Front Fender": (60, 500),
-    "Left Door": (150, 1200), "Right Door": (150, 1200), "Windshield": (40, 450), "Door Windows": (20, 260),
-    "Sleeper Windows": (15, 200), "Wipers": (4, 40), "Left Mirror": (30, 300), "Right Mirror": (30, 300),
+    "Hood": (175, 1400), "Grille": (36, 400), "Front Bumper": (55, 500), "Headlights": (20, 260),
+    "Cab Marker Lights": (5, 60), "Left Front Fender": (30, 250), "Right Front Fender": (30, 250),
+    "Left Door": (66, 525), "Right Door": (66, 525), "Windshield": (40, 450), "Door Windows": (20, 260),
+    "Sleeper Windows": (15, 200), "Wipers": (4, 40), "Left Mirror": (15, 150), "Right Mirror": (15, 150),
     "Sun Visor": (40, 400), "Air Horns": (30, 280), "Left Steps": (20, 220), "Right Steps": (20, 220),
     "Deck Plate": (30, 260), "Left Fuel Tank": (150, 1100), "Right Fuel Tank": (150, 1100), "Battery Box": (30, 260),
-    "Tool Box": (30, 260), "Seats": (100, 900), "Steering Wheel": (20, 200), "Dash": (60, 600), "Bunk": (40, 400),
+    "Tool Box": (30, 260), "Seats": (62, 560), "Steering Wheel": (20, 200), "Dash": (30, 300), "Bunk": (40, 400),
     "Roof Fairing": (100, 900), "Steer Axle": (300, 2000), "Front Springs": (80, 600), "Front Shocks": (30, 220),
     "Front Drive Axle": (500, 3200), "Rear Drive Axle": (500, 3200), "Air Ride": (120, 900),
     "Transmission": (700, 4800), "Driveshafts": (80, 600), "Air Tanks": (40, 320), "Fifth Wheel": (250, 1800),
     "Mud Flaps": (10, 120), "Quarter Fenders": (30, 300), "Gladhands": (5, 50), "Tail Lights": (10, 120),
-    "Exhaust Pipe": (40, 300), "Muffler": (80, 900), "Fuel Pump": (60, 420), "Grab Handles": (5, 60),
+    "Exhaust Pipe": (40, 300), "Muffler": (31, 350), "Fuel Pump": (60, 420), "Grab Handles": (5, 60),
 }
 for _s in ("Left", "Right"):
     RIG_PRICES[f"{_s} Steer Wheel"] = (120, 700)
@@ -66,7 +66,7 @@ def lug_wheel(m, name, x, z, dia, width, *, inner=None, hub=HUB, part=None):
     if inner is not None:
         m.add(name + " Inner", "Wheel", (x, y, inner), (dia, dia, width), color=hub, region=GEAR, part=part or name,
               smooth=True)
-    m.add(name + " Hub", "Round", (x, y, z + sz * (width / 2 + 1.2)), (dia * 0.28, 3, dia * 0.28), color=ALU,
+    m.add(name + " Hub", "Round", (x, y, z + sz * (width / 2 + 1.2)), (dia * 0.2, 3, dia * 0.2), color=ALU,
           region=GEAR, rot=(90, 0, 0), part=part or name, smooth=True)
 
 
@@ -111,9 +111,19 @@ def _spread(m, part, n):
 def rules_with(m, g, prices):
     """kit.add_rules with these prices and the rig/camper bolt rules (g["extra_bolts"], then g["bolt_counts"])."""
     import rig_upgrades
+    import rig_service
+    service = rig_service.add(m, rig_upgrades.kind_of(m))  # oil, coolant, wipers, brake linings (quick service jobs)
     up = rig_upgrades.apply(m)
+    if not getattr(m, "holiday_done", False):   # holiday picks P1-P6: the bolt-ons that suit this rig, after its upgrades
+        import holiday_kit
+        k = rig_upgrades.kind_of(m)
+        roof = holiday_kit.rig_roof(m, k)
+        holiday_kit.add_holiday(m, dict(g, roof=roof) if roof else {k_: v for k_, v in g.items() if k_ != "roof"},
+                                holiday_kit.RIG_PARTS[k], by_part=True)
+        m.holiday_done = True
     saved = dict(kit.PRICES)
     saved_swaps = list(kit.SWAPS)
+    kit.PRICES.update({k: v for k, v in rig_service.PRICES.items() if k in service})
     kit.PRICES.update(prices)
     kit.PRICES.update({k: v for k, v in rig_upgrades.PRICES.items() if k not in prices})
     kit.SWAPS.extend((stock, list(ups)) for stock, ups in up.swaps)
@@ -132,7 +142,7 @@ def rules_with(m, g, prices):
         g = dict(g)
         g.setdefault("kind", "rig")
         g["custom"] = set(g.get("custom", ())) | {u for _, ups in up.swaps for u in ups} | set(up.addons)
-        g["bolt_counts"] = dict(g.get("bolt_counts", {}), **up.addons)
+        g["bolt_counts"] = dict({k: rig_service.BOLTS[k] for k in service}, **dict(g.get("bolt_counts", {}), **up.addons))
         rules = kit.add_rules(m, g)
         for stock, ups in up.swaps:  # an upgrade bolts on where the stock part did
             for u in ups:
@@ -143,7 +153,30 @@ def rules_with(m, g, prices):
         kit.bolts_for = car_bolts
         kit.PRICES.clear()
         kit.PRICES.update(saved)
+    lug_nuts(m, rules)
     return rules
+
+
+def lug_nuts(m, rules):
+    """A lug nut on each wheel bolt, so the Air Ratchet's marks sit on real nuts (wheel parts drawn with the Wheel shape)."""
+    wheels = {}
+    for p in m.pieces:
+        if p.get("shape") == "Wheel":
+            wheels.setdefault(p.get("part", p["name"]), p)
+    have = {p["name"] for p in m.pieces}
+    for part, p in wheels.items():
+        bolts = (rules.get(part) or {}).get("bolts") or []
+        dia, w, z = p["size"][0], p["size"][2], p["pos"][2]
+        if not bolts or p["rot"][1] in (90, -90):
+            continue
+        sz = 1 if z >= 0 else -1
+        nut = max(1.6, dia * 0.045)
+        for k, (bx, by, bz) in enumerate(bolts):
+            name = f"{part} Lug Nut {k + 1}"
+            if name in have or abs(bz - z) > w:
+                continue
+            m.add(name, "Round", (bx, by, z + sz * (w / 2 + 1.4)), (nut, 3.4, nut), color=STEEL, region=p.get("region"),
+                  rot=(90, 0, 0), part=part, smooth=True)
 
 
 def dep_adder(rules):

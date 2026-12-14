@@ -28,6 +28,9 @@ def paint_one(job):
     parts = [entry.get("portrait"), entry.get("sex"), entry.get("age"), khash]
     if holiday.uses_holiday(entry):  # only the people drawn with holiday.py repaint when it changes
         parts.append(hashlib.sha1(open(os.path.join(HERE, "holiday.py"), "rb").read()).hexdigest()[:12])
+    import staff_people
+    if staff_people.uses_staff(entry):  # likewise staff_people.py (crew, managers, drivers, rival, yard man...)
+        parts.append(hashlib.sha1(open(os.path.join(HERE, "staff_people.py"), "rb").read()).hexdigest()[:12])
     key = hashlib.sha1(json.dumps(parts, sort_keys=True).encode()).hexdigest()[:16]
     d = os.path.join(cache, key)
     if all(os.path.exists(os.path.join(d, f"{m}.jpg")) and os.path.exists(os.path.join(d, f"{m}-hd.jpg")) for m in MOODS):

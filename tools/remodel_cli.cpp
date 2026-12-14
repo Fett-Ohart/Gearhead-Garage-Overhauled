@@ -25,7 +25,12 @@
 #include "kinds.h"
 #include "kit.h"
 #include "partlib.h"
+#include "material.h"
+#include "cardef.h"
+#include "model.h"
 #include <functional>
+#include <tuple>
+#include <algorithm>
 #include <map>
 
 namespace {
@@ -114,6 +119,101 @@ int fit_accessories(const gh::AssetPack& pack, const std::string& root, std::vec
 }  // namespace
 
 int main(int argc, char** argv) {
+    if (argc >= 3 && std::string(argv[1]) == "materials") {  // gh_remodel materials <assets>: every vehicle part's look 3 material (JSON lines)
+        gh::AssetPack pack;
+        if (!pack.open(argv[2])) { std::fprintf(stderr, "no asset pack at %s\n", argv[2]); return 1; }
+        gh::load_kind_profiles(pack);
+        const std::filesystem::path empty = std::filesystem::temp_directory_path() / "gh_materials_empty";
+        std::filesystem::create_directories(empty);
+        gh::AssetPack none;
+        none.open(empty.string());
+        gh::set_remodel_pack(&none);  // as Enhanced: the shipped remodels and the parts kit
+        gh::set_parts_kit(true);
+        std::vector<std::string> folders;
+        for (const auto& e : std::filesystem::directory_iterator(std::filesystem::path(argv[2]) / "cars"))
+            if (e.is_directory()) folders.push_back(e.path().filename().string());
+        std::sort(folders.begin(), folders.end());
+        for (const auto& f : folders) {
+            gh::Model m;
+            std::string err;
+            const std::string rel = "cars/" + f + "/" + f + ".gltf";
+            if (!pack.exists(rel) || !gh::load_model(pack, rel, m, err, false)) continue;
+            if (std::getenv("GH_LIGHTCHECK")) {  // flicker (two parts' faces in one place) and clear glass over an empty cabin
+                gh::CarDef d;
+                std::string derr;
+                const bool have_def = gh::load_cardef(pack, f, d, derr);
+                bool clear = false;
+                for (const auto& p : m.parts)
+                    if (gh::part_material(p) == gh::Material::glass && p.color[1] > 0.45f && p.color[3] > 0.5f) clear = true;
+                const bool cabin = have_def && gh::kind_profile(d).interior;
+                // faces: key = plane (normal + offset) and a coarse cell of the centroid
+                struct Key { int nx, ny, nz, d, cx, cy, cz; bool operator<(const Key& o) const {
+                    return std::tie(nx, ny, nz, d, cx, cy, cz) < std::tie(o.nx, o.ny, o.nz, o.d, o.cx, o.cy, o.cz); } };
+                struct Tri { size_t part; gh::Vec3 a, b, c; float area; };
+                std::map<Key, std::vector<Tri>> seen;
+                std::map<std::pair<std::string, std::string>, float> fights;
+                auto inside = [](const gh::Vec3& p, const Tri& t, const gh::Vec3& n) {
+                    auto side = [&](const gh::Vec3& u, const gh::Vec3& v) { return gh::dot(gh::cross(v - u, p - u), n); };
+                    const float e = -0.05f;
+                    return side(t.a, t.b) > e && side(t.b, t.c) > e && side(t.c, t.a) > e;
+                };
+                for (size_t pi = 0; pi < m.parts.size(); ++pi) {
+                    const auto& p = m.parts[pi];
+                    if (p.open_state || p.photo_model) continue;
+                    for (uint32_t k = p.first; k + 2 < p.first + p.count && k + 2 < m.vertices.size(); k += 3) {
+                        const float* A = m.vertices[k].pos; const float* B = m.vertices[k + 1].pos; const float* C = m.vertices[k + 2].pos;
+                        const gh::Vec3 a{A[0], A[1], A[2]}, b{B[0], B[1], B[2]}, c{C[0], C[1], C[2]};
+                        gh::Vec3 n = gh::cross(b - a, c - a);
+                        const float area = gh::length(n) * 0.5f;
+                        if (area < 4) continue;
+                        n = n * (1.0f / (2 * area));
+                        const gh::Vec3 ctr = (a + b + c) * (1.0f / 3);
+                        const Key key{int(std::lround(n.x * 20)), int(std::lround(n.y * 20)), int(std::lround(n.z * 20)),
+                                      int(std::lround(gh::dot(n, ctr) / 0.4f)), int(std::floor(ctr.x / 12)), int(std::floor(ctr.y / 12)),
+                                      int(std::floor(ctr.z / 12))};
+                        auto& list = seen[key];
+                        for (const auto& t : list) {
+                            if (t.part == pi || m.parts[t.part].node == p.node) continue;
+                            if (inside(ctr, t, n) || inside((t.a + t.b + t.c) * (1.0f / 3), Tri{pi, a, b, c, area}, n)) {
+                                auto nm = std::minmax(m.parts[t.part].node, p.node);
+                                fights[{nm.first, nm.second}] += std::min(area, t.area);
+                                break;
+                            }
+                        }
+                        if (list.size() < 64) list.push_back({pi, a, b, c, area});
+                    }
+                }
+                nlohmann::json j;
+                j["car"] = f;
+                j["check"] = true;
+                j["kind"] = have_def ? d.kind_id : "";
+                j["clear_glass"] = clear;
+                j["cabin_kind"] = cabin;
+                j["interior_parts"] = have_def ? int(d.interior.size()) : -1;
+                nlohmann::json fl = nlohmann::json::array();
+                for (const auto& [pr, ar] : fights) if (ar > 30) fl.push_back({pr.first, pr.second, int(ar)});
+                j["fights"] = fl;
+                std::printf("%s\n", j.dump().c_str());
+                continue;
+            }
+            for (const auto& p : m.parts) {
+                nlohmann::json j;
+                j["car"] = f;
+                j["node"] = p.node;
+                j["mat"] = p.material;
+                j["tag"] = p.material_tag;
+                j["look3"] = gh::material_name(gh::part_material(p));
+                j["rgb"] = {p.color[0], p.color[1], p.color[2], p.color[3]};
+                j["tex"] = p.texture >= 0;
+                j["paint"] = p.paint;
+                j["glow"] = p.glow;
+                j["rubber"] = p.rubber;
+                j["tris"] = p.count / 3;
+                std::printf("%s\n", j.dump().c_str());
+            }
+        }
+        return 0;
+    }
     if (argc >= 4 && std::string(argv[1]) == "spots") {  // gh_remodel spots <assets> <folder ...>: measured mount spots
         gh::AssetPack pack;
         if (!pack.open(argv[2])) { std::fprintf(stderr, "no asset pack at %s\n", argv[2]); return 1; }

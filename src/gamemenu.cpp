@@ -47,9 +47,9 @@ const Line kLines[] = {  // each heading starts a tab (Look, Sound, Game, Keys, 
     {"styleopts", "Style Options"}, {"wide", "Wide Screen"}, {"bin", "Parts Bin"},
     {nullptr, "Sound"},   {"sound", "Sound Effects"}, {"music", "Music"},
     {nullptr, "Game"},    {"game", "Game"}, {"changes", "Changes List"}, {"away", "Pause When Away"}, {"ask", "Ask Again"},
-    {"holidays", "Holiday Events"},
+    {"holidays", "Holiday Events"}, {"timers", "Job Timers"},
     {nullptr, "Keys"},  {"keys", "Keys"}, {"drag", "Drag Lock"},
-    {nullptr, "Access"},  {"text", "Text Size"}, {"colors", "Condition Colors"}, {"tips", "Tooltips"},
+    {nullptr, "Access"},  {"text", "Text Size"}, {"colors", "Condition Colors"}, {"tips", "Tooltips"}, {"glow", "Attach Glow"},
 };
 constexpr int kTabs = 5;
 constexpr int kMaxRows = 17;  // rows that fit between the tabs and the search line
@@ -169,6 +169,7 @@ std::vector<std::string> GameMenu::menu_ids() const {
     if (!saves_.empty()) v.push_back("saves");
     if (records_on_) v.push_back("records");
     if (manual_on_) v.push_back("manual");
+    v.push_back("keys");  // the keyboard and mouse picture
     v.push_back("quit");
     return v;
 }
@@ -228,7 +229,17 @@ std::vector<GameMenu::Spot> GameMenu::spots() const {
             y += bh + gap;
         }
     } else if (page_ == Page::records) {
-        for (int t = 0; t < kRecordTabs; ++t) out.push_back({"tab" + std::to_string(t), {f.x + 30 + float(t) * 124, f.y + 36, 120, 20}});
+        const float tw = std::floor((f.w - 60 - 4 * float(kRecordTabs - 1)) / float(kRecordTabs));
+        for (int t = 0; t < kRecordTabs; ++t) out.push_back({"tab" + std::to_string(t), {f.x + 30 + float(t) * (tw + 4), f.y + 36, tw, 20}});
+        if (rtab_ == kTitlesTab) {
+            for (int i = 0; i < kTitlesPerPage; ++i) {
+                const size_t at = size_t(title_page_ * kTitlesPerPage + i);
+                if (at >= records_.titles.size()) break;
+                out.push_back({"title" + std::to_string(at), {f.x + 18, f.y + 62 + float(i) * 70, f.w - 36, 66}});
+            }
+            out.push_back({"tprev", {f.x + f.w / 2 - 110, f.y + 350, 22, 20}});
+            out.push_back({"tnext", {f.x + f.w / 2 + 88, f.y + 350, 22, 20}});
+        }
         if (rtab_ == kBadgesTab) {
             out.push_back({"bprev", {f.x + f.w / 2 - 110, f.y + 350, 22, 20}});
             out.push_back({"bnext", {f.x + f.w / 2 + 88, f.y + 350, 22, 20}});
@@ -258,6 +269,7 @@ std::vector<GameMenu::Spot> GameMenu::spots() const {
             if (saves_[i].id.rfind("slot", 0) == 0) out.push_back({"save:" + saves_[i].id, {f.x + f.w - 62, y + 6, 44, 22}});
         }
         SDL_FPoint b = look_ == Look::signin ? SDL_FPoint{90, 26} : SDL_FPoint{108, 30};
+        out.push_back({"folder", {f.x + 18, f.y + f.h - 32, 56, 22}});  // opens the save folder (gap check P4)
         out.push_back({"ok", {std::round(f.x + (f.w - b.x) / 2), f.y + f.h - b.y - 10, b.x, b.y}});
     } else if (page_ == Page::changes) {
         const int n = int(changes().size());
@@ -274,8 +286,9 @@ std::vector<GameMenu::Spot> GameMenu::spots() const {
         out.push_back({"up", {f.x + f.w - 36, f.y + 40, 18, 18}});
         out.push_back({"down", {f.x + f.w - 36, f.y + 40 + kKeyRows * kLine - 18, 18, 18}});
         SDL_FPoint b = look_ == Look::signin ? SDL_FPoint{90, 26} : SDL_FPoint{108, 30};
-        out.push_back({"reset", {std::round(f.x + f.w / 2 - b.x - 8), f.y + f.h - b.y - 10, b.x, b.y}});
-        out.push_back({"ok", {std::round(f.x + f.w / 2 + 8), f.y + f.h - b.y - 10, b.x, b.y}});
+        out.push_back({"picture", {std::round(f.x + f.w / 2 - b.x * 1.5f - 10), f.y + f.h - b.y - 10, b.x, b.y}});
+        out.push_back({"reset", {std::round(f.x + f.w / 2 - b.x / 2), f.y + f.h - b.y - 10, b.x, b.y}});
+        out.push_back({"ok", {std::round(f.x + f.w / 2 + b.x / 2 + 10), f.y + f.h - b.y - 10, b.x, b.y}});
     } else if (page_ == Page::settings) {
         float y = f.y + 40;
         if (!style_page_) {  // the tabs along the top
@@ -338,6 +351,8 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "tips") return s.tooltips ? "On" : "Off";
     if (row == "drag") return s.drag_lock ? "On" : "Off";
     if (row == "holidays") return s.holidays == "off" ? "Off" : s.holidays == "lines" ? "Lines Only" : "Full";
+    if (row == "glow") return s.attach_glow ? "On" : "Off";
+    if (row == "timers") return s.job_timers == "relaxed" ? "Relaxed" : s.job_timers == "off" ? "Off" : "Normal";
     return {};
 }
 
@@ -453,6 +468,12 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
         static const char* order[] = {"full", "lines", "off"};
         int at = s.holidays == "lines" ? 1 : s.holidays == "off" ? 2 : 0;
         s.holidays = order[(at + (dir > 0 ? 1 : 2)) % 3];
+    } else if (row == "glow") {
+        s.attach_glow = !s.attach_glow;
+    } else if (row == "timers") {  // Normal, Relaxed, Off
+        static const char* order[] = {"normal", "relaxed", "off"};
+        int at = s.job_timers == "relaxed" ? 1 : s.job_timers == "off" ? 2 : 0;
+        s.job_timers = order[(at + (dir > 0 ? 1 : 2)) % 3];
     } else if (row == "ask") {
         if (s.no_ask.empty()) return {};
         s.no_ask.clear();
@@ -484,6 +505,15 @@ std::string GameMenu::choose(const std::string& id, Settings& s) {
         const int bpages = std::max(1, (int(records_.badges.size()) + kBadgesPerPage - 1) / kBadgesPerPage);
         if (id == "bprev") { badge_page_ = (badge_page_ + bpages - 1) % bpages; return "scroll"; }
         if (id == "bnext") { badge_page_ = (badge_page_ + 1) % bpages; return "scroll"; }
+        const int tpages = std::max(1, (int(records_.titles.size()) + kTitlesPerPage - 1) / kTitlesPerPage);
+        if (id == "tprev") { title_page_ = (title_page_ + tpages - 1) % tpages; return "scroll"; }
+        if (id == "tnext") { title_page_ = (title_page_ + 1) % tpages; return "scroll"; }
+        if (id.rfind("title", 0) == 0) {
+            const size_t at = size_t(std::atoi(id.c_str() + 5));
+            if (at >= records_.titles.size()) return {};
+            const auto& t = records_.titles[at];
+            return t.shown ? std::string("title:") : "title:" + t.name;
+        }
         if (id == "prev") { photo_page_ = (photo_page_ + pages - 1) % pages; return "scroll"; }
         if (id == "next") { photo_page_ = (photo_page_ + 1) % pages; return "scroll"; }
         if (id == "big") { photo_big_ = -1; return "scroll"; }
@@ -492,6 +522,7 @@ std::string GameMenu::choose(const std::string& id, Settings& s) {
     }
     if (page_ == Page::saves) {
         if (id == "ok") { page_ = Page::menu; confirm_.clear(); return "back"; }
+        if (id == "folder") { confirm_.clear(); return "folder"; }
         const bool load = id.rfind("load:", 0) == 0;
         const std::string sid = id.substr(5);
         bool used = false;
@@ -505,6 +536,7 @@ std::string GameMenu::choose(const std::string& id, Settings& s) {
         if (id == "saves" && !saves_.empty()) { page_ = Page::saves; confirm_.clear(); return "changes"; }
         if (id == "quit") { close(); return "quit"; }
         if (id == "manual" && manual_on_) { close(); return "manual"; }
+        if (id == "keys") { close(); return "keypicture"; }
         if (id == "records" && records_on_) {
             page_ = Page::records;
             from_menu_ = true;
@@ -531,6 +563,7 @@ std::string GameMenu::choose(const std::string& id, Settings& s) {
         const int n = int(key_actions().size());
         if (id == "ok") { page_ = Page::settings; waiting_key_ = false; return "back"; }
         if (id == "reset") { reset_keys(s); waiting_key_ = false; return "keys"; }
+        if (id == "picture") { waiting_key_ = false; return "keypicture"; }  // the menu stays under the picture
         if (id == "up") { scroll_ = std::max(0, scroll_ - 1); return "scroll"; }
         if (id == "down") { scroll_ = std::clamp(scroll_ + 1, 0, std::max(0, n - kKeyRows)); return "scroll"; }
         if (id.rfind("line", 0) == 0) { pick_ = std::atoi(id.c_str() + 4); waiting_key_ = true; return "scroll"; }
@@ -587,10 +620,11 @@ void GameMenu::reset_tab(int tab, Settings& s) const {
             break;
         case 1: s.sound_volume = d.sound_volume; s.music_volume = d.music_volume; break;
         case 2:  // Game (Enhanced or Original stays)
-            s.pause_unfocused = d.pause_unfocused; s.no_ask.clear(); s.holidays = d.holidays;
+            s.pause_unfocused = d.pause_unfocused; s.no_ask.clear(); s.holidays = d.holidays; s.job_timers = d.job_timers;
             break;
         case 3: reset_keys(s); s.drag_lock = d.drag_lock; break;
-        default: s.large_text = d.large_text; s.big_text = d.big_text; s.colorblind = d.colorblind; s.tooltips = d.tooltips; break;
+        default: s.large_text = d.large_text; s.big_text = d.big_text; s.colorblind = d.colorblind; s.tooltips = d.tooltips;
+                 s.attach_glow = d.attach_glow; break;
     }
 }
 
@@ -630,6 +664,11 @@ std::string GameMenu::key(SDL_Keycode k, Settings& s) {
         if (rtab_ == kBadgesTab) {
             if (k == SDLK_LEFT || k == SDLK_PAGEUP) return choose("bprev", s);
             if (k == SDLK_RIGHT || k == SDLK_PAGEDOWN) return choose("bnext", s);
+            return {};
+        }
+        if (rtab_ == kTitlesTab) {
+            if (k == SDLK_LEFT || k == SDLK_PAGEUP) return choose("tprev", s);
+            if (k == SDLK_RIGHT || k == SDLK_PAGEDOWN) return choose("tnext", s);
             return {};
         }
         if (rtab_ != kPhotosTab) return {};
@@ -714,6 +753,11 @@ std::string GameMenu::key(SDL_Keycode k, Settings& s) {
 }
 
 void GameMenu::wheel(float dy) {
+    if (page_ == Page::records && rtab_ == kTitlesTab && dy != 0) {
+        Settings unused;
+        choose(dy > 0 ? "tprev" : "tnext", unused);
+        return;
+    }
     if (page_ == Page::records && rtab_ == kBadgesTab && dy != 0) {
         Settings unused;
         choose(dy > 0 ? "bprev" : "bnext", unused);
@@ -867,13 +911,14 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
                 if (b.id == "save:" + sv.id) small(b, confirm_ == b.id ? "Sure" : "Save");
             }
         }
+        for (const auto& b : sp) if (b.id == "folder") small(b, "Folder");
         const Spot ok = sp.back();
         d.draw(ok_art, ok.rect.x, ok.rect.y);
         return;
     }
     if (page_ == Page::records) {
         const auto sp = spots();
-        static const char* kTabs[] = {"Stats", "Achievements", "Photos"};
+        static const char* kTabs[] = {"Stats", "Achievements", "Photos", "Titles"};
         for (const auto& b : sp) {  // bookmarks: the chosen one filled in
             if (b.id.rfind("tab", 0) != 0) continue;
             const int t = std::atoi(b.id.c_str() + 3);
@@ -887,8 +932,12 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
             const auto& bl = records_.badges;
             int got = 0;
             for (const auto& b : bl) got += b.earned ? 1 : 0;
-            const std::string count = std::to_string(got) + " of " + std::to_string(bl.size());
-            body.draw(d, count, std::round(f.x + f.w - 22 - float(body.width(count))), f.y + 40);
+            const std::string count = std::to_string(got) + " of " + std::to_string(bl.size()) + " earned";
+            body.draw(d, count, f.x + 22, f.y + 353);  // the bottom line: earned on the left, secrets on the right
+            if (!records_.secrets.empty()) {
+                const std::string sl = body.fit(records_.secrets, int(f.w / 2 - 130));
+                body.draw(d, sl, std::round(f.x + f.w - 22 - float(body.width(sl))), f.y + 353);
+            }
             const float colw = (f.w - 60) / 2;
             for (int i = 0; i < kBadgesPerPage; ++i) {
                 const size_t at = size_t(badge_page_ * kBadgesPerPage + i);
@@ -912,13 +961,44 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
             const int bpages = std::max(1, (int(bl.size()) + kBadgesPerPage - 1) / kBadgesPerPage);
             const std::string pg = "Page " + std::to_string(badge_page_ + 1) + " of " + std::to_string(bpages);
             body.draw(d, pg, std::round(f.x + (f.w - float(body.width(pg))) / 2), f.y + 353);
+        } else if (rtab_ == kTitlesTab) {  // every title earned: how, when, Rare / Secret with a note; a click wears it
+            const auto& tl = records_.titles;
+            if (tl.empty()) {
+                const std::string t = "No titles yet";
+                body.draw(d, t, std::round(f.x + (f.w - float(body.width(t))) / 2), f.y + 180);
+            }
+            const float lh = float(body.height()) + 1;
+            for (const auto& b : sp) {
+                if (b.id.rfind("title", 0) != 0 || b.id == "tprev" || b.id == "tnext") continue;
+                const auto& t = tl[size_t(std::atoi(b.id.c_str() + 5))];
+                if (t.shown || pressed_ == b.id) d.fill_rect({b.rect.x + 1, b.rect.y + 1, b.rect.w - 2, b.rect.h - 2}, mark);
+                d.frame_rect(b.rect, ink);
+                const float x = b.rect.x + 8, w = b.rect.w - 16;
+                std::string tag = t.rare && t.secret ? "Rare, Secret" : t.rare ? "Rare" : t.secret ? "Secret" : "";
+                if (t.shown) tag = tag.empty() ? "Showing" : tag + ", Showing";
+                const float tagw = tag.empty() ? 0 : float(body.width(tag));
+                float y = b.rect.y + 4;
+                body.draw(d, body.fit(t.name, int(w - tagw - 10)), x, y);
+                if (!tag.empty()) body.draw(d, tag, std::round(x + w - tagw), y);
+                y += lh;
+                body.draw(d, body.fit(t.how + (t.date.empty() ? "" : ", " + t.date), int(w)), x, y);
+                y += lh;
+                if (!t.note.empty()) body.draw(d, body.fit(t.note, int(w)), x, y);
+            }
+            for (const auto& b : sp)
+                if (b.id == "tprev" || b.id == "tnext") arrow(b.rect.x + 11, b.rect.y + 10, b.id == "tprev" ? -1 : 1, pressed_ == b.id);
+            const int tpages = std::max(1, (int(tl.size()) + kTitlesPerPage - 1) / kTitlesPerPage);
+            const std::string pg = "Page " + std::to_string(title_page_ + 1) + " of " + std::to_string(tpages);
+            body.draw(d, pg, std::round(f.x + (f.w - float(body.width(pg))) / 2), f.y + 353);
         } else if (rtab_ == kStatsTab) {  // two columns of label ... value
             const auto& st = records_.stats;
             const size_t half = (st.size() + 1) / 2;
             const float colw = (f.w - 60) / 2;
+            // rows close up as more stats arrive, to stay clear of OK (never tighter than a line)
+            const float step = std::max(kLine, std::min(kLine + 9, (f.h - 118) / float(std::max<size_t>(half, 1))));
             for (size_t i = 0; i < st.size(); ++i) {
                 const float x = f.x + 22 + (i < half ? 0 : colw + 16);
-                const float y = f.y + 70 + float(i < half ? i : i - half) * (kLine + 9);
+                const float y = f.y + 70 + float(i < half ? i : i - half) * step;
                 if ((i < half ? i : i - half) % 2 == 1) d.fill_rect({x - 4, y, colw + 8, kLine}, mark);
                 const float ty = std::round(y + (kLine - float(body.height())) / 2);
                 const std::string v = body.fit(st[i].second, int(colw / 2));
@@ -984,6 +1064,7 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
             d.fill_rect({bx + 5, ty, 9, th}, ink);
         }
         auto sp = spots();
+        button(sp[sp.size() - 3], "Picture");
         button(sp[sp.size() - 2], "Reset");
         const Spot ok = sp.back();
         d.draw(ok_art, ok.rect.x, ok.rect.y);

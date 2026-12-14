@@ -1,0 +1,194 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Cobweb",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$cobweb",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$cobweb",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 1380,
+"type": "VEC3",
+"min": [
+-8.25491714477539,
+-5.041193008422852,
+-30.306798934936523
+],
+"max": [
+5.901706695556641,
+6.05299186706543,
+-19.21837615966797
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 1380,
+"type": "VEC3",
+"min": [
+-0.817544162273407,
+-0.9510568976402283,
+-1.0
+],
+"max": [
+0.9974957704544067,
+0.9510568976402283,
+0.9974958300590515
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 1380,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 240,
+"type": "VEC3",
+"min": [
+0.16526421904563904,
+-2.455068826675415,
+-27.297840118408203
+],
+"max": [
+1.6124764680862427,
+-0.6950704455375671,
+-25.77614974975586
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 240,
+"type": "VEC3",
+"min": [
+-0.9264305233955383,
+-1.0,
+-0.9641625285148621
+],
+"max": [
+0.9264305233955383,
+1.0,
+0.9641625285148621
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 240,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 16560,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 16560,
+"byteLength": 16560,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 33120,
+"byteLength": 11040,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 44160,
+"byteLength": 2880,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 47040,
+"byteLength": 2880,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 49920,
+"byteLength": 1920,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Web",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.92,
+0.92,
+0.94,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Black",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.07,
+0.07,
+0.08,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 51840
+}
+]
+}

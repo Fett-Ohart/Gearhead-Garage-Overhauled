@@ -1,0 +1,18 @@
+{
+ "id": "semi_trailer", "label": "Semi Trailer", "noun": "trailer", "base": "car",
+ "lean": 0, "labor": [1.4, 1.4, 1.5, 1.6, 1.9], "share": 0,
+ "id_first": 900, "id_last": 949,
+ "parts": [30, 60], "bolts": [150, 260],
+ "tires": "rig", "prices": "car", "size": "xlarge", "length": 1000,
+ "engine": false, "hitch": true,
+ "tabs": {"engine": "UTILITY"},
+ "engines": [], "decal_spots": [],
+ "standard": {"min_upgrades": 5, "stock": [
+   ["Kingpin and coupler", "kingpin|upper coupler"], ["Landing gear", "landing gear"], ["Air lines", "gladhand|air tank"],
+   ["Light cord", "light plug"], ["Axles", "axle"], ["Suspension", "air ride|leaf spring"], ["Slider", "slider"],
+   ["Wheels", "wheel"], ["Brakes", "brake"], ["Mud flaps", "mud flap"], ["Rear bumper", "bumper"],
+   ["Tail lights", "tail ?light"], ["Marker lights", "marker"], ["Reflective tape", "reflective"],
+   ["Body or deck", "floor|deck|tank|dump body|hopper|side panel"]],
+  "upgrades": [["Wheels", "polished wheel"], ["Brakes", "disc brake"], ["Landing gear", "landing gear"], ["Lights", "light"],
+   ["Body upgrade", "headboard|tarp|reefer|polished tank|air ride|stainless|oak|catwalk"]]}
+}

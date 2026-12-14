@@ -1,4 +1,4 @@
-// Achievements (Enhanced, not in the original): 75 badges, earned once per mechanic and kept with the date in
+// Achievements (Enhanced, not in the original): 118 badges, earned once per mechanic and kept with the date in
 // Mechanic::dates ("badge:<id>"). Most are worked out from the save itself (jobs, cash, skill, the counts in
 // Mechanic::stats), so an old save earns what it already proves the first time it is checked.
 #pragma once
@@ -35,6 +35,21 @@ struct BadgeFacts {
 bool badge_earned(const Mechanic& m, const std::string& id);
 std::string badge_date(const Mechanic& m, const std::string& id);  // "" when not earned
 int badges_earned(const Mechanic& m);
+// Secrets (Fett: every secret unlock says how many are found and how many are left): the secret badges.
+struct SecretCount { int found = 0, total = 0; };
+SecretCount secret_count(const Mechanic& m);
+std::string secret_line(const Mechanic& m);  // "Secret 3 of 15 found, 12 left."
+
+// Titles: how each was earned (Garage Records Titles tab). earn_title adds it once (titles are never taken away)
+// with the day and how; title_info reads it back with the Rare / Secret tags and a congratulations note.
+struct TitleInfo {
+    std::string name, how, date, note;
+    bool rare = false, secret = false;
+};
+bool earn_title(Mechanic& m, const std::string& name, const std::string& how, const std::string& date);
+TitleInfo title_info(const Mechanic& m, const std::string& name);
+std::string story_title_how(int job_id);  // "Finished a Chapter 2 story job"
+
 // Checks every badge not yet earned; earned ones get today's date. Returns the indexes newly earned, in order.
 std::vector<int> award_badges(Mechanic& m, const BadgeFacts& f, const std::string& date);
 

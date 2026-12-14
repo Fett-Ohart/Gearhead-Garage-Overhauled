@@ -9,6 +9,7 @@ cbuffer Matrices : register(b0, space1) {
     float4 deform_a;  // Enhanced tyre sizes (src/stance.h): centre xyz, bead radius
     float4 deform_b;  // outward factor, width factor, on (> 0.5), z of the inner face (widening pivot)
     float4 clip;      // cutaway plane (world), as model.vert
+    float4 misc;      // x: depth push, as model.vert
 };
 
 struct VsIn {
@@ -43,6 +44,7 @@ VsOut VSMain(VsIn i) {
     o.uv = i.uv;
     o.pos = mul(view_proj, world);
     o.clip = dot(clip.xyz, world.xyz) + clip.w;
+    o.pos.z += misc.x * o.pos.w;
     return o;
 }
 
@@ -98,6 +100,13 @@ float4 PSMain(VsOut i) : SV_Target0 {
     float4 base = color;
     if (light_dir.w > 0.5) base *= tex.Sample(tex_sampler, i.uv);
     if (base.a < 0.05) discard;
+    if (finish.w > 3.5) {   // Attach Glow: the spot a dragged part goes on, see-through, brightest at its outline
+        float rim = 1.0 - max(dot(n, to_cam), 0.0);
+        float keep = base.a * (0.45 + 0.75 * rim * rim);
+        float th = frac(52.9829189 * frac(dot(i.pos.xy, float2(0.06711056, 0.00583715))));
+        if (keep < th) discard;
+        return float4(min(base.rgb * (0.9 + 0.5 * rim) + float3(0.12 * rim, 0.12 * rim, 0.12 * rim), float3(1.0, 1.0, 1.0)), 1.0);
+    }
     if (finish.w > 2.5) {   // a soft glow (underglow): the texture's alpha says how strong, drawn as a fine screen dither
         float th = frac(52.9829189 * frac(dot(i.pos.xy, float2(0.06711056, 0.00583715))));
         if (base.a < th) discard;

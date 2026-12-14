@@ -67,13 +67,67 @@ TEST(yardstock_mixed_yard_restock_and_save) {
         const int mine = int(std::count_if(w.wrecks.begin(), w.wrecks.end(), [](const gh::YardWreck& x) { return x.car_id == 10; }));
         CHECK(mine >= 1 && mine < ys::kSlots / 2);
     }
+    // J6 yard days and J7 rare finds
+    CHECK(ys::roll_day(0.9f, 0.1f) == ys::YardDay::none && ys::roll_day(0.1f, 0.0f) == ys::YardDay::half_price &&
+          ys::roll_day(0.1f, 0.99f) == ys::YardDay::barn);
+    CHECK(ys::day_rate(ys::YardDay::half_price, 3) == 0.5f && ys::day_rate(ys::YardDay::body, 2) < 1.0f &&
+          ys::day_rate(ys::YardDay::body, 1) == 1.0f && ys::day_rate(ys::YardDay::none, 1) == 1.0f);
+    CHECK(std::string(ys::day_name(ys::YardDay::none)).empty() && std::string(ys::day_name(ys::YardDay::engine)) == "Engine Day");
+    {
+        gh::CarDef rd = defs[0];
+        rd.parts[19].cost_max = 2000;  // a pricey aftermarket part
+        gh::YardWreck w = ys::make_wreck(rd, rnd);
+        CHECK(ys::add_rare_part(w, rd, rnd) && w.rare && w.parts.back().id == 19 && w.parts.back().condition >= 1);
+        CHECK(gh::sellpile::keep_flag(rd.parts[19]));        // rare finds are always keep? parts
+        CHECK(!ys::add_rare_part(w, rd, rnd));               // only one of it
+        gh::YardWreck plain = ys::make_wreck(defs[1], rnd);
+        CHECK(!ys::add_rare_part(plain, defs[1], rnd));      // nothing pricey on that model
+    }
     // save round trip
     m.yard_jobs = 2;
+    m.yard_day = 4;
     auto ob = gh::Mechanic::from_json(m.to_json());
     CHECK(ob.has_value());
     if (!ob) return;
     const gh::Mechanic& back = *ob;
-    CHECK(back.wrecks.size() == m.wrecks.size() && back.yard_jobs == 2 && back.yard_stamp == 1 && back.yard_seen == 1);
+    CHECK(back.wrecks.size() == m.wrecks.size() && back.yard_jobs == 2 && back.yard_stamp == 1 && back.yard_seen == 1 && back.yard_day == 4);
     CHECK(back.wrecks[3].car_id == m.wrecks[3].car_id && back.wrecks[3].slot == m.wrecks[3].slot &&
           back.wrecks[3].parts.size() == m.wrecks[3].parts.size());
+}
+
+TEST(yardstock_restock_days_twice_a_week) {
+    int n = 0;
+    for (int d = 1; d <= 28; ++d) n += gh::yardstock::restock_day(d) ? 1 : 0;
+    CHECK(n == 7);  // two a week, less day 1
+    CHECK(!gh::yardstock::restock_day(1));  // a new career starts with a full yard
+    CHECK(gh::yardstock::restock_day(8));
+}
+
+TEST(yardstock_pull_it_yourself) {
+    using namespace gh::yardstock;
+    CHECK(pull_price(100) == 55);
+    CHECK(pull_price(0.5f) == 1);
+    gh::YardWreck w;
+    w.parts.push_back({});
+    w.parts[0].id = 7;
+    float roll = 0.0f;  // every bolt seized
+    Rnd r = [&] { return roll; };
+    Pull p = start_pull(w, 0, 4, 55, r);
+    CHECK(p.on() && p.bolts == 4 && p.seized == 0xfu && !p.done());
+    roll = 0.5f;  // no snaps: each seized bolt takes kSeizedTurns turns
+    for (int b = 0; b < 4; ++b) {
+        for (int t = 1; t < kSeizedTurns; ++t) CHECK(turn_bolt(p, b, r) == Turn::stuck);
+        CHECK(turn_bolt(p, b, r) == Turn::out);
+        CHECK(turn_bolt(p, b, r) == Turn::none);
+    }
+    CHECK(p.done() && !p.snapped);
+    roll = 0.0f;  // a snap comes off at once, only one a pull
+    Pull q = start_pull(w, 0, 2, 55, r);
+    CHECK(turn_bolt(q, 0, r) == Turn::snapped);
+    CHECK(turn_bolt(q, 1, r) == Turn::stuck);
+    CHECK(q.snapped && !q.done());
+    roll = 0.99f;
+    Pull e = start_pull(w, 0, 3, 55, r);
+    CHECK(e.seized == 0 && turn_bolt(e, 2, r) == Turn::out);
+    CHECK(!start_pull(w, 0, 0, 55, r).on() && !start_pull(w, 3, 2, 55, r).on());
 }
