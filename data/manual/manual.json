@@ -2346,6 +2346,35 @@
    }
   },
   {
+   "id": "shop_looks",
+   "tab": "work",
+   "section": "The Workshop",
+   "title": "Tools and Shop Looks",
+   "basics": [
+    "The Shop Plans sheet has tools on SHOP and things for the bay on LOOKS."
+   ],
+   "depth": [
+    "Air Tools turn two bolts a click. The Paint Booth opens Brushed early and makes finishes cheaper.",
+    "LOOKS: posters, a radio, a coffee maker, a fridge, an epoxy floor, more lights and a trophy cabinet. Looks only."
+   ],
+   "see": [
+    "shop_bays"
+   ],
+   "words": [
+    "looks",
+    "posters",
+    "radio",
+    "fridge",
+    "trophy",
+    "air tools",
+    "paint booth"
+   ],
+   "pic": {
+    "file": "manual/pics/shop_looks.png",
+    "caption": "A bay with every look: fridge, posters and the gray floor."
+   }
+  },
+  {
    "id": "crew",
    "tab": "work",
    "section": "The Workshop",
@@ -2660,6 +2689,7 @@
   "Shop Plans": "shop_bays",
   "Hauling": "hauling",
   "Car shows": "car_shows",
-  "Diagnose jobs": "diagnose"
+  "Diagnose jobs": "diagnose",
+  "Shop looks": "shop_looks"
  }
 }
