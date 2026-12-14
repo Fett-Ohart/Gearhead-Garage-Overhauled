@@ -29,22 +29,45 @@ if(GH_SANITIZE AND NOT WIN32)
   add_link_options(-fsanitize=address,undefined)
 endif()
 
-set(GH_CORE_SOURCES src/options.cpp src/assets.cpp src/draw2d.cpp src/layout.cpp src/wideplans.cpp src/ui.cpp src/settings.cpp src/model.cpp src/scene.cpp src/paint.cpp src/cardef.cpp src/autocar.cpp src/font.cpp src/pick.cpp src/stance.cpp src/autoparts.cpp src/tyregen.cpp src/workshop.cpp src/mechanic.cpp src/dialog.cpp src/signin.cpp src/catalog.cpp src/jobs.cpp src/junkyard.cpp src/auction.cpp src/jobgen.cpp src/painttex.cpp src/decals.cpp src/audio.cpp src/logfile.cpp src/editor.cpp src/import.cpp src/gamemenu.cpp src/changes.cpp src/career.cpp src/modeler.cpp src/keys.cpp src/saves.cpp src/records.cpp src/achievements.cpp src/styleunlock.cpp src/bay.cpp src/engine_sound.cpp src/kit.cpp src/partlib.cpp src/upgrades.cpp src/dyno.cpp src/outdoor.cpp src/lotlist.cpp src/sellpile.cpp src/storeroom.cpp src/stocksheet.cpp src/wishlist.cpp src/trades.cpp src/yardstock.cpp src/yardscene.cpp src/lotpeople.cpp src/lot_trailer.cpp src/buyers.cpp src/bikestand.cpp src/kinds.cpp src/standard.cpp src/people.cpp src/personmaker.cpp src/manual.cpp src/tooltips.cpp src/talk.cpp src/storyfaces.cpp src/naughty.cpp src/shopbays.cpp src/calendar.cpp src/bills.cpp src/staff.cpp src/gifwrite.cpp src/paintunlock.cpp src/carlook.cpp src/painttaste.cpp src/paintlayers.cpp)
+set(GH_CORE_SOURCES src/options.cpp src/assets.cpp src/draw2d.cpp src/layout.cpp src/wideplans.cpp src/ui.cpp src/settings.cpp src/model.cpp src/material.cpp src/scene.cpp src/paint.cpp src/cardef.cpp src/autocar.cpp src/font.cpp src/pick.cpp src/stance.cpp src/autoparts.cpp src/tyregen.cpp src/workshop.cpp src/mechanic.cpp src/dialog.cpp src/signin.cpp src/catalog.cpp src/jobs.cpp src/junkyard.cpp src/auction.cpp src/jobgen.cpp src/painttex.cpp src/decals.cpp src/audio.cpp src/logfile.cpp src/editor.cpp src/import.cpp src/gamemenu.cpp src/changes.cpp src/career.cpp src/modeler.cpp src/keys.cpp src/saves.cpp src/records.cpp src/achievements.cpp src/styleunlock.cpp src/bay.cpp src/engine_sound.cpp src/kit.cpp src/partlib.cpp src/upgrades.cpp src/dyno.cpp src/outdoor.cpp src/lotlist.cpp src/sellpile.cpp src/storeroom.cpp src/stocksheet.cpp src/wishlist.cpp src/trades.cpp src/yardstock.cpp src/yardscene.cpp src/lotpeople.cpp src/lot_trailer.cpp src/buyers.cpp src/bikestand.cpp src/kinds.cpp src/standard.cpp src/people.cpp src/personmaker.cpp src/manual.cpp src/tooltips.cpp src/talk.cpp src/storyfaces.cpp src/naughty.cpp src/shopbays.cpp src/calendar.cpp src/bills.cpp src/staff.cpp src/gifwrite.cpp src/paintunlock.cpp src/carlook.cpp src/painttaste.cpp src/paintlayers.cpp)
 
 # Shaders: GLSL compiled to SPIR-V at build time and built into the program (glslangValidator).
 find_program(GLSLANG glslangValidator REQUIRED)
 set(GH_SHADER_HEADERS)
-foreach(sh model.vert model.frag)
+# model_shade.glsl is the shading shared by model.frag (original look) and look3.frag (Enhanced look 3).
+foreach(sh model.vert model.frag look3.frag post.vert post.frag shadow.frag)
   string(REPLACE "." "_" var ${sh})
   set(out ${CMAKE_BINARY_DIR}/shaders/${sh}.h)
   add_custom_command(OUTPUT ${out}
     COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/shaders
     COMMAND ${GLSLANG} -V --quiet --vn ${var}_spv_words -o ${out}.raw ${CMAKE_SOURCE_DIR}/shaders/${sh}
+    COMMAND ${GLSLANG} -V --quiet -o ${out}.raw.spv ${CMAKE_SOURCE_DIR}/shaders/${sh}
     COMMAND ${CMAKE_COMMAND} -DIN=${out}.raw -DOUT=${out} -DVAR=${var}_spv -P ${CMAKE_SOURCE_DIR}/cmake/wrap_spirv.cmake
-    DEPENDS ${CMAKE_SOURCE_DIR}/shaders/${sh} ${CMAKE_SOURCE_DIR}/cmake/wrap_spirv.cmake
+    DEPENDS ${CMAKE_SOURCE_DIR}/shaders/${sh} ${CMAKE_SOURCE_DIR}/shaders/model_shade.glsl ${CMAKE_SOURCE_DIR}/cmake/wrap_spirv.cmake
     VERBATIM)
   list(APPEND GH_SHADER_HEADERS ${out})
 endforeach()
+# Look 3's shaders for Direct3D 12 are not written by hand: spirv-cross turns the SPIR-V above into HLSL (shader
+# model 5.1, SDL GPU's register spaces come from the descriptor sets), built in as text and compiled when the game
+# starts, like model.hlsl. Only the Windows build needs them (the Linux build always has Vulkan).
+if(WIN32)
+  find_program(SPIRV_CROSS spirv-cross REQUIRED)
+  foreach(sh model.vert look3.frag post.vert post.frag shadow.frag)
+    string(REPLACE "." "_" var ${sh})
+    set(out ${CMAKE_BINARY_DIR}/shaders/${sh}.hlsl.h)
+    set(stage frag)
+    if(sh MATCHES "\\.vert$")
+      set(stage vert)
+    endif()
+    add_custom_command(OUTPUT ${out}
+      COMMAND ${SPIRV_CROSS} ${CMAKE_BINARY_DIR}/shaders/${sh}.h.raw.spv --hlsl --shader-model 51 --output ${out}.hlsl
+      COMMAND ${GLSLANG} -D --quiet -e main -S ${stage} -V -o ${out}.check ${out}.hlsl
+      COMMAND ${CMAKE_COMMAND} -DIN=${out}.hlsl -DOUT=${out} -DVAR=${var}_hlsl -DNAME=${sh}.hlsl -P ${CMAKE_SOURCE_DIR}/cmake/wrap_text.cmake
+      DEPENDS ${CMAKE_BINARY_DIR}/shaders/${sh}.h ${CMAKE_SOURCE_DIR}/cmake/wrap_text.cmake
+      VERBATIM)
+    list(APPEND GH_SHADER_HEADERS ${out})
+  endforeach()
+endif()
 # The same shaders in HLSL for Direct3D 12 (Windows without Vulkan): built in as text, compiled when the game
 # starts. glslangValidator checks the HLSL at build time so a typo shows here rather than on a Windows PC.
 set(out ${CMAKE_BINARY_DIR}/shaders/model.hlsl.h)

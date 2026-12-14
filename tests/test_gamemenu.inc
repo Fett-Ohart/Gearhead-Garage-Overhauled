@@ -10,6 +10,13 @@ SDL_FPoint centre_of(const gh::GameMenu& m, const std::string& id) {
 }
 std::string click(gh::GameMenu& m, const std::string& id, gh::Settings& s) {
     SDL_FPoint p = centre_of(m, id);
+    if (p.x < 0 && m.page() == gh::GameMenu::Page::settings)  // a row on another settings tab: open the tab it is on
+        for (int t = 0; t < 5 && p.x < 0; ++t) {
+            const SDL_FPoint tp = centre_of(m, "tab:" + std::to_string(t));
+            m.mouse_down(tp.x, tp.y);
+            m.mouse_up(tp.x, tp.y, s);
+            p = centre_of(m, id);
+        }
     m.mouse_down(p.x, p.y);
     return m.mouse_up(p.x, p.y, s);
 }
@@ -151,4 +158,52 @@ TEST(gamemenu_first_launch_choice) {
     std::vector<std::string> probs;
     gh::Settings::parse("game_chosen = perhaps\n", &probs);
     CHECK(probs.size() == 1);
+}
+
+TEST(settings_tabs_reset_and_find) {
+    gh::GameMenu m;
+    gh::Settings s;
+    m.open_settings(gh::GameMenu::Look::game);
+    CHECK(m.tab() == 0 && gh::GameMenu::tab_names().size() == 5);
+    CHECK(gh::GameMenu::tab_names()[4] == "Access");
+    auto has = [&](const std::string& row) {
+        const auto r = m.rows();
+        return std::find(r.begin(), r.end(), row) != r.end();
+    };
+    CHECK(has("scale") && !has("sound") && !has("drag"));
+    CHECK(click(m, "tab:3", s) == "scroll" && m.tab() == 3 && has("keys") && has("drag") && !has("scale"));
+    CHECK(click(m, "drag+", s) == "drag" && s.drag_lock && m.value_text("drag", s) == "On");
+    gh::bind_key(s, "catalog", SDLK_U);
+    CHECK(click(m, "reset", s) == "reset" && !s.drag_lock && gh::bound_key(s, "catalog") == SDLK_B);
+    CHECK(m.key(SDLK_TAB, s) == "scroll" && m.tab() == 4 && has("tips"));
+    s.colorblind = true; s.tooltips = true;
+    CHECK(click(m, "reset", s) == "reset" && !s.colorblind && !s.tooltips);
+    // Reset on Look keeps the window and Game keeps Enhanced/Original
+    s.width = 1600; s.height = 900; s.scale = "pixel"; s.original_game = true; s.holidays = "off";
+    m.reset_tab(0, s);
+    m.reset_tab(2, s);
+    CHECK(s.width == 1600 && s.scale == "sharp" && s.original_game && s.holidays == "full");
+    s.original_game = false;
+    // typing finds a setting on any tab; Backspace and Esc take it back
+    for (SDL_Keycode k : {SDLK_H, SDLK_O, SDLK_L}) CHECK(m.key(k, s) == "scroll");
+    CHECK(m.find() == "hol" && m.rows() == std::vector<std::string>({"holidays"}));
+    CHECK(click(m, "holidays+", s) == "holidays" && s.holidays == "lines");
+    bool reset_shown = false;
+    for (const auto& sp : m.spots()) reset_shown |= sp.id == "reset";
+    CHECK(!reset_shown);  // no Reset while searching
+    CHECK(m.key(SDLK_BACKSPACE, s) == "scroll" && m.find() == "ho");
+    CHECK(m.key(SDLK_ESCAPE, s) == "scroll" && m.find().empty() && m.open());
+    for (SDL_Keycode k : {SDLK_Q, SDLK_X, SDLK_Z}) m.key(k, s);
+    CHECK(m.rows().empty() && m.key(SDLK_DOWN, s).empty() && m.key(SDLK_LEFT, s).empty());
+    m.key(SDLK_ESCAPE, s);
+    // every tab's rows sit inside the frame, above the search line and the buttons
+    for (int t = 0; t < 5; ++t) {
+        click(m, "tab:" + std::to_string(t), s);
+        const auto sp = m.spots();
+        float lowest = 0;
+        for (const auto& x : sp) if (x.id != "ok" && x.id != "reset") lowest = std::max(lowest, x.rect.y + x.rect.h);
+        CHECK(lowest <= m.frame().y + m.frame().h - 72);
+    }
+    m.key(SDLK_ESCAPE, s);
+    CHECK(!m.open());
 }

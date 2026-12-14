@@ -9,7 +9,9 @@ layout(set = 1, binding = 0) uniform Matrices {
     mat4 model;
     vec4 deform_a;  // Enhanced tire sizes (src/stance.h): center xyz, bead radius
     vec4 deform_b;  // outward factor, width factor, on (> 0.5), z of the inner face (widening pivot)
+    vec4 clip;      // cutaway plane (world): kept where dot(xyz, p) + w >= 0; (0, 0, 0, 1) = keep all
 };
+out gl_PerVertex { vec4 gl_Position; float gl_ClipDistance[1]; };
 
 layout(location = 0) out vec3 v_normal;
 layout(location = 1) out vec2 v_uv;
@@ -31,4 +33,5 @@ void main() {
     v_normal = mat3(model) * n;
     v_uv = in_uv;
     gl_Position = view_proj * world;
+    gl_ClipDistance[0] = dot(clip.xyz, world.xyz) + clip.w;
 }
