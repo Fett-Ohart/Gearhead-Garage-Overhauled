@@ -15,6 +15,17 @@ namespace gh {
 namespace diag {
 
 namespace {
+// A part's name as a customer or the status line says it: some original part names carry a double space
+// ("Tailgate  Right Door"), which the talk lines' tidy-up would close up anyway.
+std::string spoken(const std::string& name) {
+    std::string out;
+    for (char ch : name) {
+        if (ch == ' ' && (out.empty() || out.back() == ' ')) continue;
+        out += ch;
+    }
+    while (!out.empty() && out.back() == ' ') out.pop_back();
+    return out;
+}
 
 std::string lower(std::string s) {
     for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
@@ -394,7 +405,7 @@ bool make_into(Job& job, const CarDef& def, int skill, const talk::Library& lib,
     }
     c.event.clear();
     if (last_shop >= 0) {
-        c.slots["part"] = def.part(last_shop)->name;
+        c.slots["part"] = spoken(def.part(last_shop)->name);
         said.push_back(talk::say(lib, st, "diag_last_shop", c, rnd));
         c.slots.erase("part");
     } else if (rnd() < (mis ? 0.6f : 0.25f)) {  // the customer is sure: wrong on a misleading job, half right otherwise
@@ -445,7 +456,7 @@ void dress(Job& job, const CarDef& def, const talk::Library& lib, talk::State& s
     for (const auto& f : d["faults"]) {
         if (!required(f)) continue;
         const PartDef* pd = def.part(f["part"].get<int>());
-        const std::string w = name_it && pd ? pd->name : guess_word(f["sys"].get<std::string>());
+        const std::string w = name_it && pd ? spoken(pd->name) : guess_word(f["sys"].get<std::string>());
         if (names.find(w) == std::string::npos) names += (names.empty() ? "" : " or the ") + w;
     }
     c.slots["part"] = names;
@@ -487,7 +498,7 @@ std::string on_pull(Job& job, FittedPart& taken, const CarDef& def) {
         if (in(found, taken.id)) return "";  // known already: it came off before, as it really is
         taken.condition = std::clamp(f.value("cond", 0), 0, 3);
         d["found"].push_back(taken.id);
-        const std::string name = pd ? pd->name : "part";
+        const std::string name = pd ? spoken(pd->name) : "part";
         const std::string how = taken.condition == 0 ? "worn out" : "in poor shape";
         const std::string role = f.value("role", std::string("fault"));
         if (role == "root" || role == "middle") return "That's what did it: the " + name + " is " + how + ".";
@@ -498,7 +509,7 @@ std::string on_pull(Job& job, FittedPart& taken, const CarDef& def) {
     const std::vector<int> way = ids(d, "way"), wrong = ids(d, "wrong");
     if (in(way, taken.id) || in(wrong, taken.id)) return "";
     d["wrong"].push_back(taken.id);
-    return pd ? "The " + pd->name + " looks fine." : "";
+    return pd ? "The " + spoken(pd->name) + " looks fine." : "";
 }
 
 bool required_found(const Job& job) {

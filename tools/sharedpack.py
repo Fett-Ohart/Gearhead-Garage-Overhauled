@@ -476,7 +476,7 @@ def find_nearest(out, memo):
     mine = branch_changes()
     touched = sorted(f for f in mine if f.startswith(VEHICLE_PACK_SOURCES))
     why = []
-    for e in entries('vehicles'):
+    for e in entries('vehicles', f'main-v{VERSION}'):   # only builds of a clean main checkout (see publish)
         c = e.get('commit', '')
         if not c or subprocess.run(['git', '-C', ROOT, 'merge-base', '--is-ancestor', c, 'refs/sharedpack/main']).returncode \
                 or subprocess.run(['git', '-C', ROOT, 'merge-base', '--is-ancestor', c, 'HEAD']).returncode:
@@ -550,6 +550,7 @@ def cmd_get(a):
             log('  (tests about those newer vehicle changes may fail here; they are main\'s, not this branch\'s)')
         else:
             log(f'vehicles: --nearest found nothing usable ({stale})')
+            stale = None
     if veh:
         if not stale:
             log(f'vehicles: cached entry {veh["key"]} (built from {veh["commit"][:8]}) matches')
@@ -629,7 +630,7 @@ def prune(stage, keep, cap=CAP):
     - then the oldest entries of any version go until the whole store is under `cap` bytes."""
     mv = main_version()
     protect = main_entry(stage)
-    for e in entries(stage)[keep:]:
+    for e in entries(stage, f'v{VERSION}')[keep:]:   # branch builds only: main-v<N>/ keeps its own newest (publish)
         if protect and e['key'] == protect['key']:
             continue
         _drop(e)
@@ -665,7 +666,8 @@ def prune(stage, keep, cap=CAP):
             for st in os.listdir(os.path.join(STORE, v)):
                 allents += entries(st, v)
     total = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(STORE) for f in fs)
-    keep_keys = {e['key'] for e in (protect, entries(stage)[:1][0] if entries(stage) else None) if e}
+    newest = entries(stage, f'v{VERSION}')
+    keep_keys = {e['key'] for e in (protect, newest[0] if newest else None) if e}
     for st in ('step-skins', 'vehicles'):   # main's own entries stay, whoever is pruning
         me = main_entry(st, f'v{mv}')
         if me:
