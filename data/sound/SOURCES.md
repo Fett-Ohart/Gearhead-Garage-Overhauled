@@ -170,4 +170,3 @@ Achievement (extra/achievement.wav, round 5 pick): 524264 Flares.fr "Torque wren
 - truckyard_f: Freesound 361823 "Truck Door Open and Close" by Jofae, CC0 (https://freesound.org/people/Jofae/sounds/361823/)
 - truckyard_g: Freesound 451935 "truck mack transport semi trailer idle at red light and pull" by kyles, CC0 (https://freesound.org/people/kyles/sounds/451935/)
 - holiday_fireworks_a-c: Freesound 453131 "fireworks small pops Montreal, Canada.flac" by kyles, CC0 (https://freesound.org/people/kyles/sounds/453131/)
-- holiday_fireworks_d: Freesound 434225 "Distant Fireworks 1" by ted, CC0 (https://freesound.org/people/ted/sounds/434225/)

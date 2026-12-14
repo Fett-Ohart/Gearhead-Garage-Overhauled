@@ -33,7 +33,7 @@ TEST(place_sounds_per_place) {
     // Holidays: bells outdoors at Christmas, fireworks only on July 4 / New Year nights
     CHECK(gh::place_sounds(p, "carlot", true, false, false, "christmas").shots.size() == 1);
     CHECK(gh::place_sounds(p, "carlot", true, false, false, "july4").shots.empty());
-    CHECK(gh::place_sounds(p, "carlot", true, false, true, "july4").shots.size() == 5);
+    CHECK(gh::place_sounds(p, "carlot", true, false, true, "july4").shots.size() == 4);
     CHECK(gh::place_sounds(p, "workshop", true, false, false, "christmas") == gh::PlaceSounds{});
     // Screens without a place sound stay silent
     for (const char* s : {"catalog", "modeler", "editor", "signin"})

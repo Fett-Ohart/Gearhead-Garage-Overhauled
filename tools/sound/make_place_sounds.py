@@ -84,4 +84,3 @@ if __name__ == "__main__":
     write("holiday_fireworks_a", shot(far(cut(453131, 4.0, 8.0), 2200, 80), -34, 0.02, 0.8))
     write("holiday_fireworks_b", shot(far(cut(453131, 25.0, 29.5), 2200, 80), -34, 0.02, 0.8))
     write("holiday_fireworks_c", shot(far(cut(453131, 62.0, 66.0), 2200, 80), -34, 0.02, 0.8))
-    write("holiday_fireworks_d", shot(far(cut(434225, 3.0, 6.5), 2200, 80), -34, 0.02, 0.8))
