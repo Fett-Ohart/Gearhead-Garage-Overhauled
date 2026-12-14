@@ -2907,6 +2907,7 @@ int main(int argc, char** argv) {
     auto talk_on = [&] { return settings.updated() && !talk_lib.cats.empty(); };
     auto job_caption = [&](const gh::Job& j) {  // Enhanced: the customer's name under their face
         if (!talk_on()) return std::string();
+        if (j.talk.is_object() && j.talk.contains("caption")) return j.talk.value("caption", std::string());  // a party regular back (N11)
         std::string id = j.talk.is_object() ? j.talk.value("person", std::string()) : std::string();
         if (id.empty() && !j.person.empty() && pack.exists("faces/people/" + j.person + "/neutral.jpg")) id = j.person;
         if (id.empty()) {  // a story job: the person its old picture shows (storyfaces.h)
@@ -3534,15 +3535,36 @@ int main(int argc, char** argv) {
         }
         if (settings.updated() && (gh::recap::finale_due(*m, jobs) || (std::getenv("GH_FINALE") && !m->stats.count("finale")))) {  // N11: every chapter done: the regulars say goodbye
             gh::recap::mark_seen(*m);
-            const auto& bye = gh::recap::farewells();
-            for (size_t i = 0; i < bye.size(); ++i) {
-                const gh::recap::Farewell& f = bye[i];
-                const std::string old = "jobs/random/" + f.face + "-h.jpg";
-                std::string img = gh::painted_for_old(old, [&](const std::string& r) { return pack.exists(r); });
-                if (img.empty() && pack.exists(old)) img = old;
-                show(gh::Dialog::job(f.name.empty() ? "One More Thing" : f.name, f.text, img, "", "", i + 1 == bye.size() ? "finale" : "",
-                                     {"ok"}, f.name));
+            // the send-off party: the regulars you worked for, then up to two of your own best repeat customers
+            const auto st = gh::talk::State::from_json(m->talk);
+            auto jobs_with = [&](const std::string& face) { auto it = st.people.find(face); return it == st.people.end() ? 0 : it->second.jobs; };
+            struct Toast { std::string name, face, text; bool gift; std::string img; };
+            std::vector<Toast> toasts;
+            auto came = gh::recap::party(*m, jobs_with);
+            if (came.empty() && std::getenv("GH_FINALE"))  // tests/pictures on a short career: everyone comes
+                for (const auto& f : gh::recap::farewells()) came.push_back(&f);
+            for (const gh::recap::Farewell* f : came) toasts.push_back({f->name, f->face, f->text, true, ""});
+            if (talk_on()) {
+                auto met = gh::talk::met_people(talk_lib, st);
+                std::sort(met.begin(), met.end(), [](const auto& a, const auto& b) { return a.log.jobs > b.log.jobs; });
+                int guests = 0;
+                for (const auto& g : met) {
+                    if (guests >= 2 || g.log.jobs < 3) break;
+                    if (gh::recap::regular(g.person->id) || g.person->kind == "story") continue;
+                    const std::string name = !g.person->name.empty() ? g.person->name : g.person->call;
+                    toasts.push_back({name, g.person->id, gh::recap::guest_toast(name, SDL_randf()), false, gh::talk::portrait(*g.person, "happy", pack)});
+                    ++guests;
+                }
             }
+            for (size_t i = 0; i < toasts.size(); ++i) {
+                const Toast& t = toasts[i];
+                const std::string old = "jobs/random/" + t.face + "-h.jpg";
+                std::string img = !t.img.empty() ? t.img : gh::painted_for_old(old, [&](const std::string& r) { return pack.exists(r); });
+                if (img.empty() && pack.exists(old)) img = old;
+                if (t.gift) gh::recap::give_keepsake(*m, t.face);  // it goes up on the bay wall
+                show(gh::Dialog::job("Raise a Glass", t.text, img, "", "", i + 1 == toasts.size() ? "finale" : "", {"ok"}, t.name));
+            }
+            bay_gpu.reset();  // the keepsakes go up on the wall
         }
         if (m->completed_job_count() == 1) {
             show(gh::Dialog::message(gh::Dialog::Style::game, "Congratulations",
@@ -3899,10 +3921,33 @@ int main(int argc, char** argv) {
                         if (who.added && !job_offer->images.empty() && job_offer->images[0] == "jobs/random/" + sad) gh::add_stat(*m, "new_kid");
                     }
                 }
+                std::string back_face;  // N11 regulars stay regulars: a party guest back with a job after the story
+                if (job_offer && settings.updated() && visitor.empty() && rumor.empty() && m->stats.count("finale") &&
+                    gh::service::job_services(*job_offer).empty()) {
+                    const auto came = gh::recap::keepsakes(*m);
+                    if (!came.empty() && (std::getenv("GH_REGULAR") || SDL_randf() < gh::recap::kRegularBack))
+                        back_face = came[std::min(came.size() - 1, size_t(SDL_randf() * float(came.size())))];
+                }
                 if (job_offer && settings.updated()) {
                     sale_refresh();  // customers only ask for stickers the catalog sells
                     bool talked = false;
-                    if (talk_on()) {  // Enhanced customer talk: who, the mood, events, the wishes in their words
+                    if (const gh::recap::Farewell* who = gh::recap::regular(back_face); who && !who->back.empty()) {
+                        std::string damage;
+                        for (const auto& ph : job_offer->phases) if (ph.type == 1) { damage = ph.text; break; }
+                        const std::string line = who->back[std::min(who->back.size() - 1, size_t(SDL_randf() * float(who->back.size())))];
+                        for (auto& ph : job_offer->phases) if (ph.type == 0) { ph.text = line + (damage.empty() ? "" : " " + damage); ph.image = 0; break; }
+                        auto exists = [&](const std::string& r) { return pack.exists(r); };
+                        for (const char* end : {"-s.jpg", "-h.jpg"}) {
+                            const std::string old = "jobs/random/" + back_face + end;
+                            std::string img = gh::painted_for_old(old, exists);
+                            if (img.empty()) img = old;
+                            if (job_offer->images.size() < 2) job_offer->images.resize(2);
+                            job_offer->images[end[1] == 's' ? 0 : 1] = img;
+                        }
+                        job_offer->talk = nlohmann::json{{"caption", who->name}, {"regular", back_face}};
+                        talked = true;  // their own words: no talk dressing, the usual wishes below
+                        gh::add_extras(*job_offer, def, decal_sale, m->skill, [] { return SDL_randf(); });
+                    } else if (talk_on()) {  // Enhanced customer talk: who, the mood, events, the wishes in their words
                         auto st = gh::talk::State::from_json(m->talk);
                         auto in = talk_input(ci, &def);
                         // Enhanced diagnose job (gap check N5): now and then only a symptom, and a fault to hunt down
@@ -11507,6 +11552,9 @@ int main(int argc, char** argv) {
                         bay_holiday = holiday_now;
                         bay_floor_y = fy;
                         std::vector<gh::Image> photos;  // Enhanced photo wall (D13): the latest finished customers
+                        if (const gh::Mechanic* pm = mech(); pm && settings.updated())  // N11: the regulars' keepsakes from the send-off party
+                            for (const auto& face : gh::recap::keepsakes(*pm))
+                                if (auto im = pack.load_image("ui/keepsakes/" + face + ".png")) photos.push_back(std::move(*im));
                         if (const gh::Mechanic* pm = mech(); pm && settings.updated()) {  // trades C5: restored chassis first
                             std::vector<std::string> shots;
                             std::error_code ec;
@@ -11515,8 +11563,9 @@ int main(int argc, char** argv) {
                                 if (f.rfind("phoenix_", 0) == 0 && f.size() > 4 && f.compare(f.size() - 4, 4, ".png") == 0) shots.push_back(gh::u8str(e.path()));
                             }
                             std::sort(shots.rbegin(), shots.rend());
+                            const size_t phoenix_max = photos.size() + 3;
                             for (const auto& f : shots)
-                                if (photos.size() < 3)
+                                if (photos.size() < phoenix_max)
                                     if (auto im = pack.load_image(f)) photos.push_back(std::move(*im));
                         }
                         if (const gh::Mechanic* pm = mech(); pm && talk_on()) {
