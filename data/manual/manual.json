@@ -713,7 +713,9 @@
    ],
    "see": [
     "model_creator",
-    "props", "remodel"],
+    "props",
+    "remodel"
+   ],
    "words": [
     "taper",
     "mirror",
@@ -766,7 +768,7 @@
    ],
    "depth": [
     "Move, size and add detail to any piece. New shapes given one of its parts take that part and its look. Make Car saves it as that car in Enhanced.",
-        "TOOLS, Paint: what each piece is made of (chrome, glass, rubber and more), which lamp it is and how see-through its glass is. The model check flags faces that flicker in the light."
+    "TOOLS, Paint: what each piece is made of (chrome, glass, rubber and more), which lamp it is and how see-through its glass is. The model check flags faces that flicker in the light."
    ],
    "see": [
     "model_creator"
@@ -2006,6 +2008,32 @@
    "live_empty": "Nobody yet."
   },
   {
+   "id": "trades",
+   "tab": "jobs",
+   "section": "Jobs",
+   "title": "Trades",
+   "basics": [
+    "A customer short on cash may offer a trade for part of the fee: a used part, four tires or rims, decals, or a rare color. Take it or the cash."
+   ],
+   "depth": [
+    "Parts can fit vehicles you don't own yet. Regulars trade better, hagglers may add a part, sell pile buyers may swap.",
+    "Rarely, a regular offers a junked chassis. Restore it to 100% for a badge and a wall photo."
+   ],
+   "pic": {
+    "file": "manual/pics/job_trade.png",
+    "caption": "Cash, or a part and less cash."
+   },
+   "see": [
+    "customers"
+   ],
+   "words": [
+    "trade",
+    "swap",
+    "chassis",
+    "barter"
+   ]
+  },
+  {
    "id": "holidays",
    "tab": "jobs",
    "section": "Jobs",
@@ -2032,6 +2060,61 @@
     "santa",
     "sleigh",
     "elf"
+   ]
+  },
+  {
+   "id": "shop_bays",
+   "tab": "work",
+   "section": "The Workshop",
+   "title": "More Bays",
+   "basics": [
+    "Build more bays with the ADD BAY plate over the Workshop view. Each bay holds its own car and its own job."
+   ],
+   "depth": [
+    "Click a BAY plate, or press [ and ], to move between bays. A job waits in its bay while you work another.",
+    "The dot on a plate shows the bay: gray empty, yellow working, green done.",
+    "Bay 2 needs a Handy mechanic, bay 3 Expert and bay 4 Mekada. Each costs more than the last.",
+    "RESTART in a bay gives back only what that job cost."
+   ],
+   "see": [
+    "bills",
+    "mechanics"
+   ],
+   "words": [
+    "bay",
+    "bays",
+    "shop plans",
+    "build"
+   ],
+   "pic": {
+    "file": "manual/pics/shop_bays.png",
+    "caption": "BAY plates over the view: the dot shows what each bay holds."
+   }
+  },
+  {
+   "id": "bills",
+   "tab": "jobs",
+   "section": "Jobs",
+   "title": "Bills and Owner Mode",
+   "basics": [
+    "Power is due every week and rent every month. Bills pay themselves when you have the cash."
+   ],
+   "depth": [
+    "A game day is 8 minutes of play. Short on cash: a late notice, then a late fee and the power cut.",
+    "After Chapter 1, the bank takes a lot car, then closes the shop.",
+    "Standard: start over in Old Hank's barn. Owner: one last-chance loan; after that the bank sells what you own, and it's over only when nothing is left."
+   ],
+   "see": [
+    "shop_bays",
+    "mechanics"
+   ],
+   "words": [
+    "bills",
+    "rent",
+    "power",
+    "owner",
+    "bank",
+    "loan"
    ]
   }
  ],
@@ -2136,6 +2219,10 @@
   "Car interiors": "interior",
   "Full parts range": "new_parts",
   "Tuner and heavy-duty parts": "new_parts",
-  "Deadlines grow with the work": "job_extras"
+  "Deadlines grow with the work": "job_extras",
+  "More bays": "shop_bays",
+  "Shop bills": "bills",
+  "Owner mode": "bills",
+  "Trades": "trades"
  }
 }

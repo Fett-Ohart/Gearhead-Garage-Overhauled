@@ -65,21 +65,23 @@ std::string fits_line(const CarDef& t) {
 }
 
 OwnedCar* towed_behind(Mechanic& m, const OwnedCar& tow) {
-    if (tow.job_car || tow.in_workshop || tow.career_num <= 0) return nullptr;
+    if (tow.job_car || tow.in_workshop || tow.parked_bay >= 0 || tow.career_num <= 0) return nullptr;
     for (auto& c : m.cars)
-        if (&c != &tow && !c.job_car && !c.in_workshop && c.towed_by == tow.career_num) return &c;
+        if (&c != &tow && !c.job_car && !c.in_workshop && c.parked_bay < 0 && c.towed_by == tow.career_num) return &c;
     return nullptr;
 }
 
 OwnedCar* towing(Mechanic& m, const OwnedCar& t) {
-    if (t.towed_by <= 0 || t.job_car || t.in_workshop) return nullptr;
+    if (t.towed_by <= 0 || t.job_car || t.in_workshop || t.parked_bay >= 0) return nullptr;
     for (auto& c : m.cars)
-        if (&c != &t && !c.job_car && !c.in_workshop && c.career_num == t.towed_by) return &c;
+        if (&c != &t && !c.job_car && !c.in_workshop && c.parked_bay < 0 && c.career_num == t.towed_by) return &c;
     return nullptr;
 }
 
 bool hitch(Mechanic& m, OwnedCar& tow, OwnedCar& t) {
-    if (&tow == &t || tow.job_car || t.job_car || tow.in_workshop || t.in_workshop || tow.career_num <= 0) return false;
+    if (&tow == &t || tow.job_car || t.job_car || tow.in_workshop || t.in_workshop || tow.parked_bay >= 0 || t.parked_bay >= 0 ||
+        tow.career_num <= 0)
+        return false;
     unhitch(m, tow);
     unhitch(m, t);
     t.towed_by = tow.career_num;
