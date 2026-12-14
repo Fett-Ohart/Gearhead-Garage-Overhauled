@@ -1012,3 +1012,32 @@ def detail_interior(m, g=None):
         m.lib_bolts["Steering Wheel"] = [tuple(c), tuple(c + np.array([0, 0.6, 0]))]
         done.append("Steering Wheel")
     return done
+
+
+def refresh_swap_copies(m):
+    """Upgrades that are a recolored copy of a stock part (tuner.SWAP_COPIES: cold air intake, cat-back exhaust,
+    limited-slip axle, heavy-duty battery...) were copied before the library detailed the stock part: copy the
+    detailed pieces again, in the upgrade's color where it has one, with the stock part's bolts."""
+    import copy
+    import tuner
+    for stock, up, color, _, _ in tuner.SWAP_COPIES:
+        src = [p for p in m.pieces if (p.get("part") or p["name"]) == stock]
+        old = [p for p in m.pieces if (p.get("part") or p["name"]) == up]
+        if not src or not old or not any(p.get("_lib") for p in src):
+            continue
+        keep = old[0]
+        m.pieces = [p for p in m.pieces if (p.get("part") or p["name"]) != up]
+        for p in src:
+            q = copy.deepcopy(p)
+            q["name"] = f"{up} {p['name']}" if p["name"] != stock else up
+            q["part"] = up
+            if q.get("node"):
+                q["node"] = q["node"][0] + up
+            if color is not None and not q.get("picture"):
+                q["color"] = list(color)
+                q["material"] = material_of(Mat(color))
+            q["region"] = keep.get("region", q.get("region"))
+            m.pieces.append(q)
+        lb = getattr(m, "lib_bolts", {})
+        if stock in lb:
+            lb[up] = [list(b) for b in lb[stock]]

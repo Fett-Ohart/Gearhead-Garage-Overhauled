@@ -985,6 +985,7 @@ def finish_car(m, g, d, shell=(), parts=None):
         partlib.detail_engine(m, g)  # 12.13 parts remake: the engine bay in the library's detailed parts
         partlib.detail_running(m, g)
         partlib.detail_interior(m, g)
+        partlib.refresh_swap_copies(m)   # tuner upgrades copied from a stock part get its detailed look too
     add_rules(m, g)
     cabin.mark(m)
     if g.get("tyres_rims", True):
