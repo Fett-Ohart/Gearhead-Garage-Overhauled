@@ -226,6 +226,7 @@ struct Mechanic {
     ShopBills bills;
     std::vector<Staff> staff;  // Enhanced shop growth (staff.h): crew, managers and drivers on the payroll
     nlohmann::json crew;       // crew.h: Help Wanted replies, hires' bay work, former crew
+    nlohmann::json money;      // economy.h: the weekly In and Out sheets (Records)
     nlohmann::json haul;       // haul.h: the Haul Board, rigs on the road, who drives what, the week's tally
     bool owner = false;  // Owner mode (G19): the shop can go under for good; picked when the mechanic is made
     int bays = 1;

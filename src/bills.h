@@ -1,5 +1,5 @@
 // Enhanced shop growth: the shop's bills (G7, G12-G15, G17, G20-G22, G24, G29). Power is due every game week and
-// rent every shop month (calendar.h). A bill is paid by itself when the cash is there; when it isn't, it waits:
+// rent mid-week (economy X1, calendar.h), equipment service every shop month (X3). A bill is paid by itself when the cash is there; when it isn't, it waits:
 // a late notice with a week's grace, then a late fee and the power cut, then the bank takes a lot car, then a
 // bank meeting and, a month in, bankruptcy. Standard mode starts over (rank, badges and story kept; Hank's barn);
 // Owner mode gets one last-chance loan per career, then the game is over. Never during Chapter 1 or mid-job.
@@ -14,7 +14,7 @@
 namespace gh::bills {
 
 struct Costs { int power = 0, rent = 0; };
-// This week's power bill and this month's rent for the shop as it stands.
+// This week's power bill and rent for the shop as it stands (economy.h Tuning).
 Costs costs(const Mechanic& m);
 
 constexpr int kGraceDays = 7;        // after the late notice

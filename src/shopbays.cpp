@@ -1,5 +1,7 @@
 #include "shopbays.h"
 
+#include "economy.h"
+
 #include <algorithm>
 
 namespace gh::bays {
@@ -119,12 +121,8 @@ bool other_bay_free(const Mechanic& m, bool enhanced) {
 }
 
 int build_price(int bays_now) {
-    switch (bays_now) {
-        case 1: return 12000;
-        case 2: return 30000;
-        case 3: return 65000;
-        default: return 0;
-    }
+    if (bays_now < 1 || bays_now > 3) return 0;
+    return econ::tuning().bay_price[bays_now - 1];  // economy W3: the price list follows the money curve
 }
 
 int build_rank(int bays_now) {

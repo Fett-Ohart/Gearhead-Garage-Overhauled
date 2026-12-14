@@ -1,6 +1,6 @@
 {
  "id": "trailer", "label": "Trailer", "noun": "trailer", "base": "car",
- "lean": 0, "labor": [1.0, 1.0, 1.0, 1.0, 1.0], "share": 0,
+ "lean": 0, "labor": [1, 1, 1, 1, 1], "share": 0,
  "id_first": 600, "id_last": 649,
  "parts": [10, 30], "bolts": [30, 90],
  "tires": "car", "prices": "car", "size": "normal", "length": 300,

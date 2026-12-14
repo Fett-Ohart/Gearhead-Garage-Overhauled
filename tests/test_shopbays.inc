@@ -125,6 +125,7 @@ TEST(calendar_days_weeks_months_follow_work_time) {
 }
 
 #include "bills.h"
+#include "economy.h"
 
 TEST(bills_paid_by_themselves_when_the_cash_is_there) {
     gh::Mechanic m;
@@ -133,12 +134,25 @@ TEST(bills_paid_by_themselves_when_the_cash_is_there) {
     auto ev = gh::bills::day(m, 8, true, false);  // a new week: power
     CHECK(ev.size() == 1 && ev[0].kind == gh::bills::Kind::paid);
     CHECK(int(m.cash) == 5000 - c.power);
+    ev = gh::bills::day(m, 11, true, false);  // mid-week: rent (economy X1)
+    CHECK(ev.size() == 1 && ev[0].title == "Rent");
+    CHECK(int(m.cash) == 5000 - c.power - c.rent);
+    m.unlocks.push_back("equip:lift");  // equipment: more power, and a service bill every shop month (X3)
+    CHECK(gh::bills::costs(m).power > c.power);
+    CHECK(gh::econ::upkeep_total(m) == 40);
+    const float before = m.cash;
     ev = gh::bills::day(m, 29, true, false);  // a new week and a new shop month
-    CHECK(ev.size() == 2);
-    CHECK(int(m.cash) == 5000 - 2 * c.power - c.rent);
+    CHECK(ev.size() == 2 && ev[1].title == "Equipment Service");
+    CHECK(int(before - m.cash) == gh::bills::costs(m).power + 40);
     m.bays = 3;
     CHECK(gh::bills::costs(m).rent > c.rent);
-    CHECK(gh::bills::day(m, 2, true, false).empty());  // nothing due mid-week
+    gh::Mechanic up = m;
+    up.skill = 4;
+    CHECK(gh::bills::costs(up).rent > gh::bills::costs(m).rent);  // a better street as you rank up
+    gh::Mechanic own = m;
+    own.owner = true;
+    CHECK(gh::bills::costs(own).rent > gh::bills::costs(m).rent);  // T4: Owner mode pays more
+    CHECK(gh::bills::day(m, 30, true, false).empty());  // nothing due on other days
     gh::Mechanic sb;
     sb.sandbox = true;
     sb.cash = 0;
