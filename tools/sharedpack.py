@@ -32,7 +32,7 @@ STORE = os.environ.get('GH_SHARED_PACK', '/mnt/project-files/gearhead-rebuild-bu
 ZIPS = ['/mnt/project-files/gearhead.zip', '/mnt/project-files/gearhead-sounds-ai.zip']
 VERSION = 2   # bump when the entry format or the stage commands change
 CHUNK = 400 * 1000 * 1000
-CAP = int(2.6e9)   # the whole shared-pack folder (faces cache + one entry per stage is ~2.2 GB)
+CAP = int(2.8e9)   # the whole shared-pack folder (faces cache ~0.9 + main's skins and vehicles ~1.4 GB)
 KEEP = 1   # entries kept per stage: the project folder has a total size limit (about 10 GB), keep one copy
 SRC_LIST = os.path.join(HERE, 'sharedpack_remodel_src.txt')
 IGNORE = re.compile(r'(^|/)(__pycache__|\.git)(/|$)|\.pyc$')
@@ -362,7 +362,7 @@ def cached_step(name, cmd, out):
     removed = sorted(set(before) - set(after))
     if os.environ.get('GH_STEP_PUBLISH', '1') == '1':
         publish(stage, out, changed, deps, {'removed': removed, 'stdout': stdout})
-        prune(stage, KEEP)
+        prune(stage, KEEP, own=entry_key(stage, deps))
     return stdout
 
 
@@ -582,7 +582,7 @@ def cmd_get(a):
         removed = sorted(set(before) - set(after))
         if not a.no_publish:
             publish('vehicles', out, changed, deps, {'removed': removed, 'src': rsrc})
-            prune('vehicles', a.keep)
+            prune('vehicles', a.keep, own=entry_key('vehicles', deps))
     write_stamp(stamp_path, {'base': binputs, 'time': time.time(), 'nearest': bool(stale),
                    'vehicle_repo_deps': [d for d in deps if d[0] != 'pack'] + (veh.get('src', rsrc) if stale else rsrc)})
     log(f'asset pack ready in {out} ({time.time() - t_start:.0f} s)')
@@ -628,12 +628,12 @@ def main_entry(stage, version=None):
     return None
 
 
-def prune(stage, keep, cap=CAP):
+def prune(stage, keep, cap=CAP, own=None):
     """Keeps the store small, whatever other threads did:
     - this version's stage keeps its newest `keep` entries, plus the newest one built from main (main_entry);
     - every entry of a VERSION older than both this code's and main's goes (a branch with a newer VERSION
       doesn't wipe main's entries before it merges);
-    - main's newest entry of each stage is never pruned for size;
+    - main-v<N>/ is never pruned for size; branch copies of its entries go;
     - leftover pieces with no deps.json and .part files older than 30 min go (an upload that died);
     - then the oldest entries of any version go until the whole store is under `cap` bytes."""
     mv = main_version()
@@ -674,12 +674,16 @@ def prune(stage, keep, cap=CAP):
             for st in os.listdir(os.path.join(STORE, v)):
                 allents += entries(st, v)
     total = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(STORE) for f in fs)
-    newest = entries(stage, f'v{VERSION}')
-    keep_keys = {e['key'] for e in (protect, newest[0] if newest else None) if e}
-    for st in ('step-skins', 'vehicles'):   # main's own entries stay, whoever is pruning
-        me = main_entry(st, f'v{mv}')
-        if me:
-            keep_keys.add(me['key'])
+    # main-v<N>/ is never in allents (it is not a v<N> folder). A branch entry that main-v<N>/ already holds
+    # (same key) goes first; then the oldest branch entries, sparing only the one this run just published.
+    main_keys = {e['key'] for v in os.listdir(STORE) if v.startswith('main-v') for st in os.listdir(os.path.join(STORE, v))
+                 for e in entries(st, v)}
+    for e in [e for e in allents if e['key'] in main_keys]:
+        _drop(e)
+        total -= e.get('tar_size', 0)
+        log(f'pruned {e["stage"]} {e["key"]} (main-v{VERSION} has it)')
+    allents = [e for e in allents if e['key'] not in main_keys]
+    keep_keys = {own} if own else set()
     for e in sorted(allents, key=lambda e: e.get('time', 0)):
         if total <= cap:
             break
