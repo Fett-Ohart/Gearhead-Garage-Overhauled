@@ -1,0 +1,138 @@
+// Enhanced hauling (semis thread, Fett's hauling picks): hired drivers run your own semis and trailers on loads from
+// the Haul Board. Drivers are gh::Staff with role driver (hidden skill, honesty, loyalty, base pay per load plus a
+// share); what they haul lives here, in Mechanic::haul (json), keyed by staff id and the rig's career number.
+// Loads need the matching trailer type (C1), come as short, medium and long runs paying about $1k, $2k and $3k net
+// (C2), drivers pick the best one on their own unless the player picks (C3), rush, fragile, holiday and fleet loads
+// show up now and then (C4, C5), the rig's condition decides delays and breakdowns (D1, D3), and a rig comes back with
+// wear to fix (D2). One rig out per heavy bay (F1). A week's losses are capped (E3). main.cpp draws the board and
+// the report and builds the cars; everything here is plain data so the tests can run it.
+#pragma once
+
+#include <functional>
+#include <string>
+#include <vector>
+
+#include <nlohmann/json.hpp>
+
+#include "mechanic.h"
+#include "staff.h"
+
+namespace gh::haul {
+
+using Rng = std::function<float()>;  // 0..1
+
+// Trailer types (C1): what a load needs. A semi trailer's folder decides its type (trailer_type).
+// "van", "reefer", "flatbed", "step", "lowboy", "tanker", "bulk", "car", "livestock", "dump", "hopper"
+std::string trailer_type(const std::string& folder);
+// The types a trailer can also take (a reefer takes dry van freight, a step deck flatbed loads...). "any": the
+// shipper's own trailer, for a rig with no trailer of yours hitched (the load pays 20% less).
+bool takes(const std::string& trailer, const std::string& load_type);
+// What a type is called on the board ("Dry van", "Reefer").
+std::string type_label(const std::string& type);
+
+enum class Run { short_run, medium, long_run };
+const char* run_label(Run r);  // "Short", "Medium", "Long"
+
+struct Load {
+    int id = 0;
+    std::string cargo;      // "Paper towels", "Frozen peas"
+    std::string type;       // trailer type it needs
+    std::string from, to;   // made-up towns
+    Run run = Run::short_run;
+    int days = 1;           // days on the road when it all goes well
+    float pay = 0;          // gross: the driver's pay and fuel come out of it
+    std::string kind;       // "" plain, "rush" (double if on time), "fragile" (hates a rough driver), "holiday", "fleet"
+    int until = 0;          // game day it leaves the board
+    nlohmann::json to_json() const;
+    static Load from_json(const nlohmann::json& j);
+};
+
+// A rig on the road.
+struct Trip {
+    std::string driver;     // staff id
+    int rig = 0;            // the rig's career number (OwnedCar::career_num)
+    int trailer = 0;        // the trailer's career number, 0 = the shipper's own trailer (before the Truck Yard)
+    Load load;
+    int left = 0;           // game day it left
+    int due = 0;            // day it should be back
+    int late = 0;           // days late so far
+    float wear = 0;         // 0..1 how hard the run was on the rig (D2: worn parts on its return)
+    bool broke_down = false;
+    nlohmann::json to_json() const;
+    static Trip from_json(const nlohmann::json& j);
+};
+
+// The loads on the board and the trips on the road.
+std::vector<Load> board(const Mechanic& m);
+void set_board(Mechanic& m, const std::vector<Load>& b);
+std::vector<Trip> trips(const Mechanic& m);
+void set_trips(Mechanic& m, const std::vector<Trip>& t);
+bool on_road(const Mechanic& m, int career_num);  // the rig or trailer is out on a trip
+
+// Hauling opens with Chapter 5 (F4), or in Sandbox.
+bool open(const Mechanic& m);
+// Rigs allowed on the road at once (F1): one per heavy bay, at least one.
+int max_out(const Mechanic& m, int heavy_bays);
+// The player picks every load (Settings switch, C3) instead of drivers taking the best one.
+bool player_picks(const Mechanic& m);
+void set_player_picks(Mechanic& m, bool on);
+
+// A day's new loads for the board (0-3), old ones go. `month` the PC month (holiday loads in season, C4),
+// `fleet` names of fleet customers with a standing weekly haul (C5, shop growth's fleet contracts).
+void daily_board(Mechanic& m, int day, int month, const Rng& rnd, const std::vector<std::string>& fleet = {});
+
+// What a run pays the shop: gross minus fuel minus the driver's base and share. `fuel_cut` 0..0.3 from upgrades
+// (D4: fairing, side skirts).
+struct Money { float gross = 0, fuel = 0, driver = 0, yours = 0; };
+Money money(const Load& l, const Staff& d, float fuel_cut = 0, bool on_time = true);
+
+// The best load on the board for this driver's rig and trailer type (C3): pay per day, longest runs for a sleeper
+// (`sleeper`), -1 = none fits.
+int best_load(const std::vector<Load>& b, const std::string& trailer, bool sleeper);
+
+// Sends a rig out with a load (takes it off the board). False when the load is gone or the driver is busy.
+bool start(Mechanic& m, const std::string& driver, int rig, int trailer, int load_id, int day);
+
+// What happened on the road today, for main to tell the player (one line each) and act on.
+struct Event {
+    enum class Kind { back, late, breakdown, weigh_fine, check_in } kind = Kind::back;
+    std::string driver;
+    int rig = 0;
+    std::string text;
+    float cash = 0;     // money in (+) or out (-) now
+    float wear = 0;     // back: how worn the rig is (D2)
+};
+// One game day for every trip. `condition(rig)` 0..1 from the rig's worst brakes, tires, engine and lights (main
+// works it out from the parts), `lights_ok(rig)` for weigh stations (G5).
+std::vector<Event> day(Mechanic& m, int d, const Rng& rnd, const std::function<float(int)>& condition,
+                       const std::function<bool(int)>& lights_ok);
+
+// Weekly report (E1): loads run, money in, fuel, wages, damage, a hint line per driver. Clears the week's tally.
+struct Report {
+    int loads = 0, late = 0, breakdowns = 0;
+    float gross = 0, fuel = 0, wages = 0, repairs = 0, net = 0;
+    std::vector<std::string> lines;  // one per driver: "Dale: Seems careful. 3 loads, all on time."
+};
+Report weekly(Mechanic& m, int d);
+// E3: the most a week of hauling may lose.
+constexpr float kWeekLossCap = 1500.0f;
+
+// The driver for a rig, "" none.
+std::string driver_of(const Mechanic& m, int rig);
+void assign(Mechanic& m, const std::string& driver, int rig);
+
+// Driver Help Wanted (B1): 0-2 replies a week once hauling is open, from the painted driver faces not yet on the
+// payroll (`faces`: person id -> name). Mostly fair asks, sometimes far too much. Replies go stale after 10 days.
+struct DriverAd { Staff who; int until = 0; };
+std::vector<DriverAd> driver_ads(const Mechanic& m);
+void set_driver_ads(Mechanic& m, const std::vector<DriverAd>& a);
+void weekly_driver_ads(Mechanic& m, int day, const Rng& rnd, const std::vector<std::pair<std::string, std::string>>& faces);
+// Puts reply k on the payroll as a driver. False when it's gone.
+bool hire_driver(Mechanic& m, size_t k, int day);
+// Lets a driver go (their trip, if any, comes home with the load dropped).
+void fire_driver(Mechanic& m, const std::string& id);
+std::vector<Staff*> drivers(Mechanic& m);
+// The fair base pay per load for a driver (what a sensible one asks), plus share.
+constexpr float kFairBase = 250.0f, kFairShare = 0.25f;
+
+}  // namespace gh::haul

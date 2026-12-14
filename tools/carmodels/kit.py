@@ -18,6 +18,7 @@ from parts import *  # noqa: F401,F403
 from dress import dress  # noqa: E402
 from depth import depth  # noqa: E402
 import cabin  # noqa: E402
+import holiday_kit  # noqa: E402
 import tuner  # noqa: E402
 import service  # noqa: E402
 from parts import ENGINE, GEAR, BODY, G, ARCH, GRAY, DARK, BLACK, CHROME, RED, WHITE, AMBER, GLASS, GLASSF, LIGHT, GRILLE  # noqa
@@ -457,6 +458,7 @@ def add_kit(m, g, d):
     tuner.add(m, g, d)   # bolt-on tuner and heavy-duty parts (tuner.py)
     tuner.add_swaps(m, g, d)   # HID lights, billet grilles, cold air intake, LSD... (copies of the stock part)
     cabin.add(m, g, d)   # the INTERIOR tab parts (cabin.py)
+    holiday_kit.add_holiday(m, g)  # holiday picks P1-P6
 
 
 SWAPS = [("Radiator", ["Performance Radiator"]), ("Exhaust Manifold", ["Headers"]), ("Muffler", ["Side Pipes"]),
@@ -465,14 +467,16 @@ SWAPS = [("Radiator", ["Performance Radiator"]), ("Exhaust Manifold", ["Headers"
          ("Seats", ["Bucket Seats"]), ("Side Windows", ["Window Tint"]), ("Rear Window", ["Window Tint"]),
          ("Front Shocks", ["Lift Kit"]), ("Rear Shocks", ["Lift Kit"])] + \
         [(w, [w.replace(" Wheel", " Sport Wheel")]) for w in WHEELS] + \
-        [(w.replace(" Wheel", " Brake"), [w.replace(" Wheel", " Big Brake")]) for w in WHEELS] + cabin.SWAPS + \
+        [(w.replace(" Wheel", " Brake"), [w.replace(" Wheel", " Big Brake")]) for w in WHEELS] + cabin.SWAPS + holiday_kit.SWAPS + \
         tuner.swap_pairs()
 CUSTOM = {"Performance Radiator", "Headers", "Side Pipes", "Hood Scoop", "Front Chrome Bumper", "Rear Chrome Bumper",
           "Bucket Seats", "Window Tint", "Lift Kit", "Rear Spoiler", "Roll Bar", "Light Bar", "Fuzzy Dice", "CB Antenna",
           "Tow Hitch", "Roof Rack", "Nitrous Bottle", "Nitrous Lines", "Front Carbon Bumper", "Rear Carbon Bumper",
           "Trunk Rack", "Bug Deflector"} | {w.replace(" Wheel", " Sport Wheel") for w in WHEELS} | \
          {w.replace(" Wheel", " Big Brake") for w in WHEELS} | \
-         cabin.CUSTOM | tuner.CUSTOM
+         cabin.CUSTOM | tuner.CUSTOM | \
+         set(holiday_kit.PARTS)
+PRICES.update(holiday_kit.PRICES)
 
 
 def parts_of(m):
@@ -849,6 +853,11 @@ def add_rules(m, g):
     tuner.deps(dep, g)
     tuner.swap_deps(dep)
     service.deps(dep, present)
+    for part, stock in holiday_kit.ON.items():  # a holiday bolt-on comes off before the part it clips onto
+        if stock:
+            dep(stock, "remove", [part])
+            if stock == "Hood":
+                dep("Hood Scoop", "remove", [part])
     for part, kind, names in list(g.get("deps", [])) + list(getattr(m, "cabin_deps", [])):
         dep(part, kind, names)
     # a swap copy stands where its stock part stood: the same parts before it and after it

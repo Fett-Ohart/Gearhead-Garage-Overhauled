@@ -30,10 +30,12 @@
 #include "auction.h"
 #include "buyers.h"
 #include "outdoor.h"
+#include "holidaydeco.h"
 #include "people.h"
 #include "storyfaces.h"
 #include "lotlist.h"
 #include "hitch.h"
+#include "haul.h"
 #include "stocksheet.h"
 #include "storeroom.h"
 #include "wishlist.h"
@@ -59,6 +61,7 @@
 #include "standard.h"
 #include "catalog.h"
 #include "decals.h"
+#include "diagnose.h"
 #include "dialog.h"
 #include "editor.h"
 #include "kit.h"
@@ -95,10 +98,12 @@
 #include "stance.h"
 #include "workshop.h"
 #include "render3d.h"
+#include "material.h"
 #include "scene.h"
 #include "logfile.h"
 #include "bay.h"
 #include "bikestand.h"
+#include "carshow.h"
 #include "settings.h"
 #include "styleunlock.h"
 #include "u8path.h"
@@ -961,6 +966,20 @@ int main(int argc, char** argv) {
         gh::Roster& r = active_roster();
         return mech_slot >= 0 && r.at(mech_slot) ? &*r.at(mech_slot) : nullptr;
     };
+    // Enhanced diagnose job (diagnose.h) on the car in the workshop right now, or nullptr.
+    auto diag_job = [&]() -> gh::Job* {
+        gh::Mechanic* m = mech();
+        if (!settings.updated() || !m || !random_job || m->job != gh::kRandomJobId || !gh::diag::is_diag(*random_job)) return nullptr;
+        if (!car_state || !car_is_workshop || car_def.id != random_job->car_id) return nullptr;
+        return &*random_job;
+    };
+    shop.on_take = [&](gh::FittedPart& taken) -> std::string {  // a hidden fault shows itself once it's off the car
+        gh::Job* j = diag_job();
+        if (!j) return "";
+        std::string said = gh::diag::on_pull(*j, taken, car_def);
+        if (gh::Mechanic* m = mech()) m->random_job = gh::job_to_json(*j);
+        return said;
+    };
     // D1/G4: a part with an "unlock" key shows once it is open: a secret on this computer, or the mechanic's unlock
     // or goal; "secret" parts open only when the game hands out "part:<folder>:<name>".
     gh::set_part_unlock_check([&](const std::string& key, const std::string& folder, const std::string& part) {
@@ -1100,21 +1119,26 @@ int main(int argc, char** argv) {
         for (int i : got) {
             if (std::string(list[size_t(i)].id) == "legend") {
                 show(gh::Dialog::message(gh::Dialog::Style::game, "* Legend *",
-                     "You've earned the Legend badge. There's nothing left this garage can teach you.\nYour Sandbox garage is open on the sign-in screen: every car, color and sticker, and money that never runs out."));
+                     "You've earned the Legend badge. There's nothing left this garage can teach you.\nYour Sandbox garage is open on the sign-in screen: every car, color and sticker, and money that never runs out.\n" +
+                     gh::secret_line(*m)));
             } else {
                 plain.push_back(i);
             }
         }
         if (plain.size() <= 2) {
             for (int i : plain)
-                show(gh::Dialog::message(gh::Dialog::Style::game, "Achievement!",
-                     std::string(list[size_t(i)].name) + "\n" + list[size_t(i)].goal + "."));
+                show(gh::Dialog::message(gh::Dialog::Style::game, list[size_t(i)].secret ? "Secret Found!" : "Achievement!",
+                     std::string(list[size_t(i)].name) + "\n" + list[size_t(i)].goal + "." +
+                     (list[size_t(i)].secret ? "\n" + gh::secret_line(*m) : std::string())));
         } else {
             std::string names;
             for (size_t k = 0; k < plain.size() && k < 6; ++k) names += std::string(k ? ", " : "") + list[size_t(plain[k])].name;
             if (plain.size() > 6) names += " and " + std::to_string(plain.size() - 6) + " more";
+            bool any_secret = false;
+            for (int i : plain) any_secret = any_secret || list[size_t(i)].secret;
             show(gh::Dialog::message(gh::Dialog::Style::game, "Achievements!",
-                 "You've earned " + std::to_string(plain.size()) + " achievements: " + names + "."));
+                 "You've earned " + std::to_string(plain.size()) + " achievements: " + names + "." +
+                 (any_secret ? "\n" + gh::secret_line(*m) : std::string())));
         }
         sounds.play("sound/Sound16/misc/gamego.wav");
     };
@@ -2820,6 +2844,7 @@ int main(int argc, char** argv) {
     const SDL_FRect lotphoto_rect{110, 452, 110, 20};  // and Photo (L10), left of it
     const SDL_FRect hitch_rect{540, 452, 90, 20};      // H1: Hitch Up / Unhitch, right of the Lot List (Enhanced)
     size_t hitch_next = 0;                              // H1: the next lot car Hitch Up tries first (cycles)
+    const SDL_FRect haul_rect{6, 452, 98, 20};         // G3 hauling: Haul Board, left of Photo, on an own semi
     bool lot_list_open = false;
     bool lot_photo_wanted = false;
     int lot_list_scroll = 0;
@@ -3036,6 +3061,7 @@ int main(int argc, char** argv) {
         else m->job_start_bin = bank.bin;
         if (j.id == gh::kRandomJobId) {
             gh::Job copy = j;  // j may be the offer itself
+            if (restart) gh::diag::reset(copy);  // a diagnose job's hunt starts over too
             if (copy.talk.is_object()) copy.talk["paint_in"] = c.paint;  // what the customer notices at pickup
             m->random_job = gh::job_to_json(copy);
             random_job = std::move(copy);
@@ -3069,11 +3095,23 @@ int main(int argc, char** argv) {
     bool job_car_leaving = false;
     // Enhanced (N10): once the Job Complete boxes are closed the bay door rolls up, the finished car starts and
     // drives out into the daylight. A click or a key skips it.
-    constexpr Uint64 kDoorMs = 1100, kRollFrom = 1500, kDriveOutMs = 4300;
+    // Three send-offs, one picked at random each time (variety): 0 honk-honk hop (a bounce on the springs, the
+    // lights flash, two beeps, then it zips out), 1 peel-out (a rev, it squats back, a chirp and away fast),
+    // 2 proud roll (a slow roll out while the camera circles from the side round to behind).
+    constexpr Uint64 kDoorMs = 1100;
+    struct DriveStyle { Uint64 roll_from, total; float yaw0, yaw1, pitch, closer; };
+    static constexpr DriveStyle kDriveStyles[3] = {{2300, 4700, 0.62f, 0.50f, 0.44f, 1.0f},
+                                                   {1700, 3500, 0.10f, 0.10f, 0.13f, 1.0f},
+                                                   {1300, 5600, 1.20f, 0.45f, 0.34f, 1.0f}};
+    int drive_style = 0;
     Uint64 drive_out_at = 0;
     bool drive_out_skip = false;
     std::map<std::string, gh::Mat4> bay_xf;  // the rolling door
-    std::map<std::string, gh::Mat4> drive_xf;  // the wheels turning as it rolls out
+    float drive_cam_from[4] = {0, 0, 0, 0};  // yaw, pitch, distance, field of view
+    float drive_dist_now = 0;
+    gh::Vec3 drive_target_from;  // the view before the drive-out (yaw, pitch, distance), given back after
+    std::map<std::string, gh::Mat4> drive_xf;
+    std::map<std::string, std::array<float, 4>> drive_tints;  // lights flashing  // the wheels turning as it rolls out
     // Each running-gear part of a wheel (tire, rim, hubcap, lugs) and the center of the tire it belongs to.
     auto drive_wheels = [&](float& radius) {
         std::vector<std::pair<std::string, gh::Vec3>> out;
@@ -3123,6 +3161,29 @@ int main(int argc, char** argv) {
     const char* drive_out_test = std::getenv("GH_TEST_DRIVE_OUT");  // test switch: hold the drive-out at this many ms
     auto drive_elapsed = [&]() -> Uint64 {
         return drive_out_test ? Uint64(std::max(0, std::atoi(drive_out_test))) : SDL_GetTicks() - drive_out_at;
+    };
+    // How far the car has rolled toward the door (units) and its body's bounce or squat, for the send-off now.
+    auto drive_pose = [&](float far, gh::Mat4& body) {
+        const DriveStyle& ds = kDriveStyles[drive_style];
+        const float ms = float(drive_elapsed());
+        const float t = std::clamp((ms - float(ds.roll_from)) / float(ds.total - ds.roll_from), 0.0f, 1.0f);
+        body = gh::Mat4{};
+        const float len = car.max.x - car.min.x, h = car.max.y - car.min.y;
+        if (drive_style == 0) {  // two hops on the springs while it beeps, then it zips out
+            const float k = (ms - 1150.0f) / 900.0f;
+            if (k > 0 && k < 1) body = gh::translate({0, std::abs(std::sin(k * 6.2831853f)) * h * 0.05f * (1 - k), 0});
+            return far * t * t;
+        }
+        if (drive_style == 1) {  // revs: squats back on its rear wheels, then launches
+            const float k = (ms - (float(ds.roll_from) - 500.0f)) / 900.0f;
+            if (k > 0 && k < 1) {
+                const float a = -0.035f * std::sin(k * 3.14159f);  // nose up (front is -x)
+                const gh::Vec3 pivot{car.max.x - len * 0.2f, car.min.y, 0};
+                body = gh::translate(pivot) * gh::rotate({0, 0, 1}, a) * gh::translate(pivot * -1.0f);
+            }
+            return far * std::pow(t, 1.6f);
+        }
+        return far * t * t * (3 - 2 * t);  // a slow, proud roll
     };
     auto check_job = [&]() {
         gh::Mechanic* m = mech();
@@ -3180,21 +3241,85 @@ int main(int argc, char** argv) {
                     asked.insert(asked.end(), e.parts.begin(), e.parts.end());
                 }
                 for (const auto& f : car_state->fitted())
-                    if (const gh::PartDef* d = car_def.part(f.id); d && d->custom && std::find(asked.begin(), asked.end(), f.id) == asked.end()) ++p.upgrades;
+                    if (const gh::PartDef* d = car_def.part(f.id); d && d->custom && std::find(asked.begin(), asked.end(), f.id) == asked.end()) {
+                        if (!gh::talk::holiday_part_theme(d->name).empty()) p.holiday_part = d->name;  // T2: they spot it
+                        else ++p.upgrades;
+                    }
             }
             int decal_asks = 0;
             for (const auto& e : j->extras) decal_asks += e.kind == gh::Job::Extra::decal;
             p.decals = std::max(0, int(m->job_decals.size()) - decal_asks);
+            if (p.decals > 0)
+                for (const auto& jd : m->job_decals)
+                    for (const auto& dd : decal_defs)
+                        if (dd.id == jd[0] && dd.section == "holiday") p.holiday_decal = dd.name;
             const auto res = gh::talk::pickup(talk_lib, st, *j, p, in, talk_rnd);
             fee = std::round(fee * res.fee_factor);
             talk_thanks = res.text;
-            talk_mood = res.mood;
-            if (const gh::talk::Person* who = talk_lib.person(gh::talk::job_person(*j))) talk_image = gh::talk::portrait(*who, res.mood, pack);
-            talk_note = res.note;
-            if (!res.title.empty() && std::find(m->titles.begin(), m->titles.end(), res.title) == m->titles.end()) {
-                m->titles.push_back(res.title);
-                reward_note = "You've earned the title \"" + res.title + "\".";
+            std::string face = res.mood;
+            std::string diag_note;
+            if (gh::diag::is_diag(*j)) {  // a diagnose job: how the hunt went, and the diagnosis pay it cost
+                const auto dr = gh::diag::result(*j);
+                if (const std::string dl = gh::diag::pickup_line(*j, talk_lib, st, in, talk_rnd); !dl.empty()) talk_thanks = dl;
+                if (dr.grade == "fumble") face = "unimpressed";
+                else if (dr.grade == "spot_on" && !gh::talk::positive_mood(face)) face = "happy";
+                if (dr.cut > 0) {
+                    fee = std::max(0.0f, fee - dr.cut);
+                    diag_note = "$" + money(dr.cut) + " less for the " + std::to_string(dr.wrong) + " parts pulled that weren't it.";
+                }
+                gh::add_stat(*m, "diag_jobs");
+                if (dr.grade == "spot_on") gh::add_stat(*m, "diag_spot_on");
+                if (j->diag.contains("chain") && !j->diag.value("comeback", false)) {  // a chain reaction: the cause found, or they'll be back
+                    if (here && gh::diag::root_fixed(*j, *car_state)) {
+                        const float rb = j->diag.value("root_bonus", 0.0f);
+                        fee += rb;
+                        diag_note += std::string(diag_note.empty() ? "" : "\n") + "$" + money(rb) + " more for finding what caused it.";
+                        if (const std::string rl = gh::talk::say(talk_lib, st, "diag_root", gh::talk::job_ctx(talk_lib, *j, in), talk_rnd); !rl.empty())
+                            talk_thanks += " " + rl;
+                        gh::add_stat(*m, "diag_root");
+                    } else if (auto back = gh::diag::comeback(*j, talk_lib, st, in, talk_rnd)) {
+                        m->diag_comeback = {{"wait", 2 + int(SDL_randf() * 3.0f)}, {"job", gh::job_to_json(*back)}};
+                    }
+                }
+                if (j->diag.value("comeback", false) && here && gh::diag::root_fixed(*j, *car_state)) gh::add_stat(*m, "diag_comebacks_fixed");
+                // badges: not fooled by a misleading symptom, jobs in a row with nobody coming back
+                if (j->diag.contains("mis") && dr.cut == 0) gh::add_stat(*m, "diag_not_fooled");
+                if (m->diag_comeback.is_object() || j->diag.value("comeback", false)) m->stats["diag_streak"] = 0;
+                else { gh::add_stat(*m, "diag_streak"); gh::best_stat(*m, "diag_best_streak", gh::stat(*m, "diag_streak")); }
+                const gh::Auto* dcar = here ? car_state.get() : nullptr;
+                if (gh::diag::sherlock(*j, p.seconds, dcar)) m->stats["diag_sherlock"] = 1;
+                if (gh::diag::hard_solve(*j, p.seconds, dcar)) {  // a hard one cracked: a rare chance at something special
+                    gh::add_stat(*m, "diag_hard");
+                    const auto rw = gh::diag::hard_reward(*j, m->unlocks, m->paints, m->titles, SDL_randf(), SDL_randf());
+                    auto add_line = [&](const std::string& l) { reward_note += std::string(reward_note.empty() ? "" : "\n") + l; };
+                    if (rw.kind == "tip") { fee += rw.cash; add_line("They were so impressed they added $" + money(rw.cash) + "."); }
+                    else if (rw.kind == "title") {  // titles are never taken away: say whether it's the one on show now
+                        gh::earn_title(*m, rw.key, "A rare reward for cracking a hard diagnose job", gh::date_today());
+                        add_line("You've earned the rare title \"" + rw.key + "\"." +
+                                 (gh::title_on_show(*m) == rw.key ? " It's on your sign-in now; pick any title in Garage Records."
+                                                                  : " Pick it in Garage Records to wear it."));
+                    }
+                    else if (rw.kind == "paint") {
+                        m->paints.push_back(rw.key);
+                        add_line("New color on the paint chart: " + gh::paint_name(size_t(gh::extra_paint_index(rw.key))) + ".");
+                    } else if (rw.kind == "decal") {
+                        m->unlocks.push_back(rw.key);
+                        m->new_unlocks.push_back(rw.key);
+                        for (const auto& dd : decal_defs) if (dd.unlock == rw.key) gh::add_decals(m->decals, dd.id, dd.copies);
+                        add_line("They left you a pack of Shop Doctor stickers. They're in the decal catalog.");
+                    } else if (rw.kind == "car" && m->own_car_count() < m->lot_size(true)) {
+                        const int id = gh::pick_reward_car(car_infos, *m, SDL_randf(), SDL_randf());
+                        if (const std::string car = id >= 0 ? give_reward_car(id) : std::string(); !car.empty())
+                            add_line("They insisted you take their old " + car + ". It's parked in your Car Lot.");
+                    }
+                }
             }
+            talk_mood = face;
+            if (const gh::talk::Person* who = talk_lib.person(gh::talk::job_person(*j))) talk_image = gh::talk::portrait(*who, face, pack);
+            talk_note = res.note;
+            if (!diag_note.empty()) talk_note += std::string(talk_note.empty() ? "" : "\n") + diag_note;
+            if (gh::earn_title(*m, res.title, "", gh::date_today()))
+                reward_note = "You've earned the title \"" + res.title + "\".";
             // achievements (D15)
             if (res.turned_around) gh::add_stat(*m, "turned_around");
             if (gh::talk::job_flag(*j, "rush") && gh::extras_tip(*j, p.seconds) > 0 && gh::job_timers() == gh::JobTimers::normal) gh::add_stat(*m, "rush_on_time");
@@ -3242,7 +3367,7 @@ int main(int argc, char** argv) {
         int offer_car = -1;
         if (settings.updated() && !random) {
             if (!j->reward_title.empty()) {
-                m->titles.push_back(j->reward_title);
+                gh::earn_title(*m, j->reward_title, gh::story_title_how(j->id), gh::date_today());
                 reward_note = "You've earned the title \"" + j->reward_title + "\".";
             }
             std::string car;
@@ -3374,6 +3499,8 @@ int main(int argc, char** argv) {
         m->job = -1;
         gh::crew::clear_work(*m, m->bay);  // a hire's job you finished yourself: the whole fee is yours
         ++m->jobs_since_buyer;
+        if (random && m->diag_comeback.is_object() && !(j->diag.is_object() && j->diag.value("comeback", false)))
+            m->diag_comeback["wait"] = std::max(0, m->diag_comeback.value("wait", 0) - 1);
         buyer_moment = true;
         for (auto& oc : m->cars)  // the cars waiting in the lot gather dust (Updated lot)
             if (!oc.in_workshop && !oc.job_car && oc.parked_bay < 0) oc.parked = std::min(99, oc.parked + 1);
@@ -3520,6 +3647,9 @@ int main(int argc, char** argv) {
                 t += ".";
             }
             if (full) { t += "\nEvery bay has someone in it."; show(gh::Dialog::message(gh::Dialog::Style::game, "Help Wanted", t)); }
+            else if (const gh::talk::Person* face = talk_lib.person(a.who.person); face && !face->portraits.empty())  // a painted face
+                show(gh::Dialog::job("Help Wanted", t + "\nHire them?", gh::talk::portrait(*face, a.ask > float(fair + 10) / 100.0f ? "smug" : "happy", pack),
+                                     "", std::to_string(ask) + "%", "crewhire:" + a.who.id, {"yes", "no"}, a.who.name));
             else show(gh::Dialog::confirm(gh::Dialog::Style::game, "Help Wanted", t + "\nHire them?", "crewhire:" + a.who.id));
         }
         const bool mag = m.crew.is_object() && m.crew.value("magazine", false);
@@ -3590,6 +3720,10 @@ int main(int argc, char** argv) {
             sounds.play("sound/Sound16/job/com.wav");  // 0x44eff4
             auto hints = j->hints();
             std::string text = hints.empty() ? j->request() : hints[size_t(job_hint++) % hints.size()]->text;
+            if (settings.updated() && gh::diag::is_diag(*j)) {  // what they've told you so far, clearer the longer it takes
+                text = j->request();
+                for (const auto& h : gh::diag::hints_now(*j, m->work_time - m->job_start_time)) text += "\n\n" + h;
+            }
             if (settings.updated() && !j->extras.empty() && car_state && car_def.id == j->car_id)
                 text += "\n\n" + gh::extras_status(*j, &*car_state, *m, car_def, decal_defs);
             show(gh::Dialog::job("Job Update", with_rules(*j, text) + "\n\nHit OK to continue or RESTART to restart this job.",
@@ -3681,6 +3815,14 @@ int main(int argc, char** argv) {
                     j = &*job_offer;
                 }
             }
+            if (talk_on() && rumor.empty() && !force_car && !j && m->diag_comeback.is_object() && m->diag_comeback.value("wait", 0) <= 0) {
+                // Enhanced diagnose job: the customer whose chain reaction was half fixed is back
+                if (auto back = gh::job_from_json(m->diag_comeback.value("job", nlohmann::json())); back && gh::find_car(car_infos, back->car_id)) {
+                    job_offer = std::move(back);
+                    j = &*job_offer;
+                }
+                m->diag_comeback = nullptr;
+            }
             std::string visitor;  // Enhanced: a holiday visitor or the racing legend (D11, D12)
             if (talk_on() && rumor.empty() && !force_car && !j) visitor = gh::talk::visitor_due(gh::talk::State::from_json(m->talk), gh::talk::When::now(), m->skill, talk_rnd);
             std::vector<const gh::CarInfo*> liked;
@@ -3718,9 +3860,20 @@ int main(int argc, char** argv) {
                     if (talk_on()) {  // Enhanced customer talk: who, the mood, events, the wishes in their words
                         auto st = gh::talk::State::from_json(m->talk);
                         auto in = talk_input(ci, &def);
+                        // Enhanced diagnose job (gap check N5): now and then only a symptom, and a fault to hunt down
+                        const bool diag = visitor.empty() && rumor.empty() && gh::service::job_services(*job_offer).empty() &&
+                                          SDL_getenv("GH_NO_DIAG") == nullptr &&
+                                          (SDL_getenv("GH_DIAG") != nullptr || (m->skill >= 1 && m->jobs_since_diag >= 3 &&
+                                                                                SDL_randf() < gh::diag::chance(m->skill))) &&
+                                          gh::diag::make(*job_offer, def, m->skill, talk_lib, st, in, talk_rnd);
+                        if (diag) m->jobs_since_diag = 0;
+                        else ++m->jobs_since_diag;
                         talked = visitor.empty() ? gh::talk::dress_job(talk_lib, st, *job_offer, in, talk_rnd)
                                                  : gh::talk::dress_visitor(talk_lib, st, *job_offer, visitor, in, talk_rnd);
-                        if (talked && gh::service::job_services(*job_offer).empty()) {  // a service has no extra wishes
+                        if (talked && diag) {
+                            gh::diag::dress(*job_offer, def, talk_lib, st, in, talk_rnd);
+                            gh::talk::mood_deal(talk_lib, st, *job_offer, in, talk_rnd);
+                        } else if (talked && gh::service::job_services(*job_offer).empty()) {  // a service has no extra wishes
                             gh::Job& offer = *job_offer;
                             gh::add_extras(offer, def, decal_sale, m->skill, talk_rnd,
                                            [&](const std::string& k, const std::map<std::string, std::string>& sl, const std::string& line) {
@@ -4105,6 +4258,8 @@ int main(int argc, char** argv) {
         const gh::PartDef* d = car_def.part(op.id);
         if (!d || !spend(yard_cost(*d, op))) return;
         if (settings.updated() && list[k] < enh_src.size()) {
+            if (enh_src[list[k]].first < mech()->wrecks.size() && mech()->wrecks[enh_src[list[k]].first].rare && d->custom)
+                gh::add_stat(*mech(), "yard_rares");  // J7: a rare find bought
             gh::yardstock::take(*mech(), enh_src[list[k]].first, enh_src[list[k]].second);
             gather_yard();
         } else {
@@ -4355,6 +4510,119 @@ int main(int argc, char** argv) {
             if (now[j] == tow) lot_pos = j;
         lot_show();
     };
+    // G3 hauling (haul.h): own semis run loads with hired drivers. Defs by car id for the day hook (sleeper, trailers).
+    std::map<int, gh::CarDef> haul_defs;
+    auto haul_def = [&](int car_id) -> const gh::CarDef* {
+        auto it = haul_defs.find(car_id);
+        if (it != haul_defs.end()) return &it->second;
+        const gh::CarInfo* ci = gh::find_car(car_infos, car_id);
+        gh::CarDef d;
+        std::string err;
+        if (!ci || !gh::load_cardef(pack_for(ci->folder), ci->folder, d, err)) return nullptr;
+        return &(haul_defs[car_id] = std::move(d));
+    };
+    auto haul_is_rig = [&](const gh::OwnedCar& c) {
+        const gh::CarInfo* ci = gh::find_car(car_infos, c.car_id);
+        return ci && ci->kind_id == "rig" && !c.job_car;
+    };
+    // The trailer hitched behind a rig and its type; "any" = none of yours (the shipper's own trailer).
+    auto haul_trailer = [&](gh::Mechanic& m, const gh::OwnedCar& rig, int& cn) -> std::string {
+        cn = 0;
+        for (const auto& c : m.cars)
+            if (c.towed_by == rig.career_num && !c.job_car)
+                if (const gh::CarInfo* ci = gh::find_car(car_infos, c.car_id); ci && ci->kind_id == "semi_trailer") {
+                    cn = c.career_num;
+                    return gh::haul::trailer_type(ci->folder);
+                }
+        return "any";
+    };
+    auto haul_sleeper = [&](const gh::OwnedCar& rig) {
+        const gh::CarDef* d = haul_def(rig.car_id);
+        if (!d) return false;
+        for (const auto& p : d->parts)
+            if (p.name.find("Sleeper") != std::string::npos &&
+                std::any_of(rig.parts.begin(), rig.parts.end(), [&](const gh::OwnedPart& o) { return o.id == p.id; })) return true;
+        return false;
+    };
+    // 0..1: how well kept the rig is (its parts' condition), and whether it is road ready (every part on).
+    auto haul_condition = [&](const gh::OwnedCar& rig) {
+        if (rig.parts.empty()) return 0.0f;
+        float sum = 0;
+        for (const auto& p : rig.parts) sum += float(p.condition) / 3.0f;
+        return sum / float(rig.parts.size());
+    };
+    auto haul_ready = [&](const gh::OwnedCar& rig) {
+        const gh::CarDef* d = haul_def(rig.car_id);
+        if (!d) return false;
+        size_t stock = 0;
+        for (const auto& p : d->parts) stock += !p.custom;
+        size_t on = 0;
+        for (const auto& p : rig.parts) on += p.bolted;
+        return on >= stock && haul_condition(rig) >= 0.3f;
+    };
+    gh::OwnedCar* haul_car_of = nullptr;  // set by haul_rig_shown
+    auto haul_rig_shown = [&]() -> gh::OwnedCar* {
+        gh::Mechanic* m = mech();
+        haul_car_of = nullptr;
+        if (!m || !settings.updated() || lot_overview || !car_gpu || !gh::haul::open(*m)) return nullptr;
+        auto lot = m->lot_cars();
+        if (lot_pos >= lot.size() || !haul_is_rig(*lot[lot_pos])) return nullptr;
+        return haul_car_of = lot[lot_pos];
+    };
+    // The Haul Board box chain for the semi on show: who drives it and what's on the road, then driver replies to
+    // hire, a driver for this rig, loads to pick (when you pick them yourself), and the pick switch.
+    auto haul_office = [&](gh::Mechanic& m, gh::OwnedCar& rig) {
+        const int day = gh::cal::day(m);
+        const std::string drv = gh::haul::driver_of(m, rig.career_num);
+        std::string t;
+        for (const auto& tr : gh::haul::trips(m)) {
+            std::string who = tr.driver;
+            for (const auto& s : m.staff) if (s.id == tr.driver) who = s.name;
+            t += (t.empty() ? "" : "\n") + who + " is hauling " + tr.load.cargo + " to " + tr.load.to + ", back on day " + std::to_string(tr.due + tr.late) + ".";
+        }
+        if (t.empty()) t = "No rigs on the road.";
+        const gh::Staff* me = nullptr;
+        for (const auto& s : m.staff) if (s.id == drv) me = &s;
+        t += "\n" + std::string(me ? me->name + " drives this rig. " + gh::staff::skill_hint(*me, std::max(0, day - me->hired_day)) : "Nobody drives this rig yet.");
+        int tcn = 0;
+        const std::string tt = haul_trailer(m, rig, tcn);
+        t += tt == "any" ? " No trailer of yours is hitched, so it hauls in the shipper's trailer (they keep a cut)." : " It pulls a " + gh::haul::type_label(tt) + ".";
+        if (!haul_ready(rig)) t += "\nIt isn't road ready: every stock part has to be on, and in fair shape.";
+        const size_t nb = gh::haul::board(m).size(), nd = gh::haul::drivers(m).size();
+        t += "\n" + std::to_string(nb) + (nb == 1 ? " load" : " loads") + " on the board. " + std::to_string(nd) + (nd == 1 ? " driver" : " drivers") + " on the payroll.";
+        show(gh::Dialog::message(gh::Dialog::Style::game, "Haul Board", t));
+        for (const auto& a : gh::haul::driver_ads(m)) {
+            const bool greedy = a.who.base_pay > gh::haul::kFairBase * 1.5f;
+            const std::string q = a.who.name + " answered your driver ad.\nAsks $" + money(a.who.base_pay) + " a load and " +
+                                  std::to_string(int(std::lround(a.who.share * 100))) + "% of the pay" + (greedy ? " (far more than usual)" : "") + ".\nHire them?";
+            if (const gh::talk::Person* face = talk_lib.person(a.who.person); face && !face->portraits.empty())
+                show(gh::Dialog::job("Help Wanted", q, gh::talk::portrait(*face, greedy ? "smug" : "happy", pack), "", "$" + money(a.who.base_pay),
+                                     "haulhire:" + a.who.id, {"yes", "no"}, a.who.name));
+            else show(gh::Dialog::confirm(gh::Dialog::Style::game, "Help Wanted", q, "haulhire:" + a.who.id));
+        }
+        if (!me)
+            for (const auto* s : gh::haul::drivers(m))
+                if (std::none_of(m.cars.begin(), m.cars.end(), [&](const gh::OwnedCar& c) { return gh::haul::driver_of(m, c.career_num) == s->id; })) {
+                    show(gh::Dialog::confirm(gh::Dialog::Style::game, "Haul Board", "Put " + s->name + " in this rig?", "haulassign:" + s->id + ":" + std::to_string(rig.career_num)));
+                    break;
+                }
+        if (me && gh::haul::player_picks(m) && !gh::haul::on_road(m, rig.career_num) && haul_ready(rig)) {
+            auto b = gh::haul::board(m);
+            const bool sleeper = haul_sleeper(rig);
+            for (int k = 0; k < 3; ++k) {
+                const int i = gh::haul::best_load(b, tt, sleeper);
+                if (i < 0) break;
+                const auto& l = b[size_t(i)];
+                show(gh::Dialog::confirm(gh::Dialog::Style::game, "Haul Board", std::string(gh::haul::run_label(l.run)) + " run, " + std::to_string(l.days) +
+                     (l.days == 1 ? " day: " : " days: ") + l.cargo + " from " + l.from + " to " + l.to + (l.kind.empty() ? "" : " (" + l.kind + ")") +
+                     ". Pays $" + money(l.pay) + ".\nSend " + me->name + "?", "haulload:" + std::to_string(rig.career_num) + ":" + std::to_string(l.id)));
+                b.erase(b.begin() + i);
+            }
+        }
+        show(gh::Dialog::confirm(gh::Dialog::Style::game, "Haul Board", gh::haul::player_picks(m) ? "You pick every load. Let the drivers pick their own again?"
+                                                                                                : "Drivers pick the best load for their rig on their own. Pick every load yourself instead?",
+                                 "haulpick"));
+    };
     // Enhanced JunkYard rows (V4 pick and pull, yardscene.h): every wreck drawn in its slot with only the parts it
     // still has, on cinder blocks; the camera walks the lane to the part on show, lit up gold.
     struct YardDraw {
@@ -4548,6 +4816,17 @@ int main(int argc, char** argv) {
     // Auction.
     gh::Auction auction;
     bool auction_selling = false;
+    // Enhanced car shows (carshow.h): the show running in the Expo Hall (the auction hall dressed for it), in the order
+    // the entrants roll onto the turntable. Set up on show day (show_go, further on).
+    struct ShowRun {
+        bool on = false;
+        gh::carshow::Plan plan;
+        std::vector<gh::carshow::Entrant> all;
+        size_t at = 0;
+        Uint64 shown_at = 0;
+    } show_run;
+    constexpr Uint64 kShowEntryMs = 6500, kShowRevealMs = 2000;  // each entrant's time on the turntable; the card shows after
+    std::function<void()> show_present, show_finish;
     // Enhanced sell pile (sellpile.h): on a sale day the pile goes up as one Parts Lot, second on the block.
     bool parts_lot = false;          // the Parts Lot is on the block now
     bool parts_lot_today = false;    // it has had its turn this visit
@@ -4578,16 +4857,21 @@ int main(int argc, char** argv) {
     constexpr float kYardPileRate = 0.65f;
     struct YardPileOffer { float price = 0; int parts = 0; bool haggled = false; std::string said; };
     YardPileOffer yard_pile;
+    std::string yard_pile_mood = "smug";  // the yard man's face on his offer (faces/people/yardman)
     auto yard_pile_box = [&]() {
-        show(gh::Dialog::confirm(gh::Dialog::Style::game, "The Yard Man",
-                                 (yard_pile.said.empty() ? "" : yard_pile.said + "\n\n") + "$" + money(yard_pile.price) + " for the lot, " +
-                                     std::to_string(yard_pile.parts) + (yard_pile.parts == 1 ? " part" : " parts") + ", cash today. Take it?",
-                                 "yardpile"));
+        const std::string text = (yard_pile.said.empty() ? "" : yard_pile.said + "\n\n") + "$" + money(yard_pile.price) + " for the lot, " +
+                                 std::to_string(yard_pile.parts) + (yard_pile.parts == 1 ? " part" : " parts") + ", cash today. Take it?";
+        if (const gh::talk::Person* who = talk_lib.person("yardman"))
+            show(gh::Dialog::job("The Yard Man", text, gh::talk::portrait(*who, yard_pile_mood, pack), "", "", "yardpile",
+                                 {"yes", "no"}, who->name));
+        else
+            show(gh::Dialog::confirm(gh::Dialog::Style::game, "The Yard Man", text, "yardpile"));
     };
     auto yard_pile_start = [&]() {
         gh::Mechanic* m = mech();
         if (!m) return;
         yard_pile = {};
+        yard_pile_mood = "smug";
         yard_pile.parts = pile_count(false);
         if (yard_pile.parts == 0) {
             show(gh::Dialog::message(gh::Dialog::Style::game, "The Yard Man", m->sell_pile.empty() ? "Your Sell Pile is empty." :
@@ -4615,11 +4899,14 @@ int main(int argc, char** argv) {
             if (roll < 0.5f) {
                 yard_pile.price = std::round(yard_pile.price * (1.10f + SDL_randf() * 0.05f));
                 yard_pile.said = "Fine. But that's my last word.";
+                yard_pile_mood = "unimpressed";
             } else if (roll < 0.8f) {
                 yard_pile.said = "That's my price, take it or leave it.";
+                yard_pile_mood = "happy";
             } else {
                 yard_pile.price = std::max(1.0f, std::round(yard_pile.price * 0.9f));
                 yard_pile.said = "Now you've gone and annoyed me.";
+                yard_pile_mood = "angry";
             }
             yard_pile_box();
         } else {
@@ -4752,8 +5039,10 @@ int main(int argc, char** argv) {
         const gh::yardstock::Pull pl = yard_pull;
         yard_pull = {};
         if (!spend(pl.price)) return;
+        const bool rare_wreck = pl.wreck < m->wrecks.size() && m->wrecks[pl.wreck].rare;
         gh::OwnedPart op = gh::yardstock::take(*m, pl.wreck, pl.part);
         if (op.id < 0) return;
+        if (const gh::PartDef* pd = car_def.part(op.id); rare_wreck && pd && pd->custom) gh::add_stat(*m, "yard_rares");
         if (pl.snapped) op.condition = std::max(0, op.condition - 1);
         shop.bin.push_back({op.id, op.condition, true, op.wiggle, 0});
         gh::add_stat(*m, "parts_bought");
@@ -4832,7 +5121,7 @@ int main(int argc, char** argv) {
         float dyno = 1.0f;  // selling one of ours with a current dyno sheet: buyers trust it a little more (dyno.h)
         if (auction_selling)
             if (gh::Mechanic* m = mech(); m && m->workshop_car() && m->workshop_car()->car_id == car_def.id)
-                dyno = gh::dyno_price_factor(m->workshop_car()->dyno, now) * gh::logbook::resale_factor(*m->workshop_car());  // and a full logbook
+                dyno = gh::dyno_price_factor(m->workshop_car()->dyno, now) * gh::logbook::resale_factor(*m->workshop_car()) * gh::carshow::trophy_price_factor(m->workshop_car()->show_trophies);  // and a full logbook
         return parts * gh::perf_price_factor(now, gh::stock_perf(car_state->def())) * dyno;
     };
     auto auction_next = [&]() {  // a new car on the block for the mechanic to bid on
@@ -4930,6 +5219,14 @@ int main(int argc, char** argv) {
     };
     auto auction_enter = [&]() {
         auction_note.clear();
+        if (show_run.on) {  // show day: the hall shows the entrants instead of selling
+            auction = gh::Auction{};
+            auction_queue.clear();
+            staff_swap = SDL_rand(2) == 0;
+            show_run.at = 0;
+            if (show_present) show_present();
+            return;
+        }
         if (auction_selling) {
             show_mech_car();
             if (!car_state) { auction_selling = false; return; }
@@ -4957,6 +5254,7 @@ int main(int argc, char** argv) {
         }
     };
     auto auction_leave = [&]() {  // walking out ends the sale or bidding with nothing changing hands
+        if (show_run.on && show_finish) show_finish();  // walking out of a show: the judges' results come all the same
         auction = gh::Auction{};
         auction_selling = false;
         show_mech_car();
@@ -5459,7 +5757,9 @@ int main(int argc, char** argv) {
     auto draw_dyno_note = [&](SDL_FRect r, const gh::DynoSheet& d) {  // drawn from r's top left
         if (!d.ran() || !car_state) return;
         const float x = r.x, y = r.y;
-        const bool current = gh::dyno_current(d, gh::perf_scores(*car_state, {car_worn, car_finish}));
+        gh::Perf now_perf = gh::perf_scores(*car_state, {car_worn, car_finish});
+        if (gh::Job* dj = diag_job()) now_perf.hp = int(std::lround(float(now_perf.hp) * gh::diag::dyno_factor(*dj)));
+        const bool current = gh::dyno_current(d, now_perf);
         const std::string t = gh::dyno_line(d) + (current ? "" : "  (old sheet)");
         SDL_SetRenderDrawColor(ren, 0, 0, 0, 170);
         SDL_FRect back{x - 3, y - 2, float(small_font().width(t)) + 6, float(small_font().height()) + 4};
@@ -5467,13 +5767,18 @@ int main(int argc, char** argv) {
         small_font().draw(draw, t, x, y);
     };
     auto start_dyno = [&]() {
-        if (const std::string why = gh::dyno_refusal(*car_state); !why.empty()) {
+        std::string diag_why;  // a diagnose job's car that won't start for real doesn't go on the dyno either
+        if (gh::Job* dj = diag_job(); dj && gh::engine_start(*car_state) == gh::EngineStart::runs)
+            if (const auto clue = gh::diag::start_clue(*dj, 0, false); clue.any && clue.r != gh::EngineStart::runs)
+                diag_why = "It won't start, so it can't go on the dyno.";
+        if (const std::string why = diag_why.empty() ? gh::dyno_refusal(*car_state) : diag_why; !why.empty()) {
             shop.status = why;
             sounds.play("sound/Sound16/engine/false2.wav");
             return;
         }
         gh::Mechanic* m = mech();
         dyno_live = gh::dyno_run(*car_state, {car_worn, car_finish}, unsigned(SDL_rand(1 << 30)), m ? m->work_time : 0);
+        if (gh::Job* dj = diag_job()) dyno_live.hp = int(std::lround(float(dyno_live.hp) * gh::diag::dyno_factor(*dj)));  // down on power
         dyno_start = SDL_GetTicks();
         if (!engine_sound_now.empty()) sounds.stop(engine_sound_now);
         engine_sound_now = gh::engine_dyno_sound(pack, gh::engine_type(car_def), unsigned(SDL_rand(1 << 20)));
@@ -7099,9 +7404,10 @@ int main(int argc, char** argv) {
         } else if (action == "put_car_in_lot") {
             put_in_lot();
         } else if (action == "place_bid") {
-            place_bid();
+            if (!show_run.on) place_bid();
         } else if (action == "skip_car") {
-            skip_car();
+            if (show_run.on) show_run.shown_at = 0;  // the next entrant now
+            else skip_car();
         } else if ((action == "next_car" || action == "prev_car" || action.rfind("lot_car:", 0) == 0) && mech()) {
             auto lot = mech()->lot_cars();
             if (action.rfind("lot_car:", 0) == 0) {  // a row of the Lot List
@@ -7151,6 +7457,12 @@ int main(int argc, char** argv) {
         } else if (action == "start_engine" && car_state && car_is_workshop) {
             // 0x443f2b: a click with no starter, a crank that won't catch, or it fires up and the engine shakes.
             gh::EngineStart r = gh::engine_start(*car_state);
+            gh::diag::StartClue clue;  // a diagnose job's hidden fault: how it really starts, and what you notice
+            if (diag_job() && r == gh::EngineStart::runs) clue = gh::diag::start_clue(*diag_job(), unsigned(SDL_rand(1 << 20)));
+            if (clue.any) {
+                r = clue.r;
+                if (gh::Mechanic* dm = mech()) dm->random_job = gh::job_to_json(*diag_job());  // a cold start is used up
+            }
             // Enhanced: a start recorded from this car's kind of engine, rough if the engine is worn.
             std::string own = settings.updated()
                 ? gh::engine_start_sound(pack, gh::engine_type(car_state->def()), r, gh::engine_condition(*car_state),
@@ -7164,7 +7476,8 @@ int main(int argc, char** argv) {
                                                                          : "sound/Sound16/engine/false2.wav",
                                      own.empty() ? 1.0f  // the original plays as it was
                                                  : gh::engine_start_pitch(gh::engine_condition(*car_state),
-                                                                          unsigned(SDL_rand(1 << 20))));
+                                                                          unsigned(SDL_rand(1 << 20))) * clue.pitch);
+            if (!clue.line.empty()) shop.status = clue.line;
             engine_until = r == gh::EngineStart::runs ? SDL_GetTicks() + Uint64(std::max(secs, 1.5f) * 1000) : 0;
             if (r == gh::EngineStart::runs && settings.updated() && car_state->def().kind_id == "rig") {
                 // a semi lets its parking brake go once the diesel is running, and now and then the air dryer purges
@@ -7209,6 +7522,190 @@ int main(int argc, char** argv) {
         }
     };
 
+    // Enhanced car shows (carshow.h). Show day: pick one of your own vehicles per class (yes/no boxes, best guess
+    // first), pay the entry fees, then the hall: rivals and your entries roll onto the turntable one by one, each
+    // judged on a card, and the results come at the end.
+    struct ShowPick { gh::carshow::Cls cls; std::vector<std::pair<int, int>> cands; size_t next = 0; };  // car num, guessed score
+    std::vector<ShowPick> show_picks;
+    size_t show_pick_at = 0;
+    gh::carshow::Plan show_plan_today;
+    std::vector<gh::carshow::Entrant> show_entries;
+    std::map<std::string, int> show_class_cache;  // folder -> class (-1: doesn't show)
+    auto show_plan_for = [&](const gh::Mechanic& m, int n) {
+        return gh::carshow::plan(n, gh::cal::date().month, {m.chapter3_opened, m.chapter4_opened, m.chapter5_opened});
+    };
+    auto show_car = [&](int num) -> gh::OwnedCar* {  // an own car by career number (0 allowed: very old saves)
+        gh::Mechanic* m = mech();
+        if (!m) return nullptr;
+        for (auto& c : m->cars)
+            if (!c.job_car && c.career_num == num) return &c;
+        return nullptr;
+    };
+    auto owned_name = [&](int car_id) {
+        const gh::CarInfo* ci = gh::find_car(car_infos, car_id);
+        return ci ? ci->name : std::string("car");
+    };
+    auto show_go = [&]() {
+        gh::Mechanic* m = mech();
+        if (!m || show_entries.empty()) return;
+        namespace cs = gh::carshow;
+        const int fees = int(show_entries.size()) * cs::kEntryFee;
+        m->cash -= float(fees);
+        gh::add_stat(*m, "spent", fees);
+        std::vector<cs::Entrant> all;
+        std::vector<std::string> used;
+        for (const auto& e : show_entries) used.push_back(e.folder);
+        for (cs::Cls c : show_plan_today.classes) {
+            bool mine = false;
+            for (const auto& e : show_entries) mine = mine || e.cls == c;
+            if (!mine) continue;  // only the classes you entered are shown
+            std::vector<const gh::CarInfo*> pool;
+            for (const gh::CarInfo* ci : gh::auction_pool(car_infos, std::max(m->skill, 2), true))
+                if (gh::vehicle_open(*ci, *m)) pool.push_back(ci);
+            for (size_t k = pool.size(); k > 1; --k) std::swap(pool[k - 1], pool[size_t(SDL_rand(int(k)))]);
+            auto rv = cs::rivals(show_plan_today, c, rnd);
+            size_t pi = 0;
+            for (auto& r : rv) {
+                for (; pi < pool.size() && r.folder.empty(); ++pi) {
+                    const gh::CarInfo* ci = pool[pi];
+                    if (std::find(used.begin(), used.end(), ci->folder) != used.end()) continue;
+                    auto it = show_class_cache.find(ci->folder);
+                    if (it == show_class_cache.end()) {
+                        gh::CarDef def;
+                        std::string err;
+                        cs::Cls got{};
+                        int v = -1;
+                        if (gh::load_cardef(pack_for(ci->folder), ci->folder, def, err) && cs::class_of(gh::perf_class(def), def.kind_id, got)) v = int(got);
+                        it = show_class_cache.emplace(ci->folder, v).first;
+                    }
+                    if (it->second != int(c)) continue;
+                    r.folder = ci->folder;
+                    r.vehicle = ci->name;
+                    used.push_back(ci->folder);
+                }
+                if (r.folder.empty()) {  // nothing left in the class: they bring the same kind as yours
+                    for (const auto& e : show_entries)
+                        if (e.cls == c) { r.folder = e.folder; r.vehicle = e.vehicle; }
+                }
+                r.finish = SDL_rand(4) == 0 ? 1 + int(SDL_rand(2)) : 0;
+                all.push_back(r);
+            }
+            for (const auto& e : show_entries)
+                if (e.cls == c) all.push_back(e);  // yours roll on last in the class
+        }
+        cs::rank(all);
+        show_run.on = true;
+        show_run.plan = show_plan_today;
+        show_run.all = std::move(all);
+        show_run.at = 0;
+        show_entries.clear();
+        save_mech_raw();
+        sounds.play("sound/Sound16/dialog/dialog8.wav");
+        if (ui.current_name() == "auction") auction_enter();
+        else act("goto:auction");
+    };
+    auto show_ask_next = [&]() {
+        gh::Mechanic* m = mech();
+        if (!m) return;
+        while (show_pick_at < show_picks.size()) {
+            ShowPick& p = show_picks[show_pick_at];
+            if (p.next < p.cands.size()) {
+                if (m->cash < float((show_entries.size() + 1) * gh::carshow::kEntryFee)) {
+                    show(gh::Dialog::message(gh::Dialog::Style::game, "Show Day", "You don't have the cash for another entry fee."));
+                    show_picks.clear();
+                    break;
+                }
+                const auto [num, guess] = p.cands[p.next];
+                const gh::OwnedCar* c = show_car(num);
+                show(gh::Dialog::confirm(gh::Dialog::Style::game, std::string("Show Day: ") + gh::carshow::class_name(p.cls),
+                     "Enter your " + owned_name(c ? c->car_id : -1) + " in " + gh::carshow::class_name(p.cls) +
+                     "? The judges should give it about " + std::to_string(guess) + ".", "show:pick"));
+                return;
+            }
+            ++show_pick_at;
+        }
+        show_go();
+    };
+    auto show_day_start = [&](gh::Mechanic& m, int n) {
+        namespace cs = gh::carshow;
+        show_plan_today = show_plan_for(m, n);
+        show_picks.clear();
+        show_entries.clear();
+        show_pick_at = 0;
+        for (cs::Cls c : show_plan_today.classes) show_picks.push_back({c, {}, 0});
+        bool any = false;
+        for (const auto& oc : m.cars) {
+            if (oc.job_car) continue;
+            car_auto(oc, [&](const gh::Auto& a, const gh::CarDef& def) {
+                cs::Cls c{};
+                if (!cs::class_of(gh::perf_class(def), def.kind_id, c)) return;
+                for (auto& p : show_picks)
+                    if (p.cls == c) { p.cands.push_back({oc.career_num, cs::judge(cs::inputs(a, oc), show_plan_today.theme).total}); any = true; }
+            });
+        }
+        for (auto& p : show_picks)
+            std::stable_sort(p.cands.begin(), p.cands.end(), [](const auto& x, const auto& y) { return x.second > y.second; });
+        const std::string what = std::string("The ") + cs::theme_name(show_plan_today.theme) + " is on at the Expo Hall today";
+        if (!any) {
+            show(gh::Dialog::message(gh::Dialog::Style::game, "Show Day",
+                 what + ", but nothing you own fits its classes. There is always next month."));
+            return;
+        }
+        show(gh::Dialog::confirm(gh::Dialog::Style::game, "Show Day",
+             what + ": " + cs::theme_about(show_plan_today.theme) + ". Take something to show? Entry $" +
+             std::to_string(cs::kEntryFee) + " a vehicle.", "show:go"));
+    };
+    auto show_answer = [&](const std::string& purpose, const std::string& button) {
+        gh::Mechanic* m = mech();
+        if (!m || purpose.rfind("show:", 0) != 0) return;
+        if (purpose == "show:go" && button == "yes") show_ask_next();
+        else if (purpose == "show:pick" && show_pick_at < show_picks.size()) {
+            ShowPick& p = show_picks[show_pick_at];
+            if (button == "yes" && p.next < p.cands.size()) {
+                if (gh::OwnedCar* c = show_car(p.cands[p.next].first)) {
+                    gh::carshow::Entrant e;
+                    e.who = "You";
+                    e.car_num = c->career_num;
+                    e.cls = p.cls;
+                    if (const gh::CarInfo* ci = gh::find_car(car_infos, c->car_id)) { e.folder = ci->folder; e.vehicle = ci->name; }
+                    car_auto(*c, [&](const gh::Auto& a, const gh::CarDef&) { e.score = gh::carshow::judge(gh::carshow::inputs(a, *c), show_plan_today.theme); });
+                    show_entries.push_back(e);
+                }
+                ++show_pick_at;
+            } else ++p.next;
+            show_ask_next();
+        } else if (purpose == "show:done" && ui.current_name() == "auction") act("goto:workshop");
+    };
+    show_present = [&]() {
+        if (!mech() || show_run.at >= show_run.all.size()) return;
+        const auto& e = show_run.all[show_run.at];
+        if (e.player()) show_owned(show_car(e.car_num), false);
+        else if (load_car(e.folder) && car_state) {
+            car_state->fill_stock(3);
+            car_worn = 0;
+            car_finish = e.finish;
+            refresh_hidden();
+            place_car();
+        }
+        car_is_workshop = false;
+        auction_cam();
+        stage_lot = int(show_run.at) + 1;
+        show_run.shown_at = SDL_GetTicks();
+        staff.call(gh::AuctionStaff::Call::none);
+    };
+    show_finish = [&]() {
+        gh::Mechanic* m = mech();
+        if (!m || !show_run.on) return;
+        show_run.on = false;
+        const gh::carshow::Result r = gh::carshow::record(*m, show_run.plan, show_run.all);
+        for (const auto& d : decal_defs)  // newly opened show stickers come with one free pack each
+            if (std::find(r.unlocks.begin(), r.unlocks.end(), d.unlock) != r.unlocks.end()) gh::add_decals(m->decals, d.id, d.copies);
+        std::string text = gh::carshow::results_text(show_run.plan, show_run.all, r);
+        if (!r.unlocks.empty()) text += "\nNew show stickers are in the catalog.";
+        save_mech_raw();
+        if (r.prize > 0) sounds.play("sound/Sound16/misc/cashreg.wav");
+        show(gh::Dialog::message(gh::Dialog::Style::game, std::string(gh::carshow::theme_name(show_run.plan.theme)) + " Results", text, "show:done"));
+    };
     // A finished pop-up box: act on its answer.
     // N11: the career recap and credits (from the last goodbye box; GH_RECAP=<seconds in> for screenshots).
     auto start_recap = [&](unsigned seconds_in) {
@@ -7262,6 +7759,7 @@ int main(int argc, char** argv) {
         }
         lot_answer(purpose, button);
         buyer_answer(purpose, button);
+        show_answer(purpose, button);
         if (purpose == "storebuy" && button == "yes" && mech()) {  // the StoreRoom, or its next shelving step
             gh::Mechanic* m = mech();
             const bool first = !gh::storeroom::open(*m);
@@ -7315,6 +7813,44 @@ int main(int argc, char** argv) {
                 if (!m->crew.is_object()) m->crew = nlohmann::json::object();
                 m->crew["magazine"] = button == "yes";
             }
+            save_mech_raw();
+        }
+        if (purpose.rfind("haul", 0) == 0 && mech()) {  // G3 hauling: hire a driver, put them in a rig, send a load, who picks
+            gh::Mechanic* m = mech();
+            const auto colon = purpose.find(':');
+            const std::string kind = purpose.substr(0, colon), arg = colon == std::string::npos ? "" : purpose.substr(colon + 1);
+            const int day = gh::cal::day(*m);
+            if (kind == "haulhire" && button == "yes") {
+                const auto ads = gh::haul::driver_ads(*m);
+                for (size_t k = 0; k < ads.size(); ++k)
+                    if (ads[k].who.id == arg && gh::haul::hire_driver(*m, k, day)) {
+                        gh::add_stat(*m, "drivers_hired");
+                        if (haul_car_of && gh::haul::driver_of(*m, haul_car_of->career_num).empty()) gh::haul::assign(*m, arg, haul_car_of->career_num);
+                        show(gh::Dialog::message(gh::Dialog::Style::game, "Haul Board", ads[k].who.name + " is on the payroll. They take loads with the rig they're given and report once a week."));
+                        break;
+                    }
+            }
+            if (kind == "haulassign" && button == "yes") {
+                const auto c2 = arg.find(':');
+                if (c2 != std::string::npos) gh::haul::assign(*m, arg.substr(0, c2), std::atoi(arg.c_str() + c2 + 1));
+            }
+            if (kind == "haulload" && button == "yes") {
+                const auto c2 = arg.find(':');
+                const int cn = std::atoi(arg.c_str()), id = c2 == std::string::npos ? 0 : std::atoi(arg.c_str() + c2 + 1);
+                for (auto& c : m->cars)
+                    if (c.career_num == cn) {
+                        int tcn = 0;
+                        haul_trailer(*m, c, tcn);
+                        if (gh::haul::start(*m, gh::haul::driver_of(*m, cn), cn, tcn, id, day)) {
+                            sounds.play("sound/Sound16/misc/cashreg.wav");
+                            lot_show();
+                            if (car_gpu) place_car();
+                        }
+                        break;
+                    }
+            }
+            if (kind == "haulpick" && button == "yes") gh::haul::set_player_picks(*m, !gh::haul::player_picks(*m));
+            if (kind == "haulfire" && button == "yes") gh::haul::fire_driver(*m, arg);
             save_mech_raw();
         }
         if (purpose == "buildbay" && button == "yes" && mech()) {  // shop growth: another bay (G1)
@@ -7996,6 +8532,15 @@ int main(int argc, char** argv) {
             row.image = std::string("gfx/badges/") + (hidden ? "secret" : std::string(b.id) + (row.earned ? "" : "_off")) + ".png";
             r.badges.push_back(std::move(row));
         }
+        if (const auto sc = gh::secret_count(*m); sc.total > 0) r.secrets = std::to_string(sc.found) + " of " + std::to_string(sc.total) + " secrets";
+        const std::string worn = gh::title_on_show(*m);
+        for (auto it = m->titles.rbegin(); it != m->titles.rend(); ++it) {  // newest first
+            const gh::TitleInfo ti = gh::title_info(*m, *it);
+            gh::GameMenu::Records::TitleRow row;
+            row.name = ti.name; row.how = ti.how; row.date = ti.date; row.note = ti.note;
+            row.rare = ti.rare; row.secret = ti.secret; row.shown = *it == worn;
+            r.titles.push_back(std::move(row));
+        }
         menu.set_records(std::move(r), true);
     };
     // What the Esc menu or the settings panel did.
@@ -8012,6 +8557,15 @@ int main(int argc, char** argv) {
         if (r == "resume" || r == "back") { sounds.play(menu.open() ? ui.click_sound() : "sound/Sound16/dialog/dialog9.wav"); return; }
         if (r == "settings") { menu_sizes(); sounds.play(ui.click_sound()); return; }
         if (r == "changes" || r == "scroll") { sounds.play(ui.click_sound()); return; }
+        if (r.rfind("title:", 0) == 0) {  // Garage Records Titles: wear this one ("" = the best earned again)
+            if (gh::Mechanic* m = mech()) {
+                m->shown_title = r.substr(6);
+                if (!active_roster().save(*m)) SDL_Log("save: %s", active_roster().error().c_str());
+                records_refresh();
+            }
+            sounds.play(ui.click_sound());
+            return;
+        }
         if (r == "folder") {  // Saves page: open this mechanic's save folder in the file manager (gap check P4)
             if (!mech()) return;
             std::error_code fec;
@@ -8480,6 +9034,12 @@ int main(int argc, char** argv) {
             sounds.play(ui.click_sound());
             if (in_rect(lotlist_rect, p)) open_lot_list();
             else lot_photo_wanted = true;  // run_shortcut comes later in the file
+            return;
+        }
+        if (ui.current_name() == "carlot" && in_rect(haul_rect, p) && haul_rig_shown()) {  // G3: the Haul Board
+            ui.mouse_up(-1, -1);
+            sounds.play(ui.click_sound());
+            haul_office(*mech(), *haul_car_of);
             return;
         }
         if (ui.current_name() == "carlot" && in_rect(hitch_rect, p) && hitch_shown()) {
@@ -9340,6 +9900,13 @@ int main(int argc, char** argv) {
         if (gh::yardstock::restock_day(d)) m.yard_jobs = gh::yardstock::kRestockJobs;  // J3: new wrecks Mondays and Thursdays
         bill_events(m, gh::bills::day(m, d, m.chapter2_opened, m.job >= 0));
     });
+    gh::cal::on_new_day([&](gh::Mechanic& m, int d) {  // car shows: the flyer a week ahead, then show day
+        if (&m != mech() || !settings.updated() || m.sandbox || d != gh::cal::day(m)) return;  // not for days caught up at once
+        const int n = gh::carshow::next_show(d);
+        if (d == gh::carshow::flyer_day(n))
+            show(gh::Dialog::message(gh::Dialog::Style::game, "Car Show Flyer", gh::carshow::flyer_text(show_plan_for(m, n))));
+        else if (d == gh::carshow::show_day(n)) show_day_start(m, n);
+    });
     // Shop growth Phase 2 (crew.h): hired mechanics. Their news waits and comes as one "Shop Floor" box at a calm
     // moment, so a hire finishing a job never pops up in the middle of your own work.
     std::vector<std::string> crew_news;
@@ -9451,6 +10018,73 @@ int main(int argc, char** argv) {
             save_mech_raw();
         }
     };
+    // G3 hauling (haul.h): each game day new loads go up, drivers with an idle road-ready rig take the best one for
+    // it (unless you pick them yourself), and rigs on the road come home, run late or break down. News goes in the
+    // Shop Floor box with the crew's. A rig comes back with wear on a few parts (D2).
+    gh::cal::on_new_day([&](gh::Mechanic& m, int d) {
+        if (&m != mech() || !settings.updated() || !gh::haul::open(m)) return;
+        auto rnd = [] { return SDL_randf(); };
+        gh::haul::daily_board(m, d, current_month(), rnd);
+        auto by_cn = [&](int cn) -> gh::OwnedCar* {
+            for (auto& c : m.cars) if (c.career_num == cn) return &c;
+            return nullptr;
+        };
+        if (!gh::haul::player_picks(m)) {
+            int out = int(gh::haul::trips(m).size());
+            for (auto& c : m.cars) {
+                if (out >= gh::haul::max_out(m, 0)) break;
+                if (!haul_is_rig(c) || c.in_workshop || c.parked_bay >= 0 || gh::haul::on_road(m, c.career_num) || !haul_ready(c)) continue;
+                const std::string drv = gh::haul::driver_of(m, c.career_num);
+                if (drv.empty()) continue;
+                int tcn = 0;
+                const std::string tt = haul_trailer(m, c, tcn);
+                const auto b = gh::haul::board(m);
+                const int i = gh::haul::best_load(b, tt, haul_sleeper(c));
+                if (i >= 0 && gh::haul::start(m, drv, c.career_num, tcn, b[size_t(i)].id, d)) {
+                    ++out;
+                    for (const auto& s : m.staff)
+                        if (s.id == drv) crew_news.push_back(s.name + " took a load of " + b[size_t(i)].cargo + " to " + b[size_t(i)].to + ".");
+                }
+            }
+        }
+        const auto evs = gh::haul::day(m, d, rnd,
+            [&](int cn) { const gh::OwnedCar* c = by_cn(cn); return c ? haul_condition(*c) : 1.0f; },
+            [&](int cn) { const gh::OwnedCar* c = by_cn(cn); return !c || haul_condition(*c) >= 0.4f; });
+        for (const auto& e : evs) {
+            m.cash += e.cash;
+            if (e.cash > 0) gh::add_stat(m, "earned", e.cash); else if (e.cash < 0) gh::add_stat(m, "spent", -e.cash);
+            if (e.kind == gh::haul::Event::Kind::back)
+                if (gh::OwnedCar* c = by_cn(e.rig); c && !c->parts.empty()) {  // D2: worn brakes, tires, lights...
+                    const int n = int(std::lround(e.wear * 6.0f));
+                    for (int k = 0; k < n; ++k) {
+                        auto& p = c->parts[size_t(SDL_rand(int(c->parts.size())))];
+                        p.condition = std::max(0, p.condition - 1);
+                    }
+                }
+            crew_news.push_back(e.text + (e.kind == gh::haul::Event::Kind::back ? " The shop made $" + money(e.cash) + "." : ""));
+        }
+        if (!evs.empty()) save_mech_raw();
+    });
+    gh::cal::on_new_week([&](gh::Mechanic& m, int d) {  // G3: driver ads and the weekly haul report
+        if (&m != mech() || !settings.updated() || !gh::haul::open(m)) return;
+        std::vector<std::pair<std::string, std::string>> faces;
+        for (const auto& p : talk_lib.cast)
+            if (p.has_role("driver") && !p.portraits.empty()) faces.push_back({p.id, p.name});
+        const bool any_rig = std::any_of(m.cars.begin(), m.cars.end(), [&](const gh::OwnedCar& c) { return haul_is_rig(c); });
+        if (any_rig) gh::haul::weekly_driver_ads(m, d, [] { return SDL_randf(); }, faces);
+        int fresh = 0;
+        for (const auto& a : gh::haul::driver_ads(m)) fresh += a.until == d + 10;
+        if (fresh > 0) crew_news.push_back("Driver wanted: " + std::to_string(fresh) + (fresh == 1 ? " reply" : " replies") + ". Click Haul Board on a semi in the Car Lot.");
+        const auto r = gh::haul::weekly(m, d);
+        if (r.loads > 0 || r.breakdowns > 0) {
+            std::string t = "Haul report: " + std::to_string(r.loads) + (r.loads == 1 ? " load" : " loads") + (r.late ? ", " + std::to_string(r.late) + " late" : "") +
+                            ". In $" + money(r.gross) + ", fuel $" + money(r.fuel) + ", drivers $" + money(r.wages) + (r.repairs > 0 ? ", road calls and fines $" + money(r.repairs) : "") +
+                            ". The shop's share: $" + money(r.net) + ".";
+            for (const auto& l : r.lines) t += "\n" + l;
+            crew_news.push_back(t);
+        }
+        save_mech_raw();
+    });
     gh::cal::on_new_week([&](gh::Mechanic& m, int d) {
         if (&m != mech() || !settings.updated()) return;
         const bool magazine = m.crew.is_object() && m.crew.value("magazine", false);
@@ -9464,7 +10098,11 @@ int main(int argc, char** argv) {
             if (gh::load_own_person(people_dir, stem, pl, err) && gh::person_in_crew(pl)) own.push_back({stem, gh::person_name(pl)});
         }
         const size_t before = gh::crew::ads(m).size();
-        if (m.bays > 1) gh::crew::weekly_ads(m, d, magazine, rating, crew_winter(), [] { return SDL_randf(); }, own);
+        std::vector<gh::crew::Face> faces;  // the painted crew roster (rare hires come their own way)
+        for (const auto& p : talk_lib.cast)
+            if (p.kind == "crew" && p.has_role("crew") && !p.has_role("rare") && !p.portraits.empty())
+                faces.push_back({p.id, p.name, p.has_role("seasoned")});
+        if (m.bays > 1) gh::crew::weekly_ads(m, d, magazine, rating, crew_winter(), [] { return SDL_randf(); }, own, faces);
         const size_t now_ads = gh::crew::ads(m).size();
         int fresh = 0;
         for (const auto& a : gh::crew::ads(m)) fresh += a.until == d + 10;
@@ -9692,6 +10330,47 @@ int main(int argc, char** argv) {
             finish_once = true;  // tests and Manual pictures: the job on hand is paid now, as if it were done
             finish_job();
         }
+        if (drive_out_at) {  // N10: the camera swings round behind the car, inside the bay, facing the door
+            const gh::BayDoor door = gh::bay_door(car.min, car.max, bay_floor_y);
+            const float cx = (car.min.x + car.max.x) * 0.5f;
+            const float back_wall = cx + (cx - door.x);           // the room is as long behind the car as in front
+            const DriveStyle& ds = kDriveStyles[drive_style];
+            const float ms = float(drive_elapsed());
+            const float orbit = std::clamp((ms - 1000.0f) / float(ds.total - 1000), 0.0f, 1.0f);
+            const float oe = orbit * orbit * (3 - 2 * orbit);
+            // the camera stands inside the bay (walls stay up, the outside only shows through the door): a high back
+            // corner (hop), low at the back wall (peel-out), or walking along the side wall from the door end to the
+            // back corner while it follows the car (proud roll)
+            const float half_z = std::max(3.0f * 64.0f, (car.max.z - car.min.z) * 0.5f + 1.8f * 64.0f);
+            const float ceiling = bay_floor_y + std::max(3.6f * 64.0f, (car.max.y - bay_floor_y) + 1.2f * 64.0f);
+            const float cz = (car.min.z + car.max.z) * 0.5f, mid_y = bay_floor_y + (car.max.y - bay_floor_y) * 0.45f;
+            gh::Vec3 eye, aim{door.x + (cx - door.x) * 0.45f, mid_y, cz};
+            if (drive_style == 0) {
+                eye = {back_wall - 45.0f, ceiling - 45.0f, cz + half_z - 45.0f};
+            } else if (drive_style == 1) {
+                // from the door-end corner, watching the back wheels smoke, then it blasts past toward the door
+                eye = {door.x + 55.0f, bay_floor_y + (car.max.y - bay_floor_y) * 1.2f, cz + half_z - 40.0f};
+                aim = {std::max(door.x + 120.0f, car.max.x - (car.max.x - car.min.x) * 0.3f - drive_dist_now),
+                       bay_floor_y + (car.max.y - bay_floor_y) * 0.35f, cz};
+            } else {
+                const gh::Vec3 a{door.x + 70.0f, bay_floor_y + (car.max.y - bay_floor_y) * 1.5f, cz + half_z - 40.0f};
+                const gh::Vec3 b{back_wall - 45.0f, ceiling - 60.0f, cz + half_z - 50.0f};
+                eye = a + (b - a) * oe;
+                aim = {std::max(door.x - 40.0f, cx - drive_dist_now), mid_y, cz};
+            }
+            const gh::Vec3 dv = eye - aim;
+            const float dist = std::max(40.0f, gh::length(dv));
+            const float yaw = std::atan2(dv.z, dv.x), pitch = std::asin(std::clamp(dv.y / dist, -1.0f, 1.0f));
+            const float room = dist;
+            const float k = std::clamp(ms / 1000.0f, 0.0f, 1.0f);
+            const float e = k * k * (3 - 2 * k);
+            const float dy = std::remainder(yaw - drive_cam_from[0], 6.2831853f);
+            cam.yaw = drive_cam_from[0] + dy * e;
+            cam.pitch = drive_cam_from[1] + (pitch - drive_cam_from[1]) * e;
+            cam.distance = drive_cam_from[2] + (dist - drive_cam_from[2]) * e;
+            cam.target = drive_target_from + (aim - drive_target_from) * e;
+            cam.fov_y = drive_cam_from[3] + (0.98f - drive_cam_from[3]) * e;  // a wider lens inside the small bay
+        }
         if (job_showcase_until) {  // the finished car turns on its own
             const Uint64 now = SDL_GetTicks();
             cam.yaw += 1.2566f * float(now - job_showcase_last) / 1000.0f;
@@ -9726,18 +10405,32 @@ int main(int argc, char** argv) {
                 car_gpu && ((car_state && car_is_workshop) || drive_out_test) && !dyno_bay_on && !in_practice && r3d.ok()) {
                 drive_out_at = now;
                 drive_out_skip = false;
+                drive_style = int(SDL_rand(3));
+                if (const char* ds = std::getenv("GH_TEST_DRIVE_STYLE")) drive_style = std::clamp(std::atoi(ds), 0, 2);
                 drive_wheel_parts = drive_wheels(drive_wheel_r);
+                drive_cam_from[0] = cam.yaw; drive_cam_from[1] = cam.pitch; drive_cam_from[2] = cam.distance; drive_cam_from[3] = cam.fov_y;
+                drive_target_from = cam.target;
                 if (car_state && gh::kind_profile(car_def).engine) {  // it starts up first (campers and trailers are towed out quietly)
                     const std::string own = gh::engine_start_sound(pack, gh::engine_type(car_state->def()), gh::EngineStart::runs,
                                                                    gh::engine_condition(*car_state), unsigned(SDL_rand(1 << 20)));
                     if (!engine_sound_now.empty()) sounds.stop(engine_sound_now);
                     engine_sound_now = own;
                     sounds.play(!own.empty() ? own : "sound/Sound16/misc/carstart.wav");
-                    engine_until = now + kRollFrom;
+                    engine_until = now + kDriveStyles[drive_style].roll_from;
                 }
-                later_sounds.push_back({now + kRollFrom - 200, "sound/Sound16/ambient/cardepart.wav"});
-            } else if (!drive_out_at || drive_out_skip || (!drive_out_test && drive_elapsed() >= kDriveOutMs) || ui.current_name() != "workshop") {
+                const Uint64 roll = kDriveStyles[drive_style].roll_from;
+                if (drive_style == 0) {  // beep beep
+                    later_sounds.push_back({now + 1250, "sound/Sound16/job/bepbeep.wav"});
+                    later_sounds.push_back({now + roll - 150, "sound/Sound16/ambient/cardepart.wav"});
+                } else if (drive_style == 1) {
+                    later_sounds.push_back({now + roll - 250, "sound/Sound16/misc/zoom2.wav"});
+                    later_sounds.push_back({now + roll - 100, "sound/Sound16/ambient/cardepart.wav"});
+                } else {
+                    later_sounds.push_back({now + roll - 200, "sound/Sound16/ambient/cardepart.wav"});
+                }
+            } else if (!drive_out_at || drive_out_skip || (!drive_out_test && drive_elapsed() >= kDriveStyles[drive_style].total) || ui.current_name() != "workshop") {
                 if (drive_out_at && !engine_sound_now.empty()) { sounds.stop(engine_sound_now); engine_sound_now.clear(); }
+                if (drive_out_at) { cam.yaw = drive_cam_from[0]; cam.pitch = drive_cam_from[1]; cam.distance = drive_cam_from[2]; cam.target = drive_target_from; cam.fov_y = drive_cam_from[3]; }
                 drive_out_at = 0;
                 bay_xf.clear();
                 job_car_leaving = false;
@@ -9807,6 +10500,7 @@ int main(int argc, char** argv) {
                          manual.typing();
         menu.set_manual(manual_on());  // the Esc menu's Manual button and the sign-in MANUAL plate: Enhanced only
         if (gh::Button* mb = ui.find_in("signin", "manual")) mb->hidden = !manual_on();
+        if (gh::Button* pb = ui.find_in("auction", "place_bid")) pb->hidden = show_run.on;  // car show: no bidding
         if (drag_held && (ui.current_name() != "workshop" || !car_state)) { drag_row = -1; drag_held = false; }
         if (gh::Button* cb = ui.find_in("signin", "continue")) {
             const int r = settings.last_mechanic;
@@ -9918,6 +10612,16 @@ int main(int argc, char** argv) {
             else if (stage_hold > 0) stage_hold -= dt;
             else stage_turn = std::fmod(stage_turn + 0.22f * dt, 6.2831853f);
             if (const char* t = std::getenv("GH_STAGE_TURN")) stage_turn = float(std::atof(t));  // screenshots: hold this turn
+        }
+        if (static bool show_test = std::getenv("GH_CAR_SHOW") != nullptr;  // tests and Manual shots: show day now
+            show_test && mech() && settings.updated() && ui.current_name() == "workshop" && !dlg.open() && !menu.open()) {
+            show_test = false;
+            show_day_start(*mech(), gh::carshow::next_show(gh::cal::day(*mech())));
+        }
+        if (show_run.on && ui.current_name() == "auction" && !dlg.open() && !menu.open() && !manual.is_open() && !away &&
+            now - show_run.shown_at > kShowEntryMs && !std::getenv("GH_SHOW_HOLD")) {  // the next entrant, or the results (GH_SHOW_HOLD: shots)
+            if (show_run.at + 1 >= show_run.all.size()) show_finish();
+            else { ++show_run.at; show_present(); }
         }
         if (ui.current_name() == "auction" && auction.open() && !dlg.open() && !menu.open() && !manual.is_open() && !away) {
             auction.tick(float(now - last_tick) / 1000.0f, rnd);
@@ -10487,12 +11191,14 @@ int main(int argc, char** argv) {
             std::vector<gh::Renderer3D::Item> items(1);
             items[0].model = car_gpu;
             gh::Mat4 car_at = car_place;  // N10: the finished car rolling out of the bay (toward -x, its front)
+            float drive_dist = 0;
             if (drive_out_at) {
-                const float t = std::clamp(float(drive_elapsed() - std::min<Uint64>(drive_elapsed(), kRollFrom)) /
-                                           float(kDriveOutMs - kRollFrom), 0.0f, 1.0f);
                 const gh::BayDoor door = gh::bay_door(car.min, car.max, bay_floor_y);
                 const float far = (car.max.x - door.x) + (car.max.x - car.min.x) + 80.0f;
-                car_at = gh::translate({-far * t * t, 0, 0}) * car_place;
+                gh::Mat4 body;
+                drive_dist = drive_pose(far, body);
+                drive_dist_now = drive_dist;
+                car_at = gh::translate({-drive_dist, 0, 0}) * car_place * body;
             }
             items[0].transform = car_at;
             items[0].show_photo_model = show_photo_model;
@@ -10525,17 +11231,28 @@ int main(int argc, char** argv) {
             }
             if (drive_out_at && drive_wheel_r > 1) {  // N10: the wheels roll with the car
                 drive_xf = car_stance.any ? car_stance.node_xf : std::map<std::string, gh::Mat4>{};
-                const float t = std::clamp(float(drive_elapsed() - std::min<Uint64>(drive_elapsed(), kRollFrom)) /
-                                           float(kDriveOutMs - kRollFrom), 0.0f, 1.0f);
-                const gh::BayDoor door = gh::bay_door(car.min, car.max, bay_floor_y);
-                const float far = (car.max.x - door.x) + (car.max.x - car.min.x) + 80.0f;
-                const float turn = far * t * t / drive_wheel_r;
+                const float turn = drive_dist / drive_wheel_r;
                 for (const auto& [node, c] : drive_wheel_parts) {
                     const gh::Mat4 spin = gh::translate(c) * gh::rotate({0, 0, 1}, turn) * gh::translate(c * -1.0f);
                     auto f = drive_xf.find(node);
                     drive_xf[node] = f != drive_xf.end() ? f->second * spin : spin;
                 }
                 items[0].node_xf = &drive_xf;
+            }
+            if (drive_out_at && drive_style == 0) {  // the lights flash with the beeps
+                const float ms = float(drive_elapsed());
+                if ((ms > 1250 && ms < 1400) || (ms > 1550 && ms < 1700)) {
+                    drive_tints = items[0].tints ? *items[0].tints : std::map<std::string, std::array<float, 4>>{};
+                    for (const auto& p : car.parts)
+                        if (gh::part_material(p) == gh::Material::glow) {
+                            std::string n = p.node + " " + p.material;
+                            for (auto& ch : n) ch = char(std::tolower((unsigned char)ch));
+                            const bool front = n.find("head") != std::string::npos || n.find("fog") != std::string::npos ||
+                                               n.find("front") != std::string::npos;
+                            drive_tints[p.node] = front ? std::array<float, 4>{1.0f, 0.98f, 0.82f, 1} : std::array<float, 4>{1.0f, 0.12f, 0.08f, 1};
+                        }
+                    items[0].tints = &drive_tints;
+                }
             }
             if (in_yard && !shelf_place.empty()) {  // every part on the shelf, one copy of the car each
                 gh::Renderer3D::Item base = items[0];
@@ -10715,12 +11432,15 @@ int main(int argc, char** argv) {
                 }
             }
             if (ui.current_name() == "workshop" && settings.workshop_bay() && r3d.ok()) {
-                if (bay_car != car_gpu.get() || bay_car_hidden != car_hidden || !bay_gpu || bay_dyno_rev != dyno_bay_rev) {
+                static std::string bay_holiday;  // the holiday the room was dressed for
+                const std::string holiday_now = gh::holidaydeco::today() + "|" + std::to_string(gh::talk::When::now().day);
+                if (bay_car != car_gpu.get() || bay_car_hidden != car_hidden || !bay_gpu || bay_dyno_rev != dyno_bay_rev || bay_holiday != holiday_now) {
                     const bool have_state = car_state != nullptr;
                     float fy = gh::bay_floor(car, [&](const std::string& node) {
                         return !have_state || std::find(car_hidden.begin(), car_hidden.end(), node) == car_hidden.end();
                     }, car.min.y);
-                    if (!bay_gpu || bay_car != car_gpu.get() || std::fabs(fy - bay_floor_y) > 0.5f || bay_dyno_rev != dyno_bay_rev) {
+                    if (!bay_gpu || bay_car != car_gpu.get() || std::fabs(fy - bay_floor_y) > 0.5f || bay_dyno_rev != dyno_bay_rev || bay_holiday != holiday_now) {
+                        bay_holiday = holiday_now;
                         bay_floor_y = fy;
                         std::vector<gh::Image> photos;  // Enhanced photo wall (D13): the latest finished customers
                         if (const gh::Mechanic* pm = mech(); pm && settings.updated()) {  // trades C5: restored chassis first
@@ -10757,7 +11477,11 @@ int main(int argc, char** argv) {
                                     cell.sheets.push_back(gh::dyno_sheet_picture(pm->dyno_wall[i].sheet, unsigned(pm->dyno_wall[i].car_id)));
                         }
                         gh::set_bay_painted_shadow(gh::look3_active() ? 0.12f : 0.45f);  // look 3: the real shadow does it
-                        bay_model = gh::make_bay(car.min, car.max, fy, dyno_bay_on ? std::vector<gh::Image>{} : photos, dyno_bay_on ? &cell : nullptr);
+                        const gh::talk::When today = gh::talk::When::now();  // the wall calendar: the PC's month, today ringed
+                        const gh::Image calendar = gh::holidaydeco::calendar_image(today.year, today.month, today.day,
+                                                                                   gh::talk::holiday_mode() != gh::talk::HolidayMode::off);
+                        bay_model = gh::make_bay(car.min, car.max, fy, dyno_bay_on ? std::vector<gh::Image>{} : photos, dyno_bay_on ? &cell : nullptr,
+                                                 gh::holidaydeco::today(), &calendar);
                         bay_dyno_rev = dyno_bay_rev;
                         bay_gpu = r3d.upload(bay_model);
                     }
@@ -10947,9 +11671,10 @@ int main(int argc, char** argv) {
             }
             if (outdoor && ui.current_name() == "carlot") {
                 const std::string who = mech() ? mech()->name : std::string();
-                const std::string key = who + "|" + std::to_string(clock_month) + "|" + std::to_string(lot_row2_shown);
+                const std::string holiday = gh::holidaydeco::today();
+                const std::string key = who + "|" + std::to_string(clock_month) + "|" + std::to_string(lot_row2_shown) + "|" + holiday;
                 if (!lotdress_gpu || lotdress_for != key) {
-                    lotdress_model = gh::make_lot_dressing(scene, who, clock_month, lot_row2_shown);
+                    lotdress_model = gh::make_lot_dressing(scene, who, clock_month, lot_row2_shown, holiday);
                     lotdress_gpu = r3d.upload(lotdress_model);
                     lotdress_for = key;
                     gh::Model paint = gh::make_lot_row2_paint(scene, lot_row2_shown);
@@ -11100,7 +11825,7 @@ int main(int argc, char** argv) {
                 items[0].transform = car_place;
             }
             if (outdoor && ui.current_name() == "auction" && stage_placed_updated && car_gpu) {
-                const char* banner = auction.mode() == gh::Auction::Mode::selling ? "AUCTION" : gh::sale_day_banner(sale_day);
+                const char* banner = show_run.on ? "CAR SHOW" : auction.mode() == gh::Auction::Mode::selling ? "AUCTION" : gh::sale_day_banner(sale_day);
                 const std::string key = std::to_string(reinterpret_cast<uintptr_t>(car_gpu.get())) + ":" +
                                         std::to_string(int(stage_radius)) + ":" + std::to_string(stage_lot) + ":" + banner;
                 if (!stage_gpu || stage_for != key) {
@@ -11258,6 +11983,62 @@ int main(int argc, char** argv) {
             if (SDL_Texture* t = photo_mode && photo_room() ? nullptr : r3d.draw(tw, th, in_yard ? yard_cam : cam, items, bg, sky, float(v3.h - 10) / float(v3.h))) {
                 SDL_FRect dst{float(v3.x), float(v3.y), float(v3.w), float(v3.h)};
                 tex_at(ren, draw, t, nullptr, dst);
+                if (drive_out_at && drive_style == 1 && ui.current_name() == "workshop" && !in_yard) {
+                    // N10 peel-out: soft puffs of tire smoke where the back wheels spin as it launches
+                    const float ms = float(drive_elapsed());
+                    const float launch = float(kDriveStyles[1].roll_from) - 300.0f;
+                    std::vector<gh::Vec3> backs;
+                    const float cxm = (car.min.x + car.max.x) * 0.5f;
+                    for (const auto& [node, c] : drive_wheel_parts)
+                        if (c.x > cxm && std::none_of(backs.begin(), backs.end(), [&](const gh::Vec3& b) { return gh::length(b - c) < 5; }))
+                            backs.push_back(c);
+                    const gh::Mat4 vp = gh::perspective(cam.fov_y, float(v3.w) / float(v3.h), std::max(1.0f, cam.distance * 0.02f),
+                                                        cam.distance * 20 + 40000) * gh::look_at(cam.eye(), cam.target, {0, 1, 0});
+                    auto to_screen = [&](gh::Vec3 w, SDL_FPoint& out) {
+                        const float x = vp.at(0, 0) * w.x + vp.at(0, 1) * w.y + vp.at(0, 2) * w.z + vp.at(0, 3);
+                        const float y = vp.at(1, 0) * w.x + vp.at(1, 1) * w.y + vp.at(1, 2) * w.z + vp.at(1, 3);
+                        const float ww = vp.at(3, 0) * w.x + vp.at(3, 1) * w.y + vp.at(3, 2) * w.z + vp.at(3, 3);
+                        if (ww < 1) return false;
+                        const SDL_FRect pc = draw.place({float(v3.x) + (x / ww * 0.5f + 0.5f) * float(v3.w),
+                                                         float(v3.y) + (0.5f - y / ww * 0.5f) * float(v3.h), 0, 0});
+                        out = {pc.x, pc.y};
+                        return true;
+                    };
+                    const SDL_FRect vc = draw.place({float(v3.x), float(v3.y), float(v3.w), float(v3.h)});
+                    SDL_Rect clip{int(vc.x), int(vc.y), int(vc.w), int(vc.h)};
+                    SDL_SetRenderClipRect(ren, &clip);
+                    SDL_BlendMode was_blend;
+                    SDL_GetRenderDrawBlendMode(ren, &was_blend);
+                    SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
+                    for (int i = 0; i < 9; ++i) {  // a puff every 120 ms, each lives 1.2 s
+                        const float born = launch + float(i) * 120.0f, age = (ms - born) / 1200.0f;
+                        if (age <= 0 || age >= 1) continue;
+                        for (size_t wi = 0; wi < backs.size(); ++wi) {
+                            const gh::Vec3 c = car_place.point(backs[wi]);
+                            const float wr = drive_wheel_r;
+                            const float side = (backs[wi].z > (car.min.z + car.max.z) * 0.5f ? 1.0f : -1.0f);
+                            if ((cam.eye().z - c.z) * side < 0) continue;  // drawn over the 3D: only the wheel on the camera's side
+                            const gh::Vec3 at{c.x + 10 + age * 50 + float(i % 3) * 8, c.y - wr * 0.3f + age * wr * 1.6f, c.z + side * (10 + age * 40)};
+                            const float r = wr * (0.3f + age * 0.9f);
+                            SDL_FPoint m, top;
+                            if (!to_screen(at, m) || !to_screen(at + gh::Vec3{0, r, 0}, top)) continue;
+                            const float sr = std::max(2.0f, std::abs(top.y - m.y));
+                            const Uint8 a0 = Uint8(170 * (1 - age) * std::min(1.0f, age * 6));
+                            constexpr int kSeg = 20;
+                            SDL_Vertex v[kSeg + 1];
+                            int idx[kSeg * 3];
+                            v[0] = {m, {0.93f, 0.93f, 0.95f, a0 / 255.0f}, {0, 0}};
+                            for (int k = 0; k < kSeg; ++k) {
+                                const float an = 6.2831853f * float(k) / kSeg;
+                                v[k + 1] = {{m.x + std::cos(an) * sr, m.y + std::sin(an) * sr}, {0.90f, 0.90f, 0.92f, 0.0f}, {0, 0}};
+                                idx[k * 3] = 0; idx[k * 3 + 1] = k + 1; idx[k * 3 + 2] = (k + 1) % kSeg + 1;
+                            }
+                            SDL_RenderGeometry(ren, nullptr, v, kSeg + 1, idx, kSeg * 3);
+                        }
+                    }
+                    SDL_SetRenderDrawBlendMode(ren, was_blend);
+                    SDL_SetRenderClipRect(ren, nullptr);
+                }
                 if (outdoor && ui.current_name() == "auction" && stage_placed_updated && !std::getenv("GH_STAGE_STYLE")) {
                     // The hall: a concrete floor and 3D director's chairs over the painted dirt and chairs (gh::kHallChairs)
                     if (!hall_floor_tex) {
@@ -11825,6 +12606,7 @@ int main(int argc, char** argv) {
                 }
             if (dyno_bay_on) ++dyno_bay_rev;  // the monitor shows the new curve
             shop.status = gh::dyno_line(dyno_live) + ".";
+            if (gh::Job* dj = diag_job(); dj && gh::diag::dyno_factor(*dj) < 0.99f) shop.status += " Well down on power.";
             sounds.play("sound/Sound16/dialog/dialog8.wav");
         }
         if (!dyno_shown() && !dyno_start) leave_dyno_bay();  // another tab, the paint picker, the car gone: back in the shop
@@ -12294,12 +13076,91 @@ int main(int argc, char** argv) {
                     tex_at(ren, draw, t, &src, dst);
                 }
             }
-            std::string line = parts_lot ? "Your parts lot is on the block (" + std::to_string(pile_count(false)) + " parts)."
+            if (show_run.on && show_run.at < show_run.all.size()) {  // car show: who's on the turntable, and the judges' card
+                namespace cs = gh::carshow;
+                const auto& e = show_run.all[show_run.at];
+                const std::string who = e.player() ? "Your " + e.vehicle : e.who + (e.who.back() == 's' ? "' " : "'s ") + e.vehicle;
+                const std::string head = "Entry " + std::to_string(show_run.at + 1) + " of " + std::to_string(show_run.all.size()) + ": " + who;
+                font_std.draw(draw, font_std.fit(head, int(float(v3.w) * 0.6f)), float(v3.x) + 8, float(v3.y) + 6);
+                font_tiny.draw(draw, font_tiny.fit(std::string(cs::theme_name(show_run.plan.theme)) + ", " + cs::class_name(e.cls), v3.w - 16),
+                               float(v3.x) + 8, float(v3.y) + 26);
+                const bool shown = SDL_GetTicks() - show_run.shown_at > kShowRevealMs;
+                std::vector<std::pair<std::string, std::string>> rows;
+                auto n = [](float v) { return std::to_string(int(std::lround(v))); };
+                if (shown) {
+                    rows = {{"Condition", n(e.score.condition)}, {"Paint", n(e.score.paint)}, {cs::parts_heading(show_run.plan.theme), n(e.score.parts)},
+                            {e.score.guessed ? "Performance (no dyno)" : "Performance", n(e.score.perf)}};
+                    if (e.score.bonus > 0) rows.push_back({"Holiday Trim", "+" + n(e.score.bonus)});
+                    rows.push_back({"Total", std::to_string(e.score.total)});
+                } else rows = {{"The judges are looking", ""}};
+                float w = float(font_tiny.width("Judges Card"));
+                for (const auto& rw : rows) w = std::max(w, float(font_tiny.width(rw.first) + font_tiny.width(rw.second)) + 14);
+                const float lh = float(font_tiny.height()) + 2, cw = w + 10, chh = lh * float(rows.size() + 1) + 7;
+                const float cx = float(v3.x + v3.w) - 5 - cw, cy = float(v3.y) + 5;
+                SDL_FRect edge{cx, cy, cw, chh}, box{cx + 1, cy + 1, cw - 2, chh - 2};
+                set_rgba(card_edge, 255);
+                fill_at(ren, draw, edge);
+                set_rgba(card_fill, 235);
+                fill_at(ren, draw, box);
+                font_tiny.draw(draw, "Judges Card", cx + 5, cy + 4);
+                set_rgba(card_edge, 255);
+                SDL_FRect rule{cx + 5, cy + 4 + lh - 1, cw - 10, 1};
+                fill_at(ren, draw, rule);
+                for (size_t i = 0; i < rows.size(); ++i) {
+                    const float y = cy + 4 + lh * float(i + 1) + 1;
+                    font_tiny.draw(draw, rows[i].first, cx + 5, y);
+                    font_tiny.draw(draw, rows[i].second, cx + cw - 5 - float(font_tiny.width(rows[i].second)), y);
+                }
+            }
+            if (show_run.on) {  // car show: the show board over the bid boxes, and the day's banner over the bid line
+                namespace cs = gh::carshow;
+                auto card = [&](SDL_FRect r) {
+                    set_rgba(card_edge, 255);
+                    fill_at(ren, draw, r);
+                    set_rgba(card_fill, 245);
+                    SDL_FRect in{r.x + 1, r.y + 1, r.w - 2, r.h - 2};
+                    fill_at(ren, draw, in);
+                };
+                card({8, 52, 316, 26});
+                const std::string band = std::string(cs::theme_name(show_run.plan.theme)) + " at the Expo Hall";
+                font_std.draw(draw, font_std.fit(band, 304), 14, 52 + std::floor((26 - float(font_std.height())) / 2));
+                const SDL_FRect board{514, 92, 122, 296};
+                card(board);
+                const float lh = float(font_tiny.height()) + 2;
+                float y = board.y + 5;
+                font_tiny.draw(draw, "Show Board", board.x + 5, y);
+                y += lh + 3;
+                const bool now_shown = SDL_GetTicks() - show_run.shown_at > kShowRevealMs;
+                for (cs::Cls c : show_run.plan.classes) {
+                    std::vector<const cs::Entrant*> seen;
+                    for (size_t i = 0; i < show_run.all.size() && (i < show_run.at || (i == show_run.at && now_shown)); ++i)
+                        if (show_run.all[i].cls == c) seen.push_back(&show_run.all[i]);
+                    bool entered = false;
+                    for (const auto& e : show_run.all) entered = entered || e.cls == c;
+                    if (!entered) continue;
+                    set_rgba(card_edge, 255);
+                    SDL_FRect rule{board.x + 5, y + lh - 1, board.w - 10, 1};
+                    font_tiny.draw(draw, cs::class_name(c), board.x + 5, y);
+                    fill_at(ren, draw, rule);
+                    y += lh + 2;
+                    std::stable_sort(seen.begin(), seen.end(), [](const cs::Entrant* a, const cs::Entrant* b) { return a->score.total > b->score.total; });
+                    for (const cs::Entrant* e : seen) {
+                        if (y + lh > board.y + board.h - 4) break;
+                        const std::string sc = std::to_string(e->score.total);
+                        const std::string nm = font_tiny.fit(e->player() ? "You" : e->who, int(board.w) - 16 - font_tiny.width(sc));
+                        font_tiny.draw(draw, nm, board.x + 5, y);
+                        font_tiny.draw(draw, sc, board.x + board.w - 5 - float(font_tiny.width(sc)), y);
+                        y += lh;
+                    }
+                    y += 4;
+                }
+            }
+            std::string line = show_run.on ? std::string() : parts_lot ? "Your parts lot is on the block (" + std::to_string(pile_count(false)) + " parts)."
                              : auction_selling ? "Your " + car_def.name + " is on the block."
                              : auction.mode() == gh::Auction::Mode::buying && car_state ? car_def.name : std::string();
             if (!line.empty()) font_std.draw(draw, font_std.fit(line, v3.w - 16), float(v3.x) + 8, float(v3.y) + 6);
             if (!auction_note.empty()) font_tiny.draw(draw, font_tiny.fit(auction_note, v3.w - 16), float(v3.x) + 8, float(v3.y) + 26);
-            if (settings.auction_updated() && auction_queue.size() >= 3 && auction.mode() == gh::Auction::Mode::buying) {
+            if (settings.auction_updated() && !show_run.on && auction_queue.size() >= 3 && auction.mode() == gh::Auction::Mode::buying) {
                 // Coming Up: the next three cars on a card in the view's top right, like the car lot's hover card
                 std::string names[3];
                 float w = float(font_tiny.width("Coming Up"));
@@ -12345,6 +13206,11 @@ int main(int argc, char** argv) {
             font_std.draw(draw, font_std.fit(line, v3.w - 16), float(v3.x) + 8, float(v3.y) + 6);
             if (settings.updated() && !lot.empty() && lot_pos < lot.size() && car_state)  // Enhanced: its last dyno sheet
                 draw_dyno_note({float(v3.x) + 8, float(v3.y) + 8 + float(font_std.height()), float(v3.w) - 16, float(small_font().height()) + 4}, lot[lot_pos]->dyno);
+            if (settings.updated() && !lot.empty() && lot_pos < lot.size() && lot[lot_pos]->show_trophies > 0) {  // car shows: its trophies
+                const int t = lot[lot_pos]->show_trophies;
+                const std::string tl = std::to_string(t) + (t == 1 ? " show trophy" : " show trophies") + ", best score " + std::to_string(lot[lot_pos]->show_best);
+                font_tiny.draw(draw, font_tiny.fit(tl, v3.w - 16), float(v3.x) + 8, float(v3.y) + 14 + float(font_std.height()) + float(small_font().height()) + 4);
+            }
             // The car arrow along the view's bottom edge, under the car on show (0x42acc9).
             float nx = 0, ny = 0;
             if (!lot.empty() && car_gpu && v3.w > 0 &&
@@ -12371,6 +13237,16 @@ int main(int argc, char** argv) {
                                                    int(forsale_rect.w) - 6);
                 font_std.draw(draw, t, forsale_rect.x + (forsale_rect.w - float(font_std.width(t))) / 2,
                               forsale_rect.y + std::floor((forsale_rect.h - float(font_std.height())) / 2));
+            }
+            if (haul_rig_shown()) {  // G3: Haul Board on an own semi
+                const SDL_FRect r = haul_rect;
+                set_rgba(card_edge, 255);
+                rect_at(ren, draw, r);
+                set_rgba(card_fill, 220);
+                SDL_FRect in{r.x + 1, r.y + 1, r.w - 2, r.h - 2};
+                fill_at(ren, draw, in);
+                const std::string t = font_std.fit("Haul Board", int(r.w) - 6);
+                font_std.draw(draw, t, r.x + (r.w - float(font_std.width(t))) / 2, r.y + std::floor((r.h - float(font_std.height())) / 2));
             }
             if (hitch_shown()) {  // H1: Hitch Up / Unhitch
                 const SDL_FRect r = hitch_rect;

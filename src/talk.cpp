@@ -1,4 +1,5 @@
 #include <cstdlib>
+#include <cstdio>
 #include "talk.h"
 
 #include <algorithm>
@@ -63,7 +64,9 @@ const std::vector<std::string> kCats = {
     "angry_deadline", "haggle_ask", "haggle_yes", "haggle_firm", "haggle_walk", "call", "call_pay", "mystery", "mystery_hint1",
     "mystery_hint2", "bad_short", "bad_check", "payback", "find_ask", "find_done", "find_expired", "holiday", "legend",
     "legend_thank", "grownup", "tip", "extra_hp", "extra_handling", "twist", "pile_ask", "pile_sold", "pile_kept", "trade_ask", "trade_ask_goods", "trade_took", "trade_cash", "haggle_trade", "haggle_trade_goods", "pile_swap",
-    "pile_swap_goods", "pile_swap_took", "chassis_ask", "chassis_took", "service"};
+    "pile_swap_goods", "pile_swap_took", "chassis_ask", "chassis_took", "service",
+    "diag_symptom", "diag_where", "diag_hint1", "diag_hint2", "diag_hint3", "diag_listen", "diag_spot_on", "diag_ok", "diag_fumble",
+    "diag_tell", "diag_cold", "diag_last_shop", "diag_guess", "diag_comeback", "diag_comeback_done", "diag_root"};
 const std::vector<std::string> kJobSlots = {"lastcar", "mycar", "referrer", "part", "minutes", "fee", "offer", "price", "pay", "decal",
                                             "color", "wish", "upgrade", "rims", "tires", "hp", "handling", "where"};
 
@@ -460,7 +463,7 @@ const std::map<std::string, std::vector<Age>>& slot_ages() {
     static const std::vector<Age> all = {Age::teen, Age::young, Age::adult, Age::senior};
     static const std::map<std::string, std::vector<Age>> m = {
         {"car", all}, {"vehicle", all}, {"vehicles", all}, {"part", all}, {"minutes", all}, {"fee", all}, {"offer", all},
-        {"price", all}, {"fits", all}, {"mine", all}, {"pay", all}, {"decal", all}, {"color", all}, {"fav", all}, {"lastcar", all}, {"mycar", all},
+        {"price", all}, {"fits", all}, {"mine", all}, {"pay", all}, {"decal", all}, {"color", all}, {"fav", all}, {"thing", all}, {"lastcar", all}, {"mycar", all},
         {"player", all}, {"referrer", all}, {"wish", all}, {"upgrade", all}, {"rims", all}, {"tires", all}, {"hp", all},
         {"handling", all}, {"where", all}, {"sibling", all}, {"friend", all}, {"pet", all},
         {"kid", {Age::adult}},
@@ -702,10 +705,25 @@ std::string say(const Library& lib, State& st, const std::string& cat, const Ctx
     const Line* l = pick_line(lib, st, cat, c, rnd);
     if (!l) return {};
     if (c.person) if (auto it = st.said.find(c.person->id); it != st.said.end() && std::find(it->second.begin(), it->second.end(), l->id) != it->second.end())
+    {
         ++st.repeat_cats[cat];
+        if (std::getenv("GH_TALK_WHY")) std::printf("  again: %s %s: %s\n", c.person->id.c_str(), cat.c_str(), l->text.c_str());
+    }
     remember(st, c.person ? c.person->id : std::string(), l->id);
     if (then) *then = l->then;
     return fill(lib, l->text, c, rnd);
+}
+
+std::string holiday_part_theme(const std::string& name) {
+    std::string n = name;
+    while (!n.empty() && n.back() == ' ') n.pop_back();
+    static const std::map<std::string, std::string> themes = {
+        {"Reindeer Antlers", "christmas"}, {"Reindeer Nose", "christmas"}, {"Roof String Lights", "christmas"},
+        {"Grille Wreath", "christmas"}, {"Pumpkin Hood Ornament", "halloween"}, {"Mirror Bat Wings", "halloween"},
+        {"Cobweb", "halloween"}, {"Parade Flags", "july4"}, {"Bunny Ears", "easter"}, {"Bunny Tail", "easter"},
+        {"Cupid Hood Ornament", "valentine"}, {"Heart Lights", "valentine"}};
+    auto it = themes.find(n);
+    return it == themes.end() ? std::string() : it->second;
 }
 
 std::string short_car_name(const std::string& name, int car_id) {
@@ -1220,7 +1238,7 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
         int best = 0;
         for (int r = 1; r < 4; ++r) if (counts[r] > best) { best = counts[r]; region = r; }
     }
-    const bool mystery = !legacy_plain && follow.empty() && service.empty() && region != 2 && region != 0 && in.def && job.start.size() <= 6 &&
+    const bool mystery = !legacy_plain && !job.diag.is_object() && follow.empty() && service.empty() && region != 2 && region != 0 && in.def && job.start.size() <= 6 &&
                          st.counter - st.last_mystery >= 5 && rnd() < 0.12f;
     if (mystery) { t["mystery"] = true; t["region"] = region; st.last_mystery = st.counter; }
     const bool force_haggle = std::getenv("GH_HAGGLE") != nullptr;  // tests and screenshots: every customer haggles
@@ -1462,8 +1480,18 @@ PickupResult pickup(const Library& lib, State& st, const Job& j, const Pickup& p
     if (!asked_paint && p.paint_out >= 0 && p.paint_in >= 0 && p.paint_out != p.paint_in)
         notice = p.paint_out == fav ? "paint_fav" : "paint_new";
     else if (p.worn_out < p.worn_in && !asked_paint) notice = "rust";
-    else if (p.upgrades > 0) notice = "upgrade";
-    else if (p.decals > 0) notice = "decal";
+    else if (!p.holiday_part.empty() && !holiday_part_theme(p.holiday_part).empty()) {  // holiday pick T2
+        notice = "holiday_" + holiday_part_theme(p.holiday_part);
+        std::string thing = p.holiday_part;
+        for (auto& ch : thing) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+        c.slots["thing"] = thing;
+    } else if (p.upgrades > 0) notice = "upgrade";
+    else if (!p.holiday_decal.empty()) {
+        notice = "holiday_decal";
+        std::string thing = p.holiday_decal;
+        for (auto& ch : thing) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+        c.slots["thing"] = thing;
+    } else if (p.decals > 0) notice = "decal";
     // How it went (B9).
     std::string result = "good";
     if (p.seconds > expect * 2) result = "slow";
@@ -1975,5 +2003,7 @@ std::vector<std::string> check_library(const Library& lib) {
         }
     return bad;
 }
+
+Ctx job_ctx(const Library& lib, const Job& j, const DressInput& in) { return ctx_for(lib, j, in); }
 
 }  // namespace gh::talk

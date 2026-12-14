@@ -521,6 +521,7 @@ nlohmann::json job_to_json(const Job& j) {
     if (!j.person.empty()) o["person"] = j.person;
     if (!j.person_mood.empty()) o["person_mood"] = j.person_mood;
     if (j.talk.is_object()) o["talk"] = j.talk;
+    if (j.diag.is_object()) o["diag"] = j.diag;
     return o;
 }
 
@@ -559,6 +560,7 @@ std::optional<Job> job_from_json(const nlohmann::json& o) {
         j.person = o.value("person", std::string());
         j.person_mood = o.value("person_mood", std::string());
         if (o.contains("talk") && o["talk"].is_object()) j.talk = o["talk"];
+        if (o.contains("diag") && o["diag"].is_object()) j.diag = o["diag"];
         return j;
     } catch (const std::exception&) {
         return std::nullopt;

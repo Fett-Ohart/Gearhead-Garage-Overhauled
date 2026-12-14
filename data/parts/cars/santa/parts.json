@@ -2020,6 +2020,126 @@
      }
     }
    ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 160
+    },
+    {
+     "tag": 301,
+     "value": "Plaid Seat Blanket"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$cozy_blanket"
+    },
+    {
+     "tag": 305,
+     "value": 4.0
+    },
+    {
+     "tag": 306,
+     "value": 30.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 161
+    },
+    {
+     "tag": 301,
+     "value": "Velvet Seat Cushion"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$cozy_cushion"
+    },
+    {
+     "tag": 305,
+     "value": 5.0
+    },
+    {
+     "tag": 306,
+     "value": 40.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
   }
  ],
  "patch": [
@@ -2108,6 +2228,8 @@
   }
  ],
  "interior": [
-  "$pit"
+  "$pit",
+  "$cozy_blanket",
+  "$cozy_cushion"
  ]
 }

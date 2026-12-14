@@ -73,6 +73,18 @@ TYPES = {
     'CB Antenna': ('cb_antenna', 'antenna', 'uniform', 181),
     'Roof Rack': ('roof_rack', 'roof', 'fit', 182),
     'Tow Hitch': ('tow_hitch', 'hitch', 'uniform', 1080),
+    # holiday bolt-ons (holiday picks P1-P6, tools/parts/holiday_parts.py): for the player's own cars too
+    'Reindeer Antlers': ('reindeer_antlers', 'roof', 'fit', None),
+    'Roof String Lights': ('roof_string_lights', 'roof', 'fit', None),
+    'Bunny Ears': ('bunny_ears', 'roof', 'uniform', None),
+    'Reindeer Nose': ('reindeer_nose', 'radiator', 'uniform', None),
+    'Grille Wreath': ('grille_wreath', 'radiator', 'uniform', None),
+    'Pumpkin Hood Ornament': ('pumpkin_hood_ornament', 'hood_top', 'uniform', None),
+    'Cupid Hood Ornament': ('cupid_hood_ornament', 'hood_top', 'uniform', None),
+    'Cobweb': ('cobweb', 'windshield_r', 'fit', None),
+    'Heart Lights': ('heart_lights', 'windshield_r', 'fit', None),
+    'Parade Flags': ('parade_flags', 'bumper_f', 'fit', None),
+    'Bunny Tail': ('bunny_tail', 'bumper_r', 'uniform', None),
 }
 # Spots made from a kit part's box: the part type that marks it (first found on the car) and the anchor used to
 # carry it over to cars without that kit part.

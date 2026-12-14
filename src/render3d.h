@@ -72,6 +72,7 @@ public:
         bool spot_glow = false;  // Attach Glow (Enhanced): every part drawn see-through in its tint, tint alpha = strength
         bool ground = false;  // takes the outdoor shadows and lamp pools (the car lot / auction scene)
         bool scene = false;   // look 3: always part of the surroundings (the bay while a car drives out of it)
+        float grime = 0.0f;   // look 3: 0 clean .. 1 filthy; road grime over paint and body (set_grime_texture's pattern)
     };
     // Outdoor light for the Enhanced car lot and auction: soft shadows under cars on the ground, a light color
     // over everything (time of day) and pools of lamp light. Off (on = false) everywhere else.
@@ -94,6 +95,9 @@ public:
     void set_env(const Env& e) { env_ = e; }
     // Cutaway: vehicle items (not the scene) lose everything on the far side of a world-space plane; kept where
     // a*x + b*y + c*z + d >= 0. Off until set again with on = false.
+    // look 3's grime pattern, tiled over a vehicle in its own space (about every 1.6 m): red = dirt, green = streaks
+    // that run down the sides. Without one, a built-in noise pattern is used. RGBA8, any power-of-two size.
+    void set_grime_texture(int w, int h, const uint8_t* rgba);
     void set_clip(bool on, float a = 0, float b = 0, float c = 0, float d = 0) {
         clip_on_ = on; clip_[0] = a; clip_[1] = b; clip_[2] = c; clip_[3] = d;
     }
@@ -121,7 +125,7 @@ private:
                             *l3_post_ = nullptr;
     SDL_GPUSampler *l3_clamp_ = nullptr, *l3_cmp_ = nullptr, *l3_mip_ = nullptr;
     SDL_GPUTexture *l3_shadow_ = nullptr, *l3_cube_ = nullptr, *l3_cube_depth_ = nullptr, *l3_no_cube_ = nullptr,
-                   *l3_no_shadow_ = nullptr, *l3_black_ = nullptr;
+                   *l3_no_shadow_ = nullptr, *l3_black_ = nullptr, *l3_grime_ = nullptr;
     std::shared_ptr<GpuModel> l3_dome_;  // sky dome behind the reflection map's faces outdoors
     std::string l3_cube_key_;            // what the reflection map shows now (re-taken when it changes)
     SDL_Renderer* r2d_;
