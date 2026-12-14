@@ -1778,12 +1778,13 @@ def cargo_van(name, *, L, W, axf, axr, R, tw, ys, yh, yb, yg, yr, xa, xw, xb, no
     doors = ["Left Front Door", "Right Front Door"]
     if slide:
         x0, x1 = slide
-        m.outline("Right Sliding Door", corner_box(x0, x1, ys + 4, min(top - 6, yg + 4), 2.0), -(zc + 0.5), -(zc - 0.5),
-                  rot=(prof.lean, 0, 0), smooth=True, paint=True)
+        # on +z: the curb side, the car's right as the game shows it (kit.swap_sides names it "Right" at the end)
+        m.outline("Left Sliding Door", corner_box(x0, x1, ys + 4, min(top - 6, yg + 4), 2.0), zc - 0.5, zc + 0.5,
+                  rot=(-prof.lean, 0, 0), smooth=True, paint=True)
         zh = prof.side_z(yb - 4.5)
-        m.span("Right Sliding Door Handle", "Box", x1 - 9, x1 - 3, yb - 6, yb - 3, -(zh + 2.2), -(zh + 1.0), color=BLACK)
-        parts["Right Sliding Door Handle"] = "Right Sliding Door"
-        doors.append("Right Sliding Door")
+        m.span("Left Sliding Door Handle", "Box", x1 - 9, x1 - 3, yb - 6, yb - 3, zh + 1.0, zh + 2.2, color=BLACK)
+        parts["Left Sliding Door Handle"] = "Left Sliding Door"
+        doors.append("Left Sliding Door")
     for side, sz in (("Left", 1), ("Right", -1)):
         m.span(f"{side} Rear Door", "Box", xr - 1, xr, ys + 4, top - 4, *sorted((sz * 0.5, sz * (hw - 3))), paint=True)
         if rear_glass:

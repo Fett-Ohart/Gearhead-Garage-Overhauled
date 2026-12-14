@@ -225,6 +225,10 @@ def _bad_side(p):
         "Handle" in p["name"] or p["finish"] == LIGHT
 
 
+def _part_exists(m, part):
+    return any(q["name"] == part or q.get("part") == part for q in m.pieces)
+
+
 def _strip(m, body, name, x0, x1, y, depth=1.0, h=1.6, color=CHROME, out=0.3, steps=1):
     """A strip along the left body side from x0 to x1 at height y (split into steps boxes following the side),
     mirrored to the right. Each box goes on the part it lies on."""
@@ -253,6 +257,8 @@ def _strip(m, body, name, x0, x1, y, depth=1.0, h=1.6, color=CHROME, out=0.3, st
         else:
             part_r = dict(node=FRAME)
         m.add("Left " + nm, "Box", ((xa + xb) / 2, y, zc), (ln, h, depth), color=color, rot=(0, -ang, 0), **on, edge=0)
+        if "part" in part_r and not _part_exists(m, part_r["part"]):
+            continue  # a door on one side only (a van's sliding door): no trim made up on the other side
         m.add("Right " + nm, "Box", ((xa + xb) / 2, y, -zc), (ln, h, depth), color=color, rot=(0, ang, 0), **part_r, edge=0)
         made.append(nm)
     return made
@@ -672,7 +678,8 @@ def shut_lines(m, body, g):
             base = d[len("Left "):]
             nm = f"{base} Shut Line {k + 1}"
             _tube(m, "Left " + nm, pts, part=d)
-            _tube(m, "Right " + nm, [(a, b, -c) for a, b, c in pts], part="Right " + base)
+            if _part_exists(m, "Right " + base):  # (a door on one side only: no shut line on the other)
+                _tube(m, "Right " + nm, [(a, b, -c) for a, b, c in pts], part="Right " + base)
 
 
 def _lid_secs(p):
