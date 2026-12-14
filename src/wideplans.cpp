@@ -60,7 +60,7 @@ const WidePlan* wide_plan(const std::string& screen) {
     static const WidePlan ws = workshop(), cl = carlot(), au = auction(), jy = junkyard(), si = signin(), ed = editor();
     if (screen == "editor" || screen == "modeler") return &ed;
     if (screen == "workshop") return &ws;
-    if (screen == "carlot") return &cl;
+    if (screen == "carlot" || screen == "truckyard") return &cl;  // the Truck Yard uses the car lot's frame
     if (screen == "auction") return &au;
     if (screen == "junkyard") return &jy;
     if (screen == "signin") return &si;
