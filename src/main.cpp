@@ -8403,7 +8403,7 @@ int main(int argc, char** argv) {
 
 
     // Tool helper (tools/manual_parts.py, Shop Manual L2): a turning picture of every Parts Glossary part, each a strip
-    // of gh::kGlossaryFrames square frames on the Workshop grey, drawn from the first official vehicle
+    // of gh::kGlossaryFrames square frames on the Workshop gray, drawn from the first official vehicle
     // that has the part (the glossary's own order), saved as <dir>/<slug>.png; then the game quits.
     if (!opt.part_sheets.empty() && r3d.ok()) {
         constexpr int S = 96, F = gh::kGlossaryFrames;
@@ -8460,8 +8460,8 @@ int main(int argc, char** argv) {
                     std::copy(std::begin(red), std::end(red), std::begin(it.paint));
                     it.show_open = true;
                     it.hidden_nodes = &hid;
-                    const float grey[4] = {0.30f, 0.29f, 0.30f, 1};  // the Workshop's own grey: dark parts still show
-                    SDL_Texture* shot = r3d.draw(S, S, bc, {it}, grey, nullptr);
+                    const float gray[4] = {0.30f, 0.29f, 0.30f, 1};  // the Workshop's own gray: dark parts still show
+                    SDL_Texture* shot = r3d.draw(S, S, bc, {it}, gray, nullptr);
                     SDL_Texture* frame = shot ? SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET, S, S) : nullptr;
                     ok = false;
                     if (frame) {
