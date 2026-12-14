@@ -783,6 +783,44 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Imag
                 b.quad({xc - pw / 2, yc - ph / 2, z}, {xc + pw / 2, yc - ph / 2, z}, {xc + pw / 2, yc + ph / 2, z}, {xc - pw / 2, yc + ph / 2, z}, 1, 1, 0, 0);
             }
         }
+        if (looks.certificate >= 1) {  // R4: the rank certificate, framed on the left wall over the fridge spot
+            Image im;
+            im.width = 96; im.height = 72;
+            im.rgba.resize(size_t(im.width * im.height * 4));
+            // seal colors by rank: Novice bronze, Handy silver, Expert gold, Mekada blue, Master red, Grand purple
+            static const uint8_t seal[7][3] = {{150, 110, 60}, {170, 110, 60}, {185, 188, 195}, {225, 180, 60},
+                                               {60, 110, 200}, {190, 40, 40}, {120, 60, 170}};
+            const uint8_t* sc = seal[std::clamp(looks.certificate, 0, 6)];
+            for (int y = 0; y < im.height; ++y)
+                for (int x = 0; x < im.width; ++x) {
+                    float r = 238, g = 230, bl = 205;  // cream paper
+                    const int e = std::min({x, y, im.width - 1 - x, im.height - 1 - y});
+                    if (e < 3) { r = 60; g = 40; bl = 25; }                                  // dark wood frame
+                    else if (e == 6 || e == 8) { r = 175; g = 140; bl = 70; }                 // gold double rule
+                    if (y >= 14 && y <= 18 && x > 22 && x < 74 && (x / 4) % 4 != 3) { r = 70; g = 55; bl = 45; }  // the heading
+                    for (int row : {28, 34, 40})                                                    // lines of small print
+                        if (y >= row && y <= row + 1 && x > 16 && x < 80 && (x / 3) % 5 != 4) { r = 120; g = 110; bl = 100; }
+                    const float dx = float(x) - 24, dy = float(y) - 54;  // the seal, bottom left
+                    if (dx * dx + dy * dy < 64) { r = sc[0]; g = sc[1]; bl = sc[2]; }
+                    if (dx * dx + dy * dy < 20) { r = sc[0] * 0.8f; g = sc[1] * 0.8f; bl = sc[2] * 0.8f; }
+                    for (int s = 0; s <= std::clamp(looks.cert_step, 0, 2); ++s) {  // a gold star for each step
+                        const float sx = float(x) - (48 + 9 * s), sy = float(y) - 55;
+                        if (std::fabs(sx) + std::fabs(sy) * 0.8f < 3.2f) { r = 220; g = 175; bl = 40; }
+                    }
+                    if (y == 60 && x > 58 && x < 82) { r = 40; g = 40; bl = 60; }  // the signature line
+                    uint8_t* p = &im.rgba[size_t((y * im.width + x) * 4)];
+                    p[0] = uint8_t(std::clamp(r, 0.0f, 255.0f)); p[1] = uint8_t(std::clamp(g, 0.0f, 255.0f));
+                    p[2] = uint8_t(std::clamp(bl, 0.0f, 255.0f)); p[3] = 255;
+                }
+            for (int y = 0; y < im.height; ++y)  // the left wall's quad shows the picture mirrored: flip it back
+                for (int x = 0; x < im.width / 2; ++x)
+                    for (int c = 0; c < 4; ++c)
+                        std::swap(im.rgba[size_t((y * im.width + x) * 4 + c)], im.rgba[size_t((y * im.width + im.width - 1 - x) * 4 + c)]);
+            textures.push_back(std::move(im));
+            const float cw = 0.5f * M, ch = cw * 0.75f, xc = cx - hx * 0.62f + 0.35f * M, yc = y0 + 1.95f * M, z = z0 + 0.8f;
+            b.begin("bay:left:certificate", 1, 1, 1, int(textures.size()) - 1);
+            b.quad({xc - cw / 2, yc - ch / 2, z}, {xc + cw / 2, yc - ch / 2, z}, {xc + cw / 2, yc + ch / 2, z}, {xc - cw / 2, yc + ch / 2, z}, 1, 1, 0, 0);
+        }
         if (looks.lights) {  // two more fluorescent fixtures along the side walls
             for (int k = 0; k < 2; ++k) {
                 const float lz = k ? z1 - 0.9f * M : z0 + 0.9f * M, ly = y1 - 0.35f * M;

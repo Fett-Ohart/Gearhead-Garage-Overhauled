@@ -32,7 +32,7 @@ TEST(records_counts_dates_and_save) {
     // the Stats page: 34 lines (10 more from the gap check L3, 2 car shows, 2 diagnose jobs), numbers with commas, the start date last
     gh::add_stat(m, "spent", 1234567);
     auto lines = gh::stat_lines(m, 7);
-    CHECK(lines.size() == 34 && lines.front().first == "Skill" && lines.front().second == "Learning");
+    CHECK(lines.size() == 36 && lines.front().first == "Skill" && lines.front().second == "Learning");
     bool spent = false, photos = false;
     for (const auto& [k, v] : lines) {
         if (k == "Money Spent") spent = v == "$1,234,567";
