@@ -575,7 +575,7 @@ def cmd_get(a):
             prune('vehicles', a.keep)
     with open(stamp_path, 'w') as f:
         json.dump({'base': binputs, 'time': time.time(), 'nearest': bool(stale),
-                   'vehicle_repo_deps': [d for d in deps if d[0] != 'pack'] + (veh.get('src', rsrc) if stale else rsrc)}, f)
+                   'vehicle_repo_deps': [d for d in deps if d[0] != 'pack'] + (veh.get('src', rsrc) if stale and veh else rsrc)}, f)
     log(f'asset pack ready in {out} ({time.time() - t_start:.0f} s)')
 
 
