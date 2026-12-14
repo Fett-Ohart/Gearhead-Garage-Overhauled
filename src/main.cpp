@@ -35,6 +35,7 @@
 #include "storyfaces.h"
 #include "lotlist.h"
 #include "hitch.h"
+#include "haul.h"
 #include "stocksheet.h"
 #include "storeroom.h"
 #include "wishlist.h"
@@ -2843,6 +2844,7 @@ int main(int argc, char** argv) {
     const SDL_FRect lotphoto_rect{110, 452, 110, 20};  // and Photo (L10), left of it
     const SDL_FRect hitch_rect{540, 452, 90, 20};      // H1: Hitch Up / Unhitch, right of the Lot List (Enhanced)
     size_t hitch_next = 0;                              // H1: the next lot car Hitch Up tries first (cycles)
+    const SDL_FRect haul_rect{6, 452, 98, 20};         // G3 hauling: Haul Board, left of Photo, on an own semi
     bool lot_list_open = false;
     bool lot_photo_wanted = false;
     int lot_list_scroll = 0;
@@ -4507,6 +4509,119 @@ int main(int argc, char** argv) {
         for (size_t j = 0; j < now.size(); ++j)
             if (now[j] == tow) lot_pos = j;
         lot_show();
+    };
+    // G3 hauling (haul.h): own semis run loads with hired drivers. Defs by car id for the day hook (sleeper, trailers).
+    std::map<int, gh::CarDef> haul_defs;
+    auto haul_def = [&](int car_id) -> const gh::CarDef* {
+        auto it = haul_defs.find(car_id);
+        if (it != haul_defs.end()) return &it->second;
+        const gh::CarInfo* ci = gh::find_car(car_infos, car_id);
+        gh::CarDef d;
+        std::string err;
+        if (!ci || !gh::load_cardef(pack_for(ci->folder), ci->folder, d, err)) return nullptr;
+        return &(haul_defs[car_id] = std::move(d));
+    };
+    auto haul_is_rig = [&](const gh::OwnedCar& c) {
+        const gh::CarInfo* ci = gh::find_car(car_infos, c.car_id);
+        return ci && ci->kind_id == "rig" && !c.job_car;
+    };
+    // The trailer hitched behind a rig and its type; "any" = none of yours (the shipper's own trailer).
+    auto haul_trailer = [&](gh::Mechanic& m, const gh::OwnedCar& rig, int& cn) -> std::string {
+        cn = 0;
+        for (const auto& c : m.cars)
+            if (c.towed_by == rig.career_num && !c.job_car)
+                if (const gh::CarInfo* ci = gh::find_car(car_infos, c.car_id); ci && ci->kind_id == "semi_trailer") {
+                    cn = c.career_num;
+                    return gh::haul::trailer_type(ci->folder);
+                }
+        return "any";
+    };
+    auto haul_sleeper = [&](const gh::OwnedCar& rig) {
+        const gh::CarDef* d = haul_def(rig.car_id);
+        if (!d) return false;
+        for (const auto& p : d->parts)
+            if (p.name.find("Sleeper") != std::string::npos &&
+                std::any_of(rig.parts.begin(), rig.parts.end(), [&](const gh::OwnedPart& o) { return o.id == p.id; })) return true;
+        return false;
+    };
+    // 0..1: how well kept the rig is (its parts' condition), and whether it is road ready (every part on).
+    auto haul_condition = [&](const gh::OwnedCar& rig) {
+        if (rig.parts.empty()) return 0.0f;
+        float sum = 0;
+        for (const auto& p : rig.parts) sum += float(p.condition) / 3.0f;
+        return sum / float(rig.parts.size());
+    };
+    auto haul_ready = [&](const gh::OwnedCar& rig) {
+        const gh::CarDef* d = haul_def(rig.car_id);
+        if (!d) return false;
+        size_t stock = 0;
+        for (const auto& p : d->parts) stock += !p.custom;
+        size_t on = 0;
+        for (const auto& p : rig.parts) on += p.bolted;
+        return on >= stock && haul_condition(rig) >= 0.3f;
+    };
+    gh::OwnedCar* haul_car_of = nullptr;  // set by haul_rig_shown
+    auto haul_rig_shown = [&]() -> gh::OwnedCar* {
+        gh::Mechanic* m = mech();
+        haul_car_of = nullptr;
+        if (!m || !settings.updated() || lot_overview || !car_gpu || !gh::haul::open(*m)) return nullptr;
+        auto lot = m->lot_cars();
+        if (lot_pos >= lot.size() || !haul_is_rig(*lot[lot_pos])) return nullptr;
+        return haul_car_of = lot[lot_pos];
+    };
+    // The Haul Board box chain for the semi on show: who drives it and what's on the road, then driver replies to
+    // hire, a driver for this rig, loads to pick (when you pick them yourself), and the pick switch.
+    auto haul_office = [&](gh::Mechanic& m, gh::OwnedCar& rig) {
+        const int day = gh::cal::day(m);
+        const std::string drv = gh::haul::driver_of(m, rig.career_num);
+        std::string t;
+        for (const auto& tr : gh::haul::trips(m)) {
+            std::string who = tr.driver;
+            for (const auto& s : m.staff) if (s.id == tr.driver) who = s.name;
+            t += (t.empty() ? "" : "\n") + who + " is hauling " + tr.load.cargo + " to " + tr.load.to + ", back on day " + std::to_string(tr.due + tr.late) + ".";
+        }
+        if (t.empty()) t = "No rigs on the road.";
+        const gh::Staff* me = nullptr;
+        for (const auto& s : m.staff) if (s.id == drv) me = &s;
+        t += "\n" + std::string(me ? me->name + " drives this rig. " + gh::staff::skill_hint(*me, std::max(0, day - me->hired_day)) : "Nobody drives this rig yet.");
+        int tcn = 0;
+        const std::string tt = haul_trailer(m, rig, tcn);
+        t += tt == "any" ? " No trailer of yours is hitched, so it hauls in the shipper's trailer (they keep a cut)." : " It pulls a " + gh::haul::type_label(tt) + ".";
+        if (!haul_ready(rig)) t += "\nIt isn't road ready: every stock part has to be on, and in fair shape.";
+        const size_t nb = gh::haul::board(m).size(), nd = gh::haul::drivers(m).size();
+        t += "\n" + std::to_string(nb) + (nb == 1 ? " load" : " loads") + " on the board. " + std::to_string(nd) + (nd == 1 ? " driver" : " drivers") + " on the payroll.";
+        show(gh::Dialog::message(gh::Dialog::Style::game, "Haul Board", t));
+        for (const auto& a : gh::haul::driver_ads(m)) {
+            const bool greedy = a.who.base_pay > gh::haul::kFairBase * 1.5f;
+            const std::string q = a.who.name + " answered your driver ad.\nAsks $" + money(a.who.base_pay) + " a load and " +
+                                  std::to_string(int(std::lround(a.who.share * 100))) + "% of the pay" + (greedy ? " (far more than usual)" : "") + ".\nHire them?";
+            if (const gh::talk::Person* face = talk_lib.person(a.who.person); face && !face->portraits.empty())
+                show(gh::Dialog::job("Help Wanted", q, gh::talk::portrait(*face, greedy ? "smug" : "happy", pack), "", "$" + money(a.who.base_pay),
+                                     "haulhire:" + a.who.id, {"yes", "no"}, a.who.name));
+            else show(gh::Dialog::confirm(gh::Dialog::Style::game, "Help Wanted", q, "haulhire:" + a.who.id));
+        }
+        if (!me)
+            for (const auto* s : gh::haul::drivers(m))
+                if (std::none_of(m.cars.begin(), m.cars.end(), [&](const gh::OwnedCar& c) { return gh::haul::driver_of(m, c.career_num) == s->id; })) {
+                    show(gh::Dialog::confirm(gh::Dialog::Style::game, "Haul Board", "Put " + s->name + " in this rig?", "haulassign:" + s->id + ":" + std::to_string(rig.career_num)));
+                    break;
+                }
+        if (me && gh::haul::player_picks(m) && !gh::haul::on_road(m, rig.career_num) && haul_ready(rig)) {
+            auto b = gh::haul::board(m);
+            const bool sleeper = haul_sleeper(rig);
+            for (int k = 0; k < 3; ++k) {
+                const int i = gh::haul::best_load(b, tt, sleeper);
+                if (i < 0) break;
+                const auto& l = b[size_t(i)];
+                show(gh::Dialog::confirm(gh::Dialog::Style::game, "Haul Board", std::string(gh::haul::run_label(l.run)) + " run, " + std::to_string(l.days) +
+                     (l.days == 1 ? " day: " : " days: ") + l.cargo + " from " + l.from + " to " + l.to + (l.kind.empty() ? "" : " (" + l.kind + ")") +
+                     ". Pays $" + money(l.pay) + ".\nSend " + me->name + "?", "haulload:" + std::to_string(rig.career_num) + ":" + std::to_string(l.id)));
+                b.erase(b.begin() + i);
+            }
+        }
+        show(gh::Dialog::confirm(gh::Dialog::Style::game, "Haul Board", gh::haul::player_picks(m) ? "You pick every load. Let the drivers pick their own again?"
+                                                                                                : "Drivers pick the best load for their rig on their own. Pick every load yourself instead?",
+                                 "haulpick"));
     };
     // Enhanced JunkYard rows (V4 pick and pull, yardscene.h): every wreck drawn in its slot with only the parts it
     // still has, on cinder blocks; the camera walks the lane to the part on show, lit up gold.
@@ -7700,6 +7815,44 @@ int main(int argc, char** argv) {
             }
             save_mech_raw();
         }
+        if (purpose.rfind("haul", 0) == 0 && mech()) {  // G3 hauling: hire a driver, put them in a rig, send a load, who picks
+            gh::Mechanic* m = mech();
+            const auto colon = purpose.find(':');
+            const std::string kind = purpose.substr(0, colon), arg = colon == std::string::npos ? "" : purpose.substr(colon + 1);
+            const int day = gh::cal::day(*m);
+            if (kind == "haulhire" && button == "yes") {
+                const auto ads = gh::haul::driver_ads(*m);
+                for (size_t k = 0; k < ads.size(); ++k)
+                    if (ads[k].who.id == arg && gh::haul::hire_driver(*m, k, day)) {
+                        gh::add_stat(*m, "drivers_hired");
+                        if (haul_car_of && gh::haul::driver_of(*m, haul_car_of->career_num).empty()) gh::haul::assign(*m, arg, haul_car_of->career_num);
+                        show(gh::Dialog::message(gh::Dialog::Style::game, "Haul Board", ads[k].who.name + " is on the payroll. They take loads with the rig they're given and report once a week."));
+                        break;
+                    }
+            }
+            if (kind == "haulassign" && button == "yes") {
+                const auto c2 = arg.find(':');
+                if (c2 != std::string::npos) gh::haul::assign(*m, arg.substr(0, c2), std::atoi(arg.c_str() + c2 + 1));
+            }
+            if (kind == "haulload" && button == "yes") {
+                const auto c2 = arg.find(':');
+                const int cn = std::atoi(arg.c_str()), id = c2 == std::string::npos ? 0 : std::atoi(arg.c_str() + c2 + 1);
+                for (auto& c : m->cars)
+                    if (c.career_num == cn) {
+                        int tcn = 0;
+                        haul_trailer(*m, c, tcn);
+                        if (gh::haul::start(*m, gh::haul::driver_of(*m, cn), cn, tcn, id, day)) {
+                            sounds.play("sound/Sound16/misc/cashreg.wav");
+                            lot_show();
+                            if (car_gpu) place_car();
+                        }
+                        break;
+                    }
+            }
+            if (kind == "haulpick" && button == "yes") gh::haul::set_player_picks(*m, !gh::haul::player_picks(*m));
+            if (kind == "haulfire" && button == "yes") gh::haul::fire_driver(*m, arg);
+            save_mech_raw();
+        }
         if (purpose == "buildbay" && button == "yes" && mech()) {  // shop growth: another bay (G1)
             gh::Mechanic* m = mech();
             const int price = gh::bays::build_price(m->bays);
@@ -8883,6 +9036,12 @@ int main(int argc, char** argv) {
             else lot_photo_wanted = true;  // run_shortcut comes later in the file
             return;
         }
+        if (ui.current_name() == "carlot" && in_rect(haul_rect, p) && haul_rig_shown()) {  // G3: the Haul Board
+            ui.mouse_up(-1, -1);
+            sounds.play(ui.click_sound());
+            haul_office(*mech(), *haul_car_of);
+            return;
+        }
         if (ui.current_name() == "carlot" && in_rect(hitch_rect, p) && hitch_shown()) {
             ui.mouse_up(-1, -1);
             sounds.play(ui.click_sound());
@@ -9859,6 +10018,73 @@ int main(int argc, char** argv) {
             save_mech_raw();
         }
     };
+    // G3 hauling (haul.h): each game day new loads go up, drivers with an idle road-ready rig take the best one for
+    // it (unless you pick them yourself), and rigs on the road come home, run late or break down. News goes in the
+    // Shop Floor box with the crew's. A rig comes back with wear on a few parts (D2).
+    gh::cal::on_new_day([&](gh::Mechanic& m, int d) {
+        if (&m != mech() || !settings.updated() || !gh::haul::open(m)) return;
+        auto rnd = [] { return SDL_randf(); };
+        gh::haul::daily_board(m, d, current_month(), rnd);
+        auto by_cn = [&](int cn) -> gh::OwnedCar* {
+            for (auto& c : m.cars) if (c.career_num == cn) return &c;
+            return nullptr;
+        };
+        if (!gh::haul::player_picks(m)) {
+            int out = int(gh::haul::trips(m).size());
+            for (auto& c : m.cars) {
+                if (out >= gh::haul::max_out(m, 0)) break;
+                if (!haul_is_rig(c) || c.in_workshop || c.parked_bay >= 0 || gh::haul::on_road(m, c.career_num) || !haul_ready(c)) continue;
+                const std::string drv = gh::haul::driver_of(m, c.career_num);
+                if (drv.empty()) continue;
+                int tcn = 0;
+                const std::string tt = haul_trailer(m, c, tcn);
+                const auto b = gh::haul::board(m);
+                const int i = gh::haul::best_load(b, tt, haul_sleeper(c));
+                if (i >= 0 && gh::haul::start(m, drv, c.career_num, tcn, b[size_t(i)].id, d)) {
+                    ++out;
+                    for (const auto& s : m.staff)
+                        if (s.id == drv) crew_news.push_back(s.name + " took a load of " + b[size_t(i)].cargo + " to " + b[size_t(i)].to + ".");
+                }
+            }
+        }
+        const auto evs = gh::haul::day(m, d, rnd,
+            [&](int cn) { const gh::OwnedCar* c = by_cn(cn); return c ? haul_condition(*c) : 1.0f; },
+            [&](int cn) { const gh::OwnedCar* c = by_cn(cn); return !c || haul_condition(*c) >= 0.4f; });
+        for (const auto& e : evs) {
+            m.cash += e.cash;
+            if (e.cash > 0) gh::add_stat(m, "earned", e.cash); else if (e.cash < 0) gh::add_stat(m, "spent", -e.cash);
+            if (e.kind == gh::haul::Event::Kind::back)
+                if (gh::OwnedCar* c = by_cn(e.rig); c && !c->parts.empty()) {  // D2: worn brakes, tires, lights...
+                    const int n = int(std::lround(e.wear * 6.0f));
+                    for (int k = 0; k < n; ++k) {
+                        auto& p = c->parts[size_t(SDL_rand(int(c->parts.size())))];
+                        p.condition = std::max(0, p.condition - 1);
+                    }
+                }
+            crew_news.push_back(e.text + (e.kind == gh::haul::Event::Kind::back ? " The shop made $" + money(e.cash) + "." : ""));
+        }
+        if (!evs.empty()) save_mech_raw();
+    });
+    gh::cal::on_new_week([&](gh::Mechanic& m, int d) {  // G3: driver ads and the weekly haul report
+        if (&m != mech() || !settings.updated() || !gh::haul::open(m)) return;
+        std::vector<std::pair<std::string, std::string>> faces;
+        for (const auto& p : talk_lib.cast)
+            if (p.has_role("driver") && !p.portraits.empty()) faces.push_back({p.id, p.name});
+        const bool any_rig = std::any_of(m.cars.begin(), m.cars.end(), [&](const gh::OwnedCar& c) { return haul_is_rig(c); });
+        if (any_rig) gh::haul::weekly_driver_ads(m, d, [] { return SDL_randf(); }, faces);
+        int fresh = 0;
+        for (const auto& a : gh::haul::driver_ads(m)) fresh += a.until == d + 10;
+        if (fresh > 0) crew_news.push_back("Driver wanted: " + std::to_string(fresh) + (fresh == 1 ? " reply" : " replies") + ". Click Haul Board on a semi in the Car Lot.");
+        const auto r = gh::haul::weekly(m, d);
+        if (r.loads > 0 || r.breakdowns > 0) {
+            std::string t = "Haul report: " + std::to_string(r.loads) + (r.loads == 1 ? " load" : " loads") + (r.late ? ", " + std::to_string(r.late) + " late" : "") +
+                            ". In $" + money(r.gross) + ", fuel $" + money(r.fuel) + ", drivers $" + money(r.wages) + (r.repairs > 0 ? ", road calls and fines $" + money(r.repairs) : "") +
+                            ". The shop's share: $" + money(r.net) + ".";
+            for (const auto& l : r.lines) t += "\n" + l;
+            crew_news.push_back(t);
+        }
+        save_mech_raw();
+    });
     gh::cal::on_new_week([&](gh::Mechanic& m, int d) {
         if (&m != mech() || !settings.updated()) return;
         const bool magazine = m.crew.is_object() && m.crew.value("magazine", false);
@@ -13011,6 +13237,16 @@ int main(int argc, char** argv) {
                                                    int(forsale_rect.w) - 6);
                 font_std.draw(draw, t, forsale_rect.x + (forsale_rect.w - float(font_std.width(t))) / 2,
                               forsale_rect.y + std::floor((forsale_rect.h - float(font_std.height())) / 2));
+            }
+            if (haul_rig_shown()) {  // G3: Haul Board on an own semi
+                const SDL_FRect r = haul_rect;
+                set_rgba(card_edge, 255);
+                rect_at(ren, draw, r);
+                set_rgba(card_fill, 220);
+                SDL_FRect in{r.x + 1, r.y + 1, r.w - 2, r.h - 2};
+                fill_at(ren, draw, in);
+                const std::string t = font_std.fit("Haul Board", int(r.w) - 6);
+                font_std.draw(draw, t, r.x + (r.w - float(font_std.width(t))) / 2, r.y + std::floor((r.h - float(font_std.height())) / 2));
             }
             if (hitch_shown()) {  // H1: Hitch Up / Unhitch
                 const SDL_FRect r = hitch_rect;
