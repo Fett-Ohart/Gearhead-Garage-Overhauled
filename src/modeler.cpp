@@ -4751,6 +4751,7 @@ void ModelCreator::remove_point() {
 }
 
 void ModelCreator::reset(ModelDoc d, std::string file_stem) {
+    person_mode = false;
     doc = std::move(d);
     file = std::move(file_stem);
     selected = doc.pieces.empty() ? -1 : 0;
@@ -7652,6 +7653,36 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
         button("tapply", "APPLY");
         button("tcancel", "CANCEL");
     }
+    if (person_mode) {  // G6: the person's rows in the list, a summary where the shapes and fields were
+        const SDL_Rect pl = person_panel();
+        d.fill_rect(fr(pl), kWhite);
+        d.fill_rect({float(pl.x), float(pl.y), float(pl.w), float(kHeaderH)}, kHeader);
+        d.frame_rect(fr(pl), kBlue);
+        d.fill_rect({float(pl.x), float(pl.y + kHeaderH), float(pl.w), 1}, kBlue);
+        lt.draw(d, "PERSON", float(pl.x + 6), float(pl.y + (kHeaderH - lt.height()) / 2));
+        const auto rows = person_rows(person);
+        const float top = float(pl.y + kHeaderH + 2);
+        for (size_t r = 0; r < rows.size(); ++r) {
+            const float ry = top + float(r) * kPersonRowH;
+            if (r % 2) d.fill_rect({float(pl.x + 1), ry, float(pl.w - 2), float(kPersonRowH)}, {244, 246, 252, 255});
+            lt.draw(d, rows[r].label, float(pl.x + 6), ry + (kPersonRowH - lt.height()) / 2.0f);
+            const std::string v = lt.fit(rows[r].value, pl.w - 110);
+            lt.draw(d, v, float(pl.x + pl.w - 8 - lt.width(v)), ry + (kPersonRowH - lt.height()) / 2.0f);
+        }
+        d.fill_rect(fr(kInfo), kWhite);
+        d.frame_rect(fr(kInfo), kBlue);
+        const SDL_Rect pi = kInfo;
+        const std::string nm = person_name(person).empty() ? std::string("Person") : person_name(person);
+        f.dialog.draw(d, f.dialog.fit(nm, pi.w - 16), float(pi.x + 8), float(pi.y + 8));
+        static const char* ages[] = {"young", "grown-up", "senior"};
+        static const char* builds[] = {"slim", "average", "heavy"};
+        const std::string who = std::string(person.teen ? "teen" : ages[std::clamp(person.age, 0, 2)]) + " " +
+                                (person.woman ? "woman" : "man") + ", " + builds[std::clamp(person.build, 0, 2)] + " build";
+        lt.draw(d, who, float(pi.x + 8), float(pi.y + 40));
+        const std::string use = person_in_crowd(person) && person_in_crew(person) ? "In the auction crowd and the crew ads"
+                                : person_in_crew(person) ? "In the crew ads" : person_in_crowd(person) ? "In the auction crowd" : "Kept, not shown in the game";
+        lt.draw(d, use, float(pi.x + 8), float(pi.y + 56));
+    }
     if (!status.empty()) lt.draw(d, lt.fit(status, 170), 12, 452);
 }
 
@@ -7801,6 +7832,51 @@ void ModelCreator::leave_part_mode() {
     part_mode = false;
     bolt_mode = false;
     reset(starter_model());
+}
+
+void ModelCreator::new_person(uint32_t seed) {
+    if (part_mode) { part_mode = false; bolt_mode = false; }
+    ModelDoc d;
+    d.name = "Person";
+    reset(std::move(d));
+    person_mode = true;
+    person = new_own_person(seed);
+    person_file.clear();
+    doc.name = person_name(person);
+    status.clear();
+}
+
+void ModelCreator::open_person(const PersonLook& p, const std::string& stem) {
+    new_person(1);
+    person = p;
+    person_file = stem;
+    doc.name = person_name(person).empty() ? stem : person_name(person);
+    dirty_ = false;
+    ++version_;
+}
+
+SDL_Rect ModelCreator::person_panel() {  // the pieces list and the shapes box together
+    return {kList.x, kList.y, kList.w, kShapes.y + kShapes.h - kList.y};
+}
+
+int ModelCreator::person_row_at(float x, float y) const {
+    if (!person_mode) return -1;
+    const SDL_Rect l = person_panel();
+    const float top = float(l.y + kHeaderH + 2);
+    if (x < float(l.x) || x >= float(l.x + l.w) || y < top) return -1;
+    const int r = int((y - top) / float(kPersonRowH));
+    return r < int(person_rows(person).size()) ? r : -1;
+}
+
+bool ModelCreator::person_click(float x, float y) {
+    const int r = person_row_at(x, y);
+    if (r < 0) return false;
+    const auto rows = person_rows(person);
+    person_step(person, rows[size_t(r)].id, 1, uint32_t(SDL_GetTicks()) * 2654435761u + uint32_t(version_));
+    doc.name = person_name(person);
+    dirty_ = true;
+    ++version_;
+    return true;
 }
 
 void ModelCreator::set_spot(const std::string& spot) {
