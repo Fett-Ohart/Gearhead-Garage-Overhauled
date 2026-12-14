@@ -156,19 +156,22 @@ And {color}. Fresh paint for spring.
 
 ; ---------------- extras: wheels, power, handling, removal ----------------
 @extra_wheels
-And it needs new wheels. {rims} rims, {tyres} tyres.
-Wheels first. {rims} rims with {tyres} tyres.
-Put it on {rims} rims and {tyres} tyres. Then I'll be happy.
-And the wheels look sad. {rims} rims, {tyres} tyres, please.
-Oh, and I've had my eye on {rims} rims with {tyres} tyres.
-And {rims} rims on {tyres} tyres. Every corner.
-And {rims} rims, please, with {tyres} tyres. {friend} has them. I want them more.
+And it needs new wheels. {rims} rims, {tires} tires.
+Wheels first. {rims} rims with {tires} tires.
+Put it on {rims} rims and {tires} tires. Then I'll be happy.
+And the wheels look sad. {rims} rims, {tires} tires, please.
+Oh, and I've had my eye on {rims} rims with {tires} tires.
+And {rims} rims on {tires} tires. Every corner.
+And {rims} rims, please, with {tires} tires. {friend} has them. I want them more.
 @extra_hp
 And give it {hp} horsepower. {friend} keeps passing me.
 Oh, and power. {hp} horsepower or better. The {upgrade}, maybe.
 I want {hp} horsepower. I'm tired of being passed by a minivan.
 And make it quick. {hp} horsepower. The {upgrade} sounds right.
 And {hp} horsepower, please. For merging. Safety first.
+And {hp} horsepower. Run it on your dyno, I want to see it on the sheet.
+Get it to {hp} horsepower. Show me a dyno sheet and there's a little extra in it for you.
+And {hp} horsepower. My buddy says you've got a dyno. Prove it.
 @extra_handling
 And make it handle. {handling} or better. Maybe the {upgrade}?
 It wallows. Get the handling to {handling}. The {upgrade} might help.

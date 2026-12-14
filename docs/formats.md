@@ -26,7 +26,7 @@ Tagged tree: each record is [u16 tag][u16 type][u32 length][data]; types 0x8000 
 | --- | --- |
 | 201 | car display name |
 | 202 | texture: 400 source file name; 402 > 1000 width, 1001 height, 1002 bits (8 paletted / 16 RGB565), 1003 pixels, 1004 palette |
-| 203 | material: 600 name, 601 colour (3 floats), 608 texture index; "MultiMatPaint" = player paint |
+| 203 | material: 600 name, 601 color (3 floats), 608 texture index; "MultiMatPaint" = player paint |
 | 204 | mesh node: 700 name, 701 node index, 702 position, 703-705 rotation rows, 706 vertex count, 707 face count, 708 vertex (900 position, 901 normal, local to the node), 709 face (800-802 vertex indices, 803-805 uv as u,-v, 806 material) |
 | 205 | "(*)" shine copy of the previous mesh using material SpecMat (chrome/gloss pass); not exported as geometry |
 | 206 | part: 300 id, 301 name, 304 group name (matches a mesh name), 305/306 numbers (probably weight and price), 307 attached-to part ids, 308 holds part ids, 313 bolt positions, 314 fasteners |
@@ -50,7 +50,7 @@ Same tagged tree as .car. Converter: `tools/convert_tagged.py` dumps any tree to
 - Scenes.dat: cLib!317 archive, 23 files: 5 .3ds scenes (auction, carlot, jybody, jyengine, jyrgear), 11 BMP, 7 JPG.
   `tools/convert_3ds.py` turns each into scenes/<name>/ (glTF + PNG + scene.json), Z-up -> Y-up.
   Objects must be placed by the keyframer's frame-0 values (pivot, position, angle-axis rotation with the
-  angle negated, scale), not by the raw mesh data: the car lot's tarmac sits 330 units too high otherwise.
+  angle negated, scale), not by the raw mesh data: the car lot's asphalt sits 330 units too high otherwise.
   Helper boxes are not drawn but listed in scene.json as markers: car_01..car_12 (car lot parking slots,
   rotated 180 degrees), CamFocus, play_01/02, BoundBox. Each scene also has one camera and usually one omni light.
 
@@ -65,7 +65,7 @@ in the repo by tools/parts/make_kit.py (one spec_<car>.py per car); build_assets
 
 - parts.json: `{"car", "about", "parts": [{"record": [...], "stands_for": [ids]}], "patch": [...]}`. Each record
   uses the car.json part tags (300-314). Ids must be new to the car and in 60-99 (engine), 160-199 (body),
-  1060-1099 (running gear) or 1100-1139 (running gear: tyres and rims); others are skipped. `stands_for`: a fitted part counts as these parts for attach
+  1060-1099 (running gear) or 1100-1139 (running gear: tires and rims); others are skipped. `stands_for`: a fitted part counts as these parts for attach
   dependencies (a performance radiator meets "needs the radiator"). Patches change official parts:
   `{"id", "mutex" (OR'd in), "remove_dep" (appended, known ids only), "amea"}`.
 - parts.gltf/.bin: one node per kit mesh, named like the record's mesh, in car space. Custom parts start hidden.
@@ -150,14 +150,14 @@ part of the same name stops it. `fit_to_vehicles` fits one part to many vehicles
 pipeline does the same fitting in Python (tools/parts/fitlib.py, called by make_kit.py after the car's spec), so
 library parts can ship inside the kits.
 
-Tyres and rims (tools/parts/wheels.py + make_wheels.py, 40 library parts `<front|back>_<left|right>_<tyre|rim>_<key>`):
-per wheel position 5 tyres (whitewall, letters, allterrain, slick, lowpro) and 5 rims (steel, chrome5, wire, mag, alloy),
+Tires and rims (tools/parts/wheels.py + make_wheels.py, 40 library parts `<front|back>_<left|right>_<tire|rim>_<key>`):
+per wheel position 5 tires (whitewall, letters, allterrain, slick, lowpro) and 5 rims (steel, chrome5, wire, mag, alloy),
 spot wheel_fl/fr/bl/br, made for a 48 x 48 x 18 spot (outer face at -z on the left, +z on the right) and scaled per
 axis ("fit"). Rules: a rim swaps with "<Pos> Wheel" (its mutex bit; the car's stock, custom and sport wheels all
 share it), needs "<Pos> Brake", has 5 lug-nut bolts; the other rims also swap with "<Pos> Steel Hubcap Rim" (stand in
-for it). A tyre needs "<Pos> Steel Hubcap Rim" (so any rim), covers the 5 rims (they wait for it), shares one new
-mutex bit with the other tyres of its position (blocked_by the whitewall), no bolts. All aftermarket. id_hint 1100 +
-10 * position (fl, fr, bl, br) + style (rims 0-4, tyres 5-9). make_library.py leaves them in place.
+for it). A tire needs "<Pos> Steel Hubcap Rim" (so any rim), covers the 5 rims (they wait for it), shares one new
+mutex bit with the other tires of its position (blocked_by the whitewall), no bolts. All aftermarket. id_hint 1100 +
+10 * position (fl, fr, bl, br) + style (rims 0-4, tires 5-9). make_library.py leaves them in place.
 
 ## Mount spots (parts/cars/<car>/mounts.json)
 
@@ -179,7 +179,7 @@ handlebars, seat, fork, swingarm, exhaust.
 
 A Model Creator model file may list `"library": [ids]`: official library parts that MAKE CAR fits onto each car it
 makes (`write_model_car` with the library pack; `gh_remodel car` passes the asset pack), into the player's overlay of
-that car (custom/parts/cars/<car>/). tools/carmodels/kit.py lists the 40 tyres and rims (`tyres_rims`), so the
+that car (custom/parts/cars/<car>/). tools/carmodels/kit.py lists the 40 tires and rims (`tyres_rims`), so the
 code-made 2002-2010 cars get the same choices as the kit cars.
 
 Model files are built facing +x (front wheels at +x, left at +z, like the starter car). MAKE CAR turns a car whose
@@ -193,11 +193,11 @@ A piece may wear its own picture: `"picture": "<name>"` and `"uv": 0-3` (0 Fit: 
 way it faces; 1 Front: seen along x, u across z, v down y; 2 Side: seen along z, u along x; 3 Top: seen from above,
 the front at the top). The projection is in car space over the piece's box, and each face reads the right way round
 from the side it looks to. The name is one of the model's pictures or a built-in one (`"Built-in: Headlight"`; the
-Model Creator draws 13: Grille Mesh, Grille Bars, Headlight, Round Headlight, Tail Light, Licence Plate, Hubcap,
-Alloy Wheel, Steel Wheel, Tyre Wall, Chrome, Door Handle, Badge). The model's pictures are listed at the top level:
+Model Creator draws 13: Grille Mesh, Grille Bars, Headlight, Round Headlight, Tail Light, License Plate, Hubcap,
+Alloy Wheel, Steel Wheel, Tire Wall, Chrome, Door Handle, Badge). The model's pictures are listed at the top level:
 `"pictures": [{"name": "grille", "png": "<base64 of the file>"}, {"name": "plate", "file": "plate.png"}]` (png, jpg
 or bmp bytes; `file` is a plain name beside the model file, read when the model is opened or made). The piece's
-colour shades the picture; a piece with a picture is never painted; a Wheel wears it on its hub. MAKE CAR writes
+color shades the picture; a piece with a picture is never painted; a Wheel wears it on its hub. MAKE CAR writes
 each picture once into the car's folder as a texNN.png. In the Model Creator the piece panel's PIC button lists
 the lay modes, No picture, the model's pictures, the built-in set and the files in `<userdata>/models/pictures`
 (a file chosen is embedded in the model).

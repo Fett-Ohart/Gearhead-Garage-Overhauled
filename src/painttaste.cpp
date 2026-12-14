@@ -56,7 +56,7 @@ float paint_taste_factor(PaintTaste t) {
 const char* paint_taste_line(PaintTaste t) {
     switch (t) {
         case PaintTaste::hot_rodder: return "Love the flames and stripes!";
-        case PaintTaste::collector: return "Factory colour, nothing added. Nice.";
+        case PaintTaste::collector: return "Factory color, nothing added. Nice.";
         case PaintTaste::kid: return "That paint changes as you walk by!";
         case PaintTaste::off_roader: return "That paint is ready for the trails.";
         case PaintTaste::lowrider: return "Chrome and glow. What a cruiser.";

@@ -12,7 +12,7 @@ Pipeline: `tools/extract_ui.py` pulls 45 buttons out of the export into `data/ui
 `tools/make_screens.py` adds names and actions (worked out from each button's art) and writes
 `data/ui/screens.json`, which `tools/build_assets.py` copies into the pack as `ui/screens.json`.
 
-Behaviour in the engine (`src/ui.*`): down art while the mouse is held on a button, action on release over it,
+Behavior in the engine (`src/ui.*`): down art while the mouse is held on a button, action on release over it,
 disabled buttons ignore the mouse, tabs in a group keep the chosen one down.
 Working now: moving between sign-in, credits, workshop, car lot, junkyard, auction and catalog. Other buttons
 press and click but do nothing yet (logged as "not built yet").

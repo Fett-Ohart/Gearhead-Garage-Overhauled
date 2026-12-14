@@ -95,7 +95,7 @@ bool load_merged_cardef(const AssetPack& pack, const AssetPack* custom, const st
 // keep_removed: removed parts' meshes stay (the Car Editor shows them to restore). False without an overlay.
 bool add_overlay_meshes(const AssetPack& pack, const AssetPack& custom, const std::string& gltf_rel, Model& out,
                         bool upscaled = false, bool keep_removed = false);
-// A loaded model (car space) as meshes to write again, one per draw part, keeping colours, pictures, paint, rubber.
+// A loaded model (car space) as meshes to write again, one per draw part, keeping colors, pictures, paint, rubber.
 // only: just these nodes.
 ImportedModel model_to_meshes(const Model& m, const std::set<std::string>* only = nullptr);
 

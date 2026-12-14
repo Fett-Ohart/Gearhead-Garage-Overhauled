@@ -1,4 +1,4 @@
-"""Off-road batch 1: the eight quads (utility 4x4s, sport quads, a kids' quad). Real sizes, 64 units per metre.
+"""Off-road batch 1: the eight quads (utility 4x4s, sport quads, a kids' quad). Real sizes, 64 units per meter.
 Run: python3 -I offroad_batch1.py <out dir>
 Engine sounds (reusing the bike takes): four-stroke singles -> vtwin, the Brute Force twin -> vtwin, two-strokes ->
 twostroke."""

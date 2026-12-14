@@ -11,7 +11,7 @@
 namespace gh {
 
 // A car's ground footprint on the lot (world, axis lined: lot cars stand straight in their spaces).
-struct LotFootprint { Vec3 centre; float half_x = 0, half_z = 0; };
+struct LotFootprint { Vec3 center; float half_x = 0, half_z = 0; };
 LotFootprint lot_footprint(Vec3 mn, Vec3 mx, const Mat4& place);
 // Where the waiting buyer stands: beside the car, on the long side nearer the eye, facing it. yaw: person_place's.
 Vec3 lot_buyer_spot(const LotFootprint& car, Vec3 eye, float& yaw);

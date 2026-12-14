@@ -422,7 +422,7 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
                 auto f = it.deform->find(p.node);
                 if (f != it.deform->end()) dfm = &f->second;
             }
-            if (mv || posed || dfm) {  // this node opened, posed or a sized tyre: its own uniforms, then back to the item's
+            if (mv || posed || dfm) {  // this node opened, posed or a sized tire: its own uniforms, then back to the item's
                 VertUniforms mu = vu;
                 if (mv || posed) {
                     const Mat4 mm = posed ? it.transform * *posed : it.transform * node_move_matrix(*mv, it.open);

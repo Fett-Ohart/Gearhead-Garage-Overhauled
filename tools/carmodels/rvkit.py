@@ -84,7 +84,7 @@ def front_face(m, b, *, grille=(0.12, 0.12, 0.13), grille_w=0.5, lamps="round2",
 
 
 def cab(m, b, *, x_door, door_w=46, both_doors=True, ws_y=(0.48, 0.86), mirror_y=0.62):
-    """Cab doors with their windows, mirrors and wipers. x_door: cab door centre."""
+    """Cab doors with their windows, mirrors and wipers. x_door: cab door center."""
     s = b.s
     hgt = b.yt - b.yb
     for side, sz in (("Left", 1), ("Right", -1)):
@@ -96,7 +96,7 @@ def cab(m, b, *, x_door, door_w=46, both_doors=True, ws_y=(0.48, 0.86), mirror_y
         if x_door + door_w / 2 > fx1:
             x_door = fx1 - door_w / 2
         y1 = min(y1, b.top(x_door + door_w / 2) - 6, b.top(x_door - door_w / 2) - 6)
-        # two-tone bodies: the door is painted below the belt and takes the upper shell colour above it
+        # two-tone bodies: the door is painted below the belt and takes the upper shell color above it
         yb_ = b.belt if (not s.top_paint and y0 + 6 < b.belt < y1 - 6) else y1
         z, lean = b.skin(x_door, (y0 + yb_) / 2)
         m.add(f"{side} Cab Door Panel", "Box", (x_door, (y0 + yb_) / 2, sz * (z + 0.3)), (door_w, yb_ - y0, 1.6), s.paint,
@@ -149,7 +149,7 @@ def poptop(m, b, x0, x1, h, canvas=CANVAS_TAN, lid=None, part="Pop-top", tent_fr
 
 
 def high_top(m, b, x0, x1, h, color=None):
-    """A raised fibreglass roof over x0..x1 with rounded front and back."""
+    """A raised fiberglass roof over x0..x1 with rounded front and back."""
     secs = []
     for k in range(11):
         u = k / 10

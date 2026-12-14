@@ -70,7 +70,7 @@ def tonneau(out):
 
 
 def diamond(out):
-    """Aluminium diamond plate (tread plate): raised lozenges catching the light."""
+    """Aluminum diamond plate (tread plate): raised lozenges catching the light."""
     w = 128 * SS
     img = Image.new('RGB', (w, w), (150, 154, 160))
     d = ImageDraw.Draw(img)
@@ -147,7 +147,7 @@ def lamp_cover(out):
 
 
 def canvas(out):
-    """Rooftop tent cover: grey-green canvas with welted seams and a zip line."""
+    """Rooftop tent cover: gray-green canvas with welted seams and a zip line."""
     w = 128
     a = np.zeros((w, w, 3), np.float32) + (92, 98, 84)
     for y in range(w):
@@ -163,7 +163,7 @@ def canvas(out):
 
 
 def sidewall(out):
-    """A spare tyre seen from the side: tread band outside, raised lettering, a steel wheel with a chrome cap."""
+    """A spare tire seen from the side: tread band outside, raised lettering, a steel wheel with a chrome cap."""
     w = 256 * SS
     img = Image.new('RGB', (w, w), (20, 20, 22))
     d = ImageDraw.Draw(img)
@@ -185,7 +185,7 @@ def sidewall(out):
 
 
 def tread(out):
-    """Blocky all-terrain tread band (u around the tyre, v across it)."""
+    """Blocky all-terrain tread band (u around the tire, v across it)."""
     w, h = 256, 64
     a = np.zeros((h, w, 3), np.float32) + 18
     for x in range(w):
@@ -277,7 +277,7 @@ def webbing(out):
 
 
 def suede(out):
-    """Racing seat cloth: dark suede centre with a grey logo band."""
+    """Racing seat cloth: dark suede center with a gray logo band."""
     w = 64
     a = _noise(np.zeros((w, w, 3), np.float32) + (38, 38, 42), 'suede', 3)
     a[28:36] = (96, 98, 104)

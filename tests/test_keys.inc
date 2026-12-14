@@ -63,7 +63,7 @@ TEST(comfort_settings_round_trip_and_panel_rows) {
     gh::GameMenu m;
     CHECK(m.change("away", 1, s) == "away" && s.pause_unfocused);
     CHECK(m.change("text", 1, s) == "text" && !s.large_text);
-    CHECK(m.change("colours", 1, s) == "colours" && !s.colorblind);
+    CHECK(m.change("colors", 1, s) == "colors" && !s.colorblind);
     CHECK(m.value_text("ask", s) == "Reset" && m.change("ask", 1, s) == "ask" && s.no_ask.empty());
     CHECK(m.value_text("ask", s) == "Always" && m.change("ask", 1, s).empty());
     // every settings row fits above the OK button
@@ -94,15 +94,15 @@ TEST(condition_colours_colour_blind_and_dialog_tick) {
 }
 
 TEST(workshop_bay_room_and_setting) {
-    auto s = gh::Settings::parse("workshop = grey\n");
-    CHECK(s.workshop == "grey" && !s.workshop_bay());
-    CHECK(gh::Settings::parse(s.to_text()).workshop == "grey");
+    auto s = gh::Settings::parse("workshop = gray\n");
+    CHECK(s.workshop == "gray" && !s.workshop_bay());
+    CHECK(gh::Settings::parse(s.to_text()).workshop == "gray");
     s.workshop = "bay";
     CHECK(s.workshop_bay());
     s.original_game = true;
     CHECK(!s.workshop_bay());
     gh::GameMenu m;
-    CHECK(m.value_text("bay", s) == "Bay" && m.change("bay", 1, s) == "bay" && s.workshop == "grey");
+    CHECK(m.value_text("bay", s) == "Bay" && m.change("bay", 1, s) == "bay" && s.workshop == "gray");
     gh::Model bay = gh::make_bay({-160, -36, -70}, {160, 60, 70}, -36);
     CHECK(!bay.parts.empty() && bay.textures.size() == 4);
     CHECK(std::fabs(bay.min.y + 36) < 0.01f && bay.max.x > 160 + 64 && bay.min.z < -70 - 64);

@@ -1,22 +1,22 @@
 """Motorcycles from code: the shared bike builder, the approved bike parts set and the workshop rules (prices, real
 bolt spots, what comes off first, stock vs upgrade). Bikes are Model Creator files with "kind": "bike"; MAKE CAR
-(gh_remodel car) turns them into vehicles. Units as the cars: 64 per metre, +x front, +z left, ground G.
+(gh_remodel car) turns them into vehicles. Units as the cars: 64 per meter, +x front, +z left, ground G.
 
 Core parts on every bike (the approved plan): crankcase, cylinder(s), cylinder head(s), rocker/valve cover(s),
 carburetor, air cleaner, exhaust header(s), muffler(s), starter motor or kick lever, spark plugs, ignition coil,
 battery, oil filter, fuel tank, seat, front and rear fender, headlight, tail light, turn signals, mirrors,
-speedometer, license plate bracket, front and rear wheel, front and rear tyre (their own parts on bikes), fork legs,
+speedometer, license plate bracket, front and rear wheel, front and rear tire (their own parts on bikes), fork legs,
 triple clamp, handlebars, front brake (caliper, disc or drum, master cylinder), rear brake, swingarm, rear shocks,
 chain, sprockets, footpegs, kickstand. Each engine and body type adds its own (primary cover, radiator, fairings...).
 The frame is the fixed body (never taken off), like a car's shell.
 """
 import math
 
-from parts import Model, G, BLACK, DARK, GREY, CHROME, WHITE, RED, AMBER, GLASS, TAN, PLAIN, GRILLE, LIGHT, TREAD, \
+from parts import Model, G, BLACK, DARK, GRAY, CHROME, WHITE, RED, AMBER, GLASS, TAN, PLAIN, GRILLE, LIGHT, TREAD, \
     GLASSF, ENGINE, BODY, GEAR, FRAME, part_box, piece_box  # noqa: F401
 from kit import face
 
-TYRE = (0.13, 0.13, 0.14)
+TIRE = (0.13, 0.13, 0.14)
 ALLOY = (0.72, 0.74, 0.78)
 SILVER = (0.62, 0.63, 0.66)
 GOLDEN = (0.80, 0.62, 0.22)
@@ -31,7 +31,7 @@ class BikeModel(Model):
         super().__init__(name)
         self.engine = engine
 
-    def add(self, name, shape, pos, size, color=GREY, paint=False, finish=PLAIN, region=BODY, special=0, rot=(0, 0, 0),
+    def add(self, name, shape, pos, size, color=GRAY, paint=False, finish=PLAIN, region=BODY, special=0, rot=(0, 0, 0),
             **extra):
         assert name not in {p["name"] for p in self.pieces}, name
         assert all(s >= 0.25 for s in size), (name, size)
@@ -83,7 +83,7 @@ def lerp(a, b, t):
 # The bike's shape: one dict per bike (see bikes_batch1.py), filled in with these defaults.
 
 DEFAULTS = dict(
-    axf=50.0, axr=-46.0, Rf=21.0, Rr=21.0, wf=6.0, wr=8.0,  # axles, tyre outer radius and width
+    axf=50.0, axr=-46.0, Rf=21.0, Rr=21.0, wf=6.0, wr=8.0,  # axles, tire outer radius and width
     head=(30.0, G + 70.0), rake=30.0,  # top of the steering head, fork rake (degrees from upright)
     seat=(-28.0, G + 60.0), pivot=(-12.0, G + 25.0),  # seat base, swingarm pivot
     crank=(2.0, G + 26.0), wheels="wire", spokes=(36, 40), tread="street",
@@ -148,7 +148,7 @@ def fix(m, names):
 
 
 # ------------------------------------------------------------------------------------------------------------------
-# Wheels, tyres, brakes, fork, swingarm, shocks, chain
+# Wheels, tires, brakes, fork, swingarm, shocks, chain
 
 def wheel(m, s, where, *, part=None, tyre_part=None, spokes=None, color=None, tread=None, white=False, size=None):
     ax, y = (s["axf"], s["yf"]) if where == "Front" else (s["axr"], s["yr"])
@@ -157,16 +157,16 @@ def wheel(m, s, where, *, part=None, tyre_part=None, spokes=None, color=None, tr
         R, w = size
     n = spokes if spokes is not None else (s["spokes"][0] if where == "Front" else s["spokes"][1])
     part = part or f"{where} Wheel"
-    tyre_part = tyre_part or f"{where} Tyre"
+    tyre_part = tyre_part or f"{where} Tire"
     rim = color or s.get("rim") or (CHROME if n > 8 else ALLOY)
-    m.add(f"{part} Rim", "Wheel", (ax, y, 0), (2 * R, 2 * R, w), rim, region=GEAR, spokes=n, tyre=2, part=part)
+    m.add(f"{part} Rim", "Wheel", (ax, y, 0), (2 * R, 2 * R, w), rim, region=GEAR, spokes=n, tire=2, part=part)
     tr = tread or s["tread"]
-    m.add(f"{tyre_part} Rubber", "Wheel", (ax, y, 0), (2 * R, 2 * R, w), (0.42, 0.42, 0.42) if white else TYRE,
-          region=GEAR, spokes=n, tyre=1, finish=TREAD if tr == "knobby" else PLAIN, part=tyre_part)
+    m.add(f"{tyre_part} Rubber", "Wheel", (ax, y, 0), (2 * R, 2 * R, w), (0.42, 0.42, 0.42) if white else TIRE,
+          region=GEAR, spokes=n, tire=1, finish=TREAD if tr == "knobby" else PLAIN, part=tyre_part)
     if white:  # whitewall bands on both faces
         for side in (1, -1):
             m.add(f"{tyre_part} Whitewall {'L' if side > 0 else 'R'}", "Wheel", (ax, y, side * w * 0.36), (2 * R * 0.86, 2 * R * 0.86, 0.4),
-                  WHITE, region=GEAR, spokes=3, tyre=1, part=tyre_part)
+                  WHITE, region=GEAR, spokes=3, tire=1, part=tyre_part)
 
 
 def brakes(m, s):
@@ -188,7 +188,7 @@ def brakes(m, s):
                    1.2, DARK, part=f"{where} Brake")
 
 
-def fork(m, s, color=GREY, upside_down=False):
+def fork(m, s, color=GRAY, upside_down=False):
     hx, hy = s["head"]
     for side, z in (("Left", 1), ("Right", -1)):
         zz = z * (s["wf"] / 2 + 2.6)
@@ -427,7 +427,7 @@ def side_covers(m, s, painted=True):
 # ------------------------------------------------------------------------------------------------------------------
 # Engines
 
-def finned_cylinder(m, prefix, base, ang, bore, fins, color=GREY, head=GREY, part=None, rocker=CHROME, head_part=None,
+def finned_cylinder(m, prefix, base, ang, bore, fins, color=GRAY, head=GRAY, part=None, rocker=CHROME, head_part=None,
                     rocker_part=None):
     a = math.radians(ang)
     ux, uy = -math.sin(a), math.cos(a)
@@ -472,7 +472,7 @@ def engine_vtwin(m, s, angles=(-22.5, 22.5), pushrods=True, oil_tank=True):
               rot=(90, 0, 0), part="Spark Plugs")
     m.add("Primary Cover", "Round", (ex - 13, ey - 1, 9.5), (30, 2.6, 13), CHROME, region=ENGINE, rot=(90, 0, 0), smooth=True)
     m.add("Cam Cover", "Ball", (ex + 7, ey + 1, -8.2), (12, 10, 2.6), CHROME, region=ENGINE, smooth=True)
-    m.add("Carburetor Body", "Box", (ex, ey + 21, -6.5), (6, 6, 5), GREY, region=ENGINE, edge=1, part="Carburetor")
+    m.add("Carburetor Body", "Box", (ex, ey + 21, -6.5), (6, 6, 5), GRAY, region=ENGINE, edge=1, part="Carburetor")
     m.add("Air Cleaner", "Round", (ex, ey + 21, -11), (14, 2.6, 14), CHROME, region=ENGINE, rot=(90, 0, 0), smooth=True)
     if s["starter"]:
         m.add("Starter Motor", "Round", (ex - 15, ey + 8, -7.5), (6, 12, 6), DARK, region=ENGINE, special=2, rot=(0, 0, 90),
@@ -509,13 +509,13 @@ def engine_inline4(m, s, liquid=False):
         m.add("Cylinder Block Core", "Box", (bx, by, 0), (15, 15, 26), DARK, region=ENGINE, rot=(0, 0, lean), part="Cylinders")
         for k in range(6):
             t = -6 + k * 2.4
-            m.add(f"Block Fin {k + 1}", "Box", (bx + ux * t, by + uy * t, 0), (19, 0.8, 29), GREY, region=ENGINE,
+            m.add(f"Block Fin {k + 1}", "Box", (bx + ux * t, by + uy * t, 0), (19, 0.8, 29), GRAY, region=ENGINE,
                   rot=(0, 0, lean), part="Cylinders")
     else:
         m.add("Cylinder Block Core", "Box", (bx, by, 0), (15, 14, 24), SILVER, region=ENGINE, rot=(0, 0, lean), edge=2,
               part="Cylinders")
     hx_, hy_ = bx + ux * 10, by + uy * 10
-    m.add("Head Block", "Box", (hx_, hy_, 0), (16, 6, 27), GREY if not liquid else SILVER, region=ENGINE, rot=(0, 0, lean),
+    m.add("Head Block", "Box", (hx_, hy_, 0), (16, 6, 27), GRAY if not liquid else SILVER, region=ENGINE, rot=(0, 0, lean),
           edge=1.5, part="Cylinder Head")
     m.add("Valve Cover", "Box", (hx_ + ux * 4.5, hy_ + uy * 4.5, 0), (13, 3, 24), CHROME if not liquid else BLACK,
           region=ENGINE, rot=(0, 0, lean), edge=1.2)
@@ -733,32 +733,32 @@ PRICES = {
     "Fuel Tank": (30, 240), "Seat": (12, 110), "Front Fender": (10, 90), "Rear Fender": (12, 110), "Headlight": (10, 70),
     "Tail Light": (5, 35), "Turn Signals": (4, 30), "Mirrors": (3, 25), "Speedometer": (10, 70), "License Plate Bracket": (2, 15),
     "Floorboards": (12, 70), "Side Covers": (8, 50), "Upper Fairing": (40, 280), "Side Fairings": (50, 320), "Belly Pan": (15, 90),
-    "Windscreen": (12, 70), "Seat Cowl": (15, 90), "Number Plates": (5, 30), "Skid Plate": (8, 50),
-    "Front Wheel": (30, 200), "Rear Wheel": (35, 220), "Front Tyre": (15, 90), "Rear Tyre": (18, 110), "Fork Legs": (40, 240),
+    "Windshield": (12, 70), "Seat Cowl": (15, 90), "License Plates": (5, 30), "Skid Plate": (8, 50),
+    "Front Wheel": (30, 200), "Rear Wheel": (35, 220), "Front Tire": (15, 90), "Rear Tire": (18, 110), "Fork Legs": (40, 240),
     "Triple Clamp": (15, 110), "Handlebars": (8, 70), "Front Brake": (12, 80), "Front Brake Disc": (15, 90),
     "Master Cylinder": (10, 60), "Rear Brake": (10, 70), "Rear Brake Disc": (12, 70), "Swingarm": (30, 180),
     "Rear Shocks": (20, 140), "Chain": (10, 60), "Sprockets": (8, 50), "Footpegs": (4, 30), "Kickstand": (5, 30),
     # upgrades (pay more than stock, resell well, the car rule)
     "Drag Pipes": (60, 360), "Fishtail Mufflers": (50, 280), "Ape Hangers": (30, 180), "Solo Seat": (40, 220),
     "Sissy Bar": (25, 150), "Saddlebags": (60, 380), "Windshield": (30, 180), "Chrome Primary Cover": (40, 220),
-    "Front Whitewall Tyre": (30, 160), "Rear Whitewall Tyre": (35, 190), "Performance Air Cleaner": (25, 160),
+    "Front Whitewall Tire": (30, 160), "Rear Whitewall Tire": (35, 190), "Performance Air Cleaner": (25, 160),
     "Cafe Fairing": (50, 300), "Clip-ons": (30, 160), "Bum-Stop Seat": (40, 230), "Rearsets": (40, 260),
     "Megaphone Mufflers": (50, 300), "4-into-1 Exhaust": (90, 520), "Bar-End Mirrors": (15, 90), "Fork Gaiters": (10, 60),
-    "Slip-on Exhaust": (60, 360), "Double-Bubble Screen": (25, 140), "Tail Tidy": (20, 120), "Frame Sliders": (20, 120),
-    "Steering Damper": (40, 260), "Front Sport Tyre": (35, 180), "Rear Sport Tyre": (40, 220), "Performance Air Filter": (20, 140),
+    "Slip-on Exhaust": (60, 360), "Double-Bubble Screen": (25, 140), "Fender Eliminator": (20, 120), "Frame Sliders": (20, 120),
+    "Steering Damper": (40, 260), "Front Sport Tire": (35, 180), "Rear Sport Tire": (40, 220), "Performance Air Filter": (20, 140),
     "Performance Expansion Chamber": (60, 340), "Hand Guards": (15, 90), "Big Tank": (60, 320), "Rack and Panniers": (40, 260),
     "High Front Fender": (15, 90), "Motocross Bars": (25, 140),
     # batches 2-6: touring, police, scooter, sidecar and trike parts, more upgrades
     "Batwing Fairing": (60, 380), "Tour Pack": (50, 320), "Police Lights": (30, 180), "Siren": (20, 120),
     "Radio Box": (25, 150), "Engine Guard": (20, 120), "Lower Fairings": (30, 180), "Backrest": (20, 120),
     "Body Panels": (60, 360), "Floor Panel": (15, 90), "Leg Shield": (20, 140), "Front Basket": (8, 50), "Cargo Rack": (10, 70),
-    "Sidecar Body": (120, 700), "Sidecar Frame": (60, 300), "Sidecar Wheel": (30, 200), "Sidecar Tyre": (15, 90),
+    "Sidecar Body": (120, 700), "Sidecar Frame": (60, 300), "Sidecar Wheel": (30, 200), "Sidecar Tire": (15, 90),
     "Sidecar Fender": (10, 70), "Rear Body": (120, 650), "Rear Axle": (60, 320), "Left Rear Wheel": (35, 220),
-    "Right Rear Wheel": (35, 220), "Left Rear Tyre": (18, 110), "Right Rear Tyre": (18, 110), "Trunk Lid": (30, 180),
-    "Aluminium Cases": (80, 460), "Crash Bars": (25, 160), "Adventure Screen": (20, 120), "Heated Grips": (15, 90),
+    "Right Rear Wheel": (35, 220), "Left Rear Tire": (18, 110), "Right Rear Tire": (18, 110), "Trunk Lid": (30, 180),
+    "Aluminum Cases": (80, 460), "Crash Bars": (25, 160), "Adventure Screen": (20, 120), "Heated Grips": (15, 90),
     "Fog Lights": (20, 140), "Chrome Package": (60, 340), "Sport Exhaust": (80, 460), "Velocity Stacks": (20, 140),
     "Spotlights": (20, 140), "Big Bore Kit": (90, 520), "Lowered Shocks": (40, 220), "Custom Paint Tank": (60, 320),
-    "Knobby Tyres": (35, 200), "Supermoto Wheels": (90, 480), "Fork Brace": (20, 120), "Radiator Guards": (25, 140), "Steering Damper": (40, 260), "Belt Drive": (60, 320),
+    "Knobby Tires": (35, 200), "Supermoto Wheels": (90, 480), "Fork Brace": (20, 120), "Radiator Guards": (25, 140), "Steering Damper": (40, 260), "Belt Drive": (60, 320),
     "Drive Shaft": (40, 240), "Final Drive": (50, 300), "Radiator Shrouds": (12, 80), "Trunk": (60, 360),
     "CVT Cover": (20, 120), "Engine Cowl": (15, 90), "Headset": (30, 180), "Horn Cover": (8, 50), "Center Stand": (10, 60),
     "Sidecar Screen": (20, 120),
@@ -775,25 +775,25 @@ BOLTS = {
     "Clutch Cover": ("ring", 9), "Stator Cover": ("ring", 6), "Radiator": 3, "Coolant Hoses": 4, "Reed Valve": 4,
     "Fuel Tank": 4, "Seat": 2, "Front Fender": 4, "Rear Fender": 6, "Headlight": 2, "Tail Light": 2, "Turn Signals": 4,
     "Mirrors": 2, "Speedometer": 2, "License Plate Bracket": 2, "Floorboards": 4, "Side Covers": 2, "Upper Fairing": 6,
-    "Side Fairings": 10, "Belly Pan": 4, "Windscreen": 4, "Seat Cowl": 4, "Number Plates": 3, "Skid Plate": 4,
-    "Front Wheel": ("axle", 1), "Rear Wheel": ("axle", 1), "Front Tyre": 0, "Rear Tyre": 0, "Fork Legs": 4, "Triple Clamp": 3,
+    "Side Fairings": 10, "Belly Pan": 4, "Windshield": 4, "Seat Cowl": 4, "License Plates": 3, "Skid Plate": 4,
+    "Front Wheel": ("axle", 1), "Rear Wheel": ("axle", 1), "Front Tire": 0, "Rear Tire": 0, "Fork Legs": 4, "Triple Clamp": 3,
     "Handlebars": 4, "Front Brake": 2, "Front Brake Disc": ("ring", 5), "Master Cylinder": 2, "Rear Brake": 2,
     "Rear Brake Disc": ("ring", 4), "Swingarm": 1, "Rear Shocks": 4, "Chain": 1, "Sprockets": ("ring", 5), "Footpegs": 2,
     "Kickstand": 1,
     "Drag Pipes": 4, "Fishtail Mufflers": 4, "Ape Hangers": 4, "Solo Seat": 2, "Sissy Bar": 4, "Saddlebags": 6, "Windshield": 4,
-    "Chrome Primary Cover": ("ring", 12), "Front Whitewall Tyre": 0, "Rear Whitewall Tyre": 0, "Performance Air Cleaner": 3,
+    "Chrome Primary Cover": ("ring", 12), "Front Whitewall Tire": 0, "Rear Whitewall Tire": 0, "Performance Air Cleaner": 3,
     "Cafe Fairing": 4, "Clip-ons": 2, "Bum-Stop Seat": 2, "Rearsets": 4, "Megaphone Mufflers": 4, "4-into-1 Exhaust": 6,
-    "Bar-End Mirrors": 2, "Fork Gaiters": 0, "Slip-on Exhaust": 2, "Double-Bubble Screen": 4, "Tail Tidy": 2,
-    "Frame Sliders": 2, "Steering Damper": 2, "Front Sport Tyre": 0, "Rear Sport Tyre": 0, "Performance Air Filter": 1,
+    "Bar-End Mirrors": 2, "Fork Gaiters": 0, "Slip-on Exhaust": 2, "Double-Bubble Screen": 4, "Fender Eliminator": 2,
+    "Frame Sliders": 2, "Steering Damper": 2, "Front Sport Tire": 0, "Rear Sport Tire": 0, "Performance Air Filter": 1,
     "Performance Expansion Chamber": 3, "Hand Guards": 4, "Big Tank": 4, "Rack and Panniers": 6, "High Front Fender": 4,
     "Motocross Bars": 4,
     "Batwing Fairing": 8, "Tour Pack": 6, "Police Lights": 4, "Siren": 2, "Radio Box": 4, "Engine Guard": 4,
     "Lower Fairings": 6, "Backrest": 2, "Body Panels": 12, "Floor Panel": 6, "Leg Shield": 6, "Front Basket": 2,
-    "Cargo Rack": 4, "Sidecar Body": 8, "Sidecar Frame": 6, "Sidecar Wheel": ("axle", 1), "Sidecar Tyre": 0,
+    "Cargo Rack": 4, "Sidecar Body": 8, "Sidecar Frame": 6, "Sidecar Wheel": ("axle", 1), "Sidecar Tire": 0,
     "Sidecar Fender": 3, "Rear Body": 10, "Rear Axle": 6, "Left Rear Wheel": ("axle", 1), "Right Rear Wheel": ("axle", 1),
-    "Left Rear Tyre": 0, "Right Rear Tyre": 0, "Trunk Lid": 4, "Aluminium Cases": 6, "Crash Bars": 4, "Adventure Screen": 4,
+    "Left Rear Tire": 0, "Right Rear Tire": 0, "Trunk Lid": 4, "Aluminum Cases": 6, "Crash Bars": 4, "Adventure Screen": 4,
     "Heated Grips": 2, "Fog Lights": 4, "Chrome Package": 8, "Sport Exhaust": 4, "Velocity Stacks": 4, "Spotlights": 4,
-    "Big Bore Kit": 8, "Lowered Shocks": 4, "Custom Paint Tank": 4, "Knobby Tyres": 0, "Supermoto Wheels": 2,
+    "Big Bore Kit": 8, "Lowered Shocks": 4, "Custom Paint Tank": 4, "Knobby Tires": 0, "Supermoto Wheels": 2,
     "Fork Brace": 4, "Radiator Guards": 4, "Steering Damper": 2, "Belt Drive": 2, "Drive Shaft": 4, "Final Drive": ("ring", 6), "Radiator Shrouds": 4, "Trunk": 6,
     "CVT Cover": 8, "Engine Cowl": 4, "Headset": 4, "Horn Cover": 2, "Center Stand": 2, "Sidecar Screen": 4,
 }
@@ -822,7 +822,7 @@ def bolt_spots(m, part, spec):
         return []
     kind, n = spec if isinstance(spec, tuple) else ("face", spec)
     lo, hi = part_box(m, part)
-    if kind == "axle":  # the axle nut: left end of the axle, at the wheel centre
+    if kind == "axle":  # the axle nut: left end of the axle, at the wheel center
         y = (lo[1] + hi[1]) / 2
         x = (lo[0] + hi[0]) / 2
         return [[round(x, 2), round(y, 2), round(hi[2] + 0.5, 2)]]
@@ -840,7 +840,7 @@ def bolt_spots(m, part, spec):
         score = abs(c - cc) / ch * (1.6 if a == 2 else 1.0)
         if score > best:
             best, axis, sign = score, a, (1 if c >= cc else -1)
-    if abs((lo[2] + hi[2]) / 2) < 1.0 and axis == 2:  # centred parts (tank, seat, fenders): bolts on top
+    if abs((lo[2] + hi[2]) / 2) < 1.0 and axis == 2:  # centered parts (tank, seat, fenders): bolts on top
         axis, sign = 1, 1
     ua = (axis + 1) % 3
     long_u = (hi[ua] - lo[ua]) >= (hi[(axis + 2) % 3] - lo[(axis + 2) % 3])
@@ -884,9 +884,9 @@ def common_deps(m):
     """The order of work every bike shares (only names it has count)."""
     d = []
     for w in ("Front", "Rear"):
-        d += [(f"{w} Tyre", "attach", [f"{w} Wheel"]), (f"{w} Wheel", "remove", [f"{w} Tyre"]),
-              (f"{w} Whitewall Tyre", "attach", [f"{w} Wheel"]), (f"{w} Wheel", "remove", [f"{w} Whitewall Tyre"]),
-              (f"{w} Sport Tyre", "attach", [f"{w} Wheel"]), (f"{w} Wheel", "remove", [f"{w} Sport Tyre"]),
+        d += [(f"{w} Tire", "attach", [f"{w} Wheel"]), (f"{w} Wheel", "remove", [f"{w} Tire"]),
+              (f"{w} Whitewall Tire", "attach", [f"{w} Wheel"]), (f"{w} Wheel", "remove", [f"{w} Whitewall Tire"]),
+              (f"{w} Sport Tire", "attach", [f"{w} Wheel"]), (f"{w} Wheel", "remove", [f"{w} Sport Tire"]),
               (f"{w} Brake Disc", "attach", [f"{w} Wheel"]), (f"{w} Wheel", "remove", [f"{w} Brake Disc", f"{w} Brake"])]
     d += [("Sprockets", "attach", ["Rear Wheel"]), ("Rear Wheel", "remove", ["Sprockets", "Chain"]),
           ("Chain", "attach", ["Sprockets"]),
@@ -910,8 +910,8 @@ def common_deps(m):
           ("Megaphone Mufflers", "attach", ["Exhaust Headers"]), ("Fishtail Mufflers", "attach", ["Exhaust Headers"]),
           ("Slip-on Exhaust", "attach", ["Exhaust Headers"]),
           ("Exhaust Headers", "remove", ["Mufflers", "Muffler", "Megaphone Mufflers", "Fishtail Mufflers", "Slip-on Exhaust", "Belly Pan"]),
-          ("Headlight", "remove", ["Upper Fairing", "Cafe Fairing"]), ("Windscreen", "attach", ["Upper Fairing"]),
-          ("Double-Bubble Screen", "attach", ["Upper Fairing"]), ("Upper Fairing", "remove", ["Windscreen", "Double-Bubble Screen", "Mirrors"]),
+          ("Headlight", "remove", ["Upper Fairing", "Cafe Fairing"]), ("Windshield", "attach", ["Upper Fairing"]),
+          ("Double-Bubble Screen", "attach", ["Upper Fairing"]), ("Upper Fairing", "remove", ["Windshield", "Double-Bubble Screen", "Mirrors"]),
           ("Radiator", "remove", ["Side Fairings", "Coolant Hoses"]), ("Coolant Hoses", "attach", ["Radiator"]),
           ("Seat Cowl", "attach", ["Seat"]), ("Seat", "remove", ["Seat Cowl"]),
           ("Sissy Bar", "attach", ["Rear Fender"]), ("Rear Fender", "remove", ["Sissy Bar", "Tail Light", "License Plate Bracket", "Saddlebags"]),

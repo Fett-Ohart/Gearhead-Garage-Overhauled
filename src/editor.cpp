@@ -27,7 +27,7 @@ namespace gh {
 namespace fs = std::filesystem;
 
 namespace {
-// The sign-in screen's colours: white page, blue rules, dark ink.
+// The sign-in screen's colors: white page, blue rules, dark ink.
 constexpr SDL_Color kPage{242, 244, 252, 255}, kWhite{255, 255, 255, 255}, kBlue{92, 104, 200, 255},
     kHeader{214, 220, 246, 255}, kPick{196, 206, 246, 255}, kInk{24, 24, 32, 255}, kAddon{226, 244, 226, 255};
 
