@@ -110,6 +110,14 @@ const std::vector<Badge>& badges() {
         {"trail_fleet", "Trail Fleet", "Own an ATV, a kart, a minibike and a dune buggy at once", false, 1},
         {"six_wheels", "Six Wheels", "Finish a job on the six-wheeled Gator", true, 1},
         {"mud_season_champion", "Mud Season Champion", "Finish Chapter 4", false, 2},
+        // gap check L3: the dyno, big rigs, every kind of vehicle, the shop's bays and the sell pile
+        {"first_pull", "First Pull", "Run a vehicle on the dyno", false, 0},
+        {"three_hundred_club", "300 Club", "Pull 300 hp on the dyno", false, 1},
+        {"big_rig_regular", "Big Rig Regular", "Finish 10 jobs on semis, campers or RVs", false, 1},
+        {"every_wheel", "Every Wheel", "Finish jobs on a car, a bike, an off-road machine and a big rig", false, 1},
+        {"room_to_grow", "Room to Grow", "Build a second bay", false, 0},
+        {"four_bay_garage", "Four-Bay Garage", "Build all four bays", false, 2},
+        {"clean_sweep", "Clean Sweep", "Sell a full pile of 12 parts at once", false, 1},
         // trades (Enhanced, trades.h)
         {"swap_meet", "Swap Meet", "Take 10 trades from customers", false, 1},
         {"fair_trade", "Fair Trade", "Turn down 10 trades for the cash", false, 0},
@@ -250,6 +258,14 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "trail_fleet") return stat(m, "fleet:atv") > 0 && stat(m, "fleet:kart") > 0 && stat(m, "fleet:mini") > 0 && stat(m, "fleet:buggy") > 0;
     if (id == "six_wheels") return stat(m, "job_car:john_deere_gator_6x4") >= 1;
     if (id == "mud_season_champion") return all_done(m, kChapter4First, kChapter4Last);
+    if (id == "first_pull") return stat(m, "dyno_runs") >= 1;
+    if (id == "three_hundred_club") return stat(m, "dyno_best") >= 300;
+    if (id == "big_rig_regular") return stat(m, "rig_jobs") >= 10;
+    if (id == "every_wheel")
+        return stat(m, "car_jobs") >= 1 && stat(m, "bike_jobs") >= 1 && stat(m, "offroad_jobs") >= 1 && stat(m, "rig_jobs") >= 1;
+    if (id == "room_to_grow") return m.bays >= 2;
+    if (id == "four_bay_garage") return m.bays >= 4;
+    if (id == "clean_sweep") return stat(m, "pile_best") >= 12;
     if (id == "swap_meet") return stat(m, "trades") >= 10;
     if (id == "fair_trade") return stat(m, "trades_declined") >= 10;
     if (id == "phoenix") return stat(m, "phoenix") >= 1;
@@ -337,6 +353,13 @@ void note_job_paid(Mechanic& m, const Job& j, const Auto* car, int seconds_on_jo
             }
         if (pull) m.stats["pull_start"] += 1;
         if (winch) m.stats["winch_jobs"] += 1;
+    }
+    if (car) {  // gap check L3: the kinds of vehicle worked on (Every Wheel, Big Rig Regular)
+        const CarDef& d = car->def();
+        const bool offroad = d.kind_id == "atv" || d.kind_id == "kart" || (d.kind == VehicleKind::bike && minibike_id(d.id)) ||
+                             (d.enhanced && buggy_id(d.id));
+        if (d.kind_id == "rig" || d.kind_id == "camper" || d.kind_id == "rv") m.stats["rig_jobs"] += 1;
+        else if (d.kind == VehicleKind::car && !offroad && (d.kind_id.empty() || d.kind_id == "car")) m.stats["car_jobs"] += 1;
     }
     if (car && car->def().kind == VehicleKind::bike) {  // a bike job; louder pipes = any exhaust upgrade on it
         m.stats["bike_jobs"] += 1;

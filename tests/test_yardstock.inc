@@ -102,3 +102,32 @@ TEST(yardstock_restock_days_twice_a_week) {
     CHECK(!gh::yardstock::restock_day(1));  // a new career starts with a full yard
     CHECK(gh::yardstock::restock_day(8));
 }
+
+TEST(yardstock_pull_it_yourself) {
+    using namespace gh::yardstock;
+    CHECK(pull_price(100) == 55);
+    CHECK(pull_price(0.5f) == 1);
+    gh::YardWreck w;
+    w.parts.push_back({});
+    w.parts[0].id = 7;
+    float roll = 0.0f;  // every bolt seized
+    Rnd r = [&] { return roll; };
+    Pull p = start_pull(w, 0, 4, 55, r);
+    CHECK(p.on() && p.bolts == 4 && p.seized == 0xfu && !p.done());
+    roll = 0.5f;  // no snaps: each seized bolt takes kSeizedTurns turns
+    for (int b = 0; b < 4; ++b) {
+        for (int t = 1; t < kSeizedTurns; ++t) CHECK(turn_bolt(p, b, r) == Turn::stuck);
+        CHECK(turn_bolt(p, b, r) == Turn::out);
+        CHECK(turn_bolt(p, b, r) == Turn::none);
+    }
+    CHECK(p.done() && !p.snapped);
+    roll = 0.0f;  // a snap comes off at once, only one a pull
+    Pull q = start_pull(w, 0, 2, 55, r);
+    CHECK(turn_bolt(q, 0, r) == Turn::snapped);
+    CHECK(turn_bolt(q, 1, r) == Turn::stuck);
+    CHECK(q.snapped && !q.done());
+    roll = 0.99f;
+    Pull e = start_pull(w, 0, 3, 55, r);
+    CHECK(e.seized == 0 && turn_bolt(e, 2, r) == Turn::out);
+    CHECK(!start_pull(w, 0, 0, 55, r).on() && !start_pull(w, 3, 2, 55, r).on());
+}
