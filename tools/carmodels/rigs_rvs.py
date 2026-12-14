@@ -226,7 +226,7 @@ def class_c(name, *, L=468, W=152, cab_w=129, axf=173, wb=256, R=25, tw=16, yr=2
               part="Roof Air", edge=6, steps=3, smooth=True)
     if ladder:
         for side, sz in (("Left", 1), ("Right", -1)):
-            m.add(f"{side} Ladder Rail", "Box", (xr - 3, (ycb + yt) / 2 + 6, sz * (cw - 26)), (2, yt - ycb + 10, 2), ALU,
+            m.add(f"{side} Ladder Rail", "Box", (xr - 3, (ycb + yt) / 2 + 6, cw - 34 + sz * 9), (2, yt - ycb + 10, 2), ALU,
                   region=BODY, part="Ladder")
         for k in range(9):
             m.add(f"Ladder Rung {k + 1}", "Round", (xr - 3, ycb + 8 + k * 16, cw - 34), (2, 18, 2), ALU, region=BODY,

@@ -10,6 +10,7 @@ cleaners, manifold, engine brake), body (hood with grille, bumper, lights, fende
 mirrors, visor, air horns, steps, tanks, boxes, seats, fairings) and running gear (frame, steer axle and springs,
 tandem axles, air ride, transmission, driveshafts, air brakes, air tanks, fifth wheel, 10 wheels, mud flaps).
 """
+import re
 import math
 import os
 import sys
@@ -79,12 +80,98 @@ def save_kind(m, path, kind, interior=()):
     for p in m.pieces:
         if p["name"] in inside or kit_part(p) in inside:
             p["interior"] = True
+    left_hand_drive(m)
     doc = m.save(path)
     doc["kind"] = kind
     import json
     with open(path, "w") as f:
         json.dump(doc, f, indent=1)
     return doc
+
+
+def _key(p, flip):
+    z = -p["pos"][2] if flip else p["pos"][2]
+    r = p.get("rot", [0, 0, 0])
+    rr = (-r[0], -r[1], r[2]) if flip else tuple(r)
+    return (p["shape"], tuple(round(v, 1) for v in p["size"]), round(p["pos"][0], 1), round(p["pos"][1], 1),
+            round(z, 1))
+
+
+SWAP = re.compile(r"\b(Left|Right)\b")
+
+
+def swap_lr(s):
+    return SWAP.sub(lambda mm: "Right" if mm.group(1) == "Left" else "Left", s)
+
+
+def left_hand_drive(m):
+    """The builders took +z as the vehicle's left, but in game +z is its RIGHT side (glTF is right-handed).
+    Pieces with a mirror twin stay where they are and swap their Left/Right names; pieces without one (the
+    steering wheel, a single stack, the entry door...) move to the other side and keep their names.
+    Returns the names of the moved pieces."""
+    have = {}
+    for p in m.pieces:
+        have.setdefault(_key(p, False), []).append(p)
+    moved = []
+    for p in m.pieces:
+        if abs(p["pos"][2]) < 0.05 and not any(abs(v) > 0.01 for v in p.get("rot", [0, 0, 0])[:2]) and "path" not in p:
+            continue
+        if _key(p, True) in have:
+            continue
+        moved.append(p)
+    moved_ids = {id(p) for p in moved}
+    from parts import piece_box
+    boxes = {id(p): piece_box(p) for p in m.pieces}
+    for p in moved:
+        p["pos"][2] = round(-p["pos"][2], 2)
+        r = p.get("rot", [0, 0, 0])
+        p["rot"] = [round(-r[0], 2), round(-r[1], 2), r[2]]
+        if "path" in p:
+            p["path"] = [[q[0], q[1], round(-q[2], 3)] for q in p["path"]]
+    # parts: a part whose pieces all moved keeps its name and its bolts move; otherwise it swaps Left/Right
+    by_part = {}
+    for p in m.pieces:
+        by_part.setdefault(p.get("part") or p["name"], []).append(p)
+    rename = {}
+    for part, ps in by_part.items():
+        mv = [id(p) in moved_ids for p in ps]
+        if all(mv):
+            rule = m.rules.get(part)
+            if rule and rule.get("bolts"):
+                rule["bolts"] = [[b[0], b[1], round(-b[2], 2)] for b in rule["bolts"]]
+        else:
+            if any(mv):
+                rule = m.rules.get(part)
+                if rule and rule.get("bolts"):   # bolts on a moved piece (and on no kept one) move with it
+                    def inside(b, p, pad=1.5):
+                        lo, hi = boxes[id(p)]
+                        return all(lo[a] - pad <= b[a] <= hi[a] + pad for a in range(3))
+                    rule["bolts"] = [[b[0], b[1], round(-b[2], 2)]
+                                     if any(inside(b, p) for p in ps if id(p) in moved_ids)
+                                     and not any(inside(b, p) for p in ps if id(p) not in moved_ids) else b
+                                     for b in rule["bolts"]]
+            if not SWAP.search(part):
+                continue
+            rename[part] = swap_lr(part)
+    for p in m.pieces:
+        if id(p) not in moved_ids:
+            p["name"] = swap_lr(p["name"])
+        if p.get("part") in rename:
+            p["part"] = rename[p["part"]]
+    # names are unique again? (a moved "Left X" and a kept "Right X" -> "Left X" would clash)
+    names = [p["name"] for p in m.pieces]
+    assert len(names) == len(set(names)), [n for n in names if names.count(n) > 1][:5]
+
+    def fix(v):
+        if isinstance(v, str):
+            return rename.get(v, v)
+        if isinstance(v, list):
+            return [fix(x) for x in v]
+        if isinstance(v, dict):
+            return {k: fix(x) for k, x in v.items()}
+        return v
+    m.rules = {rename.get(k, k): fix(v) for k, v in m.rules.items()}
+    return [p["name"] for p in moved]
 
 
 def kit_part(p):
@@ -114,7 +201,7 @@ def rules_with(m, g, prices):
     import rig_service
     service = rig_service.add(m, rig_upgrades.kind_of(m))  # oil, coolant, wipers, brake linings (quick service jobs)
     up = rig_upgrades.apply(m)
-    if not getattr(m, "holiday_done", False):   # holiday picks P1-P6: the bolt-ons that suit this rig, after its upgrades
+    if not getattr(m, "holiday_done", False) and rig_upgrades.kind_of(m) in __import__("holiday_kit").RIG_PARTS:  # holiday picks P1-P6: the bolt-ons that suit this rig, after its upgrades
         import holiday_kit
         k = rig_upgrades.kind_of(m)
         roof = holiday_kit.rig_roof(m, k)
