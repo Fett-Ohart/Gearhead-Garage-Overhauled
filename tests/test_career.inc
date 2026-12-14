@@ -275,6 +275,7 @@ TEST(career_extra_paints) {
                 CHECK(h == "christmas" || !gh::talk::visitor_cars(h).empty());
                 continue;
             }
+            if (std::string(e.source) == "trade") continue;  // trade-only colors: a customer trades them (trades.cpp)
             if (*e.source) {  // badge colors (paint round 2): the badge must exist
                 const std::string id = std::string(e.source).substr(6);
                 CHECK(std::string(e.source).rfind("badge:", 0) == 0);
