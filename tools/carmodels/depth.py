@@ -16,14 +16,20 @@ All in the car's own +x-forward space, before scale_model.
 """
 import math
 
-from parts import BODY, CHROME, GRILLE, LIGHT, shell
+from parts import BODY, CHROME, GLASS, GLASSF, GRILLE, LIGHT, piece_box, raycast, shell, surface_x, tris_of, turn_z
 
 RIM_DARK = (0.10, 0.10, 0.11)    # lamp housings and black trim (the official cars' black: 0.09-0.12)
 BAR_DARK = (0.22, 0.22, 0.24)    # egg-crate lattice bars (dark metal over the black mesh)
 VALANCE = (0.12, 0.12, 0.13)     # textured black lower fascia
 CHROME_RIM = CHROME
 
-LAMP_RIM, LAMP_DEPTH = 0.75, 1.0   # housing rim width round the lens, how far it stands proud of the lens face
+LAMP_RIM, LAMP_DEPTH = 0.6, 0.6    # housing rim width round the lens, how far it stands proud of the lens face
+# 12.36 flush lamps: a lens stands no more than LENS_PROUD out of the body under it (the cars drew them ~1 proud, so with
+# the rim the housings stood ~2 out of the nose like pods); headlamps get a clear cover over the lens and reflector
+# rings, flush with the housing rim, as the 2002-2010 cars' composite lamps have
+LENS_PROUD = 0.3
+COVER_IN, COVER_OUT = 0.35, 0.6    # the clear cover: from this far in front of the lens to this far
+TAIL_DEPTH = 0.3                   # tail lamp housings: a thin dark edge, nearly flush
 GRILLE_RIM, GRILLE_DEPTH = 1.3, 1.5
 BAR_PROUD = 0.9                    # grille bars' face in front of the mesh
 
@@ -168,6 +174,8 @@ def _rim(m, p, b, prof, width, out, color, label):
                **on)
     _strip(m, f"{nm} {label} Bottom", b, prof, za, zb, b["y0"] - width, b["y0"], out, back, color=color, smooth=False, **on)
     for k, (z0, z1) in enumerate(((za, b["z0"]), (b["z1"], zb))):
+        if max(abs(z0), abs(z1)) >= max(abs(za), abs(zb)) - 0.01:
+            continue  # 12.36: no post at the outboard end, where the lamp wraps the corner (it stood out like a block)
         _strip(m, f"{nm} {label} Side {k + 1}", b, prof, z0, z1, b["y0"], b["y1"], out, back, n=1, color=color,
                smooth=False, **on)
 
@@ -190,8 +198,124 @@ def _ring(m, name, b, cz, cy, r, thick, color, on, k=9):
     return t
 
 
+def _flush_side(m, p, body):
+    """Move a side lamp in until its outer face stands LENS_PROUD out of the body side at its middle."""
+    lo, hi = piece_box(p)
+    sgn = 1 if (lo[2] + hi[2]) / 2 > 0 else -1
+    x, y = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2
+    far = 2000.0
+    t_l = raycast(tris_of(m, [p["name"]]), (x, y, sgn * far), (0, 0, -sgn))
+    t_b = raycast(tris_of(m, body), (x, y, sgn * far), (0, 0, -sgn))
+    if t_l is None or t_b is None:
+        return 0
+    over = (t_b - t_l) - LENS_PROUD
+    if over <= 0.05:
+        return 0
+    p["pos"][2] = round(p["pos"][2] - sgn * min(over, 3.0), 3)
+    return 1
+
+
+def flush_lamps(m):
+    """12.36: after rake_face, each housed lamp (its lens and the rim, rings, cover and dividers lamps() put round it)
+    moves back until the lens face stands LENS_PROUD out of the painted body under it, measured at the lens's middle
+    (never forward, at most 3 units). The cars drew their lenses ~1 proud of the nose, which with the housing made
+    pods standing out of the body."""
+    body = [q["name"] for q in m.pieces if q.get("paint") and q["region"] == BODY]
+    if not body:
+        return 0
+    dress_words = (" Lamp Rim", " Reflector Ring", " Glass Cover", " Divider")
+    moved = 0
+    for p in list(m.pieces):
+        if p["finish"] != LIGHT or p["region"] != BODY:
+            continue
+        n = p["name"]
+        kids = [q for q in m.pieces if q is not p and q["name"].startswith(n + " ") and
+                any(w in q["name"][len(n):] for w in dress_words)]
+        if "Sweep" in n:  # a lamp wrapping round the fender: set into the side the same way
+            moved += _flush_side(m, p, body)
+            continue
+        if not kids:
+            continue
+        lo, hi = piece_box(p)
+        front = (lo[0] + hi[0]) / 2 > 0
+        sgn = 1 if front else -1
+        zm, h = (lo[2] + hi[2]) / 2, hi[1] - lo[1]
+        ys = (lo[1] + 0.2 * h, lo[1] + 0.8 * h)
+
+        def faces():
+            out = []
+            for y in ys:
+                lx, bx = surface_x(m, [n], y, zm, front=front), surface_x(m, body, y, zm, front=front)
+                if lx is None or bx is None:
+                    return None
+                out.append((lx, bx))
+            return out
+        f = faces()
+        if f is None:
+            continue
+        # lean the lamp with the body under it (a lamp up on the nose's roll into the hood: its top would stand out)
+        dy = ys[1] - ys[0]
+        d = math.degrees(math.atan((f[1][0] - f[0][0]) / dy) - math.atan((f[1][1] - f[0][1]) / dy))
+        if 0.5 < abs(d) <= 30:
+            piv = list(p["pos"])
+            for q in [p] + kids:
+                turn_z(q, d, about=piv)
+            f = faces() or f
+        over = min(sgn * (lx - bx) for lx, bx in f) - LENS_PROUD
+        if over <= 0.05:
+            continue
+        step = sgn * min(over, 3.0)
+        for q in [p] + kids:
+            q["pos"][0] = round(q["pos"][0] - step, 3)
+        moved += 1
+    return moved
+
+
+def _conform(m, p, b, body, prof):
+    """12.36: reshape lamp band p (seen from above) to the painted body under it at its middle height: the lens face
+    LENS_PROUD out of the body all along, also round the rounded corners where a band drawn on the plan curve stood
+    out of the side like a block; its outer end pulled in to where the body still is. Allows for rake_face moving it
+    back afterwards. Returns the band as it is then."""
+    pts = p.get("points") or []
+    n = len(pts) // 2
+    if not body or n < 2:
+        return b
+    front, sgn = b["front"], b["sgn"]
+    ym = (b["y0"] + b["y1"]) / 2
+    o = 0.0
+    if prof is not None and prof.rake(front) > 0:
+        y_top = prof.top(prof.xf if front else prof.xr)
+        o = (prof.face_off(b["y0"], front) + prof.face_off(min(b["y1"], y_top), front)) / 2
+    cx, _, cz = p["pos"]
+    outer = [(x + cx, z + cz) for x, z in pts[:n]]
+    zs = [q[1] for q in outer]
+    mid = sum(zs) / n
+    new = []
+    for (x, z) in outer:
+        zz, bx = z, None
+        for _ in range(12):
+            bx = surface_x(m, body, ym, zz, front=front)
+            if bx is not None and sgn * (bx - x) > -12.0:
+                break
+            bx = None
+            zz += 0.5 if zz < mid else -0.5  # off the body here: step in toward the lamp's middle
+        if bx is None:
+            new.append((x, z))
+            continue
+        new.append((min(x, bx + o + LENS_PROUD) if front else max(x, bx - o - LENS_PROUD), zz))
+    d = b["depth"]
+    pts2 = new + [(x - sgn * d, z) for x, z in reversed(new)]
+    xs, zs2 = [q[0] for q in pts2], [q[1] for q in pts2]
+    ncx, ncz = (min(xs) + max(xs)) / 2, (min(zs2) + max(zs2)) / 2
+    p["points"] = [[round(x - ncx, 3), round(z - ncz, 3)] for x, z in pts2]
+    p["pos"][0], p["pos"][2] = round(ncx, 3), round(ncz, 3)
+    p["size"][0], p["size"][1] = round(max(0.3, max(xs) - min(xs)), 3), round(max(0.3, max(zs2) - min(zs2)), 3)
+    return _band(p) or b
+
+
 def lamps(m, prof, lean=False):
     made = 0
+    body = [q["name"] for q in m.pieces if q.get("paint") and q["region"] == BODY]
     for p in list(m.pieces):
         if p["finish"] != LIGHT or p["region"] != BODY:
             continue
@@ -206,7 +330,11 @@ def lamps(m, prof, lean=False):
             continue
         head = b["front"]
         on = _on(p)
-        _rim(m, p, b, prof, LAMP_RIM, LAMP_DEPTH, RIM_DARK, "Lamp Rim")
+        b = _conform(m, p, b, body, prof)
+        _rim(m, p, b, prof, LAMP_RIM, LAMP_DEPTH if head else TAIL_DEPTH, RIM_DARK, "Lamp Rim")
+        if head:  # the clear cover (named Glass: the game's glass material)
+            _strip(m, f"{n} Glass Cover", b, prof, b["z0"], b["z1"], b["y0"], b["y1"], COVER_OUT, -COVER_IN, color=GLASS,
+                   finish=GLASSF, smooth=False, **on)
         made += 1
         if head and n in ("Left Headlight", "Right Headlight") and not lean:  # the main lamps (a second pair: rim only)
             # the reflector bowls as art.headlamp draws them: one, or two side by side, the amber corner outboard
@@ -218,7 +346,7 @@ def lamps(m, prof, lean=False):
                 u = span * (k + 0.5) / n_b
                 cz = b["z0"] + u if left else b["z1"] - u  # from the inboard end out
                 r = min(span / n_b, h) * 0.40
-                _ring(m, f"{n} Reflector Ring {k + 1}", b, cz, (b["y0"] + b["y1"]) / 2, r * 1.08, max(0.35, r * 0.16),
+                _ring(m, f"{n} Reflector Ring {k + 1}", b, cz, (b["y0"] + b["y1"]) / 2, r * 1.08, max(0.25, r * 0.1),
                       CHROME, on)
         elif not head:
             # dividers between the lamp's sections (art.taillamp): tall lamps across, wide ones up

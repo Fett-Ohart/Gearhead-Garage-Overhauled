@@ -105,6 +105,8 @@ struct MPiece {
     // middle line) by `bulge` at the middle of the piece's own height range bulge_y (lo, hi; equal = the drawing's
     // height), falling off as a parabola to 0 at lo and hi, plus `bow` along x over bow_x (equal = the drawing's
     // length); both in the piece's own space, so panels side by side given the same car-space ranges meet smoothly.
+    // Smooth curved outlines (12.35): the outward face is cut into even triangles and both faces shade with the
+    // curved surface's own normals (worked out from the bend), so panels on one side meet without a light step.
     // Shells: `bulge` bows the straight sides of every cross-section out, `bow` its top up and its bottom down
     // (at most 12% of a side's length).
     float bulge = 0;
