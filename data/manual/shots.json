@@ -36,6 +36,14 @@
      "lot_spaces": 12
     }
    }
+  },
+  "bays": {
+   "from": "owned",
+   "edit": {
+    "set": {
+     "bays": 3
+    }
+   }
   }
  },
  "shots": [
@@ -319,6 +327,12 @@
    "setup": "owned",
    "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;575,61;wait:2500",
    "frames": 450
+  },
+  {
+   "id": "shop_bays",
+   "setup": "bays",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;wait:800",
+   "frames": 400
   }
  ]
 }
