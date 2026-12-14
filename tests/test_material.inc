@@ -38,6 +38,23 @@ TEST(material_guesses) {
     CHECK(gh::guess_material(part("^lmuffler", "Material #5", 0.31f, 0.31f, 0.31f)) == gh::Material::metal);
     CHECK(gh::guess_material(part("#block", "Bug", 0.53f, 0.62f, 0.43f)) == gh::Material::plain);  // a colored engine part
     CHECK(gh::guess_material(part("$seats", "Material #15", 0.53f, 0.53f, 0.53f)) == gh::Material::plain);
+    // the sweep's fixes: wheel styles, lamps by name, pale soft things, polished bodies, dull appliance doors
+    CHECK(gh::guess_material(part("^flrim_wire", "^flrim_wire", 0.8f, 0.8f, 0.8f)) == gh::Material::chrome);
+    CHECK(gh::guess_material(part("^flrim_mag", "^flrim_mag", 0.6f, 0.6f, 0.6f)) == gh::Material::metal);
+    CHECK(gh::guess_material(part("^Left Front Sport Wheel", "Left Front Sport Wheel", 0.2f, 0.2f, 0.2f)) == gh::Material::metal);
+    CHECK(gh::guess_material(part("$Marker Lights", "Left Rear Marker Light", 0.9f, 0.3f, 0.1f)) == gh::Material::glow);
+    CHECK(gh::guess_material(part("$Headlights", "Left Headlight Seam", 0.09f, 0.09f, 0.1f)) == gh::Material::plastic);
+    CHECK(gh::guess_material(part("$acc_fog_lamps", "$acc_fog_lamps", 0.07f, 0.07f, 0.08f)) == gh::Material::plastic);
+    CHECK(gh::guess_material(part("$acc_fog_lamps", "$acc_fog_lamps", 1.0f, 0.86f, 0.36f)) == gh::Material::glow);
+    CHECK(gh::guess_material(part("$acc_window_louvers", "$acc_window_louvers", 0.07f, 0.07f, 0.08f)) != gh::Material::glass);
+    CHECK(gh::guess_material(part("$acc_sport_wheel", "$acc_sport_wheel", 0.07f, 0.07f, 0.08f)) != gh::Material::rubber);
+    CHECK(gh::guess_material(part("$Light Bar", "Light Bar Housing", 0.1f, 0.1f, 0.1f)) != gh::Material::glow);
+    CHECK(gh::guess_material(part("$Fuzzy Dice", "Dice String", 0.9f, 0.9f, 0.9f)) == gh::Material::plain);
+    CHECK(gh::guess_material(part("$Bed", "Pillow", 0.9f, 0.9f, 0.9f)) == gh::Material::plain);
+    CHECK(gh::guess_material(part("$Shell", "Upper Shell", 0.8f, 0.81f, 0.84f)) == gh::Material::chrome);
+    CHECK(gh::guess_material(part("#Air Filter", "Air Filter", 0.85f, 0.85f, 0.85f)) == gh::Material::metal);
+    CHECK(gh::guess_material(part("$Water Heater", "Water Heater Door", 0.85f, 0.85f, 0.85f)) == gh::Material::metal);
+    CHECK(gh::guess_material(part("$Polished Fuel Tank", "Left Polished Fuel Tank", 0.6f, 0.6f, 0.6f, 0)) == gh::Material::chrome);
     gh::DrawPart rub = part("hose", "Rubber", 0.1f, 0.1f, 0.1f);
     rub.rubber = true;
     CHECK(gh::guess_material(rub) == gh::Material::rubber);
