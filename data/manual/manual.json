@@ -1338,7 +1338,8 @@
    ],
    "depth": [
     "Extras like a hood scoop, spoiler, nitrous kit or fuzzy dice bolt on. A part can need another part, or be blocked by one. Customers may ask for an upgrade on a job.",
-    "Class accessories suit one kind of vehicle, like scoops for muscle cars or bull bars for trucks. Two of a kind never go on together."
+    "Class accessories suit one kind of vehicle, like scoops for muscle cars or bull bars for trucks. Two of a kind never go on together.",
+    "Every vehicle has the parts it sensibly should: the newer cars have a transmission, oil pan, shocks and big brakes to work on, and each vehicle type has a standard parts list."
    ],
    "see": [
     "tyres",
@@ -1739,7 +1740,8 @@
     "From Handy up, customers sometimes want more than repairs: a sticker, a colour, an upgrade fitted, new rims and tyres, a figure to reach, or a deadline with a tip."
    ],
    "depth": [
-    "Upgrades come up most. Now and then a customer short on cash pays with a car. Rare special customers bring a one of a kind job and leave something for good."
+    "Upgrades come up most. Now and then a customer short on cash pays with a car. Rare special customers bring a one of a kind job and leave something for good.",
+    "A deadline gives more minutes on a vehicle with more to unbolt, up to four times as long on a semi."
    ],
    "see": [
     "jobs_basics",
@@ -2100,6 +2102,8 @@
   "Holidays": "holidays",
   "Class accessories": "new_parts",
   "Off-road": "offroad",
-  "Car interiors": "interior"
+  "Car interiors": "interior",
+  "Full parts range": "new_parts",
+  "Deadlines grow with the work": "job_extras"
  }
 }

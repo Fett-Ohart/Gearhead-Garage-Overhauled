@@ -116,8 +116,15 @@ TEST(tyres_in_the_kits_swap_with_the_wheel) {
         int n = 0;
         for (const auto& p : d.parts)
             if (wheel_range(p.id)) { ++n; CHECK(p.custom && p.kit && p.region == gh::Region::running_gear); }
-        // every car with 4 wheels has all 40; the sleigh (skis) has none
+        // every car with 4 wheels has all 40; the sleigh (skis) has none; the Indycar takes racing ones only (steel
+        // rim spot, mag and alloy rims, slicks and low-profile tires: 20, full-parts pass)
         const bool wheels = part_named(off, "Front Left Wheel") >= 0;
+        if (car == "Indycar") {
+            CHECK(n == 20);
+            CHECK(part_named(d, "Front Left Whitewall Tyre") < 0 && part_named(d, "Front Left Drag Slick Tyre") >= 0);
+            ++cars;
+            continue;
+        }
         CHECK(n == (wheels ? 40 : 0));
         if (!wheels) { CHECK(car == "santa"); continue; }
         ++cars;
@@ -189,6 +196,7 @@ TEST(tyres_fit_like_the_kit) {
         gh::CarDef full;
         CHECK(gh::load_merged_cardef(pack, nullptr, car, full, err));
         if (part_named(full, "Front Left Wheel") < 0) continue;   // the sleigh
+        if (car == "Indycar") continue;                            // racing tires only (checked above)
         ++cars;
         gh::CarDef d = full;  // the car with its kit, before the tyres and rims went in
         d.parts.erase(std::remove_if(d.parts.begin(), d.parts.end(), [](const gh::PartDef& p) { return wheel_range(p.id); }), d.parts.end());
@@ -242,7 +250,7 @@ TEST(tyres_fit_like_the_kit) {
             CHECK(a == b);
         }
     }
-    CHECK(cars >= 12);
+    CHECK(cars >= 11);   // all but the sleigh and the Indycar (racing tires only, checked above)
 }
 
 TEST(tyres_wheel_spots_on_code_made_cars) {

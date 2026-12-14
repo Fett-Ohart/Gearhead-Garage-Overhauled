@@ -45,7 +45,9 @@ TEST(kinds_pack_files_match_builtin) {
         gh::reset_kind_profiles();
         nlohmann::json built = gh::kind_profile_to_json(gh::kind_profile(id));
         gh::load_kind_profiles(p);
-        CHECK(gh::kind_profile_to_json(k) == built);
+        nlohmann::json loaded = gh::kind_profile_to_json(k);
+        loaded.erase("standard");   // the standard parts list is pack data only (data/kinds "standard", kitcheck)
+        CHECK(loaded == built);
     }
     gh::reset_kind_profiles();
 }
