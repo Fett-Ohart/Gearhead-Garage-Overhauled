@@ -780,6 +780,9 @@
    "basics": [
     "The Model Creator makes props too: signs, booths, tool chests and other pieces that stand on the car lot (either row), in the auction hall or in the workshop bay at the spot you pick. A prop can wait until it unlocks."
    ],
+   "depth": [
+    "NEW, Person makes people: their build, face, hair, hat and clothes, for the auction crowd or crew ads."
+   ],
    "see": [
     "model_creator",
     "car_lot"

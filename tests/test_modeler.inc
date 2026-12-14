@@ -2046,3 +2046,69 @@ TEST(modeler_standard_interior_and_cabin_check) {
     for (const auto& r : mc.all_tool_rows()) row |= r.id == "std_interior";
     CHECK(!row);
 }
+
+TEST(modeler_person_maker) {
+    // G6: a person built row by row, saved to the people folder, shown standing at the Model Creator's scale
+    gh::PersonLook p = gh::new_own_person(42);
+    CHECK(!gh::person_name(p).empty() && gh::person_in_crowd(p) && !gh::person_in_crew(p));
+    auto row = [&](const char* id) {
+        for (const auto& r : gh::person_rows(p)) if (r.id == id) return r.value;
+        return std::string("?");
+    };
+    p.woman = false;
+    CHECK(row("beard") != "?");
+    CHECK(gh::person_step(p, "sex", 1));
+    CHECK(p.woman && p.beard == "none" && row("beard") == "?");
+    const std::string hat = p.hat;
+    for (int k = 0; k < 10; ++k) CHECK(gh::person_step(p, "hat", 1));
+    CHECK(p.hat == hat);  // ten hats round to the start
+    CHECK(gh::person_step(p, "hat", 1) && gh::person_step(p, "hat", -1) && p.hat == hat);
+    p.hat = "cap";
+    CHECK(row("hat_color") != "?");
+    const uint32_t top = p.top_colour;
+    CHECK(gh::person_step(p, "top_color", 1) && p.top_colour != top);
+    for (int k = 0; k < 4; ++k) CHECK(gh::person_step(p, "age", 1));
+    CHECK(!p.teen && p.age == 1);
+    gh::person_step(p, "age", 1);
+    CHECK(p.age == 2);
+    gh::person_step(p, "age", 1);
+    CHECK(p.teen);
+    CHECK(gh::person_step(p, "use", 1) && gh::person_in_crew(p) && !gh::person_in_crowd(p));
+    CHECK(gh::person_step(p, "use", 1) && gh::person_in_crew(p) && gh::person_in_crowd(p));
+    CHECK(gh::person_step(p, "use", 1) && !gh::person_in_crew(p) && gh::person_in_crowd(p));
+    const std::string name = gh::person_name(p);
+    CHECK(gh::person_step(p, "random", 1, 777) && gh::person_name(p) == name && gh::person_in_crowd(p));
+    CHECK(!gh::person_step(p, "nonsense", 1));
+    // standing on the ground, about a person's height in car units, facing the car's front (+x)
+    const gh::Model m = gh::person_display_model(p);
+    CHECK(!m.vertices.empty());
+    CHECK(std::abs(m.min.y - gh::kGroundY) < 3);
+    const float tall = m.max.y - m.min.y;
+    CHECK(tall > 95 && tall < 145);
+    CHECK(m.max.z - m.min.z > m.max.x - m.min.x);  // shoulders across z once turned
+    // saved and read back, ids kept
+    const std::string dir = (std::filesystem::temp_directory_path() / "gh_people_test").string();
+    std::filesystem::remove_all(dir);
+    std::string err;
+    CHECK(gh::save_own_person(dir, "Hank", p, err));
+    gh::PersonLook back;
+    CHECK(gh::load_own_person(dir, "Hank", back, err));
+    CHECK(back.id == "own_Hank" && gh::person_name(back) == name && back.top_colour == p.top_colour && back.teen == p.teen);
+    CHECK(gh::own_people_files(dir) == std::vector<std::string>{"Hank"});
+    CHECK(gh::own_crowd_people(dir).size() == 1);
+    gh::person_step(back, "use", 1);  // crew only: not in the crowd
+    CHECK(gh::save_own_person(dir, "Hank", back, err) && gh::own_crowd_people(dir).empty());
+    std::filesystem::remove_all(dir);
+    // the Model Creator's person mode: rows step on click, any model opened ends it
+    gh::ModelCreator mc;
+    mc.new_person(5);
+    CHECK(mc.person_mode && !mc.dirty() && mc.doc.pieces.empty());
+    const SDL_Rect pr = gh::ModelCreator::person_panel();
+    const float y_hat = float(pr.y + gh::ModelCreator::kHeaderH + 2) + 1.5f * gh::ModelCreator::kPersonRowH;  // row 1: man or woman
+    const bool was = mc.person.woman;
+    CHECK(mc.person_row_at(float(pr.x + 20), y_hat) == 1);
+    CHECK(mc.person_click(float(pr.x + 20), y_hat) && mc.person.woman != was && mc.dirty());
+    CHECK(!mc.person_click(float(pr.x - 5), y_hat));
+    mc.reset(gh::starter_model());
+    CHECK(!mc.person_mode);
+}

@@ -1515,6 +1515,7 @@ int main(int argc, char** argv) {
     modeler.pictures_dir = gh::u8str(gh::u8path(models_dir) / "pictures");
     const std::string model_thumbs_dir = gh::u8str(gh::u8path(models_dir) / "thumbs");
     const std::string props_dir = gh::u8str(gh::u8path(userdir.empty() ? "." : userdir) / "props");  // B17
+    const std::string people_dir = gh::u8str(gh::u8path(userdir.empty() ? "." : userdir) / "people");  // G6 person maker
     const std::string prop_thumbs_dir = gh::u8str(gh::u8path(props_dir) / "thumbs");
     unsigned props_version = 1, props_loaded = 0;  // props_version goes up when a prop is saved: reload them
     struct PropOnShow { std::string place; int spot = 0; float turn = 0; float ground = 0; std::shared_ptr<gh::GpuModel> gpu; };
@@ -1711,7 +1712,8 @@ int main(int argc, char** argv) {
         };
         load_bp(modeler.doc.blueprint_side, bp_side_name, bp_side);
         load_bp(modeler.doc.blueprint_top, bp_top_name, bp_top);
-        car = gh::build_model(modeler.doc, !modeler.part_mode, &bp_side, &bp_top, modeler.selected);
+        car = modeler.person_mode ? gh::person_display_model(modeler.person)
+                                  : gh::build_model(modeler.doc, !modeler.part_mode, &bp_side, &bp_top, modeler.selected);
         if (modeler.part_mode) {  // the spot's size box around the origin (its middle): build the part to fill it
             const gh::Vec3 h = modeler.spot_size() * 0.5f;
             const float w = std::max(0.15f, std::max({h.x, h.y, h.z}) * 0.012f);
@@ -1753,7 +1755,10 @@ int main(int argc, char** argv) {
         car_hidden.clear();
         if (frame) {
             car_place = gh::Mat4{};
-            if (modeler.part_mode) {
+            if (modeler.person_mode) {  // G6: a person stands about 130 units tall: framed head to toe, a little from the side
+                cam.frame({0, gh::kGroundY + 62, 0}, 85.0f);
+                cam.yaw = 0.35f; cam.pitch = 0.1f;
+            } else if (modeler.part_mode) {
                 const gh::Vec3 sz = modeler.spot_size();
                 cam.frame({0, 0, 0}, std::clamp(std::max({sz.x, sz.y, sz.z}) * 1.6f, 25.0f, 400.0f));
             } else {
@@ -1777,7 +1782,11 @@ int main(int argc, char** argv) {
         if (gh::Button* b = ui.find_in("modeler", "mode_modeler")) b->selected = !modeler.part_mode;
         if (gh::Button* b = ui.find_in("modeler", "mode_part")) b->selected = modeler.part_mode;
         if (gh::Button* b = ui.find_in("editor", "mode_editor")) b->selected = true;
-        if (gh::Button* b = ui.find_in("modeler", "model_car")) b->label = modeler.part_mode ? "FIT CARS" : modeler.doc.prop ? "PLACE IT" : "MAKE CAR";
+        if (gh::Button* b = ui.find_in("modeler", "model_car")) {
+            b->label = modeler.part_mode ? "FIT CARS" : modeler.doc.prop ? "PLACE IT" : "MAKE CAR";
+            b->hidden = modeler.person_mode;  // G6: a person is saved, not made into a car
+        }
+        if (gh::Button* b = ui.find_in("modeler", "model_blueprint")) b->hidden = modeler.person_mode;
     };
     auto fill_spot_sizes = [&]() {  // a size reference per spot: the Mustang's first, then the other cars'
         if (modeler.tire_templates.empty())  // the tire maker sets its tires up like the official whitewalls
@@ -4484,6 +4493,7 @@ int main(int argc, char** argv) {
                 }
             }
             modeler.picker_files.push_back("Prop (a sign or stand for the lot or the auction)");  // B17
+            modeler.picker_files.push_back("Person (the auction crowd, crew ads)");                // G6
             modeler.pick = gh::ModelCreator::Pick::kinds;
             modeler.picker_scroll = 0;
             modeler.picker_open = true;
@@ -4498,14 +4508,22 @@ int main(int argc, char** argv) {
             new_bike_type = std::max(0, atoi(action.c_str() + 15));
             action = "model_new:bike";
         }
-        if ((action == "model_new:car" || action == "model_new:bike" || action == "model_new:other" || action == "model_new:prop") && modeler.dirty()) {
+        if ((action == "model_new:car" || action == "model_new:bike" || action == "model_new:other" || action == "model_new:prop" ||
+             action == "model_new:person") && modeler.dirty()) {
             dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Not Saved",
                                       "Your model " + modeler.doc.name + " isn't saved. Start a new one anyway?",
                                       action == "model_new:bike" ? "modelernewbike" : action == "model_new:other" ? "modelernewother"
-                                      : action == "model_new:prop" ? "modelernewprop" : "modelernew");
+                                      : action == "model_new:prop" ? "modelernewprop" : action == "model_new:person" ? "modelernewperson" : "modelernew");
             return;
         }
         if (action == "modelernewprop_go") action = "model_new:prop";
+        if (action == "modelernewperson_go") action = "model_new:person";
+        if (action == "model_new:person") {  // G6: a person for the auction crowd or crew ads
+            modeler.new_person(uint32_t(SDL_GetTicks()) * 2654435761u + 7u);
+            modeler_part_labels();
+            modeler_build(true);
+            return;
+        }
         if (action == "model_new:prop") {
             modeler.reset(gh::starter_prop());
             modeler_build(true);
@@ -4532,6 +4550,18 @@ int main(int argc, char** argv) {
                 modeler.status = "Opened " + folder + ".";
             }
             SDL_Log("modeler: %s", modeler.status.c_str());
+            return;
+        }
+        if (action.rfind("modelload:Person: ", 0) == 0) {  // G6: a saved person
+            const std::string stem = action.substr(18);
+            gh::PersonLook pl;
+            std::string err;
+            if (gh::load_own_person(people_dir, stem, pl, err)) {
+                modeler.open_person(pl, stem);
+                modeler.status = "Opened " + modeler.doc.name + ".";
+                modeler_part_labels();
+                modeler_build(true);
+            } else modeler.status = "Can't open " + stem + ".";
             return;
         }
         if (action.rfind("modelload:", 0) == 0) {
@@ -4720,8 +4750,10 @@ int main(int argc, char** argv) {
         if (action == "model_open") {
             modeler.commit_typing();
             modeler.picker_files = gh::saved_models(models_dir);
-            if (settings.updated())
+            if (settings.updated()) {
                 for (const auto& d : gh::saved_models(props_dir)) modeler.picker_files.push_back("Prop: " + d);
+                for (const auto& d : gh::own_people_files(people_dir)) modeler.picker_files.push_back("Person: " + d);  // G6
+            }
             for (const auto& d : pack.list("cars"))  // official cars, opened as pieces to remodel (Enhanced model)
                 if (pack.exists("cars/" + d + "/" + d + ".gltf") && pack.exists("cars/" + d + "/car.json"))
                     modeler.picker_files.push_back("Official: " + d);
@@ -4746,6 +4778,18 @@ int main(int argc, char** argv) {
             modeler.pick = gh::ModelCreator::Pick::blueprints;
             modeler.picker_scroll = 0;
             modeler.picker_open = true;
+            return;
+        }
+        if (action == "model_save" && modeler.person_mode) {  // G6: <userdata>/people/<stem>.json
+            if (modeler.person_file.empty()) {
+                const std::string nm = gh::person_name(modeler.person).empty() ? std::string("Person") : gh::person_name(modeler.person);
+                modeler.person_file = gh::custom_folder_name(nm, gh::own_people_files(people_dir));
+            }
+            std::string err;
+            if (gh::save_own_person(people_dir, modeler.person_file, modeler.person, err)) {
+                modeler.mark_saved();
+                modeler.status = "Saved " + modeler.doc.name + ".";
+            } else modeler.status = "Couldn't save: " + err;
             return;
         }
         if (action == "model_save") { modeler_save(); SDL_Log("modeler: %s", modeler.status.c_str()); return; }
@@ -6607,7 +6651,8 @@ int main(int argc, char** argv) {
                     if (modeler.pick == gh::ModelCreator::Pick::blueprints) { modeler.set_blueprint(modeler.picker_files[size_t(i)]); return; }
                     if (modeler.pick == gh::ModelCreator::Pick::kinds) {
                         const int bikes = int(gh::bike_starter_names().size());
-                        if (i > bikes && size_t(i - bikes - 1) == new_kind_rows.size()) act("model_new:prop");
+                        if (i > bikes && size_t(i - bikes - 1) == new_kind_rows.size() + 1) act("model_new:person");
+                        else if (i > bikes && size_t(i - bikes - 1) == new_kind_rows.size()) act("model_new:prop");
                         else if (i > bikes && size_t(i - bikes - 1) < new_kind_rows.size()) act("model_new:kind:" + new_kind_rows[size_t(i - bikes - 1)]);
                         else act(i >= 1 ? "model_new:bike:" + std::to_string(i - 1) : std::string("model_new:car"));
                         return;
@@ -6622,6 +6667,10 @@ int main(int argc, char** argv) {
             }
             std::string a = ui.mouse_up(p.x, p.y);
             if (!a.empty()) { modeler.commit_typing(); act(a); return; }
+            if (modeler.person_mode) {  // G6: only the person's rows change anything
+                if (modeler.person_click(p.x, p.y)) sounds.play(ui.click_sound());
+                return;
+            }
             if (modeler.click(p.x, p.y)) { sounds.play(ui.click_sound()); return; }
             modeler.commit_typing();
             if (int r = modeler.row_at(p.x, p.y); r >= 0) {
@@ -8739,12 +8788,17 @@ int main(int argc, char** argv) {
                         for (int k = 0; k < 48; ++k) pool[k] = k;
                         for (int k = 47; k > 0; --k) std::swap(pool[k], pool[SDL_rand(k + 1)]);
                         crowd_seats.clear();
+                        // G6: people the player made for the crowd (Model Creator, Person) take a seat now and then
+                        std::vector<gh::PersonLook> own = settings.updated() ? gh::own_crowd_people(people_dir) : std::vector<gh::PersonLook>{};
+                        for (size_t k = own.size(); k > 1; --k) std::swap(own[k - 1], own[size_t(SDL_rand(int(k)))]);
+                        size_t own_used = 0;
                         for (int c : {4, 0, 1, 5, 2, 3}) {  // back row first
                             if (c >= 4 && (!hall_rows || SDL_rand(10) < 4)) continue;
                             CrowdSeat cs;
                             cs.chair = c;
                             cs.seed = uint32_t(pool[crowd_seats.size()]) + 1;
                             cs.look = gh::person_look(cs.seed);
+                            if (own_used < own.size() && own_used < 2 && SDL_rand(4) == 0) cs.look = own[own_used++];
                             crowd_seats.push_back(cs);
                         }
                         gh::Model cm;
