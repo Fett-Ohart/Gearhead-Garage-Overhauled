@@ -63,15 +63,14 @@ AIR, HORN, KLUNK, RATCHET, SPRAY = own("air/air7.wav"), own("misc/carstart.wav")
     own("ratchet/ratchet24.wav"), own("air/spray.wav")
 
 # name -> (level, [(source id, t0, t1, kwargs)]); only Fett's keeps (pick page, Dec 13 7:40 PM CT). Air brake round 2
-# takes wait on a new pick: SRC2 sources (second folder, argv[4]) are the new searches.
+# keeps a, c, d, e (7:44 PM CT): SRC2 sources (second folder, argv[4]) are the new searches.
 TAKES = {
     "air_brake": (AIR, [("s2/801435", 0.95, 2.3, {"lp": 12000, "fo": 0.45, "nrp": 0.3}),
-                        ("s2/825462", 3.9, 4.95, {"lp": 11000, "fo": 0.5}),
                         ("s2/607820", 2.95, 4.3, {"lp": 11000, "fo": 0.6, "nrp": 0.75}),
                         ("mix", 0, 0, {}), ("synth", 0, 0, {})]),
     "air_dryer": (AIR - 2, [(504865, 0.05, 0.75, {"fo": 0.3}), (457294, 0.02, 0.8, {"fo": 0.35, "rate": 1.1})]),
     "air_horn": (HORN - 6, [(652998, 0.0, 1.6, {"fo": 0.3, "nrp": 0.3}), (652996, 0.0, 1.5, {"fo": 0.35, "nrp": 0.3}),
-                            (131930, 0.25, 2.1, {"fo": 0.3, "nrp": 0.3})]),   # Fett: too loud, 6 dB down
+                            ]),   # Fett: too loud, 6 dB down; round 2 keeps a, b
     "screen_door": (KLUNK, [(452594, 0.5, 1.6, {}), (452594, 3.35, 4.4, {}), (322191, 3.75, 4.9, {})]),
     "jack_crank": (RATCHET, [(854140, 13.0, 14.8, {}), (591528, 0.0, 1.6, {"rate": 0.9})]),
     "propane": (SPRAY, [(525273, 0.7, 2.0, {}), (751151, 0.55, 2.0, {}), (218840, 0.0, 1.4, {})]),

@@ -124,17 +124,16 @@ Achievement (extra/achievement.wav, round 5 pick): 524264 Flares.fr "Torque wren
 
 ## Semis, campers and RVs (sound/rig, tools/sound/make_rig_sounds.py)
 
-Trimmed to Fett's keeps (Dec 13 2026). Air horns sit 6 dB under the car start (Fett: too loud). The air brake takes are round 2, waiting on a pick.
+Trimmed to Fett's keeps (Dec 13 2026). Air horns sit 6 dB under the car start (Fett: too loud). Air brake takes are Fett's round-2 keeps.
 
 - air_brake_a: Freesound 801435 "air brake sound effect" by okpato123, CC0 (https://freesound.org/people/okpato123/sounds/801435/)
-- air_brake_b, air_brake_d (with a synthesized hiss under it): Freesound 825462 "VEHCnst_Street Construction Cement Mixer Truck Air Brake_Usi Pro AB_RambleRecordings_003" by buzkill, CC0 (https://freesound.org/people/buzkill/sounds/825462/)
-- air_brake_c: Freesound 607820 "bus air brakes and drive away" by PostProdDog, CC0 (https://freesound.org/people/PostProdDog/sounds/607820/)
-- air_brake_e: synthesized (filtered noise)
+- air_brake_c (with a synthesized hiss under it): Freesound 825462 "VEHCnst_Street Construction Cement Mixer Truck Air Brake_Usi Pro AB_RambleRecordings_003" by buzkill, CC0 (https://freesound.org/people/buzkill/sounds/825462/)
+- air_brake_b: Freesound 607820 "bus air brakes and drive away" by PostProdDog, CC0 (https://freesound.org/people/PostProdDog/sounds/607820/)
+- air_brake_d: synthesized (filtered noise)
 - air_dryer_a: Freesound 504865 "air_brakes_loud_fade_out.wav" by rabbydaw, CC0 (https://freesound.org/people/rabbydaw/sounds/504865/)
 - air_dryer_b: Freesound 457294 "Air (or steam) pressure release" by brunoboselli, CC0 (https://freesound.org/people/brunoboselli/sounds/457294/)
 - air_horn_a: Freesound 652998 "Truck Horn Double Short Length.wav" by MisticalSounds2.o, CC0 (https://freesound.org/people/MisticalSounds2.o/sounds/652998/)
 - air_horn_b: Freesound 652996 "Truck Horn Medium Length.wav" by MisticalSounds2.o, CC0 (https://freesound.org/people/MisticalSounds2.o/sounds/652996/)
-- air_horn_c: Freesound 131930 "Industrial Air Horn" by mcpable, CC0 (https://freesound.org/people/mcpable/sounds/131930/)
 - screen_door_a, screen_door_b: Freesound 452594 "door metal screen door in trailer rv close hard slam or hit roomy various.wav" by kyles, CC0 (https://freesound.org/people/kyles/sounds/452594/)
 - screen_door_c: Freesound 322191 "screen door.wav" by reg7783, CC0 (https://freesound.org/people/reg7783/sounds/322191/)
 - jack_crank_a: Freesound 854140 "Mechanical, ratchet, crank, tighten, small, clicking, slow, fast" by Oldome, CC0 (https://freesound.org/people/Oldome/sounds/854140/)
