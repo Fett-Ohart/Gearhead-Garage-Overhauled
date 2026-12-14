@@ -130,6 +130,10 @@ def perf_brakes(m, g):
                   rot=(90, 0, 0), part=part)
             m.add(f"{part} Caliper", "Box", (ax - R * 0.46, G + R * 1.28, zc), (10, 11, 6.5), col, region=GEAR, part=part,
                   edge=1, steps=1, smooth=True)
+            if not hasattr(m, "lib_bolts"):
+                m.lib_bolts = {}
+            # the caliper's two mounting bolts, on its outer face (a round disc's edge is not where a bolt goes)
+            m.lib_bolts[part] = [[round(ax - R * 0.46, 2), round(G + R * 1.28 + dy, 2), round(zc + sz * 3.6, 2)] for dy in (-3.0, 3.0)]
 
 
 def transmission_oilpan(m, d):

@@ -63,8 +63,38 @@ def pictures():
 
 
 class Mat:
-    def __init__(self, color, picture="", uv=0.08, finish=0):
+    def __init__(self, color, picture="", uv=0.08, finish=0, material=""):
         self.color, self.picture, self.uv, self.finish = tuple(color), picture, uv, finish
+        self.material = material
+
+
+def material_of(mat):
+    """What the Enhanced renderer should light this as (Model Creator piece "material", MAKE CAR writes it on the
+    glTF as extras gh_material): chrome, bare metal, rubber, plastic, painted metal or plain."""
+    if getattr(mat, "material", ""):
+        return mat.material
+    if mat.picture == "lib_chrome":
+        return "chrome"
+    if mat.picture in ("lib_iron", "lib_radcore"):
+        return "metal"
+    if mat.picture == "lib_battery":
+        return "plastic"
+    f = getattr(mat, "finish", 0)
+    if f in (5, 6):
+        return "metal"
+    if f == 7:
+        return "plastic"
+    if f == 9:
+        return "rubber"
+    r, g, b = mat.color
+    hi, lo = max(r, g, b), min(r, g, b)
+    if hi - lo > 0.18:
+        return "paint"       # colored engine parts, calipers, wires: painted or coated
+    if hi >= 0.45:
+        return "metal"       # unpainted grays: aluminum, steel
+    if hi <= 0.12:
+        return "rubber"      # near black: hoses, belts, boots
+    return "plastic"         # dark grays: housings, covers
 
 
 def metal(key):
@@ -80,8 +110,8 @@ ALU = Mat(METALS["alu"])
 STEEL = Mat((0.58, 0.59, 0.61))
 CHROME = Mat((1, 1, 1), "lib_chrome", 0.05)
 DARK = Mat((0.17, 0.18, 0.19))
-BLACK = Mat((0.06, 0.06, 0.07))
-RUBBER = Mat((0.10, 0.10, 0.10))
+BLACK = Mat((0.06, 0.06, 0.07), material="plastic")
+RUBBER = Mat((0.10, 0.10, 0.10), material="rubber")
 REDCABLE = Mat((0.62, 0.09, 0.07))
 COPPER = Mat((0.72, 0.42, 0.22))
 BRASS = Mat((0.78, 0.62, 0.28))
@@ -512,7 +542,7 @@ def _mesh_piece(name, part, region, special, sub, center, ext, rot=(0, 0, 0), no
              "mesh": {"pos": [round(float(v), 3) for v in L.ravel()], "normal": [round(float(v), 4) for v in N.ravel()],
                       "uv": [round(float(v), 4) for v in U.ravel()]},
              "base": [round(max(float(v), 0.02), 3) for v in ext], "pivot": [0, 0, 0], "axis": [0, 0, 1], "texture": -1,
-             "hidden": False, "spare": False, "detail": 0, "_lib": True}
+             "hidden": False, "spare": False, "detail": 0, "_lib": True, "material": material_of(mat)}
     piece["node"] = node
     if mat.picture:
         piece["picture"] = mat.picture

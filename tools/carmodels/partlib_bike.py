@@ -38,7 +38,7 @@ def mat_of(p):
 
 
 def darker(mt, k=0.7):
-    return Mat(tuple(v * k for v in mt.color), mt.picture, mt.uv, mt.finish)
+    return Mat(tuple(v * k for v in mt.color), mt.picture, mt.uv, mt.finish, getattr(mt, "material", ""))
 
 
 ALUC = Mat((0.66, 0.67, 0.69), "", 0.08, CAST)
