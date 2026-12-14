@@ -134,6 +134,13 @@ const std::vector<Badge>& badges() {
         {"trophy_case", "Trophy Case", "Take home 10 car show trophies", false, 2},
         {"show_sweep", "Sweep the Show", "Win every class at one show with three entries", false, 2},
         {"judges_pet", "Judges Pet", "Score 95 or more at a car show", true, 1},
+        // diagnose jobs (Enhanced, gap check N5, diagnose.h)
+        {"good_ear", "Good Ear", "Find the fault in a diagnose job without a wrong part", false, 0},
+        {"master_diagnostician", "Master Diagnostician", "Get 10 diagnose jobs spot on", false, 2},
+        {"not_fooled", "Not Fooled", "See through 5 misleading symptoms", false, 1},
+        {"root_cause", "Root Cause", "Find what caused 5 chain reactions", false, 1},
+        {"no_comebacks", "No Comebacks", "Finish 25 diagnose jobs in a row with nobody coming back", false, 2},
+        {"sherlock", "Sherlock", "Crack a Mekada chain reaction with no wrong parts and at most one hint", true, 2},
         {"legend", "Legend", "Finish Chapter 2, reach Mekada, take a car bought as Junk to 100% on every part, and earn badges 1-50",
          true, 3},
     };
@@ -291,6 +298,12 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "trophy_case") return stat(m, "show_trophies") >= 10;
     if (id == "show_sweep") return stat(m, "show_sweep") >= 1;
     if (id == "judges_pet") return stat(m, "show_best_score") >= 95;
+    if (id == "good_ear") return stat(m, "diag_spot_on") >= 1;
+    if (id == "master_diagnostician") return stat(m, "diag_spot_on") >= 10;
+    if (id == "not_fooled") return stat(m, "diag_not_fooled") >= 5;
+    if (id == "root_cause") return stat(m, "diag_root") >= 5;
+    if (id == "no_comebacks") return stat(m, "diag_best_streak") >= 25;
+    if (id == "sherlock") return stat(m, "diag_sherlock") >= 1;
     if (id == "legend") {
         if (!all_done(m, kChapter2First, kActs.back().last) || m.skill < 4 || stat(m, "junk_restored") < 1) return false;
         for (int i = 0; i < kLegendNeeds; ++i)
@@ -428,6 +441,50 @@ void note_car_sold(Mechanic& m, const OwnedCar& c, float price) {
     best_stat(m, "best_sale", price);
     if (price > c.purchase_cost + c.repair_cost) m.stats["flips"] += 1;
     if (m.stats.count("rusty:" + num(c.career_num)) && c.worn < 3) m.stats["barn_finds"] += 1;
+}
+
+SecretCount secret_count(const Mechanic& m) {
+    SecretCount c;
+    for (const auto& b : badges())
+        if (b.secret) { ++c.total; c.found += badge_earned(m, b.id) ? 1 : 0; }
+    return c;
+}
+
+std::string secret_line(const Mechanic& m) {
+    const SecretCount c = secret_count(m);
+    return "Secret " + std::to_string(c.found) + " of " + std::to_string(c.total) + " found, " +
+           std::to_string(c.total - c.found) + " left.";
+}
+
+bool earn_title(Mechanic& m, const std::string& name, const std::string& how, const std::string& date) {
+    if (name.empty() || std::find(m.titles.begin(), m.titles.end(), name) != m.titles.end()) return false;
+    m.titles.push_back(name);
+    m.dates["title:" + name] = date;
+    if (!how.empty()) m.dates["title_how:" + name] = how;
+    return true;
+}
+
+std::string story_title_how(int job_id) {
+    const int ch = job_id >= kChapter5First ? 5 : job_id >= kChapter4First ? 4 : job_id >= kChapter3First ? 3
+                 : job_id >= kChapter2First ? 2 : 1;
+    return "Finished a Chapter " + std::to_string(ch) + " story job";
+}
+
+TitleInfo title_info(const Mechanic& m, const std::string& name) {
+    TitleInfo t;
+    t.name = name;
+    if (auto it = m.dates.find("title:" + name); it != m.dates.end()) t.date = it->second;
+    if (auto it = m.dates.find("title_how:" + name); it != m.dates.end()) t.how = it->second;
+    t.rare = title_rank(name) >= 3;
+    for (const auto& b : badges()) t.secret = t.secret || (b.secret && name == b.name);
+    if (t.how.empty())
+        t.how = name == "The Car Whisperer" ? "A rare reward for cracking a hard diagnose job"
+              : name == "Legends Mechanic"  ? "Fixed the car of a racing legend"
+                                            : "A story job reward";
+    if (t.rare && t.secret) t.note = "Rare and secret! Hardly anyone finds this one. Congratulations!";
+    else if (t.rare) t.note = "Rare! Only a lucky few ever earn it. Congratulations!";
+    else if (t.secret) t.note = "Secret! You found a hidden one. Congratulations!";
+    return t;
 }
 
 }  // namespace gh

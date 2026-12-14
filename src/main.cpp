@@ -61,6 +61,7 @@
 #include "standard.h"
 #include "catalog.h"
 #include "decals.h"
+#include "diagnose.h"
 #include "dialog.h"
 #include "editor.h"
 #include "kit.h"
@@ -965,6 +966,20 @@ int main(int argc, char** argv) {
         gh::Roster& r = active_roster();
         return mech_slot >= 0 && r.at(mech_slot) ? &*r.at(mech_slot) : nullptr;
     };
+    // Enhanced diagnose job (diagnose.h) on the car in the workshop right now, or nullptr.
+    auto diag_job = [&]() -> gh::Job* {
+        gh::Mechanic* m = mech();
+        if (!settings.updated() || !m || !random_job || m->job != gh::kRandomJobId || !gh::diag::is_diag(*random_job)) return nullptr;
+        if (!car_state || !car_is_workshop || car_def.id != random_job->car_id) return nullptr;
+        return &*random_job;
+    };
+    shop.on_take = [&](gh::FittedPart& taken) -> std::string {  // a hidden fault shows itself once it's off the car
+        gh::Job* j = diag_job();
+        if (!j) return "";
+        std::string said = gh::diag::on_pull(*j, taken, car_def);
+        if (gh::Mechanic* m = mech()) m->random_job = gh::job_to_json(*j);
+        return said;
+    };
     // D1/G4: a part with an "unlock" key shows once it is open: a secret on this computer, or the mechanic's unlock
     // or goal; "secret" parts open only when the game hands out "part:<folder>:<name>".
     gh::set_part_unlock_check([&](const std::string& key, const std::string& folder, const std::string& part) {
@@ -1104,21 +1119,26 @@ int main(int argc, char** argv) {
         for (int i : got) {
             if (std::string(list[size_t(i)].id) == "legend") {
                 show(gh::Dialog::message(gh::Dialog::Style::game, "* Legend *",
-                     "You've earned the Legend badge. There's nothing left this garage can teach you.\nYour Sandbox garage is open on the sign-in screen: every car, color and sticker, and money that never runs out."));
+                     "You've earned the Legend badge. There's nothing left this garage can teach you.\nYour Sandbox garage is open on the sign-in screen: every car, color and sticker, and money that never runs out.\n" +
+                     gh::secret_line(*m)));
             } else {
                 plain.push_back(i);
             }
         }
         if (plain.size() <= 2) {
             for (int i : plain)
-                show(gh::Dialog::message(gh::Dialog::Style::game, "Achievement!",
-                     std::string(list[size_t(i)].name) + "\n" + list[size_t(i)].goal + "."));
+                show(gh::Dialog::message(gh::Dialog::Style::game, list[size_t(i)].secret ? "Secret Found!" : "Achievement!",
+                     std::string(list[size_t(i)].name) + "\n" + list[size_t(i)].goal + "." +
+                     (list[size_t(i)].secret ? "\n" + gh::secret_line(*m) : std::string())));
         } else {
             std::string names;
             for (size_t k = 0; k < plain.size() && k < 6; ++k) names += std::string(k ? ", " : "") + list[size_t(plain[k])].name;
             if (plain.size() > 6) names += " and " + std::to_string(plain.size() - 6) + " more";
+            bool any_secret = false;
+            for (int i : plain) any_secret = any_secret || list[size_t(i)].secret;
             show(gh::Dialog::message(gh::Dialog::Style::game, "Achievements!",
-                 "You've earned " + std::to_string(plain.size()) + " achievements: " + names + "."));
+                 "You've earned " + std::to_string(plain.size()) + " achievements: " + names + "." +
+                 (any_secret ? "\n" + gh::secret_line(*m) : std::string())));
         }
         sounds.play("sound/Sound16/misc/gamego.wav");
     };
@@ -3041,6 +3061,7 @@ int main(int argc, char** argv) {
         else m->job_start_bin = bank.bin;
         if (j.id == gh::kRandomJobId) {
             gh::Job copy = j;  // j may be the offer itself
+            if (restart) gh::diag::reset(copy);  // a diagnose job's hunt starts over too
             if (copy.talk.is_object()) copy.talk["paint_in"] = c.paint;  // what the customer notices at pickup
             m->random_job = gh::job_to_json(copy);
             random_job = std::move(copy);
@@ -3235,13 +3256,70 @@ int main(int argc, char** argv) {
             const auto res = gh::talk::pickup(talk_lib, st, *j, p, in, talk_rnd);
             fee = std::round(fee * res.fee_factor);
             talk_thanks = res.text;
-            talk_mood = res.mood;
-            if (const gh::talk::Person* who = talk_lib.person(gh::talk::job_person(*j))) talk_image = gh::talk::portrait(*who, res.mood, pack);
-            talk_note = res.note;
-            if (!res.title.empty() && std::find(m->titles.begin(), m->titles.end(), res.title) == m->titles.end()) {
-                m->titles.push_back(res.title);
-                reward_note = "You've earned the title \"" + res.title + "\".";
+            std::string face = res.mood;
+            std::string diag_note;
+            if (gh::diag::is_diag(*j)) {  // a diagnose job: how the hunt went, and the diagnosis pay it cost
+                const auto dr = gh::diag::result(*j);
+                if (const std::string dl = gh::diag::pickup_line(*j, talk_lib, st, in, talk_rnd); !dl.empty()) talk_thanks = dl;
+                if (dr.grade == "fumble") face = "unimpressed";
+                else if (dr.grade == "spot_on" && !gh::talk::positive_mood(face)) face = "happy";
+                if (dr.cut > 0) {
+                    fee = std::max(0.0f, fee - dr.cut);
+                    diag_note = "$" + money(dr.cut) + " less for the " + std::to_string(dr.wrong) + " parts pulled that weren't it.";
+                }
+                gh::add_stat(*m, "diag_jobs");
+                if (dr.grade == "spot_on") gh::add_stat(*m, "diag_spot_on");
+                if (j->diag.contains("chain") && !j->diag.value("comeback", false)) {  // a chain reaction: the cause found, or they'll be back
+                    if (here && gh::diag::root_fixed(*j, *car_state)) {
+                        const float rb = j->diag.value("root_bonus", 0.0f);
+                        fee += rb;
+                        diag_note += std::string(diag_note.empty() ? "" : "\n") + "$" + money(rb) + " more for finding what caused it.";
+                        if (const std::string rl = gh::talk::say(talk_lib, st, "diag_root", gh::talk::job_ctx(talk_lib, *j, in), talk_rnd); !rl.empty())
+                            talk_thanks += " " + rl;
+                        gh::add_stat(*m, "diag_root");
+                    } else if (auto back = gh::diag::comeback(*j, talk_lib, st, in, talk_rnd)) {
+                        m->diag_comeback = {{"wait", 2 + int(SDL_randf() * 3.0f)}, {"job", gh::job_to_json(*back)}};
+                    }
+                }
+                if (j->diag.value("comeback", false) && here && gh::diag::root_fixed(*j, *car_state)) gh::add_stat(*m, "diag_comebacks_fixed");
+                // badges: not fooled by a misleading symptom, jobs in a row with nobody coming back
+                if (j->diag.contains("mis") && dr.cut == 0) gh::add_stat(*m, "diag_not_fooled");
+                if (m->diag_comeback.is_object() || j->diag.value("comeback", false)) m->stats["diag_streak"] = 0;
+                else { gh::add_stat(*m, "diag_streak"); gh::best_stat(*m, "diag_best_streak", gh::stat(*m, "diag_streak")); }
+                const gh::Auto* dcar = here ? car_state.get() : nullptr;
+                if (gh::diag::sherlock(*j, p.seconds, dcar)) m->stats["diag_sherlock"] = 1;
+                if (gh::diag::hard_solve(*j, p.seconds, dcar)) {  // a hard one cracked: a rare chance at something special
+                    gh::add_stat(*m, "diag_hard");
+                    const auto rw = gh::diag::hard_reward(*j, m->unlocks, m->paints, m->titles, SDL_randf(), SDL_randf());
+                    auto add_line = [&](const std::string& l) { reward_note += std::string(reward_note.empty() ? "" : "\n") + l; };
+                    if (rw.kind == "tip") { fee += rw.cash; add_line("They were so impressed they added $" + money(rw.cash) + "."); }
+                    else if (rw.kind == "title") {  // titles are never taken away: say whether it's the one on show now
+                        gh::earn_title(*m, rw.key, "A rare reward for cracking a hard diagnose job", gh::date_today());
+                        add_line("You've earned the rare title \"" + rw.key + "\"." +
+                                 (gh::title_on_show(*m) == rw.key ? " It's on your sign-in now; pick any title in Garage Records."
+                                                                  : " Pick it in Garage Records to wear it."));
+                    }
+                    else if (rw.kind == "paint") {
+                        m->paints.push_back(rw.key);
+                        add_line("New color on the paint chart: " + gh::paint_name(size_t(gh::extra_paint_index(rw.key))) + ".");
+                    } else if (rw.kind == "decal") {
+                        m->unlocks.push_back(rw.key);
+                        m->new_unlocks.push_back(rw.key);
+                        for (const auto& dd : decal_defs) if (dd.unlock == rw.key) gh::add_decals(m->decals, dd.id, dd.copies);
+                        add_line("They left you a pack of Shop Doctor stickers. They're in the decal catalog.");
+                    } else if (rw.kind == "car" && m->own_car_count() < m->lot_size(true)) {
+                        const int id = gh::pick_reward_car(car_infos, *m, SDL_randf(), SDL_randf());
+                        if (const std::string car = id >= 0 ? give_reward_car(id) : std::string(); !car.empty())
+                            add_line("They insisted you take their old " + car + ". It's parked in your Car Lot.");
+                    }
+                }
             }
+            talk_mood = face;
+            if (const gh::talk::Person* who = talk_lib.person(gh::talk::job_person(*j))) talk_image = gh::talk::portrait(*who, face, pack);
+            talk_note = res.note;
+            if (!diag_note.empty()) talk_note += std::string(talk_note.empty() ? "" : "\n") + diag_note;
+            if (gh::earn_title(*m, res.title, "", gh::date_today()))
+                reward_note = "You've earned the title \"" + res.title + "\".";
             // achievements (D15)
             if (res.turned_around) gh::add_stat(*m, "turned_around");
             if (gh::talk::job_flag(*j, "rush") && gh::extras_tip(*j, p.seconds) > 0 && gh::job_timers() == gh::JobTimers::normal) gh::add_stat(*m, "rush_on_time");
@@ -3289,7 +3367,7 @@ int main(int argc, char** argv) {
         int offer_car = -1;
         if (settings.updated() && !random) {
             if (!j->reward_title.empty()) {
-                m->titles.push_back(j->reward_title);
+                gh::earn_title(*m, j->reward_title, gh::story_title_how(j->id), gh::date_today());
                 reward_note = "You've earned the title \"" + j->reward_title + "\".";
             }
             std::string car;
@@ -3421,6 +3499,8 @@ int main(int argc, char** argv) {
         m->job = -1;
         gh::crew::clear_work(*m, m->bay);  // a hire's job you finished yourself: the whole fee is yours
         ++m->jobs_since_buyer;
+        if (random && m->diag_comeback.is_object() && !(j->diag.is_object() && j->diag.value("comeback", false)))
+            m->diag_comeback["wait"] = std::max(0, m->diag_comeback.value("wait", 0) - 1);
         buyer_moment = true;
         for (auto& oc : m->cars)  // the cars waiting in the lot gather dust (Updated lot)
             if (!oc.in_workshop && !oc.job_car && oc.parked_bay < 0) oc.parked = std::min(99, oc.parked + 1);
@@ -3640,6 +3720,10 @@ int main(int argc, char** argv) {
             sounds.play("sound/Sound16/job/com.wav");  // 0x44eff4
             auto hints = j->hints();
             std::string text = hints.empty() ? j->request() : hints[size_t(job_hint++) % hints.size()]->text;
+            if (settings.updated() && gh::diag::is_diag(*j)) {  // what they've told you so far, clearer the longer it takes
+                text = j->request();
+                for (const auto& h : gh::diag::hints_now(*j, m->work_time - m->job_start_time)) text += "\n\n" + h;
+            }
             if (settings.updated() && !j->extras.empty() && car_state && car_def.id == j->car_id)
                 text += "\n\n" + gh::extras_status(*j, &*car_state, *m, car_def, decal_defs);
             show(gh::Dialog::job("Job Update", with_rules(*j, text) + "\n\nHit OK to continue or RESTART to restart this job.",
@@ -3731,6 +3815,14 @@ int main(int argc, char** argv) {
                     j = &*job_offer;
                 }
             }
+            if (talk_on() && rumor.empty() && !force_car && !j && m->diag_comeback.is_object() && m->diag_comeback.value("wait", 0) <= 0) {
+                // Enhanced diagnose job: the customer whose chain reaction was half fixed is back
+                if (auto back = gh::job_from_json(m->diag_comeback.value("job", nlohmann::json())); back && gh::find_car(car_infos, back->car_id)) {
+                    job_offer = std::move(back);
+                    j = &*job_offer;
+                }
+                m->diag_comeback = nullptr;
+            }
             std::string visitor;  // Enhanced: a holiday visitor or the racing legend (D11, D12)
             if (talk_on() && rumor.empty() && !force_car && !j) visitor = gh::talk::visitor_due(gh::talk::State::from_json(m->talk), gh::talk::When::now(), m->skill, talk_rnd);
             std::vector<const gh::CarInfo*> liked;
@@ -3768,9 +3860,20 @@ int main(int argc, char** argv) {
                     if (talk_on()) {  // Enhanced customer talk: who, the mood, events, the wishes in their words
                         auto st = gh::talk::State::from_json(m->talk);
                         auto in = talk_input(ci, &def);
+                        // Enhanced diagnose job (gap check N5): now and then only a symptom, and a fault to hunt down
+                        const bool diag = visitor.empty() && rumor.empty() && gh::service::job_services(*job_offer).empty() &&
+                                          SDL_getenv("GH_NO_DIAG") == nullptr &&
+                                          (SDL_getenv("GH_DIAG") != nullptr || (m->skill >= 1 && m->jobs_since_diag >= 3 &&
+                                                                                SDL_randf() < gh::diag::chance(m->skill))) &&
+                                          gh::diag::make(*job_offer, def, m->skill, talk_lib, st, in, talk_rnd);
+                        if (diag) m->jobs_since_diag = 0;
+                        else ++m->jobs_since_diag;
                         talked = visitor.empty() ? gh::talk::dress_job(talk_lib, st, *job_offer, in, talk_rnd)
                                                  : gh::talk::dress_visitor(talk_lib, st, *job_offer, visitor, in, talk_rnd);
-                        if (talked && gh::service::job_services(*job_offer).empty()) {  // a service has no extra wishes
+                        if (talked && diag) {
+                            gh::diag::dress(*job_offer, def, talk_lib, st, in, talk_rnd);
+                            gh::talk::mood_deal(talk_lib, st, *job_offer, in, talk_rnd);
+                        } else if (talked && gh::service::job_services(*job_offer).empty()) {  // a service has no extra wishes
                             gh::Job& offer = *job_offer;
                             gh::add_extras(offer, def, decal_sale, m->skill, talk_rnd,
                                            [&](const std::string& k, const std::map<std::string, std::string>& sl, const std::string& line) {
@@ -5654,7 +5757,9 @@ int main(int argc, char** argv) {
     auto draw_dyno_note = [&](SDL_FRect r, const gh::DynoSheet& d) {  // drawn from r's top left
         if (!d.ran() || !car_state) return;
         const float x = r.x, y = r.y;
-        const bool current = gh::dyno_current(d, gh::perf_scores(*car_state, {car_worn, car_finish}));
+        gh::Perf now_perf = gh::perf_scores(*car_state, {car_worn, car_finish});
+        if (gh::Job* dj = diag_job()) now_perf.hp = int(std::lround(float(now_perf.hp) * gh::diag::dyno_factor(*dj)));
+        const bool current = gh::dyno_current(d, now_perf);
         const std::string t = gh::dyno_line(d) + (current ? "" : "  (old sheet)");
         SDL_SetRenderDrawColor(ren, 0, 0, 0, 170);
         SDL_FRect back{x - 3, y - 2, float(small_font().width(t)) + 6, float(small_font().height()) + 4};
@@ -5662,13 +5767,18 @@ int main(int argc, char** argv) {
         small_font().draw(draw, t, x, y);
     };
     auto start_dyno = [&]() {
-        if (const std::string why = gh::dyno_refusal(*car_state); !why.empty()) {
+        std::string diag_why;  // a diagnose job's car that won't start for real doesn't go on the dyno either
+        if (gh::Job* dj = diag_job(); dj && gh::engine_start(*car_state) == gh::EngineStart::runs)
+            if (const auto clue = gh::diag::start_clue(*dj, 0, false); clue.any && clue.r != gh::EngineStart::runs)
+                diag_why = "It won't start, so it can't go on the dyno.";
+        if (const std::string why = diag_why.empty() ? gh::dyno_refusal(*car_state) : diag_why; !why.empty()) {
             shop.status = why;
             sounds.play("sound/Sound16/engine/false2.wav");
             return;
         }
         gh::Mechanic* m = mech();
         dyno_live = gh::dyno_run(*car_state, {car_worn, car_finish}, unsigned(SDL_rand(1 << 30)), m ? m->work_time : 0);
+        if (gh::Job* dj = diag_job()) dyno_live.hp = int(std::lround(float(dyno_live.hp) * gh::diag::dyno_factor(*dj)));  // down on power
         dyno_start = SDL_GetTicks();
         if (!engine_sound_now.empty()) sounds.stop(engine_sound_now);
         engine_sound_now = gh::engine_dyno_sound(pack, gh::engine_type(car_def), unsigned(SDL_rand(1 << 20)));
@@ -7347,6 +7457,12 @@ int main(int argc, char** argv) {
         } else if (action == "start_engine" && car_state && car_is_workshop) {
             // 0x443f2b: a click with no starter, a crank that won't catch, or it fires up and the engine shakes.
             gh::EngineStart r = gh::engine_start(*car_state);
+            gh::diag::StartClue clue;  // a diagnose job's hidden fault: how it really starts, and what you notice
+            if (diag_job() && r == gh::EngineStart::runs) clue = gh::diag::start_clue(*diag_job(), unsigned(SDL_rand(1 << 20)));
+            if (clue.any) {
+                r = clue.r;
+                if (gh::Mechanic* dm = mech()) dm->random_job = gh::job_to_json(*diag_job());  // a cold start is used up
+            }
             // Enhanced: a start recorded from this car's kind of engine, rough if the engine is worn.
             std::string own = settings.updated()
                 ? gh::engine_start_sound(pack, gh::engine_type(car_state->def()), r, gh::engine_condition(*car_state),
@@ -7360,7 +7476,8 @@ int main(int argc, char** argv) {
                                                                          : "sound/Sound16/engine/false2.wav",
                                      own.empty() ? 1.0f  // the original plays as it was
                                                  : gh::engine_start_pitch(gh::engine_condition(*car_state),
-                                                                          unsigned(SDL_rand(1 << 20))));
+                                                                          unsigned(SDL_rand(1 << 20))) * clue.pitch);
+            if (!clue.line.empty()) shop.status = clue.line;
             engine_until = r == gh::EngineStart::runs ? SDL_GetTicks() + Uint64(std::max(secs, 1.5f) * 1000) : 0;
             if (r == gh::EngineStart::runs && settings.updated() && car_state->def().kind_id == "rig") {
                 // a semi lets its parking brake go once the diesel is running, and now and then the air dryer purges
@@ -8415,6 +8532,15 @@ int main(int argc, char** argv) {
             row.image = std::string("gfx/badges/") + (hidden ? "secret" : std::string(b.id) + (row.earned ? "" : "_off")) + ".png";
             r.badges.push_back(std::move(row));
         }
+        if (const auto sc = gh::secret_count(*m); sc.total > 0) r.secrets = std::to_string(sc.found) + " of " + std::to_string(sc.total) + " secrets";
+        const std::string worn = gh::title_on_show(*m);
+        for (auto it = m->titles.rbegin(); it != m->titles.rend(); ++it) {  // newest first
+            const gh::TitleInfo ti = gh::title_info(*m, *it);
+            gh::GameMenu::Records::TitleRow row;
+            row.name = ti.name; row.how = ti.how; row.date = ti.date; row.note = ti.note;
+            row.rare = ti.rare; row.secret = ti.secret; row.shown = *it == worn;
+            r.titles.push_back(std::move(row));
+        }
         menu.set_records(std::move(r), true);
     };
     // What the Esc menu or the settings panel did.
@@ -8431,6 +8557,15 @@ int main(int argc, char** argv) {
         if (r == "resume" || r == "back") { sounds.play(menu.open() ? ui.click_sound() : "sound/Sound16/dialog/dialog9.wav"); return; }
         if (r == "settings") { menu_sizes(); sounds.play(ui.click_sound()); return; }
         if (r == "changes" || r == "scroll") { sounds.play(ui.click_sound()); return; }
+        if (r.rfind("title:", 0) == 0) {  // Garage Records Titles: wear this one ("" = the best earned again)
+            if (gh::Mechanic* m = mech()) {
+                m->shown_title = r.substr(6);
+                if (!active_roster().save(*m)) SDL_Log("save: %s", active_roster().error().c_str());
+                records_refresh();
+            }
+            sounds.play(ui.click_sound());
+            return;
+        }
         if (r == "folder") {  // Saves page: open this mechanic's save folder in the file manager (gap check P4)
             if (!mech()) return;
             std::error_code fec;
@@ -12471,6 +12606,7 @@ int main(int argc, char** argv) {
                 }
             if (dyno_bay_on) ++dyno_bay_rev;  // the monitor shows the new curve
             shop.status = gh::dyno_line(dyno_live) + ".";
+            if (gh::Job* dj = diag_job(); dj && gh::diag::dyno_factor(*dj) < 0.99f) shop.status += " Well down on power.";
             sounds.play("sound/Sound16/dialog/dialog8.wav");
         }
         if (!dyno_shown() && !dyno_start) leave_dyno_bay();  // another tab, the paint picker, the car gone: back in the shop

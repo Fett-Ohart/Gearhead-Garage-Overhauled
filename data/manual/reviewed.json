@@ -26,7 +26,7 @@
  "Remember the view": "f0558edb",
  "More photos": "eb5b52cc",
  "New faces": "5f07e978",
- "Titles": "6a2a8ba2",
+ "Titles": "dd6a980a",
  "Job extras": "7f9fda88",
  "Chapter 2": "8a0ece75",
  "Clearer sound": "078699ed",
@@ -78,8 +78,8 @@
  "Camera views": "8575affe",
  "Photo mode": "7d09fec5",
  "Sandbox": "95bad7b2",
- "Achievements": "8928c0fa",
- "Garage Records": "079a59b0",
+ "Achievements": "98b64804",
+ "Garage Records": "a9329e79",
  "Parts Bin sorting": "56eb456c",
  "Catalog helpers": "3a48ef0b",
  "Comfort settings": "395837df",
@@ -127,5 +127,6 @@
  "Attach Glow": "931e7504",
  "Job Timers": "25a605ca",
  "Keyboard picture": "d7f8f6fc",
- "Car shows": "7cf16083"
+ "Car shows": "7cf16083",
+ "Diagnose jobs": "d1c749f1"
 }
