@@ -2004,7 +2004,8 @@ TEST(modeler_standard_interior_and_cabin_check) {
     mc.doc.pieces.push_back(door);
     const size_t before = mc.doc.pieces.size();
     const int made = mc.add_standard_interior();
-    CHECK(made == 14);
+    if (made != 22) std::printf("  standard interior: %s\n", mc.status.c_str());
+    CHECK(made == 22);
     std::set<std::string> parts;
     bool pictures = true, inside = true;
     for (size_t i = before; i < mc.doc.pieces.size(); ++i) {
@@ -2023,8 +2024,11 @@ TEST(modeler_standard_interior_and_cabin_check) {
     CHECK((R["Stereo"].mutex & R["Custom Stereo"].mutex) != 0 && (R["Stereo"].mutex & R["Gauges"].mutex) == 0);
     CHECK((R["Sheepskin Seat Covers"].mutex & R["Saddle Blanket Seat Covers"].mutex) != 0);
     CHECK(R["Door Panels"].bolts.size() == 4);  // two per door
+    CHECK(R["Floor Mats"].bolts.size() == 2 && !R["Floor Mats"].custom && R["Subwoofer Box"].custom && R["Hula Girl"].cost_max == 35);
+    CHECK(R["Chain Steering Wheel"].custom && (R["Chain Steering Wheel"].mutex & R["Steering Wheel"].mutex) != 0);
     auto in = [](const std::vector<std::string>& v, const char* n) { return std::find(v.begin(), v.end(), n) != v.end(); };
     CHECK(in(R["Dash"].remove, "Gauges") && in(R["Gauges"].attach, "Dash") && in(R["Plush Carpet"].attach, "Carpet"));
+    CHECK(in(R["Custom Floor Mats"].attach, "Floor Mats") && in(R["Dash"].remove, "Hula Girl") && in(R["Carpet"].remove, "Subwoofer Box"));
     CHECK(in(R["Left Door"].remove, "Door Panels") && in(R["Left Seat"].remove, "Tuck & Roll Seat Covers") && in(R["Sheepskin Seat Covers"].attach, "Right Seat Back"));
     // the headliner sits just under the roof's top (the starter's roof is a solid box from the belt up)
     for (const auto& p : mc.doc.pieces)
