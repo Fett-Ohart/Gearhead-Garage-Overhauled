@@ -1,5 +1,5 @@
 {
- "Hauling": "6f27840e",
+ "Hauling": "910b0ecc",
  "Pay grows with skill": "4b5e3c62",
  "Bigger jobs at higher skill": "c4aad8db",
  "Tidier customer requests": "4acb64eb",
@@ -108,6 +108,8 @@
  "More bays": "f285e464",
  "Shop bills": "297f49e7",
  "Owner mode": "a4c04805",
+ "Detailed parts": "44372993",
+ "Realistic bolt counts": "7bb02753",
  "Save safety": "f6407441",
  "Credits and Licenses": "da16f115",
  "Hired crew": "1902f70b",
@@ -131,5 +133,5 @@
  "Car shows": "7cf16083",
  "Diagnose jobs": "d1c749f1",
  "Shop looks": "d4373765",
- "Farm tractors": "0fc23390"
+ "Farm tractors": "23a76dc6"
 }

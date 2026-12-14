@@ -29,8 +29,8 @@ class KindModel(BikeModel):
         self.kind = kind
 
     def save(self, path):
-        # the Model Creator reads at most 400 pieces (the rest would silently go missing from the vehicle)
-        assert len(self.pieces) <= 400, (self.name, len(self.pieces))
+        # the Model Creator reads at most 1000 pieces (kMaxPieces; the rest would silently go missing from the vehicle)
+        assert len(self.pieces) <= 1000, (self.name, len(self.pieces))
         # one part, one mode: MAKE CAR splits a part whose pieces sit in different regions into two parts of one name
         from collections import Counter
         regions = {}

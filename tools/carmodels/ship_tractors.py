@@ -14,6 +14,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bikestyle  # noqa: E402
 import bikeart  # noqa: E402
 import tractor_lineup  # noqa: E402
+import partlib_bike  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "parts"))
+import bolt_standard  # noqa: E402
 
 # made-up makes (no real brand's look): field, letters, edge, font, text
 bikeart.MAKES.update({
@@ -74,6 +77,10 @@ def main(out, gh_remodel, only=()):
             assert m.kind == "tractor"
             bikestyle.style(m)
             tractor_art(m)
+            if os.environ.get("GH_PARTS_LIBRARY", "1") != "0":   # detailed parts in the new kit style (as the bikes)
+                partlib_bike.detail_bike(m)
+            if os.environ.get("GH_BOLT_STANDARD", "1") != "0":   # every part's bolts in range (data/parts/bolt_standard.json)
+                bolt_standard.enforce(m, "tractor")
             real_name = m.name
             m.name = folder
             path = os.path.join(tmp, folder + ".json")
