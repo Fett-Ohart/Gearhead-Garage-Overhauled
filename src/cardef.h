@@ -63,6 +63,9 @@ struct PartDef {
     bool has_bin_turn = false;
     float bin_turn[2] = {0.7f, -0.35f};
     int perf_handling = 0, perf_looks = 0;
+    // Enhanced StoreRoom (M2): spots it takes on the shelves, 1..3 ("store_size", Car Editor); 0 = worked out from
+    // its name (storeroom::size_q).
+    int store_size = 0;
     // Enhanced wheels and stance (src/stance.h). part.json / kit entries "sizes", "stance_step", "stripe", "lib".
     bool sizes = false;             // a tire that comes in Stock / Big / Huge and Normal / Wide (OwnedPart.size, .wide)
     std::string stance_step;        // a stance kit: "slammed", "lowered", "lifted", "biglift" ("" none)
