@@ -31,6 +31,9 @@ def paint_one(job):
     import staff_people
     if staff_people.uses_staff(entry):  # likewise staff_people.py (crew, managers, drivers, rival, yard man...)
         parts.append(hashlib.sha1(open(os.path.join(HERE, "staff_people.py"), "rb").read()).hexdigest()[:12])
+    import more_people
+    if more_people.uses_more(entry):  # and more_people.py (Fett's 2026-12-14 picks)
+        parts.append(hashlib.sha1(open(os.path.join(HERE, "more_people.py"), "rb").read()).hexdigest()[:12])
     key = hashlib.sha1(json.dumps(parts, sort_keys=True).encode()).hexdigest()[:16]
     d = os.path.join(cache, key)
     if all(os.path.exists(os.path.join(d, f"{m}.jpg")) and os.path.exists(os.path.join(d, f"{m}-hd.jpg")) for m in MOODS):

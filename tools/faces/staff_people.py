@@ -16,9 +16,9 @@ def _work(P, c, seasoned):
     clear_clothes(P); P.pop("tie", None)
     if chance(c, 0.7): P.update(coverall=True, patch=True, shirt=pk(c, COVERALL))
     else: P.update(patch=True, shirt=pk(c, ["#5a5e68", "#8a3a2e", "#2a4a7a"]))
-    if chance(c, 0.45 if seasoned else 0.3): c["hat"] = [grease]
-    else: c["hat"] = []
-    if chance(c, 0.3): c["hat"] = [ball_cap(pk(c, ["#c8282a", "#24305e", "#3a3a40"]), None, "#fff", front="#e8e8ee")] + c["hat"]
+    c["hat"] = []  # no grease marks: on the painted faces they read as smudges
+    if chance(c, 0.3):
+        col = pk(c, ["#c8282a", "#24305e", "#3a3a40"]); c["hat"] = [ball_cap(col, None, "#fff", front=col)]
 
 @R(["teen", "young"])
 def crew_rookie(P, c):
@@ -29,11 +29,11 @@ def crew_seasoned(P, c):
     if not c["F"] and chance(c, 0.5): P["stache"] = c["hc"][0] if c["old"] else c["hc"][1]
 @R(["teen"])
 def hire_stray_teen(P, c):
-    clear_clothes(P); c["hat"] = [knit_hat("#3a3a40", "#151518", "#5a5a64"), grease] if chance(c, 0.6) else [grease]
+    clear_clothes(P); c["hat"] = [knit_hat("#3a3a40", "#151518", "#5a5a64")] if chance(c, 0.6) else []
     P["outfit"] = "hoodie"; P["shirt"] = pk(c, ["#5a5e68", "#6a5a3a", "#3a4a3a"]); P["freckles"] = True; P["lid"] = 0.18
 @R(["senior"], "m")
 def hire_old_timer(P, c):
-    clear_clothes(P); P.update(coverall=True, patch=True, shirt="#5a5e68"); c["hat"] = [flat_cap("#5a4a3a", "#2e2e26"), grease]
+    clear_clothes(P); P.update(coverall=True, patch=True, shirt="#5a5e68"); c["hat"] = [flat_cap("#5a4a3a", "#2e2e26")]
     P.update(stubble="#a8a49c", nose=P["nose"] + 3, lid=0.36, browtilt=-5, mouth="flat")
 @R(["adult"])
 def hire_second_chance(P, c):
@@ -56,7 +56,7 @@ def manager(P, c):
     if chance(c, 0.35): P["glasses"] = pk(c, ["#222", "#3b2b2b"])
 @R(["adult", "senior"])
 def driver(P, c):
-    clear_clothes(P); c["hat"] = [ball_cap(pk(c, ["#24305e", "#2a6a3a", "#c8282a", "#e8e8ee"]), None, "#fff", front="#e8e8ee")]
+    clear_clothes(P); c["hat"] = [ball_cap(pk(c, ["#24305e", "#2a6a3a", "#c8282a", "#8a8a92"]), None, "#fff", front="#b89a5a")]
     P["plaid"] = pk(c, ["#c63b3b", "#2a5a3a", "#2a2a2a", None]); P["shirt"] = pk(c, ["#8a3a2e", "#4a6a9a", "#5a5e68"])
     if not c["F"]: P["stubble"] = c["hc"][1] if not c["old"] else "#8a847a"
 @R(["young", "adult"])
@@ -80,11 +80,11 @@ def rival(P, c):
     P.update(mouth="smirk", lid=0.32, browtilt=-3); P.pop("stache", None); P.pop("beard", None)
 @R(["senior"], "m")
 def yardman(P, c):
-    clear_clothes(P); P.update(coverall=True, patch=True, shirt="#6a5a3a"); c["hat"] = [ball_cap("#5a4a2a", None, "#fff", front="#5a4a2a"), grease]
+    clear_clothes(P); P.update(coverall=True, patch=True, shirt="#6a5a3a"); c["hat"] = [ball_cap("#5a4a2a", None, "#fff", front="#5a4a2a")]
     P.update(stubble="#a8a49c", nose=P["nose"] + 4, lid=0.35, browtilt=-2)
 @R(["adult", "senior"])
 def farmer(P, c):
-    clear_clothes(P); c["hat"] = [pk(c, [kit.straw_hat, ball_cap("#2a6a3a", None, "#fff", front="#e8e8ee"), ball_cap("#e8d02a", None, "#fff", front="#2a6a3a")])]
+    clear_clothes(P); c["hat"] = [pk(c, [kit.straw_hat, ball_cap("#2a6a3a", None, "#fff", front="#b89a5a"), ball_cap("#e8d02a", None, "#fff", front="#2a6a3a")])]
     P["plaid"] = pk(c, ["#c63b3b", "#2a5a3a", None]); P["shirt"] = pk(c, ["#3a5a8a", "#8a3a2e"]); P["flush"] = 0.2
 @R(["young", "adult"])
 def hunter(P, c):
