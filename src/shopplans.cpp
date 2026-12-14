@@ -21,6 +21,11 @@ std::vector<Step> steps(const Mechanic& m) {
     v.push_back({"air_tools", "Air Tools", "A compressor and air ratchets: every bolt click turns two bolts.", 2500, 1});
     v.push_back({"paint_booth", "Paint Booth", "Opens the Brushed finish early; special finishes cost a quarter less.", 8000, 2});
     v.push_back({"heavy_bay", "Heavy Bay", "A tall bay with a heavy lift. RVs come in, and Chapter 5's semis.", 40000, 3});
+    // hauling F1: one rig on the road per heavy bay; more show up one at a time once the first is built
+    if (unlocked(m, "equip:heavy_bay"))
+        v.push_back({"heavy_bay_2", "Heavy Bay 2", "Another tall bay: one more of your semis can be out hauling at a time.", 30000, 3});
+    if (unlocked(m, "equip:heavy_bay_2"))
+        v.push_back({"heavy_bay_3", "Heavy Bay 3", "A third tall bay: three semis out hauling at once.", 30000, 4});
     // Shop looks (E7, money page W4): looks only, shown in the bay
     v.push_back({"posters", "Posters", "A hot rod sunset and a tire ad for the wall over the chest.", 300, 0, "looks"});
     v.push_back({"radio", "Shop Radio", "An old radio on the bench, antenna up.", 400, 0, "looks"});
@@ -64,6 +69,9 @@ bool buy(Mechanic& m, const std::string& id) {
 }
 
 bool heavy_bay(const Mechanic& m) { return unlocked(m, "equip:heavy_bay"); }
+int heavy_bays(const Mechanic& m) {
+    return int(unlocked(m, "equip:heavy_bay")) + int(unlocked(m, "equip:heavy_bay_2")) + int(unlocked(m, "equip:heavy_bay_3"));
+}
 bool air_tools(const Mechanic& m) { return unlocked(m, "equip:air_tools"); }
 bool lift(const Mechanic& m) { return unlocked(m, "equip:lift"); }
 bool look(const Mechanic& m, const std::string& id) { return unlocked(m, "equip:" + id); }
