@@ -39,6 +39,9 @@
 #include "autocar.h"
 #include "jobgen.h"
 #include "naughty.h"
+#include "shopbays.h"
+#include "calendar.h"
+#include "bills.h"
 #include "sellpile.h"
 #include "talk.h"
 #include "jobs.h"
@@ -958,6 +961,7 @@ int main(int argc, char** argv) {
     };
     // Copies the workshop car and parts bin back into the mechanic and writes the save.
     std::function<void()> badge_hook;  // Enhanced achievements, checked after each save (set up further on)
+    std::function<void(gh::Mechanic&, const std::vector<gh::bills::Event>&)> bill_events;  // shop growth: the bills' boxes (set up further on)
     auto save_mech = [&]() {
         gh::Mechanic* m = mech();
         if (!m) return;
@@ -1046,7 +1050,7 @@ int main(int argc, char** argv) {
         gh::Mechanic* m = mech();
         auto dir = gh::u8path(userdir.empty() ? "." : userdir) / "mechanics" /
                    (in_practice ? "practice/paint" : in_sandbox ? "sandbox/paint" : "paint");
-        return gh::u8str(dir / (std::to_string(m ? m->slot : 0) + "-" + (c.job_car ? std::string("job") : std::to_string(c.career_num)) + ".png"));
+        return gh::u8str(dir / (std::to_string(m ? m->slot : 0) + "-" + (c.job_car ? (m ? gh::bays::job_paint_name(*m, c) : std::string("job")) : std::to_string(c.career_num)) + ".png"));
     };
     auto save_paint_for = [&](const gh::OwnedCar& c) {
         std::error_code ec;
@@ -1206,6 +1210,12 @@ int main(int argc, char** argv) {
         mech_slot = slot;
         gh::Mechanic* m = mech();
         if (!m) { mech_slot = -1; return; }
+        if (m->bills.over && !m->sandbox) {  // Owner mode went under for good (G24)
+            mech_slot = -1;
+            show(gh::Dialog::message(gh::Dialog::Style::signin, "Closed for Good",
+                 m->name + "'s shop went under in Owner mode. The doors are shut for good."));
+            return;
+        }
         gh::first_date(*m, "since", gh::date_today());  // Garage Records start counting today
         if (m->sandbox) {  // every car, color, finish and sticker; a million dollars that tops itself up
             m->skill = 4;
@@ -2785,7 +2795,7 @@ int main(int argc, char** argv) {
         } else {
             m->job_start_cash = m->cash;
         }
-        m->cars.erase(std::remove_if(m->cars.begin(), m->cars.end(), [](const gh::OwnedCar& c) { return c.job_car; }),
+        m->cars.erase(std::remove_if(m->cars.begin(), m->cars.end(), [](const gh::OwnedCar& c) { return c.job_car && c.parked_bay < 0; }),
                       m->cars.end());
         for (auto& c : m->cars) c.in_workshop = false;
         const gh::CarInfo* info = gh::find_car(car_infos, j.car_id);
@@ -3015,6 +3025,10 @@ int main(int argc, char** argv) {
                 }
         }
         m->job_decals.clear();
+        if (settings.updated() && !m->sandbox)  // shop growth: a share of each fee pays back the bank's last-chance loan (G29)
+            if (const float cut = gh::bills::on_fee(*m, fee); cut > 0)
+                reward_note += std::string(reward_note.empty() ? "" : "\n") + "Loan payment: $" + money(cut) +
+                               (m->bills.loan > 0 ? " ($" + money(m->bills.loan) + " to go)." : ". The bank loan is paid off.");
         if (offer_car >= 0) pending_fee = fee;
         else {
             m->cash += fee;
@@ -3025,9 +3039,9 @@ int main(int argc, char** argv) {
         ++m->jobs_since_buyer;
         buyer_moment = true;
         for (auto& oc : m->cars)  // the cars waiting in the lot gather dust (Updated lot)
-            if (!oc.in_workshop && !oc.job_car) oc.parked = std::min(99, oc.parked + 1);
+            if (!oc.in_workshop && !oc.job_car && oc.parked_bay < 0) oc.parked = std::min(99, oc.parked + 1);
         m->yard_jobs = std::min(99, m->yard_jobs + 1);  // Enhanced JunkYard restocks every few paid jobs
-        m->cars.erase(std::remove_if(m->cars.begin(), m->cars.end(), [](const gh::OwnedCar& c) { return c.job_car; }),
+        m->cars.erase(std::remove_if(m->cars.begin(), m->cars.end(), [](const gh::OwnedCar& c) { return c.job_car && c.parked_bay < 0; }),
                       m->cars.end());
         m->job_start_bin.clear();
         after_car_left(j->car_id);
@@ -3078,6 +3092,7 @@ int main(int argc, char** argv) {
         shop.bin.clear();
         m->random_job = nullptr;
         random_job.reset();  // j is no longer used from here
+        if (settings.updated() && bill_events) bill_events(*m, gh::bills::settle(*m));  // money in: anything owed gets paid
         save_mech_raw();
         if (settings.updated() && !m->sandbox && !gh::autosave(mech_dir, m->slot, gh::save_time_now())) SDL_Log("autosave failed");
         job_car_leaving = true;  // the car stays in view until the boxes are closed
@@ -3091,7 +3106,7 @@ int main(int argc, char** argv) {
         if (!j) return;
         m->bank(j->car_id).bin = m->job_start_bin;
         m->job = -1;
-        m->cars.erase(std::remove_if(m->cars.begin(), m->cars.end(), [](const gh::OwnedCar& c) { return c.job_car; }),
+        m->cars.erase(std::remove_if(m->cars.begin(), m->cars.end(), [](const gh::OwnedCar& c) { return c.job_car && c.parked_bay < 0; }),
                       m->cars.end());
         m->job_start_bin.clear();
         shop.bin.clear();
@@ -3099,6 +3114,62 @@ int main(int argc, char** argv) {
         random_job.reset();
         save_mech_raw();
         show_mech_car();
+    };
+    // Enhanced shop growth (B1): step into another bay. The car and job here wait on this bay's floor.
+    auto switch_bay = [&](int bay) {
+        gh::Mechanic* m = mech();
+        if (!m || !settings.updated() || in_practice || job_car_leaving || job_showcase_until || shop.ratchet_on()) return false;
+        if (bay < 0 || bay >= gh::bays::count(*m, true) || bay == m->bay) return false;
+        save_mech();
+        if (m->job >= 0 && random_job) m->random_job = gh::job_to_json(*random_job);
+        if (!gh::bays::select(*m, bay, true)) return false;
+        random_job = m->job == gh::kRandomJobId && m->random_job.is_object() ? gh::job_from_json(m->random_job) : std::nullopt;
+        budget_warned = false;
+        job_hint = 0;
+        save_mech_raw();
+        show_mech_car();
+        if (car_gpu) place_car();
+        sounds.play(ui.click_sound());
+        return true;
+    };
+    // The bay plates along the top of the Workshop view (Enhanced): one per bay, then "+ Bay" while the shop can
+    // grow. bay -1 is the build plate. Empty when the shop has one bay and can't grow (Original, Sandbox).
+    struct BayPlate { SDL_FRect r; int bay; };
+    auto bay_plates = [&]() {
+        std::vector<BayPlate> out;
+        gh::Mechanic* m = mech();
+        if (!m || !settings.updated() || m->sandbox || in_practice || ui.current_name() != "workshop") return out;
+        const int n = gh::bays::count(*m, true);
+        const bool grow = gh::bays::build_price(m->bays) > 0;
+        if (n < 2 && !grow) return out;
+        const SDL_Rect& v = ui.current().view3d;
+        constexpr float w = 58, h = 18, gap = 4;
+        const int plates = n + (grow ? 1 : 0);
+        float x = float(v.x) + 4;  // under the "Use arrow keys" strip, clear of ASSEMBLED and the dyno badge on the right
+        for (int b = 0; b < plates; ++b, x += w + gap) out.push_back({SDL_FRect{x, float(v.y) + 24, w, h}, b < n ? b : -1});
+        return out;
+    };
+    auto bay_plate_click = [&](float x, float y) {
+        gh::Mechanic* m = mech();
+        if (!m) return false;
+        for (const auto& p : bay_plates()) {
+            if (x < p.r.x || x >= p.r.x + p.r.w || y < p.r.y || y >= p.r.y + p.r.h) continue;
+            if (p.bay >= 0) { switch_bay(p.bay); return true; }
+            sounds.play(ui.click_sound());
+            const int price = gh::bays::build_price(m->bays), rank = gh::bays::build_rank(m->bays);
+            const std::string what = "Bay " + std::to_string(m->bays + 1);
+            if (m->skill < rank)
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Shop Plans",
+                     what + " needs a " + std::string(gh::skill_level(rank).name) + " mechanic. Keep at it."));
+            else if (m->cash < float(price))
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Shop Plans",
+                     "Building " + what + " costs $" + money(float(price)) + ". You don't have enough cash."));
+            else
+                show(gh::Dialog::confirm(gh::Dialog::Style::game, "Shop Plans",
+                     "Build " + what + " onto the garage for $" + money(float(price)) + "?\nEach bay holds its own car and job.", "buildbay"));
+            return true;
+        }
+        return false;
     };
     auto get_job = [&]() {
         gh::Mechanic* m = mech();
@@ -3150,6 +3221,11 @@ int main(int argc, char** argv) {
         int gate_act = -1;
         const gh::Job* j = gh::story_next(jobs, *m, car_infos, settings.updated(), december, &gate_act);
         if (j && settings.updated() && !gh::story_ready(*m, *j)) j = nullptr;  // Enhanced: random jobs in between
+        auto held = [&](const gh::Job* x) {  // shop growth: that customer's car already sits in another bay
+            const auto h = gh::bays::held_jobs(*m);
+            return x && std::find(h.begin(), h.end(), x->id) != h.end();
+        };
+        if (held(j)) j = nullptr;
         const char* force_car = std::getenv("GH_JOB_CAR");  // tests/manual pictures: a random customer with this vehicle
         if (force_car) j = nullptr;
         std::string rumor;  // Enhanced: the first random customer after an act's gate closes says who's hiring
@@ -3177,6 +3253,7 @@ int main(int argc, char** argv) {
         }
         if (!j && !force_car && settings.updated() && rumor.empty() && gh::special_due(*m, SDL_randf()))  // Enhanced: now and then a special customer
             j = gh::pick_special(jobs, *m, car_infos, SDL_randf());
+        if (held(j)) j = nullptr;
         if (!j) {  // the scripted jobs are all done: a random customer (0x44f98d), on a car the skill allows
             // own cars, bikes, the 2000s cars: Enhanced only; Santa's Sleigh: December only
             std::vector<const gh::CarInfo*> pool = gh::random_job_pool(car_infos, m->skill, settings.updated(), december);
@@ -3279,7 +3356,7 @@ int main(int argc, char** argv) {
             if (purpose == "findgive" && button == "yes" && st.wanted.active()) {  // the customer pays and drives it away
                 for (size_t i = 0; i < m->cars.size(); ++i) {
                     gh::OwnedCar& oc = m->cars[i];
-                    if (oc.car_id != st.wanted.car_id || oc.in_workshop || oc.job_car) continue;
+                    if (oc.car_id != st.wanted.car_id || oc.in_workshop || oc.job_car || oc.parked_bay >= 0) continue;
                     const float price = st.wanted.max_price + st.wanted.fee;
                     m->cash += price;
                     gh::add_stat(*m, "earned", price);
@@ -4366,7 +4443,7 @@ int main(int argc, char** argv) {
             return;
         }
         static int checked = -1;  // the car was checked since it came back to the lot (it can't change there)
-        if (c->in_workshop) { checked = -1; return; }
+        if (c->in_workshop || c->parked_bay >= 0) { checked = -1; return; }
         if (checked == o.car_num) return;
         checked = o.car_num;
         bool done = false;
@@ -6192,6 +6269,19 @@ int main(int argc, char** argv) {
                 stock_build();
             }
         }
+        if (purpose == "gameover") act("goto:signin");  // Owner mode went under (G24): back to the sign-in screen
+        if (purpose == "buildbay" && button == "yes" && mech()) {  // shop growth: another bay (G1)
+            gh::Mechanic* m = mech();
+            const int price = gh::bays::build_price(m->bays);
+            if (gh::bays::build(*m)) {
+                gh::add_stat(*m, "spent", float(price));
+                gh::first_date(*m, "bay" + std::to_string(m->bays), gh::date_today());
+                save_mech();
+                sounds.play("sound/Sound16/misc/cashreg.wav");
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Shop Plans",
+                     "Bay " + std::to_string(m->bays) + " is ready. Use the bay plates over the view, or [ and ], to move between bays."));
+            }
+        }
         if (purpose == "pileask" && pile_offer && mech()) {  // the sell pile: one part to someone who asked
             const gh::talk::PileAsk a = *pile_offer;
             pile_offer.reset();
@@ -6220,9 +6310,22 @@ int main(int argc, char** argv) {
              purpose.rfind("editorimport:", 0) == 0 || purpose == "editortomodeler" || purpose == "modelerleave" ||
              purpose == "modelernew" || purpose == "modelernewbike" || purpose == "modelernewother" || purpose == "modelernewprop" || purpose.rfind("modelbackup:", 0) == 0 || purpose == "modelernewpart" || purpose.rfind("modelopen:", 0) == 0 ||
              purpose == "modelerpartmode" || purpose.rfind("partopen:", 0) == 0 || purpose == "editorresetaddons") && button == "yes") act(purpose + "_go");
+        const bool made_new = purpose.rfind("new:", 0) == 0;
+        if (purpose.rfind("ownermode:", 0) == 0) {  // shop growth (G19): Standard or Owner, chosen once at the start
+            const int r = std::atoi(purpose.c_str() + 10);
+            if (r >= 0 && r < gh::Mechanic::kMaxSlots && roster.at(r)) {
+                if (button == "yes") { roster.at(r)->owner = true; roster.save(*roster.at(r)); }
+                in_sandbox = false; in_practice = false; pending_signin = r;
+            }
+        }
         int slot = signin.answer(dlg, button);
         signin.update_buttons(ui);
-        if (slot >= 0) { in_sandbox = false; in_practice = false; pending_signin = slot; }  // after one frame of the loading screen
+        if (slot >= 0 && made_new && settings.updated())
+            show(gh::Dialog::confirm(gh::Dialog::Style::signin, "Owner Mode?",
+                 "Standard: if your shop goes broke, you start over with your rank and story kept.\n"
+                 "Owner: one last chance from the bank, then it's game over for good.\n\nPlay in Owner mode?",
+                 "ownermode:" + std::to_string(slot)));
+        else if (slot >= 0) { in_sandbox = false; in_practice = false; pending_signin = slot; }  // after one frame of the loading screen
         for (int r = 0; r < gh::Mechanic::kMaxSlots; ++r)  // a deleted mechanic takes its sandbox with it
             if (!roster.at(r) && sandbox_roster.at(r)) {
                 sandbox_roster.remove(r);
@@ -7000,6 +7103,7 @@ int main(int argc, char** argv) {
             if (h.row == gh::kStockOutside) stock_open = false;
             return;
         }
+        if (bay_plate_click(p.x, p.y)) { ui.mouse_up(-1, -1); return; }
         if (lot_list_open && ui.current_name() == "carlot") {
             const int k = gh::lot_list_at(int(lot_rows.size()), lot_list_scroll, p.x, p.y);
             if (k == -3) {  // the bigger lot: four more spaces in the second row
@@ -7879,6 +7983,118 @@ int main(int argc, char** argv) {
             }
         return false;
     };
+    // Shop growth (bills.h): what each bill event does and the box it shows. Runs on every new game day (calendar.h).
+    bill_events = [&](gh::Mechanic& m, const std::vector<gh::bills::Event>& evs) {
+        for (const auto& e : evs) {
+            using K = gh::bills::Kind;
+            switch (e.kind) {
+                case K::paid: gh::add_stat(m, "spent", e.amount); break;
+                case K::seize_car: {  // a lot car you bought (never a story, reward or rare one) goes to auction
+                    gh::OwnedCar* pick = nullptr;
+                    for (gh::OwnedCar* c : m.lot_cars())
+                        if (c->purchase_cost > 0 && (!pick || c->purchase_cost < pick->purchase_cost)) pick = c;
+                    if (!pick) break;
+                    float value = 0;
+                    car_auto(*pick, [&](const gh::Auto& a, const gh::CarDef&) { value = std::round(gh::car_value(a) * 0.6f); });
+                    const gh::CarInfo* ci = gh::find_car(car_infos, pick->car_id);
+                    const std::string name = ci ? ci->name : "car";
+                    const int num = pick->career_num;
+                    m.cars.erase(std::remove_if(m.cars.begin(), m.cars.end(), [&](const gh::OwnedCar& c) { return !c.job_car && c.career_num == num; }), m.cars.end());
+                    gh::bills::seized(m, value);
+                    show(gh::Dialog::message(gh::Dialog::Style::game, "The Bank",
+                         "The bank has taken your " + name + " from the lot and sold it for $" + money(value) + " toward what you owe." +
+                         (m.bills.owed > 0 ? " You still owe $" + money(m.bills.owed) + "." : " You're square with them now.")));
+                    break;
+                }
+                case K::fresh_start: {
+                    gh::bills::fresh_start(m);
+                    random_job.reset();
+                    job_offer.reset();
+                    shop.bin.clear();
+                    show(gh::Dialog::message(gh::Dialog::Style::game, "Closed Down",
+                         "The bank has closed the shop. The bays, the lot and the cars are gone, but nobody can take what you know: "
+                         "your rank, your badges and your story are still yours."));
+                    show(gh::Dialog::message(gh::Dialog::Style::game, "Starting Over",
+                         "Old Hank heard. He's cleared a corner of his barn for you, with a bench and a single bay. "
+                         "\"Pay me when you can,\" he says. $1,000 to get going."));
+                    show_mech_car();
+                    if (car_gpu) place_car();
+                    break;
+                }
+                case K::last_chance: {
+                    if (m.bays > 1 && m.bay == m.bays - 1) switch_bay(0);
+                    const int bays_before = m.bays;
+                    gh::bills::last_chance(m);
+                    show(gh::Dialog::message(gh::Dialog::Style::game, "One Last Chance",
+                         std::string("The bank will give you one last chance, and only one. They've paid off what you owed and left you a little for parts. ") +
+                         (bays_before > m.bays ? "Your newest bay was sold to help cover it. " : "") +
+                         "A quarter of every fee goes to the loan until it's paid. Go under again and the bank sells what you own; if that won't cover it, it's over."));
+                    show_mech_car();
+                    break;
+                }
+                case K::sell_off: {  // Owner, after the last chance: sell what it takes, or it's over when even that won't cover it
+                    struct Sale { int num; int car_id; bool bought; float value; };  // by career number: selling bays changes m.cars
+                    std::vector<Sale> cars;
+                    float can = 0;
+                    for (int b = m.bays - 1; b >= 1; --b) can += float(gh::bays::build_price(b)) / 2;
+                    for (auto& c : m.cars) {
+                        if (c.job_car) continue;
+                        float v = 0;
+                        car_auto(c, [&](const gh::Auto& a, const gh::CarDef&) { v = std::round(gh::car_value(a) * 0.6f); });
+                        cars.push_back({c.career_num, c.car_id, c.purchase_cost > 0, v});
+                        can += v;
+                    }
+                    if (m.cash + can < m.bills.owed) {
+                        bill_events(m, {{K::game_over, "", ""}});
+                        break;
+                    }
+                    std::vector<std::string> sold;
+                    if (m.bays > 1 && m.bay != 0 && m.cash < m.bills.owed) switch_bay(0);
+                    while (m.cash < m.bills.owed && m.bays > 1) {
+                        const int n = m.bays;
+                        if (gh::bills::sell_newest_bay(m) <= 0) break;
+                        sold.push_back("Bay " + std::to_string(n));
+                    }
+                    // bought cars first, cheapest first; reward and story cars only when nothing else is left
+                    std::sort(cars.begin(), cars.end(), [](const Sale& x, const Sale& y) {
+                        return x.bought != y.bought ? x.bought : x.value < y.value;
+                    });
+                    std::vector<int> gone;
+                    for (const auto& sl : cars) {
+                        if (m.cash >= m.bills.owed) break;
+                        const gh::CarInfo* ci = gh::find_car(car_infos, sl.car_id);
+                        sold.push_back(std::string("your ") + (ci ? ci->name : "car"));
+                        m.cash += sl.value;
+                        gone.push_back(sl.num);
+                    }
+                    m.cars.erase(std::remove_if(m.cars.begin(), m.cars.end(), [&](const gh::OwnedCar& c) {
+                        return !c.job_car && std::find(gone.begin(), gone.end(), c.career_num) != gone.end();
+                    }), m.cars.end());
+                    gh::bills::cover_debt(m);
+                    std::string list;
+                    for (size_t k = 0; k < sold.size(); ++k) list += (k ? (k + 1 == sold.size() ? " and " : ", ") : "") + sold[k];
+                    show(gh::Dialog::message(gh::Dialog::Style::game, "The Bank",
+                         "Broke again. The bank sold " + (list.empty() ? std::string("nothing") : list) +
+                         " to cover what you owed. The doors stay open, as long as there's something left to sell."));
+                    show_mech_car();
+                    if (car_gpu) place_car();
+                    break;
+                }
+                case K::game_over:
+                    m.bills.over = true;
+                    show(gh::Dialog::message(gh::Dialog::Style::game, "Game Over",
+                         "The bank has closed your shop for good. There was nothing left to sell to cover what you owed.", "gameover"));
+                    break;
+                default:
+                    if (!e.text.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, e.title, e.text));
+            }
+        }
+        if (!evs.empty()) save_mech_raw();
+    };
+    gh::cal::on_new_day([&](gh::Mechanic& m, int d) {
+        if (&m != mech() || !settings.updated()) return;
+        bill_events(m, gh::bills::day(m, d, m.chapter2_opened, m.job >= 0));
+    });
     auto run_shortcut = [&](const std::string& id) {
         const bool ws = ui.current_name() == "workshop";
         if (id == "stock_sheet") {  // Enhanced StoreRoom: the stock sheet from the Workshop, JunkYard, Catalog or Auction (K6)
@@ -7919,6 +8135,13 @@ int main(int argc, char** argv) {
             }
             if (lo.x <= hi.x) cam.target = car_place.point((lo + hi) * 0.5f);
             return true;
+        }
+        if (id == "bay_prev" || id == "bay_next") {
+            gh::Mechanic* m = mech();
+            if (!ws || !m || photo_mode || dlg.open()) return false;
+            const int n = gh::bays::count(*m, settings.updated());
+            if (n < 2) return false;
+            return switch_bay((m->bay + (id == "bay_next" ? 1 : n - 1)) % n);
         }
         if (id == "photo_take") {
             if (!photo_mode) return false;
@@ -8171,6 +8394,7 @@ int main(int argc, char** argv) {
                 ++m->work_time;
                 if (gh::OwnedCar* c = m->workshop_car(); c && ui.current_name() == "workshop") ++c->repair_time;
             }
+            if (settings.updated() && !m->sandbox && !in_practice) gh::cal::tick(*m);  // shop growth: bills and holidays run on game days
         }
         // Enhanced: the customer phones mid-job with one more wish (D3), once per job.
         if (talk_on() && !dlg.open() && !menu.open() && random_job && car_state && car_def.id == random_job->car_id &&
@@ -9877,6 +10101,30 @@ int main(int argc, char** argv) {
                 draw.draw("gfx/Gfx24/overlays/job/jobtab.png", job_tab.x, job_tab.y);
                 std::string img = request_image(*j);
                 if (!img.empty()) draw.draw_fit(img, job_tab.x + 21, job_tab.y + 33, 75, 75);
+            }
+        }
+        if (const auto plates = bay_plates(); !plates.empty() && !photo_mode) {  // shop growth: the bay plates
+            gh::Mechanic* m = mech();
+            SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
+            for (const auto& pl : plates) {
+                const bool cur = pl.bay == m->bay;
+                const bool hot = mouse.x >= pl.r.x && mouse.x < pl.r.x + pl.r.w && mouse.y >= pl.r.y && mouse.y < pl.r.y + pl.r.h;
+                set_rgba(SDL_Color{0, 0, 0, 255}, cur ? 235 : hot ? 210 : 150);  // white text stays readable on every plate
+                fill_at(ren, draw, pl.r);
+                set_rgba(cur || hot ? card_edge : SDL_Color{120, 120, 120, 255}, 255);
+                rect_at(ren, draw, pl.r);
+                if (cur) { SDL_FRect in{pl.r.x + 1, pl.r.y + 1, pl.r.w - 2, pl.r.h - 2}; rect_at(ren, draw, in); }  // the bay you're in: a double gold edge
+                std::string t = pl.bay >= 0 ? "BAY " + std::to_string(pl.bay + 1) : "ADD BAY";
+                const float tx = pl.r.x + (pl.r.w - float(font_tiny.width(t))) / 2 - (pl.bay >= 0 ? 4 : 0);
+                font_tiny.draw(draw, t, tx, pl.r.y + std::floor((pl.r.h - float(font_tiny.height())) / 2));
+                if (pl.bay >= 0) {  // the bay's state: gray empty, yellow working, green done, red late
+                    const auto st = gh::bays::info(*m, pl.bay).state;
+                    const SDL_Color c = st == gh::bays::State::empty ? SDL_Color{110, 110, 110, 255} : st == gh::bays::State::done ? SDL_Color{60, 200, 70, 255}
+                                      : st == gh::bays::State::late ? SDL_Color{220, 50, 40, 255} : SDL_Color{240, 200, 40, 255};
+                    set_rgba(c, 255);
+                    SDL_FRect dot{pl.r.x + pl.r.w - 11, pl.r.y + pl.r.h / 2 - 3, 6, 6};
+                    fill_at(ren, draw, dot);
+                }
             }
         }
         if (ui.current_name() == "workshop" && car_state && gh::car_complete(*car_state, shop.tab)) {
