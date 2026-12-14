@@ -51,7 +51,11 @@ def write(name, x):
 
 if __name__ == "__main__":
     # --- beds (loops) ---
-    write("bed_workshop_rain", bed(lp(clean(cut(521772, 20, 32), 0.4), 6000), 10, -46))   # rain on the shop roof
+    # rain on the shop roof (Fett 12-14: the first was hail-like; softer, steadier takes, he picks one; option A ships)
+    write("bed_workshop_rain", bed(lp(clean(cut(451152, 4, 16), 0.3), 5000), 10, -47))
+    write("opt/workshop_rain_b", bed(lp(clean(cut(429081, 10, 22), 0.4), 5000), 10, -47))
+    write("opt/workshop_rain_c", bed(lp(clean(cut(107187, 20, 32), 0.3), 4500), 10, -47))
+    write("bed_truckyard_road", bed(far(cut(208502, 3, 15), 3000, 60), 10, -52))           # the highway past the truck stop
     write("bed_lot_rain", bed(lp(clean(cut(555321, 6, 18), 0.4), 7000), 10, -47))         # light rain on the lot
     write("bed_lot_night", bed(lp(hp(cut(746365, 5, 17), 200), 7000), 10, -50))           # crickets after dark
     write("bed_junkyard", bed(lp(hp(cut(726314, 1, 13), 80), 4000), 10, -50))             # a light wind over the yard
@@ -62,15 +66,22 @@ if __name__ == "__main__":
     write("junkyard_c", shot(far(cut(805902, 0.0, 2.0), 4000), -30))      # metal dropped on a pile
     write("junkyard_d", shot(far(cut(805905, 0.0, 2.3), 4000), -30))
     write("junkyard_e", shot(far(cut(529698, 30, 33.5), 2500), -32, 0.4, 0.8))   # the magnet crane at work
-    write("junkyard_f", shot(far(cut(461693, 1.5, 5.0), 2500), -31, 0.3, 0.8))   # the crusher
     write("auction_a", shot(lp(clean(cut(537150, 0.0, 1.2)), 5000), -39, 0.005, 0.2))  # a cough in the seats
     write("auction_b", shot(lp(clean(cut(565866, 0.2, 0.95)), 5000), -40, 0.005, 0.15))
     write("auction_c", shot(lp(clean(cut(590157, 0.0, 2.0)), 5000), -40, 0.02, 0.3))   # a chair creaks
     write("auction_d", shot(lp(clean(cut(590167, 0.0, 1.9)), 5000), -40, 0.02, 0.3))
     write("lotnight_a", shot(far(cut(784609, 0.0, 2.9), 4000, 150), -32, 0.05, 0.4))   # an owl
-    write("lotnight_b", shot(far(cut(849570, 18.5, 21.0), 3000), -33, 0.05, 0.5))      # a dog far off
     write("truckyard_a", shot(far(cut(504865, 0.0, 3.0), 6000, 80), -28, 0.005, 0.8))  # air brakes
-    write("truckyard_b", shot(far(cut(825460, 3.0, 6.0), 6000, 80), -29, 0.01, 0.8))
+    # the truck stop (Fett 12-14: the whole set now, before the Truck Yard screen lands)
+    write("truckyard_b", shot(far(cut(545032, 3.0, 8.5), 4000, 60), -34, 0.3, 1.5))      # a reefer unit kicks on
+    write("truckyard_c", shot(far(cut(523413, 0.0, 3.4), 3500, 300), -36, 0.01, 0.5))    # a truck backing up
+    write("truckyard_d", shot(far(cut(396492, 4.5, 6.8), 5000, 100), -34, 0.01, 0.4))    # the fuel nozzle clunks back
+    write("truckyard_e", shot(lp(hp(clean(cut(52194, 21.0, 25.5)), 400), 2200), -40, 0.05, 0.6))  # a CB radio murmur
+    write("truckyard_f", shot(far(cut(361823, 0.0, 2.34), 5000, 80), -31, 0.005, 0.2))   # a cab door shuts
+    write("truckyard_g", shot(far(cut(451935, 2.5, 9.0), 3000, 50), -31, 0.2, 1.5))      # a rig pulls out
     write("holiday_christmas_a", shot(far(cut(802078, 4.0, 10.0), 4000, 200), -36, 0.5, 1.5))  # church bells far off
-    write("holiday_fireworks_a", shot(far(cut(694374, 1.0, 3.5), 3000, 60), -33, 0.02, 0.8))   # fireworks far off
-    write("holiday_fireworks_b", shot(far(cut(694374, 6.0, 8.5), 3000, 60), -33, 0.02, 0.8))
+    # fireworks far off (Fett 12-14: no howling whistles, every take different): small pops, no whistles
+    write("holiday_fireworks_a", shot(far(cut(453131, 4.0, 8.0), 2200, 80), -34, 0.02, 0.8))
+    write("holiday_fireworks_b", shot(far(cut(453131, 25.0, 29.5), 2200, 80), -34, 0.02, 0.8))
+    write("holiday_fireworks_c", shot(far(cut(453131, 62.0, 66.0), 2200, 80), -34, 0.02, 0.8))
+    write("holiday_fireworks_d", shot(far(cut(434225, 3.0, 6.5), 2200, 80), -34, 0.02, 0.8))

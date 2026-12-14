@@ -33,6 +33,7 @@ PlaceSounds place_sounds(const AssetPack& pack, const std::string& screen, bool 
         add_shots(pack, p, "junkyard");
     } else if (screen == "truckyard") {
         add_bed(pack, p, "bed_truckyard");
+        add_bed(pack, p, "bed_truckyard_road");
         add_shots(pack, p, "truckyard");
     } else if (screen == "auction") {
         add_shots(pack, p, "auction");  // a cough or a chair under the crowd's chatter
