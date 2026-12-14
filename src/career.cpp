@@ -580,6 +580,13 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
             job.allow_custom = true;
         } else {
             e.minutes = 15 + 5 * int(rnd() * 4.999f);
+            {   // more bolts a part (bolt standard, Dec 13) = more time: scaled by the car's bolts per stock part
+                // against the 1999 cars' ~1.5, up to twice the time, in steps of 5 minutes
+                int sp = 0, sb = 0;
+                for (const auto& q : def.parts) if (!q.custom) { ++sp; sb += int(q.bolts.size()); }
+                const float f = sp ? std::clamp(float(sb) / float(sp) / 1.5f, 1.0f, 2.0f) : 1.0f;
+                e.minutes = int(std::round(e.minutes * f / 5.0f)) * 5;
+            }
             e.pay = std::round(job.fee * 0.25f);
             if (e.pay < 25) e.pay = 25;
             char b[160];

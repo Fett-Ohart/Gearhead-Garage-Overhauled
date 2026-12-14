@@ -682,6 +682,10 @@ def add_rules(m, g):
     for part, kind, names in list(g.get("deps", [])) + list(getattr(m, "cabin_deps", [])):
         dep(part, kind, names)
     m.rules = rules
+    if g.get("bolt_standard", True):   # every part's bolt count in its range (data/parts/bolt_standard.json)
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "parts"))
+        import bolt_standard
+        bolt_standard.enforce(m, g.get("kind", "car"), rules)
     return rules
 
 

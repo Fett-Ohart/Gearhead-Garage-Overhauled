@@ -1137,12 +1137,35 @@
    "see": [
     "tools",
     "parts_bin",
-    "camera"
+    "camera",
+    "bolts"
    ],
    "words": [
     "bolts",
     "remove",
     "air ratchet"
+   ]
+  },
+  {
+   "id": "bolts",
+   "tab": "work",
+   "section": "The Workshop",
+   "title": "Bolts",
+   "basics": [
+    "Every bolt on a part comes out before the part does, and goes back in before it counts as fitted."
+   ],
+   "depth": [
+    "Bolts sit where a mechanic expects them: 4 to 6 lug nuts on a car wheel, 8 to 10 on a semi, about 4 on hoods, doors, fenders, bumpers and seats, and at least 2 on small parts. Glass, stickers and tires have none.",
+    "More bolts on a car means more time: a customer who wants the car back by a deadline gives you longer for a car with more bolts a part."
+   ],
+   "see": [
+    "impact_wrench",
+    "tools"
+   ],
+   "words": [
+    "bolts",
+    "lug nuts",
+    "deadline"
    ]
   },
   {
@@ -1343,7 +1366,8 @@
    ],
    "depth": [
     "Extras like a hood scoop, spoiler, nitrous kit or fuzzy dice bolt on. A part can need another part, or be blocked by one. Customers may ask for an upgrade on a job.",
-    "Class accessories suit one kind of vehicle, like scoops for muscle cars or bull bars for trucks. Two of a kind never go on together."
+    "Class accessories suit one kind of vehicle, like scoops for muscle cars or bull bars for trucks. Two of a kind never go on together.",
+    "Engine parts are detailed and look like their engine: V8, six, four, diesel or bike twin."
    ],
    "see": [
     "tires",
@@ -2118,6 +2142,8 @@
   "Holidays": "holidays",
   "Class accessories": "new_parts",
   "Off-road": "offroad",
-  "Car interiors": "interior"
+  "Car interiors": "interior",
+  "Detailed parts": "new_parts",
+  "Realistic bolt counts": "bolts"
  }
 }

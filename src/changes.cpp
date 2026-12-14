@@ -8,6 +8,8 @@ namespace gh {
 const std::vector<Change>& changes() {
     // Switched changes first, then additions. Keep both groups up to date.
     static const std::vector<Change> list = {
+        {"Detailed parts", "Engine, running gear and interior parts on every vehicle have real shapes: finned alternators, starters with solenoids, carbs with float bowls, distributors with plug towers, ribbed transmissions, coil-spring shocks, brake calipers, leaf springs, turbos, air tanks, propane bottles and more, in the same spot and size as before. V8, inline, V6, diesel and hybrid engines each have their own look. Original: the 1999 plain shapes.", true},
+        {"Realistic bolt counts", "Parts are held on by a sensible number of bolts in sensible spots: 4 to 6 lug nuts on a car wheel (8 to 10 on a semi), about 4 on hoods, doors, fenders, bumpers and seats, and at least 2 on small parts. Glass, stickers and tires need none. Deadline asks give more time on a car with more bolts a part. Original: the old counts, down to a single bolt.", true},
         {"Pay grows with skill", "Random jobs pay more as your skill level goes up, and never less than $25. Original: always the price of the parts plus 25%, as low as $2.", true},
         {"Bigger jobs at higher skill", "Random jobs with more broken and missing parts come along more often as your skill level goes up. Original: the same mix of jobs at every level.", true},
         {"Tidier customer requests", "Fixes the odd words in what random customers say, and names missing parts in one sentence instead of one line each. Original: the old wording.", true},

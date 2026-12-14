@@ -18,6 +18,7 @@ for c in $cars; do
   python3 -I "$here/remodel_car.py" "$work/$c.json" "$work/$c-r.json" "$c" >"$work/$c.log"
   "$tool" make "$assets" "$work/$c-r.json" "$work/custom" | sed "s/^/$c: /"
   python3 -I "$here/fix_bolts.py" "$work/custom/hd/cars/$c/car.json" "$work/$c-r.json" 2.0 1.0 "$work/$c.json" | tail -1 | sed "s/^/$c: /"
+  python3 -I "$here/bolt_pass.py" "$work/custom/hd/cars/$c/car.json" "$work/$c-r.json" | sed "s/^/$c: /"
   rm -rf "$assets/remodel/cars/$c"
   mv "$work/custom/hd/cars/$c" "$assets/remodel/cars/$c"
 done

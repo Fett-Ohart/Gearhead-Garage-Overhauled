@@ -3,7 +3,7 @@
  "id": "bike", "label": "Bike", "noun": "bike", "base": "bike",
  "lean": 0.14, "labor": [1.9, 1.9, 1.9, 2.0, 2.8], "share": 0.25,
  "id_first": 500, "id_last": 599,
- "parts": [35, 55], "bolts": [100, 160],
+ "parts": [35, 55], "bolts": [100, 190],
  "tires": "bike", "prices": "bike", "size": "small", "length": 140,
  "engines": [], "decal_spots": [],
  "starters": [{"label": "Minibike", "file": "minibike.model.json"}]

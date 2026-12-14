@@ -169,6 +169,10 @@ def main():
     interior.add(kit, ctx, getattr(mod, 'CABIN', None))   # the INTERIOR tab parts (interior.py)
     tris = kit.write()
     interior.prune(out)
+    import kit_bolt_pass
+    kit_bolt_pass.run(assets, car, out)   # bolt standard (data/parts/bolt_standard.json)
+    for p, rec in zip(kit.parts, json.load(open(os.path.join(out, 'parts.json')))['parts']):
+        p['bolts'] = [e['value']['floats'][:3] for e in rec['record'] if e['tag'] == 313]
     good = check(kit, ctx)
     print(f'{car}: {len(kit.parts)} parts, {tris} triangles, written to {out}')
     sys.exit(0 if good else 1)

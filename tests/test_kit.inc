@@ -82,14 +82,14 @@ TEST(kit_merges_only_when_switched_on) {
         for (int dep : d.remove_dep) CHECK(on.part(dep) != nullptr);
     }
     for (const auto& d : on.parts) if (!d.custom) { ++stock; bolts += int(d.bolts.size()); }
-    CHECK(stock <= 64 && bolts <= 92);   // the inside parts added ~10 parts; job timers scale with bolts (Fett: no 73 cap)
+    CHECK(stock <= 64 && bolts <= 110);  // inside parts ~10 more; bolt standard (Dec 13) ~2x; deadlines scale with bolts a part
     // the parts Fett approved, with real bolt counts
     const gh::PartDef* rad = on.part(60);
     CHECK(rad && rad->name == "Radiator" && rad->region == gh::Region::engine && !rad->custom && rad->bolts.size() == 4);
     CHECK(rad && rad->remove_dep.size() == 1 && rad->remove_dep[0] == 10);   // behind the cooling fan
     const gh::PartDef* brake = on.part(1060);
     CHECK(brake && brake->bolts.size() == 2 && brake->remove_dep.size() == 1 && brake->remove_dep[0] == 1002);  // behind the wheel
-    CHECK(on.part(166) && on.part(166)->bolts.size() == 1);           // steering wheel nut
+    CHECK(on.part(166) && on.part(166)->bolts.size() == 2);           // bolt standard: small parts at least 2
     CHECK(on.part(64) && on.part(64)->bolts.empty());                 // plug wires clip on
     CHECK(on.part(73) && on.part(73)->mesh == "$nitro" && on.part(73)->custom);   // the car's own unused nitrous art
     // patches: the stock carb now swaps with the 4-barrel; official parts that carry add-ons wait for them
@@ -342,8 +342,9 @@ TEST(kit_every_car) {
             for (int sf : d.stands_for) CHECK(on.part(sf) != nullptr);
         }
         // realistic but sane job length: the INTERIOR tab added ~10 parts and ~8 bolts a car; deadlines scale with
-        // stock bolts (career work_time_scale), so the old 73-bolt cap is gone (Fett, Dec 13)
-        CHECK(bolts <= 92);
+        // bolts a part (career deadline extras), so the old 73-bolt cap is gone (Fett, Dec 13); the bolt standard
+        // (data/parts/bolt_standard.json) brings the stock cars with their kits to ~80-101
+        CHECK(bolts <= 110);
         CHECK(stock <= 64);
         // every kit part has its mesh, upgrades start hidden
         gh::Model model;

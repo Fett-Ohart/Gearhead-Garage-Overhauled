@@ -4227,7 +4227,7 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
             for (const auto& n : r->remove) if (auto it = id_of.find(n); it != id_of.end() && it->second != sp.id) sp.remove.push_back(it->second);
         }
     }
-    if (report && kind_profile(doc.kind).id != "car") {  // other types: against a typical one (bikes 35-55 parts, 100-160 bolts)
+    if (report && kind_profile(doc.kind).id != "car") {  // other types: against a typical one (bikes 35-55 parts, 100-190 bolts)
         const KindProfile& kp = kind_profile(doc.kind);
         int bolts = 0, parts = 0;
         for (const auto& sp : spec.parts) {
