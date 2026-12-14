@@ -81,7 +81,7 @@ TEST(records_page_in_esc_menu) {
     for (int i = 0; i < 8; ++i) r.photos.push_back("/nowhere/" + std::to_string(i) + ".png");
     m.set_records(r, true);
     m.open_menu(gh::GameMenu::Look::game);
-    CHECK(has("records") && m.spots().size() == 4);
+    CHECK(has("records") && m.spots().size() == 5);
     const SDL_FRect f = m.frame();
     for (const auto& sp : m.spots())  // the menu grew to fit the extra button
         CHECK(sp.rect.y + sp.rect.h <= f.y + f.h);

@@ -51,6 +51,9 @@ TEST(keys_page_binds_the_next_key) {
     CHECK(gh::bound_key(s, "tab_complete") == SDLK_9);
     CHECK(m.key(SDLK_RETURN, s) == "scroll" && m.key(SDLK_ESCAPE, s) == "scroll");  // Esc cancels
     CHECK(gh::bound_key(s, "tab_complete") == SDLK_9);
+    for (const auto& sp : m.spots())  // Picture: the keyboard picture opens over the Keys page
+        if (sp.id == "picture") { m.mouse_down(sp.rect.x + 2, sp.rect.y + 2); CHECK(m.mouse_up(sp.rect.x + 2, sp.rect.y + 2, s) == "keypicture"); }
+    CHECK(m.page() == gh::GameMenu::Page::keys);
     CHECK(m.key(SDLK_ESCAPE, s) == "back" && m.page() == gh::GameMenu::Page::settings);
 }
 
@@ -72,7 +75,7 @@ TEST(comfort_settings_round_trip_and_panel_rows) {
     m.open_settings(gh::GameMenu::Look::game);
     auto sp = m.spots();
     float lowest = 0;
-    for (const auto& x : sp) if (x.id != "ok" && x.id != "reset") lowest = std::max(lowest, x.rect.y + x.rect.h);
+    for (const auto& x : sp) if (x.id != "ok" && x.id != "reset" && x.id != "picture") lowest = std::max(lowest, x.rect.y + x.rect.h);
     CHECK(lowest <= sp.back().rect.y && m.frame().y >= 0 && m.frame().y + m.frame().h <= 480);
 }
 
