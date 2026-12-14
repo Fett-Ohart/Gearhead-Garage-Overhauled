@@ -6,6 +6,11 @@
 #include "settings.h"
 
 namespace {
+// Part names as said: some original names have a double space ("Tailgate  Right Door").
+std::string one_space(std::string n) {
+    for (size_t k; (k = n.find("  ")) != std::string::npos;) n.erase(k, 1);
+    return n;
+}
 
 gh::PartDef diag_part(const char* name, gh::Region r, int special = 0) {
     gh::PartDef d;
@@ -129,7 +134,7 @@ TEST(diag_jobs_hide_one_fair_fault) {
                 CHECK(fp && fp->condition == 2);
                 const gh::PartDef* pd = d->def.part(id);
                 CHECK(pd && !pd->custom && !gh::diag::system_of(*pd).empty());
-                CHECK(j.request().find(pd->name) == std::string::npos);  // the request never names the part
+                CHECK(j.request().find(one_space(pd->name)) == std::string::npos);  // the request never names the part
             }
             CHECK(!gh::job_done(j, car));
             // the hunt: one wrong part (free), then the fault(s); a found fault shows what it really is
@@ -206,7 +211,9 @@ TEST(diag_clues_hints_and_pay) {
         CHECK(gh::diag::hints_now(j, 6 * 60).size() == 2);
         CHECK(gh::diag::hints_now(j, 15 * 60).size() == 3);
         const gh::PartDef* pd = d->def.part(j.diag["faults"][0]["part"].get<int>());
-        CHECK(pd && gh::diag::hints_now(j, 15 * 60).back().find(pd->name) != std::string::npos);
+        if (pd && gh::diag::hints_now(j, 15 * 60).back().find(one_space(pd->name)) == std::string::npos)
+            std::printf("  hint 3 '%s' misses '%s'\n", gh::diag::hints_now(j, 15 * 60).back().c_str(), pd->name.c_str());
+        CHECK(pd && gh::diag::hints_now(j, 15 * 60).back().find(one_space(pd->name)) != std::string::npos);
         // four wrong pulls on a one-fault job: three paid, three quarters of the diagnosis pay gone
         int n = 0;
         const auto way = j.diag["way"].get<std::vector<int>>();
@@ -282,7 +289,7 @@ TEST(diag_misleading_symptoms_and_twists) {  // Fett's idea: it pulls left, but 
         CHECK(j.diag["faults"].size() == 1);
         CHECK(j.diag["faults"][0]["sys"] == sys);
         const gh::PartDef* pd = d->def.part(j.diag["faults"][0]["part"].get<int>());
-        CHECK(pd && j.request().find(pd->name) == std::string::npos);
+        CHECK(pd && j.request().find(one_space(pd->name)) == std::string::npos);
         CHECK(j.diag["hints"][1].get<std::string>().size() > 20);  // the tell rides with hint 2
         const auto clue = gh::diag::start_clue(j, 0, false);
         if (mis == "mis_click") CHECK(clue.r == gh::EngineStart::no_starter && !clue.line.empty());
@@ -432,7 +439,7 @@ TEST(diag_harder_up_the_ranks) {  // Fett: less hinty as you go up
                 CHECK(gh::diag::start_clue(j, 0, false).line.empty());
                 for (const auto& f : j.diag["faults"])
                     if (const gh::PartDef* pd = d->def.part(f["part"].get<int>()))
-                        CHECK(j.diag["hints"][2].get<std::string>().find(pd->name) == std::string::npos);
+                        CHECK(j.diag["hints"][2].get<std::string>().find(one_space(pd->name)) == std::string::npos);
             }
         }
     std::printf("  side told: novice %d/%d, mekada %d/%d; tricky: novice %d, handy %d, expert %d, mekada %d\n", sides[1], made[1],
