@@ -81,6 +81,8 @@ Vec3 hall_prop_spot(int i, Vec3 center, float radius, float& facing);  // C2: ro
 Model make_stage_dressing(Vec3 center, float radius, float car_height, int lot_number, const Image* plank,
                           const std::string& banner = "AUCTION");
 Model make_turntable(float radius, float height, const Image* plank);  // centered on 0, standing on y = 0
+// The sell pile's Parts Lot on the auction turntable: a wooden crate heaped with parts. Centered on 0, standing on y = 0.
+Model make_parts_crate(const Image* plank, int parts);
 constexpr float kTurntableHeight = 7;
 constexpr float kStageFrontZ = -137;  // the original stage's front edge (scenes/auction floor)
 // Where the turntable's center goes so its front stays on the stage: z of the car's center, moved back if needed.

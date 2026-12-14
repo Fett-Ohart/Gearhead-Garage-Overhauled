@@ -7367,8 +7367,8 @@ void ModelCreator::draw(Draw2D& d, const Fonts& f) const {
     d.fill_rect({0, float(v.y), float(v.x), float(v.h)}, kPage);
     d.fill_rect({float(v.x + v.w), float(v.y), float(640 - v.x - v.w), float(v.h)}, kPage);
     d.fill_rect({0, float(v.y + v.h), 640, float(480 - v.y - v.h)}, kPage);
-    f.signin.draw(d, part_mode ? "MAKE A PART" : "MODEL CREATOR", 12, 14);
-    f.dialog.draw(d, f.dialog.fit(doc.name, 300), 300, 18);
+    // the title is the MODEL CREATOR / MAKE A PART mode tab (G7, drawn by the game)
+    f.dialog.draw(d, f.dialog.fit(doc.name, 228), 406, 18);
     d.frame_rect({float(v.x - 1), float(v.y - 1), float(v.w + 2), float(v.h + 2)}, kBlue);
     const BitmapFont& lt = f.tiny_black;
 
