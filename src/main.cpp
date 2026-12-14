@@ -3303,7 +3303,7 @@ int main(int argc, char** argv) {
         buyer_moment = true;
         for (auto& oc : m->cars)  // the cars waiting in the lot gather dust (Updated lot)
             if (!oc.in_workshop && !oc.job_car && oc.parked_bay < 0) oc.parked = std::min(99, oc.parked + 1);
-        m->yard_jobs = std::min(99, m->yard_jobs + 1);  // Enhanced JunkYard restocks every few paid jobs
+        if (m->sandbox) m->yard_jobs = std::min(99, m->yard_jobs + 1);  // Sandbox has no calendar: the yard restocks every few jobs
         m->cars.erase(std::remove_if(m->cars.begin(), m->cars.end(), [](const gh::OwnedCar& c) { return c.job_car && c.parked_bay < 0; }),
                       m->cars.end());
         m->job_start_bin.clear();
@@ -3915,7 +3915,16 @@ int main(int argc, char** argv) {
         cam.distance = std::clamp(r * 3.0f, cam.min_distance, cam.max_distance);
         sounds.play("sound/Sound16/misc/zoom1.wav");
     };
-    std::function<void()> yard_rows_show;  // Enhanced: the wreck rows (set up with the lot's models below)
+    std::function<void()> yard_rows_show;
+    auto yard_wreck_rect = [&]() {  // J8: Buy Whole Wreck, bottom left in the junkyard view
+        const SDL_Rect& v = ui.current().view3d;
+        return SDL_FRect{float(v.x) + 6, float(v.y + v.h) - 26, 138, 20};
+    };
+    int yard_pick = -1;  // J8: the wreck picked in the yard (index into Mechanic.wrecks), -1 none
+    auto yard_pile_rect = [&]() {  // J5: Sell Pile, bottom right in the junkyard view
+        const SDL_Rect& v = ui.current().view3d;
+        return SDL_FRect{float(v.x + v.w) - 124, float(v.y + v.h) - 26, 118, 20};
+    };  // Enhanced: the wreck rows (set up with the lot's models below)
     auto yard_show = [&]() {  // lays out the shelf and points the junkyard camera at the current part
         yard_hidden.clear();
         shelf_hidden.clear();
@@ -3981,6 +3990,12 @@ int main(int argc, char** argv) {
             }
         }
     };
+    // What the yard asks for a part: its used price, less today's JunkYard day (J6, Enhanced).
+    auto yard_cost = [&](const gh::PartDef& d, const gh::OwnedPart& op) {
+        const float base = gh::yard_price(d, op);
+        if (!settings.updated() || !mech()) return base;
+        return std::max(1.0f, std::round(base * gh::yardstock::day_rate(gh::yardstock::YardDay(mech()->yard_day), int(d.region)) * 100.0f) / 100.0f);
+    };
     auto yard_answer = [&](const std::string& purpose, const std::string& button) {
         if (purpose.rfind("yard:", 0) != 0 || button != "yes" || !car_state || !mech()) return;
         auto list = yard_list();
@@ -3989,7 +4004,7 @@ int main(int argc, char** argv) {
         if (k >= list.size() || list[k] >= yard.size()) return;
         gh::OwnedPart op = yard[list[k]];
         const gh::PartDef* d = car_def.part(op.id);
-        if (!d || !spend(gh::yard_price(*d, op))) return;
+        if (!d || !spend(yard_cost(*d, op))) return;
         if (settings.updated() && list[k] < enh_src.size()) {
             gh::yardstock::take(*mech(), enh_src[list[k]].first, enh_src[list[k]].second);
             gather_yard();
@@ -3999,7 +4014,7 @@ int main(int argc, char** argv) {
         shop.bin.push_back({op.id, op.condition, true, op.wiggle, 0});
         gh::add_stat(*mech(), "parts_bought");
         gh::add_stat(*mech(), "yard_parts");
-        gh::add_stat(*mech(), "spent_parts", int(gh::yard_price(*d, op)));
+        gh::add_stat(*mech(), "spent_parts", int(yard_cost(*d, op)));
         sounds.play("sound/Sound16/misc/cashreg.wav");
         save_mech();
         yard_show();
@@ -4209,7 +4224,7 @@ int main(int argc, char** argv) {
         t.ok = true;
         t.part = op;
         t.name = d->name;
-        t.price = gh::yard_price(*d, op);
+        t.price = yard_cost(*d, op);
         t.new_value = gh::part_value(*d, 3, 0);
         t.condition = op.condition;
         t.n = int(yard_pos) + 1;
@@ -4332,6 +4347,129 @@ int main(int argc, char** argv) {
         if (m)
             for (const auto& it : m->sell_pile) n += include_keep || it.keep_ok || !gh::sellpile::keep_flag(pile_def, it.part);
         return n;
+    };
+    // J5: the yard man's one offer for the whole Sell Pile at the JunkYard counter (Enhanced). The offer is
+    // sellpile::offer at kYardPileRate (the auction's Parts Lot pays more); one haggle, which can go either way.
+    // keep? parts stay out unless OK'd. yard_pile_action("take" | "haggle" | "not_now") is what the boxes call, so
+    // the new UI's yard card can call it too.
+    constexpr float kYardPileRate = 0.65f;
+    struct YardPileOffer { float price = 0; int parts = 0; bool haggled = false; std::string said; };
+    YardPileOffer yard_pile;
+    auto yard_pile_box = [&]() {
+        show(gh::Dialog::confirm(gh::Dialog::Style::game, "The Yard Man",
+                                 (yard_pile.said.empty() ? "" : yard_pile.said + "\n\n") + "$" + money(yard_pile.price) + " for the lot, " +
+                                     std::to_string(yard_pile.parts) + (yard_pile.parts == 1 ? " part" : " parts") + ", cash today. Take it?",
+                                 "yardpile"));
+    };
+    auto yard_pile_start = [&]() {
+        gh::Mechanic* m = mech();
+        if (!m) return;
+        yard_pile = {};
+        yard_pile.parts = pile_count(false);
+        if (yard_pile.parts == 0) {
+            show(gh::Dialog::message(gh::Dialog::Style::game, "The Yard Man", m->sell_pile.empty() ? "Your Sell Pile is empty." :
+                                     "Everything in your Sell Pile is marked keep?. OK them in the Workshop first."));
+            return;
+        }
+        yard_pile.price = std::max(1.0f, std::round(gh::sellpile::offer(pile_def, *m, kYardPileRate, false)));
+        yard_pile_box();
+    };
+    auto yard_pile_action = [&](const std::string& what) {
+        gh::Mechanic* m = mech();
+        if (!m || yard_pile.parts <= 0) return;
+        if (what == "take") {
+            const int n = gh::sellpile::sell_all(*m, pile_def, yard_pile.price, false);
+            gh::add_stat(*m, "earned", int(yard_pile.price));
+            gh::add_stat(*m, "yard_pile_sales");
+            sounds.play("sound/Sound16/misc/cashreg.wav");
+            save_mech();
+            show(gh::Dialog::message(gh::Dialog::Style::game, "Sold", "The JunkYard took " + std::to_string(n) + (n == 1 ? " part" : " parts") +
+                                     " off your hands for $" + money(yard_pile.price) + "."));
+            yard_pile = {};
+        } else if (what == "haggle" && !yard_pile.haggled) {
+            yard_pile.haggled = true;
+            const float roll = SDL_randf();
+            if (roll < 0.5f) {
+                yard_pile.price = std::round(yard_pile.price * (1.10f + SDL_randf() * 0.05f));
+                yard_pile.said = "Fine. But that's my last word.";
+            } else if (roll < 0.8f) {
+                yard_pile.said = "That's my price, take it or leave it.";
+            } else {
+                yard_pile.price = std::max(1.0f, std::round(yard_pile.price * 0.9f));
+                yard_pile.said = "Now you've gone and annoyed me.";
+            }
+            yard_pile_box();
+        } else {
+            yard_pile = {};
+        }
+    };
+    // J8: buy a whole wreck and tow it to the lot to strip (Enhanced). Half what its parts would fetch one by one,
+    // plus $100 for the shell; needs a free lot space.
+    auto wreck_price = [&](const gh::YardWreck& w) {
+        float sum = 0;
+        if (const gh::CarDef* d = pile_def(w.car_id))
+            for (const auto& op : w.parts)
+                if (const gh::PartDef* pd = d->part(op.id)) sum += gh::yard_price(*pd, op);
+        return std::round((100.0f + sum * 0.5f) / 10.0f) * 10.0f;
+    };
+    auto yard_wreck_offer = [&](size_t wi) {
+        gh::Mechanic* m = mech();
+        if (!m || wi >= m->wrecks.size()) return;
+        yard_pick = int(wi);
+        const gh::YardWreck& w = m->wrecks[wi];
+        const gh::CarInfo* info = gh::find_car(car_infos, w.car_id);
+        const std::string name = info ? info->name : "old";
+        show(gh::Dialog::confirm(gh::Dialog::Style::game, "Buy Whole Wreck",
+                                 "Tow this " + name + " wreck home for $" + money(wreck_price(w)) + "? It still has " +
+                                     std::to_string(w.parts.size()) + (w.parts.size() == 1 ? " part" : " parts") +
+                                     ". It goes to your Car Lot, ready to strip.",
+                                 "yardwreck"));
+    };
+    auto yard_wreck_buy = [&]() {
+        gh::Mechanic* m = mech();
+        if (!m || yard_pick < 0 || yard_pick >= int(m->wrecks.size())) return;
+        if (lot_full()) { lot_full_msg(); return; }
+        const gh::YardWreck w = m->wrecks[size_t(yard_pick)];
+        const float price = wreck_price(w);
+        if (!spend(price)) return;
+        gh::OwnedCar c;
+        c.car_id = w.car_id;
+        c.purchase_cost = price;
+        c.paint = paint_colors.empty() ? 0 : int(SDL_rand(int(paint_colors.size())));
+        c.worn = 3;  // rusty
+        c.career_num = ++m->last_car_num;
+        ++m->career_cars;
+        c.in_workshop = false;
+        for (const auto& op : w.parts) c.parts.push_back({op.id, c.car_id, op.condition, op.wiggle, true, 0, op.size, op.wide, op.lib});
+        if (const gh::CarDef* d = pile_def(w.car_id)) c.kit = gh::has_kit(*d);
+        m->cars.push_back(c);
+        gh::note_car_bought(*m, c, 1e9f);  // a yard wreck is not an auction win, so no Bargain Hunter
+        gh::add_stat(*m, "yard_wrecks");
+        m->wrecks.erase(m->wrecks.begin() + yard_pick);
+        yard_pick = -1;
+        gather_yard();
+        yard_build();
+        yard_pos = 0;
+        yard_show();
+        save_mech_raw();
+        sounds.play("sound/Sound16/misc/cashreg.wav");
+        show(gh::Dialog::message(gh::Dialog::Style::game, "Bought", "The yard's tow truck drops it in your Car Lot."));
+    };
+    auto yard_pick_wreck = [&](SDL_FPoint p) -> int {  // the wreck under the pointer, nearest first
+        const SDL_Rect& v = ui.current().view3d;
+        const float nx = (p.x - float(v.x)) / float(v.w) * 2 - 1, ny = 1 - (p.y - float(v.y)) / float(v.h) * 2;
+        const gh::Vec3 eye = yard_cam.eye();
+        std::vector<const YardDraw*> order;
+        for (const auto& yd : yard_draws) order.push_back(&yd);
+        auto dist = [&](const YardDraw* yd) { return gh::length(yd->place.point(yd->lm->model.center()) - eye); };
+        std::sort(order.begin(), order.end(), [&](const YardDraw* a, const YardDraw* b) { return dist(a) < dist(b); });
+        for (const YardDraw* yd : order) {
+            const int hit = gh::pick_part(yd->lm->model, yd->place, yard_cam, view_aspect(v), nx, ny, [&](const gh::DrawPart& dp) {
+                return std::find(yd->hidden.begin(), yd->hidden.end(), dp.node) == yd->hidden.end();
+            });
+            if (hit >= 0) return int(yd->wreck);
+        }
+        return -1;
     };
     std::string auction_note;  // what happened to the last car, along the top of the view
     int auction_last_price = 0;
@@ -6701,7 +6839,7 @@ int main(int argc, char** argv) {
                 car_index = action == "next_car" ? (car_index + 1) % n : (car_index + n - 1) % n;
                 if (load_car(car_list[car_index])) break;
             }
-        } else if (action == "lot_overview_pick") {  // handled where the click landed
+        } else if (action == "lot_overview_pick" || action == "yardpile" || action == "yardwreck") {  // handled where the click landed
         } else {
             SDL_Log("button '%s' (not built yet)", action.c_str());
         }
@@ -6726,6 +6864,16 @@ int main(int argc, char** argv) {
         decal_answer(purpose, button);
         job_answer(purpose, button);
         yard_answer(purpose, button);
+        if (purpose == "yardpile") {  // J5: yes takes the offer; no asks once whether to haggle
+            if (button == "yes") yard_pile_action("take");
+            else if (!yard_pile.haggled) show(gh::Dialog::confirm(gh::Dialog::Style::game, "The Yard Man", "Ask him for more?", "yardhaggle"));
+            else yard_pile_action("not_now");
+        } else if (purpose == "yardhaggle") {
+            yard_pile_action(button == "yes" ? "haggle" : "not_now");
+        } else if (purpose == "yardwreck") {
+            if (button == "yes") yard_wreck_buy();
+            else yard_pick = -1;
+        }
         lot_answer(purpose, button);
         buyer_answer(purpose, button);
         if (purpose == "storebuy" && button == "yes" && mech()) {  // the StoreRoom, or its next shelving step
@@ -8224,13 +8372,27 @@ int main(int argc, char** argv) {
                 dlg = gh::Dialog::message(gh::Dialog::Style::game, "Scrap Square",
                                           "Drag parts from the Parts Bin onto the Scrap Square to scrap them.");
         }
+        if (a.empty() && ui.current_name() == "junkyard" && settings.updated() && mech() && !mech()->sell_pile.empty() &&
+            in_rect(yard_pile_rect(), p)) {  // J5: the Sell Pile button in the view's corner
+            yard_pile_start();
+            a = "yardpile";
+        }
+        if (a.empty() && ui.current_name() == "junkyard" && settings.updated() && mech() && yard_draw_on >= 0 &&
+            in_rect(yard_wreck_rect(), p)) {  // J8: the wreck on show
+            yard_wreck_offer(yard_draws[size_t(yard_draw_on)].wreck);
+            a = "yardwreck";
+        }
+        if (a.empty() && ui.current_name() == "junkyard" && settings.updated() && mech() && yard_draw_on < 0 && in_view3d(p)) {
+            if (const int wi = yard_pick_wreck(p); wi >= 0) yard_wreck_offer(size_t(wi));  // J8: any wreck, from the whole-yard view
+            a = "yardwreck";
+        }
         if (a.empty() && ui.current_name() == "junkyard" && car_state && mech() && in_view3d(p)) {
             auto list = yard_list();
             if (!list.empty()) {
                 const gh::OwnedPart& op = yard_bank().yard[list[yard_pos]];
                 if (const gh::PartDef* d = car_def.part(op.id))
                     dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Buy Part", "This " + d->name + " will cost you $" +
-                                              money(gh::yard_price(*d, op)) + ". Do you want to buy it?",
+                                              money(yard_cost(*d, op)) + ". Do you want to buy it?",
                                               "yard:" + std::to_string(yard_pos));
             }
         }
@@ -8744,6 +8906,7 @@ int main(int argc, char** argv) {
     };
     gh::cal::on_new_day([&](gh::Mechanic& m, int d) {
         if (&m != mech() || !settings.updated()) return;
+        if (gh::yardstock::restock_day(d)) m.yard_jobs = gh::yardstock::kRestockJobs;  // J3: new wrecks Mondays and Thursdays
         bill_events(m, gh::bills::day(m, d, m.chapter2_opened, m.job >= 0));
     });
     // Shop growth Phase 2 (crew.h): hired mechanics. Their news waits and comes as one "Shop Floor" box at a calm
@@ -11000,6 +11163,8 @@ int main(int argc, char** argv) {
                 font_std.draw(draw, font_std.fit(line, v3.w - 16), float(v3.x) + 8, float(v3.y) + 6);
                 font_tiny.draw(draw, font_tiny.fit(std::to_string(mech()->wrecks.size()) + " wrecks in the rows. New ones come in every few jobs.", v3.w - 16),
                                float(v3.x) + 8, float(v3.y) + 26);
+                if (const char* day = gh::yardstock::day_name(gh::yardstock::YardDay(mech()->yard_day)); *day)
+                    font_tiny.draw(draw, day, float(v3.x) + 8, float(v3.y) + 40);
             } else if (list.empty()) {
                 font_std.draw(draw, "Nothing on these shelves.", float(v3.x) + 8, float(v3.y) + 8);
             } else {
@@ -11010,12 +11175,39 @@ int main(int argc, char** argv) {
                     std::string line = tag.name + "  ($" + money(tag.price) + ")";
                     font_std.draw(draw, font_std.fit(line, v3.w - 16), float(v3.x) + 8, float(v3.y) + 6);
                     std::string sub = std::string(grades[std::clamp(tag.condition, 0, 3)]) + "   " + std::to_string(tag.n) + " of " + std::to_string(tag.count);
-                    if (settings.updated())  // J4: which row its wreck is in, and what it costs new
+                    if (settings.updated()) {  // J4: which row its wreck is in, and what it costs new; J6 today; J7 rare
                         sub += "   Row " + std::string(1, char('A' + std::clamp(tag.row, 0, 25))) + "   New about $" + money(tag.new_value);
+                        std::string third = gh::yardstock::day_name(gh::yardstock::YardDay(mech()->yard_day));
+                        if (const gh::PartDef* rp = car_def.part(tag.part.id); tag.rare && rp && rp->custom) third += std::string(third.empty() ? "" : "   ") + "Rare find!";
+                        if (!third.empty()) font_tiny.draw(draw, third, float(v3.x) + 8, float(v3.y) + 40);
+                    }
                     font_tiny.draw(draw, sub, float(v3.x) + 8, float(v3.y) + 26);
                 }
             }
             draw_bin();  // the Purchase Bin shows the parts bin
+            if (settings.updated() && yard_draw_on >= 0) {  // J8: Buy Whole Wreck, the card button look
+                const SDL_FRect r = yard_wreck_rect();
+                set_rgba(card_edge, 255);
+                rect_at(ren, draw, r);
+                set_rgba(card_fill, 220);
+                SDL_FRect in{r.x + 1, r.y + 1, r.w - 2, r.h - 2};
+                fill_at(ren, draw, in);
+                const std::string t = font_std.fit("Buy Whole Wreck", int(r.w) - 6);
+                font_std.draw(draw, t, r.x + (r.w - float(font_std.width(t))) / 2, r.y + std::floor((r.h - float(font_std.height())) / 2));
+            } else if (settings.updated() && !mech()->wrecks.empty()) {
+                const std::string t = "Click a wreck to buy the whole thing.";
+                font_tiny.draw(draw, t, float(v3.x) + 8, float(v3.y + v3.h) - 18);
+            }
+            if (settings.updated() && !mech()->sell_pile.empty()) {  // J5: Sell Pile (count), the card button look
+                const SDL_FRect r = yard_pile_rect();
+                set_rgba(card_edge, 255);
+                rect_at(ren, draw, r);
+                set_rgba(card_fill, 220);
+                SDL_FRect in{r.x + 1, r.y + 1, r.w - 2, r.h - 2};
+                fill_at(ren, draw, in);
+                const std::string t = font_std.fit("Sell Pile (" + std::to_string(mech()->sell_pile.size()) + ")", int(r.w) - 6);
+                font_std.draw(draw, t, r.x + (r.w - float(font_std.width(t))) / 2, r.y + std::floor((r.h - float(font_std.height())) / 2));
+            }
         }
         if (ui.current_name() == "workshop" && mech()) {
             if (const gh::Job* j = job_by_id(mech()->job)) {

@@ -2024,8 +2024,9 @@
     "Used parts off the wrecks in the yard. The arrows walk your model's wrecks and the part for sale lights up gold. Engine, Body and Running Gear pick the area."
    ],
    "depth": [
-    "You pay for everything in the Purchase Bin when you leave. Click a part in the bin to put it back on the shelf. A part you scrapped may turn up here, at a markup.",
-    "Some days your model isn't in, and pulled parts are gone. New wrecks roll in every few jobs."
+    "You pay for the Purchase Bin when you leave; click a part there to put it back. Scrapped parts may turn up here, marked up.",
+    "Some days your model isn't in. New wrecks come twice a week, some with a yard day: half price, body, engine or barn finds.",
+    "Buy Whole Wreck tows one to your Car Lot, parts and all, cheap. Or click any wreck in the yard."
    ],
    "pic": {
     "file": "manual/pics/junkyard.png",
@@ -2226,6 +2227,8 @@
  ],
  "covers": {
   "JunkYard wrecks": "junkyard",
+  "JunkYard days and rare finds": "junkyard",
+  "Buy a whole wreck": "junkyard",
   "Pay grows with skill": "tips_money",
   "Bigger jobs at higher skill": "mechanics",
   "Tidier customer requests": "none",
