@@ -58,12 +58,13 @@ struct JobTuning {
     bool size = false;   // bigger jobs more often at higher skill
     bool text = false;   // tidier wording, missing parts named in one sentence
     bool new_customers = false;  // the rebuild's added customers (comments_extra.txt) may turn up
+    bool owner = false;  // Owner mode: Enhanced pay x econ::Tuning::owner_pay
 };
 constexpr float kMinFee = 25;
 // Bike job fees (Enhanced pay) times this, by skill: a bike has cheaper parts but about twice the bolts per part, and
 // the top skill's cars (Indycar, big jobs) pay much more. Pace sim: bikes near cars in pay per bolt at every level.
-float bike_labour(int skill);  // 1.9, 1.9, 1.9, 2.0, 2.8
-float pay_factor(int skill);    // 1, 1.2, 1.4, 1.6, 1.8
+float bike_labour(int skill);  // the bike type's labor dial (1 since economy I2)
+float pay_factor(int skill);    // 1, 1.2, 1.4, 1.6, 1.8 (no longer used for job fees: economy.h labor)
 float big_job_chance(int skill);  // 0, 0.1, 0.2, 0.3, 0.4
 // The tidy-up of a customer's words: odd wording from comments.txt, doubled spaces, a capital after "says".
 std::string tidy_request(std::string s);  // never a scripted job number; not ticked off in the completed-jobs bits

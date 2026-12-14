@@ -583,13 +583,15 @@
     "Jobs pay more as your skill goes up. Buy cheap at the Auction or as Junk, fix them up and sell them for more."
    ],
    "depth": [
+    "Repair worn parts instead of buying new: jobs pay the repair price.",
     "Upgrades in good shape sell for more than they cost. A car that beats its factory horsepower and handling fetches up to 15 percent more at the Auction.",
     "Private buyers sometimes pay far over the Auction price for a car you put up For Sale. They are rare, so waiting is a gamble."
    ],
    "see": [
     "auction",
     "for_sale",
-    "performance"
+    "performance",
+    "money"
    ],
    "words": [
     "cash",
@@ -2507,16 +2509,16 @@
    "section": "Jobs",
    "title": "Bills and Owner Mode",
    "basics": [
-    "Power is due every week and rent every month. Bills pay themselves when you have the cash."
+    "Power and rent are due every week, more as your skill, bays and equipment grow. Bills pay themselves when you have the cash."
    ],
    "depth": [
-    "A game day is 8 minutes of play. Short on cash: a late notice, then a late fee and the power cut.",
-    "After Chapter 1, the bank takes a lot car, then closes the shop.",
+    "A game day is 8 minutes of play; equipment gets a monthly service bill. Short on cash: a late notice, a late fee, the power cut, then (after Chapter 1) the bank takes a lot car and closes the shop.",
     "Standard: start over in Old Hank's barn. Owner: one last-chance loan; after that the bank sells what you own, and it's over only when nothing is left."
    ],
    "see": [
     "shop_bays",
-    "mechanics"
+    "mechanics",
+    "money"
    ],
    "words": [
     "bills",
@@ -2525,6 +2527,39 @@
     "owner",
     "bank",
     "loan"
+   ]
+  },
+  {
+   "id": "money",
+   "tab": "jobs",
+   "section": "Jobs",
+   "title": "Pay, Supplies and Comebacks",
+   "basics": [
+    "A job pays for its parts plus labor for every part and bolt. Repair worn parts instead of buying new to keep more of it."
+   ],
+   "depth": [
+    "Labor pays more as your skill goes up. Every job uses a little of the shop's supplies.",
+    "A repaired part can give out within a few weeks: the customer comes back and you fit a good one for free. New parts never come back.",
+    "Mekada asks $25,000 for its test once the rest is done. Owner mode pays a tenth less and its bills are higher.",
+    "Garage Records, Money: what came in and went out each week."
+   ],
+   "pic": {
+    "file": "manual/pics/records_money.png",
+    "caption": "The Money tab in Garage Records."
+   },
+   "see": [
+    "bills",
+    "records"
+   ],
+   "words": [
+    "money",
+    "pay",
+    "labor",
+    "supplies",
+    "comeback",
+    "warranty",
+    "mekada",
+    "fee"
    ]
   },
   {
@@ -2794,6 +2829,11 @@
   "Shop Plans": "shop_bays",
   "Hauling": "hauling",
   "Car shows": "car_shows",
+  "Shop supplies": "money",
+  "Comebacks": "money",
+  "Mekada test fee": "money",
+  "Money sheet": "money",
+  "Story fees": "money",
   "Diagnose jobs": "diagnose",
   "Shop looks": "shop_looks",
   "Farm tractors": "tractors"

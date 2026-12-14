@@ -5,7 +5,7 @@
    "car": "international_4900",
    "face": "worker",
    "difficulty": "Easy",
-   "fee": 900,
+   "fee": 525,
    "tabs": [
     "engine"
    ],
@@ -31,7 +31,7 @@
    "car": "international_4900",
    "face": "worker",
    "difficulty": "Medium",
-   "fee": 2000,
+   "fee": 1450,
    "tabs": [
     "engine",
     "rgear"
@@ -79,7 +79,7 @@
    "face": "hank",
    "difficulty": "Hard",
    "worn": "rusty",
-   "fee": 12100,
+   "fee": 8075,
    "tabs": [
     "engine"
    ],
@@ -113,7 +113,7 @@
    "car": "shasta_airflyte",
    "face": "granny",
    "difficulty": "Easy",
-   "fee": 800,
+   "fee": 350,
    "request": "We're taking the grandkids to the lake. The trailer lights are dead and the wheels look tired. Can you get her road legal?",
    "hints": [
     "Use Test Lights to see which lamps are out. REPAIR the Tail Lights and the Marker Lights.",
@@ -148,7 +148,7 @@
    "car": "airstream_bambi",
    "face": "julie",
    "difficulty": "Medium",
-   "fee": 3400,
+   "fee": 2275,
    "request": "I bought an old Airstream to live in this summer. The inside is a mess. New cabinets in wood and one of those mint retro fridges, please.",
    "hints": [
     "Open the INTERIOR tab. Wood Cabinets and the Retro Fridge are in the catalog.",
@@ -166,7 +166,7 @@
    "face": "pat",
    "difficulty": "Medium",
    "worn": "weathered",
-   "fee": 1900,
+   "fee": 960,
    "request": "Road trip across the country next week. The motorhome runs rough, the fridge is dead and the furnace won't light.",
    "hints": [
     "REPAIR the Spark Plug Wires and the Air Filter, and swap the Battery in ENGINE mode.",
@@ -209,7 +209,7 @@
    "car": "peterbilt_379",
    "face": "cowboy",
    "difficulty": "Medium",
-   "fee": 13900,
+   "fee": 9275,
    "tabs": [
     "body",
     "rgear"
@@ -233,7 +233,7 @@
    "car": "peterbilt_379",
    "face": "cowboy",
    "difficulty": "Medium",
-   "fee": 1800,
+   "fee": 1200,
    "paint": 3,
    "request": "Paint her Oxblood, with Long Haul on both doors. The judges love a good door.",
    "hints": [
@@ -259,7 +259,7 @@
    "car": "peterbilt_379",
    "face": "cowboy",
    "difficulty": "Hard",
-   "fee": 5900,
+   "fee": 3950,
    "tabs": [
     "body",
     "rgear"
@@ -287,7 +287,7 @@
    "face": "mort",
    "difficulty": "Hard",
    "worn": "weathered",
-   "fee": 5700,
+   "fee": 3800,
    "request": "This GMC was my wife's dream. Front-wheel drive, low as a car. She's gone now, and I want to drive it to the coast like we planned. All of it, running.",
    "hints": [
     "The engine and the running gear are worn through. REPAIR them to GREEN.",
@@ -318,7 +318,7 @@
    "car": "freightliner_century",
    "face": "jack",
    "difficulty": "Hard",
-   "fee": 5900,
+   "fee": 3950,
    "request": "I live in this sleeper three weeks out of four. Air-ride seats, a fridge, a TV and a microwave. Make it home.",
    "hints": [
     "The Air-Ride Seats, Sleeper Fridge, Sleeper TV and Sleeper Microwave are in the catalog.",
@@ -338,7 +338,7 @@
    "face": "hank",
    "difficulty": "Expert",
    "worn": "rusty",
-   "fee": 66000,
+   "fee": 45575,
    "request": "The convoy for the children's hospital rolls out Sunday, and every rig in three counties is in it. I found a '62 Pete in a field. Bare frame. Build it from nothing. The whole truck, green.",
    "hints": [
     "The engine, cab, axles and wheels are all gone, and everything that sat on them too.",
@@ -388,7 +388,7 @@
    "car": "truck_camper",
    "face": "sailor",
    "difficulty": "Easy",
-   "fee": 700,
+   "fee": 395,
    "request": "Fishing trip at dawn. The camper's jacks are seized and the propane won't flow. Can't get it in or out of the truck.",
    "hints": [
     "REPAIR the Camper Jacks.",
@@ -416,7 +416,7 @@
    "car": "vw_westfalia",
    "face": "frizz",
    "difficulty": "Medium",
-   "fee": 1100,
+   "fee": 765,
    "request": "Far out, man. The pop-top canvas is ripped, the engine's coughing and the bus won't stop straight.",
    "hints": [
     "Swap the Pop-top. REPAIR the Air Filter and the Spark Plug Wires.",
@@ -460,7 +460,7 @@
    "car": "kenworth_k100",
    "face": "cap",
    "difficulty": "Medium",
-   "fee": 2600,
+   "fee": 1750,
    "tabs": [
     "engine"
    ],
@@ -496,7 +496,7 @@
    "face": "granny2",
    "difficulty": "Hard",
    "worn": "weathered",
-   "fee": 2200,
+   "fee": 1050,
    "request": "My Spartan's been my home since 1952. The roof leaks on the bed, the stove won't light and the wheels are shot. Please.",
    "hints": [
     "Swap the Bed and REPAIR the Stove and the Furnace on the INTERIOR tab.",
@@ -540,7 +540,7 @@
    "car": "international_transtar",
    "face": "meat",
    "difficulty": "Medium",
-   "fee": 5300,
+   "fee": 3550,
    "tabs": [
     "body",
     "rgear"

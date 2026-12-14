@@ -303,7 +303,7 @@ TEST(kit_story_jobs_still_pay) {
                                                         double(j.fee), double(s.cost), double(ratio), s.ok ? "" : (" FAIL " + s.why).c_str());
         CHECK(s.ok);
         CHECK(j.budget <= 0 || s.cost <= j.budget);
-        CHECK(ratio >= std::min(j.id >= gh::kChapter2First ? 1.4f : 1.0f, plain_ratio - 0.001f));
+        CHECK(ratio >= std::min(j.id >= gh::kChapter2First ? 1.15f : 1.0f, plain_ratio - 0.001f));
         ++checked;
     }
     CHECK(checked > 0);
