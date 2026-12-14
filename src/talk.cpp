@@ -62,7 +62,7 @@ const std::vector<std::string> kCats = {
     "extra_upgrade", "extra_remove", "extra_rusty", "extra_wheels", "extra_perf", "extra_deadline", "rush", "smug_paint",
     "angry_deadline", "haggle_ask", "haggle_yes", "haggle_firm", "haggle_walk", "call", "call_pay", "mystery", "mystery_hint1",
     "mystery_hint2", "bad_short", "bad_check", "payback", "find_ask", "find_done", "find_expired", "holiday", "legend",
-    "legend_thank", "grownup", "tip", "extra_hp", "extra_handling", "twist", "pile_ask", "pile_sold", "pile_kept", "trade_ask", "trade_took", "trade_cash"};
+    "legend_thank", "grownup", "tip", "extra_hp", "extra_handling", "twist", "pile_ask", "pile_sold", "pile_kept", "trade_ask", "trade_ask_goods", "trade_took", "trade_cash"};
 const std::vector<std::string> kJobSlots = {"lastcar", "mycar", "referrer", "part", "minutes", "fee", "offer", "price", "pay", "decal",
                                             "color", "wish", "upgrade", "rims", "tires", "hp", "handling", "where"};
 
@@ -1635,7 +1635,7 @@ TradeLines trade_lines(const Library& lib, State& st, const Job& j, const DressI
     c.slots["part"] = part;
     c.slots["fits"] = fits;
     c.mood = mood.empty() ? c.mood : mood;
-    t.ask = say(lib, st, "trade_ask", c, rnd);
+    t.ask = say(lib, st, fits.empty() ? "trade_ask_goods" : "trade_ask", c, rnd);  // goods: decals or a color, no vehicle
     t.took = say(lib, st, "trade_took", c, rnd);
     t.cash = say(lib, st, "trade_cash", c, rnd);
     return t;

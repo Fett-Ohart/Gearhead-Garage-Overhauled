@@ -2817,12 +2817,22 @@ int main(int argc, char** argv) {
             }
             auto st = gh::talk::State::from_json(m->talk);
             const int regard = gh::talk::trade_regard(st, *j);
-            const auto offer = gh::trades::make(pool, fee, regard > 0 ? gh::trades::Regard::better : regard < 0 ? gh::trades::Regard::worse
+            gh::trades::Goods goods;
+            goods.cars = std::move(pool);
+            goods.skill = m->skill;
+            if (const char* t = std::getenv("GH_TRADE")) goods.only = t;
+            for (const auto& e : gh::extra_paints())  // K5: trade-only colors not had yet, never twice
+                if (std::string(e.source) == "trade" && std::find(m->paints.begin(), m->paints.end(), std::string(e.key)) == m->paints.end())
+                    goods.paints.push_back({e.key, e.name});
+            for (const auto& d : gh::decals_on_sale(decal_defs, m->unlocks, true))  // K4: packs the catalog sells
+                goods.decals.push_back({d.id, d.name, d.price, d.copies});
+            const auto offer = gh::trades::make(goods, fee, regard > 0 ? gh::trades::Regard::better : regard < 0 ? gh::trades::Regard::worse
                                                 : gh::trades::Regard::normal, gh::talk::job_mood(*j) == "shifty", talk_rnd);
-            if (offer && gh::trades::bin_has_room(*m, offer->car_id)) {  // T5
+            if (offer && (offer->bin_parts() == 0 || gh::trades::bin_has_room(*m, offer->car_id, offer->bin_parts()))) {  // T5
                 const gh::CarInfo* ji = gh::find_car(car_infos, j->car_id);
                 trade_said = gh::talk::trade_lines(talk_lib, st, *j, talk_input(ji, nullptr), offer->part,
-                                                   gh::talk::short_car_name(offer->car, offer->car_id), talk_mood, talk_rnd);
+                                                   offer->car.empty() ? std::string() : gh::talk::short_car_name(offer->car, offer->car_id),
+                                                   talk_mood, talk_rnd);
                 if (!trade_said.ask.empty()) trade_offer = offer;
                 m->talk = st.to_json();
             }
@@ -3099,7 +3109,7 @@ int main(int argc, char** argv) {
                 if (o.cond < o.told_cond)  // X4: a closer look in the shop
                     note += std::string(note.empty() ? "" : "\n\n") + "Back in the shop you take a closer look: the " + o.part + " is " +
                             gh::trades::cond_word(o.cond) + ", not " + gh::trades::cond_word(o.told_cond) + ".";
-                if (!o.owned)
+                if (!o.owned && o.bin_parts() > 0)
                     note += std::string(note.empty() ? "" : "\n\n") + "It's in the Parts Bin, waiting for the day you work on a " +
                             gh::talk::short_car_name(o.car, o.car_id) + ".";
             } else {

@@ -15,11 +15,11 @@ gh::CarDef trades_car(int id, const char* name) {
         p.cost_max = prices[i];
         d.parts.push_back(p);
     }
-    gh::PartDef up;  // aftermarket: not a stock trade
+    gh::PartDef up;  // aftermarket: too pricey for a rookie's trade (K3)
     up.id = 9;
     up.name = "Hood Scoop";
     up.custom = true;
-    up.cost_max = 300;
+    up.cost_max = 900;
     d.parts.push_back(up);
     return d;
 }
@@ -40,7 +40,7 @@ TEST(trades_fair_value_and_rules) {
         ++offers;
         owned += o->owned;
         with_cash += o->cash > 0;
-        CHECK(o->part_id != 9);                                  // stock parts only (K1)
+        CHECK(o->part_id != 9);                                  // a rookie: stock and cheap aftermarket only (K1, K3)
         CHECK(o->worth * 0.85f <= fee + 1 && o->worth * 0.85f >= fee * 0.25f - 1);  // worth about the cash it replaces
         CHECK(o->cash >= 0 && o->cash < fee && std::fmod(o->cash, 5.0f) == 0);
         CHECK(o->cond >= 1 && o->cond <= 3 && o->cond <= o->told_cond && o->told_cond - o->cond <= 1);
@@ -70,4 +70,75 @@ TEST(trades_fair_value_and_rules) {
         m.bank(o->car_id).bin.resize(tr::kBinRoom);
         CHECK(!tr::bin_has_room(m, o->car_id) && !tr::take(m, *o));
     }
+}
+
+TEST(trades_sets_aftermarket_and_goods) {
+    namespace tr = gh::trades;
+    CHECK(tr::set_name("Front Left Whitewall Tire") == "Whitewall Tire" && tr::set_name("Back Right Chrome Rim") == "Chrome Rim");
+    CHECK(tr::set_name("Front Left Fender").empty() && tr::set_name("Whitewall Tire").empty());
+    gh::CarDef c = trades_car(4, "1967 Mustang");
+    for (const char* corner : {"Front Left ", "Front Right ", "Back Left ", "Back Right "}) {
+        gh::PartDef t;
+        t.id = int(c.parts.size()) + 100;
+        t.name = std::string(corner) + "Whitewall Tire";
+        t.custom = true;
+        t.cost_min = 30;
+        t.cost_max = 120;
+        c.parts.push_back(t);
+    }
+    gh::PartDef locked;  // an unlock-key part stays a reward, never a trade
+    locked.id = 50;
+    locked.name = "Gold Grille";
+    locked.cost_max = 200;
+    locked.unlock = "badge:gold";
+    c.parts.push_back(locked);
+    CHECK(!tr::aftermarket_ok(locked, 4));
+    CHECK(!tr::aftermarket_ok(c.parts[5], 0) && tr::aftermarket_ok(c.parts[5], 1));  // the 900 Hood Scoop from skill 1
+    tr::Goods g;
+    g.cars = {{4, &c, true}};
+    g.skill = 1;
+    g.paints = {{"swap_meet_blue", "Swap Meet Blue"}};
+    g.decals = {{1200, "Flames", 150, 6}};
+    std::mt19937 gen(4);
+    std::uniform_real_distribution<float> u(0.0f, 0.9999f);
+    auto rnd = [&] { return u(gen); };
+    int sets = 0, paints = 0, decals = 0, scoops = 0;
+    for (int i = 0; i < 3000; ++i) {
+        auto o = tr::make(g, 400, tr::Regard::normal, false, rnd);
+        if (!o) continue;
+        CHECK(o->part_id != 50);
+        CHECK(o->worth * 0.85f <= 401);
+        if (o->kind == tr::Kind::set) {
+            ++sets;
+            CHECK(o->part_ids.size() == 4 && o->bin_parts() == 4 && o->part == "set of four Whitewall Tires");
+            CHECK(tr::value_text(*o).find("all four") != std::string::npos);
+        }
+        if (o->kind == tr::Kind::paint) { ++paints; CHECK(o->paint_key == "swap_meet_blue" && o->bin_parts() == 0); }
+        if (o->kind == tr::Kind::decal) { ++decals; CHECK(o->decal_id == 1200 && o->copies == 6 && o->car.empty()); }
+        if (o->part_id == 9 && o->kind == tr::Kind::part) ++scoops;
+    }
+    std::printf("  trades at $400: %d sets, %d colors, %d decal packs, %d scoops\n", sets, paints, decals, scoops);
+    CHECK(sets > 100 && paints > 20 && paints < 400 && decals > 100 && scoops > 0);
+    // taking each kind
+    gh::Mechanic m;
+    m.cash = 0;
+    for (int i = 0; i < 3000; ++i) {
+        auto o = tr::make(g, 400, tr::Regard::normal, false, rnd);
+        if (!o) continue;
+        if (o->kind == tr::Kind::paint && m.paints.empty()) {
+            CHECK(tr::take(m, *o) && m.paints.size() == 1 && m.paints[0] == "swap_meet_blue");
+        } else if (o->kind == tr::Kind::decal && m.decals.empty()) {
+            CHECK(tr::take(m, *o) && m.decals.size() == 1 && m.decals[0].copies == 6);
+        } else if (o->kind == tr::Kind::set && m.bank(4).bin.empty()) {
+            CHECK(tr::take(m, *o) && m.bank(4).bin.size() == 4);
+            m.bank(4).bin.resize(tr::kBinRoom - 2);  // four more don't fit
+            CHECK(!tr::bin_has_room(m, 4, 4) && tr::bin_has_room(m, 4, 2) && !tr::take(m, *o));
+        }
+    }
+    CHECK(!m.paints.empty() && !m.decals.empty() && !m.bank(4).bin.empty());
+    // trade-only colors exist, are on the paint list and open once had
+    int trade_colors = 0;
+    for (size_t k = 0; k < gh::extra_paints().size(); ++k)
+        if (std::string(gh::extra_paints()[k].source) == "trade") ++trade_colors;
+    CHECK(trade_colors == 6);
 }

@@ -1,5 +1,5 @@
 ; Trades at pickup (Enhanced, trades.h): the customer offers a used part instead of some of the fee. Slots: {part} the
-; part, {fits} the vehicle it fits. trade_ask = the offer, trade_took = you took the trade, trade_cash = you took the cash.
+; part, {fits} the vehicle it fits. trade_ask_goods = an offer that fits no vehicle (decals, a color), {part} only. trade_ask = the offer, trade_took = you took the trade, trade_cash = you took the cash.
 
 @trade_ask
 Cash or trade? I've got a {part} for a {fits} I don't need anymore.
@@ -36,9 +36,28 @@ I've got a real nice {part} here. Fits a {fits}. Trust me.
 @trade_ask mood=smug
 Most people would beg for this {part}. It fits a {fits}. I'll let you have it.
 
+@trade_ask_goods
+Cash or trade? I've got a {part} I'll never use.
+Money's a little short. Would you take a {part} for some of it?
+I found a {part} in the garage. Still sealed. Trade?
+Before I pay, how about a {part}? Never opened.
+I won a {part} at a raffle. Want it instead of some of the cash?
+I bought a {part} for a project I never started. Interested?
+How about a {part} and some cash?
+@trade_ask_goods age=teen
+I got a {part} for my birthday. I can't even drive yet. Trade?
+@trade_ask_goods age=senior
+I've had this {part} since before you were born. Still good. Want it?
+@trade_ask_goods role=musician,glam,rocker
+A friend in a band gave me a {part}. Not my style. Trade?
+@trade_ask_goods mood=shifty
+I've got a {part}. Don't ask where it came from. Clean, though.
+@trade_ask_goods mood=smug
+A {part}. Rare stuff. You're lucky I'm offering.
+
 @trade_took
 Deal. Enjoy the {part}.
-Good choice. That {part} has a lot of life left.
+Good choice. You'll get good use out of that {part}.
 It's all yours. Don't tell anyone how cheap I let it go.
 Glad it's going to a good home.
 Great. One less thing in my garage.

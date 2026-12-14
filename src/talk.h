@@ -304,6 +304,7 @@ void accept_find(State& st, const FindOffer& f);
 // Trades at pickup (trades.h): how the customer regards the shop (X3: 1 a regular who likes you, -1 grumpy, 0) and
 // their words: the offer (X1, slots {part} and {fits}), and their answer to Trade or to Cash.
 int trade_regard(const State& st, const Job& j);
+// The trade lines. fits "" (decals, a color): the offer comes from trade_ask_goods, which says no vehicle.
 struct TradeLines { std::string ask, took, cash; };
 TradeLines trade_lines(const Library& lib, State& st, const Job& j, const DressInput& in, const std::string& part,
                        const std::string& fits, const std::string& mood, const Rng& rnd);
