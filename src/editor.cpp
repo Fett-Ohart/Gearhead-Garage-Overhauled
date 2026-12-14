@@ -503,7 +503,7 @@ void CarEditor::toggle(int part, Relation rel, int other) {
     } else {
         // Swap groups (PD_MUTEXCSET): parts sharing a bit replace each other. Joining: the other part takes
         // this part's group (a new group if it has none); leaving: the other part drops this part's groups.
-        uint32_t am = a.mutex, bm = b.mutex;
+        uint64_t am = a.mutex, bm = b.mutex;
         // An upgrade joining a stock part (or the other way round): two stock parts must never share a group, or
         // the game leaves one of them off a stock car. So when an upgrade swaps with several stock parts, each stock
         // part gets a group of its own and the upgrade takes all of them.
@@ -511,17 +511,17 @@ void CarEditor::toggle(int part, Relation rel, int other) {
             const bool a_up = a.custom;
             const PartDef& up = a_up ? a : b;
             const PartDef& stock = a_up ? b : a;
-            uint32_t other_stock = 0, used = 0;  // groups held by the other stock parts, and by any part
+            uint64_t other_stock = 0, used = 0;  // groups held by the other stock parts, and by any part
             for (const auto& q : def_.parts) {
                 used |= q.mutex;
                 if (!q.custom && &q != &stock) other_stock |= q.mutex;
             }
-            uint32_t bit = 0;
-            for (uint32_t m : {stock.mutex & ~other_stock, up.mutex & ~other_stock})
+            uint64_t bit = 0;
+            for (uint64_t m : {stock.mutex & ~other_stock, up.mutex & ~other_stock})
                 if (m) { bit = m & (~m + 1); break; }
             if (!bit)
-                for (int k = 0; k < 32; ++k)
-                    if (!(used & (1u << k))) { bit = 1u << k; break; }
+                for (int k = 0; k < 64; ++k)
+                    if (!(used & (uint64_t(1) << k))) { bit = uint64_t(1) << k; break; }
             if (!bit) { undo_.pop_back(); status = "No free swap groups left on this car."; return; }
             const bool own = (up.mutex & other_stock) != 0;  // the upgrade already swaps with another stock part
             set_record(a_up ? part : other, tag::PD_MUTEXCSET, up.mutex | bit);
@@ -534,10 +534,10 @@ void CarEditor::toggle(int part, Relation rel, int other) {
             bm &= ~am;
         } else {
             if (am == 0) {
-                uint32_t used = 0;
+                uint64_t used = 0;
                 for (const auto& p : def_.parts) used |= p.mutex;
-                for (int bit = 0; bit < 32; ++bit)
-                    if (!(used & (1u << bit))) { am = 1u << bit; break; }
+                for (int bit = 0; bit < 64; ++bit)
+                    if (!(used & (uint64_t(1) << bit))) { am = uint64_t(1) << bit; break; }
                 if (am == 0) { undo_.pop_back(); status = "No free swap groups left on this car."; return; }
                 set_record(part, tag::PD_MUTEXCSET, am);
             }

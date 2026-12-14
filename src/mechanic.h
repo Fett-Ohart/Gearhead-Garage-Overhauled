@@ -282,9 +282,16 @@ public:
     void remove(int slot);                         // deletes the save
     std::filesystem::path file(int slot) const { return dir_ / (std::to_string(slot) + ".json"); }
     const std::string& error() const { return error_; }
+    // Save safety (gap check P4): a save that won't read is set aside as <slot>.json.damaged and the newest good
+    // copy is loaded instead (<slot>.json.prev, the save before the last one, then autosaves and save slots).
+    // One line per slot that was rescued this load, for a message at sign-in.
+    const std::vector<std::string>& recovered() const { return recovered_; }
+    void clear_recovered() { recovered_.clear(); }
 
 private:
+    bool rescue(int slot);
     std::filesystem::path dir_;
+    std::vector<std::string> recovered_;
     std::array<std::optional<Mechanic>, Mechanic::kMaxSlots> slots_;
     mutable std::string error_;
 };

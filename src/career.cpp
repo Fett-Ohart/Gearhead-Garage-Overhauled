@@ -60,9 +60,29 @@ float work_time_scale(const CarDef& def) {
     return std::clamp(float(bolts) / 73.0f, 1.0f, 4.0f);
 }
 
+namespace {
+JobTimers g_job_timers = JobTimers::normal;
+int relaxed_minutes(int minutes) { return std::max(5, int(std::lround(float(minutes) * 1.5f / 5.0f)) * 5); }
+}  // namespace
+
+JobTimers job_timers_from(const std::string& setting) {
+    return setting == "relaxed" ? JobTimers::relaxed : setting == "off" ? JobTimers::off : JobTimers::normal;
+}
+void set_job_timers(JobTimers t) { g_job_timers = t; }
+JobTimers job_timers() { return g_job_timers; }
+float auction_pace() { return g_job_timers == JobTimers::normal ? 1.0f : 1.5f; }
+
 int job_minutes(int minutes, const CarDef* def) {
-    if (!def) return minutes;
-    return std::max(5, int(std::lround(float(minutes) * work_time_scale(*def) / 5.0f)) * 5);
+    int out = def ? std::max(5, int(std::lround(float(minutes) * work_time_scale(*def) / 5.0f)) * 5) : minutes;
+    if (g_job_timers == JobTimers::relaxed) out = relaxed_minutes(out);
+    return out;
+}
+
+int deadline_minutes(const Job& j, const Job::Extra& e) {
+    if (e.kind != Job::Extra::deadline) return 0;
+    if (j.id == kRandomJobId) return e.minutes;  // set when the job was made
+    if (g_job_timers == JobTimers::off) return 0;
+    return g_job_timers == JobTimers::relaxed ? relaxed_minutes(e.minutes) : e.minutes;
 }
 
 float story_fee(const Job& j, bool enhanced) {
@@ -468,6 +488,7 @@ void add_extras(Job& job, const CarDef& def, const std::vector<DecalDef>& decals
         while (kind < 8 && r >= weight[kind]) r -= weight[kind++];
         if (kinds[kind]) continue;
         if (upgrades_only && kind != Job::Extra::upgrade) continue;
+        if (kind == Job::Extra::deadline && g_job_timers == JobTimers::off) continue;  // Job Timers: Off
         if (bike && (kind == Job::Extra::wheels || kind == Job::Extra::perf)) continue;
         Job::Extra e;
         e.kind = Job::Extra::Kind(kind);
@@ -718,21 +739,28 @@ float dyno_tip(const Job& job, const DynoSheet& sheet, const Perf& now) {
 float extras_tip(const Job& job, int seconds_on_job) {
     float tip = 0;
     for (const auto& e : job.extras)
-        if (e.kind == Job::Extra::deadline && seconds_on_job <= e.minutes * 60) tip += e.pay;
+        if (const int mins = deadline_minutes(job, e); mins > 0 && seconds_on_job <= mins * 60) tip += e.pay;
     return tip;
 }
 
 std::string extras_list(const Job& job, const CarDef& def, const std::vector<DecalDef>& decals) {
     std::string out;
-    for (const auto& e : job.extras) out += (out.empty() ? "Extras: " : "; ") + extra_label(e, def, decals);
+    for (const auto& e : job.extras) {
+        if (e.kind != Job::Extra::deadline) { out += (out.empty() ? "Extras: " : "; ") + extra_label(e, def, decals); continue; }
+        Job::Extra timed = e;  // the minutes as they play now (Job Timers)
+        if ((timed.minutes = deadline_minutes(job, e)) <= 0) continue;
+        out += (out.empty() ? "Extras: " : "; ") + extra_label(timed, def, decals);
+    }
     return out.empty() ? out : out + ".";
 }
 
 std::string extras_status(const Job& job, const Auto* car, const Mechanic& m, const CarDef& def, const std::vector<DecalDef>& decals) {
     std::string out;
-    for (const auto& e : job.extras) {
+    for (const auto& e0 : job.extras) {
+        Job::Extra e = e0;
         std::string state;
         if (e.kind == Job::Extra::deadline) {
+            if ((e.minutes = deadline_minutes(job, e0)) <= 0) continue;  // Job Timers: Off
             const int left = e.minutes * 60 - (m.work_time - m.job_start_time);
             char b[64];
             if (left > 0) std::snprintf(b, sizeof b, "%d:%02d left", left / 60, left % 60);

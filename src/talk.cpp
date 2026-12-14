@@ -946,7 +946,7 @@ const Person* pick_person(const Library& lib, State& st, const std::string& vehi
     }
     const bool riders = vehicle == "bike" && rnd() < 0.7f;
     for (const auto& p : lib.cast) {
-        if (p.kind == "story" || !p.fits_vehicle(vehicle)) continue;
+        if (!p.walks_in() || !p.fits_vehicle(vehicle)) continue;
         if (contains(lately, p.id)) continue;
         if (riders && !(p.has_role("biker") || contains(p.vehicles, "bike"))) continue;
         if (vehicle == "offroad" && !p.vehicles.empty() && !contains(p.vehicles, "offroad")) continue;
@@ -969,7 +969,7 @@ const Person* pick_person(const Library& lib, State& st, const std::string& vehi
     }
     if (ok.empty()) ok = oneoffs;
     if (ok.empty())
-        for (const auto& p : lib.cast) if (p.kind != "story") ok.push_back(&p);
+        for (const auto& p : lib.cast) if (p.walks_in()) ok.push_back(&p);
     if (ok.empty()) return nullptr;
     // With hundreds of people (faces thread), a shop still grows its regulars: each role's own regular comes more
     // often than its other versions, and anyone met before is likelier to come back.
@@ -1093,7 +1093,7 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
             const std::string want = p.event.substr(0, p.event.find(':'));
             std::vector<const Person*> c;
             for (const auto& x : lib.cast) {
-                if (x.kind == "story" || !x.fits_vehicle(fit_group(lib, vehicle))) continue;
+                if (!x.walks_in() || !x.fits_vehicle(fit_group(lib, vehicle))) continue;
                 if (want == "parent" && x.age == Age::adult) c.push_back(&x);
                 if (want == "teen" && x.age == Age::teen) c.push_back(&x);
                 if (want == "cop" && x.has_role("cop")) c.push_back(&x);
@@ -1212,7 +1212,7 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
     }
 
     // Mood events (B7 rush, D5 mystery, D4 haggle, D3 phone call, D9 bad payer).
-    if (c.mood == "panicked" && !legacy_plain) t["rush"] = true;
+    if (c.mood == "panicked" && !legacy_plain && job_timers() != JobTimers::off) t["rush"] = true;  // a rush needs a clock
     int region = 0;
     {
         int counts[4] = {0, 0, 0, 0};
@@ -1372,7 +1372,7 @@ void mood_deal(const Library& lib, State& st, Job& job, const DressInput& in, co
         }
         return;
     }
-    if (mood == "angry" && !deadline && rnd() < 0.6f) {  // B10: strict on time
+    if (mood == "angry" && !deadline && job_timers() != JobTimers::off && rnd() < 0.6f) {  // B10: strict on time
         Job::Extra e;
         e.kind = Job::Extra::deadline;
         e.minutes = job_minutes(20 + 5 * int(rnd() * 2.999f), in.def);
