@@ -98,6 +98,7 @@ std::vector<PaintUnlock> paint_collection(const Mechanic& m) {
                 if (std::string(e.source).substr(6) == b.id) hint = std::string("Badge: ") + (b.secret && !open ? "???" : b.name);
         }
         if (naughty) hint = "A secret";
+        if (std::string(e.source) == "trade") hint = "A customer's trade";
         if (std::string(e.source) == "diag:hard") hint = "Rare: a hard diagnose job, solved clean";
         if (std::string(e.source).rfind("holiday:", 0) == 0) {
             const std::string h = std::string(e.source).substr(8);

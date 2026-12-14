@@ -22,7 +22,8 @@ struct ExtraPaint {
     const char* name;  // as the player sees it
     Rgb rgb;
     const char* source = "";  // "" a story reward (reward "paint"); "badge:<id>" opens with that badge (paint round 2, D3);
-                              // "holiday:<name>" a holiday reward, kept in Mechanic::paints like a story one
+                              // "holiday:<name>" a holiday reward, kept in Mechanic::paints like a story one;
+                              // "trade" only a customer's trade brings it (trades.h, K5), kept in Mechanic::paints;
                               // "diag:hard" a rare reward for a hard diagnose job (diagnose.h hard_reward), kept the same way
 };
 const std::vector<ExtraPaint>& extra_paints();

@@ -371,6 +371,13 @@ TEST(paint_mixer_badge_and_factory_colours) {
             CHECK(gh::extra_paint_open(got, k));
             continue;
         }
+        if (src == "trade") {  // trade-only colors: kept in Mechanic::paints once a customer trades one
+            CHECK(!gh::extra_paint_open(fresh, k));
+            gh::Mechanic got;
+            got.paints = {gh::extra_paints()[k].key};
+            CHECK(gh::extra_paint_open(got, k));
+            continue;
+        }
         ++badge_colours;
         CHECK(!gh::extra_paint_open(fresh, k));
         gh::Mechanic earned;

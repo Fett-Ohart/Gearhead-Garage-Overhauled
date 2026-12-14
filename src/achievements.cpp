@@ -110,6 +110,10 @@ const std::vector<Badge>& badges() {
         {"trail_fleet", "Trail Fleet", "Own an ATV, a kart, a minibike and a dune buggy at once", false, 1},
         {"six_wheels", "Six Wheels", "Finish a job on the six-wheeled Gator", true, 1},
         {"mud_season_champion", "Mud Season Champion", "Finish Chapter 4", false, 2},
+        // trades (Enhanced, trades.h)
+        {"swap_meet", "Swap Meet", "Take 10 trades from customers", false, 1},
+        {"fair_trade", "Fair Trade", "Turn down 10 trades for the cash", false, 0},
+        {"phoenix", "Phoenix", "Bring a traded junk chassis back to 100% on every part", false, 2},
         {"legend", "Legend", "Finish Chapter 2, reach Mekada, take a car bought as Junk to 100% on every part, and earn badges 1-50",
          true, 3},
     };
@@ -246,6 +250,9 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "trail_fleet") return stat(m, "fleet:atv") > 0 && stat(m, "fleet:kart") > 0 && stat(m, "fleet:mini") > 0 && stat(m, "fleet:buggy") > 0;
     if (id == "six_wheels") return stat(m, "job_car:john_deere_gator_6x4") >= 1;
     if (id == "mud_season_champion") return all_done(m, kChapter4First, kChapter4Last);
+    if (id == "swap_meet") return stat(m, "trades") >= 10;
+    if (id == "fair_trade") return stat(m, "trades_declined") >= 10;
+    if (id == "phoenix") return stat(m, "phoenix") >= 1;
     if (id == "legend") {
         if (!all_done(m, kChapter2First, kActs.back().last) || m.skill < 4 || stat(m, "junk_restored") < 1) return false;
         for (int i = 0; i < kLegendNeeds; ++i)
@@ -307,6 +314,11 @@ void note_workshop_car(Mechanic& m, const OwnedCar& c, const Auto& car) {
         if (p.condition < 3) return;
     m.stats["like_new"] = 1;
     if (m.stats.count("rusty:" + n)) m.stats["junk_restored"] = 1;
+    if (m.stats.count("chassis:" + n) && !m.stats.count("phoenix:" + n)) {  // a traded junk chassis back to 100% (trades C5)
+        m.stats["phoenix:" + n] = 1;
+        m.stats["phoenix"] += 1;
+        m.stats["phoenix_last"] = double(c.career_num);  // the car whose photo goes on the bay wall
+    }
 }
 
 void note_job_paid(Mechanic& m, const Job& j, const Auto* car, int seconds_on_job, const std::string& car_folder) {

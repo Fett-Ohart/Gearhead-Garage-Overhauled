@@ -208,7 +208,7 @@ void Dialog::type(const std::string& utf8) {
 
 std::string Dialog::key(SDL_Keycode k) {
     if (!open_) return {};
-    if (k == SDLK_RETURN || k == SDLK_KP_ENTER) return finish(buttons_.front().id);
+    if (k == SDLK_RETURN || k == SDLK_KP_ENTER) return finish(careful_ ? buttons_.back().id : buttons_.front().id);
     if (k == SDLK_ESCAPE) return finish(buttons_.back().id);
     if (k == SDLK_BACKSPACE && input_ && !typed_.empty()) typed_.pop_back();
     return {};
@@ -272,6 +272,9 @@ void Dialog::draw(Draw2D& d, const Fonts& fonts) const {
             const std::string t = fonts.tiny_white.fit(caption_, 76);
             fonts.tiny_white.draw(d, t, f.x + 50 - float(fonts.tiny_white.width(t)) / 2, f.y + 113);
         }
+        // a box with no difficulty or fee (a trade offer, a goodbye, a note) hides that label and plate under plain frame
+        if (difficulty_.empty()) tile(d, art, {8, 236, 84, 52}, {f.x + 8, f.y + 117, 84, 52});
+        if (fee_.empty()) tile(d, art, {8, 236, 84, 52}, {f.x + 8, f.y + 178, 84, 52});
         if (!difficulty_.empty()) center(difficulty_, f.x + 51, f.y + 146);
         if (!fee_.empty()) center(fee_, f.x + 50, f.y + 202);
         // The message fills the big box; smaller letters only when it is long.

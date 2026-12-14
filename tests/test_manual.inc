@@ -422,3 +422,27 @@ TEST(manual_nothing_stale) {
             CHECK(there);
         }
 }
+
+TEST(manual_glossary_part_pictures) {  // L2: a turning picture strip per Parts Glossary part (tools/manual_parts.py)
+    CHECK(gh::glossary_slug("Fuel Pump (Mech.)") == "fuel_pump_mech");
+    CHECK(gh::glossary_slug("302 V8 block") == "302_v8_block");
+    CHECK(gh::glossary_slug("--") == "part");
+    gh::ManualEntry e{"manual/parts/x.png", "X", {"line"}};
+    CHECK(e.face_frames == 0);  // older rows (the Customer Book faces) stay still pictures
+    namespace fs = std::filesystem;
+    const fs::path dir = gh::u8path(GH_SOURCE_DIR) / "data" / "manual" / "parts";
+    int n = 0;
+    if (fs::exists(dir))
+        for (const auto& f : fs::directory_iterator(dir)) {
+            const std::string b = file_text(f.path());
+            CHECK(f.path().extension() == ".png" && b.size() > 24 && b.compare(1, 3, "PNG") == 0);
+            if (b.size() <= 24) continue;
+            auto be = [&](size_t at) { return (uint32_t(uint8_t(b[at])) << 24) | (uint32_t(uint8_t(b[at + 1])) << 16) | (uint32_t(uint8_t(b[at + 2])) << 8) | uint8_t(b[at + 3]); };
+            const uint32_t w = be(16), h = be(20);
+            const bool strip = h > 0 && w == h * uint32_t(gh::kGlossaryFrames);
+            if (!strip) std::printf("  %s is %ux%u, not a strip of %d square frames\n", f.path().filename().string().c_str(), w, h, gh::kGlossaryFrames);
+            CHECK(strip);
+            ++n;
+        }
+    CHECK(n > 100);
+}

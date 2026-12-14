@@ -68,6 +68,13 @@ const std::vector<ExtraPaint>& extra_paints() {
         // Chapter 4 "Mud Season" payoffs: Beach Week and the Mud Bog
         {"dune_sand", "Dune Sand", {214 / 256.0f, 182 / 256.0f, 124 / 256.0f}},
         {"marsh_green", "Marsh Green", {44 / 256.0f, 100 / 256.0f, 74 / 256.0f}},
+        // trade-only colors (trades K5): only a customer's trade at pickup puts them on the chart
+        {"swap_meet_blue", "Swap Meet Blue", {52 / 256.0f, 96 / 256.0f, 168 / 256.0f}, "trade"},
+        {"flea_market_mint", "Flea Market Mint", {150 / 256.0f, 214 / 256.0f, 180 / 256.0f}, "trade"},
+        {"barter_bronze", "Barter Bronze", {150 / 256.0f, 96 / 256.0f, 48 / 256.0f}, "trade"},
+        {"garage_sale_green", "Garage Sale Green", {96 / 256.0f, 140 / 256.0f, 40 / 256.0f}, "trade"},
+        {"trading_post_tan", "Trading Post Tan", {184 / 256.0f, 150 / 256.0f, 104 / 256.0f}, "trade"},
+        {"handshake_maroon", "Handshake Maroon", {104 / 256.0f, 22 / 256.0f, 40 / 256.0f}, "trade"},
         // Diagnose jobs (gap check N5): rare rewards for a hard diagnosis (diagnose.h hard_reward)
         {"stethoscope_silver", "Stethoscope Silver", {140 / 256.0f, 165 / 256.0f, 190 / 256.0f}, "diag:hard"},
         {"check_engine_amber", "Check Engine Amber", {255 / 256.0f, 176 / 256.0f, 0 / 256.0f}, "diag:hard"},
