@@ -6540,7 +6540,7 @@ std::string ModelCreator::run_tool(const std::string& id) {
             for (const auto& s : st) sides.push_back(sidewall_name(s));
             active_tool = "tire";
             tool_opts = {{"Tread", float(tread), 0, float(kTireTreads - 1), true,
-                          {"Smooth", "Street", "Mud", "Bar Lug", "Ribbed", "Turf", "Pulling", "Steel Spade"}},
+                          {"Smooth", "Street", "Mud", "Bar Lug", "Ribbed", "Turf", "Pulling", "Steel Spade", "Winter"}},
                          {"Rubber", float(rubber), 0, float(kTireRubbers - 1), true, rubbers},
                          {"Sidewall", float(side), 0, float(sides.size() - 1), true, sides}};
             status = "Tire maker: pick the tread, rubber and sidewall, then APPLY. It replaces the part's shapes.";

@@ -73,5 +73,6 @@
 #include "test_spelling.inc"
 #include "test_timers.inc"
 #include "test_material.inc"
+#include "test_winter.inc"
 
 int main() { return check::run_all(); }

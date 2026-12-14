@@ -7,6 +7,7 @@
 #include <sstream>
 
 #include "kinds.h"
+#include "model.h"
 #include "stance.h"
 #include "tyregen.h"
 
@@ -34,6 +35,17 @@ struct Mesh {
             quad(p0, q0, q1, p1);
             tri({x, y1, z}, q1, q0);
             tri({x, y0, z}, p0, p1);
+        }
+    }
+    // A tube along z from z0 to z1 around (x, y).
+    void ztube(float x, float y, float z0, float z1, float r, int sides = 10) {
+        const bool flip = z1 < z0;
+        for (int i = 0; i < sides; ++i) {
+            const float a0 = 6.2831853f * float(i) / float(sides), a1 = 6.2831853f * float(i + 1) / float(sides);
+            const Vec3 p0{x + r * std::cos(a0), y + r * std::sin(a0), z0}, p1{x + r * std::cos(a1), y + r * std::sin(a1), z0};
+            const Vec3 q0{p0.x, p0.y, z1}, q1{p1.x, p1.y, z1};
+            if (flip) { quad(p0, p1, q1, q0); tri({x, y, z1}, q0, q1); tri({x, y, z0}, p1, p0); }
+            else { quad(p0, q0, q1, p1); tri({x, y, z1}, q1, q0); tri({x, y, z0}, p0, p1); }
         }
     }
     void box(Vec3 lo, Vec3 hi) {
@@ -241,15 +253,17 @@ void add_stance_kits(const AssetPack& pack, CarDef& def) {
 
 namespace {
 
-struct TyreType { const char* key; const char* name; const char* stripe; float price; bool mud; };
-// key (mesh ^<pos>tyre_<key>), name, stripe, price x the kit's whitewall, mud lugs
+struct TyreType { const char* key; const char* name; const char* stripe; float price; bool mud; int k; bool winter = false; };
+// key (mesh ^<pos>tyre_<key>), name, stripe, price x the kit's whitewall, mud lugs, k (id 1150 + 10 * pos + k: 6-8 are
+// the big rims), a snow tire (winter tires and block heaters, Fett 2026-12-14)
 const TyreType kTyreTypes[] = {
-    {"mud", "Mud Tire", "", 1.25f, true},
-    {"thinwall", "Thin Whitewall Tire", "thin", 1.0f, false},
-    {"redline", "Red-Line Tire", "redline", 1.1f, false},
-    {"doublewall", "Double Whitewall Tire", "double", 1.15f, false},
-    {"goldline", "Gold-Line Tire", "goldline", 1.2f, false},
-    {"portawall", "Port-a-Wall Tire", "portawall", 0.8f, false},
+    {"mud", "Mud Tire", "", 1.25f, true, 0},
+    {"thinwall", "Thin Whitewall Tire", "thin", 1.0f, false, 1},
+    {"redline", "Red-Line Tire", "redline", 1.1f, false, 2},
+    {"doublewall", "Double Whitewall Tire", "double", 1.15f, false, 3},
+    {"goldline", "Gold-Line Tire", "goldline", 1.2f, false, 4},
+    {"portawall", "Port-a-Wall Tire", "portawall", 0.8f, false, 5},
+    {"winter", "Winter Tire", "", 0.95f, false, kWinterTyreK, true},
 };
 constexpr int kTyreTypeCount = int(sizeof(kTyreTypes) / sizeof(kTyreTypes[0]));
 
@@ -263,6 +277,11 @@ int kit_tyre_pos(const PartDef& p) {
 }
 
 bool mud_class(const std::string& label) { return label == "Truck" || label == "Off-Road"; }
+// Snow tires go on road vehicles: not on ATVs, karts, minibikes or dune buggies (their own kinds).
+bool winter_tyre_kind(const CarDef& def) {
+    const std::string& k = def.kind_id;
+    return !(k == "atv" || k == "kart" || k == "offroad" || k == "minibike");
+}
 
 // R3 big rims: named styles, no sizes to match. The rim face is drawn bigger over the tire, so whatever tire is on
 // shows as a thin low-profile band around it.
@@ -320,7 +339,8 @@ void add_tyre_types(const AssetPack& pack, CarDef& def) {
         for (int k = 0; k < kTyreTypeCount; ++k) {
             const TyreType& ty = kTyreTypes[k];
             if (ty.mud && !mud_class(label)) continue;
-            const int id = kTyreTypeId0 + 10 * pos + k;
+            if (ty.winter && !winter_tyre_kind(def)) continue;
+            const int id = kTyreTypeId0 + 10 * pos + ty.k;
             if (def.part(id)) continue;
             PartDef d = t;
             d.id = id;
@@ -330,7 +350,7 @@ void add_tyre_types(const AssetPack& pack, CarDef& def) {
             d.cost_max = float(int(t.cost_max * ty.price));
             d.stripe = ty.stripe;
             d.stands_for.clear();  // a tire type of its own: nothing waits on the whitewall in particular
-            d.about = ty.mud ? "Big chunky lugs. Best in Big or Huge." :
+            d.about = ty.mud ? "Big chunky lugs. Best in Big or Huge." : ty.winter ? "Soft rubber and a blocky, siped tread that bites in snow and ice." :
                       std::string(ty.stripe) == "portawall" ? "Snap-in white rings that turn a plain tire into a whitewall." : "";
             added.push_back(std::move(d));
             for (auto& o : def.parts)  // the rim waits for this tire to come off, as it does for the template
@@ -345,6 +365,7 @@ void add_tyre_types(const AssetPack& pack, CarDef& def) {
 TireSpec tire_spec_of(const TyreType& ty) {
     TireSpec t;
     if (ty.mud) t.tread = TireTread::mud;
+    if (ty.winter) t.tread = TireTread::winter;
     if (*ty.stripe) t = stripe_spec(ty.stripe, t);
     return t;
 }
@@ -372,7 +393,8 @@ const BigRim* big_rim_of(const PartDef& p) {
 const TyreType* tyre_type_of(const PartDef& p) {
     if (p.id < kTyreTypeId0 || p.id >= kTyreTypeId0 + 40) return nullptr;
     const int k = (p.id - kTyreTypeId0) % 10;
-    return k < kTyreTypeCount ? &kTyreTypes[k] : nullptr;
+    for (const auto& t : kTyreTypes) if (t.k == k) return &t;
+    return nullptr;
 }
 
 }  // namespace
@@ -421,7 +443,9 @@ void add_camper_whitewalls(CarDef& def) {
     if (def.kind_id != "camper" || def.wheels.empty()) return;
     std::vector<PartDef> added;
     int slot = 0;
-    for (const auto& w : def.parts) {
+    uint64_t used = 0;
+    for (const auto& p : def.parts) used |= p.mutex;
+    for (auto& w : def.parts) {
         if (w.custom || slot >= 4) continue;
         const bool one = w.name.size() > 6 && w.name.compare(w.name.size() - 6, 6, " Wheel") == 0;
         const bool two = w.name.size() > 7 && w.name.compare(w.name.size() - 7, 7, " Wheels") == 0;
@@ -429,6 +453,14 @@ void add_camper_whitewalls(CarDef& def) {
         if (!std::any_of(def.wheels.begin(), def.wheels.end(), [&](const WheelPoint& p) { return p.node == w.mesh; })) continue;
         const int id = kCamperWhitewallId0 + slot++;
         if (def.part(id)) continue;
+        if (w.mutex == 0) {  // RVs' wheels share no bit with anything: give the stock and winter pair one of their own
+            uint64_t bit = 0;
+            for (int b = 0; b < 64 && !bit; ++b)
+                if (!(used & (uint64_t(1) << b))) bit = uint64_t(1) << b;
+            if (!bit) continue;
+            used |= bit;
+            w.mutex = bit;
+        }
         PartDef d = w;
         d.id = id;
         d.name = w.name.substr(0, w.name.rfind(' ')) + " Whitewall" + (two ? " Wheels" : " Wheel");
@@ -447,6 +479,251 @@ void add_camper_whitewalls(CarDef& def) {
 
 }  // namespace
 
+
+// ---- winter (Fett 2026-12-14, B4 follow-up): block heaters on engines, winter wheels on semis and RVs
+
+namespace {
+
+bool word_block(const std::string& name) {  // "Engine Block", "V8 Block", "4 Cyl. Block": the word block on its own
+    std::string low = name;
+    for (auto& ch : low) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+    for (size_t at = low.find("block"); at != std::string::npos; at = low.find("block", at + 1)) {
+        const bool a = at == 0 || !std::isalpha(static_cast<unsigned char>(low[at - 1]));
+        const bool b = at + 5 >= low.size() || !std::isalpha(static_cast<unsigned char>(low[at + 5]));
+        if (a && b) return true;
+    }
+    return false;
+}
+
+}  // namespace
+
+const PartDef* engine_block(const CarDef& def) {
+    for (const auto& p : def.parts)
+        if (!p.custom && p.region == Region::engine && word_block(p.name) && p.name.find("Heater") == std::string::npos) return &p;
+    return nullptr;
+}
+
+bool block_heater_kind(const CarDef& def, const AssetPack* pack) {
+    const std::string& k = def.kind_id;
+    if (k == "rig" || k == "rv" || k == "tractor") return true;
+    if (def.kind != VehicleKind::car || k != "car") return false;  // bikes, karts, ATVs: no
+    const std::string c = def.cls.empty() ? listed_class(pack, def.folder) : def.cls;
+    return c != "race";
+}
+
+namespace {
+
+// Where the heater goes: the outermost point of the block's side, low and toward the middle (a core plug), and the
+// end of the block toward the radiator (the cord runs that way to hang out by the grille). Cached per vehicle.
+struct HeaterSpot { bool ok = false, clear = false; Vec3 at{}; float side = -1, front_x = 0, low_y = 0; };
+
+HeaterSpot heater_spot(const AssetPack& pack, const CarDef& def, const PartDef& block) {
+    static std::map<std::string, HeaterSpot> cache;
+    const std::string key = std::to_string(reinterpret_cast<uintptr_t>(&pack)) + "|" + def.folder + "|" + block.mesh;
+    if (auto it = cache.find(key); it != cache.end()) return it->second;
+    HeaterSpot h;
+    Model m;
+    if (!def.folder.empty() && load_model_geometry(pack, "cars/" + def.folder + "/" + def.folder + ".gltf", m)) {
+        auto box_of = [&](const std::string& node, Vec3& lo, Vec3& hi) {
+            lo = {1e30f, 1e30f, 1e30f};
+            hi = {-1e30f, -1e30f, -1e30f};
+            for (const auto& d : m.parts)
+                if (d.node == node)
+                    for (uint32_t k = d.first; k < d.first + d.count && k < m.vertices.size(); ++k) grow_box(lo, hi, m.vertices[k]);
+            return lo.x <= hi.x;
+        };
+        Vec3 lo, hi;
+        if (box_of(block.mesh, lo, hi)) {
+            const float hy = hi.y - lo.y, lx = hi.x - lo.x;
+            // Points over the surfaces of every engine-tab part near the block (the block too), a few per unit, so
+            // big low-poly faces count. A spot on the block's side is good when nothing sits in front of it (the
+            // headers, a manifold, the starter): the player sees it on the Engine tab and can click it.
+            std::vector<std::string> engine_nodes;
+            for (const auto& p : def.parts)
+                if (p.region == Region::engine && p.mesh != block.mesh) engine_nodes.push_back(p.mesh);
+            struct Sample { Vec3 at; float nz; bool block; };
+            std::vector<Sample> pts;
+            const float reach = 12.0f;
+            for (const auto& d : m.parts) {
+                const bool is_block = d.node == block.mesh;
+                if (!is_block && std::find(engine_nodes.begin(), engine_nodes.end(), d.node) == engine_nodes.end()) continue;
+                for (uint32_t k = d.first; k + 2 < d.first + d.count && k + 2 < m.vertices.size(); k += 3) {
+                    const float* a = m.vertices[k].pos;
+                    const float* b = m.vertices[k + 1].pos;
+                    const float* c = m.vertices[k + 2].pos;
+                    const float tx0 = std::min({a[0], b[0], c[0]}), tx1 = std::max({a[0], b[0], c[0]});
+                    const float ty0 = std::min({a[1], b[1], c[1]}), ty1 = std::max({a[1], b[1], c[1]});
+                    const float tz0 = std::min({a[2], b[2], c[2]}), tz1 = std::max({a[2], b[2], c[2]});
+                    if (tx1 < lo.x || tx0 > hi.x || ty1 < lo.y || ty0 > hi.y || tz1 < lo.z - reach || tz0 > hi.z + reach) continue;
+                    const Vec3 A{a[0], a[1], a[2]}, B{b[0], b[1], b[2]}, C{c[0], c[1], c[2]};
+                    const Vec3 nrm = normalize(cross(B - A, C - A));
+                    const float edge = std::max({length(B - A), length(C - B), length(A - C)});
+                    const int n = std::clamp(int(std::ceil(edge / 1.2f)), 1, 60);
+                    for (int i = 0; i <= n; ++i)
+                        for (int j = 0; i + j <= n; ++j) {
+                            const float u = float(i) / n, w = float(j) / n;
+                            pts.push_back({A * (1 - u - w) + B * u + C * w, nrm.z, is_block});
+                        }
+                }
+            }
+            // blockers by 2-unit cells in x, y
+            constexpr float kCell = 2.0f;
+            std::map<std::pair<int, int>, std::vector<float>> cells;  // z of every sample in the cell
+            for (const auto& q : pts) cells[{int(std::floor(q.at.x / kCell)), int(std::floor(q.at.y / kCell))}].push_back(q.at.z);
+            auto clear = [&](const Vec3& at, float side) {  // nothing in front of it within the heater's width
+                const int cx = int(std::floor(at.x / kCell)), cy = int(std::floor(at.y / kCell));
+                for (int ix = cx - 1; ix <= cx + 1; ++ix)
+                    for (int iy = cy - 1; iy <= cy + 1; ++iy) {
+                        auto it = cells.find({ix, iy});
+                        if (it == cells.end()) continue;
+                        for (float z : it->second) {
+                            const float ahead = (z - at.z) * side;
+                            if (ahead > 0.3f && ahead < reach) return false;
+                        }
+                    }
+                return true;
+            };
+            float best = 1e30f;
+            for (const auto& q : pts) {
+                if (!q.block || std::fabs(q.nz) < 0.5f) continue;  // the block's sides (facing out in z)
+                const float side = q.nz < 0 ? -1.0f : 1.0f;
+                const float fx = (q.at.x - lo.x) / lx, fy = (q.at.y - lo.y) / hy;
+                if (fx < 0.15f || fx > 0.85f || fy < 0.08f || fy > 0.75f) continue;
+                if ((q.at.z - (side < 0 ? lo.z : hi.z)) * side < -0.25f * (hi.z - lo.z)) continue;  // an outer side
+                if (!clear(q.at, side)) continue;
+                // in the middle of the block's length, a third of the way up, the driver's side (-z) a little first
+                const float score = std::fabs(fx - 0.5f) + std::fabs(fy - 0.35f) + (side < 0 ? 0 : 0.05f);
+                if (score < best) { best = score; h.at = q.at; h.side = side; h.ok = h.clear = true; }
+            }
+            if (!h.ok) {  // nothing clear: the lowest outer point of the -z side (as before)
+                float lz = 1e30f;
+                for (const auto& q : pts) {
+                    if (!q.block) continue;
+                    const float fx = (q.at.x - lo.x) / lx, fy = (q.at.y - lo.y) / hy;
+                    if (fx < 0.2f || fx > 0.8f || fy < 0.2f || fy > 0.6f) continue;
+                    if (q.at.z < lz) { lz = q.at.z; h.at = q.at; h.side = -1; h.ok = true; }
+                }
+            }
+            h.low_y = lo.y;
+            h.front_x = lo.x;  // front-engined vehicles face -x
+            for (const auto& p : def.parts) {
+                if (p.custom || p.name.find("Radiator") == std::string::npos) continue;
+                Vec3 rlo, rhi;
+                if (box_of(p.mesh, rlo, rhi)) h.front_x = (rlo.x + rhi.x) * 0.5f > (lo.x + hi.x) * 0.5f ? hi.x : lo.x;
+                break;
+            }
+        }
+    }
+    cache[key] = h;
+    return h;
+}
+
+constexpr float kHeaterBody = 1.5f, kHeaterHead = 1.9f, kHeaterOut = 2.2f, kHeaterHeadOut = 2.9f;
+
+void heater_bolts(const HeaterSpot& h, std::vector<std::array<float, 3>>& out) {
+    const float z = h.at.z + h.side * kHeaterHeadOut;
+    out = {{h.at.x, h.at.y + 1.1f, z}, {h.at.x, h.at.y - 1.1f, z}};
+}
+
+void build_heater(const HeaterSpot& h, std::vector<Piece>& out) {
+    Piece body{{}, {0.42f, 0.43f, 0.45f, 1}}, cord{{}, {0.06f, 0.06f, 0.065f, 1}}, plug{{}, {0.92f, 0.45f, 0.08f, 1}};
+    const Vec3 a = h.at;
+    const float s = h.side;
+    body.mesh.ztube(a.x, a.y, a.z + s * 0.4f * -1.0f, a.z + s * kHeaterOut, kHeaterBody, 12);  // a little into the block
+    body.mesh.ztube(a.x, a.y, a.z + s * kHeaterOut, a.z + s * kHeaterHeadOut, kHeaterHead, 6);  // hex head
+    // the cord: out of the head, along the block to its front end, then down to the plug
+    const float cz = a.z + s * (kHeaterHeadOut + 0.5f), w = 0.3f;
+    cord.mesh.box({a.x - w, a.y - w, std::min(a.z + s * kHeaterHeadOut, cz) - w}, {a.x + w, a.y + w, std::max(a.z + s * kHeaterHeadOut, cz) + w});
+    const float fx = h.front_x + (h.front_x < a.x ? -3.0f : 3.0f);
+    cord.mesh.box({std::min(a.x, fx) - w, a.y - w, cz - w}, {std::max(a.x, fx) + w, a.y + w, cz + w});
+    const float py = std::min(a.y - 2.0f, h.low_y + 3.0f);
+    cord.mesh.box({fx - w, py, cz - w}, {fx + w, a.y + w, cz + w});
+    plug.mesh.box({fx - 0.8f, py - 2.6f, cz - 0.8f}, {fx + 0.8f, py, cz + 0.8f});
+    out.push_back(std::move(body));
+    out.push_back(std::move(cord));
+    out.push_back(std::move(plug));
+}
+
+void add_block_heater(const AssetPack& pack, CarDef& def) {
+    if (def.part(kBlockHeaterId) || !block_heater_kind(def, &pack)) return;
+    const PartDef* block = engine_block(def);
+    if (!block) return;
+    const HeaterSpot h = heater_spot(pack, def, *block);
+    if (!h.ok) return;
+    PartDef d;
+    d.id = kBlockHeaterId;
+    d.name = "Block Heater";
+    d.custom = true;
+    d.kit = true;
+    d.region = Region::engine;
+    d.mesh = "^block_heater";
+    const bool big = def.kind_id == "rig" || def.kind_id == "tractor" || def.kind_id == "rv";
+    d.cost_min = big ? 90.0f : 55.0f;
+    d.cost_max = big ? 160.0f : 110.0f;
+    d.attach_dep = {block->id};
+    heater_bolts(h, d.bolts);
+    d.about = "Plugs into the wall overnight and keeps the engine warm, so it starts on the coldest morning.";
+    const int bid = block->id;
+    def.parts.push_back(std::move(d));
+    for (auto& b : def.parts)  // out of the block before the block comes out
+        if (b.id == bid) b.remove_dep.push_back(kBlockHeaterId);
+}
+
+// Semis' drive wheels and RVs' wheels: "<Pos> Winter Wheel(s)" that swap with the stock ones, drawn as the stock wheel
+// with a snow tire over each of its tires. Ids 1150 + 10 * slot + 9 (rigs and RVs have no kit tires on those ids).
+void add_winter_wheels(CarDef& def) {
+    const bool rig = def.kind_id == "rig";
+    if ((!rig && def.kind_id != "rv") || def.wheels.empty()) return;
+    std::vector<PartDef> added;
+    int slot = 0;
+    uint64_t used = 0;
+    for (const auto& p : def.parts) used |= p.mutex;
+    for (auto& w : def.parts) {
+        if (w.custom || slot >= 4) continue;
+        const bool one = w.name.size() > 6 && w.name.compare(w.name.size() - 6, 6, " Wheel") == 0;
+        const bool two = w.name.size() > 7 && w.name.compare(w.name.size() - 7, 7, " Wheels") == 0;
+        if ((!one && !two) || w.name.find("Steering") != std::string::npos || w.name.find("Fifth") != std::string::npos) continue;
+        if (rig && w.name.find("Drive") == std::string::npos) continue;  // semis: the drive tires, where the grip is
+        if (!std::any_of(def.wheels.begin(), def.wheels.end(), [&](const WheelPoint& p) { return p.node == w.mesh; })) continue;
+        const int id = kTyreTypeId0 + 10 * slot++ + kWinterTyreK;
+        if (def.part(id)) continue;
+        if (w.mutex == 0) {  // RVs' wheels share no bit with anything: give the stock and winter pair one of their own
+            uint64_t bit = 0;
+            for (int b = 0; b < 64 && !bit; ++b)
+                if (!(used & (uint64_t(1) << b))) bit = uint64_t(1) << b;
+            if (!bit) continue;
+            used |= bit;
+            w.mutex = bit;
+        }
+        PartDef d = w;
+        d.id = id;
+        d.name = w.name.substr(0, w.name.rfind(' ')) + " Winter" + (two ? " Wheels" : " Wheel");
+        d.custom = true;
+        d.kit = true;
+        d.mesh = w.mesh + " Winter Auto";
+        d.cost_min = float(int(w.cost_min * 1.4f));
+        d.cost_max = float(int(w.cost_max * 1.4f));
+        d.stands_for = {w.id};
+        d.about = "Deep, siped snow tread for winter roads.";
+        added.push_back(std::move(d));
+        for (auto& o : def.parts)  // what waits for the stock wheel to come off waits for this one too
+            if (std::find(o.remove_dep.begin(), o.remove_dep.end(), w.id) != o.remove_dep.end()) o.remove_dep.push_back(id);
+    }
+    for (auto& d : added) def.parts.push_back(std::move(d));
+}
+
+bool winter_wheel_part(const CarDef& def, const PartDef& p) {
+    return (def.kind_id == "rig" || def.kind_id == "rv") && p.id >= kTyreTypeId0 && p.id < kTyreTypeId0 + 40 &&
+           (p.id - kTyreTypeId0) % 10 == kWinterTyreK && !p.stands_for.empty();
+}
+
+}  // namespace
+
+bool block_heater_in_view(const AssetPack& pack, const CarDef& def) {
+    const PartDef* block = engine_block(def);
+    return block && heater_spot(pack, def, *block).clear;
+}
+
 void add_auto_parts(const AssetPack& pack, CarDef& def) {
     for (auto& p : def.parts)  // the shocks-only truck kit (kit file or a made car's own) isn't a lift
         if (p.custom && p.name == "Lift Kit" && p.stance_step.empty()) p.name = "Lift Shocks";
@@ -454,6 +731,8 @@ void add_auto_parts(const AssetPack& pack, CarDef& def) {
     add_tyre_types(pack, def);
     add_bike_whitewalls(pack, def);
     add_camper_whitewalls(def);
+    add_winter_wheels(def);
+    add_block_heater(pack, def);
 }
 
 void add_auto_meshes(const AssetPack& pack, const CarDef& def, Model& model) {
@@ -634,6 +913,59 @@ void add_auto_meshes(const AssetPack& pack, const CarDef& def, Model& model) {
         if (!white.mesh.v.empty()) { pieces.push_back(std::move(white)); pieces.push_back(std::move(chrome)); }
         push(p.mesh, pieces, false);
     }
+    for (const auto& p : def.parts) {  // winter wheels (semis, RVs): the stock wheel, a snow tire drawn over each tire
+        if (!winter_wheel_part(def, p)) continue;
+        if (std::any_of(model.parts.begin(), model.parts.end(), [&](const DrawPart& d) { return d.node == p.mesh; })) continue;
+        const PartDef* w = def.part(p.stands_for[0]);
+        if (!w) continue;
+        const size_t n0 = model.parts.size();
+        for (size_t i = 0; i < n0; ++i) {
+            const DrawPart src = model.parts[i];
+            if (src.node != w->mesh) continue;
+            DrawPart d = src;
+            d.node = p.mesh;
+            d.first = uint32_t(model.vertices.size());
+            d.open_state = true;
+            for (uint32_t k = src.first; k < src.first + src.count; ++k) model.vertices.push_back(model.vertices[k]);
+            model.parts.push_back(d);
+        }
+        const float mid_z = (model.min.z + model.max.z) * 0.5f;
+        TireSpec spec;
+        spec.tread = TireTread::winter;
+        std::vector<Piece> pieces;
+        for (const auto& wp : def.wheels) {
+            if (wp.node != w->mesh) continue;
+            const Vec3 c{wp.at[0], wp.at[1], wp.at[2]};
+            const float r = wp.radius, side = c.z < mid_z ? -1.0f : 1.0f;
+            float z0 = 1e30f, z1 = -1e30f;  // this tire's tread across, from the wheel's own shape near its crown
+            for (size_t i = n0; i < model.parts.size(); ++i)
+                for (uint32_t k = model.parts[i].first; k < model.parts[i].first + model.parts[i].count; ++k) {
+                    const float* v = model.vertices[k].pos;
+                    const float dx = v[0] - c.x, dy = v[1] - c.y, rr = std::sqrt(dx * dx + dy * dy);
+                    if (rr < 0.9f * r || rr > 1.04f * r || std::fabs(v[2] - c.z) > 0.6f * r) continue;
+                    z0 = std::min(z0, v[2]);
+                    z1 = std::max(z1, v[2]);
+                }
+            float width = z1 - z0, cz = (z0 + z1) * 0.5f;
+            if (!(width > 0.15f * r) || width > 0.9f * r) { width = 0.55f * r; cz = c.z; }
+            for (auto& tp : make_tire(spec, {c.x, c.y, cz}, r * 1.015f, width * 1.03f, side)) {
+                Piece pc{{}, {tp.color[0], tp.color[1], tp.color[2], 1}};
+                pc.mesh.v = std::move(tp.verts);
+                pieces.push_back(std::move(pc));
+            }
+        }
+        push(p.mesh, pieces, true);
+    }
+    if (const PartDef* bh = def.part(kBlockHeaterId);
+        bh && !std::any_of(model.parts.begin(), model.parts.end(), [&](const DrawPart& d) { return d.node == bh->mesh; }))
+        if (const PartDef* block = engine_block(def)) {
+            const HeaterSpot h = heater_spot(pack, def, *block);
+            if (h.ok) {
+                std::vector<Piece> pieces;
+                build_heater(h, pieces);
+                push(bh->mesh, pieces, false);
+            }
+        }
     std::vector<WheelSpot> spots;
     for (const auto& p : def.parts) {
         if (p.stance_step.empty() || !auto_part_id(p.id)) continue;

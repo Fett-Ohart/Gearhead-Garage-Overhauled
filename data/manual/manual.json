@@ -1532,7 +1532,8 @@
     "Pick a rim and a tire for each wheel. The Tires button under the Catalog sets Stock, Big or Huge."
    ],
    "depth": [
-    "Stance kits lower or raise the body. Huge tires need a lift. Low cars handle better, lifted ones look tougher."
+    "Stance kits lower or raise the body. Huge tires need a lift. Low cars handle better, lifted ones look tougher.",
+    "Winter Tires grip in snow; semis and RVs get Winter Wheels. A Block Heater on the engine helps cold starts."
    ],
    "see": [
     "new_parts",
@@ -1545,7 +1546,9 @@
     "slammed",
     "tire size",
     "wheels",
-    "whitewall"
+    "whitewall",
+    "winter tire",
+    "block heater"
    ],
    "pic": {
     "file": "manual/pics/stance.png",
@@ -2433,7 +2436,7 @@
      "Eleven holidays, Groundhog Day to New Year's. Visitors may leave a paint color.",
      "December brings the Sleigh and joyriding elves.",
      "After Chapter 1, most holidays bring a short story and a badge.",
-     "Easter: click hidden painted eggs for a tip. Winter: snow, salt and battery jobs.",
+     "Easter: click hidden painted eggs for a tip. Winter: snow, salt, snow tires and block heaters.",
      "The Body tab sells holiday bolt-ons. Settings, Holiday Events: Full, Lines Only or Off."
    ],
    "see": [
@@ -2835,6 +2838,7 @@
   "Semis, campers and RVs": "rigs",
   "Tire sizes and stance": "tires",
   "Holidays": "holidays",
+  "Winter tires and block heaters": "tires",
   "Class accessories": "new_parts",
   "Off-road": "offroad",
   "Car interiors": "interior",
