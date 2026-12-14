@@ -773,6 +773,51 @@ bool add_body_spots(const AssetPack& pack, const Model& model, const CarDef& def
         add(body_spot(b, "arches", {xm, w.ay, zc}, {wb, 2 * w.r, aw}));
         add(body_spot(b, "under_front", {w.xf, ground + 6.0f, zc}, {w.r * 3.0f, 4.0f, std::min(2 * w.tz * 0.6f, W * 0.6f)}));
     }
+    // ---- semi trailers (kind semi_trailer): the trailer class accessories' spots, from the stock parts every trailer
+    // has (rigs_trailers.py _chassis): rear bumper, mud flaps, kingpin, landing gear, marker lights, rear doors, deck
+    if (kind_profile(def).id == "semi_trailer" && w.ok) {
+        const PBox bump = stock_box(model, def, b, {"rear bumper"});
+        const PBox flaps = stock_box(model, def, b, {"mud flaps"});
+        const PBox kp = stock_box(model, def, b, {"kingpin"});
+        const PBox lg = stock_box(model, def, b, {"landing gear"});
+        const PBox marks = stock_box(model, def, b, {"marker lights"});
+        if (bump.ok()) add(body_spot(b, "tr_bumper", bump.c(), bump.s()));
+        if (flaps.ok()) add(body_spot(b, "tr_flaps", flaps.c(), flaps.s()));
+        if (kp.ok()) add(body_spot(b, "tr_kingpin", {kp.c().x, kp.lo.y + 4.0f, kp.c().z}, {16.0f, 8.0f, 16.0f}));
+        if (marks.ok()) add(body_spot(b, "tr_markers", marks.c(), {marks.s().x, std::max(marks.s().y, 4.0f), marks.s().z}));
+        // between the landing gear and the front tires: the underside of the body / deck at the sides
+        if (lg.ok()) {
+            const float x0 = lg.hi.x + 6.0f, x1 = w.xf - w.r - 10.0f;
+            if (x1 > x0 + 60.0f) {
+                std::vector<float> lows;
+                for (float x = x0; x <= x1; x += 8)
+                    for (float z : {b.lo.z + 6.0f, b.hi.z - 6.0f})
+                        if (float y = b.bottom.near(x, z, 3); !std::isnan(y)) lows.push_back(y);
+                const float deck = lows.empty() ? lg.hi.y : (std::sort(lows.begin(), lows.end()), lows[lows.size() / 2]);
+                const float sy0 = ground + 12.0f;
+                if (deck > sy0 + 10.0f) {
+                    add(body_spot(b, "tr_skirts", {(x0 + x1) * 0.5f, (sy0 + deck) * 0.5f, zc}, {x1 - x0, deck - sy0, W - 4.0f}));
+                    // under the frame behind the landing gear: a spare tire in the middle, a tool box on the curb side
+                    add(body_spot(b, "tr_under", {x0 + 40.0f, deck - 14.0f, zc}, {60.0f, 26.0f, 60.0f}));
+                    add(body_spot(b, "tr_box", {x0 + 50.0f, deck - 13.0f, b.hi.z - 22.0f}, {70.0f, 24.0f, 30.0f}));
+                }
+            }
+        }
+        const PBox doors = stock_box(model, def, b, {"left rear door"});
+        const PBox doors_r = stock_box(model, def, b, {"right rear door"});
+        if (doors.ok() && doors_r.ok()) {
+            PBox d = doors;
+            d.lo = {std::min(d.lo.x, doors_r.lo.x), std::min(d.lo.y, doors_r.lo.y), std::min(d.lo.z, doors_r.lo.z)};
+            d.hi = {std::max(d.hi.x, doors_r.hi.x), std::max(d.hi.y, doors_r.hi.y), std::max(d.hi.z, doors_r.hi.z)};
+            add(body_spot(b, "tr_tail", {d.hi.x + 20.0f, d.c().y, d.c().z}, {40.0f, d.s().y, d.s().z}));
+        }
+        PBox deck = stock_box(model, def, b, {"deck", "lower deck", "well deck"});
+        if (deck.ok() && deck.s().x > 200.0f)
+            add(body_spot(b, "tr_deck", {deck.c().x, deck.hi.y + 8.0f, deck.c().z}, {deck.s().x, 16.0f, deck.s().z}));
+    }
+    // ---- semis: the deck plate between the sleeper and the fifth wheel (a back-of-cab tool box stands on its front end)
+    if (const PBox dp = stock_box(model, def, b, {"deck plate"}); dp.ok() && dp.s().x > 30.0f && dp.s().z > 40.0f)
+        add(body_spot(b, "cab_back", {dp.lo.x + 14.0f, dp.hi.y + 12.0f, dp.c().z}, {24.0f, 24.0f, dp.s().z}));
     // ---- pickup bed
     PBox gate = stock_box(model, def, b, {"tailgate", "flatbed tail hatch"});
     float rear = gate.lo.x - 1.0f;

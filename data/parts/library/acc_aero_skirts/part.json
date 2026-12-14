@@ -1,0 +1,64 @@
+{
+ "format": 1,
+ "id": "acc_aero_skirts",
+ "name": "Aero Side Skirts",
+ "tab": "body",
+ "price": [
+  400.0,
+  2600.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "tr_skirts",
+ "size": [
+  400.0,
+  60.0,
+  152.0
+ ],
+ "scale": "fit",
+ "mesh": "$acc_aero_skirts",
+ "id_hint": 1281,
+ "universal": false,
+ "special": 0,
+ "from": "tools/parts/make_accessories.py",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": [
+  [
+   -150.0,
+   28.5,
+   70.95
+  ],
+  [
+   15.0,
+   28.5,
+   70.95
+  ],
+  [
+   180.0,
+   28.5,
+   70.95
+  ],
+  [
+   -150.0,
+   28.5,
+   -70.95
+  ],
+  [
+   15.0,
+   28.5,
+   -70.95
+  ],
+  [
+   180.0,
+   28.5,
+   -70.95
+  ]
+ ],
+ "classes": [
+  "aero_van"
+ ]
+}

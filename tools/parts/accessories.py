@@ -30,6 +30,10 @@ REF = {
     'bed_box': (106, 26, 90), 'bed_front': (12, 26, 90), 'front_seats': (45, 42, 100), 'seat_backs': (6, 27, 100),
     'cabin': (110, 80, 105), 'console': (14, 16, 8), 'steering': (3.4, 26.4, 26.4), 'under_dash': (10, 4, 14),
     'bike_front': (12, 11, 30), 'bike_bars': (18, 6, 44),
+    # semi trailers (src/partlib.cpp add_body_spots, kind semi_trailer)
+    'tr_bumper': (10, 40, 140), 'tr_flaps': (4, 50, 154), 'tr_kingpin': (16, 8, 16), 'tr_markers': (990, 9, 160),
+    'tr_skirts': (400, 60, 152), 'tr_under': (60, 26, 60), 'tr_box': (70, 24, 30), 'tr_tail': (40, 240, 150),
+    'tr_deck': (900, 16, 156), 'cab_back': (24, 24, 72),
 }
 
 # ---------------------------------------------------------------- materials (made when first used, so a part's
@@ -1556,6 +1560,223 @@ def bike_cam(m, S):
     return P, [(0, y - 0.8 + 0.9, -1.2 + 1.2)]
 
 
+
+# ---- semi trailers (ids 1275-1284)
+
+def icc_bumper(m, S):
+    """Chrome ICC bumper: a polished rear underride bar with rounded end caps, two uprights with gussets and a
+    diamond-plate step on the bar's top."""
+    L, H, W = S
+    y0 = -H / 2
+    P = [(rbox((-L / 2, y0, -W / 2), (L / 2, y0 + 9, W / 2), 2.0), m.chrome, None),
+         (rbox((-L / 2 - 0.4, y0 + 9, -W * 0.34), (L / 2 - 1.5, y0 + 10.2, W * 0.34), 0.3), m.diamond, puv(0, 2, 24, 24))]
+    B = []
+    for z in (-W * 0.24, W * 0.24):
+        P.append((rbox((-L * 0.2, y0 + 9, z - 3.5), (L * 0.4, H / 2, z + 3.5), 1.2), m.chrome, None))
+        P.append((obox((L * 0.25, y0 + 15, z), (2, 12, 1.4), rot('z', math.radians(-35)), 0.3), m.chrome, None))
+        pc, bs = bolts_on(m, [(L * 0.1, H / 2, z - 1.8), (L * 0.1, H / 2, z + 1.8)], axis=(0, 1, 0), r=0.8, mat=m.chrome)
+        P += pc; B += bs
+    for s in (-1, 1):
+        P.append((cyl((-L / 2 + 1, y0 + 4.5, s * W / 2), (0, 0, s), 4.2, 1.6, fillet=0.6), m.chrome, None))
+        P.append((cyl((-L / 2 - 0.2, y0 + 4.5, s * (W / 2 - 6)), (-1, 0, 0), 1.6, 0.4), m.lens_red, None))
+    return P, B
+
+
+def led_markers(m, S):
+    """LED marker kit: a row of oval LED marker lamps in chrome bezels along each side (amber, red at the back) and a
+    thin black wiring strip between them."""
+    L, H, W = S
+    def right():
+        P, B = [], []
+        z = W / 2
+        n = 9
+        P.append((box((-L / 2 + 20, -0.4, z - 0.2), (L / 2 - 20, 0.4, z + 0.25)), m.black, None))
+        for k in range(n):
+            x = -L / 2 + 30 + k * (L - 60) / (n - 1)
+            P.append((rbox((x - 4.2, -2.2, z), (x + 4.2, 2.2, z + 0.9), 0.4, steps=1), m.chrome, None))
+            P.append((rbox((x - 3.4, -1.5, z + 0.8), (x + 3.4, 1.5, z + 1.5), 0.3, steps=1), m.lens_red if k == n - 1 else m.amber,
+                      puv(0, 1, 7, 3, x, 0)))
+        pc, bs = bolts_on(m, [(-L / 2 + 30 - 5.5, 0, z + 0.2), (L / 2 - 30 + 5.5, 0, z + 0.2)], axis=(0, 0, 1), r=0.4, mat=m.chrome)
+        return P + pc, B + bs
+    return both_sides(right)
+
+
+def chrome_flaps(m, S):
+    """Chrome mud flaps: polished stainless flaps with a weight bar along the bottom and a chrome spring hanger."""
+    L, H, W = S
+    def right():
+        P, B = [], []
+        zc, hw = W / 2 - 22, 21
+        P.append((rbox((-0.5, -H / 2 + 6, zc - hw), (0.5, H / 2 - 6, zc + hw), 0.3), m.chrome, None))
+        P.append((rbox((-1.2, -H / 2 + 4, zc - hw), (1.2, -H / 2 + 8, zc + hw), 0.6), m.chrome, None))
+        P.append((rbox((-1.6, H / 2 - 6, zc - hw - 1), (1.6, H / 2 - 2, zc + hw + 1), 0.8), m.chrome, None))
+        for z in (zc - hw + 6, zc + hw - 6):
+            P.append((cyl((0, H / 2 - 2, z), (0, 1, 0), 1.0, 2.0), m.chrome, None))
+        pc, bs = bolts_on(m, [(1.6, H / 2 - 4, zc - 12), (1.6, H / 2 - 4, zc + 12)], axis=(1, 0, 0), r=0.6, mat=m.chrome)
+        return P + pc, B + bs
+    return both_sides(right)
+
+
+def trailer_hubcaps(m, S):
+    """Chrome hub caps and lug nut covers on every outer wheel: a domed center cap in a ring of ten bullet covers."""
+    L, H, W = S
+    R = H / 2
+    def right():
+        P, B = [], []
+        for cx in (-L / 2, L / 2):
+            z = W / 2
+            P.append((lathe([(0, 0), (R * 0.30, 0), (R * 0.30, 1.0), (R * 0.22, 3.0), (0, 3.8)], (cx, 0, z), (0, 0, 1), 24),
+                      m.chrome, None))
+            for k in range(10):
+                a = 2 * math.pi * k / 10
+                c = (cx + R * 0.42 * math.cos(a), R * 0.42 * math.sin(a), z)
+                P.append((lathe([(0, 0), (1.3, 0), (1.3, 1.4), (0.8, 2.6), (0, 3.0)], c, (0, 0, 1), 10), m.chrome, None))
+            B += [(cx + R * 0.3, 0, z + 1.0), (cx - R * 0.3, 0, z + 1.0)]
+        return P, B
+    return both_sides(right)
+
+
+def trailer_spare_carrier(m, S):
+    """Trailer spare tire carrier: a steel cradle under the frame with the spare lying flat in it, chained up."""
+    L, H, W = S
+    r = min(L, W) / 2 - 2
+    y_t = -H / 2 + 7
+    P = tire(m, (0, y_t, 0), (0, 1, 0), r, 10, rim=0.6)
+    P.append((lathe([(0, 0), (r * 0.6, 0)], (0, y_t + 5.1, 0), (0, 1, 0), 24), m.steel, None))
+    for z in (-r * 0.5, r * 0.5):
+        P.append((box((-r - 2, -H / 2, z - 1.2), (r + 2, -H / 2 + 2, z + 1.2)), m.dark, None))
+    B = []
+    for x in (-r - 1, r + 1):
+        P.append((box((x - 1, -H / 2, -r * 0.5 - 1.2), (x + 1, H / 2, -r * 0.5 + 1.2)), m.dark, None))
+        P.append((box((x - 1, -H / 2, r * 0.5 - 1.2), (x + 1, H / 2, r * 0.5 + 1.2)), m.dark, None))
+        pc, bs = bolts_on(m, [(x, H / 2 - 2, -r * 0.5), (x, H / 2 - 2, r * 0.5)], axis=(0, -1, 0), r=0.8)
+        P += pc; B += bs
+    P.append((tube([(0, y_t + 5, 0), (0, H / 4, 0), (0, H / 2, 0)], 0.6, smooth=False), m.steel, None))
+    return P, B
+
+
+def kingpin_lock(m, S):
+    """Kingpin lock: a bright yellow round lock clamped round the kingpin under the coupler plate, keyed at the side."""
+    L, H, W = S
+    r = min(L, W) / 2
+    P = [(cyl((0, -H / 2, 0), (0, 1, 0), r, H * 0.8, fillet=0.8), m.yellow, None),
+         (cyl((0, H * 0.3, 0), (0, 1, 0), r * 0.55, H * 0.2, fillet=0.3), m.dark, None),
+         (cyl((r - 0.4, -H / 2 + H * 0.4, 0), (1, 0, 0), 1.6, 1.6, fillet=0.3), m.chrome, None),
+         (box((r + 1.0, -H / 2 + H * 0.4 - 0.25, -0.6), (r + 1.3, -H / 2 + H * 0.4 + 0.25, 0.6)), m.black, None)]
+    pc, B = bolts_on(m, [(-r * 0.6, H / 2, -r * 0.4), (-r * 0.6, H / 2, r * 0.4)], axis=(0, 1, 0), r=0.7)
+    return P + pc, B
+
+
+def aero_skirts(m, S):
+    """Aero side skirts: a painted panel down each side between the landing gear and the tires, its front lower
+    corner cut back, on struts to the cross members."""
+    L, H, W = S
+    def right():
+        P, B = [], []
+        z = W / 2 - 2
+        out = [(-L / 2 + 40, -H / 2), (L / 2, -H / 2), (L / 2, H / 2), (-L / 2, H / 2), (-L / 2, -H / 2 + 30)]
+        P.append((extrude(out, z - 0.8, z, bevel=0.2), m.paint, None))
+        P.append((box((-L / 2, H / 2 - 3, z - 2.5), (L / 2, H / 2, z - 0.8)), m.dark, None))
+        xs = np.linspace(-L / 2 + 50, L / 2 - 20, 5)
+        for x in xs:
+            P.append((tube([(x, -H / 2 + 12, z - 0.9), (x, H / 2 - 2, z - 18)], 0.8, smooth=False), m.dark, None))
+        pc, bs = bolts_on(m, [(x, H / 2 - 1.5, z - 2.5) for x in (xs[0], xs[2], xs[4])], axis=(0, 0, -1), r=0.6)
+        return P + pc, B + bs
+    return both_sides(right)
+
+
+def aero_tail(m, S):
+    """Rear aero tail (a fold-out boat tail): side and top panels angled in behind the rear doors, on hinges."""
+    L, H, W = S
+    P, B = [], []
+    x0, x1 = -L / 2, L / 2
+    tuck = L * 0.4
+    for s in (-1, 1):
+        q = [(x0, -H / 2 + 20, s * W / 2), (x1, -H / 2 + 30, s * (W / 2 - tuck)), (x1, H / 2 - tuck, s * (W / 2 - tuck)),
+             (x0, H / 2, s * W / 2)]
+        P.append((_quad_slab(q, s * np.array([0.0, 0, 1])), m.alu, None))
+        P.append((box((x0 - 1.0, -H / 2 + 20, s * W / 2 - 1.2), (x0 + 1.0, H / 2, s * W / 2 + 1.2)), m.dark, None))
+        pc, bs = bolts_on(m, [(x0 - 1.0, -H / 2 + 40, s * W / 2), (x0 - 1.0, H / 2 - 20, s * W / 2)], axis=(-1, 0, 0), r=0.6)
+        P += pc; B += bs
+    top = [(x0, H / 2, -W / 2), (x0, H / 2, W / 2), (x1, H / 2 - tuck, W / 2 - tuck), (x1, H / 2 - tuck, -(W / 2 - tuck))]
+    P.append((_quad_slab(top, np.array([0.0, 1, 0])), m.alu, None))
+    P.append((box((x0 - 1.0, H / 2 - 1.2, -W / 2), (x0 + 1.0, H / 2 + 1.2, W / 2)), m.dark, None))
+    return P, B
+
+
+def _quad_slab(q, n, t=0.8):
+    """A thin flat panel through four corners (in order round the edge), t thick toward -n."""
+    q = np.asarray(q, float)
+    back = q - n * t
+    tris = [(q[0], q[1], q[2]), (q[0], q[2], q[3]), (back[0], back[2], back[1]), (back[0], back[3], back[2])]
+    for i in range(4):
+        j = (i + 1) % 4
+        tris += [(q[i], back[i], back[j]), (q[i], back[j], q[j])]
+    T = np.array(tris)
+    # wind each triangle outward (away from the panel's middle)
+    c = (q.mean(0) + back.mean(0)) / 2
+    for k in range(len(T)):
+        nn = np.cross(T[k][1] - T[k][0], T[k][2] - T[k][0])
+        if np.dot(nn, T[k].mean(0) - c) < 0: T[k] = T[k][::-1]
+    return T
+
+
+def trailer_toolbox(m, S):
+    """Underbody tool box: a diamond-plate aluminum box hung under the deck on two brackets, lid hinge and latches."""
+    L, H, W = S
+    P = [(rbox((-L / 2, -H / 2, -W / 2), (L / 2, H / 2 - 3, W / 2), 0.8), m.diamond, puv(0, 1, 30, 30)),
+         (box((-L / 2 + 2, H / 2 - 3, -W / 2 + 2), (-L / 2 + 5, H / 2, W / 2 - 2)), m.dark, None),
+         (box((L / 2 - 5, H / 2 - 3, -W / 2 + 2), (L / 2 - 2, H / 2, W / 2 - 2)), m.dark, None),
+         (box((-L / 2 + 4, H / 2 - 5, W / 2 - 0.2), (L / 2 - 4, H / 2 - 4, W / 2 + 0.5)), m.steel, None)]
+    for x in (-L * 0.25, L * 0.25):
+        P.append((rbox((x - 3, -H / 2 + H * 0.45, W / 2), (x + 3, -H / 2 + H * 0.45 + 3, W / 2 + 1.4), 0.4), m.chrome, None))
+    pc, B = bolts_on(m, [(-L / 2 + 3.5, H / 2, -W / 4), (-L / 2 + 3.5, H / 2, W / 4), (L / 2 - 3.5, H / 2, -W / 4),
+                         (L / 2 - 3.5, H / 2, W / 4)], axis=(0, 1, 0), r=0.7)
+    return P + pc, B
+
+
+def tarp_kit(m, S):
+    """Tarp and strap kit: two rolled tarps lying across the deck's front end under yellow straps, and a row of
+    orange corner protectors along each edge."""
+    L, H, W = S
+    y = -H / 2
+    P, B = [], []
+    for k, x in enumerate((-L / 2 + 26, -L / 2 + 48)):
+        r = 8.5
+        P.append((cyl((x, y + r, -W / 2 + 10), (0, 0, 1), r, W - 20, fillet=2.0, segs=20), m.canvas,
+                  lambda P_, N_, x=x: np.column_stack([P_[:, 2] / 40, np.arctan2(P_[:, 1] - y - 8.5, P_[:, 0] - x) / math.pi])))
+        for z in (-W * 0.25, W * 0.25):
+            P.append((torus((x, y + r, z), (0, 0, 1), r + 0.3, 0.5, segs=20, rsegs=6), m.yellow, None))
+    for s in (-1, 1):
+        for x in np.linspace(-L / 2 + 90, L / 2 - 30, 8):
+            z = s * (W / 2 - 1.5)
+            P.append((rbox((x - 3, y, z - 1.5), (x + 3, y + 3, z + 1.5), 0.6), m.orange, None))
+    pc, bs = bolts_on(m, [(-L / 2 + 26, y + 0.5, -W * 0.25 - 3), (-L / 2 + 26, y + 0.5, W * 0.25 + 3),
+                          (-L / 2 + 48, y + 0.5, -W * 0.25 - 3), (-L / 2 + 48, y + 0.5, W * 0.25 + 3)], axis=(0, 1, 0), r=0.6)
+    return P + pc, B + bs
+
+
+def cab_back_box(m, S):
+    """Back-of-cab tool box: a diamond-plate aluminum chest standing on the deck plate against the sleeper, a sloped
+    lid on a full-length chrome hinge, two locking latches, side handles and rubber feet."""
+    L, H, W = S
+    y0, yt = -H / 2 + 1.0, H / 2 - 2.0
+    P = [(rbox((-L / 2, y0, -W / 2), (L / 2, yt, W / 2), 0.8), m.diamond, puv(2, 1, 30, 30)),
+         (obox((0.6, yt + 0.9, 0), (L + 1.2, 1.6, W + 1.0), rot('z', math.radians(-6)), 0.5), m.diamond, puv(2, 0, 30, 30)),
+         (cyl((-L / 2 - 0.2, yt + 0.6, -W / 2 + 1), (0, 0, 1), 0.7, W - 2), m.chrome, None)]
+    for z in (-W * 0.25, W * 0.25):
+        P.append((rbox((L / 2, yt - 6, z - 2.5), (L / 2 + 1.2, yt - 1, z + 2.5), 0.4), m.chrome, None))
+        P.append((cyl((L / 2 + 1.2, yt - 3.5, z), (1, 0, 0), 0.6, 0.5, segs=10), m.black, None))
+    for s in (-1, 1):
+        P.append((tube([(-L * 0.2, yt - 6, s * W / 2), (-L * 0.2, yt - 6, s * (W / 2 + 2)), (L * 0.2, yt - 6, s * (W / 2 + 2)),
+                        (L * 0.2, yt - 6, s * W / 2)], 0.5, smooth=False), m.chrome, None))
+        for x in (-L / 2 + 3, L / 2 - 3):
+            P.append((box((x - 2, -H / 2, s * (W / 2 - 4) - 2), (x + 2, y0, s * (W / 2 - 4) + 2)), m.rubber, None))
+    pc, B = bolts_on(m, [(x, y0 + 0.1, s * (W / 2 - 10)) for x in (-L / 2 + 4, L / 2 - 4) for s in (-1, 1)],
+                     axis=(0, 1, 0), r=0.7)
+    return P + pc, B
+
+
 # ================================================================= the catalog
 
 def A(pid, key, name, spot, build, price, classes, scale='uniform', tab='body', slot='', clashes=(), slot_with=(),
@@ -1710,6 +1931,23 @@ CATALOG = [
     A(1273, 'bike_cb', 'Handlebar CB Radio', 'bike_bars', bike_cb, (12, 150), ['tourer', 'police'], fits='bike',
       slot_with=['Radio Box']),
     A(1274, 'bike_cam', 'Handlebar Camera', 'bike_bars', bike_cam, (6, 80), ['modern'], fits='bike'),
+    # semi trailers (kind semi_trailer: src/partlib.cpp add_body_spots "tr_*" spots)
+    A(1275, 'icc_bumper', 'Chrome ICC Bumper', 'tr_bumper', icc_bumper, (90, 650), ['semi_trailer'], scale='fit',
+      tab='running_gear', swaps=['Rear Bumper']),
+    A(1276, 'led_markers', 'LED Marker Light Kit', 'tr_markers', led_markers, (40, 320), ['semi_trailer'], scale='fit'),
+    A(1277, 'chrome_flaps', 'Chrome Mud Flaps', 'tr_flaps', chrome_flaps, (60, 420), ['semi_trailer'], scale='fit',
+      tab='running_gear', swaps=['Mud Flaps']),
+    A(1278, 'trailer_hubcaps', 'Chrome Hub Caps', 'wheels', trailer_hubcaps, (60, 480), ['semi_trailer'], scale='axles',
+      tab='running_gear'),
+    A(1279, 'trailer_spare', 'Spare Tire Carrier', 'tr_under', trailer_spare_carrier, (120, 700), ['semi_trailer'],
+      tab='running_gear'),
+    A(1280, 'kingpin_lock', 'Kingpin Lock', 'tr_kingpin', kingpin_lock, (30, 180), ['semi_trailer'], tab='running_gear'),
+    A(1281, 'aero_skirts', 'Aero Side Skirts', 'tr_skirts', aero_skirts, (400, 2600), ['aero_van'], scale='fit'),
+    A(1282, 'aero_tail', 'Rear Aero Tail', 'tr_tail', aero_tail, (350, 2200), ['long_van'], scale='fit'),
+    A(1283, 'trailer_toolbox', 'Underbody Tool Box', 'tr_box', trailer_toolbox, (80, 520), ['work_trailer'],
+      tab='running_gear'),
+    A(1284, 'tarp_kit', 'Tarp and Strap Kit', 'tr_deck', tarp_kit, (150, 900), ['flatdeck'], scale='fit'),
+    A(1285, 'cab_back_box', 'Back of Cab Tool Box', 'cab_back', cab_back_box, (180, 1100), ['semi']),
 ]
 
 # ---------------------------------------------------------------- vehicle classes (parts/library/classes.json)
@@ -1767,10 +2005,17 @@ V = {
     'toyota_corolla_2003': ('2003', 'family sedan tuner'), 'ford_focus_2002': ('2002', 'sport hatch tuner'),
     'pontiac_sunfire_2003': ('2003', 'sport coupe tuner'), 'mazda3_2004': ('2004', 'sport hatch tuner'),
     'nissan_sentra_2007': ('2007', 'family sedan tuner'), 'ford_thunderbird_2002': ('2002', 'luxury convertible skirts'),
-    'pontiac_firebird_2002': ('2002', 'muscle coupe fastback'), 'plymouth_prowler_2002': ('2002', 'hotrod convertible'),
+    'pontiac_firebird_2002': ('2002', 'muscle coupe fastback'), 'pontiac_firebird_ttop': ('2002', 'muscle coupe fastback'), 'plymouth_prowler_2002': ('2002', 'hotrod convertible'),
     'mazda_mx5_2006': ('2006', 'sport convertible'), 'ford_gt_2005': ('2005', 'sport coupe race'),
     # medium-duty trucks among the rigs
     'ford_f800': ('1979', 'work truck_md'), 'international_4900': ('1996', 'work truck_md'),
+    # semi trailers (their kind adds "semi_trailer"): which trailer accessories suit each type
+    'wabash_dry_van': ('2005', 'aero_van long_van'), 'utility_reefer': ('2008', 'aero_van long_van'),
+    'pup_trailer': ('2004', 'aero_van'), 'fruehauf_40ft_van': ('1965', ''),
+    'fontaine_flatbed': ('2006', 'flatdeck work_trailer'), 'transcraft_step_deck': ('2004', 'flatdeck work_trailer'),
+    'trail_king_lowboy': ('2007', 'flatdeck work_trailer'), 'cottrell_car_hauler': ('2005', 'work_trailer'),
+    'mac_end_dump': ('2009', 'work_trailer'), 'wilson_livestock': ('2002', 'work_trailer'),
+    'heil_fuel_tanker': ('2003', ''), 'timpte_hopper': ('2001', ''), 'dry_bulk_tanker': ('2006', ''),
 }
 
 # Parts a vehicle should not take although its class would (it has its own, or there's no room).
@@ -1781,5 +2026,7 @@ NOT = {
     'plymouth_prowler_2002': ['side_skirts', 'fender_skirts', 'chin_spoiler', 'front_lip', 'splitter', 'canards',
                               'fog_lamps', 'rock_lights', 'mud_flaps'],
     'chevrolet_ssr': ['bed_rack', 'headache_rack', 'toolbox', 'fifth_wheel', 'gooseneck', 'tailgate_net'],
-    'mazda_mx5_2006': ['roof_spoiler'], 'ford_gt_2005': ['gt_wing', 'whale_tail', 'ducktail'],
+    'mazda_mx5_2006': ['roof_spoiler'],
+    'pontiac_firebird_ttop': ['crossbars', 'cargo_basket', 'rooftop_tent', 'roof_bike_rack', 'kayak_rack', 'roof_light_bar',
+                              'roof_beacon'], 'ford_gt_2005': ['gt_wing', 'whale_tail', 'ducktail'],
 }
