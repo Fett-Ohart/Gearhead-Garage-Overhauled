@@ -154,7 +154,7 @@ Model make_dressing(int bays, const std::vector<int>& sold) {
     Builder b;
     std::vector<Image> tex;
     tex.push_back(tile_noise(256, 0.42f, 0.52f, 0.30f, 0.35f, 1));   // 0 grass
-    tex.push_back(tile_noise(256, 0.34f, 0.34f, 0.35f, 0.22f, 2));   // 1 tarmac
+    tex.push_back(tile_noise(256, 0.34f, 0.34f, 0.35f, 0.22f, 2));   // 1 asphalt
     tex.push_back(bay_numbers());                                     // 2
     tex.push_back(bricks());                                          // 3
     tex.push_back(planks());                                          // 4
@@ -166,7 +166,7 @@ Model make_dressing(int bays, const std::vector<int>& sold) {
 
     b.begin("truckyard:grass", 1, 1, 1, 0);
     { const float R = 30000, t = 300; b.quad({-R, g - 2, R}, {R, g - 2, R}, {R, g - 2, -R}, {-R, g - 2, -R}, -R / t, R / t, R / t, -R / t); }
-    b.begin("truckyard:tarmac", 1, 1, 1, 1);
+    b.begin("truckyard:asphalt", 1, 1, 1, 1);
     flat(b, -1500, -1400, 3000, 4500, g, -1500 / 240.0f, -1400 / 240.0f, 3000 / 240.0f, 4500 / 240.0f);
 
     // stall stripes, the lane dashes, and the player's gold numbered bays
