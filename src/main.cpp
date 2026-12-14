@@ -3305,8 +3305,9 @@ int main(int argc, char** argv) {
                     SDL_Log("lot car: %s", err.c_str());
                     continue;
                 }
-                lm->gpu = r3d.upload(lm->model);
                 lm->def_ok = gh::load_cardef(pack_for(info->folder), info->folder, lm->def, err);
+                if (lm->def_ok && settings.updated()) gh::light_dash(lm->model, lm->def);  // L5: dash lights at night
+                lm->gpu = r3d.upload(lm->model);
             }
             if (!lm->gpu) continue;
             LotCar lc;
@@ -3348,7 +3349,7 @@ int main(int argc, char** argv) {
                 const auto& c2 = paint_colors[size_t(c.paint2 % int(paint_colors.size()))];
                 lc.paint2[0] = c2[0]; lc.paint2[1] = c2[1]; lc.paint2[2] = c2[2];
             }
-            if (settings.updated() && c.look.any())
+            if (settings.updated() && (c.look.any() || (lm->def_ok && lm->def.interior_color >= 0)))
                 lc.looks = gh::build_part_looks(lm->model, lm->def_ok ? &lm->def : nullptr, c.look, {lc.paint[0], lc.paint[1], lc.paint[2]}, paint_colors);
             lc.glow = settings.updated() ? c.look.glow : -1;
             gh::PaintTex pt;
@@ -5928,6 +5929,10 @@ int main(int argc, char** argv) {
             v.push_back({14, "Whitewalls: Color"});
             v.push_back({15, "Whitewalls: White"});
         }
+        if (std::any_of(car_def.interior.begin(), car_def.interior.end(), [&](const std::string& n) { return gh::interior_dyed(n, &car_def); })) {
+            v.push_back({16, "Interior: Color"});  // L3: carpet, door panels, headliner and seats in the chosen color
+            v.push_back({17, "Interior: Stock"});
+        }
         return v;
     };
     auto extras_item_rect = [&](int n, int count) {
@@ -5952,6 +5957,8 @@ int main(int argc, char** argv) {
             case 13: l.glow = -1; break;
             case 14: l.stripe = ci; break;
             case 15: l.stripe = -1; break;
+            case 16: l.inside = ci; break;
+            case 17: l.inside = -1; break;
             default: break;
         }
         if (gh::Mechanic* pm = mech()) gh::add_stat(*pm, "extras:" + std::to_string(id));
@@ -8231,7 +8238,11 @@ int main(int argc, char** argv) {
             items[0].finish = settings.updated() ? car_finish : 0;
             set_paint2(items[0].paint2);
             sync_my_colors();
-            car_looks = settings.updated() ? gh::build_part_looks(car, &car_def, car_look, {car_paint[0], car_paint[1], car_paint[2]}, paint_colors)
+            std::map<std::string, int> worn_inside;  // G1: worn inside parts look faded and grimy
+            if (car_state && !car_def.interior.empty())
+                for (const auto& f : car_state->fitted())
+                    if (const gh::PartDef* d = car_def.part(f.id); d && f.condition < 2) worn_inside[d->mesh] = f.condition;
+            car_looks = settings.updated() ? gh::build_part_looks(car, &car_def, car_look, {car_paint[0], car_paint[1], car_paint[2]}, paint_colors, &worn_inside)
                                            : std::vector<gh::PartLook>{};
             if (!car_looks.empty()) items[0].looks = &car_looks;
             if (car_state && overhead_cut < 1e29f) {  // INTERIOR tab cutaway: camera above the inside's top parts?
