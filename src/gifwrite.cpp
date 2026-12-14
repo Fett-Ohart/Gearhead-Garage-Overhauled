@@ -8,7 +8,7 @@
 namespace gh {
 namespace {
 
-constexpr int kR = 6, kG = 7, kB = 6;  // 252 colours
+constexpr int kR = 6, kG = 7, kB = 6;  // 252 colors
 
 void put16(std::vector<uint8_t>& o, int v) {
     o.push_back(uint8_t(v & 255));
@@ -83,7 +83,7 @@ std::vector<uint8_t> encode_gif(const std::vector<std::vector<uint8_t>>& frames,
     o.insert(o.end(), head, head + 6);
     put16(o, w);
     put16(o, h);
-    o.push_back(0xF7);  // global colour table, 8 bits, 256 entries
+    o.push_back(0xF7);  // global color table, 8 bits, 256 entries
     o.push_back(0);
     o.push_back(0);
     for (int i = 0; i < 256; ++i) {

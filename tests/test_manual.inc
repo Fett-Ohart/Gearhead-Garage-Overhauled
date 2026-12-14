@@ -76,7 +76,7 @@ TEST(manual_book_flow) {
       "tabs":[{"id":"one","label":"ONE","side":"left","sections":["A","B"]},{"id":"two","label":"TWO","sections":["C"]}],
       "pages":[
         {"id":"p1","tab":"one","section":"A","title":"Bolts","basics":["Undo the bolts."],"screens":["workshop"],"see":["p3"]},
-        {"id":"p2","tab":"one","section":"B","title":"Paint","basics":["Spray the car."],"words":["colour"]},
+        {"id":"p2","tab":"one","section":"B","title":"Paint","basics":["Spray the car."],"words":["color"]},
         {"id":"p3","tab":"two","section":"C","title":"Lot","basics":["Buy a car."]},
         {"id":"p4","tab":"two","section":"C","title":"Secret","basics":["Later bolts."],"unlock":"chapter2"}]})");
     gh::Manual m;
@@ -95,7 +95,7 @@ TEST(manual_book_flow) {
     ch2 = true;
     CHECK(m.tab_pages("two").size() == 2 && m.search("bolts").size() == 2);
     ch2 = false;
-    CHECK(m.tab_pages("two").size() == 1 && m.search("bolts").size() == 1 && m.search("colour").size() == 1);
+    CHECK(m.tab_pages("two").size() == 1 && m.search("bolts").size() == 1 && m.search("color").size() == 1);
     // Contents rows, tabs, Back.
     CHECK(manual_click(m, "tab:one") == "turn" && m.tab_id() == "one" && m.page_id().empty());
     CHECK(manual_click(m, "page:p2") == "turn" && m.page_id() == "p2");
@@ -312,7 +312,7 @@ TEST(manual_extra_pages_for_own_vehicles) {  // G3: owner's manual pages made by
     CHECK(fonts.load(pack));
     auto filler = [](size_t n) {  // ordinary words up to the editor's limit
         std::string t;
-        while (t.size() < n) t += "Check the oil, the tyres and the brakes. ";
+        while (t.size() < n) t += "Check the oil, the tires and the brakes. ";
         return t.substr(0, n);
     };
     p.basics = {filler(gh::CarEditor::kVehicleAboutMax)};

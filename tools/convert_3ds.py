@@ -9,7 +9,7 @@ Usage: convert_3ds.py scene.3ds out_dir
   car_NN (parking slots), play_NN, CamFocus, BoundBox.
 - Cameras (position, target, lens) and omni lights go to scene.json too.
 - Objects are placed where the keyframer puts them at frame 0 (pivot, position, rotation, scale), not
-  where the mesh data alone says: some (the car lot's tarmac) only line up that way.
+  where the mesh data alone says: some (the car lot's asphalt) only line up that way.
 - Texture files (BMP/JPG beside the .3ds, names in any case) are saved as PNG.
 """
 import json

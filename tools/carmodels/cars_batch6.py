@@ -1,6 +1,6 @@
 """Batch 6 of the 2002-2010 cars (from the approved candidate list): 2007 Toyota FJ Cruiser, 2006 Dodge Sprinter 2500
 High Roof, 2002 MINI Cooper, 2005 Ford Escape, 2005 Chevrolet Corvette. Run: python3 -I cars_batch6.py <out dir>
-Scale: 64 game units per metre; real lengths, widths, heights and wheelbases."""
+Scale: 64 game units per meter; real lengths, widths, heights and wheelbases."""
 import os
 import sys
 
@@ -22,7 +22,7 @@ def drop(m, *names):
 def toyota_fj_cruiser():
     """2007 Toyota FJ Cruiser: the retro off-roader (after the FJ40). A short square nose with the round lamps in a
     full-width grille under the white bar, a near-upright windshield with three wipers, the white roof floating over
-    black-framed glass and a very wide C pillar, rear half doors with no handles, black flares over big tyres, the spare
+    black-framed glass and a very wide C pillar, rear half doors with no handles, black flares over big tires, the spare
     on the side-hinged back door."""
     L, W = 299, 122
     xf, xr = L / 2, -L / 2
@@ -57,7 +57,7 @@ def toyota_fj_cruiser():
     back(m, prof, "Back Door", -(hw * 0.82 - 1), hw * 0.82 - 1, ys + 12, ytr - 0.5, proud=0.7, depth=2, pair=False,
          paint=True, n=8)
     back(m, prof, "Tail Light", hw * 0.82, hw - 1, yb - 26, yb - 2, proud=1.0, n=1, color=RED, finish=LIGHT)
-    m.add("Spare Tire", "Wheel", (xr - 11, yb - 18, -6), (2 * R - 6, 2 * R - 6, 16), color=GREY, rot=(0, 90, 0))
+    m.add("Spare Tire", "Wheel", (xr - 11, yb - 18, -6), (2 * R - 6, 2 * R - 6, 16), color=GRAY, rot=(0, 90, 0))
     m.add("Spare Tire Carrier", "Box", (xr - 1.8, yb - 18, -6), (3.4, 10, 10), color=BLACK)
     # the third wiper
     m.add("Wiper 3", "Box", (66 - 6, prof.top(66) + 3.2, -(hw - 10) * 0.75), (3, 1.2, (hw - 10) * 0.6), color=BLACK,
@@ -107,7 +107,7 @@ def dodge_sprinter():
 
 
 def mini_cooper():
-    """2002 MINI Cooper (R50): a tiny two-door hatch with its wheels pushed to the corners. A clamshell bonnet with
+    """2002 MINI Cooper (R50): a tiny two-door hatch with its wheels pushed to the corners. A clamshell hood with
     the big round lamps standing up at its sides, the hexagon grille with the chrome bar, black pillars all round
     under a white roof that seems to float, an upright hatch, round-cornered upright tail lamps."""
     L, W = 232, 108
@@ -128,7 +128,7 @@ def mini_cooper():
     m.engine = "four_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)
-    # the big round lamps in the bonnet's front corners, the hexagon grille and its chrome bar, the badge on the nose
+    # the big round lamps in the hood's front corners, the hexagon grille and its chrome bar, the badge on the nose
     round_lamp(m, prof, "Headlight", hw - 15, yt - 6, 15, proud=1.2, depth=2)
     round_lamp(m, prof, "Headlight Ring", hw - 15, yt - 6, 17, proud=0.6, depth=1.4, color=CHROME, finish=PLAIN)
     front(m, prof, "Grille", -14, 14, yt - 11, yt - 3, proud=0.9, pair=False, color=BLACK, finish=GRILLE)
@@ -151,7 +151,7 @@ def mini_cooper():
 
 def ford_escape():
     """2005 Ford Escape: the boxy small SUV. An upright nose with a chrome-barred grille and the blue oval between
-    square lamps, grey cladding all along the bottom and round the arches, flat sides, a big square glasshouse, roof
+    square lamps, gray cladding all along the bottom and round the arches, flat sides, a big square glasshouse, roof
     rails, tall tail lamps either side of the liftgate."""
     L, W = 281, 114
     xf, xr = L / 2, -L / 2

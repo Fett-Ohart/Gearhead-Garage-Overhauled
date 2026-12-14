@@ -1,6 +1,6 @@
 """Factory colours (paint chart numbers, 0-26) per off-road vehicle: car.json "colors". A job or reward vehicle
-arrives in one of them 3 times in 4 (Enhanced), otherwise any chart colour.
-Chart: 0 black, 1 navy, 2 blue, 3 maroon, 6 red, 9 orange, 12 olive, 13 grey, 15 dark green, 16 teal, 17 steel blue,
+arrives in one of them 3 times in 4 (Enhanced), otherwise any chart color.
+Chart: 0 black, 1 navy, 2 blue, 3 maroon, 6 red, 9 orange, 12 olive, 13 gray, 15 dark green, 16 teal, 17 steel blue,
 18 green, 21 lime, 24 yellow, 25 cream, 26 white."""
 COLORS = {
     # quads

@@ -1,4 +1,4 @@
-"""Bike batch 2: cruisers, choppers, baggers and the police bike (bikes_types.cruiser). Real sizes, 64 units per metre.
+"""Bike batch 2: cruisers, choppers, baggers and the police bike (bikes_types.cruiser). Real sizes, 64 units per meter.
 Run: python3 -I bikes_batch2.py <out dir>"""
 import os
 import sys
@@ -59,7 +59,7 @@ def rebel250():
 
 def m109r():
     """2007 Suzuki Boulevard M109R: 1783 cc liquid-cooled V-twin, radiator, inverted fork, cast wheels with a 240
-    rear tyre, single shock, drag bars, short fenders. Wheelbase 1.71 m."""
+    rear tire, single shock, drag bars, short fenders. Wheelbase 1.71 m."""
     s = shape(axf=55, axr=-54, Rf=21.0, Rr=22.0, wf=8, wr=15, head=(31, G + 72), rake=33, seat=(-28, G + 55),
               pivot=(-14, G + 24), crank=(2, G + 26), wheels="cast", spokes=(5, 5), front_brake="disc", rear_brake="disc",
               tank="fatbob", bars="flat", shocks="mono", usd=True)

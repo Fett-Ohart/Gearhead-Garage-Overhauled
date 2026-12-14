@@ -1,4 +1,4 @@
-"""Off-road batch 4: minibikes (bike kind, ids 542-546). Real sizes, 64 units per metre.
+"""Off-road batch 4: minibikes (bike kind, ids 542-546). Real sizes, 64 units per meter.
 Run: python3 -I offroad_batch4.py <out dir>
 Engine sounds (reusing the new takes): every one is a small four-stroke -> scooter (the Super Cub's family)."""
 import os
@@ -16,7 +16,7 @@ def _done(m):
 
 def rupp():
     """1971 Rupp Roadster 2: the deluxe 1970s minibike. 4 hp Tecumseh, a sprung front fork and rear shocks, chrome
-    fenders, headlight and tail light, high bars. 4.10x6 tyres, wheelbase 0.94 m."""
+    fenders, headlight and tail light, high bars. 4.10x6 tires, wheelbase 0.94 m."""
     return _done(minibike("1971 Rupp Roadster 2", "scooter", dict(wb=60, R=10.5, wf=8, wr=9, head=(22, 38), bar_y=58, seat=(-14, 31, 30),
                                                                  fork="tele", rear="shocks", fenders="chrome", lights=True, tread="turf",
                                                                  spring=RED_SPRING)))
@@ -24,14 +24,14 @@ def rupp():
 
 def taco():
     """1972 Taco 22: the simple, tough minibike. 3 hp Briggs & Stratton, rigid frame and fork, a rear fender and
-    nothing else to break. 4.10x5 tyres, wheelbase 0.86 m."""
+    nothing else to break. 4.10x5 tires, wheelbase 0.86 m."""
     return _done(minibike("1972 Taco 22", "scooter", dict(wb=55, R=9.7, wf=8, wr=8.5, head=(20, 35), bar_y=53, seat=(-12, 28, 26),
                                                          fenders="rear", tread="turf", engine_color=(0.22, 0.24, 0.20), kickstand=False,
                                                          frame="step", seat_style="banana", seat_color=(0.90, 0.88, 0.82))))
 
 
 def doodle_bug():
-    """2008 Baja Doodle Bug: the 97 cc pull-start minibike sold everywhere, with folding bars and tiny 4.10-4 tyres.
+    """2008 Baja Doodle Bug: the 97 cc pull-start minibike sold everywhere, with folding bars and tiny 4.10-4 tires.
     Wheelbase 0.84 m."""
     return _done(minibike("2008 Baja Doodle Bug", "scooter", dict(wb=54, R=8.5, wf=8, wr=8, head=(19, 32), bar_y=48, bar_w=15,
                                                                  seat=(-12, 26, 24), fenders="rear", tread="turf",

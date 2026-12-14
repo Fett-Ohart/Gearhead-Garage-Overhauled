@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # The Enhanced decal pack (decals/extra): new stickers drawn in the original style, white shapes on black
-# (black = see-through, white takes the chosen paint colour). Writes the pictures, their 4x copies for the
+# (black = see-through, white takes the chosen paint color). Writes the pictures, their 4x copies for the
 # upscaled art (hd/), and extra.dpk.json in the converted tagged format (1100 id .. 1105 image; 1106 = unlock
 # key, our own tag: the decal stays out of the catalog until a story job or special customer unlocks it;
 # 1107 = catalog section, also ours).
@@ -498,7 +498,7 @@ def flame_arrow(p, W):
     p.poly([(W - 4, 50), (W - 30, 22), (W - 30, 38), (40, 38), (40, 62), (W - 30, 62), (W - 30, 78)])
     for i, y in enumerate((38, 50, 62)): p.blob([(44, y - 6), (24, y - 10), (10, y - 4 - 6 * (i % 2)), (0, y), (10, y + 6), (24, y + 8), (44, y + 6)])
 wide('flame_arrow', 'Flame Arrow', 'flames', 128, 48, flame_arrow)
-# Flags (own colours)
+# Flags (own colors)
 def flag(name, title, draw):
     im = Image.new('RGB', (75 * S, 50 * S), 'black'); d = ImageDraw.Draw(im); draw(d, 75 * S, 50 * S)
     im.resize((75, 50), Image.LANCZOS).save(f'{out}/{name}.png'); im.resize((300, 200), Image.LANCZOS).save(f'{hd}/{name}.png')
@@ -576,7 +576,7 @@ def heart_leaf(p, cx, cy, size, ang, fill=255):
     for i in range(80):
         t = 2 * math.pi * i / 80
         hx = 16 * math.sin(t) ** 3; hy = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
-        hx, hy = hx / 17, (hy + 17) / 17  # point at 0,0, lobes towards +y
+        hx, hy = hx / 17, (hy + 17) / 17  # point at 0,0, lobes toward +y
         a = math.radians(ang - 90); c, s_ = math.cos(a), math.sin(a)
         pts.append((cx + size * (hx * c - hy * s_), cy + size * (hx * s_ + hy * c)))
     p.poly(pts, fill=fill)
@@ -769,7 +769,7 @@ def bubbly(p):
 H('champagne_bottle', 'Champagne Bottle', bubbly)
 
 # ---- Bike decals (part bike-5): tank wings, tank scripts, pinstripes, flames, scallop outlines, made-up club
-# patches, number plates, checkers, made-up oil and plug stickers, stars, and 4 story rewards (Chapter 3).
+# patches, license plates, checkers, made-up oil and plug stickers, stars, and 4 story rewards (Chapter 3).
 # All made up: no real maker's wings, names or logos. They fit cars too; they get their own "Bike" bookmark.
 BIKE = []  # (image, name, price, copies, unlock)
 def bk(name, title, w=96, h=96, price=10, copies=5, unlock=''):
@@ -902,11 +902,11 @@ def _(p, W):
         p.poly([(0, y - t), (W * ln, y), (0, y + t)])
 
 # Club patches (made-up clubs)
-def patch_round(top, bottom, centre):
+def patch_round(top, bottom, center):
     def fn(p, W):
         p.ell(50, 50, 48); p.ell(50, 50, 44, fill=0); p.ell(50, 50, 30); p.ell(50, 50, 27, fill=0)
         arc_text(p, 50, 50, 37, top, DJ, 11, -90); arc_text(p, 50, 50, 37, bottom, DJ, 11, 90, inside=True)
-        centre(p)
+        center(p)
     return fn
 bk('patch_rusty_spokes', 'Rusty Spokes Patch', 100, 100)(patch_round('RUSTY SPOKES', 'MC', lambda p: (p.ell(50, 50, 18), p.ell(50, 50, 14, fill=0), p.ell(50, 50, 4), [p.line([(50, 50), (50 + 14 * math.cos(math.radians(a)), 50 + 14 * math.sin(math.radians(a)))], 1.5) for a in range(0, 360, 36)])))
 bk('patch_pine_ridge', 'Pine Ridge Riders Patch', 100, 100)(patch_round('PINE RIDGE', 'RIDERS', lambda p: (p.poly([(50, 28), (64, 54), (56, 54), (68, 70), (32, 70), (44, 54), (36, 54)]), p.rect(47, 70, 53, 76))))
@@ -918,14 +918,14 @@ def _(p, W):
     p.blob([(8, 88), (8, 44), (W * 0.22, 12), (W / 2, 12), (W * 0.78, 12), (W - 8, 44), (W - 8, 88)], fill=0); p.rect(8, 60, W - 8, 88, fill=0)
     text_at(p, W / 2, 60, 'SUNDAY WRENCHERS', DJ, 17)
 
-# Number plates (pair them with the Numbers)
-@bk('plate_oval', 'Number Plate Oval', 80, 64, 10, 6)
+# License plates (pair them with the Numbers)
+@bk('plate_oval', 'License Plate Oval', 80, 64, 10, 6)
 def _(p, W): p.ell(W / 2, 50, W / 2 - 2, 48); p.ell(W / 2, 50, W / 2 - 8, 42, fill=0); p.ell(W / 2, 50, W / 2 - 11, 39)
-@bk('plate_square', 'Number Plate', 80, 64, 10, 6)
+@bk('plate_square', 'License Plate', 80, 64, 10, 6)
 def _(p, W): p.rect(2, 2, W - 2, 98, r=14); p.rect(8, 8, W - 8, 92, r=10, fill=0); p.rect(11, 11, W - 11, 89, r=8)
-@bk('plate_1', 'Number Plate 1', 80, 64, 10, 6)
+@bk('plate_1', 'License Plate 1', 80, 64, 10, 6)
 def _(p, W): p.ell(W / 2, 50, W / 2 - 2, 48); p.ell(W / 2, 50, W / 2 - 8, 42, fill=0); text_at(p, W / 2, 50, '1', OBL, 70)
-@bk('plate_99', 'Number Plate 99', 80, 64, 10, 6)
+@bk('plate_99', 'License Plate 99', 80, 64, 10, 6)
 def _(p, W): p.rect(2, 2, W - 2, 98, r=14); p.rect(8, 8, W - 8, 92, r=10, fill=0); text_at(p, W / 2, 50, '99', OBL, 64)
 
 # Checkers
@@ -941,7 +941,7 @@ def _(p, W):
             x, y = i * W / 12, j * 12.5
             if (i + j) % 2 == 0 and y + 6 > 50 - 50 * (1 - x / W) and y + 6 < 50 + 50 * (1 - x / W): p.rect(x, y, x + W / 12, y + 12.5)
 
-# Made-up oil, plug and tyre stickers
+# Made-up oil, plug and tire stickers
 @bk('sticker_hot_spark', 'Hot Spark Plugs', 128, 48)
 def _(p, W):
     p.rect(2, 2, W - 2, 98, r=10); p.rect(6, 6, W - 6, 94, r=8, fill=0)
@@ -952,12 +952,12 @@ def _(p, W):
     p.ell(26, 50, 24); p.ell(26, 50, 19, fill=0)
     p.blob([(26, 30), (36, 48), (36, 58), (26, 68), (16, 58), (16, 48), (26, 30)])
     text_at(p, W * 0.62, 38, 'THUMPER', OBL, 32); text_at(p, W * 0.62, 72, 'MOTOR OIL', DJ, 18)
-@bk('sticker_gravel_grip', 'Gravel Grip Tyres', 128, 48)
+@bk('sticker_gravel_grip', 'Gravel Grip Tires', 128, 48)
 def _(p, W):
     p.ell(24, 50, 22); p.ell(24, 50, 12, fill=0)
     for a in range(0, 360, 30):
         x, y = 24 + 20 * math.cos(math.radians(a)), 50 + 20 * math.sin(math.radians(a)); p.ell(x, y, 3.5, fill=0)
-    text_at(p, W * 0.62, 38, 'GRAVEL GRIP', DJ, 24); text_at(p, W * 0.62, 72, 'TYRES', DJ, 20)
+    text_at(p, W * 0.62, 38, 'GRAVEL GRIP', DJ, 24); text_at(p, W * 0.62, 72, 'TIRES', DJ, 20)
 @bk('sticker_big_bore', 'Big Bore Kit', 128, 48)
 def _(p, W):
     p.poly([(2, 2), (W - 14, 2), (W - 2, 50), (W - 14, 98), (2, 98)]); p.poly([(7, 8), (W - 18, 8), (W - 8, 50), (W - 18, 92), (7, 92)], fill=0)
@@ -1092,12 +1092,12 @@ def _(p, W):
     for i in range(26):
         x = rnd.random() * (W - 10) + 5; y = 50 + (rnd.random() - 0.5) * 70 * (1 - abs(x - W / 2) / W)
         splat(p, x, y, 3 + rnd.random() * 9, 6, i)
-@orx('tire_tracks', 'Tyre Tracks', 128, 32, 10, 5)
+@orx('tire_tracks', 'Tire Tracks', 128, 32, 10, 5)
 def _(p, W):
     for y0 in (8, 58):
         for i in range(int(W / 12)):
             x = 4 + i * 12; p.poly([(x, y0), (x + 7, y0), (x + 10, y0 + 16), (x + 3, y0 + 16)]); p.poly([(x + 3, y0 + 18), (x + 10, y0 + 18), (x + 7, y0 + 34), (x, y0 + 34)])
-@orx('knobby_tyre', 'Knobby Tyre', 96, 96)
+@orx('knobby_tyre', 'Knobby Tire', 96, 96)
 def _(p, W): knobby(p, 50, 50, 38)
 @orx('mountains', 'Mountains', 128, 64)
 def _(p, W):
@@ -1161,7 +1161,7 @@ def _(p, W):
 def _(p, W):
     p.ell(W / 2, 50, W / 2 - 4, 46); p.ell(W / 2, 50, W / 2 - 10, 40, fill=0)
     text_at(p, W / 2, 38, 'TRAIL', DJ, 26); text_at(p, W / 2, 66, 'READY', DJ, 22)
-@orx('kart_plate', 'Kart Number Plate', 96, 96, 10, 5)
+@orx('kart_plate', 'Kart License Plate', 96, 96, 10, 5)
 def _(p, W):
     p.ell(50, 50, 46, 40); p.ell(50, 50, 40, 34, fill=0); text_at(p, 50, 52, '00', DJ, 44)
 @orx('crossed_flags', 'Crossed Flags', 128, 64)

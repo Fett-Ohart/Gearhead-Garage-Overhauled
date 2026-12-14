@@ -1,4 +1,4 @@
-// A small animated GIF writer (Car Editor turntable clips, G1): RGBA frames, one shared 252-colour palette
+// A small animated GIF writer (Car Editor turntable clips, G1): RGBA frames, one shared 252-color palette
 // (6x7x6 levels with a light ordered dither), looping forever. No library needed.
 #pragma once
 #include <cstdint>

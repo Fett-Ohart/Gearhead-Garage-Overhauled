@@ -209,7 +209,7 @@ def add(kit, c, spec_cabin=None):
     T = interior_tex.all_textures(c.out)
     cab = Cabin(c, kit, over)
     x0, y0, zc, hw = cab.x_ws0, cab.y_ws0, cab.zc, cab.hw
-    tone = over.get('tone', (0.20, 0.19, 0.19))  # the car's inside colour (dark by default, like the seats)
+    tone = over.get('tone', (0.20, 0.19, 0.19))  # the car's inside color (dark by default, like the seats)
     mat = lambda n, rgb, tex=None, env=False: kit.material(n, rgb, tex=tex, env=env)
     dashm = mat('Dash', tone, T['dash_vinyl'])
     black = mat('Black', (0.07, 0.07, 0.08))

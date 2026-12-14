@@ -44,13 +44,13 @@ struct KindProfile {
     std::string id = "car";        // car.json "kind"
     std::string label = "Car";     // shown in the Model Creator's New list and the editor
     std::string noun = "car";      // customer text: "the whole car"
-    VehicleKind base = VehicleKind::car;  // the built-in behaviour it borrows (bike: stand, frame tints, badges)
+    VehicleKind base = VehicleKind::car;  // the built-in behavior it borrows (bike: stand, frame tints, badges)
     float lean = 0;                // radians a parked one leans (bikes on the kickstand); 0 = stands level
-    std::array<float, 5> labour{1, 1, 1, 1, 1};  // job fee times this, by skill level
+    std::array<float, 5> labor{1, 1, 1, 1, 1};  // job fee times this, by skill level
     float share = 0;               // part of random jobs and auctions when installed (cars: what is left)
     int id_first = -1, id_last = -1;  // ids shipped vehicles of this type use (-1: none set)
     std::array<int, 2> parts{30, 73}, bolts{30, 73};  // a typical one: MAKE CAR's job-length report
-    std::string tyres = "car";     // tyre and rim family: parts of one family never fit another (A8)
+    std::string tires = "car";     // tire and rim family: parts of one family never fit another (A8)
     std::string prices = "car";    // which price and bolt suggestions new parts get ("car" or "bike")
     SizeClass size = SizeClass::normal;
     float length = 315;            // a typical one's length in game units (blueprints are drawn this long)
@@ -95,7 +95,7 @@ std::string with_noun(std::string text, const KindProfile& k);
 struct EngineType { std::string id, label; };
 const std::vector<EngineType>& engine_list(const AssetPack* pack = nullptr);
 
-// Tyres and wheels: the family a part belongs to from its car's type. Parts carry it as "fits_kinds".
+// Tires and wheels: the family a part belongs to from its car's type. Parts carry it as "fits_kinds".
 // A7: may a decal go on this mesh? The vehicle's own car.json "decal_spots" (exact meshes), else its type's
 // (words a mesh name must hold, any case: "tank", "fender"), else anywhere.
 bool decal_spot_ok(const CarDef& def, const std::string& node);

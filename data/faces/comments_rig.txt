@@ -11,7 +11,7 @@ Symptom: Body: "the cab looks like it went through a car wash made of rocks."
 Symptom: Body: "the mirrors and lights are %Somewhat1 %Damaged."
 Symptom: RGear: "the steering wanders all over the lane."
 Symptom: RGear: "the brakes squeal and the trailer pushes me at every stop."
-Symptom: RGear: "it shakes at highway speed and the tyres are %Somewhat2 worn."
+Symptom: RGear: "it shakes at highway speed and the tires are %Somewhat2 worn."
 Symptom: Complete: "this truck needs everything from the bumper back."
 Symptom: Complete: "it's been parked behind the terminal for years."
 

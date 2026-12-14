@@ -198,7 +198,7 @@ def build(k, c):
         node = {'fl': '^flbrake', 'fr': '^frbrake', 'bl': '^blbrake', 'br': '^brbrake', 'bld': '^bldisc', 'brd': '^brdisc'}[name]
         k.mesh(node, brk[name][0]); c.mount(node, '^' + name[:2] + 'wheel', axle)
 
-    # ---- Fuel tank under the sloping trunk floor behind the axle, filler to the tail panel centre
+    # ---- Fuel tank under the sloping trunk floor behind the axle, filler to the tail panel center
     tx0, tx1 = 160.0, 186.0
     tz0, tz1 = zc - 26.0, zc + 26.0
     yb0 = c.bottom_y(tx0 + 2, zc, names=FLOOR); yb1 = c.bottom_y(tx1 - 2, zc, names=FLOOR)

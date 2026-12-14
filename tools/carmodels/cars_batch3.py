@@ -1,6 +1,6 @@
 """Batch 3 of the 2002-2010 cars (from the approved candidate list): 2006 Dodge Charger R/T, 2008 Dodge Challenger
 SRT8, 2010 Chevrolet Camaro SS, 2004 Toyota Prius, 2002 Ford Explorer. Run: python3 -I cars_batch3.py <out dir>
-Scale: 64 game units per metre; real lengths, widths, heights and wheelbases."""
+Scale: 64 game units per meter; real lengths, widths, heights and wheelbases."""
 import os
 import sys
 
@@ -189,7 +189,7 @@ def toyota_prius():
 
 def ford_explorer():
     """2002 Ford Explorer (third generation): tall upright SUV, a wide chrome grille with the oval between swept
-    lamps, flat tall sides with grey lower cladding, a big glasshouse with thin pillars and a flat roof with rails,
+    lamps, flat tall sides with gray lower cladding, a big glasshouse with thin pillars and a flat roof with rails,
     the near-vertical liftgate with tall tail lamps."""
     L, W = 308, 117
     xf, xr = L / 2, -L / 2
@@ -206,7 +206,7 @@ def ford_explorer():
     m.engine = "v6_modern"
     hw = W / 2
     yt, ytr = prof.top(xf), prof.top(xr)
-    # grey cladding along the bottom of the sides
+    # gray cladding along the bottom of the sides
     for n, x0, x1 in [("Front Door", -6, a1), ("Rear Door", axr + R + ARCH, -6)]:
         side_panel(m, n + " Cladding", x0 + 0.5, x1 - 0.5, prof, top=lambda x: ys + 10, depth=1.0, out=0.9,
                    color=(0.40, 0.40, 0.42), c=1.5)

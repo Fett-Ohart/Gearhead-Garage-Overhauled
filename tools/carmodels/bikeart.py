@@ -5,7 +5,7 @@ new cars use):
 - the make's wordmark on badge pieces on both sides of the tank (and of a sport bike's side fairings, a scooter's
   body), each badge its own thin piece on the part it sits on, so paint regions stay paintable
 - headlamp lenses: a round reflector with a bulb; tail lamps: red lens with reflector cells
-- the licence plate with lettering; MX number plates with a race number
+- the license plate with lettering; MX license plates with a race number
 - the speedometer: a dial face with numbers and a needle
 - a small round make emblem on the engine's side cover (primary / clutch / stator / CVT cover)
 Bikes are built +x forward and are not turned by MAKE CAR. Run by ship_bikes.py after bikestyle.style()."""
@@ -18,7 +18,7 @@ from art import Pic, FONT_BOLD, FONT_COND, FONT_SERIF, CHROME_HI, CHROME_MID
 from dress import picture, wear, UV_FIT, UV_FRONT, UV_SIDE
 from parts import piece_box, LIGHT
 
-# make: (field colour, letter colour, edge colour, font, text)
+# make: (field color, letter color, edge color, font, text)
 MAKES = {
     "Harley-Davidson": ((18, 18, 20), (236, 122, 30), CHROME_HI, FONT_COND, "HARLEY\nDAVIDSON"),
     "Honda": ((236, 236, 232), (196, 22, 30), (196, 22, 30), FONT_BOLD, "HONDA"),
@@ -209,9 +209,9 @@ def dress_bike(m):
         n = p["name"]
         if n == "License Plate":
             wear(p, picture(m, "plate", art.plate(plate_text(m), band=make.upper()[:12])), UV_FRONT)
-        elif n == "Front Number Plate":
+        elif n == "Front License Plate":
             wear(p, picture(m, "mx number", number_plate(str(seed(m.name) % 89 + 10))), UV_FRONT)
-        elif n in ("Left Number Plate", "Right Number Plate"):
+        elif n in ("Left License Plate", "Right License Plate"):
             wear(p, picture(m, "mx number", number_plate(str(seed(m.name) % 89 + 10))), UV_SIDE)
         elif n == "Speedometer":
             wear(p, picture(m, "gauge", gauge()), UV_FIT)
