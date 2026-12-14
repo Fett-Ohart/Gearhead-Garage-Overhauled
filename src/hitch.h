@@ -32,6 +32,10 @@ std::string fits_line(const CarDef& trailer);
 // True for vehicles that can pull something at all (shows the Hitch button on them).
 bool can_pull(const CarDef& tow, const AssetPack* pack = nullptr);
 bool is_towable(const CarDef& trailer);
+// Lives in the Truck Yard, not the car lot: semi tractors and semi trailers (campers and RVs stay on the lot).
+bool is_yard_vehicle(const std::string& kind_id);
+inline bool is_yard_vehicle(const CarInfo& c) { return is_yard_vehicle(c.kind_id); }
+inline bool is_yard_vehicle(const CarDef& d) { return is_yard_vehicle(d.kind_id); }
 
 // The car hitched behind `tow` (both in the lot), or nullptr.
 OwnedCar* towed_behind(Mechanic& m, const OwnedCar& tow);

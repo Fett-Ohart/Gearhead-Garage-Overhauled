@@ -28,6 +28,7 @@ TEST(hitch_who_can_tow_what) {
     CHECK(gh::can_tow(rv, teardrop).ok && !gh::can_tow(rv, airstream).ok && !gh::can_tow(rv, fifth).ok);
     CHECK(gh::can_tow(rig, van).ok && !gh::can_tow(rig, teardrop).ok && !gh::can_tow(pickup, van).ok);
     CHECK(!gh::can_tow(pickup, truck_camper).ok && !gh::can_tow(pickup, truck_camper).why.empty());
+    CHECK(gh::is_yard_vehicle(rig) && gh::is_yard_vehicle(van) && !gh::is_yard_vehicle(rv) && !gh::is_yard_vehicle(teardrop));
     CHECK(gh::fits_line(van) == "Fits: any semi tractor" && gh::fits_line(fifth) == "Fits: pickups" &&
           gh::fits_line(pickup).empty());
 }
