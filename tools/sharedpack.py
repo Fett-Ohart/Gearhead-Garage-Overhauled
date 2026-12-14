@@ -204,7 +204,26 @@ def snapshot(pack, hashes=False):
 
 # ---------------------------------------------------------------- store
 def entries(stage, version=None):
-    d = os.path.join(STORE, version or f'v{VERSION}', stage)
+    """Entries of a stage, newest first: the branch store v<N>/ and main's own store main-v<N>/ (see publish)."""
+    if version:
+        return _entries_in(os.path.join(STORE, version, stage))
+    return sorted(_entries_in(os.path.join(STORE, f'v{VERSION}', stage)) +
+                  _entries_in(os.path.join(STORE, f'main-v{VERSION}', stage)), key=lambda e: -e.get('time', 0))
+
+
+def is_main_checkout():
+    """HEAD is on the shared main and nothing is changed or added: what this builds is main's own pack."""
+    try:
+        _git('fetch', '-q', SHARED_REPO, '+main:refs/sharedpack/main')
+        if subprocess.run(['git', '-C', ROOT, 'merge-base', '--is-ancestor', 'HEAD', 'refs/sharedpack/main']).returncode:
+            return False
+        dirty = [l for l in _git('status', '--porcelain', '--untracked-files=normal').splitlines() if not IGNORE.search(l)]
+        return not dirty
+    except subprocess.CalledProcessError:
+        return False
+
+
+def _entries_in(d):
     if not os.path.isdir(d):
         return []
     out = []
@@ -257,7 +276,10 @@ def fetch(e, dest_dir):
 def publish(stage, pack, files, deps, extra_meta):
     """Uploads files (relative to pack) as a new entry. Never overwrites a finished entry's deps.json."""
     key = entry_key(stage, deps)
-    d = os.path.join(STORE, f'v{VERSION}', stage)
+    # main's own builds go to main-v<N>/: only the newest stays there, and the size cap and older sharedpack
+    # versions (which only prune v<N>/ folders) never remove it, so branch builds can't push main's entry out
+    on_main = is_main_checkout()
+    d = os.path.join(STORE, f'main-v{VERSION}' if on_main else f'v{VERSION}', stage)
     os.makedirs(d, exist_ok=True)
     if os.path.exists(os.path.join(d, key + '.deps.json')):
         log(f'{stage} entry {key} already published')
@@ -299,7 +321,12 @@ def publish(stage, pack, files, deps, extra_meta):
                 except OSError:
                     pass
             raise
-        log(f'published {stage} entry {key} ({meta["tar_size"] / 1e6:.0f} MB, {time.time() - t0:.0f} s upload)')
+        log(f'published {stage} entry {key} ({meta["tar_size"] / 1e6:.0f} MB, {time.time() - t0:.0f} s upload)'
+            + (' as main\'s' if on_main else ''))
+        if on_main:
+            for e in _entries_in(d)[1:]:
+                _drop(e)
+                log(f'pruned older main {stage} {e["key"]}')
     except (OSError, subprocess.CalledProcessError) as ex:
         log(f'publish failed (the pack here is still fine): {ex}')
     finally:
@@ -614,7 +641,7 @@ def prune(stage, keep, cap=CAP):
         if n.startswith('.') and now - os.path.getmtime(os.path.join(STORE, n)) > 1800 and _unlink(os.path.join(STORE, n)):
             log(f'pruned leftover {n}')
     for v in os.listdir(STORE):
-        m = re.fullmatch(r'v(\d+)', v)
+        m = re.fullmatch(r'(?:main-)?v(\d+)', v)
         if not m:
             continue
         for st in os.listdir(os.path.join(STORE, v)):
