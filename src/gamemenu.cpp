@@ -229,8 +229,14 @@ std::vector<GameMenu::Spot> GameMenu::spots() const {
             y += bh + gap;
         }
     } else if (page_ == Page::records) {
-        const float tw = std::floor((f.w - 60 - 4 * float(kRecordTabs - 1)) / float(kRecordTabs));
-        for (int t = 0; t < kRecordTabs; ++t) out.push_back({"tab" + std::to_string(t), {f.x + 30 + float(t) * (tw + 4), f.y + 36, tw, 20}});
+        // Achievements is the long word: its bookmark gets half again the room of the others
+        const float tw = std::floor((f.w - 60 - 4 * float(kRecordTabs - 1)) / (float(kRecordTabs) + 0.5f));
+        float tx = f.x + 30;
+        for (int t = 0; t < kRecordTabs; ++t) {
+            const float w = t == kBadgesTab ? std::floor(tw * 1.5f) : tw;
+            out.push_back({"tab" + std::to_string(t), {tx, f.y + 36, w, 20}});
+            tx += w + 4;
+        }
         if (rtab_ == kTitlesTab) {
             for (int i = 0; i < kTitlesPerPage; ++i) {
                 const size_t at = size_t(title_page_ * kTitlesPerPage + i);

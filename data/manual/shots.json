@@ -294,7 +294,7 @@
   {
    "id": "records_money",
    "setup": "owned",
-   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;key:r;wait:1000;key:Tab;wait:200;key:Tab;wait:200;key:Tab;wait:800",
+   "clicks": "10,10;wait:500;160,172;wait:2500;key:Return;wait:500;key:r;wait:1000;key:Tab;wait:200;key:Tab;wait:200;key:Tab;wait:200;key:Tab;wait:800",
    "frames": 500
   },
   {
