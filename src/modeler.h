@@ -117,6 +117,11 @@ struct MPiece {
     std::string zone;     // paint zone (kPaintZones: roof, upper, lower, stripe, trim, wood, rim, glass; "" none): car.json "paint_zones"
     float fastback = 0;   // 0..1: the top slopes down toward the back (1 = all the way to the bottom at the back end)
     float rake = 0;       // A6 0..1: the top slopes down toward the front, a raked nose (1 = the nose top 60% lower)
+    // F1: what the piece is made of for the Enhanced renderer's light (kMaterials: "" lets the renderer guess from
+    // its finish, color and name): MAKE CAR writes it on the piece's glTF material as extras "gh_material".
+    std::string material;
+    // F2: a lamp (kLamps: head, tail, brake, marker, reverse; "" none): glows at night, written as extras "gh_lamp".
+    std::string lamp;
 };
 // Picture placing, in car space over the piece's box: fit = every face gets the whole picture (by the way it faces);
 // front = seen along x (u across z, v down y), side = seen along z (u along x), top = seen from above (u across z,
@@ -125,6 +130,14 @@ struct MPiece {
 constexpr const char* kPaintZones[] = {"", "roof", "upper", "lower", "stripe", "trim", "wood", "rim", "glass"};
 constexpr int kPaintZoneCount = 9;
 const char* paint_zone_name(const std::string& zone);
+constexpr const char* kMaterials[] = {"", "plain", "paint", "chrome", "metal", "glass", "rubber", "plastic", "glow"};
+constexpr int kMaterialCount = 9;
+const char* material_label(const std::string& m);  // "Auto", "Chrome", "Bare Metal", "Lamp Lens"...
+constexpr const char* kLamps[] = {"", "head", "tail", "brake", "marker", "reverse"};
+constexpr int kLampCount = 6;
+const char* lamp_label(const std::string& l);       // "None", "Headlight", "Tail light"...
+// F3: a glass piece (glass finish, glass zone or glass material).
+bool is_glass_piece(const MPiece& p);
 enum class PictureUV { fit = 0, front = 1, side = 2, top = 3 };
 constexpr int kPictureUVs = 4;
 const char* picture_uv_name(int uv);
@@ -334,6 +347,7 @@ bool write_model_car(const ModelDoc& doc, const std::string& custom_root, const 
 // Model check (B13): what might go wrong in the game, each with the piece to look at (-1: the whole model).
 struct ModelIssue { int piece = -1; std::string text; };
 std::vector<ModelIssue> check_model(const ModelDoc& doc);
+std::vector<ModelIssue> light_issues(const ModelDoc& doc);  // F5: inside-out pieces, shared faces, slivers
 const std::vector<std::string>& standard_interior_parts();  // the part names add_standard_interior makes
 // The standard parts check on a model (standard.h): its parts (part name, aftermarket by its rules) against its
 // type's list; rows a library part in doc.library fills count as there.
@@ -464,6 +478,9 @@ public:
     int add_standard_interior();
     void set_roof(bool on);
     void set_zone(const std::string& zone);   // the selected piece's paint zone (kPaintZones)
+    void set_material(const std::string& m);  // F1: the selected pieces' material (kMaterials)
+    void set_lamp(const std::string& l);      // F2: the selected pieces light up as this lamp (kLamps); glow material
+    bool set_glass_clear(float clear);        // F3: the chosen glass piece's see-through amount 0.1..1 (its tint)
     void stripe_guide(int what);              // 0: side stripe line at the piece's middle height, 1: center on it, 2: automatic
     bool remake_fresh = false;  // the next MAKE CAR drops what the Car Editor set up (bolts, prices, rules) on the old car
     bool set_moves(int kind, float amount);     // A5: the chosen piece (and its other side) hinges or slides

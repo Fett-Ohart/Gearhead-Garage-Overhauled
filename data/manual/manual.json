@@ -564,7 +564,7 @@
     "TOOLS in the Car Editor holds the rest: try the car in a practice workshop, a take-apart check, vehicle settings, bolt tools and part descriptions."
    ],
    "depth": [
-    "Vehicle settings: year, class, who brings it in, a surprise owner, the months it comes up, how often, value, sale days, engine, horsepower, factory colors and unlocks.",
+    "Vehicle settings: year, class, who brings it in, a surprise owner, the months it comes up, how often, value, sale days, engine, horsepower, factory and interior colors, unlocks.",
     "Bolt tools mirror, copy, ring, spread or clear bolts. Unlock keeps any part out of the game as a secret or reward until it opens."
    ],
    "see": [
@@ -713,7 +713,8 @@
    ],
    "see": [
     "model_creator",
-    "props"
+    "props",
+    "remodel"
    ],
    "words": [
     "taper",
@@ -766,7 +767,8 @@
     "Open an official car in the Model Creator to remodel it. Each piece keeps its pictures, part and bolts."
    ],
    "depth": [
-    "Move, size and add detail to any piece. New shapes given one of its parts take that part and its look. Make Car saves it as that car in Enhanced."
+    "Move, size and add detail to any piece. New shapes given one of its parts take that part and its look. Make Car saves it as that car in Enhanced.",
+    "TOOLS, Paint: what each piece is made of (chrome, glass, rubber and more), which lamp it is and how see-through its glass is. The model check flags faces that flicker in the light."
    ],
    "see": [
     "model_creator"
@@ -1353,7 +1355,8 @@
    ],
    "depth": [
     "Extras like a hood scoop, spoiler, nitrous kit or fuzzy dice bolt on. A part can need another part, or be blocked by one. Customers may ask for an upgrade on a job.",
-    "Class accessories suit one kind of vehicle, like scoops for muscle cars or bull bars for trucks. Two of a kind never go on together."
+    "Class accessories suit one kind of vehicle, like scoops for muscle cars or bull bars for trucks. Two of a kind never go on together.",
+    "Every vehicle has the parts it sensibly should: the newer cars have a transmission, oil pan, shocks and big brakes to work on, and each vehicle type has a standard parts list."
    ],
    "see": [
     "tires",
@@ -1765,7 +1768,8 @@
     "From Handy up, customers sometimes want more than repairs: a sticker, a color, an upgrade fitted, new rims and tires, a figure to reach, or a deadline with a tip."
    ],
    "depth": [
-    "Upgrades come up most. Now and then a customer short on cash pays with a car. Rare special customers bring a one of a kind job and leave something for good."
+    "Upgrades come up most. Now and then a customer short on cash pays with a car. Rare special customers bring a one of a kind job and leave something for good.",
+    "A deadline gives more minutes on a vehicle with more to unbolt, up to four times as long on a semi."
    ],
    "see": [
     "jobs_basics",
@@ -1934,10 +1938,11 @@
    "section": "Junkyard",
    "title": "The Junkyard",
    "basics": [
-    "Used parts for less. Walk the shelves with the arrows, pick Engine, Body or Running Gear, and click a part to put it in the Purchase Bin."
+    "Used parts off the wrecks in the yard. The arrows walk your model's wrecks and the part for sale lights up gold. Engine, Body and Running Gear pick the area."
    ],
    "depth": [
-    "You pay for everything in the Purchase Bin when you leave. Click a part in the bin to put it back on the shelf. A part you scrapped may turn up here, at a markup."
+    "You pay for everything in the Purchase Bin when you leave. Click a part in the bin to put it back on the shelf. A part you scrapped may turn up here, at a markup.",
+    "Some days your model isn't in, and pulled parts are gone. New wrecks roll in every few jobs."
    ],
    "pic": {
     "file": "manual/pics/junkyard.png",
@@ -2055,9 +2060,65 @@
     "sleigh",
     "elf"
    ]
+  },
+  {
+   "id": "shop_bays",
+   "tab": "work",
+   "section": "The Workshop",
+   "title": "More Bays",
+   "basics": [
+    "Build more bays with the ADD BAY plate over the Workshop view. Each bay holds its own car and its own job."
+   ],
+   "depth": [
+    "Click a BAY plate, or press [ and ], to move between bays. A job waits in its bay while you work another.",
+    "The dot on a plate shows the bay: gray empty, yellow working, green done.",
+    "Bay 2 needs a Handy mechanic, bay 3 Expert and bay 4 Mekada. Each costs more than the last.",
+    "RESTART in a bay gives back only what that job cost."
+   ],
+   "see": [
+    "bills",
+    "mechanics"
+   ],
+   "words": [
+    "bay",
+    "bays",
+    "shop plans",
+    "build"
+   ],
+   "pic": {
+    "file": "manual/pics/shop_bays.png",
+    "caption": "BAY plates over the view: the dot shows what each bay holds."
+   }
+  },
+  {
+   "id": "bills",
+   "tab": "jobs",
+   "section": "Jobs",
+   "title": "Bills and Owner Mode",
+   "basics": [
+    "Power is due every week and rent every month. Bills pay themselves when you have the cash."
+   ],
+   "depth": [
+    "A game day is 8 minutes of play. Short on cash: a late notice, then a late fee and the power cut.",
+    "After Chapter 1, the bank takes a lot car, then closes the shop.",
+    "Standard: start over in Old Hank's barn. Owner: one last-chance loan; after that the bank sells what you own, and it's over only when nothing is left."
+   ],
+   "see": [
+    "shop_bays",
+    "mechanics"
+   ],
+   "words": [
+    "bills",
+    "rent",
+    "power",
+    "owner",
+    "bank",
+    "loan"
+   ]
   }
  ],
  "covers": {
+  "JunkYard wrecks": "junkyard",
   "Pay grows with skill": "tips_money",
   "Bigger jobs at higher skill": "mechanics",
   "Tidier customer requests": "none",
@@ -2155,6 +2216,12 @@
   "Class accessories": "new_parts",
   "Off-road": "offroad",
   "Car interiors": "interior",
+  "Full parts range": "new_parts",
+  "Tuner and heavy-duty parts": "new_parts",
+  "Deadlines grow with the work": "job_extras",
+  "More bays": "shop_bays",
+  "Shop bills": "bills",
+  "Owner mode": "bills",
   "Trades": "trades"
  }
 }

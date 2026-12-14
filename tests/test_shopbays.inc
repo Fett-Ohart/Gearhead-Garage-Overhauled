@@ -1,0 +1,214 @@
+// Shop growth Phase 1 (src/shopbays.h, src/calendar.h): bays that each keep their own car and job, building bays,
+// and the game calendar that bills and holidays run on.
+
+#include "calendar.h"
+#include "mechanic.h"
+#include "shopbays.h"
+
+TEST(shopbays_one_bay_unless_enhanced) {
+    gh::Mechanic m;
+    CHECK((gh::bays::count(m, true)) == (1));
+    m.bays = 3;
+    CHECK((gh::bays::count(m, true)) == (3));
+    CHECK((gh::bays::count(m, false)) == (1));  // Original: one bay, like 1999
+    m.sandbox = true;
+    CHECK((gh::bays::count(m, true)) == (1));
+}
+
+TEST(shopbays_switching_keeps_each_bays_car_and_job) {
+    gh::Mechanic m;
+    m.bays = 2;
+    m.cash = 1000;
+    gh::OwnedCar job;
+    job.car_id = 7;
+    job.job_car = true;
+    job.in_workshop = true;
+    m.cars.push_back(job);
+    gh::OwnedCar own;
+    own.car_id = 3;
+    own.career_num = 1;
+    m.cars.push_back(own);  // out in the lot
+    m.job = 12;
+    m.job_start_cash = 1000;
+    m.cash = 900;  // $100 spent on the job so far
+    m.job_start_time = 50;
+    m.job_paint = 4;
+    CHECK((int(m.lot_cars().size())) == (1));
+    CHECK(gh::bays::info(m, 0).state == gh::bays::State::working);
+    CHECK(gh::bays::info(m, 1).state == gh::bays::State::empty);
+    CHECK((gh::bays::free_bay(m, true)) == (1));
+
+    CHECK(gh::bays::select(m, 1, true));
+    CHECK((m.bay) == (1));
+    CHECK((m.job) == (-1));
+    CHECK(m.workshop_car() == nullptr);  // the new bay is empty
+    CHECK((m.cars[0].parked_bay) == (0));
+    CHECK((int(m.lot_cars().size())) == (1));  // the job car waits in bay 1, not in the lot
+    CHECK(gh::bays::info(m, 0).job);
+    CHECK((gh::bays::held_jobs(m).size()) == (size_t(1)));
+    CHECK((gh::bays::job_paint_name(m, m.cars[0])) == (std::string("job")));
+
+    m.cash = 2000;  // another job paid in the meantime
+    CHECK(gh::bays::select(m, 0, true));
+    CHECK((m.job) == (12));
+    CHECK((m.job_paint) == (4));
+    CHECK((m.job_start_time) == (50));
+    CHECK(m.workshop_car() == &m.cars[0]);
+    CHECK((m.cars[0].parked_bay) == (-1));
+    CHECK((int(m.job_start_cash)) == (2100));  // RESTART gives back only what this job cost
+    CHECK(!gh::bays::select(m, 0, true));   // already there
+    CHECK(!gh::bays::select(m, 5, true));
+}
+
+TEST(shopbays_save_keeps_bays) {
+    gh::Mechanic m;
+    m.bays = 2;
+    gh::OwnedCar job;
+    job.car_id = 7;
+    job.job_car = true;
+    job.in_workshop = true;
+    m.cars.push_back(job);
+    m.job = 12;
+    CHECK(gh::bays::select(m, 1, true));
+    m.cal_day = 9;
+    auto loaded = gh::Mechanic::from_json(m.to_json());
+    CHECK(loaded.has_value());
+    if (!loaded) return;
+    gh::Mechanic& back = *loaded;
+    CHECK((back.bays) == (2));
+    CHECK((back.bay) == (1));
+    CHECK((back.cars[0].parked_bay) == (0));
+    CHECK((back.bay_jobs[0].job) == (12));
+    CHECK((back.cal_day) == (9));
+    CHECK(gh::bays::select(back, 0, true));
+    CHECK((back.job) == (12));
+}
+
+TEST(shopbays_building_needs_rank_and_cash) {
+    gh::Mechanic m;
+    m.cash = 100000;
+    m.skill = 0;
+    CHECK(!gh::bays::build(m));
+    m.skill = gh::bays::build_rank(1);
+    CHECK(gh::bays::build(m));
+    CHECK((m.bays) == (2));
+    CHECK((int(m.cash)) == (100000 - gh::bays::build_price(1)));
+    m.skill = 4;
+    m.cash = 1000000;
+    while (gh::bays::build(m)) {}
+    CHECK((m.bays) == (gh::bays::kMaxBays));
+    CHECK((gh::bays::build_price(m.bays)) == (0));
+}
+
+TEST(calendar_days_weeks_months_follow_work_time) {
+    gh::cal::clear_hooks();
+    int days = 0, weeks = 0, months = 0, pc = 0;
+    gh::cal::on_new_day([&](gh::Mechanic&, int) { ++days; });
+    gh::cal::on_new_week([&](gh::Mechanic&, int) { ++weeks; });
+    gh::cal::on_new_month([&](gh::Mechanic&, int) { ++months; });
+    gh::cal::on_pc_month([&](gh::Mechanic&, int) { ++pc; });
+    gh::Mechanic m;
+    CHECK((gh::cal::day(m)) == (1));
+    CHECK((gh::cal::tick(m, 3)) == (0));
+    m.work_time = gh::cal::kDaySeconds * 28;  // day 29: four weeks and a shop month later
+    CHECK((gh::cal::tick(m, 3)) == (28));
+    CHECK((days) == (28));
+    CHECK((weeks) == (4));
+    CHECK((months) == (1));
+    CHECK((pc) == (0));
+    gh::cal::tick(m, 4);
+    CHECK((pc) == (1));
+    CHECK((gh::cal::weekday(8)) == (1));
+    CHECK((gh::cal::month(29)) == (2));
+    CHECK(gh::calendar_label(m).rfind("Day 29 ", 0) == 0);
+    gh::cal::clear_hooks();
+}
+
+#include "bills.h"
+
+TEST(bills_paid_by_themselves_when_the_cash_is_there) {
+    gh::Mechanic m;
+    m.cash = 5000;
+    auto c = gh::bills::costs(m);
+    auto ev = gh::bills::day(m, 8, true, false);  // a new week: power
+    CHECK(ev.size() == 1 && ev[0].kind == gh::bills::Kind::paid);
+    CHECK(int(m.cash) == 5000 - c.power);
+    ev = gh::bills::day(m, 29, true, false);  // a new week and a new shop month
+    CHECK(ev.size() == 2);
+    CHECK(int(m.cash) == 5000 - 2 * c.power - c.rent);
+    m.bays = 3;
+    CHECK(gh::bills::costs(m).rent > c.rent);
+    CHECK(gh::bills::day(m, 2, true, false).empty());  // nothing due mid-week
+    gh::Mechanic sb;
+    sb.sandbox = true;
+    sb.cash = 0;
+    CHECK(gh::bills::day(sb, 8, true, false).empty());
+}
+
+TEST(bills_late_steps_then_standard_starts_over) {
+    gh::Mechanic m;
+    m.cash = 0;
+    gh::OwnedCar own;
+    own.car_id = 3;
+    own.career_num = 1;
+    m.cars.push_back(own);
+    m.skill = 3;
+    m.titles.push_back("Ace");
+    auto has = [](const std::vector<gh::bills::Event>& ev, gh::bills::Kind k) {
+        for (const auto& e : ev) if (e.kind == k) return true;
+        return false;
+    };
+    CHECK(has(gh::bills::day(m, 8, true, false), gh::bills::Kind::late_notice));
+    CHECK(gh::bills::owed(m) > 0);
+    CHECK(gh::bills::power_on(m));
+    auto ev = gh::bills::day(m, 15, true, false);
+    CHECK(has(ev, gh::bills::Kind::late_fee));
+    CHECK(has(ev, gh::bills::Kind::power_cut));
+    CHECK(!gh::bills::power_on(m));
+    // paying up turns the power back on
+    gh::Mechanic paid = m;
+    paid.cash = 10000;
+    CHECK(has(gh::bills::settle(paid), gh::bills::Kind::power_back));
+    CHECK(gh::bills::owed(paid) == 0);
+    // Chapter 1 never goes further
+    gh::Mechanic early = m;
+    CHECK(!has(gh::bills::day(early, 40, false, false), gh::bills::Kind::fresh_start));
+    CHECK(has(gh::bills::day(m, 29, true, false), gh::bills::Kind::seize_car));
+    CHECK(has(gh::bills::day(m, 36, true, false), gh::bills::Kind::bank_meeting));
+    CHECK(!has(gh::bills::day(m, 43, true, true), gh::bills::Kind::fresh_start));  // never mid-job
+    CHECK(has(gh::bills::day(m, 44, true, false), gh::bills::Kind::fresh_start));
+    gh::bills::fresh_start(m);
+    CHECK(m.cars.empty());
+    CHECK(m.skill == 3);
+    CHECK(m.titles.size() == 1);
+    CHECK(gh::bills::owed(m) == 0);
+    CHECK(m.bills.fresh_starts == 1);
+}
+
+TEST(bills_owner_gets_one_last_chance_then_game_over) {
+    gh::Mechanic m;
+    m.owner = true;
+    m.bays = 2;
+    m.cash = 0;
+    auto broke = [&](int from) {
+        for (int d = from; d < from + 60; ++d)
+            for (const auto& e : gh::bills::day(m, d, true, false))
+                if (e.kind == gh::bills::Kind::last_chance || e.kind == gh::bills::Kind::sell_off) return e.kind;
+        return gh::bills::Kind::paid;
+    };
+    CHECK(broke(2) == gh::bills::Kind::last_chance);
+    gh::bills::last_chance(m);
+    CHECK(m.bays == 1);  // the newest bay is sold
+    CHECK(m.bills.loan > 0);
+    CHECK(m.bills.last_chance_used);
+    float fee = 1000;
+    const float cut = gh::bills::on_fee(m, fee);
+    CHECK(cut == 250 && fee == 750);
+    m.cash = 0;
+    CHECK(broke(100) == gh::bills::Kind::sell_off);  // after the last chance: sell what it takes (game over only with nothing left)
+    m.cash = gh::bills::owed(m) + 10;
+    CHECK(gh::bills::cover_debt(m));
+    CHECK(gh::bills::owed(m) == 0 && int(m.cash) == 10);
+    auto back = gh::Mechanic::from_json(m.to_json());
+    CHECK(back && back->owner && back->bills.last_chance_used && back->bills.loan > 0);
+}

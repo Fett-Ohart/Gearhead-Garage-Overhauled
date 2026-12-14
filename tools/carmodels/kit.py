@@ -18,6 +18,7 @@ from parts import *  # noqa: F401,F403
 from dress import dress  # noqa: E402
 from depth import depth  # noqa: E402
 import cabin  # noqa: E402
+import tuner  # noqa: E402
 from parts import ENGINE, GEAR, BODY, G, ARCH, GRAY, DARK, BLACK, CHROME, RED, WHITE, AMBER, GLASS, GLASSF, LIGHT, GRILLE  # noqa
 
 TINT = (0.10, 0.12, 0.14)
@@ -40,13 +41,17 @@ PRICES = {
     "Headers": (40, 375), "Side Pipes": (40, 260), "Performance Radiator": (40, 260), "Hood Scoop": (40, 240),
     "Rear Spoiler": (8, 120), "Window Tint": (15, 150), "Front Chrome Bumper": (30, 220), "Rear Chrome Bumper": (30, 220),
     "Bucket Seats": (40, 300), "Lift Kit": (60, 450), "Roll Bar": (25, 160), "Light Bar": (15, 120), "Fuzzy Dice": (1, 6),
-    "CB Antenna": (5, 45), "Tow Hitch": (10, 90), "Roof Rack": (5, 60),
+    "CB Antenna": (5, 45), "Tow Hitch": (10, 90), "Roof Rack": (5, 60), "Trunk Rack": (5, 75),
+    "Front Carbon Bumper": (30, 260), "Rear Carbon Bumper": (30, 260), "Bug Deflector": (5, 55),
     "Nitrous Bottle": (28, 215), "Nitrous Lines": (5, 45),  # the official library's nitrous kit (torino)
+    "Transmission": (50, 700), "Oil Pan": (20, 150),  # like the official cars' (Mustang)
     "Liftgate": (25, 180), "Back Door": (25, 180), "Sliding Door": (25, 180), "Spare Tire Carrier": (10, 70),
 }
 PRICES.update(cabin.PRICES)
+PRICES.update(tuner.PRICES)
 for _w in WHEELS:
     PRICES[_w] = (20, 180)
+    PRICES[_w.replace(" Wheel", " Big Brake")] = (45, 320)
     PRICES[_w.replace(" Wheel", " Sport Wheel")] = (25, 230)
     PRICES[_w.replace(" Wheel", " Brake")] = (10, 90)
 for _k in ("Door", "Front Door", "Rear Door"):
@@ -109,6 +114,35 @@ def shocks(m, g):
         for side, sz in (("Left", 1), ("Right", -1)):
             m.add(f"{side} {where} Shock", "Round", (ax + R * 0.45, G + R * 1.45, sz * zc), (4, R * 1.1, 4), (0.85, 0.75, 0.10),
                   region=GEAR, part=f"{where} Shocks")
+
+
+def perf_brakes(m, g):
+    """Big brake kit (aftermarket): a bigger drilled disc and a big caliper in the car's brake color, at each corner;
+    swaps the stock brake. Clearly bigger and brighter than stock, seen through the rims."""
+    R, wz, tw = g["R"], g["wz"], g["tw"]
+    col = g.get("brake_color", (0.95, 0.75, 0.05))
+    for where, ax in (("Front", g["axf"]), ("Rear", g["axr"])):
+        for side, sz in (("Left", 1), ("Right", -1)):
+            zc = sz * (wz - tw * 0.2)
+            part = f"{side} {where} Big Brake"
+            m.add(f"{part} Disc", "Round", (ax, G + R, zc), (R * 1.45, 2.4, R * 1.45), (0.70, 0.70, 0.72), region=GEAR,
+                  rot=(90, 0, 0), part=part)
+            m.add(f"{part} Caliper", "Box", (ax - R * 0.46, G + R * 1.28, zc), (10, 11, 6.5), col, region=GEAR, part=part,
+                  edge=1, steps=1, smooth=True)
+
+
+def transmission_oilpan(m, d):
+    """Every car's gearbox and oil pan (the official cars all have both): the oil pan under the block, the gearbox
+    behind it (rear drive: in line, the driveshaft runs on from its tail; front drive: a transaxle across the car)."""
+    e, b, s = d["e"], d["b"], d["s"]
+    m.add("Oil Pan", "Box", (e + 2 * s, b + 1 * s - 3.5 * s, 0), (52 * s, 7 * s, 34 * s), (0.22, 0.22, 0.24), region=ENGINE,
+          edge=1, steps=1, smooth=True)
+    if d.get("rwd", True):
+        m.add("Transmission", "Box", (e - 32 * s - 15 * s, b + 11 * s, 0), (30 * s, 20 * s, 22 * s), (0.62, 0.62, 0.60),
+              region=GEAR, edge=2, steps=1, smooth=True)
+    else:
+        m.add("Transmission", "Box", (e - 32 * s - 8 * s, b + 13 * s, 0), (16 * s, 22 * s, 40 * s), (0.62, 0.62, 0.60),
+              region=GEAR, edge=2, steps=1, smooth=True)
 
 
 # ---- upgrades ----
@@ -187,7 +221,26 @@ def window_tint(m):
     return names
 
 
-def chrome_bumpers(m):
+# Full-range pass (2026-12-13): modern cars get carbon bumpers instead of chrome (chrome stays on trucks, vans,
+# SUVs and the retro/muscle cars); roadsters get a trunk rack instead of a roof rack; minivans a bug deflector
+# instead of a hood scoop. Matched on the model name so trims follow.
+CHROME_OK = ("Mustang", "Charger", "Challenger", "Camaro", "GTO", "Firebird", "Crown Victoria", "Chrysler 300",
+             "PT Cruiser", "HHR", "SSR", "Thunderbird", "Prowler", "Impala")
+ROADSTERS = ("MX-5", "Prowler", "Thunderbird", "Corvette", "Ford GT", "Chevrolet SSR")
+MINIVANS = ("Grand Caravan", "Odyssey", "Sienna", "Freestar", "Uplander", "Sedona")
+CARBON = (0.13, 0.13, 0.15)
+
+
+def carbon_bumpers(m, g):
+    return g["kind"] == "car" and not any(k in m.name for k in CHROME_OK)
+
+
+def chrome_bumpers(m, g=None):
+    if g is not None and carbon_bumpers(m, g):
+        for where in ("Front", "Rear"):
+            copy_piece(m, f"{where} Bumper", f"{where} Carbon Bumper", color=list(CARBON), paint=False,
+                       part=f"{where} Carbon Bumper")
+        return
     for where in ("Front", "Rear"):
         b = piece(m, f"{where} Bumper")
         if tuple(b["color"]) == CHROME and not b["paint"]:
@@ -241,6 +294,39 @@ def roof_rack(m, g):
         m.add(f"{side} Roof Rail", "Box", ((a + b) / 2, yt + 1.2, sz * zr), (b - a, 2.4, 2.4), BLACK, part="Roof Rack")
     for i, x in enumerate((a + 8, b - 8)):
         m.add(f"Roof Crossbar {i + 1}", "Box", (x, yt + 3.4, 0), (3, 2, 2 * zr + 4), (0.25, 0.25, 0.27), part="Roof Rack")
+
+
+def trunk_rack(m, g):
+    """Roadsters: a chrome luggage rack on the deck lid instead of roof rails."""
+    lo, hi = part_box(m, g["trunk"])
+    a, b = lo[0] + 4, hi[0] - 6
+    half = min((hi[2] - lo[2]) / 2 - 8, 26)
+    for side, sz in (("Left", 1), ("Right", -1)):
+        y = surface_y(m, [g["trunk"]], (a + b) / 2, sz * half) - 0.3
+        m.add(f"{side} Trunk Rack Rail", "Round", ((a + b) / 2, y + 2.2, sz * half), (1.6, b - a, 1.6), CHROME,
+              rot=(0, 0, 90), part="Trunk Rack")
+        for x in (a + 2, b - 2):
+            m.add(f"{side} Trunk Rack Foot {int(x)}", "Box", (x, y + 1, sz * half), (2.4, 2, 2.4), BLACK, part="Trunk Rack")
+    for i, x in enumerate((a + (b - a) * 0.3, a + (b - a) * 0.7)):
+        y = surface_y(m, [g["trunk"]], x, 0) - 0.3
+        m.add(f"Trunk Rack Slat {i + 1}", "Round", (x, y + 2.2, 0), (1.4, 2 * half, 1.4), CHROME, rot=(90, 0, 0),
+              part="Trunk Rack")
+
+
+def bug_deflector(m):
+    """Minivans: a smoked shield along the hood's front edge (the scoop's place in the kit)."""
+    h = piece(m, "Hood")
+    lo, hi = part_box(m, "Hood")
+    y = None
+    for back in (3, 5, 8, 12, 16):
+        x = hi[0] - back
+        y = surface_y(m, ["Hood"], x, 0) if h["shape"] == "Shell" else hi[1]
+        if y is not None:
+            break
+    if y is None:
+        x, y = hi[0] - 3, hi[1]
+    m.add("Bug Deflector", "Box", (x, y + 2.2, 0), (2, 4.4, (hi[2] - lo[2]) * 0.86), TINT, finish=GLASSF,
+          rot=(0, 0, -25), part="Bug Deflector", edge=1, steps=1, smooth=True)
 
 
 def fuzzy_dice(m, g):
@@ -300,6 +386,25 @@ def nitrous(m, g, d):
            region=ENGINE, part="Nitrous Lines")
 
 
+# Full-range pass (2026-12-13): sport compacts, tuner and sports cars get the nitrous kit too (muscle cars set
+# g["nitrous"] in their builders). Matched on the model name so trims follow.
+NITROUS_TOO = ("Honda Civic", "Cobalt", "Impreza WRX", "MINI Cooper", "Corvette", "Dodge Caliber", "Mazda3",
+               "Nissan Sentra", "Focus ZX3", "Volkswagen Jetta", "Scion xB", "Prowler", "MX-5", "Chevrolet SSR",
+               "Thunderbird", "Pontiac Sunfire", "Chevrolet Impala", "Chrysler 300")
+
+
+def nitrous_spot(m, g, d):
+    """Where the bottle goes on a car whose builder didn't say: across the floor just behind the front seat backs
+    (the rear footwell, or the shelf behind a two-seater's seats); the line's firewall step sits ahead of the seats."""
+    sb = piece(m, "Left Seat Back")
+    cu = piece(m, "Left Seat")
+    x = sb["pos"][0] - sb["size"][0] / 2 - 9
+    y = cu["pos"][1] - cu["size"][1] / 2
+    g["nitrous"] = (x, y, 0)
+    if "firewall" not in g:
+        g["firewall"] = min(cu["pos"][0] + cu["size"][0] / 2 + 34, d["e"] - 18 * d["s"] - 12)
+
+
 # ---- the whole set ----
 
 def add_kit(m, g, d):
@@ -308,20 +413,26 @@ def add_kit(m, g, d):
     truck = kind in ("truck", "suv", "van")
     brakes(m, g)
     fuel_tank(m, g)
-    if truck:
-        shocks(m, g)
+    transmission_oilpan(m, d)
+    perf_brakes(m, g)
+    shocks(m, g)  # every car: struts or shocks at each corner (trucks: the lift kit swaps them)
     headers(m, d)
     if g.get("side_pipes"):
         side_pipes(m, g)
     perf_radiator(m)
-    hood_scoop(m, g)
+    if any(k in m.name for k in MINIVANS):
+        bug_deflector(m)
+    else:
+        hood_scoop(m, g)
     if g.get("spoiler"):
         rear_spoiler(m, g)
+    if not g.get("nitrous") and any(k in m.name for k in NITROUS_TOO):
+        nitrous_spot(m, g, d)
     if g.get("nitrous"):
         nitrous(m, g, d)
     sport_wheels(m)
     window_tint(m)
-    chrome_bumpers(m)
+    chrome_bumpers(m, g)
     bucket_seats(m)
     if truck:
         lift_kit(m, g)
@@ -331,19 +442,27 @@ def add_kit(m, g, d):
     fuzzy_dice(m, g)
     cb_antenna(m, g)
     tow_hitch(m, g)
-    roof_rack(m, g)
+    if any(k in m.name for k in ROADSTERS) and g.get("trunk"):
+        trunk_rack(m, g)
+    else:
+        roof_rack(m, g)
+    tuner.add(m, g, d)   # bolt-on tuner and heavy-duty parts (tuner.py)
     cabin.add(m, g, d)   # the INTERIOR tab parts (cabin.py)
 
 
 SWAPS = [("Radiator", ["Performance Radiator"]), ("Exhaust Manifold", ["Headers"]), ("Muffler", ["Side Pipes"]),
          ("Hood", ["Hood Scoop"]), ("Front Bumper", ["Front Chrome Bumper"]), ("Rear Bumper", ["Rear Chrome Bumper"]),
+         ("Front Bumper", ["Front Carbon Bumper"]), ("Rear Bumper", ["Rear Carbon Bumper"]),
          ("Seats", ["Bucket Seats"]), ("Side Windows", ["Window Tint"]), ("Rear Window", ["Window Tint"]),
          ("Front Shocks", ["Lift Kit"]), ("Rear Shocks", ["Lift Kit"])] + \
-        [(w, [w.replace(" Wheel", " Sport Wheel")]) for w in WHEELS] + cabin.SWAPS
+        [(w, [w.replace(" Wheel", " Sport Wheel")]) for w in WHEELS] + \
+        [(w.replace(" Wheel", " Brake"), [w.replace(" Wheel", " Big Brake")]) for w in WHEELS] + cabin.SWAPS
 CUSTOM = {"Performance Radiator", "Headers", "Side Pipes", "Hood Scoop", "Front Chrome Bumper", "Rear Chrome Bumper",
           "Bucket Seats", "Window Tint", "Lift Kit", "Rear Spoiler", "Roll Bar", "Light Bar", "Fuzzy Dice", "CB Antenna",
-          "Tow Hitch", "Roof Rack", "Nitrous Bottle", "Nitrous Lines"} | {w.replace(" Wheel", " Sport Wheel") for w in WHEELS} | \
-         cabin.CUSTOM
+          "Tow Hitch", "Roof Rack", "Nitrous Bottle", "Nitrous Lines", "Front Carbon Bumper", "Rear Carbon Bumper",
+          "Trunk Rack", "Bug Deflector"} | {w.replace(" Wheel", " Sport Wheel") for w in WHEELS} | \
+         {w.replace(" Wheel", " Big Brake") for w in WHEELS} | \
+         cabin.CUSTOM | tuner.CUSTOM
 
 
 def parts_of(m):
@@ -449,7 +568,8 @@ def bolts_for(m, g, part):
     if part == "Tailgate":
         lo, hi = box([part])
         return face(lo, hi, 0, -1, [(0.12, 0.1), (0.12, 0.9)])  # x face: u = y, v = z (bottom hinges)
-    if part in ("Front Bumper", "Rear Bumper", "Front Chrome Bumper", "Rear Chrome Bumper"):
+    if part in ("Front Bumper", "Rear Bumper", "Front Chrome Bumper", "Rear Chrome Bumper", "Front Carbon Bumper",
+                "Rear Carbon Bumper"):
         lo, hi = box([part])
         sign = 1 if "Front" in part else -1
         return face(lo, hi, 0, sign, [(0.5, 0.22), (0.5, 0.78)])
@@ -477,6 +597,12 @@ def bolts_for(m, g, part):
     if part == "Muffler":
         lo, hi = box(["Muffler"])
         return face(lo, hi, 1, -1, [(0.5, 0.5)])
+    if part == "Oil Pan":
+        lo, hi = box()
+        return face(lo, hi, 1, -1, [(0.15, 0.15), (0.85, 0.15), (0.15, 0.85), (0.85, 0.85), (0.5, 0.1), (0.5, 0.9)])
+    if part == "Transmission":
+        lo, hi = box()
+        return face(lo, hi, 1, -1, [(0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75)])
     if part == "Driveshaft":
         lo, hi = box()
         return face(lo, hi, 1, -1, [(0.5, 0.04)])
@@ -521,6 +647,17 @@ def bolts_for(m, g, part):
             lo, hi = box([f"{side} Light Bar Foot"])
             out += face(lo, hi, 0, -1, [(0.5, 0.5)], inset=0.5)
         return out
+    if part == "Trunk Rack":
+        out = []
+        for side in ("Left", "Right"):
+            for p in m.pieces:
+                if p["name"].startswith(f"{side} Trunk Rack Foot"):
+                    lo, hi = box([p["name"]])
+                    out += face(lo, hi, 1, 1, [(0.5, 0.5)], inset=0.5)
+        return out
+    if part == "Bug Deflector":
+        lo, hi = box(["Bug Deflector"])
+        return face(lo, hi, 0, 1, [(0.5, 0.15), (0.5, 0.85)], inset=0.5)
     if part == "Roof Rack":
         out = []
         for i in (1, 2):
@@ -544,6 +681,9 @@ def bolts_for(m, g, part):
     if part == "Tow Hitch":
         lo, hi = box(["Hitch Receiver"])
         return face(lo, hi, 2, 1, [(0.75, 0.5)], inset=0.5) + face(lo, hi, 2, -1, [(0.75, 0.5)], inset=0.5)
+    tb = tuner.bolts(m, part, face, box)
+    if tb is not None:
+        return tb
     extra = g.get("extra_bolts", {}).get(part)
     if extra:
         return extra(m, part)
@@ -661,6 +801,10 @@ def add_rules(m, g):
         dep(w, "attach", [b])
         dep(w.replace(" Wheel", " Sport Wheel"), "attach", [b])
         dep(b, "remove", [w])
+        bb = w.replace(" Wheel", " Big Brake")
+        dep(w, "attach", [bb])
+        dep(w.replace(" Wheel", " Sport Wheel"), "attach", [bb])
+        dep(bb, "remove", [w])
     dep("Fuel Pump", "attach", ["Fuel Tank"])
     dep("Fuel Tank", "remove", ["Fuel Pump"])
     dep("Muffler", "attach", ["Exhaust Pipe"])
@@ -668,11 +812,17 @@ def add_rules(m, g):
     dep("Nitrous Lines", "attach", ["Nitrous Bottle", "Air Filter"])
     dep("Nitrous Bottle", "remove", ["Nitrous Lines"])
     dep("Air Filter", "remove", ["Nitrous Lines"])
+    dep("Oil Pan", "attach", ["Engine Block"])
+    dep("Engine Block", "remove", ["Oil Pan"])
+    dep("Transmission", "attach", ["Engine Block"])
+    dep("Transmission", "remove", ["Driveshaft"])
+    dep("Driveshaft", "attach", ["Transmission"])
     dep("Driveshaft", "attach", ["Rear Axle"])
     dep("Rear Axle", "remove", ["Driveshaft"])
     if g.get("spoiler") == "trunk":
         dep("Rear Spoiler", "attach", [g["trunk"]])
         dep(g["trunk"], "remove", ["Rear Spoiler"])
+    tuner.deps(dep, g)
     for part, kind, names in list(g.get("deps", [])) + list(getattr(m, "cabin_deps", [])):
         dep(part, kind, names)
     m.rules = rules

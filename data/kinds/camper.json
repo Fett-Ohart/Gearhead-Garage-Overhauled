@@ -6,5 +6,28 @@
  "tires": "camper", "prices": "car", "size": "normal", "length": 320,
  "engine": false, "hitch": true, "interior": true,
  "tabs": {"engine": "UTILITY"},
- "engines": [], "decal_spots": []
+ "engines": [], "decal_spots": [],
+ "standard": {"min_upgrades": 6, "stock": [
+   ["Shell", "shell|body|walls|canvas"],
+   ["Door", "door"],
+   ["Windows", "window"],
+   ["Axle", "axle"],
+   ["Wheels", "wheel"],
+   ["Brakes", "brake"],
+   ["Hitch", "coupler|tongue|pin box|hitch|jacks"],
+   ["Lights", "tail ?light|marker"],
+   ["Wiring", "plug|wiring"],
+   ["Battery", "batter"],
+   ["Propane", "propane"],
+   ["Bed", "bed|bunk"],
+   ["Kitchen", "sink|stove|galley|kitchen"],
+   ["Cooler", "fridge|icebox"],
+   ["Cabinets", "cabinet|wardrobe"],
+   ["Inside lights", "inside light"]], "upgrades": [
+   ["Power", "solar|generator"],
+   ["Comfort", "air conditioner|\\bac\\b|awning|fridge"],
+   ["Wheels", "wheel|moon|cap"],
+   ["Lights", "led|light"],
+   ["Carrying", "rack|basket"],
+   ["Interior", "wood|fridge|cabinet"]]}
 }
