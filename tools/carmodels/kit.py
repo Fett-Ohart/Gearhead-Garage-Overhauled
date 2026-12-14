@@ -18,6 +18,7 @@ from parts import *  # noqa: F401,F403
 from dress import dress  # noqa: E402
 from depth import depth  # noqa: E402
 import cabin  # noqa: E402
+import tuner  # noqa: E402
 from parts import ENGINE, GEAR, BODY, G, ARCH, GRAY, DARK, BLACK, CHROME, RED, WHITE, AMBER, GLASS, GLASSF, LIGHT, GRILLE  # noqa
 
 TINT = (0.10, 0.12, 0.14)
@@ -47,6 +48,7 @@ PRICES = {
     "Liftgate": (25, 180), "Back Door": (25, 180), "Sliding Door": (25, 180), "Spare Tire Carrier": (10, 70),
 }
 PRICES.update(cabin.PRICES)
+PRICES.update(tuner.PRICES)
 for _w in WHEELS:
     PRICES[_w] = (20, 180)
     PRICES[_w.replace(" Wheel", " Big Brake")] = (45, 320)
@@ -444,6 +446,7 @@ def add_kit(m, g, d):
         trunk_rack(m, g)
     else:
         roof_rack(m, g)
+    tuner.add(m, g, d)   # bolt-on tuner and heavy-duty parts (tuner.py)
     cabin.add(m, g, d)   # the INTERIOR tab parts (cabin.py)
 
 
@@ -459,7 +462,7 @@ CUSTOM = {"Performance Radiator", "Headers", "Side Pipes", "Hood Scoop", "Front 
           "Tow Hitch", "Roof Rack", "Nitrous Bottle", "Nitrous Lines", "Front Carbon Bumper", "Rear Carbon Bumper",
           "Trunk Rack", "Bug Deflector"} | {w.replace(" Wheel", " Sport Wheel") for w in WHEELS} | \
          {w.replace(" Wheel", " Big Brake") for w in WHEELS} | \
-         cabin.CUSTOM
+         cabin.CUSTOM | tuner.CUSTOM
 
 
 def parts_of(m):
@@ -678,6 +681,9 @@ def bolts_for(m, g, part):
     if part == "Tow Hitch":
         lo, hi = box(["Hitch Receiver"])
         return face(lo, hi, 2, 1, [(0.75, 0.5)], inset=0.5) + face(lo, hi, 2, -1, [(0.75, 0.5)], inset=0.5)
+    tb = tuner.bolts(m, part, face, box)
+    if tb is not None:
+        return tb
     extra = g.get("extra_bolts", {}).get(part)
     if extra:
         return extra(m, part)
@@ -816,6 +822,7 @@ def add_rules(m, g):
     if g.get("spoiler") == "trunk":
         dep("Rear Spoiler", "attach", [g["trunk"]])
         dep(g["trunk"], "remove", ["Rear Spoiler"])
+    tuner.deps(dep, g)
     for part, kind, names in list(g.get("deps", [])) + list(getattr(m, "cabin_deps", [])):
         dep(part, kind, names)
     m.rules = rules
