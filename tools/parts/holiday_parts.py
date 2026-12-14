@@ -329,7 +329,9 @@ def bunny_tail(P, M, sp):
 MAKERS = [("Reindeer Antlers", antlers), ("Reindeer Nose", nose), ("Roof String Lights", roof_lights),
           ("Grille Wreath", wreath), ("Pumpkin Hood Ornament", pumpkin), ("Cobweb", cobweb), ("Parade Flags", parade_flags),
           ("Bunny Ears", bunny_ears), ("Bunny Tail", bunny_tail), ("Cupid Hood Ornament", cupid), ("Heart Lights", heart_lights)]
-SWAPS = [("Reindeer Nose", "Grille Wreath"), ("Pumpkin Hood Ornament", "Cupid Hood Ornament")]
+# one swap group for the front ornaments (a nose or wreath on the grille, a pumpkin or cupid on the hood): official kits
+# are short of the 32 swap bits once the INTERIOR tab and class accessories take theirs, so all four share one bit
+SWAP_GROUP = ("Reindeer Nose", "Grille Wreath", "Pumpkin Hood Ornament", "Cupid Hood Ornament")
 
 
 def add(kit, ctx, mounts):
@@ -351,10 +353,9 @@ def add(kit, ctx, mounts):
         ctx.mount(node, *on)
         made.append((name, pid))
     ids = dict(made)
-    for a, b in SWAPS:
-        if a in ids and b in ids:
-            bit = fitlib.free_mutex_bit(fitlib.car_parts(ctx, kit))
-            if not bit: continue
-            for p in kit.parts:
-                if p["id"] in (ids[a], ids[b]): p["mutex"] |= bit
+    group = [ids[n] for n in SWAP_GROUP if n in ids]
+    if len(group) > 1:
+        bit = fitlib.free_mutex_bit(fitlib.car_parts(ctx, kit))
+        for p in kit.parts:
+            if bit and p["id"] in group: p["mutex"] |= bit
     return [n for n, _ in made]
