@@ -2,13 +2,15 @@ import math, kit
 from kit import INK
 def G(f,base,dark,light=None,cx=0.4,cy=0.3): return f.grad(base,dark,light or base,cx,cy)
 def sailor_cap(f,cx,cy,hrx,hry):
-    f.shape([(cx-hrx+6,cy-80),(cx-hrx+16,cy-150),(cx,cy-164),(cx+hrx-16,cy-150),(cx+hrx-6,cy-80),(cx,cy-90)],G(f,"#ffffff","#c8ccd8"),6)
-    f.shape([(cx-hrx-6,cy-74),(cx-hrx,cy-104),(cx,cy-112),(cx+hrx,cy-104),(cx+hrx+6,cy-74),(cx,cy-82)],G(f,"#f4f4f8","#b8bcc8"),6)
+    f.shape([(cx-hrx+6,cy-80),(cx-hrx+16,cy-150),(cx,cy-164),(cx+hrx-16,cy-150),(cx+hrx-6,cy-80),(cx,cy-90)],G(f,"#d2d6e2","#7a8096"),6)
+    f.shape([(cx-hrx-6,cy-74),(cx-hrx,cy-104),(cx,cy-112),(cx+hrx,cy-104),(cx+hrx+6,cy-74),(cx,cy-82)],G(f,"#c8ccda","#767c92"),6)
     f.line([(cx-hrx+4,cy-96),(cx,cy-102),(cx+hrx-4,cy-96)],3,"#2a3a7a")
+def _mix(c,t,k): return "#"+"".join(f"{int(int(c[i:i+2],16)*(1-k)+int(t[i:i+2],16)*k):02x}" for i in (1,3,5))
 def hard_hat(col):
+    dk,lt=("#8a6a10","#fff2a0") if col=="#f4c430" else (_mix(col,"#000000",0.5),_mix(col,"#ffffff",0.45))  # shade in the hat's own color
     def h(f,cx,cy,hrx,hry):
-        f.shape(f.blob(cx,cy-74,hrx+40,22,16,0.02),G(f,col,"#8a6a10","#fff2a0",0.5,0.2),6)
-        f.shape([(cx-hrx,cy-80),(cx-hrx+6,cy-140),(cx-50,cy-180),(cx+50,cy-180),(cx+hrx-6,cy-140),(cx+hrx,cy-80),(cx,cy-88)],G(f,col,"#8a6a10","#fff2a0"),6)
+        f.shape(f.blob(cx,cy-74,hrx+40,22,16,0.02),G(f,col,dk,lt,0.5,0.2),6)
+        f.shape([(cx-hrx,cy-80),(cx-hrx+6,cy-140),(cx-50,cy-180),(cx+50,cy-180),(cx+hrx-6,cy-140),(cx+hrx,cy-80),(cx,cy-88)],G(f,col,dk,lt),6)
         f.line([(cx,cy-180),(cx,cy-92)],5); f.line([(cx-30,cy-176),(cx-34,cy-94)],3); f.line([(cx+30,cy-176),(cx+34,cy-94)],3)
     return h
 def mohawk(col,dark):
@@ -52,8 +54,8 @@ def headband(col):
         for x in (-40,0,40): f.ell(cx+x,cy-74,6,5,"#f4c430")
     return h
 def chef_hat(f,cx,cy,hrx,hry):
-    f.shape([(cx-hrx+8,cy-80),(cx-hrx+8,cy-120),(cx+hrx-8,cy-120),(cx+hrx-8,cy-80),(cx,cy-86)],"#ffffff",5)
-    for (x,y,r) in [(cx-50,cy-150,40),(cx,cy-168,44),(cx+50,cy-150,40)]: f.shape(f.blob(x,y,r,r*0.85,10,0.06),G(f,"#ffffff","#d0d0d8"),5)
+    f.shape([(cx-hrx+8,cy-80),(cx-hrx+8,cy-120),(cx+hrx-8,cy-120),(cx+hrx-8,cy-80),(cx,cy-86)],"#e2d8c4",5)
+    for (x,y,r) in [(cx-50,cy-150,40),(cx,cy-168,44),(cx+50,cy-150,40)]: f.shape(f.blob(x,y,r,r*0.85,10,0.06),G(f,"#ece4d2","#a0968a"),5)
 def cigar(f,cx,cy,hrx,hry,my,mw):
     x0,y0=cx+mw*0.7,my+4
     f.shape([(x0,y0-5),(x0+46,y0+8),(x0+44,y0+18),(x0-2,y0+5)],G(f,"#7a4a2a","#3a200e","#a8704a"),4)
