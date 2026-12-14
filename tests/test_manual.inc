@@ -446,3 +446,34 @@ TEST(manual_glossary_part_pictures) {  // L2: a turning picture strip per Parts 
         }
     CHECK(n > 100);
 }
+
+TEST(manual_long_contents_run_over_spreads) {  // a tab with more pages than one contents spread holds
+    nlohmann::json j = {{"tabs", {{{"id", "a"}, {"label", "A"}, {"sections", {"S", "T"}}}, {{"id", "b"}, {"label", "B"}, {"sections", {"U"}}}}}, {"pages", nlohmann::json::array()}};
+    for (int i = 0; i < 70; ++i)
+        j["pages"].push_back({{"id", "p" + std::to_string(i)}, {"tab", "a"}, {"section", i < 40 ? "S" : "T"}, {"title", "Page " + std::to_string(i)}, {"basics", {"x"}}});
+    j["pages"].push_back({{"id", "q"}, {"tab", "b"}, {"section", "U"}, {"title", "Q"}, {"basics", {"x"}}});
+    gh::Manual m;
+    std::string why;
+    CHECK(m.load(j, &why));
+    m.open("nowhere");
+    manual_click(m, "tab:a");
+    auto rows_shown = [&] { std::vector<std::string> v; for (const auto& s : m.spots()) if (s.id.rfind("page:", 0) == 0) v.push_back(s.id); return v; };
+    auto first = rows_shown();
+    CHECK(!first.empty() && first.size() < 70 && first.front() == "page:p0");
+    manual_click(m, "next");  // the rest of the contents, not the first page
+    auto second = rows_shown();
+    CHECK(m.page_id().empty() && !second.empty() && second.front() == "page:p" + std::to_string(first.size()));
+    size_t seen = first.size() + second.size();
+    while (seen < 70) { manual_click(m, "next"); auto r = rows_shown(); CHECK(!r.empty() && m.page_id().empty()); if (r.empty()) break; seen += r.size(); }
+    CHECK(seen == 70);
+    manual_click(m, "next");
+    CHECK(m.page_id() == "p0");  // then the pages
+    manual_click(m, "prev");
+    CHECK(m.page_id().empty());
+    manual_click(m, "tab:b");  // another list starts at its top
+    manual_click(m, "tab:a");
+    CHECK(rows_shown().front() == "page:p0");
+    manual_click(m, "next");
+    manual_click(m, "prev");
+    CHECK(rows_shown().front() == "page:p0");
+}
