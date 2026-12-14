@@ -316,12 +316,12 @@ def protection_up(m, kind):
 
 
 def tires_up(m, kind):
-    tyres = [p for p in _parts(m) if p.endswith(" Tire") and not m.rules.get(p, {}).get("custom") and not _needed_by_others(m, p)]
-    if not tyres:
+    tires = [p for p in _parts(m) if p.endswith(" Tire") and not m.rules.get(p, {}).get("custom") and not _needed_by_others(m, p)]
+    if not tires:
         return False
     word = "Knobby" if kind == "dirt" else "Sport"
     done = False
-    for t in tyres:
+    for t in tires:
         up = t[:-len("Tire")] + word + " Tire"
         if _has(m, up):
             continue

@@ -520,7 +520,7 @@ def atv_upgrades(m, *, utility=True):
         ups.append("Big-Bore Kit")
     mf = [p for p in m.pieces if p.get("part") == "Muffler"] or [p for p in m.pieces if p.get("part") == "Mufflers"]
     if mf:
-        for j, m0 in enumerate(mf[:2]):  # one can per silencer (the Banshee has two)
+        for j, m0 in enumerate(mf[:2]):  # one can per muffler (the Banshee has two)
             sfx = f" {j + 1}" if len(mf) > 1 else ""
             m.rnd(f"Slip-on Can{sfx}", (m0["pos"][0] - 2 * k, m0["pos"][1] + 1 * k, m0["pos"][2]), 6 * k, 22 * k, (0.12, 0.12, 0.13), axis="x",
                   region=ENGINE, finish=12, part="Slip-on Exhaust")
