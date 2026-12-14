@@ -1993,6 +1993,38 @@
    ]
   },
   {
+   "id": "diagnose",
+   "tab": "jobs",
+   "section": "Jobs",
+   "title": "Diagnose Jobs",
+   "basics": [
+    "Some customers only know the symptom: it clicks, it squeals, it pulls left. One part is bad but shows Good. Find it and fix it."
+   ],
+   "depth": [
+    "Pull what you suspect: a bad part shows Worn Out or Poor in the Parts Bin. Start Engine and the dyno give clues too.",
+    "Customers can be wrong: a pull can be a sticking brake.",
+    "Chains: one bad part can wreck another. Find the cause too or they come back.",
+    "Higher skill, fewer clues. The first wrong part is free; more cost pay."
+   ],
+   "pic": {
+    "file": "manual/pics/diagnose.png",
+    "caption": "A diagnose job: only the symptom."
+   },
+   "see": [
+    "job_help",
+    "start_engine"
+   ],
+   "words": [
+    "diagnose",
+    "symptom",
+    "fault",
+    "clicks",
+    "squeal",
+    "knock",
+    "hunt"
+   ]
+  },
+  {
    "id": "customer_book",
    "tab": "jobs",
    "section": "Jobs",
@@ -2195,6 +2227,7 @@
   "Deadlines grow with the work": "job_extras",
   "More bays": "shop_bays",
   "Shop bills": "bills",
-  "Owner mode": "bills"
+  "Owner mode": "bills",
+  "Diagnose jobs": "diagnose"
  }
 }

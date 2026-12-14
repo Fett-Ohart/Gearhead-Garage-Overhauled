@@ -1613,6 +1613,39 @@ def _(p):  # a necktie under #1 DAD
 
 
 # The pack: id, name, price, copies, unlock key ("" = on sale from the start).
+# Diagnose jobs (gap check N5): the "Shop Doctor" pack, a rare reward for a hard diagnosis (unlock decal:shop_doctor).
+DIAG = []
+def dg(name, title, w=96, h=96, price=10, copies=5, unlock='decal:shop_doctor'):
+    def wrap(fn):
+        assert name not in made, name
+        pen = Pen(w, h)
+        if w != h: pen.k = S * h / 100.0; pen.ox, pen.oy = 0, 0
+        fn(pen, w * 100.0 / h); pen.save(name); DIAG.append((name, title, price, copies, unlock)); return fn
+    return wrap
+@dg('diag_shop_doctor', 'Shop Doctor')
+def _(p, W):
+    p.arc(50, 50, 46, 0, 360, 6)
+    p.curve((30, 16), (26, 50), (40, 64), (50, 64), 5)    # stethoscope tubes
+    p.curve((70, 16), (74, 50), (60, 64), (50, 64), 5)
+    p.line([(50, 64), (50, 74)], 5)
+    p.ell(50, 80, 8); p.ell(50, 80, 4, fill=0)           # the chest piece
+    p.ell(30, 16, 4); p.ell(70, 16, 4)
+    p.line([(36, 38), (64, 38)], 7); p.line([(50, 24), (50, 52)], 7)  # a cross
+@dg('diag_heartbeat', 'Heartbeat', 192, 48)
+def _(p, W):
+    pts = [(4, 50), (W * 0.30, 50), (W * 0.36, 30), (W * 0.42, 74), (W * 0.48, 8), (W * 0.54, 92), (W * 0.60, 50), (W - 4, 50)]
+    p.line(pts, 7)
+@dg('diag_check_engine', 'Check Engine', 96, 96)
+def _(p, W):
+    p.rect(22, 34, 74, 70, r=4)
+    p.rect(30, 26, 54, 34); p.rect(74, 44, 86, 60); p.rect(10, 44, 22, 60)
+    p.rect(34, 42, 62, 62, fill=0)
+    text_at(p, 48, 52, '!', DJ, 26)
+    fit_at(p, 50, 86, 'CHECK', DJ, 14, 70)
+@dg('diag_good_ear', 'Good Ear', 192, 64)
+def _(p, W):
+    fit_at(p, W * 0.5, 50, 'I FIX WHAT I HEAR', DJ, 40)
+
 PACK = [
     ('pinstripe_scroll', 'Pinstripe Scroll', 15, 4, ''),
     ('pinstripe_double', 'Pinstripe Line', 10, 6, ''),
@@ -1627,7 +1660,7 @@ PACK = [
     ('dice', 'Lucky Dice', 10, 5, 'decal:dice'),
     ('horseshoe', 'Horseshoe', 10, 5, 'decal:horseshoe'),
 ] + [(img, name, 10, 5, '') for img, name, section in EMBLEMS] + [
-    (img, name, 15 if sec == 'flags' else 10, 10 if sec == 'flags' else 5, '') for img, name, sec, rc in EXTRA2] + BIKE + RIG + HOLIDAY2 + OFFROAD  # new lists go last: ids are 6000 + place
+    (img, name, 15 if sec == 'flags' else 10, 10 if sec == 'flags' else 5, '') for img, name, sec, rc in EXTRA2] + BIKE + RIG + HOLIDAY2 + OFFROAD + DIAG  # new lists go last: ids are 6000 + place
 RECOLOUR = {img: rc for img, name, sec, rc in EXTRA2}
 SECTION = {img: ('flags' if sec == 'shapes' else sec) for img, name, sec, rc in EXTRA2}
 SECTION.update({img: sec for img, name, sec in EMBLEMS})
@@ -1635,6 +1668,7 @@ SECTION.update({img: 'bikes' for img, *_ in BIKE})
 SECTION.update({img: 'offroad' for img, *_ in OFFROAD})
 SECTION.update({img: 'rigs' for img, *_ in RIG})
 SECTION.update({img: 'holiday' for img, *_ in HOLIDAY2})
+SECTION.update({img: 'unlocked' for img, *_ in DIAG})
 def section_of(img, unlock):
     if unlock: return 'unlocked'
     if img.startswith('speedway_'): return 'numbers'

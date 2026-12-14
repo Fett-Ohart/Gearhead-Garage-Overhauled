@@ -68,6 +68,9 @@ const std::vector<ExtraPaint>& extra_paints() {
         // Chapter 4 "Mud Season" payoffs: Beach Week and the Mud Bog
         {"dune_sand", "Dune Sand", {214 / 256.0f, 182 / 256.0f, 124 / 256.0f}},
         {"marsh_green", "Marsh Green", {44 / 256.0f, 100 / 256.0f, 74 / 256.0f}},
+        // Diagnose jobs (gap check N5): rare rewards for a hard diagnosis (diagnose.h hard_reward)
+        {"stethoscope_silver", "Stethoscope Silver", {140 / 256.0f, 165 / 256.0f, 190 / 256.0f}, "diag:hard"},
+        {"check_engine_amber", "Check Engine Amber", {255 / 256.0f, 176 / 256.0f, 0 / 256.0f}, "diag:hard"},
     };
     return list;
 }

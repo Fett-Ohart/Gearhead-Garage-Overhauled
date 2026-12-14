@@ -62,7 +62,9 @@ const std::vector<std::string> kCats = {
     "extra_upgrade", "extra_remove", "extra_rusty", "extra_wheels", "extra_perf", "extra_deadline", "rush", "smug_paint",
     "angry_deadline", "haggle_ask", "haggle_yes", "haggle_firm", "haggle_walk", "call", "call_pay", "mystery", "mystery_hint1",
     "mystery_hint2", "bad_short", "bad_check", "payback", "find_ask", "find_done", "find_expired", "holiday", "legend",
-    "legend_thank", "grownup", "tip", "extra_hp", "extra_handling", "twist", "pile_ask", "pile_sold", "pile_kept"};
+    "legend_thank", "grownup", "tip", "extra_hp", "extra_handling", "twist", "pile_ask", "pile_sold", "pile_kept",
+    "diag_symptom", "diag_where", "diag_hint1", "diag_hint2", "diag_hint3", "diag_listen", "diag_spot_on", "diag_ok", "diag_fumble",
+    "diag_tell", "diag_cold", "diag_last_shop", "diag_guess", "diag_comeback", "diag_comeback_done", "diag_root"};
 const std::vector<std::string> kJobSlots = {"lastcar", "mycar", "referrer", "part", "minutes", "fee", "offer", "price", "pay", "decal",
                                             "color", "wish", "upgrade", "rims", "tires", "hp", "handling", "where"};
 
@@ -1214,7 +1216,7 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
         int best = 0;
         for (int r = 1; r < 4; ++r) if (counts[r] > best) { best = counts[r]; region = r; }
     }
-    const bool mystery = !legacy_plain && follow.empty() && region != 2 && region != 0 && in.def && job.start.size() <= 6 &&
+    const bool mystery = !legacy_plain && !job.diag.is_object() && follow.empty() && region != 2 && region != 0 && in.def && job.start.size() <= 6 &&
                          st.counter - st.last_mystery >= 5 && rnd() < 0.12f;
     if (mystery) { t["mystery"] = true; t["region"] = region; st.last_mystery = st.counter; }
     if (!legacy_plain && job.fee >= 60 && st.counter - st.last_haggle >= 4 &&
@@ -1901,5 +1903,7 @@ std::vector<std::string> check_library(const Library& lib) {
         }
     return bad;
 }
+
+Ctx job_ctx(const Library& lib, const Job& j, const DressInput& in) { return ctx_for(lib, j, in); }
 
 }  // namespace gh::talk

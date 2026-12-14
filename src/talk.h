@@ -323,6 +323,9 @@ bool dress_visitor(const Library& lib, State& st, Job& job, const std::string& v
 struct Met { const Person* person; PersonLog log; };
 std::vector<Met> met_people(const Library& lib, const State& st);
 
+// The talking context of a dressed job (who, mood, family words), for lines said later (diagnose.h).
+Ctx job_ctx(const Library& lib, const Job& j, const DressInput& in);
+
 // C8: every line through every kind of customer. Problems as readable messages ("talk/moods.txt:12: ...").
 std::vector<std::string> check_library(const Library& lib);
 
