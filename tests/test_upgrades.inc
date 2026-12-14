@@ -148,6 +148,7 @@ TEST(upgrades_perf_scores_and_routes) {
         const std::string rim_name = racer ? "Alloy Rim" : "Chrome 5-Spoke";
         const int rim = named(d, "Front Left " + rim_name), tire = named(d, racer ? "Front Left Drag Slick Tire" : "Front Left Whitewall Tire");
         if (named(d, "Front Left Wheel") >= 0) {  // every car with wheels (not the Sleigh) takes rims and tires
+            if (rim < 0 || tire < 0) std::printf("  %s: no %s rim or tire\n", folder.c_str(), rim_name.c_str());
             CHECK(rim >= 0 && tire >= 0);
             if (rim >= 0 && tire >= 0) {
                 CHECK(!gh::upgrade_route(d, {tire}).has_value());
@@ -166,6 +167,7 @@ TEST(upgrades_perf_scores_and_routes) {
         for (int pass = 0; pass < 3; ++pass)
             for (const auto& pd : d.parts) {
                 if (!pd.custom || !pd.kit || all.is_fitted(pd.id)) continue;
+                if (!gh::talk::holiday_part_theme(pd.name).empty()) continue;   // seasonal fun, not an upgrade that pays
                 auto r = gh::upgrade_route(d, [&] { auto w = fitted; w.push_back(pd.id); return w; }());
                 if (!r) continue;
                 auto car = gh::upgraded_car(d, [&] { auto w = fitted; w.push_back(pd.id); return w; }());
@@ -519,4 +521,14 @@ TEST(perf_figures_every_vehicle_its_own) {
     if (hp_of("toyota_prius_2004") > 0) CHECK(hp_of("toyota_prius_2004") < hp_of("honda_civic"));
     gh::reset_vehicle_perf();
     gh::reset_kind_profiles();
+}
+
+TEST(perf_holiday_bolt_ons_are_only_a_little_looks) {
+    // "Mirror Bat Wings" must not count as a wing, a hood ornament not as a hood
+    for (const char* name : {"Mirror Bat Wings", "Pumpkin Hood Ornament", "Cupid Hood Ornament", "Reindeer Antlers", "Heart Lights"}) {
+        gh::PartDef d;
+        d.id = 180; d.name = name; d.custom = true; d.region = gh::Region::body;
+        const gh::PerfGain g = gh::perf_gain(d);
+        CHECK(g.hp == 0 && g.handling == 0 && g.comfort == 0 && g.looks == 1);
+    }
 }

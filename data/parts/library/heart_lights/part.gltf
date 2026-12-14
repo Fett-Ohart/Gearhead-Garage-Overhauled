@@ -1,0 +1,271 @@
+{
+"asset": {
+"version": "2.0",
+"generator": "tools/parts/make_library.py"
+},
+"scene": 0,
+"scenes": [
+{
+"name": "Heart Lights",
+"nodes": [
+0
+]
+}
+],
+"nodes": [
+{
+"name": "$heart_lights",
+"mesh": 0
+}
+],
+"meshes": [
+{
+"name": "$heart_lights",
+"primitives": [
+{
+"attributes": {
+"POSITION": 0,
+"NORMAL": 1,
+"TEXCOORD_0": 2
+},
+"material": 0
+},
+{
+"attributes": {
+"POSITION": 3,
+"NORMAL": 4,
+"TEXCOORD_0": 5
+},
+"material": 1
+},
+{
+"attributes": {
+"POSITION": 6,
+"NORMAL": 7,
+"TEXCOORD_0": 8
+},
+"material": 2
+}
+]
+}
+],
+"accessors": [
+{
+"bufferView": 0,
+"componentType": 5126,
+"count": 750,
+"type": "VEC3",
+"min": [
+-7.550136566162109,
+3.1190125942230225,
+-30.19317054748535
+],
+"max": [
+-2.3926124572753906,
+5.659830093383789,
+30.19318962097168
+]
+},
+{
+"bufferView": 1,
+"componentType": 5126,
+"count": 750,
+"type": "VEC3",
+"min": [
+-0.814465343952179,
+-0.9539077281951904,
+-0.9689855575561523
+],
+"max": [
+0.9999135136604309,
+0.9483141899108887,
+0.9689855575561523
+]
+},
+{
+"bufferView": 2,
+"componentType": 5126,
+"count": 750,
+"type": "VEC2"
+},
+{
+"bufferView": 3,
+"componentType": 5126,
+"count": 1620,
+"type": "VEC3",
+"min": [
+-7.374652862548828,
+-2.1103193759918213,
+-33.34939956665039
+],
+"max": [
+-1.3392142057418823,
+5.873857498168945,
+33.34939956665039
+]
+},
+{
+"bufferView": 4,
+"componentType": 5126,
+"count": 1620,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.7461875081062317,
+-0.9956481456756592
+],
+"max": [
+1.0,
+0.9972661137580872,
+0.9956481456756592
+]
+},
+{
+"bufferView": 5,
+"componentType": 5126,
+"count": 1620,
+"type": "VEC2"
+},
+{
+"bufferView": 6,
+"componentType": 5126,
+"count": 1296,
+"type": "VEC3",
+"min": [
+-5.671482086181641,
+-1.9428540468215942,
+-25.812049865722656
+],
+"max": [
+-1.8415716886520386,
+5.031953811645508,
+25.812049865722656
+]
+},
+{
+"bufferView": 7,
+"componentType": 5126,
+"count": 1296,
+"type": "VEC3",
+"min": [
+-1.0,
+-0.7461875081062317,
+-0.9956481456756592
+],
+"max": [
+1.0,
+0.9972661137580872,
+0.9956481456756592
+]
+},
+{
+"bufferView": 8,
+"componentType": 5126,
+"count": 1296,
+"type": "VEC2"
+}
+],
+"bufferViews": [
+{
+"buffer": 0,
+"byteOffset": 0,
+"byteLength": 9000,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 9000,
+"byteLength": 9000,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 18000,
+"byteLength": 6000,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 24000,
+"byteLength": 19440,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 43440,
+"byteLength": 19440,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 62880,
+"byteLength": 12960,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 75840,
+"byteLength": 15552,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 91392,
+"byteLength": 15552,
+"target": 34962
+},
+{
+"buffer": 0,
+"byteOffset": 106944,
+"byteLength": 10368,
+"target": 34962
+}
+],
+"materials": [
+{
+"name": "Steel",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.75,
+0.75,
+0.78,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Lamp",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.88,
+0.1,
+0.22,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+},
+{
+"name": "Lamp",
+"pbrMetallicRoughness": {
+"baseColorFactor": [
+0.98,
+0.55,
+0.7,
+1.0
+],
+"metallicFactor": 0.0,
+"roughnessFactor": 0.8
+}
+}
+],
+"buffers": [
+{
+"uri": "part.bin",
+"byteLength": 117312
+}
+]
+}
