@@ -1,0 +1,199 @@
+{
+ "about": "Bolt standard (Fett 2026-12-13: realistic for the game, sensible, not real-shop counts). Every part's bolt count must fall in its rule's range; the first rule whose words match the part name wins (whole words, case ignored; 'not' words veto, 'all' words must all be there). kinds: per vehicle kind ranges, else the rule's own. Enforced by tools/parts/bolt_standard.py and gh_tests (Enhanced vehicles; Original mode keeps the 1999 counts).",
+ "rules": [
+  {
+   "label": "No bolts needed",
+   "words": [
+    "glass",
+    "window",
+    "windows",
+    "windshield",
+    "tint",
+    "decal",
+    "decals",
+    "stripe",
+    "stripes",
+    "badge",
+    "dice",
+    "curtain",
+    "curtains",
+    "tire",
+    "tires",
+    "mattress",
+    "lens",
+    "sticker",
+    "flag",
+    "antenna",
+    "plugs",
+    "wires",
+    "caps",
+    "lug",
+    "floor",
+    "carpet",
+    "headliner",
+    "visor",
+    "mirror_glass"
+   ],
+   "min": 0,
+   "max": 99
+  },
+  {
+   "label": "Slip-on seat covers",
+   "words": [
+    "covers",
+    "cover"
+   ],
+   "min": 0,
+   "max": 99,
+   "all": [
+    "seat"
+   ]
+  },
+  {
+   "label": "Wheels",
+   "words": [
+    "wheel",
+    "wheels"
+   ],
+   "not": [
+    "steering",
+    "liner",
+    "liners",
+    "well",
+    "wells",
+    "lip",
+    "cover",
+    "covers",
+    "cap",
+    "caps",
+    "polish",
+    "fifth"
+   ],
+   "min": 4,
+   "max": 6,
+   "kinds": {
+    "rig": [
+     8,
+     10
+    ],
+    "rv": [
+     5,
+     10
+    ],
+    "camper": [
+     4,
+     6
+    ],
+    "bike": [
+     1,
+     3
+    ],
+    "offroad": [
+     3,
+     6
+    ],
+    "kart": [
+     3,
+     5
+    ],
+    "atv": [
+     4,
+     6
+    ],
+    "tractor": [
+     4,
+     10
+    ]
+   }
+  },
+  {
+   "label": "Panels and seats",
+   "words": [
+    "hood",
+    "door",
+    "doors",
+    "fender",
+    "fenders",
+    "bumper",
+    "trunk",
+    "tailgate",
+    "hatch",
+    "seat",
+    "seats",
+    "spoiler",
+    "wing",
+    "cowl",
+    "grille",
+    "skirt",
+    "skirts",
+    "fairing",
+    "fairings",
+    "quarter",
+    "roof",
+    "shell"
+   ],
+   "min": 4,
+   "max": 8,
+   "not": [
+    "panels",
+    "covers",
+    "cover",
+    "ornament",
+    "light",
+    "lights",
+    "bar",
+    "flare",
+    "flares",
+    "rack",
+    "vent",
+    "vents",
+    "air",
+    "top",
+    "beacon",
+    "lamp",
+    "lamps",
+    "rail",
+    "rails",
+    "basket",
+    "box",
+    "pod",
+    "cargo",
+    "tent",
+    "bag"
+   ],
+   "kinds": {
+    "bike": [
+     2,
+     8
+    ],
+    "kart": [
+     2,
+     8
+    ],
+    "atv": [
+     2,
+     8
+    ]
+   }
+  },
+  {
+   "label": "Big castings",
+   "words": [
+    "block",
+    "head",
+    "heads",
+    "crankcase",
+    "transmission",
+    "cylinders"
+   ],
+   "min": 4,
+   "max": 16
+  },
+  {
+   "label": "Everything else",
+   "words": [],
+   "min": 2,
+   "max": 16
+  }
+ ]
+}

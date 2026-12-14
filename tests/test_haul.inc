@@ -148,3 +148,52 @@ TEST(haul_check_ins_first_load_grime_and_fuel) {
     gh::Staff s = m.staff[0];
     CHECK(gh::haul::money(l, s, 0.15f).fuel < gh::haul::money(l, s, 0).fuel);
 }
+
+TEST(haul_driver_ranks_moving_on_and_dispatcher) {
+    gh::Mechanic m;
+    m.chapter5_opened = true;
+    auto d1 = haul_driver("drv_1", 0.6f, 0.9f);
+    d1.nature = gh::StaffNature::ambitious;
+    m.staff.push_back(d1);
+    HaulRng rnd;
+    // B5: loads make steps and ranks
+    gh::haul::Load l;
+    l.type = "van"; l.cargo = "Office paper"; l.to = "Harlan"; l.days = 1; l.pay = 3000;
+    int day = 1, ranked = 0;
+    for (int k = 0; k < 40; ++k) {
+        l.id = 100 + k; l.until = day + 5;
+        gh::haul::set_board(m, {l});
+        CHECK(gh::haul::start(m, "drv_1", 11, 0, l.id, day));
+        for (int g = 0; g < 10 && !gh::haul::trips(m).empty(); ++g)
+            for (const auto& e : gh::haul::day(m, ++day, [&] { return rnd(); }, [](int) { return 1.0f; }, [](int) { return true; }))
+                ranked += e.text.find(" now.") != std::string::npos;
+        for (auto& s : m.staff) s.waiting.clear();
+    }
+    CHECK(ranked >= 2 && m.staff[0].rank >= 2 && std::string(gh::haul::driver_rank_name(m.staff[0].rank)) != "Rookie");
+    // an ambitious Veteran with no loyalty moves on in time and sends loads later
+    m.staff[0].rank = 3; m.staff[0].loyalty = 0; m.staff[0].base_pay = 50; m.staff[0].share = 0.05f;
+    std::vector<std::string> news;
+    for (int w = 0; w < 200 && !m.staff.empty(); ++w)
+        for (const auto& n : gh::haul::weekly_people(m, day + 7 * w, [&] { return rnd(); })) news.push_back(n);
+    CHECK(m.staff.empty() && !news.empty() && news.back().find("own") != std::string::npos);
+    int friends = 0;
+    for (int dd = 0; dd < 200; ++dd) {
+        gh::haul::daily_board(m, 2000 + dd, 5, [&] { return rnd(); });
+        for (const auto& b : gh::haul::board(m)) friends += b.kind == "friend";
+        gh::haul::set_board(m, {});
+    }
+    CHECK(friends > 0);
+    // F3: dispatcher ads only with 3+ rigs, hire, pay effect, fire
+    const std::vector<std::pair<std::string, std::string>> faces = {{"dsp_001", "Marge"}};
+    for (int w = 0; w < 10; ++w) gh::haul::weekly_dispatcher_ads(m, 3000 + 7 * w, 2, [&] { return rnd(); }, faces);
+    CHECK(gh::haul::dispatcher_ads(m).empty());
+    for (int w = 0; w < 20 && gh::haul::dispatcher_ads(m).empty(); ++w) gh::haul::weekly_dispatcher_ads(m, 3200 + 7 * w, 3, [&] { return rnd(); }, faces);
+    CHECK(gh::haul::dispatcher_ads(m).size() == 1 && gh::haul::dispatch_pay(m) == 0);
+    CHECK(gh::haul::hire_dispatcher(m, 0, 3400) && gh::haul::dispatcher(m) && gh::haul::dispatcher(m)->name == "Marge");
+    const float dp = gh::haul::dispatch_pay(m);
+    CHECK(dp >= -0.1f && dp <= 0.08f);
+    auto back = gh::Mechanic::from_json(m.to_json());
+    CHECK(back && gh::haul::dispatcher(*back));
+    gh::haul::fire_dispatcher(m, 3500);
+    CHECK(!gh::haul::dispatcher(m));
+}

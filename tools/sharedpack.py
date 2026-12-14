@@ -32,6 +32,7 @@ STORE = os.environ.get('GH_SHARED_PACK', '/mnt/project-files/gearhead-rebuild-bu
 ZIPS = ['/mnt/project-files/gearhead.zip', '/mnt/project-files/gearhead-sounds-ai.zip']
 VERSION = 3   # bump when the entry format or the stage commands change
 CHUNK = 400 * 1000 * 1000
+CAP = int(2.6e9)   # the whole shared-pack folder (faces cache + one entry per stage is ~2.2 GB)
 KEEP = 1   # entries kept per stage: the project folder has a total size limit (about 10 GB), keep one copy
 SRC_LIST = os.path.join(HERE, 'sharedpack_remodel_src.txt')
 IGNORE = re.compile(r'(^|/)(__pycache__|\.git)(/|$)|\.pyc$')
@@ -202,8 +203,8 @@ def snapshot(pack, hashes=False):
 
 
 # ---------------------------------------------------------------- store
-def entries(stage):
-    d = os.path.join(STORE, f'v{VERSION}', stage)
+def entries(stage, version=None):
+    d = os.path.join(STORE, version or f'v{VERSION}', stage)
     if not os.path.isdir(d):
         return []
     out = []
@@ -507,14 +508,66 @@ def cmd_status(a):
                   f'{e["tar_size"] / 1e6:6.0f} MB  from {e["commit"][:8]}  ' + ('MATCHES' if bad is None else f'differs: {bad}'))
 
 
-def prune(stage, keep):
+def _unlink(p):
+    try:
+        os.unlink(p)
+        return True
+    except OSError:
+        return False
+
+
+def _drop(e):
+    for p in [e['_deps']] + [f'{e["_tar"]}.{i:03d}' for i in range(e.get('parts', 1))]:
+        _unlink(p)
+
+
+def prune(stage, keep, cap=CAP):
+    """Keeps the store small, whatever other threads did:
+    - this version's stage keeps its newest `keep` entries;
+    - every entry of an older VERSION (v1 < v2 ...) goes (newer code superseded it);
+    - leftover pieces with no deps.json and .part files older than 30 min go (an upload that died);
+    - then the oldest entries of any version go until the whole store is under `cap` bytes."""
     for e in entries(stage)[keep:]:
-        for p in [e['_deps']] + [f'{e["_tar"]}.{i:03d}' for i in range(e.get('parts', 1))]:
-            try:
-                os.unlink(p)
-            except OSError:
-                pass
+        _drop(e)
         log(f'pruned {stage} {e["key"]}')
+    if not os.path.isdir(STORE):
+        return
+    now = time.time()
+    for n in os.listdir(STORE):   # a faces cache upload that died
+        if n.startswith('.') and now - os.path.getmtime(os.path.join(STORE, n)) > 1800 and _unlink(os.path.join(STORE, n)):
+            log(f'pruned leftover {n}')
+    for v in os.listdir(STORE):
+        m = re.fullmatch(r'v(\d+)', v)
+        if not m:
+            continue
+        for st in os.listdir(os.path.join(STORE, v)):
+            d = os.path.join(STORE, v, st)
+            if not os.path.isdir(d):
+                continue
+            names = os.listdir(d)
+            keys = {n[:-len('.deps.json')] for n in names if n.endswith('.deps.json')}
+            for n in names:
+                p = os.path.join(d, n)
+                old = now - os.path.getmtime(p) > 1800
+                if int(m.group(1)) < VERSION and not n.startswith('.'):
+                    if _unlink(p):
+                        log(f'pruned old-version file {v}/{st}/{n}')
+                elif old and (n.startswith('.') or n.split('.')[0] not in keys):
+                    if _unlink(p):
+                        log(f'pruned leftover {v}/{st}/{n}')
+    allents = []
+    for v in os.listdir(STORE):
+        if re.fullmatch(r'v\d+', v):
+            for st in os.listdir(os.path.join(STORE, v)):
+                allents += entries(st, v)
+    total = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(STORE) for f in fs)
+    for e in sorted(allents, key=lambda e: e.get('time', 0)):
+        if total <= cap:
+            break
+        _drop(e)
+        total -= e.get('tar_size', 0)
+        log(f'pruned {e["stage"]} {e["key"]} (store over {cap / 1e9:.1f} GB)')
+    log(f'shared-pack store: {total / 1e9:.2f} GB')
 
 
 def cmd_prune(a):

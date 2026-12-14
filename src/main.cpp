@@ -4766,6 +4766,7 @@ int main(int argc, char** argv) {
         if (!haul_ready(rig)) t += "\nIt isn't road ready: every stock part has to be on, and in fair shape.";
         const size_t nb = gh::haul::board(m).size(), nd = gh::haul::drivers(m).size();
         t += "\n" + std::to_string(nb) + (nb == 1 ? " load" : " loads") + " on the board. " + std::to_string(nd) + (nd == 1 ? " driver" : " drivers") + " on the payroll.";
+        if (const gh::Staff* dsp = gh::haul::dispatcher(m)) t += " " + dsp->name + " runs dispatch.";
         show(gh::Dialog::message(gh::Dialog::Style::game, "Haul Board", t));
         for (const auto* s : gh::haul::drivers(m))  // E2/D3: check-ins waiting on you (yes = the first answer)
             for (const auto& q : s->waiting) {
@@ -4780,6 +4781,14 @@ int main(int argc, char** argv) {
             show(gh::Dialog::confirm(gh::Dialog::Style::game, "Your first load", "A shipper in Millbrook needs " + (haul_first.cargo.empty() ? std::string() : char(std::tolower(haul_first.cargo[0])) + haul_first.cargo.substr(1)) + " taken to " + haul_first.to +
                                      " today, and no driver is on the payroll yet. It pays $" + money(haul_first.pay) + ".\nDrive it yourself?",
                                      "haulfirst:" + std::to_string(rig.career_num)));
+        }
+        if (const auto da = gh::haul::dispatcher_ads(m); !da.empty() && !gh::haul::dispatcher(m)) {  // F3
+            const auto& a = da.front();
+            const std::string q = a.who.name + " answered your dispatcher ad.\nAsks $" + money(a.who.base_pay) +
+                                  " a week to pick every load, take the drivers' calls and keep the books.\nHire them?";
+            if (const gh::talk::Person* face = talk_lib.person(a.who.person); face && !face->portraits.empty())
+                show(gh::Dialog::job("Help Wanted", q, gh::talk::portrait(*face, "happy", pack), "", "$" + money(a.who.base_pay), "hauldsp:0", {"yes", "no"}, a.who.name));
+            else show(gh::Dialog::confirm(gh::Dialog::Style::game, "Help Wanted", q, "hauldsp:0"));
         }
         for (const auto& a : gh::haul::driver_ads(m)) {
             const bool greedy = a.who.base_pay > gh::haul::kFairBase * 1.5f;
@@ -4796,7 +4805,7 @@ int main(int argc, char** argv) {
                     show(gh::Dialog::confirm(gh::Dialog::Style::game, "Haul Board", "Put " + s->name + " in this rig?", "haulassign:" + s->id + ":" + std::to_string(rig.career_num)));
                     break;
                 }
-        if (me && gh::haul::player_picks(m) && !gh::haul::on_road(m, rig.career_num) && haul_ready(rig)) {
+        if (me && gh::haul::player_picks(m) && !gh::haul::dispatcher(m) && !gh::haul::on_road(m, rig.career_num) && haul_ready(rig)) {
             auto b = gh::haul::board(m);
             const bool sleeper = haul_sleeper(rig);
             for (int k = 0; k < 3; ++k) {
@@ -4809,6 +4818,7 @@ int main(int argc, char** argv) {
                 b.erase(b.begin() + i);
             }
         }
+        if (!gh::haul::dispatcher(m))
         show(gh::Dialog::confirm(gh::Dialog::Style::game, "Haul Board", gh::haul::player_picks(m) ? "You pick every load. Let the drivers pick their own again?"
                                                                                                 : "Drivers pick the best load for their rig on their own. Pick every load yourself instead?",
                                  "haulpick"));
@@ -8093,6 +8103,8 @@ int main(int argc, char** argv) {
                     }
             }
             if (kind == "haulpick" && button == "yes") gh::haul::set_player_picks(*m, !gh::haul::player_picks(*m));
+            if (kind == "hauldsp" && button == "yes" && gh::haul::hire_dispatcher(*m, 0, day))
+                show(gh::Dialog::message(gh::Dialog::Style::game, "Haul Board", gh::haul::dispatcher(*m)->name + " runs dispatch now: every load and every call from the road."));
             if (kind == "haulask") {  // a check-in answered: yes = the first choice
                 const auto c2 = arg.find(':');
                 if (c2 != std::string::npos) {
@@ -10306,7 +10318,7 @@ int main(int argc, char** argv) {
             for (auto& c : m.cars) if (c.career_num == cn) return &c;
             return nullptr;
         };
-        if (!gh::haul::player_picks(m)) {
+        if (!gh::haul::player_picks(m) || gh::haul::dispatcher(m)) {  // drivers pick, or the dispatcher does (F3)
             int out = int(gh::haul::trips(m).size());
             for (auto& c : m.cars) {
                 if (out >= gh::haul::max_out(m, 0)) break;
@@ -10359,6 +10371,18 @@ int main(int argc, char** argv) {
         int fresh = 0;
         for (const auto& a : gh::haul::driver_ads(m)) fresh += a.until == d + 10;
         if (fresh > 0) crew_news.push_back("Driver wanted: " + std::to_string(fresh) + (fresh == 1 ? " reply" : " replies") + ". Click Haul Board on a semi in the Car Lot.");
+        // B5 ranks, moving on, retiring; F3 the dispatcher's wage and replies (3+ rigs)
+        if (gh::haul::dispatcher(m)) { m.cash -= gh::haul::kDispatcherWeek; gh::add_stat(m, "spent", gh::haul::kDispatcherWeek); }
+        for (const auto& line : gh::haul::weekly_people(m, d, [] { return SDL_randf(); })) crew_news.push_back(line);
+        {
+            std::vector<std::pair<std::string, std::string>> dsp;
+            for (const auto& p : talk_lib.cast)
+                if (p.has_role("dispatcher") && !p.portraits.empty()) dsp.push_back({p.id, p.name});
+            const int rigs = int(std::count_if(m.cars.begin(), m.cars.end(), [&](const gh::OwnedCar& c) { return haul_is_rig(c); }));
+            const bool had = !gh::haul::dispatcher_ads(m).empty();
+            gh::haul::weekly_dispatcher_ads(m, d, rigs, [] { return SDL_randf(); }, dsp);
+            if (!had && !gh::haul::dispatcher_ads(m).empty()) crew_news.push_back("A dispatcher answered your ad. See the Haul Board.");
+        }
         const auto r = gh::haul::weekly(m, d);
         if (r.loads > 0 || r.breakdowns > 0) {
             std::string t = "Haul report: " + std::to_string(r.loads) + (r.loads == 1 ? " load" : " loads") + (r.late ? ", " + std::to_string(r.late) + " late" : "") +

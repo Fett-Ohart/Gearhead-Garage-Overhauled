@@ -18,6 +18,9 @@ import bikestyle  # noqa: E402
 import offroad_batch1  # noqa: E402
 import offroad_colors  # noqa: E402
 import bikeart  # noqa: E402
+import partlib_bike  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "parts"))
+import bolt_standard  # noqa: E402
 
 # makers' wordmarks for the off-road line-up (field, letters, edge, font, text), next to the bike makes
 bikeart.MAKES.update({
@@ -41,7 +44,7 @@ bikeart.MAKES.update({
 
 def offroad_art(m):
     bikeart.dress_bike(m)
-    assert len(m.pieces) <= 400, (m.name, len(m.pieces))
+    assert len(m.pieces) <= 1000, (m.name, len(m.pieces))  # Model Creator cap (kMaxPieces)
 
 # (folder, save id, min skill (1 = Handy), builder). Ids never change once shipped: saves refer to them.
 SHIPPED = list(offroad_batch1.VEHICLES)
@@ -79,6 +82,10 @@ def main(out, gh_remodel, only=()):
             if os.environ.get("GH_BIKE_STYLE", "1") != "0":
                 bikestyle.style(m)
             offroad_art(m)  # painted picture art: maker badges, lamp lenses, license plates (as the bikes)
+            if os.environ.get("GH_PARTS_LIBRARY", "1") != "0":   # detailed parts in the new kit style (as the bikes)
+                partlib_bike.detail_bike(m)
+            if os.environ.get("GH_BOLT_STANDARD", "1") != "0":   # every part's bolts in range (data/parts/bolt_standard.json)
+                bolt_standard.enforce(m, kind)
             real_name = m.name
             m.name = folder
             path = os.path.join(tmp, folder + ".json")

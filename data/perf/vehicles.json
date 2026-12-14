@@ -1146,6 +1146,13 @@
    "looks": 58,
    "comfort": -1
   },
+  "ironwood_crawler_1946": {
+   "class": "tractor",
+   "hp": 42,
+   "handling": 16,
+   "looks": 52,
+   "comfort": -1
+  },
   "jayco_jay_flight": {
    "class": "camper",
    "hp": -1,
