@@ -9245,7 +9245,7 @@
     },
     {
      "tag": 309,
-     "value": 0
+     "value": 67108864
     },
     {
      "tag": 310,
@@ -9486,6 +9486,66 @@
     {
      "tag": 309,
      "value": 0
+    },
+    {
+     "tag": 310,
+     "value": 0
+    },
+    {
+     "tag": 311,
+     "value": 1
+    },
+    {
+     "tag": 312,
+     "value": 0
+    }
+   ]
+  },
+  {
+   "record": [
+    {
+     "tag": 300,
+     "value": 193
+    },
+    {
+     "tag": 301,
+     "value": "Cupid Hood Ornament"
+    },
+    {
+     "tag": 302,
+     "value": 1
+    },
+    {
+     "tag": 303,
+     "value": 2
+    },
+    {
+     "tag": 304,
+     "value": "$cupid_hood_ornament"
+    },
+    {
+     "tag": 305,
+     "value": 2.0
+    },
+    {
+     "tag": 306,
+     "value": 16.0
+    },
+    {
+     "tag": 307,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 308,
+     "value": {
+      "bytes": 0
+     }
+    },
+    {
+     "tag": 309,
+     "value": 67108864
     },
     {
      "tag": 310,
