@@ -3922,25 +3922,13 @@ int main(int argc, char** argv) {
         }
     };
     // Sell pile (Enhanced customer talk): at a calm moment someone may ask to buy one part from the pile.
-    auto pile_def = [&](int car_id) -> const gh::CarDef* {  // the car models of pile parts, loaded once
-        static std::map<int, gh::CarDef> defs;
-        if (auto it = defs.find(car_id); it != defs.end()) return &it->second;
-        for (const auto& ci : car_infos)
-            if (ci.id == car_id) {
-                gh::CarDef def;
-                std::string err;
-                if (!gh::load_cardef(pack_for(ci.folder), ci.folder, def, err)) return nullptr;
-                return &defs.emplace(car_id, std::move(def)).first->second;
-            }
-        return nullptr;
-    };
     auto pile_check = [&]() {
         gh::Mechanic* m = mech();
         if (!m || !talk_on() || m->sandbox || m->job >= 0 || !m->random_job.is_null() || m->sell_pile.empty() || dlg.open()) return;
         const bool force = std::getenv("GH_PILE") != nullptr;  // tests: an ask at every calm moment
         if (!force && SDL_randf() >= 0.25f) return;
         std::vector<gh::talk::PileItem> items;
-        const gh::sellpile::DefFor def = pile_def;
+        const gh::sellpile::DefFor& def = pile_def;
         for (const auto& it : m->sell_pile) {
             gh::talk::PileItem pi;
             const gh::CarDef* d = pile_def(it.part.car_id);
