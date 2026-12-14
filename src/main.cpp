@@ -1192,6 +1192,14 @@ int main(int argc, char** argv) {
             wish_check_store = true;
         }
     };
+    // A traded part for a model you don't have goes onto the StoreRoom shelves when there's room (true: it did).
+    auto trade_to_shelf = [&](int car_id) {
+        gh::Mechanic* m = mech();
+        if (!m || !settings.updated()) return false;
+        const int n = gh::storeroom::move_leftovers(store_for, *m, car_id);
+        if (n > 0) wish_check_store = true;
+        return n > 0;
+    };
     // Shows the skill-up message when the mechanic has just moved up a level.
     auto check_skill = [&]() {
         gh::Mechanic* m = mech();
@@ -2794,14 +2802,33 @@ int main(int argc, char** argv) {
         if (d.sizes && settings.updated()) f = float(int(f * gh::tyre_price_factor(choice_size[tyre_choice], choice_wide[tyre_choice])));
         return f;
     };
+    // Enhanced StoreRoom (B3/B4): the Catalog and JunkYard can send what you buy straight onto the shelves.
+    bool buy_to_store = false;
+    auto buy_to_store_on = [&]() { return buy_to_store && settings.updated() && mech() && gh::storeroom::open(*mech()); };
+    const SDL_FRect store_to_rect{500, 452, 120, 18};  // under the Catalog book, right of Order Missing
     auto catalog_answer = [&](const std::string& purpose, const std::string& button) {
         if (purpose.rfind("buy:", 0) != 0 || button != "yes" || !car_state) return;
         const gh::PartDef* d = car_def.part(std::atoi(purpose.c_str() + 4));
         if (!d) return;
         const float cost = catalog_price(*d);
+        if (buy_to_store_on()) {  // refuse before paying when the shelves can't take it
+            const std::string why = gh::storeroom::room_for(store_for, *mech(), *d);
+            if (!why.empty()) { show(gh::Dialog::message(gh::Dialog::Style::game, "StoreRoom", why)); return; }
+        }
         if (!spend(cost)) return;
         gh::FittedPart bought{d->id, 3, true, SDL_randf() * 0.2f - 0.1f, 0};
         if (d->sizes && settings.updated()) { bought.size = choice_size[tyre_choice]; bought.wide = choice_wide[tyre_choice]; }
+        if (buy_to_store_on()) {
+            gh::OwnedPart op;
+            op.id = bought.id; op.car_id = car_def.id; op.condition = 3; op.wiggle = bought.wiggle; op.size = bought.size; op.wide = bought.wide;
+            gh::storeroom::put(store_for, *mech(), op, "catalog");
+            gh::add_stat(*mech(), "parts_bought");
+            gh::add_stat(*mech(), "spent_parts", int(cost));
+            sounds.play("sound/Sound16/misc/cashreg.wav");
+            shop.status = "Bought " + d->name + ", on the StoreRoom shelf";
+            save_mech();
+            return;
+        }
         shop.bin.push_back(bought);
         if (gh::Mechanic* m = mech()) {
             gh::add_stat(*m, "parts_bought");
@@ -2812,6 +2839,18 @@ int main(int argc, char** argv) {
         const std::string sz = d->sizes && settings.updated() ? gh::tyre_label(bought.size, bought.wide) : "";
         shop.status = "Bought " + (sz.empty() ? d->name : sz + " " + d->name);
         save_mech();
+    };
+    // The "Buy to" plate (B3/B4): where a bought part goes, the Parts Bin or the StoreRoom shelf. Lit gold for the StoreRoom.
+    auto draw_store_to = [&](SDL_FRect r) {
+        if (!settings.updated() || !mech() || !gh::storeroom::open(*mech())) return;
+        const bool on = buy_to_store_on();
+        set_rgba(card_edge, 255);
+        rect_at(ren, draw, r);
+        if (on) SDL_SetRenderDrawColor(ren, 150, 104, 20, 240); else set_rgba(card_fill, 220);
+        SDL_FRect in{r.x + 1, r.y + 1, r.w - 2, r.h - 2};
+        fill_at(ren, draw, in);
+        const std::string t = small_font().fit(on ? "Buy to: StoreRoom" : "Buy to: Parts Bin", int(r.w) - 6);
+        small_font().draw(draw, t, r.x + (r.w - float(small_font().width(t))) / 2, r.y + (settings.large_text ? 2.0f : 5.0f));
     };
     // Enhanced parts wishlist (wishlist.h): a star on each Catalog row, left of the price, stars the part.
     auto catalog_star_rect = [&](int slot, const gh::PartDef& d) {
@@ -4013,7 +4052,8 @@ int main(int argc, char** argv) {
                     note += std::string(note.empty() ? "" : "\n\n") + "Back in the shop you take a closer look: the " + o.part + " is " +
                             gh::trades::cond_word(o.cond) + ", not " + gh::trades::cond_word(o.told_cond) + ".";
                 if (!o.owned && o.bin_parts() > 0)
-                    note += std::string(note.empty() ? "" : "\n\n") + "It's in the Parts Bin, waiting for the day you work on a " +
+                    note += std::string(note.empty() ? "" : "\n\n") + (trade_to_shelf(o.car_id) ? std::string("It's on your StoreRoom shelf, waiting for the day you work on a ")
+                                                                                                    : std::string("It's in the Parts Bin, waiting for the day you work on a ")) +
                             gh::talk::short_car_name(o.car, o.car_id) + ".";
             } else {
                 m->cash += pending_fee;
@@ -4123,7 +4163,8 @@ int main(int argc, char** argv) {
                         job_offer->fee = haggle_trade->fee;
                         gh::add_stat(*m, "trades");
                         if (haggle_trade->bin_parts() > 0 && !haggle_trade->owned)
-                            said += std::string(said.empty() ? "" : "\n\n") + "The " + haggle_trade->part + " goes in the Parts Bin, waiting for the day you work on a " +
+                            said += std::string(said.empty() ? "" : "\n\n") + "The " + haggle_trade->part +
+                                    (trade_to_shelf(haggle_trade->car_id) ? " goes on your StoreRoom shelf" : " goes in the Parts Bin") + ", waiting for the day you work on a " +
                                     gh::talk::short_car_name(haggle_trade->car, haggle_trade->car_id) + ".";
                     }
                     haggle_trade.reset();
@@ -4269,6 +4310,10 @@ int main(int argc, char** argv) {
     };  // Enhanced: the wreck rows (set up with the lot's models below)
     float yard_part_r = 0;          // the part on show's half size (camera close-up for O1)
     gh::yardstock::Pull yard_pull;  // O1: the part being pulled off its wreck by the player, bolt by bolt
+    auto yard_store_to_rect = [&]() {  // B4: Buy to Parts Bin / StoreRoom, above Sell Pile in the junkyard view
+        const SDL_Rect& v = ui.current().view3d;
+        return SDL_FRect{float(v.x + v.w) - 124, float(v.y + v.h) - 50, 118, 20};
+    };
     auto yard_pull_rect = [&]() {   // O1: Pull It Yourself / Stop Pulling, right of Buy Whole Wreck
         const SDL_Rect& v = ui.current().view3d;
         return SDL_FRect{float(v.x) + 172, float(v.y + v.h) - 26, 116, 20};
@@ -4352,7 +4397,13 @@ int main(int argc, char** argv) {
         if (k >= list.size() || list[k] >= yard.size()) return;
         gh::OwnedPart op = yard[list[k]];
         const gh::PartDef* d = car_def.part(op.id);
-        if (!d || !spend(yard_cost(*d, op))) return;
+        if (!d) return;
+        const bool to_store = buy_to_store_on();
+        if (to_store) {
+            const std::string why = gh::storeroom::room_for(store_for, *mech(), *d);
+            if (!why.empty()) { show(gh::Dialog::message(gh::Dialog::Style::game, "StoreRoom", why)); return; }
+        }
+        if (!spend(yard_cost(*d, op))) return;
         if (settings.updated() && list[k] < enh_src.size()) {
             if (enh_src[list[k]].first < mech()->wrecks.size() && mech()->wrecks[enh_src[list[k]].first].rare && d->custom)
                 gh::add_stat(*mech(), "yard_rares");  // J7: a rare find bought
@@ -4361,7 +4412,12 @@ int main(int argc, char** argv) {
         } else {
             yard.erase(yard.begin() + long(list[k]));
         }
-        shop.bin.push_back({op.id, op.condition, true, op.wiggle, 0});
+        if (to_store) {
+            op.car_id = car_def.id;
+            gh::storeroom::put(store_for, *mech(), op, "junkyard");
+        } else {
+            shop.bin.push_back({op.id, op.condition, true, op.wiggle, 0});
+        }
         gh::add_stat(*mech(), "parts_bought");
         gh::add_stat(*mech(), "yard_parts");
         gh::add_stat(*mech(), "spent_parts", int(yard_cost(*d, op)));
@@ -7989,10 +8045,12 @@ int main(int argc, char** argv) {
                 gh::add_stat(*mech(), "trades");
                 gh::add_stat(*mech(), "earned", swap->cash);
                 sounds.play("sound/Sound16/misc/cashreg.wav");
+                const bool shelved = swap->bin_parts() > 0 && !swap->owned && trade_to_shelf(swap->car_id);
                 save_mech_raw();
                 std::string note = pile_swap_took;
                 if (swap->bin_parts() > 0 && !swap->owned)
-                    note += std::string(note.empty() ? "" : "\n\n") + "The " + swap->part + " goes in the Parts Bin, waiting for the day you work on a " +
+                    note += std::string(note.empty() ? "" : "\n\n") + "The " + swap->part + (shelved ? " goes on your StoreRoom shelf" : " goes in the Parts Bin") +
+                            ", waiting for the day you work on a " +
                             gh::talk::short_car_name(swap->car, swap->car_id) + ".";
                 if (!note.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, "Traded", note));
             } else if ((button == "yes" || button == "cash") && gh::sellpile::sell_one(*mech(), size_t(a.index), a.price)) {
@@ -9475,6 +9533,12 @@ int main(int argc, char** argv) {
             yard_pull_start();
             a = "yardpull";
         }
+        if (a.empty() && ui.current_name() == "junkyard" && settings.updated() && mech() && !yard_pull.on() &&
+            gh::storeroom::open(*mech()) && in_rect(yard_store_to_rect(), p)) {  // B4: where bought parts go
+            buy_to_store = !buy_to_store;
+            sounds.play(ui.click_sound());
+            a = "yardstoreto";
+        }
         if (a.empty() && ui.current_name() == "junkyard" && settings.updated() && mech() && !mech()->sell_pile.empty() &&
             in_rect(yard_pile_rect(), p)) {  // J5: the Sell Pile button in the view's corner
             yard_pile_start();
@@ -9554,6 +9618,11 @@ int main(int argc, char** argv) {
             find_typing = on_find;
             if (on_find) return;
             if (in_rect(order_rect, p) && !order_missing_list().empty()) { ask_order_missing(); return; }
+            if (in_rect(store_to_rect, p) && settings.updated() && mech() && gh::storeroom::open(*mech())) {  // B3: where bought parts go
+                buy_to_store = !buy_to_store;
+                sounds.play(ui.click_sound());
+                return;
+            }
             if (in_rect(tyre_rect, p) && tyre_choice_on()) {
                 sounds.play(ui.click_sound());
                 tyre_choice = (tyre_choice + 1) % kTyreChoices;
@@ -12662,6 +12731,7 @@ int main(int argc, char** argv) {
                 const std::string t = "Click a wreck to buy the whole thing.";
                 font_tiny.draw(draw, t, float(v3.x) + 8, float(v3.y + v3.h) - 18);
             }
+            if (settings.updated() && !yard_pull.on()) draw_store_to(yard_store_to_rect());  // B4
             if (settings.updated() && !yard_pull.on() && !mech()->sell_pile.empty()) {  // J5: Sell Pile (count), the card button look
                 const SDL_FRect r = yard_pile_rect();
                 set_rgba(card_edge, 255);
@@ -13218,6 +13288,7 @@ int main(int argc, char** argv) {
                 const std::string ot = "Order Missing";
                 small_font().draw(draw, ot, order_rect.x + (order_rect.w - float(small_font().width(ot))) / 2, order_rect.y + (settings.large_text ? 2.0f : 5.0f));
             }
+            draw_store_to(store_to_rect);
         }
         if (ui.current_name() == "auction" && mech() && auction_selling && settings.updated() && car_state) {
             // Enhanced: our car's dyno sheet on show for the buyers, in the view's top left corner

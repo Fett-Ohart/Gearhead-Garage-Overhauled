@@ -1519,7 +1519,8 @@
    "depth": [
     "Tires share a spot four to one. Blocks, hoods and frames take more, on the low shelves.",
     "It starts with 8 spots. More shelving grows it to 24, 48, 96 and 160.",
-    "Leftover parts move here when the last car of a model leaves."
+    "Leftover parts and traded parts for models you do not own move here.",
+    "Buy to: StoreRoom, in the Catalog and at the JunkYard, sends what you buy straight to the shelves."
    ],
    "pic": {
     "file": "manual/pics/storeroom.png",
