@@ -13,7 +13,18 @@
 #include "math3d.h"
 #include "model.h"
 
+namespace gh {
+struct Mechanic;
+struct OwnedCar;
+}  // namespace gh
+
 namespace gh::truckyard {
+
+// Your rigs and loose trailers in bay order (bay k = index k), at most m.truck_bays of them: own yard vehicles not
+// in the Workshop, not parked in a shop bay and not out hauling. A trailer rides behind its rig (and takes no bay)
+// when that rig is in the yard too. free_bays = the bays left over.
+std::vector<OwnedCar*> bay_cars(Mechanic& m);
+int free_bays(Mechanic& m);
 
 inline constexpr float kGround = -12.0f;
 inline constexpr float kPitch = 330.0f;     // z between stalls

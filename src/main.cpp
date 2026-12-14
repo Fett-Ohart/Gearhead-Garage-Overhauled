@@ -821,6 +821,9 @@ int main(int argc, char** argv) {
         car_infos = gh::list_cars(pack);
         for (auto& c : gh::list_cars(custom_pack))
             if (c.id >= 1000 && !gh::find_car(car_infos, c.id)) car_infos.push_back(std::move(c));
+        std::vector<int> yard;  // semis and trailers park in the Truck Yard, not the car lot
+        for (const auto& c : car_infos) if (gh::is_yard_vehicle(c)) yard.push_back(c.id);
+        gh::set_yard_car_ids(yard);
     };
     list_car_infos();
     std::vector<gh::Job> jobs = gh::load_jobs(pack);
@@ -2860,9 +2863,8 @@ int main(int argc, char** argv) {
     const SDL_FRect lotlist_rect{420, 452, 110, 20};  // Updated car lot: the Lot List (L3), right of For Sale
     const SDL_FRect lotphoto_rect{110, 452, 110, 20};  // and Photo (L10), left of it
     const SDL_FRect hitch_rect{540, 452, 90, 20};      // H1: Hitch Up / Unhitch, right of the Lot List (Enhanced)
-    const SDL_FRect ty_toggle_rect{89, 103, 100, 20};  // Enhanced: Truck Yard (on the car lot) / Car Lot (in the yard)
+    const SDL_FRect ty_toggle_rect{6, 452, 98, 20};  // Enhanced: Truck Yard (on the car lot) / Car Lot (in the yard), bottom left
     size_t hitch_next = 0;                              // H1: the next lot car Hitch Up tries first (cycles)
-    const SDL_FRect haul_rect{6, 452, 98, 20};         // G3 hauling: Haul Board, left of Photo, on an own semi
     bool lot_list_open = false;
     bool lot_photo_wanted = false;
     int lot_list_scroll = 0;
@@ -4674,15 +4676,7 @@ int main(int argc, char** argv) {
         for (const auto& p : rig.parts) on += p.bolted;
         return on >= stock && haul_condition(rig) >= 0.3f;
     };
-    gh::OwnedCar* haul_car_of = nullptr;  // set by haul_rig_shown
-    auto haul_rig_shown = [&]() -> gh::OwnedCar* {
-        gh::Mechanic* m = mech();
-        haul_car_of = nullptr;
-        if (!m || !settings.updated() || lot_overview || !car_gpu || !gh::haul::open(*m)) return nullptr;
-        auto lot = m->lot_cars();
-        if (lot_pos >= lot.size() || !haul_is_rig(*lot[lot_pos])) return nullptr;
-        return haul_car_of = lot[lot_pos];
-    };
+    gh::OwnedCar* haul_car_of = nullptr;  // the rig whose Haul Board is open (set by the Truck Yard button)
     // The Haul Board box chain for the semi on show: who drives it and what's on the road, then driver replies to
     // hire, a driver for this rig, loads to pick (when you pick them yourself), and the pick switch.
     auto haul_office = [&](gh::Mechanic& m, gh::OwnedCar& rig) {
@@ -4776,23 +4770,8 @@ int main(int argc, char** argv) {
     // Your rigs and loose trailers in bay order (bay k = index k). A trailer rides behind its rig when that rig is in
     // the yard too; one whose rig is in the Workshop stands in a bay of its own. Out hauling = not in the yard.
     auto ty_bay_cars = [&]() {
-        std::vector<gh::OwnedCar*> out;
         gh::Mechanic* m = mech();
-        if (!m) return out;
-        auto here = [&](const gh::OwnedCar& c) {
-            if (c.job_car || c.in_workshop || c.parked_bay >= 0 || gh::haul::on_road(*m, c.career_num)) return false;
-            const gh::CarInfo* info = gh::find_car(car_infos, c.car_id);
-            return info && gh::is_yard_vehicle(*info);
-        };
-        for (auto& c : m->cars) {
-            if (!here(c) || int(out.size()) >= m->truck_bays) continue;
-            bool riding = false;
-            if (c.towed_by > 0)
-                for (const auto& t : m->cars)
-                    if (&t != &c && t.career_num == c.towed_by && here(t)) { riding = true; break; }
-            if (!riding) out.push_back(&c);
-        }
-        return out;
+        return m ? gh::truckyard::bay_cars(*m) : std::vector<gh::OwnedCar*>{};
     };
     auto ty_build = [&]() {
         namespace ty = gh::truckyard;
@@ -4895,6 +4874,24 @@ int main(int argc, char** argv) {
         LotModel* lm = info ? lot_load(info->folder) : nullptr;
         return lm && lm->def_ok ? &lm->def : nullptr;
     };
+    // Room in the yard for one more of `def`: a free bay, or for a trailer, a rig in a bay with nothing behind it
+    // that can pull it (*behind = that rig, so the trailer is hitched on arrival).
+    auto ty_room_for = [&](const gh::CarDef& def, gh::OwnedCar** behind) {
+        gh::Mechanic* m = mech();
+        if (behind) *behind = nullptr;
+        if (!m) return false;
+        if (gh::truckyard::free_bays(*m) > 0) return true;
+        if (def.kind_id != "semi_trailer") return false;
+        for (gh::OwnedCar* r : ty_bay_cars()) {
+            if (gh::towed_behind(*m, *r)) continue;
+            const gh::CarDef* rd = ty_def(*r);
+            if (rd && gh::can_tow(*rd, def, &pack).ok) { if (behind) *behind = r; return true; }
+        }
+        return false;
+    };
+    auto ty_full_msg = [&]() {
+        show(gh::Dialog::message(gh::Dialog::Style::game, "* Truck Yard Full *", "Your Truck Yard is full. Sell a rig or trailer, or build more bays."));
+    };
     // Hitch Up pairs the vehicle on show with the first one in another bay it can couple to (rig and trailer, either
     // way round); Unhitch needs a free bay for the trailer.
     auto ty_hitch_find = [&](gh::OwnedCar*& tow, gh::OwnedCar*& t) {
@@ -4924,7 +4921,7 @@ int main(int argc, char** argv) {
         gh::OwnedCar* c = ty_car();
         if (!m || !c) return;
         if (gh::towed_behind(*m, *c)) {
-            if (int(ty_bay_cars().size()) >= m->truck_bays) {
+            if (gh::truckyard::free_bays(*m) <= 0) {
                 show(gh::Dialog::message(gh::Dialog::Style::game, "Truck Yard", "There's no free bay to park the trailer in. Sell something or build more bays first."));
                 return;
             }
@@ -4955,7 +4952,8 @@ int main(int argc, char** argv) {
                 show(gh::Dialog::message(gh::Dialog::Style::game, "Truck Yard", "Your customer's car is in the Workshop. Finish the job first."));
                 return;
             }
-            w->in_workshop = false;
+            if (!gh::is_yard_car_id(w->car_id) && int(m->lot_cars().size()) >= m->lot_size(settings.updated())) { lot_full_msg(); return; }
+            w->in_workshop = false;  // a car goes to the lot; a rig takes the bay this one leaves
         }
         want->in_workshop = true;
         want->parked = 0;
@@ -5098,9 +5096,14 @@ int main(int argc, char** argv) {
             show(gh::Dialog::message(gh::Dialog::Style::game, "Car Lot", "That's your customer's car. Finish the job first."));
             return;
         }
-        if (int(m->lot_cars().size()) >= m->lot_size(settings.updated())) { lot_full_msg(); return; }
+        gh::OwnedCar* behind = nullptr;
+        if (gh::is_yard_car_id(c->car_id)) {  // a semi or trailer goes out to the Truck Yard
+            const gh::CarDef* d = ty_def(*c);
+            if (!d || !ty_room_for(*d, &behind)) { ty_full_msg(); return; }
+        } else if (int(m->lot_cars().size()) >= m->lot_size(settings.updated())) { lot_full_msg(); return; }
         save_mech();
         c->in_workshop = false;
+        if (behind) gh::hitch(*m, *behind, *c);
         save_mech_raw();
         show_mech_car();
         sounds.play("sound/Sound16/ambient/cardepart.wav");
@@ -5118,7 +5121,14 @@ int main(int argc, char** argv) {
                                          "Your customer's car is in the Workshop. Finish the job first."));
                 return;
             }
-            w->in_workshop = false;  // the two swap places
+            if (gh::is_yard_car_id(w->car_id)) {  // a semi or trailer in the Workshop goes out to the Truck Yard
+                gh::OwnedCar* behind = nullptr;
+                const gh::CarDef* d = ty_def(*w);
+                if (!d || !ty_room_for(*d, &behind)) { ty_full_msg(); return; }
+                w->in_workshop = false;
+                if (behind) gh::hitch(*m, *behind, *w);
+            } else
+                w->in_workshop = false;  // the two swap places
         }
         want->in_workshop = true;
         want->parked = 0;  // worked on again: the dust comes off
@@ -5638,7 +5648,14 @@ int main(int argc, char** argv) {
             c.in_workshop = m->workshop_car() == nullptr;
             for (const auto& f : car_state->fitted()) c.parts.push_back({f.id, c.car_id, f.condition, f.wiggle, f.bolted, f.bolts_out, f.size, f.wide, f.lib});
             c.kit = gh::has_kit(car_def);
+            const bool to_yard = !c.in_workshop && gh::is_yard_vehicle(car_def);
+            gh::OwnedCar* behind = nullptr;
+            if (to_yard) ty_room_for(car_def, &behind);  // no free bay: a trailer hitches behind a rig
+            const int behind_num = behind ? behind->career_num : 0;
             m->cars.push_back(c);
+            if (behind_num)
+                for (auto& r : m->cars)
+                    if (r.career_num == behind_num) { gh::hitch(*m, r, m->cars.back()); break; }
             log_start(*m, m->cars.back(), "Bought at auction for " + log_price(float(price)) + ".");
             gh::note_car_bought(*m, c, float(price));
             save_paint_for(c);
@@ -5646,7 +5663,7 @@ int main(int argc, char** argv) {
             sounds.play("sound/Sound16/misc/cashreg.wav");
             show(gh::Dialog::message(gh::Dialog::Style::game, "Winning Bid!",
                 std::string("You've won the bid for this car! It's waiting for you in your ") +
-                (c.in_workshop ? "Workshop." : "Car Lot.")));
+                (c.in_workshop ? "Workshop." : to_yard ? "Truck Yard." : "Car Lot.")));
             check_skill();
             auction_note.clear();
             auction_after_hammer();
@@ -5695,7 +5712,9 @@ int main(int argc, char** argv) {
             show(gh::Dialog::message(gh::Dialog::Style::game, "* Bummer *", "You don't have the cash!"));
             return;
         }
-        if (lot_full()) { lot_full_msg(); return; }
+        if (gh::is_yard_vehicle(car_def)) {  // semis and trailers need a yard bay when the Workshop is taken
+            if (m->workshop_car() && !ty_room_for(car_def, nullptr)) { ty_full_msg(); return; }
+        } else if (lot_full()) { lot_full_msg(); return; }
         auction.player_bid();
         if (settings.auction_updated() && scene_gpu) {  // the staff spot the player's bid
             const gh::Vec3 eye = cam.eye();
@@ -5805,6 +5824,11 @@ int main(int argc, char** argv) {
             auto lot = m->lot_cars();
             lot_pos = lot.empty() ? 0 : std::min(lot_pos, lot.size() - 1);
             lot_show();
+        } else if (ui.current_name() == "truckyard") {
+            ty_build();
+            ty_bay = -1;
+            ty_cam = gh::truckyard::overview(m->truck_bays);
+            ty_glide = 1;
         } else if (was_workshop && ui.current_name() == "workshop") {
             show_mech_car();
             if (car_gpu) place_car();
@@ -5816,6 +5840,8 @@ int main(int argc, char** argv) {
         if (!m || !settings.updated() || m->sandbox || m->job >= 0 || !m->random_job.is_null() || m->buyer_deal.is_object()) return;
         std::vector<gh::OwnedCar*> listed;
         for (auto* c : m->lot_cars())
+            if (c->for_sale) listed.push_back(c);
+        for (auto* c : gh::truckyard::bay_cars(*m))  // rigs and trailers For Sale in the Truck Yard too
             if (c->for_sale) listed.push_back(c);
         const bool force = std::getenv("GH_BUYER") != nullptr;  // tests: a buyer at every calm moment
         if (listed.empty() || (!force && !gh::buyer_comes(m->jobs_since_buyer, SDL_randf()))) return;
@@ -9402,9 +9428,10 @@ int main(int argc, char** argv) {
                 }
                 return;
             }
-            if (c && in_rect(haul_rect, p) && haul_is_rig(*c) && gh::haul::open(*mech())) {
+            if (c && in_rect(lotphoto_rect, p) && haul_is_rig(*c) && gh::haul::open(*mech())) {
                 ui.mouse_up(-1, -1);
                 sounds.play(ui.click_sound());
+                haul_car_of = c;
                 haul_office(*mech(), *c);
                 return;
             }
@@ -9414,12 +9441,6 @@ int main(int argc, char** argv) {
                 ty_hitch_click();
                 return;
             }
-        }
-        if (ui.current_name() == "carlot" && in_rect(haul_rect, p) && haul_rig_shown()) {  // G3: the Haul Board
-            ui.mouse_up(-1, -1);
-            sounds.play(ui.click_sound());
-            haul_office(*mech(), *haul_car_of);
-            return;
         }
         if (ui.current_name() == "carlot" && in_rect(hitch_rect, p) && hitch_shown()) {
             ui.mouse_up(-1, -1);
@@ -10480,7 +10501,7 @@ int main(int argc, char** argv) {
         if (any_rig) gh::haul::weekly_driver_ads(m, d, [] { return SDL_randf(); }, faces);
         int fresh = 0;
         for (const auto& a : gh::haul::driver_ads(m)) fresh += a.until == d + 10;
-        if (fresh > 0) crew_news.push_back("Driver wanted: " + std::to_string(fresh) + (fresh == 1 ? " reply" : " replies") + ". Click Haul Board on a semi in the Car Lot.");
+        if (fresh > 0) crew_news.push_back("Driver wanted: " + std::to_string(fresh) + (fresh == 1 ? " reply" : " replies") + ". Click Haul Board on a semi in the Truck Yard.");
         const auto r = gh::haul::weekly(m, d);
         if (r.loads > 0 || r.breakdowns > 0) {
             std::string t = "Haul report: " + std::to_string(r.loads) + (r.loads == 1 ? " load" : " loads") + (r.late ? ", " + std::to_string(r.late) + " late" : "") +
@@ -13142,7 +13163,7 @@ int main(int argc, char** argv) {
                     font_std.draw(draw, t, r.x + (r.w - float(font_std.width(t))) / 2, r.y + std::floor((r.h - float(font_std.height())) / 2));
                 };
                 button(forsale_rect, deal_for(*c) ? "Buyer Waiting" : c->for_sale ? "For Sale" : "Put Up For Sale");
-                if (haul_is_rig(*c) && gh::haul::open(*mech())) button(haul_rect, "Haul Board");
+                if (haul_is_rig(*c) && gh::haul::open(*mech())) button(lotphoto_rect, "Haul Board");
                 if (const std::string h = ty_hitch_label(); !h.empty()) button(hitch_rect, h);
             }
         if (ui.current_name() == "workshop" && car_state) {
@@ -13743,16 +13764,6 @@ int main(int argc, char** argv) {
                                                    int(forsale_rect.w) - 6);
                 font_std.draw(draw, t, forsale_rect.x + (forsale_rect.w - float(font_std.width(t))) / 2,
                               forsale_rect.y + std::floor((forsale_rect.h - float(font_std.height())) / 2));
-            }
-            if (haul_rig_shown()) {  // G3: Haul Board on an own semi
-                const SDL_FRect r = haul_rect;
-                set_rgba(card_edge, 255);
-                rect_at(ren, draw, r);
-                set_rgba(card_fill, 220);
-                SDL_FRect in{r.x + 1, r.y + 1, r.w - 2, r.h - 2};
-                fill_at(ren, draw, in);
-                const std::string t = font_std.fit("Haul Board", int(r.w) - 6);
-                font_std.draw(draw, t, r.x + (r.w - float(font_std.width(t))) / 2, r.y + std::floor((r.h - float(font_std.height())) / 2));
             }
             if (hitch_shown()) {  // H1: Hitch Up / Unhitch
                 const SDL_FRect r = hitch_rect;

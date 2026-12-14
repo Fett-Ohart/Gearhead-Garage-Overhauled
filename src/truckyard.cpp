@@ -1,5 +1,9 @@
 #include "truckyard.h"
 
+#include "haul.h"
+#include "hitch.h"
+#include "mechanic.h"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -8,6 +12,32 @@
 #include "outdoor_build.h"
 
 namespace gh::truckyard {
+
+namespace {
+bool in_yard(Mechanic& m, const OwnedCar& c) {
+    return !c.job_car && !c.in_workshop && c.parked_bay < 0 && is_yard_car_id(c.car_id) && !haul::on_road(m, c.career_num);
+}
+std::vector<OwnedCar*> standing(Mechanic& m) {  // every yard vehicle that needs a bay of its own
+    std::vector<OwnedCar*> out;
+    for (auto& c : m.cars) {
+        if (!in_yard(m, c)) continue;
+        bool riding = false;
+        if (c.towed_by > 0)
+            for (const auto& t : m.cars)
+                if (&t != &c && t.career_num == c.towed_by && in_yard(m, t)) { riding = true; break; }
+        if (!riding) out.push_back(&c);
+    }
+    return out;
+}
+}  // namespace
+
+std::vector<OwnedCar*> bay_cars(Mechanic& m) {
+    auto out = standing(m);
+    if (int(out.size()) > m.truck_bays) out.resize(size_t(std::max(0, m.truck_bays)));
+    return out;
+}
+
+int free_bays(Mechanic& m) { return std::max(0, m.truck_bays - int(standing(m).size())); }
 namespace {
 
 using outdoor::Builder;

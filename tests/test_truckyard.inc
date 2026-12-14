@@ -1,4 +1,6 @@
 #include "truckyard.h"
+#include "hitch.h"
+#include "mechanic.h"
 
 TEST(truckyard_stalls_scenery_and_cameras) {
     using namespace gh::truckyard;
@@ -43,4 +45,26 @@ TEST(truckyard_stalls_scenery_and_cameras) {
     mech.truck_bays = 8;
     auto back2 = gh::Mechanic::from_json(mech.to_json());
     CHECK(back2 && back2->truck_bays == 8);
+}
+
+TEST(truckyard_bays_take_rigs_off_the_car_lot) {
+    gh::set_yard_car_ids({774, 900});  // a tractor and a trailer
+    gh::Mechanic m;
+    m.truck_bays = 4;
+    auto add = [&](int id, int num) { gh::OwnedCar c; c.car_id = id; c.career_num = num; m.cars.push_back(c); };
+    add(1, 1);    // a car: on the lot
+    add(774, 2);  // a rig: in bay 1
+    add(900, 3);  // a trailer hitched to it: rides behind, no bay of its own
+    add(774, 4);  // a second rig: bay 2
+    m.cars[2].towed_by = 2;
+    CHECK(m.lot_cars().size() == 1 && m.lot_cars()[0]->car_id == 1);
+    auto bays = gh::truckyard::bay_cars(m);
+    CHECK(bays.size() == 2 && bays[0]->career_num == 2 && bays[1]->career_num == 4);
+    CHECK(gh::truckyard::free_bays(m) == 2);
+    m.cars[1].in_workshop = true;  // the rig goes in: its trailer stands in a bay of its own
+    bays = gh::truckyard::bay_cars(m);
+    CHECK(bays.size() == 2 && bays[0]->career_num == 3 && gh::truckyard::free_bays(m) == 2);
+    m.truck_bays = 1;  // more vehicles than bays: only the bays' worth show
+    CHECK(gh::truckyard::bay_cars(m).size() == 1 && gh::truckyard::free_bays(m) == 0);
+    gh::set_yard_car_ids({});
 }
