@@ -42,6 +42,8 @@
 #include "talk.h"
 #include "jobs.h"
 #include "junkyard.h"
+#include "yardstock.h"
+#include "yardscene.h"
 #include "sellpile.h"
 #include "career.h"
 #include "standard.h"
@@ -2826,6 +2828,7 @@ int main(int argc, char** argv) {
         buyer_moment = true;
         for (auto& oc : m->cars)  // the cars waiting in the lot gather dust (Updated lot)
             if (!oc.in_workshop && !oc.job_car) oc.parked = std::min(99, oc.parked + 1);
+        m->yard_jobs = std::min(99, m->yard_jobs + 1);  // Enhanced JunkYard restocks every few paid jobs
         m->cars.erase(std::remove_if(m->cars.begin(), m->cars.end(), [](const gh::OwnedCar& c) { return c.job_car; }),
                       m->cars.end());
         m->job_start_bin.clear();
@@ -3135,10 +3138,27 @@ int main(int argc, char** argv) {
     gh::Camera yard_cam;
     std::vector<std::string> yard_hidden;  // every node except the part on show
     auto yard_scene = [&]() { static const char* n[3] = {"jyengine", "jybody", "jyrgear"}; return std::string(n[std::clamp(yard_area, 1, 3) - 1]); };
+    // Enhanced (yardstock.h): the yard is rows of wrecks of any model; what's on offer for the workshop car is the
+    // parts left on its model's wrecks, gathered here (enh_src: which wreck and part each came from).
+    gh::PartsBank enh_yard;
+    std::vector<std::pair<size_t, size_t>> enh_src;
+    auto yard_bank = [&]() -> gh::PartsBank& { return settings.updated() ? enh_yard : mech()->bank(car_def.id); };
+    auto gather_yard = [&]() {
+        enh_yard = {};
+        enh_yard.car_id = car_def.id;
+        enh_src.clear();
+        gh::Mechanic* m = mech();
+        if (!m || !car_state) return;
+        for (size_t w : gh::yardstock::wrecks_of(*m, car_def.id))
+            for (size_t i = 0; i < m->wrecks[w].parts.size(); ++i) {
+                enh_yard.yard.push_back(m->wrecks[w].parts[i]);
+                enh_src.push_back({w, i});
+            }
+    };
     auto yard_list = [&]() -> std::vector<size_t> {
         gh::Mechanic* m = mech();
         if (!m || !car_state) return {};
-        return gh::yard_parts(car_def, m->bank(car_def.id), yard_area);
+        return gh::yard_parts(car_def, yard_bank(), yard_area);
     };
     // The junkyard (Scenes JYEngine / JYBody / JYRGear): the area's used parts lie in a row on the ground from the
     // CamFocus marker, along the camera's track (play_01 to play_02); the camera looks at the current one from
@@ -3188,14 +3208,16 @@ int main(int argc, char** argv) {
         cam.distance = std::clamp(r * 3.0f, cam.min_distance, cam.max_distance);
         sounds.play("sound/Sound16/misc/zoom1.wav");
     };
+    std::function<void()> yard_rows_show;  // Enhanced: the wreck rows (set up with the lot's models below)
     auto yard_show = [&]() {  // lays out the shelf and points the junkyard camera at the current part
         yard_hidden.clear();
         shelf_hidden.clear();
         shelf_place.clear();
+        if (settings.updated() && yard_rows_show) { yard_rows_show(); return; }
         auto list = yard_list();
         if (list.empty()) return;
         yard_pos = std::min(yard_pos, list.size() - 1);
-        const auto& yard = mech()->bank(car_def.id).yard;
+        const auto& yard = yard_bank().yard;
         const gh::SceneMarker* p1 = scene_gpu ? scene.marker("play_01") : nullptr;
         const gh::SceneMarker* p2 = scene_gpu ? scene.marker("play_02") : nullptr;
         if (!p1 || !p2) {  // no shelf: the part on its own on black
@@ -3256,12 +3278,17 @@ int main(int argc, char** argv) {
         if (purpose.rfind("yard:", 0) != 0 || button != "yes" || !car_state || !mech()) return;
         auto list = yard_list();
         size_t k = size_t(std::atoi(purpose.c_str() + 5));
-        auto& yard = mech()->bank(car_def.id).yard;
+        auto& yard = yard_bank().yard;
         if (k >= list.size() || list[k] >= yard.size()) return;
         gh::OwnedPart op = yard[list[k]];
         const gh::PartDef* d = car_def.part(op.id);
         if (!d || !spend(gh::yard_price(*d, op))) return;
-        yard.erase(yard.begin() + long(list[k]));
+        if (settings.updated() && list[k] < enh_src.size()) {
+            gh::yardstock::take(*mech(), enh_src[list[k]].first, enh_src[list[k]].second);
+            gather_yard();
+        } else {
+            yard.erase(yard.begin() + long(list[k]));
+        }
         shop.bin.push_back({op.id, op.condition, true, op.wiggle, 0});
         gh::add_stat(*mech(), "parts_bought");
         gh::add_stat(*mech(), "yard_parts");
@@ -3303,7 +3330,7 @@ int main(int argc, char** argv) {
     std::vector<LotCar> lot_extra;
     struct LotModel { gh::Model model; std::shared_ptr<gh::GpuModel> gpu; gh::CarDef def; bool def_ok = false; };
     std::map<std::string, std::unique_ptr<LotModel>> lot_models;  // by folder; cleared when the art changes
-    auto lot_model = [&](const std::string& folder) -> LotModel* {
+    auto lot_load = [&](const std::string& folder) -> LotModel* {
         auto& lm = lot_models[folder];
         if (!lm) {
             lm = std::make_unique<LotModel>();
@@ -3365,7 +3392,7 @@ int main(int argc, char** argv) {
         if (!m || !settings.updated()) return false;
         const gh::OwnedCar* t = gh::towed_behind(*m, tow);
         const gh::CarInfo* info = t ? gh::find_car(car_infos, t->car_id) : nullptr;
-        LotModel* tm = info ? lot_model(info->folder) : nullptr;
+        LotModel* tm = info ? lot_load(info->folder) : nullptr;
         if (!tm) return false;
         // the models' front is -x: the hitch is at the tow vehicle's max x, the trailer's coupler at its min x
         const float len = tmx.x - tmn.x;
@@ -3410,7 +3437,7 @@ int main(int argc, char** argv) {
                 continue;
             }
             const gh::CarInfo* info = gh::find_car(car_infos, c.car_id);
-            LotModel* lm = info ? lot_model(info->folder) : nullptr;
+            LotModel* lm = info ? lot_load(info->folder) : nullptr;
             if (!lm) continue;
             LotCar lc;
             lot_make(c, lm, lc);
@@ -3461,7 +3488,7 @@ int main(int argc, char** argv) {
             gh::OwnedCar* o = lot[k];
             if (gh::towed_behind(*m, *o)) continue;
             const gh::CarInfo* info = gh::find_car(car_infos, o->car_id);
-            LotModel* om = info ? lot_model(info->folder) : nullptr;
+            LotModel* om = info ? lot_load(info->folder) : nullptr;
             if (!om || !om->def_ok) continue;
             if (gh::can_tow(car_def, om->def, &pack).ok) { tow = c; t = o; at = k; return true; }
             if (gh::can_tow(om->def, car_def, &pack).ok) { tow = o; t = c; at = k; return true; }
@@ -3504,6 +3531,152 @@ int main(int argc, char** argv) {
         for (size_t j = 0; j < now.size(); ++j)
             if (now[j] == tow) lot_pos = j;
         lot_show();
+    };
+    // Enhanced JunkYard rows (V4 pick and pull, yardscene.h): every wreck drawn in its slot with only the parts it
+    // still has, on cinder blocks; the camera walks the lane to the part on show, lit up gold.
+    struct YardDraw {
+        LotModel* lm = nullptr;
+        std::vector<std::string> hidden;
+        gh::Mat4 place;
+        std::shared_ptr<SDL_GPUTexture> tex;
+        std::shared_ptr<gh::GpuModel> blocks;
+        size_t wreck = 0;
+        float rest = 0;
+    };
+    std::vector<YardDraw> yard_draws;
+    std::shared_ptr<gh::GpuModel> yard_dress_gpu;
+    std::map<std::string, std::shared_ptr<SDL_GPUTexture>> yard_tex;  // weathered paint per wreck (slot, model, restock)
+    std::map<std::string, std::array<float, 4>> yard_lit;              // the part on show, lit up
+    int yard_draw_on = -1;                                              // its wreck's draw
+    auto lot_model = [&](const gh::CarInfo& info) -> LotModel* {
+        auto& lm = lot_models[info.folder];
+        if (!lm) {
+            lm = std::make_unique<LotModel>();
+            std::string err;
+            if (!gh::load_model(pack_for(info.folder), "cars/" + info.folder + "/" + info.folder + ".gltf", lm->model, err, draw.upscaled())) {
+                SDL_Log("yard wreck: %s", err.c_str());
+                return nullptr;
+            }
+            lm->def_ok = gh::load_cardef(pack_for(info.folder), info.folder, lm->def, err);
+            lm->gpu = r3d.upload(lm->model);
+        }
+        return lm->gpu && lm->def_ok ? lm.get() : nullptr;
+    };
+    auto yard_wreck_hidden = [&](const LotModel& lm, const gh::YardWreck& w) {
+        gh::Auto a(lm.def);
+        std::vector<gh::FittedPart> parts;
+        for (const auto& p : w.parts) parts.push_back({p.id, p.condition, true, p.wiggle, 0, p.size, p.wide, p.lib});
+        a.set_fitted(parts);
+        return a.hidden_nodes();
+    };
+    auto yard_build = [&]() {  // every wreck's draw (on entering, after a restock)
+        yard_draws.clear();
+        gh::Mechanic* m = mech();
+        if (!m) return;
+        if (!yard_dress_gpu) {
+            auto dirt = pack.load_image("scenes/jybody/dirt.png");
+            std::vector<std::array<float, 3>> cols;
+            for (const auto& c : paint_colors) cols.push_back({c[0], c[1], c[2]});
+            yard_dress_gpu = r3d.upload(gh::make_yard_dressing(dirt ? &*dirt : nullptr, cols));
+        }
+        if (yard_tex.size() > 64) yard_tex.clear();
+        for (size_t i = 0; i < m->wrecks.size(); ++i) {
+            const gh::YardWreck& w = m->wrecks[i];
+            const gh::CarInfo* info = gh::find_car(car_infos, w.car_id);
+            LotModel* lm = info ? lot_model(*info) : nullptr;
+            if (!lm) continue;
+            YardDraw yd;
+            yd.lm = lm;
+            yd.wreck = i;
+            yd.hidden = yard_wreck_hidden(*lm, w);
+            yd.rest = gh::rest_height(lm->model, yd.hidden, aftermarket_meshes(lm->def));
+            yd.place = gh::yard_slot_place(w.slot, lm->model.center(), yd.rest);
+            const std::string key = std::to_string(w.slot) + ":" + std::to_string(w.car_id) + ":" + std::to_string(w.arrived);
+            auto& t = yard_tex[key];
+            if (!t) {
+                static const gh::Rgb kOld[] = {{0.55f, 0.12f, 0.08f}, {0.15f, 0.30f, 0.20f}, {0.18f, 0.25f, 0.45f}, {0.70f, 0.62f, 0.40f},
+                                               {0.35f, 0.33f, 0.30f}, {0.60f, 0.40f, 0.12f}, {0.80f, 0.78f, 0.70f}, {0.30f, 0.18f, 0.12f}};
+                const uint32_t seed = uint32_t(w.slot * 131 + w.car_id * 7 + w.arrived * 977);
+                gh::PaintTex pt;
+                pt.weather(lm->model, kOld[seed % 8], 1.0f, seed);
+                pt.dust(lm->model, 0.5f, seed + 1);
+                t = r3d.upload_texture(pt.img);
+            }
+            yd.tex = t;
+            yd.blocks = blocks_for(lm->gpu, lm->model, yd.hidden, yd.rest, &lm->def.wheels);
+            yard_draws.push_back(std::move(yd));
+        }
+    };
+    // The part on show as one record (the new UI's yard tag card reads it; today's screen draws the same fields).
+    struct YardTag { bool ok = false; gh::OwnedPart part; std::string name; float price = 0, new_value = 0; int condition = 0, n = 0, count = 0, row = 0, car_id = -1; bool rare = false; };
+    auto yard_tag = [&]() {
+        YardTag t;
+        gh::Mechanic* m = mech();
+        auto list = yard_list();
+        if (!m || list.empty() || yard_pos >= list.size()) return t;
+        const gh::OwnedPart& op = yard_bank().yard[list[yard_pos]];
+        const gh::PartDef* d = car_def.part(op.id);
+        if (!d) return t;
+        t.ok = true;
+        t.part = op;
+        t.name = d->name;
+        t.price = gh::yard_price(*d, op);
+        t.new_value = gh::part_value(*d, 3, 0);
+        t.condition = op.condition;
+        t.n = int(yard_pos) + 1;
+        t.count = int(list.size());
+        t.car_id = car_def.id;
+        if (settings.updated() && list[yard_pos] < enh_src.size() && enh_src[list[yard_pos]].first < m->wrecks.size()) {
+            const gh::YardWreck& w = m->wrecks[enh_src[list[yard_pos]].first];
+            t.row = w.slot / gh::yardstock::kPerRow;
+            t.rare = w.rare;
+        }
+        return t;
+    };
+    yard_rows_show = [&]() {  // points the camera at the part on show, or over the yard when there's none
+        yard_lit.clear();
+        yard_draw_on = -1;
+        gh::Mechanic* m = mech();
+        if (!m) return;
+        for (auto& yd : yard_draws)  // a part may have been pulled since
+            if (yd.wreck < m->wrecks.size()) {
+                yd.hidden = yard_wreck_hidden(*yd.lm, m->wrecks[yd.wreck]);
+                yd.blocks = blocks_for(yd.lm->gpu, yd.lm->model, yd.hidden, yd.rest, &yd.lm->def.wheels);
+            }
+        auto list = yard_list();
+        yard_cam.fov_y = 0.75f;
+        yard_cam.min_distance = 40;
+        yard_cam.max_distance = 9000;
+        if (list.empty()) {  // the whole yard from above the gate
+            yard_cam.target = {-1100, gh::kYardGround, 0};
+            yard_cam.yaw = 0.55f;
+            yard_cam.pitch = 0.42f;
+            yard_cam.distance = 3900;
+            return;
+        }
+        yard_pos = std::min(yard_pos, list.size() - 1);
+        if (list[yard_pos] >= enh_src.size()) return;
+        const size_t w = enh_src[list[yard_pos]].first;
+        const gh::PartDef* d = car_def.part(enh_yard.yard[list[yard_pos]].id);
+        for (size_t i = 0; i < yard_draws.size(); ++i) if (yard_draws[i].wreck == w) yard_draw_on = int(i);
+        if (yard_draw_on < 0 || !d) return;
+        const YardDraw& yd = yard_draws[size_t(yard_draw_on)];
+        yard_lit[d->mesh] = {1.0f, 0.82f, 0.15f, 1};
+        gh::Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+        for (const auto& dp : yd.lm->model.parts) {
+            if (dp.node != d->mesh) continue;
+            for (uint32_t i = dp.first; i < dp.first + dp.count && i < yd.lm->model.vertices.size(); ++i) {
+                const float* v = yd.lm->model.vertices[i].pos;
+                lo = {std::min(lo.x, v[0]), std::min(lo.y, v[1]), std::min(lo.z, v[2])};
+                hi = {std::max(hi.x, v[0]), std::max(hi.y, v[1]), std::max(hi.z, v[2])};
+            }
+        }
+        if (lo.x > hi.x) { lo = yd.lm->model.min; hi = yd.lm->model.max; }
+        const float r = std::max(30.0f, gh::length(hi - lo) * 0.5f), car_r = yd.lm->model.radius();
+        yard_cam.target = yd.place.point((lo + hi) * 0.5f);
+        yard_cam.yaw = 3.14159265f - 0.55f;  // from the lane on the far side of the row
+        yard_cam.pitch = 0.34f;
+        yard_cam.distance = std::clamp(r * 4.0f, car_r * 1.3f, car_r * 2.6f);
     };
     // Moves the own workshop car out to the lot (Put Car In Lot).
     auto put_in_lot = [&]() {
@@ -5714,7 +5887,7 @@ int main(int argc, char** argv) {
                 custom_pack.open(custom_root);
                 list_car_folders();
                 list_car_infos();
-                lot_models.clear();
+                lot_models.clear(); yard_draws.clear();
             }
             if (action == "goto:signin") sign_out();
             else save_mech();
@@ -5736,7 +5909,24 @@ int main(int argc, char** argv) {
             refresh_hidden();
             if (ui.current_name() == "junkyard" && mech() && car_state) {
                 set_scene(yard_scene());
-                gh::stock_yard(car_def, mech()->bank(car_def.id), [] { return SDL_randf(); });
+                if (settings.updated()) {  // Enhanced: rows of wrecks of any model (yardstock.h)
+                    gh::Mechanic* m = mech();
+                    std::vector<const gh::CarInfo*> pool;
+                    for (const gh::CarInfo* ci : gh::auction_pool(car_infos, m->skill, true))
+                        if (gh::vehicle_open(*ci, *m) && gh::vehicle_in_season(*ci, current_month())) pool.push_back(ci);
+                    std::vector<int> wanted;  // the models on the lot and in the workshop
+                    for (const auto& oc : m->cars) if (!oc.job_car && std::find(wanted.begin(), wanted.end(), oc.car_id) == wanted.end()) wanted.push_back(oc.car_id);
+                    if (std::find(wanted.begin(), wanted.end(), car_def.id) == wanted.end()) wanted.push_back(car_def.id);
+                    const int came = gh::yardstock::restock(*m, pool, pile_def, [] { return SDL_randf(); }, wanted);
+                    const int fresh = gh::yardstock::new_count(*m);
+                    m->yard_seen = m->yard_stamp;
+                    gather_yard();
+                    yard_build();
+                    SDL_Log("junkyard: %d wrecks (%d came in, %d new), %d parts for the %s", int(m->wrecks.size()), came, fresh,
+                            int(enh_yard.yard.size()), car_def.name.c_str());
+                } else {
+                    gh::stock_yard(car_def, mech()->bank(car_def.id), [] { return SDL_randf(); });
+                }
                 save_mech();
                 yard_pos = 0;
                 yard_show();
@@ -6515,7 +6705,7 @@ int main(int argc, char** argv) {
                     }
                 }
             }
-            lot_models.clear();
+            lot_models.clear(); yard_draws.clear();
             if (ui.current_name() == "carlot" && mech()) lot_build_extra(mech()->lot_cars());
         }
         SDL_Log("art: %s", settings.art.c_str());
@@ -7262,7 +7452,7 @@ int main(int argc, char** argv) {
         if (a.empty() && ui.current_name() == "junkyard" && car_state && mech() && in_view3d(p)) {
             auto list = yard_list();
             if (!list.empty()) {
-                const gh::OwnedPart& op = mech()->bank(car_def.id).yard[list[yard_pos]];
+                const gh::OwnedPart& op = yard_bank().yard[list[yard_pos]];
                 if (const gh::PartDef* d = car_def.part(op.id))
                     dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Buy Part", "This " + d->name + " will cost you $" +
                                               money(gh::yard_price(*d, op)) + ". Do you want to buy it?",
@@ -8409,7 +8599,8 @@ int main(int argc, char** argv) {
             }
         const SDL_Rect& v3 = ui.current().view3d;
         const bool in_yard = ui.current_name() == "junkyard";
-        if (v3.w > 0 && car_gpu && (!in_yard || !yard_list().empty())) {
+        const bool yard_rows = in_yard && settings.updated();  // Enhanced: the wreck rows (yardscene.h)
+        if (v3.w > 0 && car_gpu && (!in_yard || yard_rows || !yard_list().empty())) {
             // Draw at the real pixel size of the view window, then place it in 640x480 coordinates.
             int ow = 0, oh = 0;
             SDL_GetCurrentRenderOutputSize(ren, &ow, &oh);
@@ -8694,9 +8885,35 @@ int main(int argc, char** argv) {
                     items.back().model = stand_gpu;
                 }
             }
+            if (yard_rows) {  // the yard's dressing and every wreck in place of the workshop car
+                items.clear();
+                if (yard_dress_gpu) {
+                    items.emplace_back();
+                    items.back().model = yard_dress_gpu;
+                    items.back().ground = true;
+                }
+                for (size_t i = 0; i < yard_draws.size(); ++i) {
+                    const YardDraw& yd = yard_draws[i];
+                    gh::Renderer3D::Item it;
+                    it.model = yd.lm->gpu;
+                    it.transform = yd.place;
+                    it.hidden_nodes = &yd.hidden;
+                    it.paint_tex = yd.tex.get();
+                    it.ground = true;
+                    if (int(i) == yard_draw_on) it.tints = &yard_lit;
+                    items.push_back(it);
+                    if (yd.blocks) {
+                        gh::Renderer3D::Item bl;
+                        bl.model = yd.blocks;
+                        bl.transform = yd.place;
+                        bl.ground = true;
+                        items.push_back(bl);
+                    }
+                }
+            }
             // Enhanced car lot / auction (Updated): car shadows on the ground and outdoor light.
             const bool outdoor = scene_gpu && ((ui.current_name() == "carlot" && settings.lot_updated()) ||
-                                               (ui.current_name() == "auction" && settings.auction_updated()));
+                                               (ui.current_name() == "auction" && settings.auction_updated()) || yard_rows);
             gh::Renderer3D::Env env;
             r3d.set_sky_override(nullptr, 0, 0);
             if (outdoor) {
@@ -8722,7 +8939,17 @@ int main(int argc, char** argv) {
                     sky_h_tinted = img ? img->height : 0;
                 }
                 if (sky_tinted) r3d.set_sky_override(sky_tinted.get(), sky_w_tinted, sky_h_tinted);
-                if (car_gpu) gh::add_car_shadow(env, car.min, car.max, car_place);
+                if (car_gpu && !yard_rows) gh::add_car_shadow(env, car.min, car.max, car_place);
+                if (yard_rows) {  // the wrecks nearest the camera cast the renderer's 16 shadows
+                    std::vector<const YardDraw*> near;
+                    for (const auto& yd : yard_draws) near.push_back(&yd);
+                    auto dist = [&](const YardDraw* yd) {
+                        const gh::Vec3 p = yd->place.point(yd->lm->model.center());
+                        return (p.x - yard_cam.target.x) * (p.x - yard_cam.target.x) + (p.z - yard_cam.target.z) * (p.z - yard_cam.target.z);
+                    };
+                    std::sort(near.begin(), near.end(), [&](const YardDraw* a, const YardDraw* b) { return dist(a) < dist(b); });
+                    for (const YardDraw* yd : near) gh::add_car_shadow(env, yd->lm->model.min, yd->lm->model.max, yd->place);
+                }
                 if (ui.current_name() == "carlot") {  // carports keep the snow off; one over a tall vehicle is left out
                     std::vector<std::pair<gh::Vec3, gh::Vec3>> boxes;
                     auto world_box = [&](gh::Vec3 mn, gh::Vec3 mx, const gh::Mat4& place) {
@@ -9067,7 +9294,7 @@ int main(int argc, char** argv) {
                 }
             }
             r3d.set_env(env);
-            if (scene_gpu) {
+            if (scene_gpu && !yard_rows) {
                 items.emplace_back();
                 items.back().model = scene_gpu;
                 items.back().ground = outdoor;
@@ -9472,17 +9699,25 @@ int main(int argc, char** argv) {
         }
         if (in_yard && mech() && car_state) {
             auto list = yard_list();
-            auto& yard = mech()->bank(car_def.id).yard;
-            if (list.empty()) {
+            auto& yard = yard_bank().yard;
+            if (list.empty() && settings.updated()) {
+                const bool none = enh_yard.yard.empty();
+                std::string line = none ? "No " + car_def.name + " in the yard today." : "Nothing left in this area on the " + car_def.name + " wrecks.";
+                font_std.draw(draw, font_std.fit(line, v3.w - 16), float(v3.x) + 8, float(v3.y) + 6);
+                font_tiny.draw(draw, font_tiny.fit(std::to_string(mech()->wrecks.size()) + " wrecks in the rows. New ones come in every few jobs.", v3.w - 16),
+                               float(v3.x) + 8, float(v3.y) + 26);
+            } else if (list.empty()) {
                 font_std.draw(draw, "Nothing on these shelves.", float(v3.x) + 8, float(v3.y) + 8);
             } else {
-                const gh::OwnedPart& op = yard[list[yard_pos]];
-                if (const gh::PartDef* d = car_def.part(op.id)) {
+                const YardTag tag = yard_tag();
+                (void)yard;
+                if (tag.ok) {
                     static const char* grades[4] = {"worn out", "poor", "fair", "perfect"};
-                    std::string line = d->name + "  ($" + money(gh::yard_price(*d, op)) + ")";
+                    std::string line = tag.name + "  ($" + money(tag.price) + ")";
                     font_std.draw(draw, font_std.fit(line, v3.w - 16), float(v3.x) + 8, float(v3.y) + 6);
-                    std::string sub = std::string(grades[std::clamp(op.condition, 0, 3)]) + "   " +
-                                      std::to_string(yard_pos + 1) + " of " + std::to_string(list.size());
+                    std::string sub = std::string(grades[std::clamp(tag.condition, 0, 3)]) + "   " + std::to_string(tag.n) + " of " + std::to_string(tag.count);
+                    if (settings.updated())  // J4: which row its wreck is in, and what it costs new
+                        sub += "   Row " + std::string(1, char('A' + std::clamp(tag.row, 0, 25))) + "   New about $" + money(tag.new_value);
                     font_tiny.draw(draw, sub, float(v3.x) + 8, float(v3.y) + 26);
                 }
             }
@@ -10330,6 +10565,9 @@ int main(int argc, char** argv) {
     lotfar_gpu.reset();
     stage_gpu.reset();
     crate_gpu.reset();
+    yard_draws.clear();
+    yard_dress_gpu.reset();
+    yard_tex.clear();
     salesign_gpu.reset();
     windowcards_gpu.reset();
     bidders_gpu.reset();
@@ -10340,7 +10578,7 @@ int main(int argc, char** argv) {
     sky_tinted.reset();
     turntable_gpu.reset();
     lot_extra.clear();   // GPU things must go before the renderer does
-    lot_models.clear();
+    lot_models.clear(); yard_draws.clear();
     r3d.release();
     draw.release();
     SDL_DestroyRenderer(ren);

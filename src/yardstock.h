@@ -1,0 +1,49 @@
+// Enhanced JunkYard stock (Fett's picks J3, J12, V4): the yard is rows of wrecks of any make and type, not shelves
+// for the workshop car's model. Each wreck keeps only the parts nobody has pulled yet. The yard restocks every few
+// paid jobs: the most picked-over wrecks go to the crusher and new ones roll in with a "new" tag. Some days there
+// is no wreck of the model you need. Original mode keeps the original shelves (junkyard.h, PartsBank.yard).
+#pragma once
+
+#include <functional>
+#include <vector>
+
+#include "cardef.h"
+#include "mechanic.h"
+#include "sellpile.h"
+
+namespace gh::yardstock {
+
+using sellpile::DefFor;
+
+inline constexpr int kRows = 4, kPerRow = 6, kSlots = kRows * kPerRow;
+inline constexpr int kStartWrecks = 16;   // a new career's yard
+inline constexpr int kRestockJobs = 3;    // paid jobs between restocks
+inline constexpr float kPartOdds = 0.45f; // each stock part is still on a new wreck
+// A new wreck is one of the models the player owns (wanted) this often, so the yard is worth a visit without
+// ever being sure to have yours.
+inline constexpr float kWantedOdds = 0.25f;
+
+using Rnd = std::function<float()>;
+
+// A new wreck of the vehicle: each stock (non-custom) part kPartOdds of being there, worn rough (condition 0..2).
+YardWreck make_wreck(const CarDef& def, const Rnd& rnd);
+// The first free slot, or -1 when the rows are full.
+int free_slot(const Mechanic& m);
+// Puts new wrecks of vehicles picked from pool (pick_vehicle shares; kWantedOdds one of wanted) into free slots. Returns how many came in.
+int bring_in(Mechanic& m, const std::vector<const CarInfo*>& pool, const DefFor& def, int count, const Rnd& rnd,
+             const std::vector<int>& wanted = {});
+// On entering the yard: an empty yard fills (kStartWrecks); after kRestockJobs paid jobs, 2-3 of the most picked-over
+// wrecks leave and 2-4 come in (yard_stamp + 1). Returns how many wrecks came in.
+int restock(Mechanic& m, const std::vector<const CarInfo*>& pool, const DefFor& def, const Rnd& rnd,
+            const std::vector<int>& wanted = {});
+// Wrecks with a "new" tag (came in with the latest restock the player hasn't walked the yard after).
+int new_count(const Mechanic& m);
+bool is_new(const Mechanic& m, const YardWreck& w);
+// Indexes into m.wrecks of the model's wrecks, by slot.
+std::vector<size_t> wrecks_of(const Mechanic& m, int car_id);
+// Indexes into m.wrecks by slot (row order).
+std::vector<size_t> by_slot(const Mechanic& m);
+// Takes a part off a wreck (the wreck stays, picked over). Returns it; id -1 if there is none.
+OwnedPart take(Mechanic& m, size_t wreck, size_t part);
+
+}  // namespace gh::yardstock
