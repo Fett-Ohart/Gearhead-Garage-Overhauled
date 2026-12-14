@@ -1,5 +1,7 @@
 #include <array>
 #include "jobgen.h"
+
+#include "economy.h"
 #include "kinds.h"
 
 #include <algorithm>
@@ -282,6 +284,8 @@ std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const J
     job.id = kRandomJobId;
     job.car_id = def.id;
     float fee = 0;
+    int bolts = 0;          // Enhanced pay: labor for the parts' bolts (economy.h)
+    float parts_bill = 0;   // Enhanced pay: the parts as the customer pays them (a part too far gone to repair is new)
     std::map<int, int> cond;  // part -> start condition
     std::set<int> worn_regions;
     for (int id : chosen) {
@@ -311,6 +315,8 @@ std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const J
         const PartDef* d = def.part(id);
         if (!d || c >= 3) continue;
         job.start.push_back({0, id, c});
+        bolts += int(d->bolts.size());
+        parts_bill += c <= 0 ? d->cost_max : repair_cost(*d, c, 0);
         if (c < 0) {
             fee += d->cost_max;
             gone_parts.push_back(d->name);
@@ -323,12 +329,13 @@ std::optional<Job> make_once(const CommentBook& book, const CarDef& def, const J
     }
     if (job.start.empty()) return std::nullopt;
     job.fee = std::round(fee * 1.25f);
-    if (t.pay) job.fee = std::max(kMinFee, std::round(fee * 1.25f * pay_factor(t.skill)));
-    // Bikes: cheaper parts but about twice the bolts per part (pace sim: half the pay per bolt), so the labor pays more.
-    // Other types: their own labor (kinds.h).
+    // Enhanced pay (economy I1 + I2): the customer pays for the parts at catalog or repair price (new for a part too far
+    // gone to repair), plus the labor for
+    // their parts and bolts at the shop's rate for your rank. Fixing cheaper than that (a repair instead of a new part,
+    // a junkyard find) is where the extra money is. Owner mode pays less.
     if (t.pay) {
-        const float labor = kind_profile(def).labor[size_t(std::clamp(t.skill, 0, 4))];
-        if (labor != 1.0f) job.fee = std::round(job.fee * labor);
+        const float kind = kind_profile(def).labor[size_t(std::clamp(t.skill, 0, 4))];  // a vehicle type's own dial (1 = normal)
+        job.fee = std::max(kMinFee, std::round(econ::owner_pay(t.owner, parts_bill + econ::labor(int(job.start.size()), bolts, t.skill) * kind)));
     }
     job.complete.push_back({1, 0, 3});
     int n_parts = int(job.start.size());

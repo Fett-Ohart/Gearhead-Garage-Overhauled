@@ -67,6 +67,7 @@
 #include "test_truckyard.inc"
 #include "test_savesafety.inc"
 #include "test_credits.inc"
+#include "test_economy.inc"
 #include "test_original_mode.inc"
 #include "test_carshow.inc"
 #include "test_spelling.inc"

@@ -19,7 +19,6 @@ std::vector<KindProfile> builtin() {
     bike.noun = "bike";
     bike.base = VehicleKind::bike;
     bike.lean = 0.14f;  // about 8 degrees onto the kickstand
-    bike.labor = {1.9f, 1.9f, 1.9f, 2.0f, 2.8f};
     bike.share = 0.25f;
     bike.id_first = 500;
     bike.id_last = 599;

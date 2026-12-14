@@ -229,8 +229,14 @@ std::vector<GameMenu::Spot> GameMenu::spots() const {
             y += bh + gap;
         }
     } else if (page_ == Page::records) {
-        const float tw = std::floor((f.w - 60 - 4 * float(kRecordTabs - 1)) / float(kRecordTabs));
-        for (int t = 0; t < kRecordTabs; ++t) out.push_back({"tab" + std::to_string(t), {f.x + 30 + float(t) * (tw + 4), f.y + 36, tw, 20}});
+        // Achievements is the long word: its bookmark gets half again the room of the others
+        const float tw = std::floor((f.w - 60 - 4 * float(kRecordTabs - 1)) / (float(kRecordTabs) + 0.5f));
+        float tx = f.x + 30;
+        for (int t = 0; t < kRecordTabs; ++t) {
+            const float w = t == kBadgesTab ? std::floor(tw * 1.5f) : tw;
+            out.push_back({"tab" + std::to_string(t), {tx, f.y + 36, w, 20}});
+            tx += w + 4;
+        }
         if (rtab_ == kTitlesTab) {
             for (int i = 0; i < kTitlesPerPage; ++i) {
                 const size_t at = size_t(title_page_ * kTitlesPerPage + i);
@@ -239,6 +245,10 @@ std::vector<GameMenu::Spot> GameMenu::spots() const {
             }
             out.push_back({"tprev", {f.x + f.w / 2 - 110, f.y + 350, 22, 20}});
             out.push_back({"tnext", {f.x + f.w / 2 + 88, f.y + 350, 22, 20}});
+        }
+        if (rtab_ == kMoneyTab && records_.money.size() > 1) {
+            out.push_back({"mprev", {f.x + f.w / 2 - 110, f.y + 350, 22, 20}});
+            out.push_back({"mnext", {f.x + f.w / 2 + 88, f.y + 350, 22, 20}});
         }
         if (rtab_ == kBadgesTab) {
             out.push_back({"bprev", {f.x + f.w / 2 - 110, f.y + 350, 22, 20}});
@@ -514,6 +524,9 @@ std::string GameMenu::choose(const std::string& id, Settings& s) {
             const auto& t = records_.titles[at];
             return t.shown ? std::string("title:") : "title:" + t.name;
         }
+        const int mweeks = std::max(1, int(records_.money.size()));  // Money: older weeks to the right
+        if (id == "mnext") { money_page_ = (money_page_ + 1) % mweeks; return "scroll"; }
+        if (id == "mprev") { money_page_ = (money_page_ + mweeks - 1) % mweeks; return "scroll"; }
         if (id == "prev") { photo_page_ = (photo_page_ + pages - 1) % pages; return "scroll"; }
         if (id == "next") { photo_page_ = (photo_page_ + 1) % pages; return "scroll"; }
         if (id == "big") { photo_big_ = -1; return "scroll"; }
@@ -918,7 +931,7 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
     }
     if (page_ == Page::records) {
         const auto sp = spots();
-        static const char* kTabs[] = {"Stats", "Achievements", "Photos", "Titles"};
+        static const char* kTabs[] = {"Stats", "Achievements", "Photos", "Titles", "Money"};
         for (const auto& b : sp) {  // bookmarks: the chosen one filled in
             if (b.id.rfind("tab", 0) != 0) continue;
             const int t = std::atoi(b.id.c_str() + 3);
@@ -990,6 +1003,38 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
             const int tpages = std::max(1, (int(tl.size()) + kTitlesPerPage - 1) / kTitlesPerPage);
             const std::string pg = "Page " + std::to_string(title_page_ + 1) + " of " + std::to_string(tpages);
             body.draw(d, pg, std::round(f.x + (f.w - float(body.width(pg))) / 2), f.y + 353);
+        } else if (rtab_ == kMoneyTab) {  // economy B3: this week's In and Out, older weeks with the arrows
+            const auto& mw = records_.money;
+            if (mw.empty()) {
+                const std::string t = "No money in or out yet";
+                body.draw(d, t, std::round(f.x + (f.w - float(body.width(t))) / 2), f.y + 180);
+            } else {
+                const auto& wk = mw[size_t(std::clamp(money_page_, 0, int(mw.size()) - 1))];
+                body.draw(d, wk.title, std::round(f.x + (f.w - float(body.width(wk.title))) / 2), f.y + 64);
+                const float colw = (f.w - 60) / 2;
+                auto column = [&](const char* head, const std::vector<std::pair<std::string, std::string>>& rows, float x) {
+                    body.draw(d, head, x, f.y + 88);
+                    d.fill_rect({x, f.y + 88 + kLine, colw, 1}, ink);
+                    for (size_t i = 0; i < rows.size() && i < 11; ++i) {
+                        const float y = f.y + 94 + kLine + float(i) * kLine;
+                        if (i % 2 == 1) d.fill_rect({x - 4, y, colw + 8, kLine}, mark);
+                        const float ty = std::round(y + (kLine - float(body.height())) / 2);
+                        const std::string v = body.fit(rows[i].second, int(colw / 2));
+                        body.draw(d, body.fit(rows[i].first, int(colw) - body.width(v) - 8), x, ty);
+                        body.draw(d, v, std::round(x + colw - float(body.width(v))), ty);
+                    }
+                };
+                column("In", wk.in, f.x + 22);
+                column("Out", wk.out, f.x + 22 + colw + 16);
+                const std::string net = "This week: " + wk.net;
+                body.draw(d, net, std::round(f.x + (f.w - float(body.width(net))) / 2), f.y + 326);
+                for (const auto& b : sp)
+                    if (b.id == "mprev" || b.id == "mnext") arrow(b.rect.x + 11, b.rect.y + 10, b.id == "mprev" ? -1 : 1, pressed_ == b.id);
+                if (mw.size() > 1) {
+                    const std::string pg = "Week " + std::to_string(money_page_ + 1) + " of " + std::to_string(mw.size()) + " shown";
+                    body.draw(d, pg, std::round(f.x + (f.w - float(body.width(pg))) / 2), f.y + 353);
+                }
+            }
         } else if (rtab_ == kStatsTab) {  // two columns of label ... value
             const auto& st = records_.stats;
             const size_t half = (st.size() + 1) / 2;
