@@ -44,6 +44,10 @@ const Equip kEquip[] = {
     {"lift", "Lift", 150},          {"lift_2", "Second Lift", 150},  {"air_tools", "Air Tools", 60},
     {"paint_booth", "Paint Booth", 200}, {"parts_washer", "Parts Washer", 40}, {"tire_machine", "Tire Machine", 70},
     {"scan_tool", "Scan Tool", 50}, {"dyno", "Dyno", 250},           {"heavy_bay", "Heavy Bay Lift", 300},
+    // shop looks (Shop Plans LOOKS tab): no service, except what runs on power
+    {"posters", "Posters", 0},      {"radio", "Radio", 0},           {"floor_paint", "Epoxy Floor", 0},
+    {"trophies", "Trophy Cabinet", 0}, {"coffee", "Coffee Maker", 10}, {"fridge", "Fridge", 15},
+    {"lights", "More Lights", 20},
 };
 constexpr int kDefault = 100;
 }  // namespace
@@ -64,7 +68,7 @@ std::vector<Upkeep> upkeep(const Mechanic& m) {
                 up = false;
             }
         }
-        out.push_back(k);
+        if (k.cost > 0) out.push_back(k);  // free looks stay off the bill
     }
     return out;
 }
