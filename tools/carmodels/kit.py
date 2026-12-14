@@ -826,9 +826,12 @@ def add_rules(m, g):
     if g.get("spoiler") == "trunk":
         dep("Rear Spoiler", "attach", [g["trunk"]])
         dep(g["trunk"], "remove", ["Rear Spoiler"])
-         cabin.CUSTOM | tuner.CUSTOM | \
-         set(holiday_kit.PARTS)
-PRICES.update(holiday_kit.PRICES)
+    tuner.deps(dep, g)
+    for part, stock in holiday_kit.ON.items():  # a holiday bolt-on comes off before the part it clips onto
+        if stock:
+            dep(stock, "remove", [part])
+            if stock == "Hood":
+                dep("Hood Scoop", "remove", [part])
     for part, kind, names in list(g.get("deps", [])) + list(getattr(m, "cabin_deps", [])):
         dep(part, kind, names)
     m.rules = rules
