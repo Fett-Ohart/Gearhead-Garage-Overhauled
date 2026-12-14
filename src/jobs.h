@@ -49,6 +49,9 @@ struct Job {
     std::string reward_vehicle; // Chapter 3: a car or bike (folder) left in the lot, always (when there's room)
     int arrive_worn = 0;       // Enhanced: how aged the paint is when the car comes in (OwnedCar.worn)
     bool special = false;      // a rare special customer (Enhanced): never a story step, comes in place of a random job
+    std::string holiday;       // a holiday arc job (story/holidays.json): only offered on that holiday (talk When::holiday id)
+    int eggs = 0;          // Enhanced Easter egg hunt (src/egghunt.h): painted eggs hidden on the car, a tip of egg_pay each
+    float egg_pay = 0;
     int after = -1;            // Chapter 2: offered right after this story job, as part of its act (career.h story_slot)
     // Special customers only (Enhanced, story files): needs: comes only once that job is done (a regular's next
     // visit, Farmer Earl); months: only in these months 1-12 by the PC's clock (empty: any); min_skill: from this level.

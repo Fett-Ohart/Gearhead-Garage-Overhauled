@@ -78,6 +78,13 @@ const std::vector<ExtraPaint>& extra_paints() {
         // Diagnose jobs (gap check N5): rare rewards for a hard diagnosis (diagnose.h hard_reward)
         {"stethoscope_silver", "Stethoscope Silver", {140 / 256.0f, 165 / 256.0f, 190 / 256.0f}, "diag:hard"},
         {"check_engine_amber", "Check Engine Amber", {255 / 256.0f, 176 / 256.0f, 0 / 256.0f}, "diag:hard"},
+        // holiday arcs (story/holidays.json): each arc's payoff color
+        {"graveyard_purple", "Graveyard Purple", {74 / 256.0f, 28 / 256.0f, 96 / 256.0f}},
+        {"old_glory_blue", "Old Glory Blue", {30 / 256.0f, 44 / 256.0f, 110 / 256.0f}},
+        {"cranberry", "Cranberry", {140 / 256.0f, 20 / 256.0f, 48 / 256.0f}},
+        {"lucky_green", "Lucky Green", {20 / 256.0f, 168 / 256.0f, 72 / 256.0f}},
+        {"sweetheart_red", "Sweetheart Red", {200 / 256.0f, 30 / 256.0f, 70 / 256.0f}},
+        {"easter_lilac", "Easter Lilac", {190 / 256.0f, 160 / 256.0f, 220 / 256.0f}},
     };
     return list;
 }

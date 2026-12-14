@@ -155,6 +155,13 @@ const std::vector<Badge>& badges() {
         {"full_pull", "Full Pull", "Win the county fair pull with Earl's puller", false, 2},
         {"old_friend", "Old Friend", "See Farmer Earl through all three of his visits", true, 2},
         {"mower_madness", "Mower Madness", "Turn a riding mower into a racer", true, 1},
+        // holiday arcs (story/holidays.json, holiday pick K2): one per arc
+        {"midnight_hearse", "The Midnight Hearse", "Get Count Vladimir's hearse to his haunted house by midnight", false, 1},
+        {"grand_marshal", "Grand Marshal", "Get Mayor Hollis to his own Fourth of July parade on time", false, 1},
+        {"over_the_river", "Over the River", "Get the Hendersons to Grandma's and back for Thanksgiving", false, 1},
+        {"luck_of_the_irish", "Luck of the Irish", "Get Seamus to the front row of the St. Patrick's parade", false, 1},
+        {"happily_ever_after", "Happily Ever After", "Get Danny and Rosa's car to the wedding with nobody the wiser", false, 1},
+        {"egg_cellent", "Egg-cellent", "Get the Easter Bunny's car hopping again before sunrise on Easter morning", false, 1},
         {"legend", "Legend", "Finish Chapter 2, reach Mekada, take a car bought as Junk to 100% on every part, and earn badges 1-50",
          true, 3},
     };
@@ -199,6 +206,12 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "picketts_favourite") return m.job_done(101) && m.job_done(103) && m.job_done(105) && m.job_done(107) && m.job_done(109);
     if (id == "pit_crew_legend") return has(m.titles, "Pit Crew Legend") || m.job_done(kFinaleJob);
     if (id == "santas_helper") return m.job_done(kDecemberLast);
+    if (id == "midnight_hearse") return m.job_done(kHolidayFirst + 2);
+    if (id == "grand_marshal") return m.job_done(kHolidayFirst + 12);
+    if (id == "over_the_river") return m.job_done(kHolidayFirst + 21);
+    if (id == "luck_of_the_irish") return m.job_done(kHolidayFirst + 32);
+    if (id == "happily_ever_after") return m.job_done(kHolidayFirst + 42);
+    if (id == "egg_cellent") return m.job_done(kHolidayFirst + 52);
     if (id == "every_last_job") return all_done(m, kChapter2First, kDecemberLast);
     if (id == "first_flip") return stat(m, "flips") >= 1;
     if (id == "five_figures") return m.cash >= 10000.0f;
@@ -501,6 +514,7 @@ bool earn_title(Mechanic& m, const std::string& name, const std::string& how, co
 }
 
 std::string story_title_how(int job_id) {
+    if (holiday_job(job_id)) return "Finished a holiday story";
     const int ch = job_id >= kChapter5First ? 5 : job_id >= kChapter4First ? 4 : job_id >= kChapter3First ? 3
                  : job_id >= kChapter2First ? 2 : 1;
     return "Finished a Chapter " + std::to_string(ch) + " story job";

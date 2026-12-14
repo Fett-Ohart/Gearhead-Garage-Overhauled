@@ -91,7 +91,17 @@ void look3_finish(inout vec3 rgb, vec4 base, vec3 n, vec3 to_cam, vec3 l, float 
     // road grime (Item.grime in surface.w): tiled in the vehicle's own space, blended by the face's facing (triplanar),
     // heavier low down and on faces turned to the ground; it dulls the color and takes the shine off whatever it covers
     float grime = 0.0;
-    if (surface.w > 0.001 && (s < 3.5 || (s > 4.5 && s < 6.5))) {
+    float snowfall = surface.w > 1.0 ? surface.w - 1.0 : 0.0;  // winter season (B4): snow on the upward faces
+    if (snowfall > 0.0 && (s < 3.5 || (s > 4.5 && s < 6.5))) {
+        vec3 q = v_local * L3_GRIME_SCALE * 0.7;
+        float drift = texture(grime_map, q.xz).r;
+        float up = smoothstep(0.45, 0.85, n.y);
+        float cover = up * smoothstep(0.75 - snowfall * 0.8, 1.0 - snowfall * 0.6, 0.55 + 0.45 * drift);
+        cover = clamp(cover * (0.6 + 0.4 * snowfall), 0.0, 0.95);
+        vec3 white = vec3(0.92, 0.94, 0.98) * (0.55 + 0.45 * max(dot(n, l), 0.0));
+        rgb = mix(rgb, white, cover);
+        grime = cover * 0.6;  // snow takes most of the shine off what it covers (the k/sh lines below)
+    } else if (surface.w > 0.001 && surface.w <= 1.0 && (s < 3.5 || (s > 4.5 && s < 6.5))) {
         vec3 ln = normalize(cross(dFdx(v_local), dFdy(v_local)));
         vec3 w3 = pow(abs(ln), vec3(4.0));
         w3 /= max(w3.x + w3.y + w3.z, 1e-4);

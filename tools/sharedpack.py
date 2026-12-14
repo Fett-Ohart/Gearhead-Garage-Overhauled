@@ -8,7 +8,7 @@ it only rebuilds what changed (and says "already up to date" when nothing did).
 What it does:
   base      tools/build_assets.py, always run here (~75 s): its two slow steps come from shared caches,
             the painted faces (facecache.tar.*, content-addressed by make_faces.py) and the UI styles (step-skins).
-  vehicles  remodel_all.sh, ship_bikes/cars/rigs/offroad.py, gh_remodel accessories (~17 min to build), reused from
+  vehicles  remodel_all.sh, ship_bikes/cars/holiday/rigs/offroad/tractors.py, gh_remodel accessories (~17 min to build), reused from
             the shared cache when it matches.
 A cached step was recorded under strace: its entry lists every repo file, folder listing and pack file it read (with
 hashes) and the files it wrote. It is reused only when all of those still match this checkout (uncommitted edits
@@ -30,7 +30,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 STORE = os.environ.get('GH_SHARED_PACK', '/mnt/project-files/gearhead-rebuild-builds/shared-pack')
 ZIPS = ['/mnt/project-files/gearhead.zip', '/mnt/project-files/gearhead-sounds-ai.zip']
-VERSION = 2   # bump when the entry format or the stage commands change
+VERSION = 3   # bump when the entry format or the stage commands change
 CHUNK = 400 * 1000 * 1000
 CAP = int(2.8e9)   # the whole shared-pack folder (faces cache ~0.9 + main's skins and vehicles ~1.4 GB)
 KEEP = 1   # entries kept per stage: the project folder has a total size limit (about 10 GB), keep one copy
@@ -428,7 +428,7 @@ def base_cmds(out):
 def vehicle_cmds(out, rm):
     cm = os.path.join(HERE, 'carmodels')
     return ([['sh', os.path.join(HERE, 'remodel', 'remodel_all.sh'), out, rm]] +
-            [[sys.executable, '-I', os.path.join(cm, f'ship_{s}.py'), out, rm] for s in ('bikes', 'cars', 'rigs', 'offroad', 'tractors')] +
+            [[sys.executable, '-I', os.path.join(cm, f'ship_{s}.py'), out, rm] for s in ('bikes', 'cars', 'holiday', 'rigs', 'offroad', 'tractors')] +
             [[rm, 'accessories', out]])
 
 
@@ -440,7 +440,7 @@ def check_steps():
     """The vehicle steps here must be the ones build_assets.py runs with --gh-remodel (same scripts, same order)."""
     src = open(os.path.join(HERE, 'build_assets.py')).read()
     theirs = re.findall(r"(remodel_all\.sh|ship_\w+\.py|'accessories')", src[src.index("step('Enhanced look of the official cars')"):])
-    mine = ['remodel_all.sh'] + [f'ship_{s}.py' for s in ('bikes', 'cars', 'rigs', 'offroad', 'tractors')] + ["'accessories'"]
+    mine = ['remodel_all.sh'] + [f'ship_{s}.py' for s in ('bikes', 'cars', 'holiday', 'rigs', 'offroad', 'tractors')] + ["'accessories'"]
     seen = []
     for t in theirs:
         if t not in seen:
@@ -584,7 +584,7 @@ def cmd_get(a):
             publish('vehicles', out, changed, deps, {'removed': removed, 'src': rsrc})
             prune('vehicles', a.keep, own=entry_key('vehicles', deps))
     write_stamp(stamp_path, {'base': binputs, 'time': time.time(), 'nearest': bool(stale),
-                   'vehicle_repo_deps': [d for d in deps if d[0] != 'pack'] + (veh.get('src', rsrc) if stale else rsrc)})
+                   'vehicle_repo_deps': [d for d in deps if d[0] != 'pack'] + (veh.get('src', rsrc) if stale and veh else rsrc)})
     log(f'asset pack ready in {out} ({time.time() - t_start:.0f} s)')
 
 

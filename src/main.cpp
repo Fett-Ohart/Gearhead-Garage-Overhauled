@@ -71,6 +71,7 @@
 #include "catalog.h"
 #include "decals.h"
 #include "diagnose.h"
+#include "egghunt.h"
 #include "dialog.h"
 #include "editor.h"
 #include "kit.h"
@@ -2337,12 +2338,48 @@ int main(int argc, char** argv) {
         if (stem)
             if (auto t = rig_take(stem); !t.empty()) sounds.play(t);
     };
+    // Easter egg hunt (J2): the painted eggs hidden on this job's car, made once per job and car.
+    std::vector<gh::egghunt::Egg> eggs_on;
+    int eggs_job = -1;
+    const void* eggs_car = nullptr;
+    auto egg_job = [&]() -> const gh::Job* {
+        gh::Mechanic* m = mech();
+        if (!settings.updated() || !m || m->job < 0 || !car_state || !car_gpu) return nullptr;
+        const gh::Job* j = job_by_id(m->job);
+        if (!j || j->eggs <= 0 || j->car_id != car_def.id) return nullptr;
+        if (eggs_job != j->id || eggs_car != car_gpu.get()) {
+            eggs_on = gh::egghunt::spots(car, car_def, *car_state, j->eggs, j->id);
+            eggs_job = j->id;
+            eggs_car = car_gpu.get();
+        }
+        return j;
+    };
     auto click_3d = [&](SDL_FPoint p) {
         if (!car_state || ui.current_name() != "workshop" || !in_view3d(p)) return;
         if (camera_mode) {
             sounds.play("sound/Sound16/misc/camera.wav");
             photo_pending = true;
             return;
+        }
+        if (const gh::Job* ej = egg_job(); ej && !shop.ratchet_on()) {  // a painted egg under the pointer: found
+            gh::Mechanic* m = mech();
+            const SDL_Rect& v = ui.current().view3d;
+            const unsigned got = gh::egghunt::found(*m, ej->id);
+            for (size_t i = 0; i < eggs_on.size(); ++i) {
+                if ((got >> i) & 1u) continue;
+                if (std::find(car_hidden.begin(), car_hidden.end(), eggs_on[i].node) != car_hidden.end()) continue;
+                float ex = 0, ey = 0;
+                if (!gh::project_point(car_place, cam, view_aspect(v), eggs_on[i].pos, ex, ey)) continue;
+                const float px = float(v.x) + (ex + 1) * 0.5f * float(v.w), py = float(v.y) + (1 - ey) * 0.5f * float(v.h);
+                if (std::hypot(px - p.x, py - p.y) > std::max(12.0f, float(v.h) * 0.018f)) continue;
+                gh::egghunt::set_found(*m, ej->id, int(i));
+                const int n = gh::egghunt::count(gh::egghunt::found(*m, ej->id));
+                shop.status = n >= int(eggs_on.size()) ? "Found every painted egg! (" + std::to_string(n) + " of " + std::to_string(eggs_on.size()) + ")"
+                                                       : "Found a painted egg! (" + std::to_string(n) + " of " + std::to_string(eggs_on.size()) + ")";
+                sounds.play("sound/Sound16/misc/cashreg.wav");
+                save_mech();
+                return;
+            }
         }
         // The wrench (0x41f8dd). During an Air Ratchet job only that part's bolts count; air7 on a miss.
         if (shop.ratchet_on()) {
@@ -3603,6 +3640,16 @@ int main(int argc, char** argv) {
                 reward_note += std::string(reward_note.empty() ? "" : "\n") + "Tip: $" + money(tip) + " for getting it done so fast.";
             }
         }
+        if (settings.updated() && j->eggs > 0 && !santa_took_it) {  // J2: the painted eggs found on the car
+            const int n = gh::egghunt::count(gh::egghunt::found(*m, j->id));
+            const float tip = float(n) * j->egg_pay;
+            if (tip > 0) {
+                m->cash += tip;
+                gh::add_stat(*m, "earned", tip);
+                reward_note += std::string(reward_note.empty() ? "" : "\n") + "Tip: $" + money(tip) + " for finding " +
+                               (n == j->eggs ? "every painted egg." : std::to_string(n) + " of the " + std::to_string(j->eggs) + " painted eggs.");
+            }
+        }
         if (settings.updated() && !santa_took_it && car_state) {  // a horsepower ask the dyno sheet proves: a tip on top
             for (const auto& oc : m->cars)
                 if (oc.job_car && oc.car_id == car_def.id) {
@@ -4492,6 +4539,8 @@ int main(int argc, char** argv) {
         }();
         int gate_act = -1;
         const gh::Job* j = gh::story_next(jobs, *m, car_infos, settings.updated(), december, &gate_act);
+        if (settings.updated())  // a holiday arc's next job comes first on its holiday (Holiday Events: Full)
+            if (const gh::Job* hj = gh::holiday_next(jobs, *m, car_infos, gh::holidaydeco::today())) j = hj;
         if (j && settings.updated() && !gh::story_ready(*m, *j)) j = nullptr;  // Enhanced: random jobs in between
         // shop growth G9: the bike side bay only takes bikes, ATVs and karts
         const bool bike_bay_here = settings.updated() && gh::bays::is_bike_bay(*m, m->bay);
@@ -4512,7 +4561,7 @@ int main(int argc, char** argv) {
             rumor = gh::gate_rumour(gate_act);
             m->rumour_act = gate_act;
         }
-        if (j && j->id >= gh::kChapter2First && !gh::is_december_job(j->id) && !gh::chapter3_job(j->id) && !gh::chapter4_job(j->id) &&
+        if (j && j->id >= gh::kChapter2First && !gh::is_december_job(j->id) && !gh::holiday_job(j->id) && !gh::chapter3_job(j->id) && !gh::chapter4_job(j->id) &&
             !gh::chapter5_job(j->id) && !m->chapter2_opened) {
             m->chapter2_opened = true;
             show(gh::Dialog::message(gh::Dialog::Style::game, gh::kChapter2Title, gh::kChapter2Note));
@@ -4610,9 +4659,15 @@ int main(int argc, char** argv) {
                 job_offer.reset();
                 if (talk_on() && visitor.empty() && rumor.empty()) {  // N4: now and then just an oil change or new brake pads
                     const char* sv = std::getenv("GH_SERVICE");  // tests/pictures: always a service ("1" any, or a key)
-                    if (sv || SDL_randf() < gh::service::chance(m->skill))
-                        job_offer = gh::service::make(comment_book, def, [] { return SDL_randf(); }, tune,
-                                                      sv && std::string(sv) != "1" ? std::string(sv) : std::string());
+                    const float winter = gh::season_snow(clock_month);  // B4: winter brings people in for a battery, wipers, antifreeze
+                    if (sv || SDL_randf() < gh::service::chance(m->skill) * (1.0f + winter)) {
+                        static const char* winter_prep[3] = {"battery", "wipers", "coolant"};
+                        const std::string want = sv && std::string(sv) != "1" ? std::string(sv)
+                                               : winter > 0 && SDL_randf() < 0.6f ? winter_prep[std::min(2, int(SDL_randf() * 3))] : std::string();
+                        job_offer = gh::service::make(comment_book, def, [] { return SDL_randf(); }, tune, want);
+                        if (!job_offer && !want.empty() && !sv)
+                            job_offer = gh::service::make(comment_book, def, [] { return SDL_randf(); }, tune);
+                    }
                 }
                 if (!job_offer) job_offer = gh::make_random_job(comment_book, def, [] { return SDL_randf(); }, tune);
                 if (job_offer && settings.updated()) {
@@ -4677,7 +4732,7 @@ int main(int argc, char** argv) {
                         save_mech_raw();  // the lines on screen count as heard, even if the job is turned down
                     }
                     if (!talked && gh::service::job_services(*job_offer).empty()) gh::add_extras(*job_offer, def, decal_sale, m->skill, [] { return SDL_randf(); });
-                    job_offer->arrive_worn = gh::random_arrival_worn(SDL_randf());
+                    job_offer->arrive_worn = gh::random_arrival_worn(SDL_randf(), gh::season_snow(clock_month));  // B4: road salt in winter
                 }
                 if (job_offer && !rumor.empty())
                     for (auto& ph : job_offer->phases)
@@ -12906,6 +12961,11 @@ int main(int argc, char** argv) {
             items[0].paint_tex = paint_gpu.get();
             items[0].finish_map = fin_gpu.get();
             items[0].finish = settings.updated() ? car_finish : 0;
+            if (settings.updated() && ui.current_name() == "workshop" && car_state)
+                if (const gh::Mechanic* sm = mech(); sm && sm->job >= 0)
+                    if (const gh::Job* sj = job_by_id(sm->job); sj && sj->car_id == car_def.id)  // B4: a winter job car comes in snowy; it melts in the warm shop
+                        items[0].snow = gh::season_snow(clock_month) * std::clamp(1.0f - float(sm->work_time - sm->job_start_time) / 240.0f, 0.0f, 1.0f);
+            if (settings.updated() && settings.lot_updated() && ui.current_name() == "carlot") items[0].snow = gh::season_snow(clock_month) * 0.8f;
             set_paint2(items[0].paint2);
             sync_my_colors();
             std::map<std::string, int> worn_inside;  // G1: worn inside parts look faded and grimy
@@ -13089,6 +13149,7 @@ int main(int argc, char** argv) {
                     std::copy(std::begin(lc.paint2), std::end(lc.paint2), std::begin(it.paint2));
                     it.hidden_nodes = &lc.hidden;
                     it.grime = settings.updated() ? lc.grime : 0.0f;
+                    if (settings.updated() && settings.lot_updated()) it.snow = gh::season_snow(clock_month) * 0.8f;  // B4: parked out in the snow
                     if (settings.updated() && !lc.tints.empty()) it.tints = &lc.tints;
                     if (settings.updated() && !lc.looks.empty()) it.looks = &lc.looks;
                     if (lc.stance) { it.node_xf = &lc.stance->node_xf; it.deform = &lc.stance->deform; }
@@ -13132,6 +13193,23 @@ int main(int argc, char** argv) {
                     items.push_back(g);
                 }
             }
+            if (ui.current_name() == "workshop" && r3d.ok() && !drive_out_at)
+                if (const gh::Job* ej = egg_job()) {  // J2: the eggs still hidden on the car
+                    static std::shared_ptr<gh::GpuModel> egg_gpu[gh::egghunt::kColors];
+                    const unsigned got = gh::egghunt::found(*mech(), ej->id);
+                    for (size_t i = 0; i < eggs_on.size(); ++i) {
+                        const auto& e = eggs_on[i];
+                        if (((got >> i) & 1u) || std::find(car_hidden.begin(), car_hidden.end(), e.node) != car_hidden.end()) continue;
+                        auto& g = egg_gpu[size_t(e.color)];
+                        if (!g) g = r3d.upload(gh::egghunt::egg_model(e.color));
+                        if (!g) continue;
+                        gh::Renderer3D::Item it;
+                        it.model = g;
+                        it.transform = car_place * gh::translate({e.pos.x, e.pos.y - gh::egghunt::kHalfHeight, e.pos.z}) *
+                                       gh::rotate({0, 1, 0}, 0.7f * float(i));
+                        items.push_back(it);
+                    }
+                }
             cam.min_pitch = gh::Camera::kMinPitch;
             float lift_off = 0;  // E1: how far the room has dropped under the car on the lift
             {

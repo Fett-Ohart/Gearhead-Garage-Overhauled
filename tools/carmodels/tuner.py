@@ -17,7 +17,7 @@ PRICES = {
 CUSTOM = set(PRICES)
 
 # Big-engine cars take the supercharger; the rest the turbo kit (matched on the model name, so trims follow).
-BLOWN = ("Mustang", "Camaro", "Corvette", "GTO", "Charger", "Challenger", "Chrysler 300", "Magnum", "SSR", "Firebird",
+BLOWN = ("Coachman", "Statesman", "Mustang", "Camaro", "Corvette", "GTO", "Charger", "Challenger", "Chrysler 300", "Magnum", "SSR", "Firebird",
          "Trans Am", "Impala SS", "Thunderbird", "Prowler", "Silverado", "Ram", "F-150", "Tundra", "Titan", "Hummer",
          "Escalade", "Tahoe", "Suburban", "Durango", "Expedition", "Navigator", "Grand Marquis", "Crown Victoria")
 MINIVANS = ("Odyssey", "Sienna", "Caravan", "Town & Country", "Quest", "Freestar", "Uplander", "Sedona", "Element")
@@ -153,7 +153,8 @@ def add(m, g, d):
     van = any(k in m.name for k in MINIVANS) or g["kind"] == "van"
     if not truck:
         strut_brace(m, d)
-        ecu_chip(m, d)
+        if not g.get("classic"):  # a carbureted classic (the holiday cars) has no ECU to chip
+            ecu_chip(m, d)
     else:
         aux_battery(m, d)
         trans_cooler(m, d)
@@ -163,7 +164,8 @@ def add(m, g, d):
             supercharger(m, d)
         else:
             turbo_kit(m, d)
-    fog_lights(m)
+    if not g.get("no_fog"):  # a bumper of bullets and lamps with no face for them (the holiday hearse)
+        fog_lights(m)
 
 
 def bolts(m, part, face, box):

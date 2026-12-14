@@ -161,6 +161,42 @@ def make():
     out += balance_batch(names)
     out += brown_batch(names, {e['id'] for e in out})
     out += more_batch(names)
+    out += holiday_cast(names)
+    return out
+
+# The holiday arcs' own people (story/holidays.json): story kind, so they only come for their own jobs.
+# (id, preset, name, sex, age, roles, vehicles)
+HOLIDAY_CAST = [("count_vladimir", "count_vladimir", "Count Vladimir", "m", "senior", ["count", "halloween"], ["car"]),
+                ("easter_bunny", "easter_bunny", "The Easter Bunny", "m", "adult", ["easter_bunny", "easter"], ["car", "offroad"]),
+                ("mayor_hollis", "mayor_hollis", "Mayor Hollis", "m", "senior", ["mayor", "july4"], ["car"]),
+                ("tammy_brooks", "band_kid", "Tammy Brooks", "f", "teen", ["drum_major", "july4"], ["car"]),
+                ("seamus", "seamus", "Seamus O'Riley", "m", "senior", ["leprechaun", "stpatrick"], ["car"]),
+                # drawn from a seed (ordinary folks): Thanksgiving's family, Valentine's couple, Mother's/Father's Day
+                ("gloria_henderson", 151003, "Gloria Henderson", "f", "adult", ["family", "thanksgiving"], ["car"]),
+                ("danny_reyes", 152011, "Danny Reyes", "m", "young", ["groom", "valentine"], ["car"]),
+                ("rosa_kim", 152041, "Rosa Kim", "f", "young", ["bride", "valentine"], ["car"]),
+                ("walt_jensen", 153001, "Walt Jensen", "m", "senior", ["grandpa", "fathersday"], ["car"]),
+                ("june_alvarez", 153019, "June Alvarez", "f", "senior", ["grandma", "mothersday"], ["car"])]
+HOLIDAY_LOOK = {  # their 3D look (auction crowd, lot), where the portrait's recipe doesn't say it
+    "count_vladimir": dict(hair="slick", hair_colour="#141218", top="suit", top_colour="#14121a", legs_colour="#14121a"),
+    "easter_bunny": dict(top="hoodie", top_colour="#fbfaf6", legs_colour="#fbfaf6", hat="beanie", hat_colour="#fbfaf6"),
+    "mayor_hollis": dict(hair="short", hair_colour="#c8c4bc", top="suit", top_colour="#3a3a46", legs_colour="#3a3a46",
+                         beard="moustache", beard_colour="#c8c4bc", build="heavy"),
+    "tammy_brooks": dict(top="blazer", top_colour="#c8282a", legs_colour="#1a1a1a", hat="cap", hat_colour="#c8282a"),
+    "seamus": dict(top="vest", top_colour="#1f7a3a", legs_colour="#1f5a2a", hat="cap", hat_colour="#1f7a3a",
+                   beard="full", beard_colour="#c85a28", hair_colour="#c85a28")}
+def holiday_cast(names):
+    r = random.Random(1031); out = []
+    for pid, preset, name, sex, age, rls, veh in HOLIDAY_CAST:
+        names.used.add(name)
+        if isinstance(preset, int):
+            pt = {"seed": preset, "sex": sex, "age": age}
+            e = entry(pid, gen.random_person(preset, sex=sex, age=age), name, "story", rls[0], pt, r)
+        else:
+            e = entry(pid, preset_person(preset, sex, age), name, "story", rls[0], {"preset": preset}, r)
+        e["roles"] = list(rls); e["vehicles"] = list(veh)
+        e.update(HOLIDAY_LOOK.get(pid, {}))
+        out.append(e)
     return out
 
 BALANCE_SKINS = ["brown", "dark", "deep", "brown", "pale", "olive", "brown", "dark", "tan", "deep"]

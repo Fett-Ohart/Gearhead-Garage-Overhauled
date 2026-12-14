@@ -350,7 +350,7 @@ TEST(kinds_offroad_lineup_shipped) {
         auto j = p.load_json("cars/" + ci.folder + "/car.json");
         CHECK(j && !j->value("engine", std::string()).empty());
     }
-    CHECK(atv == 13 && kart == 5 && mini == 5 && buggy == 4 && official == 13);
+    CHECK(atv == 13 && kart == 5 && mini == 5 && buggy == 5 && official == 13);
     // Chapter 4 and its special customers load with them
     std::vector<gh::Job> jobs;
     std::string err;

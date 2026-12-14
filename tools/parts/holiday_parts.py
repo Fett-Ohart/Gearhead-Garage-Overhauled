@@ -66,14 +66,15 @@ class Placer:
     def __init__(self, ctx):
         self.ctx = ctx
         self.cm = ctx.cm
+        self.upgrades = {r['mesh'] for r in ctx.car_parts if r['custom']}   # the car's own bolt-ons (plow, grille bar...)
 
     def down(self, x, z, start=200.0):
         h = self.cm.ray((x, start, z), (0, -1, 0))
         return None if h is None else (float(h[1][1]), h[2])
 
-    def along_x(self, y, z, front=True, far=600.0):
-        """The car's front (or back) surface at height y, side z: (x, node)."""
-        h = self.cm.ray((-far if front else far, y, z), (1 if front else -1, 0, 0))
+    def along_x(self, y, z, front=True, far=600.0, stock=False):
+        """The car's front (or back) surface at height y, side z: (x, node); stock: past the car's own bolt-ons."""
+        h = self.cm.ray((-far if front else far, y, z), (1 if front else -1, 0, 0), skip=self.upgrades if stock else ())
         return None if h is None else (float(h[1][0]), h[2])
 
 
@@ -100,7 +101,7 @@ def antlers(P, M, sp):
     return pcs, on
 
 
-def _grille_point(P, sp):
+def _grille_point(P, sp, stock=False):
     rad = _spot(sp, "radiator")
     bf = _spot(sp, "bumper_f")
     if not rad and not bf: return None
@@ -111,7 +112,7 @@ def _grille_point(P, sp):
     else:
         lo, hi = _box(bf)
         y, z = hi[1] + 8, (lo[2] + hi[2]) / 2
-    h = P.along_x(y, z, front=True)
+    h = P.along_x(y, z, front=True, stock=stock)
     if not h: return None
     return h[0], y, z, h[1], (hi[1] - lo[1]) if rad else 16.0
 
@@ -127,10 +128,19 @@ def nose(P, M, sp):
 
 
 def wreath(P, M, sp):
-    g = _grille_point(P, sp)
+    g = _grille_point(P, sp, stock=True)   # on the grille itself, not on a plow or grille bar in front of it
     if not g: return None
     x, y, z, node, gh = g
     R = max(5.0, min(9.0, gh * 0.4))
+    # a sloped nose (Escort) stands out past the grille at the ring's edge: hang the ring clear of the frontmost
+    # point under it, then clip it back to the grille where the gap is smallest
+    rim = []
+    for i in range(16):
+        a = 2 * math.pi * i / 16
+        h = P.along_x(y + R * math.sin(a), z + R * math.cos(a), front=True, stock=True)
+        if h: rim.append(h)
+    if not rim: return None
+    x = min(x, min(h[0] for h in rim) + 1.6)   # ring at x - 3.2 (tube 1.5): at least 1.6 clear of the body
     pcs = [(torus((x - 3.2, y, z), (1, 0, 0), R, 1.5, 28, 8), M.pine, None)]
     for i in range(8):
         a = 2 * math.pi * (i + 0.5) / 8
@@ -138,12 +148,14 @@ def wreath(P, M, sp):
     for sz in (1, -1):
         pcs.append((obox((x - 4.4, y - R + 0.6, z + sz * 1.8), (1.2, 2.4, 3.4), rot("x", math.radians(sz * 25)), 0.3), M.berry, None))
     pcs.append((sphere((x - 4.7, y - R + 0.6, z), 0.85, 10), M.berry, None))
+    best = None
     for yc in (y - R, y + R, y - R * 0.7, y + R * 0.7):   # a clip from the ring back to the grille, where the grille is
-        hc = P.along_x(yc, z, front=True)
-        if hc and abs(hc[0] - x) < 4.0:
-            pcs.append((box((x - 3.2, yc - 1.0, z - 1.0), (hc[0] + 1.0, yc + 1.0, z + 1.0)), M.black, None))
-            return pcs, [hc[1]]
-    return None
+        hc = P.along_x(yc, z, front=True, stock=True)
+        if hc and hc[0] > x - 3.2 and (best is None or hc[0] - x < best[1][0] - x): best = (yc, hc)
+    if best is None or best[1][0] - x > 10.0: return None
+    yc, hc = best
+    pcs.append((box((x - 3.2, yc - 1.0, z - 1.0), (hc[0] + 1.0, yc + 1.0, z + 1.0)), M.black, None))
+    return pcs, [hc[1]]
 
 
 def roof_lights(P, M, sp):

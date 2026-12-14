@@ -139,6 +139,11 @@ V = {
  "forest_river_rpod": ("camper", -1, 50, 58, 54), "offroad_teardrop": ("camper", -1, 50, 64, 38),
  "truck_camper": ("camper", -1, 50, 44, 50), "toy_hauler": ("camper", -1, 50, 48, 62),
  "fifth_wheel": ("camper", -1, 50, 46, 66),
+ # holiday cars (ship_holiday.py)
+ "coachman_hearse": ("luxury", 325, 40, 66, 60), "parade_convertible": ("luxury", 345, 48, 74, 62),
+ "ice_cream_truck": ("van", 145, 30, 58, 40), "wood_panel_wagon": ("family", 195, 40, 58, 66),
+ "gold_roadster": ("special", 115, 72, 76, 30),
+ "bunny_buggy": ("buggy", 50, 60, 78, -1),
 }
 
 # Classes for vehicles a player makes, and for anything not in the list: the starting points (the Car Editor's

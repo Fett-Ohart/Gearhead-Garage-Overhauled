@@ -20929,5 +20929,303 @@
    "sex": "f",
    "age": "adult"
   }
+ },
+ {
+  "id": "count_vladimir",
+  "name": "Count Vladimir",
+  "sex": "m",
+  "age": "senior",
+  "kind": "story",
+  "roles": [
+   "count",
+   "halloween"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 0,
+  "hair": "slick",
+  "hair_colour": "#141218",
+  "hat": "none",
+  "top": "suit",
+  "top_colour": "#14121a",
+  "legs_colour": "#14121a",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "preset": "count_vladimir"
+  }
+ },
+ {
+  "id": "easter_bunny",
+  "name": "The Easter Bunny",
+  "sex": "m",
+  "age": "adult",
+  "kind": "story",
+  "roles": [
+   "easter_bunny",
+   "easter"
+  ],
+  "vehicles": [
+   "car",
+   "offroad"
+  ],
+  "build": "average",
+  "skin": 1,
+  "hair": "bald",
+  "hair_colour": "#4a3020",
+  "hat": "beanie",
+  "top": "hoodie",
+  "top_colour": "#fbfaf6",
+  "legs_colour": "#fbfaf6",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "preset": "easter_bunny"
+  },
+  "hat_colour": "#fbfaf6"
+ },
+ {
+  "id": "mayor_hollis",
+  "name": "Mayor Hollis",
+  "sex": "m",
+  "age": "senior",
+  "kind": "story",
+  "roles": [
+   "mayor",
+   "july4"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "heavy",
+  "skin": 0,
+  "hair": "short",
+  "hair_colour": "#c8c4bc",
+  "hat": "none",
+  "top": "suit",
+  "top_colour": "#3a3a46",
+  "legs_colour": "#3a3a46",
+  "glasses": "none",
+  "beard": "moustache",
+  "earrings": "none",
+  "beard_colour": "#c8c4bc",
+  "portrait": {
+   "preset": "mayor_hollis"
+  }
+ },
+ {
+  "id": "tammy_brooks",
+  "name": "Tammy Brooks",
+  "sex": "f",
+  "age": "teen",
+  "kind": "story",
+  "roles": [
+   "drum_major",
+   "july4"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "slim",
+  "skin": 4,
+  "hair": "bald",
+  "hair_colour": "#4a3020",
+  "hat": "cap",
+  "top": "blazer",
+  "top_colour": "#c8282a",
+  "legs_colour": "#1a1a1a",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "preset": "band_kid"
+  },
+  "hat_colour": "#c8282a"
+ },
+ {
+  "id": "seamus",
+  "name": "Seamus O'Riley",
+  "sex": "m",
+  "age": "senior",
+  "kind": "story",
+  "roles": [
+   "leprechaun",
+   "stpatrick"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 0,
+  "hair": "bald",
+  "hair_colour": "#c85a28",
+  "hat": "cap",
+  "top": "vest",
+  "top_colour": "#1f7a3a",
+  "legs_colour": "#1f5a2a",
+  "glasses": "none",
+  "beard": "full",
+  "earrings": "none",
+  "beard_colour": "#c85a28",
+  "portrait": {
+   "preset": "seamus"
+  },
+  "hat_colour": "#1f7a3a"
+ },
+ {
+  "id": "gloria_henderson",
+  "name": "Gloria Henderson",
+  "sex": "f",
+  "age": "adult",
+  "kind": "story",
+  "roles": [
+   "family",
+   "thanksgiving"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 0,
+  "hair": "ponytail",
+  "hair_colour": "#a8482a",
+  "hat": "none",
+  "top": "flannel",
+  "top_colour": "#2a7a8a",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "seed": 151003,
+   "sex": "f",
+   "age": "adult"
+  }
+ },
+ {
+  "id": "danny_reyes",
+  "name": "Danny Reyes",
+  "sex": "m",
+  "age": "young",
+  "kind": "story",
+  "roles": [
+   "groom",
+   "valentine"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 1,
+  "hair": "short",
+  "hair_colour": "#4a2e1c",
+  "hat": "cap",
+  "top": "coverall",
+  "top_colour": "#d8a030",
+  "legs_colour": "#d8a030",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "hat_colour": "#2a6a3a",
+  "portrait": {
+   "seed": 152011,
+   "sex": "m",
+   "age": "young"
+  }
+ },
+ {
+  "id": "rosa_kim",
+  "name": "Rosa Kim",
+  "sex": "f",
+  "age": "young",
+  "kind": "story",
+  "roles": [
+   "bride",
+   "valentine"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 2,
+  "hair": "ponytail",
+  "hair_colour": "#1a1414",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#3756a8",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "seed": 152041,
+   "sex": "f",
+   "age": "young"
+  }
+ },
+ {
+  "id": "walt_jensen",
+  "name": "Walt Jensen",
+  "sex": "m",
+  "age": "senior",
+  "kind": "story",
+  "roles": [
+   "grandpa",
+   "fathersday"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 5,
+  "hair": "slick",
+  "hair_colour": "#cfcac0",
+  "hat": "beanie",
+  "top": "vest",
+  "top_colour": "#222024",
+  "legs_colour": "#2c3a52",
+  "glasses": "round",
+  "beard": "none",
+  "earrings": "none",
+  "hat_colour": "#6a3a7a",
+  "portrait": {
+   "seed": 153001,
+   "sex": "m",
+   "age": "senior"
+  }
+ },
+ {
+  "id": "june_alvarez",
+  "name": "June Alvarez",
+  "sex": "f",
+  "age": "senior",
+  "kind": "story",
+  "roles": [
+   "grandma",
+   "mothersday"
+  ],
+  "vehicles": [
+   "car"
+  ],
+  "build": "average",
+  "skin": 5,
+  "hair": "bun",
+  "hair_colour": "#cfcac0",
+  "hat": "none",
+  "top": "tshirt",
+  "top_colour": "#3a3a48",
+  "legs_colour": "#2c3a52",
+  "glasses": "none",
+  "beard": "none",
+  "earrings": "none",
+  "portrait": {
+   "seed": 153019,
+   "sex": "f",
+   "age": "senior"
+  }
  }
 ]

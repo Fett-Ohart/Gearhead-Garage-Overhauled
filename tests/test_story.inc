@@ -1,4 +1,5 @@
 // Chapter 2 story jobs (data/story/chapter2.json): every job can be finished, within its budget, and pays well.
+#include "egghunt.h"
 #include <set>
 
 #include "career.h"
@@ -114,4 +115,50 @@ TEST(story_jobs_can_be_finished) {
     }
     if (std::getenv("GH_STORY_REPORT")) std::printf("  %zu story jobs\n", shipped.size());
     gh::reset_vehicle_perf();
+}
+
+TEST(holiday_arcs_come_on_their_holiday_in_order) {
+    std::vector<gh::CarInfo> cars(1);
+    cars[0].folder = "coachman_hearse";
+    cars[0].id = 400;
+    std::vector<gh::Job> jobs(3);
+    const int ids[] = {gh::kHolidayFirst, gh::kHolidayFirst + 1, 120};
+    for (int i = 0; i < 3; ++i) { jobs[size_t(i)].id = ids[i]; jobs[size_t(i)].car_id = 400; }
+    jobs[0].holiday = jobs[1].holiday = "halloween";
+    gh::Mechanic m;
+    CHECK(gh::holiday_next(jobs, m, cars, "") == nullptr);           // not a holiday
+    CHECK(gh::holiday_next(jobs, m, cars, "easter") == nullptr);     // not its holiday
+    const gh::Job* j = gh::holiday_next(jobs, m, cars, "halloween");
+    CHECK(j && j->id == gh::kHolidayFirst);
+    m.set_job_done(gh::kHolidayFirst);
+    j = gh::holiday_next(jobs, m, cars, "halloween");
+    CHECK(j && j->id == gh::kHolidayFirst + 1);                     // then the next one in the run
+    m.set_job_done(gh::kHolidayFirst + 1);
+    CHECK(gh::holiday_next(jobs, m, cars, "halloween") == nullptr);  // the run is done
+    // the ordinary story never hands out a holiday job
+    gh::Mechanic fresh;
+    const gh::Job* s = gh::story_next(jobs, fresh, cars, true, false);
+    CHECK(!s || !gh::holiday_job(s->id));
+}
+
+TEST(easter_egg_hunt_marks_and_counts) {
+    gh::Mechanic m;
+    CHECK(gh::egghunt::found(m, 1551) == 0u);
+    gh::egghunt::set_found(m, 1551, 0);
+    gh::egghunt::set_found(m, 1551, 3);
+    gh::egghunt::set_found(m, 1551, 3);
+    CHECK(gh::egghunt::count(gh::egghunt::found(m, 1551)) == 2);
+    CHECK(gh::egghunt::found(m, 1550) == 0u);
+    const gh::Model egg = gh::egghunt::egg_model(2);
+    CHECK(egg.parts.size() == 2 && egg.vertices.size() % 3 == 0 && !egg.vertices.empty());
+    CHECK(egg.max.y > 2 * gh::egghunt::kHalfHeight - 0.1f && egg.min.y >= 0);
+}
+
+TEST(winter_brings_more_salt_rust) {
+    int summer = 0, winter = 0;
+    for (int i = 0; i < 1000; ++i) {
+        summer += gh::random_arrival_worn(float(i) / 1000.0f) > 0;
+        winter += gh::random_arrival_worn(float(i) / 1000.0f, 0.65f) > 0;
+    }
+    CHECK(summer == 150 && winter > summer + 100 && winter < 400);
 }

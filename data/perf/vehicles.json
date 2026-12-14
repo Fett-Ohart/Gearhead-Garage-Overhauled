@@ -278,6 +278,13 @@
    "looks": 56,
    "comfort": 30
   },
+  "bunny_buggy": {
+   "class": "buggy",
+   "hp": 50,
+   "handling": 60,
+   "looks": 78,
+   "comfort": -1
+  },
   "cab": {
    "class": "family",
    "hp": 0,
@@ -424,6 +431,13 @@
    "handling": 44,
    "looks": 54,
    "comfort": 52
+  },
+  "coachman_hearse": {
+   "class": "luxury",
+   "hp": 325,
+   "handling": 40,
+   "looks": 66,
+   "comfort": 60
   },
   "coleman_ct200u": {
    "class": "minibike",
@@ -810,6 +824,13 @@
    "looks": 72,
    "comfort": 70
   },
+  "gold_roadster": {
+   "class": "special",
+   "hp": 115,
+   "handling": 72,
+   "looks": 76,
+   "comfort": 30
+  },
   "granger_1720_1995": {
    "class": "tractor",
    "hp": 75,
@@ -1075,6 +1096,13 @@
    "handling": 46,
    "looks": 42,
    "comfort": 60
+  },
+  "ice_cream_truck": {
+   "class": "van",
+   "hp": 145,
+   "handling": 30,
+   "looks": 58,
+   "comfort": 40
   },
   "ih_emeryville": {
    "class": "semi",
@@ -1369,6 +1397,13 @@
    "handling": 50,
    "looks": 64,
    "comfort": 38
+  },
+  "parade_convertible": {
+   "class": "luxury",
+   "hp": 345,
+   "handling": 48,
+   "looks": 74,
+   "comfort": 62
   },
   "peterbilt_351": {
    "class": "semi",
@@ -1789,6 +1824,13 @@
    "handling": 24,
    "looks": 54,
    "comfort": 60
+  },
+  "wood_panel_wagon": {
+   "class": "family",
+   "hp": 195,
+   "handling": 40,
+   "looks": 58,
+   "comfort": 66
   },
   "yamaha_banshee_350": {
    "class": "atv",

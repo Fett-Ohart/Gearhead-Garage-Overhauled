@@ -30,6 +30,8 @@ inline bool minibike_id(int id) { return id >= 542 && id <= 549; }
 inline bool buggy_id(int id) { return id >= 470 && id <= 479; }
 constexpr int kFirstNewCarId = 200, kLastNewCarId = 299;  // the shipped 2002-2010 cars (tools/carmodels/ship_cars.py)
 inline bool shipped_new_car_id(int id) { return id >= kFirstNewCarId && id <= kLastNewCarId; }
+constexpr int kFirstHolidayCarId = 400, kLastHolidayCarId = 419;  // the shipped holiday cars (tools/carmodels/ship_holiday.py)
+inline bool holiday_car_id(int id) { return id >= kFirstHolidayCarId && id <= kLastHolidayCarId; }
 constexpr int kFirstRigId = 750, kLastRigId = 899;  // shipped semis 750-799, campers 800-849, RVs 850-899 (ship_rigs.py)
 constexpr int kFirstTractorId = 950, kLastTractorId = 999;  // shipped farm tractors (ship_tractors.py)
 inline bool tractor_id(int id) { return id >= kFirstTractorId && id <= kLastTractorId; }

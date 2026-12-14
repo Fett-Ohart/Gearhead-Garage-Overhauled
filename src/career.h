@@ -32,6 +32,14 @@ inline constexpr std::array<Act, 5> kActs{{
     {125, 129, 4},  // Act 5: race season
 }};
 inline constexpr int kDecemberFirst = 130, kDecemberLast = 132;
+// Holiday arcs (story/holidays.json, Enhanced, Holiday Events = Full): short runs of jobs with a holiday's own people
+// (Count Vladimir's Midnight Hearse at Halloween...). Each job is only offered on its holiday (by the PC date), in
+// number order, once Chapter 1 is done; a run left unfinished picks up again the next year.
+inline constexpr int kHolidayFirst = 1500, kHolidayLast = 1599;  // (under 2048: Mechanic::completed_jobs has a bit for each)
+bool holiday_job(int id);
+// The next undone holiday arc job for this holiday ("" none), or nullptr.
+const Job* holiday_next(const std::vector<Job>& jobs, const Mechanic& m, const std::vector<CarInfo>& cars,
+                        const std::string& holiday);
 // Chapter 3 "Two Wheels" (story/chapter3.json, Enhanced): opens once Chapter 2 is done. Four acts of three.
 inline constexpr int kChapter3First = 200, kChapter3Last = 211;
 bool chapter3_job(int id);
@@ -174,7 +182,7 @@ void reward_condition(Auto& car, const std::function<float()>& rnd);
 // weathered, and rusty below an average of yellow-ish.
 int worn_for_condition(const Auto& car);
 // A random customer's car as it comes in: mostly fresh, 8% worn, 5% weathered, 2% rusty (barn finds).
-int random_arrival_worn(float roll);
+int random_arrival_worn(float roll, float winter = 0);  // winter: the lot's season_snow (B4: more salt rust)
 // What selling with aged paint does to the price (Enhanced): fresh 1, worn 0.96, weathered 0.92, rusty 0.88. Tuned with
 // the flip sim so a repainted flip earns what it did before and an unpainted one about half.
 float paint_value_factor(int worn);

@@ -453,7 +453,7 @@ def add_kit(m, g, d):
     fuzzy_dice(m, g)
     cb_antenna(m, g)
     tow_hitch(m, g)
-    if any(k in m.name for k in ROADSTERS) and g.get("trunk"):
+    if (any(k in m.name for k in ROADSTERS) or not g.get("roof")) and g.get("trunk"):  # open cars: a trunk rack
         trunk_rack(m, g)
     else:
         roof_rack(m, g)

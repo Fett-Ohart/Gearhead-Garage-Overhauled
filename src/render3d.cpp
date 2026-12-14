@@ -1058,7 +1058,10 @@ SDL_Texture* Renderer3D::draw_look3(int w, int h, const Camera& cam, const std::
             fu.surface[1] = mode == 2 ? 1.f : 0.f;
             fu.surface[2] = mode == 1 ? 1.f : 0.f;
             static const float test_grime = std::getenv("GH_TEST_GRIME") ? float(std::atof(std::getenv("GH_TEST_GRIME"))) : -1.0f;
-            fu.surface[3] = it.model->vehicle ? std::clamp(test_grime >= 0 ? test_grime : it.grime, 0.0f, 1.0f) : 0.f;
+            static const float test_snow = std::getenv("GH_TEST_SNOW") ? float(std::atof(std::getenv("GH_TEST_SNOW"))) : -1.0f;
+            const float snow = std::clamp(test_snow >= 0 ? test_snow : it.snow, 0.0f, 1.0f);
+            // surface.w: grime 0..1, or snow as 1 + amount (look3.frag tells them apart)
+            fu.surface[3] = !it.model->vehicle ? 0.f : snow > 0.01f ? 1.0f + snow : std::clamp(test_grime >= 0 ? test_grime : it.grime, 0.0f, 1.0f);
             SDL_PushGPUFragmentUniformData(cmd, 0, &fu, sizeof fu);
             SDL_DrawGPUPrimitives(pass, p.count, 1, p.first, 0);
         };
