@@ -7,7 +7,7 @@ HAIR_YOUNG=[("#1a1414","#000000","#4a3a3a"),("#4a2e1c","#24160c","#7a5a3c"),("#7
 HAIR_OLD=[("#cfcac0","#8f8a80","#f0ece4"),("#9a948a","#6a645a","#c4beb4"),("#e8e6e0","#a8a49c","#ffffff")]
 SHIRTS=["#3756a8","#8a3a2e","#4d6b3a","#7a5aa6","#c8282a","#2a7a8a","#d8a030","#5a5e68","#3a3a48","#a85a7a","#6a8a3a","#f2f0ea","#2a4a7a","#8a6a3a","#5ec4a8","#d86a3a"]
 LIPS=["#b5606a","#a8485a","#c84a5a","#9a4a52","#b87070","#8a3a4a"]
-HATCOL=["#c8282a","#24305e","#2a6a3a","#222228","#d8a030","#5a5f68","#6a3a7a","#e8e8ee"]
+HATCOL=["#c8282a","#24305e","#2a6a3a","#222228","#d8a030","#5a5f68","#6a3a7a","#7a7e88"]
 M_FIRST={"teen":["Tyler","Josh","Kevin","Ryan","Derek","Brandon","Cody","Jamal","Luis","Trevor","Dustin","Marcus"],
  "young":["Mike","Chris","Jason","Eric","Danny","Andre","Tony","Matt","Steve","Carlos","Brian","Shawn"],
  "adult":["Gary","Dave","Rick","Bill","Doug","Frank","Ray","Larry","Hector","Wayne","Curtis","Dale"],
@@ -64,7 +64,7 @@ def random_person(seed, sex=None, age=None, role=None):
     if r.random()<(0.35 if F else 0.5):
         hcol=pick(r,HATCOL)
         h=pick(r,["cap","cap","cowboy","flat","knit","straw","bandana"] if not F else ["cap","knit","straw","cowboy"])
-        if h=="cap": hat.append(ball_cap(hcol,None,front=pick(r,["#e8e8ee",hcol])))
+        if h=="cap": hat.append(ball_cap(hcol,None,front=pick(r,["#b89a5a",hcol])))
         elif h=="cowboy": hat.append(cowboy_hat(*pick(r,[("#9a6a3c","#5a3a1c","#c99a62"),("#d2b27a","#8a6a3a","#efd9a8"),("#3a3a3a","#151515","#6a6a6a")])))
         elif h=="flat": hat.append(flat_cap(pick(r,["#6a6a5a","#5a4a3a","#4a5a6a"]),"#2e2e26"))
         elif h=="knit": hat.append(knit_hat(hcol,"#151515",hcol))
