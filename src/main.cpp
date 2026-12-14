@@ -3686,16 +3686,21 @@ int main(int argc, char** argv) {
     };
     // Shop Plans sheet (G3): every step the shop can take, its price, the rank it needs, and a click to build it.
     bool plans_open = false;
+    std::string plans_group = "shop";
     struct PlanRow { SDL_FRect r; std::string id; };
     auto plans_layout = [&](SDL_FRect& panel) {
         std::vector<PlanRow> rows;
         gh::Mechanic* m = mech();
         if (!plans_open || !m || ui.current_name() != "workshop") return rows;
         const SDL_Rect& v = ui.current().view3d;
-        const auto all = gh::plans::steps(*m);
-        const float w = std::min(float(v.w) - 16, 420.0f), rh = 30, head = 24;
+        std::vector<gh::plans::Step> all;
+        for (auto& st : gh::plans::steps(*m)) if (st.group == plans_group) all.push_back(st);
+        const float head = 24 + 20, w = std::min(float(v.w) - 16, 420.0f);
+        const float rh = std::clamp((float(v.h) - 52 - head - 6) / float(all.size() + 1), 2.0f * float(font_tiny.height()) + 5, 30.0f);
         const float h = head + rh * float(all.size() + 1) + 6;
         panel = SDL_FRect{float(v.x) + (float(v.w) - w) / 2, float(v.y) + std::max(46.0f, (float(v.h) - h) / 2), w, h};
+        rows.push_back({SDL_FRect{panel.x + 4, panel.y + 22, (w - 12) / 2, 18}, "tab:shop"});  // SHOP | LOOKS tabs
+        rows.push_back({SDL_FRect{panel.x + 8 + (w - 12) / 2, panel.y + 22, (w - 12) / 2, 18}, "tab:looks"});
         float y = panel.y + head;
         for (const auto& st : all) { rows.push_back({SDL_FRect{panel.x + 4, y, w - 8, rh - 2}, st.id}); y += rh; }
         rows.push_back({SDL_FRect{panel.x + 4, y, w - 8, rh - 2}, "close"});
@@ -3711,6 +3716,7 @@ int main(int argc, char** argv) {
         for (const auto& row : rows) {
             if (x < row.r.x || x >= row.r.x + row.r.w || y < row.r.y || y >= row.r.y + row.r.h) continue;
             if (row.id == "close") { plans_open = false; return true; }
+            if (row.id.rfind("tab:", 0) == 0) { plans_group = row.id.substr(4); return true; }
             const auto all = gh::plans::steps(*m);
             const gh::plans::Step* st = gh::plans::find(all, row.id);
             if (!st) return true;
@@ -7943,7 +7949,8 @@ int main(int argc, char** argv) {
                 gh::first_date(*m, "plan_" + id, gh::date_today());
                 save_mech();
                 sounds.play("sound/Sound16/misc/cashreg.wav");
-                std::string note = "The " + name + " is in.";
+                ++dyno_bay_rev;  // the bay is built again with the new look
+                std::string note = "Done: " + name + ".";
                 if (id == "heavy_bay") note += " Word will get around to the truckers.";
                 show(gh::Dialog::message(gh::Dialog::Style::game, "Shop Plans", note));
             }
@@ -11660,8 +11667,18 @@ int main(int argc, char** argv) {
                         const gh::talk::When today = gh::talk::When::now();  // the wall calendar: the PC's month, today ringed
                         const gh::Image calendar = gh::holidaydeco::calendar_image(today.year, today.month, today.day,
                                                                                    gh::talk::holiday_mode() != gh::talk::HolidayMode::off);
+                        gh::BayLooks looks;  // shop growth: looks bought on the Shop Plans sheet
+                        if (const gh::Mechanic* pm = mech(); pm && settings.updated() && !pm->sandbox) {
+                            looks.radio = gh::plans::look(*pm, "radio");
+                            looks.coffee = gh::plans::look(*pm, "coffee");
+                            looks.fridge = gh::plans::look(*pm, "fridge");
+                            looks.posters = gh::plans::look(*pm, "posters");
+                            looks.floor_paint = gh::plans::look(*pm, "floor_paint");
+                            looks.lights = gh::plans::look(*pm, "lights");
+                            looks.trophies = gh::plans::look(*pm, "trophies");
+                        }
                         bay_model = gh::make_bay(car.min, car.max, fy, dyno_bay_on ? std::vector<gh::Image>{} : photos, dyno_bay_on ? &cell : nullptr,
-                                                 gh::holidaydeco::today(), &calendar);
+                                                 gh::holidaydeco::today(), &calendar, looks);
                         bay_dyno_rev = dyno_bay_rev;
                         bay_gpu = r3d.upload(bay_model);
                     }
@@ -12774,6 +12791,12 @@ int main(int argc, char** argv) {
                     const bool hot = mouse.x >= row.r.x && mouse.x < row.r.x + row.r.w && mouse.y >= row.r.y && mouse.y < row.r.y + row.r.h;
                     set_rgba(hot ? card_edge : SDL_Color{90, 90, 90, 255}, hot ? 255 : 160);
                     rect_at(ren, draw, row.r);
+                    if (row.id.rfind("tab:", 0) == 0) {
+                        const std::string t = row.id == "tab:shop" ? "SHOP" : "LOOKS";
+                        if (row.id.substr(4) == plans_group) { set_rgba(card_edge, 90); fill_at(ren, draw, row.r); }
+                        font_tiny.draw(draw, t, row.r.x + (row.r.w - float(font_tiny.width(t))) / 2, row.r.y + (row.r.h - float(font_tiny.height())) / 2);
+                        continue;
+                    }
                     if (row.id == "close") {
                         font_tiny.draw(draw, "CLOSE", row.r.x + (row.r.w - float(font_tiny.width("CLOSE"))) / 2, row.r.y + (row.r.h - float(font_tiny.height())) / 2);
                         continue;
