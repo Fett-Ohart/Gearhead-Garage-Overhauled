@@ -1944,6 +1944,27 @@
    "unlock": "chapter5"
   },
   {
+   "id": "finale",
+   "tab": "jobs",
+   "section": "Story",
+   "title": "After the Last Chapter",
+   "basics": [
+    "When the last story job is done, a few old faces drop by to say goodbye. Then your career rolls past: vehicles sent home, money, best dyno pull, people and keepsakes."
+   ],
+   "depth": [
+    "Click or press Esc to end the roll. The garage stays open: random jobs, the lot and the auction carry on."
+   ],
+   "pic": {
+    "file": "manual/pics/finale_recap.png",
+    "caption": "Your career rolls past."
+   },
+   "see": [
+    "ch5",
+    "achievements"
+   ],
+   "unlock": "finale"
+  },
+  {
    "id": "car_lot",
    "tab": "lot",
    "section": "Car Lot",
@@ -2120,6 +2141,22 @@
    ],
    "live": "customers",
    "live_empty": "Nobody yet."
+  },
+  {
+   "id": "service_jobs",
+   "tab": "jobs",
+   "section": "Jobs",
+   "title": "Quick Service",
+   "basics": [
+    "Some customers only need a quick service: an oil change, brake pads, a battery, wiper blades, a coolant flush or spark plugs. A few parts, a small fee, done in minutes."
+   ],
+   "depth": [
+    "New mechanics see them more often. Swap the worn parts for new ones and the job is done."
+   ],
+   "see": [
+    "trades",
+    "customers"
+   ]
   },
   {
    "id": "trades",
@@ -2472,6 +2509,8 @@
   "Credits and Licenses": "credits",
   "Hired crew": "crew",
   "Trades": "trades",
+  "The finale": "finale",
+  "Quick service jobs": "service_jobs",
   "StoreRoom": "storeroom",
   "Keys sheet": "keys",
   "Drag Lock": "comfort",

@@ -63,7 +63,7 @@ const std::vector<std::string> kCats = {
     "angry_deadline", "haggle_ask", "haggle_yes", "haggle_firm", "haggle_walk", "call", "call_pay", "mystery", "mystery_hint1",
     "mystery_hint2", "bad_short", "bad_check", "payback", "find_ask", "find_done", "find_expired", "holiday", "legend",
     "legend_thank", "grownup", "tip", "extra_hp", "extra_handling", "twist", "pile_ask", "pile_sold", "pile_kept", "trade_ask", "trade_ask_goods", "trade_took", "trade_cash", "haggle_trade", "haggle_trade_goods", "pile_swap",
-    "pile_swap_goods", "pile_swap_took", "chassis_ask", "chassis_took"};
+    "pile_swap_goods", "pile_swap_took", "chassis_ask", "chassis_took", "service"};
 const std::vector<std::string> kJobSlots = {"lastcar", "mycar", "referrer", "part", "minutes", "fee", "offer", "price", "pay", "decal",
                                             "color", "wish", "upgrade", "rims", "tires", "hp", "handling", "where"};
 
@@ -1118,6 +1118,9 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
     }
     const VehicleTag vtag = vehicle_tag(lib, in.car, in.kind_id);
     if (!who) who = pick_person(lib, st, vehicle, rnd, &vtag);
+    // N4 quick service (service.h): the first service the job is for ("oil" of "oil,wipers"), "" for a repair
+    std::string service = job.talk.is_object() ? job.talk.value("service", std::string()) : std::string();
+    if (size_t k = service.find(','); k != std::string::npos) service.resize(k);
     if (!who) return false;
 
     Ctx c;
@@ -1150,7 +1153,7 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
     t["class"] = c.cls;
     if (!c.model.empty()) t["model"] = c.model;
     // An owner who doesn't fit the vehicle (a teen with a Model T) says why: a twist story with its own lines.
-    if (follow.empty() && referrer.empty() && !legacy_plain && vtag.cls != "holiday" && age_fit(vtag, c.age) <= 0.3f) {
+    if (follow.empty() && referrer.empty() && !legacy_plain && service.empty() && vtag.cls != "holiday" && age_fit(vtag, c.age) <= 0.3f) {
         static const std::vector<std::pair<const char*, std::vector<Age>>> kinds = {
             {"inherited", {Age::teen, Age::young, Age::adult, Age::senior}}, {"raffle", {Age::teen, Age::young, Age::adult, Age::senior}},
             {"barn", {Age::young, Age::adult, Age::senior}}, {"saved", {Age::teen, Age::young}}, {"borrowed", {Age::teen, Age::young}},
@@ -1217,7 +1220,7 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
         int best = 0;
         for (int r = 1; r < 4; ++r) if (counts[r] > best) { best = counts[r]; region = r; }
     }
-    const bool mystery = !legacy_plain && follow.empty() && region != 2 && region != 0 && in.def && job.start.size() <= 6 &&
+    const bool mystery = !legacy_plain && follow.empty() && service.empty() && region != 2 && region != 0 && in.def && job.start.size() <= 6 &&
                          st.counter - st.last_mystery >= 5 && rnd() < 0.12f;
     if (mystery) { t["mystery"] = true; t["region"] = region; st.last_mystery = st.counter; }
     const bool force_haggle = std::getenv("GH_HAGGLE") != nullptr;  // tests and screenshots: every customer haggles
@@ -1262,7 +1265,11 @@ bool dress_job(const Library& lib, State& st, Job& job, const DressInput& in, co
                 if (tw.empty()) { tc.mood = m; tw = say(lib, st, "twist", tc, rnd, &story_then); }
             story = tw;
         }
-        if (story.empty() && follow.empty() && !mystery) story = say(lib, st, "story", c, rnd, &story_then);
+        if (story.empty() && follow.empty() && !service.empty()) {  // a service: why it's due, never a wreck story
+            c.event = service;
+            story = say(lib, st, "service", c, rnd);
+            c.event.clear();
+        } else if (story.empty() && follow.empty() && !mystery) story = say(lib, st, "story", c, rnd, &story_then);
         if (!story.empty()) said.push_back(story);
         if (then.empty()) then = story_then;
         if (mystery) {
