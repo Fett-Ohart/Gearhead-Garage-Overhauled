@@ -34,6 +34,8 @@ public:
     // Enhanced: a "Don't ask again" tick line on a confirm box. skip(): it was ticked.
     void allow_skip() { can_skip_ = true; skip_ = false; laid_gen_ = -1; }
     bool skip() const { return can_skip_ && skip_; }
+    // A step that can't be undone: Enter answers like Esc (the last button), so only a click says yes.
+    void careful() { careful_ = true; }
     SDL_FRect skip_rect() const;
     const std::string& purpose() const { return purpose_; }
     const std::string& typed() const { return typed_; }
@@ -77,6 +79,7 @@ private:
     mutable std::vector<Btn> buttons_;
     int pressed_ = -1;
     bool can_skip_ = false, skip_ = false, skip_down_ = false;
+    bool careful_ = false;  // Enter picks the last button too (a step that can't be undone)
 };
 
 }  // namespace gh
