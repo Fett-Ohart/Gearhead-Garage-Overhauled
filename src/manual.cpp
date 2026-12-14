@@ -300,6 +300,29 @@ void Manual::go_tab(const std::string& id, bool remember) {
 
 void Manual::turn(int by) {
     if (tabs_.empty()) return;
+    if (page_.empty() || !find_.empty() || show_marked_) {  // a list longer than a spread steps through its rows first
+        const bool listing = !find_.empty() || show_marked_;
+        const int at = list_from();
+        int shown = 0;
+        list_spots(at, &shown);
+        if (list_for_ != list_key()) list_back_.clear();
+        if (by > 0 && at + shown < int(list_rows().size())) {
+            list_back_.push_back(at);
+            list_for_ = list_key();
+            list_at_ = at + std::max(1, shown);
+            big_ = -1;
+            return;
+        }
+        if (by < 0 && at > 0) {
+            list_at_ = list_back_.empty() ? 0 : list_back_.back();
+            if (!list_back_.empty()) list_back_.pop_back();
+            list_for_ = list_key();
+            big_ = -1;
+            return;
+        }
+        if (listing) return;  // results and marked pages stay where they are
+        list_for_.clear();
+    }
     if (find_.empty() && !show_marked_ && !page_.empty() && fonts_)  // a live page steps through its rows first
         if (const ManualPage* p = find_page(page_); p && !p->live.empty()) {
             const Layout L = layout_book(*p, *fonts_);
@@ -474,19 +497,42 @@ bool Manual::fits(const Fonts& f, std::string* why) const {
     for (const auto& p : pages_)
         if (m.layout_book(p, f).over) over += (over.empty() ? "" : ", ") + p.id;
     if (!over.empty()) { if (why) *why = over; return false; }
-    // Each tab's contents fits on its two pages (book) with its section headings.
-    for (const auto& t : tabs_) {
-        float rows = 0;
-        for (const auto& s : t.sections) {
-            rows += 1.5f;
-            for (const auto& p : pages_) if (p.tab == t.id && p.section == s) rows += 1;
-        }
-        if (rows * kRow > 2 * (kBottom - kTop - 26)) { if (why) *why = "contents of " + t.id; return false; }
-    }
+    // A tab's contents may run over several spreads (TURN PAGE goes through them), so they need no check here.
     return true;
 }
 
 // ---- spots and input ----
+
+std::string Manual::list_key() const {
+    return tab_ + "|" + find_ + "|" + (show_marked_ ? "m" : "");
+}
+
+// List rows from row `from`: left page then right page, section headings take a row and a half (and come again at
+// the top of a spread that goes on with a section). shown: how many rows fit.
+std::vector<Manual::Spot> Manual::list_spots(int from, int* shown) const {
+    std::vector<Spot> out;
+    const bool listing = !find_.empty() || show_marked_;
+    const auto rows = list_rows();
+    float y = kTop + 26, x = kLeftX;
+    std::string sec;
+    for (size_t i = size_t(std::max(0, from)); i < rows.size(); ++i) {
+        const ManualPage* p = rows[i];
+        if (!listing && p->section != sec) {
+            sec = p->section;
+            y += kRow * 1.5f;
+        }
+        if (y + kRow > kBottom) {
+            if (x == kRightX) break;
+            x = kRightX;
+            y = kTop + (listing ? 26 : 0);
+            if (!listing) y += kRow * 1.5f;
+        }
+        out.push_back({"page:" + p->id, {x, y, kPageW, kRow}});
+        y += kRow;
+    }
+    if (shown) *shown = int(out.size());
+    return out;
+}
 
 std::vector<Manual::Spot> Manual::spots() const {
     std::vector<Spot> out;
@@ -506,23 +552,10 @@ std::vector<Manual::Spot> Manual::spots() const {
         if (!page_.empty() && !listing) out.push_back({"mark", kMarkBox});
         else if (!marks_.empty() && !show_marked_) out.push_back({"marked", kMarkBox});
         if (page_.empty() || listing) {
-            // List rows: left page then right page, section headings take a row and a half.
-            const auto rows = list_rows();
-            float y = kTop + 26, x = kLeftX;
-            std::string sec;
-            for (const auto* p : rows) {
-                if (!listing && p->section != sec) {
-                    sec = p->section;
-                    y += kRow * 1.5f;
-                }
-                if (y + kRow > kBottom) {
-                    if (x == kRightX) break;
-                    x = kRightX;
-                    y = kTop + (listing ? 26 : 0);
-                    if (!listing) y += kRow * 1.5f;
-                }
-                out.push_back({"page:" + p->id, {x, y, kPageW, kRow}});
-                y += kRow;
+            for (auto& sp : list_spots(list_from(), nullptr)) out.push_back(std::move(sp));
+            if (listing && list_spots(0, nullptr).size() < list_rows().size()) {  // long results: TURN PAGE steps through them
+                out.push_back({"prev", kPrev});
+                out.push_back({"next", kNext});
             }
         } else if (fonts_) {
             if (const ManualPage* p = find_page(page_)) {
