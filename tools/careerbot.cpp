@@ -6,7 +6,8 @@
 // 10 s per part plus 1.5 s per bolt (the original story, 217 parts, plays in about an hour), which drives the shop calendar, bills and Owner-mode trouble. It builds a bay
 // when it has three times the price and the rank. Not modeled: auctions, flips, the lot, trades, crew, hauling.
 //
-// Usage: gh_careerbot <asset pack> [careers=20] [owner=0] [december=0]
+// Hired crew (crew.h) are in: replies weekly, fair asks hired into free bays, their jobs, shares, parts and slip-ups.
+// Usage: gh_careerbot <asset pack> [careers=20] [owner=0] [december=0] [crew=1]
 // Exit code 1 when any career stalls (a dead end), so it can run after every merge.
 #include <algorithm>
 #include <cmath>
@@ -24,6 +25,7 @@
 #include "calendar.h"
 #include "cardef.h"
 #include "career.h"
+#include "crew.h"
 #include "jobgen.h"
 #include "jobs.h"
 #include "mechanic.h"
@@ -44,7 +46,8 @@ struct Career {
     std::vector<Milestone> marks;
     std::vector<std::string> problems;
     int jobs = 0, random_jobs = 0, story_jobs = 0, bays_built = 0, late_notices = 0, power_cuts = 0, seized = 0,
-        fresh_starts = 0, last_chances = 0;
+        fresh_starts = 0, last_chances = 0, hires = 0, crew_left = 0, crew_jobs = 0;
+    double crew_paid = 0, crew_yours = 0, crew_parts = 0;
     bool game_over = false;
     double low_cash = 1e9, peak_cash = 0;
     std::map<int, double> cash_at_hour;  // every hour of play
@@ -61,6 +64,7 @@ int main(int argc, char** argv) {
     const int careers = argc > 2 ? std::max(1, std::atoi(argv[2])) : 20;
     const bool owner = argc > 3 && std::atoi(argv[3]);
     const bool december = argc > 4 && std::atoi(argv[4]);
+    const bool with_crew = !(argc > 5 && std::atoi(argv[5]) == 0);  // 5th arg 0: no hired crew
     set_parts_kit(true);
     CommentBook book;
     load_comments(pack, book);
@@ -122,6 +126,47 @@ int main(int argc, char** argv) {
                 }
             }
         });
+        // Hired crew (shop growth phase 2): the paper's replies each week; a sensible player hires a fair ask into a
+        // free bay, says yes to raises, and lets nobody go.
+        cal::on_new_week([&](Mechanic& mm, int d) {
+            if (!with_crew || mm.bays < 2) return;
+            crew::weekly_ads(mm, d, false, std::min(1.0f, float(c.jobs) / 60.0f), december, rnd);
+            const auto ads = crew::ads(mm);
+            for (size_t k = 0; k < ads.size(); ++k)
+                if (ads[k].ask <= crew::fair_share(ads[k].who.rank) + 0.05f && crew::hire(mm, k, d)) { ++c.hires; break; }
+            for (const auto& id : crew::weekly(mm, d, rnd)) { crew::leave(mm, id, "moved on", d); ++c.crew_left; }
+            for (const auto& id : crew::retiring(mm, d)) { crew::leave(mm, id, "retired", d); ++c.crew_left; }
+        });
+        // A hire's next job: a plain random customer at their rank, parts bought up front.
+        auto crew_start = [&](Mechanic& mm, int bay, const Staff& who) {
+            std::vector<const CarInfo*> pool = random_job_pool(cars, std::min(who.rank, mm.skill), true, december);
+            pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const CarInfo* ci) { return !vehicle_open(*ci, mm) || !defs.count(ci->id); }), pool.end());
+            const CarInfo* ci = pick_vehicle(pool, U(g), U(g));
+            if (!ci) return;
+            JobTuning t{std::min(who.rank, 4), true, true, true};
+            auto j = make_random_job(book, defs[ci->id], rnd, t);
+            if (!j) return;
+            const crew::JobSize size = crew::job_size(*j, defs[ci->id]);
+            c.crew_parts += size.cost;
+            crew::start_work(mm, bay, j->fee, size);
+        };
+        auto crew_second = [&](Mechanic& mm) {
+            for (Staff* s : crew::crew(mm))
+                if (s->bay > 0 && crew::work(mm, s->bay).bay < 0) crew_start(mm, s->bay, *s);
+            for (const auto& st : crew::tick(mm, 0, rnd)) {
+                if (st.botched) { mm.cash -= st.botch_cost; c.crew_parts += st.botch_cost; continue; }
+                const float fee = crew::work(mm, st.bay).fee;
+                const auto p = crew::job_paid(mm, st.bay, fee);
+                if (p.asks_raise)
+                    if (Staff* s = crew::in_bay(mm, st.bay)) s->share = std::max(s->share, crew::fair_share(s->rank));
+                float yours = p.yours;
+                bills::on_fee(mm, yours);
+                mm.cash += yours;
+                c.crew_paid += p.theirs;
+                c.crew_yours += yours;
+                ++c.crew_jobs;
+            }
+        };
         std::map<std::string, bool> marked;
         auto mark = [&](const char* what) {
             if (marked[what]) return;
@@ -201,6 +246,14 @@ int main(int argc, char** argv) {
             m.cash += fee;
             ++c.jobs;
             const int secs = parts * 10 + (bolts * 3) / 2;  // about 16 s a part: the original story (217 parts) is about an hour
+            if (with_crew && !crew::crew(m).empty()) {
+                for (int s = 0; s < secs; ++s) {  // the hires work alongside, second by second
+                    ++m.work_time;
+                    crew_second(m);
+                    if (s % 60 == 0) cal::tick(m, 12);
+                }
+                cal::tick(m, 12);
+            } else
             for (int s = 0; s < secs; s += cal::kDaySeconds / 2) {  // days pass while working
                 m.work_time += std::min(cal::kDaySeconds / 2, secs - s);
                 cal::tick(m, 12);
@@ -274,6 +327,12 @@ int main(int argc, char** argv) {
     std::printf("trouble (median): %.0f late notices, %.0f power cuts, %.0f cars seized, %.0f fresh starts, %.0f last chances; "
                 "game over in %d of %d\n", median(lates), median(cuts), median(seizes), median(fresh), median(lasts), overs, careers);
     std::printf("bays built (median): %.0f\n", median(bays));
+    {
+        std::vector<double> h, l, cj, cp, cy, cparts;
+        for (const auto& c : all) { h.push_back(c.hires); l.push_back(c.crew_left); cj.push_back(c.crew_jobs); cp.push_back(c.crew_paid); cy.push_back(c.crew_yours); cparts.push_back(c.crew_parts); }
+        std::printf("crew (median): %.0f hired, %.0f left, %.0f crew jobs, $%.0f paid to crew, $%.0f fees kept, $%.0f crew parts\n",
+                    median(h), median(l), median(cj), median(cp), median(cy), median(cparts));
+    }
     std::printf("\ncash by hours played (median):\n");
     for (int h = 0; h <= 60; ++h) {
         std::vector<double> v;

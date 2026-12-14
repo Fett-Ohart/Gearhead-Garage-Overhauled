@@ -98,10 +98,11 @@
  "Car interiors": "35113eee",
  "American spelling": "7a4026c5",
  "New 3D engine": "dc86bc92",
- "Drive-out": "1ef3090b",
+ "Drive-out": "16cc6bc2",
  "Full parts range": "5bd5ae24",
  "Deadlines grow with the work": "82622108",
  "Tuner and heavy-duty parts": "03b8a154",
+ "Service parts": "85642290",
  "JunkYard wrecks": "592356a0",
  "More bays": "f285e464",
  "Shop bills": "297f49e7",
@@ -114,6 +115,7 @@
  "Quick service jobs": "d5def5b2",
  "JunkYard days and rare finds": "a427dd3b",
  "Buy a whole wreck": "95289538",
+ "Pull it yourself": "fb2ba825",
  "StoreRoom": "7722c757",
  "Trades": "b908f791",
  "Keys sheet": "131e2ad8",
@@ -122,5 +124,6 @@
  "Parts wishlist": "9f9d4762",
  "Vehicle logbook": "a69681f6",
  "Attach Glow": "931e7504",
- "Job Timers": "25a605ca"
+ "Job Timers": "25a605ca",
+ "Keyboard picture": "d7f8f6fc"
 }

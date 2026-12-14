@@ -131,7 +131,7 @@ TEST(manual_settings_keys_and_menu) {
     CHECK(gh::bound_key(s, "manual") == SDLK_M);
     gh::GameMenu menu;
     menu.open_menu(gh::GameMenu::Look::game);
-    CHECK(menu.spots().size() == 3);
+    CHECK(menu.spots().size() == 4);
     menu.set_manual(true);
     menu.open_menu(gh::GameMenu::Look::game);
     CHECK(click(menu, "manual", s) == "manual" && !menu.open());
