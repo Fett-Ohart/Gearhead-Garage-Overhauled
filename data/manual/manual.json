@@ -1827,7 +1827,9 @@
    "depth": [
     "Hire a driver from the replies, then put them in a rig. A rig hauls once every stock part is on and in fair shape.",
     "Drivers take the best load for their rig and trailer. The longest runs need a sleeper cab. Without a trailer of yours they borrow one, for less pay.",
-    "Worn rigs run late or break down and come back with worn parts. A report comes once a week."
+    "Worn rigs run late or break down and come back with worn parts. A report comes once a week.",
+  "Your very first load you drive yourself. After that, drivers check in now and then with a question or a breakdown; answer at the Haul Board, or they decide for you.",
+  "A roof fairing and trailer side skirts save fuel. Rigs come home grimy, and the dirt comes off in the Workshop."
    ],
    "see": [
     "rigs",
