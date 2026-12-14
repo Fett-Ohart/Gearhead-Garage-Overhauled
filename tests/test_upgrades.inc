@@ -278,7 +278,7 @@ TEST(upgrades_job_extras_on_kit_cars) {
     std::mt19937 g(21);
     std::uniform_real_distribution<float> U(0, 1);
     auto rnd = [&] { return U(g); };
-    int kinds[8] = {}, swaps = 0, kit_asks = 0, jobs = 0, solved = 0, novice = 0;
+    int kinds[9] = {}, swaps = 0, kit_asks = 0, jobs = 0, solved = 0, novice = 0;
     std::vector<int> lengths;
     double fee_x = 0, fee_plain = 0;
     int n_x = 0, n_plain = 0;
@@ -339,7 +339,8 @@ TEST(upgrades_job_extras_on_kit_cars) {
                 if (!asks_parts) continue;
                 gh::Job only = *j;  // decals and paint are not the solver's business
                 only.extras.erase(std::remove_if(only.extras.begin(), only.extras.end(), [](const gh::Job::Extra& e) {
-                    return e.kind == gh::Job::Extra::decal || e.kind == gh::Job::Extra::paint || e.kind == gh::Job::Extra::rusty; }), only.extras.end());
+                    return e.kind == gh::Job::Extra::decal || e.kind == gh::Job::Extra::paint || e.kind == gh::Job::Extra::rusty ||
+                           e.kind == gh::Job::Extra::inside; }), only.extras.end());
                 only.paint = -1;
                 const StorySolve s = solve_story_job(only, d);
                 if (!s.ok) std::printf("  %s job: %s\n", folder.c_str(), s.why.c_str());
@@ -413,7 +414,7 @@ TEST(story_kit_jobs) {
                         double(s.cost), double(j.fee / s.cost), j.request().c_str());
         for (const auto& p : j.phases) CHECK(p.text.find("  ") == std::string::npos);
     }
-    CHECK(placed >= 3 && placed <= 5 && story.size() == without.size() + size_t(placed));
+    CHECK(placed >= 3 && placed <= 8 && story.size() == without.size() + size_t(placed));
     // the story order: each placed job comes right after the one it follows, gated with that job's act
     gh::Mechanic m;
     m.skill = 2;

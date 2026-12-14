@@ -110,6 +110,21 @@ TEST(dyno_bay_wall_and_cell) {
     CHECK(wall.size() == gh::kDynoWall);
     for (size_t i = 1; i < wall.size(); ++i)
         CHECK(wall[i - 1].sheet.hp - wall[i - 1].sheet.factory >= wall[i].sheet.hp - wall[i].sheet.factory);
+    // PIN TO WALL: a pinned sheet stays up whatever beats it, and isn't replaced by a better pull of its model
+    const int low = wall.back().car_id;
+    CHECK(gh::dyno_wall_pin(wall, {99, "Pinned", sheet(150, 200)}) && gh::dyno_wall_pinned(wall, 99) && wall.size() == gh::kDynoWall);
+    CHECK(std::none_of(wall.begin(), wall.end(), [&](const gh::DynoBest& w) { return w.car_id == low; }));  // the worst went
+    for (int i = 0; i < 6; ++i) gh::dyno_wall_add(wall, {40 + i, "Y", sheet(400, 200)});
+    CHECK(gh::dyno_wall_pinned(wall, 99) && wall.size() == gh::kDynoWall);
+    CHECK(!gh::dyno_wall_add(wall, {99, "Pinned", sheet(500, 200)}));
+    gh::Mechanic pm;
+    pm.dyno_wall = wall;
+    auto pback = gh::Mechanic::from_json(pm.to_json());
+    CHECK(pback && gh::dyno_wall_pinned(pback->dyno_wall, 99));
+    gh::dyno_wall_unpin(wall, 99);
+    CHECK(!gh::dyno_wall_pinned(wall, 99));
+    gh::dyno_wall_add(wall, {77, "Z", sheet(390, 200)});
+    CHECK(std::none_of(wall.begin(), wall.end(), [](const gh::DynoBest& w) { return w.car_id == 99; }));  // the next better pull takes its place
     gh::Mechanic m;
     m.name = "Wall";
     m.dyno_wall = wall;
@@ -117,6 +132,29 @@ TEST(dyno_bay_wall_and_cell) {
     CHECK(back && back->dyno_wall.size() == wall.size());
     if (back && !back->dyno_wall.empty()) CHECK(back->dyno_wall[0].name == wall[0].name && back->dyno_wall[0].sheet.hp == wall[0].sheet.hp);
     CHECK(!gh::Mechanic().to_json().contains("dyno_wall"));
+    // torque rises to its peak before peak power and falls after; runs and the best ever are saved with the car
+    {
+        gh::DynoSheet t = sheet(300, 250);
+        t.peak_rpm = 5200;
+        t.redline = 6000;
+        for (int i = 0; i < gh::kDynoPoints; ++i) {
+            const float x = float(i) / float(gh::kDynoPoints - 1), xp = (5200.0f - 1000.0f) / 5000.0f;
+            t.curve[size_t(i)] = x <= xp ? 0.28f + 0.72f * std::sin(1.5707963f * x / xp) : 1.0f - (x - xp);
+        }
+        int at = 0;
+        const int tq = gh::dyno_peak_torque(t, &at);
+        CHECK(tq > 250 && tq < 450 && at > 1500 && at < 5200);
+        CHECK(gh::dyno_torque_at(t, 0.0f) < float(tq) && gh::dyno_torque_at(t, 1.0f) < float(tq));
+        CHECK(gh::dyno_peak_torque(gh::DynoSheet{}) == 0);
+        gh::Mechanic rm;
+        gh::OwnedCar oc;
+        oc.car_id = 5;
+        oc.dyno_runs = 3;
+        oc.dyno_best = 241;
+        rm.cars.push_back(oc);
+        auto rb = gh::Mechanic::from_json(rm.to_json());
+        CHECK(rb && rb->cars.size() == 1 && rb->cars[0].dyno_runs == 3 && rb->cars[0].dyno_best == 241);
+    }
     // pictures
     const gh::Image pic = gh::dyno_sheet_picture(wall[0].sheet, 3), scr = gh::dyno_screen_picture(wall[0].sheet);
     CHECK(pic.width == 96 && pic.height == 128 && pic.rgba.size() == size_t(96 * 128 * 4));

@@ -35,5 +35,7 @@ void take_back(Mechanic& m, size_t i);
 // Sells the pile for price: the parts that went (all, or all but un-OK'd keep? parts) leave it and the cash is paid.
 // Returns how many parts were sold. Records and achievements are up to the caller.
 int sell_all(Mechanic& m, const DefFor& def, float price, bool include_keep);
+// Sells only pile item i for price (a customer who asked for that one part). false when there is no such item.
+bool sell_one(Mechanic& m, size_t i, float price);
 
 }  // namespace gh::sellpile
