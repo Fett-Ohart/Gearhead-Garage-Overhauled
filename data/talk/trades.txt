@@ -1,0 +1,58 @@
+; Trades at pickup (Enhanced, trades.h): the customer offers a used part instead of some of the fee. Slots: {part} the
+; part, {fits} the vehicle it fits. trade_ask = the offer, trade_took = you took the trade, trade_cash = you took the cash.
+
+@trade_ask
+Cash or trade? I've got a {part} for a {fits} I don't need anymore.
+Money's a little tight. Would you take a {part} off a {fits} instead of some of it?
+I've had a {part} for a {fits} in my garage for years. Want it?
+Before I pay, how about a trade? A {part}. Fits a {fits}.
+My brother-in-law left a {part} in my shed. It's for a {fits}. Interested?
+I can pay it all, or less cash and a {part} for a {fits}. Your call.
+Got a {part} in the trunk. Fits a {fits}. Worth a look?
+I picked up a {part} at a swap meet. Wrong one for me. It fits a {fits}.
+Tell you what. A {part} for a {fits}, plus some cash?
+I sold my {fits} but kept the {part}. It's yours if you want it.
+You look like someone who could use a {part}. It's off a {fits}.
+I cleaned out the garage. Found a {part} for a {fits}. Trade?
+@trade_ask age=teen
+My uncle gave me a {part} for a {fits}. I don't even have a {fits}. Trade?
+I've got a {part}. I think it fits a {fits}? Can I pay part of it with that?
+@trade_ask age=senior
+I've been saving a {part} for a {fits} I never got around to. Maybe you will.
+Back in my day we paid in parts. How about a {part} for a {fits}?
+@trade_ask age=adult
+My {kid} keeps tripping over this {part}. It fits a {fits}. Take it off my hands?
+@trade_ask role=farmer,rancher,contractor,worker
+Got a {part} off an old {fits} sitting by the barn. Swap you for part of the bill.
+@trade_ask role=racer,daredevil
+Spare {part} from my old {fits}. Still fast. Want it instead of some cash?
+@trade_ask role=rich
+I have a {part} for a {fits}. I have no idea why. Would you like it?
+@trade_ask role=greaser
+I swapped my {fits} for something meaner. Kept the {part}. Yours if you want it.
+@trade_ask mood=shifty
+Got a {part} for a {fits}. Barely used. Honest.
+I've got a real nice {part} here. Fits a {fits}. Trust me.
+@trade_ask mood=smug
+Most people would beg for this {part}. It fits a {fits}. I'll let you have it.
+
+@trade_took
+Deal. Enjoy the {part}.
+Good choice. That {part} has a lot of life left.
+It's all yours. Don't tell anyone how cheap I let it go.
+Glad it's going to a good home.
+Great. One less thing in my garage.
+You won't regret it. Probably.
+@trade_took age=teen
+Cool! My dad thought nobody would want it.
+@trade_took age=senior
+Take good care of it. It was a good one.
+
+@trade_cash
+Cash it is. Can't blame you.
+Fair enough. I'll find someone who wants the {part}.
+No problem. Here you go.
+Suit yourself. Cash is cash.
+Okay. The {part} goes back in the shed.
+@trade_cash age=teen
+Okay. My dad was right, nobody wants it.

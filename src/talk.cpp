@@ -62,7 +62,7 @@ const std::vector<std::string> kCats = {
     "extra_upgrade", "extra_remove", "extra_rusty", "extra_wheels", "extra_perf", "extra_deadline", "rush", "smug_paint",
     "angry_deadline", "haggle_ask", "haggle_yes", "haggle_firm", "haggle_walk", "call", "call_pay", "mystery", "mystery_hint1",
     "mystery_hint2", "bad_short", "bad_check", "payback", "find_ask", "find_done", "find_expired", "holiday", "legend",
-    "legend_thank", "grownup", "tip", "extra_hp", "extra_handling", "twist", "pile_ask", "pile_sold", "pile_kept"};
+    "legend_thank", "grownup", "tip", "extra_hp", "extra_handling", "twist", "pile_ask", "pile_sold", "pile_kept", "trade_ask", "trade_took", "trade_cash"};
 const std::vector<std::string> kJobSlots = {"lastcar", "mycar", "referrer", "part", "minutes", "fee", "offer", "price", "pay", "decal",
                                             "color", "wish", "upgrade", "rims", "tires", "hp", "handling", "where"};
 
@@ -457,7 +457,7 @@ const std::map<std::string, std::vector<Age>>& slot_ages() {
     static const std::vector<Age> all = {Age::teen, Age::young, Age::adult, Age::senior};
     static const std::map<std::string, std::vector<Age>> m = {
         {"car", all}, {"vehicle", all}, {"vehicles", all}, {"part", all}, {"minutes", all}, {"fee", all}, {"offer", all},
-        {"price", all}, {"pay", all}, {"decal", all}, {"color", all}, {"fav", all}, {"lastcar", all}, {"mycar", all},
+        {"price", all}, {"fits", all}, {"pay", all}, {"decal", all}, {"color", all}, {"fav", all}, {"lastcar", all}, {"mycar", all},
         {"player", all}, {"referrer", all}, {"wish", all}, {"upgrade", all}, {"rims", all}, {"tires", all}, {"hp", all},
         {"handling", all}, {"where", all}, {"sibling", all}, {"friend", all}, {"pet", all},
         {"kid", {Age::adult}},
@@ -1618,6 +1618,27 @@ std::optional<PileAsk> pile_ask(const Library& lib, State& st, const std::vector
     a.kept = say(lib, st, "pile_kept", c, rnd);
     st.last_pile = st.counter;
     return a;
+}
+
+int trade_regard(const State& st, const Job& j) {
+    const std::string mood = job_mood(j);
+    if (mood == "angry" || mood == "unimpressed" || mood == "grumpy") return -1;
+    auto it = st.people.find(job_person(j));
+    return it != st.people.end() && it->second.jobs >= 3 ? 1 : 0;
+}
+
+TradeLines trade_lines(const Library& lib, State& st, const Job& j, const DressInput& in, const std::string& part,
+                       const std::string& fits, const std::string& mood, const Rng& rnd) {
+    TradeLines t;
+    Ctx c = ctx_for(lib, j, in);
+    if (!c.person) return t;
+    c.slots["part"] = part;
+    c.slots["fits"] = fits;
+    c.mood = mood.empty() ? c.mood : mood;
+    t.ask = say(lib, st, "trade_ask", c, rnd);
+    t.took = say(lib, st, "trade_took", c, rnd);
+    t.cash = say(lib, st, "trade_cash", c, rnd);
+    return t;
 }
 
 void accept_find(State& st, const FindOffer& f) {

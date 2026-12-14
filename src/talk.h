@@ -301,6 +301,12 @@ struct FindOffer { int car_id = -1; std::string car, person, text; float max_pri
 std::optional<FindOffer> find_offer(const Library& lib, State& st, const std::vector<const CarInfo*>& pool,
                                     const DressInput& in, const Rng& rnd);
 void accept_find(State& st, const FindOffer& f);
+// Trades at pickup (trades.h): how the customer regards the shop (X3: 1 a regular who likes you, -1 grumpy, 0) and
+// their words: the offer (X1, slots {part} and {fits}), and their answer to Trade or to Cash.
+int trade_regard(const State& st, const Job& j);
+struct TradeLines { std::string ask, took, cash; };
+TradeLines trade_lines(const Library& lib, State& st, const Job& j, const DressInput& in, const std::string& part,
+                       const std::string& fits, const std::string& mood, const Rng& rnd);
 // Sell pile (Enhanced): now and then someone asks to buy a spare part from the pile. The caller passes the pile's
 // parts with their worth (sellpile::part_worth) and keep flags; parts flagged keep are never asked for. The offer is
 // a good price, 80-95% of the worth, rounded to $5. sold/kept: their answer when you sell or keep it.

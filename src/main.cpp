@@ -39,6 +39,7 @@
 #include "naughty.h"
 #include "sellpile.h"
 #include "talk.h"
+#include "trades.h"
 #include "jobs.h"
 #include "junkyard.h"
 #include "sellpile.h"
@@ -2565,6 +2566,18 @@ int main(int argc, char** argv) {
         return def.name.empty() ? info->name : def.name;
     };
     float pending_fee = 0;  // a random customer's fee while they offer a car instead
+    std::optional<gh::trades::Offer> trade_offer;  // Enhanced trades: a random customer's part instead of some of the fee
+    gh::talk::TradeLines trade_said;
+    std::map<int, gh::CarDef> trade_defs;  // car models a trade's part may be for, loaded as needed
+    auto trade_def = [&](int car_id) -> const gh::CarDef* {
+        if (auto it = trade_defs.find(car_id); it != trade_defs.end()) return &it->second;
+        const gh::CarInfo* ci = gh::find_car(car_infos, car_id);
+        if (!ci) return nullptr;
+        gh::CarDef d;
+        std::string err;
+        if (!gh::load_cardef(pack_for(ci->folder), ci->folder, d, err)) return nullptr;
+        return &trade_defs.emplace(car_id, std::move(d)).first->second;
+    };
     // Puts the customer's car on the floor as they bring it in (own car, if any, goes to the lot).
     auto start_job = [&](const gh::Job& j, bool restart) {
         gh::Mechanic* m = mech();
@@ -2666,7 +2679,7 @@ int main(int argc, char** argv) {
                               ji ? ji->folder : std::string());
         }
         // Enhanced customer talk: what they say and the face they make as the car leaves, a tip or a short payment.
-        std::string talk_thanks, talk_image, talk_note, reward_note;
+        std::string talk_thanks, talk_image, talk_note, reward_note, talk_mood;
         if (talk_on() && random && j->talk.is_object()) {
             auto st = gh::talk::State::from_json(m->talk);
             const gh::CarInfo* ji = gh::find_car(car_infos, j->car_id);
@@ -2693,6 +2706,7 @@ int main(int argc, char** argv) {
             const auto res = gh::talk::pickup(talk_lib, st, *j, p, in, talk_rnd);
             fee = std::round(fee * res.fee_factor);
             talk_thanks = res.text;
+            talk_mood = res.mood;
             if (const gh::talk::Person* who = talk_lib.person(gh::talk::job_person(*j))) talk_image = gh::talk::portrait(*who, res.mood, pack);
             talk_note = res.note;
             if (!res.title.empty() && std::find(m->titles.begin(), m->titles.end(), res.title) == m->titles.end()) {
@@ -2784,6 +2798,35 @@ int main(int argc, char** argv) {
         }
         if (settings.updated() && random && !santa_took_it && m->own_car_count() < m->lot_size(true) && gh::random_car_due(*m, SDL_randf()))
             offer_car = gh::pick_reward_car(car_infos, *m, SDL_randf(), SDL_randf());
+        // Enhanced trades (T1): now and then, cash or a used part (and some cash). Random jobs only (R1), Enhanced (R2).
+        trade_offer.reset();
+        if (talk_on() && random && !santa_took_it && offer_car < 0 && j->talk.is_object() &&
+            (std::getenv("GH_TRADE") || gh::trades::due(SDL_randf()))) {
+            std::vector<gh::trades::Candidate> pool;  // the vehicles the player has, and a handful of any others (T2)
+            std::set<int> owned;
+            for (const auto& oc : m->cars) if (!oc.job_car) owned.insert(oc.car_id);
+            std::vector<const gh::CarInfo*> others;
+            for (const auto& ci : car_infos)
+                if (ci.id != gh::kSantaCarId && !owned.count(ci.id)) others.push_back(&ci);
+            for (int id : owned)
+                if (const gh::CarDef* d = trade_def(id)) pool.push_back({id, d, true});
+            for (int k = 0; k < 6 && !others.empty(); ++k) {
+                const size_t at = std::min(others.size() - 1, size_t(SDL_randf() * float(others.size())));
+                if (const gh::CarDef* d = trade_def(others[at]->id)) pool.push_back({others[at]->id, d, false});
+                others.erase(others.begin() + long(at));
+            }
+            auto st = gh::talk::State::from_json(m->talk);
+            const int regard = gh::talk::trade_regard(st, *j);
+            const auto offer = gh::trades::make(pool, fee, regard > 0 ? gh::trades::Regard::better : regard < 0 ? gh::trades::Regard::worse
+                                                : gh::trades::Regard::normal, gh::talk::job_mood(*j) == "shifty", talk_rnd);
+            if (offer && gh::trades::bin_has_room(*m, offer->car_id)) {  // T5
+                const gh::CarInfo* ji = gh::find_car(car_infos, j->car_id);
+                trade_said = gh::talk::trade_lines(talk_lib, st, *j, talk_input(ji, nullptr), offer->part,
+                                                   gh::talk::short_car_name(offer->car, offer->car_id), talk_mood, talk_rnd);
+                if (!trade_said.ask.empty()) trade_offer = offer;
+                m->talk = st.to_json();
+            }
+        }
         if (settings.updated()) {  // a deadline extra met: the tip
             const float tip = santa_took_it ? 0.0f : gh::extras_tip(*j, m->work_time - m->job_start_time);
             if (tip > 0) {
@@ -2804,7 +2847,7 @@ int main(int argc, char** argv) {
                 }
         }
         m->job_decals.clear();
-        if (offer_car >= 0) pending_fee = fee;
+        if (offer_car >= 0 || trade_offer) pending_fee = fee;
         else {
             m->cash += fee;
             gh::add_stat(*m, "earned", fee);
@@ -2825,6 +2868,9 @@ int main(int argc, char** argv) {
                              j->difficulty(), "$" + money(fee), "", {"ok"}, !santa_caption.empty() ? santa_caption : job_caption(*j)));
         if (!talk_note.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, "Payment", talk_note));
         if (!reward_note.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, "Reward", reward_note));
+        if (trade_offer)
+            show(gh::Dialog::job("Cash or Trade?", trade_said.ask + "\n\n" + gh::trades::value_text(*trade_offer) + "\n\nTake the trade?",
+                                 talk_image, "", "$" + money(trade_offer->cash), "trade", {"yes", "no"}, job_caption(*j)));
         if (offer_car >= 0) {
             const gh::CarInfo* ci = gh::find_car(car_infos, offer_car);
             show(gh::Dialog::confirm(gh::Dialog::Style::game, "A Car Instead?", gh::car_offer_text(ci ? ci->name : "car", fee, SDL_randf()),
@@ -3040,6 +3086,36 @@ int main(int argc, char** argv) {
                              "$" + money(job_fee(*j)), "job:" + std::to_string(j->id), {"ok", "cancel"}, job_caption(*j)));
     };
     auto job_answer = [&](const std::string& purpose, const std::string& button) {
+        if (purpose == "trade" && trade_offer) {  // Enhanced trades: the part (and some cash), or all cash
+            gh::Mechanic* m = mech();
+            if (!m) return;
+            const gh::trades::Offer o = *trade_offer;
+            trade_offer.reset();
+            std::string note;
+            if (button == "yes" && gh::trades::take(*m, o)) {
+                gh::add_stat(*m, "trades");
+                gh::add_stat(*m, "earned", o.cash);
+                note = trade_said.took;
+                if (o.cond < o.told_cond)  // X4: a closer look in the shop
+                    note += std::string(note.empty() ? "" : "\n\n") + "Back in the shop you take a closer look: the " + o.part + " is " +
+                            gh::trades::cond_word(o.cond) + ", not " + gh::trades::cond_word(o.told_cond) + ".";
+                if (!o.owned)
+                    note += std::string(note.empty() ? "" : "\n\n") + "It's in the Parts Bin, waiting for the day you work on a " +
+                            gh::talk::short_car_name(o.car, o.car_id) + ".";
+            } else {
+                m->cash += pending_fee;
+                gh::add_stat(*m, "earned", pending_fee);
+                gh::best_stat(*m, "best_job", pending_fee);
+                gh::add_stat(*m, "trades_declined");
+                note = trade_said.cash;
+            }
+            pending_fee = 0;
+            sounds.play("sound/Sound16/misc/cashreg.wav");
+            save_mech_raw();
+            check_skill();
+            if (!note.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, "Trade", note));
+            return;
+        }
         if (purpose.rfind("carreward:", 0) == 0) {  // a random customer's car instead of the fee
             gh::Mechanic* m = mech();
             if (!m) return;
@@ -7571,6 +7647,11 @@ int main(int argc, char** argv) {
                 sounds.play(dlg.open() ? "sound/Sound16/dialog/dialog8.wav" : "sound/Sound16/dialog/dialog9.wav");
                 dialog_was_open = dlg.open();
             }
+        }
+        if (static bool finish_once = false; !finish_once && std::getenv("GH_FINISH") && !dlg.open() && mech() && mech()->job >= 0 &&
+                                              ui.current_name() == "workshop") {
+            finish_once = true;  // tests and Manual pictures: the job on hand is paid now, as if it were done
+            finish_job();
         }
         if (job_showcase_until) {  // the finished car turns on its own
             const Uint64 now = SDL_GetTicks();
