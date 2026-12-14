@@ -37,8 +37,13 @@ TEST(attach_glow_and_job_timers_settings) {
     CHECK(m.change("timers", 1, t) == "timers" && t.job_timers == "off" && m.value_text("timers", t) == "Off");
     CHECK(m.change("timers", 1, t) == "timers" && t.job_timers == "normal");
     CHECK(m.change("timers", -1, t) == "timers" && t.job_timers == "off");
-    const auto& rows = m.rows();
-    CHECK(std::find(rows.begin(), rows.end(), "glow") != rows.end() && std::find(rows.begin(), rows.end(), "timers") != rows.end());
+    // Job Timers sits on the Game tab, Attach Glow on Access: each tab's Reset puts its own back
+    t.attach_glow = true;
+    t.job_timers = "relaxed";
+    m.reset_tab(2, t);
+    CHECK(t.job_timers == "normal" && t.attach_glow);
+    m.reset_tab(4, t);
+    CHECK(!t.attach_glow);
     CHECK(gh::job_timers_from("relaxed") == gh::JobTimers::relaxed && gh::job_timers_from("off") == gh::JobTimers::off &&
           gh::job_timers_from("normal") == gh::JobTimers::normal && gh::job_timers_from("x") == gh::JobTimers::normal);
 }

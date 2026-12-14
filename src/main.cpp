@@ -9465,7 +9465,7 @@ int main(int argc, char** argv) {
             // gold when it can go on now, a pale steel blue when something is still missing or in the way.
             static std::vector<std::string> spot_hidden;
             static std::map<std::string, std::array<float, 4>> spot_tint;
-            if (settings.glow_on() && car_state && car_is_workshop && !in_yard && drag_row >= 0 && ui.current_name() == "workshop" &&
+            if (settings.glow_on() && car_state && !in_yard && drag_row >= 0 && ui.current_name() == "workshop" &&
                 (std::fabs(mouse.x - drag_from.x) > 4 || std::fabs(mouse.y - drag_from.y) > 4)) {
                 const gh::FittedPart* f = shop.bin_part(drag_row);
                 const gh::PartDef* d = f ? car_def.part(f->id) : nullptr;
