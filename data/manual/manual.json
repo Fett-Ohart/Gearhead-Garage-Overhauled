@@ -62,7 +62,6 @@
     "The Workshop",
     "Parts and the Catalog",
     "Paint and Decals",
-    "More Vehicles",
     "Parts Glossary"
    ]
   },
@@ -90,11 +89,13 @@
     170,
     200
    ],
-   "title": "Buying and Selling",
+   "title": "Lots, Rooms and Vehicles",
    "sections": [
     "Car Lot",
     "Auction",
-    "Junkyard"
+    "Junkyard",
+    "StoreRoom",
+    "More Vehicles"
    ]
   }
  ],
@@ -1436,8 +1437,8 @@
   },
   {
    "id": "storeroom",
-   "tab": "work",
-   "section": "Parts and the Catalog",
+   "tab": "lot",
+   "section": "StoreRoom",
    "title": "The StoreRoom",
    "basics": [
     "Spare parts of any car wait here for later. Buy it for $400 after a few jobs.",
@@ -1613,7 +1614,7 @@
   },
   {
    "id": "new_cars",
-   "tab": "work",
+   "tab": "lot",
    "section": "More Vehicles",
    "title": "New Cars",
    "basics": [
@@ -1634,7 +1635,7 @@
   },
   {
    "id": "bikes",
-   "tab": "work",
+   "tab": "lot",
    "section": "More Vehicles",
    "title": "Motorcycles",
    "basics": [
@@ -1655,7 +1656,7 @@
   },
   {
    "id": "offroad",
-   "tab": "work",
+   "tab": "lot",
    "section": "More Vehicles",
    "title": "Off-road Machines",
    "basics": [
@@ -1688,7 +1689,7 @@
   },
   {
    "id": "rigs",
-   "tab": "work",
+   "tab": "lot",
    "section": "More Vehicles",
    "title": "Semis, Campers and RVs",
    "basics": [
