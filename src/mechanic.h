@@ -123,6 +123,7 @@ struct Mechanic {
     int yard_jobs = 0;   // paid jobs since the yard last restocked
     int yard_stamp = 0;  // restocks so far (a wreck's arrived)
     int yard_seen = 0;   // the restock the player last walked the yard after (new tags)
+    int yard_day = 0;    // yardstock::YardDay rolled at the last restock
     std::vector<SellItem> sell_pile;  // Enhanced sell pile (sellpile.h), any car models, at most sellpile::kCap
     int jobs_since_buyer = 0;     // Enhanced: jobs paid since the last private buyer came by (buyers.h)
     nlohmann::json talk;          // Enhanced customer talk memory (talk::State): lines heard, people met, follow-ups

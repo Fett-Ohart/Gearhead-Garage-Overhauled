@@ -3263,6 +3263,12 @@ int main(int argc, char** argv) {
             }
         }
     };
+    // What the yard asks for a part: its used price, less today's JunkYard day (J6, Enhanced).
+    auto yard_cost = [&](const gh::PartDef& d, const gh::OwnedPart& op) {
+        const float base = gh::yard_price(d, op);
+        if (!settings.updated() || !mech()) return base;
+        return std::max(1.0f, std::round(base * gh::yardstock::day_rate(gh::yardstock::YardDay(mech()->yard_day), int(d.region)) * 100.0f) / 100.0f);
+    };
     auto yard_answer = [&](const std::string& purpose, const std::string& button) {
         if (purpose.rfind("yard:", 0) != 0 || button != "yes" || !car_state || !mech()) return;
         auto list = yard_list();
@@ -3271,7 +3277,7 @@ int main(int argc, char** argv) {
         if (k >= list.size() || list[k] >= yard.size()) return;
         gh::OwnedPart op = yard[list[k]];
         const gh::PartDef* d = car_def.part(op.id);
-        if (!d || !spend(gh::yard_price(*d, op))) return;
+        if (!d || !spend(yard_cost(*d, op))) return;
         if (settings.updated() && list[k] < enh_src.size()) {
             gh::yardstock::take(*mech(), enh_src[list[k]].first, enh_src[list[k]].second);
             gather_yard();
@@ -3281,7 +3287,7 @@ int main(int argc, char** argv) {
         shop.bin.push_back({op.id, op.condition, true, op.wiggle, 0});
         gh::add_stat(*mech(), "parts_bought");
         gh::add_stat(*mech(), "yard_parts");
-        gh::add_stat(*mech(), "spent_parts", int(gh::yard_price(*d, op)));
+        gh::add_stat(*mech(), "spent_parts", int(yard_cost(*d, op)));
         sounds.play("sound/Sound16/misc/cashreg.wav");
         save_mech();
         yard_show();
@@ -3491,7 +3497,7 @@ int main(int argc, char** argv) {
         t.ok = true;
         t.part = op;
         t.name = d->name;
-        t.price = gh::yard_price(*d, op);
+        t.price = yard_cost(*d, op);
         t.new_value = gh::part_value(*d, 3, 0);
         t.condition = op.condition;
         t.n = int(yard_pos) + 1;
@@ -7320,7 +7326,7 @@ int main(int argc, char** argv) {
                 const gh::OwnedPart& op = yard_bank().yard[list[yard_pos]];
                 if (const gh::PartDef* d = car_def.part(op.id))
                     dlg = gh::Dialog::confirm(gh::Dialog::Style::game, "Buy Part", "This " + d->name + " will cost you $" +
-                                              money(gh::yard_price(*d, op)) + ". Do you want to buy it?",
+                                              money(yard_cost(*d, op)) + ". Do you want to buy it?",
                                               "yard:" + std::to_string(yard_pos));
             }
         }
@@ -9571,6 +9577,8 @@ int main(int argc, char** argv) {
                 font_std.draw(draw, font_std.fit(line, v3.w - 16), float(v3.x) + 8, float(v3.y) + 6);
                 font_tiny.draw(draw, font_tiny.fit(std::to_string(mech()->wrecks.size()) + " wrecks in the rows. New ones come in every few jobs.", v3.w - 16),
                                float(v3.x) + 8, float(v3.y) + 26);
+                if (const char* day = gh::yardstock::day_name(gh::yardstock::YardDay(mech()->yard_day)); *day)
+                    font_tiny.draw(draw, day, float(v3.x) + 8, float(v3.y) + 40);
             } else if (list.empty()) {
                 font_std.draw(draw, "Nothing on these shelves.", float(v3.x) + 8, float(v3.y) + 8);
             } else {
@@ -9581,8 +9589,12 @@ int main(int argc, char** argv) {
                     std::string line = tag.name + "  ($" + money(tag.price) + ")";
                     font_std.draw(draw, font_std.fit(line, v3.w - 16), float(v3.x) + 8, float(v3.y) + 6);
                     std::string sub = std::string(grades[std::clamp(tag.condition, 0, 3)]) + "   " + std::to_string(tag.n) + " of " + std::to_string(tag.count);
-                    if (settings.updated())  // J4: which row its wreck is in, and what it costs new
+                    if (settings.updated()) {  // J4: which row its wreck is in, and what it costs new; J6 today; J7 rare
                         sub += "   Row " + std::string(1, char('A' + std::clamp(tag.row, 0, 25))) + "   New about $" + money(tag.new_value);
+                        std::string third = gh::yardstock::day_name(gh::yardstock::YardDay(mech()->yard_day));
+                        if (const gh::PartDef* rp = car_def.part(tag.part.id); tag.rare && rp && rp->custom) third += std::string(third.empty() ? "" : "   ") + "Rare find!";
+                        if (!third.empty()) font_tiny.draw(draw, third, float(v3.x) + 8, float(v3.y) + 40);
+                    }
                     font_tiny.draw(draw, sub, float(v3.x) + 8, float(v3.y) + 26);
                 }
             }

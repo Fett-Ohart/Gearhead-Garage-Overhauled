@@ -1940,7 +1940,8 @@
    ],
    "depth": [
     "You pay for everything in the Purchase Bin when you leave. Click a part in the bin to put it back on the shelf. A part you scrapped may turn up here, at a markup.",
-    "Some days your model isn't in, and pulled parts are gone. New wrecks roll in every few jobs."
+    "Some days your model isn't in, and pulled parts are gone. New wrecks roll in every few jobs.",
+    "Some restocks bring a yard day: half price, cheap body or engine parts, or a Barn Find Day with rare finds."
    ],
    "pic": {
     "file": "manual/pics/junkyard.png",
@@ -2036,6 +2037,7 @@
  ],
  "covers": {
   "JunkYard wrecks": "junkyard",
+  "JunkYard days and rare finds": "junkyard",
   "Pay grows with skill": "tips_money",
   "Bigger jobs at higher skill": "mechanics",
   "Tidier customer requests": "none",
