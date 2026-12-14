@@ -21,7 +21,7 @@ inline constexpr int kRestockJobs = 3;    // paid jobs between restocks
 inline constexpr float kPartOdds = 0.45f; // each stock part is still on a new wreck
 // A new wreck is one of the models the player owns (wanted) this often, so the yard is worth a visit without
 // ever being sure to have yours.
-inline constexpr float kWantedOdds = 0.25f;
+inline constexpr float kWantedOdds = 0.10f;  // a light lean to your own models: never a sure thing (Fett, Dec 14)
 
 using Rnd = std::function<float()>;
 
