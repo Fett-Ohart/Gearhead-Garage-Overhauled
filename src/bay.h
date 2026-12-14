@@ -29,7 +29,10 @@ struct DynoBay {
 };
 // Where the rollers go for a car: its driven wheels ('^' wheel nodes; the rear pair, +x). False with no wheels.
 bool dyno_bay_wheels(const Model& car, const std::vector<std::string>& hidden, DynoBay& out);
-Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Image>& photos = {}, const DynoBay* dyno = nullptr);
+// holiday: a holidaydeco id ("" = none) dresses the room for it (nodes "bay:<wall>:holiday:<thing>").
+// calendar: the wall calendar page (holidaydeco::calendar_image) hung on the right wall near the door ("bay:right:calendar").
+Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Image>& photos = {}, const DynoBay* dyno = nullptr,
+               const std::string& holiday = "", const Image* calendar = nullptr);
 // Where the player's props (Model Creator, place "workshop", D2) stand in the bay: two along the side walls near
 // the door, two against the back wall either side of the cork board, clear of the bench, chest, tires and drum.
 // facing turns the prop's front (+x) into the room. wall: the bay wall it stands by ("left", "right", "back"),

@@ -34,6 +34,7 @@ void add_car_shadow(Renderer3D::Env& env, Vec3 mn, Vec3 mx, const Mat4& place, f
 
 #include "outdoor_build.h"
 #include "lot_trailer.h"
+#include "holidaydeco.h"
 
 namespace gh {
 namespace {
@@ -457,7 +458,29 @@ Model make_lot_surroundings(const Scene& lot) {
     return m;
 }
 
-Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month, int row2) {
+// Where the car lot takes holiday dressing (holidaydeco): the fence line, the fence lamp posts, the office door and
+// window, the garage sign and roof edge, the grass by the booth and by the garage corner.
+std::vector<holidaydeco::Spot> lot_holiday_spots() {
+    using holidaydeco::Spot;
+    using holidaydeco::SpotKind;
+    const float g = kGround, z0 = kGarageZ0;
+    const Vec3 in_lot{1, 0, 0}, out_front{0, 0, -1};
+    std::vector<Spot> s;
+    const float big = 1.6f;  // the lot is seen from far off
+    for (float z : {-2650.0f, -1000.0f, 1000.0f, 2500.0f}) s.push_back({SpotKind::fence, {kLotX0 + 8, g, z}, in_lot, 700, big});
+    for (int k = 0; k < 3; ++k) s.push_back({SpotKind::post, {kLotX0 + 14, g, kFencePostZ[k]}, in_lot, 60, big});
+    s.push_back({SpotKind::door, {-515, g, z0 - 3}, out_front, 90, 1.3f});
+    s.push_back({SpotKind::window, {-270, g + 110, z0 - 7}, out_front, 240, big});
+    s.push_back({SpotKind::sign, {526, g + 398, z0 - 10}, out_front, 460, big});
+    s.push_back({SpotKind::roof_edge, {(kLotX0 + kLotX1 + 65) / 2, g + kGarageH + 10, z0 - 7}, out_front, kLotX1 + 65 - kLotX0 - 40, big});
+    s.push_back({SpotKind::ground, {kLotX0 + 110, g, kBoothZ0 + 120}, in_lot, 180, big});
+    s.push_back({SpotKind::ground, {kLotX0 + 110, g, z0 - 230}, in_lot, 180, big});
+    // the words board hangs under the roadside sign's board, between its legs (seen from the road and the lot)
+    s.push_back({SpotKind::banner, {kLotX0 - 210, g + 388, kLotZ0 + 520}, in_lot, 280});
+    return s;
+}
+
+Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month, int row2, const std::string& holiday) {
     Builder b;
     std::vector<Image> tex;
     tex.push_back(brick_image());       // 0
@@ -680,9 +703,21 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
             }
             b.begin(gname + "socket", 0.10f, 0.10f, 0.10f);
             for (const Vec3& p : bulbs) b.box({p.x - 3, p.y - 6, p.z - 3}, {p.x + 3, p.y, p.z + 3});
-            b.begin(gname + "bulb", 1.9f, 1.55f, 0.85f);
-            b.glow();
-            for (const Vec3& p : bulbs) b.box({p.x - 5.5f, p.y - 18, p.z - 5.5f}, {p.x + 5.5f, p.y - 5, p.z + 5.5f});
+            if (holiday.empty()) {
+                b.begin(gname + "bulb", 1.9f, 1.55f, 0.85f);
+                b.glow();
+                for (const Vec3& p : bulbs) b.box({p.x - 5.5f, p.y - 18, p.z - 5.5f}, {p.x + 5.5f, p.y - 5, p.z + 5.5f});
+            } else {  // a holiday: the same bulbs in the holiday's colors, four by turns
+                const auto cols = holidaydeco::bulb_colors(holiday);
+                for (size_t c = 0; c < 4; ++c) {
+                    b.begin(gname + "bulb" + (c ? std::to_string(c) : std::string()), cols[c].x * 1.8f, cols[c].y * 1.8f, cols[c].z * 1.8f);
+                    b.glow();
+                    for (size_t i = c; i < bulbs.size(); i += 4) {
+                        const Vec3& p = bulbs[i];
+                        b.box({p.x - 5.5f, p.y - 18, p.z - 5.5f}, {p.x + 5.5f, p.y - 5, p.z + 5.5f});
+                    }
+                }
+            }
         }
         // roadside sign: two steel legs, a big board with the shop name, a lamp bar on top
         const float sx = kLotX0 - 220, sz = kLotZ0 + 520, legy = g + 400, w = 420, h = 170;
@@ -750,6 +785,7 @@ Model make_lot_dressing(const Scene& lot, const std::string& mechanic, int month
     }
 
     add_lot_trailer(b, tex, kLotTrailerCentre);  // parked on the neighbor's grass, outside the fence
+    if (!holiday.empty()) holidaydeco::add(b, tex, "lot", holiday, lot_holiday_spots(), 7);
     Model m = b.finish("lotdress");
     m.textures = std::move(tex);
     return m;

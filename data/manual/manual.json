@@ -2009,6 +2009,10 @@
    "tab": "jobs",
    "section": "Jobs",
    "title": "Holidays",
+   "pic": {
+    "file": "manual/pics/holiday_lot.png",
+    "caption": "The car lot at Christmas."
+   },
    "basics": [
     "The shop keeps your computer's calendar. Around a holiday, customers talk about it and a holiday visitor may drop by."
    ],
@@ -2017,6 +2021,7 @@
     "On Groundhog Day, a weatherman's job comes in twice.",
     "In December the Sleigh comes in, and an elf may bring a gift that went joyriding.",
     "The Body tab sells holiday bolt-ons, like antlers, a wreath and bunny ears.",
+    "The car lot and the Workshop dress up for each holiday: lights in its colors, painted cutouts and a sign by the road.",
     "Settings, Holiday Events: Full, Lines Only or Off."
    ],
    "see": [
