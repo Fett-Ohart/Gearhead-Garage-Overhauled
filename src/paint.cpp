@@ -84,6 +84,7 @@ const std::vector<ExtraPaint>& extra_paints() {
         {"cranberry", "Cranberry", {140 / 256.0f, 20 / 256.0f, 48 / 256.0f}},
         {"lucky_green", "Lucky Green", {20 / 256.0f, 168 / 256.0f, 72 / 256.0f}},
         {"sweetheart_red", "Sweetheart Red", {200 / 256.0f, 30 / 256.0f, 70 / 256.0f}},
+        {"easter_lilac", "Easter Lilac", {190 / 256.0f, 160 / 256.0f, 220 / 256.0f}},
     };
     return list;
 }

@@ -679,7 +679,7 @@ PRICES = {
     "Loader Bucket": (150, 900), "Left Dual Tire": (120, 700), "Right Dual Tire": (120, 700), "Left Dual Wheel": (80, 420),
     "Right Dual Wheel": (80, 420), "Wheel Weights": (60, 360), "Weight Bracket": (30, 180), "Front Weights": (80, 480),
     "Twin Turbos": (600, 3200), "Intercooler": (150, 800), "Blower": (900, 4800), "Blower Scoop": (60, 360), "Chrome Stacks": (120, 700),
-    "Stack Flames": (60, 300), "Nitrous Kit": (300, 1600), "Pulling Hitch": (120, 700), "Hay Wagon": (250, 1400), "Wheelie Bars": (150, 800), "Kill Switch": (20, 120),
+    "Stack Flames": (60, 300), "Nitrous Kit": (300, 1600), "Pulling Hitch": (120, 700), "Hay Wagon": (250, 1400), "Hayride Pumpkins": (20, 90), "Scarecrow": (25, 120), "Hayride Lanterns": (15, 80), "Wheelie Bars": (150, 800), "Kill Switch": (20, 120),
     "Party Stereo": (150, 800), "Pinstripes": (40, 240), "Bobblehead": (5, 30),
 }
 
@@ -700,7 +700,7 @@ BOLTS = {
     "Canopy": 4, "Cab Roof": 6, "Cab Glass": 4, "Cab Doors": 4, "Mirrors": 2, "Light Bar": 2, "Amber Beacon": 2, "Work Lights": 2,
     "Loader Frame": 6, "Loader Arms": 4, "Loader Bucket": 4, "Left Dual Tire": 0, "Right Dual Tire": 0, "Left Dual Wheel": ("ring", 8),
     "Right Dual Wheel": ("ring", 8), "Wheel Weights": ("ring", 6), "Weight Bracket": 4, "Front Weights": 2, "Twin Turbos": 6,
-    "Intercooler": 4, "Blower": 8, "Blower Scoop": 4, "Chrome Stacks": 4, "Stack Flames": 0, "Nitrous Kit": 4, "Pulling Hitch": 4, "Hay Wagon": 4,
+    "Intercooler": 4, "Blower": 8, "Blower Scoop": 4, "Chrome Stacks": 4, "Stack Flames": 0, "Nitrous Kit": 4, "Pulling Hitch": 4, "Hay Wagon": 4, "Hayride Pumpkins": 3, "Scarecrow": 2, "Hayride Lanterns": 2,
     "Wheelie Bars": 4, "Kill Switch": 2, "Party Stereo": 4, "Pinstripes": 0, "Bobblehead": 0,
 }
 
@@ -741,6 +741,8 @@ DEPS = [
     ("Front Bolster", "remove", ["Front Axle", "Loader Frame"]), ("Loader Frame", "remove", ["Loader Arms"]),
     ("Loader Arms", "remove", ["Loader Bucket"]), ("Loader Bucket", "attach", ["Loader Arms"]),
     ("Drawbar", "remove", ["Hay Wagon"]), ("Hay Wagon", "attach", ["Drawbar"]),
+    ("Hay Wagon", "remove", ["Hayride Pumpkins", "Scarecrow", "Hayride Lanterns"]),
+    ("Hayride Pumpkins", "attach", ["Hay Wagon"]), ("Scarecrow", "attach", ["Hay Wagon"]), ("Hayride Lanterns", "attach", ["Hay Wagon"]),
 ]
 for _s in SIDES:
     DEPS += [
@@ -863,6 +865,59 @@ def up_hay_wagon(m):
               part="Hay Wagon")
 
 
+PUMPKIN = (0.92, 0.45, 0.06)
+FLANNEL = (0.62, 0.12, 0.10)
+BURLAP = (0.74, 0.62, 0.42)
+DENIM = (0.20, 0.28, 0.48)
+FLAME = (1.0, 0.62, 0.16)
+
+
+def up_hayride(m):
+    """Halloween hayride dressing for the Hay Wagon (holiday thread, job 1505): jack-o'-lanterns, a scarecrow riding the
+    back bale and two lanterns on the front posts. All three attach to the Hay Wagon."""
+    s = m.s
+    xr = s["axr"]
+    x0, x1, w = xr - 74, xr - 190, 34
+    xm, deck = (x0 + x1) / 2, G + 26
+    top = deck + 1.5                                   # top of the bed boards
+    prof = [(0.1, -5.6), (3.6, -5.2), (6.2, -3.4), (7.0, 0.0), (6.2, 3.4), (3.6, 5.2), (0.1, 5.6)]
+    for k, (px, pz) in enumerate(((x1 + 11, 22), (x1 + 11, -22), (x0 - 12, 20))):
+        y = top + 5.6
+        m.spin(f"Jack-o'-Lantern {k + 1}", (px, y, pz), prof, PUMPKIN, axis="y", sides=12, region=GEAR, part="Hayride Pumpkins")
+        m.rnd(f"Jack-o'-Lantern {k + 1} Stem", (px, y + 6.4, pz), 1.6, 2.4, (0.25, 0.40, 0.12), region=GEAR, part="Hayride Pumpkins")
+        face = -1 if px < xm else 1                    # the back pumpkins look back, the front one forward
+        fx = px + face * 6.6
+        for ez in (-2.2, 2.2):
+            m.box(f"Jack-o'-Lantern {k + 1} Eye {'L' if ez > 0 else 'R'}", (fx, y + 1.6, pz + ez), (1.2, 1.8, 1.6), FLAME,
+                  region=GEAR, finish=LIGHT, edge=0.2, part="Hayride Pumpkins")
+        m.box(f"Jack-o'-Lantern {k + 1} Grin", (fx, y - 1.8, pz), (1.2, 1.4, 5.0), FLAME, region=GEAR, finish=LIGHT, edge=0.2,
+              part="Hayride Pumpkins")
+    # the scarecrow sits on the back bale (bale 3: x = xm - 20, top deck + 14.5), legs over its front edge
+    sx, sy = xm - 20, deck + 14.5
+    m.box("Scarecrow Shirt", (sx - 2, sy + 7, 0), (7, 13, 10), FLANNEL, region=GEAR, edge=1.2, part="Scarecrow")
+    m.box("Scarecrow Sleeves", (sx - 2, sy + 11, 0), (3, 3, 24), FLANNEL, region=GEAR, edge=0.8, part="Scarecrow")
+    for sz in (1, -1):
+        m.box(f"Scarecrow Straw Hand {'L' if sz > 0 else 'R'}", (sx - 2, sy + 11, sz * 13.2), (2.2, 2.6, 2.4), HAY, region=GEAR,
+              edge=0.6, part="Scarecrow")
+        m.box(f"Scarecrow Leg {'L' if sz > 0 else 'R'}", (sx + 5, sy + 1.6, sz * 2.6), (12, 3.2, 3.6), DENIM, region=GEAR, edge=0.8,
+              part="Scarecrow")
+        m.box(f"Scarecrow Straw Foot {'L' if sz > 0 else 'R'}", (sx + 11.8, sy + 0.2, sz * 2.6), (2, 3, 3), HAY, region=GEAR,
+              edge=0.6, part="Scarecrow")
+    m.add("Scarecrow Head", "Ball", (sx - 2, sy + 17.5, 0), (8, 8, 8), BURLAP, region=GEAR, smooth=True, part="Scarecrow")
+    m.rnd("Scarecrow Hat Brim", (sx - 2, sy + 20.8, 0), 13, 0.8, (0.45, 0.34, 0.18), region=GEAR, part="Scarecrow")
+    m.rnd("Scarecrow Hat Crown", (sx - 2, sy + 23.2, 0), 7, 4.2, (0.45, 0.34, 0.18), region=GEAR, part="Scarecrow")
+    for ez in (-1.5, 1.5):
+        m.box(f"Scarecrow Eye {'L' if ez > 0 else 'R'}", (sx + 2.0, sy + 18.4, ez), (0.6, 1.0, 1.0), BLACK, region=GEAR, edge=0.2,
+              part="Scarecrow")
+    # lanterns stand on the two front posts (post 4: x = x0 - 4, top deck + 17)
+    for side, sg in (("Left", 1), ("Right", -1)):
+        lx, lz, ly = x0 - 4, sg * (w - 1), deck + 17
+        m.box(f"{side} Lantern Base", (lx, ly + 0.5, lz), (3.4, 1, 3.4), BLACK, region=GEAR, edge=0.3, part="Hayride Lanterns")
+        m.box(f"{side} Lantern Glass", (lx, ly + 3, lz), (2.6, 4, 2.6), FLAME, region=GEAR, finish=LIGHT, edge=0.3, part="Hayride Lanterns")
+        m.box(f"{side} Lantern Cap", (lx, ly + 5.4, lz), (3.4, 0.9, 3.4), BLACK, region=GEAR, edge=0.3, part="Hayride Lanterns")
+        m.rnd(f"{side} Lantern Handle", (lx, ly + 6.6, lz), 2.4, 0.5, BLACK, axis="z", region=GEAR, part="Hayride Lanterns")
+
+
 def up_racing_seat(m):
     s = m.s
     xr, sy = s["axr"], G + s["seat_y"]
@@ -975,6 +1030,7 @@ def full_kit(m, *, cab=False, loader=True, duals=True, hot=True, show=True, gard
         up_snow_blade(m)
         up_plow(m)
         up_hay_wagon(m)
+        up_hayride(m)
     if loader and not garden:
         up_loader(m)
     if duals and not garden:
