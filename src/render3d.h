@@ -52,6 +52,7 @@ public:
         float paint2[3] = {-1, -1, -1};  // the car's second paint color (color-shift's edge color); r < 0 = none
         bool show_photo_model = false;  // draw the "model" node (Model in Photo)
         bool show_open = false;         // draw opened panels instead of closed ones
+        bool clip = false;              // cut by the set_clip plane (INTERIOR tab cutaway); other items never are
         // When set: the parts to leave out (nodes of parts not fitted), instead of the open/custom guess.
         const std::vector<std::string>* hidden_nodes = nullptr;
         // When set: parts drawn in a flat color instead of their own (Show Condition), by node name.
@@ -68,6 +69,7 @@ public:
         // center xyz, bead radius, outward factor, width factor, on, unused), before node_xf and transform.
         const std::map<std::string, std::array<float, 8>>* deform = nullptr;
         bool soft_glow = false;  // glow parts drawn as a soft, see-through pad (texture alpha = strength; the underglow)
+        bool spot_glow = false;  // Attach Glow (Enhanced): every part drawn see-through in its tint, tint alpha = strength
         bool ground = false;  // takes the outdoor shadows and lamp pools (the car lot / auction scene)
         bool scene = false;   // look 3: always part of the surroundings (the bay while a car drives out of it)
     };
@@ -125,6 +127,7 @@ private:
     SDL_Renderer* r2d_;
     Env env_;
     bool clip_on_ = false;
+    bool clip_test_ = false;  // GH_TEST_CLIP: cut every vehicle item
     float clip_[4] = {0, 0, 0, 1};
     SDL_GPUTexture* sky_override_ = nullptr;
     int sky_w_ = 0, sky_h_ = 0;

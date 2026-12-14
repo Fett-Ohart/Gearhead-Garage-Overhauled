@@ -870,7 +870,7 @@ def add_rules(m, swaps, deps, custom, bolts=None):
                 rules[u]["mutex"] = rules[u].get("mutex", 0) | (1 << bit)
             rules[x]["mutex"] = rules[x].get("mutex", 0) | (1 << bit)
             bit += 1
-    assert bit <= 32
+    assert bit <= 64
     for part, kind, names in deps:
         names = [n for n in names if n in present and n != part]
         if part in present and names:

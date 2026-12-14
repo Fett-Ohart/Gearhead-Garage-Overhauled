@@ -144,16 +144,17 @@ TEST(upgrades_perf_scores_and_routes) {
             auto r = gh::upgrade_route(d, {dice});
             CHECK(r && r->empty());
         }
-        const int rim = named(d, "Front Left Chrome 5-Spoke"), tire = named(d, "Front Left Whitewall Tire");
-        // every car with wheels (not the Sleigh) takes rims and tires; the Indycar racing ones only (no whitewalls: test_tyres)
-        if (named(d, "Front Left Wheel") >= 0 && folder != "Indycar") {
-            if (rim < 0 || tire < 0) std::printf("  %s: no chrome rim or whitewall tire\n", folder.c_str());
+        const bool racer = folder == "Indycar";  // racing rims and tires only (no chrome or whitewalls)
+        const std::string rim_name = racer ? "Alloy Rim" : "Chrome 5-Spoke";
+        const int rim = named(d, "Front Left " + rim_name), tire = named(d, racer ? "Front Left Drag Slick Tire" : "Front Left Whitewall Tire");
+        if (named(d, "Front Left Wheel") >= 0) {  // every car with wheels (not the Sleigh) takes rims and tires
+            if (rim < 0 || tire < 0) std::printf("  %s: no %s rim or tire\n", folder.c_str(), rim_name.c_str());
             CHECK(rim >= 0 && tire >= 0);
             if (rim >= 0 && tire >= 0) {
                 CHECK(!gh::upgrade_route(d, {tire}).has_value());
                 auto wr = gh::upgrade_route(d, {rim, tire});
                 CHECK(wr && wr->size() == 1 && d.part(wr->front())->name == "Front Left Wheel");
-                CHECK(gh::without_position(d.part(rim)->name) == "Chrome 5-Spoke" && gh::wheel_position(d.part(tire)->name) == "Front Left");
+                CHECK(gh::without_position(d.part(rim)->name) == rim_name && gh::wheel_position(d.part(tire)->name) == "Front Left");
             }
         }
         // everything an upgrade-happy owner bolts on: scores up, worth more than it cost at the auction

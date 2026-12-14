@@ -66,7 +66,7 @@ def lug_wheel(m, name, x, z, dia, width, *, inner=None, hub=HUB, part=None):
     if inner is not None:
         m.add(name + " Inner", "Wheel", (x, y, inner), (dia, dia, width), color=hub, region=GEAR, part=part or name,
               smooth=True)
-    m.add(name + " Hub", "Round", (x, y, z + sz * (width / 2 + 1.2)), (dia * 0.28, 3, dia * 0.28), color=ALU,
+    m.add(name + " Hub", "Round", (x, y, z + sz * (width / 2 + 1.2)), (dia * 0.2, 3, dia * 0.2), color=ALU,
           region=GEAR, rot=(90, 0, 0), part=part or name, smooth=True)
 
 
@@ -150,7 +150,30 @@ def rules_with(m, g, prices):
         kit.bolts_for = car_bolts
         kit.PRICES.clear()
         kit.PRICES.update(saved)
+    lug_nuts(m, rules)
     return rules
+
+
+def lug_nuts(m, rules):
+    """A lug nut on each wheel bolt, so the Air Ratchet's marks sit on real nuts (wheel parts drawn with the Wheel shape)."""
+    wheels = {}
+    for p in m.pieces:
+        if p.get("shape") == "Wheel":
+            wheels.setdefault(p.get("part", p["name"]), p)
+    have = {p["name"] for p in m.pieces}
+    for part, p in wheels.items():
+        bolts = (rules.get(part) or {}).get("bolts") or []
+        dia, w, z = p["size"][0], p["size"][2], p["pos"][2]
+        if not bolts or p["rot"][1] in (90, -90):
+            continue
+        sz = 1 if z >= 0 else -1
+        nut = max(1.6, dia * 0.045)
+        for k, (bx, by, bz) in enumerate(bolts):
+            name = f"{part} Lug Nut {k + 1}"
+            if name in have or abs(bz - z) > w:
+                continue
+            m.add(name, "Round", (bx, by, z + sz * (w / 2 + 1.4)), (nut, 3.4, nut), color=STEEL, region=p.get("region"),
+                  rot=(90, 0, 0), part=part, smooth=True)
 
 
 def dep_adder(rules):

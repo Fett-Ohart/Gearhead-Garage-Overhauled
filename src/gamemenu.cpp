@@ -47,9 +47,9 @@ const Line kLines[] = {  // each heading starts a tab (Look, Sound, Game, Keys, 
     {"styleopts", "Style Options"}, {"wide", "Wide Screen"}, {"bin", "Parts Bin"},
     {nullptr, "Sound"},   {"sound", "Sound Effects"}, {"music", "Music"},
     {nullptr, "Game"},    {"game", "Game"}, {"changes", "Changes List"}, {"away", "Pause When Away"}, {"ask", "Ask Again"},
-    {"holidays", "Holiday Events"},
+    {"holidays", "Holiday Events"}, {"timers", "Job Timers"},
     {nullptr, "Keys"},  {"keys", "Keys"}, {"drag", "Drag Lock"},
-    {nullptr, "Access"},  {"text", "Text Size"}, {"colors", "Condition Colors"}, {"tips", "Tooltips"},
+    {nullptr, "Access"},  {"text", "Text Size"}, {"colors", "Condition Colors"}, {"tips", "Tooltips"}, {"glow", "Attach Glow"},
 };
 constexpr int kTabs = 5;
 constexpr int kMaxRows = 17;  // rows that fit between the tabs and the search line
@@ -258,6 +258,7 @@ std::vector<GameMenu::Spot> GameMenu::spots() const {
             if (saves_[i].id.rfind("slot", 0) == 0) out.push_back({"save:" + saves_[i].id, {f.x + f.w - 62, y + 6, 44, 22}});
         }
         SDL_FPoint b = look_ == Look::signin ? SDL_FPoint{90, 26} : SDL_FPoint{108, 30};
+        out.push_back({"folder", {f.x + 18, f.y + f.h - 32, 56, 22}});  // opens the save folder (gap check P4)
         out.push_back({"ok", {std::round(f.x + (f.w - b.x) / 2), f.y + f.h - b.y - 10, b.x, b.y}});
     } else if (page_ == Page::changes) {
         const int n = int(changes().size());
@@ -338,6 +339,8 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "tips") return s.tooltips ? "On" : "Off";
     if (row == "drag") return s.drag_lock ? "On" : "Off";
     if (row == "holidays") return s.holidays == "off" ? "Off" : s.holidays == "lines" ? "Lines Only" : "Full";
+    if (row == "glow") return s.attach_glow ? "On" : "Off";
+    if (row == "timers") return s.job_timers == "relaxed" ? "Relaxed" : s.job_timers == "off" ? "Off" : "Normal";
     return {};
 }
 
@@ -453,6 +456,12 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
         static const char* order[] = {"full", "lines", "off"};
         int at = s.holidays == "lines" ? 1 : s.holidays == "off" ? 2 : 0;
         s.holidays = order[(at + (dir > 0 ? 1 : 2)) % 3];
+    } else if (row == "glow") {
+        s.attach_glow = !s.attach_glow;
+    } else if (row == "timers") {  // Normal, Relaxed, Off
+        static const char* order[] = {"normal", "relaxed", "off"};
+        int at = s.job_timers == "relaxed" ? 1 : s.job_timers == "off" ? 2 : 0;
+        s.job_timers = order[(at + (dir > 0 ? 1 : 2)) % 3];
     } else if (row == "ask") {
         if (s.no_ask.empty()) return {};
         s.no_ask.clear();
@@ -492,6 +501,7 @@ std::string GameMenu::choose(const std::string& id, Settings& s) {
     }
     if (page_ == Page::saves) {
         if (id == "ok") { page_ = Page::menu; confirm_.clear(); return "back"; }
+        if (id == "folder") { confirm_.clear(); return "folder"; }
         const bool load = id.rfind("load:", 0) == 0;
         const std::string sid = id.substr(5);
         bool used = false;
@@ -587,10 +597,11 @@ void GameMenu::reset_tab(int tab, Settings& s) const {
             break;
         case 1: s.sound_volume = d.sound_volume; s.music_volume = d.music_volume; break;
         case 2:  // Game (Enhanced or Original stays)
-            s.pause_unfocused = d.pause_unfocused; s.no_ask.clear(); s.holidays = d.holidays;
+            s.pause_unfocused = d.pause_unfocused; s.no_ask.clear(); s.holidays = d.holidays; s.job_timers = d.job_timers;
             break;
         case 3: reset_keys(s); s.drag_lock = d.drag_lock; break;
-        default: s.large_text = d.large_text; s.big_text = d.big_text; s.colorblind = d.colorblind; s.tooltips = d.tooltips; break;
+        default: s.large_text = d.large_text; s.big_text = d.big_text; s.colorblind = d.colorblind; s.tooltips = d.tooltips;
+                 s.attach_glow = d.attach_glow; break;
     }
 }
 
@@ -867,6 +878,7 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
                 if (b.id == "save:" + sv.id) small(b, confirm_ == b.id ? "Sure" : "Save");
             }
         }
+        for (const auto& b : sp) if (b.id == "folder") small(b, "Folder");
         const Spot ok = sp.back();
         d.draw(ok_art, ok.rect.x, ok.rect.y);
         return;
@@ -916,9 +928,11 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
             const auto& st = records_.stats;
             const size_t half = (st.size() + 1) / 2;
             const float colw = (f.w - 60) / 2;
+            // rows close up as more stats arrive, to stay clear of OK (never tighter than a line)
+            const float step = std::max(kLine, std::min(kLine + 9, (f.h - 118) / float(std::max<size_t>(half, 1))));
             for (size_t i = 0; i < st.size(); ++i) {
                 const float x = f.x + 22 + (i < half ? 0 : colw + 16);
-                const float y = f.y + 70 + float(i < half ? i : i - half) * (kLine + 9);
+                const float y = f.y + 70 + float(i < half ? i : i - half) * step;
                 if ((i < half ? i : i - half) % 2 == 1) d.fill_rect({x - 4, y, colw + 8, kLine}, mark);
                 const float ty = std::round(y + (kLine - float(body.height())) / 2);
                 const std::string v = body.fit(st[i].second, int(colw / 2));

@@ -12,6 +12,7 @@ import json, os, random, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen, roles, look3d, cast
 import holiday  # noqa: F401  registers Santa, Mrs. Claus, Jingles and the elf role
+import staff_people  # noqa: F401  registers the crew, managers, drivers, rival, yard man, farm / off-road roles
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 ONEOFFS = 300
@@ -46,7 +47,7 @@ LASTNAME = {"sneed": "Sneed"}
 TITLE = {"drcranky": "Dr.", "professor": "Dr.", "dentist": "Dr.", "pastor": "Pastor", "sheriff": "Sheriff",
          "deputy": "Deputy", "mayor": "Mayor", "colonel": "Colonel"}
 BIKE = {"biker", "sport_rider", "courier", "scooter", "raul", "fonz"}
-OFFROAD = {"rancher", "farmer", "fisher", "ranger", "cowboy", "worker", "contractor", "hippie", "surfer"}
+OFFROAD = {"hunter", "offroader", "rancher", "farmer", "fisher", "ranger", "cowboy", "worker", "contractor", "hippie", "surfer"}
 
 RIG = {"trucker", "cowboy", "rancher", "worker", "contractor", "farmer", "mechanic", "jack", "joe", "meat", "mort",
        "damage", "biker", "sheriff", "fireman", "cigar"}
@@ -155,6 +156,79 @@ def make():
               {"preset": "weather_wally"}, r)
     e["vehicles"] = ["car"]
     out.append(e)
+    out += staff_batch(names)
+    out += balance_batch(names)
+    return out
+
+BALANCE_SKINS = ["brown", "dark", "deep", "brown", "pale", "olive", "brown", "dark", "tan", "deep"]
+def balance_batch(names):
+    """Fill the thin spots of the roster (Fett 2026-12-14 balance check): teen boys, the mid-brown skin tone,
+    heavier builds, farmers. Its own random stream, last in the file."""
+    r = random.Random(2027); out = []; k = 0
+    def add(pid, kind, seed, sex, age, role=None, heavy=False):
+        nonlocal k
+        skin = BALANCE_SKINS[k % len(BALANCE_SKINS)]; k += 1
+        pt = {"seed": seed, "sex": sex, "age": age, "skin": skin}
+        if role: pt.update(role=role, forced=True)
+        if heavy: pt["heavy"] = True
+        e0 = {"portrait": pt, "sex": sex, "age": age}
+        p = recipe_of(e0)
+        out.append(entry(pid, p, names.fix(p["name"], p["sex"], p["age"], r), kind, role, pt, r))
+    n = 314
+    for i in range(15):
+        add(f"oneoff_{n:03d}", "oneoff", 410000 + i * 7, "m", "teen"); n += 1
+    for i in range(5):
+        add(f"oneoff_{n:03d}", "oneoff", 411000 + i * 7, "f", "teen"); n += 1
+    for i, (sex, age) in enumerate((("m", "adult"), ("f", "adult"), ("m", "senior"), ("m", "young"), ("f", "senior"), ("m", "adult"),
+                                    ("f", "young"), ("m", "senior"), ("m", "adult"), ("f", "adult"), ("m", "young"), ("f", "senior"))):
+        add(f"oneoff_{n:03d}", "oneoff", 412000 + i * 7, sex, age, heavy=i % 2 == 0); n += 1
+    for i, (sex, age) in enumerate((("m", "adult"), ("f", "senior"), ("m", "young"), ("f", "adult"))):
+        add(f"farmer_{5 + i}", "variant", 413000 + i * 7919, sex, age, role="farmer", heavy=i == 0)
+    for i, (sex, age) in enumerate((("m", "teen"), ("f", "young"), ("m", "young"), ("f", "teen"))):
+        add(f"offroader_{4 + i}", "variant", 414000 + i * 7919, sex, age, role="offroader")
+    return out
+
+EXTRA_ONEOFFS = 13
+def staff_batch(names):
+    """The second batch (Fett 2026-12-14, 75 faces): shop staff (kind crew: never random customers), the rival and the
+    yard man (story), farm and off-road customers, and more one-offs. Its own random stream, last in the file, so
+    nobody above changes."""
+    r = random.Random(2026); out = []
+    def add(pid, role, kind, seed, roles_=None, name=None, title=None, sex=None, age=None):
+        p = gen.random_person(seed, sex=sex, age=age, role=role)
+        nm = name or names.fix(p["name"], p["sex"], p["age"], r, title=title)
+        if name: names.used.add(name)
+        pt = {"role": role, "seed": seed} if role else {"seed": seed, "sex": p["sex"], "age": p["age"]}
+        if role and (sex or age): pt.update(forced=True, sex=p["sex"], age=p["age"])
+        e = entry(pid, p, nm, kind, role, pt, r)
+        if roles_ is not None: e["roles"] = roles_
+        if kind in ("crew", "story"): e["vehicles"] = ["car"]
+        out.append(e)
+    n = 0
+    for i in range(30):
+        rookie = i < 18
+        add(f"crew_{i + 1:03d}", "crew_rookie" if rookie else "crew_seasoned", "crew", 300000 + i * 7919,
+            ["crew", "rookie" if rookie else "seasoned"])
+    for k, pid in enumerate(("hire_stray_teen", "hire_old_timer", "hire_second_chance", "hire_prodigy", "hire_comeback")):
+        add(pid, pid, "crew", 310000 + k * 7919, ["crew", "rare", pid])
+    for i in range(6):
+        add(f"mgr_{i + 1:03d}", "manager", "crew", 320000 + i * 7919, ["manager"])
+    for i in range(6):
+        add(f"drv_{i + 1:03d}", "driver", "crew", 330000 + i * 7919, ["driver"])
+    add("drv_007", "driver", "crew", 330000 + 6 * 7919, ["driver"], age="young")
+    add("drv_008", "driver", "crew", 330000 + 7 * 7919, ["driver"], age="senior")
+    add("dsp_001", "dispatcher", "crew", 335000, ["dispatcher"], sex="m")
+    add("dsp_002", "dispatcher", "crew", 335000 + 7919, ["dispatcher"], sex="f")
+    add("insp_001", "inspector", "unique", 336000, ["inspector"])
+    add("rival", "rival", "story", 340001, ["rival"], name="Vince Darrow")
+    add("yardman", "yardman", "story", 340002, ["yardman"])
+    for pid, role, kind, seed in (("farmer_2", "farmer", "variant", 350000), ("farmer_3", "farmer", "variant", 357919),
+                                  ("farmer_4", "farmer", "variant", 365838), ("hunter", "hunter", "regular", 370000),
+                                  ("hunter_2", "hunter", "variant", 377919), ("offroader", "offroader", "regular", 380000),
+                                  ("offroader_2", "offroader", "variant", 387919), ("offroader_3", "offroader", "variant", 395838)):
+        add(pid, role, kind, seed)
+    for i in range(EXTRA_ONEOFFS):
+        add(f"oneoff_{301 + i:03d}", None, "oneoff", 400000 + i * 7)
     return out
 
 def recipe_of(e):
@@ -163,7 +237,12 @@ def recipe_of(e):
     if "preset" in pt: return preset_person(pt["preset"], e.get("sex", "m"), e.get("age", "adult"))
     if "seed" in pt:
         role = pt.get("role")
-        return gen.random_person(pt["seed"], sex=None if role else pt.get("sex"), age=None if role else pt.get("age"), role=role)
+        forced = pt.get("forced", not role)  # role people pick their own sex/age unless the roster set them
+        p = gen.random_person(pt["seed"], sex=pt.get("sex") if forced else None, age=pt.get("age") if forced else None, role=role)
+        P = p["recipe"]
+        if "skin" in pt: P["skin"] = pt["skin"]  # balance batch: a set skin tone
+        if pt.get("heavy") and not P.get("fat"): P.update(fat=True, hrx=P["hrx"] + 12, jaw=-0.1, neck=P.get("neck", 50) + 10)
+        return p
     return None
 
 def main():

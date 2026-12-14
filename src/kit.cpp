@@ -111,7 +111,7 @@ bool kit_from_json(const nlohmann::json& j, const std::string& car, KitDoc& out,
             KitPatch k;
             k.id = pt["id"].get<int>();
             if (pt.contains("mutex") && pt["mutex"].is_number_integer() && pt["mutex"].get<int64_t>() >= 0)
-                k.mutex = uint32_t(pt["mutex"].get<int64_t>());
+                k.mutex = uint64_t(pt["mutex"].get<int64_t>());
             if (pt.contains("remove_dep") && pt["remove_dep"].is_array())
                 for (const auto& r : pt["remove_dep"])
                     if (r.is_number_integer()) k.remove_dep.push_back(r.get<int>());
