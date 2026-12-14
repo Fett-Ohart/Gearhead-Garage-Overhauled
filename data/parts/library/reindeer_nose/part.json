@@ -1,0 +1,32 @@
+{
+ "format": 1,
+ "id": "reindeer_nose",
+ "name": "Reindeer Nose",
+ "tab": "body",
+ "price": [
+  1.0,
+  6.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "radiator",
+ "size": [
+  22.092,
+  32.899,
+  58.9
+ ],
+ "scale": "uniform",
+ "mesh": "$reindeer_nose",
+ "id_hint": 168,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [
+  "Grille Wreath"
+ ],
+ "covers": [],
+ "bolts": []
+}

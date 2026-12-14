@@ -1,0 +1,30 @@
+{
+ "format": 1,
+ "id": "cobweb",
+ "name": "Cobweb",
+ "tab": "body",
+ "price": [
+  1.0,
+  6.0
+ ],
+ "aftermarket": true,
+ "fits": "car",
+ "spot": "windshield_r",
+ "size": [
+  24.408,
+  19.606,
+  100.498
+ ],
+ "scale": "fit",
+ "mesh": "$cobweb",
+ "id_hint": 177,
+ "universal": false,
+ "special": 0,
+ "from": "Mustang kit",
+ "needs": [],
+ "off_first": [],
+ "swaps": [],
+ "blocked_by": [],
+ "covers": [],
+ "bolts": []
+}

@@ -30,6 +30,7 @@
 #include "auction.h"
 #include "buyers.h"
 #include "outdoor.h"
+#include "holidaydeco.h"
 #include "people.h"
 #include "storyfaces.h"
 #include "lotlist.h"
@@ -3216,11 +3217,18 @@ int main(int argc, char** argv) {
                     asked.insert(asked.end(), e.parts.begin(), e.parts.end());
                 }
                 for (const auto& f : car_state->fitted())
-                    if (const gh::PartDef* d = car_def.part(f.id); d && d->custom && std::find(asked.begin(), asked.end(), f.id) == asked.end()) ++p.upgrades;
+                    if (const gh::PartDef* d = car_def.part(f.id); d && d->custom && std::find(asked.begin(), asked.end(), f.id) == asked.end()) {
+                        if (!gh::talk::holiday_part_theme(d->name).empty()) p.holiday_part = d->name;  // T2: they spot it
+                        else ++p.upgrades;
+                    }
             }
             int decal_asks = 0;
             for (const auto& e : j->extras) decal_asks += e.kind == gh::Job::Extra::decal;
             p.decals = std::max(0, int(m->job_decals.size()) - decal_asks);
+            if (p.decals > 0)
+                for (const auto& jd : m->job_decals)
+                    for (const auto& dd : decal_defs)
+                        if (dd.id == jd[0] && dd.section == "holiday") p.holiday_decal = dd.name;
             const auto res = gh::talk::pickup(talk_lib, st, *j, p, in, talk_rnd);
             fee = std::round(fee * res.fee_factor);
             talk_thanks = res.text;
@@ -4617,16 +4625,21 @@ int main(int argc, char** argv) {
     constexpr float kYardPileRate = 0.65f;
     struct YardPileOffer { float price = 0; int parts = 0; bool haggled = false; std::string said; };
     YardPileOffer yard_pile;
+    std::string yard_pile_mood = "smug";  // the yard man's face on his offer (faces/people/yardman)
     auto yard_pile_box = [&]() {
-        show(gh::Dialog::confirm(gh::Dialog::Style::game, "The Yard Man",
-                                 (yard_pile.said.empty() ? "" : yard_pile.said + "\n\n") + "$" + money(yard_pile.price) + " for the lot, " +
-                                     std::to_string(yard_pile.parts) + (yard_pile.parts == 1 ? " part" : " parts") + ", cash today. Take it?",
-                                 "yardpile"));
+        const std::string text = (yard_pile.said.empty() ? "" : yard_pile.said + "\n\n") + "$" + money(yard_pile.price) + " for the lot, " +
+                                 std::to_string(yard_pile.parts) + (yard_pile.parts == 1 ? " part" : " parts") + ", cash today. Take it?";
+        if (const gh::talk::Person* who = talk_lib.person("yardman"))
+            show(gh::Dialog::job("The Yard Man", text, gh::talk::portrait(*who, yard_pile_mood, pack), "", "", "yardpile",
+                                 {"yes", "no"}, who->name));
+        else
+            show(gh::Dialog::confirm(gh::Dialog::Style::game, "The Yard Man", text, "yardpile"));
     };
     auto yard_pile_start = [&]() {
         gh::Mechanic* m = mech();
         if (!m) return;
         yard_pile = {};
+        yard_pile_mood = "smug";
         yard_pile.parts = pile_count(false);
         if (yard_pile.parts == 0) {
             show(gh::Dialog::message(gh::Dialog::Style::game, "The Yard Man", m->sell_pile.empty() ? "Your Sell Pile is empty." :
@@ -4654,11 +4667,14 @@ int main(int argc, char** argv) {
             if (roll < 0.5f) {
                 yard_pile.price = std::round(yard_pile.price * (1.10f + SDL_randf() * 0.05f));
                 yard_pile.said = "Fine. But that's my last word.";
+                yard_pile_mood = "unimpressed";
             } else if (roll < 0.8f) {
                 yard_pile.said = "That's my price, take it or leave it.";
+                yard_pile_mood = "happy";
             } else {
                 yard_pile.price = std::max(1.0f, std::round(yard_pile.price * 0.9f));
                 yard_pile.said = "Now you've gone and annoyed me.";
+                yard_pile_mood = "angry";
             }
             yard_pile_box();
         } else {
@@ -10826,12 +10842,15 @@ int main(int argc, char** argv) {
                 }
             }
             if (ui.current_name() == "workshop" && settings.workshop_bay() && r3d.ok()) {
-                if (bay_car != car_gpu.get() || bay_car_hidden != car_hidden || !bay_gpu || bay_dyno_rev != dyno_bay_rev) {
+                static std::string bay_holiday;  // the holiday the room was dressed for
+                const std::string holiday_now = gh::holidaydeco::today() + "|" + std::to_string(gh::talk::When::now().day);
+                if (bay_car != car_gpu.get() || bay_car_hidden != car_hidden || !bay_gpu || bay_dyno_rev != dyno_bay_rev || bay_holiday != holiday_now) {
                     const bool have_state = car_state != nullptr;
                     float fy = gh::bay_floor(car, [&](const std::string& node) {
                         return !have_state || std::find(car_hidden.begin(), car_hidden.end(), node) == car_hidden.end();
                     }, car.min.y);
-                    if (!bay_gpu || bay_car != car_gpu.get() || std::fabs(fy - bay_floor_y) > 0.5f || bay_dyno_rev != dyno_bay_rev) {
+                    if (!bay_gpu || bay_car != car_gpu.get() || std::fabs(fy - bay_floor_y) > 0.5f || bay_dyno_rev != dyno_bay_rev || bay_holiday != holiday_now) {
+                        bay_holiday = holiday_now;
                         bay_floor_y = fy;
                         std::vector<gh::Image> photos;  // Enhanced photo wall (D13): the latest finished customers
                         if (const gh::Mechanic* pm = mech(); pm && settings.updated()) {  // trades C5: restored chassis first
@@ -10868,7 +10887,11 @@ int main(int argc, char** argv) {
                                     cell.sheets.push_back(gh::dyno_sheet_picture(pm->dyno_wall[i].sheet, unsigned(pm->dyno_wall[i].car_id)));
                         }
                         gh::set_bay_painted_shadow(gh::look3_active() ? 0.12f : 0.45f);  // look 3: the real shadow does it
-                        bay_model = gh::make_bay(car.min, car.max, fy, dyno_bay_on ? std::vector<gh::Image>{} : photos, dyno_bay_on ? &cell : nullptr);
+                        const gh::talk::When today = gh::talk::When::now();  // the wall calendar: the PC's month, today ringed
+                        const gh::Image calendar = gh::holidaydeco::calendar_image(today.year, today.month, today.day,
+                                                                                   gh::talk::holiday_mode() != gh::talk::HolidayMode::off);
+                        bay_model = gh::make_bay(car.min, car.max, fy, dyno_bay_on ? std::vector<gh::Image>{} : photos, dyno_bay_on ? &cell : nullptr,
+                                                 gh::holidaydeco::today(), &calendar);
                         bay_dyno_rev = dyno_bay_rev;
                         bay_gpu = r3d.upload(bay_model);
                     }
@@ -11058,9 +11081,10 @@ int main(int argc, char** argv) {
             }
             if (outdoor && ui.current_name() == "carlot") {
                 const std::string who = mech() ? mech()->name : std::string();
-                const std::string key = who + "|" + std::to_string(clock_month) + "|" + std::to_string(lot_row2_shown);
+                const std::string holiday = gh::holidaydeco::today();
+                const std::string key = who + "|" + std::to_string(clock_month) + "|" + std::to_string(lot_row2_shown) + "|" + holiday;
                 if (!lotdress_gpu || lotdress_for != key) {
-                    lotdress_model = gh::make_lot_dressing(scene, who, clock_month, lot_row2_shown);
+                    lotdress_model = gh::make_lot_dressing(scene, who, clock_month, lot_row2_shown, holiday);
                     lotdress_gpu = r3d.upload(lotdress_model);
                     lotdress_for = key;
                     gh::Model paint = gh::make_lot_row2_paint(scene, lot_row2_shown);

@@ -9,6 +9,7 @@ import numpy as np
 import kitparts as kp
 from kitlib import tube, cyl, sphere, torus, lathe, rbox
 import spec_santa_naughty as naughty
+import spec_santa_cozy as cozy
 
 LIBRARY = []    # no wheels: no tires or rims
 
@@ -22,6 +23,8 @@ SHOTS = {
     192: {'look': (40, 4, 0, 130), 'camera': '-40,40,0'},
     193: {'look': (0, 1, 0, 50), 'camera': '254,15,0'},
     1090: {'look': (40, -18, 0, 130), 'camera': '60,10,0', 'tab': 3},
+    160: {'look': (22, 2, 0, 90), 'camera': '215,30,0'},
+    161: {'look': (34, -10, 0, 75), 'camera': '300,70,0', 'parts': '+161,-110'},
 }
 
 REINS, LINING, LDOOR, RDOOR, BLF, BRF, FTOP = 10, 118, 101, 102, 105, 106, 107
@@ -153,3 +156,4 @@ def build(k, c):
 
     # the secret naughty Sleigh sets (Shafted by Santa)
     naughty.build(k, c, m, rims, [(s, rims[s][1]) for s in (-1, 1)])
+    cozy.build(k, c)   # the plaid blanket and velvet cushion (INTERIOR tab, full parts rule)
