@@ -1869,7 +1869,7 @@
    "depth": [
     "You drive the first load yourself. Then hire drivers and put them in road ready rigs (every stock part on, in fair shape).",
     "Drivers take the best load for their trailer; long runs need a sleeper cab. Worn rigs run late and break down.",
-    "Drivers check in with questions: answer at the Haul Board or they decide. A fairing and side skirts save fuel."
+    "Drivers check in with questions: answer at the Haul Board or they decide. They rank up, and some move on. With 3 rigs, hire a dispatcher."
    ],
    "see": [
     "rigs",
@@ -1889,7 +1889,7 @@
    "section": "More Vehicles",
    "title": "Farm Tractors",
    "basics": [
-    "Farm tractors come in for work, from steel-wheeled antiques to cab tractors and pullers, each with its own parts and ag tires."
+    "Farm tractors come in for work, from steel-wheeled antiques to cab tractors, a crawler and pullers, each with its own parts."
    ],
    "depth": [
     "They come up most in spring and fall, and farmers want them back before the rain.",
@@ -1912,7 +1912,8 @@
     "garden tractor",
     "pto",
     "barn find",
-    "earl"
+    "earl",
+    "crawler"
    ],
    "pic": {
     "file": "manual/pics/tractors.png",

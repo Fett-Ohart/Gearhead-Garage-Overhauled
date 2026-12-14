@@ -169,6 +169,14 @@ def mower_racer():  # T19 riding mower turned racer
     return done(m, garden=True, loader=False, duals=False)
 
 
+def crawler_1946():  # B4 crawler: diesel with a pony motor, tracks instead of wheels, dozer blade as an upgrade
+    m = T.crawler("1946 Ironwood Crawler TD", paint=(0.36, 0.40, 0.30), engine_color=(0.36, 0.40, 0.30), rim_color=(0.70, 0.12, 0.08),
+                  pony=True, diesel=True, nose="square", hood_top=86, hood_x1=106, track_r=38, seat_y=84, sound="tractor_pony")
+    sw, dp = T.full_kit(m, crawler=True, duals=False)
+    T.tractor_rules(m, sw, dp)
+    return m
+
+
 VEHICLES = [
     ("ironwood_1918", 950, 3, ironwood_1918), ("ironwood_1929", 951, 3, ironwood_1929), ("prairie_r_1939", 952, 1, prairie_1939),
     ("hayfield_twin_1947", 953, 2, hayfield_1947), ("granger_utility_1949", 954, 0, granger_1949), ("sunrise_wd_1952", 955, 1, sunrise_1952),
@@ -177,7 +185,7 @@ VEHICLES = [
     ("homestead_rider_1968", 960, 0, homestead_1968), ("granger_4000_1972", 961, 1, granger_1972), ("bigvalley_4440_1978", 962, 2, bigvalley_1978),
     ("bigvalley_8650_1986", 963, 3, bigvalley_1986), ("granger_1720_1995", 964, 1, granger_1995), ("bigvalley_7720_2004", 965, 2, bigvalley_2004),
     ("earls_pulling_tractor", 966, 3, puller_reward), ("mower_racer", 967, 0, mower_racer),
-    ("supermod_puller", 968, 4, supermod_puller),
+    ("supermod_puller", 968, 4, supermod_puller), ("ironwood_crawler_1946", 969, 2, crawler_1946),
 ]
 
 # factory paint (chart numbers: 0 black, 2 blue, 6 red, 9 orange, 13 gray, 15 dark green, 18 green, 24 yellow, 25 cream, 26 white)
@@ -186,7 +194,7 @@ COLORS = {
     "sunrise_wd_1952": [9], "prairie_w9_1956": [6], "cornbelt_industrial_1958": [24], "hayfield_orchard_1963": [15, 18],
     "homestead_garden_1965": [26, 25], "homestead_rider_1968": [6, 26], "granger_4000_1972": [2, 17], "bigvalley_4440_1978": [2],
     "bigvalley_8650_1986": [2], "granger_1720_1995": [9], "bigvalley_7720_2004": [15], "earls_pulling_tractor": [6, 3, 24],
-    "mower_racer": [24, 6, 0], "supermod_puller": [9, 6, 24],
+    "mower_racer": [24, 6, 0], "supermod_puller": [9, 6, 24], "ironwood_crawler_1946": [12, 13],
 }
 
 if __name__ == "__main__":
