@@ -3913,14 +3913,51 @@ int main(int argc, char** argv) {
         r.y += r.h + 4;
         return r;
     };
+    auto dyno_pin_rect = [&]() -> SDL_FRect {  // PIN TO WALL / UNPIN, under BACK TO SHOP
+        SDL_FRect r = dyno_back_rect();
+        r.y += r.h + 4;
+        return r;
+    };
+    // The dyno's actions as hit-testable rects (Enhanced Screens: plates down the view's right edge; a new layout passes
+    // its own): run = DYNO / RUN AGAIN, back and pin only in the dyno bay, pin only with a sheet for this car.
+    struct DynoActions { SDL_FRect run{}, back{}, pin{}; bool bay = false, can_pin = false, pinned = false; };
+    auto dyno_actions = [&]() {
+        DynoActions a;
+        a.run = dyno_rect();
+        a.back = dyno_back_rect();
+        a.pin = dyno_pin_rect();
+        a.bay = dyno_bay_on;
+        if (gh::Mechanic* m = mech())
+            if (const gh::OwnedCar* c = m->workshop_car(); c && c->car_id == car_def.id && c->dyno.ran()) {
+                a.can_pin = dyno_bay_on;
+                a.pinned = gh::dyno_wall_pinned(m->dyno_wall, car_def.id);
+            }
+        return a;
+    };
+    auto toggle_dyno_pin = [&]() {
+        gh::Mechanic* m = mech();
+        gh::OwnedCar* c = m ? m->workshop_car() : nullptr;
+        if (!c || c->car_id != car_def.id || !c->dyno.ran()) return;
+        if (gh::dyno_wall_pinned(m->dyno_wall, car_def.id)) {
+            gh::dyno_wall_unpin(m->dyno_wall, car_def.id);
+            shop.status = "Unpinned: it stays up while it is one of the best.";
+        } else if (gh::dyno_wall_pin(m->dyno_wall, {car_def.id, car_def.name, c->dyno})) {
+            shop.status = "Pinned to the wall.";
+        } else {
+            shop.status = "The wall is full of pinned sheets.";
+        }
+        save_mech();
+        ++dyno_bay_rev;
+    };
     auto leave_dyno_bay = [&]() {
         if (!dyno_bay_on) return;
         dyno_bay_on = false;
         ++dyno_bay_rev;
     };
     // "Dyno 315 hp (stock 225)" from a car's last sheet on a dark strip; "(old sheet)" once the car has changed since
-    auto draw_dyno_note = [&](const gh::DynoSheet& d, float x, float y) {
+    auto draw_dyno_note = [&](SDL_FRect r, const gh::DynoSheet& d) {  // drawn from r's top left
         if (!d.ran() || !car_state) return;
+        const float x = r.x, y = r.y;
         const bool current = gh::dyno_current(d, gh::perf_scores(*car_state, {car_worn, car_finish}));
         const std::string t = gh::dyno_line(d) + (current ? "" : "  (old sheet)");
         SDL_SetRenderDrawColor(ren, 0, 0, 0, 170);
@@ -3944,6 +3981,107 @@ int main(int argc, char** argv) {
         if (settings.workshop_bay() && !dyno_bay_on) { dyno_bay_on = true; ++dyno_bay_rev; }
         shop.status = "Strapped down on the dyno...";
         SDL_Log("dyno run: %d hp (factory %d)", dyno_live.hp, dyno_live.factory);
+    };
+    auto dyno_graph = [&](const gh::DynoSheet& d, SDL_FRect g, SDL_Color ink, SDL_Color grid, SDL_Color line, SDL_Color ref, float upto) {
+        const float top = float(std::max(d.hp, d.factory)) * 1.15f + 1.0f;
+        SDL_SetRenderDrawColor(ren, grid.r, grid.g, grid.b, grid.a);
+        for (int i = 1; i < 4; ++i) {
+            SDL_FRect h{g.x, g.y + g.h * float(i) / 4.0f, g.w, 1};
+            fill_at(ren, draw, h);
+        }
+        SDL_SetRenderDrawColor(ren, ink.r, ink.g, ink.b, ink.a);
+        SDL_FRect ax{g.x, g.y, 1, g.h}, ay{g.x, g.y + g.h, g.w, 1};
+        fill_at(ren, draw, ax);
+        fill_at(ren, draw, ay);
+        if (d.factory > 0) {  // the factory figure as a dashed line to beat
+            const float fy = g.y + g.h * (1.0f - float(d.factory) / top);
+            SDL_SetRenderDrawColor(ren, ref.r, ref.g, ref.b, ref.a);
+            for (float xx = g.x; xx < g.x + g.w; xx += 6) {
+                SDL_FRect dash{xx, fy, 3, 1};
+                fill_at(ren, draw, dash);
+            }
+        }
+        SDL_SetRenderDrawColor(ren, line.r, line.g, line.b, line.a);
+        const int steps = int(g.w);
+        for (int i = 0; i <= steps; ++i) {
+            const float x = float(i) / float(steps);
+            if (x > upto) break;
+            const float v = float(d.hp) * gh::dyno_curve_at(d, x);
+            SDL_FRect px{g.x + x * g.w, g.y + g.h * (1.0f - v / top) - 1, 1.5f, 2};
+            fill_at(ren, draw, px);
+        }
+    };
+    // The dyno's monitor in rect mon (about 300 x 86): live curve, rpm and horsepower, secs into the run.
+    auto draw_dyno_monitor = [&](SDL_FRect mon, const gh::DynoSheet& d, float secs) {
+        const float x_now = std::clamp((secs - kDynoIdle) / kDynoPull, 0.0f, 1.0f);
+        SDL_SetRenderDrawColor(ren, 0, 0, 0, 215);
+        fill_at(ren, draw, mon);
+        SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
+        rect_at(ren, draw, mon);
+        dyno_graph(d, {mon.x + 8, mon.y + 8, mon.w - 110, mon.h - 22}, {200, 200, 200, 255}, {60, 60, 60, 255},
+              {242, 183, 5, 255}, {150, 150, 150, 255}, x_now);
+        const float rpm_lo = std::min(1000.0f, float(d.redline) * 0.3f);
+        const float pull = secs < kDynoIdle ? 0.0f : secs < kDynoIdle + kDynoPull ? x_now
+                         : std::exp(-(secs - kDynoIdle - kDynoPull - 0.4f) * 2.2f);
+        const int rpm = int(std::lround((secs < kDynoIdle ? 800.0f : rpm_lo + (float(d.redline) - rpm_lo) * std::min(1.0f, pull)) / 50.0f)) * 50;
+        const bool after = secs > kDynoIdle + kDynoPull;
+        const int hp_now = secs < kDynoIdle ? 0 : after ? d.hp : int(std::lround(float(d.hp) * gh::dyno_curve_at(d, x_now)));
+        const float tx = mon.x + mon.w - 96;
+        small_font().draw(draw, after ? "PEAK HP" : "HP", tx, mon.y + 8);
+        fonts.cash.draw(draw, std::to_string(hp_now), tx, mon.y + 20);
+        small_font().draw(draw, "RPM " + std::to_string(rpm), tx, mon.y + 50);
+        small_font().draw(draw, "Factory " + std::to_string(d.factory), tx, mon.y + 64);
+    };
+    // The printed dyno sheet as a paper card in rect card (dyno_sheet_size gives the size it wants).
+    auto dyno_sheet_size = [&](const gh::DynoSheet& d) {
+        return SDL_FPoint{250, float(fonts.tiny_black.height()) * (d.comfort >= 0 ? 5.0f : 4.0f) + 118};
+    };
+    auto draw_dyno_sheet = [&](SDL_FRect card, const gh::DynoSheet& d, const std::string& name) {
+        const float w = card.w, h = card.h;
+        SDL_SetRenderDrawColor(ren, 0, 0, 0, 120);
+        SDL_FRect shade{card.x + 3, card.y + 3, w, h};
+        fill_at(ren, draw, shade);
+        SDL_SetRenderDrawColor(ren, 250, 246, 230, 255);
+        fill_at(ren, draw, card);
+        SDL_SetRenderDrawColor(ren, 120, 110, 80, 255);
+        rect_at(ren, draw, card);
+        const gh::BitmapFont& ink = fonts.tiny_black;
+        ink.draw(draw, "DYNO SHEET  -  " + ink.fit(name, int(w) - 110), card.x + 8, card.y + 6);
+        SDL_FRect rule{card.x + 8, card.y + 8 + float(ink.height()), w - 16, 1};
+        fill_at(ren, draw, rule);
+        dyno_graph(d, {card.x + 10, card.y + 22, w - 20, 62}, {60, 60, 60, 255}, {215, 208, 185, 255}, {196, 48, 43, 255},
+              {120, 120, 120, 255}, 1.0f);
+        float ty = card.y + 92;
+        const int gain = d.hp - d.factory;
+        ink.draw(draw, "Peak " + std::to_string(d.hp) + " hp at " + std::to_string(d.peak_rpm) + " rpm", card.x + 10, ty);
+        ty += float(ink.height()) + 2;
+        ink.draw(draw, "Factory " + std::to_string(d.factory) + " hp   " + (gain >= 0 ? "Gain +" : "Down ") + std::to_string(std::abs(gain)),
+                 card.x + 10, ty);
+        ty += float(ink.height()) + 5;
+        const float star_h = float(ink.height()) - 1;
+        auto stars = [&](const char* label, int score) {
+            ink.draw(draw, label, card.x + 10, ty);
+            draw_stars(ren, draw, card.x + 70, ty + 1, star_h, gh::perf_stars(score));
+            ty += float(ink.height()) + 2;
+        };
+        stars("Handling", d.handling);
+        stars("Looks", d.looks);
+        if (d.comfort >= 0) stars("Comfort", d.comfort);
+    };
+    // The car's performance in rect r (one line, small font): horsepower against the factory figure, then handling,
+    // looks and (where it matters) comfort as stars. A new layout's condition plate can call it with its own rect.
+    auto draw_perf_line = [&](SDL_FRect r, const gh::Perf& now, const gh::Perf& stock) {
+        float lx = r.x;
+        const float ly = r.y;
+        auto text = [&](const std::string& t) { small_font().draw(draw, t, lx, ly); lx += float(small_font().width(t)); };
+        if (now.hp >= 0) text("HP " + std::to_string(now.hp) + " (stock " + std::to_string(stock.hp) + ")   ");
+        auto stars = [&](const char* label, int score) {
+            text(label);
+            lx += draw_stars(ren, draw, lx + 2, ly + 1, r.h - 2, gh::perf_stars(score)) + 10;
+        };
+        stars("Handling", now.handling);
+        stars("Looks", now.looks);
+        if (now.comfort >= 0) stars("Comfort", now.comfort);
     };
     const SDL_FRect job_tab{522, 147, 118, 118};  // Job Help (0x44eccf): over Put Car In Lot / Get A Job / Auction Car, greyed in a job
     int drag_row = -1;  // bin row being dragged
@@ -6112,6 +6250,11 @@ int main(int argc, char** argv) {
             shop.status.clear();
             return;
         }
+        if (dyno_shown() && dyno_actions().can_pin && in_rect(dyno_pin_rect(), p)) {
+            toggle_dyno_pin();
+            sounds.play(ui.click_sound());
+            return;
+        }
         if (bin_foldable() && in_rect(bin_open ? bin_fold_rect : bin_unfold_rect, p)) {
             bin_open = !bin_open;
             bin_fold_click = true;
@@ -6934,18 +7077,9 @@ int main(int argc, char** argv) {
         // Enhanced: the car's performance (upgrades.h) on the line above: horsepower against the factory figure, then
         // handling, looks and (where it matters) comfort as stars
         if (settings.updated() && car_state) {
-            const gh::Perf now = gh::perf_scores(*car_state, {car_worn, car_finish}), stock = gh::stock_perf(car_def);
-            const float ly = y - float(small_font().height()) - 2;
-            float lx = float(v3.x) + 4;
-            auto text = [&](const std::string& t) { small_font().draw(draw, t, lx, ly); lx += float(small_font().width(t)); };
-            if (now.hp >= 0) text("HP " + std::to_string(now.hp) + " (stock " + std::to_string(stock.hp) + ")   ");
-            auto stars = [&](const char* label, int score) {
-                text(label);
-                lx += draw_stars(ren, draw, lx + 2, ly + 1, float(small_font().height()) - 2, gh::perf_stars(score)) + 10;
-            };
-            stars("Handling", now.handling);
-            stars("Looks", now.looks);
-            if (now.comfort >= 0) stars("Comfort", now.comfort);
+            const float lh = float(small_font().height());
+            draw_perf_line({float(v3.x) + 4, y - lh - 2, float(v3.w) - 8, lh}, gh::perf_scores(*car_state, {car_worn, car_finish}),
+                           gh::stock_perf(car_def));
         }
     };
     auto draw_bin = [&]() {
@@ -8953,95 +9087,19 @@ int main(int argc, char** argv) {
                 rect_at(ren, draw, r);
                 font_tiny.draw(draw, t, r.x + (r.w - float(font_tiny.width(t))) / 2, r.y + (r.h - float(font_tiny.height())) / 2 + (over ? 1.0f : 0.0f));
             };
-            plate(dyno_rect(), dyno_bay_on ? "RUN AGAIN" : "DYNO");
-            if (dyno_bay_on) plate(dyno_back_rect(), "BACK TO SHOP");
+            const DynoActions act = dyno_actions();
+            plate(act.run, act.bay ? "RUN AGAIN" : "DYNO");
+            if (act.bay) plate(act.back, "BACK TO SHOP");
+            if (act.can_pin) plate(act.pin, act.pinned ? "UNPIN" : "PIN TO WALL");
         }
-        if ((dyno_start || dyno_card) && ui.current_name() == "workshop" && car_state) {
+        if ((dyno_start || dyno_card) && ui.current_name() == "workshop" && car_state) {  // Enhanced Screens placement
             const SDL_Rect& av = ui.current().view3d;
-            const gh::DynoSheet& d = dyno_live;
-            const float secs = dyno_start ? float(SDL_GetTicks() - dyno_start) / 1000.0f : kDynoSecs;
-            const float x_now = std::clamp((secs - kDynoIdle) / kDynoPull, 0.0f, 1.0f);
-            auto graph = [&](SDL_FRect g, SDL_Color ink, SDL_Color grid, SDL_Color line, SDL_Color ref, float upto) {
-                const float top = float(std::max(d.hp, d.factory)) * 1.15f + 1.0f;
-                SDL_SetRenderDrawColor(ren, grid.r, grid.g, grid.b, grid.a);
-                for (int i = 1; i < 4; ++i) {
-                    SDL_FRect h{g.x, g.y + g.h * float(i) / 4.0f, g.w, 1};
-                    fill_at(ren, draw, h);
-                }
-                SDL_SetRenderDrawColor(ren, ink.r, ink.g, ink.b, ink.a);
-                SDL_FRect ax{g.x, g.y, 1, g.h}, ay{g.x, g.y + g.h, g.w, 1};
-                fill_at(ren, draw, ax);
-                fill_at(ren, draw, ay);
-                if (d.factory > 0) {  // the factory figure as a dashed line to beat
-                    const float fy = g.y + g.h * (1.0f - float(d.factory) / top);
-                    SDL_SetRenderDrawColor(ren, ref.r, ref.g, ref.b, ref.a);
-                    for (float xx = g.x; xx < g.x + g.w; xx += 6) {
-                        SDL_FRect dash{xx, fy, 3, 1};
-                        fill_at(ren, draw, dash);
-                    }
-                }
-                SDL_SetRenderDrawColor(ren, line.r, line.g, line.b, line.a);
-                const int steps = int(g.w);
-                for (int i = 0; i <= steps; ++i) {
-                    const float x = float(i) / float(steps);
-                    if (x > upto) break;
-                    const float v = float(d.hp) * gh::dyno_curve_at(d, x);
-                    SDL_FRect px{g.x + x * g.w, g.y + g.h * (1.0f - v / top) - 1, 1.5f, 2};
-                    fill_at(ren, draw, px);
-                }
-            };
-            if (dyno_start) {  // the dyno's monitor along the bottom of the view: live curve, rpm and horsepower
-                SDL_FRect mon{float(av.x) + 6, float(av.y + av.h) - 92, std::min(300.0f, float(av.w) - 12), 86};
-                SDL_SetRenderDrawColor(ren, 0, 0, 0, 215);
-                fill_at(ren, draw, mon);
-                SDL_SetRenderDrawColor(ren, 214, 165, 33, 255);
-                rect_at(ren, draw, mon);
-                graph({mon.x + 8, mon.y + 8, mon.w - 110, mon.h - 22}, {200, 200, 200, 255}, {60, 60, 60, 255},
-                      {242, 183, 5, 255}, {150, 150, 150, 255}, x_now);
-                const float rpm_lo = std::min(1000.0f, float(d.redline) * 0.3f);
-                const float pull = secs < kDynoIdle ? 0.0f : secs < kDynoIdle + kDynoPull ? x_now
-                                 : std::exp(-(secs - kDynoIdle - kDynoPull - 0.4f) * 2.2f);
-                const int rpm = int(std::lround((secs < kDynoIdle ? 800.0f : rpm_lo + (float(d.redline) - rpm_lo) * std::min(1.0f, pull)) / 50.0f)) * 50;
-                const bool after = secs > kDynoIdle + kDynoPull;
-                const int hp_now = secs < kDynoIdle ? 0 : after ? d.hp : int(std::lround(float(d.hp) * gh::dyno_curve_at(d, x_now)));
-                const float tx = mon.x + mon.w - 96;
-                small_font().draw(draw, after ? "PEAK HP" : "HP", tx, mon.y + 8);
-                fonts.cash.draw(draw, std::to_string(hp_now), tx, mon.y + 20);
-                small_font().draw(draw, "RPM " + std::to_string(rpm), tx, mon.y + 50);
-                small_font().draw(draw, "Factory " + std::to_string(d.factory), tx, mon.y + 64);
-            }
-            if (dyno_card) {  // the printed sheet over the view
-                const float w = 250, h = float(fonts.tiny_black.height()) * (d.comfort >= 0 ? 5.0f : 4.0f) + 118;
-                SDL_FRect card{float(av.x) + (float(av.w) - w) / 2, float(av.y) + (float(av.h) - h) / 2, w, h};
-                SDL_SetRenderDrawColor(ren, 0, 0, 0, 120);
-                SDL_FRect shade{card.x + 3, card.y + 3, w, h};
-                fill_at(ren, draw, shade);
-                SDL_SetRenderDrawColor(ren, 250, 246, 230, 255);
-                fill_at(ren, draw, card);
-                SDL_SetRenderDrawColor(ren, 120, 110, 80, 255);
-                rect_at(ren, draw, card);
-                const gh::BitmapFont& ink = fonts.tiny_black;
-                ink.draw(draw, "DYNO SHEET  -  " + ink.fit(car_def.name, int(w) - 110), card.x + 8, card.y + 6);
-                SDL_FRect rule{card.x + 8, card.y + 8 + float(ink.height()), w - 16, 1};
-                fill_at(ren, draw, rule);
-                graph({card.x + 10, card.y + 22, w - 20, 62}, {60, 60, 60, 255}, {215, 208, 185, 255}, {196, 48, 43, 255},
-                      {120, 120, 120, 255}, 1.0f);
-                float ty = card.y + 92;
-                const int gain = d.hp - d.factory;
-                ink.draw(draw, "Peak " + std::to_string(d.hp) + " hp at " + std::to_string(d.peak_rpm) + " rpm", card.x + 10, ty);
-                ty += float(ink.height()) + 2;
-                ink.draw(draw, "Factory " + std::to_string(d.factory) + " hp   " + (gain >= 0 ? "Gain +" : "Down ") + std::to_string(std::abs(gain)),
-                         card.x + 10, ty);
-                ty += float(ink.height()) + 5;
-                const float star_h = float(ink.height()) - 1;
-                auto stars = [&](const char* label, int score) {
-                    ink.draw(draw, label, card.x + 10, ty);
-                    draw_stars(ren, draw, card.x + 70, ty + 1, star_h, gh::perf_stars(score));
-                    ty += float(ink.height()) + 2;
-                };
-                stars("Handling", d.handling);
-                stars("Looks", d.looks);
-                if (d.comfort >= 0) stars("Comfort", d.comfort);
+            if (dyno_start)  // along the bottom of the view
+                draw_dyno_monitor({float(av.x) + 6, float(av.y + av.h) - 92, std::min(300.0f, float(av.w) - 12), 86}, dyno_live,
+                                  float(SDL_GetTicks() - dyno_start) / 1000.0f);
+            if (dyno_card) {  // over the middle of the view
+                const SDL_FPoint sz = dyno_sheet_size(dyno_live);
+                draw_dyno_sheet({float(av.x) + (float(av.w) - sz.x) / 2, float(av.y) + (float(av.h) - sz.y) / 2, sz.x, sz.y}, dyno_live, car_def.name);
             }
         }
         if (ui.current_name() == "workshop" && car_state) {
@@ -9425,7 +9483,7 @@ int main(int argc, char** argv) {
         if (ui.current_name() == "auction" && mech() && auction_selling && settings.updated() && car_state) {
             // Enhanced: our car's dyno sheet on show for the buyers, in the view's top left corner
             const SDL_Rect& av = ui.current().view3d;
-            if (gh::OwnedCar* c = mech()->workshop_car(); c && c->car_id == car_def.id) draw_dyno_note(c->dyno, float(av.x) + 8, float(av.y) + 8);
+            if (gh::OwnedCar* c = mech()->workshop_car(); c && c->car_id == car_def.id) draw_dyno_note({float(av.x) + 8, float(av.y) + 8, float(av.w) - 16, float(small_font().height()) + 4}, c->dyno);
         }
         if (ui.current_name() == "auction" && mech()) {
             // Current Bid / Asking Price / Your Bid boxes, and the time left before the hammer falls.
@@ -9497,7 +9555,7 @@ int main(int argc, char** argv) {
                                " of " + std::to_string(lot.size());
             font_std.draw(draw, font_std.fit(line, v3.w - 16), float(v3.x) + 8, float(v3.y) + 6);
             if (settings.updated() && !lot.empty() && lot_pos < lot.size() && car_state)  // Enhanced: its last dyno sheet
-                draw_dyno_note(lot[lot_pos]->dyno, float(v3.x) + 8, float(v3.y) + 8 + float(font_std.height()));
+                draw_dyno_note({float(v3.x) + 8, float(v3.y) + 8 + float(font_std.height()), float(v3.w) - 16, float(small_font().height()) + 4}, lot[lot_pos]->dyno);
             // The car arrow along the view's bottom edge, under the car on show (0x42acc9).
             float nx = 0, ny = 0;
             if (!lot.empty() && car_gpu && v3.w > 0 &&
