@@ -273,12 +273,12 @@
    "section": "Settings",
    "title": "Settings",
    "basics": [
-    "Settings sets the window, scaling, frame cap, sound and music, and how the game looks and plays. Open it from the sign-in screen or the Esc menu. Its five tabs are Look, Sound, Game, Keys and Access."
+    "Settings sets the window, sound and how the game looks and plays, from the sign-in screen or the Esc menu. Five tabs: Look, Sound, Game, Keys and Access."
    ],
    "depth": [
-    "Look: Window Size, Screen, Scaling (sharp, smooth or pixel), VSync, Frame Cap, Artwork, UI Style, Workshop, Car Lot, Auction, Wide Screen and Parts Bin.",
-    "Sound: Sound Effects and Music. Game: Enhanced or Original, the Changes List, Pause When Away, Ask Again and Holiday Events. Keys: the Keys page and Drag Lock. Access: Text Size, Condition Colors and Tooltips.",
-    "Reset puts the tab shown back to how it came; the window size and Enhanced or Original stay. Start typing to find a setting on any tab; Backspace or Esc clears it. Tab steps through the tabs."
+    "Look: window, scaling, frame cap, artwork, UI Style and the screen looks. Sound: effects and music.",
+    "Game: Enhanced or Original, the Changes List, Pause When Away, Ask Again and holidays. Access: Text Size, Condition Colors and Tooltips.",
+    "Reset puts the tab shown back as it came. Start typing to find a setting; Tab steps through the tabs."
    ],
    "pic": {
     "file": "manual/pics/settings.png",
@@ -407,10 +407,9 @@
     "Pause When Away stops the clock and the auction while the game is in the background. Condition Colors has a color blind set."
    ],
    "depth": [
-    "Text Size: Large Hints makes hints and hover info bigger. Large draws every letter about a quarter bigger, for a TV or across the room.",
-    "Ask Again brings back the Buy, Repair and Scrap boxes you checked Dont ask again on.",
-    "Tooltips On shows a button's name, what it does and its key when the pointer rests on it.",
-    "Drag Lock On (Keys tab): click a Parts Bin part to pick it up, then click where it goes. Right-click or Esc lets go."
+    "Text Size: Large Hints makes hints and hover info bigger. Large draws every letter about a quarter bigger.",
+    "Ask Again brings back boxes you checked Dont ask again on. Tooltips On names a button when the pointer rests on it.",
+    "Drag Lock (Keys tab): click a Parts Bin part to pick it up, then click where it goes."
    ],
    "pic": {
     "file": "manual/pics/large_text.png",
