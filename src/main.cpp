@@ -4217,7 +4217,7 @@ int main(int argc, char** argv) {
     gh::Camera yard_cam;
     // Enhanced Truck Yard (truckyard.h): its dressing, the rigs standing in it, and its camera.
     struct TyDraw { std::shared_ptr<gh::GpuModel> gpu; gh::Mat4 place; std::vector<std::string> hidden; float paint[4] = {0, 0, 0, 0};
-                    gh::Vec3 mn, mx; int bay = -1; int car_num = 0; int sale_stall = -1; int sale_car = 0; };
+                    gh::Vec3 mn, mx; int bay = -1; int car_num = 0; int sale_stall = -1; int sale_car = 0; float grime = 0; };
     std::vector<TyDraw> ty_draws;
     std::shared_ptr<gh::GpuModel> ty_dress_gpu;
     std::map<int, std::shared_ptr<gh::GpuModel>> ty_vans;  // code-built trailers by stripe color (until trailer models ship)
@@ -4843,7 +4843,23 @@ int main(int argc, char** argv) {
             a.set_fitted(parts);
             return a.hidden_nodes();
         };
+        std::vector<const gh::CarInfo*> trailers;  // the semis thread's trailer models, when shipped
+        for (const auto& ci : car_infos) if (ci.kind_id == "semi_trailer") trailers.push_back(&ci);
         auto add_van = [&](int row, int k, float behind, int stripe, bool towed) {
+            if (!trailers.empty())  // a real trailer model, stock and in a plain hauler's color
+                if (LotModel* tl = lot_model(*trailers[size_t(row * 17 + k * 5 + stripe) % trailers.size()])) {
+                    TyDraw d;
+                    d.gpu = tl->gpu;
+                    d.mn = tl->model.min; d.mx = tl->model.max;
+                    d.place = towed ? ty::behind_place(row, k, behind, d.mn, d.mx, tl->model.min.y, 20)
+                                    : ty::stall_place(row, k, d.mn, d.mx, tl->model.min.y);
+                    d.hidden = stock_hidden(*tl);
+                    static const float looks[5][3] = {{0.92f, 0.92f, 0.93f}, {0.75f, 0.77f, 0.8f}, {0.62f, 0.1f, 0.1f}, {0.12f, 0.25f, 0.55f}, {0.9f, 0.9f, 0.88f}};
+                    for (int c = 0; c < 3; ++c) d.paint[c] = looks[stripe % 5][c];
+                    d.paint[3] = 1;
+                    ty_draws.push_back(d);
+                    return;
+                }
             TyDraw d;
             d.gpu = ty_van(stripe);
             const gh::Vec3 mn{-500, 0, -78}, mx{500, 252, 78};
@@ -4869,6 +4885,7 @@ int main(int argc, char** argv) {
                 d.paint[3] = 1;
                 d.bay = k;
                 d.car_num = own->career_num;
+                d.grime = gh::haul::grime(*m, own->career_num);  // road grime from hauling (P1)
             } else {
                 d.hidden = stock_hidden(*lm);
                 for (int c = 0; c < 3; ++c) d.paint[c] = col[c];
@@ -4894,6 +4911,7 @@ int main(int argc, char** argv) {
                             d.place = ty::behind_place(0, bay, len, d.mn, d.mx, tl->model.min.y, 20);
                             d.car_num = t.career_num;
                             d.bay = bay;
+                            d.grime = gh::haul::grime(*m, t.career_num);
                             ty_draws.push_back(d);
                         }
                     }
@@ -5013,6 +5031,7 @@ int main(int argc, char** argv) {
         }
         want->in_workshop = true;
         want->parked = 0;
+        gh::haul::wash(*m, want->career_num);  // the road grime comes off in the Workshop (P1)
         save_mech_raw();
         sounds.play("sound/Sound16/ambient/cardepart.wav");
         ty_build();
@@ -12219,6 +12238,7 @@ int main(int argc, char** argv) {
                     if (!d.hidden.empty()) it.hidden_nodes = &d.hidden;
                     std::copy(std::begin(d.paint), std::end(d.paint), std::begin(it.paint));
                     it.ground = true;
+                    it.grime = d.grime;
                     items.push_back(it);
                 }
             }
