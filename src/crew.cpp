@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <set>
 
 #include "autocar.h"
 #include "personmaker.h"
@@ -105,7 +106,8 @@ Staff* in_bay(Mechanic& m, int bay) {
     return nullptr;
 }
 
-void weekly_ads(Mechanic& m, int day, bool magazine, float rating, bool winter, const Rng& rnd, const std::vector<OwnPerson>& own_people) {
+void weekly_ads(Mechanic& m, int day, bool magazine, float rating, bool winter, const Rng& rnd, const std::vector<OwnPerson>& own_people,
+                const std::vector<Face>& faces) {
     std::vector<Ad> v;
     for (auto& a : ads(m)) if (a.until >= day) v.push_back(std::move(a));
     set_ads(m, v);
@@ -134,6 +136,24 @@ void weekly_ads(Mechanic& m, int day, bool magazine, float rating, bool winter, 
             s.person = pid;
             fresh.push_back({s, "paper"});
         }
+    }
+    // Painted faces: never one already met this career (hired, replied, or gone).
+    std::set<std::string> used;
+    for (const auto& st : m.staff) used.insert(st.person);
+    for (const auto& a : v) used.insert(a.who.person);
+    for (const auto& f : former(m)) used.insert(f.person);
+    for (auto& [s, src] : fresh) {
+        if (s.person.rfind("own:", 0) == 0) continue;
+        const bool want = s.rank >= 2;
+        std::vector<const Face*> pick, any;
+        for (const auto& f : faces)
+            if (!used.count(f.id)) { any.push_back(&f); if (f.seasoned == want) pick.push_back(&f); }
+        const auto& from = pick.empty() ? any : pick;
+        if (from.empty()) continue;
+        const Face* f = from[std::min(from.size() - 1, size_t(r01(rnd) * float(from.size())))];
+        s.person = f->id;
+        if (!f->name.empty()) s.name = f->name;
+        used.insert(f->id);
     }
     for (auto& [s, src] : fresh) {
         Ad ad;
