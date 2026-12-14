@@ -4625,16 +4625,21 @@ int main(int argc, char** argv) {
     constexpr float kYardPileRate = 0.65f;
     struct YardPileOffer { float price = 0; int parts = 0; bool haggled = false; std::string said; };
     YardPileOffer yard_pile;
+    std::string yard_pile_mood = "smug";  // the yard man's face on his offer (faces/people/yardman)
     auto yard_pile_box = [&]() {
-        show(gh::Dialog::confirm(gh::Dialog::Style::game, "The Yard Man",
-                                 (yard_pile.said.empty() ? "" : yard_pile.said + "\n\n") + "$" + money(yard_pile.price) + " for the lot, " +
-                                     std::to_string(yard_pile.parts) + (yard_pile.parts == 1 ? " part" : " parts") + ", cash today. Take it?",
-                                 "yardpile"));
+        const std::string text = (yard_pile.said.empty() ? "" : yard_pile.said + "\n\n") + "$" + money(yard_pile.price) + " for the lot, " +
+                                 std::to_string(yard_pile.parts) + (yard_pile.parts == 1 ? " part" : " parts") + ", cash today. Take it?";
+        if (const gh::talk::Person* who = talk_lib.person("yardman"))
+            show(gh::Dialog::job("The Yard Man", text, gh::talk::portrait(*who, yard_pile_mood, pack), "", "", "yardpile",
+                                 {"yes", "no"}, who->name));
+        else
+            show(gh::Dialog::confirm(gh::Dialog::Style::game, "The Yard Man", text, "yardpile"));
     };
     auto yard_pile_start = [&]() {
         gh::Mechanic* m = mech();
         if (!m) return;
         yard_pile = {};
+        yard_pile_mood = "smug";
         yard_pile.parts = pile_count(false);
         if (yard_pile.parts == 0) {
             show(gh::Dialog::message(gh::Dialog::Style::game, "The Yard Man", m->sell_pile.empty() ? "Your Sell Pile is empty." :
@@ -4662,11 +4667,14 @@ int main(int argc, char** argv) {
             if (roll < 0.5f) {
                 yard_pile.price = std::round(yard_pile.price * (1.10f + SDL_randf() * 0.05f));
                 yard_pile.said = "Fine. But that's my last word.";
+                yard_pile_mood = "unimpressed";
             } else if (roll < 0.8f) {
                 yard_pile.said = "That's my price, take it or leave it.";
+                yard_pile_mood = "happy";
             } else {
                 yard_pile.price = std::max(1.0f, std::round(yard_pile.price * 0.9f));
                 yard_pile.said = "Now you've gone and annoyed me.";
+                yard_pile_mood = "angry";
             }
             yard_pile_box();
         } else {
