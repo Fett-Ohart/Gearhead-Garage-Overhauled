@@ -79,6 +79,10 @@ std::vector<std::pair<std::string, std::string>> stat_lines(const Mechanic& m, s
         {"Parts Scrapped", whole(stat(m, "parts_scrapped"))},
         {"Parts Taken Off", whole(stat(m, "parts_off"))},
         {"Parts Put On", whole(stat(m, "parts_on"))},
+        {"Car Shows Entered", whole(stat(m, "shows_entered"))},
+        {"Show Trophies", whole(stat(m, "show_trophies"))},
+        {"Best in Show Wins", whole(stat(m, "show_best_in_show"))},
+        {"Best Show Score", whole(stat(m, "show_best_score"))},
         {"Kept Since", it == m.dates.end() || it->second.empty() ? "Today" : it->second},
     };
 }

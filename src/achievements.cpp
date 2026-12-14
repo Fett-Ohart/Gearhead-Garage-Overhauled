@@ -110,6 +110,13 @@ const std::vector<Badge>& badges() {
         {"trail_fleet", "Trail Fleet", "Own an ATV, a kart, a minibike and a dune buggy at once", false, 1},
         {"six_wheels", "Six Wheels", "Finish a job on the six-wheeled Gator", true, 1},
         {"mud_season_champion", "Mud Season Champion", "Finish Chapter 4", false, 2},
+        // car shows (Enhanced, carshow.h): after the off-road badges, so Legend still means badges 1-50
+        {"show_and_shine", "Show and Shine", "Enter a car show at the Expo Hall", false, 0},
+        {"blue_ribbon", "Blue Ribbon", "Win your class at a car show", false, 1},
+        {"grand_champion", "Grand Champion", "Win Best in Show", false, 1},
+        {"trophy_case", "Trophy Case", "Take home 10 car show trophies", false, 2},
+        {"clean_sweep", "Clean Sweep", "Win every class at one show with three entries", false, 2},
+        {"judges_pet", "Judges Pet", "Score 95 or more at a car show", true, 1},
         {"legend", "Legend", "Finish Chapter 2, reach Mekada, take a car bought as Junk to 100% on every part, and earn badges 1-50",
          true, 3},
     };
@@ -246,6 +253,12 @@ bool goal_met(const std::string& id, const Mechanic& m, const BadgeFacts& f) {
     if (id == "trail_fleet") return stat(m, "fleet:atv") > 0 && stat(m, "fleet:kart") > 0 && stat(m, "fleet:mini") > 0 && stat(m, "fleet:buggy") > 0;
     if (id == "six_wheels") return stat(m, "job_car:john_deere_gator_6x4") >= 1;
     if (id == "mud_season_champion") return all_done(m, kChapter4First, kChapter4Last);
+    if (id == "show_and_shine") return stat(m, "shows_entered") >= 1;
+    if (id == "blue_ribbon") return stat(m, "show_wins") >= 1;
+    if (id == "grand_champion") return stat(m, "show_best_in_show") >= 1;
+    if (id == "trophy_case") return stat(m, "show_trophies") >= 10;
+    if (id == "clean_sweep") return stat(m, "show_sweep") >= 1;
+    if (id == "judges_pet") return stat(m, "show_best_score") >= 95;
     if (id == "legend") {
         if (!all_done(m, kChapter2First, kActs.back().last) || m.skill < 4 || stat(m, "junk_restored") < 1) return false;
         for (int i = 0; i < kLegendNeeds; ++i)

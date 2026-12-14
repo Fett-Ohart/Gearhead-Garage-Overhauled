@@ -2089,6 +2089,33 @@
     "bank",
     "loan"
    ]
+  },
+  {
+   "id": "car_shows",
+   "tab": "jobs",
+   "section": "Jobs",
+   "title": "Car Shows",
+   "basics": [
+    "Once a month the Expo Hall holds a car show. A flyer comes a week ahead; on show day, enter one of your own vehicles in each class."
+   ],
+   "depth": [
+    "Four judges score each vehicle out of 25: condition, paint, parts and performance. The theme says which counts most.",
+    "Survivor Show wants stock parts, Street Machines custom work, Dyno Day horsepower. October and December shows like holiday trim.",
+    "Run your vehicle on the dyno first: without a sheet the performance judge guesses low.",
+    "The top three in each class win trophies and prize money; the best winner takes Best in Show. Regulars get better every month."
+   ],
+   "see": [
+    "performance",
+    "bills"
+   ],
+   "words": [
+    "show",
+    "shows",
+    "trophy",
+    "judges",
+    "best in show",
+    "expo hall"
+   ]
   }
  ],
  "covers": {
@@ -2195,6 +2222,7 @@
   "Deadlines grow with the work": "job_extras",
   "More bays": "shop_bays",
   "Shop bills": "bills",
-  "Owner mode": "bills"
+  "Owner mode": "bills",
+  "Car shows": "car_shows"
  }
 }

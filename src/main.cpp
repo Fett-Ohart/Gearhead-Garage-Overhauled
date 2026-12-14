@@ -89,6 +89,7 @@
 #include "logfile.h"
 #include "bay.h"
 #include "bikestand.h"
+#include "carshow.h"
 #include "settings.h"
 #include "styleunlock.h"
 #include "u8path.h"
@@ -3669,6 +3670,17 @@ int main(int argc, char** argv) {
     // Auction.
     gh::Auction auction;
     bool auction_selling = false;
+    // Enhanced car shows (carshow.h): the show running in the Expo Hall (the auction hall dressed for it), in the order
+    // the entrants roll onto the turntable. Set up on show day (show_go, further on).
+    struct ShowRun {
+        bool on = false;
+        gh::carshow::Plan plan;
+        std::vector<gh::carshow::Entrant> all;
+        size_t at = 0;
+        Uint64 shown_at = 0;
+    } show_run;
+    constexpr Uint64 kShowEntryMs = 6500, kShowRevealMs = 2000;  // each entrant's time on the turntable; the card shows after
+    std::function<void()> show_present, show_finish;
     // Enhanced sell pile (sellpile.h): on a sale day the pile goes up as one Parts Lot, second on the block.
     bool parts_lot = false;          // the Parts Lot is on the block now
     bool parts_lot_today = false;    // it has had its turn this visit
@@ -3750,7 +3762,7 @@ int main(int argc, char** argv) {
         float dyno = 1.0f;  // selling one of ours with a current dyno sheet: buyers trust it a little more (dyno.h)
         if (auction_selling)
             if (gh::Mechanic* m = mech(); m && m->workshop_car() && m->workshop_car()->car_id == car_def.id)
-                dyno = gh::dyno_price_factor(m->workshop_car()->dyno, now);
+                dyno = gh::dyno_price_factor(m->workshop_car()->dyno, now) * gh::carshow::trophy_price_factor(m->workshop_car()->show_trophies);
         return parts * gh::perf_price_factor(now, gh::stock_perf(car_state->def())) * dyno;
     };
     auto auction_next = [&]() {  // a new car on the block for the mechanic to bid on
@@ -3843,6 +3855,14 @@ int main(int argc, char** argv) {
     };
     auto auction_enter = [&]() {
         auction_note.clear();
+        if (show_run.on) {  // show day: the hall shows the entrants instead of selling
+            auction = gh::Auction{};
+            auction_queue.clear();
+            staff_swap = SDL_rand(2) == 0;
+            show_run.at = 0;
+            if (show_present) show_present();
+            return;
+        }
         if (auction_selling) {
             show_mech_car();
             if (!car_state) { auction_selling = false; return; }
@@ -3870,6 +3890,7 @@ int main(int argc, char** argv) {
         }
     };
     auto auction_leave = [&]() {  // walking out ends the sale or bidding with nothing changing hands
+        if (show_run.on && show_finish) show_finish();  // walking out of a show: the judges' results come all the same
         auction = gh::Auction{};
         auction_selling = false;
         show_mech_car();
@@ -5907,9 +5928,10 @@ int main(int argc, char** argv) {
         } else if (action == "put_car_in_lot") {
             put_in_lot();
         } else if (action == "place_bid") {
-            place_bid();
+            if (!show_run.on) place_bid();
         } else if (action == "skip_car") {
-            skip_car();
+            if (show_run.on) show_run.shown_at = 0;  // the next entrant now
+            else skip_car();
         } else if ((action == "next_car" || action == "prev_car" || action.rfind("lot_car:", 0) == 0) && mech()) {
             auto lot = mech()->lot_cars();
             if (action.rfind("lot_car:", 0) == 0) {  // a row of the Lot List
@@ -6017,6 +6039,183 @@ int main(int argc, char** argv) {
         }
     };
 
+    // Enhanced car shows (carshow.h). Show day: pick one of your own vehicles per class (yes/no boxes, best guess
+    // first), pay the entry fees, then the hall: rivals and your entries roll onto the turntable one by one, each
+    // judged on a card, and the results come at the end.
+    struct ShowPick { gh::carshow::Cls cls; std::vector<std::pair<int, int>> cands; size_t next = 0; };  // car num, guessed score
+    std::vector<ShowPick> show_picks;
+    size_t show_pick_at = 0;
+    gh::carshow::Plan show_plan_today;
+    std::vector<gh::carshow::Entrant> show_entries;
+    std::map<std::string, int> show_class_cache;  // folder -> class (-1: doesn't show)
+    auto show_plan_for = [&](const gh::Mechanic& m, int n) {
+        return gh::carshow::plan(n, gh::cal::date().month, {m.chapter3_opened, m.chapter4_opened, m.chapter5_opened});
+    };
+    auto owned_name = [&](int car_id) {
+        const gh::CarInfo* ci = gh::find_car(car_infos, car_id);
+        return ci ? ci->name : std::string("car");
+    };
+    auto show_go = [&]() {
+        gh::Mechanic* m = mech();
+        if (!m || show_entries.empty()) return;
+        namespace cs = gh::carshow;
+        const int fees = int(show_entries.size()) * cs::kEntryFee;
+        m->cash -= float(fees);
+        gh::add_stat(*m, "spent", fees);
+        std::vector<cs::Entrant> all;
+        std::vector<std::string> used;
+        for (const auto& e : show_entries) used.push_back(e.folder);
+        for (cs::Cls c : show_plan_today.classes) {
+            bool mine = false;
+            for (const auto& e : show_entries) mine = mine || e.cls == c;
+            if (!mine) continue;  // only the classes you entered are shown
+            std::vector<const gh::CarInfo*> pool;
+            for (const gh::CarInfo* ci : gh::auction_pool(car_infos, std::max(m->skill, 2), true))
+                if (gh::vehicle_open(*ci, *m)) pool.push_back(ci);
+            for (size_t k = pool.size(); k > 1; --k) std::swap(pool[k - 1], pool[size_t(SDL_rand(int(k)))]);
+            auto rv = cs::rivals(show_plan_today, c, rnd);
+            size_t pi = 0;
+            for (auto& r : rv) {
+                for (; pi < pool.size() && r.folder.empty(); ++pi) {
+                    const gh::CarInfo* ci = pool[pi];
+                    if (std::find(used.begin(), used.end(), ci->folder) != used.end()) continue;
+                    auto it = show_class_cache.find(ci->folder);
+                    if (it == show_class_cache.end()) {
+                        gh::CarDef def;
+                        std::string err;
+                        cs::Cls got{};
+                        int v = -1;
+                        if (gh::load_cardef(pack_for(ci->folder), ci->folder, def, err) && cs::class_of(gh::perf_class(def), def.kind_id, got)) v = int(got);
+                        it = show_class_cache.emplace(ci->folder, v).first;
+                    }
+                    if (it->second != int(c)) continue;
+                    r.folder = ci->folder;
+                    r.vehicle = ci->name;
+                    used.push_back(ci->folder);
+                }
+                if (r.folder.empty()) {  // nothing left in the class: they bring the same kind as yours
+                    for (const auto& e : show_entries)
+                        if (e.cls == c) { r.folder = e.folder; r.vehicle = e.vehicle; }
+                }
+                r.finish = SDL_rand(4) == 0 ? 1 + int(SDL_rand(2)) : 0;
+                all.push_back(r);
+            }
+            for (const auto& e : show_entries)
+                if (e.cls == c) all.push_back(e);  // yours roll on last in the class
+        }
+        cs::rank(all);
+        show_run.on = true;
+        show_run.plan = show_plan_today;
+        show_run.all = std::move(all);
+        show_run.at = 0;
+        show_entries.clear();
+        save_mech_raw();
+        sounds.play("sound/Sound16/dialog/dialog8.wav");
+        if (ui.current_name() == "auction") auction_enter();
+        else act("goto:auction");
+    };
+    auto show_ask_next = [&]() {
+        gh::Mechanic* m = mech();
+        if (!m) return;
+        while (show_pick_at < show_picks.size()) {
+            ShowPick& p = show_picks[show_pick_at];
+            if (p.next < p.cands.size()) {
+                if (m->cash < float((show_entries.size() + 1) * gh::carshow::kEntryFee)) {
+                    show(gh::Dialog::message(gh::Dialog::Style::game, "Show Day", "You don't have the cash for another entry fee."));
+                    show_picks.clear();
+                    break;
+                }
+                const auto [num, guess] = p.cands[p.next];
+                const gh::OwnedCar* c = owned_by_num(num);
+                show(gh::Dialog::confirm(gh::Dialog::Style::game, std::string("Show Day: ") + gh::carshow::class_name(p.cls),
+                     "Enter your " + owned_name(c ? c->car_id : -1) + " in " + gh::carshow::class_name(p.cls) +
+                     "? The judges should give it about " + std::to_string(guess) + ".", "show:pick"));
+                return;
+            }
+            ++show_pick_at;
+        }
+        show_go();
+    };
+    auto show_day_start = [&](gh::Mechanic& m, int n) {
+        namespace cs = gh::carshow;
+        show_plan_today = show_plan_for(m, n);
+        show_picks.clear();
+        show_entries.clear();
+        show_pick_at = 0;
+        for (cs::Cls c : show_plan_today.classes) show_picks.push_back({c, {}, 0});
+        bool any = false;
+        for (const auto& oc : m.cars) {
+            if (oc.job_car) continue;
+            car_auto(oc, [&](const gh::Auto& a, const gh::CarDef& def) {
+                cs::Cls c{};
+                if (!cs::class_of(gh::perf_class(def), def.kind_id, c)) return;
+                for (auto& p : show_picks)
+                    if (p.cls == c) { p.cands.push_back({oc.career_num, cs::judge(cs::inputs(a, oc), show_plan_today.theme).total}); any = true; }
+            });
+        }
+        for (auto& p : show_picks)
+            std::stable_sort(p.cands.begin(), p.cands.end(), [](const auto& x, const auto& y) { return x.second > y.second; });
+        const std::string what = std::string("The ") + cs::theme_name(show_plan_today.theme) + " is on at the Expo Hall today";
+        if (!any) {
+            show(gh::Dialog::message(gh::Dialog::Style::game, "Show Day",
+                 what + ", but nothing you own fits its classes. There is always next month."));
+            return;
+        }
+        show(gh::Dialog::confirm(gh::Dialog::Style::game, "Show Day",
+             what + ": " + cs::theme_about(show_plan_today.theme) + ". Take something to show? Entry $" +
+             std::to_string(cs::kEntryFee) + " a vehicle.", "show:go"));
+    };
+    auto show_answer = [&](const std::string& purpose, const std::string& button) {
+        gh::Mechanic* m = mech();
+        if (!m || purpose.rfind("show:", 0) != 0) return;
+        if (purpose == "show:go" && button == "yes") show_ask_next();
+        else if (purpose == "show:pick" && show_pick_at < show_picks.size()) {
+            ShowPick& p = show_picks[show_pick_at];
+            if (button == "yes" && p.next < p.cands.size()) {
+                if (gh::OwnedCar* c = owned_by_num(p.cands[p.next].first)) {
+                    gh::carshow::Entrant e;
+                    e.who = "You";
+                    e.car_num = c->career_num;
+                    e.cls = p.cls;
+                    if (const gh::CarInfo* ci = gh::find_car(car_infos, c->car_id)) { e.folder = ci->folder; e.vehicle = ci->name; }
+                    car_auto(*c, [&](const gh::Auto& a, const gh::CarDef&) { e.score = gh::carshow::judge(gh::carshow::inputs(a, *c), show_plan_today.theme); });
+                    show_entries.push_back(e);
+                }
+                ++show_pick_at;
+            } else ++p.next;
+            show_ask_next();
+        } else if (purpose == "show:done" && ui.current_name() == "auction") act("goto:workshop");
+    };
+    show_present = [&]() {
+        if (!mech() || show_run.at >= show_run.all.size()) return;
+        const auto& e = show_run.all[show_run.at];
+        if (e.player()) show_owned(owned_by_num(e.car_num), false);
+        else if (load_car(e.folder) && car_state) {
+            car_state->fill_stock(3);
+            car_worn = 0;
+            car_finish = e.finish;
+            refresh_hidden();
+            place_car();
+        }
+        car_is_workshop = false;
+        auction_cam();
+        stage_lot = int(show_run.at) + 1;
+        show_run.shown_at = SDL_GetTicks();
+        staff.call(gh::AuctionStaff::Call::none);
+    };
+    show_finish = [&]() {
+        gh::Mechanic* m = mech();
+        if (!m || !show_run.on) return;
+        show_run.on = false;
+        const gh::carshow::Result r = gh::carshow::record(*m, show_run.plan, show_run.all);
+        for (const auto& d : decal_defs)  // newly opened show stickers come with one free pack each
+            if (std::find(r.unlocks.begin(), r.unlocks.end(), d.unlock) != r.unlocks.end()) gh::add_decals(m->decals, d.id, d.copies);
+        std::string text = gh::carshow::results_text(show_run.plan, show_run.all, r);
+        if (!r.unlocks.empty()) text += "\nNew show stickers are in the catalog.";
+        save_mech_raw();
+        if (r.prize > 0) sounds.play("sound/Sound16/misc/cashreg.wav");
+        show(gh::Dialog::message(gh::Dialog::Style::game, std::string(gh::carshow::theme_name(show_run.plan.theme)) + " Results", text, "show:done"));
+    };
     // A finished pop-up box: act on its answer.
     auto dialog_answer = [&](const std::string& button) {
         if (button.empty()) return;
@@ -6038,6 +6237,7 @@ int main(int argc, char** argv) {
         yard_answer(purpose, button);
         lot_answer(purpose, button);
         buyer_answer(purpose, button);
+        show_answer(purpose, button);
         if (purpose == "gameover") act("goto:signin");  // Owner mode went under (G24): back to the sign-in screen
         if (purpose == "buildbay" && button == "yes" && mech()) {  // shop growth: another bay (G1)
             gh::Mechanic* m = mech();
@@ -7836,6 +8036,13 @@ int main(int argc, char** argv) {
         if (&m != mech() || !settings.updated()) return;
         bill_events(m, gh::bills::day(m, d, m.chapter2_opened, m.job >= 0));
     });
+    gh::cal::on_new_day([&](gh::Mechanic& m, int d) {  // car shows: the flyer a week ahead, then show day
+        if (&m != mech() || !settings.updated() || m.sandbox) return;
+        const int n = gh::carshow::next_show(d);
+        if (d == gh::carshow::flyer_day(n))
+            show(gh::Dialog::message(gh::Dialog::Style::game, "Car Show Flyer", gh::carshow::flyer_text(show_plan_for(m, n))));
+        else if (d == gh::carshow::show_day(n)) show_day_start(m, n);
+    });
     auto run_shortcut = [&](const std::string& id) {
         const bool ws = ui.current_name() == "workshop";
         if (id == "manual") {
@@ -8182,6 +8389,16 @@ int main(int argc, char** argv) {
             else if (stage_hold > 0) stage_hold -= dt;
             else stage_turn = std::fmod(stage_turn + 0.22f * dt, 6.2831853f);
             if (const char* t = std::getenv("GH_STAGE_TURN")) stage_turn = float(std::atof(t));  // screenshots: hold this turn
+        }
+        if (static bool show_test = std::getenv("GH_CAR_SHOW") != nullptr;  // tests and Manual shots: show day now
+            show_test && mech() && settings.updated() && ui.current_name() == "workshop" && !dlg.open() && !menu.open()) {
+            show_test = false;
+            show_day_start(*mech(), gh::carshow::next_show(gh::cal::day(*mech())));
+        }
+        if (show_run.on && ui.current_name() == "auction" && !dlg.open() && !menu.open() && !manual.is_open() && !away &&
+            now - show_run.shown_at > kShowEntryMs) {  // the next entrant onto the turntable, or the results
+            if (show_run.at + 1 >= show_run.all.size()) show_finish();
+            else { ++show_run.at; show_present(); }
         }
         if (ui.current_name() == "auction" && auction.open() && !dlg.open() && !menu.open() && !manual.is_open() && !away) {
             auction.tick(float(now - last_tick) / 1000.0f, rnd);
@@ -9239,7 +9456,7 @@ int main(int argc, char** argv) {
                 items[0].transform = car_place;
             }
             if (outdoor && ui.current_name() == "auction" && stage_placed_updated && car_gpu) {
-                const char* banner = auction.mode() == gh::Auction::Mode::selling ? "AUCTION" : gh::sale_day_banner(sale_day);
+                const char* banner = show_run.on ? "CAR SHOW" : auction.mode() == gh::Auction::Mode::selling ? "AUCTION" : gh::sale_day_banner(sale_day);
                 const std::string key = std::to_string(reinterpret_cast<uintptr_t>(car_gpu.get())) + ":" +
                                         std::to_string(int(stage_radius)) + ":" + std::to_string(stage_lot) + ":" + banner;
                 if (!stage_gpu || stage_for != key) {
@@ -10301,12 +10518,48 @@ int main(int argc, char** argv) {
                     tex_at(ren, draw, t, &src, dst);
                 }
             }
-            std::string line = parts_lot ? "Your parts lot is on the block (" + std::to_string(pile_count(false)) + " parts)."
+            if (show_run.on && show_run.at < show_run.all.size()) {  // car show: who's on the turntable, and the judges' card
+                namespace cs = gh::carshow;
+                const auto& e = show_run.all[show_run.at];
+                const std::string who = e.player() ? "Your " + e.vehicle : e.who + "'s " + e.vehicle;
+                const std::string head = "Entry " + std::to_string(show_run.at + 1) + " of " + std::to_string(show_run.all.size()) + ": " + who;
+                font_std.draw(draw, font_std.fit(head, v3.w - 16), float(v3.x) + 8, float(v3.y) + 6);
+                font_tiny.draw(draw, font_tiny.fit(std::string(cs::theme_name(show_run.plan.theme)) + ", " + cs::class_name(e.cls), v3.w - 16),
+                               float(v3.x) + 8, float(v3.y) + 26);
+                const bool shown = SDL_GetTicks() - show_run.shown_at > kShowRevealMs;
+                std::vector<std::pair<std::string, std::string>> rows;
+                auto n = [](float v) { return std::to_string(int(std::lround(v))); };
+                if (shown) {
+                    rows = {{"Condition", n(e.score.condition)}, {"Paint", n(e.score.paint)}, {cs::parts_heading(show_run.plan.theme), n(e.score.parts)},
+                            {e.score.guessed ? "Performance (no dyno)" : "Performance", n(e.score.perf)}};
+                    if (e.score.bonus > 0) rows.push_back({"Holiday Trim", "+" + n(e.score.bonus)});
+                    rows.push_back({"Total", std::to_string(e.score.total)});
+                } else rows = {{"The judges are looking", ""}};
+                float w = float(font_tiny.width("Judges Card"));
+                for (const auto& rw : rows) w = std::max(w, float(font_tiny.width(rw.first) + font_tiny.width(rw.second)) + 14);
+                const float lh = float(font_tiny.height()) + 2, cw = w + 10, chh = lh * float(rows.size() + 1) + 7;
+                const float cx = float(v3.x + v3.w) - 5 - cw, cy = float(v3.y) + 5;
+                SDL_FRect edge{cx, cy, cw, chh}, box{cx + 1, cy + 1, cw - 2, chh - 2};
+                set_rgba(card_edge, 255);
+                fill_at(ren, draw, edge);
+                set_rgba(card_fill, 235);
+                fill_at(ren, draw, box);
+                font_tiny.draw(draw, "Judges Card", cx + 5, cy + 4);
+                set_rgba(card_edge, 255);
+                SDL_FRect rule{cx + 5, cy + 4 + lh - 1, cw - 10, 1};
+                fill_at(ren, draw, rule);
+                for (size_t i = 0; i < rows.size(); ++i) {
+                    const float y = cy + 4 + lh * float(i + 1) + 1;
+                    font_tiny.draw(draw, rows[i].first, cx + 5, y);
+                    font_tiny.draw(draw, rows[i].second, cx + cw - 5 - float(font_tiny.width(rows[i].second)), y);
+                }
+            }
+            std::string line = show_run.on ? std::string() : parts_lot ? "Your parts lot is on the block (" + std::to_string(pile_count(false)) + " parts)."
                              : auction_selling ? "Your " + car_def.name + " is on the block."
                              : auction.mode() == gh::Auction::Mode::buying && car_state ? car_def.name : std::string();
             if (!line.empty()) font_std.draw(draw, font_std.fit(line, v3.w - 16), float(v3.x) + 8, float(v3.y) + 6);
             if (!auction_note.empty()) font_tiny.draw(draw, font_tiny.fit(auction_note, v3.w - 16), float(v3.x) + 8, float(v3.y) + 26);
-            if (settings.auction_updated() && auction_queue.size() >= 3 && auction.mode() == gh::Auction::Mode::buying) {
+            if (settings.auction_updated() && !show_run.on && auction_queue.size() >= 3 && auction.mode() == gh::Auction::Mode::buying) {
                 // Coming Up: the next three cars on a card in the view's top right, like the car lot's hover card
                 std::string names[3];
                 float w = float(font_tiny.width("Coming Up"));
@@ -10352,6 +10605,11 @@ int main(int argc, char** argv) {
             font_std.draw(draw, font_std.fit(line, v3.w - 16), float(v3.x) + 8, float(v3.y) + 6);
             if (settings.updated() && !lot.empty() && lot_pos < lot.size() && car_state)  // Enhanced: its last dyno sheet
                 draw_dyno_note({float(v3.x) + 8, float(v3.y) + 8 + float(font_std.height()), float(v3.w) - 16, float(small_font().height()) + 4}, lot[lot_pos]->dyno);
+            if (settings.updated() && !lot.empty() && lot_pos < lot.size() && lot[lot_pos]->show_trophies > 0) {  // car shows: its trophies
+                const int t = lot[lot_pos]->show_trophies;
+                const std::string tl = std::to_string(t) + (t == 1 ? " show trophy" : " show trophies") + ", best score " + std::to_string(lot[lot_pos]->show_best);
+                font_tiny.draw(draw, font_tiny.fit(tl, v3.w - 16), float(v3.x) + 8, float(v3.y) + 14 + float(font_std.height()) + float(small_font().height()) + 4);
+            }
             // The car arrow along the view's bottom edge, under the car on show (0x42acc9).
             float nx = 0, ny = 0;
             if (!lot.empty() && car_gpu && v3.w > 0 &&
