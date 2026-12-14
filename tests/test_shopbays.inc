@@ -139,11 +139,11 @@ TEST(bills_paid_by_themselves_when_the_cash_is_there) {
     CHECK(int(m.cash) == 5000 - c.power - c.rent);
     m.unlocks.push_back("equip:lift");  // equipment: more power, and a service bill every shop month (X3)
     CHECK(gh::bills::costs(m).power > c.power);
-    CHECK(gh::econ::upkeep_total(m) == 150);
+    CHECK(gh::econ::upkeep_total(m) == 40);
     const float before = m.cash;
     ev = gh::bills::day(m, 29, true, false);  // a new week and a new shop month
     CHECK(ev.size() == 2 && ev[1].title == "Equipment Service");
-    CHECK(int(before - m.cash) == gh::bills::costs(m).power + 150);
+    CHECK(int(before - m.cash) == gh::bills::costs(m).power + 40);
     m.bays = 3;
     CHECK(gh::bills::costs(m).rent > c.rent);
     gh::Mechanic up = m;

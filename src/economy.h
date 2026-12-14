@@ -18,7 +18,7 @@ namespace gh::econ {
 struct Tuning {
     // I2: labor in dollars per hour of bench work, by rank (Rookie .. Mekada). I1: the top rank earns about 1.4x
     // the bottom; higher ranks earn more mostly through bigger jobs and rarer vehicles.
-    float rate[5] = {11700, 12750, 13800, 15000, 16500};
+    float rate[5] = {11700, 12750, 15000, 16000, 17500};
     float part_secs = 10, bolt_secs = 1.5f;  // bench time: a part, a bolt (the original story plays in about an hour)
     float min_labor = 20;                    // the smallest job still pays this for its labor
     // T4: Owner mode earns less and pays more.

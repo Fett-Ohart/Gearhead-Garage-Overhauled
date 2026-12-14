@@ -41,7 +41,7 @@ namespace {
 struct Equip { const char* id; const char* name; int cost; };
 // Monthly service by equipment id (shop growth E1-E4, the paint booth, the dyno); anything else costs kDefault.
 const Equip kEquip[] = {
-    {"lift", "Lift", 150},          {"lift_2", "Second Lift", 150},  {"air_tools", "Air Tools", 60},
+    {"lift", "Car Lift", 40},          {"lift_2", "Second Lift", 150},  {"air_tools", "Air Tools", 60},
     {"paint_booth", "Paint Booth", 200}, {"parts_washer", "Parts Washer", 40}, {"tire_machine", "Tire Machine", 70},
     {"scan_tool", "Scan Tool", 50}, {"dyno", "Dyno", 250},           {"heavy_bay", "Heavy Bay Lift", 300},
     // shop looks (Shop Plans LOOKS tab): no service, except what runs on power

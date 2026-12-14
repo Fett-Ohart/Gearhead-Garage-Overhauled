@@ -17,10 +17,10 @@ TEST(economy_labor_owner_supplies_upkeep) {
     CHECK(upkeep(m).empty() && upkeep_total(m) == 0);
     m.unlocks = {"equip:lift", "equip:air_compressor", "finish:pearl"};
     const auto u = upkeep(m);
-    CHECK(u.size() == 2 && u[0].name == "Lift" && u[1].name == "Air Compressor" && u[1].cost > 0);
+    CHECK(u.size() == 2 && u[0].name == "Car Lift" && u[1].name == "Air Compressor" && u[1].cost > 0);
     CHECK(equipment_count(m) == 2);
     m.owner = true;
-    CHECK(upkeep_total(m) > 150 + u[1].cost - 1);
+    CHECK(upkeep_total(m) > 40 + u[1].cost);  // Owner bills run higher
 }
 
 TEST(economy_mekada_fee_and_story_fees) {
