@@ -125,7 +125,7 @@ def shaft(P,c):
 def sneed(P,c): c["hat"]=[flat_cap(pk(c,["#6a6a5a","#5a4a3a"]),"#2e2e26")]; P.update(nosetype="long",nose=32,stubble="#8a847a",lid=0.35)
 @R(["young","adult"])
 def worker(P,c):
-    c["hat"]=[hard_hat(pk(c,["#f4c430","#e8702a","#f4f4f0"]))]; clear_clothes(P)
+    c["hat"]=[hard_hat(pk(c,["#f4c430","#e8702a","#3a6ac8"]))]; clear_clothes(P)
     if chance(c,0.5): P.update(coverall=True,patch=True,shirt=pk(c,["#3a5f8a","#4d6b3a"]))
     else: P.update(plaid=pk(c,["#c63b3b","#2a2a2a"]),shirt=pk(c,["#8a3a2e","#4a6a9a"]))
 ORIGINAL_ROLES=list(ROLES)
@@ -141,7 +141,7 @@ def soccer_mom(P,c):
 def pastor(P,c): tidy(P); P["shirt"]="#1c1c22"; P["outfit"]="clerical"; nohat(c); P["mouth"]=None
 @R(["adult","senior"],"m")
 def trucker(P,c):
-    tidy(P); c["hat"]=[ball_cap(pk(c,["#c8282a","#24305e","#2a6a3a","#e8e8ee"]),pk(c,[None,"US"]),"#fff",front="#e8e8ee")]; P["plaid"]=pk(c,["#c63b3b","#2a5a3a","#2a2a2a"]); P["shirt"]=pk(c,["#8a3a2e","#4a6a9a"])
+    tidy(P); c["hat"]=[ball_cap(pk(c,["#c8282a","#24305e","#2a6a3a","#8a8a92"]),pk(c,[None,"US"]),"#fff",front="#b89a5a")]; P["plaid"]=pk(c,["#c63b3b","#2a5a3a","#2a2a2a"]); P["shirt"]=pk(c,["#8a3a2e","#4a6a9a"])
     P["stache"]=c["hc"][0] if c["old"] else c["hc"][1]; P.pop("goatee",None); P.pop("beard",None)
 @R(["young","adult"])
 def nurse(P,c):
@@ -202,7 +202,7 @@ def lawyer(P,c):
 @R(["adult"])
 def dentist(P,c): tidy(P); nohat(c); P["outfit"]="labcoat"; P["shirt"]="#a8c8e8"; P.pop("stubble",None); P["mouth"]=None
 @R(["adult"],"m")
-def contractor(P,c): tidy(P); c["hat"]=[hard_hat(pk(c,["#f4f4f0","#f4c430"]))]; P["vest"]="#e8d02a"; P["shirt"]="#5a5e68"; P["stache"]=c["hc"][1]
+def contractor(P,c): tidy(P); c["hat"]=[hard_hat(pk(c,["#3a6ac8","#f4c430"]))]; P["vest"]="#e8d02a"; P["shirt"]="#5a5e68"; P["stache"]=c["hc"][1]
 @R(["young","adult"],"m")
 def musician(P,c):
     tidy(P); c["hat"]=[cowboy_hat("#3a3a3a","#151515","#6a6a6a")] if chance(c,0.5) else []; c["hair"]=[slick_hair(*c["hc"])] if not c["hat"] else c["hair"]; P["shirt"]=pk(c,["#8a3a2e","#3a5a8a"]); P["jacketstripe"]="#f2f0ea"
@@ -231,7 +231,7 @@ def collector(P,c): tidy(P); nohat(c); g=gray(c); c["hair"]=[slick_hair(g[0],g[1
 @R(["young","adult"])
 def mechanic(P,c):
     tidy(P); P.update(coverall=True,patch=True,shirt=pk(c,["#3a5f8a","#4d6b3a","#5a5e68"])); 
-    c["hat"]=([ball_cap(pk(c,["#c8282a","#24305e"]),None,"#fff",front="#e8e8ee")] if chance(c,0.4) else [])+[grease]
+    c["hat"]=[ball_cap(pk(c,["#c8282a","#24305e"]),None,"#fff",front="#b89a5a")] if chance(c,0.4) else []
 @R(["young","adult"])
 def racer(P,c): tidy(P); nohat(c); P["shirt"]=pk(c,["#c8282a","#24305e","#f2f0ea"]); P["jacketstripe"]=pk(c,["#f2f0ea","#f4c430"]); P["patch"]=True
 @R(["adult","senior"])

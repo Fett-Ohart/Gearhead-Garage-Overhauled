@@ -157,14 +157,17 @@ def build(ch, happy, seed=7):
         for (x,y,r) in P["backhair"]: f.shape(f.blob(x,y,r,r,9,0.12),P["hair"],5)
     # head
     head=f.blob(cx,cy,hrx,hry,18,0.025,jaw=P.get("jaw",0.22),top=P.get("top",0.05))
+    if any(getattr(i,"__qualname__","").split(".")[0] in ("short_hair","slick_hair") for i in P.get("front",[])):
+        f.ell(cx,cy-60,hrx-2,hry*0.7,f.hair)  # hair behind the temples, so no background shows between hairline and head
     f.shape(head,sk[0],0); cl=f.clip(head); f.group(cl)
     f.ell(cx-25,cy-30,hrx*1.1,hry*1.05,f.grad(sk[0],sk[1],sk[2],0.45,0.38,0.62))
-    f.ell(cx+hrx*0.85,cy+30,hrx*0.45,hry*0.9,f.soft(sk[1],0.55))
-    f.ell(cx,cy+hry*0.95,hrx*0.8,hry*0.28,f.soft(sk[1],0.5))
-    f.ell(cx+48,cy+28,24,34,f.soft(sk[1],0.35)); f.ell(cx-48,cy+24,22,30,f.soft(sk[1],0.18))
-    f.ell(cx-35,cy-70,46,26,f.soft("#ffffff",0.35))
-    f.ell(cx-40,cy-8,30,26,f.soft(sk[1],0.25)); f.ell(cx+40,cy-8,30,26,f.soft(sk[1],0.3))
-    f.ell(cx+4,cy+P.get("mouthy",92)+30,22,9,f.soft(sk[1],0.4))
+    sd=0.6 if P["skin"] in ("dark","deep","brown") else 0.8  # softer shade on darker skin: strong shade read as smudges
+    f.ell(cx+hrx*0.85,cy+30,hrx*0.45,hry*0.9,f.soft(sk[1],0.55*sd))
+    f.ell(cx,cy+hry*0.95,hrx*0.8,hry*0.28,f.soft(sk[1],0.5*sd))
+    f.ell(cx+48,cy+28,24,34,f.soft(sk[1],0.35*sd)); f.ell(cx-48,cy+24,22,30,f.soft(sk[1],0.18*sd))
+    f.ell(cx-30,cy-64,36,20,f.soft(sk[2],0.4))  # forehead shine in the skin's own light tone (white read as a pale patch)
+    f.ell(cx-40,cy-8,30,26,f.soft(sk[1],0.25*sd)); f.ell(cx+40,cy-8,30,26,f.soft(sk[1],0.3*sd))
+    f.ell(cx+4,cy+P.get("mouthy",92)+30,22,9,f.soft(sk[1],0.4*sd))
     f.ell(cx-62,cy+48,30,22,f.soft("#e0707a",P.get("blush",0.45))); f.ell(cx+62,cy+48,30,22,f.soft("#e0707a",P.get("blush",0.45)))
     if P.get("freckles"):
         for sg in (-1,1):
@@ -176,7 +179,9 @@ def build(ch, happy, seed=7):
             for k in range(3): f.line([(cx+sg*(40+k*12),cy+30),(cx+sg*(34+k*12),cy+46)],2.5,"#c8304a")
     if happy: f.ell(cx-62,cy+40,30,22,f.soft("#e0707a",0.3)); f.ell(cx+62,cy+40,30,22,f.soft("#e0707a",0.3))
     if P.get("stubble"):
-        f.ell(cx,cy+95,hrx*0.95,70,f.soft(P["stubble"],0.55))
+        lum=lambda h:(lambda h:sum(int(h[i:i+2],16)*w for i,w in ((0,0.3),(2,0.59),(4,0.11))))(h[1:] if len(h)==7 else "".join(ch*2 for ch in h[1:4]))
+        shade=P["stubble"] if lum(P["stubble"])<lum(sk[1]) else sk[1]  # light stubble on darker skin: shade in skin tone (else a gray/olive smudge)
+        f.ell(cx,cy+95,hrx*0.95,70,f.soft(shade,0.3))
         for i in range(140):
             a=f.r.uniform(0,math.pi); rr=f.r.uniform(0.2,1)
             x=cx+math.cos(a)*hrx*0.85*rr; y=cy+60+math.sin(a)*75*rr
@@ -265,9 +270,9 @@ def build(ch, happy, seed=7):
     nx,ny=cx+P.get("nosex",4),cy+P.get("nosey",44); nr=P.get("nose",26)
     nt=P.get("nosetype","bulb")
     if nt=="long":
-        pts=[(nx-8,ny-nr*2.4),(nx+nr*0.9,ny+nr*0.2),(nx+nr*0.6,ny+nr*0.9),(nx-nr*0.2,ny+nr*0.8),(nx-nr*0.6,ny+nr*0.4)]
+        pts=[(nx-6,ny-nr*1.35),(nx+nr*0.9,ny+nr*0.2),(nx+nr*0.6,ny+nr*0.9),(nx-nr*0.2,ny+nr*0.8),(nx-nr*0.6,ny+nr*0.4)]
         f.shape(pts,f.grad(sk[0],sk[1],sk[2],0.3,0.3),0)
-        f.line([(nx-8,ny-nr*2.4),(nx+nr*0.6,ny-nr*0.2),(nx+nr*0.95,ny+nr*0.45),(nx+nr*0.5,ny+nr*0.85),(nx-nr*0.1,ny+nr*0.75)],5)
+        f.line([(nx-6,ny-nr*1.35),(nx+nr*0.6,ny-nr*0.2),(nx+nr*0.95,ny+nr*0.45),(nx+nr*0.5,ny+nr*0.85),(nx-nr*0.1,ny+nr*0.75)],5)
         f.line([(nx-nr*0.6,ny+nr*0.35),(nx-nr*0.35,ny+nr*0.7)],4)
         f.ell(nx+nr*0.15,ny+nr*0.55,4,3,INK,0.8)
     elif nt=="button":

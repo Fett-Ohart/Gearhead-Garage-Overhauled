@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen, roles, look3d, cast
 import holiday  # noqa: F401  registers Santa, Mrs. Claus, Jingles and the elf role
 import staff_people  # noqa: F401  registers the crew, managers, drivers, rival, yard man, farm / off-road roles
+import more_people  # noqa: F401  registers Fett's 2026-12-14 picks: car culture, jobs, teens, impersonator, over-90s, new hair
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 ONEOFFS = 300
@@ -158,6 +159,8 @@ def make():
     out.append(e)
     out += staff_batch(names)
     out += balance_batch(names)
+    out += brown_batch(names, {e['id'] for e in out})
+    out += more_batch(names)
     return out
 
 BALANCE_SKINS = ["brown", "dark", "deep", "brown", "pale", "olive", "brown", "dark", "tan", "deep"]
@@ -186,6 +189,31 @@ def balance_batch(names):
         add(f"farmer_{5 + i}", "variant", 413000 + i * 7919, sex, age, role="farmer", heavy=i == 0)
     for i, (sex, age) in enumerate((("m", "teen"), ("f", "young"), ("m", "young"), ("f", "teen"))):
         add(f"offroader_{4 + i}", "variant", 414000 + i * 7919, sex, age, role="offroader")
+    return out
+
+def brown_batch(names, taken):
+    """The mid-brown skin tone (3D palette index 3) was the thinnest after batch 2 (12 people): 40 more, all ages,
+    men and women, one-offs and new versions of common roles. Own random stream, last in the file."""
+    r = random.Random(2028); out = []
+    def add(pid, kind, seed, sex, age, role=None, heavy=False):
+        pt = {"seed": seed, "sex": sex, "age": age, "skin": "brown"}
+        if role: pt.update(role=role, forced=True)
+        if heavy: pt["heavy"] = True
+        p = recipe_of({"portrait": pt, "sex": sex, "age": age})
+        out.append(entry(pid, p, names.fix(p["name"], p["sex"], p["age"], r), kind, role, pt, r))
+        taken.add(pid)
+    mix = [("m", "teen"), ("f", "teen"), ("m", "young"), ("f", "young"), ("m", "adult"), ("f", "adult"), ("m", "senior"), ("f", "senior")]
+    n = 346
+    for i in range(28):
+        sex, age = mix[i % len(mix)]
+        add(f"oneoff_{n:03d}", "oneoff", 420000 + i * 7, sex, age, heavy=i % 5 == 2); n += 1
+    for i, (role, sex, age) in enumerate((("cop", "f", "adult"), ("nurse", "m", "young"), ("trucker", "m", "senior"),
+                                          ("teacher", "f", "adult"), ("mechanic", "m", "young"), ("soccer_mom", "f", "adult"),
+                                          ("biker", "m", "adult"), ("granny", "f", "senior"), ("college_kid", "f", "young"),
+                                          ("rancher", "m", "adult"), ("pastor", "m", "senior"), ("skater", "m", "teen"))):
+        k = 2
+        while f"{role}_{k}" in taken: k += 1
+        add(f"{role}_{k}", "variant", 421000 + i * 7919, sex, age, role=role)
     return out
 
 EXTRA_ONEOFFS = 13
@@ -241,6 +269,7 @@ def recipe_of(e):
         p = gen.random_person(pt["seed"], sex=pt.get("sex") if forced else None, age=pt.get("age") if forced else None, role=role)
         P = p["recipe"]
         if "skin" in pt: P["skin"] = pt["skin"]  # balance batch: a set skin tone
+        if "shirt" in pt: P["shirt"] = pt["shirt"]  # twins: same face, own shirt
         if pt.get("heavy") and not P.get("fat"): P.update(fat=True, hrx=P["hrx"] + 12, jaw=-0.1, neck=P.get("neck", 50) + 10)
         return p
     return None
@@ -256,6 +285,46 @@ def main():
     kinds = {}
     for e in new: kinds[e["kind"]] = kinds.get(e["kind"], 0) + 1
     print(f"{len(new)} customers {kinds} + {len(keep)} others -> {path}")
+
+MORE_KINDS = ["hot_rodder", "lowrider", "drag_racer", "derby_driver", "tow_driver", "repo_man", "car_salesman", "adjuster", "tuner_kid",
+              "tradesman", "baker", "florist", "cab_driver", "bus_driver", "soldier", "teen_athlete", "band_kid", "prom_date", "student_driver"]
+MORE_SKINS = ["brown", "light", "dark", "tan", "deep", "pale", "olive", "brown", "light", "dark"]
+def more_batch(names):
+    """Fett's picks of 2026-12-14 ("More kinds of people"): 19 new roles x 3, the Elvis-style impersonator (2), twins
+    (3 pairs), people over 90 (4) and 30 one-offs with the new hair styles and small details. Own random stream, last."""
+    r = random.Random(2029); out = []; k = 0
+    def add(pid, kind, seed, role, sex=None, age=None, extra=None):
+        nonlocal k
+        pt = {"role": role, "seed": seed, "skin": MORE_SKINS[k % len(MORE_SKINS)]}; k += 1
+        if sex or age:
+            p0 = gen.random_person(seed, sex=sex, age=age, role=role); pt.update(forced=True, sex=p0["sex"], age=p0["age"])
+        if extra: pt.update(extra)
+        p = recipe_of({"portrait": pt})
+        e = entry(pid, p, names.fix(p["name"], p["sex"], p["age"], r), kind, role, pt, r)
+        out.append(e); return e
+    for j, role in enumerate(MORE_KINDS):
+        for v in range(3):
+            add(role if v == 0 else f"{role}_{v + 1}", "regular" if v == 0 else "variant", 440000 + j * 1000 + v * 7919, role)
+    add("impersonator", "variant", 460000, "impersonator", age="adult")
+    add("impersonator_2", "variant", 467919, "impersonator", age="senior")
+    for i, (sex, age) in enumerate((("m", "adult"), ("f", "young"), ("m", "teen"))):
+        a = add(f"twin_a_{i + 1}", "variant", 470000 + i * 7919, "everyday", sex=sex, age=age, extra={"more": True})
+        pt = dict(a["portrait"]); pt["shirt"] = ["#2ab8e8", "#e8402a", "#7ac83a"][i]
+        last = a["name"].split(" ", 1)[1]
+        p = recipe_of({"portrait": pt})
+        firsts = [f for f in (gen.F_FIRST if p["sex"] == "f" else gen.M_FIRST)[p["age"]] if f + " " + last not in names.used]
+        nm = r.choice(firsts) + " " + last; names.used.add(nm)  # same family name, own first name
+        b = entry(f"twin_b_{i + 1}", p, nm, "variant", "everyday", pt, r)
+        a["roles"] = ["twin"]; b["roles"] = ["twin"]; a["twin"] = b["id"]; b["twin"] = a["id"]
+        b["vehicles"] = list(a["vehicles"]); out.append(b)
+    for i, sex in enumerate("mfmf"):
+        add(f"nonagenarian{'' if i == 0 else '_' + str(i + 1)}", "regular" if i == 0 else "variant", 480000 + i * 7919, "nonagenarian", sex=sex, age="senior")
+    mix = [("m", "teen"), ("f", "teen"), ("m", "young"), ("f", "young"), ("m", "adult"), ("f", "adult"), ("m", "senior"), ("f", "senior")]
+    for i in range(30):
+        sex, age = mix[i % len(mix)]
+        e = add(f"oneoff_{374 + i:03d}", "oneoff", 490000 + i * 7, "everyday", sex=sex, age=age)
+        e["roles"] = []; e["vehicles"] = vehicles(None, r)
+    return out
 
 if __name__ == "__main__":
     main()
