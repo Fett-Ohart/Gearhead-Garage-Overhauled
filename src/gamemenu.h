@@ -98,7 +98,11 @@ public:
 
     SDL_FRect frame() const;
     std::vector<Spot> spots() const;  // where the clickable things are on the open page
-    const std::vector<std::string>& rows() const;  // settings rows (or the Style Options page's), top to bottom
+    std::vector<std::string> rows() const;  // settings rows shown (the tab's, a search's, or the Style Options page's)
+    static std::vector<std::string> tab_names();  // Look, Sound, Game, Keys, Access
+    int tab() const { return tab_; }
+    const std::string& find() const { return find_; }  // letters typed on the settings page: rows from every tab
+    void reset_tab(int tab, Settings& s) const;  // that tab's settings back to the defaults (window size, game mode stay)
     std::string value_text(const std::string& row, const Settings& s) const;
     std::string change(const std::string& row, int dir, Settings& s) const;  // steps a setting; returns row or ""
 
@@ -108,6 +112,8 @@ private:
     Look look_ = Look::game;
     bool from_menu_ = false;
     int cursor_ = 0;          // row the arrow keys change
+    int tab_ = 0;             // settings tab shown
+    std::string find_;        // settings search
     int pick_ = 0, scroll_ = 0;  // Changes and Keys lists: the chosen line and the first one shown
     bool waiting_key_ = false;   // Keys page: the next key pressed goes on the chosen line
     std::vector<SaveInfo> saves_;

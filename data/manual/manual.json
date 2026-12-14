@@ -131,7 +131,7 @@
    "section": "Getting Started",
    "title": "Mechanics and Skill",
    "basics": [
-    "Click NEW and type a name to start a mechanic. Click a name to play. DELETE frees a slot for good."
+    "Click NEW and type a name to start a mechanic. Click a name to play. DELETE frees a slot for good. CONTINUE signs in the mechanic who played last."
    ],
    "depth": [
     "Skill climbs from Learning to Novice, Handy, Expert and Mekada as you finish story jobs, earn money and do random jobs. Higher skill brings tougher jobs, better pay and rarer cars.",
@@ -205,10 +205,10 @@
    "section": "Getting Started",
    "title": "Keyboard Shortcuts",
    "basics": [
-    "1 to 4 pick the Workshop tabs. W Workshop, B Catalog, L Car Lot, J Junkyard, A Auction, H Get A Job or Job Help, C Show Condition, P Photo mode, R Records, M this Manual."
+    "1 to 4 pick the Workshop tabs. W Workshop, B Catalog, L Car Lot, J Junkyard, A Auction, H Get A Job or Job Help, C Show Condition, P Photo mode, R Records, M this Manual. Hold K to see every key for the screen you are on."
    ],
    "depth": [
-    "Change any key on the Keys page in Settings. The new key shows in the tooltips and here in the game.",
+    "Change any key on the Keys page in Settings (Keys tab). The new key shows in the tooltips, on the keys sheet and here in the game.",
     "Page Up and Page Down step through the Parts Bin, catalog, junkyard, car lot and lists. The mouse wheel scrolls the Parts Bin and turns catalog pages."
    ],
    "see": [
@@ -218,7 +218,9 @@
    "words": [
     "hotkeys",
     "shortcut",
-    "bind"
+    "bind",
+    "keys sheet",
+    "cheat sheet"
    ]
   },
   {
@@ -270,12 +272,12 @@
    "section": "Settings",
    "title": "Settings",
    "basics": [
-    "Settings sets the window, scaling, frame cap, sound and music, and how the game looks and plays. Open it from the sign-in screen or the Esc menu."
+    "Settings sets the window, scaling, frame cap, sound and music, and how the game looks and plays. Open it from the sign-in screen or the Esc menu. Its five tabs are Look, Sound, Game, Keys and Access."
    ],
    "depth": [
-    "Display: Window Size, Screen, Scaling (sharp, smooth or pixel), VSync and Frame Cap.",
-    "Look: Artwork, UI Style, Workshop, Car Lot, Auction, Wide Screen and Parts Bin.",
-    "Game: Enhanced or Original, the Changes List, Keys, Pause When Away, Small Text, Condition Colors, Ask Again, Tooltips and Holiday Events."
+    "Look: Window Size, Screen, Scaling (sharp, smooth or pixel), VSync, Frame Cap, Artwork, UI Style, Workshop, Car Lot, Auction, Wide Screen and Parts Bin.",
+    "Sound: Sound Effects and Music. Game: Enhanced or Original, the Changes List, Pause When Away, Ask Again and Holiday Events. Keys: the Keys page and Drag Lock. Access: Text Size, Condition Colors and Tooltips.",
+    "Reset puts the tab shown back to how it came; the window size and Enhanced or Original stay. Start typing to find a setting on any tab; Backspace or Esc clears it. Tab steps through the tabs."
    ],
    "pic": {
     "file": "manual/pics/settings.png",
@@ -376,7 +378,8 @@
    "depth": [
     "Text Size: Large Hints makes hints and hover info bigger. Large draws every letter about a quarter bigger, for a TV or across the room.",
     "Ask Again brings back the Buy, Repair and Scrap boxes you checked Dont ask again on.",
-    "Tooltips On shows a button's name, what it does and its key when the pointer rests on it."
+    "Tooltips On shows a button's name, what it does and its key when the pointer rests on it.",
+    "Drag Lock On (Keys tab): click a Parts Bin part to pick it up, then click where it goes. Right-click or Esc lets go."
    ],
    "pic": {
     "file": "manual/pics/large_text.png",
@@ -390,7 +393,8 @@
     "color blind",
     "text size",
     "pause",
-    "tooltips"
+    "tooltips",
+    "drag lock"
    ]
   },
   {
@@ -2195,6 +2199,9 @@
   "Deadlines grow with the work": "job_extras",
   "More bays": "shop_bays",
   "Shop bills": "bills",
-  "Owner mode": "bills"
+  "Owner mode": "bills",
+  "Keys sheet": "keys",
+  "Drag Lock": "comfort",
+  "Continue plate": "mechanics"
  }
 }
