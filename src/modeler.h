@@ -20,6 +20,7 @@
 #include "math3d.h"
 #include "model.h"
 #include "partlib.h"
+#include "personmaker.h"
 
 namespace gh {
 // Pieces in one Model Creator file (semis and RVs at the Enhanced finish need several hundred).
@@ -352,7 +353,7 @@ public:
     static constexpr SDL_Rect kShapes{420, 280, 210, 158};
     static constexpr SDL_Rect kInfo{10, 300, 400, 138};
     static constexpr SDL_Rect kPicker{120, 60, 400, 330};
-    static constexpr int kRowH = 13, kHeaderH = 16;
+    static constexpr int kRowH = 13, kHeaderH = 16, kPersonRowH = 17;
 
     ModelDoc doc;
     int selected = -1;
@@ -554,6 +555,16 @@ public:
     // (SETUP) or the chosen piece (PIECE). Saved to the player's library (<userdata>/custom/partlib/<id>/), fitted to
     // many vehicles from the Fit picker (main.cpp: fit_to_vehicles into each vehicle's overlay).
     bool part_mode = false;
+    // G6 person maker (NEW, Person): a 3D person for the auction crowd or crew ads, changed row by row in the
+    // list (a click steps a row to its next choice), saved to the people folder. Any other model opened ends it.
+    bool person_mode = false;
+    PersonLook person;
+    std::string person_file;  // stem in the people folder (empty until saved)
+    void new_person(uint32_t seed);
+    void open_person(const PersonLook& p, const std::string& stem);
+    int person_row_at(float x, float y) const;  // index into person_rows(person), or -1
+    static SDL_Rect person_panel();             // where the rows show
+    bool person_click(float x, float y);        // steps the row under the point; false if none
     // C12: light the 3D view like the car lot (0 off: the workshop's light, 1 lot at noon, 2 lot in the evening, 3 lot
     // at night under the lamps). The Car Editor shares it. Not saved.
     int light_preview = 0;

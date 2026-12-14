@@ -69,6 +69,31 @@ float dyno_curve_at(const DynoSheet& s, float x) {
     return s.curve[i] * (1 - t) + s.curve[i + 1] * t;
 }
 
+float dyno_rpm_at(const DynoSheet& s, float x) {
+    const float lo = std::min(1000.0f, float(s.redline) * 0.3f);
+    return lo + (float(s.redline) - lo) * std::clamp(x, 0.0f, 1.0f);
+}
+
+float dyno_torque_at(const DynoSheet& s, float x) {
+    if (!s.ran() || s.redline <= 0) return 0;
+    const float rpm = std::max(100.0f, dyno_rpm_at(s, x));
+    const float lo = std::min(1000.0f, float(s.redline) * 0.3f);
+    const float xp = std::clamp((float(s.peak_rpm) - lo) / std::max(1.0f, float(s.redline) - lo), 0.05f, 1.0f);
+    const float t = std::clamp(x / (xp * 0.6f), 0.0f, 1.0f);
+    const float ramp = 0.6f + 0.4f * t * t * (3 - 2 * t);
+    return float(s.hp) * dyno_curve_at(s, x) * 5252.0f / rpm * ramp;
+}
+
+int dyno_peak_torque(const DynoSheet& s, int* at_rpm) {
+    float best = 0, bx = 0;
+    for (int i = 0; i <= 96; ++i) {
+        const float x = float(i) / 96.0f, v = dyno_torque_at(s, x);
+        if (v > best) { best = v; bx = x; }
+    }
+    if (at_rpm) *at_rpm = int(std::lround(dyno_rpm_at(s, bx) / 50.0f)) * 50;
+    return int(std::lround(best));
+}
+
 bool dyno_current(const DynoSheet& s, const Perf& now) {
     return s.ran() && s.hp == std::max(0, now.hp) && s.handling == now.handling && s.looks == now.looks;
 }
@@ -255,6 +280,17 @@ Image dyno_sheet_picture(const DynoSheet& s, unsigned seed) {
     if (s.factory > 0) {
         const int fy = gy + gh - 1 - int(float(gh - 1) * float(s.factory) / top);
         for (int x = gx; x < gx + gw; x += 5) c.fill(x, fy, 3, 1, 110, 110, 110);
+    }
+    {  // torque in blue on its own scale
+        const float tt = float(std::max(1, dyno_peak_torque(s))) * 1.15f;
+        int last = -1;
+        for (int i = 0; i < gw; ++i) {
+            const float v = dyno_torque_at(s, float(i) / float(std::max(1, gw - 1)));
+            const int y = gy + gh - 1 - int(std::lround(float(gh - 1) * std::clamp(v / tt, 0.0f, 1.0f)));
+            const int a = last < 0 ? y : std::min(last, y), z = last < 0 ? y : std::max(last, y);
+            for (int yy = a; yy <= z; ++yy) c.fill(gx + i, yy, 1, 1, 50, 90, 180);
+            last = y;
+        }
     }
     c.curve(s, gx, gy, gw, gh, top, 196, 48, 43, 2);
     // the peak in big digits, the factory figure small under it
