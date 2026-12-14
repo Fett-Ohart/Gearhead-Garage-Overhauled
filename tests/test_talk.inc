@@ -869,6 +869,8 @@ TEST(talk_customers_spot_holiday_parts) {  // holiday pick T2: antlers in Decemb
         december += i % 2 && i < 16 && r.text.find("not even December") != std::string::npos;
     }
     CHECK(spotted >= 16 && december == 0);  // never "it's not even December" on Christmas Eve
+}
+
 // Sell pile: someone now and then asks for a spare part in the pile, at a good price, never for a part kept safe.
 TEST(talk_sell_pile_asks) {
     auto& w = talk_world();
