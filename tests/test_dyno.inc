@@ -132,6 +132,29 @@ TEST(dyno_bay_wall_and_cell) {
     CHECK(back && back->dyno_wall.size() == wall.size());
     if (back && !back->dyno_wall.empty()) CHECK(back->dyno_wall[0].name == wall[0].name && back->dyno_wall[0].sheet.hp == wall[0].sheet.hp);
     CHECK(!gh::Mechanic().to_json().contains("dyno_wall"));
+    // torque rises to its peak before peak power and falls after; runs and the best ever are saved with the car
+    {
+        gh::DynoSheet t = sheet(300, 250);
+        t.peak_rpm = 5200;
+        t.redline = 6000;
+        for (int i = 0; i < gh::kDynoPoints; ++i) {
+            const float x = float(i) / float(gh::kDynoPoints - 1), xp = (5200.0f - 1000.0f) / 5000.0f;
+            t.curve[size_t(i)] = x <= xp ? 0.28f + 0.72f * std::sin(1.5707963f * x / xp) : 1.0f - (x - xp);
+        }
+        int at = 0;
+        const int tq = gh::dyno_peak_torque(t, &at);
+        CHECK(tq > 250 && tq < 450 && at > 1500 && at < 5200);
+        CHECK(gh::dyno_torque_at(t, 0.0f) < float(tq) && gh::dyno_torque_at(t, 1.0f) < float(tq));
+        CHECK(gh::dyno_peak_torque(gh::DynoSheet{}) == 0);
+        gh::Mechanic rm;
+        gh::OwnedCar oc;
+        oc.car_id = 5;
+        oc.dyno_runs = 3;
+        oc.dyno_best = 241;
+        rm.cars.push_back(oc);
+        auto rb = gh::Mechanic::from_json(rm.to_json());
+        CHECK(rb && rb->cars.size() == 1 && rb->cars[0].dyno_runs == 3 && rb->cars[0].dyno_best == 241);
+    }
     // pictures
     const gh::Image pic = gh::dyno_sheet_picture(wall[0].sheet, 3), scr = gh::dyno_screen_picture(wall[0].sheet);
     CHECK(pic.width == 96 && pic.height == 128 && pic.rgba.size() == size_t(96 * 128 * 4));
