@@ -477,7 +477,7 @@ SDL_Texture* Renderer3D::draw(int w, int h, const Camera& cam, const std::vector
             if (fin_map && !look && !(it.tints && it.tints->count(p.node))) fu.finish[0] += 64.f;  // read the finish map (F3)
             fu.finish[1] = p.rubber ? 1.f : 0.f;
             fu.finish[2] = g_enhanced3d ? 1.f : 0.f;
-            fu.finish[3] = p.glow ? (it.soft_glow ? 3.f : 2.f) : it.ground ? 1.f : 0.f;
+            fu.finish[3] = it.spot_glow ? 4.f : p.glow ? (it.soft_glow ? 3.f : 2.f) : it.ground ? 1.f : 0.f;
             SDL_PushGPUFragmentUniformData(cmd, 0, &fu, sizeof fu);
             const NodeMove* mv = nullptr;
             if (it.moves && it.open > 0)
@@ -989,7 +989,7 @@ SDL_Texture* Renderer3D::draw_look3(int w, int h, const Camera& cam, const std::
             if (fin_map && !look && !tinted) fu.finish[0] += 64.f;
             fu.finish[1] = p.rubber || mat == Material::rubber ? 1.f : 0.f;
             fu.finish[2] = 1.f;
-            fu.finish[3] = p.glow ? (it.soft_glow ? 3.f : 2.f) : it.ground ? 1.f : 0.f;
+            fu.finish[3] = it.spot_glow ? 4.f : p.glow ? (it.soft_glow ? 3.f : 2.f) : it.ground ? 1.f : 0.f;
             fu.surface[0] = tinted ? float(Material::plain) : float(mat);
             fu.surface[1] = mode == 2 ? 1.f : 0.f;
             fu.surface[2] = mode == 1 ? 1.f : 0.f;
@@ -1012,6 +1012,7 @@ SDL_Texture* Renderer3D::draw_look3(int w, int h, const Camera& cam, const std::
             if (!it.model) continue;
             const bool scene_item = is_scene(it);
             if (mode == 2 && !scene_item) continue;  // the reflection map shows the scene, never the cars in it
+            if (it.spot_glow && mode != 0) continue;  // Attach Glow: no shadow, not in reflections
             if (mode == 3 && scene_item && !outdoor) continue;  // indoors the room's own walls and ceiling cast nothing
             SDL_GPUBufferBinding vbind{it.model->vbuf, 0};
             SDL_BindGPUVertexBuffers(pass, 0, &vbind, 1);
