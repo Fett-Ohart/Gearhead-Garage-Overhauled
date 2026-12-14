@@ -34,8 +34,9 @@ enum class Kind {
     seize_car,    // G17: main picks the car and sells it, then calls seized()
     bank_meeting, // G22
     fresh_start,  // G20 + G21 (Standard)
-    last_chance,  // G29 (Owner)
-    game_over,    // G24 (Owner, after the last chance)
+    last_chance,  // G29 (Owner, the first time)
+    sell_off,     // Owner, after the last chance: main sells bays and cars to cover the debt, or ends the game (G24)
+    game_over,    // G24: nothing left to sell
     loan_paid,
 };
 struct Event {
@@ -57,6 +58,11 @@ void seized(Mechanic& m, float value);
 void fresh_start(Mechanic& m);
 // Owner's last chance: the loan and the newest bay sold.
 void last_chance(Mechanic& m);
+// Sells the newest built bay for half its price (call with another bay current); its own car goes to the lot and a
+// customer's car leaves. Returns the money, 0 when only bay 1 is left.
+float sell_newest_bay(Mechanic& m);
+// After a sell-off: pays what is owed from the cash and clears the late steps. False when the cash doesn't cover it.
+bool cover_debt(Mechanic& m);
 
 bool power_on(const Mechanic& m);
 float owed(const Mechanic& m);

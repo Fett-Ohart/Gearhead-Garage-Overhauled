@@ -97,7 +97,7 @@ std::vector<Event> day(Mechanic& m, int d, bool chapter1_done, bool mid_job) {
     if (late >= kBrokeDays && !mid_job) {
         if (!m.owner) out.push_back({Kind::fresh_start, "Closed Down", ""});
         else if (!b.last_chance_used) out.push_back({Kind::last_chance, "One Last Chance", ""});
-        else out.push_back({Kind::game_over, "Game Over", ""});
+        else out.push_back({Kind::sell_off, "The Bank", ""});
     }
     return out;
 }
@@ -136,22 +136,36 @@ void fresh_start(Mechanic& m) {
     m.stats["fresh_starts"] += 1;
 }
 
+float sell_newest_bay(Mechanic& m) {
+    if (m.bays <= 1 || m.bay == m.bays - 1) return 0;
+    const int gone = m.bays - 1;
+    const float money = float(bays::build_price(gone)) / 2;
+    m.cash += money;
+    for (auto it = m.cars.begin(); it != m.cars.end();) {
+        if (it->parked_bay == gone) {
+            if (it->job_car) { it = m.cars.erase(it); continue; }
+            it->parked_bay = -1;  // out to the lot
+        }
+        ++it;
+    }
+    --m.bays;
+    m.bay_jobs.resize(size_t(m.bays));
+    return money;
+}
+
+bool cover_debt(Mechanic& m) {
+    ShopBills& b = m.bills;
+    if (m.cash < b.owed) return false;
+    m.cash -= b.owed;
+    m.stats["bills_paid"] += b.owed;
+    reset_late(b);
+    return true;
+}
+
 void last_chance(Mechanic& m) {
     ShopBills& b = m.bills;
     const Costs c = costs(m);
-    if (m.bays > 1) {  // the newest bay is sold off (call with another bay current)
-        const int gone = m.bays - 1;
-        m.cash += float(bays::build_price(gone)) / 2;
-        for (auto it = m.cars.begin(); it != m.cars.end();) {
-            if (it->parked_bay == gone) {
-                if (it->job_car) { it = m.cars.erase(it); continue; }
-                it->parked_bay = -1;  // out to the lot
-            }
-            ++it;
-        }
-        --m.bays;
-        m.bay_jobs.resize(size_t(m.bays));
-    }
+    sell_newest_bay(m);
     const float loan = float(2 * (4 * c.power + c.rent) + 1000);
     m.cash += loan;
     b.loan += loan;

@@ -7619,14 +7619,62 @@ int main(int argc, char** argv) {
                     show(gh::Dialog::message(gh::Dialog::Style::game, "One Last Chance",
                          std::string("The bank will give you one last chance, and only one. They've paid off what you owed and left you a little for parts. ") +
                          (bays_before > m.bays ? "Your newest bay was sold to help cover it. " : "") +
-                         "A quarter of every fee goes to the loan until it's paid. If the shop goes under again, it's over."));
+                         "A quarter of every fee goes to the loan until it's paid. Go under again and the bank sells what you own; if that won't cover it, it's over."));
                     show_mech_car();
+                    break;
+                }
+                case K::sell_off: {  // Owner, after the last chance: sell what it takes, or it's over when even that won't cover it
+                    struct Sale { int num; int car_id; bool bought; float value; };  // by career number: selling bays changes m.cars
+                    std::vector<Sale> cars;
+                    float can = 0;
+                    for (int b = m.bays - 1; b >= 1; --b) can += float(gh::bays::build_price(b)) / 2;
+                    for (auto& c : m.cars) {
+                        if (c.job_car) continue;
+                        float v = 0;
+                        car_auto(c, [&](const gh::Auto& a, const gh::CarDef&) { v = std::round(gh::car_value(a) * 0.6f); });
+                        cars.push_back({c.career_num, c.car_id, c.purchase_cost > 0, v});
+                        can += v;
+                    }
+                    if (m.cash + can < m.bills.owed) {
+                        bill_events(m, {{K::game_over, "", ""}});
+                        break;
+                    }
+                    std::vector<std::string> sold;
+                    if (m.bays > 1 && m.bay != 0 && m.cash < m.bills.owed) switch_bay(0);
+                    while (m.cash < m.bills.owed && m.bays > 1) {
+                        const int n = m.bays;
+                        if (gh::bills::sell_newest_bay(m) <= 0) break;
+                        sold.push_back("Bay " + std::to_string(n));
+                    }
+                    // bought cars first, cheapest first; reward and story cars only when nothing else is left
+                    std::sort(cars.begin(), cars.end(), [](const Sale& x, const Sale& y) {
+                        return x.bought != y.bought ? x.bought : x.value < y.value;
+                    });
+                    std::vector<int> gone;
+                    for (const auto& sl : cars) {
+                        if (m.cash >= m.bills.owed) break;
+                        const gh::CarInfo* ci = gh::find_car(car_infos, sl.car_id);
+                        sold.push_back(std::string("your ") + (ci ? ci->name : "car"));
+                        m.cash += sl.value;
+                        gone.push_back(sl.num);
+                    }
+                    m.cars.erase(std::remove_if(m.cars.begin(), m.cars.end(), [&](const gh::OwnedCar& c) {
+                        return !c.job_car && std::find(gone.begin(), gone.end(), c.career_num) != gone.end();
+                    }), m.cars.end());
+                    gh::bills::cover_debt(m);
+                    std::string list;
+                    for (size_t k = 0; k < sold.size(); ++k) list += (k ? (k + 1 == sold.size() ? " and " : ", ") : "") + sold[k];
+                    show(gh::Dialog::message(gh::Dialog::Style::game, "The Bank",
+                         "Broke again. The bank sold " + (list.empty() ? std::string("nothing") : list) +
+                         " to cover what you owed. The doors stay open, as long as there's something left to sell."));
+                    show_mech_car();
+                    if (car_gpu) place_car();
                     break;
                 }
                 case K::game_over:
                     m.bills.over = true;
                     show(gh::Dialog::message(gh::Dialog::Style::game, "Game Over",
-                         "The bank has closed your shop for good. You gave it everything, but Owner mode only gives one last chance.", "gameover"));
+                         "The bank has closed your shop for good. There was nothing left to sell to cover what you owed.", "gameover"));
                     break;
                 default:
                     if (!e.text.empty()) show(gh::Dialog::message(gh::Dialog::Style::game, e.title, e.text));

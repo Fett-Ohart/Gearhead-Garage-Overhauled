@@ -193,7 +193,7 @@ TEST(bills_owner_gets_one_last_chance_then_game_over) {
     auto broke = [&](int from) {
         for (int d = from; d < from + 60; ++d)
             for (const auto& e : gh::bills::day(m, d, true, false))
-                if (e.kind == gh::bills::Kind::last_chance || e.kind == gh::bills::Kind::game_over) return e.kind;
+                if (e.kind == gh::bills::Kind::last_chance || e.kind == gh::bills::Kind::sell_off) return e.kind;
         return gh::bills::Kind::paid;
     };
     CHECK(broke(2) == gh::bills::Kind::last_chance);
@@ -205,7 +205,10 @@ TEST(bills_owner_gets_one_last_chance_then_game_over) {
     const float cut = gh::bills::on_fee(m, fee);
     CHECK(cut == 250 && fee == 750);
     m.cash = 0;
-    CHECK(broke(100) == gh::bills::Kind::game_over);
+    CHECK(broke(100) == gh::bills::Kind::sell_off);  // after the last chance: sell what it takes (game over only with nothing left)
+    m.cash = gh::bills::owed(m) + 10;
+    CHECK(gh::bills::cover_debt(m));
+    CHECK(gh::bills::owed(m) == 0 && int(m.cash) == 10);
     auto back = gh::Mechanic::from_json(m.to_json());
     CHECK(back && back->owner && back->bills.last_chance_used && back->bills.loan > 0);
 }
