@@ -1245,7 +1245,6 @@ int main(int argc, char** argv) {
             if (auto line = gh::ranks::check(*m, jobs)) {
                 if (gh::ranks::tier(*m) > tier_before) gh::first_date(*m, "rank" + std::to_string(gh::ranks::tier(*m)), gh::date_today());
                 show(gh::Dialog::message(gh::Dialog::Style::game, "Rank", *line + " A new certificate is on the bay wall."));
-                ++dyno_bay_rev;  // the certificate is redrawn
                 save_mech();
             }
         }
@@ -12274,8 +12273,9 @@ int main(int argc, char** argv) {
                 lift_off = gh::kLiftRaise * lift_e * lift_e * (3 - 2 * lift_e);
             }
             if (ui.current_name() == "workshop" && settings.workshop_bay() && r3d.ok()) {
-                static std::string bay_holiday;  // the holiday the room was dressed for
-                const std::string holiday_now = gh::holidaydeco::today() + "|" + std::to_string(gh::talk::When::now().day);
+                static std::string bay_holiday;  // the holiday the room was dressed for (and the rank certificate, R4)
+                const std::string holiday_now = gh::holidaydeco::today() + "|" + std::to_string(gh::talk::When::now().day) + "|" +
+                                                (mech() && settings.updated() ? std::to_string(gh::ranks::total_steps(*mech())) : std::string());
                 if (bay_car != car_gpu.get() || bay_car_hidden != car_hidden || !bay_gpu || bay_dyno_rev != dyno_bay_rev || bay_holiday != holiday_now) {
                     const bool have_state = car_state != nullptr;
                     float fy = gh::bay_floor(car, [&](const std::string& node) {

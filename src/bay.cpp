@@ -812,6 +812,10 @@ Model make_bay(Vec3 car_min, Vec3 car_max, float floor_y, const std::vector<Imag
                     p[0] = uint8_t(std::clamp(r, 0.0f, 255.0f)); p[1] = uint8_t(std::clamp(g, 0.0f, 255.0f));
                     p[2] = uint8_t(std::clamp(bl, 0.0f, 255.0f)); p[3] = 255;
                 }
+            for (int y = 0; y < im.height; ++y)  // the left wall's quad shows the picture mirrored: flip it back
+                for (int x = 0; x < im.width / 2; ++x)
+                    for (int c = 0; c < 4; ++c)
+                        std::swap(im.rgba[size_t((y * im.width + x) * 4 + c)], im.rgba[size_t((y * im.width + im.width - 1 - x) * 4 + c)]);
             textures.push_back(std::move(im));
             const float cw = 0.5f * M, ch = cw * 0.75f, xc = cx - hx * 0.62f + 0.35f * M, yc = y0 + 1.95f * M, z = z0 + 0.8f;
             b.begin("bay:left:certificate", 1, 1, 1, int(textures.size()) - 1);
