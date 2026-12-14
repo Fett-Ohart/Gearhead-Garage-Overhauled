@@ -9380,7 +9380,9 @@ int main(int argc, char** argv) {
             bj.start_time = m.work_time;
             bj.start_bin = m.bank(job->car_id).bin;
             m.bay_jobs[size_t(bay)] = std::move(bj);
-            gh::crew::start_work(m, bay, job->fee);
+            const gh::crew::JobSize size = gh::crew::job_size(*job, def);  // the parts the job needs are bought now, as on yours
+            gh::crew::start_work(m, bay, job->fee, size);
+            if (size.cost > 0) gh::add_stat(m, "spent", size.cost);
             return true;
         }
         return false;
