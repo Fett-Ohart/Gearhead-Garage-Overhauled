@@ -207,7 +207,7 @@ TEST(air_ratchet_takes_off_and_puts_on_bolt_by_bolt) {
     CHECK(a.is_fitted(id));
     CHECK(w.ratchet_bolt(a, int(pd->bolts.size()) - 1) == 1);         // last bolt: off it comes
     CHECK(!a.is_fitted(id) && w.bin.size() == 1 && !w.ratchet_on());
-    // Back on: loose until every bolt is in; cancelling puts it back in the bin.
+    // Back on: loose until every bolt is in; canceling puts it back in the bin.
     CHECK(w.start_attach(a, 0) == gh::Workshop::Start::ratchet && w.ratchet.mode == 2);
     CHECK(a.is_fitted(id) && w.bin.empty());
     w.cancel_ratchet(a);
@@ -217,7 +217,7 @@ TEST(air_ratchet_takes_off_and_puts_on_bolt_by_bolt) {
     CHECK(gh::Workshop::bolted_in(a, *a.find(id)));
     CHECK(w.ratchet_bolt(a, int(pd->bolts.size()) - 1) == 1);
     CHECK(a.find(id)->bolts_out == 0 && !w.ratchet_on());
-    // Cancelling a removal screws the bolts back in.
+    // Canceling a removal screws the bolts back in.
     CHECK(w.start_remove(a, id) == gh::Workshop::Start::ratchet);
     w.ratchet_bolt(a, 0);
     w.cancel_ratchet(a);

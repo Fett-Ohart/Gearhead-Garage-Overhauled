@@ -8,8 +8,8 @@ using namespace outdoor;
 
 namespace {
 
-// Van side: weathered white aluminium sheets between rivet lines, a faded two-tone stripe and fleet lettering,
-// grime darker towards the bottom rail and streaks under the roof rail. u runs along the trailer (rear at u 0).
+// Van side: weathered white aluminum sheets between rivet lines, a faded two-tone stripe and fleet lettering,
+// grime darker toward the bottom rail and streaks under the roof rail. u runs along the trailer (rear at u 0).
 Image van_side_image() {
     const int w = 1024, h = 192;
     Image im = blank(w, h);
@@ -39,7 +39,7 @@ Image van_side_image() {
     return im;
 }
 
-// Rear: two swing doors with a centre seam, hinges at the edges, lock rods drawn as geometry.
+// Rear: two swing doors with a center seam, hinges at the edges, lock rods drawn as geometry.
 Image van_doors_image() {
     const int w = 256, h = 256;
     Image im = blank(w, h);
@@ -57,7 +57,7 @@ Image van_doors_image() {
     return im;
 }
 
-// The ground it stands on: a worn gravel pad, grass creeping in towards the edges (alpha-free: the edge is painted).
+// The ground it stands on: a worn gravel pad, grass creeping in toward the edges (alpha-free: the edge is painted).
 Image pad_image() {
     const int n = 256;
     Image im = blank(n, n);
@@ -90,8 +90,8 @@ Image field_image() {  // tiling rough grass, dry patches
     return im;
 }
 
-// A wheel on its side: axis along x (the trailer lies along z), tyre with a grey steel rim face on the outside.
-void tyre(Builder& b, Vec3 c, float r, float width, float out_sign, int segs = 14) {
+// A wheel on its side: axis along x (the trailer lies along z), tire with a gray steel rim face on the outside.
+void tire(Builder& b, Vec3 c, float r, float width, float out_sign, int segs = 14) {
     const float x0 = c.x - width / 2, x1 = c.x + width / 2;
     for (int i = 0; i < segs; ++i) {
         const float a0 = 6.2831853f * i / segs, a1 = 6.2831853f * (i + 1) / segs;
@@ -125,7 +125,7 @@ void add_lot_trailer(Builder& b, std::vector<Image>& tex, Vec3 at) {
 
     // The box: sides carry the painted sheet (u along the trailer, rear at the left of the picture on both sides)
     b.begin("lot:trailer:box", 1, 1, 1, ts);
-    b.quad({x1, yt, zr}, {x1, yt, zf}, {x1, yb, zf}, {x1, yb, zr}, 0, 0, 1, 1);      // +x side (towards the lot)
+    b.quad({x1, yt, zr}, {x1, yt, zf}, {x1, yb, zf}, {x1, yb, zr}, 0, 0, 1, 1);      // +x side (toward the lot)
     b.quad({x0, yt, zf}, {x0, yt, zr}, {x0, yb, zr}, {x0, yb, zf}, 1, 0, 0, 1);      // -x side
     b.begin("lot:trailer:roof", 0.80f, 0.80f, 0.79f);
     b.box({x0, yt - 1, zf}, {x1, yt + 3, zr});
@@ -167,13 +167,13 @@ void add_lot_trailer(Builder& b, std::vector<Image>& tex, Vec3 at) {
     const float za = zr - 190, zb = zr - 315;  // the two axles
     for (float x : {x0 + 32, x1 - 32}) b.box({x - 28, g + 18, za + 54}, {x + 28, g + 76, za + 57});
 
-    const float R = 51;  // 11R22.5 tyres, about 1 m tall
-    b.begin("lot:trailer:tyres", 0.10f, 0.10f, 0.11f);
+    const float R = 51;  // 11R22.5 tires, about 1 m tall
+    b.begin("lot:trailer:tires", 0.10f, 0.10f, 0.11f);
     for (float z : {za, zb})
         for (int s : {-1, 1}) {
-            const float xo = s > 0 ? x1 - 14 : x0 + 14;   // outer tyre centre line
-            tyre(b, {xo - s * 13, g + R, z}, R, 25, float(s));
-            tyre(b, {xo - s * 42, g + R, z}, R, 25, float(s));
+            const float xo = s > 0 ? x1 - 14 : x0 + 14;   // outer tire center line
+            tire(b, {xo - s * 13, g + R, z}, R, 25, float(s));
+            tire(b, {xo - s * 42, g + R, z}, R, 25, float(s));
         }
     b.begin("lot:trailer:hubs", 0.62f, 0.63f, 0.65f);
     b.shiny();

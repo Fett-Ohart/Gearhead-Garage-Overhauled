@@ -18,12 +18,12 @@ std::vector<Rgb> load_paint_colors(const AssetPack& pack) {
 const std::vector<ExtraPaint>& extra_paints() {
     // Barn Red: Old Hank's barn (Chapter 2, job 120), deeper and darker than the chart's Brick Red.
     // The others: Chapter 2 payoffs (Rita, Mrs. Pickett, Vinnie, the Thunderbird, the race team). Keep the order:
-    // saves store a car's colour by index.
+    // saves store a car's color by index.
     static const std::vector<ExtraPaint> list = {
         {"barn_red", "Barn Red", {124 / 256.0f, 18 / 256.0f, 12 / 256.0f}},
         {"ranger_green", "Ranger Green", {74 / 256.0f, 84 / 256.0f, 34 / 256.0f}},
         {"candy_apple_red", "Candy Apple Red", {236 / 256.0f, 8 / 256.0f, 16 / 256.0f}},
-        {"primer_grey", "Primer Grey", {152 / 256.0f, 150 / 256.0f, 140 / 256.0f}},
+        {"primer_grey", "Primer Gray", {152 / 256.0f, 150 / 256.0f, 140 / 256.0f}},
         {"harvest_gold", "Harvest Gold", {218 / 256.0f, 148 / 256.0f, 16 / 256.0f}},
         {"pit_crew_orange", "Pit Crew Orange", {255 / 256.0f, 80 / 256.0f, 0 / 256.0f}},
         // Chapter 3 "Two Wheels" payoffs: the Bike Bay, Track Day and Ride Out acts
@@ -37,7 +37,7 @@ const std::vector<ExtraPaint>& extra_paints() {
         {"brimstone", "Brimstone", {170 / 256.0f, 52 / 256.0f, 8 / 256.0f}},
         {"krampus_fur", "Krampus Fur", {58 / 256.0f, 40 / 256.0f, 30 / 256.0f}},
         {"frostbite", "Frostbite", {170 / 256.0f, 196 / 256.0f, 212 / 256.0f}},
-        // Paint round 2 (D3): twenty colours earned with badges, shown on the chart once the badge is in
+        // Paint round 2 (D3): twenty colors earned with badges, shown on the chart once the badge is in
         {"mekada_gold", "Mekada Gold", {201 / 256.0f, 152 / 256.0f, 40 / 256.0f}, "badge:mekada"},
         {"money_green", "Money Green", {34 / 256.0f, 110 / 256.0f, 60 / 256.0f}, "badge:six_figures"},
         {"midnight_purple", "Midnight Purple", {46 / 256.0f, 20 / 256.0f, 70 / 256.0f}, "badge:night_owl"},
@@ -58,7 +58,7 @@ const std::vector<ExtraPaint>& extra_paints() {
         {"chatterbox_coral", "Chatterbox Coral", {240 / 256.0f, 118 / 256.0f, 100 / 256.0f}, "badge:word_of_mouth"},
         {"bare_metal", "Bare Metal", {160 / 256.0f, 162 / 256.0f, 170 / 256.0f}, "badge:ground_up"},
         {"factory_fresh_red", "Factory Fresh Red", {178 / 256.0f, 20 / 256.0f, 28 / 256.0f}, "badge:like_new"},
-        // holiday colours (holiday pick K1): a holiday's visitor job, or the first December Sleigh job, puts them on the chart
+        // holiday colors (holiday pick K1): a holiday's visitor job, or the first December Sleigh job, puts them on the chart
         {"pumpkin_orange", "Pumpkin Orange", {226 / 256.0f, 104 / 256.0f, 10 / 256.0f}, "holiday:halloween"},
         {"candy_cane_red", "Candy Cane Red", {214 / 256.0f, 30 / 256.0f, 52 / 256.0f}, "holiday:christmas"},
         {"shamrock_green", "Shamrock Green", {0 / 256.0f, 150 / 256.0f, 80 / 256.0f}, "holiday:stpatrick"},
@@ -92,16 +92,16 @@ size_t pick_arrival_paint(const std::vector<int>& factory, size_t count, float r
 }
 
 std::string paint_name(size_t index) {
-    // The chart's 27 colours in Gfx24/PaintColors order (the original never named them).
+    // The chart's 27 colors in Gfx24/PaintColors order (the original never named them).
     static const char* chart[kChartColors] = {
         "Black", "Midnight Blue", "Royal Blue", "Oxblood", "Plum", "Violet", "Brick Red", "Raspberry", "Orchid",
-        "Safety Orange", "Dusty Rose", "Lilac", "Olive Drab", "Gunmetal Grey", "Periwinkle", "Forest Green",
+        "Safety Orange", "Dusty Rose", "Lilac", "Olive Drab", "Gunmetal Gray", "Periwinkle", "Forest Green",
         "Deep Teal", "Lake Blue", "Kelly Green", "Sea Green", "Aqua", "Lime", "Mint", "Ice Blue", "Canary Yellow",
         "Cream", "White"};
     if (index < kChartColors) return chart[index];
     const auto& l = extra_paints();
     if (index - kChartColors < l.size()) return l[index - kChartColors].name;
-    if (index >= kMyColorBase && index < kMyColorBase + kMyColors) return "My Colour " + std::to_string(index - kMyColorBase + 1);
+    if (index >= kMyColorBase && index < kMyColorBase + kMyColors) return "My Color " + std::to_string(index - kMyColorBase + 1);
     return "";
 }
 

@@ -3,7 +3,7 @@
 Classic art: the word is put together from the letters already on the tabs (COMPLETE, ENGINE, BODY,
 RUNNING GEAR) in the up and down pictures, so only A B C D E G I L M N O P R T U Y can be used.
 UI styles: each style draws the tab fresh with its own tab() (as make_skins.py does for COMPLETE, ENGINE...)
-on the style's own workshop picture, so a renamed tab looks exactly like its neighbours.
+on the style's own workshop picture, so a renamed tab looks exactly like its neighbors.
 
 Writes <pack>/gfx/Gfx24/tabs/<slot>_<word>_{up,dn}.png (tab size; slot engine, body or gear; word in lower
 case, spaces as _), the same at 4x in hd/ when the pack has hd art, and at 4x in skins/<style>/.
@@ -57,7 +57,7 @@ def word_ok(word):
 
 
 def layout(word, width):
-    """[(src_x, w, x)] letters of word centred in a tab width wide; gaps shrink to fit. None if it can't."""
+    """[(src_x, w, x)] letters of word centered in a tab width wide; gaps shrink to fit. None if it can't."""
     if not word_ok(word):
         return None
     ws = [None if c == ' ' else LETTERS[c.upper()][1] - LETTERS[c.upper()][0] + 2 * PAD for c in word]

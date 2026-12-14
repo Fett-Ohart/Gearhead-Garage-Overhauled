@@ -10,7 +10,7 @@ Reads data/manual/shots.json:
              "settings": {"key": "value"} added to settings.ini, "pointer": [x, y], "size": "WxH",
              "record": [from_ms, every_ms, count] for a clip, timed like the clicks' waits}.
 Stills go to data/manual/pics/<id>.png (full screen = 480x360), clips to data/manual/clips/<id>/NNN.png
-(full screen = 320x240). Pictures are cut to 256 colours to keep them small.
+(full screen = 320x240). Pictures are cut to 256 colors to keep them small.
 
 Usage: python3 -I tools/manual_shots.py --game BUILD/gearhead --pack ASSETS_OUT [--only id,id] [--keep DIR]
 Needs xvfb-run, a Vulkan driver (mesa lavapipe works) and Pillow.

@@ -46,7 +46,7 @@ class Font:
     def width(self, t):
         return sum(self.space if c not in self.g else self.g[c][1] - self.g[c][0] - 1 for c in t)
 
-    def render(self, t, scale, colour=None):
+    def render(self, t, scale, color=None):
         """t drawn at `scale` x the original size, as an RGBA picture."""
         w = int(self.width(t) * scale) + 2
         out = Image.new('RGBA', (w, int(self.h * scale)), (0, 0, 0, 0))
@@ -60,8 +60,8 @@ class Font:
             piece = piece.resize((max(1, int((r - l) * scale)), int(self.h * scale)), Image.LANCZOS)
             out.alpha_composite(piece, (int(x * scale), 0))
             x += r - l - 1
-        if colour:
-            solid = Image.new('RGBA', out.size, colour + (255,))
+        if color:
+            solid = Image.new('RGBA', out.size, color + (255,))
             solid.putalpha(out.getchannel('A'))
             out = solid
         return out
@@ -125,13 +125,13 @@ def main():
     cat = Image.open(hd if os.path.exists(hd) else os.path.join(pack, 'gfx/Gfx24/catalog.png')).convert('RGBA')
     cat = cat.resize((640 * 4, 480 * 4), Image.LANCZOS)
 
-    def patch(box, clean_x, words, scale, colour, right=False):
+    def patch(box, clean_x, words, scale, color, right=False):
         x0, y0, x1, y1 = [v * 4 for v in box]
         out = cat.crop((x0, y0, x1, y1))
         strip = cat.crop((clean_x * 4, y0, clean_x * 4 + 40, y1))
         for x in range(0, out.width, 40):
             out.paste(strip, (x, 0))
-        t = std.render(words, scale, colour)
+        t = std.render(words, scale, color)
         if t.width > out.width - 8:
             t = t.resize((out.width - 8, int(t.height * (out.width - 8) / t.width)), Image.LANCZOS)
         out.alpha_composite(t, (out.width - t.width - 8 if right else 0, (out.height - t.height) // 2))
@@ -139,14 +139,14 @@ def main():
 
     save(patch(TITLE, 440, 'Shop Manual', 2 * 4, (150, 150, 150), right=True), pack, 'title.png', (TITLE[2] - TITLE[0], 40))
     save(patch(LINE, 260, 'Pick a page to read it.', 4, (200, 200, 200)), pack, 'line.png', (240, 22))
-    # Close plate: the Catalog's plate (332,48 .. 499,81), the words painted over with its own plate colour.
+    # Close plate: the Catalog's plate (332,48 .. 499,81), the words painted over with its own plate color.
     for state, src in (('closeup.png', 'catalogup.png'), ('closedn.png', 'catalogdn.png')):
         hd = os.path.join(pack, 'hd/gfx/Gfx24', src)
         im = Image.open(hd if os.path.exists(hd) else os.path.join(pack, 'gfx/Gfx24', src)).convert('RGBA')
         k = im.width / 640
         plate = im.crop((int(332 * k), int(48 * k), int(499 * k), int(81 * k))).resize((167 * 4, 33 * 4), Image.LANCZOS)
         a = np.array(plate).astype(int)
-        # Fill the text band with the plate colour, row by row (median of the band's edges keeps the grain).
+        # Fill the text band with the plate color, row by row (median of the band's edges keeps the grain).
         y0, y1, x0, x1 = 16, 116, 20, 620
         for y in range(y0, y1):
             row = np.concatenate([a[y, 8:x0], a[y, x1:x1 + 12]])

@@ -18,14 +18,14 @@ std::vector<TirePiece> make_tire(const TireSpec& spec, Vec3 c, float r, float w,
     const int segs = 40;
     // cross-section (radius share, z share of half width): inner bead -> inner wall -> tread -> outer wall -> bead
     struct P { float rr, zz; };
-    const float tr = spec.tread == TireTread::mud ? 0.95f : 1.0f;  // the mud tyre's lugs stand on a lower carcass
+    const float tr = spec.tread == TireTread::mud ? 0.95f : 1.0f;  // the mud tire's lugs stand on a lower carcass
     const P prof[] = {{0.6f, -0.86f}, {0.78f, -0.98f}, {0.9f, -1.0f}, {0.96f * tr, -0.92f}, {tr, -0.72f},
                       {tr, 0.72f}, {0.96f * tr, 0.92f}, {0.9f, 1.0f}, {0.78f, 0.98f}, {0.6f, 0.86f}};
     const int np = int(sizeof(prof) / sizeof(prof[0]));
     auto at = [&](float a, P q) {
         return Vec3{c.x + std::cos(a) * q.rr * r, c.y + std::sin(a) * q.rr * r, c.z + side * q.zz * w * 0.5f};
     };
-    auto nrm = [&](float a, int i) {  // profile normal from the neighbours, turned to the angle
+    auto nrm = [&](float a, int i) {  // profile normal from the neighbors, turned to the angle
         const P q0 = prof[std::max(i - 1, 0)], q1 = prof[std::min(i + 1, np - 1)];
         const float dr = (q1.rr - q0.rr) * r, dz = (q1.zz - q0.zz) * w * 0.5f * side;
         // tangent (dr radial, dz axial) -> outward normal (dz radial, -dr axial)

@@ -261,10 +261,10 @@
     "Back Right Wheel Sport"
    ],
    "reward": {
-    "title": "Mrs. Pickett's Favourite",
+    "title": "Mrs. Pickett's Favorite",
     "bonus": 500,
     "paint": "candy_apple_red",
-    "unlock": "finish:candy", "note": "Mrs. Pickett gave you Walter's old can of Candy Apple Red and his trick for laying it on deep: a new colour and the Candy finish."
+    "unlock": "finish:candy", "note": "Mrs. Pickett gave you Walter's old can of Candy Apple Red and his trick for laying it on deep: a new color and the Candy finish."
    }
   },
   {
@@ -533,7 +533,7 @@
     "bonus": 1000,
     "car": true,
     "paint": "primer_grey",
-    "note": "Vinnie left his Primer Grey and his Speed Shop stickers behind when he skipped town. They're yours now.",
+    "note": "Vinnie left his Primer Gray and his Speed Shop stickers behind when he skipped town. They're yours now.",
     "unlock": "decal:vinnies_speed_shop"
    }
   },
@@ -1044,10 +1044,10 @@
    "tabs": [
     "rgear"
    ],
-   "request": "Walter always drove us to church on white walls, with the chrome caps shining. I'd like that again, dear. Whitewall Tyres on Steel Hubcap Rims, all four. Nothing else.",
+   "request": "Walter always drove us to church on white walls, with the chrome caps shining. I'd like that again, dear. Whitewall Tires on Steel Hubcap Rims, all four. Nothing else.",
    "hints": [
-    "In RUNNING GEAR mode, take off each Wheel. A Steel Hubcap Rim goes on in its place, then a Whitewall Tyre on the rim.",
-    "The rims and the tyres are in the RUNNING GEAR pages of the catalog.",
+    "In RUNNING GEAR mode, take off each Wheel. A Steel Hubcap Rim goes on in its place, then a Whitewall Tire on the rim.",
+    "The rims and the tires are in the RUNNING GEAR pages of the catalog.",
     "All four have to be on and GREEN, sweetie."
    ],
    "thanks": "She looks like Sunday morning in 1970. Walter would tip his hat to you, dear.",
@@ -1056,10 +1056,10 @@
     "Front Right Steel Hubcap Rim",
     "Back Left Steel Hubcap Rim",
     "Back Right Steel Hubcap Rim",
-    "Front Left Whitewall Tyre",
-    "Front Right Whitewall Tyre",
-    "Back Left Whitewall Tyre",
-    "Back Right Whitewall Tyre"
+    "Front Left Whitewall Tire",
+    "Front Right Whitewall Tire",
+    "Back Left Whitewall Tire",
+    "Back Right Whitewall Tire"
    ]
   },
   {
@@ -1134,9 +1134,9 @@
     "body",
     "rgear"
    ],
-   "request": "Max Throttle again. The team needs a chase truck for the desert rally. Lift Kit, a Roll Bar with a Light Bar on it, and All-Terrain Tyres on Slotted Mag Rims all round.",
+   "request": "Max Throttle again. The team needs a chase truck for the desert rally. Lift Kit, a Roll Bar with a Light Bar on it, and All-Terrain Tires on Slotted Mag Rims all around.",
    "hints": [
-    "The Lift Kit and the rims and tyres are on the RUNNING GEAR tab. Each Wheel comes off for a Slotted Mag Rim, then an All-Terrain Tyre goes on the rim.",
+    "The Lift Kit and the rims and tires are on the RUNNING GEAR tab. Each Wheel comes off for a Slotted Mag Rim, then an All-Terrain Tire goes on the rim.",
     "The Roll Bar is on the BODY tab, and the Light Bar sits on it.",
     "Everything has to be GREEN."
    ],
@@ -1149,10 +1149,10 @@
     "Front Right Slotted Mag Rim",
     "Back Left Slotted Mag Rim",
     "Back Right Slotted Mag Rim",
-    "Front Left All-Terrain Tyre",
-    "Front Right All-Terrain Tyre",
-    "Back Left All-Terrain Tyre",
-    "Back Right All-Terrain Tyre"
+    "Front Left All-Terrain Tire",
+    "Front Right All-Terrain Tire",
+    "Back Left All-Terrain Tire",
+    "Back Right All-Terrain Tire"
    ]
   },
   {

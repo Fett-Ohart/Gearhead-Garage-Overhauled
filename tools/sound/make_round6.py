@@ -1,5 +1,5 @@
 """Round 6 candidates from Fett's picks (2026-12-12 11:23 PM CT): won't-starts that sound DIFFERENT from the game's
-(variety), still in its colour and level; air ratchet "taking off" A redone; a sticker B that is a different sound.
+(variety), still in its color and level; air ratchet "taking off" A redone; a sticker B that is a different sound.
 usage: make_round6.py <freesound dir 1> <freesound dir 2> <repo data/sound> <pack hd/sound/Sound16> <out dir>"""
 import os, sys
 import numpy as np

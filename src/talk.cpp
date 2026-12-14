@@ -64,7 +64,7 @@ const std::vector<std::string> kCats = {
     "mystery_hint2", "bad_short", "bad_check", "payback", "find_ask", "find_done", "find_expired", "holiday", "legend",
     "legend_thank", "grownup", "tip", "extra_hp", "extra_handling", "twist"};
 const std::vector<std::string> kJobSlots = {"lastcar", "mycar", "referrer", "part", "minutes", "fee", "offer", "price", "pay", "decal",
-                                            "color", "wish", "upgrade", "rims", "tyres", "hp", "handling", "where"};
+                                            "color", "wish", "upgrade", "rims", "tires", "hp", "handling", "where"};
 
 }  // namespace
 
@@ -456,7 +456,7 @@ const std::map<std::string, std::vector<Age>>& slot_ages() {
     static const std::map<std::string, std::vector<Age>> m = {
         {"car", all}, {"vehicle", all}, {"vehicles", all}, {"part", all}, {"minutes", all}, {"fee", all}, {"offer", all},
         {"price", all}, {"pay", all}, {"decal", all}, {"color", all}, {"fav", all}, {"lastcar", all}, {"mycar", all},
-        {"player", all}, {"referrer", all}, {"wish", all}, {"upgrade", all}, {"rims", all}, {"tyres", all}, {"hp", all},
+        {"player", all}, {"referrer", all}, {"wish", all}, {"upgrade", all}, {"rims", all}, {"tires", all}, {"hp", all},
         {"handling", all}, {"where", all}, {"sibling", all}, {"friend", all}, {"pet", all},
         {"kid", {Age::adult}},
         {"grandkid", {Age::senior}},
