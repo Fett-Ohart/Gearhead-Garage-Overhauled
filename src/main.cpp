@@ -995,6 +995,17 @@ int main(int argc, char** argv) {
         if (dlg.open()) later.push_back(std::move(d));
         else dlg = std::move(d);
     };
+    // Save safety (gap check P4): tell the player when a damaged save was swapped for its newest good copy.
+    auto show_rescued = [&](gh::Roster& r) {
+        if (r.recovered().empty()) return;
+        std::string text;
+        for (const auto& line : r.recovered()) text += (text.empty() ? "" : " ") + line;
+        show(gh::Dialog::message(gh::Dialog::Style::signin, "Save Rescued", text));
+        r.clear_recovered();
+    };
+    show_rescued(roster);
+    show_rescued(sandbox_roster);
+    show_rescued(practice_roster);
     // Achievements (Enhanced): what the save can't tell is gathered at sign-in (photos on disk, the player's own
     // cars); each check adds the workshop car's state, then any badge newly earned gets a box (one box for many).
     gh::BadgeFacts badge_facts;
@@ -3911,6 +3922,7 @@ int main(int argc, char** argv) {
             const float price = float(auction.price());
             const int n = gh::sellpile::sell_all(*m, pile_def, price, false);
             gh::add_stat(*m, "earned", price);
+            gh::best_stat(*m, "pile_best", n);  // gap check L3: Clean Sweep
             save_mech_raw();
             sounds.play("sound/Sound16/misc/cashreg.wav");
             show(gh::Dialog::message(gh::Dialog::Style::game, "Sold!", "Your parts lot of " + std::to_string(n) +
@@ -4361,6 +4373,10 @@ int main(int argc, char** argv) {
         engine_until = dyno_start + Uint64(kDynoSecs * 1000);
         if (settings.workshop_bay() && !dyno_bay_on) { dyno_bay_on = true; ++dyno_bay_rev; dyno_session_runs = 0; }
         ++dyno_session_runs;
+        if (gh::Mechanic* dm = mech()) {  // gap check L3: Records and the dyno badges
+            gh::add_stat(*dm, "dyno_runs");
+            gh::best_stat(*dm, "dyno_best", dyno_live.hp);
+        }
         shop.status = "Strapped down on the dyno...";
         SDL_Log("dyno run: %d hp (factory %d)", dyno_live.hp, dyno_live.factory);
     };
@@ -6716,6 +6732,18 @@ int main(int argc, char** argv) {
         if (r == "resume" || r == "back") { sounds.play(menu.open() ? ui.click_sound() : "sound/Sound16/dialog/dialog9.wav"); return; }
         if (r == "settings") { menu_sizes(); sounds.play(ui.click_sound()); return; }
         if (r == "changes" || r == "scroll") { sounds.play(ui.click_sound()); return; }
+        if (r == "folder") {  // Saves page: open this mechanic's save folder in the file manager (gap check P4)
+            if (!mech()) return;
+            std::error_code fec;
+            auto dir = gh::u8path(mech_dir) / "saves" / std::to_string(mech()->slot);
+            std::filesystem::create_directories(dir, fec);
+            dir = std::filesystem::absolute(dir, fec);
+            std::string p = gh::u8str(dir);
+            for (char& ch : p) if (ch == '\\') ch = '/';
+            if (!p.empty() && p[0] != '/') p = "/" + p;  // Windows: file:///C:/...
+            if (!SDL_OpenURL(("file://" + p).c_str())) SDL_Log("open save folder: %s", SDL_GetError());
+            return;
+        }
         if ((r.rfind("save:", 0) == 0 || r.rfind("load:", 0) == 0) && mech()) {  // the Saves page
             const int row = mech()->slot;
             const std::string id = r.substr(5);

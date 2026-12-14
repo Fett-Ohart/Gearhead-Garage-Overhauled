@@ -92,6 +92,10 @@ if(GH_TESTS)
     add_executable(gh_pacesim tools/pacesim.cpp ${GH_CORE_SOURCES})
     target_include_directories(gh_pacesim PRIVATE src third_party)
     target_link_libraries(gh_pacesim PRIVATE SDL3::SDL3-static)
+    # career bot (gap check P1): gh_careerbot <assets> [careers] [owner] [december]; plays whole Enhanced careers
+    add_executable(gh_careerbot tools/careerbot.cpp ${GH_CORE_SOURCES})
+    target_include_directories(gh_careerbot PRIVATE src third_party)
+    target_link_libraries(gh_careerbot PRIVATE SDL3::SDL3-static)
     # picture sheets of the Enhanced 3D people (src/people.h): gh_people_sheet out.png [crowd|staff|poses|lot] [seed]
     add_executable(gh_people_sheet tools/people_sheet.cpp src/render3d.cpp ${GH_CORE_SOURCES})
     target_include_directories(gh_people_sheet PRIVATE src third_party ${CMAKE_BINARY_DIR})

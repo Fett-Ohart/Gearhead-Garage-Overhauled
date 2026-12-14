@@ -236,6 +236,7 @@ std::vector<GameMenu::Spot> GameMenu::spots() const {
             if (saves_[i].id.rfind("slot", 0) == 0) out.push_back({"save:" + saves_[i].id, {f.x + f.w - 62, y + 6, 44, 22}});
         }
         SDL_FPoint b = look_ == Look::signin ? SDL_FPoint{90, 26} : SDL_FPoint{108, 30};
+        out.push_back({"folder", {f.x + 18, f.y + f.h - 32, 56, 22}});  // opens the save folder (gap check P4)
         out.push_back({"ok", {std::round(f.x + (f.w - b.x) / 2), f.y + f.h - b.y - 10, b.x, b.y}});
     } else if (page_ == Page::changes) {
         const int n = int(changes().size());
@@ -456,6 +457,7 @@ std::string GameMenu::choose(const std::string& id, Settings& s) {
     }
     if (page_ == Page::saves) {
         if (id == "ok") { page_ = Page::menu; confirm_.clear(); return "back"; }
+        if (id == "folder") { confirm_.clear(); return "folder"; }
         const bool load = id.rfind("load:", 0) == 0;
         const std::string sid = id.substr(5);
         bool used = false;
@@ -790,6 +792,7 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
                 if (b.id == "save:" + sv.id) small(b, confirm_ == b.id ? "Sure" : "Save");
             }
         }
+        for (const auto& b : sp) if (b.id == "folder") small(b, "Folder");
         const Spot ok = sp.back();
         d.draw(ok_art, ok.rect.x, ok.rect.y);
         return;
@@ -839,9 +842,11 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
             const auto& st = records_.stats;
             const size_t half = (st.size() + 1) / 2;
             const float colw = (f.w - 60) / 2;
+            // rows close up as more stats arrive, to stay clear of OK (never tighter than a line)
+            const float step = std::max(kLine, std::min(kLine + 9, (f.h - 118) / float(std::max<size_t>(half, 1))));
             for (size_t i = 0; i < st.size(); ++i) {
                 const float x = f.x + 22 + (i < half ? 0 : colw + 16);
-                const float y = f.y + 70 + float(i < half ? i : i - half) * (kLine + 9);
+                const float y = f.y + 70 + float(i < half ? i : i - half) * step;
                 if ((i < half ? i : i - half) % 2 == 1) d.fill_rect({x - 4, y, colw + 8, kLine}, mark);
                 const float ty = std::round(y + (kLine - float(body.height())) / 2);
                 const std::string v = body.fit(st[i].second, int(colw / 2));

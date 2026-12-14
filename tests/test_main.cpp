@@ -52,6 +52,9 @@
 #include "test_dyno.inc"
 #include "test_sellpile.inc"
 #include "test_yardstock.inc"
+#include "test_savesafety.inc"
+#include "test_credits.inc"
+#include "test_original_mode.inc"
 #include "test_spelling.inc"
 
 int main() { return check::run_all(); }
