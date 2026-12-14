@@ -905,3 +905,38 @@ TEST(talk_sell_pile_asks) {
     st.last_pile = 7;
     CHECK(gh::talk::State::from_json(st.to_json()).last_pile == 7);
 }
+
+TEST(talk_trade_lines) {  // trades (trades.h): offer, took, cash; goods offers; haggle ties (X2); pile swaps (X8)
+    auto& w = talk_world();
+    if (!w.ok) { CHECK(false); return; }
+    std::mt19937 gen(12);
+    std::uniform_real_distribution<float> u(0.0f, 0.9999f);
+    auto rnd = [&] { return u(gen); };
+    gh::talk::State st;
+    std::set<std::string> asks, goods, haggles, swaps;
+    int visits = 0;
+    for (int i = 0; i < 300; ++i) {
+        auto v = talk_visit(w, st, rnd);
+        if (!v) continue;
+        ++visits;
+        gh::talk::DressInput in;
+        in.car = v->car;
+        const auto t = gh::talk::trade_lines(w.lib, st, v->job, in, "Carburetor", "Mustang", "", rnd);
+        CHECK(!t.ask.empty() && !t.took.empty() && !t.cash.empty());
+        CHECK(t.ask.find("Carburetor") != std::string::npos && t.ask.find('{') == std::string::npos);
+        asks.insert(t.ask);
+        const auto g = gh::talk::trade_lines(w.lib, st, v->job, in, "can of Swap Meet Blue", "", "", rnd);
+        CHECK(g.ask.find("Swap Meet Blue") != std::string::npos && g.ask.find("Mustang") == std::string::npos && g.ask.find('{') == std::string::npos);
+        goods.insert(g.ask);
+        const std::string h = gh::talk::haggle_trade_line(w.lib, st, v->job, in, "Fuel Pump", "Bronco", 120, rnd);
+        CHECK(h.find("$120") != std::string::npos && h.find("Fuel Pump") != std::string::npos && h.find('{') == std::string::npos);
+        haggles.insert(h);
+        const auto person = v->job.talk.value("person", std::string());
+        const auto s = gh::talk::pile_swap_line(w.lib, st, person, "Starter", "Malibu", "Flywheel", rnd);
+        CHECK(s.ask.find("Starter") != std::string::npos && s.ask.find("Flywheel") != std::string::npos && !s.took.empty());
+        CHECK(s.ask.find('{') == std::string::npos && s.took.find('{') == std::string::npos);
+        swaps.insert(s.ask);
+    }
+    CHECK(visits > 200 && asks.size() > 15 && goods.size() > 6 && haggles.size() > 6 && swaps.size() > 4);
+    CHECK(gh::talk::pile_swap_line(w.lib, st, "nobody_at_all", "Starter", "Malibu", "Flywheel", rnd).ask.empty());
+}

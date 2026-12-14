@@ -301,7 +301,9 @@ PerfGain perf_gain(const PartDef& d) {
     else if (has(n, "carb") || has(n, "injection") || has(n, "intake")) g.hp = 0.08f;
     else if (has(n, "header")) g.hp = 0.06f;
     else if (has(n, "side pipe") || has(n, "exhaust") || has(n, "muffler")) g.hp = 0.04f;
+    else if (has(n, "ecu") || has(n, "tune chip")) g.hp = 0.05f;
     else if (has(n, "air filter") || has(n, "scoop")) g.hp = 0.02f;
+    else if (has(n, "cooler") || has(n, "battery") || has(n, "brace")) g.hp = 0;  // reliability parts: no power
     else if (d.region == Region::engine && !has(n, "radiator") && !has(n, "chrome") && !has(n, "cover") && !has(n, "dress"))
         g.hp = 0.04f;
     // handling: brakes, suspension, wheels, tires and wings, in bigger steps
@@ -339,7 +341,7 @@ PerfGain perf_gain(const PartDef& d) {
              (has(n, "hood") && d.region == Region::body)) g.looks = 5;
     else if (has(n, "spare")) g.looks = 1;
     else if (has(n, "wheel") && !has(n, "steering")) g.looks = 3;
-    else if (has(n, "tint") || has(n, "seat") || has(n, "light bar") || has(n, "spot") || has(n, "roll bar") || has(n, " fin") ||
+    else if (has(n, "tint") || has(n, "seat") || has(n, "light bar") || has(n, "spot") || has(n, "fog light") || has(n, "roll bar") || has(n, " fin") ||
              has(n, "steering")) g.looks = 3;
     else if (has(n, "dice") || has(n, "skirt") || has(n, "stripe") || has(n, "rack") || has(n, "hitch") || has(n, "antenna"))
         g.looks = 2;

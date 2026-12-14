@@ -165,6 +165,7 @@ struct State {
     int repeats = 0;  // not saved: lines a person said again (the variety check counts them)
     int last_call = -100, last_haggle = -100, last_bad = -100, last_find = -100, last_mystery = -100;
     int last_pile = -100;  // the last sell pile ask (jobs counter)
+    int last_chassis = -100;  // the last rare chassis trade offered (jobs counter, trades.h C2)
     nlohmann::json to_json() const;
     static State from_json(const nlohmann::json& j);
 };
@@ -306,6 +307,24 @@ struct FindOffer { int car_id = -1; std::string car, person, text; float max_pri
 std::optional<FindOffer> find_offer(const Library& lib, State& st, const std::vector<const CarInfo*>& pool,
                                     const DressInput& in, const Rng& rnd);
 void accept_find(State& st, const FindOffer& f);
+// Trades at pickup (trades.h): how the customer regards the shop (X3: 1 a regular who likes you, -1 grumpy, 0) and
+// their words: the offer (X1, slots {part} and {fits}), and their answer to Trade or to Cash.
+int trade_regard(const State& st, const Job& j);
+int regular_jobs(const State& st, const Job& j);  // jobs this job's customer has had from you
+// C1: a regular's rare chassis offer ({car} the chassis' vehicle) and the line when you take it.
+struct ChassisLines { std::string ask, took; };
+ChassisLines chassis_lines(const Library& lib, State& st, const Job& j, const DressInput& in, const std::string& car, const Rng& rnd);
+// The trade lines. fits "" (decals, a color): the offer comes from trade_ask_goods, which says no vehicle.
+struct TradeLines { std::string ask, took, cash; };
+TradeLines trade_lines(const Library& lib, State& st, const Job& j, const DressInput& in, const std::string& part,
+                       const std::string& fits, const std::string& mood, const Rng& rnd);
+// X2: a haggler offers a part on top of a smaller cut ({offer} the new price, {part}, {fits}; fits "" = goods).
+std::string haggle_trade_line(const Library& lib, State& st, const Job& j, const DressInput& in, const std::string& part,
+                              const std::string& fits, float offer, const Rng& rnd);
+// X8: a pile buyer offers a swap instead of cash ({part} theirs, {mine} the pile part, {fits}); took = after the swap.
+struct SwapLines { std::string ask, took; };
+SwapLines pile_swap_line(const Library& lib, State& st, const std::string& person, const std::string& part, const std::string& fits,
+                           const std::string& mine, const Rng& rnd);
 // Sell pile (Enhanced): now and then someone asks to buy a spare part from the pile. The caller passes the pile's
 // parts with their worth (sellpile::part_worth) and keep flags; parts flagged keep are never asked for. The offer is
 // a good price, 80-95% of the worth, rounded to $5. sold/kept: their answer when you sell or keep it.
