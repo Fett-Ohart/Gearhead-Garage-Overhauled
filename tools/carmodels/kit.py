@@ -19,6 +19,7 @@ from dress import dress  # noqa: E402
 from depth import depth  # noqa: E402
 import cabin  # noqa: E402
 import tuner  # noqa: E402
+import service  # noqa: E402
 from parts import ENGINE, GEAR, BODY, G, ARCH, GRAY, DARK, BLACK, CHROME, RED, WHITE, AMBER, GLASS, GLASSF, LIGHT, GRILLE  # noqa
 
 TINT = (0.10, 0.12, 0.14)
@@ -50,6 +51,7 @@ PRICES = {
 }
 PRICES.update(cabin.PRICES)
 PRICES.update(tuner.PRICES)
+PRICES.update(service.PRICES)
 for _w in WHEELS:
     PRICES[_w] = (20, 180)
     PRICES[_w.replace(" Wheel", " Big Brake")] = (45, 320)
@@ -419,6 +421,7 @@ def add_kit(m, g, d):
     brakes(m, g)
     fuel_tank(m, g)
     transmission_oilpan(m, d)
+    service.add(m, g, d)   # oil filter, oil, coolant, plugs, brake pads (service.py)
     perf_brakes(m, g)
     shocks(m, g)  # every car: struts or shocks at each corner (trucks: the lift kit swaps them)
     headers(m, d)
@@ -452,6 +455,7 @@ def add_kit(m, g, d):
     else:
         roof_rack(m, g)
     tuner.add(m, g, d)   # bolt-on tuner and heavy-duty parts (tuner.py)
+    tuner.add_swaps(m, g, d)   # HID lights, billet grilles, cold air intake, LSD... (copies of the stock part)
     cabin.add(m, g, d)   # the INTERIOR tab parts (cabin.py)
 
 
@@ -461,7 +465,8 @@ SWAPS = [("Radiator", ["Performance Radiator"]), ("Exhaust Manifold", ["Headers"
          ("Seats", ["Bucket Seats"]), ("Side Windows", ["Window Tint"]), ("Rear Window", ["Window Tint"]),
          ("Front Shocks", ["Lift Kit"]), ("Rear Shocks", ["Lift Kit"])] + \
         [(w, [w.replace(" Wheel", " Sport Wheel")]) for w in WHEELS] + \
-        [(w.replace(" Wheel", " Brake"), [w.replace(" Wheel", " Big Brake")]) for w in WHEELS] + cabin.SWAPS
+        [(w.replace(" Wheel", " Brake"), [w.replace(" Wheel", " Big Brake")]) for w in WHEELS] + cabin.SWAPS + \
+        tuner.swap_pairs()
 CUSTOM = {"Performance Radiator", "Headers", "Side Pipes", "Hood Scoop", "Front Chrome Bumper", "Rear Chrome Bumper",
           "Bucket Seats", "Window Tint", "Lift Kit", "Rear Spoiler", "Roll Bar", "Light Bar", "Fuzzy Dice", "CB Antenna",
           "Tow Hitch", "Roof Rack", "Nitrous Bottle", "Nitrous Lines", "Front Carbon Bumper", "Rear Carbon Bumper",
@@ -689,6 +694,11 @@ def bolts_for(m, g, part):
     if part == "Tow Hitch":
         lo, hi = box(["Hitch Receiver"])
         return face(lo, hi, 2, 1, [(0.75, 0.5)], inset=0.5) + face(lo, hi, 2, -1, [(0.75, 0.5)], inset=0.5)
+    sb = service.bolts(m, part, face, box)
+    if sb is not None:
+        return sb
+    if part in tuner.SWAP_OF:   # a copy of the stock part: the stock part's bolt spots
+        return bolts_for(m, g, tuner.SWAP_OF[part])
     tb = tuner.bolts(m, part, face, box)
     if tb is not None:
         return tb
@@ -773,7 +783,11 @@ def add_rules(m, g):
         rules[p] = r
     # mutex: one bit per swap that exists on this car
     bit = 0
+    grouped = {}   # one bit per stock part: all its upgrades swap with it and with each other
     for stock, ups in SWAPS:
+        grouped.setdefault(stock, [])
+        grouped[stock] += [u for u in ups if u not in grouped[stock]]
+    for stock, ups in grouped.items():
         ups = [u for u in ups if u in present]
         if stock not in present or not ups:
             continue
@@ -786,7 +800,7 @@ def add_rules(m, g):
         for cv in covers:
             rules[cv]["mutex"] = rules[cv].get("mutex", 0) | (1 << bit)
         bit += 1
-    assert bit <= 32
+    assert bit <= 64
 
     def dep(part, kind, names):
         names = [n for n in names if n in present and n != part]
@@ -833,8 +847,22 @@ def add_rules(m, g):
         dep("Rear Spoiler", "attach", [g["trunk"]])
         dep(g["trunk"], "remove", ["Rear Spoiler"])
     tuner.deps(dep, g)
+    tuner.swap_deps(dep)
+    service.deps(dep, present)
     for part, kind, names in list(g.get("deps", [])) + list(getattr(m, "cabin_deps", [])):
         dep(part, kind, names)
+    # a swap copy stands where its stock part stood: the same parts before it and after it
+    for up, stock in tuner.SWAP_OF.items():
+        if up not in present or stock not in present:
+            continue
+        for kind in ("attach", "remove"):
+            dep(up, kind, rules[stock].get(kind, []))
+        for other, r in rules.items():
+            if other == up:
+                continue
+            for kind in ("attach", "remove"):
+                if stock in r.get(kind, []) and up not in r[kind]:
+                    r[kind].append(up)
     m.rules = rules
     if g.get("bolt_standard", True):   # every part's bolt count in its range (data/parts/bolt_standard.json)
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "parts"))
@@ -871,7 +899,7 @@ def tyres_rims(m, tires=None, rims=None):
     used = 0
     for r in m.rules.values():
         used |= r.get("mutex", 0)
-    assert bin(used).count("1") + 4 <= 32, "no swap bits left for the tires"
+    assert bin(used).count("1") + 4 <= 64, "no swap bits left for the tires"
     m.library = ids
     return ids
 
@@ -939,7 +967,7 @@ def finish_car(m, g, d, shell=(), parts=None):
     body (no workshop part), parts groups pieces into parts."""
     group(m, {"Left Headlight": "Headlights", "Right Headlight": "Headlights", "Left Turn Signal": "Headlights",
               "Right Turn Signal": "Headlights", "Left Tail Light": "Tail Lights", "Right Tail Light": "Tail Lights",
-              "Front Rub Strip": "Front Bumper", "Rear Rub Strip": "Rear Bumper", "Wiper*": "Windshield"})
+              "Front Rub Strip": "Front Bumper", "Rear Rub Strip": "Rear Bumper", "Wiper*": "Wiper Blades"})
     if parts:
         group(m, parts)
     frame(m, *shell)

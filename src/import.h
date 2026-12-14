@@ -44,7 +44,7 @@ struct SpecPart {
     int region = 1;  // 1 engine, 2 body, 3 running gear
     float cost_min = 10, cost_max = 100;
     std::vector<int> attach, remove;
-    uint32_t mutex = 0;
+    uint64_t mutex = 0;
     int special = 0;
     bool vic = false;
 };

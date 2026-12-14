@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <system_error>
 
+#include "achievements.h"
 #include "mechanic.h"
 #include "skill.h"
 #include "u8path.h"
@@ -79,6 +80,17 @@ std::vector<std::pair<std::string, std::string>> stat_lines(const Mechanic& m, s
         {"Parts Scrapped", whole(stat(m, "parts_scrapped"))},
         {"Parts Taken Off", whole(stat(m, "parts_off"))},
         {"Parts Put On", whole(stat(m, "parts_on"))},
+        // gap check L3: the newer parts of the game
+        {"Badges Earned", whole(badges_earned(m)) + " of " + whole(double(badges().size()))},
+        {"Bike Jobs Done", whole(stat(m, "bike_jobs"))},
+        {"Off-Road Jobs Done", whole(stat(m, "offroad_jobs"))},
+        {"Big Rig Jobs Done", whole(stat(m, "rig_jobs"))},
+        {"Holiday Jobs Done", whole(stat(m, "holiday_jobs"))},
+        {"Repaints", whole(stat(m, "repaints"))},
+        {"Junkyard Parts Bought", whole(stat(m, "yard_parts"))},
+        {"Best Dyno Pull", stat(m, "dyno_best") > 0 ? whole(stat(m, "dyno_best")) + " hp" : std::string("None yet")},
+        {"Shop Bays", whole(std::max(1, m.bays))},
+        {"Bills Paid", dollars(stat(m, "bills_paid"))},
         {"Kept Since", it == m.dates.end() || it->second.empty() ? "Today" : it->second},
     };
 }

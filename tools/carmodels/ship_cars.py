@@ -129,7 +129,8 @@ def min_skill(stock_bolts):
 
 # Stock parts every new car got in the full-range pass (2026-12-13, kit.transmission_oilpan + shocks on every car):
 # they're the same on all of them, so the skill step leaves their bolts out and the cars keep their levels.
-EVERY_CAR = ("Transmission", "Oil Pan", "Front Shocks", "Rear Shocks")
+EVERY_CAR = ("Transmission", "Oil Pan", "Front Shocks", "Rear Shocks", "Oil Filter", "Engine Oil", "Coolant", "Spark Plugs",
+             "Front Brake Pads", "Rear Brake Pads", "Wiper Blades")   # every car has these: not part of the skill tier
 
 
 def level_bolts(cj, stock_bolts):

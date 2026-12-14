@@ -218,3 +218,71 @@ def deps(dep, g):
     dep("Fog Lights", "attach", fronts)
     for f in fronts:
         dep(f, "remove", ["Fog Lights"])
+
+
+# ---- part 4b: swaps (each shares a mutex bit with its stock part; 64 bits since 2026-12-13) ----
+# (stock part, upgrade, color or None to keep, kinds: "all" / "truck" / "car", needs rear drive)
+SWAP_COPIES = [
+    ("Headlights", "HID Headlights", (0.86, 0.92, 1.0), "all", False),
+    ("Tail Lights", "Smoked Tail Lights", (0.28, 0.06, 0.07), "all", False),
+    ("Grille", "Billet Grille", (0.80, 0.82, 0.86), "all", False),
+    ("Grille", "Blacked-Out Grille", (0.06, 0.06, 0.07), "all", False),
+    ("Air Filter", "Cold Air Intake", (0.85, 0.10, 0.10), "all", False),
+    ("Alternator", "High-Output Alternator", (0.80, 0.82, 0.86), "all", False),
+    ("Muffler", "Cat-Back Exhaust", (0.80, 0.82, 0.86), "all", False),
+    ("Rear Axle", "Limited-Slip Rear Axle", (0.20, 0.30, 0.55), "all", True),
+    ("Battery", "Heavy-Duty Battery", (0.10, 0.25, 0.55), "truck", False),
+]
+SWAP_OF = {up: stock for stock, up, _, _, _ in SWAP_COPIES}
+PRICES.update({"HID Headlights": (30, 220), "Smoked Tail Lights": (15, 120), "Billet Grille": (25, 200),
+               "Blacked-Out Grille": (15, 140), "Cold Air Intake": (20, 180), "High-Output Alternator": (30, 220),
+               "Cat-Back Exhaust": (60, 450), "Limited-Slip Rear Axle": (90, 650), "Heavy-Duty Battery": (20, 150)})
+CUSTOM |= set(SWAP_OF)
+
+
+def _copy_part(m, stock, up, color):
+    import copy
+    src = [p for p in m.pieces if part_of(p) == stock]
+    if not src:
+        return False
+    for p in src:
+        q = copy.deepcopy(p)
+        q["name"] = f"{up} {p['name']}" if p["name"] != stock else up
+        q.pop("node", None)
+        q["part"] = up
+        if color is not None:
+            q["color"] = list(color)
+        m.pieces.append(q)
+    return True
+
+
+def add_swaps(m, g, d):
+    truck = g["kind"] in ("truck", "suv", "van")
+    for stock, up, color, kinds, rwd in SWAP_COPIES:
+        if kinds == "truck" and not truck:
+            continue
+        if rwd and not d.get("rwd", True):
+            continue
+        if has(m, up) or any(part_of(p) == up for p in m.pieces):
+            continue
+        _copy_part(m, stock, up, color)
+
+
+def swap_pairs():
+    """(stock, [upgrades]) for kit.SWAPS: one entry per stock part, so its upgrades share one bit."""
+    out = {}
+    for stock, up, _, _, _ in SWAP_COPIES:
+        out.setdefault(stock, []).append(up)
+    return list(out.items())
+
+
+def swap_deps(dep):
+    """The upgrades stand where the stock part stood: same attach/remove neighbors."""
+    dep("Engine Block", "remove", ["High-Output Alternator"])
+    dep("High-Output Alternator", "attach", ["Engine Block"])
+    dep("Nitrous Lines", "attach", ["Cold Air Intake"])
+    dep("Cold Air Intake", "remove", ["Nitrous Lines"])
+    dep("Cat-Back Exhaust", "attach", ["Exhaust Pipe"])
+    dep("Exhaust Pipe", "remove", ["Cat-Back Exhaust"])
+    dep("Driveshaft", "attach", ["Limited-Slip Rear Axle"])
+    dep("Limited-Slip Rear Axle", "remove", ["Driveshaft"])

@@ -27,11 +27,13 @@ TEST(gamemenu_esc_menu_flow) {
     gh::Settings s;
     CHECK(!m.open());
     m.open_menu(gh::GameMenu::Look::game);
-    CHECK(m.page() == gh::GameMenu::Page::menu && m.spots().size() == 3);
+    CHECK(m.page() == gh::GameMenu::Page::menu && m.spots().size() == 4);  // Resume, Settings, Keys, Quit
     for (const auto& sp : m.spots()) {  // inside the frame and the 640x480 view
         SDL_FRect f = m.frame();
         CHECK(sp.rect.x >= f.x && sp.rect.y >= f.y && sp.rect.x + sp.rect.w <= f.x + f.w && sp.rect.y + sp.rect.h <= f.y + f.h);
     }
+    CHECK(click(m, "keys", s) == "keypicture" && !m.open());  // the keyboard picture: the caller opens it
+    m.open_menu(gh::GameMenu::Look::game);
     CHECK(click(m, "settings", s) == "settings" && m.page() == gh::GameMenu::Page::settings);
     CHECK(m.key(SDLK_ESCAPE, s) == "back" && m.page() == gh::GameMenu::Page::menu);  // back to the menu it came from
     CHECK(m.key(SDLK_ESCAPE, s) == "resume" && !m.open());

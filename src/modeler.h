@@ -202,7 +202,7 @@ struct PartRule {
     bool has_bolts = false;                       // bolts given (an empty list means none)
     std::vector<std::array<float, 3>> bolts;      // in car space, on the part
     std::vector<std::string> attach, remove;      // part names: fitted first / taken off first
-    uint32_t mutex = 0;                           // parts sharing a bit can't be fitted together (stock vs upgrade)
+    uint64_t mutex = 0;                           // parts sharing a bit can't be fitted together (stock vs upgrade)
 };
 
 struct ModelDoc {

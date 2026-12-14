@@ -161,7 +161,7 @@ TEST(shipped_new_cars_load) {
             ++stock;
             bolts += int(pd.bolts.size());
         }
-        CHECK(stock >= 30 && stock <= 60 && bolts >= 30 && custom >= 10);
+        CHECK(stock >= 30 && stock <= 80 && bolts >= 30 && custom >= 10);
         const auto issues = gh::take_apart_check(d);
         for (const auto& is : issues) std::printf("    take-apart %s: %s\n", ci.folder.c_str(), is.text.c_str());
         CHECK(issues.empty());
