@@ -2009,12 +2009,12 @@
    "id": "finale",
    "tab": "jobs",
    "section": "Story",
-   "title": "After the Last Chapter",
+   "title": "The Send-Off Party",
    "basics": [
-    "When the last story job is done, a few old faces drop by to say goodbye. Then your career rolls past: vehicles sent home, money, best dyno pull, people and keepsakes."
+    "After the last story job, the regulars you worked for throw a send-off party and leave keepsakes for your photo wall. Then your career rolls past."
    ],
    "depth": [
-    "Click or press Esc to end the roll. The garage stays open: random jobs, the lot and the auction carry on."
+    "Click or Esc ends the roll. Free play goes on, and party regulars still drop by with jobs."
    ],
    "pic": {
     "file": "manual/pics/finale_recap.png",
@@ -2318,13 +2318,11 @@
    "section": "The Workshop",
    "title": "Bays and Shop Plans",
    "basics": [
-    "Click PLANS over the Workshop view for the Shop Plans sheet: more bays, tools and a Heavy Bay."
+    "PLANS over the Workshop view opens the Shop Plans sheet: more bays, Air Tools, a Paint Booth and a Heavy Bay."
    ],
    "depth": [
-    "Each step needs cash and a rank. Air Tools turn two bolts a click; the Paint Booth makes finishes cheaper.",
-    "Click a BAY plate, or press [ and ], to move between bays. The dot shows gray empty, yellow working, green done.",
-    "The Heavy Bay brings RVs, and Chapter 5's semis wait for it.",
-    "RESTART in a bay gives back only what that job cost."
+    "Each needs cash and a rank. The Heavy Bay brings RVs and Chapter 5.",
+    "Click a BAY plate, or press [ and ], to change bays."
    ],
    "see": [
     "bills",
@@ -2340,9 +2338,11 @@
     "air tools",
     "paint booth"
    ],
-   "pic": {
-    "file": "manual/pics/shop_bays.png",
-    "caption": "BAY plates over the view: the dot shows what each bay holds."
+   "clip": {
+    "file": "manual/clips/shop_plans",
+    "frames": 36,
+    "ms": 100,
+    "caption": "Opening Shop Plans."
    }
   },
   {
