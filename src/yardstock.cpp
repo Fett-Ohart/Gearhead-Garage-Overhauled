@@ -113,6 +113,11 @@ int restock(Mechanic& m, const std::vector<const CarInfo*>& pool, const DefFor& 
     return bring_in(m, pool, def, 2 + int(rnd() * 3.0f), rnd, wanted);
 }
 
+bool restock_day(int day) {
+    const int wd = (day - 1) % 7 + 1;  // as cal::weekday
+    return day > 1 && (wd == 1 || wd == 4);
+}
+
 bool is_new(const Mechanic& m, const YardWreck& w) { return m.yard_stamp > 0 && w.arrived == m.yard_stamp && m.yard_seen < m.yard_stamp; }
 
 int new_count(const Mechanic& m) {

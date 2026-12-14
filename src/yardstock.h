@@ -48,6 +48,9 @@ float day_rate(YardDay d, int region);
 inline constexpr float kRareOdds = 0.04f, kBarnRareOdds = 0.25f, kRareMinCost = 1000.0f;
 bool add_rare_part(YardWreck& w, const CarDef& def, const Rnd& rnd);
 
+// J3: the calendar's restock days (cal::weekday 1 and 4, Mondays and Thursdays): main marks the yard due.
+bool restock_day(int day);
+
 // Wrecks with a "new" tag (came in with the latest restock the player hasn't walked the yard after).
 int new_count(const Mechanic& m);
 bool is_new(const Mechanic& m, const YardWreck& w);

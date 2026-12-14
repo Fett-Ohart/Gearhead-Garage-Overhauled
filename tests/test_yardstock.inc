@@ -94,3 +94,11 @@ TEST(yardstock_mixed_yard_restock_and_save) {
     CHECK(back.wrecks[3].car_id == m.wrecks[3].car_id && back.wrecks[3].slot == m.wrecks[3].slot &&
           back.wrecks[3].parts.size() == m.wrecks[3].parts.size());
 }
+
+TEST(yardstock_restock_days_twice_a_week) {
+    int n = 0;
+    for (int d = 1; d <= 28; ++d) n += gh::yardstock::restock_day(d) ? 1 : 0;
+    CHECK(n == 7);  // two a week, less day 1
+    CHECK(!gh::yardstock::restock_day(1));  // a new career starts with a full yard
+    CHECK(gh::yardstock::restock_day(8));
+}
