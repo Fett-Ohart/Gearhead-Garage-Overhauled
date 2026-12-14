@@ -1612,6 +1612,72 @@ def _(p):  # a necktie under #1 DAD
     for y in (54, 66, 78): p.line([(40, y + 4), (60, y - 4)], 2.5, fill=0)
 
 
+# ---- Car shows (gap check N2): stickers the Expo Hall's monthly show opens (unlock keys "decal:show_*", carshow.cpp
+# record()). Appended at the very end of PACK so the decal ids (6000 + k) of everything before them stay the same.
+SHOW = []  # (image, name, price, copies, unlock)
+def shw(name, title, w=96, h=96, price=10, copies=5):
+    def wrap(fn):
+        assert name not in made, name
+        pen = Pen(w, h)
+        if w != h: pen.k = S * h / 100.0; pen.ox, pen.oy = 0, 0
+        fn(pen, w * 100.0 / h); pen.save(name); SHOW.append((name, title, price, copies, 'decal:' + name)); return fn
+    return wrap
+def rosette(p, cx, cy, r):
+    for k in range(16):  # pleated edge
+        a = math.radians(k * 22.5)
+        p.ell(cx + r * 0.78 * math.cos(a), cy + r * 0.78 * math.sin(a), r * 0.26)
+    p.ell(cx, cy, r * 0.8)
+@shw('show_car', 'Show Car', 192, 64)
+def _(p, W):  # a dash plaque: rounded frame, SHOW CAR, the hall's star
+    p.rect(2, 4, W - 2, 96, r=18); p.rect(9, 11, W - 9, 89, fill=0, r=13)
+    p.poly(star_pts(24, 50, 16, 7)); p.poly(star_pts(W - 24, 50, 16, 7))
+    fit_at(p, W * 0.5, 50, 'SHOW CAR', DJ, 40, W - 96)
+@shw('show_first_place', 'First Place')
+def _(p, W):  # a ribbon rosette with two tails
+    p.poly([(36, 56), (48, 60), (40, 98), (32, 88), (22, 94)]); p.poly([(64, 56), (52, 60), (60, 98), (68, 88), (78, 94)])
+    rosette(p, 50, 40, 38); p.ell(50, 40, 22, fill=0); p.ell(50, 40, 18)
+    fit_at(p, 50, 40, '1st', DJ, 20, 30, fill=0)
+@shw('best_in_show', 'Best in Show', 96, 96, 15, 4)
+def _(p, W):  # a trophy cup over BEST IN SHOW
+    p.poly([(26, 6), (74, 6), (74, 12), (26, 12)])
+    p.poly([(28, 8), (72, 8), (70, 30), (60, 46), (50, 50), (40, 46), (30, 30)])
+    for sgn in (1, -1): p.arc(50 + sgn * 26, 20, 9, 0, 360, 3.5)
+    p.rect(46, 48, 54, 60); p.rect(36, 60, 64, 66, r=2)
+    p.poly(star_pts(50, 26, 9, 4), fill=0)
+    p.rect(4, 70, 96, 98, r=4); fit_at(p, 50, 84, 'BEST IN SHOW', DJ, 15, 86, fill=0)
+@shw('show_survivor', 'Survivor', 192, 64)
+def _(p, W):  # an old-style oval: ALL ORIGINAL SURVIVOR
+    p.ell(W / 2, 50, W / 2 - 3, 46); p.ell(W / 2, 50, W / 2 - 10, 39, fill=0)
+    fit_at(p, W / 2, 34, 'ALL ORIGINAL', DJ, 14, W * 0.5); fit_at(p, W / 2, 62, 'SURVIVOR', SERIF_BI, 34, W * 0.7)
+@shw('show_street', 'Street Machine', 192, 64)
+def _(p, W):  # slanted script with speed lines
+    for y, x0 in ((30, 14), (50, 6), (70, 18)): p.line([(x0, y), (x0 + 22, y)], 4)
+    fit_at(p, W * 0.58, 50, 'Street Machine', SERIF_BI, 50, W * 0.78)
+@shw('show_dyno_day', 'Dyno Day')
+def _(p, W):  # a gauge with the needle pinned, DYNO DAY under it
+    p.arc(50, 52, 42, 180, 360, 8)
+    for k in range(7):
+        a = math.radians(180 + k * 30)
+        p.line([(50 + 30 * math.cos(a), 52 + 30 * math.sin(a)), (50 + 38 * math.cos(a), 52 + 38 * math.sin(a))], 3)
+    p.line([(50, 52), (82, 28)], 5); p.ell(50, 52, 7)
+    fit_at(p, 50, 80, 'DYNO DAY', DJ, 18, 92)
+@shw('show_holiday_lights', 'Holiday Lights')
+def _(p, W):  # a star over a swag of bulbs
+    p.poly(star_pts(50, 22, 20, 8))
+    p.curve((4, 46), (30, 64), (70, 64), (96, 46), 2.5)
+    for k in range(6):
+        t = (k + 0.5) / 6; x = 4 + 92 * t; y = 46 + 18 * 4 * t * (1 - t) * 0.75
+        p.rect(x - 2.5, y, x + 2.5, y + 4); p.ell(x, y + 9, 4.5, 6)
+    fit_at(p, 50, 88, 'HOLIDAY LIGHTS', DJ, 11, 96)
+@shw('show_creep_show', 'Creep Show')
+def _(p, W):  # a bat over dripping CREEP SHOW letters
+    p.blob([(50, 20), (40, 6), (24, 4), (4, 14), (14, 18), (18, 28), (28, 26), (36, 34), (42, 30), (50, 36),
+            (58, 30), (64, 34), (72, 26), (82, 28), (86, 18), (96, 14), (76, 4), (60, 6), (50, 20)])
+    p.ell(50, 26, 9, 11); p.poly([(42, 20), (44, 8), (48, 17)]); p.poly([(58, 20), (56, 8), (52, 17)])
+    p.ell(46, 24, 2, fill=0); p.ell(54, 24, 2, fill=0)
+    fit_at(p, 50, 62, 'CREEP SHOW', DJ, 18, 96)
+    for x, l in ((16, 10), (34, 16), (52, 8), (70, 14), (86, 9)): p.line([(x, 70), (x, 70 + l)], 3); p.ell(x, 72 + l, 3)
+
 # The pack: id, name, price, copies, unlock key ("" = on sale from the start).
 # ---- Semi trailer decals (rigs, H2 trailers): placards, banners, safety tape and hauler badges. All made up: no real
 # carrier names. They fit every vehicle type ("Rigs" bookmark); this list goes after every other one (ids = place).
@@ -1696,7 +1762,7 @@ PACK = [
     ('dice', 'Lucky Dice', 10, 5, 'decal:dice'),
     ('horseshoe', 'Horseshoe', 10, 5, 'decal:horseshoe'),
 ] + [(img, name, 10, 5, '') for img, name, section in EMBLEMS] + [
-    (img, name, 15 if sec == 'flags' else 10, 10 if sec == 'flags' else 5, '') for img, name, sec, rc in EXTRA2] + BIKE + RIG + HOLIDAY2 + OFFROAD + TRAILER  # new lists go last: ids are 6000 + place
+    (img, name, 15 if sec == 'flags' else 10, 10 if sec == 'flags' else 5, '') for img, name, sec, rc in EXTRA2] + BIKE + RIG + HOLIDAY2 + OFFROAD + TRAILER + SHOW  # new lists go last: ids are 6000 + place
 RECOLOUR = {img: rc for img, name, sec, rc in EXTRA2}
 SECTION = {img: ('flags' if sec == 'shapes' else sec) for img, name, sec, rc in EXTRA2}
 SECTION.update({img: sec for img, name, sec in EMBLEMS})
