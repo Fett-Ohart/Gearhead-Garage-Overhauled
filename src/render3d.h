@@ -89,6 +89,11 @@ public:
     // for the time of day). nullptr: off.
     void set_sky_override(SDL_GPUTexture* t, int w, int h) { sky_override_ = t; sky_w_ = w; sky_h_ = h; }
     void set_env(const Env& e) { env_ = e; }
+    // Cutaway: vehicle items (not the scene) lose everything on the far side of a world-space plane; kept where
+    // a*x + b*y + c*z + d >= 0. Off until set again with on = false.
+    void set_clip(bool on, float a = 0, float b = 0, float c = 0, float d = 0) {
+        clip_on_ = on; clip_[0] = a; clip_[1] = b; clip_[2] = c; clip_[3] = d;
+    }
     const Env& env() const { return env_; }
     // Draws the items into a w x h texture (made or resized as needed) and returns it as an SDL texture
     // for the 2D layer, or nullptr on failure.
@@ -118,6 +123,8 @@ private:
     std::string l3_cube_key_;            // what the reflection map shows now (re-taken when it changes)
     SDL_Renderer* r2d_;
     Env env_;
+    bool clip_on_ = false;
+    float clip_[4] = {0, 0, 0, 1};
     SDL_GPUTexture* sky_override_ = nullptr;
     int sky_w_ = 0, sky_h_ = 0;
     SDL_GPUDevice* dev_ = nullptr;

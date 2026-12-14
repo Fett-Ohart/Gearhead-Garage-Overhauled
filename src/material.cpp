@@ -9,8 +9,8 @@ namespace gh {
 
 namespace {
 
-const char* const kNames[kMaterialCount] = {"plain", "paint", "chrome", "metal", "glass", "rubber", "plastic", "glow"};
-const char* const kLabels[kMaterialCount] = {"Plain", "Paint", "Chrome", "Bare Metal", "Glass", "Rubber", "Plastic", "Lamp Lens"};
+const char* const kNames[kMaterialKinds] = {"plain", "paint", "chrome", "metal", "glass", "rubber", "plastic", "glow"};
+const char* const kLabels[kMaterialKinds] = {"Plain", "Paint", "Chrome", "Bare Metal", "Glass", "Rubber", "Plastic", "Lamp Lens"};
 
 std::string lower(std::string s) {
     for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
@@ -22,17 +22,17 @@ bool has(const std::string& s, const char* w) { return s.find(w) != std::string:
 
 const char* material_name(Material m) {
     int i = int(m);
-    return i >= 0 && i < kMaterialCount ? kNames[i] : "auto";
+    return i >= 0 && i < kMaterialKinds ? kNames[i] : "auto";
 }
 
 const char* material_label(Material m) {
     int i = int(m);
-    return i >= 0 && i < kMaterialCount ? kLabels[i] : "Automatic";
+    return i >= 0 && i < kMaterialKinds ? kLabels[i] : "Automatic";
 }
 
 bool material_from_name(const std::string& name, Material& out) {
     const std::string n = lower(name);
-    for (int i = 0; i < kMaterialCount; ++i)
+    for (int i = 0; i < kMaterialKinds; ++i)
         if (n == kNames[i]) { out = Material(i); return true; }
     static const std::pair<const char*, Material> syn[] = {
         {"mirror", Material::chrome}, {"window", Material::glass}, {"tire", Material::rubber}, {"tyre", Material::rubber},
@@ -82,7 +82,7 @@ Material guess_material(const DrawPart& p) {
 }
 
 Material part_material(const DrawPart& p) {
-    if (p.material_tag >= 0 && p.material_tag < kMaterialCount) return Material(p.material_tag);
+    if (p.material_tag >= 0 && p.material_tag < kMaterialKinds) return Material(p.material_tag);
     return guess_material(p);
 }
 

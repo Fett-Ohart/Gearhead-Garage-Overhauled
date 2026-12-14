@@ -3,7 +3,7 @@
 #include <fstream>
 
 TEST(material_names_round_trip) {
-    for (int i = 0; i < gh::kMaterialCount; ++i) {
+    for (int i = 0; i < gh::kMaterialKinds; ++i) {
         gh::Material m;
         CHECK(gh::material_from_name(gh::material_name(gh::Material(i)), m) && int(m) == i);
         CHECK(std::string(gh::material_label(gh::Material(i))).size() > 2);
