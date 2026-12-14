@@ -67,6 +67,8 @@ struct Person {
     std::string portraits;     // "faces/people/<id>" when the pack has pictures for them, else ""
     std::string fav_color;     // a paint chart color they love (D6), by name
     bool has_role(const std::string& r) const;
+    // A customer at all: story people, shop staff (crew) and one-of-a-kind visitors (unique) never walk in at random.
+    bool walks_in() const { return kind != "story" && kind != "crew" && kind != "unique"; }
     bool fits_vehicle(const std::string& v) const;
 };
 

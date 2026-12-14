@@ -5,6 +5,7 @@
 #include <SDL3/SDL.h>
 
 #include <charconv>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -140,6 +141,20 @@ Settings Settings::parse(const std::string& text, std::vector<std::string>* prob
         } else if (k == "tooltips") {
             if (!to_bool(v, b)) { bad("bad tooltips"); continue; }
             s.tooltips = b;
+        } else if (k == "drag_lock") {
+            if (!to_bool(v, b)) { bad("bad drag_lock"); continue; }
+            s.drag_lock = b;
+        } else if (k == "last_mechanic") {
+            char* end = nullptr;
+            const long n = std::strtol(v.c_str(), &end, 10);
+            if (v.empty() || *end || n < -1 || n > 99) { bad("bad last_mechanic"); continue; }
+            s.last_mechanic = int(n);
+        } else if (k == "attach_glow") {
+            if (!to_bool(v, b)) { bad("bad attach_glow"); continue; }
+            s.attach_glow = b;
+        } else if (k == "job_timers") {
+            if (v != "normal" && v != "relaxed" && v != "off") { bad("bad job_timers"); continue; }
+            s.job_timers = v;
         } else if (k == "secrets") {
             s.secrets.clear();
             std::string item;
@@ -222,6 +237,10 @@ std::string Settings::to_text() const {
       << "parts_bin = " << parts_bin << "\n"
       << "# tooltips on buttons and tools\n"
       << "tooltips = " << (tooltips ? "true" : "false") << "\n"
+      << "# the spot a dragged part goes on glows (true)\n"
+      << "attach_glow = " << (attach_glow ? "true" : "false") << "\n"
+      << "# job deadlines and auction pace: normal, relaxed (deadlines x1.5, slower bidding) or off (no deadlines)\n"
+      << "job_timers = " << job_timers << "\n"
       << "# UI style (Enhanced): classic (the original art) or a style from the pack's skins folder\n"
       << "ui_style = " << ui_style << "\n"
       << "# styles open only once a mechanic meets their goal (true), or all open (false)\n"
@@ -236,6 +255,8 @@ std::string Settings::to_text() const {
     }
     o << "";
     if (holidays != "full") o << "holidays = " << holidays << "\n";
+    if (drag_lock) o << "drag_lock = true\n";
+    if (last_mechanic >= 0) o << "last_mechanic = " << last_mechanic << "\n";
     if (!secrets.empty()) {
         o << "secrets = ";
         for (size_t i = 0; i < secrets.size(); ++i) o << (i ? "," : "") << secrets[i];

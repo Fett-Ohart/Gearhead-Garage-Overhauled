@@ -32,7 +32,8 @@ FrameArt frame_art(GameMenu::Look l) {
 }
 
 constexpr float kPanelW = 360, kPanelH = 446, kLine = 19;
-constexpr float kRowLine = 13.1f;  // settings page lines (27 rows fit the panel)
+constexpr float kRowLine = 13.1f;  // the Style Options page's lines
+constexpr float kRowH = 18, kTabH = 18;  // settings tabs: their rows (a tab holds at most 13) and the tab plates
 constexpr int kListRows = 8;  // Changes list lines shown at once
 constexpr int kKeyRows = 13;  // Keys page lines shown at once
 
@@ -40,15 +41,23 @@ struct Line {
     const char* row;    // nullptr for a heading
     const char* label;
 };
-const Line kLines[] = {
-    {nullptr, "Display"}, {"size", "Window Size"}, {"screen", "Screen"}, {"scale", "Scaling"}, {"vsync", "VSync"}, {"fps", "Frame Cap"},
+const Line kLines[] = {  // each heading starts a tab (Look, Sound, Game, Keys, Access)
+    {nullptr, "Look"},    {"size", "Window Size"}, {"screen", "Screen"}, {"scale", "Scaling"}, {"vsync", "VSync"}, {"fps", "Frame Cap"},
     {"art", "Artwork"},   {"style", "UI Style"}, {"bay", "Workshop"}, {"lot", "Car Lot"}, {"stage", "Auction"},
     {"styleopts", "Style Options"}, {"wide", "Wide Screen"}, {"bin", "Parts Bin"},
     {nullptr, "Sound"},   {"sound", "Sound Effects"}, {"music", "Music"},
-    {nullptr, "Game"},    {"game", "Game"}, {"changes", "Changes List"}, {"keys", "Keys"}, {"away", "Pause When Away"},
-    {"text", "Text Size"}, {"colors", "Condition Colors"}, {"ask", "Ask Again"},
-    {"tips", "Tooltips"}, {"holidays", "Holiday Events"},
+    {nullptr, "Game"},    {"game", "Game"}, {"changes", "Changes List"}, {"away", "Pause When Away"}, {"ask", "Ask Again"},
+    {"holidays", "Holiday Events"}, {"timers", "Job Timers"},
+    {nullptr, "Keys"},  {"keys", "Keys"}, {"drag", "Drag Lock"},
+    {nullptr, "Access"},  {"text", "Text Size"}, {"colors", "Condition Colors"}, {"tips", "Tooltips"}, {"glow", "Attach Glow"},
 };
+constexpr int kTabs = 5;
+constexpr int kMaxRows = 17;  // rows that fit between the tabs and the search line
+
+std::string lower(std::string v) {
+    for (auto& c : v) c = char(std::tolower(static_cast<unsigned char>(c)));
+    return v;
+}
 
 // The Style Options page (from the Settings row): the UI style and its extras, with a preview picture.
 const Line kStyleLines[] = {
@@ -106,25 +115,36 @@ std::vector<SDL_Point> window_sizes(int max_w, int max_h, int cur_w, int cur_h) 
     return out;
 }
 
-const std::vector<std::string>& GameMenu::rows() const {
-    static const std::vector<std::string> r = [] {
-        std::vector<std::string> v;
-        for (const auto& l : kLines)
-            if (l.row) v.push_back(l.row);
-        return v;
-    }();
-    static const std::vector<std::string> st = [] {
-        std::vector<std::string> v;
+// The lines the settings page shows: the Style Options page, the rows a search finds (every tab), or one tab's.
+std::vector<Line> GameMenu_lines(bool style_page, int tab, const std::string& find) {
+    std::vector<Line> out;
+    if (style_page) {
         for (const auto& l : kStyleLines)
-            if (l.row) v.push_back(l.row);
-        return v;
-    }();
-    return style_page_ ? st : r;
+            if (l.row) out.push_back(l);
+        return out;
+    }
+    int t = -1;
+    const std::string want = lower(find);
+    for (const auto& l : kLines) {
+        if (!l.row) { ++t; continue; }
+        if (!want.empty() ? lower(l.label).find(want) != std::string::npos || lower(l.row).find(want) != std::string::npos : t == tab)
+            if (out.size() < size_t(kMaxRows)) out.push_back(l);
+    }
+    return out;
 }
 
-std::vector<Line> GameMenu_lines(bool style_page) {
-    if (style_page) return std::vector<Line>(std::begin(kStyleLines), std::end(kStyleLines));
-    return std::vector<Line>(std::begin(kLines), std::end(kLines));
+std::vector<std::string> GameMenu::rows() const {
+    std::vector<std::string> v;
+    for (const auto& l : GameMenu_lines(style_page_, tab_, find_))
+        if (l.row) v.push_back(l.row);
+    return v;
+}
+
+std::vector<std::string> GameMenu::tab_names() {
+    std::vector<std::string> v;
+    for (const auto& l : kLines)
+        if (!l.row) v.push_back(l.label);
+    return v;
 }
 
 std::vector<std::string> accent_names() {
@@ -165,6 +185,8 @@ void GameMenu::open_settings(Look l) {
     look_ = l;
     page_ = Page::settings;
     style_page_ = false;
+    tab_ = 0;
+    find_.clear();
     from_menu_ = false;
     cursor_ = 0;
     pressed_.clear();
@@ -236,6 +258,7 @@ std::vector<GameMenu::Spot> GameMenu::spots() const {
             if (saves_[i].id.rfind("slot", 0) == 0) out.push_back({"save:" + saves_[i].id, {f.x + f.w - 62, y + 6, 44, 22}});
         }
         SDL_FPoint b = look_ == Look::signin ? SDL_FPoint{90, 26} : SDL_FPoint{108, 30};
+        out.push_back({"folder", {f.x + 18, f.y + f.h - 32, 56, 22}});  // opens the save folder (gap check P4)
         out.push_back({"ok", {std::round(f.x + (f.w - b.x) / 2), f.y + f.h - b.y - 10, b.x, b.y}});
     } else if (page_ == Page::changes) {
         const int n = int(changes().size());
@@ -256,15 +279,26 @@ std::vector<GameMenu::Spot> GameMenu::spots() const {
         out.push_back({"ok", {std::round(f.x + f.w / 2 + 8), f.y + f.h - b.y - 10, b.x, b.y}});
     } else if (page_ == Page::settings) {
         float y = f.y + 40;
-        for (const auto& l : GameMenu_lines(style_page_)) {
-            if (l.row) {
-                out.push_back({std::string(l.row) + "-", {f.x + 176, y, 22, kRowLine}});
-                out.push_back({std::string(l.row) + "+", {f.x + 200, y, 140, kRowLine}});  // the value and the right arrow
-            }
-            y += kRowLine;
+        if (!style_page_) {  // the tabs along the top
+            const float tw = std::floor((f.w - 36) / kTabs);
+            for (int t = 0; t < kTabs; ++t) out.push_back({"tab:" + std::to_string(t), {f.x + 18 + float(t) * tw, y, tw - 2, kTabH}});
+            y += kTabH + 8;
+        } else {
+            y += kRowLine;  // the Style Options page's heading
+        }
+        const float rh = style_page_ ? kRowLine : kRowH;
+        for (const auto& l : GameMenu_lines(style_page_, tab_, find_)) {
+            out.push_back({std::string(l.row) + "-", {f.x + 168, y, 28, rh}});
+            out.push_back({std::string(l.row) + "+", {f.x + 198, y, 156, rh}});  // the value and the right arrow
+            y += rh;
         }
         SDL_FPoint b = look_ == Look::signin ? SDL_FPoint{90, 26} : SDL_FPoint{108, 30};
-        out.push_back({"ok", {std::round(f.x + (f.w - b.x) / 2), f.y + f.h - b.y - 10, b.x, b.y}});
+        if (style_page_) {
+            out.push_back({"ok", {std::round(f.x + (f.w - b.x) / 2), f.y + f.h - b.y - 10, b.x, b.y}});
+        } else {  // Reset (this tab's settings back to how they came) beside OK
+            if (find_.empty()) out.push_back({"reset", {std::round(f.x + f.w / 2 - b.x - 8), f.y + f.h - b.y - 10, b.x, b.y}});
+            out.push_back({"ok", {std::round(find_.empty() ? f.x + f.w / 2 + 8 : f.x + (f.w - b.x) / 2), f.y + f.h - b.y - 10, b.x, b.y}});
+        }
     }
     return out;
 }
@@ -303,7 +337,10 @@ std::string GameMenu::value_text(const std::string& row, const Settings& s) cons
     if (row == "colors") return s.colorblind ? "Color Blind" : "Original";
     if (row == "ask") return s.no_ask.empty() ? "Always" : "Reset";
     if (row == "tips") return s.tooltips ? "On" : "Off";
+    if (row == "drag") return s.drag_lock ? "On" : "Off";
     if (row == "holidays") return s.holidays == "off" ? "Off" : s.holidays == "lines" ? "Lines Only" : "Full";
+    if (row == "glow") return s.attach_glow ? "On" : "Off";
+    if (row == "timers") return s.job_timers == "relaxed" ? "Relaxed" : s.job_timers == "off" ? "Off" : "Normal";
     return {};
 }
 
@@ -413,10 +450,18 @@ std::string GameMenu::change(const std::string& row, int dir, Settings& s) const
         s.colorblind = !s.colorblind;
     } else if (row == "tips") {
         s.tooltips = !s.tooltips;
+    } else if (row == "drag") {
+        s.drag_lock = !s.drag_lock;
     } else if (row == "holidays") {  // Full, Lines Only, Off
         static const char* order[] = {"full", "lines", "off"};
         int at = s.holidays == "lines" ? 1 : s.holidays == "off" ? 2 : 0;
         s.holidays = order[(at + (dir > 0 ? 1 : 2)) % 3];
+    } else if (row == "glow") {
+        s.attach_glow = !s.attach_glow;
+    } else if (row == "timers") {  // Normal, Relaxed, Off
+        static const char* order[] = {"normal", "relaxed", "off"};
+        int at = s.job_timers == "relaxed" ? 1 : s.job_timers == "off" ? 2 : 0;
+        s.job_timers = order[(at + (dir > 0 ? 1 : 2)) % 3];
     } else if (row == "ask") {
         if (s.no_ask.empty()) return {};
         s.no_ask.clear();
@@ -456,6 +501,7 @@ std::string GameMenu::choose(const std::string& id, Settings& s) {
     }
     if (page_ == Page::saves) {
         if (id == "ok") { page_ = Page::menu; confirm_.clear(); return "back"; }
+        if (id == "folder") { confirm_.clear(); return "folder"; }
         const bool load = id.rfind("load:", 0) == 0;
         const std::string sid = id.substr(5);
         bool used = false;
@@ -500,6 +546,13 @@ std::string GameMenu::choose(const std::string& id, Settings& s) {
         if (id.rfind("line", 0) == 0) { pick_ = std::atoi(id.c_str() + 4); waiting_key_ = true; return "scroll"; }
         return {};
     }
+    if (id.rfind("tab:", 0) == 0 && !style_page_) {
+        tab_ = std::clamp(std::atoi(id.c_str() + 4), 0, kTabs - 1);
+        find_.clear();
+        cursor_ = 0;
+        return "scroll";
+    }
+    if (id == "reset" && !style_page_) { reset_tab(tab_, s); return "reset"; }
     if (id == "keys+" || id == "keys-") {
         page_ = Page::keys;
         pick_ = scroll_ = 0;
@@ -518,8 +571,8 @@ std::string GameMenu::choose(const std::string& id, Settings& s) {
     }
     if (id == "ok" && style_page_) {
         style_page_ = false;
-        const auto& r0 = rows();
-        cursor_ = int(std::find(r0.begin(), r0.end(), "styleopts") - r0.begin());
+        const auto r0 = rows();
+        cursor_ = std::max(0, int(std::find(r0.begin(), r0.end(), "styleopts") - r0.begin()) % std::max(1, int(r0.size())));
         return "back";
     }
     if (id == "ok") {
@@ -529,10 +582,27 @@ std::string GameMenu::choose(const std::string& id, Settings& s) {
     }
     if (id.size() < 2) return {};
     std::string row = id.substr(0, id.size() - 1);
-    const auto& r = rows();
+    const auto r = rows();
     auto it = std::find(r.begin(), r.end(), row);
     if (it != r.end()) cursor_ = int(it - r.begin());
     return change(row, id.back() == '+' ? 1 : -1, s);
+}
+
+void GameMenu::reset_tab(int tab, Settings& s) const {
+    const Settings d;
+    switch (tab) {
+        case 0:  // Look (the window size and screen stay)
+            s.scale = d.scale; s.vsync = d.vsync; s.fps_cap = d.fps_cap; s.art = d.art; s.ui_style = d.ui_style;
+            s.workshop = d.workshop; s.carlot = d.carlot; s.auction = d.auction; s.wide_screen = d.wide_screen; s.parts_bin = d.parts_bin;
+            break;
+        case 1: s.sound_volume = d.sound_volume; s.music_volume = d.music_volume; break;
+        case 2:  // Game (Enhanced or Original stays)
+            s.pause_unfocused = d.pause_unfocused; s.no_ask.clear(); s.holidays = d.holidays; s.job_timers = d.job_timers;
+            break;
+        case 3: reset_keys(s); s.drag_lock = d.drag_lock; break;
+        default: s.large_text = d.large_text; s.big_text = d.big_text; s.colorblind = d.colorblind; s.tooltips = d.tooltips;
+                 s.attach_glow = d.attach_glow; break;
+    }
 }
 
 void GameMenu::mouse_down(float x, float y) {
@@ -602,6 +672,21 @@ std::string GameMenu::key(SDL_Keycode k, Settings& s) {
         if (pick_ >= scroll_ + kKeyRows) scroll_ = pick_ - kKeyRows + 1;
         return "scroll";
     }
+    if (page_ == Page::settings && !style_page_) {  // letters find a setting on any tab; Tab steps the tabs
+        if (k == SDLK_ESCAPE && !find_.empty()) { find_.clear(); cursor_ = 0; return "scroll"; }
+        if (k == SDLK_BACKSPACE) {
+            if (find_.empty()) return {};
+            find_.pop_back();
+            cursor_ = 0;
+            return "scroll";
+        }
+        if (k == SDLK_TAB) return choose("tab:" + std::to_string((tab_ + 1) % kTabs), s);
+        if (((k >= SDLK_A && k <= SDLK_Z) || (k >= SDLK_0 && k <= SDLK_9) || (k == SDLK_SPACE && !find_.empty())) && find_.size() < 16) {
+            find_ += char(k);
+            cursor_ = 0;
+            return "scroll";
+        }
+    }
     if (k == SDLK_ESCAPE) return choose(page_ == Page::menu ? "resume" : "ok", s);
     if (page_ == Page::changes) {
         const int n = int(changes().size());
@@ -615,23 +700,26 @@ std::string GameMenu::key(SDL_Keycode k, Settings& s) {
         if (pick_ >= scroll_ + kListRows) scroll_ = pick_ - kListRows + 1;
         return "scroll";
     }
-    if (page_ == Page::settings && (k == SDLK_RETURN || k == SDLK_KP_ENTER) && rows()[size_t(cursor_)] == "changes")
+    if (page_ == Page::settings && (k == SDLK_RETURN || k == SDLK_KP_ENTER) && cursor_ < int(rows().size()) && rows()[size_t(cursor_)] == "changes")
         return choose("changes+", s);
-    if (page_ == Page::settings && (k == SDLK_RETURN || k == SDLK_KP_ENTER) && rows()[size_t(cursor_)] == "styleopts")
+    if (page_ == Page::settings && (k == SDLK_RETURN || k == SDLK_KP_ENTER) && cursor_ < int(rows().size()) && rows()[size_t(cursor_)] == "styleopts")
         return choose("styleopts+", s);
-    if (page_ == Page::settings && (k == SDLK_RETURN || k == SDLK_KP_ENTER) && rows()[size_t(cursor_)] == "keys")
+    if (page_ == Page::settings && (k == SDLK_RETURN || k == SDLK_KP_ENTER) && cursor_ < int(rows().size()) && rows()[size_t(cursor_)] == "keys")
         return choose("keys+", s);
     if (page_ == Page::menu) {
         if (k == SDLK_RETURN || k == SDLK_KP_ENTER) return choose("resume", s);
         return {};
     }
-    const int n = int(rows().size());
+    const auto rs = rows();
+    const int n = int(rs.size());
+    if (n == 0) return k == SDLK_RETURN || k == SDLK_KP_ENTER ? choose("ok", s) : std::string();
+    cursor_ = std::min(cursor_, n - 1);
     switch (k) {
         case SDLK_RETURN: case SDLK_KP_ENTER: return choose("ok", s);
         case SDLK_UP: cursor_ = (cursor_ + n - 1) % n; return {};
         case SDLK_DOWN: cursor_ = (cursor_ + 1) % n; return {};
-        case SDLK_LEFT: return change(rows()[size_t(cursor_)], -1, s);
-        case SDLK_RIGHT: return change(rows()[size_t(cursor_)], 1, s);
+        case SDLK_LEFT: return change(rs[size_t(cursor_)], -1, s);
+        case SDLK_RIGHT: return change(rs[size_t(cursor_)], 1, s);
         default: return {};
     }
 }
@@ -790,6 +878,7 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
                 if (b.id == "save:" + sv.id) small(b, confirm_ == b.id ? "Sure" : "Save");
             }
         }
+        for (const auto& b : sp) if (b.id == "folder") small(b, "Folder");
         const Spot ok = sp.back();
         d.draw(ok_art, ok.rect.x, ok.rect.y);
         return;
@@ -839,9 +928,11 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
             const auto& st = records_.stats;
             const size_t half = (st.size() + 1) / 2;
             const float colw = (f.w - 60) / 2;
+            // rows close up as more stats arrive, to stay clear of OK (never tighter than a line)
+            const float step = std::max(kLine, std::min(kLine + 9, (f.h - 118) / float(std::max<size_t>(half, 1))));
             for (size_t i = 0; i < st.size(); ++i) {
                 const float x = f.x + 22 + (i < half ? 0 : colw + 16);
-                const float y = f.y + 70 + float(i < half ? i : i - half) * (kLine + 9);
+                const float y = f.y + 70 + float(i < half ? i : i - half) * step;
                 if ((i < half ? i : i - half) % 2 == 1) d.fill_rect({x - 4, y, colw + 8, kLine}, mark);
                 const float ty = std::round(y + (kLine - float(body.height())) / 2);
                 const std::string v = body.fit(st[i].second, int(colw / 2));
@@ -950,25 +1041,45 @@ void GameMenu::draw(Draw2D& d, const Fonts& fonts, const Settings& s) const {
     }
     float y = f.y + 40;
     int row_i = 0;
-    const BitmapFont::Cap cap(1.1f);  // 26 rows to a panel: Large text a little bigger only
-    for (const auto& l : GameMenu_lines(style_page_)) {
-        if (!l.row) {
-            // a heading: its name on the left, a rule running from it to the right edge (26 rows leave no room under it)
-            const float ty = std::round(y + (kRowLine - float(body.height())) / 2);
-            body.draw(d, l.label, f.x + 18, ty);
-            d.fill_rect({f.x + 24 + float(body.width(l.label)), std::round(y + kRowLine / 2), f.w - 42 - float(body.width(l.label)), 1}, ink);
-        } else {
-            if (row_i == cursor_) d.fill_rect({f.x + 24, y + 1, f.w - 44, kRowLine - 2}, mark);
-            const bool locked = std::string(l.row) == "style" && s.style_unlocks && locked_.count(s.ui_style);
-            body.draw(d, body.fit_large(locked ? std::string(l.label) + " (Locked)" : std::string(l.label), 150), f.x + 30,
-                      std::round(y + (kRowLine - float(body.height())) / 2));
-            std::string v = body.fit_large(value_text(l.row, s), 134);
-            body.draw(d, v, std::round(f.x + 262 - float(body.width(v)) / 2), std::round(y + (kRowLine - float(body.height())) / 2));
-            arrow(f.x + 187, y + kRowLine / 2, -1, pressed_ == std::string(l.row) + "-");
-            arrow(f.x + 331, y + kRowLine / 2, 1, pressed_ == std::string(l.row) + "+");
-            ++row_i;
-        }
+    const BitmapFont::Cap cap(1.1f);  // Large text a little bigger only
+    const float rh = style_page_ ? kRowLine : kRowH;
+    if (style_page_) {
+        body.draw(d, "UI Style", f.x + 18, std::round(y + (kRowLine - float(body.height())) / 2));
+        d.fill_rect({f.x + 24 + float(body.width("UI Style")), std::round(y + kRowLine / 2), f.w - 42 - float(body.width("UI Style")), 1}, ink);
         y += kRowLine;
+    } else {  // the tabs: the one shown filled; none while a search shows rows from every tab
+        const auto names = tab_names();
+        const auto sp = spots();
+        for (int t = 0; t < kTabs && t < int(sp.size()); ++t) {
+            const SDL_FRect r = sp[size_t(t)].rect;
+            const bool on = find_.empty() && t == tab_;
+            d.frame_rect(r, ink);
+            if (on) d.fill_rect({r.x + 1, r.y + 1, r.w - 2, r.h - 2}, mark);
+            const std::string nm = body.fit(names[size_t(t)], int(r.w) - 4);
+            body.draw(d, nm, std::round(r.x + (r.w - float(body.width(nm))) / 2), std::round(r.y + (r.h - float(body.height())) / 2));
+        }
+        y += kTabH + 8;
+    }
+    const auto lines = GameMenu_lines(style_page_, tab_, find_);
+    if (lines.empty()) body.draw(d, "No setting by that name", f.x + 30, std::round(y + (rh - float(body.height())) / 2));
+    for (const auto& l : lines) {
+        if (row_i == cursor_) d.fill_rect({f.x + 24, y + 1, f.w - 32, rh - 2}, mark);
+        const bool locked = std::string(l.row) == "style" && s.style_unlocks && locked_.count(s.ui_style);
+        body.draw(d, body.fit_large(locked ? std::string(l.label) + " (Locked)" : std::string(l.label), 138), f.x + 30,
+                  std::round(y + (rh - float(body.height())) / 2));
+        std::string v = body.fit(value_text(l.row, s), 156);
+        body.draw(d, v, std::round(f.x + 262 - float(body.width(v)) / 2), std::round(y + (rh - float(body.height())) / 2));
+        arrow(f.x + 178, y + rh / 2, -1, pressed_ == std::string(l.row) + "-");
+        arrow(f.x + 346, y + rh / 2, 1, pressed_ == std::string(l.row) + "+");
+        ++row_i;
+        y += rh;
+    }
+    if (!style_page_) {  // the search line: type to find a setting on any tab
+        const float fy = f.y + f.h - 70;
+        const std::string line = find_.empty() ? "Type to find a setting" : "Find: " + find_ + "_";
+        body.draw(d, body.fit(line, int(f.w) - 48), f.x + 24, fy);
+        auto sp = spots();
+        if (find_.empty()) button(sp[sp.size() - 2], "Reset");
     }
     if (style_page_) {  // the style chosen, as a small picture of its workshop
         const SDL_FRect pr{std::round(f.x + (f.w - kPreviewW) / 2), std::round(y + 12), kPreviewW, kPreviewH};

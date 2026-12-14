@@ -137,7 +137,7 @@ bool parse_spec(const std::string& text, SpecFile& out, std::string& error) {
         }
         else if (key == "attachdep") p->attach = parse_ids(val);
         else if (key == "removedep") p->remove = parse_ids(val);
-        else if (key == "mutualexc") p->mutex = uint32_t(std::strtoul(val.c_str(), nullptr, 10));
+        else if (key == "mutualexc") p->mutex = uint64_t(std::strtoull(val.c_str(), nullptr, 10));
         else if (key == "vic") p->vic = lower(val) == "yes";
         else if (key == "special") {
             std::string s = lower(val);
@@ -968,7 +968,7 @@ bool write_imported_car(const ImportedModel& m, const SpecFile& spec, int id, co
     // AMEA ("either will do"): when a part needs two parts that swap with each other (handlebars or clip-ons, the
     // cylinder or the big bore kit), either one meets it; without the flag it could never go on (take-apart check).
     auto either_will_do = [&](const SpecPart& p) {
-        std::vector<uint32_t> bits;
+        std::vector<uint64_t> bits;
         for (int dep : p.attach)
             for (const auto& q : spec.parts)
                 if (q.id == dep) { bits.push_back(q.mutex); break; }
