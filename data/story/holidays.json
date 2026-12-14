@@ -121,7 +121,7 @@
    "person_mood": "excited",
    "face": "hank",
    "difficulty": "Medium",
-   "fee": 1800,
+   "fee": 2600,
    "request": "Every Halloween we run a haunted hayride out at the pumpkin patch, and this year I want it to be the spookiest in the county. Hitch the hay wagon to the old tractor, then dress it up: jack-o'-lanterns, a scarecrow on the back bale and lanterns up front. And fix that drawbar, it rattles worse than the skeletons.",
    "hints": [
     "REPAIR the Drawbar in RUNNING GEAR, then fit the Hay Wagon on it.",
@@ -550,7 +550,7 @@
    "face": "julie",
    "person_mood": "worried",
    "difficulty": "Easy",
-   "fee": 1500,
+   "fee": 450,
    "request": "Easter's a week away and every bump in my buggy cracks another egg. Two hundred dozen so far. It bounces like, well, like me. Could you stiffen it up and see to the brakes? I stop very suddenly when I see a carrot.",
    "hints": [
     "In RUNNING GEAR all four shocks are worn out.",
@@ -588,7 +588,7 @@
    "face": "julie",
    "person_mood": "excited",
    "difficulty": "Easy",
-   "fee": 1400,
+   "fee": 300,
    "request": "The children say my buggy doesn't look very Easter. Can you believe it? Ears up on the hutch top, a fluffy tail on the back, and some eggs and a basket painted on the sides, please. A bunny has a reputation. Oh, and my helpers hid five practice eggs somewhere on it. If you spot one, it's yours to find.",
    "hints": [
     "The Bunny Ears and Bunny Tail are in the BODY pages. They go on the Hutch Top.",
@@ -623,7 +623,7 @@
    "face": "julie",
    "person_mood": "panicked",
    "difficulty": "Hard",
-   "fee": 2300,
+   "fee": 600,
    "request": "It's Easter morning and my buggy won't start! Clicks and nothing. And the headlights are dead, and I deliver in the dark before sunrise. Every basket in town is waiting. Please hurry, I'm shedding from the stress.",
    "hints": [
     "In ENGINE mode the Battery is dead and the Starter Motor is worn out.",
@@ -653,7 +653,8 @@
    "reward": {
     "title": "Some Bunny Special",
     "paint": "easter_lilac",
-    "bonus": 400
+    "bonus": 400,
+    "note": "The Easter Bunny left a can of Easter Lilac. \"For your next egg-cellent paint job.\""
    }
   },
   {

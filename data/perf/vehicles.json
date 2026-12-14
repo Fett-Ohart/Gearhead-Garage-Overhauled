@@ -825,7 +825,7 @@
    "comfort": 70
   },
   "gold_roadster": {
-   "class": "sports",
+   "class": "special",
    "hp": 115,
    "handling": 72,
    "looks": 76,
