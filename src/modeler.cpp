@@ -3727,7 +3727,7 @@ bool model_from_json(const nlohmann::json& j, ModelDoc& out, std::string& error)
                 if (e.contains(k) && e[k].is_array())
                     for (const auto& n : e[k])
                         if (n.is_string()) (k[0] == 'a' ? r.attach : r.remove).push_back(n.get<std::string>().substr(0, 40));
-            r.mutex = e.contains("mutex") && e["mutex"].is_number_unsigned() ? e["mutex"].get<uint32_t>() : 0u;
+            r.mutex = e.contains("mutex") && e["mutex"].is_number_unsigned() ? e["mutex"].get<uint64_t>() : uint64_t(0);
             d.rules[name.substr(0, 40)] = std::move(r);
         }
     out = std::move(d);
@@ -5206,11 +5206,11 @@ bool ModelCreator::chrome_shell() {
     std::string name = base_part + " Chrome";
     for (int n = 2; taken.count(name); ++n) name = base_part + " Chrome " + std::to_string(n);
     // a swap bit no rule uses yet, shared by the original part and the chrome one
-    uint32_t used = 0;
+    uint64_t used = 0;
     for (const auto& [k, r] : doc.rules) used |= r.mutex;
     int bit = -1;
-    for (int k = 0; k < 32 && bit < 0; ++k)
-        if (!(used & (1u << k))) bit = k;
+    for (int k = 0; k < 64 && bit < 0; ++k)
+        if (!(used & (uint64_t(1) << k))) bit = k;
     if (bit < 0) { status = "No swap groups left (32 at most)."; return false; }
     begin_edit();
     MPiece c = src;
@@ -5235,10 +5235,10 @@ bool ModelCreator::chrome_shell() {
     }
     doc.pieces.push_back(c);
     PartRule& orig = doc.rules[base_part];
-    orig.mutex |= 1u << bit;
+    orig.mutex |= uint64_t(1) << bit;
     PartRule& ch = doc.rules[name];
     ch.custom = true;
-    ch.mutex = 1u << bit;
+    ch.mutex = uint64_t(1) << bit;
     selected = int(doc.pieces.size()) - 1;
     also.clear();
     status = "Made " + name + ": an upgrade that swaps with " + base_part + ".";
@@ -5786,21 +5786,21 @@ int ModelCreator::add_standard_interior() {
     dep("Carpet", false, {"Subwoofer Box"});
     dep("Plush Carpet", false, {"Subwoofer Box"});
     // swaps: Gauges / Sport Gauges, Stereo / Custom Stereo, and the three seat covers with each other
-    uint32_t used = 0;
+    uint64_t used = 0;
     for (const auto& [k, r] : doc.rules) used |= r.mutex;
     auto swap = [&](std::vector<std::string> group) {
         int n = 0;
         for (const auto& g : group) n += present.count(g) ? 1 : 0;
         if (n < 2) return;
-        uint32_t common = ~0u;
+        uint64_t common = ~uint64_t(0);
         for (const auto& g : group) if (present.count(g)) common &= doc.rules[g].mutex;
         if (common) return;  // already sharing a bit
         int bit = -1;
-        for (int k = 0; k < 32 && bit < 0; ++k)
-            if (!(used & (1u << k))) bit = k;
+        for (int k = 0; k < 64 && bit < 0; ++k)
+            if (!(used & (uint64_t(1) << k))) bit = k;
         if (bit < 0) return;
-        used |= 1u << bit;
-        for (const auto& g : group) if (present.count(g)) doc.rules[g].mutex |= 1u << bit;
+        used |= uint64_t(1) << bit;
+        for (const auto& g : group) if (present.count(g)) doc.rules[g].mutex |= uint64_t(1) << bit;
     };
     swap({"Gauges", "Sport Gauges"});
     swap({"Stereo", "Custom Stereo"});

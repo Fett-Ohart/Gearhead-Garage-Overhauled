@@ -14,7 +14,8 @@
     "Getting Started",
     "Settings",
     "Records and Badges",
-    "Tips"
+    "Tips",
+    "Credits"
    ]
   },
   {
@@ -235,6 +236,7 @@
    ],
    "depth": [
     "The last three finished jobs are kept as autosaves. The Saves page in the Esc menu has three slots of your own to save to and load from, per mechanic.",
+    "A save that can't be read is set aside and its newest good copy loaded. The Folder button opens them.",
     "Each car keeps its camera angle, zoom and tab for when it comes back."
    ],
    "see": [
@@ -244,7 +246,8 @@
    "words": [
     "load",
     "autosave",
-    "slot"
+    "slot",
+    "backup"
    ]
   },
   {
@@ -278,7 +281,7 @@
    ],
    "depth": [
     "Look: window, scaling, frame cap, artwork, UI Style and the screen looks. Sound: effects and music.",
-    "Game: Enhanced or Original, the Changes List, Pause When Away, Ask Again and holidays. Access: Text Size, Condition Colors and Tooltips.",
+    "Game: Enhanced or Original, the Changes List, Pause When Away, Ask Again, holidays, Job Timers. Access: Text Size, Condition Colors, Tooltips, Attach Glow.",
     "Reset puts the tab shown back as it came. Start typing to find a setting; Tab steps through the tabs."
    ],
    "pic": {
@@ -425,7 +428,11 @@
     "text size",
     "pause",
     "tooltips",
-    "drag lock"
+    "drag lock",
+    "attach glow",
+    "job timers",
+    "deadline",
+    "relaxed"
    ]
   },
   {
@@ -437,6 +444,7 @@
     "Press R or pick Records in the Esc menu. Stats shows your time, jobs, cars, money and parts."
    ],
    "depth": [
+    "Stats also counts bike, off-road, big rig and holiday jobs, your best dyno pull, your bays and the bills you have paid.",
     "Photos is an album of every Camera shot, six a page. Click one to see it big, arrow keys step through them.",
     "Achievements lists every badge, its goal and the day you earned it."
    ],
@@ -1243,7 +1251,7 @@
    "section": "The Workshop",
    "title": "The Parts Bin",
    "basics": [
-    "Parts you take off or buy wait in the Parts Bin. Drag one onto Repair to fix it, onto Scrap to throw it away, or back onto the car."
+    "Parts you take off or buy wait in the Parts Bin. Drag one onto Repair to fix it, onto Scrap to throw it away, or back onto the car (Attach Glow lights its spot)."
    ],
    "depth": [
     "Click Sort to sort by name, condition or tab. Ctrl+click picks several parts, then drag one onto Repair or Scrap to do them all.",
@@ -1391,7 +1399,7 @@
    "depth": [
     "Extras like a hood scoop, spoiler, nitrous kit or fuzzy dice bolt on. A part can need another part, or be blocked by one.",
     "Class accessories suit one kind of vehicle, like scoops for muscle cars or bull bars for trucks. Two of a kind never go on together.",
-    "Newer cars have a transmission, oil pan, shocks and big brakes to work on. Each vehicle type has a standard parts list."
+    "Newer cars have a transmission, oil pan, shocks, big brakes and turbo kits to work on. Each vehicle type has a standard parts list."
    ],
    "see": [
     "tires",
@@ -1853,7 +1861,7 @@
    ],
    "depth": [
     "Upgrades come up most. Now and then a customer short on cash pays with a car. Rare special customers bring a one of a kind job and leave something for good.",
-    "A deadline gives more minutes on a vehicle with more to unbolt, up to four times as long on a semi."
+    "A deadline gives more minutes on a vehicle with more to unbolt, up to four times as long on a semi. Settings Job Timers can make deadlines longer or turn them off."
    ],
    "see": [
     "jobs_basics",
@@ -2287,6 +2295,109 @@
     "bank",
     "loan"
    ]
+  },
+  {
+   "id": "credits",
+   "tab": "start",
+   "section": "Credits",
+   "title": "Credits and Licenses",
+   "basics": [
+    "Gearhead Garage Enhanced is a fan rebuild for personal use, made from the 1999 game's own files. The original team is on the Credits screen at sign-in."
+   ],
+   "depth": [
+    "Engine: SDL3 (zlib License), nlohmann/json (MIT License), stb_image (public domain).",
+    "Upscaled art: Real-ESRGAN (BSD 3-Clause License)."
+   ],
+   "see": [
+    "credits_2"
+   ]
+  },
+  {
+   "id": "credits_2",
+   "tab": "start",
+   "section": "Credits",
+   "title": "Credits and Licenses, page 2",
+   "basics": [
+    "More of the people and tools behind the rebuild."
+   ],
+   "depth": [
+    "New vehicles, parts, faces, people, decals, paint and story were made for this rebuild.",
+    "Lettering in the UI styles, Google Fonts under the SIL Open Font License 1.1: Anton, Architects Daughter, Bangers, Bebas Neue, Black Ops One, Caveat, Ewert, Fredoka, Monoton, Orbitron, Oswald, Pacifico, Permanent Marker, Press Start2 P, Russo One, Rye, Saira, Share Tech Mono, Special Elite, Stardos Stencil, Teko, VT323."
+   ],
+   "see": [
+    "credits_3"
+   ]
+  },
+  {
+   "id": "credits_3",
+   "tab": "start",
+   "section": "Credits",
+   "title": "Credits and Licenses, page 3",
+   "basics": [
+    "More of the people and tools behind the rebuild."
+   ],
+   "depth": [
+    "Sounds: CC0 recordings from Freesound, free to use with no credit needed. Thank you to:",
+    "13FPanska_Mikova_Adela, Aerny, akennedybrewer, AlaskaRobotics, allencote, Autobot8299.",
+    "Bidone, BMacZero, bowlingballout, Brett+Butter, buddhafish, clubmydia+.",
+    "craigsmith, D.jones, DAVESTALKER, derjuli, dersinnsspace, dif1891."
+   ],
+   "see": [
+    "credits_4"
+   ]
+  },
+  {
+   "id": "credits_4",
+   "tab": "start",
+   "section": "Credits",
+   "title": "Credits and Licenses, page 4",
+   "basics": [
+    "More of the people and tools behind the rebuild."
+   ],
+   "depth": [
+    "Donmann, Duesenbert, Ears68, ElGeorgia, escortmarius, Fredrickm.",
+    "gpag1, Heigh-hoo, hinzebeat, HootOwl, inspire153, iwanPlays.",
+    "Jarebear1223, jedg, JeroenWals, jerry.berumen, jfmc, joanfelipsound.",
+    "Jofae, JPBILLINGSLEYJR, junioraragaki, KikeVilaplana, KRAFTWERK2K1, launemax."
+   ],
+   "see": [
+    "credits_5"
+   ]
+  },
+  {
+   "id": "credits_5",
+   "tab": "start",
+   "section": "Credits",
+   "title": "Credits and Licenses, page 5",
+   "basics": [
+    "More of the people and tools behind the rebuild."
+   ],
+   "depth": [
+    "ldezem, loganzsound, Mariayolanda511, mhtaylor67, michael_grinnell, Moondogg.",
+    "Mullumbimby, nigelcoop, o_ciz, Pancakebees, PITFACTORY, Q.K..",
+    "RutgerMuller, rvandemark, scholzi982, Sclolex, se2001, Selector.",
+    "snakebarney, sound_catcher99, swiftoid, thepodcastdoctor, Therancher01, timothyd4y."
+   ],
+   "see": [
+    "credits_6"
+   ]
+  },
+  {
+   "id": "credits_6",
+   "tab": "start",
+   "section": "Credits",
+   "title": "Credits and Licenses, page 6",
+   "basics": [
+    "More of the people and tools behind the rebuild."
+   ],
+   "depth": [
+    "Tompalompa, tonmayster, Urkki69, VacekH, vacuumfan7072, vestibule-door.",
+    "vibe_crc, Vrymaa, Wastefield, YellowJacketStudios, Zott820.",
+    "Every recording is listed with its link in data/sound/SOURCES.md."
+   ],
+   "see": [
+    "welcome"
+   ]
   }
  ],
  "covers": {
@@ -2399,6 +2510,8 @@
   "More bays": "shop_bays",
   "Shop bills": "bills",
   "Owner mode": "bills",
+  "Save safety": "saves",
+  "Credits and Licenses": "credits",
   "Hired crew": "crew",
   "Trades": "trades",
   "The finale": "finale",
@@ -2408,6 +2521,8 @@
   "Drag Lock": "comfort",
   "Continue plate": "mechanics",
   "Parts wishlist": "wishlist",
-  "Vehicle logbook": "logbook"
+  "Vehicle logbook": "logbook",
+  "Attach Glow": "parts_bin",
+  "Job Timers": "job_extras"
  }
 }

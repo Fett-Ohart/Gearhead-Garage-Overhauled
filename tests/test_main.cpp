@@ -60,7 +60,11 @@
 #include "test_recap.inc"
 #include "test_service.inc"
 #include "test_yardstock.inc"
+#include "test_savesafety.inc"
+#include "test_credits.inc"
+#include "test_original_mode.inc"
 #include "test_spelling.inc"
+#include "test_timers.inc"
 #include "test_material.inc"
 
 int main() { return check::run_all(); }

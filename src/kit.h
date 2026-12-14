@@ -37,7 +37,7 @@ namespace gh {
 // A change to an official (or kit) part of the car: mutex bits OR'd in, parts that must come off first appended.
 struct KitPatch {
     int id = -1;
-    uint32_t mutex = 0;
+    uint64_t mutex = 0;
     std::vector<int> remove_dep;
     int amea = -1;  // -1 leave as is, 0 / 1 set
     bool set = false;  // mutex and remove_dep REPLACE the part's own (overlay only: the Car Editor's changes)

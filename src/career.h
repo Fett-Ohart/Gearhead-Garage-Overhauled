@@ -65,8 +65,21 @@ float story_fee(const Job& j, bool enhanced);
 // Customer time limits grow with the work a vehicle takes (Fett, 2026-12-13): its stock bolts against the longest
 // original car (73), at least 1 and at most 4. Every original car in Original is at 1, so nothing changes there.
 float work_time_scale(const CarDef& def);
-// A customer's "back within n minutes" for this vehicle: n times work_time_scale, to the nearest 5 minutes.
+// A customer's "back within n minutes" for this vehicle: n times work_time_scale, to the nearest 5 minutes
+// (and x1.5 with Job Timers on Relaxed).
 int job_minutes(int minutes, const CarDef* def);
+// Settings Job Timers (Enhanced, gap check A2). The game sets it from Settings::timers_for, so Original mode and
+// Owner mode always play Normal. Relaxed: new deadlines get half as long again and the auction floor bids slower.
+// Off: customers ask for no deadline (no rush jobs either) and story deadlines are dropped. Normal: as before.
+enum class JobTimers { normal, relaxed, off };
+JobTimers job_timers_from(const std::string& setting);  // "relaxed", "off", anything else Normal
+void set_job_timers(JobTimers t);
+JobTimers job_timers();
+// How much longer the auction floor takes to bid and to drop the hammer (1, or 1.5 with Relaxed or Off).
+float auction_pace();
+// A deadline's minutes as they play now. Random jobs (kRandomJobId) got their minutes when they were made; a story
+// job's fixed minutes grow x1.5 on Relaxed (to the nearest 5) and are 0 (no deadline) on Off.
+int deadline_minutes(const Job& j, const Job::Extra& e);
 // Vehicle types whose shipped vehicles must pass tools/kitcheck.py (data/kinds "standard"); the rest only report gaps
 // until their parts are in.
 inline constexpr const char* kKitEnforced = "rig";

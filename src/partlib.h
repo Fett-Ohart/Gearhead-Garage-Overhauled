@@ -153,7 +153,7 @@ int find_role(const CarDef& def, const std::string& role, int skip_id = -1);
 // universal accessories. A hint in 1200-1299 (the class accessories' range, any tab) is kept when free, else the
 // next free id there. -1 if full.
 int alloc_kit_id(const CarDef& def, int region, bool universal, int hint = -1);
-uint32_t free_mutex_bit(const CarDef& def);  // 0 if all 32 are used
+uint64_t free_mutex_bit(const CarDef& def);  // the lowest free bit; 0 if all 64 are used
 bool fits_kind(Fits f, const std::string& kind);  // by the type's built-in behavior (an ATV takes car parts)
 // The whole check: the part's own kinds list, else fits, and tires/wheels only on types of their family. why: the reason.
 bool part_fits_kind(const LibPart& p, const std::string& kind, std::string* why = nullptr);

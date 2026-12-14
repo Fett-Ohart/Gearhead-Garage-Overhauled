@@ -166,8 +166,9 @@ bool save_screenshot(SDL_Renderer* r, const std::string& path) {
 
 // Scripted mouse presses: "x,y" clicks, "x,y>x2,y2" drags (press at the first point, let go at the second),
 // "key:Name" a key press (SDL key names: Escape, Return, Up, Down, Left, Right, F4...), "wait:ms" a pause,
-// "wheel:x,y,dy" a mouse wheel turn at x,y (window pixels), "move:x,y" the pointer moved there (window pixels).
-struct ScriptedClick { SDL_FPoint down, up; SDL_Keycode key = SDLK_UNKNOWN; int wait_ms = 0; float wheel = 0; bool move = false; };
+// "wheel:x,y,dy" a mouse wheel turn at x,y (window pixels), "move:x,y" the pointer moved there (window pixels),
+// "hold:x,y>x2,y2" pressed at the first point and still held, the pointer at the second (a drag in progress).
+struct ScriptedClick { SDL_FPoint down, up; SDL_Keycode key = SDLK_UNKNOWN; int wait_ms = 0; float wheel = 0; bool move = false, hold = false; };
 std::vector<ScriptedClick> parse_clicks(const std::string& s) {
     std::vector<ScriptedClick> out;
     std::stringstream ss(s);
@@ -184,6 +185,10 @@ std::vector<ScriptedClick> parse_clicks(const std::string& s) {
         } else if (item.rfind("move:", 0) == 0 && std::sscanf(item.c_str() + 5, "%f,%f", &x, &y) == 2) {
             ScriptedClick c{{x, y}, {x, y}};
             c.move = true;
+            out.push_back(c);
+        } else if (item.rfind("hold:", 0) == 0 && std::sscanf(item.c_str() + 5, "%f,%f>%f,%f", &x, &y, &x2, &y2) == 4) {
+            ScriptedClick c{{x, y}, {x2, y2}};
+            c.hold = true;
             out.push_back(c);
         } else if (item.rfind("wait:", 0) == 0) {
             out.push_back({{}, {}, SDLK_UNKNOWN, std::max(0, std::atoi(item.c_str() + 5))});
@@ -1049,6 +1054,17 @@ int main(int argc, char** argv) {
         if (dlg.open()) later.push_back(std::move(d));
         else dlg = std::move(d);
     };
+    // Save safety (gap check P4): tell the player when a damaged save was swapped for its newest good copy.
+    auto show_rescued = [&](gh::Roster& r) {
+        if (r.recovered().empty()) return;
+        std::string text;
+        for (const auto& line : r.recovered()) text += (text.empty() ? "" : " ") + line;
+        show(gh::Dialog::message(gh::Dialog::Style::signin, "Save Rescued", text));
+        r.clear_recovered();
+    };
+    show_rescued(roster);
+    show_rescued(sandbox_roster);
+    show_rescued(practice_roster);
     // Achievements (Enhanced): what the save can't tell is gathered at sign-in (photos on disk, the player's own
     // cars); each check adds the workshop car's state, then any badge newly earned gets a box (one box for many).
     gh::BadgeFacts badge_facts;
@@ -3177,7 +3193,7 @@ int main(int argc, char** argv) {
             }
             // achievements (D15)
             if (res.turned_around) gh::add_stat(*m, "turned_around");
-            if (gh::talk::job_flag(*j, "rush") && gh::extras_tip(*j, p.seconds) > 0) gh::add_stat(*m, "rush_on_time");
+            if (gh::talk::job_flag(*j, "rush") && gh::extras_tip(*j, p.seconds) > 0 && gh::job_timers() == gh::JobTimers::normal) gh::add_stat(*m, "rush_on_time");
             if (j->talk.value("referred", false)) gh::add_stat(*m, "referrals");
             if (!j->talk.value("visitor", std::string()).empty() && j->talk.value("visitor", std::string()) != "legend") gh::add_stat(*m, "holiday_jobs");
             // holidays (holiday picks K1, K2): a job on each holiday counts for Every Holiday; a holiday's visitor, or the
@@ -4888,6 +4904,7 @@ int main(int argc, char** argv) {
             const float price = float(auction.price());
             const int n = gh::sellpile::sell_all(*m, pile_def, price, false);
             gh::add_stat(*m, "earned", price);
+            gh::best_stat(*m, "pile_best", n);  // gap check L3: Clean Sweep
             save_mech_raw();
             sounds.play("sound/Sound16/misc/cashreg.wav");
             show(gh::Dialog::message(gh::Dialog::Style::game, "Sold!", "Your parts lot of " + std::to_string(n) +
@@ -5370,6 +5387,10 @@ int main(int argc, char** argv) {
         engine_until = dyno_start + Uint64(kDynoSecs * 1000);
         if (settings.workshop_bay() && !dyno_bay_on) { dyno_bay_on = true; ++dyno_bay_rev; dyno_session_runs = 0; }
         ++dyno_session_runs;
+        if (gh::Mechanic* dm = mech()) {  // gap check L3: Records and the dyno badges
+            gh::add_stat(*dm, "dyno_runs");
+            gh::best_stat(*dm, "dyno_best", dyno_live.hp);
+        }
         shop.status = "Strapped down on the dyno...";
         SDL_Log("dyno run: %d hp (factory %d)", dyno_live.hp, dyno_live.factory);
     };
@@ -7892,6 +7913,18 @@ int main(int argc, char** argv) {
         if (r == "resume" || r == "back") { sounds.play(menu.open() ? ui.click_sound() : "sound/Sound16/dialog/dialog9.wav"); return; }
         if (r == "settings") { menu_sizes(); sounds.play(ui.click_sound()); return; }
         if (r == "changes" || r == "scroll") { sounds.play(ui.click_sound()); return; }
+        if (r == "folder") {  // Saves page: open this mechanic's save folder in the file manager (gap check P4)
+            if (!mech()) return;
+            std::error_code fec;
+            auto dir = gh::u8path(mech_dir) / "saves" / std::to_string(mech()->slot);
+            std::filesystem::create_directories(dir, fec);
+            dir = std::filesystem::absolute(dir, fec);
+            std::string p = gh::u8str(dir);
+            for (char& ch : p) if (ch == '\\') ch = '/';
+            if (!p.empty() && p[0] != '/') p = "/" + p;  // Windows: file:///C:/...
+            if (!SDL_OpenURL(("file://" + p).c_str())) SDL_Log("open save folder: %s", SDL_GetError());
+            return;
+        }
         if ((r.rfind("save:", 0) == 0 || r.rfind("load:", 0) == 0) && mech()) {  // the Saves page
             const int row = mech()->slot;
             const std::string id = r.substr(5);
@@ -9698,6 +9731,8 @@ int main(int argc, char** argv) {
         Uint64 now = SDL_GetTicks();
         const bool away = settings.pause_unfocused && window_away;  // Pause When Away
         gh::Workshop::colorblind = settings.colorblind;
+        gh::set_job_timers(gh::job_timers_from(settings.timers_for(mech() && mech()->owner)));  // A2 Job Timers (Owner mode: Normal)
+        auction.set_pace(gh::auction_pace());
         if (auto_yes && dlg.open()) { auto_yes = false; dialog_answer(dlg.key(SDLK_RETURN)); }
         auto_yes = false;
         if (gh::Mechanic* m = mech(); m && !menu.open() && !manual.is_open() && !away) {  // the Esc menu (or the window in the background) pauses the clock
@@ -9788,7 +9823,7 @@ int main(int argc, char** argv) {
                 auction_last_price = auction.price();
             }
             if (auction.open() && auction.has_bids()) {  // going once, going twice
-                const float left = auction.time_left() / gh::Auction::kGoing;
+                const float left = auction.time_left() / auction.going();
                 stage_call = left < 1.0f / 3 ? 2 : left < 2.0f / 3 ? 1 : 0;
             }
             if (!auction.open()) auction_closed();
@@ -10211,6 +10246,9 @@ int main(int argc, char** argv) {
                 e.key.down = true;
                 e.key.windowID = SDL_GetWindowID(win);
                 SDL_PushEvent(&e);
+            } else if (c.hold) {
+                press(c.down);
+                mouse = c.up;
             } else {
                 press(c.down);
                 release(c.up);
@@ -10398,6 +10436,30 @@ int main(int argc, char** argv) {
                         cond_tints[d->mesh] = {c[0], c[1], c[2], c[3]};
                     }
                 items[0].tints = &cond_tints;
+            }
+            // Attach Glow (Settings, gap check C2): while a Parts Bin part is dragged, the spot it goes on glows softly,
+            // gold when it can go on now, a pale steel blue when something is still missing or in the way.
+            static std::vector<std::string> spot_hidden;
+            static std::map<std::string, std::array<float, 4>> spot_tint;
+            if (settings.glow_on() && car_state && !in_yard && drag_row >= 0 && ui.current_name() == "workshop" &&
+                (std::fabs(mouse.x - drag_from.x) > 4 || std::fabs(mouse.y - drag_from.y) > 4)) {
+                const gh::FittedPart* f = shop.bin_part(drag_row);
+                const gh::PartDef* d = f ? car_def.part(f->id) : nullptr;
+                if (d && !d->mesh.empty() && !car_state->is_fitted(f->id)) {
+                    spot_hidden.clear();  // only the spot itself shows
+                    for (const auto& dp : car.parts) if (dp.node != d->mesh) spot_hidden.push_back(dp.node);
+                    const bool fits = bool(car_state->can_attach(f->id));
+                    const float pulse = 0.5f + 0.5f * std::sin(float(SDL_GetTicks() % 1400) / 1400.0f * 6.2831853f);
+                    spot_tint.clear();
+                    spot_tint[d->mesh] = fits ? std::array<float, 4>{1.0f, 0.80f, 0.32f, 0.42f + 0.22f * pulse}
+                                              : std::array<float, 4>{0.62f, 0.72f, 0.82f, 0.30f + 0.12f * pulse};
+                    gh::Renderer3D::Item g = items[0];
+                    g.hidden_nodes = &spot_hidden;
+                    g.tints = &spot_tint;
+                    g.looks = nullptr;
+                    g.spot_glow = true;
+                    items.push_back(g);
+                }
             }
             // Engine running: its parts shake (0x44409c), drawn as a second copy of the car showing only them;
             // "spinner" parts (PD_SPECIAL 3: crankshaft, flywheel, fan...) also turn about their own z axis.
@@ -12055,7 +12117,7 @@ int main(int argc, char** argv) {
                 if (auction_my_bid > 0) box(std::to_string(auction_my_bid), 287);
             }
             if (auction.open()) {
-                float left = std::clamp(auction.time_left() / gh::Auction::kGoing, 0.0f, 1.0f);
+                float left = std::clamp(auction.time_left() / auction.going(), 0.0f, 1.0f);
                 // The clock on the auctioneer's stand: 16 faces of 23x23, the hand going round as time runs out.
                 if (SDL_Texture* t = draw.image("gfx/Gfx24/overlays/timer.png")) {
                     float tw = 0, th = 0;  // the upscaled art is bigger than 368x23
