@@ -27,7 +27,7 @@ int main(int argc, char** argv) {
     o.december = argc > 4 && std::atoi(argv[4]);
     o.crew = !(argc > 5 && std::atoi(argv[5]) == 0);  // 5th arg 0: no hired crew
     o.who = sim::profile(argc > 6 ? argv[6] : "typical");
-    // Tuning sweeps: GH_ECON="rate=9000,9800,10600,11400,12150;supplies=0.04;rent=..;power=..;fee=25000"
+    // Tuning sweeps: GH_ECON="rate=9000,9800,10600,11400,12150;supplies=0.04;rent=..;power=..;fee=25000;secs=10,1.5"
     if (const char* e = std::getenv("GH_ECON")) {
         econ::Tuning& t = econ::tuning();
         std::string s = e;
@@ -52,6 +52,7 @@ int main(int argc, char** argv) {
             if (k == "rent") five(t.rent);
             if (k == "power") five(t.power);
             if (k == "supplies" && !v.empty()) t.supplies = v[0];
+            if (k == "secs" && v.size() >= 2) { t.part_secs = v[0]; t.bolt_secs = v[1]; }
             if (k == "fee" && !v.empty()) t.mekada_fee = v[0];
             if (k == "hold" && v.size() >= 2) { t.hold_handy = v[0]; t.hold_expert = v[1]; }
             if (k == "bays" && v.size() >= 3) for (int i = 0; i < 3; ++i) t.bay_price[i] = int(v[size_t(i)]);
