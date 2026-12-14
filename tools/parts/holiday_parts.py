@@ -329,9 +329,11 @@ def bunny_tail(P, M, sp):
 MAKERS = [("Reindeer Antlers", antlers), ("Reindeer Nose", nose), ("Roof String Lights", roof_lights),
           ("Grille Wreath", wreath), ("Pumpkin Hood Ornament", pumpkin), ("Cobweb", cobweb), ("Parade Flags", parade_flags),
           ("Bunny Ears", bunny_ears), ("Bunny Tail", bunny_tail), ("Cupid Hood Ornament", cupid), ("Heart Lights", heart_lights)]
-# one swap group for the front ornaments (a nose or wreath on the grille, a pumpkin or cupid on the hood): official kits
-# are short of the 32 swap bits once the INTERIOR tab and class accessories take theirs, so all four share one bit
-SWAP_GROUP = ("Reindeer Nose", "Grille Wreath", "Pumpkin Hood Ornament", "Cupid Hood Ornament")
+# official kits are short of the 32 swap bits once the INTERIOR tab and class accessories take theirs: the reindeer nose
+# and the wreath go on together (the nose shows through the ring: a Rudolph wreath), only the two hood ornaments swap,
+# and a car left with fewer than KEEP_FREE bits gets no cupid ornament at all (no bit spent)
+SWAP_GROUP = ("Pumpkin Hood Ornament", "Cupid Hood Ornament")
+KEEP_FREE = 7
 
 
 def add(kit, ctx, mounts):
@@ -355,7 +357,14 @@ def add(kit, ctx, mounts):
     ids = dict(made)
     group = [ids[n] for n in SWAP_GROUP if n in ids]
     if len(group) > 1:
-        bit = fitlib.free_mutex_bit(fitlib.car_parts(ctx, kit))
-        for p in kit.parts:
-            if bit and p["id"] in group: p["mutex"] |= bit
+        used = 0
+        for q in fitlib.car_parts(ctx, kit): used |= q["mutex"]
+        if 32 - bin(used).count("1") < KEEP_FREE + 1:   # no bit to spare: leave the cupid out
+            cupid = ids["Cupid Hood Ornament"]
+            kit.parts[:] = [p for p in kit.parts if p["id"] != cupid]
+            made = [(n, i) for n, i in made if i != cupid]
+        else:
+            bit = fitlib.free_mutex_bit(fitlib.car_parts(ctx, kit))
+            for p in kit.parts:
+                if p["id"] in group: p["mutex"] |= bit
     return [n for n, _ in made]
