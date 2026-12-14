@@ -100,3 +100,51 @@ TEST(haul_driver_ads_hire_and_fire) {
     gh::haul::fire_driver(m, id);
     CHECK(gh::haul::drivers(m).empty() && gh::haul::driver_of(m, 11).empty() && seen > 0);
 }
+
+TEST(haul_check_ins_first_load_grime_and_fuel) {
+    gh::Mechanic m;
+    m.chapter5_opened = true;
+    m.staff.push_back(haul_driver("drv_1", 0.5f, 0.9f));
+    CHECK(gh::haul::first_load_due(m));
+    HaulRng rnd;
+    // A3: the first load, driven yourself
+    const auto fl = gh::haul::first_load(m, 1, "reefer", [&] { return rnd(); });
+    CHECK(fl.type == "reefer" && !fl.cargo.empty() && fl.days == 1 && fl.pay > 0);
+    const auto fe = gh::haul::finish_first_load(m, fl, true, [&] { return rnd(); });
+    CHECK(fe.cash == fl.pay - 150 - 60 && !fe.text.empty() && !gh::haul::first_load_due(m));
+    // E2/D3: questions come up on long runs, skipped ones get the driver's answer the next day
+    gh::haul::Load l;
+    l.id = 1; l.type = "van"; l.cargo = "Lawn chairs"; l.to = "Red Oak"; l.days = 30; l.pay = 9000; l.until = 9;
+    gh::haul::set_board(m, {l});
+    CHECK(gh::haul::start(m, "drv_1", 11, 21, 1, 1));
+    int asked = 0, decided = 0;
+    for (int d = 2; d < 40; ++d)
+        for (const auto& e : gh::haul::day(m, d, [&] { return rnd(); }, [](int) { return 0.5f; }, [](int) { return true; })) {
+            asked += e.kind == gh::haul::Event::Kind::check_in && e.text.find("question") != std::string::npos;
+            asked += e.kind == gh::haul::Event::Kind::breakdown;
+            decided += e.text.find("decided") != std::string::npos;
+        }
+    CHECK(asked > 0 && decided > 0);
+    CHECK(m.staff[0].waiting.size() <= 1);
+    // an answer: extra pay and a day late on the trip
+    gh::haul::set_board(m, {l});
+    gh::haul::set_trips(m, {});
+    CHECK(gh::haul::start(m, "drv_1", 11, 21, 1, 50));
+    const float pay0 = gh::haul::trips(m)[0].load.pay;
+    const auto ev = gh::haul::settle(m, "drv_1", {{"pay", 400}, {"late", 1}, {"say", "they took it."}}, [&] { return rnd(); });
+    CHECK(ev.rig == 11 && ev.text == "they took it." && gh::haul::trips(m)[0].load.pay == pay0 + 400 && gh::haul::trips(m)[0].late == 1);
+    // P1: grime on the rig and the trailer once home, washed off in the workshop
+    for (int d = 51; d < 100 && !gh::haul::trips(m).empty(); ++d)
+        gh::haul::day(m, d, [&] { return rnd(); }, [](int) { return 1.0f; }, [](int) { return true; });
+    CHECK(gh::haul::trips(m).empty() && gh::haul::grime(m, 11) > 0.3f && gh::haul::grime(m, 21) > 0.3f && gh::haul::grime(m, 11) <= 0.85f);
+    const float g = gh::haul::grime(m, 11);
+    gh::haul::day(m, 200, [&] { return rnd(); }, [](int) { return 1.0f; }, [](int) { return true; });
+    CHECK(gh::haul::grime(m, 11) < g);  // rain
+    gh::haul::wash(m, 11);
+    CHECK(gh::haul::grime(m, 11) == 0 && gh::haul::grime(m, 21) > 0);
+    // D4: aero parts cut fuel, a few clear steps
+    CHECK(gh::haul::fuel_cut_for({"Roof Fairing", "Hood"}, {"Trailer Side Skirts"}) > 0.14f);
+    CHECK(gh::haul::fuel_cut_for({"Hood"}, {}) == 0);
+    gh::Staff s = m.staff[0];
+    CHECK(gh::haul::money(l, s, 0.15f).fuel < gh::haul::money(l, s, 0).fuel);
+}
