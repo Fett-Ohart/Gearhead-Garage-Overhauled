@@ -131,6 +131,7 @@ V = {
  "bigvalley_4440_1978": ("tractor", 130, 26, 58, 52), "bigvalley_8650_1986": ("tractor", 290, 16, 56, 58),
  "granger_1720_1995": ("tractor", 75, 32, 48, -1), "bigvalley_7720_2004": ("tractor", 160, 30, 56, 62),
  "earls_pulling_tractor": ("puller", 620, 28, 72, -1), "mower_racer": ("garden", 22, 52, 60, -1),
+ "ironwood_crawler_1946": ("tractor", 42, 16, 52, -1),
  "supermod_puller": ("puller", 1650, 22, 92, -1),
  "aframe_camper": ("camper", -1, 50, 50, 48), "hilo_trailer": ("camper", -1, 50, 46, 52),
  "scamp_13": ("camper", -1, 50, 54, 40), "fleetwood_prowler": ("camper", -1, 50, 42, 60),

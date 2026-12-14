@@ -679,7 +679,7 @@ PRICES = {
     "Loader Bucket": (150, 900), "Left Dual Tire": (120, 700), "Right Dual Tire": (120, 700), "Left Dual Wheel": (80, 420),
     "Right Dual Wheel": (80, 420), "Wheel Weights": (60, 360), "Weight Bracket": (30, 180), "Front Weights": (80, 480),
     "Twin Turbos": (600, 3200), "Intercooler": (150, 800), "Blower": (900, 4800), "Blower Scoop": (60, 360), "Chrome Stacks": (120, 700),
-    "Stack Flames": (60, 300), "Nitrous Kit": (300, 1600), "Pulling Hitch": (120, 700), "Hay Wagon": (250, 1400), "Wheelie Bars": (150, 800), "Kill Switch": (20, 120),
+    "Stack Flames": (60, 300), "Nitrous Kit": (300, 1600), "Pulling Hitch": (120, 700), "Hay Wagon": (250, 1400), "Dozer Blade": (400, 2400), "Wheelie Bars": (150, 800), "Kill Switch": (20, 120),
     "Party Stereo": (150, 800), "Pinstripes": (40, 240), "Bobblehead": (5, 30),
 }
 
@@ -700,7 +700,7 @@ BOLTS = {
     "Canopy": 4, "Cab Roof": 6, "Cab Glass": 4, "Cab Doors": 4, "Mirrors": 2, "Light Bar": 2, "Amber Beacon": 2, "Work Lights": 2,
     "Loader Frame": 6, "Loader Arms": 4, "Loader Bucket": 4, "Left Dual Tire": 0, "Right Dual Tire": 0, "Left Dual Wheel": ("ring", 8),
     "Right Dual Wheel": ("ring", 8), "Wheel Weights": ("ring", 6), "Weight Bracket": 4, "Front Weights": 2, "Twin Turbos": 6,
-    "Intercooler": 4, "Blower": 8, "Blower Scoop": 4, "Chrome Stacks": 4, "Stack Flames": 0, "Nitrous Kit": 4, "Pulling Hitch": 4, "Hay Wagon": 4,
+    "Intercooler": 4, "Blower": 8, "Blower Scoop": 4, "Chrome Stacks": 4, "Stack Flames": 0, "Nitrous Kit": 4, "Pulling Hitch": 4, "Hay Wagon": 4, "Dozer Blade": 6,
     "Wheelie Bars": 4, "Kill Switch": 2, "Party Stereo": 4, "Pinstripes": 0, "Bobblehead": 0,
 }
 
@@ -750,6 +750,17 @@ for _s in SIDES:
         (f"{_s} Front Wheel", "attach", ["Front Axle"]), (f"{_s} Rear Wheel", "attach", [f"{_s} Final Drive"]),
         (f"{_s} Final Drive", "remove", [f"{_s} Rear Wheel", f"{_s} Brake", f"{_s} Fender"]), (f"{_s} Brake", "remove", [f"{_s} Rear Wheel"]),
     ]
+
+for _s in SIDES:  # crawler track sides
+    PRICES.update({f"{_s} Track": (350, 2200), f"{_s} Sprocket": (120, 700), f"{_s} Idler": (90, 520), f"{_s} Track Rollers": (110, 640),
+                   f"{_s} Track Frame": (200, 1200), f"{_s} Track Guard": (25, 160)})
+    BOLTS.update({f"{_s} Track": 4, f"{_s} Sprocket": ("ring", 8), f"{_s} Idler": 4, f"{_s} Track Rollers": 8, f"{_s} Track Frame": 6,
+                  f"{_s} Track Guard": 4})
+    DEPS += [(f"{_s} Track Frame", "remove", [f"{_s} Track Rollers", f"{_s} Idler", f"{_s} Track Guard"]),
+             (f"{_s} Track Rollers", "remove", [f"{_s} Track"]), (f"{_s} Idler", "remove", [f"{_s} Track"]),
+             (f"{_s} Sprocket", "remove", [f"{_s} Track"]), (f"{_s} Final Drive", "remove", [f"{_s} Sprocket"]),
+             (f"{_s} Track", "remove", [f"{_s} Track Guard"]),
+             (f"{_s} Track", "attach", [f"{_s} Sprocket", f"{_s} Idler", f"{_s} Track Rollers"])]
 
 SWAPS = [("Exhaust Stack", ["Chrome Stacks"]), ("Seat", ["Racing Seat"]), ("Canopy", ["Cab Roof"]), ("ROPS Frame", ["Cab Frame"])]
 
@@ -835,6 +846,106 @@ def up_plow(m):
 
 HAY = (0.86, 0.74, 0.36)
 BOARD = (0.55, 0.36, 0.20)
+
+
+
+# ------------------------------------------------------------------------------------------------------------------
+# The crawler (pick B4): a tracked tractor. tractor() builds the body on a low rear axle, then the wheels, tires,
+# front axle and fenders come off and two track frames go on: sprocket at the rear, idler at the front, rollers and a
+# loop of steel shoes. Each track side is its own set of parts (Track, Sprocket, Idler, Track Rollers, Track Frame).
+
+CRAWLER_DROP = {"Front Axle", "Tie Rod", "Front Pedestal", "Front Bolster", "Left Fender", "Right Fender"} | \
+    {f"{sd} {a} {b}" for sd in SIDES for a in ("Rear", "Front") for b in ("Tire", "Wheel")}
+SHOE = (0.20, 0.20, 0.21)
+
+
+def track_loop(x0, r0, x1, r1, ybase, n):
+    """n points evenly along a loop round a rear wheel (x0, radius r0) and a front wheel (x1, r1), both standing on ybase:
+    (x, y, angle of travel)."""
+    c0, c1 = (x0, ybase + r0), (x1, ybase + r1)
+    segs = []  # bottom run, front wrap, top run, rear wrap
+    segs.append(("line", (x0, ybase), (x1, ybase)))
+    segs.append(("arc", c1, r1, -math.pi / 2, math.pi / 2))
+    segs.append(("line", (x1, ybase + 2 * r1), (x0, ybase + 2 * r0)))
+    segs.append(("arc", c0, r0, math.pi / 2, 3 * math.pi / 2))
+    lens = [math.dist(a[1], a[2]) if a[0] == "line" else a[2] * (a[4] - a[3]) for a in segs]
+    total = sum(lens)
+    out = []
+    for k in range(n):
+        d = total * k / n
+        for sg, ln in zip(segs, lens):
+            if d <= ln:
+                if sg[0] == "line":
+                    (ax, ay), (bx, by) = sg[1], sg[2]
+                    t = d / ln
+                    out.append((ax + (bx - ax) * t, ay + (by - ay) * t, math.atan2(by - ay, bx - ax)))
+                else:
+                    (cx, cy), r, a0, a1 = sg[1], sg[2], sg[3], sg[4]
+                    a = a0 + d / r
+                    out.append((cx + r * math.cos(a), cy + r * math.sin(a), a + math.pi / 2))
+                break
+            d -= ln
+    return out
+
+
+def crawler(name, *, track_w=18.0, xs=-56.0, rs=22.0, xi=62.0, ri=17.0, shoes=44, **kw):
+    """A crawler tractor: tractor() keys plus the track layout (sprocket at xs radius rs, idler at xi radius ri)."""
+    kw.setdefault("Rr", rs + 2)
+    kw.setdefault("axr", xs)
+    kw.setdefault("front", "wide")
+    m = tractor(name, **kw)
+    m.pieces = [pc for pc in m.pieces if pc.get("part") not in CRAWLER_DROP]
+    s = m.s
+    tr = s["track_r"]
+    s["crawler"] = True
+    yb = G + 1.5
+    for side, sg in (("Left", 1), ("Right", -1)):
+        z = sg * tr
+        m.box(f"{side} Track Frame Rail", ((xs + xi) / 2, G + 14, z), (xi - xs - 10, 7, 8), s["chassis"], region=GEAR, edge=1.2,
+              part=f"{side} Track Frame")
+        m.tube(f"{side} Track Frame Brace", [(xs + 10, G + 16, z), (xs + 20, G + 40, sg * (tr * 0.5))], 3.2, s["chassis"], region=GEAR,
+               part=f"{side} Track Frame")
+        m.rnd(f"{side} Sprocket Disc", (xs, G + 1.5 + rs, z), rs - 4, 5, CAST, axis="z", region=GEAR, part=f"{side} Sprocket")
+        for t in range(12):  # sprocket teeth
+            a = 2 * math.pi * t / 12
+            m.box(f"{side} Sprocket Tooth {t + 1}", (xs + (rs - 3) * math.cos(a), G + 1.5 + rs + (rs - 3) * math.sin(a), z), (4, 4, 4),
+                  CAST, region=GEAR, edge=0.6, rot=(0, 0, math.degrees(a)), part=f"{side} Sprocket")
+        m.rnd(f"{side} Sprocket Hub", (xs, G + 1.5 + rs, z + sg * 3.5), 7, 3, s["paint"], axis="z", region=GEAR, paint=True,
+              part=f"{side} Sprocket")
+        m.rnd(f"{side} Idler Wheel", (xi, G + 1.5 + ri, z), ri - 3, track_w - 4, CAST, axis="z", region=GEAR, part=f"{side} Idler")
+        m.rnd(f"{side} Idler Hub", (xi, G + 1.5 + ri, z + sg * (track_w / 2 - 1)), 6, 2.5, s["paint"], axis="z", region=GEAR,
+              paint=True, part=f"{side} Idler")
+        for r in range(4):
+            xx = xs + rs + 6 + r * (xi - xs - rs - ri - 12) / 3
+            m.rnd(f"{side} Track Roller {r + 1}", (xx, G + 9.5, z), 6.5, track_w - 6, CAST, axis="z", region=GEAR,
+                  part=f"{side} Track Rollers")
+        m.rnd(f"{side} Carrier Roller", ((xs + xi) / 2, G + 1.5 + 2 * ri - 3, z), 4.5, track_w - 6, CAST, axis="z", region=GEAR,
+              part=f"{side} Track Rollers")
+        for k, (x, y, a) in enumerate(track_loop(xs, rs, xi, ri, yb, shoes)):
+            m.box(f"{side} Track Shoe {k + 1}", (x, y, z), (9.2, 2.4, track_w), SHOE, region=GEAR, edge=0.5, rot=(0, 0, math.degrees(a)),
+                  part=f"{side} Track")
+            if k % 2 == 0:
+                nx, ny = math.sin(a), -math.cos(a)  # outward from the loop
+                m.box(f"{side} Track Grouser {k + 1}", (x + nx * 2, y + ny * 2, z), (2, 2.4, track_w), SHOE, region=GEAR, edge=0.3,
+                      rot=(0, 0, math.degrees(a)), part=f"{side} Track")
+        m.box(f"{side} Track Guard", ((xs + xi) / 2, G + 2 * ri + 10, z), (xi - xs + 8, 1.6, track_w + 4), s["paint"], region=BODY, paint=True,
+              edge=0.5, part=f"{side} Track Guard")
+    return m
+
+
+def up_dozer(m):
+    """Dozer blade on push arms ahead of the tracks."""
+    s = m.s
+    c = s["paint"]
+    tr, hx1 = s["track_r"], s["hood_x1"]
+    bx = hx1 + 30
+    for side, sg in (("Left", 1), ("Right", -1)):
+        m.tube(f"{side} Push Arm", [(10, G + 16, sg * (tr + 12)), (bx - 4, G + 14, sg * (tr + 12))], 3.4, c, region=BODY, paint=True,
+               part="Dozer Blade")
+        m.tube(f"{side} Blade Cylinder", [(hx1 - 10, G + 52, sg * (s["hood_w"] + 4)), (bx - 6, G + 30, sg * (tr - 10))], 2.4, CHROME,
+               region=BODY, part="Dozer Blade")
+    m.box("Dozer Moldboard", (bx, G + 18, 0), (4, 34, 2 * tr + 36), c, region=BODY, paint=True, edge=1, rot=(0, 0, -8), part="Dozer Blade")
+    m.box("Dozer Cutting Edge", (bx + 3, G + 2, 0), (3, 3, 2 * tr + 36), CHROME, region=BODY, edge=0.4, part="Dozer Blade")
 
 
 def up_hay_wagon(m):
@@ -940,7 +1051,7 @@ def tire_swaps(m):
     return swaps, deps
 
 
-def full_kit(m, *, cab=False, loader=True, duals=True, hot=True, show=True, garden=False, stock=()):
+def full_kit(m, *, cab=False, loader=True, duals=True, hot=True, show=True, garden=False, stock=(), crawler=False):
     """Every sensible upgrade for this tractor (FULL PARTS RULE), as custom parts. Returns the extra swaps.
     stock: equipment this tractor comes with from the factory ("cab", "canopy", "loader", "duals", "front_weights",
     "wheel_weights"): built first as stock parts, and not offered again as upgrades."""
@@ -964,8 +1075,12 @@ def full_kit(m, *, cab=False, loader=True, duals=True, hot=True, show=True, gard
         loader = False
     if "duals" in stock:
         duals = False
+    if crawler:  # tracks, no wheels: no wheel weights, duals or tire upgrades; a dozer blade instead of the loader
+        duals = False
+        loader = False
+        up_dozer(m)
     if not garden:
-        if "wheel_weights" not in stock:
+        if "wheel_weights" not in stock and not crawler:
             up_wheel_weights(m, chrome=False)
         if "front_weights" not in stock:
             up_front_weights(m, 8)
@@ -984,7 +1099,8 @@ def full_kit(m, *, cab=False, loader=True, duals=True, hot=True, show=True, gard
         up_bobblehead(m)
         up_umbrella(m)
         up_radio(m)
-        up_tires(m, "whitewall")
+        if not crawler:
+            up_tires(m, "whitewall")
     up_racing_seat(m)
     up_underglow(m)
     up_big_cam(m)
@@ -997,13 +1113,15 @@ def full_kit(m, *, cab=False, loader=True, duals=True, hot=True, show=True, gard
             up_twin = up_turbos
             up_twin(m)
             up_blower(m)
-            up_tires(m, "pull")
-            up_tires(m, "monster")
-    up_tires(m, "turf" if garden else "big")
+            if not crawler:
+                up_tires(m, "pull")
+                up_tires(m, "monster")
+    if not crawler:
+        up_tires(m, "turf" if garden else "big")
     mark_custom(m, n)
     swaps = [("Exhaust Stack", ["Chrome Stacks"]), ("Seat", ["Racing Seat"]), ("Turbocharger", ["Twin Turbos"]),
              ("Air Cleaner", ["Blower"]), ("Weight Bracket", ["Loader Frame"]), ("Drawbar", ["Pulling Hitch", "Quick Hitch"]),
-             ("Snow Blade", ["Plow", "Wheelie Bars"]), ("Hay Wagon", ["Plow", "Snow Blade", "Wheelie Bars", "Pulling Hitch"]), ("Seat Umbrella", ["Canopy", "Cab Roof"]), ("Left Dual Wheel", ["Left Rear Monster Tire"]),
+             ("Snow Blade", ["Plow", "Wheelie Bars"]), ("Weight Bracket", ["Dozer Blade"]), ("Hay Wagon", ["Plow", "Snow Blade", "Wheelie Bars", "Pulling Hitch"]), ("Seat Umbrella", ["Canopy", "Cab Roof"]), ("Left Dual Wheel", ["Left Rear Monster Tire"]),
              ("Right Dual Wheel", ["Right Rear Monster Tire"])]
     if "cab" in stock:  # no umbrella or canopy over a cab
         swaps = [x for x in swaps if x[0] != "Seat Umbrella"]

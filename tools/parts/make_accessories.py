@@ -112,6 +112,8 @@ def main():
         shutil.rmtree(tmp, ignore_errors=True)
     if not only:
         json.dump(classes_table(), open(os.path.join(lib, 'classes.json'), 'w'), indent=1)
+    import library_bolt_pass
+    library_bolt_pass.run(lib)   # bolt standard (data/parts/bolt_standard.json)
     print(f'{len(acc.CATALOG)} class accessories; heaviest {worst} triangles' + (f'; over {MAX_TRIS}: {bad}' if bad else ''))
     sys.exit(1 if bad else 0)
 

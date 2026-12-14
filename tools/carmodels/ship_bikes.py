@@ -18,6 +18,9 @@ import bikes_batch5  # noqa: E402
 import bikes_batch6  # noqa: E402
 import bikestyle  # noqa: E402
 import bikeart  # noqa: E402
+import partlib_bike  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "parts"))
+import bolt_standard  # noqa: E402
 
 # (folder, save id, min skill (1 = Handy), builder). Ids never change once shipped: saves refer to them.
 SHIPPED = [
@@ -45,6 +48,10 @@ def main(out, gh_remodel, only=()):
                 bikestyle.style(m)
             if os.environ.get("GH_BIKE_ART", "1") != "0":
                 bikeart.dress_bike(m)
+            if os.environ.get("GH_PARTS_LIBRARY", "1") != "0":
+                partlib_bike.detail_bike(m)
+            if os.environ.get("GH_BOLT_STANDARD", "1") != "0":   # every part's bolts in range (data/parts/bolt_standard.json)
+                bolt_standard.enforce(m, "bike")
             real_name = m.name
             m.name = folder  # the folder MAKE CAR picks comes from the name; the real name goes back in car.json
             path = os.path.join(tmp, folder + ".json")

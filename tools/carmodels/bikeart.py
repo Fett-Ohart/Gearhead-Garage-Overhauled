@@ -150,6 +150,9 @@ def _side_badges(m, host, make, length=0.36, height=0.32, up=0.12):
                     z = qlo[2] - 0.1
         bare = host["name"].split(" ", 1)[1] if host["name"].split(" ", 1)[0] in ("Left", "Right") else host["name"]
         b = _badge_piece(f"{side} {bare} Badge", part, (cx, cy, z), (L, H, 0.5))
+        if host.get("node") == "$0Body" and not host.get("part"):   # a fixed body (parts.FRAME): the badge stays with it
+            b["part"] = None
+            b["node"] = host["node"]
         wear(b, name, UV_SIDE)
         out.append(b)
     return out
