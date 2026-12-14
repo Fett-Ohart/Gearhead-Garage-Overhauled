@@ -272,6 +272,9 @@ void Dialog::draw(Draw2D& d, const Fonts& fonts) const {
             const std::string t = fonts.tiny_white.fit(caption_, 76);
             fonts.tiny_white.draw(d, t, f.x + 50 - float(fonts.tiny_white.width(t)) / 2, f.y + 113);
         }
+        // a box with no difficulty or fee (a trade offer, a goodbye, a note) hides that label and plate under plain frame
+        if (difficulty_.empty()) tile(d, art, {8, 236, 84, 52}, {f.x + 8, f.y + 117, 84, 52});
+        if (fee_.empty()) tile(d, art, {8, 236, 84, 52}, {f.x + 8, f.y + 178, 84, 52});
         if (!difficulty_.empty()) center(difficulty_, f.x + 51, f.y + 146);
         if (!fee_.empty()) center(fee_, f.x + 50, f.y + 202);
         // The message fills the big box; smaller letters only when it is long.
