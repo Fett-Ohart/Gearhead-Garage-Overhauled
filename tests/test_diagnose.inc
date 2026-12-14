@@ -206,7 +206,9 @@ TEST(diag_clues_hints_and_pay) {
         CHECK(gh::diag::hints_now(j, 6 * 60).size() == 2);
         CHECK(gh::diag::hints_now(j, 15 * 60).size() == 3);
         const gh::PartDef* pd = d->def.part(j.diag["faults"][0]["part"].get<int>());
-        CHECK(pd && gh::diag::hints_now(j, 15 * 60).back().find(pd->name) != std::string::npos);
+        std::string said = pd ? pd->name : std::string();  // talk::fill closes up double spaces ("Tailgate  Right Door")
+        for (size_t p; (p = said.find("  ")) != std::string::npos;) said.erase(p, 1);
+        CHECK(pd && gh::diag::hints_now(j, 15 * 60).back().find(said) != std::string::npos);
         // four wrong pulls on a one-fault job: three paid, three quarters of the diagnosis pay gone
         int n = 0;
         const auto way = j.diag["way"].get<std::vector<int>>();
