@@ -1412,7 +1412,6 @@
    "depth": [
     "Extras like a hood scoop, spoiler, nitrous kit or fuzzy dice bolt on. A part can need another part, or be blocked by one. Customers may ask for an upgrade on a job.",
     "Class accessories suit one kind of vehicle, like scoops for muscle cars or bull bars for trucks. Two of a kind never go on together.",
-    "Engine parts are detailed and look like their engine: V8, six, four, diesel or bike twin.",
     "Every vehicle has the parts it sensibly should: the newer cars have a transmission, oil pan, shocks and big brakes to work on, and each vehicle type has a standard parts list."
    ],
    "see": [
@@ -1428,6 +1427,26 @@
     "bull bar",
     "roof rack",
     "tonneau"
+   ]
+  },
+  {
+   "id": "part_looks",
+   "tab": "work",
+   "section": "Parts and the Catalog",
+   "title": "Detailed Parts",
+   "basics": [
+    "Engine and running gear parts are detailed: finned alternators, ribbed valve covers, carbs with their barrels, coil spring shocks."
+   ],
+   "depth": [
+    "An engine looks like its type: V8, straight six, four, diesel or bike twin. Original mode keeps the 1999 shapes."
+   ],
+   "see": [
+    "new_parts",
+    "bolts"
+   ],
+   "words": [
+    "detailed",
+    "engine look"
    ]
   },
   {
@@ -2306,7 +2325,7 @@
   "More bays": "shop_bays",
   "Shop bills": "bills",
   "Owner mode": "bills",
-  "Detailed parts": "new_parts",
+  "Detailed parts": "part_looks",
   "Realistic bolt counts": "bolts",
   "Trades": "trades",
   "StoreRoom": "storeroom",

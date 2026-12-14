@@ -144,7 +144,18 @@
     "vent",
     "vents",
     "air",
-    "top"
+    "top",
+    "beacon",
+    "lamp",
+    "lamps",
+    "rail",
+    "rails",
+    "basket",
+    "box",
+    "pod",
+    "cargo",
+    "tent",
+    "bag"
    ],
    "kinds": {
     "bike": [

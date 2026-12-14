@@ -95,8 +95,22 @@ def report(out_dir, show_all=False):
     return sum(sum(c.values()) for c in bad.values())
 
 
+# Fett's floor (Dec 13-14): these must never be loosened by a rules edit
+FLOOR = {'Left Front Wheel': 4, 'Left Front Fender': 4, 'Left Rear Quarter Panel': 4, 'Hood': 4, 'Left Door': 4,
+         'Front Bumper': 4, 'Roof': 4, 'Front Seats': 4, 'Grille': 4, 'Headlights': 2, 'Tail Lights': 2, 'Battery': 2,
+         'Alternator': 2, 'Engine Block': 4}
+
+
+def floor_ok():
+    bad = [(n, bounds(n)[0], want) for n, want in FLOOR.items() if bounds(n)[0] < want]
+    for n, got, want in bad:
+        print(f"rules too loose: {n} may have {got} bolts, at least {want} wanted")
+    return not bad
+
+
 if __name__ == '__main__':
-    sys.exit(1 if report(sys.argv[1], '--all' in sys.argv) else 0)
+    ok = floor_ok()
+    sys.exit(1 if report(sys.argv[1], '--all' in sys.argv) or not ok else 0)
 
 
 # ---------------------------------------------------------------- builders: bring a model's rules to the standard
