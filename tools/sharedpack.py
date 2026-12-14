@@ -575,9 +575,16 @@ def _drop(e):
         _unlink(p)
 
 
-def main_entry(stage):
+def main_version():
+    """VERSION of tools/sharedpack.py on the shared main (a branch may run a newer one before it merges)."""
+    r = subprocess.run(['git', '-C', SHARED_REPO, 'show', 'main:tools/sharedpack.py'], capture_output=True, text=True)
+    m = re.search(r'^VERSION = (\d+)', r.stdout, re.M)
+    return int(m.group(1)) if m else VERSION
+
+
+def main_entry(stage, version=None):
     """The newest entry built from a commit that is on the shared main (what --nearest and most threads use)."""
-    for e in entries(stage):
+    for e in entries(stage, version):
         c = e.get('commit', '')
         if c and subprocess.run(['git', '-C', SHARED_REPO, 'merge-base', '--is-ancestor', c, 'main'],
                                 capture_output=True).returncode == 0:
@@ -588,9 +595,12 @@ def main_entry(stage):
 def prune(stage, keep, cap=CAP):
     """Keeps the store small, whatever other threads did:
     - this version's stage keeps its newest `keep` entries, plus the newest one built from main (main_entry);
-    - every entry of an older VERSION (v1 < v2 ...) goes (newer code superseded it);
+    - every entry of a VERSION older than both this code's and main's goes (a branch with a newer VERSION
+      doesn't wipe main's entries before it merges);
+    - main's newest entry of each stage is never pruned for size;
     - leftover pieces with no deps.json and .part files older than 30 min go (an upload that died);
     - then the oldest entries of any version go until the whole store is under `cap` bytes."""
+    mv = main_version()
     protect = main_entry(stage)
     for e in entries(stage)[keep:]:
         if protect and e['key'] == protect['key']:
@@ -616,7 +626,7 @@ def prune(stage, keep, cap=CAP):
             for n in names:
                 p = os.path.join(d, n)
                 old = now - os.path.getmtime(p) > 1800
-                if int(m.group(1)) < VERSION and not n.startswith('.'):
+                if int(m.group(1)) < min(VERSION, mv) and not n.startswith('.'):   # main moved past it
                     if _unlink(p):
                         log(f'pruned old-version file {v}/{st}/{n}')
                 elif old and (n.startswith('.') or n.split('.')[0] not in keys):
@@ -629,6 +639,10 @@ def prune(stage, keep, cap=CAP):
                 allents += entries(st, v)
     total = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(STORE) for f in fs)
     keep_keys = {e['key'] for e in (protect, entries(stage)[:1][0] if entries(stage) else None) if e}
+    for st in ('step-skins', 'vehicles'):   # main's own entries stay, whoever is pruning
+        me = main_entry(st, f'v{mv}')
+        if me:
+            keep_keys.add(me['key'])
     for e in sorted(allents, key=lambda e: e.get('time', 0)):
         if total <= cap:
             break
