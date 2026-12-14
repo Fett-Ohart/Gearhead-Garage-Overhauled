@@ -1465,6 +1465,30 @@
    ]
   },
   {
+   "id": "storeroom",
+   "tab": "work",
+   "section": "Parts and the Catalog",
+   "title": "The StoreRoom",
+   "basics": [
+    "Spare parts of any car wait here for later. Buy it for $400 after a few jobs.",
+    "Drag parts onto STORE. The wall clipboard or Y opens the stock sheet."
+   ],
+   "depth": [
+    "Tires share a spot four to one. Blocks, hoods and frames take more, on the low shelves.",
+    "It starts with 8 spots. More shelving grows it to 24, 48, 96 and 160.",
+    "Leftover parts move here when the last car of a model leaves."
+   ],
+   "pic": {
+    "file": "manual/pics/storeroom.png",
+    "caption": "The stock sheet on its clipboard."
+   },
+   "see": [
+    "parts_bin",
+    "catalog",
+    "junkyard"
+   ]
+  },
+  {
    "id": "paint",
    "tab": "work",
    "section": "Paint and Decals",
@@ -2255,6 +2279,7 @@
   "More bays": "shop_bays",
   "Shop bills": "bills",
   "Owner mode": "bills",
-  "Trades": "trades"
+  "Trades": "trades",
+  "StoreRoom": "storeroom"
  }
 }
