@@ -68,6 +68,17 @@ std::vector<std::string> strings(const nlohmann::json& j, const char* key) {
 
 }  // namespace
 
+std::string glossary_slug(const std::string& part_name) {
+    std::string s;
+    for (char c : part_name) {
+        const unsigned char u = static_cast<unsigned char>(c);
+        if (std::isalnum(u)) s += char(std::tolower(u));
+        else if (!s.empty() && s.back() != '_') s += '_';
+    }
+    while (!s.empty() && s.back() == '_') s.pop_back();
+    return s.empty() ? "part" : s;
+}
+
 std::string ManualMedia::frame_path(uint64_t now_ms) const {
     if (frames <= 0) return file;
     char buf[16];
@@ -411,7 +422,7 @@ Manual::Layout Manual::layout_book(const ManualPage& p, const Fonts& f) const {
                 if (y + kLiveRow > limit && L.live_shown > 0) break;
                 const auto& r = rows[i];
                 const float tx = r.face.empty() ? x : x + kLiveRow;
-                if (!r.face.empty()) L.faces.push_back({r.face, {x, y, kLiveRow - 4, kLiveRow - 4}});
+                if (!r.face.empty()) L.faces.push_back({r.face, {x, y, kLiveRow - 4, kLiveRow - 4}, r.face_frames});
                 L.lines.push_back({f.dialog.fit(r.name, int(x + kPageW - tx)), tx, y, 0, ""});
                 float ly = y + lh;
                 for (size_t k = 0; k < r.lines.size() && k < 2; ++k, ly += th)
@@ -722,9 +733,17 @@ void Manual::draw(Draw2D& d, const Fonts& f, uint64_t now) const {
             draw_lines(L);
             if (L.pic.w > 0) media(p->pic, L.pic);
             if (L.clip.w > 0) { media(p->clip, L.clip); play_mark(L.clip); }
-            for (const auto& [face, r] : L.faces) {
+            for (const auto& [face, r, frames] : L.faces) {
                 d.fill_rect({r.x - 1, r.y - 1, r.w + 2, r.h + 2}, {40, 34, 26, 255});
-                d.draw_fit(face, r.x, r.y, r.w, r.h);
+                float tw = 0, th = 0;
+                SDL_Texture* t = frames > 1 ? d.image(face) : nullptr;
+                if (t && SDL_GetTextureSize(t, &tw, &th) && th > 0) {  // a strip: one frame, turning a turn every 3 seconds
+                    const int k = int((now / 120) % uint64_t(frames));
+                    const float side = tw / float(frames);  // the strip has no hd copy: texture pixels = image pixels
+                    d.draw_part_fit(face, {float(k) * side, 0, side, th}, r);
+                } else {
+                    d.draw_fit(face, r.x, r.y, r.w, r.h);
+                }
             }
             if (std::find(marks_.begin(), marks_.end(), p->id) != marks_.end())
                 d.fill_rect({kRightX + kPageW - 10, 100, 8, 22}, {200, 40, 30, 255});  // ribbon on a marked page

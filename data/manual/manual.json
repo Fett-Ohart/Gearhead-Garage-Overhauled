@@ -62,7 +62,6 @@
     "The Workshop",
     "Parts and the Catalog",
     "Paint and Decals",
-    "More Vehicles",
     "Parts Glossary"
    ]
   },
@@ -90,11 +89,13 @@
     170,
     200
    ],
-   "title": "Buying and Selling",
+   "title": "Lots, Rooms and Vehicles",
    "sections": [
     "Car Lot",
     "Auction",
-    "Junkyard"
+    "Junkyard",
+    "StoreRoom",
+    "More Vehicles"
    ]
   }
  ],
@@ -131,7 +132,7 @@
    "section": "Getting Started",
    "title": "Mechanics and Skill",
    "basics": [
-    "Click NEW and type a name to start a mechanic. Click a name to play. DELETE frees a slot for good."
+    "Click NEW and type a name to start a mechanic. Click a name to play. DELETE frees a slot for good. CONTINUE signs in the mechanic who played last."
    ],
    "depth": [
     "Skill climbs from Learning to Novice, Handy, Expert and Mekada as you finish story jobs, earn money and do random jobs. Higher skill brings tougher jobs, better pay and rarer cars.",
@@ -205,10 +206,10 @@
    "section": "Getting Started",
    "title": "Keyboard Shortcuts",
    "basics": [
-    "1 to 4 pick the Workshop tabs. W Workshop, B Catalog, L Car Lot, J Junkyard, A Auction, H Get A Job or Job Help, C Show Condition, P Photo mode, R Records, M this Manual."
+    "1 to 4 pick the Workshop tabs. W Workshop, B Catalog, L Car Lot, J Junkyard, A Auction, H Get A Job or Job Help, C Show Condition, P Photo mode, R Records, M this Manual. Hold K to see every key for the screen you are on."
    ],
    "depth": [
-    "Change any key on the Keys page in Settings. The new key shows in the tooltips and here in the game.",
+    "Change any key on the Keys page in Settings (Keys tab). The new key shows in the tooltips, on the keys sheet and here in the game.",
     "Page Up and Page Down step through the Parts Bin, catalog, junkyard, car lot and lists. The mouse wheel scrolls the Parts Bin and turns catalog pages."
    ],
    "see": [
@@ -218,7 +219,9 @@
    "words": [
     "hotkeys",
     "shortcut",
-    "bind"
+    "bind",
+    "keys sheet",
+    "cheat sheet"
    ]
   },
   {
@@ -270,12 +273,12 @@
    "section": "Settings",
    "title": "Settings",
    "basics": [
-    "Settings sets the window, scaling, frame cap, sound and music, and how the game looks and plays. Open it from the sign-in screen or the Esc menu."
+    "Settings sets the window, sound and how the game looks and plays, from the sign-in screen or the Esc menu. Five tabs: Look, Sound, Game, Keys and Access."
    ],
    "depth": [
-    "Display: Window Size, Screen, Scaling (sharp, smooth or pixel), VSync and Frame Cap.",
-    "Look: Artwork, UI Style, Workshop, Car Lot, Auction, Wide Screen and Parts Bin.",
-    "Game: Enhanced or Original, the Changes List, Keys, Pause When Away, Small Text, Condition Colors, Ask Again, Tooltips and Holiday Events."
+    "Look: window, scaling, frame cap, artwork, UI Style and the screen looks. Sound: effects and music.",
+    "Game: Enhanced or Original, the Changes List, Pause When Away, Ask Again and holidays. Access: Text Size, Condition Colors and Tooltips.",
+    "Reset puts the tab shown back as it came. Start typing to find a setting; Tab steps through the tabs."
    ],
    "pic": {
     "file": "manual/pics/settings.png",
@@ -283,6 +286,7 @@
    },
    "see": [
     "enhanced_original",
+    "look_3d",
     "ui_styles",
     "comfort",
     "keys"
@@ -301,12 +305,41 @@
     "Some looks have their own row as well, like Workshop, Car Lot and Auction, so you can keep one classic and the rest new."
    ],
    "see": [
-    "settings"
+    "settings",
+    "look_3d"
    ],
    "words": [
     "classic",
     "changes",
     "original game"
+   ]
+  },
+  {
+   "id": "look_3d",
+   "tab": "start",
+   "section": "Settings",
+   "title": "The 3D Look",
+   "basics": [
+    "Enhanced draws every 3D scene with real light: paint has a clear coat, chrome is a mirror, and windows are tinted glass you can see the seats through."
+   ],
+   "depth": [
+    "Cars, bikes, rigs and people cast real shadows, softer at night when the lamps take over.",
+    "Paint finishes reflect the real surroundings: candy and chrome sharp, satin soft. Original keeps the 1999 3D."
+   ],
+   "pic": {
+    "file": "manual/pics/workshop.png",
+    "caption": "Clear coat, chrome and tinted glass in the bay."
+   },
+   "see": [
+    "enhanced_original",
+    "settings"
+   ],
+   "words": [
+    "graphics",
+    "shadows",
+    "reflections",
+    "glass",
+    "chrome"
    ]
   },
   {
@@ -374,9 +407,9 @@
     "Pause When Away stops the clock and the auction while the game is in the background. Condition Colors has a color blind set."
    ],
    "depth": [
-    "Text Size: Large Hints makes hints and hover info bigger. Large draws every letter about a quarter bigger, for a TV or across the room.",
-    "Ask Again brings back the Buy, Repair and Scrap boxes you checked Dont ask again on.",
-    "Tooltips On shows a button's name, what it does and its key when the pointer rests on it."
+    "Text Size: Large Hints makes hints and hover info bigger. Large draws every letter about a quarter bigger.",
+    "Ask Again brings back boxes you checked Dont ask again on. Tooltips On names a button when the pointer rests on it.",
+    "Drag Lock (Keys tab): click a Parts Bin part to pick it up, then click where it goes."
    ],
    "pic": {
     "file": "manual/pics/large_text.png",
@@ -390,7 +423,8 @@
     "color blind",
     "text size",
     "pause",
-    "tooltips"
+    "tooltips",
+    "drag lock"
    ]
   },
   {
@@ -1354,9 +1388,9 @@
     "Some cars have more parts than they show: radiator, battery, pumps, brakes, lights, bumpers and seats. Upgrades swap with stock parts, like headers for the exhausts."
    ],
    "depth": [
-    "Extras like a hood scoop, spoiler, nitrous kit or fuzzy dice bolt on. A part can need another part, or be blocked by one. Customers may ask for an upgrade on a job.",
+    "Extras like a hood scoop, spoiler, nitrous kit or fuzzy dice bolt on. A part can need another part, or be blocked by one.",
     "Class accessories suit one kind of vehicle, like scoops for muscle cars or bull bars for trucks. Two of a kind never go on together.",
-    "Every vehicle has the parts it sensibly should: the newer cars have a transmission, oil pan, shocks and big brakes to work on, and each vehicle type has a standard parts list."
+    "Newer cars have a transmission, oil pan, shocks and big brakes to work on. Each vehicle type has a standard parts list."
    ],
    "see": [
     "tires",
@@ -1432,6 +1466,54 @@
     "handling",
     "looks",
     "dyno"
+   ]
+  },
+  {
+   "id": "storeroom",
+   "tab": "lot",
+   "section": "StoreRoom",
+   "title": "The StoreRoom",
+   "basics": [
+    "Spare parts of any car wait here for later. Buy it for $400 after a few jobs.",
+    "Drag parts onto STORE. The wall clipboard or Y opens the stock sheet."
+   ],
+   "depth": [
+    "Tires share a spot four to one. Blocks, hoods and frames take more, on the low shelves.",
+    "It starts with 8 spots. More shelving grows it to 24, 48, 96 and 160.",
+    "Leftover parts move here when the last car of a model leaves."
+   ],
+   "pic": {
+    "file": "manual/pics/storeroom.png",
+    "caption": "The stock sheet on its clipboard."
+   },
+   "see": [
+    "parts_bin",
+    "catalog",
+    "junkyard"
+   ]
+  },
+  {
+   "id": "wishlist",
+   "tab": "work",
+   "section": "Parts and the Catalog",
+   "title": "Parts Wishlist",
+   "basics": [
+    "Click the star beside a price in the Catalog to put that part on your wishlist.",
+    "When one turns up, a paper tag says where."
+   ],
+   "depth": [
+    "Tags come from the JunkYard wrecks, cars on the Auction block and leftovers moved onto your StoreRoom shelf.",
+    "The JunkYard brings in wrecks of starred models a little more often.",
+    "The Wishlist tab on the stock sheet lists your stars and where each turned up. Up to 24 stars."
+   ],
+   "pic": {
+    "file": "manual/pics/wishlist.png",
+    "caption": "Stars in the Catalog."
+   },
+   "see": [
+    "catalog",
+    "storeroom",
+    "junkyard"
    ]
   },
   {
@@ -1589,7 +1671,7 @@
   },
   {
    "id": "new_cars",
-   "tab": "work",
+   "tab": "lot",
    "section": "More Vehicles",
    "title": "New Cars",
    "basics": [
@@ -1610,7 +1692,7 @@
   },
   {
    "id": "bikes",
-   "tab": "work",
+   "tab": "lot",
    "section": "More Vehicles",
    "title": "Motorcycles",
    "basics": [
@@ -1631,7 +1713,7 @@
   },
   {
    "id": "offroad",
-   "tab": "work",
+   "tab": "lot",
    "section": "More Vehicles",
    "title": "Off-road Machines",
    "basics": [
@@ -1664,7 +1746,7 @@
   },
   {
    "id": "rigs",
-   "tab": "work",
+   "tab": "lot",
    "section": "More Vehicles",
    "title": "Semis, Campers and RVs",
    "basics": [
@@ -1701,7 +1783,7 @@
    "section": "Parts Glossary",
    "title": "Parts Glossary",
    "basics": [
-    "Every part of the official vehicles, A to Z, with its tab, what it costs new and how many vehicles use it."
+    "Every part of the official vehicles, A to Z, turning in its picture, with its tab, what it costs new and how many vehicles use it."
    ],
    "depth": [
     "Rest the pointer on a part in the game for its description where it has one."
@@ -1727,7 +1809,8 @@
     "Click Get A Job in the Workshop. Read the request, then OK takes the job. Fix what the customer asked for and the job ends."
    ],
    "depth": [
-    "The job box shows the difficulty and fee, and lists extra rules: a paint color, a budget, or which tabs you may use. On a job you spend the job budget, not your own money."
+    "The job box shows the difficulty and fee, and lists extra rules: a paint color, a budget, or which tabs you may use. On a job you spend the job budget, not your own money.",
+    "When the job is done the bay door rolls up and the customer drives off. Click to skip it."
    ],
    "pic": {
     "file": "manual/pics/job_request.png",
@@ -1941,8 +2024,9 @@
     "Used parts off the wrecks in the yard. The arrows walk your model's wrecks and the part for sale lights up gold. Engine, Body and Running Gear pick the area."
    ],
    "depth": [
-    "You pay for everything in the Purchase Bin when you leave. Click a part in the bin to put it back on the shelf. A part you scrapped may turn up here, at a markup.",
-    "Some days your model isn't in, and pulled parts are gone. New wrecks roll in every few jobs."
+    "You pay for the Purchase Bin when you leave; click a part there to put it back. Scrapped parts may turn up here, marked up.",
+    "Some days your model isn't in. New wrecks come twice a week, some with a yard day: half price, body, engine or barn finds.",
+    "Buy Whole Wreck tows one to your Car Lot, parts and all, cheap. Or click any wreck in the yard."
    ],
    "pic": {
     "file": "manual/pics/junkyard.png",
@@ -2095,6 +2179,30 @@
    }
   },
   {
+   "id": "crew",
+   "tab": "work",
+   "section": "The Workshop",
+   "title": "Hired Crew",
+   "basics": [
+    "With two or more bays you can hire help: click CREW over the view."
+   ],
+   "depth": [
+    "Ad replies come weekly. Some weeks nobody answers; some ask far too much. A trade magazine ad finds better people.",
+    "A hire works their bay while you're elsewhere, on regular customers only, for a share of each fee.",
+    "Right-click a hire's bay plate to let them go."
+   ],
+   "see": [
+    "shop_bays",
+    "bills"
+   ],
+   "words": [
+    "crew",
+    "hire",
+    "help wanted",
+    "mechanic"
+   ]
+  },
+  {
    "id": "bills",
    "tab": "jobs",
    "section": "Jobs",
@@ -2123,6 +2231,8 @@
  ],
  "covers": {
   "JunkYard wrecks": "junkyard",
+  "JunkYard days and rare finds": "junkyard",
+  "Buy a whole wreck": "junkyard",
   "Pay grows with skill": "tips_money",
   "Bigger jobs at higher skill": "mechanics",
   "Tidier customer requests": "none",
@@ -2220,12 +2330,21 @@
   "Class accessories": "new_parts",
   "Off-road": "offroad",
   "Car interiors": "interior",
+  "New 3D engine": "look_3d",
+  "Drive-out": "jobs_basics",
   "Full parts range": "new_parts",
   "Tuner and heavy-duty parts": "new_parts",
   "Deadlines grow with the work": "job_extras",
   "More bays": "shop_bays",
   "Shop bills": "bills",
   "Owner mode": "bills",
-  "Trades": "trades"
+  "Hired crew": "crew",
+  "Trades": "trades",
+  "Trades": "trades",
+  "StoreRoom": "storeroom",
+  "Keys sheet": "keys",
+  "Drag Lock": "comfort",
+  "Continue plate": "mechanics",
+  "Parts wishlist": "wishlist"
  }
 }

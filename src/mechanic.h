@@ -43,6 +43,30 @@ struct PartsBank {
     bool kit = false;             // Enhanced: the yard has had the model's parts kit stock parts put out (junkyard.h)
 };
 
+// Enhanced StoreRoom (storeroom.h): a spare part kept on the shelves, of any car model. stored_at: jobs paid when it
+// went in (for "22 jobs ago"); from: how it came ("bin", "catalog", "junkyard", "trade", "leftover"); keep: the
+// player's own keep-safe pin (the sell pile's keep? flag is worked out from the part, sellpile::keep_flag).
+struct StoredPart {
+    OwnedPart part;
+    int stored_at = 0;
+    std::string from = "bin";
+    bool keep = false;
+};
+// A StoreRoom note (K3b): something a customer really said in a box the player read ("got a 302 block if you
+// trade"). state: 0 open, 1 asked (by phone or Shop Mail), 2 done, 3 faded. job: jobs paid when it was heard.
+struct StoreNote {
+    std::string who, text, part;
+    int job = 0, state = 0;
+    std::string reply;
+};
+
+// Enhanced parts wishlist (wishlist.h): a part the player starred, any car model. told: where it was last
+// reported found (a paper tag), so the same find is not told twice.
+struct WishPart {
+    int car_id = -1, part_id = -1;
+    std::string told;
+};
+
 // Enhanced sell pile (sellpile.h): a spare part set aside to sell in one go. keep_ok: the player said "sell it
 // anyway" to a part the keep? check flags (rare).
 struct SellItem {
@@ -143,10 +167,20 @@ struct Mechanic {
     int jobs_since_car = 0;       // jobs paid since the last reward car (they never come close together)
     int lot_spaces = 0;           // Enhanced bigger lot (L9): spaces bought in the second row, 0..12 in fours
     int lot_size(bool enhanced) const { return kLotSize + (enhanced ? lot_spaces : 0); }
+    // Enhanced StoreRoom (storeroom.h): 0 not bought yet, else the shelving step (1 corner rack .. 5 full shed); the
+    // parts on the shelves; low_shelves 0..4 = quarters of the space set aside for big parts (the rack setup
+    // slider); racks = where each rack stands on the floor plan (x, y in plan cells, turned 0/1); notes heard.
+    int store_level = 0;
+    std::vector<StoredPart> store;
+    int store_low = 2;
+    std::vector<std::array<int, 3>> store_racks;
+    std::vector<StoreNote> store_notes;
     std::vector<YardWreck> wrecks;  // Enhanced JunkYard rows (yardstock.h)
     int yard_jobs = 0;   // paid jobs since the yard last restocked
     int yard_stamp = 0;  // restocks so far (a wreck's arrived)
     int yard_seen = 0;   // the restock the player last walked the yard after (new tags)
+    int yard_day = 0;    // yardstock::YardDay rolled at the last restock
+    std::vector<WishPart> wishlist;  // Enhanced parts wishlist (wishlist.h), shared by the JunkYard, Auction, sell pile asks and StoreRoom
     std::vector<SellItem> sell_pile;  // Enhanced sell pile (sellpile.h), any car models, at most sellpile::kCap
     int jobs_since_buyer = 0;     // Enhanced: jobs paid since the last private buyer came by (buyers.h)
     nlohmann::json talk;          // Enhanced customer talk memory (talk::State): lines heard, people met, follow-ups
@@ -169,6 +203,7 @@ struct Mechanic {
     // the last game day the calendar ran its hooks for and the PC month it last saw.
     ShopBills bills;
     std::vector<Staff> staff;  // Enhanced shop growth (staff.h): crew, managers and drivers on the payroll
+    nlohmann::json crew;       // crew.h: Help Wanted replies, hires' bay work, former crew
     bool owner = false;  // Owner mode (G19): the shop can go under for good; picked when the mechanic is made
     int bays = 1;
     int bay = 0;

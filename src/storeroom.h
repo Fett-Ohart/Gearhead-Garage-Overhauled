@@ -1,0 +1,95 @@
+// Enhanced StoreRoom: a room beside the Workshop where spare parts of any car model are kept and taken back later
+// (Mechanic::store, save key "store"). Bought early and small (an 8-spot corner rack), then grown in shelving
+// steps. Space is counted in quarter spots: a part takes one spot (4), a tire or rim a quarter (four make a set),
+// a big part (block, body panel, frame) two or three spots and needs low shelves. Original mode never shows it.
+#pragma once
+
+#include <functional>
+#include <string>
+#include <vector>
+
+#include "cardef.h"
+#include "mechanic.h"
+
+namespace gh::storeroom {
+
+// The shelving steps: spots and price. Step 1 is buying the room (A5); 2..5 are the upgrades (C3).
+struct Step {
+    int spots;
+    int cost;
+    const char* name;
+};
+constexpr Step kSteps[] = {{8, 400, "Corner rack"}, {24, 1000, "Lean-to"}, {48, 2000, "Longer shed"},
+                           {96, 4000, "Tires and loft"}, {160, 7500, "Full shed"}};
+constexpr int kLevels = 5;
+constexpr int kUnlockJobs = 3;  // jobs paid before the room is for sale
+
+using DefFor = std::function<const CarDef*(int car_id)>;
+
+// Jobs paid so far (story and random): the clock that "22 jobs ago" and notes fading use.
+int jobs_paid(const Mechanic& m);
+// The room is open in this save (bought, or a Sandbox garage, which has the full shed).
+bool open(const Mechanic& m);
+int level(const Mechanic& m);  // 0 not bought, 1..5 (Sandbox 5)
+int spots(const Mechanic& m);  // whole spots on the shelves now
+// For sale yet? (bought rooms: the next step; not bought: after kUnlockJobs jobs). The step, or nullptr at the top.
+const Step* next_step(const Mechanic& m);
+bool for_sale(const Mechanic& m);
+// Pays for the next step. "" done, else why not ("You don't have the cash!").
+std::string buy_next(Mechanic& m);
+
+// Quarter spots a part takes: 1 tire/rim, 4 most parts, 8 or 12 big parts (PartDef::store_size overrides).
+int size_q(const PartDef& d);
+inline bool big(const PartDef& d) { return size_q(d) > 4; }
+// Quarter spots in use, all and on the low shelves (big parts).
+int used_q(const DefFor& def, const Mechanic& m);
+int used_low_q(const DefFor& def, const Mechanic& m);
+int low_q(const Mechanic& m);   // quarter spots of low shelves (the rack setup slider, store_low quarters)
+// Room for one more of this part? "" yes, else why not ("The shelves are full." / "No low shelf free ...").
+std::string room_for(const DefFor& def, const Mechanic& m, const PartDef& d);
+// Spots used and total for the shelf-space board ("18 of 24 spots"), rounded up.
+int used_spots(const DefFor& def, const Mechanic& m);
+
+// Puts a part on the shelves. "" done, else why not. The part arrives unbolted, as in a bin.
+std::string put(const DefFor& def, Mechanic& m, OwnedPart p, const std::string& from);
+// Takes shelf item i off (back to its model's Parts Bin when take_to_bin; returns it either way).
+OwnedPart take(Mechanic& m, size_t i, bool to_bin = true);
+// Repairs item i on the shelf: what it costs (0 when it can't be repaired: perfect or scrap only).
+float repair_price(const DefFor& def, const Mechanic& m, size_t i);
+// "" done (paid and fixed), else why not.
+std::string repair(const DefFor& def, Mechanic& m, size_t i);
+// Scraps item i for the same money as the Parts Bin's Scrap square. Returns what it paid.
+float scrap(const DefFor& def, Mechanic& m, size_t i);
+// Moves item i onto the sell pile. false when the pile is full.
+bool to_sell_pile(Mechanic& m, size_t i);
+// keep-safe: the player's pin or the shared keep? rule (sellpile::keep_flag). Kept parts are skipped by clean-ups.
+bool kept(const DefFor& def, const Mechanic& m, size_t i);
+// Bulk clean-up (F4): scraps every unpinned, not-keep? part in condition <= max_condition that fits none of the
+// player's own vehicles. Returns how many went and adds the money to cash (*paid gets it too).
+int clean_up(const DefFor& def, Mechanic& m, int max_condition, float* paid = nullptr);
+
+// Fits one of the player's own vehicles (a car in the lot or on the floor, not a customer's)?
+bool fits_mine(const Mechanic& m, const OwnedPart& p);
+// Fits the vehicle on the workshop floor (its model)?
+inline bool fits_car(const OwnedPart& p, int car_id) { return p.car_id == car_id; }
+
+// Leftovers never vanish (B5): when the last vehicle of a model leaves, its Parts Bin moves onto the shelves as far
+// as there is room (the rest stays in the model's bin, as before). Returns how many moved.
+int move_leftovers(const DefFor& def, Mechanic& m, int car_id);
+
+// Project shelves (G2): per car model the player owns or has parts for, how many of its parts are stored.
+struct Project {
+    int car_id;
+    int stored;
+};
+std::vector<Project> projects(const Mechanic& m);
+
+// Notes (K3b): adds what a customer said (a trade tip) if it isn't there yet. Notes fade after kNoteJobs jobs.
+constexpr int kNoteJobs = 7;
+void add_note(Mechanic& m, const std::string& who, const std::string& text, const std::string& part);
+void fade_notes(Mechanic& m);  // after each paid job: old open notes fade (state 3)
+
+// "22 jobs ago" / "this job" for the part card.
+std::string age_text(const Mechanic& m, const StoredPart& s);
+
+}  // namespace gh::storeroom
