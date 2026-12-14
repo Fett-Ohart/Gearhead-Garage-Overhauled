@@ -534,3 +534,43 @@ TEST(shopplans_looks_dress_the_bay) {
         CHECK(dressed.count(n));
     }
 }
+
+#include "ranks.h"
+
+TEST(ranks_steps_inside_ranks_and_past_mekada) {
+    gh::Mechanic m;
+    CHECK(gh::ranks::name(m) == "Learning I" && gh::ranks::tier(m) == 0 && gh::ranks::step(m) == 0);
+    CHECK(!gh::ranks::check_with(m, false, false));  // first look: the count starts here
+    m.random_done = gh::ranks::per_step(0);
+    auto line = gh::ranks::check_with(m, false, false);
+    CHECK(line && *line == "You're Learning II now." && gh::ranks::step(m) == 1);
+    m.random_done = 100;  // steps stop at III
+    gh::ranks::check_with(m, false, false);
+    CHECK(gh::ranks::step(m) == 2 && gh::ranks::name(m) == "Learning III");
+    m.skill = 2;  // a new rank starts at step I
+    CHECK(gh::ranks::step(m) == 0);
+    gh::ranks::check_with(m, false, false);
+    CHECK(gh::ranks::name(m) == "Handy I");
+    m.random_done += gh::ranks::per_step(2);
+    gh::ranks::check_with(m, false, false);
+    CHECK(gh::ranks::name(m) == "Handy II");
+    // Master Mekada needs Mekada III and Chapters 3 and 4; Grand Mekada, Master III and Chapter 5
+    m.skill = 4;
+    gh::ranks::check_with(m, true, true);
+    m.random_done += 3 * gh::ranks::per_step(4);
+    gh::ranks::check_with(m, false, false);
+    CHECK(gh::ranks::name(m) == "Mekada III");
+    CHECK(!gh::ranks::check_with(m, false, false) && gh::ranks::tier(m) == 4);
+    line = gh::ranks::check_with(m, true, false);
+    CHECK(line && *line == "You've made Master Mekada." && gh::ranks::name(m) == "Master Mekada I");
+    m.random_done += 3 * gh::ranks::per_step(5);
+    gh::ranks::check_with(m, true, false);
+    gh::ranks::check_with(m, true, true);
+    CHECK(gh::ranks::name(m) == "Grand Mekada I" && gh::ranks::total_steps(m) == 18);
+    CHECK(gh::ranks::catalog_discount(m) > 0.07f && gh::ranks::catalog_discount(m) <= 0.08f);
+    auto back = gh::Mechanic::from_json(m.to_json());  // it all lives in the save's stats
+    CHECK(back && gh::ranks::name(*back) == "Grand Mekada I");
+    CHECK(gh::ranks::shop_rank(m) == "Corner Shop");
+    m.bays = 3;
+    CHECK(gh::ranks::shop_rank(m) == "Auto Center");
+}
